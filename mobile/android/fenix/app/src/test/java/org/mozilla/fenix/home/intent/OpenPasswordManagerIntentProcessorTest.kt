@@ -17,7 +17,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.mozilla.fenix.HomeActivity
 import org.mozilla.fenix.NavGraphDirections
-import org.mozilla.fenix.shortcut.PasswordManagerIntentProcessor
+import org.mozilla.fenix.shortcut.StaticShortcutIntentProcessor
 import org.mozilla.fenix.utils.Settings
 import org.robolectric.RobolectricTestRunner
 
@@ -67,7 +67,7 @@ class OpenPasswordManagerIntentProcessorTest {
     fun `GIVEN an intent with correct action and extra boolean WHEN it is processed THEN navigates to password list fragment`() {
         val intent =
             Intent().apply {
-                action = PasswordManagerIntentProcessor.Companion.ACTION_OPEN_PASSWORD_MANAGER
+                action = StaticShortcutIntentProcessor.ACTION_OPEN_PASSWORD_MANAGER
                 putExtra(HomeActivity.OPEN_PASSWORD_MANAGER, true)
             }
 
@@ -83,7 +83,7 @@ class OpenPasswordManagerIntentProcessorTest {
 
         val intent =
             Intent().apply {
-                action = PasswordManagerIntentProcessor.Companion.ACTION_OPEN_PASSWORD_MANAGER
+                action = StaticShortcutIntentProcessor.ACTION_OPEN_PASSWORD_MANAGER
                 putExtra(HomeActivity.OPEN_PASSWORD_MANAGER, true)
             }
 

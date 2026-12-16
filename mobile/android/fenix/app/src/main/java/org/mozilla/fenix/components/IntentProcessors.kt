@@ -18,10 +18,11 @@ import mozilla.components.feature.session.SessionUseCases
 import mozilla.components.feature.tabs.CustomTabsUseCases
 import mozilla.components.feature.tabs.TabsUseCases
 import mozilla.components.feature.webnotifications.WebNotificationIntentProcessor
+import org.mozilla.fenix.HomeActivity
 import org.mozilla.fenix.customtabs.FennecWebAppIntentProcessor
 import org.mozilla.fenix.home.intent.FennecBookmarkShortcutsIntentProcessor
 import org.mozilla.fenix.intent.ExternalDeepLinkIntentProcessor
-import org.mozilla.fenix.shortcut.PasswordManagerIntentProcessor
+import org.mozilla.fenix.shortcut.StaticShortcutIntentProcessor
 
 /** Component group for miscellaneous components. */
 class IntentProcessors(
@@ -96,7 +97,13 @@ class IntentProcessors(
         WebNotificationIntentProcessor(engine)
     }
 
-    val passwordManagerIntentProcessor by lazy {
-        PasswordManagerIntentProcessor()
+    /** Intent processors for the static launcher shortcuts declared in shortcuts.xml. */
+    val staticShortcutIntentProcessors by lazy {
+        listOf(
+            StaticShortcutIntentProcessor(
+                StaticShortcutIntentProcessor.ACTION_OPEN_PASSWORD_MANAGER,
+                HomeActivity.OPEN_PASSWORD_MANAGER,
+            )
+        )
     }
 }

@@ -47,7 +47,7 @@ import org.mozilla.fenix.onboarding.FenixOnboarding
 import org.mozilla.fenix.settings.account.AuthCustomTabActivity
 import org.mozilla.fenix.settings.account.AuthIntentReceiverActivity
 import org.mozilla.fenix.shortcut.NewTabShortcutIntentProcessor
-import org.mozilla.fenix.shortcut.PasswordManagerIntentProcessor
+import org.mozilla.fenix.shortcut.StaticShortcutIntentProcessor
 import org.mozilla.fenix.utils.Settings
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
@@ -78,7 +78,7 @@ class IntentReceiverActivityTest {
         every { intentProcessors.fennecPageShortcutIntentProcessor } returns mockIntentProcessor()
         every { intentProcessors.externalDeepLinkIntentProcessor } returns mockIntentProcessor()
         every { intentProcessors.webNotificationsIntentProcessor } returns mockIntentProcessor()
-        every { intentProcessors.passwordManagerIntentProcessor } returns mockIntentProcessor()
+        every { intentProcessors.staticShortcutIntentProcessors } returns emptyList()
         every { settings.isUserPairingCampaignAttributed } returns false
         every { settings.overrideFxAServer } returns ""
         every { settings.overrideSyncTokenServer } returns ""
@@ -346,7 +346,7 @@ class IntentReceiverActivityTest {
     @Test
     fun `process intent with action OPEN_PASSWORD_MANAGER`() = runTest {
         val intent = Intent()
-        intent.action = PasswordManagerIntentProcessor.ACTION_OPEN_PASSWORD_MANAGER
+        intent.action = StaticShortcutIntentProcessor.ACTION_OPEN_PASSWORD_MANAGER
 
         val activity = Robolectric.buildActivity(IntentReceiverActivity::class.java, intent).get()
         attachMocks(activity)

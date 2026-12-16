@@ -9,25 +9,25 @@ import android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK
 import android.content.Intent.FLAG_ACTIVITY_NEW_TASK
 import mozilla.components.feature.intent.processing.IntentProcessor
 import mozilla.components.support.utils.SafeIntent
-import org.mozilla.fenix.HomeActivity
 
-/** Intent processor that will handle intents for the password manager shortcut */
-class PasswordManagerIntentProcessor : IntentProcessor {
+/**
+ * Intent processor for a static launcher shortcut declared in shortcuts.xml. It marks matching intents with a boolean
+ * extra so that a [org.mozilla.fenix.home.intent.HomeIntentProcessor] can open the right screen.
+ *
+ * @param action The intent action of the shortcut.
+ * @param extraKey The key of the boolean extra to add to the intent.
+ */
+class StaticShortcutIntentProcessor(
+    private val action: String,
+    private val extraKey: String,
+) : IntentProcessor {
 
-    /**
-     * Processes the given [Intent].
-     *
-     * @param intent The intent to process.
-     * @return True if the intent was processed, otherwise false.
-     */
     override fun process(intent: Intent): Boolean {
-        val safeIntent = SafeIntent(intent)
-
-        if (!safeIntent.action.equals(ACTION_OPEN_PASSWORD_MANAGER)) {
+        if (SafeIntent(intent).action != action) {
             return false
         }
 
-        intent.putExtra(HomeActivity.OPEN_PASSWORD_MANAGER, true)
+        intent.putExtra(extraKey, true)
         intent.flags = intent.flags or FLAG_ACTIVITY_NEW_TASK or FLAG_ACTIVITY_CLEAR_TASK
         return true
     }

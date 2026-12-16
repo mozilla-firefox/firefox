@@ -208,7 +208,7 @@ class IntentReceiverActivity : Activity() {
             components.intentProcessors.fennecPageShortcutIntentProcessor +
             components.intentProcessors.externalDeepLinkIntentProcessor +
             components.intentProcessors.webNotificationsIntentProcessor +
-            components.intentProcessors.passwordManagerIntentProcessor +
+            components.intentProcessors.staticShortcutIntentProcessors +
             modeDependentProcessors +
             NewTabShortcutIntentProcessor(components.settings.enableHomepageAsNewTab) +
             UninstallShortcutIntentProcessor()
