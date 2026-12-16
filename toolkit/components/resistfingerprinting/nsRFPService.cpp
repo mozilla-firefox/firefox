@@ -1681,7 +1681,7 @@ nsresult nsRFPService::GenerateCanvasKeyFromImageData(
   // There is no random key for this cookieJarSettings. This means that the
   // randomization is disabled. So, we can bail out from here without doing
   // anything.
-  if (NS_FAILED(rv)) {
+  if (NS_FAILED(rv) || randomKey.Length() != 32) {
     return NS_ERROR_FAILURE;
   }
 
@@ -3309,7 +3309,7 @@ nsresult nsRFPService::GenerateRandomizationKeyFromHash(
     nsACString& aHex) {
   MOZ_ASSERT(aHex.IsEmpty(), "aHex should be empty");
 
-  if (aRandomizationKeyStr.IsEmpty()) {
+  if (aRandomizationKeyStr.Length() != 32) {
     return NS_ERROR_INVALID_ARG;
   }
 
