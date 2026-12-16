@@ -24,7 +24,7 @@ add_setup(async function () {
       ["urlclassifier.trackingAnnotationTable", "tracking-test-digest256"],
       [
         "network.cookie.cookieBehavior",
-        Ci.nsICookieService.BEHAVIOR_REJECT_TRACKER_AND_PARTITION_FOREIGN,
+        Ci.nsICookieService.BEHAVIOR_PARTITION_FOREIGN,
       ],
       ["dom.speculation_rules.enabled", true],
       ["privacy.trackingprotection.allow_list.baseline.enabled", true],
