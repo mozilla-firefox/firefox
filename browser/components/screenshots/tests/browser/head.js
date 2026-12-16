@@ -1238,36 +1238,82 @@ async function clearAllTelemetryEvents() {
   });
 }
 
-async function waitForScreenshotsEventCount(count, process = "parent") {
+async function waitForScreenshotsEventCount(count) {
   await TestUtils.waitForCondition(
-    () => {
-      let events = TelemetryTestUtils.getEvents(
-        { category: "screenshots" },
-        { process }
-      );
+    async () => {
+      await Services.fog.testFlushAllChildren();
+      let events = Object.keys(Glean.screenshots).reduce((acc, metricKey) => {
+        const value = Glean.screenshots[metricKey].testGetValue();
+        if (
+          !value?.includes ||
+          value.length === 0 ||
+          typeof value[0] !== "object"
+        ) {
+          return acc;
+        }
+        value.forEach(() => {
+          acc.push(metricKey);
+        });
+        return acc;
+      }, []);
 
-      info(`Got ${events?.length} event(s)`);
+      info(`Got ${events?.length} event(s) waiting for ${count} event(s)`);
       info(`Actual events: ${JSON.stringify(events, null, 2)}`);
       return events.length === count ? events : null;
     },
-    `Waiting for ${count} ${process} event(s).`,
+    `Waiting for ${count} event(s).`,
     200,
     100
   );
 }
 
-async function assertScreenshotsEvents(
-  expectedEvents,
-  process = "parent",
-  clearEvents = true
-) {
+async function assertScreenshotsEvents(expectedEvents, clearEvents = true) {
   info(`Expected events: ${JSON.stringify(expectedEvents, null, 2)}`);
   // Make sure we have recorded the correct number of events
-  await waitForScreenshotsEventCount(expectedEvents.length, process);
-
-  TelemetryTestUtils.assertEvents(
-    expectedEvents,
-    { category: "screenshots" },
-    { clear: clearEvents, process }
+  await waitForScreenshotsEventCount(
+    expectedEvents.reduce((acc, curr) => acc + (curr.count ?? 1), 0)
   );
+
+  let eventsMap = Object.keys(Glean.screenshots).reduce((acc, metricKey) => {
+    const value = Glean.screenshots[metricKey].testGetValue();
+    if (
+      !value?.includes ||
+      value.length === 0 ||
+      typeof value[0] !== "object"
+    ) {
+      return acc;
+    }
+    acc[metricKey] = value;
+    return acc;
+  }, {});
+  info(`Actual event map: ${JSON.stringify(eventsMap, null, 2)}`);
+
+  if (clearEvents) {
+    Services.fog.testResetFOG();
+  }
+
+  for (const expectedEvent of expectedEvents) {
+    info(`Expected event: ${JSON.stringify(expectedEvent, null, 2)}`);
+    const events = eventsMap[expectedEvent.event];
+    Assert.equal(
+      events?.length,
+      expectedEvent.count ?? 1,
+      `Expected ${expectedEvent.count ?? 1} of ${expectedEvent.event}. Actual: ${events?.length}`
+    );
+
+    if (expectedEvent.extra) {
+      info("Expected event has an extra.");
+      for (const event of events) {
+        info(`Event: ${JSON.stringify(event, null, 2)}`);
+        for (const extraKey of Object.keys(expectedEvent.extra)) {
+          info(`Checking ${extraKey}`);
+          Assert.equal(
+            expectedEvent.extra[extraKey],
+            event.extra[extraKey],
+            `Key ${extraKey} does not match. Expected: ${expectedEvent.extra[extraKey]}; actual: ${event.extra[extraKey]}`
+          );
+        }
+      }
+    }
+  }
 }

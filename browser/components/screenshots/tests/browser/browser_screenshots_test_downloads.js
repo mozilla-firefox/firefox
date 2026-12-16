@@ -4,11 +4,11 @@
 "use strict";
 
 const SCREENSHOTS_EVENTS = [
-  { category: "screenshots", method: "started", object: "toolbar_button" },
-  { category: "screenshots", method: "download", object: "overlay_download" },
-  { category: "screenshots", method: "started", object: "toolbar_button" },
-  { category: "screenshots", method: "selected", object: "visible" },
-  { category: "screenshots", method: "download", object: "preview_download" },
+  { event: "startedToolbarButton", count: 2 },
+  { event: "selectedRegionSelection" },
+  { event: "selectedVisible" },
+  { event: "downloadOverlayDownload" },
+  { event: "downloadPreviewDownload" },
 ];
 
 const MockFilePicker = SpecialPowers.MockFilePicker;
@@ -64,6 +64,7 @@ function waitForFilePickerCancel() {
 }
 
 add_task(async function test_download_without_filepicker() {
+  Services.fog.testResetFOG();
   await SpecialPowers.pushPrefEnv({
     set: [["browser.download.useDownloadDir", true]],
   });
@@ -105,7 +106,7 @@ add_task(async function test_download_without_filepicker() {
 
       await publicDownloads.removeFinished();
 
-      await waitForScreenshotsEventCount(2);
+      await waitForScreenshotsEventCount(3);
 
       helper.triggerUIFromToolbar();
       await helper.waitForOverlay();

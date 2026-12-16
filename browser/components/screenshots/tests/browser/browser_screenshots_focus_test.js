@@ -4,8 +4,8 @@
 "use strict";
 
 const SCREENSHOTS_EVENTS = [
-  { category: "screenshots", method: "started", object: "toolbar_button" },
-  { category: "screenshots", method: "canceled", object: "escape" },
+  { event: "startedToolbarButton" },
+  { event: "canceledEscape" },
 ];
 
 const SCREENSHOTS_LAST_SCREENSHOT_METHOD_PREF =
@@ -82,6 +82,7 @@ add_setup(async function () {
 });
 
 add_task(async function testPanelFocused() {
+  Services.fog.testResetFOG();
   await BrowserTestUtils.withNewTab(
     {
       gBrowser,

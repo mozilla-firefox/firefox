@@ -20,6 +20,7 @@ screenshots:
       screenshots.download#overlay_download.
     bugs: &screenshots_download_bugs
       - https://bugzil.la/1801019
+      - https://bugzil.la/2089181
     data_reviews: &screenshots_download_data_reviews
       - https://bugzil.la/1801019
     notification_emails: &screenshots_download_emails
@@ -50,7 +51,6 @@ screenshots:
         description: >
           Number of times a region was resized
         type: string
-    telemetry_mirror: Screenshots_Download_OverlayDownload
 
   download_preview_download:
     type: event
@@ -64,7 +64,6 @@ screenshots:
     notification_emails: *screenshots_download_emails
     expires: never
     extra_keys: *screenshots_download_extra
-    telemetry_mirror: Screenshots_Download_PreviewDownload
 
   copy_overlay_copy:
     type: event
@@ -75,6 +74,7 @@ screenshots:
       screenshots.copy#overlay_copy.
     bugs: &screenshots_copy_bugs
       - https://bugzil.la/1801019
+      - https://bugzil.la/2089181
     data_reviews: &screenshots_copy_data_reviews
       - https://bugzil.la/1801019
     notification_emails: &screenshots_copy_emails
@@ -105,7 +105,6 @@ screenshots:
         description: >
           Number of times a region was resized
         type: string
-    telemetry_mirror: Screenshots_Copy_OverlayCopy
 
   copy_preview_copy:
     type: event
@@ -119,7 +118,6 @@ screenshots:
     notification_emails: *screenshots_copy_emails
     expires: never
     extra_keys: *screenshots_copy_extra
-    telemetry_mirror: Screenshots_Copy_PreviewCopy
 
   selected_element:
     type: event
@@ -131,12 +129,12 @@ screenshots:
       screenshots.selected#element.
     bugs: &screenshots_selected_bugs
       - https://bugzil.la/1801019
+      - https://bugzil.la/2089181
     data_reviews: &screenshots_selected_data_reviews
       - https://bugzil.la/1801019
     notification_emails: &screenshots_selected_emails
       - screenshots-dev@mozilla.org
     expires: never
-    telemetry_mirror: Screenshots_Selected_Element
 
   selected_region_selection:
     type: event
@@ -150,7 +148,6 @@ screenshots:
     data_reviews: *screenshots_selected_data_reviews
     notification_emails: *screenshots_selected_emails
     expires: never
-    telemetry_mirror: Screenshots_Selected_RegionSelection
 
   selected_visible:
     type: event
@@ -164,7 +161,6 @@ screenshots:
     data_reviews: *screenshots_selected_data_reviews
     notification_emails: *screenshots_selected_emails
     expires: never
-    telemetry_mirror: Screenshots_Selected_Visible
 
   selected_full_page:
     type: event
@@ -178,7 +174,6 @@ screenshots:
     data_reviews: *screenshots_selected_data_reviews
     notification_emails: *screenshots_selected_emails
     expires: never
-    telemetry_mirror: Screenshots_Selected_FullPage
 
   started_toolbar_button:
     type: event
@@ -188,12 +183,12 @@ screenshots:
       screenshots.started#toolbar_button.
     bugs: &screenshots_started_bugs
       - https://bugzil.la/1801019
+      - https://bugzil.la/2089181
     data_reviews: &screenshots_started_data_reviews
       - https://bugzil.la/1801019
     notification_emails: &screenshots_started_emails
       - screenshots-dev@mozilla.org
     expires: never
-    telemetry_mirror: Screenshots_Started_ToolbarButton
 
   started_shortcut:
     type: event
@@ -205,7 +200,6 @@ screenshots:
     data_reviews: *screenshots_started_data_reviews
     notification_emails: *screenshots_started_emails
     expires: never
-    telemetry_mirror: Screenshots_Started_Shortcut
 
   started_context_menu:
     type: event
@@ -217,7 +211,6 @@ screenshots:
     data_reviews: *screenshots_started_data_reviews
     notification_emails: *screenshots_started_emails
     expires: never
-    telemetry_mirror: Screenshots_Started_ContextMenu
 
   started_quick_actions:
     type: event
@@ -229,7 +222,6 @@ screenshots:
     data_reviews: *screenshots_started_data_reviews
     notification_emails: *screenshots_started_emails
     expires: never
-    telemetry_mirror: Screenshots_Started_QuickActions
 
   started_preview_retry:
     type: event
@@ -241,7 +233,6 @@ screenshots:
     data_reviews: *screenshots_started_data_reviews
     notification_emails: *screenshots_started_emails
     expires: never
-    telemetry_mirror: Screenshots_Started_PreviewRetry
 
   started_overlay_retry:
     type: event
@@ -253,7 +244,6 @@ screenshots:
     data_reviews: *screenshots_started_data_reviews
     notification_emails: *screenshots_started_emails
     expires: never
-    telemetry_mirror: Screenshots_Started_OverlayRetry
 
   started_share_panel:
     type: event
@@ -276,12 +266,12 @@ screenshots:
       screenshots.canceled#toolbar_button.
     bugs: &screenshots_canceled_bugs
       - https://bugzil.la/1801019
+      - https://bugzil.la/2089181
     data_reviews: &screenshots_canceled_data_reviews
       - https://bugzil.la/1801019
     notification_emails: &screenshots_canceled_emails
       - screenshots-dev@mozilla.org
     expires: never
-    telemetry_mirror: Screenshots_Canceled_ToolbarButton
 
   canceled_shortcut:
     type: event
@@ -295,7 +285,6 @@ screenshots:
     data_reviews: *screenshots_canceled_data_reviews
     notification_emails: *screenshots_canceled_emails
     expires: never
-    telemetry_mirror: Screenshots_Canceled_Shortcut
 
   canceled_context_menu:
     type: event
@@ -309,7 +298,6 @@ screenshots:
     data_reviews: *screenshots_canceled_data_reviews
     notification_emails: *screenshots_canceled_emails
     expires: never
-    telemetry_mirror: Screenshots_Canceled_ContextMenu
 
   canceled_quick_actions:
     type: event
@@ -323,7 +311,6 @@ screenshots:
     data_reviews: *screenshots_canceled_data_reviews
     notification_emails: *screenshots_canceled_emails
     expires: never
-    telemetry_mirror: Screenshots_Canceled_QuickActions
 
   canceled_preview_cancel:
     type: event
@@ -337,7 +324,6 @@ screenshots:
     data_reviews: *screenshots_canceled_data_reviews
     notification_emails: *screenshots_canceled_emails
     expires: never
-    telemetry_mirror: Screenshots_Canceled_PreviewCancel
 
   canceled_overlay_cancel:
     type: event
@@ -351,7 +337,6 @@ screenshots:
     data_reviews: *screenshots_canceled_data_reviews
     notification_emails: *screenshots_canceled_emails
     expires: never
-    telemetry_mirror: Screenshots_Canceled_OverlayCancel
 
   canceled_escape:
     type: event
@@ -365,7 +350,6 @@ screenshots:
     data_reviews: *screenshots_canceled_data_reviews
     notification_emails: *screenshots_canceled_emails
     expires: never
-    telemetry_mirror: Screenshots_Canceled_Escape
 
   canceled_navigation:
     type: event
@@ -379,7 +363,6 @@ screenshots:
     data_reviews: *screenshots_canceled_data_reviews
     notification_emails: *screenshots_canceled_emails
     expires: never
-    telemetry_mirror: Screenshots_Canceled_Navigation
 
   canceled_share_panel:
     type: event
@@ -401,9 +384,9 @@ screenshots:
       screenshots.failed#screenshot_too_large.
     bugs:
       - https://bugzil.la/1801019
+      - https://bugzil.la/2089181
     data_reviews:
       - https://bugzil.la/1801019
     notification_emails:
       - screenshots-dev@mozilla.org
     expires: never
-    telemetry_mirror: Screenshots_Failed_ScreenshotTooLarge

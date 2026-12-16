@@ -4,51 +4,44 @@
 "use strict";
 
 const STARTED_AND_CANCELED_EVENTS = [
-  { category: "screenshots", method: "started", object: "toolbar_button" },
-  { category: "screenshots", method: "canceled", object: "toolbar_button" },
-  { category: "screenshots", method: "started", object: "shortcut" },
-  { category: "screenshots", method: "canceled", object: "shortcut" },
-  { category: "screenshots", method: "started", object: "context_menu" },
-  { category: "screenshots", method: "canceled", object: "context_menu" },
-  { category: "screenshots", method: "started", object: "quick_actions" },
-  { category: "screenshots", method: "canceled", object: "quick_actions" },
+  { event: "startedToolbarButton" },
+  { event: "canceledToolbarButton" },
+  { event: "startedShortcut" },
+  { event: "canceledShortcut" },
+  { event: "startedContextMenu" },
+  { event: "canceledContextMenu" },
+  { event: "startedQuickActions" },
+  { event: "canceledQuickActions" },
 ];
 
 const STARTED_RETRY_EVENTS = [
-  { category: "screenshots", method: "started", object: "toolbar_button" },
-  { category: "screenshots", method: "selected", object: "visible" },
-  { category: "screenshots", method: "started", object: "preview_retry" },
+  { event: "startedToolbarButton" },
+  { event: "selectedVisible" },
+  { event: "startedPreviewRetry" },
 ];
 
 const CANCEL_EVENTS = [
-  { category: "screenshots", method: "started", object: "toolbar_button" },
-  { category: "screenshots", method: "selected", object: "full_page" },
-  { category: "screenshots", method: "canceled", object: "preview_cancel" },
-  { category: "screenshots", method: "started", object: "toolbar_button" },
-  { category: "screenshots", method: "canceled", object: "overlay_cancel" },
+  { event: "startedToolbarButton", count: 2 },
+  { event: "selectedFullPage" },
+  { event: "canceledPreviewCancel" },
+  { event: "canceledOverlayCancel" },
 ];
 
 const COPY_EVENTS = [
-  { category: "screenshots", method: "started", object: "toolbar_button" },
-  { category: "screenshots", method: "selected", object: "visible" },
-  { category: "screenshots", method: "copy", object: "preview_copy" },
-  { category: "screenshots", method: "started", object: "toolbar_button" },
-  { category: "screenshots", method: "copy", object: "overlay_copy" },
+  { event: "startedToolbarButton", count: 2 },
+  { event: "selectedVisible" },
+  { event: "copyPreviewCopy" },
+  { event: "copyOverlayCopy" },
+  { event: "selectedRegionSelection" },
 ];
 
 const CONTENT_EVENTS = [
-  { category: "screenshots", method: "selected", object: "region_selection" },
-  { category: "screenshots", method: "selected", object: "region_selection" },
-  { category: "screenshots", method: "started", object: "overlay_retry" },
-  { category: "screenshots", method: "selected", object: "element" },
-];
-
-const EXTRA_OVERLAY_EVENTS = [
-  { category: "screenshots", method: "started", object: "toolbar_button" },
+  { event: "selectedRegionSelection", count: 2 },
+  { event: "startedToolbarButton" },
+  { event: "startedOverlayRetry" },
+  { event: "selectedElement" },
   {
-    category: "screenshots",
-    method: "copy",
-    object: "overlay_copy",
+    event: "copyOverlayCopy",
     extra: {
       element: "1",
       region: "1",
@@ -61,14 +54,12 @@ const EXTRA_OVERLAY_EVENTS = [
 ];
 
 const EXTRA_EVENTS = [
-  { category: "screenshots", method: "started", object: "toolbar_button" },
-  { category: "screenshots", method: "selected", object: "visible" },
-  { category: "screenshots", method: "started", object: "preview_retry" },
-  { category: "screenshots", method: "selected", object: "full_page" },
+  { event: "startedToolbarButton" },
+  { event: "selectedVisible" },
+  { event: "startedPreviewRetry" },
+  { event: "selectedFullPage" },
   {
-    category: "screenshots",
-    method: "copy",
-    object: "preview_copy",
+    event: "copyPreviewCopy",
     extra: {
       element: "0",
       region: "0",
@@ -81,6 +72,7 @@ const EXTRA_EVENTS = [
 ];
 
 add_task(async function test_started_and_canceled_events() {
+  Services.fog.testResetFOG();
   await SpecialPowers.pushPrefEnv({
     set: [["browser.urlbar.secondaryActions.featureGate", true]],
   });
@@ -190,6 +182,7 @@ add_task(async function test_started_and_canceled_events() {
 });
 
 add_task(async function test_started_retry() {
+  Services.fog.testResetFOG();
   await BrowserTestUtils.withNewTab(
     {
       gBrowser,
@@ -227,6 +220,7 @@ add_task(async function test_started_retry() {
 });
 
 add_task(async function test_canceled() {
+  Services.fog.testResetFOG();
   await BrowserTestUtils.withNewTab(
     {
       gBrowser,
@@ -276,6 +270,7 @@ add_task(async function test_canceled() {
 });
 
 add_task(async function test_copy() {
+  Services.fog.testResetFOG();
   await BrowserTestUtils.withNewTab(
     {
       gBrowser,
@@ -357,6 +352,7 @@ add_task(async function test_copy() {
 });
 
 add_task(async function test_content_events() {
+  Services.fog.testResetFOG();
   await BrowserTestUtils.withNewTab(
     {
       gBrowser,
@@ -387,13 +383,13 @@ add_task(async function test_content_events() {
       info("Waiting for exit");
       await screenshotExit;
 
-      await assertScreenshotsEvents(CONTENT_EVENTS, "content", false);
-      await assertScreenshotsEvents(EXTRA_OVERLAY_EVENTS);
+      await assertScreenshotsEvents(CONTENT_EVENTS);
     }
   );
 });
 
 add_task(async function test_extra_telemetry() {
+  Services.fog.testResetFOG();
   await BrowserTestUtils.withNewTab(
     {
       gBrowser,

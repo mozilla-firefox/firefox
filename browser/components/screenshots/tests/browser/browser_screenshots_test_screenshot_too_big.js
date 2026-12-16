@@ -3,12 +3,7 @@
 
 "use strict";
 
-const SCREENSHOTS_EVENTS = [
-  { category: "screenshots", method: "failed", object: "screenshot_too_large" },
-  { category: "screenshots", method: "failed", object: "screenshot_too_large" },
-  { category: "screenshots", method: "failed", object: "screenshot_too_large" },
-  { category: "screenshots", method: "failed", object: "screenshot_too_large" },
-];
+const SCREENSHOTS_EVENTS = [{ event: "failedScreenshotTooLarge", count: 4 }];
 
 const { sinon } = ChromeUtils.importESModule(
   "resource://testing-common/Sinon.sys.mjs"
@@ -19,6 +14,7 @@ ChromeUtils.defineESModuleGetters(this, {
 });
 
 add_task(async function test_screenshot_too_large_cropped() {
+  Services.fog.testResetFOG();
   await clearAllTelemetryEvents();
   const screenshotsLocalization = new Localization(
     ["browser/screenshots.ftl"],

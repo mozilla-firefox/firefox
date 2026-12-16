@@ -4,11 +4,12 @@
 "use strict";
 
 const SCREENSHOTS_EVENTS = [
-  { category: "screenshots", method: "started", object: "toolbar_button" },
-  { category: "screenshots", method: "canceled", object: "escape" },
+  { event: "startedToolbarButton" },
+  { event: "canceledEscape" },
 ];
 
 add_task(async function test_fullpageScreenshot() {
+  Services.fog.testResetFOG();
   await BrowserTestUtils.withNewTab(
     {
       gBrowser,
