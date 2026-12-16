@@ -66,3 +66,6 @@ support-files = ["file_metaRefresh.xml"]
 ["test_parameter_conversion.html"]
 
 ["test_sorting_invalid_lang.html"]
+
+["test_transform_layout.html"]
+support-files = ["file_transform_layout.sjs"]

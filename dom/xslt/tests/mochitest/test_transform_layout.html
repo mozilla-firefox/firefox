@@ -1,0 +1,182 @@
+<!DOCTYPE HTML>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Layout must wait for XSLT result document completion</title>
+  <script src="/tests/SimpleTest/SimpleTest.js"></script>
+  <link rel="stylesheet" href="/tests/SimpleTest/test.css">
+</head>
+<body>
+<script>
+SimpleTest.waitForExplicitFinish();
+
+function testTextAPIs() {
+  const parser = new DOMParser();
+  const source = parser.parseFromString("<source/>", "application/xml");
+  const stylesheet = parser.parseFromString(`
+    <xsl:stylesheet version="1.0" xmlns:xsl="http://www.w3.org/1999/XSL/Transform">
+      <xsl:output method="text"/>
+      <xsl:template match="/">transformed text</xsl:template>
+    </xsl:stylesheet>`, "application/xml");
+  const processor = new XSLTProcessor();
+  processor.importStylesheet(stylesheet);
+
+  const result = processor.transformToDocument(source);
+  is(result.documentElement.localName, "result", "Data result has no HTML wrapper");
+  is(result.documentElement.textContent, "transformed text", "Data result text");
+  is(result.readyState, "complete", "Data result is complete");
+
+  const fragment = processor.transformToFragment(source, document);
+  is(fragment.childNodes.length, 1, "Text fragment has one child");
+  is(fragment.firstChild.nodeType, Node.TEXT_NODE, "Fragment contains just text");
+  const host = document.createElement("div");
+  host.style.width = "222px";
+  host.appendChild(fragment);
+  document.body.appendChild(host);
+  is(host.textContent, "transformed text", "Text fragment can be inserted");
+  is(host.offsetWidth, 222, "Fragment owner document can still lay out");
+  host.remove();
+}
+
+async function testLayout(method, showAt, flushSource = false) {
+  const label = `${method}, show at ${showAt}, flush source: ${flushSource}`;
+  const id = `${method}-${showAt}-${flushSource}`;
+  const server = new URL("file_transform_layout.sjs", location.href).href;
+  const include = flushSource
+    ? `<xsl:include href="${server}?stylesheet=${id}-source"/>`
+    : "";
+  const xml = `<?xml-stylesheet type="text/xsl" href="#sheet"?>
+    <xsl:stylesheet id="sheet" version="1.0"
+                    xmlns:xsl="http://www.w3.org/1999/XSL/Transform">
+      ${include}
+      <xsl:output method="${method}"/>
+      <xsl:template match="/">
+        <html xmlns="http://www.w3.org/1999/xhtml">
+          <head/>
+          <body><pre>before<xsl:value-of select="document('${server}?wait=${id}')/wait"/>after</pre></body>
+        </html>
+      </xsl:template>
+    </xsl:stylesheet>`;
+  const url = URL.createObjectURL(new Blob([xml], { type: "application/xml" }));
+  const frame = document.createElement("iframe");
+  frame.style.display = "none";
+  frame.src = url;
+  const loaded = new Promise(resolve => {
+    frame.onload = resolve;
+  });
+  let doc, root, pre;
+  let sawInteractive = false;
+
+  function show() {
+    frame.style.display = "block";
+    // Construct the subdocument presentation without flushing its layout.
+    is(getComputedStyle(frame).display, "block", `${label}: iframe is shown`);
+  }
+
+  function checkLayout() {
+    is(root.offsetWidth, 111, `${label}: root width`);
+    is(pre.offsetWidth, 222, `${label}: descendant width`);
+  }
+
+  // Run directly in the XHR callback while document() pumps the event loop.
+  const ready = new XMLHttpRequest();
+  ready.open("GET", `${server}?ready=${id}`);
+  ready.onload = () => {
+    try {
+      doc = frame.contentDocument;
+      is(doc.readyState, "loading", `${label}: transform is still running`);
+      root = doc.documentElement;
+      pre = doc.querySelector("pre");
+      ok(pre, `${label}: result document is exposed`);
+      root.style.width = "111px";
+      pre.style.width = "222px";
+      doc.addEventListener("readystatechange", () => {
+        if (doc.readyState == "interactive") {
+          sawInteractive = true;
+          if (showAt == "interactive") {
+            show();
+          }
+        }
+      });
+      if (showAt == "loading") {
+        show();
+        is(pre.offsetWidth, 0, `${label}: layout is blocked during the transform`);
+      }
+    } finally {
+      const release = new XMLHttpRequest();
+      release.open("GET", `${server}?release=${id}`);
+      release.send();
+    }
+  };
+  ready.send();
+
+  const sourceReady = new XMLHttpRequest();
+  if (flushSource) {
+    sourceReady.open("GET", `${server}?ready=${id}-source`);
+    sourceReady.onload = async () => {
+      try {
+        const source = frame.contentDocument;
+        if (source.readyState == "loading") {
+          await new Promise(resolve => {
+            source.addEventListener("readystatechange", resolve, { once: true });
+          });
+        }
+        await new Promise(resolve => SimpleTest.executeSoon(resolve));
+        is(source.readyState, "interactive", `${label}: source has finished parsing`);
+        // The sink must not carry this document's layout state to the result.
+        source.elementFromPoint(0, 0);
+      } finally {
+        const release = new XMLHttpRequest();
+        release.open("GET", `${server}?release=${id}-source`);
+        release.send();
+      }
+    };
+    sourceReady.send();
+  }
+  document.body.appendChild(frame);
+
+  try {
+    await loaded;
+    is(frame.contentDocument, doc, `${label}: result remains the active document`);
+    ok(sawInteractive, `${label}: observed interactive readyState`);
+    is(doc.readyState, "complete", `${label}: result finished loading`);
+    is(pre.textContent, "beforeduringafter", `${label}: text output is intact`);
+    if (showAt == "complete") {
+      show();
+    }
+    checkLayout();
+
+    frame.style.display = "none";
+    document.body.getBoundingClientRect();
+    await new Promise(resolve => SimpleTest.executeSoon(resolve));
+    is(pre.offsetWidth, 0, `${label}: hidden descendant has no stale frame`);
+    show();
+    checkLayout();
+  } finally {
+    ready.abort();
+    sourceReady.abort();
+    frame.remove();
+    URL.revokeObjectURL(url);
+  }
+}
+
+document.addEventListener("DOMContentLoaded", async () => {
+  try {
+    testTextAPIs();
+    await testLayout("text", "interactive");
+    await testLayout("text", "loading");
+    await testLayout("text", "complete");
+    await testLayout("html", "interactive");
+    await testLayout("xml", "interactive");
+    for (const method of ["text", "html", "xml"]) {
+      await testLayout(method, "complete", true);
+    }
+  } catch (error) {
+    ok(false, `${error}\n${error.stack}`);
+  } finally {
+    SimpleTest.finish();
+  }
+}, { once: true });
+</script>
+</body>
+</html>
