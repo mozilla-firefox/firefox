@@ -330,6 +330,9 @@ this.storage = class extends ExtensionAPIPersistent {
             selectBackend() {
               return ExtensionStorageIDB.selectBackend(context);
             },
+            fireOnChanged(changes) {
+              ExtensionStorageIDB.notifyListeners(extension.id, changes);
+            },
           },
           onChanged: new EventManager({
             context,

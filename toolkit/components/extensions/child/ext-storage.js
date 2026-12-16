@@ -209,10 +209,23 @@ this.storage = class extends ExtensionAPI {
     }
 
     function fireOnChanged(changes) {
-      // This call is used (by the storage.local API methods for the IndexedDB backend) to fire a storage.onChanged event,
-      // it uses the underlying message manager since the child context (or its ProxyContentParent counterpart
-      // running in the main process) may be gone by the time we call this, and so we can't use the childManager
-      // abstractions (e.g. callParentAsyncFunction or callParentFunctionNoReturn).
+      // This call is used (by the storage.local API methods for the IndexedDB backend) to fire a storage.onChanged event.
+      // While the context is alive, send it through its conduit, which the parent handles after the storage API load
+      // that this context's storage.onChanged addListener also waits on. A Services.cpmm message can reach the parent
+      // before the listener is added, and the change is then lost.
+      if (!context.unloaded) {
+        try {
+          context.childManager.callParentFunctionNoReturn(
+            "storage.local.IDBBackend.fireOnChanged",
+            [changes]
+          );
+          return;
+        } catch (e) {
+          // The conduit can be closed before context.unloaded is set.
+        }
+      }
+      // The child context (or its ProxyContentParent counterpart running in the main process) may be gone by
+      // the time we call this, and so we use the underlying message manager.
       Services.cpmm.sendAsyncMessage(
         `Extension:StorageLocalOnChanged:${extension.uuid}`,
         changes

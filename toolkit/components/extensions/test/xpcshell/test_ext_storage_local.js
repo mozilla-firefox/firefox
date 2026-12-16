@@ -85,3 +85,47 @@ add_task(async function test_storage_local_file_get_bytes_in_use() {
     test_get_bytes_in_use("local", false)
   );
 });
+
+add_task(
+  {
+    pref_set: [[ExtensionStorageIDB.BACKEND_ENABLED_PREF, true]],
+  },
+  async function test_storage_local_idb_onChanged_right_after_addListener() {
+    const extension = ExtensionTestUtils.loadExtension({
+      manifest: {
+        permissions: ["storage"],
+      },
+      async background() {
+        const onChanged = new Promise(resolve =>
+          browser.storage.onChanged.addListener(resolve)
+        );
+        await browser.storage.local.set({ key: "value" });
+        const changes = await onChanged;
+        browser.test.sendMessage("newValue", changes.key.newValue);
+      },
+    });
+
+    // The Services.cpmm fallback used once the context is destroyed is
+    // covered by test_storage_local_call_from_destroying_context in
+    // test_ext_storage_tab.js.
+    const messageName = `Extension:StorageLocalOnChanged:${extension.uuid}`;
+    const mmMessages = [];
+    const listener = msg => mmMessages.push(msg.data);
+    Services.ppmm.addMessageListener(messageName, listener);
+
+    await extension.startup();
+    equal(
+      await extension.awaitMessage("newValue"),
+      "value",
+      "The context gets its own change"
+    );
+    deepEqual(
+      mmMessages,
+      [],
+      "storage onChange event should have not been sent through the message manager"
+    );
+
+    Services.ppmm.removeMessageListener(messageName, listener);
+    await extension.unload();
+  }
+);
