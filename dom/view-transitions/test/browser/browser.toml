@@ -1,1 +1,12 @@
+[DEFAULT]
+
+["browser_cross_doc_vt_scroll_anchoring.js"]
+support-files = [
+  "file_vt_scroll_anchoring_page1.html",
+  "file_vt_scroll_anchoring_page2.html",
+]
+
+["browser_same_doc_vt_scroll_anchoring.js"]
+support-files = ["file_vt_same_doc_scroll_anchoring.html"]
+
 ["browser_tab_detach_vt.js"]
