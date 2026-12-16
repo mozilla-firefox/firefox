@@ -56,10 +56,7 @@ const EXPECTATION_BASIC_FETCH = {
   parentDocumentInnerWindowId: 0, // Top-level frame has no parent document.
   browserElement: EXPECT_TRUTHY,
   frameAncestors: [], // Top-level frame does not have ancestors.
-  urlClassification: {
-    firstParty: [],
-    thirdParty: [],
-  },
+  urlClassification: null, // extensions.webRequest.urlClassification.enabled is off.
   thirdParty: true, // origin.example.net vs example.com is third-party.
   requestSize: 0, // Request not sent yet at start of request.
   responseSize: 0, // Response not received yet at start of request.
@@ -115,10 +112,7 @@ const EXPECTATION_INVALID_CHANNEL = {
   parentDocumentInnerWindowId: 0,
   browserElement: EXPECT_FALSEY,
   frameAncestors: null,
-  urlClassification: {
-    firstParty: [],
-    thirdParty: [],
-  },
+  urlClassification: null, // extensions.webRequest.urlClassification.enabled is off.
   thirdParty: false,
   requestSize: 0,
   responseSize: 0,

@@ -175,10 +175,6 @@
                 "optional": true,
                 "description": "The HTTP request headers that are going to be sent out with this request."
               },
-              "urlClassification": {
-                "$ref": "webRequest.UrlClassification",
-                "description": "Url classification if the request has been classified."
-              },
               "thirdParty": {
                 "type": "boolean",
                 "description": "Indicates if this request and its content window hierarchy is third party."

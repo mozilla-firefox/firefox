@@ -802,11 +802,15 @@ HttpObserverManager = {
       serialize: serializeRequestData,
       requestSize: channel.requestSize,
       responseSize: channel.responseSize,
-      urlClassification: channel.urlClassification,
 
       // Figure out if this is an urgent request that shouldn't be batched.
       urgentSend: (cos.classFlags & URGENT_CLASSES) > 0,
     };
+
+    // Null unless extensions.webRequest.urlClassification.enabled is set.
+    if (channel.urlClassification) {
+      data.urlClassification = channel.urlClassification;
+    }
 
     if (originAttributes) {
       data.cookieStoreId =

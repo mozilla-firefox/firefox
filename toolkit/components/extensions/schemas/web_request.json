@@ -27,6 +27,11 @@
       "MAX_HANDLER_BEHAVIOR_CHANGED_CALLS_PER_10_MINUTES": {
         "value": 20,
         "description": "The maximum number of times that <code>handlerBehaviorChanged</code> can be called per 10 minute sustained interval. <code>handlerBehaviorChanged</code> is an expensive function call that shouldn't be called often."
+      },
+      "UrlClassificationFlags": {
+        "type": "object",
+        "optional": true,
+        "description": "Tracking flags that match our internal tracking classification. Only defined when the extensions.webRequest.urlClassification.enabled pref is set."
       }
     },
     "types": [
@@ -390,49 +395,6 @@
           }
         },
         "description": "Contains data uploaded in a URL request."
-      },
-      {
-        "id": "UrlClassificationFlags",
-        "type": "string",
-        "enum": [
-          "fingerprinting",
-          "fingerprinting_content",
-          "cryptomining",
-          "cryptomining_content",
-          "emailtracking",
-          "emailtracking_content",
-          "tracking",
-          "tracking_ad",
-          "tracking_analytics",
-          "tracking_social",
-          "tracking_content",
-          "any_basic_tracking",
-          "any_strict_tracking",
-          "any_social_tracking",
-          "consentmanager",
-          "antifraud"
-        ],
-        "description": "Tracking flags that match our internal tracking classification"
-      },
-      {
-        "id": "UrlClassificationParty",
-        "type": "array",
-        "items": { "$ref": "UrlClassificationFlags" },
-        "description": "If the request has been classified this is an array of $(ref:UrlClassificationFlags)."
-      },
-      {
-        "id": "UrlClassification",
-        "type": "object",
-        "properties": {
-          "firstParty": {
-            "$ref": "UrlClassificationParty",
-            "description": "Classification flags if the request has been classified and it is first party."
-          },
-          "thirdParty": {
-            "$ref": "UrlClassificationParty",
-            "description": "Classification flags if the request has been classified and it or its window hierarchy is third party."
-          }
-        }
       }
     ],
     "functions": [
@@ -594,11 +556,6 @@
                 "type": "number",
                 "description": "The time when this signal is triggered, in milliseconds since the epoch."
               },
-              "urlClassification": {
-                "$ref": "UrlClassification",
-                "optional": true,
-                "description": "Tracking classification if the request has been classified."
-              },
               "thirdParty": {
                 "type": "boolean",
                 "description": "Indicates if this request and its content window hierarchy is third party."
@@ -701,11 +658,6 @@
                 "optional": true,
                 "description": "The HTTP request headers that are going to be sent out with this request."
               },
-              "urlClassification": {
-                "$ref": "UrlClassification",
-                "optional": true,
-                "description": "Tracking classification if the request has been classified."
-              },
               "thirdParty": {
                 "type": "boolean",
                 "description": "Indicates if this request and its content window hierarchy is third party."
@@ -807,11 +759,6 @@
                 "$ref": "HttpHeaders",
                 "optional": true,
                 "description": "The HTTP request headers that have been sent out with this request."
-              },
-              "urlClassification": {
-                "$ref": "UrlClassification",
-                "optional": true,
-                "description": "Tracking classification if the request has been classified."
               },
               "thirdParty": {
                 "type": "boolean",
@@ -917,11 +864,6 @@
               "statusCode": {
                 "type": "integer",
                 "description": "Standard HTTP status code returned by the server."
-              },
-              "urlClassification": {
-                "$ref": "UrlClassification",
-                "optional": true,
-                "description": "Tracking classification if the request has been classified."
               },
               "thirdParty": {
                 "type": "boolean",
@@ -1054,11 +996,6 @@
                 "type": "integer",
                 "description": "Standard HTTP status code returned by the server."
               },
-              "urlClassification": {
-                "$ref": "UrlClassification",
-                "optional": true,
-                "description": "Tracking classification if the request has been classified."
-              },
               "thirdParty": {
                 "type": "boolean",
                 "description": "Indicates if this request and its content window hierarchy is third party."
@@ -1185,11 +1122,6 @@
                 "type": "string",
                 "description": "HTTP status line of the response or the 'HTTP/0.9 200 OK' string for HTTP/0.9 responses (i.e., responses that lack a status line) or an empty string if there are no headers."
               },
-              "urlClassification": {
-                "$ref": "UrlClassification",
-                "optional": true,
-                "description": "Tracking classification if the request has been classified."
-              },
               "thirdParty": {
                 "type": "boolean",
                 "description": "Indicates if this request and its content window hierarchy is third party."
@@ -1308,11 +1240,6 @@
                 "type": "string",
                 "description": "HTTP status line of the response or the 'HTTP/0.9 200 OK' string for HTTP/0.9 responses (i.e., responses that lack a status line) or an empty string if there are no headers."
               },
-              "urlClassification": {
-                "$ref": "UrlClassification",
-                "optional": true,
-                "description": "Tracking classification if the request has been classified."
-              },
               "thirdParty": {
                 "type": "boolean",
                 "description": "Indicates if this request and its content window hierarchy is third party."
@@ -1427,10 +1354,6 @@
                 "type": "string",
                 "description": "HTTP status line of the response or the 'HTTP/0.9 200 OK' string for HTTP/0.9 responses (i.e., responses that lack a status line) or an empty string if there are no headers."
               },
-              "urlClassification": {
-                "$ref": "UrlClassification",
-                "description": "Tracking classification if the request has been classified."
-              },
               "thirdParty": {
                 "type": "boolean",
                 "description": "Indicates if this request and its content window hierarchy is third party."
@@ -1543,11 +1466,6 @@
               "error": {
                 "type": "string",
                 "description": "The error description. This string is <em>not</em> guaranteed to remain backwards compatible between releases. You must not parse and act based upon its content."
-              },
-              "urlClassification": {
-                "$ref": "UrlClassification",
-                "optional": true,
-                "description": "Tracking classification if the request has been classified."
               },
               "thirdParty": {
                 "type": "boolean",

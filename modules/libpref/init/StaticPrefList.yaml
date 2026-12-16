@@ -6965,6 +6965,13 @@
   value: false
   mirror: always
 
+# Whether webRequest and proxy event details include urlClassification, and
+# webRequest.UrlClassificationFlags is defined.
+- name: extensions.webRequest.urlClassification.enabled
+  type: bool
+  value: false
+  mirror: always
+
 # executeScript in moz-extension documents was deprecated in bug 2011234.
 # When true, allows executeScript to run in moz-extension documents as before.
 # TODO bug 2039393: Remove this pref.

@@ -14,7 +14,11 @@
 
 add_task(async function setup() {
   await SpecialPowers.pushPrefEnv({
-    set: [["privacy.trackingprotection.enabled", true]],
+    set: [
+      ["privacy.trackingprotection.enabled", true],
+      // urlClassification is only exposed to extensions with this pref.
+      ["extensions.webRequest.urlClassification.enabled", true],
+    ],
   });
 
   let chromeScript = SpecialPowers.loadChromeScript(async _ => {

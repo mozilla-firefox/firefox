@@ -6,6 +6,34 @@
 
 var { ExtensionError } = ExtensionUtils;
 
+XPCOMUtils.defineLazyPreferenceGetter(
+  this,
+  "urlClassificationEnabled",
+  "extensions.webRequest.urlClassification.enabled",
+  false
+);
+
+// Kept in sync with the CLASSIFIED_* flags of nsIClassifiedChannel, except
+// for the socialtracking ones.
+const URL_CLASSIFICATION_FLAGS = Object.freeze({
+  FINGERPRINTING: "fingerprinting",
+  FINGERPRINTING_CONTENT: "fingerprinting_content",
+  CRYPTOMINING: "cryptomining",
+  CRYPTOMINING_CONTENT: "cryptomining_content",
+  EMAILTRACKING: "emailtracking",
+  EMAILTRACKING_CONTENT: "emailtracking_content",
+  TRACKING: "tracking",
+  TRACKING_AD: "tracking_ad",
+  TRACKING_ANALYTICS: "tracking_analytics",
+  TRACKING_SOCIAL: "tracking_social",
+  TRACKING_CONTENT: "tracking_content",
+  ANY_BASIC_TRACKING: "any_basic_tracking",
+  ANY_STRICT_TRACKING: "any_strict_tracking",
+  ANY_SOCIAL_TRACKING: "any_social_tracking",
+  CONSENTMANAGER: "consentmanager",
+  ANTIFRAUD: "antifraud",
+});
+
 this.webRequest = class extends ExtensionAPI {
   STREAM_FILTER_INACTIVE_STATUSES = ["closed", "disconnected", "failed"];
 
@@ -149,6 +177,17 @@ this.webRequest = class extends ExtensionAPI {
         );
       };
     }
+
+    // The schema stub throws for a property the implementation doesn't
+    // define, so define it and leave it undefined when disabled.
+    ExtensionCommon.defineLazyGetter(
+      webRequest,
+      "UrlClassificationFlags",
+      () =>
+        urlClassificationEnabled
+          ? Cu.cloneInto(URL_CLASSIFICATION_FLAGS, context.cloneScope)
+          : undefined
+    );
 
     return { webRequest };
   }

@@ -20,6 +20,7 @@
 #include "mozilla/Components.h"
 #include "mozilla/ErrorNames.h"
 #include "mozilla/ExtensionPolicyService.h"
+#include "mozilla/StaticPrefs_extensions.h"
 #include "mozilla/Try.h"
 #include "mozilla/dom/ContentParent.h"
 #include "mozilla/dom/RemoteType.h"
@@ -1117,6 +1118,11 @@ void FillClassification(
 
 void ChannelWrapper::GetUrlClassification(
     dom::Nullable<dom::MozUrlClassification>& aRetVal, ErrorResult& aRv) const {
+  if (!StaticPrefs::extensions_webRequest_urlClassification_enabled()) {
+    aRetVal.SetNull();
+    return;
+  }
+
   MozUrlClassification classification;
   if (nsCOMPtr<nsIHttpChannel> chan = MaybeHttpChannel()) {
     nsCOMPtr<nsIClassifiedChannel> classified = do_QueryInterface(chan);
