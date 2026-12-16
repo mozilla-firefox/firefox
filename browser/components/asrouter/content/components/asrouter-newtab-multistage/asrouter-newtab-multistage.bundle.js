@@ -5051,28 +5051,30 @@ class ProtonScreen extends (external_React_default()).PureComponent {
   }
   renderCornerImage(anchor) {
     const cornerImage = this.props.content.corner_image;
+    // Resolve RTL overrides before picking the paused URL
+    const image = resolveDirectionalImage(cornerImage);
+    const paused = this.props.animationsPaused;
     const position = resolveCornerImagePosition(cornerImage.position);
     const entranceAnimation = cornerImage.entrance_animation ?? {};
     const entranceType = CORNER_IMAGE_ENTRANCE_ANIMATIONS.has(entranceAnimation.type) ? entranceAnimation.type : DEFAULT_CORNER_IMAGE_ENTRANCE_ANIMATION;
     return /*#__PURE__*/external_React_default().createElement("div", {
       className: "corner-image-container"
     }, this.renderPicture({
-      imageURL: cornerImage.imageURL,
-      darkModeImageURL: cornerImage.darkModeImageURL,
-      reducedMotionImageURL: cornerImage.reducedMotionImageURL,
-      darkModeReducedMotionImageURL: cornerImage.darkModeReducedMotionImageURL,
-      rtl: cornerImage.rtl,
-      height: cornerImage.height,
-      width: cornerImage.width,
-      marginBlock: cornerImage.marginBlock,
-      marginInline: cornerImage.marginInline,
+      imageURL: paused && image.reducedMotionImageURL || image.imageURL,
+      darkModeImageURL: paused && image.darkModeReducedMotionImageURL || image.darkModeImageURL,
+      reducedMotionImageURL: image.reducedMotionImageURL,
+      darkModeReducedMotionImageURL: image.darkModeReducedMotionImageURL,
+      height: image.height,
+      width: image.width,
+      marginBlock: image.marginBlock,
+      marginInline: image.marginInline,
       style: {
         // Read indirectly by _multistage.scss, so reduced motion can
         // override them. Undefined values fall through to its defaults.
         "--corner-image-entrance-distance": entranceAnimation.distance,
         "--corner-image-entrance-duration": entranceAnimation.duration,
         "--corner-image-entrance-delay": entranceAnimation.delay,
-        ...cornerImage.style
+        ...image.style
       },
       className: `corner-image ${position}${anchor === "screen" ? ` entrance-${entranceType}` : ""}`
     }));
@@ -5146,15 +5148,6 @@ class ProtonScreen extends (external_React_default()).PureComponent {
       totalNumberOfScreens: total
     }));
   }
-
-  // We consider a screen to have animated content when it includes both
-  // default and _static versions of its background image or hero_image url.
-  // The pause toggle swaps the rendered asset to the _static asset when activated.
-  // Without _both_ default and static, there is nothing for the toggle to
-  // switch to, so we don't render the toggle button at all.
-  hasAnimatedContent(content) {
-    return !!(content.background && content.background_static || content.hero_image?.url && content.hero_image?.static_url);
-  }
   getEffectiveBackground(content) {
     if (!["split", "card-stack"].includes(content.position)) {
       const gradient = content.zap_border_gradient || "linear-gradient(96deg, #B89CFF 20.68%, #FF9565 79.34%)";
@@ -5175,13 +5168,12 @@ class ProtonScreen extends (external_React_default()).PureComponent {
       toggleAnimationsPaused
     } = this.props;
     const paused = !!this.props.animationsPaused;
-    const labelId = paused ? "onboarding-animation-play-button" : "onboarding-animation-pause-button";
-    return /*#__PURE__*/external_React_default().createElement("button", {
-      className: `animation-play-pause-button${paused ? " paused" : ""}`,
-      type: "button",
-      "aria-pressed": paused,
+    const labelId = paused ? "onboarding-animations-play-button" : "onboarding-animations-pause-button";
+    return /*#__PURE__*/external_React_default().createElement("moz-button", {
+      class: "animation-play-pause-button",
       "data-l10n-id": labelId,
-      onClick: toggleAnimationsPaused
+      onClick: toggleAnimationsPaused,
+      iconsrc: `resource://content-accessible/media/${paused ? "play" : "pause"}-fill.svg`
     });
   }
   renderSecondarySection(content) {
@@ -5219,7 +5211,7 @@ class ProtonScreen extends (external_React_default()).PureComponent {
       role: "img"
     })), content.hero_image ? /*#__PURE__*/external_React_default().createElement(HeroImage, {
       url: heroImageUrl
-    }) : this.renderHeroText(content.hero_text), this.hasAnimatedContent(content) ? this.renderAnimationPlayPauseButton() : null);
+    }) : this.renderHeroText(content.hero_text), content.show_animation_toggle ? this.renderAnimationPlayPauseButton() : null);
   }
   renderHeroText(hero_text) {
     if (!hero_text) {
@@ -5431,7 +5423,7 @@ class ProtonScreen extends (external_React_default()).PureComponent {
         paddingInline: content.split_content_padding_inline ? content.split_content_padding_inline : null,
         justifyContent: screenStyleJustifyContent
       }
-    }, isCenterLargeFullscreen ? secondaryCTATop : null, isCenterPosition && this.hasAnimatedContent(content) ? this.renderAnimationPlayPauseButton() : null, content.logo && !content.fullscreen ? this.renderPicture(content.logo) : null, isRtamo && !content.fullscreen ? this.renderRTAMOIcon(content.position, addonType, this.props.themeScreenshots, this.props.addonIconURL) : null, /*#__PURE__*/external_React_default().createElement("div", {
+    }, isCenterLargeFullscreen ? secondaryCTATop : null, isCenterPosition && content.show_animation_toggle ? this.renderAnimationPlayPauseButton() : null, content.logo && !content.fullscreen ? this.renderPicture(content.logo) : null, isRtamo && !content.fullscreen ? this.renderRTAMOIcon(content.position, addonType, this.props.themeScreenshots, this.props.addonIconURL) : null, /*#__PURE__*/external_React_default().createElement("div", {
       className: "main-content-inner",
       id: "mainContentInner",
       style: combinedStyles
@@ -6120,6 +6112,9 @@ const screenContentShape = {
   // The static CSS background for the screen, provided if the default
   // background has any animated content.
   background_static: (prop_types_default()).string,
+  // If true, show the button that pauses and plays animated content on all
+  // onboarding screens.
+  show_animation_toggle: (prop_types_default()).bool,
   // The hero image in the content.
   hero_image: prop_types_default().exact({
     // The default URL of the hero image.
@@ -6911,9 +6906,25 @@ const MultiStageAboutWelcome = props => {
   // Whether animated backgrounds/illustrations are paused for this session.
   // Defaults to paused when the user has prefers-reduced-motion: reduce set,
   // so we never autoplay motion for those users. The toggle stays consistent
-  // among screens once the user interacts with it.
+  // among screens once the user interacts with it, and is saved to a pref so
+  // it carries across onboarding surfaces (e.g. Spotlight -> about:welcome).
   const [animationsPaused, setAnimationsPaused] = (0,external_React_namespaceObject.useState)(() => typeof window !== "undefined" && typeof window.matchMedia === "function" ? window.matchMedia("(prefers-reduced-motion: reduce)").matches : false);
-  const toggleAnimationsPaused = () => setAnimationsPaused(prev => !prev);
+  (0,external_React_namespaceObject.useEffect)(() => {
+    (async () => {
+      const saved = await window.AWGetAnimationsPaused?.();
+      if (typeof saved === "boolean") {
+        setAnimationsPaused(saved);
+      }
+    })();
+    const onPausedChanged = event => setAnimationsPaused(!!event.detail);
+    window.addEventListener("AWAnimationsPausedChanged", onPausedChanged);
+    return () => window.removeEventListener("AWAnimationsPausedChanged", onPausedChanged);
+  }, []);
+  const toggleAnimationsPaused = () => {
+    const paused = !animationsPaused;
+    setAnimationsPaused(paused);
+    window.AWSetAnimationsPaused?.(paused);
+  };
 
   // Get the active theme so the rendering code can make it selected
   // by default.

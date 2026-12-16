@@ -5329,55 +5329,59 @@ html {
   }
 
   // Toggle that controls animated illustrations/backgrounds. Required for
-  // WCAG 2.2.2 whenever a screen includes animated illustrations. The button
-  // auto-appears whenever the screen provides a static fallback asset and
-  // toggles the rendered src/background to that static asset when paused.
+  // WCAG 2.2.2 whenever a screen includes repeating animated illustrations. The button
+  // appears when show_animation_toggle is enabled. When paused, the fallback static
+  // asset is rendered, if it was provided.
   .animation-play-pause-button {
     position: absolute;
-    inset-block-end: var(--space-large);
-    inset-inline-start: var(--space-large);
-    min-width: auto;
-    min-height: var(--button-min-height);
-    padding: var(--button-padding);
+    inset-block-end: var(--space-xxlarge);
+    inset-inline-start: calc(var(--space-xxlarge) + var(--space-large));
     margin: 0;
-    box-sizing: border-box;
-    border: var(--border-width) solid var(--border-color-transparent);
-    border-radius: var(--button-border-radius);
-    background-color: var(--background-color-canvas);
-    color: var(--text-color);
-    font-size: var(--button-font-size);
-    font-weight: var(--button-font-weight);
-    -moz-context-properties: fill;
-    fill: currentColor;
-    cursor: pointer;
-    transition: var(--transition);
-    display: inline-flex;
-    align-items: center;
 
-    &::before {
-      content: "";
-      display: inline-block;
-      flex-shrink: 0;
-      width: var(--icon-size-small);
-      height: var(--icon-size-small);
-      background: url("resource://content-accessible/media/pause-fill.svg") no-repeat center / contain;
+    &::part(moz-button-label) {
+      opacity: 0;
+      max-width: 0;
+      overflow: hidden;
+      white-space: nowrap;
+
+      @media (prefers-reduced-motion: no-preference) {
+        transition:
+          opacity 0.3s ease,
+          max-width 0.3s ease;
+      }
     }
 
-    &.paused::before {
-      background-image: url("resource://content-accessible/media/play-fill.svg");
+    // CSS can't transition width to/from auto, so the expanding label animates
+    // max-width/padding/gap instead (same pattern as the New Tab Customize button).
+    &::part(button) {
+      min-width: var(--button-size-icon);
+      max-width: var(--button-size-icon);
+      height: var(--button-size-icon);
+      padding-inline: calc((var(--button-size-icon) - var(--icon-size)) / 2 - var(--border-width));
+      overflow: hidden;
+      justify-content: flex-start;
+      gap: 0;
+
+      @media (prefers-reduced-motion: no-preference) {
+        transition:
+          max-width 0.3s ease,
+          padding 0.3s ease,
+          gap 0.3s ease;
+      }
     }
 
-    &:hover {
-      background-color: color-mix(in srgb, var(--background-color-canvas), currentColor 14%);
-    }
+    &:hover,
+    &:focus-within {
+      &::part(moz-button-label) {
+        opacity: 1;
+        max-width: 30ch;
+      }
 
-    &:active {
-      background-color: color-mix(in srgb, var(--background-color-canvas), currentColor 22%);
-    }
-
-    &:focus-visible {
-      outline: var(--focus-outline);
-      outline-offset: var(--focus-outline-offset);
+      &::part(button) {
+        max-width: calc(30ch + var(--icon-size) + var(--space-small) + var(--space-large) * 2);
+        padding-inline: var(--space-large);
+        gap: var(--space-small);
+      }
     }
   }
 

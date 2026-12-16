@@ -8,14 +8,18 @@ const HERO_URL_PAUSED = "chrome://branding/content/icon64.png";
 const BG_PLAYING = `url(${HERO_URL_PLAYING}) center / cover no-repeat`;
 const BG_PAUSED = `url(${HERO_URL_PAUSED}) center / cover no-repeat`;
 
-const BUTTON_SELECTOR = "button.animation-play-pause-button";
+const BUTTON_SELECTOR = "moz-button.animation-play-pause-button";
 const SECTION_SECONDARY_SELECTOR = ".section-secondary";
 const HERO_IMG_SELECTOR = ".section-secondary .hero-image img";
+const ANIMATIONS_PAUSED_PREF = "browser.aboutwelcome.animationsPaused";
 
 add_setup(async function () {
   await SpecialPowers.pushPrefEnv({
     set: [["ui.prefersReducedMotion", 0]],
   });
+  registerCleanupFunction(() =>
+    Services.prefs.clearUserPref(ANIMATIONS_PAUSED_PREF)
+  );
 });
 
 async function clickPlayPauseButton(browser) {
@@ -28,19 +32,18 @@ async function clickPlayPauseButton(browser) {
   });
 }
 
-async function expectButtonState(browser, { pressed, paused }) {
+async function expectButtonState(browser, { paused }) {
+  const l10nId = paused
+    ? "onboarding-animations-play-button"
+    : "onboarding-animations-pause-button";
   await SpecialPowers.spawn(
     browser,
-    [{ pressed, paused, sel: BUTTON_SELECTOR }],
-    async ({ pressed: expectPressed, paused: expectPaused, sel }) => {
+    [{ l10nId, sel: BUTTON_SELECTOR }],
+    async ({ l10nId: expectedId, sel }) => {
       await ContentTaskUtils.waitForCondition(() => {
         const btn = content.document.querySelector(sel);
-        return (
-          btn &&
-          btn.getAttribute("aria-pressed") === String(expectPressed) &&
-          btn.classList.contains("paused") === expectPaused
-        );
-      }, `Button aria-pressed=${expectPressed}, paused=${expectPaused}`);
+        return btn?.getAttribute("data-l10n-id") === expectedId;
+      }, `Button data-l10n-id should be ${expectedId}`);
     }
   );
 }
@@ -72,17 +75,18 @@ async function expectSectionBackgroundUrl(browser, expectedUrl) {
 }
 
 /**
- * The toggle should be absent when the screen has no static fallback.
+ * The toggle should be absent unless the screen sets show_animation_toggle.
  */
-add_task(async function test_no_button_without_static_fallback() {
+add_task(async function test_no_button_without_show_animation_toggle() {
   const SCREENS = [
     {
-      id: "AW_ANIMATED_NO_FALLBACK",
+      id: "AW_ANIMATED_NO_TOGGLE",
       content: {
         position: "split",
-        title: "Animated screen without fallback",
+        title: "Animated screen without toggle",
         background: BG_PLAYING,
-        hero_image: { url: HERO_URL_PLAYING },
+        background_static: BG_PAUSED,
+        hero_image: { url: HERO_URL_PLAYING, static_url: HERO_URL_PAUSED },
         primary_button: { label: "Next", action: { navigate: true } },
       },
     },
@@ -113,6 +117,7 @@ add_task(async function test_button_toggles_static_and_animated() {
           url: HERO_URL_PLAYING,
           static_url: HERO_URL_PAUSED,
         },
+        show_animation_toggle: true,
         primary_button: { label: "Next", action: { navigate: true } },
       },
     },
@@ -125,19 +130,23 @@ add_task(async function test_button_toggles_static_and_animated() {
     "renders split screen with play/pause button",
     [BUTTON_SELECTOR, HERO_IMG_SELECTOR]
   );
-  await expectButtonState(browser, { pressed: false, paused: false });
+  await expectButtonState(browser, { paused: false });
   await expectHeroSrc(browser, HERO_URL_PLAYING);
   await expectSectionBackgroundUrl(browser, HERO_URL_PLAYING);
 
   // Pause -> static fallback is shown.
   await clickPlayPauseButton(browser);
-  await expectButtonState(browser, { pressed: true, paused: true });
+  await expectButtonState(browser, { paused: true });
   await expectHeroSrc(browser, HERO_URL_PAUSED);
   await expectSectionBackgroundUrl(browser, HERO_URL_PAUSED);
+  await TestUtils.waitForCondition(
+    () => Services.prefs.getBoolPref(ANIMATIONS_PAUSED_PREF, false),
+    "Paused state should be saved to the pref"
+  );
 
   // Resume -> animated source is restored.
   await clickPlayPauseButton(browser);
-  await expectButtonState(browser, { pressed: false, paused: false });
+  await expectButtonState(browser, { paused: false });
   await expectHeroSrc(browser, HERO_URL_PLAYING);
   await expectSectionBackgroundUrl(browser, HERO_URL_PLAYING);
 });
@@ -148,6 +157,7 @@ add_task(async function test_button_toggles_static_and_animated() {
  * without any user interaction.
  */
 add_task(async function test_starts_paused_with_reduced_motion() {
+  Services.prefs.clearUserPref(ANIMATIONS_PAUSED_PREF);
   await SpecialPowers.pushPrefEnv({
     set: [["ui.prefersReducedMotion", 1]],
   });
@@ -163,6 +173,7 @@ add_task(async function test_starts_paused_with_reduced_motion() {
           url: HERO_URL_PLAYING,
           static_url: HERO_URL_PAUSED,
         },
+        show_animation_toggle: true,
         primary_button: { label: "Next", action: { navigate: true } },
       },
     },
@@ -173,7 +184,40 @@ add_task(async function test_starts_paused_with_reduced_motion() {
     "renders split screen with play/pause button",
     [BUTTON_SELECTOR, HERO_IMG_SELECTOR]
   );
-  await expectButtonState(browser, { pressed: true, paused: true });
+  await expectButtonState(browser, { paused: true });
   await expectHeroSrc(browser, HERO_URL_PAUSED);
   await expectSectionBackgroundUrl(browser, HERO_URL_PAUSED);
+});
+
+/**
+ * A paused state saved by another onboarding surface (e.g. the Spotlight
+ * Terms of Use modal) should take precedence over prefers-reduced-motion.
+ */
+add_task(async function test_starts_paused_from_saved_pref() {
+  await SpecialPowers.pushPrefEnv({
+    set: [
+      ["ui.prefersReducedMotion", 0],
+      [ANIMATIONS_PAUSED_PREF, true],
+    ],
+  });
+  const SCREENS = [
+    {
+      id: "AW_ANIMATED_SAVED_PAUSED",
+      content: {
+        position: "split",
+        title: "Animated screen with fallback",
+        background: BG_PLAYING,
+        background_static: BG_PAUSED,
+        hero_image: {
+          url: HERO_URL_PLAYING,
+          static_url: HERO_URL_PAUSED,
+        },
+        show_animation_toggle: true,
+        primary_button: { label: "Next", action: { navigate: true } },
+      },
+    },
+  ];
+  const browser = await openAboutWelcome(JSON.stringify(SCREENS));
+  await expectButtonState(browser, { paused: true });
+  await expectHeroSrc(browser, HERO_URL_PAUSED);
 });

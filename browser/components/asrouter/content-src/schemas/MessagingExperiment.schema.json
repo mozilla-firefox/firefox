@@ -1797,6 +1797,10 @@
               "type": "string",
               "description": "The static CSS background for the screen, provided if the default background has animated content."
             },
+            "show_animation_toggle": {
+              "type": "boolean",
+              "description": "If true, show the button that pauses and plays animated content on all onboarding screens."
+            },
             "hero_image": {
               "type": "object",
               "additionalProperties": false,

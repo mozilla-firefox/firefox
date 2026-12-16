@@ -262,13 +262,30 @@ export const MultiStageAboutWelcome = props => {
   // Whether animated backgrounds/illustrations are paused for this session.
   // Defaults to paused when the user has prefers-reduced-motion: reduce set,
   // so we never autoplay motion for those users. The toggle stays consistent
-  // among screens once the user interacts with it.
+  // among screens once the user interacts with it, and is saved to a pref so
+  // it carries across onboarding surfaces (e.g. Spotlight -> about:welcome).
   const [animationsPaused, setAnimationsPaused] = useState(() =>
     typeof window !== "undefined" && typeof window.matchMedia === "function"
       ? window.matchMedia("(prefers-reduced-motion: reduce)").matches
       : false
   );
-  const toggleAnimationsPaused = () => setAnimationsPaused(prev => !prev);
+  useEffect(() => {
+    (async () => {
+      const saved = await window.AWGetAnimationsPaused?.();
+      if (typeof saved === "boolean") {
+        setAnimationsPaused(saved);
+      }
+    })();
+    const onPausedChanged = event => setAnimationsPaused(!!event.detail);
+    window.addEventListener("AWAnimationsPausedChanged", onPausedChanged);
+    return () =>
+      window.removeEventListener("AWAnimationsPausedChanged", onPausedChanged);
+  }, []);
+  const toggleAnimationsPaused = () => {
+    const paused = !animationsPaused;
+    setAnimationsPaused(paused);
+    window.AWSetAnimationsPaused?.(paused);
+  };
 
   // Get the active theme so the rendering code can make it selected
   // by default.

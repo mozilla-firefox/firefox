@@ -39,6 +39,8 @@ function renderMultistage(ready) {
   window.AWGetSelectedTheme = receive("GET_SELECTED_THEME");
   window.AWGetInstalledAddons = receive("GET_INSTALLED_ADDONS");
   window.AWSelectTheme = data => receive("SELECT_THEME")(data?.toUpperCase());
+  window.AWGetAnimationsPaused = receive("GET_ANIMATIONS_PAUSED");
+  window.AWSetAnimationsPaused = receive("SET_ANIMATIONS_PAUSED");
   // Allow disabling telemetry with `metrics: 'block'`
   const telemetryMessageHandler = receive("TELEMETRY_EVENT");
   window.AWSendEventTelemetry = data => {

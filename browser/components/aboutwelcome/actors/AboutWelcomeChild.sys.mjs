@@ -19,6 +19,7 @@ ChromeUtils.defineLazyGetter(lazy, "log", () => {
 });
 
 const DID_SEE_FINAL_SCREEN_PREF = "browser.aboutwelcome.didSeeFinalScreen";
+const ANIMATIONS_PAUSED_PREF = "browser.aboutwelcome.animationsPaused";
 
 XPCOMUtils.defineLazyPreferenceGetter(
   lazy,
@@ -34,11 +35,31 @@ export class AboutWelcomeChild extends JSWindowActorChild {
 
   didDestroy() {
     this._destroyed = true;
+    Services.prefs.removeObserver(
+      ANIMATIONS_PAUSED_PREF,
+      this.onAnimationsPausedPrefChanged
+    );
   }
 
   actorCreated() {
     this.exportFunctions();
+    Services.prefs.addObserver(
+      ANIMATIONS_PAUSED_PREF,
+      this.onAnimationsPausedPrefChanged
+    );
   }
+
+  onAnimationsPausedPrefChanged = () => {
+    const win = this.contentWindow;
+    if (this._destroyed || !win) {
+      return;
+    }
+    win.dispatchEvent(
+      new win.CustomEvent("AWAnimationsPausedChanged", {
+        detail: Services.prefs.getBoolPref(ANIMATIONS_PAUSED_PREF, false),
+      })
+    );
+  };
 
   /**
    * Send event that can be handled by the page
@@ -78,6 +99,14 @@ export class AboutWelcomeChild extends JSWindowActorChild {
 
     Cu.exportFunction(this.AWGetSelectedTheme.bind(this), window, {
       defineAs: "AWGetSelectedTheme",
+    });
+
+    Cu.exportFunction(this.AWGetAnimationsPaused.bind(this), window, {
+      defineAs: "AWGetAnimationsPaused",
+    });
+
+    Cu.exportFunction(this.AWSetAnimationsPaused.bind(this), window, {
+      defineAs: "AWSetAnimationsPaused",
     });
 
     Cu.exportFunction(this.AWSelectTheme.bind(this), window, {
@@ -271,6 +300,21 @@ export class AboutWelcomeChild extends JSWindowActorChild {
 
   AWGetSelectedTheme() {
     return this.wrapPromise(this.sendQuery("AWPage:GET_SELECTED_THEME"));
+  }
+
+  /**
+   * @returns {Promise<boolean|null>} The paused state saved by a previous
+   *   onboarding surface, or null if the user never toggled it.
+   */
+  AWGetAnimationsPaused() {
+    return this.wrapPromise(this.sendQuery("AWPage:GET_ANIMATIONS_PAUSED"));
+  }
+
+  /**
+   * @param {boolean} paused
+   */
+  AWSetAnimationsPaused(paused) {
+    this.sendAsyncMessage("AWPage:SET_ANIMATIONS_PAUSED", paused);
   }
 
   /**

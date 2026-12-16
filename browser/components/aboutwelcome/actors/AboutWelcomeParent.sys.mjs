@@ -44,6 +44,7 @@ const DID_SEE_ABOUT_WELCOME_PREF = "trailhead.firstrun.didSeeAboutWelcome";
 const DID_HANDLE_CAMAPAIGN_ACTION_PREF =
   "trailhead.firstrun.didHandleCampaignAction";
 const CHECK_DEFAULT_BROWSER_PREF = "browser.shell.checkDefaultBrowser";
+const ANIMATIONS_PAUSED_PREF = "browser.aboutwelcome.animationsPaused";
 const SET_DEFAULT_CAMPAIGN_ACTIONS = ["SET_DEFAULT_BROWSER", "PIN_AND_DEFAULT"];
 const EXPERIMENTS_GATE_PREF = "browser.aboutwelcome.experimentsGate.enabled";
 const EXPERIMENTS_GATE_MAX_MS_PREF =
@@ -323,6 +324,13 @@ export class AboutWelcomeParent extends JSWindowActorParent {
         );
         return themeShortName?.toLowerCase();
       }
+      case "AWPage:GET_ANIMATIONS_PAUSED":
+        return Services.prefs.prefHasUserValue(ANIMATIONS_PAUSED_PREF)
+          ? Services.prefs.getBoolPref(ANIMATIONS_PAUSED_PREF)
+          : null;
+      case "AWPage:SET_ANIMATIONS_PAUSED":
+        Services.prefs.setBoolPref(ANIMATIONS_PAUSED_PREF, !!data);
+        break;
       case "AWPage:DOES_APP_NEED_PIN":
         return AboutWelcomeParent.doesAppNeedPin();
       case "AWPage:NEED_DEFAULT":

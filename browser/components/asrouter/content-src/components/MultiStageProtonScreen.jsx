@@ -709,6 +709,9 @@ export class ProtonScreen extends React.PureComponent {
 
   renderCornerImage(anchor) {
     const cornerImage = this.props.content.corner_image;
+    // Resolve RTL overrides before picking the paused URL
+    const image = resolveDirectionalImage(cornerImage);
+    const paused = this.props.animationsPaused;
     const position = resolveCornerImagePosition(cornerImage.position);
     const entranceAnimation = cornerImage.entrance_animation ?? {};
     const entranceType = CORNER_IMAGE_ENTRANCE_ANIMATIONS.has(
@@ -720,23 +723,23 @@ export class ProtonScreen extends React.PureComponent {
     return (
       <div className={"corner-image-container"}>
         {this.renderPicture({
-          imageURL: cornerImage.imageURL,
-          darkModeImageURL: cornerImage.darkModeImageURL,
-          reducedMotionImageURL: cornerImage.reducedMotionImageURL,
-          darkModeReducedMotionImageURL:
-            cornerImage.darkModeReducedMotionImageURL,
-          rtl: cornerImage.rtl,
-          height: cornerImage.height,
-          width: cornerImage.width,
-          marginBlock: cornerImage.marginBlock,
-          marginInline: cornerImage.marginInline,
+          imageURL: (paused && image.reducedMotionImageURL) || image.imageURL,
+          darkModeImageURL:
+            (paused && image.darkModeReducedMotionImageURL) ||
+            image.darkModeImageURL,
+          reducedMotionImageURL: image.reducedMotionImageURL,
+          darkModeReducedMotionImageURL: image.darkModeReducedMotionImageURL,
+          height: image.height,
+          width: image.width,
+          marginBlock: image.marginBlock,
+          marginInline: image.marginInline,
           style: {
             // Read indirectly by _multistage.scss, so reduced motion can
             // override them. Undefined values fall through to its defaults.
             "--corner-image-entrance-distance": entranceAnimation.distance,
             "--corner-image-entrance-duration": entranceAnimation.duration,
             "--corner-image-entrance-delay": entranceAnimation.delay,
-            ...cornerImage.style,
+            ...image.style,
           },
           className: `corner-image ${position}${
             anchor === "screen" ? ` entrance-${entranceType}` : ""
@@ -825,18 +828,6 @@ export class ProtonScreen extends React.PureComponent {
     );
   }
 
-  // We consider a screen to have animated content when it includes both
-  // default and _static versions of its background image or hero_image url.
-  // The pause toggle swaps the rendered asset to the _static asset when activated.
-  // Without _both_ default and static, there is nothing for the toggle to
-  // switch to, so we don't render the toggle button at all.
-  hasAnimatedContent(content) {
-    return !!(
-      (content.background && content.background_static) ||
-      (content.hero_image?.url && content.hero_image?.static_url)
-    );
-  }
-
   getEffectiveBackground(content) {
     if (!["split", "card-stack"].includes(content.position)) {
       const gradient =
@@ -874,16 +865,15 @@ export class ProtonScreen extends React.PureComponent {
     const { toggleAnimationsPaused } = this.props;
     const paused = !!this.props.animationsPaused;
     const labelId = paused
-      ? "onboarding-animation-play-button"
-      : "onboarding-animation-pause-button";
+      ? "onboarding-animations-play-button"
+      : "onboarding-animations-pause-button";
     return (
-      <button
-        className={`animation-play-pause-button${paused ? " paused" : ""}`}
-        type="button"
-        aria-pressed={paused}
+      <moz-button
+        class="animation-play-pause-button"
         data-l10n-id={labelId}
         onClick={toggleAnimationsPaused}
-      />
+        iconsrc={`resource://content-accessible/media/${paused ? "play" : "pause"}-fill.svg`}
+      ></moz-button>
     );
   }
 
@@ -941,7 +931,7 @@ export class ProtonScreen extends React.PureComponent {
         ) : (
           this.renderHeroText(content.hero_text)
         )}
-        {this.hasAnimatedContent(content)
+        {content.show_animation_toggle
           ? this.renderAnimationPlayPauseButton()
           : null}
       </div>
@@ -1303,7 +1293,7 @@ export class ProtonScreen extends React.PureComponent {
             }}
           >
             {isCenterLargeFullscreen ? secondaryCTATop : null}
-            {isCenterPosition && this.hasAnimatedContent(content)
+            {isCenterPosition && content.show_animation_toggle
               ? this.renderAnimationPlayPauseButton()
               : null}
             {content.logo && !content.fullscreen
@@ -2167,6 +2157,9 @@ export const screenContentShape = {
   // The static CSS background for the screen, provided if the default
   // background has any animated content.
   background_static: PropTypes.string,
+  // If true, show the button that pauses and plays animated content on all
+  // onboarding screens.
+  show_animation_toggle: PropTypes.bool,
   // The hero image in the content.
   hero_image: PropTypes.exact({
     // The default URL of the hero image.
