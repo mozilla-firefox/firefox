@@ -2149,9 +2149,8 @@ class BuildDriver(MozbuildObject):
         # This is an optimistic treatment of the CLOBBER file for when we have
         # some trust in the build system: an update to the CLOBBER file is
         # interpreted to mean that configure will fail during an incremental
-        # build, which is handled by removing intermediate configure artifacts
-        # and subsections of the objdir related to python and testing before
-        # proceeding.
+        # build, which is handled by removing subsections of the objdir related
+        # to python and testing before proceeding.
         clobberer = Clobberer(self.topsrcdir, self.topobjdir)
         clobber_output = io.StringIO()
         res = clobberer.maybe_do_clobber(os.getcwd(), False, clobber_output)
@@ -2171,9 +2170,7 @@ class BuildDriver(MozbuildObject):
             mozfile.remove(path)
 
         # Remove files we think could cause "configure" clobber bugs.
-        for f in ("old-configure.vars", "config.cache", "configure.pkl"):
-            remove_objdir_path(f)
-            remove_objdir_path(mozpath.join("js", "src", f))
+        remove_objdir_path("config.cache")
 
         rm_dirs = [
             # Stale paths in our virtualenv may cause build-backend
