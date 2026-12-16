@@ -1,0 +1,17 @@
+{
+  "label": "tmb.cat",
+  "bugs": {
+    "2086304": {
+      "issue": "broken-map",
+      "matches": ["*://www.tmb.cat/*/barcelona/*"]
+    }
+  },
+  "interventions": [
+    {
+      "platforms": ["all"],
+      "content_scripts": {
+        "js": ["bug2086304-tmb.cat-fix-message-stopPropagation.js"]
+      }
+    }
+  ]
+}
