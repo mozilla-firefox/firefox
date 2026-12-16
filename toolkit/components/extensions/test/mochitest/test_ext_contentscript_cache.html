@@ -20,7 +20,7 @@ add_task(async function test_contentscript_cache() {
   let extension = ExtensionTestUtils.loadExtension({
     manifest: {
       content_scripts: [{
-        "matches": ["http://mochi.test/*/file_sample.html"],
+        "matches": ["*://mochi.test/*/file_sample.html"],
         "js": ["content_script.js"],
         "run_at": "document_start",
       }],
