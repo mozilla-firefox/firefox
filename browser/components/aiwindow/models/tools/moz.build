@@ -10,6 +10,7 @@ MOZ_SRC_FILES += [
     "GetNavigationInfoTool.sys.mjs",
     "GetOpenTabsTool.sys.mjs",
     "GetSkillTool.sys.mjs",
+    "GetUserMemoriesTool.sys.mjs",
     "Tool.sys.mjs",
     "ToolBroker.sys.mjs",
 ]

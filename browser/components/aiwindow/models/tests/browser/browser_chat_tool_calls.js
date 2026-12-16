@@ -33,18 +33,22 @@ const { MODEL_FEATURES, SERVICE_TYPES, PURPOSES } = ChromeUtils.importESModule(
 );
 const {
   GET_PAGE_CONTENT,
-  GET_USER_MEMORIES,
   GetPageContent,
   MANAGE_TABS,
   RunSearch,
   SEARCH_THE_WEB,
   SEARCH_THE_WEB_FAST_PREF,
-  toolFns,
 } = ChromeUtils.importESModule(
   "moz-src:///browser/components/aiwindow/models/Tools.sys.mjs"
 );
 const { GetOpenTabsTool } = ChromeUtils.importESModule(
   "moz-src:///browser/components/aiwindow/models/tools/GetOpenTabsTool.sys.mjs"
+);
+const { GetUserMemoriesTool } = ChromeUtils.importESModule(
+  "moz-src:///browser/components/aiwindow/models/tools/GetUserMemoriesTool.sys.mjs"
+);
+const { MemoriesManager } = ChromeUtils.importESModule(
+  "moz-src:///browser/components/aiwindow/models/memories/MemoriesManager.sys.mjs"
 );
 
 const PAGE_TEXT =
@@ -475,7 +479,7 @@ add_task(async function test_blocked_tool_inside_batch() {
       captureChatRequest,
     }) => {
       Services.fog.testResetFOG();
-      const memoriesSpy = sinon.spy(toolFns, "getUserMemories");
+      const memoriesSpy = sinon.spy(MemoriesManager, "getAllMemories");
       try {
         const conversation = await createConversation({
           memoriesEnabled: false,
@@ -484,7 +488,7 @@ add_task(async function test_blocked_tool_inside_batch() {
         const firstTurn = await captureChatRequest();
         const toolCalls = [
           tabsCall(),
-          makeToolCall("call_memories", GET_USER_MEMORIES),
+          makeToolCall("call_memories", GetUserMemoriesTool.name),
         ];
         firstTurn.respond({ text: "", toolCalls });
 
@@ -514,7 +518,7 @@ add_task(async function test_blocked_tool_inside_batch() {
           getToolCallEvents(),
           [
             [GetOpenTabsTool.name, ""],
-            [GET_USER_MEMORIES, "memories_disabled"],
+            [GetUserMemoriesTool.name, "memories_disabled"],
           ].sort(),
           "Both the blocked and the executed call record a tool_call event"
         );

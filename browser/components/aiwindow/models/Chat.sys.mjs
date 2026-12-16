@@ -5,7 +5,6 @@
  */
 
 import { AuthProvider } from "moz-src:///browser/components/aiwindow/models/AuthProvider.sys.mjs";
-import { MESSAGE_ROLE } from "moz-src:///browser/components/aiwindow/models/Conversation.sys.mjs";
 import {
   toolsConfig,
   toolFns,
@@ -14,7 +13,6 @@ import {
   SEARCH_BROWSING_HISTORY,
   GET_PAGE_CONTENT,
   RUN_SEARCH,
-  GET_USER_MEMORIES,
   MANAGE_TABS,
   AITAB_TOOLS,
   INCLUDE_CHAT_TAB_PREF,
@@ -180,9 +178,6 @@ export async function executeToolByName(
     }
     case SEARCH_BROWSING_HISTORY:
       result = await toolFns.searchBrowsingHistory(toolParams, conversation);
-      break;
-    case GET_USER_MEMORIES:
-      result = await toolFns.getUserMemories(conversation);
       break;
     case MANAGE_TABS: {
       const { toolResult, uiData } = await toolFns.manageTabs(
@@ -826,17 +821,6 @@ Object.assign(Chat, {
           blockedBody =
             "Search limit reached: no more searches can run for this message. Do not call search_the_web again. Answer the user now using the results you already have, and say which parts you could not look up.";
           mustAnswer = true;
-        } else if (toolName === GET_USER_MEMORIES) {
-          // If the user disabled memories in the last message, the assistant
-          // should not be able to retrieve them using the get_user_memories tool.
-          const lastUserMessage = conversation.messages.findLast(
-            m => m.role === MESSAGE_ROLE.USER
-          );
-          if (lastUserMessage?.memoriesEnabled === false) {
-            blockedError = "memories_disabled";
-            blockedBody =
-              "ERROR: get_user_memories tool call error: inform the user that they have disabled memories, so they cannot be retrieved.";
-          }
         }
         if (blockedError) {
           resolveToolCall(toolCall, {

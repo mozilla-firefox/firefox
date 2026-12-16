@@ -6,7 +6,6 @@ import {
   SEARCH_BROWSING_HISTORY,
   GET_PAGE_CONTENT,
   RUN_SEARCH,
-  GET_USER_MEMORIES,
   SEARCH_THE_WEB,
   GENERATE_AITAB,
   isAITabModification,
@@ -105,13 +104,6 @@ const TOOL_ACTION_LOG_CONFIG = new Map([
         supportPage:
           "smart-window?as=u&utm_source=inproduct#w_the-assistant-may-search-the-web",
       },
-    },
-  ],
-  [
-    GET_USER_MEMORIES,
-    {
-      label: { l10nId: "action-log-checked-memories" },
-      pendingLabel: { l10nId: "action-log-checking-memories" },
     },
   ],
 ]);

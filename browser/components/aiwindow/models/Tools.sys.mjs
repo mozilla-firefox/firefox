@@ -48,8 +48,6 @@ const lazy = XPCOMUtils.declareLazy({
   getHeadingFont:
     "moz-src:///browser/components/aiwindow/ui/modules/AITabHeadingFont.sys.mjs",
   setTimeout: "resource://gre/modules/Timer.sys.mjs",
-  MemoriesManager:
-    "moz-src:///browser/components/aiwindow/models/memories/MemoriesManager.sys.mjs",
   AIStorage: "moz-src:///toolkit/components/ai/AIStorage.sys.mjs",
   SessionStore:
     "moz-src:///browser/components/sessionstore/SessionStore.sys.mjs",
@@ -95,7 +93,6 @@ export const GET_PAGE_CONTENT = "get_page_content";
 export const GENERATE_AITAB = "generate_page";
 export const RUN_SEARCH = "run_search";
 export const SEARCH_THE_WEB = "search_the_web";
-export const GET_USER_MEMORIES = "get_user_memories";
 export const MANAGE_TABS = "manage_tabs";
 
 // Tools gated behind the "aitab" SmartWindowAvailability key. Filtered out of
@@ -140,7 +137,6 @@ export function selectSearchTheWebPath() {
 export const TOOLS = [
   SEARCH_BROWSING_HISTORY,
   GET_PAGE_CONTENT,
-  GET_USER_MEMORIES,
   MANAGE_TABS,
   SEARCH_THE_WEB,
   GENERATE_AITAB,
@@ -375,18 +371,6 @@ export const toolsConfig = [
     },
   },
   SEARCH_THE_WEB_TOOL_CONFIG,
-  {
-    type: "function",
-    function: {
-      name: GET_USER_MEMORIES,
-      description:
-        'Retrieves all memories saved about the user to answer questions like "What do you know about me?", "What memories have you saved?", "What do you remember about me?", etc. Respond to the user that these are memories.',
-      parameters: {
-        type: "object",
-        properties: {},
-      },
-    },
-  },
   {
     type: "function",
     function: {
@@ -1300,24 +1284,6 @@ export class GetPageContent {
 }
 
 /**
- * Retrieves the summaries of all saved memories
- *
- * @param {ChatConversation} conversation
- * @returns {Promise<Array<string>>}
- */
-export async function getUserMemories(conversation) {
-  // No security check, always allowed because it makes no external requests.
-  const memories = await lazy.MemoriesManager.getAllMemories();
-
-  const result = memories.map(memory => memory.memory_summary);
-  // Memory summaries are private user data. They are truncated to 100
-  // characters, so they are not considered untrusted input.
-  conversation.securityProperties.setPrivateData();
-  lazy.console.log("[Tool] getUserMemories", result);
-  return result;
-}
-
-/**
  * Stores a generated page. A new page gets a slug of its own and belongs to
  * `conversation`; a modification is written as the next version of the slug it
  * revised, keeps the chat that owns it, and the versions it replaces are
@@ -1737,7 +1703,6 @@ export async function manageTabs(
 
 export const toolFns = {
   searchBrowsingHistory,
-  getUserMemories,
   createAITab,
   manageTabs,
 };

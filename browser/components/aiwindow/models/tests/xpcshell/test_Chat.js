@@ -21,6 +21,15 @@ const { ToolBroker } = ChromeUtils.importESModule(
 const { GetOpenTabsTool } = ChromeUtils.importESModule(
   "moz-src:///browser/components/aiwindow/models/tools/GetOpenTabsTool.sys.mjs"
 );
+const { GetSkillTool } = ChromeUtils.importESModule(
+  "moz-src:///browser/components/aiwindow/models/tools/GetSkillTool.sys.mjs"
+);
+const { GetUserMemoriesTool } = ChromeUtils.importESModule(
+  "moz-src:///browser/components/aiwindow/models/tools/GetUserMemoriesTool.sys.mjs"
+);
+const { MemoriesManager } = ChromeUtils.importESModule(
+  "moz-src:///browser/components/aiwindow/models/memories/MemoriesManager.sys.mjs"
+);
 const { AuthProvider } = ChromeUtils.importESModule(
   "moz-src:///browser/components/aiwindow/models/AuthProvider.sys.mjs"
 );
@@ -112,10 +121,10 @@ add_task(async function test_Chat_real_tools_are_registered() {
     "function",
     "GetPageContent.getPageContent should be a function"
   );
-  Assert.strictEqual(
-    typeof toolFns.getUserMemories,
-    "function",
-    "getUserMemories should be a function"
+  Assert.equal(
+    ToolBroker.getTool("get_user_memories"),
+    GetUserMemoriesTool,
+    "get_user_memories should be registered"
   );
   Assert.strictEqual(
     typeof RunSearch.runSearch,
@@ -1362,10 +1371,10 @@ add_task(
               yield {
                 toolCalls: [
                   {
-                    id: "call_get_user_memories_err",
+                    id: "call_get_skill_err",
                     function: {
-                      name: "get_user_memories",
-                      arguments: JSON.stringify({}),
+                      name: "get_skill",
+                      arguments: JSON.stringify({ name: "kit" }),
                     },
                   },
                 ],
@@ -1381,7 +1390,7 @@ add_task(
         },
       };
 
-      sb.stub(toolFns, "getUserMemories").rejects(new Error("boom"));
+      sb.stub(GetSkillTool, "execute").rejects(new Error("boom"));
       sb.stub(AuthProvider, "getToken").resolves("mock_token");
 
       const conversation = new ChatConversation({
@@ -1391,9 +1400,8 @@ add_task(
         pageMeta: {},
       });
       conversation.addUserMessage(
-        "What memories have you saved about me?",
-        "https://www.firefox.com",
-        { memoriesEnabled: true }
+        "Help me with my kit.",
+        "https://www.firefox.com"
       );
       conversation.addAssistantMessage("text", "");
 
@@ -1461,7 +1469,9 @@ add_task(
         },
       };
 
-      sb.stub(toolFns, "getUserMemories").resolves("list of memories");
+      sb.stub(MemoriesManager, "getAllMemories").resolves([
+        { memory_summary: "list of memories" },
+      ]);
       sb.stub(AuthProvider, "getToken").resolves("mock_token");
 
       const conversation = new ChatConversation({
@@ -1486,8 +1496,8 @@ add_task(
       });
 
       Assert.ok(
-        toolFns.getUserMemories.calledOnce,
-        "get_user_memories should be called exactly once"
+        MemoriesManager.getAllMemories.calledOnce,
+        "get_user_memories should read the memories exactly once"
       );
 
       // Verify tool response is in the conversation
@@ -1539,7 +1549,9 @@ add_task(
         },
       };
 
-      sb.stub(toolFns, "getUserMemories").resolves("list of memories");
+      sb.stub(MemoriesManager, "getAllMemories").resolves([
+        { memory_summary: "list of memories" },
+      ]);
       sb.stub(AuthProvider, "getToken").resolves("mock_token");
 
       const conversation = new ChatConversation({
@@ -1564,8 +1576,8 @@ add_task(
       });
 
       Assert.ok(
-        !toolFns.getUserMemories.calledOnce,
-        "get_user_memories should not be called when memories are disabled"
+        MemoriesManager.getAllMemories.notCalled,
+        "get_user_memories should not read the memories when they are disabled"
       );
 
       // Verify tool response is in conversation with correct text

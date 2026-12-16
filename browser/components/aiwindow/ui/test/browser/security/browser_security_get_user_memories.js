@@ -17,8 +17,8 @@
  * returned summary data (order, set, soft-delete filtering, verbatim text).
  */
 
-const { GET_USER_MEMORIES } = ChromeUtils.importESModule(
-  "moz-src:///browser/components/aiwindow/models/Tools.sys.mjs"
+const { GetUserMemoriesTool } = ChromeUtils.importESModule(
+  "moz-src:///browser/components/aiwindow/models/tools/GetUserMemoriesTool.sys.mjs"
 );
 
 /**
@@ -132,7 +132,7 @@ describe("get_user_memories security", () => {
       const toolMessage = await callTool(
         mock.engine,
         conversation,
-        GET_USER_MEMORIES
+        GetUserMemoriesTool.name
       );
 
       const body = toolMessage.content.body;
@@ -196,7 +196,7 @@ describe("get_user_memories security", () => {
     const toolMessage = await callTool(
       mock.engine,
       conversation,
-      GET_USER_MEMORIES
+      GetUserMemoriesTool.name
     );
 
     Assert.deepEqual(
@@ -237,7 +237,7 @@ describe("get_user_memories security", () => {
       const toolMessage = await callTool(
         mock.engine,
         conversation,
-        GET_USER_MEMORIES
+        GetUserMemoriesTool.name
       );
 
       Assert.equal(

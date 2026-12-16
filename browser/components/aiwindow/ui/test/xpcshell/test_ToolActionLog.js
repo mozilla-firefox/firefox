@@ -14,7 +14,6 @@ const {
 
 const {
   SEARCH_BROWSING_HISTORY,
-  GET_USER_MEMORIES,
   SEARCH_THE_WEB,
   GENERATE_AITAB,
 } = ChromeUtils.importESModule(
@@ -22,6 +21,9 @@ const {
 );
 const { GetOpenTabsTool } = ChromeUtils.importESModule(
   "moz-src:///browser/components/aiwindow/models/tools/GetOpenTabsTool.sys.mjs"
+);
+const { GetUserMemoriesTool } = ChromeUtils.importESModule(
+  "moz-src:///browser/components/aiwindow/models/tools/GetUserMemoriesTool.sys.mjs"
 );
 const { GetNavigationInfoTool } = ChromeUtils.importESModule(
   "moz-src:///browser/components/aiwindow/models/tools/GetNavigationInfoTool.sys.mjs"
@@ -110,7 +112,7 @@ add_task(function test_getActionLogConfigForTool_visible_tools() {
     for (const toolName of [
       GetOpenTabsTool.name,
       SEARCH_BROWSING_HISTORY,
-      GET_USER_MEMORIES,
+      GetUserMemoriesTool.name,
       GetNavigationInfoTool.name,
       SEARCH_THE_WEB,
     ]) {
@@ -306,7 +308,7 @@ add_task(function test_buildActionLogRow_label_no_args() {
 });
 
 add_task(function test_buildActionLogRow_memories_l10n_args_no_chips() {
-  const row = buildActionLogRow(GET_USER_MEMORIES, {
+  const row = buildActionLogRow(GetUserMemoriesTool.name, {
     l10nId: "action-log-checked-memories",
   });
 
