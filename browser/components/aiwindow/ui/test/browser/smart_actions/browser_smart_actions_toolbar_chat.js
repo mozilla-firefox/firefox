@@ -10,7 +10,7 @@ describe("Suggestions Bar chats", () => {
 
   beforeEach(async () => {
     await loadInTab(page.tab, newPageUrl());
-    const { respond } = await page.engine.captureRequest({ purpose: "chat" });
+    const { respond } = await askForSuggestions(page);
     respond(chatActions("Make it vegan", "Double the batch"));
     await waitForToolbar(
       page.win,

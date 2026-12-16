@@ -13,7 +13,7 @@ describe("Smart actions toolbar hiding", () => {
 
   beforeEach(async () => {
     await loadInTab(page.tab, newPageUrl());
-    await respondWithSuggestion(page);
+    await waitForSuggestButton(page.win);
   });
 
   it("hides in a Classic window", async () => {
@@ -25,7 +25,7 @@ describe("Smart actions toolbar hiding", () => {
     Assert.ok(update.notCalled, "Classic windows don't follow navigation");
 
     AIWindow.toggleAIWindow(page.win, true);
-    await respondWithSuggestion(page);
+    await waitForSuggestButton(page.win);
   });
 
   it("hides on the full-page assistant", async () => {
@@ -49,7 +49,7 @@ describe("Smart actions toolbar hiding", () => {
     await loadInTab(page.tab, OTHER_URL);
     Assert.ok(update.notCalled, "Doesn't follow navigation while off");
     await SpecialPowers.popPrefEnv();
-    await respondWithSuggestion(page);
+    await waitForSuggestButton(page.win);
   });
 
   it("hides while Smart Window is disabled", async () => {
@@ -63,6 +63,6 @@ describe("Smart actions toolbar hiding", () => {
     await SpecialPowers.popPrefEnv();
     // Disabling switched the window to Classic.
     AIWindow.toggleAIWindow(page.win, true);
-    await respondWithSuggestion(page);
+    await waitForSuggestButton(page.win);
   });
 });

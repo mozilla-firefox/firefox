@@ -25,7 +25,8 @@ function actionsJSON(actions) {
 }
 
 /**
- * Sets the prompt pref and returns the user message the chat model gets.
+ * Sets the prompt, asks for suggestions and returns the user message the
+ * model gets.
  *
  * @param {AIWindowTestPage} page
  * @param {?string} prompt - null for the default prompt.
@@ -38,11 +39,7 @@ async function capturePrompt(page, prompt) {
       : { set: [customPrompt(prompt)] }
   );
   promptPushed = true;
-  const { request, respond } = await page.engine.captureRequest({
-    purpose: "chat",
-  });
-  const { content } = request.args.findLast(message => message.role === "user");
-  return { content, respond };
+  return askForSuggestions(page);
 }
 
 let promptPushed = false;
@@ -50,15 +47,7 @@ let promptPushed = false;
 describe("Smart actions toolbar prompt", () => {
   const page = useToolbarWindow();
 
-  add_setup(async () => {
-    await withMockedEngines(async engine => {
-      await loadInTab(page.tab, RECIPE_URL);
-      await respondWithSuggestion({ win: page.win, engine });
-    });
-  });
-
   beforeEach(async () => {
-    // Same page, so this resets it without the toolbar requesting again.
     await loadInTab(page.tab, RECIPE_URL);
   });
 
@@ -98,7 +87,7 @@ describe("Smart actions toolbar prompt", () => {
     );
     await waitForToolbar(
       page.win,
-      () => suggestionLabels(page.win).length,
+      () => !isSuggestButtonShown(page.win),
       "Waiting for the custom actions"
     );
     Assert.deepEqual(
@@ -122,7 +111,7 @@ describe("Smart actions toolbar prompt", () => {
     );
     await waitForToolbar(
       page.win,
-      () => suggestionLabels(page.win).length,
+      () => !isSuggestButtonShown(page.win),
       "Waiting for the actions"
     );
     Assert.deepEqual(
@@ -309,7 +298,7 @@ describe("Smart actions toolbar prompt", () => {
     );
     await waitForToolbar(
       page.win,
-      () => suggestionLabels(page.win).length,
+      () => !isSuggestButtonShown(page.win),
       "Waiting for the actions"
     );
     const [anchorButton, textButton] = page.win.document.querySelectorAll(
@@ -345,28 +334,20 @@ describe("Smart actions toolbar prompt", () => {
     );
   });
 
-  it("hides when the prompt answers no suggestions", async () => {
+  it("says when the prompt answers no suggestions", async () => {
     const { respond } = await capturePrompt(page, "Find actions for {url}");
 
     respond(actionsJSON([]));
 
-    await waitForToolbar(
-      page.win,
-      () => !isToolbarShown(page.win),
-      "Waiting for the toolbar to hide"
-    );
+    await waitForSuggestButton(page.win, "smart-actions-suggest-empty");
   });
 
-  it("hides when the answer isn't JSON", async () => {
+  it("says there are no suggestions when the answer isn't JSON", async () => {
     const { respond } = await capturePrompt(page, "Find actions for {url}");
 
     respond("Here are some ideas: make it vegan");
 
-    await waitForToolbar(
-      page.win,
-      () => !isToolbarShown(page.win),
-      "Waiting for the toolbar to hide"
-    );
+    await waitForSuggestButton(page.win, "smart-actions-suggest-empty");
   });
 
   it("keeps a long suggestion whole in its tooltip", async () => {

@@ -9,11 +9,6 @@
   overflow: hidden;
   padding-inline: var(--space-small);
 
-  > .smart-actions-loading {
-    color: var(--text-color-deemphasized);
-    line-height: var(--button-min-height-small);
-  }
-
   > moz-button {
     min-width: 0;
 

@@ -201,12 +201,26 @@ ai-clarifying-question-send =
 ai-clarifying-question-close =
     .title = Close questions
 
-## Smart actions toolbar
-## Suggestions for the current page, shown under the navigation toolbar.
+## Page Suggestions
+## Suggested next steps for the current page, shown above the webpage.
 
 smart-actions-toolbar =
-    .aria-label = Smart actions
-smart-actions-loading = Looking at this page…
+    .aria-label = Page Suggestions
+
+## Labels and tooltips for the button asking for page suggestions, which
+## changes in place as the request state changes.
+
+smart-actions-suggest =
+    .label = Suggest next steps
+    .tooltiptext = Ask { -smart-window-brand-name } what to do next on this page
+smart-actions-suggest-loading =
+    .label = Preparing suggestions…
+smart-actions-suggest-error =
+    .label = Couldn’t get suggestions, try again
+    .tooltiptext = Ask { -smart-window-brand-name } again
+smart-actions-suggest-empty =
+    .label = No suggestions for this page
+    .tooltiptext = Ask { -smart-window-brand-name } again
 
 ## Smart Window digest modal
 ## The dialog that holds the digest form.

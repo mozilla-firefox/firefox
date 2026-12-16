@@ -1,8 +1,6 @@
-/**
- * This Source Code Form is subject to the terms of the Mozilla Public
+/* This Source Code Form is subject to the terms of the Mozilla Public
  * License, v. 2.0. If a copy of the MPL was not distributed with this
- * file, You can obtain one at http://mozilla.org/MPL/2.0/.
- */
+ * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
 /**
  * The catalog of actions the smart actions toolbar can show: how each type
@@ -14,11 +12,14 @@ import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
 
 /**
  * @typedef {object} ToolbarAction
- * @property {string} label - Button text.
- * @property {string} iconSrc - Icon shown before the label.
- * @property {boolean} [supportsMiddleClick] - Whether middle click runs it.
+ * @property {boolean} [busy] - Whether clicking it does nothing until its
+ *   work finishes. The button keeps the focus, unlike a disabled one.
+ * @property {string} [iconSrc] - Icon shown before the label.
+ * @property {string} [l10nId] - Fluent id for the button's text or tooltip.
+ * @property {string} [label] - Text supplied by the action.
  * @property {(event?: MouseEvent) => ?Promise<void>} run - Runs the action and
  *   defers another activation until a returned promise settles.
+ * @property {boolean} [supportsMiddleClick] - Whether middle click runs it.
  */
 
 const lazy = XPCOMUtils.declareLazy({

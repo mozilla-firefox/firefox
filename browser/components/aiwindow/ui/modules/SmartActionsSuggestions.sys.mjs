@@ -1,12 +1,9 @@
-/**
- * This Source Code Form is subject to the terms of the Mozilla Public
+/* This Source Code Form is subject to the terms of the Mozilla Public
  * License, v. 2.0. If a copy of the MPL was not distributed with this
- * file, You can obtain one at http://mozilla.org/MPL/2.0/.
- */
+ * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
 /**
- * Asks a chat model what the smart actions toolbar could suggest for the page
- * shown in a Smart Window.
+ * Asks a model for suggested actions and caches each window's requests by page.
  */
 
 import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
@@ -19,11 +16,20 @@ import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
  *   the label, like a monitor condition.
  */
 
+/**
+ * @typedef {object} SuggestionRequest
+ * @property {string} [error] - Why the request failed.
+ * @property {boolean} loading - Whether it's still waiting to be sent or for
+ *   the answer.
+ * @property {Suggestion[]} [suggestions] - The answer.
+ */
+
 const lazy = XPCOMUtils.declareLazy({
   AuthProvider:
     "moz-src:///browser/components/aiwindow/models/AuthProvider.sys.mjs",
   buildConversation:
     "moz-src:///browser/components/aiwindow/models/PromptLoader.sys.mjs",
+  clearTimeout: "resource://gre/modules/Timer.sys.mjs",
   getLocalIsoTime:
     "moz-src:///browser/components/aiwindow/models/ChatUtils.sys.mjs",
   JsonSchema: "resource://gre/modules/JsonSchema.sys.mjs",
@@ -35,6 +41,7 @@ const lazy = XPCOMUtils.declareLazy({
   renderPrompt: "moz-src:///browser/components/aiwindow/models/Utils.sys.mjs",
   sanitizeUntrustedContent:
     "moz-src:///browser/components/aiwindow/models/ChatUtils.sys.mjs",
+  setTimeout: "resource://gre/modules/Timer.sys.mjs",
   suggestionValidator: () => new lazy.JsonSchema.Validator(SUGGESTION_SCHEMA),
 });
 
@@ -98,8 +105,8 @@ const PROMPT_VALUES = {
 };
 
 /**
- * Fills in a prompt template for the page shown in a tab and asks the
- * selected chat model for suggestions.
+ * Fills in the toolbar's prompt for the page shown in a tab and asks the
+ * model for suggestions.
  *
  * @param {MozTabbrowserTab} tab - The tab the page is in, read throughout
  *   even if another is selected meanwhile.
@@ -171,4 +178,199 @@ export async function generateFromPrompt(tab, prompt, types, count, signal) {
           action.label.trim()
       )
     : [];
+}
+
+/**
+ * @typedef {object} RequestEntry
+ * @property {?AbortController} controller - Cancels pending work.
+ * @property {SuggestionRequest} request - The state for this page.
+ * @property {() => void} resolve - Releases waiters on cancellation.
+ * @property {Promise<void>} settled - Completes when the request finishes or is dropped.
+ * @property {?MozTabbrowserTab} tab - The source tab, until the request
+ *   settles.
+ * @property {number} [windowId] - The document the request is reading.
+ */
+
+/**
+ * A window's requests for suggestions by page, kept for the pages shown last.
+ * A request already sent finishes even when another tab is selected, so its
+ * answer shows on return.
+ */
+export class SuggestionRequests {
+  /** @type {Map<string, RequestEntry>} Requests by page, least recently shown first. */
+  #entries = new Map();
+  #size;
+  #onSettled;
+
+  /**
+   * @param {() => number} size - How many pages to keep requests for.
+   * @param {(page: string, request: ?SuggestionRequest) => void} onSettled
+   *   Called when a request finishes, with null if it was discarded.
+   */
+  constructor(size, onSettled) {
+    this.#size = size;
+    this.#onSettled = onSettled;
+  }
+
+  /**
+   * @param {?string} page
+   * @returns {?SuggestionRequest} The page's request, now the most recently
+   *   shown.
+   */
+  get(page) {
+    const entry = this.#entries.get(page);
+    if (!entry) {
+      return null;
+    }
+    this.#entries.delete(page);
+    this.#entries.set(page, entry);
+    return entry.request;
+  }
+
+  /**
+   * Asks for the page's suggestions, replacing what it had.
+   *
+   * @param {string} page
+   * @param {MozTabbrowserTab} tab - The tab showing the page.
+   * @param {(signal: AbortSignal, request: SuggestionRequest) =>
+   *   Promise<Suggestion[]>} ask
+   * @param {number} [delayMs] - How long to wait before sending.
+   * @returns {Promise<void>} Completes when the request finishes or is dropped.
+   */
+  ask(page, tab, ask, delayMs = 0) {
+    this.#delete(page);
+    const completion = Promise.withResolvers();
+    const entry = {
+      request: { loading: true },
+      controller: new AbortController(),
+      tab,
+      settled: completion.promise,
+      resolve: completion.resolve,
+    };
+    this.#entries.set(page, entry);
+    while (this.#entries.size > Math.max(this.#size(), 1)) {
+      this.#delete(this.#entries.keys().next().value);
+    }
+    this.#runRequest(page, entry, entry.controller.signal, ask, delayMs).then(
+      completion.resolve,
+      completion.reject
+    );
+    return entry.settled;
+  }
+
+  /**
+   * @param {string} page
+   * @param {RequestEntry} entry
+   * @param {AbortSignal} signal
+   * @param {(signal: AbortSignal, request: SuggestionRequest) => Promise<Suggestion[]>} ask
+   * @param {number} delayMs
+   */
+  async #runRequest(page, entry, signal, ask, delayMs) {
+    const { request, tab } = entry;
+    if (delayMs && !signal.aborted) {
+      await new Promise(resolve => {
+        const done = () => {
+          lazy.clearTimeout(timer);
+          signal.removeEventListener("abort", done);
+          resolve();
+        };
+        const timer = lazy.setTimeout(done, delayMs);
+        signal.addEventListener("abort", done, { once: true });
+      });
+    }
+    if (signal.aborted) {
+      return;
+    }
+    if (!tab.isConnected || this.#isStale(page, entry)) {
+      this.#delete(page, entry);
+      this.#onSettled(page, null);
+      return;
+    }
+    entry.windowId = tab.linkedBrowser.innerWindowID;
+    try {
+      request.suggestions = await ask(signal, request);
+    } catch (error) {
+      request.error = String(error);
+    }
+    if (signal.aborted) {
+      return;
+    }
+    // A failure in a tab that closed says nothing about the page.
+    const stale =
+      this.#isStale(page, entry) || (request.error && !tab.isConnected);
+    request.loading = false;
+    entry.controller = null;
+    entry.tab = null;
+    if (stale) {
+      this.#delete(page, entry);
+    }
+    this.#onSettled(page, stale ? null : request);
+  }
+
+  /**
+   * @param {?string} page
+   * @param {?RequestEntry} [entry] - The request to cancel and drop.
+   */
+  #delete(page, entry = this.#entries.get(page)) {
+    if (!entry || this.#entries.get(page) !== entry) {
+      return;
+    }
+    this.#entries.delete(page);
+    entry.controller?.abort();
+    entry.resolve();
+  }
+
+  /**
+   * Drops the requests still waiting to be sent, for pages other than this
+   * one, which were left right away.
+   *
+   * @param {?string} page
+   */
+  dropWaiting(page) {
+    for (const [other, entry] of this.#entries) {
+      if (other != page && entry.controller && entry.windowId === undefined) {
+        this.#delete(other);
+      }
+    }
+  }
+
+  /**
+   * Drops the requests reading a page that their tab navigated away from or
+   * reloaded since they were sent.
+   *
+   * @returns {Set<string>} The pages it dropped requests for.
+   */
+  dropStale() {
+    const dropped = new Set();
+    for (const [page, entry] of this.#entries) {
+      if (this.#isStale(page, entry)) {
+        this.#delete(page, entry);
+        dropped.add(page);
+      }
+    }
+    return dropped;
+  }
+
+  /**
+   * @param {string} page
+   * @param {RequestEntry} entry
+   * @returns {boolean} Whether a live tab has left the request's page or
+   *   document.
+   */
+  #isStale(page, { controller, tab, windowId }) {
+    if (!controller || !tab.isConnected) {
+      return false;
+    }
+    const browser = tab.linkedBrowser;
+    return (
+      browser.currentURI.specIgnoringRef !== page ||
+      (windowId !== undefined && browser.innerWindowID !== windowId)
+    );
+  }
+
+  clear() {
+    for (const page of [...this.#entries.keys()]) {
+      this.#delete(page);
+    }
+  }
 }
