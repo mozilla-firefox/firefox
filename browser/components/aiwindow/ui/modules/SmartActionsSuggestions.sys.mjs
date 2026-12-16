@@ -7,12 +7,6 @@
  */
 
 import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
-import { readStructuredMetadata } from "moz-src:///browser/components/aiwindow/ui/modules/SmartActionsPageInfo.sys.mjs";
-
-/**
- * @import { PageInfo } from "moz-src:///browser/components/aiwindow/ui/modules/SmartActionsPageInfo.sys.mjs"
- * @import { StructuredMetadata } from "moz-src:///toolkit/components/pageextractor/PageExtractor.d.ts"
- */
 
 /**
  * @typedef {object} Suggestion
@@ -39,8 +33,6 @@ const lazy = XPCOMUtils.declareLazy({
   getLocalIsoTime:
     "moz-src:///browser/components/aiwindow/models/ChatUtils.sys.mjs",
   JsonSchema: "resource://gre/modules/JsonSchema.sys.mjs",
-  KINDS:
-    "moz-src:///browser/components/aiwindow/ui/modules/SmartActionsKinds.sys.mjs",
   makeJSONSchemaBlob:
     "moz-src:///browser/components/aiwindow/models/Utils.sys.mjs",
   MODEL_FEATURES: "moz-src:///browser/components/aiwindow/models/Utils.sys.mjs",
@@ -51,12 +43,6 @@ const lazy = XPCOMUtils.declareLazy({
     "moz-src:///browser/components/aiwindow/models/ChatUtils.sys.mjs",
   setTimeout: "resource://gre/modules/Timer.sys.mjs",
   suggestionValidator: () => new lazy.JsonSchema.Validator(SUGGESTION_SCHEMA),
-  metadataListLength: {
-    pref: "browser.smartwindow.actionsToolbar.metadataListLength",
-  },
-  metadataTextLength: {
-    pref: "browser.smartwindow.actionsToolbar.metadataTextLength",
-  },
 });
 
 /**
@@ -74,101 +60,6 @@ const SUGGESTION_SCHEMA = {
 };
 
 /**
- * Item types about the site rather than the page, sent after the page's own.
- */
-const SITE_TYPES = new Set([
-  "BreadcrumbList",
-  "ImageObject",
-  "Organization",
-  "Person",
-  "SiteNavigationElement",
-  "WebPage",
-  "WebSite",
-]);
-
-/**
- * Item properties that point elsewhere or quote other people rather than say
- * what the page offers.
- */
-const SKIPPED_PROPERTIES = new Set([
-  "@context",
-  "@id",
-  "image",
-  "isPartOf",
-  "logo",
-  "mainEntityOfPage",
-  "potentialAction",
-  "publisher",
-  "review",
-  "sameAs",
-  "thumbnailUrl",
-]);
-
-/**
- * Meta tags naming images, addresses, apps or crawlers.
- */
-const SKIPPED_META_TAGS =
-  /^(?:robots|viewport)$|image|url$|^og:locale|^twitter:(?:app|card|creator|dnt|site)|:(?:height|width)$/;
-
-/**
- * @param {any} value - Part of an item a page declares.
- * @returns {any} The value without SKIPPED_PROPERTIES, cutting long text and
- *   lists short.
- */
-function shortened(value) {
-  if (typeof value == "string") {
-    return value.length > lazy.metadataTextLength
-      ? `${value.slice(0, lazy.metadataTextLength)}…`
-      : value;
-  }
-  if (Array.isArray(value)) {
-    const kept = value.slice(0, lazy.metadataListLength).map(shortened);
-    const more = value.length - kept.length;
-    return more ? [...kept, `+${more} more`] : kept;
-  }
-  if (value && typeof value == "object") {
-    return Object.fromEntries(
-      Object.entries(value)
-        .filter(([key]) => !SKIPPED_PROPERTIES.has(key))
-        .map(([key, item]) => [key, shortened(item)])
-    );
-  }
-  return value;
-}
-
-/**
- * @param {StructuredMetadata} metadata
- * @param {string[]} [first] - Types of the item the page is about, sent first.
- * @returns {string[]} A line for each item and meta tag worth sending, the
- *   page's own items first, so one large block can't crowd out the rest.
- */
-function metadataLines(metadata, first = []) {
-  const items = metadata.jsonLd
-    .flat()
-    .flatMap(block => [block?.["@graph"] ?? block].flat())
-    .filter(item => item && typeof item == "object");
-  const types = item => [item["@type"]].flat();
-  const aboutSite = item => types(item).every(type => SITE_TYPES.has(type));
-  const main = item => types(item).some(type => first.includes(type));
-  const seen = new Set([metadata.title]);
-  return [
-    ...[
-      ...items.filter(main),
-      ...items.filter(item => !main(item) && !aboutSite(item)),
-      ...items.filter(item => !main(item) && aboutSite(item)),
-    ].map(item => JSON.stringify(shortened(item))),
-    // One line each, so a value can't pass for another entry.
-    ...metadata.metaTags
-      .map(({ name, value }) => ({ name, value: value.replace(/\s+/g, " ") }))
-      .filter(
-        ({ name, value }) =>
-          !SKIPPED_META_TAGS.test(name) && !seen.has(value) && seen.add(value)
-      )
-      .map(({ name, value }) => `${name}: ${value}`),
-  ];
-}
-
-/**
  * Reads the selected prompt placeholders in order. The |N suffix passes a
  * limit to the reader. Empty values omit their optional sections.
  *
@@ -177,9 +68,7 @@ function metadataLines(metadata, first = []) {
  *   (
  *     tab: MozTabbrowserTab,
  *     limit: number | undefined,
- *     readPage: (sufficientLength?: number) => Promise<?object>,
- *     metadata?: ?StructuredMetadata,
- *     info?: ?PageInfo
+ *     readPage: (sufficientLength?: number) => Promise<?object>
  *   ) => string | number | Promise<string>
  * >}
  */
@@ -198,36 +87,6 @@ const PROMPT_VALUES = {
     }
     return [...anchors].slice(0, limit).join("\n");
   },
-  page_metadata: async (tab, limit, _readPage, read, info) => {
-    const metadata = read ?? (await readStructuredMetadata(tab.linkedBrowser));
-    if (!metadata) {
-      return "";
-    }
-    const lines = [];
-    let length = 0;
-    for (const entry of metadataLines(
-      metadata,
-      lazy.KINDS[info?.kind]?.types
-    )) {
-      // Whole entries only, so the model never gets half of one.
-      if (length + entry.length <= (limit ?? Infinity)) {
-        lines.push(entry);
-        length += entry.length + 1;
-      }
-    }
-    return lines.join("\n");
-  },
-  // What the page's local actions read from it, one fact a line.
-  page_facts: (_tab, _limit, _readPage, _metadata, info) =>
-    info?.kind
-      ? Object.entries(info)
-          .filter(([key, value]) => key != "steps" && value != null)
-          .map(
-            ([key, value]) =>
-              `${key}: ${typeof value == "string" && key != "kind" ? lazy.sanitizeUntrustedContent(value) : value}`
-          )
-          .join("\n")
-      : "",
   title: tab => lazy.sanitizeUntrustedContent(tab.label),
   url: tab => tab.linkedBrowser.currentURI.specIgnoringRef,
   open_tabs: (tab, limit) =>
@@ -241,9 +100,8 @@ const PROMPT_VALUES = {
       .map(other => `- ${lazy.sanitizeUntrustedContent(other.label)}`)
       .join("\n"),
   locale: () => Services.locale.appLocale,
-  // The local time, like the chat's, and its timezone, which it doesn't say.
-  time: () =>
-    `${lazy.getLocalIsoTime() ?? ""} ${Intl.DateTimeFormat().resolvedOptions().timeZone}`.trim(),
+  // The local date, like the chat's.
+  date: () => lazy.getLocalIsoTime()?.slice(0, 10) ?? "",
 };
 
 /**
@@ -252,22 +110,14 @@ const PROMPT_VALUES = {
  *
  * @param {MozTabbrowserTab} tab - The tab the page is in, read throughout
  *   even if another is selected meanwhile.
- * @param {object} options
- * @param {number} options.count - How many to ask for, as {n}.
- * @param {() => Promise<string[]>} options.getLocalLabels - Labels of the page's buttons.
- * @param {?StructuredMetadata} [options.metadata] - The page's metadata if
- *   it was just read, so it isn't read again.
- * @param {?PageInfo} [options.pageInfo] - What the page declares it is.
- * @param {string} options.prompt - The template, with placeholders PROMPT_VALUES
+ * @param {string} prompt - The template, with placeholders PROMPT_VALUES
  *   reads.
- * @param {AbortSignal} options.signal
- * @param {string[]} options.types - Types the model can suggest.
+ * @param {string[]} types - Types of suggestion the toolbar can show.
+ * @param {number} count - How many to ask for, as {n}.
+ * @param {AbortSignal} signal
  * @returns {Promise<Suggestion[]>}
  */
-export async function generateFromPrompt(
-  tab,
-  { count, getLocalLabels, metadata, pageInfo, prompt, signal, types }
-) {
+export async function generateFromPrompt(tab, prompt, types, count, signal) {
   // Limit of each placeholder the prompt uses, if it has one.
   const used = new Map();
   const template = prompt.replace(
@@ -290,27 +140,8 @@ export async function generateFromPrompt(
   const values = { n: count };
   for (const [key, read] of Object.entries(PROMPT_VALUES)) {
     if (used.has(key)) {
-      values[key] = await read(
-        tab,
-        used.get(key),
-        readPage,
-        metadata,
-        pageInfo
-      );
+      values[key] = await read(tab, used.get(key), readPage);
     }
-  }
-  // A jump needs a section link or the page text to say where it goes.
-  const allowed = types.filter(
-    type => type != "jump" || values.page_anchors || values.page_text
-  );
-  if (used.has("local_actions")) {
-    const labels = await getLocalLabels();
-    values.local_actions = labels
-      .map(label => `- ${lazy.sanitizeUntrustedContent(label)}`)
-      .join("\n");
-  }
-  for (const type of allowed) {
-    values[`can_${type}`] = true;
   }
   signal.throwIfAborted();
   // TODO: Bug 2092649 - proper prompt feature instead of pref and chat model
@@ -329,7 +160,7 @@ export async function generateFromPrompt(
               ...SUGGESTION_SCHEMA,
               properties: {
                 ...SUGGESTION_SCHEMA.properties,
-                type: { type: "string", enum: allowed },
+                type: { type: "string", enum: types },
               },
             },
           },
@@ -343,7 +174,7 @@ export async function generateFromPrompt(
     ? actions.filter(
         action =>
           lazy.suggestionValidator.validate(action).valid &&
-          allowed.includes(action.type) &&
+          types.includes(action.type) &&
           action.label.trim()
       )
     : [];

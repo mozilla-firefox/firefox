@@ -43,8 +43,6 @@ run-if = [
 
 ["test_MonitorUIUtils.js"]
 
-["test_SmartActionsPageInfo.js"]
-
 ["test_SmartWindowAvailability.js"]
 
 ["test_SmartWindowTelemetry.js"]

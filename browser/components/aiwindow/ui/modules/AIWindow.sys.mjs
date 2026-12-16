@@ -656,12 +656,10 @@ export const AIWindow = {
    * @param {Window} win
    * @param {string[]} urls - Non-http(s) URLs are dropped since the model
    *   cannot read them.
-   * @param {"tab_list"|"tab_group"|"toolbar"} source - Where the page was
-   *   requested from, for telemetry.
-   * @param {string} [focus] - What the page focuses on, like "Plan a weekend
-   *   in Lisbon".
+   * @param {"tab_list"|"tab_group"} source - Where the page was requested
+   *   from, for telemetry.
    */
-  async createAITab(win, urls, source, focus) {
+  async createAITab(win, urls, source) {
     const pageUrls = lazy.AITab.selectContextUrls(urls);
     if (!pageUrls.length) {
       return;
@@ -684,7 +682,7 @@ export const AIWindow = {
     let result;
     try {
       result = await lazy.createAITab(
-        { url_list: pageUrls, focus },
+        { url_list: pageUrls },
         conversation,
         generation.signal
       );

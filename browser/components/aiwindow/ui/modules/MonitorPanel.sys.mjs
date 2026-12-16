@@ -38,11 +38,6 @@ const VIEW_TITLE_L10N_IDS = {
 };
 
 /**
- * @typedef {object} CreateFormOptions
- * @property {string} [condition] - What the form suggests watching for.
- */
-
-/**
  * The Smart Window "Tasks" panel, anchored to its toolbar button. The panel is
  * created on demand and removed when it closes.
  *
@@ -89,9 +84,8 @@ export const MonitorPanel = {
    * Open the panel straight to the create form.
    *
    * @param {ChromeWindow} win
-   * @param {CreateFormOptions} [options]
    */
-  showCreateForm(win, options) {
+  showCreateForm(win) {
     const doc = win?.document;
     if (!doc) {
       return;
@@ -99,19 +93,19 @@ export const MonitorPanel = {
 
     const existing = this._getOpenPanel(doc);
     if (existing) {
-      this._openCreateView(existing, win, options);
+      this._openCreateView(existing, win);
       return;
     }
 
-    this.showMonitorPanel(win, { ...options, create: true });
+    this.showMonitorPanel(win, { create: true });
   },
 
   /**
    * @param {ChromeWindow} win
-   * @param {CreateFormOptions & {create?: boolean}} [options]
+   * @param {object} [options]
    * @param {boolean} [options.create] Open straight to the create form.
    */
-  showMonitorPanel(win, { create = false, ...formOptions } = {}) {
+  showMonitorPanel(win, { create = false } = {}) {
     const doc = win.document;
     const button = doc.getElementById(lazy.MONITOR_WIDGET_ID);
     const popupSet = doc.getElementById("mainPopupSet");
@@ -142,7 +136,7 @@ export const MonitorPanel = {
         lazy.MONITOR_AGENTS_CHANGED_TOPIC
       );
       if (create) {
-        this._openCreateView(panel, win, formOptions);
+        this._openCreateView(panel, win);
       }
     };
     panel.addEventListener("popupshown", onPopupShown, { once: true });
@@ -357,8 +351,8 @@ export const MonitorPanel = {
 
   // Switching to the create view while the list is already showing animates
   // the form sliding in.
-  _openCreateView(panel, win, { condition } = {}) {
-    panel._contents.agent = { url: this._watchableUrl(win), condition };
+  _openCreateView(panel, win) {
+    panel._contents.agent = { url: this._watchableUrl(win) };
     this._setView(panel, "create");
   },
 

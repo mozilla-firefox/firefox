@@ -7,19 +7,7 @@
  */
 
 import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
-import {
-  ACTION_TYPES,
-  suggestionTypes,
-} from "moz-src:///browser/components/aiwindow/ui/modules/SmartActionsCatalog.sys.mjs";
-import {
-  dependsOnOtherTabs,
-  localActions,
-} from "moz-src:///browser/components/aiwindow/ui/modules/SmartActionsLocal.sys.mjs";
-import {
-  pageInfo,
-  pageInfoRead,
-  waitingForPageInfo,
-} from "moz-src:///browser/components/aiwindow/ui/modules/SmartActionsPageInfo.sys.mjs";
+import { ACTION_TYPES } from "moz-src:///browser/components/aiwindow/ui/modules/SmartActionsCatalog.sys.mjs";
 
 /**
  * @import { Suggestion, SuggestionRequests } from "moz-src:///browser/components/aiwindow/ui/modules/SmartActionsSuggestions.sys.mjs"
@@ -27,17 +15,6 @@ import {
  */
 
 const TOOLBAR_ID = "smart-actions-toolbar";
-// Tab changes that can change which tabs a page compares or groups with.
-const TAB_EVENTS = [
-  "TabAttrModified",
-  "TabClose",
-  "TabGrouped",
-  "TabHide",
-  "TabPinned",
-  "TabShow",
-  "TabUngrouped",
-  "TabUnpinned",
-];
 const PROMPT_PREF = "browser.smartwindow.actionsToolbar.prompt";
 
 const lazy = XPCOMUtils.declareLazy({
@@ -94,30 +71,9 @@ class ToolbarWindow {
    */
   constructor(win) {
     this.win = win;
-    this.update = () => SmartActionsToolbar.update(win);
     // Tabbrowser also sends onLocationChange on tab switches.
     this.progressListener = {
-      onLocationChange: this.update,
-    };
-    const updateIfComparing = () => {
-      if (dependsOnOtherTabs(win.gBrowser.selectedBrowser, redrawWindow)) {
-        SmartActionsToolbar.update(win);
-      }
-    };
-    this.tabsProgressListener = {
-      onLocationChange: (browser, webProgress) => {
-        if (webProgress.isTopLevel && browser != win.gBrowser.selectedBrowser) {
-          updateIfComparing();
-        }
-      },
-    };
-    this.onTabChange = event => {
-      if (
-        event.type != "TabAttrModified" ||
-        event.detail.changed.includes("busy")
-      ) {
-        updateIfComparing();
-      }
+      onLocationChange: () => SmartActionsToolbar.update(win),
     };
   }
 
@@ -144,19 +100,10 @@ class ToolbarWindow {
       return;
     }
     this.listening = follow;
-    const { gBrowser } = this.win;
     if (follow) {
-      gBrowser.addProgressListener(this.progressListener);
-      gBrowser.addTabsProgressListener(this.tabsProgressListener);
-      for (const event of TAB_EVENTS) {
-        gBrowser.tabContainer.addEventListener(event, this.onTabChange);
-      }
+      this.win.gBrowser.addProgressListener(this.progressListener);
     } else {
-      gBrowser.removeProgressListener(this.progressListener);
-      gBrowser.removeTabsProgressListener(this.tabsProgressListener);
-      for (const event of TAB_EVENTS) {
-        gBrowser.tabContainer.removeEventListener(event, this.onTabChange);
-      }
+      this.win.gBrowser.removeProgressListener(this.progressListener);
       this.#requests?.clear();
     }
   }
@@ -191,23 +138,12 @@ function forgetSuggestions() {
 }
 
 /**
- * Track each tab's running actions across redraws, which replace the action
- * objects, so another click can't start the same action twice.
+ * Track running actions across redraws, which replace the action objects,
+ * so another click can't start the same action twice.
  *
- * @type {WeakMap<MozBrowser, Set<string>>}
+ * @type {WeakMap<Document, Set<string>>}
  */
 const runningActions = new WeakMap();
-
-/**
- * @param {MozBrowser} browser - A browser whose page now declares more.
- */
-function redrawWindow(browser) {
-  const win = browser.documentGlobal;
-  // Only a window following navigation shows the page's actions.
-  if (windowStates.get(win)?.listening) {
-    SmartActionsToolbar.update(win);
-  }
-}
 
 /**
  * @param {ChromeWindow} win
@@ -231,17 +167,17 @@ function isActive(win) {
 }
 
 /**
- * @param {MozBrowser} browser - The browser whose page the action is for.
+ * @param {Document} doc
  * @param {ToolbarAction} action
  * @param {MouseEvent} [event] - The click that activated the action.
  * @returns {?Promise<unknown>} The action's result, if started.
  */
-function runAction(browser, action, event) {
+function runAction(doc, action, event) {
   const key = action.l10nId ?? action.label;
-  if (!runningActions.has(browser)) {
-    runningActions.set(browser, new Set());
+  if (!runningActions.has(doc)) {
+    runningActions.set(doc, new Set());
   }
-  const running = runningActions.get(browser);
+  const running = runningActions.get(doc);
   if (running.has(key)) {
     return null;
   }
@@ -266,50 +202,18 @@ function contextKey(browser) {
 }
 
 /**
- * @param {Document} doc
- * @param {ToolbarAction} action
- * @returns {Promise<string>} The button's label, even when the bar is hidden.
- */
-async function actionLabel(doc, action) {
-  if (action.label != null) {
-    return action.label;
-  }
-  const [message] = await doc.l10n.formatMessages([
-    { id: action.l10nId, args: action.l10nArgs },
-  ]);
-  return message.attributes.find(attribute => attribute.name == "label").value;
-}
-
-/**
  * @param {MozTabbrowserTab} tab - The tab whose page to ask about.
  * @param {AbortSignal} signal
  * @returns {Promise<Suggestion[]>}
  */
 async function requestSuggestions(tab, signal) {
-  // The prompt names the local actions, which can arrive with the page's
-  // read, and reuses what that read found.
-  const metadata = await pageInfoRead(tab.linkedBrowser, redrawWindow);
-  signal.throwIfAborted();
-  const local = localActions(tab.linkedBrowser, redrawWindow);
-  return lazy.generateFromPrompt(tab, {
-    count: suggestionCount(local),
-    getLocalLabels: () =>
-      Promise.all(local.map(action => actionLabel(tab.ownerDocument, action))),
-    metadata,
-    pageInfo: pageInfo(tab.linkedBrowser, redrawWindow),
-    prompt: SmartActionsToolbar.prompt,
-    signal,
-    types: suggestionTypes(tab.documentGlobal),
-  });
-}
-
-/**
- * @param {ToolbarAction[]} local - The page's local actions.
- * @returns {number} How many of the model's suggestions fit beside them, or
- *   the button asking for them: always at least one.
- */
-function suggestionCount(local) {
-  return Math.max(1, lazy.actionCount - local.length);
+  return lazy.generateFromPrompt(
+    tab,
+    SmartActionsToolbar.prompt,
+    Object.keys(ACTION_TYPES),
+    lazy.actionCount,
+    signal
+  );
 }
 
 /**
@@ -342,13 +246,10 @@ function suggest(state, tab, automatic = false) {
  * @returns {ToolbarAction[]}
  */
 function modelActions(win, suggestions = []) {
-  const types = suggestionTypes(win);
   // Built for the page shown now, so the title has had time to load.
-  return suggestions
-    .filter(({ type }) => types.includes(type))
-    .map(({ type, label, detail }) =>
-      ACTION_TYPES[type].build(win, label, detail?.trim() || label)
-    );
+  return suggestions.map(({ type, label, detail }) =>
+    ACTION_TYPES[type].build(win, label, detail?.trim() || label)
+  );
 }
 
 /**
@@ -404,7 +305,7 @@ function createButton(doc) {
     ) {
       return;
     }
-    runAction(doc.defaultView.gBrowser.selectedBrowser, action, event);
+    runAction(doc, action, event);
   };
   button.addEventListener("click", onClick);
   button.addEventListener("auxclick", onClick);
@@ -479,8 +380,6 @@ function render(win, actions) {
   buttons.push(...created);
   toolbar.hidden = !actions.length;
 
-  const focused = buttons.find(button => button.contains(doc.activeElement));
-  const focusedKey = focused && keyOf(focused.smartAction);
   actions.forEach((action, index) => {
     const button = buttons[index];
     const key = keyOf(action);
@@ -507,10 +406,9 @@ function render(win, actions) {
     }
     button.smartAction = action;
     button.iconSrc = action.iconSrc;
-    button.ariaHasPopup = action.popup ?? null;
     button.ariaDisabled = action.busy ? "true" : null;
     if (action.l10nId) {
-      doc.l10n.setAttributes(button, action.l10nId, action.l10nArgs);
+      doc.l10n.setAttributes(button, action.l10nId);
     } else {
       button.removeAttribute("data-l10n-id");
       button.label = action.label;
@@ -524,12 +422,6 @@ function render(win, actions) {
   removed.forEach(button => button.remove());
   if (hadFocus) {
     focusAvailableAction(win, buttons.slice(0, actions.length).reverse());
-  } else if (focused && keyOf(focused.smartAction) != focusedKey) {
-    // An action showing up before the focused one, like one from metadata
-    // read late, moves it to the next button, and the focus follows it.
-    [...toolbar.querySelectorAll(":scope > moz-button")]
-      .find(button => keyOf(button.smartAction) == focusedKey)
-      ?.focus();
   }
   return draws.get(toolbar) === draw;
 }
@@ -621,13 +513,6 @@ export const SmartActionsToolbar = {
       render(win);
       return;
     }
-    const local = localActions(browser, redrawWindow);
-    // Local actions the page declares come first, so until it's read only
-    // the loading button follows the ones known.
-    const suggested = suggestionActions(
-      state,
-      waitingForPageInfo(browser) ? { loading: true } : request
-    );
-    render(win, [...local, ...suggested.slice(0, suggestionCount(local))]);
+    render(win, suggestionActions(state, request).slice(0, lazy.actionCount));
   },
 };

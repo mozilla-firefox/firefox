@@ -388,45 +388,6 @@ add_task(async function test_buildProposals_avoidsExistingGroupNames() {
   }
 });
 
-add_task(async function test_nameGroup_avoidsOtherGroupNames() {
-  const salads = { label: "Pasta salads" };
-  const created = { label: "" };
-  const tabs = [
-    makeTab({ url: "https://example.com/orzo", group: created }),
-    makeTab({ url: "https://example.com/spaghetti", group: created }),
-  ];
-  const other = makeTab({ url: "https://example.com/chili" });
-  const win = {
-    gBrowser: { tabs: [...tabs, other], tabGroups: [salads, created] },
-  };
-  Object.assign(created, { documentGlobal: win, tabs });
-  const original = AutoTabGroupingSuggestions._labelForGroup;
-  const calls = [];
-  AutoTabGroupingSuggestions._labelForGroup = async (...args) => {
-    calls.push(args);
-    return calls.length == 1 ? " Pasta Salads " : "";
-  };
-  try {
-    Assert.equal(
-      await AutoTabGroupingSuggestions.nameGroup(created),
-      "Pasta Salads 2",
-      "Doesn't repeat another group's name"
-    );
-    Assert.deepEqual(
-      calls[0],
-      [tabs, [other]],
-      "Names the tabs apart from the window's other candidates"
-    );
-    Assert.equal(
-      await AutoTabGroupingSuggestions.nameGroup(created),
-      "",
-      "Gives no name when the model gives none"
-    );
-  } finally {
-    AutoTabGroupingSuggestions._labelForGroup = original;
-  }
-});
-
 add_task(function test_tabInfo_resolvesFaviconAndTitle() {
   const cached = AutoTabGroupingSuggestions.toTabInfo(
     makeTab({ url: "https://example.com/kids-bikes", label: "Kids Bikes" })
