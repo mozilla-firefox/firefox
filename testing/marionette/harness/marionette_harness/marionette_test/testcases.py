@@ -387,11 +387,17 @@ class MarionetteTestCase(CommonTestCase):
                         )
                     )
 
+    def setUp(self):
+        super().setUp()
+        self.marionette.test_name = self.test_name
+
     def tearDown(self):
         # In the case no session is active (eg. the application was quit), start
         # a new session for clean-up steps.
         if not self.marionette.session:
             self.marionette.start_session()
+
+        self.marionette.test_name = None
 
         super().tearDown()
 

@@ -3,7 +3,6 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 
-import mozlog
 import mozunit
 import pytest
 
@@ -59,24 +58,6 @@ def test_cli_exit_code(num_fails_crashed, exit_code, harness_class):
     with pytest.raises(SystemExit) as err:
         cli(harness_class=harness_class)
     assert err.value.code == exit_code
-
-
-def test_cli_logs_harness_error_with_harness_logger(harness_class, monkeypatch):
-    monkeypatch.setattr(mozlog.structuredlog, "_default_logger_name", None)
-    records = []
-    harness_logger = mozlog.structuredlog.StructuredLogger("harness logger")
-    harness_logger.add_handler(records.append)
-
-    def run():
-        mozlog.set_default_logger(harness_logger)
-        raise Exception("boom")
-
-    harness_class.return_value.run.side_effect = run
-    with pytest.raises(SystemExit) as err:
-        cli(harness_class=harness_class)
-    harness_logger.remove_handler(records.append)
-    assert err.value.code == 1
-    assert [(r["level"], r["message"]) for r in records] == [("ERROR", "boom")]
 
 
 @pytest.mark.parametrize("num_fails_crashed", [(0, 0), (1, 0), (1, 1)])

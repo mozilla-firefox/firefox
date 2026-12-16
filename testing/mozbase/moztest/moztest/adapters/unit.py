@@ -115,59 +115,70 @@ class StructuredTestResult(TextTestResult):
 
         return {"class_name": class_name, "method_name": method_name}
 
-    def _log_test_end(self, test, status, **kwargs):
-        self.logger.test_end(test.id(), status, group=self.group, **kwargs)
-
     def addError(self, test, err):
         self.errors.append((test, self._exc_info_to_string(err, test)))
         extra = self.call_callbacks(test, "ERROR")
         extra.update(self._get_class_method_name(test))
-        self._log_test_end(
-            test,
+        self.logger.test_end(
+            test.id(),
             "ERROR",
             message=self._extract_err_message(err),
             expected="PASS",
             stack=self._extract_stacktrace(err, test),
             extra=extra,
+            group=self.group,
         )
 
     def addFailure(self, test, err):
         extra = self.call_callbacks(test, "FAIL")
         extra.update(self._get_class_method_name(test))
-        self._log_test_end(
-            test,
+        self.logger.test_end(
+            test.id(),
             "FAIL",
             message=self._extract_err_message(err),
             expected="PASS",
             stack=self._extract_stacktrace(err, test),
             extra=extra,
+            group=self.group,
         )
 
     def addSuccess(self, test):
         extra = self._get_class_method_name(test)
-        self._log_test_end(test, "PASS", expected="PASS", extra=extra)
+        self.logger.test_end(
+            test.id(), "PASS", expected="PASS", extra=extra, group=self.group
+        )
 
     def addExpectedFailure(self, test, err):
         extra = self.call_callbacks(test, "FAIL")
         extra.update(self._get_class_method_name(test))
-        self._log_test_end(
-            test,
+        self.logger.test_end(
+            test.id(),
             "FAIL",
             message=self._extract_err_message(err),
             expected="FAIL",
             stack=self._extract_stacktrace(err, test),
             extra=extra,
+            group=self.group,
         )
 
     def addUnexpectedSuccess(self, test):
         extra = self.call_callbacks(test, "PASS")
         extra.update(self._get_class_method_name(test))
-        self._log_test_end(test, "PASS", expected="FAIL", extra=extra)
+        self.logger.test_end(
+            test.id(), "PASS", expected="FAIL", extra=extra, group=self.group
+        )
 
     def addSkip(self, test, reason):
         extra = self.call_callbacks(test, "SKIP")
         extra.update(self._get_class_method_name(test))
-        self._log_test_end(test, "SKIP", message=reason, expected="PASS", extra=extra)
+        self.logger.test_end(
+            test.id(),
+            "SKIP",
+            message=reason,
+            expected="PASS",
+            extra=extra,
+            group=self.group,
+        )
 
 
 class StructuredTestRunner(unittest.TextTestRunner):

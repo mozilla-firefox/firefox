@@ -64,8 +64,6 @@ class MarionetteTestResult(StructuredTestResult, TestResultCollection):
         self.passed = 0
         self.testsRun = 0
         self.result_modifiers = []  # used by mixins to modify the result
-        self._running_test = None
-        self._outcomes = []
         StructuredTestResult.__init__(self, *args, **kwargs)
 
     @property
@@ -158,57 +156,40 @@ class MarionetteTestResult(StructuredTestResult, TestResultCollection):
         )
         self.append(t)
 
-    def startTest(self, test):
-        self._running_test = test
-        self._outcomes = []
-        # A crash is reported against this name, until the test stops.
-        self.marionette.test_name = test.id()
-        super().startTest(test)
+    def addError(self, test, err):
+        self.add_test_result(
+            test, output=self._exc_info_to_string(err, test), result_actual="ERROR"
+        )
+        super().addError(test, err)
 
-    def _log_test_end(self, test, status, **kwargs):
-        if test is self._running_test:
-            # Reported by stopTest, so that the test gets a single result.
-            self._outcomes.append((status, kwargs))
-        else:
-            self._report(test, status, kwargs)
-
-    def _report(self, test, status, kwargs):
-        super()._log_test_end(test, status, **kwargs)
-        result = TestResult.calculate_result(kwargs.get("expected", "PASS"), status)
-        if result == "PASS":
-            self.passed += 1
-        parts = (kwargs.get("stack"), kwargs.get("message"))
+    def addFailure(self, test, err):
         self.add_test_result(
             test,
-            result_actual=result,
-            output="\n".join(part.rstrip("\n") for part in parts if part),
+            output=self._exc_info_to_string(err, test),
+            result_actual="UNEXPECTED-FAIL",
         )
+        super().addFailure(test, err)
 
-    def _interrupted_outcome(self, test):
-        """Outcome of a test that an exception ended before it got a result."""
-        return "ERROR", {
-            "message": "The test ended without a result",
-            "expected": "PASS",
-            "extra": self._get_class_method_name(test),
-        }
+    def addSuccess(self, test):
+        self.passed += 1
+        self.add_test_result(test, result_actual="PASS")
+        super().addSuccess(test)
 
-    @staticmethod
-    def _merge_outcomes(outcomes):
-        """Reduce the outcomes of a test to one: the first unexpected one,
-        with the messages and stacks of the other unexpected ones appended."""
-        unexpected = [
-            (status, kwargs)
-            for status, kwargs in outcomes
-            if status != "SKIP" and status != kwargs.get("expected")
-        ]
-        status, kwargs = (unexpected or outcomes)[0]
-        if len(unexpected) > 1:
-            kwargs = dict(kwargs)
-            for key in ("message", "stack"):
-                values = [k[key] for _, k in unexpected if k.get(key)]
-                if values:
-                    kwargs[key] = "\n".join(values)
-        return status, kwargs
+    def addExpectedFailure(self, test, err):
+        """Called when an expected failure/error occured."""
+        self.add_test_result(
+            test, output=self._exc_info_to_string(err, test), result_actual="KNOWN-FAIL"
+        )
+        super().addExpectedFailure(test, err)
+
+    def addUnexpectedSuccess(self, test):
+        """Called when a test was expected to fail, but succeed."""
+        self.add_test_result(test, result_actual="UNEXPECTED-PASS")
+        super().addUnexpectedSuccess(test)
+
+    def addSkip(self, test, reason):
+        self.add_test_result(test, output=reason, result_actual="SKIPPED")
+        super().addSkip(test, reason)
 
     def getInfo(self, test):
         return test.test_name
@@ -239,37 +220,14 @@ class MarionetteTestResult(StructuredTestResult, TestResultCollection):
                     self.logger.info(" ".join(line).encode("ascii", "replace"))
                 self.logger.info("END LOG:")
 
-    def stopTest(self, test):
-        unittest.TextTestResult.stopTest(self, test)
-        try:
-            if self.marionette.check_for_crash():
-                # this tells unittest.TestSuite not to continue running tests
-                self.shouldStop = True
-                extra = self.call_callbacks(test, "ERROR")
-                extra.update(self._get_class_method_name(test))
-                self._outcomes.append((
-                    "ERROR",
-                    {
-                        "expected": "PASS",
-                        "message": "The application crashed during the test",
-                        "extra": extra,
-                    },
-                ))
-        finally:
-            self.marionette.test_name = None
-            outcomes = self._outcomes or [self._interrupted_outcome(test)]
-            self._running_test = None
-            self._outcomes = []
-            # Set when the test was interrupted or the crash check failed.
-            pending = sys.exc_info()[1]
-            try:
-                self._report(test, *self._merge_outcomes(outcomes))
-            except Exception:
-                if pending is None:
-                    raise
-                self.logger.error(
-                    f"Failed to report the result of {test.id()}", exc_info=True
-                )
+    def stopTest(self, *args, **kwargs):
+        unittest.TextTestResult.stopTest(self, *args, **kwargs)
+        if self.marionette.check_for_crash():
+            # this tells unittest.TestSuite not to continue running tests
+            self.shouldStop = True
+            test = next((a for a in args if isinstance(a, unittest.TestCase)), None)
+            if test:
+                self.addError(test, sys.exc_info())
 
 
 class MarionetteTextTestRunner(StructuredTestRunner):
@@ -1068,47 +1026,46 @@ class BaseMarionetteTestRunner:
         if self.shuffle:
             self.logger.info("Using shuffle seed: %d" % self.shuffle_seed)
 
+        self._log_skipped_tests()
+
         interrupted = None
         try:
-            try:
-                self._log_skipped_tests()
+            repeat_index = 0
+            while repeat_index <= self.repeat:
+                if repeat_index > 0:
+                    self.logger.info(f"\nREPEAT {repeat_index}\n-------")
+                self.run_test_sets()
+                if self.run_until_failure and self.failed > 0:
+                    break
 
-                repeat_index = 0
-                while repeat_index <= self.repeat:
-                    if repeat_index > 0:
-                        self.logger.info(f"\nREPEAT {repeat_index}\n-------")
-                    self.run_test_sets()
-                    if self.run_until_failure and self.failed > 0:
-                        break
+                repeat_index += 1
 
-                    repeat_index += 1
+        except KeyboardInterrupt:
+            # in case of KeyboardInterrupt during the test execution
+            # we want to display current test results.
+            # so we keep the exception to raise it later.
+            interrupted = sys.exc_info()
+        except Exception:
+            # For any other exception we return immediately and have to
+            # cleanup running processes
+            self.cleanup()
+            raise
 
-            except KeyboardInterrupt:
-                # in case of KeyboardInterrupt during the test execution
-                # we want to display current test results.
-                # so we keep the exception to raise it later.
-                interrupted = sys.exc_info()
+        try:
+            self._print_summary(tests)
+            self.record_crash()
+            self.elapsedtime = time.time() - start_time
 
-            try:
-                self._print_summary(tests)
-                self.record_crash()
-                self.elapsedtime = time.time() - start_time
+            for run_tests in self.mixin_run_tests:
+                run_tests(tests)
 
-                for run_tests in self.mixin_run_tests:
-                    run_tests(tests)
-            except Exception:
-                # raise only the exception if we were not interrupted
-                if not interrupted:
-                    raise
+            self.logger.suite_end()
+        except Exception:
+            # raise only the exception if we were not interrupted
+            if not interrupted:
+                raise
         finally:
-            try:
-                self.logger.suite_end()
-            except Exception:
-                # raise only the exception if we were not interrupted
-                if not interrupted:
-                    raise
-            finally:
-                self.cleanup()
+            self.cleanup()
 
             # reraise previous interruption now
             if interrupted:
@@ -1286,8 +1243,8 @@ class BaseMarionetteTestRunner:
                     break
         finally:
             self.marionette.test_group = None
-            if current_group is not None:
-                self.logger.group_end(name=current_group)
+        if current_group is not None:
+            self.logger.group_end(name=current_group)
 
     def run_test_sets(self):
         if len(self.tests) < 1:

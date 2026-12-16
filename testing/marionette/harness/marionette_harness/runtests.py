@@ -95,7 +95,7 @@ def cli(
     - Harness/other failures: 1
     - Success: 0
     """
-    mozlog.commandline.setup_logging("Marionette test runner", {})
+    logger = mozlog.commandline.setup_logging("Marionette test runner", {})
     try:
         harness_instance = harness_class(
             runner_class, parser_class, testcase_class, args=args
@@ -104,8 +104,7 @@ def cli(
         if failed > 0:
             sys.exit(10)
     except Exception as e:
-        # Use the harness logger once set up, so every --log-* output gets the error.
-        mozlog.get_default_logger().error(str(e), exc_info=True)
+        logger.error(str(e), exc_info=True)
         sys.exit(1)
     sys.exit(0)
 

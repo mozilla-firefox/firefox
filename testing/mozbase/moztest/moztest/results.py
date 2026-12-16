@@ -145,8 +145,7 @@ class TestResult:
     def __repr__(self):
         return "<%s>" % self.__str__()
 
-    @staticmethod
-    def calculate_result(expected, actual):
+    def calculate_result(self, expected, actual):
         if actual == "ERROR":
             return "ERROR"
         if actual == "SKIP":
