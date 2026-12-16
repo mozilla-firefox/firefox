@@ -127,6 +127,13 @@ fn is_display_grid_lanes_enabled() -> bool {
 }
 
 #[inline]
+fn is_display_math_enabled() -> bool {
+    // This pref currently only exists in Servo; Gecko doesn't implement
+    // `display: math` yet.
+    crate::pref!("layout.css.display-math.enabled", gecko = false)
+}
+
+#[inline]
 fn is_display_ruby_enabled() -> bool {
     crate::pref!("layout.css.display-ruby.enabled", gecko = true)
 }
@@ -176,6 +183,7 @@ pub enum DisplayInside {
     RubyText,
     RubyTextContainer,
     WebkitBox,
+    Math,
 }
 
 impl DisplayInside {
@@ -187,12 +195,17 @@ impl DisplayInside {
         }
     }
 
-    /// https://drafts.csswg.org/css-display/#inside-model:
-    ///     If <display-outside> is omitted, the element’s outside display type defaults to block
-    ///     — except for ruby, which defaults to inline.
+    /// <https://drafts.csswg.org/css-display/#inner-model>:
+    /// >   If <display-outside> is omitted, the element’s outside display type defaults to block
+    /// >   — except for ruby, which defaults to inline.
+    ///
+    /// <https://w3c.github.io/mathml-core/#new-display-math-value>
+    /// <https://github.com/w3c/mathml-core/issues/353>
+    /// MathML Core introduces the `math` inner display type, which also defaults to inline.
     fn default_display_outside(self) -> DisplayOutside {
         match self {
             DisplayInside::Ruby => DisplayOutside::Inline,
+            DisplayInside::Math => DisplayOutside::Inline,
             _ => DisplayOutside::Block,
         }
     }
@@ -329,13 +342,15 @@ impl Display {
         Self((outside as u16) << Self::OUTSIDE_SHIFT | inside as u16)
     }
 
-    /// Make a display enum value from <display-outside> and <display-inside> values.
+    /// Make a display enum value from <display-outside> and <display-inside> values,
+    /// and a flag for being a list item.
     #[inline]
-    fn from3(outside: DisplayOutside, inside: DisplayInside, list_item: bool) -> Self {
+    pub(crate) fn from3(outside: DisplayOutside, inside: DisplayInside, list_item: bool) -> Self {
         let v = Self::new(outside, inside);
         if !list_item {
             return v;
         }
+        debug_assert!(inside.is_valid_for_list_item());
         Self(v.0 | Self::LIST_ITEM_MASK)
     }
 
@@ -528,6 +543,7 @@ impl DisplayKeyword {
             "table" => Inside(DisplayInside::Table),
             "grid" => Inside(DisplayInside::Grid),
             "grid-lanes" if is_display_grid_lanes_enabled() => Inside(DisplayInside::GridLanes),
+            "math" if is_display_math_enabled() => Inside(DisplayInside::Math),
             "ruby" if is_display_ruby_enabled() => Inside(DisplayInside::Ruby),
         })
     }
@@ -552,6 +568,7 @@ impl ToCss for Display {
                 },
                 (DisplayOutside::Inline, DisplayInside::Flex) => dest.write_str("inline-flex"),
                 (DisplayOutside::Inline, DisplayInside::Table) => dest.write_str("inline-table"),
+                (DisplayOutside::Block, DisplayInside::Math) => dest.write_str("block math"),
                 (DisplayOutside::Block, DisplayInside::Ruby) => dest.write_str("block ruby"),
                 (_, inside) => {
                     if self.is_list_item() {
@@ -584,7 +601,9 @@ impl ToTyped for Display {
         let outside = self.outside();
         let inside = self.inside();
 
-        if outside == DisplayOutside::Block && inside == DisplayInside::Ruby {
+        if outside == DisplayOutside::Block
+            && inside.default_display_outside() != outside
+        {
             return Err(());
         }
 
@@ -683,6 +702,9 @@ impl SpecifiedValueInfo for Display {
             "-webkit-box",
             "-webkit-inline-box",
         ]);
+        if is_display_math_enabled() {
+            f(&["math", "block math"]);
+        }
     }
 }
 
