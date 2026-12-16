@@ -22,9 +22,13 @@ import org.mozilla.fenix.R
 import org.mozilla.fenix.components.AppStore
 import org.mozilla.fenix.components.appstate.AppAction
 import org.mozilla.fenix.components.appstate.AppState
+import org.mozilla.geckoview.ExperimentalGeckoViewApi
+import org.mozilla.geckoview.IPProtectionController.IPProxyException
 
+@androidx.annotation.OptIn(ExperimentalGeckoViewApi::class)
 class IPProtectionSnackbarMiddlewareTest {
     private val connectionError = "Couldn't connect to VPN."
+    private val locationUnavailable = "Location unavailable."
     private lateinit var captureMiddleware: CaptureActionsMiddleware<AppState, AppAction>
     private lateinit var appStore: AppStore
     private lateinit var ipProtectionStore: IPProtectionStore
@@ -40,7 +44,11 @@ class IPProtectionSnackbarMiddlewareTest {
                     listOf(
                         IPProtectionSnackbarMiddleware(
                             lazyAppStore = lazy { appStore },
-                            messages = IPProtectionSnackbarMessages(connectionError = connectionError),
+                            messages =
+                                IPProtectionSnackbarMessages(
+                                    connectionError = connectionError,
+                                    locationUnavailable = locationUnavailable,
+                                ),
                         )
                     )
             )
@@ -67,6 +75,28 @@ class IPProtectionSnackbarMiddlewareTest {
             assertEquals(R.string.ip_protection_location_selection_reset_snackbar, action.titleResId)
             assertEquals(emptyList<Any>(), action.arguments)
         }
+    }
+
+    @Test
+    fun `GIVEN no server was found for the location WHEN switching location fails THEN ShowSnackbar action is dispatched`() {
+        ipProtectionStore.dispatch(
+            IPProtectionAction.LocationAction.LocationSwitchFailed(IPProxyException.fromErrorString("server-not-found"))
+        )
+
+        captureMiddleware.assertLastAction(AppAction.IPProtectionSnackbarAction.ShowSnackbar::class) { action ->
+            assertEquals(locationUnavailable, action.title)
+        }
+    }
+
+    @Test
+    fun `GIVEN a failure other than no server found WHEN switching location fails THEN the app store gets no snackbar`() {
+        val errors = listOf(null, IPProxyException.fromErrorString("network-error"), RuntimeException("unrelated"))
+
+        errors.forEach { error ->
+            ipProtectionStore.dispatch(IPProtectionAction.LocationAction.LocationSwitchFailed(error))
+        }
+
+        captureMiddleware.assertNotDispatched(AppAction.IPProtectionSnackbarAction.ShowSnackbar::class)
     }
 
     @Test
