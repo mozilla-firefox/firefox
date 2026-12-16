@@ -2213,7 +2213,7 @@ add_task(async function test_abort_during_tool_stops_batch() {
         Services.fog.testResetFOG();
         const controller = new AbortController();
         const tabsStub = sinon
-          .stub(GetOpenTabsTool, "execute")
+          .stub(GetOpenTabsTool, "run")
           .callsFake(async () => {
             controller.abort();
             return { result: [] };

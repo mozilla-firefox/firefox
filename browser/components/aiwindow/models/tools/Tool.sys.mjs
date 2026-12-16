@@ -107,6 +107,30 @@ function applyDefaults(params, schema) {
 }
 
 /**
+ * Records the smart_window.tool_call event of a call the model made. The
+ * prompt_version extra captures the Remote Settings prompt configuration
+ * version loaded for the chat feature so tool-call behavior can be correlated
+ * with prompt revisions during debugging.
+ *
+ * @param {object} options
+ * @param {string} options.toolName
+ * @param {"fullpage" | "sidebar" | "urlbar"} options.mode
+ * @param {ChatConversation} options.conversation
+ * @param {string} options.error - Canonical error code, or "" on success.
+ */
+export function recordToolCall({ toolName, mode, conversation, error }) {
+  Glean.smartWindow.toolCall.record({
+    location: mode,
+    chat_id: conversation.id,
+    message_seq: conversation.messageCount,
+    tool_name: toolName,
+    model: conversation.engine?.model,
+    prompt_version: conversation.systemPromptVersion,
+    error,
+  });
+}
+
+/**
  * The base class of every tool. A tool sets `name`, `description` and
  * `parameters`, as fields or as getters, and implements `run`.
  */
@@ -190,13 +214,54 @@ export class Tool {
   /**
    * Runs a call with the parameters the model passed, after filling the
    * missing ones that have a default. The call is refused when they do not
-   * match the schema.
+   * match the schema. Records the call's tool_call event once it is done,
+   * including its handoff.
    *
    * @param {any} params
    * @param {ToolInvocation} invocation
    * @returns {Promise<ToolOutcome>}
    */
   async execute(params, invocation) {
+    return this.#recorded(invocation, () =>
+      this.#validateAndRun(params, invocation)
+    );
+  }
+
+  /**
+   * @param {ToolInvocation} invocation
+   * @param {() => Promise<ToolOutcome>} work
+   * @returns {Promise<ToolOutcome>}
+   */
+  async #recorded({ conversation, mode }, work) {
+    const record = error =>
+      recordToolCall({ toolName: this.name, mode, conversation, error });
+    let outcome;
+    try {
+      outcome = await work();
+      if (!outcome) {
+        throw new Error(`${this.name} returned no outcome`);
+      }
+    } catch (error) {
+      record("execution_failed");
+      throw error;
+    }
+    if (outcome.handoff) {
+      const { handoff } = outcome;
+      return {
+        ...outcome,
+        handoff: () => this.#recorded({ conversation, mode }, handoff),
+      };
+    }
+    record(outcome.refused ?? outcome.error ?? "");
+    return outcome;
+  }
+
+  /**
+   * @param {any} params
+   * @param {ToolInvocation} invocation
+   * @returns {Promise<ToolOutcome>}
+   */
+  async #validateAndRun(params, invocation) {
     const schema = this.parameters;
     params = applyDefaults(toParamsObject(params), schema);
     const { valid, errors } = lazy.JsonSchema.validate(params, schema);

@@ -57,6 +57,60 @@ describe("Tool and page telemetry", () => {
       );
     });
 
+    it("records a tool_call event without an error when the call succeeds", async () => {
+      const { browser, chatId } = await openTelemetryPage(win);
+
+      await dispatchSmartbarCommit(browser, "What tabs are open?", "chat");
+      await mock.engine.respondToWithToolCall({
+        toolName: "get_open_tabs",
+        toolParams: {},
+      });
+
+      const events = await waitForChatEvents(
+        Glean.smartWindow.toolCall,
+        chatId
+      );
+      Assert.equal(events.length, 1, "One tool_call event recorded");
+      Assert.equal(events[0].extra.tool_name, "get_open_tabs");
+      Assert.ok(!events[0].extra.error, "The call has no error");
+    });
+
+    it("records a tool_call event with invalid_arguments when the arguments don't match", async () => {
+      const { browser, chatId } = await openTelemetryPage(win);
+
+      await dispatchSmartbarCommit(browser, "Close my tabs", "chat");
+      await mock.engine.respondToWithToolCall({
+        toolName: "manage_tabs",
+        toolParams: { action: "close_tabs" },
+      });
+
+      const events = await waitForChatEvents(
+        Glean.smartWindow.toolCall,
+        chatId
+      );
+      Assert.equal(events.length, 1, "One tool_call event recorded");
+      Assert.equal(events[0].extra.tool_name, "manage_tabs");
+      Assert.equal(events[0].extra.error, "invalid_arguments");
+    });
+
+    it("records a tool_call event with execution_failed for a tool that isn't offered", async () => {
+      const { browser, chatId } = await openTelemetryPage(win);
+
+      await dispatchSmartbarCommit(browser, "Do something", "chat");
+      await mock.engine.respondToWithToolCall({
+        toolName: "not_a_tool",
+        toolParams: {},
+      });
+
+      const events = await waitForChatEvents(
+        Glean.smartWindow.toolCall,
+        chatId
+      );
+      Assert.equal(events.length, 1, "One tool_call event recorded");
+      Assert.equal(events[0].extra.tool_name, "not_a_tool");
+      Assert.equal(events[0].extra.error, "execution_failed");
+    });
+
     describe("search handoff", () => {
       beforeEach(async () => {
         await SearchService.init();

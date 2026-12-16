@@ -3,7 +3,8 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 // Unit tests for the broker's own bookkeeping. Assert how brokering behaves in
-// a chat with end to end browser tests that mock only the model.
+// a chat with end to end browser tests that mock only the model, such as
+// browser/components/aiwindow/ui/test/browser/chat/browser_chat_tool_broker.js.
 
 const { AITask } = ChromeUtils.importESModule(
   "moz-src:///browser/components/aiwindow/models/AITask.sys.mjs"
@@ -16,6 +17,9 @@ const { ToolBroker, TOOL_CONTEXT } = ChromeUtils.importESModule(
 );
 
 const registeredNames = new Set();
+
+do_get_profile();
+Services.fog.initializeFOG();
 
 add_tool_task(function test_getTool_unknown_name() {
   Assert.equal(ToolBroker.getTool("test_unknown"), null);
@@ -143,7 +147,7 @@ add_tool_task(async function test_offered_tool_runs_with_its_invocation() {
 
   const outcome = await tool.execute(
     { value: 1 },
-    { task, toolCallId: "call-1" }
+    { task, conversation: makeConversation(), toolCallId: "call-1" }
   );
 
   Assert.deepEqual(outcome, {
@@ -156,7 +160,11 @@ add_tool_task(async function test_execute_runs_with_an_object() {
   const tool = makeTool("test_params");
 
   for (const params of [null, undefined, "text", 1, ["a"]]) {
-    const outcome = await tool.execute(params, { task, toolCallId: "call" });
+    const outcome = await tool.execute(params, {
+      task,
+      conversation: makeConversation(),
+      toolCallId: "call",
+    });
     Assert.deepEqual(
       outcome.result.params,
       {},
@@ -171,7 +179,7 @@ add_tool_task(async function test_execute_fills_defaults() {
 
   const outcome = await tool.execute(
     { query: "q" },
-    { task, toolCallId: "call" }
+    { task, conversation: makeConversation(), toolCallId: "call" }
   );
 
   Assert.deepEqual(outcome.result.params, { query: "q", limit: 5 });
@@ -183,7 +191,7 @@ add_tool_task(async function test_execute_keeps_given_values() {
 
   const outcome = await tool.execute(
     { query: "q", limit: 2 },
-    { task, toolCallId: "call" }
+    { task, conversation: makeConversation(), toolCallId: "call" }
   );
 
   Assert.deepEqual(outcome.result.params, { query: "q", limit: 2 });
@@ -195,7 +203,7 @@ add_tool_task(async function test_execute_treats_null_as_missing() {
 
   const outcome = await tool.execute(
     { query: "q", limit: null },
-    { task, toolCallId: "call" }
+    { task, conversation: makeConversation(), toolCallId: "call" }
   );
 
   Assert.deepEqual(outcome.result.params, { query: "q", limit: 5 });
@@ -211,7 +219,11 @@ add_tool_task(async function test_execute_refuses_invalid_params() {
   };
 
   for (const params of [{}, { query: 1 }, { query: "q", limit: "5" }]) {
-    const outcome = await tool.execute(params, { task, toolCallId: "call" });
+    const outcome = await tool.execute(params, {
+      task,
+      conversation: makeConversation(),
+      toolCallId: "call",
+    });
     Assert.equal(
       outcome.refused,
       "invalid_arguments",
@@ -223,6 +235,39 @@ add_tool_task(async function test_execute_refuses_invalid_params() {
     );
   }
   Assert.ok(!ran, "run is not called with invalid parameters");
+});
+
+add_tool_task(async function test_execute_records_a_thrown_error() {
+  Services.fog.testResetFOG();
+  const tool = makeTool("test_throws");
+  tool.run = async () => {
+    throw new Error("boom");
+  };
+
+  await Assert.rejects(tool.execute({}, makeInvocation()), /boom/);
+
+  Assert.deepEqual(
+    toolCallEvents(),
+    [["test_throws", "execution_failed"]],
+    "A call that throws is recorded as a failure"
+  );
+});
+
+add_tool_task(async function test_execute_records_a_missing_outcome() {
+  Services.fog.testResetFOG();
+  const tool = makeTool("test_no_outcome");
+  tool.run = async () => undefined;
+
+  await Assert.rejects(
+    tool.execute({}, makeInvocation()),
+    /test_no_outcome returned no outcome/
+  );
+
+  Assert.deepEqual(
+    toolCallEvents(),
+    [["test_no_outcome", "execution_failed"]],
+    "A missing outcome is recorded as a failure"
+  );
 });
 
 add_tool_task(function test_definition_needs_description_and_parameters() {
@@ -329,6 +374,29 @@ function makeTool(
     }
   }
   return new TestTool();
+}
+
+/**
+ * @returns {ToolInvocation}
+ */
+function makeInvocation() {
+  return {
+    task: new AITask(AITask.generateUUID()),
+    conversation: makeConversation(),
+    mode: "sidebar",
+    toolCallId: "call",
+  };
+}
+
+/**
+ * @returns {Array<[string, string]>} The tool name and error of each recorded
+ *   tool_call event.
+ */
+function toolCallEvents() {
+  return (Glean.smartWindow.toolCall.testGetValue() ?? []).map(event => [
+    event.extra.tool_name,
+    event.extra.error ?? "",
+  ]);
 }
 
 /**

@@ -7,6 +7,7 @@
 import { AuthProvider } from "moz-src:///browser/components/aiwindow/models/AuthProvider.sys.mjs";
 import { beginSearchTheWebRequest } from "moz-src:///browser/components/aiwindow/models/search/SearchWorkflow.sys.mjs";
 
+import { recordToolCall } from "moz-src:///browser/components/aiwindow/models/tools/Tool.sys.mjs";
 import {
   ToolBroker,
   TOOL_CONTEXT,
@@ -39,31 +40,6 @@ const lazy = XPCOMUtils.declareLazy({
  * @property {{name: string, arguments: unknown }} function - The name and stringified
  *   arguments for the function, e.g. { name: "get_user_memories", arguments: "{}" }
  */
-
-/**
- * Records the smart_window.tool_call Glean event for any tool invocation
- * issued by the assistant. The prompt_version extra captures the Remote
- * Settings prompt configuration version loaded for the chat feature so
- * tool-call behavior can be correlated with prompt revisions during
- * debugging.
- *
- * @param {object} options
- * @param {string} options.toolName
- * @param {"fullpage" | "sidebar" | "urlbar"} options.mode
- * @param {ChatConversation} options.conversation
- * @param {string} options.error - Canonical error code, or "" on success
- */
-function recordToolCallEvent({ toolName, mode, conversation, error }) {
-  Glean.smartWindow.toolCall.record({
-    location: mode,
-    chat_id: conversation.id,
-    message_seq: conversation.messageCount,
-    tool_name: toolName,
-    model: conversation.engine?.model,
-    prompt_version: conversation.systemPromptVersion,
-    error,
-  });
-}
 
 /**
  * Work performed by a successfully completed chat turn.
@@ -384,7 +360,7 @@ Object.assign(Chat, {
           if (!resolveToolCall(remaining, content)) {
             continue;
           }
-          recordToolCallEvent({
+          recordToolCall({
             toolName: remaining.function?.name || "",
             mode,
             conversation,
@@ -447,7 +423,7 @@ Object.assign(Chat, {
             body: { error: "Invalid JSON arguments" },
           };
           resolveToolCall(toolCall, content);
-          recordToolCallEvent({
+          recordToolCall({
             toolName,
             mode,
             conversation,
@@ -465,7 +441,6 @@ Object.assign(Chat, {
         let result;
         let brokerEndsTurn = false;
         let refused = false;
-        let toolCallError = "";
         const brokerTool = tools.find(tool => tool.name === toolName);
 
         // Emit the tool message up front with a `pending`-marked placeholder
@@ -487,6 +462,12 @@ Object.assign(Chat, {
 
         try {
           if (!brokerTool) {
+            recordToolCall({
+              toolName,
+              mode,
+              conversation,
+              error: "execution_failed",
+            });
             throw new Error(`No such tool: ${toolName}`);
           }
           let outcome = await brokerTool.execute(toolParams, {
@@ -506,7 +487,6 @@ Object.assign(Chat, {
           }
           result = outcome.result;
           refused = !!outcome.refused;
-          toolCallError = outcome.refused ?? outcome.error ?? "";
           brokerEndsTurn = !!outcome.endsTurn;
           if (outcome.mustAnswer) {
             mustAnswer = true;
@@ -536,7 +516,6 @@ Object.assign(Chat, {
         } catch (error) {
           isSearchHandoff = false;
           console.error(error);
-          toolCallError = "execution_failed";
           result = { error: `Tool execution failed: ${String(error)}` };
           ChromeUtils.addProfilerMarker(
             "SmartWindow",
@@ -556,13 +535,6 @@ Object.assign(Chat, {
         if (!refused) {
           turnResult.toolCallCount++;
         }
-
-        recordToolCallEvent({
-          toolName,
-          mode,
-          conversation,
-          error: toolCallError,
-        });
 
         if (signal?.aborted && !isSearchHandoff) {
           abortToolCalls();
