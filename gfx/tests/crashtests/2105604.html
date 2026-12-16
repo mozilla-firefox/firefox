@@ -1,0 +1,5 @@
+<!-- Regression test: a huge SVG path filled by WebRender must not panic when
+     the resulting device-space scissor rect does not fit in an i32. -->
+<svg height="42949672" transform="scale(256)" style="perspective:1em;transform-style:preserve-3d">
+<polygon points="0,42949672,514 8" style="perspective:1em;transform-style:preserve-3d"></polygon>
+</svg>

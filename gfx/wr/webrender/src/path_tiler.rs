@@ -357,7 +357,10 @@ pub struct PathPrimitive {
     /// Maps the path to the raster space's device pixels.
     pub transform: Transform3D<f32, LayoutPixel, DevicePixel>,
     /// Pixel-aligned, in the raster space's device pixels.
-    pub scissor: DeviceIntRect,
+    ///
+    /// Converted to an integer scissor when batching, relative to the render
+    /// task's origin (see `add_path_to_batch`).
+    pub scissor: DeviceRect,
     pub color: PremultipliedColorF,
     pub blend_mode: BlendMode,
 }

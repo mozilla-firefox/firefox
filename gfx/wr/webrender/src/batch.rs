@@ -794,15 +794,14 @@ impl BatchBuilder {
         // of the render task, hence the translation by -content_origin.
         let content_origin = self.task_content_origin;
 
-        let scissor = prim.scissor
-            .to_f32()
+        let Some(scissor) = prim.scissor
             .translate(-content_origin.to_vector())
             .round()
-            .to_i32()
-            .intersection_unchecked(&self.task_visible_rect);
-        if scissor.is_empty() {
+            .try_cast::<i32>()
+            .and_then(|scissor| scissor.intersection(&self.task_visible_rect))
+        else {
             return;
-        }
+        };
 
         let transform = PathTransform::new(
             &prim.transform.then_translate(euclid::vec3(-content_origin.x, -content_origin.y, 0.0))
