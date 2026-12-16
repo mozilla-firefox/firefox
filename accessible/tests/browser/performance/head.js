@@ -4,7 +4,7 @@
 
 "use strict";
 
-/* exported timeThis, SMALL_NODE_COUNT, MEDIUM_NODE_COUNT, LARGE_NODE_COUNT, XLARGE_NODE_COUNT, XXLARGE_NODE_COUNT */
+/* exported buildPerfMetadata, timeThis, SMALL_NODE_COUNT, MEDIUM_NODE_COUNT, LARGE_NODE_COUNT, XLARGE_NODE_COUNT, XXLARGE_NODE_COUNT */
 
 // Load the shared-head file first.
 Services.scriptloader.loadSubScript(
@@ -46,6 +46,71 @@ const XLARGE_NODE_COUNT = 15000;
 const XXLARGE_NODE_COUNT = 100000;
 
 const LOG_PREFIX = "perfMetrics";
+
+/**
+ * Build the perfMetadata object for an accessibility performance test.
+ *
+ * @param {object} options
+ * @param {string} options.name
+ *   The test file name.
+ * @param {string} options.description
+ *   A short description of what the test measures.
+ * @param {number} [options.totalTimeAlertThreshold]
+ *   Optional alertThreshold override for A11Y_TotalTime.
+ * @param {string[]} [options.alertMetrics]
+ *   Optional list of additional metric names that should alert.
+ */
+function buildPerfMetadata({
+  name,
+  description,
+  totalTimeAlertThreshold,
+  alertMetrics = [],
+}) {
+  const totalTimeMetric = {
+    name: "A11Y_TotalTime",
+    unit: "ms",
+    shouldAlert: true,
+  };
+  if (totalTimeAlertThreshold !== undefined) {
+    totalTimeMetric.alertThreshold = totalTimeAlertThreshold;
+  }
+  return {
+    owner: "Accessibility Team",
+    name,
+    description,
+    options: {
+      default: {
+        extra_args: ["headless"],
+        manifest: "perftest.toml",
+        manifest_flavor: "browser-chrome",
+        perfherder: true,
+        perfherder_metrics: [
+          totalTimeMetric,
+          ...["parent", "content"].flatMap(process => [
+            ...ALL_A11Y_PERFSTATS_FEATURES.map(feature => {
+              const metricName = `${feature}_${process}`;
+              return {
+                name: metricName,
+                unit: "ms",
+                shouldAlert: alertMetrics.includes(metricName),
+              };
+            }),
+            ...ALL_A11Y_PERFSTATS_FEATURES.map(feature => {
+              const metricName = `${feature}_Count_${process}`;
+              return {
+                name: metricName,
+                unit: "iterations",
+                shouldAlert: alertMetrics.includes(metricName),
+              };
+            }),
+          ]),
+        ],
+        try_platform: ["linux", "mac", "win"],
+        verbose: true,
+      },
+    },
+  };
+}
 
 function logToPerfMetrics(stat) {
   info(`${LOG_PREFIX} | ${JSON.stringify(stat)}`);
