@@ -9,9 +9,6 @@ const { ColorPickerCommon } = ChromeUtils.importESModule(
 );
 
 const EventEmitter = require("resource://devtools/shared/event-emitter.js");
-const {
-  MultiLocalizationHelper,
-} = require("resource://devtools/shared/l10n.js");
 
 loader.lazyRequireGetter(
   this,
@@ -22,12 +19,12 @@ loader.lazyRequireGetter(
 loader.lazyGetter(this, "ColorPickerBundle", () => {
   return new Localization(["devtools/client/colorpicker.ftl"], true);
 });
-
-const L10N = new MultiLocalizationHelper(
-  "devtools/client/locales/accessibility.properties",
-  "devtools/client/locales/inspector.properties"
-);
 const XHTML_NS = "http://www.w3.org/1999/xhtml";
+const CONTRAST_TOOLTIP_IDS = {
+  AA: "colorpicker-tooltip-contrast-aa",
+  AAA: "colorpicker-tooltip-contrast-aaa",
+  FAIL: "colorpicker-tooltip-contrast-fail",
+};
 
 /**
  * Spectrum creates a color picker widget in any container you give it.
@@ -121,7 +118,9 @@ class Spectrum extends ColorPickerCommon {
     // Create the learn more links
     const learnMore = this.document.createElementNS(XHTML_NS, "a");
     learnMore.className = "learn-more-link mdn-link";
-    learnMore.textContent = L10N.getStr("accessibility.learnMore");
+    learnMore.textContent = ColorPickerBundle.formatValueSync(
+      "colorpicker-tooltip-contrast-learn-more"
+    );
     this.element
       .querySelector(".contrast-ratio-header-and-single-ratio")
       .appendChild(learnMore);
@@ -170,28 +169,29 @@ class Spectrum extends ColorPickerCommon {
    */
   updateContrastLabel(isLargeText) {
     if (!isLargeText) {
-      this.contrastLabel.textContent = L10N.getStr(
-        "accessibility.contrast.ratio.label"
+      this.contrastLabel.textContent = ColorPickerBundle.formatValueSync(
+        "colorpicker-tooltip-contrast-label"
       );
       return;
     }
 
-    const largeTextStr = L10N.getStr("accessibility.contrast.large.text");
-    const contrastLabelStr = L10N.getFormatStr(
-      "colorPickerTooltip.contrast.large.title",
-      largeTextStr
+    const [largeText] = ColorPickerBundle.formatMessagesSync([
+      { id: "colorpicker-tooltip-contrast-large-text" },
+    ]);
+    const contrastLabelStr = ColorPickerBundle.formatValueSync(
+      "colorpicker-tooltip-contrast-label-large-text",
+      { largeText: largeText.value }
     );
 
     // Build an array of children nodes for the contrast label element
     const contents = contrastLabelStr
-      .split(new RegExp(largeTextStr), 2)
+      .split(largeText.value, 2)
       .map(content => this.document.createTextNode(content));
     const largeTextIndicator = this.document.createElementNS(XHTML_NS, "span");
     largeTextIndicator.className = "accessibility-color-contrast-large-text";
-    largeTextIndicator.textContent = largeTextStr;
-    largeTextIndicator.title = L10N.getStr(
-      "accessibility.contrast.large.title"
-    );
+    largeTextIndicator.textContent = largeText.value;
+    largeTextIndicator.title =
+      largeText.attributes.find(({ name }) => name === "title")?.value ?? "";
     contents.splice(1, 0, largeTextIndicator);
 
     // Update contrast label
@@ -213,13 +213,15 @@ class Spectrum extends ColorPickerCommon {
   updateContrastValueEl(el, score, value, backgroundColor) {
     el.classList.toggle(score, true);
     el.textContent = value.toFixed(2);
-    el.title = L10N.getFormatStr(
-      `accessibility.contrast.annotation.${score}`,
-      L10N.getFormatStr(
-        "colorPickerTooltip.contrastAgainstBgTitle",
-        `rgba(${backgroundColor})`
-      )
-    );
+    const titleId = CONTRAST_TOOLTIP_IDS[score];
+    if (titleId) {
+      el.title = ColorPickerBundle.formatValueSync(titleId, {
+        backgroundColor: `rgba(${backgroundColor})`,
+      });
+    } else {
+      console.error(`Unexpected contrast score: ${score}`);
+      el.title = "";
+    }
     el.parentElement.style.setProperty(
       "--accessibility-contrast-color",
       this.rgbCssString
@@ -291,10 +293,13 @@ class Spectrum extends ColorPickerCommon {
       const contrastValEl = isRange
         ? this.contrastValueMin
         : this.contrastValue;
-      contrastValEl.textContent = L10N.getStr("accessibility.contrast.error");
-      contrastValEl.title = L10N.getStr(
-        "accessibility.contrast.annotation.transparent.error"
-      );
+      const [contrastError] = ColorPickerBundle.formatMessagesSync([
+        { id: "colorpicker-tooltip-contrast-error" },
+      ]);
+      contrastValEl.textContent = contrastError.value;
+      contrastValEl.title =
+        contrastError.attributes.find(({ name }) => name === "title")?.value ??
+        "";
 
       return;
     }

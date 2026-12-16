@@ -22,7 +22,6 @@ DevToolsModules(
     "DisplayTabbingOrder.js",
     "KeyboardBadge.js",
     "KeyboardCheck.js",
-    "LearnMoreLink.js",
     "MainFrame.js",
     "RightSidebar.js",
     "SimulationMenuButton.js",

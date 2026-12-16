@@ -296,7 +296,7 @@ class Accessible extends Component {
         this.showHighlighter(this.props.nodeFront);
 
       valueProps.inspectIconTitle = L10N.getStr(
-        "accessibility.accessible.selectNodeInInspector.title"
+        "accessibility-select-in-inspector-tooltip"
       );
       valueProps.onInspectIconClick = () =>
         this.selectNode(this.props.nodeFront);
@@ -308,7 +308,7 @@ class Accessible extends Component {
       valueProps.onAccessibleMouseOver = () =>
         this.showAccessibleHighlighter(target);
       valueProps.inspectIconTitle = L10N.getStr(
-        "accessibility.accessible.selectElement.title"
+        "accessibility-select-in-tree-tooltip"
       );
       valueProps.onInspectIconClick = (obj, e) => {
         e.stopPropagation();
@@ -393,7 +393,7 @@ class Accessible extends Component {
 
     return div(
       { className: "info" },
-      L10N.getStr("accessibility.accessible.notAvailable")
+      L10N.getStr("accessibility-accessible-not-available")
     );
   }
 }

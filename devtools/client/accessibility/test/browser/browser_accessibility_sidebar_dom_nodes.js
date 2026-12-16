@@ -44,7 +44,7 @@ addA11YPanelTask(
     ok(openInspectorButton, "The open inspector button is displayed");
     is(
       openInspectorButton.getAttribute("title"),
-      L10N.getStr("accessibility.accessible.selectNodeInInspector.title"),
+      L10N.getStr("accessibility-select-in-inspector-tooltip"),
       "The open inspector button has expected title"
     );
 

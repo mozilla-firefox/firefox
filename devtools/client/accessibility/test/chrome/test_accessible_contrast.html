@@ -28,8 +28,23 @@ Test that Color Contrast component renders correctly.
 window.onload = async function() {
   try {
     const React = browserRequire("devtools/client/shared/vendor/react");
-    const { ColorContrastCheck } = browserRequire(
+    const { LocalizationProvider } = browserRequire(
+      "devtools/client/shared/vendor/fluent-react");
+    const { ColorContrastCheck: ColorContrastCheckClass } = browserRequire(
       "devtools/client/accessibility/components/ColorContrastAccessibility");
+
+    const bundles = [];
+    for await (const bundle of L10nRegistry.getInstance().generateBundles(
+      Services.locale.appLocales,
+      ["devtools/client/accessibility.ftl"]
+    )) {
+      bundles.push(bundle);
+    }
+    const ColorContrastCheck = props => React.createElement(
+      LocalizationProvider,
+      { bundles },
+      React.createElement(ColorContrastCheckClass, props)
+    );
 
     const {
       accessibility: { SCORES },

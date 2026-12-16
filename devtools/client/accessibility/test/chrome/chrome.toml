@@ -7,8 +7,6 @@ support-files = [
 
 ["test_accessible_contrast.html"]
 
-["test_accessible_learnMoreLink.html"]
-
 ["test_accessible_openLink.html"]
 
 ["test_accessible_relations.html"]

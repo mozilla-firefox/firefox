@@ -52,12 +52,15 @@ class DisplayTabbingOrder extends PureComponent {
 
   render() {
     const { tabbingOrderDisplayed } = this.props;
+    const { value, attributes } = L10N.getMessage(
+      "accessibility-display-tabbing-order"
+    );
     return label(
       {
         className:
           "accessibility-tabbing-order devtools-checkbox-label devtools-ellipsis-text",
         htmlFor: "devtools-display-tabbing-order-checkbox",
-        title: L10N.getStr("accessibility.toolbar.displayTabbingOrder.tooltip"),
+        title: attributes.title,
       },
       input({
         id: "devtools-display-tabbing-order-checkbox",
@@ -67,7 +70,7 @@ class DisplayTabbingOrder extends PureComponent {
         disabled: this.state.disabled,
         onChange: this.onChange,
       }),
-      L10N.getStr("accessibility.toolbar.displayTabbingOrder.label")
+      value
     );
   }
 }

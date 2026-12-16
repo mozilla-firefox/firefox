@@ -78,7 +78,7 @@ class Badges extends Component {
       {
         className: "badges",
         role: "group",
-        "aria-label": L10N.getStr("accessibility.badges"),
+        "aria-label": L10N.getStr("accessibility-badges-label"),
       },
       items
     );

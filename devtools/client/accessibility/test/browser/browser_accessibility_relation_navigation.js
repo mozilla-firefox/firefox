@@ -134,7 +134,7 @@ const tests = [
       ok(!!selectElementInTreeButton, "There's a button to select the element");
       is(
         selectElementInTreeButton.getAttribute("title"),
-        L10N.getStr("accessibility.accessible.selectElement.title"),
+        L10N.getStr("accessibility-select-in-tree-tooltip"),
         "The button has the expected title"
       );
       EventUtils.sendMouseEvent(

@@ -44,7 +44,7 @@ function EmptyChecks() {
       role: "presentation",
       tabIndex: "-1",
     },
-    L10N.getStr("accessibility.checks.empty2")
+    L10N.getStr("accessibility-checks-empty")
   );
 }
 

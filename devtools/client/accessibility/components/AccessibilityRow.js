@@ -279,7 +279,7 @@ class AccessibilityRow extends Component {
     menu.append(
       new MenuItem({
         id: "menu-printtojson",
-        label: L10N.getStr("accessibility.tree.menu.printToJSON"),
+        label: L10N.getStr("accessibility-tree-print-to-json"),
         click: () => this.printToJSON(),
       })
     );

@@ -174,7 +174,7 @@ class MainFrame extends Component {
     } = this.props;
 
     if (!enabled) {
-      return Description();
+      return LocalizationProvider({ bundles: fluentBundles }, Description());
     }
 
     // Audit is currently running.

@@ -45,10 +45,13 @@ class KeyboardBadge extends PureComponent {
       return null;
     }
 
+    const { value, attributes } = L10N.getMessage(
+      "accessibility-badge-keyboard"
+    );
     return Badge({
       score,
-      label: L10N.getStr("accessibility.badge.keyboard"),
-      tooltip: L10N.getStr("accessibility.badge.keyboard.tooltip"),
+      label: value,
+      tooltip: attributes.title,
     });
   }
 }

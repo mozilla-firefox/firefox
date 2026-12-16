@@ -44,13 +44,13 @@ loader.lazyGetter(this, "MenuList", function () {
 });
 
 const SIMULATION_MENU_LABELS = {
-  NONE: "accessibility.filter.none",
-  [SIMULATION_TYPE.ACHROMATOPSIA]: "accessibility.simulation.achromatopsia",
-  [SIMULATION_TYPE.PROTANOPIA]: "accessibility.simulation.protanopia",
-  [SIMULATION_TYPE.DEUTERANOPIA]: "accessibility.simulation.deuteranopia",
-  [SIMULATION_TYPE.TRITANOPIA]: "accessibility.simulation.tritanopia",
-  [SIMULATION_TYPE.CONTRAST_LOSS]: "accessibility.simulation.contrastLoss",
-  DOCUMENTATION: "accessibility.documentation.label",
+  NONE: "accessibility-simulation-none",
+  [SIMULATION_TYPE.ACHROMATOPSIA]: "accessibility-simulation-achromatopsia",
+  [SIMULATION_TYPE.PROTANOPIA]: "accessibility-simulation-protanopia",
+  [SIMULATION_TYPE.DEUTERANOPIA]: "accessibility-simulation-deuteranopia",
+  [SIMULATION_TYPE.TRITANOPIA]: "accessibility-simulation-tritanopia",
+  [SIMULATION_TYPE.CONTRAST_LOSS]: "accessibility-simulation-contrast-loss",
+  DOCUMENTATION: "accessibility-simulation-documentation",
 };
 
 class SimulationMenuButton extends Component {
@@ -133,7 +133,7 @@ class SimulationMenuButton extends Component {
       },
       span(
         { id: toolbarLabelID, role: "presentation" },
-        L10N.getStr("accessibility.simulation")
+        L10N.getStr("accessibility-simulation-label")
       ),
       MenuButton(
         {
