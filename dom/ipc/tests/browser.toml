@@ -91,6 +91,7 @@ run-if = [
 ]
 skip-if = [
   "asan", # appears to hang the machine
+  "tsan", # Bug 1911801: 256 TSan content processes with the profiler running exhaust the worker's memory
 ]
 
 ["browser_wpi_isolate_everything.js"]
