@@ -31,10 +31,7 @@ constexpr static uint32_t scMinimumNumberOfChunks = 4;
 // - A small size, which helps with equalizing the duration of recorded data
 //   (as the inter-process controller will discard the oldest chunks in all
 //   Firefox processes).
-// Below 1MiB so that a chunk with its header, page rounding and the
-// allocator's trailing guard page fits in one 1MiB allocator chunk on systems
-// with pages of up to 16KiB.
-constexpr static uint32_t scMaximumChunkSize = 1024 * 1024 - 32 * 1024;
+constexpr static uint32_t scMaximumChunkSize = 1024 * 1024;
 
 // Limit to 128MiB as a lower buffer size usually isn't enough.
 constexpr static uint32_t scMinimumBufferSize = 128u * 1024u * 1024u;
