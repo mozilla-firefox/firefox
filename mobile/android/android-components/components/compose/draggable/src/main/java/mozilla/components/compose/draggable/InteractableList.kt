@@ -8,7 +8,6 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.gestures.Orientation
-import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.absoluteOffset
@@ -944,31 +943,28 @@ fun Modifier.detectListPressAndDrag(
 ): Modifier =
     this then
         Modifier.onGloballyPositioned(interactionState::updateListLayoutCoordinates) then
-        Modifier.pointerInput(listState, shouldLongPressToDrag) {
+        Modifier.pointerInput(listState, interactionState, shouldLongPressToDrag) {
             if (shouldLongPressToDrag) {
-                detectDragGesturesAfterLongPress(
+                detectDragAfterLongPress(
                     onDragStart = { offset ->
-                        val offsetInOrientation =
-                            when (listState.layoutInfo.orientation) {
-                                Orientation.Vertical -> offset.y
-                                Orientation.Horizontal -> offset.x
-                            }
-                        interactionState.onTouchSlopPassed(offsetInOrientation, true)
+                        val before = interactionState.draggedItem
+                        interactionState.onTouchSlopPassed(offset.along(listState.layoutInfo.orientation), true)
+                        interactionState.draggedItem !== before
                     },
-                    onDrag = { change, dragAmount ->
-                        change.consume()
-                        val dragOffset =
-                            when (listState.layoutInfo.orientation) {
-                                Orientation.Vertical -> dragAmount.y
-                                Orientation.Horizontal -> dragAmount.x
-                            }
-                        interactionState.onDrag(dragOffset, false)
+                    onDrag = { _, dragAmount ->
+                        interactionState.onDrag(dragAmount.along(listState.layoutInfo.orientation), false)
                     },
                     onDragEnd = interactionState::onDragEnd,
                     onDragCancel = interactionState::onDragCancelled,
                 )
             }
         }
+
+private fun Offset.along(orientation: Orientation): Float =
+    when (orientation) {
+        Orientation.Vertical -> y
+        Orientation.Horizontal -> x
+    }
 
 /**
  * Data class that simplifies calculations of the center, start, and end of a list item.

@@ -9,6 +9,7 @@ import androidx.compose.foundation.lazy.LazyListLayoutInfo
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.test.TouchInjectionScope
 import androidx.compose.ui.unit.IntSize
 import org.mockito.stubbing.OngoingStubbing
 
@@ -139,4 +140,38 @@ object TabKeys {
     const val TAB_ALPHA = "alpha"
     const val TAB_BETA = "beta"
     const val SPAN = "span"
+}
+
+internal const val LONG_PRESS_MARGIN_MS = 100L
+internal const val ZERO_DELTA_DELAY_MS = 50L
+
+/** Presses [pointerId] at [position] and advances the event clock past the long-press timeout. */
+internal fun TouchInjectionScope.longPressAt(
+    position: Offset,
+    pointerId: Int = 0,
+) {
+    down(pointerId, position)
+    advanceEventTime(viewConfiguration.longPressTimeoutMillis + LONG_PRESS_MARGIN_MS)
+}
+
+/**
+ * Presses at [position], moves slightly, then holds still (moves without position change) until the long press timeout
+ * has passed.
+ */
+internal fun TouchInjectionScope.longPressHoldingStill(position: Offset) {
+    down(position)
+    moveBy(Offset(0f, -viewConfiguration.touchSlop / 4f))
+    repeat(3) { move(delayMillis = ZERO_DELTA_DELAY_MS) }
+    advanceEventTime(viewConfiguration.longPressTimeoutMillis + LONG_PRESS_MARGIN_MS)
+}
+
+/**
+ * Drags upward past touch slop in three sub-slop steps, holds still across three zero-delta moves, then drags upward
+ * again. The initial sub-slop steps put the lazy scroll node into gesture pickup so unconsumed zero-delta moves hand it
+ * the gesture.
+ */
+internal fun TouchInjectionScope.holdStillThenMoveUp(slop: Float) {
+    repeat(3) { moveBy(Offset(0f, -slop / 2f)) }
+    repeat(3) { move(delayMillis = ZERO_DELTA_DELAY_MS) }
+    moveBy(Offset(0f, -slop * 3f))
 }
