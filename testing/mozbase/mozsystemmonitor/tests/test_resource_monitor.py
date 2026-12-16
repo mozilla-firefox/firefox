@@ -742,6 +742,8 @@ class TestResourceMonitor(unittest.TestCase):
         name, data = by_message["a known intermittent"]
         self.assertEqual(name, "KNOWN-INTERMITTENT-FAIL")
         self.assertEqual(data["color"], "yellow")
+        self.assertEqual(data["expected"], "PASS")
+        self.assertNotIn("expected", by_message["a pass"][1])
 
         name, data = by_message["a subtest timeout"]
         self.assertEqual(name, "TIMEOUT")
@@ -847,6 +849,8 @@ class TestResourceMonitor(unittest.TestCase):
         self.assertEqual(by_test["unexpected_fail.html"]["expected"], "PASS")
         self.assertEqual(by_test["expected_fail.html"]["color"], "green")
         self.assertEqual(by_test["intermittent.html"]["color"], "yellow")
+        self.assertEqual(by_test["intermittent.html"]["known_intermittent"], "FAIL")
+        self.assertNotIn("known_intermittent", by_test["unexpected_fail.html"])
         self.assertEqual(by_test["retry.js"]["color"], "orange")
         self.assertEqual(by_test["crash.html"]["color"], "red")
 

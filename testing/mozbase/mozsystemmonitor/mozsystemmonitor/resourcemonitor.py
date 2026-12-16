@@ -150,6 +150,11 @@ _MARKER_SCHEMAS = [
                 "format": "string",
             },
             {
+                "key": "known_intermittent",
+                "label": "Known intermittent",
+                "format": "string",
+            },
+            {
                 "key": "unexpected_subtests",
                 "label": "Unexpected subtests",
                 "format": "integer",
@@ -189,6 +194,11 @@ _MARKER_SCHEMAS = [
             {
                 "key": "subtest",
                 "label": "Subtest",
+                "format": "string",
+            },
+            {
+                "key": "expected",
+                "label": "Expected",
                 "format": "string",
             },
             {
@@ -1089,6 +1099,11 @@ class SystemResourceMonitor(BaseResourceMonitor):
             expected = data.get("expected")  # None if result was as expected
             if expected is not None:
                 marker_data["expected"] = expected
+            test_outcome = Outcome.from_log(data)
+            if test_outcome == Outcome.KNOWN_INTERMITTENT:
+                marker_data["known_intermittent"] = ", ".join(
+                    data["known_intermittent"]
+                )
             unexpected_subtests = sum(
                 1
                 for subtest_outcome in subtest_outcomes
@@ -1099,7 +1114,7 @@ class SystemResourceMonitor(BaseResourceMonitor):
 
             # A test with subtests ends OK when the harness ran it fine: its
             # subtests decide whether it passed.
-            outcome = max([Outcome.from_log(data), *subtest_outcomes])
+            outcome = max([test_outcome, *subtest_outcomes])
             if status in ("SKIP", "TIMEOUT"):
                 marker_data["color"] = "yellow"
             elif status in ("CRASH", "ERROR"):
@@ -1175,6 +1190,9 @@ class SystemResourceMonitor(BaseResourceMonitor):
 
             if subtest := data.get("subtest"):
                 marker_data["subtest"] = subtest
+
+            if (expected := data.get("expected")) is not None:
+                marker_data["expected"] = expected
 
             message = data.get("message")
 
