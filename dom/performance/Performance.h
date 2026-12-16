@@ -10,6 +10,7 @@
 #include "nsCOMPtr.h"
 #include "nsContentUtils.h"
 #include "nsDOMNavigationTiming.h"
+#include "nsTHashMap.h"
 #include "nsTObserverArray.h"
 
 class nsITimedChannel;
@@ -169,6 +170,8 @@ class Performance : public DOMEventTargetHelper {
 
   void QueueNotificationObserversTask();
 
+  uint64_t GetDroppedEntriesCount(const nsAString& aEntryType) const;
+
   bool IsPerformanceTimingAttribute(const nsAString& aName) const;
 
   virtual bool IsGlobalObjectWindow() const { return false; };
@@ -203,6 +206,8 @@ class Performance : public DOMEventTargetHelper {
   void RunNotificationObserversTask();
   void QueueEntry(PerformanceEntry* aEntry);
 
+  void IncrementDroppedEntriesCount(const nsAString& aEntryType);
+
   nsTObserverArray<RefPtr<PerformanceObserver>> mObservers;
 
  protected:
@@ -218,6 +223,9 @@ class Performance : public DOMEventTargetHelper {
       mSecondaryResourceEntries;
 
   uint64_t mResourceTimingBufferSize;
+
+  nsTHashMap<nsStringHashKey, uint64_t> mDroppedEntriesCount;
+
   bool mPendingNotificationObserversTask;
 
   bool mPendingResourceTimingBufferFullEvent;

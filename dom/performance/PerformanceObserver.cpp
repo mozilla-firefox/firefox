@@ -110,12 +110,41 @@ void PerformanceObserver::Notify() {
 
   mQueuedEntries.Clear();
 
+  PerformanceObserverCallbackOptions options;
+  if (mRequiresDroppedEntries) {
+    options.mDroppedEntriesCount.Construct(
+        DroppedEntriesCountForObservedTypes());
+    mRequiresDroppedEntries = false;
+  }
+
   ErrorResult rv;
   RefPtr<PerformanceObserverCallback> callback(mCallback);
-  callback->Call(this, *list, *this, rv);
+  callback->Call(this, *list, *this, options, rv);
   if (NS_WARN_IF(rv.Failed())) {
     rv.SuppressException();
   }
+}
+
+uint64_t PerformanceObserver::DroppedEntriesCountForObservedTypes() const {
+  AutoTArray<nsString, 4> types;
+  for (const auto& option : mOptions) {
+    if (option.mType.WasPassed() && !types.Contains(option.mType.Value())) {
+      types.AppendElement(option.mType.Value());
+    }
+    if (option.mEntryTypes.WasPassed()) {
+      for (const nsString& type : option.mEntryTypes.Value()) {
+        if (!types.Contains(type)) {
+          types.AppendElement(type);
+        }
+      }
+    }
+  }
+
+  uint64_t count = 0;
+  for (const nsString& type : types) {
+    count += mPerformance->GetDroppedEntriesCount(type);
+  }
+  return count;
 }
 
 void PerformanceObserver::QueueEntry(PerformanceEntry* aEntry) {
@@ -184,6 +213,8 @@ void PerformanceObserver::Observe(const PerformanceObserverInit& aOptions,
     aRv.Throw(NS_ERROR_DOM_INVALID_MODIFICATION_ERR);
     return;
   }
+
+  mRequiresDroppedEntries = true;
 
   bool needQueueNotificationObserverTask = false;
   /* 3.3.1.5 */

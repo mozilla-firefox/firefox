@@ -1048,6 +1048,10 @@ void Performance::InsertResourceEntry(PerformanceEntry* aEntry) {
     return;
   }
 
+  // Entries in the secondary buffer only reach the primary buffer if a
+  // resourcetimingbufferfull listener makes room, so count them as dropped.
+  IncrementDroppedEntriesCount(kResourceTimingName);
+
   /*
    * If resource timing buffer full event pending flag is
    * false ...
@@ -1073,6 +1077,15 @@ void Performance::InsertResourceEntry(PerformanceEntry* aEntry) {
    */
   mSecondaryResourceEntries.InsertElementSorted(aEntry,
                                                 PerformanceEntryComparator());
+}
+
+void Performance::IncrementDroppedEntriesCount(const nsAString& aEntryType) {
+  mDroppedEntriesCount.LookupOrInsert(aEntryType, 0)++;
+}
+
+uint64_t Performance::GetDroppedEntriesCount(
+    const nsAString& aEntryType) const {
+  return mDroppedEntriesCount.Get(aEntryType);
 }
 
 void Performance::AddObserver(PerformanceObserver* aObserver) {

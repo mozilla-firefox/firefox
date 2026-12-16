@@ -16,6 +16,8 @@ namespace mozilla {
 class WidgetEvent;
 namespace dom {
 
+inline constexpr nsLiteralString kEventTimingName = u"event"_ns;
+
 class PerformanceEventTiming final
     : public PerformanceEntry,
       public LinkedListElement<RefPtr<PerformanceEventTiming>> {

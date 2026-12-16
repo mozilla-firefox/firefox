@@ -14,8 +14,13 @@ dictionary PerformanceObserverInit {
   DOMHighResTimeStamp durationThreshold;
 };
 
+dictionary PerformanceObserverCallbackOptions {
+  unsigned long long droppedEntriesCount;
+};
+
 callback PerformanceObserverCallback = undefined (PerformanceObserverEntryList entries,
-                                                  PerformanceObserver observer);
+                                                  PerformanceObserver observer,
+                                                  optional PerformanceObserverCallbackOptions options = {});
 
 [Pref="dom.enable_performance_observer",
  Exposed=(Window,Worker)]
