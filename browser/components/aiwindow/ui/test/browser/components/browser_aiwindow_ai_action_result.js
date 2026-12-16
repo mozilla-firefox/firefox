@@ -276,6 +276,7 @@ describe("ai-action-result", () => {
       await setComponentProps(browser, RESULT_ID, {
         label: "Closed tabs",
         summary: "I closed any open tabs.",
+        rows: [{ label: "Closed tabs", items: [] }],
         isExpanded: false,
       });
 
@@ -308,6 +309,7 @@ describe("ai-action-result", () => {
       await setComponentProps(browser, RESULT_ID, {
         label: "Closed tabs",
         summary: "I closed any open tabs.",
+        rows: [{ label: "Closed tabs", items: [] }],
         isExpanded: false,
       });
 
@@ -338,6 +340,7 @@ describe("ai-action-result", () => {
     it("fires action-result-toggle with the new isExpanded value", async () => {
       await setComponentProps(browser, RESULT_ID, {
         label: "Closed tabs",
+        rows: [{ label: "Closed tabs", items: [] }],
         isExpanded: false,
       });
 
@@ -361,6 +364,38 @@ describe("ai-action-result", () => {
           [true, false],
           "action-result-toggle should fire on each click with the new isExpanded value"
         );
+      });
+    });
+
+    it("renders a label that doesn't expand when there are no rows", async () => {
+      await setComponentProps(browser, RESULT_ID, {
+        label: "Started research report",
+        rows: [],
+        isExpanded: false,
+      });
+
+      await SpecialPowers.spawn(browser, [], async () => {
+        const el = content.document.getElementById("test-action-result");
+        const shadow = el.shadowRoot;
+        const header = shadow.querySelector(".action-result-header");
+        Assert.equal(
+          header.localName,
+          "div",
+          "The header is plain text, not a button"
+        );
+        Assert.ok(
+          !header.hasAttribute("aria-expanded"),
+          "The header doesn't claim to expand"
+        );
+        Assert.equal(
+          content.getComputedStyle(header, "::after").content,
+          "none",
+          "The header has no chevron"
+        );
+
+        header.click();
+        await el.updateComplete;
+        Assert.ok(!el.isExpanded, "Clicking the header doesn't expand it");
       });
     });
 

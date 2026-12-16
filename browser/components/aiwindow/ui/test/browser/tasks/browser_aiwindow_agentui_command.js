@@ -770,18 +770,58 @@ describe("the /watch command", () => {
 
 describe("the /research command", () => {
   const PREF_RESEARCH_ENABLED = "browser.smartwindow.research.enabled";
-  const { ResearchAgent } = ChromeUtils.importESModule(
+  const PRODUCT_PAGE = "https://example.com/product";
+  const { ResearchAgent, ResearchLimitError } = ChromeUtils.importESModule(
     "moz-src:///browser/components/aiwindow/models/agents/ResearchAgent.sys.mjs"
   );
+  const { ChatStore } = ChromeUtils.importESModule(
+    "moz-src:///browser/components/aiwindow/ui/modules/ChatStore.sys.mjs"
+  );
   let startReport;
+  let updateConversation;
 
   /**
-   * Submits /research input to AgentUI with the research pref set.
+   * Stands in for the conversation the research command adds its reply and
+   * card to.
    *
-   * @param {boolean} researchEnabled - Value of the research pref
-   * @returns {Promise<{handled: boolean, conversation: object}>}
+   * @returns {{conversation: object, replies: Array<object>, cards: Array<object>}}
    */
-  async function submitResearchCommand(researchEnabled) {
+  function makeResearchConversation() {
+    const replies = [];
+    const cards = [];
+    const conversation = {
+      addUserMessage: () => ({}),
+      emit: () => {},
+      addAssistantWithL10nMessage: (l10nId, l10nArgs, link) => {
+        const reply = { content: { body: "", l10nId, l10nArgs, link } };
+        replies.push(reply);
+        return reply;
+      },
+      addUIToolToCurrentMessage: (toolCallId, data) =>
+        cards.push({ toolCallId, ...data }),
+    };
+    return { conversation, replies, cards };
+  }
+
+  /**
+   * Submits /research input to AgentUI with the research pref set, and waits
+   * for its reply when it is handled.
+   *
+   * @param {object} [options]
+   * @param {boolean} [options.researchEnabled=true] - Value of the research pref
+   * @param {string} [options.value] - Smartbar input
+   * @param {?URL} [options.contextPageUrl] - The current tab, as the smartbar
+   *   gives it
+   * @param {object} [options.window] - Stand-in for the browser window
+   * @returns {Promise<object>} Whether the command was handled, the
+   *   conversation, and the replies and cards added to it
+   */
+  async function submitResearchCommand({
+    researchEnabled = true,
+    value = "/research camping gear",
+    contextPageUrl = new URL(PRODUCT_PAGE),
+    window,
+  } = {}) {
     await SpecialPowers.pushPrefEnv({
       set: [
         [PREF_AGENT_ENABLED, true],
@@ -789,45 +829,199 @@ describe("the /research command", () => {
       ],
     });
     try {
-      const { conversation } = makeConversationStub();
+      const { conversation, replies, cards } = makeResearchConversation();
       const handled = AgentUI.tryHandleCommand({
-        value: "/research camping gear",
-        contextPageUrl: "https://example.com/product",
+        value,
+        contextPageUrl,
         conversation,
+        window,
       });
-      return { handled, conversation };
+      if (handled) {
+        await TestUtils.waitForCondition(
+          () => updateConversation.called,
+          "Waiting for the research reply to be saved"
+        );
+      }
+      return { handled, conversation, replies, cards };
     } finally {
       await SpecialPowers.popPrefEnv();
     }
   }
 
+  /**
+   * A browser window stand-in whose selected tab shows `url`
+   *
+   * @param {string} url
+   * @param {string} label - Title of the selected tab
+   * @returns {object}
+   */
+  function windowShowing(url, label) {
+    return {
+      gBrowser: {
+        selectedTab: { label, linkedBrowser: { currentURI: { spec: url } } },
+      },
+    };
+  }
+
   beforeEach(() => {
-    startReport = sinon.stub(ResearchAgent, "startReport").resolves();
+    startReport = sinon
+      .stub(ResearchAgent, "startReport")
+      .resolves({ reportId: "report-1", id: "report-1" });
+    updateConversation = sinon.stub(ChatStore, "updateConversation").resolves();
   });
 
   afterEach(() => {
     startReport.restore();
+    updateConversation.restore();
   });
 
-  it("should start a report on the typed topic", async () => {
-    const { handled, conversation } = await submitResearchCommand(true);
+  it("should start a report on the typed topic with the current tab", async () => {
+    const { handled, conversation } = await submitResearchCommand({
+      window: windowShowing(PRODUCT_PAGE, "Camping stove"),
+    });
 
     Assert.ok(handled, "The /research command is handled");
     Assert.ok(startReport.calledOnce, "startReport is called once");
+    const {
+      topic,
+      tabs,
+      conversation: startedFrom,
+    } = startReport.firstCall.args[0];
     Assert.equal(
-      startReport.firstCall.args[0].topic,
+      topic,
       "camping gear",
       "startReport receives the topic typed after /research"
     );
+    Assert.deepEqual(
+      tabs,
+      [{ url: PRODUCT_PAGE, title: "Camping stove" }],
+      "startReport receives the current tab with its title"
+    );
     Assert.equal(
-      startReport.firstCall.args[0].conversation,
+      startedFrom,
       conversation,
       "startReport receives the conversation"
     );
   });
 
+  it("should show the research card in its started step", async () => {
+    const { replies, cards } = await submitResearchCommand();
+
+    Assert.deepEqual(
+      replies.map(reply => reply.content.l10nId),
+      ["smartwindow-research-chat-started"],
+      "The chat confirms the report started"
+    );
+    Assert.ok(
+      replies[0].content.body.startsWith("User started a research report"),
+      "The model is told the report started"
+    );
+    Assert.equal(cards.length, 1, "A research card is added");
+    const [card] = cards;
+    Assert.equal(card.uiType, "ai-research-card", "It's a research card");
+    Assert.equal(
+      card.toolCallId,
+      "research-report-1",
+      "The card is named after the report"
+    );
+    Assert.deepEqual(
+      card.properties,
+      {
+        step: "started",
+        reportId: "report-1",
+        tabs: [{ url: PRODUCT_PAGE, title: "" }],
+      },
+      "The card shows the started step with the tab sent"
+    );
+    Assert.ok(updateConversation.called, "The conversation is saved");
+  });
+
+  it("should send no tab from a page that isn't a web page", async () => {
+    const { cards } = await submitResearchCommand({
+      contextPageUrl: new URL("about:preferences"),
+    });
+
+    Assert.deepEqual(
+      startReport.firstCall.args[0].tabs,
+      [],
+      "startReport receives no tabs"
+    );
+    Assert.deepEqual(cards[0].properties.tabs, [], "The card lists no tabs");
+  });
+
+  // The smartbar gives no current tab in full page mode, or when the user
+  // removed it from the smartbar.
+  it("should send no tab when there is no current tab", async () => {
+    const { cards } = await submitResearchCommand({ contextPageUrl: null });
+
+    Assert.deepEqual(
+      startReport.firstCall.args[0].tabs,
+      [],
+      "startReport receives no tabs"
+    );
+    Assert.deepEqual(cards[0].properties.tabs, [], "The card lists no tabs");
+  });
+
+  it("should ask for a topic when none is typed", async () => {
+    const { handled, replies, cards } = await submitResearchCommand({
+      value: "/research",
+    });
+
+    Assert.ok(handled, "The bare /research command is handled");
+    Assert.ok(startReport.notCalled, "No report is started");
+    Assert.deepEqual(
+      replies.map(reply => reply.content.l10nId),
+      ["smartwindow-research-chat-no-topic"],
+      "The chat asks for a topic"
+    );
+    Assert.deepEqual(
+      replies[0].content.l10nArgs,
+      { command: "/research" },
+      "The reply names the command"
+    );
+    Assert.equal(cards.length, 0, "No research card is added");
+  });
+
+  it("should explain when too many reports are running", async () => {
+    startReport.rejects(new ResearchLimitError(15, 15));
+
+    const { replies, cards } = await submitResearchCommand();
+
+    Assert.deepEqual(
+      replies.map(reply => reply.content.l10nId),
+      ["smartwindow-research-chat-limit-reached"],
+      "The chat says the limit is reached"
+    );
+    Assert.deepEqual(
+      replies[0].content.l10nArgs,
+      { count: 15 },
+      "The reply gives the limit"
+    );
+    Assert.equal(
+      replies[0].content.link.href,
+      "about:smartwindowtasks",
+      "The reply links to the Tasks page"
+    );
+    Assert.equal(cards.length, 0, "No research card is added");
+  });
+
+  it("should say when the report couldn't start", async () => {
+    startReport.rejects(new Error("Network down"));
+
+    const { replies, cards } = await submitResearchCommand();
+
+    Assert.deepEqual(
+      replies.map(reply => reply.content.l10nId),
+      ["smartwindow-research-chat-failed"],
+      "The chat says the report couldn't start"
+    );
+    Assert.equal(cards.length, 0, "No research card is added");
+  });
+
   it("should be ignored when research is disabled", async () => {
-    const { handled } = await submitResearchCommand(false);
+    const { handled } = await submitResearchCommand({
+      researchEnabled: false,
+    });
 
     Assert.ok(!handled, "The /research command is not handled");
     Assert.ok(startReport.notCalled, "startReport is not called");

@@ -1,0 +1,26 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-small);
+}
+
+.tasks-note {
+  margin: 0;
+  color: var(--text-color-deemphasized);
+}
+
+.tasks-note > a {
+  color: var(--link-color);
+
+  &:hover {
+    color: var(--link-color-hover);
+  }
+
+  &:hover:active {
+    color: var(--link-color-active);
+  }
+}

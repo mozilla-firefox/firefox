@@ -37,6 +37,7 @@ const { MODEL_FEATURES, PURPOSES } = ChromeUtils.importESModule(
 );
 const {
   MAX_SELECTED_TABS,
+  MAX_SNIPPET_CHARS,
   PREF_RESEARCH_ENABLED,
   RESEARCH_DECISIONS,
   RESEARCH_STATUS,
@@ -511,6 +512,66 @@ add_task(async function test_multi_iteration_cap_and_prompt_sanitization() {
   } finally {
     searchStub.restore();
     await stop();
+    await mockEngine.cleanupMocks();
+    ResearchAgent._resetForTesting();
+  }
+});
+
+// Exa can return a whole page as a result's text. Three searches' worth of
+// those in one request is more than the inference endpoint accepts.
+add_task(async function test_long_search_snippets_are_capped() {
+  ResearchAgent._resetForTesting();
+  const mockEngine = new MockEngineManager();
+  const pageLongSnippet = "Dry food keeps longer than wet food. ".repeat(2500);
+  const searchResults = Array.from({ length: 30 }, (_, i) => ({
+    id: `result_${i + 1}`,
+    url: `https://example.com/cat-food-${i + 1}`,
+    title: `Cat food guide ${i + 1}`,
+    snippet: pageLongSnippet,
+  }));
+  const readSnippets = request =>
+    Array.from(
+      request.args[1].content.matchAll(
+        /<untrusted_snippet>([^<]*)<\/untrusted_snippet>/g
+      ),
+      match => match[1]
+    );
+
+  try {
+    const runner = new Research({ topic: "Compare cat food" });
+
+    const selection = runner.decideWhichPagesToExtractFrom({ searchResults });
+    const pageSelCall = await mockEngine.captureRequest({
+      purpose: PURPOSES.MONITOR,
+    });
+    pageSelCall.respond(JSON.stringify({ result_ids: ["result_1"] }));
+    await selection;
+
+    const notes = runner.synthesizeNotes({ searchResults });
+    const notesCall = await mockEngine.captureRequest({
+      purpose: PURPOSES.MONITOR,
+    });
+    notesCall.respond("Dry food keeps longer [result_1].");
+    await notes;
+
+    for (const [step, request] of [
+      ["page selection", pageSelCall.request],
+      ["note writing", notesCall.request],
+    ]) {
+      const snippets = readSnippets(request);
+      Assert.equal(
+        snippets.length,
+        searchResults.length,
+        `The ${step} request lists every search result`
+      );
+      Assert.ok(
+        snippets.every(
+          snippet => snippet.length && snippet.length <= MAX_SNIPPET_CHARS
+        ),
+        `Every snippet in the ${step} request is cut to MAX_SNIPPET_CHARS`
+      );
+    }
+  } finally {
     await mockEngine.cleanupMocks();
     ResearchAgent._resetForTesting();
   }

@@ -28,6 +28,8 @@ browser.jar:
   content/browser/aiwindow/components/ai-clarifying-question.mjs    (components/ai-clarifying-question/ai-clarifying-question.mjs)
   content/browser/aiwindow/components/ai-grouped-chip-container.css (components/ai-grouped-chip-container/ai-grouped-chip-container.css)
   content/browser/aiwindow/components/ai-grouped-chip-container.mjs (components/ai-grouped-chip-container/ai-grouped-chip-container.mjs)
+  content/browser/aiwindow/components/ai-research-card.css          (components/ai-research-card/ai-research-card.css)
+  content/browser/aiwindow/components/ai-research-card.mjs          (components/ai-research-card/ai-research-card.mjs)
   content/browser/aiwindow/components/ai-sff-form-review.css        (components/ai-sff-form-review/ai-sff-form-review.css)
   content/browser/aiwindow/components/ai-sff-form-review.mjs        (components/ai-sff-form-review/ai-sff-form-review.mjs)
   content/browser/aiwindow/components/ai-sff-tab-selector.css       (components/ai-sff-tab-selector/ai-sff-tab-selector.css)

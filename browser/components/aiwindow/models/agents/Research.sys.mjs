@@ -36,6 +36,9 @@ export const MAX_SELECTED_TABS = 5;
 export const MAX_LOOP_ITERATIONS = 5;
 export const MAX_TOPIC_LENGTH = 500;
 export const MAX_PAGE_CONTENT_CHARS = 8000;
+// Exa can return a whole page as a result's text, and up to three searches'
+// results go into one request, so each snippet is cut to keep it in budget.
+export const MAX_SNIPPET_CHARS = 1000;
 export const MAX_REPORT_SOURCES = 12;
 
 const MAX_REPEATED_NEXT_QUERY = 2;
@@ -239,7 +242,7 @@ function renderSearchResults(results) {
       const url = cleanString(result?.url);
       const title = sanitizeUntrustedContent(cleanString(result?.title));
       const snippet = escapeBlockTag(
-        cleanString(result?.snippet),
+        cleanString(result?.snippet).slice(0, MAX_SNIPPET_CHARS),
         "untrusted_snippet"
       );
       const seenSuffix =

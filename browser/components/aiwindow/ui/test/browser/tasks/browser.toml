@@ -7,6 +7,8 @@ support-files = [
 
 ["browser_aiwindow_agentui_command.js"]
 
+["browser_aiwindow_research_card.js"]
+
 ["browser_tasks_monitor_attention.js"]
 
 ["browser_tasks_monitor_button.js"]

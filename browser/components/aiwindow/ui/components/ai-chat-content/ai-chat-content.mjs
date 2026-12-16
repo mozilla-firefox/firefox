@@ -31,6 +31,8 @@ import "chrome://browser/content/aiwindow/components/ai-action-confirmation-tab-
 // eslint-disable-next-line import-x/no-unassigned-import
 import "chrome://browser/content/aiwindow/components/kit-mention.mjs";
 import { resolveScheduleTime } from "chrome://browser/content/aiwindow/components/agent-monitor-item.mjs";
+// eslint-disable-next-line import-x/no-unassigned-import
+import "chrome://browser/content/aiwindow/components/ai-research-card.mjs";
 // TODO: Bug 2088699 - Render this as a tool UI in the research flow.
 // eslint-disable-next-line import-x/no-unassigned-import
 import "chrome://browser/content/aiwindow/components/ai-clarifying-question.mjs";
@@ -64,6 +66,7 @@ const UI_TYPES = {
   ACTION_LOG: "action-log",
   RETRY_COMPONENT: "retry-component",
   AGENT_MONITOR: "agent-monitor-item",
+  RESEARCH_CARD: "ai-research-card",
 };
 /**
  * UI update types for communicating user interactions with tool UIs back to the actor.
@@ -195,6 +198,7 @@ export class AIChatContent extends MozLitElement {
       [UI_TYPES.CANCELLED_COMPONENT]: () => this.#renderCancelledComponent(),
       [UI_TYPES.RETRY_COMPONENT]: msg => this.#renderRetryComponent(msg),
       [UI_TYPES.AGENT_MONITOR]: msg => this.#renderAgentMonitorComponent(msg),
+      [UI_TYPES.RESEARCH_CARD]: msg => this.#renderResearchCard(msg),
     };
 
     /**
@@ -1736,6 +1740,14 @@ export class AIChatContent extends MozLitElement {
         msg.toolUIData?.uiType !== UI_TYPES.AGENT_MONITOR &&
         !(msg.role === "user" && isBareAgentCommand(msg.body))
     );
+  }
+
+  #renderResearchCard(msg) {
+    const { properties } = msg.toolUIData;
+    return html`<ai-research-card
+      .step=${properties?.step}
+      .tabs=${properties?.tabs ?? []}
+    ></ai-research-card>`;
   }
 
   #renderAgentMonitorComponent(msg) {

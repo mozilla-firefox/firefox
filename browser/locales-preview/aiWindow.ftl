@@ -56,6 +56,51 @@ ai-tab-table-rating = { $value } / { $max }
 smartbar-command-research-keywords = research
 smartbar-command-research-description = Compare options and get a report with sources
 
+## Research in chat
+## Replies and the research card shown in the chat after the user runs the
+## research command.
+
+# Reply shown right after a research report starts, above the research card.
+smartwindow-research-chat-started = I’m researching this in the background and will put what I find in a report.
+
+# Reply shown when the user runs the research command without a topic.
+# Variables:
+#   $command (String) - The research command as the user types it, including
+#     the leading "/". It's the first keyword from
+#     smartbar-command-research-keywords, e.g. "/research".
+smartwindow-research-chat-no-topic = Type what you’d like researched after { $command }.
+
+# Reply shown when too many research reports are already running. The link
+# text is the page address; keep it and the element (with its name) unchanged.
+# Variables:
+#   $count (number) - The maximum number of research reports that can run at once
+smartwindow-research-chat-limit-reached =
+    { $count ->
+        [one] You’ve got { $count } research report running, which is the current limit. Try again once it finishes. You can check on it at <a data-l10n-name="tasks">about:smartwindowtasks</a>.
+       *[other] You’ve got { $count } research reports running, which is the current limit. Try again once one finishes. You can check on them at <a data-l10n-name="tasks">about:smartwindowtasks</a>.
+    }
+
+# Reply shown when a research report couldn't start for any other reason.
+smartwindow-research-chat-failed = The research report couldn’t start. Try again in a moment.
+
+# Label of the action log row in the research card, shown once a report has
+# started. Expanding the row lists the tab the report reads, if any.
+smartwindow-research-card-started-log = Started research report
+
+# Row in the research card's action log, above the tabs sent with the
+# research request.
+# Variables:
+#   $count (number) - Number of tabs sent
+smartwindow-research-card-tabs-log =
+    { $count ->
+        [1] Included this tab
+       *[other] Included { $count } tabs
+    }
+
+# Shown in the research card under the action log. The link text is the page
+# address; keep it and the element (with its name) unchanged.
+smartwindow-research-card-tasks-note = This chat can’t change the report once it starts. To check on it, go to <a data-l10n-name="tasks">about:smartwindowtasks</a>.
+
 ## Smart Page generated pages
 
 # Shown above the title of a generated page that was created today.

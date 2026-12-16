@@ -34,12 +34,20 @@ import {
 import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
 
 const lazy = XPCOMUtils.declareLazy({
+  ChatStore:
+    "moz-src:///browser/components/aiwindow/ui/modules/ChatStore.sys.mjs",
   MonitorAgent:
     "moz-src:///browser/components/aiwindow/models/agents/MonitorAgent.sys.mjs",
   MonitorUIUtils:
     "moz-src:///browser/components/aiwindow/ui/modules/MonitorUIUtils.sys.mjs",
   ResearchAgent:
     "moz-src:///browser/components/aiwindow/models/agents/ResearchAgent.sys.mjs",
+  ResearchLimitError:
+    "moz-src:///browser/components/aiwindow/models/agents/ResearchAgent.sys.mjs",
+  normalizeTabs:
+    "moz-src:///browser/components/aiwindow/models/agents/ResearchAgent.sys.mjs",
+  sanitizeUntrustedContent:
+    "moz-src:///browser/components/aiwindow/models/ChatUtils.sys.mjs",
   SmartWindowAvailability:
     "moz-src:///browser/components/aiwindow/ui/modules/SmartWindowAvailability.sys.mjs",
   IntervalSchedule:
@@ -69,6 +77,15 @@ const lazy = XPCOMUtils.declareLazy({
  */
 export const AGENT_UI_TYPES = Object.freeze({
   MONITOR_ITEM: "agent-monitor-item",
+  RESEARCH_CARD: "ai-research-card",
+});
+
+/**
+ * Steps of the research card
+ * Kept in sync with RESEARCH_CARD_STEPS in ai-research-card.mjs
+ */
+export const RESEARCH_CARD_STEPS = Object.freeze({
+  STARTED: "started",
 });
 
 /**getAgentCommandKeyword
@@ -117,6 +134,21 @@ const MONITOR_OUTCOME_DESCRIPTIONS = Object.freeze({
     "User tried to create a watch task, but the current page can't be watched. Only regular web pages can be watched. No watch task was created.",
   [MONITOR_OUTCOMES.LIMIT_REACHED]:
     "User tried to create a watch task, but they already have the maximum number of active watch tasks. No watch task was created.",
+});
+
+/**
+ * What the model is told after the research command, by outcome. Kept in
+ * English, like MONITOR_OUTCOME_DESCRIPTIONS.
+ */
+const RESEARCH_OUTCOME_DESCRIPTIONS = Object.freeze({
+  started:
+    "User started a research report on the topic above. It runs in the background and is listed on the Tasks page (about:smartwindowtasks). This chat can't change the report.",
+  no_topic:
+    "User ran the research command without a topic. No research report was started.",
+  limit_reached:
+    "User tried to start a research report, but the maximum number of reports are already running. No research report was started.",
+  failed:
+    "User tried to start a research report, but it couldn't start. No research report was started.",
 });
 
 // Most entries kept in a monitor's log. The "created" entry is always kept.
@@ -188,29 +220,146 @@ export class AgentUI {
   };
 
   /**
-   * Starts research on the topic typed after /research
+   * Starts a research report on the topic typed after /research and shows
+   * the research card in its started step
    *
    * @param {AgentCommandContext} context
-   * @param {string} context.text - The parsed command, its prompt is the topic
+   * @param {object} context.text - The parsed command, its prompt is the topic
+   * @param {URL|string} [context.contextPageUrl] - The current tab, null in
+   *   full page mode or when the user removed it from the smartbar
    * @param {Conversation} context.conversation - The conversation the command was submitted in
+   * @param {ChromeWindow} [context.window] - The browser window
    */
-  static #handleResearchCommand({ text, conversation }) {
+  static async #handleResearchCommand({
+    text,
+    contextPageUrl,
+    conversation,
+    window,
+  }) {
     if (!conversation) {
       return;
     }
-    const { prompt: topic, raw } = text;
+    const { prompt, raw } = text;
     if (raw) {
       const userMessage = conversation.addUserMessage(raw);
       conversation.emit("chat-conversation:message-update", userMessage);
     }
-    // TODO: bug 2101655 - Replace this direct start with the research setup
-    // card. List the window's http(s) tabs (isAllowedURLProtocol, titles
-    // through sanitizeUntrustedContent) in ai-website-confirmation, keep the
-    // tabs the user confirms, ask Research.generateQuestions, then call
-    // startReport with { topic, tabs, answers, conversation } when the last
-    // answer comes in.
-    lazy.ResearchAgent.startReport({ topic, conversation }).catch(error =>
-      lazy.console.error("Research failed to start", error)
+
+    const topic = prompt.trim();
+    if (!topic) {
+      this.#addResearchReply(
+        conversation,
+        "no_topic",
+        "smartwindow-research-chat-no-topic",
+        { command: `/${getAgentCommandKeyword(AGENT_COMMANDS.RESEARCH)}` }
+      );
+      this.#saveConversation(conversation);
+      return;
+    }
+
+    const tabs = this.#getResearchTabs(contextPageUrl, window);
+    let reportId;
+    try {
+      ({ reportId } = await lazy.ResearchAgent.startReport({
+        topic,
+        tabs,
+        conversation,
+      }));
+    } catch (error) {
+      lazy.console.error("Research failed to start", error);
+      if (error instanceof lazy.ResearchLimitError) {
+        this.#addResearchReply(
+          conversation,
+          "limit_reached",
+          "smartwindow-research-chat-limit-reached",
+          { count: error.limit },
+          { l10nName: "tasks", href: TASKS_PAGE_URL }
+        );
+      } else {
+        this.#addResearchReply(
+          conversation,
+          "failed",
+          "smartwindow-research-chat-failed"
+        );
+      }
+      this.#saveConversation(conversation);
+      return;
+    }
+
+    this.#addResearchReply(
+      conversation,
+      "started",
+      "smartwindow-research-chat-started"
+    );
+    conversation.addUIToolToCurrentMessage(`research-${reportId}`, {
+      uiType: AGENT_UI_TYPES.RESEARCH_CARD,
+      properties: { step: RESEARCH_CARD_STEPS.STARTED, reportId, tabs },
+    });
+    this.#saveConversation(conversation);
+  }
+
+  /**
+   * The tabs a research report reads: the current tab when it's a web page.
+   * Choosing more tabs, and asking the user about them, is left for later.
+   *
+   * @param {URL|string} [contextPageUrl] - The current tab
+   * @param {ChromeWindow} [window] - The browser window
+   * @returns {Array<{url: string, title: string}>}
+   * @private
+   */
+  static #getResearchTabs(contextPageUrl, window) {
+    if (!contextPageUrl) {
+      return [];
+    }
+    const url = String(contextPageUrl);
+    const selectedTab = window?.gBrowser?.selectedTab;
+    const title =
+      selectedTab?.linkedBrowser?.currentURI?.spec === url
+        ? selectedTab.label
+        : "";
+    return lazy.normalizeTabs([
+      { url, title: lazy.sanitizeUntrustedContent(title, true) },
+    ]);
+  }
+
+  /**
+   * Adds the localized reply to the research command, and what the model is
+   * told about it
+   *
+   * @param {Conversation} conversation - The active ChatConversation
+   * @param {string} outcome - Key of RESEARCH_OUTCOME_DESCRIPTIONS
+   * @param {string} l10nId - Fluent id of the reply
+   * @param {object} [l10nArgs] - Fluent variables of the reply
+   * @param {{ l10nName: string, href: string }} [link] - Link in the reply
+   * @private
+   */
+  static #addResearchReply(
+    conversation,
+    outcome,
+    l10nId,
+    l10nArgs = null,
+    link = null
+  ) {
+    const message = conversation.addAssistantWithL10nMessage(
+      l10nId,
+      l10nArgs,
+      link
+    );
+    if (message) {
+      message.content.body = RESEARCH_OUTCOME_DESCRIPTIONS[outcome];
+    }
+  }
+
+  /**
+   * Saves the conversation, since the research command doesn't go through the
+   * model, which saves it otherwise
+   *
+   * @param {Conversation} conversation - The active ChatConversation
+   * @private
+   */
+  static #saveConversation(conversation) {
+    lazy.ChatStore.updateConversation(conversation).catch(error =>
+      lazy.console.error("AgentUI: failed to save the conversation", error)
     );
   }
 
