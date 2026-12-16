@@ -57,3 +57,7 @@ vendoring:
         - action: run-script
           script: '{yaml_dir}/generate_sources_mozbuild.sh'
           cwd: '{yaml_dir}'
+    - name: patches
+      patches:
+        - reject-raising-kf-max-dist.patch
+        - clear-freed-encoder-pointers.patch
