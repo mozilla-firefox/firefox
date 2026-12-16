@@ -1,7 +1,9 @@
-// |jit-test| skip-if: getBuildConfiguration("release_or_beta"); --setpref=experimental.json_parse_options=false
+// |jit-test| skip-if: getBuildConfiguration("release_or_beta")
 
 // Without the pref, the second argument behaves as it did before: only a
 // callable value is used, and anything else is ignored without being read.
+// This relies on javascript.options.experimental.json_parse_options being off
+// by default.
 
 let read = false;
 let options = {
