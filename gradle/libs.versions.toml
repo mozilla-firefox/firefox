@@ -37,6 +37,7 @@ lifecycle = "2.11.1"
 media3 = "1.11.1"
 navigation = "2.10.2"
 navigation3 = "1.2.2"
+navigationevent = "1.2.0"
 paging = "3.5.3"
 palette = "1.1.0"
 preference = "1.2.1"
@@ -191,6 +192,8 @@ androidx-navigation-safeargs = { module = "androidx.navigation:navigation-safe-a
 androidx-navigation-ui = { module = "androidx.navigation:navigation-ui", version.ref = "navigation" }
 androidx-navigation3-runtime = { module = "androidx.navigation3:navigation3-runtime", version.ref = "navigation3" }
 androidx-navigation3-ui = { module = "androidx.navigation3:navigation3-ui", version.ref = "navigation3" }
+androidx-navigationevent = { module = "androidx.navigationevent:navigationevent", version.ref = "navigationevent" }
+androidx-navigationevent-compose = { module = "androidx.navigationevent:navigationevent-compose", version.ref = "navigationevent" }
 androidx-paging = { module = "androidx.paging:paging-runtime", version.ref = "paging" }
 androidx-paging-compose = { module = "androidx.paging:paging-compose", version.ref = "paging" }
 androidx-palette = { module = "androidx.palette:palette", version.ref = "palette" }
