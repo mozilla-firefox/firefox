@@ -19,6 +19,7 @@
 #include "VPXDecoder.h"
 #include "mozilla/Casting.h"
 #include "mozilla/ScopeExit.h"
+#include "mozilla/StaticMutex.h"
 #include "mozilla/java/HardwareCodecCapabilityUtilsWrappers.h"
 #include "mozilla/jni/Utils.h"
 
@@ -244,6 +245,10 @@ static Maybe<bool> IsRegularDecoder(const NdkCodecStore& aStore,
   return Some(true);
 }
 
+// AMediaCodecStore initializes its codec tables on first use without any
+// locking, so concurrent calls can corrupt them.
+static StaticMutex sEnumerateMutex MOZ_UNANNOTATED;
+
 static Maybe<nsTArray<MediaCodecDecoderInfo>> EnumerateNdk(
     const NdkCodecStore& aStore, const nsCString& aMimeType,
     const VideoInfo& aInfo, int32_t aFramerate,
@@ -267,6 +272,8 @@ static Maybe<nsTArray<MediaCodecDecoderInfo>> EnumerateNdk(
     AMediaFormat_delete(mimeFormat);
     AMediaFormat_delete(format);
   });
+
+  StaticMutexAutoLock lock(sEnumerateMutex);
 
   nsTArray<MediaCodecDecoderInfo> decoders;
   const AMediaCodecInfo* codecInfo = nullptr;
