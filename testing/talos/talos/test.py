@@ -12,6 +12,10 @@ test definitions for Talos
 
 _TESTS = {}  # internal dict of Talos test classes
 
+PAGELOAD_PROFILE_FEATURES = "ipcmessages,js,processcpu,stackwalk,screenshots,memory"
+JS_PROFILE_FEATURES = "ipcmessages,js,processcpu"
+GRAPHICS_PROFILE_THREADS = "GeckoMain,Compositor,Renderer,SwComposite,RenderBackend"
+
 
 def register_test():
     """Decorator to register Talos test classes"""
@@ -167,6 +171,8 @@ class ts_paint(TsBase):
     to startup.
     """
 
+    gecko_profile_features = PAGELOAD_PROFILE_FEATURES
+
     cycles = 20
     timeout = 150
     gecko_profile_startup = True
@@ -181,6 +187,7 @@ class ts_paint(TsBase):
 
 @register_test()
 class ts_paint_webext(ts_paint):
+    gecko_profile_features = PAGELOAD_PROFILE_FEATURES
     webextensions = "${talos}/webextensions/dummy/dummy.xpi"
     preferences = {"xpinstall.signatures.required": False}
 
@@ -192,6 +199,8 @@ class startup_about_home_paint(ts_paint):
     disabled, to more accurately simulate startup when the cache does not
     exist.
     """
+
+    gecko_profile_features = PAGELOAD_PROFILE_FEATURES
 
     url = None
     cycles = 20
@@ -211,6 +220,8 @@ class startup_about_home_paint_cached(ts_paint):
     enabled.
     """
 
+    gecko_profile_features = PAGELOAD_PROFILE_FEATURES
+
     url = None
     cycles = 20
     extensions = ["${talos}/startup_test/startup_about_home_paint/addon"]
@@ -223,6 +234,7 @@ class startup_about_home_paint_cached(ts_paint):
 
 @register_test()
 class startup_about_home_paint_realworld_webextensions(ts_paint):
+    gecko_profile_features = PAGELOAD_PROFILE_FEATURES
     url = None
     cycles = 20
     extensions = [
@@ -246,6 +258,8 @@ class sessionrestore(TsBase):
     2. Launch Firefox.
     3. Measure the delta between firstPaint and sessionRestored.
     """
+
+    gecko_profile_features = PAGELOAD_PROFILE_FEATURES
 
     extensions = ["${talos}/startup_test/sessionrestore/addon"]
     cycles = 10
@@ -271,6 +285,8 @@ class sessionrestore_no_auto_restore(sessionrestore):
     3. Measure the delta between firstPaint and sessionRestored.
     """
 
+    gecko_profile_features = PAGELOAD_PROFILE_FEATURES
+
     timeout = 300
     preferences = {
         "browser.startup.page": 1,
@@ -287,6 +303,8 @@ class sessionrestore_many_windows(sessionrestore):
     2. Launch Firefox.
     3. Measure the delta between firstPaint and sessionRestored.
     """
+
+    gecko_profile_features = PAGELOAD_PROFILE_FEATURES
 
     profile_path = "${talos}/startup_test/sessionrestore/profile-manywindows"
 
@@ -386,6 +404,8 @@ class twinopen(PageloaderTest):
     (Measures ctrl-n performance.)
     """
 
+    gecko_profile_features = PAGELOAD_PROFILE_FEATURES
+
     extensions = ["${talos}/pageloader", "${talos}/tests/twinopen"]
     tpmanifest = "${talos}/tests/twinopen/twinopen.manifest"
     tppagecycles = 20
@@ -443,6 +463,8 @@ class cpstartup(PageloaderTest):
     to load.
     """
 
+    gecko_profile_features = PAGELOAD_PROFILE_FEATURES
+
     extensions = ["${talos}/pageloader", "${talos}/tests/cpstartup/extension"]
     tpmanifest = "${talos}/tests/cpstartup/cpstartup.manifest"
     tppagecycles = 20
@@ -466,6 +488,8 @@ class tabpaint(PageloaderTest):
     Tests the amount of time it takes to open new tabs, triggered from
     both the parent process and the content process.
     """
+
+    gecko_profile_features = PAGELOAD_PROFILE_FEATURES
 
     extensions = ["${talos}/tests/tabpaint", "${talos}/pageloader"]
     tpmanifest = "${talos}/tests/tabpaint/tabpaint.manifest"
@@ -511,6 +535,8 @@ class cross_origin_pageload(PageloaderTest):
     has 20 cross origin iframes
     """
 
+    gecko_profile_features = PAGELOAD_PROFILE_FEATURES
+
     preferences = {"dom.ipc.processPrelaunch.fission.number": 30}
     extensions = ["${talos}/pageloader"]
     tpmanifest = "${talos}/tests/cross_origin_pageload/cross_origin_pageload.manifest"
@@ -543,6 +569,8 @@ class tart(PageloaderTest):
       - half: average interval over the 2nd half of the animation.
       - all: average interval over all recorded intervals.
     """
+
+    gecko_profile_threads = GRAPHICS_PROFILE_THREADS
 
     tpmanifest = "${talos}/tests/tart/tart.manifest"
     extensions = ["${talos}/pageloader", "${talos}/tests/tart/addon"]
@@ -605,6 +633,8 @@ class glterrain(PageloaderTest):
     Each of these 4 runs is reported as a different test name.
     """
 
+    gecko_profile_threads = GRAPHICS_PROFILE_THREADS
+
     tpmanifest = "${talos}/tests/webgl/glterrain.manifest"
     tpcycles = 1
     tppagecycles = 25
@@ -632,6 +662,8 @@ class glvideo(PageloaderTest):
     (each tick is texImage2D(<video>)+setTimeout(0))
     """
 
+    gecko_profile_threads = GRAPHICS_PROFILE_THREADS
+
     tpmanifest = "${talos}/tests/webgl/glvideo.manifest"
     tpcycles = 1
     tppagecycles = 5
@@ -653,6 +685,8 @@ class canvas2dvideo(PageloaderTest):
     Measures mean tick time across 100 ticks.
     (each tick is drawImage(<video>)+setTimeout(0))
     """
+
+    gecko_profile_threads = GRAPHICS_PROFILE_THREADS
 
     tpmanifest = "${talos}/tests/canvas2d/canvas2dvideo.manifest"
     tpcycles = 1
@@ -676,6 +710,8 @@ class offscreencanvas_webcodecs_main_webgl_h264(PageloaderTest):
     (decodes each frame and performs texImage2D(<videoFrame>))
     """
 
+    gecko_profile_threads = GRAPHICS_PROFILE_THREADS
+
     tpmanifest = "${talos}/tests/offscreencanvas/offscreencanvas_webcodecs_main_webgl_h264.manifest"
     tpcycles = 1
     tppagecycles = 5
@@ -697,6 +733,8 @@ class offscreencanvas_webcodecs_main_webgl_vp9(PageloaderTest):
     Measures mean frame time across 100 frames.
     (decodes each frame and performs texImage2D(<videoFrame>))
     """
+
+    gecko_profile_threads = GRAPHICS_PROFILE_THREADS
 
     tpmanifest = "${talos}/tests/offscreencanvas/offscreencanvas_webcodecs_main_webgl_vp9.manifest"
     tpcycles = 1
@@ -720,6 +758,8 @@ class offscreencanvas_webcodecs_main_webgl_av1(PageloaderTest):
     (decodes each frame and performs texImage2D(<videoFrame>))
     """
 
+    gecko_profile_threads = GRAPHICS_PROFILE_THREADS
+
     tpmanifest = "${talos}/tests/offscreencanvas/offscreencanvas_webcodecs_main_webgl_av1.manifest"
     tpcycles = 1
     tppagecycles = 5
@@ -741,6 +781,8 @@ class offscreencanvas_webcodecs_worker_webgl_h264(PageloaderTest):
     Measures mean frame time across 100 frames.
     (decodes each frame and performs texImage2D(<videoFrame>))
     """
+
+    gecko_profile_threads = GRAPHICS_PROFILE_THREADS
 
     tpmanifest = "${talos}/tests/offscreencanvas/offscreencanvas_webcodecs_worker_webgl_h264.manifest"
     tpcycles = 1
@@ -764,6 +806,8 @@ class offscreencanvas_webcodecs_worker_webgl_vp9(PageloaderTest):
     (decodes each frame and performs texImage2D(<videoFrame>))
     """
 
+    gecko_profile_threads = GRAPHICS_PROFILE_THREADS
+
     tpmanifest = "${talos}/tests/offscreencanvas/offscreencanvas_webcodecs_worker_webgl_vp9.manifest"
     tpcycles = 1
     tppagecycles = 5
@@ -785,6 +829,8 @@ class offscreencanvas_webcodecs_worker_webgl_av1(PageloaderTest):
     Measures mean frame time across 100 frames.
     (decodes each frame and performs texImage2D(<videoFrame>))
     """
+
+    gecko_profile_threads = GRAPHICS_PROFILE_THREADS
 
     tpmanifest = "${talos}/tests/offscreencanvas/offscreencanvas_webcodecs_worker_webgl_av1.manifest"
     tpcycles = 1
@@ -832,6 +878,8 @@ class offscreencanvas_webcodecs_main_2d_vp9(PageloaderTest):
     (decodes each frame and performs drawImage(<videoFrame>))
     """
 
+    gecko_profile_threads = GRAPHICS_PROFILE_THREADS
+
     tpmanifest = (
         "${talos}/tests/offscreencanvas/offscreencanvas_webcodecs_main_2d_vp9.manifest"
     )
@@ -855,6 +903,8 @@ class offscreencanvas_webcodecs_main_2d_av1(PageloaderTest):
     Measures mean frame time across 100 frames.
     (decodes each frame and performs drawImage(<videoFrame>))
     """
+
+    gecko_profile_threads = GRAPHICS_PROFILE_THREADS
 
     tpmanifest = (
         "${talos}/tests/offscreencanvas/offscreencanvas_webcodecs_main_2d_av1.manifest"
@@ -902,6 +952,8 @@ class offscreencanvas_webcodecs_worker_2d_vp9(PageloaderTest):
     (decodes each frame and performs drawImage(<videoFrame>))
     """
 
+    gecko_profile_threads = GRAPHICS_PROFILE_THREADS
+
     tpmanifest = "${talos}/tests/offscreencanvas/offscreencanvas_webcodecs_worker_2d_vp9.manifest"
     tpcycles = 1
     tppagecycles = 5
@@ -923,6 +975,8 @@ class offscreencanvas_webcodecs_worker_2d_av1(PageloaderTest):
     Measures mean frame time across 100 frames.
     (decodes each frame and performs drawImage(<videoFrame>))
     """
+
+    gecko_profile_threads = GRAPHICS_PROFILE_THREADS
 
     tpmanifest = "${talos}/tests/offscreencanvas/offscreencanvas_webcodecs_worker_2d_av1.manifest"
     tpcycles = 1
@@ -948,6 +1002,8 @@ class tp5n(PageloaderTest):
     pages/home pages but to be pages that better reflect the actual content
     of the site in question.
     """
+
+    gecko_profile_features = PAGELOAD_PROFILE_FEATURES
 
     resolution = 20
     multidomain = True
@@ -1002,6 +1058,8 @@ class tp5o(PageloaderTest):
     Derived from the tp5n pageset, this is the 51 most reliable webpages.
     """
 
+    gecko_profile_features = PAGELOAD_PROFILE_FEATURES
+
     tpcycles = 1
     tppagecycles = 25
     cycles = 1
@@ -1021,6 +1079,7 @@ class tp5o(PageloaderTest):
 
 @register_test()
 class tp5o_webext(tp5o):
+    gecko_profile_features = PAGELOAD_PROFILE_FEATURES
     webextensions = "${talos}/webextensions/dummy/dummy.xpi"
     preferences = {"xpinstall.signatures.required": False}
 
@@ -1030,6 +1089,8 @@ class tp5o_scroll(PageloaderTest):
     """
     Tests scroll (like tscrollx does, including ASAP) but on the tp5o pageset.
     """
+
+    gecko_profile_features = PAGELOAD_PROFILE_FEATURES
 
     tpmanifest = "${talos}/tests/tp5n/tp5o.manifest"
     tpcycles = 1
@@ -1057,6 +1118,8 @@ class tp5o_scroll_paint_skip(tp5o_scroll):
     Tests scroll with paint skip (like tscrollx does, including ASAP) but on the tp5o pageset.
     """
 
+    gecko_profile_features = PAGELOAD_PROFILE_FEATURES
+
     preferences = {
         "layout.frame_rate": 0,
         "docshell.event_starvation_delay_hint": 1,
@@ -1075,6 +1138,8 @@ class kraken(PageloaderTest):
     modified to fit into our pageloader extension and talos harness.
     """
 
+    gecko_profile_features = JS_PROFILE_FEATURES
+
     tpmanifest = "${talos}/tests/kraken/kraken.manifest"
     tpcycles = 1
     tppagecycles = 1
@@ -1091,6 +1156,8 @@ class basic_compositor_video(PageloaderTest):
     """
     Video test
     """
+
+    gecko_profile_threads = GRAPHICS_PROFILE_THREADS
 
     tpmanifest = "${talos}/tests/video/video.manifest"
     tpcycles = 1
@@ -1132,6 +1199,8 @@ class dromaeo_css(dromaeo):
     Each page in the manifest is part of the dromaemo css benchmark.
     """
 
+    gecko_profile_features = JS_PROFILE_FEATURES
+
     gecko_profile_interval = 2
     tpmanifest = "${talos}/tests/dromaeo/css.manifest"
     unit = "score"
@@ -1146,6 +1215,8 @@ class dromaeo_dom(dromaeo):
 
     Each page in the manifest is part of the dromaemo dom benchmark.
     """
+
+    gecko_profile_features = JS_PROFILE_FEATURES
 
     gecko_profile_interval = 2
     tpmanifest = "${talos}/tests/dromaeo/dom.manifest"
@@ -1175,6 +1246,8 @@ class tsvgx(PageloaderTest):
     for dynamic content only.
     """
 
+    gecko_profile_threads = GRAPHICS_PROFILE_THREADS
+
     tpmanifest = "${talos}/tests/svgx/svgx.manifest"
     tpcycles = 1
     tppagecycles = 25
@@ -1200,6 +1273,8 @@ class tsvg_static(PageloaderTest):
     for static content only.
     """
 
+    gecko_profile_threads = GRAPHICS_PROFILE_THREADS
+
     tpmanifest = "${talos}/tests/svg_static/svg_static.manifest"
     tpcycles = 1
     tppagecycles = 25
@@ -1217,6 +1292,8 @@ class tsvgr_opacity(PageloaderTest):
     An svg-only number that measures SVG rendering performance.
     """
 
+    gecko_profile_threads = GRAPHICS_PROFILE_THREADS
+
     tpmanifest = "${talos}/tests/svg_opacity/svg_opacity.manifest"
     tpcycles = 1
     tppagecycles = 25
@@ -1233,6 +1310,8 @@ class tscrollx(PageloaderTest):
     """
     This test does some scrolly thing.
     """
+
+    gecko_profile_threads = GRAPHICS_PROFILE_THREADS
 
     tpmanifest = "${talos}/tests/scroll/scroll.manifest"
     tpcycles = 1
@@ -1262,6 +1341,8 @@ class tscrollx_paint_skip(tscrollx):
     This test does some scrolly thing with paint skip.
     """
 
+    gecko_profile_threads = GRAPHICS_PROFILE_THREADS
+
     preferences = {
         "layout.frame_rate": 0,
         "docshell.event_starvation_delay_hint": 1,
@@ -1279,6 +1360,8 @@ class a11yr(PageloaderTest):
     This test ensures basic a11y tables and permutations do not cause
     performance regressions.
     """
+
+    gecko_profile_features = PAGELOAD_PROFILE_FEATURES
 
     tpmanifest = "${talos}/tests/a11y/a11y.manifest"
     tpcycles = 1
@@ -1304,12 +1387,14 @@ class WebkitBenchmark(PageloaderTest):
 
 @register_test()
 class motionmark_animometer(WebkitBenchmark):
+    gecko_profile_threads = GRAPHICS_PROFILE_THREADS
     # MotionMark benchmark used by many browser vendors (from webkit)
     tpmanifest = "${talos}/tests/motionmark/animometer.manifest"
 
 
 @register_test()
 class motionmark_webgl(WebkitBenchmark):
+    gecko_profile_threads = GRAPHICS_PROFILE_THREADS
     # MotionMark benchmark used by many browser vendors (from webkit)
     tpmanifest = "${talos}/tests/motionmark/webgl.manifest"
     unit = "fps"
@@ -1318,6 +1403,7 @@ class motionmark_webgl(WebkitBenchmark):
 
 @register_test()
 class ARES6(WebkitBenchmark):
+    gecko_profile_threads = GRAPHICS_PROFILE_THREADS
     # ARES-6 benchmark used by many browser vendors (from webkit)
     tpmanifest = "${talos}/tests/ares6/ares6.manifest"
     tppagecycles = 1
@@ -1326,12 +1412,14 @@ class ARES6(WebkitBenchmark):
 
 @register_test()
 class motionmark_htmlsuite(WebkitBenchmark):
+    gecko_profile_threads = GRAPHICS_PROFILE_THREADS
     # MotionMark benchmark used by many browser vendors (from webkit)
     tpmanifest = "${talos}/tests/motionmark/htmlsuite.manifest"
 
 
 @register_test()
 class JetStream(WebkitBenchmark):
+    gecko_profile_threads = GRAPHICS_PROFILE_THREADS
     # JetStream benchmark used by many browser vendors (from webkit)
     tpmanifest = "${talos}/tests/jetstream/jetstream.manifest"
     tppagecycles = 1
@@ -1386,6 +1474,8 @@ class displaylist_mutate(PageloaderTest):
     to the compositor.
     """
 
+    gecko_profile_threads = GRAPHICS_PROFILE_THREADS
+
     tpmanifest = "${talos}/tests/layout/displaylist_mutate.manifest"
     tpcycles = 1
     tppagecycles = 5
@@ -1412,6 +1502,8 @@ class rasterflood_svg(PageloaderTest):
     over many animation frames.
     """
 
+    gecko_profile_threads = GRAPHICS_PROFILE_THREADS
+
     tpmanifest = "${talos}/tests/gfx/rasterflood_svg.manifest"
     tpcycles = 1
     tppagecycles = 10
@@ -1436,6 +1528,8 @@ class rasterflood_gradient(PageloaderTest):
     """
     Test expensive rasterization while the main thread is busy.
     """
+
+    gecko_profile_threads = GRAPHICS_PROFILE_THREADS
 
     tpmanifest = "${talos}/tests/gfx/rasterflood_gradient.manifest"
     tpcycles = 1

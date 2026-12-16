@@ -1704,9 +1704,7 @@ class XPCShellTests:
             return
 
         # Enable the profiler by default with a feature set chosen to keep
-        # overhead low while still producing useful profiles: the platform
-        # defaults minus `stackwalk` and `fileioall` (both too expensive),
-        # plus `ipcmessages` and `memory` so IPC and memory tracks show up.
+        # overhead low while still producing useful profiles.
         #
         # The profiler is left disabled under ThreadSanitizer, where it causes
         # too many failures.
@@ -1714,7 +1712,7 @@ class XPCShellTests:
             self.env.setdefault("MOZ_PROFILER_STARTUP", "1")
             self.env.setdefault(
                 "MOZ_PROFILER_STARTUP_FEATURES",
-                "java,js,screenshots,processcpu,ipcmessages,memory",
+                "js,processcpu,ipcmessages,memory",
             )
 
             # Set the sampling interval to 10ms to reduce the sampling overhead
