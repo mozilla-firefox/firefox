@@ -6,6 +6,7 @@ package org.mozilla.fenix.components.metrics
 
 import android.content.Context
 import android.os.RemoteException
+import android.os.SystemClock
 import androidx.annotation.VisibleForTesting
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
@@ -18,7 +19,6 @@ import kotlinx.coroutines.CancellableContinuation
 import kotlinx.coroutines.suspendCancellableCoroutine
 import mozilla.components.support.base.log.logger.Logger
 import mozilla.telemetry.glean.Glean
-import mozilla.telemetry.glean.GleanTimerId
 import mozilla.telemetry.glean.internal.AttributionMetrics
 import org.json.JSONException
 import org.json.JSONObject
@@ -147,26 +147,30 @@ class InstallReferrerWorker(
 
         @VisibleForTesting
         internal suspend fun fetchInstallReferrer(referrerClient: InstallReferrerClientWrapper): Pair<Int, String?> {
-            val timerId = PlayStoreAttribution.attributionTime.start()
+            // TODO(bug 2103545): Avoid Glean's start/stopAndAccumulate API here, because it crashes when this runs
+            // before Glean init. Switch back once Glean's timers are safe to use before init.
+            val startMillis = SystemClock.uptimeMillis()
 
             return suspendCancellableCoroutine { continuation ->
                 continuation.invokeOnCancellation {
                     safelyEndConnection(referrerClient)
                 }
 
-                val listener = createReferrerStateListener(timerId, referrerClient, continuation)
+                val listener = createReferrerStateListener(startMillis, referrerClient, continuation)
                 referrerClient.startConnection(listener)
             }
         }
 
         private fun createReferrerStateListener(
-            timerId: GleanTimerId,
+            startMillis: Long,
             referrerClient: InstallReferrerClientWrapper,
             continuation: CancellableContinuation<Pair<Int, String?>>,
         ) =
             object : InstallReferrerStateListener {
                 override fun onInstallReferrerSetupFinished(responseCode: Int) {
-                    PlayStoreAttribution.attributionTime.stopAndAccumulate(timerId)
+                    PlayStoreAttribution.attributionTime.accumulateSingleSample(
+                        SystemClock.uptimeMillis() - startMillis
+                    )
                     if (!continuation.isActive) {
                         safelyEndConnection(referrerClient)
                         return
