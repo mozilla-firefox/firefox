@@ -502,12 +502,12 @@ class LensCameraFragment(private val now: () -> Long = DefaultDateTimeProvider()
             cameraOpenCloseLock.acquire()
         } catch (e: InterruptedException) {
             Thread.currentThread().interrupt()
-            session.close()
+            closeUnusedSession(session)
             return
         }
         try {
             if (cameraDevice == null) {
-                session.close()
+                closeUnusedSession(session)
                 return
             }
             captureSession = session
@@ -524,6 +524,18 @@ class LensCameraFragment(private val now: () -> Long = DefaultDateTimeProvider()
             } catch (e: IllegalArgumentException) {
                 logger.error("Failed to request capture", e)
             }
+        }
+    }
+
+    /**
+     * Closes a session that arrived after [stopServices] began tearing down. The session itself is closed even if
+     * camera2 can no longer deliver onClosed to the shut-down executor.
+     */
+    private fun closeUnusedSession(session: CameraCaptureSession) {
+        try {
+            session.close()
+        } catch (e: RejectedExecutionException) {
+            logger.error("backgroundExecutor terminated", e)
         }
     }
 
