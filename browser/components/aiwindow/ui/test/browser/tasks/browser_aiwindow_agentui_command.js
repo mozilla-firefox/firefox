@@ -6,6 +6,9 @@
 const { AgentUI } = ChromeUtils.importESModule(
   "moz-src:///browser/components/aiwindow/ui/modules/AgentUI.sys.mjs"
 );
+const { MonitorUIUtils } = ChromeUtils.importESModule(
+  "moz-src:///browser/components/aiwindow/ui/modules/MonitorUIUtils.sys.mjs"
+);
 
 const SUPPORTED_REGIONS_PREF = "browser.smartwindow.agent.supportedRegions";
 
@@ -318,6 +321,141 @@ describe("the /watch command", () => {
       Assert.ok(
         l10n.formatValueSync("smartwindow-tasks-chat-canceled"),
         "The cancellation message has a localized string"
+      );
+    });
+  });
+
+  describe("when an edit is saved from its card", () => {
+    const sandbox = useSandbox();
+
+    beforeEach(async () => {
+      await MonitorAgent._resetForTesting();
+    });
+
+    afterEach(async () => {
+      await MonitorAgent._resetForTesting();
+    });
+
+    it("should drop the draft before the card is re-rendered", async () => {
+      const id = await MonitorAgent.createMonitor({
+        prompt: "new posts",
+        watchUrls: ["https://example.com/"],
+        pageTitle: "Example",
+        schedule: { type: "daily", hour: 9, minute: 0 },
+        source: "test",
+      });
+      const message = {
+        id: "monitor-msg-1",
+        content: {},
+        toolUIDraft: { editing: true, condition: "price drops" },
+        toolUIData: {
+          toolCallId: "monitor-1",
+          uiType: "agent-monitor-item",
+          properties: { mode: "display", agent: { id } },
+        },
+      };
+      const draftsSeen = [];
+      const conversation = {
+        messages: [message],
+        emit: (_event, msg) => draftsSeen.push(msg.toolUIDraft),
+      };
+
+      sandbox
+        .stub(MonitorUIUtils, "resolveWatchUrlTitles")
+        .callsFake(async () => {
+          await TestUtils.waitForCondition(
+            () => draftsSeen.length,
+            "Waiting for the monitor observer to re-render the card"
+          );
+          return [];
+        });
+
+      AgentUI.observeMonitorChanges(conversation);
+      try {
+        await TestUtils.waitForCondition(
+          () => draftsSeen.length,
+          "Waiting for the initial sync"
+        );
+        draftsSeen.length = 0;
+
+        const handled = await AgentUI.handleUpdate(
+          {
+            messageId: "monitor-msg-1",
+            toolCallId: "monitor-1",
+            updateType: "update-watch",
+            updateData: {
+              id,
+              monitorName: "Example",
+              condition: "price drops",
+              watchUrls: ["https://example.com/"],
+              schedule: { frequency: "daily", time: "09:00" },
+            },
+          },
+          conversation
+        );
+
+        Assert.ok(handled, "The update is handled");
+        Assert.greater(
+          draftsSeen.length,
+          1,
+          "The card is re-rendered by the observer and by the save"
+        );
+        Assert.deepEqual(
+          draftsSeen,
+          draftsSeen.map(() => null),
+          "No re-render after saving carries the draft"
+        );
+      } finally {
+        AgentUI.unobserveMonitorChanges(conversation);
+      }
+    });
+
+    it("should keep the draft when saving fails", async () => {
+      const id = await MonitorAgent.createMonitor({
+        prompt: "new posts",
+        watchUrls: ["https://example.com/"],
+        pageTitle: "Example",
+        schedule: { type: "daily", hour: 9, minute: 0 },
+        source: "test",
+      });
+      const draft = { editing: true, condition: "price drops" };
+      const message = {
+        id: "monitor-msg-1",
+        content: {},
+        toolUIDraft: draft,
+        toolUIData: {
+          toolCallId: "monitor-1",
+          uiType: "agent-monitor-item",
+          properties: { mode: "display", agent: { id } },
+        },
+      };
+      const conversation = { messages: [message], emit: () => {} };
+
+      sandbox
+        .stub(MonitorAgent, "updateMonitor")
+        .rejects(new Error("Save failed"));
+
+      const handled = await AgentUI.handleUpdate(
+        {
+          messageId: "monitor-msg-1",
+          toolCallId: "monitor-1",
+          updateType: "update-watch",
+          updateData: {
+            id,
+            monitorName: "Example",
+            condition: "price drops",
+            watchUrls: ["https://example.com/"],
+            schedule: { frequency: "daily", time: "09:00" },
+          },
+        },
+        conversation
+      );
+
+      Assert.ok(!handled, "The failed update is not handled");
+      Assert.equal(
+        message.toolUIDraft,
+        draft,
+        "The draft is restored after a failed save"
       );
     });
   });
