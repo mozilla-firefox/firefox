@@ -4061,9 +4061,6 @@ static bool CacheIRHealthReport(JSContext* cx, unsigned argc, Value* vp) {
 }
 #endif /* JS_CACHEIR_SPEW */
 
-/* Pretend we can always preserve wrappers for dummy DOM objects. */
-static void DummyPreserveWrapperCallback(JSContext* cx, JSObject* obj) {}
-
 /* Wrappers stay preserved for dummy DOM objects. */
 static bool DummyHasReleasedWrapperCallback(JSObject* obj) { return false; }
 
@@ -9095,8 +9092,10 @@ static bool WasmLoop(JSContext* cx, unsigned argc, Value* vp) {
 
 static constexpr uint32_t DOM_OBJECT_SLOT = 0;
 static constexpr uint32_t DOM_OBJECT_SLOT2 = 1;
+static constexpr uint32_t DOM_OBJECT_PRESERVED_SLOT = 2;
 
 static const JSClass* GetDomClass();
+static bool HasPreservedWrapper(JSContext* cx, unsigned argc, Value* vp);
 
 static const JSClass TransplantableProxyObjectClass =
     PROXY_CLASS_DEF("TransplantableProxyObject",
@@ -10511,6 +10510,11 @@ JS_FN_HELP("createUserArrayBuffer", CreateUserArrayBuffer, 1, 0,
 "getAbstractModuleSource()",
 "  Return the %AbstractModuleSource% intrinsic constructor."),
 
+    JS_FN_HELP("hasPreservedWrapper", HasPreservedWrapper, 1, 0,
+"hasPreservedWrapper(obj)",
+"  Return whether the engine called the preserve-wrapper callback for\n"
+"  FakeDOMObject |obj|."),
+
     JS_FN_HELP("createIsHTMLDDA", CreateIsHTMLDDA, 0, 0,
 "createIsHTMLDDA()",
 "  Return an object |obj| that \"looks like\" the |document.all| object in\n"
@@ -11721,11 +11725,31 @@ static const JSClassOps FakeDOMObjectClassOps = {
 
 static const JSClass dom_class = {
     "FakeDOMObject",
-    JSCLASS_IS_DOMJSCLASS | JSCLASS_HAS_RESERVED_SLOTS(2) |
+    JSCLASS_IS_DOMJSCLASS | JSCLASS_HAS_RESERVED_SLOTS(3) |
         JSCLASS_BACKGROUND_FINALIZE | JSCLASS_PRESERVES_WRAPPER,
     &FakeDOMObjectClassOps};
 
 static const JSClass* GetDomClass() { return &dom_class; }
+
+static void ShellPreserveWrapperCallback(JSContext* cx, JSObject* obj) {
+  if (JS::GetClass(obj) == &dom_class) {
+    JS::SetReservedSlot(obj, DOM_OBJECT_PRESERVED_SLOT, BooleanValue(true));
+  }
+}
+
+static bool HasPreservedWrapper(JSContext* cx, unsigned argc, Value* vp) {
+  CallArgs args = CallArgsFromVp(argc, vp);
+  if (!args.get(0).isObject() ||
+      JS::GetClass(&args[0].toObject()) != &dom_class) {
+    JS_ReportErrorASCII(cx, "hasPreservedWrapper: expected a FakeDOMObject");
+    return false;
+  }
+  js::CommitPendingWrapperPreservations(cx);
+  JS::Value v =
+      JS::GetReservedSlot(&args[0].toObject(), DOM_OBJECT_PRESERVED_SLOT);
+  args.rval().setBoolean(v.isTrue());
+  return true;
+}
 
 static bool dom_genericGetter(JSContext* cx, unsigned argc, JS::Value* vp) {
   CallArgs args = CallArgsFromVp(argc, vp);
@@ -12462,7 +12486,7 @@ bool ShellContext::registerWithCx(JSContext* cx) {
 
   js::UseInternalJobQueues(cx);
 
-  js::SetPreserveWrapperCallbacks(cx, DummyPreserveWrapperCallback,
+  js::SetPreserveWrapperCallbacks(cx, ShellPreserveWrapperCallback,
                                   DummyHasReleasedWrapperCallback);
 
   JS::SetHostCleanupFinalizationRegistryCallback(
