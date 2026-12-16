@@ -564,6 +564,8 @@ class ContentUnbinder : public Runnable {
     uint32_t len = mSubtreeRoots.Length();
     if (len) {
       for (uint32_t i = 0; i < len; ++i) {
+        MOZ_DIAGNOSTIC_ASSERT(!mSubtreeRoots[i]->IsInComposedDoc(),
+                              "How did we get back into a document?");
         UnbindSubtree(mSubtreeRoots[i]);
       }
       mSubtreeRoots.Clear();
