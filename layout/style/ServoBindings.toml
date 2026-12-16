@@ -381,7 +381,7 @@ cbindgen-types = [
     { gecko = "StyleComputedFontWeightRange", servo = "crate::font_face::ComputedFontWeightRange" },
     { gecko = "StyleComputedTimingFunction", servo = "crate::values::computed::easing::TimingFunction" },
     { gecko = "StyleDominantBaseline", servo = "crate::values::specified::DominantBaseline" },
-    { gecko = "StylePrefersContrast", servo = "crate::gecko::media_features::PrefersContrast" },
+    { gecko = "StylePrefersContrast", servo = "crate::queries::values::PrefersContrast" },
     { gecko = "StyleColorGamut", servo = "crate::gecko::media_features::ColorGamut" },
     { gecko = "StyleCursorKind", servo = "crate::values::computed::ui::CursorKind" },
     { gecko = "StyleDisplay", servo = "crate::values::specified::Display" },
