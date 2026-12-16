@@ -479,11 +479,11 @@ void PageloadEventData::SendAsPageLoadEvent() {
 
   // Send the PageLoadPing after every 10 page loads, or on startup.
   if (++sPageLoadEventCounter >= 10) {
-    NS_SUCCEEDED(NS_DispatchToMainThreadQueue(
+    (void)NS_DispatchToMainThreadQueue(
         NS_NewRunnableFunction(
             "PageLoadPingIdleTask",
             [] { mozilla::glean_pings::Pageload.Submit("threshold"_ns); }),
-        EventQueuePriority::Idle));
+        EventQueuePriority::Idle);
     sPageLoadEventCounter = 0;
   }
 }
@@ -564,13 +564,13 @@ void PageloadEventData::SendAsPageLoadDomainEvent() {
 
   // The etld events must be sent by themselves for privacy preserving
   // reasons.
-  NS_SUCCEEDED(NS_DispatchToMainThreadQueue(
+  (void)NS_DispatchToMainThreadQueue(
       NS_NewRunnableFunction("PageloadBaseDomainPingIdleTask",
                              [] {
                                mozilla::glean_pings::PageloadBaseDomain.Submit(
                                    "pageload"_ns);
                              }),
-      EventQueuePriority::Idle));
+      EventQueuePriority::Idle);
 }
 
 }  // namespace mozilla::performance::pageload_event
