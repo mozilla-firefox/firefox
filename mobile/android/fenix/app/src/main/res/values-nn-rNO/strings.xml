@@ -188,6 +188,10 @@
   <string name="customize_menu_cannot_hide_section">Kan ikkje skjule denne seksjonen</string>
   <!-- Title of the screen where the user chooses which items of a menu section are shown in the menu and in which order. -->
   <string name="edit_menu_items">Rediger menyelement</string>
+  <!-- Alert message shown in the "Edit menu items" screen when the user tries to move the Extensions item inside the "More" section, which is not supported. For "Extensions" use the term in browser_menu_extensions and for "More" use the term in browser_menu_more_settings, for consistency. -->
+  <string name="edit_menu_items_extensions_cannot_be_moved_into_more">Utvidingar kan ikkje flyttast til «Meir»</string>
+  <!-- Alert message shown in the "Edit menu items" screen when the user tries to hide the last item shown in a menu section, which would leave the section empty. -->
+  <string name="edit_menu_items_section_cannot_be_empty">Seksjonen kan ikkje vere tom</string>
   <!-- Customize menu screen - Accessibility description - name of the menu section that groups the Back, Forward, Share and Refresh buttons. Read aloud after "Section", followed by the button names ("Section “Page controls”: Back, Forward, Share, Refresh"). -->
   <string name="browser_menu_section_page_controls">Sidekontrollar</string>
   <!-- Customize menu screen - Accessibility description - name of the menu section that groups the page tools (Bookmark page, Find in page, Desktop site, Extensions, etc.). Read aloud after "Section", followed by the tool names ("Section “Tools”: Bookmark page, Find in page…"). -->
@@ -299,6 +303,10 @@
   <string name="browser_close_main_menu_handlebar_content_description">Lat att meny</string>
   <!-- Content description (not visible, used by screen readers, etc.) for the heading of the menu opened from the customize menu screen to preview pending changes. It is read before the menu items. The items are shown for preview only and do nothing when tapped. -->
   <string name="browser_menu_preview_heading_content_description">Førehandsvisning av menyen. Element kan ikkje aktiverast her.</string>
+  <!-- Content description (not visible, for screen readers etc.) for the handle that can be dragged or double-tapped to close the custom menu preview panel. -->
+  <string name="browser_close_custom_menu_preview_handlebar_content_description">Lat att førehandsvisninga av den tilpassa menyen</string>
+  <!-- Content description (not visible, for screen readers etc.) for the handle that can be dragged or double-tapped to close the browser options panel. This options panel is displayed in simplified versions of the browser only (known as "custom tabs") and is equivalent to the main menu in the regular browser. -->
+  <string name="browser_custom_tab_menu_handlebar_content_description_2">Lat att nettleseralternativ</string>
   <!-- Content description (not visible, for screen readers etc.) for bottom sheet handlebar custom tab menu. -->
   <string name="browser_custom_tab_menu_handlebar_content_description">Lat att menyen tilpassa faner</string>
   <!-- URL bar indicator shown on a cached version of the website, when the tab is reloading, but the content is not live yet -->

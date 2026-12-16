@@ -184,6 +184,32 @@
     Label for popup button that appears when long-pressing the main menu. Tapping it allows the user to customize the main menu layout.
   -->
   <string name="customize_menu">Tuỳ chỉnh menu</string>
+  <!-- Alert message shown in the "Customize menu" screen when the user tries to hide a menu section which cannot be hidden. -->
+  <string name="customize_menu_cannot_hide_section">Không thể ẩn phần này</string>
+  <!-- Title of the screen where the user chooses which items of a menu section are shown in the menu and in which order. -->
+  <string name="edit_menu_items">Chỉnh sửa các mục menu</string>
+  <!-- Alert message shown in the "Edit menu items" screen when the user tries to move the Extensions item inside the "More" section, which is not supported. For "Extensions" use the term in browser_menu_extensions and for "More" use the term in browser_menu_more_settings, for consistency. -->
+  <string name="edit_menu_items_extensions_cannot_be_moved_into_more">Không thể di chuyển tiện ích mở rộng vào mục “Thêm”</string>
+  <!-- Alert message shown in the "Edit menu items" screen when the user tries to hide the last item shown in a menu section, which would leave the section empty. -->
+  <string name="edit_menu_items_section_cannot_be_empty">Phần này không được để trống</string>
+  <!-- Customize menu screen - Accessibility description - name of the menu section that groups the Back, Forward, Share and Refresh buttons. Read aloud after "Section", followed by the button names ("Section “Page controls”: Back, Forward, Share, Refresh"). -->
+  <string name="browser_menu_section_page_controls">Điều khiển trang</string>
+  <!-- Customize menu screen - Accessibility description - name of the menu section that groups the page tools (Bookmark page, Find in page, Desktop site, Extensions, etc.). Read aloud after "Section", followed by the tool names ("Section “Tools”: Bookmark page, Find in page…"). -->
+  <string name="browser_menu_section_tools">Công cụ</string>
+  <!-- Customize menu screen - Accessibility description - name of the menu section that groups the History, Bookmarks, Downloads and Passwords items. Read aloud after "Section", followed by the item names ("Section “Library”: History, Bookmarks, Downloads, Passwords"). -->
+  <string name="browser_menu_section_library">Thư viện</string>
+  <!-- Customize menu screen - Accessibility description - name of the menu section that groups the Sign in and Settings items. Read aloud after "Section", followed by the item names ("Section “Accounts and settings”: Sign in, Settings"). -->
+  <string name="browser_menu_section_accounts_and_settings">Tài khoản và cài đặt</string>
+  <!-- Customize menu screen - Accessibility description - name of the menu section that groups the New tab and New private tab actions. Read aloud after "Section", followed by the action names ("Section “New tab”: New tab, New private tab"). -->
+  <string name="browser_menu_section_new_tab">Thẻ mới</string>
+  <!-- Title of the dialog shown when resetting the menu to its default layout (removing all user customizations) -->
+  <string name="menu_customize_reset_dialog_title">Đặt lại về menu mặc định?</string>
+  <!-- Message of the dialog shown when resetting the menu to its default layout (removing all user customizations) -->
+  <string name="menu_customize_reset_dialog_message">Điều này sẽ đặt lại mọi tuỳ chỉnh và không thể hoàn tác.</string>
+  <!-- Primary button on the menu reset dialog. Tapping it removes all user customizations. -->
+  <string name="menu_customize_reset_dialog_reset">Đặt lại</string>
+  <!-- Secondary button on the menu reset dialog. Tapping it cancels the reset process and preserves all user-made customizations. -->
+  <string name="menu_customize_reset_dialog_cancel">Huỷ bỏ</string>
   <!-- Content description (not visible, for screen readers etc.): Navigate backward (browsing history) -->
   <string name="browser_menu_back">Quay lại</string>
   <!-- Content description (not visible, for screen readers etc.): Navigate forward (browsing history) -->
@@ -267,10 +293,20 @@
   <string name="browser_menu_syncing_paused_caption">Đã tạm dừng đồng bộ hóa</string>
   <!-- Browser menu caption label for an authenticated user -->
   <string name="browser_menu_signed_in_caption">Quản lý những gì bạn sao lưu và đồng bộ hóa</string>
+  <!-- Browser menu: status label for an authenticated user who has turned on sync on this device -->
+  <string name="browser_menu_sync_on_caption">Đồng bộ hoá đang bật</string>
+  <!-- Browser menu: status label for an authenticated user who has turned off sync on this device -->
+  <string name="browser_menu_sync_off_caption">Đồng bộ hoá đã bị tắt</string>
   <!-- Browser menu label that navigates to the Password screen -->
   <string name="browser_menu_passwords">Mật khẩu</string>
   <!-- Content description (not visible, for screen readers etc.) for the handle used to drag the main menu at the bottom of the screen. -->
   <string name="browser_close_main_menu_handlebar_content_description">Đóng menu</string>
+  <!-- Content description (not visible, used by screen readers, etc.) for the heading of the menu opened from the customize menu screen to preview pending changes. It is read before the menu items. The items are shown for preview only and do nothing when tapped. -->
+  <string name="browser_menu_preview_heading_content_description">Xem trước menu. Không thể kích hoạt các mục ở đây.</string>
+  <!-- Content description (not visible, for screen readers etc.) for the handle that can be dragged or double-tapped to close the custom menu preview panel. -->
+  <string name="browser_close_custom_menu_preview_handlebar_content_description">Đóng xem trước menu tuỳ chỉnh</string>
+  <!-- Content description (not visible, for screen readers etc.) for the handle that can be dragged or double-tapped to close the browser options panel. This options panel is displayed in simplified versions of the browser only (known as "custom tabs") and is equivalent to the main menu in the regular browser. -->
+  <string name="browser_custom_tab_menu_handlebar_content_description_2">Đóng tuỳ chọn trình duyệt</string>
   <!-- Content description (not visible, for screen readers etc.) for bottom sheet handlebar custom tab menu. -->
   <string name="browser_custom_tab_menu_handlebar_content_description">Đóng bảng menu thẻ tuỳ chỉnh</string>
   <!-- URL bar indicator shown on a cached version of the website, when the tab is reloading, but the content is not live yet -->
@@ -293,6 +329,8 @@
   <string name="browser_menu_webcompat_reporter_2">Báo cáo trang web bị hỏng</string>
   <!-- Browser menu label for adding a tab to a tab group -->
   <string name="browser_menu_add_to_tab_group">Thêm vào nhóm</string>
+  <!-- Browser menu label for moving a tab to a tab group -->
+  <string name="browser_menu_move_to_tab_group">Chuyển vào nhóm</string>
   <!-- Browser menu label that is displayed when the current page has been translated by the translation feature. -->
   <string name="browser_menu_translated">Đã dịch</string>
   <!-- Browser menu label for the print feature -->
@@ -309,6 +347,14 @@
   <string name="browser_menu_default_banner_title">Đặt %1$s làm trình duyệt mặc định của bạn</string>
   <!-- Label text within the set as default banner -->
   <string name="browser_menu_default_banner_subtitle_2">Nhanh chóng, riêng tư, dành riêng cho bạn.</string>
+  <!-- Button in the banner prompting the user to set Firefox as their default browser (tapping it sets the app as default browser on the device) -->
+  <string name="browser_menu_default_banner_button">Đặt làm mặc định</string>
+  <!-- Title text in a banner displayed within the menu to promote the customize menu feature. -->
+  <string name="browser_menu_customize_banner_title">Một menu phù hợp với bạn</string>
+  <!-- Subtext in a banner within the menu to promote the customize menu feature. -->
+  <string name="browser_menu_customize_banner_subtitle">Thay đổi thứ tự sắp xếp, hoặc ẩn đi những thứ bạn không dùng đến.</string>
+  <!-- Label of the button in a banner within the menu to promote the customize menu feature. Tapping it opens the screen where the user can customize the menu. -->
+  <string name="browser_menu_customize_banner_button">Tuỳ chỉnh menu</string>
   <!--
     Extensions management fragment
 
@@ -321,6 +367,10 @@
     Content description for the translate page toolbar button that opens the translations dialog when no translation has occurred.
   -->
   <string name="browser_toolbar_translate">Dịch trang</string>
+  <!-- Accessibility description for the toolbar button displayed when the page the user is on has a video that can be opened in a picture-in-picture window -->
+  <string name="browser_toolbar_picture_in_picture">Hình trong hình</string>
+  <!-- Accessibility description for the toolbar button displayed while the current page's video is playing in a picture-in-picture window. Tapping the button closes that window. -->
+  <string name="browser_toolbar_picture_in_picture_close">Đóng hình trong hình</string>
   <!-- CFR description for the browser toolbar describing the "Shake to summarize feature" -->
   <string name="browser_toolbar_summarize_cfr_description">Lắc thiết bị của bạn để tóm tắt trang này trong vài giây. ⚡️</string>
   <!--
@@ -578,6 +628,14 @@
   <string name="nova_onboarding_sync_subtitle">Truy cập nhanh chóng dấu trang, mật khẩu và nhiều thông tin khác trên mọi thiết bị. Dữ liệu cá nhân của bạn luôn được bảo mật nhờ mã hóa.</string>
   <!-- Sync onboarding button. -->
   <string name="nova_onboarding_sync_button">Bắt đầu đồng bộ hóa</string>
+  <!-- Title of onboarding pairing card. Displayed when installing Firefox for Android by using a pairing link from Firefox for Desktop. "Scan" refers to scanning the QR code displayed on the computer. -->
+  <string name="nova_onboarding_sync_pairing_title">Quét để hoàn tất quá trình ghép nối với máy tính của bạn</string>
+  <!-- Body of the onboarding pairing card. Provides troubleshooting instructions when the QR code is not being displayed on the pairing computer. The "firefox.com/pair" URL should not be translated or edited. Bold tags should be preserved. -->
+  <string name="nova_onboarding_sync_pairing_body"><![CDATA[Không có mã QR? Hãy truy cập <b>firefox.com/pair</b> trên máy tính của bạn.]]></string>
+  <!-- Primary button of the onboarding pairing card. Opens the camera to scan the pairing QR code. -->
+  <string name="nova_onboarding_sync_pairing_scan_button">Quét mã ghép nối</string>
+  <!-- Secondary button of the onboarding pairing card. Opens the Mozilla account sign-in page. -->
+  <string name="nova_onboarding_sync_pairing_email_button">Đăng nhập bằng email</string>
   <!-- Marketing onboarding title. -->
   <string name="nova_onboarding_marketing_title">Giúp chúng tôi xây dựng internet tốt hơn</string>
   <!--
@@ -994,6 +1052,8 @@
   <string name="browser_menu_customize_homepage">Tùy chỉnh trang chủ</string>
   <!-- Title for the customize home screen section with sponsored shortcuts. -->
   <string name="customize_toggle_contile">Các lối tắt được tài trợ</string>
+  <!-- Label for the Customize Home preference toggle that shows or hides the Wrexham widget on the homepage. The widget shows matches and scores for the Wrexham AFC football club, which is a football club from Wrexham, Wales. “Wrexham AFC” is the club’s name. Use the name the club is known by in your language, if it has one: in Welsh, “CPD Wrecsam”. -->
+  <string name="customize_toggle_wrexham_widget">Widget Wrexham</string>
   <!--
     Wallpapers
 
@@ -1130,6 +1190,16 @@
   <string name="preferences_manage_account_summary">Thay đổi mật khẩu, quản lý việc thu thập dữ liệu hoặc xóa tài khoản của bạn</string>
   <!-- Preference for triggering sync -->
   <string name="preferences_sync_now">Đồng bộ ngay</string>
+  <!-- Sync preferences - Title of the error message displayed if syncing fails -->
+  <string name="account_sync_error_title">Không thể đồng bộ hoá dữ liệu của bạn</string>
+  <!-- Sync preferences - Title of the error message displayed if syncing fails because the user needs to re-authenticate -->
+  <string name="account_error_title">Có vấn đề với tài khoản. Vui lòng đăng nhập lại để tiếp tục đồng bộ hoá.</string>
+  <!-- Sync preferences - Body of the sync error message. %1$s is the date of the last successful sync. -->
+  <string name="account_error_last_sync">Đồng bộ hoá lần cuối: %1$s</string>
+  <!-- Sync preferences - Body of the sync error message. Displayed after "Last sync:" (account_error_last_sync) instead of a date, when the account has never successfully synced in the past. -->
+  <string name="account_error_never_synced">không bao giờ</string>
+  <!-- Sync preferences - Link button in the sync error message. Clicking it retries syncing. -->
+  <string name="account_sync_error_retry">Thử lại</string>
   <!-- Preference category for sync -->
   <string name="preferences_sync_category">Chọn những gì để đồng bộ hóa</string>
   <!-- Preference category for sync controls -->
@@ -1138,6 +1208,8 @@
   <string name="preferences_enable_sync_title">Đồng bộ hoá thiết bị này</string>
   <!-- Preference summary for the toggle that turns sync on or off for the device, shown when sync is on. -->
   <string name="preferences_enable_sync_summary_sync_enabled">Dữ liệu của bạn đã được sao lưu và có sẵn trên các thiết bị đã được đồng bộ hoá.</string>
+  <!-- Preference summary for the toggle that turns sync on or off for the device, shown when sync is off. It explains where synced data comes from. -->
+  <string name="preferences_enable_sync_summary_sync_disabled_2">Sử dụng dữ liệu đã lưu trong tài khoản của bạn.</string>
   <!-- Summary for the sync preference category. -->
   <string name="preferences_sync_category_summary">Quản lý những gì được đồng bộ hóa trên tất cả các thiết bị được kết nối của bạn</string>
   <!-- Summary for the sync preference category, when user has disabled all synchronisation items. -->
@@ -1654,6 +1726,8 @@
   <string name="add_to_new_tab_group_content_description">Thêm vào nhóm thẻ mới</string>
   <!-- Label for adding to a new tab group. -->
   <string name="add_to_new_tab_group_title">Nhóm thẻ mới</string>
+  <!-- Label to add a link in a new tab inside a tab group. -->
+  <string name="contextmenu_open_in_tab_group">Mở trong nhóm thẻ</string>
   <plurals name="tab_group_tabs_count_subtitle">
     <!--
       Subtitle for the number of tabs in a tab group.
@@ -1693,6 +1767,14 @@
   <string name="close_tab_and_delete_group_confirmation_dialog_confirm">Xoá nhóm</string>
   <!-- Text shown on the cancel button in the Close last tab and delete tab group confirmation dialog. -->
   <string name="close_tab_and_delete_group_confirmation_dialog_cancel">Huỷ bỏ</string>
+  <!-- Title of the confirmation dialog shown when moving the last tab out of a group will delete the group. %s is the group name, which defaults to a value such as "Group 1" but can be edited by the user to contain arbitrary text. -->
+  <string name="move_last_tab_and_delete_group_confirmation_dialog_title">Di chuyển thẻ cuối cùng từ %s?</string>
+  <!-- Body of the confirmation dialog shown when moving the last tab out of a group will delete the group. %1$s is the destination group name. %2$s is the source group name that will be deleted. Both names default to values such as "Group 1" but can be edited by the user to contain arbitrary text. -->
+  <string name="move_last_tab_and_delete_group_confirmation_dialog_body">Thẻ này sẽ được chuyển đến %1$s. %2$s sẽ bị xóa vì không còn thẻ nào.</string>
+  <!-- Text shown on the confirm button for the confirmation dialog shown when moving the last tab out of a group will delete the group. -->
+  <string name="move_last_tab_and_delete_group_confirmation_dialog_confirm">Di chuyển thẻ</string>
+  <!-- Text shown on the cancel button for the confirmation dialog shown when moving the last tab out of a group will delete the group. -->
+  <string name="move_last_tab_and_delete_group_confirmation_dialog_cancel">Huỷ bỏ</string>
   <!-- Content description for the three dot button next to a tab group" -->
   <string name="tab_group_three_dot_button_content_description">Tùy chọn khác</string>
   <!--
@@ -1700,6 +1782,8 @@
     when tapped, tabs are displayed in an expanded grid or list view, taking up the full screen.
   -->
   <string name="tab_groups_strip_expand_group_content_description">Mở rộng để hiển thị các thẻ ở chế độ toàn màn hình</string>
+  <!-- Content description (not visible, for screen readers etc.) for a tab's icon in the tab bar (which lists all the open tabs in the group). Tapping it switches to the corresponding tab. %1$s is the page title, or its URL when the page has no title (e.g. for the homepage, it would read "Homepage tab"). -->
+  <string name="tab_groups_strip_tab_content_description">Thẻ %1$s</string>
   <!-- Text shown on the edit button for a tab group on the three dot menu -->
   <string name="tab_group_three_dot_menu_edit">Chỉnh sửa</string>
   <!-- Text shown on the ungroup button for a tab group on the three dot menu -->
@@ -2062,15 +2146,21 @@
   <string name="unsubmitted_crash_dialog_negative_button_2">ĐÓNG</string>
   <!-- Unsubmitted crash dialog negative button to never be asked for the submission -->
   <string name="unsubmitted_crash_requested_by_devs_dialog_never_button">Đừng hiển thị lại điều này</string>
+  <!-- Unsubmitted crash dialog negative button to never be asked for the submission, displayed in all capital letters. -->
+  <string name="unsubmitted_crash_requested_by_devs_dialog_never_button_2">KHÔNG BAO GIỜ HỎI LẠI</string>
   <!-- Unsubmitted crash dialog positive button to submit crash report -->
   <string name="unsubmitted_crash_dialog_positive_button_2">GỬI</string>
   <!-- Unsubmitted crash dialog positive button to submit crash report -->
   <string name="unsubmitted_crash_dialog_positive_button">Gửi báo cáo sự cố</string>
+  <!-- Unsubmitted crash dialog positive button to submit crash report, displayed in all capital letters. -->
+  <string name="unsubmitted_crash_dialog_positive_button_3">GỬI BÁO CÁO SỰ CỐ</string>
   <!-- Body text for crash report dialog. %s is the link text in the annotated string (ie. "Learn More") -->
   <string name="unsubmitted_crash_dialog_body">Báo cáo sự cố giúp chúng tôi chẩn đoán và khắc phục sự cố với trình duyệt. Báo cáo có thể bao gồm dữ liệu cá nhân hoặc dữ liệu nhạy cảm. %s</string>
   <string name="unsubmitted_crash_dialog_learn_more">Tìm hiểu thêm</string>
   <!-- Unsubmitted crash dialog button to open a web page with more details on the feature and privacy policy -->
   <string name="unsubmitted_crash_requested_by_devs_learn_more">Tìm hiểu thêm</string>
+  <!-- Unsubmitted crash dialog button to open a web page with more details on the feature and privacy policy, displayed in all capital letters. -->
+  <string name="unsubmitted_crash_requested_by_devs_learn_more_2">TÌM HIỂU THÊM</string>
   <!--
     Bookmarks
 
@@ -2502,6 +2592,12 @@
   <string name="snackbar_private_tab_closed">Đã đóng thẻ riêng tư</string>
   <!-- Text shown in snackbar to undo deleting a tab, top site or collection -->
   <string name="snackbar_deleted_undo">HOÀN TÁC</string>
+  <!-- Confirmation message displayed when user adds a page to a tab group. %1$s is the tab group's name. -->
+  <string name="snackbar_tab_added_to_group">Đã thêm vào %1$s</string>
+  <!-- Confirmation message displayed when user moves a page from one tab group to another. %1$s is the tab group's name. -->
+  <string name="snackbar_tab_moved_to_group">Đã di chuyển đến %1$s</string>
+  <!-- Button text displayed with a confirmation message when the user adds or moves a page to a tab group. Tapping it displays the tab group. -->
+  <string name="snackbar_action_view">Xem</string>
   <!--
     QR code scanner prompt which appears after scanning a code, but before navigating to it
     %1$s is the name of the app (for example "Firefox"), %2$s is the URL or text scanned
@@ -2991,6 +3087,8 @@
   <string name="saved_login_hide_password">Ẩn mật khẩu</string>
   <!-- Message displayed in biometric prompt displayed for authentication before allowing users to view their passwords -->
   <string name="logins_biometric_prompt_message_2">Mở khóa để xem mật khẩu đã lưu của bạn</string>
+  <!-- Message displayed in the authentication prompt shown, asking the user to unlock the device in order to use autofill with saved passwords. -->
+  <string name="logins_biometric_prompt_autofill_message">Mở khoá để sử dụng mật khẩu đã lưu</string>
   <!-- Button for unlocking logins on the biometric lock screen -->
   <string name="logins_biometric_unlock_button">Mở khóa</string>
   <!-- Button for leaving logins on the biometric lock screen -->
@@ -3058,6 +3156,28 @@
   <!-- Label for the monthly data allowance section on the browser VPN settings screen -->
   <string name="ip_protection_data_limit_label">Giới hạn dữ liệu hàng tháng</string>
   <!--
+    Title for the VPN data reset upsell card that is shown when a user is using VPN without a Firefox account and their data gets refreshed.
+    %1$s is the data limit in gigabytes that they are allowed to use without an account (e.g 50)
+  -->
+  <string name="ip_protection_settings_message_gpi_reset_upsell_title">%1$s GB của VPN, đã được làm mới và sẵn sàng sử dụng</string>
+  <!-- Message for the VPN data reset upsell card that is shown when a user is using VPN without a Firefox account, and their data gets refreshed. -->
+  <string name="ip_protection_settings_message_gpi_reset_upsell_message">Hãy bật VPN để tăng cường bảo mật, hoàn toàn miễn phí mỗi tháng.</string>
+  <!-- Accessibility description for the button that closes promotional banners or messages on the VPN settings screen (without triggering any effect) -->
+  <string name="ip_protection_settings_message_dismiss">Bỏ qua</string>
+  <!--
+    Title for the VPN sign-in upsell message.
+    %1$s is the VPN data limit in gigabytes after signing in (for example, 50).
+  -->
+  <string name="ip_protection_settings_message_gpi_upsell_title">Tăng giới hạn dữ liệu VPN của bạn thành %1$s GB</string>
+  <!-- Action label for the VPN sign-in upsell message. -->
+  <string name="ip_protection_settings_message_gpi_upsell_action">Đăng nhập</string>
+  <!--
+    Data usage shown on the browser VPN settings screen.
+    %1$.1f is the data remaining in GB (for example "8.3"). The remaining amount and its unit are shown in bold; keep the <b> and </b> tags around them
+    %2$.1f is the total monthly allowance in GB (for example "50.0").
+  -->
+  <string name="ip_protection_data_limit_value_styled"><![CDATA[<b>%1$.1f GB</b> of %2$.1f GB còn lại]]></string>
+  <!--
     Data usage shown on the browser VPN settings screen.
     %1$.1f is the data remaining in GB (for example "8.3").
     %2$.1f is the total monthly allowance in GB (for example "50.0").
@@ -3082,6 +3202,8 @@
   <string name="ip_protection_menu_paused">Đã tạm dừng</string>
   <!-- Badge label shown in the menu item when the browser VPN has an error -->
   <string name="ip_protection_menu_error">Lỗi</string>
+  <!-- Badge label shown in the VPN menu item when the user is eligible for the feature but needs to authenticate / authorize to enable it. Tapping the badge opens the VPN settings screen. -->
+  <string name="ip_protection_menu_try_vpn_cta_2">Thử ngay</string>
   <!-- Badge label shown in the VPN menu item when the user is eligible for the feature but needs to authenticate / authorize to enable it -->
   <string name="ip_protection_menu_try_vpn_cta">Dùng thử miễn phí</string>
   <!-- Content description for the chevron button that opens the browser VPN settings screen -->
@@ -3124,6 +3246,13 @@
     %2$s is a link using ip_protection_onboarding_body_link_promo (“Learn more”) as text. It links to a support article about VPN on Firefox.
   -->
   <string name="ip_protection_onboarding_body_promo">Bật tính năng này để duyệt web riêng tư và khó bị theo dõi hơn. Thử ngay để có băng thông không giới hạn đến hết %1$s. %2$s</string>
+  <!--
+    The body of the VPN onboarding card when the user qualifies for using VPN without signing in to a Mozilla account
+    %1$d is the amount of free data in GB available without signing in (for example "5").
+    %2$d is the amount of data in GB available after signing in (for example "50").
+    %3$s is a link using ip_protection_onboarding_body_link_promo (“Learn more”) as text. It links to a support article about VPN on Firefox.
+  -->
+  <string name="ip_protection_onboarding_body_no_fxa">Hãy bật tính năng này để duyệt web riêng tư hơn và khó bị theo dõi hơn. Dùng thử với %1$d GB băng thông miễn phí, hoặc đăng ký để nhận %2$d GB. %3$s</string>
   <!-- Used as text for a link in ip_protection_onboarding_body. Make sure to adapt capitalization if the link is in the middle of the sentence. -->
   <string name="ip_protection_onboarding_body_link_promo">Tìm hiểu thêm</string>
   <!-- Label for the dismiss button on the onboarding bottom sheet. -->
@@ -3183,6 +3312,10 @@
   <string name="preferences_credit_cards_save_and_autofill_cards_2">Lưu và điền phương thức thanh toán</string>
   <!-- Preference summary for saving and autofilling payment method data. %s is the name of the app (for example "Firefox"). -->
   <string name="preferences_credit_cards_save_and_autofill_cards_summary_2">%s mã hóa tất cả các phương thức thanh toán bạn lưu</string>
+  <!-- Preference for saving the security codes of credit cards. -->
+  <string name="preferences_credit_cards_save_security_codes">Lưu mã bảo mật</string>
+  <!-- Preference summary for saving the security codes of credit cards. %s is the name of the app (for example "Firefox"). -->
+  <string name="preferences_credit_cards_save_security_codes_summary">%s mã hóa số thẻ và mã bảo mật của bạn để thanh toán nhanh hơn sau này</string>
   <!-- Preference option for syncing credit cards across devices. This is displayed when the user is not signed into sync -->
   <string name="preferences_credit_cards_sync_cards_across_devices">Đồng bộ thông tin thẻ tín dụng trên các thiết bị</string>
   <!-- Preference option for syncing credit cards across devices. This is displayed when the user is signed into sync -->
@@ -3219,6 +3352,8 @@
   <string name="credit_cards_expiration_date_year">Năm hết hạn</string>
   <!-- The header for the name on the credit card -->
   <string name="credit_cards_name_on_card">Tên trên thẻ</string>
+  <!-- The header for the optional security code of a credit card. CVV is the abbreviation of the card security code. -->
+  <string name="credit_cards_cvv_optional">CVV (không bắt buộc)</string>
   <!-- The text for the "Delete card" menu item for deleting a credit card -->
   <string name="credit_cards_menu_delete_card">Xóa thẻ</string>
   <!-- The text for the "Delete card" button for deleting a credit card -->
@@ -3235,10 +3370,16 @@
   <string name="credit_cards_cancel_button">Hủy bỏ</string>
   <!-- Title of the "Saved cards" screen -->
   <string name="credit_cards_saved_cards">Thẻ tín dụng đã lưu</string>
+  <!-- Text in the saved cards list that indicates the security code for a credit card is being stored -->
+  <string name="credit_cards_cvv_saved">Đã lưu CVV</string>
   <!-- Error message for card number validation -->
   <string name="credit_cards_number_validation_error_message_2">Nhập số thẻ hợp lệ</string>
   <!-- Error message for card name on card validation -->
   <string name="credit_cards_name_on_card_validation_error_message_2">Thêm tên</string>
+  <!-- Error message for a credit card security code that does not meet the 3-digit length requirement. -->
+  <string name="credit_cards_cvv_validation_error_message">Mã bảo mật phải gồm 3 chữ số</string>
+  <!-- Error message for a credit card security code that does not meet the 4-digit length requirement (used for American Express cards only) -->
+  <string name="credit_cards_cvv_amex_validation_error_message">Mã bảo mật American Express phải gồm 4 chữ số</string>
   <!-- Message displayed in biometric prompt displayed for authentication before allowing users to view their saved credit cards -->
   <string name="credit_cards_biometric_prompt_message">Mở khóa để xem các thẻ tín dụng đã lưu của bạn</string>
   <!-- Title of warning dialog if users have no device authentication set up -->
@@ -3478,6 +3619,8 @@
   <string name="homepage_shortcuts_popular_sites">Trang web phổ biến</string>
   <!-- Label for the preference to show the shortcuts for the most visited top sites on the homepage -->
   <string name="top_sites_toggle_top_recent_sites_4">Lối tắt</string>
+  <!-- Label for the preference to show frequently visited sites as shortcuts on the browser homepage -->
+  <string name="top_sites_toggle_frequently_visited_sites">Trang web thường xuyên truy cập</string>
   <!-- Title text displayed in the rename top site dialog. -->
   <string name="top_sites_rename_dialog_title">Tên</string>
   <!-- Hint for renaming title of a shortcut -->
@@ -3652,6 +3795,12 @@
     %1$s is the size in kilobytes or megabytes of the language file.
   -->
   <string name="translations_download_language_file_dialog_title">Tải xuống ngôn ngữ ở chế độ tiết kiệm dữ liệu (%1$s)?</string>
+  <!--
+    Translations options dialog
+
+    Title of the translation options dialog that allows a user to set their translation preferences for the site the user is currently on.
+  -->
+  <string name="translation_option_bottom_sheet_title_heading2">Tùy chọn dịch</string>
   <!--
     Translations options dialog
 
@@ -3891,6 +4040,8 @@
   <string name="certificate_details_panel_secure_connection_title">Kết nối an toàn</string>
   <!-- Certificate panel - Label for the organization, locality and country the website's certificate was issued to -->
   <string name="certificate_details_panel_issued_to_label">Chứng chỉ được cấp cho:</string>
+  <!-- Certificate panel - Label for the name of the certificate authority that verified and issued the website's certificate -->
+  <string name="certificate_details_panel_verified_by_label">Xác minh bởi:</string>
   <!-- Certificate panel - Content description (not visible, for screen readers etc.) for the EU trust mark logo, shown when the website's certificate is a Qualified Website Authentication Certificate (QWAC) as specified in EU Regulation 2024/1183 -->
   <string name="certificate_details_panel_eu_trust_mark_content_description">Dấu chứng nhận tin cậy của EU</string>
   <plurals name="trackers_blocked_panel_total_num_trackers_blocked_2">
@@ -3953,6 +4104,8 @@
   <string name="clear_site_data_dialog_negative_button_text">Hủy bỏ</string>
   <!-- Text for the connection security panel when the site is secure. -->
   <string name="connection_security_panel_secure">Kết nối an toàn</string>
+  <!-- Action description (not visible, for screen readers etc.) for the “Secure connection” link in the protection panel header, which opens a page showing the website's certificate details. Screen readers announce it after “Double tap to” -->
+  <string name="connection_security_panel_view_certificate_details">xem chi tiết chứng chỉ</string>
   <!-- Text for the connection security panel when the site is not secure. -->
   <string name="connection_security_panel_not_secure">Kết nối không an toàn</string>
   <!-- Text for the connection security panel when accessed from local PDF. -->
@@ -4451,6 +4604,12 @@
   <string name="terms_of_use_prompt_body_line_two_alternative" tools:ignore="UnusedResources">Bạn có thể tìm hiểu thêm %1$s.</string>
   <!-- Link text for terms_of_use_prompt_body_line_two_alternative that links to a site with more information about the Terms of Use -->
   <string name="terms_of_use_prompt_body_line_two_alternative_link" tools:ignore="UnusedResources">tại đây</string>
+  <!--
+    Sports widget
+
+    Name of the football club shown in the Wrexham widget header, the Wrexham wallpapers section title and the title of shared match pages. Wrexham AFC is a football club from Wrexham, Wales. “Wrexham AFC” is the club’s name. Use the name the club is known by in your language, if it has one: in Welsh, “CPD Wrecsam”.
+  -->
+  <string name="wrexham_afc_team_name">Wrexham AFC</string>
   <!-- Label shown on the sports widget scoreboard when a match is currently being played live. -->
   <string name="wrex_widget_match_live">TRỰC TIẾP</string>
   <!-- Label shown on the sports widget match status badge when the start of a match has been delayed. -->
@@ -4459,8 +4618,12 @@
   <string name="wrex_widget_match_suspended">Đã tạm dừng</string>
   <!-- Label shown on the sports widget match status badge when a match has been postponed to a later date. -->
   <string name="wrex_widget_match_postponed">Đã hoãn lại</string>
+  <!-- Label shown on the sports widget match status badge when a match has been canceled. -->
+  <string name="wrex_widget_match_canceled">Đã huỷ</string>
   <!-- Sports widget action label to refresh match data after an error. -->
   <string name="wrex_widget_error_refresh">Làm mới</string>
+  <!-- Sports widget menu item that opens the team's matches and results page. -->
+  <string name="wrex_widget_matches_and_results">Các trận đấu và kết quả</string>
   <!-- Sports widget menu item to view the team's match results. -->
   <string name="wrex_widget_results">Kết quả</string>
   <!-- Sports widget menu item to view the league standings table. -->
@@ -4469,6 +4632,10 @@
   <string name="wrex_widget_wallpapers">Hình nền</string>
   <!-- Sports widget menu item to remove the widget from the homepage. -->
   <string name="wrex_widget_remove_widget">Xoá widget</string>
+  <!-- Label shown on sports widget button to open the full calendar on the league webpage. -->
+  <string name="wrex_widget_full_calendar">Lịch đầy đủ</string>
+  <!-- Title used when sharing the team's matches page from the sports widget. %1$s is the app name (for example, "Firefox") and %2$s is the team name (for example, "Wrexham AFC"). -->
+  <string name="wrex_widget_share_title">%1$s - %2$s</string>
   <!-- Sports widget match status label shown at full-time (abbreviated) - indicates the match has ended, after regulation and extra time have been played -->
   <string name="wrex_widget_match_full_time_short">Hết giờ</string>
   <!-- Sports widget match status label shown during half-time of a match. -->
@@ -4592,6 +4759,12 @@
   <string name="lens_opt_out_description">Chọn một hình ảnh hoặc sử dụng máy ảnh của bạn để tìm kiếm kết quả với Google Ống kính.</string>
   <!-- Text of the link in the first-run Google Lens bottom sheet that opens the Search settings page -->
   <string name="lens_opt_out_settings_link">Cài đặt Google Ống kính</string>
+  <!-- Button in Google Lens panel (first run). Tapping it confirms the user wants to proceed with Google Lens, which closes the panel and opens the camera app on the device. -->
+  <string name="lens_opt_out_try_google_lens_button">Thử Google Ống kính</string>
+  <!-- Button in the Google Lens panel (first run). Tapping it dismisses the Google Lens panel and opens the QR code scanner instead. -->
+  <string name="lens_opt_out_scan_qr_code_button">Quét mã QR</string>
+  <!-- Button in Google Lens panel (first run). Indicates the user wants to access the QR code scanner as the default option, instead of Google Lens. Tapping it dismisses the panel, turns Google Lens off for the user, and opens the QR code scanner (the QR scanner will open by default in future runs). -->
+  <string name="lens_opt_out_always_use_qr_scanner_button">Luôn sử dụng máy quét mã QR</string>
   <!-- Button in the first-run Google Lens bottom sheet that dismisses it and starts the camera -->
   <string name="lens_opt_out_try_it_now_button">Thử ngay bây giờ</string>
   <!-- Button in the first-run Google Lens bottom sheet that leaves Google Lens without using it -->

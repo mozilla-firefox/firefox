@@ -306,6 +306,8 @@
   <string name="search_add_error_duplicate_name">Μια εγκατεστημένη μηχανή αναζήτησης χρησιμοποιεί ήδη αυτό το όνομα.</string>
   <string name="search_add_error_empty_search">Εισαγάγετε τον όρο αναζήτησης</string>
   <string name="search_add_error_format">Ελέγξτε αν ο όρος αναζήτησης ταιριάζει με τη μορφή του παραδείγματος</string>
+  <!-- Preference category for Accessibility settings -->
+  <string name="preference_category_accessibility">Προσβασιμότητα</string>
   <!--
     Content description (not visible, for screen readers etc.): Clicking on the website overlay
     while in typing mode will dismiss and go back to the browser. This text will be read when the
