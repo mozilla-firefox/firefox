@@ -408,8 +408,7 @@ void SharedSubResourceCache<Traits, Derived>::CancelPendingLoadsForLoader(
         current = current->mNext;
         continue;
       }
-      // Detach the load from the list, mark it as cancelled, and then below
-      // call SheetComplete on it.
+      // Detach the load from the list, and then below mark it as cancelled.
       RefPtr<LoadingValue> strong =
           prev ? std::move(prev->mNext) : std::move(first);
       MOZ_ASSERT(strong == current);
@@ -429,7 +428,7 @@ void SharedSubResourceCache<Traits, Derived>::CancelPendingLoadsForLoader(
   }
 
   for (auto& loading : arr) {
-    loading->DidCancelLoad();
+    loading->Cancel();
   }
 }
 

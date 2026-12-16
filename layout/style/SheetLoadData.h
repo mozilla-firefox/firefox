@@ -98,8 +98,6 @@ class SheetLoadData final
   css::Loader& Loader() { return *mLoader; }
   const css::Loader& Loader() const { return *mLoader; }
 
-  void DidCancelLoad() { mIsCancelled = true; }
-
   // Hold a ref to the CSSLoader so we can call back to it to let it
   // know the load finished
   const RefPtr<css::Loader> mLoader;
@@ -154,10 +152,7 @@ class SheetLoadData final
   // the same resource.
   bool mIsLoading : 1;
 
-  // mIsCancelled is set to true when a sheet load is stopped by
-  // Stop() or StopLoadingSheet() (which was removed in Bug 556446).
-  // SheetLoadData::OnStreamComplete() checks this to avoid parsing
-  // sheets that have been cancelled and such.
+  // mIsCancelled is set to true when a sheet load is stopped by Stop().
   bool mIsCancelled : 1;
 
   // mMustNotify is true if the load data is being loaded async and the original
@@ -288,7 +283,12 @@ class SheetLoadData final
   void SetLoadCompleted() override;
   void OnCoalescedTo(const SheetLoadData& aExistingLoad) override;
 
-  void Cancel() override { mIsCancelled = true; }
+  void Cancel() override {
+    mIsCancelled = true;
+    // When canceling during unlink we might actually get dropped, and that's
+    // expected.
+    mIntentionallyDropped = true;
+  }
 
   void SetMinimumExpirationTime(const CacheExpirationTime& aExpirationTime) {
     mExpirationTime.SetMinimum(aExpirationTime);

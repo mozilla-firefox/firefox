@@ -177,8 +177,6 @@ class ScriptLoadData final
   void OnCoalescedTo(const ScriptLoadData& aExistingLoad) override {}
   void Cancel() override {}
 
-  void DidCancelLoad() {}
-
   bool ShouldDefer() const { return false; }
 
   JS::loader::LoadedScript* ValueForCache() const {
