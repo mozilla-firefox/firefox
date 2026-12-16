@@ -471,3 +471,123 @@ add_task(async function browseraction_theme_icons_dynamic_theme_light_system() {
 add_task(async function browseraction_theme_icons_dynamic_theme_dark_system() {
   await testDynamicTheme({ systemUsesDarkTheme: true });
 });
+
+add_task(async function browseraction_theme_icons_vertical_tabs_titlebar() {
+  if (!CustomTitlebar.systemSupported) {
+    info("Custom titlebars are not supported");
+    return;
+  }
+
+  const titlebarPref = "browser.tabs.inTitlebar";
+  await SpecialPowers.pushPrefEnv({
+    set: [
+      ["sidebar.verticalTabs", true],
+      [titlebarPref, 1],
+      // High contrast mode would drop the theme this test installs.
+      ["ui.useAccessibilityTheme", 0],
+    ],
+  });
+
+  const theme = ExtensionTestUtils.loadExtension({
+    manifest: {
+      theme: {
+        colors: {
+          frame: "#111111",
+          tab_background_text: "#ffffff",
+          toolbar: "#eeeeee",
+          toolbar_text: "#000000",
+        },
+      },
+    },
+  });
+  const extension = ExtensionTestUtils.loadExtension({
+    files: {
+      // Solid black square icon.
+      [LIGHT_THEME_ICON]: imageBufferFromDataURI(
+        "iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAEElEQVR42mNgGAWjYBTAAAADEAAB1y2EYwAAAABJRU5ErkJggg=="
+      ),
+      // Solid white square icon.
+      [DARK_THEME_ICON]: imageBufferFromDataURI(
+        "iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAFElEQVR42mP4TyJgGNUwqmH4agAAr639H23ooMoAAAAASUVORK5CYII="
+      ),
+    },
+    manifest: {
+      browser_action: {
+        default_area: "navbar",
+        theme_icons: [
+          {
+            dark: LIGHT_THEME_ICON,
+            light: DARK_THEME_ICON,
+            size: 16,
+          },
+        ],
+      },
+    },
+  });
+
+  await theme.startup();
+  await extension.startup();
+  const win = await window.BrowserWindowTracker.promiseOpenWindow();
+
+  async function checkActionIcon(expectedIcon, description) {
+    await promiseAnimationFrame(win);
+    const button = getBrowserActionWidget(extension)
+      .forWindow(win)
+      .node.querySelector(".unified-extensions-item-action-button");
+    Assert.equal(
+      getRawListStyleImage(button),
+      `url("moz-extension://${extension.uuid}/${expectedIcon}")`,
+      description
+    );
+  }
+
+  const navbar = win.document.getElementById(TOOLBAR_MAPPING.navbar);
+
+  const widget = getBrowserActionWidget(extension).forWindow(win);
+  ok(win.gBrowser.tabContainer.verticalMode, "Vertical tabs are enabled");
+  ok(navbar.contains(widget.node), "The action is pinned to the navbar");
+  ok(
+    navbar.classList.contains("browser-titlebar"),
+    "The navbar is part of the titlebar at startup"
+  );
+  await checkActionIcon(
+    DARK_THEME_ICON,
+    "The action uses its dark-theme icon at startup"
+  );
+
+  Services.prefs.setIntPref(titlebarPref, 0);
+  await promiseAnimationFrame(win);
+  ok(
+    !navbar.classList.contains("browser-titlebar"),
+    "The navbar leaves the titlebar when the custom titlebar is disabled"
+  );
+  Assert.equal(
+    win.getComputedStyle(navbar).color,
+    "rgb(0, 0, 0)",
+    "The navbar uses dark text with the custom titlebar disabled"
+  );
+  await checkActionIcon(
+    LIGHT_THEME_ICON,
+    "The action uses its light-theme icon with the custom titlebar disabled"
+  );
+
+  Services.prefs.setIntPref(titlebarPref, 1);
+  ok(
+    navbar.classList.contains("browser-titlebar"),
+    "The navbar returns to the titlebar when the custom titlebar is enabled"
+  );
+  await checkActionIcon(
+    DARK_THEME_ICON,
+    "The action uses its dark-theme icon after re-enabling the custom titlebar"
+  );
+  Assert.equal(
+    win.getComputedStyle(navbar).color,
+    "rgb(255, 255, 255)",
+    "The navbar uses light text after re-enabling the custom titlebar"
+  );
+
+  await BrowserTestUtils.closeWindow(win);
+  await extension.unload();
+  await theme.unload();
+  await SpecialPowers.popPrefEnv();
+});
