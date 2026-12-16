@@ -71,7 +71,9 @@ add_task(function test_interface_count_at_maximum() {
   );
 
   const instance = Cc[contractID].createInstance(Ci.nsIObserver);
-  Assert.ok(instance, "the largest set a class info can ask for is built");
+  // Passing the instance itself would make Assert stringify it, listing all
+  // its interfaces, which takes over a minute on TSan builds.
+  Assert.ok(!!instance, "the largest set a class info can ask for is built");
 
   Assert.throws(
     () => instance.QueryInterface(Ci.nsINamed),
