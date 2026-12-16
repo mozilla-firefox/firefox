@@ -189,8 +189,8 @@ class HTMLComboboxAccessible final : public AccessibleWrap {
 
   static void SelectedOptionLabelMaybeChanged(DocAccessible* aDoc,
                                               nsIContent* aContent);
- private:
 
+ private:
   bool IsOpen() const;
   bool mIsBaseSelect;
 };
