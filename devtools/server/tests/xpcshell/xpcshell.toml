@@ -185,11 +185,18 @@ run-if = [
 ["test_dbgglobal.js"]
 
 ["test_extension_storage_actor.js"]
-run-sequentially = ["true"] # frequent timeouts in parallel
-skip-if = [
-  "os == 'linux' && os_version == '24.04' && arch == 'x86_64' && display == 'x11' && !opt", # Bug 1612707, Bug 1980334
-  "os == 'mac' && os_version == '10.15' && arch == 'x86_64'", # Bug 1813406
-]
+
+["test_extension_storage_actor_editing.js"]
+
+["test_extension_storage_actor_lifecycle.js"]
+
+["test_extension_storage_actor_live_updates.js"]
+
+["test_extension_storage_actor_local_and_sync.js"]
+
+["test_extension_storage_actor_onChanged.js"]
+
+["test_extension_storage_actor_panel_data.js"]
 
 ["test_extension_storage_actor_upgrade.js"]
 

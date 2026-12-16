@@ -195,13 +195,15 @@ exports.shutdown = shutdown;
  */
 function createMissingIndexedDBDirs() {
   const dir = Services.dirsvc.get("ProfD", Ci.nsIFile).clone();
-  dir.append("storage");
-  if (!dir.exists()) {
-    dir.create(dir.DIRECTORY_TYPE, FileUtils.PERMS_DIRECTORY);
-  }
-  dir.append("permanent");
-  if (!dir.exists()) {
-    dir.create(dir.DIRECTORY_TYPE, FileUtils.PERMS_DIRECTORY);
+  for (const name of ["storage", "permanent"]) {
+    dir.append(name);
+    try {
+      dir.create(dir.DIRECTORY_TYPE, FileUtils.PERMS_DIRECTORY);
+    } catch (e) {
+      if (e.result != Cr.NS_ERROR_FILE_ALREADY_EXISTS) {
+        throw e;
+      }
+    }
   }
 
   return dir;
