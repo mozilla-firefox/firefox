@@ -542,6 +542,38 @@ describe("manage_tabs telemetry funnel", () => {
     Assert.equal(prompts[0].extra.candidates, "2", "Counts candidate tabs");
   });
 
+  it("records one prompt per card", async () => {
+    Services.fog.testResetFOG();
+    const chatId = Services.uuid.generateUUID().toString();
+    const otherChatId = Services.uuid.generateUUID().toString();
+    const card = {
+      uiType: UI_TYPES.TAB_GROUP_CONFIRMATION,
+      toolCallId: "resume-activity-memory-1",
+      properties: { actionType: "open_tabs", tabs: [{}] },
+    };
+    const telemetryData = {
+      location: "fullpage",
+      chat_id: chatId,
+      message_seq: 1,
+    };
+
+    for (let chunk = 0; chunk < 5; chunk++) {
+      ToolUITelemetry.recordPromptDisplay(card, telemetryData);
+    }
+    ToolUITelemetry.recordPromptDisplay(card, {
+      ...telemetryData,
+      chat_id: otherChatId,
+    });
+    await Services.fog.testFlushAllChildren();
+
+    const prompts = Glean.smartWindow.browserActionPrompt.testGetValue() ?? [];
+    Assert.deepEqual(
+      prompts.map(prompt => prompt.extra.chat_id),
+      [chatId, otherChatId],
+      "One prompt per card, even when the same toolCallId shows in another chat"
+    );
+  });
+
   it("normalizes an unknown action", async () => {
     const url = "https://example.com/funnel-unknown";
     await BrowserTestUtils.openNewForegroundTab(page.win.gBrowser, url);

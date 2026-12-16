@@ -33,6 +33,9 @@ const TOGGLE_ALL_TYPES = {
   DESELECT_ALL: "deselect_all",
 };
 
+// Chat id and toolCallId of each card already recorded.
+const displayedConfirmations = new Set();
+
 /**
  * ToolUI telemetry calls
  */
@@ -320,6 +323,13 @@ export const ToolUITelemetry = {
     const actionType = this.promptActionForUIData(toolUIData);
     if (!actionType) {
       return;
+    }
+    if (toolUIData.toolCallId) {
+      const key = `${telemetryData.chat_id}:${toolUIData.toolCallId}`;
+      if (displayedConfirmations.has(key)) {
+        return;
+      }
+      displayedConfirmations.add(key);
     }
     const tabs = toolUIData.properties?.tabs ?? [];
     const reason = this.getConfirmationReason(tabs, actionType);
