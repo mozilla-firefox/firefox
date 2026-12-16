@@ -11,6 +11,8 @@ import { insertFTLIfNeeded, connectFluent } from "./fluent-utils.mjs";
 import { chromeMap } from "./chrome-map.js";
 import DocsContainer from "./DocsContainer.jsx";
 
+window.IS_STORYBOOK = true;
+
 // Base Fluent set up.
 connectFluent();
 
