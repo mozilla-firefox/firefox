@@ -31,9 +31,6 @@ async function getSmartFormFillRow(popup) {
 }
 
 async function openTabSelector(win, browser, row) {
-  const dialogManager = win.gBrowser
-    .getTabDialogBox(browser)
-    .getTabDialogManager();
   const editButton = row.renderRoot.querySelector(
     "moz-button.secondary-action"
   );
@@ -52,6 +49,20 @@ async function openTabSelector(win, browser, row) {
   );
   EventUtils.synthesizeMouseAtCenter(editButton.buttonEl, {}, win);
 
+  return waitForTabSelector(win, browser);
+}
+
+/**
+ * Waits for the source editor to open and finish rendering.
+ *
+ * @param {Window} win AI Window containing the form.
+ * @param {MozBrowser} browser Browser containing the form.
+ * @returns {Promise<object>} The dialog manager, window, and tab selector.
+ */
+async function waitForTabSelector(win, browser) {
+  const dialogManager = win.gBrowser
+    .getTabDialogBox(browser)
+    .getTabDialogManager();
   await TestUtils.waitForCondition(
     () => dialogManager._dialogs.length === 1,
     "Waiting for the tab-selector dialog"
@@ -455,6 +466,102 @@ describe("Smart Form Fill tab selector", () => {
       "The reopened row should show the saved source"
     );
 
+    await closeAutocomplete(browser);
+  });
+
+  it("keeps Edit Sources usable by keyboard when tab titles change", async () => {
+    await openForm(win);
+
+    const { browser, popup, row } = await openAutocomplete(
+      win,
+      "#email",
+      engine,
+      { selectedSourceUrl: SOURCE_URL }
+    );
+
+    await BrowserTestUtils.synthesizeKey("VK_DOWN", {}, browser);
+    await TestUtils.waitForCondition(() => row.selected);
+    await BrowserTestUtils.synthesizeKey("VK_TAB", {}, browser);
+    await TestUtils.waitForCondition(
+      () => row.subfocused,
+      "Tab moves the selection to Edit Sources"
+    );
+
+    const sourceTitleBeforeOpen = "Source title while autocomplete is open";
+    const sourceTitleChanged = BrowserTestUtils.waitForEvent(
+      NonPrivateTabs,
+      "TabChange",
+      false,
+      event =>
+        event.detail.sourceEvents.includes("TabAttrModified") &&
+        sourceTab.label === sourceTitleBeforeOpen
+    );
+    await SpecialPowers.spawn(
+      sourceTab.linkedBrowser,
+      [sourceTitleBeforeOpen],
+      title => {
+        content.document.title = title;
+      }
+    );
+    await sourceTitleChanged;
+    Assert.ok(
+      row.subfocused,
+      "Edit Sources should keep its keyboard selection"
+    );
+
+    await BrowserTestUtils.synthesizeKey("VK_RETURN", {}, browser);
+    const { dialogManager, dialogWindow, tabSelector } =
+      await waitForTabSelector(win, browser);
+    const [dialog] = dialogManager._dialogs;
+    await toggleTab(tabSelector, SOURCE_URL);
+    await toggleTab(tabSelector, OTHER_SOURCE_URL);
+
+    const formTab = win.gBrowser.getTabForBrowser(browser);
+    const formTitle = "Form title with a notification";
+    const sourceTitle = "Updated source title";
+    const titlesChanged = BrowserTestUtils.waitForEvent(
+      NonPrivateTabs,
+      "TabChange",
+      false,
+      event =>
+        event.detail.sourceEvents.includes("TabAttrModified") &&
+        event.detail.windowIds.includes(win.windowGlobalChild.innerWindowId) &&
+        formTab.label === formTitle &&
+        otherTab.label === sourceTitle
+    );
+    await Promise.all([
+      SpecialPowers.spawn(browser, [formTitle], title => {
+        content.document.title = title;
+      }),
+      SpecialPowers.spawn(otherTab.linkedBrowser, [sourceTitle], title => {
+        content.document.title = title;
+      }),
+    ]);
+    await titlesChanged;
+
+    Assert.equal(
+      dialogManager._dialogs[0],
+      dialog,
+      "Title updates should leave the source editor open"
+    );
+    const restoredRow = await activateDialogButtonAndWaitForAutocomplete(
+      dialogManager,
+      popup,
+      tabSelector,
+      "ai-smart-form-fill-accept-tab-select-button",
+      dialogWindow
+    );
+    const sourceLabels = getSourceLabels(restoredRow);
+    Assert.equal(
+      sourceLabels.length,
+      1,
+      "The reopened row should show one saved source"
+    );
+    Assert.stringContains(
+      sourceLabels[0],
+      sourceTitle,
+      "The reopened row should show the saved source with its updated title"
+    );
     await closeAutocomplete(browser);
   });
 
