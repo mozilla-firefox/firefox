@@ -20,7 +20,6 @@ import org.mozilla.fenix.components.metrics.UtmParams.Companion.UTM_CONTENT
 import org.mozilla.fenix.components.metrics.UtmParams.Companion.UTM_MEDIUM
 import org.mozilla.fenix.components.metrics.UtmParams.Companion.UTM_SOURCE
 import org.mozilla.fenix.components.metrics.UtmParams.Companion.UTM_TERM
-import org.mozilla.fenix.ext.application
 import org.mozilla.fenix.ext.components
 import org.mozilla.fenix.onboarding.MARKETING_CHANNEL_ID
 import org.mozilla.fenix.utils.isLargeScreenSize
@@ -96,7 +95,6 @@ object CustomAttributeProvider : JexlAttributeProvider {
                 "are_marketing_notifications_enabled" to
                     NotificationManagerCompat.from(context).isNotificationChannelEnabled(MARKETING_CHANNEL_ID),
                 "search_widget_is_installed" to settings.searchWidgetInstalled,
-                "is_pin_search_widget_supported" to context.application.isPinWidgetSupported,
                 "android_version" to Build.VERSION.SDK_INT,
                 "is_fxa_signed_in" to settings.signedInFxaAccount,
                 "fxa_connected_devices" to
