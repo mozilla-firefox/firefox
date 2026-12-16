@@ -70,6 +70,10 @@ add_task(async function test_polarion() {
   await base_test({ name: "__gwt_stylesLoaded", cls: "polarion-rte-RichTextArea", src: null });
 });
 
+add_task(async function test_cyclos() {
+  await base_test({ name: "cyclos_gwt", cls: "richTextField", src: null });
+});
+
 add_task(async function test_ze() {
   await base_test({ name: "ZE_Init", cls: "ze_area", src: null });
 });

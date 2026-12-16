@@ -1147,6 +1147,7 @@ STATIC_ATOMS = [
     Atom("rhs", "rhs"),
     Atom("richlistbox", "richlistbox"),
     Atom("richlistitem", "richlistitem"),
+    Atom("richTextField", "richTextField"),
     Atom("right", "right"),
     Atom("role", "role"),
     Atom("rolluponmousewheel", "rolluponmousewheel"),

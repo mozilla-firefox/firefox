@@ -6776,6 +6776,12 @@
   value: true
   mirror: always
 
+# Whether to enable about:blank async-load workaround for Cyclos' richTextField.
+- name: dom.about-blank-cyclos-gwt-hack.enabled
+  type: bool
+  value: true
+  mirror: always
+
 # Per-domain blocklist for the GWT hack.
 - name: dom.about-blank-gwt-hack.disabled-domains
   type: String
