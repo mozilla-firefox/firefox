@@ -134,6 +134,24 @@ class ThreadPenaltyDeathWithIgnoresListenerTest {
     }
 
     @Test
+    fun `GIVEN we're on a Xiaomi WHEN provided the TurboSchedMonitor violation THEN it will be ignored and logged`() {
+        every { mockManufacturerChecker.isXiaomi() } returns true
+
+        every { violation.stackTrace } returns getXiaomiTurboSchedMonitorStackTrace()
+        listener.onThreadViolation(violation)
+
+        verify { logger.debug("Ignoring StrictMode ThreadPolicy violation", violation) }
+    }
+
+    @Test(expected = RuntimeException::class)
+    fun `GIVEN we're not on a Xiaomi WHEN provided the TurboSchedMonitor violation THEN we throw an exception`() {
+        every { mockManufacturerChecker.isXiaomi() } returns false
+
+        every { violation.stackTrace } returns getXiaomiTurboSchedMonitorStackTrace()
+        listener.onThreadViolation(violation)
+    }
+
+    @Test
     fun `WHEN violation is null THEN we don't throw an exception`() {
         listener.onThreadViolation(null)
     }
@@ -150,4 +168,7 @@ class ThreadPenaltyDeathWithIgnoresListenerTest {
 
     private fun getXiaomiMultiLangHelperStackTrace() =
         StackTraces.getStackTraceFromLogcat("XiaomiMultiLangHelperLogcat.txt")
+
+    private fun getXiaomiTurboSchedMonitorStackTrace() =
+        StackTraces.getStackTraceFromLogcat("XiaomiTurboSchedMonitorLogcat.txt")
 }

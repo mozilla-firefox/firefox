@@ -1,0 +1,8 @@
+03-03 09:14:52.101 11742 11920 E AndroidRuntime: 	at android.os.StrictMode$AndroidBlockGuardPolicy.onReadFromDisk(StrictMode.java:1728)
+03-03 09:14:52.101 11742 11920 E AndroidRuntime: 	at libcore.io.BlockGuardOs.access(BlockGuardOs.java:74)
+03-03 09:14:52.101 11742 11920 E AndroidRuntime: 	at java.io.File.exists(File.java:829)
+03-03 09:14:52.101 11742 11920 E AndroidRuntime: 	at miui.turbosched.TurboSchedMonitorImpl.checkFileAvailable(TurboSchedMonitorImpl.java:722)
+03-03 09:14:52.101 11742 11920 E AndroidRuntime: 	at miui.turbosched.TurboSchedMonitorImpl.checkBoostPermission(TurboSchedMonitorImpl.java:704)
+03-03 09:14:52.101 11742 11920 E AndroidRuntime: 	at miui.turbosched.TurboSchedMonitorImpl.getAppToken(TurboSchedMonitorImpl.java:561)
+03-03 09:14:52.101 11742 11920 E AndroidRuntime: 	at android.view.Choreographer.doFrame(Choreographer.java:1402)
+03-03 09:14:52.101 11742 11920 E AndroidRuntime: 	at android.view.Choreographer$FrameDisplayEventReceiver.run(Choreographer.java:2051)

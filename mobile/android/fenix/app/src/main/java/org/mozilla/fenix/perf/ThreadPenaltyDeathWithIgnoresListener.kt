@@ -19,6 +19,7 @@ private const val INSTRUMENTED_HOOKS_CLASS = "com.android.tools.deploy.instrumen
 private const val ACTIVITY_MANAGER_SERVICE_CLASS = "com.android.server.am.ActivityManagerService"
 private const val IN_MEMORY_DEX_CLASS_LOADER_CLASS = "dalvik.system.InMemoryDexClassLoader"
 private const val MIUI_MULTI_LANG_HELPER_CLASS = "miui.util.font.MultiLangHelper"
+private const val MIUI_TURBOSCHED_MONITOR_CLASS = "miui.turbosched.TurboSchedMonitorImpl"
 private const val PLATFORM_PREFERENCE_CLASS = "androidx.preference.Preference"
 
 /**
@@ -58,6 +59,7 @@ class ThreadPenaltyDeathWithIgnoresListener(
             isSamsungIdsController(violation) ||
             isSamsungFreecessController(violation) ||
             isXiaomiMultiLangHelperViolation(violation) ||
+            isXiaomiTurboSchedMonitorViolation(violation) ||
             isFinishAttachApplication(violation) ||
             containsInMemoryDexClassLoader(violation) ||
             isInflatingPlatformPreference(violation)
@@ -129,6 +131,11 @@ class ThreadPenaltyDeathWithIgnoresListener(
     private fun isXiaomiMultiLangHelperViolation(violation: Violation): Boolean {
         return manufacturerChecker.isXiaomi() &&
             violation.stackTrace.any { it.className == MIUI_MULTI_LANG_HELPER_CLASS }
+    }
+
+    private fun isXiaomiTurboSchedMonitorViolation(violation: Violation): Boolean {
+        return manufacturerChecker.isXiaomi() &&
+            violation.stackTrace.any { it.className == MIUI_TURBOSCHED_MONITOR_CLASS }
     }
 
     private fun isInflatingPlatformPreference(violation: Violation): Boolean {
