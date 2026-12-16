@@ -51,6 +51,10 @@ CONTENT_ACCESSIBLE_FILES += [
     "widgets/marquee.css",
 ]
 
+CONTENT_ACCESSIBLE_FILES.dirListing += [
+    "dirListing/dirListing.js",
+]
+
 PP_FILES_EXTRA_DEPS += ["!/source-repo.h"]
 
 SPHINX_TREES["toolkit_widgets"] = "widgets/docs"
