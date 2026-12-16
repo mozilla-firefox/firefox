@@ -948,6 +948,7 @@ class nsIFrame : public nsQueryFrame {
       RefPtr<ComputedStyle> oldComputedStyle = std::move(mComputedStyle);
       mComputedStyle = aStyle;
       DidSetComputedStyle(oldComputedStyle);
+      ComputedStyle::ReleaseWithDeferredDrop(oldComputedStyle.forget());
     }
   }
 

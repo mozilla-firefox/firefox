@@ -3150,6 +3150,11 @@ bool RestyleManager::ProcessPostTraversal(Element* aElement,
     }
   }
 
+  if (wasRestyled && styleFrame) {
+    // The frames no longer hold the old style, so this is likely the last
+    // reference to it.
+    ComputedStyle::ReleaseWithDeferredDrop(oldOrDisplayContentsStyle.forget());
+  }
   aElement->UnsetStyleFlags(Element::kAllServoDescendantBits);
   return recreatedAnyContext;
 }

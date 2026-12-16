@@ -52,7 +52,7 @@ use crate::properties::{
 };
 use crate::rule_tree::CascadeLevel as ServoCascadeLevel;
 use crate::rule_tree::CascadeOrigin as ServoCascadeOrigin;
-use crate::rule_tree::StyleSourceBorrow;
+use crate::rule_tree::{StrongRuleNode, StyleSourceBorrow};
 use crate::selector_parser::{AttrValue, Lang};
 use crate::shared_lock::{Locked, SharedRwLock};
 use crate::string_cache::{Atom, Namespace, WeakAtom, WeakNamespace};
@@ -96,12 +96,28 @@ fn elements_with_id<'a, 'le>(
     }
 }
 
-static mut DEFERRED_ELEMENT_DATA: UnsafeCell<Vec<Box<ElementDataWrapper>>> =
-    UnsafeCell::new(Vec::new());
+/// Style data whose destruction has been deferred.
+enum DeferredDrop {
+    ElementData(Box<ElementDataWrapper>),
+    Style(Arc<ComputedValues>),
+}
 
-/// Upper bound on the amount of element data waiting to be dropped. Past it,
-/// element data is dropped right away.
-const MAX_DEFERRED_ELEMENT_DATA: usize = 20000;
+impl DeferredDrop {
+    fn rule_tree_root(&self) -> Option<StrongRuleNode> {
+        match *self {
+            Self::ElementData(ref data) => {
+                Some(data.borrow().styles.get_primary()?.rules.as_ref()?.root())
+            },
+            Self::Style(ref style) => Some(style.rules.as_ref()?.root()),
+        }
+    }
+}
+
+static mut DEFERRED_DROPS: UnsafeCell<Vec<DeferredDrop>> = UnsafeCell::new(Vec::new());
+
+/// Upper bound on the amount of style data waiting to be dropped. Past it,
+/// style data is dropped right away.
+const MAX_DEFERRED_DROPS: usize = 20000;
 
 /// Whether the current thread is the main thread.
 #[inline]
@@ -112,25 +128,21 @@ pub fn is_main_thread() -> bool {
 #[inline]
 fn schedule_deferred_data_drop() -> bool {
     unsafe {
-        bindings::Gecko_ScheduleIdle(Some(drop_deferred_element_data), 1000 /* ms */)
+        bindings::Gecko_ScheduleIdle(Some(drop_deferred_style_data), 1000 /* ms */)
     }
 }
 
-/// Queues element data detached from its element so that it gets dropped by
-/// drop_deferred_element_data() when the main thread is idle, rather than now.
-/// What doesn't fit in the queue is dropped right away.
+/// Queues as many of `drops` as fit, and drops the rest right away.
 ///
 /// # Safety
 ///
 /// Must be called on the main thread.
-pub unsafe fn defer_element_data_drop<I>(data: I)
+unsafe fn defer_drops<I>(mut drops: I)
 where
-    I: IntoIterator<Item = Box<ElementDataWrapper>>,
-    I::IntoIter: ExactSizeIterator,
+    I: ExactSizeIterator<Item = DeferredDrop>,
 {
     debug_assert!(is_main_thread());
-    let mut data = data.into_iter();
-    if data.len() == 0 {
+    if drops.len() == 0 {
         return;
     }
 
@@ -140,28 +152,55 @@ where
     // [1]: https://doc.rust-lang.org/edition-guide/rust-2024/static-mut-references.html#unsafecell-with-sync
     #[allow(static_mut_refs)]
     {
-        let deferred = unsafe { DEFERRED_ELEMENT_DATA.get_mut() };
+        let deferred = unsafe { DEFERRED_DROPS.get_mut() };
         if !deferred.is_empty() || schedule_deferred_data_drop() {
-            let room = MAX_DEFERRED_ELEMENT_DATA.saturating_sub(deferred.len());
-            deferred.extend(data.by_ref().take(room));
+            let room = MAX_DEFERRED_DROPS.saturating_sub(deferred.len());
+            deferred.extend(drops.by_ref().take(room));
         }
     }
 
-    // Whatever didn't fit gets dropped here, with `data`.
+    // Whatever didn't fit gets dropped here, with `drops`.
 }
 
-/// Drops the element data queued by defer_element_data_drop().
-pub extern "C" fn drop_deferred_element_data() {
+/// Queues element data detached from its element for a deferred drop.
+///
+/// # Safety
+///
+/// Must be called on the main thread.
+pub unsafe fn defer_element_data_drop<I>(data: I)
+where
+    I: IntoIterator<Item = Box<ElementDataWrapper>>,
+    I::IntoIter: ExactSizeIterator,
+{
+    unsafe { defer_drops(data.into_iter().map(DeferredDrop::ElementData)) }
+}
+
+/// Releases a reference to `style`, deferring its drop if it's the last one.
+///
+/// # Safety
+///
+/// Must be called on the main thread.
+pub unsafe fn release_computed_style_with_deferred_drop(style: Arc<ComputedValues>) {
+    if style.is_unique() {
+        unsafe { defer_drops(std::iter::once(DeferredDrop::Style(style))) }
+    }
+}
+
+/// Drops the style data queued for a deferred drop. Meant to be called when the
+/// main thread is idle, so that freeing it doesn't happen in the middle of a
+/// restyle.
+pub extern "C" fn drop_deferred_style_data() {
     debug_assert!(is_main_thread());
     // Similarly, as narrow of a borrow as it can get.
     #[allow(static_mut_refs)]
-    let old = unsafe { mem::take(DEFERRED_ELEMENT_DATA.get_mut()) };
+    let old = unsafe { mem::take(DEFERRED_DROPS.get_mut()) };
 
     let mut roots_to_gc = crate::FxHashSet::default();
-    for data in old {
-        let root = data.borrow().styles.primary().rules().root();
-        roots_to_gc.insert(root);
-        drop(data);
+    for item in old {
+        if let Some(root) = item.rule_tree_root() {
+            roots_to_gc.insert(root);
+        }
+        drop(item);
     }
     for root in roots_to_gc {
         unsafe {
@@ -1514,7 +1553,7 @@ impl<'le> TElement for GeckoElement<'le> {
     unsafe fn clear_data_into(&self, detached: &mut Vec<Box<ElementDataWrapper>>) {
         // What wouldn't fit in the queue is dropped by the thread that detached
         // it, rather than serially on the main thread after the traversal.
-        if detached.len() >= MAX_DEFERRED_ELEMENT_DATA {
+        if detached.len() >= MAX_DEFERRED_DROPS {
             return unsafe { self.clear_data() };
         }
         detached.extend(unsafe { self.take_data() });
