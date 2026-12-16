@@ -1,5 +1,6 @@
 ---
-# Accepted performance regressions, which XtremeRegression.detect does not flag.
+# Accepted performance regressions, which XtremeRegression.detect does not flag,
+# and which don't fail a Raptor detect mode run.
 #
 # Add an entry in the patch causing the regression, for example:
 #

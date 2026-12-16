@@ -5,9 +5,15 @@
 """Reports on the comparison of the two builds of a detect mode run."""
 
 import json
+import os
+from datetime import datetime, timezone
 from pathlib import Path
 
+from base_python_support import test_platform_from_label
 from logger.logger import RaptorLogger
+from mozperfcommon.expected_changes import find_expected_change, load_expected_changes
+from mozperfcommon.perfherder import PerfherderClient
+from mozperfcommon.utils import get_ci_revision, signature_key
 
 from .base_detect_mode import (
     COMPARED,
@@ -57,6 +63,64 @@ def summarize(comparisons):
     return summary
 
 
+def _get_push_date():
+    """Returns the date that the revision being tested was pushed on. Today
+    outside of CI, or when Treeherder can't tell."""
+    revision = get_ci_revision()
+    project = os.environ.get("RAPTOR_TASK_PROJECT")
+    if revision and project:
+        try:
+            client = PerfherderClient(repository=project)
+            return client.get_push_time(revision).date()
+        except Exception as e:
+            LOG.warning(f"Failed to get the push date of {revision}, using today: {e}")
+    return datetime.now(timezone.utc).date()
+
+
+def mark_expected_changes(comparisons, application, mode):
+    """Sets the bug of the expected change on the regressions that are listed in
+    the expected changes YAML (see mozperfcommon.expected_changes), on the
+    platform of the task, for a revision pushed before they expire. Those
+    don't fail the run.
+
+    :param list comparisons: The comparisons of the two builds.
+    :param str application: The application that was tested.
+    :param DetectMode mode: The detect mode that the builds were run with.
+    """
+    regressions = [
+        comparison
+        for comparison in comparisons
+        if comparison.get("direction") == "regression"
+    ]
+    if not regressions:
+        return
+    try:
+        expected_changes = load_expected_changes()
+    except Exception as e:
+        LOG.warning(f"Failed to load the expected changes, none are used: {e}")
+        return
+
+    platform = test_platform_from_label(os.environ.get("RAPTOR_TASK_LABEL", ""))
+    push_date = _get_push_date()
+    for comparison in regressions:
+        # The entries list the extra options of a run without a detect mode.
+        extra_options = [
+            option
+            for option in comparison["extraOptions"]
+            if option != f"detect-{mode.name}"
+        ]
+        expected_change = find_expected_change(
+            expected_changes,
+            signature_key(
+                comparison["suite"], comparison["subtest"], extra_options, application
+            ),
+            platform,
+            push_date,
+        )
+        if expected_change:
+            comparison["expected_change"] = expected_change["bug"]
+
+
 def _format_number(value, fmt=".2f", suffix=""):
     if value is None:
         return "-"
@@ -83,6 +147,9 @@ def log_comparisons(comparisons):
             name = f"{name} {comparison['subtest']}"
 
         if comparison["status"] == COMPARED:
+            result = comparison["direction"]
+            if comparison.get("expected_change"):
+                result += f" (expected, bug {comparison['expected_change']})"
             rows.append((
                 name,
                 _format_number(comparison["base_median"]),
@@ -92,7 +159,7 @@ def log_comparisons(comparisons):
                 _format_number(comparison["cliffs_delta"], "+.2f"),
                 f"{comparison['base_count']}/{comparison['new_count']} "
                 f"{comparison['compared']}",
-                comparison["direction"],
+                result,
             ))
         elif comparison["status"] == VALUE_ONLY:
             rows.append((
@@ -164,6 +231,9 @@ def compare_and_report(
         regressed enough for the run to fail.
     """
     comparisons = mode.compare(base_data, new_data, browser_cycles=browser_cycles)
+    mark_expected_changes(
+        comparisons, new_data.get("application", {}).get("name"), mode
+    )
     failures = mode.find_failures(comparisons, min_regressions)
 
     # Written first, so that it's there when the comparison fails to be logged.

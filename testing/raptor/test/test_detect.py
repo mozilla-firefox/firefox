@@ -1,3 +1,4 @@
+import datetime
 import json
 import sys
 import threading
@@ -7,6 +8,7 @@ from unittest import mock
 
 import mozunit
 import pytest
+import yaml
 
 # need this so the raptor unit tests can find raptor/raptor classes
 here = Path(__file__).absolute().parent
@@ -466,6 +468,104 @@ def test_compare_and_report_compares_with_the_mode(tmp_path):
         report = json.load(f)
     assert report["mode"] == "other"
     assert report["comparisons"] == []
+
+
+def report_expected_changes(tmp_path, monkeypatch, expected_changes_path, project=""):
+    monkeypatch.setenv("PERF_EXPECTED_CHANGES_PATH", str(expected_changes_path))
+    monkeypatch.setenv("RAPTOR_TASK_PROJECT", project)
+    monkeypatch.setenv(
+        "RAPTOR_TASK_LABEL",
+        "test-linux1804-64-shippable-qr/opt-browsertime-benchmark-firefox-speedometer3",
+    )
+    base = perfherder_data([subtest("fcp", [1, 2, 3]), subtest("lcp", [1, 2, 3])])
+    new = perfherder_data([subtest("fcp", [4, 5, 6]), subtest("lcp", [4, 5, 6])])
+    new["application"] = {"name": "firefox"}
+
+    with mock.patch(
+        "detect.base_detect_mode.get_detector", return_value=FakeDetector()
+    ):
+        failures = detect.compare_and_report(
+            base, new, str(tmp_path), {}, {}, detect.SequenceMode()
+        )
+    with (tmp_path / detect.DETECT_COMPARISON_FILE).open() as f:
+        return failures, by_name(json.load(f)["comparisons"])
+
+
+@pytest.mark.parametrize(
+    "entry, expected",
+    [
+        ({}, {}),
+        ({"test": "fcp"}, {"speedometer3": ["lcp"]}),
+        ({"platform": "linux1804-*", "application": "firefox"}, {}),
+        # The extra option of the detect mode is not one that the entries list.
+        ({"extra_options": ["fission", "webrender"]}, {}),
+        ({"platform": "windows11-*"}, {"speedometer3": ["fcp", "lcp"]}),
+        ({"application": "chrome"}, {"speedometer3": ["fcp", "lcp"]}),
+        ({"expires": datetime.date(2020, 1, 1)}, {"speedometer3": ["fcp", "lcp"]}),
+    ],
+)
+def test_expected_changes_do_not_fail(tmp_path, monkeypatch, entry, expected):
+    expected_changes_path = tmp_path / "expected_changes.yml"
+    expected_changes_path.write_text(
+        yaml.safe_dump([
+            {
+                "bug": 1234567,
+                "suite": "speedometer3",
+                "expires": datetime.date(2099, 1, 1),
+                **entry,
+            }
+        ])
+    )
+
+    failures, comparisons = report_expected_changes(
+        tmp_path, monkeypatch, expected_changes_path
+    )
+
+    assert failures == expected
+    for name, comparison in comparisons.items():
+        # The comparison still says that it's a regression.
+        assert comparison["direction"] == "regression"
+        if name in expected.get("speedometer3", []):
+            assert "expected_change" not in comparison
+        else:
+            assert comparison["expected_change"] == 1234567
+
+
+@pytest.mark.parametrize(
+    "push_time, expected",
+    [
+        ({"return_value": datetime.datetime(2019, 12, 31)}, {}),
+        # Without the push date, the entry is checked against today.
+        ({"side_effect": ValueError("no push")}, {"speedometer3": ["fcp", "lcp"]}),
+    ],
+)
+def test_expected_changes_expire_from_the_push_date(
+    tmp_path, monkeypatch, push_time, expected
+):
+    expected_changes_path = tmp_path / "expected_changes.yml"
+    expected_changes_path.write_text(
+        "[{bug: 1234567, suite: speedometer3, expires: 2020-01-01}]"
+    )
+    monkeypatch.setenv("MOZ_SOURCE_CHANGESET", "abcdef")
+
+    with mock.patch("detect.compare.PerfherderClient") as client:
+        client.return_value.get_push_time.configure_mock(**push_time)
+        failures, _ = report_expected_changes(
+            tmp_path, monkeypatch, expected_changes_path, project="try"
+        )
+
+    assert failures == expected
+    client.assert_called_once_with(repository="try")
+    client.return_value.get_push_time.assert_called_once_with("abcdef")
+
+
+def test_regressions_fail_when_expected_changes_cannot_be_loaded(tmp_path, monkeypatch):
+    failures, comparisons = report_expected_changes(
+        tmp_path, monkeypatch, tmp_path / "missing.yml"
+    )
+
+    assert failures == {"speedometer3": ["fcp", "lcp"]}
+    assert "expected_change" not in comparisons["fcp"]
 
 
 @pytest.mark.parametrize(

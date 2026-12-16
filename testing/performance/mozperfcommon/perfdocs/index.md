@@ -162,6 +162,10 @@ in the patch causing the regression to prevent the regression failures:
   expires: 2026-11-01
 ```
 
+The detect modes of Raptor use the same entries: a regression between the two
+builds that matches one doesn't fail the task. They match the entries without
+their `detect-<mode>` extra option, and with the same push date for the expiry.
+
 Remove entries once they have expired. The file is validated when it is
 loaded, and an invalid entry raises an
 {class}`~mozperfcommon.expected_changes.InvalidExpectedChangeError`.

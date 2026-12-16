@@ -302,7 +302,8 @@ class DetectMode:
         ]
 
     def find_failures(self, comparisons, min_regressions=None):
-        """Returns the suites that regressed enough for the run to fail.
+        """Returns the suites that regressed enough for the run to fail. The
+        regressions that are expected changes don't count.
 
         :param list comparisons: The comparisons of the two builds.
         :param dict min_regressions: How many measurements of a suite have to
@@ -316,6 +317,7 @@ class DetectMode:
                 comparison["status"] == COMPARED
                 and comparison["direction"] == "regression"
                 and comparison["subtest"] not in DETECT_IGNORED_MEASUREMENTS
+                and not comparison.get("expected_change")
             ):
                 regressions.setdefault(comparison["suite"], []).append(
                     comparison["subtest"] or comparison["suite"]
