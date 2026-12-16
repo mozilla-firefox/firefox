@@ -312,6 +312,10 @@ class Http2Session final : public ASpdySession,
   void DecrementServerSessionWindow(uint32_t bytes) {
     mServerSessionWindow -= bytes;
   }
+  // Gives back the credit for a frame we never actually sent.
+  void IncrementServerSessionWindow(uint32_t bytes) {
+    mServerSessionWindow += bytes;
+  }
   uint32_t InitialRwin() { return mInitialRwin; }
 
   void SendPing() override;
