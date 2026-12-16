@@ -20,7 +20,6 @@ import {
   AITAB_TOOLS,
   INCLUDE_CHAT_TAB_PREF,
   GENERATE_AITAB,
-  ADD_MEMORY,
   SEARCH_THE_WEB,
   searchTheWebToolConfig,
 } from "moz-src:///browser/components/aiwindow/models/Tools.sys.mjs";
@@ -201,10 +200,6 @@ export async function executeToolByName(
         conversation.addUIToolToCurrentMessage(toolCallId, uiData);
       }
       result = { toolResult, cardShown: !!uiData };
-      break;
-    }
-    case ADD_MEMORY: {
-      result = await toolFns.addMemory(toolParams, conversation);
       break;
     }
     default: {

@@ -6,6 +6,7 @@ with Files("**"):
     BUG_COMPONENT = ("Core", "Machine Learning: General")
 
 MOZ_SRC_FILES += [
+    "AddMemoryTool.sys.mjs",
     "GetNavigationInfoTool.sys.mjs",
     "GetSkillTool.sys.mjs",
     "Tool.sys.mjs",

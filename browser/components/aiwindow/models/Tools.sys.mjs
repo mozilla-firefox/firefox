@@ -141,7 +141,6 @@ export const RUN_SEARCH = "run_search";
 export const SEARCH_THE_WEB = "search_the_web";
 export const GET_USER_MEMORIES = "get_user_memories";
 export const MANAGE_TABS = "manage_tabs";
-export const ADD_MEMORY = "add_memory";
 
 // Tools gated behind the "aitab" SmartWindowAvailability key. Filtered out of
 // the model's tool list in Chat.sys.mjs when it is unavailable.
@@ -188,7 +187,6 @@ export const TOOLS = [
   GET_PAGE_CONTENT,
   GET_USER_MEMORIES,
   MANAGE_TABS,
-  ADD_MEMORY,
   SEARCH_THE_WEB,
   GENERATE_AITAB,
 ];
@@ -514,38 +512,6 @@ export const toolsConfig = [
           },
         },
         required: ["action", "ask_confirmation", "url_tokens"],
-      },
-    },
-  },
-  {
-    type: "function",
-    function: {
-      name: ADD_MEMORY,
-      description:
-        "Save a memory when the user explicitly asks to be remembered something " +
-        '(e.g. "remember that I prefer Walmart for shopping"). Transform the ' +
-        "request into a concise third-person summary of the preference or fact " +
-        '(e.g. "Prefers Walmart for shopping"). Do NOT save personally ' +
-        "identifiable or financial information such as names, addresses, phone " +
-        "numbers, emails, SSNs, account or card numbers.",
-      parameters: {
-        type: "object",
-        properties: {
-          memorySummary: {
-            type: "string",
-            maxLength: 100,
-            description:
-              "A concise summary of what to remember, transformed from the user's request.",
-          },
-          containsPersonallyIdentifiableInfo: {
-            type: "boolean",
-            description:
-              "True if the request contains personally identifiable or financial " +
-              "information (names, addresses, phone numbers, emails, SSNs, account " +
-              "or card numbers, etc.).",
-          },
-        },
-        required: ["memorySummary", "containsPersonallyIdentifiableInfo"],
       },
     },
   },
@@ -1551,44 +1517,6 @@ export async function getUserMemories(conversation) {
 }
 
 /**
- * Saves a memory the user explicitly asked to be remembered. If the model-inferred
- * containsPersonallyIdentifiableInfo flag is true, the memory will not be saved
- *  and an error message will be returned.
- *
- * @param {object} toolParams
- * @param {string} toolParams.memorySummary
- * @param {boolean} toolParams.containsPersonallyIdentifiableInfo
- * @param {ChatConversation} conversation
- * @returns {Promise<string>}
- */
-export async function addMemory(
-  { memorySummary, containsPersonallyIdentifiableInfo },
-  conversation
-) {
-  // Until UI confirmation is implemented, we will not allow saving memories when untrusted
-  //  input is present in the conversation. This is to mitigate writes of attacker-influenced content
-  // into durable storage that is later re-injected into the user's future conversations as trusted context.
-  if (conversation.securityProperties.untrustedInput) {
-    return "Memory cannot be saved when untrusted content is present in the conversation.";
-  }
-  if (containsPersonallyIdentifiableInfo) {
-    return "Error: Failed to save memory: Memory contains personally identifiable information.";
-  }
-  const result = await lazy.MemoriesManager.saveRequestedMemory(memorySummary);
-  if (!result.ok) {
-    return `Error: Failed to save memory: ${result.reason}`;
-  }
-
-  lazy.MemoriesManager.enrichExistingMemory(
-    result.memory.id,
-    memorySummary
-  ).catch(e => lazy.console.error("[Tool] addMemory classify failed", e));
-
-  lazy.console.log("[Tool] addMemory", result.memory, "Action:", result.action);
-  return `Memory ${result.action}: "${result.memory.memory_summary}"`;
-}
-
-/**
  * Stores a generated page. A new page gets a slug of its own and belongs to
  * `conversation`; a modification is written as the next version of the slug it
  * revised, keeps the chat that owns it, and the versions it replaces are
@@ -2012,5 +1940,4 @@ export const toolFns = {
   getUserMemories,
   createAITab,
   manageTabs,
-  addMemory,
 };
