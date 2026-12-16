@@ -14,6 +14,7 @@
     "@babel/plugin-proposal-class-properties": "7.10.4",
     "babel-plugin-transform-amd-to-commonjs": "1.4.0",
     "@babel/plugin-transform-modules-commonjs": "^7.23.0",
+    "@fluent/bundle": "0.19.1",
     "babel-plugin-add-module-exports": "1.0.4",
     "devtools-modules": "1.1.5",
     "enzyme": "^3.9.0",
