@@ -809,6 +809,27 @@ class ScrollContainerFrame : public nsContainerFrame,
                                  nullptr);
   }
 
+  struct PaintedScrollableLayer {
+    // The visible rect, adjusted to the display port if there is one, or
+    // without the resolution for a root scroll frame without one.
+    nsRect mVisibleRect;
+    bool mHasDisplayPort = false;
+  };
+
+  /**
+   * DecideScrollableLayer when painting to a window, without a display list
+   * builder.
+   */
+  PaintedScrollableLayer DecideScrollableLayerForPainting(
+      const nsRect& aVisibleRect, bool aSetBase, bool aActivateAll,
+      bool aInViewTransitionCapture);
+
+  /**
+   * Whether this scroll frame builds a scrollable layer for a reason other
+   * than a minimal display port.
+   */
+  bool BuildsLayerWithNonMinimalDisplayPort() const;
+
   /**
    * Like DecideScrollableLayer but skips computing dirty/visible rects and
    * setting the base rect. In addition, this always ensures a display port is
@@ -1357,6 +1378,12 @@ class ScrollContainerFrame : public nsContainerFrame,
   void RemoveObservers();
 
  private:
+  /**
+   * The displayport base for aVisibleRect (relative to this frame).
+   */
+  nsRect ComputeDisplayPortBase(const nsRect& aVisibleRect,
+                                bool aHasDisplayPort);
+
   static StyleDirection GetScrolledFrameDir(const nsIFrame*,
                                             bool aForTextInput);
 
