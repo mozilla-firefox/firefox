@@ -69,6 +69,8 @@ struct PermissionsPolicyInfo final {
   nsCOMPtr<nsIPrincipal> mDefaultOrigin;
   nsCOMPtr<nsIPrincipal> mSelfOrigin;
   nsCOMPtr<nsIPrincipal> mSrcOrigin;
+  CopyableTArray<nsString> mEmbedderInheritedDeniedFeatureNames;
+  nsString mEmbedderDeclaredString;
 };
 
 using MaybePermissionsPolicyInfo = Maybe<PermissionsPolicyInfo>;
@@ -226,6 +228,9 @@ class PermissionsPolicy final : public nsISupports, public nsWrapperCache {
   nsCOMPtr<nsIPrincipal> mDefaultOrigin;
   nsCOMPtr<nsIPrincipal> mSelfOrigin;
   nsCOMPtr<nsIPrincipal> mSrcOrigin;
+
+  nsTArray<nsString> mEmbedderInheritedDeniedFeatureNames;
+  nsString mEmbedderDeclaredString;
 };
 
 }  // namespace mozilla::dom
