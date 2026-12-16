@@ -443,12 +443,21 @@ MediaResult FFmpegVideoEncoder<LIBAV_VER>::InitEncoder() {
   return result;
 }
 
+#ifdef MOZ_WIDGET_ANDROID
+static bool IsAndroidSoftwareCodecName(const nsACString& aName) {
+  return StringBeginsWith(aName, "OMX.google."_ns) ||
+         StringBeginsWith(aName, "c2.android."_ns) ||
+         StringBeginsWith(aName, "c2.google."_ns);
+}
+#endif
+
 MediaResult FFmpegVideoEncoder<LIBAV_VER>::InitEncoderInternal(bool aHardware) {
   MOZ_ASSERT(mTaskQueue->IsOnCurrentThread());
 
   FFMPEGV_LOG("FFmpegVideoEncoder::InitEncoder");
   mLastFrameColorConfig.reset();
   mCanChangeColorPerFrame = false;
+  mIsHardwareAccelerationUnverified = false;
 
   // Initialize the common members of the encoder instance
   auto r = AllocateCodecContext(aHardware);
@@ -708,6 +717,31 @@ MediaResult FFmpegVideoEncoder<LIBAV_VER>::InitEncoderInternal(bool aHardware) {
                       MakeErrorString(mLib, ret).get()));
   }
   mLib->av_dict_free(&options);
+
+#ifdef MOZ_WIDGET_ANDROID
+  if (aHardware && mIsHardwareAccelerated) {
+    // The mediacodec wrapper counts as hardware to ffmpeg, but
+    // AMediaCodec_createEncoderByType may have picked a software codec. The
+    // wrapper has recorded the name of the codec it created in its private
+    // codec_name option by now, if the Android version supports querying it.
+    uint8_t* name = nullptr;
+    if (mLib->av_opt_get(mCodecContext->priv_data, "codec_name", 0, &name) >=
+            0 &&
+        name && *name) {
+      const nsDependentCString codecName(reinterpret_cast<const char*>(name));
+      const bool software = IsAndroidSoftwareCodecName(codecName);
+      FFMPEGV_LOG("MediaCodec encoder {} is {}", codecName.get(),
+                  software ? "software" : "hardware");
+      if (software) {
+        mIsHardwareAccelerated = false;
+      }
+    } else {
+      FFMPEGV_LOG("Can't tell which MediaCodec encoder was created");
+      mIsHardwareAccelerationUnverified = true;
+    }
+    mLib->av_freep(&name);
+  }
+#endif
 
   FFMPEGV_LOG(
       "{} has been initialized with format: {}, bitrate: {}, width: {}, "

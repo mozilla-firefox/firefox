@@ -39,6 +39,10 @@ class FFmpegVideoEncoder<LIBAV_VER> final
   nsCString GetDescriptionName() const override;
 
   bool IsHardwareAccelerated(nsACString& aFailureReason) const override {
+    if (mIsHardwareAccelerationUnverified) {
+      aFailureReason.AssignLiteral(
+          "Can't tell if the MediaCodec encoder is hardware, assuming it is");
+    }
     return mIsHardwareAccelerated;
   }
 
@@ -95,6 +99,9 @@ class FFmpegVideoEncoder<LIBAV_VER> final
   bool mCanChangeColorPerFrame = false;
   // Can be accessed on any thread, but only written on during init.
   Atomic<bool> mIsHardwareAccelerated{false};
+  // Set when mIsHardwareAccelerated is an assumption, because the name of the
+  // MediaCodec encoder that ffmpeg created could not be read.
+  Atomic<bool> mIsHardwareAccelerationUnverified{false};
 #ifdef MOZ_FFMPEG_ENCODER_USE_DURATION_MAP
   bool mUseDurationMap = false;
 #endif
