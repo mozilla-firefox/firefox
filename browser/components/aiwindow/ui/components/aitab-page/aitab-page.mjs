@@ -289,7 +289,6 @@ export class AITabPage extends MozLitElement {
         .createdAt=${this.page?.createdAtLabel ?? ""}
         .editable=${this.page?.editable ?? true}
         .title=${header.title ?? ""}
-        .subhead=${header.subhead ?? ""}
         .references=${header.references?.items ?? []}
         @aitab-page-actions:delete=${() => {
           this.#deletePage().catch(error => {

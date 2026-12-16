@@ -10,11 +10,18 @@
   --aitab-highlights-text-item-gap: 20px;
   --aitab-highlights-item-spacing: 24px;
   --aitab-highlights-padding-block: 80px;
-  --aitab-highlights-padding-inline: 118px;
+  --aitab-highlights-padding-inline: 24px;
+  --aitab-hero-radius: 64px;
+
+  @media (width > 390px) {
+    --aitab-highlights-padding-inline: 64px;
+  }
 
   @media (width > 900px) {
     --aitab-highlights-text-item-gap: 32px;
     --aitab-highlights-item-gap: 48px;
+    --aitab-hero-radius: 80px;
+    --aitab-highlights-padding-inline: 118px;
   }
 }
 

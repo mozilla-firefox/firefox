@@ -33,14 +33,10 @@
   /* The pill shape shared by the hero and the rounded block cards. */
   --aitab-hero-radius: 128px;
 
-  --aitab-section-vertical-gap: 56px;
-
   @media (width > 900px) {
     --aitab-heading-1: 80px;
     --aitab-heading-2: 64px;
     --aitab-heading-3: 36px;
-
-    --aitab-section-vertical-gap: 73px;
   }
 }
 
@@ -138,11 +134,4 @@ p {
 
 .aitab-deemphasized {
   color: var(--aitab-text-color-deemphasized);
-}
-
-section {
-  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
-  margin-block-start: var(--aitab-section-vertical-gap);
-  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
-  margin-block-end: var(--aitab-section-margin-block-end, var(--aitab-section-vertical-gap));
 }

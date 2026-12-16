@@ -3,86 +3,135 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 :host {
-  /* Light mode follows the Smart Window theme's own hero gradient; see
-     --lwt-additional-images in aiwindow-theme.css. Dark uses a dimmer violet
-     than the design's ellipse because the design blurs that ellipse, which
-     both spreads the colour and dilutes it, and a gradient does neither. */
-  --aitab-hero-fill: light-dark(var(--color-violet-20), var(--color-violet-desaturated-90));
-  --aitab-hero-bloom: light-dark(var(--color-red-0), var(--color-violet-60));
-  /* How far the bloom stays solid before it starts fading, so the centre
-     reads as a colour rather than a single point. */
-  --aitab-hero-bloom-hold: 30%;
-  --aitab-hero-center: 50% 90%;
-  --aitab-hero-bloom-height: 140%;
-  --aitab-hero-bloom-width: 220%;
+  display: block;
 
-  --aitab-title-max-width: 600px;
-  --aitab-subtitle-max-width: 934px;
+  --aitab-header-background-start: light-dark(var(--color-violet-0), var(--color-violet-desaturated-90));
+  --aitab-header-background-end: light-dark(var(--color-red-0), var(--color-violet-60));
+  --aitab-header-radius: 32px;
+  --aitab-header-min-height: 120px;
+  --aitab-header-title-size: 40px;
+  --aitab-header-title-line-height: 1;
+  --aitab-header-compact-padding-block: 60px 20px;
+  --aitab-header-compact-inset: 20px;
+  --aitab-header-compact-actions-inset-block: 16px;
 
-  @media (prefers-color-scheme: dark) {
-    --aitab-hero-bloom-hold: 0%;
-    --aitab-hero-center: 50% 140%;
-    --aitab-hero-bloom-width: 90%;
+  @media (width <= 820px) {
+    --aitab-header-title-size: 36px;
+    --aitab-header-title-line-height: 1.05;
+  }
+
+  @media (width <= 390px) {
+    --aitab-header-title-size: 27.3px;
   }
 }
 
 .aitab-header {
   display: grid;
-  justify-items: center;
-  gap: var(--space-xlarge);
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: var(--space-xlarge);
+  row-gap: var(--space-large);
+  box-sizing: border-box;
   /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
-  padding: var(--space-xxlarge) var(--space-xxlarge) 60px;
+  min-block-size: var(--aitab-header-min-height);
+  padding: var(--space-large) var(--space-xxlarge);
   /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
-  border-end-start-radius: var(--aitab-hero-radius);
+  border-end-start-radius: var(--aitab-header-radius);
   /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
-  border-end-end-radius: var(--aitab-hero-radius);
-  text-align: center;
+  border-end-end-radius: var(--aitab-header-radius);
+
+  @media (width <= 820px) {
+    position: relative;
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
+    row-gap: 12px;
+    min-block-size: auto;
+    /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
+    padding-block: var(--aitab-header-compact-padding-block);
+    padding-inline: var(--space-xlarge);
+    text-align: center;
+  }
 
   @media (forced-colors) {
     /* Text across the feature is --button-text-color (see bug 2068782), which
        forced colors resolves to ButtonText, so the surface uses its
        guaranteed-contrasting partner ButtonFace. The text colour itself comes
        from the shared base styles rather than being set here. */
+    border-inline: var(--border-width) solid var(--button-border-color);
     border-block-end: var(--border-width) solid var(--button-border-color);
     /* stylelint-disable-next-line stylelint-plugin-mozilla/use-paired-color-tokens */
     background-color: var(--button-background-color);
   }
 
   @media not (forced-colors) {
-    background-image: radial-gradient(
-      ellipse var(--aitab-hero-bloom-width) var(--aitab-hero-bloom-height) at var(--aitab-hero-center),
-      var(--aitab-hero-bloom) 0%,
-      var(--aitab-hero-bloom) var(--aitab-hero-bloom-hold),
-      var(--aitab-hero-fill) 100%
-    );
+    background-image: linear-gradient(var(--aitab-header-background-start), var(--aitab-header-background-end));
   }
 }
 
-aitab-page-actions {
-  justify-self: end;
+.aitab-header-logo {
+  inline-size: var(--size-item-medium);
+  block-size: var(--size-item-medium);
+
+  @media (width <= 820px) {
+    position: absolute;
+    /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
+    inset-block-start: var(--aitab-header-compact-inset);
+    /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
+    inset-inline-start: var(--aitab-header-compact-inset);
+  }
 }
 
-.aitab-title,
-.aitab-title-subtext {
-  line-height: 1;
-  margin: 0 auto;
+.aitab-header-text {
+  display: grid;
+  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
+  gap: 6px;
+
+  @media (width <= 820px) {
+    justify-items: center;
+  }
+}
+
+.aitab-eyebrow {
+  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
+  font-size: 12px;
+  letter-spacing: 0.06em;
 }
 
 .aitab-title {
   /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
-  max-width: var(--aitab-title-max-width);
+  font-size: var(--aitab-header-title-size);
+  line-height: var(--aitab-header-title-line-height);
+  hyphens: auto;
+  overflow-wrap: anywhere;
 }
 
-.aitab-title-subtext {
-  opacity: var(--opacity-deemphasized);
-  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
-  max-width: var(--aitab-subtitle-max-width);
+.aitab-header-end {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: end;
+  gap: var(--space-small);
+
+  @media (width <= 820px) {
+    display: contents;
+  }
+}
+
+.aitab-header-actions {
+  @media (width <= 820px) {
+    position: absolute;
+    /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
+    inset-block-start: var(--aitab-header-compact-actions-inset-block);
+    /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
+    inset-inline-end: var(--aitab-header-compact-inset);
+  }
 }
 
 ai-grouped-chip-container {
   --ai-grouped-chip-container-padding: var(--space-small);
-  --ai-grouped-chip-container-border-radius: var(--border-radius-medium);
-  --ai-grouped-chip-container-border-end-end-radius: var(--border-radius-medium);
+  --ai-grouped-chip-container-border-radius: var(--border-radius-circle);
+  --ai-grouped-chip-container-border-end-end-radius: var(--border-radius-circle);
   --ai-grouped-chip-container-bg-color: light-dark(
     var(--color-violet-desaturated-10, var(--color-violet-20)),
     var(--color-violet-desaturated-60, var(--color-violet-70))

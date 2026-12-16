@@ -12,9 +12,9 @@ import "chrome://browser/content/aiwindow/components/aitab-page-actions.mjs";
 /** @typedef {{ favicon?: string, title?: string, href: string }} SourceLink */
 
 /**
- * Hero for a generated AI Tab page, rendered from the page config's `Header`
- * block. Title and subhead are model generated, so they are bound as text and
- * never as markup.
+ * Header for a generated AI Tab page, rendered from the page config's `Header`
+ * block. The title is model generated, so it is bound as text and never as
+ * markup.
  *
  * The `eyebrow` field is expected to come back blank, so `createdAt` is
  * supplied by the renderer from the stored page's creation date rather than
@@ -23,7 +23,6 @@ import "chrome://browser/content/aiwindow/components/aitab-page-actions.mjs";
  * @property {string} createdAt - Ready to display run date, already localized
  *   by AITabParent. The component does no date handling of its own.
  * @property {string} title - Page title.
- * @property {string} subhead - One sentence of context below the title.
  * @property {SourceLink[]} references - Pages this report was built from.
  * @property {boolean} refreshing - Whether sources are being re-fetched.
  * @property {boolean} editable - Whether the page can be revised, which
@@ -33,7 +32,6 @@ export class AITabHeader extends MozLitElement {
   static properties = {
     createdAt: { type: String },
     title: { type: String },
-    subhead: { type: String },
     references: { type: Array },
     refreshing: { type: Boolean },
     editable: { type: Boolean },
@@ -43,7 +41,6 @@ export class AITabHeader extends MozLitElement {
     super();
     this.createdAt = "";
     this.title = "";
-    this.subhead = "";
     this.references = [];
     this.refreshing = false;
     this.editable = true;
@@ -85,17 +82,23 @@ export class AITabHeader extends MozLitElement {
         href="chrome://browser/content/aiwindow/components/aitab-header.css"
       />
       <header class="aitab-header">
-        <aitab-page-actions
-          class="aitab-header-actions"
-          ?refreshing=${this.refreshing}
-          .editable=${this.editable}
-        ></aitab-page-actions>
-        ${this.#renderCreatedAt()}
-        <h1 class="aitab-title">${this.title}</h1>
-        ${this.subhead
-          ? html`<p class="aitab-title-subtext">${this.subhead}</p>`
-          : nothing}
-        ${this.#renderReferences()}
+        <img
+          class="aitab-header-logo"
+          src="chrome://branding/content/about-logo.svg"
+          alt=""
+        />
+        <div class="aitab-header-text">
+          ${this.#renderCreatedAt()}
+          <h1 class="aitab-title">${this.title}</h1>
+        </div>
+        <div class="aitab-header-end">
+          ${this.#renderReferences()}
+          <aitab-page-actions
+            class="aitab-header-actions"
+            ?refreshing=${this.refreshing}
+            .editable=${this.editable}
+          ></aitab-page-actions>
+        </div>
       </header>
     `;
   }

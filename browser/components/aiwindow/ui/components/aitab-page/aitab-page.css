@@ -11,7 +11,14 @@
   --aitab-sheet-background-color: light-dark(var(--color-white), var(--color-violet-desaturated-90, #1b0533));
   --aitab-sheet-background-image: radial-gradient(ellipse 100% 240px at 50% calc(100% + 38px), var(--aitab-footer-bloom), 25%, transparent);
   --aitab-sheet-radius: 128px;
-  --aitab-sheet-padding-block-end: 96px;
+  --aitab-sheet-padding-block-end: 60px;
+  --aitab-header-gap: 56px;
+  --aitab-section-gap: 56px;
+
+  @media (width > 820px) {
+    --aitab-header-gap: 80px;
+    --aitab-section-gap: 100px;
+  }
 
   @media (forced-colors) {
     --aitab-sheet-background-image: none;
@@ -23,7 +30,6 @@
   flex-grow: 1;
   flex-direction: column;
   z-index: 1;
-  gap: var(--space-xlarge);
   /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
   padding-block-end: var(--aitab-sheet-padding-block-end);
   border-block-end: var(--border-width) solid var(--border-color-transparent);
@@ -36,22 +42,33 @@
   background-origin: border-box;
 }
 
+aitab-header {
+  @media (width > 820px) {
+    /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
+    max-width: 1170px;
+    /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
+    margin-inline: max(120px, (100% - 1170px) / 2);
+  }
+}
+
 .aitab-blocks {
   display: flex;
   flex-direction: column;
-  gap: var(--space-large);
+  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
+  gap: var(--aitab-section-gap);
   /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
   max-width: 1170px;
   /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
-  margin-block: var(--aitab-section-vertical-gap) 0;
+  margin-block: var(--aitab-header-gap) 0;
   /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
-  margin-inline: 80px;
+  margin-inline: 32px;
 
-  > .aitab-block:last-child {
-    --aitab-section-margin-block-end: 0;
+  @media (width > 390px) {
+    /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
+    margin-inline: 80px;
   }
 
-  @media (min-width: 820px) {
+  @media (width > 820px) {
     /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
     margin-inline: max(120px, (100% - 1170px) / 2);
   }
