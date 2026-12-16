@@ -72,8 +72,8 @@ class MockFileSystemRequestHandler : public FileSystemRequestHandler {
 
   MOCK_METHOD(void, GetFile,
               (RefPtr<FileSystemManager> & aManager,
-               const FileSystemEntryMetadata& aFile, bool aLive,
-               RefPtr<Promise> aPromise, ErrorResult& aError),
+               const FileSystemEntryMetadata& aFile, RefPtr<Promise> aPromise,
+               ErrorResult& aError),
               (override));
 
   MOCK_METHOD(void, GetEntries,

@@ -6,7 +6,6 @@ TESTING_JS_MODULES.dom.fs.test.xpcshell.worker += [
     "head.js",
     "test_basics_worker.js",
     "test_fileSystemDirectoryHandle_worker.js",
-    "test_getLiveFile_worker.js",
     "test_syncAccessHandle_worker.js",
     "test_writableFileStream_worker.js",
 ]

@@ -461,7 +461,6 @@ void FileSystemRequestHandler::GetWritable(RefPtr<FileSystemManager>& aManager,
 
 void FileSystemRequestHandler::GetFile(
     RefPtr<FileSystemManager>& aManager, const FileSystemEntryMetadata& aFile,
-    bool aLive,
     RefPtr<Promise> aPromise,  // NOLINT(performance-unnecessary-value-param)
     ErrorResult& aError) {
   MOZ_ASSERT(aManager);
@@ -475,7 +474,7 @@ void FileSystemRequestHandler::GetFile(
   }
 
   aManager->BeginRequest(
-      [request = FileSystemGetFileRequest(aFile.entryId(), aLive),
+      [request = FileSystemGetFileRequest(aFile.entryId()),
        onResolve =
            SelectResolveCallback<FileSystemGetFileResponse, RefPtr<File>>(
                aPromise, aFile.entryName(), aManager),

@@ -255,8 +255,7 @@ TEST_F(TestFileSystemRequestHandler, isGetFileSuccessful) {
 
   RefPtr<Promise> promise = GetDefaultPromise();
   auto testable = GetFileSystemRequestHandler();
-  testable->GetFile(mManager, mEntry, /* aLive */ false, promise,
-                    IgnoredErrorResult());
+  testable->GetFile(mManager, mEntry, promise, IgnoredErrorResult());
   SpinEventLoopUntil("Promise is fulfilled or timeout"_ns,
                      [this]() { return mListener->IsDone(); });
 }
@@ -265,8 +264,8 @@ TEST_F(TestFileSystemRequestHandler, isGetFileBlockedAfterShutdown) {
   ASSERT_NO_FATAL_FAILURE(ShutdownFileSystemManager());
 
   IgnoredErrorResult error;
-  GetFileSystemRequestHandler()->GetFile(mManager, mEntry, /* aLive */ false,
-                                         GetSimplePromise(), error);
+  GetFileSystemRequestHandler()->GetFile(mManager, mEntry, GetSimplePromise(),
+                                         error);
 
   ASSERT_TRUE(error.Failed());
   ASSERT_TRUE(error.ErrorCodeIs(NS_ERROR_ILLEGAL_DURING_SHUTDOWN));

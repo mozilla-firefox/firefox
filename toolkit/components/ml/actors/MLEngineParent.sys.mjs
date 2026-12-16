@@ -690,9 +690,7 @@ export class MLEngineParent extends JSProcessActorParent {
 
     try {
       const handle = await lazy.OPFS.getFileHandle(filePath);
-      // The engine reads the model lazily, and a getFile() snapshot becomes
-      // unreadable once the file is rewritten or removed.
-      return [await handle.getLiveFile(), headers];
+      return [await handle.getFile(), headers];
     } catch (error) {
       this.#lastModelFileStep.set(engineId, "model-cache");
       throw error;

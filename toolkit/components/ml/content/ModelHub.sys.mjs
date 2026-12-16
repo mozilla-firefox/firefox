@@ -2230,14 +2230,9 @@ export class ModelHub {
       sessionId: sessionId || `${engineId}-${Date.now()}`,
     });
 
-    // TextGenerator passes the file descriptor of the model to the inference
-    // process and reads it lazily. A getFile() snapshot cannot provide the
-    // descriptor and becomes unreadable once the file is rewritten or removed.
     let fileObject;
     try {
-      fileObject = await (
-        await lazy.OPFS.getFileHandle(filePath)
-      ).getLiveFile();
+      fileObject = await (await lazy.OPFS.getFileHandle(filePath)).getFile();
     } catch (error) {
       lazy.MLTelemetry.setFailedStep(error, "model-cache");
       throw error;

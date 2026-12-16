@@ -26,12 +26,6 @@ class RemoteQuotaObjectParentTracker : public nsISupports {
   virtual void UnregisterRemoteQuotaObjectParent(
       NotNull<RemoteQuotaObjectParent*> aActor) = 0;
 
-  /**
-   * Called on the actor's thread before the remote stream modifies its file,
-   * while the content process waits for the synchronous reply.
-   */
-  virtual void BeforeRemoteWrite() = 0;
-
  protected:
   virtual ~RemoteQuotaObjectParentTracker() = default;
 };

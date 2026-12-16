@@ -11,7 +11,6 @@
 #include "mozilla/dom/FileSystemDataManager.h"
 #include "mozilla/dom/FileSystemHelpers.h"
 #include "mozilla/dom/FileSystemLog.h"
-#include "mozilla/dom/FileSystemSnapshotGroup.h"
 #include "mozilla/dom/quota/FileStreams.h"
 #include "mozilla/dom/quota/PersistenceType.h"
 #include "mozilla/dom/quota/QuotaCommon.h"
@@ -205,8 +204,6 @@ FileSystemAccessHandle::FinishInit() {
                 });
 
   mLocked = true;
-
-  SetSnapshotGroup(mDataManager->GetOrCreateSnapshotGroup(fileId));
 
   auto CreateAndRejectInitPromise = [](StaticString aFunc, nsresult aRv) {
     return CreateAndRejectMozPromise<InitPromise>(aFunc, aRv);

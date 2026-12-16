@@ -39,14 +39,6 @@ class FileSystemFileHandle final : public FileSystemHandle {
 
   already_AddRefed<Promise> GetFile(ErrorResult& aError);
 
-  // Only for chrome callers. Unlike GetFile(), returns a File that
-  //  - isn't subject to snapshot state invalidation, so reads return the
-  //    current contents of the file while size and lastModified are those
-  //    at the time of the call;
-  //  - has a stream that is an nsIFileMetadata, on which GetFileDescriptor
-  //    can be queried, since ML code needs a file descriptor.
-  already_AddRefed<Promise> GetLiveFile(ErrorResult& aError);
-
   already_AddRefed<Promise> CreateWritable(
       const FileSystemCreateWritableOptions& aOptions, ErrorResult& aError);
 
@@ -59,8 +51,6 @@ class FileSystemFileHandle final : public FileSystemHandle {
 
  private:
   ~FileSystemFileHandle() = default;
-
-  already_AddRefed<Promise> GetFile(bool aLive, ErrorResult& aError);
 };
 
 }  // namespace dom
