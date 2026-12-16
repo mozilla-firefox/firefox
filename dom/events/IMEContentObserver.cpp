@@ -178,7 +178,11 @@ void IMEContentObserver::Init(nsIWidget& aWidget, nsPresContext& aPresContext,
   FlushMergeableNotifications();
 }
 
-void IMEContentObserver::OnIMEReceivedFocus() {
+void IMEContentObserver::OnIMEReceivedFocus(
+    const IMENotificationSender& aSender) {
+  MOZ_ASSERT(mQueuedSender);
+  MOZ_ASSERT(mQueuedSender == &aSender);
+
   // While Init() notifies IME of focus, pending layout may be flushed
   // because the notification may cause querying content.  Then, recursive
   // call of Init() with the latest content may occur.  In such case, we
@@ -204,14 +208,6 @@ void IMEContentObserver::OnIMEReceivedFocus() {
 
   // Start to observe which is needed by IME when IME actually has focus.
   ObserveEditableNode();
-
-  if (!NeedsToNotifyIMEOfSomething()) {
-    return;
-  }
-
-  // Some change events may wait to notify IME because this was being
-  // initialized.  It is the time to flush them.
-  FlushMergeableNotifications();
 }
 
 dom::Selection* IMEContentObserver::GetSelection() const {
@@ -1518,9 +1514,7 @@ void IMEContentObserver::MergeTextChangeData(
 void IMEContentObserver::CancelNotifyingIMEOfTextChange() {
   MOZ_LOG(sIMECOLog, LogLevel::Debug,
           ("0x%p CancelNotifyingIMEOfTextChange()", this));
-  mTextChangeData.Clear();
-  mPendingTextChange.Clear();
-  mNeedsToNotifyIMEOfTextChange = false;
+  ClearNotifyingIMEOfTextChange();
 }
 
 void IMEContentObserver::MaybeNotifyIMEOfSelectionChange(
@@ -1551,7 +1545,7 @@ void IMEContentObserver::MaybeNotifyIMEOfLayoutChange(
 void IMEContentObserver::CancelNotifyingIMEOfLayoutChange() {
   MOZ_LOG(sIMECOLog, LogLevel::Debug,
           ("0x%p CancelNotifyIMEOfLayoutChange()", this));
-  mTicksUntilNotifyIMEOfLayoutChange = 0;
+  ClearNotifyingIMEOfLayoutChange();
 }
 
 void IMEContentObserver::MaybeNotifyCompositionEventHandled(
@@ -1938,27 +1932,8 @@ IMEContentObserver::IMENotificationSender::Run() {
   //       another change.
 
   if (observer->mNeedsToNotifyIMEOfFocusSet) {
-    observer->mNeedsToNotifyIMEOfFocusSet = false;
     SendFocusSet(*observer);
-    observer->mQueuedSender = nullptr;
-    // If it's not safe to notify IME of focus, SendFocusSet() sets
-    // mNeedsToNotifyIMEOfFocusSet true again.  For guaranteeing to send the
-    // focus notification later,  we should put a new sender into the queue but
-    // this case must be rare.  Note that if mIMEContentObserver is already
-    // destroyed, mNeedsToNotifyIMEOfFocusSet is never set true again.
-    if (observer->mNeedsToNotifyIMEOfFocusSet) {
-      MOZ_ASSERT(!observer->mIMEHasFocus);
-      MOZ_LOG(sIMECOLog, LogLevel::Debug,
-              ("0x%p IMENotificationSender::Run(), posting "
-               "IMENotificationSender to current thread",
-               this));
-      observer->mQueuedSender = new IMENotificationSender(observer);
-      observer->mQueuedSender->Dispatch(observer->mDocShell);
-      return NS_OK;
-    }
-    // This is the first notification to IME. So, we don't need to notify
-    // anymore since IME starts to query content after it gets focus.
-    observer->ClearPendingNotifications();
+    MOZ_ASSERT(observer->mQueuedSender != this);
     return NS_OK;
   }
 
@@ -2043,6 +2018,14 @@ IMEContentObserver::IMENotificationSender::Run() {
 
 void IMEContentObserver::IMENotificationSender::SendFocusSet(
     IMEContentObserver& aObserver) {
+  MOZ_ASSERT(aObserver.mNeedsToNotifyIMEOfFocusSet);
+
+  const auto ensureForgetUs = MakeScopeExit([&]() {
+    if (aObserver.mQueuedSender == this) {
+      aObserver.mQueuedSender = nullptr;
+    }
+  });
+
   if (!CanNotifyIME(aObserver, eChangeEventType_Focus)) [[unlikely]] {
     // If IMEContentObserver has already gone, we don't need to notify IME of
     // focus.
@@ -2050,21 +2033,32 @@ void IMEContentObserver::IMENotificationSender::SendFocusSet(
                 "{}   IMENotificationSender::SendFocusSet(), Warning, does not "
                 "send notification due to impossible to notify IME of focus",
                 static_cast<void*>(this));
-    aObserver.ClearPendingNotifications();
+    // FIXME: CanNotifyIME returns false if the observer temporarily stopped
+    // observing the mutations. Then, Init() won't retry to notify focus. I
+    // think we should make IMEContentObserver::Init() handles this correctly.
+    aObserver.ClearNotifyingIMEOfFocusSet();
     return;
   }
 
   if (!IsSafeToNotifyIME(aObserver, eChangeEventType_Focus)) [[unlikely]] {
-    MOZ_LOG_FMT(
-        sIMECOLog, LogLevel::Warning,
-        "{}   IMENotificationSender::SendFocusSet(), Warning, does not send "
-        "notification due to unsafe, retrying to send NOTIFY_IME_OF_FOCUS...",
-        static_cast<void*>(this));
-    aObserver.PostFocusSetNotification();
+    MOZ_LOG_FMT(sIMECOLog, LogLevel::Warning,
+                "{}   IMENotificationSender::SendFocusSet(), Warning, does not "
+                "send notification due to unsafe",
+                static_cast<void*>(this));
+    // If it's not safe to notify IME of focus but we still need to notify IME
+    // of focus, make sure to send the focus notification later,  we should
+    // put a new sender into the queue but this case must be rare.
+    MOZ_LOG_FMT(sIMECOLog, LogLevel::Debug,
+                "{} IMENotificationSender::SendFocusSet(), posting "
+                "IMENotificationSender to current thread, aObserver={{ "
+                "mNeedsToNotifyIMEOfFocusSet={} }}",
+                static_cast<void*>(this),
+                aObserver.mNeedsToNotifyIMEOfFocusSet);
+    aObserver.mQueuedSender = MakeRefPtr<IMENotificationSender>(&aObserver);
+    aObserver.mQueuedSender->Dispatch(aObserver.mDocShell);
     return;
   }
 
-  aObserver.mIMEHasFocus = true;
   // Initialize selection cache with the first selection data.  However, this
   // may be handled synchronously when the editor gets focus.  In that case,
   // some frames may be dirty and they may be required to get caret frame in
@@ -2077,6 +2071,37 @@ void IMEContentObserver::IMENotificationSender::SendFocusSet(
               "NOTIFY_IME_OF_FOCUS...",
               static_cast<void*>(this));
 
+  if (!aObserver.mNeedsToNotifyIMEOfFocusSet) [[unlikely]] {
+    MOZ_LOG_FMT(sIMECOLog, LogLevel::Warning,
+                "{} IMENotificationSender::SendFocusSet(), Warning, the "
+                "observer canceled notifying IME of focus change, aObserver={{ "
+                "mQueuedSender={}, mNeedsToNotifyIMEOfTextChange={}, "
+                "mNeedsToNotifyIMEOfSelectionChange={}, "
+                "mTicksUntilNotifyIMEOfLayoutChange={}, "
+                "mNeedsToNotifyIMEOfCompositionEventHandled={} }}",
+                static_cast<void*>(this),
+                static_cast<void*>(aObserver.mQueuedSender),
+                aObserver.mNeedsToNotifyIMEOfTextChange,
+                aObserver.mNeedsToNotifyIMEOfSelectionChange,
+                aObserver.mTicksUntilNotifyIMEOfLayoutChange,
+                aObserver.mNeedsToNotifyIMEOfCompositionEventHandled);
+    if (aObserver.NeedsToNotifyIMEOfSomething()) [[unlikely]] {
+      MOZ_ASSERT_IF(aObserver.mQueuedSender, aObserver.mQueuedSender == this);
+      aObserver.mQueuedSender = MakeRefPtr<IMENotificationSender>(&aObserver);
+      aObserver.mQueuedSender->Dispatch(aObserver.mDocShell);
+    }
+    return;
+  }
+
+  // Let's clear all pending notifications from the observer before sending
+  // NOTIFY_IME_OF_FOCUS because this is the first notification to IME and IME
+  // can access current layout data at least. Therefore, we don't need to notify
+  // content change notification unless it'd occur while we're sending
+  // NOTIFY_IME_OF_FOCUS.
+  aObserver.ClearPendingNotifications();
+  // And now, we can say IME has focus.
+  aObserver.mIMEHasFocus = true;
+
   MOZ_RELEASE_ASSERT(aObserver.mSendingNotification == NOTIFY_IME_OF_NOTHING);
   aObserver.mSendingNotification = NOTIFY_IME_OF_FOCUS;
   IMEStateManager::NotifyIME(IMENotification(NOTIFY_IME_OF_FOCUS),
@@ -2087,12 +2112,30 @@ void IMEContentObserver::IMENotificationSender::SendFocusSet(
   // before or after widget receives NOTIFY_IME_OF_FOCUS.  Therefore, we need
   // to guarantee to call ObserveEditableNode() after sending
   // NOTIFY_IME_OF_FOCUS.
-  aObserver.OnIMEReceivedFocus();
+  aObserver.OnIMEReceivedFocus(*this);
 
   MOZ_LOG_FMT(
       sIMECOLog, LogLevel::Debug,
-      "{}   IMENotificationSender::SendFocusSet(), sent NOTIFY_IME_OF_FOCUS",
-      static_cast<void*>(this));
+      "{}   IMENotificationSender::SendFocusSet(), sent NOTIFY_IME_OF_FOCUS, "
+      "aObserver={{ mQueuedSender={}, mNeedsToNotifyIMEOfTextChange={}, "
+      "mNeedsToNotifyIMEOfSelectionChange={}, "
+      "mTicksUntilNotifyIMEOfLayoutChange={}, "
+      "mNeedsToNotifyIMEOfCompositionEventHandled={} }}",
+      static_cast<void*>(this), static_cast<void*>(aObserver.mQueuedSender),
+      aObserver.mNeedsToNotifyIMEOfTextChange,
+      aObserver.mNeedsToNotifyIMEOfSelectionChange,
+      aObserver.mTicksUntilNotifyIMEOfLayoutChange,
+      aObserver.mNeedsToNotifyIMEOfCompositionEventHandled);
+
+  if (aObserver.mQueuedSender == this) {
+    aObserver.mQueuedSender = nullptr;
+  }
+
+  // If something changed while we're sending NOTIFY_IME_OF_FOCUS, we need to
+  // notify IME of them with another sender.
+  if (aObserver.NeedsToNotifyIMEOfSomething()) {
+    aObserver.FlushMergeableNotifications();
+  }
 }
 
 void IMEContentObserver::IMENotificationSender::SendContentChange(
