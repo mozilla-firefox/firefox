@@ -211,7 +211,11 @@ var TEST_CASES = [
     async extractCanvasData() {
       const canvas = document.createElement("canvas");
 
-      const context = canvas.getContext("webgl");
+      // Without preserveDrawingBuffer, the drawing buffer is cleared once the
+      // canvas is presented, so a second toBlob() would read a blank canvas.
+      const context = canvas.getContext("webgl", {
+        preserveDrawingBuffer: true,
+      });
 
       context.enable(context.SCISSOR_TEST);
       context.scissor(0, 0, 100, 100);
@@ -237,12 +241,18 @@ var TEST_CASES = [
         });
       });
 
-      // We don't get the consistent blob data on second access with webgl
-      // context regardless of the canvas randomization. So, we report the
-      // same data here to not fail the test. Ideally, we should look into
-      // why this happens, but it's not caused by canvas randomization.
+      // Access the data again.
+      let dataSecond = await new Promise(resolve => {
+        canvas.toBlob(blob => {
+          let fileReader = new FileReader();
+          fileReader.onload = () => {
+            resolve(fileReader.result);
+          };
+          fileReader.readAsArrayBuffer(blob);
+        });
+      });
 
-      return [data, data];
+      return [data, dataSecond];
     },
     isDataRandomized: isDataRandomizedGreaterThanZero,
   },
