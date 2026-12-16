@@ -196,6 +196,86 @@ def test_scriptinfo_top_level_imported_utility_calls() -> None:
     assert info.script_type == ScriptType.xpcshell
 
 
+@pytest.mark.skipif(not shutil.which("node"), reason="requires Node.js")
+def test_scriptinfo_sibling_head_js(tmp_path):
+    """Extract metadata built using constants and helpers from a sibling head.js."""
+    (tmp_path / "head.js").write_text(
+        """
+        "use strict";
+        Services.scriptloader.loadSubScript("chrome://example/shared-head.js", this);
+        const SHARED_METRICS = ["MetricA", "MetricB"];
+        function buildMetadata(name) {
+          return {
+            owner: "Performance Testing Team",
+            name,
+            description: "Built from head.js",
+            options: {
+              default: {
+                manifest: "perftest.toml",
+                manifest_flavor: "browser-chrome",
+                perfherder: true,
+                perfherder_metrics: SHARED_METRICS.map(m => ({
+                  name: m,
+                  unit: "ms",
+                })),
+              },
+            },
+          };
+        }
+        """
+    )
+    script = tmp_path / "browser_example.js"
+    script.write_text(
+        """
+        "use strict";
+        const perfMetadata = buildMetadata("browser_example.js");
+        add_task(async function () {});
+        """
+    )
+
+    info = ScriptInfo(script)
+    metadata = info._get_perf_metadata_from_node()
+    assert metadata["name"] == "browser_example.js"
+    assert metadata["options"]["default"]["perfherder_metrics"] == [
+        {"name": "MetricA", "unit": "ms"},
+        {"name": "MetricB", "unit": "ms"},
+    ]
+    assert info.script_type == ScriptType.mochitest
+
+
+@pytest.mark.skipif(not shutil.which("node"), reason="requires Node.js")
+def test_scriptinfo_unparseable_sibling_head_js(tmp_path):
+    """Skip a sibling head.js that esprima cannot parse without failing metadata extraction."""
+    (tmp_path / "head.js").write_text(
+        """
+        const x = globalThis?.something ?? 1;
+        """
+    )
+    script = tmp_path / "browser_example.js"
+    script.write_text(
+        """
+        "use strict";
+        const perfMetadata = {
+          owner: "Performance Testing Team",
+          name: "browser_example.js",
+          description: "Standalone metadata",
+          options: {
+            default: {
+              manifest: "perftest.toml",
+              manifest_flavor: "browser-chrome",
+              perfherder: true,
+            },
+          },
+        };
+        """
+    )
+
+    info = ScriptInfo(script)
+    metadata = info._get_perf_metadata_from_node()
+    assert metadata["name"] == "browser_example.js"
+    assert info.script_type == ScriptType.mochitest
+
+
 @mock.patch("mozperftest.script.ScriptInfo._get_node_builtins", return_value=set())
 @mock.patch("mozperftest.script.subprocess.run")
 def test_scriptinfo_fallback_on_node_failure(mock_run, mock_builtins):
