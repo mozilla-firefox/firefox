@@ -14,6 +14,7 @@ TESTING_JS_MODULES.dom.fs.test.common += [
     "nsresult.js",
     "test_basics.js",
     "test_fileSystemDirectoryHandle.js",
+    "test_getLiveFile.js",
     "test_syncAccessHandle.js",
     "test_writableFileStream.js",
     "test_writableFileStream_for_pbm.js",

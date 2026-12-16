@@ -363,10 +363,11 @@ TEST_F(TestFileSystemWriteLeaseOrdering,
   RunGated(
       [&] {
         auto done = MakeRefPtr<BoolPromise::Private>(__func__);
-        EXPECT_TRUE(mActor->RecvGetFile({file}, [done](auto&& response) {
-          CheckResponse(response, NS_OK);
-          done->Resolve(true, __func__);
-        }));
+        EXPECT_TRUE(mActor->RecvGetFile({file, /* live */ false},
+                                        [done](auto&& response) {
+                                          CheckResponse(response, NS_OK);
+                                          done->Resolve(true, __func__);
+                                        }));
         return done;
       },
       [&] {

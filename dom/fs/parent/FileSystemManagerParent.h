@@ -83,7 +83,7 @@ class FileSystemManagerParent : public PFileSystemManagerParent {
  private:
   // Nothing means an existing entry needs its file id or backing file created.
   mozilla::Result<Maybe<FileSystemFileProperties>, nsresult> GetFileProperties(
-      const fs::EntryId& aEntryId, bool aCreate);
+      const fs::EntryId& aEntryId, bool aCreate, bool aLive);
 
   RefPtr<fs::data::FileSystemDataManager> mDataManager;
 
