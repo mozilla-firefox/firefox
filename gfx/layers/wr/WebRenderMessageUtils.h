@@ -8,6 +8,7 @@
 #include "chrome/common/ipc_message_utils.h"
 #include "ipc/EnumSerializer.h"
 #include "ipc/IPCMessageUtils.h"
+#include "mozilla/CheckedInt.h"
 #include "mozilla/dom/MediaIPCUtils.h"
 #include "mozilla/webrender/WebRenderTypes.h"
 #include "mozilla/webrender/webrender_ffi.h"
@@ -61,12 +62,23 @@ struct ParamTraits<mozilla::wr::ImageDescriptor> {
     if (!surfaceFormat) {
       return {};
     }
+    int32_t bpp = mozilla::gfx::BytesPerPixel(*surfaceFormat);
+    mozilla::CheckedInt<int32_t> rowBytes =
+        mozilla::CheckedInt<int32_t>(width) * bpp;
+    if (bpp <= 0 || !rowBytes.isValid()) {
+      return {};
+    }
     if (stride != 0) {
-      int bpp = mozilla::gfx::BytesPerPixel(*surfaceFormat);
       // If stride specified, width must be > 0.
-      if (bpp <= 0 || width <= 0 || stride / bpp < width) {
+      if (width <= 0 || stride < rowBytes.value()) {
         return {};
       }
+    }
+    mozilla::CheckedInt<int32_t> totalBytes =
+        mozilla::CheckedInt<int32_t>(stride ? stride : rowBytes.value()) *
+        height;
+    if (!totalBytes.isValid()) {
+      return {};
     }
     return paramType(mozilla::gfx::IntSize(width, height), stride, format,
                      opacity);
