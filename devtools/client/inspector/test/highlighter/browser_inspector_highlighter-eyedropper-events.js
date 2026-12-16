@@ -3,7 +3,7 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 "use strict";
 
-// Test the eyedropper mouse and keyboard handling.
+// Test the eyedropper mouse, touch and keyboard handling.
 
 const { TYPES } = ChromeUtils.importESModule(
   "resource://devtools/shared/highlighters.mjs"
@@ -117,6 +117,7 @@ add_task(async function () {
 
   await helper.show("html");
   await respondsToMoveEvents(helper);
+  await respondsToTouchEvents(helper);
   await respondsToReturnAndEscape(helper);
 
   helper.finalize();
@@ -160,6 +161,34 @@ async function respondsToMoveEvents(helper) {
     }
     await checkPosition(expected, helper);
   }
+}
+
+async function respondsToTouchEvents(helper) {
+  info("Checking that the eyedropper follows a finger");
+  const browser = gBrowser.selectedBrowser;
+  await BrowserTestUtils.synthesizeTouch(
+    ":root",
+    150,
+    120,
+    { type: "touchstart" },
+    browser
+  );
+  await checkPosition({ x: 150, y: 120 }, helper);
+  await BrowserTestUtils.synthesizeTouch(
+    ":root",
+    170,
+    140,
+    { type: "touchmove" },
+    browser
+  );
+  await checkPosition({ x: 170, y: 140 }, helper);
+  await BrowserTestUtils.synthesizeTouch(
+    ":root",
+    170,
+    140,
+    { type: "touchend" },
+    browser
+  );
 }
 
 async function checkPosition({ x, y }, { getElementAttribute }) {
