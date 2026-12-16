@@ -159,25 +159,6 @@ LICENSES["zlib"].acknowledgement = (
 )
 ```
 
-## Open Source Software
-
-A build that generates the SBOM (`MOZ_GENERATE_SBOM`, which the shippable
-builds set) also credits every package it describes in an "Open Source
-Software" section of `about:license`: one line per library, Rust crate,
-bundled npm package or GeckoView Maven dependency, with its version, license
-and upstream link. Nothing has to be declared for this: a component appears as
-soon as the SBOM picks it up, and only in builds that ship it.
-
-Those builds generate the page with `gen_license_html.py:main_with_credits`,
-which takes `sbom.json` after `licenses.json`. The page reads only standard
-CycloneDX fields: a component with a package URL is credited, grouped by the
-package URL's type, and one without, which the SBOM derived from a `LICENSES`
-notice alone, is already shown by that notice.
-
-The section only credits the software Firefox depends on; it is not a license
-notice. A component listed there still needs a `LICENSES` declaration if its
-license requires its text to be reproduced.
-
 ## Rendering `about:license` Without a Build
 
 `GENERATED_FILES` renders the page during a build, but the whole page can also

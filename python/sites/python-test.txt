@@ -40,7 +40,6 @@ vendored:third_party/python/giturlparse
 vendored:third_party/python/gyp/pylib
 vendored:third_party/python/json_e
 vendored:third_party/python/license_expression
-vendored:third_party/python/mako
 vendored:third_party/python/mohawk
 vendored:third_party/python/mozilla_repo_urls
 vendored:third_party/python/multidict
