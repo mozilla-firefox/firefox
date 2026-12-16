@@ -27,6 +27,8 @@ const SELECTABLE_ELEMENT_SELECTOR = "[role=button], [selectable], a";
 const KEYBOARD_SELECTABLE_ELEMENT_SELECTOR =
   '[role=button]:not([keyboard-inaccessible]):not([aria-disabled="true"]), [selectable], a';
 
+const ACORN_ICON_REGEX = /^chrome:\/\/(?!activity-stream\/)/;
+
 const RESULT_MENU_COMMANDS = {
   DISMISS: "dismiss",
   HELP: "help",
@@ -3013,7 +3015,7 @@ export class UrlbarView {
     let icon = item._content.querySelector(":scope > .urlbarView-favicon");
     item.toggleAttribute(
       "acorn-icon",
-      !!icon?.getAttribute("src")?.startsWith("chrome://")
+      ACORN_ICON_REGEX.test(icon?.getAttribute("src") ?? "")
     );
   }
 
@@ -3293,7 +3295,7 @@ export class UrlbarView {
   #updateIconForResult(item, favicon, result, iconOverride = null) {
     let src = this.#iconForResult(result, iconOverride);
     favicon.src = src;
-    item.toggleAttribute("acorn-icon", src.startsWith("chrome://"));
+    item.toggleAttribute("acorn-icon", ACORN_ICON_REGEX.test(src));
   }
 
   /**
