@@ -190,3 +190,17 @@ function loadInTab(tab, uriString) {
     uriString,
   });
 }
+
+const KIND_PAGE_URL =
+  getRootDirectory(gTestPath).replace(
+    "chrome://mochitests/content",
+    "https://example.com"
+  ) + "smart_actions_page.sjs";
+
+/**
+ * @param {string} kind - What the page declares, see smart_actions_page.sjs.
+ * @returns {string}
+ */
+function kindUrl(kind) {
+  return `${KIND_PAGE_URL}?kind=${kind}`;
+}
