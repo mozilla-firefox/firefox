@@ -3638,7 +3638,6 @@ int NS_main(int argc, NS_tchar** argv) {
     if (isElevationTypeElevated(sElevationType)) {
       freeArguments(argc, argv);
       CleanupElevatedMacUpdate(true);
-      return 0;
     }
   }
 #endif
