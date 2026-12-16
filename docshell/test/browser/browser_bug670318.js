@@ -11,6 +11,10 @@
 const URL =
   "http://mochi.test:8888/browser/docshell/test/browser/file_bug670318.html";
 
+// Session history only holds weak references to its listeners, and nothing
+// else keeps the listener alive while the test awaits its notifications.
+let gListener;
+
 async function test_body(browser) {
   let history = browser.browsingContext.sessionHistory;
   let count = 0;
@@ -20,10 +24,10 @@ async function test_body(browser) {
     testDone.resolve = resolve;
   });
 
-  let listener = {
+  gListener = {
     async OnHistoryNewEntry(aNewURI) {
       if (aNewURI.spec == URL && 5 == ++count) {
-        history.removeSHistoryListener(listener);
+        history.removeSHistoryListener(gListener);
         let loaded = BrowserTestUtils.browserLoaded(browser);
         SpecialPowers.spawn(browser, [], () => {
           content.location.reload();
@@ -52,7 +56,7 @@ async function test_body(browser) {
     ]),
   };
 
-  history.addSHistoryListener(listener);
+  history.addSHistoryListener(gListener);
   BrowserTestUtils.startLoadingURIString(browser, URL);
 
   await testDone.promise;
