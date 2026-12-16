@@ -132,6 +132,7 @@ interface GleanImpl {
     http3LossRatio: GleanCustomDistribution;
     http3LossRatioFiltered: GleanCustomDistribution;
     http3MaxConsecutivePtos: GleanCustomDistribution;
+    http3MaxConsecutivePtosByReason: Record<"Ack"|"CloseOther"|"Discarded"|"IdleTimeout"|"TooManyPtos", GleanCustomDistribution>;
     http3MinRtt: GleanCustomDistribution;
     http3PeerMaxUdpPayload: GleanCustomDistribution;
     http3QuicFrameCount: Record<"ack_frequency_rx"|"ack_frequency_tx"|"ack_rx"|"ack_tx"|"connection_close_rx"|"connection_close_tx"|"crypto_rx"|"crypto_tx"|"data_blocked_rx"|"data_blocked_tx"|"datagram_rx"|"datagram_tx"|"handshake_done_rx"|"handshake_done_tx"|"max_data_rx"|"max_data_tx"|"max_stream_data_rx"|"max_stream_data_tx"|"max_streams_rx"|"max_streams_tx"|"new_connection_id_rx"|"new_connection_id_tx"|"new_token_rx"|"new_token_tx"|"padding_rx"|"padding_tx"|"path_challenge_rx"|"path_challenge_tx"|"path_response_rx"|"path_response_tx"|"ping_rx"|"ping_tx"|"reset_stream_rx"|"reset_stream_tx"|"retire_connection_id_rx"|"retire_connection_id_tx"|"stop_sending_rx"|"stop_sending_tx"|"stream_data_blocked_rx"|"stream_data_blocked_tx"|"stream_rx"|"stream_tx"|"streams_blocked_rx"|"streams_blocked_tx", GleanCounter>;
@@ -252,6 +253,7 @@ interface GleanImpl {
   }
 
   smartWindow: {
+    accumulatedTimeToFirstChunk: GleanEventWithExtras<{ chat_id?: string, context_length?: string|number, context_message_count?: string|number, duration?: string|number, location?: string, message_seq?: string|number, model?: string, model_request_count?: string|number, output_tokens?: string|number, request_id?: string, tool_call_count?: string|number, turn_index?: string|number }>;
     addTabsClick: GleanEventWithExtras<{ chat_id?: string, location?: string, message_seq?: string|number, tabs_available?: string|number, tabs_preselected?: string|number }>;
     addTabsSelection: GleanEventWithExtras<{ chat_id?: string, location?: string, mention_type?: string, message_seq?: string|number, tabs_available?: string|number, tabs_preselected?: string|number, tabs_selected?: string|number }>;
     agentActiveActions: Record<"monitor", GleanQuantity>;
@@ -326,6 +328,7 @@ interface GleanImpl {
     intentChangePreview: GleanEventWithExtras<{ chat_id?: string, current_intent?: string, location?: string, message_seq?: string|number }>;
     journeysGenerationRun: GleanEventWithExtras<{ error_stage?: string, error_type?: string, generation_batches?: string|number, generation_batches_skipped?: string|number, journey_memory_candidates?: string|number, journeys_eligible_after?: string|number, journeys_generated?: string|number, journeys_with_followups?: string|number, memories_eligible?: string|number, outcome?: string, save_new?: string|number }>;
     journeysMaintenanceRun: GleanEventWithExtras<{ error_type?: string, journeys_after?: string|number, journeys_before?: string|number, journeys_eligible_after?: string|number, journeys_removed?: string|number, outcome?: string }>;
+    largestReplyTextUpdateGap: GleanEventWithExtras<{ chat_id?: string, context_length?: string|number, context_message_count?: string|number, duration?: string|number, location?: string, message_seq?: string|number, model?: string, model_request_count?: string|number, output_tokens?: string|number, request_id?: string, tool_call_count?: string|number, turn_index?: string|number }>;
     launchCommandInvoked: GleanEventWithExtras<{ auth_provider?: string, fxa?: string|boolean, new_window?: string|boolean, trigger?: string }>;
     linkClick: GleanEventWithExtras<{ chat_id?: string, location?: string, message_seq?: string|number }>;
     llmajBasedTelemetry: GleanEventWithExtras<{ attribute_name?: string, attribute_value?: string, chat_id?: string, chat_version?: string, judge_model?: string, model?: string, record_type?: string, telemetry_name?: string, telemetry_version?: string, trigger_sampled?: string|boolean, trigger_sampling_probability?: string|number, triggers?: string, turn_number?: string|number, uniform_sampled?: string|boolean, uniform_sampling_probability?: string|number }>;
@@ -381,7 +384,7 @@ interface GleanImpl {
     tabsOpened: GleanCounter;
     timeToFirstActionLog: GleanEventWithExtras<{ chat_id?: string, context_length?: string|number, context_message_count?: string|number, latency?: string|number, location?: string, message_seq?: string|number, model?: string, request_id?: string, turn_index?: string|number }>;
     timeToFirstCharacter: GleanEventWithExtras<{ chat_id?: string, context_length?: string|number, context_message_count?: string|number, latency?: string|number, location?: string, message_seq?: string|number, model?: string, request_id?: string, turn_index?: string|number }>;
-    timeToTurnComplete: GleanEventWithExtras<{ chat_id?: string, context_length?: string|number, context_message_count?: string|number, duration?: string|number, location?: string, message_seq?: string|number, model?: string, output_tokens?: string|number, request_id?: string, tool_call_count?: string|number, turn_index?: string|number }>;
+    timeToTurnComplete: GleanEventWithExtras<{ chat_id?: string, context_length?: string|number, context_message_count?: string|number, duration?: string|number, location?: string, message_seq?: string|number, model?: string, model_request_count?: string|number, output_tokens?: string|number, request_id?: string, tool_call_count?: string|number, turn_index?: string|number }>;
     toolCall: GleanEventWithExtras<{ chat_id?: string, error?: string, location?: string, message_seq?: string|number, model?: string, prompt_version?: string, tool_name?: string }>;
     topsitesClick: GleanEventWithExtras<{ position?: string|number, visible_topsites?: string|number }>;
     topsitesEnabled: GleanBoolean;
@@ -1739,6 +1742,7 @@ interface GleanImpl {
   }
 
   customWidgets: {
+    changeSize: GleanEventWithExtras<{ size?: string }>;
     menuClick: GleanEventWithExtras<{ item?: string }>;
     moveToNewtab: GleanEventNoExtras;
     moveToSidebar: GleanEventNoExtras;
@@ -6002,6 +6006,14 @@ interface GleanImpl {
   tls: {
     authAlgorithm: Record<"dsa"|"ecdh_ecdsa"|"ecdh_rsa"|"ecdsa"|"kea_unused"|"mldsa44"|"mldsa65"|"mldsa87"|"none"|"psk"|"rsa_key_exchange"|"rsa_pss"|"rsa_sign"|"tls13_any", GleanCounter>;
     authEcdsaCurve: Record<"p256"|"p384"|"p521", GleanCounter>;
+    certChainSignatureEcdsaP256: GleanNumerator;
+    certChainSignatureEcdsaP384: GleanNumerator;
+    certChainSignatureEcdsaP521: GleanNumerator;
+    certChainSignatureMldsa44: GleanNumerator;
+    certChainSignatureMldsa65: GleanNumerator;
+    certChainSignatureMldsa87: GleanNumerator;
+    certChainSignatureRsaPkcs1: GleanNumerator;
+    certChainSignatureRsaPss: GleanNumerator;
     certificateVerifications: GleanDenominator;
     cipherSuite: GleanCustomDistribution;
     keaEcdheCurve: Record<"curve25519"|"p256"|"p384"|"p521", GleanCounter>;

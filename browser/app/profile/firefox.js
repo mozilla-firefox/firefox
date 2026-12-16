@@ -866,11 +866,6 @@ pref("browser.urlbar.yelp.serviceResultDistinction", false);
 // Yelp suggestions are turned on.
 pref("browser.urlbar.suggest.yelp", true);
 
-// Feature gate pref for Fakespot suggestions in the urlbar.
-// TODO Bug 1982966: Remove this after all experiments and rollouts using it
-// finish.
-pref("browser.urlbar.fakespot.featureGate", false);
-
 // The minimum prefix length of addons keyword the user must type to trigger
 // the suggestion. 0 means the min length should be taken from Nimbus.
 pref("browser.urlbar.addons.minKeywordLength", 0);

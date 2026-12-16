@@ -6426,13 +6426,6 @@ interface SizeToContentConstraints {
     prefWidth?: number;
 }
 
-interface SnapEventInit extends EventInit {
-    /** <!-- binding_to(idl, attribute, WEBIDL_SnapEventInit_snapTargetBlock) --> */
-    snapTargetBlock?: Node | null;
-    /** <!-- binding_to(idl, attribute, WEBIDL_SnapEventInit_snapTargetInline) --> */
-    snapTargetInline?: Node | null;
-}
-
 interface SocketOptions {
     /** <!-- binding_to(idl, attribute, WEBIDL_SocketOptions_binaryType) --> */
     binaryType?: TCPSocketBinaryType;
@@ -14816,7 +14809,6 @@ interface Document extends Node, ARIANotifyMixin, DocumentOrShadowRoot, FontFace
     createEvent(eventInterface: "ScrollAreaEvent"): ScrollAreaEvent;
     createEvent(eventInterface: "SecurityPolicyViolationEvent"): SecurityPolicyViolationEvent;
     createEvent(eventInterface: "SimpleGestureEvent"): SimpleGestureEvent;
-    createEvent(eventInterface: "SnapEvent"): SnapEvent;
     createEvent(eventInterface: "SpeechRecognitionErrorEvent"): SpeechRecognitionErrorEvent;
     createEvent(eventInterface: "SpeechRecognitionEvent"): SpeechRecognitionEvent;
     createEvent(eventInterface: "SpeechSynthesisErrorEvent"): SpeechSynthesisErrorEvent;
@@ -18351,8 +18343,6 @@ interface GlobalEventHandlersEventMap {
     "resize": Event;
     "scroll": Event;
     "scrollend": Event;
-    "scrollsnapchange": Event;
-    "scrollsnapchanging": Event;
     "securitypolicyviolation": Event;
     "seeked": Event;
     "seeking": Event;
@@ -18537,10 +18527,6 @@ interface GlobalEventHandlers {
     onscroll: ((this: GlobalEventHandlers, ev: Event) => any) | null;
     /** <!-- binding_to(idl, attribute, WEBIDL_GlobalEventHandlers_onscrollend) --> */
     onscrollend: ((this: GlobalEventHandlers, ev: Event) => any) | null;
-    /** <!-- binding_to(idl, attribute, WEBIDL_GlobalEventHandlers_onscrollsnapchange) --> */
-    onscrollsnapchange: ((this: GlobalEventHandlers, ev: Event) => any) | null;
-    /** <!-- binding_to(idl, attribute, WEBIDL_GlobalEventHandlers_onscrollsnapchanging) --> */
-    onscrollsnapchanging: ((this: GlobalEventHandlers, ev: Event) => any) | null;
     /** <!-- binding_to(idl, attribute, WEBIDL_GlobalEventHandlers_onsecuritypolicyviolation) --> */
     onsecuritypolicyviolation: ((this: GlobalEventHandlers, ev: Event) => any) | null;
     /** <!-- binding_to(idl, attribute, WEBIDL_GlobalEventHandlers_onseeked) --> */
@@ -33221,21 +33207,6 @@ declare var SimpleGestureEvent: {
     isInstance: IsInstance<SimpleGestureEvent>;
 };
 
-/** <!-- binding_to(idl, class, WEBIDL_SnapEvent) --> */
-interface SnapEvent extends Event {
-    /** <!-- binding_to(idl, attribute, WEBIDL_SnapEvent_snapTargetBlock) --> */
-    readonly snapTargetBlock: Node | null;
-    /** <!-- binding_to(idl, attribute, WEBIDL_SnapEvent_snapTargetInline) --> */
-    readonly snapTargetInline: Node | null;
-}
-
-declare var SnapEvent: {
-    prototype: SnapEvent;
-    new(type: string, eventInitDict?: SnapEventInit): SnapEvent;
-    /** <!-- binding_to(idl, attribute, WEBIDL_SnapEvent_isInstance) --> */
-    isInstance: IsInstance<SnapEvent>;
-};
-
 interface SourceBufferEventMap {
     "abort": Event;
     "error": Event;
@@ -44686,10 +44657,6 @@ declare var onresize: ((this: Window, ev: Event) => any) | null;
 declare var onscroll: ((this: Window, ev: Event) => any) | null;
 /** <!-- binding_to(idl, attribute, WEBIDL_GlobalEventHandlers_onscrollend) --> */
 declare var onscrollend: ((this: Window, ev: Event) => any) | null;
-/** <!-- binding_to(idl, attribute, WEBIDL_GlobalEventHandlers_onscrollsnapchange) --> */
-declare var onscrollsnapchange: ((this: Window, ev: Event) => any) | null;
-/** <!-- binding_to(idl, attribute, WEBIDL_GlobalEventHandlers_onscrollsnapchanging) --> */
-declare var onscrollsnapchanging: ((this: Window, ev: Event) => any) | null;
 /** <!-- binding_to(idl, attribute, WEBIDL_GlobalEventHandlers_onsecuritypolicyviolation) --> */
 declare var onsecuritypolicyviolation: ((this: Window, ev: Event) => any) | null;
 /** <!-- binding_to(idl, attribute, WEBIDL_GlobalEventHandlers_onseeked) --> */

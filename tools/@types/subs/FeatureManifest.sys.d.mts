@@ -312,11 +312,6 @@ export const FeatureManifest: {
                 };
                 description: string;
             };
-            fakespotFeatureGate: {
-                type: string;
-                fallbackPref: string;
-                description: string;
-            };
             flightStatusFeatureGate: {
                 type: string;
                 fallbackPref: string;
@@ -6257,14 +6252,6 @@ export const FeatureManifest: {
                 description: string;
             };
             navigation: {
-                type: string;
-                setPref: {
-                    branch: string;
-                    pref: string;
-                };
-                description: string;
-            };
-            redirect: {
                 type: string;
                 setPref: {
                     branch: string;

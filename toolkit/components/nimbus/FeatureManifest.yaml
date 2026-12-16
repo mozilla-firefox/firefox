@@ -361,14 +361,6 @@ urlbar:
       description: >-
         Feature gate that controls whether result deduplication in the urlbar
         is enabled.
-    # TODO Bug 1982966: Remove this after all experiments and rollouts using it
-    # finish.
-    fakespotFeatureGate:
-      type: boolean
-      fallbackPref: browser.urlbar.fakespot.featureGate
-      description: >-
-        Feature gate that controls whether all aspects of the Fakespot suggestion
-        feature are exposed to the user.
     flightStatusFeatureGate:
       type: boolean
       fallbackPref: browser.urlbar.flightStatus.featureGate
