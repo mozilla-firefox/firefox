@@ -90,6 +90,20 @@ async function refreshUnlockState() {
 }
 
 /**
+ * Run a user action, then re-check the taskbar pin if the OS default didn't
+ * change. A change to the shared setting already triggers a pin check.
+ *
+ * @param {() => unknown} action
+ */
+async function refreshAfterAction(action) {
+  const previous = defaultBrowserSetting.value;
+  await action();
+  if (defaultBrowserSetting.value === previous) {
+    await refreshUnlockState();
+  }
+}
+
+/**
  * setup() helper: register a re-render callback tied to the unlock state and
  * kick off the (async) check. Returns the teardown function.
  *
@@ -281,10 +295,8 @@ Preferences.addSetting({
   id: "browserIconSetDefaultButton",
   setup: watchUnlockState,
   visible: () => !gIsDefault,
-  async onUserClick() {
-    await DefaultBrowserHelper.setDefaultBrowser();
-    refreshUnlockState();
-  },
+  onUserClick: () =>
+    refreshAfterAction(() => DefaultBrowserHelper.setDefaultBrowser()),
 });
 Preferences.addSetting({
   id: "browserIconPinButton",
@@ -292,7 +304,9 @@ Preferences.addSetting({
   visible: () => !gIsPinned,
   async onUserClick() {
     await window.getShellService().pinToTaskbar();
-    refreshUnlockState();
+    await refreshAfterAction(() =>
+      DefaultBrowserHelper.refreshDefaultBrowser()
+    );
   },
 });
 

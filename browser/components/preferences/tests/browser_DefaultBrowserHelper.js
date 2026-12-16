@@ -44,10 +44,15 @@ add_task(function test_poll_notifies_on_change() {
   let timers = stubPollTimers(sandbox);
   try {
     DefaultBrowserHelper.pollForDefaultChanges(onChange, controller.signal);
+    ok(
+      onChange.calledOnceWith(false),
+      "The initial result notifies the setting"
+    );
+    onChange.resetHistory();
     ok(timers.timer.calledOnce, "The initial timer is armed");
     check.returns(true);
     timers.tick();
-    ok(onChange.calledOnce, "A changed result notifies the setting");
+    ok(onChange.calledOnceWith(true), "A changed result notifies the setting");
     timers.tick();
     ok(onChange.calledOnce, "An unchanged result does not notify again");
     controller.abort();
@@ -71,6 +76,7 @@ add_task(function test_poll_ignores_stale_idle_callback() {
     first.abort();
     DefaultBrowserHelper.pollForDefaultChanges(() => {}, second.signal);
 
+    staleChange.resetHistory();
     check.resetHistory();
     timers.timer.resetHistory();
     stalePoll();
@@ -93,10 +99,11 @@ add_task(function test_teardown_during_notification() {
   let check = sandbox.stub(ShellService, "isDefaultBrowser").returns(false);
   let timers = stubPollTimers(sandbox);
   try {
-    DefaultBrowserHelper.pollForDefaultChanges(
-      () => controller.abort(),
-      controller.signal
-    );
+    DefaultBrowserHelper.pollForDefaultChanges(isDefault => {
+      if (isDefault) {
+        controller.abort();
+      }
+    }, controller.signal);
     check.returns(true);
     timers.tick();
     ok(controller.signal.aborted, "The listener ran and stopped polling");
@@ -133,5 +140,31 @@ add_task(async function test_external_change_on_home_pane() {
       BrowserTestUtils.removeTab(tab);
     }
     check.restore();
+  }
+});
+
+add_task(async function test_set_default_refreshes_the_shared_result() {
+  const sandbox = sinon.createSandbox();
+  const controller = new AbortController();
+  const check = sandbox.stub(ShellService, "isDefaultBrowser").returns(false);
+  sandbox.stub(ShellService, "setDefaultBrowser").resolves();
+  const onChange = sandbox.spy();
+  try {
+    DefaultBrowserHelper.pollForDefaultChanges(onChange, controller.signal);
+    onChange.resetHistory();
+    await DefaultBrowserHelper.setDefaultBrowser();
+    ok(
+      onChange.notCalled,
+      "Opening an OS chooser doesn't make Firefox default"
+    );
+    check.returns(true);
+    await DefaultBrowserHelper.setDefaultBrowser();
+    ok(
+      onChange.calledOnceWith(true),
+      "The action publishes the actual OS result"
+    );
+  } finally {
+    controller.abort();
+    sandbox.restore();
   }
 });

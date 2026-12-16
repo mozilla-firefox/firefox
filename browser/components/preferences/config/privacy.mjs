@@ -2077,13 +2077,12 @@ Preferences.addSetting({
 });
 Preferences.addSetting({
   id: "setToDefaultPromoButton",
-  deps: [DEFAULT_BROWSER_SETTING_ID],
-  onUserClick(_, { isDefaultBrowser }) {
+  onUserClick() {
     Glean.ipprotection.promoClicked.record({
       promo: "defaultbrowser",
       entrypoint: "settings",
     });
-    DefaultBrowserHelper.setDefaultBrowser().then(isDefaultBrowser.onChange);
+    DefaultBrowserHelper.setDefaultBrowser();
   },
 });
 

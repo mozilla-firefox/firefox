@@ -29,6 +29,18 @@ if (Cc["@mozilla.org/gio-service;1"]) {
   lazy.gGIOService = null;
 }
 
+function canPoll() {
+  return (
+    (location.hash == "" ||
+      location.hash == "#general" ||
+      location.hash == "#home" ||
+      location.hash == "#sync" ||
+      location.hash == "#browserIcon" ||
+      location.hash == "#privacy") &&
+    document.visibilityState == "visible"
+  );
+}
+
 /**
  * A helper object containing all logic related to detecting and setting the
  * browser as the user's default, including polling for changes in Preferences.
@@ -38,6 +50,18 @@ export const DefaultBrowserHelper = {
    * @type {number}
    */
   _backoffIndex: 0,
+
+  /**
+   * The current setting's refresh function, cleared on teardown.
+   *
+   * @type {(() => void) | null}
+   */
+  _refresh: null,
+
+  /** Take a fresh sample if the default-browser setting is active. */
+  refreshDefaultBrowser() {
+    return this._refresh?.();
+  },
 
   /**
    * @type {typeof import('../shell/ShellService.sys.mjs').ShellService | undefined}
@@ -58,14 +82,24 @@ export const DefaultBrowserHelper = {
    * calls this; other code depends on the setting, so a window has one session
    * and one result.
    *
-   * @param {Function} onChange Called when the default-browser state changes.
+   * @param {(isDefault: boolean) => void} onChange Called with the new state
+   *   when it changes, starting with the first check.
    * @param {AbortSignal} signal Aborted when the setting is torn down.
    */
   pollForDefaultChanges(onChange, signal) {
     if (signal.aborted) {
       return;
     }
-    let lastIsDefault = this.isBrowserDefault;
+    /** @type {boolean | null} */
+    let lastIsDefault = null;
+    const refresh = () => {
+      const isDefault = this.isBrowserDefault;
+      if (isDefault !== lastIsDefault) {
+        lastIsDefault = isDefault;
+        onChange(isDefault);
+      }
+    };
+    this._refresh = refresh;
 
     const backoffTimes = [
       1000, 1000, 1000, 1000, 2000, 2000, 2000, 5000, 5000, 10000,
@@ -83,20 +117,8 @@ export const DefaultBrowserHelper = {
       if (signal.aborted) {
         return;
       }
-      if (
-        (location.hash == "" ||
-          location.hash == "#general" ||
-          location.hash == "#home" ||
-          location.hash == "#sync" ||
-          location.hash == "#browserIcon" ||
-          location.hash == "#privacy") &&
-        document.visibilityState == "visible"
-      ) {
-        const isDefault = this.isBrowserDefault;
-        if (isDefault !== lastIsDefault) {
-          lastIsDefault = isDefault;
-          onChange();
-        }
+      if (canPoll()) {
+        refresh();
       }
 
       // Notifying the setting may have stopped this poll.
@@ -108,10 +130,36 @@ export const DefaultBrowserHelper = {
         );
       }
     };
-    signal.addEventListener("abort", () => window.clearTimeout(timer), {
-      once: true,
-    });
-    schedule(backoffTimes[this._backoffIndex]);
+    signal.addEventListener(
+      "abort",
+      () => {
+        window.clearTimeout(timer);
+        // Leave the helper alone if a newer session has replaced this one.
+        if (this._refresh === refresh) {
+          this._refresh = null;
+        }
+      },
+      { once: true }
+    );
+
+    // Refresh once when returning to a relevant pane or revealing its tab.
+    let activePane = canPoll() ? location.hash : null;
+    const onPaneOrVisibilityChange = () => {
+      const pane = canPoll() ? location.hash : null;
+      const enteredPane = pane !== null && pane !== activePane;
+      activePane = pane;
+      if (enteredPane) {
+        refresh();
+      }
+    };
+    for (const type of ["paneshown", "visibilitychange"]) {
+      document.addEventListener(type, onPaneOrVisibilityChange, { signal });
+    }
+    refresh();
+    // Notifying the setting may have stopped this poll.
+    if (!signal.aborted) {
+      schedule(backoffTimes[this._backoffIndex]);
+    }
   },
 
   /**
@@ -139,6 +187,8 @@ export const DefaultBrowserHelper = {
     } catch (e) {
       console.error(e);
     }
+    // The OS may have opened a chooser without changing the default.
+    this.refreshDefaultBrowser();
   },
 
   /**
