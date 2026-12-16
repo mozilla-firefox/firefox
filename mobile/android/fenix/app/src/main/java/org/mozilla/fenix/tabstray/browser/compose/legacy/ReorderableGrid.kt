@@ -10,8 +10,6 @@ import androidx.compose.animation.core.VectorConverter
 import androidx.compose.animation.core.VisibilityThreshold
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.gestures.detectDragGestures
-import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.lazy.grid.LazyGridItemInfo
@@ -39,6 +37,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import mozilla.components.compose.draggable.ItemInteractionHandler
 import mozilla.components.compose.draggable.ItemInteractionState
+import mozilla.components.compose.draggable.detectDrag
+import mozilla.components.compose.draggable.detectDragAfterLongPress
 
 /**
  * Remember the reordering state for reordering grid items.
@@ -129,15 +129,16 @@ internal constructor(
     internal var previousItemOffset = Animatable(Offset.Zero, Offset.VectorConverter)
         private set
 
-    internal fun onTouchSlopPassed(offset: Offset, shouldLongPress: Boolean) {
-        gridState.findItem(offset)?.also {
+    /** Returns whether an item was found at [offset] and is now being dragged. */
+    internal fun onTouchSlopPassed(offset: Offset, shouldLongPress: Boolean): Boolean {
+        return gridState.findItem(offset)?.also {
             draggingItemKey = it.key
             if (shouldLongPress) {
                 hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
                 onLongPress(it)
             }
             draggingItemInitialOffset = it.offset.toOffset()
-        }
+        } != null
     }
 
     internal fun onDragInterrupted() {
@@ -309,20 +310,18 @@ fun Modifier.detectGridPressAndDragGestures(
         // In multi-select mode, drag gestures will be detected without a long press and the reorder state
         // will attempt to preserve the select mode state.
         if (isInMultiSelectMode) {
-            detectDragGestures(
+            detectDrag(
                 onDragStart = { offset -> reorderState.onTouchSlopPassed(offset, false) },
-                onDrag = { change, dragAmount ->
-                    change.consume()
+                onDrag = { _, dragAmount ->
                     reorderState.onDrag(offset = dragAmount, preserveSelectMode = true)
                 },
                 onDragEnd = reorderState::onDragInterrupted,
                 onDragCancel = reorderState::onDragInterrupted,
             )
         } else {
-            detectDragGesturesAfterLongPress(
+            detectDragAfterLongPress(
                 onDragStart = { offset -> reorderState.onTouchSlopPassed(offset, true) },
-                onDrag = { change, dragAmount ->
-                    change.consume()
+                onDrag = { _, dragAmount ->
                     reorderState.onDrag(offset = dragAmount, preserveSelectMode = false)
                 },
                 onDragEnd = reorderState::onDragInterrupted,
