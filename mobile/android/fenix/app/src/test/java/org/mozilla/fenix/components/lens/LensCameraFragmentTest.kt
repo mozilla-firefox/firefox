@@ -229,9 +229,10 @@ class LensCameraFragmentTest {
     // --- createCameraPreviewSession tests ---
 
     @Test
-    fun `GIVEN previewSize is null WHEN createCameraPreviewSession is called THEN it returns early`() {
+    fun `GIVEN previewSize is null WHEN createCameraPreviewSession is called THEN the camera is closed`() {
         val fragment = spyk(LensCameraFragment())
-        fragment.cameraDevice = mockk(relaxed = true)
+        val camera: CameraDevice = mockk(relaxed = true)
+        fragment.cameraDevice = camera
 
         val textureView: TextureView = mockk(relaxed = true)
         every { textureView.surfaceTexture } returns mockk(relaxed = true)
@@ -239,14 +240,18 @@ class LensCameraFragmentTest {
         fragment.previewSize = null
 
         fragment.createCameraPreviewSession()
+
+        verify { camera.close() }
+        assertNull(fragment.cameraDevice)
     }
 
     @Test
-    fun `GIVEN imageReader surface is null WHEN createCameraPreviewSession is called THEN it does not crash`() {
+    fun `GIVEN the image reader surface is gone WHEN createCameraPreviewSession is called THEN the camera is closed and no preview surface is built`() {
         val fragment = spyk(LensCameraFragment())
-        fragment.cameraDevice = mockk(relaxed = true)
+        val camera: CameraDevice = mockk(relaxed = true)
+        fragment.cameraDevice = camera
 
-        val imageReader: ImageReader = mockk()
+        val imageReader: ImageReader = mockk(relaxed = true)
         every { imageReader.surface } returns null
         fragment.imageReader = imageReader
 
@@ -261,6 +266,94 @@ class LensCameraFragmentTest {
         } catch (e: NullPointerException) {
             fail("NullPointerException should not have been thrown.")
         }
+
+        verify { camera.close() }
+        verify(exactly = 0) { fragment.createPreviewSurface(any()) }
+        assertNull(fragment.surface)
+    }
+
+    @Test
+    fun `GIVEN the QR image reader surface is gone WHEN createCameraPreviewSession is called THEN the camera is closed and no preview surface is built`() {
+        val fragment = spyk(LensCameraFragment())
+        val camera: CameraDevice = mockk(relaxed = true)
+        fragment.cameraDevice = camera
+        fragment.textureView = mockk(relaxed = true)
+        fragment.previewSize = Size(1920, 1080)
+        fragment.imageReader = ImageReader.newInstance(64, 64, ImageFormat.JPEG, 1)
+        val qrImageReader: ImageReader = mockk(relaxed = true)
+        every { qrImageReader.surface } returns null
+        fragment.qrImageReader = qrImageReader
+
+        fragment.createCameraPreviewSession()
+
+        verify { camera.close() }
+        verify(exactly = 0) { fragment.createPreviewSurface(any()) }
+        assertNull(fragment.surface)
+    }
+
+    @Test
+    fun `GIVEN the preview surface texture is gone WHEN the camera opens THEN the camera and both readers are closed`() {
+        val fragment = LensCameraFragment()
+        val camera: CameraDevice = mockk(relaxed = true)
+        val imageReader: ImageReader = mockk(relaxed = true)
+        val qrImageReader: ImageReader = mockk(relaxed = true)
+        fragment.imageReader = imageReader
+        fragment.qrImageReader = qrImageReader
+
+        val textureView: TextureView = mockk(relaxed = true)
+        every { textureView.surfaceTexture } returns null
+        fragment.textureView = textureView
+        fragment.previewSize = Size(1920, 1080)
+
+        fragment.stateCallback.onOpened(camera)
+
+        verify { camera.close() }
+        verify { imageReader.close() }
+        verify { qrImageReader.close() }
+        assertNull(fragment.cameraDevice)
+    }
+
+    @Test
+    fun `GIVEN the preview surface texture is released WHEN the camera opens THEN no capture request is built and the camera is closed`() {
+        val fragment = LensCameraFragment()
+        val camera: CameraDevice = mockk(relaxed = true)
+
+        val texture: SurfaceTexture = mockk(relaxed = true)
+        every { texture.isReleased } returns true
+        val textureView: TextureView = mockk(relaxed = true)
+        every { textureView.surfaceTexture } returns texture
+        fragment.textureView = textureView
+        fragment.previewSize = Size(1920, 1080)
+
+        val imageReader: ImageReader = mockk(relaxed = true)
+        every { imageReader.surface } returns mockk()
+        fragment.imageReader = imageReader
+        val qrImageReader: ImageReader = mockk(relaxed = true)
+        every { qrImageReader.surface } returns mockk()
+        fragment.qrImageReader = qrImageReader
+
+        fragment.stateCallback.onOpened(camera)
+
+        verify(exactly = 0) { camera.createCaptureRequest(CameraDevice.TEMPLATE_PREVIEW) }
+        verify { camera.close() }
+        assertNull(fragment.cameraDevice)
+    }
+
+    @Test
+    fun `GIVEN the preview surface cannot be built WHEN createCameraPreviewSession is called THEN the camera is closed`() {
+        val fragment = spyk(LensCameraFragment())
+        val camera: CameraDevice = mockk(relaxed = true)
+        fragment.cameraDevice = camera
+        fragment.textureView = mockk(relaxed = true)
+        fragment.previewSize = Size(1920, 1080)
+        fragment.imageReader = ImageReader.newInstance(64, 64, ImageFormat.JPEG, 1)
+        fragment.qrImageReader = ImageReader.newInstance(64, 64, ImageFormat.YUV_420_888, 2)
+        every { fragment.createPreviewSurface(any()) } throws IllegalArgumentException()
+
+        fragment.createCameraPreviewSession()
+
+        verify { camera.close() }
+        assertNull(fragment.cameraDevice)
     }
 
     // --- onSessionConfigureFailed tests ---
