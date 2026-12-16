@@ -172,6 +172,17 @@ interface nsIAppStartup : nsISupports
     boolean canQuit([optional] in AString aReason);
 
     /**
+     * Ask whether a window that is about to close may do so. If another
+     * window would survive this one, returns true without notifying anything.
+     * Otherwise this close would quit the application, so observers get the
+     * same "quit-application-requested" veto they would get from canQuit().
+     *
+     * Must be called before the window deregisters itself, so that the
+     * closing window is still counted.
+     */
+    boolean canCloseWindow();
+
+    /**
     * These values must match the xpcom/base/ShutdownPhase.h values.
     * We do not expose late XPCOM shutdown phases here, everything
     * after SHUTDOWN_PHASE_XPCOMSHUTDOWN is expected to be irrelevant

@@ -14,3 +14,5 @@ support-files = [
 
 ["browser_launchNewInstance_macOS.js"]
 run-if = ["os == 'mac'"]
+
+["browser_quit_request_chokepoints.js"]

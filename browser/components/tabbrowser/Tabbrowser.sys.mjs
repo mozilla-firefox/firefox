@@ -10969,6 +10969,12 @@ export class Tabbrowser {
         // content-process browser case. Doing so in both cases doesn't appear to
         // hurt.
         this.documentGlobal.close();
+        // If close() fired a quit request that got vetoed, the window will
+        // remain open. In that case, skipNextCanClose should be reset, so we
+        // don't suppress beforeunload for the rest of the window's lifespan.
+        if (!this.documentGlobal.closed) {
+          this.documentGlobal.skipNextCanClose = false;
+        }
         return;
       }
 

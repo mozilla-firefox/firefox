@@ -19,9 +19,11 @@ function closeWindow(aClose, aPromptFunction, aSource) {
       }
     }
 
-    // If we're down to the last window and someone tries to shut down, check to make sure we can!
-    if (windowCount == 1 && !canQuitApplication("lastwindow", aSource)) {
-      return false;
+    // Closing the last window quits, and the quit-application-requested topic
+    // will fire from nsIAppStartup without our needing to ask. Record where the
+    // attempt came from so BrowserGlue can still see it.
+    if (windowCount == 1) {
+      registerQuitSource(aSource);
     }
     if (
       windowCount != 1 &&

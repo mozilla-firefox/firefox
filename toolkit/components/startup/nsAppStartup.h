@@ -51,7 +51,10 @@ class nsAppStartup final : public nsIAppStartup,
   bool mShuttingDown;            // Quit method reentrancy check
   bool mStartingUp;              // Have we passed final-ui-startup?
   bool mAttemptingQuit;          // Quit(eAttemptQuit) still trying
-  bool mIsSafeModeNecessary;     // Whether safe mode is necessary
+  // Set after a quit request approval so Quit() doesn't fire the request signal
+  // again while asking each window to close.
+  bool mSuppressQuitRequest;
+  bool mIsSafeModeNecessary;  // Whether safe mode is necessary
   // Whether startup crash tracking has already ended. Primarily used to track
   // startup crashes; also reused to gate BHR hang annotations since the
   // "startup" window for both happens to coincide.

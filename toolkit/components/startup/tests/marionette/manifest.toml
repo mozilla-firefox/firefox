@@ -1,0 +1,5 @@
+[DEFAULT]
+subsuite = "integration"
+tags = "os_integration"
+
+["test_quit_request.py"]

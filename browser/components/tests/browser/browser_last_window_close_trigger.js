@@ -154,6 +154,11 @@ add_task(async function test_cancels_dispatches_and_recloses() {
     "Trigger dispatched exactly once for the initial attempt"
   );
 
+  // Pausing for a message should not reset skipNextCanClose to false as that
+  // would cause the re-close below to issue a second beforeunload prompt.
+  await TestUtils.waitForTick();
+  Assert.ok(win.skipNextCanClose, "The pending message kept the flag set");
+
   // Resolving the message should make WindowIsClosing's .finally() call
   // window.close() on the same window, this time actually closing it (since
   // window.skipNextCanClose was already set true on the first attempt).

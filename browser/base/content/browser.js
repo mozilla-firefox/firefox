@@ -4007,9 +4007,25 @@ function WindowIsClosing(event) {
         // WindowIsClosing() again would re-open the messaging trigger too,
         // risking a second message.
         window.close();
+        // The close attempt we previously cancelled didn't actually fire a quit
+        // request. This one, inside finally, does. If that request gets vetoed,
+        // this window will be left open, and we should reset skipNextCanClose
+        // so the window isn't permanently unable to warn about data loss.
+        if (!window.closed) {
+          window.skipNextCanClose = false;
+        }
       });
     return false;
   }
+
+  // The quit request has yet to fire. If that request ultimately gets vetoed,
+  // we don't want to leave skipNextCanClose set to true since the window would
+  // survive with beforeunload permanently suppressed.
+  setTimeout(() => {
+    if (!window.closed) {
+      window.skipNextCanClose = false;
+    }
+  }, 0);
 
   return true;
 }

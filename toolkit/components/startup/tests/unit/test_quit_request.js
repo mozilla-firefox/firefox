@@ -2,7 +2,12 @@
    http://creativecommons.org/publicdomain/zero/1.0/ */
 
 // nsIAppStartup owns the firing of "quit-application-requested". These tests
-// cover the parts of that which don't need a window: who fires and who doesn't.
+// cover the parts of that which don't need a window: who fires, who doesn't,
+// and what the last-window gate does with the window count.
+
+const { AppConstants } = ChromeUtils.importESModule(
+  "resource://gre/modules/AppConstants.sys.mjs"
+);
 
 const TOPIC = "quit-application-requested";
 
@@ -51,6 +56,58 @@ add_task(function test_canQuit_passes_the_reason_through() {
   Assert.equal(seen.lastData, null, "No reason means no aData");
 
   Assert.equal(seen.count, 2, "Asked once per call");
+  seen.stop();
+});
+
+add_task(function test_canCloseWindow_asks_when_the_window_is_the_last() {
+  if (AppConstants.platform == "macosx") {
+    // Closing the last window doesn't quit there, so it never asks.
+    return;
+  }
+
+  let seen = watchQuitRequests();
+
+  // No survival areas held, so a closing window would be the last one.
+  Assert.ok(Services.startup.canCloseWindow(), "Nobody objected");
+  Assert.equal(seen.count, 1, "Asked, because this close would quit");
+  Assert.equal(seen.lastData, "lastwindow", "Told observers which case it is");
+
+  seen.stop();
+});
+
+add_task(function test_canCloseWindow_stays_quiet_when_a_window_survives() {
+  if (AppConstants.platform == "macosx") {
+    return;
+  }
+
+  // Two stoppers stands in for the closing window plus one that outlives it.
+  Services.startup.enterLastWindowClosingSurvivalArea();
+  Services.startup.enterLastWindowClosingSurvivalArea();
+
+  let seen = watchQuitRequests(true);
+  Assert.ok(Services.startup.canCloseWindow(), "Allowed without asking");
+  Assert.equal(seen.count, 0, "Quit request topic didn't fire");
+  seen.stop();
+
+  Services.startup.exitLastWindowClosingSurvivalArea();
+  Services.startup.exitLastWindowClosingSurvivalArea();
+});
+
+add_task(function test_an_earlier_ask_does_not_silence_a_close() {
+  if (AppConstants.platform == "macosx") {
+    return;
+  }
+
+  let seen = watchQuitRequests();
+
+  // An approval granted to one caller is recorded nowhere, so it cannot
+  // suppress the question for anybody else.
+  Assert.ok(Services.startup.canQuit(), "Approved");
+  Assert.equal(seen.count, 1, "Asked once");
+
+  Assert.ok(Services.startup.canCloseWindow(), "Nobody objected");
+  Assert.equal(seen.count, 2, "Asked again for the window close");
+
   seen.stop();
 });
 

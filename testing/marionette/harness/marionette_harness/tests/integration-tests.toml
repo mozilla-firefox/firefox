@@ -76,6 +76,8 @@
 
 ["include:../../../../../toolkit/components/extensions/test/marionette/manifest-serviceworker.toml"]
 
+["include:../../../../../toolkit/components/startup/tests/marionette/manifest.toml"]
+
 ["include:../../../../../toolkit/modules/tests/marionette/manifest.toml"]
 
 ["include:../../../../../toolkit/mozapps/update/tests/marionette/manifest.toml"]

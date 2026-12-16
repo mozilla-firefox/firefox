@@ -437,6 +437,17 @@ class nsGlobalWindowOuter final : public mozilla::dom::EventTarget,
 
   bool IsCleanedUp() const { return mCleanedUp; }
 
+  enum class CloseQuitCheck : uint8_t { NotRun, Allowed, Vetoed };
+
+  CloseQuitCheck GetCloseQuitCheck() const {
+    MOZ_ASSERT(IsChromeWindow());
+    return mChromeFields.mCloseQuitCheck;
+  }
+  void ResetCloseQuitCheck() {
+    MOZ_ASSERT(IsChromeWindow());
+    mChromeFields.mCloseQuitCheck = CloseQuitCheck::NotRun;
+  }
+
   virtual void FirePopupBlockedEvent(
       nsIURI* aPopupURI, const nsAString& aPopupWindowName,
       const nsAString& aPopupWindowFeatures) override;
@@ -1088,6 +1099,12 @@ class nsGlobalWindowOuter final : public mozilla::dom::EventTarget,
     // The pointer being set indicates we've set the IsInFullscreenChange
     // flag on this pres shell.
     nsWeakPtr mFullscreenPresShell;
+    // A three-valued member that tracks whether this window has asked for and
+    // received approval to close. Used to prevent double-firing the
+    // quit-application-requested signal in edge cases where we're closing the
+    // last window and the quit path passes through both CanClose and
+    // RequestWindowClose.
+    CloseQuitCheck mCloseQuitCheck = CloseQuitCheck::NotRun;
   } mChromeFields;
 
   // Whether the chrome window is currently in a full screen transition. This

@@ -22,6 +22,7 @@
 #include "nsThreadUtils.h"
 #include "nsString.h"
 #include "mozilla/AppShutdown.h"
+#include "mozilla/AutoRestore.h"
 #include "mozilla/BackgroundHangMonitor.h"
 #include "mozilla/Preferences.h"
 #include "mozilla/ProfilerMarkers.h"
@@ -161,6 +162,7 @@ nsAppStartup::nsAppStartup()
       mShuttingDown(false),
       mStartingUp(true),
       mAttemptingQuit(false),
+      mSuppressQuitRequest(false),
       mIsSafeModeNecessary(false),
       mStartupCrashAndHangTrackingEnded(false) {
   char* mozAppSilentStart = PR_GetEnv("MOZ_APP_SILENT_START");
@@ -379,6 +381,9 @@ nsAppStartup::Quit(uint32_t aMode, int aExitCode) {
     nsCOMPtr<nsIWindowMediator> mediator(
         do_GetService(NS_WINDOWMEDIATOR_CONTRACTID));
     if (mediator) {
+      mozilla::AutoRestore<bool> enumerationGuard(mSuppressQuitRequest);
+      mSuppressQuitRequest = true;
+
       mediator->GetEnumerator(nullptr, getter_AddRefs(windowEnumerator));
       if (windowEnumerator) {
         bool more;
@@ -673,6 +678,60 @@ nsAppStartup::CanQuit(const nsAString& aReason, bool* aResult) {
   cancelQuit->GetData(&cancelled);
   *aResult = !cancelled;
   return NS_OK;
+}
+
+NS_IMETHODIMP
+nsAppStartup::CanCloseWindow(bool* aResult) {
+  NS_ENSURE_ARG_POINTER(aResult);
+  *aResult = true;
+
+#ifdef XP_MACOSX
+  // Closing the last window doesn't quit the application on macOS.
+  return NS_OK;
+#else
+#  ifdef XP_WIN
+  if (mAllowWindowless) {
+    return NS_OK;
+  }
+#  endif
+
+  // No need to count windows if Quit() already fired the quit request before it
+  // started closing windows. Early return to prevent double firing the signal.
+  if (mSuppressQuitRequest) {
+    return NS_OK;
+  }
+
+  // To check whether this window is the last one, we can't simply count up all
+  // registered windows since closed windows stay registered until they are
+  // destroyed. We count the number of registered-but-closed windows first, then
+  // subtract that from the count of things keeping the application alive.
+  int32_t closedWindows = 0;
+  nsCOMPtr<nsIWindowMediator> mediator(
+      do_GetService(NS_WINDOWMEDIATOR_CONTRACTID));
+  if (mediator) {
+    nsCOMPtr<nsISimpleEnumerator> windowEnumerator;
+    mediator->GetEnumerator(nullptr, getter_AddRefs(windowEnumerator));
+    bool more = false;
+    while (windowEnumerator &&
+           NS_SUCCEEDED(windowEnumerator->HasMoreElements(&more)) && more) {
+      nsCOMPtr<nsISupports> supports;
+      windowEnumerator->GetNext(getter_AddRefs(supports));
+      nsCOMPtr<nsPIDOMWindowOuter> domWindow(do_QueryInterface(supports));
+      if (domWindow && domWindow->Closed()) {
+        ++closedWindows;
+      }
+    }
+  }
+
+  // If anything besides this window would keep the application alive, don't
+  // call for a quit. This window hasn't deregistered itself yet, so it is
+  // still counted.
+  if (mConsiderQuitStopper - closedWindows >= 2) {
+    return NS_OK;
+  }
+
+  return CanQuit(u"lastwindow"_ns, aResult);
+#endif
 }
 
 //
