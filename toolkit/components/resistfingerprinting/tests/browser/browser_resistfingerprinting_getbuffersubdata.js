@@ -155,7 +155,7 @@ const extractCanvas = async () => {
   return readPixels().join(",");
 };
 
-add_task(async function test_rfp_no_permission() {
+add_task(async function test_randomization() {
   await SpecialPowers.pushPrefEnv({
     set: [["privacy.baselineFingerprintingProtection", false]],
   });
@@ -176,6 +176,11 @@ add_task(async function test_rfp_no_permission() {
   });
 
   const randomized = await SpecialPowers.spawn(
+    tab.linkedBrowser,
+    [],
+    extractCanvas
+  );
+  const randomizedAgain = await SpecialPowers.spawn(
     tab.linkedBrowser,
     [],
     extractCanvas
@@ -202,6 +207,15 @@ add_task(async function test_rfp_no_permission() {
   );
 
   isnot(randomized, nonRandomized, "Canvas is randomized");
+  is(randomized, randomizedAgain, "Randomization is stable");
+  // Randomization only flips the low two bits of each byte; getBufferSubData()
+  // does not know the layout of the buffer, so alpha may change too.
+  const actual = randomized.split(",").map(Number);
+  const expected = nonRandomized.split(",").map(Number);
+  ok(
+    actual.every((v, i) => Math.abs(v - expected[i]) <= 3),
+    "Canvas is only changed by randomization noise"
+  );
 
   BrowserTestUtils.removeTab(tab);
 
