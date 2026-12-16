@@ -42,7 +42,6 @@ import mozshellutil
 from mach.util import record_resource_marker, resource_marker
 from mozpack.files import FileFinder
 
-from mozbuild.backend.configenvironment import ConfigEnvironment
 from mozbuild.base import ExecutionSummary
 from mozbuild.util import (
     EmptyValue,
@@ -1386,16 +1385,11 @@ class BuildReader:
             )
         finally:
             self._defer_depth = None
-        # The js/src config is created while reading.
-        configs = {id(self.config): self.config}
-        for item in items:
-            if isinstance(item, Context):
-                configs.setdefault(id(item.config), item.config)
         self._shared = [
             self.finder,
             VARIABLES,
             *(c.VARIABLES for c in SUBCONTEXTS.values()),
-            *configs.values(),
+            self.config,
         ]
         return items
 
@@ -1817,18 +1811,7 @@ class BuildReader:
 
         time_start = time.monotonic()
 
-        topobjdir = config.topobjdir
-
         relpath = mozpath.relpath(path, config.topsrcdir)
-        reldir = mozpath.dirname(relpath)
-
-        if mozpath.dirname(relpath) == "js/src" and not config.substs.get(
-            "JS_STANDALONE"
-        ):
-            config = ConfigEnvironment.from_config_status(
-                mozpath.join(topobjdir, reldir, "config.status")
-            )
-            config.topobjdir = topobjdir
 
         context = Context(VARIABLES, config, self.finder)
         sandbox = MozbuildSandbox(context, metadata=metadata, finder=self.finder)

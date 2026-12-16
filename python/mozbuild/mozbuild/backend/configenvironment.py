@@ -305,9 +305,7 @@ class PartialConfigEnvironment:
     process to handle things like GENERATED_FILES, CONFIGURE_DEFINE_FILES, and
     anything else that may need to access specific substs or defines.
 
-    Creating a PartialConfigEnvironment requires only the topobjdir, which is
-    needed to distinguish between the top-level environment and the js/src
-    environment.
+    Creating a PartialConfigEnvironment requires only the topobjdir.
 
     The PartialConfigEnvironment automatically defines one additional subst variable
     from all the defines:
