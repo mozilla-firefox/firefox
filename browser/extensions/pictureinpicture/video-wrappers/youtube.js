@@ -96,7 +96,9 @@ class PictureInPictureVideoWrapper {
   }
 
   shouldHideToggle(video) {
-    return !!video.closest(".ytd-video-preview");
+    // #inline-preview-player is the newest selector for preview videos.
+    // Fallback to .ytd-video-preview in case some users see the previous ui.
+    return !!video.closest("#inline-preview-player, .ytd-video-preview");
   }
 
   isUrlbarToggleEligible(video) {
