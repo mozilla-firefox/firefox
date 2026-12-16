@@ -11519,6 +11519,14 @@
   mirror: always
   rust: true
 
+# Are the flow-start and flow-end alignment keywords enabled?
+# https://github.com/w3c/csswg-drafts/issues/14052
+- name: layout.css.flow-alignment.enabled
+  type: RelaxedAtomicBool
+  value: false
+  mirror: always
+  rust: true
+
 # Whether to use tight bounds for floating ::first-letter (legacy Gecko behavior)
 # or loose bounds based on overall font metrics (WebKit/Blink-like behavior)?
 # Values mean:

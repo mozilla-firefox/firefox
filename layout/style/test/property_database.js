@@ -12823,6 +12823,30 @@ gCSSProperties["text-justify"] = {
   invalid_values: [],
 };
 
+if (IsCSSPropertyPrefEnabled("layout.css.flow-alignment.enabled")) {
+  for (const prop of [
+    "align-content",
+    "justify-content",
+    "align-items",
+    "justify-items",
+    "align-self",
+    "justify-self",
+  ]) {
+    gCSSProperties[prop].other_values.push(
+      "flow-start",
+      "flow-end",
+      "safe flow-start",
+      "unsafe flow-end"
+    );
+  }
+  for (const prop of ["place-content", "place-items", "place-self"]) {
+    gCSSProperties[prop].other_values.push(
+      "flow-start flow-end",
+      "safe flow-start unsafe flow-end"
+    );
+  }
+}
+
 var isDisplayGridLanesEnabled = IsCSSPropertyPrefEnabled(
   "layout.css.display-grid-lanes.enabled"
 );
