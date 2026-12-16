@@ -67,10 +67,11 @@ button:disabled {
 }
 
 #advancedPanelButtonContainer {
+  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens -- no matching translucent footer background token */
   background-color: rgba(128, 128, 147, 0.1);
   display: flex;
   justify-content: end;
-  padding: 5px;
+  padding: var(--space-xsmall);
   margin-top: 2em;
 }
 
@@ -96,7 +97,7 @@ button:disabled {
   background-color: var(--background-color-box);
   border: 1px solid var(--border-color);
   border-radius: var(--border-radius-small);
-  padding: 10px;
+  padding: var(--space-medium);
 }
 
 #badCertAdvancedPanel {
@@ -105,7 +106,7 @@ button:disabled {
 }
 
 .advanced-panel {
-  margin: 48px auto;
+  margin: calc(var(--space-xlarge) * 2) auto;
 }
 
 .custom-net-error-card h3,
@@ -207,10 +208,10 @@ button:disabled {
 }
 
 #errorShortDesc {
-  font-size: 1.15em;
+  font-size: var(--font-size-large);
   line-height: 1.3;
   font-weight: normal;
-  margin-top: 10px;
+  margin-top: var(--space-medium);
 }
 
 #prefChangeContainer {
@@ -315,11 +316,11 @@ button:disabled {
 
 @media only screen and (max-width: 480px) {
   #badCertTechnicalInfo {
-    margin: 10px 10px 5px;
+    margin: var(--space-medium) var(--space-medium) var(--space-xsmall);
   }
 
   #viewCertificate {
-    margin: 0 10px;
+    margin: 0 var(--space-medium);
   }
 
   #errorCode {
@@ -334,14 +335,14 @@ button:disabled {
     /* !important is necessary here until Bug 1723718 is resolved */
     background-image: url("chrome://global/skin/icons/warning.svg") !important;
     background-position: top left;
-    padding-top: 60px;
-    margin-top: -60px;
+    padding-top: calc(var(--space-xxlarge) * 2);
+    margin-top: calc(var(--space-xxlarge) * -2);
   }
   /* Reduce the negative margin on small viewport sizes to avoid exceeding the
    * 38px body vertical padding error-pages.css sets, leaving 8px space: */
   @media (max-height: 480px) {
     body.certerror .title {
-      margin-top: -30px;
+      margin-top: calc(var(--space-xxlarge) * -1);
     }
   }
 

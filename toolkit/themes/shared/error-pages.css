@@ -21,8 +21,10 @@ body {
 
 net-error-card,
 .error-page-card {
+  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens -- custom card width exceeds layout size tokens */
   width: var(--error-page-card-width);
   min-width: min-content;
+  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens -- calculated vertical offset for error card positioning */
   margin-block-start: var(--error-page-card-margin-block-start);
   padding-block-end: var(--space-xxlarge);
 }
@@ -39,6 +41,7 @@ net-error-card,
 
 @media only screen and (max-width: 959px) {
   body {
+    /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens -- responsive page gutter exceeds space tokens */
     padding: 0 75px;
   }
 
@@ -62,6 +65,7 @@ net-error-card,
 
 @media only screen and (max-width: 480px) {
   body {
+    /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens -- responsive page gutter exceeds space tokens */
     padding: 0 38px;
   }
 
@@ -75,13 +79,13 @@ net-error-card,
   }
 
   .title-text {
-    font-size: 26px;
+    font-size: var(--font-size-xxlarge);
   }
 }
 
 @media only screen and (max-width: 320px) {
   body {
-    padding: 0 12px;
+    padding: 0 var(--space-medium);
   }
 }
 
@@ -90,10 +94,12 @@ net-error-card,
     /* Note: if you change the top padding, also update the image positioning
      * media query in aboutNetError.css for the certificate error case. */
     --error-page-padding: 38px;
+    /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens -- shared with card offset calculation and aboutNetError.css */
     padding-top: var(--error-page-padding);
     /* We get rid of bottom padding for width < 640px, but
      * for height < 480px a bit of space between the content
      * and the viewport edge is nice. */
+    /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens -- shared with card offset calculation and aboutNetError.css */
     padding-bottom: var(--error-page-padding);
   }
 }

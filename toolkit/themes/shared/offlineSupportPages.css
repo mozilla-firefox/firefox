@@ -6,8 +6,9 @@
 
 #offlineSupportContainer {
   width: 100%;
+  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens -- page container max-width exceeds layout size tokens */
   max-width: 700px;
-  font-size: 1.14em;
+  font-size: var(--font-size-large);
   line-height: 1.6;
 }
 

@@ -2,11 +2,10 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-.title > h2 {
+.title > h2,
+.suggestion-box > h2 {
   padding: 0;
   margin: 0;
-  font-size: 17px;
-  font-weight: var(--font-weight-heading);
 }
 
 .title {
@@ -61,13 +60,6 @@ ul > li {
   padding-inline-start: 5.5em;
   padding-bottom: 3em;
   animation: fade-in 300ms ease-out;
-}
-
-.suggestion-box > h2 {
-  padding: 0;
-  margin: 0;
-  font-size: 17px;
-  font-weight: var(--font-weight-heading);
 }
 
 @media (max-width: 970px) {
