@@ -451,12 +451,14 @@ class IMEContentObserver final : public nsStubMutationObserver,
     /**
      * CanNotifyIME() checks if mIMEContentObserver can and should notify IME.
      */
-    bool CanNotifyIME(ChangeEventType aChangeEventType) const;
+    [[nodiscard]] bool CanNotifyIME(IMEContentObserver&,
+                                    ChangeEventType aChangeEventType) const;
 
     /**
-     * IsSafeToNotifyIME() checks if it's safe to noitify IME.
+     * IsSafeToNotifyIME() checks if it's safe to notify IME.
      */
-    bool IsSafeToNotifyIME(ChangeEventType aChangeEventType) const;
+    [[nodiscard]] bool IsSafeToNotifyIME(
+        IMEContentObserver&, ChangeEventType aChangeEventType) const;
   };
 
   class IMENotificationSender : public AChangeEvent {
@@ -469,15 +471,16 @@ class IMEContentObserver final : public nsStubMutationObserver,
     void Dispatch(nsIDocShell* aDocShell);
 
    private:
-    MOZ_CAN_RUN_SCRIPT void SendFocusSet();
+    MOZ_CAN_RUN_SCRIPT void SendFocusSet(IMEContentObserver&);
     enum class ContentChangeEventType {
       Text,
       Selection,
       Layout,
     };
     using ContentChangeEventTypes = EnumSet<ContentChangeEventType>;
-    MOZ_CAN_RUN_SCRIPT void SendContentChange(ContentChangeEventTypes);
-    void SendCompositionEventHandled();
+    MOZ_CAN_RUN_SCRIPT void SendContentChange(IMEContentObserver&,
+                                              ContentChangeEventTypes);
+    void SendCompositionEventHandled(IMEContentObserver&);
 
     bool mIsRunning;
   };
