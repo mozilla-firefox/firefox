@@ -21,7 +21,7 @@ class TestPreferences(MarionetteTestCase):
         for pref in self.prefs.values():
             self.marionette.clear_pref(pref)
 
-        super(TestPreferences, self).tearDown()
+        super().tearDown()
 
     def test_gecko_instance_preferences(self):
         required_prefs = geckoinstance.GeckoInstance.required_prefs

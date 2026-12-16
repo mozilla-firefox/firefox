@@ -28,7 +28,7 @@ PROMPT_TYPES = [
 
 class TestCapabilities(MarionetteTestCase):
     def setUp(self):
-        super(TestCapabilities, self).setUp()
+        super().setUp()
         self.caps = self.marionette.session_capabilities
         with self.marionette.using_context("chrome"):
             self.appinfo = self.marionette.execute_script(
@@ -149,7 +149,7 @@ class TestCapabilities(MarionetteTestCase):
 
 class TestCapabilityMatching(MarionetteTestCase):
     def setUp(self):
-        MarionetteTestCase.setUp(self)
+        super().setUp()
         self.browser_name = self.marionette.session_capabilities["browserName"]
         self.delete_session()
 

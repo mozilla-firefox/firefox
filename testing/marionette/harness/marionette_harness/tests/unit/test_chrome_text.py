@@ -16,7 +16,7 @@ from chrome_handler_mixin import ChromeHandlerMixin
 
 class TestTextChrome(ChromeHandlerMixin, WindowManagerMixin, MarionetteTestCase):
     def setUp(self):
-        super(TestTextChrome, self).setUp()
+        super().setUp()
         win = self.open_chrome_window(self.chrome_base_url + "test_xul.xhtml")
         self.marionette.switch_to_window(win)
 
@@ -25,7 +25,7 @@ class TestTextChrome(ChromeHandlerMixin, WindowManagerMixin, MarionetteTestCase)
     def tearDown(self):
         self.close_all_windows()
 
-        super(TestTextChrome, self).tearDown()
+        super().tearDown()
 
     def test_get_text(self):
         elem = self.marionette.find_element(By.ID, "testBox")

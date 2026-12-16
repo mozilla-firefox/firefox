@@ -500,7 +500,7 @@ class TestExecuteContent(MarionetteTestCase):
 
 class TestExecuteChrome(ChromeHandlerMixin, WindowManagerMixin, TestExecuteContent):
     def setUp(self):
-        super(TestExecuteChrome, self).setUp()
+        super().setUp()
 
         self.marionette.set_context("chrome")
         win = self.open_chrome_window(self.chrome_base_url + "test.xhtml")
@@ -509,7 +509,7 @@ class TestExecuteChrome(ChromeHandlerMixin, WindowManagerMixin, TestExecuteConte
     def tearDown(self):
         self.close_all_windows()
 
-        super(TestExecuteChrome, self).tearDown()
+        super().tearDown()
 
     def test_permission(self):
         self.marionette.execute_script(

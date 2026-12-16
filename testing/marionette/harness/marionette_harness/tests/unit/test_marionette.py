@@ -165,7 +165,7 @@ class TestMarionette(MarionetteTestCase):
 
 class TestContext(MarionetteTestCase):
     def setUp(self):
-        MarionetteTestCase.setUp(self)
+        super().setUp()
         self.marionette.set_context(self.marionette.CONTEXT_CONTENT)
 
     def get_context(self):

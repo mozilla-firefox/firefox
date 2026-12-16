@@ -16,12 +16,6 @@ unknown_orientation = "Unknown screen orientation: {}"
 
 
 class TestScreenOrientation(MarionetteTestCase):
-    def setUp(self):
-        MarionetteTestCase.setUp(self)
-
-    def tearDown(self):
-        MarionetteTestCase.tearDown(self)
-
     def wait_for_orientation(self, orientation, timeout=None):
         Wait(self.marionette, timeout=timeout).until(
             lambda _: self.marionette.orientation == orientation

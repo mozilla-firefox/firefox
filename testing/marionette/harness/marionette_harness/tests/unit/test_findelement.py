@@ -48,7 +48,7 @@ name_xhtml = inline('<p name="foo"></p>', doctype="xhtml")
 
 class TestFindElementHTML(MarionetteTestCase):
     def setUp(self):
-        MarionetteTestCase.setUp(self)
+        super().setUp()
         self.marionette.timeout.implicit = 0
 
     def test_id(self):
@@ -259,7 +259,7 @@ class TestFindElementHTML(MarionetteTestCase):
 
 class TestFindElementXHTML(MarionetteTestCase):
     def setUp(self):
-        MarionetteTestCase.setUp(self)
+        super().setUp()
         self.marionette.timeout.implicit = 0
 
     def test_id(self):
@@ -330,7 +330,7 @@ class TestFindElementXHTML(MarionetteTestCase):
 
 class TestFindElementsHTML(MarionetteTestCase):
     def setUp(self):
-        MarionetteTestCase.setUp(self)
+        super().setUp()
         self.marionette.timeout.implicit = 0
 
     def assertItemsIsInstance(self, items, typ):
@@ -414,7 +414,7 @@ class TestFindElementsHTML(MarionetteTestCase):
 
 class TestFindElementsXHTML(MarionetteTestCase):
     def setUp(self):
-        MarionetteTestCase.setUp(self)
+        super().setUp()
         self.marionette.timeout.implicit = 0
 
     def assertItemsIsInstance(self, items, typ):

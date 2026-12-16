@@ -16,7 +16,7 @@ def inline(doc):
 
 class BaseMouseAction(MarionetteTestCase):
     def setUp(self):
-        super(BaseMouseAction, self).setUp()
+        super().setUp()
         self.mouse_chain = self.marionette.actions.sequence(
             "pointer", "pointer_id", {"pointerType": "mouse"}
         )
@@ -29,7 +29,7 @@ class BaseMouseAction(MarionetteTestCase):
     def tearDown(self):
         self.marionette.actions.release()
 
-        super(BaseMouseAction, self).tearDown()
+        super().tearDown()
 
     @property
     def click_position(self):

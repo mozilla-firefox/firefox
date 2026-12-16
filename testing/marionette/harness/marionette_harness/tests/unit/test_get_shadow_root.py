@@ -36,9 +36,6 @@ def inline(doc):
 
 
 class TestShadowDom(MarionetteTestCase):
-    def setUp(self):
-        super(TestShadowDom, self).setUp()
-
     def test_can_get_open_shadow_root(self):
         self.marionette.navigate(inline(checkbox_dom % "open"))
         element = self.marionette.find_element(

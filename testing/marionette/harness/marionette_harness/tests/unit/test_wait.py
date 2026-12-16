@@ -85,7 +85,7 @@ def now(clock, end):
 
 class SystemClockTest(MarionetteTestCase):
     def setUp(self):
-        super(SystemClockTest, self).setUp()
+        super().setUp()
         self.clock = wait.SystemClock()
 
     def test_construction_initializes_time(self):
@@ -103,7 +103,7 @@ class SystemClockTest(MarionetteTestCase):
 
 class FormalWaitTest(MarionetteTestCase):
     def setUp(self):
-        super(FormalWaitTest, self).setUp()
+        super().setUp()
         self.m = MockMarionette()
         self.m.timeout = 123
 
@@ -177,7 +177,7 @@ class PredicatesTest(MarionetteTestCase):
 
 class WaitUntilTest(MarionetteTestCase):
     def setUp(self):
-        super(WaitUntilTest, self).setUp()
+        super().setUp()
 
         self.m = MockMarionette()
         self.clock = TickingClock()

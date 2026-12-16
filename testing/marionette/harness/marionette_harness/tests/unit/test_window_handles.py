@@ -21,7 +21,7 @@ def inline(doc):
 
 class TestWindowHandles(ChromeHandlerMixin, WindowManagerMixin, MarionetteTestCase):
     def setUp(self):
-        super(TestWindowHandles, self).setUp()
+        super().setUp()
 
         self.chrome_dialog = self.chrome_base_url + "test.xhtml"
 
@@ -29,7 +29,7 @@ class TestWindowHandles(ChromeHandlerMixin, WindowManagerMixin, MarionetteTestCa
         self.close_all_windows()
         self.close_all_tabs()
 
-        super(TestWindowHandles, self).tearDown()
+        super().tearDown()
 
     def assert_window_handles(self):
         try:

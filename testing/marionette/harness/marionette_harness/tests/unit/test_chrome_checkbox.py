@@ -16,7 +16,7 @@ from chrome_handler_mixin import ChromeHandlerMixin
 
 class TestSelectedChrome(ChromeHandlerMixin, WindowManagerMixin, MarionetteTestCase):
     def setUp(self):
-        super(TestSelectedChrome, self).setUp()
+        super().setUp()
 
         self.marionette.set_context("chrome")
 
@@ -27,7 +27,7 @@ class TestSelectedChrome(ChromeHandlerMixin, WindowManagerMixin, MarionetteTestC
         try:
             self.close_all_windows()
         finally:
-            super(TestSelectedChrome, self).tearDown()
+            super().tearDown()
 
     def test_selected(self):
         box = self.marionette.find_element(By.ID, "testBox")

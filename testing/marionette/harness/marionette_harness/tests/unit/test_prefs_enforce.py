@@ -7,13 +7,13 @@ from marionette_harness import MarionetteTestCase
 
 class TestEnforcePreferences(MarionetteTestCase):
     def setUp(self):
-        super(TestEnforcePreferences, self).setUp()
+        super().setUp()
         self.marionette.set_context("chrome")
 
     def tearDown(self):
         self.marionette.restart(in_app=False, clean=True)
 
-        super(TestEnforcePreferences, self).tearDown()
+        super().tearDown()
 
     def enforce_prefs(self, prefs=None):
         test_prefs = {

@@ -16,7 +16,7 @@ from chrome_handler_mixin import ChromeHandlerMixin
 
 class TestElementState(ChromeHandlerMixin, WindowManagerMixin, MarionetteTestCase):
     def setUp(self):
-        super(TestElementState, self).setUp()
+        super().setUp()
 
         self.marionette.set_context("chrome")
 
@@ -26,7 +26,7 @@ class TestElementState(ChromeHandlerMixin, WindowManagerMixin, MarionetteTestCas
     def tearDown(self):
         self.close_all_windows()
 
-        super(TestElementState, self).tearDown()
+        super().tearDown()
 
     def test_is_displayed(self):
         l = self.marionette.find_element(By.ID, "textInput")

@@ -34,7 +34,7 @@ page_shadow_dom = inline(
 
 class TestShadowDOMFindElement(MarionetteTestCase):
     def setUp(self):
-        MarionetteTestCase.setUp(self)
+        super().setUp()
         self.marionette.timeout.implicit = 0
 
     def test_find_element_from_shadow_root(self):
@@ -77,7 +77,7 @@ class TestShadowDOMFindElement(MarionetteTestCase):
 
 class TestShadowDOMFindElements(MarionetteTestCase):
     def setUp(self):
-        MarionetteTestCase.setUp(self)
+        super().setUp()
         self.marionette.timeout.implicit = 0
 
     def test_find_elements_from_shadow_root(self):

@@ -21,7 +21,7 @@ id_html = inline("<p id=foo></p>")
 
 class TestElementID(MarionetteTestCase):
     def setUp(self):
-        MarionetteTestCase.setUp(self)
+        super().setUp()
         self.marionette.timeout.implicit = 0
 
     def test_id_is_valid_uuid(self):

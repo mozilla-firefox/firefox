@@ -16,14 +16,14 @@ from chrome_handler_mixin import ChromeHandlerMixin
 
 class TestClickChrome(ChromeHandlerMixin, WindowManagerMixin, MarionetteTestCase):
     def setUp(self):
-        super(TestClickChrome, self).setUp()
+        super().setUp()
 
         self.marionette.set_context("chrome")
 
     def tearDown(self):
         self.close_all_windows()
 
-        super(TestClickChrome, self).tearDown()
+        super().tearDown()
 
     def test_click(self):
         win = self.open_chrome_window(self.chrome_base_url + "test.xhtml")

@@ -2,12 +2,9 @@ from marionette_harness import MarionetteTestCase, WindowManagerMixin
 
 
 class ChromeTests(WindowManagerMixin, MarionetteTestCase):
-    def setUp(self):
-        super(ChromeTests, self).setUp()
-
     def tearDown(self):
         self.close_all_windows()
-        super(ChromeTests, self).tearDown()
+        super().tearDown()
 
     def test_hang_until_timeout(self):
         with self.marionette.using_context("chrome"):

@@ -9,7 +9,7 @@ from marionette_harness import MarionetteTestCase, parameterized, WindowManagerM
 
 class TestModalDialogs(WindowManagerMixin, MarionetteTestCase):
     def setUp(self):
-        super(TestModalDialogs, self).setUp()
+        super().setUp()
         self.new_tab = self.open_tab()
         self.marionette.switch_to_window(self.new_tab)
 
@@ -29,7 +29,7 @@ class TestModalDialogs(WindowManagerMixin, MarionetteTestCase):
         self.close_all_tabs()
         self.close_all_windows()
 
-        super(TestModalDialogs, self).tearDown()
+        super().tearDown()
 
     @property
     def alert_present(self):

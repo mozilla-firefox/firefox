@@ -66,7 +66,7 @@ class BaseCrashTestCase(MarionetteTestCase):
     socket_timeout = 10
 
     def setUp(self):
-        super(BaseCrashTestCase, self).setUp()
+        super().setUp()
 
         # Monkey patch mozcrash to avoid crash info output only for our triggered crashes.
         mozcrash_mock = MockMozCrash(self.marionette)
@@ -86,7 +86,7 @@ class BaseCrashTestCase(MarionetteTestCase):
 
         self.marionette.crashed = self.crash_count
 
-        super(BaseCrashTestCase, self).tearDown()
+        super().tearDown()
 
     def crash(self, parent=True):
         socket_timeout = self.marionette.client.socket_timeout
@@ -115,10 +115,10 @@ class TestCrash(BaseCrashTestCase):
             self.old_out, self.old_err = sys.stdout, sys.stderr
             sys.stdout, sys.stderr = self.new_out, self.new_err
 
-        super(TestCrash, self).setUp()
+        super().setUp()
 
     def tearDown(self):
-        super(TestCrash, self).tearDown()
+        super().tearDown()
 
         if os.environ.get("MOZ_AUTOMATION"):
             sys.stdout, sys.stderr = self.old_out, self.old_err
@@ -178,7 +178,7 @@ class TestCrash(BaseCrashTestCase):
 
 class TestCrashInSetUp(BaseCrashTestCase):
     def setUp(self):
-        super(TestCrashInSetUp, self).setUp()
+        super().setUp()
 
         self.assertRaisesRegex(IOError, "Process crashed", self.crash, parent=True)
 
@@ -205,7 +205,7 @@ class TestCrashInTearDown(BaseCrashTestCase):
             self.assertIsNone(self.marionette.session)
 
         finally:
-            super(TestCrashInTearDown, self).tearDown()
+            super().tearDown()
 
     def test_crash_in_teardown(self):
         pass

@@ -11,7 +11,7 @@ from marionette_harness import MarionetteTestCase
 
 class TestCommandLineArguments(MarionetteTestCase):
     def setUp(self):
-        super(TestCommandLineArguments, self).setUp()
+        super().setUp()
 
         self.orig_arguments = copy.copy(self.marionette.instance.app_args)
 
@@ -19,7 +19,7 @@ class TestCommandLineArguments(MarionetteTestCase):
         self.marionette.instance.app_args = self.orig_arguments
         self.marionette.quit(in_app=False, clean=True)
 
-        super(TestCommandLineArguments, self).tearDown()
+        super().tearDown()
 
     def test_websocket_url(self):
         # By default Remote Agent is not enabled

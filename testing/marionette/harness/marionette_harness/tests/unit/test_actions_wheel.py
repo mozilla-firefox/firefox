@@ -8,7 +8,7 @@ from marionette_harness import MarionetteTestCase, parameterized
 
 class BaseWheelAction(MarionetteTestCase):
     def setUp(self):
-        super(BaseWheelAction, self).setUp()
+        super().setUp()
 
         self.test_page = self.marionette.absolute_url("actions_scroll.html")
         self.marionette.navigate(self.test_page)
@@ -18,7 +18,7 @@ class BaseWheelAction(MarionetteTestCase):
     def tearDown(self):
         self.marionette.actions.release()
 
-        super(BaseWheelAction, self).tearDown()
+        super().tearDown()
 
     def get_events(self):
         return self.marionette.execute_script("return allEvents.events;", sandbox=None)

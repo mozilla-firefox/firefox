@@ -19,7 +19,7 @@ def inline(doc):
 
 class TestSwitchToWindowContent(WindowManagerMixin, MarionetteTestCase):
     def setUp(self):
-        super(TestSwitchToWindowContent, self).setUp()
+        super().setUp()
 
         if self.marionette.session_capabilities["platformName"] == "mac":
             self.mod_key = Keys.META
@@ -31,7 +31,7 @@ class TestSwitchToWindowContent(WindowManagerMixin, MarionetteTestCase):
     def tearDown(self):
         self.close_all_tabs()
 
-        super(TestSwitchToWindowContent, self).tearDown()
+        super().tearDown()
 
     def get_selected_tab_index(self):
         with self.marionette.using_context("chrome"):

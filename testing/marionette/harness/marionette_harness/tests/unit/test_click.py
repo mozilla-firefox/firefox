@@ -79,7 +79,7 @@ link.addEventListener("click", () => window.clicked = true);
 
 class ClickBaseTestCase(WindowManagerMixin, MarionetteTestCase):
     def setUp(self):
-        super(ClickBaseTestCase, self).setUp()
+        super().setUp()
 
         # Always use a blank new tab for an empty history
         self.new_tab = self.open_tab()
@@ -249,7 +249,7 @@ class TestLegacyClick(ClickBaseTestCase):
     """Uses legacy Selenium element displayedness checks."""
 
     def setUp(self):
-        super(TestLegacyClick, self).setUp()
+        super().setUp()
 
         self.marionette.delete_session()
         self.marionette.start_session({"moz:webdriverClick": False})
@@ -259,7 +259,7 @@ class TestClick(ClickBaseTestCase):
     """Uses WebDriver specification compatible element interactability checks."""
 
     def setUp(self):
-        super(TestClick, self).setUp()
+        super().setUp()
 
         self.marionette.delete_session()
         self.marionette.start_session({"moz:webdriverClick": True})
@@ -473,7 +473,7 @@ class TestClick(ClickBaseTestCase):
 
 class TestClickNavigation(WindowManagerMixin, MarionetteTestCase):
     def setUp(self):
-        super(TestClickNavigation, self).setUp()
+        super().setUp()
 
         # Always use a blank new tab for an empty history
         self.new_tab = self.open_tab()
@@ -561,14 +561,14 @@ class TestClickNavigation(WindowManagerMixin, MarionetteTestCase):
 
 class TestClickCloseContext(WindowManagerMixin, MarionetteTestCase):
     def setUp(self):
-        super(TestClickCloseContext, self).setUp()
+        super().setUp()
 
         self.test_page = self.marionette.absolute_url("clicks.html")
 
     def tearDown(self):
         self.close_all_tabs()
 
-        super(TestClickCloseContext, self).tearDown()
+        super().tearDown()
 
     def test_click_close_tab(self):
         new_tab = self.open_tab()

@@ -9,7 +9,7 @@ class TestSetUpSkipped(MarionetteTestCase):
     testVar = {"test": "SkipTest"}
 
     def setUp(self):
-        MarionetteTestCase.setUp(self)
+        super().setUp()
         try:
             self.testVar["email"]
         except KeyError:
@@ -27,7 +27,7 @@ class TestSetUpNotSkipped(MarionetteTestCase):
             self.testVar["test"]
         except KeyError:
             raise SkipTest("email key not present in dict, skip ...")
-        MarionetteTestCase.setUp(self)
+        super().setUp()
 
     def test_assert(self):
         assert True

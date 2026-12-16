@@ -9,7 +9,7 @@ from marionette_harness import MarionetteTestCase
 
 class TestProxyCapabilities(MarionetteTestCase):
     def setUp(self):
-        super(TestProxyCapabilities, self).setUp()
+        super().setUp()
 
         self.marionette.delete_session()
 
@@ -24,7 +24,7 @@ class TestProxyCapabilities(MarionetteTestCase):
             """
             )
 
-        super(TestProxyCapabilities, self).tearDown()
+        super().tearDown()
 
     def test_proxy_object_in_returned_capabilities(self):
         capabilities = {"proxy": {"proxyType": "system"}}

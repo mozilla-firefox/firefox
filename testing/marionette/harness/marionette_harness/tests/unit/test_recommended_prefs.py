@@ -9,7 +9,7 @@ RECOMMENDED_PREF = "remote.prefs.recommended.applied"
 
 class TestRecommendedPreferences(MarionetteTestCase):
     def setUp(self):
-        super(TestRecommendedPreferences, self).setUp()
+        super().setUp()
 
         self.marionette.set_context("chrome")
 
@@ -17,7 +17,7 @@ class TestRecommendedPreferences(MarionetteTestCase):
         # A failing test leaves the recommended preferences in the profile.
         self.marionette.restart(in_app=False, clean=True)
 
-        super(TestRecommendedPreferences, self).tearDown()
+        super().tearDown()
 
     def is_applied(self, pref):
         with self.marionette.using_context("chrome"):

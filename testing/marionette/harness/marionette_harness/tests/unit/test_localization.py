@@ -22,7 +22,7 @@ from chrome_handler_mixin import ChromeHandlerMixin
 
 class TestL10n(ChromeHandlerMixin, MarionetteTestCase):
     def setUp(self):
-        super(TestL10n, self).setUp()
+        super().setUp()
 
         self.l10n = L10n(self.marionette)
 

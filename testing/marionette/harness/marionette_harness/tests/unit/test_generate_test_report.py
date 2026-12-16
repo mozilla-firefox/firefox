@@ -3,7 +3,7 @@ from marionette_harness import MarionetteTestCase
 
 class TestGenerateTestReport(MarionetteTestCase):
     def setUp(self):
-        MarionetteTestCase.setUp(self)
+        super().setUp()
         self.prefsToSet = ["dom.reporting.enabled", "dom.reporting.testing.enabled"]
         for pref in self.prefsToSet:
             self.marionette.set_pref(pref, True)

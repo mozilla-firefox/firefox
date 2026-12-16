@@ -8,9 +8,6 @@ from marionette_harness import MarionetteTestCase
 
 
 class TestExecuteSandboxes(MarionetteTestCase):
-    def setUp(self):
-        super(TestExecuteSandboxes, self).setUp()
-
     def test_execute_system_sandbox(self):
         # Test that "system" sandbox has elevated privileges in execute_script
         result = self.marionette.execute_script(
@@ -82,5 +79,5 @@ class TestExecuteSandboxes(MarionetteTestCase):
 
 class TestExecuteSandboxesChrome(TestExecuteSandboxes):
     def setUp(self):
-        super(TestExecuteSandboxesChrome, self).setUp()
+        super().setUp()
         self.marionette.set_context("chrome")

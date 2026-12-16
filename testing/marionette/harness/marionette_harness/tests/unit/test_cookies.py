@@ -12,14 +12,14 @@ from marionette_harness import MarionetteTestCase
 
 class CookieTest(MarionetteTestCase):
     def setUp(self):
-        MarionetteTestCase.setUp(self)
+        super().setUp()
         test_url = self.marionette.absolute_url("test.html")
         self.marionette.navigate(test_url)
         self.COOKIE_A = {"name": "foo", "value": "bar", "path": "/", "secure": False}
 
     def tearDown(self):
         self.marionette.delete_all_cookies()
-        MarionetteTestCase.tearDown(self)
+        super().tearDown()
 
     def test_add_cookie(self):
         self.marionette.add_cookie(self.COOKIE_A)

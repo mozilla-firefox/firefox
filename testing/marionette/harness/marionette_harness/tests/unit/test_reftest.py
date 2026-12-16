@@ -8,7 +8,7 @@ from marionette_harness import MarionetteTestCase, skip
 
 class TestReftest(MarionetteTestCase):
     def setUp(self):
-        super(TestReftest, self).setUp()
+        super().setUp()
 
         self.original_window = self.marionette.current_window_handle
 
@@ -30,7 +30,7 @@ class TestReftest(MarionetteTestCase):
         self.marionette.clear_pref("marionette.log.truncate")
         self.marionette.clear_pref("widget.gtk.overlay-scrollbars.enabled")
 
-        super(TestReftest, self).tearDown()
+        super().tearDown()
 
     @skip("Bug 1648444 - Unexpected page unload when refreshing about:blank")
     def test_basic(self):

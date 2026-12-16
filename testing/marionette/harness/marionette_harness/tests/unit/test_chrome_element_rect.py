@@ -16,7 +16,7 @@ from chrome_handler_mixin import ChromeHandlerMixin
 
 class TestElementSizeChrome(ChromeHandlerMixin, WindowManagerMixin, MarionetteTestCase):
     def setUp(self):
-        super(TestElementSizeChrome, self).setUp()
+        super().setUp()
 
         self.marionette.set_context("chrome")
 
@@ -25,7 +25,7 @@ class TestElementSizeChrome(ChromeHandlerMixin, WindowManagerMixin, MarionetteTe
 
     def tearDown(self):
         self.close_all_windows()
-        super(TestElementSizeChrome, self).tearDown()
+        super().tearDown()
 
     def test_payload(self):
         rect = self.marionette.find_element(By.ID, "textInput").rect

@@ -9,7 +9,7 @@ from marionette_harness import MarionetteTestCase
 
 class TestSession(MarionetteTestCase):
     def setUp(self):
-        super(TestSession, self).setUp()
+        super().setUp()
 
         self.marionette.delete_session()
 

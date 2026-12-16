@@ -24,7 +24,7 @@ class TestCloseWindow(ChromeHandlerMixin, WindowManagerMixin, MarionetteTestCase
         self.close_all_windows()
         self.close_all_tabs()
 
-        super(TestCloseWindow, self).tearDown()
+        super().tearDown()
 
     def test_close_chrome_window_for_browser_window(self):
         with self.marionette.using_context("chrome"):

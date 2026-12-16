@@ -14,7 +14,7 @@ from marionette_harness import MarionetteTestCase
 
 class TestAccessibility(MarionetteTestCase):
     def setUp(self):
-        super(TestAccessibility, self).setUp()
+        super().setUp()
         self.marionette.set_pref("dom.ipc.processCount", 1)
 
     def tearDown(self):

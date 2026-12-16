@@ -16,7 +16,7 @@ from marionette_harness import MarionetteTestCase, parameterized
 
 class BaseProfileManagement(MarionetteTestCase):
     def setUp(self):
-        super(BaseProfileManagement, self).setUp()
+        super().setUp()
 
         self.orig_profile_path = self.profile_path
 
@@ -26,7 +26,7 @@ class BaseProfileManagement(MarionetteTestCase):
 
         self.marionette.quit(in_app=False, clean=True)
 
-        super(BaseProfileManagement, self).tearDown()
+        super().tearDown()
 
     @property
     def profile(self):
@@ -39,7 +39,7 @@ class BaseProfileManagement(MarionetteTestCase):
 
 class WorkspaceProfileManagement(BaseProfileManagement):
     def setUp(self):
-        super(WorkspaceProfileManagement, self).setUp()
+        super().setUp()
 
         # Set a new workspace for the instance, which will be used
         # the next time a new profile is requested by a test.
@@ -51,12 +51,12 @@ class WorkspaceProfileManagement(BaseProfileManagement):
 
         shutil.rmtree(self.workspace, ignore_errors=True)
 
-        super(WorkspaceProfileManagement, self).tearDown()
+        super().tearDown()
 
 
 class ExternalProfileMixin(object):
     def setUp(self):
-        super(ExternalProfileMixin, self).setUp()
+        super().setUp()
 
         # Create external profile
         tmp_dir = tempfile.mkdtemp(suffix="external")
@@ -73,7 +73,7 @@ class ExternalProfileMixin(object):
     def tearDown(self):
         shutil.rmtree(self.external_profile.profile, ignore_errors=True)
 
-        super(ExternalProfileMixin, self).tearDown()
+        super().tearDown()
 
 
 class TestQuitRestartWithoutWorkspace(BaseProfileManagement):
@@ -154,7 +154,7 @@ class TestSwitchProfileFailures(BaseProfileManagement):
 
 class TestSwitchProfileWithoutWorkspace(ExternalProfileMixin, BaseProfileManagement):
     def setUp(self):
-        super(TestSwitchProfileWithoutWorkspace, self).setUp()
+        super().setUp()
 
         self.marionette.quit()
 
@@ -234,7 +234,7 @@ class TestSwitchProfileWithoutWorkspace(ExternalProfileMixin, BaseProfileManagem
 
 class TestSwitchProfileWithWorkspace(ExternalProfileMixin, WorkspaceProfileManagement):
     def setUp(self):
-        super(TestSwitchProfileWithWorkspace, self).setUp()
+        super().setUp()
 
         self.marionette.quit()
 

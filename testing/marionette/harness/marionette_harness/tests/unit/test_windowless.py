@@ -8,7 +8,7 @@ from marionette_harness import MarionetteTestCase
 
 class TestWindowless(MarionetteTestCase):
     def setUp(self):
-        super(TestWindowless, self).setUp()
+        super().setUp()
 
         self.marionette.delete_session()
         self.marionette.start_session({"moz:windowless": True})
@@ -18,7 +18,7 @@ class TestWindowless(MarionetteTestCase):
         self.marionette.restart(in_app=True)
         self.marionette.delete_session()
 
-        super(TestWindowless, self).tearDown()
+        super().tearDown()
 
     def wait_for_first_window(self):
         wait = Wait(

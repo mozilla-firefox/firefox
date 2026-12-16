@@ -20,7 +20,7 @@ from chrome_handler_mixin import ChromeHandlerMixin
 
 class TestSendkeysMenupopup(ChromeHandlerMixin, WindowManagerMixin, MarionetteTestCase):
     def setUp(self):
-        super(TestSendkeysMenupopup, self).setUp()
+        super().setUp()
 
         self.marionette.set_context("chrome")
         new_window = self.open_chrome_window(self.chrome_base_url + "test_xul.xhtml")
@@ -65,7 +65,7 @@ class TestSendkeysMenupopup(ChromeHandlerMixin, WindowManagerMixin, MarionetteTe
         try:
             self.close_all_windows()
         finally:
-            super(TestSendkeysMenupopup, self).tearDown()
+            super().tearDown()
 
     def test_sendkeys_menuitem(self):
         # Try closing the context menu by sending ESCAPE to a visible context menu item.
