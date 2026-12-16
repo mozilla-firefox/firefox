@@ -1110,6 +1110,8 @@ static CallState BeginSwapDocShellsForDocument(Document& aDocument) {
 void nsSubDocumentFrame::PrepareInProcessPresShellsForDetach() {
   for (const auto& shell : mInProcessPresShells) {
     if (RefPtr<class PresShell> ps = do_QueryReferent(shell)) {
+      // Disconnect from our parent doc.
+      ps->SetInProcessEmbedderFrame(nullptr);
       BeginSwapDocShellsForDocument(*ps->GetDocument());
     }
   }
