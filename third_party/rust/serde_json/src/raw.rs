@@ -1,4 +1,4 @@
-use crate::error::Error;
+use crate::error::{Error, ErrorCode};
 use alloc::borrow::ToOwned;
 use alloc::boxed::Box;
 use alloc::string::String;
@@ -119,11 +119,27 @@ pub struct RawValue {
 }
 
 impl RawValue {
-    const fn from_borrowed(json: &str) -> &Self {
+    fn from_borrowed(json: &str) -> Result<&Self, Error> {
+        const WHITESPACE: [char; 4] = [' ', '\n', '\t', '\r'];
+        if json.starts_with(WHITESPACE) || json.ends_with(WHITESPACE) {
+            return Err(Error::syntax(ErrorCode::RawValueWhitespace, 0, 0));
+        }
+        let mut de = crate::Deserializer::from_str(json);
+        tri!(de.ignore_raw_value());
+        tri!(de.end());
+        Ok(Self::from_already_validated_borrowed(json))
+    }
+
+    const fn from_already_validated_borrowed(json: &str) -> &Self {
         unsafe { mem::transmute::<&str, &RawValue>(json) }
     }
 
-    fn from_owned(json: Box<str>) -> Box<Self> {
+    fn from_owned(json: Box<str>) -> Result<Box<Self>, Error> {
+        let _ = tri!(Self::from_borrowed(&json));
+        Ok(Self::from_already_validated_owned(json))
+    }
+
+    fn from_already_validated_owned(json: Box<str>) -> Box<Self> {
         unsafe { mem::transmute::<Box<str>, Box<RawValue>>(json) }
     }
 
@@ -142,7 +158,7 @@ impl ToOwned for RawValue {
     type Owned = Box<RawValue>;
 
     fn to_owned(&self) -> Self::Owned {
-        RawValue::from_owned(self.json.to_owned().into_boxed_str())
+        RawValue::from_already_validated_owned(self.json.to_owned().into_boxed_str())
     }
 }
 
@@ -169,11 +185,11 @@ impl Display for RawValue {
 
 impl RawValue {
     /// A constant RawValue with the JSON value `null`.
-    pub const NULL: &'static RawValue = RawValue::from_borrowed("null");
+    pub const NULL: &'static RawValue = RawValue::from_already_validated_borrowed("null");
     /// A constant RawValue with the JSON value `true`.
-    pub const TRUE: &'static RawValue = RawValue::from_borrowed("true");
+    pub const TRUE: &'static RawValue = RawValue::from_already_validated_borrowed("true");
     /// A constant RawValue with the JSON value `false`.
-    pub const FALSE: &'static RawValue = RawValue::from_borrowed("false");
+    pub const FALSE: &'static RawValue = RawValue::from_already_validated_borrowed("false");
 
     /// Convert an owned `String` of JSON data to an owned `RawValue`.
     ///
@@ -188,7 +204,50 @@ impl RawValue {
         if borrowed.json.len() < json.len() {
             return Ok(borrowed.to_owned());
         }
-        Ok(Self::from_owned(json.into_boxed_str()))
+        Ok(Self::from_already_validated_owned(json.into_boxed_str()))
+    }
+
+    /// Convert an owned `String` of JSON data to an owned `RawValue` without
+    /// checking that it contains valid JSON.
+    ///
+    /// This is the unchecked counterpart of [`RawValue::from_string`], for
+    /// strings that are already known to be valid JSON, such as the output of
+    /// another JSON serializer. Unlike `from_string`, it does not re-parse the
+    /// string; the only cost is `String::into_boxed_str`.
+    ///
+    /// # Safety
+    ///
+    /// The string passed in must contain a single well-formed JSON value with
+    /// no leading or trailing whitespace. `RawValue` is written verbatim into
+    /// JSON output wherever it is embedded, and other code (including unsafe
+    /// code) is allowed to rely on `RawValue` upholding this invariant, in the
+    /// same way that unsafe code may rely on `str` containing valid UTF-8.
+    ///
+    /// In debug builds this contract is checked with a `debug_assert!` that
+    /// re-parses the input; the check is compiled out in release builds, so
+    /// only release performance matches the "no re-parse" guarantee above.
+    ///
+    /// # Example
+    ///
+    /// ```
+    /// use serde_json::value::RawValue;
+    ///
+    /// let json = serde_json::to_string(&[1, 2, 3])?;
+    ///
+    /// // SAFETY: `json` was produced by serde_json's own serializer, so it is
+    /// // a single well-formed JSON value without surrounding whitespace.
+    /// let raw = unsafe { RawValue::from_string_unchecked(json) };
+    ///
+    /// assert_eq!(raw.get(), "[1,2,3]");
+    /// # Ok::<(), serde_json::Error>(())
+    /// ```
+    pub unsafe fn from_string_unchecked(json: String) -> Box<Self> {
+        debug_assert!(
+            crate::from_str::<&Self>(&json).is_ok_and(|v| v.json.len() == json.len()),
+            "from_string_unchecked: input is not a single well-formed JSON value \
+             with no leading or trailing whitespace",
+        );
+        Self::from_already_validated_owned(json.into_boxed_str())
     }
 
     /// Access the JSON text underlying a raw value.
@@ -293,7 +352,7 @@ where
     T: ?Sized + Serialize,
 {
     let json_string = tri!(crate::to_string(value));
-    Ok(RawValue::from_owned(json_string.into_boxed_str()))
+    RawValue::from_owned(json_string.into_boxed_str())
 }
 
 pub const TOKEN: &str = "$serde_json::private::RawValue";
@@ -426,7 +485,7 @@ impl<'de> Visitor<'de> for ReferenceFromString {
     where
         E: de::Error,
     {
-        Ok(RawValue::from_borrowed(s))
+        RawValue::from_borrowed(s).map_err(de::Error::custom)
     }
 }
 
@@ -454,7 +513,7 @@ impl<'de> Visitor<'de> for BoxedFromString {
     where
         E: de::Error,
     {
-        Ok(RawValue::from_owned(s.to_owned().into_boxed_str()))
+        RawValue::from_owned(s.to_owned().into_boxed_str()).map_err(de::Error::custom)
     }
 
     #[cfg(any(feature = "std", feature = "alloc"))]
@@ -462,7 +521,7 @@ impl<'de> Visitor<'de> for BoxedFromString {
     where
         E: de::Error,
     {
-        Ok(RawValue::from_owned(s.into_boxed_str()))
+        RawValue::from_owned(s.into_boxed_str()).map_err(de::Error::custom)
     }
 }
 

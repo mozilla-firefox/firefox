@@ -1,7 +1,6 @@
 [package]
 name = "serde_json"
-version = "1.0.149"
-authors = ["Erick Tryzelaar <erick.tryzelaar@gmail.com>", "David Tolnay <dtolnay@gmail.com>"]
+version = "1.0.157"
 categories = ["encoding", "parser-implementations", "no-std"]
 description = "A JSON serialization file format"
 documentation = "https://docs.rs/serde_json"
@@ -9,10 +8,11 @@ edition = "2021"
 keywords = ["json", "serde", "serialization"]
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/serde-rs/json"
-rust-version = "1.68"
+rust-version = "1.71"
 
 [dependencies]
-indexmap = { version = "2.2.3", optional = true }
+foldhash = { version = "0.2", optional = true, default-features = false }
+indexmap = { version = "2.2.3", optional = true, default-features = false }
 itoa = "1.0"
 memchr = { version = "2", default-features = false }
 serde_core = { version = "1.0.220", default-features = false }
@@ -30,7 +30,7 @@ serde = { version = "1.0.194", features = ["derive"] }
 serde_bytes = "0.11.10"
 serde_derive = "1.0.166"
 serde_stacker = "0.1.8"
-trybuild = { version = "1.0.108", features = ["diff"] }
+trybuild = { version = "1.0.125", features = ["diff"] }
 
 [package.metadata.docs.rs]
 features = ["preserve_order", "raw_value", "unbounded_depth"]
@@ -62,7 +62,7 @@ alloc = ["serde_core/alloc"]
 # Make serde_json::Map use a representation which maintains insertion order.
 # This allows data to be read into a Value and written back to a JSON string
 # while preserving the order of map keys in the input.
-preserve_order = ["indexmap", "std"]
+preserve_order = ["indexmap", "alloc", "dep:foldhash"]
 
 # Use sufficient precision when parsing fixed precision floats from JSON to
 # ensure that they maintain accuracy when round-tripped through JSON. This comes
