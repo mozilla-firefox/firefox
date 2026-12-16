@@ -144,7 +144,7 @@
   --button-border-radius: var(--border-radius-circle);
   --button-font-size: var(--font-size-small);
   --button-font-weight: var(--font-weight);
-  --button-padding: var(--space-small) var(--space-medium);
+  --button-padding: var(--space-small);
   --button-text-color: var(--smartwindow-text-color-accent-primary);
   --button-text-color-hover: var(--smartwindow-text-color-accent-primary);
   --button-text-color-active: var(--smartwindow-text-color-accent-primary);

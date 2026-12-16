@@ -69,19 +69,6 @@ panel-item.panel-command-footer::part(button) {
   border: none;
 }
 
-.panel-section-custom-content {
-  color: var(--text-color-deemphasized);
-  font-size: var(--panel-section-header-font-size);
-  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
-  padding-block: var(--panel-item-padding);
-  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
-  padding-inline: var(--panel-section-header-padding-inline-start) var(--panel-item-padding);
-
-  a {
-    color: inherit;
-  }
-}
-
 panel-item:not(.panel-section-header)::part(button) {
   border-radius: var(--panel-item-button-border-radius);
   cursor: pointer;
