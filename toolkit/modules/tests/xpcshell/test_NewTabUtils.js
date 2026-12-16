@@ -822,6 +822,42 @@ add_task(
   }
 );
 
+add_task(
+  {
+    skip_if: () =>
+      AppConstants.MOZ_APP_NAME == "thunderbird" ||
+      Services.prefs.getBoolPref("browser.topsites.useRemoteSetting"),
+  },
+  async function getTopFrecentSites_improveSearch_blockOriginalUrl() {
+    await setUpActivityStreamTest();
+    const SEARCH_SHORTCUTS_EXPERIMENT_PREF =
+      "browser.newtabpage.activity-stream.improvesearch.topSiteSearchShortcuts";
+    Services.prefs.setBoolPref(SEARCH_SHORTCUTS_EXPERIMENT_PREF, true);
+
+    let testURI = "https://www.amazon.fr/";
+    try {
+      await PlacesTestUtils.addVisits(testURI);
+
+      let provider = NewTabUtils.activityStreamLinks;
+      let links = await provider.getTopSites({
+        topsiteFrecency: FRECENCY_THRESHOLD,
+      });
+      Assert.equal(links.length, 1, "got the amazon link from top sites");
+      Assert.equal(links[0].url, "https://amazon.com", "url was converted");
+      Assert.equal(links[0].original_url, testURI, "original url is kept");
+
+      NewTabUtils.blockedLinks.block({ url: testURI });
+      links = await provider.getTopSites({
+        topsiteFrecency: FRECENCY_THRESHOLD,
+      });
+      Assert.equal(links.length, 0, "blocking the original url hides the link");
+    } finally {
+      NewTabUtils.blockedLinks.unblock({ url: testURI });
+      Services.prefs.setBoolPref(SEARCH_SHORTCUTS_EXPERIMENT_PREF, false);
+    }
+  }
+);
+
 add_task(async function getTopFrecentSites_no_dedup() {
   await setUpActivityStreamTest();
 

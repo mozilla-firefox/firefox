@@ -1112,7 +1112,14 @@ var ActivityStreamProvider = {
 
     // Remove any blocked links.
     if (!options.ignoreBlocked) {
-      links = links.filter(link => !BlockedLinks.isBlocked(link));
+      links = links.filter(
+        link =>
+          !BlockedLinks.isBlocked(link) &&
+          !(
+            link.original_url &&
+            BlockedLinks.isBlocked({ url: link.original_url })
+          )
+      );
     }
 
     if (options.onePerDomain) {
