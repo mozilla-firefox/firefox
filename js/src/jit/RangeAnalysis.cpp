@@ -2017,6 +2017,9 @@ bool RangeAnalysis::analyzeLoop(const MBasicBlock* header) {
 
   for (MPhiIterator iter(header->phisBegin()); iter != header->phisEnd();
        iter++) {
+    if (!alloc().ensureBallast()) {
+      return false;
+    }
     analyzeLoopPhi(iterationBound, *iter);
   }
 
@@ -3138,7 +3141,7 @@ static void RemoveTruncatesOnOutput(MDefinition* truncated) {
   }
 }
 
-void RangeAnalysis::adjustTruncatedInputs(MDefinition* truncated) {
+bool RangeAnalysis::adjustTruncatedInputs(MDefinition* truncated) {
   MBasicBlock* block = truncated->block();
   for (size_t i = 0, e = truncated->numOperands(); i < e; i++) {
     TruncateKind kind = truncated->operandTruncateKind(i);
@@ -3154,6 +3157,9 @@ void RangeAnalysis::adjustTruncatedInputs(MDefinition* truncated) {
     if (input->isToDouble() && input->getOperand(0)->type() == MIRType::Int32) {
       truncated->replaceOperand(i, input->getOperand(0));
     } else {
+      if (!alloc().ensureBallast()) {
+        return false;
+      }
       MInstruction* op;
       if (kind == TruncateKind::TruncateAfterBailouts) {
         MOZ_ASSERT(!mir->outerInfo().hadEagerTruncationBailout());
@@ -3177,6 +3183,8 @@ void RangeAnalysis::adjustTruncatedInputs(MDefinition* truncated) {
     truncated->replaceAllUsesWith(truncated->toToDouble()->getOperand(0));
     block->discard(truncated->toToDouble());
   }
+
+  return true;
 }
 
 bool RangeAnalysis::canTruncate(const MDefinition* def,
@@ -3339,13 +3347,12 @@ bool RangeAnalysis::truncate() {
   // Update inputs/outputs of truncated instructions.
   JitSpew(JitSpew_Range, "Do graph type fixup (dequeue)");
   while (!worklist.empty()) {
-    if (!alloc().ensureBallast()) {
-      return false;
-    }
     MDefinition* def = worklist.popCopy();
     def->setNotInWorklist();
     RemoveTruncatesOnOutput(def);
-    adjustTruncatedInputs(def);
+    if (!adjustTruncatedInputs(def)) {
+      return false;
+    }
   }
 
   return true;

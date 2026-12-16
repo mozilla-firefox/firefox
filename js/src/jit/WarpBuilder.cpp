@@ -4366,6 +4366,9 @@ MDefinition* WarpBuilder::patchInlinedReturns(CompileInfo* calleeCompileInfo,
   }
 
   for (auto* exit : exits) {
+    if (!alloc().ensureBallast()) {
+      return nullptr;
+    }
     MDefinition* rdef =
         patchInlinedReturn(calleeCompileInfo, callInfo, exit, returnBlock);
     if (!rdef) {

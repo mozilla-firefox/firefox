@@ -110,7 +110,7 @@ class RangeAnalysis {
 
  private:
   bool canTruncate(const MDefinition* def, TruncateKind kind) const;
-  void adjustTruncatedInputs(MDefinition* def);
+  [[nodiscard]] bool adjustTruncatedInputs(MDefinition* def);
 
   // Any iteration bounds discovered for loops in the graph.
   LoopIterationBoundVector loopIterationBounds;
