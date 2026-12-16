@@ -733,44 +733,10 @@ class ReactEventCollector extends MainEventCollector {
     return null;
   }
 
-  normalizeListener(handlerDO, listener) {
-    let functionText = "";
-
+  normalizeListener(handlerDO) {
     if (handlerDO.boundTargetFunction) {
       handlerDO = handlerDO.boundTargetFunction;
     }
-
-    const script = handlerDO.script;
-    // Script might be undefined (eg for methods bound several times, see
-    // https://bugzilla.mozilla.org/show_bug.cgi?id=1589658)
-    const introScript = script?.source.introductionScript;
-
-    // If this is a Babel transpiled function we have no access to the
-    // source location so we need to hide the filename and debugger
-    // icon.
-    if (introScript && introScript.displayName.endsWith("/transform.run")) {
-      listener.hide.debugger = true;
-      listener.hide.filename = true;
-
-      if (!handlerDO.isArrowFunction) {
-        functionText += "function (";
-      } else {
-        functionText += "(";
-      }
-
-      functionText += handlerDO.parameterNames.join(", ");
-
-      functionText += ") {\n";
-
-      const scriptSource = script.source.text;
-      functionText += scriptSource.substr(
-        script.sourceStart,
-        script.sourceLength
-      );
-
-      listener.override.handler = functionText;
-    }
-
     return handlerDO;
   }
 }
@@ -941,7 +907,7 @@ class EventCollector {
       let listenerDO = globalDO.makeDebuggeeValue(handler);
 
       if (normalizeListener) {
-        listenerDO = normalizeListener(listenerDO, listener);
+        listenerDO = normalizeListener(listenerDO);
       }
 
       const hide = listener.hide || {};
