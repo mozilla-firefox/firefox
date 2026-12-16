@@ -3,9 +3,10 @@
 
 "use strict";
 
-const { GetPageContent, RunSearch } = ChromeUtils.importESModule(
-  "moz-src:///browser/components/aiwindow/models/Tools.sys.mjs"
-);
+const { GetPageContent, RunSearch, SEARCH_QUERY_ENDPOINT_PREF } =
+  ChromeUtils.importESModule(
+    "moz-src:///browser/components/aiwindow/models/Tools.sys.mjs"
+  );
 const { buildEngineForFeature } = ChromeUtils.importESModule(
   "moz-src:///browser/components/aiwindow/models/PromptLoader.sys.mjs"
 );
@@ -56,9 +57,16 @@ describe("Tool and page telemetry", () => {
       );
     });
 
-    describe("run_search", () => {
+    describe("search handoff", () => {
       beforeEach(async () => {
         await SearchService.init();
+        // With no search endpoint, search_the_web hands off.
+        Services.prefs.setStringPref(SEARCH_QUERY_ENDPOINT_PREF, "");
+        sandbox.stub(AIWindow, "openSidebarAndContinue");
+      });
+
+      afterEach(() => {
+        Services.prefs.clearUserPref(SEARCH_QUERY_ENDPOINT_PREF);
       });
 
       it("records a search_handoff event with the provider", async () => {
@@ -71,7 +79,7 @@ describe("Tool and page telemetry", () => {
 
         await TestUtils.waitForCondition(
           () => runSearch.calledOnce,
-          "run_search tool should be called"
+          "The search should be handed off"
         );
         const events = await waitForChatEvents(
           Glean.smartWindow.searchHandoff,
@@ -99,9 +107,9 @@ describe("Tool and page telemetry", () => {
         Assert.deepEqual(
           events[0].extra,
           {
-            tool_name: "run_search",
+            tool_name: "search_the_web",
             chat_id: chatId,
-            error: "",
+            error: "execution_failed",
             location: "fullpage",
             model: engine.model,
             prompt_version: aiWindow.conversation.systemPromptVersion,
@@ -114,7 +122,7 @@ describe("Tool and page telemetry", () => {
         );
       });
 
-      it("records a tool_call event with an error when the tool fails", async () => {
+      it("records a tool_call event with an error when the handoff fails", async () => {
         sandbox
           .stub(RunSearch, "runSearch")
           .rejects(new Error("simulated tool failure"));
@@ -133,7 +141,7 @@ describe("Tool and page telemetry", () => {
         );
         Assert.equal(
           events[0].extra.tool_name,
-          "run_search",
+          "search_the_web",
           "tool_call event names the invoked tool"
         );
         Assert.equal(
@@ -195,7 +203,8 @@ describe("Tool and page telemetry", () => {
 });
 
 /**
- * Submits a chat turn that the mocked model answers with a run_search call.
+ * Submits a chat turn that the mocked model answers with a search_the_web
+ * call.
  *
  * @param {MozBrowser} browser
  * @param {MockEngineManager} mockEngineManager
@@ -203,7 +212,7 @@ describe("Tool and page telemetry", () => {
 async function submitSearchToolCall(browser, mockEngineManager) {
   await dispatchSmartbarCommit(browser, "search the web for something", "chat");
   await mockEngineManager.respondToWithToolCall({
-    toolName: "run_search",
+    toolName: "search_the_web",
     toolParams: { query: "test search query" },
   });
 }

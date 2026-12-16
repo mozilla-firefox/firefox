@@ -3,7 +3,7 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 /**
- * Tests for validating tool definitions in Tools.sys.mjs
+ * Tests for validating the tool definitions offered by the ToolBroker
  *
  * The tests are designed to verify that tool definitions are in compliance
  *   with the OpenAI API standard.
@@ -17,9 +17,6 @@
 
 do_get_profile();
 
-const { toolsConfig, TOOLS } = ChromeUtils.importESModule(
-  "moz-src:///browser/components/aiwindow/models/Tools.sys.mjs"
-);
 const { AITask } = ChromeUtils.importESModule(
   "moz-src:///browser/components/aiwindow/models/AITask.sys.mjs"
 );
@@ -29,25 +26,16 @@ const { ToolBroker, TOOL_CONTEXT } = ChromeUtils.importESModule(
 
 ToolBroker.init();
 
-// Every definition the chat can offer: the legacy ones and the broker's.
-const allToolDefinitions = [
-  ...toolsConfig,
-  ...ToolBroker.getTools(
-    new AITask(AITask.generateUUID()),
-    TOOL_CONTEXT.CHAT
-  ).map(tool => tool.definition),
-];
+const allToolDefinitions = ToolBroker.getTools(
+  new AITask(AITask.generateUUID()),
+  TOOL_CONTEXT.CHAT
+).map(tool => tool.definition);
 
 /**
  * Test that all tool definitions have the required top-level structure
  */
 add_task(function test_toolDefinitions_structure() {
-  Assert.ok(Array.isArray(toolsConfig), "toolsConfig should be an array");
-  Assert.equal(
-    toolsConfig.length,
-    TOOLS.length,
-    "toolsConfig length should match TOOLS length"
-  );
+  Assert.greater(allToolDefinitions.length, 0, "Some tools are offered");
 
   for (const [index, toolDef] of allToolDefinitions.entries()) {
     Assert.equal(
@@ -89,20 +77,6 @@ add_task(function test_toolDefinitions_structure() {
       `Tool ${index} parameters.type should be "object"`
     );
   }
-});
-
-/**
- * Test that all tool names in TOOLS array match the tool definitions
- */
-add_task(function test_toolDefinitions_names_match_constants() {
-  const definedNames = toolsConfig.map(t => t.function.name);
-  const expectedNames = TOOLS;
-
-  Assert.deepEqual(
-    definedNames.sort(),
-    expectedNames.sort(),
-    "Tool names in toolsConfig should match TOOLS constant"
-  );
 });
 
 /**

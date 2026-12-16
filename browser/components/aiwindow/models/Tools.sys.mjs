@@ -86,8 +86,8 @@ export const SEARCH_THE_WEB_PATH = Object.freeze({
 
 /**
  * Which path search_the_web takes for the current profile. The single source of
- * truth for the selection: SearchWorkflow dispatches on it and Chat picks the
- * matching tool config from it, so the two cannot drift apart.
+ * truth for the selection: SearchWorkflow dispatches on it and SearchTheWebTool
+ * picks the matching definition from it, so the two cannot drift apart.
  *
  * @returns {SEARCH_THE_WEB_PATH}
  */
@@ -96,51 +96,6 @@ export function selectSearchTheWebPath() {
     ? SEARCH_THE_WEB_PATH.FAST
     : SEARCH_THE_WEB_PATH.GROUNDED;
 }
-
-export const TOOLS = [];
-
-export const RUN_SEARCH_VERBATIM_QUERY_DESCRIPTION =
-  "Perform a web search using the browser's default search engine and return " +
-  "the search results page content. Use this when the user needs current web " +
-  "information that would benefit from a live search. This tool uses the current user message as the query.";
-
-export const RUN_SEARCH_GENERATED_QUERY_DESCRIPION =
-  "Perform a web search using the browser's default search engine and return " +
-  "the search results page content. Use this when the user needs current web " +
-  "information that would benefit from a live search.";
-
-export const RUN_SEARCH_TOOL_CONFIG_VERBATIM_QUERY = {
-  type: "function",
-  function: {
-    name: RUN_SEARCH,
-    description: RUN_SEARCH_VERBATIM_QUERY_DESCRIPTION,
-    parameters: {
-      type: "object",
-      properties: {},
-    },
-  },
-};
-
-export const RUN_SEARCH_TOOL_CONFIG_GENERATED_QUERY = {
-  type: "function",
-  function: {
-    name: RUN_SEARCH,
-    description: RUN_SEARCH_GENERATED_QUERY_DESCRIPION,
-    parameters: {
-      type: "object",
-      properties: {
-        query: {
-          type: "string",
-          description:
-            "The search query to execute. Should be specific and search-engine optimized.",
-        },
-      },
-      required: ["query"],
-    },
-  },
-};
-
-export const toolsConfig = [];
 
 /**
  * Gets N amount of most recently opened tabs

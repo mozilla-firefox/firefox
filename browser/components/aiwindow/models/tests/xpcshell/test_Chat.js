@@ -9,7 +9,7 @@ const { ChatConversation } = ChromeUtils.importESModule(
 const { SYSTEM_PROMPT_TYPE, MESSAGE_ROLE } = ChromeUtils.importESModule(
   "moz-src:///browser/components/aiwindow/ui/modules/AIWindowConstants.sys.mjs"
 );
-const { Chat, executeToolByName } = ChromeUtils.importESModule(
+const { Chat } = ChromeUtils.importESModule(
   "moz-src:///browser/components/aiwindow/models/Chat.sys.mjs"
 );
 const { RunSearch, GetPageContent } = ChromeUtils.importESModule(
@@ -1736,56 +1736,87 @@ add_task(
   }
 );
 
-add_task(async function test_Chat_executeToolByName_direct_run_search_reason() {
-  // A run_search call that does not come from a search_the_web handoff was
-  // requested by the model directly, and is recorded as such.
+add_task(async function test_Chat_fetchWithHistory_tool_not_offered_fails() {
+  // The broker never offers run_search, so a call to it fails without running.
   const sb = sinon.createSandbox();
   Services.fog.initializeFOG();
   Services.fog.testResetFOG();
   try {
-    sb.stub(RunSearch, "runSearch").resolves("search result");
+    let callCount = 0;
+    const fakeEngine = {
+      runWithGenerator(_options) {
+        callCount++;
+        async function* gen() {
+          if (callCount === 1) {
+            yield {
+              toolCalls: [
+                {
+                  id: "call_run_search",
+                  function: {
+                    name: "run_search",
+                    arguments: JSON.stringify({ query: "test query" }),
+                  },
+                },
+              ],
+            };
+          } else {
+            yield { text: "Final answer." };
+          }
+        }
+        return gen();
+      },
+      getConfig() {
+        return {};
+      },
+    };
+
+    const runSearchStub = sb.stub(RunSearch, "runSearch");
+    sb.stub(AuthProvider, "getToken").resolves("mock_token");
+
     const conversation = new ChatConversation({
-      title: "direct run_search test",
+      title: "tool not offered",
       description: "desc",
       pageUrl: new URL("https://www.firefox.com"),
       pageMeta: {},
     });
-
-    await executeToolByName(
-      "run_search",
-      { query: "test query" },
-      "tool-call-id",
-      conversation,
-      /* browsingContext */ null,
-      "fullpage"
+    conversation.addUserMessage(
+      "Search for something",
+      "https://www.firefox.com"
     );
+    conversation.addAssistantMessage("text", "");
 
-    const handoffEvents = Glean.smartWindow.searchHandoff.testGetValue();
-    Assert.equal(handoffEvents?.length, 1, "The handoff is recorded once");
+    setupConversationForChat(conversation, {
+      model: TEST_MODEL,
+      engine: fakeEngine,
+    });
+
+    await Chat.fetchWithHistory({ conversation });
+
+    Assert.ok(runSearchStub.notCalled, "run_search does not run");
+    const toolMessages = conversation.messages.filter(
+      msg => msg.role === MESSAGE_ROLE.TOOL
+    );
+    Assert.equal(toolMessages.length, 1, "The call still gets a tool message");
+    Assert.ok(
+      String(toolMessages[0].content?.body?.error).includes(
+        "No such tool: run_search"
+      ),
+      "The tool message body names the unknown tool"
+    );
+    const toolCalls = Glean.smartWindow.toolCall.testGetValue();
+    Assert.equal(toolCalls?.length, 1, "One tool_call event is recorded");
     Assert.equal(
-      handoffEvents[0].extra.reason,
-      "model_request",
-      "A direct run_search is recorded as requested by the model"
+      toolCalls[0].extra.error,
+      "execution_failed",
+      "The call is recorded as failed"
     );
+    Assert.equal(
+      Glean.smartWindow.searchHandoff.testGetValue(),
+      undefined,
+      "No search handoff is recorded"
+    );
+    Assert.equal(callCount, 2, "The model answers after the failed call");
   } finally {
     sb.restore();
   }
 });
-
-add_task(
-  async function test_Chat_executeToolByName_throws_unknownTool_clientReason() {
-    await Assert.rejects(
-      executeToolByName(
-        "no_such_tool",
-        {},
-        "tool-call-id",
-        /* conversation */ null,
-        /* browsingContext */ null,
-        "fullpage",
-        0
-      ),
-      err => err.clientReason === "unknownTool",
-      "executeToolByName should reject with clientReason unknownTool"
-    );
-  }
-);

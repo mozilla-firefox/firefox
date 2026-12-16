@@ -570,8 +570,8 @@ smart_window:
         type: string
         description: >
           Why the search was handed off. "search_failed" means the search
-          provider behind search_the_web failed. "model_request" means the
-          model asked for run_search directly.
+          provider behind search_the_web failed. "model_request" was recorded
+          when the model asked for run_search directly, which it no longer can.
 
   tool_call:
     type: event

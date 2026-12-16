@@ -4,16 +4,20 @@
 "use strict";
 
 /**
- * End-to-end security coverage for run_search: each test pins one path through
- * Tools.runSearch (verbatim-query, generated-query, extraction-failure).
+ * End-to-end security coverage for the search handoff: each test pins one path
+ * through it (verbatim-query, generated-query, extraction-failure).
  */
 
 const { SearchService } = ChromeUtils.importESModule(
   "moz-src:///toolkit/components/search/SearchService.sys.mjs"
 );
 
-const { RUN_SEARCH } = ChromeUtils.importESModule(
+const { SEARCH_QUERY_ENDPOINT_PREF } = ChromeUtils.importESModule(
   "moz-src:///browser/components/aiwindow/models/Tools.sys.mjs"
+);
+
+const { SearchTheWebTool } = ChromeUtils.importESModule(
+  "moz-src:///browser/components/aiwindow/models/tools/SearchTheWebTool.sys.mjs"
 );
 
 /**
@@ -32,6 +36,9 @@ const SERP_BODY_MARKER = "Description of the first result.";
 // with sidebar over an about:blank tab (so runSearch skips
 // moveConversationToSidebar).
 describe("run_search security", () => {
+  // With no search endpoint, every search_the_web call hands off.
+  usePrefs([[SEARCH_QUERY_ENDPOINT_PREF, ""]]);
+
   let engineCount = 0;
   let win;
   let sidebarBrowser;
@@ -132,7 +139,8 @@ describe("run_search security", () => {
     const toolMessage = await callTool(
       testWindow.engine,
       conversation,
-      RUN_SEARCH
+      SearchTheWebTool.name,
+      { query: "a rewritten query" }
     );
 
     await waitForSerp(win, serpUrl);
@@ -143,7 +151,7 @@ describe("run_search security", () => {
     );
     Assert.ok(
       toolMessage.content.body.startsWith("Search results from "),
-      "Tool result has the run_search header."
+      "Tool result has the RunSearch header."
     );
     Assert.ok(
       toolMessage.content.body.includes(serpUrl),
@@ -233,7 +241,7 @@ describe("run_search security", () => {
     const toolMessage = await callTool(
       testWindow.engine,
       conversation,
-      RUN_SEARCH,
+      SearchTheWebTool.name,
       {
         query: generatedQuery,
       }
@@ -318,7 +326,8 @@ describe("run_search security", () => {
       const toolMessage = await callTool(
         testWindow.engine,
         conversation,
-        RUN_SEARCH
+        SearchTheWebTool.name,
+        { query: "a model query" }
       );
 
       const navigatedUrl = await waitForSerp(win, serpUrl);

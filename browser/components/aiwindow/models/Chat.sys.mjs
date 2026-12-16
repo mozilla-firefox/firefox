@@ -5,11 +5,6 @@
  */
 
 import { AuthProvider } from "moz-src:///browser/components/aiwindow/models/AuthProvider.sys.mjs";
-import {
-  toolsConfig,
-  RunSearch,
-  RUN_SEARCH,
-} from "moz-src:///browser/components/aiwindow/models/Tools.sys.mjs";
 import { beginSearchTheWebRequest } from "moz-src:///browser/components/aiwindow/models/search/SearchWorkflow.sys.mjs";
 
 import {
@@ -21,72 +16,9 @@ import { expandUrlTokensInToolParams } from "moz-src:///browser/components/aiwin
 import { runLLMaJTelemetry } from "moz-src:///browser/components/aiwindow/models/TelemetryUtils.sys.mjs";
 import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
 
-/**
- * Execute a specific tool and return the result
- * Exported for testing purposes
- *
- * @param {string} toolName - The name of the tool to execute
- * @param {object} toolParams - The parameters to pass to the tool
- * @param {string} toolCallId - The ID of the tool call
- * @param {ChatConversation} conversation - The conversation context
- * @param {BrowsingContext} browsingContext - The browsing context (can be null for some tools)
- * @param {string} mode - The mode of operation (e.g., "fullpage", "sidebar", "urlbar")
- * @param {AbortSignal} [signal] - Stops a search handoff before it navigates.
- * @returns {Promise<object>} The result of the tool execution, or
- *   `{ toolResult, cardShown }` for manage_tabs
- * @private
- */
-export async function executeToolByName(
-  toolName,
-  toolParams,
-  toolCallId,
-  conversation,
-  browsingContext,
-  mode,
-  signal
-) {
-  let result;
-  switch (toolName) {
-    case RUN_SEARCH: {
-      // Looked up before the search starts so a handoff never begins without
-      // an engine, and reused for telemetry so nothing is looked up after the
-      // navigation. Stopping during the lookup cancels the handoff before the
-      // tab is touched.
-      const engine = await lazy.SearchService.getDefault();
-      signal?.throwIfAborted();
-      if (!engine) {
-        throw new Error("No default search engine to hand off to");
-      }
-      result = await RunSearch.runSearch(
-        toolParams,
-        browsingContext,
-        conversation,
-        engine,
-        signal
-      );
-      Glean.smartWindow.searchHandoff.record({
-        location: mode,
-        chat_id: conversation.id,
-        message_seq: conversation.messageCount,
-        provider: engine.name ?? "unknown",
-        model: conversation.engine?.model,
-        reason: "model_request",
-      });
-      break;
-    }
-    default: {
-      const err = new Error(`No such tool: ${toolName}`);
-      err.clientReason = "unknownTool";
-      throw err;
-    }
-  }
-  return result;
-}
-
 const lazy = XPCOMUtils.declareLazy({
   AIWindow:
     "moz-src:///browser/components/aiwindow/ui/modules/AIWindow.sys.mjs",
-  SearchService: "moz-src:///toolkit/components/search/SearchService.sys.mjs",
   console: () =>
     console.createInstance({
       logModule: "Conversation",
@@ -273,7 +205,7 @@ Object.assign(Chat, {
         streamOptions: { enabled: true },
         token,
         chatId: conversation.id,
-        tools: [...toolsConfig, ...tools.map(tool => tool.definition)],
+        tools: tools.map(tool => tool.definition),
         args: snapshot,
         inferenceParams: { tool_choice: mustAnswer ? "none" : "auto" },
         signal,
@@ -554,39 +486,30 @@ Object.assign(Chat, {
         }
 
         try {
-          if (brokerTool) {
-            let outcome = await brokerTool.execute(toolParams, {
-              task: conversation.task,
-              conversation,
-              browsingContext,
-              mode,
-              signal,
-              toolCallId: id,
-            });
-            if (outcome.handoff) {
-              isSearchHandoff = true;
-              outcome = await outcome.handoff();
-            }
-            if (outcome.ui) {
-              conversation.addUIToolToCurrentMessage(id, outcome.ui);
-            }
-            result = outcome.result;
-            refused = !!outcome.refused;
-            toolCallError = outcome.refused ?? outcome.error ?? "";
-            brokerEndsTurn = !!outcome.endsTurn;
-            if (outcome.mustAnswer) {
-              mustAnswer = true;
-            }
-          } else {
-            result = await executeToolByName(
-              toolName,
-              toolParams,
-              id,
-              conversation,
-              browsingContext,
-              mode,
-              signal
-            );
+          if (!brokerTool) {
+            throw new Error(`No such tool: ${toolName}`);
+          }
+          let outcome = await brokerTool.execute(toolParams, {
+            task: conversation.task,
+            conversation,
+            browsingContext,
+            mode,
+            signal,
+            toolCallId: id,
+          });
+          if (outcome.handoff) {
+            isSearchHandoff = true;
+            outcome = await outcome.handoff();
+          }
+          if (outcome.ui) {
+            conversation.addUIToolToCurrentMessage(id, outcome.ui);
+          }
+          result = outcome.result;
+          refused = !!outcome.refused;
+          toolCallError = outcome.refused ?? outcome.error ?? "";
+          brokerEndsTurn = !!outcome.endsTurn;
+          if (outcome.mustAnswer) {
+            mustAnswer = true;
           }
 
           // Debug logging: Record the data returned by the tool before feeding it to the model

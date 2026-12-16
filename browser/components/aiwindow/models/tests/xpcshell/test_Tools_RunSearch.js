@@ -4,15 +4,7 @@
 
 do_get_profile();
 
-const {
-  TOOLS,
-  toolsConfig,
-  RunSearch,
-  RUN_SEARCH_VERBATIM_QUERY_DESCRIPTION,
-  RUN_SEARCH_GENERATED_QUERY_DESCRIPION,
-  RUN_SEARCH_TOOL_CONFIG_VERBATIM_QUERY,
-  RUN_SEARCH_TOOL_CONFIG_GENERATED_QUERY,
-} = ChromeUtils.importESModule(
+const { RunSearch } = ChromeUtils.importESModule(
   "moz-src:///browser/components/aiwindow/models/Tools.sys.mjs"
 );
 
@@ -21,57 +13,6 @@ add_task(async function test_run_search_is_callable() {
     typeof RunSearch.runSearch,
     "function",
     "RunSearch.runSearch should be a function"
-  );
-});
-
-add_task(async function test_run_search_not_in_default_registry() {
-  // run_search is offered dynamically as the fallback after search_the_web
-  // (see maybeApplySearchTheWebPostExecution), not registered as a default
-  // tool, so it should be absent from both TOOLS and toolsConfig.
-  Assert.ok(
-    !TOOLS.includes("run_search"),
-    "run_search should not be in the default TOOLS registry"
-  );
-  Assert.ok(
-    !toolsConfig.some(t => t.function?.name === "run_search"),
-    "run_search should not be in the default toolsConfig"
-  );
-});
-
-add_task(async function test_run_search_tool_configs() {
-  // Verbatim variant (first turn): verbatim description, no query parameter.
-  Assert.equal(
-    RUN_SEARCH_TOOL_CONFIG_VERBATIM_QUERY.function.name,
-    "run_search",
-    "Verbatim config should be the run_search tool"
-  );
-  Assert.equal(
-    RUN_SEARCH_TOOL_CONFIG_VERBATIM_QUERY.function.description,
-    RUN_SEARCH_VERBATIM_QUERY_DESCRIPTION,
-    "Verbatim config should use the verbatim search-query description"
-  );
-  Assert.deepEqual(
-    RUN_SEARCH_TOOL_CONFIG_VERBATIM_QUERY.function.parameters.properties,
-    {},
-    "Verbatim config should have no query parameter"
-  );
-
-  // Generated variant (subsequent turns): generated description, query param.
-  Assert.equal(
-    RUN_SEARCH_TOOL_CONFIG_GENERATED_QUERY.function.description,
-    RUN_SEARCH_GENERATED_QUERY_DESCRIPION,
-    "Generated config should use the generated search-query description"
-  );
-  const generatedParams =
-    RUN_SEARCH_TOOL_CONFIG_GENERATED_QUERY.function.parameters;
-  Assert.equal(
-    generatedParams.properties.query.type,
-    "string",
-    "Generated config query parameter should be a string"
-  );
-  Assert.ok(
-    generatedParams.required.includes("query"),
-    "Generated config should require the query parameter"
   );
 });
 
