@@ -226,6 +226,28 @@ add_task(async function test_backup_failure_after_session_written() {
   Assert.equal(events[0].session_written, "true");
 });
 
+add_task(async function test_thrown_string_causes() {
+  await resetSession();
+
+  // IOUtils.writeJSON rejects with whatever its JSON serialization throws,
+  // such as the "out of memory" string SpiderMonkey throws on OOM.
+  let throwing = value => ({
+    windows: [],
+    toJSON() {
+      throw value;
+    },
+  });
+  await SessionFile.write(throwing("out of memory"));
+  await SessionFile.write(throwing("/home/user/private path"));
+
+  let events = getFailureEvents();
+  Assert.equal(events.length, 2, "both failures are recorded");
+  Assert.equal(events[0].step, "write_recovery");
+  Assert.equal(events[0].cause, "out_of_memory", "a known string is mapped");
+  Assert.equal(events[1].step, "write_recovery");
+  Assert.equal(events[1].cause, "string", "an unknown string is not recorded");
+});
+
 // Must run last, as no writes are accepted after the final write.
 add_task(async function test_final_write_failure_always_recorded() {
   await resetSession();

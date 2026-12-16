@@ -551,7 +551,9 @@ session_restore:
         description: >
           The nsresult name reported by IOUtils, such as
           "NS_ERROR_FILE_NO_DEVICE_SPACE", or else the name of the
-          DOMException or JS error the step failed with
+          DOMException or JS error the step failed with. "out_of_memory" if
+          the step ran out of memory, or the type of the thrown value (such
+          as "string") if it had no name
         type: string
       session_written:
         description: >

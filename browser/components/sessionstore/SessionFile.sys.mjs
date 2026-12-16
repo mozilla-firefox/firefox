@@ -696,7 +696,7 @@ export class SessionFile {
     // specific than the DOMException name.
     let cause =
       /\((NS_ERROR_[A-Z0-9_]+)\)$/.exec(error?.message)?.[1] ??
-      (error?.name || typeof error);
+      (error?.name || SessionFile.#describeErrorType(error));
 
     Glean.sessionRestore.writeOutcome[
       sessionWritten ? "session_written_backup_failed" : "failed"
@@ -721,6 +721,22 @@ export class SessionFile {
       session_written: sessionWritten,
       is_final_write: isFinalWrite,
     });
+  }
+
+  /**
+   * Describes an error value with no name, without recording arbitrary
+   * strings to telemetry.
+   *
+   * @param {*} error
+   * @returns {string}
+   */
+  static #describeErrorType(error) {
+    // SpiderMonkey throws this string on OOM, e.g. from JSON serialization
+    // in IOUtils.writeJSON.
+    if (error === "out of memory") {
+      return "out_of_memory";
+    }
+    return typeof error;
   }
 
   /**
