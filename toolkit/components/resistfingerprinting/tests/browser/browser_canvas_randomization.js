@@ -532,6 +532,7 @@ async function runTest(enabled) {
   BrowserTestUtils.removeTab(tab);
   BrowserTestUtils.removeTab(privateTab);
   await BrowserTestUtils.closeWindow(privateWindow);
+  await SpecialPowers.popPrefEnv();
 }
 
 add_setup(async function () {
