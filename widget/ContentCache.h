@@ -12,7 +12,6 @@
 #include "mozilla/CheckedInt.h"
 #include "mozilla/EventForwards.h"
 #include "mozilla/Maybe.h"
-#include "mozilla/ToString.h"
 #include "mozilla/WritingModes.h"
 #include "mozilla/ipc/IPCForwards.h"
 #include "mozilla/widget/IMEData.h"
@@ -146,43 +145,6 @@ class ContentCache {
       return Reversed() ? mAnchorCharRects[eNextCharRect]
                         : mFocusCharRects[eNextCharRect];
     }
-
-    friend std::ostream& operator<<(std::ostream& aStream,
-                                    const Selection& aSelection) {
-      aStream << "{ ";
-      if (!aSelection.mHasRange) {
-        aStream << "HasRange()=false";
-      } else {
-        aStream << "mAnchor=" << aSelection.mAnchor
-                << ", mFocus=" << aSelection.mFocus << ", mWritingMode="
-                << ToString(aSelection.mWritingMode).c_str();
-      }
-      if (aSelection.HasRects()) {
-        if (aSelection.mAnchor > 0) {
-          aStream << ", mAnchorCharRects[ePrevCharRect]="
-                  << aSelection.mAnchorCharRects[ContentCache::ePrevCharRect];
-        }
-        aStream << ", mAnchorCharRects[eNextCharRect]="
-                << aSelection.mAnchorCharRects[ContentCache::eNextCharRect];
-        if (aSelection.mFocus > 0) {
-          aStream << ", mFocusCharRects[ePrevCharRect]="
-                  << aSelection.mFocusCharRects[ContentCache::ePrevCharRect];
-        }
-        aStream << ", mFocusCharRects[eNextCharRect]="
-                << aSelection.mFocusCharRects[ContentCache::eNextCharRect]
-                << ", mRect=" << aSelection.mRect;
-      }
-      if (aSelection.mHasRange) {
-        aStream << ", Reversed()=" << (aSelection.Reversed() ? "true" : "false")
-                << ", StartOffset()=" << aSelection.StartOffset()
-                << ", EndOffset()=" << aSelection.EndOffset()
-                << ", IsCollapsed()="
-                << (aSelection.IsCollapsed() ? "true" : "false")
-                << ", Length()=" << aSelection.Length();
-      }
-      aStream << " }";
-      return aStream;
-    }
   };
   Maybe<Selection> mSelection;
 
@@ -202,15 +164,6 @@ class ContentCache {
 
     [[nodiscard]] bool IsValidIn(const nsAString& aText) const {
       return mOffset <= aText.Length();
-    }
-
-    friend std::ostream& operator<<(std::ostream& aStream,
-                                    const Caret& aCaret) {
-      aStream << "{ mOffset=" << aCaret.mOffset;
-      if (aCaret.HasRect()) {
-        aStream << ", mRect=" << aCaret.mRect;
-      }
-      return aStream << " }";
     }
 
    private:
@@ -261,32 +214,6 @@ class ContentCache {
     LayoutDeviceIntRect GetUnionRectAsFarAsPossible(
         uint32_t aOffset, uint32_t aLength, bool aRoundToExistingOffset) const;
 
-    friend std::ostream& operator<<(std::ostream& aStream,
-                                    const TextRectArray& aTextRectArray) {
-      aStream << "{ mStart=" << aTextRectArray.mStart
-              << ", mRects={ Length()=" << aTextRectArray.Length();
-      if (aTextRectArray.HasRects()) {
-        aStream << ", Elements()=[ ";
-        static constexpr uint32_t kMaxPrintRects = 4;
-        const uint32_t kFirstHalf = aTextRectArray.Length() <= kMaxPrintRects
-                                        ? UINT32_MAX
-                                        : (kMaxPrintRects + 1) / 2;
-        const uint32_t kSecondHalf =
-            aTextRectArray.Length() <= kMaxPrintRects ? 0 : kMaxPrintRects / 2;
-        for (uint32_t i = 0; i < aTextRectArray.Length(); i++) {
-          if (i > 0) {
-            aStream << ", ";
-          }
-          aStream << ToString(aTextRectArray.mRects[i]).c_str();
-          if (i + 1 == kFirstHalf) {
-            aStream << " ...";
-            i = aTextRectArray.Length() - kSecondHalf - 1;
-          }
-        }
-      }
-      return aStream << " ] } }";
-    }
-
    private:
     // For ParamTraits<TextRectArray>
     TextRectArray() = default;
@@ -304,9 +231,10 @@ class ContentCache {
   friend struct IPC::ParamTraits<ContentCache::Selection>;
   friend struct IPC::ParamTraits<ContentCache::Caret>;
   friend struct IPC::ParamTraits<ContentCache::TextRectArray>;
-  friend std::ostream& operator<<(
-      std::ostream& aStream,
-      const Selection& aSelection);  // For e(Prev|Next)CharRect
+  friend std::string format_as(const Selection&);
+  friend std::string format_as(const Caret&);
+  friend std::string format_as(const TextRectArray&);
+
   ALLOW_DEPRECATED_READPARAM
 };
 

@@ -112,7 +112,8 @@ void ContentCache::AssertIfInvalid() const {
  *****************************************************************************/
 
 void ContentCacheInChild::Clear() {
-  MOZ_LOG(sContentCacheLog, LogLevel::Info, ("0x%p Clear()", this));
+  MOZ_LOG_FMT(sContentCacheLog, LogLevel::Info, "{} Clear()",
+              static_cast<void*>(this));
 
   mCompositionStart.reset();
   mLastCommit.reset();
@@ -142,40 +143,40 @@ void ContentCacheInChild::OnCompositionEvent(
       if (!lastCommitString.IsEmpty()) {
         mLastCommit = Some(OffsetAndData<uint32_t>(
             composition->NativeOffsetOfStartComposition(), lastCommitString));
-        MOZ_LOG(
+        MOZ_LOG_FMT(
             sContentCacheLog, LogLevel::Debug,
-            ("0x%p OnCompositionEvent(), stored last composition string data "
-             "(aCompositionEvent={ mMessage=%s, mData=\"%s\"}, mLastCommit=%s)",
-             this, ToChar(aCompositionEvent.mMessage),
-             PrintStringDetail(
-                 aCompositionEvent.mData,
-                 PrintStringDetail::kMaxLengthForCompositionString)
-                 .get(),
-             ToString(mLastCommit).c_str()));
+            "{} OnCompositionEvent(), stored last composition string data "
+            "(aCompositionEvent={{ mMessage={}, mData=\"{}\" }}, "
+            "mLastCommit={})",
+            static_cast<void*>(this), ToChar(aCompositionEvent.mMessage),
+            PrintStringDetail(
+                aCompositionEvent.mData,
+                PrintStringDetail::kMaxLengthForCompositionString),
+            mLastCommit);
         return;
       }
     }
   }
   if (mLastCommit.isSome()) {
-    MOZ_LOG(
+    MOZ_LOG_FMT(
         sContentCacheLog, LogLevel::Debug,
-        ("0x%p OnCompositionEvent(), resetting the last composition string "
-         "data (aCompositionEvent={ mMessage=%s, mData=\"%s\"}, "
-         "mLastCommit=%s)",
-         this, ToChar(aCompositionEvent.mMessage),
-         PrintStringDetail(aCompositionEvent.mData,
-                           PrintStringDetail::kMaxLengthForCompositionString)
-             .get(),
-         ToString(mLastCommit).c_str()));
+        "{} OnCompositionEvent(), resetting the last composition string data "
+        "(aCompositionEvent={{ mMessage={}, mData=\"{}\" }}, "
+        "mLastCommit={})",
+        static_cast<void*>(this), ToChar(aCompositionEvent.mMessage),
+        PrintStringDetail(aCompositionEvent.mData,
+                          PrintStringDetail::kMaxLengthForCompositionString),
+        mLastCommit);
     mLastCommit.reset();
   }
 }
 
 bool ContentCacheInChild::CacheAll(nsIWidget* aWidget,
                                    const IMENotification* aNotification) {
-  MOZ_LOG(sContentCacheLog, LogLevel::Info,
-          ("0x%p CacheAll(aWidget=0x%p, aNotification=%s)", this, aWidget,
-           GetNotificationName(aNotification)));
+  MOZ_LOG_FMT(sContentCacheLog, LogLevel::Info,
+              "{} CacheAll(aWidget={}, aNotification={})",
+              static_cast<void*>(this), static_cast<void*>(aWidget),
+              GetNotificationName(aNotification));
 
   const bool textCached = CacheText(aWidget, aNotification);
   const bool editorRectCached = CacheEditorRect(aWidget, aNotification);
@@ -185,11 +186,11 @@ bool ContentCacheInChild::CacheAll(nsIWidget* aWidget,
 
 bool ContentCacheInChild::CacheSelection(nsIWidget* aWidget,
                                          const IMENotification* aNotification) {
-  MOZ_LOG(
-      sContentCacheLog, LogLevel::Info,
-      ("0x%p CacheSelection(aWidget=0x%p, aNotification=%s), mText=%s", this,
-       aWidget, GetNotificationName(aNotification),
-       PrintStringDetail(mText, PrintStringDetail::kMaxLengthForEditor).get()));
+  MOZ_LOG_FMT(sContentCacheLog, LogLevel::Info,
+              "{} CacheSelection(aWidget={}, aNotification={}), mText={}",
+              static_cast<void*>(this), static_cast<void*>(aWidget),
+              GetNotificationName(aNotification),
+              PrintStringDetail(mText, PrintStringDetail::kMaxLengthForEditor));
 
   mSelection.reset();
   mCaret.reset();
@@ -206,10 +207,10 @@ bool ContentCacheInChild::CacheSelection(nsIWidget* aWidget,
   querySelectedTextEvent.mInput.mNeedsToFlushLayout = false;
   aWidget->DispatchEvent(&querySelectedTextEvent);
   if (NS_WARN_IF(querySelectedTextEvent.Failed())) {
-    MOZ_LOG(
+    MOZ_LOG_FMT(
         sContentCacheLog, LogLevel::Error,
-        ("0x%p CacheSelection(), FAILED, couldn't retrieve the selected text",
-         this));
+        "{} CacheSelection(), FAILED, couldn't retrieve the selected text",
+        static_cast<void*>(this));
     // XXX Allowing selection-independent character rects makes things
     //     complicated in the parent...
   }
@@ -220,10 +221,10 @@ bool ContentCacheInChild::CacheSelection(nsIWidget* aWidget,
   // uneditable because not doing so would create odd situation.  E.g., IME may
   // fail only querying selection after succeeded querying text.
   else if (NS_WARN_IF(!querySelectedTextEvent.mReply->mIsEditableContent)) {
-    MOZ_LOG(sContentCacheLog, LogLevel::Error,
-            ("0x%p CacheSelection(), FAILED, editable content had already been "
-             "blurred",
-             this));
+    MOZ_LOG_FMT(sContentCacheLog, LogLevel::Error,
+                "{} CacheSelection(), FAILED, editable content had already "
+                "been blurred",
+                static_cast<void*>(this));
     AssertIfInvalid();
     return false;
   } else {
@@ -243,9 +244,10 @@ bool ContentCacheInChild::CacheCaret(nsIWidget* aWidget,
     return false;
   }
 
-  MOZ_LOG(sContentCacheLog, LogLevel::Info,
-          ("0x%p CacheCaret(aWidget=0x%p, aNotification=%s)", this, aWidget,
-           GetNotificationName(aNotification)));
+  MOZ_LOG_FMT(sContentCacheLog, LogLevel::Info,
+              "{} CacheCaret(aWidget={}, aNotification={})",
+              static_cast<void*>(this), static_cast<void*>(aWidget),
+              GetNotificationName(aNotification));
 
   if (mSelection->mHasRange) {
     // XXX Should be mSelection.mFocus?
@@ -259,26 +261,27 @@ bool ContentCacheInChild::CacheCaret(nsIWidget* aWidget,
     queryCaretRectEvent.mInput.mNeedsToFlushLayout = false;
     aWidget->DispatchEvent(&queryCaretRectEvent);
     if (NS_WARN_IF(queryCaretRectEvent.Failed())) {
-      MOZ_LOG(sContentCacheLog, LogLevel::Error,
-              ("0x%p   CacheCaret(), FAILED, couldn't retrieve the caret rect "
-               "at offset=%u",
-               this, offset));
+      MOZ_LOG_FMT(sContentCacheLog, LogLevel::Error,
+                  "{}   CacheCaret(), FAILED, couldn't retrieve the caret rect "
+                  "at offset={}",
+                  static_cast<void*>(this), offset);
       return false;
     }
     mCaret.emplace(offset, queryCaretRectEvent.mReply->mRect);
   }
-  MOZ_LOG(sContentCacheLog, LogLevel::Info,
-          ("0x%p   CacheCaret(), Succeeded, mSelection=%s, mCaret=%s", this,
-           ToString(mSelection).c_str(), ToString(mCaret).c_str()));
+  MOZ_LOG_FMT(sContentCacheLog, LogLevel::Info,
+              "{}   CacheCaret(), Succeeded, mSelection={}, mCaret={}",
+              static_cast<void*>(this), mSelection, mCaret);
   AssertIfInvalid();
   return IsValid();
 }
 
 bool ContentCacheInChild::CacheEditorRect(
     nsIWidget* aWidget, const IMENotification* aNotification) {
-  MOZ_LOG(sContentCacheLog, LogLevel::Info,
-          ("0x%p CacheEditorRect(aWidget=0x%p, aNotification=%s)", this,
-           aWidget, GetNotificationName(aNotification)));
+  MOZ_LOG_FMT(sContentCacheLog, LogLevel::Info,
+              "{} CacheEditorRect(aWidget={}, aNotification={})",
+              static_cast<void*>(this), static_cast<void*>(aWidget),
+              GetNotificationName(aNotification));
 
   WidgetQueryContentEvent queryEditorRectEvent(true, eQueryEditorRect, aWidget);
   // The root caller should've already flushed pending notifications and we
@@ -287,34 +290,35 @@ bool ContentCacheInChild::CacheEditorRect(
   queryEditorRectEvent.mInput.mNeedsToFlushLayout = false;
   aWidget->DispatchEvent(&queryEditorRectEvent);
   if (NS_WARN_IF(queryEditorRectEvent.Failed())) {
-    MOZ_LOG(
+    MOZ_LOG_FMT(
         sContentCacheLog, LogLevel::Error,
-        ("0x%p   CacheEditorRect(), FAILED, couldn't retrieve the editor rect",
-         this));
+        "{}   CacheEditorRect(), FAILED, couldn't retrieve the editor rect",
+        static_cast<void*>(this));
     return false;
   }
   // ContentCache should store only editable content.  Therefore, if current
   // selection root is not editable, we don't need to store the editor rect,
   // i.e., let's treat it as there is no focused editor.
   if (NS_WARN_IF(!queryEditorRectEvent.mReply->mIsEditableContent)) {
-    MOZ_LOG(sContentCacheLog, LogLevel::Error,
-            ("0x%p   CacheText(), FAILED, editable content had already been "
-             "blurred",
-             this));
+    MOZ_LOG_FMT(
+        sContentCacheLog, LogLevel::Error,
+        "{}   CacheText(), FAILED, editable content had already been blurred",
+        static_cast<void*>(this));
     return false;
   }
   mEditorRect = queryEditorRectEvent.mReply->mRect;
-  MOZ_LOG(sContentCacheLog, LogLevel::Info,
-          ("0x%p   CacheEditorRect(), Succeeded, mEditorRect=%s", this,
-           ToString(mEditorRect).c_str()));
+  MOZ_LOG_FMT(sContentCacheLog, LogLevel::Info,
+              "{}   CacheEditorRect(), Succeeded, mEditorRect={}",
+              static_cast<void*>(this), mEditorRect);
   return true;
 }
 
 bool ContentCacheInChild::CacheCaretAndTextRects(
     nsIWidget* aWidget, const IMENotification* aNotification) {
-  MOZ_LOG(sContentCacheLog, LogLevel::Info,
-          ("0x%p CacheCaretAndTextRects(aWidget=0x%p, aNotification=%s)", this,
-           aWidget, GetNotificationName(aNotification)));
+  MOZ_LOG_FMT(sContentCacheLog, LogLevel::Info,
+              "{} CacheCaretAndTextRects(aWidget={}, aNotification={})",
+              static_cast<void*>(this), static_cast<void*>(aWidget),
+              GetNotificationName(aNotification));
 
   const bool caretCached = CacheCaret(aWidget, aNotification);
   const bool textRectsCached = CacheTextRects(aWidget, aNotification);
@@ -324,9 +328,10 @@ bool ContentCacheInChild::CacheCaretAndTextRects(
 
 bool ContentCacheInChild::CacheText(nsIWidget* aWidget,
                                     const IMENotification* aNotification) {
-  MOZ_LOG(sContentCacheLog, LogLevel::Info,
-          ("0x%p CacheText(aWidget=0x%p, aNotification=%s)", this, aWidget,
-           GetNotificationName(aNotification)));
+  MOZ_LOG_FMT(sContentCacheLog, LogLevel::Info,
+              "{} CacheText(aWidget={}, aNotification={})",
+              static_cast<void*>(this), static_cast<void*>(aWidget),
+              GetNotificationName(aNotification));
 
   WidgetQueryContentEvent queryTextContentEvent(true, eQueryTextContent,
                                                 aWidget);
@@ -337,25 +342,26 @@ bool ContentCacheInChild::CacheText(nsIWidget* aWidget,
   queryTextContentEvent.mInput.mNeedsToFlushLayout = false;
   aWidget->DispatchEvent(&queryTextContentEvent);
   if (NS_WARN_IF(queryTextContentEvent.Failed())) {
-    MOZ_LOG(sContentCacheLog, LogLevel::Error,
-            ("0x%p   CacheText(), FAILED, couldn't retrieve whole text", this));
+    MOZ_LOG_FMT(sContentCacheLog, LogLevel::Error,
+                "{}   CacheText(), FAILED, couldn't retrieve whole text",
+                static_cast<void*>(this));
     mText.reset();
   }
   // ContentCache should store only editable content.  Therefore, if current
   // selection root is not editable, we don't need to store the text, i.e.,
   // let's treat it as there is no editable text.
   else if (NS_WARN_IF(!queryTextContentEvent.mReply->mIsEditableContent)) {
-    MOZ_LOG(sContentCacheLog, LogLevel::Error,
-            ("0x%p   CacheText(), FAILED, editable content had already been "
-             "blurred",
-             this));
+    MOZ_LOG_FMT(
+        sContentCacheLog, LogLevel::Error,
+        "{}   CacheText(), FAILED, editable content had already been blurred",
+        static_cast<void*>(this));
     mText.reset();
   } else {
     mText = Some(nsString(queryTextContentEvent.mReply->DataRef()));
-    MOZ_LOG(sContentCacheLog, LogLevel::Info,
-            ("0x%p   CacheText(), Succeeded, mText=%s", this,
-             PrintStringDetail(mText, PrintStringDetail::kMaxLengthForEditor)
-                 .get()));
+    MOZ_LOG_FMT(
+        sContentCacheLog, LogLevel::Info,
+        "{}   CacheText(), Succeeded, mText={}", static_cast<void*>(this),
+        PrintStringDetail(mText, PrintStringDetail::kMaxLengthForEditor));
   }
 
   // Forget last commit range if string in the range is different from the
@@ -364,15 +370,17 @@ bool ContentCacheInChild::CacheText(nsIWidget* aWidget,
       (mText.isNothing() ||
        nsDependentSubstring(mText.ref(), mLastCommit->StartOffset(),
                             mLastCommit->Length()) != mLastCommit->DataRef())) {
-    MOZ_LOG(sContentCacheLog, LogLevel::Debug,
-            ("0x%p   CacheText(), resetting the last composition string data "
-             "(mLastCommit=%s, current string=\"%s\")",
-             this, ToString(mLastCommit).c_str(),
-             PrintStringDetail(
-                 nsDependentSubstring(mText.ref(), mLastCommit->StartOffset(),
-                                      mLastCommit->Length()),
-                 PrintStringDetail::kMaxLengthForCompositionString)
-                 .get()));
+    MOZ_LOG_FMT(
+        sContentCacheLog, LogLevel::Debug,
+        "{}   CacheText(), resetting the last composition string data "
+        "(mLastCommit={}, current string=\"{}\")",
+        static_cast<void*>(this), mLastCommit,
+        mText.isSome()
+            ? PrintStringDetail(
+                  nsDependentSubstring(mText.ref(), mLastCommit->StartOffset(),
+                                       mLastCommit->Length()),
+                  PrintStringDetail::kMaxLengthForCompositionString)
+            : EmptyCString());
     mLastCommit.reset();
   }
 
@@ -437,10 +445,10 @@ bool ContentCacheInChild::QueryCharRectArray(nsIWidget* aWidget,
 
 bool ContentCacheInChild::CacheTextRects(nsIWidget* aWidget,
                                          const IMENotification* aNotification) {
-  MOZ_LOG(
-      sContentCacheLog, LogLevel::Info,
-      ("0x%p CacheTextRects(aWidget=0x%p, aNotification=%s), mCaret=%s", this,
-       aWidget, GetNotificationName(aNotification), ToString(mCaret).c_str()));
+  MOZ_LOG_FMT(sContentCacheLog, LogLevel::Info,
+              "{} CacheTextRects(aWidget={}, aNotification={}), mCaret={}",
+              static_cast<void*>(this), static_cast<void*>(aWidget),
+              GetNotificationName(aNotification), mCaret);
 
   if (mSelection.isSome()) {
     mSelection->ClearRects();
@@ -464,10 +472,10 @@ bool ContentCacheInChild::CacheTextRects(nsIWidget* aWidget,
     RectArray rects;
     if (NS_WARN_IF(!QueryCharRectArray(aWidget, mCompositionStart.value(),
                                        length, rects))) {
-      MOZ_LOG(sContentCacheLog, LogLevel::Error,
-              ("0x%p   CacheTextRects(), FAILED, "
-               "couldn't retrieve text rect array of the composition string",
-               this));
+      MOZ_LOG_FMT(sContentCacheLog, LogLevel::Error,
+                  "{}   CacheTextRects(), FAILED, couldn't retrieve text rect "
+                  "array of the composition string",
+                  static_cast<void*>(this));
     } else {
       mTextRectArray = Some(TextRectArray(mCompositionStart.value()));
       mTextRectArray->mRects = std::move(rects);
@@ -501,12 +509,10 @@ bool ContentCacheInChild::CacheTextRects(nsIWidget* aWidget,
           mSelection->mHasRange && mSelection->mAnchor ? 2u : 1u;
       if (NS_WARN_IF(
               !QueryCharRectArray(aWidget, startOffset, length, rects))) {
-        MOZ_LOG(
-            sContentCacheLog, LogLevel::Error,
-            ("0x%p   CacheTextRects(), FAILED, couldn't retrieve text rect "
-             "array around the selection anchor (%s)",
-             this,
-             mSelection ? ToString(mSelection->mAnchor).c_str() : "Nothing"));
+        MOZ_LOG_FMT(sContentCacheLog, LogLevel::Error,
+                    "{}   CacheTextRects(), FAILED, couldn't retrieve text "
+                    "rect array around the selection mSelection={}",
+                    static_cast<void*>(this), mSelection);
         MOZ_ASSERT_IF(mSelection.isSome(),
                       mSelection->mAnchorCharRects[ePrevCharRect].IsEmpty());
         MOZ_ASSERT_IF(mSelection.isSome(),
@@ -551,21 +557,19 @@ bool ContentCacheInChild::CacheTextRects(nsIWidget* aWidget,
       const uint32_t length = mSelection->mFocus ? 2u : 1u;
       if (NS_WARN_IF(
               !QueryCharRectArray(aWidget, startOffset, length, rects))) {
-        MOZ_LOG(
-            sContentCacheLog, LogLevel::Error,
-            ("0x%p   CacheTextRects(), FAILED, couldn't retrieve text rect "
-             "array around the selection focus (%s)",
-             this,
-             mSelection ? ToString(mSelection->mFocus).c_str() : "Nothing"));
+        MOZ_LOG_FMT(sContentCacheLog, LogLevel::Error,
+                    "{}   CacheTextRects(), FAILED, couldn't retrieve text "
+                    "rect array around the selection focus mSelection={}",
+                    static_cast<void*>(this), mSelection);
         MOZ_ASSERT_IF(mSelection.isSome(),
                       mSelection->mFocusCharRects[ePrevCharRect].IsEmpty());
         MOZ_ASSERT_IF(mSelection.isSome(),
                       mSelection->mFocusCharRects[eNextCharRect].IsEmpty());
       } else if (NS_WARN_IF(mSelection.isNothing())) {
-        MOZ_LOG(sContentCacheLog, LogLevel::Error,
-                ("0x%p   CacheTextRects(), FAILED, mSelection was reset during "
-                 "the call of QueryCharRectArray",
-                 this));
+        MOZ_LOG_FMT(sContentCacheLog, LogLevel::Error,
+                    "{}   CacheTextRects(), FAILED, mSelection was reset "
+                    "during the call of QueryCharRectArray",
+                    static_cast<void*>(this));
       } else {
         if (rects.Length() > 1) {
           mSelection->mFocusCharRects[ePrevCharRect] = rects[0];
@@ -593,10 +597,10 @@ bool ContentCacheInChild::CacheTextRects(nsIWidget* aWidget,
     queryTextRectEvent.mInput.mNeedsToFlushLayout = false;
     aWidget->DispatchEvent(&queryTextRectEvent);
     if (NS_WARN_IF(queryTextRectEvent.Failed())) {
-      MOZ_LOG(sContentCacheLog, LogLevel::Error,
-              ("0x%p   CacheTextRects(), FAILED, "
-               "couldn't retrieve text rect of whole selected text",
-               this));
+      MOZ_LOG_FMT(sContentCacheLog, LogLevel::Error,
+                  "{}   CacheTextRects(), FAILED, couldn't retrieve text rect "
+                  "of whole selected text",
+                  static_cast<void*>(this));
     } else {
       mSelection->mRect = queryTextRectEvent.mReply->mRect;
     }
@@ -620,10 +624,10 @@ bool ContentCacheInChild::CacheTextRects(nsIWidget* aWidget,
   } else {
     LayoutDeviceIntRect charRect;
     if (MOZ_UNLIKELY(NS_WARN_IF(!QueryCharRect(aWidget, 0, charRect)))) {
-      MOZ_LOG(sContentCacheLog, LogLevel::Error,
-              ("0x%p   CacheTextRects(), FAILED, "
-               "couldn't retrieve first char rect",
-               this));
+      MOZ_LOG_FMT(
+          sContentCacheLog, LogLevel::Error,
+          "{}   CacheTextRects(), FAILED, couldn't retrieve first char rect",
+          static_cast<void*>(this));
       mFirstCharRect.SetEmpty();
     } else {
       mFirstCharRect = charRect;
@@ -647,10 +651,10 @@ bool ContentCacheInChild::CacheTextRects(nsIWidget* aWidget,
     } else if (NS_WARN_IF(!QueryCharRectArray(aWidget,
                                               mLastCommit->StartOffset(),
                                               mLastCommit->Length(), rects))) {
-      MOZ_LOG(sContentCacheLog, LogLevel::Error,
-              ("0x%p   CacheTextRects(), FAILED, "
-               "couldn't retrieve text rect array of the last commit string",
-               this));
+      MOZ_LOG_FMT(sContentCacheLog, LogLevel::Error,
+                  "{}   CacheTextRects(), FAILED, couldn't retrieve text rect "
+                  "array of the last commit string",
+                  static_cast<void*>(this));
       mLastCommitStringTextRectArray.reset();
       mLastCommit.reset();
     } else {
@@ -663,16 +667,14 @@ bool ContentCacheInChild::CacheTextRects(nsIWidget* aWidget,
     mLastCommitStringTextRectArray.reset();
   }
 
-  MOZ_LOG(
-      sContentCacheLog, LogLevel::Info,
-      ("0x%p   CacheTextRects(), Succeeded, "
-       "mText=%s, mTextRectArray=%s, mSelection=%s, "
-       "mFirstCharRect=%s, mLastCommitStringTextRectArray=%s",
-       this,
-       PrintStringDetail(mText, PrintStringDetail::kMaxLengthForEditor).get(),
-       ToString(mTextRectArray).c_str(), ToString(mSelection).c_str(),
-       ToString(mFirstCharRect).c_str(),
-       ToString(mLastCommitStringTextRectArray).c_str()));
+  MOZ_LOG_FMT(sContentCacheLog, LogLevel::Info,
+              "{}   CacheTextRects(), Succeeded, "
+              "mText={}, mTextRectArray={}, mSelection={}, "
+              "mFirstCharRect={}, mLastCommitStringTextRectArray={}",
+              static_cast<void*>(this),
+              PrintStringDetail(mText, PrintStringDetail::kMaxLengthForEditor),
+              mTextRectArray, mSelection, mFirstCharRect,
+              mLastCommitStringTextRectArray);
   AssertIfInvalid();
   return IsValid();
 }
@@ -680,11 +682,10 @@ bool ContentCacheInChild::CacheTextRects(nsIWidget* aWidget,
 bool ContentCacheInChild::SetSelection(
     nsIWidget* aWidget,
     const IMENotification::SelectionChangeData& aSelectionChangeData) {
-  MOZ_LOG(
-      sContentCacheLog, LogLevel::Info,
-      ("0x%p SetSelection(aSelectionChangeData=%s), mText=%s", this,
-       ToString(aSelectionChangeData).c_str(),
-       PrintStringDetail(mText, PrintStringDetail::kMaxLengthForEditor).get()));
+  MOZ_LOG_FMT(sContentCacheLog, LogLevel::Info,
+              "{} SetSelection(aSelectionChangeData={}), mText={}",
+              static_cast<void*>(this), aSelectionChangeData,
+              PrintStringDetail(mText, PrintStringDetail::kMaxLengthForEditor));
 
   if (MOZ_UNLIKELY(mText.isNothing())) {
     return false;
@@ -697,11 +698,10 @@ bool ContentCacheInChild::SetSelection(
     // at end of the last commit string.
     if (!mSelection->mHasRange || !mSelection->IsCollapsed() ||
         mSelection->mAnchor != mLastCommit->EndOffset()) {
-      MOZ_LOG(
-          sContentCacheLog, LogLevel::Debug,
-          ("0x%p   SetSelection(), forgetting last commit composition data "
-           "(mSelection=%s, mLastCommit=%s)",
-           this, ToString(mSelection).c_str(), ToString(mLastCommit).c_str()));
+      MOZ_LOG_FMT(sContentCacheLog, LogLevel::Debug,
+                  "{}   SetSelection(), forgetting last commit composition "
+                  "data (mSelection={}, mLastCommit={})",
+                  static_cast<void*>(this), mSelection, mLastCommit);
       mLastCommit.reset();
     }
   }
@@ -765,22 +765,19 @@ void ContentCacheInParent::AssignContent(const ContentCache& aOther,
     }
   }
 
-  MOZ_LOG(
-      sContentCacheLog, LogLevel::Info,
-      ("0x%p   AssignContent(aNotification=%s), "
-       "Succeeded, mText=%s, mSelection=%s, mFirstCharRect=%s, "
-       "mCaret=%s, mTextRectArray=%s, WidgetHasComposition()=%s, "
-       "mHandlingCompositions.Length()=%zu, mCompositionStart=%s, "
-       "mPendingCommitLength=%u, mEditorRect=%s, "
-       "mLastCommitStringTextRectArray=%s",
-       this, GetNotificationName(aNotification),
-       PrintStringDetail(mText, PrintStringDetail::kMaxLengthForEditor).get(),
-       ToString(mSelection).c_str(), ToString(mFirstCharRect).c_str(),
-       ToString(mCaret).c_str(), ToString(mTextRectArray).c_str(),
-       TrueOrFalse(WidgetHasComposition()), mHandlingCompositions.Length(),
-       ToString(mCompositionStart).c_str(), mPendingCommitLength,
-       ToString(mEditorRect).c_str(),
-       ToString(mLastCommitStringTextRectArray).c_str()));
+  MOZ_LOG_FMT(sContentCacheLog, LogLevel::Info,
+              "{}   AssignContent(aNotification={}), "
+              "Succeeded, mText={}, mSelection={}, mFirstCharRect={}, "
+              "mCaret={}, mTextRectArray={}, WidgetHasComposition()={}, "
+              "mHandlingCompositions.Length()={}, mCompositionStart={}, "
+              "mPendingCommitLength={}, mEditorRect={}, "
+              "mLastCommitStringTextRectArray={}",
+              static_cast<void*>(this), GetNotificationName(aNotification),
+              PrintStringDetail(mText, PrintStringDetail::kMaxLengthForEditor),
+              mSelection, mFirstCharRect, mCaret, mTextRectArray,
+              WidgetHasComposition(), mHandlingCompositions.Length(),
+              mCompositionStart, mPendingCommitLength, mEditorRect,
+              mLastCommitStringTextRectArray);
 }
 
 bool ContentCacheInParent::HandleQueryContentEvent(
@@ -788,92 +785,89 @@ bool ContentCacheInParent::HandleQueryContentEvent(
   MOZ_ASSERT(aWidget);
 
   if (NS_WARN_IF(!aEvent.mInput.IsValidOffset())) {
-    MOZ_LOG(
-        sContentCacheLog, LogLevel::Error,
-        ("0x%p HandleQueryContentEvent(), FAILED due to invalid offset", this));
+    MOZ_LOG_FMT(sContentCacheLog, LogLevel::Error,
+                "{} HandleQueryContentEvent(), FAILED due to invalid offset",
+                static_cast<const void*>(this));
     return false;
   }
 
   if (NS_WARN_IF(!aEvent.mInput.IsValidEventMessage(aEvent.mMessage))) {
-    MOZ_LOG(
+    MOZ_LOG_FMT(
         sContentCacheLog, LogLevel::Error,
-        ("0x%p HandleQueryContentEvent(), FAILED due to invalid event message",
-         this));
+        "{} HandleQueryContentEvent(), FAILED due to invalid event message",
+        static_cast<const void*>(this));
     return false;
   }
 
   bool isRelativeToInsertionPoint = aEvent.mInput.mRelativeToInsertionPoint;
   if (isRelativeToInsertionPoint) {
-    MOZ_LOG(
-        sContentCacheLog, LogLevel::Debug,
-        ("0x%p HandleQueryContentEvent(), "
-         "making offset absolute... aEvent={ mMessage=%s, mInput={ "
-         "mOffset=%" PRId64 ", mLength=%" PRIu32 " } }, "
-         "WidgetHasComposition()=%s, HasPendingCommit()=%s, "
-         "mCompositionStart=%" PRIu32 ", "
-         "mPendingCommitLength=%" PRIu32 ", mSelection=%s",
-         this, ToChar(aEvent.mMessage), aEvent.mInput.mOffset,
-         aEvent.mInput.mLength, TrueOrFalse(WidgetHasComposition()),
-         TrueOrFalse(HasPendingCommit()), mCompositionStart.valueOr(UINT32_MAX),
-         mPendingCommitLength, ToString(mSelection).c_str()));
+    MOZ_LOG_FMT(sContentCacheLog, LogLevel::Debug,
+                "{} HandleQueryContentEvent(), making offset absolute... "
+                "aEvent={{ mMessage={}, mInput={{ mOffset={}, mLength={} }} "
+                "}}, WidgetHasComposition()={}, HasPendingCommit()={}, "
+                "mCompositionStart={}, mPendingCommitLength={}, mSelection={}",
+                static_cast<const void*>(this), ToChar(aEvent.mMessage),
+                aEvent.mInput.mOffset, aEvent.mInput.mLength,
+                WidgetHasComposition(), HasPendingCommit(), mCompositionStart,
+                mPendingCommitLength, mSelection);
     if (WidgetHasComposition() || HasPendingCommit()) {
       if (NS_WARN_IF(mCompositionStart.isNothing()) ||
           NS_WARN_IF(!aEvent.mInput.MakeOffsetAbsolute(
               mCompositionStart.value() + mPendingCommitLength))) {
-        MOZ_LOG(
-            sContentCacheLog, LogLevel::Error,
-            ("0x%p HandleQueryContentEvent(), FAILED due to "
-             "aEvent.mInput.MakeOffsetAbsolute(mCompositionStart + "
-             "mPendingCommitLength) failure, "
-             "mCompositionStart=%" PRIu32 ", mPendingCommitLength=%" PRIu32 ", "
-             "aEvent={ mMessage=%s, mInput={ mOffset=%" PRId64
-             ", mLength=%" PRIu32 " } }",
-             this, mCompositionStart.valueOr(UINT32_MAX), mPendingCommitLength,
-             ToChar(aEvent.mMessage), aEvent.mInput.mOffset,
-             aEvent.mInput.mLength));
+        MOZ_LOG_FMT(sContentCacheLog, LogLevel::Error,
+                    "{} HandleQueryContentEvent(), FAILED due to "
+                    "aEvent.mInput.MakeOffsetAbsolute(mCompositionStart + "
+                    "mPendingCommitLength) failure, mCompositionStart={}, "
+                    "mPendingCommitLength={}, aEvent={{ mMessage={}, mInput={{ "
+                    "mOffset={}, mLength={} }} }}",
+                    static_cast<const void*>(this), mCompositionStart,
+                    mPendingCommitLength, ToChar(aEvent.mMessage),
+                    aEvent.mInput.mOffset, aEvent.mInput.mLength);
         return false;
       }
     } else if (NS_WARN_IF(mSelection.isNothing())) {
-      MOZ_LOG(sContentCacheLog, LogLevel::Error,
-              ("0x%p HandleQueryContentEvent(), FAILED due to mSelection is "
-               "Nothing",
-               this));
+      MOZ_LOG_FMT(
+          sContentCacheLog, LogLevel::Error,
+          "{} HandleQueryContentEvent(), FAILED due to mSelection is Nothing",
+          static_cast<const void*>(this));
       return false;
     } else if (NS_WARN_IF(!mSelection->mHasRange)) {
-      MOZ_LOG(sContentCacheLog, LogLevel::Error,
-              ("0x%p HandleQueryContentEvent(), FAILED due to there is no "
-               "selection range, but the query requested with relative offset "
-               "from selection",
-               this));
+      MOZ_LOG_FMT(
+          sContentCacheLog, LogLevel::Error,
+          "{} HandleQueryContentEvent(), FAILED due to there is no "
+          "selection range, but the query requested with relative offset "
+          "from selection",
+          static_cast<const void*>(this));
       return false;
     } else if (NS_WARN_IF(!aEvent.mInput.MakeOffsetAbsolute(
                    mSelection->StartOffset() + mPendingCommitLength))) {
-      MOZ_LOG(sContentCacheLog, LogLevel::Error,
-              ("0x%p HandleQueryContentEvent(), FAILED due to "
-               "aEvent.mInput.MakeOffsetAbsolute(mSelection->StartOffset() + "
-               "mPendingCommitLength) failure, mSelection=%s, "
-               "mPendingCommitLength=%" PRIu32 ", aEvent={ mMessage=%s, "
-               "mInput={ mOffset=%" PRId64 ", mLength=%" PRIu32 " } }",
-               this, ToString(mSelection).c_str(), mPendingCommitLength,
-               ToChar(aEvent.mMessage), aEvent.mInput.mOffset,
-               aEvent.mInput.mLength));
+      MOZ_LOG_FMT(
+          sContentCacheLog, LogLevel::Error,
+          "{} HandleQueryContentEvent(), FAILED due to "
+          "aEvent.mInput.MakeOffsetAbsolute(mSelection->StartOffset() + "
+          "mPendingCommitLength) failure, mSelection={}, "
+          "mPendingCommitLength={}, aEvent={{ mMessage={}, mInput={{ "
+          "mOffset={}, mLength={} }} }}",
+          static_cast<const void*>(this), mSelection, mPendingCommitLength,
+          ToChar(aEvent.mMessage), aEvent.mInput.mOffset,
+          aEvent.mInput.mLength);
       return false;
     }
   }
 
   switch (aEvent.mMessage) {
     case eQuerySelectedText:
-      MOZ_LOG(sContentCacheLog, LogLevel::Info,
-              ("0x%p HandleQueryContentEvent(aEvent={ "
-               "mMessage=eQuerySelectedText }, aWidget=0x%p)",
-               this, aWidget));
-      if (MOZ_UNLIKELY(NS_WARN_IF(mSelection.isNothing()))) {
+      MOZ_LOG_FMT(sContentCacheLog, LogLevel::Info,
+                  "{} HandleQueryContentEvent(aEvent={{ "
+                  "mMessage=eQuerySelectedText }}, aWidget={})",
+                  static_cast<const void*>(this), static_cast<void*>(aWidget));
+      if (NS_WARN_IF(mSelection.isNothing())) [[unlikely]] {
         // If content cache hasn't been initialized properly, make the query
         // failed.
-        MOZ_LOG(sContentCacheLog, LogLevel::Error,
-                ("0x%p   HandleQueryContentEvent(), FAILED because mSelection "
-                 "is Nothing",
-                 this));
+        MOZ_LOG_FMT(sContentCacheLog, LogLevel::Error,
+                    "{}   HandleQueryContentEvent(), FAILED because mSelection "
+                    "is Nothing",
+                    static_cast<const void*>(this));
         return false;
       }
       MOZ_DIAGNOSTIC_ASSERT(mText.isSome());
@@ -895,33 +889,35 @@ bool ContentCacheInParent::HandleQueryContentEvent(
         }
       }
       aEvent.mReply->mWritingMode = mSelection->mWritingMode;
-      MOZ_LOG(sContentCacheLog, LogLevel::Info,
-              ("0x%p   HandleQueryContentEvent(), Succeeded, aEvent={ "
-               "mMessage=eQuerySelectedText, mReply=%s }",
-               this, ToString(aEvent.mReply).c_str()));
+      MOZ_LOG_FMT(sContentCacheLog, LogLevel::Info,
+                  "{}   HandleQueryContentEvent(), Succeeded, aEvent={{ "
+                  "mMessage=eQuerySelectedText, mReply={} }}",
+                  static_cast<const void*>(this), aEvent.mReply);
       return true;
     case eQueryTextContent: {
-      MOZ_LOG(sContentCacheLog, LogLevel::Info,
-              ("0x%p HandleQueryContentEvent(aEvent={ "
-               "mMessage=eQueryTextContent, mInput={ mOffset=%" PRId64
-               ", mLength=%u } }, aWidget=0x%p), mText->Length()=%zu",
-               this, aEvent.mInput.mOffset, aEvent.mInput.mLength, aWidget,
-               mText.isSome() ? mText->Length() : 0u));
+      MOZ_LOG_FMT(sContentCacheLog, LogLevel::Info,
+                  "{} HandleQueryContentEvent(aEvent={{ "
+                  "mMessage=eQueryTextContent, mInput={{ mOffset={}, "
+                  "mLength={} }} }}, aWidget={}), mText->Length()={}",
+                  static_cast<const void*>(this), aEvent.mInput.mOffset,
+                  aEvent.mInput.mLength, static_cast<void*>(aWidget),
+                  mText.isSome() ? mText->Length() : 0u);
       if (MOZ_UNLIKELY(NS_WARN_IF(mText.isNothing()))) {
-        MOZ_LOG(sContentCacheLog, LogLevel::Error,
-                ("0x%p   HandleQueryContentEvent(), FAILED because "
-                 "there is no text data",
-                 this));
+        MOZ_LOG_FMT(sContentCacheLog, LogLevel::Error,
+                    "{}   HandleQueryContentEvent(), FAILED because "
+                    "there is no text data",
+                    static_cast<const void*>(this));
         return false;
       }
       const uint32_t inputOffset = aEvent.mInput.mOffset;
       const uint32_t inputEndOffset = std::min<uint32_t>(
           aEvent.mInput.EndOffset(), mText.isSome() ? mText->Length() : 0u);
       if (MOZ_UNLIKELY(NS_WARN_IF(inputEndOffset < inputOffset))) {
-        MOZ_LOG(sContentCacheLog, LogLevel::Error,
-                ("0x%p   HandleQueryContentEvent(), FAILED because "
-                 "inputOffset=%u is larger than inputEndOffset=%u",
-                 this, inputOffset, inputEndOffset));
+        MOZ_LOG_FMT(sContentCacheLog, LogLevel::Error,
+                    "{}   HandleQueryContentEvent(), FAILED because "
+                    "inputOffset={} is larger than inputEndOffset={}",
+                    static_cast<const void*>(this), inputOffset,
+                    inputEndOffset);
         return false;
       }
       aEvent.EmplaceReply();
@@ -934,19 +930,20 @@ bool ContentCacheInParent::HandleQueryContentEvent(
       aEvent.mReply->mOffsetAndData.emplace(inputOffset, textInQueriedRange,
                                             OffsetAndDataFor::EditorString);
       // TODO: Support font ranges
-      MOZ_LOG(sContentCacheLog, LogLevel::Info,
-              ("0x%p   HandleQueryContentEvent(), Succeeded, aEvent={ "
-               "mMessage=eQueryTextContent, mReply=%s }",
-               this, ToString(aEvent.mReply).c_str()));
+      MOZ_LOG_FMT(sContentCacheLog, LogLevel::Info,
+                  "{}   HandleQueryContentEvent(), Succeeded, aEvent={{ "
+                  "mMessage=eQueryTextContent, mReply={} }}",
+                  static_cast<const void*>(this), aEvent.mReply);
       return true;
     }
     case eQueryTextRect: {
-      MOZ_LOG(sContentCacheLog, LogLevel::Info,
-              ("0x%p HandleQueryContentEvent("
-               "aEvent={ mMessage=eQueryTextRect, mInput={ mOffset=%" PRId64
-               ", mLength=%u } }, aWidget=0x%p), mText->Length()=%zu",
-               this, aEvent.mInput.mOffset, aEvent.mInput.mLength, aWidget,
-               mText.isSome() ? mText->Length() : 0u));
+      MOZ_LOG_FMT(sContentCacheLog, LogLevel::Info,
+                  "{} HandleQueryContentEvent("
+                  "aEvent={{ mMessage=eQueryTextRect, mInput={{ mOffset={}, "
+                  "mLength={} }} }}, aWidget={}), mText->Length()={}",
+                  static_cast<const void*>(this), aEvent.mInput.mOffset,
+                  aEvent.mInput.mLength, static_cast<void*>(aWidget),
+                  mText.isSome() ? mText->Length() : 0u);
       // Note that if the query is relative to insertion point, the query was
       // probably requested by native IME.  In such case, we should return
       // non-empty rect since returning failure causes IME showing its window
@@ -957,18 +954,20 @@ bool ContentCacheInParent::HandleQueryContentEvent(
                 !GetUnionTextRects(aEvent.mInput.mOffset, aEvent.mInput.mLength,
                                    isRelativeToInsertionPoint, textRect)))) {
           // XXX We don't have cache for this request.
-          MOZ_LOG(sContentCacheLog, LogLevel::Error,
-                  ("0x%p   HandleQueryContentEvent(), FAILED to get union rect",
-                   this));
+          MOZ_LOG_FMT(
+              sContentCacheLog, LogLevel::Error,
+              "{}   HandleQueryContentEvent(), FAILED to get union rect",
+              static_cast<const void*>(this));
           return false;
         }
       } else {
         // If the length is 0, we should return caret rect instead.
         if (NS_WARN_IF(!GetCaretRect(aEvent.mInput.mOffset,
                                      isRelativeToInsertionPoint, textRect))) {
-          MOZ_LOG(sContentCacheLog, LogLevel::Error,
-                  ("0x%p   HandleQueryContentEvent(), FAILED to get caret rect",
-                   this));
+          MOZ_LOG_FMT(
+              sContentCacheLog, LogLevel::Error,
+              "{}   HandleQueryContentEvent(), FAILED to get caret rect",
+              static_cast<const void*>(this));
           return false;
         }
       }
@@ -991,20 +990,19 @@ bool ContentCacheInParent::HandleQueryContentEvent(
       // XXX This may be wrong if storing range isn't in the selection range.
       aEvent.mReply->mWritingMode =
           mSelection.isSome() ? mSelection->mWritingMode : WritingMode();
-      MOZ_LOG(sContentCacheLog, LogLevel::Info,
-              ("0x%p   HandleQueryContentEvent(), Succeeded, aEvent={ "
-               "mMessage=eQueryTextRect mReply=%s }",
-               this, ToString(aEvent.mReply).c_str()));
+      MOZ_LOG_FMT(sContentCacheLog, LogLevel::Info,
+                  "{}   HandleQueryContentEvent(), Succeeded, aEvent={{ "
+                  "mMessage=eQueryTextRect mReply={} }}",
+                  static_cast<const void*>(this), aEvent.mReply);
       return true;
     }
     case eQueryCaretRect: {
-      MOZ_LOG(
+      MOZ_LOG_FMT(
           sContentCacheLog, LogLevel::Info,
-          ("0x%p HandleQueryContentEvent(aEvent={ mMessage=eQueryCaretRect, "
-           "mInput={ mOffset=%" PRId64
-           " } }, aWidget=0x%p), mText->Length()=%zu",
-           this, aEvent.mInput.mOffset, aWidget,
-           mText.isSome() ? mText->Length() : 0u));
+          "{} HandleQueryContentEvent(aEvent={{ mMessage=eQueryCaretRect, "
+          "mInput={{ mOffset={} }} }}, aWidget={}), mText->Length()={}",
+          static_cast<const void*>(this), aEvent.mInput.mOffset,
+          static_cast<void*>(aWidget), mText.isSome() ? mText->Length() : 0u);
       // Note that if the query is relative to insertion point, the query was
       // probably requested by native IME.  In such case, we should return
       // non-empty rect since returning failure causes IME showing its window
@@ -1012,9 +1010,9 @@ bool ContentCacheInParent::HandleQueryContentEvent(
       LayoutDeviceIntRect caretRect;
       if (NS_WARN_IF(!GetCaretRect(aEvent.mInput.mOffset,
                                    isRelativeToInsertionPoint, caretRect))) {
-        MOZ_LOG(sContentCacheLog, LogLevel::Error,
-                ("0x%p   HandleQueryContentEvent(),FAILED to get caret rect",
-                 this));
+        MOZ_LOG_FMT(sContentCacheLog, LogLevel::Error,
+                    "{}   HandleQueryContentEvent(),FAILED to get caret rect",
+                    static_cast<const void*>(this));
         return false;
       }
       aEvent.EmplaceReply();
@@ -1024,42 +1022,44 @@ bool ContentCacheInParent::HandleQueryContentEvent(
                                             EmptyString(),
                                             OffsetAndDataFor::SelectedString);
       // TODO: Set mWritingMode here
-      MOZ_LOG(sContentCacheLog, LogLevel::Info,
-              ("0x%p   HandleQueryContentEvent(), Succeeded, aEvent={ "
-               "mMessage=eQueryCaretRect, mReply=%s }",
-               this, ToString(aEvent.mReply).c_str()));
+      MOZ_LOG_FMT(sContentCacheLog, LogLevel::Info,
+                  "{}   HandleQueryContentEvent(), Succeeded, aEvent={{ "
+                  "mMessage=eQueryCaretRect, mReply={} }}",
+                  static_cast<const void*>(this), aEvent.mReply);
       return true;
     }
     case eQueryEditorRect:
-      MOZ_LOG(sContentCacheLog, LogLevel::Info,
-              ("0x%p HandleQueryContentEvent(aEvent={ "
-               "mMessage=eQueryEditorRect }, aWidget=0x%p)",
-               this, aWidget));
-      // XXX This query should fail if no editable elmenet has focus.  Or,
+      MOZ_LOG_FMT(sContentCacheLog, LogLevel::Info,
+                  "{} HandleQueryContentEvent(aEvent={{ "
+                  "mMessage=eQueryEditorRect }}, aWidget={})",
+                  static_cast<const void*>(this), static_cast<void*>(aWidget));
+      // XXX This query should fail if no editable element has focus.  Or,
       //     perhaps, should return rect of the window instead.
       aEvent.EmplaceReply();
       aEvent.mReply->mFocusedWidget = aWidget;
       aEvent.mReply->mRect = mEditorRect;
-      MOZ_LOG(sContentCacheLog, LogLevel::Info,
-              ("0x%p   HandleQueryContentEvent(), Succeeded, aEvent={ "
-               "mMessage=eQueryEditorRect, mReply=%s }",
-               this, ToString(aEvent.mReply).c_str()));
+      MOZ_LOG_FMT(sContentCacheLog, LogLevel::Info,
+                  "{}   HandleQueryContentEvent(), Succeeded, aEvent={{ "
+                  "mMessage=eQueryEditorRect, mReply={} }}",
+                  static_cast<const void*>(this), aEvent.mReply);
       return true;
     default:
       aEvent.EmplaceReply();
       aEvent.mReply->mFocusedWidget = aWidget;
       if (NS_WARN_IF(aEvent.Failed())) {
-        MOZ_LOG(
+        MOZ_LOG_FMT(
             sContentCacheLog, LogLevel::Error,
-            ("0x%p HandleQueryContentEvent(), FAILED due to not set enough "
-             "data, aEvent={ mMessage=%s, mReply=%s }",
-             this, ToChar(aEvent.mMessage), ToString(aEvent.mReply).c_str()));
+            "{} HandleQueryContentEvent(), FAILED due to not set enough "
+            "data, aEvent={{ mMessage={}, mReply={} }}",
+            static_cast<const void*>(this), ToChar(aEvent.mMessage),
+            aEvent.mReply);
         return false;
       }
-      MOZ_LOG(sContentCacheLog, LogLevel::Info,
-              ("0x%p HandleQueryContentEvent(), Succeeded, aEvent={ "
-               "mMessage=%s, mReply=%s }",
-               this, ToChar(aEvent.mMessage), ToString(aEvent.mReply).c_str()));
+      MOZ_LOG_FMT(sContentCacheLog, LogLevel::Info,
+                  "{} HandleQueryContentEvent(), Succeeded, aEvent={{ "
+                  "mMessage={}, mReply={} }}",
+                  static_cast<const void*>(this), ToChar(aEvent.mMessage),
+                  aEvent.mReply);
       return true;
   }
 }
@@ -1067,13 +1067,12 @@ bool ContentCacheInParent::HandleQueryContentEvent(
 bool ContentCacheInParent::GetTextRect(uint32_t aOffset,
                                        bool aRoundToExistingOffset,
                                        LayoutDeviceIntRect& aTextRect) const {
-  MOZ_LOG(
+  MOZ_LOG_FMT(
       sContentCacheLog, LogLevel::Info,
-      ("0x%p GetTextRect(aOffset=%u, aRoundToExistingOffset=%s), "
-       "mTextRectArray=%s, mSelection=%s, mLastCommitStringTextRectArray=%s",
-       this, aOffset, TrueOrFalse(aRoundToExistingOffset),
-       ToString(mTextRectArray).c_str(), ToString(mSelection).c_str(),
-       ToString(mLastCommitStringTextRectArray).c_str()));
+      "{} GetTextRect(aOffset={}, aRoundToExistingOffset={}), "
+      "mTextRectArray={}, mSelection={}, mLastCommitStringTextRectArray={}",
+      static_cast<const void*>(this), aOffset, aRoundToExistingOffset,
+      mTextRectArray, mSelection, mLastCommitStringTextRectArray);
 
   if (!aOffset) {
     NS_WARNING_ASSERTION(!mFirstCharRect.IsEmpty(), "empty rect");
@@ -1154,13 +1153,13 @@ bool ContentCacheInParent::GetTextRect(uint32_t aOffset,
 bool ContentCacheInParent::GetUnionTextRects(
     uint32_t aOffset, uint32_t aLength, bool aRoundToExistingOffset,
     LayoutDeviceIntRect& aUnionTextRect) const {
-  MOZ_LOG(sContentCacheLog, LogLevel::Info,
-          ("0x%p GetUnionTextRects(aOffset=%u, "
-           "aLength=%u, aRoundToExistingOffset=%s), mTextRectArray=%s, "
-           "mSelection=%s, mLastCommitStringTextRectArray=%s",
-           this, aOffset, aLength, TrueOrFalse(aRoundToExistingOffset),
-           ToString(mTextRectArray).c_str(), ToString(mSelection).c_str(),
-           ToString(mLastCommitStringTextRectArray).c_str()));
+  MOZ_LOG_FMT(sContentCacheLog, LogLevel::Info,
+              "{} GetUnionTextRects(aOffset={}, aLength={}, "
+              "aRoundToExistingOffset={}), mTextRectArray={}, mSelection={}, "
+              "mLastCommitStringTextRectArray={}",
+              static_cast<const void*>(this), aOffset, aLength,
+              aRoundToExistingOffset, mTextRectArray, mSelection,
+              mLastCommitStringTextRectArray);
 
   CheckedInt<uint32_t> endOffset = CheckedInt<uint32_t>(aOffset) + aLength;
   if (!endOffset.isValid()) {
@@ -1279,12 +1278,11 @@ bool ContentCacheInParent::GetUnionTextRects(
 bool ContentCacheInParent::GetCaretRect(uint32_t aOffset,
                                         bool aRoundToExistingOffset,
                                         LayoutDeviceIntRect& aCaretRect) const {
-  MOZ_LOG(sContentCacheLog, LogLevel::Info,
-          ("0x%p GetCaretRect(aOffset=%u, aRoundToExistingOffset=%s), "
-           "mCaret=%s, mTextRectArray=%s, mSelection=%s, mFirstCharRect=%s",
-           this, aOffset, TrueOrFalse(aRoundToExistingOffset),
-           ToString(mCaret).c_str(), ToString(mTextRectArray).c_str(),
-           ToString(mSelection).c_str(), ToString(mFirstCharRect).c_str()));
+  MOZ_LOG_FMT(sContentCacheLog, LogLevel::Info,
+              "{} GetCaretRect(aOffset={}, aRoundToExistingOffset={}), "
+              "mCaret={}, mTextRectArray={}, mSelection={}, mFirstCharRect={}",
+              static_cast<const void*>(this), aOffset, aRoundToExistingOffset,
+              mCaret, mTextRectArray, mSelection, mFirstCharRect);
 
   if (mCaret.isSome() && mCaret->mOffset == aOffset) {
     aCaretRect = mCaret->mRect;
@@ -1322,21 +1320,21 @@ bool ContentCacheInParent::GetCaretRect(uint32_t aOffset,
 
 bool ContentCacheInParent::OnCompositionEvent(
     const WidgetCompositionEvent& aCompositionEvent) {
-  MOZ_LOG(
+  MOZ_LOG_FMT(
       sContentCacheLog, LogLevel::Info,
-      ("0x%p OnCompositionEvent(aCompositionEvent={ "
-       "mMessage=%s, mData=\"%s\", mRanges->Length()=%zu }), "
-       "PendingEventsNeedingAck()=%u, WidgetHasComposition()=%s, "
-       "mHandlingCompositions.Length()=%zu, HasPendingCommit()=%s, "
-       "mIsChildIgnoringCompositionEvents=%s, mCommitStringByRequest=0x%p",
-       this, ToChar(aCompositionEvent.mMessage),
-       PrintStringDetail(aCompositionEvent.mData,
-                         PrintStringDetail::kMaxLengthForCompositionString)
-           .get(),
-       aCompositionEvent.mRanges ? aCompositionEvent.mRanges->Length() : 0,
-       PendingEventsNeedingAck(), TrueOrFalse(WidgetHasComposition()),
-       mHandlingCompositions.Length(), TrueOrFalse(HasPendingCommit()),
-       TrueOrFalse(mIsChildIgnoringCompositionEvents), mCommitStringByRequest));
+      "{} OnCompositionEvent(aCompositionEvent={{ "
+      "mMessage={}, mData=\"{}\", mRanges->Length()={} }}), "
+      "PendingEventsNeedingAck()={}, WidgetHasComposition()={}, "
+      "mHandlingCompositions.Length()={}, HasPendingCommit()={}, "
+      "mIsChildIgnoringCompositionEvents={}, mCommitStringByRequest={}",
+      static_cast<const void*>(this), ToChar(aCompositionEvent.mMessage),
+      PrintStringDetail(aCompositionEvent.mData,
+                        PrintStringDetail::kMaxLengthForCompositionString),
+      aCompositionEvent.mRanges ? aCompositionEvent.mRanges->Length() : 0,
+      PendingEventsNeedingAck(), WidgetHasComposition(),
+      mHandlingCompositions.Length(), HasPendingCommit(),
+      mIsChildIgnoringCompositionEvents,
+      static_cast<void*>(mCommitStringByRequest));
 
 #if MOZ_DIAGNOSTIC_ASSERT_ENABLED
   mDispatchedEventMessages.AppendElement(aCompositionEvent.mMessage);
@@ -1439,8 +1437,10 @@ void ContentCacheInParent::OnContentCommandEvent(
       "mMessage={}, mString=\"{}\", mSelection={{ mReplaceSrcString=\"{}\" "
       "mOffset={}, mPreventSetSelection={} }}, mOnlyEnabledCheck={} }})",
       static_cast<void*>(this), ToChar(aContentCommandEvent.mMessage),
+      // FIXME: Maybe<nsString> cannot be resolved with NS_ConvertUTF16toUTF8
+      // automatically.
       ToString(aContentCommandEvent.mString),
-      ToString(aContentCommandEvent.mSelection.mReplaceSrcString),
+      NS_ConvertUTF16toUTF8(aContentCommandEvent.mSelection.mReplaceSrcString),
       aContentCommandEvent.mSelection.mOffset,
       aContentCommandEvent.mSelection.mPreventSetSelection,
       aContentCommandEvent.mOnlyEnabledCheck);
@@ -1481,10 +1481,10 @@ void ContentCacheInParent::OnEventNeedingAckHandled(nsIWidget* aWidget,
         return false;
       default:
         NS_ASSERTION(
-            false, nsPrintfCString(
-                       "%s message is NOT expected in OnEventNeedingAckHandled",
+            false, fmt::format(
+                       "{} message is NOT expected in OnEventNeedingAckHandled",
                        ToChar(aMessage))
-                       .get());
+                       .c_str());
         return false;
     }
   }();
@@ -1492,17 +1492,17 @@ void ContentCacheInParent::OnEventNeedingAckHandled(nsIWidget* aWidget,
   HandlingCompositionData* handlingCompositionData =
       isCompositionEvent ? GetHandlingCompositionData(aCompositionId) : nullptr;
 
-  MOZ_LOG(sContentCacheLog, LogLevel::Info,
-          ("0x%p OnEventNeedingAckHandled(aWidget=0x%p, aMessage=%s, "
-           "aCompositionId=%" PRIu32
-           "), PendingEventsNeedingAck()=%u, WidgetHasComposition()=%s, "
-           "mHandlingCompositions.Length()=%zu, HasPendingCommit()=%s, "
-           "mIsChildIgnoringCompositionEvents=%s, handlingCompositionData=0x%p",
-           this, aWidget, ToChar(aMessage), aCompositionId,
-           PendingEventsNeedingAck(), TrueOrFalse(WidgetHasComposition()),
-           mHandlingCompositions.Length(), TrueOrFalse(HasPendingCommit()),
-           TrueOrFalse(mIsChildIgnoringCompositionEvents),
-           handlingCompositionData));
+  MOZ_LOG_FMT(sContentCacheLog, LogLevel::Info,
+              "{} OnEventNeedingAckHandled(aWidget={}, aMessage={}, "
+              "aCompositionId={}), PendingEventsNeedingAck()={}, "
+              "WidgetHasComposition()={}, mHandlingCompositions.Length()={}, "
+              "HasPendingCommit()={}, mIsChildIgnoringCompositionEvents={}, "
+              "handlingCompositionData={}",
+              static_cast<void*>(this), static_cast<void*>(aWidget),
+              ToChar(aMessage), aCompositionId, PendingEventsNeedingAck(),
+              WidgetHasComposition(), mHandlingCompositions.Length(),
+              HasPendingCommit(), mIsChildIgnoringCompositionEvents,
+              static_cast<void*>(handlingCompositionData));
 
   // If we receive composition event messages for older one or invalid one,
   // we should ignore them.
@@ -1559,24 +1559,25 @@ void ContentCacheInParent::OnEventNeedingAckHandled(nsIWidget* aWidget,
             // remote process may have a composition update listener which
             // takes a while.  Then, we can have multiple pending messages.
             data.mPendingEventsNeedingAck >= 1u) {
-          MOZ_LOG(
+          MOZ_LOG_FMT(
               sContentCacheLog, LogLevel::Debug,
-              ("    NOTE: BrowserParent has %" PRIu32
-               " pending composition messages for the handling composition, "
-               "but before they are handled in the remote process, the active "
-               "composition is commited by a request.  "
-               "OnEventNeedingAckHandled() calls for them will be ignored",
-               data.mPendingEventsNeedingAck));
+              "    NOTE: BrowserParent has {} pending composition messages for "
+              "the handling composition, but before they are handled in the "
+              "remote process, the active composition is commited by a "
+              "request.  OnEventNeedingAckHandled() calls for them will be "
+              "ignored",
+              data.mPendingEventsNeedingAck);
         }
         break;
       }
       if (MOZ_UNLIKELY(data.mPendingEventsNeedingAck)) {
-        MOZ_LOG(sContentCacheLog, LogLevel::Warning,
-                ("    BrowserParent has %" PRIu32
-                 " pending composition messages for an older composition than "
-                 "the handling composition, but it'll be removed because newer "
-                 "composition gets comitted in the remote process",
-                 data.mPendingEventsNeedingAck));
+        MOZ_LOG_FMT(
+            sContentCacheLog, LogLevel::Warning,
+            "    BrowserParent has {} pending composition messages for an "
+            "older composition than the handling composition, but it'll be "
+            "removed because newer composition gets comitted in the remote "
+            "process",
+            data.mPendingEventsNeedingAck);
       }
       numberOfOutdatedCompositions++;
     }
@@ -1679,22 +1680,20 @@ bool ContentCacheInParent::RequestIMEToCommitComposition(
   HandlingCompositionData* const handlingCompositionData =
       GetHandlingCompositionData(aCompositionId);
 
-  MOZ_LOG(
-      sContentCacheLog, LogLevel::Info,
-      ("0x%p RequestToCommitComposition(aWidget=%p, "
-       "aCancel=%s, aCompositionId=%" PRIu32
-       "), mHandlingCompositions.Length()=%zu, HasPendingCommit()=%s, "
-       "mIsChildIgnoringCompositionEvents=%s, "
-       "IMEStateManager::DoesBrowserParentHaveIMEFocus(&mBrowserParent)=%s, "
-       "WidgetHasComposition()=%s, mCommitStringByRequest=%p, "
-       "handlingCompositionData=0x%p",
-       this, aWidget, TrueOrFalse(aCancel), aCompositionId,
-       mHandlingCompositions.Length(), TrueOrFalse(HasPendingCommit()),
-       TrueOrFalse(mIsChildIgnoringCompositionEvents),
-       TrueOrFalse(
-           IMEStateManager::DoesBrowserParentHaveIMEFocus(&mBrowserParent)),
-       TrueOrFalse(WidgetHasComposition()), mCommitStringByRequest,
-       handlingCompositionData));
+  MOZ_LOG_FMT(sContentCacheLog, LogLevel::Info,
+              "{} RequestToCommitComposition(aWidget={}, aCancel={}, "
+              "aCompositionId={}), mHandlingCompositions.Length()={}, "
+              "HasPendingCommit()={}, mIsChildIgnoringCompositionEvents={}, "
+              "IMEStateManager::DoesBrowserParentHaveIMEFocus(&mBrowserParent)="
+              "{}, WidgetHasComposition()={}, mCommitStringByRequest={}, "
+              "handlingCompositionData={}",
+              static_cast<void*>(this), static_cast<void*>(aWidget), aCancel,
+              aCompositionId, mHandlingCompositions.Length(),
+              HasPendingCommit(), mIsChildIgnoringCompositionEvents,
+              IMEStateManager::DoesBrowserParentHaveIMEFocus(&mBrowserParent),
+              WidgetHasComposition(),
+              static_cast<void*>(mCommitStringByRequest),
+              static_cast<void*>(handlingCompositionData));
 
   MOZ_ASSERT(!mCommitStringByRequest);
 
@@ -1758,10 +1757,10 @@ bool ContentCacheInParent::RequestIMEToCommitComposition(
   RefPtr<TextComposition> composition =
       IMEStateManager::GetTextCompositionFor(aWidget);
   if (NS_WARN_IF(!composition)) {
-    MOZ_LOG(sContentCacheLog, LogLevel::Warning,
-            ("  0x%p RequestToCommitComposition(), "
-             "does nothing due to no composition",
-             this));
+    MOZ_LOG_FMT(sContentCacheLog, LogLevel::Warning,
+                "  {} RequestToCommitComposition(), "
+                "does nothing due to no composition",
+                static_cast<void*>(this));
 #if MOZ_DIAGNOSTIC_ASSERT_ENABLED
     mRequestIMEToCommitCompositionResults.AppendElement(
         RequestIMEToCommitCompositionResult::eReceivedButNoTextComposition);
@@ -1795,12 +1794,12 @@ bool ContentCacheInParent::RequestIMEToCommitComposition(
 
   mCommitStringByRequest = nullptr;
 
-  MOZ_LOG(
+  MOZ_LOG_FMT(
       sContentCacheLog, LogLevel::Info,
-      ("  0x%p RequestToCommitComposition(), "
-       "WidgetHasComposition()=%s, the composition %s committed synchronously",
-       this, TrueOrFalse(WidgetHasComposition()),
-       composition->Destroyed() ? "WAS" : "has NOT been"));
+      "  {} RequestToCommitComposition(), "
+      "WidgetHasComposition()={}, the composition {} committed synchronously",
+      static_cast<void*>(this), WidgetHasComposition(),
+      composition->Destroyed() ? "WAS" : "has NOT been");
 
   if (!composition->Destroyed()) {
     // When the composition isn't committed synchronously, the remote process's
@@ -1945,7 +1944,7 @@ void ContentCacheInParent::RemoveUnnecessaryEventMessageLog() {
   if (!numberOfCompositionCommitRequestHandled) {
     // If there is no eCompositionCommitRequestHandled in
     // mReceivedEventMessages, we don't need to store log of
-    // RequestIMEToCommmitComposition().
+    // RequestIMEToCommitComposition().
     mRequestIMEToCommitCompositionResults.Clear();
   } else {
     // We need to keep all reason of eCompositionCommitRequestHandled, which
@@ -2012,6 +2011,64 @@ ContentCache::Selection::Selection(
   }
 }
 
+std::string format_as(const ContentCache::Selection& aSelection) {
+  std::string result = "{ ";
+  if (aSelection.mHasRange) {
+    result +=
+        fmt::format("{}, mWritingMode={}, ",
+                    aSelection.IsCollapsed()
+                        ? fmt::format("mAnchor=mFocus={}", aSelection.mAnchor)
+                        : fmt::format("mAnchor={}, mFocus={}",
+                                      aSelection.mAnchor, aSelection.mFocus),
+                    aSelection.mWritingMode);
+  } else {
+    result += "HasRange()=false, ";
+  }
+  if (aSelection.HasRects()) {
+    if (aSelection.mAnchor > 0) {
+      result +=
+          fmt::format("mAnchorCharRects[ePrevCharRect]={}, ",
+                      aSelection.mAnchorCharRects[ContentCache::ePrevCharRect]);
+    }
+    result +=
+        fmt::format("mAnchorCharRects[eNextCharRect]={}",
+                    aSelection.mAnchorCharRects[ContentCache::eNextCharRect]);
+    if (aSelection.mFocus > 0) {
+      result +=
+          fmt::format("mFocusCharRects[ePrevCharRect]={}, ",
+                      aSelection.mFocusCharRects[ContentCache::ePrevCharRect]);
+    }
+    result +=
+        fmt::format("mFocusCharRects[eNextCharRect]={}, mRect={}",
+                    aSelection.mFocusCharRects[ContentCache::eNextCharRect],
+                    aSelection.mRect);
+    if (aSelection.mHasRange) {
+      result += ", ";
+    }
+  }
+  if (aSelection.mHasRange) {
+    result += fmt::format(
+        "Reversed()={}, {}, Length()={}", aSelection.Reversed(),
+        aSelection.IsCollapsed()
+            ? fmt::format("StartOffset()=EndOffset()={}",
+                          aSelection.StartOffset())
+            : fmt::format("StartOffset()={}, EndOffset()={}",
+                          aSelection.StartOffset(), aSelection.EndOffset()),
+        aSelection.Length());
+  }
+  return result;
+}
+
+/*****************************************************************************
+ * mozilla::ContentCache::Caret
+ *****************************************************************************/
+
+std::string format_as(const ContentCache::Caret& aCaret) {
+  return fmt::format(
+      "{{ mOffset={}{} }}", aCaret.mOffset,
+      aCaret.HasRect() ? fmt::format(", mRect={}", aCaret.mRect) : "");
+}
+
 /*****************************************************************************
  * mozilla::ContentCache::TextRectArray
  *****************************************************************************/
@@ -2059,6 +2116,35 @@ LayoutDeviceIntRect ContentCache::TextRectArray::GetUnionRectAsFarAsPossible(
     rect = rect.Union(mRects[startOffset - mStart + i]);
   }
   return rect;
+}
+
+std::string format_as(const ContentCache::TextRectArray& aTextRectArray) {
+  const auto FormatRects = [](const ContentCache::RectArray& aArray) {
+    static constexpr uint32_t kMaxPrintRects = 4;
+    const uint32_t kFirstHalf = aArray.Length() <= kMaxPrintRects
+                                    ? UINT32_MAX
+                                    : (kMaxPrintRects + 1) / 2;
+    const uint32_t kSecondHalf =
+        aArray.Length() <= kMaxPrintRects ? 0 : kMaxPrintRects / 2;
+    std::string result;
+    for (uint32_t i = 0; i < aArray.Length(); i++) {
+      if (i > 0) {
+        result += ", ";
+      }
+      result += ToString(aArray[i]);
+      if (i + 1 == kFirstHalf) {
+        result += " ...";
+        i = aArray.Length() - kSecondHalf - 1;
+      }
+    }
+    return result;
+  };
+  return fmt::format(
+      "{{ mStart={}, mRects={{ Length={}{} }} }}", aTextRectArray.mStart,
+      aTextRectArray.Length(),
+      aTextRectArray.HasRects()
+          ? fmt::format(", Elements()=[{}]", FormatRects(aTextRectArray.mRects))
+          : "");
 }
 
 }  // namespace mozilla
