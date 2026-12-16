@@ -550,17 +550,9 @@ async function openSmartPageSidebar(win, smartPageUrl) {
     "https://example.com/",
     true
   );
-  if (!AIWindowUI.isSidebarOpen(win)) {
-    AIWindowUI.toggleSidebar(win);
-  }
-  const sidebarBrowser = win.document.getElementById("ai-window-browser");
-  await BrowserTestUtils.waitForMutationCondition(
-    sidebarBrowser,
-    { attributes: true, attributeFilter: ["data-conversation-id"] },
-    () => sidebarBrowser.hasAttribute("data-conversation-id")
-  );
   await AIWindowUI.openSidebar(win, null);
-  return sidebarBrowser;
+
+  return win.document.getElementById("ai-window-browser");
 }
 
 async function submitSmartPageChatPrompt(sidebarBrowser, prompt) {
@@ -583,9 +575,15 @@ async function submitSmartPageChatPrompt(sidebarBrowser, prompt) {
     smartbar.removeContextMention(chips.websites[0].url);
 
     smartbar.inputField.focus();
+    const textApplied = ContentTaskUtils.waitForEvent(
+      smartbar.inputField,
+      "input"
+    );
     EventUtils.sendString(inputText, content);
+    await textApplied;
     await smartbar.lastQueryContextPromise;
   });
+
   await AIWindowTestUtils.selectExplicitSmartbarAction(sidebarBrowser, "chat");
   await AIWindowTestUtils.waitForSmartbarAction(sidebarBrowser, "chat");
   await SpecialPowers.spawn(sidebarBrowser, [], async () => {
@@ -608,6 +606,7 @@ add_task(async function test_chat_tool_call_reads_smartpage_and_sets_flags() {
     page = await seedSmartPageRecord(bodyText);
     win = await AIWindowTestUtils.openReadyAIWindow();
     const sidebarBrowser = await openSmartPageSidebar(win, smartPageUrl);
+    info("Submit a chat prompt from the sidebar");
     await submitSmartPageChatPrompt(
       sidebarBrowser,
       "Read the stored test page."
