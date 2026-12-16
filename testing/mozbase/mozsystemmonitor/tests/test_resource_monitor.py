@@ -56,6 +56,66 @@ def no_forwarding(monkeypatch):
 
 @unittest.skipIf(psutil is None, "Resource monitor requires psutil.")
 class TestResourceMonitor(unittest.TestCase):
+    def wait_for_measurements(self, monitor):
+        deadline = time.monotonic() + 10
+        while not list(monitor.range_usage()) and time.monotonic() < deadline:
+            time.sleep(0.05)
+
+    def test_range_usage_while_running(self):
+        monitor = SystemResourceMonitor(poll_interval=0.05)
+        self.assertEqual(list(monitor.range_usage()), [])
+
+        monitor.start()
+        try:
+            self.wait_for_measurements(monitor)
+            self.assertTrue(list(monitor.range_usage()))
+            self.assertIsInstance(monitor.aggregate_cpu_percent(per_cpu=False), float)
+        finally:
+            monitor.stop()
+
+    def test_range_usage_forwarding(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            forward_path = os.path.join(tmpdir, "forward.jsonl")
+            open(forward_path, "w").close()
+            monitor = SystemResourceMonitor(forward_to=forward_path)
+            monitor.start()
+            try:
+                self.assertEqual(list(monitor.range_usage()), [])
+            finally:
+                monitor.stop()
+
+    def test_restart_streaming(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            first = os.path.join(tmpdir, "first.jsonl")
+            second = os.path.join(tmpdir, "second.jsonl")
+            monitor = SystemResourceMonitor(poll_interval=0.05)
+            monitor.start()
+            try:
+                monitor.start_streaming(first)
+                SystemResourceMonitor.record_event("before")
+                monitor.begin_phase("phase before")
+                monitor.finish_phase("phase before")
+                self.wait_for_measurements(monitor)
+                monitor.start_streaming(second)
+                SystemResourceMonitor.record_event("after")
+            finally:
+                monitor.stop()
+
+            with open(second) as fh:
+                lines = [json.loads(line) for line in fh]
+            self.assertEqual(lines[0]["type"], "meta")
+            self.assertEqual(lines[1]["type"], "thread")
+            markers = [l for l in lines if l["type"] == "marker"]
+            texts = [m["data"].get("text") for m in markers]
+            self.assertIn("before", texts)
+            self.assertIn("after", texts)
+            phases = [m["data"].get("phase") for m in markers if m["name"] == "Phase"]
+            self.assertEqual(phases, ["phase before"])
+            names = [m["name"] for m in markers]
+            self.assertIn("CPU Use", names)
+            before = [m for m in markers if m["data"].get("text") == "before"]
+            self.assertEqual(len(before), 1)
+
     def test_lsan_events(self):
         monitor = SystemResourceMonitor(poll_interval=0.25)
 
