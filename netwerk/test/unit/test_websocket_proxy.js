@@ -105,13 +105,9 @@ add_task(async function test_http2_proxy() {
 });
 
 // Skipped on Android due to H3 proxy server not working - Bug 1982955
-// Also doesn't work on msix - Bug 1808049
 add_task(
   {
-    skip_if: () =>
-      AppConstants.platform == "android" ||
-      (AppConstants.platform === "win" &&
-        Services.sysinfo.getProperty("hasWinPackageId")),
+    skip_if: () => AppConstants.platform == "android",
   },
   async function test_masque_proxy() {
     await setup_http3_proxy();

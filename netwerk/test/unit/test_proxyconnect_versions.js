@@ -306,8 +306,7 @@ function h3ProxyUnavailable() {
     mozinfo.os == "android" ||
     (mozinfo.os == "mac" &&
       mozinfo.os_version == "10.15" &&
-      mozinfo.processor == "x86_64") ||
-    (mozinfo.os == "win" && mozinfo.msix) // Bug 1808049
+      mozinfo.processor == "x86_64")
   );
 }
 

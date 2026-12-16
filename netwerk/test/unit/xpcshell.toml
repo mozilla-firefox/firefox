@@ -108,9 +108,6 @@ run-sequentially = ["true"] # listens on fixed ports 6666, 6667 and 65535
 ["test_altsvc_lna.js"]
 
 ["test_altsvc_pref.js"]
-skip-if = [
-  "os == 'win' && os_version == '11.26200' && arch == 'x86_64' && msix",
-]
 
 ["test_altsvc_proxy_cert_origin.js"]
 
@@ -569,9 +566,6 @@ skip-if = [
 ]
 
 ["test_coaleasing_h2_and_h3_connection.js"]
-skip-if = [
-  "os == 'win' && os_version == '11.26200' && arch == 'x86_64' && msix", # Bug 1808049
-]
 
 ["test_compareURIs.js"]
 
@@ -651,9 +645,6 @@ prefs = ["content.cors.use_triggering_principal=true"] # See bug 1982916.
 prefs = [
   "network.dns.native_https_query=true",
   "network.dns.native_https_query_win10=true",
-]
-skip-if = [
-  "os == 'win' && msix", # native DNS override is unavailable in MSIX sandbox
 ]
 
 ["test_ddr_verification.js"]
@@ -745,9 +736,6 @@ prefs = [
   "network.dns.native_https_query=true",
   "network.dns.native_https_query_win10=true",
 ]
-skip-if = [
-  "os == 'win' && msix", # native DNS override is unavailable in MSIX sandbox
-]
 
 ["test_domain_eviction.js"]
 
@@ -785,9 +773,6 @@ prefs = [
 
 ["test_fetch_streaming_upload.js"]
 prefs = ["dom.fetch.streaming_upload=true"] # nightly-only by default
-skip-if = [
-  "os == 'win' && msix",
-]
 
 ["test_file_proc.js"]
 run-if = ["os == 'linux'"]
@@ -812,16 +797,10 @@ skip-if = [
 ["test_gre_resources.js"]
 
 ["test_h2_0rtt_early_data_limit.js"]
-skip-if = [
-  "os == 'win' && msix", # Bug 1808049
-]
 
 ["test_h2_continuation_end_stream.js"]
 
 ["test_h2_renegotiation.js"]
-skip-if = [
-  "os == 'win' && msix", # Bug 1808049
-]
 
 ["test_h2_unclean_shutdown_retry.js"]
 prefs = ["network.http.speculative-parallel-limit=0"]
@@ -851,7 +830,6 @@ skip-if = [
 ["test_happy_eyeballs_altsvc_h3_only_claim.js"]
 skip-if = [
   "os == 'android'",
-  "os == 'win' && msix",
 ]
 
 ["test_happy_eyeballs_cancel_and_reuse.js"]
@@ -864,20 +842,13 @@ skip-if = [
 ["test_happy_eyeballs_conn_failure.js"]
 skip-if = [
   "os == 'android'",
-  "os == 'win' && msix",
 ]
 
 ["test_happy_eyeballs_dns_prefetch_reuse.js"]
 
 ["test_happy_eyeballs_h1_0rtt.js"]
-skip-if = [
-  "os == 'win' && msix", # Bug 1808049
-]
 
 ["test_happy_eyeballs_h2_0rtt.js"]
-skip-if = [
-  "os == 'win' && msix", # Bug 1808049
-]
 
 ["test_happy_eyeballs_h2_fallback.js"]
 skip-if = [
@@ -1030,7 +1001,6 @@ skip-if = [
   "os == 'mac' && os_version == '10.15' && arch == 'x86_64'", # Bug 1998062
   "os == 'win' && os_version == '10.2009' && arch == 'x86_64'", # Bug 1807931
   "os == 'win' && os_version == '11.26200' && arch == 'x86'", # Bug 1807931
-  "os == 'win' && os_version == '11.26200' && arch == 'x86_64' && msix", # Bug 1807931
 ]
 
 ["test_http2_with_proxy.js"]
@@ -1046,7 +1016,6 @@ skip-if = [
   "os == 'android' && os_version == '14' && arch == 'x86_64'", # Bug 1982955
   "os == 'win' && os_version == '10.2009' && arch == 'x86_64'", # Bug 1807931
   "os == 'win' && os_version == '11.26200' && arch == 'x86'", # Bug 1807931
-  "os == 'win' && os_version == '11.26200' && arch == 'x86_64' && msix", # Bug 1807931
 ]
 
 ["test_http3_0rtt.js"]
@@ -1074,7 +1043,6 @@ skip-if = [
   "os == 'android' && os_version == '14' && arch == 'x86_64'",
   "os == 'win' && os_version == '10.2009' && arch == 'x86_64'", # Bug 1807931
   "os == 'win' && os_version == '11.26200' && arch == 'x86'", # Bug 1807931
-  "os == 'win' && os_version == '11.26200' && arch == 'x86_64' && msix", # Bug 1807931
 ]
 
 ["test_http3_alt_svc.js"]
@@ -1084,14 +1052,12 @@ skip-if = [
 prefs = ["network.http.speculative-parallel-limit=20"]
 skip-if = [
   "os == 'android' && os_version == '14' && arch == 'x86_64'",
-  "os == 'win' && os_version == '11.26200' && arch == 'x86_64' && msix", # Bug 1807931
 ]
 
 ["test_http3_alt_svc_validation.js"]
 prefs = ["network.http.speculative-parallel-limit=20"]
 skip-if = [
   "os == 'android' && os_version == '14' && arch == 'x86_64'",
-  "os == 'win' && os_version == '11.26200' && arch == 'x86_64' && msix", # Bug 1807931
 ]
 
 ["test_http3_coalescing.js"]
@@ -1129,14 +1095,10 @@ skip-if = [
 
 ["test_http3_error_before_connect.js"]
 requesttimeoutfactor = 3  # Slow on Linux and Windows
-skip-if = [
-  "os == 'win' && os_version == '11.26200' && arch == 'x86_64' && msix", # Bug 1807931
-]
 
 ["test_http3_fallback_anonymous_conn.js"]
 skip-if = [
   "os == 'android'",
-  "os == 'win' && os_version == '11.26200' && arch == 'x86_64' && msix", # Bug 1808049
 ]
 
 ["test_http3_fast_fallback.js"]
@@ -1150,7 +1112,6 @@ skip-if = [
 ["test_http3_fatal_stream_error.js"]
 skip-if = [
   "os == 'android' && os_version == '14' && arch == 'x86_64'",
-  "os == 'win' && os_version == '11.26200' && arch == 'x86_64' && msix", # Bug 1807931
 ]
 
 ["test_http3_ipv6_send_would_block.js"]
@@ -1188,7 +1149,6 @@ skip-if = [
 head = "head_cookies.js head_channels.js head_cache.js head_http3.js"
 skip-if = [
   "os == 'android'", # Bug 1982955
-  "os == 'win' && msix",
 ]
 
 ["test_http3_perf.js"]
@@ -1208,14 +1168,10 @@ skip-if = [
 ]
 
 ["test_http3_prio_enabled.js"]
-skip-if = [
-  "os == 'win' && msix", # Bug 1807931
-]
 
 ["test_http3_protocol_error_fallback.js"]
 skip-if = [
   "os == 'android'",
-  "os == 'win' && msix",
 ]
 
 ["test_http3_proxy.js"]
@@ -1224,7 +1180,6 @@ requesttimeoutfactor = 2
 skip-if = [
   "os == 'android'",
   "os == 'mac' && os_version == '10.15' && arch == 'x86_64'",
-  "os == 'win' && os_version == '11.26200' && arch == 'x86_64' && msix", # Bug 1808049
   # Setting dontfragment socket option on MacOS 10.15 fails with -5987. Without
   # dontfragment, PMTUD needs to be disabled. Without PMTUD, the HTTP/3 proxy
   # outer connection can not carry the UDP datagrams of the HTTP/3 proxied inner
@@ -1242,7 +1197,6 @@ requesttimeoutfactor = 2
 skip-if = [
   "os == 'android'",
   "os == 'mac' && os_version == '10.15' && arch == 'x86_64'",
-  "os == 'win' && os_version == '11.26200' && arch == 'x86_64' && msix", # Bug 1808049
 ]
 
 ["test_http3_proxy_no_speculative.js"]
@@ -1251,7 +1205,6 @@ requesttimeoutfactor = 2
 skip-if = [
   "os == 'android'",
   "os == 'mac' && os_version == '10.15' && arch == 'x86_64'",
-  "os == 'win' && os_version == '11.26200' && arch == 'x86_64' && msix", # Bug 1808049
   # Setting dontfragment socket option on MacOS 10.15 fails with -5987. Without
   # dontfragment, PMTUD needs to be disabled. Without PMTUD, the HTTP/3 proxy
   # outer connection can not carry the UDP datagrams of the HTTP/3 proxied inner
@@ -1263,7 +1216,6 @@ head = "head_cookies.js head_channels.js head_cache.js head_http3.js http3_commo
 skip-if = [
   "os == 'android'", # The MASQUE proxy runs on the host machine
   "os == 'mac' && os_version == '10.15' && arch == 'x86_64'", # dontfragment, see test_http3_with_proxy.js
-  "os == 'win' && msix", # Bug 1807931
 ]
 
 ["test_http3_quic_token_partition.js"]
@@ -1276,7 +1228,6 @@ skip-if = [
 ["test_http3_server.js"]
 skip-if = [
   "os == 'android' && os_version == '14' && arch == 'x86_64'",
-  "os == 'win' && os_version == '11.26200' && arch == 'x86_64' && msix", # Bug 1807931
   "verify",
 ]
 
@@ -1296,19 +1247,16 @@ head = "head_channels.js head_cache.js head_cache2.js head_cookies.js head_trr.j
 prefs = ["network.ssl_tokens_cache_persistence=true"]
 skip-if = [
   "os == 'android' && os_version == '14' && arch == 'x86_64'", # Bug 1982955
-  "os == 'win' && msix", # Bug 1807925
 ]
 
 ["test_http3_token_resumption_telemetry.js"]
 skip-if = [
   "os == 'android' && os_version == '14' && arch == 'x86_64'", # Bug 1982955
-  "os == 'win' && msix", # Bug 1807925
 ]
 
 ["test_http3_too_many_ptos.js"]
 skip-if = [
   "os == 'android' && os_version == '14' && arch == 'x86_64'", # Bug 1982955
-  "os == 'win' && os_version == '11.26200' && arch == 'x86_64' && msix", # Bug 1807925
 ]
 
 ["test_http3_trans_close.js"]
@@ -1316,7 +1264,6 @@ skip-if = [
   "os == 'android' && os_version == '14' && arch == 'x86_64'", # Bug 1982955
   "os == 'win' && os_version == '10.2009' && arch == 'x86_64'", # Bug 1807931
   "os == 'win' && os_version == '11.26200' && arch == 'x86'", # Bug 1807931
-  "os == 'win' && os_version == '11.26200' && arch == 'x86_64' && msix", # Bug 1807931
 ]
 
 ["test_http3_version1.js"]
@@ -1334,7 +1281,6 @@ skip-if = [
   "os == 'mac' && os_version == '10.15' && arch == 'x86_64'",
   "os == 'win' && os_version == '10.2009' && arch == 'x86_64'", # Bug 1807931
   "os == 'win' && os_version == '11.26200' && arch == 'x86'", # Bug 1807931
-  "os == 'win' && os_version == '11.26200' && arch == 'x86_64' && msix", # Bug 1807931
   # Setting dontfragment socket option on MacOS 10.15 fails with -5987. Without
   # dontfragment, PMTUD needs to be disabled. Without PMTUD, the HTTP/3 proxy
   # outer connection can not carry the UDP datagrams of the HTTP/3 proxied inner
@@ -1349,7 +1295,6 @@ skip-if = [
   "os == 'mac' && os_version == '10.15' && arch == 'x86_64'", # see test_http3_with_proxy.js
   "os == 'win' && os_version == '10.2009' && arch == 'x86_64'", # Bug 1807931
   "os == 'win' && os_version == '11.26200' && arch == 'x86'", # Bug 1807931
-  "os == 'win' && os_version == '11.26200' && arch == 'x86_64' && msix", # Bug 1807931
 ]
 
 ["test_http3_with_third_party_roots.js"]
@@ -1380,14 +1325,10 @@ skip-if = [
 requesttimeoutfactor = 2
 skip-if = [
   "os == 'android'", # H3 proxy server doesn't work there, Bug 1982955
-  "os == 'win' && msix",
 ]
 
 ["test_https_proxy_with_https_rr.js"]
 requesttimeoutfactor = 2
-skip-if = [
-  "os == 'win' && msix",
-]
 
 ["test_https_rr_ech_prefs.js"]
 
@@ -1395,9 +1336,6 @@ skip-if = [
 
 ["test_httpssvc_ech_with_alpn.js"]
 requesttimeoutfactor = 2  # Slow on Android debug
-skip-if = [
-  "os == 'win' && os_version == '11.26200' && arch == 'x86_64' && msix", # Bug 1808048
-]
 
 ["test_httpssvc_https_upgrade.js"]
 
@@ -1414,9 +1352,6 @@ skip-if = [
 ]
 
 ["test_httpssvc_retry_without_ech.js"]
-skip-if = [
-  "os == 'win' && os_version == '11.26200' && arch == 'x86_64' && msix", # Bug 1808048
-]
 
 ["test_httpsuspend.js"]
 
@@ -1758,29 +1693,14 @@ prefs = ["network.xhr.block_sync_system_requests=false"] # Bug 721336
 ["test_resumable_truncate.js"]
 
 ["test_retry_0rtt.js"]
-skip-if = [
-  "os == 'win' && os_version == '11.26200' && arch == 'x86_64' && msix", # Bug 1808048
-]
 
 ["test_retry_decrypt_error.js"]
-skip-if = [
-  "os == 'win' && os_version == '11.26200' && arch == 'x86_64' && msix", # Bug 2034343
-]
 
 ["test_retry_illegal_parameter.js"]
-skip-if = [
-  "os == 'win' && os_version == '11.26200' && arch == 'x86_64' && msix", # Bug 2034343
-]
 
 ["test_retry_psk_no_early_data.js"]
-skip-if = [
-  "os == 'win' && os_version == '11.26200' && arch == 'x86_64' && msix", # Bug 2034343
-]
 
 ["test_retry_resumption_https_rr.js"]
-skip-if = [
-  "os == 'win' && os_version == '11.26200' && arch == 'x86_64' && msix", # Bug 2034343
-]
 
 ["test_safeoutputstream.js"]
 
@@ -1826,10 +1746,6 @@ run-if = [
 # Bug 675039: test fails consistently on Android
 fail-if = [
   "os == 'android'",
-]
-# http2 unit tests require us to have node available to run the spdy and http2 server
-skip-if = [
-  "os == 'win' && os_version == '11.26200' && arch == 'x86_64' && msix", # Bug 1808048
 ]
 
 ["test_socks_proxy_fetch.js"]
@@ -1893,9 +1809,6 @@ prefs = [
   "logging.SSLTokensCache=5",
   "logging.config.sync=true",
 ]
-skip-if = [
-  "os == 'win' && os_version == '11.26200' && arch == 'x86_64' && msix", # Bug 2034343
-]
 
 ["test_ssl_token_cache_persist_disabled.js"]
 # Init() sees pref=true; the test flips it to false before profile-after-change.
@@ -1903,9 +1816,6 @@ prefs = [
   "network.ssl_tokens_cache_persistence=true",
   "logging.SSLTokensCache=5",
   "logging.config.sync=true",
-]
-skip-if = [
-  "os == 'win' && os_version == '11.26200' && arch == 'x86_64' && msix", # Bug 2034343
 ]
 
 ["test_ssl_token_cache_shutdown_failed_snapshot.js"]
@@ -1918,9 +1828,6 @@ skip-if = [
 ]
 
 ["test_ssl_token_resumption_telemetry.js"]
-skip-if = [
-  "os == 'win' && os_version == '11.26200' && arch == 'x86_64' && msix", # Bug 2034343
-]
 
 ["test_stale-while-revalidate_loop.js"]
 
@@ -1971,7 +1878,6 @@ skip-if = [
 ["test_tls13_disabled.js"]
 skip-if = [
   "os == 'android' && os_version == '14' && arch == 'x86_64'", # Bug 1982955
-  "os == 'win' && os_version == '11.26200' && arch == 'x86_64' && msix", # Bug 1808048
 ]
 
 ["test_tls_flags.js"]
@@ -2075,9 +1981,6 @@ skip-if = [
 ["test_trr_httpssvc.js"]
 
 ["test_trr_idle_time.js"]
-skip-if = [
-  "os == 'win' && msix", # Bug 1948639
-]
 
 ["test_trr_nat64.js"]
 
@@ -2094,7 +1997,6 @@ skip-if = [
 ["test_trr_proxy_auth_http3.js"]
 skip-if = [
   "os == 'android'", # the HTTP/3 server can't be started on demand
-  "os == 'win' && msix",
 ]
 
 ["test_trr_proxy_channel_filter.js"]
@@ -2139,9 +2041,6 @@ skip-if = [
 ]
 
 ["test_websocket_ech.js"]
-skip-if = [
-  "os == 'win' && msix", # Bug 1808049
-]
 
 ["test_websocket_fails.js"]
 
@@ -2163,20 +2062,17 @@ head = "head_cookies.js head_channels.js head_cache.js head_http3.js http3_proxy
 ["test_websocket_with_h3_active.js"]
 skip-if = [
   "os == 'android' && os_version == '14' && arch == 'x86_64'", # Bug 1982955
-  "os == 'win' && os_version == '11.26200' && arch == 'x86_64' && msix", # Bug 1808049
 ]
 
 ["test_webtransport_datagram_open_at_shutdown.js"]
 prefs = ["network.http.happy_eyeballs_enabled=true"]
 skip-if = [
   "os == 'android'",
-  "os == 'win' && msix", # Bug 1807931
 ]
 
 ["test_webtransport_https_rr_no_h3.js"]
 skip-if = [
   "os == 'android'", # The node servers run on the host machine
-  "os == 'win' && msix", # Bug 1808049
 ]
 
 ["test_webtransport_simple.js"]
@@ -2184,7 +2080,6 @@ skip-if = [
   "os == 'android' && os_version == '14' && arch == 'x86_64'",
   "os == 'win' && os_version == '10.2009' && arch == 'x86_64'", # Bug 1807931
   "os == 'win' && os_version == '11.26200' && arch == 'x86'", # Bug 1807931
-  "os == 'win' && os_version == '11.26200' && arch == 'x86_64' && msix", # Bug 1807931
 ]
 
 ["test_webtransport_stop_sending.js"]

@@ -55,6 +55,12 @@ TEST_HARNESS_BINS = [
 
 TEST_HARNESS_DLLS = ["crashinjectdll", "mozglue", "msvcp*", "vcruntime*"]
 
+# NSS libraries needed by test servers (http3server, the TLS test servers).
+# On Windows they are shipped next to the servers because the application
+# directory can't be used to load them when testing MSIX packages.
+if buildconfig.substs.get("OS_ARCH") == "WINNT":
+    TEST_HARNESS_DLLS += ["nss3", "softokn3", "freebl3"]
+
 TRAIN_HOP_DLLS = [
     "xul",
     "nss3",

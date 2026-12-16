@@ -49,6 +49,12 @@ function runScriptSubprocess(script, args) {
   var proc = new Process(bin);
   var procArgs = [];
 
+  // When the harness runs the tests through the app binary (e.g. MSIX), the
+  // binary only acts as xpcshell if --xpcshell is the first argument.
+  if (!bin.leafName.startsWith("xpcshell")) {
+    procArgs.push("--xpcshell");
+  }
+
   if (AppConstants.platform != "macosx") {
     var grebind = ds.get("GreBinD", Ci.nsIFile);
     if (!grebind.exists()) {
