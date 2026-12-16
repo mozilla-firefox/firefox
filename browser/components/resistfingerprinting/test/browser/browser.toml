@@ -20,7 +20,6 @@ support-files = [
   "file_canvascompare_blob_popupmaker.html",
   "file_canvascompare_data_iframee.html",
   "file_canvascompare_data_iframer.html",
-  "file_canvascompare_data_popupmaker.html",
   "file_canvascompare_iframer.html",
   "file_canvascompare_iframee.html",
   "file_canvas_iframer.html",
@@ -79,9 +78,6 @@ https_first_disabled = true
 ["browser_canvascompare_popups_aboutblank.js"]
 
 ["browser_canvascompare_popups_blob.js"]
-
-["browser_canvascompare_popups_data.js"]
-disabled = "Top-level data: URI navigations are now always blocked (Bug 1895528)"
 
 ["browser_color_scheme.js"]
 
