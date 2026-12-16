@@ -428,6 +428,13 @@ class AccSelChangeEvent : public AccEvent {
   // AccSelChangeEvent
   LocalAccessible* Widget() const { return mWidget; }
 
+  /**
+   * Change an EVENT_SELECTION event for an added item to EVENT_SELECTION_ADD
+   * if the widget has other selected items. This must be called before the
+   * event is fired.
+   */
+  void ResolveEventType();
+
  private:
   RefPtr<LocalAccessible> mWidget;
   RefPtr<LocalAccessible> mItem;

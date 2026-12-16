@@ -402,11 +402,17 @@ void EventQueue::ProcessEventQueue() {
 
   for (uint32_t idx = 0; idx < eventCount; idx++) {
     AccEvent* event = events[idx];
-    uint32_t eventType = event->mEventType;
     LocalAccessible* target = event->GetAccessible();
     if (!target || target->IsDefunct()) {
       continue;
     }
+
+    if (event->mEventRule != AccEvent::eDoNotEmit) {
+      if (AccSelChangeEvent* selChangeEvent = downcast_accEvent(event)) {
+        selChangeEvent->ResolveEventType();
+      }
+    }
+    uint32_t eventType = event->mEventType;
 
     // Collect select changes
     if (IPCAccessibilityActive()) {

@@ -4,6 +4,7 @@
 
 #include "AccEvent.h"
 
+#include "LocalAccessible-inl.h"
 #include "States.h"
 #include "TextRange.h"
 #include "mozilla/dom/Selection.h"
@@ -146,14 +147,21 @@ AccSelChangeEvent::AccSelChangeEvent(LocalAccessible* aWidget,
       mSelChangeType(aSelChangeType),
       mPreceedingCount(0),
       mPackedEvent(nullptr) {
-  if (aSelChangeType == eSelectionAdd) {
-    if (mWidget->GetSelectedItem(1)) {
-      mEventType = nsIAccessibleEvent::EVENT_SELECTION_ADD;
-    } else {
-      mEventType = nsIAccessibleEvent::EVENT_SELECTION;
-    }
-  } else {
-    mEventType = nsIAccessibleEvent::EVENT_SELECTION_REMOVE;
+  // Whether an add should be EVENT_SELECTION_ADD rather than EVENT_SELECTION
+  // depends on whether other items are selected, which can be expensive to
+  // determine. If there are multiple selection events for this widget,
+  // coalescing will override the event type anyway, so this is deferred to
+  // ResolveEventType.
+  mEventType = aSelChangeType == eSelectionAdd
+                   ? nsIAccessibleEvent::EVENT_SELECTION
+                   : nsIAccessibleEvent::EVENT_SELECTION_REMOVE;
+}
+
+void AccSelChangeEvent::ResolveEventType() {
+  if (mEventType == nsIAccessibleEvent::EVENT_SELECTION &&
+      mSelChangeType == eSelectionAdd && !mPackedEvent &&
+      !mWidget->IsDefunct() && mWidget->GetSelectedItem(1)) {
+    mEventType = nsIAccessibleEvent::EVENT_SELECTION_ADD;
   }
 }
 
