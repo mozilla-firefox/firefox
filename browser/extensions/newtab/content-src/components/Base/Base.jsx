@@ -634,12 +634,7 @@ export class BaseContent extends React.PureComponent {
   }
 
   applyBodyClasses() {
-    const { body, documentElement } = this.props.document;
-
-    if (documentElement) {
-      // @nova-cleanup(remove-conditional): Nova is always on; use classList.add.
-      documentElement.classList.toggle("nova-tokens", true);
-    }
+    const { body } = this.props.document;
 
     if (!body) {
       return;
