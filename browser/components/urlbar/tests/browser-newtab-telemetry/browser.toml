@@ -5,7 +5,10 @@ support-files = [
   "../browser-newtab/richSuggestionEngine.sjs",
   "head.js",
 ]
-prefs = ["browser.urlbar.newtab.featureGate=true"]
+prefs = [
+  "browser.urlbar.newtab.featureGate=true",
+  "browser.urlbar.aboutprivatebrowsing.featureGate=true",
+]
 
 ["browser_bounceTelemetry.js"]
 

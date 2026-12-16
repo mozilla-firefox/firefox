@@ -1,10 +1,10 @@
 /* Any copyright is dedicated to the Public Domain.
  * http://creativecommons.org/publicdomain/zero/1.0/ */
 
-// The newtab search bar queries its own set of providers, so the result
-// composition it reports matches neither the `urlbar` sap's nor the `searchbar`
-// sap's. The providers it doesn't carry contribute no rows: a visited page and a
-// top site are both invisible to it.
+// Tests `groups`, `results` and `n_results` extra keys of urlbar
+// engagement telemetry on private and regular newtab searchbars. The bar's
+// providers differ from the address bar's, so a visited page and a top site add
+// no rows.
 
 "use strict";
 
@@ -12,6 +12,9 @@ const SUGGEST_ENGINE_URL =
   "chrome://mochitests/content/browser/browser/components/urlbar/tests/browser/searchSuggestionEngine.xml";
 
 add_setup(async function () {
+  await SpecialPowers.pushPrefEnv({
+    set: [["browser.search.suggest.enabled.private", true]],
+  });
   await SearchTestUtils.installOpenSearchEngine({
     url: SUGGEST_ENGINE_URL,
     setAsDefault: true,
