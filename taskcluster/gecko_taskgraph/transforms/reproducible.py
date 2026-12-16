@@ -36,6 +36,12 @@ DROPPED_ENV = (
 )
 
 
+def reproduced_name(name):
+    """Return the name, or label, of the reproduced copy of a task."""
+    base, sep, rest = name.partition("/")
+    return f"{base}-reproduced{sep}{rest}"
+
+
 @transforms.add
 def add_reproduced_tasks(config, tasks):
     for task in tasks:
@@ -46,8 +52,7 @@ def add_reproduced_tasks(config, tasks):
             continue
 
         name = reproduced["name"]
-        base, sep, rest = name.partition("/")
-        reproduced["name"] = f"{base}-reproduced{sep}{rest}"
+        reproduced["name"] = reproduced_name(name)
         if "description" in reproduced:
             reproduced["description"] += " (reproduced)"
 

@@ -2,144 +2,48 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 ---
+# Each task here is expanded for every build with the `reproducible`
+# attribute, comparing it with its reproduced copy.
 task-defaults:
     fail-on-diff: true
     run-on-projects: ['mozilla-central']
+    reproducible-pairs: true
+    symbol:
+        by-label:
+            build-linux64-shippable/opt: Linux64
+            build-macosx64-x64-shippable/opt: Macosx64
+            build-macosx64-aarch64-shippable/opt: Macosx64-aarch64
+            build-android-arm-shippable/opt: Android-arm
+            build-android-aarch64-shippable/opt: Android-aarch64
+            build-android-x86_64-shippable/opt: Android-x86_64
 
-reproducible-linux64:
-    symbol: Linux64
-    new: build-linux64-shippable-reproduced/opt
-    original: build-linux64-shippable/opt
+reproducible-{label}:
+    artifact:
+        by-label:
+            build-android-.*: target.maven.zip
+            default: null
+    pre-diff-commands:
+        by-label:
+            build-android-.*:
+                - find a b -type f ! -name '*.aar' -delete
+            default: []
 
-reproducible-linux64-generated-files:
-    symbol: Linux64g
+reproducible-{label}-generated-files:
+    symbol-suffix: g
     artifact: target.generated-files.tar.gz
-    new: build-linux64-shippable-reproduced/opt
-    original: build-linux64-shippable/opt
+    pre-diff-commands:
+        by-label:
+            build-android-.*:
+                # AIDL generated sources contain the command line that generated them,
+                # which contains a random temporary path. We normalize those before
+                # diffing.
+                - >-
+                    find a b -type f -path '*/generated/aidl_source_output_dir/*' -name '*.java'
+                    -exec sed -i -E '/^ \* Using: /s@-d/tmp/aidl[0-9]+\.d @-d/tmp/aidl.d @g' {} +
+            default: []
     extra-args: >-
         --exclude b/*_yamls.cached
 
-reproducible-macosx64:
-    symbol: Macosx64
-    new: build-macosx64-x64-shippable-reproduced/opt
-    original: build-macosx64-x64-shippable/opt
-
-reproducible-macosx64-generated-files:
-    symbol: Macosx64g
-    artifact: target.generated-files.tar.gz
-    new: build-macosx64-x64-shippable-reproduced/opt
-    original: build-macosx64-x64-shippable/opt
-    extra-args: >-
-        --exclude b/*_yamls.cached
-
-reproducible-macosx64-aarch64:
-    symbol: Macosx64-aarch64
-    new: build-macosx64-aarch64-shippable-reproduced/opt
-    original: build-macosx64-aarch64-shippable/opt
-
-reproducible-macosx64-aarch64-generated-files:
-    symbol: Macosx64-aarch64g
-    artifact: target.generated-files.tar.gz
-    new: build-macosx64-aarch64-shippable-reproduced/opt
-    original: build-macosx64-aarch64-shippable/opt
-    extra-args: >-
-        --exclude b/*_yamls.cached
-
-reproducible-android-arm:
-    symbol: Android-arm
-    artifact: target.maven.zip
-    new: build-android-arm-shippable-reproduced/opt
-    original: build-android-arm-shippable/opt
-    pre-diff-commands:
-        - find a b -type f ! -name '*.aar' -delete
-
-reproducible-android-arm-generated-files:
-    symbol: Android-armg
-    artifact: target.generated-files.tar.gz
-    new: build-android-arm-shippable-reproduced/opt
-    original: build-android-arm-shippable/opt
-    pre-diff-commands:
-        # AIDL generated sources contain the command line that generated them,
-        # which contains a random temporary path. We normalize those before
-        # diffing.
-        - >-
-            find a b -type f -path '*/generated/aidl_source_output_dir/*' -name '*.java'
-            -exec sed -i -E '/^ \* Using: /s@-d/tmp/aidl[0-9]+\.d @-d/tmp/aidl.d @g' {} +
-    extra-args: >-
-        --exclude b/*_yamls.cached
-
-reproducible-android-aarch64:
-    symbol: Android-aarch64
-    artifact: target.maven.zip
-    new: build-android-aarch64-shippable-reproduced/opt
-    original: build-android-aarch64-shippable/opt
-    pre-diff-commands:
-        - find a b -type f ! -name '*.aar' -delete
-
-reproducible-android-aarch64-generated-files:
-    symbol: Android-aarch64g
-    artifact: target.generated-files.tar.gz
-    new: build-android-aarch64-shippable-reproduced/opt
-    original: build-android-aarch64-shippable/opt
-    pre-diff-commands:
-        - >-
-            find a b -type f -path '*/generated/aidl_source_output_dir/*' -name '*.java'
-            -exec sed -i -E '/^ \* Using: /s@-d/tmp/aidl[0-9]+\.d @-d/tmp/aidl.d @g' {} +
-    extra-args: >-
-        --exclude b/*_yamls.cached
-
-reproducible-android-x86_64:
-    symbol: Android-x86_64
-    artifact: target.maven.zip
-    new: build-android-x86_64-shippable-reproduced/opt
-    original: build-android-x86_64-shippable/opt
-    pre-diff-commands:
-        - find a b -type f ! -name '*.aar' -delete
-
-reproducible-android-x86_64-generated-files:
-    symbol: Android-x86_64g
-    artifact: target.generated-files.tar.gz
-    new: build-android-x86_64-shippable-reproduced/opt
-    original: build-android-x86_64-shippable/opt
-    pre-diff-commands:
-        - >-
-            find a b -type f -path '*/generated/aidl_source_output_dir/*' -name '*.java'
-            -exec sed -i -E '/^ \* Using: /s@-d/tmp/aidl[0-9]+\.d @-d/tmp/aidl.d @g' {} +
-    extra-args: >-
-        --exclude b/*_yamls.cached
-
-reproducible-linux64-rust-artifacts:
-    symbol: Linux64r
+reproducible-{label}-rust-artifacts:
+    symbol-suffix: r
     artifact: target.rust-artifacts.txt
-    new: build-linux64-shippable-reproduced/opt
-    original: build-linux64-shippable/opt
-
-reproducible-macosx64-rust-artifacts:
-    symbol: Macosx64r
-    artifact: target.rust-artifacts.txt
-    new: build-macosx64-x64-shippable-reproduced/opt
-    original: build-macosx64-x64-shippable/opt
-
-reproducible-macosx64-aarch64-rust-artifacts:
-    symbol: Macosx64-aarch64r
-    artifact: target.rust-artifacts.txt
-    new: build-macosx64-aarch64-shippable-reproduced/opt
-    original: build-macosx64-aarch64-shippable/opt
-
-reproducible-android-arm-rust-artifacts:
-    symbol: Android-armr
-    artifact: target.rust-artifacts.txt
-    new: build-android-arm-shippable-reproduced/opt
-    original: build-android-arm-shippable/opt
-
-reproducible-android-aarch64-rust-artifacts:
-    symbol: Android-aarch64r
-    artifact: target.rust-artifacts.txt
-    new: build-android-aarch64-shippable-reproduced/opt
-    original: build-android-aarch64-shippable/opt
-
-reproducible-android-x86_64-rust-artifacts:
-    symbol: Android-x86_64r
-    artifact: target.rust-artifacts.txt
-    new: build-android-x86_64-shippable-reproduced/opt
-    original: build-android-x86_64-shippable/opt
