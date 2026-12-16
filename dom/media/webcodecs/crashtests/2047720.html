@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<!-- Crashtest for bug 2047720: VP9 frame-threaded decoder state confusion after flush. -->
+<html class="reftest-wait">
+<body>
+<script>
+const decode64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+
+// VP9 keyframe: coded 320x240, render_size 2560x1440, 8bpp YUV 4:2:0 BT.601.
+const kKeyframe  = decode64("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");
+// VP9 inter frames: ref slots [0,2,0], no reference refresh, coded 320x240.
+// Two variants with different coded content to vary frame-thread scheduling before flush.
+const kInter1    = decode64("hgBAkvABJQAAVGJSTCMfwlqlqQwZBexexYRn/UagADZHuMINlS8H0/J92+ZEuPH/RwxnXiMi3EfEAEF7NwZuRvPGE5Cafwba/LYnf5TAwIjy4Y+f35KG9ERZUHGTsWiIfGeS3zU2T6k2nn0bJ2LREgp0z8RqMRpn5NCTao39EpW18TN8fZm9r1gNr6C3yT4zyWc+ahDS+NkS9ROVvkx3G1s+/JJP+c1IeTqIAA==");
+const kInter2    = decode64("hgBAkpwIVWAACmIBuGMKGpjGgAARQFuph0gLXf1xgSdYSR+53OshpCCKoGLokRBXzQgMGYY+Zyn/9IkVGg80+G06m3MS4DV/yxLsEYpUMK5ibAHxmuVtp+rOAA==");
+const kShowExist = new Uint8Array([0x88]); // VP9 show_existing_frame marker byte
+// VP9 inter frame: same header as kInter1/kInter2 (ref slots [0,2,0], no refresh).
+const kCrafted   = decode64("hgBAkpwgQQAAC2SemAdGX0TT4AAAKEU8D+VJbS7fYXdu+RFoJDGLxnnYLpQRa/SGHqXNfRa/SB3wLEpStvECYw48VnlrDgeuF5dUls9RfqZ+uPBRq9yL1bI=");
+
+function chunk(type, data, ts) {
+  return new EncodedVideoChunk({ type, timestamp: ts * 33000, data });
+}
+
+// Varying pre-flush frame count and show_existing count sweeps frame-thread worker alignments.
+async function attempt(preFlushFrames, nShowExist) {
+  const dec = new VideoDecoder({ output(f) { f.close(); }, error() {} });
+  // A large displayAspectWidth makes the decoder decode on several frame
+  // threads, which the flush path under test needs. The thread count is capped
+  // by the number of CPUs, so a machine with too few CPUs uses a single thread.
+  dec.configure({
+    codec: "vp09.00.10.08",
+    codedWidth: 320,
+    codedHeight: 240,
+    displayAspectWidth: 2560,
+    displayAspectHeight: 240,
+    hardwareAcceleration: "prefer-software",
+  });
+  for (const [i, data] of preFlushFrames.entries()) {
+    dec.decode(chunk(i === 0 ? "key" : "delta", data, i));
+  }
+  await dec.flush();
+  const postFlushTimestamp = preFlushFrames.length;
+  for (let i = 0; i < nShowExist; i++) {
+    dec.decode(chunk(i === 0 ? "key" : "delta", kShowExist, postFlushTimestamp + i));
+  }
+  // Decode kCrafted after the post-flush frames to exercise frame-thread state reset.
+  dec.decode(chunk("delta", kCrafted, postFlushTimestamp + nShowExist));
+  await dec.flush().catch(() => {});
+}
+
+const variants = [
+  [[kKeyframe, kInter1],          1],
+  [[kKeyframe, kInter1, kInter2], 1],
+  [[kKeyframe, kInter1, kInter2], 2],
+];
+
+(async () => {
+  for (let round = 0; round < 14; round++) {
+    for (const [frames, n] of variants) {
+      await attempt(frames, n);
+    }
+  }
+  document.documentElement.removeAttribute("class");
+})().catch(e => {
+  // An attempt rejects only if the decoder fails before it reaches the flush
+  // path under test. Keep reftest-wait set, so that the test fails by timeout
+  // instead of passing.
+  dump(`${document.URL}: attempt failed: ${e}\n`);
+});
+</script>
+</body>
+</html>
