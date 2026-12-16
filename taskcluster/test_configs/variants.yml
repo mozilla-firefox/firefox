@@ -681,9 +681,9 @@ async-event-dispatching:
     merge:
         mozharness:
             extra-options:
-                - "--setpref=remote.events.async.mouse.enabled=true"
-                - "--setpref=remote.events.async.touch.enabled=true"
-                - "--setpref=remote.events.async.wheel.enabled=true"
+                - "--enable-async-input=mouse"
+                - "--enable-async-input=touch"
+                - "--enable-async-input=wheel"
 
 vertical-tabs:
     description: "{description} limited to tests identified as being applicable to also run with vertical tabs enabled"
