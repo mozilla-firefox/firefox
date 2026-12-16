@@ -126,7 +126,7 @@ async function runTest(permissionGranted, isRFP) {
       ["privacy.fingerprintingProtection", !isRFP],
       [
         "privacy.fingerprintingProtection.overrides",
-        "-AllTargets,+CanvasRandomization,+CanvasImageExtractionPrompt",
+        "-AllTargets,+CanvasRandomization",
       ],
     ],
   });
@@ -157,6 +157,20 @@ async function runTest(permissionGranted, isRFP) {
     permissionGranted
       ? is(readback, trueValue, message)
       : isnot(readback, trueValue, message);
+
+    // Randomization only flips the low two bits of color channels, unlike the
+    // placeholder RFP returns without permission.
+    if (!permissionGranted && !isRFP && method === "getImageData") {
+      const actual = readback.split(",").map(Number);
+      const expected = trueValue.split(",").map(Number);
+      ok(
+        actual.length == expected.length &&
+          actual.every((v, idx) =>
+            idx % 4 == 3 ? v == expected[idx] : Math.abs(v - expected[idx]) <= 3
+          ),
+        `${message}; only by randomization noise: ${readback}`
+      );
+    }
   }
 
   if (permissionGranted) {
