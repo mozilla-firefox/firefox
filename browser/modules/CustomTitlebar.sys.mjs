@@ -2,7 +2,56 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-class CustomTitlebarController {
+import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
+
+/**
+ * Manages whether a browser window draws its tabs in the titlebar. Each window
+ * has its own instance, which `forWindow` creates on first use.
+ */
+export class CustomTitlebar {
+  static #instances = new WeakMap();
+
+  /**
+   * Returns the window's instance, creating it on first use. Callers don't
+   * need `CustomTitlebar.init` to have run: conditions set with `allowedBy`
+   * before it are applied once it runs.
+   *
+   * @param {Window} window
+   * @returns {CustomTitlebar}
+   */
+  static forWindow(window) {
+    let instance = CustomTitlebar.#instances.get(window);
+    if (!instance) {
+      instance = new CustomTitlebar(window);
+      CustomTitlebar.#instances.set(window, instance);
+    }
+    return instance;
+  }
+
+  /**
+   * Starts following the titlebar pref and applies the window's state. The
+   * window calls this before its initial XUL layout.
+   *
+   * @param {Window} window
+   */
+  static init(window) {
+    CustomTitlebar.forWindow(window).#start();
+  }
+
+  /**
+   * Stops following the titlebar pref. The window calls this when it starts
+   * unloading.
+   *
+   * @param {Window} window
+   */
+  static uninit(window) {
+    let instance = CustomTitlebar.#instances.get(window);
+    if (instance) {
+      instance.#stop();
+      CustomTitlebar.#instances.delete(window);
+    }
+  }
+
   #window;
 
   #systemSupported = null;
@@ -20,9 +69,9 @@ class CustomTitlebarController {
     this.#window = window;
   }
 
-  init() {
+  #start() {
     this.#readPref();
-    Services.prefs.addObserver(CustomTitlebarController.#prefName, this);
+    Services.prefs.addObserver(CustomTitlebar.#prefName, this);
 
     this.#initialized = true;
     this.#update();
@@ -91,9 +140,7 @@ class CustomTitlebarController {
     ToolbarIconColor.inferFromText("customtitlebar", this.#window, allowed);
   }
 
-  uninit() {
-    Services.prefs.removeObserver(CustomTitlebarController.#prefName, this);
+  #stop() {
+    Services.prefs.removeObserver(CustomTitlebar.#prefName, this);
   }
 }
-
-var CustomTitlebar = new CustomTitlebarController(window);

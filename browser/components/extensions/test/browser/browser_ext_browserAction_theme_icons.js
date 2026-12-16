@@ -1,5 +1,9 @@
 "use strict";
 
+const { CustomTitlebar } = ChromeUtils.importESModule(
+  "moz-src:///browser/modules/CustomTitlebar.sys.mjs"
+);
+
 const LIGHT_THEME_COLORS = {
   frame: "#FFF",
   tab_background_text: "#000",
@@ -473,7 +477,7 @@ add_task(async function browseraction_theme_icons_dynamic_theme_dark_system() {
 });
 
 add_task(async function browseraction_theme_icons_vertical_tabs_titlebar() {
-  if (!CustomTitlebar.systemSupported) {
+  if (!CustomTitlebar.forWindow(window).systemSupported) {
     info("Custom titlebars are not supported");
     return;
   }

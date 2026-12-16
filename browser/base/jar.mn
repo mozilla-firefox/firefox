@@ -55,7 +55,6 @@ browser.jar:
         content/browser/browser-sitePermissionPanel.js      (content/browser-sitePermissionPanel.js)
         content/browser/browser-siteProtections.js          (content/browser-siteProtections.js)
         content/browser/browser-sync.js                     (content/browser-sync.js)
-        content/browser/browser-customtitlebar.js           (content/browser-customtitlebar.js)
         content/browser/browser-toolbarKeyNav.js            (content/browser-toolbarKeyNav.js)
         content/browser/browser-trustPanel.js               (content/browser-trustPanel.js)
         content/browser/browser-unified-extensions.js       (content/browser-unified-extensions.js)

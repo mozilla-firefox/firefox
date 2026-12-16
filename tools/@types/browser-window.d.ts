@@ -34,7 +34,6 @@ declare var openTrustedLinkIn: BrowserWindow["openTrustedLinkIn"];
 
 declare var gBrowserInit: BrowserWindow["gBrowserInit"];
 declare var BrowserCommands: BrowserWindow["BrowserCommands"];
-declare var CustomTitlebar: BrowserWindow["CustomTitlebar"];
 declare var SidebarController: BrowserWindow["SidebarController"];
 declare var gSync: BrowserWindow["gSync"];
 declare var gSharedTabWarning: BrowserWindow["gSharedTabWarning"];

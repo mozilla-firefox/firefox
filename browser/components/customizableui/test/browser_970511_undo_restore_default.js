@@ -6,6 +6,10 @@
 
 requestLongerTimeout(2);
 
+const { CustomTitlebar } = ChromeUtils.importESModule(
+  "moz-src:///browser/modules/CustomTitlebar.sys.mjs"
+);
+
 // Restoring default should reset density and automatic touch mode and show an
 // "undo" option which undoes the restoring operation.
 add_task(async function () {
@@ -122,7 +126,7 @@ add_task(async function () {
 // Bug 971626 - Restore Defaults should collapse the Title Bar
 add_task(async function () {
   {
-    const supported = CustomTitlebar.systemSupported;
+    const supported = CustomTitlebar.forWindow(window).systemSupported;
     is(typeof supported, "boolean");
     info("CustomTitlebar support: " + supported);
     if (!supported) {

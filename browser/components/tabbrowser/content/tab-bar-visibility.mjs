@@ -2,7 +2,13 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-/* global CustomTitlebar, gBrowser, gNavToolbox */
+/* global gBrowser, gNavToolbox */
+
+const lazy = {};
+
+ChromeUtils.defineESModuleGetters(lazy, {
+  CustomTitlebar: "moz-src:///browser/modules/CustomTitlebar.sys.mjs",
+});
 
 export const TabBarVisibility = {
   _initialUpdateDone: false,
@@ -30,7 +36,8 @@ export const TabBarVisibility = {
     // Picture-in-Picture. Bug 2103322 tracks enabling this for popups too.
     // It should not be the case, but if a popup window contains more than one
     // tab we re-enable titlebar customization and display tabs.
-    CustomTitlebar.allowedBy(
+    let customTitlebar = lazy.CustomTitlebar.forWindow(window);
+    customTitlebar.allowedBy(
       "non-popup",
       !(isPopup && hasSingleTab) || window.browsingContext.isDocumentPiP
     );
@@ -45,7 +52,7 @@ export const TabBarVisibility = {
     // Should the nav-bar and the toolbars underneath it look and function like
     // a titlebar? When the tabs toolbar is hidden they form the top edge of the
     // window, so they share the titlebar's background and inactive styling.
-    let isTitlebar = CustomTitlebar.enabled && hideTabsToolbar;
+    let isTitlebar = customTitlebar.enabled && hideTabsToolbar;
     for (let id of ["nav-bar", "PersonalToolbar"]) {
       document
         .getElementById(id)

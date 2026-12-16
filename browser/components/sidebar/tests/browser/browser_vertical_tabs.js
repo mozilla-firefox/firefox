@@ -12,6 +12,9 @@ const { SessionStoreTestUtils } = ChromeUtils.importESModule(
 const { NonPrivateTabs } = ChromeUtils.importESModule(
   "resource:///modules/OpenTabs.sys.mjs"
 );
+const { CustomTitlebar } = ChromeUtils.importESModule(
+  "moz-src:///browser/modules/CustomTitlebar.sys.mjs"
+);
 
 add_setup(async () => {
   await SpecialPowers.pushPrefEnv({
@@ -56,7 +59,7 @@ function getExpectedElements(win, tabstripOrientation = "horizontal") {
   if (tabstripOrientation == "horizontal") {
     selectors = ["#TabsToolbar"];
 
-    if (win.CustomTitlebar.enabled) {
+    if (CustomTitlebar.forWindow(win).enabled) {
       selectors.push("#TabsToolbar .titlebar-buttonbox-container");
       if (sizeMode == "normal") {
         selectors.push("#TabsToolbar .titlebar-spacer");
@@ -66,7 +69,7 @@ function getExpectedElements(win, tabstripOrientation = "horizontal") {
   }
 
   selectors = ["#vertical-tabs"];
-  if (win.CustomTitlebar.enabled) {
+  if (CustomTitlebar.forWindow(win).enabled) {
     selectors.push("#nav-bar .titlebar-buttonbox-container");
   }
   return selectors;

@@ -3,6 +3,9 @@
 
 "use strict";
 
+const { CustomTitlebar } = ChromeUtils.importESModule(
+  "moz-src:///browser/modules/CustomTitlebar.sys.mjs"
+);
 const { UrlbarTestUtils } = ChromeUtils.importESModule(
   "resource://testing-common/UrlbarTestUtils.sys.mjs"
 );
@@ -69,7 +72,10 @@ add_task(async function pip_ui_buttons() {
     "#document-pip-return-to-opener-button",
   ];
 
-  if (AppConstants.platform !== "macosx" && chromePiP.CustomTitlebar.enabled) {
+  if (
+    AppConstants.platform !== "macosx" &&
+    CustomTitlebar.forWindow(chromePiP).enabled
+  ) {
     // MacOS keeps the native buttons
     expectedButtons.push(".titlebar-close");
   }
@@ -95,10 +101,10 @@ add_task(async function pip_titlebar() {
     "PiP should have no tab bar"
   );
 
-  const { CustomTitlebar } = chromePiP;
+  const customTitlebar = CustomTitlebar.forWindow(chromePiP);
   const expected =
-    CustomTitlebar.systemSupported && Services.appinfo.drawInTitlebar;
-  is(expected, CustomTitlebar.enabled);
+    customTitlebar.systemSupported && Services.appinfo.drawInTitlebar;
+  is(expected, customTitlebar.enabled);
 
   if (!expected) {
     ok(true, "Configuration doesn't support a custom titlebar");

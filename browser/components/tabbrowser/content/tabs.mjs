@@ -2,10 +2,9 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-/* global BrowserCommands, CreateContainerTabMenu, CustomTitlebar,
-   DynamicShortcutTooltip, gBrowser, gClickAndHoldListenersOnElement,
-   gMultiProcessBrowser, gNavigatorBundle, gSharedTabWarning, MozElements,
-   RTL_UI */
+/* global BrowserCommands, CreateContainerTabMenu, DynamicShortcutTooltip,
+   gBrowser, gClickAndHoldListenersOnElement, gMultiProcessBrowser,
+   gNavigatorBundle, gSharedTabWarning, MozElements, RTL_UI */
 
 import { TabDragAndDrop } from "chrome://browser/content/tabbrowser/drag-and-drop.mjs";
 
@@ -24,6 +23,7 @@ const lazy = XPCOMUtils.declareLazy({
   AppConstants: "resource://gre/modules/AppConstants.sys.mjs",
   CustomizableUI:
     "moz-src:///browser/components/customizableui/CustomizableUI.sys.mjs",
+  CustomTitlebar: "moz-src:///browser/modules/CustomTitlebar.sys.mjs",
   NewTabPagePreloading:
     "moz-src:///browser/components/tabbrowser/NewTabPagePreloading.sys.mjs",
   PrivateBrowsingUtils: "resource://gre/modules/PrivateBrowsingUtils.sys.mjs",
@@ -543,7 +543,7 @@ export class MozTabbrowserTabs extends MozElements.TabsBase {
     // When the tabbar has an unified appearance with the titlebar
     // and menubar, a double-click in it should have the same behavior
     // as double-clicking the titlebar
-    if (CustomTitlebar.enabled && !this.verticalMode) {
+    if (lazy.CustomTitlebar.forWindow(window).enabled && !this.verticalMode) {
       return;
     }
 

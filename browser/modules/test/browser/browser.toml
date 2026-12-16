@@ -21,6 +21,8 @@ run-if = [
   "crashreporter",
 ]
 
+["browser_CustomTitlebar_windows.js"]
+
 ["browser_DataNotificationInfoBar_windows.js"]
 run-if = ["datareporting"]
 
