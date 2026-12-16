@@ -34,8 +34,6 @@
      which follows it a frame or two late. This works because the host, rather
      than the <browser>, is what is under the cursor. */
   cursor: none;
-  /* Let a finger move the eyedropper anywhere over the page */
-  touch-action: none;
 }
 
 .eye-dropper-root {

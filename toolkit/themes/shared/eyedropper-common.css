@@ -18,8 +18,6 @@
 
   /* Prevent interacting with the page when hovering and clicking */
   pointer-events: auto;
-  /* Let a finger drag the magnifier rather than pan the page */
-  touch-action: none;
 
   /* Offset the UI so it is centered around the pointer */
   transform: translate(calc(var(--magnifier-width) / -2), calc(var(--magnifier-height) / -2));

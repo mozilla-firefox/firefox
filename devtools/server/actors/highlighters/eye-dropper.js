@@ -149,8 +149,6 @@ class EyeDropper extends EventEmitter {
     this.#pageEventListenersAbortController = new AbortController();
     const signal = this.#pageEventListenersAbortController.signal;
     pageListenerTarget.addEventListener("mousemove", this, { signal });
-    pageListenerTarget.addEventListener("pointerdown", this, { signal });
-    pageListenerTarget.addEventListener("pointermove", this, { signal });
     pageListenerTarget.addEventListener("click", this, {
       signal,
       useCapture: true,
@@ -275,13 +273,6 @@ class EyeDropper extends EventEmitter {
 
   handleEvent(e) {
     switch (e.type) {
-      // A finger moving over the page sends no mousemove events.
-      case "pointerdown":
-      case "pointermove":
-        if (e.pointerType !== "touch") {
-          break;
-        }
-      // fall through
       case "mousemove": {
         // We might be getting an event from a child frame, so account for the offset.
         const [xOffset, yOffset] = getFrameOffsets(this.win, e.target);
