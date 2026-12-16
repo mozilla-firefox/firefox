@@ -1468,6 +1468,15 @@ class nsDisplayListBuilder {
                                              const nsRect& aDirtyRect,
                                              nsRect* aOutDirtyRect);
 
+    // ComputeVisibleRectForFrame without a display list builder.
+    // aCanUseFixedPosDisplayPort is whether a fixed-position frame in the
+    // root displayport may use the viewport (or the displayport) as its dirty
+    // rect. aTestDataManager, if non-null, receives the APZ test data.
+    static nsRect ComputeVisibleRectForFrame(
+        nsIFrame* aFrame, const nsRect& aVisibleRect, const nsRect& aDirtyRect,
+        bool aCanUseFixedPosDisplayPort, nsRect* aOutDirtyRect,
+        layers::WebRenderLayerManager* aTestDataManager);
+
     nsRect GetVisibleRectForFrame(nsDisplayListBuilder* aBuilder,
                                   nsIFrame* aFrame, nsRect* aDirtyRect) {
       return ComputeVisibleRectForFrame(aBuilder, aFrame, mVisibleRect,

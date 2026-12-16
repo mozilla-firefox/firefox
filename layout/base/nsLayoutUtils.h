@@ -517,6 +517,8 @@ class nsLayoutUtils {
       const nsIFrame* aAncestorFrame, const nsIFrame* aFrame,
       const nsIFrame* aCommonAncestor = nullptr);
 
+  static bool IsAccessibleCaretFrame(const nsIFrame* aFrame);
+
   /**
    * Like IsProperAncestorFrame, but looks across document boundaries.
    *

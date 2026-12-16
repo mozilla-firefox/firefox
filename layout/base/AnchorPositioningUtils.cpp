@@ -1132,6 +1132,11 @@ nsIFrame* AnchorPositioningUtils::GetAnchorThatFrameScrollsWith(
   }
 #endif
 
+  if (aBuilder) {
+    return GetAnchorThatFrameScrollsWith(
+        aFrame, aBuilder->AsyncScrollsWithAnchorHashmap());
+  }
+
   if (!StaticPrefs::apz_async_scroll_css_anchor_pos_AtStartup()) {
     return nullptr;
   }
@@ -1158,8 +1163,15 @@ nsIFrame* AnchorPositioningUtils::GetAnchorThatFrameScrollsWith(
                     aFrame->GetParent(), anchor)) {
     return nullptr;
   }
-  if (!aBuilder) {
-    return anchor;
+  return anchor;
+}
+
+nsIFrame* AnchorPositioningUtils::GetAnchorThatFrameScrollsWith(
+    nsIFrame* aFrame, AsyncScrollsWithAnchorCache& aCache) {
+  nsIFrame* anchor = GetAnchorThatFrameScrollsWith(aFrame, nullptr,
+                                                   /* aSkipAsserts */ true);
+  if (!anchor) {
+    return nullptr;
   }
   // TODO for now ShouldAsyncScrollWithAnchor will return false if we are
   // compensating in only one axis and there is a scroll frame between the
@@ -1167,8 +1179,9 @@ nsIFrame* AnchorPositioningUtils::GetAnchorThatFrameScrollsWith(
   // axis so that we don't async scroll in the wrong axis because ASRs/APZ only
   // support scrolling in both axes. This is not fully spec compliant, bug
   // 1988034 tracks this.
-  return DisplayPortUtils::ShouldAsyncScrollWithAnchor(aFrame, anchor, aBuilder,
-                                                       axes)
+  return DisplayPortUtils::ShouldAsyncScrollWithAnchor(
+             aFrame, anchor, aCache,
+             aFrame->GetAnchorPosCompensatingForScroll())
              ? anchor
              : nullptr;
 }

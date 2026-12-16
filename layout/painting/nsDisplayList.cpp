@@ -700,13 +700,26 @@ nsRect nsDisplayListBuilder::OutOfFlowDisplayData::ComputeVisibleRectForFrame(
     nsDisplayListBuilder* aBuilder, nsIFrame* aFrame,
     const nsRect& aVisibleRect, const nsRect& aDirtyRect,
     nsRect* aOutDirtyRect) {
+  bool inPartialUpdate =
+      aBuilder->IsRetainingDisplayList() && aBuilder->IsPartialUpdate();
+  return ComputeVisibleRectForFrame(
+      aFrame, aVisibleRect, aDirtyRect,
+      aBuilder->IsPaintingToWindow() && !inPartialUpdate, aOutDirtyRect,
+      StaticPrefs::apz_test_logging_enabled()
+          ? aBuilder->GetWidgetLayerManager()
+          : nullptr);
+}
+
+/* static */
+nsRect nsDisplayListBuilder::OutOfFlowDisplayData::ComputeVisibleRectForFrame(
+    nsIFrame* aFrame, const nsRect& aVisibleRect, const nsRect& aDirtyRect,
+    bool aCanUseFixedPosDisplayPort, nsRect* aOutDirtyRect,
+    WebRenderLayerManager* aTestDataManager) {
   nsRect visible = aVisibleRect;
   nsRect dirtyRectRelativeToDirtyFrame = aDirtyRect;
 
-  bool inPartialUpdate =
-      aBuilder->IsRetainingDisplayList() && aBuilder->IsPartialUpdate();
   if (MOZ_LIKELY(StaticPrefs::apz_allow_zooming()) &&
-      aBuilder->IsPaintingToWindow() && !inPartialUpdate &&
+      aCanUseFixedPosDisplayPort &&
       DisplayPortUtils::IsFixedPosFrameInDisplayPort(aFrame)) {
     // Start with the entire ViewportFrame's rect.
     MOZ_ASSERT(aFrame->GetParent()->IsViewportFrame());
@@ -744,11 +757,10 @@ nsRect nsDisplayListBuilder::OutOfFlowDisplayData::ComputeVisibleRectForFrame(
                  "that the displayport exists!");
     }
     visible = dirtyRectRelativeToDirtyFrame;
-    if (StaticPrefs::apz_test_logging_enabled() &&
+    if (aTestDataManager && StaticPrefs::apz_test_logging_enabled() &&
         presShell->GetDocument()->IsContentDocument()) {
-      nsLayoutUtils::LogAdditionalTestData(
-          aBuilder, "fixedPosDisplayport",
-          ToString(CSSSize::FromAppUnits(visible)));
+      aTestDataManager->LogAdditionalTestData(
+          "fixedPosDisplayport", ToString(CSSSize::FromAppUnits(visible)));
     }
   }
 
@@ -1575,16 +1587,8 @@ void nsDisplayListBuilder::MarkFramesForDisplayList(
   bool markedFrames = false;
   for (nsIFrame* e : aFrames) {
     // Skip the AccessibleCaret frame when building no caret.
-    if (!IsBuildingCaret()) {
-      nsIContent* content = e->GetContent();
-      if (content && content->IsInNativeAnonymousSubtree() &&
-          content->IsElement()) {
-        const nsAttrValue* classes = content->AsElement()->GetClasses();
-        if (classes &&
-            classes->Contains(nsGkAtoms::mozAccessiblecaret, eCaseMatters)) {
-          continue;
-        }
-      }
+    if (!IsBuildingCaret() && nsLayoutUtils::IsAccessibleCaretFrame(e)) {
+      continue;
     }
     if (MarkOutOfFlowFrameForDisplay(aDirtyFrame, e, visibleRect, dirtyRect)) {
       markedFrames = true;

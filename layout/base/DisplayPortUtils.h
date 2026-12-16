@@ -8,6 +8,7 @@
 #include <cstdint>
 #include <iosfwd>
 
+#include "AnchorPositioningUtils.h"
 #include "Units.h"
 #include "nsDisplayList.h"
 #include "nsRect.h"
@@ -417,9 +418,10 @@ class DisplayPortUtils {
    * aFrame is an absolutely positioned frame that is anchor positioned and
    * compensates for scroll in at least one axis.
    */
-  static bool ShouldAsyncScrollWithAnchor(nsIFrame* aFrame, nsIFrame* aAnchor,
-                                          nsDisplayListBuilder* aBuilder,
-                                          PhysicalAxes aAxes);
+  static bool ShouldAsyncScrollWithAnchor(
+      nsIFrame* aFrame, nsIFrame* aAnchor,
+      AnchorPositioningUtils::AsyncScrollsWithAnchorCache& aCache,
+      PhysicalAxes aAxes);
 };
 
 }  // namespace mozilla
