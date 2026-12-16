@@ -70,7 +70,7 @@ use selectors::matching::{ElementSelectorFlags, MatchingContext};
 use selectors::sink::Push;
 use selectors::{Element, OpaqueElement};
 use servo_arc::{Arc, ArcBorrow};
-use std::cell::Cell;
+use std::cell::{Cell, UnsafeCell};
 use std::hash::{Hash, Hasher};
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::{fmt, mem, ptr};
@@ -93,6 +93,80 @@ fn elements_with_id<'a, 'le>(
         }
 
         mem::transmute(elements)
+    }
+}
+
+static mut DEFERRED_ELEMENT_DATA: UnsafeCell<Vec<Box<ElementDataWrapper>>> =
+    UnsafeCell::new(Vec::new());
+
+/// Upper bound on the amount of element data waiting to be dropped. Past it,
+/// element data is dropped right away.
+const MAX_DEFERRED_ELEMENT_DATA: usize = 20000;
+
+/// Whether the current thread is the main thread.
+#[inline]
+pub fn is_main_thread() -> bool {
+    unsafe { bindings::Gecko_IsMainThread() }
+}
+
+#[inline]
+fn schedule_deferred_data_drop() -> bool {
+    unsafe {
+        bindings::Gecko_ScheduleIdle(Some(drop_deferred_element_data), 1000 /* ms */)
+    }
+}
+
+/// Queues element data detached from its element so that it gets dropped by
+/// drop_deferred_element_data() when the main thread is idle, rather than now.
+/// What doesn't fit in the queue is dropped right away.
+///
+/// # Safety
+///
+/// Must be called on the main thread.
+pub unsafe fn defer_element_data_drop<I>(data: I)
+where
+    I: IntoIterator<Item = Box<ElementDataWrapper>>,
+    I::IntoIter: ExactSizeIterator,
+{
+    debug_assert!(is_main_thread());
+    let mut data = data.into_iter();
+    if data.len() == 0 {
+        return;
+    }
+
+    // As narrow of a static borrow as it can get.
+    // Ideally we'd use something like [1] but that's not stable yet.
+    //
+    // [1]: https://doc.rust-lang.org/edition-guide/rust-2024/static-mut-references.html#unsafecell-with-sync
+    #[allow(static_mut_refs)]
+    {
+        let deferred = unsafe { DEFERRED_ELEMENT_DATA.get_mut() };
+        if !deferred.is_empty() || schedule_deferred_data_drop() {
+            let room = MAX_DEFERRED_ELEMENT_DATA.saturating_sub(deferred.len());
+            deferred.extend(data.by_ref().take(room));
+        }
+    }
+
+    // Whatever didn't fit gets dropped here, with `data`.
+}
+
+/// Drops the element data queued by defer_element_data_drop().
+pub extern "C" fn drop_deferred_element_data() {
+    debug_assert!(is_main_thread());
+    // Similarly, as narrow of a borrow as it can get.
+    #[allow(static_mut_refs)]
+    let old = unsafe { mem::take(DEFERRED_ELEMENT_DATA.get_mut()) };
+
+    let mut roots_to_gc = crate::FxHashSet::default();
+    for data in old {
+        let root = data.borrow().styles.primary().rules().root();
+        roots_to_gc.insert(root);
+        drop(data);
+    }
+    for root in roots_to_gc {
+        unsafe {
+            root.maybe_gc();
+        }
     }
 }
 
@@ -1435,6 +1509,15 @@ impl<'le> TElement for GeckoElement<'le> {
 
     unsafe fn clear_data(&self) {
         drop(unsafe { self.take_data() });
+    }
+
+    unsafe fn clear_data_into(&self, detached: &mut Vec<Box<ElementDataWrapper>>) {
+        // What wouldn't fit in the queue is dropped by the thread that detached
+        // it, rather than serially on the main thread after the traversal.
+        if detached.len() >= MAX_DEFERRED_ELEMENT_DATA {
+            return unsafe { self.clear_data() };
+        }
+        detached.extend(unsafe { self.take_data() });
     }
 
     #[inline]

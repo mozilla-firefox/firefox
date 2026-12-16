@@ -11,7 +11,7 @@ use crate::applicable_declarations::ApplicableDeclarationBlock;
 #[cfg(feature = "gecko")]
 use crate::context::UpdateAnimationsTasks;
 use crate::context::{SharedStyleContext, TreeCountingCaches};
-use crate::data::{ElementData, ElementDataMut, ElementDataRef};
+use crate::data::{ElementData, ElementDataMut, ElementDataRef, ElementDataWrapper};
 use crate::device::Device;
 use crate::properties::{AnimationDeclarations, ComputedValues, PropertyDeclarationBlock};
 use crate::selector_map::PrecomputedHashMap;
@@ -703,6 +703,13 @@ pub trait TElement:
     ///
     /// Unsafe following the same reasoning as ensure_data.
     unsafe fn clear_data(&self);
+
+    /// Like `clear_data`, but implementations may move the detached data into
+    /// `detached` instead of dropping it, so that the caller decides when it
+    /// gets destroyed.
+    unsafe fn clear_data_into(&self, _detached: &mut Vec<Box<ElementDataWrapper>>) {
+        unsafe { self.clear_data() }
+    }
 
     /// Whether there is an ElementData container.
     fn has_data(&self) -> bool;

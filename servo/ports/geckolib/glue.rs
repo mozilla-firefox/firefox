@@ -20,7 +20,6 @@ use selectors::parser::PseudoElement as PseudoElementTrait;
 use selectors::{Element, OpaqueElement};
 use servo_arc::{Arc, ArcBorrow};
 use smallvec::SmallVec;
-use std::cell::UnsafeCell;
 use std::collections::{BTreeSet, HashSet};
 use std::fmt::Write;
 use std::iter;
@@ -57,7 +56,8 @@ use style::gecko::selector_parser::{NonTSPseudoClass, PseudoElement};
 use style::gecko::snapshot_helpers::classes_changed;
 use style::gecko::traversal::RecalcStyleOnly;
 use style::gecko::wrapper::{
-    GeckoElement, GeckoNode, slow_selector_flags_from_node_selector_flags,
+    GeckoElement, GeckoNode, defer_element_data_drop, drop_deferred_element_data, is_main_thread,
+    slow_selector_flags_from_node_selector_flags,
 };
 use style::gecko_bindings::bindings::{
     self, AnchorPosOffsetResolutionParams, AnchorPosResolutionParams, CallerType,
@@ -234,7 +234,7 @@ pub unsafe extern "C" fn Servo_Initialize(
 
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn Servo_Shutdown() {
-    drop_deferred_data();
+    drop_deferred_element_data();
     unsafe {
         DUMMY_URL_DATA = ptr::null_mut();
         DUMMY_CHROME_URL_DATA = ptr::null_mut();
@@ -253,11 +253,6 @@ unsafe fn dummy_chrome_url_data() -> &'static UrlExtraData {
     unsafe {
         UrlExtraData::from_ptr_ref(std::ptr::addr_of!(DUMMY_CHROME_URL_DATA).as_ref().unwrap())
     }
-}
-
-#[allow(dead_code)]
-fn is_main_thread() -> bool {
-    unsafe { bindings::Gecko_IsMainThread() }
 }
 
 #[allow(dead_code)]
@@ -1462,65 +1457,12 @@ pub extern "C" fn Servo_Property_IsDiscreteAnimatable(property: NonCustomCSSProp
     }
 }
 
-static mut DEFERRED_ELEMENT_DATA: UnsafeCell<Vec<Box<data::ElementDataWrapper>>> =
-    UnsafeCell::new(Vec::new());
-
-/// Upper bound on the amount of element data waiting to be dropped. Past it,
-/// element data is dropped synchronously.
-const MAX_DEFERRED_ELEMENT_DATA: usize = 20000;
-
-#[inline]
-fn schedule_deferred_data_drop() -> bool {
-    unsafe {
-        bindings::Gecko_ScheduleIdle(Some(drop_deferred_data), 1000 /* ms */)
-    }
-}
-
-/// Clears the element's style data, potentially deferred until drop_deferred_data() runs.
+/// Clears the element's style data, potentially deferring its destruction
+/// until drop_deferred_element_data() runs.
 #[unsafe(no_mangle)]
 pub extern "C" fn Servo_Element_ClearData(element: &RawGeckoElement) {
     debug_assert!(is_main_thread());
-    let Some(data) = (unsafe { GeckoElement(element).take_data() }) else {
-        return;
-    };
-
-    // As narrow of a static borrow as a it can get.
-    // Ideally we'd use something like [1] but that's not stable yet.
-    //
-    // [1]: https://doc.rust-lang.org/edition-guide/rust-2024/static-mut-references.html#unsafecell-with-sync
-    #[allow(static_mut_refs)]
-    {
-        let deferred = unsafe { DEFERRED_ELEMENT_DATA.get_mut() };
-        if deferred.is_empty() && !schedule_deferred_data_drop() {
-            return;
-        }
-        if deferred.len() < MAX_DEFERRED_ELEMENT_DATA {
-            deferred.push(data);
-            return;
-        }
-    }
-
-    drop_deferred_data();
-}
-
-/// Drops the element data detached by Servo_Element_ClearData.
-extern "C" fn drop_deferred_data() {
-    debug_assert!(is_main_thread());
-    // Similarly, as narrow of a borrow as it can get.
-    #[allow(static_mut_refs)]
-    let old = unsafe { std::mem::take(DEFERRED_ELEMENT_DATA.get_mut()) };
-
-    let mut roots_to_gc = HashSet::new();
-    for data in old {
-        let root = data.borrow().styles.primary().rules().root();
-        roots_to_gc.insert(root);
-        drop(data);
-    }
-    for root in roots_to_gc {
-        unsafe {
-            root.maybe_gc();
-        }
-    }
+    unsafe { defer_element_data_drop(GeckoElement(element).take_data()) };
 }
 
 #[unsafe(no_mangle)]

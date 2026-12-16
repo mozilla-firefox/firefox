@@ -9,7 +9,7 @@ use crate::FxHashMap;
 use crate::animation::DocumentAnimationSet;
 use crate::bloom::StyleBloom;
 use crate::computed_value_flags::ComputedValueFlags;
-use crate::data::{EagerPseudoStyles, ElementData};
+use crate::data::{EagerPseudoStyles, ElementData, ElementDataWrapper};
 use crate::derives::*;
 use crate::dom::{ElementContext, SendElement, TElement};
 #[cfg(feature = "gecko")]
@@ -661,6 +661,9 @@ pub struct ThreadLocalStyleContext<E: TElement> {
     pub selector_caches: SelectorCaches,
     /// Caches for speeding up tree-counting function evaluations.
     pub tree_counting_caches: TreeCountingCaches,
+    /// Style data detached from the descendants of elements that became
+    /// display: none. The traversal driver decides when it gets dropped.
+    pub detached_element_data: Vec<Box<ElementDataWrapper>>,
 }
 
 impl<E: TElement> Default for ThreadLocalStyleContext<E> {
@@ -684,6 +687,7 @@ impl<E: TElement> ThreadLocalStyleContext<E> {
             ),
             selector_caches: SelectorCaches::default(),
             tree_counting_caches: TreeCountingCaches::default(),
+            detached_element_data: Vec::new(),
         }
     }
 }

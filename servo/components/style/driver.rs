@@ -168,6 +168,13 @@ where
     for slot in scoped_tls.slots() {
         if let Some(cx) = slot.get_mut() {
             tasks.append(&mut cx.tasks);
+            // The Gecko traversal is driven from the main thread.
+            #[cfg(feature = "gecko")]
+            unsafe {
+                crate::gecko::wrapper::defer_element_data_drop(std::mem::take(
+                    &mut cx.detached_element_data,
+                ));
+            }
         }
     }
     drop(scoped_tls);
