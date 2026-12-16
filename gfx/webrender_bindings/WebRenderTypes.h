@@ -102,22 +102,23 @@ inline OpacityType ToOpacityType(gfx::SurfaceFormat aFormat) {
                                 : OpacityType::HasAlphaChannel;
 }
 
-inline gfx::SurfaceFormat ImageFormatToSurfaceFormat(ImageFormat aFormat) {
+inline Maybe<gfx::SurfaceFormat> ImageFormatToSurfaceFormat(
+    ImageFormat aFormat) {
   switch (aFormat) {
     case ImageFormat::RGBA8:
-      return gfx::SurfaceFormat::R8G8B8A8;
+      return Some(gfx::SurfaceFormat::R8G8B8A8);
     case ImageFormat::BGRA8:
-      return gfx::SurfaceFormat::B8G8R8A8;
+      return Some(gfx::SurfaceFormat::B8G8R8A8);
     case ImageFormat::R8:
-      return gfx::SurfaceFormat::A8;
+      return Some(gfx::SurfaceFormat::A8);
     case ImageFormat::R16:
-      return gfx::SurfaceFormat::A16;
+      return Some(gfx::SurfaceFormat::A16);
     case ImageFormat::RG8:
-      return gfx::SurfaceFormat::R8G8;
+      return Some(gfx::SurfaceFormat::R8G8);
     case ImageFormat::RG16:
-      return gfx::SurfaceFormat::R16G16;
+      return Some(gfx::SurfaceFormat::R16G16);
     default:
-      return gfx::SurfaceFormat::UNKNOWN;
+      return Nothing();
   }
 }
 
