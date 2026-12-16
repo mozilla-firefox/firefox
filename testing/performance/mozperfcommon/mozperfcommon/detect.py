@@ -4,11 +4,16 @@
 
 import logging
 from datetime import datetime, timedelta, timezone
+from urllib.parse import urlencode
 
 import requests
 
 from .comparisons import DEFAULT_COMPARISON, DEFAULT_THRESHOLD, Comparisons
-from .expected_changes import find_expected_change, load_expected_changes
+from .expected_changes import (
+    EXPECTED_CHANGES_RELPATH,
+    find_expected_change,
+    load_expected_changes,
+)
 from .perfherder import DEFAULT_REPOSITORY, PerfherderClient, PushNotFoundError
 from .utils import get_ci_revision, get_framework_id, signature_key
 
@@ -18,7 +23,42 @@ DEFAULT_PUSH_LIMIT = None
 # Minimum number of new values a suite or subtest needs to be compared
 NEW_MIN_NUMS = 2
 
+PERFCOMPARE_URL = "https://perf.compare/compare-results"
+
+DOCS_URL = "https://source.firefox.dev/docs/testing/perfdocs"
+
 LOG = logging.getLogger(__name__)
+
+
+def regression_help(intro, comparison_steps=()):
+    """Return what a developer should do about the regressions that failed a
+    task. Follows the regression bugs filed for the Perfherder alerts.
+
+    :param intro: Sentence on what the results regressed against.
+    :param comparison_steps: Lines of the action guide on where the comparison
+        of the results is found, e.g. a PerfCompare link.
+    """
+    return "\n".join([
+        intro,
+        "",
+        "Support & Actionable Steps",
+        "",
+        "For questions, you can find help on Slack (#perf-help, "
+        "https://mozilla.enterprise.slack.com/archives/C03U19JCSFQ) or Matrix "
+        "(#perftest, https://matrix.to/#/#perftest:mozilla.org).",
+        "",
+        "Action guide details:",
+        "- See the guide to handling regression bugs for investigation steps: "
+        f"{DOCS_URL}/perftest-in-a-nutshell.html#help-i-have-a-regression-what-do-i-do",
+        *comparison_steps,
+        "- Tests on Try: Run the tests with and without your patch using "
+        f"`./mach try perf`: {DOCS_URL}/mach-try-perf.html",
+        "- Profiling jobs: Trigger jobs from the Treeherder job view: "
+        f"{DOCS_URL}/perftest-in-a-nutshell.html#using-the-firefox-profiler",
+        "- Expected regressions: If the regression is expected or was accepted, "
+        f"add an entry for it to {EXPECTED_CHANGES_RELPATH.as_posix()} in the "
+        f"patch causing it: {DOCS_URL}/mozperfcommon.html#expected-changes",
+    ])
 
 
 def should_alert(suite, subtest=None):
@@ -46,8 +86,9 @@ class XtremeRegressionError(Exception):
     """Raised by test harnesses when :meth:`XtremeRegression.detect` detected
     extreme changes.
 
-    First line provides the number of regressions and the top 3 by percentage, and
-    the rest of the lines provide more details on all the regressions.
+    First line provides the number of regressions and the top 3 by percentage, the
+    next lines provide more details on all the regressions, and the rest explains
+    what to do about them, with the PerfCompare link of the task.
 
     :param detections: The results of :meth:`XtremeRegression.detect` that
         are extreme, e.g. those with ``exceeds_variance`` set.
@@ -92,11 +133,23 @@ class XtremeRegressionError(Exception):
             top_line_option
             for _, top_line_option in sorted(top_line_options, reverse=True)[:3]
         ]
+        comparison_steps = []
+        if self.detections and self.detections[0].get("perfcompare_url"):
+            comparison_steps.append(
+                "- Check the PerfCompare results against the previous push that "
+                f"ran the tests: {self.detections[0]['perfcompare_url']}"
+            )
         super().__init__(
             "\n".join([
                 f"{len(self.detections)} extreme regression(s) detected, top "
                 f"{len(top_metrics)}: " + ", ".join(top_metrics),
                 *details,
+                "",
+                regression_help(
+                    "These results are extremely different from the recent "
+                    "history of these tests in Perfherder.",
+                    comparison_steps,
+                ),
             ])
         )
 
@@ -193,6 +246,9 @@ class XtremeRegression:
                             "firefox",
                         ),
                         "expected_change": None,  # Bug of the expected change
+                        # Comparison with the previous push that ran the
+                        # test in PerfCompare, None without one or a revision
+                        "perfcompare_url": "https://perf.compare/...",
                         # Fields returned by the comparison.
                         "new_mean": 53.26,
                         "historical_mean": 35.73,
@@ -253,7 +309,9 @@ class XtremeRegression:
 
             history = self._get_suite_history(suite, subtests)
             for test_key, test in tests:
-                historical_values, signature_id = history.get(test_key, ([], None))
+                historical_values, signature_id, base_revision = history.get(
+                    test_key, ([], None, None)
+                )
                 results.append(
                     self._compare_test(
                         test_key,
@@ -262,6 +320,7 @@ class XtremeRegression:
                         signature_id,
                         compare,
                         threshold,
+                        base_revision,
                     )
                 )
 
@@ -286,6 +345,7 @@ class XtremeRegression:
         signature_id,
         compare,
         threshold,
+        base_revision,
     ):
         """Runs the comparison between two groups (including checking if it's expected.)"""
         suite_name, test_name, _, _ = test_key
@@ -317,8 +377,24 @@ class XtremeRegression:
             "signature_id": signature_id,
             "signature_key": test_key,
             "expected_change": expected_change["bug"] if expected_change else None,
+            "perfcompare_url": self._get_perfcompare_url(base_revision),
             **results,
         }
+
+    def _get_perfcompare_url(self, base_revision):
+        """Return the PerfCompare link comparing the revision with
+        `base_revision`, the previous push of the repository that ran the test.
+        None without either of them.
+        """
+        if not self.revision or not base_revision:
+            return None
+        return f"{PERFCOMPARE_URL}?" + urlencode({
+            "baseRev": base_revision,
+            "baseRepo": self.client.repository,
+            "newRev": self.revision,
+            "newRepo": self.revision_repository or self.client.repository,
+            "framework": self._framework_id,
+        })
 
     def _get_signatures(self, framework_id):
         """Gets all the signatures and reformats them into a dict.
@@ -370,27 +446,30 @@ class XtremeRegression:
     def _get_signature_history(self, signature_id):
         """Return all the info needed for a comparison of a specific signature.
 
-        This handles the push limit and returns the values, and the ids of the jobs.
+        This handles the push limit and returns the values, the ids of the jobs,
+        and the revision of the latest push.
         """
         # There is at most one summary for a single signature, but perfherder returns a list
         # so we pick the first element from it.
         summaries = self._get_summaries(signature_id=signature_id, all_data=True)
         if not summaries:
-            return [], set()
+            return [], set(), None
         summary = summaries[0]
 
         pushes = sorted({
-            (point["push_timestamp"], point["push_id"]) for point in summary["data"]
+            (point["push_timestamp"], point["push_id"], point["revision"])
+            for point in summary["data"]
         })
         if self.push_limit is not None:
             pushes = pushes[-self.push_limit :]
 
-        push_ids = {push_id for _, push_id in pushes}
+        push_ids = {push_id for _, push_id, _ in pushes}
         points = [point for point in summary["data"] if point["push_id"] in push_ids]
 
         return (
             [point["value"] for point in points],
             {point["job_id"] for point in points},
+            pushes[-1][2] if pushes else None,
         )
 
     def _get_suite_history(self, suite, subtests):
@@ -400,8 +479,10 @@ class XtremeRegression:
         suite_key = self._signature_key(suite, None)
         suite_signature = self._signatures.get(suite_key)
         if suite_signature:
-            values, job_ids = self._get_signature_history(suite_signature["id"])
-            history[suite_key] = (values, suite_signature["id"])
+            values, job_ids, base_revision = self._get_signature_history(
+                suite_signature["id"]
+            )
+            history[suite_key] = (values, suite_signature["id"], base_revision)
 
             if subtests:
                 # Only pick subtest data that has the same job IDs as the suite
@@ -417,6 +498,7 @@ class XtremeRegression:
                             if job_id in job_ids
                         ],
                         summary["signature_id"],
+                        base_revision,
                     )
 
         # Subtests reported without a parent signature have their own.
@@ -425,7 +507,9 @@ class XtremeRegression:
             if key not in history:
                 signature = self._signatures.get(key)
                 if signature:
-                    values, _ = self._get_signature_history(signature["id"])
-                    history[key] = (values, signature["id"])
+                    values, _, base_revision = self._get_signature_history(
+                        signature["id"]
+                    )
+                    history[key] = (values, signature["id"], base_revision)
 
         return history

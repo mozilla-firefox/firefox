@@ -37,6 +37,7 @@ from .compare import (
     DETECT_COMPARISON_FILE,
     compare_and_report,
     get_build_info,
+    get_failure_help,
     summarize,
 )
 from .detect_mode import MODES, SequenceMode

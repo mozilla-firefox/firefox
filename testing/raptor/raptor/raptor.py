@@ -22,6 +22,7 @@ except ImportError:
     build = None
 
 from cmdline import DESKTOP_APPS, parse_args
+from detect import get_failure_help
 from logger.logger import RaptorLogger
 from manifest import get_raptor_test_list
 from mozlog import commandline
@@ -195,6 +196,8 @@ def main(args=sys.argv[1:]):
             f"{len(regressions)} measurement(s): {', '.join(regressions)}"
         )
     if raptor.results_handler.detect_failures:
+        if not args.run_local:
+            LOG.info(get_failure_help())
         os.sys.exit(1)
 
     # when running raptor locally with profiling on, use the view-gecko-profile

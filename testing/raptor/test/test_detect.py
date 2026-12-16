@@ -911,5 +911,37 @@ def test_detect_fails_without_base_results(detect_browsertime, mock_test, tmp_pa
     assert not (tmp_path / detect.DETECT_COMPARISON_FILE).exists()
 
 
+@pytest.mark.parametrize(
+    "env, link",
+    [
+        ({}, ""),
+        ({"TASK_ID": "abc", "RUN_ID": "1"}, ""),
+        (
+            {
+                "TASK_ID": "abc",
+                "RUN_ID": "1",
+                "TASKCLUSTER_ROOT_URL": "https://tc.example.com/",
+            },
+            ": https://tc.example.com/api/queue/v1/task/abc/runs/1/artifacts/"
+            "public/test_info/detect-comparison.json",
+        ),
+    ],
+)
+def test_get_failure_help(monkeypatch, env, link):
+    for name in ("TASK_ID", "RUN_ID", "TASKCLUSTER_ROOT_URL"):
+        monkeypatch.delenv(name, raising=False)
+    for name, value in env.items():
+        monkeypatch.setenv(name, value)
+
+    lines = detect.get_failure_help().splitlines()
+
+    assert "base build" in lines[0]
+    assert any(
+        line.endswith(f"in its public/test_info/detect-comparison.json artifact{link}")
+        for line in lines
+    )
+    assert "testing/performance/common/expected_changes.yml" in lines[-1]
+
+
 if __name__ == "__main__":
     mozunit.main()

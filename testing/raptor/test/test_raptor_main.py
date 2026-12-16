@@ -252,9 +252,14 @@ def test_main_exits_on_xtreme_regressions(run_main):
     r.view.assert_not_called()
 
 
-def test_main_exits_on_detect_failures(run_main):
-    """Check that main exits with code 1 when a detect mode found regressions."""
-    r = run_main(make_args(), detect_failures={"speedometer3": ["score", "total"]})
+@pytest.mark.parametrize("run_local", [True, False])
+def test_main_exits_on_detect_failures(run_main, run_local):
+    """Check that main exits with code 1 when a detect mode found regressions,
+    and tells what to do about them in CI."""
+    r = run_main(
+        make_args(run_local=run_local),
+        detect_failures={"speedometer3": ["score", "total"]},
+    )
 
     assert r.exit_code == 1
     (error,) = r.log.critical.call_args.args
@@ -262,6 +267,8 @@ def test_main_exits_on_detect_failures(run_main):
         "TEST-UNEXPECTED-FAIL | detect | speedometer3 regressed in 2 "
         "measurement(s): score, total"
     )
+    help_logged = mock.call(raptor_main.get_failure_help()) in r.log.info.mock_calls
+    assert help_logged == (not run_local)
     r.view.assert_not_called()
 
 

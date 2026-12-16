@@ -52,6 +52,9 @@ comparison:
     "count": 2400,  # Number of historical values
     "signature_id": 5257402,
     "expected_change": None,  # Bug of the matching expected change
+    # Comparison with the previous push that ran the test in PerfCompare,
+    # None without one or without a revision
+    "perfcompare_url": "https://perf.compare/compare-results?...",
     "new_mean": 53.26,
     "historical_mean": 35.73,
     "historical_stdev": 1.31,
@@ -90,13 +93,42 @@ Harnesses that want to finish their run first can collect the results and call
 the same behaviour.
 
 The first line of the error gives the number of regressions and the 3 largest
-ones by percentage, and the following lines give the details of all of them:
+ones by percentage, and the following lines give the details of all of them.
+The rest tells the developer what to do about them, like the regression bugs
+filed for the Perfherder alerts do:
 
 ```
 2 extreme regression(s) detected, top 2: speedometer3 Charts-chartjs/total (+49.06%), speedometer3 (-20.07%)
   speedometer3: difference -5.44 (-20.07%)
   speedometer3 Charts-chartjs/total: difference 17.53 (+49.06%)
+
+These results are extremely different from the recent history of these tests in Perfherder.
+
+Support & Actionable Steps
+
+For questions, you can find help on Slack (#perf-help, https://mozilla.enterprise.slack.com/archives/C03U19JCSFQ) or Matrix (#perftest, https://matrix.to/#/#perftest:mozilla.org).
+
+Action guide details:
+- See the guide to handling regression bugs for investigation steps: https://source.firefox.dev/docs/testing/perfdocs/perftest-in-a-nutshell.html#help-i-have-a-regression-what-do-i-do
+- Check the PerfCompare results against the previous push that ran the tests: https://perf.compare/compare-results?baseRev=fedcba9876543210fedcba9876543210fedcba98&baseRepo=autoland&newRev=0123456789abcdef0123456789abcdef01234567&newRepo=autoland&framework=13
+- Tests on Try: Run the tests with and without your patch using `./mach try perf`: https://source.firefox.dev/docs/testing/perfdocs/mach-try-perf.html
+- Profiling jobs: Trigger jobs from the Treeherder job view: https://source.firefox.dev/docs/testing/perfdocs/perftest-in-a-nutshell.html#using-the-firefox-profiler
+- Expected regressions: If the regression is expected or was accepted, add an entry for it to testing/performance/common/expected_changes.yml in the patch causing it: https://source.firefox.dev/docs/testing/perfdocs/mozperfcommon.html#expected-changes
 ```
+
+The PerfCompare link compares the push that was tested with the previous push
+of the repository that ran the test, i.e. the latest push of the history that
+the detection used. It is left out when there is no revision, i.e. outside of
+CI, and when the test has no history. The regressions of a task share one
+link, since its tests ran on the same previous push.
+
+Regressions that are expected can be accepted with an entry in the
+[expected changes](#expected-changes).
+
+The text that follows the regressions comes from
+{func}`~mozperfcommon.detect.regression_help`, which other checks that fail a
+task on regressions can use to give the same guidance, with their own
+introduction and comparison steps. The Raptor detect modes use it.
 
 ### Comparisons
 
@@ -189,7 +221,7 @@ and raise the failures, some may want to complete some work prior to failing
 
 ```{eval-rst}
 .. automodule:: mozperfcommon.detect
-   :members: XtremeRegression, XtremeRegressionError, should_alert
+   :members: XtremeRegression, XtremeRegressionError, regression_help, should_alert
 
 .. automodule:: mozperfcommon.comparisons
    :members: Comparisons, compare_to_mean, compare_to_median, median_absolute_deviation, UnknownComparisonError
