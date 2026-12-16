@@ -4,6 +4,7 @@
 
 UNIFIED_SOURCES += [
     "TestAppDateTimeFormat.cpp",
+    "TestEncodingToLang.cpp",
     "TestLocaleService.cpp",
     "TestLocaleServiceNegotiate.cpp",
     "TestOSPreferences.cpp",

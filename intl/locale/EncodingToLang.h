@@ -20,10 +20,14 @@ class EncodingToLang {
   // Looks up a font matching language atom by encoding.
   // The atom will be kept alive until nsLayoutStatics::Shutdown(),
   // which is why it's a raw pointer.
-  static nsAtom* Lookup(mozilla::NotNull<const mozilla::Encoding*> aEncoding);
+  // With aIgnoreLocale, encodings without a language of their own map to
+  // en-US instead of the OS locale language.
+  static nsAtom* Lookup(mozilla::NotNull<const mozilla::Encoding*> aEncoding,
+                        bool aIgnoreLocale);
 
  private:
   static nsAtom* sLangs[];
+  static nsAtom* sLangsWithoutLocale[];
   static const mozilla::NotNull<const mozilla::Encoding*>*
       kEncodingsByRoughFrequency[];
 };

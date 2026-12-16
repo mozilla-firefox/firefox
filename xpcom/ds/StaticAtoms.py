@@ -2274,6 +2274,8 @@ STATIC_ATOMS = [
     Atom("ko", "ko"),
     Atom("zh_cn", "zh-cn"),
     Atom("zh_tw", "zh-tw"),
+    # default font language under RFP
+    Atom("en_us", "en-us"),
     # additional codes used in nsUnicodeRange.cpp
     Atom("x_cyrillic", "x-cyrillic"),
     Atom("he", "he"),
