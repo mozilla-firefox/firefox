@@ -81,12 +81,8 @@ option(
 )
 @imports("os")
 def pgo_profile_path(path, pgo_use, profdata, build_env):
-    topobjdir = build_env.topobjdir
-    if topobjdir.endswith("/js/src"):
-        topobjdir = topobjdir[:-7]
-
     if not path:
-        return os.path.join(topobjdir, "instrumented", "merged.profdata")
+        return os.path.join(build_env.topobjdir, "instrumented", "merged.profdata")
     if path and not pgo_use:
         die("Pass --enable-profile-use to use --with-pgo-profile-path.")
     if path and not profdata:

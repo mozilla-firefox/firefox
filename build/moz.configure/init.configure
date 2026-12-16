@@ -401,9 +401,9 @@ def application(app):
 imply_option("--enable-project", application)
 
 
-@depends(build_environment, js_package)
-def default_project(build_env, js_package):
-    if js_package or build_env.topobjdir.endswith("/js/src"):
+@depends(js_package)
+def default_project(js_package):
+    if js_package:
         return "js"
     return "browser"
 
