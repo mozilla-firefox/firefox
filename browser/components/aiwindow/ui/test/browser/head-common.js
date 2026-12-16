@@ -30,7 +30,8 @@ ChromeUtils.defineESModuleGetters(this, {
     "moz-src:///browser/components/aiwindow/models/memories/digests/DigestConstants.sys.mjs",
   DigestManager:
     "moz-src:///browser/components/aiwindow/models/memories/digests/DigestManager.sys.mjs",
-  GET_OPEN_TABS: "moz-src:///browser/components/aiwindow/models/Tools.sys.mjs",
+  GetOpenTabsTool:
+    "moz-src:///browser/components/aiwindow/models/tools/GetOpenTabsTool.sys.mjs",
   GET_PAGE_CONTENT:
     "moz-src:///browser/components/aiwindow/models/Tools.sys.mjs",
   getModelForChoice:
@@ -1485,7 +1486,7 @@ async function triggerGetOpenTabsToolCall({
       toolCalls: [
         {
           id: callId,
-          function: { name: GET_OPEN_TABS, arguments: "{}" },
+          function: { name: GetOpenTabsTool.name, arguments: "{}" },
         },
       ],
     },
@@ -1494,7 +1495,10 @@ async function triggerGetOpenTabsToolCall({
   return TestUtils.waitForCondition(
     () =>
       conversation.messages.find(
-        m => m.role === MESSAGE_ROLE.TOOL && m.content.name === GET_OPEN_TABS
+        m =>
+          m.role === MESSAGE_ROLE.TOOL &&
+          m.content.name === GetOpenTabsTool.name &&
+          !m.content.body?.pending
       ),
     "A result for get_open_tabs should be returned in the conversation."
   );

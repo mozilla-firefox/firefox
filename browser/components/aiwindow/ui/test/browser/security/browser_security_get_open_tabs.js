@@ -65,7 +65,7 @@ describe("get_open_tabs security", () => {
     const toolMessage = await callTool(
       testWindow.engine,
       conversation,
-      GET_OPEN_TABS
+      GetOpenTabsTool.name
     );
 
     const { tabs } = toolMessage.content.body;
@@ -155,7 +155,7 @@ describe("get_open_tabs security", () => {
     const toolMessage = await callTool(
       testWindow.engine,
       conversation,
-      GET_OPEN_TABS
+      GetOpenTabsTool.name
     );
 
     Assert.deepEqual(
@@ -196,7 +196,7 @@ describe("get_open_tabs security", () => {
 
     await typeInSmartbar(sidebarBrowser, "What do I have open?");
     await submitSmartbar(sidebarBrowser);
-    await callTool(testWindow.engine, conversation, GET_OPEN_TABS);
+    await callTool(testWindow.engine, conversation, GetOpenTabsTool.name);
 
     Assert.ok(
       conversation.seenUrls.has(httpTabA.url),

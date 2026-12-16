@@ -11,7 +11,6 @@ import {
   toolFns,
   GetPageContent,
   RunSearch,
-  GET_OPEN_TABS,
   SEARCH_BROWSING_HISTORY,
   GET_PAGE_CONTENT,
   RUN_SEARCH,
@@ -179,9 +178,6 @@ export async function executeToolByName(
       });
       break;
     }
-    case GET_OPEN_TABS:
-      result = await toolFns.getOpenTabs(toolParams, conversation);
-      break;
     case SEARCH_BROWSING_HISTORY:
       result = await toolFns.searchBrowsingHistory(toolParams, conversation);
       break;

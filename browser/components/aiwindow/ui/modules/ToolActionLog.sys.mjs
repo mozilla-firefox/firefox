@@ -3,7 +3,6 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 import {
-  GET_OPEN_TABS,
   SEARCH_BROWSING_HISTORY,
   GET_PAGE_CONTENT,
   RUN_SEARCH,
@@ -76,13 +75,6 @@ const TOOL_ACTION_LOG_CONFIG = new Map([
     },
   ],
   [
-    GET_OPEN_TABS,
-    {
-      label: { l10nId: "action-log-searched-open-tabs" },
-      pendingLabel: { l10nId: "action-log-searching-tabs" },
-    },
-  ],
-  [
     SEARCH_BROWSING_HISTORY,
     {
       label: { l10nId: "action-log-searched-history" },
@@ -131,12 +123,6 @@ const TOOL_ACTION_LOG_CONFIG = new Map([
  * @type {Map<string, (body: object) => Array<ActionLogChip>>}
  */
 const TOOL_RESULT_TO_CHIPS = new Map([
-  [
-    GET_OPEN_TABS,
-    // Tool results saved in older conversations are a bare array of tabs.
-    body =>
-      urlListChips(Array.isArray(body) ? body : body?.tabs, tab => tab.title),
-  ],
   [
     SEARCH_BROWSING_HISTORY,
     body => urlListChips(body?.results, result => result.title),

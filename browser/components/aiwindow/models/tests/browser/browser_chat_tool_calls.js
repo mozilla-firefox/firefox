@@ -32,7 +32,6 @@ const { MODEL_FEATURES, SERVICE_TYPES, PURPOSES } = ChromeUtils.importESModule(
   "moz-src:///browser/components/aiwindow/models/Utils.sys.mjs"
 );
 const {
-  GET_OPEN_TABS,
   GET_PAGE_CONTENT,
   GET_USER_MEMORIES,
   GetPageContent,
@@ -43,6 +42,9 @@ const {
   toolFns,
 } = ChromeUtils.importESModule(
   "moz-src:///browser/components/aiwindow/models/Tools.sys.mjs"
+);
+const { GetOpenTabsTool } = ChromeUtils.importESModule(
+  "moz-src:///browser/components/aiwindow/models/tools/GetOpenTabsTool.sys.mjs"
 );
 
 const PAGE_TEXT =
@@ -144,7 +146,7 @@ function makeToolCall(id, name, args = "") {
 }
 
 function tabsCall() {
-  return makeToolCall("call_tabs", GET_OPEN_TABS);
+  return makeToolCall("call_tabs", GetOpenTabsTool.name);
 }
 
 function pageCall() {
@@ -511,7 +513,7 @@ add_task(async function test_blocked_tool_inside_batch() {
         Assert.deepEqual(
           getToolCallEvents(),
           [
-            [GET_OPEN_TABS, ""],
+            [GetOpenTabsTool.name, ""],
             [GET_USER_MEMORIES, "memories_disabled"],
           ].sort(),
           "Both the blocked and the executed call record a tool_call event"
@@ -2204,10 +2206,10 @@ add_task(async function test_abort_during_tool_stops_batch() {
         Services.fog.testResetFOG();
         const controller = new AbortController();
         const tabsStub = sinon
-          .stub(toolFns, "getOpenTabs")
+          .stub(GetOpenTabsTool, "execute")
           .callsFake(async () => {
             controller.abort();
-            return [];
+            return { result: [] };
           });
         const pageContentSpy = sinon.spy(GetPageContent, "getPageContent");
         try {
@@ -2274,7 +2276,7 @@ add_task(async function test_abort_during_tool_stops_batch() {
           Assert.deepEqual(
             getToolCallEvents(),
             [
-              [GET_OPEN_TABS, ""],
+              [GetOpenTabsTool.name, ""],
               ...(scenario === "single"
                 ? []
                 : [[GET_PAGE_CONTENT, scenario === "first" ? "aborted" : ""]]),

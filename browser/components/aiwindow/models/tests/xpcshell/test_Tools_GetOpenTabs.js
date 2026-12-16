@@ -8,8 +8,8 @@ const { sanitizeUntrustedContent } = ChromeUtils.importESModule(
   "moz-src:///browser/components/aiwindow/models/ChatUtils.sys.mjs"
 );
 
-const { getOpenTabs, _embeddingFunctions } = ChromeUtils.importESModule(
-  "moz-src:///browser/components/aiwindow/models/Tools.sys.mjs"
+const { GetOpenTabsTool, _embeddingFunctions } = ChromeUtils.importESModule(
+  "moz-src:///browser/components/aiwindow/models/tools/GetOpenTabsTool.sys.mjs"
 );
 
 const { sinon } = ChromeUtils.importESModule(
@@ -225,3 +225,15 @@ add_task(async function test_getOpenTabs_topic_triggers_embedding() {
     sb.restore();
   }
 });
+
+/**
+ * Runs get_open_tabs as the chat would.
+ *
+ * @param {object} params - The parameters the model passed.
+ * @param {object} conversation
+ * @returns {Promise<object>} The result returned to the model.
+ */
+async function getOpenTabs(params, conversation) {
+  const { result } = await GetOpenTabsTool.execute(params, { conversation });
+  return result;
+}

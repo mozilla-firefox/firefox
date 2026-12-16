@@ -15,6 +15,12 @@ const { Chat, executeToolByName } = ChromeUtils.importESModule(
 const { RunSearch, GetPageContent, toolFns } = ChromeUtils.importESModule(
   "moz-src:///browser/components/aiwindow/models/Tools.sys.mjs"
 );
+const { ToolBroker } = ChromeUtils.importESModule(
+  "moz-src:///browser/components/aiwindow/models/tools/ToolBroker.sys.mjs"
+);
+const { GetOpenTabsTool } = ChromeUtils.importESModule(
+  "moz-src:///browser/components/aiwindow/models/tools/GetOpenTabsTool.sys.mjs"
+);
 const { AuthProvider } = ChromeUtils.importESModule(
   "moz-src:///browser/components/aiwindow/models/AuthProvider.sys.mjs"
 );
@@ -31,6 +37,8 @@ const {
 );
 
 registerCleanupFunction(() => _clearRemoteClientForTesting());
+
+ToolBroker.init();
 
 const TEST_MODEL = "test-model";
 
@@ -89,10 +97,10 @@ function getLastAssistantResponse(conversation) {
 }
 
 add_task(async function test_Chat_real_tools_are_registered() {
-  Assert.strictEqual(
-    typeof toolFns.getOpenTabs,
-    "function",
-    "getOpenTabs should be a function"
+  Assert.equal(
+    ToolBroker.getTool("get_open_tabs"),
+    GetOpenTabsTool,
+    "get_open_tabs should be registered"
   );
   Assert.strictEqual(
     typeof toolFns.searchBrowsingHistory,
@@ -807,7 +815,7 @@ add_task(
         },
       };
 
-      sb.stub(toolFns, "getOpenTabs").resolves([]);
+      sb.stub(GetOpenTabsTool, "execute").resolves({ result: [] });
       sb.stub(AuthProvider, "getToken").resolves("mock_token");
 
       const conversation = new ChatConversation({
@@ -849,7 +857,7 @@ add_task(
         "Empty arguments string should be converted to '{}'"
       );
       Assert.ok(
-        toolFns.getOpenTabs.calledOnce,
+        GetOpenTabsTool.execute.calledOnce,
         "Tool should be called once by the tool call"
       );
       Assert.deepEqual(

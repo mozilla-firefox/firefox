@@ -20,7 +20,8 @@ ChromeUtils.defineESModuleGetters(lazy, {
   newChatConversation: "resource://testing-common/AIWindowTestUtils.sys.mjs",
   Sqlite: "resource://gre/modules/Sqlite.sys.mjs",
   GENERATE_AITAB: "moz-src:///browser/components/aiwindow/models/Tools.sys.mjs",
-  GET_OPEN_TABS: "moz-src:///browser/components/aiwindow/models/Tools.sys.mjs",
+  GetOpenTabsTool:
+    "moz-src:///browser/components/aiwindow/models/tools/GetOpenTabsTool.sys.mjs",
   GetPageContent: "moz-src:///browser/components/aiwindow/models/Tools.sys.mjs",
   UrlTokenizer:
     "moz-src:///browser/components/aiwindow/ui/modules/UrlTokenizer.sys.mjs",
@@ -356,7 +357,7 @@ add_task(async function test_open_tabs_flow_supplies_the_url() {
       const {
         body: { tabs },
       } = await callTool(mockEngine, conversation, {
-        toolName: lazy.GET_OPEN_TABS,
+        toolName: lazy.GetOpenTabsTool.name,
         toolParams: {},
       });
       const urls = tabs.map(entry => entry.url);

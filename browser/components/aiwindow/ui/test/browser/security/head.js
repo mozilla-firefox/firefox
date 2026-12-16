@@ -94,7 +94,8 @@ async function callTool(
         message =>
           message.role === MESSAGE_ROLE.TOOL &&
           message.content?.tool_call_id === id &&
-          message.content.name === toolName
+          message.content.name === toolName &&
+          !message.content.body?.pending
       ),
     `A tool result for ${toolName} should be added to the conversation.`
   );

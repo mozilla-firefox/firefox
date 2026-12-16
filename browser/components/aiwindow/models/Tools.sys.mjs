@@ -32,12 +32,6 @@ import {
 } from "moz-src:///browser/components/aiwindow/models/ChatUtils.sys.mjs";
 import { isAllowedURLProtocol } from "moz-src:///browser/components/aiwindow/models/SecurityProperties.sys.mjs";
 
-import {
-  CountVectorizer,
-  cosSim,
-} from "chrome://global/content/ml/NLPUtils.sys.mjs";
-import { embeddingsGeneratorFactory } from "chrome://global/content/ml/EmbeddingsGenerator.sys.mjs";
-import { SmartTabGroupingManager } from "moz-src:///browser/components/tabbrowser/SmartTabGrouping.sys.mjs";
 import { UI_TYPES } from "moz-src:///browser/components/aiwindow/ui/modules/ToolUI.sys.mjs";
 import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
 
@@ -57,7 +51,6 @@ const lazy = XPCOMUtils.declareLazy({
   MemoriesManager:
     "moz-src:///browser/components/aiwindow/models/memories/MemoriesManager.sys.mjs",
   AIStorage: "moz-src:///toolkit/components/ai/AIStorage.sys.mjs",
-  PrivateBrowsingUtils: "resource://gre/modules/PrivateBrowsingUtils.sys.mjs",
   SessionStore:
     "moz-src:///browser/components/sessionstore/SessionStore.sys.mjs",
   ToolUITelemetry:
@@ -82,44 +75,8 @@ const lazy = XPCOMUtils.declareLazy({
 // of exfiltration for private data. While most users only have a few tabs open at a time,
 // some users can have thousands of tabs open at once.
 export const MAX_TABS = 30;
-// Max number of tabs to rank by semantic similarity to topic (safeguard to avoid embedding hundreds of tabs)
-export const MAX_RANK_TABS = 5 * MAX_TABS;
 // Max number of tabs the mentioned tab groups expand to in total.
 export const MAX_TAB_GROUP_MEMBERS = MAX_TABS;
-
-const KEYWORD_WEIGHT = 0.3; // 0 = pure embedding, 1 = pure lexical
-
-const tokenizer = new CountVectorizer();
-
-let _embeddingsGenerator = null;
-function getEmbeddingsGenerator() {
-  if (!_embeddingsGenerator) {
-    _embeddingsGenerator = embeddingsGeneratorFactory.forGeneral();
-  }
-  return _embeddingsGenerator;
-}
-
-async function embedTexts(texts, options) {
-  const result = await getEmbeddingsGenerator().embedMany(texts, options);
-  return result.output || result;
-}
-
-function keywordRecall(topicTokens, titleTokens) {
-  if (topicTokens.size == 0) {
-    return 0;
-  }
-  let hits = 0;
-  for (const token of topicTokens) {
-    if (titleTokens.has(token)) {
-      hits++;
-    }
-  }
-
-  return hits / topicTokens.size;
-}
-
-// this exists only to make writing tests easier
-export const _embeddingFunctions = { embedTexts, keywordRecall };
 
 // Important! Changing or removing this value requires a security review.
 //
@@ -133,7 +90,6 @@ export const _embeddingFunctions = { embedTexts, keywordRecall };
 // through prompt injection could leak the contents of a user's entire history.
 const MAX_HISTORY_RESULTS = 15;
 
-export const GET_OPEN_TABS = "get_open_tabs";
 export const SEARCH_BROWSING_HISTORY = "search_browsing_history";
 export const GET_PAGE_CONTENT = "get_page_content";
 export const GENERATE_AITAB = "generate_page";
@@ -182,7 +138,6 @@ export function selectSearchTheWebPath() {
 }
 
 export const TOOLS = [
-  GET_OPEN_TABS,
   SEARCH_BROWSING_HISTORY,
   GET_PAGE_CONTENT,
   GET_USER_MEMORIES,
@@ -310,32 +265,6 @@ export function searchTheWebToolConfig() {
 }
 
 export const toolsConfig = [
-  {
-    type: "function",
-    function: {
-      name: GET_OPEN_TABS,
-      description:
-        `Return up to ${MAX_TABS} of the user's open tabs. ` +
-        "Default behavior is to retrieve tabs ordered by most " +
-        `recently viewed. If 'topic' is specified, ` +
-        "the tabs whose titles are most similar to the " +
-        "topic are returned instead, ordered by similarity. " +
-        "Tabs sharing a `windowId` are in the same browser window. " +
-        "`tabs` leaves out some open tabs (such as new tab and internal pages) " +
-        "and is capped, so to answer how many tabs are open use `totalTabCount` " +
-        "and the per-window `tabCount` in `windows`, never the length of `tabs`.",
-      parameters: {
-        type: "object",
-        properties: {
-          topic: {
-            type: "string",
-            description:
-              "Optional. Ranks tabs by similarity between tab metadata and this value. ",
-          },
-        },
-      },
-    },
-  },
   {
     type: "function",
     function: {
@@ -559,52 +488,6 @@ export function getTabList(amount = MAX_TABS) {
 }
 
 /**
- * Counts the open tabs in every non-private browser window, including tabs
- * getTabList never describes. Only counts leave this function, so windows whose
- * tabs are not listed expose nothing beyond their size.
- *
- * @returns {Array<WindowTabCount>}
- */
-function getWindowTabCounts() {
-  /** @type {Array<WindowTabCount>} */
-  const windows = [];
-
-  for (const win of lazy.BrowserWindowTracker.orderedWindows) {
-    if (
-      win.closed ||
-      !win.gBrowser ||
-      !win.toolbar.visible ||
-      win.document.documentElement.hasAttribute("taskbartab") ||
-      lazy.PrivateBrowsingUtils.isWindowPrivate(win)
-    ) {
-      continue;
-    }
-
-    windows.push({
-      windowId: lazy.SessionStore.getWindowId(win),
-      isSmartWindow: lazy.AIWindow.isAIWindowActive(win),
-      tabCount: win.gBrowser.nonHiddenTabs.length,
-    });
-  }
-
-  return windows;
-}
-
-/**
- * @typedef {object} WindowTabCount
- * @property {string|null} windowId - SessionStore ID of the browser window.
- * @property {boolean} isSmartWindow - Whether the window is a Smart Window.
- * @property {number} tabCount - Number of open tabs in the window.
- */
-
-/**
- * @typedef {object} OpenTabsResult
- * @property {number} totalTabCount - Open tabs across all windows in `windows`.
- * @property {Array<WindowTabCount>} windows - Tab count of each open window.
- * @property {Array<TabInfo>} tabs - Tabs described to the model.
- */
-
-/**
  * Metadata about a Tab used in chat conversations.
  *
  * @typedef {object} TabInfo
@@ -614,88 +497,6 @@ function getWindowTabCounts() {
  * @property {string|null} windowId - SessionStore ID of the browser window.
  * @property {boolean} pinned - Whether the tab is pinned.
  */
-
-/**
- * Retrieves a list of the latest open tabs from the current active browser window.
- * Tabs are sorted by most recently accessed and limited to MAX_TABS results.
- * Only includes tabs with http/https URLs.
- *
- * @param {object} toolParams
- * @param {string} [toolParams.topic] - Optional. If specified, tabs are ranked by
- *   similarity between the topic and each tab's title.
- * @param {ChatConversation} conversation
- * @returns {Promise<OpenTabsResult>}
- */
-export async function getOpenTabs({ topic = "" } = {}, conversation) {
-  // No security check needed. The security checks prevent data exfiltration,
-  // which requires external communication. This tool makes no external requests.
-
-  const startTime = ChromeUtils.now();
-
-  const tabs = getTabList(topic ? MAX_RANK_TABS : MAX_TABS);
-
-  if (topic) {
-    const rankStart = ChromeUtils.now(); // for profiling topic-based ranking
-    try {
-      const titles = tabs.map(t =>
-        SmartTabGroupingManager.preprocessText(t.title || "")
-      );
-      const [topicEmbedding, ...titleEmbeddings] =
-        await _embeddingFunctions.embedTexts([topic, ...titles], {
-          purpose: "tool-open-tabs:index-and-query",
-        });
-
-      const topicTokens = new Set(tokenizer.tokenize(topic));
-
-      const scored = tabs.map((tab, i) => {
-        // rescale cosine similarity to 0 - 1 to match keyword recall scale
-        const dense = (cosSim(topicEmbedding, titleEmbeddings[i]) + 1) / 2;
-        const titleTokens = new Set(tokenizer.tokenize(titles[i]));
-        const sparse = _embeddingFunctions.keywordRecall(
-          topicTokens,
-          titleTokens
-        );
-        return {
-          tab,
-          score: (1 - KEYWORD_WEIGHT) * dense + KEYWORD_WEIGHT * sparse,
-        };
-      });
-      scored.sort((a, b) => b.score - a.score);
-      tabs.length = 0;
-      tabs.push(...scored.map(s => s.tab));
-
-      ChromeUtils.addProfilerMarker(
-        "SmartWindow",
-        { startTime: rankStart },
-        `Tool:get_open_tabs:rank(n=${tabs.length})`
-      );
-    } catch (e) {
-      lazy.console.warn("[Tool] getOpenTabs topic embedding failed", e);
-    }
-  }
-
-  const recentTabs = tabs.slice(0, MAX_TABS);
-  const windows = getWindowTabCounts();
-
-  // Tab titles are truncated to 100 characters and therefore not expected to
-  // contain enough untrusted data for a prompt injection attack.
-  conversation.securityProperties.setPrivateData();
-  lazy.console.log("[Tool] getOpenTabs", recentTabs);
-
-  conversation.addSeenUrls(recentTabs.map(({ url }) => url));
-
-  ChromeUtils.addProfilerMarker(
-    "SmartWindow",
-    { startTime },
-    `Tool:get_open_tabs(${recentTabs.length})`
-  );
-
-  return {
-    totalTabCount: windows.reduce((sum, w) => sum + w.tabCount, 0),
-    windows,
-    tabs: recentTabs,
-  };
-}
 
 /**
  * Tool entrypoint for search_browsing_history.
@@ -1935,7 +1736,6 @@ export async function manageTabs(
 }
 
 export const toolFns = {
-  getOpenTabs,
   searchBrowsingHistory,
   getUserMemories,
   createAITab,

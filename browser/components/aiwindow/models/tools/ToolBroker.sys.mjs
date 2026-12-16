@@ -3,6 +3,7 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 import { AddMemoryTool } from "moz-src:///browser/components/aiwindow/models/tools/AddMemoryTool.sys.mjs";
+import { GetOpenTabsTool } from "moz-src:///browser/components/aiwindow/models/tools/GetOpenTabsTool.sys.mjs";
 import { GetNavigationInfoTool } from "moz-src:///browser/components/aiwindow/models/tools/GetNavigationInfoTool.sys.mjs";
 import { GetSkillTool } from "moz-src:///browser/components/aiwindow/models/tools/GetSkillTool.sys.mjs";
 import { Tool } from "moz-src:///browser/components/aiwindow/models/tools/Tool.sys.mjs";
@@ -26,6 +27,7 @@ const BUILTIN_TOOLS = [
   [GetNavigationInfoTool, [TOOL_CONTEXT.CHAT]],
   [GetSkillTool, [TOOL_CONTEXT.CHAT]],
   [AddMemoryTool, [TOOL_CONTEXT.CHAT]],
+  [GetOpenTabsTool, [TOOL_CONTEXT.CHAT]],
 ];
 
 /**

@@ -13,13 +13,15 @@ const {
 );
 
 const {
-  GET_OPEN_TABS,
   SEARCH_BROWSING_HISTORY,
   GET_USER_MEMORIES,
   SEARCH_THE_WEB,
   GENERATE_AITAB,
 } = ChromeUtils.importESModule(
   "moz-src:///browser/components/aiwindow/models/Tools.sys.mjs"
+);
+const { GetOpenTabsTool } = ChromeUtils.importESModule(
+  "moz-src:///browser/components/aiwindow/models/tools/GetOpenTabsTool.sys.mjs"
 );
 const { GetNavigationInfoTool } = ChromeUtils.importESModule(
   "moz-src:///browser/components/aiwindow/models/tools/GetNavigationInfoTool.sys.mjs"
@@ -106,7 +108,7 @@ add_task(function test_aitab_completed_update_labels() {
 add_task(function test_getActionLogConfigForTool_visible_tools() {
   Assert.withSoftAssertions(function (soft) {
     for (const toolName of [
-      GET_OPEN_TABS,
+      GetOpenTabsTool.name,
       SEARCH_BROWSING_HISTORY,
       GET_USER_MEMORIES,
       GetNavigationInfoTool.name,
@@ -190,7 +192,7 @@ add_task(
 );
 
 add_task(function test_getActionLogConfigForTool_no_link_by_default() {
-  const cfg = getActionLogConfigForTool(GET_OPEN_TABS, []);
+  const cfg = getActionLogConfigForTool(GetOpenTabsTool.name, []);
   Assert.strictEqual(cfg.link, null, "Tools without a link config return null");
 });
 
@@ -208,7 +210,7 @@ add_task(function test_getActionLogChipsForTool_get_open_tabs() {
     { url: "https://firefox.com/", title: "Firefox", lastAccessed: 2 },
   ];
 
-  const chips = getActionLogChipsForTool(GET_OPEN_TABS, body);
+  const chips = getActionLogChipsForTool(GetOpenTabsTool.name, body);
 
   Assert.withSoftAssertions(function (soft) {
     soft.equal(chips.length, 2, "One chip per tab");
@@ -231,7 +233,7 @@ add_task(function test_getActionLogChipsForTool_get_open_tabs_object_body() {
   };
 
   Assert.deepEqual(
-    getActionLogChipsForTool(GET_OPEN_TABS, body),
+    getActionLogChipsForTool(GetOpenTabsTool.name, body),
     [{ url: "https://example.com/", label: "Example" }],
     "Chips come from the tabs of an object body"
   );
@@ -239,12 +241,12 @@ add_task(function test_getActionLogChipsForTool_get_open_tabs_object_body() {
 
 add_task(function test_getActionLogChipsForTool_get_open_tabs_empty() {
   Assert.deepEqual(
-    getActionLogChipsForTool(GET_OPEN_TABS, []),
+    getActionLogChipsForTool(GetOpenTabsTool.name, []),
     [],
     "Empty body yields no chips"
   );
   Assert.deepEqual(
-    getActionLogChipsForTool(GET_OPEN_TABS, null),
+    getActionLogChipsForTool(GetOpenTabsTool.name, null),
     [],
     "Null body yields no chips"
   );
@@ -279,7 +281,7 @@ add_task(function test_getActionLogChipsForTool_unknown_tool() {
 
 add_task(function test_buildActionLogRow_label_no_args() {
   const row = buildActionLogRow(
-    GET_OPEN_TABS,
+    GetOpenTabsTool.name,
     { l10nId: "action-log-searched-open-tabs" },
     [{ url: "https://example.com/", title: "Example" }]
   );
@@ -313,7 +315,7 @@ add_task(function test_buildActionLogRow_memories_l10n_args_no_chips() {
 });
 
 add_task(function test_buildActionLogRow_string_label_fallback() {
-  const row = buildActionLogRow(GET_OPEN_TABS, "Raw label", []);
+  const row = buildActionLogRow(GetOpenTabsTool.name, "Raw label", []);
   Assert.equal(row.label, "Raw label");
   Assert.strictEqual(row.labelL10nId, undefined);
   Assert.deepEqual(row.items, []);

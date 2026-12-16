@@ -51,7 +51,7 @@ describe("get_open_tabs security", () => {
     const toolMessage = await callTool(
       testWindow.engine,
       conversation,
-      GET_OPEN_TABS
+      GetOpenTabsTool.name
     );
 
     const { tabs } = toolMessage.content.body;
