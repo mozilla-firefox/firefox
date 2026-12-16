@@ -13,13 +13,10 @@
 <script type="text/javascript">
 "use strict";
 
-add_task(async function setup() {
-  await SpecialPowers.pushPrefEnv({
-    set: [["privacy.resistFingerprinting", true]],
-  });
-});
-
-add_task(async function test_contentscript() {
+// Extension principals are exempt from the canvas placeholder and from canvas
+// randomization, so a content script reads the canvas exactly as drawn. The
+// canvas has two colors because randomization leaves uniform data alone.
+async function checkContentScriptReadsExactPixels(description) {
   function contentScript() {
     let canvas = document.createElement("canvas");
     canvas.width = canvas.height = "100";
@@ -27,9 +24,21 @@ add_task(async function test_contentscript() {
     let ctx = canvas.getContext("2d");
     ctx.fillStyle = "green";
     ctx.fillRect(0, 0, 100, 100);
-    let data = ctx.getImageData(50, 50, 1, 1);
+    ctx.fillStyle = "red";
+    ctx.fillRect(0, 0, 50, 50);
+    let data = ctx.getImageData(0, 0, 100, 100).data;
 
-    browser.test.sendMessage("data-color", data.data[1]);
+    let mismatches = 0;
+    for (let y = 0; y < 100; y++) {
+      for (let x = 0; x < 100; x++) {
+        let expected = x < 50 && y < 50 ? [255, 0, 0, 255] : [0, 128, 0, 255];
+        let i = (y * 100 + x) * 4;
+        if (expected.some((v, c) => data[i + c] != v)) {
+          mismatches++;
+        }
+      }
+    }
+    browser.test.sendMessage("mismatches", mismatches);
   }
 
   let extensionData = {
@@ -53,11 +62,34 @@ add_task(async function test_contentscript() {
 
   await extension.startup();
   let win = window.open(url);
-  let color = await extension.awaitMessage("data-color");
-  const expected = 128;
-  is(color, expected, "Got correct pixel data for green");
+  let mismatches = await extension.awaitMessage("mismatches");
+  is(mismatches, 0, `Got the exact pixel data ${description}`);
   win.close();
   await extension.unload();
+}
+
+add_task(async function test_contentscript_rfp() {
+  await SpecialPowers.pushPrefEnv({
+    set: [["privacy.resistFingerprinting", true]],
+  });
+  await checkContentScriptReadsExactPixels("under resistFingerprinting");
+  await SpecialPowers.popPrefEnv();
+});
+
+add_task(async function test_contentscript_canvas_randomization() {
+  await SpecialPowers.pushPrefEnv({
+    set: [
+      ["privacy.resistFingerprinting", false],
+      ["privacy.baselineFingerprintingProtection", false],
+      ["privacy.fingerprintingProtection", true],
+      [
+        "privacy.fingerprintingProtection.overrides",
+        "-AllTargets,+CanvasRandomization",
+      ],
+    ],
+  });
+  await checkContentScriptReadsExactPixels("under CanvasRandomization");
+  await SpecialPowers.popPrefEnv();
 });
 </script>
 
