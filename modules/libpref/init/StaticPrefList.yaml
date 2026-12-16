@@ -20152,7 +20152,7 @@
 # HTTP/3 client hellos.
 - name: security.tls.client_hello.send_p384_keyshare
   type: RelaxedAtomicBool
-  value: @IS_NIGHTLY_BUILD@
+  value: true
   mirror: always
   rust: true
 
