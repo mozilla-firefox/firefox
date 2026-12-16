@@ -13,18 +13,15 @@ import {
   GENERATE_AITAB,
   isAITabModification,
 } from "moz-src:///browser/components/aiwindow/models/Tools.sys.mjs";
+import { ToolBroker } from "moz-src:///browser/components/aiwindow/models/tools/ToolBroker.sys.mjs";
+
+/**
+ * @import { ActionLogChip, ActionLogConfig, ActionLogLabel } from "moz-src:///browser/components/aiwindow/models/tools/Tool.sys.mjs"
+ */
 
 export const ACTION_LOG_UI_TYPE = "action-log";
 
 const EMPTY_ROWS = Object.freeze([]);
-
-/**
- * A localized label shown on an action log entry
- *
- * @typedef {object} ActionLogLabel
- * @property {string} l10nId - Fluent message id for the label text
- * @property {object} [l10nArgs] - optional Fluent variables (e.g. counts)
- */
 
 /**
  * A link embedded inside an action log label. Requires a matching
@@ -33,14 +30,6 @@ const EMPTY_ROWS = Object.freeze([]);
  * @typedef {object} ActionLogLabelLink
  * @property {string} l10nName - matches data-l10n-name on the rendered anchor
  * @property {string} href - URL the anchor opens
- */
-
-/**
- * A website chip shown under an action log row when the tool returns urls
- *
- * @typedef {object} ActionLogChip
- * @property {string} url - the website the chip links to
- * @property {string} label - the chip's display text (e.g. page title)
  */
 
 /**
@@ -60,7 +49,7 @@ function urlListChips(items, getLabel) {
 /**
  * UI metadata used by the action log - keyed by tool name
  *
- * @type {Map<string, { show: boolean, label: ActionLogLabel, pendingLabel: ActionLogLabel }>}
+ * @type {Map<string, ActionLogConfig>}
  */
 const TOOL_ACTION_LOG_CONFIG = new Map([
   [
@@ -179,7 +168,11 @@ function resolveSupportUrl(supportPage) {
  * @returns {{ show: boolean, label: ActionLogLabel | null, pendingLabel: ActionLogLabel | null, link: ActionLogLabelLink | null }}
  */
 export function getActionLogConfigForTool(toolName, body, args) {
-  const cfg = TOOL_ACTION_LOG_CONFIG.get(toolName);
+  const brokerTool = ToolBroker.getTool(toolName);
+  /** @type {?ActionLogConfig} */
+  const cfg = brokerTool
+    ? brokerTool.actionLog
+    : TOOL_ACTION_LOG_CONFIG.get(toolName);
   if (!cfg) {
     return { show: false, label: null, pendingLabel: null, link: null };
   }
@@ -220,7 +213,10 @@ export function getActionLogConfigForTool(toolName, body, args) {
  * @returns {Array<ActionLogChip>}
  */
 export function getActionLogChipsForTool(toolName, body, args) {
-  const adapter = TOOL_RESULT_TO_CHIPS.get(toolName);
+  const brokerTool = ToolBroker.getTool(toolName);
+  const adapter = brokerTool
+    ? brokerTool.actionLog?.chips
+    : TOOL_RESULT_TO_CHIPS.get(toolName);
   return adapter ? (adapter(body, args) ?? EMPTY_ROWS) : EMPTY_ROWS;
 }
 

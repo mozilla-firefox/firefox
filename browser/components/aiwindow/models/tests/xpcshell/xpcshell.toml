@@ -57,6 +57,8 @@ firefox-appdir = "browser"
 
 ["test_TitleGeneration.js"]
 
+["test_ToolBroker.js"]
+
 ["test_ToolDefinitions.js"]
 
 ["test_Tools_AddMemory.js"]
