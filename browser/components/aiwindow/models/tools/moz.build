@@ -7,6 +7,7 @@ with Files("**"):
 
 MOZ_SRC_FILES += [
     "GetNavigationInfoTool.sys.mjs",
+    "GetSkillTool.sys.mjs",
     "Tool.sys.mjs",
     "ToolBroker.sys.mjs",
 ]

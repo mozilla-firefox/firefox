@@ -16,7 +16,6 @@
  */
 
 import { isSmartPageURL } from "chrome://browser/content/aiwindow/modules/TrustedInternalURLs.mjs";
-import { getSkillPrompt } from "moz-src:///browser/components/aiwindow/models/PromptLoader.sys.mjs";
 import { searchBrowsingHistory as implSearchBrowsingHistory } from "moz-src:///browser/components/aiwindow/models/SearchBrowsingHistory.sys.mjs";
 import {
   manageTabsAction,
@@ -142,7 +141,6 @@ export const RUN_SEARCH = "run_search";
 export const SEARCH_THE_WEB = "search_the_web";
 export const GET_USER_MEMORIES = "get_user_memories";
 export const MANAGE_TABS = "manage_tabs";
-export const GET_SKILL = "get_skill";
 export const ADD_MEMORY = "add_memory";
 
 // Tools gated behind the "aitab" SmartWindowAvailability key. Filtered out of
@@ -192,7 +190,6 @@ export const TOOLS = [
   MANAGE_TABS,
   ADD_MEMORY,
   SEARCH_THE_WEB,
-  GET_SKILL,
   GENERATE_AITAB,
 ];
 
@@ -549,24 +546,6 @@ export const toolsConfig = [
           },
         },
         required: ["memorySummary", "containsPersonallyIdentifiableInfo"],
-      },
-    },
-  },
-  {
-    type: "function",
-    function: {
-      name: GET_SKILL,
-      description:
-        "Look up a focused instruction set ('skill') by name. Use when the user's request maps to a known specialty. The available skill names are listed in the system prompt.",
-      parameters: {
-        type: "object",
-        properties: {
-          name: {
-            type: "string",
-            description: "The name of the skill to retrieve.",
-          },
-        },
-        required: ["name"],
       },
     },
   },
@@ -1877,12 +1856,6 @@ export async function createAITab(
   };
 }
 
-// No securityProperties / trust flags: skill prompts are Remote Settings
-// content and carry the same trust level as the system prompt itself.
-export async function getSkill({ toolParams, model }) {
-  return getSkillPrompt(toolParams?.name, model);
-}
-
 /**
  * Counts open http(s) tabs across all active AI windows. Used for
  * browser_action_submit telemetry.
@@ -2040,5 +2013,4 @@ export const toolFns = {
   createAITab,
   manageTabs,
   addMemory,
-  getSkill,
 };

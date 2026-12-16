@@ -3,6 +3,7 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 import { GetNavigationInfoTool } from "moz-src:///browser/components/aiwindow/models/tools/GetNavigationInfoTool.sys.mjs";
+import { GetSkillTool } from "moz-src:///browser/components/aiwindow/models/tools/GetSkillTool.sys.mjs";
 import { Tool } from "moz-src:///browser/components/aiwindow/models/tools/Tool.sys.mjs";
 
 /**
@@ -20,7 +21,10 @@ export const TOOL_CONTEXT = Object.freeze({
  *
  * @type {Array<[Tool, Array<TOOL_CONTEXT>]>}
  */
-const BUILTIN_TOOLS = [[GetNavigationInfoTool, [TOOL_CONTEXT.CHAT]]];
+const BUILTIN_TOOLS = [
+  [GetNavigationInfoTool, [TOOL_CONTEXT.CHAT]],
+  [GetSkillTool, [TOOL_CONTEXT.CHAT]],
+];
 
 /**
  * Decides which tools each AI task gets.

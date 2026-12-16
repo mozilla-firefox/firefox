@@ -23,7 +23,6 @@ import {
   ADD_MEMORY,
   SEARCH_THE_WEB,
   searchTheWebToolConfig,
-  GET_SKILL,
 } from "moz-src:///browser/components/aiwindow/models/Tools.sys.mjs";
 import {
   beginSearchTheWebRequest,
@@ -189,12 +188,6 @@ export async function executeToolByName(
       break;
     case GET_USER_MEMORIES:
       result = await toolFns.getUserMemories(conversation);
-      break;
-    case GET_SKILL:
-      result = await toolFns.getSkill({
-        toolParams,
-        model: conversation.engine?.model,
-      });
       break;
     case MANAGE_TABS: {
       const { toolResult, uiData } = await toolFns.manageTabs(
