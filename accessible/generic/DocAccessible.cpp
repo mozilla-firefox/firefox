@@ -3120,13 +3120,20 @@ bool DocAccessible::MoveChild(LocalAccessible* aChild,
 }
 
 void DocAccessible::CacheChildrenInSubtree(LocalAccessible* aRoot,
-                                           LocalAccessible** aFocusedAcc) {
+                                           LocalAccessible** aFocusedAcc,
+                                           uint32_t* aSubtreeflags) {
   // If the accessible is focused then report a focus event after all related
   // mutation events.
   if (aFocusedAcc && !*aFocusedAcc &&
       FocusMgr()->HasDOMFocus(aRoot->GetContent())) {
     *aFocusedAcc = aRoot;
   }
+
+  uint32_t subtreeFlags = aRoot->PreprocessSubtreeCreation(
+      aSubtreeflags ? *aSubtreeflags : eSubtreeNothing);
+  uint32_t appliedPreprocessFlags =
+      aSubtreeflags ? (*aSubtreeflags ^ subtreeFlags) & subtreeFlags
+                    : subtreeFlags;
 
   if (aRoot->KidsFromDOM()) {
     TreeMutation mt(aRoot, TreeMutation::kNoEvents);
@@ -3140,9 +3147,19 @@ void DocAccessible::CacheChildrenInSubtree(LocalAccessible* aRoot,
       aRoot->AppendChild(child);
       mt.AfterInsertion(child);
 
-      CacheChildrenInSubtree(child, aFocusedAcc);
+      CacheChildrenInSubtree(child, aFocusedAcc, &subtreeFlags);
     }
     mt.Done();
+  }
+
+  // "Pop" any flags that were applied in the preprocess stage since they are
+  // only relevant to this root's subtree and we don't want that flag set for
+  // its siblings or parent.
+  subtreeFlags &= ~appliedPreprocessFlags;
+  subtreeFlags = aRoot->PostprocessSubtreeCreation(subtreeFlags);
+
+  if (aSubtreeflags) {
+    *aSubtreeflags = subtreeFlags;
   }
 
   // Fire events for ARIA elements.

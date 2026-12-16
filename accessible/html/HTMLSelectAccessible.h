@@ -204,7 +204,8 @@ class HTMLComboboxAccessible final : public AccessibleWrap {
 class HTMLComboboxListAccessible : public HTMLSelectListAccessible {
  public:
   HTMLComboboxListAccessible(nsIContent* aContent, DocAccessible* aDoc)
-      : HTMLSelectListAccessible(aContent, aDoc) {}
+      : HTMLSelectListAccessible(aContent, aDoc),
+        mRole(a11y::roles::COMBOBOX_LIST) {}
   virtual ~HTMLComboboxListAccessible() = default;
 
   // LocalAccessible
@@ -212,10 +213,15 @@ class HTMLComboboxListAccessible : public HTMLSelectListAccessible {
   virtual uint64_t NativeState() const override;
   virtual nsRect RelativeBounds(nsIFrame** aBoundingFrame) const override;
   virtual bool IsAcceptableChild(nsIContent* aEl) const override;
+  virtual uint32_t PreprocessSubtreeCreation(uint32_t aSubtreeFlags) override;
+  virtual uint32_t PostprocessSubtreeCreation(uint32_t aSubtreeFlags) override;
 
   // Widgets
   virtual bool IsActiveWidget() const override;
   virtual bool AreItemsOperable() const override;
+
+ private:
+  a11y::role mRole;
 };
 
 }  // namespace a11y

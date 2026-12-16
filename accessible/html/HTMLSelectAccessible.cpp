@@ -264,6 +264,14 @@ uint64_t HTMLSelectOptGroupAccessible::NativeInteractiveState() const {
 }
 
 bool HTMLSelectOptGroupAccessible::IsAcceptableChild(nsIContent* aEl) const {
+  if (auto* optgroup = dom::HTMLOptGroupElement::FromNode(mContent)) {
+    if (dom::HTMLSelectElement* select = optgroup->GetSelect()) {
+      if (select->IsBaseSelectAppearance()) {
+        return true;
+      }
+    }
+  }
+
   return aEl->IsCharacterData() || aEl->IsHTMLElement(nsGkAtoms::option);
 }
 
@@ -434,9 +442,7 @@ bool HTMLComboboxAccessible::IsOpen() const {
 ////////////////////////////////////////////////////////////////////////////////
 // HTMLComboboxAccessible: LocalAccessible
 
-role HTMLComboboxListAccessible::NativeRole() const {
-  return roles::COMBOBOX_LIST;
-}
+role HTMLComboboxListAccessible::NativeRole() const { return mRole; }
 
 uint64_t HTMLComboboxListAccessible::NativeState() const {
   // As a HTMLComboboxListAccessible we can have the following states:
@@ -480,7 +486,24 @@ nsRect HTMLComboboxListAccessible::RelativeBounds(
 }
 
 bool HTMLComboboxListAccessible::IsAcceptableChild(nsIContent* aEl) const {
-  return aEl->IsAnyOfHTMLElements(nsGkAtoms::option, nsGkAtoms::optgroup);
+  return true;
+}
+
+uint32_t HTMLComboboxListAccessible::PreprocessSubtreeCreation(
+    uint32_t aSubtreeFlags) {
+  return LocalAccessible::PreprocessSubtreeCreation(aSubtreeFlags) |
+         eSubtreeInSelectPicker;
+}
+
+uint32_t HTMLComboboxListAccessible::PostprocessSubtreeCreation(
+    uint32_t aSubtreeFlags) {
+  if (aSubtreeFlags & eSubtreeInvalidSelectPickerContent) {
+    mRole = roles::DIALOG;
+  }
+
+  // We consumed the flag, now unset it.
+  return LocalAccessible::PostprocessSubtreeCreation(
+      aSubtreeFlags & ~eSubtreeInvalidSelectPickerContent);
 }
 
 ////////////////////////////////////////////////////////////////////////////////

@@ -1683,6 +1683,29 @@ void LocalAccessible::ARIAGroupPosition(int32_t* aLevel, int32_t* aSetSize,
   }
 }
 
+uint32_t LocalAccessible::PreprocessSubtreeCreation(uint32_t aSubtreeFlags) {
+  return aSubtreeFlags;
+}
+
+uint32_t LocalAccessible::PostprocessSubtreeCreation(uint32_t aSubtreeFlags) {
+  if ((aSubtreeFlags &
+       (eSubtreeInSelectPicker | eSubtreeInvalidSelectPickerContent)) ==
+          eSubtreeInSelectPicker &&
+      !IsPlainContent()) {
+    // If we are in a picker subtree that has not yet been marked as invalid,
+    // and this is not a "plain" accessible, check that it conforms to a listbox
+    // model.
+    role accRole = Role();
+    if (accRole != roles::OPTION && accRole != roles::COMBOBOX_OPTION) {
+      // This accessible is not an option, add a flag to the subtree flags
+      // to tell its picker ancestor it is not a valid listbox.
+      return aSubtreeFlags | eSubtreeInvalidSelectPickerContent;
+    }
+  }
+
+  return aSubtreeFlags;
+}
+
 uint64_t LocalAccessible::ExplicitState() const {
   if (IsDefunct()) return states::DEFUNCT;
 

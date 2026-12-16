@@ -970,6 +970,34 @@ class LocalAccessible : public nsISupports, public Accessible {
                                  int32_t* aPosInSet) const override;
 
   /**
+   * Flags passed between accessibles while an a11y subtree is created. See
+   * PreprocessSubtreeCreation() and PostprocessSubtreeCreation().
+   */
+  enum SubtreeFlags : int32_t {
+    eSubtreeNothing = 0,
+    eSubtreeInSelectPicker = 1,
+    eSubtreeInvalidSelectPickerContent = 1 << 2
+  };
+
+  /**
+   Read or modify the subtree flags that are passed from a parent accessible
+   during the creation of an a11y subtree. This could be used to modify the
+   bitfield by adding a bit to signal what kind of root this is, and descendants
+   could then read the bit to know what context they are being created within.
+  */
+  virtual uint32_t PreprocessSubtreeCreation(uint32_t aSubtreeFlags);
+
+  /**
+   Read or modify the subtree flags that are passed from descendant
+   accessibles during the creation of an a11y subtree. This could be used to
+   modify the bitfield by adding a bit to signal a certain kind of descendant in
+   the subtree, and ancestors could then read that bit to know the nature of
+   their subtree. An implementor can use this to alter its instance in light
+   of the kind of descendants.
+  */
+  virtual uint32_t PostprocessSubtreeCreation(uint32_t aSubtreeFlags);
+
+  /**
    * Traverses the accessible's parent chain in search of an accessible with
    * a frame. Returns the frame when found. Includes special handling for
    * OOP iframe docs and tab documents.

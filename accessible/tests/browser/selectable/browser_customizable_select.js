@@ -130,7 +130,7 @@ addAccessibleTask(
     is(combobox.childCount, 0);
     is(combobox.value, "Selected: option1");
 
-    const expanded = waitForEvents([
+    let expanded = waitForEvents([
       stateChangeEventArgs("combobox", STATE_EXPANDED, true),
       [EVENT_REORDER, "combobox"],
     ]);
@@ -171,6 +171,34 @@ addAccessibleTask(
     EventUtils.synthesizeKey("VK_SPACE");
 
     await collapsed;
+
+    await invokeContentTask(browser, [], function () {
+      let btn = content.document.createElement("button");
+      btn.textContent = "hello";
+      btn.id = "btn";
+      content.document.querySelector("#combobox").appendChild(btn);
+    });
+
+    expanded = waitForEvents([
+      stateChangeEventArgs("combobox", STATE_EXPANDED, true),
+      [EVENT_REORDER, "combobox"],
+    ]);
+
+    combobox.doAction(0);
+
+    await expanded;
+
+    testAccessibleTree(combobox, {
+      COMBOBOX: [
+        {
+          DIALOG: [
+            { COMBOBOX_OPTION: [{ TEXT_LEAF: [] }] },
+            { COMBOBOX_OPTION: [{ TEXT_LEAF: [] }] },
+            { PUSHBUTTON: [{ TEXT_LEAF: [] }] },
+          ],
+        },
+      ],
+    });
   },
   {
     chrome: true,
