@@ -7,12 +7,14 @@
 #include "fs/FileSystemRequestHandler.h"
 #include "js/StructuredClone.h"
 #include "js/TypeDecls.h"
+#include "mozilla/BasePrincipal.h"
 #include "mozilla/ErrorResult.h"
 #include "mozilla/dom/FileSystemFileHandleBinding.h"
 #include "mozilla/dom/FileSystemHandleBinding.h"
 #include "mozilla/dom/FileSystemManager.h"
 #include "mozilla/dom/PFileSystemManager.h"
 #include "mozilla/dom/Promise.h"
+#include "nsIGlobalObject.h"
 
 namespace mozilla::dom {
 
@@ -46,23 +48,37 @@ FileSystemHandleKind FileSystemFileHandle::Kind() const {
 }
 
 already_AddRefed<Promise> FileSystemFileHandle::GetFile(ErrorResult& aError) {
+  return GetFile(/* aLive */ false, aError);
+}
+
+already_AddRefed<Promise> FileSystemFileHandle::GetLiveFile(
+    ErrorResult& aError) {
+  // The parent kills a child that asks for a live file of a content origin,
+  // so privileged code holding a content handle gets an error here instead.
+  nsIGlobalObject* global = GetParentObject();
+  nsIPrincipal* principal = global ? global->PrincipalOrNull() : nullptr;
+  if (!principal || !principal->IsSystemPrincipal()) {
+    aError.ThrowSecurityError(
+        "getLiveFile() is only available for internal use");
+    return nullptr;
+  }
+
+  return GetFile(/* aLive */ true, aError);
+}
+
+already_AddRefed<Promise> FileSystemFileHandle::GetFile(bool aLive,
+                                                        ErrorResult& aError) {
   RefPtr<Promise> promise = Promise::Create(GetParentObject(), aError);
   if (aError.Failed()) {
     return nullptr;
   }
 
-  mRequestHandler->GetFile(mManager, mMetadata, promise, aError);
+  mRequestHandler->GetFile(mManager, mMetadata, aLive, promise, aError);
   if (aError.Failed()) {
     return nullptr;
   }
 
   return promise.forget();
-}
-
-already_AddRefed<Promise> FileSystemFileHandle::GetLiveFile(
-    ErrorResult& aError) {
-  aError.ThrowNotSupportedError("getLiveFile() is not implemented yet");
-  return nullptr;
 }
 
 already_AddRefed<Promise> FileSystemFileHandle::CreateWritable(

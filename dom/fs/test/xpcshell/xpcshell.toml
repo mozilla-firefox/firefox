@@ -18,6 +18,11 @@ requesttimeoutfactor = 2  # Slow on Linux
 
 ["test_getDirectoryFailure.js"]
 
+["test_getLiveFile_contentOrigin.js"]
+
+["test_getLiveFile_worker.js"]
+prefs = ["security.storage.encryption.sqlite.enabled=false"]
+
 ["test_orphanUsageCleanup.js"]
 # The injected rows bypass usage accounting, so the quota manager must recompute
 # usage from the database instead of trusting its cache.

@@ -41,8 +41,10 @@ class FileSystemRequestHandler {
                              const FileSystemChildMetadata& aFile, bool aCreate,
                              RefPtr<Promise> aPromise, ErrorResult& aError);
 
+  // A live file is only for chrome callers. It isn't subject to snapshot state
+  // invalidation, and its stream can provide a file descriptor.
   virtual void GetFile(RefPtr<FileSystemManager>& aManager,
-                       const FileSystemEntryMetadata& aFile,
+                       const FileSystemEntryMetadata& aFile, bool aLive,
                        RefPtr<Promise> aPromise, ErrorResult& aError);
 
   virtual void GetAccessHandle(RefPtr<FileSystemManager>& aManager,

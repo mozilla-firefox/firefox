@@ -97,6 +97,9 @@ union FileSystemGetEntriesResponse
 struct FileSystemGetFileRequest
 {
   EntryId entryId;
+  // Only for chrome callers: the File isn't subject to snapshot state
+  // invalidation, and its stream can provide a file descriptor.
+  bool live;
 };
 
 /**
