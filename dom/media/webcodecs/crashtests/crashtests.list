@@ -30,3 +30,4 @@ skip-if(Android) load 2029070.html
 skip-if(Android) load 2077866.html
 skip-if(Android) pref(dom.webgpu.enabled,true) load 2089166.html
 skip-if(Android) pref(dom.media.webcodecs.enabled,true) pref(media.rdd-process.enabled,false) pref(media.allow-audio-non-utility,true) pref(media.prefer-non-ffvpx,false) load 2047720.html
+skip-if(Android||!AddressSanitizer) pref(dom.media.webcodecs.enabled,true) pref(media.rdd-process.enabled,false) pref(media.allow-audio-non-utility,true) pref(media.prefer-non-ffvpx,false) load 2047721-1.html

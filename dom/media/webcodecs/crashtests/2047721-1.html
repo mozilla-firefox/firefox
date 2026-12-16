@@ -1,0 +1,31 @@
+<!doctype html>
+<html class="reftest-wait">
+<body>
+<script src="2047721.js"></script>
+<script>
+async function attempt() {
+  const decoder = new VideoDecoder({
+    output(frame) {
+      frame.close();
+    },
+    error() {},
+  });
+  decoder.configure(config);
+
+  decoder.decode(chunk("key", 0, reinitKey));
+  decoder.decode(chunk("delta", 33333, reinitFirstInter));
+  await decoder.flush();
+
+  // Decode a truncated keyframe, then a frame that may reference stale state.
+  decoder.decode(chunk("key", 66666, reinitKey.slice(0, 12)));
+  decoder.decode(chunk("delta", 100000, reinitInter));
+  await decoder.flush().catch(() => {});
+  if (decoder.state != "closed") {
+    decoder.close();
+  }
+}
+
+runAttempts(attempt, 4);
+</script>
+</body>
+</html>
