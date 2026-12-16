@@ -7,13 +7,10 @@
 import { AuthProvider } from "moz-src:///browser/components/aiwindow/models/AuthProvider.sys.mjs";
 import {
   toolsConfig,
-  toolFns,
   GetPageContent,
   RunSearch,
   GET_PAGE_CONTENT,
   RUN_SEARCH,
-  AITAB_TOOLS,
-  GENERATE_AITAB,
   SEARCH_THE_WEB,
   searchTheWebToolConfig,
 } from "moz-src:///browser/components/aiwindow/models/Tools.sys.mjs";
@@ -30,7 +27,6 @@ import {
 
 import { expandUrlTokensInToolParams } from "moz-src:///browser/components/aiwindow/models/ChatUtils.sys.mjs";
 import { runLLMaJTelemetry } from "moz-src:///browser/components/aiwindow/models/TelemetryUtils.sys.mjs";
-import { getSmartPageName } from "chrome://browser/content/aiwindow/modules/TrustedInternalURLs.mjs";
 import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
 
 /**
@@ -189,106 +185,14 @@ export async function executeToolByName(
  * fetchWithHistory's cyclomatic complexity.
  *
  */
-const FEATURE_GATED_HANDLERS = new Map([
-  [SEARCH_THE_WEB, runSearchTheWeb],
-  [GENERATE_AITAB, runGenerateAiTab],
-]);
-
-/**
- * @typedef {object} GenerateAiTabFailure
- * @property {false} success - If the AITab was generated successfully
- * @property {string} toolResult - A tool result message
- */
-
-/**
- * @typedef {object} GenerateAiTabToolUI
- * @property {"aitab"} uiType - The ToolUI type
- * @property {{
- *  state: "choose",
- *  viewerURL: string,
- *  title: string
- * }} properties - The ToolUI update data for the AITab progress card
- */
-
-/**
- * @typedef {object} GenerateAiTabSuccess
- * @property {true} success - If the AITab was generated successfully
- * @property {{message: string, page: {slug: string}}} toolResult - The
- *   model response and the stored page's slug
- * @property {GenerateAiTabToolUI} [uiData] - Data to update the ToolUI,
- *   absent for a modification
- */
-
-/**
- * @typedef {object} GenerateAiTabResult
- * @property {boolean} success - If the AITab was generated successfully
- * @property {GenerateAiTabSuccess["toolResult"] | string} toolResult - The
- *   tool result for the model
- * @property {boolean} endsTurn - Whether the ToolUI card is the response, so
- *   the model gets no follow-up turn
- */
-
-/**
- * Tool entrypoint for generate_aitab. Attaches the AITab options
- * after the page has been generated and saved.
- *
- * @param {object} params
- * @param {string[]} [params.url_list] - List of URLs to use to generate the AITab
- * @param {string} [params.focus] - A focus string used to generate the AITab
- * @param {ChatConversation} conversation - ChatConversation that initiated AITab
- * @param {AbortSignal} [signal] - Cancels in-flight page extractions.
- * @param {any} _mode - Operation mode, unused
- * @param {string} [toolCallId] - The tool call's ID
- * @param {BrowsingContext} [browsingContext] - The chat's browsing context,
- *   used to find the selected tab of its window
- *
- * @returns {Promise<GenerateAiTabResult>} The tool response after attaching
- *   its UI data to the conversation.
- */
-async function runGenerateAiTab(
-  params,
-  conversation,
-  signal,
-  _mode,
-  toolCallId,
-  browsingContext
-) {
-  const { success, toolResult, uiData } = await toolFns.createAITab(
-    params,
-    conversation,
-    signal
-  );
-
-  if (toolCallId && uiData) {
-    conversation.addUIToolToCurrentMessage(toolCallId, uiData);
-  } else if (success) {
-    reloadSelectedSmartPage(browsingContext, toolResult.page.slug);
-  }
-
-  return { success, toolResult, endsTurn: success && !!uiData };
-}
-
-/**
- * Reloads the selected tab of the chat's window when it shows the page with
- * `slug`, so a modified page displays its new version.
- *
- * @param {BrowsingContext} [browsingContext]
- * @param {string} slug
- */
-function reloadSelectedSmartPage(browsingContext, slug) {
-  const browser = browsingContext?.topChromeWindow?.gBrowser?.selectedBrowser;
-  const url = browser?.currentURI && URL.parse(browser.currentURI.spec);
-  if (getSmartPageName(url) === slug) {
-    browser.reload();
-  }
-}
+const FEATURE_GATED_HANDLERS = new Map([[SEARCH_THE_WEB, runSearchTheWeb]]);
 
 /**
  * Slow tools that surface the action log's pending row before their handler
  * resolves (not the same as feature-gating). Pending rows use a placeholder
  * body, so tools with body-dependent labels must provide a pendingLabel.
  */
-const TOOLS_WITH_PENDING_ACTION_LOG = new Set([SEARCH_THE_WEB, GENERATE_AITAB]);
+const TOOLS_WITH_PENDING_ACTION_LOG = new Set([SEARCH_THE_WEB]);
 
 /**
  * Removes any feature-gated tools whose enable pref is currently off, so the
@@ -315,9 +219,6 @@ function filterFeatureGatedTools(tools) {
       t.function?.name === SEARCH_THE_WEB ? searchTheWebConfig : t
     );
   }
-  if (!lazy.SmartWindowAvailability.isAvailable("aitab")) {
-    filtered = filtered.filter(t => !AITAB_TOOLS.has(t.function?.name));
-  }
   return filtered;
 }
 
@@ -325,8 +226,6 @@ const lazy = XPCOMUtils.declareLazy({
   AIWindow:
     "moz-src:///browser/components/aiwindow/ui/modules/AIWindow.sys.mjs",
   SearchService: "moz-src:///toolkit/components/search/SearchService.sys.mjs",
-  SmartWindowAvailability:
-    "moz-src:///browser/components/aiwindow/ui/modules/SmartWindowAvailability.sys.mjs",
   console: () =>
     console.createInstance({
       logModule: "Conversation",
@@ -442,27 +341,6 @@ function logConversationStream(turn, action, data = null, extraText = "") {
       turn,
       action,
     });
-  }
-}
-
-/** @typedef {{modify_slug: string | undefined}} AITabToolUIArgs */
-/** @typedef {AITabToolUIArgs | undefined} ToolUIArgs */
-
-/**
- * Gets the necessary ToolUI args for a particular ToolUI
- * so it can add the args to the tool message
- *
- * @param {string} toolName
- * @param {object} toolParams
- *
- * @returns {ToolUIArgs}
- */
-function getToolUIArgs(toolName, toolParams) {
-  switch (toolName) {
-    case GENERATE_AITAB:
-      return { modify_slug: toolParams.modify_slug };
-    default:
-      return undefined;
   }
 }
 
@@ -841,7 +719,6 @@ Object.assign(Chat, {
         // Dispatch the required arguments to different tool calls. Wrap this in a
         // try/catch so the conversation can be updated for failed calls.
         let result;
-        let aiTabEndsTurn = false;
         let brokerEndsTurn = false;
         let refused = false;
         let toolCallError = "";
@@ -863,9 +740,7 @@ Object.assign(Chat, {
         // body so the action log renders its pending row while the slow work
         // runs; the real result is reconciled into the same row below.
         // Show the action log's pending row when the slow tool starts.
-        const toolUIArgs = brokerTool
-          ? brokerTool.getUIArgs(toolParams)
-          : getToolUIArgs(toolName, toolParams);
+        const toolUIArgs = brokerTool?.getUIArgs(toolParams);
         const showsPendingRow = brokerTool
           ? !!brokerTool.actionLog
           : TOOLS_WITH_PENDING_ACTION_LOG.has(toolName);
@@ -910,10 +785,6 @@ Object.assign(Chat, {
               id,
               browsingContext
             );
-            if (toolName === GENERATE_AITAB) {
-              aiTabEndsTurn = result.endsTurn;
-              result = result.toolResult;
-            }
             /**
              * search_the_web runs a SearchProvider-powered web search. If the
              * search provider fails, search handoff (previously run_search tool)
@@ -985,15 +856,6 @@ Object.assign(Chat, {
             content.name = toolName;
           }
           resolveToolCall(toolCall, content);
-        } finally {
-          if (toolName === GENERATE_AITAB && !aiTabEndsTurn) {
-            const message = conversation.messages.findLast(
-              m => m.toolUIData?.toolCallId === id
-            );
-            if (message) {
-              await conversation.updateToolUI(message, {}, null);
-            }
-          }
         }
 
         if (!refused) {
@@ -1026,7 +888,7 @@ Object.assign(Chat, {
           return null;
         }
 
-        const endsTurn = aiTabEndsTurn || brokerEndsTurn || isSearchHandoff;
+        const endsTurn = brokerEndsTurn || isSearchHandoff;
         if (endsTurn) {
           resolveToolCalls(
             [...unresolvedToolCalls],
@@ -1040,7 +902,7 @@ Object.assign(Chat, {
           .catch(() => {});
 
         // These successful tools finish their turns in the UI.
-        if (aiTabEndsTurn || brokerEndsTurn) {
+        if (brokerEndsTurn) {
           // These tool calls need to return early so any staged
           // security flags that have accumulated up to this point
           // need to be committed before returning since the commit

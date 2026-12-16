@@ -13,7 +13,7 @@ const { AITab } = ChromeUtils.importESModule(
   "moz-src:///browser/components/aiwindow/models/aitab/AITab.sys.mjs"
 );
 const { createAITab } = ChromeUtils.importESModule(
-  "moz-src:///browser/components/aiwindow/models/Tools.sys.mjs"
+  "moz-src:///browser/components/aiwindow/models/tools/GeneratePageTool.sys.mjs"
 );
 
 const AITAB_PREF = "browser.smartwindow.aitab.enabled";

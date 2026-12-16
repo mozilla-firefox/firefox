@@ -3,8 +3,8 @@
 
 "use strict";
 
-const { GENERATE_AITAB } = ChromeUtils.importESModule(
-  "moz-src:///browser/components/aiwindow/models/Tools.sys.mjs"
+const { GeneratePageTool } = ChromeUtils.importESModule(
+  "moz-src:///browser/components/aiwindow/models/tools/GeneratePageTool.sys.mjs"
 );
 
 const CHAT_URL = "https://example.org/only-mentioned-in-chat";
@@ -112,9 +112,9 @@ describe("when selecting URLs to build an AITab", () => {
         isPrompt: false,
         toolCalls: [
           {
-            id: `${GENERATE_AITAB}_0`,
+            id: `${GeneratePageTool.name}_0`,
             function: {
-              name: GENERATE_AITAB,
+              name: GeneratePageTool.name,
               arguments: JSON.stringify({
                 url_list: [chatToken, mentionedToken],
               }),

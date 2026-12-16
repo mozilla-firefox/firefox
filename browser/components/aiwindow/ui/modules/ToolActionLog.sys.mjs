@@ -6,8 +6,6 @@ import {
   GET_PAGE_CONTENT,
   RUN_SEARCH,
   SEARCH_THE_WEB,
-  GENERATE_AITAB,
-  isAITabModification,
 } from "moz-src:///browser/components/aiwindow/models/Tools.sys.mjs";
 import { ToolBroker } from "moz-src:///browser/components/aiwindow/models/tools/ToolBroker.sys.mjs";
 
@@ -34,30 +32,6 @@ const EMPTY_ROWS = Object.freeze([]);
  * @type {Map<string, ActionLogConfig>}
  */
 const TOOL_ACTION_LOG_CONFIG = new Map([
-  [
-    GENERATE_AITAB,
-    {
-      label: (body, args) => {
-        if (!body?.page) {
-          return {
-            l10nId: isAITabModification(args?.modify_slug)
-              ? "smartwindow-aitab-updating-an-aitab-failed"
-              : "smartwindow-aitab-creating-an-aitab-failed",
-          };
-        }
-        return {
-          l10nId: isAITabModification(args?.modify_slug)
-            ? "smartwindow-aitab-updated-an-aitab"
-            : "smartwindow-aitab-created-an-aitab",
-        };
-      },
-      pendingLabel: args => ({
-        l10nId: isAITabModification(args?.modify_slug)
-          ? "smartwindow-aitab-updating"
-          : "smartwindow-aitab-creating",
-      }),
-    },
-  ],
   [
     GET_PAGE_CONTENT,
     {

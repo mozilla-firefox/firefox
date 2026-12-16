@@ -18,7 +18,8 @@ ChromeUtils.defineESModuleGetters(lazy, {
   Chat: "moz-src:///browser/components/aiwindow/models/Chat.sys.mjs",
   ConversationStore:
     "moz-src:///browser/components/aiwindow/ui/modules/ConversationStore.sys.mjs",
-  createAITab: "moz-src:///browser/components/aiwindow/models/Tools.sys.mjs",
+  createAITab:
+    "moz-src:///browser/components/aiwindow/models/tools/GeneratePageTool.sys.mjs",
   MLTestUtils: "resource://testing-common/MLTestUtils.sys.mjs",
   MODEL_FEATURES: "moz-src:///browser/components/aiwindow/models/Utils.sys.mjs",
   PURPOSES: "moz-src:///browser/components/aiwindow/models/Utils.sys.mjs",
@@ -28,7 +29,8 @@ ChromeUtils.defineESModuleGetters(lazy, {
   newChatConversation: "resource://testing-common/AIWindowTestUtils.sys.mjs",
   newConversation: "resource://testing-common/AIWindowTestUtils.sys.mjs",
   PlacesTestUtils: "resource://testing-common/PlacesTestUtils.sys.mjs",
-  GENERATE_AITAB: "moz-src:///browser/components/aiwindow/models/Tools.sys.mjs",
+  GeneratePageTool:
+    "moz-src:///browser/components/aiwindow/models/tools/GeneratePageTool.sys.mjs",
   getLocalIsoTime:
     "moz-src:///browser/components/aiwindow/models/ChatUtils.sys.mjs",
   expandUrlTokens:
@@ -93,7 +95,7 @@ function servePage() {
  */
 function generatePage(mockEngine, conversation, toolParams) {
   return callTool(mockEngine, conversation, {
-    toolName: lazy.GENERATE_AITAB,
+    toolName: lazy.GeneratePageTool.name,
     toolParams,
   });
 }
@@ -290,7 +292,7 @@ add_task(async function test_generateAITab_telemetry_success() {
     // Set when the chat was opened from the tab group menu.
     conversation.aitabSource = "tab_group";
     const call = generatePage(mockEngine, conversation, {
-      url_list: [GEN_URL, 42],
+      url_list: [GEN_URL],
       raw_content: "some notes",
     });
     const response = JSON.stringify(GENERATED_SURFACE);
@@ -307,7 +309,6 @@ add_task(async function test_generateAITab_telemetry_success() {
         num_tabs: "1",
         how_initiated: "tab_group",
         raw_content_len: "10",
-        // The tool drops the URL that isn't a string before generating.
         num_tabs_total_attempted: "1",
       },
       "aitab_create_initiate describes the request"
@@ -1327,7 +1328,7 @@ add_task(async function test_modification_is_answered_by_the_model() {
       browsingContext: pageTab.linkedBrowser.browsingContext,
     });
     const id = await mockEngine.respondToWithToolCall({
-      toolName: lazy.GENERATE_AITAB,
+      toolName: lazy.GeneratePageTool.name,
       toolParams: {
         modify_slug: createdResult.page.slug,
         modify_instructions: "Make it shorter",

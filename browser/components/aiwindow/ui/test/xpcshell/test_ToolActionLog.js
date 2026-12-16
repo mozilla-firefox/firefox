@@ -12,8 +12,11 @@ const {
   "moz-src:///browser/components/aiwindow/ui/modules/ToolActionLog.sys.mjs"
 );
 
-const { SEARCH_THE_WEB, GENERATE_AITAB } = ChromeUtils.importESModule(
+const { SEARCH_THE_WEB } = ChromeUtils.importESModule(
   "moz-src:///browser/components/aiwindow/models/Tools.sys.mjs"
+);
+const { GeneratePageTool } = ChromeUtils.importESModule(
+  "moz-src:///browser/components/aiwindow/models/tools/GeneratePageTool.sys.mjs"
 );
 const { GetOpenTabsTool } = ChromeUtils.importESModule(
   "moz-src:///browser/components/aiwindow/models/tools/GetOpenTabsTool.sys.mjs"
@@ -34,7 +37,11 @@ const { ToolBroker } = ChromeUtils.importESModule(
 ToolBroker.init();
 
 add_task(function test_aitab_pending_creation_without_modify_slug() {
-  const cfg = getActionLogConfigForTool(GENERATE_AITAB, { pending: true }, {});
+  const cfg = getActionLogConfigForTool(
+    GeneratePageTool.name,
+    { pending: true },
+    {}
+  );
 
   Assert.equal(cfg.label.l10nId, "smartwindow-aitab-creating");
   Assert.equal(cfg.pendingLabel.l10nId, "smartwindow-aitab-creating");
@@ -42,7 +49,7 @@ add_task(function test_aitab_pending_creation_without_modify_slug() {
 
 add_task(function test_aitab_pending_creation_with_empty_modify_slug() {
   const cfg = getActionLogConfigForTool(
-    GENERATE_AITAB,
+    GeneratePageTool.name,
     { pending: true },
     { modify_slug: "" }
   );
@@ -53,7 +60,7 @@ add_task(function test_aitab_pending_creation_with_empty_modify_slug() {
 
 add_task(function test_aitab_pending_creation_with_blank_modify_slug() {
   const cfg = getActionLogConfigForTool(
-    GENERATE_AITAB,
+    GeneratePageTool.name,
     { pending: true },
     { modify_slug: "   " }
   );
@@ -64,7 +71,7 @@ add_task(function test_aitab_pending_creation_with_blank_modify_slug() {
 
 add_task(function test_aitab_pending_creation_with_non_string_modify_slug() {
   const cfg = getActionLogConfigForTool(
-    GENERATE_AITAB,
+    GeneratePageTool.name,
     { pending: true },
     { modify_slug: 42 }
   );
@@ -75,7 +82,7 @@ add_task(function test_aitab_pending_creation_with_non_string_modify_slug() {
 
 add_task(function test_aitab_pending_update_with_existing_page() {
   const cfg = getActionLogConfigForTool(
-    GENERATE_AITAB,
+    GeneratePageTool.name,
     { pending: true },
     { modify_slug: "existing-page" }
   );
@@ -86,7 +93,7 @@ add_task(function test_aitab_pending_update_with_existing_page() {
 
 add_task(function test_aitab_completed_creation_labels() {
   const cfg = getActionLogConfigForTool(
-    GENERATE_AITAB,
+    GeneratePageTool.name,
     { page: { slug: "new-page" } },
     {}
   );
@@ -97,7 +104,7 @@ add_task(function test_aitab_completed_creation_labels() {
 
 add_task(function test_aitab_completed_update_labels() {
   const cfg = getActionLogConfigForTool(
-    GENERATE_AITAB,
+    GeneratePageTool.name,
     { page: { slug: "existing-page" } },
     { modify_slug: "existing-page" }
   );

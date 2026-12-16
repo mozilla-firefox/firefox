@@ -55,7 +55,8 @@ const lazy = XPCOMUtils.declareLazy({
     "moz-src:///browser/components/aiwindow/ui/modules/ChatConversation.sys.mjs",
   ChatStore:
     "moz-src:///browser/components/aiwindow/ui/modules/ChatStore.sys.mjs",
-  createAITab: "moz-src:///browser/components/aiwindow/models/Tools.sys.mjs",
+  createAITab:
+    "moz-src:///browser/components/aiwindow/models/tools/GeneratePageTool.sys.mjs",
   MemoryStore:
     "moz-src:///browser/components/aiwindow/models/memories/MemoryStore.sys.mjs",
   NewTabPagePreloading:

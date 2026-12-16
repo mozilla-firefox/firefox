@@ -74,7 +74,6 @@ ChromeUtils.defineESModuleGetters(this, {
     "resource://messaging-system/lib/SpecialMessageActions.sys.mjs",
   TabStateFlusher:
     "moz-src:///browser/components/sessionstore/TabStateFlusher.sys.mjs",
-  toolFns: "moz-src:///browser/components/aiwindow/models/Tools.sys.mjs",
   ToolTabActions:
     "moz-src:///browser/components/aiwindow/ui/modules/ToolTabActions.sys.mjs",
 });

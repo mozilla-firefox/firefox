@@ -51,9 +51,8 @@ const MODEL_CHOICE_PREF = "browser.smartwindow.firstrun.modelChoice";
 const REQUIRED_CHAT_MODULES = new Set(["identity", "response-rules"]);
 // Chat modules that describe a feature behind a SmartWindowAvailability key.
 // They are assembled only while it is available, so the model is never taught
-// about something the user cannot use: a tool that filterFeatureGatedTools
-// (Chat.sys.mjs) will not give it, or a monitor follow-up that would do
-// nothing when clicked.
+// about something the user cannot use: a tool that the tool broker will not
+// give it, or a monitor follow-up that would do nothing when clicked.
 const GATED_CHAT_MODULES = new Map([
   ["pages", "aitab"],
   ["monitor", "agent"],
