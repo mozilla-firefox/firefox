@@ -93,12 +93,13 @@ features:
         gecko-pref:
           pref: "gecko.nimbus.test"
           branch: "default"
-      test-preference-2:
-        description: "A second test gecko preference"
-        type: Option<Int>
-        gecko-pref:
-          pref: "gecko.nimbus.test.two"
-          branch: "user"
+      # TODO(bug 2066277): Re-add this variable when user branch prefs are fixed.
+      # test-preference-2:
+      #   description: "A second test gecko preference"
+      #   type: Option<Int>
+      #   gecko-pref:
+      #     pref: "gecko.nimbus.test.two"
+      #     branch: "user"
 
   onboarding:
     description: >
