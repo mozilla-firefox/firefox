@@ -639,6 +639,7 @@ dependencies = [
  "comedy",
  "guid_win",
  "lazy_static",
+ "log",
  "rand",
  "regex",
  "tempfile",
