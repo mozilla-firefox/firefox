@@ -8,7 +8,7 @@ const { ProfilerTestUtils } = ChromeUtils.importESModule(
 );
 
 const { MAX_PAGE_METADATA_CHARACTERS } = ChromeUtils.importESModule(
-  "moz-src:///browser/components/aiwindow/models/Chat.sys.mjs"
+  "moz-src:///browser/components/aiwindow/models/tools/GetPageContentTool.sys.mjs"
 );
 
 const { MESSAGE_ROLE } = ChromeUtils.importESModule(
@@ -76,7 +76,7 @@ async function readPageThroughSmartWindow(mockEngineManager, servePage) {
         {
           id: "call_get_page_content_1",
           function: {
-            name: GET_PAGE_CONTENT,
+            name: GetPageContentTool.name,
             arguments: JSON.stringify({ url_list: [page.url] }),
           },
         },
@@ -97,14 +97,16 @@ async function readPageThroughSmartWindow(mockEngineManager, servePage) {
   const toolMessage = conversation.messages.find(
     message =>
       message.role === MESSAGE_ROLE.TOOL &&
-      message.content?.name === GET_PAGE_CONTENT
+      message.content?.name === GetPageContentTool.name &&
+      !message.content.body?.pending
   );
   Assert.ok(
     toolMessage,
     "A tool result for get_page_content should be added to the conversation."
   );
   const modelSeen = request.args.find(
-    message => message.role === "tool" && message.name === GET_PAGE_CONTENT
+    message =>
+      message.role === "tool" && message.name === GetPageContentTool.name
   );
   respond("Four tomatoes and an onion.");
   await mockEngineManager.respondTo({

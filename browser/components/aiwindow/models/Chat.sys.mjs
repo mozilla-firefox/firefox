@@ -7,9 +7,7 @@
 import { AuthProvider } from "moz-src:///browser/components/aiwindow/models/AuthProvider.sys.mjs";
 import {
   toolsConfig,
-  GetPageContent,
   RunSearch,
-  GET_PAGE_CONTENT,
   RUN_SEARCH,
   SEARCH_THE_WEB,
   searchTheWebToolConfig,
@@ -43,51 +41,6 @@ export const SEARCH_HANDOFF_REASON = Object.freeze({
 });
 
 /**
- * Keeps a page's metadata a small addition to GetPageContent.MAX_CHARACTERS
- * of its text.
- */
-export const MAX_PAGE_METADATA_CHARACTERS = 4000;
-
-/**
- * The chat's own choice of what to tell the model about a page's metadata:
- * its JSON-LD blocks, then its meta tags, each kept or left out whole.
- *
- * @param {StructuredMetadata} metadata - From the page, so untrusted.
- * @returns {string | null} Null when there is nothing to tell.
- */
-function describePageMetadata({ metaTags, jsonLd, truncated }) {
-  const entries = [
-    ...jsonLd.map(block => JSON.stringify(block)),
-    // One line each, so a value cannot pass for another entry or the notice.
-    ...metaTags.map(
-      ({ name, value }) => `${name}: ${value.replace(/\s+/g, " ")}`
-    ),
-  ];
-  const header =
-    "Metadata the page declares about itself, which may be incomplete " +
-    "or wrong:";
-  const notice = "Some of the page's metadata was left out.";
-  const lines = [];
-  let length = header.length + 1 + notice.length;
-  let leftOut = truncated;
-  for (const entry of entries) {
-    if (length + 1 + entry.length > MAX_PAGE_METADATA_CHARACTERS) {
-      leftOut = true;
-      continue;
-    }
-    lines.push(entry);
-    length += 1 + entry.length;
-  }
-  if (!lines.length) {
-    return null;
-  }
-  if (leftOut) {
-    lines.push(notice);
-  }
-  return `${header}\n${lines.join("\n")}`;
-}
-
-/**
  * Execute a specific tool and return the result
  * Exported for testing purposes
  *
@@ -117,31 +70,6 @@ export async function executeToolByName(
 ) {
   let result;
   switch (toolName) {
-    case GET_PAGE_CONTENT: {
-      const startTime = new Date();
-      const pages = await GetPageContent.getPageContent(
-        {
-          ...toolParams,
-          includeMetadata: Services.prefs.getBoolPref(
-            "browser.smartwindow.pageMetadata.enabled",
-            false
-          ),
-        },
-        conversation
-      );
-      result = pages.map(({ content, metadata }) => {
-        const described = metadata && describePageMetadata(metadata);
-        return described ? `${content}\n\n${described}` : content;
-      });
-      Glean.smartWindow.getPageContent.record({
-        location: mode,
-        chat_id: conversation.id,
-        message_seq: conversation.messageCount,
-        length: result.reduce((acc, curr) => acc + (curr?.length || 0), 0),
-        time: new Date() - startTime,
-      });
-      break;
-    }
     case RUN_SEARCH: {
       // Looked up before the search starts so a handoff never begins without
       // an engine, and reused for telemetry so nothing is looked up after the
@@ -235,7 +163,6 @@ const lazy = XPCOMUtils.declareLazy({
 
 /**
  * @import { ChatConversation } from "moz-src:///browser/components/aiwindow/ui/modules/ChatConversation.sys.mjs"
- * @import { StructuredMetadata } from "moz-src:///toolkit/components/pageextractor/PageExtractor.d.ts"
  */
 
 /**

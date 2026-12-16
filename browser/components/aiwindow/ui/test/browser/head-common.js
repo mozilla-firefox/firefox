@@ -32,8 +32,8 @@ ChromeUtils.defineESModuleGetters(this, {
     "moz-src:///browser/components/aiwindow/models/memories/digests/DigestManager.sys.mjs",
   GetOpenTabsTool:
     "moz-src:///browser/components/aiwindow/models/tools/GetOpenTabsTool.sys.mjs",
-  GET_PAGE_CONTENT:
-    "moz-src:///browser/components/aiwindow/models/Tools.sys.mjs",
+  GetPageContentTool:
+    "moz-src:///browser/components/aiwindow/models/tools/GetPageContentTool.sys.mjs",
   getModelForChoice:
     "moz-src:///browser/components/aiwindow/models/Utils.sys.mjs",
   IntentClassifier:

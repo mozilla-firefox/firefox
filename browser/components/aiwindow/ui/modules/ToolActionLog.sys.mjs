@@ -3,7 +3,6 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 import {
-  GET_PAGE_CONTENT,
   RUN_SEARCH,
   SEARCH_THE_WEB,
 } from "moz-src:///browser/components/aiwindow/models/Tools.sys.mjs";
@@ -32,13 +31,6 @@ const EMPTY_ROWS = Object.freeze([]);
  * @type {Map<string, ActionLogConfig>}
  */
 const TOOL_ACTION_LOG_CONFIG = new Map([
-  [
-    GET_PAGE_CONTENT,
-    {
-      label: { l10nId: "action-log-read-page" },
-      pendingLabel: { l10nId: "action-log-reading-page" },
-    },
-  ],
   [
     RUN_SEARCH,
     {

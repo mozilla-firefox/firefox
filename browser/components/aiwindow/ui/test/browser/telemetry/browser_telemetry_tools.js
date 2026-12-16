@@ -37,7 +37,7 @@ describe("Tool and page telemetry", () => {
       await dispatchSmartbarCommit(browser, "Read the page", "chat");
       await mock.engine.respondToWithToolCall({
         toolName: "get_page_content",
-        toolParams: { url: "https://example.com/" },
+        toolParams: { url_list: ["https://example.com/"] },
       });
 
       await TestUtils.waitForCondition(

@@ -31,17 +31,15 @@ const { ToolUI, UI_TYPES, UI_UPDATE_TYPES } = ChromeUtils.importESModule(
 const { MODEL_FEATURES, SERVICE_TYPES, PURPOSES } = ChromeUtils.importESModule(
   "moz-src:///browser/components/aiwindow/models/Utils.sys.mjs"
 );
-const {
-  GET_PAGE_CONTENT,
-  GetPageContent,
-  RunSearch,
-  SEARCH_THE_WEB,
-  SEARCH_THE_WEB_FAST_PREF,
-} = ChromeUtils.importESModule(
-  "moz-src:///browser/components/aiwindow/models/Tools.sys.mjs"
-);
+const { GetPageContent, RunSearch, SEARCH_THE_WEB, SEARCH_THE_WEB_FAST_PREF } =
+  ChromeUtils.importESModule(
+    "moz-src:///browser/components/aiwindow/models/Tools.sys.mjs"
+  );
 const { GetOpenTabsTool } = ChromeUtils.importESModule(
   "moz-src:///browser/components/aiwindow/models/tools/GetOpenTabsTool.sys.mjs"
+);
+const { GetPageContentTool } = ChromeUtils.importESModule(
+  "moz-src:///browser/components/aiwindow/models/tools/GetPageContentTool.sys.mjs"
 );
 const { ManageTabsTool } = ChromeUtils.importESModule(
   "moz-src:///browser/components/aiwindow/models/tools/ManageTabsTool.sys.mjs"
@@ -158,7 +156,7 @@ function tabsCall() {
 function pageCall() {
   return makeToolCall(
     "call_page",
-    GET_PAGE_CONTENT,
+    GetPageContentTool.name,
     JSON.stringify({ url_list: [URL_TOKEN] })
   );
 }
@@ -340,7 +338,7 @@ add_task(async function test_terminal_tool_skips_remaining_calls() {
         Assert.deepEqual(
           getToolCallEvents(),
           [
-            [GET_PAGE_CONTENT, "skipped"],
+            [GetPageContentTool.name, "skipped"],
             [ManageTabsTool.name, ""],
           ].sort(),
           "Skipped calls record a tool_call event like executed ones"
@@ -1369,7 +1367,7 @@ add_task(async function test_search_failure_hands_off() {
         Assert.deepEqual(
           getToolCallEvents(),
           [
-            [GET_PAGE_CONTENT, "skipped"],
+            [GetPageContentTool.name, "skipped"],
             [SEARCH_THE_WEB, "execution_failed"],
           ].sort(),
           "The search that handed off is still recorded as failed"
@@ -2285,7 +2283,12 @@ add_task(async function test_abort_during_tool_stops_batch() {
               [GetOpenTabsTool.name, ""],
               ...(scenario === "single"
                 ? []
-                : [[GET_PAGE_CONTENT, scenario === "first" ? "aborted" : ""]]),
+                : [
+                    [
+                      GetPageContentTool.name,
+                      scenario === "first" ? "aborted" : "",
+                    ],
+                  ]),
             ].sort(),
             "Executed and skipped calls each record their own outcome once"
           );

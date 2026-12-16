@@ -144,7 +144,7 @@ async function askAboutPage(sidebarBrowser, mockEngineManager, url) {
   await typeInSmartbar(sidebarBrowser, "What does that page say?");
   await submitSmartbar(sidebarBrowser);
   await mockEngineManager.respondToWithToolCall({
-    toolName: GET_PAGE_CONTENT,
+    toolName: GetPageContentTool.name,
     toolParams: { url_list: [url] },
   });
 }
@@ -166,7 +166,8 @@ function getPageContentResult(sidebarBrowser) {
   const toolMessage = conversation.messages.find(
     message =>
       message.role === MESSAGE_ROLE.TOOL &&
-      message.content?.name === GET_PAGE_CONTENT
+      message.content?.name === GetPageContentTool.name &&
+      !message.content.body?.pending
   );
   if (!toolMessage) {
     throw new Error(

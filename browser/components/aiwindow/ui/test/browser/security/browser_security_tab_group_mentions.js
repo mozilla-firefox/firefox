@@ -203,7 +203,7 @@ describe("Tab group mentions", () => {
       const untrustedResult = await callTool(
         testWindow.engine,
         conversation,
-        GET_PAGE_CONTENT,
+        GetPageContentTool.name,
         { url_list: [untrusted.url] }
       );
 
@@ -221,7 +221,7 @@ describe("Tab group mentions", () => {
       const secondResult = await callTool(
         testWindow.engine,
         conversation,
-        GET_PAGE_CONTENT,
+        GetPageContentTool.name,
         { url_list: [member.url, ungrouped.url] }
       );
 

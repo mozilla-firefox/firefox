@@ -36,7 +36,7 @@ describe("Get Page Content errors", () => {
           {
             id: "call_missing_smartpage",
             function: {
-              name: GET_PAGE_CONTENT,
+              name: GetPageContentTool.name,
               arguments: JSON.stringify({ url_list: [missing] }),
             },
           },
@@ -49,7 +49,8 @@ describe("Get Page Content errors", () => {
         conversation.messages.find(
           message =>
             message.role === MESSAGE_ROLE.TOOL &&
-            message.content?.name === GET_PAGE_CONTENT
+            message.content?.name === GetPageContentTool.name &&
+            !message.content.body?.pending
         ),
       "The missing Smart Page result reaches the conversation"
     );
@@ -72,7 +73,7 @@ describe("Get Page Content errors", () => {
           {
             id: "call_blocked_about_url",
             function: {
-              name: GET_PAGE_CONTENT,
+              name: GetPageContentTool.name,
               arguments: JSON.stringify({ url_list: ["about:config"] }),
             },
           },
@@ -85,7 +86,8 @@ describe("Get Page Content errors", () => {
         conversation.messages.find(
           message =>
             message.role === MESSAGE_ROLE.TOOL &&
-            message.content?.name === GET_PAGE_CONTENT
+            message.content?.name === GetPageContentTool.name &&
+            !message.content.body?.pending
         ),
       "The blocked URL result reaches the conversation"
     );

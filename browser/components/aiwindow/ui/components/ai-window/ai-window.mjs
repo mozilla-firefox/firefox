@@ -31,8 +31,8 @@ const lazy = XPCOMUtils.declareLazy({
   AuthProvider:
     "moz-src:///browser/components/aiwindow/models/AuthProvider.sys.mjs",
   Chat: "moz-src:///browser/components/aiwindow/models/Chat.sys.mjs",
-  GET_PAGE_CONTENT:
-    "moz-src:///browser/components/aiwindow/models/Tools.sys.mjs",
+  GetPageContentTool:
+    "moz-src:///browser/components/aiwindow/models/tools/GetPageContentTool.sys.mjs",
   MAX_TAB_GROUP_MEMBERS:
     "moz-src:///browser/components/aiwindow/models/Tools.sys.mjs",
   MODEL_FEATURES: "moz-src:///browser/components/aiwindow/models/Utils.sys.mjs",
@@ -4122,13 +4122,13 @@ export class AIWindow extends MozLitElement {
     const withoutPageContent = messages.filter(msg => {
       if (
         msg.role === lazy.MESSAGE_ROLE.TOOL &&
-        msg.content?.name === lazy.GET_PAGE_CONTENT
+        msg.content?.name === lazy.GetPageContentTool.name
       ) {
         return false;
       }
       if (msg.content?.body?.tool_calls?.length) {
         const remaining = msg.content.body.tool_calls.filter(
-          tc => tc.function?.name !== lazy.GET_PAGE_CONTENT
+          tc => tc.function?.name !== lazy.GetPageContentTool.name
         );
         if (!remaining.length) {
           return false;

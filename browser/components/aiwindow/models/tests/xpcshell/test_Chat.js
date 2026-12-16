@@ -906,7 +906,9 @@ add_task(
                     id: "call_gpc_001",
                     function: {
                       name: "get_page_content",
-                      arguments: JSON.stringify({ url: "https://example.com" }),
+                      arguments: JSON.stringify({
+                        url_list: ["https://example.com"],
+                      }),
                     },
                   },
                 ],
@@ -918,7 +920,9 @@ add_task(
                     id: "call_gpc_002",
                     function: {
                       name: "get_page_content",
-                      arguments: JSON.stringify({ url: "https://example.com" }),
+                      arguments: JSON.stringify({
+                        url_list: ["https://example.com"],
+                      }),
                     },
                   },
                 ],

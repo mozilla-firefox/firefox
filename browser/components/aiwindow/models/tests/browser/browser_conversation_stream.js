@@ -37,8 +37,8 @@ const { AITabStore } = ChromeUtils.importESModule(
 const { IntentClassifier } = ChromeUtils.importESModule(
   "moz-src:///browser/components/aiwindow/models/IntentClassifier.sys.mjs"
 );
-const { GET_PAGE_CONTENT } = ChromeUtils.importESModule(
-  "moz-src:///browser/components/aiwindow/models/Tools.sys.mjs"
+const { GetPageContentTool } = ChromeUtils.importESModule(
+  "moz-src:///browser/components/aiwindow/models/tools/GetPageContentTool.sys.mjs"
 );
 const { _setRemoteClientForTesting, _clearRemoteClientForTesting } =
   ChromeUtils.importESModule(
@@ -638,7 +638,7 @@ add_task(async function test_chat_tool_call_reads_smartpage_and_sets_flags() {
         {
           id: "call_read_smartpage",
           function: {
-            name: GET_PAGE_CONTENT,
+            name: GetPageContentTool.name,
             arguments: JSON.stringify({ url_list: [smartPageUrl] }),
           },
         },
@@ -653,7 +653,7 @@ add_task(async function test_chat_tool_call_reads_smartpage_and_sets_flags() {
         ),
       "The tool adds a result to the sidebar conversation"
     );
-    Assert.equal(toolMessage.content.name, GET_PAGE_CONTENT);
+    Assert.equal(toolMessage.content.name, GetPageContentTool.name);
     Assert.ok(
       toolMessage.content.body[0].includes(bodyText),
       "The tool result contains text extracted from the stored page"

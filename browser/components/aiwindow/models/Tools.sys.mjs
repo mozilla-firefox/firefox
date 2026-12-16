@@ -61,7 +61,6 @@ export const MAX_TABS = 30;
 // Max number of tabs the mentioned tab groups expand to in total.
 export const MAX_TAB_GROUP_MEMBERS = MAX_TABS;
 
-export const GET_PAGE_CONTENT = "get_page_content";
 export const RUN_SEARCH = "run_search";
 export const SEARCH_THE_WEB = "search_the_web";
 
@@ -99,7 +98,7 @@ export function selectSearchTheWebPath() {
     : SEARCH_THE_WEB_PATH.GROUNDED;
 }
 
-export const TOOLS = [GET_PAGE_CONTENT, SEARCH_THE_WEB];
+export const TOOLS = [SEARCH_THE_WEB];
 
 export const RUN_SEARCH_VERBATIM_QUERY_DESCRIPTION =
   "Perform a web search using the browser's default search engine and return " +
@@ -219,34 +218,7 @@ export function searchTheWebToolConfig() {
   }
 }
 
-export const toolsConfig = [
-  {
-    type: "function",
-    function: {
-      name: GET_PAGE_CONTENT,
-      description:
-        "Retrieve cleaned text content of all the provided browser page URL Tokens in the list.",
-      parameters: {
-        type: "object",
-        properties: {
-          url_list: {
-            type: "array",
-            items: {
-              type: "string",
-              description:
-                "A URL token that appeared in the conversation, formatted as §url_token: DOMAIN_TLD_PATH_n§. " +
-                "Do NOT fabricate tokens. Only use tokens from user messages and tool results.",
-            },
-            minItems: 1,
-            description: "List of URL tokens to fetch content from.",
-          },
-        },
-        required: ["url_list"],
-      },
-    },
-  },
-  SEARCH_THE_WEB_TOOL_CONFIG,
-];
+export const toolsConfig = [SEARCH_THE_WEB_TOOL_CONFIG];
 
 /**
  * Gets N amount of most recently opened tabs
