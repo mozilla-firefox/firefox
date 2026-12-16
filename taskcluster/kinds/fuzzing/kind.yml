@@ -241,3 +241,34 @@ tasks:
         fetches:
             build:
                 - target.dmg
+
+    android-emulator-asan:
+        platform: android-5-0-x86_64/asan
+        description: Android x86_64 ASan Fuzzing build startup smoke test
+        worker-type: b-linux-kvm
+        worker:
+            docker-image: {in-tree: ubuntu2404-test}
+            kvm: true
+            artifacts:
+                - type: directory
+                  name: public/test_info
+                  path: /builds/worker/artifacts
+            env:
+                ANDROID_SDK_ROOT: /builds/worker/fetches/android-sdk-linux
+                MOZ_UPLOAD_DIR: /builds/worker/artifacts
+        require-build:
+            android-5-0-x86_64/asan: build-android-x86_64-asan-fuzzing/opt
+        treeherder:
+            symbol: android-smoke
+        run:
+            using: python-test
+            subsuite: fuzzing-android
+        run-on-projects: [mozilla-central]
+        fetches:
+            build:
+                - artifact: geckoview_example.apk
+                  extract: false
+            toolchain:
+                - android34-system-image-x86_64-linux
+                - android34-avd-x86_64-linux
+                - android-emulator-linux
