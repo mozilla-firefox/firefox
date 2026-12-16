@@ -420,19 +420,6 @@ class SecretSettingsFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFra
             onPreferenceChangeListener = SharedPreferenceUpdater()
         }
 
-        requirePreference<SwitchPreferenceCompat>(R.string.pref_key_enable_sync_per_device).apply {
-            isChecked = settings.syncPerDeviceEnabled
-            // Once enabled, per-device sync semantics can't be disabled.
-            isEnabled = !isChecked
-            onPreferenceChangeListener = Preference.OnPreferenceChangeListener { preference, newValue ->
-                if (newValue == true) {
-                    settings.syncPerDeviceEnabled = true
-                    preference.isEnabled = false
-                }
-                newValue == true
-            }
-        }
-
         requirePreference<SwitchPreferenceCompat>(R.string.pref_key_open_links_in_video_sharing_feature_enabled).apply {
             isChecked = settings.openLinksInVideoSharingFeatureEnabled
             onPreferenceChangeListener = SharedPreferenceUpdater()

@@ -539,9 +539,6 @@
     <string name="pref_key_enable_menu_customization_screen" translatable="false">pref_key_enable_menu_customization_screen_v2</string>
     <string name="pref_key_enable_account_settings_new_ui" translatable="false">pref_key_enable_account_settings_new_ui</string>
     <string name="pref_key_enable_sync_decoupling" translatable="false">pref_key_enable_sync_decoupling</string>
-    <string name="pref_key_enable_sync_per_device" translatable="false">pref_key_enable_sync_per_device</string>
-    <!-- Not the switch's key, so resetting the secret settings can't disable per-device sync. -->
-    <string name="pref_key_sync_per_device_enabled" translatable="false">pref_key_sync_per_device_enabled</string>
     <!-- Renamed when the QWAC UI moved to Nimbus, so that values saved from the old XML default of false are ignored. -->
     <string name="pref_key_enable_qwac_ui" translatable="false">pref_key_enable_qwac_ui_v2</string>
     <string name="pref_key_enable_weekly_privacy_notification" translatable="false">pref_key_enable_weekly_privacy_notification</string>

@@ -3611,29 +3611,6 @@ class Settings(
         )
 
     /**
-     * Whether per-device sync semantics are enabled. Once enabled, by Nimbus or the secret setting, they stay enabled,
-     * as going back could change the sync choices of other devices on the account, so setting `false` is ignored.
-     */
-    var syncPerDeviceEnabled: Boolean
-        get() {
-            if (!syncPerDeviceStored && FxNimbus.features.accountSyncPerDevice.value().enabled) {
-                syncPerDeviceStored = true
-            }
-            return syncPerDeviceStored
-        }
-        set(value) {
-            if (value) {
-                syncPerDeviceStored = true
-            }
-        }
-
-    private var syncPerDeviceStored by
-        booleanPreference(
-            key = appContext.getPreferenceKey(R.string.pref_key_sync_per_device_enabled),
-            default = false,
-        )
-
-    /**
      * Feature flag that indicates if the Trust Panel shows the certificate details of the current website, with the EU
      * trust mark for websites that present a QWAC. The flag is backed by a Nimbus flag, with an option to override it
      * through secret settings.
