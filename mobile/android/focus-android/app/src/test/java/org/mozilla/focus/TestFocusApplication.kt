@@ -12,6 +12,7 @@ import android.util.JsonWriter
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import mozilla.components.ExperimentalAndroidComponentsApi
 import mozilla.components.browser.engine.gecko.profiler.Profiler
 import mozilla.components.concept.engine.DefaultSettings
 import mozilla.components.concept.engine.Engine
@@ -19,6 +20,7 @@ import mozilla.components.concept.engine.EngineSession
 import mozilla.components.concept.engine.EngineSessionState
 import mozilla.components.concept.engine.EngineView
 import mozilla.components.concept.engine.Settings
+import mozilla.components.concept.engine.preferences.Branch
 import mozilla.components.concept.engine.utils.EngineVersion
 import mozilla.components.concept.engine.webextension.WebExtensionDelegate
 import mozilla.components.concept.fetch.Client
@@ -97,6 +99,18 @@ class FakeEngine : Engine {
     override fun registerWebExtensionDelegate(webExtensionDelegate: WebExtensionDelegate) {
         // Intentionally empty to avoid "UnsupportedOperationException: Web extension support
         // is not available in this engine" error in unit tests
+    }
+
+    @OptIn(ExperimentalAndroidComponentsApi::class)
+    override fun setBrowserPref(
+        pref: String,
+        value: Boolean,
+        branch: Branch,
+        onSuccess: () -> Unit,
+        onError: (Throwable) -> Unit,
+    ) {
+        // Report success to avoid logging UnsupportedOperationException from the default setBrowserPref in unit tests.
+        onSuccess()
     }
 }
 
