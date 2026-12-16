@@ -1980,6 +1980,27 @@ const MESSAGES = () => [
     groups: [],
   },
   {
+    id: "TEST_ACTIVATION_WINDOW_LANDSCAPE_IMAGE",
+    template: "newtab_message",
+    content: {
+      messageType: "ActivationWindowMessage",
+      heading: "Welcome to your New Tab!",
+      message:
+        "To make changes, select the pencil icon in the bottom right corner.",
+      imageSrc:
+        "chrome://browser/content/asrouter/assets/hero-relay-email-masks.svg",
+      imageAspectRatio: "401/205",
+      primaryButton: {
+        label: "Got It",
+        action: { dismiss: true },
+      },
+    },
+    trigger: {
+      id: "newtabMessageCheck",
+    },
+    groups: [],
+  },
+  {
     id: "TEST_ASROUTER_NEWTAB_MESSAGE",
     template: "newtab_message",
     content: {
@@ -2012,6 +2033,30 @@ const MESSAGES = () => [
     },
     targeting: `!isDefaultBrowser`,
     groups: ["cfr"],
+  },
+  {
+    id: "TEST_ASROUTER_NEWTAB_MESSAGE_LANDSCAPE_IMAGE",
+    template: "newtab_message",
+    content: {
+      messageType: "ASRouterNewTabMessage",
+      imageSrc:
+        "chrome://browser/content/asrouter/assets/hero-relay-email-masks.svg",
+      imageAspectRatio: "401/205",
+      heading: "Most browsers track you. Firefox blocks that.",
+      body: "Many browsers track you. Firefox blocks a lot of that automatically, without extra work.",
+      primaryButton: {
+        label: "Label",
+        action: {
+          type: "OPEN_URL",
+          data: { args: "https://www.mozilla.org/" },
+        },
+      },
+      position: "ABOVE_TOPSITES",
+    },
+    trigger: {
+      id: "newtabMessageCheck",
+    },
+    groups: [],
   },
   {
     id: "TEST_ASROUTER_NEWTAB_MESSAGE_POLL_DEFAULT",

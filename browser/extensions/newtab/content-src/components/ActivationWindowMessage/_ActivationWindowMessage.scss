@@ -100,6 +100,24 @@
     }
   }
 
+  &.custom-aspect-ratio .activation-window-message-inner {
+    .activation-window-message-image {
+      max-width: 100%;
+    }
+
+    img {
+      width: auto;
+      max-width: 100%;
+      aspect-ratio: var(--image-aspect-ratio);
+    }
+
+    @media (min-width: $break-point-large) {
+      .activation-window-message-image {
+        max-width: 50%;
+      }
+    }
+  }
+
   moz-button-group {
     display: flex;
     gap: var(--space-small);

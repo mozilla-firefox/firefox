@@ -70,6 +70,19 @@
   justify-content: flex-start;
 }
 
+/* The message can opt-in to custom-aspect-ratio, in which case the inset image
+ * keeps its height at each breakpoint and its width follows the ratio, capped
+ * at half the card width in the horizontal layout. Bug 2065194 */
+.custom-aspect-ratio .message-image {
+  max-width: 100%;
+}
+
+.custom-aspect-ratio .message-image img {
+  width: auto;
+  max-width: 100%;
+  aspect-ratio: var(--message-image-aspect-ratio);
+}
+
 @media (min-width: 724px) {
   .message-inner {
     flex-direction: row;
@@ -79,6 +92,10 @@
   .message-image img {
     width: 98px;
     height: 98px;
+  }
+
+  .custom-aspect-ratio .message-image {
+    max-width: 50%;
   }
 
   /* The message can opt-in to has-responsive-image, in which case the image

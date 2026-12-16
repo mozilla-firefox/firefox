@@ -392,4 +392,69 @@ describe("<ActivationWindowMessage>", () => {
     expect(handleDismiss).not.toHaveBeenCalled();
     expect(handleBlock).not.toHaveBeenCalled();
   });
+
+  it("should apply a custom aspect ratio when imageAspectRatio is valid", () => {
+    const { container } = renderMessage({
+      content: { heading: "Test", imageAspectRatio: "16/9" },
+    });
+
+    expect(container.querySelector("aside")).toHaveClass("custom-aspect-ratio");
+    expect(
+      container
+        .querySelector("picture")
+        .style.getPropertyValue("--image-aspect-ratio")
+    ).toBe("16/9");
+  });
+
+  it("should use the image's own proportions when imageAspectRatio is auto", () => {
+    const { container } = renderMessage({
+      content: { heading: "Test", imageAspectRatio: "auto" },
+    });
+
+    expect(container.querySelector("aside")).toHaveClass("custom-aspect-ratio");
+    expect(
+      container
+        .querySelector("picture")
+        .style.getPropertyValue("--image-aspect-ratio")
+    ).toBe("auto");
+  });
+
+  it("should ignore an invalid imageAspectRatio", () => {
+    for (const imageAspectRatio of [
+      "wide",
+      "16:9",
+      "1/2/3",
+      "0",
+      "16/0",
+      "0/9",
+    ]) {
+      const { container, unmount } = renderMessage({
+        content: { heading: "Test", imageAspectRatio },
+      });
+
+      expect(container.querySelector("aside")).not.toHaveClass(
+        "custom-aspect-ratio"
+      );
+      expect(
+        container
+          .querySelector("picture")
+          .style.getPropertyValue("--image-aspect-ratio")
+      ).toBe("");
+      unmount();
+    }
+  });
+
+  it("should ignore imageAspectRatio when responsive images are provided", () => {
+    const { container } = renderMessage({
+      content: {
+        heading: "Test",
+        imageAspectRatio: "16/9",
+        imageSrcResponsive: "chrome://test/responsive.png",
+      },
+    });
+
+    const aside = container.querySelector("aside");
+    expect(aside).toHaveClass("bleed-image");
+    expect(aside).not.toHaveClass("custom-aspect-ratio");
+  });
 });

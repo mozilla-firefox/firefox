@@ -6,7 +6,11 @@
 // newtab folder at build-time, so chrome://newtab refs are intentional here.
 /* eslint-disable mozilla/no-newtab-refs-outside-newtab */
 
-import { html, nothing } from "chrome://global/content/vendor/lit.all.mjs";
+import {
+  html,
+  nothing,
+  styleMap,
+} from "chrome://global/content/vendor/lit.all.mjs";
 import { MozLitElement } from "chrome://global/content/lit-utils.mjs";
 // eslint-disable-next-line import-x/no-unassigned-import
 import "chrome://global/content/elements/moz-button.mjs";
@@ -341,11 +345,38 @@ export default class ASRouterNewTabMessage extends MozLitElement {
   }
 
   /**
+   * Returns `content.imageAspectRatio` as a CSS <ratio> (e.g. "16/9" or 1.5)
+   * or "auto", or null if it is missing or invalid. A valid ratio is one
+   * positive number, or two separated by "/". The inset image keeps its usual
+   * height and takes its width from this ratio, or from the image's own
+   * proportions for "auto". Ignored when the message uses the flush image
+   * treatment (see `#hasResponsiveImage`).
+   *
+   * @param {object} content - The message content object.
+   * @returns {string|null}
+   */
+  #imageAspectRatio(content) {
+    if (this.#hasResponsiveImage(content)) {
+      return null;
+    }
+    const ratio = String(content?.imageAspectRatio ?? "").trim();
+    if (ratio === "auto") {
+      return ratio;
+    }
+    const parts = ratio.split("/").map(Number);
+    return parts.length <= 2 &&
+      parts.every(part => Number.isFinite(part) && part > 0)
+      ? ratio
+      : null;
+  }
+
+  /**
    * Renders the message image. When only `imageSrc` is provided it renders a
-   * single light-mode image sized as a fixed thumbnail. When alternate variants
-   * are supplied, it renders a <picture> that swaps the source based on color
-   * scheme and viewport width across three tiers, matching the layout
-   * breakpoints in the stylesheet:
+   * single light-mode image sized as a fixed thumbnail, or with a custom shape
+   * when `imageAspectRatio` is set (see `#imageAspectRatio`). When alternate
+   * variants are supplied, it renders a <picture> that swaps the source based
+   * on color scheme and viewport width across three tiers, matching the
+   * layout breakpoints in the stylesheet:
    *   - responsive banner below 724px,
    *   - narrow (portrait) column between 724px and 1072px,
    *   - base image column at/above 1072px (also the <img> fallback).
@@ -368,7 +399,13 @@ export default class ASRouterNewTabMessage extends MozLitElement {
       imageSrcResponsive,
       imageSrcDarkResponsive,
     } = content;
-    return html`<picture class="message-image">
+    const aspectRatio = this.#imageAspectRatio(content);
+    return html`<picture
+      class="message-image"
+      style=${aspectRatio
+        ? styleMap({ "--message-image-aspect-ratio": aspectRatio })
+        : nothing}
+    >
       ${imageSrcDark
         ? html`<source
             srcset=${imageSrcDark}
@@ -423,6 +460,7 @@ export default class ASRouterNewTabMessage extends MozLitElement {
           "asrouter-newtab-message",
           content?.hideDismissButton ? "no-dismiss" : "",
           this.#hasResponsiveImage(content) ? "has-responsive-image" : "",
+          this.#imageAspectRatio(content) ? "custom-aspect-ratio" : "",
         ]
           .filter(Boolean)
           .join(" ")}

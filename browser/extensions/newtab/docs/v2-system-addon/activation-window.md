@@ -139,6 +139,7 @@ Messages for the activation window use the `ActivationWindowMessage` component a
   - Plain string: `"We've personalized your experience"`
   - Fluent ID: `{ string_id: "activation-window-message-fluent-id" }`
 - **`imageSrc`** (string, optional): Chrome URL to image displayed in the message. If not provided, defaults to `"chrome://newtab/content/data/content/assets/kit-in-circle.svg"`
+- **`imageAspectRatio`** (string or number, optional): Aspect ratio for the image, e.g. `"16/9"`, or `"auto"` for the image's own proportions. See [Image aspect ratio](#image-aspect-ratio)
 - **`primaryButton`** (object, optional): Configuration for primary button.
 - **`secondaryButton`** (object, optional): Configuration for secondary button
 
@@ -151,6 +152,10 @@ Messages for the activation window use the `ActivationWindowMessage` component a
 - **At/above 1072px** (horizontal layout): a full-height flush column, using `imageSrc` (and `imageSrcDark` in dark mode).
 
 Any variant that is not provided falls back to `imageSrc`. Dark-mode variants are selected via `prefers-color-scheme`. Each tier's art is chosen to match that tier's column proportions to minimize cropping.
+
+### Image aspect ratio
+
+`imageAspectRatio` (string or number, optional) lets the inset image use a non-square shape, for example `"16/9"` or `"3/4"`, or `"auto"` to use the image's own proportions. The image keeps its usual height at each breakpoint, its width follows the ratio, and in the horizontal layout it is capped at half the card width. With `"auto"`, the image must have intrinsic dimensions (for an SVG, a `viewBox` or `width`/`height`). Invalid values are ignored. It has no effect when any narrow/responsive variant is supplied.
 
 #### Button Configuration
 
@@ -173,6 +178,7 @@ Test messages are available in `browser/components/asrouter/modules/PanelTestPro
 - `TEST_ACTIVATION_WINDOW_ENTER_MESSAGE`
 - `TEST_ACTIVATION_WINDOW_EXIT_MESSAGE`
 - `TEST_ACTIVATION_WINDOW_FULL_BLEED_IMAGE`
+- `TEST_ACTIVATION_WINDOW_LANDSCAPE_IMAGE`
 
 To test these messages:
 

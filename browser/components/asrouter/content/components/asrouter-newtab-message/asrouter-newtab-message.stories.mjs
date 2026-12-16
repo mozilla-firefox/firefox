@@ -154,3 +154,29 @@ NoImage.args = {
     },
   },
 };
+
+export const LandscapeImage = Template.bind({});
+LandscapeImage.args = {
+  messageData: {
+    ...BASE_MESSAGE,
+    content: {
+      ...BASE_MESSAGE.content,
+      imageSrc:
+        "chrome://browser/content/asrouter/assets/hero-relay-email-masks.svg",
+      imageAspectRatio: "401/205",
+    },
+  },
+};
+
+export const PortraitImage = Template.bind({});
+PortraitImage.args = {
+  messageData: {
+    ...BASE_MESSAGE,
+    content: {
+      ...BASE_MESSAGE.content,
+      imageSrc:
+        "chrome://browser/content/asrouter/assets/desktop-to-mobile-non-eu-QR.svg",
+      imageAspectRatio: "76/105",
+    },
+  },
+};

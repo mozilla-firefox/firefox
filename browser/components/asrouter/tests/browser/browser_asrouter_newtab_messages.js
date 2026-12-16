@@ -842,6 +842,115 @@ add_task(async function test_image_is_optional() {
 });
 
 /**
+ * Tests that imageAspectRatio renders the inset image with a non-square shape,
+ * and is ignored when the message uses the responsive (flush) image treatment.
+ */
+add_task(async function test_image_aspect_ratio() {
+  let sandbox = sinon.createSandbox();
+
+  const landscapeMessage = {
+    ...gTestNewTabMessage,
+    content: { ...gTestNewTabMessage.content, imageAspectRatio: "2/1" },
+  };
+
+  await withTestMessage(sandbox, landscapeMessage, async () => {
+    await BrowserTestUtils.openNewForegroundTab(gBrowser, "about:newtab");
+    await SpecialPowers.spawn(gBrowser.selectedBrowser, [], async () => {
+      await ContentTaskUtils.waitForCondition(
+        () => content.document.querySelector("asrouter-newtab-message"),
+        "Found asrouter-newtab-message"
+      );
+      let msgEl = content.document.querySelector("asrouter-newtab-message");
+      let shadow = Cu.waiveXrays(msgEl).shadowRoot;
+      Assert.ok(
+        shadow.querySelector("aside").classList.contains("custom-aspect-ratio"),
+        "Message has the custom-aspect-ratio class"
+      );
+      await ContentTaskUtils.waitForCondition(
+        () =>
+          content.getComputedStyle(shadow.querySelector("picture")).maxWidth !==
+          "none",
+        "custom-aspect-ratio styles have been applied"
+      );
+      let { width, height } = shadow
+        .querySelector("img")
+        .getBoundingClientRect();
+      Assert.greater(width, height, "Image width is greater than its height");
+    });
+    BrowserTestUtils.removeTab(gBrowser.selectedTab);
+  });
+
+  const bleedMessage = {
+    ...landscapeMessage,
+    content: {
+      ...landscapeMessage.content,
+      imageSrcResponsive: landscapeMessage.content.imageSrc,
+    },
+  };
+
+  await withTestMessage(sandbox, bleedMessage, async () => {
+    await BrowserTestUtils.openNewForegroundTab(gBrowser, "about:newtab");
+    await SpecialPowers.spawn(gBrowser.selectedBrowser, [], async () => {
+      await ContentTaskUtils.waitForCondition(
+        () => content.document.querySelector("asrouter-newtab-message"),
+        "Found asrouter-newtab-message"
+      );
+      let msgEl = content.document.querySelector("asrouter-newtab-message");
+      let aside = Cu.waiveXrays(msgEl).shadowRoot.querySelector("aside");
+      Assert.ok(
+        aside.classList.contains("has-responsive-image"),
+        "Message uses the flush image treatment"
+      );
+      Assert.ok(
+        !aside.classList.contains("custom-aspect-ratio"),
+        "imageAspectRatio is ignored for flush images"
+      );
+    });
+    BrowserTestUtils.removeTab(gBrowser.selectedTab);
+  });
+
+  const autoMessage = {
+    ...gTestNewTabMessage,
+    content: {
+      ...gTestNewTabMessage.content,
+      imageSrc:
+        "chrome://browser/content/asrouter/assets/hero-relay-email-masks.svg",
+      imageAspectRatio: "auto",
+    },
+  };
+
+  await withTestMessage(sandbox, autoMessage, async () => {
+    await BrowserTestUtils.openNewForegroundTab(gBrowser, "about:newtab");
+    await SpecialPowers.spawn(gBrowser.selectedBrowser, [], async () => {
+      await ContentTaskUtils.waitForCondition(
+        () => content.document.querySelector("asrouter-newtab-message"),
+        "Found asrouter-newtab-message"
+      );
+      let msgEl = content.document.querySelector("asrouter-newtab-message");
+      let shadow = Cu.waiveXrays(msgEl).shadowRoot;
+      await ContentTaskUtils.waitForCondition(
+        () =>
+          shadow.querySelector("img")?.complete &&
+          content.getComputedStyle(shadow.querySelector("picture")).maxWidth !==
+            "none",
+        "Image has loaded and custom-aspect-ratio styles have been applied"
+      );
+      let { width, height } = shadow
+        .querySelector("img")
+        .getBoundingClientRect();
+      Assert.greater(
+        width,
+        height,
+        "Image uses its own landscape proportions with auto"
+      );
+    });
+    BrowserTestUtils.removeTab(gBrowser.selectedTab);
+  });
+
+  sandbox.restore();
+});
+
+/**
  * Tests that a message with declarative `content.states` re-evaluates each
  * state's targeting against the live environment and recomposes into the first
  * matching state's content - here, the completed state once Firefox is both

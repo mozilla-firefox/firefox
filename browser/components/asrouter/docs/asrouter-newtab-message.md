@@ -60,6 +60,10 @@ This is an optional image displayed at the start of the message surface. If `ima
 
 Any variant that is not provided falls back to `imageSrc`. Dark-mode variants are selected via `prefers-color-scheme`. Each tier's art is chosen to match that tier's column proportions to minimize cropping.
 
+#### Image aspect ratio
+
+`content.imageAspectRatio` (String or Number, optional) lets the inset image use a non-square shape, for example `"16/9"` or `"3/4"`, or `"auto"` to use the image's own proportions. The image keeps its usual height at each breakpoint, its width follows the ratio, and in the horizontal layout it is capped at half the card width. With `"auto"`, the image must have intrinsic dimensions (for an SVG, a `viewBox` or `width`/`height`). Invalid values are ignored. It has no effect when any narrow/responsive variant is supplied.
+
 ### `content.primaryButton` / `content.secondaryButton` (Object)
 
 Optional buttons rendered below the body. Each has a `label` (string or `{ string_id }` for a Fluent id) and an `action` (a SpecialMessageAction; see [`specialMessageAction`](#specialmessageactionaction)). The primary button additionally accepts an optional `iconSrc` (String) — a chrome:// URL to an icon shown before the label.

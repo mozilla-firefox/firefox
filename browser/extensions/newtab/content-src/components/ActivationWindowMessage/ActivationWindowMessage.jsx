@@ -20,6 +20,15 @@ export function ActivationWindowMessage({
     !!content.imageSrcDarkResponsive ||
     !!content.imageSrcNarrow ||
     !!content.imageSrcDarkNarrow;
+  const aspectRatio = String(content.imageAspectRatio ?? "").trim();
+  const aspectRatioParts = aspectRatio.split("/").map(Number);
+  const imageAspectRatio =
+    !hasResponsiveImage &&
+    (aspectRatio === "auto" ||
+      (aspectRatioParts.length <= 2 &&
+        aspectRatioParts.every(part => Number.isFinite(part) && part > 0)))
+      ? aspectRatio
+      : null;
 
   const onDismiss = useCallback(() => {
     handleDismiss();
@@ -55,6 +64,7 @@ export function ActivationWindowMessage({
         "activation-window-message",
         !hasButtons ? "no-buttons" : "",
         hasResponsiveImage ? "bleed-image" : "",
+        imageAspectRatio ? "custom-aspect-ratio" : "",
       ]
         .filter(Boolean)
         .join(" ")}
@@ -68,7 +78,14 @@ export function ActivationWindowMessage({
         ></moz-button>
       </div>
       <div className="activation-window-message-inner">
-        <picture className="activation-window-message-image">
+        <picture
+          className="activation-window-message-image"
+          style={
+            imageAspectRatio
+              ? { "--image-aspect-ratio": imageAspectRatio }
+              : undefined
+          }
+        >
           {content.imageSrcDark && (
             <source
               srcSet={content.imageSrcDark}
