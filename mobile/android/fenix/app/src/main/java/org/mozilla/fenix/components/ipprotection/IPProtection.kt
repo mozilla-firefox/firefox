@@ -123,8 +123,7 @@ class IPProtection(
 
     private val snackbarMessages by lazy {
         IPProtectionSnackbarMessages(
-            connectionError = context.getString(R.string.ip_protection_connection_error_snackbar),
-            locationUnavailable = context.getString(R.string.ip_protection_location_unavailable),
+            connectionError = context.getString(R.string.ip_protection_connection_error_snackbar)
         )
     }
 
