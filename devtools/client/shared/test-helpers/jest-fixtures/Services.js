@@ -541,6 +541,7 @@ const Services = {
   appinfo: "",
   locale: {
     appLocale: "en-US",
+    appLocales: ["en-US"],
   },
   obs: { addObserver: () => {} },
   strings: {

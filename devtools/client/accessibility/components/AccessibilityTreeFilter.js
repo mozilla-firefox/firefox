@@ -128,10 +128,13 @@ class AccessibilityTreeFilter extends Component {
     } else if (filterAllChecked) {
       label = L10N.getStr(FILTER_LABELS[FILTERS.ALL]);
     } else {
-      label = Object.keys(filtersWithoutAll)
-        .filter(filterKey => filtersWithoutAll[filterKey])
-        .map(filterKey => L10N.getStr(FILTER_LABELS[filterKey]))
-        .join(", ");
+      label = new Intl.ListFormat(Services.locale.appLocales, {
+        type: "conjunction",
+      }).format(
+        Object.keys(filtersWithoutAll)
+          .filter(filterKey => filtersWithoutAll[filterKey])
+          .map(filterKey => L10N.getStr(FILTER_LABELS[filterKey]))
+      );
     }
 
     return div(
