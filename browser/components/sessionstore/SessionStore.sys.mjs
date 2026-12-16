@@ -5555,10 +5555,22 @@ class _SessionStore {
     lazy.DevToolsShim.restoreDevToolsSession(lastSessionState);
 
     // When the deferred session was created, open tab groups were converted to saved groups.
-    // Now that they have been restored, they need to be removed from the saved groups list.
-    let groupsToRemove = this.#savedGroups.filter(
-      group => group.removeAfterRestore
+    // Only tab groups actually reopened from the last session should be removed from the saved groups list.
+    let reopenedGroupIds = new Set(
+      lastSessionState.windows
+        .flatMap(winState => winState.groups ?? [])
+        .map(group => group.id)
     );
+    let groupsToRemove = this.#savedGroups.filter(
+      group => group.removeAfterRestore && reopenedGroupIds.has(group.id)
+    );
+
+    for (let group of this.#savedGroups) {
+      if (group.removeAfterRestore && !reopenedGroupIds.has(group.id)) {
+        delete group.removeAfterRestore;
+      }
+    }
+
     for (let group of groupsToRemove) {
       this.forgetSavedTabGroup(group.id, "deferred-session-restored");
     }

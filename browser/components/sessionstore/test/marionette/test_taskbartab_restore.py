@@ -130,3 +130,63 @@ class TestAutoRestoreWithTaskbarTabs(SessionStoreTestCase):
                 == 3
             )
         )
+
+
+class TestRestoreKeepsUnreopenedSavedGroupsWithTaskbarTabs(SessionStoreTestCase):
+    def setUp(self):
+        super().setUp(
+            startup_page=1,
+            include_private=False,
+            restore_on_demand=True,
+            taskbartabs_enable=True,
+            test_windows=set([
+                (
+                    inline("lorem ipsom"),
+                    inline("dolor"),
+                ),
+            ]),
+        )
+
+    """
+    A tab group that was open at the end of a deferred session becomes a
+    saved group. If the last regular window closes while a taskbar tab
+    stays open, the last session no longer contains that group. Restoring
+    the last session must not forget the saved group.
+    """
+
+    def test_saved_group_kept_when_last_session_does_not_reopen_it(self):
+        self.wait_for_windows(
+            self.all_windows, "Not all requested windows have been opened"
+        )
+
+        self.marionette.execute_async_script(
+            """
+            let resolve = arguments[0];
+            gBrowser.addTabGroup([gBrowser.tabs[1]], { id: "group-not-reopened", label: "not-reopened" });
+            let { TabStateFlusher } = ChromeUtils.importESModule("moz-src:///browser/components/sessionstore/TabStateFlusher.sys.mjs");
+            TabStateFlusher.flushWindow(gBrowser.documentGlobal).then(resolve);
+            """
+        )
+
+        self.marionette.quit()
+        self.marionette.start_session()
+        self.marionette.set_context("chrome")
+
+        self.assertEqual(
+            self.marionette.execute_script(
+                "return SessionStore.savedGroups.map(g => g.id)"
+            ),
+            ["group-not-reopened"],
+            "The open group from the deferred session is now a saved group",
+        )
+
+        self.setup_taskbartab_restore_scenario()
+        self.restore_last_session()
+
+        self.assertEqual(
+            self.marionette.execute_script(
+                "return SessionStore.savedGroups.map(g => g.id)"
+            ),
+            ["group-not-reopened"],
+            "The saved group should not be forgotten because the last session did not reopen it",
+        )
