@@ -90,7 +90,13 @@ def run_testcase(request, mock_marionette):
     """Run the test of a testcase class with a real logger, and return the
     result object and the records logged for the test."""
 
-    def run(testcase, expected="pass", has_crashed=False, result_modifiers=()):
+    def run(
+        testcase,
+        expected="pass",
+        has_crashed=False,
+        result_modifiers=(),
+        result_callbacks=(),
+    ):
         mock_marionette.check_for_crash.return_value = has_crashed
         records = []
         logger = StructuredLogger(request.node.name)
@@ -102,6 +108,7 @@ def run_testcase(request, mock_marionette):
             verbosity=1,
             stream=None,
             descriptions=None,
+            result_callbacks=list(result_callbacks),
         )
         result.result_modifiers = list(result_modifiers)
         test = testcase(lambda: mock_marionette, {}, "test_it", expected=expected)
@@ -161,9 +168,21 @@ def test_crash_after_passing_test_is_one_error(run_testcase):
     result, records = run_testcase(make_testcase(passing), has_crashed=True)
     assert [r["action"] for r in records] == ["test_start", "test_end"]
     assert records[1]["status"] == "ERROR"
+    assert records[1]["message"] == "The application crashed during the test"
     assert result.passed == 0
     assert len(result.errors) == 1
     assert len(result) == 1
+
+
+def test_crash_gets_the_debug_info_of_the_result_callbacks(run_testcase):
+    def callback(test, status):
+        return {"debug": status}
+
+    _, records = run_testcase(
+        make_testcase(passing), has_crashed=True, result_callbacks=[callback]
+    )
+    assert records[1]["status"] == "ERROR"
+    assert records[1]["extra"]["debug"] == "ERROR"
 
 
 def test_test_is_reported_when_crash_check_fails(run_testcase, mock_marionette):
@@ -173,6 +192,23 @@ def test_test_is_reported_when_crash_check_fails(run_testcase, mock_marionette):
     records = run_testcase.records
     assert [r["action"] for r in records] == ["test_start", "test_end"]
     assert records[1]["status"] == "PASS"
+    assert mock_marionette.test_name is None
+
+
+def test_driver_has_the_test_name_until_the_test_stops(run_testcase, mock_marionette):
+    names = []
+
+    def body(test):
+        names.append(mock_marionette.test_name)
+
+    def check_for_crash():
+        names.append(mock_marionette.test_name)
+        return True
+
+    mock_marionette.check_for_crash.side_effect = check_for_crash
+    _, records = run_testcase(make_testcase(body))
+    assert names == [records[0]["test"]] * 2
+    assert mock_marionette.test_name is None
 
 
 def test_interrupted_test_gets_a_test_end(run_testcase):
