@@ -39,6 +39,8 @@ class FileSystemFileHandle final : public FileSystemHandle {
 
   already_AddRefed<Promise> GetFile(ErrorResult& aError);
 
+  already_AddRefed<Promise> GetLiveFile(ErrorResult& aError);
+
   already_AddRefed<Promise> CreateWritable(
       const FileSystemCreateWritableOptions& aOptions, ErrorResult& aError);
 
