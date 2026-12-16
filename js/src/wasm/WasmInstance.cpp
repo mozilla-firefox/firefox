@@ -2465,10 +2465,14 @@ Instance::Instance(JSContext* cx, Handle<WasmInstanceObject*> object,
       hasWasmMxcsr_(false),
 #endif
       allocSites_(nullptr),
-      jsJitExceptionHandler_(
-          cx->runtime()->jitRuntime()->getExceptionTail().value),
       preBarrierCode_(
           cx->runtime()->jitRuntime()->preBarrier(MIRType::WasmAnyRef).value),
+      addressOfLastBufferedWholeCell_(
+          cx->runtime()->gc.addressOfLastBufferedWholeCell()),
+      hasAllocationMetadataBuilder_(
+          cx->realm()->hasAllocationMetadataBuilder()),
+      jsJitExceptionHandler_(
+          cx->runtime()->jitRuntime()->getExceptionTail().value),
       builtinFailed_(0),
       storeBuffer_(&cx->runtime()->gc.storeBuffer()),
       object_(object),
@@ -2477,15 +2481,7 @@ Instance::Instance(JSContext* cx, Handle<WasmInstanceObject*> object,
       maybeDebug_(std::move(maybeDebug)),
       debugFilter_(nullptr),
       callRefMetrics_(nullptr),
-      maxInitializedGlobalsIndexPlus1_(0),
-#if defined(JS_CODEGEN_X86) || defined(JS_CODEGEN_X64)
-      ieeeMxcsr_(0),
-      wasmMxcsr_(0),
-#endif
-      hasAllocationMetadataBuilder_(
-          cx->realm()->hasAllocationMetadataBuilder()),
-      addressOfLastBufferedWholeCell_(
-          cx->runtime()->gc.addressOfLastBufferedWholeCell()) {
+      maxInitializedGlobalsIndexPlus1_(0) {
   std::fill(std::begin(baselineScratchWords_), std::end(baselineScratchWords_),
             0);
 }

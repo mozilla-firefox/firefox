@@ -135,13 +135,33 @@ class alignas(16) Instance {
   // array.new, etc.
   js::gc::AllocSite* allocSites_;
 
+  // When compiling with tiering, the jumpTable has one entry for each
+  // baseline-compiled function.
+  void** jumpTable_;
+
+  // Pointer to a per-module builtin stub that will request tier-up for the
+  // wasm function that calls it.
+  void* requestTierUpStub_ = nullptr;
+
+  // Address of the JitRuntime's object prebarrier trampoline
+  void* preBarrierCode_;
+
+  // A copy of the runtime's addressOfLastBufferedWholeCell, used for whole-cell
+  // store buffer entries.
+  const void* addressOfLastBufferedWholeCell_;
+
+  // Fields from the JS context for memory allocation, stashed on the instance
+  // so it can be accessed from JIT code efficiently.
+  const void* addressOfNurseryPosition_;
+  uint32_t hasAllocationMetadataBuilder_;
+
  public:
   // NOTE: All fields commonly accessed by the JIT must be above this method,
   // and this method adapted for the last field present. This method is used
   // to assert that we can use compact offsets on x86(-64) for these fields.
   // We cannot have the assertion here, due to C++ 'offsetof' rules.
   static constexpr size_t offsetOfLastCommonJitField() {
-    return offsetof(Instance, allocSites_);
+    return offsetof(Instance, hasAllocationMetadataBuilder_);
   }
 
   // The number of baseline scratch storage words available.
@@ -156,10 +176,6 @@ class alignas(16) Instance {
   }
 
  private:
-  // When compiling with tiering, the jumpTable has one entry for each
-  // baseline-compiled function.
-  void** jumpTable_;
-
   // 8 words of scratch storage for the baseline compiler, which can't always
   // use the stack for this.
   uintptr_t baselineScratchWords_[N_BASELINE_SCRATCH_WORDS];
@@ -171,9 +187,6 @@ class alignas(16) Instance {
 
   // Address of the JitRuntime's exception handler trampoline
   void* jsJitExceptionHandler_;
-
-  // Address of the JitRuntime's object prebarrier trampoline
-  void* preBarrierCode_;
 
   // Set by a builtin with FailureMode::FailOnInstanceFlag when it fails, and
   // cleared by the caller when it traps.
@@ -223,28 +236,18 @@ class alignas(16) Instance {
   // modified MXCSR that should be switched to when entering wasm JIT code.
   //
   // These are the same if `!hasWasmMxcsr_`.
-  uint32_t ieeeMxcsr_;
-  uint32_t wasmMxcsr_;
+  uint32_t ieeeMxcsr_ = 0;
+  uint32_t wasmMxcsr_ = 0;
 #endif
 
   // Pointer that should be freed (due to padding before the Instance).
   void* allocatedBase_;
 
-  // Fields from the JS context for memory allocation, stashed on the instance
-  // so it can be accessed from JIT code efficiently.
-  const void* addressOfNurseryPosition_;
 #ifdef JS_GC_ZEAL
+  // The address of the runtime's GC zeal mode bits, for allocation from JIT
+  // code.
   const void* addressOfGCZealModeBits_;
 #endif
-  uint32_t hasAllocationMetadataBuilder_;
-
-  // A copy of the runtime's addressOfLastBufferedWholeCell, used for whole-cell
-  // store buffer entries.
-  const void* addressOfLastBufferedWholeCell_;
-
-  // Pointer to a per-module builtin stub that will request tier-up for the
-  // wasm function that calls it.
-  void* requestTierUpStub_ = nullptr;
 
   // Pointer to a per-module builtin stub that does the OOL component of a
   // call-ref metrics update.
