@@ -188,14 +188,12 @@ class AdjustMetricsService(
     }
 
     private fun setAttributionChangedListener(config: AdjustConfig, settings: Settings) {
-        // TODO(bug 2090806): We have to avoid the start/stopAndAccumulate API here at the moment due to crashes when
-        // this runs before Glean init.
-        // That's fixed in Glean upstream, but has not made it into a release.
-        // Once that's out we can switch it back.
-        val startTime = SystemClock.elapsedRealtime()
+        // TODO(bug 2090806, bug 2103545): Avoid Glean's start/stopAndAccumulate API here, because it crashes when
+        // this runs before Glean init. Switch back once Glean's timers are safe to use before init.
+        val startTime = SystemClock.uptimeMillis()
 
         config.setOnAttributionChangedListener {
-            AdjustAttribution.adjustAttributionTime.accumulateSingleSample(SystemClock.elapsedRealtime() - startTime)
+            AdjustAttribution.adjustAttributionTime.accumulateSingleSample(SystemClock.uptimeMillis() - startTime)
 
             if (!it.network.isNullOrEmpty()) {
                 settings.adjustNetwork = it.network
