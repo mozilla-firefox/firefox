@@ -213,6 +213,84 @@ add_task(async function invalidHttpUrlWithoutPattern() {
   await testLinkMenuWithoutTargetUrlPatterns("http://");
 });
 
+// Opens the menu on a video with two extensions: one whose only item has
+// targetUrlPatterns, and one with a plain item. The plain item must show either
+// way; the other only when the video has a srcUrl that matches.
+async function testVideoWithTargetUrlPatterns(useMediaSource, expectedIds) {
+  function patternBackground() {
+    browser.contextMenus.onShown.addListener(info => {
+      browser.test.sendMessage("pattern_shown", info.menuIds);
+    });
+    browser.contextMenus.create(
+      {
+        id: "pattern",
+        contexts: ["video"],
+        title: "Item with targetUrlPatterns",
+        targetUrlPatterns: ["<all_urls>", "blob:*"],
+      },
+      () => browser.test.sendMessage("pattern_created")
+    );
+  }
+  function plainBackground() {
+    browser.contextMenus.onShown.addListener(info => {
+      browser.test.sendMessage("plain_shown", info.menuIds);
+    });
+    browser.contextMenus.create(
+      {
+        id: "plain",
+        contexts: ["video"],
+        title: "Item without targetUrlPatterns",
+      },
+      () => browser.test.sendMessage("plain_created")
+    );
+  }
+  let patternExtension = ExtensionTestUtils.loadExtension({
+    manifest: { permissions: ["contextMenus"] },
+    background: patternBackground,
+  });
+  let plainExtension = ExtensionTestUtils.loadExtension({
+    manifest: { permissions: ["contextMenus"] },
+    background: plainBackground,
+  });
+  await patternExtension.startup();
+  await patternExtension.awaitMessage("pattern_created");
+  await plainExtension.startup();
+  await plainExtension.awaitMessage("plain_created");
+
+  let src = useMediaSource
+    ? "URL.createObjectURL(new MediaSource())"
+    : "'https://example.com/video.webm'";
+  let url = `data:text/html,<video id="video" width="320" height="180"></video>
+    <script>video.src = ${src};</script>`;
+  await BrowserTestUtils.withNewTab(url, async () => {
+    await openContextMenu("#video");
+    Assert.deepEqual(
+      await patternExtension.awaitMessage("pattern_shown"),
+      expectedIds,
+      "Expected items of the extension with targetUrlPatterns"
+    );
+    Assert.deepEqual(
+      await plainExtension.awaitMessage("plain_shown"),
+      ["plain"],
+      "Expected items of the extension without targetUrlPatterns"
+    );
+    await closeContextMenu();
+  });
+
+  await patternExtension.unload();
+  await plainExtension.unload();
+}
+
+add_task(async function targetUrlPatterns_video_with_srcUrl() {
+  await testVideoWithTargetUrlPatterns(false, ["pattern"]);
+});
+
+// Bug 2103152 - The blob URL of a MediaSource is not bound to a Blob, so
+// srcUrl is empty.
+add_task(async function targetUrlPatterns_video_without_srcUrl() {
+  await testVideoWithTargetUrlPatterns(true, []);
+});
+
 add_task(async function privileged_are_allowed_to_use_restrictedSchemes() {
   let privilegedExtension = ExtensionTestUtils.loadExtension({
     isPrivileged: true,
