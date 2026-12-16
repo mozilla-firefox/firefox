@@ -29,13 +29,6 @@ nsresult DefaultHappyEyeballsConnMgrDelegate::DispatchTransaction(
   return gHttpHandler->ConnMgr()->DispatchTransaction(aEntry, aTrans, aConn);
 }
 
-nsresult DefaultHappyEyeballsConnMgrDelegate::DispatchAbstractTransaction(
-    ConnectionEntry* aEntry, nsAHttpTransaction* aTrans, uint32_t aCaps,
-    HttpConnectionBase* aConn, int32_t aPriority) {
-  return gHttpHandler->ConnMgr()->DispatchAbstractTransaction(
-      aEntry, aTrans, aCaps, aConn, aPriority);
-}
-
 void DefaultHappyEyeballsConnMgrDelegate::AddTransaction(
     nsHttpTransaction* aTrans, int32_t aPriority) {
   gHttpHandler->ConnMgr()->AddTransaction(aTrans, aPriority);

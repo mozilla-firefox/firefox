@@ -631,10 +631,8 @@ void ConnectionEntry::MakeAllDontReuseExcept(HttpConnectionBase* conn) {
     if (otherConn != conn) {
       // Through an HTTP/3 proxy, the UDP connections of this entry are proxy
       // connections and the TCP ones are tunnels over them, so one kind
-      // doesn't replace the other. That only holds for the wildcard entry,
-      // where the proxy connections are. The other entries hold inner
-      // connections, which do replace each other like any other.
-      if (IsHttp3ProxyConnection() && mConnInfo->IsWildCard()) {
+      // doesn't replace the other.
+      if (IsHttp3ProxyConnection()) {
         RefPtr<HttpConnectionUDP> otherUDP = do_QueryObject(otherConn);
         if (!connUDP != !otherUDP) {
           continue;
