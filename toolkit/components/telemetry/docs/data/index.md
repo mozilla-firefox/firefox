@@ -8,7 +8,6 @@
 common-ping
 environment
 main-ping
-anonymous-ping
 first-shutdown-ping
 *-ping
 ```

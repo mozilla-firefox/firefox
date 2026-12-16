@@ -1,4 +1,4 @@
-# "anonymous" ping
+# "anonymous" ping (obsolete)
 
 :::{note}
 This ping is no longer sent by Firefox or Fennec.
