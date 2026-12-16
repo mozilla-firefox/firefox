@@ -8,7 +8,7 @@
 # documentation and how to modify this file.
 repo: mozilla-central
 created_at: '2021-10-14T12:50:40.073465'
-updated_at: '2026-12-11T16:21:17.974790+00:00'
+updated_at: '2026-12-16T07:02:26.773642+00:00'
 export:
   path: ./docs/mots/index.md
   format: md
@@ -3900,6 +3900,7 @@ modules:
         - Aaron Klotz
         - Neil Rashbrook
         - *toshi
+        - *molly
       group: dev-platform
       components:
         - 'Core::Widget: Win32'
@@ -3908,7 +3909,6 @@ modules:
       - *cmartin
     peers:
       - *handyman
-      - *molly
     machine_name: core_widget_windows
 
   - name: 'Core: XML'
@@ -4387,12 +4387,13 @@ modules:
           owners_emeritus:
             - Aaron Klotz
             - *toshi
+          peers_emeritus:
+            - *molly
           components:
             - Firefox::Launcher Process
         owners:
           - *rkraesig
         peers:
-          - *molly
           - *gstoll
           - *handyman
         machine_name: launcher_process
@@ -5434,6 +5435,7 @@ modules:
       peers_emeritus:
         - Matthew Noorenberghe
         - Jared Wein
+        - *molly
     owners:
       - *mossop
       - *Gijs
@@ -5441,7 +5443,6 @@ modules:
       - *dao
       - *mak
       - *mconley
-      - *molly
     submodules:
 
       - name: Application Startup
@@ -5676,5 +5677,5 @@ modules:
         - Ryan Tilder
       group: dev-platform
 hashes:
-  config: 2c041b7d40f3a19add74f9b55e8dd2ea69fd2d6d
-  export: 23986a8521fbf0a397fded98285159c72d92c636
+  config: ba509ad80293d0bb370d80d4d7c653a94322eeee
+  export: 191383a8e28b1b7f6a858a11b4c00c2a64fd1d25
