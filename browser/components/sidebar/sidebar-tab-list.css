@@ -2,6 +2,11 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
+virtual-list {
+  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens -- matches the spacing between vertical tabs */
+  row-gap: var(--sidebar-panel-list-item-gap);
+}
+
 sidebar-tab-row {
   border-radius: var(--border-radius-circle);
   height: var(--sidebar-panel-list-item-height, var(--size-item-large));

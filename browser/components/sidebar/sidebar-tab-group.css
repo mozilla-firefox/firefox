@@ -67,7 +67,6 @@
   box-sizing: border-box;
   width: fit-content;
   max-width: 100%;
-  font: message-box;
   font-weight: var(--font-weight-semibold);
   /* stylelint-disable stylelint-plugin-mozilla/use-design-tokens -- matches the tab group label in the tab strip */
   height: var(--tab-group-label-size);
@@ -102,4 +101,7 @@
   /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens -- matches the tab group line in the tab strip */
   border-inline-start: 2px solid var(--tab-group-background-color);
   padding-inline-start: var(--space-small);
+  /* The label's own end margin collapses into this one. */
+  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens -- matches the spacing between vertical tabs */
+  margin-block-start: calc(var(--tab-group-label-inset) + var(--sidebar-panel-list-item-gap));
 }

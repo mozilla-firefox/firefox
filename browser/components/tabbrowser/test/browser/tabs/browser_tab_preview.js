@@ -783,7 +783,7 @@ add_task(async function tabWheelTests() {
   );
 
   await closeTabPreviews();
-  gBrowser.removeAllTabsBut(initialTab);
+  gBrowser.removeAllTabsBut(initialTab, { skipWarnAboutClosingTabs: true });
   await resetState();
 });
 

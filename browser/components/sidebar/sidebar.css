@@ -19,6 +19,7 @@
   height: 100%;
 
   --sidebar-panel-list-item-height: var(--size-item-large);
+  --sidebar-panel-list-item-gap: 4px;
   --sidebar-panel-subheading-min-height: auto;
   --sidebar-panel-subheading-padding-block: var(--space-medium);
 
@@ -84,6 +85,10 @@ moz-card {
 
   &:first-of-type {
     margin-block-start: 0;
+  }
+
+  > :is(sidebar-tab-list, sidebar-tab-group) + :is(sidebar-tab-list, sidebar-tab-group) {
+    margin-block-start: var(--sidebar-panel-list-item-gap);
   }
 }
 

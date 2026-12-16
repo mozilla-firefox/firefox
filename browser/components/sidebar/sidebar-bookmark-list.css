@@ -165,6 +165,8 @@ details {
 
   div#content {
     margin-inline-start: var(--space-xlarge);
+    /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens -- matches the spacing between vertical tabs */
+    margin-block-start: var(--sidebar-panel-list-item-gap);
   }
 }
 
