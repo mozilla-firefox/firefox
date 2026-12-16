@@ -414,10 +414,6 @@ skip-if = [
 ["test_ext_scripting_executeScript_world.html"]
 
 ["test_ext_scripting_insertCSS.html"]
-skip-if = [
-  "http2",
-  "http3",
-]
 
 ["test_ext_scripting_permissions.html"]
 skip-if = [
