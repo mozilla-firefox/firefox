@@ -24,7 +24,7 @@
 #include "mozilla/StaticPtr.h"
 #include "mozilla/dom/FileSystemLog.h"
 #include "mozilla/dom/FileSystemManagerParent.h"
-#include "mozilla/dom/FileSystemSnapshot.h"
+#include "mozilla/dom/FileSystemSnapshotGroup.h"
 #include "mozilla/dom/QMResult.h"
 #include "mozilla/dom/quota/ClientDirectoryLock.h"
 #include "mozilla/dom/quota/ClientImpl.h"
@@ -468,12 +468,6 @@ Result<FileId, QMResult> FileSystemDataManager::LockExclusive(
   // quota usage until the (external) blocker is gone or the file is removed.
   QM_TRY(QM_TO_RESULT(mDatabaseManager->BeginUsageTracking(fileId)));
 
-  // The lock holder writes the main file in place; the stream parameters
-  // reach the content process only after this returns, so reads started
-  // after this line cannot observe the writes. A read already in progress
-  // keeps going and may return torn data, see SnapshotInputStream.
-  InvalidateSnapshots(fileId, NS_ERROR_DOM_FILE_NOT_READABLE_ERR);
-
   LOG_VERBOSE(("ExclusiveLock"));
   mExclusiveLocks.Insert(aEntryId);
 
@@ -489,6 +483,11 @@ void FileSystemDataManager::UnlockExclusive(const EntryId& aEntryId) {
 
   QM_TRY_INSPECT(const FileId& fileId, mDatabaseManager->GetFileId(aEntryId),
                  QM_VOID);
+
+  if (auto entry = mSnapshots.Lookup(fileId.Value());
+      entry && entry.Data()->IsEmpty()) {
+    entry.Remove();
+  }
 
   // On error, usage tracking remains on to prevent writes until usage is
   // updated successfully.
@@ -614,15 +613,19 @@ bool FileSystemDataManager::UnlockShared(const EntryId& aEntryId,
   return aAbort;
 }
 
+RefPtr<SnapshotGroup> FileSystemDataManager::GetOrCreateSnapshotGroup(
+    const FileId& aFileId) {
+  MOZ_ASSERT(!aFileId.IsEmpty());
+
+  return mSnapshots.LookupOrInsertWith(
+      aFileId.Value(), []() { return MakeRefPtr<SnapshotGroup>(); });
+}
+
 void FileSystemDataManager::RegisterSnapshot(const FileId& aFileId,
                                              RefPtr<SnapshotState> aState) {
-  MOZ_ASSERT(!aFileId.IsEmpty());
   MOZ_ASSERT(aState);
 
-  auto& states = mSnapshots.LookupOrInsert(aFileId.Value());
-  states.RemoveElementsBy(
-      [](const auto& aOther) { return aOther->IsUnused(); });
-  states.AppendElement(std::move(aState));
+  GetOrCreateSnapshotGroup(aFileId)->Add(std::move(aState));
 }
 
 void FileSystemDataManager::InvalidateSnapshots(const FileId& aFileId,
@@ -632,10 +635,8 @@ void FileSystemDataManager::InvalidateSnapshots(const FileId& aFileId,
     return;
   }
 
-  LOG_VERBOSE(("Invalidating %zu snapshots", entry.Data().Length()));
-  for (const auto& state : entry.Data()) {
-    state->Invalidate(aStatus);
-  }
+  LOG_VERBOSE(("Invalidating snapshots"));
+  entry.Data()->Invalidate(aStatus);
 
   entry.Remove();
 }

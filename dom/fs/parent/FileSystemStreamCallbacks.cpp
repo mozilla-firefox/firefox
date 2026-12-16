@@ -4,12 +4,15 @@
 
 #include "FileSystemStreamCallbacks.h"
 
+#include "mozilla/dom/FileSystemSnapshotGroup.h"
 #include "mozilla/dom/quota/RemoteQuotaObjectParent.h"
 
 namespace mozilla::dom {
 
 FileSystemStreamCallbacks::FileSystemStreamCallbacks()
     : mRemoteQuotaObjectParent(nullptr) {}
+
+FileSystemStreamCallbacks::~FileSystemStreamCallbacks() = default;
 
 NS_IMPL_ISUPPORTS(FileSystemStreamCallbacks, nsIInterfaceRequestor,
                   quota::RemoteQuotaObjectParentTracker)
@@ -31,6 +34,23 @@ void FileSystemStreamCallbacks::UnregisterRemoteQuotaObjectParent(
   MOZ_ASSERT(mRemoteQuotaObjectParent);
 
   mRemoteQuotaObjectParent = nullptr;
+}
+
+void FileSystemStreamCallbacks::BeforeRemoteWrite() {
+  // The write lands only after the content process gets the reply, so no read
+  // started after this observes it. A read already in progress keeps going
+  // and may return torn data, see SnapshotInputStream.
+  if (mSnapshotGroup) {
+    mSnapshotGroup->Invalidate(NS_ERROR_DOM_FILE_NOT_READABLE_ERR);
+  }
+}
+
+void FileSystemStreamCallbacks::SetSnapshotGroup(
+    RefPtr<fs::SnapshotGroup> aSnapshotGroup) {
+  MOZ_ASSERT(!mSnapshotGroup);
+  MOZ_ASSERT(!mRemoteQuotaObjectParent);
+
+  mSnapshotGroup = std::move(aSnapshotGroup);
 }
 
 }  // namespace mozilla::dom

@@ -10,7 +10,7 @@
 #include "datamodel/FileSystemDataManager.h"
 #include "datamodel/FileSystemDatabaseManager.h"
 #include "gtest/gtest.h"
-#include "mozilla/dom/FileSystemSnapshot.h"
+#include "mozilla/dom/FileSystemSnapshotGroup.h"
 #include "mozilla/dom/PFileSystemManager.h"
 #include "nsIFile.h"
 
@@ -291,6 +291,15 @@ void FileSystemParentTest::RegisterSnapshot(const FileId& aFileId,
 
   PerformOnBackgroundThread([this, &aFileId, &aState]() {
     mDataManager->RegisterSnapshot(aFileId, std::move(aState));
+  });
+}
+
+void FileSystemParentTest::GetOrCreateSnapshotGroup(
+    const FileId& aFileId, RefPtr<SnapshotGroup>& aGroup) {
+  ASSERT_TRUE(mDataManager);
+
+  PerformOnBackgroundThread([this, &aFileId, &aGroup]() {
+    aGroup = mDataManager->GetOrCreateSnapshotGroup(aFileId);
   });
 }
 
