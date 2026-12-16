@@ -7,24 +7,78 @@
 -->
 
 <resources>
+  <!-- Title of a dialog for a notification permission request. %1$s is the domain name of the website. -->
+  <string name="mozac_feature_sitepermissions_notification_title">Vai atļaut %1$s sūtīt paziņojumus?</string>
+  <!-- Title of a dialog for a camera permission request. %1$s is the domain name of the website. -->
+  <string name="mozac_feature_sitepermissions_camera_title">Vai atļaut %1$s izmantot jūsu kameru?</string>
+  <!-- Title of a dialog for a microphone permission request. %1$s is the domain name of the website. -->
+  <string name="mozac_feature_sitepermissions_microfone_title">Vai atļaut %1$s izmantot jūsu mikrofonu?</string>
+  <!-- Title of a dialog for a location permission request. %1$s is the domain name of the website. -->
+  <string name="mozac_feature_sitepermissions_location_title">Vai atļaut %1$s izmantot jūsu atrašanās vietu?</string>
+  <!-- Title of a dialog for a camera and microphone permission request. %1$s is the domain name of the website. -->
+  <string name="mozac_feature_sitepermissions_camera_and_microphone">Vai atļaut %1$s izmantot jūsu kameru un mikrofonu?</string>
+  <!-- Title of a dialog for a local network access request. %1$s is the domain name of the website -->
+  <string name="mozac_feature_sitepermissions_local_network_access_title">Vai atļaut lietotnei %1$s piekļūt lietotnēm un pakalpojumiem ierīcēs, kas ir savienotas ar jūsu lokālo tīklu?</string>
+  <!-- Title of a dialog for a local device access request. %1$s is the domain name of the website -->
+  <string name="mozac_feature_sitepermissions_local_device_access_title">Vai atļaut lietotnei %1$s piekļūt citām lietotnēm un pakalpojumiem šajā ierīcē?</string>
+  <!--
+    Option in a dialog for requesting a microphone permission, this option will give access to
+    the first microphone
+  -->
+  <string name="mozac_feature_sitepermissions_option_microphone_one">Mikrofons 1</string>
+  <!--
+    Option in a dialog for requesting a camera permission, this option will give access to
+    back facing camera
+  -->
+  <string name="mozac_feature_sitepermissions_back_facing_camera2">Aizmugurējā kamera</string>
+  <!--
+    Option in a dialog for requesting a camera permission, this option will give access to
+    front facing camera
+  -->
+  <string name="mozac_feature_sitepermissions_selfie_camera2">Priekšējā kamera</string>
   <!--
     Text for a positive button in a permission request dialog, this button will give
     access to this permission
   -->
   <string name="mozac_feature_sitepermissions_allow">Atļaut</string>
   <!--
+    Text for a negative button in a permission request dialog, this button will do not give
+    access to this permission
+  -->
+  <string name="mozac_feature_sitepermissions_not_allow">Neatļaut</string>
+  <!--
     Alternate variant of the text for a negative button in a permission request dialog,
     this button will not give access to this permission
   -->
   <string name="mozac_feature_sitepermissions_block">Liegt</string>
+  <!-- Message of a dialog offering more context about the app level notification permission request. %1$s will be replaced with the name of the app. -->
+  <string name="mozac_feature_sitepermissions_notification_permission_rationale_dialog_message">Lai saņemtu paziņojumus no šīs vietnes, jums tie jāatļauj pakalpojumā %1$s.</string>
+  <!-- Button label in a notification permission request dialog to dismiss the dialog. -->
+  <string name="mozac_feature_sitepermissions_notification_permission_rationale_dialog_dismiss_label">Atcelt</string>
+  <!-- Button label in a notification permission request dialog. It will let the user go to Android Settings to grant the permission. -->
+  <string name="mozac_feature_sitepermissions_notification_permission_rationale_dialog_settings_label">Dodieties uz iestatījumiem</string>
   <!-- Text for a checkbox in a permission request dialog, this will allow to not show again the prompt -->
   <string name="mozac_feature_sitepermissions_do_not_ask_again_on_this_site2">Atcerēties izvēli šai vietnei</string>
   <!-- Text for a checkbox in a permission request dialog, this will allow to not show again the prompt -->
   <string name="mozac_feature_sitepermissions_do_not_ask_again_on_this_site4">Atcerēties šai vietnei</string>
   <!-- Text for a positive button in a permission request dialog. This will always allow and remember the decision of the user, this is the special case of the notification permission, that is only ask one time -->
   <string name="mozac_feature_sitepermissions_always_allow">Vienmēr</string>
+  <!-- Text for a negative button in a permission request dialog. This will never allow and remember the decision of the user, this is the special case of the notification permission, that is only ask one time -->
+  <string name="mozac_feature_sitepermissions_never_allow">Nekad</string>
+  <!-- Title of a dialog to require to save data in persistent storage. %1$s will be replaced with the URL of the current page -->
+  <string name="mozac_feature_sitepermissions_persistent_storage_title">Vai atļaut %1$s saglabāt datus pastāvīgā krātuvē?</string>
   <!-- Title of a dialog to use EME. %1$s will be replaced with the URL of the current page -->
   <string name="mozac_feature_sitepermissions_media_key_system_access_title">Atļaut %1$s atskaņot DRM pārvaldītu saturu?</string>
+  <!--
+    Title of a dialog to use cross origin storage permission. %1$s is the name of the site URL (www.site1.example) trying to track the user's activity.
+    %2$s is the name of the site URL (www.site2.example) that the user is visiting.  This is the same domain name displayed in the address bar
+  -->
+  <string name="mozac_feature_sitepermissions_storage_access_title">Vai atļaut %1$s izmantot sīkfailus vietnē %2$s?</string>
+  <!--
+    Message of a dialog offering more context about the cross origin storage permission.
+    %s is the name of the site URL (www.site1.example) trying to track the user's activity.
+  -->
+  <string name="mozac_feature_sitepermissions_storage_access_message">Iespējams, vēlēsities bloķēt piekļuvi, ja nav skaidrs, kāpēc %s ir nepieciešami šie dati.</string>
   <!-- Text for a negative button in the storage access permission request dialog. This button will not give access to this permission. -->
   <string name="mozac_feature_sitepermissions_storage_access_not_allow">Liegt</string>
   <!-- Clickable text that will open a new tab navigating the user to online documentation about specific features. -->

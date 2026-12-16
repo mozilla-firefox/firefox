@@ -8,7 +8,7 @@
 
 <resources>
   <!-- Sample text for accessibility font size -->
-  <string name="accessibility_text_size_sample_text_1">Dit is foarbyldtekst. Hjir wurdt mei toand hoe\'t tekst werjûn wurdt, wannear\'t jo mei dizze ynstelling de ôfmjitting fergrutsje of ferlytsje.</string>
+  <string name="accessibility_text_size_sample_text_1">Dit is foarbyldtekst. Hjir wurdt mei toand hoe’t tekst werjûn wurdt, wannear’t jo mei dizze ynstelling de ôfmjitting fergrutsje of ferlytsje.</string>
   <!-- Summary for Accessibility Text Size Scaling Preference -->
   <string name="preference_accessibility_text_size_summary">Tekst op websites grutter of lytser meitsje</string>
   <!-- Title for Accessibility Text Size Scaling Preference -->

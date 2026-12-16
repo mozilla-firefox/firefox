@@ -4636,9 +4636,9 @@
     Body of the sports widget, displayed when the user is being onboarded to the Wrexham widget.
     Includes results, live scores for the Wrexham AFC club.
   -->
-  <string name="wrex_widget_onboarding_description">Recevez les dernières infos en direct sur les matchs et bien plus encore.</string>
+  <string name="wrex_widget_onboarding_description">Suivez les matchs en direct et bien plus encore.</string>
   <!-- Label for the button in the Wrexham sports widget. -->
-  <string name="wrex_widget_get_started">Commencer</string>
+  <string name="wrex_widget_get_started">C’est parti</string>
   <!--
     Title of the sports widget, displayed when the current season is over and there are no upcoming matches. Similar to the expression
     "until next time" used at the end of a show, it uses playful language and the match "kick-off" reference to convey that the widget will be
