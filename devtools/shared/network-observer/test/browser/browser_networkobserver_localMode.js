@@ -198,8 +198,12 @@ add_task(async function testLocalMode() {
     gBrowser.selectedBrowser,
     [TEST_404_URL],
     async pageUrl => {
+      // currentDocumentChannel is an nsIChannel: without the QI, responseStatus
+      // is undefined if a GC dropped the nsIHttpChannel wrapper (Bug 2106380).
       is(
-        content.browsingContext.docShell.currentDocumentChannel.responseStatus,
+        content.browsingContext.docShell.currentDocumentChannel.QueryInterface(
+          Ci.nsIHttpChannel
+        ).responseStatus,
         404,
         "The page has a 404 HTTP Response code"
       );
@@ -222,8 +226,12 @@ add_task(async function testLocalMode() {
     gBrowser.selectedBrowser,
     [TEST_URL_INVALID_PATH],
     async pageUrl => {
+      // currentDocumentChannel is an nsIChannel: without the QI, responseStatus
+      // is undefined if a GC dropped the nsIHttpChannel wrapper (Bug 2106380).
       is(
-        content.browsingContext.docShell.currentDocumentChannel.responseStatus,
+        content.browsingContext.docShell.currentDocumentChannel.QueryInterface(
+          Ci.nsIHttpChannel
+        ).responseStatus,
         404,
         "The page has a 404 HTTP Response code"
       );
@@ -246,8 +254,12 @@ add_task(async function testLocalMode() {
     gBrowser.selectedBrowser,
     [TEST_URL_INVALID_PATH_2],
     async pageUrl => {
+      // currentDocumentChannel is an nsIChannel: without the QI, responseStatus
+      // is undefined if a GC dropped the nsIHttpChannel wrapper (Bug 2106380).
       is(
-        content.browsingContext.docShell.currentDocumentChannel.responseStatus,
+        content.browsingContext.docShell.currentDocumentChannel.QueryInterface(
+          Ci.nsIHttpChannel
+        ).responseStatus,
         400,
         "The page has a 400 HTTP Response code"
       );
@@ -272,8 +284,12 @@ add_task(async function testLocalMode() {
     gBrowser.selectedBrowser,
     [TEST_UNICODE_PERCENT_ENCODED_URL],
     async pageUrl => {
+      // currentDocumentChannel is an nsIChannel: without the QI, responseStatus
+      // is undefined if a GC dropped the nsIHttpChannel wrapper (Bug 2106380).
       is(
-        content.browsingContext.docShell.currentDocumentChannel.responseStatus,
+        content.browsingContext.docShell.currentDocumentChannel.QueryInterface(
+          Ci.nsIHttpChannel
+        ).responseStatus,
         404,
         "The page has a 404 HTTP Response code"
       );
@@ -298,8 +314,12 @@ add_task(async function testLocalMode() {
     gBrowser.selectedBrowser,
     [TEST_MATCHING_PERCENT_ENCODED_URL],
     async pageUrl => {
+      // currentDocumentChannel is an nsIChannel: without the QI, responseStatus
+      // is undefined if a GC dropped the nsIHttpChannel wrapper (Bug 2106380).
       is(
-        content.browsingContext.docShell.currentDocumentChannel.responseStatus,
+        content.browsingContext.docShell.currentDocumentChannel.QueryInterface(
+          Ci.nsIHttpChannel
+        ).responseStatus,
         200,
         "The page has a 200 HTTP Response code"
       );
