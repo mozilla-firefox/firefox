@@ -987,6 +987,7 @@ macosx64-x64-shippable/opt:
     description: "MacOS X x64 Cross-compile"
     use-pgo: macosx64-shippable/opt
     attributes:
+        reproducible: true
         enable-full-crashsymbols: true
         skip-verify-test-packaging: true
         upload-generated-sources: true
@@ -1020,42 +1021,11 @@ macosx64-x64-shippable/opt:
             - sysroot-wasm32-wasi
             - onnxruntime-x86_64-apple-darwin
 
-macosx64-reproduced/opt:
-    description: "MacOS X x64 Reproduced"
-    use-pgo: macosx64-shippable/opt
-    shipping-phase: build
-    shipping-product: firefox
-    index:
-        job-name: macosx64-reproduced-opt
-    treeherder:
-        platform: osx-shippable/opt
-        symbol: Bpgo(repr)
-        tier: 1
-    run-on-projects: ['mozilla-central', 'comm-central']
-    worker:
-        max-run-time: 7200
-        env:
-            MOZ_RUST_ARTIFACT_HASHES: "1"
-            PERFHERDER_EXTRA_OPTIONS: repr
-            MOZ_GENERATE_SBOM: "1"
-            SOURCE_DATE_EPOCH: "{build_date}"
-    run:
-        config:
-            - builds/releng_base_firefox.py
-            - builds/releng_base_mac_64_cross_builds.py
-            - taskcluster_nightly.py
-    fetches:
-        toolchain:
-            - linux64-cctools-port
-            - linux64-clang
-            - macosx64-sdk
-            - sysroot-wasm32-wasi
-            - onnxruntime-x86_64-apple-darwin
-
 macosx64-aarch64-shippable/opt:
     description: "MacOS X aarch64 Cross-compile"
     use-pgo: macosx64-aarch64-shippable/opt
     attributes:
+        reproducible: true
         enable-full-crashsymbols: true
         skip-verify-test-packaging: true
         upload-generated-sources: true
@@ -1077,40 +1047,6 @@ macosx64-aarch64-shippable/opt:
             MOZ_GENERATE_SBOM: "1"
             SOURCE_DATE_EPOCH: "{build_date}"
             PERFHERDER_EXTRA_OPTIONS: aarch64
-    mozconfig:
-        platform: macosx64-aarch64
-    run:
-        config:
-            - builds/releng_base_firefox.py
-            - builds/releng_base_mac_64_cross_builds.py
-            - taskcluster_nightly.py
-    fetches:
-        toolchain:
-            - linux64-cctools-port
-            - linux64-clang
-            - macosx64-sdk
-            - sysroot-wasm32-wasi
-            - onnxruntime-aarch64-apple-darwin
-
-macosx64-aarch64-reproduced/opt:
-    description: "MacOS X aarch64 Reproduced"
-    use-pgo: macosx64-aarch64-shippable/opt
-    shipping-phase: build
-    shipping-product: firefox
-    index:
-        job-name: macosx64-aarch64-reproduced-opt
-    treeherder:
-        platform: osx-aarch64-shippable/opt
-        symbol: Bpgo(repr)
-        tier: 1
-    run-on-projects: ['mozilla-central', 'comm-central']
-    worker:
-        max-run-time: 7200
-        env:
-            MOZ_RUST_ARTIFACT_HASHES: "1"
-            PERFHERDER_EXTRA_OPTIONS: repr
-            MOZ_GENERATE_SBOM: "1"
-            SOURCE_DATE_EPOCH: "{build_date}"
     mozconfig:
         platform: macosx64-aarch64
     run:

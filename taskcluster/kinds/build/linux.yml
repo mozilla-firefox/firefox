@@ -737,56 +737,6 @@ linux64-devedition/opt:
             - sysroot-wasm32-wasi
             - onnxruntime-x86_64-linux-gnu
 
-linux64-reproduced/opt:
-    description: "Linux64 Reproduced"
-    use-pgo: linux64-shippable/opt
-    shipping-phase: build
-    shipping-product: firefox
-    index:
-        product: firefox
-        job-name: linux64-reproduced-opt
-    treeherder:
-        platform: linux64-shippable/opt
-        symbol: Bpgo(repr)
-    worker-type: b-linux-docker-xlarge-amd
-    worker:
-        max-run-time: 9000
-        env:
-            MOZ_RUST_ARTIFACT_HASHES: "1"
-            PERFHERDER_EXTRA_OPTIONS: repr
-            # Must match linux64-shippable/opt: configure options end up in
-            # buildconfig.html inside omni.ja, which diffoscope compares.
-            MOZ_GENERATE_SBOM: "1"
-            SOURCE_DATE_EPOCH: "{build_date}"
-    run:
-        using: mozharness
-        actions: [get-secrets, build]
-        config:
-            - builds/releng_base_firefox.py
-            - builds/releng_base_linux_64_builds.py
-            - taskcluster_nightly.py
-        extra-config:
-            max_build_output_timeout: 3600
-        script: "mozharness/scripts/fx_desktop_build.py"
-        secrets: true
-        tooltool-downloads: public
-    # Original comment: Limited to trunk until bug 1596350 is fixed.
-    # Addendum: Do not run on autoland, Bug 1599197
-    run-on-projects: ['mozilla-central', 'comm-central']
-    fetches:
-        toolchain:
-            - linux64-clang
-            - linux64-rust
-            - linux64-rust-size
-            - linux64-cbindgen
-            - linux64-dump_syms
-            - linux64-nasm
-            - linux64-node
-            - linux64-pkgconf
-            - sysroot-x86_64-linux-gnu
-            - sysroot-wasm32-wasi
-            - onnxruntime-x86_64-linux-gnu
-
 linux64-asan/opt:
     description: "Linux64 Opt ASAN"
     index:
@@ -1396,6 +1346,7 @@ linux64-shippable/opt:
     description: "Linux64 Shippable"
     use-pgo: true
     attributes:
+        reproducible: true
         shippable: true
         enable-full-crashsymbols: true
     shipping-phase: build

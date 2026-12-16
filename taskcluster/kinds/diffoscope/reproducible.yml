@@ -8,39 +8,39 @@ task-defaults:
 
 reproducible-linux64:
     symbol: Linux64
-    new: build-linux64-reproduced/opt
+    new: build-linux64-shippable-reproduced/opt
     original: build-linux64-shippable/opt
 
 reproducible-linux64-generated-files:
     symbol: Linux64g
     artifact: target.generated-files.tar.gz
-    new: build-linux64-reproduced/opt
+    new: build-linux64-shippable-reproduced/opt
     original: build-linux64-shippable/opt
     extra-args: >-
         --exclude b/*_yamls.cached
 
 reproducible-macosx64:
     symbol: Macosx64
-    new: build-macosx64-reproduced/opt
+    new: build-macosx64-x64-shippable-reproduced/opt
     original: build-macosx64-x64-shippable/opt
 
 reproducible-macosx64-generated-files:
     symbol: Macosx64g
     artifact: target.generated-files.tar.gz
-    new: build-macosx64-reproduced/opt
+    new: build-macosx64-x64-shippable-reproduced/opt
     original: build-macosx64-x64-shippable/opt
     extra-args: >-
         --exclude b/*_yamls.cached
 
 reproducible-macosx64-aarch64:
     symbol: Macosx64-aarch64
-    new: build-macosx64-aarch64-reproduced/opt
+    new: build-macosx64-aarch64-shippable-reproduced/opt
     original: build-macosx64-aarch64-shippable/opt
 
 reproducible-macosx64-aarch64-generated-files:
     symbol: Macosx64-aarch64g
     artifact: target.generated-files.tar.gz
-    new: build-macosx64-aarch64-reproduced/opt
+    new: build-macosx64-aarch64-shippable-reproduced/opt
     original: build-macosx64-aarch64-shippable/opt
     extra-args: >-
         --exclude b/*_yamls.cached
@@ -48,7 +48,7 @@ reproducible-macosx64-aarch64-generated-files:
 reproducible-android-arm:
     symbol: Android-arm
     artifact: target.maven.zip
-    new: build-android-arm-reproduced/opt
+    new: build-android-arm-shippable-reproduced/opt
     original: build-android-arm-shippable/opt
     pre-diff-commands:
         - find a b -type f ! -name '*.aar' -delete
@@ -56,7 +56,7 @@ reproducible-android-arm:
 reproducible-android-arm-generated-files:
     symbol: Android-armg
     artifact: target.generated-files.tar.gz
-    new: build-android-arm-reproduced/opt
+    new: build-android-arm-shippable-reproduced/opt
     original: build-android-arm-shippable/opt
     pre-diff-commands:
         # AIDL generated sources contain the command line that generated them,
@@ -71,7 +71,7 @@ reproducible-android-arm-generated-files:
 reproducible-android-aarch64:
     symbol: Android-aarch64
     artifact: target.maven.zip
-    new: build-android-aarch64-reproduced/opt
+    new: build-android-aarch64-shippable-reproduced/opt
     original: build-android-aarch64-shippable/opt
     pre-diff-commands:
         - find a b -type f ! -name '*.aar' -delete
@@ -79,7 +79,7 @@ reproducible-android-aarch64:
 reproducible-android-aarch64-generated-files:
     symbol: Android-aarch64g
     artifact: target.generated-files.tar.gz
-    new: build-android-aarch64-reproduced/opt
+    new: build-android-aarch64-shippable-reproduced/opt
     original: build-android-aarch64-shippable/opt
     pre-diff-commands:
         - >-
@@ -91,7 +91,7 @@ reproducible-android-aarch64-generated-files:
 reproducible-android-x86_64:
     symbol: Android-x86_64
     artifact: target.maven.zip
-    new: build-android-x86_64-reproduced/opt
+    new: build-android-x86_64-shippable-reproduced/opt
     original: build-android-x86_64-shippable/opt
     pre-diff-commands:
         - find a b -type f ! -name '*.aar' -delete
@@ -99,7 +99,7 @@ reproducible-android-x86_64:
 reproducible-android-x86_64-generated-files:
     symbol: Android-x86_64g
     artifact: target.generated-files.tar.gz
-    new: build-android-x86_64-reproduced/opt
+    new: build-android-x86_64-shippable-reproduced/opt
     original: build-android-x86_64-shippable/opt
     pre-diff-commands:
         - >-
@@ -111,35 +111,35 @@ reproducible-android-x86_64-generated-files:
 reproducible-linux64-rust-artifacts:
     symbol: Linux64r
     artifact: target.rust-artifacts.txt
-    new: build-linux64-reproduced/opt
+    new: build-linux64-shippable-reproduced/opt
     original: build-linux64-shippable/opt
 
 reproducible-macosx64-rust-artifacts:
     symbol: Macosx64r
     artifact: target.rust-artifacts.txt
-    new: build-macosx64-reproduced/opt
+    new: build-macosx64-x64-shippable-reproduced/opt
     original: build-macosx64-x64-shippable/opt
 
 reproducible-macosx64-aarch64-rust-artifacts:
     symbol: Macosx64-aarch64r
     artifact: target.rust-artifacts.txt
-    new: build-macosx64-aarch64-reproduced/opt
+    new: build-macosx64-aarch64-shippable-reproduced/opt
     original: build-macosx64-aarch64-shippable/opt
 
 reproducible-android-arm-rust-artifacts:
     symbol: Android-armr
     artifact: target.rust-artifacts.txt
-    new: build-android-arm-reproduced/opt
+    new: build-android-arm-shippable-reproduced/opt
     original: build-android-arm-shippable/opt
 
 reproducible-android-aarch64-rust-artifacts:
     symbol: Android-aarch64r
     artifact: target.rust-artifacts.txt
-    new: build-android-aarch64-reproduced/opt
+    new: build-android-aarch64-shippable-reproduced/opt
     original: build-android-aarch64-shippable/opt
 
 reproducible-android-x86_64-rust-artifacts:
     symbol: Android-x86_64r
     artifact: target.rust-artifacts.txt
-    new: build-android-x86_64-reproduced/opt
+    new: build-android-x86_64-shippable-reproduced/opt
     original: build-android-x86_64-shippable/opt

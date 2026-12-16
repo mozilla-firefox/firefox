@@ -367,6 +367,13 @@ build kinds where the full crashsymbols should be enabled, set this attribute
 to True. The full symbol packages will then be generated and uploaded on
 release branches and on try.
 
+## reproducible
+
+Set on tasks that should be checked for reproducibility. In kinds using the
+`gecko_taskgraph.transforms.reproducible` transforms, a "reproduced" copy of
+the task is generated, which can then be compared against the original
+through the `diffoscope` kind.
+
 ## skip-upload-crashsymbols
 
 Shippable/nightly builds are normally required to set enable-full-crashsymbols,

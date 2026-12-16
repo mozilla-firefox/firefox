@@ -179,6 +179,7 @@ android-arm-shippable/opt:
     description: "Android Arm Shippable"
     use-pgo: android-arm-shippable/opt
     attributes:
+        reproducible: true
         enable-full-crashsymbols: true
         shippable: true
     shipping-phase: build
@@ -197,36 +198,6 @@ android-arm-shippable/opt:
             MOZ_RUST_ARTIFACT_HASHES: "1"
             TOOLTOOL_MANIFEST: "mobile/android/config/tooltool-manifests/android/releng.manifest"
             MOZ_AUTOMATION_PACKAGE_TESTS: "1"
-            MOZ_GENERATE_SBOM: "1"
-            SOURCE_DATE_EPOCH: "{build_date}"
-    run:
-        actions: [get-secrets, build, multi-l10n]
-        config: [taskcluster_nightly.py]
-        custom-build-variant-cfg: arm
-    fetches:
-        toolchain:
-            - linux64-clang
-            - linux64-rust-android
-            - android-gradle-dependencies
-
-android-arm-reproduced/opt:
-    description: "Android Arm Reproduced"
-    use-pgo: android-arm-shippable/opt
-    shipping-phase: build
-    use-gradle-cache: false
-    shipping-product: firefox-android
-    index:
-        job-name: android-arm-reproduced-opt
-    treeherder:
-        platform: android-5-0-armv7-shippable/opt
-        symbol: Bpgo(repr)
-    run-on-projects: ['mozilla-central', 'comm-central']
-    worker-type: b-linux-docker-xlarge-amd
-    worker:
-        env:
-            MOZ_RUST_ARTIFACT_HASHES: "1"
-            TOOLTOOL_MANIFEST: "mobile/android/config/tooltool-manifests/android/releng.manifest"
-            PERFHERDER_EXTRA_OPTIONS: repr
             MOZ_GENERATE_SBOM: "1"
             SOURCE_DATE_EPOCH: "{build_date}"
     run:
@@ -417,6 +388,7 @@ android-aarch64-shippable/opt:
     description: "Android AArch64 Shippable"
     use-pgo: android-aarch64-shippable/opt
     attributes:
+        reproducible: true
         enable-full-crashsymbols: true
         shippable: true
     shipping-phase: build
@@ -435,36 +407,6 @@ android-aarch64-shippable/opt:
             MOZ_RUST_ARTIFACT_HASHES: "1"
             TOOLTOOL_MANIFEST: "mobile/android/config/tooltool-manifests/android/releng.manifest"
             MOZ_AUTOMATION_PACKAGE_TESTS: "1"
-            MOZ_GENERATE_SBOM: "1"
-            SOURCE_DATE_EPOCH: "{build_date}"
-    run:
-        actions: [get-secrets, build, multi-l10n]
-        config: [taskcluster_nightly.py]
-        custom-build-variant-cfg: aarch64
-    fetches:
-        toolchain:
-            - linux64-clang
-            - linux64-rust-android
-            - android-gradle-dependencies
-
-android-aarch64-reproduced/opt:
-    description: "Android AArch64 Reproduced"
-    use-pgo: android-aarch64-shippable/opt
-    shipping-phase: build
-    use-gradle-cache: false
-    shipping-product: firefox-android
-    index:
-        job-name: android-aarch64-reproduced-opt
-    treeherder:
-        platform: android-5-0-aarch64-shippable/opt
-        symbol: Bpgo(repr)
-    run-on-projects: ['mozilla-central', 'comm-central']
-    worker-type: b-linux-docker-xlarge-amd
-    worker:
-        env:
-            MOZ_RUST_ARTIFACT_HASHES: "1"
-            TOOLTOOL_MANIFEST: "mobile/android/config/tooltool-manifests/android/releng.manifest"
-            PERFHERDER_EXTRA_OPTIONS: repr
             MOZ_GENERATE_SBOM: "1"
             SOURCE_DATE_EPOCH: "{build_date}"
     run:
@@ -684,6 +626,7 @@ android-x86_64-shippable/opt:
     description: "Android x86-64 Shippable"
     use-pgo: true
     attributes:
+        reproducible: true
         enable-full-crashsymbols: true
         shippable: true
     shipping-phase: build
@@ -702,36 +645,6 @@ android-x86_64-shippable/opt:
             MOZ_RUST_ARTIFACT_HASHES: "1"
             TOOLTOOL_MANIFEST: "mobile/android/config/tooltool-manifests/android-x86/releng.manifest"
             MOZ_AUTOMATION_PACKAGE_TESTS: "1"
-            MOZ_GENERATE_SBOM: "1"
-            SOURCE_DATE_EPOCH: "{build_date}"
-    run:
-        actions: [get-secrets, build, multi-l10n]
-        config: [taskcluster_nightly.py]
-        custom-build-variant-cfg: x86_64
-    fetches:
-        toolchain:
-            - linux64-clang
-            - linux64-rust-android
-            - android-gradle-dependencies
-
-android-x86_64-reproduced/opt:
-    description: "Android x86-64 Reproduced"
-    use-pgo: android-x86_64-shippable/opt
-    shipping-phase: build
-    use-gradle-cache: false
-    shipping-product: firefox-android
-    index:
-        job-name: android-x86_64-reproduced-opt
-    treeherder:
-        platform: android-5-0-x86_64-shippable/opt
-        symbol: Bpgo(repr)
-    run-on-projects: ['mozilla-central', 'comm-central']
-    worker-type: b-linux-docker-xlarge-amd
-    worker:
-        env:
-            MOZ_RUST_ARTIFACT_HASHES: "1"
-            TOOLTOOL_MANIFEST: "mobile/android/config/tooltool-manifests/android-x86/releng.manifest"
-            PERFHERDER_EXTRA_OPTIONS: repr
             MOZ_GENERATE_SBOM: "1"
             SOURCE_DATE_EPOCH: "{build_date}"
     run:
