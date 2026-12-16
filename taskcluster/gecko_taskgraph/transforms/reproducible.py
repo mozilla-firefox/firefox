@@ -76,9 +76,7 @@ def add_reproduced_tasks(config, tasks):
         if treeherder and "symbol" in treeherder:
             treeherder["symbol"] = add_suffix(treeherder["symbol"], "repr")
 
-        # Limited to trunk until bug 1596350 is fixed, and not on autoland
-        # (bug 1599197).
-        reproduced["run-on-projects"] = ["mozilla-central", "comm-central"]
+        reproduced["run-on-projects"] = ["release"]
 
         env = reproduced.get("worker", {}).get("env")
         if env is not None:

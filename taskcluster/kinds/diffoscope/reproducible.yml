@@ -6,7 +6,7 @@
 # attribute, comparing it with its reproduced copy.
 task-defaults:
     fail-on-diff: true
-    run-on-projects: ['mozilla-central']
+    run-on-projects: ['release']
     reproducible-pairs: true
     symbol:
         by-label:
