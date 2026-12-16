@@ -46,7 +46,7 @@ class GtkIMContextProxy final {
 
   explicit operator bool() const { return !!mContext; }
 
-  void ConnectEmulator(nsIGtkIMContextEmulator& aEmulator);
+  void ConnectEmulator(nsIGtkIMContextEmulator& aEmulator, JSContext* aCx);
   void DisconnectEmulator(nsIGtkIMContextEmulator& aEmulator);
 
   void Destroy();
@@ -104,9 +104,10 @@ class GtkIMContextProxy final {
   nsCOMPtr<nsIGtkIMContextEmulator> mEmulator;
   // Temporary storage for GetContextId when we're connected to an emulator.
   mutable nsCString mEmulatorContextId;
-  // JSContext stored from the call to GtkIMETester::SendKeyPress/Release,
-  // so that we can create a JS object for the argument of onFilterKeyPress.
-  mutable JSContext* mEmulatorTempJSContext = nullptr;
+  // JSContext stored from the call to attachGtkIMEEmulator,
+  // so that we can create a JS object for the argument of onFilterKeyPress
+  // and access the JS object from GetPreeditString.
+  JSContext* mEmulatorJSContext = nullptr;
   ContextType mContextType;
 #ifdef DEBUG
   mutable bool mAssumeNoScriptToRun;

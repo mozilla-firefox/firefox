@@ -1,3 +1,8 @@
+const PANGO_UNDERLINE_SINGLE = 1;
+const PANGO_UNDERLINE_DOUBLE = 2;
+const PANGO_UNDERLINE_LOW = 3;
+const PANGO_UNDERLINE_ERROR = 4;
+
 class GtkIMContextEmulatorBase {
   #filterKeyPress;
   #expectedKeyEvent;
@@ -8,6 +13,7 @@ class GtkIMContextEmulatorBase {
     this.hasFocus = false;
     this.synthesizer = null;
     this.compositionString = "";
+    this.compositionStringAttributes = [];
     this.cursorPos = 0;
     this.caretRect = new DOMRectReadOnly();
     this.surroundingText = { text: "", len: 0, cursorIndex: 0 };
@@ -54,13 +60,21 @@ class GtkIMContextEmulatorBase {
       result = this.synthesizer.sendCommitSignal(this, aCommitString);
     } finally {
       this.compositionString = "";
+      this.compositionStringAttributes = [];
       this.cursorPos = 0;
     }
     return result;
   }
 
-  sendPreeditChangedSignal(aCompositionString, aCursorPosition) {
+  sendPreeditChangedSignal(aCompositionString, aCursorPosition, aAttrs) {
     this.compositionString = aCompositionString;
+    this.compositionStringAttributes = aAttrs || [
+      {
+        start: 0,
+        end: new TextEncoder().encode(this.compositionString).length,
+        underline: PANGO_UNDERLINE_SINGLE,
+      },
+    ];
     this.cursorPos = aCursorPosition;
     this.synthesizer.sendPreeditChangedSignal(this);
   }
@@ -70,12 +84,14 @@ class GtkIMContextEmulatorBase {
       throw Error("Don't start composition when there is another composition");
     }
     this.compositionString = "";
+    this.compositionStringAttributes = [];
     this.cursorPos = 0;
     this.synthesizer.sendPreeditStartSignal(this);
   }
 
   sendPreeditEndSignal() {
     this.compositionString = "";
+    this.compositionStringAttributes = [];
     this.cursorPos = 0;
     this.synthesizer.sendPreeditEndSignal(this);
   }
@@ -137,9 +153,10 @@ class GtkIMContextEmulatorBase {
   // nsIGtkIMContextEmulator (override some of them if needed)
 
   // gtk_im_context_get_preedit_string
-  onGetPreeditString(aStr, aCursorPos) {
+  onGetPreeditString(aStr, aCursorPos, aAttrs) {
     aStr.value = this.compositionString;
     aCursorPos.value = this.cursorPos;
+    aAttrs.value = this.compositionStringAttributes;
   }
 
   // gtk_im_context_set_cursor_location

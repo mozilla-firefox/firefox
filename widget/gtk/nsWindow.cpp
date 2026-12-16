@@ -7684,12 +7684,12 @@ void nsWindow::InsertEmoji(RefPtr<nsWindow> aToplevelWindow) {
 }
 
 already_AddRefed<nsIGtkIMETester> nsWindow::AttachGtkIMEEmulator(
-    nsIGtkIMContextEmulator* aEmulator) {
+    nsIGtkIMContextEmulator* aEmulator, JSContext* aCx) {
   MOZ_ASSERT(aEmulator);
   if (NS_WARN_IF(!mIMContext)) {
     return nullptr;
   }
-  return mIMContext->AttachEmulator(*aEmulator);
+  return mIMContext->AttachEmulator(*aEmulator, aCx);
 }
 void nsWindow::DetachGtkIMEEmulator(nsIGtkIMContextEmulator* aEmulator) {
   MOZ_ASSERT(aEmulator);

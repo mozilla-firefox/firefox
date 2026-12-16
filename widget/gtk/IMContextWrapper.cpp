@@ -3537,7 +3537,7 @@ bool IMContextWrapper::EnsureToCacheContentSelection(
 }
 
 already_AddRefed<nsIGtkIMETester> IMContextWrapper::AttachEmulator(
-    nsIGtkIMContextEmulator& aEmulator) {
+    nsIGtkIMContextEmulator& aEmulator, JSContext* aCx) {
   MOZ_ASSERT(mIMEFocusState == IMEFocusState::Blurred);
   MOZ_ASSERT(!IsComposing());
   if (mTester) {
@@ -3547,9 +3547,9 @@ already_AddRefed<nsIGtkIMETester> IMContextWrapper::AttachEmulator(
   if (NS_WARN_IF(!mMultiContext)) {
     return nullptr;
   }
-  mMultiContext->ConnectEmulator(aEmulator);
+  mMultiContext->ConnectEmulator(aEmulator, aCx);
   if (mSimpleContext) {
-    mSimpleContext->ConnectEmulator(aEmulator);
+    mSimpleContext->ConnectEmulator(aEmulator, aCx);
   }
   mTester = MakeRefPtr<GtkIMETester>(*this);
   return do_AddRef(mTester);

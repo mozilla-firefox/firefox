@@ -463,6 +463,7 @@ interface nsIDOMWindowUtils : nsISupports {
    * Linux and only in the main process since the tester is not built on the
    * other platforms and the test target, mozilla::widget::IMContextWrapper,
    * is available only in the main process on Linux. */
+  [implicit_jscontext]
   nsIGtkIMETester attachGtkIMEEmulator(in nsIGtkIMContextEmulator aEmulator);
   void detachGtkIMEEmulator(in nsIGtkIMContextEmulator aEmulator);
 

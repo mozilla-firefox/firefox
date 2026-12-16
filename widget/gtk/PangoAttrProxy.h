@@ -9,10 +9,14 @@
 
 #include <tuple>
 
+#include "js/Value.h"
 #include "mozilla/Attributes.h"
 #include "mozilla/Maybe.h"
+#include "mozilla/UniquePtr.h"
 
 namespace mozilla::widget {
+
+struct PangoAttrIteratorEmulator;
 
 class MOZ_STACK_CLASS PangoAttrIteratorProxy final {
  public:
@@ -21,7 +25,7 @@ class MOZ_STACK_CLASS PangoAttrIteratorProxy final {
   PangoAttrIteratorProxy& operator=(const PangoAttrIteratorProxy&) = delete;
   ~PangoAttrIteratorProxy();
 
-  explicit operator bool() const { return !!mIter; }
+  explicit operator bool() const;
 
   // pango_attr_iterator_next
   bool Next();
@@ -37,23 +41,26 @@ class MOZ_STACK_CLASS PangoAttrIteratorProxy final {
   Maybe<PangoColor> GetBackgroundColor() const;
 
  private:
-  PangoAttrIteratorProxy() : mIter(nullptr) {}
+  PangoAttrIteratorProxy() = default;
   explicit PangoAttrIteratorProxy(PangoAttrIterator* aIter);
+  explicit PangoAttrIteratorProxy(const PangoAttrIteratorEmulator&);
 
-  PangoAttrIterator* mIter;
+  PangoAttrIterator* mIter = nullptr;
+  UniquePtr<PangoAttrIteratorEmulator> mEmulatorIter;
 
   friend class PangoAttrListProxy;
 };
 
 class MOZ_STACK_CLASS PangoAttrListProxy final {
  public:
-  PangoAttrListProxy() : mAttrList(nullptr) {}
+  PangoAttrListProxy();
   explicit PangoAttrListProxy(PangoAttrList*& aAttrList);
   PangoAttrListProxy(const PangoAttrListProxy&) = delete;
   PangoAttrListProxy(PangoAttrListProxy&&) = delete;
+  PangoAttrListProxy(JSContext* aCx, JS::Handle<JS::Value> aValue);
   ~PangoAttrListProxy();
 
-  explicit operator bool() const { return !!mAttrList; }
+  explicit operator bool() const { return mAttrList || mEmulatorStartIter; }
 
   PangoAttrListProxy& operator=(PangoAttrListProxy&&);
 
@@ -61,7 +68,8 @@ class MOZ_STACK_CLASS PangoAttrListProxy final {
   PangoAttrIteratorProxy GetIterator() const;
 
  private:
-  PangoAttrList* mAttrList;
+  PangoAttrList* mAttrList = nullptr;
+  UniquePtr<const PangoAttrIteratorEmulator> mEmulatorStartIter;
 };
 
 }  // namespace mozilla::widget

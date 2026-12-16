@@ -69,12 +69,14 @@ void GtkIMContextProxy::ConnectSignals() {
                    G_CALLBACK(GtkIMContextProxy::OnPreeditEnd), this);
 }
 
-void GtkIMContextProxy::ConnectEmulator(nsIGtkIMContextEmulator& aEmulator) {
+void GtkIMContextProxy::ConnectEmulator(nsIGtkIMContextEmulator& aEmulator,
+                                        JSContext* aCx) {
   if (mEmulator) {
     MOZ_ASSERT_UNREACHABLE("Disconnect the old emulator first.");
     return;
   }
   mEmulator = &aEmulator;
+  mEmulatorJSContext = aCx;
   // Update mIMContextID, etc. so that it isn't still the native value if
   // the test doesn't set it explicitly.
   mIMContextWrapper->UpdateIMContextID();
@@ -86,6 +88,7 @@ void GtkIMContextProxy::DisconnectEmulator(nsIGtkIMContextEmulator& aEmulator) {
     return;
   }
   mEmulator = nullptr;
+  mEmulatorJSContext = nullptr;
   aEmulator.OnDetached();
   mEmulatorContextId.Truncate();
   // Change context ID back to the native IME.
@@ -130,10 +133,14 @@ void GtkIMContextProxy::GetPreeditString(
     int32_t* aCursorPos /* = nullptr */) const {
   ASSUME_NO_SCRIPT_TO_RUN
   if (mEmulator) [[unlikely]] {
+    JS::Rooted<JS::Value> attrsJS(mEmulatorJSContext);
     int32_t cursorPos = 0;
-    mEmulator->OnGetPreeditString(aPreeditString, &cursorPos);
+    mEmulator->OnGetPreeditString(aPreeditString, &cursorPos, &attrsJS);
     if (aCursorPos) {
       *aCursorPos = cursorPos;
+    }
+    if (aAttrs) {
+      *aAttrs = PangoAttrListProxy(mEmulatorJSContext, attrsJS);
     }
     return;
   }
@@ -172,10 +179,10 @@ void GtkIMContextProxy::SetCursorLocation(
 bool GtkIMContextProxy::FilterKeypress(GdkEventKey* aGdkEventKey) const {
   MOZ_ASSERT(!mAssumeNoScriptToRun);
   if (mEmulator) [[unlikely]] {
-    JSContext* cx = mEmulatorTempJSContext;
-    MOZ_ASSERT(cx,
-               "FilterKeypress called with emulator, but not because of "
-               "synthesized key event.");
+    JSContext* cx = mEmulatorJSContext;
+    MOZ_ASSERT(JS::CurrentGlobalOrNull(cx),
+               "FilterKeypress called with an emulator not from script (maybe "
+               "you pressed a key while the test was running?)");
     JS::Rooted<JSObject*> event(cx, JS_NewPlainObject(cx));
     auto setProperty = [&](const char* aName, JS::Value aValue) {
       JS::Rooted<JS::Value> value(cx, aValue);
@@ -463,8 +470,7 @@ NS_IMETHODIMP GtkIMETester::SetContextID(nsIGtkIMContextEmulator* aSender,
 
 NS_IMETHODIMP GtkIMETester::SendKeyEvent(nsIGtkIMContextEmulator* aSender,
                                          bool aIsPress,
-                                         JS::Handle<JS::Value> aOptions,
-                                         JSContext* aCx) {
+                                         JS::Handle<JS::Value> aOptions) {
   RefPtr<const GtkIMContextProxy> proxy =
       mIMContextWrapper ? mIMContextWrapper->GetCurrentContext() : nullptr;
   if (NS_WARN_IF(!proxy) || NS_WARN_IF(proxy->mEmulator != aSender)) {
@@ -478,10 +484,11 @@ NS_IMETHODIMP GtkIMETester::SendKeyEvent(nsIGtkIMContextEmulator* aSender,
   if (NS_WARN_IF(!aOptions.isObject())) {
     return NS_ERROR_INVALID_ARG;
   }
-  JS::Rooted<JSObject*> options(aCx, &aOptions.toObject());
+  JSContext* cx = proxy->mEmulatorJSContext;
+  JS::Rooted<JSObject*> options(cx, &aOptions.toObject());
 
-  JS::Rooted<JS::Value> isModifierJS(aCx);
-  if (NS_WARN_IF(!JS_GetProperty(aCx, options, "is_modifier", &isModifierJS))) {
+  JS::Rooted<JS::Value> isModifierJS(cx);
+  if (NS_WARN_IF(!JS_GetProperty(cx, options, "is_modifier", &isModifierJS))) {
     return NS_ERROR_FAILURE;
   }
   if (!isModifierJS.isUndefined() && NS_WARN_IF(!isModifierJS.isBoolean())) {
@@ -490,8 +497,8 @@ NS_IMETHODIMP GtkIMETester::SendKeyEvent(nsIGtkIMContextEmulator* aSender,
 
   auto getNumber = [&](const char* aName,
                        double aDefault) -> Result<double, nsresult> {
-    JS::Rooted<JS::Value> value(aCx);
-    if (NS_WARN_IF(!JS_GetProperty(aCx, options, aName, &value))) {
+    JS::Rooted<JS::Value> value(cx);
+    if (NS_WARN_IF(!JS_GetProperty(cx, options, aName, &value))) {
       return Err(NS_ERROR_FAILURE);
     }
     if (value.isUndefined()) {
@@ -523,15 +530,11 @@ NS_IMETHODIMP GtkIMETester::SendKeyEvent(nsIGtkIMContextEmulator* aSender,
       .is_modifier = isModifierJS.isBoolean() && isModifierJS.toBoolean(),
   };
 
-  MOZ_ASSERT(!proxy->mEmulatorTempJSContext,
-             "Shouldn't call SendKeyEvent from OnFilterKeypress.");
-  proxy->mEmulatorTempJSContext = aCx;
   if (aIsPress) {
     window->OnKeyPressEvent(&event);
   } else {
     window->OnKeyReleaseEvent(&event);
   }
-  proxy->mEmulatorTempJSContext = nullptr;
   return NS_OK;
 }
 

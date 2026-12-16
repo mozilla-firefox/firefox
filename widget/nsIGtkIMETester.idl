@@ -14,9 +14,14 @@ interface nsIGtkIMContextEmulator : nsISupports
 {
   /**
    * Called when `gtk_im_context_get_preedit_string` is called.
-   * TODO: Add clause information parameter in a following patch.
+   *
+   * attrs should be an array with the clause attributes. Each element must have
+   * start and end properties which are UTF-8 byte indexes into str and can also
+   * have underline (PANGO_UNDERLINE_*), underlineColor, foreground, and
+   * background.
+   * Each color should be an array of 3 unsigned 16-bit integers [r, g, b].
    */
-  void onGetPreeditString(out AUTF8String str, out long cursorPos);
+  void onGetPreeditString(out AUTF8String str, out long cursorPos, out jsval attrs);
 
   /**
    * Called when `gtk_im_context_set_cursor_location` is called.
@@ -149,7 +154,7 @@ interface nsIGtkIMETester : nsISupports
    * The options parameter can set the keyval, state, hardware_keycode, time,
    * group, and is_modifier members of GdkEventKey.
    */
-  [can_run_script,implicit_jscontext]
+  [can_run_script]
   void sendKeyEvent(in nsIGtkIMContextEmulator sender,
                     in boolean isPress,
                     in jsval options);

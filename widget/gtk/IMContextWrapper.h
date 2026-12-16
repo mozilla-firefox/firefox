@@ -222,7 +222,7 @@ class IMContextWrapper final : public TextEventDispatcherListener {
   }
 
   already_AddRefed<nsIGtkIMETester> AttachEmulator(
-      nsIGtkIMContextEmulator& aEmulator);
+      nsIGtkIMContextEmulator& aEmulator, JSContext* aCx);
   void DetachEmulator(nsIGtkIMContextEmulator& aEmulator);
 
  protected:

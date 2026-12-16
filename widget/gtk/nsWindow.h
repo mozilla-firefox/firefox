@@ -294,7 +294,7 @@ class nsWindow : public nsIWidget {
 
   mozilla::widget::IMContextWrapper* GetIMContext() const { return mIMContext; }
   already_AddRefed<nsIGtkIMETester> AttachGtkIMEEmulator(
-      nsIGtkIMContextEmulator* aEmulator) final;
+      nsIGtkIMContextEmulator* aEmulator, JSContext* aCx) final;
   void DetachGtkIMEEmulator(nsIGtkIMContextEmulator* aEmulator) final;
 
   bool DispatchCommandEvent(nsAtom* aCommand);

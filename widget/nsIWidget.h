@@ -53,6 +53,7 @@
 #define TOUCH_INJECT_MAX_POINTS 256
 
 // forward declarations
+struct JSContext;
 class nsIBidiKeyboard;
 class nsIRollupListener;
 class nsIContent;
@@ -2197,7 +2198,7 @@ class nsIWidget : public nsSupportsWeakReference {
   const IMENotificationRequests& IMENotificationRequestsRef();
 
   virtual already_AddRefed<nsIGtkIMETester> AttachGtkIMEEmulator(
-      nsIGtkIMContextEmulator* aEmulator) {
+      nsIGtkIMContextEmulator* aEmulator, JSContext* aCx) {
     MOZ_ASSERT_UNREACHABLE("Only supported on GTK nsWindow.");
     return nullptr;
   }

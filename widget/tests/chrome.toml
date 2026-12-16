@@ -4,7 +4,7 @@ support-files = [
   "clipboard_helper.js",
 ]
 tags = "os_integration"
-prefs = ["clipboard.readCrossOriginCustomFormats.enabled=true"]
+prefs = ["clipboard.readCrossOriginCustomFormats.enabled=true", "dom.editcontext.enabled=true"]
 
 ["test_alwaysontop_focus.xhtml"]
 

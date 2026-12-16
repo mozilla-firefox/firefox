@@ -464,5 +464,57 @@ add_task(async function test_delete_surrounding_text() {
   textarea.blur();
   textarea.remove();
 });
+
+add_task(function test_preedit_string_cursor() {
+  const input = document.createElement("input");
+  document.body.append(input);
+  SimpleTest.registerTaskCleanupFunction(() => input.remove());
+  input.focus();
+  function selectionString() {
+    return `${input.selectionStart}-${input.selectionEnd}`;
+  }
+  emulator.sendPreeditStartSignal();
+  emulator.sendPreeditChangedSignal("abc", 0);
+  is(selectionString(), "0-0", "Cursor should be at index 0.");
+  emulator.sendPreeditChangedSignal("abc", 1);
+  is(selectionString(), "1-1", "Cursor should be at index 1.");
+  emulator.sendPreeditChangedSignal("\u{1f40c}f", 1);
+  is(selectionString(), "2-2", "Cursor position is measured in Unicode characters.");
+  emulator.sendPreeditEndSignal();
+});
+
+function stringifyTextFormat(f) {
+  return `${f.rangeStart}-${f.rangeEnd} ${f.underlineStyle} ${f.underlineThickness}`;
+}
+
+add_task(function test_preedit_string_attributes() {
+  const host = document.createElement("div");
+  const editContext = host.editContext = new EditContext();
+  document.body.append(host);
+  SimpleTest.registerTaskCleanupFunction(() => host.remove());
+  host.focus();
+  emulator.sendPreeditStartSignal();
+  let formats;
+  editContext.ontextformatupdate = e => {
+    formats = e.getTextFormats();
+  };
+  emulator.sendPreeditChangedSignal("hello", 0, [
+    {start: 0, end: 2, underline: PANGO_UNDERLINE_SINGLE},
+    {start: 2, end: 3, underline: PANGO_UNDERLINE_DOUBLE},
+    {start: 3, end: 4, underline: PANGO_UNDERLINE_LOW},
+    {start: 4, end: 5, underline: PANGO_UNDERLINE_ERROR},
+  ]);
+  ok(formats, "textformatupdate should be fired.");
+  const formatsString = formats.map(stringifyTextFormat).join();
+  // XXX: Currently neither double underline nor color is supported by the
+  //      EditContext API
+  //      See https://github.com/w3c/edit-context/issues/135
+  //      and https://github.com/w3c/edit-context/issues/54
+  is(formatsString, "0-2 solid thin,2-3 solid thin,3-4 solid thin,4-5 wavy thin",
+     "textformatupdate should get the right text formats.");
+  emulator.sendPreeditEndSignal();
+});
+
+
 </script>
 </html>
