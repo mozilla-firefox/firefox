@@ -2,10 +2,44 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
+import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
+
 /**
- * Global browser interface with graphics utilities.
+ * Per-window graphics debugging utilities. Use `GfxUtils.forWindow(window)` to
+ * get a window's instance.
  */
-class GfxUtils {
+export class GfxUtils {
+  static #instances = new WeakMap();
+
+  /**
+   * Returns the window's instance, creating it on first use. Callers don't
+   * need `GfxUtils.init` to have run first: the capture methods only need the
+   * window.
+   *
+   * @param {Window} window
+   * @returns {GfxUtils}
+   */
+  static forWindow(window) {
+    let instance = GfxUtils.#instances.get(window);
+    if (!instance) {
+      instance = new GfxUtils(window);
+      GfxUtils.#instances.set(window, instance);
+    }
+    return instance;
+  }
+
+  /**
+   * Registers the window's capture shortcuts, if captures are enabled. The
+   * window calls this on idle once session restore has finished.
+   *
+   * @param {Window} window
+   */
+  static init(window) {
+    if (Services.prefs.getBoolPref("gfx.webrender.debug.enable-capture")) {
+      GfxUtils.forWindow(window).registerCaptureShortcuts();
+    }
+  }
+
   #window;
   #isRecording = false;
   #isCapturingFrames = false;
@@ -15,12 +49,6 @@ class GfxUtils {
    */
   constructor(window) {
     this.#window = window;
-  }
-
-  init() {
-    if (Services.prefs.getBoolPref("gfx.webrender.debug.enable-capture")) {
-      this.registerCaptureShortcuts();
-    }
   }
 
   /**
@@ -92,5 +120,3 @@ class GfxUtils {
     }
   }
 }
-
-var gGfxUtils = new GfxUtils(window);

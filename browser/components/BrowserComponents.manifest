@@ -123,7 +123,7 @@ category browser-window-idle-tasks moz-src:///browser/modules/BrowserThumbnails.
 category browser-window-idle-tasks chrome://browser/content/browser-gestureSupport.js#gGestureSupport gGestureSupport.init
 category browser-window-idle-tasks chrome://browser/content/browser-gestureSupport.js#gHistorySwipeAnimation gHistorySwipeAnimation.init
 category browser-window-idle-tasks moz-src:///browser/components/tabbrowser/NewTabPagePreloading.sys.mjs NewTabPagePreloading.maybeCreatePreloadedBrowser
-category browser-window-idle-tasks chrome://browser/content/browser-graphics-utils.js gGfxUtils.init
+category browser-window-idle-tasks moz-src:///browser/modules/GfxUtils.sys.mjs GfxUtils.init
 category browser-window-idle-tasks moz-src:///browser/components/profiles/BrowserProfiles.sys.mjs BrowserProfiles.init
 category browser-window-idle-tasks moz-src:///browser/components/downloads/DownloadsCommon.sys.mjs DownloadsCommon.initializeForWindow
 

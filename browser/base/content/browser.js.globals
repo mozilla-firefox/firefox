@@ -192,7 +192,6 @@
   "DownloadsButton",
   "DownloadsIndicatorView",
   "gEditItemOverlay",
-  "gGfxUtils",
   "ToolbarKeyboardNavigator",
   "A11yUtils",
   "gSharedTabWarning",

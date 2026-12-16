@@ -12,6 +12,7 @@ document.addEventListener(
         "moz-src:///browser/components/aiwindow/ui/modules/AIWindowUI.sys.mjs",
       ContainerCreationPanel:
         "chrome://browser/content/usercontext/ContainerCreationPanel.mjs",
+      GfxUtils: "moz-src:///browser/modules/GfxUtils.sys.mjs",
       Referrals: "moz-src:///browser/components/referrals/Referrals.sys.mjs",
       WindowLock: "moz-src:///browser/modules/WindowLock.sys.mjs",
     });
@@ -366,13 +367,13 @@ document.addEventListener(
             PlacesCommandHook.searchHistory();
             break;
           case "wrCaptureCmd":
-            gGfxUtils.webrenderCapture();
+            lazy.GfxUtils.forWindow(window).webrenderCapture();
             break;
           case "wrToggleCaptureSequenceCmd":
-            gGfxUtils.toggleWebrenderCaptureSequence();
+            lazy.GfxUtils.forWindow(window).toggleWebrenderCaptureSequence();
             break;
           case "windowRecordingCmd":
-            gGfxUtils.toggleWindowRecording();
+            lazy.GfxUtils.forWindow(window).toggleWindowRecording();
             break;
           case "zoomWindow":
             zoomWindow();

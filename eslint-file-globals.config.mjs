@@ -93,7 +93,6 @@ export default [
       "browser/base/content/browser-context.js",
       "browser/base/content/browser-fullScreenAndPointerLock.js",
       "browser/base/content/browser-gestureSupport.js",
-      "browser/base/content/browser-graphics-utils.js",
       "browser/base/content/browser-main.js",
       "browser/base/content/browser-menubar.js",
       "browser/base/content/browser-pagestyle.js",

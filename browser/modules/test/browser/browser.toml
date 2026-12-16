@@ -28,6 +28,8 @@ run-if = ["datareporting"]
 
 ["browser_EveryWindow.js"]
 
+["browser_GfxUtils_windows.js"]
+
 ["browser_HomePage_add_button.js"]
 
 ["browser_PageActions.js"]

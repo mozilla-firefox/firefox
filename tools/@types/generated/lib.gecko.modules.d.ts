@@ -604,6 +604,7 @@ export interface Modules {
   "moz-src:///browser/modules/BrowserThumbnails.sys.mjs": typeof import("moz-src:///browser/modules/BrowserThumbnails.sys.mjs"),
   "moz-src:///browser/modules/CanvasPermissionPromptHelper.sys.mjs": typeof import("moz-src:///browser/modules/CanvasPermissionPromptHelper.sys.mjs"),
   "moz-src:///browser/modules/ContextId.sys.mjs": typeof import("moz-src:///browser/modules/ContextId.sys.mjs"),
+  "moz-src:///browser/modules/GfxUtils.sys.mjs": typeof import("moz-src:///browser/modules/GfxUtils.sys.mjs"),
   "moz-src:///browser/modules/PermissionL10n.sys.mjs": typeof import("moz-src:///browser/modules/PermissionL10n.sys.mjs"),
   "moz-src:///browser/modules/PrivateBrowsingUI.sys.mjs": typeof import("moz-src:///browser/modules/PrivateBrowsingUI.sys.mjs"),
   "moz-src:///browser/modules/SerialDeviceSharingHelper.sys.mjs": typeof import("moz-src:///browser/modules/SerialDeviceSharingHelper.sys.mjs"),

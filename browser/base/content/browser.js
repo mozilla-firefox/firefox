@@ -268,11 +268,6 @@ XPCOMUtils.defineLazyScriptGetter(
 );
 XPCOMUtils.defineLazyScriptGetter(
   this,
-  "gGfxUtils",
-  "chrome://browser/content/browser-graphics-utils.js"
-);
-XPCOMUtils.defineLazyScriptGetter(
-  this,
   "ToolbarKeyboardNavigator",
   "chrome://browser/content/browser-toolbarKeyNav.js"
 );
