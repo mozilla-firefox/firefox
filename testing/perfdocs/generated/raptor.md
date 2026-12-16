@@ -2399,7 +2399,7 @@ Standard benchmarks are third-party tests (i.e. Speedometer) that we have integr
 * **expose browser profiler**: true
 * **fetch path**: Speedometer
 * **gather cpuTime**: true
-* **gecko profile features**: ipcmessages,js,nomarkerstacks,processcpu,stackwalk
+* **gecko profile features**: stackwalk,js,processcpu,nomarkerstacks
 * **gecko profile interval**: 1
 * **gecko profile threads**: GeckoMain,Compositor,Renderer,TaskController,StyleThread
 * **host from parent**: true
@@ -2741,7 +2741,7 @@ Standard benchmarks are third-party tests (i.e. Speedometer) that we have integr
 * **expected**: pass
 * **expose browser profiler**: true
 * **gather cpuTime**: true
-* **gecko profile features**: ipcmessages,js,nomarkerstacks,processcpu,stackwalk
+* **gecko profile features**: stackwalk,js,processcpu,nomarkerstacks
 * **gecko profile interval**: 1
 * **gecko profile threads**: GeckoMain,Compositor,Renderer,TaskController,StyleThread
 * **link searchfox**: {searchfox}`testing/raptor/raptor/tests/benchmarks/speedometer-desktop.toml#43`
@@ -3396,7 +3396,7 @@ Standard benchmarks are third-party tests (i.e. Speedometer) that we have integr
 * **expected**: pass
 * **expose browser profiler**: true
 * **gather cpuTime**: true
-* **gecko profile features**: ipcmessages,js,nomarkerstacks,processcpu,stackwalk
+* **gecko profile features**: stackwalk,js,processcpu,nomarkerstacks
 * **gecko profile interval**: 1
 * **gecko profile threads**: GeckoMain,Compositor,Renderer,TaskController,StyleThread
 * **host from parent**: false
@@ -4577,7 +4577,7 @@ Standard benchmarks are third-party tests (i.e. Speedometer) that we have integr
 * **expected**: pass
 * **expose browser profiler**: true
 * **gather cpuTime**: true
-* **gecko profile features**: ipcmessages,js,nomarkerstacks,processcpu,stackwalk
+* **gecko profile features**: stackwalk,js,processcpu,nomarkerstacks
 * **gecko profile interval**: 1
 * **gecko profile threads**: GeckoMain,Compositor,Renderer,TaskController,StyleThread
 * **host from parent**: false

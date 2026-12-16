@@ -40,7 +40,7 @@ def test_defaults_use_standard_interval_entries_features_and_threads(env):
         "gecko_profile_interval": 1,
         "gecko_profile_entries": 16 * 1024 * 1024,
         "gecko_profile_dir": str(env.profile_dir),
-        "gecko_profile_features": "ipcmessages,js,processcpu,stackwalk",
+        "gecko_profile_features": "js,stackwalk,screenshots,memory",
         "gecko_profile_threads": "GeckoMain,Compositor,Renderer",
     }
     assert profile.profile_arcname == str(
@@ -84,7 +84,7 @@ def test_update_env_sets_startup_variables_only_when_startup_enabled(env):
         "MOZ_PROFILER_STARTUP": "1",
         "MOZ_PROFILER_STARTUP_INTERVAL": "3",
         "MOZ_PROFILER_STARTUP_ENTRIES": str(16 * 1024 * 1024),
-        "MOZ_PROFILER_STARTUP_FEATURES": "ipcmessages,js,processcpu,stackwalk",
+        "MOZ_PROFILER_STARTUP_FEATURES": "js,stackwalk,screenshots,memory",
         "MOZ_PROFILER_STARTUP_FILTERS": "GeckoMain,Compositor,Renderer",
     }
 

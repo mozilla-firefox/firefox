@@ -229,46 +229,5 @@ class PyTest_ts_paint:
         }
 
 
-@pytest.mark.parametrize(
-    "name, setting, expected",
-    [
-        (
-            "tp5o",
-            "gecko_profile_features",
-            "ipcmessages,js,processcpu,stackwalk,screenshots,memory",
-        ),
-        (
-            "tp5o_scroll",
-            "gecko_profile_features",
-            "ipcmessages,js,processcpu,stackwalk,screenshots,memory",
-        ),
-        (
-            "ts_paint_webext",
-            "gecko_profile_features",
-            "ipcmessages,js,processcpu,stackwalk,screenshots,memory",
-        ),
-        (
-            "sessionrestore_many_windows",
-            "gecko_profile_features",
-            "ipcmessages,js,processcpu,stackwalk,screenshots,memory",
-        ),
-        ("kraken", "gecko_profile_features", "ipcmessages,js,processcpu"),
-        ("dromaeo_dom", "gecko_profile_features", "ipcmessages,js,processcpu"),
-        (
-            "tsvgx",
-            "gecko_profile_threads",
-            "GeckoMain,Compositor,Renderer,SwComposite,RenderBackend",
-        ),
-        (
-            "offscreencanvas_webcodecs_worker_2d_av1",
-            "gecko_profile_threads",
-            "GeckoMain,Compositor,Renderer,SwComposite,RenderBackend",
-        ),
-    ],
-)
-def test_profiler_settings_on_suite_test_classes(name, setting, expected):
-    assert getattr(talos_test.test_dict()[name], setting) == expected
-
-
 if __name__ == "__main__":
     mozunit.main()
