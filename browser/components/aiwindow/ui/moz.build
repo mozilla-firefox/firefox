@@ -96,6 +96,7 @@ MOZ_SRC_FILES += [
     "modules/MonitorUIUtils.sys.mjs",
     "modules/ResumeActivity.sys.mjs",
     "modules/SmartActionsCatalog.sys.mjs",
+    "modules/SmartActionsPageInfo.sys.mjs",
     "modules/SmartActionsSuggestions.sys.mjs",
     "modules/SmartActionsToolbar.sys.mjs",
     "modules/SmartFormFillAutocomplete.sys.mjs",

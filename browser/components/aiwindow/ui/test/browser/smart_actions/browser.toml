@@ -9,6 +9,9 @@ support-files = [
 
 ["browser_smart_actions_toolbar_chat.js"]
 
+["browser_smart_actions_toolbar_features.js"]
+support-files = ["smart_actions_page.sjs"]
+
 ["browser_smart_actions_toolbar_hiding.js"]
 
 ["browser_smart_actions_toolbar_prompt.js"]
