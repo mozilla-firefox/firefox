@@ -12,6 +12,7 @@
 #include "mozilla/dom/ReferrerPolicyBinding.h"
 #include "mozilla/dom/ServiceWorkerDescriptor.h"
 #include "mozilla/dom/UserNavigationInvolvement.h"
+#include "nsCharsetSource.h"
 #include "nsContentUtils.h"
 #include "nsIInterceptionInfo.h"
 #include "nsILoadInfo.h"
@@ -524,6 +525,9 @@ class LoadInfo final : public nsILoadInfo {
 
   dom::UserNavigationInvolvement mUserNavigationInvolvement =
       dom::UserNavigationInvolvement::None;
+
+  const Encoding* mReloadEncoding = nullptr;
+  int32_t mReloadEncodingSource = kCharsetUninitialized;
 
   bool mSkipHTTPSUpgrade = false;
 };

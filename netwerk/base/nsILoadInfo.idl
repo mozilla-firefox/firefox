@@ -29,6 +29,7 @@ native LoadContextRef(already_AddRefed<nsISupports>);
 #include "nsStringFwd.h"
 
 namespace mozilla {
+class Encoding;
 namespace dom {
 class ClientInfo;
 class ClientSource;
@@ -67,6 +68,7 @@ native OriginAttributes(mozilla::OriginAttributes);
       native ForceMediaDocument(mozilla::dom::ForceMediaDocument);
 [ref] native RemoteType(mozilla::dom::RemoteType);
 [ref] native const_RemoteTypeRef(const mozilla::dom::RemoteType);
+[ptr] native Encoding(const mozilla::Encoding);
 
 typedef unsigned long nsSecurityFlags;
 
@@ -1766,4 +1768,12 @@ interface nsILoadInfo : nsISupports
       return static_cast<mozilla::dom::UserNavigationInvolvement>(userNavigationInvolvement);
     }
 %}
+
+  /**
+   * The encoding (and its charset source) that a document load should use
+   * when this load is a reload caused by an encoding switch. Returns null
+   * and sets aSource to kCharsetUninitialized if not set.
+   */
+  [noscript, notxpcom, nostdcall] Encoding getReloadEncodingAndSource(out int32_t aSource);
+  [noscript, notxpcom, nostdcall] void setReloadEncodingAndSource(in Encoding aEncoding, in int32_t aSource);
 };

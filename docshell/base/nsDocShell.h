@@ -621,7 +621,9 @@ class nsDocShell final : public nsDocLoader,
       nsDocShell* aDocShell, mozilla::dom::Document* aDocument,
       uint32_t aLoadType, mozilla::dom::BrowsingContext* aBrowsingContext,
       nsIURI* aCurrentURI, nsIReferrerInfo* aReferrerInfo,
-      uint32_t aInternalLoadFlags, bool aNotifiedBeforeUnloadListeners = false);
+      uint32_t aInternalLoadFlags, const mozilla::Encoding* aReloadEncoding,
+      int32_t aReloadEncodingSource,
+      bool aNotifiedBeforeUnloadListeners = false);
 
  public:
   bool ShouldDoInitialAboutBlankSyncLoad(nsIURI* aURI,
@@ -1174,6 +1176,9 @@ class nsDocShell final : public nsDocLoader,
    *
    * @param aReloadFlags see nsIWebNavigation.reload.
    * @param aCx if the NavigateEvent is expected to fire aCx cannot be Nothing.
+   * @param aReloadEncoding the encoding to use for the reloaded document when
+   *        reloading due to an encoding switch.
+   * @param aReloadEncodingSource the charset source of aReloadEncoding.
    */
   MOZ_CAN_RUN_SCRIPT
   nsresult ReloadNavigable(
@@ -1182,7 +1187,9 @@ class nsDocShell final : public nsDocLoader,
       mozilla::dom::UserNavigationInvolvement aUserInvolvement =
           mozilla::dom::UserNavigationInvolvement::None,
       mozilla::dom::NavigationAPIMethodTracker* aNavigationAPIMethodTracker =
-          nullptr);
+          nullptr,
+      const mozilla::Encoding* aReloadEncoding = nullptr,
+      int32_t aReloadEncodingSource = kCharsetUninitialized);
 
   MOZ_CAN_RUN_SCRIPT
   void InformNavigationAPIAboutAbortingNavigation();

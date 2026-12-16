@@ -21,7 +21,6 @@ class nsPresContext;
 class nsSubDocumentFrame;
 class nsDOMNavigationTiming;
 namespace mozilla {
-class Encoding;
 class PresShell;
 namespace dom {
 class WindowGlobalChild;
@@ -37,7 +36,6 @@ class RemotePrintJobChild;
 [ptr] native nsPresContextPtr(nsPresContext);
 [ptr] native nsSubDocumentFramePtr(nsSubDocumentFrame);
 [ptr] native nsDOMNavigationTimingPtr(nsDOMNavigationTiming);
-[ptr] native Encoding(const mozilla::Encoding);
 [ptr] native PresShellPtr(mozilla::PresShell);
 [ptr] native RemotePrintJobChildPtr(mozilla::layout::RemotePrintJobChild);
 [ptr] native WindowGlobalChildPtr(mozilla::dom::WindowGlobalChild);
@@ -285,10 +283,6 @@ interface nsIDocumentViewer : nsISupports
     return mozilla::Nothing();
   }
 %}
-
-  [noscript, notxpcom] Encoding getReloadEncodingAndSource(out int32_t aSource);
-  [noscript, notxpcom] void setReloadEncodingAndSource(in Encoding aEncoding, in int32_t aSource);
-  [noscript, notxpcom] void forgetReloadEncoding();
 };
 
 %{C++

@@ -41,7 +41,6 @@
 #endif
 #include "imgIContainer.h"  // image animation mode constants
 #include "mozilla/BasicEvents.h"
-#include "mozilla/Encoding.h"
 #include "mozilla/ErrorResult.h"
 #include "mozilla/Preferences.h"
 #include "mozilla/ReflowInput.h"
@@ -57,7 +56,6 @@
 #include "mozilla/Try.h"
 #include "mozilla/WeakPtr.h"
 #include "mozilla/css/Loader.h"
-#include "nsCharsetSource.h"
 #include "nsCopySupport.h"
 #include "nsDOMNavigationTiming.h"
 #include "nsDocShell.h"
@@ -396,10 +394,6 @@ class nsDocumentViewer final : public nsIDocumentViewer,
 
   RefPtr<nsPrintJob> mPrintJob;
 
-  /* character set member data */
-  int32_t mReloadEncodingSource;
-  const Encoding* mReloadEncoding;
-
   bool mInitializedForPrintPreview;
   bool mHidden;
 };
@@ -464,8 +458,6 @@ nsDocumentViewer::nsDocumentViewer()
       mInPermitUnloadPrompt(false),
       mClosingWhilePrinting(false),
       mCloseWindowAfterPrint(false),
-      mReloadEncodingSource(kCharsetUninitialized),
-      mReloadEncoding(nullptr),
       mInitializedForPrintPreview(false),
       mHidden(false) {
   PrepareToStartLoad();
@@ -2072,36 +2064,6 @@ nsDocumentViewer::GetAuthorStyleDisabled(bool* aStyleDisabled) {
     *aStyleDisabled = false;
   }
   return NS_OK;
-}
-
-/* [noscript,notxpcom] Encoding getHintCharset (); */
-NS_IMETHODIMP_(const Encoding*)
-nsDocumentViewer::GetReloadEncodingAndSource(int32_t* aSource) {
-  *aSource = mReloadEncodingSource;
-  if (kCharsetUninitialized == mReloadEncodingSource) {
-    return nullptr;
-  }
-  return mReloadEncoding;
-}
-
-NS_IMETHODIMP_(void)
-nsDocumentViewer::SetReloadEncodingAndSource(const Encoding* aEncoding,
-                                             int32_t aSource) {
-  MOZ_ASSERT(
-      aSource == kCharsetUninitialized ||
-      (aSource >=
-           kCharsetFromFinalAutoDetectionWouldHaveBeenUTF8InitialWasASCII &&
-       aSource <=
-           kCharsetFromFinalAutoDetectionWouldNotHaveBeenUTF8DependedOnTLDInitialWasASCII) ||
-      aSource == kCharsetFromFinalUserForcedAutoDetection);
-  mReloadEncoding = aEncoding;
-  mReloadEncodingSource = aSource;
-}
-
-NS_IMETHODIMP_(void)
-nsDocumentViewer::ForgetReloadEncoding() {
-  mReloadEncoding = nullptr;
-  mReloadEncodingSource = kCharsetUninitialized;
 }
 
 MOZ_CAN_RUN_SCRIPT_BOUNDARY NS_IMETHODIMP nsDocumentViewer::GetContentSize(
