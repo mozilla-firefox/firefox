@@ -3,7 +3,7 @@
  * You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 .lists {
-  @include newtab-card-style;
+  @include widget-base-style;
 
   --lists-surface-color: light-dark(var(--color-white), var(--newtab-background-card));
   --lists-text-color: light-dark(
@@ -35,37 +35,6 @@
   --widget-celebration-panel-delay: var(--widget-celebration-headline-delay);
   --widget-celebration-illustration-delay: 180ms;
   --widget-celebration-subhead-delay: 280ms;
-
-  border-radius: var(--border-radius-large);
-  padding-block-start: var(--space-medium);
-  box-shadow: var(--card-box-shadow);
-
-  .nova-enabled & {
-    @include widget-base-style;
-  }
-
-  // Classic layout (when Nova is disabled)
-  // @nova-cleanup(remove-conditional): Remove classic fixed-width/height styles after Nova ships
-  .classic-enabled & {
-    grid-column: span 1;
-    width: var(--newtab-card-grid-layout-width);
-    height: var(--newtab-card-height);
-    padding: var(--space-medium);
-    box-shadow: var(--card-box-shadow);
-
-    // Match the new card width if sections are enabled
-    .has-sections-grid & {
-      width: var(--newtab-card-width-medium);
-    }
-
-    .empty-list {
-      @include wallpaper-contrast-fix;
-    }
-  }
-
-  position: relative;
-  display: flex;
-  flex-direction: column;
 
   @media (forced-colors) {
     --lists-surface-color: Canvas;
@@ -576,10 +545,6 @@
   }
 
   &.compact-widget {
-    .nova-enabled & {
-      height: var(--newtab-card-height-small);
-    }
-
     .lists-celebration-copy {
       inset-block-start: 46%;
       inset-inline: var(--space-medium);

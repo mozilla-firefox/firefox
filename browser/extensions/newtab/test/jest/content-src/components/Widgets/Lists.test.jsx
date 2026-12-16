@@ -442,18 +442,6 @@ describe("<Lists>", () => {
     );
   });
 
-  it("renders the full layout as large when widgets are maximized", () => {
-    const { container } = renderLists(largeState, {
-      isMaximized: true,
-      widgetsMayBeMaximized: true,
-    });
-    const listsWidget = container.querySelector(".lists");
-
-    expect(listsWidget.classList.contains("large-widget")).toBe(true);
-    expect(listsWidget.classList.contains("medium-widget")).toBe(false);
-    expect(listsWidget.classList.contains("compact-widget")).toBe(false);
-  });
-
   it("respects the Lists widget size pref when resized individually", () => {
     const state = {
       ...mockState,
@@ -1345,17 +1333,16 @@ describe("<Lists>", () => {
   });
 });
 
-describe("<Lists> size submenu (nova)", () => {
+describe("<Lists> size submenu", () => {
   let dispatch;
   let handleUserInteraction;
 
-  const novaState = {
+  const mediumState = {
     ...mockState,
     Prefs: {
       ...mockState.Prefs,
       values: {
         ...mockState.Prefs.values,
-        "nova.enabled": true,
         "widgets.lists.size": "medium",
       },
     },
@@ -1378,8 +1365,8 @@ describe("<Lists> size submenu (nova)", () => {
     );
   }
 
-  it("renders size submenu with medium/large items when nova is enabled", () => {
-    const { container } = renderLists(novaState, {
+  it("renders size submenu with medium/large items", () => {
+    const { container } = renderLists(mediumState, {
       widgetsMayBeMaximized: true,
     });
     const submenu = container.querySelector(
@@ -1398,7 +1385,7 @@ describe("<Lists> size submenu (nova)", () => {
   });
 
   it("marks the current size as checked and others as undefined", () => {
-    const { container } = renderLists(novaState, {
+    const { container } = renderLists(mediumState, {
       widgetsMayBeMaximized: true,
     });
     const submenu = container.querySelector(
@@ -1411,13 +1398,13 @@ describe("<Lists> size submenu (nova)", () => {
     expect(largeItem.hasAttribute("checked")).toBe(false);
   });
 
-  it("treats a stale small pref as medium in Nova", () => {
+  it("treats a stale small pref as medium", () => {
     const staleSmallState = {
-      ...novaState,
+      ...mediumState,
       Prefs: {
-        ...novaState.Prefs,
+        ...mediumState.Prefs,
         values: {
-          ...novaState.Prefs.values,
+          ...mediumState.Prefs.values,
           "widgets.lists.size": "small",
         },
       },
@@ -1440,7 +1427,7 @@ describe("<Lists> size submenu (nova)", () => {
   });
 
   it("dispatches SET_PREF and WIDGETS_USER_EVENT when clicking a size item", () => {
-    const { container } = renderLists(novaState, {
+    const { container } = renderLists(mediumState, {
       widgetsMayBeMaximized: true,
     });
     const submenuNode = container.querySelector(
@@ -1462,9 +1449,9 @@ describe("<Lists> size submenu (nova)", () => {
 });
 
 describe("<Lists> change-size context menu item", () => {
-  it("hides submenu when nova is enabled but widgetsMayBeMaximized is false", () => {
+  it("hides submenu when widgetsMayBeMaximized is false", () => {
     const { container } = render(
-      <WrapWithProvider state={makeState({ "nova.enabled": true })}>
+      <WrapWithProvider state={makeState()}>
         <Lists {...defaultProps} widgetsMayBeMaximized={false} />
       </WrapWithProvider>
     );
@@ -1475,9 +1462,9 @@ describe("<Lists> change-size context menu item", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("shows submenu when nova is enabled and widgetsMayBeMaximized is true", () => {
+  it("shows submenu when widgetsMayBeMaximized is true", () => {
     const { container } = render(
-      <WrapWithProvider state={makeState({ "nova.enabled": true })}>
+      <WrapWithProvider state={makeState()}>
         <Lists {...defaultProps} widgetsMayBeMaximized={true} />
       </WrapWithProvider>
     );

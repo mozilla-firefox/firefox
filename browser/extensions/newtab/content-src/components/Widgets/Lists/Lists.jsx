@@ -184,33 +184,9 @@ function Lists({
   const [showCompactCompleted, setShowCompactCompleted] = useState(false);
   const selectedList = useMemo(() => lists[selected], [lists, selected]);
 
-  // @nova-cleanup(remove-conditional): Delete novaEnabled and collapse
-  // getListsWidgetSize to just the Nova branch, deleting everything after it
-  // (the PREF_WIDGETS_LISTS_SIZE fallback chain) and the now-unused
-  // PREF_WIDGETS_LISTS_SIZE const.
-  const novaEnabled = true;
   const listsWidget = WIDGET_REGISTRY.find(w => w.id === "lists");
-  const getListsWidgetSize = () => {
-    if (novaEnabled) {
-      const resolvedSize = resolveWidgetSize(listsWidget, prefs);
-      return resolvedSize === "small" ? "medium" : resolvedSize;
-    }
-
-    const requestedSize = prefs[PREF_WIDGETS_LISTS_SIZE];
-    if (requestedSize === "large" || requestedSize === "medium") {
-      return requestedSize;
-    }
-    if (requestedSize === "small") {
-      return "medium";
-    }
-
-    if (!widgetsMayBeMaximized) {
-      return "large";
-    }
-
-    return isMaximized ? "large" : "medium";
-  };
-  const widgetSize = getListsWidgetSize();
+  const resolvedSize = resolveWidgetSize(listsWidget, prefs);
+  const widgetSize = resolvedSize === "small" ? "medium" : resolvedSize;
   const isMediumSize = widgetSize === "medium";
 
   const inputRef = useRef(null);
@@ -788,8 +764,7 @@ function Lists({
 
   return (
     <article
-      // @nova-cleanup(remove-conditional): Always apply col-4.
-      className={`lists widget ${novaEnabled ? "col-4" : ""} ${listsSizeClass} ${isMaximized ? "is-maximized" : ""}${showEmptyState ? " is-empty" : ""}${hasVisibleTasks ? " has-visible-tasks" : ""}${isAddingTask ? " is-adding-task" : ""}${isCelebrating ? " is-celebrating" : ""}`}
+      className={`lists widget col-4 ${listsSizeClass} ${isMaximized ? "is-maximized" : ""}${showEmptyState ? " is-empty" : ""}${hasVisibleTasks ? " has-visible-tasks" : ""}${isAddingTask ? " is-adding-task" : ""}${isCelebrating ? " is-celebrating" : ""}`}
       ref={el => {
         widgetRef.current = el;
         impressionRef(el);
@@ -909,9 +884,6 @@ function Lists({
             learnMoreL10nId="newtab-widget-lists-menu-learn-more"
             onLearnMore={handleListInteraction}
             sizeSubmenu={
-              // @nova-cleanup(remove-conditional): Drop the novaEnabled check,
-              // keep widgetsMayBeMaximized.
-              novaEnabled &&
               widgetsMayBeMaximized && (
                 <SizeSubmenu
                   submenuId="lists-size-submenu"
