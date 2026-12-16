@@ -57,6 +57,12 @@ class TextEncoder final : public NonRefcountedDOMObject {
   void EncodeInto(JSContext* aCx, JS::Handle<JSString*> aSrc,
                   const Uint8Array& aDst, TextEncoderEncodeIntoResult& aResult,
                   OOMReporter& aError);
+
+ private:
+  void EncodeIntoShared(JSContext* aCx, JS::Handle<JSString*> aSrc,
+                        const Uint8Array& aDst,
+                        TextEncoderEncodeIntoResult& aResult,
+                        OOMReporter& aError);
 };
 
 }  // namespace dom

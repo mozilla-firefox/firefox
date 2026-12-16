@@ -42,6 +42,6 @@ interface TextEncoder {
    * much as the capacity of the Uint8Array.
    */
   [CanOOM]
-  TextEncoderEncodeIntoResult encodeInto(JSString source, Uint8Array destination);
+  TextEncoderEncodeIntoResult encodeInto(JSString source, [AllowShared] Uint8Array destination);
 };
 TextEncoder includes TextEncoderCommon;

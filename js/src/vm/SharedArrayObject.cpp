@@ -1055,6 +1055,13 @@ JS_PUBLIC_API uint8_t* JS::GetSharedArrayBufferData(
   return aobj->dataPointerShared().unwrap(/*safe - caller knows*/);
 }
 
+JS_PUBLIC_API void JS::MemcpySafeWhenRacy(void* dest, const void* src,
+                                          size_t nbytes) {
+  jit::AtomicOperations::memcpySafeWhenRacy(
+      SharedMem<uint8_t*>::shared(dest),
+      SharedMem<uint8_t*>::shared(const_cast<void*>(src)), nbytes);
+}
+
 JS_PUBLIC_API bool JS::ContainsSharedArrayBuffer(JSContext* cx) {
   return cx->runtime()->hasLiveSABs();
 }
