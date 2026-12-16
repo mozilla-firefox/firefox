@@ -11,6 +11,7 @@ import android.content.pm.PackageManager
 import android.graphics.Insets
 import android.graphics.Point
 import android.graphics.Rect
+import android.graphics.SurfaceTexture
 import android.hardware.camera2.CameraAccessException
 import android.hardware.camera2.CameraCaptureSession
 import android.hardware.camera2.CameraDevice
@@ -66,6 +67,7 @@ import org.mockito.ArgumentMatchers.anyInt
 import org.mockito.ArgumentMatchers.anyString
 import org.mockito.Mockito.doNothing
 import org.mockito.Mockito.doReturn
+import org.mockito.Mockito.doThrow
 import org.mockito.Mockito.never
 import org.mockito.Mockito.spy
 import org.mockito.Mockito.times
@@ -369,6 +371,75 @@ class QrFragmentTest {
         } catch (e: IllegalStateException) {
             fail("IllegalStateException should have been caught and logged, not re-thrown.")
         }
+    }
+
+    @Test
+    fun `GIVEN the preview surface texture is gone WHEN the camera opens THEN the camera is closed`() {
+        val qrFragment = QrFragment.newInstance(mock<QrFragment.OnScanCompleteListener>())
+        val camera: CameraDevice = mock()
+
+        val textureView: AutoFitTextureView = mock()
+        whenever(textureView.surfaceTexture).thenReturn(null)
+        qrFragment.textureView = textureView
+        qrFragment.previewSize = Size(4, 4)
+
+        val imageReader: ImageReader = mock()
+        whenever(imageReader.surface).thenReturn(mock())
+        qrFragment.imageReader = imageReader
+
+        qrFragment.stateCallback.onOpened(camera)
+
+        verify(camera).close()
+        assertNull(qrFragment.cameraDevice)
+    }
+
+    @Test
+    fun `GIVEN the preview surface texture is released WHEN the camera opens THEN no capture request is built and the camera is closed`() {
+        val qrFragment = QrFragment.newInstance(mock<QrFragment.OnScanCompleteListener>())
+        val camera: CameraDevice = mock()
+
+        val texture: SurfaceTexture = mock()
+        whenever(texture.isReleased).thenReturn(true)
+        val textureView: AutoFitTextureView = mock()
+        whenever(textureView.surfaceTexture).thenReturn(texture)
+        qrFragment.textureView = textureView
+        qrFragment.previewSize = Size(4, 4)
+
+        val imageReader: ImageReader = mock()
+        whenever(imageReader.surface).thenReturn(mock())
+        qrFragment.imageReader = imageReader
+
+        qrFragment.stateCallback.onOpened(camera)
+
+        verify(camera, never()).createCaptureRequest(anyInt())
+        verify(camera).close()
+        assertNull(qrFragment.cameraDevice)
+    }
+
+    @Test
+    fun `GIVEN the preview surface cannot be built WHEN createCameraPreviewSession is called THEN the camera is closed`() {
+        val qrFragment = spy(QrFragment.newInstance(mock<QrFragment.OnScanCompleteListener>()))
+        val camera: CameraDevice = mock()
+        qrFragment.cameraDevice = camera
+
+        val texture: SurfaceTexture = mock()
+        val textureView: AutoFitTextureView = mock()
+        whenever(textureView.surfaceTexture).thenReturn(texture)
+        qrFragment.textureView = textureView
+        qrFragment.previewSize = Size(4, 4)
+
+        val imageReader: ImageReader = mock()
+        whenever(imageReader.surface).thenReturn(mock())
+        qrFragment.imageReader = imageReader
+
+        doThrow(IllegalArgumentException("SurfaceTexture has already been released"))
+            .`when`(qrFragment)
+            .createPreviewSurface(texture)
+
+        qrFragment.createCameraPreviewSession()
+
+        verify(camera).close()
+        assertNull(qrFragment.cameraDevice)
     }
 
     @Test
@@ -845,7 +916,7 @@ class QrFragmentTest {
     }
 
     @Test
-    fun `WHEN image reader's surface is null THEN creating preview session should not crash `() {
+    fun `GIVEN the image reader surface is gone WHEN createCameraPreviewSession is called THEN the camera is closed and no preview surface is built`() {
         val scanCompleteListener = mock<QrFragment.OnScanCompleteListener>()
         val qrFragment = spy(QrFragment.newInstance(scanCompleteListener))
 
@@ -868,6 +939,9 @@ class QrFragmentTest {
         } catch (e: NullPointerException) {
             fail("NullPointerException should not not have been thrown.")
         }
+
+        verify(camera).close()
+        verify(qrFragment, never()).createPreviewSurface(any())
     }
 
     @Test

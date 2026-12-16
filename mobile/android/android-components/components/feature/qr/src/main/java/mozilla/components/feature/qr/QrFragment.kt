@@ -486,24 +486,37 @@ class QrFragment : Fragment() {
     internal fun closeCamera() {
         try {
             cameraOpenCloseLock.acquire()
-            cameraDevice?.close()
-            cameraDevice = null
-            imageReader?.close()
-            imageReader = null
-
-            surface?.release()
-            surface = null
-
-            // captureSession should be closed as a last step in case background executor terminated
-            captureSession?.close()
-            captureSession = null
         } catch (e: InterruptedException) {
             throw IllegalStateException("Interrupted while trying to lock camera closing.", e)
-        } catch (e: RejectedExecutionException) {
-            // This exception was found in automated testing
-            logger.error("backgroundExecutor terminated", e)
+        }
+        try {
+            closeCameraResources()
         } finally {
             cameraOpenCloseLock.release()
+        }
+    }
+
+    // The bail-outs close from the camera thread without cameraOpenCloseLock. Taking it there would
+    // block them behind a main-thread closeCamera().
+    private fun closeCameraResources() {
+        cameraDevice?.let {
+            cameraDevice = null
+            it.close()
+        }
+        imageReader?.let {
+            imageReader = null
+            it.close()
+        }
+
+        surface?.let {
+            surface = null
+            it.release()
+        }
+
+        // captureSession should be closed as a last step in case background executor terminated
+        captureSession?.let {
+            captureSession = null
+            closeUnusedSession(it)
         }
     }
 
@@ -540,16 +553,26 @@ class QrFragment : Fragment() {
 
     /** Creates a new [CameraCaptureSession] for camera preview. */
     internal fun createCameraPreviewSession() {
-        val texture = textureView.surfaceTexture ?: return
+        val texture = textureView.surfaceTexture
 
         val size = previewSize as Size
-        // We configure the size of default buffer to be the size of camera preview we want.
-        texture.setDefaultBufferSize(size.width, size.height)
+        // A missing or released texture, or a missing image reader surface, cannot carry the preview.
+        val imageSurface = imageReader?.surface
+        if (texture == null || texture.isReleased || imageSurface == null) {
+            closeCameraResources()
+            return
+        }
 
-        val previewSurface = Surface(texture).also { surface = it }
-
-        // If image reader's surface is null, stop here.
-        val imageSurface = imageReader?.surface ?: return
+        val previewSurface =
+            try {
+                // We configure the size of default buffer to be the size of camera preview we want.
+                texture.setDefaultBufferSize(size.width, size.height)
+                createPreviewSurface(texture).also { surface = it }
+            } catch (e: IllegalArgumentException) {
+                logger.error("Failed to create the preview surface", e)
+                closeCameraResources()
+                return
+            }
 
         handleCaptureException("Failed to create camera preview session") {
             cameraDevice?.let {
@@ -587,6 +610,8 @@ class QrFragment : Fragment() {
             }
         }
     }
+
+    @VisibleForTesting internal fun createPreviewSurface(texture: SurfaceTexture): Surface = Surface(texture)
 
     @VisibleForTesting
     internal fun onSessionConfigured(
