@@ -4,7 +4,7 @@
 // META: script=/fs/resources/sandboxed-fs-test-helpers.js
 
 // A File returned by getFile() reads the file in place and its snapshot state
-// is invalidated when a sync access handle opens or a writable commits. Reads
+// is invalidated when a sync access handle writes or a writable commits. Reads
 // started after that fail: FileReader reports the File API error name while
 // the promise readers reject with the generic failure Gecko maps stream errors
 // to.
@@ -100,6 +100,9 @@ directory_test(async (t, root) => {
 
   const sah = await handle.createSyncAccessHandle();
   t.add_cleanup(() => sah.close());
+  assert_equals(await snapshot.text(), 'original',
+                'Opening a sync access handle does not invalidate');
+
   sah.write(new TextEncoder().encode('modified!'), {at: 0});
   sah.flush();
   await assert_unreadable(t, snapshot);
@@ -124,14 +127,35 @@ directory_test(async (t, root) => {
   const snapshot = await handle.getFile();
   assert_equals(snapshot.name, 'g.txt');
   assert_equals(snapshot.size, 'original'.length);
+  assert_equals(await snapshot.text(), 'original',
+                'A snapshot taken while the handle is open is readable');
 
   sah.write(new TextEncoder().encode('modified!'), {at: 0});
   sah.flush();
   await assert_unreadable(t, snapshot);
 
+  const second = await handle.getFile();
+  assert_equals(await second.text(), 'modified!',
+                'A snapshot taken after the write sees the new contents');
+
+  sah.write(new TextEncoder().encode('again'), {at: 0});
+  await assert_unreadable(t, second);
+
   sah.close();
   await assert_unreadable(t, snapshot);
 }, 'A snapshot taken while a sync access handle is open is unreadable once it writes');
+
+directory_test(async (t, root) => {
+  if (typeof FileSystemSyncAccessHandle === 'undefined') return;
+
+  const handle = await createFileWithContents('t.txt', 'original', root);
+  const snapshot = await handle.getFile();
+
+  const sah = await handle.createSyncAccessHandle();
+  t.add_cleanup(() => sah.close());
+  sah.truncate(3);
+  await assert_unreadable(t, snapshot);
+}, 'Truncating through a sync access handle makes earlier snapshots unreadable');
 
 directory_test(async (t, root) => {
   if (typeof FileSystemSyncAccessHandle === 'undefined') return;

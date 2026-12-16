@@ -37,6 +37,7 @@ class FileSystemManagerParent;
 namespace fs {
 struct FileId;
 class FileSystemChildMetadata;
+class SnapshotGroup;
 class SnapshotState;
 }  // namespace fs
 
@@ -164,18 +165,18 @@ class FileSystemDataManager
   bool IsLockedWithDeprecatedSharedLock(const EntryId& aEntryId,
                                         const FileId& aFileId) const;
 
-  bool IsExclusivelyLocked(const EntryId& aEntryId) const {
-    return mExclusiveLocks.Contains(aEntryId);
-  }
-
   /**
    * The Files returned by getFile() read the main file in place. Their
-   * snapshot state is registered under the main file and invalidated when a
-   * sync access handle takes the exclusive lock or a writable commits, so
-   * reads started afterwards fail instead of observing the modified file.
+   * snapshot state joins the group of the main file. The holder of the
+   * exclusive lock invalidates the group before each write and a writable
+   * commit invalidates it, so reads started afterwards fail instead of
+   * observing the modified file.
    */
+  RefPtr<SnapshotGroup> GetOrCreateSnapshotGroup(const FileId& aFileId);
+
   void RegisterSnapshot(const FileId& aFileId, RefPtr<SnapshotState> aState);
 
+  // For a file that stops being the main file of its entry.
   void InvalidateSnapshots(const FileId& aFileId, nsresult aStatus);
 
   FileMode GetMode(bool aKeepData) const;
@@ -209,7 +210,7 @@ class FileSystemDataManager
   nsTHashMap<EntryId, uint32_t> mSharedLocks;
   nsTHashMap<EntryId, nsTArray<FileId>> mDeprecatedLocks;
   // Live getFile() snapshots per main file, keyed by FileId::Value().
-  nsTHashMap<nsCString, nsTArray<RefPtr<SnapshotState>>> mSnapshots;
+  nsTHashMap<nsCString, RefPtr<SnapshotGroup>> mSnapshots;
   NS_DECL_OWNINGEVENTTARGET
   const RefPtr<quota::QuotaManager> mQuotaManager;
   const NotNull<nsCOMPtr<nsISerialEventTarget>> mBackgroundTarget;

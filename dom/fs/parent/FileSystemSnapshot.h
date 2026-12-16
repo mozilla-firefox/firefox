@@ -5,9 +5,9 @@
 #ifndef DOM_FS_PARENT_FILESYSTEMSNAPSHOT_H_
 #define DOM_FS_PARENT_FILESYSTEMSNAPSHOT_H_
 
-#include "mozilla/Atomics.h"
 #include "mozilla/RefPtr.h"
 #include "mozilla/dom/FileBlobImpl.h"
+#include "mozilla/dom/FileSystemSnapshotGroup.h"
 #include "nsCOMPtr.h"
 #include "nsICloneableInputStream.h"
 #include "nsIInputStream.h"
@@ -16,35 +16,6 @@
 class nsIFile;
 
 namespace mozilla::dom::fs {
-
-/**
- * The File API snapshot state shared by the Files one getFile() call returned
- * and the slices made from them. It starts out valid and the first
- * modification of the main file turns it into the error that reads started
- * afterwards fail with. Written on the file system IO target, read on the
- * threads that serve blob data.
- */
-class SnapshotState final {
- public:
-  NS_INLINE_DECL_THREADSAFE_REFCOUNTING(SnapshotState)
-
-  SnapshotState() = default;
-
-  nsresult Status() const { return mStatus; }
-
-  void Invalidate(nsresult aStatus) {
-    MOZ_ASSERT(NS_FAILED(aStatus));
-    mStatus = aStatus;
-  }
-
-  // True once only the registry of the data manager holds a reference.
-  bool IsUnused() const { return mRefCnt == 1; }
-
- private:
-  ~SnapshotState() = default;
-
-  Atomic<nsresult> mStatus{NS_OK};
-};
 
 /**
  * Stream of a getFile() snapshot over the main file. The snapshot state is

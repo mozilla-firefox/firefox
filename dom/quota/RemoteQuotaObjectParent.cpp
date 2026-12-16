@@ -35,6 +35,10 @@ mozilla::ipc::IPCResult RemoteQuotaObjectParent::RecvMaybeUpdateSize(
     return IPC_OK();
   });
 
+  if (mTracker) {
+    mTracker->BeforeRemoteWrite();
+  }
+
   *aResult = mCanonicalQuotaObject->MaybeUpdateSize(aSize, aTruncate);
   return IPC_OK();
 }
