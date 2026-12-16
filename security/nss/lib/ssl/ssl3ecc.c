@@ -474,23 +474,25 @@ ssl_CreateECDHEphemeralKeyPair(const sslSocket *ss,
     SECKEYPrivateKey *privKey = NULL;
     SECKEYPublicKey *pubKey = NULL;
     SECKEYECParams ecParams = { siBuffer, NULL, 0 };
-    sslEphemeralKeyPair *pair;
 
     if (ssl_NamedGroup2ECParams(NULL, ecGroup, &ecParams) != SECSuccess) {
         return SECFailure;
     }
     privKey = ssl_CreateECDHEPrivateKey(&ecParams, &pubKey, ss->pkcs11PinArg);
     SECITEM_FreeItem(&ecParams, PR_FALSE);
-
-    if (!privKey || !pubKey ||
-        !(pair = ssl_NewEphemeralKeyPair(ecGroup, privKey, pubKey))) {
-        if (privKey) {
-            SECKEY_DestroyPrivateKey(privKey);
-        }
-        if (pubKey) {
-            SECKEY_DestroyPublicKey(pubKey);
-        }
+    if (!privKey || !pubKey) {
         ssl_MapLowLevelError(SEC_ERROR_KEYGEN_FAIL);
+        return SECFailure;
+    }
+    sslKeyPair *keys = ssl_NewKeyPair(privKey, pubKey);
+    if (!keys) {
+        SECKEY_DestroyPrivateKey(privKey);
+        SECKEY_DestroyPublicKey(pubKey);
+        return SECFailure;
+    }
+    sslEphemeralKeyPair *pair = ssl_NewEphemeralKeyPair(ecGroup, keys);
+    if (!pair) {
+        ssl_FreeKeyPair(keys);
         return SECFailure;
     }
 

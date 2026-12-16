@@ -36,13 +36,21 @@ sftk_TLSPRFHashUpdate(void *ctx, const unsigned char *data,
 
     if (cx->cxRv != SECSuccess) /* function has previously failed. */
         return;
-    if (bytesUsed + data_len > cx->cxBufSize) {
+    /* bytesUsed <= cxBufSize, so this can't wrap. */
+    if (data_len > cx->cxBufSize - bytesUsed) {
         /* We don't use realloc here because
         ** (a) realloc doesn't zero out the old block, and
         ** (b) if realloc fails, we lose the old block.
         */
-        PRUint32 newBufSize = bytesUsed + data_len + 512;
-        unsigned char *newBuf = (unsigned char *)PORT_Alloc(newBufSize);
+        PRUint32 newBufSize;
+        unsigned char *newBuf;
+        /* Each update is below 2^31, but the buffer holds all of them. */
+        if (data_len > PR_UINT32_MAX - 512 - bytesUsed) {
+            cx->cxRv = SECFailure;
+            return;
+        }
+        newBufSize = bytesUsed + data_len + 512;
+        newBuf = (unsigned char *)PORT_Alloc(newBufSize);
         if (!newBuf) {
             cx->cxRv = SECFailure;
             return;
@@ -168,7 +176,9 @@ sftk_TLSPRFInit(SFTKSessionContext *context,
     context->multi = PR_TRUE;
 
     keyVal = sftk_FindAttribute(key, CKA_VALUE);
-    keySize = (!keyVal) ? 0 : keyVal->attrib.ulValueLen;
+    if (!keyVal)
+        return CKR_KEY_HANDLE_INVALID;
+    keySize = keyVal->attrib.ulValueLen;
     blockSize = keySize + sizeof(TLSPRFContext);
     prf_cx = (TLSPRFContext *)PORT_Alloc(blockSize);
     if (!prf_cx)
@@ -196,7 +206,6 @@ sftk_TLSPRFInit(SFTKSessionContext *context,
     crv = CKR_OK;
 
 done:
-    if (keyVal)
-        sftk_FreeAttribute(keyVal);
+    sftk_FreeAttribute(keyVal);
     return crv;
 }

@@ -1165,15 +1165,20 @@ STAN_ChangeCertTrust(CERTCertificate *cc, CERTCertTrust *trust)
     CERTCertTrust *newTrust;
     nssListIterator *tokens;
     PRBool moving_object;
+    PRBool unchanged;
     nssCryptokiObject *newInstance;
     nssPKIObject *pkiob;
 
     if (c == NULL) {
         return PR_FAILURE;
     }
+    CERT_LockCertTrust(cc);
+    unchanged = !cc->trust ||
+                memcmp(cc->trust, trust, sizeof(CERTCertTrust)) == 0;
+    CERT_UnlockCertTrust(cc);
     oldTrust = nssTrust_GetCERTCertTrustForCert(c, cc);
     if (oldTrust) {
-        if (memcmp(oldTrust, trust, sizeof(CERTCertTrust)) == 0) {
+        if (unchanged && memcmp(oldTrust, trust, sizeof(CERTCertTrust)) == 0) {
             /* ... and the new trust is no different, done) */
             return PR_SUCCESS;
         } else {

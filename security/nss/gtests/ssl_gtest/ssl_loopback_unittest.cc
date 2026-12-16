@@ -556,6 +556,14 @@ TEST_F(TlsConnectStreamTls13, Tls13FailedWriteSecondFlight) {
   client_->CheckErrorCode(SSL_ERROR_SOCKET_WRITE_FAILURE);
 }
 
+TEST_P(TlsConnectStream, ClientHelloWriteFailure) {
+  EnsureTlsSetup();
+  client_->adapter()->SetWriteError(PR_IO_ERROR);
+  client_->StartConnect();
+  client_->Handshake();
+  client_->CheckErrorCode(SSL_ERROR_SOCKET_WRITE_FAILURE);
+}
+
 TEST_P(TlsConnectDatagram, BlockedWrite) {
   Connect();
 

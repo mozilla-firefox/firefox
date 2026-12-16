@@ -214,15 +214,24 @@ void *
 fc_getAttribute(CK_ATTRIBUTE_PTR pTemplate,
                 CK_ULONG ulCount, CK_ATTRIBUTE_TYPE type)
 {
-    int i;
+    CK_ULONG i;
 
-    for (i = 0; i < (int)ulCount; i++) {
+    for (i = 0; i < ulCount; i++) {
         if (pTemplate[i].type == type) {
             return pTemplate[i].pValue;
         }
     }
     return NULL;
 }
+
+/* Reject an oversized template before reading it, as the NSC_ function
+ * would. */
+#define FC_CHECK_TEMPLATE(pTemplate, ulCount)                           \
+    do {                                                                \
+        CK_RV _crv = sftk_CheckTemplateLengths((pTemplate), (ulCount)); \
+        if (_crv != CKR_OK)                                             \
+            return _crv;                                                \
+    } while (0)
 
 #define __PASTE(x, y) x##y
 
@@ -989,6 +998,7 @@ FC_CreateObject(CK_SESSION_HANDLE hSession,
 
     CHECK_FORK();
 
+    FC_CHECK_TEMPLATE(pTemplate, ulCount);
     classptr = (CK_OBJECT_CLASS *)fc_getAttribute(pTemplate, ulCount, CKA_CLASS);
     if (classptr == NULL)
         return CKR_TEMPLATE_INCOMPLETE;
@@ -1128,7 +1138,7 @@ FC_FindObjectsInit(CK_SESSION_HANDLE hSession,
                    CK_ATTRIBUTE_PTR pTemplate, CK_ULONG usCount)
 {
     /* let publically readable object be found */
-    unsigned int i;
+    CK_ULONG i;
     CK_RV rv;
     PRBool needLogin = PR_FALSE;
 
@@ -1136,6 +1146,7 @@ FC_FindObjectsInit(CK_SESSION_HANDLE hSession,
 
     SFTK_FIPSFATALCHECK();
 
+    FC_CHECK_TEMPLATE(pTemplate, usCount);
     for (i = 0; i < usCount; i++) {
         CK_OBJECT_CLASS class;
         if (pTemplate[i].type != CKA_CLASS) {
@@ -1595,6 +1606,7 @@ FC_GenerateKey(CK_SESSION_HANDLE hSession,
 
     /* all secret keys must be sensitive, if the upper level code tries to say
      * otherwise, reject it. */
+    FC_CHECK_TEMPLATE(pTemplate, ulCount);
     boolptr = (CK_BBOOL *)fc_getAttribute(pTemplate, ulCount, CKA_SENSITIVE);
     if (boolptr != NULL) {
         if (!(*boolptr)) {
@@ -1626,6 +1638,8 @@ FC_GenerateKeyPair(CK_SESSION_HANDLE hSession,
 
     /* all private keys must be sensitive, if the upper level code tries to say
      * otherwise, reject it. */
+    FC_CHECK_TEMPLATE(pPublicKeyTemplate, usPublicKeyAttributeCount);
+    FC_CHECK_TEMPLATE(pPrivateKeyTemplate, usPrivateKeyAttributeCount);
     boolptr = (CK_BBOOL *)fc_getAttribute(pPrivateKeyTemplate,
                                           usPrivateKeyAttributeCount, CKA_SENSITIVE);
     if (boolptr != NULL) {
@@ -1682,6 +1696,7 @@ FC_UnwrapKey(CK_SESSION_HANDLE hSession,
 
     /* all secret keys must be sensitive, if the upper level code tries to say
      * otherwise, reject it. */
+    FC_CHECK_TEMPLATE(pTemplate, ulAttributeCount);
     boolptr = (CK_BBOOL *)fc_getAttribute(pTemplate,
                                           ulAttributeCount, CKA_SENSITIVE);
     if (boolptr != NULL) {
@@ -1712,6 +1727,7 @@ FC_DeriveKey(CK_SESSION_HANDLE hSession,
 
     /* all secret keys must be sensitive, if the upper level code tries to say
      * otherwise, reject it. */
+    FC_CHECK_TEMPLATE(pTemplate, ulAttributeCount);
     boolptr = (CK_BBOOL *)fc_getAttribute(pTemplate,
                                           ulAttributeCount, CKA_SENSITIVE);
     if (boolptr != NULL) {
@@ -1743,6 +1759,11 @@ FC_SeedRandom(CK_SESSION_HANDLE hSession, CK_BYTE_PTR pSeed,
     SFTK_FIPSFATALCHECK();
     CHECK_FORK();
 
+    /* A bad argument isn't an RNG failure, so reject it here rather than
+     * let NSC_SeedRandom's error put the token in the fatal error state. */
+    if (sftk_LenTooLarge(usSeedLen)) {
+        return CKR_ARGUMENTS_BAD;
+    }
     crv = NSC_SeedRandom(hSession, pSeed, usSeedLen);
     if (crv != CKR_OK) {
         sftk_fatalError = PR_TRUE;
@@ -1760,6 +1781,10 @@ FC_GenerateRandom(CK_SESSION_HANDLE hSession,
     CHECK_FORK();
 
     SFTK_FIPSFATALCHECK();
+    /* As in FC_SeedRandom, a bad argument isn't an RNG failure. */
+    if (sftk_LenTooLarge(ulRandomLen)) {
+        return CKR_ARGUMENTS_BAD;
+    }
     crv = NSC_GenerateRandom(hSession, pRandomData, ulRandomLen);
     if (crv != CKR_OK) {
         sftk_fatalError = PR_TRUE;
@@ -2166,6 +2191,7 @@ FC_EncapsulateKey(CK_SESSION_HANDLE hSession, CK_MECHANISM_PTR pMechanism,
 
     /* all secret keys must be sensitive, if the upper level code tries to say
      * otherwise, reject it. */
+    FC_CHECK_TEMPLATE(pTemplate, ulAttributeCount);
     boolptr = (CK_BBOOL *)fc_getAttribute(pTemplate,
                                           ulAttributeCount, CKA_SENSITIVE);
     if (boolptr != NULL) {
@@ -2197,6 +2223,7 @@ FC_DecapsulateKey(CK_SESSION_HANDLE hSession, CK_MECHANISM_PTR pMechanism,
 
     /* all secret keys must be sensitive, if the upper level code tries to say
      * otherwise, reject it. */
+    FC_CHECK_TEMPLATE(pTemplate, ulAttributeCount);
     boolptr = (CK_BBOOL *)fc_getAttribute(pTemplate,
                                           ulAttributeCount, CKA_SENSITIVE);
     if (boolptr != NULL) {

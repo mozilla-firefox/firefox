@@ -1525,4 +1525,28 @@ TEST_F(TlsConnectDatagram13, DTLSKU_TooEarly_Server) {
   client_->CheckErrorCode(SSL_ERROR_HANDSHAKE_UNEXPECTED_ALERT);
 }
 
+TEST_P(TlsConnectTls13, WriteKeyChangeBetweenRecords) {
+  EnsureTlsSetup();
+  // A single write is split into several records: [record 1, record 2, ...].
+  EXPECT_EQ(SECSuccess,
+            SSL_OptionSet(server_->ssl_fd(), SSL_RECORD_SIZE_LIMIT, 64));
+  Connect();
+
+  // Record 1 is protected with the current key. Once it is sent, the keys are
+  // changed, mimicking a KeyUpdate.
+  MakeTlsFilter<AfterRecordN>(client_, server_, 0, [this]() {
+    EXPECT_EQ(SECSuccess,
+              SSLInt_UpdateTrafficKeys(client_->ssl_fd(), ssl_secret_write));
+    EXPECT_EQ(SECSuccess,
+              SSLInt_UpdateTrafficKeys(server_->ssl_fd(), ssl_secret_read));
+  });
+  client_->SendData(1000, 1000);
+
+  // The remaining records must be protected with the new key. The server only
+  // has the new key now, so decrypting all of them checks that it was used.
+  server_->ReadBytes(1000);
+  EXPECT_EQ(1000U, server_->received_bytes());
+  CheckEpochs(4, 3);
+}
+
 }  // namespace nss_test

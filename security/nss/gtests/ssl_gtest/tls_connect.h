@@ -204,6 +204,9 @@ class TlsConnectTestBase : public ::testing::Test {
       NSS_TLS_VERSION_MIN_POLICY, NSS_TLS_VERSION_MAX_POLICY};
   std::vector<std::tuple<PRInt32, uint32_t>> saved_options_;
 
+  SSLResumptionOutcome GetResumptionOutcome() const;
+  void CheckResumptionOutcome(SSLResumptionOutcome expected) const;
+
  private:
   void CheckResumption(SessionResumptionMode expected);
   void CheckExtendedMasterSecret();
@@ -306,6 +309,9 @@ class TlsConnectTls13ResumptionToken
   }
 
  protected:
+  void CheckTicketRefusedAfterExpiration(uint32_t serverLifetimeSecs,
+                                         uint32_t expectedLifetimeSecs);
+
   TokenShape shape_;
 };
 

@@ -1546,7 +1546,9 @@ tls13_ConstructInnerExtensionsFromOuter(sslSocket *ss, sslBuffer *chOuterXtnsBuf
             rv = sslBuffer_AppendBuffer(chInnerXtns, inOutPskXtn);
         } else {
             rv = sslBuffer_AppendBuffer(chInnerXtns, &pskXtn);
-            *inOutPskXtn = pskXtn;
+            if (rv == SECSuccess) {
+                *inOutPskXtn = pskXtn;
+            }
         }
         if (rv != SECSuccess) {
             goto loser;

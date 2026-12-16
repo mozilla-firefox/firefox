@@ -17,6 +17,8 @@
 #include "secerr.h"
 #include "smime.h"
 
+#include <limits.h>
+
 /*  #define CMS_FIND_LEAK_MULTIPLE 1 */
 #ifdef CMS_FIND_LEAK_MULTIPLE
 static int stop_on_err = 1;
@@ -33,7 +35,10 @@ struct NSSCMSDigestContextStr {
     PRBool saw_contents;
     PLArenaPool *pool;
     int digcnt;
-    digestPair *digPairs;
+    /* the hash for each entry of digestalgs, or HASH_AlgNULL if not computed */
+    HASH_HashType *hashTypes;
+    /* one digest context per hash type, shared by repeated algorithms */
+    digestPair digPairs[HASH_AlgTOTAL];
 };
 
 /*
@@ -56,11 +61,17 @@ NSS_CMSDigestContext_StartMultiple(SECAlgorithmID **digestalgs)
     /* It's OK if digcnt is zero.  We have to allow this for "certs only"
     ** messages.
     */
+    /* Also covers the digcnt + 1 pointers allocated in FinishMultiple. */
+    if (digcnt < 0 || digcnt > INT_MAX - 1 ||
+        (size_t)digcnt > SIZE_MAX / sizeof(digestPair)) {
+        PORT_SetError(SEC_ERROR_INVALID_ARGS);
+        return NULL;
+    }
     pool = PORT_NewArena(2048);
     if (!pool)
         return NULL;
 
-    cmsdigcx = PORT_ArenaNew(pool, NSSCMSDigestContext);
+    cmsdigcx = PORT_ArenaZNew(pool, NSSCMSDigestContext);
     if (cmsdigcx == NULL)
         goto loser;
 
@@ -68,16 +79,17 @@ NSS_CMSDigestContext_StartMultiple(SECAlgorithmID **digestalgs)
     cmsdigcx->pool = pool;
     cmsdigcx->digcnt = digcnt;
 
-    cmsdigcx->digPairs = PORT_ArenaZNewArray(pool, digestPair, digcnt);
-    if (cmsdigcx->digPairs == NULL) {
+    cmsdigcx->hashTypes = PORT_ArenaZNewArray(pool, HASH_HashType, digcnt);
+    if (cmsdigcx->hashTypes == NULL) {
         goto loser;
     }
 
     /*
-     * Create a digest object context for each algorithm.
+     * Create a digest object context for each distinct algorithm.
      */
     for (i = 0; i < digcnt; i++) {
         const SECHashObject *digobj;
+        digestPair *pair;
         void *digcx;
 
         if (!NSS_SMIMEUtil_SigningAllowed(digestalgs[i])) {
@@ -95,23 +107,27 @@ NSS_CMSDigestContext_StartMultiple(SECAlgorithmID **digestalgs)
         if (digobj == NULL)
             continue;
 
-        digcx = (*digobj->create)();
-        if (digcx != NULL) {
+        pair = &cmsdigcx->digPairs[digobj->type];
+        if (pair->digcx == NULL) {
+            digcx = (*digobj->create)();
+            if (digcx == NULL)
+                continue;
             (*digobj->begin)(digcx);
-            cmsdigcx->digPairs[i].digobj = digobj;
-            cmsdigcx->digPairs[i].digcx = digcx;
+            pair->digobj = digobj;
+            pair->digcx = digcx;
 #ifdef CMS_FIND_LEAK_MULTIPLE
             global_num_digests++;
 #endif
         }
+        cmsdigcx->hashTypes[i] = digobj->type;
     }
     return cmsdigcx;
 
 loser:
     /* free any earlier digest objects that may have bee allocated. */
-    for (i = 0; cmsdigcx && cmsdigcx->digPairs && i < digcnt; i++) {
+    for (i = 0; cmsdigcx && i < HASH_AlgTOTAL; i++) {
         digestPair *pair = &cmsdigcx->digPairs[i];
-        if (pair->digobj) {
+        if (pair->digcx) {
             (*pair->digobj->destroy)(pair->digcx, PR_TRUE);
 #ifdef CMS_FIND_LEAK_MULTIPLE
             --global_num_digests;
@@ -149,7 +165,7 @@ NSS_CMSDigestContext_Update(NSSCMSDigestContext *cmsdigcx,
 
     cmsdigcx->saw_contents = PR_TRUE;
 
-    for (i = 0; i < cmsdigcx->digcnt; i++, pair++) {
+    for (i = 0; i < HASH_AlgTOTAL; i++, pair++) {
         if (pair->digcx) {
             (*pair->digobj->update)(pair->digcx, data, len);
         }
@@ -165,7 +181,7 @@ NSS_CMSDigestContext_Cancel(NSSCMSDigestContext *cmsdigcx)
     int i;
     digestPair *pair = cmsdigcx->digPairs;
 
-    for (i = 0; i < cmsdigcx->digcnt; i++, pair++) {
+    for (i = 0; i < HASH_AlgTOTAL; i++, pair++) {
         if (pair->digcx) {
             (*pair->digobj->destroy)(pair->digcx, PR_TRUE);
 #ifdef CMS_FIND_LEAK_MULTIPLE
@@ -189,6 +205,8 @@ NSS_CMSDigestContext_FinishMultiple(NSSCMSDigestContext *cmsdigcx,
                                     SECItem ***digestsp)
 {
     SECItem **digests = NULL;
+    unsigned char hashes[HASH_AlgTOTAL][HASH_LENGTH_MAX];
+    unsigned int hashLengths[HASH_AlgTOTAL] = { 0 };
     digestPair *pair;
     void *mark;
     int i;
@@ -209,20 +227,26 @@ NSS_CMSDigestContext_FinishMultiple(NSSCMSDigestContext *cmsdigcx,
         goto cleanup;
     }
 
-    pair = cmsdigcx->digPairs;
-    for (i = 0; i < cmsdigcx->digcnt; i++, pair++) {
+    for (i = 0; i < cmsdigcx->digcnt; i++) {
+        HASH_HashType type = cmsdigcx->hashTypes[i];
         SECItem digest;
-        unsigned char hash[HASH_LENGTH_MAX];
 
-        if (!pair->digcx) {
+        if (type == HASH_AlgNULL) {
             digests[i] = NULL;
             continue;
         }
 
+        /* repeated algorithms share a context; finish it only once */
+        if (hashLengths[type] == 0) {
+            pair = &cmsdigcx->digPairs[type];
+            hashLengths[type] = pair->digobj->length;
+            (*pair->digobj->end)(pair->digcx, hashes[type], &hashLengths[type],
+                                 hashLengths[type]);
+        }
+
         digest.type = siBuffer;
-        digest.data = hash;
-        digest.len = pair->digobj->length;
-        (*pair->digobj->end)(pair->digcx, hash, &digest.len, digest.len);
+        digest.data = hashes[type];
+        digest.len = hashLengths[type];
         digests[i] = SECITEM_ArenaDupItem(poolp, &digest);
         if (!digests[i]) {
             rv = SECFailure;

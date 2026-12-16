@@ -96,6 +96,13 @@ def add_variants(config, jobs):
                     cc_job["description"] += f" w/ {cc}"
                     cc_job["attributes"]["cc"] = cc
                     cc_job.setdefault("worker", {}).setdefault("env", {}).update(EXTRA_COMPILERS[cc])
+                    # One of these build-only jobs builds statically, to check
+                    # nss-static.pc with GNU ld.
+                    if (cc == "clang" and attributes["build_platform"] == "linux-x64"
+                            and attributes["build_type"] == "opt"):
+                        cc_job["description"] += ", static"
+                        cc_job["attributes"]["static"] = True
+                        cc_job["worker"]["env"]["NSS_CHECK_STATIC_LINK"] = "1"
                     yield cc_job
 
             # modular
@@ -242,7 +249,7 @@ VS_TOOLCHAIN_ARTIFACT = "project/gecko/vs/vs.tar.zst"
 # The clang-cl that Firefox's Windows builds use, runnable on an x64 Windows
 # host; it unpacks to clang/bin. Bump the index when gecko moves to a newer
 # clang.
-CLANG_TOOLCHAIN_INDEX = "gecko.cache.level-3.toolchains.v3.win64-clang-22.latest"
+CLANG_TOOLCHAIN_INDEX = "gecko.cache.level-3.toolchains.v3.win64-clang-23.latest"
 CLANG_TOOLCHAIN_ARTIFACT = "public/build/clang.tar.zst"
 
 
@@ -337,7 +344,8 @@ def get_job_symbol(job):
     if job["attributes"].get("nspr"):
         return "NSPR"
     if job["attributes"].get("cc"):
-        return f"Builds({job['attributes']['cc']})"
+        static = "-static" if job["attributes"].get("static") else ""
+        return f"Builds({job['attributes']['cc']}{static})"
     if job["attributes"].get("tlsfuzz"):
         return "TLS(B)"
     if job["attributes"].get("dbm"):

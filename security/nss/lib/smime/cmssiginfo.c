@@ -932,6 +932,29 @@ loser:
     return SECFailure;
 }
 
+static PRBool
+smime_signer_has_email_addrs(CERTCertificate *signer, CERTCertificate *cert)
+{
+    const char *addr;
+
+    for (addr = CERT_GetFirstEmailAddress(cert); addr != NULL;
+         addr = CERT_GetNextEmailAddress(cert, addr)) {
+        const char *s;
+        PRBool found = PR_FALSE;
+        for (s = CERT_GetFirstEmailAddress(signer); s != NULL;
+             s = CERT_GetNextEmailAddress(signer, s)) {
+            if (PORT_Strcmp(s, addr) == 0) {
+                found = PR_TRUE;
+                break;
+            }
+        }
+        if (!found) {
+            return PR_FALSE;
+        }
+    }
+    return PR_TRUE;
+}
+
 /*
  * XXXX the following needs to be done in the S/MIME layer code
  * after signature of a signerinfo is verified
@@ -940,6 +963,7 @@ SECStatus
 NSS_SMIMESignerInfo_SaveSMIMEProfile(NSSCMSSignerInfo *signerinfo)
 {
     CERTCertificate *cert = NULL;
+    CERTCertificate *signer;
     SECItem *profile = NULL;
     NSSCMSAttribute *attr;
     SECItem *stime = NULL;
@@ -969,6 +993,13 @@ NSS_SMIMESignerInfo_SaveSMIMEProfile(NSSCMSSignerInfo *signerinfo)
         if (cert == NULL)
             return SECFailure;
         must_free_cert = PR_TRUE;
+
+        signer = NSS_CMSSignerInfo_GetSigningCertificate(signerinfo, certdb);
+        if (signer == NULL || !smime_signer_has_email_addrs(signer, cert)) {
+            CERT_DestroyCertificate(cert);
+            PORT_SetError(SEC_ERROR_CERT_ADDR_MISMATCH);
+            return SECFailure;
+        }
     }
 
     if (cert == NULL) {

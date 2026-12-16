@@ -584,7 +584,7 @@ tls13_CreateKeyShare(sslSocket *ss, const sslNamedGroupDef *groupDef,
         case ssl_kea_kem:
             /* Allocate an sslEphemeralKeyPair with a NULL `keys` field; the
              * client's KEM key pair is generated below. */
-            keyPair = ssl_NewEphemeralKeyPairWithKeys(groupDef, NULL);
+            keyPair = ssl_NewEphemeralKeyPair(groupDef, NULL);
             if (!keyPair) {
                 return SECFailure;
             }
@@ -673,9 +673,7 @@ tls13_SetupClientHello(sslSocket *ss, sslClientHelloType chType)
         return SECFailure;
     }
 
-    /* Select the first enabled group.
-     * TODO(ekr@rtfm.com): be smarter about offering the group
-     * that the other side negotiated if we are resuming. */
+    /* Select the first enabled group. */
     PORT_Assert(PR_CLIST_IS_EMPTY(&ss->ephemeralKeyPairs));
     for (i = 0; i < SSL_NAMED_GROUP_COUNT; ++i) {
         if (!ss->namedGroupPreferences[i]) {
@@ -687,6 +685,20 @@ tls13_SetupClientHello(sslSocket *ss, sslClientHelloType chType)
         }
         if (++numShares > ss->additionalShares) {
             break;
+        }
+    }
+
+    if (sid->cached != never_cached &&
+        sid->version >= SSL_LIBRARY_VERSION_TLS_1_3 &&
+        !ss->ssl3.hs.echHpkeCtx) {
+        const sslNamedGroupDef *group = ssl_LookupNamedGroup(sid->keaGroup);
+        if (ssl_NamedGroupEnabled(ss, group) &&
+            !ssl_HaveEphemeralKeyPair(ss, group)) {
+            rv = tls13_AddKeyShare(ss, group);
+            if (rv != SECSuccess) {
+                return SECFailure;
+            }
+            ss->ssl3.hs.helloRetryHintGroup = group;
         }
     }
 
@@ -704,6 +716,8 @@ tls13_SetupClientHello(sslSocket *ss, sslClientHelloType chType)
 
         if (ssl_TicketTimeValid(ss, session_ticket)) {
             ss->statelessResume = PR_TRUE;
+        } else {
+            ss->resumptionOutcome = ssl_resumption_dropped_expired;
         }
 
         if (ss->statelessResume) {
@@ -2430,6 +2444,7 @@ tls13_HandleClientHelloPart2(sslSocket *ss,
             FATAL_ERROR(ss, SSL_ERROR_BAD_2ND_CLIENT_HELLO, illegal_parameter);
             goto loser;
         }
+        ss->ssl3.hs.helloRetryGroup = previousGroup;
     }
 
     /* Now merge the ClientHello into the hash state. */
@@ -2576,7 +2591,7 @@ tls13_HandleClientHelloPart2(sslSocket *ss,
         rv = tls13_ComputeEarlySecretsWithPsk(ss);
         if (rv != SECSuccess) {
             FATAL_ERROR(ss, SEC_ERROR_LIBRARY_FAILURE, internal_error);
-            return SECFailure;
+            goto loser;
         }
     } else {
         if (sid) { /* we had a sid, but it's no longer valid, free it */
@@ -3701,12 +3716,19 @@ tls13_HandleServerHelloPart2(sslSocket *ss, const PRUint8 *savedMsg, PRUint32 sa
                 }
             }
 
+            ss->resumptionOutcome = ssl_resumption_accepted;
             SSL_AtomicIncrementLong(&ssl3stats->hsh_sid_cache_hits);
             SSL_AtomicIncrementLong(&ssl3stats->hsh_sid_stateless_resumes);
         } else {
             ss->sec.authType = ssl_auth_psk;
         }
     } else {
+        if (ss->resumptionOutcome == ssl_resumption_offered) {
+            ss->resumptionOutcome =
+                ssl3_ExtensionAdvertised(ss, ssl_tls13_pre_shared_key_xtn)
+                    ? ssl_resumption_declined
+                    : ssl_resumption_dropped_on_hrr;
+        }
         if (ss->statelessResume &&
             ssl3_ExtensionAdvertised(ss, ssl_tls13_pre_shared_key_xtn)) {
             SSL_AtomicIncrementLong(&ssl3stats->hsh_sid_cache_misses);
@@ -4522,6 +4544,10 @@ tls13_HandleCertificate(sslSocket *ss, PRUint8 *b, PRUint32 length, PRBool alrea
             }
             c->derCert = SECITEM_ArenaDupItem(ss->ssl3.peerCertArena,
                                               &derCert);
+            if (!c->derCert) {
+                FATAL_ERROR(ss, SEC_ERROR_NO_MEMORY, internal_error);
+                return SECFailure;
+            }
             c->next = NULL;
 
             if (lastCert) {
@@ -6598,6 +6624,12 @@ tls13_HandleNewSessionTicket(sslSocket *ss, PRUint8 *b, PRUint32 length)
         ticket.max_early_data_size = ss->xtnData.max_early_data_size;
     }
 
+    /* RFC 9846, Section 4.6.1: "The value of zero indicates that the ticket
+     * should be discarded immediately." */
+    if (!ticket.ticket_lifetime_hint) {
+        return SECSuccess;
+    }
+
     if (!ss->opt.noCache) {
         PK11SymKey *secret;
 
@@ -6618,6 +6650,7 @@ tls13_HandleNewSessionTicket(sslSocket *ss, PRUint8 *b, PRUint32 length)
             /* Create a new session ID. */
             sslSessionID *sid = ssl3_NewSessionID(ss, PR_FALSE);
             if (!sid) {
+                SECITEM_FreeItem(&ticket.ticket, PR_FALSE);
                 return SECFailure;
             }
 
@@ -6626,6 +6659,7 @@ tls13_HandleNewSessionTicket(sslSocket *ss, PRUint8 *b, PRUint32 length)
             if (SECITEM_CopyItem(NULL, &sid->peerCertDER,
                                  &ss->sec.ci.sid->peerCertDER) != SECSuccess) {
                 ssl_FreeSID(sid);
+                SECITEM_FreeItem(&ticket.ticket, PR_FALSE);
                 return SECFailure;
             }
 
@@ -7354,6 +7388,7 @@ tls13_HandleEarlyApplicationData(sslSocket *ss, sslBuffer *origBuf)
     it.data = origBuf->buf;
     it.len = origBuf->len;
     if (SECITEM_CopyItem(NULL, &ed->data, &it) != SECSuccess) {
+        PORT_Free(ed);
         FATAL_ERROR(ss, SEC_ERROR_NO_MEMORY, internal_error);
         return SECFailure;
     }

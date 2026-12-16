@@ -494,6 +494,143 @@ TEST_P(TlsKeyExchangeTest13, EqualPriority13) {
   const std::vector<SSLNamedGroup> shares = {ssl_grp_ec_curve25519};
   CheckKEXDetails(client_groups, shares);
 }
+
+// The full handshake negotiates P-384 after a HelloRetryRequest. On
+// resumption, the client also sends a P-384 share, so no retry is needed.
+TEST_P(TlsKeyExchangeTest13, ResumeSendsPreviousGroupShare) {
+  ConfigureSessionCache(RESUME_BOTH, RESUME_TICKET);
+  const std::vector<SSLNamedGroup> client_groups = {ssl_grp_ec_curve25519,
+                                                    ssl_grp_ec_secp384r1};
+  const std::vector<SSLNamedGroup> server_groups = {ssl_grp_ec_secp384r1};
+  client_->ConfigNamedGroups(client_groups);
+  server_->ConfigNamedGroups(server_groups);
+  Connect();
+  SendReceive();
+  CheckKeys(ssl_kea_ecdh, ssl_grp_ec_secp384r1);
+
+  Reset();
+  ConfigureSessionCache(RESUME_BOTH, RESUME_TICKET);
+  ExpectResumption(RESUME_TICKET);
+  EnsureKeyShareSetup();
+  client_->ConfigNamedGroups(client_groups);
+  server_->ConfigNamedGroups(server_groups);
+  Connect();
+
+  const std::vector<SSLNamedGroup> shares = {ssl_grp_ec_curve25519,
+                                             ssl_grp_ec_secp384r1};
+  CheckKEXDetails(client_groups, shares);
+  EXPECT_EQ(ssl_grp_ec_secp384r1, client_->info().helloRetryHintGroup);
+  EXPECT_EQ(ssl_grp_none, server_->info().helloRetryHintGroup);
+}
+
+TEST_P(TlsKeyExchangeTest13, ResumePreviousGroupAlreadyShared) {
+  ConfigureSessionCache(RESUME_BOTH, RESUME_TICKET);
+  const std::vector<SSLNamedGroup> groups = {ssl_grp_ec_curve25519,
+                                             ssl_grp_ec_secp384r1};
+  client_->ConfigNamedGroups(groups);
+  server_->ConfigNamedGroups(groups);
+  Connect();
+  SendReceive();
+  CheckKeys(ssl_kea_ecdh, ssl_grp_ec_curve25519);
+
+  Reset();
+  ConfigureSessionCache(RESUME_BOTH, RESUME_TICKET);
+  ExpectResumption(RESUME_TICKET);
+  EnsureKeyShareSetup();
+  client_->ConfigNamedGroups(groups);
+  server_->ConfigNamedGroups(groups);
+  Connect();
+
+  const std::vector<SSLNamedGroup> shares = {ssl_grp_ec_curve25519};
+  CheckKEXDetails(groups, shares);
+  EXPECT_EQ(ssl_grp_none, client_->info().helloRetryHintGroup);
+}
+
+TEST_P(TlsKeyExchangeTest13, ResumePreviousGroupDisabled) {
+  ConfigureSessionCache(RESUME_BOTH, RESUME_TICKET);
+  const std::vector<SSLNamedGroup> client_groups = {ssl_grp_ec_curve25519,
+                                                    ssl_grp_ec_secp384r1};
+  const std::vector<SSLNamedGroup> server_groups = {ssl_grp_ec_secp384r1};
+  client_->ConfigNamedGroups(client_groups);
+  server_->ConfigNamedGroups(server_groups);
+  Connect();
+  SendReceive();
+  CheckKeys(ssl_kea_ecdh, ssl_grp_ec_secp384r1);
+
+  Reset();
+  ConfigureSessionCache(RESUME_BOTH, RESUME_TICKET);
+  ExpectResumption(RESUME_TICKET);
+  EnsureKeyShareSetup();
+  const std::vector<SSLNamedGroup> resume_client_groups = {
+      ssl_grp_ec_curve25519};
+  const std::vector<SSLNamedGroup> resume_server_groups = {
+      ssl_grp_ec_secp384r1, ssl_grp_ec_curve25519};
+  client_->ConfigNamedGroups(resume_client_groups);
+  server_->ConfigNamedGroups(resume_server_groups);
+  Connect();
+
+  const std::vector<SSLNamedGroup> shares = {ssl_grp_ec_curve25519};
+  CheckKEXDetails(resume_client_groups, shares);
+  EXPECT_EQ(ssl_grp_none, client_->info().helloRetryHintGroup);
+}
+
+TEST_P(TlsKeyExchangeTest13, ResumeSendsPreviousGroupShareWithGreaseEch) {
+  ConfigureSessionCache(RESUME_BOTH, RESUME_TICKET);
+  const std::vector<SSLNamedGroup> client_groups = {ssl_grp_ec_secp384r1,
+                                                    ssl_grp_ec_curve25519};
+  const std::vector<SSLNamedGroup> server_groups = {ssl_grp_ec_secp384r1};
+  client_->ConfigNamedGroups(client_groups);
+  server_->ConfigNamedGroups(server_groups);
+  Connect();
+  SendReceive();
+  CheckKeys(ssl_kea_ecdh, ssl_grp_ec_secp384r1);
+
+  Reset();
+  ConfigureSessionCache(RESUME_BOTH, RESUME_TICKET);
+  ExpectResumption(RESUME_TICKET);
+  EnsureKeyShareSetup();
+  EXPECT_EQ(SECSuccess, SSL_EnableTls13GreaseEch(client_->ssl_fd(), PR_TRUE));
+  const std::vector<SSLNamedGroup> resume_groups = {ssl_grp_ec_curve25519,
+                                                    ssl_grp_ec_secp384r1};
+  client_->ConfigNamedGroups(resume_groups);
+  server_->ConfigNamedGroups(resume_groups);
+  Connect();
+
+  const std::vector<SSLNamedGroup> shares = {ssl_grp_ec_curve25519,
+                                             ssl_grp_ec_secp384r1};
+  CheckKEXDetails(resume_groups, shares);
+  EXPECT_EQ(ssl_grp_ec_secp384r1, client_->info().helloRetryHintGroup);
+}
+
+TEST_P(TlsKeyExchangeTest13, ResumeNoPreviousGroupShareWithEch) {
+  if (variant_ == ssl_variant_datagram) {
+    GTEST_SKIP() << "ECH is not supported with DTLS.";
+  }
+  ConfigureSessionCache(RESUME_BOTH, RESUME_TICKET);
+  const std::vector<SSLNamedGroup> client_groups = {ssl_grp_ec_secp384r1,
+                                                    ssl_grp_ec_curve25519};
+  const std::vector<SSLNamedGroup> server_groups = {ssl_grp_ec_secp384r1};
+  client_->ConfigNamedGroups(client_groups);
+  server_->ConfigNamedGroups(server_groups);
+  Connect();
+  SendReceive();
+  CheckKeys(ssl_kea_ecdh, ssl_grp_ec_secp384r1);
+
+  Reset();
+  ConfigureSessionCache(RESUME_BOTH, RESUME_TICKET);
+  ExpectResumption(RESUME_TICKET);
+  EnsureKeyShareSetup();
+  SetupEch(client_, server_);
+  const std::vector<SSLNamedGroup> resume_groups = {ssl_grp_ec_curve25519,
+                                                    ssl_grp_ec_secp384r1};
+  client_->ConfigNamedGroups(resume_groups);
+  server_->ConfigNamedGroups(resume_groups);
+  Connect();
+
+  const std::vector<SSLNamedGroup> shares = {ssl_grp_ec_curve25519};
+  CheckKEXDetails(resume_groups, shares);
+  EXPECT_EQ(ssl_grp_none, client_->info().helloRetryHintGroup);
+}
 #endif
 
 TEST_P(TlsConnectGeneric, P256ClientAndCurve25519Server) {

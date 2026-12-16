@@ -4691,7 +4691,9 @@ CERT_GetOCSPAuthorityInfoAccessLocation(const CERTCertificate *cert)
     rv = CERT_FindCertExtension(cert, SEC_OID_X509_AUTH_INFO_ACCESS,
                                 encodedAuthInfoAccess);
     if (rv == SECFailure) {
-        PORT_SetError(SEC_ERROR_CERT_BAD_ACCESS_LOCATION);
+        if (PORT_GetError() == SEC_ERROR_EXTENSION_NOT_FOUND) {
+            PORT_SetError(SEC_ERROR_CERT_BAD_ACCESS_LOCATION);
+        }
         goto loser;
     }
 

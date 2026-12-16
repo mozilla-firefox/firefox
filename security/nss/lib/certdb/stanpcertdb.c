@@ -487,6 +487,13 @@ CERT_NewTempCertificate(CERTCertDBHandle *handle, SECItem *derCert,
         CERT_MapStanError();
         goto loser;
     }
+    /* The store is also keyed by issuer/serial. Reject a different
+     * encoding, as above. */
+    if (!nssItem_Equal(&tempCert->encoding, &c->encoding, NULL)) {
+        nssCertificate_Destroy(tempCert);
+        PORT_SetError(SEC_ERROR_REUSED_ISSUER_AND_SERIAL);
+        goto loser;
+    }
     /* destroy our copy */
     NSSCertificate_Destroy(c);
     /* and use the stored entry */
@@ -615,6 +622,19 @@ CERT_FindCertByNickname(CERTCertDBHandle *handle, const char *nickname)
     return c ? STAN_GetCERTCertificateOrRelease(c) : NULL;
 }
 
+/* Lookups by encoding go by issuer/serial. Release and return NULL if c
+ * has a different encoding. */
+static NSSCertificate *
+cert_RequireEncoding(NSSCertificate *c, NSSDER *encoding)
+{
+    if (c && !nssItem_Equal(&c->encoding, encoding, NULL)) {
+        nssCertificate_Destroy(c);
+        PORT_SetError(SEC_ERROR_REUSED_ISSUER_AND_SERIAL);
+        return NULL;
+    }
+    return c;
+}
+
 CERTCertificate *
 CERT_FindCertByDERCert(CERTCertDBHandle *handle, SECItem *derCert)
 {
@@ -623,10 +643,14 @@ CERT_FindCertByDERCert(CERTCertDBHandle *handle, SECItem *derCert)
     NSSDER encoding;
     NSSITEM_FROM_SECITEM(&encoding, derCert);
     cc = STAN_GetDefaultCryptoContext();
-    c = NSSCryptoContext_FindCertificateByEncodedCertificate(cc, &encoding);
+    c = cert_RequireEncoding(
+        NSSCryptoContext_FindCertificateByEncodedCertificate(cc, &encoding),
+        &encoding);
     if (!c) {
-        c = NSSTrustDomain_FindCertificateByEncodedCertificate(handle,
-                                                               &encoding);
+        c = cert_RequireEncoding(
+            NSSTrustDomain_FindCertificateByEncodedCertificate(handle,
+                                                               &encoding),
+            &encoding);
         if (!c)
             return NULL;
     }

@@ -53,6 +53,12 @@ static void SendHelloVerifyRequest(const std::shared_ptr<TlsAgent>& server,
   server->SendDirect(record);
 }
 
+static void CheckHelloRetryInfo(const std::shared_ptr<TlsAgent>& agent,
+                                PRBool expect_hrr, SSLNamedGroup expect_group) {
+  EXPECT_EQ(expect_hrr, agent->info().helloRetryRequested);
+  EXPECT_EQ(expect_group, agent->info().helloRetryGroup);
+}
+
 // After HelloVerifyRequest (DTLS 1.2), the client must not include the TLS 1.3
 // cookie extension in the second ClientHello. The cookie only belongs in the
 // DTLS ClientHello legacy cookie field in this case.
@@ -454,6 +460,8 @@ TEST_P(TlsConnectTls13, RetryCallbackRetry) {
   CheckConnected();
   EXPECT_EQ(2U, cb_called);
   EXPECT_TRUE(capture_cookie->captured()) << "should have a cookie";
+  CheckHelloRetryInfo(client_, PR_TRUE, ssl_grp_none);
+  CheckHelloRetryInfo(server_, PR_TRUE, ssl_grp_none);
 }
 
 static size_t CountShares(const DataBuffer& key_share) {
@@ -665,6 +673,34 @@ TEST_P(TlsConnectTls13, RetryStateless) {
   Handshake();
   CheckConnected();
   SendReceive();
+  CheckHelloRetryInfo(client_, PR_TRUE, ssl_grp_none);
+  CheckHelloRetryInfo(server_, PR_TRUE, ssl_grp_none);
+}
+
+TEST_P(TlsConnectTls13, RetryStatelessWithGroup) {
+  ConfigureSelfEncrypt();
+  EnsureTlsSetup();
+
+  static const std::vector<SSLNamedGroup> groups = {ssl_grp_ec_secp384r1};
+  server_->ConfigNamedGroups(groups);
+  StartConnect();
+  client_->Handshake();
+  server_->Handshake();
+
+  MakeNewServer();
+  server_->ConfigNamedGroups(groups);
+
+  Handshake();
+  CheckConnected();
+  SendReceive();
+  CheckHelloRetryInfo(client_, PR_TRUE, ssl_grp_ec_secp384r1);
+  CheckHelloRetryInfo(server_, PR_TRUE, ssl_grp_ec_secp384r1);
+}
+
+TEST_P(TlsConnectTls13, NoRetryInfo) {
+  Connect();
+  CheckHelloRetryInfo(client_, PR_FALSE, ssl_grp_none);
+  CheckHelloRetryInfo(server_, PR_FALSE, ssl_grp_none);
 }
 
 TEST_P(TlsConnectTls13, RetryStatefulDropCookie) {
@@ -1020,6 +1056,8 @@ TEST_P(TlsKeyExchange13, ConnectEcdhePreferenceMismatchHrr) {
   static const std::vector<SSLNamedGroup> expectedShares = {
       ssl_grp_ec_secp384r1};
   CheckKEXDetails(client_groups, expectedShares, ssl_grp_ec_curve25519);
+  CheckHelloRetryInfo(client_, PR_TRUE, ssl_grp_ec_curve25519);
+  CheckHelloRetryInfo(server_, PR_TRUE, ssl_grp_ec_curve25519);
 }
 
 TEST_P(TlsKeyExchange13, SecondClientHelloPreambleMatches) {

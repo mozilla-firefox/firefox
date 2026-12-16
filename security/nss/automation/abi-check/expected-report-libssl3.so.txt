@@ -1,0 +1,13 @@
+
+1 function with some indirect sub-type change:
+
+  [C] 'function SECStatus SSL_GetChannelInfo(PRFileDesc*, SSLChannelInfo*, PRUintn)' at sslinfo.c:14:1 has some indirect sub-type changes:
+    parameter 2 of type 'SSLChannelInfo*' has sub-type changes:
+      in pointed to type 'typedef SSLChannelInfo' at sslt.h:419:1:
+        underlying type 'struct SSLChannelInfoStr' at sslt.h:319:1 changed:
+          type size changed from 1088 to 1152 (in bits)
+          3 data member insertions:
+            'PRBool helloRetryRequested', at offset 1056 (in bits) at sslt.h:404:1
+            'SSLNamedGroup helloRetryGroup', at offset 1088 (in bits) at sslt.h:407:1
+            'SSLNamedGroup helloRetryHintGroup', at offset 1120 (in bits) at sslt.h:415:1
+

@@ -532,6 +532,51 @@ typedef SECStatus(PR_CALLBACK *SSLResumptionTokenCallback)(
     SSL_EXPERIMENTAL_API("SSL_EnablePlaintextResumptionExport", \
                          (PRFileDesc * _fd, PRBool _enabled), (fd, enabled))
 
+/* SSL_SetResumptionToken() reports all of these as
+ * SSL_ERROR_BAD_RESUMPTION_TOKEN_ERROR. */
+typedef enum {
+    ssl_resumption_token_usable = 0,
+    ssl_resumption_token_bad_args = 1,
+    ssl_resumption_token_bad_version = 2,
+    ssl_resumption_token_malformed = 3,
+    ssl_resumption_token_ticket_expired = 4,
+    ssl_resumption_token_session_expired = 5,
+    ssl_resumption_token_name_mismatch = 6,
+    ssl_resumption_token_not_resumable = 7,
+    ssl_resumption_token_internal_error = 8
+} SSLResumptionTokenStatus;
+
+/* As SSL_SetResumptionToken(), but reports why a token was refused. */
+#define SSL_SetResumptionTokenWithStatus(fd, token, len, status)           \
+    SSL_EXPERIMENTAL_API(                                                  \
+        "SSL_SetResumptionTokenWithStatus",                                \
+        (PRFileDesc * _fd, const PRUint8 *_token, const unsigned int _len, \
+         SSLResumptionTokenStatus *_status),                               \
+        (fd, token, len, status))
+
+typedef enum {
+    ssl_resumption_outcome_unknown = 0,
+    ssl_resumption_not_offered = 1,
+    ssl_resumption_dropped_no_cipher = 2,
+    ssl_resumption_dropped_no_version = 3,
+    ssl_resumption_dropped_ech = 4,
+    ssl_resumption_dropped_no_secret = 5,
+    ssl_resumption_dropped_no_client_auth = 6,
+    ssl_resumption_dropped_expired = 7,
+
+    ssl_resumption_offered = 8,
+    ssl_resumption_dropped_on_hrr = 9,
+    ssl_resumption_version_downgrade = 10,
+    ssl_resumption_declined = 11,
+    ssl_resumption_accepted = 12
+} SSLResumptionOutcome;
+
+/* Reports what became of the ticket on a client socket (e.g. declined). */
+#define SSL_GetResumptionOutcome(fd, outcome)                                 \
+    SSL_EXPERIMENTAL_API("SSL_GetResumptionOutcome",                          \
+                         (PRFileDesc * _fd, SSLResumptionOutcome * _outcome), \
+                         (fd, outcome))
+
 /* TLS 1.3 allows a server to set a limit on the number of bytes of early data
  * that can be received. This allows that limit to be set. This function has no
  * effect on a client. */

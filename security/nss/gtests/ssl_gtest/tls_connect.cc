@@ -772,6 +772,26 @@ void TlsConnectTestBase::CheckResumption(SessionResumptionMode expected) {
       EXPECT_TRUE(expected & RESUME_TICKET);
     }
   }
+
+  if (expected == RESUME_NONE) {
+    EXPECT_NE(ssl_resumption_accepted, GetResumptionOutcome());
+  } else {
+    EXPECT_EQ(ssl_resumption_accepted, GetResumptionOutcome());
+  }
+}
+
+SSLResumptionOutcome TlsConnectTestBase::GetResumptionOutcome() const {
+  SSLResumptionOutcome outcome = ssl_resumption_outcome_unknown;
+  if (client_->ssl_fd() != nullptr) {
+    EXPECT_EQ(SECSuccess,
+              SSL_GetResumptionOutcome(client_->ssl_fd(), &outcome));
+  }
+  return outcome;
+}
+
+void TlsConnectTestBase::CheckResumptionOutcome(
+    SSLResumptionOutcome expected) const {
+  EXPECT_EQ(expected, GetResumptionOutcome());
 }
 
 static SECStatus NextProtoCallbackServer(void* arg, PRFileDesc* fd,

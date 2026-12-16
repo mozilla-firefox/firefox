@@ -783,7 +783,7 @@ ssl_ServerCacheSessionID(sslSessionID *sid, PRTime creationTime)
          * duration, not server timeout duration.
          */
         sid->expirationTime =
-            sid->creationTime + cache->ssl3Timeout * PR_USEC_PER_SEC;
+            sid->creationTime + (PRTime)cache->ssl3Timeout * PR_USEC_PER_SEC;
         SSL_TRC(8, ("%d: SSL: CacheMT: cached=%d addr=0x%08x%08x%08x%08x time=%x "
                     "cipherSuite=%d",
                     myPid, sid->cached,

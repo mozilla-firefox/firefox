@@ -298,9 +298,6 @@ nss_cms_before_data(NSSCMSDecoderContext *p7dcx)
     if (childp7dcx->content.pointer == NULL)
         goto loser;
 
-    /* give the parent a copy of the pointer so that it doesn't get lost */
-    cinfo->content.pointer = childp7dcx->content.pointer;
-
     /* start the child decoder */
     childp7dcx->dcx = SEC_ASN1DecoderStart(poolp, childp7dcx->content.pointer,
                                            template);
@@ -321,6 +318,11 @@ nss_cms_before_data(NSSCMSDecoderContext *p7dcx)
     /* the new decoder needs to notify, too */
     SEC_ASN1DecoderSetNotifyProc(childp7dcx->dcx, nss_cms_decoder_notify,
                                  childp7dcx);
+
+    /* give the parent a copy of the pointer so that it doesn't get lost */
+    /* NB: only set this if this function will return successfully. Otherwise,
+     * it will point to freed memory when the arena is reset to its mark. */
+    cinfo->content.pointer = childp7dcx->content.pointer;
 
     /* tell the parent decoder that it needs to feed us the content data */
     p7dcx->childp7dcx = childp7dcx;

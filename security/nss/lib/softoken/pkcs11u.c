@@ -2926,6 +2926,7 @@ sftk_handleSpecial(SFTKSlot *slot, CK_MECHANISM *mech,
             }
             crv = sftk_Attribute2SecItem(NULL, &dhBase, source, CKA_BASE);
             if (crv != CKR_OK) {
+                SECITEM_ZfreeItem(&dhPrime, PR_FALSE);
                 return PR_FALSE;
             }
             dhSubPrime = sftk_VerifyDH_Prime(&dhPrime, &dhGenerator, PR_TRUE);
@@ -3260,4 +3261,641 @@ loser:
     sftk_FreeObject(object);
 
     return crv;
+}
+
+/*
+ * ******************** Length Validation *******************************
+ */
+
+/* Returns the mechanism parameter cast to type, or NULL if it is too short to
+ * hold one. */
+#define SFTK_MECH_PARAM(mech, type)           \
+    (((mech)->pParameter != NULL &&           \
+      (mech)->ulParameterLen >= sizeof(type)) \
+         ? (const type *)(mech)->pParameter   \
+         : NULL)
+
+static PRBool
+sftk_JPAKEPublicValueTooLarge(const CK_NSS_JPAKEPublicValue *value)
+{
+    return sftk_LenTooLarge(value->ulGXLen) ||
+           sftk_LenTooLarge(value->ulGVLen) ||
+           sftk_LenTooLarge(value->ulRLen);
+}
+
+static PRBool
+sftk_SSL3RandomTooLarge(const CK_SSL3_RANDOM_DATA *random)
+{
+    return sftk_LenTooLarge(random->ulClientRandomLen) ||
+           sftk_LenTooLarge(random->ulServerRandomLen);
+}
+
+static PRBool
+sftk_KBKDFParamsTooLarge(CK_ULONG ulNumberOfDataParams,
+                         const CK_PRF_DATA_PARAM *pDataParams,
+                         CK_ULONG ulAdditionalDerivedKeys,
+                         const CK_DERIVED_KEY *pAdditionalDerivedKeys)
+{
+    CK_ULONG i;
+
+    if (sftk_LenTooLarge(ulNumberOfDataParams) ||
+        sftk_LenTooLarge(ulAdditionalDerivedKeys)) {
+        return PR_TRUE;
+    }
+    if (pDataParams != NULL) {
+        for (i = 0; i < ulNumberOfDataParams; i++) {
+            if (sftk_LenTooLarge(pDataParams[i].ulValueLen)) {
+                return PR_TRUE;
+            }
+        }
+    }
+    if (pAdditionalDerivedKeys != NULL) {
+        for (i = 0; i < ulAdditionalDerivedKeys; i++) {
+            if (sftk_CheckTemplateLengths(
+                    pAdditionalDerivedKeys[i].pTemplate,
+                    pAdditionalDerivedKeys[i].ulAttributeCount) != CKR_OK) {
+                return PR_TRUE;
+            }
+        }
+    }
+    return PR_FALSE;
+}
+
+/* The two PBKDF2 parameter layouts differ only in the type of the trailing
+ * ulPasswordLen field. Tell them apart the same way nsc_pbe_key_gen does. */
+static PRBool
+sftk_PBKD2ParamsTooLarge(const CK_MECHANISM *mech)
+{
+    const CK_PKCS5_PBKD2_PARAMS2 *params = mech->pParameter;
+    CK_ULONG passwordLen;
+    PRBool v2;
+
+    if (params == NULL ||
+        mech->ulParameterLen < PR_MIN(sizeof(CK_PKCS5_PBKD2_PARAMS),
+                                      sizeof(CK_PKCS5_PBKD2_PARAMS2))) {
+        return PR_FALSE;
+    }
+    if (sftk_LenTooLarge(params->ulSaltSourceDataLen)) {
+        return PR_TRUE;
+    }
+#ifdef SOFTOKEN_USE_PKCS5_PBKD2_PARAMS2_ONLY
+    if (mech->ulParameterLen < sizeof(CK_PKCS5_PBKD2_PARAMS2)) {
+        return PR_FALSE;
+    }
+    v2 = PR_TRUE;
+#else
+    if (sizeof(CK_PKCS5_PBKD2_PARAMS2) != sizeof(CK_PKCS5_PBKD2_PARAMS)) {
+        if (mech->ulParameterLen == sizeof(CK_PKCS5_PBKD2_PARAMS2)) {
+            v2 = PR_TRUE;
+        } else if (mech->ulParameterLen == sizeof(CK_PKCS5_PBKD2_PARAMS)) {
+            v2 = PR_FALSE;
+        } else {
+            return PR_FALSE;
+        }
+    } else {
+        v2 = params->ulPasswordLen <= CK_PKCS5_PBKD2_PARAMS_PTR_BOUNDARY;
+    }
+#endif
+    if (v2) {
+        passwordLen = params->ulPasswordLen;
+    } else {
+        const CK_PKCS5_PBKD2_PARAMS *v1 = mech->pParameter;
+        if (v1->ulPasswordLen == NULL) {
+            return PR_FALSE;
+        }
+        passwordLen = *v1->ulPasswordLen;
+    }
+    return sftk_LenTooLarge(passwordLen);
+}
+
+/*
+ * Reject a mechanism whose parameter length, or any length field inside its
+ * parameter that softoken reads, exceeds SFTK_MAX_DATA_LEN. Fields the
+ * mechanism ignores in the requested mode are not checked, as callers may
+ * leave them uninitialized. Parameters that are missing or too short to hold
+ * the expected structure are left for the mechanism's own validation to
+ * reject.
+ */
+CK_RV
+sftk_CheckMechanismLengths(const CK_MECHANISM *pMechanism)
+{
+    PRBool tooLarge = PR_FALSE;
+
+    if (pMechanism == NULL) {
+        return CKR_OK;
+    }
+    if (sftk_LenTooLarge(pMechanism->ulParameterLen)) {
+        return CKR_MECHANISM_PARAM_INVALID;
+    }
+
+    switch (pMechanism->mechanism) {
+        case CKM_RSA_PKCS_OAEP: {
+            const CK_RSA_PKCS_OAEP_PARAMS *p =
+                SFTK_MECH_PARAM(pMechanism, CK_RSA_PKCS_OAEP_PARAMS);
+            tooLarge = p && sftk_LenTooLarge(p->ulSourceDataLen);
+            break;
+        }
+        case CKM_RSA_PKCS_PSS:
+        case CKM_SHA1_RSA_PKCS_PSS:
+        case CKM_SHA224_RSA_PKCS_PSS:
+        case CKM_SHA256_RSA_PKCS_PSS:
+        case CKM_SHA384_RSA_PKCS_PSS:
+        case CKM_SHA512_RSA_PKCS_PSS: {
+            const CK_RSA_PKCS_PSS_PARAMS *p =
+                SFTK_MECH_PARAM(pMechanism, CK_RSA_PKCS_PSS_PARAMS);
+            tooLarge = p && sftk_LenTooLarge(p->sLen);
+            break;
+        }
+        case CKM_RC2_ECB:
+        case CKM_RC2_CBC:
+        case CKM_RC2_CBC_PAD:
+        case CKM_RC2_MAC: {
+            const CK_RC2_CBC_PARAMS *p =
+                SFTK_MECH_PARAM(pMechanism, CK_RC2_CBC_PARAMS);
+            tooLarge = p && sftk_LenTooLarge(p->ulEffectiveBits);
+            break;
+        }
+        case CKM_RC2_MAC_GENERAL: {
+            const CK_RC2_MAC_GENERAL_PARAMS *p =
+                SFTK_MECH_PARAM(pMechanism, CK_RC2_MAC_GENERAL_PARAMS);
+            tooLarge = p && (sftk_LenTooLarge(p->ulEffectiveBits) ||
+                             sftk_LenTooLarge(p->ulMacLength));
+            break;
+        }
+        case CKM_DES_MAC_GENERAL:
+        case CKM_DES3_MAC_GENERAL:
+        case CKM_CDMF_MAC_GENERAL:
+        case CKM_SEED_MAC_GENERAL:
+        case CKM_CAMELLIA_MAC_GENERAL:
+        case CKM_AES_MAC_GENERAL:
+        case CKM_AES_CMAC_GENERAL:
+        case CKM_MD2_HMAC_GENERAL:
+        case CKM_MD5_HMAC_GENERAL:
+        case CKM_SHA_1_HMAC_GENERAL:
+        case CKM_SHA224_HMAC_GENERAL:
+        case CKM_SHA256_HMAC_GENERAL:
+        case CKM_SHA384_HMAC_GENERAL:
+        case CKM_SHA512_HMAC_GENERAL:
+        case CKM_SHA3_224_HMAC_GENERAL:
+        case CKM_SHA3_256_HMAC_GENERAL:
+        case CKM_SHA3_384_HMAC_GENERAL:
+        case CKM_SHA3_512_HMAC_GENERAL:
+        case CKM_SSL3_MD5_MAC:
+        case CKM_SSL3_SHA1_MAC: {
+            const CK_MAC_GENERAL_PARAMS *p =
+                SFTK_MECH_PARAM(pMechanism, CK_MAC_GENERAL_PARAMS);
+            tooLarge = p && sftk_LenTooLarge(*p);
+            break;
+        }
+        case CKM_AES_CTR: {
+            const CK_AES_CTR_PARAMS *p =
+                SFTK_MECH_PARAM(pMechanism, CK_AES_CTR_PARAMS);
+            tooLarge = p && sftk_LenTooLarge(p->ulCounterBits);
+            break;
+        }
+        case CKM_AES_GCM:
+            if (pMechanism->pParameter == NULL) {
+                break;
+            }
+            if (pMechanism->ulParameterLen == sizeof(CK_GCM_PARAMS_V3)) {
+                const CK_GCM_PARAMS_V3 *p = pMechanism->pParameter;
+                tooLarge = sftk_LenTooLarge(p->ulIvLen) ||
+                           sftk_LenTooLarge(p->ulIvBits) ||
+                           sftk_LenTooLarge(p->ulAADLen) ||
+                           sftk_LenTooLarge(p->ulTagBits);
+            } else if (pMechanism->ulParameterLen == sizeof(CK_NSS_GCM_PARAMS)) {
+                const CK_NSS_GCM_PARAMS *p = pMechanism->pParameter;
+                tooLarge = sftk_LenTooLarge(p->ulIvLen) ||
+                           sftk_LenTooLarge(p->ulAADLen) ||
+                           sftk_LenTooLarge(p->ulTagBits);
+            }
+            break;
+        case CKM_NSS_CHACHA20_POLY1305: {
+            const CK_NSS_AEAD_PARAMS *p =
+                SFTK_MECH_PARAM(pMechanism, CK_NSS_AEAD_PARAMS);
+            tooLarge = p && (sftk_LenTooLarge(p->ulNonceLen) ||
+                             sftk_LenTooLarge(p->ulAADLen) ||
+                             sftk_LenTooLarge(p->ulTagLen));
+            break;
+        }
+        case CKM_CHACHA20_POLY1305: {
+            const CK_SALSA20_CHACHA20_POLY1305_PARAMS *p =
+                SFTK_MECH_PARAM(pMechanism, CK_SALSA20_CHACHA20_POLY1305_PARAMS);
+            tooLarge = p && (sftk_LenTooLarge(p->ulNonceLen) ||
+                             sftk_LenTooLarge(p->ulAADLen));
+            break;
+        }
+        case CKM_CHACHA20: {
+            const CK_CHACHA20_PARAMS *p =
+                SFTK_MECH_PARAM(pMechanism, CK_CHACHA20_PARAMS);
+            tooLarge = p && (sftk_LenTooLarge(p->blockCounterBits) ||
+                             sftk_LenTooLarge(p->ulNonceBits));
+            break;
+        }
+        case CKM_TLS_MAC: {
+            const CK_TLS_MAC_PARAMS *p =
+                SFTK_MECH_PARAM(pMechanism, CK_TLS_MAC_PARAMS);
+            tooLarge = p && sftk_LenTooLarge(p->ulMacLength);
+            break;
+        }
+        case CKM_NSS_HMAC_CONSTANT_TIME:
+        case CKM_NSS_SSL3_MAC_CONSTANT_TIME: {
+            const CK_NSS_MAC_CONSTANT_TIME_PARAMS *p =
+                SFTK_MECH_PARAM(pMechanism, CK_NSS_MAC_CONSTANT_TIME_PARAMS);
+            tooLarge = p && (sftk_LenTooLarge(p->ulBodyTotalLen) ||
+                             sftk_LenTooLarge(p->ulHeaderLen));
+            break;
+        }
+        case CKM_ML_DSA: {
+            const CK_SIGN_ADDITIONAL_CONTEXT *p =
+                SFTK_MECH_PARAM(pMechanism, CK_SIGN_ADDITIONAL_CONTEXT);
+            tooLarge = p && sftk_LenTooLarge(p->ulContextLen);
+            break;
+        }
+        case CKM_PKCS5_PBKD2:
+            tooLarge = sftk_PBKD2ParamsTooLarge(pMechanism);
+            break;
+        case CKM_PBA_SHA1_WITH_SHA1_HMAC:
+        case CKM_NSS_PBE_SHA1_HMAC_KEY_GEN:
+        case CKM_NSS_PBE_MD5_HMAC_KEY_GEN:
+        case CKM_NSS_PBE_MD2_HMAC_KEY_GEN:
+        case CKM_NSS_PKCS12_PBE_SHA224_HMAC_KEY_GEN:
+        case CKM_NSS_PKCS12_PBE_SHA256_HMAC_KEY_GEN:
+        case CKM_NSS_PKCS12_PBE_SHA384_HMAC_KEY_GEN:
+        case CKM_NSS_PKCS12_PBE_SHA512_HMAC_KEY_GEN:
+        case CKM_NSS_PBE_SHA1_FAULTY_3DES_CBC:
+        case CKM_NSS_PBE_SHA1_TRIPLE_DES_CBC:
+        case CKM_NSS_PBE_SHA1_40_BIT_RC2_CBC:
+        case CKM_NSS_PBE_SHA1_128_BIT_RC2_CBC:
+        case CKM_NSS_PBE_SHA1_DES_CBC:
+        case CKM_NSS_PBE_SHA1_40_BIT_RC4:
+        case CKM_NSS_PBE_SHA1_128_BIT_RC4:
+        case CKM_PBE_SHA1_RC2_128_CBC:
+        case CKM_PBE_SHA1_RC2_40_CBC:
+        case CKM_PBE_SHA1_DES3_EDE_CBC:
+        case CKM_PBE_SHA1_DES2_EDE_CBC:
+        case CKM_PBE_SHA1_RC4_128:
+        case CKM_PBE_SHA1_RC4_40:
+        case CKM_PBE_MD5_DES_CBC:
+        case CKM_PBE_MD2_DES_CBC: {
+            const CK_PBE_PARAMS *p = SFTK_MECH_PARAM(pMechanism, CK_PBE_PARAMS);
+            tooLarge = p && (sftk_LenTooLarge(p->ulPasswordLen) ||
+                             sftk_LenTooLarge(p->ulSaltLen));
+            break;
+        }
+        case CKM_NSS_JPAKE_ROUND2_SHA1:
+        case CKM_NSS_JPAKE_ROUND2_SHA256:
+        case CKM_NSS_JPAKE_ROUND2_SHA384:
+        case CKM_NSS_JPAKE_ROUND2_SHA512: {
+            const CK_NSS_JPAKERound2Params *p =
+                SFTK_MECH_PARAM(pMechanism, CK_NSS_JPAKERound2Params);
+            tooLarge = p && (sftk_LenTooLarge(p->ulSharedKeyLen) ||
+                             sftk_JPAKEPublicValueTooLarge(&p->gx3) ||
+                             sftk_JPAKEPublicValueTooLarge(&p->gx4));
+            break;
+        }
+        case CKM_NSS_JPAKE_FINAL_SHA1:
+        case CKM_NSS_JPAKE_FINAL_SHA256:
+        case CKM_NSS_JPAKE_FINAL_SHA384:
+        case CKM_NSS_JPAKE_FINAL_SHA512: {
+            const CK_NSS_JPAKEFinalParams *p =
+                SFTK_MECH_PARAM(pMechanism, CK_NSS_JPAKEFinalParams);
+            tooLarge = p && sftk_JPAKEPublicValueTooLarge(&p->B);
+            break;
+        }
+        case CKM_NSS_IKE_PRF_DERIVE:
+        case CKM_IKE_PRF_DERIVE: {
+            const CK_IKE_PRF_DERIVE_PARAMS *p =
+                SFTK_MECH_PARAM(pMechanism, CK_IKE_PRF_DERIVE_PARAMS);
+            tooLarge = p && (sftk_LenTooLarge(p->ulNiLen) ||
+                             sftk_LenTooLarge(p->ulNrLen));
+            break;
+        }
+        case CKM_NSS_IKE1_PRF_DERIVE:
+        case CKM_IKE1_PRF_DERIVE: {
+            const CK_IKE1_PRF_DERIVE_PARAMS *p =
+                SFTK_MECH_PARAM(pMechanism, CK_IKE1_PRF_DERIVE_PARAMS);
+            tooLarge = p && (sftk_LenTooLarge(p->ulCKYiLen) ||
+                             sftk_LenTooLarge(p->ulCKYrLen));
+            break;
+        }
+        case CKM_NSS_IKE1_APP_B_PRF_DERIVE:
+        case CKM_IKE1_EXTENDED_DERIVE: {
+            const CK_IKE1_EXTENDED_DERIVE_PARAMS *p =
+                SFTK_MECH_PARAM(pMechanism, CK_IKE1_EXTENDED_DERIVE_PARAMS);
+            tooLarge = p && sftk_LenTooLarge(p->ulExtraDataLen);
+            break;
+        }
+        case CKM_NSS_IKE_PRF_PLUS_DERIVE:
+        case CKM_IKE2_PRF_PLUS_DERIVE: {
+            const CK_IKE2_PRF_PLUS_DERIVE_PARAMS *p =
+                SFTK_MECH_PARAM(pMechanism, CK_IKE2_PRF_PLUS_DERIVE_PARAMS);
+            tooLarge = p && sftk_LenTooLarge(p->ulSeedDataLen);
+            break;
+        }
+        case CKM_TLS12_MASTER_KEY_DERIVE:
+        case CKM_TLS12_MASTER_KEY_DERIVE_DH:
+        case CKM_NSS_TLS_MASTER_KEY_DERIVE_SHA256:
+        case CKM_NSS_TLS_MASTER_KEY_DERIVE_DH_SHA256:
+        case CKM_TLS_MASTER_KEY_DERIVE:
+        case CKM_TLS_MASTER_KEY_DERIVE_DH:
+        case CKM_SSL3_MASTER_KEY_DERIVE:
+        case CKM_SSL3_MASTER_KEY_DERIVE_DH: {
+            /* CK_TLS12_MASTER_KEY_DERIVE_PARAMS starts with the same fields */
+            const CK_SSL3_MASTER_KEY_DERIVE_PARAMS *p =
+                SFTK_MECH_PARAM(pMechanism, CK_SSL3_MASTER_KEY_DERIVE_PARAMS);
+            tooLarge = p && sftk_SSL3RandomTooLarge(&p->RandomInfo);
+            break;
+        }
+        case CKM_TLS12_EXTENDED_MASTER_KEY_DERIVE:
+        case CKM_TLS12_EXTENDED_MASTER_KEY_DERIVE_DH:
+        case CKM_NSS_TLS_EXTENDED_MASTER_KEY_DERIVE:
+        case CKM_NSS_TLS_EXTENDED_MASTER_KEY_DERIVE_DH: {
+            const CK_TLS12_EXTENDED_MASTER_KEY_DERIVE_PARAMS *p =
+                SFTK_MECH_PARAM(pMechanism,
+                                CK_TLS12_EXTENDED_MASTER_KEY_DERIVE_PARAMS);
+            tooLarge = p && sftk_LenTooLarge(p->ulSessionHashLen);
+            break;
+        }
+        case CKM_TLS12_KEY_AND_MAC_DERIVE:
+        case CKM_NSS_TLS_KEY_AND_MAC_DERIVE_SHA256:
+        case CKM_TLS_KEY_AND_MAC_DERIVE:
+        case CKM_SSL3_KEY_AND_MAC_DERIVE: {
+            /* CK_TLS12_KEY_MAT_PARAMS starts with the same fields */
+            const CK_SSL3_KEY_MAT_PARAMS *p =
+                SFTK_MECH_PARAM(pMechanism, CK_SSL3_KEY_MAT_PARAMS);
+            tooLarge = p && (sftk_LenTooLarge(p->ulMacSizeInBits) ||
+                             sftk_LenTooLarge(p->ulKeySizeInBits) ||
+                             sftk_LenTooLarge(p->ulIVSizeInBits) ||
+                             sftk_SSL3RandomTooLarge(&p->RandomInfo));
+            break;
+        }
+        case CKM_CONCATENATE_BASE_AND_DATA:
+        case CKM_CONCATENATE_DATA_AND_BASE:
+        case CKM_XOR_BASE_AND_DATA:
+        case CKM_DES_ECB_ENCRYPT_DATA:
+        case CKM_DES3_ECB_ENCRYPT_DATA:
+        case CKM_AES_ECB_ENCRYPT_DATA:
+        case CKM_CAMELLIA_ECB_ENCRYPT_DATA:
+        case CKM_SEED_ECB_ENCRYPT_DATA: {
+            const CK_KEY_DERIVATION_STRING_DATA *p =
+                SFTK_MECH_PARAM(pMechanism, CK_KEY_DERIVATION_STRING_DATA);
+            tooLarge = p && sftk_LenTooLarge(p->ulLen);
+            break;
+        }
+        case CKM_DES_CBC_ENCRYPT_DATA:
+        case CKM_DES3_CBC_ENCRYPT_DATA: {
+            const CK_DES_CBC_ENCRYPT_DATA_PARAMS *p =
+                SFTK_MECH_PARAM(pMechanism, CK_DES_CBC_ENCRYPT_DATA_PARAMS);
+            tooLarge = p && sftk_LenTooLarge(p->length);
+            break;
+        }
+        case CKM_AES_CBC_ENCRYPT_DATA:
+        case CKM_CAMELLIA_CBC_ENCRYPT_DATA:
+        case CKM_SEED_CBC_ENCRYPT_DATA: {
+            const CK_AES_CBC_ENCRYPT_DATA_PARAMS *p =
+                SFTK_MECH_PARAM(pMechanism, CK_AES_CBC_ENCRYPT_DATA_PARAMS);
+            tooLarge = p && sftk_LenTooLarge(p->length);
+            break;
+        }
+        case CKM_EXTRACT_KEY_FROM_KEY: {
+            const CK_EXTRACT_PARAMS *p =
+                SFTK_MECH_PARAM(pMechanism, CK_EXTRACT_PARAMS);
+            tooLarge = p && sftk_LenTooLarge(*p);
+            break;
+        }
+        case CKM_ECDH1_DERIVE:
+        case CKM_ECDH1_COFACTOR_DERIVE: {
+            const CK_ECDH1_DERIVE_PARAMS *p =
+                SFTK_MECH_PARAM(pMechanism, CK_ECDH1_DERIVE_PARAMS);
+            tooLarge = p && (sftk_LenTooLarge(p->ulSharedDataLen) ||
+                             sftk_LenTooLarge(p->ulPublicDataLen));
+            break;
+        }
+        case CKM_NSS_HKDF_SHA1:
+        case CKM_NSS_HKDF_SHA256:
+        case CKM_NSS_HKDF_SHA384:
+        case CKM_NSS_HKDF_SHA512: {
+            const CK_NSS_HKDFParams *p =
+                SFTK_MECH_PARAM(pMechanism, CK_NSS_HKDFParams);
+            tooLarge = p && ((p->bExtract && sftk_LenTooLarge(p->ulSaltLen)) ||
+                             (p->bExpand && sftk_LenTooLarge(p->ulInfoLen)));
+            break;
+        }
+        case CKM_HKDF_DERIVE:
+        case CKM_HKDF_DATA: {
+            const CK_HKDF_PARAMS *p = SFTK_MECH_PARAM(pMechanism, CK_HKDF_PARAMS);
+            tooLarge = p && ((p->bExtract && p->ulSaltType == CKF_HKDF_SALT_DATA &&
+                              sftk_LenTooLarge(p->ulSaltLen)) ||
+                             (p->bExpand && sftk_LenTooLarge(p->ulInfoLen)));
+            break;
+        }
+        case CKM_SP800_108_COUNTER_KDF:
+        case CKM_SP800_108_DOUBLE_PIPELINE_KDF:
+        case CKM_NSS_SP800_108_COUNTER_KDF_DERIVE_DATA:
+        case CKM_NSS_SP800_108_DOUBLE_PIPELINE_KDF_DERIVE_DATA: {
+            const CK_SP800_108_KDF_PARAMS *p =
+                SFTK_MECH_PARAM(pMechanism, CK_SP800_108_KDF_PARAMS);
+            tooLarge = p && sftk_KBKDFParamsTooLarge(p->ulNumberOfDataParams,
+                                                     p->pDataParams,
+                                                     p->ulAdditionalDerivedKeys,
+                                                     p->pAdditionalDerivedKeys);
+            break;
+        }
+        case CKM_SP800_108_FEEDBACK_KDF:
+        case CKM_NSS_SP800_108_FEEDBACK_KDF_DERIVE_DATA: {
+            const CK_SP800_108_FEEDBACK_KDF_PARAMS *p =
+                SFTK_MECH_PARAM(pMechanism, CK_SP800_108_FEEDBACK_KDF_PARAMS);
+            tooLarge = p && (sftk_LenTooLarge(p->ulIVLen) ||
+                             sftk_KBKDFParamsTooLarge(p->ulNumberOfDataParams,
+                                                      p->pDataParams,
+                                                      p->ulAdditionalDerivedKeys,
+                                                      p->pAdditionalDerivedKeys));
+            break;
+        }
+        /* These take no parameter, or one whose only length is
+         * ulParameterLen (an IV, a peer public value, a key handle). The
+         * J-PAKE round 1 lengths are output buffer sizes, which softoken
+         * only compares with the real sizes before replacing them. */
+        case CKM_RSA_PKCS_KEY_PAIR_GEN:
+        case CKM_RSA_PKCS:
+        case CKM_RSA_9796:
+        case CKM_RSA_X_509:
+        case CKM_MD2_RSA_PKCS:
+        case CKM_MD5_RSA_PKCS:
+        case CKM_SHA1_RSA_PKCS:
+        case CKM_SHA224_RSA_PKCS:
+        case CKM_SHA256_RSA_PKCS:
+        case CKM_SHA384_RSA_PKCS:
+        case CKM_SHA512_RSA_PKCS:
+        case CKM_DSA_KEY_PAIR_GEN:
+        case CKM_DSA:
+        case CKM_DSA_PARAMETER_GEN:
+        case CKM_DSA_SHA1:
+        case CKM_DSA_SHA224:
+        case CKM_DSA_SHA256:
+        case CKM_DSA_SHA384:
+        case CKM_DSA_SHA512:
+        case CKM_DH_PKCS_KEY_PAIR_GEN:
+        case CKM_DH_PKCS_DERIVE:
+        case CKM_EC_KEY_PAIR_GEN:
+        case CKM_NSS_ECDHE_NO_PAIRWISE_CHECK_KEY_PAIR_GEN:
+        case CKM_ECDSA:
+        case CKM_ECDSA_SHA1:
+        case CKM_ECDSA_SHA224:
+        case CKM_ECDSA_SHA256:
+        case CKM_ECDSA_SHA384:
+        case CKM_ECDSA_SHA512:
+        case CKM_EC_EDWARDS_KEY_PAIR_GEN:
+        case CKM_EC_MONTGOMERY_KEY_PAIR_GEN:
+        case CKM_EDDSA:
+        case CKM_RC2_KEY_GEN:
+        case CKM_RC4_KEY_GEN:
+        case CKM_RC4:
+        case CKM_DES_KEY_GEN:
+        case CKM_DES_ECB:
+        case CKM_DES_CBC:
+        case CKM_DES_MAC:
+        case CKM_DES_CBC_PAD:
+        case CKM_DES2_KEY_GEN:
+        case CKM_DES3_KEY_GEN:
+        case CKM_DES3_ECB:
+        case CKM_DES3_CBC:
+        case CKM_DES3_MAC:
+        case CKM_DES3_CBC_PAD:
+        case CKM_DES3_CMAC:
+        case CKM_CDMF_KEY_GEN:
+        case CKM_CDMF_ECB:
+        case CKM_CDMF_CBC:
+        case CKM_CDMF_MAC:
+        case CKM_CDMF_CBC_PAD:
+        case CKM_AES_KEY_GEN:
+        case CKM_AES_ECB:
+        case CKM_AES_CBC:
+        case CKM_AES_MAC:
+        case CKM_AES_CMAC:
+        case CKM_AES_CBC_PAD:
+        case CKM_AES_CTS:
+        case CKM_AES_XCBC_MAC_96:
+        case CKM_AES_XCBC_MAC:
+        case CKM_CAMELLIA_KEY_GEN:
+        case CKM_CAMELLIA_ECB:
+        case CKM_CAMELLIA_CBC:
+        case CKM_CAMELLIA_MAC:
+        case CKM_CAMELLIA_CBC_PAD:
+        case CKM_SEED_KEY_GEN:
+        case CKM_SEED_ECB:
+        case CKM_SEED_CBC:
+        case CKM_SEED_MAC:
+        case CKM_SEED_CBC_PAD:
+        case CKM_NSS_CHACHA20_KEY_GEN:
+        case CKM_NSS_CHACHA20_CTR:
+        case CKM_CHACHA20_KEY_GEN:
+        case CKM_MD2:
+        case CKM_MD2_HMAC:
+        case CKM_MD5:
+        case CKM_MD5_HMAC:
+        case CKM_SHA_1:
+        case CKM_SHA_1_HMAC:
+        case CKM_SHA224:
+        case CKM_SHA224_HMAC:
+        case CKM_SHA256:
+        case CKM_SHA256_HMAC:
+        case CKM_SHA384:
+        case CKM_SHA384_HMAC:
+        case CKM_SHA512:
+        case CKM_SHA512_HMAC:
+        case CKM_SHA3_224:
+        case CKM_SHA3_224_HMAC:
+        case CKM_SHA3_256:
+        case CKM_SHA3_256_HMAC:
+        case CKM_SHA3_384:
+        case CKM_SHA3_384_HMAC:
+        case CKM_SHA3_512:
+        case CKM_SHA3_512_HMAC:
+        case CKM_TLS_PRF_GENERAL:
+        case CKM_NSS_TLS_PRF_GENERAL_SHA256:
+        case CKM_HKDF_KEY_GEN:
+        case CKM_GENERIC_SECRET_KEY_GEN:
+        case CKM_CONCATENATE_BASE_AND_KEY:
+        case CKM_SSL3_PRE_MASTER_KEY_GEN:
+        case CKM_MD5_KEY_DERIVATION:
+        case CKM_MD2_KEY_DERIVATION:
+        case CKM_SHA1_KEY_DERIVATION:
+        case CKM_SHA224_KEY_DERIVATION:
+        case CKM_SHA256_KEY_DERIVATION:
+        case CKM_SHA384_KEY_DERIVATION:
+        case CKM_SHA512_KEY_DERIVATION:
+        case CKM_NSS_AES_KEY_WRAP:
+        case CKM_NSS_AES_KEY_WRAP_PAD:
+        case CKM_AES_KEY_WRAP:
+        case CKM_AES_KEY_WRAP_PAD:
+        case CKM_AES_KEY_WRAP_KWP:
+        case CKM_NSS_JPAKE_ROUND1_SHA1:
+        case CKM_NSS_JPAKE_ROUND1_SHA256:
+        case CKM_NSS_JPAKE_ROUND1_SHA384:
+        case CKM_NSS_JPAKE_ROUND1_SHA512:
+        case CKM_NSS_ML_KEM_KEY_PAIR_GEN:
+        case CKM_NSS_ML_KEM:
+        case CKM_ML_KEM_KEY_PAIR_GEN:
+        case CKM_ML_KEM:
+        case CKM_ML_DSA_KEY_PAIR_GEN:
+        case CKM_NSS_PUB_FROM_PRIV:
+            break;
+        default:
+            /* Every mechanism in softoken's mechanism table must have a case
+             * above, so that adding a mechanism means deciding which of its
+             * parameter's length fields to check. Pkcs11LengthTest
+             * .EveryMechanismClassified calls each one to hit this. */
+            PORT_Assert(!sftk_IsSupportedMechanism(pMechanism->mechanism));
+            break;
+    }
+    return tooLarge ? CKR_MECHANISM_PARAM_INVALID : CKR_OK;
+}
+
+/* Like sftk_CheckMechanismLengths, for the per-message parameter of the
+ * PKCS #11 v3.0 message functions. */
+CK_RV
+sftk_CheckMessageParamLengths(const void *pParameter, CK_ULONG ulParameterLen)
+{
+    PRBool tooLarge = PR_FALSE;
+
+    if (sftk_LenTooLarge(ulParameterLen)) {
+        return CKR_MECHANISM_PARAM_INVALID;
+    }
+    if (pParameter == NULL) {
+        return CKR_OK;
+    }
+    if (ulParameterLen == sizeof(CK_GCM_MESSAGE_PARAMS)) {
+        const CK_GCM_MESSAGE_PARAMS *p = pParameter;
+        tooLarge = sftk_LenTooLarge(p->ulIvLen) ||
+                   sftk_LenTooLarge(p->ulIvFixedBits) ||
+                   sftk_LenTooLarge(p->ulTagBits);
+    } else if (ulParameterLen ==
+               sizeof(CK_SALSA20_CHACHA20_POLY1305_MSG_PARAMS)) {
+        const CK_SALSA20_CHACHA20_POLY1305_MSG_PARAMS *p = pParameter;
+        tooLarge = sftk_LenTooLarge(p->ulNonceLen);
+    }
+    return tooLarge ? CKR_MECHANISM_PARAM_INVALID : CKR_OK;
+}
+
+/* Reject a template with too many entries or with an oversized value. */
+CK_RV
+sftk_CheckTemplateLengths(const CK_ATTRIBUTE *pTemplate, CK_ULONG ulCount)
+{
+    CK_ULONG i;
+
+    if (sftk_LenTooLarge(ulCount)) {
+        return CKR_ARGUMENTS_BAD;
+    }
+    if (pTemplate == NULL) {
+        return CKR_OK;
+    }
+    for (i = 0; i < ulCount; i++) {
+        if (pTemplate[i].pValue != NULL &&
+            sftk_LenTooLarge(pTemplate[i].ulValueLen)) {
+            return CKR_ATTRIBUTE_VALUE_INVALID;
+        }
+    }
+    return CKR_OK;
 }

@@ -4644,6 +4644,20 @@ sftk_MechAllowsOperation(CK_MECHANISM_TYPE type, CK_ATTRIBUTE_TYPE op)
     return CKR_MECHANISM_INVALID;
 }
 
+/* Returns PR_TRUE if type is in softoken's mechanism table. */
+PRBool
+sftk_IsSupportedMechanism(CK_MECHANISM_TYPE type)
+{
+    CK_ULONG i;
+
+    for (i = 0; i < mechanismCount; i++) {
+        if (type == mechanisms[i].type) {
+            return PR_TRUE;
+        }
+    }
+    return PR_FALSE;
+}
+
 /* NSC_InitToken initializes a token. */
 CK_RV
 NSC_InitToken(CK_SLOT_ID slotID, CK_CHAR_PTR pPin,
@@ -5406,6 +5420,10 @@ NSC_CreateObject(CK_SESSION_HANDLE hSession,
     if (slot == NULL) {
         return CKR_SESSION_HANDLE_INVALID;
     }
+    crv = sftk_CheckTemplateLengths(pTemplate, ulCount);
+    if (crv != CKR_OK) {
+        return crv;
+    }
     /*
      * now lets create an object to hang the attributes off of
      */
@@ -5480,6 +5498,10 @@ NSC_CopyObject(CK_SESSION_HANDLE hSession,
 
     if (slot == NULL) {
         return CKR_SESSION_HANDLE_INVALID;
+    }
+    crv = sftk_CheckTemplateLengths(pTemplate, ulCount);
+    if (crv != CKR_OK) {
+        return crv;
     }
     /* Get srcObject so we can find the class */
     session = sftk_SessionFromHandle(hSession);
@@ -5634,6 +5656,9 @@ NSC_GetAttributeValue(CK_SESSION_HANDLE hSession,
     if (slot == NULL) {
         return CKR_SESSION_HANDLE_INVALID;
     }
+    if (sftk_LenTooLarge(ulCount)) {
+        return CKR_ARGUMENTS_BAD;
+    }
     /*
      * make sure we're allowed
      */
@@ -5717,6 +5742,10 @@ NSC_SetAttributeValue(CK_SESSION_HANDLE hSession,
 
     if (slot == NULL) {
         return CKR_SESSION_HANDLE_INVALID;
+    }
+    crv = sftk_CheckTemplateLengths(pTemplate, ulCount);
+    if (crv != CKR_OK) {
+        return crv;
     }
     /*
      * make sure we're allowed
@@ -6035,6 +6064,10 @@ NSC_FindObjectsInit(CK_SESSION_HANDLE hSession,
     if (slot == NULL) {
         return CKR_SESSION_HANDLE_INVALID;
     }
+    crv = sftk_CheckTemplateLengths(pTemplate, ulCount);
+    if (crv != CKR_OK) {
+        return crv;
+    }
     session = sftk_SessionFromHandle(hSession);
     if (session == NULL) {
         crv = CKR_SESSION_HANDLE_INVALID;
@@ -6141,7 +6174,7 @@ NSC_FindObjects(CK_SESSION_HANDLE hSession,
         return CKR_OK;
     }
     left = search->size - search->index;
-    transfer = ((int)ulMaxObjectCount > left) ? left : ulMaxObjectCount;
+    transfer = (ulMaxObjectCount > (CK_ULONG)left) ? left : (int)ulMaxObjectCount;
     if (transfer > 0) {
         PORT_Memcpy(phObject, &search->handles[search->index],
                     transfer * sizeof(CK_OBJECT_HANDLE));

@@ -30,40 +30,6 @@
 #include "dev.h"
 #include "pki3hack.h"
 
-#ifdef DEBUG_CACHE
-static PRLogModuleInfo *s_log = NULL;
-#endif
-
-#ifdef DEBUG_CACHE
-static void
-log_item_dump(const char *msg, NSSItem *it)
-{
-    char buf[33];
-    int i, j;
-    for (i = 0; i < 10 && i < it->size; i++) {
-        snprintf(&buf[2 * i], sizeof(buf) - 2 * i, "%02X", ((PRUint8 *)it->data)[i]);
-    }
-    if (it->size > 10) {
-        snprintf(&buf[2 * i], sizeof(buf) - 2 * i, "..");
-        i += 1;
-        for (j = it->size - 1; i <= 16 && j > 10; i++, j--) {
-            snprintf(&buf[2 * i], sizeof(buf) - 2 * i, "%02X", ((PRUint8 *)it->data)[j]);
-        }
-    }
-    PR_LOG(s_log, PR_LOG_DEBUG, ("%s: %s", msg, buf));
-}
-#endif
-
-#ifdef DEBUG_CACHE
-static void
-log_cert_ref(const char *msg, NSSCertificate *c)
-{
-    PR_LOG(s_log, PR_LOG_DEBUG, ("%s: %s", msg, (c->nickname) ? c->nickname : c->email));
-    log_item_dump("\tserial", &c->serial);
-    log_item_dump("\tsubject", &c->subject);
-}
-#endif
-
 /* Certificate cache routines */
 
 /* XXX
@@ -122,10 +88,6 @@ nssTrustDomain_InitializeCache(
 {
     NSSArena *arena;
     nssTDCertificateCache *cache = td->cache;
-#ifdef DEBUG_CACHE
-    s_log = PR_NewLogModule("nss_cache");
-    PR_ASSERT(s_log);
-#endif
     PR_ASSERT(!cache);
     arena = nssArena_Create();
     if (!arena) {
@@ -163,17 +125,11 @@ nssTrustDomain_InitializeCache(
     }
     cache->arena = arena;
     td->cache = cache;
-#ifdef DEBUG_CACHE
-    PR_LOG(s_log, PR_LOG_DEBUG, ("Cache initialized."));
-#endif
     return PR_SUCCESS;
 loser:
     PR_DestroyLock(cache->lock);
     nssArena_Destroy(arena);
     td->cache = NULL;
-#ifdef DEBUG_CACHE
-    PR_LOG(s_log, PR_LOG_DEBUG, ("Cache initialization failed."));
-#endif
     return PR_FAILURE;
 }
 
@@ -205,9 +161,6 @@ nssTrustDomain_DestroyCache(NSSTrustDomain *td)
     nssHash_Destroy(td->cache->email);
     nssArena_Destroy(td->cache->arena);
     td->cache = NULL;
-#ifdef DEBUG_CACHE
-    PR_LOG(s_log, PR_LOG_DEBUG, ("Cache destroyed."));
-#endif
     return PR_SUCCESS;
 }
 
@@ -218,9 +171,6 @@ remove_issuer_and_serial_entry(
 {
     /* Remove the cert from the issuer/serial hash */
     nssHash_Remove(cache->issuerAndSN, cert);
-#ifdef DEBUG_CACHE
-    log_cert_ref("removed issuer/sn", cert);
-#endif
     return PR_SUCCESS;
 }
 
@@ -247,10 +197,6 @@ remove_subject_entry(
         *email = ce->email;
         *arena = ce->arena;
         nssrv = PR_SUCCESS;
-#ifdef DEBUG_CACHE
-        log_cert_ref("removed cert", cert);
-        log_item_dump("from subject list", &cert->subject);
-#endif
     } else {
         nssrv = PR_FAILURE;
     }
@@ -267,9 +213,6 @@ remove_nickname_entry(
     if (nickname) {
         nssHash_Remove(cache->nickname, nickname);
         nssrv = PR_SUCCESS;
-#ifdef DEBUG_CACHE
-        PR_LOG(s_log, PR_LOG_DEBUG, ("removed nickname %s", nickname));
-#endif
     } else {
         nssrv = PR_FAILURE;
     }
@@ -291,10 +234,6 @@ remove_email_entry(
             /* Remove the subject list from the email hash */
             if (subjects) {
                 nssList_Remove(subjects, subjectList);
-#ifdef DEBUG_CACHE
-                PR_LOG(s_log, PR_LOG_DEBUG,
-                       ("removed subject list for email %s", email));
-#endif
                 if (nssList_Count(subjects) == 0) {
                     /* No more subject lists for email, delete list and
                      * remove hash entry
@@ -305,9 +244,6 @@ remove_email_entry(
                      * used for email entries
                      */
                     nssArena_Destroy(ce->arena);
-#ifdef DEBUG_CACHE
-                    PR_LOG(s_log, PR_LOG_DEBUG, ("removed email %s", email));
-#endif
                 }
             }
             nssrv = PR_SUCCESS;
@@ -327,17 +263,11 @@ nssTrustDomain_RemoveCertFromCacheLOCKED(
     NSSUTF8 *nickname = NULL;
     NSSASCII7 *email = NULL;
 
-#ifdef DEBUG_CACHE
-    log_cert_ref("attempt to remove cert", cert);
-#endif
     ce = (cache_entry *)nssHash_Lookup(td->cache->issuerAndSN, cert);
     if (!ce || ce->entry.cert != cert) {
-/* If it's not in the cache, or a different cert is (this is really
- * for safety reasons, though it shouldn't happen), do nothing
- */
-#ifdef DEBUG_CACHE
-        PR_LOG(s_log, PR_LOG_DEBUG, ("but it wasn't in the cache"));
-#endif
+        /* If it's not in the cache, or a different cert is (this is really
+         * for safety reasons, though it shouldn't happen), do nothing
+         */
         return;
     }
     (void)remove_issuer_and_serial_entry(td->cache, cert);
@@ -497,12 +427,11 @@ add_issuer_and_serial_entry(
     nssTDCertificateCache *cache,
     NSSCertificate *cert)
 {
-    cache_entry *ce;
-    ce = new_cache_entry(arena, (void *)cert, PR_FALSE);
-#ifdef DEBUG_CACHE
-    log_cert_ref("added to issuer/sn", cert);
-#endif
-    return nssHash_Add(cache->issuerAndSN, cert, (void *)ce);
+    cache_entry *ce = new_cache_entry(arena, cert, PR_FALSE);
+    if (!ce) {
+        return PR_FAILURE;
+    }
+    return nssHash_Add(cache->issuerAndSN, cert, ce);
 }
 
 static PRStatus
@@ -523,9 +452,6 @@ add_subject_entry(
         ce->lastHit = PR_Now();
         /* The subject is already in, add this cert to the list */
         nssrv = nssList_AddUnique(ce->entry.list, cert);
-#ifdef DEBUG_CACHE
-        log_cert_ref("added to existing subject list", cert);
-#endif
     } else {
         NSSDER *subject;
         /* Create a new subject list for the subject */
@@ -539,9 +465,15 @@ add_subject_entry(
         }
         if (nickname) {
             ce->nickname = nssUTF8_Duplicate(nickname, arena);
+            if (!ce->nickname) {
+                return PR_FAILURE;
+            }
         }
         if (cert->email) {
             ce->email = nssUTF8_Duplicate(cert->email, arena);
+            if (!ce->email) {
+                return PR_FAILURE;
+            }
         }
         nssList_SetSortFunction(list, nssCertificate_SubjectListSort);
         /* Add the cert entry to this list of subjects */
@@ -559,9 +491,6 @@ add_subject_entry(
             return nssrv;
         }
         *subjectList = list;
-#ifdef DEBUG_CACHE
-        log_cert_ref("created subject list", cert);
-#endif
     }
     return nssrv;
 }
@@ -593,9 +522,6 @@ add_nickname_entry(
             return PR_FAILURE;
         }
         nssrv = nssHash_Add(cache->nickname, nickname, ce);
-#ifdef DEBUG_CACHE
-        log_cert_ref("created nickname for", cert);
-#endif
     }
     return nssrv;
 }
@@ -616,9 +542,6 @@ add_email_entry(
         nssrv = nssList_AddUnique(subjects, subjectList);
         ce->hits++;
         ce->lastHit = PR_Now();
-#ifdef DEBUG_CACHE
-        log_cert_ref("added subject to email for", cert);
-#endif
     } else {
         NSSASCII7 *email;
         NSSArena *arena;
@@ -654,9 +577,6 @@ add_email_entry(
             nssArena_Destroy(arena);
             return nssrv;
         }
-#ifdef DEBUG_CACHE
-        log_cert_ref("created email for", cert);
-#endif
     }
     return nssrv;
 }
@@ -734,9 +654,6 @@ nssTrustDomain_AddCertToCache(
         ce->hits++;
         ce->lastHit = PR_Now();
         rvCert = nssCertificate_AddRef(ce->entry.cert);
-#ifdef DEBUG_CACHE
-        log_cert_ref("attempted to add cert already in cache", cert);
-#endif
         PR_Unlock(td->cache->lock);
         nss_ZFreeIf(certNickname);
         /* collision - somebody else already added the cert
@@ -868,17 +785,11 @@ nssTrustDomain_GetCertsForSubjectFromCache(
 {
     NSSCertificate **rvArray = NULL;
     cache_entry *ce;
-#ifdef DEBUG_CACHE
-    log_item_dump("looking for cert by subject", subject);
-#endif
     PR_Lock(td->cache->lock);
     ce = (cache_entry *)nssHash_Lookup(td->cache->subject, subject);
     if (ce) {
         ce->hits++;
         ce->lastHit = PR_Now();
-#ifdef DEBUG_CACHE
-        PR_LOG(s_log, PR_LOG_DEBUG, ("... found, %d hits", ce->hits));
-#endif
         rvArray = collect_subject_certs(ce->entry.list, certListOpt);
     }
     PR_Unlock(td->cache->lock);
@@ -896,17 +807,11 @@ nssTrustDomain_GetCertsForNicknameFromCache(
 {
     NSSCertificate **rvArray = NULL;
     cache_entry *ce;
-#ifdef DEBUG_CACHE
-    PR_LOG(s_log, PR_LOG_DEBUG, ("looking for cert by nick %s", nickname));
-#endif
     PR_Lock(td->cache->lock);
     ce = (cache_entry *)nssHash_Lookup(td->cache->nickname, nickname);
     if (ce) {
         ce->hits++;
         ce->lastHit = PR_Now();
-#ifdef DEBUG_CACHE
-        PR_LOG(s_log, PR_LOG_DEBUG, ("... found, %d hits", ce->hits));
-#endif
         rvArray = collect_subject_certs(ce->entry.list, certListOpt);
     }
     PR_Unlock(td->cache->lock);
@@ -927,17 +832,11 @@ nssTrustDomain_GetCertsForEmailAddressFromCache(
     nssList *collectList = NULL;
     nssListIterator *iter = NULL;
     nssList *subjectList;
-#ifdef DEBUG_CACHE
-    PR_LOG(s_log, PR_LOG_DEBUG, ("looking for cert by email %s", email));
-#endif
     PR_Lock(td->cache->lock);
     ce = (cache_entry *)nssHash_Lookup(td->cache->email, email);
     if (ce) {
         ce->hits++;
         ce->lastHit = PR_Now();
-#ifdef DEBUG_CACHE
-        PR_LOG(s_log, PR_LOG_DEBUG, ("... found, %d hits", ce->hits));
-#endif
         /* loop over subject lists and get refs for certs */
         if (certListOpt) {
             collectList = certListOpt;
@@ -992,19 +891,12 @@ nssTrustDomain_GetCertForIssuerAndSNFromCache(
     certkey.issuer.size = issuer->size;
     certkey.serial.data = serial->data;
     certkey.serial.size = serial->size;
-#ifdef DEBUG_CACHE
-    log_item_dump("looking for cert by issuer/sn, issuer", issuer);
-    log_item_dump("                               serial", serial);
-#endif
     PR_Lock(td->cache->lock);
     ce = (cache_entry *)nssHash_Lookup(td->cache->issuerAndSN, &certkey);
     if (ce) {
         ce->hits++;
         ce->lastHit = PR_Now();
         rvCert = nssCertificate_AddRef(ce->entry.cert);
-#ifdef DEBUG_CACHE
-        PR_LOG(s_log, PR_LOG_DEBUG, ("... found, %d hits", ce->hits));
-#endif
     }
     PR_Unlock(td->cache->lock);
     return rvCert;

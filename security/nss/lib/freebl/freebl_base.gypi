@@ -63,7 +63,6 @@
       'conditions': [
         [ 'target_arch=="x64"', {
           'sources': [
-            'arcfour-amd64-gas.s',
             'mpi/mpi_amd64.c',
             'mpi/mpi_amd64_common.S',
             'mpi/mp_comba.c',
@@ -94,7 +93,6 @@
       'conditions': [
         [ 'cc_use_gnu_ld!=1 and target_arch=="x64"', {
           'sources': [
-            'arcfour-amd64-masm.asm',
             'mpi/mpi_amd64.c',
             'mpi/mpi_amd64_masm.asm',
             'mpi/mp_comba_amd64_masm.asm',

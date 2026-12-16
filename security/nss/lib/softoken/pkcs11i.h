@@ -518,6 +518,9 @@ struct SFTKItemTemplateStr {
 #define SFTK_TOKEN_KRL_HANDLE (SFTK_TOKEN_MAGIC | SFTK_TOKEN_TYPE_CRL | 1)
 /* how big (in bytes) a password/pin we can deal with */
 #define SFTK_MAX_PIN 500
+/* largest data or parameter length accepted at the PKCS #11 boundary */
+#define SFTK_MAX_DATA_LEN ((CK_ULONG)PR_INT32_MAX)
+#define sftk_LenTooLarge(len) ((CK_ULONG)(len) > SFTK_MAX_DATA_LEN)
 /* minimum password/pin length (in Unicode characters) in FIPS mode */
 #define FIPS_MIN_PIN 7
 
@@ -921,6 +924,14 @@ extern SECStatus sftk_fips_IKE_PowerUpSelfTests(void);
 
 /* mechanism allows this operation */
 extern CK_RV sftk_MechAllowsOperation(CK_MECHANISM_TYPE type, CK_ATTRIBUTE_TYPE op);
+extern PRBool sftk_IsSupportedMechanism(CK_MECHANISM_TYPE type);
+
+/* reject caller-supplied lengths that exceed SFTK_MAX_DATA_LEN */
+extern CK_RV sftk_CheckMechanismLengths(const CK_MECHANISM *pMechanism);
+extern CK_RV sftk_CheckMessageParamLengths(const void *pParameter,
+                                           CK_ULONG ulParameterLen);
+extern CK_RV sftk_CheckTemplateLengths(const CK_ATTRIBUTE *pTemplate,
+                                       CK_ULONG ulCount);
 
 /* helper function which calls nsslowkey_FindKeyByPublicKey after safely
  * acquiring a reference to the keydb from the slot */

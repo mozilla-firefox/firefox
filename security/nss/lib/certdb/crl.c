@@ -1588,7 +1588,7 @@ CachedCrl_GetEntry(CachedCrl* crl, const SECItem* sn, CERTCrlEntry** returned)
         PORT_SetError(SEC_ERROR_INVALID_ARGS);
         return SECFailure;
     }
-    acrlEntry = PL_HashTableLookup(crl->entries, (void*)sn);
+    acrlEntry = PL_HashTableLookupConst(crl->entries, sn);
     if (acrlEntry) {
         *returned = acrlEntry;
     } else {
@@ -2133,8 +2133,8 @@ CRLCache_GetIssuerCache(CRLCache* cache, const SECItem* subject,
     }
 
     if (SECSuccess == rv) {
-        *returned = (CRLIssuerCache*)PL_HashTableLookup(crlcache.issuers,
-                                                        (void*)subject);
+        *returned = (CRLIssuerCache*)PL_HashTableLookupConst(crlcache.issuers,
+                                                             subject);
     }
 
     return rv;

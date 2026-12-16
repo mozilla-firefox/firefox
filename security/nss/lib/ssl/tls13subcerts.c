@@ -513,7 +513,7 @@ tls13_VerifyDelegatedCredential(sslSocket *ss,
         return SECFailure;
     }
 
-    PR_ExplodeTime(start + (dc->validTime * PR_USEC_PER_SEC),
+    PR_ExplodeTime(start + ((PRTime)dc->validTime * PR_USEC_PER_SEC),
                    PR_GMTParameters, &end);
     if (PR_FormatTime(endStr, sizeof(endStr), "%a %b %d %H:%M:%S %Y", &end)) {
         SSL_TRC(20, ("%d: TLS13[%d]: Received delegated credential (expires %s)",

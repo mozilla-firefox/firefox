@@ -23,6 +23,149 @@ namespace nss_test {
 /* See note in pk11pub.h. */
 #include "cpputil.h"
 
+void Seal(const ScopedHpkeContext& cx, const std::vector<uint8_t>& aad_vec,
+          const std::vector<uint8_t>& pt_vec,
+          std::vector<uint8_t>* out_sealed) {
+  SECItem aad_item = {siBuffer, toUcharPtr(aad_vec.data()),
+                      static_cast<unsigned int>(aad_vec.size())};
+  SECItem pt_item = {siBuffer, toUcharPtr(pt_vec.data()),
+                     static_cast<unsigned int>(pt_vec.size())};
+
+  SECItem* sealed_item = nullptr;
+  EXPECT_EQ(SECSuccess,
+            PK11_HPKE_Seal(cx.get(), &aad_item, &pt_item, &sealed_item));
+  ASSERT_NE(nullptr, sealed_item);
+  ScopedSECItem sealed(sealed_item);
+  out_sealed->assign(sealed->data, sealed->data + sealed->len);
+}
+
+void Open(const ScopedHpkeContext& cx, const std::vector<uint8_t>& aad_vec,
+          const std::vector<uint8_t>& ct_vec,
+          std::vector<uint8_t>* out_opened) {
+  SECItem aad_item = {siBuffer, toUcharPtr(aad_vec.data()),
+                      static_cast<unsigned int>(aad_vec.size())};
+  SECItem ct_item = {siBuffer, toUcharPtr(ct_vec.data()),
+                     static_cast<unsigned int>(ct_vec.size())};
+  SECItem* opened_item = nullptr;
+  EXPECT_EQ(SECSuccess,
+            PK11_HPKE_Open(cx.get(), &aad_item, &ct_item, &opened_item));
+  ASSERT_NE(nullptr, opened_item);
+  ScopedSECItem opened(opened_item);
+  out_opened->assign(opened->data, opened->data + opened->len);
+}
+
+void SealOpen(const ScopedHpkeContext& sender,
+              const ScopedHpkeContext& receiver,
+              const std::vector<uint8_t>& msg, const std::vector<uint8_t>& aad,
+              const std::vector<uint8_t>* expect) {
+  std::vector<uint8_t> sealed;
+  std::vector<uint8_t> opened;
+  Seal(sender, aad, msg, &sealed);
+  if (expect) {
+    EXPECT_EQ(*expect, sealed);
+  }
+  Open(receiver, aad, sealed, &opened);
+  EXPECT_EQ(msg, opened);
+}
+
+SECOidTag GetKemOid(HpkeKemId kem) {
+  switch (kem) {
+    case HpkeDhKemX25519Sha256:
+      return SEC_OID_X25519;
+    case HpkeDhKemP256Sha256:
+      return SEC_OID_ANSIX962_EC_PRIME256V1;
+    case HpkeDhKemP384Sha384:
+      return SEC_OID_SECG_EC_SECP384R1;
+    case HpkeDhKemP521Sha512:
+      return SEC_OID_SECG_EC_SECP521R1;
+    default:
+      return SEC_OID_UNKNOWN;
+  }
+}
+
+bool GenerateKeyPair(ScopedSECKEYPublicKey& pub_key,
+                     ScopedSECKEYPrivateKey& priv_key,
+                     HpkeKemId kem = HpkeDhKemX25519Sha256,
+                     SECOidTag kemOid = SEC_OID_UNKNOWN,
+                     CK_MECHANISM_TYPE mech = 0) {
+  ScopedPK11SlotInfo slot(PK11_GetInternalSlot());
+  if (!slot) {
+    ADD_FAILURE() << "Couldn't get slot";
+    return false;
+  }
+
+  unsigned char param_buf[65];
+  SECItem params = {siBuffer, param_buf, sizeof(param_buf)};
+  if (kemOid == SEC_OID_UNKNOWN) {
+    kemOid = GetKemOid(kem);
+  }
+  SECOidData* oid_data = SECOID_FindOIDByTag(kemOid);
+  if (!oid_data) {
+    ADD_FAILURE() << "Couldn't get oid_data";
+    return false;
+  }
+  params.data[0] = SEC_ASN1_OBJECT_ID;
+  params.data[1] = oid_data->oid.len;
+  memcpy(params.data + 2, oid_data->oid.data, oid_data->oid.len);
+  params.len = oid_data->oid.len + 2;
+
+  if (!mech) {
+    // mech 0 is CKM_RSA_PKCS_KEY_PAIR_GEN, but we won't be using that.
+    switch (kem) {
+      case HpkeDhKemX25519Sha256:
+        mech = CKM_EC_MONTGOMERY_KEY_PAIR_GEN;
+        break;
+      case HpkeDhKemP256Sha256:
+      case HpkeDhKemP384Sha384:
+      case HpkeDhKemP521Sha512:
+        mech = CKM_EC_KEY_PAIR_GEN;
+        break;
+      default:
+        ADD_FAILURE() << "unknown mechanism for kem";
+        return false;
+    }
+  }
+
+  SECKEYPublicKey* pub_tmp;
+  SECKEYPrivateKey* priv_tmp;
+  priv_tmp = PK11_GenerateKeyPair(slot.get(), mech, &params, &pub_tmp, PR_FALSE,
+                                  PR_TRUE, nullptr);
+  if (!pub_tmp || !priv_tmp) {
+    ADD_FAILURE() << "PK11_GenerateKeyPair failed: " << PORT_GetError();
+    return false;
+  }
+
+  pub_key.reset(pub_tmp);
+  priv_key.reset(priv_tmp);
+  return true;
+}
+
+void MakeEphemeralContexts(ScopedHpkeContext& sender,
+                           ScopedHpkeContext& receiver,
+                           HpkeModeId mode = HpkeModeBase,
+                           HpkeKemId kem = HpkeDhKemX25519Sha256,
+                           HpkeKdfId kdf = HpkeKdfHkdfSha256,
+                           HpkeAeadId aead = HpkeAeadAes128Gcm) {
+  // Generate a PSK, if the mode calls for it.
+  PRUint8 psk_id_buf[] = {'p', 's', 'k', '-', 'i', 'd'};
+  SECItem psk_id = {siBuffer, psk_id_buf, sizeof(psk_id_buf)};
+  SECItem* psk_id_item = (mode == HpkeModePsk) ? &psk_id : nullptr;
+  ScopedPK11SymKey psk;
+  if (mode == HpkeModePsk) {
+    ScopedPK11SlotInfo slot(PK11_GetInternalSlot());
+    ASSERT_TRUE(slot);
+    PK11SymKey* tmp_psk =
+        PK11_KeyGen(slot.get(), CKM_HKDF_DERIVE, nullptr, 16, nullptr);
+    ASSERT_NE(nullptr, tmp_psk);
+    psk.reset(tmp_psk);
+  }
+
+  sender.reset(PK11_HPKE_NewContext(kem, kdf, aead, psk.get(), psk_id_item));
+  receiver.reset(PK11_HPKE_NewContext(kem, kdf, aead, psk.get(), psk_id_item));
+  ASSERT_TRUE(sender);
+  ASSERT_TRUE(receiver);
+}
+
 class HpkeTest {
  protected:
   void CheckEquality(const std::vector<uint8_t>& expected, SECItem* actual) {
@@ -75,52 +218,6 @@ class HpkeTest {
     CheckEquality(expected_vec, actual);
   }
 
-  void Seal(const ScopedHpkeContext& cx, const std::vector<uint8_t>& aad_vec,
-            const std::vector<uint8_t>& pt_vec,
-            std::vector<uint8_t>* out_sealed) {
-    SECItem aad_item = {siBuffer, toUcharPtr(aad_vec.data()),
-                        static_cast<unsigned int>(aad_vec.size())};
-    SECItem pt_item = {siBuffer, toUcharPtr(pt_vec.data()),
-                       static_cast<unsigned int>(pt_vec.size())};
-
-    SECItem* sealed_item = nullptr;
-    EXPECT_EQ(SECSuccess,
-              PK11_HPKE_Seal(cx.get(), &aad_item, &pt_item, &sealed_item));
-    ASSERT_NE(nullptr, sealed_item);
-    ScopedSECItem sealed(sealed_item);
-    out_sealed->assign(sealed->data, sealed->data + sealed->len);
-  }
-
-  void Open(const ScopedHpkeContext& cx, const std::vector<uint8_t>& aad_vec,
-            const std::vector<uint8_t>& ct_vec,
-            std::vector<uint8_t>* out_opened) {
-    SECItem aad_item = {siBuffer, toUcharPtr(aad_vec.data()),
-                        static_cast<unsigned int>(aad_vec.size())};
-    SECItem ct_item = {siBuffer, toUcharPtr(ct_vec.data()),
-                       static_cast<unsigned int>(ct_vec.size())};
-    SECItem* opened_item = nullptr;
-    EXPECT_EQ(SECSuccess,
-              PK11_HPKE_Open(cx.get(), &aad_item, &ct_item, &opened_item));
-    ASSERT_NE(nullptr, opened_item);
-    ScopedSECItem opened(opened_item);
-    out_opened->assign(opened->data, opened->data + opened->len);
-  }
-
-  void SealOpen(const ScopedHpkeContext& sender,
-                const ScopedHpkeContext& receiver,
-                const std::vector<uint8_t>& msg,
-                const std::vector<uint8_t>& aad,
-                const std::vector<uint8_t>* expect) {
-    std::vector<uint8_t> sealed;
-    std::vector<uint8_t> opened;
-    Seal(sender, aad, msg, &sealed);
-    if (expect) {
-      EXPECT_EQ(*expect, sealed);
-    }
-    Open(receiver, aad, sealed, &opened);
-    EXPECT_EQ(msg, opened);
-  }
-
   void ExportSecret(const ScopedHpkeContext& receiver,
                     ScopedPK11SymKey& exported) {
     std::vector<uint8_t> context = {'c', 't', 'x', 't'};
@@ -145,105 +242,6 @@ class HpkeTest {
         PK11_HPKE_ImportContext(context.get(), wrapping_key);
     EXPECT_NE(nullptr, tmp_imported);
     scoped_cx.reset(tmp_imported);
-  }
-
-  SECOidTag GetKemOid(HpkeKemId kem) {
-    switch (kem) {
-      case HpkeDhKemX25519Sha256:
-        return SEC_OID_X25519;
-      case HpkeDhKemP256Sha256:
-        return SEC_OID_ANSIX962_EC_PRIME256V1;
-      case HpkeDhKemP384Sha384:
-        return SEC_OID_SECG_EC_SECP384R1;
-      case HpkeDhKemP521Sha512:
-        return SEC_OID_SECG_EC_SECP521R1;
-      default:
-        return SEC_OID_UNKNOWN;
-    }
-  }
-
-  bool GenerateKeyPair(ScopedSECKEYPublicKey& pub_key,
-                       ScopedSECKEYPrivateKey& priv_key,
-                       HpkeKemId kem = HpkeDhKemX25519Sha256,
-                       SECOidTag kemOid = SEC_OID_UNKNOWN,
-                       CK_MECHANISM_TYPE mech = 0) {
-    ScopedPK11SlotInfo slot(PK11_GetInternalSlot());
-    if (!slot) {
-      ADD_FAILURE() << "Couldn't get slot";
-      return false;
-    }
-
-    unsigned char param_buf[65];
-    SECItem params = {siBuffer, param_buf, sizeof(param_buf)};
-    if (kemOid == SEC_OID_UNKNOWN) {
-      kemOid = GetKemOid(kem);
-    }
-    SECOidData* oid_data = SECOID_FindOIDByTag(kemOid);
-    if (!oid_data) {
-      ADD_FAILURE() << "Couldn't get oid_data";
-      return false;
-    }
-    params.data[0] = SEC_ASN1_OBJECT_ID;
-    params.data[1] = oid_data->oid.len;
-    memcpy(params.data + 2, oid_data->oid.data, oid_data->oid.len);
-    params.len = oid_data->oid.len + 2;
-
-    if (!mech) {
-      // mech 0 is CKM_RSA_PKCS_KEY_PAIR_GEN, but we won't be using that.
-      switch (kem) {
-        case HpkeDhKemX25519Sha256:
-          mech = CKM_EC_MONTGOMERY_KEY_PAIR_GEN;
-          break;
-        case HpkeDhKemP256Sha256:
-        case HpkeDhKemP384Sha384:
-        case HpkeDhKemP521Sha512:
-          mech = CKM_EC_KEY_PAIR_GEN;
-          break;
-        default:
-          ADD_FAILURE() << "unknown mechanism for kem";
-          return false;
-      }
-    }
-
-    SECKEYPublicKey* pub_tmp;
-    SECKEYPrivateKey* priv_tmp;
-    priv_tmp = PK11_GenerateKeyPair(slot.get(), mech, &params, &pub_tmp,
-                                    PR_FALSE, PR_TRUE, nullptr);
-    if (!pub_tmp || !priv_tmp) {
-      ADD_FAILURE() << "PK11_GenerateKeyPair failed: " << PORT_GetError();
-      return false;
-    }
-
-    pub_key.reset(pub_tmp);
-    priv_key.reset(priv_tmp);
-    return true;
-  }
-
-  void MakeEphemeralContexts(ScopedHpkeContext& sender,
-                             ScopedHpkeContext& receiver,
-                             HpkeModeId mode = HpkeModeBase,
-                             HpkeKemId kem = HpkeDhKemX25519Sha256,
-                             HpkeKdfId kdf = HpkeKdfHkdfSha256,
-                             HpkeAeadId aead = HpkeAeadAes128Gcm) {
-    // Generate a PSK, if the mode calls for it.
-    PRUint8 psk_id_buf[] = {'p', 's', 'k', '-', 'i', 'd'};
-    SECItem psk_id = {siBuffer, psk_id_buf, sizeof(psk_id_buf)};
-    SECItem* psk_id_item = (mode == HpkeModePsk) ? &psk_id : nullptr;
-    ScopedPK11SymKey psk;
-    if (mode == HpkeModePsk) {
-      ScopedPK11SlotInfo slot(PK11_GetInternalSlot());
-      ASSERT_TRUE(slot);
-      PK11SymKey* tmp_psk =
-          PK11_KeyGen(slot.get(), CKM_HKDF_DERIVE, nullptr, 16, nullptr);
-      ASSERT_NE(nullptr, tmp_psk);
-      psk.reset(tmp_psk);
-    }
-
-    sender.reset(PK11_HPKE_NewContext(kem, kdf, aead, psk.get(), psk_id_item));
-    receiver.reset(
-        PK11_HPKE_NewContext(kem, kdf, aead, psk.get(), psk_id_item));
-    ASSERT_TRUE(sender);
-    ASSERT_TRUE(receiver);
   }
 
   void SetUpEphemeralContexts(ScopedHpkeContext& sender,
@@ -1009,7 +1007,9 @@ TEST_P(ModeParameterizedTest, EphemeralKeys) {
   CheckEquality(&msg_item, unsealed.get());
 }
 
-TEST_F(ModeParameterizedTest, InvalidContextParams) {
+class HpkeParamsTest : public ::testing::Test {};
+
+TEST_F(HpkeParamsTest, InvalidContextParams) {
   HpkeContext* cx =
       PK11_HPKE_NewContext(static_cast<HpkeKemId>(0xff), HpkeKdfHkdfSha256,
                            HpkeAeadChaCha20Poly1305, nullptr, nullptr);
@@ -1026,7 +1026,7 @@ TEST_F(ModeParameterizedTest, InvalidContextParams) {
   EXPECT_EQ(SEC_ERROR_INVALID_ARGS, PORT_GetError());
 }
 
-TEST_F(ModeParameterizedTest, InvalidReceiverKeyType) {
+TEST_F(HpkeParamsTest, InvalidReceiverKeyType) {
   ScopedHpkeContext sender(
       PK11_HPKE_NewContext(HpkeDhKemX25519Sha256, HpkeKdfHkdfSha256,
                            HpkeAeadChaCha20Poly1305, nullptr, nullptr));
@@ -1078,7 +1078,7 @@ TEST_F(ModeParameterizedTest, InvalidReceiverKeyType) {
   EXPECT_EQ(SEC_ERROR_BAD_KEY, PORT_GetError());
 }
 
-TEST_F(ModeParameterizedTest, SetupLargeInfoLen) {
+TEST_F(HpkeParamsTest, SetupLargeInfoLen) {
   ScopedHpkeContext sender(
       PK11_HPKE_NewContext(HpkeDhKemX25519Sha256, HpkeKdfHkdfSha256,
                            HpkeAeadAes128Gcm, nullptr, nullptr));
@@ -1119,7 +1119,7 @@ TEST_F(ModeParameterizedTest, SetupLargeInfoLen) {
 
 // When using X25519, it should be valid to use a key pair that is generated
 // using a pure EC mechanism, rather than an `ecMontKey`.
-TEST_F(ModeParameterizedTest, KeyTypeMismatched) {
+TEST_F(HpkeParamsTest, KeyTypeMismatched) {
   ScopedHpkeContext sender;
   ScopedHpkeContext receiver;
   ASSERT_NO_FATAL_FAILURE(MakeEphemeralContexts(sender, receiver, HpkeModeBase,
@@ -1149,7 +1149,7 @@ TEST_F(ModeParameterizedTest, KeyTypeMismatched) {
 
 // When using X25519, it should be valid to use a key pair that is generated
 // using SEC_OID_CURVE25519, rather than SEC_OID_X25519.
-TEST_F(ModeParameterizedTest, KemOidMismatched) {
+TEST_F(HpkeParamsTest, KemOidMismatched) {
   ScopedHpkeContext sender;
   ScopedHpkeContext receiver;
   ASSERT_NO_FATAL_FAILURE(MakeEphemeralContexts(sender, receiver, HpkeModeBase,
@@ -1175,6 +1175,38 @@ TEST_F(ModeParameterizedTest, KemOidMismatched) {
   std::vector<uint8_t> msg = {'s', 'e', 'c', 'r', 'e', 't'};
   std::vector<uint8_t> aad = {'a', 'a', 'd'};
   SealOpen(sender, receiver, msg, aad, nullptr);
+}
+
+TEST_F(HpkeParamsTest, RejectInvalidExporterSecret) {
+  // clang-format off
+  uint8_t serializedBytes[] = {
+    0x02, // version
+    0x00, 0x10, // kemParams id = HpkeDhKemP256Sha256
+    0x00, 0x01, // kdfParams id = HpkeKdfHkdfSha256
+    0x00, 0x01, // aeadParams id = HpkeAeadAes128Gcm
+    0x00, 0x01, // mode = psk
+    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, // sequence number
+    0x00, 0x20, // sender public key len
+    // sender public key
+    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+    0x00, 0x0c, // base nonce len
+    // base nonce
+    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+    0x00, 0x10, // key len
+    // key
+    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+    0x00, 0x00, 0x00, 0x00,
+    0x00, 0x01, // exporter secret len
+    // exporter secret
+    0x00,
+  };
+  // clang-format on
+
+  const SECItem serializedContext = {siBuffer, serializedBytes,
+                                     sizeof(serializedBytes)};
+  EXPECT_EQ(nullptr, PK11_HPKE_ImportContext(&serializedContext, nullptr));
 }
 
 }  // namespace nss_test

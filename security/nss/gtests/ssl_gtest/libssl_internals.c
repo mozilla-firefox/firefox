@@ -11,6 +11,7 @@
 #include "pk11hpke.h"
 #include "pk11pub.h"
 #include "pk11priv.h"
+#include "tls13con.h"
 #include "tls13ech.h"
 #include "seccomon.h"
 #include "selfencrypt.h"
@@ -600,4 +601,16 @@ SECStatus SSLInt_SetEnableEchXtnCompression(PRFileDesc* fd, PRBool enabled) {
   }
   ss->opt.enableEchXtnCompression = enabled;
   return SECSuccess;
+}
+
+SECStatus SSLInt_UpdateTrafficKeys(PRFileDesc* fd, SSLSecretDirection dir) {
+  SECStatus rv;
+  sslSocket* ss = ssl_FindSocket(fd);
+  if (!ss || ss->opt.noLocks) {
+    return SECFailure;
+  }
+  PR_EnterMonitor(ss->ssl3HandshakeLock);
+  rv = tls13_UpdateTrafficKeys(ss, dir);
+  PR_ExitMonitor(ss->ssl3HandshakeLock);
+  return rv;
 }

@@ -639,6 +639,37 @@ TEST_F(SoftokenTest, CreateObjectNonEmptyPassword) {
   EXPECT_EQ(nullptr, obj);
 }
 
+TEST_F(SoftokenTest, TlsPrfWithTokenKeyAfterLogout) {
+  ScopedPK11SlotInfo slot(PK11_GetInternalKeySlot());
+  ASSERT_TRUE(slot);
+  EXPECT_EQ(SECSuccess, PK11_InitPin(slot.get(), nullptr, kPassword));
+  EXPECT_EQ(SECSuccess, PK11_CheckUserPassword(slot.get(), kPassword));
+
+  ScopedPK11SymKey key(PK11_TokenKeyGenWithFlags(
+      slot.get(), CKM_GENERIC_SECRET_KEY_GEN, nullptr, 32, nullptr, CKF_SIGN,
+      PK11_ATTR_TOKEN | PK11_ATTR_PRIVATE | PK11_ATTR_SENSITIVE, nullptr));
+  ASSERT_TRUE(key);
+
+  uint8_t out[32];
+  uint8_t data[] = {'d', 'a', 't', 'a'};
+  SECItem outItem = {siBuffer, out, sizeof(out)};
+  SECItem dataItem = {siBuffer, data, sizeof(data)};
+  for (CK_MECHANISM_TYPE mech :
+       {CKM_TLS_PRF_GENERAL, CKM_NSS_TLS_PRF_GENERAL_SHA256}) {
+    outItem.len = sizeof(out);
+    EXPECT_EQ(SECSuccess, PK11_SignWithSymKey(key.get(), mech, nullptr,
+                                              &outItem, &dataItem));
+  }
+
+  EXPECT_EQ(SECSuccess, PK11_Logout(slot.get()));
+  for (CK_MECHANISM_TYPE mech :
+       {CKM_TLS_PRF_GENERAL, CKM_NSS_TLS_PRF_GENERAL_SHA256}) {
+    outItem.len = sizeof(out);
+    EXPECT_EQ(SECFailure, PK11_SignWithSymKey(key.get(), mech, nullptr,
+                                              &outItem, &dataItem));
+  }
+}
+
 TEST_F(SoftokenTest, CreateObjectChangePassword) {
   ScopedPK11SlotInfo slot(PK11_GetInternalKeySlot());
   ASSERT_TRUE(slot);

@@ -187,6 +187,7 @@ SSL_ResetHandshake(PRFileDesc *s, PRBool asServer)
     ssl_GetSSL3HandshakeLock(ss);
     ss->ssl3.hs.canFalseStart = PR_FALSE;
     ss->ssl3.hs.restartTarget = NULL;
+    ss->resumptionOutcome = ssl_resumption_outcome_unknown;
 
     /*
     ** Blow away old security state and get a fresh setup.

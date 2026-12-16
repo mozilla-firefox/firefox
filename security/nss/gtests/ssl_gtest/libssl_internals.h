@@ -59,4 +59,6 @@ PRBool SSLInt_IsIp(PRUint8* s, unsigned int len);
 SECStatus SSLInt_GetCertificateCompressionAlgorithm(
     PRFileDesc* fd, SSLCertificateCompressionAlgorithm* alg);
 SECStatus SSLInt_SetEnableEchXtnCompression(PRFileDesc* fd, PRBool enabled);
+SECStatus SSLInt_UpdateTrafficKeys(PRFileDesc* fd, SSLSecretDirection dir);
+
 #endif  // ifndef libssl_internals_h_

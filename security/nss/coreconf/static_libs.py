@@ -24,7 +24,7 @@ import sys
 # is reached from these through the dependency graph.
 ROOTS = [
     'ssl',
-    'smime',
+    'smime3_deps',
     'nss_static',
     'pk11wrap_static',
     'cryptohi',

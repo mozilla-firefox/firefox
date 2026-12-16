@@ -24,6 +24,7 @@
 #include "secasn1.h"
 #include "secerr.h"
 #include "secitem.h"
+#include "sechash.h"
 #include "secoid.h"
 #include "secpkcs7.h"
 #include "smime.h"
@@ -534,6 +535,65 @@ static Bytes MakeNestedDigestedData(int levels) {
 
   // Root ContentInfo wrapper (not itself a DigestedData level).
   return Seq(Cat({NssOid(SEC_OID_PKCS7_DIGESTED_DATA), Ctx0(dd)}));
+}
+
+// Bug 2075542: repeated entries in a digestAlgorithms list share one digest
+// context; every entry must still receive the correct digest.
+TEST_F(SMimeTest, DigestContextRepeatedAlgorithms) {
+  const size_t kRepeats = 16;
+  ScopedPLArenaPool arena(PORT_NewArena(1024));
+  ASSERT_TRUE(arena);
+
+  SECAlgorithmID sha256 = {}, sha1 = {}, unknown = {};
+  ASSERT_EQ(SECSuccess, SECOID_SetAlgorithmID(arena.get(), &sha256,
+                                              SEC_OID_SHA256, nullptr));
+  ASSERT_EQ(SECSuccess,
+            SECOID_SetAlgorithmID(arena.get(), &sha1, SEC_OID_SHA1, nullptr));
+  // Not a hash algorithm; StartMultiple skips it and Finish reports NULL.
+  ASSERT_EQ(SECSuccess, SECOID_SetAlgorithmID(arena.get(), &unknown,
+                                              SEC_OID_PKCS7_DATA, nullptr));
+
+  // sha256 x kRepeats, sha1, sha256, unknown
+  std::vector<SECAlgorithmID*> algs(kRepeats, &sha256);
+  algs.push_back(&sha1);
+  algs.push_back(&sha256);
+  algs.push_back(&unknown);
+  algs.push_back(nullptr);
+
+  NSSCMSDigestContext* dcx = NSS_CMSDigestContext_StartMultiple(algs.data());
+  ASSERT_NE(nullptr, dcx);
+
+  const Bytes data(32 * 1024, 0x61);
+  for (size_t off = 0; off < data.size(); off += 64) {
+    NSS_CMSDigestContext_Update(dcx, data.data() + off, 64);
+  }
+
+  SECItem** digests = nullptr;
+  ASSERT_EQ(SECSuccess,
+            NSS_CMSDigestContext_FinishMultiple(dcx, arena.get(), &digests));
+  ASSERT_NE(nullptr, digests);
+
+  uint8_t expect256[SHA256_LENGTH];
+  uint8_t expect1[SHA1_LENGTH];
+  ASSERT_EQ(SECSuccess,
+            HASH_HashBuf(HASH_AlgSHA256, expect256, data.data(), data.size()));
+  ASSERT_EQ(SECSuccess,
+            HASH_HashBuf(HASH_AlgSHA1, expect1, data.data(), data.size()));
+  const Bytes want256(expect256, expect256 + sizeof(expect256));
+  const Bytes want1(expect1, expect1 + sizeof(expect1));
+
+  auto bytes = [](const SECItem* item) {
+    return Bytes(item->data, item->data + item->len);
+  };
+  for (size_t i = 0; i < kRepeats; i++) {
+    ASSERT_NE(nullptr, digests[i]) << "index " << i;
+    ASSERT_EQ(want256, bytes(digests[i])) << "index " << i;
+  }
+  ASSERT_NE(nullptr, digests[kRepeats]);
+  EXPECT_EQ(want1, bytes(digests[kRepeats]));
+  ASSERT_NE(nullptr, digests[kRepeats + 1]);
+  EXPECT_EQ(want256, bytes(digests[kRepeats + 1]));
+  EXPECT_EQ(nullptr, digests[kRepeats + 2]);
 }
 
 // Bug 2023208: a CMS message whose nesting depth exceeds

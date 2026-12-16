@@ -4,10 +4,13 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this file,
  * You can obtain one at http://mozilla.org/MPL/2.0/. */
 
+#include <vector>
+
 #include "gtest/gtest.h"
 
 #include "cert.h"
 #include "certdb.h"
+#include "der_cert.h"
 #include "nss.h"
 #include "nss_scoped_ptrs.h"
 #include "pk11pub.h"
@@ -133,5 +136,133 @@ TEST_F(CertTest, CertTrust) {
   EXPECT_EQ(trust.sslFlags, derTrust.sslFlags);
   EXPECT_EQ(trust.emailFlags, derTrust.emailFlags);
   EXPECT_EQ(trust.objectSigningFlags, derTrust.objectSigningFlags);
+
+  // Another encoding of the certificate (here, the last byte of the
+  // signature differs) has the same issuer and serial number but a different
+  // hash. Its trust should be empty.
+  std::vector<unsigned char> otherDER(certDER, certDER + sizeof(certDER));
+  otherDER.back() ^= 1;
+  SECItem otherDERItem = {siBuffer, otherDER.data(),
+                          static_cast<unsigned int>(otherDER.size())};
+  derTrust = {0, 0, 0};
+  result = CERT_GetDERCertTrust(&otherDERItem, &derTrust);
+  EXPECT_EQ(result, SECSuccess);
+  EXPECT_EQ(0U, derTrust.sslFlags);
+  EXPECT_EQ(0U, derTrust.emailFlags);
+  EXPECT_EQ(0U, derTrust.objectSigningFlags);
+
+  // Distrust the original certificate for TLS server auth and trust it for
+  // email.
+  cert.reset(CERT_FindCertByDERCert(CERT_GetDefaultCertDB(), &certDERItem));
+  ASSERT_TRUE(cert);
+  trust = {CERTDB_TERMINAL_RECORD,
+           CERTDB_NS_TRUSTED_CA | CERTDB_TRUSTED_CA | CERTDB_VALID_CA, 0};
+  result = CERT_ChangeCertTrust(nullptr, cert.get(), &trust);
+  EXPECT_EQ(SECSuccess, result);
+  cert = nullptr;
+
+  // Test that CERT_GetDERCertTrust returns the right trust again.
+  derTrust = {0, 0, 0};
+  result = CERT_GetDERCertTrust(&certDERItem, &derTrust);
+  EXPECT_EQ(result, SECSuccess);
+  EXPECT_EQ(trust.sslFlags, derTrust.sslFlags);
+  EXPECT_EQ(trust.emailFlags, derTrust.emailFlags);
+  EXPECT_EQ(trust.objectSigningFlags, derTrust.objectSigningFlags);
+
+  // The TLS server auth distrust applies to the other encoding as well.
+  // However, the other encoding should not be trusted for email.
+  derTrust = {0, 0, 0};
+  result = CERT_GetDERCertTrust(&otherDERItem, &derTrust);
+  EXPECT_EQ(result, SECSuccess);
+  EXPECT_EQ(trust.sslFlags, derTrust.sslFlags);
+  EXPECT_EQ(0U, derTrust.emailFlags);
+  EXPECT_EQ(0U, derTrust.objectSigningFlags);
+}
+
+TEST_F(CertTest, ChangeTempCertTrust) {
+  // Use a different serial number from the certificate CertTrust imports.
+  std::vector<unsigned char> der(certDER, certDER + sizeof(certDER));
+  der[34] ^= 0x01;
+  SECItem certDERItem = {siBuffer, der.data(),
+                         static_cast<unsigned int>(der.size())};
+  ScopedCERTCertificate cert(CERT_NewTempCertificate(
+      CERT_GetDefaultCertDB(), &certDERItem, nullptr, false, true));
+  ASSERT_TRUE(cert);
+
+  const CERTCertTrust kNone = {0, 0, 0};
+  const CERTCertTrust kTrustedCA = {CERTDB_TRUSTED_CA | CERTDB_VALID_CA, 0, 0};
+  const CERTCertTrust kDistrusted = {CERTDB_TERMINAL_RECORD, 0, 0};
+  for (const auto& expected : {kTrustedCA, kNone, kDistrusted, kNone, kNone}) {
+    CERTCertTrust trust = expected;
+    ASSERT_EQ(SECSuccess, CERT_ChangeCertTrust(nullptr, cert.get(), &trust));
+
+    CERTCertTrust current = {~0U, ~0U, ~0U};
+    ASSERT_EQ(SECSuccess, CERT_GetCertTrust(cert.get(), &current));
+    EXPECT_EQ(expected.sslFlags, current.sslFlags);
+    EXPECT_EQ(expected.emailFlags, current.emailFlags);
+    EXPECT_EQ(expected.objectSigningFlags, current.objectSigningFlags);
+
+    ScopedCERTCertificate found(
+        CERT_FindCertByDERCert(CERT_GetDefaultCertDB(), &certDERItem));
+    ASSERT_TRUE(found);
+    ASSERT_EQ(SECSuccess, CERT_GetCertTrust(found.get(), &current));
+    EXPECT_EQ(expected.sslFlags, current.sslFlags);
+  }
+}
+
+TEST_F(CertTest, FindCertByDERCertComparesEncoding) {
+  Bytes der = MakeTestCert("find by der", 1, {1});
+  Bytes otherDER = MakeTestCert("find by der", 1, {2});
+  SECItem item = {siBuffer, der.data(), static_cast<unsigned int>(der.size())};
+  SECItem otherItem = {siBuffer, otherDER.data(),
+                       static_cast<unsigned int>(otherDER.size())};
+
+  ScopedCERTCertificate cert(CERT_NewTempCertificate(
+      CERT_GetDefaultCertDB(), &item, nullptr, false, true));
+  ASSERT_TRUE(cert);
+
+  ScopedCERTCertificate found(
+      CERT_FindCertByDERCert(CERT_GetDefaultCertDB(), &item));
+  EXPECT_EQ(cert.get(), found.get());
+
+  found.reset(CERT_FindCertByDERCert(CERT_GetDefaultCertDB(), &otherItem));
+  EXPECT_FALSE(found);
+  EXPECT_EQ(SEC_ERROR_REUSED_ISSUER_AND_SERIAL, PORT_GetError());
+}
+
+// A temporary certificate that collides with a permanent one must not hide it.
+TEST_F(CertTest, FindCertByDERCertPermBehindTempCollision) {
+  ScopedPK11SlotInfo slot(PK11_GetInternalKeySlot());
+  ASSERT_TRUE(slot);
+  if (PK11_NeedUserInit(slot.get())) {
+    ASSERT_EQ(PK11_InitPin(slot.get(), "", "password"), SECSuccess);
+  }
+
+  Bytes der = MakeTestCert("find by der behind temp", 1, {1});
+  Bytes otherDER = MakeTestCert("find by der behind temp", 1, {2});
+  SECItem item = {siBuffer, der.data(), static_cast<unsigned int>(der.size())};
+  SECItem otherItem = {siBuffer, otherDER.data(),
+                       static_cast<unsigned int>(otherDER.size())};
+
+  ScopedCERTCertificate cert(CERT_NewTempCertificate(
+      CERT_GetDefaultCertDB(), &item, nullptr, true, true));
+  ASSERT_TRUE(cert);
+  ASSERT_EQ(SECSuccess,
+            PK11_ImportCert(slot.get(), cert.get(), CK_INVALID_HANDLE,
+                            "find by der", false));
+  cert = nullptr;
+
+  // isperm skips the lookup that would find the permanent certificate.
+  ScopedCERTCertificate other(CERT_NewTempCertificate(
+      CERT_GetDefaultCertDB(), &otherItem, nullptr, true, true));
+  ASSERT_TRUE(other);
+
+  ScopedCERTCertificate found(
+      CERT_FindCertByDERCert(CERT_GetDefaultCertDB(), &item));
+  ASSERT_TRUE(found);
+  EXPECT_TRUE(SECITEM_ItemsAreEqual(&item, &found->derCert));
+
+  found.reset(CERT_FindCertByDERCert(CERT_GetDefaultCertDB(), &otherItem));
+  EXPECT_EQ(other.get(), found.get());
 }
 }  // namespace nss_test

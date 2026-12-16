@@ -1276,7 +1276,7 @@ main(int argc, char **argv)
                     Usage();
                     exit(1);
                 }
-                signOptions.encryptionKeyPreferenceNick = strdup(optstate->value);
+                signOptions.encryptionKeyPreferenceNick = PORT_Strdup(optstate->value);
                 break;
 
             case 'b':
@@ -1602,6 +1602,8 @@ main(int argc, char **argv)
     if (signOptions.nickname) {
         PORT_Free(signOptions.nickname);
     }
+
+    PORT_Free(signOptions.encryptionKeyPreferenceNick);
 
     if ((mode == SIGN || mode == ENVELOPE || mode == CERTSONLY) &&
         (!exitstatus)) {

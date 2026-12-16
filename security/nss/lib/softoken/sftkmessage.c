@@ -106,6 +106,10 @@ sftk_MessageCryptInit(CK_SESSION_HANDLE hSession, CK_MECHANISM_PTR pMechanism,
         return CKR_MECHANISM_PARAM_INVALID;
     }
 
+    crv = sftk_CheckMechanismLengths(pMechanism);
+    if (crv != CKR_OK)
+        return crv;
+
     crv = sftk_MechAllowsOperation(pMechanism->mechanism,
                                    CKA_NSS_MESSAGE | operation);
     if (crv != CKR_OK)
@@ -193,6 +197,16 @@ sftk_CryptMessage(CK_SESSION_HANDLE hSession, CK_VOID_PTR pParameter,
     SECStatus rv;
 
     CHECK_FORK();
+
+    crv = sftk_CheckMessageParamLengths(pParameter, ulParameterLen);
+    if (crv != CKR_OK)
+        return crv;
+    if (sftk_LenTooLarge(ulAssociatedDataLen))
+        return CKR_DATA_LEN_RANGE;
+    if (sftk_LenTooLarge(ulIntextLen))
+        return (contextType == SFTK_MESSAGE_ENCRYPT)
+                   ? CKR_DATA_LEN_RANGE
+                   : CKR_ENCRYPTED_DATA_LEN_RANGE;
 
     /* Hold a session reference across the aeadUpdate call so a racing
      * C_CloseSession / C_CloseAllSessions cannot drive the session

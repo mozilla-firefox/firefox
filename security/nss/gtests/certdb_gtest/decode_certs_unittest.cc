@@ -13,6 +13,7 @@
 #include "cert.h"
 #include "certdb.h"
 #include "certt.h"
+#include "der_cert.h"
 #include "nss_scoped_ptrs.h"
 #include "prerror.h"
 #include "prthread.h"
@@ -268,4 +269,26 @@ TEST_F(DecodeCertsTest, ConcurrentFirstDuplication) {
     ASSERT_NE(nullptr, cert->nssCertificate);
     CERT_DestroyCertificate(cert);
   }
+}
+
+TEST_F(DecodeCertsTest, NewPermCertificateReusedIssuerAndSerial) {
+  nss_test::Bytes der = nss_test::MakeTestCert("reused issuer", 1, {1});
+  nss_test::Bytes otherDER = nss_test::MakeTestCert("reused issuer", 1, {2});
+  SECItem item = {siBuffer, der.data(), static_cast<unsigned int>(der.size())};
+  SECItem otherItem = {siBuffer, otherDER.data(),
+                       static_cast<unsigned int>(otherDER.size())};
+
+  ScopedCERTCertificate cert(CERT_NewTempCertificate(
+      CERT_GetDefaultCertDB(), &item, nullptr, PR_FALSE, PR_TRUE));
+  ASSERT_TRUE(cert);
+
+  // isperm skips the initial lookup, so this reaches the store.
+  ScopedCERTCertificate other(CERT_NewTempCertificate(
+      CERT_GetDefaultCertDB(), &otherItem, nullptr, PR_TRUE, PR_TRUE));
+  EXPECT_FALSE(other);
+  EXPECT_EQ(SEC_ERROR_REUSED_ISSUER_AND_SERIAL, PORT_GetError());
+
+  ScopedCERTCertificate same(CERT_NewTempCertificate(
+      CERT_GetDefaultCertDB(), &item, nullptr, PR_TRUE, PR_TRUE));
+  EXPECT_EQ(cert.get(), same.get());
 }

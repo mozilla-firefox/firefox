@@ -421,6 +421,8 @@ tls13_ClientHandleKeyShareXtnHrr(const sslSocket *ss, TLSExtensionData *xtnData,
         return SECFailure;
     }
 
+    CONST_CAST(sslSocket, ss)->ssl3.hs.helloRetryGroup = group;
+
     /* Now delete all the key shares per [draft-ietf-tls-tls13 S 4.1.2] */
     ssl_FreeEphemeralKeyPairs(CONST_CAST(sslSocket, ss));
 

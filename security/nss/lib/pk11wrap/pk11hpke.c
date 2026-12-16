@@ -360,7 +360,6 @@ PK11_HPKE_ImportContext(const SECItem *serialized, PK11SymKey *wrapKey)
     HpkeKdfId kdf;
     HpkeAeadId aead;
     PK11SlotInfo *slot = NULL;
-    PK11SymKey *tmpKey = NULL;
     SECItem tmpItem = { siBuffer, NULL, 0 };
     SECItem emptyItem = { siBuffer, NULL, 0 };
 
@@ -431,11 +430,10 @@ PK11_HPKE_ImportContext(const SECItem *serialized, PK11SymKey *wrapKey)
         CHECK_FAIL(!cx->key);
     } else {
         CHECK_FAIL_ERR(tmpn != cx->aeadParams->Nk, SEC_ERROR_BAD_DATA);
-        tmpKey = PK11_ImportSymKey(slot, cx->aeadParams->mech,
-                                   PK11_OriginUnwrap, CKA_NSS_MESSAGE | CKA_DECRYPT,
-                                   &tmpItem, NULL);
-        CHECK_FAIL(!tmpKey);
-        cx->key = tmpKey;
+        cx->key = PK11_ImportSymKey(slot, cx->aeadParams->mech,
+                                    PK11_OriginUnwrap, CKA_NSS_MESSAGE | CKA_DECRYPT,
+                                    &tmpItem, NULL);
+        CHECK_FAIL(!cx->key);
     }
 
     /* Import exporter_secret. */
@@ -453,10 +451,9 @@ PK11_HPKE_ImportContext(const SECItem *serialized, PK11SymKey *wrapKey)
         CHECK_FAIL(!cx->exporterSecret);
     } else {
         CHECK_FAIL_ERR(tmpn != cx->kdfParams->Nh, SEC_ERROR_BAD_DATA);
-        tmpKey = PK11_ImportSymKey(slot, CKM_HKDF_DERIVE, PK11_OriginUnwrap,
-                                   CKA_DERIVE, &tmpItem, NULL);
-        CHECK_FAIL(!tmpKey);
-        cx->exporterSecret = tmpKey;
+        cx->exporterSecret = PK11_ImportSymKey(slot, CKM_HKDF_DERIVE, PK11_OriginUnwrap,
+                                               CKA_DERIVE, &tmpItem, NULL);
+        CHECK_FAIL(!cx->exporterSecret);
     }
 
     cx->aeadContext = PK11_CreateContextBySymKey(cx->aeadParams->mech,
@@ -465,7 +462,6 @@ PK11_HPKE_ImportContext(const SECItem *serialized, PK11SymKey *wrapKey)
 
 CLEANUP:
     if (rv != SECSuccess) {
-        PK11_FreeSymKey(tmpKey);
         PK11_HPKE_DestroyContext(cx, PR_TRUE);
         cx = NULL;
     }

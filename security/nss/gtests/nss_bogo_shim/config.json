@@ -140,6 +140,7 @@
         "SendSplitAlert-Sync":"NSS drops the split alert, stays mid-handshake awaiting the server, and BoGo resets the connection before NSS retransmits.",
 
         "TLS13-HelloRetryRequest-Server-DTLS-Sync*":"BoGo requires tight DTLS 1.3 handshake-record packing; NSS uses one record per message (RFC 9147 permits this).",
+        "TLS13-HelloRetryRequest-Client-*":"NSS sends a key share for the group negotiated in the original session on resumption (bug 2105433), so the resumed handshake no longer needs the HelloRetryRequest this test expects.",
         "ClientAuth-*-TLS13-DTLS-Sync*":"BoGo requires tight DTLS 1.3 handshake-record packing; NSS uses one record per message (RFC 9147 permits this).",
         "VersionNegotiation-Server*-TLS13-TLS13-DTLS":"BoGo requires tight DTLS 1.3 handshake-record packing; NSS uses one record per message (RFC 9147 permits this).",
         "VersionNegotiationExtension-TLS13-DTLS":"BoGo requires tight DTLS 1.3 handshake-record packing; NSS uses one record per message (RFC 9147 permits this).",

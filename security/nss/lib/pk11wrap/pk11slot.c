@@ -2094,7 +2094,7 @@ PK11_NeedUserInit(PK11SlotInfo *slot)
         CK_TOKEN_INFO tokenInfo = { 0 };
         if (PK11_GetTokenInfo(slot, &tokenInfo) == SECSuccess) {
             pk11_SetTokenInfo(slot, &tokenInfo);
-            return (slot->tokenInfo.flags & CKF_USER_PIN_INITIALIZED) ? PR_FALSE : PR_TRUE;
+            return (tokenInfo.flags & CKF_USER_PIN_INITIALIZED) ? PR_FALSE : PR_TRUE;
         }
     }
     return needUserInit;

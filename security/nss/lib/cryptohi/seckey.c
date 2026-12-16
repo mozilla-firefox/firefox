@@ -2094,33 +2094,30 @@ seckey_CreateSubjectPublicKeyInfo_helper(SECKEYPublicKey *pubk)
                 prepare_pqg_params_for_asn1(&pubk->u.dsa.params);
                 rv_item = SEC_ASN1EncodeItem(arena, &params, &pubk->u.dsa.params,
                                              SECKEY_PQGParamsTemplate);
-                if (rv_item != NULL) {
-                    rv = SECOID_SetAlgorithmID(arena, &spki->algorithm,
-                                               SEC_OID_ANSIX9_DSA_SIGNATURE,
-                                               &params);
-                    if (rv == SECSuccess) {
-                        /*
-                         * DER encode the public key into the subjectPublicKeyInfo.
-                         */
-                        prepare_dsa_pub_key_for_asn1(pubk);
-                        rv_item = SEC_ASN1EncodeItem(arena, &spki->subjectPublicKey,
-                                                     pubk,
-                                                     SECKEY_DSAPublicKeyTemplate);
-                        if (rv_item != NULL) {
-                            /*
-                             * The stored value is supposed to be a BIT_STRING,
-                             * so convert the length.
-                             */
-                            spki->subjectPublicKey.len <<= 3;
-                            /*
-                             * We got a good one; return it.
-                             */
-                            return spki;
-                        }
-                    }
+                if (!rv_item) {
+                    break;
                 }
-                SECITEM_FreeItem(&params, PR_FALSE);
-                break;
+                rv = SECOID_SetAlgorithmID(arena, &spki->algorithm,
+                                           SEC_OID_ANSIX9_DSA_SIGNATURE,
+                                           &params);
+                if (rv != SECSuccess) {
+                    break;
+                }
+                /*
+                 * DER encode the public key into the subjectPublicKeyInfo.
+                 */
+                prepare_dsa_pub_key_for_asn1(pubk);
+                rv_item = SEC_ASN1EncodeItem(arena, &spki->subjectPublicKey,
+                                             pubk, SECKEY_DSAPublicKeyTemplate);
+                if (!rv_item) {
+                    break;
+                }
+                /*
+                 * The stored value is supposed to be a BIT_STRING, so convert
+                 * the length.
+                 */
+                spki->subjectPublicKey.len <<= 3;
+                return spki;
             case ecKey:
                 rv = SECITEM_CopyItem(arena, &params,
                                       &pubk->u.ec.DEREncodedParams);

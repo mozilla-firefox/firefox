@@ -2024,7 +2024,7 @@ secoid_FindDynamic(const SECItem *key)
 
     NSSRWLock_LockRead(dynOidLock);
     if (dynOidHash) {
-        ret = (SECOidData *)PL_HashTableLookup(dynOidHash, key);
+        ret = (SECOidData *)PL_HashTableLookupConst(dynOidHash, key);
     }
     NSSRWLock_UnlockRead(dynOidLock);
     if (ret == NULL) {

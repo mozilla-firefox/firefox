@@ -1535,23 +1535,31 @@ PK11_DigestOp(PK11Context *context, const unsigned char *in, unsigned inLen)
         }
     }
 
-    switch (context->operation) {
-        /* also for MAC'ing */
-        case CKA_SIGN:
-            crv = PK11_GETTAB(context->slot)->C_SignUpdate(context->session, (unsigned char *)in, inLen);
-            break;
-        case CKA_VERIFY:
-            crv = PK11_GETTAB(context->slot)->C_VerifyUpdate(context->session, (unsigned char *)in, inLen);
-            break;
-        case CKA_NSS_VERIFY_SIGNATURE:
-            crv = PK11_GETTAB(context->slot)->C_VerifySignatureUpdate(context->session, (unsigned char *)in, inLen);
-            break;
-        case CKA_DIGEST:
-            crv = PK11_GETTAB(context->slot)->C_DigestUpdate(context->session, (unsigned char *)in, inLen);
-            break;
-        default:
-            crv = CKR_OPERATION_NOT_INITIALIZED;
-            break;
+    /* softoken rejects update lengths of 2^31 or more, so feed it the input
+     * in pieces no larger than that. */
+    while (inLen > 0 && crv == CKR_OK) {
+        unsigned int chunk = PR_MIN(inLen, (unsigned int)PR_INT32_MAX);
+
+        switch (context->operation) {
+            /* also for MAC'ing */
+            case CKA_SIGN:
+                crv = PK11_GETTAB(context->slot)->C_SignUpdate(context->session, (unsigned char *)in, chunk);
+                break;
+            case CKA_VERIFY:
+                crv = PK11_GETTAB(context->slot)->C_VerifyUpdate(context->session, (unsigned char *)in, chunk);
+                break;
+            case CKA_NSS_VERIFY_SIGNATURE:
+                crv = PK11_GETTAB(context->slot)->C_VerifySignatureUpdate(context->session, (unsigned char *)in, chunk);
+                break;
+            case CKA_DIGEST:
+                crv = PK11_GETTAB(context->slot)->C_DigestUpdate(context->session, (unsigned char *)in, chunk);
+                break;
+            default:
+                crv = CKR_OPERATION_NOT_INITIALIZED;
+                break;
+        }
+        in += chunk;
+        inLen -= chunk;
     }
 
     if (crv != CKR_OK) {
