@@ -5,15 +5,11 @@ $ds-width: 936px;
   --gridColumnGap: 48px;
   --gridRowGap: 24px;
 
+  display: grid;
   grid-template-columns: repeat($columns, 1fr);
   grid-column-gap: var(--gridColumnGap);
   grid-row-gap: var(--gridRowGap);
   margin: 0 auto;
-
-  // @nova-cleanup(remove-conditional): Make grid default, remove conditional
-  .nova-enabled & {
-    display: grid;
-  }
 
   @while $columns > 0 {
     .ds-column-#{$columns} {
@@ -59,24 +55,6 @@ $ds-width: 936px;
   }
 }
 
-.collapsible-section.ds-layout {
-  margin: auto;
-
-  .section-top-bar .learn-more-link {
-    // Contrast fix for users who have wallpapers set
-    @include wallpaper-contrast-fix;
-
-    a {
-      color: var(--newtab-primary-action-background);
-      font-weight: var(--font-weight-semibold);
-
-      &:is(:focus, :hover) {
-        text-decoration: none;
-      }
-    }
-  }
-}
-
 // The feed and Highlights, each grouped so the side-by-side layouts have one element
 // to place and frame (see _Grid.scss). No box otherwise. "layout" here is the page
 // layout (PageLayoutVariants.mjs), not the .ds-layout kind.
@@ -84,9 +62,7 @@ $ds-width: 936px;
   display: contents;
 }
 
-// Nova Grid Overrides
-// @nova-cleanup(remove-conditional): Remove .nova-enabled selector and display: contents wrappers
-.nova-enabled :is(.content, .content-full-width) .ds-layout:not(.discovery-stream) {
+:is(.content, .content-full-width) .ds-layout:not(.discovery-stream) {
   display: contents;
 
   > div {
@@ -94,8 +70,7 @@ $ds-width: 936px;
   }
 }
 
-// @nova-cleanup(remove-conditional): Remove .nova-enabled selector, make default behavior
-.nova-enabled :is(.content, .content-full-width) .discovery-stream.ds-layout {
+:is(.content, .content-full-width) .discovery-stream.ds-layout {
   display: contents;
   grid-column: 1 / -1;
 
@@ -113,26 +88,18 @@ $ds-width: 936px;
   }
 }
 
-// @nova-cleanup(remove-conditional): Remove .nova-enabled selector and display: contents wrapper
-.nova-enabled .content .ds-top-sites {
-  display: contents;
-}
-
-// @nova-cleanup(remove-conditional): Remove .nova-enabled selector, make default behavior
-.nova-enabled .content .top-sites {
+.content .top-sites {
   grid-column: 1 / -1;
 }
 
-// @nova-cleanup(remove-conditional): Remove .nova-enabled selector, make default behavior.
 // ds-section-wrapper is the centering grid: auto-fill with 4-column tracks
 // so that section headings and card grids share the same width and alignment.
-.nova-enabled :is(.content, .content-full-width) .ds-section-wrapper {
+:is(.content, .content-full-width) .ds-section-wrapper {
   @include nova-centering-grid(4);
 }
 
-// @nova-cleanup(remove-conditional): Remove .nova-enabled selector, make default behavior.
 // ds-card-grid-container is the centering grid: auto-fill with 4-column tracks
 // so that ds-header and ds-card-grid share the same width and alignment.
-.nova-enabled :is(.content, .content-full-width) .ds-card-grid-container {
+:is(.content, .content-full-width) .ds-card-grid-container {
   @include nova-centering-grid(4);
 }
