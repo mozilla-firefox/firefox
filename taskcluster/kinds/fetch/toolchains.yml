@@ -365,11 +365,11 @@ clang-20:
         revision: 87f0227cb60147a26a1eeb4fb06e3b505e9c7261
 
 clang-23:
-    description: clang 23.1.6 source code
+    description: clang 23.1.8 source code
     fetch:
         type: git
         repo: https://github.com/llvm/llvm-project
-        revision: 5b10d2d74929eae78912771222c9855af97496f4
+        revision: 8bd1f7f0e77138b8a5a310dd1d74e74510aa32a3
 
 clang-trunk:
     description: clang main branch source code
