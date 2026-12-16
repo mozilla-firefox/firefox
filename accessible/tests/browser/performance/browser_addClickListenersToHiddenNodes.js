@@ -3,57 +3,12 @@
 
 "use strict";
 
-const A11Y_FEATURES = [
-  "DoInitialUpdate",
-  "ProcessQueuedCacheUpdate",
-  "ContentRemovedNode",
-  "ContentRemovedAcc",
-  "PruneOrInsertSubtree",
-  "ShutdownChildrenInSubtree",
-  "ShowEvent",
-  "RecvCache",
-  "ProcessShowEvent",
-  "CoalesceEvents",
-  "CoalesceMutationEvents",
-  "ProcessHideEvent",
-  "SendCache",
-  "WillRefresh",
-  "AccessibilityServiceInit",
-  "PlatformShowHideEvent",
-];
-
 // eslint-disable-next-line no-unused-vars
-const perfMetadata = {
-  owner: "Accessibility Team",
+const perfMetadata = buildPerfMetadata({
   name: "browser_addClickListenersToHiddenNodes.js",
   description:
     "Audit a11y performance when adding click listeners to 10000 hidden nodes.",
-  options: {
-    default: {
-      extra_args: ["headless"],
-      manifest: "perftest.toml",
-      manifest_flavor: "browser-chrome",
-      perfherder: true,
-      perfherder_metrics: [
-        { name: "A11Y_TotalTime", unit: "ms", shouldAlert: true },
-        ...["parent", "content"].flatMap(process => [
-          ...A11Y_FEATURES.map(feature => ({
-            name: `A11Y_${feature}_${process}`,
-            unit: "ms",
-            shouldAlert: false,
-          })),
-          ...A11Y_FEATURES.map(feature => ({
-            name: `A11Y_${feature}_Count_${process}`,
-            unit: "iterations",
-            shouldAlert: false,
-          })),
-        ]),
-      ],
-      try_platform: ["linux", "mac", "win"],
-      verbose: true,
-    },
-  },
-};
+});
 
 addAccessibleTask(``, async function testClickListenersOnHiddenNodes(browser) {
   info("Setting up many hidden nodes");

@@ -3,62 +3,14 @@
 
 "use strict";
 
-const PERFSTATS_METRICS = [
-  "DoInitialUpdate",
-  "ProcessQueuedCacheUpdate",
-  "ContentRemovedNode",
-  "ContentRemovedAcc",
-  "PruneOrInsertSubtree",
-  "ShutdownChildrenInSubtree",
-  "ShowEvent",
-  "RecvCache",
-  "ProcessShowEvent",
-  "CoalesceEvents",
-  "CoalesceMutationEvents",
-  "ProcessHideEvent",
-  "SendCache",
-  "WillRefresh",
-  "AccessibilityServiceInit",
-  "PlatformShowHideEvent",
-];
-
 // eslint-disable-next-line no-unused-vars
-const perfMetadata = {
-  owner: "Accessibility Team",
+const perfMetadata = buildPerfMetadata({
   name: "browser_shadowHostManyChildren.js",
   description:
     "Audit a11y performance when updating a large shadow tree whose host has many unslotted children.",
-  options: {
-    default: {
-      extra_args: ["headless"],
-      manifest: "perftest.toml",
-      manifest_flavor: "browser-chrome",
-      perfherder: true,
-      perfherder_metrics: [
-        // Total time for the entire run (this probe is not process specific)
-        { name: "A11Y_TotalTime", unit: "ms", shouldAlert: true },
-        ...["parent", "content"].flatMap(process =>
-          PERFSTATS_METRICS.flatMap(metric => [
-            {
-              name: `A11Y_${metric}_${process}`,
-              unit: "ms",
-              shouldAlert: false,
-            },
-            {
-              name: `A11Y_${metric}_Count_${process}`,
-              unit: "iterations",
-              // Deterministic, and quadratic in the regression this guards.
-              shouldAlert:
-                metric == "ContentRemovedNode" && process == "content",
-            },
-          ])
-        ),
-      ],
-      try_platform: ["linux", "mac", "win"],
-      verbose: true,
-    },
-  },
-};
+  // Deterministic, and quadratic in the regression this guards.
+  alertMetrics: ["A11Y_ContentRemovedNode_Count_content"],
+});
 
 addAccessibleTask(
   `<div id="host" role="group"></div>`,
