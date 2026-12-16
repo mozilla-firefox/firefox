@@ -10,8 +10,7 @@
       http-equiv="Content-Security-Policy"
       content="default-src chrome:; script-src chrome: resource:; style-src resource: chrome:; object-src 'none'"
     />
-    <!-- The title is replaced in about-studies.js -->
-    <title>about:studies</title>
+    <title data-l10n-id="about-studies-page-title"></title>
     <link
       rel="icon"
       type="image/png"
@@ -24,17 +23,23 @@
       rel="stylesheet"
       href="chrome://nimbus/content/about-studies/about-studies.css"
     />
+    <link rel="localization" href="branding/brand.ftl" />
+    <link rel="localization" href="toolkit/about/aboutStudies.ftl" />
   </head>
   <body>
     <div class="about-studies-container main-content">
       <div class="info-box">
         <div class="info-box-content">
-          <span id="shield-studies-status-text"></span>
-          <a id="shield-studies-learn-more" href=""></a>
-          <button id="shield-studies-update-preferences">
+          <span id="status-text"></span>
+          <a
+            id="learn-more"
+            data-l10n-id="about-studies-learn-more"
+            href=""
+          ></a>
+          <button id="update-preferences">
             <div
               class="button-box"
-              id="shield-studies-update-preferences-label"
+              data-l10n-id="about-studies-update-preferences-button-label"
             ></div>
           </button>
         </div>
