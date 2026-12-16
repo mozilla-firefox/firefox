@@ -8432,14 +8432,17 @@ search_widget:
       widget_type:
         description: |
           The search widget variant the user tapped. Possible values are:
-          `search_bar`, `search_bar_actions`, `bar_compact` or `legacy`.
+          `search_bar_actions`, `bar_compact` or `legacy`. The `search_bar`
+          variant has no Google Lens button.
         type: string
     bugs:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2048722
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2080937
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2106568
     data_reviews:
       - https://phabricator.services.mozilla.com/D308320
       - https://phabricator.services.mozilla.com/D333901
+      - https://phabricator.services.mozilla.com/D353294
     data_sensitivity:
       - interaction
     notification_emails:
@@ -17933,7 +17936,9 @@ toolbar:
       extra:
         description: |
           Sub-position on the bar. Populated only for `source = url_bar` on the home and browser
-          surfaces, where it is one of: browser_start, page_start, page_end, browser_end.
+          surfaces, where it is one of: browser_start, page_start, page_end, browser_end. Not
+          populated for the buttons shown while the address bar is in edit mode:
+          search_engine_selector, clear, microphone, qr_code, lens and lens_qr.
           For the `search_engine_selected` item it instead holds the telemetry name of the chosen
           search engine: the engine name for regular engines (e.g. Google, Bing, DuckDuckGo), or one
           of the fixed values `custom`, `history`, `bookmarks`, `tabs`, or `application` for custom
@@ -17949,10 +17954,12 @@ toolbar:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=1971857
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2043252
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2075000
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2106568
     data_reviews:
       - https://phabricator.services.mozilla.com/D264134
       - https://phabricator.services.mozilla.com/D303181
       - https://phabricator.services.mozilla.com/D328944
+      - https://phabricator.services.mozilla.com/D353294
     data_sensitivity:
       - interaction
     notification_emails:
@@ -17982,35 +17989,36 @@ google_lens:
   search_completed:
     type: event
     description: |
-      Recorded when a Google Lens search runs to completion, whether a result is
-      displayed to the user or the search fails to produce one. Not recorded when
-      the search is intentionally skipped, such as in private browsing when the
-      client-side upload fails and the by-URL fallback is deliberately not used.
+      Recorded once for every Google Lens upload attempt that runs to
+      completion, in normal and private browsing, whether it produces a result
+      or fails. Retrying a failed search records another event. Not recorded
+      when the user cancels a running upload, or when a newer context menu
+      search replaces a running one.
     extra_keys:
       succeeded:
         description: |
-          Whether the Google Lens search produced a result that was shown to
-          the user.
+          Whether Google Lens returned a result to open: true only when the
+          upload request got a 2xx response that redirected to a results page.
         type: boolean
       http_status_code:
         description: |
-          The HTTP status code of the Google Lens image upload request, when
-          available. Null when no such request was made, or when the shown
-          result came from the by-URL fallback rather than the client-side
-          upload.
+          The HTTP status code of the Google Lens image upload request. Null
+          when that request got no response: the image could not be read,
+          decoded or downloaded, or the upload hit a network error or timeout.
         type: quantity
       source:
         description: |
           The upload method that initiated the Lens search: `camera` (photo
           captured with the in-app camera), `photo_picker` (image chosen from
-          the system photo picker), `context_menu` (image opened from the
-          "Open with Google Lens" image context menu item), or `unknown` if the
-          source could not be determined.
+          the system photo picker), or `context_menu` (image opened from the
+          "Open with Google Lens" image context menu item).
         type: string
     bugs:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2053250
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2106568
     data_reviews:
       - https://phabricator.services.mozilla.com/D310944
+      - https://phabricator.services.mozilla.com/D353294
     data_sensitivity:
       - interaction
     notification_emails:
