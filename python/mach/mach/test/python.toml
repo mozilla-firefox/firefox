@@ -27,6 +27,8 @@ subsuite = "mach"
 
 ["test_mach.py"]
 
+["test_resource_usage.py"]
+
 ["test_site.py"]
 
 ["test_site_activation.py"]

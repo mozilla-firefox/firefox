@@ -31,8 +31,9 @@ except Exception:
 import mozfile
 import mozpack.path as mozpath
 from mach.mixin.logging import LoggingMixin
+from mach.resource_usage import record_resource_usage, set_profile_path
 from mach.util import get_state_dir, get_virtualenv_base_dir, resource_marker
-from mozsystemmonitor.resourcemonitor import FORWARD_ENV, SystemResourceMonitor
+from mozsystemmonitor.resourcemonitor import SystemResourceMonitor
 from mozversioncontrol import (
     InvalidRepoPath,
     MissingVCSInfo,
@@ -53,7 +54,6 @@ from ..compilation.warnings import (
 )
 from ..dirutils import mkdir
 from ..serialized_logging import read_serialized_record
-from ..telemetry import get_cpu_brand
 from ..testing import install_test_files
 from ..util import (
     FileAvoidWrite,
@@ -278,12 +278,11 @@ class BuildMonitor(MozbuildObject):
         warnings_path is a path of a warnings database to use.
         """
         self._warnings_path = warnings_path
-        self.resources = SystemResourceMonitor(
-            poll_interval=0.1,
-            metadata={"CPUName": get_cpu_brand()},
-        )
-        self._resources_started = False
-        self._children_forward_path = None
+        # The monitor mach runs for the whole command, or, when there is none,
+        # one that isn't running, which records phases but no resource usage.
+        self.resources = SystemResourceMonitor.instance or SystemResourceMonitor()
+        self.start_time = None
+        self.end_time = None
 
         self.tiers = TierStatus(self.resources, metrics)
 
@@ -322,38 +321,8 @@ class BuildMonitor(MozbuildObject):
     def start(self):
         """Record the start of the build."""
         self.start_time = time.monotonic()
+        self._phases_before_start = set(self.resources.phases)
         self._finder_start_cpu = self._get_finder_cpu_usage()
-
-    def start_resource_recording(self):
-        # This should be merged into start() once bug 892342 lands.
-        self.resources.start()
-        self._resources_started = True
-
-        if self.resources.forwarding:
-            return
-
-        # Let child processes, like config.status, record markers with
-        # mach.util.resource_marker, as they do in automation where they
-        # forward them to run-task's monitor.
-        self._ensure_build_log_dir_exists()
-        self._children_forward_path = self._get_build_log_filename(
-            construct_log_filename("resource_forward", ".jsonl")
-        )
-        open(self._children_forward_path, "w").close()
-        self.resources.accept_forwarded(self._children_forward_path)
-
-        if "MOZ_AUTOMATION" in os.environ and "UPLOAD_PATH" in os.environ:
-            self._build_resources_profile_path = mozpath.join(
-                os.environ["UPLOAD_PATH"], "profile_build_resources.json"
-            )
-        else:
-            self._build_resources_profile_path = self._get_build_log_filename(
-                construct_log_filename("profile")
-            )
-        self.resources.start_streaming(self._build_resources_profile_path)
-        print(
-            f"Streaming resource usage profile to: {self._build_resources_profile_path}"
-        )
 
     def on_line(self, line):
         """Consume a line of output from the build system.
@@ -444,18 +413,8 @@ class BuildMonitor(MozbuildObject):
 
         return BuildOutputResult(warning, False, message)
 
-    def stop_resource_recording(self):
-        if self._resources_started:
-            self.resources.stop()
-
-        self._resources_started = False
-        if self._children_forward_path:
-            mozfile.remove(self._children_forward_path)
-            self._children_forward_path = None
-
     def finish(self):
         """Record the end of the build."""
-        self.stop_resource_recording()
         self.end_time = time.monotonic()
         self._finder_end_cpu = self._get_finder_cpu_usage()
         self.elapsed = self.end_time - self.start_time
@@ -468,20 +427,19 @@ class BuildMonitor(MozbuildObject):
         return mozpath.join(self.topobjdir, ".mozbuild", "build_times.json")
 
     def _write_build_times(self):
-        resources = self.resources
-        if "MOZ_AUTOMATION" not in os.environ or resources.end_time is None:
+        if "MOZ_AUTOMATION" not in os.environ or self.end_time is None:
             return
         try:
             now = time.monotonic()
             phases = {
-                name: end - start for name, (start, end) in resources.phases.items()
+                name: end - start
+                for name, (start, end) in self.resources.phases.items()
+                if name not in self._phases_before_start and start >= self.start_time
             }
-            phases["teardown"] = now - resources.stop_time
+            phases["teardown"] = now - self.end_time
             os.makedirs(os.path.dirname(self.build_times_path), exist_ok=True)
             with open(self.build_times_path, "w", encoding="utf-8", newline="\n") as fh:
-                json.dump(
-                    {"duration": now - resources.start_time, "phases": phases}, fh
-                )
+                json.dump({"duration": now - self.start_time, "phases": phases}, fh)
         except Exception as e:
             self.log(
                 logging.WARNING,
@@ -491,24 +449,7 @@ class BuildMonitor(MozbuildObject):
             )
 
     def record_usage(self):
-        if self.resources.forwarding:
-            self._write_build_times()
-            return
-        try:
-            with open(
-                self._build_resources_profile_path, "w", encoding="utf-8", newline="\n"
-            ) as fh:
-                to_write = json.dumps(
-                    self.resources.as_profile(), separators=(",", ":")
-                )
-                fh.write(to_write)
-        except Exception as e:
-            self.log(
-                logging.WARNING,
-                "build_resources_error",
-                {"msg": str(e)},
-                "Exception when writing resource usage file: {msg}",
-            )
+        self._write_build_times()
 
     def _get_finder_cpu_usage(self):
         """Obtain the CPU usage of the Finder app on OS X.
@@ -576,8 +517,9 @@ class BuildMonitor(MozbuildObject):
         if not self.have_resource_usage:
             return None, None, None
 
-        swap_in = sum(m.swap.sin for m in self.resources.measurements)
-        swap_out = sum(m.swap.sout for m in self.resources.measurements)
+        measurements = list(self.resources.range_usage(self.start_time, self.end_time))
+        swap_in = sum(m.swap.sin for m in measurements)
+        swap_out = sum(m.swap.sout for m in measurements)
 
         # The threshold of 1024 MB has been arbitrarily chosen.
         #
@@ -592,7 +534,12 @@ class BuildMonitor(MozbuildObject):
     @property
     def have_resource_usage(self):
         """Whether resource usage is available."""
-        return self.resources.start_time is not None and not self.resources.forwarding
+        return (
+            self.resources is SystemResourceMonitor.instance
+            and not self.resources.forwarding
+            and self.start_time is not None
+            and self.end_time is not None
+        )
 
     def get_resource_usage(self):
         """Produce a data structure containing the low-level resource usage information.
@@ -605,8 +552,10 @@ class BuildMonitor(MozbuildObject):
         if not self.have_resource_usage:
             return None
 
-        cpu_percent = self.resources.aggregate_cpu_percent(phase=None, per_cpu=False)
-        io = self.resources.aggregate_io(phase=None)
+        cpu_percent = self.resources.aggregate_cpu_percent(
+            start=self.start_time, end=self.end_time, per_cpu=False
+        )
+        io = self.resources.aggregate_io(start=self.start_time, end=self.end_time)
 
         return dict(
             cpu_percent=cpu_percent,
@@ -846,14 +795,6 @@ class BuildOutputManager(OutputManager):
             return False
         path = path[len(self.monitor.topsrcdir) + 1 :]
         return path.startswith(self._third_party_dirs)
-
-    def __exit__(self, exc_type, exc_value, traceback):
-        OutputManager.__exit__(self, exc_type, exc_value, traceback)
-
-        # Ensure the resource monitor is stopped because leaving it running
-        # could result in the process hanging on exit because the resource
-        # collection child process hasn't been told to stop.
-        self.monitor.stop_resource_recording()
 
     def _refresh_with_lock(self):
         self.refresh()
@@ -1434,31 +1375,44 @@ class BuildDriver(MozbuildObject):
     ):
         self._ensure_build_log_dir_exists()
         warnings_path = self._get_build_log_filename(construct_log_filename("warnings"))
-        monitor = self._spawn(BuildMonitor)
-        monitor.init(warnings_path, self.log_manager.terminal, metrics)
-        status = self._build(
-            monitor,
-            metrics,
-            what,
-            jobs,
-            job_size,
-            directory,
-            verbose,
-            keep_going,
-            mach_context,
-            append_env,
-            allow_subdirectory_build,
-            no_completion_messages,
-        )
+        with record_resource_usage(self, "build"):
+            # On automation, only keep the profile of a plain `mach build` next to
+            # the build artifacts.
+            if (
+                "MOZ_AUTOMATION" in os.environ
+                and "UPLOAD_PATH" in os.environ
+                and not what
+            ):
+                set_profile_path(
+                    mozpath.join(
+                        os.environ["UPLOAD_PATH"], "profile_build_resources.json"
+                    )
+                )
+            monitor = self._spawn(BuildMonitor)
+            monitor.init(warnings_path, self.log_manager.terminal, metrics)
+            status = self._build(
+                monitor,
+                metrics,
+                what,
+                jobs,
+                job_size,
+                directory,
+                verbose,
+                keep_going,
+                mach_context,
+                append_env,
+                allow_subdirectory_build,
+                no_completion_messages,
+            )
 
-        record_usage = True
+            record_usage = True
 
-        # On automation, only record usage for plain `mach build`
-        if "MOZ_AUTOMATION" in os.environ and what:
-            record_usage = False
+            # On automation, only record usage for plain `mach build`
+            if "MOZ_AUTOMATION" in os.environ and what:
+                record_usage = False
 
-        if record_usage:
-            monitor.record_usage()
+            if record_usage:
+                monitor.record_usage()
 
         return status
 
@@ -1507,10 +1461,7 @@ class BuildDriver(MozbuildObject):
                 if directory.startswith("/"):
                     directory = directory[1:]
 
-            monitor.start_resource_recording()
             monitor.tiers.begin_setup()
-            if forward_path := monitor.resources.children_forward_path:
-                append_env = {**(append_env or {}), FORWARD_ENV: forward_path}
 
             try:
                 with resource_marker("BuildSetup", "check clobber"):
