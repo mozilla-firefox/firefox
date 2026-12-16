@@ -125,7 +125,7 @@ class MachRegistrar:
 
         end_time = time.monotonic()
 
-        if profile_command:
+        if profile is not None:
             profile.disable()
             profile_file = (
                 Path(context.topdir) / f"mach_profile_{handler.name}.cProfile"

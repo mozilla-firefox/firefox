@@ -106,7 +106,7 @@ def format_level(level, terminal=None):
         s, color = levels[level]
     except KeyError:
         raise ValueError(f"unsupported log level: {level}")
-    if s is None:
+    if s is None or color is None:
         return ""
     colorfunc = getattr(terminal, color) if terminal else lambda x: x
     return colorfunc(s) + " "
@@ -464,7 +464,7 @@ class LoggingManager:
             if not isinstance(logger, logging.Logger):
                 continue
 
-            if terminal:
+            if terminal and self.terminal_handler is not None:
                 logger.removeHandler(self.terminal_handler)
 
             if file:

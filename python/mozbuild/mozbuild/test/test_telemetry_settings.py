@@ -3,6 +3,7 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 import os
+from pathlib import Path
 from unittest import mock
 from unittest.mock import Mock
 
@@ -141,7 +142,7 @@ def _initialize_telemetry(settings, is_employee, contributor_prompt_response=Non
     ), mock.patch("mach.config.ConfigSettings"), mock.patch(
         "mach.telemetry.record_is_employee_telemetry_setting"
     ):
-        initialize_telemetry_setting(settings, "")
+        initialize_telemetry_setting(settings, Path(""))
         return prompt_mock.call_count == 1
 
 
@@ -189,7 +190,7 @@ def test_initialize_when_request_error_falls_back_to_vcs(settings, monkeypatch):
     ) as prompt_mock, mock.patch(
         "mach.telemetry.record_telemetry_settings"
     ) as record_mock:
-        initialize_telemetry_setting(settings, "")
+        initialize_telemetry_setting(settings, Path(""))
         assert prompt_mock.call_count == 0
         assert record_mock.call_count == 1
         args, kwargs = record_mock.call_args

@@ -425,7 +425,7 @@ class DetermineCommandVenvAction(argparse.Action):
             )
 
             command = suggested_command
-            command_reference = MACH_COMMANDS.get(command)
+            command_reference = MACH_COMMANDS[command]
 
         setattr(namespace, "command_name", command)
 

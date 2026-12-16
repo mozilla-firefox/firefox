@@ -383,7 +383,8 @@ To see more help for a specific command, run:
         if self._telemetry_future is not None:
             import threading
 
-            context._telemetry_init_done = threading.Event()
+            telemetry_init_done = threading.Event()
+            context._telemetry_init_done = telemetry_init_done
             context._telemetry_init_error = None
 
             def _finish_telemetry_init(future):
@@ -395,7 +396,7 @@ To see more help for a specific command, run:
                 except Exception as e:
                     context._telemetry_init_error = e
                 finally:
-                    context._telemetry_init_done.set()
+                    telemetry_init_done.set()
 
             self._telemetry_future.add_done_callback(_finish_telemetry_init)
 

@@ -2,9 +2,22 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Optional
+
+if TYPE_CHECKING:
+    import argparse
+    import threading
+
 
 class CommandContext:
     """Holds run-time state so it can easily be passed to command providers."""
+
+    global_parser: argparse.ArgumentParser
+    _telemetry_init_done: Optional[threading.Event]
+    _telemetry_init_error: Optional[Exception]
+    _telemetry_start_time_ns: Optional[int]
 
     def __init__(
         self, cwd: str, settings=None, log_manager=None, commands=None, **kwargs

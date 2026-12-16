@@ -338,14 +338,11 @@ def prompt_telemetry_message_contributor():
             return choice == "y"
 
 
-def initialize_telemetry_setting(settings, topsrcdir: str):
+def initialize_telemetry_setting(settings, topsrcdir: Path):
     """Enables telemetry for employees or prompts the user."""
     # If the user doesn't care about telemetry for this invocation, then
     # don't make requests to Bugzilla and/or prompt for whether the
     # user wants to opt-in.
-
-    if topsrcdir is not None:
-        topsrcdir = Path(topsrcdir)
 
     if os.environ.get("DISABLE_TELEMETRY") == "1":
         return

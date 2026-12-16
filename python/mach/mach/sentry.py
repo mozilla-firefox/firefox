@@ -85,6 +85,7 @@ def _process_event(sentry_event, topsrcdir: Path):
         # not worth sending
         return
 
+    assert _is_unmodified_mach_core_thread is not None
     _is_unmodified_mach_core_thread.join()
     if not _is_unmodified_mach_core_result:
         return
