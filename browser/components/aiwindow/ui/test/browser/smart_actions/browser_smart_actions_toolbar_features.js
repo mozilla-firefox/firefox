@@ -4,7 +4,11 @@
 "use strict";
 
 describe("Smart actions toolbar suggested features", () => {
-  const page = useToolbarWindow();
+  const FEATURES_PROMPT =
+    "{#can_watch}watch{/can_watch} {#can_smart_page}smart_page{/can_smart_page}{#local_actions}\n{local_actions}{/local_actions}";
+  const page = useFeaturesWindow();
+  const sandbox = useSandbox();
+  usePrefs([customPrompt(FEATURES_PROMPT)]);
 
   describe("with a prompt reading the page's metadata", () => {
     usePrefs([customPrompt("Declares:\n{page_metadata}")]);
@@ -56,4 +60,197 @@ describe("Smart actions toolbar suggested features", () => {
       Assert.equal(content, "Declares:\n", "Leaves the block out whole");
     });
   });
+
+  it("tells the model it can suggest watching and Smart Pages", async () => {
+    await loadInTab(page.tab, newPageUrl());
+
+    const content = await askModel(page, []);
+
+    Assert.equal(content, "watch smart_page", "Offers both features");
+  });
+
+  it("watches for what the model suggests", async () => {
+    const showCreateForm = sandbox.stub(MonitorPanel, "showCreateForm");
+    await loadInTab(page.tab, newPageUrl());
+    await askModel(page, [
+      {
+        type: "watch",
+        label: "Watch for new chapters",
+        detail: "A new chapter is posted",
+      },
+    ]);
+
+    clickSuggestion(page.win, "Watch for new chapters");
+
+    Assert.deepEqual(
+      showCreateForm.firstCall?.args,
+      [page.win, { condition: "A new chapter is posted" }],
+      "Fills in the condition the model wrote"
+    );
+  });
+
+  it("makes the Smart Page the model suggests from this page", async () => {
+    const createAITab = sandbox.stub(AIWindow, "createAITab").resolves();
+    const url = newPageUrl();
+    await loadInTab(page.tab, url);
+    await askModel(page, [
+      { type: "smart_page", label: "Make a packing list" },
+    ]);
+
+    clickSuggestion(page.win, "Make a packing list");
+
+    await TestUtils.waitForCondition(
+      () => createAITab.calledOnce,
+      "Waiting for the Smart Page"
+    );
+    Assert.deepEqual(
+      createAITab.firstCall.args,
+      [page.win, [url], "toolbar", "Make a packing list"],
+      "Makes a Smart Page from this page, focused on the label"
+    );
+  });
+
+  it("allows a different watch alongside a local one", async () => {
+    await loadInTab(page.tab, kindUrl("live"));
+    await waitForLocalActions(page.win, ["smart-actions-watch-live"]);
+
+    const content = await askModel(page, [
+      { type: "watch", label: "Watch for a sale", detail: "It goes on sale" },
+      { type: "chat", label: "Is it worth it?" },
+    ]);
+
+    Assert.stringContains(
+      content,
+      "watch smart_page",
+      "Still offers both types"
+    );
+    Assert.stringContains(
+      content,
+      "Watch for updates",
+      "Includes the local watch label"
+    );
+    Assert.deepEqual(
+      suggestionLabels(page.win),
+      ["Watch for a sale", "Is it worth it?"],
+      "Keeps the model's suggestions"
+    );
+  });
+
+  describe("with a prompt offering jumps", () => {
+    usePrefs([
+      customPrompt(
+        "{local_actions}\nText:{#page_text} {page_text|50}{/page_text}"
+      ),
+      ["browser.smartwindow.actionsToolbar.actionCount", 4],
+      ["browser.smartwindow.actionsToolbar.skipPlaceholders", ""],
+    ]);
+
+    it("sends local labels and allows other tasks of the same types", async () => {
+      await loadInTab(page.tab, kindUrl("recipe"));
+      await waitForLocalActions(page.win, [
+        "smart-actions-smart-page-recipe",
+        "smart-actions-jump-recipe",
+      ]);
+
+      const content = await askModel(page, [
+        { type: "smart_page", label: "Make a shopping list" },
+        {
+          type: "jump",
+          label: "Jump to the beans",
+          detail: "2 cups dried pinto beans",
+        },
+      ]);
+
+      Assert.stringContains(
+        content,
+        "Make a recipe",
+        "Includes the local Smart Page"
+      );
+      Assert.stringContains(
+        content,
+        "Jump to the recipe",
+        "Includes the local jump"
+      );
+      Assert.deepEqual(
+        suggestionLabels(page.win),
+        ["Make a shopping list", "Jump to the beans"],
+        "Keeps both complementary suggestions"
+      );
+    });
+  });
+
+  describe("with a prompt asking for a number of actions", () => {
+    usePrefs([customPrompt("Suggest {n}")]);
+
+    it("asks the model only for what fits beside the local actions", async () => {
+      await loadInTab(page.tab, kindUrl("recipe"));
+      await waitForLocalActions(page.win, [
+        "smart-actions-smart-page-recipe",
+        "smart-actions-jump-recipe",
+      ]);
+
+      const content = await askModel(page, [
+        { type: "chat", label: "Make it vegan" },
+        { type: "chat", label: "Can I freeze it?" },
+      ]);
+
+      Assert.equal(content, "Suggest 1", "Asks for the one action left");
+      Assert.deepEqual(
+        suggestionLabels(page.win),
+        ["Make it vegan"],
+        "Shows only what fits within the action count"
+      );
+    });
+  });
+
+  describe("with Smart Pages off", () => {
+    usePrefs([["browser.smartwindow.aitab.enabled", false]]);
+
+    it("doesn't suggest Smart Pages when they are off", async () => {
+      await loadInTab(page.tab, newPageUrl());
+
+      const content = await askModel(page, [
+        { type: "smart_page", label: "Make a packing list" },
+        { type: "chat", label: "What is this?" },
+      ]);
+
+      Assert.equal(content, "watch ", "Doesn't offer Smart Pages");
+      Assert.deepEqual(
+        suggestionLabels(page.win),
+        ["What is this?"],
+        "Drops the model's Smart Page suggestion"
+      );
+    });
+  });
 });
+
+/**
+ * Asks for suggestions and answers with these actions.
+ *
+ * @param {AIWindowTestPage} page
+ * @param {object[]} actions
+ * @returns {Promise<string>} The prompt the model got.
+ */
+async function askModel(page, actions) {
+  const { content, respond } = await askForSuggestions(page);
+  respond(JSON.stringify({ actions }));
+  await waitForToolbar(
+    page.win,
+    () =>
+      !page.win.document.querySelector(
+        `#${TOOLBAR_ID} [data-l10n-id="smart-actions-suggest-loading"]`
+      ),
+    "Waiting for the answer"
+  );
+  return content;
+}
+
+/**
+ * @param {ChromeWindow} win
+ * @param {string} label - Which suggestion's button to click.
+ */
+function clickSuggestion(win, label) {
+  suggestionButtons(win)
+    .find(button => button.label == label)
+    .click();
+}

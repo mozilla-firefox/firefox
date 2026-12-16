@@ -10,6 +10,7 @@ import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
 import { readStructuredMetadata } from "moz-src:///browser/components/aiwindow/ui/modules/SmartActionsPageInfo.sys.mjs";
 
 /**
+ * @import { PageInfo } from "moz-src:///browser/components/aiwindow/ui/modules/SmartActionsPageInfo.sys.mjs"
  * @import { StructuredMetadata } from "moz-src:///toolkit/components/pageextractor/PageExtractor.d.ts"
  */
 
@@ -38,6 +39,8 @@ const lazy = XPCOMUtils.declareLazy({
   getLocalIsoTime:
     "moz-src:///browser/components/aiwindow/models/ChatUtils.sys.mjs",
   JsonSchema: "resource://gre/modules/JsonSchema.sys.mjs",
+  KINDS:
+    "moz-src:///browser/components/aiwindow/ui/modules/SmartActionsKinds.sys.mjs",
   makeJSONSchemaBlob:
     "moz-src:///browser/components/aiwindow/models/Utils.sys.mjs",
   MODEL_FEATURES: "moz-src:///browser/components/aiwindow/models/Utils.sys.mjs",
@@ -135,21 +138,24 @@ function shortened(value) {
 
 /**
  * @param {StructuredMetadata} metadata
+ * @param {string[]} [first] - Types of the item the page is about, sent first.
  * @returns {string[]} A line for each item and meta tag worth sending, the
  *   page's own items first, so one large block can't crowd out the rest.
  */
-function metadataLines(metadata) {
+function metadataLines(metadata, first = []) {
   const items = metadata.jsonLd
     .flat()
     .flatMap(block => [block?.["@graph"] ?? block].flat())
     .filter(item => item && typeof item == "object");
-  const aboutSite = item =>
-    [item["@type"]].flat().every(type => SITE_TYPES.has(type));
+  const types = item => [item["@type"]].flat();
+  const aboutSite = item => types(item).every(type => SITE_TYPES.has(type));
+  const main = item => types(item).some(type => first.includes(type));
   const seen = new Set([metadata.title]);
   return [
     ...[
-      ...items.filter(item => !aboutSite(item)),
-      ...items.filter(aboutSite),
+      ...items.filter(main),
+      ...items.filter(item => !main(item) && !aboutSite(item)),
+      ...items.filter(item => !main(item) && aboutSite(item)),
     ].map(item => JSON.stringify(shortened(item))),
     // One line each, so a value can't pass for another entry.
     ...metadata.metaTags
@@ -171,7 +177,9 @@ function metadataLines(metadata) {
  *   (
  *     tab: MozTabbrowserTab,
  *     limit: number | undefined,
- *     readPage: (sufficientLength?: number) => Promise<?object>
+ *     readPage: (sufficientLength?: number) => Promise<?object>,
+ *     metadata?: ?StructuredMetadata,
+ *     info?: ?PageInfo
  *   ) => string | number | Promise<string>
  * >}
  */
@@ -190,14 +198,17 @@ const PROMPT_VALUES = {
     }
     return [...anchors].slice(0, limit).join("\n");
   },
-  page_metadata: async (tab, limit) => {
-    const metadata = await readStructuredMetadata(tab.linkedBrowser);
+  page_metadata: async (tab, limit, _readPage, read, info) => {
+    const metadata = read ?? (await readStructuredMetadata(tab.linkedBrowser));
     if (!metadata) {
       return "";
     }
     const lines = [];
     let length = 0;
-    for (const entry of metadataLines(metadata)) {
+    for (const entry of metadataLines(
+      metadata,
+      lazy.KINDS[info?.kind]?.types
+    )) {
       // Whole entries only, so the model never gets half of one.
       if (length + entry.length <= (limit ?? Infinity)) {
         lines.push(entry);
@@ -206,6 +217,17 @@ const PROMPT_VALUES = {
     }
     return lines.join("\n");
   },
+  // What the page's local actions read from it, one fact a line.
+  page_facts: (_tab, _limit, _readPage, _metadata, info) =>
+    info?.kind
+      ? Object.entries(info)
+          .filter(([key, value]) => key != "steps" && value != null)
+          .map(
+            ([key, value]) =>
+              `${key}: ${typeof value == "string" && key != "kind" ? lazy.sanitizeUntrustedContent(value) : value}`
+          )
+          .join("\n")
+      : "",
   title: tab => lazy.sanitizeUntrustedContent(tab.label),
   url: tab => tab.linkedBrowser.currentURI.specIgnoringRef,
   open_tabs: (tab, limit) =>
@@ -230,14 +252,22 @@ const PROMPT_VALUES = {
  *
  * @param {MozTabbrowserTab} tab - The tab the page is in, read throughout
  *   even if another is selected meanwhile.
- * @param {string} prompt - The template, with placeholders PROMPT_VALUES
+ * @param {object} options
+ * @param {number} options.count - How many to ask for, as {n}.
+ * @param {() => Promise<string[]>} options.getLocalLabels - Labels of the page's buttons.
+ * @param {?StructuredMetadata} [options.metadata] - The page's metadata if
+ *   it was just read, so it isn't read again.
+ * @param {?PageInfo} [options.pageInfo] - What the page declares it is.
+ * @param {string} options.prompt - The template, with placeholders PROMPT_VALUES
  *   reads.
- * @param {string[]} types - Types the model can suggest.
- * @param {number} count - How many to ask for, as {n}.
- * @param {AbortSignal} signal
+ * @param {AbortSignal} options.signal
+ * @param {string[]} options.types - Types the model can suggest.
  * @returns {Promise<Suggestion[]>}
  */
-export async function generateFromPrompt(tab, prompt, types, count, signal) {
+export async function generateFromPrompt(
+  tab,
+  { count, getLocalLabels, metadata, pageInfo, prompt, signal, types }
+) {
   // Limit of each placeholder the prompt uses, if it has one.
   const used = new Map();
   const template = prompt.replace(
@@ -260,13 +290,25 @@ export async function generateFromPrompt(tab, prompt, types, count, signal) {
   const values = { n: count };
   for (const [key, read] of Object.entries(PROMPT_VALUES)) {
     if (used.has(key)) {
-      values[key] = await read(tab, used.get(key), readPage);
+      values[key] = await read(
+        tab,
+        used.get(key),
+        readPage,
+        metadata,
+        pageInfo
+      );
     }
   }
   // A jump needs a section link or the page text to say where it goes.
   const allowed = types.filter(
     type => type != "jump" || values.page_anchors || values.page_text
   );
+  if (used.has("local_actions")) {
+    const labels = await getLocalLabels();
+    values.local_actions = labels
+      .map(label => `- ${lazy.sanitizeUntrustedContent(label)}`)
+      .join("\n");
+  }
   for (const type of allowed) {
     values[`can_${type}`] = true;
   }
