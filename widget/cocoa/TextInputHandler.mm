@@ -3494,8 +3494,8 @@ nsresult IMEInputHandler::NotifyIME(TextEventDispatcher* aTextEventDispatcher,
 
 NS_IMETHODIMP_(IMENotificationRequests)
 IMEInputHandler::GetIMENotificationRequests() {
-  // FIXME: Request IMENotificationRequest::LayoutChange
-  return {IMENotificationRequest::TextChange};
+  return {IMENotificationRequest::TextChange,
+          IMENotificationRequest::LayoutChange};
 }
 
 NS_IMETHODIMP_(void)
