@@ -261,9 +261,12 @@ main.newtab-main {
 // applying once the names merge, and the toolkit theme tests
 // (browser_ext_themes_ntp_colors{,_perwindow}.js) select on .nova-outer-wrapper.
 .nova-outer-wrapper {
+  --nova-outer-wrapper-padding-block-start: var(--space-xlarge);
+  --nova-outer-wrapper-padding-block-end: 0px;
+
   color: var(--newtab-text-primary-color);
   min-height: 100vh;
-  padding-block-start: var(--space-xlarge);
+  padding-block: var(--nova-outer-wrapper-padding-block-start) var(--nova-outer-wrapper-padding-block-end);
 
   // The attribution is positioned against #root, so the page needs clear space
   // at the bottom for it. Classic gets that from .outer-wrapper's all-round
@@ -274,7 +277,7 @@ main.newtab-main {
   // block-end padding at least this large. If that merge is deferred to its own
   // bug, leave this block alone.
   &:has(.wallpaper-attribution) {
-    padding-block-end: calc(var(--space-large) + var(--space-xxlarge));
+    --nova-outer-wrapper-padding-block-end: calc(var(--space-large) + var(--space-xxlarge));
   }
 }
 

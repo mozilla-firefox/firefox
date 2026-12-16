@@ -401,6 +401,38 @@
   grid-row: 1 / span 2;
 }
 
+// The leading and trailing row pairs shrink only against a definite height,
+// and equally, so the content stays centered once it runs out of room.
+.nova-enabled.container.logo-in-content:not(.top-sites-only) {
+  grid-template-rows:
+    repeat(2, minmax(0, var(--row-height)))
+    auto auto auto
+    repeat(2, minmax(0, var(--row-height)))
+    1fr;
+  align-content: start;
+  // Runs over .nova-outer-wrapper's padding-block-end, which the credit below
+  // fills itself.
+  // stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens
+  height: calc(100vh - var(--nova-outer-wrapper-padding-block-start));
+  // stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens
+  margin-block-end: calc(-1 * var(--nova-outer-wrapper-padding-block-end));
+
+  // In the trailing rows, so the credit follows the content once it overflows
+  // rather than staying pinned to #root's bottom edge over the cards. Sized
+  // like the padding-block-end strip it used to sit in.
+  .wallpaper-attribution {
+    position: static;
+    grid-row: 6 / -1;
+    grid-column: 1 / -1;
+    align-self: end;
+    justify-self: start;
+    align-content: end;
+    // stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens
+    block-size: var(--nova-outer-wrapper-padding-block-end);
+    padding-block-end: var(--space-large);
+  }
+}
+
 .nova-enabled.logo-in-content .content {
   grid-row: 3 / span 2;
 }
@@ -408,6 +440,13 @@
 .nova-enabled.container.top-sites-only {
   align-content: center;
   min-height: 75vh;
+}
+
+// Same shrinking leading rows as above, against this layout's own 75vh.
+.nova-enabled.container.logo-in-content.top-sites-only {
+  grid-template-rows: repeat(2, minmax(0, var(--row-height)));
+  align-content: safe center;
+  height: 75vh;
 }
 
 // The layout-*-column wrappers are display: contents outside side-by-side, so their
