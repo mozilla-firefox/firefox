@@ -6,6 +6,7 @@ package org.mozilla.fenix.settings.logins.ui
 
 import androidx.annotation.StringRes
 import mozilla.components.lib.state.State
+import org.mozilla.fenix.R
 
 /**
  * Represents the state of the Logins list screen and its various subscreens.
@@ -150,7 +151,9 @@ internal sealed class LoginsSnackbarState(@get:StringRes open val messageResId: 
     data object None : LoginsSnackbarState()
 
     /** Import finished successfully */
-    data object ImportSucceeded : LoginsSnackbarState()
+    data class ImportSucceeded(
+        @get:StringRes override val messageResId: Int = R.string.passwords_import_snackbar_success
+    ) : LoginsSnackbarState()
 
     /** Import finished with an error */
     data class ImportFailed(@get:StringRes override val messageResId: Int) : LoginsSnackbarState()
