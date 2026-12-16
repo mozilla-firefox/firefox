@@ -24,7 +24,7 @@ div#target {
 }
 
 span#decoration {
-  margin-inline-start: 0.333em;
+  margin-left: 0.333em;
 }
 
 body.reference div span#decoration {
@@ -44,9 +44,9 @@ span#rightspacer {
 }
 
 span#leftspacer {
-  inset-inline-start: 0.333em;
+  left: 0.333em;
 }
 
 span#rightspacer {
-  inset-inline-end: 0;
+  right: 0;
 }

@@ -125,7 +125,7 @@ legend {
 }
 .form-container {
   margin: auto;
-  padding-inline-end: 10px;
+  padding-right: 10px;
 }
 
 .form-container div {
@@ -142,7 +142,7 @@ legend {
 .form-container textarea {
   width: 100%;
   padding: 8px;
-  margin-inline-start: 10px;
+  margin-left: 10px;
   border: 1px solid #ccc;
   border-radius: var(--border-radius-small);
 }
@@ -185,8 +185,6 @@ legend {
   position: absolute;
   z-index: 1;
   bottom: 125%;
-  /* Physical properties are necessary when used with translateX() */
-  /* stylelint-disable-next-line csstools/use-logical */
   left: 50%;
   transform: translateX(-50%);
   opacity: 0;
@@ -204,8 +202,6 @@ legend {
   content: "";
   position: absolute;
   top: 100%;
-  /* Physical properties are necessary when used with translateX() */
-  /* stylelint-disable-next-line csstools/use-logical */
   left: 50%;
   transform: translateX(-50%);
   border-width: 5px;
@@ -229,7 +225,7 @@ legend {
   background-color: #4caf50;
   text-align: center;
   color: white;
-  padding-inline-start: 5px;
+  padding-left: 5px;
   line-height: 20px;
   border-radius: 5px;
 }

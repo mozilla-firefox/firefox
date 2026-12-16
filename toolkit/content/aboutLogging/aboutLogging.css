@@ -40,7 +40,7 @@
   transition:
     opacity 0.5s,
     visibility 0.5s;
-  margin-inline-start: auto;
+  margin-left: auto;
   &.show {
     visibility: visible;
     opacity: 1;
