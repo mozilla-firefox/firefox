@@ -87,13 +87,13 @@ static StyleAlignFlags ConvertLegacyStyleToAlignItems(
     case StyleBoxAlign::Stretch:
       return StyleAlignFlags::STRETCH;
     case StyleBoxAlign::Start:
-      return StyleAlignFlags::FLEX_START;
+      return StyleAlignFlags::FLOW_START;
     case StyleBoxAlign::Center:
       return StyleAlignFlags::CENTER;
     case StyleBoxAlign::Baseline:
       return StyleAlignFlags::BASELINE;
     case StyleBoxAlign::End:
-      return StyleAlignFlags::FLEX_END;
+      return StyleAlignFlags::FLOW_END;
   }
 
   MOZ_ASSERT_UNREACHABLE("Unrecognized mBoxAlign enum value");
@@ -108,18 +108,18 @@ static StyleContentDistribution ConvertLegacyStyleToJustifyContent(
   // -[moz|webkit]-box-pack corresponds to modern "justify-content"
   switch (aStyleXUL->mBoxPack) {
     case StyleBoxPack::Start:
-      return {StyleAlignFlags::FLEX_START};
+      return {StyleAlignFlags::FLOW_START};
     case StyleBoxPack::Center:
       return {StyleAlignFlags::CENTER};
     case StyleBoxPack::End:
-      return {StyleAlignFlags::FLEX_END};
+      return {StyleAlignFlags::FLOW_END};
     case StyleBoxPack::Justify:
       return {StyleAlignFlags::SPACE_BETWEEN};
   }
 
   MOZ_ASSERT_UNREACHABLE("Unrecognized mBoxPack enum value");
   // Fall back to default value of "justify-content" property:
-  return {StyleAlignFlags::FLEX_START};
+  return {StyleAlignFlags::FLOW_START};
 }
 
 // Check if the size is auto or it is a keyword in the block axis.
@@ -1259,7 +1259,7 @@ static mozilla::StyleAlignFlags SimplifyAlignOrJustifyContentForOneItem(
     // as 'flex-start' (ignoring the specified fallback alignment, if any)."
     // https://drafts.csswg.org/css-align-3/#distribution-flex
     // So, we just directly return 'flex-start', & ignore explicit fallback..
-    return StyleAlignFlags::FLEX_START;
+    return StyleAlignFlags::FLOW_START;
   }
 
   // TODO: Check for an explicit fallback value (and if it's present, use it)
@@ -1269,7 +1269,7 @@ static mozilla::StyleAlignFlags SimplifyAlignOrJustifyContentForOneItem(
   // space-{between,around,evenly} (since those values only make sense with
   // multiple alignment subjects), and otherwise just use the specified value:
   if (specified == StyleAlignFlags::SPACE_BETWEEN) {
-    return StyleAlignFlags::FLEX_START;
+    return StyleAlignFlags::FLOW_START;
   }
   if (specified == StyleAlignFlags::SPACE_AROUND ||
       specified == StyleAlignFlags::SPACE_EVENLY) {
@@ -1353,13 +1353,13 @@ StyleAlignFlags nsFlexContainerFrame::CSSAlignmentForAbsPosChild(
 
   if (alignment == StyleAlignFlags::STRETCH) {
     // The default fallback alignment for 'stretch' is 'flex-start'.
-    alignment = StyleAlignFlags::FLEX_START;
+    alignment = StyleAlignFlags::FLOW_START;
   }
 
   // Resolve flex-start, flex-end, auto, left, right, baseline, last baseline;
-  if (alignment == StyleAlignFlags::FLEX_START) {
+  if (alignment == StyleAlignFlags::FLOW_START) {
     alignment = isAxisReversed ? StyleAlignFlags::END : StyleAlignFlags::START;
-  } else if (alignment == StyleAlignFlags::FLEX_END) {
+  } else if (alignment == StyleAlignFlags::FLOW_END) {
     alignment = isAxisReversed ? StyleAlignFlags::START : StyleAlignFlags::END;
   } else if (alignment == StyleAlignFlags::LEFT ||
              alignment == StyleAlignFlags::RIGHT) {
@@ -1373,8 +1373,8 @@ StyleAlignFlags nsFlexContainerFrame::CSSAlignmentForAbsPosChild(
 
   MOZ_ASSERT(alignment != StyleAlignFlags::STRETCH,
              "We should've converted 'stretch' to the fallback alignment!");
-  MOZ_ASSERT(alignment != StyleAlignFlags::FLEX_START &&
-                 alignment != StyleAlignFlags::FLEX_END,
+  MOZ_ASSERT(alignment != StyleAlignFlags::FLOW_START &&
+                 alignment != StyleAlignFlags::FLOW_END,
              "AbsoluteContainingBlock doesn't know how to handle "
              "flex-relative axis for flex containers!");
 
@@ -2367,7 +2367,7 @@ FlexItem::FlexItem(nsIFrame* aChildFrame, nscoord aCrossSize,
       // just share container's WM for simplicity:
       mIsFrozen(true),
       mIsStrut(true),  // (this is the constructor for making struts, after all)
-      mAlignSelf(StyleAlignFlags::FLEX_START) {
+      mAlignSelf(StyleAlignFlags::FLOW_START) {
   MOZ_ASSERT(mFrame, "expecting a non-null child frame");
   MOZ_ASSERT(mFrame->StyleVisibility()->IsCollapse(),
              "Should only make struts for children with 'visibility:collapse'");
@@ -3574,7 +3574,7 @@ MainAxisPositionTracker::MainAxisPositionTracker(
   // https://drafts.csswg.org/css-align-3/#propdef-justify-content
   if (mJustifyContent.primary == StyleAlignFlags::NORMAL ||
       mJustifyContent.primary == StyleAlignFlags::STRETCH) {
-    mJustifyContent.primary = StyleAlignFlags::FLEX_START;
+    mJustifyContent.primary = StyleAlignFlags::FLOW_START;
   }
 
   // mPackingSpaceRemaining is initialized to the container's main size.  Now
@@ -3600,7 +3600,7 @@ MainAxisPositionTracker::MainAxisPositionTracker(
       // ...here, but for now let's not do that since it causes overflow to be
       // inadvertently clipped in situations with a reversed main axis!
       // See https://github.com/w3c/csswg-drafts/issues/11937
-      mJustifyContent.primary = StyleAlignFlags::FLEX_START;
+      mJustifyContent.primary = StyleAlignFlags::FLOW_START;
     } else if (mJustifyContent.primary == StyleAlignFlags::SPACE_AROUND ||
                mJustifyContent.primary == StyleAlignFlags::SPACE_EVENLY) {
       justifyContentFlags = StyleAlignFlags::SAFE;
@@ -3628,21 +3628,21 @@ MainAxisPositionTracker::MainAxisPositionTracker(
   // Map 'start'/'end' to 'flex-start'/'flex-end'.
   if (mJustifyContent.primary == StyleAlignFlags::START) {
     mJustifyContent.primary = aAxisTracker.IsMainAxisReversed()
-                                  ? StyleAlignFlags::FLEX_END
-                                  : StyleAlignFlags::FLEX_START;
+                                  ? StyleAlignFlags::FLOW_END
+                                  : StyleAlignFlags::FLOW_START;
   } else if (mJustifyContent.primary == StyleAlignFlags::END) {
     mJustifyContent.primary = aAxisTracker.IsMainAxisReversed()
-                                  ? StyleAlignFlags::FLEX_START
-                                  : StyleAlignFlags::FLEX_END;
+                                  ? StyleAlignFlags::FLOW_START
+                                  : StyleAlignFlags::FLOW_END;
   }
 
   // Figure out how much space we'll set aside for auto margins or
   // packing spaces, and advance past any leading packing-space.
   if (mNumAutoMarginsInMainAxis == 0 && mPackingSpaceRemaining != 0 &&
       !aLine->IsEmpty()) {
-    if (mJustifyContent.primary == StyleAlignFlags::FLEX_START) {
+    if (mJustifyContent.primary == StyleAlignFlags::FLOW_START) {
       // All packing space should go at the end --> nothing to do here.
-    } else if (mJustifyContent.primary == StyleAlignFlags::FLEX_END) {
+    } else if (mJustifyContent.primary == StyleAlignFlags::FLOW_END) {
       // All packing space goes at the beginning
       mPosition += mPackingSpaceRemaining;
     } else if (mJustifyContent.primary == StyleAlignFlags::CENTER) {
@@ -3780,11 +3780,11 @@ CrossAxisPositionTracker::CrossAxisPositionTracker(
   // https://drafts.csswg.org/css-align-3/#distribution-values
   if (mPackingSpaceRemaining < 0 &&
       mAlignContent.primary == StyleAlignFlags::STRETCH) {
-    mAlignContent.primary = StyleAlignFlags::FLEX_START;
+    mAlignContent.primary = StyleAlignFlags::FLOW_START;
   } else if (mPackingSpaceRemaining < 0 || numLines == 1) {
     if (mAlignContent.primary == StyleAlignFlags::SPACE_BETWEEN) {
       alignContentFlags = StyleAlignFlags::SAFE;
-      mAlignContent.primary = StyleAlignFlags::FLEX_START;
+      mAlignContent.primary = StyleAlignFlags::FLOW_START;
     } else if (mAlignContent.primary == StyleAlignFlags::SPACE_AROUND ||
                mAlignContent.primary == StyleAlignFlags::SPACE_EVENLY) {
       alignContentFlags = StyleAlignFlags::SAFE;
@@ -3802,12 +3802,12 @@ CrossAxisPositionTracker::CrossAxisPositionTracker(
   // Map 'start'/'end' to 'flex-start'/'flex-end'.
   if (mAlignContent.primary == StyleAlignFlags::START) {
     mAlignContent.primary = aAxisTracker.IsCrossAxisReversed()
-                                ? StyleAlignFlags::FLEX_END
-                                : StyleAlignFlags::FLEX_START;
+                                ? StyleAlignFlags::FLOW_END
+                                : StyleAlignFlags::FLOW_START;
   } else if (mAlignContent.primary == StyleAlignFlags::END) {
     mAlignContent.primary = aAxisTracker.IsCrossAxisReversed()
-                                ? StyleAlignFlags::FLEX_START
-                                : StyleAlignFlags::FLEX_END;
+                                ? StyleAlignFlags::FLOW_START
+                                : StyleAlignFlags::FLOW_END;
   }
 
   // Figure out how much space we'll set aside for packing spaces, and advance
@@ -3818,9 +3818,9 @@ CrossAxisPositionTracker::CrossAxisPositionTracker(
       // TODO: Bug 1480850 will implement 'align-content: [first/last] baseline'
       // for flexbox. Until then, behaves as if align-content is 'flex-start' by
       // doing nothing.
-    } else if (mAlignContent.primary == StyleAlignFlags::FLEX_START) {
+    } else if (mAlignContent.primary == StyleAlignFlags::FLOW_START) {
       // All packing space should go at the end --> nothing to do here.
-    } else if (mAlignContent.primary == StyleAlignFlags::FLEX_END) {
+    } else if (mAlignContent.primary == StyleAlignFlags::FLOW_END) {
       // All packing space goes at the beginning
       mPosition += mPackingSpaceRemaining;
     } else if (mAlignContent.primary == StyleAlignFlags::CENTER) {
@@ -4098,7 +4098,7 @@ void SingleLineCrossAxisPositionTracker::EnterAlignPackingSpace(
   // NOTE: 'stretch' behaves like 'flex-start' once we've stretched any
   // auto-sized items (which we've already done).
   if (alignSelf == StyleAlignFlags::STRETCH) {
-    alignSelf = StyleAlignFlags::FLEX_START;
+    alignSelf = StyleAlignFlags::FLOW_START;
   }
 
   // Map 'self-start'/'self-end' to 'start'/'end'
@@ -4117,11 +4117,11 @@ void SingleLineCrossAxisPositionTracker::EnterAlignPackingSpace(
   // Map 'start'/'end' to 'flex-start'/'flex-end'.
   if (alignSelf == StyleAlignFlags::START) {
     alignSelf = aAxisTracker.IsCrossAxisReversed()
-                    ? StyleAlignFlags::FLEX_END
-                    : StyleAlignFlags::FLEX_START;
+                    ? StyleAlignFlags::FLOW_END
+                    : StyleAlignFlags::FLOW_START;
   } else if (alignSelf == StyleAlignFlags::END) {
-    alignSelf = aAxisTracker.IsCrossAxisReversed() ? StyleAlignFlags::FLEX_START
-                                                   : StyleAlignFlags::FLEX_END;
+    alignSelf = aAxisTracker.IsCrossAxisReversed() ? StyleAlignFlags::FLOW_START
+                                                   : StyleAlignFlags::FLOW_END;
   }
 
   // 'align-self' falls back to 'flex-start' if it is 'center'/'flex-end' and we
@@ -4129,12 +4129,12 @@ void SingleLineCrossAxisPositionTracker::EnterAlignPackingSpace(
   // XXX we should really be falling back to 'start' as of bug 1472843
   if (aLine.LineCrossSize() < aItem.OuterCrossSize() &&
       (aItem.AlignSelfFlags() & StyleAlignFlags::SAFE)) {
-    alignSelf = StyleAlignFlags::FLEX_START;
+    alignSelf = StyleAlignFlags::FLOW_START;
   }
 
-  if (alignSelf == StyleAlignFlags::FLEX_START) {
+  if (alignSelf == StyleAlignFlags::FLOW_START) {
     // No space to skip over -- we're done.
-  } else if (alignSelf == StyleAlignFlags::FLEX_END) {
+  } else if (alignSelf == StyleAlignFlags::FLOW_END) {
     mPosition += aLine.LineCrossSize() - aItem.OuterCrossSize();
   } else if (alignSelf == StyleAlignFlags::CENTER ||
              alignSelf == StyleAlignFlags::ANCHOR_CENTER) {
@@ -4181,7 +4181,7 @@ void SingleLineCrossAxisPositionTracker::EnterAlignPackingSpace(
       mPosition += itemOffsetFromLineEdge;
     } else {
       // alignSide is the line's cross-end edge. Advance mPosition to align
-      // item with that edge (as in FLEX_END case)...
+      // item with that edge (as in FLOW_END case)...
       mPosition += aLine.LineCrossSize() - aItem.OuterCrossSize();
       // ...and step *back* by the baseline adjustment:
       mPosition -= itemOffsetFromLineEdge;

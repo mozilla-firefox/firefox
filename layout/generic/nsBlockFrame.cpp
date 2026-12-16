@@ -3159,7 +3159,7 @@ void nsBlockFrame::AlignContent(BlockReflowState& aState,
                           alignment == StyleAlignFlags::SPACE_AROUND ||
                           alignment == StyleAlignFlags::SPACE_EVENLY;
   const bool isEndAlign = alignment == StyleAlignFlags::END ||
-                          alignment == StyleAlignFlags::FLEX_END ||
+                          alignment == StyleAlignFlags::FLOW_END ||
                           alignment == StyleAlignFlags::LAST_BASELINE;
   if (!isEndAlign && !isCentered && !aState.mAlignContentShift) {
     // desired shift = 0, no cached shift to undo

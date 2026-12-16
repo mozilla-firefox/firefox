@@ -4451,10 +4451,10 @@ static StyleAlignFlags GetAlignJustifyValue(StyleAlignFlags aAlignment,
     bool isStart = aWM.IsBidiLTR() == (aAlignment == StyleAlignFlags::LEFT);
     return isStart ? StyleAlignFlags::START : StyleAlignFlags::END;
   }
-  if (aAlignment == StyleAlignFlags::FLEX_START) {
+  if (aAlignment == StyleAlignFlags::FLOW_START) {
     return StyleAlignFlags::START;  // same as 'start' for Grid
   }
-  if (aAlignment == StyleAlignFlags::FLEX_END) {
+  if (aAlignment == StyleAlignFlags::FLOW_END) {
     return StyleAlignFlags::END;  // same as 'end' for Grid
   }
   return aAlignment;
@@ -6573,11 +6573,11 @@ void nsGridContainerFrame::Tracks::InitializeItemBaselines(
           }
 
           if (selfAlignment == StyleAlignFlags::START ||
-              selfAlignment == StyleAlignFlags::FLEX_START) {
+              selfAlignment == StyleAlignFlags::FLOW_START) {
             validCombo =
                 sameSide == (alignContent == StyleAlignFlags::BASELINE);
           } else if (selfAlignment == StyleAlignFlags::END ||
-                     selfAlignment == StyleAlignFlags::FLEX_END) {
+                     selfAlignment == StyleAlignFlags::FLOW_END) {
             validCombo =
                 sameSide == (alignContent == StyleAlignFlags::LAST_BASELINE);
           }
