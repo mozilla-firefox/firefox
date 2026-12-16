@@ -29,13 +29,18 @@ BROWSER_CYCLES = "browser cycles"
 MIN_SAMPLES = 8
 
 # How many browser cycles the tests that restart the browser run at least on
-# each build in a detect mode. A change of a few percent only gets detected
-# reliably with this many of them.
-DETECT_BROWSER_CYCLES = 20
+# each build in a detect mode (includes warm up cycles).
+DETECT_BROWSER_CYCLES = 25
+
+# How many warm up cycles to do for the test.
+DETECT_WARMUP_CYCLES = 5
 
 # How many measurements of a test have to regress for the run to fail. A test
 # sets another number with `detect_min_regressions` in its manifest.
 DETECT_MIN_REGRESSIONS = 1
+
+# Globally ignored metrics due to high false positive rates.
+DETECT_IGNORED_MEASUREMENTS = ("cpuTime",)
 
 NEW_BUILD = "new"
 BASE_BUILD = "base"
@@ -270,7 +275,8 @@ class DetectMode:
         })
 
     def _summarize_browser_cycles(self, replicates, browser_cycles):
-        """Returns the median of the replicates of each browser cycle.
+        """Returns the median of the replicates of each browser cycle, without
+        the warm-up ones.
 
         The replicates of a browser cycle come from the same browser session, so
         they are not independent samples of a build: they spread far more than the
@@ -289,9 +295,10 @@ class DetectMode:
         if not browser_cycles or browser_cycles < 2 or len(replicates) % browser_cycles:
             return None
         size = len(replicates) // browser_cycles
+        warmup = max(0, min(DETECT_WARMUP_CYCLES, browser_cycles - MIN_SAMPLES))
         return [
             statistics.median(replicates[start : start + size])
-            for start in range(0, len(replicates), size)
+            for start in range(warmup * size, len(replicates), size)
         ]
 
     def find_failures(self, comparisons, min_regressions=None):
@@ -308,6 +315,7 @@ class DetectMode:
             if (
                 comparison["status"] == COMPARED
                 and comparison["direction"] == "regression"
+                and comparison["subtest"] not in DETECT_IGNORED_MEASUREMENTS
             ):
                 regressions.setdefault(comparison["suite"], []).append(
                     comparison["subtest"] or comparison["suite"]

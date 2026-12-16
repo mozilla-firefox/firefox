@@ -32,6 +32,13 @@ EXTRA_BUILDS = {
     },
 }
 
+# The directory that builds are installed in
+EXTRA_BUILDS_DIR = "extra-builds"
+
+# The name of the directory that the build being tested is installed in. This is next
+# to the extra builds to handle bug 2104869.
+MAIN_BUILD = "main"
+
 # The extra builds that the detect modes compare the build being tested against.
 DETECT_BUILDS = ("base",)
 
@@ -142,6 +149,14 @@ class RaptorMultiBuild(Raptor):
                 requirements=[str(Path(self.raptor_path, DETECT_REQUIREMENTS))]
             )
 
+    def query_abs_dirs(self):
+        dirs = super().query_abs_dirs()
+        if self.config.get("detect_mode") or os.environ.get("MOZ_RAPTOR_DETECT_MODE"):
+            dirs["abs_app_install_dir"] = str(
+                Path(dirs["abs_work_dir"], EXTRA_BUILDS_DIR, MAIN_BUILD, "application")
+            )
+        return dirs
+
     def install(self):
         super().install()
         for name, installer_url in self.query_extra_builds().items():
@@ -187,7 +202,7 @@ class RaptorMultiBuild(Raptor):
                     "looked for. The results also hold what changed between the two."
                 )
 
-        build_dir = Path(self.query_abs_dirs()["abs_work_dir"], "extra-builds", name)
+        build_dir = Path(self.query_abs_dirs()["abs_work_dir"], EXTRA_BUILDS_DIR, name)
         installer_path = self.download_file(
             installer_url, parent_dir=str(build_dir), error_level=FATAL
         )

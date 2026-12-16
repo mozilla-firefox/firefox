@@ -133,6 +133,38 @@ def test_detect_mode_installs_mozdetect(tmp_path, config, app, installed, expect
         ]
 
 
+@pytest.mark.parametrize(
+    "config, env, expected",
+    [
+        ({}, {}, "application"),
+        (SEQUENCE, {}, "extra-builds/main/application"),
+        ({}, {"MOZ_RAPTOR_DETECT_MODE": "sequence"}, "extra-builds/main/application"),
+    ],
+)
+def test_build_being_tested_is_installed_next_to_the_extra_builds(
+    tmp_path, monkeypatch, config, env, expected
+):
+    for name, value in env.items():
+        monkeypatch.setenv(name, value)
+    harness = multi_build_harness(tmp_path, config)
+    del harness.query_abs_dirs
+    dirs = {
+        "abs_work_dir": str(tmp_path),
+        "abs_app_install_dir": str(tmp_path / "application"),
+    }
+
+    with patch.object(Raptor, "query_abs_dirs", return_value=dirs):
+        assert harness.query_abs_dirs()["abs_app_install_dir"] == str(
+            tmp_path / expected
+        )
+
+
+def test_builds_are_installed_at_paths_of_the_same_length():
+    assert {len(name) for name in raptor_multi_build.EXTRA_BUILDS} == {
+        len(raptor_multi_build.MAIN_BUILD)
+    }
+
+
 def test_extra_builds_are_installed(tmp_path):
     harness = multi_build_harness(tmp_path, SEQUENCE)
     harness.install_extra_build = Mock()

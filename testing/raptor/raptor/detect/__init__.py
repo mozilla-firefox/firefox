@@ -22,6 +22,7 @@ from .base_detect_mode import (
     COMPARED,
     DETECT_BASE_DIR,
     DETECT_BROWSER_CYCLES,
+    DETECT_WARMUP_CYCLES,
     INCONCLUSIVE,
     NEW_BUILD,
     NO_CHANGE,
