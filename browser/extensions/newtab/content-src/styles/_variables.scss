@@ -41,8 +41,6 @@ $black-40: rgba($black, 0.4);
 $white: var(--color-white);
 $status-green: var(--color-green-50);
 $status-dark-green: var(--color-green-30);
-$bookmark-icon-fill: var(--color-blue-40);
-$download-icon-fill: var(--color-green-40);
 $pocket-icon-fill: #ef4056;
 $email-input-invalid: var(--color-red-10);
 
@@ -60,9 +58,6 @@ $in-content-page-color-dark: var(--text-color);
 
 $in-content-page-background: var(--background-color-canvas);
 $newtab-background-secondary: var(--card-background-color);
-
-// Photon transitions from http://design.firefox.com/photon/motion/duration-and-easing.html
-$photon-easing: cubic-bezier(0.07, 0.95, 0, 1);
 
 // Grid related styles
 $base-gutter: 32px;
@@ -145,22 +140,16 @@ $section-title-font-size: var(--font-size-large);
 $card-width: $grid-unit-small * 2 + $base-gutter;
 
 $card-height: 266px;
-$card-preview-image-height: 122px;
-$card-title-margin: 2px;
-$card-text-line-height: 19px;
 
 // Larger cards for wider screens:
 $card-width-large: 309px;
 $card-height-large: 370px;
-$card-preview-image-height-large: 155px;
 
 // Compact cards for Highlights
 $card-height-compact: 160px;
-$card-preview-image-height-compact: 108px;
 
 $topic-margin-block-start: 12px;
 
-$context-menu-button-size: 27px;
 $context-menu-button-boxshadow: 0 2px $grey-90-10;
 $context-menu-shadow:
   0 5px 10px $black-30,
@@ -185,58 +174,9 @@ $customize-menu-expand-bezier: cubic-bezier(0.82, 0.085, 0.395, 0.895);
   transition: box-shadow 150ms;
 }
 
-@mixin fade-in-card {
-  box-shadow: $shadow-primary;
-  transition: box-shadow 150ms;
-}
-
 @mixin ds-focus {
   border: 0;
   outline: var(--focus-outline);
-}
-
-@mixin context-menu-button {
-  .context-menu-button {
-    background-clip: padding-box;
-    background-color: var(--newtab-button-background);
-    background-image: url("chrome://global/skin/icons/more.svg");
-    background-position: 50.1%;
-    border: 0;
-    outline: 1px solid var(--border-color);
-    outline-width: 0;
-    border-radius: var(--border-radius-circle);
-    cursor: pointer;
-    color: var(--button-text-color);
-    fill: var(--newtab-button-text);
-    height: $context-menu-button-size;
-    inset-inline-end: calc(var(--space-medium) * -1);
-    opacity: 0;
-    position: absolute;
-    inset-block-start: calc(var(--space-medium) * -1);
-    transform: scale(0.25);
-    transition-duration: 150ms;
-    transition-property: transform, opacity;
-    width: $context-menu-button-size;
-
-    &:is(:active, :focus-visible, :hover) {
-      opacity: 1;
-      transform: scale(1);
-    }
-
-    &:is(:hover) {
-      background-color: var(--newtab-button-hover-background);
-    }
-
-    &:is(:focus-visible) {
-      outline-color: var(--newtab-button-focus-border);
-      background-color: var(--newtab-button-focus-background);
-      outline-width: 4px;
-    }
-
-    &:is(:active) {
-      background-color: var(--newtab-button-active-background);
-    }
-  }
 }
 
 @mixin context-menu-button-hover {

@@ -16,7 +16,7 @@ const VISIBLE = "visible";
 const VISIBILITY_CHANGE_EVENT = "visibilitychange";
 const CARDS_PER_ROW_DEFAULT = 3;
 const CARDS_PER_ROW_COMPACT_WIDE = 4;
-const NOVA_HIGHLIGHTS_MAX_CARDS_PER_ROW = 4;
+const HIGHLIGHTS_MAX_CARDS_PER_ROW = 4;
 
 export class Section extends React.PureComponent {
   get numRows() {
@@ -173,11 +173,9 @@ export class Section extends React.PureComponent {
       ? CARDS_PER_ROW_COMPACT_WIDE
       : CARDS_PER_ROW_DEFAULT;
     const { numRows } = this;
-    // @nova-cleanup(remove-conditional): Keep only the Nova branch for highlights
-    const isNovaHighlights = id === "highlights";
+    const isHighlights = id === "highlights";
     const maxCards =
-      (isNovaHighlights ? NOVA_HIGHLIGHTS_MAX_CARDS_PER_ROW : maxCardsPerRow) *
-      numRows;
+      (isHighlights ? HIGHLIGHTS_MAX_CARDS_PER_ROW : maxCardsPerRow) * numRows;
     const maxCardsOnNarrow = CARDS_PER_ROW_DEFAULT * numRows;
     const shouldShowReadMore = read_more_endpoint;
 
@@ -190,15 +188,15 @@ export class Section extends React.PureComponent {
     const cards = [];
     if (!shouldShowEmptyState) {
       const cardCount =
-        isNovaHighlights && initialized ? realRows.length : maxCards;
+        isHighlights && initialized ? realRows.length : maxCards;
       for (let i = 0; i < cardCount; i++) {
         const link = realRows[i];
         // On narrow viewports, we only show 3 cards per row. We'll mark the rest as
         // .hide-for-narrow to hide in CSS via @media query.
         let className = i >= maxCardsOnNarrow ? "hide-for-narrow" : "";
-        // Nova shows numRows rows at each width, except 1 column, which
-        // shows the same cards as 2 columns.
-        if (isNovaHighlights) {
+        // Highlights shows numRows rows at each width, except 1 column,
+        // which shows the same cards as 2 columns.
+        if (isHighlights) {
           className = [
             i >= 2 * numRows && "nova-hide-below-3",
             i >= 3 * numRows && "nova-hide-below-4",

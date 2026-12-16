@@ -5,10 +5,8 @@
 import { actionCreators as ac, actionTypes as at } from "common/Actions.mjs";
 import { cardContextTypes } from "./types";
 import { connect } from "react-redux";
-import { ContextMenuButton } from "content-src/components/ContextMenu/ContextMenuButton";
 import { formatRelativeDate } from "content-src/lib/utils";
 import { getLinkMenuOptions } from "content-src/lib/link-menu-options";
-import { LinkMenu } from "content-src/components/LinkMenu/LinkMenu";
 import { PanelListItems } from "content-src/components/LinkMenu/PanelListItems";
 import { subscribePanelListToggle } from "content-src/lib/panel-list-utils";
 import React from "react";
@@ -192,7 +190,7 @@ export class _Card extends React.PureComponent {
 
   componentDidMount() {
     this.maybeLoadImage();
-    // Nova only: mirror the panel-list's open state into the card's active state
+    // Mirror the panel-list's open state into the card's active state
     this.teardownMenuEvents = subscribePanelListToggle(
       this.panelListRef.current,
       {
@@ -242,96 +240,12 @@ export class _Card extends React.PureComponent {
       .filter(v => v)
       .join(" ");
 
-    // @nova-cleanup(remove-conditional): Keep only the Nova markup
-    if (props.novaEnabled) {
-      const visitDate = link.lastVisitDate ?? link.date_added;
-      const menuId = `highlight-context-menu-${index}`;
-      return (
-        <li className={outerClassName}>
-          <a
-            href={link.url}
-            onClick={!props.placeholder ? this.onLinkClick : undefined}
-          >
-            <div className="card">
-              <div className="card-preview-image-outer">
-                {hasImage && (
-                  <div
-                    className={`card-preview-image${
-                      this.state.imageLoaded ? " loaded" : ""
-                    }`}
-                    style={imageStyle}
-                  />
-                )}
-              </div>
-              <div className="card-details">
-                <div className="card-host-name">
-                  {link.hostname?.slice(0, 100)}
-                </div>
-                <h4 className="card-title clamp" dir="auto">
-                  {title}
-                </h4>
-                {!props.placeholder && (
-                  <div className="card-context">
-                    {icon && (
-                      <span className={`card-context-icon icon icon-${icon}`} />
-                    )}
-                    {fluentID && (
-                      <span
-                        className="card-context-type"
-                        data-l10n-id={fluentID}
-                      />
-                    )}
-                    {visitDate && (
-                      <span className="card-context-label">
-                        {formatRelativeDate(visitDate, props.locale)}
-                      </span>
-                    )}
-                  </div>
-                )}
-              </div>
-            </div>
-          </a>
-          {!props.placeholder && (
-            <>
-              <moz-button
-                class="context-menu-button"
-                type="icon ghost"
-                size="small"
-                iconsrc="chrome://global/skin/icons/more.svg"
-                data-l10n-id="newtab-menu-content-tooltip"
-                data-l10n-args={JSON.stringify({ title })}
-                menuId={menuId}
-              />
-              <panel-list
-                className="panel-list-no-icons"
-                id={menuId}
-                ref={this.panelListRef}
-              >
-                <PanelListItems
-                  options={getLinkMenuOptions({
-                    dispatch,
-                    index,
-                    source: eventSource,
-                    isPrivateBrowsingEnabled: props.isPrivateBrowsingEnabled,
-                    platform: props.platform,
-                    privacyInfoUrl: props.privacyInfoUrl,
-                    options: link.contextMenuOptions || contextMenuOptions,
-                    site: link,
-                    siteInfo: this._getTelemetryInfo(),
-                    shouldSendImpressionStats,
-                  })}
-                />
-              </panel-list>
-            </>
-          )}
-        </li>
-      );
-    }
-
+    const visitDate = link.lastVisitDate ?? link.date_added;
+    const menuId = `highlight-context-menu-${index}`;
     return (
       <li className={outerClassName}>
         <a
-          href={link.type === "pocket" ? link.open_url : link.url}
+          href={link.url}
           onClick={!props.placeholder ? this.onLinkClick : undefined}
         >
           <div className="card">
@@ -346,73 +260,65 @@ export class _Card extends React.PureComponent {
               )}
             </div>
             <div className="card-details">
-              {link.type === "download" && (
-                <div
-                  className="card-host-name alternate"
-                  data-l10n-id="newtab-menu-open-file"
-                />
-              )}
-              {link.hostname && (
-                <div className="card-host-name">
-                  {link.hostname.slice(0, 100)}
-                  {link.type === "download" && `  \u2014 ${link.description}`}
+              <div className="card-host-name">
+                {link.hostname?.slice(0, 100)}
+              </div>
+              <h4 className="card-title clamp" dir="auto">
+                {title}
+              </h4>
+              {!props.placeholder && (
+                <div className="card-context">
+                  {icon && (
+                    <span className={`card-context-icon icon icon-${icon}`} />
+                  )}
+                  {fluentID && (
+                    <span
+                      className="card-context-type"
+                      data-l10n-id={fluentID}
+                    />
+                  )}
+                  {visitDate && (
+                    <span className="card-context-label">
+                      {formatRelativeDate(visitDate, props.locale)}
+                    </span>
+                  )}
                 </div>
               )}
-              <div
-                className={[
-                  "card-text",
-                  icon ? "" : "no-context",
-                  link.description ? "" : "no-description",
-                  link.hostname ? "" : "no-host-name",
-                ].join(" ")}
-              >
-                <h4 className="card-title" dir="auto">
-                  {link.title}
-                </h4>
-                <p className="card-description" dir="auto">
-                  {link.description}
-                </p>
-              </div>
-              <div className="card-context">
-                {icon && !link.context && (
-                  <span
-                    aria-haspopup="true"
-                    className={`card-context-icon icon icon-${icon}`}
-                  />
-                )}
-                {link.icon && link.context && (
-                  <span
-                    aria-haspopup="true"
-                    className="card-context-icon icon"
-                    style={{ backgroundImage: `url('${link.icon}')` }}
-                  />
-                )}
-                {fluentID && !link.context && (
-                  <div className="card-context-label" data-l10n-id={fluentID} />
-                )}
-                {link.context && (
-                  <div className="card-context-label">{link.context}</div>
-                )}
-              </div>
             </div>
           </div>
         </a>
         {!props.placeholder && (
-          <ContextMenuButton
-            tooltip="newtab-menu-content-tooltip"
-            tooltipArgs={{ title }}
-            onUpdate={this.onMenuButtonUpdate}
-          >
-            <LinkMenu
-              dispatch={dispatch}
-              index={index}
-              source={eventSource}
-              options={link.contextMenuOptions || contextMenuOptions}
-              site={link}
-              siteInfo={this._getTelemetryInfo()}
-              shouldSendImpressionStats={shouldSendImpressionStats}
+          <>
+            <moz-button
+              class="context-menu-button"
+              type="icon ghost"
+              size="small"
+              iconsrc="chrome://global/skin/icons/more.svg"
+              data-l10n-id="newtab-menu-content-tooltip"
+              data-l10n-args={JSON.stringify({ title })}
+              menuId={menuId}
             />
-          </ContextMenuButton>
+            <panel-list
+              className="panel-list-no-icons"
+              id={menuId}
+              ref={this.panelListRef}
+            >
+              <PanelListItems
+                options={getLinkMenuOptions({
+                  dispatch,
+                  index,
+                  source: eventSource,
+                  isPrivateBrowsingEnabled: props.isPrivateBrowsingEnabled,
+                  platform: props.platform,
+                  privacyInfoUrl: props.privacyInfoUrl,
+                  options: link.contextMenuOptions || contextMenuOptions,
+                  site: link,
+                  siteInfo: this._getTelemetryInfo(),
+                  shouldSendImpressionStats,
+                })}
+              />
+            </panel-list>
+          </>
         )}
       </li>
     );
@@ -421,8 +327,6 @@ export class _Card extends React.PureComponent {
 _Card.defaultProps = { link: {} };
 export const Card = connect(state => ({
   platform: state.Prefs.values.platform,
-  // @nova-cleanup(remove-pref): Remove novaEnabled
-  novaEnabled: true,
   locale: state.App.locale,
   isPrivateBrowsingEnabled: state.Prefs.values.isPrivateBrowsingEnabled,
   privacyInfoUrl: state.Prefs.values["privacyInfo.url"],

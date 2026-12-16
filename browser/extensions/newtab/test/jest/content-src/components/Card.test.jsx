@@ -9,23 +9,8 @@ import {
   PlaceholderCard,
 } from "content-src/components/Card/Card";
 import { cardContextTypes } from "content-src/components/Card/types";
-import { LinkMenu } from "content-src/components/LinkMenu/LinkMenu";
 import { WrapWithProvider } from "test/jest/test-utils";
 import React from "react";
-
-// LinkMenu is rendered by Card via ContextMenuButton. The legacy test located
-// it by Enzyme component identity (find(LinkMenu)) and read its props(); there
-// is no DOM equivalent for props like dispatch/onUpdate/site, so it is mocked
-// here to record the props Card passes and to render a stand-in ".context-menu"
-// element (the class the real LinkMenu renders) that find(LinkMenu) observed.
-jest.mock("content-src/components/LinkMenu/LinkMenu", () => {
-  const MockReact = require("react");
-  return {
-    LinkMenu: jest.fn(() =>
-      MockReact.createElement("div", { className: "context-menu" })
-    ),
-  };
-});
 
 let DEFAULT_PROPS = {
   dispatch: jest.fn(),
@@ -64,7 +49,6 @@ describe("<Card>", () => {
   });
   afterEach(() => {
     DEFAULT_PROPS.dispatch.mockClear();
-    LinkMenu.mockClear();
   });
   it("should render a Card component", () =>
     expect(wrapper.container.querySelector(".card-outer")).toBeInTheDocument());
@@ -73,28 +57,11 @@ describe("<Card>", () => {
       "href",
       DEFAULT_PROPS.link.url
     );
-
-    // test that pocket cards get a special open_url href
-    const pocketLink = Object.assign({}, DEFAULT_PROPS.link, {
-      open_url: "getpocket.com/foo",
-      type: "pocket",
-    });
-    wrapper = render(
-      <Card {...Object.assign({}, DEFAULT_PROPS, { link: pocketLink })} />
-    );
-    expect(wrapper.container.querySelector("a")).toHaveAttribute(
-      "href",
-      pocketLink.open_url
-    );
   });
   it("should display a title", () =>
     expect(wrapper.container.querySelector(".card-title")).toHaveTextContent(
       DEFAULT_PROPS.link.title
     ));
-  it("should display a description", () =>
-    expect(
-      wrapper.container.querySelector(".card-description")
-    ).toHaveTextContent(DEFAULT_PROPS.link.description));
   it("should display a host name", () =>
     expect(
       wrapper.container.querySelector(".card-host-name")
@@ -103,68 +70,27 @@ describe("<Card>", () => {
     expect(
       wrapper.container.querySelector(".context-menu-button")
     ).toBeInTheDocument());
-  it("should render a link menu when button is clicked", () => {
-    const button = wrapper.container.querySelector(".context-menu-button");
-    expect(
-      wrapper.container.querySelector(".context-menu")
-    ).not.toBeInTheDocument();
-    fireEvent.click(button);
-    expect(
-      wrapper.container.querySelector(".context-menu")
-    ).toBeInTheDocument();
+  it("should pass the section's menu options to the panel-list", () => {
+    const panelList = wrapper.container.querySelector("panel-list");
+    expect(panelList.querySelector("hr")).toBeInTheDocument();
+    expect(panelList.querySelector("panel-item")).not.toBeInTheDocument();
   });
-  it("should pass dispatch, source, onUpdate, site, options, and index to LinkMenu", () => {
-    fireEvent.click(wrapper.container.querySelector(".context-menu-button"));
-    // eslint-disable-next-line no-shadow
-    const [linkMenuProps] = LinkMenu.mock.calls.at(-1);
-    const { dispatch, source, onUpdate, site, options, index } = linkMenuProps;
-    expect(dispatch).toBe(DEFAULT_PROPS.dispatch);
-    expect(source).toBe(DEFAULT_PROPS.eventSource);
-    expect(onUpdate).toBeTruthy();
-    expect(site).toBe(DEFAULT_PROPS.link);
-    expect(options).toBe(DEFAULT_PROPS.contextMenuOptions);
-    expect(index).toBe(DEFAULT_PROPS.index);
-  });
-  it("should pass through the correct menu options to LinkMenu if overridden by individual card", () => {
+  it("should use the card's own menu options when it has them", () => {
     const link = Object.assign({}, DEFAULT_PROPS.link);
     link.contextMenuOptions = ["CheckBookmark"];
 
     wrapper = mountCardWithProps(Object.assign({}, DEFAULT_PROPS, { link }));
-    fireEvent.click(wrapper.container.querySelector(".context-menu-button"));
-    // eslint-disable-next-line no-shadow
-    const [linkMenuProps] = LinkMenu.mock.calls.at(-1);
-    const { options } = linkMenuProps;
-    expect(options).toBe(link.contextMenuOptions);
+    const panelList = wrapper.container.querySelector("panel-list");
+    expect(panelList.querySelector("panel-item")).toBeInTheDocument();
+    expect(panelList.querySelector("hr")).not.toBeInTheDocument();
   });
   it("should have a context based on type", () => {
     wrapper = render(<Card {...DEFAULT_PROPS} />);
     const cardContext = wrapper.container.querySelector(".card-context");
     const { icon, fluentID } = cardContextTypes[DEFAULT_PROPS.link.type];
     expect(cardContext.children[0]).toHaveClass(`icon-${icon}`);
-    expect(cardContext.children[1]).toHaveClass("card-context-label");
+    expect(cardContext.children[1]).toHaveClass("card-context-type");
     expect(cardContext.children[1]).toHaveAttribute("data-l10n-id", fluentID);
-  });
-  it("should support setting custom context", () => {
-    const linkWithCustomContext = {
-      type: "history",
-      context: "Custom",
-      icon: "icon-url",
-    };
-
-    wrapper = render(
-      <Card
-        {...Object.assign({}, DEFAULT_PROPS, { link: linkWithCustomContext })}
-      />
-    );
-    const cardContext = wrapper.container.querySelector(".card-context");
-    const { icon } = cardContextTypes[DEFAULT_PROPS.link.type];
-    expect(cardContext.children[0]).not.toHaveClass(`icon-${icon}`);
-    expect(cardContext.children[0].getAttribute("style")).toContain("icon-url");
-
-    expect(cardContext.children[1]).toHaveClass("card-context-label");
-    expect(cardContext.children[1]).toHaveTextContent(
-      linkWithCustomContext.context
-    );
   });
   it("should parse args for fluent correctly", () => {
     const title = '"fluent"';
@@ -174,16 +100,6 @@ describe("<Card>", () => {
     const button = wrapper.container.querySelector(".context-menu-button");
 
     expect(button).toHaveAttribute("data-l10n-args", JSON.stringify({ title }));
-  });
-  it("should have .active class, on card-outer if context menu is open", () => {
-    const button = wrapper.container.querySelector(".context-menu-button");
-    expect(wrapper.container.querySelector(".card-outer")).not.toHaveClass(
-      "active"
-    );
-    fireEvent.click(button);
-    expect(wrapper.container.querySelector(".card-outer")).toHaveClass(
-      "active"
-    );
   });
   it("should send OPEN_DOWNLOAD_FILE if we clicked on a download", () => {
     const downloadLink = {
@@ -454,12 +370,12 @@ describe("<Card>", () => {
         "placeholder"
       );
     });
-    it("should not have a context menu button or LinkMenu", () => {
+    it("should not have a context menu button or panel-list", () => {
       expect(
         wrapper.container.querySelector(".context-menu-button")
       ).not.toBeInTheDocument();
       expect(
-        wrapper.container.querySelector(".context-menu")
+        wrapper.container.querySelector("panel-list")
       ).not.toBeInTheDocument();
     });
     it("should not call onLinkClick when the link is clicked", () => {
@@ -568,17 +484,16 @@ describe("<PlaceholderCard />", () => {
   });
 });
 
-describe("<Card> with Nova enabled", () => {
-  function mountNovaCard() {
+describe("<Card> last visit and menu", () => {
+  function mountVisitedCard() {
     return mountCardWithProps({
       ...DEFAULT_PROPS,
-      novaEnabled: true,
       link: { ...DEFAULT_PROPS.link, lastVisitDate: Date.now() },
     });
   }
 
   it("should render the domain, last visited date and a panel-list menu", () => {
-    const { container } = mountNovaCard();
+    const { container } = mountVisitedCard();
     expect(container.querySelector(".card-host-name")).toHaveTextContent("foo");
     expect(container.querySelector(".card-context-label")).toHaveTextContent(
       "Today"
@@ -590,7 +505,7 @@ describe("<Card> with Nova enabled", () => {
   });
 
   it("should be active while its menu is open", () => {
-    const { container } = mountNovaCard();
+    const { container } = mountVisitedCard();
     const card = container.querySelector(".card-outer");
     const panelList = container.querySelector("panel-list");
     act(() => panelList.dispatchEvent(new Event("shown")));

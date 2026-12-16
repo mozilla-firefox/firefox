@@ -217,21 +217,21 @@ describe("<Section>", () => {
     });
   });
 
-  describe("Nova highlights", () => {
+  describe("highlights", () => {
     const fakeSite = { url: "https://example.com", hostname: "example" };
-    function renderNovaHighlights(rows, initialized = true) {
+    function renderHighlights(rows, initialized = true) {
       return mountSectionWithProps({
         ...FAKE_SECTION,
         id: "highlights",
         rows,
         initialized,
         dispatch: jest.fn(),
-        Prefs: { values: { "section.rows": 2, "nova.enabled": true } },
+        Prefs: { values: { "section.rows": 2 } },
       });
     }
 
     it("should render 4 cards per row and mark the ones narrower widths hide", () => {
-      wrapper = renderNovaHighlights(new Array(10).fill(fakeSite));
+      wrapper = renderHighlights(new Array(10).fill(fakeSite));
       const cards = wrapper.container.querySelectorAll(".section-list > li");
       expect(cards).toHaveLength(8);
       expect(cards[3].className).not.toContain("nova-hide");
@@ -241,12 +241,12 @@ describe("<Section>", () => {
     });
 
     it("should only show placeholders until initialized", () => {
-      wrapper = renderNovaHighlights([], false);
+      wrapper = renderHighlights([], false);
       expect(
         wrapper.container.querySelectorAll(".card-outer.placeholder")
       ).toHaveLength(8);
 
-      wrapper = renderNovaHighlights([fakeSite]);
+      wrapper = renderHighlights([fakeSite]);
       expect(
         wrapper.container.querySelectorAll(".section-list > li")
       ).toHaveLength(1);
