@@ -45,6 +45,8 @@
   color: white;
   margin: 0;
   display: block;
+  /* Physical dimensions are necessary when used with translateX() */
+  /* stylelint-disable-next-line csstools/use-logical */
   left: 50%;
   transform: translateX(-50%);
   padding: 8px;

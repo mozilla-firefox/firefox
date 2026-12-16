@@ -9,6 +9,8 @@
 @namespace url("http://www.w3.org/1999/xhtml");
 
 input[type="number"] {
+  /* Alignment shouldn't change in RTL */
+  /* stylelint-disable-next-line csstools/use-logical */
   text-align: right;
 }
 

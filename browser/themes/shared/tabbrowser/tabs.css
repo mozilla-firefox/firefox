@@ -2630,6 +2630,7 @@ tab-group {
                                         rgba(0,0,0,0) 87.5%);
       background-repeat: no-repeat;
       background-position: -3px;
+      /* stylelint-disable-next-line csstools/use-logical */
       border-left: 0.5px solid color-mix(in srgb, white 20%, transparent);
       pointer-events: none;
       position: relative;

@@ -21,5 +21,6 @@ video {
   height: 72px;
   background-color: green;
   top: 0;
+  /* stylelint-disable-next-line csstools/use-logical */
   right: 0;
 }

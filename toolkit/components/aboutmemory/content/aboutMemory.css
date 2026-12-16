@@ -51,7 +51,7 @@ div.sections {
 
 div.sidebar {
   flex: 0 0 max-content;
-  margin-left: 1em;
+  margin-inline-start: 1em;
 }
 
 div.sidebarContents {
@@ -79,12 +79,12 @@ ul.index {
 }
 
 ul.index > li {
-  padding-left: 0.5em;
+  padding-inline-start: 0.5em;
 }
 
 div.opsRow {
   padding: 0.5em;
-  margin-right: 0.5em;
+  margin-inline-end: 0.5em;
   margin-top: 0.5em;
   border: 1px solid var(--border-color);
   border-radius: var(--border-radius-small);
@@ -100,7 +100,7 @@ div.sidebarLabel {
 }
 
 .opsRowLabel label {
-  margin-left: 1em;
+  margin-inline-start: 1em;
   font-weight: normal;
 }
 
@@ -120,7 +120,7 @@ h1 {
 }
 
 h2 {
-  padding-left: 0.1em;
+  padding-inline-start: 0.1em;
 }
 
 h3 {
@@ -293,7 +293,7 @@ a.treemapEntry {
 
 .ccgcLogProcessNameAndPaths {
   flex: auto;
-  padding-left: 2.5em;
+  padding-inline-start: 2.5em;
 }
 
 .ccgcLogEntryPath {
@@ -689,7 +689,7 @@ a.treemapEntry {
 }
 
 .nodeInspector .edgeLabel.right {
-  text-align: right;
+  text-align: end;
 }
 
 .nodeInspector .nodesResultsEntry {

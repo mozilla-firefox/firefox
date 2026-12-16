@@ -449,6 +449,7 @@ parsererror|sourcetext {
   -moz-top-layer: auto;
   position: absolute;
   top: 0;
+  /* stylelint-disable-next-line csstools/use-logical */
   left: 0;
   width: 100%;
   height: 100%;
@@ -500,6 +501,7 @@ parsererror|sourcetext {
 :root::view-transition-group(*) {
   position: absolute;
   top: 0;
+  /* stylelint-disable-next-line csstools/use-logical */
   left: 0;
 
   animation-duration: 0.25s;

@@ -50,6 +50,7 @@ toolbarpaletteitem[place="palette"] > #downloads-button > .toolbarbutton-badge-s
   -moz-context-properties: fill, fill-opacity, stroke;
   grid-area: initial;
   top: calc(50% - var(--icon-size-medium) / 2); /* Vertically center the 20px tall animatable image */
+  /* stylelint-disable-next-line csstools/use-logical */
   left: calc(50% - var(--icon-size-medium) / 2); /* Horizontally center the 20px wide animatable image */
   width: var(--icon-size-medium); /* Width of each frame within the SVG sprite */
   height: var(--icon-size-medium); /* Height of each frame within the SVG sprite */
