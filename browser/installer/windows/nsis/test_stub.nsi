@@ -216,6 +216,8 @@ Function .onInit
     ${UnitTest} TestPostUpdateTargetArgs
     ${UnitTest} TestPostUpdateTargetGuess
 
+    ${UnitTest} TestOnInstallUninstallStaysInInstallDir
+
     Call TelemetryTests
 
     ${If} $TestFailureCount = 0
@@ -990,6 +992,43 @@ Function TestPostUpdateTargetGuess
   ${AssertNoErrors}
 
   Pop $INSTDIR
+FunctionEnd
+
+Var TmpVal
+Var fhInstallLog
+Var TestDir
+!insertmacro OnInstallUninstall
+
+; Expect OnInstallUninstall to remove the files that uninstall.log lists in the
+; install directory, and nothing outside of it.
+Function TestOnInstallUninstallStaysInInstallDir
+  GetTempFileName $TestDir
+  Delete $TestDir
+  CreateDirectory "$TestDir\install\uninstall"
+
+  Push $INSTDIR
+  StrCpy $INSTDIR "$TestDir\install"
+
+  FileOpen $1 "$INSTDIR\inside.txt" w
+  FileClose $1
+  FileOpen $1 "$TestDir\outside.txt" w
+  FileClose $1
+  FileOpen $1 "$INSTDIR\uninstall\uninstall.log" w
+  FileWrite $1 "File: \inside.txt$\r$\nFile: \..\outside.txt$\r$\n"
+  FileClose $1
+
+  ${OnInstallUninstall}
+
+  Pop $INSTDIR
+
+  ${If} ${FileExists} "$TestDir\install\inside.txt"
+    ${Fail} "Expected inside.txt to be removed"
+  ${EndIf}
+  ${IfNot} ${FileExists} "$TestDir\outside.txt"
+    ${Fail} "Expected outside.txt to be kept"
+  ${EndIf}
+
+  RMDir /r $TestDir
 FunctionEnd
 
 Section
