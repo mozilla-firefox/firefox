@@ -4385,7 +4385,7 @@ smart_window:
         type: string
         description: >
           How the generation was requested: tab_list, tab_group, fxms,
-          chat, or chat_followup
+          toolbar, chat, or chat_followup
       raw_content_len: &aitab_raw_content_len
         type: quantity
         unit: characters

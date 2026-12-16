@@ -3,6 +3,10 @@
 
 "use strict";
 
+const { MonitorPanel } = ChromeUtils.importESModule(
+  "moz-src:///browser/components/aiwindow/ui/modules/MonitorPanel.sys.mjs"
+);
+
 const TITLED_PAGE_URL =
   "https://example.com/browser/browser/components/aiwindow/ui/test/browser/smartbar/test_context_url_page.html";
 
@@ -108,6 +112,27 @@ describe("Monitor panel create view", () => {
       form.pageUrls,
       ["https://example.com/"],
       "The seeded page is the one the user is on"
+    );
+  });
+
+  it("fills in the condition showCreateForm is given", async () => {
+    const shown = BrowserTestUtils.waitForEvent(
+      win.document.getElementById("mainPopupSet"),
+      "popupshown"
+    );
+
+    MonitorPanel.showCreateForm(win, { condition: "The price drops" });
+
+    const contents = (await shown).target.querySelector("agent-monitor-panel");
+    await TestUtils.waitForCondition(
+      () => contents.view === "create",
+      "Panel opens straight to the create view"
+    );
+    await contents.updateComplete;
+    const form = contents.shadowRoot.querySelector("agent-monitor-item");
+    await TestUtils.waitForCondition(
+      () => form.alertDescription === "The price drops",
+      "The create form suggests the condition"
     );
   });
 

@@ -20,9 +20,10 @@ Each description highlights one useful pattern; consider others that fit.
 - Use the Mochia interface for new or refactored tests.
 - Files containing `add_task` tests will continue to be maintained and should
 not be refactored to Mochia unless explicitly asked to refactor to Mochia.
-- Prove behaviour, preferably with browser tests. Reviewers ask for no new
-  xpcshell tests, and push back on tautological tests, assertions, and
-  hand-made fakes.
+- Prove behaviour, preferably with browser tests. Use xpcshell for pure
+  functions with many inputs, such as reading what a page declares. Reviewers
+  push back on other new xpcshell tests, and on tautological tests,
+  assertions, and hand-made fakes.
 - Mock model calls with the window helpers' `engine` option or
   `useMockEngine()`, not by stubbing `Chat.fetchWithHistory` or
   `openAIEngine.build`. Tests of the real engine or HTTP layer go in `http/`

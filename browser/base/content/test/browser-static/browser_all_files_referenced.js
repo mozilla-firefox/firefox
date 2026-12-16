@@ -249,10 +249,6 @@ var allowlist = [
   { file: "chrome://pippki/content/resetpassword.xhtml" },
   // Bug 1337345
   { file: "moz-src:///dom/manifest/Manifest.sys.mjs" },
-  // Bug 2101757
-  {
-    file: "moz-src:///toolkit/components/pageextractor/StructuredMetadataReader.sys.mjs",
-  },
   // Bug 1494170
   // (The references to these files are dynamically generated, so the test can't
   // find the references)
