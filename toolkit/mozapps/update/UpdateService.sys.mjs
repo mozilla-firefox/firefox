@@ -192,7 +192,9 @@ const WRITE_ERROR_DELETE_BACKUP = 69;
 const WRITE_ERROR_EXTRACT = 70;
 
 // Error codes 80 through 99 are reserved for UpdateService.sys.mjs and are not
-// defined in common/updatererrors.h
+// defined in common/updatererrors.h. When adding one, also add it to
+// STATUS_ERROR_CODE_NAMES in UpdateTelemetry.sys.mjs and to the labels of
+// update.status_error_code in metrics.yaml.
 const ERR_UPDATER_CRASHED = 89;
 const ERR_OLDER_VERSION_OR_SAME_BUILD = 90;
 const ERR_UPDATE_STATE_NONE = 91;

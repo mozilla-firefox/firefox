@@ -8198,6 +8198,7 @@ interface GleanImpl {
     stateCodeUnknownStage: GleanCustomDistribution;
     stateCodeUnknownStartup: GleanCustomDistribution;
     stateWriteFailure: GleanCounter;
+    statusErrorCode: GleanDualLabeledCounter;
     statusErrorCodeCompleteStage: GleanCustomDistribution;
     statusErrorCodeCompleteStartup: GleanCustomDistribution;
     statusErrorCodePartialStage: GleanCustomDistribution;

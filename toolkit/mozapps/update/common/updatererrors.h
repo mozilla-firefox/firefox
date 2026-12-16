@@ -9,6 +9,9 @@
 
 // Error codes that are no longer used should not be used again unless they
 // aren't used in client code (e.g. UpdateService.sys.mjs, updates.js, etc.).
+// When adding an error code, also add it to STATUS_ERROR_CODE_NAMES in
+// UpdateTelemetry.sys.mjs and to the labels of update.status_error_code in
+// metrics.yaml.
 
 #define MAR_ERROR_EMPTY_ACTION_LIST 1
 #define LOADSOURCE_ERROR_WRONG_SIZE 2

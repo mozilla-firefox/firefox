@@ -1108,6 +1108,9 @@ update:
 
       This metric was generated to correspond to the Legacy Telemetry enumerated
       histogram UPDATE_STATUS_ERROR_CODE_COMPLETE_STARTUP.
+
+      Superseded by update.status_error_code, which can distinguish
+      codes at or above 100.
     range_min: 0
     range_max: 100
     bucket_count: 101
@@ -1119,7 +1122,7 @@ update:
     notification_emails:
       - application-update-telemetry-alerts@mozilla.com
       - bytesized@mozilla.com
-    expires: never
+    expires: 168
 
   status_error_code_partial_startup:
     type: custom_distribution
@@ -1129,6 +1132,9 @@ update:
 
       This metric was generated to correspond to the Legacy Telemetry enumerated
       histogram UPDATE_STATUS_ERROR_CODE_PARTIAL_STARTUP.
+
+      Superseded by update.status_error_code, which can distinguish
+      codes at or above 100.
     range_min: 0
     range_max: 100
     bucket_count: 101
@@ -1140,7 +1146,7 @@ update:
     notification_emails:
       - application-update-telemetry-alerts@mozilla.com
       - bytesized@mozilla.com
-    expires: never
+    expires: 168
 
   status_error_code_unknown_startup:
     type: custom_distribution
@@ -1150,6 +1156,9 @@ update:
 
       This metric was generated to correspond to the Legacy Telemetry enumerated
       histogram UPDATE_STATUS_ERROR_CODE_UNKNOWN_STARTUP.
+
+      Superseded by update.status_error_code, which can distinguish
+      codes at or above 100.
     range_min: 0
     range_max: 100
     bucket_count: 101
@@ -1161,7 +1170,7 @@ update:
     notification_emails:
       - application-update-telemetry-alerts@mozilla.com
       - bytesized@mozilla.com
-    expires: never
+    expires: 168
 
   status_error_code_complete_stage:
     type: custom_distribution
@@ -1171,6 +1180,9 @@ update:
 
       This metric was generated to correspond to the Legacy Telemetry enumerated
       histogram UPDATE_STATUS_ERROR_CODE_COMPLETE_STAGE.
+
+      Superseded by update.status_error_code, which can distinguish
+      codes at or above 100.
     range_min: 0
     range_max: 100
     bucket_count: 101
@@ -1182,7 +1194,7 @@ update:
     notification_emails:
       - application-update-telemetry-alerts@mozilla.com
       - bytesized@mozilla.com
-    expires: never
+    expires: 168
 
   status_error_code_partial_stage:
     type: custom_distribution
@@ -1192,6 +1204,9 @@ update:
 
       This metric was generated to correspond to the Legacy Telemetry enumerated
       histogram UPDATE_STATUS_ERROR_CODE_PARTIAL_STAGE.
+
+      Superseded by update.status_error_code, which can distinguish
+      codes at or above 100.
     range_min: 0
     range_max: 100
     bucket_count: 101
@@ -1203,7 +1218,7 @@ update:
     notification_emails:
       - application-update-telemetry-alerts@mozilla.com
       - bytesized@mozilla.com
-    expires: never
+    expires: 168
 
   status_error_code_unknown_stage:
     type: custom_distribution
@@ -1213,6 +1228,9 @@ update:
 
       This metric was generated to correspond to the Legacy Telemetry enumerated
       histogram UPDATE_STATUS_ERROR_CODE_UNKNOWN_STAGE.
+
+      Superseded by update.status_error_code, which can distinguish
+      codes at or above 100.
     range_min: 0
     range_max: 100
     bucket_count: 101
@@ -1224,6 +1242,127 @@ update:
     notification_emails:
       - application-update-telemetry-alerts@mozilla.com
       - bytesized@mozilla.com
+    expires: 168
+
+  status_error_code:
+    type: dual_labeled_counter
+    description: >
+      Update: the number of failed updates, by patch type and update phase,
+      and by the status error code from update.status. Error codes that have no
+      label are recorded under `__other__`.
+    dual_labels:
+      key:
+        description: >
+          The patch type (complete, partial or unknown) and whether
+          update.status was read on startup or after staging.
+        labels:
+          - complete_startup
+          - partial_startup
+          - unknown_startup
+          - complete_stage
+          - partial_stage
+          - unknown_stage
+      category:
+        description: >
+          The name of the status error code, as defined in updatererrors.h or
+          UpdateService.sys.mjs.
+        labels:
+          - MAR_ERROR_EMPTY_ACTION_LIST
+          - LOADSOURCE_ERROR_WRONG_SIZE
+          - USAGE_ERROR
+          - CRC_ERROR
+          - PARSE_ERROR
+          - READ_ERROR
+          - WRITE_ERROR
+          - ELEVATION_CANCELED
+          - READ_STRINGS_MEM_ERROR
+          - ARCHIVE_READER_MEM_ERROR
+          - BSPATCH_MEM_ERROR
+          - UPDATER_MEM_ERROR
+          - UPDATER_QUOTED_PATH_MEM_ERROR
+          - BAD_ACTION_ERROR
+          - STRING_CONVERSION_ERROR
+          - CERT_LOAD_ERROR
+          - CERT_HANDLING_ERROR
+          - CERT_VERIFY_ERROR
+          - ARCHIVE_NOT_OPEN
+          - COULD_NOT_READ_PRODUCT_INFO_BLOCK_ERROR
+          - MAR_CHANNEL_MISMATCH_ERROR
+          - VERSION_DOWNGRADE_ERROR
+          - SERVICE_UPDATER_COULD_NOT_BE_STARTED
+          - SERVICE_NOT_ENOUGH_COMMAND_LINE_ARGS
+          - SERVICE_UPDATER_SIGN_ERROR
+          - SERVICE_UPDATER_COMPARE_ERROR
+          - SERVICE_UPDATER_IDENTITY_ERROR
+          - SERVICE_STILL_APPLYING_ON_SUCCESS
+          - SERVICE_STILL_APPLYING_ON_FAILURE
+          - SERVICE_UPDATER_NOT_FIXED_DRIVE
+          - SERVICE_COULD_NOT_LOCK_UPDATER
+          - SERVICE_INSTALLDIR_ERROR
+          - NO_INSTALLDIR_ERROR
+          - WRITE_ERROR_ACCESS_DENIED
+          - WRITE_ERROR_CALLBACK_APP
+          - UPDATE_SETTINGS_FILE_CHANNEL
+          - UNEXPECTED_XZ_ERROR
+          - UNEXPECTED_MAR_ERROR
+          - UNEXPECTED_BSPATCH_ERROR
+          - UNEXPECTED_FILE_OPERATION_ERROR
+          - UNEXPECTED_STAGING_ERROR
+          - DELETE_ERROR_STAGING_LOCK_FILE
+          - DELETE_ERROR_EXPECTED_DIR
+          - DELETE_ERROR_EXPECTED_FILE
+          - RENAME_ERROR_EXPECTED_FILE
+          - SERVICE_COULD_NOT_COPY_UPDATER
+          - SERVICE_STILL_APPLYING_TERMINATED
+          - SERVICE_STILL_APPLYING_NO_EXIT_CODE
+          - SERVICE_INVALID_APPLYTO_DIR_STAGED_ERROR
+          - SERVICE_CALC_REG_PATH_ERROR
+          - SERVICE_INVALID_APPLYTO_DIR_ERROR
+          - SERVICE_INVALID_INSTALL_DIR_PATH_ERROR
+          - SERVICE_INVALID_WORKING_DIR_PATH_ERROR
+          - SERVICE_INSTALL_DIR_REG_ERROR
+          - SERVICE_UPDATE_STATUS_UNCHANGED
+          - WRITE_ERROR_FILE_COPY
+          - WRITE_ERROR_DELETE_FILE
+          - WRITE_ERROR_OPEN_PATCH_FILE
+          - WRITE_ERROR_PATCH_FILE
+          - WRITE_ERROR_APPLY_DIR_PATH
+          - WRITE_ERROR_CALLBACK_PATH
+          - WRITE_ERROR_FILE_ACCESS_DENIED
+          - WRITE_ERROR_DIR_ACCESS_DENIED
+          - WRITE_ERROR_DELETE_BACKUP
+          - WRITE_ERROR_EXTRACT
+          - REMOVE_FILE_SPEC_ERROR
+          - INVALID_APPLYTO_DIR_STAGED_ERROR
+          - LOCK_ERROR_PATCH_FILE
+          - INVALID_APPLYTO_DIR_ERROR
+          - INVALID_INSTALL_DIR_PATH_ERROR
+          - INVALID_WORKING_DIR_PATH_ERROR
+          - INVALID_CALLBACK_PATH_ERROR
+          - INVALID_CALLBACK_DIR_ERROR
+          - UPDATE_STATUS_UNCHANGED
+          - ERR_UPDATER_CRASHED
+          - ERR_OLDER_VERSION_OR_SAME_BUILD
+          - ERR_UPDATE_STATE_NONE
+          - ERR_CHANNEL_CHANGE
+          - INVALID_UPDATER_STATE_CODE
+          - INVALID_UPDATER_STATUS_CODE
+          - FALLBACKKEY_UNKNOWN_ERROR
+          - FALLBACKKEY_REGPATH_ERROR
+          - FALLBACKKEY_NOKEY_ERROR
+          - FALLBACKKEY_SERVICE_NO_STOP_ERROR
+          - FALLBACKKEY_LAUNCH_ERROR
+          - SILENT_UPDATE_NEEDED_ELEVATION_ERROR
+          - BACKGROUND_TASK_SHARING_VIOLATION
+          - ELEVATED_UPDATE_HELPER_INSTALL_ERROR
+    bugs:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2068198
+    data_reviews:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2068198
+    notification_emails:
+      - application-update-telemetry-alerts@mozilla.com
+      - spohl@mozilla.com
+      - yjuglaret@mozilla.com
     expires: never
 
   bits_result_complete:

@@ -17,6 +17,100 @@ const BITS_CODE_TYPE_NAMES = new Map([
   [Ci.nsIBits.ERROR_CODE_TYPE_EXCEPTION, "exception"],
 ]);
 
+// Names of the error codes from updatererrors.h and UpdateService.sys.mjs that
+// can be found in update.status. These must match the category labels of the
+// update.status_error_code metric in metrics.yaml.
+export const STATUS_ERROR_CODE_NAMES = new Map([
+  [1, "MAR_ERROR_EMPTY_ACTION_LIST"],
+  [2, "LOADSOURCE_ERROR_WRONG_SIZE"],
+  [3, "USAGE_ERROR"],
+  [4, "CRC_ERROR"],
+  [5, "PARSE_ERROR"],
+  [6, "READ_ERROR"],
+  [7, "WRITE_ERROR"],
+  [9, "ELEVATION_CANCELED"],
+  [10, "READ_STRINGS_MEM_ERROR"],
+  [11, "ARCHIVE_READER_MEM_ERROR"],
+  [12, "BSPATCH_MEM_ERROR"],
+  [13, "UPDATER_MEM_ERROR"],
+  [14, "UPDATER_QUOTED_PATH_MEM_ERROR"],
+  [15, "BAD_ACTION_ERROR"],
+  [16, "STRING_CONVERSION_ERROR"],
+  [17, "CERT_LOAD_ERROR"],
+  [18, "CERT_HANDLING_ERROR"],
+  [19, "CERT_VERIFY_ERROR"],
+  [20, "ARCHIVE_NOT_OPEN"],
+  [21, "COULD_NOT_READ_PRODUCT_INFO_BLOCK_ERROR"],
+  [22, "MAR_CHANNEL_MISMATCH_ERROR"],
+  [23, "VERSION_DOWNGRADE_ERROR"],
+  [24, "SERVICE_UPDATER_COULD_NOT_BE_STARTED"],
+  [25, "SERVICE_NOT_ENOUGH_COMMAND_LINE_ARGS"],
+  [26, "SERVICE_UPDATER_SIGN_ERROR"],
+  [27, "SERVICE_UPDATER_COMPARE_ERROR"],
+  [28, "SERVICE_UPDATER_IDENTITY_ERROR"],
+  [29, "SERVICE_STILL_APPLYING_ON_SUCCESS"],
+  [30, "SERVICE_STILL_APPLYING_ON_FAILURE"],
+  [31, "SERVICE_UPDATER_NOT_FIXED_DRIVE"],
+  [32, "SERVICE_COULD_NOT_LOCK_UPDATER"],
+  [33, "SERVICE_INSTALLDIR_ERROR"],
+  [34, "NO_INSTALLDIR_ERROR"],
+  [35, "WRITE_ERROR_ACCESS_DENIED"],
+  [37, "WRITE_ERROR_CALLBACK_APP"],
+  [38, "UPDATE_SETTINGS_FILE_CHANNEL"],
+  [39, "UNEXPECTED_XZ_ERROR"],
+  [40, "UNEXPECTED_MAR_ERROR"],
+  [41, "UNEXPECTED_BSPATCH_ERROR"],
+  [42, "UNEXPECTED_FILE_OPERATION_ERROR"],
+  [43, "UNEXPECTED_STAGING_ERROR"],
+  [44, "DELETE_ERROR_STAGING_LOCK_FILE"],
+  [46, "DELETE_ERROR_EXPECTED_DIR"],
+  [47, "DELETE_ERROR_EXPECTED_FILE"],
+  [48, "RENAME_ERROR_EXPECTED_FILE"],
+  [49, "SERVICE_COULD_NOT_COPY_UPDATER"],
+  [50, "SERVICE_STILL_APPLYING_TERMINATED"],
+  [51, "SERVICE_STILL_APPLYING_NO_EXIT_CODE"],
+  [52, "SERVICE_INVALID_APPLYTO_DIR_STAGED_ERROR"],
+  [53, "SERVICE_CALC_REG_PATH_ERROR"],
+  [54, "SERVICE_INVALID_APPLYTO_DIR_ERROR"],
+  [55, "SERVICE_INVALID_INSTALL_DIR_PATH_ERROR"],
+  [56, "SERVICE_INVALID_WORKING_DIR_PATH_ERROR"],
+  [57, "SERVICE_INSTALL_DIR_REG_ERROR"],
+  [58, "SERVICE_UPDATE_STATUS_UNCHANGED"],
+  [61, "WRITE_ERROR_FILE_COPY"],
+  [62, "WRITE_ERROR_DELETE_FILE"],
+  [63, "WRITE_ERROR_OPEN_PATCH_FILE"],
+  [64, "WRITE_ERROR_PATCH_FILE"],
+  [65, "WRITE_ERROR_APPLY_DIR_PATH"],
+  [66, "WRITE_ERROR_CALLBACK_PATH"],
+  [67, "WRITE_ERROR_FILE_ACCESS_DENIED"],
+  [68, "WRITE_ERROR_DIR_ACCESS_DENIED"],
+  [69, "WRITE_ERROR_DELETE_BACKUP"],
+  [70, "WRITE_ERROR_EXTRACT"],
+  [71, "REMOVE_FILE_SPEC_ERROR"],
+  [72, "INVALID_APPLYTO_DIR_STAGED_ERROR"],
+  [73, "LOCK_ERROR_PATCH_FILE"],
+  [74, "INVALID_APPLYTO_DIR_ERROR"],
+  [75, "INVALID_INSTALL_DIR_PATH_ERROR"],
+  [76, "INVALID_WORKING_DIR_PATH_ERROR"],
+  [77, "INVALID_CALLBACK_PATH_ERROR"],
+  [78, "INVALID_CALLBACK_DIR_ERROR"],
+  [79, "UPDATE_STATUS_UNCHANGED"],
+  [89, "ERR_UPDATER_CRASHED"],
+  [90, "ERR_OLDER_VERSION_OR_SAME_BUILD"],
+  [91, "ERR_UPDATE_STATE_NONE"],
+  [92, "ERR_CHANNEL_CHANGE"],
+  [98, "INVALID_UPDATER_STATE_CODE"],
+  [99, "INVALID_UPDATER_STATUS_CODE"],
+  [100, "FALLBACKKEY_UNKNOWN_ERROR"],
+  [101, "FALLBACKKEY_REGPATH_ERROR"],
+  [102, "FALLBACKKEY_NOKEY_ERROR"],
+  [103, "FALLBACKKEY_SERVICE_NO_STOP_ERROR"],
+  [104, "FALLBACKKEY_LAUNCH_ERROR"],
+  [105, "SILENT_UPDATE_NEEDED_ELEVATION_ERROR"],
+  [106, "BACKGROUND_TASK_SHARING_VIOLATION"],
+  [115, "ELEVATED_UPDATE_HELPER_INSTALL_ERROR"],
+]);
+
 export var AUSTLMY = {
   // Telemetry for the application update background update check occurs when
   // the background update timer fires after the update interval which is
@@ -262,7 +356,8 @@ export var AUSTLMY = {
    * submit a success value which can be determined from the state code.
    *
    * @param  aSuffix
-   *         The glean name suffix for glean metric IDs:
+   *         The glean name suffix for glean metric IDs, also recorded in
+   *         snake_case as the key of Glean.update.statusErrorCode:
    *         Glean.update.statusErrorCodeCompleteStartup
    *         Glean.update.statusErrorCodePartialStartup
    *         Glean.update.statusErrorCodeUnknownStartup
@@ -276,6 +371,17 @@ export var AUSTLMY = {
     try {
       // custom_distribution metric
       Glean.update["statusErrorCode" + aSuffix].accumulateSingleSample(aCode);
+    } catch (e) {
+      console.error(e);
+    }
+    try {
+      // dual_labeled_counter metric
+      Glean.update.statusErrorCode
+        .get(
+          aSuffix.replace(/\B([A-Z])/g, "_$1").toLowerCase(),
+          STATUS_ERROR_CODE_NAMES.get(aCode) ?? String(aCode)
+        )
+        .add(1);
     } catch (e) {
       console.error(e);
     }
