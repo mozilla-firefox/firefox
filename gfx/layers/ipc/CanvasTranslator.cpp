@@ -436,6 +436,14 @@ bool CanvasTranslator::SetDataSurfaceBuffer(
 void CanvasTranslator::GetDataSurface(uint32_t aId, uint64_t aSurfaceRef) {
   MOZ_RELEASE_ASSERT(IsInTaskQueue());
 
+  auto clearOnFailure = MakeScopeExit([&] {
+    DataSurfaceBufferWillChange(aId);
+    auto it = mDataSurfaceShmems.find(aId);
+    if (it != mDataSurfaceShmems.end() && it->second.mShmem.IsValid()) {
+      memset(it->second.mShmem.DataAs<uint8_t>(), 0, it->second.mShmem.Size());
+    }
+  });
+
   ReferencePtr surfaceRef = reinterpret_cast<void*>(aSurfaceRef);
   RefPtr<gfx::DataSourceSurface> dataSurface = LookupDataSurface(surfaceRef);
   if (!dataSurface) {
@@ -478,6 +486,7 @@ void CanvasTranslator::GetDataSurface(uint32_t aId, uint64_t aSurfaceRef) {
     it->second.mOwner = dataSurface;
     dataSurface->AddUserData(&mDataSurfaceShmemIdKey,
                              reinterpret_cast<void*>(aId), nullptr);
+    clearOnFailure.release();
     return;
   }
 
@@ -490,6 +499,7 @@ void CanvasTranslator::GetDataSurface(uint32_t aId, uint64_t aSurfaceRef) {
 
   gfx::SwizzleData(map.GetData(), map.GetStride(), format, dst,
                    dstStride.value(), format, dstSize);
+  clearOnFailure.release();
 }
 
 already_AddRefed<gfx::SourceSurface>
