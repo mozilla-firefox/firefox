@@ -3134,6 +3134,15 @@ void nsFrameLoader::AttributeChanged(mozilla::dom::Element* aElement,
     return;
   }
 
+  // A frame loader in the BFCache still observes its owner element, but it
+  // mustn't update the owner's primary state.
+  if (RefPtr<nsFrameLoaderOwner> owner = do_QueryObject(mOwnerContent)) {
+    RefPtr<nsFrameLoader> currentFrameLoader = owner->GetFrameLoader();
+    if (currentFrameLoader != this) {
+      return;
+    }
+  }
+
   // Note: This logic duplicates a lot of logic in
   // MaybeCreateDocshell.  We should fix that.
 

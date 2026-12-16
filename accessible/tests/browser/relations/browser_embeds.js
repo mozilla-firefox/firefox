@@ -54,3 +54,58 @@ addAccessibleTask(`test`, async function testEmbedsModal(browser, tabDoc) {
   ok(tabDoc.parent, "tabDoc has a parent");
   testRelation(root, RELATION_EMBEDS, tabDoc);
 });
+
+/**
+ * Test EMBEDS after going back to a page restored from the BFCache in another
+ * process.
+ */
+addAccessibleTask(`test`, async function testBFCache(browser) {
+  const root = getRootAccessible(document);
+
+  async function waitForDocLoad(url) {
+    const event = await waitForEvent(
+      EVENT_DOCUMENT_LOAD_COMPLETE,
+      evt => evt.accessible.QueryInterface(nsIAccessibleDocument).URL == url
+    );
+    return event.accessible;
+  }
+
+  async function load(url) {
+    const loaded = waitForDocLoad(url);
+    BrowserTestUtils.startLoadingURIString(browser, url);
+    return loaded;
+  }
+
+  info("Loading a page");
+  const url1 = "https://example.com/document-builder.sjs?html=test1";
+  const doc1 = await load(url1);
+  testRelation(root, RELATION_EMBEDS, doc1);
+
+  info("Loading a page from another site");
+  const url2 = "https://example.org/document-builder.sjs?html=test2";
+  const doc2 = await load(url2);
+  testRelation(root, RELATION_EMBEDS, doc2);
+
+  info("Going back");
+  const restored = BrowserTestUtils.waitForContentEvent(
+    browser,
+    "pageshow",
+    true,
+    event => event.persisted
+  );
+  const restoredLoaded = waitForDocLoad(url1);
+  browser.goBack();
+  await restored;
+  const restoredDoc = await restoredLoaded;
+  testRelation(root, RELATION_EMBEDS, restoredDoc);
+
+  info("Switching to another tab and back");
+  const tab = gBrowser.selectedTab;
+  const otherTab = await BrowserTestUtils.openNewForegroundTab(
+    gBrowser,
+    "https://example.net/document-builder.sjs?html=test3"
+  );
+  await BrowserTestUtils.switchTab(gBrowser, tab);
+  testRelation(root, RELATION_EMBEDS, restoredDoc);
+  BrowserTestUtils.removeTab(otherTab);
+});
