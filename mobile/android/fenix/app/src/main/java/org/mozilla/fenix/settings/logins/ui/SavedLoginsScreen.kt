@@ -21,8 +21,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -32,13 +30,11 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CollectionInfo
@@ -55,7 +51,6 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.launch
 import mozilla.components.compose.base.LinkText
 import mozilla.components.compose.base.LinkTextState
 import mozilla.components.compose.base.annotation.FlexibleWindowPreview
@@ -64,21 +59,14 @@ import mozilla.components.compose.base.list.IconListItem
 import mozilla.components.compose.base.list.SelectableFaviconListItem
 import mozilla.components.compose.base.menu.DropdownMenu
 import mozilla.components.compose.base.menu.MenuItem
-import mozilla.components.compose.base.snackbar.Snackbar
-import mozilla.components.compose.base.snackbar.displaySnackbar
 import mozilla.components.compose.base.text.Text
 import mozilla.components.compose.base.textfield.TextField
 import mozilla.components.compose.base.theme.PreviewThemeProvider
 import mozilla.components.compose.base.theme.Theme
-import mozilla.components.lib.state.ext.observeAsComposableState
-import mozilla.components.lib.state.helpers.StoreProvider.Companion.composableStore
 import mozilla.components.support.ktx.kotlin.trimmed
 import mozilla.components.ui.icons.R as iconsR
 import org.mozilla.fenix.R
 import org.mozilla.fenix.settings.biometric.ui.SecureScreen
-import org.mozilla.fenix.settings.biometric.ui.state.SecureScreenAction
-import org.mozilla.fenix.settings.biometric.ui.state.SecureScreenState
-import org.mozilla.fenix.settings.biometric.ui.state.SecureScreenStore
 import org.mozilla.fenix.settings.logins.ui.LoginsSortOrder.Alphabetical.isGuidToDelete
 import org.mozilla.fenix.theme.FirefoxTheme
 
@@ -98,29 +86,8 @@ internal fun SavedLoginsScreen(
 ) {
     val navController = rememberNavController()
     val store = remember { buildStore(navController) }
-    val loginSnackbarState by store.observeAsComposableState { it.loginsSnackbarState }
-    val scope = rememberCoroutineScope()
-    val snackbarHostState = remember { SnackbarHostState() }
-
-    val resources = LocalResources.current
-    LaunchedEffect(loginSnackbarState) {
-        val messageRes = loginSnackbarState.messageResId ?: return@LaunchedEffect
-        scope.launch {
-            snackbarHostState.displaySnackbar(
-                message = resources.getString(messageRes),
-                onDismissPerformed = { store.dispatch(SnackbarAction.Dismissed) },
-            )
-        }
-    }
-
-    val secureScreenStore = composableStore(SecureScreenState.Initial) { SecureScreenStore(it) }.value
-    SuppressLockDuringImport(
-        loginsStore = store,
-        secureScreenStore = secureScreenStore,
-    )
 
     SecureScreen(
-        store = secureScreenStore,
         title = stringResource(R.string.logins_biometric_prompt_message_2),
         onExit = exitLogins,
     ) {
@@ -130,10 +97,7 @@ internal fun SavedLoginsScreen(
         ) {
             composable(route = LoginsDestinations.LIST) {
                 BackHandler { store.dispatch(LoginsListBackClicked) }
-                LoginsList(
-                    store = store,
-                    snackbarHostState = snackbarHostState,
-                )
+                LoginsList(store = store)
             }
             composable(route = LoginsDestinations.ADD_LOGIN) {
                 BackHandler { store.dispatch(AddLoginBackClicked) }
@@ -151,40 +115,6 @@ internal fun SavedLoginsScreen(
     }
 }
 
-/**
- * Suppresses the next lock of the [SecureScreenStore] while the user is picking a file to import passwords from.
- *
- * @param loginsStore The [LoginsStore] providing the import state.
- * @param secureScreenStore The [SecureScreenStore] whose next lock is suppressed.
- */
-@Composable
-internal fun SuppressLockDuringImport(
-    loginsStore: LoginsStore,
-    secureScreenStore: SecureScreenStore,
-) {
-    val loginsImportState by loginsStore.observeAsComposableState { it.loginsImportState }
-    LaunchedEffect(loginsImportState) {
-        when (loginsImportState) {
-            // When the user is leaving for a file picker, we do not want to ask them for an immediate re-authentication
-            // when they get back, so we set up a flag that [LifecycleAction.OnPause] will use to move the state into
-            // [BiometricAuthenticationState.NextLockSuppressed] state.
-            LoginsImportState.OpeningFilePicker ->
-                secureScreenStore.dispatch(SecureScreenAction.GracePeriodAction.SetGracePeriod)
-            // Similarly to how we set the "should suppress" flag when the file picker is about to be opened, we reset
-            // it when the file picker is closed. The file picker could be closed very quickly, before system lifecycle
-            // events would get triggered, so there is no guarantee that 'onPause' or 'onResume' would reset this flag.
-            LoginsImportState.ImportStarted,
-            LoginsImportState.ImportCancelled,
-            LoginsImportState.ImportSuccess,
-            LoginsImportState.ImportFailed ->
-                secureScreenStore.dispatch(SecureScreenAction.GracePeriodAction.ResetGracePeriod)
-            LoginsImportState.Idle -> {
-                // no-op
-            }
-        }
-    }
-}
-
 internal object LoginsDestinations {
     const val LIST = "list"
     const val ADD_LOGIN = "add login"
@@ -193,10 +123,7 @@ internal object LoginsDestinations {
 }
 
 @Composable
-private fun LoginsList(
-    store: LoginsStore,
-    snackbarHostState: SnackbarHostState,
-) {
+private fun LoginsList(store: LoginsStore) {
     val state by store.stateFlow.collectAsState()
 
     LaunchedEffect(Unit) {
@@ -204,16 +131,6 @@ private fun LoginsList(
     }
 
     Scaffold(
-        snackbarHost = {
-            Box(modifier = Modifier.fillMaxWidth()) {
-                SnackbarHost(
-                    hostState = snackbarHostState,
-                    modifier = Modifier.align(Alignment.BottomCenter),
-                ) {
-                    Snackbar(snackbarData = it)
-                }
-            }
-        },
         topBar = {
             LoginsListTopBar(
                 store = store,
@@ -556,10 +473,7 @@ private fun createStore() =
 @Composable
 private fun LoginsListScreenPreview(@PreviewParameter(PreviewThemeProvider::class) theme: Theme) {
     FirefoxTheme(theme) {
-        LoginsList(
-            store = createStore(),
-            snackbarHostState = SnackbarHostState(),
-        )
+        LoginsList(store = createStore())
     }
 }
 
@@ -567,9 +481,6 @@ private fun LoginsListScreenPreview(@PreviewParameter(PreviewThemeProvider::clas
 @Composable
 private fun EmptyLoginsListScreenPreview(@PreviewParameter(PreviewThemeProvider::class) theme: Theme) {
     FirefoxTheme(theme) {
-        LoginsList(
-            store = LoginsStore(),
-            snackbarHostState = SnackbarHostState(),
-        )
+        LoginsList(store = LoginsStore())
     }
 }

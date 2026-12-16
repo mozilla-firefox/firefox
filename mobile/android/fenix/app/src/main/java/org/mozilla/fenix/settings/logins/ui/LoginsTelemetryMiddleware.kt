@@ -78,8 +78,7 @@ internal class LoginsTelemetryMiddleware : Middleware<LoginsState, LoginsAction>
             is LoginsLoaded,
             is SearchLogins,
             is ImportPasswordsOverflowMenuClicked,
-            is ImportPasswordsOverflowMenuDismissed,
-            is SnackbarAction.Dismissed -> Unit
+            is ImportPasswordsOverflowMenuDismissed -> Unit
         }
     }
 
