@@ -31,10 +31,7 @@
   float: inherit;
   clear: inherit;
   position: inherit;
-  top: inherit;
-  right: inherit;
-  bottom: inherit;
-  left: inherit;
+  inset: inherit;
   z-index: inherit;
   page-break-before: inherit;
   page-break-after: inherit;
@@ -219,10 +216,7 @@
   /* The properties below here don't apply if our position is static,
      and we do want them to have an effect if it's not, so it's fine
      to always inherit them. */
-  top: inherit;
-  left: inherit;
-  bottom: inherit;
-  right: inherit;
+  inset: inherit;
   z-index: inherit;
 }
 

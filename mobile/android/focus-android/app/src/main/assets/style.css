@@ -12,10 +12,8 @@ html {
 }
 
 body {
-  padding-left: 24px;
-  padding-right: 24px;
-  margin-left: 0;
-  margin-right: 0;
+  padding-inline: 24px;
+  margin-inline: 0;
 }
 
 a {
@@ -38,7 +36,6 @@ img#wordmark {
        density specific (but since it's an android resource, we get a density specific version). */
   width: 180px;
   display: block;
-  margin-left: auto;
-  margin-right: auto;
+  margin-inline: auto;
   padding-top: 24px;
 }

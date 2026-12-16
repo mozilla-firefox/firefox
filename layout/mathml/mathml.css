@@ -138,8 +138,7 @@ mlabeledtr > mtd:first-child {
    will set the internal attributes depending on the cell's position.
    When they are set, the spacing behaviour is handled outside of CSS */
 mtd {
-  padding-right: 0.4em; /* half of columnspacing[colindex] */
-  padding-left: 0.4em; /* half of columnspacing[colindex-1] */
+  padding-inline: 0.4em; /* half of columnspacing[colindex] */
   padding-bottom: 0.5ex; /* half of rowspacing[rowindex] */
   padding-top: 0.5ex; /* half of rowspacing[rowindex-1] */
 }

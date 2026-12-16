@@ -33,7 +33,7 @@ pre {
 
 span[id] {
   display: block;
-  margin-left: 5ch;
+  margin-inline-start: 5ch;
 }
 
 span[id]::before {
@@ -42,8 +42,8 @@ span[id]::before {
   user-select: none;
   display: inline-block;
   width: 5ch;
-  margin-left: -5ch;
-  text-align: right;
+  margin-inline-start: -5ch;
+  text-align: end;
   color: #ccc;
   font-weight: normal;
   font-style: normal;
