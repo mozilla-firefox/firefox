@@ -9354,7 +9354,11 @@ nsHttpChannel::OnStartRequest(nsIRequest* request) {
     // the response head may be null if the transaction was cancelled.  in
     // which case we just need to call OnStartRequest/OnStopRequest.
     if (mResponseHead) {
-      if (AntiTrackingUtils::ProcessStorageAccessHeadersShouldRetry(this)) {
+      // A range request resuming an interrupted concurrent cache read has
+      // already delivered OnStartRequest and data to the listener, so it
+      // must not be redirected to a new channel.
+      if (!LoadOnStartRequestCalled() &&
+          AntiTrackingUtils::ProcessStorageAccessHeadersShouldRetry(this)) {
         // force reload. Doom cache to avoid redirect loop
         if (mCacheEntry) {
           mCacheEntry->AsyncDoom(nullptr);
