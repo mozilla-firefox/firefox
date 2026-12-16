@@ -34,4 +34,14 @@
             android:targetPackage="org.mozilla.firefox_beta"
             android:targetClass="org.mozilla.fenix.IntentReceiverActivity" />
     </shortcut>
+    <shortcut
+        android:shortcutId="app_icon"
+        android:enabled="true"
+        android:icon="@drawable/ic_static_app_icon_shortcut"
+        android:shortcutShortLabel="@string/home_screen_shortcut_app_icon">
+        <intent
+            android:action="org.mozilla.fenix.OPEN_APP_ICON_SETTINGS"
+            android:targetPackage="org.mozilla.firefox_beta"
+            android:targetClass="org.mozilla.fenix.IntentReceiverActivity" />
+    </shortcut>
 </shortcuts>

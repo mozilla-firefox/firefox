@@ -34,5 +34,6 @@ class StaticShortcutIntentProcessor(
 
     companion object {
         const val ACTION_OPEN_PASSWORD_MANAGER = "org.mozilla.fenix.OPEN_PASSWORD_MANAGER"
+        const val ACTION_OPEN_APP_ICON_SETTINGS = "org.mozilla.fenix.OPEN_APP_ICON_SETTINGS"
     }
 }
