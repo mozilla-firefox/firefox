@@ -499,6 +499,7 @@ trait PrivateMatchMethods: TElement {
 
         // If we have modified animation or transitions, we recascade style for this node.
         if style_changed {
+            let rule_tree = context.shared.stylist.rule_tree();
             let primary_style = new_resolved_styles.primary_style();
             let mut rule_node = primary_style.rules().clone();
             let declarations = context.shared.animations.get_all_declarations(
@@ -506,15 +507,13 @@ trait PrivateMatchMethods: TElement {
                 context.shared.current_time_for_animations,
                 self.as_node().owner_doc().shared_lock(),
             );
-            Self::replace_single_rule_node(
-                &context.shared,
+            rule_tree.replace_single_rule_at_level(
                 CascadeLevel::new(CascadeOrigin::Transitions),
                 LayerOrder::root(),
                 declarations.transitions.as_ref().map(|a| a.borrow_arc()),
                 &mut rule_node,
             );
-            Self::replace_single_rule_node(
-                &context.shared,
+            rule_tree.replace_single_rule_at_level(
                 CascadeLevel::new(CascadeOrigin::Animations),
                 LayerOrder::root(),
                 declarations.animations.as_ref().map(|a| a.borrow_arc()),
@@ -598,16 +597,15 @@ trait PrivateMatchMethods: TElement {
             return;
         }
 
+        let rule_tree = context.shared.stylist.rule_tree();
         let mut rule_node = style.rules().clone();
-        Self::replace_single_rule_node(
-            &context.shared,
+        rule_tree.replace_single_rule_at_level(
             CascadeLevel::new(CascadeOrigin::Transitions),
             LayerOrder::root(),
             declarations.transitions.as_ref().map(|a| a.borrow_arc()),
             &mut rule_node,
         );
-        Self::replace_single_rule_node(
-            &context.shared,
+        rule_tree.replace_single_rule_at_level(
             CascadeLevel::new(CascadeOrigin::Animations),
             LayerOrder::root(),
             declarations.animations.as_ref().map(|a| a.borrow_arc()),

@@ -243,23 +243,20 @@ impl IntermediateComputedKeyframe {
 
         let document = element.as_node().owner_doc();
         let locked_block = Arc::new(document.shared_lock().wrap(self.declarations));
-        let mut important_rules_changed = false;
-        let rule_node = base_style.rules().clone();
-        let new_node = context.stylist.rule_tree().update_rule_at_level(
+        let mut rules = base_style.rules().clone();
+        context.stylist.rule_tree().replace_single_rule_at_level(
             CascadeLevel::new(CascadeOrigin::Animations),
             LayerOrder::root(),
             Some(locked_block.borrow_arc()),
-            &rule_node,
-            &context.guards,
-            &mut important_rules_changed,
+            &mut rules,
         );
 
-        if new_node.is_none() {
+        if rules == *base_style.rules() {
             return base_style.clone();
         }
 
         let inputs = CascadeInputs {
-            rules: new_node,
+            rules: Some(rules),
             visited_rules: base_style.visited_rules().cloned(),
             flags: base_style.flags.for_cascade_inputs(),
             included_cascade_flags: RuleCascadeFlags::empty(),

@@ -84,7 +84,10 @@ impl IdentFunction {
                 IdentArg::Integer(i) => {
                     write!(result, "{}", i.to_computed_value(context.computed_context)).unwrap()
                 },
+                #[cfg(feature = "gecko")]
                 IdentArg::Ident(i) => i.0.with_str(|i| result.push_str(i)),
+                #[cfg(feature = "servo")]
+                IdentArg::Ident(i) => result.push_str(&i.0),
             }
         }
 
