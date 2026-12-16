@@ -51,14 +51,6 @@
   skin/classic/global/toolbar.css                          (../../shared/toolbar.css)
   skin/classic/global/toolbarbutton.css                    (../../shared/toolbarbutton.css)
   skin/classic/global/tree/tree.css                        (../../shared/tree/tree.css)
-  skin/classic/global/dirListing/dirListing.css            (../../shared/dirListing/dirListing.css)
-#ifdef XP_MACOSX
-  skin/classic/global/dirListing/folder.png                (../../shared/dirListing/folder-osx.png)
-  skin/classic/global/dirListing/up.png                    (../../shared/dirListing/up-osx.png)
-#else
-  skin/classic/global/dirListing/folder.png                (../../shared/dirListing/folder.png)
-  skin/classic/global/dirListing/up.png                    (../../shared/dirListing/up.png)
-#endif
   skin/classic/global/in-content/common-shared.css         (../../shared/in-content/common-shared.css)
   skin/classic/global/in-content/info-pages.css            (../../shared/in-content/info-pages.css)
   skin/classic/global/in-content/wifi.svg                  (../../shared/in-content/wifi.svg)

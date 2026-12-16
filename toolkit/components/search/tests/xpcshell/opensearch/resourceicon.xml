@@ -2,7 +2,7 @@
 <SearchPlugin xmlns="http://www.mozilla.org/2006/browser/search/">
 <ShortName>engine-resourceicon</ShortName>
 <Image width="16" height="16">resource://content-accessible/close-12.svg</Image>
-<Image width="32" height="32">resource://content-accessible/html/folder.png</Image>
+<Image width="32" height="32">resource://content-accessible/media/error.png</Image>
 <Url type="text/html" method="GET" template="http://www.google.com/search">
   <Param name="q" value="{searchTerms}"/>
 </Url>
