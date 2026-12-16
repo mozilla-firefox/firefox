@@ -13,11 +13,12 @@
 #include "mozilla/MemoryChecking.h"
 #include "mozilla/ScopeExit.h"
 #include "mozilla/Span.h"
+#include "mozilla/Sprintf.h"
 #include "mozilla/TextUtils.h"
 #include "mozilla/Utf8.h"
+#include "mozilla/Utf8Iter.h"
 
 #include <algorithm>
-#include <iterator>
 #include <limits>
 #include <stdarg.h>
 #include <stdint.h>
@@ -45,7 +46,8 @@
 
 using mozilla::AsciiAlphanumericToNumber;
 using mozilla::AssertedCast;
-using mozilla::DecodeOneUtf8CodePoint;
+using mozilla::DecodeOneUtf8Scalar;
+using mozilla::DecodeOneUtf8ScalarToUtf16;
 using mozilla::IsAscii;
 using mozilla::IsAsciiAlpha;
 using mozilla::IsAsciiDigit;
@@ -55,6 +57,7 @@ using mozilla::MakeScopeExit;
 using mozilla::Maybe;
 using mozilla::PointerRangeSize;
 using mozilla::Span;
+using mozilla::Utf16LengthOfValidUtf8;
 using mozilla::Utf8Unit;
 
 using JS::ReadOnlyCompileOptions;
@@ -164,6 +167,31 @@ static constexpr uint8_t AsciiOctalToNumber(CharT c) {
 namespace js {
 
 namespace frontend {
+
+PeekedCodePoint<mozilla::Utf8Unit> PeekCodePoint(
+    const mozilla::Utf8Unit* const ptr, const mozilla::Utf8Unit* const end) {
+  if (MOZ_UNLIKELY(ptr >= end)) {
+    return PeekedCodePoint<mozilla::Utf8Unit>::none();
+  }
+
+  const mozilla::Utf8Unit lead = ptr[0];
+  if (mozilla::IsAscii(lead)) {
+    return PeekedCodePoint<mozilla::Utf8Unit>(lead.toUint8(), 1);
+  }
+
+  const mozilla::Utf8Unit* afterLead = ptr + 1;
+  mozilla::Maybe<char32_t> codePoint =
+      mozilla::DecodeOneUtf8Scalar(lead, &afterLead, end);
+  if (codePoint.isNothing()) {
+    return PeekedCodePoint<mozilla::Utf8Unit>::none();
+  }
+
+  auto len =
+      mozilla::AssertedCast<uint8_t>(mozilla::PointerRangeSize(ptr, afterLead));
+  MOZ_ASSERT(len <= 4);
+
+  return PeekedCodePoint<mozilla::Utf8Unit>(codePoint.value(), len);
+}
 
 bool IsKeyword(TaggedParserAtomIndex atom) {
   if (const ReservedWordInfo* rw = FindReservedWord(atom)) {
@@ -428,11 +456,16 @@ bool FillCharBufferFromSourceNormalizingAsciiLineBreaks(CharBuffer& charBuffer,
       continue;
     }
 
-    Maybe<char32_t> ch = DecodeOneUtf8CodePoint(unit, &cur, end);
+    char16_t lowSurrogate;
+    Maybe<char16_t> ch =
+        DecodeOneUtf8ScalarToUtf16(unit, &cur, end, &lowSurrogate);
     MOZ_ASSERT(ch.isSome(),
                "provided source text should already have been validated");
 
-    if (!AppendCodePointToCharBuffer(charBuffer, ch.value())) {
+    if (!charBuffer.append(ch.value())) {
+      return false;
+    }
+    if (lowSurrogate && !charBuffer.append(lowSurrogate)) {
       return false;
     }
   }
@@ -863,190 +896,50 @@ void GeneralTokenStreamChars<Unit, AnyCharsAccess>::computeLineAndColumn(
 }
 
 template <class AnyCharsAccess>
-MOZ_COLD void TokenStreamChars<Utf8Unit, AnyCharsAccess>::internalEncodingError(
-    uint8_t relevantUnits, unsigned errorNumber, ...) {
-  va_list args;
-  va_start(args, errorNumber);
+MOZ_COLD void TokenStreamChars<Utf8Unit, AnyCharsAccess>::notWellFormedUtf8() {
+  size_t offset = this->sourceUnits.offset();
 
-  do {
-    size_t offset = this->sourceUnits.offset();
+  ErrorMetadata err;
 
-    ErrorMetadata err;
+  TokenStreamAnyChars& anyChars = anyCharsAccess();
 
-    TokenStreamAnyChars& anyChars = anyCharsAccess();
-
-    bool canAddLineOfContext = fillExceptingContext(&err, offset);
-    if (canAddLineOfContext) {
-      if (!internalComputeLineOfContext(&err, offset)) {
-        break;
-      }
-
-      // As this is an encoding error, the computed window-end must be
-      // identical to the location of the error -- any further on and the
-      // window would contain invalid Unicode.
-      MOZ_ASSERT_IF(err.lineOfContext != nullptr,
-                    err.lineLength == err.tokenOffset);
+  bool canAddLineOfContext = fillExceptingContext(&err, offset);
+  if (canAddLineOfContext) {
+    if (!internalComputeLineOfContext(&err, offset)) {
+      return;
     }
 
-    auto notes = MakeUnique<JSErrorNotes>();
-    if (!notes) {
-      ReportOutOfMemory(anyChars.fc);
-      break;
-    }
+    // As this is an encoding error, the computed window-end must be
+    // identical to the location of the error -- any further on and the
+    // window would contain invalid Unicode.
+    MOZ_ASSERT_IF(err.lineOfContext != nullptr,
+                  err.lineLength == err.tokenOffset);
+  }
 
-    // The largest encoding of a UTF-8 code point is 4 units.  (Encoding an
-    // obsolete 5- or 6-byte code point will complain only about a bad lead
-    // code unit.)
-    constexpr size_t MaxWidth = sizeof("0xHH 0xHH 0xHH 0xHH");
+  // Max roundtrip digits, +1 to include largest numbers, +1 for null terminator
+  char offsetStr[std::numeric_limits<size_t>::digits10 + 2];
+  SprintfLiteral(offsetStr, "%zu", offset);
 
-    MOZ_ASSERT(relevantUnits > 0);
-
-    char badUnitsStr[MaxWidth];
-    char* ptr = badUnitsStr;
-    while (relevantUnits > 0) {
-      byteToString(this->sourceUnits.getCodeUnit().toUint8(), ptr);
-      ptr[4] = ' ';
-
-      ptr += 5;
-      relevantUnits--;
-    }
-
-    ptr[-1] = '\0';
-
-    uint32_t line;
-    JS::LimitedColumnNumberOneOrigin column;
-    computeLineAndColumn(offset, &line, &column);
-
-    if (!notes->addNoteASCII(anyChars.fc, anyChars.getFilename().c_str(), 0,
-                             line, JS::ColumnNumberOneOrigin(column),
-                             GetErrorMessage, nullptr, JSMSG_BAD_CODE_UNITS,
-                             badUnitsStr)) {
-      break;
-    }
-
-    ReportCompileErrorLatin1VA(anyChars.fc, std::move(err), std::move(notes),
-                               errorNumber, &args);
-  } while (false);
-
-  va_end(args);
-}
-
-template <class AnyCharsAccess>
-MOZ_COLD void TokenStreamChars<Utf8Unit, AnyCharsAccess>::badLeadUnit(
-    Utf8Unit lead) {
-  uint8_t leadValue = lead.toUint8();
-
-  char leadByteStr[5];
-  byteToTerminatedString(leadValue, leadByteStr);
-
-  internalEncodingError(1, JSMSG_BAD_LEADING_UTF8_UNIT, leadByteStr);
-}
-
-template <class AnyCharsAccess>
-MOZ_COLD void TokenStreamChars<Utf8Unit, AnyCharsAccess>::notEnoughUnits(
-    Utf8Unit lead, uint8_t remaining, uint8_t required) {
-  uint8_t leadValue = lead.toUint8();
-
-  MOZ_ASSERT(required == 2 || required == 3 || required == 4);
-  MOZ_ASSERT(remaining < 4);
-  MOZ_ASSERT(remaining < required);
-
-  char leadByteStr[5];
-  byteToTerminatedString(leadValue, leadByteStr);
-
-  // |toHexChar| produces the desired decimal numbers for values < 4.
-  const char expectedStr[] = {toHexChar(required - 1), '\0'};
-  const char actualStr[] = {toHexChar(remaining - 1), '\0'};
-
-  internalEncodingError(remaining, JSMSG_NOT_ENOUGH_CODE_UNITS, leadByteStr,
-                        expectedStr, required == 2 ? "" : "s", actualStr,
-                        remaining == 2 ? " was" : "s were");
-}
-
-template <class AnyCharsAccess>
-MOZ_COLD void TokenStreamChars<Utf8Unit, AnyCharsAccess>::badTrailingUnit(
-    uint8_t unitsObserved) {
-  Utf8Unit badUnit =
-      this->sourceUnits.addressOfNextCodeUnit()[unitsObserved - 1];
-
-  char badByteStr[5];
-  byteToTerminatedString(badUnit.toUint8(), badByteStr);
-
-  internalEncodingError(unitsObserved, JSMSG_BAD_TRAILING_UTF8_UNIT,
-                        badByteStr);
-}
-
-template <class AnyCharsAccess>
-MOZ_COLD void
-TokenStreamChars<Utf8Unit, AnyCharsAccess>::badStructurallyValidCodePoint(
-    char32_t codePoint, uint8_t codePointLength, const char* reason) {
-  // Construct a string like "0x203D" (including null terminator) to include
-  // in the error message.  Write the string end-to-start from end to start
-  // of an adequately sized |char| array, shifting least significant nibbles
-  // off the number and writing the corresponding hex digits until done, then
-  // prefixing with "0x".  |codePointStr| points at the incrementally
-  // computed string, within |codePointCharsArray|'s bounds.
-
-  // 0x1F'FFFF is the maximum value that can fit in 3+6+6+6 unconstrained
-  // bits in a four-byte UTF-8 code unit sequence.
-  constexpr size_t MaxHexSize = sizeof(
-      "0x1F"
-      "FFFF");  // including '\0'
-  char codePointCharsArray[MaxHexSize];
-
-  char* codePointStr = std::end(codePointCharsArray);
-  *--codePointStr = '\0';
-
-  // Note that by do-while looping here rather than while-looping, this
-  // writes a '0' when |codePoint == 0|.
-  do {
-    MOZ_ASSERT(codePointCharsArray < codePointStr);
-    *--codePointStr = toHexChar(codePoint & 0xF);
-    codePoint >>= 4;
-  } while (codePoint);
-
-  MOZ_ASSERT(codePointCharsArray + 2 <= codePointStr);
-  *--codePointStr = 'x';
-  *--codePointStr = '0';
-
-  internalEncodingError(codePointLength, JSMSG_FORBIDDEN_UTF8_CODE_POINT,
-                        codePointStr, reason);
+  ReportCompileErrorLatin1(anyChars.fc, std::move(err), nullptr,
+                           JSMSG_MALFORMED_UTF8_SOURCE, offsetStr);
 }
 
 template <class AnyCharsAccess>
 [[nodiscard]] bool
 TokenStreamChars<Utf8Unit, AnyCharsAccess>::getNonAsciiCodePointDontNormalize(
     Utf8Unit lead, char32_t* codePoint) {
-  auto onBadLeadUnit = [this, &lead]() { this->badLeadUnit(lead); };
-
-  auto onNotEnoughUnits = [this, &lead](uint8_t remaining, uint8_t required) {
-    this->notEnoughUnits(lead, remaining, required);
-  };
-
-  auto onBadTrailingUnit = [this](uint8_t unitsObserved) {
-    this->badTrailingUnit(unitsObserved);
-  };
-
-  auto onBadCodePoint = [this](char32_t badCodePoint, uint8_t unitsObserved) {
-    this->badCodePoint(badCodePoint, unitsObserved);
-  };
-
-  auto onNotShortestForm = [this](char32_t badCodePoint,
-                                  uint8_t unitsObserved) {
-    this->notShortestForm(badCodePoint, unitsObserved);
-  };
-
-  // If a valid code point is decoded, this function call consumes its code
-  // units.  If not, it ungets the lead code unit and invokes the right error
-  // handler, so on failure we must immediately return false.
-  SourceUnitsIterator iter(this->sourceUnits);
-  Maybe<char32_t> maybeCodePoint = DecodeOneUtf8CodePointInline(
-      lead, &iter, SourceUnitsEnd(), onBadLeadUnit, onNotEnoughUnits,
-      onBadTrailingUnit, onBadCodePoint, onNotShortestForm);
+  const Utf8Unit* const afterLead = this->sourceUnits.addressOfNextCodeUnit();
+  const Utf8Unit* iter = afterLead;
+  Maybe<char32_t> maybeCodePoint =
+      DecodeOneUtf8Scalar(lead, &iter, this->sourceUnits.limit());
   if (maybeCodePoint.isNothing()) {
+    // Report the error at the lead code unit.
+    this->sourceUnits.ungetCodeUnit();
+    notWellFormedUtf8();
     return false;
   }
 
+  this->sourceUnits.skipCodeUnits(PointerRangeSize(afterLead, iter));
   *codePoint = maybeCodePoint.value();
   return true;
 }
@@ -1115,38 +1008,11 @@ bool TokenStreamChars<Utf8Unit, AnyCharsAccess>::getNonAsciiCodePoint(
   MOZ_ASSERT(lead == this->sourceUnits.previousCodeUnit(),
              "getNonAsciiCodePoint called incorrectly");
 
-  auto onBadLeadUnit = [this, &lead]() { this->badLeadUnit(lead); };
-
-  auto onNotEnoughUnits = [this, &lead](uint_fast8_t remaining,
-                                        uint_fast8_t required) {
-    this->notEnoughUnits(lead, remaining, required);
-  };
-
-  auto onBadTrailingUnit = [this](uint_fast8_t unitsObserved) {
-    this->badTrailingUnit(unitsObserved);
-  };
-
-  auto onBadCodePoint = [this](char32_t badCodePoint,
-                               uint_fast8_t unitsObserved) {
-    this->badCodePoint(badCodePoint, unitsObserved);
-  };
-
-  auto onNotShortestForm = [this](char32_t badCodePoint,
-                                  uint_fast8_t unitsObserved) {
-    this->notShortestForm(badCodePoint, unitsObserved);
-  };
-
-  // This consumes the full, valid code point or ungets |lead| and calls the
-  // appropriate error functor on failure.
-  SourceUnitsIterator iter(this->sourceUnits);
-  Maybe<char32_t> maybeCodePoint = DecodeOneUtf8CodePoint(
-      lead, &iter, SourceUnitsEnd(), onBadLeadUnit, onNotEnoughUnits,
-      onBadTrailingUnit, onBadCodePoint, onNotShortestForm);
-  if (maybeCodePoint.isNothing()) {
+  char32_t cp;
+  if (!getNonAsciiCodePointDontNormalize(lead, &cp)) {
     return false;
   }
 
-  char32_t cp = maybeCodePoint.value();
   if (MOZ_UNLIKELY(cp == unicode::LINE_SEPARATOR ||
                    cp == unicode::PARA_SEPARATOR)) {
     if (!updateLineInfoForEOL()) {
@@ -1515,21 +1381,10 @@ inline void SourceUnits<Utf8Unit>::computeWindowOffsetAndLength(
 
   size_t i = 0;
   auto ComputeUtf16Count = [&i, &encodedWindow](const Utf8Unit* limit) {
-    while (encodedWindow < limit) {
-      Utf8Unit lead = *encodedWindow++;
-      if (MOZ_LIKELY(IsAscii(lead))) {
-        // ASCII contributes a single UTF-16 code unit.
-        i++;
-        continue;
-      }
-
-      Maybe<char32_t> cp = DecodeOneUtf8CodePoint(lead, &encodedWindow, limit);
-      MOZ_ASSERT(cp.isSome(),
-                 "computed window should only contain valid UTF-8");
-
-      i += unicode::IsSupplementary(cp.value()) ? 2 : 1;
-    }
-
+    i += Utf16LengthOfValidUtf8(
+        Span(reinterpret_cast<const char*>(encodedWindow),
+             PointerRangeSize(encodedWindow, limit)));
+    encodedWindow = limit;
     return i;
   };
 

@@ -5,14 +5,14 @@
 #define MOZ_PRETEND_NO_JSRUST 1
 
 #include "mozilla/Assertions.h"
-#include "mozilla/EnumSet.h"
+#include "mozilla/HashFunctions.h"
 #include "mozilla/IntegerRange.h"
 #include "mozilla/Span.h"
 #include "mozilla/Utf8.h"
+#include "mozilla/Utf8Iter.h"
 
 using mozilla::AsChars;
-using mozilla::DecodeOneUtf8CodePoint;
-using mozilla::EnumSet;
+using mozilla::DecodeOneUtf8Scalar;
 using mozilla::IntegerRange;
 using mozilla::IsAscii;
 using mozilla::IsUtf8;
@@ -52,14 +52,6 @@ struct ToUtf8Units {
   const Char* const end;
 };
 
-class AssertIfCalled {
- public:
-  template <typename... Args>
-  void operator()(Args&&... aArgs) {
-    MOZ_RELEASE_ASSERT(false, "AssertIfCalled instance was called");
-  }
-};
-
 // NOTE: For simplicity in treating |aCharN| identically regardless whether it's
 //       a string literal or a more-generalized array, we require |aCharN| be
 //       null-terminated.
@@ -70,170 +62,34 @@ static void ExpectValidCodePoint(const Char (&aCharN)[N],
   MOZ_RELEASE_ASSERT(aCharN[N - 1] == 0,
                      "array must be null-terminated for |aCharN + N - 1| to "
                      "compute the value of |aIter| as altered by "
-                     "DecodeOneUtf8CodePoint");
+                     "DecodeOneUtf8Scalar");
 
-  ToUtf8Units<Char> simpleUnit(aCharN, aCharN + N - 1);
-  auto simple =
-      DecodeOneUtf8CodePoint(simpleUnit.lead, &simpleUnit.iter, simpleUnit.end);
-  MOZ_RELEASE_ASSERT(simple.isSome());
-  MOZ_RELEASE_ASSERT(*simple == aExpectedCodePoint);
-  MOZ_RELEASE_ASSERT(simpleUnit.iter == simpleUnit.end);
-
-  ToUtf8Units<Char> complexUnit(aCharN, aCharN + N - 1);
-  auto complex = DecodeOneUtf8CodePoint(
-      complexUnit.lead, &complexUnit.iter, complexUnit.end, AssertIfCalled(),
-      AssertIfCalled(), AssertIfCalled(), AssertIfCalled(), AssertIfCalled());
-  MOZ_RELEASE_ASSERT(complex.isSome());
-  MOZ_RELEASE_ASSERT(*complex == aExpectedCodePoint);
-  MOZ_RELEASE_ASSERT(complexUnit.iter == complexUnit.end);
+  ToUtf8Units<Char> unit(aCharN, aCharN + N - 1);
+  auto decoded = DecodeOneUtf8Scalar(unit.lead, &unit.iter, unit.end);
+  MOZ_RELEASE_ASSERT(decoded.isSome());
+  MOZ_RELEASE_ASSERT(*decoded == aExpectedCodePoint);
+  MOZ_RELEASE_ASSERT(unit.iter == unit.end);
 }
 
-enum class InvalidUtf8Reason {
-  BadLeadUnit,
-  NotEnoughUnits,
-  BadTrailingUnit,
-  BadCodePoint,
-  NotShortestForm,
-};
-
 template <typename Char, size_t N>
-static void ExpectInvalidCodePointHelper(const Char (&aCharN)[N],
-                                         InvalidUtf8Reason aExpectedReason,
-                                         uint8_t aExpectedUnitsAvailable,
-                                         uint8_t aExpectedUnitsNeeded,
-                                         char32_t aExpectedBadCodePoint,
-                                         uint8_t aExpectedUnitsObserved) {
+static void ExpectInvalidCodePoint(const Char (&aCharN)[N]) {
   MOZ_RELEASE_ASSERT(aCharN[N - 1] == 0,
                      "array must be null-terminated for |aCharN + N - 1| to "
                      "compute the value of |aIter| as altered by "
-                     "DecodeOneUtf8CodePoint");
+                     "DecodeOneUtf8Scalar");
 
-  ToUtf8Units<Char> simpleUnit(aCharN, aCharN + N - 1);
-  auto simple =
-      DecodeOneUtf8CodePoint(simpleUnit.lead, &simpleUnit.iter, simpleUnit.end);
-  MOZ_RELEASE_ASSERT(simple.isNothing());
-  MOZ_RELEASE_ASSERT(static_cast<const void*>(simpleUnit.iter) == aCharN);
+  ToUtf8Units<Char> unit(aCharN, aCharN + N - 1);
+  auto decoded = DecodeOneUtf8Scalar(unit.lead, &unit.iter, unit.end);
+  MOZ_RELEASE_ASSERT(decoded.isNothing());
 
-  EnumSet<InvalidUtf8Reason> reasons;
-  uint8_t unitsAvailable;
-  uint8_t unitsNeeded;
-  char32_t badCodePoint;
-  uint8_t unitsObserved;
-
-  struct OnNotShortestForm {
-    EnumSet<InvalidUtf8Reason>& reasons;
-    char32_t& badCodePoint;
-    uint8_t& unitsObserved;
-
-    void operator()(char32_t aBadCodePoint, uint8_t aUnitsObserved) {
-      reasons += InvalidUtf8Reason::NotShortestForm;
-      badCodePoint = aBadCodePoint;
-      unitsObserved = aUnitsObserved;
-    }
-  };
-
-  ToUtf8Units<Char> complexUnit(aCharN, aCharN + N - 1);
-  auto complex = DecodeOneUtf8CodePoint(
-      complexUnit.lead, &complexUnit.iter, complexUnit.end,
-      [&reasons]() { reasons += InvalidUtf8Reason::BadLeadUnit; },
-      [&reasons, &unitsAvailable, &unitsNeeded](uint8_t aUnitsAvailable,
-                                                uint8_t aUnitsNeeded) {
-        reasons += InvalidUtf8Reason::NotEnoughUnits;
-        unitsAvailable = aUnitsAvailable;
-        unitsNeeded = aUnitsNeeded;
-      },
-      [&reasons, &unitsObserved](uint8_t aUnitsObserved) {
-        reasons += InvalidUtf8Reason::BadTrailingUnit;
-        unitsObserved = aUnitsObserved;
-      },
-      [&reasons, &badCodePoint, &unitsObserved](char32_t aBadCodePoint,
-                                                uint8_t aUnitsObserved) {
-        reasons += InvalidUtf8Reason::BadCodePoint;
-        badCodePoint = aBadCodePoint;
-        unitsObserved = aUnitsObserved;
-      },
-      [&reasons, &badCodePoint, &unitsObserved](char32_t aBadCodePoint,
-                                                uint8_t aUnitsObserved) {
-        reasons += InvalidUtf8Reason::NotShortestForm;
-        badCodePoint = aBadCodePoint;
-        unitsObserved = aUnitsObserved;
-      });
-  MOZ_RELEASE_ASSERT(complex.isNothing());
-  MOZ_RELEASE_ASSERT(static_cast<const void*>(complexUnit.iter) == aCharN);
-
-  bool alreadyIterated = false;
-  for (InvalidUtf8Reason reason : reasons) {
-    MOZ_RELEASE_ASSERT(!alreadyIterated);
-    alreadyIterated = true;
-
-    switch (reason) {
-      case InvalidUtf8Reason::BadLeadUnit:
-        break;
-
-      case InvalidUtf8Reason::NotEnoughUnits:
-        MOZ_RELEASE_ASSERT(unitsAvailable == aExpectedUnitsAvailable);
-        MOZ_RELEASE_ASSERT(unitsNeeded == aExpectedUnitsNeeded);
-        break;
-
-      case InvalidUtf8Reason::BadTrailingUnit:
-        MOZ_RELEASE_ASSERT(unitsObserved == aExpectedUnitsObserved);
-        break;
-
-      case InvalidUtf8Reason::BadCodePoint:
-        MOZ_RELEASE_ASSERT(badCodePoint == aExpectedBadCodePoint);
-        MOZ_RELEASE_ASSERT(unitsObserved == aExpectedUnitsObserved);
-        break;
-
-      case InvalidUtf8Reason::NotShortestForm:
-        MOZ_RELEASE_ASSERT(badCodePoint == aExpectedBadCodePoint);
-        MOZ_RELEASE_ASSERT(unitsObserved == aExpectedUnitsObserved);
-        break;
-    }
-  }
-}
-
-// NOTE: For simplicity in treating |aCharN| identically regardless whether it's
-//       a string literal or a more-generalized array, we require |aCharN| be
-//       null-terminated in all these functions.
-
-template <typename Char, size_t N>
-static void ExpectBadLeadUnit(const Char (&aCharN)[N]) {
-  ExpectInvalidCodePointHelper(aCharN, InvalidUtf8Reason::BadLeadUnit, 0xFF,
-                               0xFF, 0xFFFFFFFF, 0xFF);
-}
-
-template <typename Char, size_t N>
-static void ExpectNotEnoughUnits(const Char (&aCharN)[N],
-                                 uint8_t aExpectedUnitsAvailable,
-                                 uint8_t aExpectedUnitsNeeded) {
-  ExpectInvalidCodePointHelper(aCharN, InvalidUtf8Reason::NotEnoughUnits,
-                               aExpectedUnitsAvailable, aExpectedUnitsNeeded,
-                               0xFFFFFFFF, 0xFF);
-}
-
-template <typename Char, size_t N>
-static void ExpectBadTrailingUnit(const Char (&aCharN)[N],
-                                  uint8_t aExpectedUnitsObserved) {
-  ExpectInvalidCodePointHelper(aCharN, InvalidUtf8Reason::BadTrailingUnit, 0xFF,
-                               0xFF, 0xFFFFFFFF, aExpectedUnitsObserved);
-}
-
-template <typename Char, size_t N>
-static void ExpectNotShortestForm(const Char (&aCharN)[N],
-                                  char32_t aExpectedBadCodePoint,
-                                  uint8_t aExpectedUnitsObserved) {
-  ExpectInvalidCodePointHelper(aCharN, InvalidUtf8Reason::NotShortestForm, 0xFF,
-                               0xFF, aExpectedBadCodePoint,
-                               aExpectedUnitsObserved);
-}
-
-template <typename Char, size_t N>
-static void ExpectBadCodePoint(const Char (&aCharN)[N],
-                               char32_t aExpectedBadCodePoint,
-                               uint8_t aExpectedUnitsObserved) {
-  ExpectInvalidCodePointHelper(aCharN, InvalidUtf8Reason::BadCodePoint, 0xFF,
-                               0xFF, aExpectedBadCodePoint,
-                               aExpectedUnitsObserved);
+  static_assert(sizeof(Char) == 1);
+  const char* lossyIter = reinterpret_cast<const char*>(aCharN) + 1;
+  MOZ_RELEASE_ASSERT(mozilla::LossyDecodeOneUtf8Scalar(
+                         unit.lead, &lossyIter,
+                         reinterpret_cast<const char*>(aCharN + N - 1)) ==
+                     0xFFFD);
+  MOZ_RELEASE_ASSERT(static_cast<const void*>(unit.iter) ==
+                     static_cast<const void*>(lossyIter));
 }
 
 static void TestIsUtf8() {
@@ -295,7 +151,7 @@ static void TestIsUtf8() {
   MOZ_RELEASE_ASSERT(
       !IsUtf8(AsChars(Span(onePastMaxCodePoint, onePastMaxCodePointLen))));
 
-  ExpectBadCodePoint(onePastMaxCodePoint, 0x110000, 4);
+  ExpectInvalidCodePoint(onePastMaxCodePoint);
 
   // Surrogate-related testing
 
@@ -314,7 +170,7 @@ static void TestIsUtf8() {
   constexpr size_t leastSurrogateLen = std::size(leastSurrogate) - 1;
   MOZ_RELEASE_ASSERT(!IsUtf8(AsChars(Span(leastSurrogate, leastSurrogateLen))));
 
-  ExpectBadCodePoint(leastSurrogate, 0xD800, 3);
+  ExpectInvalidCodePoint(leastSurrogate);
 
   static const unsigned char arbitraryHighSurrogate[] = {0xED, 0xA2, 0x87, 0x0};
   constexpr size_t arbitraryHighSurrogateLen =
@@ -322,7 +178,7 @@ static void TestIsUtf8() {
   MOZ_RELEASE_ASSERT(!IsUtf8(
       AsChars(Span(arbitraryHighSurrogate, arbitraryHighSurrogateLen))));
 
-  ExpectBadCodePoint(arbitraryHighSurrogate, 0xD887, 3);
+  ExpectInvalidCodePoint(arbitraryHighSurrogate);
 
   static const unsigned char arbitraryLowSurrogate[] = {0xED, 0xB7, 0xAF, 0x0};
   constexpr size_t arbitraryLowSurrogateLen =
@@ -330,14 +186,14 @@ static void TestIsUtf8() {
   MOZ_RELEASE_ASSERT(
       !IsUtf8(AsChars(Span(arbitraryLowSurrogate, arbitraryLowSurrogateLen))));
 
-  ExpectBadCodePoint(arbitraryLowSurrogate, 0xDDEF, 3);
+  ExpectInvalidCodePoint(arbitraryLowSurrogate);
 
   static const unsigned char greatestSurrogate[] = {0xED, 0xBF, 0xBF, 0x0};
   constexpr size_t greatestSurrogateLen = std::size(greatestSurrogate) - 1;
   MOZ_RELEASE_ASSERT(
       !IsUtf8(AsChars(Span(greatestSurrogate, greatestSurrogateLen))));
 
-  ExpectBadCodePoint(greatestSurrogate, 0xDFFF, 3);
+  ExpectInvalidCodePoint(greatestSurrogate);
 
   static const unsigned char justAfterSurrogates[] = {0xEE, 0x80, 0x80, 0x0};
   constexpr size_t justAfterSurrogatesLen = std::size(justAfterSurrogates) - 1;
@@ -347,8 +203,8 @@ static void TestIsUtf8() {
   ExpectValidCodePoint(justAfterSurrogates, 0xE000);
 }
 
-static void TestDecodeOneValidUtf8CodePoint() {
-  // NOTE: DecodeOneUtf8CodePoint decodes only *non*-ASCII code points that
+static void TestDecodeOneValidUtf8Scalar() {
+  // NOTE: DecodeOneUtf8Scalar decodes only *non*-ASCII code points that
   //       consist of multiple code units, so there are no ASCII tests below.
 
   // Length two.
@@ -419,14 +275,14 @@ static void TestDecodeBadLeadUnit() {
 
   for (uint8_t lead : IntegerRange(0b1000'0000, 0b1100'0000)) {
     badLead[0] = lead;
-    ExpectBadLeadUnit(badLead);
+    ExpectInvalidCodePoint(badLead);
   }
 
   {
     uint8_t lead = 0b1111'1000;
     do {
       badLead[0] = lead;
-      ExpectBadLeadUnit(badLead);
+      ExpectInvalidCodePoint(badLead);
       if (lead == 0b1111'1111) {
         break;
       }
@@ -444,17 +300,17 @@ static void TestTooFewOrBadTrailingUnits() {
 
   for (uint8_t lead : IntegerRange(0b1100'0000, 0b1110'0000)) {
     truncatedTwo[0] = lead;
-    ExpectNotEnoughUnits(truncatedTwo, 1, 2);
+    ExpectInvalidCodePoint(truncatedTwo);
 
     badTrailTwo[0] = lead;
     for (uint8_t trail : IntegerRange(0b0000'0000, 0b1000'0000)) {
       badTrailTwo[1] = trail;
-      ExpectBadTrailingUnit(badTrailTwo, 2);
+      ExpectInvalidCodePoint(badTrailTwo);
     }
 
     for (uint8_t trail : IntegerRange(0b1100'0000, 0b1111'1111)) {
       badTrailTwo[1] = trail;
-      ExpectBadTrailingUnit(badTrailTwo, 2);
+      ExpectInvalidCodePoint(badTrailTwo);
     }
   }
 
@@ -466,22 +322,22 @@ static void TestTooFewOrBadTrailingUnits() {
 
   for (uint8_t lead : IntegerRange(0b1110'0000, 0b1111'0000)) {
     truncatedThreeOne[0] = lead;
-    ExpectNotEnoughUnits(truncatedThreeOne, 1, 3);
+    ExpectInvalidCodePoint(truncatedThreeOne);
 
     truncatedThreeTwo[0] = lead;
-    ExpectNotEnoughUnits(truncatedThreeTwo, 2, 3);
+    ExpectInvalidCodePoint(truncatedThreeTwo);
 
     badTrailThree[0] = lead;
     badTrailThree[2] = 0b1011'1111;  // make valid to test overreads
     for (uint8_t mid : IntegerRange(0b0000'0000, 0b1000'0000)) {
       badTrailThree[1] = mid;
-      ExpectBadTrailingUnit(badTrailThree, 2);
+      ExpectInvalidCodePoint(badTrailThree);
     }
     {
       uint8_t mid = 0b1100'0000;
       do {
         badTrailThree[1] = mid;
-        ExpectBadTrailingUnit(badTrailThree, 2);
+        ExpectInvalidCodePoint(badTrailThree);
         if (mid == 0b1111'1111) {
           break;
         }
@@ -493,13 +349,13 @@ static void TestTooFewOrBadTrailingUnits() {
     badTrailThree[1] = 0b1011'1111;
     for (uint8_t last : IntegerRange(0b0000'0000, 0b1000'0000)) {
       badTrailThree[2] = last;
-      ExpectBadTrailingUnit(badTrailThree, 3);
+      ExpectInvalidCodePoint(badTrailThree);
     }
     {
       uint8_t last = 0b1100'0000;
       do {
         badTrailThree[2] = last;
-        ExpectBadTrailingUnit(badTrailThree, 3);
+        ExpectInvalidCodePoint(badTrailThree);
         if (last == 0b1111'1111) {
           break;
         }
@@ -519,25 +375,25 @@ static void TestTooFewOrBadTrailingUnits() {
 
   for (uint8_t lead : IntegerRange(0b1111'0000, 0b1111'1000)) {
     truncatedFourOne[0] = lead;
-    ExpectNotEnoughUnits(truncatedFourOne, 1, 4);
+    ExpectInvalidCodePoint(truncatedFourOne);
 
     truncatedFourTwo[0] = lead;
-    ExpectNotEnoughUnits(truncatedFourTwo, 2, 4);
+    ExpectInvalidCodePoint(truncatedFourTwo);
 
     truncatedFourThree[0] = lead;
-    ExpectNotEnoughUnits(truncatedFourThree, 3, 4);
+    ExpectInvalidCodePoint(truncatedFourThree);
 
     badTrailFour[0] = lead;
     badTrailFour[2] = badTrailFour[3] = 0b1011'1111;  // test for overreads
     for (uint8_t second : IntegerRange(0b0000'0000, 0b1000'0000)) {
       badTrailFour[1] = second;
-      ExpectBadTrailingUnit(badTrailFour, 2);
+      ExpectInvalidCodePoint(badTrailFour);
     }
     {
       uint8_t second = 0b1100'0000;
       do {
         badTrailFour[1] = second;
-        ExpectBadTrailingUnit(badTrailFour, 2);
+        ExpectInvalidCodePoint(badTrailFour);
         if (second == 0b1111'1111) {
           break;
         }
@@ -549,13 +405,13 @@ static void TestTooFewOrBadTrailingUnits() {
     badTrailFour[1] = badTrailFour[3] = 0b1011'1111;  // test for overreads
     for (uint8_t third : IntegerRange(0b0000'0000, 0b1000'0000)) {
       badTrailFour[2] = third;
-      ExpectBadTrailingUnit(badTrailFour, 3);
+      ExpectInvalidCodePoint(badTrailFour);
     }
     {
       uint8_t third = 0b1100'0000;
       do {
         badTrailFour[2] = third;
-        ExpectBadTrailingUnit(badTrailFour, 3);
+        ExpectInvalidCodePoint(badTrailFour);
         if (third == 0b1111'1111) {
           break;
         }
@@ -567,13 +423,13 @@ static void TestTooFewOrBadTrailingUnits() {
     badTrailFour[2] = 0b1011'1111;
     for (uint8_t fourth : IntegerRange(0b0000'0000, 0b1000'0000)) {
       badTrailFour[3] = fourth;
-      ExpectBadTrailingUnit(badTrailFour, 4);
+      ExpectInvalidCodePoint(badTrailFour);
     }
     {
       uint8_t fourth = 0b1100'0000;
       do {
         badTrailFour[3] = fourth;
-        ExpectBadTrailingUnit(badTrailFour, 4);
+        ExpectInvalidCodePoint(badTrailFour);
         if (fourth == 0b1111'1111) {
           break;
         }
@@ -599,7 +455,7 @@ static void TestBadSurrogate() {
     badSurrogate[1] = 0b1000'0000 ^ ((c & 0b1111'1100'0000) >> 6);
     badSurrogate[2] = 0b1000'0000 ^ ((c & 0b0000'0011'1111));
 
-    ExpectBadCodePoint(badSurrogate, c, 3);
+    ExpectInvalidCodePoint(badSurrogate);
   }
 }
 
@@ -626,7 +482,7 @@ static void TestBadTooBig() {
         0b1000'0000 ^ ((c & 0b0'0000'0000'1111'1100'0000) >> 6);
     tooLargeCodePoint[3] = 0b1000'0000 ^ ((c & 0b0'0000'0000'0000'0011'1111));
 
-    ExpectBadCodePoint(tooLargeCodePoint, c, 4);
+    ExpectInvalidCodePoint(tooLargeCodePoint);
   }
 }
 
@@ -645,7 +501,7 @@ static void TestNotShortestForm() {
       oneInTwo[0] = 0b1100'0000 ^ ((c & 0b0111'1100'0000) >> 6);
       oneInTwo[1] = 0b1000'0000 ^ ((c & 0b0000'0011'1111));
 
-      ExpectNotShortestForm(oneInTwo, c, 2);
+      ExpectInvalidCodePoint(oneInTwo);
     }
 
     // One-byte in three-byte.
@@ -657,7 +513,7 @@ static void TestNotShortestForm() {
       oneInThree[1] = 0b1000'0000 ^ ((c & 0b0000'1111'1100'0000) >> 6);
       oneInThree[2] = 0b1000'0000 ^ ((c & 0b0000'0000'0011'1111));
 
-      ExpectNotShortestForm(oneInThree, c, 3);
+      ExpectInvalidCodePoint(oneInThree);
     }
 
     // One-byte in four-byte.
@@ -670,7 +526,7 @@ static void TestNotShortestForm() {
       oneInFour[2] = 0b1000'0000 ^ ((c & 0b0'0000'0000'1111'1100'0000) >> 6);
       oneInFour[3] = 0b1000'0000 ^ ((c & 0b0'0000'0000'0000'0011'1111));
 
-      ExpectNotShortestForm(oneInFour, c, 4);
+      ExpectInvalidCodePoint(oneInFour);
     }
   }
 
@@ -684,7 +540,7 @@ static void TestNotShortestForm() {
       twoInThree[1] = 0b1000'0000 ^ ((c & 0b0000'1111'1100'0000) >> 6);
       twoInThree[2] = 0b1000'0000 ^ ((c & 0b0000'0000'0011'1111));
 
-      ExpectNotShortestForm(twoInThree, c, 3);
+      ExpectInvalidCodePoint(twoInThree);
     }
 
     // Two-byte in four-byte.
@@ -697,7 +553,7 @@ static void TestNotShortestForm() {
       twoInFour[2] = 0b1000'0000 ^ ((c & 0b0'0000'0000'1111'1100'0000) >> 6);
       twoInFour[3] = 0b1000'0000 ^ ((c & 0b0'0000'0000'0000'0011'1111));
 
-      ExpectNotShortestForm(twoInFour, c, 4);
+      ExpectInvalidCodePoint(twoInFour);
     }
   }
 
@@ -712,26 +568,136 @@ static void TestNotShortestForm() {
       threeInFour[2] = 0b1000'0000 ^ ((c & 0b0'0000'0000'1111'1100'0000) >> 6);
       threeInFour[3] = 0b1000'0000 ^ ((c & 0b0'0000'0000'0000'0011'1111));
 
-      ExpectNotShortestForm(threeInFour, c, 4);
+      ExpectInvalidCodePoint(threeInFour);
     }
   }
 }
 
-static void TestDecodeOneInvalidUtf8CodePoint() {
+static void TestDecodeOneInvalidUtf8Scalar() {
   TestDecodeBadLeadUnit();
   TestTooFewOrBadTrailingUnits();
   TestBadCodePoint();
   TestNotShortestForm();
 }
 
-static void TestDecodeOneUtf8CodePoint() {
-  TestDecodeOneValidUtf8CodePoint();
-  TestDecodeOneInvalidUtf8CodePoint();
+static void TestDecodeOneUtf8Scalar() {
+  TestDecodeOneValidUtf8Scalar();
+  TestDecodeOneInvalidUtf8Scalar();
 }
+
+// Compile-time tests for Utf8Iter.h. Array sizes include the terminating NUL.
+
+template <size_t N, size_t M>
+constexpr bool LossyDecodesTo(const char (&aInput)[N],
+                              const char32_t (&aExpected)[M]) {
+  const char* iter = aInput;
+  const char* const end = aInput + N - 1;
+  size_t i = 0;
+  while (iter != end) {
+    if (i == M - 1) {
+      return false;
+    }
+    const Utf8Unit lead(*iter++);
+    const char32_t scalar =
+        IsAscii(lead) ? char32_t(lead.toUint8())
+                      : mozilla::LossyDecodeOneUtf8Scalar(lead, &iter, end);
+    if (scalar != aExpected[i]) {
+      return false;
+    }
+    ++i;
+  }
+  return i == M - 1;
+}
+
+static_assert(LossyDecodesTo("a", U"a"));
+static_assert(LossyDecodesTo("\xC3\xA9", U"é"));
+static_assert(LossyDecodesTo("\xE2\x82\xAC", U"€"));
+static_assert(LossyDecodesTo("\xF0\x9F\x98\x80", U"\U0001F600"));
+static_assert(LossyDecodesTo("\xF4\x8F\xBF\xBF", U"\U0010FFFF"));
+static_assert(
+    LossyDecodesTo("a\xC3\xA9\xE2\x82\xAC\xF0\x9F\x98\x80"
+                   "z",
+                   U"aé€\U0001F600z"));
+static_assert(LossyDecodesTo("\xEF\xBF\xBD", U"�"));
+static_assert(LossyDecodesTo("\x80", U"�"));
+static_assert(LossyDecodesTo("\xFF", U"�"));
+static_assert(LossyDecodesTo("\xC0\x80", U"��"));
+static_assert(LossyDecodesTo("\xE0\x80", U"��"));
+static_assert(LossyDecodesTo("\xE0\xA0", U"�"));
+static_assert(LossyDecodesTo("\xED\xA0\x80", U"���"));
+static_assert(LossyDecodesTo("\xF0\x90\x80", U"�"));
+static_assert(LossyDecodesTo("\xF0\x90\x80x", U"�x"));
+static_assert(LossyDecodesTo("\xF0\x90\x80xyz", U"�xyz"));
+static_assert(LossyDecodesTo("\xE0\xA0xyz", U"�xyz"));
+static_assert(LossyDecodesTo("\xF4\x90\x80\x80", U"����"));
+static_assert(LossyDecodesTo("\xF5\x80\x80\x80", U"����"));
+
+/// Collects the UTF-16 code units passed to `Add` so that the hasher
+/// template can be checked for its exact output.
+struct Utf16Collector {
+  char16_t mUnits[16] = {};
+  size_t mLength = 0;
+  constexpr void Add(char16_t aUnit) { mUnits[mLength++] = aUnit; }
+};
+
+template <size_t N, size_t M>
+constexpr bool AddsUtf16(const char (&aInput)[N],
+                         const char16_t (&aExpected)[M]) {
+  Utf16Collector collector;
+  const char* iter = aInput;
+  const char* const end = aInput + N - 1;
+  while (iter != end) {
+    const Utf8Unit lead(*iter++);
+    if (IsAscii(lead)) {
+      collector.Add(lead.toUint8());
+      continue;
+    }
+    mozilla::detail::LossyAddOneUtf8ScalarToUTF16Hasher(lead, &iter, end,
+                                                        collector);
+  }
+  if (collector.mLength != M - 1) {
+    return false;
+  }
+  for (size_t i = 0; i < M - 1; ++i) {
+    if (collector.mUnits[i] != aExpected[i]) {
+      return false;
+    }
+  }
+  return true;
+}
+
+static_assert(
+    AddsUtf16("a\xC3\xA9\xE2\x82\xAC\xF0\x9F\x98\x80"
+              "z",
+              u"aé€\U0001F600z"));
+static_assert(AddsUtf16("\xF4\x8F\xBF\xBF", u"\U0010FFFF"));
+static_assert(AddsUtf16("\xE0\x80\xE0\xA0\xF0\x90\x80x", u"����x"));
+
+template <size_t N>
+constexpr mozilla::HashNumber HashUtf8Iter(const char (&aInput)[N]) {
+  mozilla::detail::UTF16Hasher hasher;
+  const char* iter = aInput;
+  const char* const end = aInput + N - 1;
+  while (iter != end) {
+    const Utf8Unit lead(*iter++);
+    if (IsAscii(lead)) {
+      hasher.Add(lead.toUint8());
+      continue;
+    }
+    mozilla::detail::LossyAddOneUtf8ScalarToUTF16Hasher(lead, &iter, end,
+                                                        hasher);
+  }
+  return hasher.Finish();
+}
+
+static_assert(HashUtf8Iter("a\xC3\xA9\xE2\x82\xAC\xF0\x9F\x98\x80"
+                           "z") == mozilla::HashString(u"aé€\U0001F600z"));
+static_assert(HashUtf8Iter("\xE0\x80\xF0\x90\x80") ==
+              mozilla::HashString(u"���"));
 
 int main() {
   TestUtf8Unit();
   TestIsUtf8();
-  TestDecodeOneUtf8CodePoint();
+  TestDecodeOneUtf8Scalar();
   return 0;
 }

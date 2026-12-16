@@ -14,6 +14,7 @@
 #include "mozilla/Sprintf.h"
 #include "mozilla/TextUtils.h"
 #include "mozilla/Utf8.h"
+#include "mozilla/Utf8Iter.h"
 
 #include <bit>
 #ifndef XP_LINUX
@@ -900,7 +901,7 @@ JS_PUBLIC_API JS::UniqueWideChars JS::EncodeUtf8ToWide(JSContext* cx,
 
     mozilla::Utf8Unit utf8(c);
     mozilla::Maybe<char32_t> codePoint =
-        mozilla::DecodeOneUtf8CodePoint(utf8, &s, limit);
+        mozilla::DecodeOneUtf8Scalar(utf8, &s, limit);
     MOZ_ASSERT(codePoint.isSome());
     *dst++ = wchar_t(*codePoint);
   }

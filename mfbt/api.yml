@@ -943,11 +943,15 @@ Utf8.h:
     - UnsafeConvertValidUtf8toUtf16
     - ConvertUtf8toUtf16WithoutReplacement
     - IsTrailingUnit
-    - DecodeOneUtf8CodePointInline
-    - DecodeOneUtf8CodePoint
-    - LossyDecodeOneUtf8CodePoint
+    - Utf16LengthOfValidUtf8
   types:
     - Utf8Unit
+
+Utf8Iter.h:
+  functions:
+    - LossyDecodeOneUtf8Scalar
+    - DecodeOneUtf8Scalar
+    - DecodeOneUtf8ScalarToUtf16
 
 Variant.h:
   types:

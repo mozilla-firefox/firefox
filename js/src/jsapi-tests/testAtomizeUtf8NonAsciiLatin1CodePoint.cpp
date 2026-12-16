@@ -2,8 +2,9 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-#include "mozilla/Maybe.h"  // mozilla::Maybe
-#include "mozilla/Utf8.h"  // mozilla::IsTrailingUnit, mozilla::Utf8Unit, mozilla::DecodeOneUtf8CodePoint
+#include "mozilla/Maybe.h"     // mozilla::Maybe
+#include "mozilla/Utf8.h"      // mozilla::IsTrailingUnit, mozilla::Utf8Unit
+#include "mozilla/Utf8Iter.h"  // mozilla::DecodeOneUtf8Scalar
 
 #include <stdint.h>  // uint16_t
 
@@ -13,7 +14,7 @@
 #include "vm/JSAtomUtils.h"     // js::AtomizeChars, js::AtomizeUTF8Chars
 #include "vm/StringType.h"      // JSAtom
 
-using mozilla::DecodeOneUtf8CodePoint;
+using mozilla::DecodeOneUtf8Scalar;
 using mozilla::IsAscii;
 using mozilla::IsTrailingUnit;
 using mozilla::Maybe;
@@ -170,7 +171,7 @@ bool shouldBeSingleNonLatin1(uint16_t first, uint16_t second,
   const char bytes[] = {static_cast<char>(first), static_cast<char>(second)};
   const char* iter = &bytes[1];
   Maybe<char32_t> cp =
-      DecodeOneUtf8CodePoint(Utf8Unit(bytes[0]), &iter, bytes + 2);
+      DecodeOneUtf8Scalar(Utf8Unit(bytes[0]), &iter, bytes + 2);
   CHECK(cp.isSome());
 
   char32_t v = cp.value();
@@ -188,7 +189,7 @@ bool shouldBeSingleLatin1(uint16_t first, uint16_t second,
   const char bytes[] = {static_cast<char>(first), static_cast<char>(second)};
   const char* iter = &bytes[1];
   Maybe<char32_t> cp =
-      DecodeOneUtf8CodePoint(Utf8Unit(bytes[0]), &iter, bytes + 2);
+      DecodeOneUtf8Scalar(Utf8Unit(bytes[0]), &iter, bytes + 2);
   CHECK(cp.isSome());
 
   char32_t v = cp.value();

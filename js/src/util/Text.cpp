@@ -4,10 +4,13 @@
 
 #include "util/Text.h"
 
+#include "mozilla/ArrayUtils.h"
 #include "mozilla/Assertions.h"
 #include "mozilla/Maybe.h"
 #include "mozilla/PodOperations.h"
+#include "mozilla/Span.h"
 #include "mozilla/Utf8.h"
+#include "mozilla/Utf8Iter.h"
 
 #include <stddef.h>
 #include <stdint.h>
@@ -24,10 +27,13 @@
 using namespace JS;
 using namespace js;
 
-using mozilla::DecodeOneUtf8CodePoint;
+using mozilla::DecodeOneUtf8ScalarToUtf16;
 using mozilla::IsAscii;
 using mozilla::Maybe;
 using mozilla::PodCopy;
+using mozilla::PointerRangeSize;
+using mozilla::Span;
+using mozilla::Utf16LengthOfValidUtf8;
 using mozilla::Utf8Unit;
 
 template <typename CharT>
@@ -412,28 +418,17 @@ template size_t js::PutEscapedString(char* buffer, size_t bufferSize,
                                      const char16_t* chars, size_t length,
                                      uint32_t quote);
 
+char16_t js::InflatedChar16Sequence<Utf8Unit>::nextNonAscii(Utf8Unit unit) {
+  Maybe<char16_t> unit16 = DecodeOneUtf8ScalarToUtf16(
+      unit, &units_, limit_, &pendingTrailingSurrogate_);
+  MOZ_ASSERT(unit16.isSome(), "input code unit sequence required to be valid");
+  return unit16.value();
+}
+
 size_t js::unicode::CountUTF16CodeUnits(const Utf8Unit* begin,
                                         const Utf8Unit* end) {
   MOZ_ASSERT(begin <= end);
 
-  size_t count = 0;
-  const Utf8Unit* ptr = begin;
-  while (ptr < end) {
-    count++;
-
-    Utf8Unit lead = *ptr++;
-    if (IsAscii(lead)) {
-      continue;
-    }
-
-    Maybe<char32_t> cp = DecodeOneUtf8CodePoint(lead, &ptr, end);
-    MOZ_ASSERT(cp.isSome());
-    if (*cp > unicode::UTF16Max) {
-      // This uses surrogate pair.
-      count++;
-    }
-  }
-  MOZ_ASSERT(ptr == end, "bad code unit count in line?");
-
-  return count;
+  return Utf16LengthOfValidUtf8(
+      Span(reinterpret_cast<const char*>(begin), PointerRangeSize(begin, end)));
 }

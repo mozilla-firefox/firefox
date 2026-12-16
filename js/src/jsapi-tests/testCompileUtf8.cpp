@@ -3,7 +3,6 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 #include "mozilla/ArrayUtils.h"
-#include "mozilla/TextUtils.h"
 #include "mozilla/Utf8.h"
 
 #include <cstring>
@@ -18,7 +17,6 @@
 #include "vm/ErrorReporting.h"
 
 using mozilla::ArrayEqual;
-using mozilla::IsAsciiHexDigit;
 using mozilla::Utf8Unit;
 
 static bool contains(const char* str, const char* substr) {
@@ -27,162 +25,37 @@ static bool contains(const char* str, const char* substr) {
 
 BEGIN_TEST(testUtf8BadBytes) {
   static const char badLeadingUnit[] = "var x = \x80";
-  CHECK(testBadUtf8(
-      badLeadingUnit, JSMSG_BAD_LEADING_UTF8_UNIT,
-      [this](JS::ConstUTF8CharsZ message) {
-        const char* chars = message.c_str();
-        CHECK(startsWith(chars, "0x80"));
-        CHECK(isBadLeadUnitMessage(chars));
-        return true;
-      },
-      "0x80"));
+  CHECK(testBadUtf8(badLeadingUnit));
 
   static const char badSecondInTwoByte[] = "var x = \xDF\x20";
-  CHECK(testBadUtf8(
-      badSecondInTwoByte, JSMSG_BAD_TRAILING_UTF8_UNIT,
-      [this](JS::ConstUTF8CharsZ message) {
-        const char* chars = message.c_str();
-        CHECK(isBadTrailingBytesMessage(chars));
-        CHECK(contains(chars, "0x20"));
-        return true;
-      },
-      "0xDF 0x20"));
+  CHECK(testBadUtf8(badSecondInTwoByte));
 
   static const char badSecondInThreeByte[] = "var x = \xEF\x17\xA7";
-  CHECK(testBadUtf8(
-      badSecondInThreeByte, JSMSG_BAD_TRAILING_UTF8_UNIT,
-      [this](JS::ConstUTF8CharsZ message) {
-        const char* chars = message.c_str();
-        CHECK(isBadTrailingBytesMessage(chars));
-        CHECK(contains(chars, "0x17"));
-        return true;
-      },
-      // Validating stops with the first invalid code unit and
-      // shouldn't go beyond that.
-      "0xEF 0x17"));
+  CHECK(testBadUtf8(badSecondInThreeByte));
 
   static const char lengthTwoTooShort[] = "var x = \xDF";
-  CHECK(testBadUtf8(
-      lengthTwoTooShort, JSMSG_NOT_ENOUGH_CODE_UNITS,
-      [this](JS::ConstUTF8CharsZ message) {
-        const char* chars = message.c_str();
-        CHECK(isNotEnoughUnitsMessage(chars));
-        CHECK(contains(chars, "0xDF"));
-        CHECK(contains(chars, " 1 byte, but 0 bytes were present"));
-        return true;
-      },
-      "0xDF"));
+  CHECK(testBadUtf8(lengthTwoTooShort));
 
   static const char forbiddenHighSurrogate[] = "var x = \xED\xA2\x87";
-  CHECK(testBadUtf8(
-      forbiddenHighSurrogate, JSMSG_FORBIDDEN_UTF8_CODE_POINT,
-      [this](JS::ConstUTF8CharsZ message) {
-        const char* chars = message.c_str();
-        CHECK(isSurrogateMessage(chars));
-        CHECK(contains(chars, "0xD887"));
-        return true;
-      },
-      "0xED 0xA2 0x87"));
+  CHECK(testBadUtf8(forbiddenHighSurrogate));
 
   static const char forbiddenLowSurrogate[] = "var x = \xED\xB7\xAF";
-  CHECK(testBadUtf8(
-      forbiddenLowSurrogate, JSMSG_FORBIDDEN_UTF8_CODE_POINT,
-      [this](JS::ConstUTF8CharsZ message) {
-        const char* chars = message.c_str();
-        CHECK(isSurrogateMessage(chars));
-        CHECK(contains(chars, "0xDDEF"));
-        return true;
-      },
-      "0xED 0xB7 0xAF"));
+  CHECK(testBadUtf8(forbiddenLowSurrogate));
 
   static const char oneTooBig[] = "var x = \xF4\x90\x80\x80";
-  CHECK(testBadUtf8(
-      oneTooBig, JSMSG_FORBIDDEN_UTF8_CODE_POINT,
-      [this](JS::ConstUTF8CharsZ message) {
-        const char* chars = message.c_str();
-        CHECK(isTooBigMessage(chars));
-        CHECK(contains(chars, "0x110000"));
-        return true;
-      },
-      "0xF4 0x90 0x80 0x80"));
+  CHECK(testBadUtf8(oneTooBig));
 
   static const char notShortestFormZero[] = "var x = \xC0\x80";
-  CHECK(testBadUtf8(
-      notShortestFormZero, JSMSG_FORBIDDEN_UTF8_CODE_POINT,
-      [this](JS::ConstUTF8CharsZ message) {
-        const char* chars = message.c_str();
-        CHECK(isNotShortestFormMessage(chars));
-        CHECK(startsWith(chars, "0x0 isn't "));
-        return true;
-      },
-      "0xC0 0x80"));
+  CHECK(testBadUtf8(notShortestFormZero));
 
   static const char notShortestFormNonzero[] = "var x = \xE0\x87\x80";
-  CHECK(testBadUtf8(
-      notShortestFormNonzero, JSMSG_FORBIDDEN_UTF8_CODE_POINT,
-      [this](JS::ConstUTF8CharsZ message) {
-        const char* chars = message.c_str();
-        CHECK(isNotShortestFormMessage(chars));
-        CHECK(startsWith(chars, "0x1C0 isn't "));
-        return true;
-      },
-      "0xE0 0x87 0x80"));
+  CHECK(testBadUtf8(notShortestFormNonzero));
 
   return true;
 }
 
-static constexpr size_t LengthOfByte = js_strlen("0xFF");
-
-static bool startsWithByte(const char* str) {
-  return str[0] == '0' && str[1] == 'x' && IsAsciiHexDigit(str[2]) &&
-         IsAsciiHexDigit(str[3]);
-}
-
-static bool startsWith(const char* str, const char* prefix) {
-  return std::strncmp(prefix, str, strlen(prefix)) == 0;
-}
-
-static bool equals(const char* str, const char* expected) {
-  return std::strcmp(str, expected) == 0;
-}
-
-static bool isBadLeadUnitMessage(const char* str) {
-  return startsWithByte(str) &&
-         equals(str + LengthOfByte,
-                " byte doesn't begin a valid UTF-8 code point");
-}
-
-static bool isBadTrailingBytesMessage(const char* str) {
-  return startsWith(str, "bad trailing UTF-8 byte ");
-}
-
-static bool isNotEnoughUnitsMessage(const char* str) {
-  return startsWithByte(str) &&
-         startsWith(str + LengthOfByte, " byte in UTF-8 must be followed by ");
-}
-
-static bool isForbiddenCodePointMessage(const char* str) {
-  return contains(str, "isn't a valid code point because");
-}
-
-static bool isSurrogateMessage(const char* str) {
-  return isForbiddenCodePointMessage(str) &&
-         contains(str, " it's a UTF-16 surrogate");
-}
-
-static bool isTooBigMessage(const char* str) {
-  return isForbiddenCodePointMessage(str) &&
-         contains(str, "the maximum code point is U+10FFFF");
-}
-
-static bool isNotShortestFormMessage(const char* str) {
-  return isForbiddenCodePointMessage(str) &&
-         contains(str, "it wasn't encoded in shortest possible form");
-}
-
-template <size_t N, typename TestMessage>
-bool testBadUtf8(const char (&chars)[N], unsigned errorNumber,
-                 TestMessage testMessage, const char* badBytes) {
+template <size_t N>
+bool testBadUtf8(const char (&chars)[N]) {
   JS::Rooted<JSScript*> script(cx);
   {
     JS::CompileOptions options(cx);
@@ -202,32 +75,15 @@ bool testBadUtf8(const char (&chars)[N], unsigned errorNumber,
 
   const auto* errorReport = report.report();
 
-  CHECK(errorReport->errorNumber == errorNumber);
+  CHECK(errorReport->errorNumber == JSMSG_MALFORMED_UTF8_SOURCE);
+  CHECK(errorReport->exnType == JSEXN_SYNTAXERR);
+  CHECK(std::strcmp(errorReport->message().c_str(),
+                    "malformed UTF-8 character sequence at byte offset 8") ==
+        0);
+  CHECK(!errorReport->notes);
 
-  CHECK(testMessage(errorReport->message()));
-
-  {
-    const auto& notes = errorReport->notes;
-    CHECK(notes != nullptr);
-
-    auto iter = notes->begin();
-    CHECK(iter != notes->end());
-
-    const char* noteMessage = (*iter)->message().c_str();
-
-    // The prefix ought always be the same.
-    static constexpr char expectedPrefix[] =
-        "the code units comprising this invalid code point were: ";
-    constexpr size_t expectedPrefixLen = js_strlen(expectedPrefix);
-
-    CHECK(startsWith(noteMessage, expectedPrefix));
-
-    // The end of the prefix is the bad bytes.
-    CHECK(equals(noteMessage + expectedPrefixLen, badBytes));
-
-    ++iter;
-    CHECK(iter == notes->end());
-  }
+  CHECK(errorReport->lineno == 1);
+  CHECK(errorReport->column.oneOriginValue() == 9);
 
   static constexpr char16_t expectedContext[] = u"var x = ";
   constexpr size_t expectedContextLen = js_strlen(expectedContext);

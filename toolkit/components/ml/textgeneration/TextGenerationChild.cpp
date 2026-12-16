@@ -106,11 +106,10 @@ static uint32_t CountCodePoints(const nsACString& aUtf8) {
   const char* cursor = aUtf8.BeginReading();
   const char* end = aUtf8.EndReading();
   while (cursor != end) {
-    const Utf8Unit lead(*cursor++);
-    if (!IsAscii(lead)) {
-      (void)LossyDecodeOneUtf8CodePoint(lead, &cursor, end);
+    const Utf8Unit codeUnit(*cursor++);
+    if (!IsTrailingUnit(codeUnit)) {
+      ++count;
     }
-    ++count;
   }
   return count;
 }

@@ -8,7 +8,6 @@
 #include "mozilla/ArrayUtils.h"
 #include "mozilla/Assertions.h"
 #include "mozilla/Attributes.h"
-#include "mozilla/Casting.h"
 #include "mozilla/HashFunctions.h"
 #include "mozilla/Latin1.h"
 #include "mozilla/Likely.h"
@@ -242,6 +241,8 @@ class InflatedChar16Sequence<mozilla::Utf8Unit> {
 
   char16_t pendingTrailingSurrogate_ = 0;
 
+  char16_t nextNonAscii(mozilla::Utf8Unit unit);
+
  public:
   InflatedChar16Sequence(const mozilla::Utf8Unit* units, size_t len)
       : units_(units), limit_(units + len) {}
@@ -262,26 +263,7 @@ class InflatedChar16Sequence<mozilla::Utf8Unit> {
       return static_cast<char16_t>(unit.toUint8());
     }
 
-    mozilla::Maybe<char32_t> cp =
-        mozilla::DecodeOneUtf8CodePoint(unit, &units_, limit_);
-    MOZ_ASSERT(cp.isSome(), "input code unit sequence required to be valid");
-
-    char32_t v = cp.value();
-    if (v < unicode::NonBMPMin) {
-      return mozilla::AssertedCast<char16_t>(v);
-    }
-
-    char16_t lead;
-    unicode::UTF16Encode(v, &lead, &pendingTrailingSurrogate_);
-
-    MOZ_ASSERT(unicode::IsLeadSurrogate(lead));
-
-    MOZ_ASSERT(pendingTrailingSurrogate_ != 0,
-               "pendingTrailingSurrogate_ must be nonzero to be detected and "
-               "returned next go-around");
-    MOZ_ASSERT(unicode::IsTrailSurrogate(pendingTrailingSurrogate_));
-
-    return lead;
+    return nextNonAscii(unit);
   }
 
   HashNumber computeHash() const {

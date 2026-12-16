@@ -9,30 +9,22 @@
 #include <stddef.h>
 
 #include "mozilla/HashFunctions.h"
-#include "mozilla/Maybe.h"
-#include "mozilla/TextUtils.h"
 #include "mozilla/Types.h"
-#include "mozilla/Utf16.h"
+#include "mozilla/Utf8Iter.h"
 
 namespace mozilla {
 namespace detail {
 
 MFBT_API bool IsValidUtf8(const void* aCodeUnits, size_t aCount) {
-  const auto* s = reinterpret_cast<const unsigned char*>(aCodeUnits);
-  const auto* const limit = s + aCount;
+  const char* s = static_cast<const char*>(aCodeUnits);
+  const char* const limit = s + aCount;
 
   while (s < limit) {
-    unsigned char c = *s++;
-
-    // If the first byte is ASCII, it's the only one in the code point.  Have a
-    // fast path that avoids all the rest of the work and looping in that case.
-    if (IsAscii(c)) {
+    Utf8Unit unit(*s++);
+    if (IsAscii(unit)) {
       continue;
     }
-
-    Maybe<char32_t> maybeCodePoint =
-        DecodeOneUtf8CodePoint(Utf8Unit(c), &s, limit);
-    if (maybeCodePoint.isNothing()) {
+    if (DecodeOneUtf8Scalar(unit, &s, limit).isNothing()) {
       return false;
     }
   }
@@ -44,28 +36,17 @@ MFBT_API bool IsValidUtf8(const void* aCodeUnits, size_t aCount) {
 }  // namespace detail
 
 MFBT_API HashNumber HashUTF8AsUTF16(const char* aUTF8, size_t aLength) {
-  const auto* s = reinterpret_cast<const unsigned char*>(aUTF8);
-  const auto* const limit = s + aLength;
+  const char* s = aUTF8;
+  const char* const limit = s + aLength;
 
   detail::UTF16Hasher hasher;
   while (s < limit) {
-    unsigned char c = *s++;
-
-    char32_t codePoint;
-    if (IsAscii(c)) {
-      codePoint = c;
-    } else {
-      codePoint = LossyDecodeOneUtf8CodePoint(Utf8Unit(c), &s, limit);
+    Utf8Unit unit(*s++);
+    if (IsAscii(unit)) {
+      hasher.Add(unit.toUint8());
+      continue;
     }
-
-    // Split astral code points into a UTF-16 surrogate pair, matching what a
-    // conversion to UTF-16 followed by HashString() would hash.
-    if (IsInBMP(codePoint)) {
-      hasher.Add(static_cast<char16_t>(codePoint));
-    } else {
-      hasher.Add(HighSurrogate(codePoint));
-      hasher.Add(LowSurrogate(codePoint));
-    }
+    detail::LossyAddOneUtf8ScalarToUTF16Hasher(unit, &s, limit, hasher);
   }
 
   return hasher.Finish();
