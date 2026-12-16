@@ -197,7 +197,7 @@ class MarionetteTest(TestingMixin, MercurialScript, CodeCoverageMixin):
                 "run-tests",
             ],
             require_config_file=require_config_file,
-            config={"require_test_zip": True},
+            config={"require_test_zip": True, "test_summary": True},
         )
 
         # these are necessary since self.config is read only
@@ -430,21 +430,27 @@ class MarionetteTest(TestingMixin, MercurialScript, CodeCoverageMixin):
             log_obj=self.log_obj,
             error_list=BaseErrorList + HarnessErrorList,
             strict=False,
+            test_summary_file=self.query_test_summary_file(
+                dirs["abs_blob_upload_dir"], self.config
+            ),
         )
 
-        with VideoTestRecorder(self.test_suite, self):
-            return_code = self.run_command(
-                cmd,
-                cwd=cwd,
-                output_timeout=1000,
-                output_parser=marionette_parser,
-                env=env,
+        try:
+            with VideoTestRecorder(self.test_suite, self):
+                return_code = self.run_command(
+                    cmd,
+                    cwd=cwd,
+                    output_timeout=1000,
+                    output_parser=marionette_parser,
+                    env=env,
+                )
+
+            level = INFO
+            tbpl_status, log_level, summary = marionette_parser.evaluate_parser(
+                return_code=return_code
             )
-
-        level = INFO
-        tbpl_status, log_level, summary = marionette_parser.evaluate_parser(
-            return_code=return_code
-        )
+        finally:
+            marionette_parser.finish()
         marionette_parser.append_tinderboxprint_line("marionette")
 
         qemu = os.path.join(dirs["abs_work_dir"], "qemu.log")
