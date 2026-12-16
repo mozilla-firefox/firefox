@@ -8,7 +8,6 @@ import {
   GET_PAGE_CONTENT,
   RUN_SEARCH,
   GET_USER_MEMORIES,
-  GET_NAVIGATION_INFO,
   SEARCH_THE_WEB,
   GENERATE_AITAB,
   isAITabModification,
@@ -121,13 +120,6 @@ const TOOL_ACTION_LOG_CONFIG = new Map([
     {
       label: { l10nId: "action-log-checked-memories" },
       pendingLabel: { l10nId: "action-log-checking-memories" },
-    },
-  ],
-  [
-    GET_NAVIGATION_INFO,
-    {
-      label: { l10nId: "action-log-searched-settings" },
-      pendingLabel: { l10nId: "action-log-searching-settings" },
     },
   ],
 ]);

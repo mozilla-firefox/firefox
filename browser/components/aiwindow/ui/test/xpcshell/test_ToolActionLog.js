@@ -16,12 +16,19 @@ const {
   GET_OPEN_TABS,
   SEARCH_BROWSING_HISTORY,
   GET_USER_MEMORIES,
-  GET_NAVIGATION_INFO,
   SEARCH_THE_WEB,
   GENERATE_AITAB,
 } = ChromeUtils.importESModule(
   "moz-src:///browser/components/aiwindow/models/Tools.sys.mjs"
 );
+const { GetNavigationInfoTool } = ChromeUtils.importESModule(
+  "moz-src:///browser/components/aiwindow/models/tools/GetNavigationInfoTool.sys.mjs"
+);
+const { ToolBroker } = ChromeUtils.importESModule(
+  "moz-src:///browser/components/aiwindow/models/tools/ToolBroker.sys.mjs"
+);
+
+ToolBroker.init();
 
 add_task(function test_aitab_pending_creation_without_modify_slug() {
   const cfg = getActionLogConfigForTool(GENERATE_AITAB, { pending: true }, {});
@@ -102,7 +109,7 @@ add_task(function test_getActionLogConfigForTool_visible_tools() {
       GET_OPEN_TABS,
       SEARCH_BROWSING_HISTORY,
       GET_USER_MEMORIES,
-      GET_NAVIGATION_INFO,
+      GetNavigationInfoTool.name,
       SEARCH_THE_WEB,
     ]) {
       const cfg = getActionLogConfigForTool(toolName, []);

@@ -61,8 +61,6 @@ const lazy = XPCOMUtils.declareLazy({
   PrivateBrowsingUtils: "resource://gre/modules/PrivateBrowsingUtils.sys.mjs",
   SessionStore:
     "moz-src:///browser/components/sessionstore/SessionStore.sys.mjs",
-  SmartWindowNavigationInfo:
-    "moz-src:///browser/components/aiwindow/models/SmartWindowNavigationInfo.sys.mjs",
   ToolUITelemetry:
     "moz-src:///browser/components/aiwindow/ui/modules/ToolUITelemetry.sys.mjs",
   // @todo Bug 2009194
@@ -143,7 +141,6 @@ export const GENERATE_AITAB = "generate_page";
 export const RUN_SEARCH = "run_search";
 export const SEARCH_THE_WEB = "search_the_web";
 export const GET_USER_MEMORIES = "get_user_memories";
-export const GET_NAVIGATION_INFO = "get_navigation_info";
 export const MANAGE_TABS = "manage_tabs";
 export const GET_SKILL = "get_skill";
 export const ADD_MEMORY = "add_memory";
@@ -192,7 +189,6 @@ export const TOOLS = [
   SEARCH_BROWSING_HISTORY,
   GET_PAGE_CONTENT,
   GET_USER_MEMORIES,
-  GET_NAVIGATION_INFO,
   MANAGE_TABS,
   ADD_MEMORY,
   SEARCH_THE_WEB,
@@ -455,28 +451,6 @@ export const toolsConfig = [
     },
   },
   SEARCH_THE_WEB_TOOL_CONFIG,
-  {
-    type: "function",
-    function: {
-      name: GET_NAVIGATION_INFO,
-      description:
-        "Find relevant Firefox preferences pages based on a user query. " +
-        "Use this when the user asks where to find a setting, how to configure something in " +
-        "Firefox, or where to manage Smart Window features like memories.",
-      parameters: {
-        type: "object",
-        properties: {
-          query: {
-            type: "string",
-            description:
-              "A natural-language description of what the user is looking for, " +
-              "e.g. 'where to manage memories' or 'privacy settings'.",
-          },
-        },
-        required: ["query"],
-      },
-    },
-  },
   {
     type: "function",
     function: {
@@ -1580,28 +1554,6 @@ export class GetPageContent {
 }
 
 /**
- * Returns Firefox settings navigation entries semantically relevant to the query.
- * No conversation parameter is needed.
- *
- * @param {object} toolParams
- * @param {string} toolParams.query
- * @returns {Promise<Array<{url, label, breadcrumb, description, similarity}>>}
- */
-export async function getNavigationInfo(toolParams) {
-  const params = toolParams && typeof toolParams === "object" ? toolParams : {};
-  const { query = "" } = params;
-
-  if (!query.trim()) {
-    return [];
-  }
-
-  // No flags set: results are static browser UI metadata bundled with Firefox.
-  // No network requests are made and no user data is read, so there is no
-  // privacy risk and no untrusted content that could carry a prompt injection.
-  return lazy.SmartWindowNavigationInfo.getRelevantNavigation(query);
-}
-
-/**
  * Retrieves the summaries of all saved memories
  *
  * @param {ChatConversation} conversation
@@ -2085,7 +2037,6 @@ export const toolFns = {
   getOpenTabs,
   searchBrowsingHistory,
   getUserMemories,
-  getNavigationInfo,
   createAITab,
   manageTabs,
   addMemory,

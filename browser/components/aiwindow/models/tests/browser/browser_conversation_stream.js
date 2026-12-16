@@ -264,8 +264,8 @@ add_task(async function test_chat_tool_call_get_page_content() {
 });
 
 add_task(async function test_chat_tool_call_get_navigation_info() {
-  const { SmartWindowNavigationInfo } = ChromeUtils.importESModule(
-    "moz-src:///browser/components/aiwindow/models/SmartWindowNavigationInfo.sys.mjs"
+  const { GetNavigationInfoTool } = ChromeUtils.importESModule(
+    "moz-src:///browser/components/aiwindow/models/tools/GetNavigationInfoTool.sys.mjs"
   );
 
   const FAKE_NAV_RESULTS = [
@@ -279,9 +279,9 @@ add_task(async function test_chat_tool_call_get_navigation_info() {
   ];
 
   const sb = sinon.createSandbox();
-  sb.stub(SmartWindowNavigationInfo, "getRelevantNavigation").resolves(
-    FAKE_NAV_RESULTS
-  );
+  sb.stub(GetNavigationInfoTool, "execute").resolves({
+    result: FAKE_NAV_RESULTS,
+  });
 
   const mockEngineManager = new MockEngineManager();
 

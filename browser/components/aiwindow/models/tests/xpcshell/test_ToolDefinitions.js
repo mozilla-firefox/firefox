@@ -20,6 +20,23 @@ do_get_profile();
 const { toolsConfig, TOOLS } = ChromeUtils.importESModule(
   "moz-src:///browser/components/aiwindow/models/Tools.sys.mjs"
 );
+const { AITask } = ChromeUtils.importESModule(
+  "moz-src:///browser/components/aiwindow/models/AITask.sys.mjs"
+);
+const { ToolBroker, TOOL_CONTEXT } = ChromeUtils.importESModule(
+  "moz-src:///browser/components/aiwindow/models/tools/ToolBroker.sys.mjs"
+);
+
+ToolBroker.init();
+
+// Every definition the chat can offer: the legacy ones and the broker's.
+const allToolDefinitions = [
+  ...toolsConfig,
+  ...ToolBroker.getTools(
+    new AITask(AITask.generateUUID()),
+    TOOL_CONTEXT.CHAT
+  ).map(tool => tool.definition),
+];
 
 /**
  * Test that all tool definitions have the required top-level structure
@@ -32,7 +49,7 @@ add_task(function test_toolDefinitions_structure() {
     "toolsConfig length should match TOOLS length"
   );
 
-  for (const [index, toolDef] of toolsConfig.entries()) {
+  for (const [index, toolDef] of allToolDefinitions.entries()) {
     Assert.equal(
       toolDef.type,
       "function",
@@ -102,7 +119,7 @@ add_task(function test_parameter_types_are_valid() {
     "null",
   ];
 
-  for (const toolDef of toolsConfig) {
+  for (const toolDef of allToolDefinitions) {
     const props = toolDef.function.parameters.properties;
 
     for (const [paramName, paramDef] of Object.entries(props)) {
@@ -126,7 +143,7 @@ add_task(function test_parameter_types_are_valid() {
  * Test that all parameters have non-empty descriptions
  */
 add_task(function test_parameter_descriptions_are_meaningful() {
-  for (const toolDef of toolsConfig) {
+  for (const toolDef of allToolDefinitions) {
     const props = toolDef.function.parameters.properties;
 
     for (const [paramName, paramDef] of Object.entries(props)) {
@@ -152,7 +169,7 @@ add_task(function test_parameter_descriptions_are_meaningful() {
  * Test that required parameters are actually defined in properties
  */
 add_task(function test_required_parameters_exist_in_properties() {
-  for (const toolDef of toolsConfig) {
+  for (const toolDef of allToolDefinitions) {
     const params = toolDef.function.parameters;
     if (params.required) {
       Assert.ok(
