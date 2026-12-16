@@ -16,6 +16,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerInputChange
+import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.changedToUp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
@@ -25,6 +27,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -245,24 +248,200 @@ class DragGestureDetectorsTest {
         }
     }
 
+    @Test
+    fun `GIVEN an active drag after moving past the drag threshold WHEN the pointer is held still and then moved THEN the drag continues without scrolling`() {
+        val recorder = DragRecorder()
+        lateinit var listState: LazyListState
+        composeTestRule.setContent {
+            listState = dragHost(recorder = recorder, detector = PointerInputScope::detectDrag)
+        }
+
+        var slop = 0f
+        composeTestRule.onNodeWithTag(LIST_TAG).performTouchInput {
+            slop = viewConfiguration.touchSlop
+            down(Offset(12.dp.toPx(), 120.dp.toPx()))
+            moveBy(Offset(slop * 3f, 0f))
+            holdStillThenMoveUp(slop)
+        }
+
+        composeTestRule.runOnIdle {
+            assertEquals(1, recorder.starts)
+            assertEquals(0, recorder.cancels)
+            assertEquals(0, recorder.ends)
+            assertTrue(recorder.drags.isNotEmpty())
+            assertEquals(slop * 2f, recorder.drags.first().x, FLOAT_TOLERANCE)
+            assertEquals(0f, recorder.drags.first().y, FLOAT_TOLERANCE)
+            val laterDrags = recorder.drags.drop(1)
+            val laterDySum = laterDrags.sumOf { it.y.toDouble() }.toFloat()
+            assertEquals(-(1.5f * slop + 3f * slop), laterDySum, FLOAT_TOLERANCE)
+            assertTrue(laterDrags.none { it == Offset.Zero })
+            assertEquals(0, listState.firstVisibleItemIndex)
+            assertEquals(0, listState.firstVisibleItemScrollOffset)
+        }
+
+        composeTestRule.onNodeWithTag(LIST_TAG).performTouchInput { up() }
+
+        composeTestRule.runOnIdle {
+            assertEquals(1, recorder.ends)
+            assertEquals(0, recorder.cancels)
+        }
+    }
+
+    @Test
+    fun `GIVEN a pointer held still before the drag threshold WHEN it then moves past the drag threshold THEN the drag starts once and continues without scrolling`() {
+        val recorder = DragRecorder()
+        lateinit var listState: LazyListState
+        composeTestRule.setContent {
+            listState = dragHost(recorder = recorder, detector = PointerInputScope::detectDrag)
+        }
+
+        var slop = 0f
+        composeTestRule.onNodeWithTag(LIST_TAG).performTouchInput {
+            slop = viewConfiguration.touchSlop
+            down(Offset(12.dp.toPx(), 120.dp.toPx()))
+            moveBy(Offset(0f, -slop / 2f))
+            repeat(3) { move(delayMillis = ZERO_DELTA_DELAY_MS) }
+            moveBy(Offset(slop * 2f, 0f))
+            moveBy(Offset(0f, -slop * 3f))
+        }
+
+        composeTestRule.runOnIdle {
+            assertEquals(1, recorder.starts)
+            assertEquals(0, recorder.cancels)
+            assertEquals(0, recorder.ends)
+            assertTrue(recorder.drags.isNotEmpty())
+            val accumulated = Offset(2f * slop, -slop / 2f)
+            val overSlop = accumulated * ((accumulated.getDistance() - slop) / accumulated.getDistance())
+            assertEquals(overSlop.x, recorder.drags.first().x, FLOAT_TOLERANCE)
+            assertEquals(overSlop.y, recorder.drags.first().y, FLOAT_TOLERANCE)
+            val laterDrags = recorder.drags.drop(1)
+            assertTrue(laterDrags.none { it == Offset.Zero })
+            val laterDySum = laterDrags.sumOf { it.y.toDouble() }.toFloat()
+            assertEquals(-3f * slop, laterDySum, FLOAT_TOLERANCE)
+            assertEquals(0, listState.firstVisibleItemIndex)
+            assertEquals(0, listState.firstVisibleItemScrollOffset)
+        }
+
+        composeTestRule.onNodeWithTag(LIST_TAG).performTouchInput { up() }
+
+        composeTestRule.runOnIdle {
+            assertEquals(1, recorder.ends)
+            assertEquals(0, recorder.cancels)
+        }
+    }
+
+    @Test
+    fun `GIVEN a drag start that is rejected WHEN the pointer moves past the drag threshold repeatedly THEN the drag start is asked for only once and nothing is dragged`() {
+        val recorder = DragRecorder()
+        var sawEvent = false
+        var anyConsumed = false
+        composeTestRule.setContent {
+            dragHost(
+                recorder = recorder,
+                onDragStart = { false },
+                detector = PointerInputScope::detectDrag,
+            ) {
+                Box(
+                    modifier =
+                        Modifier.fillMaxWidth().height(48.dp).pointerInput(Unit) {
+                            awaitPointerEventScope {
+                                while (true) {
+                                    val event = awaitPointerEvent(PointerEventPass.Final)
+                                    sawEvent = true
+                                    if (event.changes.any { it.isConsumed }) {
+                                        anyConsumed = true
+                                    }
+                                }
+                            }
+                        }
+                )
+            }
+        }
+
+        composeTestRule.onNodeWithTag(LIST_TAG).performTouchInput {
+            val slop = viewConfiguration.touchSlop
+            down(Offset(12.dp.toPx(), 120.dp.toPx()))
+            repeat(3) { moveBy(Offset(slop * 3f, 0f)) }
+            up()
+        }
+
+        composeTestRule.runOnIdle {
+            assertEquals(1, recorder.starts)
+            assertTrue(recorder.drags.isEmpty())
+            assertEquals(0, recorder.ends)
+            assertEquals(0, recorder.cancels)
+            assertTrue(sawEvent)
+            assertFalse(anyConsumed)
+        }
+    }
+
+    @Test
+    fun `GIVEN pointer movement below the drag threshold WHEN the pointer is released THEN no drag starts`() {
+        val recorder = DragRecorder()
+        var sawEvent = false
+        var anyConsumed = false
+        composeTestRule.setContent {
+            dragHost(recorder = recorder, detector = PointerInputScope::detectDrag) {
+                Box(
+                    modifier =
+                        Modifier.fillMaxWidth().height(48.dp).pointerInput(Unit) {
+                            awaitPointerEventScope {
+                                while (true) {
+                                    val event = awaitPointerEvent(PointerEventPass.Final)
+                                    sawEvent = true
+                                    if (event.changes.any { it.isConsumed }) {
+                                        anyConsumed = true
+                                    }
+                                }
+                            }
+                        }
+                )
+            }
+        }
+
+        composeTestRule.onNodeWithTag(LIST_TAG).performTouchInput {
+            val slop = viewConfiguration.touchSlop
+            down(Offset(12.dp.toPx(), 120.dp.toPx()))
+            moveBy(Offset(slop / 2f, 0f))
+            up()
+        }
+
+        composeTestRule.runOnIdle {
+            assertEquals(0, recorder.starts)
+            assertTrue(recorder.drags.isEmpty())
+            assertEquals(0, recorder.ends)
+            assertEquals(0, recorder.cancels)
+            assertTrue(sawEvent)
+            assertFalse(anyConsumed)
+        }
+    }
+
     @Composable
     private fun dragHost(
         recorder: DragRecorder,
         onDragStart: (Offset) -> Boolean = { true },
+        detector:
+            suspend PointerInputScope.(
+                onDragStart: (Offset) -> Boolean,
+                onDragEnd: () -> Unit,
+                onDragCancel: () -> Unit,
+                onDrag: (PointerInputChange, Offset) -> Unit,
+            ) -> Unit =
+            PointerInputScope::detectDragAfterLongPress,
         itemContent: @Composable () -> Unit = { Box(Modifier.fillMaxWidth().height(48.dp)) },
     ): LazyListState {
         val listState = rememberLazyListState()
         LazyColumn(
             modifier =
                 Modifier.size(200.dp).testTag(LIST_TAG).pointerInput(Unit) {
-                    detectDragAfterLongPress(
-                        onDragStart = { offset ->
+                    detector(
+                        { offset ->
                             recorder.starts++
                             onDragStart(offset)
                         },
-                        onDragEnd = { recorder.ends++ },
-                        onDragCancel = { recorder.cancels++ },
-                        onDrag = { _, dragAmount -> recorder.drags += dragAmount },
+                        { recorder.ends++ },
+                        { recorder.cancels++ },
+                        { _, dragAmount -> recorder.drags += dragAmount },
                     )
                 },
             state = listState,
