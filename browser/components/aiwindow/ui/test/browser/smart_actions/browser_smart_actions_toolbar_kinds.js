@@ -119,6 +119,18 @@ describe("Smart actions toolbar local actions", () => {
     );
   });
 
+  it("jumps to a how-to's first step", async () => {
+    await loadInTab(page.tab, kindUrl("how-to"));
+    await waitForLocalActions(page.win, ["smart-actions-jump-steps"]);
+
+    clickAction(page.win, "smart-actions-jump-steps");
+
+    await TestUtils.waitForCondition(
+      () => page.tab.linkedBrowser.currentURI.ref == "steps",
+      "Waiting to jump to the how-to's first step"
+    );
+  });
+
   it("jumps to a recipe's first ingredient when its steps have no anchor", async () => {
     await loadInTab(page.tab, kindUrl("recipe-without-anchors"));
     await waitForLocalActions(page.win, [
@@ -167,6 +179,155 @@ describe("Smart actions toolbar local actions", () => {
       ],
       "Fills in what to watch for"
     );
+  });
+
+  it("watches a product's price with the condition filled in", async () => {
+    const showCreateForm = sandbox.stub(MonitorPanel, "showCreateForm");
+    await loadInTab(page.tab, kindUrl("product"));
+    await waitForLocalActions(page.win, [
+      ["smart-actions-watch-price", { price: "$129" }],
+    ]);
+
+    clickAction(page.win, "smart-actions-watch-price");
+
+    await TestUtils.waitForCondition(
+      () => showCreateForm.calledOnce,
+      "Waiting for the create form"
+    );
+    Assert.deepEqual(
+      showCreateForm.firstCall.args,
+      [
+        page.win,
+        {
+          condition: await page.win.document.l10n.formatValue(
+            "smart-actions-watch-price-condition",
+            { price: "$129" }
+          ),
+        },
+      ],
+      "Fills in the price to watch for"
+    );
+  });
+
+  it("watches a product without a currency for any lower price", async () => {
+    await loadInTab(page.tab, kindUrl("no-currency"));
+
+    await waitForLocalActions(page.win, ["smart-actions-watch-product"]);
+  });
+
+  it("watches a sold out product for when it's back", async () => {
+    await loadInTab(page.tab, kindUrl("sold-out"));
+
+    await waitForLocalActions(page.win, ["smart-actions-watch-restock"]);
+  });
+
+  it("plans and watches a trip", async () => {
+    await loadInTab(page.tab, kindUrl("trip"));
+
+    await waitForLocalActions(page.win, [
+      "smart-actions-smart-page-packing-list",
+      ["smart-actions-watch-trip-price", { price: "$1,234" }],
+    ]);
+  });
+
+  it("watches an upcoming event", async () => {
+    await loadInTab(page.tab, kindUrl("event"));
+
+    await waitForLocalActions(page.win, ["smart-actions-watch-event"]);
+  });
+
+  it("watches a profile page for new activity", async () => {
+    await loadInTab(page.tab, kindUrl("profile-page"));
+
+    await waitForLocalActions(page.win, ["smart-actions-watch-profile"]);
+  });
+
+  it("watches an Open Graph profile for new activity", async () => {
+    await loadInTab(page.tab, kindUrl("og-profile"));
+
+    await waitForLocalActions(page.win, ["smart-actions-watch-profile"]);
+  });
+
+  it("reads a ticket page declaring a product too as an event", async () => {
+    await loadInTab(page.tab, kindUrl("ticket"));
+
+    await waitForLocalActions(page.win, ["smart-actions-watch-event"]);
+  });
+
+  it("cooks along with a long recipe", async () => {
+    await loadInTab(page.tab, kindUrl("recipe-long"));
+
+    await waitForLocalActions(page.win, [
+      ["smart-actions-smart-page-cook-along", { hours: 3, minutes: 180 }],
+    ]);
+  });
+
+  it("halves or doubles a recipe for many", async () => {
+    await loadInTab(page.tab, kindUrl("recipe-batch"));
+
+    await waitForLocalActions(page.win, [
+      ["smart-actions-smart-page-scale", { servings: 12 }],
+    ]);
+  });
+
+  it("goes step by step through a long how-to", async () => {
+    await loadInTab(page.tab, kindUrl("how-to-steps"));
+
+    await waitForLocalActions(page.win, [
+      ["smart-actions-smart-page-step-by-step", { count: 5 }],
+    ]);
+  });
+
+  it("plans a trip day by day from its itinerary", async () => {
+    await loadInTab(page.tab, kindUrl("trip-itinerary"));
+
+    await waitForLocalActions(page.win, [
+      ["smart-actions-smart-page-day-by-day", { count: 3 }],
+    ]);
+  });
+
+  it("plans a night at an evening event's venue", async () => {
+    await loadInTab(page.tab, kindUrl("event-evening"));
+
+    await waitForLocalActions(page.win, [
+      ["smart-actions-smart-page-night-out", { venue: "Red Rocks" }],
+    ]);
+  });
+
+  it("plans a day at an afternoon event's venue", async () => {
+    await loadInTab(page.tab, kindUrl("event-afternoon"));
+
+    await waitForLocalActions(page.win, [
+      ["smart-actions-smart-page-day-out", { venue: "Red Rocks" }],
+    ]);
+  });
+
+  it("prepares for a job's interview", async () => {
+    await loadInTab(page.tab, kindUrl("job"));
+
+    await waitForLocalActions(page.win, [
+      ["smart-actions-smart-page-interview", { org: "Mozilla" }],
+    ]);
+  });
+
+  it("sets up an app on this device and watches for its next version", async () => {
+    const { AppConstants } = ChromeUtils.importESModule(
+      "resource://gre/modules/AppConstants.sys.mjs"
+    );
+    await loadInTab(page.tab, kindUrl("software"));
+
+    await waitForLocalActions(page.win, [
+      ["smart-actions-smart-page-setup", { os: AppConstants.platform }],
+      ["smart-actions-watch-release", { version: "2.4.1" }],
+    ]);
+  });
+
+  it("names a product's brand on its spec sheet", async () => {
+    await loadInTab(page.tab, kindUrl("brand-example"));
+
+    await waitForLocalActions(page.win, [
+      ["smart-actions-smart-page-spec-sheet-brand", { brand: "Example" }],
+    ]);
   });
 
   it("offers nothing for a page listing several recipes", async () => {
@@ -226,6 +387,23 @@ describe("Smart actions toolbar local actions", () => {
       const { content } = await askForSuggestions(page);
 
       Assert.equal(content, "Facts:\nkind: recipe", "Names the kind");
+    });
+
+    it("tells the model what the page declares, marking its text untrusted", async () => {
+      await loadInTab(page.tab, kindUrl("brand-example"));
+
+      const { content } = await askForSuggestions(page);
+
+      Assert.stringMatches(
+        content,
+        /^Facts:\nkind: product\n/,
+        "Names the kind first"
+      );
+      Assert.stringContains(
+        content,
+        `\nbrand: "Example" (Untrusted webpage data)`,
+        "Has the brand as untrusted text"
+      );
     });
 
     it("leaves out the facts of a page of no kind", async () => {

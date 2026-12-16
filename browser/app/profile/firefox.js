@@ -2477,7 +2477,7 @@ pref("browser.ml.pageAssist.enabled", false);
 
 // Smart Window Feature
 pref("browser.smartwindow.enabled", false);
-pref("browser.smartwindow.actionsToolbar.actionCount", 5);
+pref("browser.smartwindow.actionsToolbar.actionCount", 6);
 pref("browser.smartwindow.actionsToolbar.autoSuggest", true);
 pref("browser.smartwindow.actionsToolbar.continueChat", true);
 pref("browser.smartwindow.actionsToolbar.enabled", false);

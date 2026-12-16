@@ -20,9 +20,143 @@ const ITEMS = {
     recipeIngredient: ["2 cups dried pinto beans"],
     recipeInstructions: [{ "@type": "HowToStep", text: "Simmer the beans." }],
   },
+  "how-to": {
+    "@type": "HowTo",
+    name: "Soak beans",
+    step: [
+      {
+        "@type": "HowToSection",
+        itemListElement: [
+          { "@type": "HowToStep", text: "Cover the beans.", url: "#steps" },
+        ],
+      },
+    ],
+  },
+  product: {
+    "@type": "Product",
+    name: "Soup pot",
+    offers: {
+      "@type": "Offer",
+      price: "129.00",
+      priceCurrency: "USD",
+      availability: "https://schema.org/InStock",
+    },
+  },
+  "bike-road": { "@type": "Product", name: "Bike Road" },
+  "bike-city": { "@type": "Product", name: "Bike City" },
+  // Products that declare their brands.
+  "brand-example": {
+    "@type": "Product",
+    name: "Soup pot",
+    brand: { "@type": "Brand", name: "Example" },
+  },
+  "brand-test1": { "@type": "Product", name: "Stockpot", brand: "Test1" },
+  // Like a store's page, which declares nothing to name it by.
+  "unnamed-product": { "@type": "Product" },
+  "brand-example-stockpot": {
+    "@type": "Product",
+    name: "Example Stockpot 8 qt",
+    brand: "Example",
+  },
+  "sold-out": {
+    "@type": "ProductGroup",
+    name: "Soup pot",
+    hasVariant: [
+      {
+        "@type": "Product",
+        offers: { "@type": "Offer", availability: "OutOfStock" },
+      },
+    ],
+  },
+  trip: {
+    "@type": "TouristTrip",
+    name: "Coast walk",
+    offers: { "@type": "Offer", price: 1234, priceCurrency: "USD" },
+  },
+  // Like a rental listing, which declares a product without a price.
+  stay: {
+    "@graph": [
+      { "@type": "VacationRental", name: "Cottage" },
+      { "@type": "Product", name: "Cottage" },
+    ],
+  },
+  // Like a ticket seller's page, which also declares the event as a product.
+  ticket: {
+    "@graph": [
+      { "@type": "MusicEvent", name: "Concert", startDate: "2099-01-01T20:00" },
+      {
+        "@type": "Product",
+        name: "Concert ticket",
+        offers: { "@type": "Offer", price: 80, priceCurrency: "USD" },
+      },
+    ],
+  },
+  event: {
+    "@type": "MusicEvent",
+    name: "Concert",
+    startDate: "2099-01-01T20:00",
+  },
   live: {
     "@type": "LiveBlogPosting",
     headline: "Election night",
+  },
+  "recipe-long": { "@type": "Recipe", name: "Lasagna", totalTime: "PT3H0M0S" },
+  "recipe-batch": {
+    "@type": "Recipe",
+    name: "Chili",
+    recipeYield: "12 servings",
+  },
+  "how-to-steps": {
+    "@type": "HowTo",
+    name: "Build a bed",
+    step: ["Cut", "Screw", "Level", "Set", "Fill"].map(text => ({
+      "@type": "HowToStep",
+      text,
+    })),
+  },
+  "trip-itinerary": {
+    "@type": "TouristTrip",
+    name: "Portugal coast",
+    itinerary: {
+      "@type": "ItemList",
+      itemListElement: ["Lisbon", "Sintra", "Lagos"].map(name => ({
+        "@type": "Place",
+        name,
+      })),
+    },
+  },
+  "event-evening": {
+    "@type": "MusicEvent",
+    name: "Concert",
+    startDate: "2099-01-01T20:00-12:00",
+    location: { "@type": "Place", name: "Red Rocks" },
+  },
+  "event-afternoon": {
+    "@type": "MusicEvent",
+    name: "Matinee",
+    startDate: "2099-01-01T14:00+12:00",
+    location: { "@type": "Place", name: "Red Rocks" },
+  },
+  job: {
+    "@type": "JobPosting",
+    title: "Engineer",
+    hiringOrganization: { "@type": "Organization", name: "Mozilla" },
+  },
+  software: {
+    "@type": "SoftwareApplication",
+    name: "Photo editor",
+    softwareVersion: "2.4.1",
+    operatingSystem: "macOS, Windows, Linux",
+  },
+  "no-currency": {
+    "@type": "Product",
+    name: "Soup pot",
+    offers: { "@type": "Offer", price: "129.00" },
+  },
+  // Like a Mastodon or YouTube profile.
+  "profile-page": {
+    "@type": "ProfilePage",
+    mainEntity: { "@type": "Person", name: "Someone" },
   },
   "two-recipes": {
     "@graph": [
@@ -55,6 +189,19 @@ const META_TAGS = {
   <meta name="robots" content="index, follow">`,
 };
 
+// Pages that only say what they are in their Open Graph tags.
+const META = {
+  "og-product": {
+    "og:type": "product",
+    "og:site_name": "Example&reg;",
+    "og:title": "Adult Bike",
+    "og:price:amount": "399.00",
+    "og:price:currency": "USD",
+  },
+  // Like a GitHub or Instagram profile, which declares only Open Graph tags.
+  "og-profile": { "og:type": "profile", "og:title": "Someone" },
+};
+
 // A block that isn't JSON, which the page's metadata leaves out.
 const BROKEN = `{ "@type": "Recipe", "name": `;
 
@@ -75,6 +222,12 @@ function handleRequest(request, response) {
 <head>
   <meta charset="utf-8">
   <title>${kind}</title>${META_TAGS[kind] ?? ""}
+  ${Object.entries(META[kind] ?? {})
+    .map(
+      ([property, content]) =>
+        `<meta property="${property}" content="${content}">`
+    )
+    .join("\n  ")}
   <script type="application/ld+json" id="declared">${declared}</script>
   <script>
     // At #elsewhere, it keeps declaring another page.

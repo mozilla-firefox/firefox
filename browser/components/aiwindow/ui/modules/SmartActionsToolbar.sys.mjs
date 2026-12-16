@@ -11,7 +11,10 @@ import {
   ACTION_TYPES,
   suggestionTypes,
 } from "moz-src:///browser/components/aiwindow/ui/modules/SmartActionsCatalog.sys.mjs";
-import { localActions } from "moz-src:///browser/components/aiwindow/ui/modules/SmartActionsLocal.sys.mjs";
+import {
+  dependsOnOtherTabs,
+  localActions,
+} from "moz-src:///browser/components/aiwindow/ui/modules/SmartActionsLocal.sys.mjs";
 import {
   pageInfo,
   pageInfoRead,
@@ -24,6 +27,17 @@ import {
  */
 
 const TOOLBAR_ID = "smart-actions-toolbar";
+// Tab changes that can change which tabs a page compares or groups with.
+const TAB_EVENTS = [
+  "TabAttrModified",
+  "TabClose",
+  "TabGrouped",
+  "TabHide",
+  "TabPinned",
+  "TabShow",
+  "TabUngrouped",
+  "TabUnpinned",
+];
 const PROMPT_PREF = "browser.smartwindow.actionsToolbar.prompt";
 
 const lazy = XPCOMUtils.declareLazy({
@@ -80,9 +94,30 @@ class ToolbarWindow {
    */
   constructor(win) {
     this.win = win;
+    this.update = () => SmartActionsToolbar.update(win);
     // Tabbrowser also sends onLocationChange on tab switches.
     this.progressListener = {
-      onLocationChange: () => SmartActionsToolbar.update(win),
+      onLocationChange: this.update,
+    };
+    const updateIfComparing = () => {
+      if (dependsOnOtherTabs(win.gBrowser.selectedBrowser, redrawWindow)) {
+        SmartActionsToolbar.update(win);
+      }
+    };
+    this.tabsProgressListener = {
+      onLocationChange: (browser, webProgress) => {
+        if (webProgress.isTopLevel && browser != win.gBrowser.selectedBrowser) {
+          updateIfComparing();
+        }
+      },
+    };
+    this.onTabChange = event => {
+      if (
+        event.type != "TabAttrModified" ||
+        event.detail.changed.includes("busy")
+      ) {
+        updateIfComparing();
+      }
     };
   }
 
@@ -109,10 +144,19 @@ class ToolbarWindow {
       return;
     }
     this.listening = follow;
+    const { gBrowser } = this.win;
     if (follow) {
-      this.win.gBrowser.addProgressListener(this.progressListener);
+      gBrowser.addProgressListener(this.progressListener);
+      gBrowser.addTabsProgressListener(this.tabsProgressListener);
+      for (const event of TAB_EVENTS) {
+        gBrowser.tabContainer.addEventListener(event, this.onTabChange);
+      }
     } else {
-      this.win.gBrowser.removeProgressListener(this.progressListener);
+      gBrowser.removeProgressListener(this.progressListener);
+      gBrowser.removeTabsProgressListener(this.tabsProgressListener);
+      for (const event of TAB_EVENTS) {
+        gBrowser.tabContainer.removeEventListener(event, this.onTabChange);
+      }
       this.#requests?.clear();
     }
   }
