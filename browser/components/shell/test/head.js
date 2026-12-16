@@ -8,7 +8,7 @@ const TEMP_DIR = Services.dirsvc.get("TmpD", Ci.nsIFile).path;
 
 const screenshotPath = PathUtils.join(TEMP_DIR, "headless_test_screenshot.png");
 
-async function runFirefox(args) {
+async function runFirefox(args, prefs = {}) {
   const XRE_EXECUTABLE_FILE = "XREExeF";
   const firefoxExe = Services.dirsvc.get(XRE_EXECUTABLE_FILE, Ci.nsIFile).path;
   const NS_APP_PREFS_50_FILE = "PrefF";
@@ -24,6 +24,13 @@ async function runFirefox(args) {
 
   await IOUtils.makeDirectory(profilePath);
   await IOUtils.copy(mochiPrefsPath, prefsPath);
+  for (let [name, value] of Object.entries(prefs)) {
+    await IOUtils.writeUTF8(
+      prefsPath,
+      `user_pref(${JSON.stringify(name)}, ${JSON.stringify(value)});\n`,
+      { mode: "append" }
+    );
+  }
   let proc = await Subprocess.call({
     command: firefoxExe,
     arguments: firefoxArgs.concat(args),
@@ -45,8 +52,8 @@ async function runFirefox(args) {
   await IOUtils.remove(profilePath, { recursive: true });
 }
 
-async function testFileCreationPositive(args, path) {
-  await runFirefox(args);
+async function testFileCreationPositive(args, path, prefs) {
+  await runFirefox(args, prefs);
 
   let saved = IOUtils.exists(path);
   ok(saved, "A screenshot should be saved as " + path);
@@ -59,8 +66,8 @@ async function testFileCreationPositive(args, path) {
   await IOUtils.remove(path);
 }
 
-async function testFileCreationNegative(args, path) {
-  await runFirefox(args);
+async function testFileCreationNegative(args, path, prefs) {
+  await runFirefox(args, prefs);
 
   let saved = await IOUtils.exists(path);
   ok(!saved, "A screenshot should not be saved");

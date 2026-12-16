@@ -62,6 +62,12 @@ support-files = [
   "headless_iframe.html",
 ]
 
+["browser_headless_screenshot_load_timeout.js"]
+support-files = [
+  "head.js",
+  "headless_hang.sjs",
+]
+
 ["browser_headless_screenshot_redirect.js"]
 support-files = [
   "head.js",

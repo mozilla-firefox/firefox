@@ -284,6 +284,11 @@ sticky_pref("browser.touchmode.auto", false);
 // collapsed sidebar would take up more than 5% of horizontal space.
 pref("browser.compactmode.auto.threshold", "0.05");
 
+// Timeout for the headless `--screenshot` command line option. It applies
+// separately to waiting for the page to start loading and to waiting for its
+// load event.
+pref("browser.shell.screenshot.loadTimeoutMs", 30000);
+
 // At startup, check if we're the default browser and prompt user if not.
 pref("browser.shell.checkDefaultBrowser", true);
 pref("browser.shell.shortcutFavicons",true);

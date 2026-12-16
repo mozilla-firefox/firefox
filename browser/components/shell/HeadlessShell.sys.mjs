@@ -3,6 +3,9 @@
  * You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 import { HiddenFrame } from "resource://gre/modules/HiddenFrame.sys.mjs";
+import { clearTimeout, setTimeout } from "resource://gre/modules/Timer.sys.mjs";
+
+const LOAD_TIMEOUT_PREF = "browser.shell.screenshot.loadTimeoutMs";
 
 // Refrences to the progress listeners to keep them from being gc'ed
 // before they are called.
@@ -24,7 +27,7 @@ ChromeUtils.registerWindowActor("Screenshot", {
   safeForUntrustedWebProcess: true,
 });
 
-function loadContentWindow(browser, url) {
+function loadContentWindow(browser, url, timeoutMs) {
   let uri = URL.parse(url)?.URI;
   if (!uri) {
     let err = new Error(`Invalid URL passed to loadContentWindow(): ${url}`);
@@ -33,12 +36,22 @@ function loadContentWindow(browser, url) {
   }
 
   const principal = Services.scriptSecurityManager.getSystemPrincipal();
-  return new Promise(resolve => {
+  return new Promise((resolve, reject) => {
     let loadURIOptions = {
       triggeringPrincipal: principal,
     };
     browser.loadURI(uri, loadURIOptions);
     let { webProgress } = browser;
+
+    let stopListening = () => {
+      clearTimeout(timer);
+      progressListeners.delete(progressListener);
+      webProgress.removeProgressListener(progressListener);
+    };
+    let timer = setTimeout(() => {
+      stopListening();
+      reject(new Error(`Timed out waiting for ${url} to start loading`));
+    }, timeoutMs);
 
     let progressListener = {
       onLocationChange(progress, request, location, flags) {
@@ -58,8 +71,12 @@ function loadContentWindow(browser, url) {
           return;
         }
 
-        progressListeners.delete(progressListener);
-        webProgress.removeProgressListener(progressListener);
+        stopListening();
+        // Error pages never fire the load event.
+        if (flags & Ci.nsIWebProgressListener.LOCATION_CHANGE_ERROR_PAGE) {
+          reject(new Error(`Failed to load ${url}`));
+          return;
+        }
         resolve();
       },
       QueryInterface: ChromeUtils.generateQI([
@@ -85,6 +102,7 @@ async function takeScreenshot(
 ) {
   let frame;
   try {
+    let loadTimeoutMs = Services.prefs.getIntPref(LOAD_TIMEOUT_PREF);
     frame = new HiddenFrame();
     let windowlessBrowser = await frame.get();
 
@@ -101,11 +119,11 @@ async function takeScreenshot(
     browser.setAttribute("nodefaultsrc", "true");
     doc.documentElement.appendChild(browser);
 
-    await loadContentWindow(browser, url);
+    await loadContentWindow(browser, url, loadTimeoutMs);
 
     let actor =
       browser.browsingContext.currentWindowGlobal.getActor("Screenshot");
-    let dimensions = await actor.getDimensions();
+    let dimensions = await actor.getDimensions({ loadTimeoutMs });
 
     let canvas = doc.createElementNS(
       "http://www.w3.org/1999/xhtml",
