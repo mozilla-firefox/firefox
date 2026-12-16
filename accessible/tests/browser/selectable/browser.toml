@@ -10,6 +10,8 @@ prefs = [
   "security.allow_eval_with_system_principal=true"
 ]
 
+["browser_customizable_select.js"]
+
 ["browser_test_aria_select.js"]
 
 ["browser_test_select.js"]

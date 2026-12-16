@@ -9,6 +9,7 @@
 #include "LocalAccessible-inl.h"
 #include "States.h"
 #include "mozilla/a11y/Role.h"
+#include "mozilla/dom/HTMLButtonElement.h"
 #include "mozilla/dom/HTMLOptGroupElement.h"
 #include "mozilla/dom/HTMLOptionElement.h"
 #include "mozilla/dom/HTMLSelectElement.h"
@@ -19,6 +20,7 @@
 #include "nsContainerFrame.h"
 #include "nsContentUtils.h"
 #include "nsListControlFrame.h"
+#include "nsTextEquivUtils.h"
 
 using namespace mozilla::a11y;
 using namespace mozilla::dom;
@@ -276,6 +278,12 @@ HTMLComboboxAccessible::HTMLComboboxAccessible(nsIContent* aContent,
     : AccessibleWrap(aContent, aDoc) {
   mType = eHTMLComboboxType;
   mGenericTypes |= eCombobox;
+
+  HTMLSelectElement* select = HTMLSelectElement::FromNode(aContent);
+  MOZ_ASSERT(
+      select,
+      "HTMLComboboxAccessible should only be created for select elements.");
+  mIsBaseSelect = select && select->IsBaseSelectAppearance();
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -289,7 +297,7 @@ uint64_t HTMLComboboxAccessible::NativeState() const {
   // Get focus status from base class
   uint64_t state = LocalAccessible::NativeState();
 
-  if (Elm()->State().HasState(dom::ElementState::OPEN)) {
+  if (IsOpen()) {
     state |= states::EXPANDED;
   }
 
@@ -299,6 +307,13 @@ uint64_t HTMLComboboxAccessible::NativeState() const {
 
 void HTMLComboboxAccessible::Value(nsString& aValue) const {
   HTMLSelectElement* select = HTMLSelectElement::FromNode(mContent);
+  if (select->IsBaseSelectAppearance()) {
+    if (HTMLButtonElement* button = select->GetFirstButton()) {
+      nsTextEquivUtils::AppendFromDOMChildren(button, &aValue);
+      aValue.CompressWhitespace();
+      return;
+    }
+  }
 
   if (HTMLOptionElement* option = select->GetSelectedOption()) {
     option->GetRenderedLabel(aValue, AltText::Include);
@@ -310,10 +325,7 @@ bool HTMLComboboxAccessible::HasPrimaryAction() const { return true; }
 void HTMLComboboxAccessible::ActionNameAt(uint8_t aIndex, nsAString& aName) {
   if (aIndex != HTMLComboboxAccessible::eAction_Click) return;
 
-  nsComboboxControlFrame* comboFrame = do_QueryFrame(GetFrame());
-  if (!comboFrame) return;
-
-  if (comboFrame->IsDroppedDown()) {
+  if (IsOpen()) {
     aName.AssignLiteral("close");
   } else {
     aName.AssignLiteral("open");
@@ -325,6 +337,19 @@ bool HTMLComboboxAccessible::IsAcceptableChild(nsIContent* aEl) const {
          aEl->AsElement()->GetPseudoElementType() == PseudoStyleType::Picker;
 }
 
+void HTMLComboboxAccessible::ComputedStyleChanged() {
+  LocalAccessible::ComputedStyleChanged();
+
+  HTMLSelectElement* select = HTMLSelectElement::FromNode(mContent);
+  bool isBaseSelect = select && select->IsBaseSelectAppearance();
+  if (isBaseSelect != mIsBaseSelect) {
+    // If the <select> changes to or from custom select, its value may have
+    // changed too.
+    mDoc->FireDelayedEvent(nsIAccessibleEvent::EVENT_TEXT_VALUE_CHANGE, this);
+    mIsBaseSelect = isBaseSelect;
+  }
+}
+
 ////////////////////////////////////////////////////////////////////////////////
 // HTMLComboboxAccessible: Widgets
 
@@ -334,10 +359,7 @@ bool HTMLComboboxAccessible::IsActiveWidget() const {
   return FocusMgr()->HasDOMFocus(mContent);
 }
 
-bool HTMLComboboxAccessible::AreItemsOperable() const {
-  nsComboboxControlFrame* comboboxFrame = do_QueryFrame(GetFrame());
-  return comboboxFrame && comboboxFrame->IsDroppedDown();
-}
+bool HTMLComboboxAccessible::AreItemsOperable() const { return IsOpen(); }
 
 LocalAccessible* HTMLComboboxAccessible::CurrentItem() const {
   if (AreItemsOperable()) {
@@ -395,6 +417,14 @@ void HTMLComboboxAccessible::SelectedOptionLabelMaybeChanged(
       }
     }
   }
+}
+
+////////////////////////////////////////////////////////////////////////////////
+// HTMLComboboxAccessible: private
+
+bool HTMLComboboxAccessible::IsOpen() const {
+  Element* el = Elm();
+  return el && el->State().HasState(dom::ElementState::OPEN);
 }
 
 ////////////////////////////////////////////////////////////////////////////////

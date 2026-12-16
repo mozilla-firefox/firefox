@@ -168,6 +168,8 @@ class HTMLComboboxAccessible final : public AccessibleWrap {
   virtual uint64_t NativeState() const override;
   virtual bool IsAcceptableChild(nsIContent* aEl) const override;
 
+  virtual void ComputedStyleChanged() override;
+
   // ActionAccessible
   virtual bool HasPrimaryAction() const override;
   virtual void ActionNameAt(uint8_t aIndex, nsAString& aName) override;
@@ -188,6 +190,10 @@ class HTMLComboboxAccessible final : public AccessibleWrap {
 
   static void SelectedOptionLabelMaybeChanged(DocAccessible* aDoc,
                                               nsIContent* aContent);
+ private:
+
+  bool IsOpen() const;
+  bool mIsBaseSelect;
 };
 
 /*

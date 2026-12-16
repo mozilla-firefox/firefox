@@ -366,6 +366,19 @@ MARKUPMAP(
     },
     0)
 
+MARKUPMAP(
+    select,
+    [](Element* aElement, LocalAccessible* aContext) -> already_AddRefed<LocalAccessible> {
+      nsIFrame* frame = aElement->GetPrimaryFrame();
+      if (!frame || frame->AccessibleType() == eHTMLSelectListType) {
+        // eHTMLSelectListType is handled by CreateAccessibleByFrameType.
+        return nullptr;
+      }
+
+      return MakeAndAddRef<HTMLComboboxAccessible>(aElement, aContext->Document());
+    },
+    0)
+
 MARKUPMAP(strong, New_HyperText, roles::STRONG, Attr(xmlroles, strong))
 
 MARKUPMAP(sub, New_HyperText, roles::SUBSCRIPT)

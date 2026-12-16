@@ -758,7 +758,7 @@ class LocalAccessible : public nsISupports, public Accessible {
   void SendCache(uint64_t aCacheDomain, CacheUpdateType aUpdate,
                  bool aAppendEventData = false);
 
-  void MaybeQueueCacheUpdateForStyleChanges();
+  virtual void ComputedStyleChanged();
 
   virtual nsAtom* TagName() const override;
 
@@ -1001,7 +1001,7 @@ class LocalAccessible : public nsISupports, public Accessible {
    * nsIFrame::DidSetComputedStyle.
    * 2. Style changes for reconstructed frames are handled in
    * DocAccessible::PruneOrInsertSubtree.
-   * In both cases, we call into MaybeQueueCacheUpdateForStyleChanges. There, we
+   * In both cases, we call into ComputedStyleChanged. There, we
    * compare a11y-relevant properties in mOldComputedStyle with the current
    * ComputedStyle fetched from GetFrame()->Style(). Finally, we send cache
    * updates for attributes affected by the style change and update

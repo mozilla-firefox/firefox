@@ -71,6 +71,8 @@
 #include "mozilla/dom/DOMStringList.h"
 #include "mozilla/dom/EventTarget.h"
 #include "mozilla/dom/HTMLOptGroupElement.h"
+#include "mozilla/dom/HTMLButtonElement.h"
+#include "mozilla/dom/HTMLSelectElement.h"
 #include "mozilla/dom/HTMLTableElement.h"
 #include "nsExceptionHandler.h"
 #include "nsIObserverService.h"
@@ -638,8 +640,8 @@ void nsAccessibilityService::NotifyOfComputedStyleChange(
         document->ContentInserted(aContent, aContent->GetNextSibling());
       }
     }
-  } else if (accessible && IPCAccessibilityActive()) {
-    accessible->MaybeQueueCacheUpdateForStyleChanges();
+  } else if (accessible) {
+    accessible->ComputedStyleChanged();
   }
 }
 
@@ -929,13 +931,24 @@ void nsAccessibilityService::ComboboxOptionMaybeChanged(
     return;
   }
 
+  nsIContent* child = nullptr;
   for (nsIContent* cur = aMutatingNode; cur; cur = cur->GetParent()) {
     if (cur->IsHTMLElement(nsGkAtoms::option)) {
       HTMLComboboxAccessible::SelectedOptionLabelMaybeChanged(document, cur);
-    }
-    if (cur->IsHTMLElement(nsGkAtoms::select)) {
+    } else if (auto* select = dom::HTMLSelectElement::FromNodeOrNull(cur)) {
+      dom::HTMLButtonElement* button = select->GetFirstButton();
+      if (child && button && button->AsContent() == child) {
+        // The contents of the button of a customizable select has changed,
+        // this means the computed text value has changed as well.
+        if (LocalAccessible* accessible = document->GetAccessible(cur)) {
+          document->FireDelayedEvent(
+              nsIAccessibleEvent::EVENT_TEXT_VALUE_CHANGE, accessible);
+        }
+      }
       break;
     }
+
+    child = cur;
   }
 }
 
@@ -1887,9 +1900,6 @@ nsAccessibilityService::CreateAccessibleByFrameType(nsIFrame* aFrame,
       break;
     case eHTMLCheckboxType:
       newAcc = MakeRefPtr<CheckboxAccessible>(aContent, document);
-      break;
-    case eHTMLComboboxType:
-      newAcc = MakeRefPtr<HTMLComboboxAccessible>(aContent, document);
       break;
     case eHTMLFileInputType:
       newAcc = MakeRefPtr<HTMLFileInputAccessible>(aContent, document);

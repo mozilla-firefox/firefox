@@ -48,6 +48,7 @@
 #include "mozilla/dom/HTMLHeadingElement.h"
 #include "mozilla/dom/HTMLInputElement.h"
 #include "mozilla/dom/HTMLLabelElement.h"
+#include "mozilla/dom/HTMLSelectElement.h"
 #include "mozilla/dom/KeyboardEventBinding.h"
 #include "mozilla/dom/NodeList.h"
 #include "mozilla/dom/PopoverData.h"
@@ -3702,14 +3703,15 @@ already_AddRefed<AccAttributes> LocalAccessible::BundleFieldsForCache(
       cacheValueText = true;
     }
 
+    nsString value;
     if (cacheValueText) {
-      nsString value;
       Value(value);
-      if (!value.IsEmpty()) {
-        fields->SetAttribute(CacheKey::TextValue, std::move(value));
-      } else if (IsUpdatePush(CacheDomain::Value)) {
-        fields->SetAttribute(CacheKey::TextValue, DeleteEntry());
-      }
+    }
+
+    if (!value.IsEmpty()) {
+      fields->SetAttribute(CacheKey::TextValue, std::move(value));
+    } else if (IsUpdatePush(CacheDomain::Value)) {
+      fields->SetAttribute(CacheKey::TextValue, DeleteEntry());
     }
 
     if (IsImage()) {
@@ -4573,7 +4575,7 @@ already_AddRefed<AccAttributes> LocalAccessible::BundleFieldsForCache(
   return fields.forget();
 }
 
-void LocalAccessible::MaybeQueueCacheUpdateForStyleChanges() {
+void LocalAccessible::ComputedStyleChanged() {
   // mOldComputedStyle might be null if the initial cache hasn't been sent yet.
   // In that case, there is nothing to do here.
   if (!IPCAccessibilityActive() || !mOldComputedStyle) {
