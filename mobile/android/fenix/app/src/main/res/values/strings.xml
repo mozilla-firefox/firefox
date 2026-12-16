@@ -1576,6 +1576,8 @@
     <string name="create_tab_group_form_default_name">Group %d</string>
     <!-- Label for the tab group name field in the bottom sheet to create or edit a tab group. -->
     <string name="create_tab_group_name_label">Name</string>
+    <!-- Create or edit tab group: Accessibility label for the set of color options that the user can pick from to assign to the tab group. -->
+    <string name="create_tab_group_color_label">Color</string>
     <!-- Title for adding more tabs to a tab group. -->
     <string name="add_to_tab_group_title">Add to</string>
     <!-- Content Description for closing the "Add to Tab Group" panel. -->

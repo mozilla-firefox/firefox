@@ -10,8 +10,6 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,6 +21,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.LocalTextSelectionColors
@@ -53,9 +52,12 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CollectionInfo
+import androidx.compose.ui.semantics.CollectionItemInfo
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.collectionInfo
+import androidx.compose.ui.semantics.collectionItemInfo
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
@@ -63,6 +65,7 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.dp
+import kotlin.math.ceil
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.delay
 import mozilla.components.compose.base.BottomSheetHandle
@@ -86,7 +89,7 @@ import org.mozilla.fenix.theme.FirefoxTheme
 
 private val formFieldShape: Shape
     @Composable get() = MaterialTheme.shapes.large
-private const val COLOR_PICKER_MAX_ITEMS_PER_ROW = 5
+internal const val COLOR_PICKER_MAX_ITEMS_PER_ROW = 5
 internal const val MAX_TAB_GROUP_NAME_LENGTH = 256
 private val FOCUS_REQUEST_DELAY = 50.milliseconds
 
@@ -181,6 +184,8 @@ private fun TabGroupColorPicker(theme: TabGroupTheme, onTabGroupThemeChange: (Ta
     var selectedTheme by remember {
         mutableStateOf(theme.name)
     }
+    val colorLabel = stringResource(R.string.create_tab_group_color_label)
+    val rowCount = ceil(TabGroupTheme.entries.size / COLOR_PICKER_MAX_ITEMS_PER_ROW.toFloat()).toInt()
 
     Surface(
         shape = formFieldShape,
@@ -188,7 +193,11 @@ private fun TabGroupColorPicker(theme: TabGroupTheme, onTabGroupThemeChange: (Ta
         modifier = Modifier.fillMaxWidth().padding(horizontal = FirefoxTheme.layout.space.dynamic200),
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(vertical = FirefoxTheme.layout.space.static200),
+            modifier =
+                Modifier.fillMaxWidth().padding(vertical = FirefoxTheme.layout.space.static200).semantics {
+                    contentDescription = colorLabel
+                    collectionInfo = CollectionInfo(rowCount = rowCount, columnCount = COLOR_PICKER_MAX_ITEMS_PER_ROW)
+                },
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(space = FirefoxTheme.layout.space.static200),
         ) {
@@ -230,9 +239,6 @@ private fun TabGroupColorPickerItem(
                 },
             animationSpec = colorPickerAnimationSpec(),
         )
-    val interactionSource = remember {
-        MutableInteractionSource()
-    }
     val outerBorderWidth by
         animateDpAsState(
             targetValue =
@@ -275,20 +281,27 @@ private fun TabGroupColorPickerItem(
                 .clip(shape = RoundedCornerShape(animatedCorner))
                 .background(color = theme.primary)
                 .testTag("$BOTTOM_SHEET_COLOR_LIST.${theme.name}")
-                .clickable(
-                    enabled = true,
-                    interactionSource = interactionSource,
-                    onClickLabel = contentLabel,
+                .selectable(
+                    selected = selected,
+                    role = Role.RadioButton,
                     onClick = {
                         onClicked(theme)
                     },
                 )
                 .semantics(mergeDescendants = true) {
                     contentDescription = contentLabel
-                    role = Role.Button
+                    collectionItemInfo = theme.colorPickerItemInfo()
                 }
     )
 }
+
+private fun TabGroupTheme.colorPickerItemInfo() =
+    CollectionItemInfo(
+        rowIndex = ordinal / COLOR_PICKER_MAX_ITEMS_PER_ROW,
+        rowSpan = 1,
+        columnIndex = ordinal % COLOR_PICKER_MAX_ITEMS_PER_ROW,
+        columnSpan = 1,
+    )
 
 @Composable
 private fun TabGroupNameTextField(

@@ -4,16 +4,24 @@
 
 package org.mozilla.fenix.tabgroups
 
+import android.view.View
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -22,9 +30,11 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import mozilla.components.compose.base.theme.Theme
+import mozilla.components.support.test.robolectric.testContext
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mozilla.fenix.R
 import org.mozilla.fenix.tabstray.TabsTrayTestTag.BOTTOM_SHEET_COLOR_LIST
 import org.mozilla.fenix.tabstray.TabsTrayTestTag.EDIT_BOTTOM_SHEET_SAVE
 import org.mozilla.fenix.tabstray.TabsTrayTestTag.GROUP_NAME
@@ -65,6 +75,65 @@ class EditTabGroupTest {
         TabGroupTheme.entries.forEach { entry ->
             composeTestRule.onNodeWithTag("$BOTTOM_SHEET_COLOR_LIST.${entry.name}").assertIsDisplayed()
         }
+    }
+
+    @Test
+    fun `WHEN the color picker is shown THEN the colors are exposed as a labelled collection`() {
+        composeTestRule.setContent {
+            ComposableUnderTest()
+        }
+
+        composeTestRule
+            .onNodeWithContentDescription(testContext.getString(R.string.create_tab_group_color_label))
+            .assert(
+                SemanticsMatcher("is a 2 x 5 collection of all colors") { node ->
+                    val collectionInfo = node.config[SemanticsProperties.CollectionInfo]
+                    collectionInfo.rowCount == 2 && collectionInfo.columnCount == 5
+                }
+            )
+
+        assertEquals(TabGroupTheme.entries, expectedColorGridPositions.map { it.first })
+        expectedColorGridPositions.forEach { (entry, expectedPosition) ->
+            val node =
+                composeTestRule
+                    .onNodeWithTag("$BOTTOM_SHEET_COLOR_LIST.${entry.name}")
+                    .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton))
+                    .fetchSemanticsNode()
+            val itemInfo = node.config[SemanticsProperties.CollectionItemInfo]
+            assertEquals(expectedPosition, itemInfo.rowIndex to itemInfo.columnIndex, "(row, column) of ${entry.name}")
+        }
+    }
+
+    @Test
+    fun `WHEN the color picker is shown THEN accessibility services gets each color's grid position`() {
+        lateinit var view: View
+        composeTestRule.setContent {
+            view = LocalView.current
+            ComposableUnderTest()
+        }
+
+        expectedColorGridPositions.forEach { (entry, expectedPosition) ->
+            val nodeId = composeTestRule.onNodeWithTag("$BOTTOM_SHEET_COLOR_LIST.${entry.name}").fetchSemanticsNode().id
+            val itemInfo = composeTestRule.runOnIdle {
+                view.accessibilityNodeProvider.createAccessibilityNodeInfo(nodeId)!!.collectionItemInfo
+            }
+            assertEquals(expectedPosition, itemInfo.rowIndex to itemInfo.columnIndex, "(row, column) of ${entry.name}")
+        }
+    }
+
+    @Test
+    fun `WHEN a color is clicked THEN it is selected and the previous color is unselected`() {
+        composeTestRule.setContent {
+            ComposableUnderTest()
+        }
+
+        composeTestRule.onNodeWithTag("$BOTTOM_SHEET_COLOR_LIST.${TabGroupTheme.Yellow}").assertIsSelected()
+        composeTestRule.onNodeWithTag("$BOTTOM_SHEET_COLOR_LIST.${TabGroupTheme.Green}").assertIsNotSelected()
+
+        composeTestRule.onNodeWithTag("$BOTTOM_SHEET_COLOR_LIST.${TabGroupTheme.Green}").performClick()
+
+        composeTestRule.onNodeWithTag("$BOTTOM_SHEET_COLOR_LIST.${TabGroupTheme.Yellow}").assertIsNotSelected()
+        composeTestRule.onNodeWithTag("$BOTTOM_SHEET_COLOR_LIST.${TabGroupTheme.Green}").assertIsSelected()
     }
 
     @Test
@@ -237,6 +306,19 @@ class EditTabGroupTest {
             assertTrue(wasSaveEmitted)
         }
     }
+
+    private val expectedColorGridPositions =
+        listOf(
+            TabGroupTheme.Yellow to (0 to 0),
+            TabGroupTheme.Orange to (0 to 1),
+            TabGroupTheme.Red to (0 to 2),
+            TabGroupTheme.Pink to (0 to 3),
+            TabGroupTheme.Purple to (0 to 4),
+            TabGroupTheme.Blue to (1 to 0),
+            TabGroupTheme.Cyan to (1 to 1),
+            TabGroupTheme.Green to (1 to 2),
+            TabGroupTheme.Grey to (1 to 3),
+        )
 
     @Composable
     private fun ComposableUnderTest(
