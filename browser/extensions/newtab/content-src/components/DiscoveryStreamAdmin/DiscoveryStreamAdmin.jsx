@@ -1576,10 +1576,6 @@ export class DiscoveryStreamAdminInner extends React.PureComponent {
 export function CollapseToggle(props) {
   const { devtoolsCollapsed } = props;
   const label = `${devtoolsCollapsed ? "Expand" : "Collapse"} devtools`;
-  // @nova-cleanup(remove-conditional): Remove this novaEnabled read and the
-  // ternary below in the returned JSX; always render the moz-button icon button
-  // and delete the legacy classic-enabled <button> branch.
-  const novaEnabled = true;
   const className = `discoverystream-admin-toggle ${
     devtoolsCollapsed ? "expanded" : "collapsed"
   }`;
@@ -1589,30 +1585,14 @@ export function CollapseToggle(props) {
 
   return (
     <>
-      {novaEnabled ? (
-        <moz-button
-          type="primary"
-          className={className}
-          title={label}
-          aria-label={label}
-          iconsrc="chrome://global/skin/icons/developer.svg"
-          onClick={onToggleClick}
-        />
-      ) : (
-        <button
-          title={label}
-          aria-label={label}
-          className={`${className} classic-enabled`}
-          onClick={onToggleClick}
-        >
-          <div>
-            <img
-              role="presentation"
-              src="chrome://global/skin/icons/developer.svg"
-            />
-          </div>
-        </button>
-      )}
+      <moz-button
+        type="primary"
+        className={className}
+        title={label}
+        aria-label={label}
+        iconsrc="chrome://global/skin/icons/developer.svg"
+        onClick={onToggleClick}
+      />
       {!devtoolsCollapsed ? (
         <DiscoveryStreamAdminInner {...props} collapsed={devtoolsCollapsed} />
       ) : null}
