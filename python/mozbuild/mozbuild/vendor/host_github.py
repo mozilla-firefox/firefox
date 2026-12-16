@@ -2,15 +2,25 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, # You can obtain one at http://mozilla.org/MPL/2.0/.
 
+from os import getenv
+
 from mozbuild.vendor.host_base import BaseHost
 
 
 class GitHubHost(BaseHost):
+    def get_headers(self):
+        headers = {}
+
+        if bearer_token := getenv("MOZ_GITHUB_BEARER_TOKEN"):
+            headers["Authorization"] = f"Bearer {bearer_token}"
+
+        return headers
+
     def api_get(self, path):
         """Generic Github API get."""
         repo = self.repo_url.path[1:].strip("/")
         github_api = f"https://api.github.com/repos/{repo}/{path}"
-        req = self.session.get(github_api)
+        req = self.session.get(github_api, headers=self.get_headers())
         req.raise_for_status()
         return req.json()
 
