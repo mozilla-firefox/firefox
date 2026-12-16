@@ -51,7 +51,8 @@ class CommandAction(argparse.Action):
 
     An instance of this class is created doing something like:
 
-        parser.add_argument('command', action=CommandAction, registrar=r)
+        parser.add_argument('command', action=CommandAction, registrar=r,
+                            context=context)
 
     Note that a mach.registrar.Registrar instance is passed in. The Registrar
     holds information on all the mach commands that have been registered.
@@ -69,10 +70,10 @@ class CommandAction(argparse.Action):
         self,
         option_strings,
         dest,
+        registrar,
+        context,
         required=True,
         default=None,
-        registrar=None,
-        context=None,
     ):
         # A proper API would have **kwargs here. However, since we are a little
         # hacky, we intentionally omit it as a way of detecting potentially
