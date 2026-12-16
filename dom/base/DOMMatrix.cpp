@@ -1071,10 +1071,14 @@ DOMMatrix* DOMMatrix::InvertSelf() {
   return this;
 }
 
+// https://drafts.csswg.org/geometry/#dom-dommatrix-setmatrixvalue
 DOMMatrixReadOnly* DOMMatrixReadOnly::SetMatrixValue(
     const nsACString& aTransformList, ErrorResult& aRv) {
-  // An empty string is a no-op.
+  // If transformList is the empty string, set it to the string
+  // "matrix(1, 0, 0, 1, 0, 0)".
   if (aTransformList.IsEmpty()) {
+    mMatrix2D = std::make_unique<gfx::MatrixDouble>();
+    mMatrix3D = nullptr;
     return this;
   }
 
