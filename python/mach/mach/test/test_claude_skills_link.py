@@ -3,6 +3,7 @@
 # You can obtain one at http://mozilla.org/MPL/2.0/.
 
 import os
+import sys
 
 import pytest
 from mach_initialize import link_claude_skills
@@ -42,6 +43,21 @@ def test_link_claude_skills_empty_directory(tmp_path, capsys):
     link_claude_skills(str(tmp_path))
     assert os.path.samefile(tmp_path / ".claude" / "skills", skills)
     assert capsys.readouterr().err == ""
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="junctions are Windows only")
+def test_link_claude_skills_moved_junction(tmp_path, monkeypatch):
+    def no_symlink(*args, **kwargs):
+        raise OSError
+
+    monkeypatch.setattr(os, "symlink", no_symlink)
+    _make_skills(tmp_path / "a")
+    link_claude_skills(str(tmp_path / "a"))
+    (tmp_path / "a").rename(tmp_path / "b")
+    link_claude_skills(str(tmp_path / "b"))
+    assert os.path.samefile(
+        tmp_path / "b" / ".claude" / "skills", tmp_path / "b" / ".agents" / "skills"
+    )
 
 
 def test_link_claude_skills_dangling_symlink(tmp_path):
