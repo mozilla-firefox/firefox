@@ -125,6 +125,41 @@ def check_for_spaces(topsrcdir):
         )
 
 
+def link_claude_skills(topsrcdir):
+    skills = os.path.join(topsrcdir, ".agents", "skills")
+    link = os.path.join(topsrcdir, ".claude", "skills")
+    try:
+        if os.path.samefile(link, skills):
+            return
+    except OSError:
+        pass
+    if not os.path.isdir(skills):
+        return
+    if os.path.islink(link) and os.path.exists(link):
+        return
+
+    try:
+        if os.path.islink(link):
+            os.unlink(link)
+        else:
+            os.rmdir(link)
+    except OSError:
+        pass
+
+    try:
+        os.makedirs(os.path.dirname(link), exist_ok=True)
+        os.symlink(
+            os.path.join("..", ".agents", "skills"), link, target_is_directory=True
+        )
+    except FileExistsError:
+        print(
+            f"Move the contents of {link} out of it so mach can link it to {skills}.",
+            file=sys.stderr,
+        )
+    except OSError as e:
+        print(f"Could not link {link} to {skills}: {e}", file=sys.stderr)
+
+
 def initialize(topsrcdir, args=()):  # noqa: PLR0915
     # This directory was deleted in bug 1666345, but there may be some ignored
     # files here. We can safely just delete it for the user so they don't have
@@ -132,6 +167,9 @@ def initialize(topsrcdir, args=()):  # noqa: PLR0915
     deleted_dir = os.path.join(topsrcdir, "third_party", "python", "psutil")
     if os.path.exists(deleted_dir):
         shutil.rmtree(deleted_dir, ignore_errors=True)
+
+    if not os.environ.get("MOZ_AUTOMATION"):
+        link_claude_skills(topsrcdir)
 
     # We need the "mach" module to access the logic to parse virtualenv
     # requirements. Since that depends on "packaging", we add it to the path too.

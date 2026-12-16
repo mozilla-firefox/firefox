@@ -429,6 +429,9 @@ CLAUDE.local.md
 **/.claude/worktrees/
 .worktreeinclude
 
+# Ignore the link to .agents/skills that mach creates
+/.claude/skills
+
 # Ignore .json.gz (typically profiles) in the root directory
 # lint-ignore-next-line: git-only
 /*.json.gz

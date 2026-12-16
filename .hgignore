@@ -419,5 +419,8 @@ toolkit/themes/shared/design-system/dist/token-audit
 \.claude/worktrees/
 \.worktreeinclude
 
+# Ignore the link to .agents/skills that mach creates
+^\.claude/skills$
+
 # MFBT test result logs
 ^mfbt/zmij/test/output

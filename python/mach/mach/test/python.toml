@@ -3,6 +3,8 @@ subsuite = "mach"
 
 ["test_batch_paths.py"]
 
+["test_claude_skills_link.py"]
+
 ["test_commands.py"]
 
 ["test_conditions.py"]
