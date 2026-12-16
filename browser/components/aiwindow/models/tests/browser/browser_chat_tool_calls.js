@@ -34,7 +34,6 @@ const { MODEL_FEATURES, SERVICE_TYPES, PURPOSES } = ChromeUtils.importESModule(
 const {
   GET_PAGE_CONTENT,
   GetPageContent,
-  MANAGE_TABS,
   RunSearch,
   SEARCH_THE_WEB,
   SEARCH_THE_WEB_FAST_PREF,
@@ -43,6 +42,9 @@ const {
 );
 const { GetOpenTabsTool } = ChromeUtils.importESModule(
   "moz-src:///browser/components/aiwindow/models/tools/GetOpenTabsTool.sys.mjs"
+);
+const { ManageTabsTool } = ChromeUtils.importESModule(
+  "moz-src:///browser/components/aiwindow/models/tools/ManageTabsTool.sys.mjs"
 );
 const { GetUserMemoriesTool } = ChromeUtils.importESModule(
   "moz-src:///browser/components/aiwindow/models/tools/GetUserMemoriesTool.sys.mjs"
@@ -299,7 +301,7 @@ add_task(async function test_terminal_tool_skips_remaining_calls() {
         const toolCalls = [
           makeToolCall(
             "call_manage",
-            MANAGE_TABS,
+            ManageTabsTool.name,
             JSON.stringify({
               action: "close_tabs",
               ask_confirmation: true,
@@ -339,7 +341,7 @@ add_task(async function test_terminal_tool_skips_remaining_calls() {
           getToolCallEvents(),
           [
             [GET_PAGE_CONTENT, "skipped"],
-            [MANAGE_TABS, ""],
+            [ManageTabsTool.name, ""],
           ].sort(),
           "Skipped calls record a tool_call event like executed ones"
         );
@@ -368,7 +370,7 @@ add_task(async function test_tool_confirmation_inside_batch() {
           tabsCall(),
           makeToolCall(
             "call_manage",
-            MANAGE_TABS,
+            ManageTabsTool.name,
             JSON.stringify({
               action: "group_tabs",
               ask_confirmation: true,

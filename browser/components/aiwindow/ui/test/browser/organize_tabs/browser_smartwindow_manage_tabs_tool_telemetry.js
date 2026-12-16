@@ -10,6 +10,30 @@ const { UI_TYPES, ToolUI } = ChromeUtils.importESModule(
 const { ToolUITelemetry } = ChromeUtils.importESModule(
   "moz-src:///browser/components/aiwindow/ui/modules/ToolUITelemetry.sys.mjs"
 );
+const { ManageTabsTool } = ChromeUtils.importESModule(
+  "moz-src:///browser/components/aiwindow/models/tools/ManageTabsTool.sys.mjs"
+);
+
+/**
+ * Runs the manage_tabs tool and returns its outcome in the shape the tests
+ * check.
+ *
+ * @param {object} params
+ * @param {ChatConversation} conversation
+ * @param {string} mode
+ * @param {string} model
+ * @param {string} toolCallId
+ * @returns {Promise<{ toolResult: object|string, uiData: ?object }>}
+ */
+async function manageTabs(params, conversation, mode, model, toolCallId) {
+  conversation.engine = { model };
+  const outcome = await ManageTabsTool.execute(params, {
+    conversation,
+    mode,
+    toolCallId,
+  });
+  return { toolResult: outcome.result, uiData: outcome.ui ?? null };
+}
 
 const { ChatConversation } = ChromeUtils.importESModule(
   "moz-src:///browser/components/aiwindow/ui/modules/ChatConversation.sys.mjs"
@@ -47,7 +71,7 @@ describe("manage_tabs telemetry funnel", () => {
     const [tab] = await openTabsAndKeepOne([url]);
 
     const { submits, completes } = await captureFunnel(conversation, () =>
-      toolFns.manageTabs(
+      manageTabs(
         { action: "close_tabs", ask_confirmation: false, url_tokens: [url] },
         conversation,
         "sidebar",
@@ -130,7 +154,7 @@ describe("manage_tabs telemetry funnel", () => {
     const [tab] = await openTabsAndKeepOne([url]);
 
     const { submits, completes } = await captureFunnel(conversation, () =>
-      toolFns.manageTabs(
+      manageTabs(
         {
           action: "group_tabs",
           ask_confirmation: false,
@@ -574,12 +598,12 @@ describe("manage_tabs telemetry funnel", () => {
     );
   });
 
-  it("normalizes an unknown action", async () => {
+  it("records no funnel for an unknown action", async () => {
     const url = "https://example.com/funnel-unknown";
     await BrowserTestUtils.openNewForegroundTab(page.win.gBrowser, url);
 
     const { submits, completes } = await captureFunnel(conversation, () =>
-      toolFns.manageTabs(
+      manageTabs(
         {
           action: "delete_history",
           ask_confirmation: true,
@@ -592,23 +616,8 @@ describe("manage_tabs telemetry funnel", () => {
       )
     );
 
-    Assert.equal(submits.length, 1, "Records one submit");
-    Assert.equal(
-      submits[0].extra.action,
-      "unsupported",
-      "Submit normalizes an invented action instead of echoing it"
-    );
-    Assert.equal(completes.length, 1, "Records one complete");
-    Assert.equal(
-      completes[0].extra.action,
-      "unsupported",
-      "Complete normalizes it too"
-    );
-    Assert.equal(
-      completes[0].extra.error,
-      "unsupported_action",
-      "Names the reason the action was rejected"
-    );
+    Assert.equal(submits.length, 0, "An invented action is refused first");
+    Assert.equal(completes.length, 0, "Records no complete");
   });
 });
 
@@ -665,7 +674,7 @@ async function captureFunnel(conversation, task) {
  * @returns {Promise<object>} The tool's result, with the card's uiData
  */
 function askToCloseTabs(conversation, urls, toolCallId) {
-  return toolFns.manageTabs(
+  return manageTabs(
     { action: "close_tabs", ask_confirmation: true, url_tokens: urls },
     conversation,
     "sidebar",
@@ -734,7 +743,7 @@ async function cancelCard(conversation, url, reason) {
  */
 async function autoCancelCard(conversation, action, url) {
   const toolCallId = `auto-cancel-${action}`;
-  const { uiData } = await toolFns.manageTabs(
+  const { uiData } = await manageTabs(
     {
       action,
       ask_confirmation: true,

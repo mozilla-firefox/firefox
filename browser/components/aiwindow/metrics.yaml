@@ -2748,7 +2748,7 @@ smart_window:
       trigger: &trigger
         type: string
         description: >
-          How the action was triggered: tab_mention, description, or unsupported.
+          How the action was triggered: tab_mention or description.
       tabs_open:
         type: quantity
         unit: count

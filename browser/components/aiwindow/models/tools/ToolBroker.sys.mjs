@@ -7,6 +7,7 @@ import { GetOpenTabsTool } from "moz-src:///browser/components/aiwindow/models/t
 import { GetNavigationInfoTool } from "moz-src:///browser/components/aiwindow/models/tools/GetNavigationInfoTool.sys.mjs";
 import { GetSkillTool } from "moz-src:///browser/components/aiwindow/models/tools/GetSkillTool.sys.mjs";
 import { GetUserMemoriesTool } from "moz-src:///browser/components/aiwindow/models/tools/GetUserMemoriesTool.sys.mjs";
+import { ManageTabsTool } from "moz-src:///browser/components/aiwindow/models/tools/ManageTabsTool.sys.mjs";
 import { SearchBrowsingHistoryTool } from "moz-src:///browser/components/aiwindow/models/tools/SearchBrowsingHistoryTool.sys.mjs";
 import { Tool } from "moz-src:///browser/components/aiwindow/models/tools/Tool.sys.mjs";
 
@@ -32,6 +33,7 @@ const BUILTIN_TOOLS = [
   [GetOpenTabsTool, [TOOL_CONTEXT.CHAT]],
   [GetUserMemoriesTool, [TOOL_CONTEXT.CHAT]],
   [SearchBrowsingHistoryTool, [TOOL_CONTEXT.CHAT]],
+  [ManageTabsTool, [TOOL_CONTEXT.CHAT]],
 ];
 
 /**

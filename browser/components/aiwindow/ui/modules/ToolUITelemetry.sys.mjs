@@ -122,7 +122,7 @@ export const ToolUITelemetry = {
    * @param {string} data.model - Identifier of the model that invoked the tool
    * @param {string} data.prompt_version - Major version of the chat prompt
    * @param {string} data.submit_type - How the request was submitted (button, enter, etc.)
-   * @param {"tab_mention" | "description" | "unsupported"} data.trigger - How the
+   * @param {"tab_mention" | "description"} data.trigger - How the
    *   action was triggered
    * @param {number} data.tabs_open - Number of tabs open at submit time
    * @param {number} data.mentions - Number of tab mentions in the request
@@ -141,7 +141,7 @@ export const ToolUITelemetry = {
    * @param {number} data.message_seq - The conversation message count
    * @param {string} data.model - Identifier of the model that invoked the tool
    * @param {string} data.prompt_version - Major version of the chat prompt
-   * @param {"tab_mention" | "description" | "unsupported"} data.trigger - How the
+   * @param {"tab_mention" | "description"} data.trigger - How the
    *   action was triggered
    * @param {string} data.result - Outcome: success, partial_success, no_match,
    *   cancelled, or error

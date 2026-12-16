@@ -12,9 +12,7 @@ import {
   RunSearch,
   GET_PAGE_CONTENT,
   RUN_SEARCH,
-  MANAGE_TABS,
   AITAB_TOOLS,
-  INCLUDE_CHAT_TAB_PREF,
   GENERATE_AITAB,
   SEARCH_THE_WEB,
   searchTheWebToolConfig,
@@ -175,20 +173,6 @@ export async function executeToolByName(
       });
       break;
     }
-    case MANAGE_TABS: {
-      const { toolResult, uiData } = await toolFns.manageTabs(
-        toolParams,
-        conversation,
-        mode,
-        conversation.engine?.model,
-        toolCallId
-      );
-      if (uiData) {
-        conversation.addUIToolToCurrentMessage(toolCallId, uiData);
-      }
-      result = { toolResult, cardShown: !!uiData };
-      break;
-    }
     default: {
       const err = new Error(`No such tool: ${toolName}`);
       err.clientReason = "unknownTool";
@@ -333,22 +317,6 @@ function filterFeatureGatedTools(tools) {
   }
   if (!lazy.SmartWindowAvailability.isAvailable("aitab")) {
     filtered = filtered.filter(t => !AITAB_TOOLS.has(t.function?.name));
-  }
-  if (!Services.prefs.getBoolPref(INCLUDE_CHAT_TAB_PREF, false)) {
-    filtered = filtered.map(t => {
-      if (t.function.name !== MANAGE_TABS) {
-        return t;
-      }
-      const properties = { ...t.function.parameters.properties };
-      delete properties.include_chat_tab;
-      return {
-        ...t,
-        function: {
-          ...t.function,
-          parameters: { ...t.function.parameters, properties },
-        },
-      };
-    });
   }
   return filtered;
 }
@@ -874,7 +842,6 @@ Object.assign(Chat, {
         // try/catch so the conversation can be updated for failed calls.
         let result;
         let aiTabEndsTurn = false;
-        let tabCardShown = false;
         let brokerEndsTurn = false;
         let refused = false;
         let toolCallError = "";
@@ -972,10 +939,6 @@ Object.assign(Chat, {
             }
           } else {
             result = await dispatchTool(toolName);
-            if (toolName === MANAGE_TABS) {
-              tabCardShown = result.cardShown;
-              result = result.toolResult;
-            }
           }
 
           // Debug logging: Record the data returned by the tool before feeding it to the model
@@ -1063,8 +1026,7 @@ Object.assign(Chat, {
           return null;
         }
 
-        const endsTurn =
-          tabCardShown || aiTabEndsTurn || brokerEndsTurn || isSearchHandoff;
+        const endsTurn = aiTabEndsTurn || brokerEndsTurn || isSearchHandoff;
         if (endsTurn) {
           resolveToolCalls(
             [...unresolvedToolCalls],
@@ -1078,7 +1040,7 @@ Object.assign(Chat, {
           .catch(() => {});
 
         // These successful tools finish their turns in the UI.
-        if (tabCardShown || aiTabEndsTurn || brokerEndsTurn) {
+        if (aiTabEndsTurn || brokerEndsTurn) {
           // These tool calls need to return early so any staged
           // security flags that have accumulated up to this point
           // need to be committed before returning since the commit

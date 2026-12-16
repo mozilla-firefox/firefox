@@ -11,6 +11,10 @@ const { tabManagementService } = ChromeUtils.importESModule(
   "moz-src:///browser/components/aiwindow/ui/modules/TabManagementService.sys.mjs"
 );
 
+const { ManageTabsTool } = ChromeUtils.importESModule(
+  "moz-src:///browser/components/aiwindow/models/tools/ManageTabsTool.sys.mjs"
+);
+
 /**
  * Test suite for manage_tabs tool functionality in AI Window.
  *
@@ -44,8 +48,9 @@ describe("manage_tabs tool", () => {
     });
 
     it("shows a confirmation card with the tabs to close", async () => {
-      sandbox.stub(toolFns, "manageTabs").resolves({
-        toolResult: {
+      sandbox.stub(ManageTabsTool, "execute").resolves({
+        endsTurn: true,
+        result: {
           description:
             "The following tabs were found. User confirmation is required to close them.",
           pending: true,
@@ -55,7 +60,7 @@ describe("manage_tabs tool", () => {
             { url: "https://ebay.com", title: "eBay", checked: true },
           ],
         },
-        uiData: {
+        ui: {
           uiType: UI_TYPES.WEBSITE_CONFIRMATION,
           toolCallId: "test-tool-call-1",
           properties: {
@@ -98,10 +103,11 @@ describe("manage_tabs tool", () => {
 
     it("resubmits the original request when a cancelled confirmation is retried", async () => {
       let manageTabsCallCount = 0;
-      sandbox.stub(toolFns, "manageTabs").callsFake(async () => {
+      sandbox.stub(ManageTabsTool, "execute").callsFake(async () => {
         manageTabsCallCount++;
         return {
-          toolResult: {
+          endsTurn: true,
+          result: {
             description: "Found tab to close",
             pending: true,
             action: "close_tabs",
@@ -109,7 +115,7 @@ describe("manage_tabs tool", () => {
               { url: "https://amazon.com", title: "Amazon", checked: true },
             ],
           },
-          uiData: {
+          ui: {
             uiType: UI_TYPES.WEBSITE_CONFIRMATION,
             toolCallId: `test-tool-call-${manageTabsCallCount}`,
             properties: {

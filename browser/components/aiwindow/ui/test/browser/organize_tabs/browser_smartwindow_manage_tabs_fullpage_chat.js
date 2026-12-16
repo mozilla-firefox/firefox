@@ -299,6 +299,48 @@ describe("manage_tabs from a full-page chat", () => {
     );
   });
 
+  // A model that leaves out ask_confirmation must not close tabs unasked.
+  it("asks first when close_tabs leaves out ask_confirmation", async () => {
+    const requested = await server.openTab({ title: "Requested tab" });
+    page.win.gBrowser.selectedTab = chatTab;
+    const { conversation, respond } = await askWithOpenTabs(
+      browser,
+      page.engine
+    );
+    const requestedToken = conversation.urlToToken.get(requested.url);
+
+    respond(
+      manageTabsCall("call_close_tabs", {
+        action: "close_tabs",
+        url_tokens: [`§url_token: ${requestedToken}§`],
+      })
+    );
+
+    const aichatBrowser = await getAichatBrowser(browser);
+    const rows = await SpecialPowers.spawn(aichatBrowser, [], async () => {
+      const card = await ContentTaskUtils.waitForCondition(
+        () =>
+          content.document
+            .querySelector("ai-chat-content")
+            ?.shadowRoot?.querySelector("ai-website-confirmation"),
+        "Wait for the close card"
+      );
+      await card.updateComplete;
+      return Array.from(
+        card.shadowRoot.querySelectorAll("ai-website-select"),
+        ({ wrappedJSObject: row }) => row.url
+      );
+    });
+    Assert.ok(
+      rows.includes(requested.url),
+      "The user is asked to confirm closing the requested tab"
+    );
+    Assert.ok(
+      page.win.gBrowser.tabs.includes(requested.tab),
+      "The requested tab stays open until the user confirms"
+    );
+  });
+
   // The model did not receive any context for the current tab and asking to
   // close it fails: The user should still receive a reply.
   it("replies when asked to close the full-page chat tab", async () => {

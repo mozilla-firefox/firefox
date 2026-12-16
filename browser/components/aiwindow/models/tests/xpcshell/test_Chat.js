@@ -12,7 +12,7 @@ const { SYSTEM_PROMPT_TYPE, MESSAGE_ROLE } = ChromeUtils.importESModule(
 const { Chat, executeToolByName } = ChromeUtils.importESModule(
   "moz-src:///browser/components/aiwindow/models/Chat.sys.mjs"
 );
-const { RunSearch, GetPageContent, toolFns } = ChromeUtils.importESModule(
+const { RunSearch, GetPageContent } = ChromeUtils.importESModule(
   "moz-src:///browser/components/aiwindow/models/Tools.sys.mjs"
 );
 const { ToolBroker } = ChromeUtils.importESModule(
@@ -23,6 +23,9 @@ const { GetOpenTabsTool } = ChromeUtils.importESModule(
 );
 const { GetSkillTool } = ChromeUtils.importESModule(
   "moz-src:///browser/components/aiwindow/models/tools/GetSkillTool.sys.mjs"
+);
+const { ManageTabsTool } = ChromeUtils.importESModule(
+  "moz-src:///browser/components/aiwindow/models/tools/ManageTabsTool.sys.mjs"
 );
 const { SearchBrowsingHistoryTool } = ChromeUtils.importESModule(
   "moz-src:///browser/components/aiwindow/models/tools/SearchBrowsingHistoryTool.sys.mjs"
@@ -134,10 +137,10 @@ add_task(async function test_Chat_real_tools_are_registered() {
     "function",
     "RunSearch.runSearch should be a function"
   );
-  Assert.strictEqual(
-    typeof toolFns.manageTabs,
-    "function",
-    "manageTabs should be a function"
+  Assert.equal(
+    ToolBroker.getTool("manage_tabs"),
+    ManageTabsTool,
+    "manage_tabs should be registered"
   );
 });
 

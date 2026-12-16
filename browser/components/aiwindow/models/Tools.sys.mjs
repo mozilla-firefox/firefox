@@ -16,10 +16,6 @@
  */
 
 import { isSmartPageURL } from "chrome://browser/content/aiwindow/modules/TrustedInternalURLs.mjs";
-import {
-  manageTabsAction,
-  TAB_ACTIONS,
-} from "moz-src:///browser/components/aiwindow/models/ManageTabs.sys.mjs";
 import { PageExtractorParent } from "resource://gre/actors/PageExtractorParent.sys.mjs";
 import {
   ChatStore,
@@ -50,8 +46,6 @@ const lazy = XPCOMUtils.declareLazy({
   AIStorage: "moz-src:///toolkit/components/ai/AIStorage.sys.mjs",
   SessionStore:
     "moz-src:///browser/components/sessionstore/SessionStore.sys.mjs",
-  ToolUITelemetry:
-    "moz-src:///browser/components/aiwindow/ui/modules/ToolUITelemetry.sys.mjs",
   // @todo Bug 2009194
   // PageDataService:
   //   "moz-src:///browser/components/pagedata/PageDataService.sys.mjs",
@@ -79,13 +73,10 @@ export const GET_PAGE_CONTENT = "get_page_content";
 export const GENERATE_AITAB = "generate_page";
 export const RUN_SEARCH = "run_search";
 export const SEARCH_THE_WEB = "search_the_web";
-export const MANAGE_TABS = "manage_tabs";
 
 // Tools gated behind the "aitab" SmartWindowAvailability key. Filtered out of
 // the model's tool list in Chat.sys.mjs when it is unavailable.
 export const AITAB_TOOLS = new Set([GENERATE_AITAB]);
-export const INCLUDE_CHAT_TAB_PREF =
-  "browser.smartwindow.manageTabs.includeChatTab";
 export const SEARCH_QUERY_ENDPOINT_PREF =
   "browser.smartwindow.searchQuery.endpointURL";
 export const SEARCH_QUERY_APIKEY_PREF =
@@ -120,12 +111,7 @@ export function selectSearchTheWebPath() {
     : SEARCH_THE_WEB_PATH.GROUNDED;
 }
 
-export const TOOLS = [
-  GET_PAGE_CONTENT,
-  MANAGE_TABS,
-  SEARCH_THE_WEB,
-  GENERATE_AITAB,
-];
+export const TOOLS = [GET_PAGE_CONTENT, SEARCH_THE_WEB, GENERATE_AITAB];
 
 export const RUN_SEARCH_VERBATIM_QUERY_DESCRIPTION =
   "Perform a web search using the browser's default search engine and return " +
@@ -324,63 +310,6 @@ export const toolsConfig = [
     },
   },
   SEARCH_THE_WEB_TOOL_CONFIG,
-  {
-    type: "function",
-    function: {
-      name: MANAGE_TABS,
-      description:
-        "Perform a management action on a list of selected open tabs. You can " +
-        "set ask_confirmation to true to request user confirmation and allow " +
-        "them to confirm the selected list before the action is finalized.",
-      parameters: {
-        type: "object",
-        properties: {
-          action: {
-            type: "string",
-            description: "The action to be performed on the tabs.",
-            enum: TAB_ACTIONS,
-          },
-          ask_confirmation: {
-            type: "boolean",
-            description:
-              "Whether to show the user the list of tabs and require their confirmation " +
-              "before executing the action. Default to true. Only set to false when " +
-              "the user's request unambiguously identifies the specific tabs to act on, " +
-              "and the action does not affect all (or nearly all) of the user's open tabs. " +
-              "When in doubt, set to true.",
-          },
-          url_tokens: {
-            type: "array",
-            items: {
-              type: "string",
-              description: "A URL token corresponding to an open tab",
-            },
-            minItems: 1,
-            description:
-              "List of URL tokens identifying the tabs the action should be taken on.",
-          },
-          include_chat_tab: {
-            type: "boolean",
-            description:
-              "Whether to also put the tab this chat is open in into the new " +
-              "tab group. Only used when action is 'group_tabs'. Default to " +
-              "false. Only set to true when the user refers to this " +
-              "conversation (e.g. 'with this chat') or the conversation is " +
-              "about the same topic as the selected tabs. When in doubt, set " +
-              "to false.",
-          },
-          label: {
-            type: "string",
-            description:
-              "Optional concise label (1-3 words) for the new tab group. " +
-              "Only used when action is 'group_tabs'. Derive from the common " +
-              "theme of the selected tabs. Omit when no clear theme exists.",
-          },
-        },
-        required: ["action", "ask_confirmation", "url_tokens"],
-      },
-    },
-  },
 ];
 
 /**
@@ -1422,157 +1351,6 @@ export async function createAITab(
   };
 }
 
-/**
- * Counts open http(s) tabs across all active AI windows. Used for
- * browser_action_submit telemetry.
- *
- * @returns {number}
- */
-function countOpenAIWindowTabs() {
-  let count = 0;
-  for (const win of lazy.BrowserWindowTracker.orderedWindows) {
-    if (!lazy.AIWindow.isAIWindowActive(win) || win.closed || !win.gBrowser) {
-      continue;
-    }
-    for (const tab of win.gBrowser.tabs) {
-      const url = tab.linkedBrowser?.currentURI?.spec;
-      if (isAllowedURLProtocol(url) && !isNewPageUrl(url)) {
-        count += 1;
-      }
-    }
-  }
-  return count;
-}
-
-/**
- * Determines the telemetry trigger for a manage_tabs invocation.
- *
- * @param {ChatConversation} conversation
- * @param {string} action
- * @returns {"unsupported" | "tab_mention" | "description"}
- */
-function getActionTrigger(conversation, action) {
-  if (!TAB_ACTIONS.includes(action)) {
-    return "unsupported";
-  }
-
-  const mentions = conversation.getLatestUserMentionCount();
-  return mentions > 0 ? "tab_mention" : "description";
-}
-
-/**
- * Tool entrypoint for manage_tabs. Dispatches to a per-action handler
- * based on `action`.
- *
- * @param {object} toolParams
- * @param {ChatConversation} conversation
- * @param {string} [mode] - Location/mode of the AI Window for telemetry
- * @param {string} [model] - Identifier of the model that invoked the tool
- * @param {string} [toolCallId] - Id of the tool call, used to register the
- *   confirmation's token -> permanentKey map
- * @returns {Promise<{ toolResult: object, uiData: ?object }>}
- *   `toolResult` is appended as the body of the `role: "tool"` message sent
- *   to the model. `uiData` is attached to the assistant message for UI
- *   rendering, or `null` to skip the UI attachment.
- */
-export async function manageTabs(
-  toolParams,
-  conversation,
-  mode = "",
-  model = "",
-  toolCallId = ""
-) {
-  const params = toolParams && typeof toolParams === "object" ? toolParams : {};
-  const {
-    action,
-    ask_confirmation = true,
-    include_chat_tab = false,
-    url_tokens = [],
-    label = "",
-  } = params;
-
-  const actionTrigger = getActionTrigger(conversation, action);
-
-  const baseTelemetryInfo = {
-    location: mode,
-    chat_id: conversation.id,
-    message_seq: conversation.messageCount,
-    model,
-    prompt_version: conversation.systemPromptVersion,
-    action: TAB_ACTIONS.includes(action) ? action : "unsupported",
-    trigger: actionTrigger,
-  };
-
-  lazy.ToolUITelemetry.recordBrowserActionSubmit({
-    ...baseTelemetryInfo,
-    tabs_open: countOpenAIWindowTabs(),
-    mentions: conversation.getLatestUserMentionCount(),
-    submit_type: conversation.lastSubmitType || "",
-  });
-
-  if (actionTrigger === "unsupported") {
-    lazy.ToolUITelemetry.recordBrowserActionComplete({
-      ...baseTelemetryInfo,
-      result: "error",
-      tabs_affected: 0,
-      undo_available: false,
-      error: "unsupported_action",
-    });
-    return {
-      toolResult: `Error: Unsupported manage_tabs action "${action}".`,
-      uiData: null,
-    };
-  }
-
-  if (!Array.isArray(url_tokens)) {
-    lazy.ToolUITelemetry.recordBrowserActionComplete({
-      ...baseTelemetryInfo,
-      result: "error",
-      tabs_affected: 0,
-      undo_available: false,
-      error: "invalid_url_tokens",
-    });
-    return {
-      toolResult: "Error: url_tokens must be an array.",
-      uiData: null,
-    };
-  }
-
-  const validUrls = new Set(
-    url_tokens.filter(u => typeof u === "string" && isAllowedURLProtocol(u))
-  );
-
-  if (!validUrls.size) {
-    lazy.ToolUITelemetry.recordBrowserActionComplete({
-      ...baseTelemetryInfo,
-      result: "no_match",
-      tabs_affected: 0,
-      undo_available: false,
-      error: "no_valid_urls",
-    });
-    return {
-      toolResult: "Error: No valid URLs were provided to manage_tabs.",
-      uiData: null,
-    };
-  }
-
-  return manageTabsAction(
-    {
-      action,
-      validUrls,
-      ask_confirmation,
-      include_chat_tab:
-        include_chat_tab === true &&
-        Services.prefs.getBoolPref(INCLUDE_CHAT_TAB_PREF, false),
-      label,
-      baseTelemetryInfo,
-      toolCallId,
-    },
-    conversation
-  );
-}
-
 export const toolFns = {
   createAITab,
-  manageTabs,
 };

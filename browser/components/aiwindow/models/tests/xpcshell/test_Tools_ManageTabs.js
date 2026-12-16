@@ -4,10 +4,14 @@
 
 do_get_profile();
 
-const { MANAGE_TABS, toolsConfig, TOOLS, manageTabs } =
-  ChromeUtils.importESModule(
-    "moz-src:///browser/components/aiwindow/models/Tools.sys.mjs"
-  );
+const { ManageTabsTool } = ChromeUtils.importESModule(
+  "moz-src:///browser/components/aiwindow/models/tools/ManageTabsTool.sys.mjs"
+);
+const { ToolBroker } = ChromeUtils.importESModule(
+  "moz-src:///browser/components/aiwindow/models/tools/ToolBroker.sys.mjs"
+);
+
+ToolBroker.init();
 
 const { sinon } = ChromeUtils.importESModule(
   "resource://testing-common/Sinon.sys.mjs"
@@ -49,18 +53,15 @@ function setupBrowserWindowTracker(sandbox, windows) {
  */
 
 add_task(function test_manageTabs_isRegistered() {
-  Assert.ok(
-    TOOLS.includes(MANAGE_TABS),
-    "MANAGE_TABS is listed in the TOOLS catalog"
-  );
-  Assert.ok(
-    toolsConfig.some(t => t.function?.name === MANAGE_TABS),
-    "Schema is present in toolsConfig"
+  Assert.equal(
+    ToolBroker.getTool("manage_tabs"),
+    ManageTabsTool,
+    "manage_tabs is registered in the broker"
   );
 });
 
 add_task(function test_manageTabs_schema_is_well_formed() {
-  const tool = toolsConfig.find(t => t.function?.name === MANAGE_TABS);
+  const tool = ManageTabsTool.definition;
 
   const params = tool.function.parameters;
   Assert.deepEqual(
@@ -141,10 +142,10 @@ add_task(async function test_manageTabs_rejects_unknown_action() {
   );
 
   Assert.ok(
-    typeof result === "string" && result.startsWith("Error"),
+    typeof result === "string" &&
+      result.startsWith("Error: invalid arguments for manage_tabs"),
     "Returns an error result for unknown action"
   );
-  Assert.ok(result.includes("delete_history"), "Echoes the offending action");
   Assert.equal(uiData, null, "No UI data is returned for an unknown action");
 });
 
@@ -159,7 +160,8 @@ add_task(async function test_manageTabs_rejects_non_array_entries() {
   );
 
   Assert.ok(
-    typeof result === "string" && result.includes("must be an array"),
+    typeof result === "string" &&
+      result.startsWith("Error: invalid arguments for manage_tabs"),
     "Returns an error result when url_tokens is not an array"
   );
   Assert.equal(uiData, null, "No UI data is returned when validation fails");
@@ -228,3 +230,19 @@ add_task(async function test_manageTabs_wrapper_boolean_args() {
   );
   Assert.equal(uiData, null, "No UI data is returned");
 });
+
+/**
+ * Runs the tool and returns its outcome in the shape the tests check.
+ *
+ * @param {object} params
+ * @param {object} conversation
+ * @returns {Promise<{ toolResult: object|string, uiData: ?object }>}
+ */
+async function manageTabs(params, conversation) {
+  const outcome = await ManageTabsTool.execute(params, {
+    conversation,
+    mode: "",
+    toolCallId: "",
+  });
+  return { toolResult: outcome.result, uiData: outcome.ui ?? null };
+}
