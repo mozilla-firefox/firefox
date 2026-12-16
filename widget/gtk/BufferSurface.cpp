@@ -315,6 +315,8 @@ int BufferSurface::GetWLColorCoeficients() {
       return WP_COLOR_REPRESENTATION_SURFACE_V1_COEFFICIENTS_BT709;
     case gfx::YUVColorSpace::BT2020:
       return WP_COLOR_REPRESENTATION_SURFACE_V1_COEFFICIENTS_BT2020;
+    case gfx::YUVColorSpace::Identity:
+      return WP_COLOR_REPRESENTATION_SURFACE_V1_COEFFICIENTS_IDENTITY;
     default:
       MOZ_DIAGNOSTIC_CRASH("Unsupported YUV color space!");
       return 0;
