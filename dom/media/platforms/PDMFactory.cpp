@@ -73,10 +73,8 @@ namespace mozilla {
 
 extern already_AddRefed<PlatformDecoderModule> CreateNullDecoderModule();
 
-#ifdef ENABLE_TESTS
 constinit static StaticDataMutex<StaticRefPtr<PlatformDecoderModule>>
     sForcedPDM("Forced PDM");
-#endif
 
 class PDMInitializer final {
  public:
@@ -663,17 +661,13 @@ RefPtr<PDMSupportsDecoderPromise> PDMFactory::CreateDecoderToCheckSupport(
       });
 }
 
-#ifdef ENABLE_TESTS
 /* static */
 void PDMFactory::ForcePDM(PlatformDecoderModule* aPDM) {
   auto forced = sForcedPDM.Lock();
-  MOZ_RELEASE_ASSERT(!aPDM || !*forced, "AutoForcePDM guards must not nest");
   *forced = aPDM;
 }
-#endif
 
 void PDMFactory::CreatePDMs() {
-#ifdef ENABLE_TESTS
   {
     auto forced = sForcedPDM.Lock();
     if (*forced) {
@@ -681,7 +675,6 @@ void PDMFactory::CreatePDMs() {
       return;
     }
   }
-#endif
   if (StaticPrefs::media_use_blank_decoder()) {
     StartupPDM(BlankDecoderModule::Create());
     // The Blank PDM SupportsMimeType reports true for all codecs; the creation

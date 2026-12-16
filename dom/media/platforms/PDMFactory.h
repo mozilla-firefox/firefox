@@ -85,18 +85,12 @@ class PDMFactory final {
 
   static bool AllDecodersAreRemote();
 
-#  ifdef ENABLE_TESTS
   // For GTests
   class MOZ_RAII AutoForcePDM {
    public:
     explicit AutoForcePDM(PlatformDecoderModule* aPDM) { ForcePDM(aPDM); }
     ~AutoForcePDM() { ForcePDM(nullptr); }
-    AutoForcePDM(const AutoForcePDM&) = delete;
-    AutoForcePDM(AutoForcePDM&&) = delete;
-    AutoForcePDM& operator=(const AutoForcePDM&) = delete;
-    AutoForcePDM& operator=(AutoForcePDM&&) = delete;
   };
-#  endif
 
  private:
   ~PDMFactory();
@@ -139,9 +133,7 @@ class PDMFactory final {
 
   friend class RemoteVideoDecoderParent;
   static void EnsureInit();
-#  ifdef ENABLE_TESTS
   static void ForcePDM(PlatformDecoderModule* aPDM);
-#  endif
 };
 
 }  // namespace mozilla
