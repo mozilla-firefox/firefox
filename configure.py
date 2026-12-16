@@ -167,20 +167,6 @@ def main(argv):
 
     logging.getLogger("moz.configure").info("Creating config.status")
     with resource_marker("configure", "config.status"):
-        js_config = config.copy()
-        pwd = os.getcwd()
-        try:
-            os.makedirs("js/src", exist_ok=True)
-            os.chdir("js/src")
-            # The build system frontend expects $objdir/js/src/config.status
-            # to have $objdir/js/src as topobjdir.
-            # We want forward slashes on all platforms.
-            js_config["TOPOBJDIR"] += "/js/src"
-            ret = config_status(js_config, execute=False, path="js/src/")
-            if ret:
-                return ret
-        finally:
-            os.chdir(pwd)
         return config_status(config)
 
 
@@ -205,20 +191,18 @@ def check_unicode(obj):
     return True
 
 
-def config_status(config, execute=True, path=""):
-    with resource_marker("configure", f"write {path}config.status files"):
-        sanitized_config = write_config_status(config, execute)
+def config_status(config):
+    with resource_marker("configure", "write config.status files"):
+        sanitized_config = write_config_status(config)
     if sanitized_config is None:
         return 1
-    if execute:
-        with resource_marker("configure", "import mozbuild.config_status"):
-            from mozbuild.config_status import config_status
+    with resource_marker("configure", "import mozbuild.config_status"):
+        from mozbuild.config_status import config_status
 
-        return config_status(args=[], **sanitized_config)
-    return 0
+    return config_status(args=[], **sanitized_config)
 
 
-def write_config_status(config, execute):
+def write_config_status(config):
     # Sanitize config data to feed config.status
     # Ideally, all the backend and frontend code would handle the booleans, but
     # there are so many things involved, that it's easier to keep config.status
@@ -277,18 +261,16 @@ def write_config_status(config, execute):
         fh.write(
             "__all__ = ['topobjdir', 'topsrcdir', 'defines', 'substs', 'mozconfig']"
         )
-
-        if execute:
-            fh.write(
-                textwrap.dedent(
-                    """
-                if __name__ == '__main__':
-                    from mozbuild.config_status import config_status
-                    args = dict([(name, globals()[name]) for name in __all__])
-                    config_status(**args)
-            """
-                )
+        fh.write(
+            textwrap.dedent(
+                """
+            if __name__ == '__main__':
+                from mozbuild.config_status import config_status
+                args = dict([(name, globals()[name]) for name in __all__])
+                config_status(**args)
+        """
             )
+        )
 
     partial_config = PartialConfigEnvironment(config["TOPOBJDIR"])
     partial_config.write_vars(sanitized_config)
