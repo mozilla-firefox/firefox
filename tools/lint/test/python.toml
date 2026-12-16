@@ -1,8 +1,6 @@
 [DEFAULT]
 subsuite = "mozlint"
 
-["test_agent_skills_sync.py"]
-
 ["test_android_format.py"]
 
 ["test_android_ktfmt_ac.py"]

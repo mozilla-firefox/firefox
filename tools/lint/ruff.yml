@@ -5,7 +5,7 @@ ruff:
     exclude: []
     # The configure option is used by the build system
     extensions: ["configure", "py"]
-    # Lint Python inside dot-directories too (e.g. .agents, .claude skills).
+    # Lint Python inside dot-directories too (e.g. .agents skills).
     find-dotfiles: true
     support-files:
         - "**/.ruff.toml"

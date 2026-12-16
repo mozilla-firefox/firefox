@@ -68,16 +68,5 @@ YAML frontmatter (at minimum a `name` and a `description`). Any supporting scrip
 or assets the skill needs can live alongside it in the same subdirectory. See the
 existing skills in this directory for examples.
 
-`.claude/skills/` and `.agents/skills/` mirror each other and must be
-byte-identical; the `agent-skills-sync` linter enforces it. It compares every
-tracked file byte for byte, scripts and assets included. Run
-`./mach lint -l agent-skills-sync .claude/skills` from the checkout root before
-submitting, or add `--fix` to propagate whichever side changed. Any path inside
-either directory runs the comparison over both whole mirrors. Mozlint skips the
-linter for a path outside them, and with no paths it lints only outgoing and
-working-copy changes.
-
-The linter reads tracked files only, so an untracked file on one side is invisible
-to it. `diff -rq -x __pycache__ .claude/skills .agents/skills` is the backstop; it
-excludes `__pycache__` because importing a bundled script, as a test does, writes
-one beside it on whichever side it was imported from.
+Every `./mach` command links `.claude/skills/` to this directory, so Claude Code
+finds the same files.
