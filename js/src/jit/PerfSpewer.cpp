@@ -124,9 +124,6 @@ static std::atomic<PerfModeType> PerfMode = PerfModeType::None;
 // profiling is enabled.
 MOZ_RUNINIT static js::Mutex PerfMutex(mutexid::PerfSpewer);
 
-static PersistentRooted<GCVector<JitCode*, 0, js::SystemAllocPolicy>>
-    jitCodeVector;
-
 #ifdef XP_WIN
 // The ScriptSource ids we have already emitted a SourceLoad event for, and the
 // value etwCollectionGeneration had when we started filling it in. Both are
@@ -397,7 +394,6 @@ static void DisablePerfSpewer(AutoLockPerfSpewer& lock) {
   etwCollection = false;
   etwLoadedSources.clearAndCompact();
 #endif
-  jitCodeVector.clear();
   if (PerfMode == PerfModeType::None) {
     return;
   }
@@ -841,15 +837,6 @@ static bool EmitETWEvents(const JitCodeDesc& desc, void* code_addr,
 
 void PerfSpewer::CollectJitCodeInfo(JitCodeDesc& desc, JitCode* code,
                                     AutoLockPerfSpewer& lock) {
-  // Hold the JitCode objects here so they are not GC'd while a perf / ETW
-  // profiling session is active.
-  if (PerfMode != PerfModeType::None) {
-    if (!jitCodeVector.append(code)) {
-      DisablePerfSpewer(lock);
-      return;
-    }
-  }
-
   CollectJitCodeInfo(desc, reinterpret_cast<void*>(code->raw()),
                      code->instructionsSize(), lock);
 }
