@@ -8,7 +8,8 @@ The copy runs the same work as its original, so that the ``diffoscope`` kind
 can compare the artifacts of both and catch reproducibility regressions. The
 copy is named after the original, with ``-reproduced`` appended before the
 build type: ``linux64-shippable/opt`` yields
-``linux64-shippable-reproduced/opt``.
+``linux64-shippable-reproduced/opt``. Both the original and the copy publish
+the hashes of their Rust artifacts, for diffoscope to compare too.
 
 The copy differs from the original only where it must not act as a shippable
 task: it publishes no shippable index routes, carries none of the attributes
@@ -46,6 +47,9 @@ def reproduced_name(name):
 def add_reproduced_tasks(config, tasks):
     for task in tasks:
         reproducible = task.get("attributes", {}).get("reproducible")
+        if reproducible:
+            env = task.setdefault("worker", {}).setdefault("env", {})
+            env["MOZ_RUST_ARTIFACT_HASHES"] = "1"
         reproduced = deepcopy(task) if reproducible else None
         yield task
         if not reproduced:

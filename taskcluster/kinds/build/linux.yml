@@ -1363,7 +1363,6 @@ linux64-shippable/opt:
     worker:
         max-run-time: 9000
         env:
-            MOZ_RUST_ARTIFACT_HASHES: "1"
             MOZ_AUTOMATION_PACKAGE_TESTS: "1"
             MOZ_GENERATE_SBOM: "1"
             SOURCE_DATE_EPOCH: "{build_date}"
@@ -1893,6 +1892,7 @@ linux64-aarch64-shippable/opt:
         job-name: linux64-aarch64-opt
         type: shippable
     attributes:
+        reproducible: true
         shippable: true
         enable-full-crashsymbols: true
         skip-verify-test-packaging: true

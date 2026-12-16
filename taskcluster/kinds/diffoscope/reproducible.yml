@@ -11,6 +11,7 @@ task-defaults:
     symbol:
         by-label:
             build-linux64-shippable/opt: Linux64
+            build-linux64-aarch64-shippable/opt: Linux64-aarch64
             build-macosx64-x64-shippable/opt: Macosx64
             build-macosx64-aarch64-shippable/opt: Macosx64-aarch64
             build-android-arm-shippable/opt: Android-arm
