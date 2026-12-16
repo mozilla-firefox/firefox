@@ -347,46 +347,13 @@ static nsresult OverrideAllowedForHost(
   return NS_OK;
 }
 
-// This function assumes that we will only use the SPDY connection coalescing
-// feature on connections where we have negotiated SPDY using NPN. If we ever
-// talk SPDY without having negotiated it with SPDY, this code will give wrong
-// and perhaps unsafe results.
-//
-// Returns SECSuccess on the initial handshake of all connections, on
-// renegotiations for any connections where we did not negotiate SPDY, or on any
-// SPDY connection where the server's certificate did not change.
-//
-// Prohibit changing the server cert only if we negotiated SPDY,
-// in order to support SPDY's cross-origin connection pooling.
-static SECStatus BlockServerCertChangeForSpdy(
+// Refuses a change of server certificate during renegotiation.
+static SECStatus BlockServerCertChangeOnRenegotiation(
     NSSSocketControl* socketControl, const nsTArray<uint8_t>& serverCertDER) {
   if (!socketControl->IsHandshakeCompleted()) {
     // first handshake on this connection, not a
     // renegotiation.
     return SECSuccess;
-  }
-
-  // Filter out sockets that did not neogtiate SPDY via NPN
-  nsCOMPtr<nsITransportSecurityInfo> securityInfo;
-  nsresult rv = socketControl->GetSecurityInfo(getter_AddRefs(securityInfo));
-  MOZ_ASSERT(NS_SUCCEEDED(rv), "GetSecurityInfo() failed during renegotiation");
-  if (NS_FAILED(rv) || !securityInfo) {
-    PR_SetError(SEC_ERROR_LIBRARY_FAILURE, 0);
-    return SECFailure;
-  }
-  nsAutoCString negotiatedNPN;
-  rv = securityInfo->GetNegotiatedNPN(negotiatedNPN);
-  MOZ_ASSERT(NS_SUCCEEDED(rv),
-             "GetNegotiatedNPN() failed during renegotiation");
-
-  if (NS_SUCCEEDED(rv) && !StringBeginsWith(negotiatedNPN, "spdy/"_ns)) {
-    return SECSuccess;
-  }
-  // If GetNegotiatedNPN() failed we will assume spdy for safety's safe
-  if (NS_FAILED(rv)) {
-    MOZ_LOG(gPIPNSSLog, LogLevel::Debug,
-            ("BlockServerCertChangeForSpdy failed GetNegotiatedNPN() call."
-             " Assuming spdy."));
   }
 
   // Check to see if the cert has actually changed
@@ -406,7 +373,7 @@ static SECStatus BlockServerCertChangeForSpdy(
 
   // Report an error - changed cert is confirmed
   MOZ_LOG(gPIPNSSLog, LogLevel::Debug,
-          ("SPDY refused to allow new cert during renegotiation"));
+          ("refused to allow new cert during renegotiation"));
   PR_SetError(SSL_ERROR_RENEGOTIATION_NOT_ALLOWED, 0);
   return SECFailure;
 }
@@ -1098,7 +1065,7 @@ SECStatus AuthCertificateHook(void* arg, PRFileDesc* fd, PRBool checkSig,
   nsTArray<nsTArray<uint8_t>> peerCertsBytes =
       CreateCertBytesArray(peerCertChain);
 
-  if (BlockServerCertChangeForSpdy(socketInfo, peerCertsBytes[0]) !=
+  if (BlockServerCertChangeOnRenegotiation(socketInfo, peerCertsBytes[0]) !=
       SECSuccess) {
     return SECFailure;
   }
