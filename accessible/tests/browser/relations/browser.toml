@@ -17,6 +17,8 @@ prefs = [
 
 ["browser_anchor_positioning.js"]
 
+["browser_embeds.js"]
+
 ["browser_multiple_relations_crash.js"]
 
 ["browser_popover_and_command.js"]
