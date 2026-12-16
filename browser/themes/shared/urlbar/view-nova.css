@@ -46,9 +46,9 @@
 
   /* Keep `--urlbarview-top-pick-icon-size` in sync with `UrlbarShared.TOP_PICK_ICON_SIZE` */
   --urlbarview-top-pick-icon-size: 58px;
-  --urlbarview-top-pick-icon-border-radius: calc(
-    var(--urlbarview-row-border-radius) - min(var(--urlbarview-row-padding-block), var(--urlbarview-row-padding-inline))
-  );
+  --urlbarview-top-pick-icon-border-radius: var(--border-radius-large);
+  --urlbarview-large-top-pick-outline: var(--border-width) solid var(--border-color-deemphasized);
+  --urlbarview-large-top-pick-outline-offset: calc(-1 * var(--border-width));
 
   /* Icon margin-end not taking into account the size of the icon */
   --urlbarview-icon-margin-end-base: calc(var(--urlbar-icon-padding) + var(--identity-box-margin-inline));
@@ -67,6 +67,9 @@
     --urlbarview-row-padding-inline: var(--urlbar-icon-padding);
     --urlbarview-favicon-size: var(--icon-size);
     --urlbarview-row-icon-column-width: var(--urlbarview-rich-search-suggestion-icon-size);
+    --urlbarview-top-pick-icon-border-radius: calc(
+      var(--urlbarview-row-border-radius) - min(var(--urlbarview-row-padding-block), var(--urlbarview-row-padding-inline))
+    );
   }
 
   /* The flex-basis of the URL and no-wrap are set such that the title can take up
@@ -1065,6 +1068,30 @@
 .urlbarView-row[top-pick-type="large"] {
   --urlbarview-icon-size: var(--urlbarview-top-pick-icon-size);
   --urlbarview-icon-border-radius: var(--urlbarview-top-pick-icon-border-radius);
+  --urlbarview-row-border-radius: var(--border-radius-large);
+  border-radius: calc(var(--urlbarview-row-border-radius) + var(--urlbarview-row-gutter));
+
+  &:not([type$="_important_dates"]) > .urlbarView-row-inner {
+    padding-block: 0;
+
+    > .urlbarView-favicon {
+      outline: var(--urlbarview-large-top-pick-outline);
+      outline-offset: var(--urlbarview-large-top-pick-outline-offset);
+    }
+  }
+
+  @media not -moz-pref("browser.urlbar.uiImprovements2098337.featureGate") {
+    --urlbarview-row-border-radius: var(--urlbarview-border-radius);
+    border-radius: var(--urlbarview-row-border-radius);
+
+    &:not([type$="_important_dates"]) > .urlbarView-row-inner:not(.urlbarView-realtime-root) {
+      padding-block: calc(var(--urlbarview-row-padding-block) + var(--urlbarview-row-extra-padding-block));
+    }
+
+    &:not([type$="_important_dates"]) > .urlbarView-row-inner > .urlbarView-favicon {
+      outline: none;
+    }
+  }
 }
 
 .urlbarView-row[type$="_amo"] {
@@ -1361,13 +1388,15 @@
     /* Inline spacing between multiple items in a row */
     margin-inline-end: var(--space-small);
 
-    /* Except in compact mode, the block and inline-start padding should match the
-       normal inner inline padding we removed above, in order to keep the first
-       item's image aligned with the text and images in other rows. */
-    :root:not([uidensity="compact"]) & {
-      padding: var(--urlbarview-row-padding-inline);
-    }
     padding-inline-end: var(--space-large);
+    @media not -moz-pref("browser.urlbar.uiImprovements2098337.featureGate") {
+      /* Except in compact mode, the block and inline-start padding should match the
+         normal inner inline padding we removed above, in order to keep the first
+         item's image aligned with the text and images in other rows. */
+      :root:not([uidensity="compact"]) & {
+        padding: var(--urlbarview-row-padding-inline);
+      }
+    }
 
     .urlbarView-realtime-root:not([selectable]) > &:not([selected]):hover {
       background-color: var(--urlbarview-background-color-hover);
@@ -1461,6 +1490,15 @@
 
 /* Market suggestions specific */
 
+.urlbarView-realtime-root > .urlbarView-realtime-item > .urlbarView-realtime-image-container {
+  outline: var(--urlbarview-large-top-pick-outline);
+  outline-offset: var(--urlbarview-large-top-pick-outline-offset);
+
+  @media not -moz-pref("browser.urlbar.uiImprovements2098337.featureGate") {
+    outline: none;
+  }
+}
+
 .urlbarView-row[dynamicType="realtime-market"] > .urlbarView-realtime-root > .urlbarView-realtime-item {
   --market-image-bg-color: var(--urlbar-box-background-color-focus);
   --market-image-down-bg-color: light-dark(var(--color-red-0), var(--color-red-90));
@@ -1470,18 +1508,24 @@
     background-color: var(--market-image-bg-color);
 
     &[is-arrow] {
-      padding: 0;
-      border: 1px solid color-mix(in srgb, currentColor 10%, transparent);
+      --market-arrow-border-color: color-mix(in srgb, var(--market-arrow-color, currentColor) 10%, transparent);
 
       .urlbarView-realtime-item[change="down"] > & {
+        --market-arrow-color: var(--red-status-color);
         fill: var(--red-status-color);
-        border-color: color-mix(in srgb, var(--red-status-color) 10%, transparent);
+        outline-color: var(--market-arrow-border-color);
         background-color: var(--market-image-down-bg-color);
       }
       .urlbarView-realtime-item[change="up"] > & {
+        --market-arrow-color: var(--green-status-color);
         fill: var(--green-status-color);
-        border-color: color-mix(in srgb, var(--green-status-color) 10%, transparent);
+        outline-color: var(--market-arrow-border-color);
         background-color: var(--market-image-up-bg-color);
+      }
+
+      @media not -moz-pref("browser.urlbar.uiImprovements2098337.featureGate") {
+        padding: 0;
+        border: 1px solid var(--market-arrow-border-color);
       }
 
       > .urlbarView-realtime-image {
