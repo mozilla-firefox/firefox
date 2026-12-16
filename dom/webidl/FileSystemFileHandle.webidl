@@ -11,6 +11,11 @@ interface FileSystemFileHandle : FileSystemHandle {
   [NewObject]
   Promise<File> getFile();
 
+  // Reads return the current contents of the file, while size and
+  // lastModified are those at the time of the call.
+  [ChromeOnly, NewObject]
+  Promise<File> getLiveFile();
+
   [NewObject]
   Promise<FileSystemWritableFileStream> createWritable(optional FileSystemCreateWritableOptions options = {});
 
