@@ -176,7 +176,11 @@ class FileSystemDataManager
 
   void RegisterSnapshot(const FileId& aFileId, RefPtr<SnapshotState> aState);
 
-  // For a file that stops being the main file of its entry.
+  // For a file that stops being the main file of its entry. Reads started
+  // afterwards fail with aStatus: NS_ERROR_FILE_NOT_FOUND when the file was
+  // removed, as if it were missing, and NS_ERROR_DOM_FILE_NOT_READABLE_ERR
+  // when a new version replaced it, as the File API requires for a changed
+  // snapshot state.
   void InvalidateSnapshots(const FileId& aFileId, nsresult aStatus);
 
   FileMode GetMode(bool aKeepData) const;
