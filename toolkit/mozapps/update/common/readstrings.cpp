@@ -168,6 +168,8 @@ int ReadStrings(const NS_tchar* path, const char* keyList,
 // Added for compatibility with the original code.
 int ReadStrings(const NS_tchar* path, StringTable* results) {
   const unsigned int kNumStrings = 2;
+  // updater.ini is generated from updater.ftl by
+  // browser/locales/generate_ini.py, which maps these keys to Fluent IDs.
   const char* kUpdaterKeys = "Title\0Info\0";
   mozilla::UniquePtr<char[]> updater_strings[kNumStrings];
 

@@ -67,7 +67,7 @@ class TestL10nManifestRoundTrip(unittest.TestCase):
                         LocalizedGenScript(
                             script="/topsrcdir/browser/locales/generate_ini.py",
                             method="main",
-                            inputs=["en-US/updater/updater.ini"],
+                            inputs=["en-US/updater/updater.ftl"],
                             outputs=["updater.ini"],
                             flags=[],
                             force=False,

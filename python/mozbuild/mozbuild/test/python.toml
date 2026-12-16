@@ -21,6 +21,8 @@ subsuite = "mozbuild"
 
 ["action/test_l10n_repackage.py"]
 
+["action/test_generate_updater_ini.py"]
+
 ["action/test_nsis_build.py"]
 
 ["action/test_nsis_stage.py"]

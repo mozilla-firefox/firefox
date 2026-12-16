@@ -150,6 +150,8 @@ CO01:
         - customkeys-dev-network
         # browser/installer/custom.ftl (terms aren't supported by the installer)
         - un-survey-checkbox-label
+        # browser/updater/updater.ftl (terms aren't supported by the updater)
+        - updater-maintenance-service-description
         # browser/newtab/onboarding.ftl
         - mr1-onboarding-welcome-image-caption
         - mr2022-onboarding-gratitude-subtitle

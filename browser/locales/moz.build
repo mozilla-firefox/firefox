@@ -9,7 +9,7 @@ if CONFIG["MOZ_UPDATER"]:
     updater = LOCALIZED_GENERATED_FILES["updater.ini"]
     updater.script = "generate_ini.py"
     updater.inputs = [
-        "en-US/updater/updater.ini",
+        "en-US/updater/updater.ftl",
         "../installer/windows/nsis/updater_append.ini",
     ]
     # Yes, this is weird, but what can you do? This file doesn't want to be in the DIST_SUBDIR,

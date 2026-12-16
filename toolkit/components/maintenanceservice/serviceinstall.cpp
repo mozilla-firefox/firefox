@@ -53,6 +53,8 @@ static int ReadMaintenanceServiceStrings(
     LPCWSTR path, MaintenanceServiceStringTable* results) {
   // Read in the maintenance service description string if specified.
   const unsigned int kNumStrings = 1;
+  // updater.ini is generated from updater.ftl by
+  // browser/locales/generate_ini.py, which maps this key to a Fluent ID.
   const char* kServiceKeys = "MozillaMaintenanceDescription\0";
   mozilla::UniquePtr<char[]> serviceString;
   int result = ReadStrings(path, kServiceKeys, kNumStrings, &serviceString);
