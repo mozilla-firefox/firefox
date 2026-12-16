@@ -18,6 +18,7 @@ BROWSER_CHROME_MANIFESTS += [
     "tests/browser/browser.toml",
     "tests/browser/stores/browser.toml",
     "tests/browser_eval/eval.toml",
+    "tests/browser_perf/perftest.toml",
 ]
 
 MOZ_SRC_FILES += [

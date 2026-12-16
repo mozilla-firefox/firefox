@@ -306,6 +306,30 @@ Performance tests from the 'browser/base/content/test' folder.
 ::::
 
 
+## browser/components/aiwindow/models/tests/browser_perf
+
+Performance tests for Memories on Firefox Desktop
+
+::::{dropdown} browser_memories_sessions_perf.js
+:class-container: anchor-id-browser-memories-sessions-perf-js
+
+
+:owner: GenAI Team
+:name: browser_memories_sessions_perf.js
+:Default options:
+
+::
+
+ --perfherder
+ --perfherder-metrics name:sessionization-runtime,unit:ms,shouldAlert:False, name:sessionization-major-gcs,unit:count,shouldAlert:False, name:sessionization-allocated-growth,unit:bytes,shouldAlert:False
+ --manifest perftest.toml
+ --manifest-flavor browser-chrome
+ --try-platform linux, mac, win
+
+**Sessionization runtime and approximate parent-process JS heap growth**
+::::
+
+
 ## browser/components/aiwindow/ui/test/browser_perf
 
 Performance tests for Smart Window on Firefox Desktop

@@ -44,6 +44,11 @@ suites:
         tests:
             Dom-size: ""
 
+    browser/components/aiwindow/models/tests/browser_perf:
+        description: "Performance tests for Memories on Firefox Desktop"
+        tests:
+            "browser_memories_sessions_perf.js": ""
+
     browser/components/genai/tests/browser:
         description: "Performance tests for GenAI features on Firefox Desktop"
         tests:
