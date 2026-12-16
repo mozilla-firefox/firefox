@@ -166,48 +166,10 @@ uint64_t HTMLSelectOptionAccessible::NativeState() const {
   // because we don't want EDITABLE or SELECTABLE_TEXT
   uint64_t state = LocalAccessible::NativeState();
 
-  LocalAccessible* select = GetSelect();
-  if (!select) return state;
-
-  uint64_t selectState = select->State();
-  if (selectState & states::INVISIBLE) return state;
-
   // Are we selected?
   HTMLOptionElement* option = HTMLOptionElement::FromNode(mContent);
   bool selected = option && option->Selected();
   if (selected) state |= states::SELECTED;
-
-  if (selectState & states::OFFSCREEN) {
-    state |= states::OFFSCREEN;
-  } else if (selectState & states::COLLAPSED) {
-    // <select> is COLLAPSED: add OFFSCREEN, if not the currently
-    // visible option
-    if (!selected) {
-      state |= states::OFFSCREEN;
-      // Ensure the invisible state is removed. Otherwise, group info will skip
-      // this option. Furthermore, this gets cached and this doesn't get
-      // invalidated even once the select is expanded.
-      state &= ~states::INVISIBLE;
-    } else {
-      // Clear offscreen and invisible for currently showing option
-      state &= ~(states::OFFSCREEN | states::INVISIBLE);
-      state |= selectState & states::OPAQUE1;
-    }
-  } else {
-    // XXX list frames are weird, don't rely on LocalAccessible's general
-    // visibility implementation unless they get reimplemented in layout
-    state &= ~states::OFFSCREEN;
-    // <select> is not collapsed: compare bounds to calculate OFFSCREEN
-    LocalAccessible* listAcc = LocalParent();
-    if (listAcc) {
-      LayoutDeviceIntRect optionRect = Bounds();
-      LayoutDeviceIntRect listRect = listAcc->Bounds();
-      if (optionRect.Y() < listRect.Y() ||
-          optionRect.YMost() > listRect.YMost()) {
-        state |= states::OFFSCREEN;
-      }
-    }
-  }
 
   return state;
 }
@@ -215,16 +177,6 @@ uint64_t HTMLSelectOptionAccessible::NativeState() const {
 uint64_t HTMLSelectOptionAccessible::NativeInteractiveState() const {
   return NativelyUnavailable() ? states::UNAVAILABLE
                                : states::FOCUSABLE | states::SELECTABLE;
-}
-
-nsRect HTMLSelectOptionAccessible::RelativeBounds(
-    nsIFrame** aBoundingFrame) const {
-  LocalAccessible* combobox = GetCombobox();
-  if (combobox && (combobox->State() & states::COLLAPSED)) {
-    return combobox->RelativeBounds(aBoundingFrame);
-  }
-
-  return HyperTextAccessible::RelativeBounds(aBoundingFrame);
 }
 
 void HTMLSelectOptionAccessible::ActionNameAt(uint8_t aIndex,
@@ -444,48 +396,9 @@ bool HTMLComboboxAccessible::IsOpen() const {
 
 role HTMLComboboxListAccessible::NativeRole() const { return mRole; }
 
-uint64_t HTMLComboboxListAccessible::NativeState() const {
-  // As a HTMLComboboxListAccessible we can have the following states:
-  // FOCUSED, FOCUSABLE, FLOATING, INVISIBLE
-  // Get focus status from base class
-  uint64_t state = LocalAccessible::NativeState();
-
-  LocalAccessible* comboAcc = LocalParent();
-  if (comboAcc->State() & states::EXPANDED) {
-    state |= states::FLOATING;
-  } else {
-    state |= states::INVISIBLE;
-  }
-
-  return state;
-}
-
-nsRect HTMLComboboxListAccessible::RelativeBounds(
-    nsIFrame** aBoundingFrame) const {
-  *aBoundingFrame = nullptr;
-
-  LocalAccessible* comboAcc = LocalParent();
-  if (!comboAcc) return nsRect();
-
-  if (0 == (comboAcc->State() & states::COLLAPSED)) {
-    return HTMLSelectListAccessible::RelativeBounds(aBoundingFrame);
-  }
-
-  // Get the first option.
-  nsIContent* content = mContent->GetFirstChild();
-  if (!content) return nsRect();
-
-  nsIFrame* frame = content->GetPrimaryFrame();
-  if (!frame) {
-    *aBoundingFrame = nullptr;
-    return nsRect();
-  }
-
-  *aBoundingFrame = frame->GetParent();
-  return (*aBoundingFrame)->GetRect();
-}
-
 bool HTMLComboboxListAccessible::IsAcceptableChild(nsIContent* aEl) const {
+  // If a combobox has an in-content list accessible it means it is a
+  // customizable select picker, which can have any child type.
   return true;
 }
 

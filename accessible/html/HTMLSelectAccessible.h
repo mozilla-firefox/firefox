@@ -72,7 +72,6 @@ class HTMLSelectOptionAccessible : public HyperTextAccessible {
   virtual uint64_t NativeState() const override;
   virtual uint64_t NativeInteractiveState() const override;
 
-  virtual nsRect RelativeBounds(nsIFrame** aBoundingFrame) const override;
   virtual void SetSelected(bool aSelect) override;
 
   // ActionAccessible
@@ -210,8 +209,6 @@ class HTMLComboboxListAccessible : public HTMLSelectListAccessible {
 
   // LocalAccessible
   virtual a11y::role NativeRole() const override;
-  virtual uint64_t NativeState() const override;
-  virtual nsRect RelativeBounds(nsIFrame** aBoundingFrame) const override;
   virtual bool IsAcceptableChild(nsIContent* aEl) const override;
   virtual uint32_t PreprocessSubtreeCreation(uint32_t aSubtreeFlags) override;
   virtual uint32_t PostprocessSubtreeCreation(uint32_t aSubtreeFlags) override;

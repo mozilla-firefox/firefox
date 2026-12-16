@@ -21,6 +21,9 @@ const BASE_SELECT_MARKUP = `
       #misconfigured {
         display: none;
       }
+      ::picker(select) {
+        height: 4rem;
+      }
       @supports not (appearance: base-select) {
         #misconfigured {
           display: block;
@@ -33,6 +36,13 @@ const BASE_SELECT_MARKUP = `
       </button>
      <option id="item1" selected>option1</option>
      <option id="item2">option2</option>
+     <option id="item3">option3</option>
+     <option id="item4">option5</option>
+     <option id="item5">option5</option>
+     <option id="item6">option6</option>
+     <option id="item7">option7</option>
+     <option id="item8">option8</option>
+     <option id="item9">option9</option>
    </select>
    <div id="misconfigured">Customizable select is not supported</div>`;
 
@@ -139,10 +149,21 @@ addAccessibleTask(
 
     await expanded;
 
+    testStates(findAccessibleChildByID(docAcc, "item1"), 0, 0, STATE_OFFSCREEN);
+
+    testStates(findAccessibleChildByID(docAcc, "item9"), STATE_OFFSCREEN);
+
     testAccessibleTree(combobox, {
       COMBOBOX: [
         {
           COMBOBOX_LIST: [
+            { COMBOBOX_OPTION: [{ TEXT_LEAF: [] }] },
+            { COMBOBOX_OPTION: [{ TEXT_LEAF: [] }] },
+            { COMBOBOX_OPTION: [{ TEXT_LEAF: [] }] },
+            { COMBOBOX_OPTION: [{ TEXT_LEAF: [] }] },
+            { COMBOBOX_OPTION: [{ TEXT_LEAF: [] }] },
+            { COMBOBOX_OPTION: [{ TEXT_LEAF: [] }] },
+            { COMBOBOX_OPTION: [{ TEXT_LEAF: [] }] },
             { COMBOBOX_OPTION: [{ TEXT_LEAF: [] }] },
             { COMBOBOX_OPTION: [{ TEXT_LEAF: [] }] },
           ],
@@ -192,6 +213,13 @@ addAccessibleTask(
       COMBOBOX: [
         {
           DIALOG: [
+            { COMBOBOX_OPTION: [{ TEXT_LEAF: [] }] },
+            { COMBOBOX_OPTION: [{ TEXT_LEAF: [] }] },
+            { COMBOBOX_OPTION: [{ TEXT_LEAF: [] }] },
+            { COMBOBOX_OPTION: [{ TEXT_LEAF: [] }] },
+            { COMBOBOX_OPTION: [{ TEXT_LEAF: [] }] },
+            { COMBOBOX_OPTION: [{ TEXT_LEAF: [] }] },
+            { COMBOBOX_OPTION: [{ TEXT_LEAF: [] }] },
             { COMBOBOX_OPTION: [{ TEXT_LEAF: [] }] },
             { COMBOBOX_OPTION: [{ TEXT_LEAF: [] }] },
             { PUSHBUTTON: [{ TEXT_LEAF: [] }] },
