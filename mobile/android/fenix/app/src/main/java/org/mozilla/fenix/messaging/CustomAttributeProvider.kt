@@ -75,11 +75,9 @@ object CustomAttributeProvider : JexlAttributeProvider {
     override fun getCustomAttributes(context: Context): JSONObject {
         val now = Calendar.getInstance()
         val settings = context.components.settings
-        val isDefaultBrowser = Browsers.isDefaultBrowser(context)
         return JSONObject(
             mapOf(
-                "is_default_browser" to isDefaultBrowser,
-                "has_firefox_default_browser" to (isDefaultBrowser || Browsers.all(context).isFirefoxDefaultBrowser),
+                "is_default_browser" to Browsers.isDefaultBrowser(context),
                 "date_string" to formatter.format(now.time),
                 "number_of_app_launches" to settings.numberOfAppLaunches,
                 "adjust_campaign" to settings.adjustCampaignId,
