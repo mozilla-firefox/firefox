@@ -89,7 +89,7 @@ export const gTabsPanel = {
     });
 
     this.allTabsView.addEventListener("ViewShowing", () => {
-      PanelUI._ensureShortcutsShown(this.allTabsView);
+      PanelUI.ensureShortcutsShown(this.allTabsView);
 
       let containersEnabled =
         Services.prefs.getBoolPref("privacy.userContext.enabled") &&

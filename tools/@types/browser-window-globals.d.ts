@@ -136,7 +136,7 @@ declare namespace BrowserWindow {
       aAnchor: Element,
       aEvent?: Event
     ): Promise<void>;
-    _ensureShortcutsShown(view?: Element): void;
+    ensureShortcutsShown(view?: Element): void;
   };
 
   var XULBrowserWindow: {
