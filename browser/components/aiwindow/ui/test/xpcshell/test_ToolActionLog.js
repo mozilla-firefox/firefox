@@ -12,15 +12,14 @@ const {
   "moz-src:///browser/components/aiwindow/ui/modules/ToolActionLog.sys.mjs"
 );
 
-const {
-  SEARCH_BROWSING_HISTORY,
-  SEARCH_THE_WEB,
-  GENERATE_AITAB,
-} = ChromeUtils.importESModule(
+const { SEARCH_THE_WEB, GENERATE_AITAB } = ChromeUtils.importESModule(
   "moz-src:///browser/components/aiwindow/models/Tools.sys.mjs"
 );
 const { GetOpenTabsTool } = ChromeUtils.importESModule(
   "moz-src:///browser/components/aiwindow/models/tools/GetOpenTabsTool.sys.mjs"
+);
+const { SearchBrowsingHistoryTool } = ChromeUtils.importESModule(
+  "moz-src:///browser/components/aiwindow/models/tools/SearchBrowsingHistoryTool.sys.mjs"
 );
 const { GetUserMemoriesTool } = ChromeUtils.importESModule(
   "moz-src:///browser/components/aiwindow/models/tools/GetUserMemoriesTool.sys.mjs"
@@ -111,7 +110,7 @@ add_task(function test_getActionLogConfigForTool_visible_tools() {
   Assert.withSoftAssertions(function (soft) {
     for (const toolName of [
       GetOpenTabsTool.name,
-      SEARCH_BROWSING_HISTORY,
+      SearchBrowsingHistoryTool.name,
       GetUserMemoriesTool.name,
       GetNavigationInfoTool.name,
       SEARCH_THE_WEB,
@@ -262,7 +261,7 @@ add_task(function test_getActionLogChipsForTool_search_browsing_history() {
     ],
   };
 
-  const chips = getActionLogChipsForTool(SEARCH_BROWSING_HISTORY, body);
+  const chips = getActionLogChipsForTool(SearchBrowsingHistoryTool.name, body);
 
   Assert.withSoftAssertions(function (soft) {
     soft.equal(chips.length, 2, "One chip per history result");

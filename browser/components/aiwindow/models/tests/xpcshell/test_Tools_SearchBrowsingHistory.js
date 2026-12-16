@@ -6,14 +6,14 @@
 
 do_get_profile();
 
-const { searchBrowsingHistory } = ChromeUtils.importESModule(
-  "moz-src:///browser/components/aiwindow/models/Tools.sys.mjs"
+const { SearchBrowsingHistoryTool } = ChromeUtils.importESModule(
+  "moz-src:///browser/components/aiwindow/models/tools/SearchBrowsingHistoryTool.sys.mjs"
 );
 
 /**
  * searchBrowsingHistory tests
  *
- * Wrapper test: ensures Tools.searchBrowsingHistory() returns a valid JSON
+ * Wrapper test: ensures SearchBrowsingHistoryTool.execute() returns a valid JSON
  * structure for time-range browsing history search (empty searchTerm).
  */
 
@@ -151,3 +151,15 @@ add_task(async function test_searchBrowsingHistory_wrapper_boolean_args() {
     "error or message present"
   );
 });
+
+/**
+ * @param {*} params
+ * @param {object} conversation
+ * @returns {Promise<object>} The tool result.
+ */
+async function searchBrowsingHistory(params, conversation) {
+  const { result } = await SearchBrowsingHistoryTool.execute(params, {
+    conversation,
+  });
+  return result;
+}

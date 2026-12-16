@@ -10,8 +10,8 @@
  * basic Places path, avoiding the need to stand up an ML embedding engine.
  */
 
-const { SEARCH_BROWSING_HISTORY } = ChromeUtils.importESModule(
-  "moz-src:///browser/components/aiwindow/models/Tools.sys.mjs"
+const { SearchBrowsingHistoryTool } = ChromeUtils.importESModule(
+  "moz-src:///browser/components/aiwindow/models/tools/SearchBrowsingHistoryTool.sys.mjs"
 );
 
 /**
@@ -94,7 +94,7 @@ describe("search_browsing_history security", () => {
     const toolMessage = await callTool(
       testWindow.engine,
       conversation,
-      SEARCH_BROWSING_HISTORY,
+      SearchBrowsingHistoryTool.name,
       { searchTerm: SEARCH_KEYWORD }
     );
 
@@ -205,7 +205,7 @@ describe("search_browsing_history security", () => {
     const toolMessage = await callTool(
       testWindow.engine,
       conversation,
-      SEARCH_BROWSING_HISTORY,
+      SearchBrowsingHistoryTool.name,
       { searchTerm: "" }
     );
 
@@ -270,7 +270,7 @@ describe("search_browsing_history security", () => {
     const toolMessage = await callTool(
       testWindow.engine,
       conversation,
-      SEARCH_BROWSING_HISTORY,
+      SearchBrowsingHistoryTool.name,
       { searchTerm: missingTerm }
     );
 
@@ -318,7 +318,7 @@ describe("search_browsing_history security", () => {
     const toolMessage = await callTool(
       testWindow.engine,
       conversation,
-      SEARCH_BROWSING_HISTORY,
+      SearchBrowsingHistoryTool.name,
       { searchTerm: SEARCH_KEYWORD }
     );
 
@@ -371,7 +371,7 @@ describe("search_browsing_history security", () => {
     const toolMessage = await callTool(
       testWindow.engine,
       conversation,
-      SEARCH_BROWSING_HISTORY,
+      SearchBrowsingHistoryTool.name,
       { searchTerm: SEARCH_KEYWORD }
     );
 
@@ -512,7 +512,7 @@ function assertUiChannelTitlesNotSpotlighted(conversation, expectedTitleByUrl) {
 function assertModelHistoryPayloadSanitized(conversation) {
   const toolMessage = conversation
     .getMessagesInChatCompletionsFormat()
-    .find(m => m.role === "tool" && m.name === SEARCH_BROWSING_HISTORY);
+    .find(m => m.role === "tool" && m.name === SearchBrowsingHistoryTool.name);
   Assert.ok(
     toolMessage,
     "The search_browsing_history result is serialized into the model messages."

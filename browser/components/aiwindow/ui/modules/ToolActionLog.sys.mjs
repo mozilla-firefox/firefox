@@ -3,7 +3,6 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 import {
-  SEARCH_BROWSING_HISTORY,
   GET_PAGE_CONTENT,
   RUN_SEARCH,
   SEARCH_THE_WEB,
@@ -28,20 +27,6 @@ const EMPTY_ROWS = Object.freeze([]);
  * @property {string} l10nName - matches data-l10n-name on the rendered anchor
  * @property {string} href - URL the anchor opens
  */
-
-/**
- * Shared adapter for tools that return url lists
- *
- * @param {Array<object>} items - raw items returned by the tool
- * @param {(item: object) => string} getLabel - extracts the chip label
- * @returns {Array<ActionLogChip>}
- */
-function urlListChips(items, getLabel) {
-  return (items ?? []).map(item => ({
-    url: item.url,
-    label: getLabel(item),
-  }));
-}
 
 /**
  * UI metadata used by the action log - keyed by tool name
@@ -74,13 +59,6 @@ const TOOL_ACTION_LOG_CONFIG = new Map([
     },
   ],
   [
-    SEARCH_BROWSING_HISTORY,
-    {
-      label: { l10nId: "action-log-searched-history" },
-      pendingLabel: { l10nId: "action-log-searching-history" },
-    },
-  ],
-  [
     GET_PAGE_CONTENT,
     {
       label: { l10nId: "action-log-read-page" },
@@ -105,19 +83,6 @@ const TOOL_ACTION_LOG_CONFIG = new Map([
           "smart-window?as=u&utm_source=inproduct#w_the-assistant-may-search-the-web",
       },
     },
-  ],
-]);
-
-/**
- * Per tool row adapters. Each takes a tool result body and returns
- * an array of rows for <ai-action-result>
- *
- * @type {Map<string, (body: object) => Array<ActionLogChip>>}
- */
-const TOOL_RESULT_TO_CHIPS = new Map([
-  [
-    SEARCH_BROWSING_HISTORY,
-    body => urlListChips(body?.results, result => result.title),
   ],
 ]);
 
@@ -183,10 +148,7 @@ export function getActionLogConfigForTool(toolName, body, args) {
  * @returns {Array<ActionLogChip>}
  */
 export function getActionLogChipsForTool(toolName, body, args) {
-  const brokerTool = ToolBroker.getTool(toolName);
-  const adapter = brokerTool
-    ? brokerTool.actionLog?.chips
-    : TOOL_RESULT_TO_CHIPS.get(toolName);
+  const adapter = ToolBroker.getTool(toolName)?.actionLog?.chips;
   return adapter ? (adapter(body, args) ?? EMPTY_ROWS) : EMPTY_ROWS;
 }
 

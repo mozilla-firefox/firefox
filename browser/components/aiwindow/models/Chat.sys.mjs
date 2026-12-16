@@ -10,7 +10,6 @@ import {
   toolFns,
   GetPageContent,
   RunSearch,
-  SEARCH_BROWSING_HISTORY,
   GET_PAGE_CONTENT,
   RUN_SEARCH,
   MANAGE_TABS,
@@ -176,9 +175,6 @@ export async function executeToolByName(
       });
       break;
     }
-    case SEARCH_BROWSING_HISTORY:
-      result = await toolFns.searchBrowsingHistory(toolParams, conversation);
-      break;
     case MANAGE_TABS: {
       const { toolResult, uiData } = await toolFns.manageTabs(
         toolParams,

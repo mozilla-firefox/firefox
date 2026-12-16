@@ -43,7 +43,7 @@ import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
 
 /**
  * A pooled history result: the subset of `HistoryRow` fields the
- * `search_browsing_history` tool projects into the pool (Tools.sys.mjs) minus
+ * `search_browsing_history` tool projects into the pool (SearchBrowsingHistoryTool.sys.mjs) minus
  * `relevanceScore`, plus a localized `timestamp` and the resolved `image` and
  * `hasFavicon` asset fields.
  *

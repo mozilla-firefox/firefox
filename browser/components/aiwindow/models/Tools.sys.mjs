@@ -16,7 +16,6 @@
  */
 
 import { isSmartPageURL } from "chrome://browser/content/aiwindow/modules/TrustedInternalURLs.mjs";
-import { searchBrowsingHistory as implSearchBrowsingHistory } from "moz-src:///browser/components/aiwindow/models/SearchBrowsingHistory.sys.mjs";
 import {
   manageTabsAction,
   TAB_ACTIONS,
@@ -76,19 +75,6 @@ export const MAX_TABS = 30;
 // Max number of tabs the mentioned tab groups expand to in total.
 export const MAX_TAB_GROUP_MEMBERS = MAX_TABS;
 
-// Important! Changing or removing this value requires a security review.
-//
-// Hard code a reasonable working limit for how many history results that a language model
-// can retrieve. The metadata from each of these history items contains untrusted text
-// content that we limit (for instance with truncation) in order to treat this information
-// as trusted.
-//
-// We also make this limited in a non-configurable way so that it reduces the risk
-// of exfiltration for private data. A language model that can make arbitrary requests
-// through prompt injection could leak the contents of a user's entire history.
-const MAX_HISTORY_RESULTS = 15;
-
-export const SEARCH_BROWSING_HISTORY = "search_browsing_history";
 export const GET_PAGE_CONTENT = "get_page_content";
 export const GENERATE_AITAB = "generate_page";
 export const RUN_SEARCH = "run_search";
@@ -135,7 +121,6 @@ export function selectSearchTheWebPath() {
 }
 
 export const TOOLS = [
-  SEARCH_BROWSING_HISTORY,
   GET_PAGE_CONTENT,
   MANAGE_TABS,
   SEARCH_THE_WEB,
@@ -261,38 +246,6 @@ export function searchTheWebToolConfig() {
 }
 
 export const toolsConfig = [
-  {
-    type: "function",
-    function: {
-      name: SEARCH_BROWSING_HISTORY,
-      description:
-        "Retrieve pages from the user's past browsing history, optionally filtered by " +
-        "topic and/or time range.",
-      parameters: {
-        type: "object",
-        properties: {
-          searchTerm: {
-            type: "string",
-            description:
-              "A concise phrase describing what the user is trying to find in their " +
-              "browsing history (topic, site, or purpose).",
-          },
-          startTs: {
-            type: "string",
-            description:
-              "Inclusive start of the time range as a local ISO 8601 datetime " +
-              "('YYYY-MM-DDTHH:mm:ss', no timezone).",
-          },
-          endTs: {
-            type: "string",
-            description:
-              "Inclusive end of the time range as a local ISO 8601 datetime " +
-              "('YYYY-MM-DDTHH:mm:ss', no timezone).",
-          },
-        },
-      },
-    },
-  },
   {
     type: "function",
     function: {
@@ -481,88 +434,6 @@ export function getTabList(amount = MAX_TABS) {
  * @property {string|null} windowId - SessionStore ID of the browser window.
  * @property {boolean} pinned - Whether the tab is pinned.
  */
-
-/**
- * Tool entrypoint for search_browsing_history.
- *
- * Parameters (defaults shown):
- * - searchTerm: ""        - string used for search
- * - startTs: null         - local ISO timestamp lower bound, or null
- * - endTs: null           - local ISO timestamp upper bound, or null
- * Detailed behavior and implementation are in SearchBrowsingHistory.sys.mjs.
- *
- * @param {object} toolParams
- *  The search parameters.
- * @param {string} toolParams.searchTerm
- *  The search string. If null or empty, semantic search is skipped and
- *  results are filtered by time range and sorted by last_visit_date and frecency.
- * @param {string|null} toolParams.startTs
- *  Optional local ISO-8601 start timestamp (e.g. "2025-11-07T09:00:00").
- * @param {string|null} toolParams.endTs
- *  Optional local ISO-8601 end timestamp (e.g. "2025-11-07T09:00:00").
- * @param {number} toolParams.historyLimit
- *  Maximum number of history results to return.
- * @param {ChatConversation} conversation
- * @returns {Promise<object>}
- *  A promise resolving to an object with the search term and history results.
- *  Includes `count` when matches exist, a `message` when none are found, or an
- *  `error` string on failure.
- */
-export async function searchBrowsingHistory(toolParams, conversation) {
-  // No security check, always allowed because it makes no external requests.
-  const params = toolParams && typeof toolParams === "object" ? toolParams : {};
-
-  const { searchTerm = "", startTs = null, endTs = null } = params;
-
-  const result = await implSearchBrowsingHistory({
-    searchTerm,
-    startTs,
-    endTs,
-    historyLimit: MAX_HISTORY_RESULTS,
-  });
-
-  conversation.addSeenUrls(result.results.map(({ url }) => url));
-  // A non-http URL in a tool result gets no URL token on its own, and a model
-  // that sees a bare smart page URL can make up a token for it, which leaves
-  // the link in its reply empty. Register the token, as createAITab does, so
-  // the model gets a token it can echo.
-  for (const { url } of result.results) {
-    if (isSmartPageURL(URL.parse(url))) {
-      conversation.convertUrlToToken(url);
-    }
-  }
-  // Set history result on convsersation so it can be
-  // sent to the content page.
-  conversation.addHistoryResults(
-    result.results.map(
-      ({ url, title, favicon, thumbnail, visitDate, visitCount }) => ({
-        url,
-        title,
-        favicon,
-        thumbnail,
-        visitDate,
-        visitCount,
-      })
-    )
-  );
-
-  // The model only needs link metadata. thumbnail is a heavy, page-controlled
-  // field the UI renders from the history grid above, so keep it out of the
-  // model-facing payload.
-  result.results = result.results.map(
-    ({ url, title, visitDate, visitCount, relevanceScore }) => ({
-      url,
-      title: sanitizeUntrustedContent(title),
-      visitDate,
-      visitCount,
-      relevanceScore,
-    })
-  );
-
-  conversation.securityProperties.setPrivateData();
-  lazy.console.log("[Tool] searchBrowsingHistory", result);
-  return result;
-}
 
 /**
  * Performs a web search using the browser's default search engine,
@@ -1702,7 +1573,6 @@ export async function manageTabs(
 }
 
 export const toolFns = {
-  searchBrowsingHistory,
   createAITab,
   manageTabs,
 };

@@ -11,6 +11,7 @@ MOZ_SRC_FILES += [
     "GetOpenTabsTool.sys.mjs",
     "GetSkillTool.sys.mjs",
     "GetUserMemoriesTool.sys.mjs",
+    "SearchBrowsingHistoryTool.sys.mjs",
     "Tool.sys.mjs",
     "ToolBroker.sys.mjs",
 ]

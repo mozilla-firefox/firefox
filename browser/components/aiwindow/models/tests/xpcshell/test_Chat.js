@@ -24,6 +24,9 @@ const { GetOpenTabsTool } = ChromeUtils.importESModule(
 const { GetSkillTool } = ChromeUtils.importESModule(
   "moz-src:///browser/components/aiwindow/models/tools/GetSkillTool.sys.mjs"
 );
+const { SearchBrowsingHistoryTool } = ChromeUtils.importESModule(
+  "moz-src:///browser/components/aiwindow/models/tools/SearchBrowsingHistoryTool.sys.mjs"
+);
 const { GetUserMemoriesTool } = ChromeUtils.importESModule(
   "moz-src:///browser/components/aiwindow/models/tools/GetUserMemoriesTool.sys.mjs"
 );
@@ -111,10 +114,10 @@ add_task(async function test_Chat_real_tools_are_registered() {
     GetOpenTabsTool,
     "get_open_tabs should be registered"
   );
-  Assert.strictEqual(
-    typeof toolFns.searchBrowsingHistory,
-    "function",
-    "searchBrowsingHistory should be a function"
+  Assert.equal(
+    ToolBroker.getTool("search_browsing_history"),
+    SearchBrowsingHistoryTool,
+    "search_browsing_history should be registered"
   );
   Assert.strictEqual(
     typeof GetPageContent.getPageContent,
@@ -432,8 +435,8 @@ add_task(async function test_Chat_fetchWithHistory_handles_tool_calls() {
     };
 
     const toolStub = sb
-      .stub(toolFns, "searchBrowsingHistory")
-      .resolves("tool result");
+      .stub(SearchBrowsingHistoryTool, "execute")
+      .resolves({ result: "tool result" });
 
     sb.stub(AuthProvider, "getToken").resolves("mock_token");
 
@@ -562,7 +565,9 @@ add_task(
   async function test_Chat_fetchWithHistory_stores_reply_after_tool_results() {
     const sb = sinon.createSandbox();
     try {
-      sb.stub(toolFns, "searchBrowsingHistory").resolves("tool result");
+      sb.stub(SearchBrowsingHistoryTool, "execute").resolves({
+        result: "tool result",
+      });
       sb.stub(AuthProvider, "getToken").resolves("mock_token");
 
       const { conversation, capturedArgs } = await runToolTurn(
@@ -632,7 +637,9 @@ add_task(
   async function test_Chat_fetchWithHistory_straight_to_tool_leaves_empty_anchor() {
     const sb = sinon.createSandbox();
     try {
-      sb.stub(toolFns, "searchBrowsingHistory").resolves("tool result");
+      sb.stub(SearchBrowsingHistoryTool, "execute").resolves({
+        result: "tool result",
+      });
       sb.stub(AuthProvider, "getToken").resolves("mock_token");
 
       const { conversation, capturedArgs } = await runToolTurn([
@@ -748,8 +755,8 @@ add_task(
       };
 
       const toolStub = sb
-        .stub(toolFns, "searchBrowsingHistory")
-        .resolves("should not be called");
+        .stub(SearchBrowsingHistoryTool, "execute")
+        .resolves({ result: "should not be called" });
 
       sb.stub(AuthProvider, "getToken").resolves("mock_token");
 
@@ -1686,9 +1693,9 @@ add_task(
         },
       };
 
-      sb.stub(toolFns, "searchBrowsingHistory").callsFake(async () => {
+      sb.stub(SearchBrowsingHistoryTool, "execute").callsFake(async () => {
         abortController.abort();
-        return "tool result";
+        return { result: "tool result" };
       });
       sb.stub(AuthProvider, "getToken").resolves("mock_token");
 
