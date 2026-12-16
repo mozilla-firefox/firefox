@@ -191,3 +191,44 @@ add_task(async function test_chat_auto_submit() {
 
   gBrowser.removeTab(gBrowser.selectedTab);
 });
+
+/**
+ * Check that the prompt is submitted automatically in the sidebar even if a
+ * garbage collection happens before the provider page finishes loading.
+ */
+add_task(async function test_chat_auto_submit_sidebar_gc() {
+  const ROOT = getRootDirectory(gTestPath).replace(
+    "chrome://mochitests/content",
+    "https://example.com"
+  );
+  const TEST_URL = ROOT + "file_chat-autosubmit.html";
+
+  await SpecialPowers.pushPrefEnv({
+    set: [
+      ["browser.ml.chat.provider", TEST_URL],
+      ["browser.ml.chat.prompt.prefix", ""],
+      ["browser.ml.chat.sidebar", true],
+    ],
+  });
+
+  await GenAI.handleAskChat({ value: "hello world?" }, { window });
+  Cu.forceGC();
+  Cu.forceCC();
+  Cu.forceGC();
+
+  const browser = await SidebarController.browser.contentWindow.browserPromise;
+  await BrowserTestUtils.browserLoaded(
+    browser,
+    false,
+    TEST_URL + "?q=hello+world%3F"
+  );
+
+  await SpecialPowers.spawn(browser, [], async () => {
+    await ContentTaskUtils.waitForCondition(
+      () => content.wrappedJSObject.submitCount === 1,
+      "Prompt form submitted"
+    );
+  });
+
+  SidebarController.hide();
+});
