@@ -77,6 +77,7 @@ class BufferSurface {
   // changes to upload it again on next CreateTextures(). All planes are
   // refreshed at once to keep them in sync.
   void MarkTextureDirty() { mTextureIsDirty = true; }
+  bool IsTextureDirty() const { return mTextureIsDirty; }
   // Release all textures/EGLImages created over this surface
   // and the GL context they're tied to.
   void ReleaseTextures();

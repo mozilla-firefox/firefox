@@ -67,7 +67,9 @@ wr::WrExternalImage RenderLinuxTextureHost::Lock(uint8_t aChannelIndex,
     return InvalidToWrExternalImage();
   }
 
-  if (!mSurface->GetTexture(aChannelIndex)) {
+  const bool textureUpload =
+      !mSurface->GetTexture(aChannelIndex) || mSurface->IsTextureDirty();
+  if (textureUpload) {
     if (!mSurface->CreateTextures(mGL)) {
       return InvalidToWrExternalImage();
     }
