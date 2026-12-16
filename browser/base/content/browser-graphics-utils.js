@@ -5,16 +5,23 @@
 /**
  * Global browser interface with graphics utilities.
  */
-var gGfxUtils = {
-  _isRecording: false,
-  _isTransactionLogging: false,
-  _isCapturingFrames: false,
+class GfxUtils {
+  #window;
+  #isRecording = false;
+  #isCapturingFrames = false;
+
+  /**
+   * @param {Window} window The browser window the utilities act on.
+   */
+  constructor(window) {
+    this.#window = window;
+  }
 
   init() {
     if (Services.prefs.getBoolPref("gfx.webrender.debug.enable-capture")) {
       this.registerCaptureShortcuts();
     }
-  },
+  }
 
   /**
    * Registers the keyboard shortcuts triggering WebRender captures. This is only
@@ -24,6 +31,7 @@ var gGfxUtils = {
    * disabled.
    */
   registerCaptureShortcuts() {
+    let { document } = this.#window;
     // A key element only takes effect if it is added to the document as part of
     // a keyset, since the handlers of a keyset are built when it is inserted.
     let keyset = document.createXULElement("keyset");
@@ -47,40 +55,42 @@ var gGfxUtils = {
     }
 
     document.documentElement.appendChild(keyset);
-  },
+  }
 
   /**
    * Toggle composition recording for the current window.
    */
   toggleWindowRecording() {
-    window.windowUtils.setCompositionRecording(!this._isRecording);
-    this._isRecording = !this._isRecording;
-  },
+    this.#window.windowUtils.setCompositionRecording(!this.#isRecording);
+    this.#isRecording = !this.#isRecording;
+  }
   /**
    * Trigger a WebRender capture of the current state into a local folder.
    */
   webrenderCapture() {
-    window.windowUtils.wrCapture();
-  },
+    this.#window.windowUtils.wrCapture();
+  }
 
-  captureSequencePath: "wr-capture-sequence",
-  captureSequenceFlags:
-    window.windowUtils.WR_CAPTURE_SCENE |
-    window.windowUtils.WR_CAPTURE_EXTERNALS,
+  captureSequencePath = "wr-capture-sequence";
+  captureSequenceFlags =
+    Ci.nsIDOMWindowUtils.WR_CAPTURE_SCENE |
+    Ci.nsIDOMWindowUtils.WR_CAPTURE_EXTERNAL_RESOURCES;
 
   /**
    * Trigger a WebRender capture of the current state and future state
    * into a local folder. If called again, it will stop capturing.
    */
   toggleWebrenderCaptureSequence() {
-    this._isCapturingFrames = !this._isCapturingFrames;
-    if (this._isCapturingFrames) {
-      window.windowUtils.wrStartCaptureSequence(
+    this.#isCapturingFrames = !this.#isCapturingFrames;
+    if (this.#isCapturingFrames) {
+      this.#window.windowUtils.wrStartCaptureSequence(
         this.captureSequencePath,
         this.captureSequenceFlags
       );
     } else {
-      window.windowUtils.wrStopCaptureSequence();
+      this.#window.windowUtils.wrStopCaptureSequence();
     }
-  },
-};
+  }
+}
+
+var gGfxUtils = new GfxUtils(window);
