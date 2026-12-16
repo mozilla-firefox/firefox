@@ -149,13 +149,15 @@ static VPXComplexity MapComplexity(webrtc::VideoCodecComplexity aComplexity) {
 }
 
 WebrtcMediaDataEncoder::WebrtcMediaDataEncoder(
-    const webrtc::SdpVideoFormat& aFormat)
+    const webrtc::SdpVideoFormat& aFormat,
+    HardwarePreference aHardwarePreference)
     : mTaskQueue(
           TaskQueue::Create(GetMediaThreadPool(MediaThreadType::SUPERVISOR),
                             "WebrtcMediaDataEncoder::mTaskQueue")),
       mFactory(new PEMFactory()),
       mMaxPixelsPerFrame(mFactory->MaxPixelsPerFrame(
           ToCodecType(webrtc::PayloadStringToCodecType(aFormat.name)))),
+      mHardwarePreference(aHardwarePreference),
       mCallbackMutex("WebrtcMediaDataEncoderCodec encoded callback mutex"),
       mPendingMutex("WebrtcMediaDataEncoderCodec pending frames mutex"),
       mFormatParams(aFormat.parameters),
@@ -242,6 +244,11 @@ int32_t WebrtcMediaDataEncoder::InitEncode(
     LOG("Fail to init encoder. Falling back to SW");
     return WEBRTC_VIDEO_CODEC_FALLBACK_SOFTWARE;
   }
+  nsCString hardwareReason;
+  mIsHardwareAccelerated = encoder->IsHardwareAccelerated(hardwareReason);
+  LOG("Encoder is {}hardware accelerated{}{}",
+      mIsHardwareAccelerated ? "" : "not ",
+      hardwareReason.IsEmpty() ? "" : ": ", hardwareReason.get());
   mEncoder = std::move(encoder);
   return WEBRTC_VIDEO_CODEC_OK;
 }
@@ -322,13 +329,13 @@ already_AddRefed<MediaDataEncoder> WebrtcMediaDataEncoder::CreateEncoder(
     default:
       MOZ_MAKE_COMPILER_ASSUME_IS_UNREACHABLE("Unsupported codec type");
   }
-  EncoderConfig config(
-      type, {aCodecSettings->width, aCodecSettings->height}, Usage::Realtime,
-      EncoderConfig::SampleFormat(ImagePixelFormat::I420),
-      aCodecSettings->maxFramerate, keyframeInterval,
-      mBitrateAdjuster.GetTargetBitrateBps(), mMinBitrateBps, mMaxBitrateBps,
-      BitrateMode::Variable, HardwarePreference::None, ScalabilityMode::None,
-      specific);
+  EncoderConfig config(type, {aCodecSettings->width, aCodecSettings->height},
+                       Usage::Realtime,
+                       EncoderConfig::SampleFormat(ImagePixelFormat::I420),
+                       aCodecSettings->maxFramerate, keyframeInterval,
+                       mBitrateAdjuster.GetTargetBitrateBps(), mMinBitrateBps,
+                       mMaxBitrateBps, BitrateMode::Variable,
+                       mHardwarePreference, ScalabilityMode::None, specific);
   return mFactory->CreateEncoder(config, mTaskQueue);
 }
 
@@ -336,7 +343,7 @@ WebrtcVideoEncoder::EncoderInfo WebrtcMediaDataEncoder::GetEncoderInfo() const {
   WebrtcVideoEncoder::EncoderInfo info;
   info.supports_native_handle = false;
   info.implementation_name = "MediaDataEncoder";
-  info.is_hardware_accelerated = false;
+  info.is_hardware_accelerated = mIsHardwareAccelerated;
   info.supports_simulcast = false;
   if (mMaxPixelsPerFrame) {
     info.max_pixels_per_frame = *mMaxPixelsPerFrame;
@@ -383,6 +390,7 @@ int32_t WebrtcMediaDataEncoder::Shutdown() {
     media::Await(do_AddRef(mTaskQueue), mEncoder->Shutdown());
     mEncoder = nullptr;
   }
+  mIsHardwareAccelerated = false;
   return WEBRTC_VIDEO_CODEC_OK;
 }
 

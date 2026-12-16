@@ -140,7 +140,7 @@ std::unique_ptr<WebrtcVideoEncoder> MediaDataCodec::CreateEncoder(
     return nullptr;
   }
   return std::make_unique<WebrtcVideoEncoderProxy>(
-      MakeRefPtr<WebrtcMediaDataEncoder>(aFormat));
+      MakeRefPtr<WebrtcMediaDataEncoder>(aFormat, aHardwarePref));
 }
 
 static inline nsDependentCString MimeTypeFor(
