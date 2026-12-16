@@ -7,7 +7,13 @@ support-files = [
 
 ["browser_smart_actions_toolbar.js"]
 
+["browser_smart_actions_toolbar_back.js"]
+support-files = ["smart_actions_page.sjs"]
+
 ["browser_smart_actions_toolbar_chat.js"]
+
+["browser_smart_actions_toolbar_compare.js"]
+support-files = ["smart_actions_page.sjs"]
 
 ["browser_smart_actions_toolbar_features.js"]
 support-files = ["smart_actions_page.sjs"]

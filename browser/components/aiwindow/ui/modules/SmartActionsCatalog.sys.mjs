@@ -200,6 +200,11 @@ export function watchSuggestion(
   };
 }
 
+export const SMART_PAGE_ACTION = {
+  type: "smart_page",
+  iconSrc: "chrome://browser/content/aiwindow/assets/smart-page-16.svg",
+};
+
 /**
  * @param {ChromeWindow} win
  * @param {object} options
@@ -212,8 +217,7 @@ export function watchSuggestion(
 export function smartPageSuggestion(win, { focusId, l10nArgs, l10nId, label }) {
   const url = win.gBrowser.currentURI.specIgnoringRef;
   return {
-    type: "smart_page",
-    iconSrc: "chrome://browser/content/aiwindow/assets/smart-page-16.svg",
+    ...SMART_PAGE_ACTION,
     label,
     l10nId,
     l10nArgs,

@@ -279,6 +279,15 @@ async function waitForLocalActions(win, ids) {
 }
 
 /**
+ * @param {ChromeWindow} win
+ * @param {string} l10nId
+ * @returns {boolean} Whether the toolbar shows the action.
+ */
+function hasLocalAction(win, l10nId) {
+  return toolbarIds(win).some(id => [id].flat()[0] == l10nId);
+}
+
+/**
  * Reads the page's metadata after the toolbar has, since reads wait for the
  * page in the order they are asked for.
  *
