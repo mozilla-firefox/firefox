@@ -91,7 +91,7 @@ add_task(async function test_contentscript_clipboard_permissions() {
     manifest: {
       content_scripts: [{
         js: ["shared.js", "contentscript.js"],
-        matches: ["http://mochi.test/*/file_sample.html"],
+        matches: ["*://mochi.test/*/file_sample.html"],
       }],
     },
     files: {
@@ -121,7 +121,7 @@ add_task(async function test_contentscript_clipboard_copy() {
     manifest: {
       content_scripts: [{
         js: ["shared.js", "contentscript.js"],
-        matches: ["http://mochi.test/*/file_sample.html"],
+        matches: ["*://mochi.test/*/file_sample.html"],
       }],
       permissions: [
         "clipboardWrite",
@@ -157,7 +157,7 @@ add_task(async function test_contentscript_clipboard_paste() {
         "clipboardRead",
       ],
       content_scripts: [{
-        matches: ["http://mochi.test/*/file_sample.html"],
+        matches: ["*://mochi.test/*/file_sample.html"],
         js: ["shared.js", "content_script.js"],
       }],
     },

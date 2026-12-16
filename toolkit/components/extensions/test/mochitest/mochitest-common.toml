@@ -178,8 +178,6 @@ skip-if = [
 
 ["test_ext_clipboard.html"]
 skip-if = [
-  "http2",
-  "http3",
   "os == 'android'", # Bug 1845607
 ]
 
