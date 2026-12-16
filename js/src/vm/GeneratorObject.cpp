@@ -219,6 +219,10 @@ static AbstractGeneratorObject* GetGeneratorObjectForCall(JSContext* cx,
 }
 
 AbstractGeneratorObject* js::GetGeneratorObjectForModule(ModuleObject* module) {
+  if (!module->hasCyclicModuleFields() || !module->hasTopLevelAwait()) {
+    return nullptr;
+  }
+
   ModuleEnvironmentObject* moduleEnv = module->environment();
   if (!moduleEnv) {
     return nullptr;
