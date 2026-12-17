@@ -1,0 +1,19 @@
+{
+  "label": "questionnaire.waltonmgt.com",
+  "bugs": {
+    "2105765": {
+      "issue": "firefox-blocked-completely",
+      "matches": ["*://questionnaire.waltonmgt.com/*"]
+    }
+  },
+  "interventions": [
+    {
+      "platforms": ["desktop"],
+      "ua_string": ["add_Chrome"]
+    },
+    {
+      "platforms": ["android"],
+      "ua_string": ["Chrome_with_FxQuantum"]
+    }
+  ]
+}
