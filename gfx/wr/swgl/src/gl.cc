@@ -2492,9 +2492,10 @@ static void force_clear(Texture& t, const IntRect* skip = nullptr) {
       while (mask) {
         int count = __builtin_ctz(mask);
         if (count > 0) {
+          bool inside = start >= y0 && start + count <= y1;
           clear_buffer<T>(t, t.clear_val,
-                          IntRect{0, start, t.width, start + count}, skip_start,
-                          skip_end);
+                          IntRect{0, start, t.width, start + count},
+                          inside ? skip_start : 0, inside ? skip_end : 0);
           t.delay_clear -= count;
           start += count;
           mask >>= count;
@@ -2505,9 +2506,10 @@ static void force_clear(Texture& t, const IntRect* skip = nullptr) {
       }
       int count = (i + 1) * 32 - start;
       if (count > 0) {
+        bool inside = start >= y0 && start + count <= y1;
         clear_buffer<T>(t, t.clear_val,
-                        IntRect{0, start, t.width, start + count}, skip_start,
-                        skip_end);
+                        IntRect{0, start, t.width, start + count},
+                        inside ? skip_start : 0, inside ? skip_end : 0);
         t.delay_clear -= count;
       }
     }
