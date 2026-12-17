@@ -204,70 +204,81 @@ with Files("**/*.rs"):
     SCHEDULES.inclusive += ["rusttests"]
 
 with Files("**/reftest.list"):
-    SCHEDULES.inclusive += ["test-verify", "test-verify-gpu"]
+    SCHEDULES.inclusive += ["test-verify"]
     SCHEDULES.exclusive = ["reftest"]
 
 with Files("**/reftest-qr.list"):
-    SCHEDULES.inclusive += ["test-verify", "test-verify-gpu"]
+    SCHEDULES.inclusive += ["test-verify"]
     SCHEDULES.exclusive = ["reftest"]
 
 with Files("**/crashtest*.list"):
-    SCHEDULES.inclusive += ["test-verify", "test-verify-gpu"]
+    SCHEDULES.inclusive += ["test-verify"]
     SCHEDULES.exclusive = ["crashtest"]
 
 with Files("**/a11y.toml"):
-    SCHEDULES.inclusive += ["test-verify", "test-verify-gpu"]
+    SCHEDULES.inclusive += ["test-verify"]
     SCHEDULES.exclusive = ["mochitest-a11y"]
 
 with Files("**/mochitest.toml"):
-    SCHEDULES.inclusive += ["test-verify", "test-verify-gpu"]
+    SCHEDULES.inclusive += ["test-verify"]
     SCHEDULES.exclusive = ["mochitest-plain"]
 
 with Files("**/browser.toml"):
-    SCHEDULES.inclusive += ["test-verify", "test-verify-gpu"]
+    SCHEDULES.inclusive += ["test-verify"]
     SCHEDULES.exclusive = ["mochitest-browser-chrome"]
 
 with Files("**/test*/**/browser_*"):
     SCHEDULES.exclusive = ["mochitest"]
 
 with Files("**/chrome.toml"):
-    SCHEDULES.inclusive += ["test-verify", "test-verify-gpu"]
+    SCHEDULES.inclusive += ["test-verify"]
     SCHEDULES.exclusive = ["mochitest-chrome"]
 
 with Files("**/xpcshell.toml"):
-    SCHEDULES.inclusive += ["test-verify", "test-verify-gpu"]
+    SCHEDULES.inclusive += ["test-verify"]
     SCHEDULES.exclusive = ["xpcshell"]
 
 with Files("**/reftest*/**"):
-    SCHEDULES.inclusive += ["test-verify", "test-verify-gpu"]
+    SCHEDULES.inclusive += ["test-verify"]
     SCHEDULES.exclusive = ["reftest"]
 
+# Keep in sync with the test-verify-gpu patterns in
+# taskcluster/gecko_taskgraph/util/perfile.py.
+with Files(
+    "**/*webgl*/**/test_*",
+    "**/dom/canvas/**/test_*",
+    "**/gfx/tests/**/test_*",
+    "**/devtools/canvasdebugger/**/browser_*",
+    "**/reftest*/**",
+):
+    SCHEDULES.inclusive += ["test-verify-gpu"]
+
 with Files("**/crashtest*/**"):
-    SCHEDULES.inclusive += ["test-verify", "test-verify-gpu"]
+    SCHEDULES.inclusive += ["test-verify"]
     SCHEDULES.exclusive = ["crashtest"]
 
 with Files("**/mochitest*/**"):
-    SCHEDULES.inclusive += ["test-verify", "test-verify-gpu"]
+    SCHEDULES.inclusive += ["test-verify"]
     SCHEDULES.exclusive = ["mochitest"]
 
 with Files("**/xpcshell/**"):
-    SCHEDULES.inclusive += ["test-verify", "test-verify-gpu"]
+    SCHEDULES.inclusive += ["test-verify"]
     SCHEDULES.exclusive = ["xpcshell"]
 
 with Files("**/tests/**"):
-    SCHEDULES.inclusive += ["test-verify", "test-verify-gpu"]
+    SCHEDULES.inclusive += ["test-verify"]
 
 with Files("**/test/**"):
-    SCHEDULES.inclusive += ["test-verify", "test-verify-gpu"]
+    SCHEDULES.inclusive += ["test-verify"]
 
 with Files("**/unit/**"):
-    SCHEDULES.inclusive += ["test-verify", "test-verify-gpu"]
+    SCHEDULES.inclusive += ["test-verify"]
 
 with Files("**/browser/tools/mozscreenshots/**"):
-    SCHEDULES.inclusive += ["test-verify", "test-verify-gpu"]
+    SCHEDULES.inclusive += ["test-verify"]
 
 with Files("**/devtools/shared/test-helpers/**"):
-    SCHEDULES.inclusive += ["test-verify", "test-verify-gpu"]
+    SCHEDULES.inclusive += ["test-verify"]
 
 with Files("**/*.m", "**/*.mm"):
     SCHEDULES.exclusive = ["ios", "macosx"]
