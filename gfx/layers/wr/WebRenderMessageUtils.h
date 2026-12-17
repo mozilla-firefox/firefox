@@ -56,9 +56,13 @@ struct ParamTraits<mozilla::wr::ImageDescriptor> {
     if (aResult->width < 0 || aResult->height < 0 || aResult->stride < 0) {
       return false;
     }
+    mozilla::Maybe<mozilla::gfx::SurfaceFormat> surfaceFormat =
+        mozilla::wr::ImageFormatToSurfaceFormat(aResult->format);
+    if (!surfaceFormat) {
+      return false;
+    }
     if (aResult->stride != 0) {
-      int bpp = mozilla::gfx::BytesPerPixel(
-          mozilla::wr::ImageFormatToSurfaceFormat(aResult->format));
+      int bpp = mozilla::gfx::BytesPerPixel(*surfaceFormat);
       if (bpp <= 0 || aResult->stride / bpp < aResult->width) {
         return false;
       }
