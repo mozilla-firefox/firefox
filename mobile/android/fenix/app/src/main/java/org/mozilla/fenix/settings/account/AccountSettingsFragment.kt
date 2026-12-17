@@ -65,6 +65,7 @@ import mozilla.components.support.utils.ext.pixelSizeFor
 import mozilla.components.ui.widgets.withCenterAlignedButtons
 import mozilla.telemetry.glean.private.NoExtras
 import org.mozilla.fenix.GleanMetrics.SyncAccount
+import org.mozilla.fenix.GleanMetrics.SyncSettingsNotice
 import org.mozilla.fenix.NavGraphDirections
 import org.mozilla.fenix.R
 import org.mozilla.fenix.components.accounts.FenixFxAEntryPoint
@@ -536,8 +537,13 @@ class AccountSettingsFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFr
                 settings.syncPerDeviceEnabled &&
                     settings.perDeviceSyncNoticeEnabled &&
                     settings.shouldShowPerDeviceSyncNotice
-            onLearnMoreClick = ::openPerDeviceSyncSumoTopic
+            onShown = { SyncSettingsNotice.shown.record() }
+            onLearnMoreClick = {
+                SyncSettingsNotice.learnMoreClicked.record()
+                openPerDeviceSyncSumoTopic()
+            }
             onDismiss = {
+                SyncSettingsNotice.dismissed.record()
                 settings.shouldShowPerDeviceSyncNotice = false
                 isVisible = false
             }

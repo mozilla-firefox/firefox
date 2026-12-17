@@ -19,6 +19,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.preference.PreferenceViewHolder
 import mozilla.components.compose.base.LinkTextState
 import mozilla.components.compose.base.PromoCard
 import org.mozilla.fenix.R
@@ -33,8 +34,19 @@ constructor(
     attrs: AttributeSet? = null,
 ) : ComposePreference(context, attrs) {
 
+    var onShown: (() -> Unit)? = null
     var onLearnMoreClick: (() -> Unit)? = null
     var onDismiss: (() -> Unit)? = null
+
+    private var hasReportedShown = false
+
+    override fun onBindViewHolder(holder: PreferenceViewHolder) {
+        super.onBindViewHolder(holder)
+        if (!hasReportedShown) {
+            hasReportedShown = true
+            onShown?.invoke()
+        }
+    }
 
     @Composable
     override fun Content() {
