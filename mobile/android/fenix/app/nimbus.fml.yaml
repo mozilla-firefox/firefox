@@ -1557,6 +1557,20 @@ features:
         description: If true, this device uses the new semantics. Once set to true this should never be set back to false.
         type: Boolean
         default: false
+      per-device-notice-enabled:
+        description: >
+          If true, the notice explaining per-device Sync choices is shown in Sync settings. Only has
+          an effect when `enabled` is true as well.
+        type: Boolean
+        default: false
+    defaults:
+      - channel: developer
+        value:
+          per-device-notice-enabled: true
+      - channel: nightly
+        value:
+          per-device-notice-enabled: true
+
 
   wayback-machine:
     no-lint: [MISSING_CONTACTS]
