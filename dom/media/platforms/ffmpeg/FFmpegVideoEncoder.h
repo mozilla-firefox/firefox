@@ -39,6 +39,10 @@ class FFmpegVideoEncoder<LIBAV_VER> final
   nsCString GetDescriptionName() const override;
 
   bool IsHardwareAccelerated(nsACString& aFailureReason) const override {
+    if (mIsHardwareAccelerationUnverified) {
+      aFailureReason.AssignLiteral(
+          "Can't tell if the MediaCodec encoder is hardware, assuming it is");
+    }
     return mIsHardwareAccelerated;
   }
 
@@ -95,9 +99,13 @@ class FFmpegVideoEncoder<LIBAV_VER> final
   bool mCanChangeColorPerFrame = false;
   // Can be accessed on any thread, but only written on during init.
   Atomic<bool> mIsHardwareAccelerated{false};
-#ifdef MOZ_FFMPEG_ENCODER_USE_DURATION_MAP
+  // Set when mIsHardwareAccelerated is an assumption, because the name of the
+  // MediaCodec encoder that ffmpeg created could not be read.
+  Atomic<bool> mIsHardwareAccelerationUnverified{false};
+  // This could have been guarded by MOZ_FFMPEG_ENCODER_USE_DURATION_MAP, but it
+  // depends on a template parameter while refcount logging for
+  // "FFmpegVideoEncoder" assumes matching size for all instances.
   bool mUseDurationMap = false;
-#endif
   // Some codecs use the input frames pts for rate control. We'd rather only use
   // the duration. Synthetize fake pts based on integrating over the duration of
   // input frames.
