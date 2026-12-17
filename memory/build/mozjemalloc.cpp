@@ -146,7 +146,9 @@
 // Note: MozTaggedAnonymousMmap() could call an LD_PRELOADed mmap
 // instead of the one defined here; use only MozTagAnonymousMemory().
 #include "mozilla/TaggedAnonymousMemory.h"
-#include "mozilla/ThreadLocal.h"
+#if defined(XP_DARWIN) || defined(ANDROID)
+#  include "mozilla/ThreadLocal.h"
+#endif
 #include "mozilla/Vector.h"
 #include "mozilla/XorShift128PlusRNG.h"
 #include "mozilla/fallible.h"
@@ -311,9 +313,10 @@ class ArenaCollection {
   // fully-removed and destroyed until after the least reference is released.
   void RemoveArena(RefPtr<arena_t>& aArena) MOZ_EXCLUDES(mLock) {
     MutexAutoLock lock(mLock);
+    RefTree* tree = aArena->mIsPrivate ? &mPrivateArenas : &mArenas;
 
-    MOZ_RELEASE_ASSERT(mPrivateArenas.Search(aArena->mId), "Arena not in tree");
-    mPrivateArenas.Remove(aArena);
+    MOZ_RELEASE_ASSERT(tree->Search(aArena->mId), "Arena not in tree");
+    tree->Remove(aArena);
     {
       MutexAutoLock lock(aArena->mLock);
       aArena->mIsDying = true;
@@ -650,14 +653,54 @@ static uint64_t huge_operations MOZ_GUARDED_BY(huge_mtx);
 // ******
 // Arenas.
 
+#if !defined(XP_DARWIN) && !defined(ANDROID)
+// A thread local arena needs to be removed explicitly (refcounting won't do)
+// when the thread terminates.  Use this class to do that.
+class ThreadArena : public BaseAllocClass {
+ private:
+  RefPtr<arena_t> mArena;
+
+ public:
+  constexpr ThreadArena() = default;
+  explicit ThreadArena(arena_t* aArena) : mArena(aArena) {}
+
+  ~ThreadArena() { RemoveArena(); }
+
+  void RemoveArena() {
+    // Move the pointer to a local variable so that if another destructor tries
+    // to find the thread local arena it can't.
+    RefPtr<arena_t> arena = std::move(mArena);
+
+    // arena may be the default arena, don't destory that!
+    if (arena && arena->IsThreadLocal()) {
+      gArenas.RemoveArena(arena);
+    }
+  }
+
+  // API compatibility with mfbt/ThreadLocal.h
+  bool init() { return true; }
+
+  void set(RefPtr<arena_t> aArena) {
+    RemoveArena();
+    mArena = aArena;
+  }
+
+  arena_t* get() { return mArena.get(); }
+
+  // Copy construction & assignment are forbidden.
+  ThreadArena(const ThreadArena&) = delete;
+  void operator=(const ThreadArena&) = delete;
+};
+
 // The arena associated with the current thread (per
-// jemalloc_thread_local_arena) On OSX, __thread/thread_local circles back
-// calling malloc to allocate storage on first access on each thread, which
-// leads to an infinite loop, but pthread-based TLS somehow doesn't have this
-// problem.
-#if !defined(XP_DARWIN)
-static MOZ_THREAD_LOCAL(arena_t*) thread_arena;
+// jemalloc_thread_local_arena).  This uses C++'s thread_local keyword because
+// it will call ThreadArena's destructor when the thread terminates.
+constinit static thread_local ThreadArena thread_arena;
 #else
+// Except on MacOS and Android, where __thread/thread_local circles back calling
+// malloc to allocate storage on first access on each thread, which leads to an
+// infinite loop, but pthread-based TLS somehow doesn't have this problem.  Use
+// pthreads TLS on MacOS, meaning these arenas will still be leaked on MacOS.
 static detail::ThreadLocal<arena_t*, detail::ThreadLocalKeyStorage>
     thread_arena;
 #endif
@@ -786,8 +829,7 @@ class MallocInitialized {
     // Create the TLS for the thread local arena and assign the default
     // arena to the initial thread. The C++ thread_local keyword may create
     // reenterate calls to malloc, hence this is done in the
-    // INITIALIZED_NO_TLS state.  NOTE: The next patch will use the C++
-    // thread_local keyword.
+    // INITIALIZED_NO_TLS state.
     if (!thread_arena.init()) {
       return;
     }
@@ -834,10 +876,6 @@ static inline arena_t* thread_local_arena(bool enabled) {
   RefPtr<arena_t> arena;
 
   if (enabled) {
-    // The arena will essentially be leaked if this function is
-    // called with `false`, but it doesn't matter at the moment.
-    // because in practice nothing actually calls this function
-    // with `false`, except maybe at shutdown.
     arena_params_t params;
     params.mLabel = "Thread local";
     arena =
@@ -848,11 +886,8 @@ static inline arena_t* thread_local_arena(bool enabled) {
     arena = gArenas.GetDefault();
   }
 
-  // A terminating thread cannot destroy its arena because the arena may not yet
-  // be empty (and free can be called from any other thread at any time).
-  // ArenaCollection will keep a reference to the arena (no code removes it) and
-  // the arena will be leaked with the thread terminates.
-  thread_arena.set(arena.get());
+  thread_arena.set(arena);
+
   return arena.get();
 }
 

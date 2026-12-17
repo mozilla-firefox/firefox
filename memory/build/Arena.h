@@ -284,6 +284,9 @@ struct arena_t : public BaseAllocClass, public MallocRefCounted<arena_t> {
     return mStats.operations;
   }
 
+  // This is a thread local arena.
+  bool IsThreadLocal() const { return mId != 0 && !mIsPrivate; }
+
  private:
   // Queue of dirty-page-containing chunks this arena manages.  Generally it is
   // operated in FIFO order, chunks are purged from the beginning of the list
