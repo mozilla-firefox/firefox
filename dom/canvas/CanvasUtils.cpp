@@ -176,6 +176,7 @@ bool IsImageExtractionAllowed_impl(
     bool aCanvasExtractionFromThirdPartiesIsBlocked, JSContext* aCx,
     nsIPrincipal* aPrincipal,
     const std::function<bool()>& aGetIsThirdPartyWindow,
+    const std::function<uint32_t()>& aGetPermission,
     const std::function<void(const nsAutoString&)>& aReportToConsole,
     const std::function<void(bool)>& aTryPrompt) {
   /*
@@ -258,8 +259,8 @@ bool IsImageExtractionAllowed_impl(
   // Check a site's permission
 
   // If the user has previously granted or not granted permission, we can return
-  // immediately. Load Permission Manager service.
-  uint64_t permission = GetCanvasExtractDataPermission(aPrincipal);
+  // immediately.
+  uint32_t permission = aGetPermission();
   switch (permission) {
     case nsIPermissionManager::ALLOW_ACTION:
       return true;
@@ -338,6 +339,10 @@ bool IsImageExtractionAllowed(dom::Document* aDocument, JSContext* aCx,
         message, nsIScriptError::warningFlag, "Security"_ns, aDocument);
   };
 
+  auto getPermission = [&]() {
+    return GetCanvasExtractDataPermission(aPrincipal);
+  };
+
   auto prompt = [&](bool hidePermissionDoorhanger) {
     if (!aPrincipal) {
       return;
@@ -367,7 +372,7 @@ bool IsImageExtractionAllowed(dom::Document* aDocument, JSContext* aCx,
   return IsImageExtractionAllowed_impl(
       canvasImageExtractionPrompt, canvasExtractionBeforeUserInputIsBlocked,
       canvasExtractionFromThirdPartiesIsBlocked, aCx, aPrincipal,
-      getIsThirdPartyWindow, reportToConsole, prompt);
+      getIsThirdPartyWindow, getPermission, reportToConsole, prompt);
 }
 
 ImageExtraction ImageExtractionResult(dom::HTMLCanvasElement* aCanvasElement,
@@ -459,6 +464,10 @@ bool IsImageExtractionAllowed(dom::OffscreenCanvas* aOffscreenCanvas,
     origin = ""_ns;
   }
 
+  auto getPermission = [&]() {
+    return GetCanvasExtractDataPermission(aPrincipal);
+  };
+
   RefPtr<dom::OffscreenCanvas> canvasRef = aOffscreenCanvas;
   auto prompt = [=](bool hidePermissionDoorhanger) {
     if (origin.IsEmpty()) {
@@ -531,7 +540,7 @@ bool IsImageExtractionAllowed(dom::OffscreenCanvas* aOffscreenCanvas,
   return IsImageExtractionAllowed_impl(
       canvasImageExtractionPrompt, canvasExtractionBeforeUserInputIsBlocked,
       canvasExtractionFromThirdPartiesIsBlocked, aCx, aPrincipal,
-      getIsThirdPartyWindow, reportToConsole, prompt);
+      getIsThirdPartyWindow, getPermission, reportToConsole, prompt);
 }
 
 ImageExtraction ImageExtractionResult(dom::OffscreenCanvas* aOffscreenCanvas,
