@@ -295,28 +295,6 @@ VFPRegister::VFPRegIndexSplit jit::VFPRegister::encode() {
   }
 }
 
-bool InstDTR::IsTHIS(const Instruction& i) {
-  return (i.encode() & IsDTRMask) == (uint32_t)IsDTR;
-}
-
-InstDTR* InstDTR::AsTHIS(const Instruction& i) {
-  if (IsTHIS(i)) {
-    return (InstDTR*)&i;
-  }
-  return nullptr;
-}
-
-bool InstLDR::IsTHIS(const Instruction& i) {
-  return (i.encode() & IsDTRMask) == (uint32_t)IsDTR;
-}
-
-InstLDR* InstLDR::AsTHIS(const Instruction& i) {
-  if (IsTHIS(i)) {
-    return (InstLDR*)&i;
-  }
-  return nullptr;
-}
-
 InstNOP* InstNOP::AsTHIS(Instruction& i) {
   if (IsTHIS(i)) {
     return (InstNOP*)&i;
@@ -606,10 +584,6 @@ const uint32_t* Assembler::GetCF32Target(Iter* iter) {
 
     uint32_t* dest = (uint32_t*)(targ_bot.decode() | (targ_top.decode() << 16));
     return dest;
-  }
-
-  if (inst1->is<InstLDR>()) {
-    return *(uint32_t**)inst1->as<InstLDR>()->dest();
   }
 
   MOZ_CRASH("unsupported branch relocation");

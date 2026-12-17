@@ -9,7 +9,6 @@
 #include "mozilla/MathAlgorithms.h"
 
 #include <algorithm>
-#include <type_traits>
 
 #include "jit/arm/Architecture-arm.h"
 #include "jit/arm/disasm/Disasm-arm.h"
@@ -1970,56 +1969,6 @@ static_assert(sizeof(Instruction) == 4);
 inline void InstructionIterator::advanceRaw(ptrdiff_t instructions) {
   inst_ = inst_ + instructions;
 }
-
-// Data Transfer Instructions.
-class InstDTR : public Instruction {
- public:
-  enum IsByte_ { IsByte = 0x00400000, IsWord = 0x00000000 };
-  static const int IsDTR = 0x04000000;
-  static const int IsDTRMask = 0x0c000000;
-
-  // TODO: Replace the initialization with something that is safer.
-  InstDTR(LoadStore ls, IsByte_ ib, Index mode, Register rt, DTRAddr addr,
-          Assembler::Condition c)
-      : Instruction(std::underlying_type_t<LoadStore>(ls) |
-                        std::underlying_type_t<IsByte_>(ib) |
-                        std::underlying_type_t<Index>(mode) | RT(rt) |
-                        addr.encode() | IsDTR,
-                    c) {}
-
-  static bool IsTHIS(const Instruction& i);
-  static InstDTR* AsTHIS(const Instruction& i);
-};
-static_assert(sizeof(InstDTR) == sizeof(Instruction));
-
-class InstLDR : public InstDTR {
- public:
-  InstLDR(Index mode, Register rt, DTRAddr addr, Assembler::Condition c)
-      : InstDTR(IsLoad, IsWord, mode, rt, addr, c) {}
-
-  static bool IsTHIS(const Instruction& i);
-  static InstLDR* AsTHIS(const Instruction& i);
-
-  int32_t signedOffset() const {
-    int32_t offset = encode() & 0xfff;
-    if (IsUp_(encode() & IsUp) != IsUp) {
-      return -offset;
-    }
-    return offset;
-  }
-  uint32_t* dest() const {
-    int32_t offset = signedOffset();
-    // When patching the load in PatchConstantPoolLoad, we ensure that the
-    // offset is a multiple of 4, offset by 8 bytes from the actual
-    // location.  Indeed, when the base register is PC, ARM's 3 stages
-    // pipeline design makes it that PC is off by 8 bytes (= 2 *
-    // sizeof(uint32*)) when we actually executed it.
-    MOZ_ASSERT(offset % 4 == 0);
-    offset >>= 2;
-    return (uint32_t*)raw() + offset + 2;
-  }
-};
-static_assert(sizeof(InstDTR) == sizeof(InstLDR));
 
 class InstNOP : public Instruction {
  public:
