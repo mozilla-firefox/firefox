@@ -457,6 +457,40 @@ add_task(async function test_PrefServerList() {
   Assert.deepEqual(city, TEST_US_CITY, "The US city should be returned.");
 });
 
+add_task(async function test_PrefServerList_emptyPref() {
+  registerCleanupFunction(() => {
+    Services.prefs.clearUserPref(PrefServerList.PREF_NAME);
+  });
+  Services.prefs.setStringPref(PrefServerList.PREF_NAME, "");
+
+  const errors = [];
+  const observer = {
+    observe(subject) {
+      const message = subject.wrappedJSObject;
+      if (message.level === "error") {
+        errors.push(message);
+      }
+    },
+  };
+  Services.obs.addObserver(observer, "console-api-log-event");
+
+  try {
+    Assert.equal(
+      PrefServerList.prefValue,
+      null,
+      "An empty pref has no serverlist value."
+    );
+
+    const serverList = new PrefServerList();
+    await serverList.maybeFetchList();
+    Assert.ok(!serverList.hasList, "An empty pref yields an empty list.");
+  } finally {
+    Services.obs.removeObserver(observer, "console-api-log-event");
+  }
+
+  Assert.deepEqual(errors, [], "An empty pref should not log an error.");
+});
+
 add_task(async function test_PrefServerList_prefChangeTriggersListChanged() {
   registerCleanupFunction(() => {
     Services.prefs.clearUserPref(PrefServerList.PREF_NAME);
