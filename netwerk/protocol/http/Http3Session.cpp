@@ -2580,7 +2580,7 @@ void Http3Session::ForgetTunnelStream(Http3StreamBase* aStream,
   MOZ_ASSERT(OnSocketThread(), "not on socket thread");
   LOG(("Http3Session::ForgetTunnelStream %p %p", this, aStream));
   if (aStream->HasStreamId()) {
-    mStreamIdHash.Remove(aStream->StreamId());
+    RemoveStreamId(aStream, Nothing());
   }
   if (aTransaction) {
     mStreamTransactionHash.Remove(aTransaction);
@@ -2603,38 +2603,44 @@ void Http3Session::ForgetTunnelStream(Http3StreamBase* aStream,
   }
 }
 
+void Http3Session::RemoveStreamId(Http3StreamBase* aStream,
+                                  Maybe<nsresult> aResult) {
+  MOZ_ASSERT(aStream->HasStreamId());
+  // We know the transaction reusing an idle connection has succeeded or
+  // failed.
+  if (mFirstStreamIdReuseIdleConnection.isSome() &&
+      aStream->StreamId() == *mFirstStreamIdReuseIdleConnection) {
+    MOZ_ASSERT(mConnectionIdleStart);
+    MOZ_ASSERT(mConnectionIdleEnd);
+
+#ifndef ANDROID
+    if (mConnectionIdleStart && aResult.isSome()) {
+      mozilla::glean::netwerk::http3_time_to_reuse_idle_connection
+          .Get(NS_SUCCEEDED(*aResult) ? "succeeded"_ns : "failed"_ns)
+          .AccumulateRawDuration(mConnectionIdleEnd - mConnectionIdleStart);
+    }
+#endif
+
+    mConnectionIdleStart = TimeStamp();
+    mConnectionIdleEnd = TimeStamp();
+    mFirstStreamIdReuseIdleConnection.reset();
+  }
+
+  mStreamIdHash.Remove(aStream->StreamId());
+
+  // Start to idle when we remove the last stream.
+  if (mStreamIdHash.IsEmpty()) {
+    mConnectionIdleStart = TimeStamp::Now();
+  }
+}
+
 void Http3Session::CloseStreamInternal(Http3StreamBase* aStream,
                                        nsresult aResult) {
   LOG3(("Http3Session::CloseStreamInternal %p %p 0x%" PRIx32, this, aStream,
         static_cast<uint32_t>(aResult)));
   if (aStream->HasStreamId()) {
-    // We know the transaction reusing an idle connection has succeeded or
-    // failed.
-    if (mFirstStreamIdReuseIdleConnection.isSome() &&
-        aStream->StreamId() == *mFirstStreamIdReuseIdleConnection) {
-      MOZ_ASSERT(mConnectionIdleStart);
-      MOZ_ASSERT(mConnectionIdleEnd);
-
-#ifndef ANDROID
-      if (mConnectionIdleStart) {
-        mozilla::glean::netwerk::http3_time_to_reuse_idle_connection
-            .Get(NS_SUCCEEDED(aResult) ? "succeeded"_ns : "failed"_ns)
-            .AccumulateRawDuration(mConnectionIdleEnd - mConnectionIdleStart);
-      }
-#endif
-
-      mConnectionIdleStart = TimeStamp();
-      mConnectionIdleEnd = TimeStamp();
-      mFirstStreamIdReuseIdleConnection.reset();
-    }
-
-    mStreamIdHash.Remove(aStream->StreamId());
+    RemoveStreamId(aStream, Some(aResult));
     mWebTransportStreamToSessionMap.Remove(aStream->StreamId());
-
-    // Start to idle when we remove the last stream.
-    if (mStreamIdHash.IsEmpty()) {
-      mConnectionIdleStart = TimeStamp::Now();
-    }
   }
   RemoveStreamFromQueues(aStream);
   if (nsAHttpTransaction* transaction = aStream->Transaction()) {
