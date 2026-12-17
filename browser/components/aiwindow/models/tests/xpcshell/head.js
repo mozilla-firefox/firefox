@@ -30,6 +30,7 @@ function makeConversation({
   const pendingBrowserActionTelemetry = new Map();
   return {
     securityProperties,
+    messages: [],
     stashPendingBrowserActionTelemetry(toolCallId, telemetryInfo) {
       pendingBrowserActionTelemetry.set(toolCallId, telemetryInfo);
     },

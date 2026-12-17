@@ -20,12 +20,6 @@ import {
   buildConversation,
   loadPrompt,
 } from "moz-src:///browser/components/aiwindow/models/PromptLoader.sys.mjs";
-import {
-  ChatStore,
-  MESSAGE_ROLE,
-} from "moz-src:///browser/components/aiwindow/ui/modules/ChatStore.sys.mjs";
-import { SensitiveInfoDetector } from "moz-src:///browser/components/aiwindow/models/memories/SensitiveInfoDetector.sys.mjs";
-
 import { MemoryStore } from "moz-src:///browser/components/aiwindow/models/memories/MemoryStore.sys.mjs";
 import {
   CATEGORIES,
@@ -33,10 +27,8 @@ import {
   GATE_SKIP,
   HISTORY as SOURCE_HISTORY,
   CONVERSATION as SOURCE_CONVERSATION,
-  CONVERSATION_USER_REQUEST as SOURCE_USER_REQUEST,
   PREF_GENERATE_MEMORIES_FROM_HISTORY,
   PREF_GENERATE_MEMORIES_FROM_CONVERSATION,
-  MAX_MEMORY_SUMMARY_LENGTH,
   MEMORY_FRECENCY_MAX_DAYS,
   MEMORY_MERGE_MIN_MEMORY_COUNT,
   MAX_SESSIONS_FIRST_RUN,
@@ -128,10 +120,6 @@ function getMaintenanceStatKeyForTypeChange(fromType, toType) {
       return "demoted_to_short_term";
   }
 }
-
-// Single shared detector instance, mirroring MemoriesChatSource /
-// MemoriesHistorySource usage.
-const _sensitiveInfoDetector = new SensitiveInfoDetector();
 
 /**
  * Keeps at most `maxSessions` sessions, selecting the most recent ones.
@@ -784,56 +772,8 @@ export class MemoriesManager {
   }
 
   /**
-   * Adds a single memory based on a user request. Rejects requests with empty
-   * summaries or containing personally identifiable information (PII).
-   * Unlike saveMemories, this does not advance the conversation/history meta
-   * timestamps, so it won't interfere with delta memory generation.
-   *
-   * @param {string} memorySummary
-   * @returns {Promise<{ok: true,  memory: MemoryPartial, action: string} | {ok: false, reason: string}>}
-   */
-  static async saveRequestedMemory(memorySummary) {
-    if (typeof memorySummary !== "string" || !memorySummary.trim()) {
-      return { ok: false, reason: "Memory summary is empty." };
-    }
-
-    // Hard-truncate independently of the schema's maxLength: the stored summary is
-    // later treated as trusted context, so bound any payload that survives.
-    const summary = memorySummary.trim().slice(0, MAX_MEMORY_SUMMARY_LENGTH);
-
-    // The chat message that triggered this tool, used as evidence and as a second
-    // input to the PII detector.
-    const recentUserMessages = await ChatStore.getMostRecentMessages(
-      MESSAGE_ROLE.USER,
-      1
-    );
-    const message = recentUserMessages[0]?.content?.body ?? "";
-
-    // Structured PII/financial pattern detection.
-    if (
-      _sensitiveInfoDetector.containsSensitiveInfo(summary) ||
-      _sensitiveInfoDetector.containsSensitiveInfo(message)
-    ) {
-      return {
-        ok: false,
-        reason: "Memory contains personally identifiable information.",
-      };
-    }
-
-    let candidateMemory = {
-      memory_summary: summary,
-      reasoning: "User requested.",
-      evidence: [{ type: "user", value: message }],
-      sources: [SOURCE_USER_REQUEST],
-    };
-
-    const addedMemory = await MemoryStore.addMemory(candidateMemory);
-    return { ok: true, memory: addedMemory, action: "created" };
-  }
-
-  /**
    * Enriches an existing memory with classified categories and intents.
-   * Intended to be called fire-and-forget after saveRequestedMemory.
+   * Intended to be called fire-and-forget after a user-requested save or edit.
    *
    * @param {string} memoryId
    * @param {string} memorySummary

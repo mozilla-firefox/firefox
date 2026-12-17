@@ -446,6 +446,24 @@ add_task(async function test_updateMemory_and_soft_delete() {
     "Soft-deleted memory should have is_deleted = true"
   );
 
+  Assert.equal(
+    await MemoryStore.updateMemory(memory.id, { tags: ["category:Travel"] }),
+    null,
+    "Updates to a soft-deleted memory are refused"
+  );
+  const repeated = await MemoryStore.addMemory({
+    memory_summary: memory.memory_summary,
+    is_deleted: false,
+  });
+  Assert.equal(repeated.id, memory.id, "The repeated save returns the same ID");
+  Assert.ok(repeated.is_deleted, "The returned record is still deleted");
+  const stored = await MemoryStore.getMemories({ includeSoftDeleted: true });
+  Assert.deepEqual(
+    stored.filter(record => record.id === memory.id),
+    [deleted],
+    "Only the soft-deleted record is stored for this ID"
+  );
+
   const nonDeleted = await MemoryStore.getMemories();
   const notFound = nonDeleted.find(i => i.id === memory.id);
   equal(

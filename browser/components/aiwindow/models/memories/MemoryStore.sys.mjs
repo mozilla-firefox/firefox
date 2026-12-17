@@ -454,7 +454,8 @@ export class MemoryStoreImpl extends JSONFileStoreBase {
    * @property {number} merge_count - How many merge operations contributed to this memory.
    */
   /**
-   * Add a new memory, or update an existing one with the same id.
+   * Add a new memory, update an active one, or return a soft-deleted one
+   * with the same ID.
    *
    * Any missing fields on {@link MemoryPartial} are defaulted.
    *
@@ -472,6 +473,16 @@ export class MemoryStoreImpl extends JSONFileStoreBase {
 
     // Otherwise create a new one
     if (!memory) {
+      // updateMemory skips soft-deleted records. Return a soft-deleted record
+      // with the same ID as-is, so a repeated save cannot resurrect a memory
+      // the user deleted.
+      const deleted = this.#state.memories.find(
+        record => record.id === id && record.is_deleted !== false
+      );
+      if (deleted) {
+        return deleted;
+      }
+
       const source_ids = normalizeSourceIds(memoryPartial.source_ids);
       let sources;
       // If the partial memory doesn't have a sources list, impute it
@@ -536,7 +547,7 @@ export class MemoryStoreImpl extends JSONFileStoreBase {
   }
 
   /**
-   * Update an existing memory by id.
+   * Update an active memory by ID.
    *
    * @param {string} id
    * @param {object} updates
@@ -546,7 +557,7 @@ export class MemoryStoreImpl extends JSONFileStoreBase {
     await this.ensureInitialized();
 
     const memory = this.#state.memories.find(i => i.id === id);
-    if (!memory) {
+    if (!memory || memory.is_deleted !== false) {
       return null;
     }
 
@@ -642,7 +653,10 @@ export class MemoryStoreImpl extends JSONFileStoreBase {
    * @returns {Promise<Memory|null>}
    */
   async softDeleteMemory(id) {
-    let memory = await this.updateMemory(id, { is_deleted: true });
+    const memory = await this.updateMemory(id, { is_deleted: true });
+    if (!memory) {
+      return null;
+    }
     Services.obs.notifyObservers(null, MEMORY_STORE_CHANGED);
     updateMemoriesCountMetric(this.#state);
     return memory;

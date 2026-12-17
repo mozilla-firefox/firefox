@@ -2,19 +2,195 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
+/**
+ * @import { ChatConversation } from "moz-src:///browser/components/aiwindow/ui/modules/ChatConversation.sys.mjs"
+ */
 import { MAX_MEMORY_SUMMARY_LENGTH } from "moz-src:///browser/components/aiwindow/models/memories/MemoriesConstants.sys.mjs";
 import { Tool } from "moz-src:///browser/components/aiwindow/models/tools/Tool.sys.mjs";
 import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
 
+export const MEMORY_CARD_TYPE = "ai-memory-card";
+
 const lazy = XPCOMUtils.declareLazy({
+  MESSAGE_ROLE:
+    "moz-src:///browser/components/aiwindow/models/Conversation.sys.mjs",
+  CONVERSATION_USER_REQUEST:
+    "moz-src:///browser/components/aiwindow/models/memories/MemoriesConstants.sys.mjs",
+  MemoryStore:
+    "moz-src:///browser/components/aiwindow/models/memories/MemoryStore.sys.mjs",
   MemoriesManager:
     "moz-src:///browser/components/aiwindow/models/memories/MemoriesManager.sys.mjs",
+  SensitiveInfoDetector:
+    "moz-src:///browser/components/aiwindow/models/memories/SensitiveInfoDetector.sys.mjs",
+  sensitiveInfoDetector: () => new lazy.SensitiveInfoDetector(),
   console: () =>
     console.createInstance({
       logModule: "Conversation",
       maxLogLevelPref: "browser.smartwindow.conversation.logLevel",
     }),
 });
+
+/**
+ * @typedef {object} AddMemoryResult
+ * @property {string|object} toolResult - Returned to the model.
+ * @property {object|null} uiData - Card payload for a saved memory or confirmation.
+ */
+
+/**
+ * Saves a memory the user explicitly asked to be remembered.
+ *
+ * @param {object} params - Parameters supplied by the memory tool.
+ * @param {string} params.memorySummary - Proposed summary.
+ * @param {boolean} params.containsPersonallyIdentifiableInfo - Model-inferred PII flag.
+ * @param {ChatConversation} conversation
+ * @returns {Promise<AddMemoryResult>}
+ */
+export async function addMemory(
+  { memorySummary, containsPersonallyIdentifiableInfo },
+  conversation
+) {
+  const { id: conversationId, messages } = conversation;
+  const userMessage = messages.findLast(
+    entry => entry.role === lazy.MESSAGE_ROLE.USER
+  );
+  const { summary, reason } = containsPersonallyIdentifiableInfo
+    ? { reason: "sensitive" }
+    : checkAndTrimSummary(memorySummary, userMessage?.content?.body ?? "");
+  if (reason) {
+    const message =
+      reason === "empty"
+        ? "Memory summary is empty."
+        : "Memory contains personally identifiable information.";
+    return failedSave(`Error: Failed to save memory: ${message}`);
+  }
+
+  if (conversation.securityProperties.untrustedInput) {
+    return {
+      toolResult: {
+        description:
+          "Saving this memory requires user confirmation because the conversation contains untrusted content.",
+        pending: true,
+      },
+      uiData: {
+        uiType: MEMORY_CARD_TYPE,
+        properties: { summary, state: "pending" },
+      },
+    };
+  }
+
+  return saveMemory(summary, conversationId);
+}
+
+/**
+ * Persists a validated summary after the tool's policy check or user approval.
+ *
+ * @param {string} summary - Validated memory summary from the parent.
+ * @param {string} conversationId - Source conversation.
+ * @returns {Promise<AddMemoryResult>}
+ */
+export async function saveMemory(summary, conversationId) {
+  const memory = await lazy.MemoryStore.addMemory({
+    memory_summary: summary,
+    reasoning: "User requested.",
+    source_ids: {
+      history_source_ids: [],
+      conversation_source_ids: conversationId ? [conversationId] : [],
+    },
+    sources: [lazy.CONVERSATION_USER_REQUEST],
+  });
+  if (memory.is_deleted !== false) {
+    return failedSave("Error: Failed to save memory: Memory unavailable.");
+  }
+
+  enrichMemory(memory.id, memory.memory_summary);
+
+  lazy.console.log("[Tool] addMemory", memory);
+  // Echoes the summary the user just provided, not stored content retrieved
+  // from the store, so this stays non-private.
+  return {
+    toolResult: `Memory saved: "${memory.memory_summary}"`,
+    uiData: {
+      uiType: MEMORY_CARD_TYPE,
+      properties: {
+        memoryId: memory.id,
+        summary: memory.memory_summary,
+        state: "saved",
+      },
+    },
+  };
+}
+
+/**
+ * @param {string} toolResult - Error to return to the model.
+ * @returns {AddMemoryResult}
+ */
+function failedSave(toolResult) {
+  return {
+    toolResult,
+    uiData: null,
+  };
+}
+
+/**
+ * @param {*} memorySummary - Proposed summary.
+ * @param {string} [message] - User message that requested the save.
+ * @returns {{summary: string} | {reason: "empty" | "sensitive"}}
+ */
+function checkAndTrimSummary(memorySummary, message = "") {
+  if (typeof memorySummary !== "string" || !memorySummary.trim()) {
+    return { reason: "empty" };
+  }
+
+  // Bound stored summaries independently of the tool schema.
+  const summary = memorySummary.trim().slice(0, MAX_MEMORY_SUMMARY_LENGTH);
+  const detector = lazy.sensitiveInfoDetector;
+  if (
+    detector.containsSensitiveInfo(summary) ||
+    detector.containsSensitiveInfo(message)
+  ) {
+    return { reason: "sensitive" };
+  }
+  return { summary };
+}
+
+/**
+ * @param {string} id - ID of the saved record.
+ * @param {string} summary - Summary to classify.
+ */
+function enrichMemory(id, summary) {
+  lazy.MemoriesManager.enrichExistingMemory(id, summary).catch(e =>
+    lazy.console.error("[Tool] addMemory classify failed", e)
+  );
+}
+
+/**
+ * @param {string} id - ID of the saved record.
+ * @param {*} memorySummary - Proposed summary from the card.
+ * @returns {Promise<{summary: string} | {reason: string}>}
+ */
+export async function editMemory(id, memorySummary) {
+  const checked = checkAndTrimSummary(memorySummary);
+  if (checked.reason) {
+    return checked;
+  }
+
+  const memory = await lazy.MemoryStore.updateMemory(id, {
+    memory_summary: checked.summary,
+  });
+  if (!memory) {
+    return { reason: "Memory unavailable" };
+  }
+  enrichMemory(id, checked.summary);
+  return { summary: memory.memory_summary };
+}
+
+/**
+ * @param {string} id - ID of the saved record.
+ * @returns {Promise<boolean>} Whether the record was removed.
+ */
+export async function undoSavedMemory(id) {
+  return lazy.MemoryStore.hardDeleteMemory(id);
+}
 
 const NAME = "add_memory";
 
@@ -62,41 +238,18 @@ class AddMemoryToolImpl extends Tool {
    * @param {ToolInvocation} invocation
    * @returns {Promise<{ result: string }>}
    */
-  async run(
-    { memorySummary, containsPersonallyIdentifiableInfo },
-    { conversation }
-  ) {
-    // Until UI confirmation is implemented, we will not allow saving memories when untrusted
-    //  input is present in the conversation. This is to mitigate writes of attacker-influenced content
-    // into durable storage that is later re-injected into the user's future conversations as trusted context.
-    if (conversation.securityProperties.untrustedInput) {
+  async run(params, { conversation }) {
+    const { toolResult, uiData } = await addMemory(params, conversation);
+    // Until the memory card can ask the user to confirm, a save that needs
+    // confirmation is refused.
+    if (uiData?.properties.state === "pending") {
       return {
         result:
           "Memory cannot be saved when untrusted content is present in the " +
           "conversation.",
       };
     }
-    if (containsPersonallyIdentifiableInfo) {
-      return {
-        result:
-          "Error: Failed to save memory: Memory contains personally " +
-          "identifiable information.",
-      };
-    }
-    const saved = await lazy.MemoriesManager.saveRequestedMemory(memorySummary);
-    if (!saved.ok) {
-      return { result: `Error: Failed to save memory: ${saved.reason}` };
-    }
-
-    lazy.MemoriesManager.enrichExistingMemory(
-      saved.memory.id,
-      memorySummary
-    ).catch(e => lazy.console.error("[Tool] addMemory classify failed", e));
-
-    lazy.console.log("[Tool] addMemory", saved.memory, "Action:", saved.action);
-    return {
-      result: `Memory ${saved.action}: "${saved.memory.memory_summary}"`,
-    };
+    return { result: toolResult };
   }
 }
 
