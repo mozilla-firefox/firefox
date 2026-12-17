@@ -50,11 +50,11 @@ writes into the component's `*.nova.tokens.json` and into the Nova layer of
 against the committed tree. Repeat every side you do not mean to change inside
 the `nova` value beside the key you do, then restore everything the generator
 rewrote, not only `dist/`. It writes under every root of `COMPONENT_TOKEN_PATHS`
-(`config/helpers/general/token-paths.mjs`) and into the New Tab Nova sheet:
+(`config/helpers/general/token-paths.mjs`):
 
 ```sh
 git checkout HEAD -- toolkit/themes/shared/design-system toolkit/content/widgets \
-  browser/themes/shared browser/extensions/newtab/content-src/styles/nova
+  browser/themes/shared
 ./mach buildtokens && git status --short    # back at the fixed point
 ```
 
@@ -70,8 +70,3 @@ only in the sheets css_guidelines lists, whatever document loads it
 document"). Every page that links them by `chrome://` URL, in-content pages
 included, therefore paints the Nova layers while `browser.nova.enabled` is on,
 the default.
-
-A generated sheet outside `dist/` can declare its Nova layer under a condition
-of its own: New Tab's `_tokens.scss` declares `@layer tokens-foundation-nova`
-under a root class, not `-moz-pref()`. Read the condition off the sheet's
-selector and trace what sets it, so the probe reaches that layer.
