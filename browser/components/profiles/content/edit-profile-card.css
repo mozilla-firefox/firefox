@@ -95,7 +95,3 @@
 .avatar-item {
   --visual-picker-item-border-radius: var(--border-radius-circle);
 }
-
-.theme-item {
-  --visual-picker-item-border-radius: 10px;
-}

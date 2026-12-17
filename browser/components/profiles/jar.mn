@@ -3,8 +3,6 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 browser.jar:
-    content/browser/profiles/avatar.css           (content/avatar.css)
-    content/browser/profiles/avatar.mjs           (content/avatar.mjs)
     content/browser/profiles/avatarSelectionHelpers.mjs (content/avatarSelectionHelpers.mjs)
     content/browser/profiles/delete-profile-card.css (content/delete-profile-card.css)
     content/browser/profiles/delete-profile-card.mjs (content/delete-profile-card.mjs)
@@ -21,7 +19,5 @@ browser.jar:
     content/browser/profiles/profile-selector.css (content/profile-selector.css)
     content/browser/profiles/profile-selector.mjs (content/profile-selector.mjs)
     content/browser/profiles/profiles-pages.css   (content/profiles-pages.css)
-    content/browser/profiles/profiles-theme-card.css (content/profiles-theme-card.css)
-    content/browser/profiles/profiles-theme-card.mjs (content/profiles-theme-card.mjs)
     content/browser/profiles/profiles.html        (content/profiles.html)
     content/browser/profiles/assets/              (content/assets/*)

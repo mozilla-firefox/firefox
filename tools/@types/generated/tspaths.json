@@ -433,9 +433,6 @@
       "chrome://browser/content/preferences/widgets/update-state.mjs": [
         "../../../browser/components/preferences/widgets/update-state/update-state.mjs"
       ],
-      "chrome://browser/content/profiles/avatar.mjs": [
-        "../../../browser/components/profiles/content/avatar.mjs"
-      ],
       "chrome://browser/content/profiles/edit-profile-card.mjs": [
         "../../../browser/components/profiles/content/edit-profile-card.mjs"
       ],
@@ -444,9 +441,6 @@
       ],
       "chrome://browser/content/profiles/profile-card.mjs": [
         "../../../browser/components/profiles/content/profile-card.mjs"
-      ],
-      "chrome://browser/content/profiles/profiles-theme-card.mjs": [
-        "../../../browser/components/profiles/content/profiles-theme-card.mjs"
       ],
       "chrome://browser/content/screenshots/fileHelpers.mjs": [
         "../../../browser/components/screenshots/fileHelpers.mjs"

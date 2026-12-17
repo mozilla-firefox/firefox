@@ -3,7 +3,7 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 import { MozLitElement } from "chrome://global/content/lit-utils.mjs";
-import { html, ifDefined } from "chrome://global/content/vendor/lit.all.mjs";
+import { html } from "chrome://global/content/vendor/lit.all.mjs";
 
 /**
  * Like DeferredTask but usable from content.
@@ -61,10 +61,6 @@ import "chrome://global/content/elements/moz-visual-picker.mjs";
 // eslint-disable-next-line import-x/no-unassigned-import
 import "chrome://global/content/elements/moz-fieldset.mjs";
 // eslint-disable-next-line import-x/no-unassigned-import
-import "chrome://browser/content/profiles/avatar.mjs";
-// eslint-disable-next-line import-x/no-unassigned-import
-import "chrome://browser/content/profiles/profiles-theme-card.mjs";
-// eslint-disable-next-line import-x/no-unassigned-import
 import "chrome://browser/content/profiles/profile-avatar-selector.mjs";
 // eslint-disable-next-line import-x/no-unassigned-import
 import "chrome://global/content/elements/moz-toggle.mjs";
@@ -86,7 +82,6 @@ export class EditProfileCard extends MozLitElement {
     hasDesktopShortcut: { type: Boolean },
     profile: { type: Object },
     profiles: { type: Array },
-    themes: { type: Array },
     isCopy: { type: Boolean, reflect: true },
     isRestored: { type: Boolean, reflect: true },
   };
@@ -111,10 +106,7 @@ export class EditProfileCard extends MozLitElement {
   hasRecordedThemePickerShown = false;
 
   get themeCards() {
-    if (this.novaEnabled) {
-      return this.themesPicker.pickerEl.childElements;
-    }
-    return this.themesPicker.childElements;
+    return this.themesPicker.pickerEl.childElements;
   }
 
   constructor() {
@@ -178,8 +170,6 @@ export class EditProfileCard extends MozLitElement {
       isInAutomation,
       platform,
       profiles,
-      themes,
-      novaEnabled,
     } = await RPMSendQuery("Profiles:GetEditProfileContent");
 
     if (isInAutomation) {
@@ -190,8 +180,6 @@ export class EditProfileCard extends MozLitElement {
     this.platform = platform;
     this.profiles = profiles;
     this.setProfile(currentProfile);
-    this.themes = themes;
-    this.novaEnabled = novaEnabled;
 
     await this.setInitialInput();
   }
@@ -203,7 +191,7 @@ export class EditProfileCard extends MozLitElement {
   }
 
   async maybeRecordThemePickerShown() {
-    if (!this.novaEnabled || !this.#shouldRecordThemePickerShown()) {
+    if (!this.profile || !this.#shouldRecordThemePickerShown()) {
       return;
     }
 
@@ -371,20 +359,6 @@ export class EditProfileCard extends MozLitElement {
     RPMSendAsyncMessage("Profiles:UpdateProfileName", this.profile);
   }
 
-  async updateTheme(newThemeId) {
-    if (newThemeId === this.profile.themeId) {
-      return;
-    }
-
-    let updatedProfile = await RPMSendQuery(
-      "Profiles:UpdateProfileTheme",
-      newThemeId
-    );
-
-    this.setProfile(updatedProfile);
-    this.requestUpdate();
-  }
-
   async updateAvatar(newAvatar) {
     if (newAvatar === this.profile.avatar) {
       return;
@@ -518,48 +492,12 @@ export class EditProfileCard extends MozLitElement {
   }
 
   themesTemplate() {
-    if (this.novaEnabled) {
-      return html`<moz-fieldset
-        id="theme-group"
-        data-l10n-id="edit-profile-page-theme-header-2"
-      >
-        <theme-picker id="themes" installsource="profiles"></theme-picker>
-      </moz-fieldset>`;
-    }
-
-    return this.legacyThemesTemplate();
-  }
-
-  legacyThemesTemplate() {
-    if (!this.themes) {
-      return null;
-    }
-
-    return html`<moz-visual-picker
-      type="listbox"
-      id="themes"
-      value=${this.profile.themeId}
+    return html`<moz-fieldset
+      id="theme-group"
       data-l10n-id="edit-profile-page-theme-header-2"
-      headingLevel="2"
-      name="theme"
-      @change=${this.handleThemeChange}
     >
-      ${this.themes.map(
-        t =>
-          html`<moz-visual-picker-item
-            class="theme-item"
-            l10nId=${ifDefined(t.dataL10nId)}
-            name=${ifDefined(t.name)}
-            value=${t.id}
-          >
-            <profiles-theme-card
-              aria-hidden="true"
-              .theme=${t}
-              value=${t.id}
-            ></profiles-theme-card>
-          </moz-visual-picker-item>`
-      )}
-    </moz-visual-picker>`;
+      <theme-picker id="themes" installsource="profiles"></theme-picker>
+    </moz-fieldset>`;
   }
 
   desktopShortcutTemplate() {
@@ -587,10 +525,6 @@ export class EditProfileCard extends MozLitElement {
     );
     this.shortcutToggle.pressed = hasDesktopShortcut;
     this.requestUpdate();
-  }
-
-  handleThemeChange() {
-    this.updateTheme(this.themesPicker.value);
   }
 
   headerAvatarTemplate() {

@@ -56,13 +56,6 @@ XPCOMUtils.defineLazyPreferenceGetter(
   false
 );
 
-XPCOMUtils.defineLazyPreferenceGetter(
-  lazy,
-  "NOVA_ENABLED",
-  "browser.nova.enabled",
-  true
-);
-
 const PROFILES_CRYPTO_SALT_LENGTH_BYTES = 16;
 
 const COMMAND_LINE_UPDATE = "profiles-updated";
@@ -1048,9 +1041,7 @@ class SelectableProfileServiceClass extends EventEmitter {
 
     let themeFgColor = computedStyles.getPropertyValue("--toolbar-text-color");
     let themeBgColor = computedStyles.getPropertyValue(
-      lazy.NOVA_ENABLED
-        ? "--background-color-information"
-        : "--toolbar-background-color"
+      "--background-color-information"
     );
 
     let bg = window.InspectorUtils.colorToRGBA(themeBgColor);

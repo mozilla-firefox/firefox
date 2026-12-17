@@ -2,10 +2,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-import {
-  SelectableProfileService,
-  PROFILE_THEMES_MAP,
-} from "resource:///modules/profiles/SelectableProfileService.sys.mjs";
+import { SelectableProfileService } from "resource:///modules/profiles/SelectableProfileService.sys.mjs";
 import { ProfileAge } from "resource://gre/modules/ProfileAge.sys.mjs";
 import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
 
@@ -19,7 +16,6 @@ ChromeUtils.defineESModuleGetters(lazy, {
   LoginHelper: "resource://gre/modules/LoginHelper.sys.mjs",
   PlacesDBUtils: "resource://gre/modules/PlacesDBUtils.sys.mjs",
   PlacesUtils: "resource://gre/modules/PlacesUtils.sys.mjs",
-  AddonManager: "resource://gre/modules/AddonManager.sys.mjs",
   getThemesList: "moz-src:///browser/themes/ThemesList.sys.mjs",
 });
 
@@ -33,12 +29,11 @@ export class ProfilesParent extends JSWindowActorParent {
     return tab;
   }
 
-  async #getProfileContent(isDark) {
+  async #getProfileContent() {
     await SelectableProfileService.init();
     let currentProfile = SelectableProfileService.currentProfile;
     let profileAge = await ProfileAge();
     let profiles = await SelectableProfileService.getAllProfiles();
-    let themes = await this.getSafeForContentThemes(isDark);
     return {
       currentProfile: await currentProfile.toContentSafeObject(),
       isInAutomation: Cu.isInAutomation,
@@ -46,8 +41,6 @@ export class ProfilesParent extends JSWindowActorParent {
       platform: AppConstants.platform,
       profiles: await Promise.all(profiles.map(p => p.toContentSafeObject())),
       profileCreated: await profileAge.created,
-      themes,
-      novaEnabled: Services.prefs.getBoolPref("browser.nova.enabled", false),
     };
   }
 
@@ -96,18 +89,17 @@ export class ProfilesParent extends JSWindowActorParent {
       }
       case "Profiles:GetNewProfileContent": {
         Glean.profilesNew.displayed.record();
-        let isDark = gBrowser.selectedBrowser.documentGlobal.matchMedia(
-          "(-moz-system-dark-theme)"
-        ).matches;
-        return this.#getProfileContent(isDark);
+        let profileContent = await this.#getProfileContent();
+        let themesList = await lazy.getThemesList({
+          installSource: "about:newprofile",
+        });
+        profileContent.themes = themesList.getThemesInfo();
+        return profileContent;
       }
       case "Profiles:GetEditProfileContent": {
         Glean.profilesExisting.displayed.record();
         await lazy.BackupService.init().postRecoveryComplete;
-        let isDark = gBrowser.selectedBrowser.documentGlobal.matchMedia(
-          "(-moz-system-dark-theme)"
-        ).matches;
-        return this.#getProfileContent(isDark);
+        return this.#getProfileContent();
       }
       case "Profiles:MoreThemes": {
         if (message.data.source === "about:editprofile") {
@@ -226,27 +218,7 @@ export class ProfilesParent extends JSWindowActorParent {
           await SelectableProfileService.currentProfile.toContentSafeObject();
         return profileObj;
       }
-      case "Profiles:UpdateProfileTheme": {
-        let themeId = message.data;
-        // Where the theme was installed from
-        let telemetryInfo = {
-          method: "url",
-          source,
-        };
-        await this.enableTheme(themeId, telemetryInfo);
-        if (source === "about:editprofile") {
-          Glean.profilesExisting.theme.record({ value: themeId });
-        } else if (source === "about:newprofile") {
-          Glean.profilesNew.theme.record({ value: themeId });
-        }
-
-        // The enable theme promise resolves after the
-        // "lightweight-theme-styling-update" observer so we know the profile
-        // theme is up to date at this point.
-        return SelectableProfileService.currentProfile.toContentSafeObject();
-      }
       case "Profiles:RecordThemeTelemetry": {
-        // Record telemetry when theme is updated via theme-picker (Nova mode)
         let themeId = message.data;
         if (source === "about:editprofile") {
           Glean.profilesExisting.theme.record({ value: themeId });
@@ -281,57 +253,5 @@ export class ProfilesParent extends JSWindowActorParent {
       }
     }
     return null;
-  }
-
-  async enableTheme(themeId, telemetryInfo) {
-    await SelectableProfileService.enableTheme(themeId, telemetryInfo);
-  }
-
-  async getSafeForContentThemes(isDark) {
-    let novaEnabled = Services.prefs.getBoolPref("browser.nova.enabled", false);
-
-    if (novaEnabled) {
-      let themesList = await lazy.getThemesList({
-        installSource: "about:newprofile",
-      });
-      return themesList.getThemesInfo();
-    }
-
-    let lightDark = isDark ? "dark" : "light";
-    let themes = [];
-    for (let [themeId, themeObj] of PROFILE_THEMES_MAP) {
-      if (Object.hasOwn(themeObj, "isDark") && themeObj.isDark !== isDark) {
-        continue;
-      }
-
-      let theme = await lazy.AddonManager.getAddonByID(themeId);
-      themes.push({
-        id: themeId,
-        dataL10nId: themeObj.dataL10nId,
-        dataL10nTitle: themeObj.dataL10nTitle,
-        isActive: theme?.isActive ?? false,
-        ...themeObj.colors[lightDark],
-        useInAutomation: themeObj?.useInAutomation,
-      });
-    }
-
-    let activeAddons = await lazy.AddonManager.getActiveAddons(["theme"]);
-    let currentTheme = activeAddons.addons[0];
-
-    // Only add the current theme if it's not one of the default 10 themes.
-    if (!themes.find(t => t.id === currentTheme.id)) {
-      let safeCurrentTheme = {
-        id: currentTheme.id,
-        name: currentTheme.name,
-        dataL10nTitle: "profiles-custom-theme-title",
-        isActive: currentTheme.isActive,
-        chromeColor: SelectableProfileService.currentProfile.theme.themeBg,
-        toolbarColor: SelectableProfileService.currentProfile.theme.themeFg,
-      };
-
-      themes.push(safeCurrentTheme);
-    }
-
-    return themes;
   }
 }

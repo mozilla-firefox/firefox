@@ -208,7 +208,6 @@ export let RemotePageAccessManager = {
     "about:editprofile": {
       RPMSendQuery: [
         "Profiles:GetEditProfileContent",
-        "Profiles:UpdateProfileTheme",
         "Profiles:UpdateProfileAvatar",
         "Profiles:SetDesktopShortcut",
       ],
@@ -224,7 +223,6 @@ export let RemotePageAccessManager = {
     "about:newprofile": {
       RPMSendQuery: [
         "Profiles:GetNewProfileContent",
-        "Profiles:UpdateProfileTheme",
         "Profiles:UpdateProfileAvatar",
         "Profiles:GetEditProfileContent",
       ],
