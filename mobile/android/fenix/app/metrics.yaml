@@ -3956,14 +3956,18 @@ metrics:
       - menu
       - fab
       - browser_menu
+      - contextual_menu
+      - group_strip
     bugs:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2029221
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2047039
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2061543
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2102898
     data_reviews:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2029221
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2047039
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2061543
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2102898
     data_sensitivity:
       - interaction
     notification_emails:
@@ -7381,10 +7385,18 @@ tabs_tray:
     description: |
       Fired when a user saves a newly created tab group. Does NOT fire when
       a user edits and saves an existing tab group.
+    extra_keys:
+      access_point:
+        description: |
+          Where the change was made from. One of: tabs_tray, browser_menu,
+          contextual_menu, group_strip.
+        type: string
     bugs:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2029221
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2102898
     data_reviews:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2029221
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2102898
     data_sensitivity:
       - interaction
     notification_emails:
@@ -7484,15 +7496,48 @@ tabs_tray:
   tab_added_to_group:
     type: event
     description: |
-      Fired when a tab is added to an existing tab group.
+      Fired when an ungrouped tab, or a new tab, is added to an existing tab group,
+      or to a newly created one. Moving a tab out of one group and into another is
+      recorded by tab_moved_to_group.
     extra_keys:
       tab_count:
         description: The number of tabs added to the group.
         type: quantity
+      access_point:
+        description: |
+          Where the change was made from. One of: tabs_tray, browser_menu,
+          contextual_menu, group_strip.
+        type: string
     bugs:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2029221
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2102898
     data_reviews:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2029221
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2102898
+    data_sensitivity:
+      - interaction
+    notification_emails:
+      - android-probes@mozilla.com
+    expires: never
+
+  tab_moved_to_group:
+    type: event
+    description: |
+      Fired when a tab that is already in a tab group is moved to another tab group,
+      whether an existing one or a newly created one.
+    extra_keys:
+      tab_count:
+        description: The number of tabs moved to the group.
+        type: quantity
+      access_point:
+        description: |
+          Where the change was made from. One of: tabs_tray, browser_menu,
+          contextual_menu, group_strip.
+        type: string
+    bugs:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2102898
+    data_reviews:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2102898
     data_sensitivity:
       - interaction
     notification_emails:
@@ -7577,10 +7622,18 @@ tabs_tray:
     type: event
     description: |
       Fired when a user assigns a name to a tab group.
+    extra_keys:
+      access_point:
+        description: |
+          Where the change was made from. One of: tabs_tray, browser_menu,
+          contextual_menu, group_strip.
+        type: string
     bugs:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2029227
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2102898
     data_reviews:
       - https://phabricator.services.mozilla.com/D301300
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2102898
     data_sensitivity:
       - interaction
     notification_emails:
@@ -7591,10 +7644,18 @@ tabs_tray:
     type: event
     description: |
       Fired when a user changes an existing tab group's name.
+    extra_keys:
+      access_point:
+        description: |
+          Where the change was made from. One of: tabs_tray, browser_menu,
+          contextual_menu, group_strip.
+        type: string
     bugs:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2029227
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2102898
     data_reviews:
       - https://phabricator.services.mozilla.com/D301300
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2102898
     data_sensitivity:
       - interaction
     notification_emails:
@@ -7609,10 +7670,17 @@ tabs_tray:
       color:
         description: The color name of the tab group.
         type: string
+      access_point:
+        description: |
+          Where the change was made from. One of: tabs_tray, browser_menu,
+          contextual_menu, group_strip.
+        type: string
     bugs:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2029221
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2102898
     data_reviews:
       - https://phabricator.services.mozilla.com/D301300
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2102898
     data_sensitivity:
       - interaction
     notification_emails:
@@ -7627,10 +7695,17 @@ tabs_tray:
       tab_group_color_changed:
         description: The new color name of the tab group.
         type: string
+      access_point:
+        description: |
+          Where the change was made from. One of: tabs_tray, browser_menu,
+          contextual_menu, group_strip.
+        type: string
     bugs:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2029221
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2102898
     data_reviews:
       - https://phabricator.services.mozilla.com/D301300
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2102898
     data_sensitivity:
       - interaction
     notification_emails:

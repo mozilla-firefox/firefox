@@ -10,6 +10,7 @@ import org.junit.Test
 import org.mozilla.fenix.components.AppStore
 import org.mozilla.fenix.components.appstate.AppAction
 import org.mozilla.fenix.components.appstate.AppState
+import org.mozilla.fenix.components.metrics.MetricsUtils.TabGroupAccessPoint
 import org.mozilla.fenix.tabstray.data.TabsTrayItem
 import org.mozilla.fenix.tabstray.data.createTab
 import org.mozilla.fenix.tabstray.data.createTabGroup
@@ -165,7 +166,8 @@ class TabGroupFlowSnackBarMiddlewareTest {
     fun `GIVEN group strip disabled AND the edit group entry point WHEN a new group is created THEN no snackbar is shown`() {
         val store =
             createStore(
-                entryPoint = TabGroupFlowEntryPoint.EditGroup(groupId = GROUP_ID),
+                entryPoint =
+                    TabGroupFlowEntryPoint.EditGroup(groupId = GROUP_ID, accessPoint = TabGroupAccessPoint.GROUP_STRIP),
                 formState = TabGroupFormState(tabGroupId = null, name = NEW_GROUP_TITLE),
             )
 

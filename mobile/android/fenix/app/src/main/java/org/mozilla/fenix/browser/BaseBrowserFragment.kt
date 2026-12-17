@@ -200,6 +200,7 @@ import org.mozilla.fenix.components.FindInPageIntegration
 import org.mozilla.fenix.components.accounts.FxaWebChannelIntegration
 import org.mozilla.fenix.components.appstate.AppAction
 import org.mozilla.fenix.components.metrics.MetricsUtils
+import org.mozilla.fenix.components.metrics.MetricsUtils.TabGroupAccessPoint
 import org.mozilla.fenix.components.metrics.toSearchAccessPoint
 import org.mozilla.fenix.components.share.ShareSource
 import org.mozilla.fenix.components.toolbar.BottomToolbarContainerIntegration
@@ -1730,11 +1731,12 @@ abstract class BaseBrowserFragment :
                     TabGroupsStripMiddleware(
                         tabDataCoordinator = requireComponents.tabDataCoordinator,
                         isHomepageAsNewTabEnabled = { context?.components?.settings?.enableHomepageAsNewTab ?: false },
-                        expandGroup = { navigateToExpandedTabGroup(it) },
+                        expandGroup = { navigateToExpandedTabGroup(it, TabGroupAccessPoint.GROUP_STRIP) },
                         scope = lifecycleScope,
                     ),
                     TabGroupsStripTelemetryMiddleware(
-                        isHomepageAsNewTabEnabled = { context?.components?.settings?.enableHomepageAsNewTab ?: false }
+                        accessPoint = TabGroupAccessPoint.GROUP_STRIP,
+                        isHomepageAsNewTabEnabled = { context?.components?.settings?.enableHomepageAsNewTab ?: false },
                     ),
                 )
         )

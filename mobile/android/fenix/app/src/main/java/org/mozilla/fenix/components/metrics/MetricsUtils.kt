@@ -257,10 +257,16 @@ object MetricsUtils {
             }
         }
 
-    /** Enum marking the access point of the Tab Groups feature, for telemetry. */
-    enum class TabGroupAccessPoint {
-        TABS_TRAY,
-        BROWSER_MENU,
+    /**
+     * Enum marking the access point of the Tab Groups feature, for telemetry.
+     *
+     * @property telemetryId Value recorded to telemetry. Do not change once shipped.
+     */
+    enum class TabGroupAccessPoint(val telemetryId: String) {
+        TABS_TRAY("tabs_tray"),
+        BROWSER_MENU("browser_menu"),
+        CONTEXTUAL_MENU("contextual_menu"),
+        GROUP_STRIP("group_strip"),
     }
 }
 

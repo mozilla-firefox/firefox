@@ -11,6 +11,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mozilla.fenix.GleanMetrics.TabsTray
+import org.mozilla.fenix.components.metrics.MetricsUtils.TabGroupAccessPoint
 import org.mozilla.fenix.helpers.FenixGleanTestRule
 import org.robolectric.RobolectricTestRunner
 
@@ -28,6 +29,8 @@ class TabGroupsStripTelemetryMiddlewareTest {
 
         val events = TabsTray.tabAddedToGroup.testGetValue()!!
         assertEquals(1, events.size)
+        assertEquals("1", events.single().extra?.get("tab_count"))
+        assertEquals("group_strip", events.single().extra?.get("access_point"))
     }
 
     @Test
@@ -118,6 +121,12 @@ class TabGroupsStripTelemetryMiddlewareTest {
     private fun buildStore(initialState: TabGroupsStripState) =
         TabGroupsStripStore(
             initialState = initialState,
-            middleware = listOf(TabGroupsStripTelemetryMiddleware({ homepageAsNewTabEnabled })),
+            middleware =
+                listOf(
+                    TabGroupsStripTelemetryMiddleware(
+                        accessPoint = TabGroupAccessPoint.GROUP_STRIP,
+                        isHomepageAsNewTabEnabled = { homepageAsNewTabEnabled },
+                    )
+                ),
         )
 }

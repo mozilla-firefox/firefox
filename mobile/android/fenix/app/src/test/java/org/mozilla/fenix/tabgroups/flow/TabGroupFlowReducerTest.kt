@@ -7,6 +7,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import org.mozilla.fenix.components.metrics.MetricsUtils.TabGroupAccessPoint
 import org.mozilla.fenix.tabstray.data.TabGroupTheme
 import org.mozilla.fenix.tabstray.data.createTab
 import org.mozilla.fenix.tabstray.data.createTabGroup
@@ -71,7 +72,8 @@ class TabGroupFlowReducerTest {
                         TabGroupFlowDestination.Root,
                         TabGroupFlowDestination.EditTabGroup,
                     ),
-                entryPoint = TabGroupFlowEntryPoint.EditGroup(groupId = "123"),
+                entryPoint =
+                    TabGroupFlowEntryPoint.EditGroup(groupId = "123", accessPoint = TabGroupAccessPoint.GROUP_STRIP),
             )
         val resultState =
             TabGroupFlowReducer.reduce(
@@ -579,7 +581,11 @@ class TabGroupFlowReducerTest {
                         TabGroupFlowDestination.ExpandedTabGroup(group = group),
                         TabGroupFlowDestination.EditTabGroup,
                     ),
-                entryPoint = TabGroupFlowEntryPoint.ViewGroup(groupId = "group-1"),
+                entryPoint =
+                    TabGroupFlowEntryPoint.ViewGroup(
+                        groupId = "group-1",
+                        accessPoint = TabGroupAccessPoint.GROUP_STRIP,
+                    ),
             )
         val resultState = TabGroupFlowReducer.reduce(state = initialState, action = TabGroupAction.SaveClicked)
         assertEquals(
@@ -618,7 +624,11 @@ class TabGroupFlowReducerTest {
                         TabGroupFlowDestination.Root,
                         TabGroupFlowDestination.ExpandedTabGroup(group = group),
                     ),
-                entryPoint = TabGroupFlowEntryPoint.ViewGroup(groupId = "group-1"),
+                entryPoint =
+                    TabGroupFlowEntryPoint.ViewGroup(
+                        groupId = "group-1",
+                        accessPoint = TabGroupAccessPoint.GROUP_STRIP,
+                    ),
             )
         val resultState =
             TabGroupFlowReducer.reduce(
@@ -638,7 +648,11 @@ class TabGroupFlowReducerTest {
                         TabGroupFlowDestination.Root,
                         TabGroupFlowDestination.ExpandedTabGroup(group = group),
                     ),
-                entryPoint = TabGroupFlowEntryPoint.ViewGroup(groupId = "group-1"),
+                entryPoint =
+                    TabGroupFlowEntryPoint.ViewGroup(
+                        groupId = "group-1",
+                        accessPoint = TabGroupAccessPoint.GROUP_STRIP,
+                    ),
             )
         val resultState =
             TabGroupFlowReducer.reduce(
@@ -665,7 +679,11 @@ class TabGroupFlowReducerTest {
                         TabGroupFlowDestination.Root,
                         TabGroupFlowDestination.ExpandedTabGroup(group = group),
                     ),
-                entryPoint = TabGroupFlowEntryPoint.ViewGroup(groupId = "group-1"),
+                entryPoint =
+                    TabGroupFlowEntryPoint.ViewGroup(
+                        groupId = "group-1",
+                        accessPoint = TabGroupAccessPoint.GROUP_STRIP,
+                    ),
             )
         val resultState =
             TabGroupFlowReducer.reduce(
@@ -686,7 +704,11 @@ class TabGroupFlowReducerTest {
                         TabGroupFlowDestination.ExpandedTabGroup(group = group),
                         TabGroupFlowDestination.CloseTabAndDeleteGroupConfirmationDialog(group = group),
                     ),
-                entryPoint = TabGroupFlowEntryPoint.ViewGroup(groupId = "group-1"),
+                entryPoint =
+                    TabGroupFlowEntryPoint.ViewGroup(
+                        groupId = "group-1",
+                        accessPoint = TabGroupAccessPoint.GROUP_STRIP,
+                    ),
             )
         val resultState =
             TabGroupFlowReducer.reduce(
@@ -706,7 +728,11 @@ class TabGroupFlowReducerTest {
                         TabGroupFlowDestination.Root,
                         TabGroupFlowDestination.ExpandedTabGroup(group = group),
                     ),
-                entryPoint = TabGroupFlowEntryPoint.ViewGroup(groupId = "group-1"),
+                entryPoint =
+                    TabGroupFlowEntryPoint.ViewGroup(
+                        groupId = "group-1",
+                        accessPoint = TabGroupAccessPoint.GROUP_STRIP,
+                    ),
             )
         val resultState =
             TabGroupFlowReducer.reduce(
@@ -724,7 +750,11 @@ class TabGroupFlowReducerTest {
         val initialState =
             TabGroupFlowState(
                 backStack = listOf(TabGroupFlowDestination.Root),
-                entryPoint = TabGroupFlowEntryPoint.ViewGroup(groupId = "group-1"),
+                entryPoint =
+                    TabGroupFlowEntryPoint.ViewGroup(
+                        groupId = "group-1",
+                        accessPoint = TabGroupAccessPoint.GROUP_STRIP,
+                    ),
             )
         val resultState =
             TabGroupFlowReducer.reduce(state = initialState, action = TabGroupAction.DeleteClicked(group = group))
@@ -740,7 +770,11 @@ class TabGroupFlowReducerTest {
         val initialState =
             TabGroupFlowState(
                 backStack = listOf(TabGroupFlowDestination.Root),
-                entryPoint = TabGroupFlowEntryPoint.ViewGroup(groupId = "group-1"),
+                entryPoint =
+                    TabGroupFlowEntryPoint.ViewGroup(
+                        groupId = "group-1",
+                        accessPoint = TabGroupAccessPoint.GROUP_STRIP,
+                    ),
             )
         val resultState =
             TabGroupFlowReducer.reduce(
@@ -763,7 +797,11 @@ class TabGroupFlowReducerTest {
                         TabGroupFlowDestination.Root,
                         TabGroupFlowDestination.ExpandedTabGroup(group = group),
                     ),
-                entryPoint = TabGroupFlowEntryPoint.ViewGroup(groupId = "group-1"),
+                entryPoint =
+                    TabGroupFlowEntryPoint.ViewGroup(
+                        groupId = "group-1",
+                        accessPoint = TabGroupAccessPoint.GROUP_STRIP,
+                    ),
             )
         val confirmations =
             listOf(

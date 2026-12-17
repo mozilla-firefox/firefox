@@ -37,6 +37,10 @@ class TabGroupTelemetryTest {
         val target = TabGroupTelemetry(tabGroupAccessPoint = MetricsUtils.TabGroupAccessPoint.TABS_TRAY)
         target.recordSaveClicked(provideContext(editState = true, updateName = true))
         assertNotNull(TabsTray.tabGroupNameChanged.testGetValue())
+        assertEquals(
+            "tabs_tray",
+            TabsTray.tabGroupNameChanged.testGetValue()!!.single().extra?.getValue("access_point"),
+        )
         assertNull(TabsTray.tabGroupNamed.testGetValue())
         assertNull(TabsTray.tabGroupCreated.testGetValue())
     }
@@ -47,6 +51,8 @@ class TabGroupTelemetryTest {
         target.recordSaveClicked(provideContext(editState = false))
         assertNotNull(TabsTray.tabGroupNamed.testGetValue())
         assertNotNull(TabsTray.tabGroupCreated.testGetValue())
+        assertEquals("tabs_tray", TabsTray.tabGroupNamed.testGetValue()!!.single().extra?.getValue("access_point"))
+        assertEquals("tabs_tray", TabsTray.tabGroupCreated.testGetValue()!!.single().extra?.getValue("access_point"))
         assertNull(TabsTray.tabGroupNameChanged.testGetValue())
     }
 
@@ -58,6 +64,7 @@ class TabGroupTelemetryTest {
         val snapshot = TabsTray.tabGroupColorChanged.testGetValue()!!
         assertEquals(expected = 1, actual = snapshot.size)
         assertEquals(expected = TabGroupTheme.Yellow.name, snapshot.single().extra?.getValue("tab_group_color_changed"))
+        assertEquals(expected = "tabs_tray", actual = snapshot.single().extra?.getValue("access_point"))
         assertNull(TabsTray.tabGroupColorAssigned.testGetValue())
     }
 
@@ -69,6 +76,7 @@ class TabGroupTelemetryTest {
         val snapshot = TabsTray.tabGroupColorAssigned.testGetValue()!!
         assertEquals(expected = 1, actual = snapshot.size)
         assertEquals(expected = TabGroupTheme.Yellow.name, snapshot.single().extra?.getValue("color"))
+        assertEquals(expected = "tabs_tray", actual = snapshot.single().extra?.getValue("access_point"))
         assertNull(TabsTray.tabGroupColorChanged.testGetValue())
     }
 
@@ -80,6 +88,35 @@ class TabGroupTelemetryTest {
         val snapshot = TabsTray.tabAddedToGroup.testGetValue()!!
         assertEquals(1, snapshot.size)
         assertEquals("1", snapshot.single().extra?.getValue("tab_count"))
+        assertEquals("tabs_tray", snapshot.single().extra?.getValue("access_point"))
+    }
+
+    @Test
+    fun `WHEN recordTabMovedToGroup is called THEN tab move is recorded with count and access point and no add is recorded`() {
+        val target = TabGroupTelemetry(tabGroupAccessPoint = MetricsUtils.TabGroupAccessPoint.BROWSER_MENU)
+        target.recordTabMovedToGroup(2)
+        val snapshot = TabsTray.tabMovedToGroup.testGetValue()!!
+        assertEquals(1, snapshot.size)
+        assertEquals("2", snapshot.single().extra?.getValue("tab_count"))
+        assertEquals("browser_menu", snapshot.single().extra?.getValue("access_point"))
+        assertNull(TabsTray.tabAddedToGroup.testGetValue())
+    }
+
+    @Test
+    fun `GIVEN contextual menu access point WHEN recordGroupCreatedWithMode is called THEN creation is recorded with the contextual menu access point and mode`() {
+        val target = TabGroupTelemetry(tabGroupAccessPoint = MetricsUtils.TabGroupAccessPoint.CONTEXTUAL_MENU)
+        target.recordGroupCreatedWithMode()
+        val snapshot = TabsTray.tabGroupCreated.testGetValue()!!
+        assertEquals(1, snapshot.size)
+        assertEquals("contextual_menu", snapshot.single().extra?.getValue("access_point"))
+        assertCreationModeLabel("contextual_menu")
+    }
+
+    @Test
+    fun `GIVEN group strip access point WHEN recordCreatedFromMenu is called THEN group strip creation is recorded`() {
+        val target = TabGroupTelemetry(tabGroupAccessPoint = MetricsUtils.TabGroupAccessPoint.GROUP_STRIP)
+        target.recordCreatedFromMenu()
+        assertCreationModeLabel("group_strip")
     }
 
     @Test

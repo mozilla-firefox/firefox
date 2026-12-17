@@ -244,7 +244,7 @@ class TabGroupFlowFragment : DialogFragment() {
                     ) ?: createInitialState(settings = settings, args = args),
                 middlewares =
                     listOf(
-                        TabGroupFlowTelemetryMiddleware(),
+                        TabGroupFlowTelemetryMiddleware(args.entryPoint.accessPoint),
                         TabGroupFlowSnackBarMiddleware(
                             appStore = requireComponents.appStore,
                             tabGroupStripEnabled = settings.shouldShowTabGroupsStrip,

@@ -27,17 +27,23 @@ import mozilla.components.support.test.middleware.CaptureActionsMiddleware
 import mozilla.components.support.test.robolectric.testContext
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mozilla.fenix.GleanMetrics.Metrics
+import org.mozilla.fenix.GleanMetrics.TabsTray
 import org.mozilla.fenix.components.AppStore
 import org.mozilla.fenix.components.appstate.AppAction
 import org.mozilla.fenix.components.appstate.AppState
 import org.mozilla.fenix.components.tabs.DefaultTabRepository
+import org.mozilla.fenix.helpers.FenixGleanTestRule
 import org.mozilla.fenix.tabstray.data.TabGroupTheme
 
 @RunWith(AndroidJUnit4::class)
 class TabGroupContextMenuCandidateTest {
+    @get:Rule val gleanTestRule = FenixGleanTestRule(testContext)
 
     private val appStoreActions = CaptureActionsMiddleware<AppState, AppAction>()
     private val appStore = AppStore(middlewares = listOf(appStoreActions))
@@ -173,6 +179,38 @@ class TabGroupContextMenuCandidateTest {
         assertEquals(tabGroupData.tabGroups.single().id, tabGroupData.tabGroupAssignments[newTabId])
         appStoreActions.assertNoActionDispatched()
     }
+
+    @Test
+    fun `WHEN the parent tab is already in a group THEN a tab added event is recorded for the contextual menu`() =
+        runTest {
+            val group = tabGroup(title = "Research")
+            val repository =
+                FakeTabGroupRepository(
+                    initialTabGroupData =
+                        TabGroupData(
+                            tabGroups = listOf(group),
+                            tabGroupAssignments = mapOf(PARENT_TAB_ID to group.id),
+                        )
+                )
+
+            openLinkInActiveTabsGroup(browserStore(), repository)
+
+            val event = TabsTray.tabAddedToGroup.testGetValue()!!.single()
+            assertEquals("1", event.extra?.get("tab_count"))
+            assertEquals("contextual_menu", event.extra?.get("access_point"))
+            assertNull(TabsTray.tabGroupCreated.testGetValue())
+        }
+
+    @Test
+    fun `WHEN the parent tab is not in a group THEN a group created event is recorded for the contextual menu`() =
+        runTest {
+            openLinkInActiveTabsGroup(browserStore(), FakeTabGroupRepository())
+
+            val event = TabsTray.tabGroupCreated.testGetValue()!!.single()
+            assertEquals("contextual_menu", event.extra?.get("access_point"))
+            assertEquals(1, Metrics.tabGroupCreationMode["contextual_menu"].testGetValue())
+            assertNull(Metrics.tabGroupCreationMode["__other__"].testGetValue())
+        }
 
     private fun browserStore() =
         BrowserStore(

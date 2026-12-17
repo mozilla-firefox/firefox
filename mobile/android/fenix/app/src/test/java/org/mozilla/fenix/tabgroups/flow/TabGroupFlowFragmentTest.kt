@@ -23,6 +23,7 @@ import mozilla.components.support.test.robolectric.testContext
 import org.junit.Before
 import org.junit.Rule
 import org.junit.runner.RunWith
+import org.mozilla.fenix.components.metrics.MetricsUtils.TabGroupAccessPoint
 import org.mozilla.fenix.compose.navigation.BottomSheetSceneStrategy
 import org.mozilla.fenix.helpers.FenixGleanTestRule
 import org.mozilla.fenix.helpers.MockkRetryTestRule
@@ -95,7 +96,8 @@ class TabGroupFlowFragmentTest {
                         tabGroupId = "123",
                         name = "Tab Group",
                     ),
-                entryPoint = TabGroupFlowEntryPoint.EditGroup(groupId = "123"),
+                entryPoint =
+                    TabGroupFlowEntryPoint.EditGroup(groupId = "123", accessPoint = TabGroupAccessPoint.GROUP_STRIP),
             )
         fragment.store =
             TabGroupFlowStore(
@@ -124,7 +126,14 @@ class TabGroupFlowFragmentTest {
         val state =
             fragment.createInitialState(
                 settings = Settings(appContext = ApplicationProvider.getApplicationContext()),
-                args = TabGroupFlowFragmentArgs(entryPoint = TabGroupFlowEntryPoint.EditGroup(groupId = "123")),
+                args =
+                    TabGroupFlowFragmentArgs(
+                        entryPoint =
+                            TabGroupFlowEntryPoint.EditGroup(
+                                groupId = "123",
+                                accessPoint = TabGroupAccessPoint.GROUP_STRIP,
+                            )
+                    ),
             )
 
         assertEquals(

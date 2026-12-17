@@ -22,12 +22,17 @@ import mozilla.components.feature.tabs.TabsUseCases
 import org.mozilla.fenix.R
 import org.mozilla.fenix.components.AppStore
 import org.mozilla.fenix.components.appstate.AppAction
+import org.mozilla.fenix.components.metrics.MetricsUtils
+import org.mozilla.fenix.tabgroups.TabGroupTelemetry
 import org.mozilla.fenix.tabstray.data.TabGroupTheme
 
 /** Provides the "Open in new tab in group" context menu candidate for [BrowserFragment]. */
 object TabGroupContextMenuCandidate {
 
     const val OPEN_IN_TAB_GROUP_ID = "fenix.contextmenu.open_in_tab_group"
+
+    private val tabGroupTelemetry =
+        TabGroupTelemetry(tabGroupAccessPoint = MetricsUtils.TabGroupAccessPoint.CONTEXTUAL_MENU)
 
     /**
      * Context menu item: "Open in tab group".
@@ -129,14 +134,17 @@ object TabGroupContextMenuCandidate {
         val tabGroupId =
             if (parentGroup != null) {
                 tabDataCoordinator.addTabsToTabGroup(tabGroupId = parentGroup.id, tabIds = listOf(newTabId))
+                tabGroupTelemetry.recordTabAddedToGroup(tabCount = 1)
                 parentGroup.id
             } else {
-                tabDataCoordinator.createTabGroup(
-                    title = groupTitle,
-                    theme = TabGroupTheme.default.toStorageValue(),
-                    tabIds = listOf(parentTab.id, newTabId),
-                    anchorTabId = parentTab.id,
-                )
+                tabDataCoordinator
+                    .createTabGroup(
+                        title = groupTitle,
+                        theme = TabGroupTheme.default.toStorageValue(),
+                        tabIds = listOf(parentTab.id, newTabId),
+                        anchorTabId = parentTab.id,
+                    )
+                    .also { tabGroupTelemetry.recordGroupCreatedWithMode() }
             }
 
         if (!tabGroupsStripEnabled) {

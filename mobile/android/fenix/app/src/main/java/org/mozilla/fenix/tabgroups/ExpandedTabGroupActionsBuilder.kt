@@ -25,6 +25,7 @@ import mozilla.components.concept.engine.prompt.ShareData
 import mozilla.components.support.utils.BuildManufacturerChecker
 import org.mozilla.fenix.GleanMetrics.TabsTray
 import org.mozilla.fenix.NavGraphDirections
+import org.mozilla.fenix.components.metrics.MetricsUtils.TabGroupAccessPoint
 import org.mozilla.fenix.components.share.CacheHelper
 import org.mozilla.fenix.components.share.ShareSheetChooserAction
 import org.mozilla.fenix.components.share.ShareSource
@@ -84,15 +85,17 @@ fun expandedTabGroupActions(
  * Opens the expanded view of the tab group with [groupId] in the Tab Group flow.
  *
  * @param groupId The ID of the group to expand.
+ * @param accessPoint Where the expand was triggered from, for telemetry.
  */
-internal fun Fragment.navigateToExpandedTabGroup(groupId: String) = runIfFragmentIsAttached {
-    findNavController()
-        .navigate(
-            NavGraphDirections.actionGlobalTabGroupFlowFragment(
-                entryPoint = TabGroupFlowEntryPoint.ViewGroup(groupId = groupId)
+internal fun Fragment.navigateToExpandedTabGroup(groupId: String, accessPoint: TabGroupAccessPoint) =
+    runIfFragmentIsAttached {
+        findNavController()
+            .navigate(
+                NavGraphDirections.actionGlobalTabGroupFlowFragment(
+                    entryPoint = TabGroupFlowEntryPoint.ViewGroup(groupId = groupId, accessPoint = accessPoint)
+                )
             )
-        )
-}
+    }
 
 /**
  * Shares [group]'s tabs through the system share sheet.
