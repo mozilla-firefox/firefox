@@ -60,6 +60,7 @@ vendoring:
     - reset_post_proc_state.patch
     - vp8_clamp_fullpixel_chroma_mv.patch
     - vp8_mt_worker_error_propagation.patch
+    - vp8_mt_restart_clear_cached_resolution.patch
 
   update-actions:
     - action: move-file

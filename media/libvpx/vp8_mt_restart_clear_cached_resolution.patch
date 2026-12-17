@@ -1,0 +1,21 @@
+Clear the cached VP8 stream resolution when restarting decoder threads fails
+
+Backport of upstream libvpx ed2a5b572f0f62a72d2e483dd3031841f08fb343. When
+vp8_decode() restarts the decoding threads and that fails, it returned without
+clearing ctx->si.w and ctx->si.h, unlike the other failure paths in the
+function. Clear them so the next keyframe triggers a full reallocation.
+
+diff --git a/vp8/vp8_dx_iface.c b/vp8/vp8_dx_iface.c
+--- a/vp8/vp8_dx_iface.c
++++ b/vp8/vp8_dx_iface.c
+@@ -332,6 +332,10 @@ static vpx_codec_err_t vp8_decode(vpx_codec_alg_priv_t *ctx,
+     VP8_COMMON *const pc = &pbi->common;
+     if (setjmp(pbi->common.error.jmp)) {
+       pbi->common.error.setjmp = 0;
++      /* on failure clear the cached resolution to ensure a full
++       * reallocation is attempted on resync. */
++      ctx->si.w = 0;
++      ctx->si.h = 0;
+       vp8_decoder_remove_threads(pbi);
+       vpx_clear_system_state();
+       return VPX_CODEC_ERROR;
