@@ -616,7 +616,7 @@ class LoginsReducerTest {
     fun `WHEN import succeeds THEN login snackbar state is succeeded as well`() {
         val result = loginsReducer(LoginsState.default, ImportAction.ImportSucceeded(count = 3))
 
-        assertEquals(LoginsSnackbarState.ImportSucceeded, result.loginsSnackbarState)
+        assertEquals(LoginsSnackbarState.ImportSucceeded(), result.loginsSnackbarState)
     }
 
     @Test

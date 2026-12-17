@@ -68,7 +68,7 @@ internal fun loginsReducer(state: LoginsState, action: LoginsAction) =
         is ImportPasswordsOverflowMenuClicked -> state.copy(importPasswordsMenuShown = true)
         is ImportPasswordsOverflowMenuDismissed -> state.copy(importPasswordsMenuShown = false)
         is ImportAction.ImportFileClicked -> state.copy(importPasswordsMenuShown = false)
-        is ImportAction.ImportSucceeded -> state.copy(loginsSnackbarState = LoginsSnackbarState.ImportSucceeded)
+        is ImportAction.ImportSucceeded -> state.copy(loginsSnackbarState = LoginsSnackbarState.ImportSucceeded())
         is ImportAction.ImportFailed ->
             state.copy(loginsSnackbarState = LoginsSnackbarState.ImportFailed(action.error.toMessageResId()))
         is ImportAction.ImportStarted,
