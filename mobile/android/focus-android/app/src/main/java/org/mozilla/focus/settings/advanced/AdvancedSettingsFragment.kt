@@ -6,65 +6,81 @@ package org.mozilla.focus.settings.advanced
 
 import android.content.SharedPreferences
 import android.os.Bundle
-import androidx.preference.Preference
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.core.content.edit
+import androidx.preference.PreferenceManager
 import org.mozilla.focus.GleanMetrics.AdvancedSettings
 import org.mozilla.focus.R
 import org.mozilla.focus.ext.application
-import org.mozilla.focus.ext.getPreferenceKey
 import org.mozilla.focus.ext.requireComponents
-import org.mozilla.focus.ext.showToolbar
-import org.mozilla.focus.settings.BaseSettingsFragment
+import org.mozilla.focus.settings.BaseComposeFragment
 import org.mozilla.focus.state.AppAction
 import org.mozilla.focus.state.Screen
 import org.mozilla.focus.utils.AppConstants.isDevBuild
 
 /** Fragment responsible for displaying and managing advanced settings. */
-class AdvancedSettingsFragment : BaseSettingsFragment(), SharedPreferences.OnSharedPreferenceChangeListener {
+class AdvancedSettingsFragment : BaseComposeFragment() {
+    override val titleRes: Int = R.string.preference_category_advanced
 
-    override fun onCreatePreferences(p0: Bundle?, p1: String?) {
-        addPreferencesFromResource(R.xml.advanced_settings)
-        findPreference<Preference>(getPreferenceKey(R.string.pref_key_secret_settings))?.isVisible =
-            requireComponents.appStore.state.secretSettingsEnabled
-        findPreference<Preference>(getPreferenceKey(R.string.pref_key_leakcanary))?.isVisible = isDevBuild
+    private var uiState by mutableStateOf<AdvancedSettingsUiState?>(null)
+
+    private val preferences: SharedPreferences
+        get() = PreferenceManager.getDefaultSharedPreferences(requireContext())
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        uiState = readUiState()
     }
 
     override fun onResume() {
         super.onResume()
-
-        preferenceManager.sharedPreferences?.registerOnSharedPreferenceChangeListener(this)
-
-        showToolbar(getString(R.string.preference_category_advanced))
+        uiState = readUiState()
     }
 
-    override fun onPause() {
-        preferenceManager.sharedPreferences?.unregisterOnSharedPreferenceChangeListener(this)
-        super.onPause()
+    @Composable
+    override fun Content() {
+        val state = uiState ?: return
+        AdvancedSettingsScreen(
+            state = state,
+            onRemoteDebuggingChange = ::onRemoteDebuggingChange,
+            onOpenLinksInAppsChange = ::onOpenLinksInAppsChange,
+            onLeakCanaryChange = ::onLeakCanaryChange,
+            onSecretSettingsClick = {
+                requireComponents.appStore.dispatch(AppAction.OpenSettings(page = Screen.Settings.Page.SecretSettings))
+            },
+        )
     }
 
-    override fun onSharedPreferenceChanged(sharedPreferences: SharedPreferences, key: String?) {
-        when (key) {
-            getString(R.string.pref_key_remote_debugging) -> {
-                requireComponents.engine.settings.remoteDebuggingEnabled = sharedPreferences.getBoolean(key, false)
-
-                AdvancedSettings.remoteDebugSettingChanged.record(
-                    AdvancedSettings.RemoteDebugSettingChangedExtra(sharedPreferences.all[key] as Boolean)
-                )
-            }
-
-            getString(R.string.pref_key_open_links_in_external_app) ->
-                AdvancedSettings.openLinksSettingChanged.record(
-                    AdvancedSettings.OpenLinksSettingChangedExtra(sharedPreferences.all[key] as Boolean)
-                )
-            getString(R.string.pref_key_leakcanary) -> {
-                context?.application?.updateLeakCanaryState(sharedPreferences.all[key] as Boolean)
-            }
-        }
+    private fun readUiState(): AdvancedSettingsUiState {
+        val settings = requireComponents.settings
+        return AdvancedSettingsUiState(
+            remoteDebuggingEnabled = settings.shouldEnableRemoteDebugging(),
+            openLinksInExternalApp = settings.openLinksInExternalApp,
+            leakCanaryEnabled = preferences.getBoolean(getString(R.string.pref_key_leakcanary), true),
+            showLeakCanary = isDevBuild,
+            showSecretSettings = requireComponents.appStore.state.secretSettingsEnabled,
+        )
     }
 
-    override fun onPreferenceTreeClick(preference: Preference): Boolean {
-        if (preference.key == resources.getString(R.string.pref_key_secret_settings)) {
-            requireComponents.appStore.dispatch(AppAction.OpenSettings(page = Screen.Settings.Page.SecretSettings))
-        }
-        return super.onPreferenceTreeClick(preference)
+    private fun onRemoteDebuggingChange(enabled: Boolean) {
+        preferences.edit { putBoolean(getString(R.string.pref_key_remote_debugging), enabled) }
+        uiState = uiState?.copy(remoteDebuggingEnabled = enabled)
+        requireComponents.engine.settings.remoteDebuggingEnabled = enabled
+        AdvancedSettings.remoteDebugSettingChanged.record(AdvancedSettings.RemoteDebugSettingChangedExtra(enabled))
+    }
+
+    private fun onOpenLinksInAppsChange(enabled: Boolean) {
+        preferences.edit { putBoolean(getString(R.string.pref_key_open_links_in_external_app), enabled) }
+        uiState = uiState?.copy(openLinksInExternalApp = enabled)
+        AdvancedSettings.openLinksSettingChanged.record(AdvancedSettings.OpenLinksSettingChangedExtra(enabled))
+    }
+
+    private fun onLeakCanaryChange(enabled: Boolean) {
+        preferences.edit { putBoolean(getString(R.string.pref_key_leakcanary), enabled) }
+        uiState = uiState?.copy(leakCanaryEnabled = enabled)
+        context?.application?.updateLeakCanaryState(enabled)
     }
 }

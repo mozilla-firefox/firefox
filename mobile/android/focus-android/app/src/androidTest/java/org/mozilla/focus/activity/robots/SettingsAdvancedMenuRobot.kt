@@ -4,37 +4,28 @@
 
 package org.mozilla.focus.activity.robots
 
-import androidx.preference.R as preferenceR
-import androidx.test.espresso.Espresso.onView
-import androidx.test.espresso.action.ViewActions.click
-import androidx.test.espresso.assertion.ViewAssertions.matches
-import androidx.test.espresso.matcher.ViewMatchers.isChecked
-import androidx.test.espresso.matcher.ViewMatchers.isDisplayed
-import androidx.test.espresso.matcher.ViewMatchers.isNotChecked
-import androidx.test.espresso.matcher.ViewMatchers.withId
-import androidx.test.espresso.matcher.ViewMatchers.withText
-import androidx.test.uiautomator.UiScrollable
+import androidx.test.uiautomator.UiObject
 import androidx.test.uiautomator.UiSelector
-import org.hamcrest.CoreMatchers.allOf
+import junit.framework.TestCase.assertTrue
+import org.junit.Assert.assertEquals
 import org.mozilla.focus.R
-import org.mozilla.focus.helpers.EspressoHelper.hasCousin
+import org.mozilla.focus.helpers.TestHelper.getStringResource
 import org.mozilla.focus.helpers.TestHelper.mDevice
-import org.mozilla.focus.helpers.TestHelper.packageName
 import org.mozilla.focus.helpers.TestHelper.waitingTime
+import org.mozilla.focus.settings.advanced.AdvancedSettingsTestTags
 
 class SettingsAdvancedMenuRobot {
     fun verifyAdvancedSettingsItems() {
-        advancedSettingsList.waitForExists(waitingTime)
-        developerToolsHeading().check(matches(isDisplayed()))
-        remoteDebuggingSwitch().check(matches(isDisplayed()))
-        assertRemoteDebuggingSwitchState()
-        openLinksInAppsButton().check(matches(isDisplayed()))
-        assertOpenLinksInAppsSwitchState()
+        assertExists(developerToolsHeading())
+        assertSwitchState(remoteDebuggingSwitch(), false)
+        assertSwitchState(openLinksInAppsButton(), false)
     }
 
-    fun verifyOpenLinksInAppsSwitchState(enabled: Boolean) = assertOpenLinksInAppsSwitchState(enabled)
+    fun verifyOpenLinksInAppsSwitchState(enabled: Boolean) = assertSwitchState(openLinksInAppsButton(), enabled)
 
-    fun clickOpenLinksInAppsSwitch() = openLinksInAppsButton().perform(click())
+    fun clickOpenLinksInAppsSwitch() {
+        openLinksInAppsButton().click()
+    }
 
     class Transition {
         fun goBackToSettings(interact: SettingsRobot.() -> Unit): SettingsRobot.Transition {
@@ -45,66 +36,30 @@ class SettingsAdvancedMenuRobot {
     }
 }
 
-private fun openLinksInAppsButton() = onView(withText(R.string.preferences_open_links_in_apps))
-
-private fun assertOpenLinksInAppsSwitchState(enabled: Boolean = false) {
-    if (enabled) {
-        openLinksInAppsButton()
-            .check(
-                matches(
-                    hasCousin(
-                        allOf(
-                            withId(android.R.id.switch_widget),
-                            isChecked(),
-                        )
-                    )
-                )
-            )
-    } else {
-        openLinksInAppsButton()
-            .check(
-                matches(
-                    hasCousin(
-                        allOf(
-                            withId(android.R.id.switch_widget),
-                            isNotChecked(),
-                        )
-                    )
-                )
-            )
-    }
+private fun assertExists(uiObject: UiObject) {
+    assertTrue("${uiObject.selector} not found", uiObject.waitForExists(waitingTime))
 }
 
-private val advancedSettingsList = UiScrollable(UiSelector().resourceId("$packageName:id/recycler_view"))
+private fun assertSwitchState(switch: UiObject, enabled: Boolean) {
+    assertEquals("${switch.selector} state", enabled, switch.isChecked)
+}
 
-private fun developerToolsHeading() = onView(withText(R.string.preference_advanced_summary))
+private fun openLinksInAppsButton() =
+    composeRow(AdvancedSettingsTestTags.OPEN_LINKS_IN_APPS, getStringResource(R.string.preferences_open_links_in_apps))
 
-private fun remoteDebuggingSwitch() = onView(withText("Remote debugging via USB/Wi-Fi"))
+private fun developerToolsHeading() =
+    mDevice.findObject(UiSelector().text(getStringResource(R.string.preference_advanced_summary)))
 
-private fun assertRemoteDebuggingSwitchState(enabled: Boolean = false) {
-    if (enabled) {
-        remoteDebuggingSwitch()
-            .check(
-                matches(
-                    hasCousin(
-                        allOf(
-                            withId(preferenceR.id.switchWidget),
-                            isChecked(),
-                        )
-                    )
-                )
-            )
-    } else {
-        remoteDebuggingSwitch()
-            .check(
-                matches(
-                    hasCousin(
-                        allOf(
-                            withId(android.R.id.switch_widget),
-                            isNotChecked(),
-                        )
-                    )
-                )
-            )
-    }
+private fun remoteDebuggingSwitch() =
+    composeRow(AdvancedSettingsTestTags.REMOTE_DEBUGGING, getStringResource(R.string.preference_remote_debugging))
+
+/** Finds a Compose settings row by its test tag and checks that it shows [text]. */
+private fun composeRow(testTag: String, text: String): UiObject {
+    val row = mDevice.findObject(UiSelector().resourceId(testTag))
+    assertTrue("Row '$testTag' not found", row.waitForExists(waitingTime))
+    assertTrue(
+        "Row '$testTag' does not show '$text'",
+        row.getChild(UiSelector().textContains(text)).waitForExists(waitingTime),
+    )
+    return row
 }
