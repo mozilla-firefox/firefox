@@ -36,6 +36,11 @@ const PREF_POLICY_DISABLED = "remote.policy.disabled";
 // start the server again after a Firefox restart.
 const ENV_ENABLED = "MOZ_MARIONETTE";
 
+// Path of the file to write the port to instead of the one within the profile.
+// This allows clients to still find it when the application restarts into a
+// different profile.
+const ENV_PORT_FILE = "MOZ_MARIONETTE_PORT_FILE";
+
 // Besides starting based on existing prefs in a profile and a command
 // line flag, we also support inheriting prefs out of an env var, and to
 // start Marionette that way.
@@ -57,25 +62,23 @@ const isRemote =
 class MarionetteParentProcess {
   #browserStartupFinished;
   #isBrowserAutomation;
-  #portFilePath;
+  #portFiles;
 
   constructor() {
     this.server = null;
-    this._activePortPath;
 
     // Initially set the enabled state based on the environment variable.
     this.enabled = Services.env.exists(ENV_ENABLED);
+
+    this.#browserStartupFinished = lazy.Deferred();
 
     // Whether the running instance belongs to a browser automation session.
     // True for command line startup. Optional for startAtRuntime.
     this.#isBrowserAutomation = true;
 
-    // Path to the file where the Marionette port should be saved, in addition
-    // to the one saved in the profile. This path is only used when starting
-    // Marionette dynamically via startAtRuntime().
-    this.#portFilePath = null;
-
-    this.#browserStartupFinished = lazy.Deferred();
+    // Paths of the files the Marionette port was written to,
+    // which are removed again when the server stops.
+    this.#portFiles = [];
   }
 
   /**
@@ -319,18 +322,15 @@ class MarionetteParentProcess {
     Services.obs.notifyObservers(this, NOTIFY_LISTENING, true);
     lazy.logger.debug("Marionette is listening");
 
-    // Write Marionette port to MarionetteActivePort file within the profile.
-    this._activePortPath = PathUtils.join(
-      PathUtils.profileDir,
-      "MarionetteActivePort"
-    );
-
-    const data = `${this.server.port}`;
-    try {
-      await IOUtils.write(this._activePortPath, lazy.textEncoder.encode(data));
-    } catch (e) {
-      lazy.logger.warn(
-        `Failed to create ${this._activePortPath} (${e.message})`
+    const envPortFile = Services.env.get(ENV_PORT_FILE) || null;
+    if (envPortFile) {
+      // An existing file belongs to another instance which inherited the
+      // environment variable, and is left untouched.
+      await this.#writePortFile(envPortFile, { overwrite: false });
+    } else {
+      // Write Marionette port to MarionetteActivePort file within the profile.
+      await this.#writePortFile(
+        PathUtils.join(PathUtils.profileDir, "MarionetteActivePort")
       );
     }
   }
@@ -418,18 +418,8 @@ class MarionetteParentProcess {
       throw Error(`Unable to start Marionette: ${e}`);
     }
 
-    this.#portFilePath = portFilePath;
-    if (this.#portFilePath !== null) {
-      try {
-        await IOUtils.write(
-          this.#portFilePath,
-          lazy.textEncoder.encode(`${this.server.port}`)
-        );
-      } catch (e) {
-        lazy.logger.warn(
-          `Failed to create ${this.#portFilePath} (${e.message})`
-        );
-      }
+    if (portFilePath !== null) {
+      await this.#writePortFile(portFilePath);
     }
 
     return this.server.port;
@@ -459,25 +449,61 @@ class MarionetteParentProcess {
 
       Services.obs.notifyObservers(this, NOTIFY_LISTENING);
 
-      try {
-        await IOUtils.remove(this._activePortPath);
-      } catch (e) {
-        lazy.logger.warn(
-          `Failed to remove ${this._activePortPath} (${e.message})`
-        );
+      for (const path of this.#portFiles) {
+        await this.#removePortFile(path);
       }
-
-      if (this.#portFilePath !== null) {
-        try {
-          await IOUtils.remove(this.#portFilePath, { ignoreAbsent: true });
-        } catch (e) {
-          lazy.logger.warn(
-            `Failed to remove ${this.#portFilePath} (${e.message})`
-          );
-        }
-      }
+      this.#portFiles = [];
 
       lazy.logger.debug("Marionette stopped listening");
+    }
+  }
+
+  /**
+   * Remove a file written with `#writePortFile()`.
+   *
+   * @param {string} path
+   *     Path of the file to remove.
+   */
+  async #removePortFile(path) {
+    try {
+      await IOUtils.remove(path, { ignoreAbsent: true });
+    } catch (e) {
+      lazy.logger.warn(`Failed to remove ${path} (${e.message})`);
+    }
+  }
+
+  /**
+   * Write the port of the running server to a file, which is removed again
+   * when the server stops.
+   *
+   * @param {string} path
+   *     Path of the file to write.
+   * @param {object=} options
+   * @param {boolean=} options.overwrite
+   *     If false, an already existing file is left untouched, because it
+   *     belongs to another instance. Defaults to true.
+   */
+  async #writePortFile(path, options = {}) {
+    const { overwrite = true } = options;
+
+    try {
+      await IOUtils.write(
+        path,
+        lazy.textEncoder.encode(`${this.server.port}`),
+        { mode: overwrite ? "overwrite" : "create" }
+      );
+      this.#portFiles.push(path);
+    } catch (e) {
+      // The file belongs to another instance and is left untouched.
+      if (
+        !overwrite &&
+        DOMException.isInstance(e) &&
+        e.name === "NoModificationAllowedError"
+      ) {
+        return;
+      }
+
+      lazy.logger.warn(`Failed to create ${path} (${e.message})`);
     }
   }
 

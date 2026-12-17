@@ -98,9 +98,12 @@ class TestMarionette(MarionetteTestCase):
                 self.marionette.restart(in_app=in_app, clean=not in_app)
 
                 self.assertNotEqual(self.marionette.port, 0)
+                self.assertTrue(os.path.isfile(self.marionette.port_file))
                 self.assertEqual(
                     self.marionette.port,
-                    Marionette.read_active_port(self.marionette.profile_path),
+                    Marionette.read_active_port(
+                        self.marionette.profile_path, self.marionette.port_file
+                    ),
                 )
                 self.assertEqual(1, self.marionette.execute_script("return 1"))
         finally:

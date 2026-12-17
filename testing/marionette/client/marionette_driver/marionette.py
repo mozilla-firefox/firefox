@@ -654,6 +654,10 @@ class Marionette:
         return Timeouts(self)
 
     @property
+    def port_file(self):
+        return self.instance.port_file if self.instance else None
+
+    @property
     def profile_path(self):
         if self.instance:
             if self.instance.profile:
@@ -726,19 +730,30 @@ class Marionette:
             return port
 
     @staticmethod
-    def read_active_port(profile_path):
-        """Read the port from the ``MarionetteActivePort`` file of a profile.
+    def read_active_port(profile_path, port_file=None):
+        """Read the system allocated port written by the server.
 
-        Return None if the file doesn't exist yet or has no valid content.
+        The server writes to ``port_file`` if it was told to via the
+        environment, which is also valid after a restart into a different
+        profile. Otherwise the ``MarionetteActivePort`` file of the profile is
+        used.
+
+        Return None if no file exists yet or has no valid content.
         """
-        if not profile_path:
-            return None
+        paths = []
+        if port_file:
+            paths.append(port_file)
+        if profile_path:
+            paths.append(os.path.join(profile_path, "MarionetteActivePort"))
 
-        try:
-            with open(os.path.join(profile_path, "MarionetteActivePort")) as f:
-                return int(f.readline())
-        except (OSError, ValueError):
-            return None
+        for path in paths:
+            try:
+                with open(path) as f:
+                    return int(f.readline())
+            except (OSError, ValueError):
+                continue
+
+        return None
 
     def raise_for_port(self, timeout=None, check_process_status=True):
         """Raise socket.timeout if no connection can be established.
@@ -751,7 +766,7 @@ class Marionette:
         if timeout is None:
             timeout = self.startup_timeout
 
-        if self.requested_port == 0 and self.profile_path is None:
+        if self.requested_port == 0 and not (self.profile_path or self.port_file):
             raise ValueError(
                 "A profile path is required to read the system allocated port "
                 "if Marionette doesn't manage the instance"
@@ -771,7 +786,9 @@ class Marionette:
             if check_process_status and runner is not None and not runner.is_running():
                 break
 
-            port = self.requested_port or self.read_active_port(self.profile_path)
+            port = self.requested_port or self.read_active_port(
+                self.profile_path, self.port_file
+            )
 
             if port:
                 client = transport.TcpTransport(self.host, port, 0.5)
