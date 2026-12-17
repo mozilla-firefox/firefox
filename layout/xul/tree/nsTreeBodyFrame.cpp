@@ -294,6 +294,18 @@ void nsTreeBodyFrame::Init(nsIContent* aContent, nsContainerFrame* aParent,
   }
 }
 
+// FIXME(emilio): This is rather insane. The XULTreeElement already has a view
+// reference, we should just use that and not mess around with it from
+// nsTreeBodyFrame.
+static void ClearViewTreeReference(nsITreeView* aView) {
+  nsCOMPtr<nsITreeSelection> sel;
+  aView->GetSelection(getter_AddRefs(sel));
+  if (sel) {
+    sel->SetTree(nullptr);
+  }
+  aView->SetTree(nullptr);
+}
+
 void nsTreeBodyFrame::Destroy(DestroyContext& aContext) {
   if (mScrollbarActivity) {
     mScrollbarActivity->Destroy();
@@ -311,24 +323,15 @@ void nsTreeBodyFrame::Destroy(DestroyContext& aContext) {
     mColumns->SetTree(nullptr);
   }
 
-  RefPtr tree = mTree;
-
-  if (nsCOMPtr<nsITreeView> view = std::move(mView)) {
-    nsCOMPtr<nsITreeSelection> sel;
-    view->GetSelection(getter_AddRefs(sel));
-    if (sel) {
-      sel->SetTree(nullptr);
-    }
-    view->SetTree(nullptr);
-  }
-
-  // Make this call now because view->SetTree can run js which can undo this
-  // call.
-  if (tree) {
-    tree->BodyDestroyed(mTopRowIndex);
-  }
-  if (mTree && mTree != tree) {
+  if (mTree) {
     mTree->BodyDestroyed(mTopRowIndex);
+  }
+
+  // Clear the tree reference from our view.
+  if (mView) {
+    nsContentUtils::AddScriptRunner(NS_NewRunnableFunction(
+        "nsTreeBodyFrame::Destroy",
+        [view = nsCOMPtr{mView.forget()}] { ClearViewTreeReference(view); }));
   }
 
   SimpleXULLeafFrame::Destroy(aContext);
@@ -469,14 +472,7 @@ nsresult nsTreeBodyFrame::SetView(nsITreeView* aView) {
   nsCOMPtr<nsITreeView> oldView = std::move(mView);
   if (oldView) {
     AutoWeakFrame weakFrame(this);
-
-    nsCOMPtr<nsITreeSelection> sel;
-    oldView->GetSelection(getter_AddRefs(sel));
-    if (sel) {
-      sel->SetTree(nullptr);
-    }
-    oldView->SetTree(nullptr);
-
+    ClearViewTreeReference(oldView);
     NS_ENSURE_STATE(weakFrame.IsAlive());
 
     // Only reset the top row index and delete the columns if we had an old
