@@ -1089,8 +1089,6 @@ ${
    *
    * @param {SetURIOptions} [options]
    */
-  // TODO(bug 2105971): Reduce the complexity of setURI().
-  // eslint-disable-next-line complexity
   setURI({
     uri = null,
     dueToTabSwitch = false,
@@ -1152,73 +1150,12 @@ ${
       isSameDocument,
     });
 
-    let value = this.overrideValue;
-    let valid = false;
     let isReverting = !uri;
-
-    // If `value` is null or if it's an empty string and we're switching tabs
-    // set value to the browser's current URI. When a user empties the input,
-    // switches tabs, and switches back, we want the URI to become visible again
-    // so the user knows what URI they're viewing.
-    // An exception to this is made in case of an auth request from a different
-    // base domain. To avoid auth prompt spoofing we already display the url of
-    // the cross domain resource, although the page is not loaded yet.
-    // This url will be set/unset by PromptParent. See bug 791594 for reference.
-    if (value === null || (!value && dueToTabSwitch)) {
-      let pendingLoadURI = this.#isOpenedPageInBlankTargetLoading;
-      uri =
-        this.browserWindow.gBrowser.selectedBrowser.currentAuthPromptURI ||
-        uri ||
-        pendingLoadURI ||
-        this.browserWindow.gBrowser.currentURI;
-      let showingPendingLoad = uri == pendingLoadURI;
-      // Strip off usernames and passwords for the location bar
-      try {
-        uri = Services.io.createExposableURI(uri);
-      } catch (e) {}
-
-      let isInitialPageControlledByWebContent = false;
-
-      // Replace initial page URIs with an empty string
-      // only if there's no opener (bug 370555).
-      if (
-        this.browserWindow.isInitialPage(uri) &&
-        lazy.BrowserUIUtils.checkEmptyPageOrigin(
-          this.browserWindow.gBrowser.selectedBrowser,
-          uri
-        )
-      ) {
-        value = "";
-      } else {
-        isInitialPageControlledByWebContent = true;
-
-        // We should deal with losslessDecodeDisplaySpec throwing for exotic URIs
-        try {
-          value = losslessDecodeDisplaySpec(uri.displaySpec);
-        } catch (ex) {
-          value = "about:blank";
-        }
-      }
-      valid =
-        // If we update the URI while restoring a session, set the proxyState to
-        // invalid, because we don't have a valid security state to show via site
-        // identity yet. See Bug 1746383.
-        !dueToSessionRestore &&
-        // If we are showing the URI of a pending load, set proxystate to
-        // invalid because the site identity refers to the currently loaded site.
-        !showingPendingLoad &&
-        (!this.#canHandleAsBlankPage(uri.spec) ||
-          lazy.ExtensionUtils.isExtensionUrl(uri) ||
-          isInitialPageControlledByWebContent);
-    } else if (
-      this.browserWindow.isInitialPage(value) &&
-      lazy.BrowserUIUtils.checkEmptyPageOrigin(
-        this.browserWindow.gBrowser.selectedBrowser
-      )
-    ) {
-      value = "";
-      valid = true;
-    }
+    let { value, valid } = this.#getValueForLocationChange({
+      uri,
+      dueToTabSwitch,
+      dueToSessionRestore,
+    });
 
     const previousUntrimmedValue = this.untrimmedValue;
     // When calculating the selection indices we must take into account any
@@ -1284,6 +1221,100 @@ ${
           .isUnifiedSearchButtonAvailable
     );
 
+    this.#updateSearchModeForLocationChange(state, valid, dueToTabSwitch);
+
+    // Dispatch URIUpdate event to synchronize the tab status when switching.
+    let event = new CustomEvent("SetURI", { bubbles: true });
+    this.inputField.dispatchEvent(event);
+  }
+
+  /**
+   * Computes the value to display for a location change and whether it is the
+   * valid page address.
+   *
+   * @param {SetURIOptions} options
+   * @returns {{ value: string, valid: boolean }}
+   */
+  #getValueForLocationChange({ uri, dueToTabSwitch, dueToSessionRestore }) {
+    let value = this.overrideValue;
+    let valid = false;
+
+    // If `value` is null or if it's an empty string and we're switching tabs
+    // set value to the browser's current URI. When a user empties the input,
+    // switches tabs, and switches back, we want the URI to become visible again
+    // so the user knows what URI they're viewing.
+    // An exception to this is made in case of an auth request from a different
+    // base domain. To avoid auth prompt spoofing we already display the url of
+    // the cross domain resource, although the page is not loaded yet.
+    // This url will be set/unset by PromptParent. See bug 791594 for reference.
+    if (value === null || (!value && dueToTabSwitch)) {
+      let pendingLoadURI = this.#isOpenedPageInBlankTargetLoading;
+      uri =
+        this.browserWindow.gBrowser.selectedBrowser.currentAuthPromptURI ||
+        uri ||
+        pendingLoadURI ||
+        this.browserWindow.gBrowser.currentURI;
+      let showingPendingLoad = uri == pendingLoadURI;
+      // Strip off usernames and passwords for the location bar
+      try {
+        uri = Services.io.createExposableURI(uri);
+      } catch (e) {}
+
+      let isInitialPageControlledByWebContent = false;
+
+      // Replace initial page URIs with an empty string
+      // only if there's no opener (bug 370555).
+      if (
+        this.browserWindow.isInitialPage(uri) &&
+        lazy.BrowserUIUtils.checkEmptyPageOrigin(
+          this.browserWindow.gBrowser.selectedBrowser,
+          uri
+        )
+      ) {
+        value = "";
+      } else {
+        isInitialPageControlledByWebContent = true;
+
+        // We should deal with losslessDecodeDisplaySpec throwing for exotic URIs
+        try {
+          value = losslessDecodeDisplaySpec(uri.displaySpec);
+        } catch (ex) {
+          value = "about:blank";
+        }
+      }
+      valid =
+        // If we update the URI while restoring a session, set the proxyState to
+        // invalid, because we don't have a valid security state to show via site
+        // identity yet. See Bug 1746383.
+        !dueToSessionRestore &&
+        // If we are showing the URI of a pending load, set proxystate to
+        // invalid because the site identity refers to the currently loaded site.
+        !showingPendingLoad &&
+        (!this.#canHandleAsBlankPage(uri.spec) ||
+          lazy.ExtensionUtils.isExtensionUrl(uri) ||
+          isInitialPageControlledByWebContent);
+    } else if (
+      this.browserWindow.isInitialPage(value) &&
+      lazy.BrowserUIUtils.checkEmptyPageOrigin(
+        this.browserWindow.gBrowser.selectedBrowser
+      )
+    ) {
+      value = "";
+      valid = true;
+    }
+    return { value, valid };
+  }
+
+  /**
+   * Updates search mode for a location change, after the page proxy state.
+   *
+   * @param {object} state
+   *   The browser state of the selected browser.
+   * @param {boolean} valid
+   *   Whether the value is the valid page address.
+   * @param {boolean} dueToTabSwitch
+   */
+  #updateSearchModeForLocationChange(state, valid, dueToTabSwitch) {
     if (
       state.persist?.shouldPersist &&
       !lazy.UrlbarSearchTermsPersistence.searchModeMatchesState(
@@ -1307,14 +1338,9 @@ ${
       // If we're switching tabs, restore the tab's search mode.
       this.restoreSearchModeState();
     } else if (valid) {
-      // If the URI is valid, exit search mode.  This must happen
-      // after setting proxystate above because search mode depends on it.
+      // If the URI is valid, exit search mode.
       this.searchMode = null;
     }
-
-    // Dispatch URIUpdate event to synchronize the tab status when switching.
-    let event = new CustomEvent("SetURI", { bubbles: true });
-    this.inputField.dispatchEvent(event);
   }
 
   /**
