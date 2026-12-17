@@ -2221,8 +2221,7 @@ void Assembler::WritePoolHeader(uint8_t* start, Pool* p, bool isNatural) {
   *(PoolHeader*)start = header;
 }
 
-// The size of an arbitrary 32-bit call in the instruction stream. On ARM this
-// sequence is |pc = ldr pc - 4; imm32| given that we never reach the imm32.
+// The size of a near call, a single |bl| instruction.
 uint32_t Assembler::PatchWrite_NearCallSize() { return sizeof(uint32_t); }
 
 void Assembler::PatchWrite_NearCall(CodeLocationLabel start,
