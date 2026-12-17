@@ -167,18 +167,46 @@ export class FormAutofillPreferences {
               : "payment-moz-box-item-security-code-only-3";
           }
 
+          const cardNumber = record["cc-number"].replace(
+            /^(\*+)(\d+)$/,
+            "$1 $2"
+          );
+          const securityCode = hasSecurityCode
+            ? lazy.CreditCard.formatSecurityCodeName(record)
+            : "";
+          let l10nArgs = { cardNumber, expDate, securityCode };
+
+          const label = FormAutofill.isCreditCardLabelAvailable
+            ? record["cc-label"]
+            : "";
+          if (label) {
+            l10nId = hasSecurityCode
+              ? "payment-moz-box-item-with-label-saved"
+              : "payment-moz-box-item-with-label";
+            const networkL10nId = lazy.CreditCard.getNetworkL10nId(
+              record["cc-type"]
+            );
+            const network = networkL10nId
+              ? lazy.l10n.formatValueSync(networkL10nId)
+              : "";
+            // Joined here rather than in Fluent: the parts are numerals and
+            // Latin letters, which no locale reorders or separates differently.
+            const cardDetails = [
+              [network, cardNumber].filter(Boolean).join(" "),
+              expDate,
+              securityCode,
+            ]
+              .filter(Boolean)
+              .join(" | ");
+            l10nArgs = { label, cardDetails };
+          }
+
           const config = {
             id: "payment-item",
             control: "moz-box-item",
             l10nId,
             iconSrc: "chrome://browser/skin/payment-methods-16.svg",
-            l10nArgs: {
-              cardNumber: record["cc-number"].replace(/^(\*+)(\d+)$/, "$1 $2"),
-              expDate,
-              securityCode: hasSecurityCode
-                ? lazy.CreditCard.formatSecurityCodeName(record)
-                : "",
-            },
+            l10nArgs,
             options: [
               {
                 control: "moz-button",
@@ -204,6 +232,11 @@ export class FormAutofillPreferences {
               },
             ],
           };
+          if (FormAutofill.isCreditCardLabelAvailable) {
+            config.iconSrc = lazy.CreditCard.getCreditCardLogo(
+              record["cc-type"]
+            );
+          }
 
           return config;
         });
