@@ -339,6 +339,8 @@ let JSWINDOWACTORS = {
         "SmartWindowTasks:RequestPauseMonitor": { wantUntrusted: true },
         "SmartWindowTasks:RequestConstants": { wantUntrusted: true },
         "SmartWindowTasks:RequestOpenUrl": { wantUntrusted: true },
+        "SmartWindowTasks:RequestListResearch": { wantUntrusted: true },
+        "SmartWindowTasks:RequestOpenResearchReport": { wantUntrusted: true },
       },
     },
     allFrames: true,

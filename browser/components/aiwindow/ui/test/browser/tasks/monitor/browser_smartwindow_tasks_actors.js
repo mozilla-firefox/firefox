@@ -3,6 +3,40 @@
 
 "use strict";
 
+const { ResearchAgent } = ChromeUtils.importESModule(
+  "moz-src:///browser/components/aiwindow/models/agents/ResearchAgent.sys.mjs"
+);
+const { AITab } = ChromeUtils.importESModule(
+  "moz-src:///browser/components/aiwindow/models/aitab/AITab.sys.mjs"
+);
+
+const READY_REPORT = {
+  id: "report-ready",
+  reportId: "report-ready",
+  topic: "compare cat food",
+  reportTitle: "Comparing Cat Food Options",
+  status: "ready",
+  startedAt: 1000,
+  finishedAt: 2000,
+  pagesRead: 9,
+  slug: "comparing-cat-food-options",
+  convId: "conv-1",
+  sources: [{ id: "tab_1", url: "https://example.com/" }],
+};
+const RUNNING_REPORT = {
+  id: "report-running",
+  reportId: "report-running",
+  topic: "what are rugrats?",
+  reportTitle: "",
+  status: "running",
+  startedAt: 3000,
+  finishedAt: null,
+  pagesRead: 1,
+  slug: "",
+  convId: "",
+  sources: [],
+};
+
 describe("the Smart Window tasks page", () => {
   describe("with Smart Window enabled", () => {
     describe("open in a tab", () => {
@@ -411,6 +445,138 @@ describe("the Smart Window tasks page", () => {
           WATCH_URL,
           "The watched page opens in a new tab"
         );
+      });
+
+      describe("with research reports", () => {
+        const sandbox = useSandbox();
+
+        beforeEach(() => {
+          const reports = [RUNNING_REPORT, READY_REPORT];
+          sandbox.stub(ResearchAgent, "listReports").returns(reports);
+          sandbox
+            .stub(ResearchAgent, "getReport")
+            .callsFake(id => reports.find(r => r.reportId === id) ?? null);
+        });
+
+        /**
+         * Sends a message to the parent actor from the tasks page.
+         *
+         * @param {string} name - Message name
+         * @param {object} [data]
+         * @returns {Promise<object>} The parent's reply
+         */
+        function queryTasksActor(name, data = {}) {
+          return SpecialPowers.spawn(
+            tab.linkedBrowser,
+            [name, data],
+            async (messageName, messageData) => {
+              const actor =
+                content.windowGlobalChild.getActor("SmartWindowTasks");
+              return actor.sendQuery(messageName, messageData);
+            }
+          );
+        }
+
+        it("should list research reports with only what the page shows", async () => {
+          const result = await queryTasksActor("SmartWindowTasks:ListResearch");
+
+          Assert.ok(result.success, "Research reports are listed");
+          Assert.deepEqual(
+            result.reports,
+            [
+              {
+                id: "report-running",
+                title: "what are rugrats?",
+                status: "running",
+                startedAt: 3000,
+                finishedAt: null,
+                pagesRead: 1,
+                hasReport: false,
+              },
+              {
+                id: "report-ready",
+                title: "Comparing Cat Food Options",
+                status: "ready",
+                startedAt: 1000,
+                finishedAt: 2000,
+                pagesRead: 9,
+                hasReport: true,
+              },
+            ],
+            "Each report is listed in order with its title, status, dates and pages read, and nothing else"
+          );
+        });
+
+        it("should open a finished report in a new tab", async () => {
+          const reportUrl = AITab.buildViewerURL(READY_REPORT.slug);
+          const newTabPromise = BrowserTestUtils.waitForNewTab(
+            gBrowser,
+            reportUrl
+          );
+
+          await SpecialPowers.spawn(tab.linkedBrowser, [], async () => {
+            await content.customElements.whenDefined("ai-tasks");
+            content.document.querySelector("ai-tasks").dispatchEvent(
+              new content.CustomEvent(
+                "SmartWindowTasks:RequestOpenResearchReport",
+                {
+                  bubbles: true,
+                  detail: { reportId: "report-ready" },
+                }
+              )
+            );
+          });
+
+          const openedTab = useTabs().track(await newTabPromise);
+          Assert.equal(
+            openedTab.linkedBrowser.currentURI.spec,
+            reportUrl,
+            "The report's smart page opens in a new tab"
+          );
+        });
+
+        it("should refuse to open a report that isn't finished or doesn't exist", async () => {
+          const tabCount = gBrowser.tabs.length;
+
+          for (const reportId of ["report-running", "report-missing"]) {
+            const result = await queryTasksActor(
+              "SmartWindowTasks:OpenResearchReport",
+              { reportId }
+            );
+            Assert.ok(!result.success, `"${reportId}" isn't opened`);
+          }
+          Assert.equal(gBrowser.tabs.length, tabCount, "No tab is opened");
+        });
+
+        describe("with research enabled", () => {
+          usePrefs([["browser.smartwindow.research.enabled", true]]);
+
+          it("should say research is enabled", async () => {
+            const { constants } = await queryTasksActor(
+              "SmartWindowTasks:GetConstants"
+            );
+            Assert.strictEqual(
+              constants.researchEnabled,
+              true,
+              "The page is told research is enabled"
+            );
+          });
+        });
+
+        describe("with research disabled", () => {
+          usePrefs([["browser.smartwindow.research.enabled", false]]);
+
+          it("should say research is disabled", async () => {
+            const { constants } = await queryTasksActor(
+              "SmartWindowTasks:GetConstants"
+            );
+            Assert.strictEqual(
+              constants.researchEnabled,
+              false,
+              "The page is told research is disabled"
+            );
+          });
+        });
       });
     });
 
