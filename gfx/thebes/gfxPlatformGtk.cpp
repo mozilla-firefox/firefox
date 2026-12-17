@@ -93,24 +93,10 @@ gfxPlatformGtk::gfxPlatformGtk() {
   }
 
   mIsX11Display = gfxPlatform::IsHeadless() ? false : GdkIsX11Display();
-  if (XRE_IsParentProcess()) {
-    InitDmabufConfig();
-    if (gfxConfig::IsEnabled(Feature::DMABUF)) {
-      gfxVars::SetUseDMABuf(true);
-    }
-  }
-
-  InitBackendPrefs(GetBackendPrefs());
 
   gPlatformFTLibrary = Factory::NewFTLibrary();
   MOZ_RELEASE_ASSERT(gPlatformFTLibrary);
   Factory::SetFTLibrary(gPlatformFTLibrary);
-
-  // Bug 1714483: Force disable FXAA Antialiasing on NV drivers. This is a
-  // temporary workaround for a driver bug.
-  PR_SetEnv("__GL_ALLOW_FXAA_USAGE=0");
-
-  InitMesaThreading();
 }
 
 gfxPlatformGtk::~gfxPlatformGtk() {
@@ -119,6 +105,19 @@ gfxPlatformGtk::~gfxPlatformGtk() {
 }
 
 void gfxPlatformGtk::InitAcceleration() {
+  if (XRE_IsParentProcess()) {
+    InitDmabufConfig();
+    if (gfxConfig::IsEnabled(Feature::DMABUF)) {
+      gfxVars::SetUseDMABuf(true);
+    }
+  }
+
+  // Bug 1714483: Force disable FXAA Antialiasing on NV drivers. This is a
+  // temporary workaround for a driver bug.
+  PR_SetEnv("__GL_ALLOW_FXAA_USAGE=0");
+
+  InitMesaThreading();
+
   gfxPlatform::InitAcceleration();
 
   if (XRE_IsContentProcess()) {
