@@ -1332,6 +1332,7 @@ export class IPProtectionPanel {
       BANDWIDTH_WARNING_DISMISSED_PREF,
       this.handlePrefChange
     );
+    Services.prefs.addObserver(AUTOSTART_PREF, this.handlePrefChange);
   }
 
   #removePrefObserver() {
@@ -1344,6 +1345,7 @@ export class IPProtectionPanel {
       BANDWIDTH_WARNING_DISMISSED_PREF,
       this.handlePrefChange
     );
+    Services.prefs.removeObserver(AUTOSTART_PREF, this.handlePrefChange);
   }
 
   #handlePrefChange(_subject, _topic, data) {
@@ -1358,6 +1360,9 @@ export class IPProtectionPanel {
         if (!this.#shouldShowBandwidthWarning()) {
           this.setState({ bandwidthWarning: false });
         }
+        return;
+      case AUTOSTART_PREF:
+        this.setState({ autoStartPrompt: this.#getAutoStartPrompt() });
         return;
       case UPGRADE_NOT_AVAILABLE_PREF:
         this.setState({
@@ -1453,7 +1458,9 @@ export class IPProtectionPanel {
   /**
    * Which version of the auto-start prompt to show. The prompt keeps showing
    * until the user dismisses it, and is never offered to users who already
-   * turned on auto-start themselves.
+   * turned on auto-start themselves. The prompt is recorded as dismissed once
+   * auto-start is turned on outside the prompt, or turned off after the user
+   * accepted it.
    *
    * @returns {"promo"|"success"|null}
    */
@@ -1464,10 +1471,16 @@ export class IPProtectionPanel {
     ) {
       return null;
     }
-    if (Services.prefs.getBoolPref(AUTOSTART_PROMPT_ACCEPTED_PREF, false)) {
+    let autoStartEnabled = Services.prefs.getBoolPref(AUTOSTART_PREF, true);
+    let accepted = Services.prefs.getBoolPref(
+      AUTOSTART_PROMPT_ACCEPTED_PREF,
+      false
+    );
+    if (accepted && autoStartEnabled) {
       return "success";
     }
-    if (Services.prefs.getBoolPref(AUTOSTART_PREF, true)) {
+    if (accepted || autoStartEnabled) {
+      Services.prefs.setBoolPref(AUTOSTART_PROMPT_DISMISSED_PREF, true);
       return null;
     }
     return "promo";
@@ -1614,8 +1627,8 @@ export class IPProtectionPanel {
     } else if (event.type == "IPProtection:DismissSiteInclusionPrompt") {
       this.setState({ showSiteInclusionPrompt: false });
     } else if (event.type == "IPProtection:EnableAutoStart") {
-      Services.prefs.setBoolPref(AUTOSTART_PREF, true);
       Services.prefs.setBoolPref(AUTOSTART_PROMPT_ACCEPTED_PREF, true);
+      Services.prefs.setBoolPref(AUTOSTART_PREF, true);
       this.setState({ autoStartPrompt: "success" });
     } else if (event.type == "IPProtection:DismissAutoStartPrompt") {
       Services.prefs.setBoolPref(AUTOSTART_PROMPT_DISMISSED_PREF, true);

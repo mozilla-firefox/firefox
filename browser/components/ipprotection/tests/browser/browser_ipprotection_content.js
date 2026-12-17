@@ -666,3 +666,220 @@ add_task(async function test_auto_start_prompt_not_shown() {
   await SpecialPowers.popPrefEnv();
   await SpecialPowers.popPrefEnv();
 });
+
+/**
+ * Tests that after accepting the auto-start prompt, the success message is
+ * hidden on the next render once auto-start is turned back off.
+ */
+add_task(async function test_auto_start_success_hidden_when_disabled() {
+  await SpecialPowers.pushPrefEnv({
+    set: [
+      ["browser.ipProtection.features.autoStart", true],
+      ["browser.ipProtection.autoStartEnabled", false],
+      ["browser.ipProtection.autoStartPromptAccepted", false],
+      ["browser.ipProtection.autoStartPromptDismissed", false],
+    ],
+  });
+
+  let content = await openPanel({ isProtectionEnabled: false, error: "" });
+  await BrowserTestUtils.waitForMutationCondition(
+    content.shadowRoot,
+    { childList: true, subtree: true },
+    () => content.autoStartPromptEl
+  );
+  Assert.ok(content.autoStartPromptEl, "Prompt should be shown initially");
+
+  let enabled = BrowserTestUtils.waitForEvent(
+    document,
+    "IPProtection:EnableAutoStart"
+  );
+  content.autoStartPromptButtonEl.click();
+  await enabled;
+  await content.updateComplete;
+
+  Assert.ok(
+    Services.prefs.getBoolPref("browser.ipProtection.autoStartEnabled"),
+    "Auto-start should be turned on"
+  );
+  Assert.equal(
+    content.autoStartPromptEl.getAttribute("data-l10n-id"),
+    "ip-protection-auto-on-promo-success",
+    "Prompt should switch to the success message"
+  );
+
+  await SpecialPowers.pushPrefEnv({
+    set: [["browser.ipProtection.autoStartEnabled", false]],
+  });
+  await content.updateComplete;
+
+  Assert.equal(
+    content.state.autoStartPrompt,
+    null,
+    "Panel state should clear the auto-start prompt"
+  );
+  Assert.ok(
+    !content.autoStartPromptEl,
+    "Success message should not be rendered once the enabled pref is off"
+  );
+  Assert.ok(
+    Services.prefs.getBoolPref("browser.ipProtection.autoStartPromptDismissed"),
+    "Prompt should be recorded as dismissed"
+  );
+
+  await closePanel();
+  await SpecialPowers.popPrefEnv();
+  await SpecialPowers.popPrefEnv();
+});
+
+/**
+ * Tests that the success message is not shown, and the prompt is recorded as
+ * dismissed, when auto-start was turned off before the panel was opened.
+ */
+add_task(async function test_auto_start_success_hidden_on_open() {
+  await SpecialPowers.pushPrefEnv({
+    set: [
+      ["browser.ipProtection.features.autoStart", true],
+      ["browser.ipProtection.autoStartEnabled", false],
+      ["browser.ipProtection.autoStartPromptAccepted", true],
+      ["browser.ipProtection.autoStartPromptDismissed", false],
+    ],
+  });
+
+  let content = await openPanel({ isProtectionEnabled: false, error: "" });
+  await content.updateComplete;
+
+  Assert.equal(
+    content.state.autoStartPrompt,
+    null,
+    "Panel state should not include the auto-start prompt"
+  );
+  Assert.ok(
+    !content.autoStartPromptEl,
+    "Success message should not be rendered when auto-start is off"
+  );
+  Assert.ok(
+    Services.prefs.getBoolPref("browser.ipProtection.autoStartPromptDismissed"),
+    "Prompt should be recorded as dismissed"
+  );
+
+  await closePanel();
+  await SpecialPowers.popPrefEnv();
+});
+
+/**
+ * Tests that accepting the auto-start prompt in one window doesn't record it as
+ * dismissed through another window's panel that still holds the promo state.
+ */
+add_task(async function test_auto_start_accept_with_other_window() {
+  await SpecialPowers.pushPrefEnv({
+    set: [
+      ["browser.ipProtection.features.autoStart", true],
+      ["browser.ipProtection.autoStartEnabled", false],
+      ["browser.ipProtection.autoStartPromptAccepted", false],
+      ["browser.ipProtection.autoStartPromptDismissed", false],
+    ],
+  });
+
+  let otherWin = await BrowserTestUtils.openNewBrowserWindow();
+  let otherContent = await openPanel(
+    { isProtectionEnabled: false, error: "" },
+    otherWin
+  );
+  await BrowserTestUtils.waitForMutationCondition(
+    otherContent.shadowRoot,
+    { childList: true, subtree: true },
+    () => otherContent.autoStartPromptEl
+  );
+  await closePanel(otherWin, false);
+
+  let content = await openPanel({ isProtectionEnabled: false, error: "" });
+  await BrowserTestUtils.waitForMutationCondition(
+    content.shadowRoot,
+    { childList: true, subtree: true },
+    () => content.autoStartPromptEl
+  );
+  let enabled = BrowserTestUtils.waitForEvent(
+    document,
+    "IPProtection:EnableAutoStart"
+  );
+  content.autoStartPromptButtonEl.click();
+  await enabled;
+  await content.updateComplete;
+
+  Assert.ok(
+    !Services.prefs.getBoolPref(
+      "browser.ipProtection.autoStartPromptDismissed"
+    ),
+    "Prompt should not be recorded as dismissed after accepting it"
+  );
+  await closePanel();
+
+  otherContent = await openPanel(
+    { isProtectionEnabled: false, error: "" },
+    otherWin
+  );
+  await BrowserTestUtils.waitForMutationCondition(
+    otherContent.shadowRoot,
+    { childList: true, subtree: true },
+    () => otherContent.autoStartPromptEl
+  );
+  Assert.equal(
+    otherContent.autoStartPromptEl.getAttribute("data-l10n-id"),
+    "ip-protection-auto-on-promo-success",
+    "Other window should show the success message"
+  );
+
+  await closePanel(otherWin);
+  await BrowserTestUtils.closeWindow(otherWin);
+  await SpecialPowers.popPrefEnv();
+});
+
+/**
+ * Tests that the promo doesn't come back after the user turns auto-start on
+ * outside the prompt and then turns it back off.
+ */
+add_task(async function test_auto_start_promo_hidden_after_toggling() {
+  await SpecialPowers.pushPrefEnv({
+    set: [
+      ["browser.ipProtection.features.autoStart", true],
+      ["browser.ipProtection.autoStartEnabled", false],
+      ["browser.ipProtection.autoStartPromptAccepted", false],
+      ["browser.ipProtection.autoStartPromptDismissed", false],
+    ],
+  });
+
+  let content = await openPanel({ isProtectionEnabled: false, error: "" });
+  await BrowserTestUtils.waitForMutationCondition(
+    content.shadowRoot,
+    { childList: true, subtree: true },
+    () => content.autoStartPromptEl
+  );
+  Assert.ok(content.autoStartPromptEl, "Promo should be shown initially");
+
+  await SpecialPowers.pushPrefEnv({
+    set: [["browser.ipProtection.autoStartEnabled", true]],
+  });
+  await content.updateComplete;
+  Assert.ok(
+    !content.autoStartPromptEl,
+    "Promo should be hidden once auto-start is turned on"
+  );
+  Assert.ok(
+    Services.prefs.getBoolPref("browser.ipProtection.autoStartPromptDismissed"),
+    "Prompt should be recorded as dismissed"
+  );
+
+  await SpecialPowers.pushPrefEnv({
+    set: [["browser.ipProtection.autoStartEnabled", false]],
+  });
+  await content.updateComplete;
+  Assert.ok(
+    !content.autoStartPromptEl,
+    "Promo should not come back once auto-start is turned off again"
+  );
+
+  await closePanel();
+  await SpecialPowers.popPrefEnv();
+  await SpecialPowers.popPrefEnv();
+  await SpecialPowers.popPrefEnv();
+});
