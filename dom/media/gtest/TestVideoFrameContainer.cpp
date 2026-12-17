@@ -35,10 +35,13 @@ TEST(TestVideoFrameContainer, UpdatePrincipalHandleForFrameID)
   }
 
   auto image = container->GetImageContainer()->CreatePlanarYCbCrImage();
+  const ImageContainer::ProducerID producerID =
+      ImageContainer::AllocateProducerID();
   AutoTArray<ImageContainer::NonOwningImage, 2> images;
   images.AppendElements(2);
   TimeStamp timeStamp = TimeStamp::Now();
   for (auto& imageRef : images) {
+    imageRef.mProducerID = producerID;
     imageRef.mFrameID = container->NewFrameID();
     imageRef.mImage = image;
     imageRef.mTimeStamp = timeStamp;
@@ -48,9 +51,10 @@ TEST(TestVideoFrameContainer, UpdatePrincipalHandleForFrameID)
   container->SetCurrentFrames(intrinsicSize, images);
 
   ImageContainer::FrameID id2 = container->NewFrameID();
-  container->UpdatePrincipalHandleForFrameID(principal, id2);
+  container->UpdatePrincipalHandleForFrameID({principal, producerID, id2});
   images.RemoveElementAt(0);
   auto image2 = images.AppendElement();
+  image2->mProducerID = producerID;
   image2->mFrameID = id2;
   image2->mImage = image;
   image2->mTimeStamp = timeStamp;
