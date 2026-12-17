@@ -583,9 +583,14 @@ bool wr_moz2d_render_cb(const mozilla::wr::ByteSlice blob,
   }
 #endif
 
+  mozilla::Maybe<mozilla::gfx::SurfaceFormat> format =
+      mozilla::wr::ImageFormatToSurfaceFormat(aFormat);
+  if (!format) {
+    return false;
+  }
+
   return mozilla::wr::Moz2DRenderCallback(
-      mozilla::wr::ByteSliceToRange(blob), aIdNamespace,
-      mozilla::wr::ImageFormatToSurfaceFormat(aFormat), aVisibleRect,
+      mozilla::wr::ByteSliceToRange(blob), aIdNamespace, *format, aVisibleRect,
       aRenderRect, aTileSize, aTileOffset, aDirtyRect,
       mozilla::wr::MutByteSliceToRange(output));
 }
