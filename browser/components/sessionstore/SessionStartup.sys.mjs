@@ -15,7 +15,9 @@
  * The CrashMonitor is used to check if the final session state was successfully
  * written at shutdown of the last session. If we did not reach
  * 'sessionstore-final-state-write-complete', then it's assumed that the browser
- * has previously crashed and we should restore the session.
+ * has previously crashed and we should restore the session. A run can keep the
+ * previous run's checkpoints instead of writing its own, see
+ * CrashMonitor.keepPreviousCheckpoints.
  *
  * Forced Restarts
  * In the event that a restart is required due to application update or extension

@@ -294,7 +294,9 @@ Persisting to disk:
   - `null`
   - The last write of the session finished. `CrashMonitor` records it as a
     checkpoint, and a missing checkpoint is how the next startup learns that
-    the previous one crashed.
+    the previous one crashed. A run that keeps the previous run's checkpoints
+    (`CrashMonitor.keepPreviousCheckpoints`) leaves them in place, so a
+    missing checkpoint still refers to the last run that wrote its own.
 ```
 
 Internal and test-only, listed so they are recognizable rather than to be

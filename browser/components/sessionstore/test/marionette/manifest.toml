@@ -47,6 +47,15 @@ skip-if = [
   "tsan", # Bug 2088258 - front-end coverage only
 ]
 
+["test_receive_push_messages_session.py"]
+run-if = [
+  "os == 'win'",
+]
+skip-if = [
+  "asan", # Bug 2088258 - front-end coverage only
+  "tsan", # Bug 2088258 - front-end coverage only
+]
+
 ["test_restore_aiwindow.py"]
 skip-if = [
   "asan", # Bug 2088258 - front-end coverage only

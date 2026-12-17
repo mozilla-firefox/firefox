@@ -21,6 +21,8 @@ ChromeUtils.defineESModuleGetters(lazy, {
   BrowserWindowTracker: "resource:///modules/BrowserWindowTracker.sys.mjs",
   ContentBlockingPrefs:
     "moz-src:///browser/components/protections/ContentBlockingPrefs.sys.mjs",
+  CrashMonitor:
+    "moz-src:///toolkit/components/crashmonitor/CrashMonitor.sys.mjs",
   DAPIncrementality: "resource://gre/modules/DAPIncrementality.sys.mjs",
   DAPTelemetrySender: "resource://gre/modules/DAPTelemetrySender.sys.mjs",
   DAPVisitCounter: "resource://gre/modules/DAPVisitCounter.sys.mjs",
@@ -136,6 +138,9 @@ ChromeUtils.defineLazyGetter(lazy, "gBrowserBundle", function () {
 const LATE_TASKS_IDLE_TIME_SEC = 20;
 // Time after we stop tracking startup crashes.
 const STARTUP_CRASHES_END_DELAY_MS = 30 * 1000;
+const RECEIVE_PUSH_MESSAGES_ARGUMENT = "receive-push-messages";
+// The CrashMonitor mark of a --receive-push-messages run that opens no window.
+export const RECEIVE_PUSH_MESSAGES_MARK = "receive-push-messages";
 
 /*
  * OS X has the concept of zero-window sessions and therefore ignores the
@@ -153,6 +158,9 @@ BrowserInitState.isLaunchOnLogin = false;
 // Whether this launch was initiated by a taskbar tab shortcut. A launch from
 // a taskbar tab shortcut will contain the "taskbar-tab" flag.
 BrowserInitState.isTaskbarTab = false;
+
+// Whether this launch was started with the "receive-push-messages" argument
+BrowserInitState.isReceivePushMessages = false;
 
 export function BrowserGlue() {
   XPCOMUtils.defineLazyServiceGetter(
@@ -336,8 +344,19 @@ BrowserGlue.prototype = {
           "os-autostart",
           false
         );
+        BrowserInitState.isReceivePushMessages =
+          subject.findFlag(RECEIVE_PUSH_MESSAGES_ARGUMENT, false) != -1;
         break;
       }
+      case "command-line-startup":
+        Services.obs.removeObserver(this, "command-line-startup");
+        if (BrowserInitState.isReceivePushMessages) {
+          lazy.CrashMonitor.keepPreviousCheckpoints({
+            mark: RECEIVE_PUSH_MESSAGES_MARK,
+            until: "browser-window-before-show",
+          });
+        }
+        break;
     }
   },
 
@@ -347,6 +366,7 @@ BrowserGlue.prototype = {
     [
       "notifications-open-settings",
       "notifications-disable-when-closed",
+      "command-line-startup",
       "final-ui-startup",
       "browser-delayed-startup-finished",
       "sessionstore-windows-restored",
@@ -551,7 +571,7 @@ BrowserGlue.prototype = {
       }
 
       // Don't display the blank window with the --receive-push-messages argument
-      if (cmdLine.findFlag("receive-push-messages", false) != -1) {
+      if (cmdLine.findFlag(RECEIVE_PUSH_MESSAGES_ARGUMENT, false) != -1) {
         return false;
       }
 
