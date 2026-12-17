@@ -4111,6 +4111,10 @@ nsresult nsDocShell::ReloadNavigable(
     }
   }
 
+  // Cancel form navigations. This isn't specified, but it matches Chrome's
+  // behavior. See related issue https://github.com/whatwg/html/issues/11562
+  CancelPlannedFormNavigation();
+
   // The following steps are implemented by the remainder of ReloadNavigable.
 
   // Send notifications to the HistoryListener if any, about the impending
@@ -4413,10 +4417,12 @@ nsresult nsDocShell::StopInternal(
       // XXX Consider using a flag on LoadGroup instead of CanceledReason
       mLoadGroup->SetCanceledReason("navigation"_ns);
     }
-    // Cancel <form> planned navigations.
-    // Not currently in the spec, but it follows other browsers' behaviour:
-    // https://github.com/whatwg/html/issues/12609
-    CancelPlannedFormNavigation();
+    if (aUnsetOngoingNavigation == UnsetOngoingNavigation::Yes) {
+      // Cancel <form> planned navigations.
+      // Not currently in the spec, but it follows other browsers' behaviour:
+      // https://github.com/whatwg/html/issues/11562
+      CancelPlannedFormNavigation();
+    }
     Stop();
 
     // Clear out mChannelToDisconnectOnPageHide. This page won't go in the
@@ -9145,6 +9151,13 @@ nsresult nsDocShell::InternalLoad(nsDocShellLoadState* aLoadState,
                         UnsetOngoingNavigation::No);
     }
 
+    // Cancel form navigations. This isn't specified, but it matches Chrome's
+    // behavior. See related issue https://github.com/whatwg/html/issues/11562
+    // For reloads, we do this in ReloadNavigable rather than here, since
+    // reload queues a task to call InternalLoad().
+    if (!(aLoadState->LoadType() & LOAD_CMD_RELOAD)) {
+      CancelPlannedFormNavigation();
+    }
     if (NS_FAILED(rv)) {
       return rv;
     }
