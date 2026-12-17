@@ -280,12 +280,16 @@ internal class ReleaseMetricController(
             Component.FEATURE_PROMPTS to CreditCardAutofillDialogFacts.Items.AUTOFILL_CREDIT_CARD_SAVE_PROMPT_EDITED ->
                 CreditCards.savePromptEdited.record(
                     CreditCards.SavePromptEditedExtra(
-                        cardNumber = metadata?.get(CreditCardAutofillDialogFacts.EditedField.CARD_NUMBER) as? Boolean,
-                        nameOnCard = metadata?.get(CreditCardAutofillDialogFacts.EditedField.NAME_ON_CARD) as? Boolean,
-                        expiryMonth = metadata?.get(CreditCardAutofillDialogFacts.EditedField.EXPIRY_MONTH) as? Boolean,
-                        expiryYear = metadata?.get(CreditCardAutofillDialogFacts.EditedField.EXPIRY_YEAR) as? Boolean,
+                        cardNumber =
+                            metadata?.get(CreditCardAutofillDialogFacts.EditedField.CARD_NUMBER.value) as? Boolean,
+                        nameOnCard =
+                            metadata?.get(CreditCardAutofillDialogFacts.EditedField.NAME_ON_CARD.value) as? Boolean,
+                        expiryMonth =
+                            metadata?.get(CreditCardAutofillDialogFacts.EditedField.EXPIRY_MONTH.value) as? Boolean,
+                        expiryYear =
+                            metadata?.get(CreditCardAutofillDialogFacts.EditedField.EXPIRY_YEAR.value) as? Boolean,
                         securityCode =
-                            metadata?.get(CreditCardAutofillDialogFacts.EditedField.SECURITY_CODE) as? Boolean,
+                            metadata?.get(CreditCardAutofillDialogFacts.EditedField.SECURITY_CODE.value) as? Boolean,
                         cardStatus = metadata?.get(CreditCardAutofillDialogFacts.MetadataKeys.CARD_STATUS) as? String,
                     )
                 )

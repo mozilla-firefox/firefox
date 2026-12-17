@@ -371,7 +371,7 @@ class CreditCardSaveDialogFragmentTest {
             val fact = facts.single()
             assertEquals(CreditCardAutofillDialogFacts.Items.AUTOFILL_CREDIT_CARD_SAVE_PROMPT_SHOWN, fact.item)
             assertEquals(
-                CreditCardAutofillDialogFacts.CardStatus.NEW_CARD,
+                CreditCardAutofillDialogFacts.CardStatus.NEW_CARD.value,
                 fact.metadata?.get(CreditCardAutofillDialogFacts.MetadataKeys.CARD_STATUS),
             )
         }
@@ -399,7 +399,7 @@ class CreditCardSaveDialogFragmentTest {
             scenario.onFragment { it.onCardChecked(null) }
 
             assertEquals(
-                CreditCardAutofillDialogFacts.CardStatus.UNKNOWN,
+                CreditCardAutofillDialogFacts.CardStatus.UNKNOWN.value,
                 facts.single().metadata?.get(CreditCardAutofillDialogFacts.MetadataKeys.CARD_STATUS),
             )
         }
@@ -418,9 +418,9 @@ class CreditCardSaveDialogFragmentTest {
             assertEquals(
                 mapOf(
                     CreditCardAutofillDialogFacts.MetadataKeys.DISMISS_METHOD to
-                        CreditCardAutofillDialogFacts.DismissMethod.DISMISS_BUTTON,
+                        CreditCardAutofillDialogFacts.DismissMethod.DISMISS_BUTTON.value,
                     CreditCardAutofillDialogFacts.MetadataKeys.CARD_STATUS to
-                        CreditCardAutofillDialogFacts.CardStatus.NEW_CARD,
+                        CreditCardAutofillDialogFacts.CardStatus.NEW_CARD.value,
                 ),
                 fact.metadata,
             )
@@ -452,9 +452,9 @@ class CreditCardSaveDialogFragmentTest {
             assertEquals(
                 mapOf(
                     CreditCardAutofillDialogFacts.MetadataKeys.DISMISS_METHOD to
-                        CreditCardAutofillDialogFacts.DismissMethod.OUTSIDE_SHEET,
+                        CreditCardAutofillDialogFacts.DismissMethod.OUTSIDE_SHEET.value,
                     CreditCardAutofillDialogFacts.MetadataKeys.CARD_STATUS to
-                        CreditCardAutofillDialogFacts.CardStatus.EXISTING_CARD_WITH_CVV,
+                        CreditCardAutofillDialogFacts.CardStatus.EXISTING_CARD_WITH_CVV.value,
                 ),
                 fact.metadata,
             )
@@ -471,9 +471,9 @@ class CreditCardSaveDialogFragmentTest {
 
             val fact = facts.single()
             assertEquals(CreditCardAutofillDialogFacts.Items.AUTOFILL_CREDIT_CARD_SAVE_PROMPT_EDITED, fact.item)
-            assertEquals(true, fact.metadata?.get(CreditCardAutofillDialogFacts.EditedField.EXPIRY_YEAR))
+            assertEquals(true, fact.metadata?.get(CreditCardAutofillDialogFacts.EditedField.EXPIRY_YEAR.value))
             assertEquals(
-                CreditCardAutofillDialogFacts.CardStatus.NEW_CARD,
+                CreditCardAutofillDialogFacts.CardStatus.NEW_CARD.value,
                 fact.metadata?.get(CreditCardAutofillDialogFacts.MetadataKeys.CARD_STATUS),
             )
         }

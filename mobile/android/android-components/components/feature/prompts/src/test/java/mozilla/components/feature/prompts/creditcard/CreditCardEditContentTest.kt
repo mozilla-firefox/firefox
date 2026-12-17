@@ -312,7 +312,7 @@ class CreditCardEditContentTest {
 
     @Test
     fun `WHEN only the security code is edited and saved THEN only the security code is returned as edited`() {
-        var savedFields: List<String>? = null
+        var savedFields: List<CreditCardAutofillDialogFacts.EditedField>? = null
         composeTestRule.setContent {
             CreditCardEditContent(creditCard = amexCard, onSave = { _, fields -> savedFields = fields }, onCancel = {})
         }

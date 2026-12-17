@@ -71,7 +71,7 @@ private const val CARD_NUMBER_GROUP_SIZE = 4
 @Composable
 internal fun CreditCardEditContent(
     creditCard: CreditCardEntry,
-    onSave: (CreditCardEntry, List<String>) -> Unit,
+    onSave: (CreditCardEntry, List<CreditCardAutofillDialogFacts.EditedField>) -> Unit,
     onCancel: () -> Unit,
 ) {
     val currentYear = remember { Calendar.getInstance().get(Calendar.YEAR) }
@@ -356,7 +356,7 @@ private fun CreditCardEntry.saveEdits(
     expiryMonth: Int,
     expiryYear: Int,
     securityCode: String,
-    onSave: (CreditCardEntry, List<String>) -> Unit,
+    onSave: (CreditCardEntry, List<CreditCardAutofillDialogFacts.EditedField>) -> Unit,
 ) {
     onSave(
         withEdits(number, name, expiryMonth, expiryYear, securityCode),
@@ -374,7 +374,7 @@ internal fun CreditCardEntry.editedFields(
     expiryMonth: Int,
     expiryYear: Int,
     securityCode: String,
-): List<String> = buildList {
+): List<CreditCardAutofillDialogFacts.EditedField> = buildList {
     if (number.filter { it.isDigit() } != this@editedFields.number.filter { it.isDigit() }) {
         add(CreditCardAutofillDialogFacts.EditedField.CARD_NUMBER)
     }

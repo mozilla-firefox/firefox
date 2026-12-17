@@ -893,7 +893,7 @@ class MetricControllerTest {
                 metadata =
                     mapOf(
                         CreditCardAutofillDialogFacts.MetadataKeys.CARD_STATUS to
-                            CreditCardAutofillDialogFacts.CardStatus.EXISTING_CARD_WITHOUT_CVV
+                            CreditCardAutofillDialogFacts.CardStatus.EXISTING_CARD_WITHOUT_CVV.value
                     ),
             )
 
@@ -916,9 +916,9 @@ class MetricControllerTest {
                 metadata =
                     mapOf(
                         CreditCardAutofillDialogFacts.MetadataKeys.DISMISS_METHOD to
-                            CreditCardAutofillDialogFacts.DismissMethod.OUTSIDE_SHEET,
+                            CreditCardAutofillDialogFacts.DismissMethod.OUTSIDE_SHEET.value,
                         CreditCardAutofillDialogFacts.MetadataKeys.CARD_STATUS to
-                            CreditCardAutofillDialogFacts.CardStatus.NEW_CARD,
+                            CreditCardAutofillDialogFacts.CardStatus.NEW_CARD.value,
                     ),
             )
 
@@ -941,13 +941,13 @@ class MetricControllerTest {
                 CreditCardAutofillDialogFacts.Items.AUTOFILL_CREDIT_CARD_SAVE_PROMPT_EDITED,
                 metadata =
                     mapOf(
-                        CreditCardAutofillDialogFacts.EditedField.CARD_NUMBER to false,
-                        CreditCardAutofillDialogFacts.EditedField.NAME_ON_CARD to false,
-                        CreditCardAutofillDialogFacts.EditedField.EXPIRY_MONTH to false,
-                        CreditCardAutofillDialogFacts.EditedField.EXPIRY_YEAR to true,
-                        CreditCardAutofillDialogFacts.EditedField.SECURITY_CODE to true,
+                        CreditCardAutofillDialogFacts.EditedField.CARD_NUMBER.value to false,
+                        CreditCardAutofillDialogFacts.EditedField.NAME_ON_CARD.value to false,
+                        CreditCardAutofillDialogFacts.EditedField.EXPIRY_MONTH.value to false,
+                        CreditCardAutofillDialogFacts.EditedField.EXPIRY_YEAR.value to true,
+                        CreditCardAutofillDialogFacts.EditedField.SECURITY_CODE.value to true,
                         CreditCardAutofillDialogFacts.MetadataKeys.CARD_STATUS to
-                            CreditCardAutofillDialogFacts.CardStatus.EXISTING_CARD_WITH_CVV,
+                            CreditCardAutofillDialogFacts.CardStatus.EXISTING_CARD_WITH_CVV.value,
                     ),
             )
 

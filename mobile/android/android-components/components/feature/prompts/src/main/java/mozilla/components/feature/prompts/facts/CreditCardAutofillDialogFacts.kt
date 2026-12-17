@@ -35,32 +35,40 @@ class CreditCardAutofillDialogFacts {
         const val SAVE_SECURITY_CODE = "save_security_code"
     }
 
-    /** Values of [MetadataKeys.CARD_STATUS]. */
-    object CardStatus {
-        const val NEW_CARD = "new_card"
-        const val EXISTING_CARD_WITHOUT_CVV = "existing_card_without_cvv"
-        const val EXISTING_CARD_WITH_CVV = "existing_card_with_cvv"
-        const val UNKNOWN = "unknown"
-    }
-
-    /** Values of [MetadataKeys.DISMISS_METHOD]. */
-    object DismissMethod {
-        const val DISMISS_BUTTON = "dismiss_button"
-        const val OUTSIDE_SHEET = "outside_sheet"
+    /**
+     * Values of [MetadataKeys.CARD_STATUS].
+     *
+     * @property value The value in the metadata of the emitted facts.
+     */
+    enum class CardStatus(val value: String) {
+        NEW_CARD("new_card"),
+        EXISTING_CARD_WITHOUT_CVV("existing_card_without_cvv"),
+        EXISTING_CARD_WITH_CVV("existing_card_with_cvv"),
+        UNKNOWN("unknown"),
     }
 
     /**
-     * Fields of the edit card sheet. Each one is a key in the metadata of
-     * [Items.AUTOFILL_CREDIT_CARD_SAVE_PROMPT_EDITED], true when the user changed the field.
+     * Values of [MetadataKeys.DISMISS_METHOD].
+     *
+     * @property value The value in the metadata of the emitted facts.
      */
-    object EditedField {
-        const val CARD_NUMBER = "card_number"
-        const val NAME_ON_CARD = "name_on_card"
-        const val EXPIRY_MONTH = "expiry_month"
-        const val EXPIRY_YEAR = "expiry_year"
-        const val SECURITY_CODE = "security_code"
+    enum class DismissMethod(val value: String) {
+        DISMISS_BUTTON("dismiss_button"),
+        OUTSIDE_SHEET("outside_sheet"),
+    }
 
-        internal val all = listOf(CARD_NUMBER, NAME_ON_CARD, EXPIRY_MONTH, EXPIRY_YEAR, SECURITY_CODE)
+    /**
+     * Fields of the edit card sheet.
+     *
+     * @property value The key in the metadata of [Items.AUTOFILL_CREDIT_CARD_SAVE_PROMPT_EDITED], true when the user
+     *   changed the field.
+     */
+    enum class EditedField(val value: String) {
+        CARD_NUMBER("card_number"),
+        NAME_ON_CARD("name_on_card"),
+        EXPIRY_MONTH("expiry_month"),
+        EXPIRY_YEAR("expiry_year"),
+        SECURITY_CODE("security_code"),
     }
 }
 
@@ -149,7 +157,7 @@ private fun saveSecurityCodeMetadata(saveSecurityCode: Boolean?) = saveSecurityC
  * Returns the [CreditCardAutofillDialogFacts.CardStatus] for [result]: a new card, or a saved card with or without a
  * security code (CVV).
  */
-internal fun creditCardStatus(result: Result): String =
+internal fun creditCardStatus(result: Result): CreditCardAutofillDialogFacts.CardStatus =
     when (result) {
         is Result.CanBeCreated -> CreditCardAutofillDialogFacts.CardStatus.NEW_CARD
         is Result.CanBeUpdated ->
@@ -160,42 +168,41 @@ internal fun creditCardStatus(result: Result): String =
             }
     }
 
-internal fun emitCreditCardSaveShownFact(cardStatus: String) {
+internal fun emitCreditCardSaveShownFact(cardStatus: CreditCardAutofillDialogFacts.CardStatus) {
     emitCreditCardAutofillDialogFact(
         Action.DISPLAY,
         CreditCardAutofillDialogFacts.Items.AUTOFILL_CREDIT_CARD_SAVE_PROMPT_SHOWN,
-        metadata = mapOf(CreditCardAutofillDialogFacts.MetadataKeys.CARD_STATUS to cardStatus),
+        metadata = mapOf(CreditCardAutofillDialogFacts.MetadataKeys.CARD_STATUS to cardStatus.value),
     )
 }
 
-/**
- * @param dismissMethod One of [CreditCardAutofillDialogFacts.DismissMethod].
- * @param cardStatus One of [CreditCardAutofillDialogFacts.CardStatus].
- */
-internal fun emitCreditCardSaveDismissedFact(dismissMethod: String, cardStatus: String) {
+internal fun emitCreditCardSaveDismissedFact(
+    dismissMethod: CreditCardAutofillDialogFacts.DismissMethod,
+    cardStatus: CreditCardAutofillDialogFacts.CardStatus,
+) {
     emitCreditCardAutofillDialogFact(
         Action.CANCEL,
         CreditCardAutofillDialogFacts.Items.AUTOFILL_CREDIT_CARD_SAVE_PROMPT_DISMISSED,
         metadata =
             mapOf(
-                CreditCardAutofillDialogFacts.MetadataKeys.DISMISS_METHOD to dismissMethod,
-                CreditCardAutofillDialogFacts.MetadataKeys.CARD_STATUS to cardStatus,
+                CreditCardAutofillDialogFacts.MetadataKeys.DISMISS_METHOD to dismissMethod.value,
+                CreditCardAutofillDialogFacts.MetadataKeys.CARD_STATUS to cardStatus.value,
             ),
     )
 }
 
-/**
- * @param editedFields The [CreditCardAutofillDialogFacts.EditedField]s that the user changed.
- * @param cardStatus One of [CreditCardAutofillDialogFacts.CardStatus].
- */
-internal fun emitCreditCardSaveEditedFact(editedFields: Collection<String>, cardStatus: String) {
+/** @param editedFields The fields that the user changed. */
+internal fun emitCreditCardSaveEditedFact(
+    editedFields: Collection<CreditCardAutofillDialogFacts.EditedField>,
+    cardStatus: CreditCardAutofillDialogFacts.CardStatus,
+) {
     emitCreditCardAutofillDialogFact(
         Action.CONFIRM,
         CreditCardAutofillDialogFacts.Items.AUTOFILL_CREDIT_CARD_SAVE_PROMPT_EDITED,
         metadata =
             buildMap {
-                CreditCardAutofillDialogFacts.EditedField.all.forEach { put(it, it in editedFields) }
-                put(CreditCardAutofillDialogFacts.MetadataKeys.CARD_STATUS, cardStatus)
+                CreditCardAutofillDialogFacts.EditedField.entries.forEach { put(it.value, it in editedFields) }
+                put(CreditCardAutofillDialogFacts.MetadataKeys.CARD_STATUS, cardStatus.value)
             },
     )
 }

@@ -187,13 +187,15 @@ internal class CreditCardSaveDialogFragment : PromptDialogFragment() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         isSaveShownFactEmitted = savedInstanceState?.getBoolean(KEY_SAVE_SHOWN_FACT_EMITTED) ?: false
-        savedInstanceState?.getString(KEY_CARD_STATUS)?.let { cardStatus = it }
+        savedInstanceState?.getString(KEY_CARD_STATUS)?.let { name ->
+            cardStatus = CreditCardAutofillDialogFacts.CardStatus.entries.find { it.name == name } ?: cardStatus
+        }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putBoolean(KEY_SAVE_SHOWN_FACT_EMITTED, isSaveShownFactEmitted)
-        outState.putString(KEY_CARD_STATUS, cardStatus)
+        outState.putString(KEY_CARD_STATUS, cardStatus.name)
     }
 
     /**
@@ -294,7 +296,7 @@ internal class CreditCardSaveDialogFragment : PromptDialogFragment() {
      * changed at least one of [editedFields].
      */
     @VisibleForTesting
-    internal fun onCardEdited(editedFields: List<String>) {
+    internal fun onCardEdited(editedFields: List<CreditCardAutofillDialogFacts.EditedField>) {
         if (editedFields.isNotEmpty()) {
             emitCreditCardSaveEditedFact(editedFields, cardStatus)
         }
@@ -313,7 +315,7 @@ internal class CreditCardSaveDialogFragment : PromptDialogFragment() {
      * Emits the dismissed fact only when the shown fact was emitted, so that every dismissed prompt is also counted as
      * shown.
      */
-    private fun maybeEmitDismissedFact(dismissMethod: String) {
+    private fun maybeEmitDismissedFact(dismissMethod: CreditCardAutofillDialogFacts.DismissMethod) {
         if (isSaveShownFactEmitted) {
             emitCreditCardSaveDismissedFact(dismissMethod, cardStatus)
         }

@@ -21,6 +21,7 @@ permalink: /changelog/
 * **feature-enterprise**
   * 🆕 New component: a prototype enterprise SSO sign-in flow of the Felt launcher. [Bug 2105241](https://bugzilla.mozilla.org/show_bug.cgi?id=2105241)
 * **feature-prompts**
+  * ⚠️ **Breaking change**: `CreditCardAutofillDialogFacts.CardStatus`, `DismissMethod` and `EditedField` are now enums. The string sent in the fact metadata is their `value` property. [Bug 2105637](https://bugzilla.mozilla.org/show_bug.cgi?id=2105637)
   * Added `LoginDelegate.onSelectLogin`, invoked when a login is selected from the select login prompt before it is filled, e.g. to ask the user to authenticate first. [Bug 2081840](https://bugzilla.mozilla.org/show_bug.cgi?id=2081840)
 * **service-nimbus**
   * ⚠️ **Breaking change**: Removed the `microsurvey` metrics and `NimbusMessagingControllerInterface.onMicrosurveyCompleted`, `onMicrosurveyShown`, `onMicrosurveyPrivacyNoticeTapped`, `onMicrosurveyDismissed`, `onMicrosurveySentConfirmationShown` and `onMicrosurveyStarted`. Apps define and record the microsurvey telemetry themselves, and use `onMessageClicked` and `onMessageDismissed` to record that a microsurvey was completed or dismissed. [Bug 2099417](https://bugzilla.mozilla.org/show_bug.cgi?id=2099417)
