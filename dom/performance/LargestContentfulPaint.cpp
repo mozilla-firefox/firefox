@@ -444,7 +444,8 @@ void LCPTextFrameHelper::MaybeUnionTextFrame(
     return;
   }
 
-  MOZ_ASSERT(containingBlock->GetPrimaryFrame());
+  nsIFrame* containingBlockFrame = containingBlock->GetPrimaryFrame();
+  MOZ_ASSERT(containingBlockFrame);
 
   PerformanceMainThread* perf =
       aTextFrame->PresContext()->GetPerformanceMainThread();
@@ -452,8 +453,11 @@ void LCPTextFrameHelper::MaybeUnionTextFrame(
     return;
   }
 
+  const nsRect relativeToContainingBlockRect =
+      aRelativeToSelfRect + aTextFrame->GetOffsetTo(containingBlockFrame);
+
   auto& unionRect = perf->GetTextFrameUnions().LookupOrInsert(containingBlock);
-  unionRect = unionRect.Union(aRelativeToSelfRect);
+  unionRect = unionRect.Union(relativeToContainingBlockRect);
 }
 
 void LCPHelpers::FinalizeLCPEntryForText(
