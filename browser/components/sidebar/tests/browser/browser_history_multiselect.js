@@ -437,6 +437,11 @@ add_task(async function test_selection_cleared_on_history_remove() {
   const firstRow = firstList.rowEls[0];
   const { url } = firstRow;
 
+  // Clicking a row loads its page in the current tab, which records a visit
+  // that would re-add the page if it landed after the removal below.
+  const visited = PlacesTestUtils.waitForNotification("page-visited", events =>
+    events.some(event => event.url == url)
+  );
   info("Click the first row to select it.");
   await clickOnRow(firstRow);
   await BrowserTestUtils.waitForMutationCondition(
@@ -449,6 +454,7 @@ add_task(async function test_selection_cleared_on_history_remove() {
     1,
     "One item is selected before removal."
   );
+  await visited;
 
   info("Remove the selected page from history.");
   await PlacesUtils.history.remove(url);
@@ -458,9 +464,8 @@ add_task(async function test_selection_cleared_on_history_remove() {
     "Selection is cleared after the page is removed from history."
   );
 
-  // Removing a page rebuilds the cards from a fresh query, and the click above
-  // navigated to the page, which records a visit of its own. Settle both here
-  // rather than leaving them to land in a later test.
+  // Removing a page rebuilds the cards from a fresh query. Settle it here
+  // rather than leaving it to land in a later test.
   await PlacesTestUtils.promiseAsyncUpdates();
   await refreshHistory();
   await waitForRenderedRows(0);
@@ -505,10 +510,9 @@ add_task(async function test_open_all_in_tabs() {
     "All of today's visits were opened and loaded in new tabs."
   );
 
-  // Loading those tabs records new history visits asynchronously (re-creating a
-  // page an earlier test removed, with a fresh guid). Flush the writes and
-  // refresh the sidebar so this churn is settled here rather than landing in,
-  // and dropping the selection of, a later test.
+  // Loading those tabs records new history visits asynchronously. Flush the
+  // writes and refresh the sidebar so this churn is settled here rather than
+  // landing in, and dropping the selection of, a later test.
   await PlacesTestUtils.promiseAsyncUpdates();
   await refreshHistory();
 
