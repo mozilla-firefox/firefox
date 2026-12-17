@@ -210,9 +210,7 @@ export class SmartFormFillReviewSession {
 
     this.#generationPending = false;
     this.#onCancelGeneration();
-    this.#generationResult.reject(
-      new DOMException("Generation cancelled", "AbortError")
-    );
+    this.#generationResult.resolve({ cancelled: true });
   }
 
   /**

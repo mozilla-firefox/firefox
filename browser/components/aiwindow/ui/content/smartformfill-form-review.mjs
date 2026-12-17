@@ -24,8 +24,8 @@ import {
  * Trusted contract passed from SmartFormFillParent to the dialog shell.
  *
  * @typedef {object} FormReviewDialogArguments
- * @property {Promise<FormReviewGenerationResult>} generationResult Promise for
- *    the form's result
+ * @property {Promise<FormReviewGenerationResult | {cancelled: true}>}
+ *    generationResult Promise for the form's result
  * @property {() => void} onReady Callback to indicate review dialog is
  *    ready/initialized
  * @property {FormReviewActionHandler} onAction Callback to handle user
@@ -105,7 +105,7 @@ async function handleAction(action) {
  */
 async function showGenerationResult() {
   const result = await dialogArguments.generationResult;
-  if (closing || !reviewActor) {
+  if (closing || !reviewActor || result.cancelled) {
     return;
   }
 
