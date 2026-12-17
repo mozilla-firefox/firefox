@@ -44,7 +44,6 @@
 #include "mozilla/dom/BrowsingContext.h"
 #include "mozilla/dom/CanvasRenderingContextHelper.h"
 #include "mozilla/dom/CanvasRenderingContext2D.h"
-#include "mozilla/dom/CanvasUtils.h"
 #include "mozilla/dom/CanonicalBrowsingContext.h"
 #include "mozilla/dom/Document.h"
 #include "mozilla/dom/Element.h"
@@ -1896,11 +1895,6 @@ nsresult nsRFPService::RandomizeElements(
   uint32_t groupCount = aSizeInBytes / groupSize;
 
   if (groupCount <= 1) {
-    return NS_OK;
-  }
-
-  if (aPrincipal && CanvasUtils::GetCanvasExtractDataPermission(aPrincipal) ==
-                        nsIPermissionManager::ALLOW_ACTION) {
     return NS_OK;
   }
 
