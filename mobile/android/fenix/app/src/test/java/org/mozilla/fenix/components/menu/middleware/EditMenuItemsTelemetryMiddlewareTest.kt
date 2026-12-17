@@ -13,6 +13,7 @@ import mozilla.components.compose.menu.data.ExpandableMenuItem
 import mozilla.components.compose.menu.data.MenuItemTitle
 import mozilla.components.compose.menu.data.StandardMenuItem
 import mozilla.components.compose.menu.store.CustomizableMenuItemsAction.AttemptedEmptySection
+import mozilla.components.compose.menu.store.CustomizableMenuItemsAction.AttemptedHideRequiredItem
 import mozilla.components.compose.menu.store.CustomizableMenuItemsAction.AttemptedMoveAsSubItem
 import mozilla.components.compose.menu.store.CustomizableMenuItemsAction.BackPressed
 import mozilla.components.compose.menu.store.CustomizableMenuItemsAction.ItemsChanged
@@ -258,6 +259,15 @@ class EditMenuItemsTelemetryMiddlewareTest {
         assertNull(CustomizeMenu.itemReordered.testGetValue())
         assertNull(CustomizeMenu.itemHidden.testGetValue())
         assertNull(CustomizeMenu.itemUnhidden.testGetValue())
+    }
+
+    @Test
+    fun `WHEN the user tries to hide an item which cannot be hidden THEN record the refusal`() {
+        val store = createStore()
+
+        store.dispatch(AttemptedHideRequiredItem(DesktopSite.id))
+
+        assertMoveRefusedRecorded(section = TOOLS_GROUP_ID, item = DesktopSite.id, reason = "required_item")
     }
 
     @Test

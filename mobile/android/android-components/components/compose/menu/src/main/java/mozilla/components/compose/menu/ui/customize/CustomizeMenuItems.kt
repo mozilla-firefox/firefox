@@ -129,7 +129,8 @@ internal sealed interface DropOutcome {
  *
  * @property kind What the action does.
  * @property result The items as moved by the action.
- * @property isRefused Whether the action cannot be done, hiding the last shown item, and leaves the items unchanged.
+ * @property isRefused Whether the action cannot be done, hiding the last shown or a required item, and leaves the items
+ *   unchanged.
  */
 internal data class EditMenuItemAction(
     val kind: Kind,
@@ -223,7 +224,14 @@ internal data class CustomizeMenuItems(
 
     override fun isShownKey(key: Any) = key in shownKeys
 
-    override fun cannotBeHidden(key: Any) = isShownKey(key) && shown.without(key).none { it.isVisible }
+    override fun cannotBeHidden(key: Any) = isShownKey(key) && (isRequired(key) || isLastShown(key))
+
+    /** Whether the item with [key] is shown and no other item is shown on the screen. */
+    fun isLastShown(key: Any): Boolean = isShownKey(key) && shown.without(key).none { it.isVisible }
+
+    /** Whether the item with [key], or any of its sub-items, is marked [CustomizableMenuItem.isRequired]. */
+    fun isRequired(key: Any): Boolean =
+        locate(key)?.first?.let { it.isRequired || it.subItems.any(CustomizableMenuItem::isRequired) } == true
 
     override fun drop(key: Any, target: CustomizeMenuDropTarget): CustomizeMenuItems =
         (dropOutcome(key, target) as? DropOutcome.Moved)?.items ?: this
@@ -234,7 +242,7 @@ internal data class CustomizeMenuItems(
      * [CustomizableMenuItem.isTopLevelOnly], can only be moved to the top level, hidden or shown, and an expandable
      * item keeps its sub-items. Items the app does not show keep their index in the container the item is placed in,
      * and their order in the one it leaves. Nothing changes if the target is the item itself, or if the item is the
-     * last one shown on the screen and would be hidden.
+     * last one shown on the screen or is required, and would be hidden.
      *
      * @param key Id of the item to move.
      * @param target Where to move the item to.
@@ -298,8 +306,8 @@ internal data class CustomizeMenuItems(
 
     /**
      * The actions moving the item with [key], in the order they are offered in. None if the item has no row or cannot
-     * be dragged. An action leaving the items unchanged is not offered, except hiding the last shown item, which is
-     * marked [EditMenuItemAction.isRefused] and whose result is these items.
+     * be dragged. An action leaving the items unchanged is not offered, except hiding the last shown or a required
+     * item, which is marked [EditMenuItemAction.isRefused] and whose result is these items.
      */
     fun actionsOf(key: Any): List<EditMenuItemAction> =
         listOfNotNull(

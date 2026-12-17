@@ -7,6 +7,7 @@ package org.mozilla.fenix.components.menu.middleware
 import androidx.navigation.NavController
 import mozilla.components.compose.menu.store.CustomizableMenuItemsAction
 import mozilla.components.compose.menu.store.CustomizableMenuItemsAction.AttemptedEmptySection
+import mozilla.components.compose.menu.store.CustomizableMenuItemsAction.AttemptedHideRequiredItem
 import mozilla.components.compose.menu.store.CustomizableMenuItemsAction.AttemptedMoveAsSubItem
 import mozilla.components.compose.menu.store.CustomizableMenuItemsAction.BackPressed
 import mozilla.components.compose.menu.store.CustomizableMenuItemsAction.ExpansionToggled
@@ -52,6 +53,7 @@ class EditMenuItemsNavigationMiddleware(private val navController: NavController
             is ItemsChanged,
             is AttemptedMoveAsSubItem,
             is AttemptedEmptySection,
+            is AttemptedHideRequiredItem,
             is ExpansionToggled,
             is BackPressed -> Unit
         }

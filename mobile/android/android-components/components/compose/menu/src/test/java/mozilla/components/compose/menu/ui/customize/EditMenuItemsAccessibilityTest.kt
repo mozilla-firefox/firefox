@@ -696,6 +696,47 @@ class EditMenuItemsAccessibilityTest {
     }
 
     @Test
+    fun `WHEN a required item shown with other items is hidden THEN nothing is moved or announced and it is reported as required`() {
+        val actions = mutableListOf<CustomizableMenuItemsAction>()
+        val store =
+            setContent(
+                CustomizableMenuItemsState(items = listOf(required("Required"), item("Other"))),
+                listOf(capturing(actions)),
+            )
+
+        performAction("Required", hide)
+
+        assertEquals(listOf("Required", "Other"), store.state.items.map { it.id })
+        assertEquals(
+            listOf(CustomizableMenuItemsAction.AttemptedHideRequiredItem("Required")),
+            actions.filterIsInstance<CustomizableMenuItemsAction.AttemptedHideRequiredItem>(),
+        )
+        assertTrue(actions.none { it is ItemsChanged || it is CustomizableMenuItemsAction.AttemptedEmptySection })
+        announcementNode().assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.ContentDescription))
+    }
+
+    @Test
+    fun `WHEN the only shown item is required and hidden THEN nothing is moved or announced and the section is reported as empty`() {
+        val actions = mutableListOf<CustomizableMenuItemsAction>()
+        val store =
+            setContent(
+                CustomizableMenuItemsState(items = listOf(required("Only")), hiddenItems = listOf(item("Hidden"))),
+                listOf(capturing(actions)),
+            )
+
+        performAction("Only", hide)
+
+        assertEquals(listOf("Only"), store.state.items.map { it.id })
+        assertEquals(listOf("Hidden"), store.state.hiddenItems.map { it.id })
+        assertEquals(
+            listOf(CustomizableMenuItemsAction.AttemptedEmptySection("Only")),
+            actions.filterIsInstance<CustomizableMenuItemsAction.AttemptedEmptySection>(),
+        )
+        assertTrue(actions.none { it is ItemsChanged || it is CustomizableMenuItemsAction.AttemptedHideRequiredItem })
+        announcementNode().assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.ContentDescription))
+    }
+
+    @Test
     fun `GIVEN more items than fit on the screen WHEN an item near the bottom is hidden THEN it is in view among the hidden items`() {
         setContent(CustomizableMenuItemsState(items = (1..20).map { item("Item $it") }))
         val screenBottom = composeTestRule.onRoot().getUnclippedBoundsInRoot().bottom
@@ -1167,6 +1208,8 @@ class EditMenuItemsAccessibilityTest {
 
     private fun item(title: String) =
         CustomizableMenuItem(id = title, item = StandardMenuItem(title = MenuItemTitle(Text.String(title))))
+
+    private fun required(title: String) = item(title).copy(isRequired = true)
 
     private fun CustomizableMenuItem.withState(state: MenuItemState) =
         copy(item = (item as StandardMenuItem).copy(state = state))

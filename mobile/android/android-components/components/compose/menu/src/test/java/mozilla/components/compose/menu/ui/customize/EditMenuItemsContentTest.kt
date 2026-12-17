@@ -34,6 +34,7 @@ import mozilla.components.compose.menu.data.MenuItemTitle
 import mozilla.components.compose.menu.data.StandardMenuItem
 import mozilla.components.compose.menu.store.CustomizableMenuItemsAction
 import mozilla.components.compose.menu.store.CustomizableMenuItemsAction.AttemptedEmptySection
+import mozilla.components.compose.menu.store.CustomizableMenuItemsAction.AttemptedHideRequiredItem
 import mozilla.components.compose.menu.store.CustomizableMenuItemsAction.AttemptedMoveAsSubItem
 import mozilla.components.compose.menu.store.CustomizableMenuItemsAction.ItemsChanged
 import mozilla.components.compose.menu.store.CustomizableMenuItemsAction.PreviewClicked
@@ -453,6 +454,42 @@ class EditMenuItemsContentTest {
         )
 
         assertEquals(listOf(AttemptedEmptySection("Shown")), actions.filterIsInstance<AttemptedEmptySection>())
+    }
+
+    @Test
+    fun `WHEN a required item shown with other items is dragged into the area to hide items THEN the user is told once it is required`() {
+        val actions = mutableListOf<CustomizableMenuItemsAction>()
+        setContent(
+            CustomizableMenuItemsState(items = listOf(required("Required"), item("Shown"))),
+            listOf(capturing(actions)),
+        )
+
+        dragByHandle(
+            title = "Required",
+            via = listOf({ textBoundsOf(dragToHide).center }, { boundsOf("Required").center }),
+            to = { textBoundsOf(dragToHide).center },
+        )
+
+        assertEquals(
+            listOf(AttemptedHideRequiredItem("Required")),
+            actions.filterIsInstance<AttemptedHideRequiredItem>(),
+        )
+        assertTrue(actions.none { it is AttemptedEmptySection })
+    }
+
+    @Test
+    fun `WHEN the only shown item is required and dragged into the area to hide items THEN the user is told the section cannot be empty`() {
+        val actions = mutableListOf<CustomizableMenuItemsAction>()
+        setContent(CustomizableMenuItemsState(items = listOf(required("Required"))), listOf(capturing(actions)))
+
+        dragByHandle(
+            title = "Required",
+            via = listOf({ textBoundsOf(dragToHide).center }, { boundsOf("Required").center }),
+            to = { textBoundsOf(dragToHide).center },
+        )
+
+        assertEquals(listOf(AttemptedEmptySection("Required")), actions.filterIsInstance<AttemptedEmptySection>())
+        assertTrue(actions.none { it is AttemptedHideRequiredItem })
     }
 
     @Test
@@ -1026,6 +1063,8 @@ class EditMenuItemsContentTest {
 
     private fun item(title: String) =
         CustomizableMenuItem(id = title, item = StandardMenuItem(title = MenuItemTitle(Text.String(title))))
+
+    private fun required(title: String) = item(title).copy(isRequired = true)
 
     private fun topLevelOnlyItem(title: String) = item(title).copy(isTopLevelOnly = true)
 

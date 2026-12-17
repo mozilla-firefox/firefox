@@ -64,7 +64,10 @@ object BrowserMenuConfiguration {
     val HIDDEN_BY_DEFAULT_SECTION_IDS = setOf(TABS_CONTROLS_GROUP_ID)
 
     /** Ids of the browser menu sections whose items the user can customize. */
-    val ITEMS_CUSTOMIZABLE_SECTION_IDS = setOf(TOOLS_GROUP_ID, TABS_CONTROLS_GROUP_ID)
+    val ITEMS_CUSTOMIZABLE_SECTION_IDS = setOf(TOOLS_GROUP_ID, ACCOUNTS_AND_SETTINGS_GROUP_ID, TABS_CONTROLS_GROUP_ID)
+
+    /** Ids of the browser menu items which the user cannot hide. */
+    val REQUIRED_ITEM_IDS = setOf(Settings.id)
 
     /**
      * The menu shown while browsing: the customizable sections, with the promo banner as the first scrolling section.

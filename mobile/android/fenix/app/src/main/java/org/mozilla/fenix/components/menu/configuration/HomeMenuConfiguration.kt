@@ -50,16 +50,20 @@ object HomeMenuConfiguration {
      * @param customizationInfo The order and visibility of the browser menu sections chosen by the user. The default
      *   sections are shown if this is `null`.
      * @param customizedSectionsInfo The items of each browser menu section chosen by the user, keyed by section id. The
-     *   Extensions section is left out when Extensions is not shown in the browser Tools section.
+     *   Extensions section is left out when Extensions is not shown in the browser Tools section. The Accounts and
+     *   settings section follows the order and visibility of the items in the browser menu, with Customize homepage
+     *   kept directly above Settings.
      */
     fun sections(
         customizationInfo: CustomizedMenuInfo? = null,
         customizedSectionsInfo: Map<String, CustomizedSectionInfo> = emptyMap(),
     ): List<MenuSectionConfiguration> {
         val shownSections =
-            defaultSections().filterNot {
-                it.id == EXTENSIONS_GROUP_ID && !isExtensionsShownInBrowserMenu(customizedSectionsInfo)
-            }
+            defaultSections()
+                .filterNot { it.id == EXTENSIONS_GROUP_ID && !isExtensionsShownInBrowserMenu(customizedSectionsInfo) }
+                .map {
+                    if (it.id == ACCOUNTS_AND_SETTINGS_GROUP_ID) it.withBrowserMenuItems(customizedSectionsInfo) else it
+                }
         if (customizationInfo == null) return shownSections
 
         val (promoBanner, following) = shownSections.partition { it.id == PROMO_BANNER_GROUP_ID }
@@ -87,6 +91,22 @@ object HomeMenuConfiguration {
 
         val shownItems = sections(customizationInfo, customizedSectionsInfo).flatMap { it.items }
         return notificationItems.any { it in shownItems }
+    }
+
+    /**
+     * This section with the order and visibility of its items in the browser menu. Customize homepage, which the
+     * browser menu does not have, stays directly above Settings.
+     */
+    private fun MenuSectionConfiguration.withBrowserMenuItems(
+        customizedSectionsInfo: Map<String, CustomizedSectionInfo>
+    ): MenuSectionConfiguration {
+        val sectionInfo = customizedSectionsInfo[BrowserMenuConfiguration.ACCOUNTS_AND_SETTINGS_GROUP_ID] ?: return this
+
+        val browserItems = items.filterNot { it == CustomizeHomepage }.associateBy { it.id }
+        val customizedItems = sectionInfo.items.mapNotNull { browserItems[it.id] }
+        return copy(
+            items = customizedItems.flatMap { if (it == Settings) listOf(CustomizeHomepage, it) else listOf(it) }
+        )
     }
 
     /** Whether Extensions is shown in the Tools section of the browser menu. */

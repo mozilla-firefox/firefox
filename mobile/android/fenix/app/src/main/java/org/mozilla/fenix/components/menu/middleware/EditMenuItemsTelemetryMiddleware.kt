@@ -8,6 +8,7 @@ import mozilla.components.compose.menu.data.CustomizableMenuItem
 import mozilla.components.compose.menu.data.ExpandableMenuItem
 import mozilla.components.compose.menu.store.CustomizableMenuItemsAction
 import mozilla.components.compose.menu.store.CustomizableMenuItemsAction.AttemptedEmptySection
+import mozilla.components.compose.menu.store.CustomizableMenuItemsAction.AttemptedHideRequiredItem
 import mozilla.components.compose.menu.store.CustomizableMenuItemsAction.AttemptedMoveAsSubItem
 import mozilla.components.compose.menu.store.CustomizableMenuItemsAction.BackPressed
 import mozilla.components.compose.menu.store.CustomizableMenuItemsAction.ExpansionToggled
@@ -24,6 +25,7 @@ import org.mozilla.fenix.GleanMetrics.CustomizeMenu
 private const val ITEMS_SEPARATOR = ","
 private const val REASON_INSIDE_ITEM = "inside_item"
 private const val REASON_LAST_SHOWN_ITEM = "last_shown_item"
+private const val REASON_REQUIRED_ITEM = "required_item"
 
 /**
  * [CustomizableMenuItemsStore] middleware recording telemetry for how users interact with the screen customizing the
@@ -66,6 +68,14 @@ class EditMenuItemsTelemetryMiddleware(private val sectionId: String) :
                         section = sectionId,
                         item = action.itemId,
                         reason = REASON_LAST_SHOWN_ITEM,
+                    )
+                )
+            is AttemptedHideRequiredItem ->
+                CustomizeMenu.editItemsMoveRefused.record(
+                    CustomizeMenu.EditItemsMoveRefusedExtra(
+                        section = sectionId,
+                        item = action.itemId,
+                        reason = REASON_REQUIRED_ITEM,
                     )
                 )
             is Init,

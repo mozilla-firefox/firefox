@@ -10,6 +10,7 @@ import mozilla.components.compose.menu.data.ExpandableMenuItem
 import mozilla.components.compose.menu.data.MenuItemTitle
 import mozilla.components.compose.menu.data.StandardMenuItem
 import mozilla.components.compose.menu.store.MenuEvent
+import mozilla.components.compose.menu.ui.customize.CustomizeMenuDropTarget.EmptyHiddenArea
 import mozilla.components.compose.menu.ui.customize.CustomizeMenuDropTarget.NextTo
 import mozilla.components.compose.menu.ui.customize.CustomizeMenuItemKey.HIDDEN_TITLE
 import mozilla.components.compose.menu.ui.customize.EditMenuItemsRow.Item
@@ -144,6 +145,32 @@ class CustomizeMenuItemsTest {
     }
 
     @Test
+    fun `GIVEN a required item THEN it cannot be hidden even with other items shown, and hiding it is refused`() {
+        val required = CustomizableMenuItem(id = "r", item = item("r").item, isRequired = true)
+        val items = CustomizeMenuItems(shown = listOf(a, required), hidden = emptyList(), expandedIds = emptySet())
+
+        assertTrue(items.cannotBeHidden("r"))
+        assertTrue(items.isRequired("r"))
+        assertFalse(items.cannotBeHidden("a"))
+        assertFalse(items.isRequired("a"))
+        assertEquals(items, items.drop("r", EmptyHiddenArea))
+        assertTrue(items.actionsOf("r").single { it.kind == EditMenuItemAction.Kind.HIDE }.isRefused)
+    }
+
+    @Test
+    fun `GIVEN an expandable item with a required sub-item THEN the item cannot be hidden`() {
+        val required = CustomizableMenuItem(id = "r", item = item("r").item, isRequired = true)
+        val more = expandable("more", required, c)
+        val items = CustomizeMenuItems(shown = listOf(a, more), hidden = emptyList(), expandedIds = setOf("more"))
+
+        assertTrue(items.isRequired("more"))
+        assertTrue(items.cannotBeHidden("more"))
+        assertTrue(items.cannotBeHidden("r"))
+        assertFalse(items.cannotBeHidden("c"))
+        assertEquals(items, items.drop("more", EmptyHiddenArea))
+    }
+
+    @Test
     fun `GIVEN only the sub-items of an item shown THEN the last sub-item and the item cannot be hidden`() {
         val more = expandable("more", c, d)
         val items = CustomizeMenuItems(shown = listOf(more), hidden = listOf(a), expandedIds = setOf("more"))
@@ -194,7 +221,7 @@ class CustomizeMenuItemsTest {
         val withoutHidden = items.copy(hidden = emptyList())
 
         val afterTitle = items.drop("a", NextTo(HIDDEN_TITLE, placeAfter = true))
-        val intoArea = withoutHidden.drop("a", CustomizeMenuDropTarget.EmptyHiddenArea)
+        val intoArea = withoutHidden.drop("a", EmptyHiddenArea)
 
         assertEquals(listOf(b), afterTitle.shown)
         assertEquals(listOf(a, c), afterTitle.hidden)
@@ -389,7 +416,7 @@ class CustomizeMenuItemsTest {
         val more = expandable("more", b, c)
         val items = CustomizeMenuItems(shown = listOf(a, more), hidden = emptyList(), expandedIds = emptySet())
 
-        val moved = items.drop("more", CustomizeMenuDropTarget.EmptyHiddenArea)
+        val moved = items.drop("more", EmptyHiddenArea)
 
         assertEquals(listOf(a), moved.shown)
         assertEquals(listOf(more), moved.hidden)
@@ -724,7 +751,7 @@ class CustomizeMenuItemsTest {
         )
         assertNotEquals(
             DropOutcome.RejectedAsSubItem,
-            items.dropOutcome("top level only", CustomizeMenuDropTarget.EmptyHiddenArea),
+            items.dropOutcome("top level only", EmptyHiddenArea),
         )
         assertNotEquals(
             DropOutcome.RejectedAsSubItem,

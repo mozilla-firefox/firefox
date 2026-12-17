@@ -12,8 +12,8 @@ package mozilla.components.compose.menu.ui.customize
  * @property onExpansionToggle Called with the id of an expandable item when the user expands or collapses it.
  * @property onMove Called with the id of an item, the items as moved by a custom action and what to tell the user about
  *   the move, to save it.
- * @property onRejected Called with the id of an item when the user ran Hide on the last shown item, which cannot be
- *   hidden.
+ * @property onRejected Called with the id of an item when the user ran Hide on an item which cannot be hidden, the last
+ *   shown or a required one.
  * @property onShowActions Called with the id of an item when the user long presses its drag handle, to show its
  *   actions.
  * @property announce Called with what to tell the user, politely, once a custom action was done.

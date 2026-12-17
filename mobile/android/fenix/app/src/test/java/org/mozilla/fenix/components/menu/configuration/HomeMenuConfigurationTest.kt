@@ -297,6 +297,35 @@ class HomeMenuConfigurationTest {
         assertFalse(result.any { it.id == EXTENSIONS_GROUP_ID })
     }
 
+    private fun accountsItemsOnHome(vararg ids: String): List<String> =
+        HomeMenuConfiguration.sections(
+                customizedSectionsInfo =
+                    mapOf(
+                        BrowserMenuConfiguration.ACCOUNTS_AND_SETTINGS_GROUP_ID to
+                            CustomizedSectionInfo(
+                                sectionId = BrowserMenuConfiguration.ACCOUNTS_AND_SETTINGS_GROUP_ID,
+                                items = ids.map { CustomizedItemInfo(it) },
+                                hiddenItems = emptyList(),
+                            )
+                    )
+            )
+            .first { it.id == ACCOUNTS_AND_SETTINGS_GROUP_ID }
+            .items
+            .map { it.id }
+
+    @Test
+    fun `GIVEN accounts and settings items customized in the browser menu WHEN building the home menu THEN follow them`() {
+        assertEquals(
+            listOf("mozilla_account", "customize_homepage", "settings"),
+            accountsItemsOnHome("mozilla_account", "settings"),
+        )
+        assertEquals(
+            listOf("customize_homepage", "settings", "mozilla_account"),
+            accountsItemsOnHome("settings", "mozilla_account"),
+        )
+        assertEquals(listOf("customize_homepage", "settings"), accountsItemsOnHome("settings"))
+    }
+
     @Test
     fun `GIVEN an extension update notification WHEN checking highlight with customized tools items THEN follow whether extensions is shown`() {
         val notifications = setOf(SupportedMenuNotifications.ExtensionUpdate)

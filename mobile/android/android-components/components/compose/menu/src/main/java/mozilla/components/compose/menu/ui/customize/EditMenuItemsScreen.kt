@@ -31,7 +31,9 @@ import mozilla.components.compose.draggable.ListInteractionState
 import mozilla.components.compose.menu.R
 import mozilla.components.compose.menu.data.ExpandableMenuItem
 import mozilla.components.compose.menu.data.hasShownSubItems
+import mozilla.components.compose.menu.store.CustomizableMenuItemsAction
 import mozilla.components.compose.menu.store.CustomizableMenuItemsAction.AttemptedEmptySection
+import mozilla.components.compose.menu.store.CustomizableMenuItemsAction.AttemptedHideRequiredItem
 import mozilla.components.compose.menu.store.CustomizableMenuItemsAction.ExpansionToggled
 import mozilla.components.compose.menu.store.CustomizableMenuItemsAction.ItemsChanged
 import mozilla.components.compose.menu.store.CustomizableMenuItemsAction.PreviewClicked
@@ -81,7 +83,7 @@ fun EditMenuItemsContent(
             listState = listState,
             itemInteractionHandler = remember(store, menuItems) { MoveItemsHandler(store, menuItems) },
             fixedItems = FIXED_ITEMS,
-            onAttemptedHide = { (it as? String)?.let { id -> store.dispatch(AttemptedEmptySection(id)) } },
+            onAttemptedHide = { (it as? String)?.let { id -> store.dispatch(attemptedHide(menuItems, id)) } },
         )
 
     CustomizeMenuCenteredList(modifier = modifier) { leftPadding, rightPadding ->
@@ -246,7 +248,7 @@ private fun rememberEditMenuItemsActions(
                     announcer.announce(announcement)
                 }
             },
-            onRejected = { itemId -> if (canChange()) store.dispatch(AttemptedEmptySection(itemId)) },
+            onRejected = { itemId -> if (canChange()) store.dispatch(attemptedHide(menuItems, itemId)) },
             onShowActions = onShowActions,
             announce = { announcement ->
                 if (!interactionState.isDraggingOrDropping()) announcer.announce(announcement)
@@ -254,6 +256,13 @@ private fun rememberEditMenuItemsActions(
         )
     }
 }
+
+private fun attemptedHide(items: CustomizeMenuItems, itemId: String): CustomizableMenuItemsAction =
+    if (items.isLastShown(itemId) || !items.isRequired(itemId)) {
+        AttemptedEmptySection(itemId)
+    } else {
+        AttemptedHideRequiredItem(itemId)
+    }
 
 private fun Modifier.overlapBelow(by: Dp): Modifier = layout { measurable, constraints ->
     val placeable = measurable.measure(constraints)

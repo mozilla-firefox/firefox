@@ -59,6 +59,13 @@ sealed interface CustomizableMenuItemsAction : Action {
      */
     data class AttemptedEmptySection(val itemId: String) : CustomizableMenuItemsAction
 
+    /**
+     * The user tried to remove from the menu an item which cannot be hidden, while other items are shown.
+     *
+     * @property itemId Id of the item.
+     */
+    data class AttemptedHideRequiredItem(val itemId: String) : CustomizableMenuItemsAction
+
     /** The user tapped "Preview" on the screen. */
     data object PreviewClicked : CustomizableMenuItemsAction
 

@@ -11,6 +11,7 @@ import kotlinx.coroutines.launch
 import mozilla.components.compose.menu.data.CustomizableMenuItem
 import mozilla.components.compose.menu.store.CustomizableMenuItemsAction
 import mozilla.components.compose.menu.store.CustomizableMenuItemsAction.AttemptedEmptySection
+import mozilla.components.compose.menu.store.CustomizableMenuItemsAction.AttemptedHideRequiredItem
 import mozilla.components.compose.menu.store.CustomizableMenuItemsAction.AttemptedMoveAsSubItem
 import mozilla.components.compose.menu.store.CustomizableMenuItemsAction.BackPressed
 import mozilla.components.compose.menu.store.CustomizableMenuItemsAction.ExpansionToggled
@@ -43,6 +44,8 @@ import org.mozilla.fenix.utils.Settings
  *   is dropped inside another item.
  * @param cannotHideLastItemMessage Localized message telling the user the last item shown in the section cannot be
  *   removed from the menu.
+ * @param cannotHideRequiredItemMessage Localized message telling the user an item which is required, like Settings,
+ *   cannot be removed from the menu.
  * @param settings [Settings] application settings updated when the items differ from their default ones.
  * @param isCustomizeMenuBannerEnabled Whether the banner promoting the menu customization may be shown, by default
  *   whether menu customization is enabled by Nimbus or the secret setting. If not, customizing the items leaves the
@@ -56,6 +59,7 @@ class EditMenuItemsMiddleware(
     private val appStore: AppStore,
     private val cannotMoveAsSubItemMessage: String,
     private val cannotHideLastItemMessage: String,
+    private val cannotHideRequiredItemMessage: String,
     private val settings: Settings,
     private val isCustomizeMenuBannerEnabled: Boolean = settings.isMenuCustomizationScreenEnabled,
 ) : Middleware<CustomizableMenuItemsState, CustomizableMenuItemsAction> {
@@ -71,6 +75,8 @@ class EditMenuItemsMiddleware(
             is ItemsChanged -> saveItems(action)
             is AttemptedMoveAsSubItem -> appStore.dispatch(SnackbarAction.ShowSnackbar(cannotMoveAsSubItemMessage))
             is AttemptedEmptySection -> appStore.dispatch(SnackbarAction.ShowSnackbar(cannotHideLastItemMessage))
+            is AttemptedHideRequiredItem ->
+                appStore.dispatch(SnackbarAction.ShowSnackbar(cannotHideRequiredItemMessage))
             is Update,
             is ExpansionToggled,
             is PreviewClicked,
@@ -113,8 +119,17 @@ class EditMenuItemsMiddleware(
         CustomizableMenuItem(
             id = id,
             item = itemOf(id),
-            subItems = subItemIds.map { CustomizableMenuItem(it, itemOf(it), isTopLevelOnly = it in topLevelOnlyIds) },
+            subItems =
+                subItemIds.map {
+                    CustomizableMenuItem(
+                        id = it,
+                        item = itemOf(it),
+                        isTopLevelOnly = it in topLevelOnlyIds,
+                        isRequired = it in BrowserMenuConfiguration.REQUIRED_ITEM_IDS,
+                    )
+                },
             isTopLevelOnly = id in topLevelOnlyIds,
+            isRequired = id in BrowserMenuConfiguration.REQUIRED_ITEM_IDS,
         )
 
     private fun itemOf(id: String) = registry.providers[id]?.itemsFlow?.value?.firstOrNull()

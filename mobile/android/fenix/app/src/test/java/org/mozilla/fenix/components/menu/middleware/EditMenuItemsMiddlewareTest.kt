@@ -23,6 +23,7 @@ import mozilla.components.compose.menu.data.MenuItemTitle
 import mozilla.components.compose.menu.data.StandardMenuItem
 import mozilla.components.compose.menu.store.CustomizableMenuItemsAction
 import mozilla.components.compose.menu.store.CustomizableMenuItemsAction.AttemptedEmptySection
+import mozilla.components.compose.menu.store.CustomizableMenuItemsAction.AttemptedHideRequiredItem
 import mozilla.components.compose.menu.store.CustomizableMenuItemsAction.AttemptedMoveAsSubItem
 import mozilla.components.compose.menu.store.CustomizableMenuItemsAction.ItemsChanged
 import mozilla.components.compose.menu.store.CustomizableMenuItemsAction.Update
@@ -43,6 +44,7 @@ import org.mozilla.fenix.components.menu.MenuItemProvider
 import org.mozilla.fenix.components.menu.MenuItemsRegistry
 import org.mozilla.fenix.components.menu.configuration.BrowserMenuConfiguration
 import org.mozilla.fenix.components.menu.configuration.BrowserMenuConfiguration.TOOLS_GROUP_ID
+import org.mozilla.fenix.components.menu.configuration.FenixMenuItem
 import org.mozilla.fenix.components.menu.configuration.FenixMenuItem.DesktopSite
 import org.mozilla.fenix.components.menu.configuration.FenixMenuItem.Extensions
 import org.mozilla.fenix.components.menu.configuration.FenixMenuItem.FindInPage
@@ -59,6 +61,7 @@ class EditMenuItemsMiddlewareTest {
     private val appStore = AppStore(middlewares = listOf(captureAppActions))
     private val cannotMoveAsSubItemMessage = "Extensions can’t be moved into “More”"
     private val cannotHideLastItemMessage = "Section can't be empty"
+    private val cannotHideRequiredItemMessage = "Can't hide this menu button"
 
     @Test
     fun `GIVEN the items were customized WHEN the screen is shown THEN show the shown and the hidden items as saved`() =
@@ -243,6 +246,19 @@ class EditMenuItemsMiddlewareTest {
         }
 
     @Test
+    fun `WHEN the user tries to hide an item which cannot be hidden THEN show a snackbar telling it cannot be hidden`() =
+        runTest {
+            val store = createStore(sectionsCustomization = MutableStateFlow(emptyMap()))
+            runCurrent()
+
+            store.dispatch(AttemptedHideRequiredItem(FenixMenuItem.Settings.id))
+
+            captureAppActions.assertLastAction(SnackbarAction.ShowSnackbar::class) {
+                assertEquals(cannotHideRequiredItemMessage, it.title)
+            }
+        }
+
+    @Test
     fun `WHEN the user saves items differing from the default ones THEN turn the customize menu banner off for good`() =
         runTest {
             val store = createStore(sectionsCustomization = MutableStateFlow(emptyMap()))
@@ -330,6 +346,7 @@ class EditMenuItemsMiddlewareTest {
                         appStore = appStore,
                         cannotMoveAsSubItemMessage = cannotMoveAsSubItemMessage,
                         cannotHideLastItemMessage = cannotHideLastItemMessage,
+                        cannotHideRequiredItemMessage = cannotHideRequiredItemMessage,
                         settings = settings,
                         isCustomizeMenuBannerEnabled = isCustomizeMenuBannerEnabled,
                     ),
