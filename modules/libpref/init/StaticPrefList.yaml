@@ -3259,7 +3259,7 @@
 
 - name: dom.fetch.streaming_upload
   type: RelaxedAtomicBool
-  value: true
+  value: false
   mirror: always
 
 # Whether to allow the TYPE_INTERNAL_FORCE_ALLOWED_DTD content policy type on
