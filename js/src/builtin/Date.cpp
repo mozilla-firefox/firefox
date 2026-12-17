@@ -487,12 +487,22 @@ static int32_t DateFromTime(int64_t t) {
  */
 static int32_t WeekDay(int64_t t) {
   MOZ_ASSERT(IsLocalTimeValue(t));
+  int32_t day = Day(t);
 
-  int32_t result = (Day(t) + 4) % 7;
-  if (result < 0) {
-    result += 7;
-  }
-  return result;
+  // Uses Ben Joffe's "Mul-Add-Shift" algorithm widened to 64 bits to
+  // cover the full int32_t range, producing a result in [0, 6].
+  // https://www.benjoffe.com/fast-day-of-week#widen
+  //
+  // The algorithm uses the identity x modulo 7 = floor(x × 8 / 7) modulo 8.
+  // Multiplying day by M = ceil(2^40 / 7) × 2^24 ≈ 8 / 7 × 2^61 places
+  // floor(day × 8 / 7) modulo 8 = day modulo 7 in the top 3 bits.
+  //
+  // Adding Z = 4.625 × 2^61 rotates the result so that the epoch falls on
+  // Thursday (day 4). The rotation also ensures that the result falls in the
+  // range [0, 6], and absorbs rounding error in M.
+  constexpr uint64_t M = ((uint64_t(1) << 40) / 7 + 1) << 24;
+  constexpr uint64_t Z = uint64_t(0x9400) << 48;
+  return (uint64_t(day) * M + Z) >> 61;
 }
 
 /*

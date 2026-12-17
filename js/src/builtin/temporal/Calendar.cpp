@@ -131,28 +131,6 @@ int32_t js::temporal::ISODaysInMonth(int32_t year, int32_t month) {
 }
 
 /**
- * 21.4.1.6 Week Day
- *
- * Compute the week day from |day| without first expanding |day| into a full
- * date through |MakeDate(day, 0)|:
- *
- *   WeekDay(MakeDate(day, 0))
- * = WeekDay(day × msPerDay + 0)
- * = WeekDay(day × msPerDay)
- * = 𝔽(ℝ(Day(day × msPerDay) + 4𝔽) modulo 7)
- * = 𝔽(ℝ(𝔽(floor(ℝ((day × msPerDay) / msPerDay))) + 4𝔽) modulo 7)
- * = 𝔽(ℝ(𝔽(floor(ℝ(day))) + 4𝔽) modulo 7)
- * = 𝔽(ℝ(𝔽(day) + 4𝔽) modulo 7)
- */
-static int32_t WeekDay(int32_t day) {
-  int32_t result = (day + 4) % 7;
-  if (result < 0) {
-    result += 7;
-  }
-  return result;
-}
-
-/**
  * ISODayOfWeek ( isoDate )
  */
 static int32_t ISODayOfWeek(const ISODate& isoDate) {
@@ -161,11 +139,24 @@ static int32_t ISODayOfWeek(const ISODate& isoDate) {
   // Step 1.
   int32_t day = MakeDay(isoDate);
 
-  // Step 2.
-  int32_t dayOfWeek = WeekDay(day);
+  // Steps 2-3.
+  // Uses Ben Joffe's "Mul-Add-Shift" algorithm widened to 64 bits to
+  // cover the full int32_t range, producing a result in [1, 7].
+  // https://www.benjoffe.com/fast-day-of-week#widen
+  //
+  // The algorithm uses the identity x modulo 7 = floor(x × 8 / 7) modulo 8.
+  // Multiplying day by M = ceil(2^40 / 7) × 2^24 ≈ 8 / 7 × 2^61 places
+  // floor(day × 8 / 7) modulo 8 = day modulo 7 in the top 3 bits.
+  //
+  // Adding Z = 4.5 × 2^61 rotates the result so that the epoch falls on
+  // Thursday (day 4). The rotation also ensures that the result falls in the
+  // range [1, 7], and absorbs rounding error in M.
+  constexpr uint64_t M = ((uint64_t(1) << 40) / 7 + 1) << 24;
+  constexpr uint64_t Z = uint64_t(0x9000) << 48;
+  int32_t dayOfWeek = (uint64_t(day) * M + Z) >> 61;
 
-  // Steps 3-4.
-  return dayOfWeek != 0 ? dayOfWeek : 7;
+  // Step 4.
+  return dayOfWeek;
 }
 
 static constexpr auto FirstDayOfMonth(int32_t year) {
