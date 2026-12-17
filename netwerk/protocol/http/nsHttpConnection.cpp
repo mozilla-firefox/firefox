@@ -572,6 +572,23 @@ nsresult nsHttpConnection::Activate(nsAHttpTransaction* trans, uint32_t caps,
   }
   HandOffConnectPhase(trans);
 
+  // A transaction routed to an alt-svc alternate can be dispatched onto a
+  // connection to the origin, e.g. one Happy Eyeballs opened when the origin
+  // won the race against the alternate. Compare ports rather than routed
+  // hosts, because Happy Eyeballs gives a connection to the origin's port a
+  // connection info without a routed host. An alternate on the origin's port
+  // (another host) therefore keeps its Alt-Used.
+  if (nsHttpTransaction* hTrans = trans->QueryHttpTransaction()) {
+    nsHttpConnectionInfo* transCI = hTrans->ConnectionInfo();
+    int32_t connPort = mConnInfo->GetRoutedHost().IsEmpty()
+                           ? mConnInfo->OriginPort()
+                           : mConnInfo->RoutedPort();
+    if (!transCI->GetRoutedHost().IsEmpty() &&
+        transCI->RoutedPort() != connPort) {
+      hTrans->RemoveAltSvcUsedHeader();
+    }
+  }
+
   if (caps & NS_HTTP_LARGE_KEEPALIVE) {
     mDefaultTimeoutFactor = StaticPrefs::network_http_largeKeepaliveFactor();
   }

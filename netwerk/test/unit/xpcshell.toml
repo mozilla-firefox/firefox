@@ -113,6 +113,8 @@ run-sequentially = ["true"] # listens on fixed ports 6666, 6667 and 65535
 
 ["test_altsvc_proxy_dns_leak.js"]
 
+["test_altsvc_used_h1.js"]
+
 ["test_android_content_uri.js"]
 run-if = [
   "os == 'android'",
