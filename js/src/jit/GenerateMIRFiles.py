@@ -161,6 +161,7 @@ alias_set_flags = {
     "GlobalGenerationCounter",
     "SharedArrayRawBufferLength",
     "GeneratorResumeState",
+    "WasmInstanceScratchWords",
     "Any",
 }
 
@@ -256,6 +257,7 @@ def gen_mir_class(  # noqa: PLR0912, PLR0913, PLR0915
     bailout_kind,
     can_produce_float32,
     is_consistent_float32_use,
+    compute_wasm_ref_type,
     print_opcode,
     get_extras,
 ):
@@ -499,6 +501,8 @@ def gen_mir_class(  # noqa: PLR0912, PLR0913, PLR0915
             "  bool isConsistentFloat32Use(MUse* use) const override { return true; }\n"
         )
         code += "#endif\n"
+    if compute_wasm_ref_type:
+        code += "  wasm::MaybeRefType computeWasmRefType() const override;\n"
     if print_opcode or get_extras:
         code += "#ifdef JS_JITSPEW\n"
         if print_opcode:
@@ -653,6 +657,12 @@ def gen_mir_ops(yaml_path):
             is_consistent_float32_use = op.get("is_consistent_float32_use", None)
             assert is_consistent_float32_use in (None, True, False)
 
+            compute_wasm_ref_type = op.get("compute_wasm_ref_type", None)
+            assert compute_wasm_ref_type in (None, "custom")
+            assert not (compute_wasm_ref_type and wasm_ref_type), (
+                f"{name}: wasm_ref_type and compute_wasm_ref_type are exclusive"
+            )
+
             print_opcode = op.get("print_opcode", None)
             assert print_opcode in (None, "custom")
 
@@ -685,6 +695,7 @@ def gen_mir_ops(yaml_path):
                 bailout_kind,
                 can_produce_float32,
                 is_consistent_float32_use,
+                compute_wasm_ref_type,
                 print_opcode,
                 get_extras,
             )

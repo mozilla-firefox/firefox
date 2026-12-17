@@ -247,6 +247,13 @@
 #   - attribute not specified (default): no code generated
 #   - custom: custom C++ implementation
 #
+# compute_wasm_ref_type
+# =====================
+# Declares a custom computeWasmRefType method. Mutually exclusive with
+# wasm_ref_type.
+#   - attribute not specified (default): no code generated
+#   - custom: custom C++ implementation
+#
 # generate_lir
 # ===================
 # Controls whether to generate direct 1-1 mapping LIR instruction for the MIR op
@@ -5489,7 +5496,26 @@
   gen_boilerplate: false
 
 - name: WasmLoadInstanceScratch2xI32
-  gen_boilerplate: false
+  doc: |
+    Fetch 64 bits of data from a specified byte offset inside
+    Instance::baselineScratchWords_.  The low 32 bits are read from
+    [offset .. offset+3] and the upper 32 bits from [offset+4 .. offset+7],
+    regardless of the endianness of the host.  However, each 32-bit unit is
+    loaded using the host's own endianness.  See also
+    MWasmStoreInstanceScratch2xI32, and comments on Instance::addSubI128.
+  operands:
+    instance: Pointer
+  arguments:
+    byteOffset: uint32_t
+  type_policy: none
+  result_type: Int64
+  movable: true
+  alias_set:
+    load: WasmInstanceScratchWords
+  congruent_to: if_operands_and_arguments_equal
+  get_extras: custom
+  clone: true
+  assert_valid: custom
 
 - name: WasmLoadGlobalCell
   gen_boilerplate: false
@@ -5515,7 +5541,21 @@
     store: WasmInstanceData
 
 - name: WasmStoreInstanceScratch2xI32
-  gen_boilerplate: false
+  doc: |
+    Store 64 bits of data at a specified byte offset inside
+    Instance::baselineScratchWords_.  See comments on
+    MWasmLoadInstanceScratch2xI32 for important details.
+  operands:
+    value: Int64
+    instance: Pointer
+  arguments:
+    byteOffset: uint32_t
+  type_policy: none
+  alias_set:
+    store: WasmInstanceScratchWords
+  get_extras: custom
+  clone: true
+  assert_valid: custom
 
 - name: WasmStoreGlobalCell
   operands:
@@ -5905,7 +5945,18 @@
   congruent_to: if_operands_and_arguments_equal
 
 - name: WasmRefConvertAnyExtern
-  gen_boilerplate: false
+  operands:
+    ref: any
+  arguments:
+    destTypeKind: wasm::RefType::Kind
+  type_policy: none
+  result_type: WasmAnyRef
+  movable: true
+  compute_wasm_ref_type: custom
+  congruent_to: if_operands_and_arguments_equal
+  value_hash: custom
+  alias_set: none
+  assert_valid: custom
 
 - name: WasmNewStructObject
   gen_boilerplate: false
@@ -5914,10 +5965,38 @@
   gen_boilerplate: false
 
 - name: WasmAddSubI128HI64
-  gen_boilerplate: false
+  doc: High 64 bits of I128 add/sub
+  operands:
+    lhsLo: Int64
+    lhsHi: Int64
+    rhsLo: Int64
+    rhsHi: Int64
+  arguments:
+    isAdd: bool
+  type_policy: none
+  movable: true
+  result_type: Int64
+  alias_set: none
+  congruent_to: if_operands_and_arguments_equal
+  folds_to: custom
+  get_extras: custom
+  clone: true
 
 - name: WasmMulI64WideHI64
-  gen_boilerplate: false
+  doc: High 64 bits of widening I64 x I64 -> I128 multiply
+  operands:
+    lhs: Int64
+    rhs: Int64
+  arguments:
+    isSigned: bool
+  type_policy: none
+  movable: true
+  commutative: true
+  result_type: Int64
+  alias_set: none
+  congruent_to: if_operands_and_arguments_equal
+  get_extras: custom
+  clone: true
 
 #ifdef FUZZING_JS_FUZZILLI
 - name: FuzzilliHash
