@@ -161,6 +161,8 @@ class MarionetteTestResult(StructuredTestResult, TestResultCollection):
     def startTest(self, test):
         self._running_test = test
         self._outcomes = []
+        # A crash is reported against this name, until the test stops.
+        self.marionette.test_name = test.id()
         super().startTest(test)
 
     def _log_test_end(self, test, status, **kwargs):
@@ -243,8 +245,18 @@ class MarionetteTestResult(StructuredTestResult, TestResultCollection):
             if self.marionette.check_for_crash():
                 # this tells unittest.TestSuite not to continue running tests
                 self.shouldStop = True
-                self.addError(test, sys.exc_info())
+                extra = self.call_callbacks(test, "ERROR")
+                extra.update(self._get_class_method_name(test))
+                self._outcomes.append((
+                    "ERROR",
+                    {
+                        "expected": "PASS",
+                        "message": "The application crashed during the test",
+                        "extra": extra,
+                    },
+                ))
         finally:
+            self.marionette.test_name = None
             outcomes = self._outcomes or [self._interrupted_outcome(test)]
             self._running_test = None
             self._outcomes = []
