@@ -420,12 +420,17 @@ nsresult SubstitutingProtocolHandler::NewURI(const nsACString& aSpec,
   // Later net_GetFileFromURLSpec() will do a full unescape and we want to
   // treat them the same way the file system will. (bugs 380994, 394075)
   nsresult rv;
+  // Strip whitespace like nsStandardURL does first, so that an escape split by
+  // a tab or newline (e.g. "%2\tf") is unescaped here too.
+  nsAutoCString filtered;
+  net_FilterURIString(aSpec, filtered);
+
   nsAutoCString spec;
-  const char* src = aSpec.BeginReading();
-  const char* end = aSpec.EndReading();
+  const char* src = filtered.BeginReading();
+  const char* end = filtered.EndReading();
   const char* last = src;
 
-  spec.SetCapacity(aSpec.Length() + 1);
+  spec.SetCapacity(filtered.Length() + 1);
   for (; src < end; ++src) {
     if (*src == '%' && (src < end - 2) && *(src + 1) == '2') {
       char ch = '\0';
@@ -692,6 +697,21 @@ nsresult SubstitutingProtocolHandler::ResolveURI(nsIURI* uri,
   rv = url->GetFilePath(pathname);
   if (NS_FAILED(rv)) return rv;
 
+  // Unescape the path so we can perform some checks on it. This covers the
+  // special cases too, which resolve against the app and GRE directories.
+  nsAutoCString unescapedPathname(pathname);
+  NS_UnescapeURL(unescapedPathname);
+  if (unescapedPathname.FindChar('\\') != -1) {
+    return NS_ERROR_MALFORMED_URI;
+  }
+  // nsStandardURL already coalesced the dot segments, so any left now were
+  // escaped. They must not take the file path outside the substitution, e.g.
+  // for a URL deserialized from another process, which skips NewURI.
+  if (unescapedPathname.Find("/../") != kNotFound ||
+      StringEndsWith(unescapedPathname, "/.."_ns)) {
+    return NS_ERROR_MALFORMED_URI;
+  }
+
   if (ResolveSpecialCases(host, path, pathname, result)) {
     return NS_OK;
   }
@@ -699,12 +719,6 @@ nsresult SubstitutingProtocolHandler::ResolveURI(nsIURI* uri,
   nsCOMPtr<nsIURI> baseURI;
   rv = GetSubstitution(host, getter_AddRefs(baseURI));
   if (NS_FAILED(rv)) return rv;
-
-  // Unescape the path so we can perform some checks on it.
-  NS_UnescapeURL(pathname);
-  if (pathname.FindChar('\\') != -1) {
-    return NS_ERROR_MALFORMED_URI;
-  }
 
   // Some code relies on an empty path resolving to a file rather than a
   // directory.
