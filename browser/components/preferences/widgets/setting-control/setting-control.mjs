@@ -115,8 +115,10 @@ export class SettingControl extends SettingElement {
     value: {},
     parentDisabled: { type: Boolean },
     tabIndex: { type: Number, reflect: true },
-    showEnableExtensionMessage: { type: Boolean, state: true },
-    isDisablingExtension: { type: Boolean, state: true },
+  };
+
+  static queries = {
+    extensionMessage: "extension-message",
   };
 
   /**
@@ -128,12 +130,6 @@ export class SettingControl extends SettingElement {
     super();
     /** @type {Ref<LitElement>} */
     this.controlRef = createRef();
-
-    /** @type {Ref<LitElement>} */
-    this.controlledMessageBarRef = createRef();
-
-    /** @type {Ref<LitElement>} */
-    this.enableMessageBarRef = createRef();
 
     /**
      * @type {Preferences['getSetting'] | undefined}
@@ -154,16 +150,6 @@ export class SettingControl extends SettingElement {
      * @type {boolean | undefined}
      */
     this.parentDisabled = undefined;
-
-    /**
-     * @type {boolean}
-     */
-    this.showEnableExtensionMessage = false;
-
-    /**
-     * @type {boolean}
-     */
-    this.isDisablingExtension = false;
   }
 
   createRenderRoot() {
@@ -359,50 +345,21 @@ export class SettingControl extends SettingElement {
     this.setting.userReorder(event);
   }
 
-  async disableExtension() {
-    this.isDisablingExtension = true;
-    this.showEnableExtensionMessage = true;
-    await this.setting.disableControllingExtension();
-    this.isDisablingExtension = false;
-  }
-
-  isControlledByExtension() {
-    return (
-      this.setting.controllingExtensionInfo?.id &&
-      this.setting.controllingExtensionInfo?.name
-    );
+  /**
+   * Whether the setting is configured to be controlled by an extension.
+   *
+   * @returns {boolean}
+   */
+  canBeControlledByExtension() {
+    return !!this.setting?.config?.controllingExtensionInfo?.storeId;
   }
 
   isDisabledByExtension() {
     return (
-      this.isControlledByExtension() &&
+      this.setting.controllingExtensionInfo?.id &&
+      this.setting.controllingExtensionInfo?.name &&
       !this.setting.controllingExtensionInfo.allowControl
     );
-  }
-
-  handleEnableExtensionDismiss() {
-    this.showEnableExtensionMessage = false;
-  }
-
-  /**
-   * @param {MouseEvent} event
-   */
-  navigateToAddons(event) {
-    let link = /** @type {HTMLAnchorElement} */ (event.target);
-    if (link.matches("a[data-l10n-name='addons-link']")) {
-      event.preventDefault();
-      // @ts-ignore
-      let mainWindow = window.browsingContext.topChromeWindow;
-      mainWindow.BrowserAddonUI.openAddonsMgr("addons://list/extension");
-    }
-  }
-
-  get extensionName() {
-    return this.setting.controllingExtensionInfo.name;
-  }
-
-  get extensionMessageId() {
-    return this.setting.controllingExtensionInfo.l10nId;
   }
 
   /**
@@ -468,10 +425,6 @@ export class SettingControl extends SettingElement {
     );
   }
 
-  get extensionSupportPage() {
-    return this.setting.controllingExtensionInfo.supportPage;
-  }
-
   render() {
     // Allow the Setting to override the static config if necessary.
     this.config = this.setting.getControlConfig(this.config);
@@ -488,53 +441,17 @@ export class SettingControl extends SettingElement {
     let controlProps = this.getControlPropertyMapping(config);
 
     let tag = unsafeStatic(control);
-    let messageBar;
 
-    // NOTE: the showEnableMessage message bar should ONLY appear when
-    // there are no extensions controlling the setting.
-    if (this.isControlledByExtension()) {
-      let args = { name: this.extensionName };
-      let supportPage = this.extensionSupportPage;
-      messageBar = html`<moz-message-bar
-        class="extension-controlled-message-bar"
-        ${ref(this.controlledMessageBarRef)}
-        .messageL10nId=${this.extensionMessageId}
-        .messageL10nArgs=${args}
-      >
-        ${supportPage
-          ? html`<a
-              is="moz-support-link"
-              slot="support-link"
-              support-page=${supportPage}
-            ></a>`
-          : ""}
-        ${this.setting.controllingExtensionInfo.mayDisable
-          ? html`<moz-button
-              slot="actions"
-              @click=${this.disableExtension}
-              ?disabled=${this.isDisablingExtension}
-              data-l10n-id="disable-extension"
-            ></moz-button>`
-          : ""}
-      </moz-message-bar>`;
-    } else if (this.showEnableExtensionMessage) {
-      messageBar = html`<moz-message-bar
-        class="reenable-extensions-message-bar"
-        dismissable=""
-        ${ref(this.enableMessageBarRef)}
-        @message-bar:user-dismissed=${this.handleEnableExtensionDismiss}
-      >
-        <span
-          @click=${this.navigateToAddons}
-          slot="message"
-          data-l10n-id="extension-controlled-enable-2"
-        >
-          <a data-l10n-name="addons-link" href="#"></a>
-        </span>
-      </moz-message-bar>`;
-    }
+    let extensionMessage = this.canBeControlledByExtension()
+      ? html`<extension-message
+          .extensionInfo=${{ ...this.setting.controllingExtensionInfo }}
+          .disableControllingExtension=${this.setting
+            .disableControllingExtension}
+        ></extension-message>`
+      : "";
+
     return staticHtml`
-    ${messageBar}
+    ${extensionMessage}
     <${tag}
       ${spread(controlProps)}
       ${ref(this.controlRef)}

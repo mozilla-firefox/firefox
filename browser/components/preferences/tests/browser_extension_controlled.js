@@ -227,6 +227,7 @@ add_task(async function testExtensionControlledPasswordManager() {
       await waitForSettingChange(control.setting);
     }
     await control.updateComplete;
+    await control.extensionMessage.updateComplete;
   }
 
   function verifyState(isControlled) {
@@ -241,7 +242,7 @@ add_task(async function testExtensionControlledPasswordManager() {
       isControlled,
       "The save passwords checkbox disabled state is as expected."
     );
-    let messageBar = control.controlledMessageBarRef.value;
+    let messageBar = control.extensionMessage.controlledMessageBar;
     if (isControlled) {
       ok(messageBar, "The extension controlled message bar exists.");
       ok(
@@ -302,7 +303,7 @@ add_task(async function testExtensionControlledPasswordManager() {
 
   let control = getSettingControl(SAVE_PASSWORDS_SETTING_ID);
   let uncontrolled = waitForControlledState(false);
-  control.controlledMessageBarRef.value
+  control.extensionMessage.controlledMessageBar
     .querySelector("moz-button[slot='actions']")
     .click();
   await uncontrolled;
@@ -311,7 +312,7 @@ add_task(async function testExtensionControlledPasswordManager() {
     "Verify that disabling the test extension removes the lock on the password manager pref."
   );
   verifyState(false);
-  let enableMessageBar = control.enableMessageBarRef.value;
+  let enableMessageBar = control.extensionMessage.reenableMessageBar;
   ok(
     BrowserTestUtils.isVisible(enableMessageBar),
     "The enable instructions are visible."
@@ -325,9 +326,9 @@ add_task(async function testExtensionControlledPasswordManager() {
   );
 
   enableMessageBar.closeButton.click();
-  await control.updateComplete;
+  await control.extensionMessage.updateComplete;
   ok(
-    !control.enableMessageBarRef.value?.isConnected,
+    !control.extensionMessage.reenableMessageBar,
     "The user can dismiss the enable instructions."
   );
 
@@ -361,7 +362,7 @@ add_task(async function testExtensionControlledProxyConfig() {
       settingControl,
       `Got setting for ${CONNECTION_SETTINGS_SETTING_ID}`
     );
-    let messageBar = settingControl.controlledMessageBarRef.value;
+    let messageBar = settingControl.extensionMessage.controlledMessageBar;
     if (isControlled) {
       Assert.ok(messageBar, "Controlled message exists");
       Assert.ok(
@@ -382,9 +383,11 @@ add_task(async function testExtensionControlledProxyConfig() {
       settingControl,
       `Got setting for ${CONNECTION_SETTINGS_SETTING_ID}`
     );
-    let messageBar = settingControl.controlledMessageBarRef.value;
+    let messageBar = settingControl.extensionMessage.controlledMessageBar;
     if (isControlled != messageBar) {
       await waitForSettingChange(settingControl.setting);
+      await settingControl.updateComplete;
+      await settingControl.extensionMessage.updateComplete;
     }
     assertConnectionSettingsMessage(doc, isControlled);
   }
