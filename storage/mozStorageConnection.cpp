@@ -62,9 +62,6 @@
 // Maximum size of the pages cache per connection.
 #define MAX_CACHE_SIZE_KIBIBYTES 2048  // 2 MiB
 
-// Default busy timeout for asynchronous connections.
-#define DEFAULT_ASYNC_BUSY_TIMEOUT_MS 100
-
 mozilla::LazyLogModule gStorageLog("mozStorage");
 
 // Checks that the protected code is running on the main-thread only if the
@@ -1414,7 +1411,7 @@ nsresult Connection::initializeInternal() {
   // first ones open the database file. Consumers can still change this
   // through PRAGMA busy_timeout.
   if (mSupportedOperations == ASYNCHRONOUS) {
-    (void)::sqlite3_busy_timeout(mDBConn, DEFAULT_ASYNC_BUSY_TIMEOUT_MS);
+    (void)::sqlite3_busy_timeout(mDBConn, kDefaultAsyncBusyTimeoutMs);
   }
 
   // SQLite tracing can slow down queries (especially long queries)
@@ -3296,6 +3293,11 @@ Connection::GetQuotaObjects(QuotaObject** aDatabaseQuotaObject,
 }
 
 SQLiteMutex& Connection::GetSharedDBMutex() { return sharedDBMutex; }
+
+bool Connection::TransactionInProgressLocked(
+    const mozilla::storage::SQLiteMutexAutoLock& aProofOfLock) {
+  return transactionInProgress(aProofOfLock);
+}
 
 uint32_t Connection::GetTransactionNestingLevel(
     const mozilla::storage::SQLiteMutexAutoLock& /*aProofOfLock*/) {

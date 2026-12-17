@@ -294,4 +294,12 @@ interface mozIStorageConnection : mozIStorageAsyncConnection {
 
   [notxpcom, nostdcall] unsigned long decreaseTransactionNestingLevel(
       in SQLiteMutexAutoLock aProofOfLock);
+
+  /**
+   * The variant of mozIStorageAsyncConnection::transactionInProgress for
+   * callers that already hold the shared DB mutex. It doesn't lock the mutex
+   * again.
+   */
+  [notxpcom, nostdcall] boolean transactionInProgressLocked(
+      in SQLiteMutexAutoLock aProofOfLock);
 };

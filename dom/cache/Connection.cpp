@@ -281,6 +281,11 @@ mozilla::storage::SQLiteMutex& Connection::GetSharedDBMutex() {
   return mBase->GetSharedDBMutex();
 }
 
+bool Connection::TransactionInProgressLocked(
+    const mozilla::storage::SQLiteMutexAutoLock& aProofOfLock) {
+  return mBase->TransactionInProgressLocked(aProofOfLock);
+}
+
 uint32_t Connection::GetTransactionNestingLevel(
     const mozilla::storage::SQLiteMutexAutoLock& aProofOfLock) {
   return mBase->GetTransactionNestingLevel(aProofOfLock);
