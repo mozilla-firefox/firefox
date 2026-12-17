@@ -896,13 +896,18 @@ static int32_t msFromTime(int64_t t) {
 HourMinuteSecond js::ToHourMinuteSecond(int64_t epochMilliseconds) {
   MOZ_ASSERT(IsLocalTimeValue(epochMilliseconds));
 
-  int32_t hour = HourFromTime(epochMilliseconds);
+  uint32_t millisIntoDay = TimeWithinDay(epochMilliseconds);
+
+  uint32_t minutesIntoDay = millisIntoDay / msPerMinute;
+  uint32_t secondsIntoDay = millisIntoDay / msPerSecond;
+
+  int32_t hour = millisIntoDay / msPerHour;
   MOZ_ASSERT(0 <= hour && hour < HoursPerDay);
 
-  int32_t minute = MinFromTime(epochMilliseconds);
+  int32_t minute = minutesIntoDay - hour * MinutesPerHour;
   MOZ_ASSERT(0 <= minute && minute < MinutesPerHour);
 
-  int32_t second = SecFromTime(epochMilliseconds);
+  int32_t second = secondsIntoDay - minutesIntoDay * SecondsPerMinute;
   MOZ_ASSERT(0 <= second && second < SecondsPerMinute);
 
   return {hour, minute, second};
