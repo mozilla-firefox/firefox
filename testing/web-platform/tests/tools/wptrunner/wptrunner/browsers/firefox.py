@@ -801,7 +801,7 @@ class GeckodriverOutputHandler(FirefoxOutputHandler):
 
 class ProfileCreator:
     # Input sources that dispatch async widget events by default.
-    async_input_default = ("wheel",)
+    async_input_default = ("touch", "wheel")
 
     def __init__(self, logger, prefs_root, config, test_type, extra_prefs,
                  disable_fission, debug_test, browser_channel, binary,
