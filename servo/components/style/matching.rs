@@ -414,6 +414,7 @@ trait PrivateMatchMethods: TElement {
         new_styles: &mut ResolvedElementStyles,
         important_rules_changed: bool,
         before_change_style: Option<&Arc<ComputedValues>>,
+        old_primary_style: Option<&ComputedValues>,
     ) {
         use crate::context::UpdateAnimationsTasks;
         use crate::properties::style_structs::UI;
@@ -466,6 +467,16 @@ trait PrivateMatchMethods: TElement {
                 .is_display_property_changed_from_none(old_values)
             {
                 tasks.insert(UpdateAnimationsTasks::DISPLAY_CHANGED_FROM_NONE);
+            }
+            // Elements whose display computes to none need their in-progress animations and
+            // transitions cancelled, see the end of UpdateAnimations() / UpdateTransitions().
+            if crate::pref!("layout.css.display-animations.enabled")
+                && new_styles
+                    .primary_style()
+                    .is_display_property_changed_to_none(old_primary_style)
+            {
+                tasks.insert(UpdateAnimationsTasks::CSS_ANIMATIONS);
+                tasks.insert(UpdateAnimationsTasks::CSS_TRANSITIONS);
             }
         }
 
@@ -989,6 +1000,7 @@ pub trait MatchMethods: TElement {
                 &mut new_styles,
                 important_rules_changed,
                 before_change_style.as_ref(),
+                data.styles.primary.as_deref(),
             );
             #[cfg(feature = "servo")]
             self.process_animations(

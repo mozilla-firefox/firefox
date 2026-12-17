@@ -15,10 +15,12 @@
 class nsIContent;
 class nsIFrame;
 class nsIGlobalObject;
+class nsPresContext;
 struct JSContext;
 
 namespace mozilla {
 
+class ComputedStyle;
 class EffectSet;
 class ErrorResult;
 
@@ -193,6 +195,17 @@ class AnimationUtils {
   // transitions in the pseudo-element themself. So use this function carefully.
   static std::pair<const dom::Element*, PseudoStyleRequest>
   GetElementPseudoPair(const dom::Element* aElementOrPseudo);
+
+  /**
+   * Returns true if the CSS Animations and CSS Transitions owned by
+   * aElement have to be terminated. I.e. its display computes to
+   * none without the Animations and Transitions cascade origins. Only to be
+   * used when display animations are enabled.
+   * https://drafts.csswg.org/css-animations-2/#owning-element-section
+   */
+  static bool ShouldTerminateAnimationsForDisplayNone(
+      nsPresContext& aPresContext, dom::Element* aElement,
+      const PseudoStyleRequest& aRequest, const ComputedStyle& aStyle);
 };
 
 }  // namespace mozilla
