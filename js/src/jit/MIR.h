@@ -3225,31 +3225,6 @@ class MUnbox final : public MUnaryInstruction, public BoxInputsPolicy::Data {
   ALLOW_CLONE(MUnbox)
 };
 
-class MAssertRange : public MUnaryInstruction, public NoTypePolicy::Data {
-  // This is the range checked by the assertion. Don't confuse this with the
-  // range_ member or the range() accessor. Since MAssertRange doesn't return
-  // a value, it doesn't use those.
-  const Range* assertedRange_;
-
-  MAssertRange(MDefinition* ins, const Range* assertedRange)
-      : MUnaryInstruction(classOpcode, ins), assertedRange_(assertedRange) {
-    setGuard();
-    setResultType(MIRType::None);
-  }
-
- public:
-  INSTRUCTION_HEADER(AssertRange)
-  TRIVIAL_NEW_WRAPPERS
-
-  const Range* assertedRange() const { return assertedRange_; }
-
-  AliasSet getAliasSet() const override { return AliasSet::None(); }
-
-#ifdef JS_JITSPEW
-  void printOpcode(GenericPrinter& out) const override;
-#endif
-};
-
 // Eager initialization of arguments object for inlined function
 class MCreateInlinedArgumentsObject : public MVariadicInstruction,
                                       public NoFloatPolicyAfter<0>::Data {
@@ -3557,29 +3532,6 @@ class MToFloat16 : public MToFPInstruction {
   bool canRecoverOnBailout() const override { return true; }
 
   ALLOW_CLONE(MToFloat16)
-};
-
-// Converts a uint32 to a float32.
-class MUnsignedToFloat32 : public MUnaryInstruction, public NoTypePolicy::Data {
-  explicit MUnsignedToFloat32(MDefinition* def)
-      : MUnaryInstruction(classOpcode, def) {
-    setResultType(MIRType::Float32);
-    setMovable();
-  }
-
- public:
-  INSTRUCTION_HEADER(UnsignedToFloat32)
-  TRIVIAL_NEW_WRAPPERS
-
-  MDefinition* foldsTo(TempAllocator& alloc) override;
-  bool congruentTo(const MDefinition* ins) const override {
-    return congruentIfOperandsEqual(ins);
-  }
-  AliasSet getAliasSet() const override { return AliasSet::None(); }
-
-  bool canProduceFloat32() const override { return true; }
-
-  ALLOW_CLONE(MUnsignedToFloat32)
 };
 
 // Converts an int32 value to intptr by sign-extending it.
@@ -3982,40 +3934,6 @@ class MTypeOf : public MUnaryInstruction,
   [[nodiscard]] bool writeRecoverData(
       CompactBufferWriter& writer) const override;
   bool canRecoverOnBailout() const override { return true; }
-};
-
-class MTypeOfIs : public MUnaryInstruction, public NoTypePolicy::Data {
-  JSOp jsop_;
-  JSType jstype_;
-
-  MTypeOfIs(MDefinition* def, JSOp jsop, JSType jstype)
-      : MUnaryInstruction(classOpcode, def), jsop_(jsop), jstype_(jstype) {
-    MOZ_ASSERT(def->type() == MIRType::Object || def->type() == MIRType::Value);
-
-    setResultType(MIRType::Boolean);
-    setMovable();
-  }
-
- public:
-  INSTRUCTION_HEADER(TypeOfIs)
-  TRIVIAL_NEW_WRAPPERS
-
-  JSOp jsop() const { return jsop_; }
-  JSType jstype() const { return jstype_; }
-
-  AliasSet getAliasSet() const override { return AliasSet::None(); }
-
-  bool congruentTo(const MDefinition* ins) const override {
-    if (!congruentIfOperandsEqual(ins)) {
-      return false;
-    }
-    return jsop() == ins->toTypeOfIs()->jsop() &&
-           jstype() == ins->toTypeOfIs()->jstype();
-  }
-
-#ifdef JS_JITSPEW
-  void printOpcode(GenericPrinter& out) const override;
-#endif
 };
 
 class MBinaryBitwiseInstruction : public MBinaryInstruction,
@@ -8434,35 +8352,6 @@ class MUnreachableResult : public MNullaryInstruction {
   }
   AliasSet getAliasSet() const override { return AliasSet::None(); }
 };
-
-#ifdef FUZZING_JS_FUZZILLI
-class MFuzzilliHash : public MUnaryInstruction, public NoTypePolicy::Data {
-  explicit MFuzzilliHash(MDefinition* obj)
-      : MUnaryInstruction(classOpcode, obj) {
-    setResultType(MIRType::Int32);
-    setMovable();
-  }
-
- public:
-  INSTRUCTION_HEADER(FuzzilliHash);
-  TRIVIAL_NEW_WRAPPERS
-  ALLOW_CLONE(MFuzzilliHash)
-
-#  ifdef DEBUG
-  bool isConsistentFloat32Use(MUse* use) const override { return true; }
-#  endif
-
-  AliasSet getAliasSet() const override {
-    MDefinition* obj = getOperand(0);
-    if (obj->type() == MIRType::Object || obj->type() == MIRType::Value) {
-      return AliasSet::Load(AliasSet::ObjectFields | AliasSet::FixedSlot |
-                            AliasSet::DynamicSlot | AliasSet::Element |
-                            AliasSet::UnboxedElement);
-    }
-    return AliasSet::None();
-  }
-};
-#endif
 
 void MUse::init(MDefinition* producer, MNode* consumer) {
   MOZ_ASSERT(!consumer_, "Initializing MUse that already has a consumer");

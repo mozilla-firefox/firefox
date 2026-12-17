@@ -221,6 +221,32 @@
 #   - attribute not specified (default): no code generated
 #   - custom: declares and calls assertValid() under #ifdef DEBUG
 #
+# can_produce_float32
+# ===================
+# Indicates whether this instruction can produce MIRType::Float32.
+# Possible values:
+#   - attribute not specified (default): no code generated
+#   - true: canProduceFloat32 returns true
+#   - custom: declares custom C++ canProduceFloat32()
+#
+# is_consistent_float32_use
+# =========================
+# Defines isConsistentFloat32Use in DEBUG builds.
+#   - attribute not specified (default): no code generated
+#   - true: isConsistentFloat32Use returns true under #ifdef DEBUG
+#
+# print_opcode
+# ============
+# Declares a custom printOpcode method under #ifdef JS_JITSPEW.
+#   - attribute not specified (default): no code generated
+#   - custom: custom C++ implementation
+#
+# get_extras
+# ==========
+# Declares a custom getExtras method under #ifdef JS_JITSPEW.
+#   - attribute not specified (default): no code generated
+#   - custom: custom C++ implementation
+#
 # generate_lir
 # ===================
 # Controls whether to generate direct 1-1 mapping LIR instruction for the MIR op
@@ -666,7 +692,16 @@
   gen_boilerplate: false
 
 - name: AssertRange
-  gen_boilerplate: false
+  operands:
+    input: any
+  arguments:
+    # This is the range checked by the assertion. Don't confuse this with
+    # MDefinition::range_.
+    assertedRange: const Range*
+  guard: true
+  result_type: None
+  alias_set: none
+  print_opcode: custom
 
 - name: AssertClass
   operands:
@@ -939,9 +974,17 @@
   clone: true
   can_recover: true
 
-# Converts a uint32 to a float32.
 - name: UnsignedToFloat32
-  gen_boilerplate: false
+  doc: Converts a uint32 to a float32.
+  operands:
+    input: any
+  result_type: Float32
+  movable: true
+  folds_to: custom
+  congruent_to: if_operands_equal
+  alias_set: none
+  can_produce_float32: true
+  clone: true
 
 - name: WrapInt64ToInt32
   operands:
@@ -1226,7 +1269,17 @@
   generate_lir: true
 
 - name: TypeOfIs
-  gen_boilerplate: false
+  operands:
+    input: any
+  arguments:
+    jsop: JSOp
+    jstype: JSType
+  result_type: Boolean
+  movable: true
+  congruent_to: if_operands_and_arguments_equal
+  alias_set: none
+  print_opcode: custom
+  assert_valid: custom
 
 - name: ToAsyncIter
   operands:
@@ -5841,7 +5894,13 @@
 
 #ifdef FUZZING_JS_FUZZILLI
 - name: FuzzilliHash
-  gen_boilerplate: false
+  operands:
+    input: any
+  result_type: Int32
+  movable: true
+  alias_set: custom
+  is_consistent_float32_use: true
+  clone: true
 
 - name: FuzzilliHashStore
   operands:

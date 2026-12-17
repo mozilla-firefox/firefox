@@ -254,6 +254,10 @@ def gen_mir_class(  # noqa: PLR0912, PLR0913, PLR0915
     commutative,
     recovered_on_bailout,
     bailout_kind,
+    can_produce_float32,
+    is_consistent_float32_use,
+    print_opcode,
+    get_extras,
 ):
     """Generates class definition for a single MIR opcode."""
 
@@ -485,6 +489,23 @@ def gen_mir_class(  # noqa: PLR0912, PLR0913, PLR0915
         code += "  ALLOW_CLONE(" + class_name + ")\n"
     if can_consume_float32:
         code += "  bool canConsumeFloat32(MUse* use) const override { return true; }\n"
+    if can_produce_float32 == "custom":
+        code += "  bool canProduceFloat32() const override;\n"
+    elif can_produce_float32:
+        code += "  bool canProduceFloat32() const override { return true; }\n"
+    if is_consistent_float32_use:
+        code += "#ifdef DEBUG\n"
+        code += (
+            "  bool isConsistentFloat32Use(MUse* use) const override { return true; }\n"
+        )
+        code += "#endif\n"
+    if print_opcode or get_extras:
+        code += "#ifdef JS_JITSPEW\n"
+        if print_opcode:
+            code += "  void printOpcode(GenericPrinter& out) const override;\n"
+        if get_extras:
+            code += "  void getExtras(ExtrasCollector* extras) const override;\n"
+        code += "#endif\n"
     code += "};\n"
     return code
 
@@ -626,6 +647,18 @@ def gen_mir_ops(yaml_path):
                 isinstance(bailout_kind, str) and len(bailout_kind) > 0
             )
 
+            can_produce_float32 = op.get("can_produce_float32", None)
+            assert can_produce_float32 in (None, True, False, "custom")
+
+            is_consistent_float32_use = op.get("is_consistent_float32_use", None)
+            assert is_consistent_float32_use in (None, True, False)
+
+            print_opcode = op.get("print_opcode", None)
+            assert print_opcode in (None, "custom")
+
+            get_extras = op.get("get_extras", None)
+            assert get_extras in (None, "custom")
+
             code = gen_mir_class(
                 name,
                 operands,
@@ -650,6 +683,10 @@ def gen_mir_ops(yaml_path):
                 commutative,
                 recovered_on_bailout,
                 bailout_kind,
+                can_produce_float32,
+                is_consistent_float32_use,
+                print_opcode,
+                get_extras,
             )
             if doc is not None:
                 code = gen_doc_comment(doc) + code

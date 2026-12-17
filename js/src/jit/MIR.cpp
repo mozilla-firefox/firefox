@@ -8189,3 +8189,21 @@ MDefinition* MTimeClip::foldsTo(TempAllocator& alloc) {
 }
 
 JSOp MBinaryCache::jsop() const { return JSOp(*resumePoint()->pc()); }
+
+#ifdef DEBUG
+void MTypeOfIs::assertValid() const {
+  MOZ_ASSERT(input()->type() == MIRType::Object ||
+             input()->type() == MIRType::Value);
+}
+#endif
+
+#ifdef FUZZING_JS_FUZZILLI
+AliasSet MFuzzilliHash::getAliasSet() const {
+  if (input()->type() == MIRType::Object || input()->type() == MIRType::Value) {
+    return AliasSet::Load(AliasSet::ObjectFields | AliasSet::FixedSlot |
+                          AliasSet::DynamicSlot | AliasSet::Element |
+                          AliasSet::UnboxedElement);
+  }
+  return AliasSet::None();
+}
+#endif
