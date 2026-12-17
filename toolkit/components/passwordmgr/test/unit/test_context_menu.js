@@ -8,10 +8,6 @@ const { LoginManagerContextMenu } = ChromeUtils.importESModule(
   "resource://gre/modules/LoginManagerContextMenu.sys.mjs"
 );
 
-const dateAndTimeFormatter = new Services.intl.DateTimeFormat(undefined, {
-  dateStyle: "medium",
-});
-
 const ORIGIN_HTTP_EXAMPLE_ORG = "http://example.org";
 const ORIGIN_HTTPS_EXAMPLE_ORG = "https://example.org";
 const ORIGIN_HTTPS_EXAMPLE_ORG_8080 = "https://example.org:8080";
@@ -53,11 +49,11 @@ const HTTP_LOGIN_HTTPS_EXAMPLE_ORG_U1_P1 = authLogin({
   origin: ORIGIN_HTTPS_EXAMPLE_ORG,
 });
 
-ChromeUtils.defineLazyGetter(this, "_stringBundle", function () {
-  return Services.strings.createBundle(
-    "chrome://passwordmgr/locale/passwordmgr.properties"
-  );
-});
+ChromeUtils.defineLazyGetter(
+  this,
+  "l10n",
+  () => new Localization(["toolkit/passwordmgr/passwordmgr.ftl"], true)
+);
 
 /**
  * Prepare data for the following tests.
@@ -321,15 +317,15 @@ function checkLoginItems(actualItems, expectedDetails) {
 
     let expectedLabel = expectedDetail.login.username;
     if (!expectedLabel) {
-      expectedLabel += _stringBundle.GetStringFromName("noUsername");
+      expectedLabel += l10n.formatValueSync(
+        "password-manager-no-username-placeholder"
+      );
     }
     if (expectedDetail.time) {
-      expectedLabel +=
-        " (" +
-        dateAndTimeFormatter.format(
-          new Date(expectedDetail.login.timePasswordChanged)
-        ) +
-        ")";
+      expectedLabel = l10n.formatValueSync("password-manager-login-with-date", {
+        username: expectedLabel,
+        date: expectedDetail.login.timePasswordChanged,
+      });
     }
     Assert.equal(
       actualElement.getAttribute("label"),

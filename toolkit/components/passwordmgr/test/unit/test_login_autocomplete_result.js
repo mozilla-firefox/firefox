@@ -90,11 +90,16 @@ add_setup(async () => {
 
 add_task(async function test_all_patterns() {
   let meta = matchingLogins[0].QueryInterface(Ci.nsILoginMetaInfo);
-  let dateAndTimeFormatter = new Services.intl.DateTimeFormat(undefined, {
-    dateStyle: "medium",
-  });
-  let time = dateAndTimeFormatter.format(new Date(meta.timePasswordChanged));
-  const LABEL_NO_USERNAME = "No username (" + time + ")";
+  const l10n = new Localization(["toolkit/passwordmgr/passwordmgr.ftl"], true);
+  const LABEL_NO_USERNAME = l10n.formatValueSync(
+    "password-manager-login-with-date",
+    {
+      username: l10n.formatValueSync(
+        "password-manager-no-username-placeholder"
+      ),
+      date: meta.timePasswordChanged,
+    }
+  );
   const EXACT_ORIGIN_MATCH_COMMENT = "From this website";
 
   let expectedResults = [

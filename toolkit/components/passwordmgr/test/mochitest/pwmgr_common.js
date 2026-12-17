@@ -46,6 +46,30 @@ function _checkArrayValues(actualValues, expectedValues, msg) {
 }
 
 /**
+ * Returns the label shown for a login whose username is missing or duplicated.
+ *
+ * @param {string} username
+ *        The username, or null for a login without one.
+ * @param {number} date
+ *        When the password was last changed, in milliseconds since the epoch.
+ */
+async function getLoginLabelWithDate(username, date) {
+  return SpecialPowers.spawnChrome([username, date], (user, timestamp) => {
+    const win = Services.wm.getMostRecentBrowserWindow();
+    const l10n = new win.Localization(
+      ["toolkit/passwordmgr/passwordmgr.ftl"],
+      true
+    );
+    return l10n.formatValueSync("password-manager-login-with-date", {
+      username:
+        user ??
+        l10n.formatValueSync("password-manager-no-username-placeholder"),
+      date: timestamp,
+    });
+  });
+}
+
+/**
  * Check autocomplete popup results to ensure that expected
  * *labels* are being shown correctly as items in the popup.
  */

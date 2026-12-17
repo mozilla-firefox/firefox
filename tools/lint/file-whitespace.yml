@@ -119,7 +119,6 @@ file-whitespace:
         # Verbatim upstream license notices rendered by about:license
         - toolkit/content/licenses
         - toolkit/content/tests/chrome
-        - toolkit/locales/en-US/chrome/passwordmgr/passwordmgr.properties
         - tools/lint/eslint
         - tools/lint/test/test_clang_format.py
         - widget/cocoa/crashtests

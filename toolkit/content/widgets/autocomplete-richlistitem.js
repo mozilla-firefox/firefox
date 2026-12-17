@@ -750,6 +750,8 @@
   class MozAutocompleteGeneratedPasswordRichlistitem extends MozAutocompleteTwoLineRichlistitem {
     constructor() {
       super();
+      MozXULElement.insertFTLIfNeeded("branding/brand.ftl");
+      MozXULElement.insertFTLIfNeeded("toolkit/main-window/autocomplete.ftl");
 
       // Line 2 and line 3 both display text with a different line-height than
       // line 1 but we want the line-height to be the same so we wrap the text
@@ -762,20 +764,6 @@
       this.line3.append(this.line3Text);
     }
 
-    get _autoSaveString() {
-      if (!this.__autoSaveString) {
-        let brandShorterName = Services.strings
-          .createBundle("chrome://branding/locale/brand.properties")
-          .GetStringFromName("brandShorterName");
-        this.__autoSaveString = Services.strings
-          .createBundle("chrome://passwordmgr/locale/passwordmgr.properties")
-          .formatStringFromName("generatedPasswordWillBeSaved", [
-            brandShorterName,
-          ]);
-      }
-      return this.__autoSaveString;
-    }
-
     _adjustAcItem() {
       let { generatedPassword, willAutoSaveGeneratedPassword } = JSON.parse(
         this.getAttribute("ac-comment")
@@ -786,7 +774,10 @@
       line2Label.append(this.generatedPasswordText);
 
       if (willAutoSaveGeneratedPassword) {
-        this.line3Text.textContent = this._autoSaveString;
+        document.l10n.setAttributes(
+          this.line3Text,
+          "autocomplete-generated-password-will-be-saved"
+        );
         this.querySelector(".labels-wrapper").append(this.line3);
       } else {
         this.line3.remove();
