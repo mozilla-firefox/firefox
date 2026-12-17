@@ -108,6 +108,12 @@ is parsed, and can come out differently from what TypeScript reads:
         `docs/jsdoc-plugins/skip-anonymous-locals.mjs` covers it, but not a
         documented local function, an arrow function assigned to a `const`
         included, which still collides with a same-named one in the file.
+-   **A static method and an instance method with the same name fail the
+    build once both have JSDoc**, with `WARNING: duplicate function
+    description of <Class>.<name>`. Listing the name in `:exclude-members:`
+    hides both methods, so rename one of them instead, e.g. make the instance
+    method `#`-private, which `docs/jsdoc-plugins/skip-private-members.mjs`
+    keeps off the page.
 -   **A `@typedef` gets no entry of its own, and a record type renders as
     `Object`.** `js:autoclass` renders members only, so a typedef's name shows
     as plain text and its `@property` rows appear nowhere. Name the keys in the
