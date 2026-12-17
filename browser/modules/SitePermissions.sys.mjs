@@ -35,7 +35,8 @@ Services.obs.addObserver(
 // user a notification as a permission has been requested that has been
 // blocked globally. We only want to notify the user in the case that
 // they actually requested the permission within the current page load
-// so will clear the flag on navigation.
+// so will clear the flag on navigation. Each flag's value is the progress
+// listener that clears it.
 const GloballyBlockedPermissions = {
   _stateByBrowser: new WeakMap(),
 
@@ -55,34 +56,34 @@ const GloballyBlockedPermissions = {
     if (entry[origin][id]) {
       return false;
     }
-    entry[origin][id] = true;
 
     // Clear the flag and remove the listener once the user has navigated.
     // WebProgress will report various things including hashchanges to us, the
     // navigation we care about is either leaving the current page or reloading.
     let { prePath } = browser.currentURI;
-    browser.addProgressListener(
-      {
-        QueryInterface: ChromeUtils.generateQI([
-          "nsIWebProgressListener",
-          "nsISupportsWeakReference",
-        ]),
-        onLocationChange(aWebProgress, aRequest, aLocation, aFlags) {
-          let hasLeftPage =
-            aLocation.prePath != prePath ||
-            !(aFlags & Ci.nsIWebProgressListener.LOCATION_CHANGE_SAME_DOCUMENT);
-          let isReload = !!(
-            aFlags & Ci.nsIWebProgressListener.LOCATION_CHANGE_RELOAD
-          );
+    let listener = {
+      QueryInterface: ChromeUtils.generateQI([
+        "nsIWebProgressListener",
+        "nsISupportsWeakReference",
+      ]),
+      onLocationChange(aWebProgress, aRequest, aLocation, aFlags) {
+        let hasLeftPage =
+          aLocation.prePath != prePath ||
+          !(aFlags & Ci.nsIWebProgressListener.LOCATION_CHANGE_SAME_DOCUMENT);
+        let isReload = !!(
+          aFlags & Ci.nsIWebProgressListener.LOCATION_CHANGE_RELOAD
+        );
 
-          if (aWebProgress.isTopLevel && (hasLeftPage || isReload)) {
-            GloballyBlockedPermissions.remove(browser, id, origin);
-            browser.removeProgressListener(this);
-          }
-        },
+        if (aWebProgress.isTopLevel && (hasLeftPage || isReload)) {
+          GloballyBlockedPermissions.remove(browser, id, origin);
+          browser.removeProgressListener(this);
+        }
       },
-      Ci.nsIWebProgress.NOTIFY_LOCATION
-    );
+    };
+    // Web progress only holds a weak reference to its listeners, so the entry
+    // keeps the listener alive until it clears the flag.
+    entry[origin][id] = listener;
+    browser.addProgressListener(listener, Ci.nsIWebProgress.NOTIFY_LOCATION);
     return true;
   },
 
