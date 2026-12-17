@@ -361,8 +361,6 @@ void nsBlockReflowContext::ReflowBlock(const LogicalRect& aSpace,
       // parent is not this because we are executing pullup code).
       // Floats will eventually be removed via nsBlockFrame::RemoveFloat
       // which detaches the placeholder from the float.
-      nsOverflowContinuationTracker::AutoFinish fini(aState.mOverflowTracker,
-                                                     mFrame);
       nsIFrame::DestroyContext context(mPresContext->PresShell());
       kidNextInFlow->GetParent()->DeleteNextInFlowChild(context, kidNextInFlow,
                                                         true);

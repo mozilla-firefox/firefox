@@ -737,7 +737,7 @@ void nsContainerFrame::ReflowChild(
     ReflowOutput& aDesiredSize, const ReflowInput& aReflowInput,
     const WritingMode& aWM, const LogicalPoint& aPos,
     const nsSize& aContainerSize, ReflowChildFlags aFlags,
-    nsReflowStatus& aStatus, nsOverflowContinuationTracker* aTracker) {
+    nsReflowStatus& aStatus) {
   MOZ_ASSERT(aReflowInput.mFrame == aKidFrame, "bad reflow input");
   if (aWM.IsPhysicalRTL()) {
     NS_ASSERTION(aContainerSize.width != NS_UNCONSTRAINEDSIZE,
@@ -764,7 +764,6 @@ void nsContainerFrame::ReflowChild(
       // Remove all of the childs next-in-flows. Make sure that we ask
       // the right parent to do the removal (it's possible that the
       // parent is not this because we are executing pullup code)
-      nsOverflowContinuationTracker::AutoFinish fini(aTracker, aKidFrame);
       DestroyContext context(PresShell());
       kidNextInFlow->GetParent()->DeleteNextInFlowChild(context, kidNextInFlow,
                                                         true);
@@ -779,8 +778,7 @@ void nsContainerFrame::ReflowChild(nsIFrame* aKidFrame,
                                    ReflowOutput& aDesiredSize,
                                    const ReflowInput& aReflowInput, nscoord aX,
                                    nscoord aY, ReflowChildFlags aFlags,
-                                   nsReflowStatus& aStatus,
-                                   nsOverflowContinuationTracker* aTracker) {
+                                   nsReflowStatus& aStatus) {
   MOZ_ASSERT(aReflowInput.mFrame == aKidFrame, "bad reflow input");
 
   // Position the child frame and its view if requested.
@@ -800,7 +798,6 @@ void nsContainerFrame::ReflowChild(nsIFrame* aKidFrame,
       // Remove all of the childs next-in-flows. Make sure that we ask
       // the right parent to do the removal (it's possible that the
       // parent is not this because we are executing pullup code)
-      nsOverflowContinuationTracker::AutoFinish fini(aTracker, aKidFrame);
       DestroyContext context(PresShell());
       kidNextInFlow->GetParent()->DeleteNextInFlowChild(context, kidNextInFlow,
                                                         true);
@@ -928,7 +925,7 @@ void nsContainerFrame::ReflowOverflowContainerChildren(
     return;  // nothing to reflow
   }
 
-  nsOverflowContinuationTracker tracker(this, false, false);
+  nsOverflowContinuationTracker tracker(this);
   bool shouldReflowAllKids = aReflowInput.ShouldReflowAllKids();
 
   for (nsIFrame* frame : *overflowContainers) {
@@ -1009,7 +1006,7 @@ void nsContainerFrame::ReflowOverflowContainerChildren(
       nsReflowStatus frameStatus;
 
       ReflowChild(frame, aPresContext, desiredSize, reflowInput, wm, pos,
-                  containerSize, aFlags, frameStatus, &tracker);
+                  containerSize, aFlags, frameStatus);
       FinishReflowChild(frame, aPresContext, desiredSize, &reflowInput, wm, pos,
                         containerSize, aFlags);
 
@@ -1740,10 +1737,13 @@ void nsContainerFrame::MergeSortedFrameLists(nsFrameList& aDest,
     }
     nsIContent* srcContent = FrameForDOMPositionComparison(src)->GetContent();
     nsIContent* destContent = FrameForDOMPositionComparison(dest)->GetContent();
-    int32_t result = nsContentUtils::CompareTreePosition<TreeKind::Flat>(
-        srcContent, destContent, aCommonAncestor);
+    int32_t result = srcContent == destContent
+                         ? 0
+                         : nsContentUtils::CompareTreePosition<TreeKind::Flat>(
+                               srcContent, destContent, aCommonAncestor);
     if (MOZ_UNLIKELY(result == 0)) {
-      // NOTE: we get here when comparing ::before/::after for the same element.
+      // NOTE: we get here when comparing continuations of the same frame, or
+      // ::before/::after for the same element.
       if (MOZ_UNLIKELY(srcContent->IsGeneratedContentContainerForBefore())) {
         if (MOZ_LIKELY(!destContent->IsGeneratedContentContainerForBefore()) ||
             ::IsPrevContinuationOf(src, dest)) {
@@ -2557,270 +2557,73 @@ nsContainerFrame::CSSAlignmentForAbsPosChildWithinContainingBlock(
                                                aLogicalAxis, GetWritingMode());
 }
 
-nsOverflowContinuationTracker::nsOverflowContinuationTracker(
-    nsContainerFrame* aFrame, bool aWalkOOFFrames,
-    bool aSkipOverflowContainerChildren)
-    : mOverflowContList(nullptr),
-      mPrevOverflowCont(nullptr),
-      mSentry(nullptr),
-      mParent(aFrame),
-      mSkipOverflowContainerChildren(aSkipOverflowContainerChildren),
-      mWalkOOFFrames(aWalkOOFFrames) {
-  MOZ_ASSERT(aFrame, "null frame pointer");
-  SetupOverflowContList();
-}
-
-void nsOverflowContinuationTracker::SetupOverflowContList() {
-  MOZ_ASSERT(mParent, "null frame pointer");
-  MOZ_ASSERT(!mOverflowContList, "already have list");
-  nsContainerFrame* nif =
-      static_cast<nsContainerFrame*>(mParent->GetNextInFlow());
-  if (nif) {
-    mOverflowContList = nif->GetOverflowContainers();
-    if (mOverflowContList) {
-      mParent = nif;
-      SetUpListWalker();
-    }
-  }
-  if (!mOverflowContList) {
-    mOverflowContList = mParent->GetExcessOverflowContainers();
-    if (mOverflowContList) {
-      SetUpListWalker();
-    }
-  }
-}
-
-/**
- * Helper function to walk past overflow continuations whose prev-in-flow
- * isn't a normal child and to set mSentry and mPrevOverflowCont correctly.
- */
-void nsOverflowContinuationTracker::SetUpListWalker() {
-  NS_ASSERTION(!mSentry && !mPrevOverflowCont,
-               "forgot to reset mSentry or mPrevOverflowCont");
-  if (mOverflowContList) {
-    nsIFrame* cur = mOverflowContList->FirstChild();
-    if (mSkipOverflowContainerChildren) {
-      while (cur && cur->GetPrevInFlow()->HasAnyStateBits(
-                        NS_FRAME_IS_OVERFLOW_CONTAINER)) {
-        mPrevOverflowCont = cur;
-        cur = cur->GetNextSibling();
-      }
-      while (cur &&
-             (cur->HasAnyStateBits(NS_FRAME_OUT_OF_FLOW) != mWalkOOFFrames)) {
-        mPrevOverflowCont = cur;
-        cur = cur->GetNextSibling();
-      }
-    }
-    if (cur) {
-      mSentry = cur->GetPrevInFlow();
-    }
-  }
-}
-
-/**
- * Helper function to step forward through the overflow continuations list.
- * Sets mSentry and mPrevOverflowCont, skipping over OOF or non-OOF frames
- * as appropriate. May only be called when we have already set up an
- * mOverflowContList; mOverflowContList cannot be null.
- */
-void nsOverflowContinuationTracker::StepForward() {
-  MOZ_ASSERT(mOverflowContList, "null list");
-
-  // Step forward
-  if (mPrevOverflowCont) {
-    mPrevOverflowCont = mPrevOverflowCont->GetNextSibling();
-  } else {
-    mPrevOverflowCont = mOverflowContList->FirstChild();
-  }
-
-  // Skip over oof or non-oof frames as appropriate
-  if (mSkipOverflowContainerChildren) {
-    nsIFrame* cur = mPrevOverflowCont->GetNextSibling();
-    while (cur &&
-           (cur->HasAnyStateBits(NS_FRAME_OUT_OF_FLOW) != mWalkOOFFrames)) {
-      mPrevOverflowCont = cur;
-      cur = cur->GetNextSibling();
-    }
-  }
-
-  // Set up the sentry
-  mSentry = (mPrevOverflowCont->GetNextSibling())
-                ? mPrevOverflowCont->GetNextSibling()->GetPrevInFlow()
-                : nullptr;
-}
-
-nsresult nsOverflowContinuationTracker::Insert(nsIFrame* aOverflowCont,
-                                               nsReflowStatus& aReflowStatus) {
+void nsOverflowContinuationTracker::Insert(nsIFrame* aOverflowCont,
+                                           nsReflowStatus& aReflowStatus) {
   MOZ_ASSERT(aOverflowCont, "null frame pointer");
-  MOZ_ASSERT(!mSkipOverflowContainerChildren ||
-                 mWalkOOFFrames ==
-                     aOverflowCont->HasAnyStateBits(NS_FRAME_OUT_OF_FLOW),
-             "shouldn't insert frame that doesn't match walker type");
   MOZ_ASSERT(aOverflowCont->GetPrevInFlow(),
              "overflow containers must have a prev-in-flow");
 
-  nsresult rv = NS_OK;
-  bool reparented = false;
-  bool addToList = !mSentry || aOverflowCont != mSentry->GetNextInFlow();
+  // Returns the list and parent aOverflowCont belongs to, that's our
+  // next-in-flow's overflow containers list (if there's any), otherwise our
+  // excess overflow containers list (which might not exist yet).
+  auto FindList = [this]() -> std::pair<nsFrameList*, nsContainerFrame*> {
+    if (auto* nif = static_cast<nsContainerFrame*>(mParent->GetNextInFlow())) {
+      if (nsFrameList* list = nif->GetOverflowContainers()) {
+        return {list, nif};
+      }
+    }
+    return {mParent->GetExcessOverflowContainers(), mParent};
+  };
 
-  // If we have a list and aOverflowCont is already in it then don't try to
-  // add it again.
-  if (addToList && aOverflowCont->GetParent() == mParent &&
+  auto [list, listParent] = FindList();
+  // An overflow container with the right parent can still be in the wrong one
+  // of its parent's overflow container lists.
+  const bool alreadyInList =
       aOverflowCont->HasAnyStateBits(NS_FRAME_IS_OVERFLOW_CONTAINER) &&
-      mOverflowContList && mOverflowContList->ContainsFrame(aOverflowCont)) {
-    addToList = false;
-    mPrevOverflowCont = aOverflowCont->GetPrevSibling();
-  }
+      aOverflowCont->GetParent() == listParent && list &&
+      list->ContainsFrame(aOverflowCont);
 
-  if (addToList) {
-    if (aOverflowCont->HasAnyStateBits(NS_FRAME_IS_OVERFLOW_CONTAINER)) {
-      // aOverflowCont is in some other overflow container list,
-      // steal it first
-      NS_ASSERTION(!(mOverflowContList &&
-                     mOverflowContList->ContainsFrame(aOverflowCont)),
-                   "overflow containers out of order");
-      aOverflowCont->GetParent()->StealFrame(aOverflowCont);
-    } else {
-      aOverflowCont->AddStateBits(NS_FRAME_IS_OVERFLOW_CONTAINER);
+  if (alreadyInList) {
+    if (aReflowStatus.NextInFlowNeedsReflow()) {
+      aOverflowCont->MarkSubtreeDirty();
     }
-    if (!mOverflowContList) {
-      // Note: We don't use SetExcessOverflowContainers() since it requires
-      // setting a non-empty list. It's OK to manually set an empty list to
-      // ExcessOverflowContainersProperty() because we are going to insert
-      // aOverflowCont to mOverflowContList below, which guarantees an nonempty
-      // list in ExcessOverflowContainersProperty().
-      mOverflowContList = new nsFrameList();
-      mParent->SetProperty(nsContainerFrame::ExcessOverflowContainersProperty(),
-                           mOverflowContList);
-      SetUpListWalker();
-    }
-    if (aOverflowCont->GetParent() != mParent) {
-      reparented = true;
-    }
-
-    // If any other continuation of aOverflowCont's frame is already in
-    // mOverflowContList we need to find it and insert after/before it to
-    // maintain the order amongst the continuations in this list.
-
-    // Return whether aFrame is found in aOverflowCont's prev-in-flow chain.
-    auto IsEarlierContinuation = [aOverflowCont](nsIFrame* aFrame) {
-      for (nsIFrame* f = aOverflowCont->GetPrevInFlow(); f;
-           f = f->GetPrevInFlow()) {
-        if (f == aFrame) {
-          return true;
-        }
-      }
-      return false;
-    };
-
-    // Return true if aFrame is found in aOverflowCont's next-in-flow chain.
-    auto IsLaterContinuation = [aOverflowCont](nsIFrame* aFrame) {
-      for (nsIFrame* f = aOverflowCont->GetNextInFlow(); f;
-           f = f->GetNextInFlow()) {
-        if (f == aFrame) {
-          return true;
-        }
-      }
-      return false;
-    };
-
-    // Scan mOverflowContList, setting mPrevOverflowCont to the /last/ earlier
-    // continuation of aOverflowCont, or to the prev-sibling of the /first/
-    // later continuation.
-    for (nsIFrame* f : *mOverflowContList) {
-      if (IsEarlierContinuation(f)) {
-        mPrevOverflowCont = f;
-        // No `break`: keep looking for another continuation that is still in
-        // the prev-in-flow chain.
-      } else if (IsLaterContinuation(f)) {
-        mPrevOverflowCont = f->GetPrevSibling();
-        // Stop as soon as we find a later continuation.
-        break;
-      }
-    }
-
-    mOverflowContList->InsertFrame(mParent, mPrevOverflowCont, aOverflowCont);
-    aReflowStatus.SetNextInFlowNeedsReflow();
-  }
-
-  // If we need to reflow it, mark it dirty
-  if (aReflowStatus.NextInFlowNeedsReflow()) {
-    aOverflowCont->MarkSubtreeDirty();
-  }
-
-  // It's in our list, just step forward
-  StepForward();
-  NS_ASSERTION(mPrevOverflowCont == aOverflowCont ||
-                   (mSkipOverflowContainerChildren &&
-                    mPrevOverflowCont->HasAnyStateBits(NS_FRAME_OUT_OF_FLOW) !=
-                        aOverflowCont->HasAnyStateBits(NS_FRAME_OUT_OF_FLOW)),
-               "OverflowContTracker in unexpected state");
-
-  if (addToList) {
-    // Convert all non-overflow-container next-in-flows of aOverflowCont
-    // into overflow containers and move them to our overflow
-    // tracker. This preserves the invariant that the next-in-flows
-    // of an overflow container are also overflow containers.
-    nsIFrame* f = aOverflowCont->GetNextInFlow();
-    if (f && (!f->HasAnyStateBits(NS_FRAME_IS_OVERFLOW_CONTAINER) ||
-              (!reparented && f->GetParent() == mParent) ||
-              (reparented && f->GetParent() != mParent))) {
-      if (!f->HasAnyStateBits(NS_FRAME_IS_OVERFLOW_CONTAINER)) {
-        f->GetParent()->StealFrame(f);
-      }
-      Insert(f, aReflowStatus);
-    }
-  }
-  return rv;
-}
-
-void nsOverflowContinuationTracker::BeginFinish(nsIFrame* aChild) {
-  MOZ_ASSERT(aChild, "null ptr");
-  MOZ_ASSERT(aChild->GetNextInFlow(),
-             "supposed to call Finish *before* deleting next-in-flow!");
-
-  for (nsIFrame* f = aChild; f; f = f->GetNextInFlow()) {
-    // We'll update these in EndFinish after the next-in-flows are gone.
-    if (f == mPrevOverflowCont) {
-      mSentry = nullptr;
-      mPrevOverflowCont = nullptr;
-      break;
-    }
-    if (f == mSentry) {
-      mSentry = nullptr;
-      break;
-    }
-  }
-}
-
-void nsOverflowContinuationTracker::EndFinish(nsIFrame* aChild) {
-  if (!mOverflowContList) {
     return;
   }
-  // Forget mOverflowContList if it was deleted.
-  nsFrameList* eoc = mParent->GetExcessOverflowContainers();
-  if (eoc != mOverflowContList) {
-    nsFrameList* oc = mParent->GetOverflowContainers();
-    if (oc != mOverflowContList) {
-      // mOverflowContList was deleted
-      mPrevOverflowCont = nullptr;
-      mSentry = nullptr;
-      mParent = aChild->GetParent();
-      mOverflowContList = nullptr;
-      SetupOverflowContList();
-      return;
-    }
+
+  if (aOverflowCont->HasAnyStateBits(NS_FRAME_IS_OVERFLOW_CONTAINER)) {
+    // aOverflowCont is in some other overflow container list, steal it
+    // first. This might delete the list we found above, so look it up again.
+    aOverflowCont->GetParent()->StealFrame(aOverflowCont);
+    std::tie(list, listParent) = FindList();
+  } else {
+    aOverflowCont->AddStateBits(NS_FRAME_IS_OVERFLOW_CONTAINER);
   }
-  // The list survived, update mSentry if needed.
-  if (!mSentry) {
-    if (!mPrevOverflowCont) {
-      SetUpListWalker();
-    } else {
-      mozilla::AutoRestore<nsIFrame*> saved(mPrevOverflowCont);
-      // step backward to make StepForward() use our current mPrevOverflowCont
-      mPrevOverflowCont = mPrevOverflowCont->GetPrevSibling();
-      StepForward();
+
+  const bool reparented = aOverflowCont->GetParent() != listParent;
+  aOverflowCont->SetParent(listParent);
+  nsFrameList frames(aOverflowCont, aOverflowCont);
+  if (list) {
+    nsContainerFrame::MergeSortedFrameLists(*list, frames,
+                                            listParent->GetContent());
+  } else {
+    mParent->SetExcessOverflowContainers(std::move(frames));
+  }
+  aReflowStatus.SetNextInFlowNeedsReflow();
+
+  aOverflowCont->MarkSubtreeDirty();
+
+  // Convert all non-overflow-container next-in-flows of aOverflowCont
+  // into overflow containers and move them to our overflow
+  // tracker. This preserves the invariant that the next-in-flows
+  // of an overflow container are also overflow containers.
+  nsIFrame* f = aOverflowCont->GetNextInFlow();
+  if (f && (!f->HasAnyStateBits(NS_FRAME_IS_OVERFLOW_CONTAINER) ||
+            (!reparented && f->GetParent() == listParent) ||
+            (reparented && f->GetParent() != listParent))) {
+    if (!f->HasAnyStateBits(NS_FRAME_IS_OVERFLOW_CONTAINER)) {
+      f->GetParent()->StealFrame(f);
     }
+    Insert(f, aReflowStatus);
   }
 }
 

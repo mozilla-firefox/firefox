@@ -2485,7 +2485,7 @@ nsReflowStatus nsBlockFrame::TrialReflow(nsPresContext* aPresContext,
 
   // Now that we're done cleaning up our overflow container lists, we can
   // give |state| its nsOverflowContinuationTracker.
-  nsOverflowContinuationTracker tracker(this, false);
+  nsOverflowContinuationTracker tracker(this);
   state.mOverflowTracker = &tracker;
 
   // Drain & handle pushed floats
@@ -2544,6 +2544,28 @@ nsReflowStatus nsBlockFrame::TrialReflow(nsPresContext* aPresContext,
   }
 
   state.mReflowStatus.MergeCompletionStatusFrom(ocStatus);
+
+#ifdef DEBUG
+  // If we're going to be reflowed again for clearance, our status is ignored.
+  if (state.mReflowStatus.IsFullyComplete() &&
+      !state.mReflowStatus.IsInlineBreakBefore() &&
+      !aReflowInput.WillReflowAgainForClearance()) {
+    auto AssertNoOverflowContinuation = [](const nsFrameList* aList) {
+      if (!aList) {
+        return;
+      }
+      for (nsIFrame* child : *aList) {
+        nsIFrame* nif = child->GetNextInFlow();
+        MOZ_ASSERT(
+            !nif || !nif->HasAnyStateBits(NS_FRAME_IS_OVERFLOW_CONTAINER),
+            "Reporting complete status while a child has an overflow "
+            "container continuation");
+      }
+    };
+    AssertNoOverflowContinuation(&mFrames);
+    AssertNoOverflowContinuation(GetOverflowContainers());
+  }
+#endif
 
   // If we end in a BR with clear and affected floats continue,
   // we need to continue, too.
@@ -5571,8 +5593,6 @@ void nsBlockFrame::ReflowBlockFrame(BlockReflowState& aState,
             // block
             if (!madeContinuation &&
                 nextFrame->HasAnyStateBits(NS_FRAME_IS_OVERFLOW_CONTAINER)) {
-              nsOverflowContinuationTracker::AutoFinish fini(
-                  aState.mOverflowTracker, frame);
               nsContainerFrame* parent = nextFrame->GetParent();
               parent->StealFrame(nextFrame);
               if (parent != this) {
