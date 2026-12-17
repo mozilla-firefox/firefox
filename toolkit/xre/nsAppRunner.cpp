@@ -37,6 +37,7 @@
 #include "mozilla/Telemetry.h"
 #include "mozilla/Try.h"
 #include "mozilla/intl/LocaleService.h"
+#include "mozilla/intl/Localization.h"
 #include "mozilla/JSONWriter.h"
 #include "mozilla/gfx/gfxVars.h"
 #include "mozilla/glean/ToolkitMozappsUpdateSharedMetrics.h"
@@ -90,7 +91,6 @@
 #include "nsIPromptService.h"
 #include "nsIPropertyBag2.h"
 #include "nsIServiceManager.h"
-#include "nsIStringBundle.h"
 #include "nsISupportsPrimitives.h"
 #include "nsIToolkitProfile.h"
 #include "nsToolkitProfileService.h"
@@ -2763,8 +2763,19 @@ nsresult LaunchChild(bool aBlankCommandLine, bool aTryExec) {
   return NS_ERROR_LAUNCHED_CHILD_PROCESS;
 }
 
-static const char kProfileProperties[] =
-    "chrome://mozapps/locale/profile/profileSelection.properties";
+// Returns false if the message can't be formatted or is empty.
+static bool FormatProfileStartupString(intl::Localization* aL10n,
+                                       const nsACString& aId,
+                                       nsAString& aResult) {
+  IgnoredErrorResult err;
+  nsAutoCString value;
+  aL10n->FormatValueSync(aId, value, err);
+  if (err.Failed() || value.IsEmpty()) {
+    return false;
+  }
+  CopyUTF8toUTF16(value, aResult);
+  return true;
+}
 
 namespace {
 
@@ -2837,26 +2848,15 @@ static nsresult ProfileMissingDialog(nsINativeAppSupport* aNative) {
 
   {  // extra scoping is needed so we release these components before xpcom
      // shutdown
-    nsCOMPtr<nsIStringBundleService> sbs =
-        mozilla::components::StringBundle::Service();
-    NS_ENSURE_TRUE(sbs, NS_ERROR_FAILURE);
+    RefPtr<intl::Localization> l10n = CreateProfileStartupL10n();
 
-    nsCOMPtr<nsIStringBundle> sb;
-    sbs->CreateBundle(kProfileProperties, getter_AddRefs(sb));
-    NS_ENSURE_TRUE_LOG(sb, NS_ERROR_FAILURE);
-
-    NS_ConvertUTF8toUTF16 appName(gAppData->name);
-    AutoTArray<nsString, 2> params = {appName, appName};
-
-    // profileMissing
-    nsAutoString missingMessage;
-    rv = sb->FormatStringFromName("profileMissing", params, missingMessage);
-    NS_ENSURE_SUCCESS(rv, NS_ERROR_ABORT);
-
-    nsAutoString missingTitle;
-    params.SetLength(1);
-    rv = sb->FormatStringFromName("profileMissingTitle", params, missingTitle);
-    NS_ENSURE_SUCCESS(rv, NS_ERROR_ABORT);
+    nsAutoString missingMessage, missingTitle;
+    NS_ENSURE_TRUE(FormatProfileStartupString(
+                       l10n, "profile-missing-message"_ns, missingMessage),
+                   NS_ERROR_ABORT);
+    NS_ENSURE_TRUE(FormatProfileStartupString(l10n, "profile-missing-title"_ns,
+                                              missingTitle),
+                   NS_ERROR_ABORT);
 
     nsCOMPtr<nsIPromptService> ps(do_GetService(NS_PROMPTSERVICE_CONTRACTID));
     NS_ENSURE_TRUE(ps, NS_ERROR_FAILURE);
@@ -2869,11 +2869,11 @@ static nsresult ProfileMissingDialog(nsINativeAppSupport* aNative) {
 }
 
 // Shows the "encryption pref vs on-disk state" mismatch dialog and
-// returns NS_ERROR_ABORT so the caller can exit cleanly. aMsgKey /
-// aTitleKey select which of the two scenarios (encrypted-but-pref-off
+// returns NS_ERROR_ABORT so the caller can exit cleanly. aMsgId /
+// aTitleId select which of the two scenarios (encrypted-but-pref-off
 // or pref-on-but-plaintext) is being reported.
-static nsresult ProfileEncryptionMismatchDialog(const char* aMsgKey,
-                                                const char* aTitleKey,
+static nsresult ProfileEncryptionMismatchDialog(const nsACString& aMsgId,
+                                                const nsACString& aTitleId,
                                                 nsINativeAppSupport* aNative) {
 #ifdef MOZ_WIDGET_ANDROID
   Output(true, "Profile encryption state does not match launching build.\n");
@@ -2908,25 +2908,13 @@ static nsresult ProfileEncryptionMismatchDialog(const char* aMsgKey,
 
   {  // extra scoping is needed so we release these components before xpcom
      // shutdown
-    nsCOMPtr<nsIStringBundleService> sbs =
-        mozilla::components::StringBundle::Service();
-    NS_ENSURE_TRUE(sbs, NS_ERROR_FAILURE);
+    RefPtr<intl::Localization> l10n = CreateProfileStartupL10n();
 
-    nsCOMPtr<nsIStringBundle> sb;
-    sbs->CreateBundle(kProfileProperties, getter_AddRefs(sb));
-    NS_ENSURE_TRUE_LOG(sb, NS_ERROR_FAILURE);
-
-    NS_ConvertUTF8toUTF16 appName(gAppData->name);
-    AutoTArray<nsString, 3> params = {appName, appName, appName};
-
-    nsAutoString msg;
-    rv = sb->FormatStringFromName(aMsgKey, params, msg);
-    NS_ENSURE_SUCCESS(rv, NS_ERROR_ABORT);
-
-    nsAutoString title;
-    params.SetLength(1);
-    rv = sb->FormatStringFromName(aTitleKey, params, title);
-    NS_ENSURE_SUCCESS(rv, NS_ERROR_ABORT);
+    nsAutoString msg, title;
+    NS_ENSURE_TRUE(FormatProfileStartupString(l10n, aMsgId, msg),
+                   NS_ERROR_ABORT);
+    NS_ENSURE_TRUE(FormatProfileStartupString(l10n, aTitleId, title),
+                   NS_ERROR_ABORT);
 
     nsCOMPtr<nsIPromptService> ps(do_GetService(NS_PROMPTSERVICE_CONTRACTID));
     NS_ENSURE_TRUE(ps, NS_ERROR_FAILURE);
@@ -2974,33 +2962,18 @@ static ReturnAbortOnError ProfileLockedDialog(
 
   {  // extra scoping is needed so we release these components before xpcom
      // shutdown
-    nsCOMPtr<nsIStringBundleService> sbs =
-        mozilla::components::StringBundle::Service();
-    NS_ENSURE_TRUE(sbs, NS_ERROR_FAILURE);
+    RefPtr<intl::Localization> l10n = CreateProfileStartupL10n();
 
-    nsCOMPtr<nsIStringBundle> sb;
-    sbs->CreateBundle(kProfileProperties, getter_AddRefs(sb));
-    NS_ENSURE_TRUE_LOG(sbs, NS_ERROR_FAILURE);
-
-    NS_ConvertUTF8toUTF16 appName(gAppData->name);
-    AutoTArray<nsString, 3> params = {appName, appName, appName};
-
-    nsAutoString killMessage;
-#ifndef XP_MACOSX
-    rv = sb->FormatStringFromName(
-        aUnlocker ? "restartMessageUnlocker" : "restartMessageNoUnlocker2",
-        params, killMessage);
-#else
-    rv = sb->FormatStringFromName(
-        aUnlocker ? "restartMessageUnlockerMac" : "restartMessageNoUnlockerMac",
-        params, killMessage);
-#endif
-    NS_ENSURE_SUCCESS(rv, NS_ERROR_FAILURE);
-
-    params.SetLength(1);
-    nsAutoString killTitle;
-    rv = sb->FormatStringFromName("restartTitle", params, killTitle);
-    NS_ENSURE_SUCCESS(rv, NS_ERROR_FAILURE);
+    nsAutoString killMessage, killTitle;
+    NS_ENSURE_TRUE(FormatProfileStartupString(
+                       l10n,
+                       aUnlocker ? "profile-locked-unlocker-message"_ns
+                                 : "profile-locked-message"_ns,
+                       killMessage),
+                   NS_ERROR_FAILURE);
+    NS_ENSURE_TRUE(
+        FormatProfileStartupString(l10n, "profile-locked-title"_ns, killTitle),
+        NS_ERROR_FAILURE);
 
 #ifdef MOZ_BACKGROUNDTASKS
     if (BackgroundTasks::IsBackgroundTaskMode()) {
@@ -6040,15 +6013,14 @@ int XREMain::XRE_mainStartup(bool* aExitFlag) {
     EncryptionCompatResult ec =
         CheckEncryptionCompatibility(mProfD, prefEnabled);
     if (ec != EncryptionCompatResult::OK) {
-      const char* msgKey =
-          ec == EncryptionCompatResult::RefuseEncryptedButPrefOff
-              ? "profileEncryptedButPrefOff"
-              : "profileNotEncryptedButPrefOn";
-      const char* titleKey =
-          ec == EncryptionCompatResult::RefuseEncryptedButPrefOff
-              ? "profileEncryptedButPrefOffTitle"
-              : "profileNotEncryptedButPrefOnTitle";
-      (void)ProfileEncryptionMismatchDialog(msgKey, titleKey, mNativeApp);
+      bool encryptedButPrefOff =
+          ec == EncryptionCompatResult::RefuseEncryptedButPrefOff;
+      (void)ProfileEncryptionMismatchDialog(
+          encryptedButPrefOff ? "profile-encrypted-but-pref-off-message"_ns
+                              : "profile-not-encrypted-but-pref-on-message"_ns,
+          encryptedButPrefOff ? "profile-encrypted-but-pref-off-title"_ns
+                              : "profile-not-encrypted-but-pref-on-title"_ns,
+          mNativeApp);
       *aExitFlag = true;
       return 0;
     }

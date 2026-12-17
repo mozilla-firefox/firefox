@@ -5,14 +5,9 @@
 const C = Cc;
 const I = Ci;
 
-const { AppConstants } = ChromeUtils.importESModule(
-  "resource://gre/modules/AppConstants.sys.mjs"
-);
-
 const ToolkitProfileService = "@mozilla.org/toolkit/profile-service;1";
 
 var gProfileService;
-var gProfileManagerBundle;
 
 var gDefaultProfileParent;
 
@@ -28,7 +23,6 @@ function initWizard() {
     gProfileService = C[ToolkitProfileService].getService(
       I.nsIToolkitProfileService
     );
-    gProfileManagerBundle = document.getElementById("bundle_profileManager");
 
     gDefaultProfileParent = Services.dirsvc.get("DefProfRt", I.nsIFile);
 
@@ -134,7 +128,7 @@ function updateProfileDisplay() {
 }
 
 // Invoke a folder selection dialog for choosing the directory of profile storage.
-function chooseProfileFolder() {
+async function chooseProfileFolder() {
   var newProfileRoot;
 
   var dirChooser = C["@mozilla.org/filepicker;1"].createInstance(
@@ -142,7 +136,7 @@ function chooseProfileFolder() {
   );
   dirChooser.init(
     window.browsingContext,
-    gProfileManagerBundle.getString("chooseFolder"),
+    await document.l10n.formatValue("create-profile-choose-folder-title"),
     I.nsIFilePicker.modeGetFolder
   );
   dirChooser.appendFilters(I.nsIFilePicker.filterAll);
@@ -170,22 +164,15 @@ function checkCurrentInput(currentInput) {
   var finishText = document.getElementById("finishText");
   var canAdvance;
 
-  var errorMessage = checkProfileName(currentInput);
+  var error = checkProfileName(currentInput);
 
-  if (!errorMessage) {
+  if (!error) {
     finishText.className = "";
-    if (AppConstants.platform == "macosx") {
-      finishText.firstChild.data = gProfileManagerBundle.getString(
-        "profileFinishTextMac"
-      );
-    } else {
-      finishText.firstChild.data =
-        gProfileManagerBundle.getString("profileFinishText");
-    }
+    document.l10n.setAttributes(finishText, "create-profile-finish-text");
     canAdvance = true;
   } else {
     finishText.className = "error";
-    finishText.firstChild.data = errorMessage;
+    document.l10n.setAttributes(finishText, error.id, error.args);
     canAdvance = false;
   }
 
@@ -205,25 +192,29 @@ function updateProfileName(aNewName) {
 }
 
 // Checks whether the given string is a valid profile name.
-// Returns an error message describing the error in the name or "" when it's valid.
+// Returns the l10n id and args of a message describing the error in the name,
+// or null when it's valid.
 function checkProfileName(profileNameToCheck) {
   // Check for emtpy profile name.
   if (!/\S/.test(profileNameToCheck)) {
-    return gProfileManagerBundle.getString("profileNameEmpty");
+    return { id: "create-profile-name-empty" };
   }
 
   // Check whether all characters in the profile name are allowed.
   if (/([\\*:?<>|\/\"])/.test(profileNameToCheck)) {
-    return gProfileManagerBundle.getFormattedString("invalidChar", [RegExp.$1]);
+    return {
+      id: "create-profile-name-invalid-character",
+      args: { character: RegExp.$1 },
+    };
   }
 
   // Check whether a profile with the same name already exists.
   if (profileExists(profileNameToCheck)) {
-    return gProfileManagerBundle.getString("profileExists");
+    return { id: "create-profile-name-exists" };
   }
 
   // profileNameToCheck is valid.
-  return "";
+  return null;
 }
 
 function profileExists(aName) {
@@ -250,19 +241,8 @@ function onFinish(event) {
   try {
     profile = gProfileService.createProfile(gProfileRoot, profileName, source);
   } catch (e) {
-    var profileCreationFailed = gProfileManagerBundle.getString(
-      "profileCreationFailed"
-    );
-    var profileCreationFailedTitle = gProfileManagerBundle.getString(
-      "profileCreationFailedTitle"
-    );
-    Services.prompt.alert(
-      window,
-      profileCreationFailedTitle,
-      profileCreationFailed + "\n" + e
-    );
-
     event.preventDefault();
+    showProfileCreationFailed(e);
     return;
   }
 
@@ -278,6 +258,14 @@ function onFinish(event) {
     );
     dialogParams.objects.insertElementAt(profileLock, 0);
   }
+}
+
+async function showProfileCreationFailed(error) {
+  let [title, message] = await document.l10n.formatValues([
+    { id: "create-profile-creation-failed-title" },
+    { id: "create-profile-creation-failed-message" },
+  ]);
+  Services.prompt.alert(window, title, message + "\n" + error);
 }
 
 window.addEventListener("load", initWizard);

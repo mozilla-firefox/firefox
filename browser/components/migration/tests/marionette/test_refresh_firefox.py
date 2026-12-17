@@ -779,8 +779,8 @@ class TestFirefoxRefresh(MarionetteTestCase):
           } catch (ex) {
             container = Services.dirsvc.get("Home", Ci.nsIFile);
           }
-          let bundle = Services.strings.createBundle("chrome://mozapps/locale/profile/profileSelection.properties");
-          let dirName = bundle.formatStringFromName("resetBackupDirectory", [Services.appinfo.name]);
+          let l10n = new Localization(["branding/brand.ftl", "toolkit/global/profileStartup.ftl"], true);
+          let dirName = l10n.formatValueSync("profile-reset-backup-folder");
           container.append(dirName);
           container.append(arguments[0]);
           return container.path;
@@ -978,8 +978,8 @@ class TestSelectableProfileFirefoxRefresh(TestFirefoxRefresh):
           } catch (ex) {
             container = Services.dirsvc.get("Home", Ci.nsIFile);
           }
-          let bundle = Services.strings.createBundle("chrome://mozapps/locale/profile/profileSelection.properties");
-          let dirName = bundle.formatStringFromName("resetBackupDirectory", [Services.appinfo.name]);
+          let l10n = new Localization(["branding/brand.ftl", "toolkit/global/profileStartup.ftl"], true);
+          let dirName = l10n.formatValueSync("profile-reset-backup-folder");
           container.append(dirName);
           container.append(arguments[0]);
           return container.path;

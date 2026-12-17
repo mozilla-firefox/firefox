@@ -294,6 +294,11 @@ var allowlist = [
   // toolkit/xre/MacRunFromDmgUtils.mm
   { file: "resource://gre/localization/en-US/toolkit/global/run-from-dmg.ftl" },
 
+  // toolkit/xre/nsAppRunner.cpp and toolkit/xre/ProfileReset.cpp
+  {
+    file: "resource://gre/localization/en-US/toolkit/global/profileStartup.ftl",
+  },
+
   // toolkit/modules/RosettaUtils.sys.mjs
   {
     file: "resource://gre/localization/en-US/toolkit/global/rosettaNotification.ftl",

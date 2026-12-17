@@ -4,7 +4,6 @@
 
 #include "nsIAppStartup.h"
 #include "nsIFile.h"
-#include "nsIStringBundle.h"
 #include "nsIToolkitProfile.h"
 #include "nsIWindowWatcher.h"
 
@@ -15,16 +14,19 @@
 #include "nsPIDOMWindow.h"
 #include "nsString.h"
 #include "mozilla/Components.h"
-#include "mozilla/XREAppData.h"
+#include "mozilla/intl/Localization.h"
 
 #include "mozilla/SpinEventLoopUntil.h"
 
 using namespace mozilla;
 
-extern const XREAppData* gAppData;
-
-static const char kProfileProperties[] =
-    "chrome://mozapps/locale/profile/profileSelection.properties";
+already_AddRefed<intl::Localization> CreateProfileStartupL10n() {
+  nsTArray<nsCString> resIds = {
+      "branding/brand.ftl"_ns,
+      "toolkit/global/profileStartup.ftl"_ns,
+  };
+  return intl::Localization::Create(resIds, true);
+}
 
 /**
  * Spin up a thread to backup the old profile's main directory and delete the
@@ -43,23 +45,15 @@ nsresult ProfileResetCleanup(nsToolkitProfileService* aService,
   if (NS_FAILED(rv)) return rv;
 
   // Get the friendly name for the backup directory.
-  nsCOMPtr<nsIStringBundleService> sbs =
-      mozilla::components::StringBundle::Service();
-  if (!sbs) return NS_ERROR_FAILURE;
+  RefPtr<intl::Localization> l10n = CreateProfileStartupL10n();
 
-  nsCOMPtr<nsIStringBundle> sb;
-  (void)sbs->CreateBundle(kProfileProperties, getter_AddRefs(sb));
-  if (!sb) return NS_ERROR_FAILURE;
-
-  NS_ConvertUTF8toUTF16 appName(gAppData->name);
-  AutoTArray<nsString, 2> params = {appName, appName};
-
-  nsAutoString resetBackupDirectoryName;
-
-  static const char* kResetBackupDirectory = "resetBackupDirectory";
-  rv = sb->FormatStringFromName(kResetBackupDirectory, params,
-                                resetBackupDirectoryName);
-  if (NS_FAILED(rv)) return rv;
+  IgnoredErrorResult err;
+  nsAutoCString resetBackupDirectoryName;
+  l10n->FormatValueSync("profile-reset-backup-folder"_ns,
+                        resetBackupDirectoryName, err);
+  if (err.Failed() || resetBackupDirectoryName.IsEmpty()) {
+    return NS_ERROR_FAILURE;
+  }
 
   // Get info to copy the old root profile dir to the desktop as a backup.
   nsCOMPtr<nsIFile> backupDest, containerDest, profileDest;
@@ -72,7 +66,8 @@ nsresult ProfileResetCleanup(nsToolkitProfileService* aService,
 
   // Try to create a directory for all the backups
   backupDest->Clone(getter_AddRefs(containerDest));
-  containerDest->Append(resetBackupDirectoryName);
+  rv = containerDest->Append(NS_ConvertUTF8toUTF16(resetBackupDirectoryName));
+  if (NS_FAILED(rv)) return rv;
   rv = containerDest->Create(nsIFile::DIRECTORY_TYPE, 0700);
   // It's OK if it already exists, if and only if it is a directory
   if (rv == NS_ERROR_FILE_ALREADY_EXISTS) {
