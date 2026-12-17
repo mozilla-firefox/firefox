@@ -542,7 +542,7 @@ class ArenaCollection {
 
   // The number of operations that happened in arenas that have since been
   // destroyed.
-  uint64_t mNumOperationsRemovedArenas = 0;
+  uint64_t mNumOperationsRemovedArenas MOZ_GUARDED_BY(mLock) = 0;
 
   // Linked list of outstanding purges. This list has no particular order.
   // It is ok for an arena to be in this list even if mIsPurgePending is false,
