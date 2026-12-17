@@ -108,7 +108,7 @@ struct GetDoublyLinkedListElement {
  * get a reference to a DoublyLinkedListElement that may reside anywhere.
  */
 template <typename T, typename ElementAccess = GetDoublyLinkedListElement<T>>
-class DoublyLinkedList {
+class DoublyLinkedList final {
   T* mHead;
   T* mTail;
 

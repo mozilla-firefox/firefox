@@ -18,7 +18,6 @@
 #include "Chunk.h"
 #include "Globals.h"
 #include "RedBlackTree.h"
-#include "RefPtrUtils.h"
 
 // ***************************************************************************
 // Statistics data structures.
@@ -244,7 +243,7 @@ enum PurgeCondition {
   PurgeToTarget
 };
 
-struct arena_t : public BaseAllocClass, public MallocRefCounted<arena_t> {
+struct arena_t : public BaseAllocClass {
 #if defined(MOZ_DIAGNOSTIC_ASSERT_ENABLED)
 #  define ARENA_MAGIC 0x947d3d24
   uint32_t mMagic = ARENA_MAGIC;
@@ -277,15 +276,10 @@ struct arena_t : public BaseAllocClass, public MallocRefCounted<arena_t> {
     return mStats.allocated_small + mStats.allocated_large;
   }
 
-  bool IsEmpty() const { return AllocatedBytes() == 0; }
-
   // We can read the operations field from mStats without a lock:
   uint64_t Operations() const MOZ_NO_THREAD_SAFETY_ANALYSIS {
     return mStats.operations;
   }
-
-  // This is a thread local arena.
-  bool IsThreadLocal() const { return mId != 0 && !mIsPrivate; }
 
  private:
   // Queue of dirty-page-containing chunks this arena manages.  Generally it is
@@ -402,12 +396,13 @@ struct arena_t : public BaseAllocClass, public MallocRefCounted<arena_t> {
   // another thread is purging.
   bool mIsPurgePending MOZ_GUARDED_BY(mLock) = false;
 
-  // True if the arena is in the process of being destroyed.
-  bool mIsDying MOZ_GUARDED_BY(mLock) = false;
-
   // A mirror of ArenaCollection::mIsDeferredPurgeEnabled, here only to
   // optimize memory reads in ShouldStartPurge().
   bool mIsDeferredPurgeEnabled MOZ_GUARDED_BY(mLock) = false;
+
+  // True if the arena is in the process of being destroyed, and needs to be
+  // released after a concurrent purge completes.
+  bool mMustDeleteAfterPurge MOZ_GUARDED_BY(mLock) = false;
 
   // mLabel describes the label for the firefox profiler.  It's stored in a
   // fixed size area including a null terminating byte.  The actual maximum

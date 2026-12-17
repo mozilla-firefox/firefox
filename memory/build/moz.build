@@ -52,8 +52,6 @@ if CONFIG["MOZ_MEMORY"]:
         "Globals.h",
         "mozjemalloc.h",
         "Mutex.h",
-        "RefPtrDoublyLinkedList.h",
-        "RefPtrUtils.h",
         "Utils.h",
     ]
 else:

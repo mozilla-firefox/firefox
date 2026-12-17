@@ -146,10 +146,7 @@
 // Note: MozTaggedAnonymousMmap() could call an LD_PRELOADed mmap
 // instead of the one defined here; use only MozTagAnonymousMemory().
 #include "mozilla/TaggedAnonymousMemory.h"
-#if defined(XP_DARWIN) || defined(ANDROID)
-#  include "mozilla/ThreadLocal.h"
-#endif
-#include "mozilla/Vector.h"
+#include "mozilla/ThreadLocal.h"
 #include "mozilla/XorShift128PlusRNG.h"
 #include "mozilla/fallible.h"
 #include "RadixTree.h"
@@ -164,8 +161,6 @@
 #  include "PHC.h"
 #endif
 #include "RedBlackTree.h"
-#include "RefPtrDoublyLinkedList.h"
-#include "RefPtrUtils.h"
 #include "Utils.h"
 #include "Zero.h"
 
@@ -187,6 +182,24 @@ constinit static RefPtr<MallocProfilerCallbacks> sCallbacks;
 // MALLOC_DECOMMIT and MALLOC_DOUBLE_PURGE are mutually exclusive.
 #if defined(MALLOC_DECOMMIT) && defined(MALLOC_DOUBLE_PURGE)
 #  error MALLOC_DECOMMIT and MALLOC_DOUBLE_PURGE are mutually exclusive.
+#endif
+
+// Set to true once the allocator has been initialized.
+#if defined(_MSC_VER) && !defined(__clang__)
+// MSVC may create a static initializer for an Atomic<bool>, which may actually
+// run after `malloc_init` has been called once, which triggers multiple
+// initializations.
+// We work around the problem by not using an Atomic<bool> at all. There is a
+// theoretical problem with using `malloc_initialized` non-atomically, but
+// practically, this is only true if `malloc_init` is never called before
+// threads are created.
+static bool malloc_initialized;
+#else
+// We can rely on Relaxed here because this variable is only ever set when
+// holding gInitLock. A thread that still sees it false while another sets it
+// true will enter the same lock, synchronize with the former and check the
+// flag again under the lock.
+static Atomic<bool, MemoryOrdering::Relaxed> malloc_initialized;
 #endif
 
 // This lock must be held while bootstrapping us.
@@ -286,59 +299,68 @@ class ArenaCollection {
     mArenaIdRotation = maybeRandom.value() & (sizeof(void*) * 8 - 1);
   }
 
+ private:
+  inline arena_t* GetArenaInternal(arena_id_t aArenaId);
+
+ public:
   // The requested arena must exist.
-  //
-  // This returns a raw pointer to avoid AddRef/Release on hot paths.  The
-  // caller should put it in a RefPtr if it is possible for another thread to
-  // remove it from ArenaCollection.
   inline arena_t* GetPrivateArena(arena_id_t aArenaId) MOZ_EXCLUDES(mLock);
 
+  // Get the arena with this key.  The arena may be public or private.
+  // This may only be used by realloc and will be removed again in Bug
+  // 1364359.
+  arena_t* GetAnyArena(arena_id_t aArenaId);
+
   enum ArenaType { DEFAULT, THREAD_LOCAL, PRIVATE };
-  already_AddRefed<arena_t> CreateArena(ArenaType aArenaType,
-                                        arena_params_t* aParams)
+  arena_t* CreateArena(ArenaType aArenaType, arena_params_t* aParams)
       MOZ_EXCLUDES(mLock);
 
-  // Start to remove the arena from ArenaCollection.  Arenas are moved into the
-  // mDyingArenas tree (which holds a weak reference to them) so that
-  // jemalloc_stats() continues to gather data from them.  The arena won't be
-  // fully-removed and destroyed until after the least reference is released.
-  void RemoveArena(RefPtr<arena_t>& aArena) MOZ_EXCLUDES(mLock) {
-    MutexAutoLock lock(mLock);
-    RefTree* tree = aArena->mIsPrivate ? &mPrivateArenas : &mArenas;
+  void DisposeArena(arena_t* aArena) MOZ_EXCLUDES(mLock) {
+    // This will not call MayPurge but only unlink the element in case.
+    // It returns true if we successfully removed the item from the list,
+    // meaning we have exclusive access to it and can delete it.
+    bool delete_now = RemoveFromOutstandingPurges(aArena);
 
-    MOZ_RELEASE_ASSERT(tree->Search(aArena->mId), "Arena not in tree");
-    tree->Remove(aArena);
+    {
+      MutexAutoLock lock(mLock);
+
+      MOZ_RELEASE_ASSERT(mPrivateArenas.Search(aArena->mId),
+                         "Arena not in tree");
+      mPrivateArenas.Remove(aArena);
+      mNumOperationsDisposedArenas += aArena->Operations();
+    }
     {
       MutexAutoLock lock(aArena->mLock);
-      aArena->mIsDying = true;
-      if (!aArena->IsEmpty()) {
-        // Add ref the arena if its non-empty, when it becomes empty the
-        // reference will be removed.
-        aArena.get()->AddRef();
+      if (!aArena->mIsPurgePending) {
+        // If no purge was pending then we have exclusive access to the
+        // arena and must delete it.
+        delete_now = true;
+      } else if (!delete_now) {
+        // The remaining possibility, when we failed to remove the arena from
+        // the list (because a purging thread alredy did so) then that thread
+        // will be the last thread holding the arena and is now responsible for
+        // deleting it.
+        aArena->mMustDeleteAfterPurge = true;
+
+        // Not that it's not possible to have checked the list of pending purges
+        // BEFORE the arena was added to the list because that would mean that
+        // an operation on the arena (free or realloc) was running concurrently
+        // with deletion, which would be a memory error and the assertions in
+        // the destructor help check for that.
       }
-      mDyingArenas.Insert(aArena);
+    }
+
+    if (delete_now) {
+      delete aArena;
     }
   }
 
-  // Once the last reference to an arena is dropped its destructor will call
-  // this to remove it.
-  void RemoveArenaPhase2(arena_t* aArena) MOZ_EXCLUDES(mLock) {
-    MutexAutoLock lock(mLock);
-
-    mNumOperationsRemovedArenas += aArena->Operations();
-    mDyingArenas.Remove(aArena);
-  }
-
   void SetDefaultMaxDirtyPageModifier(int32_t aModifier) {
-    // The arenas vector scope must be larger than the lock, so that any
-    // potential last references are dropped while not holding the lock.
-    ArenaRefVector arenas;
     {
       MutexAutoLock lock(mLock);
       bool decreased = aModifier < mDefaultMaxDirtyPageModifier;
       mDefaultMaxDirtyPageModifier = aModifier;
-      arenas = iter();
-      for (RefPtr<arena_t>& arena : arenas) {
+      for (auto* arena : iter()) {
         // We can only update max-dirty for main-thread-only arenas from the
         // main thread.
         if (!arena->IsMainThreadOnly() || IsOnMainThreadWeak()) {
@@ -358,68 +380,75 @@ class ArenaCollection {
 
   int32_t DefaultMaxDirtyPageModifier() { return mDefaultMaxDirtyPageModifier; }
 
-  using RefTree = RedBlackTree<RefPtr<arena_t>, ArenaTreeTrait>;
   using Tree = RedBlackTree<arena_t, ArenaTreeTrait>;
 
-  using ArenaRefVector = Vector<RefPtr<arena_t>, 8, BaseAllocPolicy>;
+  class Iterator {
+   public:
+    explicit Iterator(Tree* aTree, Tree* aSecondTree,
+                      Tree* aThirdTree = nullptr)
+        : mFirstIterator(aTree),
+          mSecondTree(aSecondTree),
+          mThirdTree(aThirdTree) {}
 
- private:
-  static bool CopyFromTree(RefTree& tree, ArenaRefVector& vector) {
-    for (RefPtr<arena_t> arena : tree.iter()) {
-      // Use std::move to avoid an extra AddRef() + Release().
-      if (!vector.append(std::move(arena))) {
-        return false;
+    class Item {
+     private:
+      Iterator& mIter;
+      arena_t* mArena;
+
+     public:
+      Item(Iterator& aIter, arena_t* aArena) : mIter(aIter), mArena(aArena) {}
+
+      bool operator!=(const Item& aOther) const {
+        return mArena != aOther.mArena;
+      }
+
+      arena_t* operator*() const { return mArena; }
+
+      const Item& operator++() {
+        mArena = mIter.Next();
+        return *this;
+      }
+    };
+
+    Item begin() {
+      // If the first tree is empty calling Next() would access memory out of
+      // bounds, so advance to the next non-empty tree (or last empty tree).
+      MaybeNextTree();
+      return Item(*this, mFirstIterator.Current());
+    }
+
+    Item end() { return Item(*this, nullptr); }
+
+   private:
+    Tree::Iterator mFirstIterator;
+    Tree* mSecondTree;
+    Tree* mThirdTree;
+
+    void MaybeNextTree() {
+      while (!mFirstIterator.NotDone() && mSecondTree) {
+        mFirstIterator = mSecondTree->iter();
+        mSecondTree = mThirdTree;
+        mThirdTree = nullptr;
       }
     }
 
-    return true;
-  }
-
- public:
-  // This will return a vector of ref pointers, letting it go out of scope
-  // will call Release() on each pointer which isn't safe if the lock is
-  // held.  Therefore callers should assign this to a local variable and
-  // ensure it goes out of scope after the lock is released.
-  //
-  // If there's not enough memory a partial result will be returned.  This
-  // isn't ideal as callers will receive incomplete information.  For a
-  // caller like jemalloc_stats() this results in miscalculating
-  // mozjemalloc's memory usage.  On the other hand for a caller trying to
-  // purge memory from all arenas during a low memory situation even a
-  // partial success is good.  TODO: At a later point we should update this
-  // and its callers to handle this situation (Bug 2065388).
-  ArenaRefVector iter() MOZ_REQUIRES(mLock) {
-    // We previously had a fancy iterator but maintaining correct control flow &
-    // state was tedious and had at least one bug in the past.  A temporary
-    // vector is better.
-    ArenaRefVector vector;
-
-    // Should any of these fail to allocate storage in the vector, a partial
-    // vector is returned.
-    if (!CopyFromTree(mArenas, vector)) {
-      return vector;
-    }
-    if (!CopyFromTree(mPrivateArenas, vector)) {
-      return vector;
-    }
-
-    for (arena_t* weak_arena : mDyingArenas.iter()) {
-      // mDyingArenas holds weak references and it's possible to race against
-      // another thread which has just dropped the last reference but hasn't yet
-      // cleaned up the weak reference.
-      //
-      // It's safe to follow the weak reference while holding mLock.  But
-      // before returning it we need to create a strong reference, which
-      // will fail if the refcount is already 0.
-      RefPtr<arena_t> safe_arena = weak_arena->WeakPtrToRefPtr();
-      if (safe_arena) {
-        if (!vector.append(safe_arena.forget())) {
-          return vector;
-        }
+    arena_t* Next() {
+      arena_t* arena = mFirstIterator.Next();
+      if (arena) {
+        return arena;
       }
+
+      // Advance to the next tree if we can, if there's no next tree, or the
+      // next tree is empty then Current() will return nullptr.
+      MaybeNextTree();
+      return mFirstIterator.Current();
     }
 
-    return vector;
+    friend Item;
+  };
+
+  Iterator iter() MOZ_REQUIRES(mLock) {
+    return Iterator(&mArenas, &mPrivateArenas);
   }
 
   inline arena_t* GetDefault() { return mDefaultArena; }
@@ -459,9 +488,9 @@ class ArenaCollection {
   }
 
   // This requires the lock to get a consistent count across all the active
-  // + removed arenas.
-  uint64_t OperationsRemovedArenas() MOZ_REQUIRES(mLock) {
-    return mNumOperationsRemovedArenas;
+  // + disposed arenas.
+  uint64_t OperationsDisposedArenas() MOZ_REQUIRES(mLock) {
+    return mNumOperationsDisposedArenas;
   }
 
   // Enable or disable the lazy purge.
@@ -473,11 +502,7 @@ class ArenaCollection {
     MOZ_ASSERT(IsOnMainThreadWeak());
 
     // We must hold the arena collection lock while updating the status
-    // globally AND on each arena.  However we cannot drop the last reference
-    // to an arena while holding the lock.  So the result of iter() is
-    // copied to a local vector whose scope must be larger than the lock
-    // scope.
-    ArenaRefVector arenas;
+    // globally AND on each arena.
     {
       MutexAutoLock lock(mLock);
       if (mIsDeferredPurgeEnabled == aEnable) {
@@ -486,9 +511,7 @@ class ArenaCollection {
       }
 
       mIsDeferredPurgeEnabled = aEnable;
-      arenas = iter();
-
-      for (RefPtr<arena_t>& arena : arenas) {
+      for (auto* arena : iter()) {
         MaybeMutexAutoLock lock(arena->mLock);
         arena->mIsDeferredPurgeEnabled = aEnable;
       }
@@ -547,30 +570,16 @@ class ArenaCollection {
     return aArenaId & MAIN_THREAD_ARENA_BIT;
   }
 
-  RefPtr<arena_t> mDefaultArena;
+  arena_t* mDefaultArena = nullptr;
 
   // Accessing mArenas and mPrivateArenas can only be done while holding mLock.
-  RefTree mArenas MOZ_GUARDED_BY(mLock);
-  RefTree mPrivateArenas MOZ_GUARDED_BY(mLock);
+  Tree mArenas MOZ_GUARDED_BY(mLock);
+  Tree mPrivateArenas MOZ_GUARDED_BY(mLock);
 
   // Arena ids are pseudo-obfuscated/deobfuscated based on these values randomly
   // initialized on first use.
   arena_id_t mArenaIdKey = 0;
   int8_t mArenaIdRotation = 0;
-
-  // Dying arenas that are not-yet empty.  They must be tracked so that memory
-  // usage can be reported.  This tree is a kind of "weak reference" so that
-  // while there are still references the arena can be queried for statistics.
-  // When the last reference is removed the arena can be removed from the tree.
-  //
-  // An empty arena may be in this tree when thread local data is holding a
-  // reference to it.  When those references are removed the arena will be
-  // removed by its destructor.
-  //
-  // A non-empty arena may be put in this tree, RemoveArena() will manually
-  // AddRef() the arena and when it is finally empty it the reference will be
-  // released.
-  Tree mDyingArenas MOZ_GUARDED_BY(mLock);
 
   // Set only rarely and then propagated on the same thread to all arenas via
   // UpdateMaxDirty(). But also read in ExtraCommitPages on arbitrary threads.
@@ -581,7 +590,7 @@ class ArenaCollection {
 
   // The number of operations that happened in arenas that have since been
   // destroyed.
-  uint64_t mNumOperationsRemovedArenas MOZ_GUARDED_BY(mLock) = 0;
+  uint64_t mNumOperationsDisposedArenas = 0;
 
   // Linked list of outstanding purges. This list has no particular order.
   // It is ok for an arena to be in this list even if mIsPurgePending is false,
@@ -589,8 +598,7 @@ class ArenaCollection {
   // It is not ok to not be in this list but have mIsPurgePending set to true,
   // as this would prevent any future purges for this arena (except for during
   // MayPurgeStep or Purge).
-  DoublyLinkedList<RefPtr<arena_t>, GetDoublyLinkedListElement<arena_t>>
-      mOutstandingPurges MOZ_GUARDED_BY(mPurgeListLock);
+  DoublyLinkedList<arena_t> mOutstandingPurges MOZ_GUARDED_BY(mPurgeListLock);
 
   // Flag if we should defer purge to later.
   bool mIsDeferredPurgeEnabled MOZ_GUARDED_BY(mLock) = false;
@@ -601,39 +609,8 @@ constinit static ArenaCollection gArenas;
 // Protects huge allocation-related data structures.
 static Mutex huge_mtx;
 
-struct HugeNode : public ExtentNodeBase<HugeNode> {
-  // Arena id for huge allocations. It's meant to match mArena->mId,
-  // which only holds true when the arena hasn't been disposed of.
-  arena_id_t mArenaId;
-
-  // A pointer to the associated arena, for huge allocations.
-  RefPtr<arena_t> mArena;
-};
-
-struct HugeNodeBoundsTrait : public ExtentTreeTrait<HugeNode> {
-  static inline Order CompareBounds(void* aKey, HugeNode* aNode) {
-    uintptr_t key_addr = reinterpret_cast<uintptr_t>(aKey);
-    uintptr_t node_addr = reinterpret_cast<uintptr_t>(aNode->mAddr);
-    size_t node_size = aNode->mSize;
-
-    // Is aKey within aNode?
-    if (node_addr <= key_addr && key_addr < node_addr + node_size) {
-      return Order::eEqual;
-    }
-
-    return CompareAddr(aKey, aNode->mAddr);
-  }
-
-  static inline Order Compare(HugeNode* aKey, HugeNode* aNode) {
-    return CompareBounds(aKey->mAddr, aNode);
-  }
-  static inline Order Compare(void* aKey, HugeNode* aNode) {
-    return CompareBounds(aKey, aNode);
-  }
-};
-
 // Tree of chunks that are stand-alone huge allocations.
-static RedBlackTree<HugeNode, ExtentTreeTrait<HugeNode>> huge
+static RedBlackTree<extent_node_t, ExtentTreeTrait> huge
     MOZ_GUARDED_BY(huge_mtx);
 
 // Huge allocation statistics.
@@ -644,54 +621,14 @@ static uint64_t huge_operations MOZ_GUARDED_BY(huge_mtx);
 // ******
 // Arenas.
 
-#if !defined(XP_DARWIN) && !defined(ANDROID)
-// A thread local arena needs to be removed explicitly (refcounting won't do)
-// when the thread terminates.  Use this class to do that.
-class ThreadArena : public BaseAllocClass {
- private:
-  RefPtr<arena_t> mArena;
-
- public:
-  constexpr ThreadArena() = default;
-  explicit ThreadArena(arena_t* aArena) : mArena(aArena) {}
-
-  ~ThreadArena() { RemoveArena(); }
-
-  void RemoveArena() {
-    // Move the pointer to a local variable so that if another destructor tries
-    // to find the thread local arena it can't.
-    RefPtr<arena_t> arena = std::move(mArena);
-
-    // arena may be the default arena, don't destory that!
-    if (arena && arena->IsThreadLocal()) {
-      gArenas.RemoveArena(arena);
-    }
-  }
-
-  // API compatibility with mfbt/ThreadLocal.h
-  bool init() { return true; }
-
-  void set(RefPtr<arena_t> aArena) {
-    RemoveArena();
-    mArena = aArena;
-  }
-
-  arena_t* get() { return mArena.get(); }
-
-  // Copy construction & assignment are forbidden.
-  ThreadArena(const ThreadArena&) = delete;
-  void operator=(const ThreadArena&) = delete;
-};
-
 // The arena associated with the current thread (per
-// jemalloc_thread_local_arena).  This uses C++'s thread_local keyword because
-// it will call ThreadArena's destructor when the thread terminates.
-constinit static thread_local ThreadArena thread_arena;
+// jemalloc_thread_local_arena) On OSX, __thread/thread_local circles back
+// calling malloc to allocate storage on first access on each thread, which
+// leads to an infinite loop, but pthread-based TLS somehow doesn't have this
+// problem.
+#if !defined(XP_DARWIN)
+static MOZ_THREAD_LOCAL(arena_t*) thread_arena;
 #else
-// Except on MacOS and Android, where __thread/thread_local circles back calling
-// malloc to allocate storage on first access on each thread, which leads to an
-// infinite loop, but pthread-based TLS somehow doesn't have this problem.  Use
-// pthreads TLS on MacOS, meaning these arenas will still be leaked on MacOS.
 static detail::ThreadLocal<arena_t*, detail::ThreadLocalKeyStorage>
     thread_arena;
 #endif
@@ -719,123 +656,16 @@ FORK_HOOK void _malloc_postfork(void);
 // End forward declarations.
 // ***************************************************************************
 
-namespace Debug {
-// Helper for debuggers. We don't want it to be inlined and optimized out.
-MOZ_NEVER_INLINE jemalloc_ptr_info_t* jemalloc_ptr_info(const void* aPtr) {
-  static jemalloc_ptr_info_t info;
-  MozJemalloc::jemalloc_ptr_info(aPtr, &info);
-  return &info;
+// FreeBSD's pthreads implementation calls malloc(3), so the malloc
+// implementation has to take pains to avoid infinite recursion during
+// initialization.
+// Returns whether the allocator was successfully initialized.
+static inline bool malloc_init() {
+  if (!malloc_initialized) {
+    return malloc_init_hard();
+  }
+  return true;
 }
-}  // namespace Debug
-
-// Wrap the initialisation state in a class so that all the accesses (which
-// should be atomic) can be specified clearly in one place.
-class MallocInitialized {
- private:
-  // This could be uint8_t, but that was slightly slower than the default.
-  enum State {
-    NOT_INITIALIZED = 0,
-    INITIALIZED_NO_TLS,
-    INITIALIZED_FULLY,
-  };
-
-  std::atomic<State> mState;
-
- public:
-  // Perform initialisation if required.  Returns whether the allocator was
-  // successfully initialized.
-  inline bool Init() {
-    // We can rely on Relaxed here because this variable is only ever set
-    // when holding gInitLock and re-checked while holding the lock.
-    if (MOZ_UNLIKELY(mState.load(std::memory_order_relaxed) ==
-                     NOT_INITIALIZED)) {
-      // Init is inlined so the slow path is in a seperate non-inlined
-      // function.
-      return InitSlow();
-    }
-    return true;
-  }
-
-  // The slow path for Init above.
-  MOZ_NEVER_INLINE bool InitSlow() {
-    AutoLock<StaticMutex> lock(gInitLock);
-
-    if (mState.load(std::memory_order_relaxed) != NOT_INITIALIZED) {
-      // Another thread initialized the allocator before this one
-      // acquired gInitLock.
-      return true;
-    }
-
-    bool res = malloc_init_hard();
-    if (res) {
-      mState.store(INITIALIZED_NO_TLS, std::memory_order_relaxed);
-
-      // These initialisation steps can only happen after setting mState, so
-      // do them here rather than in malloc_init_hard().
-
-      // Dummy call so that the function is not removed by dead-code elimination
-      Debug::jemalloc_ptr_info(nullptr);
-
-#if !defined(XP_WIN) && !defined(XP_DARWIN)
-      // Prevent potential deadlock on malloc locks after fork.
-      pthread_atfork(_malloc_prefork, _malloc_postfork_parent,
-                     _malloc_postfork_child);
-#endif
-
-#ifdef MOZ_PHC
-      // PHC must be initialised after mozjemalloc.
-      phc_init();
-#endif
-
-      // This may allocate so it is called last.
-      gArenas.InitCrypt();
-    }
-
-    return res;
-  }
-
-  explicit inline operator bool() const {
-    return mState.load(std::memory_order_relaxed);
-  }
-
-  inline void InitTLS() {
-    if (MOZ_LIKELY(mState.load(std::memory_order_relaxed) ==
-                   INITIALIZED_FULLY)) {
-      return;
-    }
-
-    InitTLSSlow();
-  }
-
- private:
-  MOZ_NEVER_INLINE void InitTLSSlow() {
-    AutoLock<StaticMutex> lock(gInitLock);
-
-    State state = mState.load(std::memory_order_relaxed);
-    MOZ_ASSERT(state != NOT_INITIALIZED);
-    if (state == INITIALIZED_FULLY) {
-      return;
-    }
-
-    // Create the TLS for the thread local arena and assign the default
-    // arena to the initial thread. The C++ thread_local keyword may create
-    // reenterate calls to malloc, hence this is done in the
-    // INITIALIZED_NO_TLS state.
-    if (!thread_arena.init()) {
-      return;
-    }
-    thread_arena.set(gArenas.GetDefault());
-
-    mState.store(INITIALIZED_FULLY, std::memory_order_relaxed);
-  }
-
- public:
-  inline bool TLSIsAvailable() const {
-    return mState.load(std::memory_order_relaxed) == INITIALIZED_FULLY;
-  }
-};
-
-constinit static MallocInitialized sMallocInitialized;
 
 #ifdef ANDROID
 // Android's pthread.h does not declare pthread_atfork() until SDK 21.
@@ -862,11 +692,13 @@ void jemalloc_set_profiler_callbacks(
 // Begin arena.
 
 static inline arena_t* thread_local_arena(bool enabled) {
-  sMallocInitialized.InitTLS();
-
-  RefPtr<arena_t> arena;
+  arena_t* arena = nullptr;
 
   if (enabled) {
+    // The arena will essentially be leaked if this function is
+    // called with `false`, but it doesn't matter at the moment.
+    // because in practice nothing actually calls this function
+    // with `false`, except maybe at shutdown.
     arena_params_t params;
     params.mLabel = "Thread local";
     arena =
@@ -878,36 +710,38 @@ static inline arena_t* thread_local_arena(bool enabled) {
   }
 
   thread_arena.set(arena);
-
-  return arena.get();
+  return arena;
 }
 
 inline void MozJemalloc::jemalloc_thread_local_arena(bool aEnabled) {
-  if (sMallocInitialized.Init()) {
+  if (malloc_init()) {
     thread_local_arena(aEnabled);
   }
 }
 
 // Choose an arena based on a per-thread value.
 static inline arena_t* choose_arena(size_t size) {
-  MOZ_ASSERT(sMallocInitialized);
+  arena_t* ret = nullptr;
 
-  if (MOZ_UNLIKELY((size > kMaxQuantumClass) ||
-                   (!sMallocInitialized.TLSIsAvailable()))) {
-    return gArenas.GetDefault();
+  // We can only use TLS if this is a PIC library, since for the static
+  // library version, libc's malloc is used by TLS allocation, which
+  // introduces a bootstrapping issue.
+
+  if (size > kMaxQuantumClass) {
+    // Force the default arena for larger allocations.
+    ret = gArenas.GetDefault();
+  } else {
+    // Check TLS to see if our thread has requested a pinned arena.
+    ret = thread_arena.get();
+    // If ret is non-null, it must not be in the first page.
+    MOZ_DIAGNOSTIC_ASSERT_IF(ret, (size_t)ret >= gPageSize);
+    if (!ret) {
+      // Nothing in TLS. Pin this thread to the default arena.
+      ret = thread_local_arena(false);
+    }
   }
 
-  // Use TLS if the allocation is small and TLS is available.
-
-  // Check TLS to see if our thread has requested a pinned arena.
-  arena_t* ret = thread_arena.get();
-  if (MOZ_UNLIKELY(!ret)) {
-    // Use the default arena, and also update TLS so that this branch
-    // becomes rarely taken.
-    ret = thread_local_arena(false);
-    MOZ_DIAGNOSTIC_ASSERT(ret);
-  }
-
+  MOZ_DIAGNOSTIC_ASSERT(ret);
   return ret;
 }
 
@@ -1641,10 +1475,10 @@ ArenaPurgeResult arena_t::PurgeDirtyPages(arena_chunk_t* aChunk,
       MaybeMutexAutoLock lock(purge_info.mArena.mLock);
       MOZ_ASSERT(aChunk->mIsPurging);
 
-      if (purge_info.mArena.mIsDying) {
+      if (purge_info.mArena.mMustDeleteAfterPurge) {
         aChunk->mIsPurging = false;
         purge_info.mArena.mIsPurgePending = false;
-        return ReachedThresholdOrBusy;
+        return Dying;
       }
 
       const bool continue_purge_chunk = purge_info.FindDirtyPages(purged_once);
@@ -1691,13 +1525,16 @@ ArenaPurgeResult arena_t::PurgeDirtyPages(arena_chunk_t* aChunk,
       // A dying arena stops, but finishes purging in this chunk first, so that
       // an empty chunk becomes a spare chunk that the destructor releases.
       const bool continue_purge_arena =
-          !purge_info.mArena.mIsDying &&
+          !purge_info.mArena.mMustDeleteAfterPurge &&
           purge_info.mArena.mNumDirty > aTargetDirtyPages;
 
       if (!continue_purge_chunk || !continue_purge_arena || !keep_going) {
         // We're going to stop (or pause) purging here so update the chunk's
         // bookkeeping to reflect what we did (so far).
         purge_info.FinishPurgingInChunk(true, continue_purge_chunk);
+        if (purge_info.mArena.mMustDeleteAfterPurge) {
+          return Dying;
+        }
         if (!continue_purge_arena &&
             purge_info.mArena.mNumDirty <= purge_info.mArena.mMaxDirty) {
           // End the purge while we still hold the lock.
@@ -1742,9 +1579,9 @@ ArenaPurgeResult arena_t::PurgeLoop(PurgeCondition aCond, const char* aCaller,
     {
       MaybeMutexAutoLock lock(mLock);
 
-      if (mIsDying) {
+      if (mMustDeleteAfterPurge) {
         mIsPurgePending = false;
-        pr = ReachedThresholdOrBusy;
+        pr = Dying;
         break;
       }
 
@@ -2702,7 +2539,7 @@ class AllocInfo {
   template <bool Validate = false>
   static inline AllocInfo Get(const void* aPtr) {
     // If the allocator is not initialized, the pointer can't belong to it.
-    if (Validate && !sMallocInitialized) {
+    if (Validate && !malloc_initialized) {
       return AllocInfo();
     }
 
@@ -2721,7 +2558,7 @@ class AllocInfo {
 
     // Huge allocation
     MutexAutoLock lock(huge_mtx);
-    HugeNode* node = huge.Search(chunk);
+    extent_node_t* node = huge.Search(chunk);
     if (Validate && !node) {
       return AllocInfo();
     }
@@ -2765,7 +2602,7 @@ class AllocInfo {
     MOZ_ASSERT(mSize <= gMaxLargeClass);
   }
 
-  explicit AllocInfo(size_t aSize, HugeNode* aNode)
+  explicit AllocInfo(size_t aSize, extent_node_t* aNode)
       : mSize(aSize), mNode(aNode) {
     MOZ_ASSERT(mSize > gMaxLargeClass);
   }
@@ -2796,7 +2633,7 @@ class AllocInfo {
     arena_chunk_t* mChunk;
 
     // Pointer to the extent node for huge allocations.
-    HugeNode* mNode;
+    extent_node_t* mNode;
   };
 };
 
@@ -2807,7 +2644,7 @@ inline void MozJemalloc::jemalloc_ptr_info(const void* aPtr,
   // Is the pointer null, or within one chunk's size of null?
   // Alternatively, if the allocator is not initialized yet, the pointer
   // can't be known.
-  if (!chunk || !sMallocInitialized) {
+  if (!chunk || !malloc_initialized) {
     *aInfo = {TagUnknown, nullptr, 0, 0};
     return;
   }
@@ -2823,11 +2660,13 @@ inline void MozJemalloc::jemalloc_ptr_info(const void* aPtr,
   // Look for huge allocations before looking for |chunk| in gChunkRTree.
   // This is necessary because |chunk| won't be in gChunkRTree if it's
   // the second or subsequent chunk in a huge allocation.
-  HugeNode* node;
+  extent_node_t* node;
   {
     MutexAutoLock lock(huge_mtx);
-    node = reinterpret_cast<RedBlackTree<HugeNode, HugeNodeBoundsTrait>*>(&huge)
-               ->Search(const_cast<void*>(aPtr));
+    node =
+        reinterpret_cast<RedBlackTree<extent_node_t, ExtentTreeBoundsTrait>*>(
+            &huge)
+            ->Search(const_cast<void*>(aPtr));
     if (node) {
       *aInfo = {TagLiveAlloc, node->mAddr, node->mSize, node->mArena->mId};
       return;
@@ -2921,6 +2760,15 @@ inline void MozJemalloc::jemalloc_ptr_info(const void* aPtr,
   *aInfo = {tag, addr, size, chunk->mArena->mId};
 }
 
+namespace Debug {
+// Helper for debuggers. We don't want it to be inlined and optimized out.
+MOZ_NEVER_INLINE jemalloc_ptr_info_t* jemalloc_ptr_info(const void* aPtr) {
+  static jemalloc_ptr_info_t info;
+  MozJemalloc::jemalloc_ptr_info(aPtr, &info);
+  return &info;
+}
+}  // namespace Debug
+
 void arena_t::DallocSmall(arena_chunk_t* aChunk, void* aPtr,
                           arena_chunk_map_t* aMapElm) {
   arena_run_t* run;
@@ -2995,7 +2843,6 @@ static inline void arena_dalloc(void* aPtr, size_t aOffset, arena_t* aArena) {
 
   purge_action_t purge_action;
   arena_chunk_t* chunk_to_dealloc;
-  bool is_dying_and_empty;
   {
     MOZ_DIAGNOSTIC_ASSERT(arena->mLock.SafeOnThisThread());
     MaybeMutexAutoLock lock(arena->mLock);
@@ -3017,7 +2864,6 @@ static inline void arena_dalloc(void* aPtr, size_t aOffset, arena_t* aArena) {
     // If there is more than one spare chunk then return an excess chunk.
     chunk_to_dealloc = arena->GetExcessSpareChunk();
     purge_action = arena->ShouldStartPurge();
-    is_dying_and_empty = arena->mIsDying && arena->IsEmpty();
 
   }  // unlock the arena
 
@@ -3026,12 +2872,6 @@ static inline void arena_dalloc(void* aPtr, size_t aOffset, arena_t* aArena) {
                         kChunkSize);
   }
   arena->MayDoOrQueuePurge(purge_action, "arena_dalloc");
-
-  if (is_dying_and_empty) {
-    // This arena has just become empty, we need to remove the reference that
-    // was added by RemoveArena().
-    arena->Release();
-  }
 }
 
 static inline void idalloc(void* ptr, arena_t* aArena) {
@@ -3073,7 +2913,11 @@ inline void arena_t::MayDoOrQueuePurge(purge_action_t aAction,
       gArenas.AddToOutstandingPurges(this);
       break;
     case purge_action_t::PurgeNow: {
-      PurgeLoop(PurgeIfThreshold, aCaller);
+      ArenaPurgeResult pr = PurgeLoop(PurgeIfThreshold, aCaller);
+      // Arenas cannot die here because the caller is still using the arena, if
+      // they did it'd be a use-after-free: the arena is destroyed but then used
+      // afterwards.
+      MOZ_RELEASE_ASSERT(pr != ArenaPurgeResult::Dying);
       break;
     }
     case purge_action_t::None:
@@ -3340,22 +3184,20 @@ arena_t::arena_t(arena_params_t* aParams, bool aIsPrivate)
 }
 
 arena_t::~arena_t() {
+  size_t i;
   MaybeMutexAutoLock lock(mLock);
-
-  MOZ_RELEASE_ASSERT(IsEmpty(), "Arena is not empty");
-  MOZ_RELEASE_ASSERT(mIsDying, "Arena is not dying");
-
-  gArenas.RemoveArenaPhase2(this);
 
   MOZ_RELEASE_ASSERT(!mLink.Left() && !mLink.Right(),
                      "Arena is still registered");
+  MOZ_RELEASE_ASSERT(!mStats.allocated_small && !mStats.allocated_large,
+                     "Arena is not empty");
   while (!mSpares.isEmpty()) {
     MOZ_ASSERT(mNumSpares != 0);
     arena_chunk_t* spare = mSpares.popFront();
     mNumSpares--;
     arena_chunk_dealloc(mChunkAllocator, spare, kChunkSize);
   }
-  for (size_t i = 0; i < NUM_SMALL_CLASSES; i++) {
+  for (i = 0; i < NUM_SMALL_CLASSES; i++) {
     MOZ_RELEASE_ASSERT(mBins[i].mNonFullRuns.isEmpty(), "Bin is not empty");
   }
 #ifdef MOZ_DEBUG
@@ -3373,8 +3215,8 @@ arena_t::~arena_t() {
   mId = 0;
 }
 
-already_AddRefed<arena_t> ArenaCollection::CreateArena(
-    ArenaType aArenaType, arena_params_t* aParams) {
+arena_t* ArenaCollection::CreateArena(ArenaType aArenaType,
+                                      arena_params_t* aParams) {
   if (!mArenaIdKey && aArenaType != ArenaType::DEFAULT) {
     // If this call isn't creating the default arena but mArenaIdKey isn't
     // yet available, then this CreateArena call is racing with
@@ -3385,8 +3227,8 @@ already_AddRefed<arena_t> ArenaCollection::CreateArena(
 
   // Allocate the memory for the arena before taking any locks, since it
   // will use the base allocator locks and could run a system call.
-  RefPtr<arena_t> ret(new (fallible)
-                          arena_t(aParams, aArenaType == ArenaType::PRIVATE));
+  arena_t* ret =
+      new (fallible) arena_t(aParams, aArenaType == ArenaType::PRIVATE);
   if (!ret) {
     // Only reached if there is an OOM error.
     _malloc_message(_getprogname(), ": (malloc) Error initializing arena\n");
@@ -3416,7 +3258,7 @@ already_AddRefed<arena_t> ArenaCollection::CreateArena(
   } else {
     // Slightly obfuscate the id by XORing a key generated once, and rotate
     // the bits by an amount also generated once.
-    ret->mId = std::rotr(reinterpret_cast<arena_id_t>(ret.get()) ^ mArenaIdKey,
+    ret->mId = std::rotr(reinterpret_cast<arena_id_t>(ret) ^ mArenaIdKey,
                          mArenaIdRotation);
     // It's impossible to generate an ID of 0, see InitCrypt().
     MOZ_ASSERT(ret->mId != 0);
@@ -3428,7 +3270,7 @@ already_AddRefed<arena_t> ArenaCollection::CreateArena(
     mArenas.Insert(ret);
   }
 
-  return ret.forget();
+  return ret;
 }
 
 // End arena.
@@ -3453,7 +3295,7 @@ void* arena_t::PallocHuge(size_t aSize, size_t aAlignment, bool aZero) {
   void* ret;
   size_t csize;
   size_t psize;
-  HugeNode* node;
+  extent_node_t* node;
 
   // We're going to configure guard pages in the region between the
   // page-aligned size and the chunk-aligned size, so if those are the same
@@ -3465,7 +3307,7 @@ void* arena_t::PallocHuge(size_t aSize, size_t aAlignment, bool aZero) {
   }
 
   // Allocate an extent node with which to track the chunk.
-  node = new (fallible) HugeNode();
+  node = new (fallible) extent_node_t();
   if (!node) {
     return nullptr;
   }
@@ -3532,7 +3374,7 @@ void* arena_t::RallocHuge(void* aPtr, size_t aSize, size_t aOldSize) {
 
       // Update recorded size.
       MutexAutoLock lock(huge_mtx);
-      HugeNode* node = huge.Search(aPtr);
+      extent_node_t* node = huge.Search(aPtr);
       MOZ_ASSERT(node);
       MOZ_ASSERT(node->mSize == aOldSize);
       MOZ_RELEASE_ASSERT(node->mArena == this);
@@ -3550,7 +3392,7 @@ void* arena_t::RallocHuge(void* aPtr, size_t aSize, size_t aOldSize) {
       // so malloc_usable_size doesn't return a value smaller than
       // what was requested via realloc().
       MutexAutoLock lock(huge_mtx);
-      HugeNode* node = huge.Search(aPtr);
+      extent_node_t* node = huge.Search(aPtr);
       MOZ_ASSERT(node);
       MOZ_ASSERT(node->mSize == aOldSize);
       MOZ_RELEASE_ASSERT(node->mArena == this);
@@ -3589,7 +3431,7 @@ void* arena_t::RallocHuge(void* aPtr, size_t aSize, size_t aOldSize) {
 }
 
 static void huge_dalloc(void* aPtr, arena_t* aArena) {
-  HugeNode* node;
+  extent_node_t* node;
   size_t mapped = 0;
   {
     MutexAutoLock lock(huge_mtx);
@@ -3616,9 +3458,21 @@ static void huge_dalloc(void* aPtr, arena_t* aArena) {
 }
 
 // Returns whether the allocator was successfully initialized.
-static bool malloc_init_hard() MOZ_REQUIRES(gInitLock) {
+static bool malloc_init_hard() {
   unsigned i;
   const char* opts;
+
+  AutoLock<StaticMutex> lock(gInitLock);
+
+  if (malloc_initialized) {
+    // Another thread initialized the allocator before this one
+    // acquired gInitLock.
+    return true;
+  }
+
+  if (!thread_arena.init()) {
+    return true;
+  }
 
   // Get page size and number of CPUs
   const size_t page_size = GetKernelPageSize();
@@ -3763,9 +3617,31 @@ static bool malloc_init_hard() MOZ_REQUIRES(gInitLock) {
     return false;
   }
 
+  // Assign the default arena to the initial thread.
+  thread_arena.set(gArenas.GetDefault());
+
   if (!gChunkRTree.Init()) {
     return false;
   }
+
+  malloc_initialized = true;
+
+  // Dummy call so that the function is not removed by dead-code elimination
+  Debug::jemalloc_ptr_info(nullptr);
+
+#if !defined(XP_WIN) && !defined(XP_DARWIN)
+  // Prevent potential deadlock on malloc locks after fork.
+  pthread_atfork(_malloc_prefork, _malloc_postfork_parent,
+                 _malloc_postfork_child);
+#endif
+
+#ifdef MOZ_PHC
+  // PHC must be initialised after mozjemalloc.
+  phc_init();
+#endif
+
+  // This may allocate so it is called last.
+  gArenas.InitCrypt();
 
   return true;
 }
@@ -3800,7 +3676,7 @@ struct BaseAllocator {
 #include "malloc_decls.h"
 
 inline void* BaseAllocator::malloc(size_t aSize) {
-  if (MOZ_UNLIKELY(!sMallocInitialized.Init())) {
+  if (!malloc_init()) {
     errno = ENOMEM;
     return nullptr;
   }
@@ -3814,7 +3690,7 @@ inline void* BaseAllocator::malloc(size_t aSize) {
 
 #ifdef MOZ_PHC
   if (MOZ_UNLIKELY(phc::ShouldAllocHot(aSize))) {
-    void* ret = phc::MaybeAlloc(arena, aSize);
+    void* ret = phc::MaybeAlloc(arena->mId, aSize);
     if (ret) {
       return ret;
     }
@@ -3832,7 +3708,7 @@ inline void* BaseAllocator::malloc(size_t aSize) {
 inline void* BaseAllocator::memalign(size_t aAlignment, size_t aSize) {
   MOZ_ASSERT(std::has_single_bit(aAlignment));
 
-  if (MOZ_UNLIKELY(!sMallocInitialized.Init())) {
+  if (!malloc_init()) {
     return nullptr;
   }
 
@@ -3845,7 +3721,7 @@ inline void* BaseAllocator::memalign(size_t aAlignment, size_t aSize) {
 
 #ifdef MOZ_PHC
   if (MOZ_UNLIKELY(phc::ShouldAllocHot(aSize))) {
-    void* ret = phc::MaybeAlloc(arena, aSize, aAlignment);
+    void* ret = phc::MaybeAlloc(arena->mId, aSize, aAlignment);
     if (ret) {
       return ret;
     }
@@ -3858,7 +3734,7 @@ inline void* BaseAllocator::memalign(size_t aAlignment, size_t aSize) {
 inline void* BaseAllocator::calloc(size_t aNum, size_t aSize) {
   void* ret;
 
-  if (MOZ_LIKELY(sMallocInitialized.Init())) {
+  if (malloc_init()) {
     CheckedInt<size_t> checkedSize = CheckedInt<size_t>(aNum) * aSize;
     if (checkedSize.isValid()) {
       size_t allocSize = checkedSize.value();
@@ -3887,25 +3763,26 @@ static void* realloc_maybe_phc(void* aPtr, size_t aNewSize,
                                bool aToPHC) {
   // Get old size and arena.
   size_t old_size;
-  arena_t* from_arena;
+  arena_id_t from_arena_id;
   arena_t* to_arena;
   if (aFromPHC) {
     jemalloc_ptr_info_t info;
-    phc::JemallocPtrInfo(aPtr, &info, &from_arena);
+    phc::JemallocPtrInfo(aPtr, &info, &from_arena_id);
     old_size = info.size;
     // info.arena.Id is debug-only, so we can't use it, but we can check it
     // in debug builds.
-    MOZ_ASSERT(from_arena->mId == info.arenaId);
+    MOZ_ASSERT(from_arena_id == info.arenaId);
 
     if (aMaybeArena) {
       to_arena = aMaybeArena;
       // if aMaybeArena is non-null then we know this was called by
       // moz_arena_realloc(), that expects to be called with the
       // arena ID of the original allocation.
-      MOZ_RELEASE_ASSERT(to_arena == from_arena);
+      MOZ_RELEASE_ASSERT(to_arena->mId == from_arena_id);
     } else {
       // If the from arena is a private arena then the allocation must stay
       // there.
+      arena_t* from_arena = gArenas.GetAnyArena(from_arena_id);
       if (from_arena->mIsPrivate) {
         to_arena = from_arena;
       } else {
@@ -3919,8 +3796,8 @@ static void* realloc_maybe_phc(void* aPtr, size_t aNewSize,
   } else {
     auto info = AllocInfo::Get(aPtr);
     old_size = info.Size();
-    from_arena = info.Arena();
-    to_arena = from_arena;
+    to_arena = info.Arena();
+    from_arena_id = to_arena->mId;
 
     // moz_arena_realloc() expects to be called with the arena of the
     // original allocation.
@@ -3931,7 +3808,7 @@ static void* realloc_maybe_phc(void* aPtr, size_t aNewSize,
   // then always move the allocation.
   void* to_ptr = nullptr;
   if (aToPHC) {
-    to_ptr = phc::MaybeAlloc(to_arena, aNewSize);
+    to_ptr = phc::MaybeAlloc(to_arena->mId, aNewSize);
   }
   if (!to_ptr) {
     if (!aFromPHC) {
@@ -3973,7 +3850,7 @@ inline void* BaseAllocator::realloc(void* aPtr, size_t aSize) {
   }
 
   if (aPtr) {
-    MOZ_RELEASE_ASSERT(sMallocInitialized);
+    MOZ_RELEASE_ASSERT(malloc_initialized);
 
     void* ret;
 #ifdef MOZ_PHC
@@ -4011,7 +3888,7 @@ inline void* BaseAllocator::realloc(void* aPtr, size_t aSize) {
 
 inline void BaseAllocator::free(void* aPtr) {
   // A version of idalloc that checks for nullptr pointer.
-  MOZ_RELEASE_ASSERT(sMallocInitialized || !aPtr);
+  MOZ_RELEASE_ASSERT(malloc_initialized || !aPtr);
 
 #ifdef MOZ_PHC
   if (MOZ_UNLIKELY(phc::FastIsPHCPtr(aPtr))) {
@@ -4079,7 +3956,7 @@ inline void MozJemalloc::jemalloc_stats_internal(
   if (!aStats) {
     return;
   }
-  if (MOZ_UNLIKELY(!sMallocInitialized.Init())) {
+  if (!malloc_init()) {
     memset(aStats, 0, sizeof(*aStats));
     return;
   }
@@ -4130,18 +4007,13 @@ inline void MozJemalloc::jemalloc_stats_internal(
   non_arena_mapped += base_stats.mMapped;
   aStats->bookkeeping += base_stats.mCommitted;
 
-  ArenaCollection::ArenaRefVector arenas;
-  {
-    MutexAutoLock lock(gArenas.mLock);
+  gArenas.mLock.Lock();
 
-    // Stats can only read complete information if its run on the main thread.
-    MOZ_ASSERT(gArenas.IsOnMainThreadWeak());
-
-    arenas = gArenas.iter();
-  }
+  // Stats can only read complete information if its run on the main thread.
+  MOZ_ASSERT(gArenas.IsOnMainThreadWeak());
 
   // Iterate over arenas.
-  for (RefPtr<arena_t>& arena : arenas) {
+  for (auto arena : gArenas.iter()) {
     // Cannot safely read stats for this arena and therefore stats would be
     // incomplete.
     MOZ_ASSERT(arena->mLock.SafeOnThisThread());
@@ -4223,6 +4095,7 @@ inline void MozJemalloc::jemalloc_stats_internal(
     aStats->bookkeeping += arena_headers;
     aStats->narenas++;
   }
+  gArenas.mLock.Unlock();
 
   // Account for arena chunk headers in bookkeeping rather than waste.
   chunk_header_size =
@@ -4245,7 +4118,7 @@ inline void MozJemalloc::jemalloc_stats_lite(jemalloc_stats_lite_t* aStats) {
   if (!aStats) {
     return;
   }
-  if (MOZ_UNLIKELY(!sMallocInitialized.Init())) {
+  if (!malloc_init()) {
     memset(aStats, 0, sizeof(*aStats));
     return;
   }
@@ -4261,21 +4134,18 @@ inline void MozJemalloc::jemalloc_stats_lite(jemalloc_stats_lite_t* aStats) {
     MOZ_ASSERT(huge_mapped >= huge_allocated);
   }
 
-  ArenaCollection::ArenaRefVector arenas;
   {
     MutexAutoLock lock(gArenas.mLock);
-    arenas = gArenas.iter();
-    aStats->num_operations += gArenas.OperationsRemovedArenas();
+    for (auto arena : gArenas.iter()) {
+      // We don't need to lock the arena to access these fields.
+      aStats->allocated_bytes += arena->AllocatedBytes();
+      aStats->num_operations += arena->Operations();
+    }
+    aStats->num_operations += gArenas.OperationsDisposedArenas();
   }
 
   // Note that PHC is not considered for jemalloc_stats_lite, since it would
   // take a lock.
-
-  for (auto arena : arenas) {
-    // We don't need to lock the arena to access these fields.
-    aStats->allocated_bytes += arena->AllocatedBytes();
-    aStats->num_operations += arena->Operations();
-  }
 }
 
 inline size_t MozJemalloc::jemalloc_stats_num_bins() {
@@ -4283,7 +4153,7 @@ inline size_t MozJemalloc::jemalloc_stats_num_bins() {
 }
 
 inline void MozJemalloc::jemalloc_set_main_thread() {
-  MOZ_ASSERT(sMallocInitialized);
+  MOZ_ASSERT(malloc_initialized);
   gArenas.SetMainThread();
 }
 
@@ -4339,16 +4209,10 @@ void arena_t::HardPurge() {
 }
 
 inline void MozJemalloc::jemalloc_purge_freed_pages() {
-  if (sMallocInitialized) {
-    ArenaCollection::ArenaRefVector arenas;
-
-    {
-      MutexAutoLock lock(gArenas.mLock);
-      MOZ_ASSERT(gArenas.IsOnMainThreadWeak());
-      arenas = gArenas.iter();
-    }
-
-    for (auto arena : arenas) {
+  if (malloc_initialized) {
+    MutexAutoLock lock(gArenas.mLock);
+    MOZ_ASSERT(gArenas.IsOnMainThreadWeak());
+    for (auto arena : gArenas.iter()) {
       arena->HardPurge();
     }
   }
@@ -4363,22 +4227,19 @@ inline void MozJemalloc::jemalloc_purge_freed_pages() {
 #endif  // defined MALLOC_DOUBLE_PURGE
 
 inline void MozJemalloc::jemalloc_free_dirty_pages(void) {
-  if (sMallocInitialized) {
+  if (malloc_initialized) {
     gArenas.MayPurgeAll(PurgeUnconditional, __func__);
   }
 }
 
 inline void MozJemalloc::jemalloc_free_excess_dirty_pages(void) {
-  if (sMallocInitialized) {
+  if (malloc_initialized) {
     gArenas.MayPurgeAll(PurgeIfThreshold, __func__);
   }
 }
 
-inline arena_t* ArenaCollection::GetPrivateArena(arena_id_t aArenaId) {
-  // The default arena cannot be returned this way.
-  MOZ_ASSERT(aArenaId != 0);
-
-  if (!sMallocInitialized) {
+inline arena_t* ArenaCollection::GetArenaInternal(arena_id_t aArenaId) {
+  if (!malloc_initialized) {
     return nullptr;
   }
 
@@ -4393,32 +4254,44 @@ inline arena_t* ArenaCollection::GetPrivateArena(arena_id_t aArenaId) {
   MOZ_DIAGNOSTIC_ASSERT(result->mMagic == ARENA_MAGIC);
   MOZ_RELEASE_ASSERT(result->mId == aArenaId);
 
-  // The arena must be a private arena.
-  MOZ_RELEASE_ASSERT(result->mIsPrivate);
-
 #ifdef MOZ_DEBUG
   // Beware that this is slow and yet is on the fast path.  It must only be
   // used in debugging builds.
-  {
-    MutexAutoLock lock(mLock);
+  MutexAutoLock lock(mLock);
+  if (result->mIsPrivate) {
     MOZ_ASSERT(mPrivateArenas.Search(aArenaId));
-  }
-  {
-    // Callers shouldn't be trying to use dead/dying arenas.  We could put
-    // this check on the allocation path but that could be legitimately
-    // called from realloc().
-    MutexAutoLock lock(result->mLock);
-    MOZ_RELEASE_ASSERT(!result->mIsDying);
+  } else {
+    MOZ_ASSERT(mArenas.Search(aArenaId));
   }
 #endif
 
   return result;
 }
 
+inline arena_t* ArenaCollection::GetPrivateArena(arena_id_t aArenaId) {
+  // The default arena cannot be returned this way.
+  MOZ_ASSERT(aArenaId != 0);
+
+  arena_t* result = GetArenaInternal(aArenaId);
+
+  // The arena must be a private arena.
+  MOZ_RELEASE_ASSERT(result->mIsPrivate);
+
+  return result;
+};
+
+arena_t* ArenaCollection::GetAnyArena(arena_id_t aArenaId) {
+  if (aArenaId == 0) {
+    return mDefaultArena;
+  }
+
+  return GetArenaInternal(aArenaId);
+}
+
 inline arena_id_t MozJemalloc::moz_create_arena_with_params(
     arena_params_t* aParams) {
-  if (sMallocInitialized.Init()) {
-    RefPtr<arena_t> arena =
+  if (malloc_init()) {
+    arena_t* arena =
         gArenas.CreateArena(ArenaCollection::ArenaType::PRIVATE, aParams);
     if (arena) {
       return arena->mId;
@@ -4429,12 +4302,12 @@ inline arena_id_t MozJemalloc::moz_create_arena_with_params(
 }
 
 inline void MozJemalloc::moz_dispose_arena(arena_id_t aArenaId) {
-  RefPtr<arena_t> arena = gArenas.GetPrivateArena(aArenaId);
-  gArenas.RemoveArena(arena);
+  arena_t* arena = gArenas.GetPrivateArena(aArenaId);
+  gArenas.DisposeArena(arena);
 }
 
 inline void MozJemalloc::moz_set_max_dirty_page_modifier(int32_t aModifier) {
-  if (sMallocInitialized.Init()) {
+  if (malloc_init()) {
     gArenas.SetDefaultMaxDirtyPageModifier(aModifier);
   }
 }
@@ -4467,13 +4340,8 @@ inline void MozJemalloc::jemalloc_reset_small_alloc_randomization(
     opt_randomize_small = aRandomizeSmall;
   }
 
-  ArenaCollection::ArenaRefVector arenas;
-  {
-    MutexAutoLock lock(gArenas.mLock);
-    arenas = gArenas.iter();
-  }
-
-  for (RefPtr<arena_t>& arena : arenas) {
+  MutexAutoLock lock(gArenas.mLock);
+  for (auto* arena : gArenas.iter()) {
     // We can only initialize the PRNG for main-thread-only arenas from the main
     // thread.
     if (!arena->IsMainThreadOnly() || gArenas.IsOnMainThreadWeak()) {
@@ -4527,7 +4395,7 @@ may_purge_now_result_t ArenaCollection::MayPurgeSteps(
   uint64_t now = GetTimestampNS();
   uint64_t minPurgeDelayNS = (uint64_t)aMinPurgeDelayMS * 1000 * 1000;
   uint64_t maxPurgeDelayNS = (uint64_t)aMaxPurgeDelayMS * 1000 * 1000;
-  RefPtr<arena_t> found;
+  arena_t* found = nullptr;
   PurgeCondition cond = PurgeIfThreshold;
   {
     MutexAutoLock lock(mPurgeListLock);
@@ -4536,7 +4404,6 @@ may_purge_now_result_t ArenaCollection::MayPurgeSteps(
     }
     for (arena_t& arena : mOutstandingPurges) {
       if (now - arena.LastPageReuseNS() >= minPurgeDelayNS) {
-        // Assign the arena to a RefPtr to keep it alive.
         found = &arena;
         break;
       }
@@ -4580,6 +4447,8 @@ may_purge_now_result_t ArenaCollection::MayPurgeSteps(
       // to increase the probability to find it fast.
       mOutstandingPurges.pushFront(found);
     }
+  } else if (pr == ArenaPurgeResult::Dying) {
+    delete found;
   }
 
   // Even if there is no other arena that needs work, let the caller just call
@@ -4590,30 +4459,19 @@ may_purge_now_result_t ArenaCollection::MayPurgeSteps(
 }
 
 void ArenaCollection::MayPurgeAll(PurgeCondition aCond, const char* aCaller) {
-  ArenaRefVector vector;
-  {
-    MutexAutoLock lock(mLock);
-    for (RefPtr<arena_t>& arena : iter()) {
-      // Arenas that are not IsMainThreadOnly can be purged from any thread.
-      // Only include the arenas this thread may access. Holding a reference
-      // to a main thread only arena outside of the lock above is unsafe
-      // bacause this thread may end up releasing the last reference.  That
-      // is why the arenas are filtered here rather than during the purge
-      // step below.
-      if (!arena->IsMainThreadOnly() || IsOnMainThreadWeak()) {
-        // Appending to the vector could allocate but that is safe in this
-        // case.
-        if (!vector.append(arena)) {
-          // An OOM here makes the purging incomplete.
-          break;
-        }
-      }
-    }
-  }
+  MutexAutoLock lock(mLock);
+  for (auto* arena : iter()) {
+    // Arenas that are not IsMainThreadOnly can be purged from any thread.
+    // So we do what we can even if called from another thread.
+    if (!arena->IsMainThreadOnly() || IsOnMainThreadWeak()) {
+      RemoveFromOutstandingPurges(arena);
+      ArenaPurgeResult pr = arena->PurgeLoop(aCond, aCaller);
 
-  for (RefPtr<arena_t>& arena : vector) {
-    RemoveFromOutstandingPurges(arena);
-    arena->PurgeLoop(aCond, aCaller);
+      // No arena can die here because we're holding the arena collection lock.
+      // Arenas are removed from the collection before setting their
+      // mMustDeleteAfterPurge flag.
+      MOZ_RELEASE_ASSERT(pr != ArenaPurgeResult::Dying);
+    }
   }
 }
 
@@ -4647,20 +4505,6 @@ static pthread_t gForkingThread;
 static pid_t gForkingProcess;
 #  endif
 
-struct DeleteArenaRefVector {
-  void operator()(ArenaCollection::ArenaRefVector* vector) const {
-    vector->~Vector();
-    sBaseAlloc.free(vector);
-  }
-};
-
-// Vector doesn't support constant initialisation, to avoid runtime
-// initialisation this is a pointer.  It is allocated from the base
-// allocator.  It is protected by the arena collection lock.
-constinit static UniquePtr<ArenaCollection::ArenaRefVector,
-                           DeleteArenaRefVector>
-    gForkingArenas;
-
 FORK_HOOK
 void _malloc_prefork(void) MOZ_NO_THREAD_SAFETY_ANALYSIS {
   // Acquire all mutexes in a safe order.
@@ -4670,17 +4514,7 @@ void _malloc_prefork(void) MOZ_NO_THREAD_SAFETY_ANALYSIS {
   gForkingProcess = getpid();
 #  endif
 
-  // We need to keep an additional reference to each arena alive over the
-  // fork.  Otherwise dropping the last one when the vector returned by
-  // iter() could create a reentrant lock.  Instead we put them in an array
-  // and clear the array after the fork.
-  MOZ_ASSERT(!gForkingArenas);
-  gForkingArenas.reset(
-      new (sBaseAlloc.alloc(sizeof(ArenaCollection::ArenaRefVector)))
-          ArenaCollection::ArenaRefVector());
-  *gForkingArenas = gArenas.iter();
-
-  for (RefPtr<arena_t>& arena : *gForkingArenas) {
+  for (auto arena : gArenas.iter()) {
     if (arena->mLock.LockIsEnabled()) {
       arena->mLock.Lock();
     }
@@ -4702,13 +4536,11 @@ void _malloc_postfork_parent(void) MOZ_NO_THREAD_SAFETY_ANALYSIS {
 
   gArenas.mPurgeListLock.Unlock();
 
-  for (auto arena : *gForkingArenas) {
+  for (auto arena : gArenas.iter()) {
     if (arena->mLock.LockIsEnabled()) {
       arena->mLock.Unlock();
     }
   }
-
-  gForkingArenas.reset();
 
   gArenas.mLock.Unlock();
 }
@@ -4726,12 +4558,10 @@ void _malloc_postfork_child(void) {
   gArenas.mPurgeListLock.Init();
 
   MOZ_PUSH_IGNORE_THREAD_SAFETY
-  for (RefPtr<arena_t>& arena : *gForkingArenas) {
+  for (auto arena : gArenas.iter()) {
     arena->mLock.Reinit(gForkingThread);
   }
   MOZ_POP_THREAD_SAFETY
-
-  gForkingArenas.reset();
 
   gArenas.mLock.Init();
 }
