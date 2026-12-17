@@ -212,8 +212,10 @@ RenderAndroidImageReaderImageTextureHost::CreateTextureSource(
   if (!mAndroidImageConsumer) {
     return nullptr;
   }
+  // GetFormat() is the format of the planes MapPlane() gives SWGL. The
+  // external texture wrapped here samples as mFormat.
   return new layers::AndroidImageReaderImageTextureSource(
-      aProvider, mAndroidImageConsumer, GetFormat(), LOCAL_GL_TEXTURE_EXTERNAL,
+      aProvider, mAndroidImageConsumer, mFormat, LOCAL_GL_TEXTURE_EXTERNAL,
       LOCAL_GL_CLAMP_TO_EDGE, GetSize());
 }
 
