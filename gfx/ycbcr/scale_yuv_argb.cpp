@@ -579,11 +579,8 @@ static void ScaleYUVToARGBBilinearDown(int src_width, int src_height,
   }
 #endif
 #if defined(HAS_SCALEARGBFILTERCOLS_NEON)
-  if (TestCpuFlag(kCpuHasNEON)) {
-    ScaleARGBFilterCols = ScaleARGBFilterCols_Any_NEON;
-    if (IS_ALIGNED(dst_width, 4)) {
-      ScaleARGBFilterCols = ScaleARGBFilterCols_NEON;
-    }
+  if (TestCpuFlag(kCpuHasNEON) && src_width < 32768) {
+    ScaleARGBFilterCols = ScaleARGBFilterCols_NEON;
   }
 #endif
 
@@ -734,11 +731,8 @@ static void ScaleYUVToARGBBilinearUp(int src_width, int src_height,
   }
 #endif
 #if defined(HAS_SCALEARGBFILTERCOLS_NEON)
-  if (filtering && TestCpuFlag(kCpuHasNEON)) {
-    ScaleARGBFilterCols = ScaleARGBFilterCols_Any_NEON;
-    if (IS_ALIGNED(dst_width, 4)) {
-      ScaleARGBFilterCols = ScaleARGBFilterCols_NEON;
-    }
+  if (filtering && TestCpuFlag(kCpuHasNEON) && src_width < 32768) {
+    ScaleARGBFilterCols = ScaleARGBFilterCols_NEON;
   }
 #endif
 #if defined(HAS_SCALEARGBCOLS_SSE2)
