@@ -172,36 +172,36 @@ diff --git a/libyuv.gypi b/libyuv.gypi
        # includes.
        'include/libyuv.h',
 @@ -41,8 +65,6 @@
-       'source/compare_common.cc',
        'source/compare_gcc.cc',
        'source/compare_hvx.cc',
+       'source/compare_la.cc',
 -      'source/compare_neon.cc',
 -      'source/compare_neon64.cc',
        'source/compare_win.cc',
        'source/convert.cc',
        'source/convert_argb.cc',
-@@ -63,8 +85,6 @@
+@@ -62,8 +84,6 @@
+       'source/rotate_gcc.cc',
        'source/rotate_hvx.cc',
-       'source/rotate_lasx.cc',
-       'source/rotate_lsx.cc',
+       'source/rotate_la.cc',
 -      'source/rotate_neon.cc',
 -      'source/rotate_neon64.cc',
        'source/rotate_rvv.cc',
        'source/rotate_win.cc',
        'source/row_any.cc',
-@@ -73,8 +93,6 @@
+@@ -71,8 +91,6 @@
+       'source/row_gcc.cc',
        'source/row_hvx.cc',
-       'source/row_lasx.cc',
-       'source/row_lsx.cc',
+       'source/row_la.cc',
 -      'source/row_neon.cc',
 -      'source/row_neon64.cc',
        'source/row_rvv.cc',
        'source/row_win.cc',
        'source/scale.cc',
-@@ -84,8 +102,6 @@
+@@ -82,8 +100,6 @@
        'source/scale_gcc.cc',
        'source/scale_hvx.cc',
-       'source/scale_lsx.cc',
+       'source/scale_la.cc',
 -      'source/scale_neon.cc',
 -      'source/scale_neon64.cc',
        'source/scale_rgb.cc',
