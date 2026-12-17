@@ -121,6 +121,18 @@
 #   - attribute not specified (default): no code generated
 #   - true: adds setCommutative() call in opcode constructor
 #
+# recovered_on_bailout
+# ====================
+# Sets the recoveredOnBailout flag in the opcode constructor.
+#   - attribute not specified (default): no code generated
+#   - true: adds setRecoveredOnBailout() call in opcode constructor
+#
+# bailout_kind
+# ============
+# Sets the instruction's BailoutKind in the opcode constructor.
+#   - attribute not specified (default): no code generated
+#   - BailoutKind string: adds setBailoutKind(BailoutKind::<kind>) call
+#
 # folds_to
 # ========
 # The foldsTo method is used for determining if an instruction can be folded into
@@ -539,7 +551,16 @@
   generate_lir: true
 
 - name: AssertRecoveredOnBailout
-  gen_boilerplate: false
+  operands:
+    input: any
+  arguments:
+    mustBeRecovered: bool
+  result_type: Value
+  recovered_on_bailout: true
+  guard: true
+  # Needed to assert that float32 instructions are correctly recovered.
+  can_consume_float32: true
+  can_recover: true
 
 - name: AssertFloat32
   operands:
@@ -1996,7 +2017,20 @@
   generate_lir: true
 
 - name: LexicalCheck
-  gen_boilerplate: false
+  doc: |
+    Checks if a value is JS_UNINITIALIZED_LEXICAL, bailing out if so, leaving
+    it to baseline to throw at the correct pc.
+  operands:
+    input: Value
+  result_type: Value
+  movable: true
+  guard: true
+  # If this instruction bails out, we will set a flag to prevent
+  # lexical checks in this script from being moved.
+  bailout_kind: UninitializedLexical
+  folds_to: custom
+  congruent_to: if_operands_equal
+  alias_set: none
 
 - name: ThrowRuntimeLexicalError
   doc: |
@@ -3494,7 +3528,14 @@
   lir_temps: 1
 
 - name: GuardTagNotEqual
-  gen_boilerplate: false
+  operands:
+    left: Int32
+    right: Int32
+  guard: true
+  movable: true
+  commutative: true
+  congruent_to: if_operands_equal
+  alias_set: none
 
 - name: LoadDynamicSlot
   gen_boilerplate: false
@@ -4354,7 +4395,7 @@
   gen_boilerplate: false
 
 - name: Debugger
-  gen_boilerplate: false
+  bailout_kind: Debugger
 
 - name: CheckIsObj
   operands:

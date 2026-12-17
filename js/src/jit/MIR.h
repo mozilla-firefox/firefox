@@ -2896,29 +2896,6 @@ class MUnreachable : public MAryControlInstruction<0, 0>,
   AliasSet getAliasSet() const override { return AliasSet::None(); }
 };
 
-class MAssertRecoveredOnBailout : public MUnaryInstruction,
-                                  public NoTypePolicy::Data {
-  bool mustBeRecovered_;
-
-  MAssertRecoveredOnBailout(MDefinition* ins, bool mustBeRecovered)
-      : MUnaryInstruction(classOpcode, ins), mustBeRecovered_(mustBeRecovered) {
-    setResultType(MIRType::Value);
-    setRecoveredOnBailout();
-    setGuard();
-  }
-
- public:
-  INSTRUCTION_HEADER(AssertRecoveredOnBailout)
-  TRIVIAL_NEW_WRAPPERS
-
-  // Needed to assert that float32 instructions are correctly recovered.
-  bool canConsumeFloat32(MUse* use) const override { return true; }
-
-  [[nodiscard]] bool writeRecoverData(
-      CompactBufferWriter& writer) const override;
-  bool canRecoverOnBailout() const override { return true; }
-};
-
 class MCompare : public MBinaryInstruction, public ComparePolicy::Data {
  public:
   enum CompareType {
@@ -5942,33 +5919,6 @@ class MBinaryCache : public MBinaryInstruction,
   JSOp jsop() const;
 };
 
-// Checks if a value is JS_UNINITIALIZED_LEXICAL, bailout out if so, leaving
-// it to baseline to throw at the correct pc.
-class MLexicalCheck : public MUnaryInstruction, public BoxPolicy<0>::Data {
-  explicit MLexicalCheck(MDefinition* input)
-      : MUnaryInstruction(classOpcode, input) {
-    setResultType(MIRType::Value);
-    setMovable();
-    setGuard();
-
-    // If this instruction bails out, we will set a flag to prevent
-    // lexical checks in this script from being moved.
-    setBailoutKind(BailoutKind::UninitializedLexical);
-  }
-
- public:
-  INSTRUCTION_HEADER(LexicalCheck)
-  TRIVIAL_NEW_WRAPPERS
-
-  AliasSet getAliasSet() const override { return AliasSet::None(); }
-
-  MDefinition* foldsTo(TempAllocator& alloc) override;
-
-  bool congruentTo(const MDefinition* ins) const override {
-    return congruentIfOperandsEqual(ins);
-  }
-};
-
 class MStringReplace : public MTernaryInstruction,
                        public MixPolicy<StringPolicy<0>, StringPolicy<1>,
                                         StringPolicy<2>>::Data {
@@ -7298,27 +7248,6 @@ class MGuardValue : public MUnaryInstruction, public BoxInputsPolicy::Data {
   AliasSet getAliasSet() const override { return AliasSet::None(); }
 };
 
-class MGuardTagNotEqual
-    : public MBinaryInstruction,
-      public MixPolicy<UnboxedInt32Policy<0>, UnboxedInt32Policy<1>>::Data {
-  MGuardTagNotEqual(MDefinition* left, MDefinition* right)
-      : MBinaryInstruction(classOpcode, left, right) {
-    setGuard();
-    setMovable();
-    setCommutative();
-  }
-
- public:
-  INSTRUCTION_HEADER(GuardTagNotEqual)
-  TRIVIAL_NEW_WRAPPERS
-
-  AliasSet getAliasSet() const override { return AliasSet::None(); }
-
-  bool congruentTo(const MDefinition* ins) const override {
-    return binaryCongruentTo(ins);
-  }
-};
-
 // Load from vp[slot] (slots that are not inline in an object).
 class MLoadDynamicSlot : public MUnaryInstruction, public NoTypePolicy::Data {
   uint32_t slot_;
@@ -8300,16 +8229,6 @@ class MAtomicTypedArrayElementBinop
   AliasSet getAliasSet() const override {
     return AliasSet::Store(AliasSet::UnboxedElement);
   }
-};
-
-class MDebugger : public MNullaryInstruction {
-  MDebugger() : MNullaryInstruction(classOpcode) {
-    setBailoutKind(BailoutKind::Debugger);
-  }
-
- public:
-  INSTRUCTION_HEADER(Debugger)
-  TRIVIAL_NEW_WRAPPERS
 };
 
 class MConstantProto : public MUnaryInstruction,

@@ -252,6 +252,8 @@ def gen_mir_class(  # noqa: PLR0912, PLR0913, PLR0915
     assert_valid,
     base_class,
     commutative,
+    recovered_on_bailout,
+    bailout_kind,
 ):
     """Generates class definition for a single MIR opcode."""
 
@@ -367,6 +369,10 @@ def gen_mir_class(  # noqa: PLR0912, PLR0913, PLR0915
     if commutative:
         assert len(mir_operands) == 2, f"{name}: commutative requires two operands"
         code += "    setCommutative();\n"
+    if recovered_on_bailout:
+        code += "    setRecoveredOnBailout();\n"
+    if bailout_kind:
+        code += f"    setBailoutKind(BailoutKind::{bailout_kind});\n"
     if guard:
         code += "    setGuard();\n"
     if movable:
@@ -612,6 +618,14 @@ def gen_mir_ops(yaml_path):
             commutative = op.get("commutative", False)
             assert isinstance(commutative, bool)
 
+            recovered_on_bailout = op.get("recovered_on_bailout", None)
+            assert recovered_on_bailout in (None, True, False)
+
+            bailout_kind = op.get("bailout_kind", None)
+            assert bailout_kind is None or (
+                isinstance(bailout_kind, str) and len(bailout_kind) > 0
+            )
+
             code = gen_mir_class(
                 name,
                 operands,
@@ -634,6 +648,8 @@ def gen_mir_ops(yaml_path):
                 assert_valid,
                 base_class,
                 commutative,
+                recovered_on_bailout,
+                bailout_kind,
             )
             if doc is not None:
                 code = gen_doc_comment(doc) + code
