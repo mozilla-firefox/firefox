@@ -8,6 +8,7 @@ add_setup(async function test_initialize() {
       ["layout.css.use-counters.enabled", true],
       ["layout.css.use-counters-unimplemented.enabled", true],
       ["dom.speculation_rules.enabled", true],
+      ["dom.security.permissionsPolicy.header.enabled", false],
       ["dom.html_fragment_fast_path.enabled", true],
     ],
   });
@@ -84,6 +85,36 @@ async function test_once(
 
 add_task(async function test_page_counters() {
   const TESTS = [
+    {
+      type: "direct",
+      filename: "file_use_counter_permissions_policy_header.html",
+      counters: [
+        {
+          name: "PermissionsPolicyHeader",
+          glean: ["", "permissionsPolicyHeader"],
+        },
+        {
+          name: "PermissionsPolicyNonEmptyAllowAttribute",
+          glean: ["", "permissionsPolicyNonEmptyAllowAttribute"],
+          value: 0,
+        },
+      ],
+    },
+    {
+      type: "direct",
+      filename: "file_use_counter_permissions_policy_allow.html",
+      counters: [
+        {
+          name: "PermissionsPolicyHeader",
+          glean: ["", "permissionsPolicyHeader"],
+          value: 0,
+        },
+        {
+          name: "PermissionsPolicyNonEmptyAllowAttribute",
+          glean: ["", "permissionsPolicyNonEmptyAllowAttribute"],
+        },
+      ],
+    },
     // Check that use counters are incremented by SVGs loaded directly in iframes.
     {
       type: "iframe",
