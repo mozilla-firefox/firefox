@@ -269,6 +269,7 @@ function runInExtension(what, ...args) {
 // download of the given url in which the total bytes are exactly equal
 // to the given value.  Unless you know exactly how data will arrive from
 // the server (eg see interruptible.sjs), it probably isn't very useful.
+// Call it before starting the download, so it can't miss the progress.
 async function waitForProgress(url, testFn) {
   let list = await Downloads.getList(Downloads.ALL);
 
@@ -344,11 +345,10 @@ add_task(async function test_events() {
 add_task(async function test_cancel() {
   let url = getInterruptibleUrl();
   info(url);
+  let progressPromise = waitForProgress(url, bytes => bytes == INT_PARTIAL_LEN);
   let msg = await runInExtension("download", { url });
   equal(msg.status, "success", "download() succeeded");
   const id = msg.result;
-
-  let progressPromise = waitForProgress(url, bytes => bytes == INT_PARTIAL_LEN);
 
   msg = await runInExtension("waitForEvents", [
     { type: "onCreated", data: { id } },
@@ -433,11 +433,10 @@ add_task(async function test_cancel() {
 add_task(async function test_pauseresume() {
   const filename = "pauseresume.html";
   let url = getInterruptibleUrl(filename);
+  let progressPromise = waitForProgress(url, bytes => bytes == INT_PARTIAL_LEN);
   let msg = await runInExtension("download", { url });
   equal(msg.status, "success", "download() succeeded");
   const id = msg.result;
-
-  let progressPromise = waitForProgress(url, bytes => bytes == INT_PARTIAL_LEN);
 
   msg = await runInExtension("waitForEvents", [
     { type: "onCreated", data: { id } },
@@ -592,11 +591,10 @@ add_task(async function test_pauseresume() {
 
 add_task(async function test_pausecancel() {
   let url = getInterruptibleUrl();
+  let progressPromise = waitForProgress(url, bytes => bytes == INT_PARTIAL_LEN);
   let msg = await runInExtension("download", { url });
   equal(msg.status, "success", "download() succeeded");
   const id = msg.result;
-
-  let progressPromise = waitForProgress(url, bytes => bytes == INT_PARTIAL_LEN);
 
   msg = await runInExtension("waitForEvents", [
     { type: "onCreated", data: { id } },
@@ -874,11 +872,10 @@ add_task(async function test_file_removeFile_permission_failure() {
 add_task(async function test_removal_of_incomplete_download() {
   const filename = "remove-incomplete.html";
   let url = getInterruptibleUrl(filename);
+  let progressPromise = waitForProgress(url, bytes => bytes == INT_PARTIAL_LEN);
   let msg = await runInExtension("download", { url });
   equal(msg.status, "success", "download() succeeded");
   const id = msg.result;
-
-  let progressPromise = waitForProgress(url, bytes => bytes == INT_PARTIAL_LEN);
 
   msg = await runInExtension("waitForEvents", [
     { type: "onCreated", data: { id } },
