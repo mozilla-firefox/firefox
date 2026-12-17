@@ -1,16 +1,17 @@
 /* Any copyright is dedicated to the Public Domain.
    http://creativecommons.org/publicdomain/zero/1.0/ */
 
-const { XPCOMUtils } = ChromeUtils.importESModule(
-  "resource://gre/modules/XPCOMUtils.sys.mjs"
-);
-
-ChromeUtils.defineESModuleGetters(this, {
+const lazy = {};
+ChromeUtils.defineESModuleGetters(lazy, {
   HttpServer: "resource://testing-common/httpd.sys.mjs",
   NetUtil: "resource://gre/modules/NetUtil.sys.mjs",
 });
 
-const PingServer = {
+/**
+ * A local server for Glean pings, including OHTTP uploads. Set
+ * telemetry.fog.test.localhost_port to its port before initializing FOG.
+ */
+export const PingServer = {
   _httpServer: null,
   _started: false,
   _defers: [Promise.withResolvers()],
@@ -92,13 +93,41 @@ const PingServer = {
 
         let deferred = this._defers.at(-1);
         this._defers.push(Promise.withResolvers());
-        deferred.resolve(decodedRequest);
+        const headers = new Headers();
+        const headerValues = decodedRequest.headerValues;
+        decodedRequest.headerNames.forEach((name, i) => {
+          headers.append(name, headerValues[i]);
+        });
+        // This header is added only by this test server, never by the uploader.
+        headers.set("X-Test-Request-Was-OHTTP", "1");
+        const content = new Uint8Array(decodedRequest.content);
+        const bodyInputStream = Cc[
+          "@mozilla.org/io/arraybuffer-input-stream;1"
+        ].createInstance(Ci.nsIArrayBufferInputStream);
+        bodyInputStream.setData(content.buffer, 0, content.byteLength);
+        deferred.resolve({
+          method: decodedRequest.method,
+          scheme: decodedRequest.scheme,
+          authority: decodedRequest.authority,
+          path: decodedRequest.path,
+          hasHeader: name => headers.has(name),
+          getHeader(name) {
+            if (!headers.has(name)) {
+              throw Components.Exception(
+                `Header not found: ${name}`,
+                Cr.NS_ERROR_NOT_AVAILABLE
+              );
+            }
+            return headers.get(name);
+          },
+          bodyInputStream,
+        });
       }
     });
   },
 
   start() {
-    this._httpServer = new HttpServer();
+    this._httpServer = new lazy.HttpServer();
     this._httpServer.start(-1);
     this._started = true;
     this.clearRequests();
@@ -117,6 +146,13 @@ const PingServer = {
     this._currentDeferred = 0;
   },
 
+  /**
+   * Wait for a ping request. OHTTP requests expose the decoded inner request
+   * with hasHeader(), getHeader(), and bodyInputStream, like HTTP requests.
+   * Only OHTTP requests have the test-only X-Test-Request-Was-OHTTP: 1 header.
+   *
+   * @returns {Promise<object>} The next ping request.
+   */
   promiseNextRequest() {
     const deferred = this._defers[this._currentDeferred++];
     // Send the ping to the consumer on the next tick, so that the completion gets
@@ -149,24 +185,10 @@ const PingServer = {
 /**
  * Decode the payload of an HTTP request into a ping.
  *
- * @param {object} request The data representing an HTTP request (nsIHttpRequest).
- * @returns {object} The decoded ping payload.
+ * @param {object} request A request returned by PingServer.promiseNextRequest().
+ * @returns {Promise<object>} The decoded ping payload.
  */
-async function decodeRequestPayload(request) {
-  if (request instanceof Ci.nsIBinaryHttpRequest) {
-    const dgzip = new DecompressionStream("gzip");
-    const stream = dgzip.readable.pipeThrough(new TextDecoderStream());
-    const writer = dgzip.writable.getWriter();
-    // For some reason we can't write the Array<octet> directly and need a new Uint8Array.
-    writer.write(new Uint8Array(request.content));
-    const writePromise = writer.close();
-    let result = "";
-    for await (const chunk of stream) {
-      result += chunk;
-    }
-    await writePromise;
-    return JSON.parse(result);
-  }
+export async function decodeRequestPayload(request) {
   let s = request.bodyInputStream;
   let payload = null;
 
@@ -215,7 +237,7 @@ async function decodeRequestPayload(request) {
     utf8string += unicodeConverter.Finish();
     payload = JSON.parse(utf8string);
   } else {
-    let bytes = NetUtil.readInputStream(s, s.available());
+    let bytes = lazy.NetUtil.readInputStream(s, s.available());
     payload = JSON.parse(new TextDecoder().decode(bytes));
   }
 

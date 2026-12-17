@@ -70,9 +70,11 @@ if you'd like to see existing uses in tree.
       generate the necessary code to recognize this ping as needing OHTTP transport.
       It is read in the uploader to ensure the ping is only sent using OHTTP.
 2. [Test your instrumentation][instrumentation-tests].
-    * To assert that your ping is going over OHTTP, you can use an approach similar to
-      {searchfox}`toolkit/components/glean/tests/xpcshell/test_OHTTP.js`
-      and set up a local OHTTP-capable server.
+    * Use the shared `PingServer` from
+      `resource://testing-common/GleanTestUtils.sys.mjs` to receive uploads locally
+      and assert the presence of its test-only `X-Test-Request-Was-OHTTP` header.
+      See [Testing ping uploads, including OHTTP](./instrumentation_tests.md#testing-ping-uploads-including-ohttp)
+      for details.
 
 And that's it!
 
