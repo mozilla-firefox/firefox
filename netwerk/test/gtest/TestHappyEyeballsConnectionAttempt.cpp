@@ -227,6 +227,12 @@ class RecordingConnMgrDelegate final : public HappyEyeballsConnMgrDelegate {
     }
     return mDispatchRv;
   }
+  nsresult DispatchAbstractTransaction(ConnectionEntry*, nsAHttpTransaction*,
+                                       uint32_t, HttpConnectionBase*,
+                                       int32_t) override {
+    return NS_OK;
+  }
+
   void AddTransaction(nsHttpTransaction*, int32_t) override {
     mCalls.AppendElement("AddTransaction"_ns);
   }

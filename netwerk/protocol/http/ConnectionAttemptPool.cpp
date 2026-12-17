@@ -94,7 +94,6 @@ nsresult ConnectionAttemptPool::StartInnerConnectionEstablishment(
     ConnectionEntry* entry, nsAHttpTransaction* trans, uint32_t caps,
     HttpConnectionBase* outerConn, PendingTransactionInfo* pendingTransInfo) {
   MOZ_ASSERT(OnSocketThread(), "not on socket thread");
-  MOZ_ASSERT(pendingTransInfo);
 
   RefPtr<ConnectionAttempt> connAttempt = new InnerConnectionAttempt(
       trans->ConnectionInfo(), trans, caps, outerConn);

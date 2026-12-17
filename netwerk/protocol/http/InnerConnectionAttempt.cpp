@@ -530,6 +530,21 @@ void InnerConnectionAttempt::Succeeded(ConnectionEntry* aEntry,
       LOG(("  transaction no longer pending; not dispatching onto conn %p",
            conn.get()));
     }
+  } else if (mTransaction && !mTransaction->QueryHttpTransaction()) {
+    // A speculative transaction, such as an Alt-Svc validation, was never
+    // queued, so there is nothing to find in the pending queue.
+    // A multiplexed session owns the transaction's reference to the
+    // connection, as in nsHttpConnectionMgr::DispatchTransaction. A handle made
+    // for it would be the connection's last reference and reclaim it.
+    nsresult rv = (conn->UsingSpdy() || conn->UsingHttp3())
+                      ? conn->Activate(mTransaction, mCaps, 0)
+                      : mConnMgrDelegate->DispatchAbstractTransaction(
+                            entry, mTransaction, mCaps, conn, 0);
+    if (NS_FAILED(rv)) {
+      mTransaction->Close(rv);
+    } else {
+      dispatched = true;
+    }
   }
   mTransaction = nullptr;
 
@@ -546,7 +561,16 @@ void InnerConnectionAttempt::Succeeded(ConnectionEntry* aEntry,
   // The candidate's own reports were held back while it raced.
   conn->SetIsRacing(false);
   if (conn->UsingHttp3()) {
-    mConnMgrDelegate->ReportHttp3Connection(conn, entry);
+    // An http3-only connection, such as an Alt-Svc validation, was made in an
+    // entry of its own. Hand it to the origin's, where later requests look.
+    RefPtr<ConnectionEntry> reportEntry = entry;
+    if (entry->mConnInfo->GetHttp3Only()) {
+      if (RefPtr<ConnectionEntry> originEntry =
+              mConnMgrDelegate->HandOffHttp3OnlyConnection(conn, entry)) {
+        reportEntry = originEntry;
+      }
+    }
+    mConnMgrDelegate->ReportHttp3Connection(conn, reportEntry);
   } else if (conn->UsingSpdy()) {
     mConnMgrDelegate->ReportSpdyConnection(
         conn, true, mCaps & NS_HTTP_DISALLOW_HTTP3, entry);
@@ -623,6 +647,8 @@ void InnerConnectionAttempt::Failed(ConnectionEntry* aEntry, nsresult aReason) {
       }
       trans->Close(reason);
     }
+  } else if (mTransaction) {
+    mTransaction->Close(aReason);
   }
   mTransaction = nullptr;
 
