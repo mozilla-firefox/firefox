@@ -60,4 +60,5 @@ vendoring:
         - 03_add_neon64_and_sve_gyp_targets.patch
         - 04_disable_sme.patch
         - 05_include_win_sources_on_all_platforms.patch
+        - 06_disable_gcc_amx_old_binutils.patch
 

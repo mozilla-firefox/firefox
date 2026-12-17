@@ -1,0 +1,14 @@
+diff --git a/include/libyuv/cpu_support.h b/include/libyuv/cpu_support.h
+index 45af3e8c8138..0c1ecccf0a7c 100644
+--- a/include/libyuv/cpu_support.h
++++ b/include/libyuv/cpu_support.h
+@@ -113,9 +113,6 @@ extern "C" {
+ #if (__GNUC__ >= 9)
+ #define GCC_HAS_AVX512 1
+ #endif  // GNUC >= 9
+-#if (__GNUC__ >= 11)
+-#define GCC_HAS_ACEV1 1
+-#endif  // GNUC >= 11
+ #endif  // __GNUC__
+ 
+ // Function target attributes so GCC enables zmm16..zmm31 and k1..k7 clobbers
