@@ -1,181 +1,93 @@
-@use "sass:math";
-
 /* stylelint-disable max-nesting-depth */
 
-$top-sites-size: $grid-unit-small;
-$rich-icon-size: 96px;
 $default-icon-wrapper-size: 40px;
 $default-icon-size: 40px;
 $default-icon-offset: 6px;
-$half-base-gutter: math.div($base-gutter, 2);
 $hover-transition-duration: 150ms;
-$letter-fallback-color: $white;
-$calculated-max-width-medium: $break-point-medium + $card-width;
-$calculated-max-width-large: $break-point-large + $card-width;
-$calculated-max-width-twice-large: $break-point-large + 2 * $card-width;
-$calculated-max-width-widest: $break-point-widest + $card-width;
-$calculated-max-width-twice-widest: $break-point-widest + 2 * $card-width;
 
 .top-sites-list {
   // Positioned ancestor for the drag-time drop overlay. Scoped to when the
-  // overlay is actually present (a grouped-pins drag) via :has(), so the classic
-  // layout stays identical to main rather than gaining a positioned context it
-  // never needs.
+  // overlay is actually present (a grouped-pins drag) via :has().
   &:has(.pinned-drag-overlay) {
     position: relative;
   }
 
+  // Hover/focus expands the tile and reveals its pin + menu chrome. Gated to
+  // :not(.dnd-active) so a drag never triggers it: macOS freezes :hover on the
+  // dragged tile, and we can't block it with pointer-events because the
+  // placeholder is the drop target.
   &:not(.dnd-active) {
     // Reveal on keyboard focus, not any :focus-within. A pointer click can
     // leave focus on the menu button, and :focus-within would then keep the
-    // tile showing hover once the pointer leaves.
+    // tile expanded once the pointer leaves.
     .top-site-outer:is(.active, :has(.top-site-inner:hover), :has(.top-site-inner :focus-visible)) {
-      @include wallpaper-contrast-fix;
-
-      // Ideally this would just match button --button-background-color-hover.
-      // However, --button-background-color-hover uses currentColor.
-      // We cannot change the shortcut's color to match,
-      // so we just use --button-text-color-hover directly.
-      background: color-mix(in srgb, var(--button-text-color-hover) 14%, transparent);
-
       .tile {
         box-shadow: 0 2px 8px 0 var(--newtab-section-card-box-shadow-color);
+
+        // Only expand the tile on hover for users without a reduced-motion preference
+        @media (prefers-reduced-motion: no-preference) {
+          width: var(--col-width);
+          height: var(--col-width);
+        }
+
+        @media (forced-colors) {
+          border-color: var(--button-border-color-ghost-hover);
+        }
       }
 
-      .icon-pin-small {
+      .icon-pin-small,
+      .context-menu-button {
         opacity: 1;
-      }
 
-      .lightWallpaper &,
-      .darkWallpaper & {
-        background: color-mix(in srgb, var(--button-text-color-hover) 14%, transparent);
-
-        @media (prefers-contrast) {
-          background-color: var(--background-color-box);
+        @media (prefers-reduced-motion: no-preference) {
+          transition: opacity 100ms ease-out 50ms;
         }
       }
     }
   }
 
   list-style: none;
-  margin: 0 calc(var(--space-large) * -1);
+  margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(3, auto);
+  grid-template-columns: repeat(6, auto);
   justify-content: center; // Center shortcuts when fewer than max number of sites per row
-  row-gap: var(--space-small);
+  column-gap: var(--space-medium);
+  row-gap: var(--space-large);
 
-  @media (min-width: $break-point-layout-variant) {
-    grid-template-columns: repeat(6, auto);
+  .hide-for-xs,
+  .hide-for-s {
+    display: none;
   }
 
-  @media (min-width: $break-point-widest) {
+  @include at-content-cols(8) {
     grid-template-columns: repeat(8, auto);
+
+    .hide-for-xs {
+      display: inline-block;
+    }
   }
 
-  @media (min-width: $break-point-sections-variant) {
+  @include at-content-cols(12) {
     grid-template-columns: repeat(var(--top-sites-max-per-row, 8), auto);
+
+    .hide-for-s {
+      display: inline-block;
+    }
   }
 
   a {
     text-decoration: none;
   }
-
-  // Two columns
-  @media (max-width: $break-point-medium) {
-    > :nth-child(2n + 1) {
-      @include context-menu-open-middle;
-    }
-
-    > :nth-child(2n) {
-      @include context-menu-open-left;
-    }
-  }
-
-  // Four columns
-  @media (min-width: $break-point-medium) and (max-width: $break-point-large) {
-    :nth-child(4n) {
-      @include context-menu-open-left;
-    }
-  }
-
-  @media (min-width: $break-point-medium) and (max-width: $calculated-max-width-medium) {
-    :nth-child(4n + 3) {
-      @include context-menu-open-left;
-    }
-  }
-
-  // Six columns
-  @media (min-width: $break-point-large) and (max-width: $calculated-max-width-twice-large) {
-    :nth-child(6n) {
-      @include context-menu-open-left;
-    }
-  }
-
-  @media (min-width: $break-point-large) and (max-width: $calculated-max-width-large) {
-    :nth-child(6n + 5) {
-      @include context-menu-open-left;
-    }
-  }
-
-  // Eight columns
-  @media (min-width: $break-point-widest) and (max-width: $calculated-max-width-twice-widest) {
-    :nth-child(8n) {
-      @include context-menu-open-left;
-    }
-  }
-
-  @media (min-width: $break-point-widest) and (max-width: $calculated-max-width-widest) {
-    :nth-child(8n + 7) {
-      @include context-menu-open-left;
-    }
-  }
-
-  .hide-for-narrow {
-    display: none;
-  }
-
-  @media (min-width: $break-point-medium) {
-    .hide-for-narrow {
-      display: none;
-    }
-  }
-
-  @media (min-width: $break-point-large) {
-    .hide-for-narrow {
-      display: none;
-    }
-  }
-
-  @media (min-width: $break-point-widest) {
-    .hide-for-narrow {
-      display: inline-block;
-    }
-  }
-
-  .hide-for-small {
-    display: none;
-  }
-
-  @media (min-width: $break-point-sections-variant) {
-    .hide-for-small {
-      display: inline-block;
-    }
-  }
 }
 
-.discovery-stream.ds-layout.ds-layout-topsites {
-  display: flex;
-  justify-content: center;
+.top-sites {
+  display: contents;
+}
 
-  .top-sites-list {
-    padding-block-start: 0;
-  }
-
-  // @nova-cleanup(remove-conditional): Remove .nova-enabled selector, make default behavior
-  .nova-enabled & {
-    display: contents;
-  }
+.top-sites-list-wrapper,
+.edit-topsites-wrapper {
+  grid-column: 1 / -1;
 }
 
 // Drag wrapper around all shortcuts.
@@ -221,10 +133,8 @@ $calculated-max-width-twice-widest: $break-point-widest + 2 * $card-width;
 
 // container for drop zone
 .top-site-outer {
-  width: 120px;
-  // Compact layout spacing migrated from .thumbs-ui-compact
-  margin-block-end: var(--space-medium);
-  border-radius: var(--border-radius-large);
+  width: var(--col-width);
+  margin-block-end: 0;
   display: inline-block;
   position: relative;
 
@@ -232,9 +142,7 @@ $calculated-max-width-twice-widest: $break-point-widest + 2 * $card-width;
     position: relative;
 
     > a {
-      padding: var(--space-large) var(--space-large) var(--space-xsmall);
       color: inherit;
-      display: block;
       outline: none;
     }
   }
@@ -245,29 +153,9 @@ $calculated-max-width-twice-widest: $break-point-widest + 2 * $card-width;
   // Keyboard focus rather than :focus-within, so focus left on the menu button
   // by a pointer click doesn't leave the "..." button stuck visible.
   .top-sites-list:not(.dnd-active) &:is(:has(.top-site-inner:hover), :has(.top-site-inner :focus-visible)) {
-    .context-menu-button {
-      opacity: 1;
-
-      @media (prefers-reduced-motion: no-preference) {
-        transition: opacity 200ms;
-      }
-    }
-
     .tile {
       background-color: var(--newtab-background-color-secondary);
     }
-
-    .icon-pin-small {
-      opacity: 1;
-    }
-  }
-
-  &:not(:hover, :active, .active) {
-    @include wallpaper-contrast-fix;
-  }
-
-  .tile {
-    color-scheme: initial;
   }
 
   &.active .context-menu-button {
@@ -281,9 +169,12 @@ $calculated-max-width-twice-widest: $break-point-widest + 2 * $card-width;
   }
 
   .tile {
+    align-self: end;
     background: var(--newtab-background-card);
     border: var(--card-border);
-    border-radius: var(--border-radius-large);
+    // Bug 2044205 grew the radius scale so "large" is now 16px. The tile was
+    // designed against the old 12px "large", so use "medium" (12px) to keep it.
+    border-radius: var(--border-radius-medium);
     box-shadow: var(--card-box-shadow);
     height: calc(var(--size-item-large) * 2);
     width: calc(var(--size-item-large) * 2);
@@ -295,6 +186,12 @@ $calculated-max-width-twice-widest: $break-point-widest + 2 * $card-width;
     text-transform: uppercase;
     font-size: var(--font-size-xxlarge);
     cursor: pointer;
+
+    @media (prefers-reduced-motion: no-preference) {
+      transition:
+        width 100ms ease-out,
+        height 100ms ease-out;
+    }
 
     .icon-wrapper {
       border-radius: var(--border-radius-small);
@@ -321,7 +218,7 @@ $calculated-max-width-twice-widest: $break-point-widest + 2 * $card-width;
 
     .top-site-icon {
       background-color: transparent;
-      border-radius: var(--border-radius-medium);
+      border-radius: var(--border-radius-small);
       background-position: center;
       background-repeat: no-repeat;
       position: absolute;
@@ -333,82 +230,87 @@ $calculated-max-width-twice-widest: $break-point-widest + 2 * $card-width;
   // moz-button's. See the comment on the button in TopSite.jsx.
   .context-menu-button {
     background-image: url("chrome://global/skin/icons/more.svg");
-    border: 0;
-    border-radius: var(--border-radius-small);
+    border: var(--border-width) solid var(--button-border-color-ghost);
+    border-radius: var(--border-radius-circle);
+    color: var(--button-text-color-ghost);
     cursor: pointer;
-    fill: var(--newtab-button-text);
+    fill: var(--button-icon-fill);
     -moz-context-properties: fill;
     height: var(--size-item-medium);
     width: var(--size-item-medium);
-    inset-inline-end: 0;
-    inset-block-start: var(--space-medium);
+    inset-inline-end: var(--space-xxsmall);
+    inset-block-start: var(--space-xxsmall);
     position: absolute;
     opacity: 0;
 
     &:hover {
-      background-color: var(--newtab-button-hover-background);
+      background-color: var(--button-background-color-ghost-hover);
+      border-color: var(--button-border-color-ghost-hover);
+      color: var(--button-text-color-ghost-hover);
 
       &:active {
-        background-color: var(--newtab-button-active-background);
+        background-color: var(--button-background-color-ghost-active);
+        color: var(--button-text-color-ghost-active);
+        border-color: var(--button-border-color-ghost-active);
       }
     }
 
     &:focus-visible {
-      background-color: var(--newtab-button-focus-background);
-      outline: var(--focus-outline); // Backup for when wallpaper is not set
+      outline: var(--focus-outline);
       opacity: 1;
-
-      .lightWallpaper &,
-      .darkWallpaper & {
-        &::after {
-          content: "";
-          position: absolute;
-          inset: 0;
-          border-radius: var(--border-radius-small);
-          outline: var(--focus-outline);
-          color-scheme: initial; // Override wallpaper-contrast-fix for focus outline color
-        }
-      }
     }
   }
 
-  .context-menu {
-    inset-block-start: calc(var(--space-large) + var(--space-xlarge));
-  }
-
   .icon-pin-small {
-    inset-block-start: var(--space-small);
-    inset-inline-start: var(--space-small);
+    inset-block-start: calc(var(--space-xsmall) + var(--space-xxsmall));
+    inset-inline-start: calc(var(--space-xsmall) + var(--space-xxsmall));
     opacity: 0;
     position: absolute;
   }
 
   .top-site-button {
-    padding: var(--space-large) var(--space-large) var(--space-small);
+    display: grid;
+    grid-template-rows: var(--col-width) auto;
+    justify-content: center;
+    padding: 0;
+  }
 
-    &:focus + div .context-menu-button {
-      opacity: 1;
-    }
-
-    &:focus .tile {
-      .lightWallpaper &,
-      .darkWallpaper & {
-        outline: var(--focus-outline);
-        color-scheme: initial;
-      }
+  &:active .tile {
+    @media (forced-colors) {
+      border-color: var(--button-border-color-ghost-active);
     }
   }
 
+  .top-site-inner > a:focus .tile {
+    outline: var(--focus-outline);
+  }
+
   .title {
+    @include wallpaper-contrast-fix;
+
     color: var(--newtab-contextual-text-primary-color);
     padding-block-start: var(--space-small);
     font: caption;
     text-align: center;
     position: relative;
 
-    .icon {
-      margin-inline-end: var(--space-xxsmall);
-      fill: currentColor;
+    .title-label {
+      display: block;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      -webkit-line-clamp: 2;
+      white-space: wrap;
+      word-break: break-word;
+      min-height: 2lh;
+      padding: 0;
+      width: var(--col-width);
+    }
+
+    // Allow a bit more character space for sponsored tile labels
+    &.sponsored .title-label {
+      -webkit-line-clamp: 1;
+      min-height: 1lh;
+      width: calc(var(--col-width) + 8px);
     }
 
     .sponsored-label {
@@ -483,7 +385,6 @@ $calculated-max-width-twice-widest: $break-point-widest + 2 * $card-width;
 
   &.placeholder {
     .tile {
-      box-shadow: var(--card-box-shadow);
       cursor: default;
     }
   }
@@ -492,10 +393,6 @@ $calculated-max-width-twice-widest: $break-point-widest + 2 * $card-width;
     .rich-icon {
       background-color: $white;
     }
-  }
-
-  .edit-button {
-    background-image: url("chrome://global/skin/icons/edit.svg");
   }
 
   // Source tile during a zero-pin drag: taken out of grid flow (so adding the
@@ -533,6 +430,41 @@ $calculated-max-width-twice-widest: $break-point-widest + 2 * $card-width;
   }
 }
 
+// Under reduced motion the tile never expands, so reposition the pin and
+// context menu relative to its smaller resting size.
+@media (prefers-reduced-motion: reduce) {
+  .top-site-outer .context-menu-button {
+    inset-inline-end: calc(var(--space-xsmall) + var(--space-xxsmall) / 2);
+    inset-block-start: var(--space-small);
+  }
+
+  .top-site-outer .icon-pin-small {
+    inset-block-start: calc(var(--space-medium) + var(--space-xxsmall));
+    inset-inline-start: var(--space-small);
+  }
+}
+
+@media (forced-colors) {
+  .top-site-outer .tile {
+    background-color: var(--button-background-color);
+    color: var(--button-text-color);
+  }
+
+  .top-site-outer .context-menu-button,
+  .top-site-outer.active .context-menu-button {
+    background-color: var(--button-background-color);
+    color: var(--button-text-color);
+  }
+
+  .top-site-outer:is(.active, :has(.top-site-inner:hover), :has(.top-site-inner :focus-visible)) .tile {
+    background-color: var(--button-background-color-hover);
+  }
+
+  .top-site-outer .title .sponsored-label {
+    color: var(--text-color);
+  }
+}
+
 .add-button {
   @include wallpaper-contrast-fix;
 }
@@ -540,7 +472,7 @@ $calculated-max-width-twice-widest: $break-point-widest + 2 * $card-width;
 // For a full row, the button is hidden until the last tile is hovered.
 .add-button-hidden {
   position: absolute;
-  inset-block-start: calc(var(--space-large) + var(--size-item-large));
+  inset-block-start: calc(var(--col-width) - var(--size-item-large));
   inset-inline-start: 100%;
   width: var(--col-width);
   display: flex;
@@ -580,39 +512,22 @@ $calculated-max-width-twice-widest: $break-point-widest + 2 * $card-width;
 // auto inline margins so it stays centered in RTL.
 .add-button-tile .add-button {
   position: absolute;
-  inset-block-start: calc(var(--space-large) + var(--size-item-large));
+  inset-block-start: calc(var(--col-width) - var(--size-item-large));
   inset-inline: 0;
   margin-inline: auto;
   transform: translateY(-50%);
 }
 
+// Reserves the height of a shortcut tile (75px) + label (32px) + padding so the
+// row doesn't collapse around the absolutely-positioned button.
+.add-button-tile {
+  min-height: calc(107px + var(--space-small));
+}
+
 // Sole item (no shortcuts): span the full row so the button stays centered
-// despite the column gaps, and reserve tile height so the row doesn't collapse
-// around the absolutely-positioned button.
+// despite the column gaps.
 .add-button-tile:only-child {
   grid-column: 1 / -1;
-  // Reserves the height of a shortcut tile + label
-  min-height: calc(96px + var(--space-small) * 7);
-}
-
-// @nova-cleanup(remove-conditional): Make default behavior, remove .nova-enabled selector
-.nova-enabled {
-  .add-button-hidden,
-  .add-button-tile .add-button {
-    inset-block-start: calc(var(--col-width) - var(--size-item-large));
-  }
-
-  .add-button-tile {
-    // Reserves the height of a shortcut tile (75px) + label (32px) + padding
-    min-height: calc(107px + var(--space-small));
-  }
-}
-
-// Preserve shortcuts-refresh variant from compact thumbs UI
-.shortcuts-refresh {
-  .top-site-outer {
-    margin-block-end: 0;
-  }
 }
 
 .edit-topsites-wrapper {
@@ -636,18 +551,13 @@ $calculated-max-width-twice-widest: $break-point-widest + 2 * $card-width;
 }
 
 .topsite-form {
-  $form-width: 300px;
-  $form-spacing: 32px;
-
   .section-title {
     font-size: inherit;
     margin: 0 0 var(--space-large);
   }
 
   .form-input-container {
-    max-width: $form-width + 3 * $form-spacing + $rich-icon-size;
     margin: 0 auto;
-    padding: var(--space-xxlarge);
 
     .top-site-outer {
       pointer-events: none;
@@ -755,13 +665,19 @@ $calculated-max-width-twice-widest: $break-point-widest + 2 * $card-width;
 
     input {
       &[type="text"] {
-        background-color: var(--newtab-background-color-secondary);
+        background-color: var(--panel-background-color);
+        color: var(--panel-text-color);
         border: 1px solid var(--border-color-interactive);
+        border-radius: var(--border-radius-medium);
         margin: var(--space-small) 0;
         padding: 0 var(--space-small);
         height: 32px;
-        width: 100%;
+        width: 368px;
         font-size: inherit;
+
+        &:focus-visible {
+          outline: var(--focus-outline);
+        }
 
         &[disabled] {
           border: 1px solid var(--border-color-interactive-disabled);
@@ -814,11 +730,10 @@ $calculated-max-width-twice-widest: $break-point-widest + 2 * $card-width;
     padding: var(--space-large) var(--space-xlarge);
   }
 
-  // "Use a custom image" and the action buttons share one padded row.
+  // "Use a custom image" and the action buttons share one row.
   .topsite-form-footer {
     display: flex;
     align-items: center;
-    padding: var(--space-large) var(--space-xlarge);
 
     .actions {
       margin-inline-start: auto;
@@ -920,32 +835,55 @@ $calculated-max-width-twice-widest: $break-point-widest + 2 * $card-width;
   }
 }
 
-.top-sites-list,
-.fields-and-preview {
-  .top-site-outer {
-    .top-site-button {
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      align-items: center;
+.edit-topsites {
+  .modalOverlayOuter {
+    background: var(--panel-background-color);
+    color: var(--panel-text-color);
+    border: 1px solid var(--panel-border-color);
+  }
+
+  .modal {
+    width: 100%;
+  }
+
+  .topsite-form {
+    display: flex;
+    flex-direction: column;
+    padding: var(--space-xlarge);
+    gap: var(--space-xlarge);
+
+    label {
+      font-size: var(--font-size-root);
     }
 
-    .title {
-      .title-label {
-        display: block;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        -webkit-line-clamp: 2;
-        white-space: wrap;
-        word-break: break-word;
-        min-height: 2lh;
-        width: 100px;
-        padding: 0 var(--space-xsmall);
+    .top-site-outer {
+      margin-block-start: var(--space-large);
+
+      .title {
+        // Override wallpaper-contrast-fix for in-dialog tile preview
+        color-scheme: initial;
+      }
+    }
+
+    // "Use a custom image" is styled as an underlined text link, mirroring
+    // .manage-settings-footer's .external-link.
+    .enable-custom-image-input {
+      color: var(--link-color);
+      text-decoration: underline;
+
+      &:hover {
+        color: var(--link-color-hover);
+        text-decoration: none;
       }
 
-      &.sponsored .title-label {
-        -webkit-line-clamp: 1;
-        min-height: 1lh;
+      &:active {
+        color: var(--link-color-active);
+      }
+
+      &:focus-visible {
+        outline: var(--focus-outline);
+        outline-offset: var(--focus-outline-offset);
+        border-radius: var(--border-radius-small);
       }
     }
   }
