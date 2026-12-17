@@ -304,9 +304,16 @@ void InnerConnectionAttempt::StartEndpoint(
     mTransaction->GetSecurityCallbacks(getter_AddRefs(callbacks));
   }
 
+  // A speculative transaction has no channel to put the proxy's credentials on
+  // its request head, so take them from the proxy info.
+  TunnelSetupTransaction::RequestHeaderSnapshot headers =
+      TunnelSetupTransaction::SnapshotHeaders(mTransaction);
+  if (headers.mProxyAuthorization.IsEmpty()) {
+    headers.mProxyAuthorization = info->ProxyAuthorizationHeader();
+  }
+
   RefPtr<InnerConnectionEstablisher> establisher = mEstablisherFactory->Create(
-      mOuterConn, info, mCaps,
-      TunnelSetupTransaction::SnapshotHeaders(mTransaction), callbacks);
+      mOuterConn, info, mCaps, std::move(headers), callbacks);
   mEndpoints.AppendElement(Endpoint{aId, establisher});
 
   // Start reports everything through the callback, synchronous failures
