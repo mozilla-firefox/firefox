@@ -7,10 +7,8 @@
 #include "gtest/gtest.h"
 #include "jsapi/RTCStatsReport.h"
 #include "libwebrtcglue/SystemTime.h"
-#include "mozilla/dom/PerformanceService.h"
 
 using namespace mozilla;
-using dom::PerformanceService;
 using dom::RTCStatsTimestamp;
 using dom::RTCStatsTimestampMaker;
 
@@ -85,9 +83,8 @@ TEST(RTCStatsTimestampMaker, Convert1Jan1970)
 {
   auto maker = RTCStatsTimestampMaker::Create();
   const auto start =
-      kWebrtcTimeOffset +
-      webrtc::TimeDelta::Millis(PerformanceService::GetOrCreate()->TimeOrigin(
-          WebrtcSystemTimeBase()));
+      RTCStatsTimestamp::FromMozTime(maker, WebrtcSystemTimeBase())
+          .To1Jan1970();
   RTCStatsTimestampMakerRealtimeClock clock(maker);
   for (int i = 1000; i < 20000; i += 93) {
     const auto duration = webrtc::TimeDelta::Micros(i);

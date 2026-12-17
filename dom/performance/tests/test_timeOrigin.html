@@ -24,6 +24,16 @@ function testBasic() {
   next();
 }
 
+function testNavigationStart() {
+  // Both come from the same clock sample at navigation start.
+  // navigationStart is truncated to whole milliseconds, and timer precision
+  // reduction with jitter can move either value by one 1ms step.
+  var delta = performance.timeOrigin - performance.timing.navigationStart;
+  ok(Math.abs(delta) <= 1,
+     "timeOrigin matches navigationStart: " + delta);
+  next();
+}
+
 function testWorker() {
   var now = performance.now();
 
@@ -48,7 +58,7 @@ function testSharedWorker() {
   }
 }
 
-var tests = [ testBasic, testWorker, testSharedWorker ];
+var tests = [ testBasic, testNavigationStart, testWorker, testSharedWorker ];
 function next() {
   if (!tests.length) {
     SpecialPowers.setBoolPref("privacy.reduceTimerPrecision", reduceTimePrecisionPrevPrefValue);

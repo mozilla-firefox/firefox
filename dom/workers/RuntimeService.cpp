@@ -40,7 +40,6 @@
 #include "mozilla/dom/MessageChannel.h"
 #include "mozilla/dom/MessageEventBinding.h"
 #include "mozilla/dom/Navigator.h"
-#include "mozilla/dom/PerformanceService.h"
 #include "mozilla/dom/RemoteWorkerChild.h"
 #include "mozilla/dom/ScriptSettings.h"
 #include "mozilla/dom/TimeoutHandler.h"
@@ -1637,9 +1636,6 @@ nsresult RuntimeService::Init() {
   if (NS_WARN_IF(NS_FAILED(rv))) {
     return rv;
   }
-
-  // PerformanceService must be initialized on the main-thread.
-  PerformanceService::GetOrCreate();
 
   return NS_OK;
 }

@@ -19,7 +19,6 @@
 #include "PerformanceMeasure.h"
 #include "PerformanceObserver.h"
 #include "PerformanceResourceTiming.h"
-#include "PerformanceService.h"
 #include "PerformanceWorker.h"
 #include "mozilla/BasePrincipal.h"
 #include "mozilla/ErrorResult.h"
@@ -164,15 +163,18 @@ DOMHighResTimeStamp Performance::NowUnclamped() const {
 }
 
 DOMHighResTimeStamp Performance::TimeOrigin() {
-  if (!mPerformanceService) {
-    mPerformanceService = PerformanceService::GetOrCreate();
-  }
-
-  MOZ_ASSERT(mPerformanceService);
-  DOMHighResTimeStamp rawTimeOrigin =
-      mPerformanceService->TimeOrigin(CreationTimeStamp());
+  // Each global uses its own wall-clock/monotonic pair rather than one shared
+  // epoch per process.  TimeStamp might not advance while the system is
+  // suspended, so a shared pair makes every later global's timeOrigin lag real
+  // time by the accumulated sleep.  The cost is that globals created on
+  // opposite sides of a sleep disagree by the sleep duration.  Chromium made
+  // the same choice; see https://crbug.com/955532 and
+  // https://chromium.googlesource.com/chromium/src/+/a6161cdac6f21c3599af78e10bc0136daebca0d2
+  // (a shared epoch was tried and reverted in
+  // https://chromium.googlesource.com/chromium/src/+/fb1ed95f726fc52b0d5b8a6d2fcc8e79d7aebd34).
+  //
   // Time Origin is an absolute timestamp, so we supply a 0 context mix-in
-  return nsRFPService::ReduceTimePrecisionAsMSecs(rawTimeOrigin, 0,
+  return nsRFPService::ReduceTimePrecisionAsMSecs(CreationTime(), 0,
                                                   mRTPCallerType);
 }
 

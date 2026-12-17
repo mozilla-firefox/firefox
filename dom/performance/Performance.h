@@ -31,7 +31,6 @@ class PerformanceMeasure;
 class PerformanceNavigation;
 class PerformancePaintTiming;
 class PerformanceObserver;
-class PerformanceService;
 class PerformanceStorage;
 class PerformanceTiming;
 class PerformanceEventTiming;
@@ -120,6 +119,9 @@ class Performance : public DOMEventTargetHelper {
 
   virtual TimeStamp CreationTimeStamp() const = 0;
 
+  // Unix epoch time in ms of CreationTimeStamp(), sampled together with it.
+  virtual DOMHighResTimeStamp CreationTime() const = 0;
+
   RTPCallerType GetRTPCallerType() const { return mRTPCallerType; }
 
   bool CrossOriginIsolated() const { return mCrossOriginIsolated; }
@@ -192,8 +194,6 @@ class Performance : public DOMEventTargetHelper {
 
   virtual void DispatchResourceTimingBufferFullEvent() = 0;
 
-  virtual DOMHighResTimeStamp CreationTime() const = 0;
-
   virtual DOMHighResTimeStamp GetPerformanceTimingFromString(
       const nsAString& aTimingName) {
     return 0;
@@ -229,8 +229,6 @@ class Performance : public DOMEventTargetHelper {
   bool mPendingNotificationObserversTask;
 
   bool mPendingResourceTimingBufferFullEvent;
-
-  RefPtr<PerformanceService> mPerformanceService;
 
   const RTPCallerType mRTPCallerType;
   const bool mCrossOriginIsolated;
