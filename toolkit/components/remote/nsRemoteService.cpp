@@ -3,14 +3,9 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 #include "nsRemoteClient.h"
-#ifdef MOZ_WIDGET_GTK
-#  ifdef MOZ_ENABLE_DBUS
-#    include "nsDBusRemoteServer.h"
-#    include "nsDBusRemoteClient.h"
-#  else
-#    include "nsGTKRemoteServer.h"
-#    include "nsXRemoteClient.h"
-#  endif
+#if defined(MOZ_WIDGET_GTK) && defined(MOZ_ENABLE_DBUS)
+#  include "nsDBusRemoteServer.h"
+#  include "nsDBusRemoteClient.h"
 #elif defined(XP_WIN)
 #  include "nsWinRemoteServer.h"
 #  include "nsWinRemoteClient.h"
@@ -246,12 +241,8 @@ nsresult nsRemoteService::SendCommandLine(const nsACString& aProfile,
   }
 
   UniquePtr<nsRemoteClient> client;
-#ifdef MOZ_WIDGET_GTK
-#  if defined(MOZ_ENABLE_DBUS)
+#if defined(MOZ_WIDGET_GTK) && defined(MOZ_ENABLE_DBUS)
   client = std::make_unique<nsDBusRemoteClient>(mStartupToken);
-#  else
-  client = std::make_unique<nsXRemoteClient>(mStartupToken);
-#  endif
 #elif defined(XP_WIN)
   client = std::make_unique<nsWinRemoteClient>();
 #elif defined(XP_DARWIN)
@@ -275,13 +266,6 @@ nsRemoteService::SendCommandLine(const nsACString& aProfile,
   nsAutoCString profileId(aProfile);
   CanonicalizeProfilePath(profileId);
 
-#if defined(MOZ_WIDGET_GTK) && !defined(MOZ_ENABLE_DBUS)
-  // The X11 client blocks until it receives a response so it is impossible to
-  // send a remote command to the current profile.
-  if (profileId.Equals(mProfileId)) {
-    return NS_ERROR_INVALID_ARG;
-  }
-#endif
   nsAutoCString binaryPath;
 
   nsTArray<const char*> args;
@@ -318,12 +302,8 @@ void nsRemoteService::StartupServer() {
     return;
   }
 
-#ifdef MOZ_WIDGET_GTK
-#  if defined(MOZ_ENABLE_DBUS)
+#if defined(MOZ_WIDGET_GTK) && defined(MOZ_ENABLE_DBUS)
   mRemoteServer = std::make_unique<nsDBusRemoteServer>();
-#  else
-  mRemoteServer = std::make_unique<nsGTKRemoteServer>();
-#  endif
 #elif defined(XP_WIN)
   mRemoteServer = std::make_unique<nsWinRemoteServer>();
 #elif defined(XP_DARWIN)
