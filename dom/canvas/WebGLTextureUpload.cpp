@@ -29,6 +29,7 @@
 #include "mozilla/dom/OffscreenCanvas.h"
 #include "mozilla/gfx/2D.h"
 #include "mozilla/gfx/Logging.h"
+#include "mozilla/gfx/gfxVars.h"
 #include "mozilla/layers/SharedSurfacesChild.h"
 #include "nsLayoutUtils.h"
 
@@ -131,6 +132,12 @@ Maybe<webgl::TexUnpackBlobDesc> FromDomElem(const ClientWebGLContext& webgl,
   const auto& unpacking = webgl.State().mPixelUnpackState;
   if (unpacking.colorspaceConversion == LOCAL_GL_NONE) {
     flags |= nsLayoutUtils::SFE_NO_COLORSPACE_CONVERSION;
+  } else if (gfx::gfxVars::WaylandWideGamutOutput() &&
+             !(webgl.GetChild() && gfx::gfxVars::GPUProcessEnabled())) {
+    // Uploads take images as sRGB, and presenting converts the canvas to the
+    // output profile, so its images must not have been converted already.
+    // WebGL in a GPU process has no output profile and presents unconverted.
+    flags |= nsLayoutUtils::SFE_TO_SRGB_COLORSPACE;
   }
 
   RefPtr<gfx::DrawTarget> idealDrawTarget = nullptr;  // Don't care for now.

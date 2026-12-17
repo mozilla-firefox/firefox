@@ -205,6 +205,9 @@ class GLBlitHelper final {
  public:
   static std::optional<color::ColorProfileDesc> ToColorProfileDesc(
       gfx::ColorSpace2, gfx::TransferFunction tf);
+  // The wide Wayland output profile ColorSpace2::Display resolves to, or null
+  // when there is none in this process, as in the GPU process.
+  static const qcms_profile* WaylandOutputProfile();
 
   struct CSTF : DeriveCmpOpMembers<CSTF> {
     gfx::ColorSpace2 cs;
@@ -366,6 +369,7 @@ extern const char* const kFragConvert_ColorLut2d;
 
 extern const char* const kFragMixin_AlphaMultColors;
 extern const char* const kFragMixin_AlphaUnpremultColors;
+extern const char* const kFragMixin_AlphaUnpremultSource;
 extern const char* const kFragMixin_AlphaClampColors;
 extern const char* const kFragMixin_AlphaOne;
 

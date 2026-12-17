@@ -12,6 +12,7 @@
 #include "ImageContainer.h"
 #include "ScopedGLHelpers.h"
 #include "gfxEnv.h"
+#include "gfxPlatform.h"
 #include "gfxUtils.h"
 #include "mozilla/Casting.h"
 #include "mozilla/Preferences.h"
@@ -294,6 +295,9 @@ const char* const kFragMixin_AlphaMultColors = R"(
 const char* const kFragMixin_AlphaUnpremultColors = R"(
   #define MIXIN_ALPHA_UNPREMULT_COLORS
 )";
+const char* const kFragMixin_AlphaUnpremultSource = R"(
+  #define MIXIN_ALPHA_UNPREMULT_SOURCE
+)";
 const char* const kFragMixin_AlphaClampColors = R"(
   #define MIXIN_ALPHA_CLAMP_COLORS
 )";
@@ -306,6 +310,9 @@ const char* const kFragMixin_AlphaOne = R"(
 static const char kFragBody[] = R"(
   void main(void) {
     vec4 src = metaSample();
+  #ifdef MIXIN_ALPHA_UNPREMULT_SOURCE
+    src.rgb = src.a != 0.0 ? src.rgb / src.a : src.rgb;
+  #endif
     vec4 dst = vec4(metaConvert(src.rgb), src.a);
 
   #ifdef MIXIN_ALPHA_MULT_COLORS
@@ -2006,6 +2013,16 @@ namespace gl {
 // -
 
 /* static */
+const qcms_profile* GLBlitHelper::WaylandOutputProfile() {
+#ifdef MOZ_WAYLAND
+  if (gfx::gfxVars::WaylandWideGamutOutput() && gfxPlatform::Initialized()) {
+    return gfxPlatform::GetCMSOutputProfile();
+  }
+#endif
+  return nullptr;
+}
+
+/* static */
 std::optional<color::ColorProfileDesc> GLBlitHelper::ToColorProfileDesc(
     const gfx::ColorSpace2 cspace, const gfx::TransferFunction tf) {
   color::ColorspaceDesc cspaceDesc;
@@ -2022,6 +2039,9 @@ std::optional<color::ColorProfileDesc> GLBlitHelper::ToColorProfileDesc(
 #ifdef XP_WIN
         return gfx::QueryOutputColorProfile();
 #endif
+      }
+      if (const auto* profile = WaylandOutputProfile()) {
+        return color::ColorProfileDesc::From(*profile);
       }
       return {};
 

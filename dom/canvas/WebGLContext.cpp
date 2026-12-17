@@ -165,6 +165,7 @@ void WebGLContext::DestroyResourcesAndContext() {
 
   mDefaultFB = nullptr;
   mResolvedDefaultFB = nullptr;
+  mFrontBufferSnapshotFB = nullptr;
 
   mBound2DTextures.Clear();
   mBoundCubeMapTextures.Clear();
@@ -512,6 +513,7 @@ void WebGLContext::Resize(uvec2 requestedSize) {
   mRequestedSize = requestedSize;
   mDefaultFB = nullptr;
   mResolvedDefaultFB = nullptr;
+  mFrontBufferSnapshotFB = nullptr;
   mResetLayer = true;  // New size means new Layer.
 }
 
@@ -1069,6 +1071,54 @@ GLuint GLNameOrZero(const T& t) {
   return 0;
 }
 
+void WebGLContext::BlitThroughColorLut(const GLuint srcTex, const GLuint destFb,
+                                       const gfx::IntSize& size,
+                                       const gl::Texture& colorLut) {
+  const bool premultiplied = mOptions.alpha && mOptions.premultipliedAlpha;
+  const auto& blitter = gl->BlitHelper()->GetDrawBlitProg({
+      .fragHeader = gl::kFragHeader_Tex2D,
+      .fragParts =
+          premultiplied
+              ? std::array<const char*, 4>{gl::kFragSample_OnePlane,
+                                           gl::kFragMixin_AlphaUnpremultSource,
+                                           gl::kFragConvert_ColorLut3d,
+                                           gl::kFragMixin_AlphaMultColors}
+              : std::array<const char*, 4>{gl::kFragSample_OnePlane,
+                                           gl::kFragConvert_ColorLut3d},
+  });
+
+  constexpr uint8_t texUnit_src = 0;
+  constexpr uint8_t texUnit_lut = 1;
+  gl->BindSamplerTexture(texUnit_src, SamplerLinear(), LOCAL_GL_TEXTURE_2D,
+                         srcTex);
+  gl->BindSamplerTexture(texUnit_lut, SamplerLinear(), LOCAL_GL_TEXTURE_3D,
+                         colorLut.name);
+  const auto texCleanup = MakeScopeExit([&]() {
+    gl->BindSamplerTexture(
+        texUnit_src, GLNameOrZero(mBoundSamplers[texUnit_src]),
+        LOCAL_GL_TEXTURE_2D, GLNameOrZero(mBound2DTextures[texUnit_src]));
+    gl->BindSamplerTexture(
+        texUnit_lut, GLNameOrZero(mBoundSamplers[texUnit_lut]),
+        LOCAL_GL_TEXTURE_3D, GLNameOrZero(mBound3DTextures[texUnit_lut]));
+    gl->fActiveTexture(LOCAL_GL_TEXTURE0 + mActiveTexture);
+  });
+
+  gl->fBindFramebuffer(LOCAL_GL_DRAW_FRAMEBUFFER, destFb);
+
+  gl->fUseProgram(blitter.mProg);
+  const auto cleanupProg =
+      MakeScopeExit([&]() { gl->fUseProgram(GLNameOrZero(mCurrentProgram)); });
+
+  gl->fUniform1i(blitter.mLoc_uColorLut, texUnit_lut);
+
+  blitter.Draw({
+      .texMatrix0 = gl::Mat3::I(),
+      .yFlip = false,
+      .fbSize = size,
+      .destRect = {},
+  });
+}
+
 // For an overview of how WebGL compositing works, see:
 // https://wiki.mozilla.org/Platform/GFX/WebGL/Compositing
 bool WebGLContext::PresentInto(gl::SwapChain& swapChain) {
@@ -1077,6 +1127,7 @@ bool WebGLContext::PresentInto(gl::SwapChain& swapChain) {
   if (!ValidateAndInitFB(nullptr)) return false;
 
   const auto size = mDefaultFB->mSize;
+  const bool isCanvasSwapChain = &swapChain == &mSwapChain;
 
   const auto error = [&]() -> std::optional<std::string> {
     const auto canvasCspace = ToColorSpace2ForOutput(mDrawingBufferColorSpace);
@@ -1093,6 +1144,11 @@ bool WebGLContext::PresentInto(gl::SwapChain& swapChain) {
 
     bool colorManage = (canvasCspace != gfx::ColorSpace2::Display);
     if (canvasCspace == outputCspace) {
+      colorManage = false;
+    }
+    if (outputCspace == gfx::ColorSpace2::Display &&
+        gfx::gfxVars::WaylandWideGamutOutput() &&
+        !gl::GLBlitHelper::WaylandOutputProfile()) {
       colorManage = false;
     }
     if (!gl->IsSupported(gl::GLFeature::texture_3D)) {
@@ -1113,6 +1169,9 @@ bool WebGLContext::PresentInto(gl::SwapChain& swapChain) {
       }
     }
 
+    if (isCanvasSwapChain) {
+      mFrontBufferColorManaged = colorManage;
+    }
     if (!colorManage) {
       gl->fBindFramebuffer(LOCAL_GL_DRAW_FRAMEBUFFER, destFb);
       BlitBackbufferToCurDriverFB();
@@ -1126,41 +1185,7 @@ bool WebGLContext::PresentInto(gl::SwapChain& swapChain) {
       return "[WebGLContext::PresentInto] BindDefaultFBForRead failed.";
     }
 
-    const auto& blitter = gl->BlitHelper()->GetDrawBlitProg({
-        .fragHeader = gl::kFragHeader_Tex2D,
-        .fragParts = {gl::kFragSample_OnePlane, gl::kFragConvert_ColorLut3d},
-    });
-
-    constexpr uint8_t texUnit_src = 0;
-    constexpr uint8_t texUnit_lut = 1;
-    gl->BindSamplerTexture(texUnit_src, SamplerLinear(), LOCAL_GL_TEXTURE_2D,
-                           canvasFb->ColorTex());
-    gl->BindSamplerTexture(texUnit_lut, SamplerLinear(), LOCAL_GL_TEXTURE_3D,
-                           colorLut->name);
-    const auto texCleanup = MakeScopeExit([&]() {
-      gl->BindSamplerTexture(
-          texUnit_src, GLNameOrZero(mBoundSamplers[texUnit_src]),
-          LOCAL_GL_TEXTURE_2D, GLNameOrZero(mBound2DTextures[texUnit_src]));
-      gl->BindSamplerTexture(
-          texUnit_lut, GLNameOrZero(mBoundSamplers[texUnit_lut]),
-          LOCAL_GL_TEXTURE_3D, GLNameOrZero(mBound3DTextures[texUnit_lut]));
-      gl->fActiveTexture(LOCAL_GL_TEXTURE0 + mActiveTexture);
-    });
-
-    gl->fBindFramebuffer(LOCAL_GL_DRAW_FRAMEBUFFER, destFb);
-
-    gl->fUseProgram(blitter.mProg);
-    const auto cleanupProg = MakeScopeExit(
-        [&]() { gl->fUseProgram(GLNameOrZero(mCurrentProgram)); });
-
-    gl->fUniform1i(blitter.mLoc_uColorLut, texUnit_lut);
-
-    blitter.Draw({
-        .texMatrix0 = gl::Mat3::I(),
-        .yFlip = false,
-        .fbSize = size,
-        .destRect = {},
-    });
+    BlitThroughColorLut(canvasFb->ColorTex(), destFb, size, *colorLut);
 
     gl->fBindFramebuffer(LOCAL_GL_READ_FRAMEBUFFER, canvasFb->mFB);
     return {};
@@ -1531,7 +1556,50 @@ Maybe<uvec2> WebGLContext::FrontBufferSnapshotInto(
     const Maybe<Range<uint8_t>> maybeDest, const Maybe<size_t> destStride) {
   const auto& front = mSwapChain.FrontBuffer();
   if (!front) return {};
+  if (maybeDest) {
+    const ScopedFBRebinder saveFB(this);
+    if (const auto canvasFb = FrontBufferInCanvasColorSpace(*front)) {
+      return SnapshotInto(canvasFb->mFB, front->mDesc.size, *maybeDest,
+                          destStride);
+    }
+  }
   return FrontBufferSnapshotInto(front, maybeDest, destStride);
+}
+
+const gl::MozFramebuffer* WebGLContext::FrontBufferInCanvasColorSpace(
+    gl::SharedSurface& front) {
+  const auto canvasCspace = ToColorSpace2ForOutput(mDrawingBufferColorSpace);
+  if (!mFrontBufferColorManaged ||
+      front.mDesc.colorSpace != gfx::ColorSpace2::Display ||
+      canvasCspace == gfx::ColorSpace2::Display ||
+      !gl::GLBlitHelper::WaylandOutputProfile() || !front.mFb ||
+      !front.mFb->ColorTex() || !gl->IsSupported(gl::GLFeature::texture_3D)) {
+    return nullptr;
+  }
+  const gl::GLBlitHelper::CSTF src{.cs = front.mDesc.colorSpace,
+                                   .tf = front.mDesc.transferFunction};
+  const gl::GLBlitHelper::CSTF dst{.cs = canvasCspace,
+                                   .tf = gfx::TransferFunction::SRGB};
+  const auto colorLut = gl->BlitHelper()->GetColorLutTex(
+      gl::GLBlitHelper::ColorLutKey{.src = src, .dst = dst});
+  if (!colorLut) {
+    return nullptr;
+  }
+
+  if (!mFrontBufferSnapshotFB ||
+      mFrontBufferSnapshotFB->mSize != front.mDesc.size) {
+    mFrontBufferSnapshotFB =
+        gl::MozFramebuffer::Create(gl, front.mDesc.size, 0, false, false);
+    if (!mFrontBufferSnapshotFB) {
+      return nullptr;
+    }
+  }
+
+  front.BeginRead();
+  const auto endRead = MakeScopeExit([&] { front.EndRead(); });
+  BlitThroughColorLut(front.mFb->ColorTex(), mFrontBufferSnapshotFB->mFB,
+                      front.mDesc.size, *colorLut);
+  return mFrontBufferSnapshotFB.get();
 }
 
 Maybe<uvec2> WebGLContext::FrontBufferSnapshotInto(

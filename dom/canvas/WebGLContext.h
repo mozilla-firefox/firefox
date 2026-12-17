@@ -459,6 +459,14 @@ class WebGLContext : public VRefCounted, public SupportsWeakPtr {
   // Present to compositor
  private:
   bool PresentInto(gl::SwapChain& swapChain);
+  // Draws srcTex into destFb through colorLut. Premultiplied colours are
+  // unpremultiplied for the lookup, which is not linear.
+  void BlitThroughColorLut(GLuint srcTex, GLuint destFb,
+                           const gfx::IntSize& size,
+                           const gl::Texture& colorLut);
+  // Null unless the front buffer was presented in the display's colour space.
+  const gl::MozFramebuffer* FrontBufferInCanvasColorSpace(
+      gl::SharedSurface& front);
   bool PresentIntoXR(gl::SwapChain& swapChain, const gl::MozFramebuffer& xrFb);
 
  public:
@@ -1233,6 +1241,9 @@ class WebGLContext : public VRefCounted, public SupportsWeakPtr {
   mutable UniquePtr<gl::MozFramebuffer> mDefaultFB;
   mutable bool mDefaultFB_IsInvalid = false;
   mutable UniquePtr<gl::MozFramebuffer> mResolvedDefaultFB;
+  UniquePtr<gl::MozFramebuffer> mFrontBufferSnapshotFB;
+  // Whether PresentInto() converted mSwapChain's front buffer through a LUT.
+  bool mFrontBufferColorManaged = false;
 
   mutable std::unordered_map<std::tuple<gfx::ColorSpace2, gfx::ColorSpace2>,
                              std::shared_ptr<gl::Texture>>
