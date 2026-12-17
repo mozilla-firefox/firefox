@@ -9,14 +9,18 @@
 using namespace js;
 using namespace js::jit;
 
+Address MoveEmitterARM64::toAddress(const MoveOperand& operand) const {
+  MOZ_ASSERT(operand.isMemoryOrEffectiveAddress());
+  if (operand.base() == masm.getStackPointer()) {
+    return Address(operand.base(),
+                   operand.disp() + (masm.framePushed() - pushedAtStart_));
+  }
+  return Address(operand.base(), operand.disp());
+}
+
 MemOperand MoveEmitterARM64::toMemOperand(const MoveOperand& operand) const {
   MOZ_ASSERT(operand.isMemory());
-  ARMRegister base(operand.base(), 64);
-  if (operand.base() == masm.getStackPointer()) {
-    return MemOperand(base,
-                      operand.disp() + (masm.framePushed() - pushedAtStart_));
-  }
-  return MemOperand(base, operand.disp());
+  return MemOperand(toAddress(operand));
 }
 
 void MoveEmitterARM64::emit(const MoveResolver& moves) {
@@ -192,7 +196,7 @@ void MoveEmitterARM64::emitGeneralMove(const MoveOperand& from,
     if (from.isMemory()) {
       masm.Ldr(toARMReg64(to), toMemOperand(from));
     } else {
-      masm.Add(toARMReg64(to), toARMReg64(from), Operand(from.disp()));
+      masm.computeEffectiveAddress(toAddress(from), to.reg());
     }
     return;
   }
@@ -211,7 +215,7 @@ void MoveEmitterARM64::emitGeneralMove(const MoveOperand& from,
   // EffectiveAddress -> Memory move.
   MOZ_ASSERT(from.isEffectiveAddress());
   MOZ_ASSERT(to.isMemory());
-  masm.Add(scratch64, toARMReg64(from), Operand(from.disp()));
+  masm.computeEffectiveAddress(toAddress(from), scratch64.asUnsized());
   masm.Str(scratch64, toMemOperand(to));
 }
 

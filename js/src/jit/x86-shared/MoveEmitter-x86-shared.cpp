@@ -409,7 +409,7 @@ void MoveEmitterX86::emitGeneralMove(const MoveOperand& from,
     if (from.isMemory()) {
       masm.loadPtr(toAddress(from), to.reg());
     } else {
-      masm.lea(toOperand(from), to.reg());
+      masm.computeEffectiveAddress(toAddress(from), to.reg());
     }
   } else if (from.isMemory()) {
     // Memory to memory gpr move.
@@ -427,7 +427,7 @@ void MoveEmitterX86::emitGeneralMove(const MoveOperand& from,
     MOZ_ASSERT(from.isEffectiveAddress());
     Maybe<Register> reg = findScratchRegister(moves, i);
     if (reg.isSome()) {
-      masm.lea(toOperand(from), reg.value());
+      masm.computeEffectiveAddress(toAddress(from), reg.value());
       masm.mov(reg.value(), toOperand(to));
     } else {
       // This is tricky without a scratch reg. We can't do an lea. Bounce the
@@ -436,7 +436,7 @@ void MoveEmitterX86::emitGeneralMove(const MoveOperand& from,
       masm.Push(from.base());
       masm.Pop(toPopOperand(to));
       MOZ_ASSERT(to.isMemoryOrEffectiveAddress());
-      masm.addPtr(Imm32(from.disp()), toAddress(to));
+      masm.addPtr(Imm32(toAddress(from).offset), toAddress(to));
     }
   }
 }
