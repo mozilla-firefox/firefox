@@ -973,5 +973,38 @@ def test_partner_targets_are_phase_specific(repack, attribution, expected):
     ]
 
 
+@pytest.mark.parametrize(
+    "env,expected",
+    [
+        ({"MOZ_AUTOMATION": "1"}, True),
+        ({"MOZ_AUTOMATION": "1", "TASKGRAPH_SKIP_CRON_INDEX_CHECK": "1"}, False),
+        ({}, False),
+    ],
+)
+def test_cron_index_exists(monkeypatch, env, expected):
+    looked_up = []
+
+    def fake_index_exists(index_path, reason=""):
+        looked_up.append(index_path)
+        return True
+
+    monkeypatch.setattr(target_tasks, "index_exists", fake_index_exists)
+    for name in ("MOZ_AUTOMATION", "TASKGRAPH_SKIP_CRON_INDEX_CHECK"):
+        monkeypatch.delenv(name, raising=False)
+    for name, value in env.items():
+        monkeypatch.setenv(name, value)
+
+    params = {"project": "mozilla-central", "head_rev": "abcdef"}
+    assert (
+        target_tasks.cron_index_exists({"trust-domain": "gecko"}, params, "nightly-all")
+        is expected
+    )
+    assert looked_up == (
+        ["gecko.v2.mozilla-central.revision.abcdef.taskgraph.decision-nightly-all"]
+        if expected
+        else []
+    )
+
+
 if __name__ == "__main__":
     main()

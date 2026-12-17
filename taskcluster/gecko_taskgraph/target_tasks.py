@@ -91,7 +91,9 @@ def index_exists(index_path, reason=""):
 
 def cron_index_exists(graph_config, parameters, cron_name):
     """Check the taskcluster index for an existing decision task with the same name on the same revision"""
-    if not os.environ.get("MOZ_AUTOMATION"):
+    if not os.environ.get("MOZ_AUTOMATION") or os.environ.get(
+        "TASKGRAPH_SKIP_CRON_INDEX_CHECK"
+    ):
         return False
     index_path = (
         f"{graph_config['trust-domain']}.v2.{parameters['project']}.revision."

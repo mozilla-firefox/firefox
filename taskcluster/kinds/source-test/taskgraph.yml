@@ -14,6 +14,7 @@ diff:
         max-run-time: 2400
         env:
             TASKGRAPH_SERIAL: "1"
+            TASKGRAPH_SKIP_CRON_INDEX_CHECK: "1"
             # On GitHub, run-task replaces the base revision with the merge base.
             GECKO_BASE_REV: "{base_rev}"
             GECKO_BASE_REF: "{base_ref}"
