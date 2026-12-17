@@ -831,6 +831,10 @@ TiedFields.h:
 ThreadLocal.h:
   macros:
     - MOZ_THREAD_LOCAL
+  types:
+    - ThreadLocal
+    - ThreadLocalKeyStorage
+    - ThreadLocalNativeStorage
 
 ThreadSafety.h:
   macros:
