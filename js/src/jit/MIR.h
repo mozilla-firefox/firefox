@@ -1454,6 +1454,31 @@ class MBigIntUnaryArithInstruction : public MUnaryInstruction,
   AliasSet getAliasSet() const override { return AliasSet::None(); }
 };
 
+class MBigIntPtrBinaryArithInstruction : public MBinaryInstruction,
+                                         public NoTypePolicy::Data {
+ protected:
+  MBigIntPtrBinaryArithInstruction(Opcode op, MDefinition* left,
+                                   MDefinition* right)
+      : MBinaryInstruction(op, left, right) {
+    MOZ_ASSERT(left->type() == MIRType::IntPtr);
+    MOZ_ASSERT(right->type() == MIRType::IntPtr);
+    setResultType(MIRType::IntPtr);
+    setMovable();
+  }
+
+  static bool isMaybeZero(MDefinition* ins);
+  static bool isMaybeNegative(MDefinition* ins);
+
+ public:
+  MDefinition* foldsTo(TempAllocator& alloc) override;
+
+  bool congruentTo(const MDefinition* ins) const override {
+    return binaryCongruentTo(ins);
+  }
+
+  AliasSet getAliasSet() const override { return AliasSet::None(); }
+};
+
 #include "jit/MIROpClassesGenerated.h"
 
 // Truncation barrier. This is intended for protecting its input against
@@ -5416,114 +5441,6 @@ class MBigIntPow : public MBigIntBinaryArithInstruction {
   bool canRecoverOnBailout() const override { return !canBeNegativeExponent(); }
 
   ALLOW_CLONE(MBigIntPow)
-};
-
-class MBigIntNegate : public MBigIntUnaryArithInstruction {
-  explicit MBigIntNegate(MDefinition* input)
-      : MBigIntUnaryArithInstruction(classOpcode, input) {
-    // We don't need to guard this instruction because it can only fail on OOM.
-  }
-
- public:
-  INSTRUCTION_HEADER(BigIntNegate)
-  TRIVIAL_NEW_WRAPPERS
-
-  [[nodiscard]] bool writeRecoverData(
-      CompactBufferWriter& writer) const override;
-  bool canRecoverOnBailout() const override { return true; }
-
-  ALLOW_CLONE(MBigIntNegate)
-};
-
-class MBigIntBitNot : public MBigIntUnaryArithInstruction {
-  explicit MBigIntBitNot(MDefinition* input)
-      : MBigIntUnaryArithInstruction(classOpcode, input) {
-    // See MBigIntAdd for why we don't guard this instruction.
-  }
-
- public:
-  INSTRUCTION_HEADER(BigIntBitNot)
-  TRIVIAL_NEW_WRAPPERS
-
-  [[nodiscard]] bool writeRecoverData(
-      CompactBufferWriter& writer) const override;
-  bool canRecoverOnBailout() const override { return true; }
-
-  ALLOW_CLONE(MBigIntBitNot)
-};
-
-class MBigIntPtrBinaryArithInstruction : public MBinaryInstruction,
-                                         public NoTypePolicy::Data {
- protected:
-  MBigIntPtrBinaryArithInstruction(Opcode op, MDefinition* left,
-                                   MDefinition* right)
-      : MBinaryInstruction(op, left, right) {
-    MOZ_ASSERT(left->type() == MIRType::IntPtr);
-    MOZ_ASSERT(right->type() == MIRType::IntPtr);
-    setResultType(MIRType::IntPtr);
-    setMovable();
-  }
-
-  static bool isMaybeZero(MDefinition* ins);
-  static bool isMaybeNegative(MDefinition* ins);
-
- public:
-  MDefinition* foldsTo(TempAllocator& alloc) override;
-
-  bool congruentTo(const MDefinition* ins) const override {
-    return binaryCongruentTo(ins);
-  }
-
-  AliasSet getAliasSet() const override { return AliasSet::None(); }
-};
-
-class MBigIntPtrAdd : public MBigIntPtrBinaryArithInstruction {
-  MBigIntPtrAdd(MDefinition* left, MDefinition* right)
-      : MBigIntPtrBinaryArithInstruction(classOpcode, left, right) {
-    setCommutative();
-  }
-
- public:
-  INSTRUCTION_HEADER(BigIntPtrAdd)
-  TRIVIAL_NEW_WRAPPERS
-
-  [[nodiscard]] bool writeRecoverData(
-      CompactBufferWriter& writer) const override;
-  bool canRecoverOnBailout() const override { return true; }
-
-  ALLOW_CLONE(MBigIntPtrAdd)
-};
-
-class MBigIntPtrSub : public MBigIntPtrBinaryArithInstruction {
-  MBigIntPtrSub(MDefinition* left, MDefinition* right)
-      : MBigIntPtrBinaryArithInstruction(classOpcode, left, right) {}
-
- public:
-  INSTRUCTION_HEADER(BigIntPtrSub)
-  TRIVIAL_NEW_WRAPPERS
-
-  [[nodiscard]] bool writeRecoverData(
-      CompactBufferWriter& writer) const override;
-  bool canRecoverOnBailout() const override { return true; }
-
-  ALLOW_CLONE(MBigIntPtrSub)
-};
-
-class MBigIntPtrMul : public MBigIntPtrBinaryArithInstruction {
-  MBigIntPtrMul(MDefinition* left, MDefinition* right)
-      : MBigIntPtrBinaryArithInstruction(classOpcode, left, right) {
-    setCommutative();
-  }
-
- public:
-  INSTRUCTION_HEADER(BigIntPtrMul)
-  TRIVIAL_NEW_WRAPPERS
-
-  [[nodiscard]] bool writeRecoverData(
-      CompactBufferWriter& writer) const override;
-  bool canRecoverOnBailout() const override { return true; }
-
-  ALLOW_CLONE(MBigIntPtrMul)
 };
 
 class MBigIntPtrDiv : public MBigIntPtrBinaryArithInstruction {
