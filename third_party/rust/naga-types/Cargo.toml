@@ -12,7 +12,7 @@
 [package]
 edition = "2021"
 name = "naga-types"
-version = "30.0.0"
+version = "31.0.0"
 build = false
 autolib = false
 autobins = false

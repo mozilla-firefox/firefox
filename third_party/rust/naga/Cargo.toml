@@ -13,7 +13,7 @@
 edition = "2021"
 rust-version = "1.87"
 name = "naga"
-version = "30.0.0"
+version = "31.0.0"
 build = "build.rs"
 exclude = [
     "bin/**/*",
@@ -134,7 +134,7 @@ default-features = false
 version = "0.4.29"
 
 [dependencies.naga-types]
-version = "30.0.0"
+version = "31.0.0"
 path = "../naga-types"
 
 [dependencies.num-traits]

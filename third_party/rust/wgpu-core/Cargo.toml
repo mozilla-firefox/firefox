@@ -13,7 +13,7 @@
 edition = "2021"
 rust-version = "1.87"
 name = "wgpu-core"
-version = "30.0.0"
+version = "31.0.0"
 build = "build.rs"
 autolib = false
 autobins = false
@@ -160,11 +160,11 @@ version = "0.2"
 optional = true
 
 [dependencies.naga]
-version = "30.0.0"
+version = "31.0.0"
 path = "../naga"
 
 [dependencies.naga-types]
-version = "30.0.0"
+version = "31.0.0"
 path = "../naga-types"
 
 [dependencies.num-traits]
@@ -205,21 +205,21 @@ version = "2.0.12"
 default-features = false
 
 [dependencies.wgpu-hal]
-version = "30.0.0"
+version = "31.0.0"
 path = "../wgpu-hal"
 default-features = true
 
 [dependencies.wgpu-naga-bridge]
-version = "30.0.0"
+version = "31.0.0"
 path = "../wgpu-naga-bridge"
 
 [dependencies.wgpu-sync]
-version = "30.0.0"
+version = "31.0.0"
 path = "../wgpu-sync"
 default-features = false
 
 [dependencies.wgpu-types]
-version = "30.0.0"
+version = "31.0.0"
 path = "../wgpu-types"
 default-features = false
 
@@ -227,12 +227,12 @@ default-features = false
 version = "0.2.2"
 
 [target.'cfg(all(target_family = "wasm", not(target_os = "emscripten")))'.dependencies.wgpu-core-deps-wasm]
-version = "30.0.0"
+version = "31.0.0"
 path = "platform-deps/wasm"
 optional = true
 
 [target.'cfg(any(target_os = "linux", target_os = "android", target_os = "freebsd", target_os = "netbsd"))'.dependencies.wgpu-core-deps-linux-android-bsd]
-version = "30.0.0"
+version = "31.0.0"
 path = "platform-deps/linux-android-bsd"
 optional = true
 
@@ -240,17 +240,17 @@ optional = true
 version = ">=1, <1.7"
 
 [target.'cfg(target_os = "emscripten")'.dependencies.wgpu-core-deps-emscripten]
-version = "30.0.0"
+version = "31.0.0"
 path = "platform-deps/emscripten"
 optional = true
 
 [target.'cfg(target_vendor = "apple")'.dependencies.wgpu-core-deps-apple]
-version = "30.0.0"
+version = "31.0.0"
 path = "platform-deps/apple"
 optional = true
 
 [target."cfg(windows)".dependencies.wgpu-core-deps-windows]
-version = "30.0.0"
+version = "31.0.0"
 path = "platform-deps/windows"
 optional = true
 

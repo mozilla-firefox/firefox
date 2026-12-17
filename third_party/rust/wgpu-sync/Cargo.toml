@@ -13,7 +13,7 @@
 edition = "2021"
 rust-version = "1.87"
 name = "wgpu-sync"
-version = "30.0.0"
+version = "31.0.0"
 build = false
 autolib = false
 autobins = false
@@ -49,7 +49,7 @@ path = "src/lib.rs"
 version = "1"
 
 [dependencies.lock_api]
-version = ">=0.4.6, <0.6.0"
+version = "0.4.6"
 default-features = false
 
 [dependencies.once_cell]
@@ -61,7 +61,7 @@ features = [
 default-features = false
 
 [dependencies.parking_lot]
-version = ">=0.12.3, <0.14.0"
+version = "0.12.3"
 optional = true
 
 [target.'cfg(any(not(target_has_atomic = "ptr"), not(target_has_atomic = "64"), not(target_has_atomic = "32"), not(target_has_atomic = "16"), not(target_has_atomic = "8")))'.dependencies.portable-atomic]

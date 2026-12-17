@@ -13,7 +13,7 @@
 edition = "2021"
 rust-version = "1.87"
 name = "wgpu-hal"
-version = "30.0.0"
+version = "31.0.0"
 build = "build.rs"
 autolib = false
 autobins = false
@@ -213,11 +213,11 @@ default-features = false
 version = "0.4.29"
 
 [dependencies.naga]
-version = "30.0.0"
+version = "31.0.0"
 path = "../naga"
 
 [dependencies.naga-types]
-version = "30.0.0"
+version = "31.0.0"
 path = "../naga-types"
 
 [dependencies.ordered-float]
@@ -247,16 +247,16 @@ version = "2.0.12"
 default-features = false
 
 [dependencies.wgpu-naga-bridge]
-version = "30.0.0"
+version = "31.0.0"
 path = "../wgpu-naga-bridge"
 
 [dependencies.wgpu-sync]
-version = "30.0.0"
+version = "31.0.0"
 path = "../wgpu-sync"
 default-features = false
 
 [dependencies.wgpu-types]
-version = "30.0.0"
+version = "31.0.0"
 path = "../wgpu-types"
 default-features = false
 
@@ -269,7 +269,7 @@ default-features = false
 version = "0.34.0"
 
 [dev-dependencies.naga]
-version = "30.0.0"
+version = "31.0.0"
 path = "../naga"
 features = [
     "wgsl-in",

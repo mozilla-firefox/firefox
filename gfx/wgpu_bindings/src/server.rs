@@ -366,8 +366,9 @@ pub extern "C" fn wgpu_server_new(owner: WebGPUParentPtr) -> *mut Global {
                     shader_compiler: dx12_shader_compiler,
                     ..Default::default()
                 },
-                noop: wgt::NoopBackendOptions::default(),
                 vulkan: wgt::VulkanBackendOptions::default(),
+                metal: wgt::MetalBackendOptions::default(),
+                noop: wgt::NoopBackendOptions::default(),
             },
             memory_budget_thresholds: wgt::MemoryBudgetThresholds {
                 for_resource_creation: Some(95),
@@ -2822,7 +2823,7 @@ unsafe fn process_message(
                 {
                     // We can't unwrap here since instance creation could have failed.
                     if let Some(instance) = global.instance().as_hal::<wgc::api::Dx12>() {
-                        for adapter in instance.enumerate_adapters(None) {
+                        for adapter in instance.enumerate_adapters(None, None) {
                             let raw_adapter = adapter.adapter.raw_adapter();
                             let desc = unsafe { raw_adapter.GetDesc() };
                             if let Ok(desc) = desc {
@@ -2879,6 +2880,7 @@ unsafe fn process_message(
                     subgroup_min_size,
                     subgroup_max_size,
                     limit_bucket: _,
+                    queue_families: _,
                 } = global.adapter_get_info(adapter_id);
 
                 let is_hardware = match device_type {
