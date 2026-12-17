@@ -107,9 +107,6 @@ gfxPlatformGtk::~gfxPlatformGtk() {
 void gfxPlatformGtk::InitAcceleration() {
   if (XRE_IsParentProcess()) {
     InitDmabufConfig();
-    if (gfxConfig::IsEnabled(Feature::DMABUF)) {
-      gfxVars::SetUseDMABuf(true);
-    }
   }
 
   // Bug 1714483: Force disable FXAA Antialiasing on NV drivers. This is a
@@ -126,47 +123,52 @@ void gfxPlatformGtk::InitAcceleration() {
 }
 
 void gfxPlatformGtk::InitDmabufConfig() {
-  FeatureState& feature = gfxConfig::GetFeature(Feature::DMABUF);
-  feature.EnableByDefault();
-
   nsCString failureId;
   int32_t status;
+
   nsCOMPtr<nsIGfxInfo> gfxInfo = components::GfxInfo::Service();
-  if (NS_FAILED(gfxInfo->GetFeatureStatus(nsIGfxInfo::FEATURE_DMABUF, failureId,
-                                          &status))) {
-    feature.Disable(FeatureStatus::BlockedNoGfxInfo, "gfxInfo is broken",
-                    "FEATURE_FAILURE_NO_GFX_INFO"_ns);
-  } else if (status != nsIGfxInfo::FEATURE_STATUS_OK) {
-    feature.Disable(FeatureStatus::Blocklisted, "Blocklisted by gfxInfo",
-                    failureId);
-  }
-
-  if (StaticPrefs::widget_dmabuf_force_enabled_AtStartup()) {
-    feature.UserForceEnable("Force enabled by pref");
-  } else if (!StaticPrefs::widget_dmabuf_enabled_AtStartup()) {
-    feature.UserDisable("Force disable by pref",
-                        "FEATURE_FAILURE_USER_FORCE_DISABLED"_ns);
-  }
-
   nsAutoCString drmRenderDevice;
   gfxInfo->GetDrmRenderDevice(drmRenderDevice);
   gfxVars::SetDrmRenderDevice(drmRenderDevice);
 
-  if (feature.IsEnabled()) {
+  FeatureState& featureDmabuf = gfxConfig::GetFeature(Feature::DMABUF);
+  featureDmabuf.EnableByDefault();
+  if (NS_FAILED(gfxInfo->GetFeatureStatus(nsIGfxInfo::FEATURE_DMABUF, failureId,
+                                          &status))) {
+    featureDmabuf.Disable(FeatureStatus::BlockedNoGfxInfo, "gfxInfo is broken",
+                          "FEATURE_FAILURE_NO_GFX_INFO"_ns);
+  } else if (status != nsIGfxInfo::FEATURE_STATUS_OK) {
+    featureDmabuf.Disable(FeatureStatus::Blocklisted, "Blocklisted by gfxInfo",
+                          failureId);
+  }
+
+  if (StaticPrefs::widget_dmabuf_force_enabled_AtStartup()) {
+    featureDmabuf.UserForceEnable("Force enabled by pref");
+  } else if (!StaticPrefs::widget_dmabuf_enabled_AtStartup()) {
+    featureDmabuf.UserDisable("Force disable by pref",
+                              "FEATURE_FAILURE_USER_FORCE_DISABLED"_ns);
+  }
+
+  if (featureDmabuf.IsEnabled()) {
     DMABufDeviceLock device;
     if (!device.GetDMABufDevice()->IsEnabled(failureId)) {
-      feature.ForceDisable(FeatureStatus::Failed, "Failed to configure",
-                           failureId);
+      featureDmabuf.ForceDisable(FeatureStatus::Failed, "Failed to configure",
+                                 failureId);
     }
-    status = nsIGfxInfo::FEATURE_STATUS_UNKNOWN;
-    gfxVars::SetUseDMABufYUVDirectComposition(
-        NS_SUCCEEDED(gfxInfo->GetFeatureStatus(
-            nsIGfxInfo::FEATURE_DMABUF_YUV_DIRECT_COMPOSITION, failureId,
-            &status)) &&
-        status == nsIGfxInfo::FEATURE_STATUS_OK);
+  }
 
+  if (featureDmabuf.IsEnabled()) {
     // Make sure we have DMABuf formats available.
-    (void)GetGlobalDMABufFormats();
+    GetGlobalDMABufFormats();
+    gfxVars::SetUseDMABuf(true);
+  }
+
+  if (gfxVars::UseDMABuf() &&
+      NS_SUCCEEDED(gfxInfo->GetFeatureStatus(
+          nsIGfxInfo::FEATURE_DMABUF_YUV_DIRECT_COMPOSITION, failureId,
+          &status)) &&
+      status == nsIGfxInfo::FEATURE_STATUS_OK) {
+    gfxVars::SetUseDMABufYUVDirectComposition(true);
   }
 }
 
