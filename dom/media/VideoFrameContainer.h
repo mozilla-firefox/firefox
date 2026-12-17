@@ -45,15 +45,21 @@ class VideoFrameContainer {
   // Returns the last principalHandle we notified mElement about.
   PrincipalHandle GetLastPrincipalHandle();
   PrincipalHandle GetLastPrincipalHandleLocked() MOZ_REQUIRES(mMutex);
-  // We will notify mElement that aPrincipalHandle has been applied when all
-  // FrameIDs prior to aFrameID have been flushed out.
-  // aFrameID is ignored if aPrincipalHandle already is our pending
-  // principalHandle.
-  void UpdatePrincipalHandleForFrameID(const PrincipalHandle& aPrincipalHandle,
-                                       const ImageContainer::FrameID& aFrameID);
+  // A PrincipalHandle that applies to the frames of mProducerID from mFrameID
+  // on.
+  struct PendingPrincipalHandle {
+    PrincipalHandle mPrincipalHandle;
+    ImageContainer::ProducerID mProducerID;
+    ImageContainer::FrameID mFrameID;
+  };
+  // We will notify mElement that aPending.mPrincipalHandle has been applied
+  // when a set of frames from aPending.mProducerID starts at or after
+  // aPending.mFrameID, i.e. all earlier frames have been flushed out.
+  // aPending is ignored if its handle and producer already are our pending
+  // ones.
+  void UpdatePrincipalHandleForFrameID(const PendingPrincipalHandle& aPending);
   void UpdatePrincipalHandleForFrameIDLocked(
-      const PrincipalHandle& aPrincipalHandle,
-      const ImageContainer::FrameID& aFrameID) MOZ_REQUIRES(mMutex);
+      const PendingPrincipalHandle& aPending) MOZ_REQUIRES(mMutex);
   void SetCurrentFrames(
       const gfx::IntSize& aIntrinsicSize,
       const nsTArray<ImageContainer::NonOwningImage>& aImages);
@@ -135,12 +141,9 @@ class VideoFrameContainer {
   ImageContainer::FrameID mFrameID;
   // The last PrincipalHandle we notified mElement about.
   PrincipalHandle mLastPrincipalHandle MOZ_GUARDED_BY(mMutex);
-  // The PrincipalHandle the client has notified us is changing with FrameID
-  // mFrameIDForPendingPrincipalHandle.
-  PrincipalHandle mPendingPrincipalHandle MOZ_GUARDED_BY(mMutex);
-  // The FrameID for which mPendingPrincipal is first valid.
-  ImageContainer::FrameID mFrameIDForPendingPrincipalHandle
-      MOZ_GUARDED_BY(mMutex);
+  // The PrincipalHandle the client has notified us is changing, with the
+  // producer and FrameID from which it is first valid.
+  Maybe<PendingPrincipalHandle> mPendingPrincipalHandle MOZ_GUARDED_BY(mMutex);
 
   const RefPtr<AbstractThread> mMainThread;
 
