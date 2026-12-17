@@ -323,6 +323,15 @@ in Storybook lists them and says how they are generated. The
 [stylelint-plugin-mozilla/use-design-tokens](../lint/linters/stylelint-plugin-mozilla/rules/use-design-tokens.md)
 rule reports a literal value where a token is expected.
 
+Stylesheets listed in the `chrome-pixel-spacing` override in `.stylelintrc.js`
+may use px spacing without a lint error. This exempts existing px-based chrome
+styles and does not generally make px the preferred choice there: new spacing
+should use space tokens unless rem scaling with the system font is wrong for it
+(e.g. when a layout needs to stay compact and not take more space than strictly
+needed). The
+[space](../lint/linters/stylelint-plugin-mozilla/rules/use-design-tokens/space.md)
+page of the lint rule explains how space tokens scale in chrome.
+
 #### Use the variable according to its naming
 
 Do this:
