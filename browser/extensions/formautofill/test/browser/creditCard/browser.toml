@@ -111,6 +111,8 @@ skip-if = [
 
 ["browser_editCreditCardDialog_cvv.js"]
 
+["browser_editCreditCardDialog_label.js"]
+
 ["browser_insecure_form.js"]
 skip-if = [
   "true", # perma-fail see Bug 1456284
