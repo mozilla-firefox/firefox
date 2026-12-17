@@ -33,7 +33,6 @@
 
     <script src="chrome://browser/content/utilityOverlay.js" />
     <script src="chrome://global/content/preferencesBindings.js" />
-    <script src="chrome://browser/content/preferences/extensionControlled.js" />
 
     <keyset>
       <key
@@ -45,19 +44,7 @@
 
     <script src="chrome://browser/content/preferences/dialogs/connection.js" />
 
-    <hbox
-      id="proxyExtensionContent"
-      align="start"
-      hidden="true"
-      class="extension-controlled"
-    >
-      <description control="disableProxyExtension" flex="1" />
-      <button
-        id="disableProxyExtension"
-        class="extension-controlled-button accessory-button"
-        data-l10n-id="connection-disable-extension"
-      />
-    </hbox>
+    <html:extension-message id="proxyExtensionMessage" />
 
     <html:fieldset class="plain">
       <html:legend

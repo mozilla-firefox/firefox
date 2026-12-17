@@ -58,32 +58,6 @@ async function openNotificationsPermissionDialog() {
   await sitePermissionsDialog.document.mozSubdialogReady;
 }
 
-async function disableExtensionViaClick(labelId, disableButtonId, doc) {
-  let controlledLabel = doc.getElementById(labelId);
-
-  let enableMessageShown = waitForEnableMessage(labelId, doc);
-  doc.getElementById(disableButtonId).click();
-  await enableMessageShown;
-
-  let controlledDescription = controlledLabel.querySelector("description");
-  is(
-    doc.l10n.getAttributes(controlledDescription.querySelector("label")).id,
-    "extension-controlled-enable",
-    "The user is notified of how to enable the extension again."
-  );
-
-  // The user can dismiss the enable instructions.
-  let hidden = waitForMessageHidden(labelId, doc);
-  controlledLabel.querySelector("image:last-of-type").click();
-  await hidden;
-}
-
-async function reEnableExtension(addon, labelId) {
-  let controlledMessageShown = waitForMessageShown(labelId);
-  await addon.enable();
-  await controlledMessageShown;
-}
-
 // Bug 2084341 - reenable this test when we add support for extensioncontrolled
 // to the new ETP setting
 add_task(async function testExtensionControlledWebNotificationsPermission() {
@@ -341,8 +315,7 @@ add_task(async function testExtensionControlledProxyConfig() {
   const proxySvc = Ci.nsIProtocolProxyService;
   const PROXY_DEFAULT = proxySvc.PROXYCONFIG_SYSTEM;
   const EXTENSION_ID = "@set_proxy";
-  const CONTROLLED_SECTION_ID = "proxyExtensionContent";
-  const CONTROLLED_BUTTON_ID = "disableProxyExtension";
+  const CONTROLLED_MESSAGE_ID = "proxyExtensionMessage";
   const CONNECTION_SETTINGS_SETTING_ID = "connectionSettings";
   const PANEL_URL =
     "chrome://browser/content/preferences/dialogs/connection.xhtml";
@@ -392,40 +365,76 @@ add_task(async function testExtensionControlledProxyConfig() {
     assertConnectionSettingsMessage(doc, isControlled);
   }
 
+  function getPanelMessage(doc) {
+    return doc.getElementById(CONTROLLED_MESSAGE_ID);
+  }
+
+  async function waitForPanelMessage(doc, isControlled) {
+    let message = getPanelMessage(doc);
+    await BrowserTestUtils.waitForMutationCondition(
+      message.shadowRoot,
+      { childList: true, subtree: true },
+      () => !!message.controlledMessageBarRef.value == isControlled
+    );
+  }
+
+  async function disableExtensionInPanel(doc) {
+    let message = getPanelMessage(doc);
+    let disableButton =
+      message.controlledMessageBar.actionsSlot.assignedElements()[0];
+    disableButton.click();
+    await message.updateComplete;
+
+    await BrowserTestUtils.waitForMutationCondition(
+      message.shadowRoot,
+      { childList: true, subtree: true },
+      () => message.reenableMessageBar
+    );
+    await message.reenableMessageBar.updateComplete;
+
+    ok(
+      BrowserTestUtils.isVisible(message.reenableMessageBar),
+      "The reenable message is visible."
+    );
+    ok(!message.controlledMessageBar, "The controlled message is gone.");
+
+    message.reenableMessageBar.closeButton.click();
+    await BrowserTestUtils.waitForMutationCondition(
+      message.shadowRoot,
+      { childList: true, subtree: true },
+      () => !message.reenableMessageBar
+    );
+    ok(
+      !message.reenableMessageBar,
+      "The user can dismiss the reenable instructions."
+    );
+  }
+
   function verifyProxyState(doc, isControlled) {
-    let isPanel = doc.getElementById(CONTROLLED_BUTTON_ID);
+    let panelMessage = getPanelMessage(doc);
     is(
       proxyType === proxySvc.PROXYCONFIG_DIRECT,
       isControlled,
       "Proxy pref is set to the expected value."
     );
 
-    if (isPanel) {
-      let controlledSection = doc.getElementById(CONTROLLED_SECTION_ID);
-
+    if (panelMessage) {
+      let messageBar = panelMessage.controlledMessageBarRef.value;
       is(
-        controlledSection.hidden,
-        !isControlled,
-        "The extension controlled row's visibility is as expected."
+        !!messageBar,
+        isControlled,
+        "The extension controlled message's presence is as expected."
       );
-      if (isPanel) {
-        is(
-          doc.getElementById(CONTROLLED_BUTTON_ID).hidden,
-          !isControlled,
-          "The disable extension button's visibility is as expected."
-        );
-      }
       if (isControlled) {
-        let controlledDesc = controlledSection.querySelector("description");
-        Assert.deepEqual(
-          doc.l10n.getAttributes(controlledDesc),
-          {
-            id: "extension-controlling-proxy-config",
-            args: {
-              name: "set_proxy",
-            },
-          },
+        is(
+          messageBar.messageL10nId,
+          "extension-controlling-proxy-config-noicon",
           "The user is notified that an extension is controlling proxy settings."
+        );
+        Assert.deepEqual(
+          messageBar.messageL10nArgs,
+          { name: "set_proxy" },
+          "The message names the controlling extension."
         );
       }
       function getProxyControls() {
@@ -551,13 +560,10 @@ add_task(async function testExtensionControlledProxyConfig() {
   panelObj = await openProxyPanel();
   panelDoc = panelObj.panel.document;
 
+  await waitForPanelMessage(panelDoc, true);
   verifyProxyState(panelDoc, true);
 
-  await disableExtensionViaClick(
-    CONTROLLED_SECTION_ID,
-    CONTROLLED_BUTTON_ID,
-    panelDoc
-  );
+  await disableExtensionInPanel(panelDoc);
 
   verifyProxyState(panelDoc, false);
 
@@ -574,13 +580,10 @@ add_task(async function testExtensionControlledProxyConfig() {
   panelObj = await openProxyPanel();
   panelDoc = panelObj.panel.document;
 
+  await waitForPanelMessage(panelDoc, true);
   verifyProxyState(panelDoc, true);
 
-  await disableExtensionViaClick(
-    CONTROLLED_SECTION_ID,
-    CONTROLLED_BUTTON_ID,
-    panelDoc
-  );
+  await disableExtensionInPanel(panelDoc);
 
   verifyProxyState(panelDoc, false);
 
