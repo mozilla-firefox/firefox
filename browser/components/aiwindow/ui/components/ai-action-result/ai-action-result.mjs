@@ -45,6 +45,8 @@ import "chrome://browser/content/aiwindow/components/website-chip-container.mjs"
  *    label?: string,           // Plain text label
  *    labelL10nId?: string,     // Fluent localization ID for the row label
  *    labelL10nArgs?: Object,   // Arguments for the row label localization
+ *    detailL10nId?: string,    // Optional second line shown under the label
+ *    detailL10nArgs?: Object,  // Arguments for the detail localization
  *    link?: { l10nName: string, href: string },
  *                              // Optional link, same shape as labelLink
  *    items?: Array<{ url: string, label: string }>
@@ -387,22 +389,33 @@ export class AIActionResult extends MozLitElement {
                   <div class="action-result-expanded-row">
                     <div class="action-result-expanded-row-header">
                       <span class="action-result-dot" aria-hidden="true"></span>
-                      ${keyed(
-                        !!row.link,
-                        html`<span
-                          class="action-result-expanded-row-label"
-                          data-l10n-id=${row.labelL10nId || nothing}
-                          data-l10n-args=${row.labelL10nArgs
-                            ? JSON.stringify(row.labelL10nArgs)
-                            : nothing}
-                        >
-                          ${this.#renderLabelContent(
-                            row.link,
-                            row.labelL10nId,
-                            row.label
-                          )}
-                        </span>`
-                      )}
+                      <div class="action-result-expanded-row-text">
+                        ${keyed(
+                          !!row.link,
+                          html`<span
+                            class="action-result-expanded-row-label"
+                            data-l10n-id=${row.labelL10nId || nothing}
+                            data-l10n-args=${row.labelL10nArgs
+                              ? JSON.stringify(row.labelL10nArgs)
+                              : nothing}
+                          >
+                            ${this.#renderLabelContent(
+                              row.link,
+                              row.labelL10nId,
+                              row.label
+                            )}
+                          </span>`
+                        )}
+                        ${row.detailL10nId
+                          ? html`<span
+                              class="action-result-expanded-row-detail"
+                              data-l10n-id=${row.detailL10nId}
+                              data-l10n-args=${JSON.stringify(
+                                row.detailL10nArgs ?? {}
+                              )}
+                            ></span>`
+                          : nothing}
+                      </div>
                     </div>
                     ${row.items?.length
                       ? html`

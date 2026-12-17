@@ -191,6 +191,10 @@ class SearchTheWebToolImpl extends Tool {
     return { result };
   }
 
+  uiArgs(params) {
+    return { query: params.query };
+  }
+
   actionLog = {
     label: { l10nId: "action-log-searched-web-with-exa" },
     pendingLabel: { l10nId: "action-log-searching-web-with-exa" },

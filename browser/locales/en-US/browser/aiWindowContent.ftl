@@ -222,6 +222,10 @@ action-log-searching-web-with-exa = Searching the web with <a data-l10n-name="ex
 # should not be translated. The <a> wraps "Exa" as a link to a support
 # article explaining the third-party web search integration.
 action-log-searched-web-with-exa = Searched the web with <a data-l10n-name="exa-link">Exa</a>
+# Shown on a second line under the web search row.
+# Variables
+#   $query (String) - the search query sent to the web search API
+action-log-query-detail = Query: { $query }
 action-log-checking-memories = Checking memories
 action-log-checked-memories = Checked memories
 action-log-searching-settings = Searching settings

@@ -166,6 +166,71 @@ describe("ai-action-result", () => {
     });
   });
 
+  describe("row detail", () => {
+    it("renders the detail line directly under the row label", async () => {
+      await setComponentProps(browser, RESULT_ID, {
+        label: "Searched the web",
+        summary: "Looked something up.",
+        rows: [
+          {
+            label: "Searched the web",
+            detailL10nId: "action-log-query-detail",
+            detailL10nArgs: { query: "best pizza in NYC" },
+            items: [],
+          },
+        ],
+        isExpanded: true,
+      });
+
+      await SpecialPowers.spawn(browser, [], async () => {
+        const shadow =
+          content.document.getElementById("test-action-result").shadowRoot;
+        const detail = shadow.querySelector(
+          ".action-result-expanded-row-detail"
+        );
+        Assert.ok(detail, "Detail line renders when detailL10nId is set");
+        Assert.equal(
+          detail.getAttribute("data-l10n-id"),
+          "action-log-query-detail",
+          "Detail has the correct data-l10n-id"
+        );
+        Assert.equal(
+          detail.getAttribute("data-l10n-args"),
+          '{"query":"best pizza in NYC"}',
+          "Detail has the correct data-l10n-args"
+        );
+        Assert.equal(
+          shadow.querySelector(".action-result-expanded-row-label")
+            .nextElementSibling,
+          detail,
+          "Detail is placed directly after the row label"
+        );
+      });
+    });
+
+    it("omits the detail line without a detailL10nId", async () => {
+      await setComponentProps(browser, RESULT_ID, {
+        label: "Closed tabs",
+        summary: "I closed any open tabs.",
+        rows: [{ label: "Closed tabs", items: [] }],
+        isExpanded: true,
+      });
+
+      await SpecialPowers.spawn(browser, [], async () => {
+        const shadow =
+          content.document.getElementById("test-action-result").shadowRoot;
+        Assert.ok(
+          shadow.querySelector(".action-result-expanded-row-label"),
+          "Row label still renders"
+        );
+        Assert.ok(
+          !shadow.querySelector(".action-result-expanded-row-detail"),
+          "No detail line renders without detailL10nId"
+        );
+      });
+    });
+  });
+
   describe("label links", () => {
     beforeEach(async () => {
       // Renders the Exa link in both places at once: the header label and an
