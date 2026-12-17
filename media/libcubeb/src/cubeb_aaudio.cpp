@@ -5,6 +5,7 @@
  * accompanying file LICENSE for details.
  */
 #include "cubeb-internal.h"
+#include "cubeb-jni.h"
 #include "cubeb/cubeb.h"
 #include "cubeb_android.h"
 #include "cubeb_log.h"
@@ -371,6 +372,10 @@ struct cubeb_stream {
 
 struct cubeb {
   struct cubeb_ops const * ops{};
+
+  // Used to query certain values from AudioManager. May be null, in which case
+  // a fallback method is used.
+  cubeb_jni * jni{};
 
   struct {
     // The state thread: it waits for state changes and stops
@@ -823,6 +828,9 @@ aaudio_destroy(cubeb * ctx)
   }
   if (ctx->state.notifier.joinable()) {
     ctx->state.notifier.join();
+  }
+  if (ctx->jni) {
+    cubeb_jni_destroy(ctx->jni);
   }
   delete ctx;
 }
@@ -2135,6 +2143,16 @@ static int
 aaudio_get_min_latency(cubeb * ctx, cubeb_stream_params params,
                        uint32_t * latency_frames)
 {
+  // Prefer to query the required value from AudioManager using JNI over opening
+  // a dummy stream, as opening and closing AAudio streams is slow and can
+  // trigger races in the Android framework.
+  if (ctx->jni && cubeb_get_output_frames_per_buffer_from_jni(
+                      ctx->jni, latency_frames) == CUBEB_OK) {
+    LOG("aaudio_get_min_latency: %u frames", *latency_frames);
+
+    return CUBEB_OK;
+  }
+
   AAudioStream * stream = init_dummy_stream();
 
   if (!stream) {
@@ -2154,6 +2172,16 @@ aaudio_get_min_latency(cubeb * ctx, cubeb_stream_params params,
 int
 aaudio_get_preferred_sample_rate(cubeb * ctx, uint32_t * rate)
 {
+  // Prefer to query the required value from AudioManager using JNI over opening
+  // a dummy stream, as opening and closing AAudio streams is slow and can
+  // trigger races in the Android framework.
+  if (ctx->jni &&
+      cubeb_get_output_sample_rate_from_jni(ctx->jni, rate) == CUBEB_OK) {
+    LOG("aaudio_get_preferred_sample_rate %uHz", *rate);
+
+    return CUBEB_OK;
+  }
+
   AAudioStream * stream = init_dummy_stream();
 
   if (!stream) {
@@ -2212,6 +2240,8 @@ aaudio_init(cubeb ** context, char const * /* context_name */)
 
   cubeb * ctx = new cubeb;
   ctx->ops = &aaudio_ops;
+
+  ctx->jni = cubeb_jni_init();
 
   ctx->state.thread = std::thread(state_thread, ctx);
 
