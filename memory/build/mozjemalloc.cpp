@@ -187,24 +187,6 @@ constinit static RefPtr<MallocProfilerCallbacks> sCallbacks;
 #  error MALLOC_DECOMMIT and MALLOC_DOUBLE_PURGE are mutually exclusive.
 #endif
 
-// Set to true once the allocator has been initialized.
-#if defined(_MSC_VER) && !defined(__clang__)
-// MSVC may create a static initializer for an Atomic<bool>, which may actually
-// run after `malloc_init` has been called once, which triggers multiple
-// initializations.
-// We work around the problem by not using an Atomic<bool> at all. There is a
-// theoretical problem with using `malloc_initialized` non-atomically, but
-// practically, this is only true if `malloc_init` is never called before
-// threads are created.
-static bool malloc_initialized;
-#else
-// We can rely on Relaxed here because this variable is only ever set when
-// holding gInitLock. A thread that still sees it false while another sets it
-// true will enter the same lock, synchronize with the former and check the
-// flag again under the lock.
-static Atomic<bool, MemoryOrdering::Relaxed> malloc_initialized;
-#endif
-
 // This lock must be held while bootstrapping us.
 constinit StaticMutex gInitLock MOZ_UNANNOTATED;
 
@@ -703,16 +685,86 @@ FORK_HOOK void _malloc_postfork(void);
 // End forward declarations.
 // ***************************************************************************
 
-// FreeBSD's pthreads implementation calls malloc(3), so the malloc
-// implementation has to take pains to avoid infinite recursion during
-// initialization.
-// Returns whether the allocator was successfully initialized.
-static inline bool malloc_init() {
-  if (!malloc_initialized) {
-    return malloc_init_hard();
-  }
-  return true;
+namespace Debug {
+// Helper for debuggers. We don't want it to be inlined and optimized out.
+MOZ_NEVER_INLINE jemalloc_ptr_info_t* jemalloc_ptr_info(const void* aPtr) {
+  static jemalloc_ptr_info_t info;
+  MozJemalloc::jemalloc_ptr_info(aPtr, &info);
+  return &info;
 }
+}  // namespace Debug
+
+// Wrap the initialisation state in a class so that all the accesses (which
+// should be atomic) can be specified clearly in one place.
+class MallocInitialized {
+ private:
+  // This could be uint8_t, but that was slightly slower than the default.
+  enum State {
+    NOT_INITIALIZED = 0,
+    INITIALIZED,
+  };
+
+  std::atomic<State> mState;
+
+ public:
+  // Perform initialisation if required.  Returns whether the allocator was
+  // successfully initialized.
+  inline bool Init() {
+    // We can rely on Relaxed here because this variable is only ever set
+    // when holding gInitLock and re-checked while holding the lock.
+    if (MOZ_UNLIKELY(mState.load(std::memory_order_relaxed) ==
+                     NOT_INITIALIZED)) {
+      // Init is inlined so the slow path is in a seperate non-inlined
+      // function.
+      return InitSlow();
+    }
+    return true;
+  }
+
+  // The slow path for Init above.
+  MOZ_NEVER_INLINE bool InitSlow() {
+    AutoLock<StaticMutex> lock(gInitLock);
+
+    if (mState.load(std::memory_order_relaxed) != NOT_INITIALIZED) {
+      // Another thread initialized the allocator before this one
+      // acquired gInitLock.
+      return true;
+    }
+
+    bool res = malloc_init_hard();
+    if (res) {
+      mState.store(INITIALIZED, std::memory_order_relaxed);
+
+      // These initialisation steps can only happen after setting mState, so
+      // do them here rather than in malloc_init_hard().
+
+      // Dummy call so that the function is not removed by dead-code elimination
+      Debug::jemalloc_ptr_info(nullptr);
+
+#if !defined(XP_WIN) && !defined(XP_DARWIN)
+      // Prevent potential deadlock on malloc locks after fork.
+      pthread_atfork(_malloc_prefork, _malloc_postfork_parent,
+                     _malloc_postfork_child);
+#endif
+
+#ifdef MOZ_PHC
+      // PHC must be initialised after mozjemalloc.
+      phc_init();
+#endif
+
+      // This may allocate so it is called last.
+      gArenas.InitCrypt();
+    }
+
+    return res;
+  }
+
+  explicit inline operator bool() const {
+    return mState.load(std::memory_order_relaxed);
+  }
+};
+
+constinit static MallocInitialized sMallocInitialized;
 
 #ifdef ANDROID
 // Android's pthread.h does not declare pthread_atfork() until SDK 21.
@@ -765,7 +817,7 @@ static inline arena_t* thread_local_arena(bool enabled) {
 }
 
 inline void MozJemalloc::jemalloc_thread_local_arena(bool aEnabled) {
-  if (malloc_init()) {
+  if (sMallocInitialized.Init()) {
     thread_local_arena(aEnabled);
   }
 }
@@ -2587,7 +2639,7 @@ class AllocInfo {
   template <bool Validate = false>
   static inline AllocInfo Get(const void* aPtr) {
     // If the allocator is not initialized, the pointer can't belong to it.
-    if (Validate && !malloc_initialized) {
+    if (Validate && !sMallocInitialized) {
       return AllocInfo();
     }
 
@@ -2692,7 +2744,7 @@ inline void MozJemalloc::jemalloc_ptr_info(const void* aPtr,
   // Is the pointer null, or within one chunk's size of null?
   // Alternatively, if the allocator is not initialized yet, the pointer
   // can't be known.
-  if (!chunk || !malloc_initialized) {
+  if (!chunk || !sMallocInitialized) {
     *aInfo = {TagUnknown, nullptr, 0, 0};
     return;
   }
@@ -2805,15 +2857,6 @@ inline void MozJemalloc::jemalloc_ptr_info(const void* aPtr,
 
   *aInfo = {tag, addr, size, chunk->mArena->mId};
 }
-
-namespace Debug {
-// Helper for debuggers. We don't want it to be inlined and optimized out.
-MOZ_NEVER_INLINE jemalloc_ptr_info_t* jemalloc_ptr_info(const void* aPtr) {
-  static jemalloc_ptr_info_t info;
-  MozJemalloc::jemalloc_ptr_info(aPtr, &info);
-  return &info;
-}
-}  // namespace Debug
 
 void arena_t::DallocSmall(arena_chunk_t* aChunk, void* aPtr,
                           arena_chunk_map_t* aMapElm) {
@@ -3511,17 +3554,9 @@ static void huge_dalloc(void* aPtr, arena_t* aArena) {
 }
 
 // Returns whether the allocator was successfully initialized.
-static bool malloc_init_hard() {
+static bool malloc_init_hard() MOZ_REQUIRES(gInitLock) {
   unsigned i;
   const char* opts;
-
-  AutoLock<StaticMutex> lock(gInitLock);
-
-  if (malloc_initialized) {
-    // Another thread initialized the allocator before this one
-    // acquired gInitLock.
-    return true;
-  }
 
   if (!thread_arena.init()) {
     return true;
@@ -3677,25 +3712,6 @@ static bool malloc_init_hard() {
     return false;
   }
 
-  malloc_initialized = true;
-
-  // Dummy call so that the function is not removed by dead-code elimination
-  Debug::jemalloc_ptr_info(nullptr);
-
-#if !defined(XP_WIN) && !defined(XP_DARWIN)
-  // Prevent potential deadlock on malloc locks after fork.
-  pthread_atfork(_malloc_prefork, _malloc_postfork_parent,
-                 _malloc_postfork_child);
-#endif
-
-#ifdef MOZ_PHC
-  // PHC must be initialised after mozjemalloc.
-  phc_init();
-#endif
-
-  // This may allocate so it is called last.
-  gArenas.InitCrypt();
-
   return true;
 }
 
@@ -3729,7 +3745,7 @@ struct BaseAllocator {
 #include "malloc_decls.h"
 
 inline void* BaseAllocator::malloc(size_t aSize) {
-  if (!malloc_init()) {
+  if (MOZ_UNLIKELY(!sMallocInitialized.Init())) {
     errno = ENOMEM;
     return nullptr;
   }
@@ -3761,7 +3777,7 @@ inline void* BaseAllocator::malloc(size_t aSize) {
 inline void* BaseAllocator::memalign(size_t aAlignment, size_t aSize) {
   MOZ_ASSERT(std::has_single_bit(aAlignment));
 
-  if (!malloc_init()) {
+  if (MOZ_UNLIKELY(!sMallocInitialized.Init())) {
     return nullptr;
   }
 
@@ -3787,7 +3803,7 @@ inline void* BaseAllocator::memalign(size_t aAlignment, size_t aSize) {
 inline void* BaseAllocator::calloc(size_t aNum, size_t aSize) {
   void* ret;
 
-  if (malloc_init()) {
+  if (MOZ_LIKELY(sMallocInitialized.Init())) {
     CheckedInt<size_t> checkedSize = CheckedInt<size_t>(aNum) * aSize;
     if (checkedSize.isValid()) {
       size_t allocSize = checkedSize.value();
@@ -3903,7 +3919,7 @@ inline void* BaseAllocator::realloc(void* aPtr, size_t aSize) {
   }
 
   if (aPtr) {
-    MOZ_RELEASE_ASSERT(malloc_initialized);
+    MOZ_RELEASE_ASSERT(sMallocInitialized);
 
     void* ret;
 #ifdef MOZ_PHC
@@ -3941,7 +3957,7 @@ inline void* BaseAllocator::realloc(void* aPtr, size_t aSize) {
 
 inline void BaseAllocator::free(void* aPtr) {
   // A version of idalloc that checks for nullptr pointer.
-  MOZ_RELEASE_ASSERT(malloc_initialized || !aPtr);
+  MOZ_RELEASE_ASSERT(sMallocInitialized || !aPtr);
 
 #ifdef MOZ_PHC
   if (MOZ_UNLIKELY(phc::FastIsPHCPtr(aPtr))) {
@@ -4009,7 +4025,7 @@ inline void MozJemalloc::jemalloc_stats_internal(
   if (!aStats) {
     return;
   }
-  if (!malloc_init()) {
+  if (MOZ_UNLIKELY(!sMallocInitialized.Init())) {
     memset(aStats, 0, sizeof(*aStats));
     return;
   }
@@ -4175,7 +4191,7 @@ inline void MozJemalloc::jemalloc_stats_lite(jemalloc_stats_lite_t* aStats) {
   if (!aStats) {
     return;
   }
-  if (!malloc_init()) {
+  if (MOZ_UNLIKELY(!sMallocInitialized.Init())) {
     memset(aStats, 0, sizeof(*aStats));
     return;
   }
@@ -4213,7 +4229,7 @@ inline size_t MozJemalloc::jemalloc_stats_num_bins() {
 }
 
 inline void MozJemalloc::jemalloc_set_main_thread() {
-  MOZ_ASSERT(malloc_initialized);
+  MOZ_ASSERT(sMallocInitialized);
   gArenas.SetMainThread();
 }
 
@@ -4269,7 +4285,7 @@ void arena_t::HardPurge() {
 }
 
 inline void MozJemalloc::jemalloc_purge_freed_pages() {
-  if (malloc_initialized) {
+  if (sMallocInitialized) {
     ArenaCollection::ArenaRefVector arenas;
 
     {
@@ -4293,19 +4309,19 @@ inline void MozJemalloc::jemalloc_purge_freed_pages() {
 #endif  // defined MALLOC_DOUBLE_PURGE
 
 inline void MozJemalloc::jemalloc_free_dirty_pages(void) {
-  if (malloc_initialized) {
+  if (sMallocInitialized) {
     gArenas.MayPurgeAll(PurgeUnconditional, __func__);
   }
 }
 
 inline void MozJemalloc::jemalloc_free_excess_dirty_pages(void) {
-  if (malloc_initialized) {
+  if (sMallocInitialized) {
     gArenas.MayPurgeAll(PurgeIfThreshold, __func__);
   }
 }
 
 inline arena_t* ArenaCollection::GetArenaInternal(arena_id_t aArenaId) {
-  if (!malloc_initialized) {
+  if (!sMallocInitialized) {
     return nullptr;
   }
 
@@ -4365,7 +4381,7 @@ arena_t* ArenaCollection::GetAnyArena(arena_id_t aArenaId) {
 
 inline arena_id_t MozJemalloc::moz_create_arena_with_params(
     arena_params_t* aParams) {
-  if (malloc_init()) {
+  if (sMallocInitialized.Init()) {
     RefPtr<arena_t> arena =
         gArenas.CreateArena(ArenaCollection::ArenaType::PRIVATE, aParams);
     if (arena) {
@@ -4382,7 +4398,7 @@ inline void MozJemalloc::moz_dispose_arena(arena_id_t aArenaId) {
 }
 
 inline void MozJemalloc::moz_set_max_dirty_page_modifier(int32_t aModifier) {
-  if (malloc_init()) {
+  if (sMallocInitialized.Init()) {
     gArenas.SetDefaultMaxDirtyPageModifier(aModifier);
   }
 }
