@@ -62,12 +62,28 @@ def nsis_installer_files(maintenance_service):
 set_config("NSIS_INSTALLER_FILES", nsis_installer_files)
 
 
-@depends("MOZ_STUB_INSTALLER", when=target_is_windows)
+confvar(
+    "MOZ_BRANDING_STUB_ASSETS",
+    default=True,
+    set_as_config=False,
+    help="Whether the branding provides the stub installer resources",
+)
+
+
+@depends(enable_tests, nsis, "MOZ_BRANDING_STUB_ASSETS", when=target_is_windows)
+def nsis_test_stub_installer(enable_tests, makensis, branding_stub_assets):
+    return bool(enable_tests and makensis and branding_stub_assets)
+
+
+set_config("NSIS_TEST_STUB_INSTALLER", nsis_test_stub_installer)
+
+
+@depends("MOZ_STUB_INSTALLER", nsis_test_stub_installer, when=target_is_windows)
 @imports(_from="mozbuild.nsis", _import="NSIS_BRANDING_FILES")
 @imports(_from="mozbuild.nsis", _import="NSIS_STUB_BRANDING_FILES")
-def nsis_branding_files(stub_installer):
+def nsis_branding_files(stub_installer, test_stub_installer):
     files = list(NSIS_BRANDING_FILES)
-    if stub_installer:
+    if stub_installer or test_stub_installer:
         files += NSIS_STUB_BRANDING_FILES
     return files
 
