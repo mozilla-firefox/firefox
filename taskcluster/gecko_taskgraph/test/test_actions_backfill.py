@@ -5,6 +5,7 @@
 
 import io
 import os
+from functools import partial
 from unittest import mock
 
 import pytest
@@ -17,6 +18,7 @@ from gecko_taskgraph.actions import backfill
 from gecko_taskgraph.actions.backfill import (
     _is_perf_task,
     _lower_priority,
+    _raise_priority,
     add_task_with_original_manifests,
     backfill_action,
     backfill_modifier,
@@ -45,6 +47,19 @@ def test_lower_priority(current, max_priority, expected):
 
 
 @pytest.mark.parametrize(
+    "current,max_priority,expected",
+    [
+        ("very-low", "high", "low"),
+        ("medium", "high", "high"),
+        ("high", "high", "high"),
+        ("very-high", "high", "very-high"),
+    ],
+)
+def test_raise_priority(current, max_priority, expected):
+    assert _raise_priority(current, max_priority) == expected
+
+
+@pytest.mark.parametrize(
     "kind,attributes,expected_perf",
     [
         ("test", {"unittest_suite": "talos"}, True),
@@ -69,27 +84,34 @@ def _make_task(label, priority):
     return task
 
 
-def test_backfill_modifier_lowers_priority_for_all_tasks():
+LOWER_TO_VERY_LOW = partial(_lower_priority, max_priority="very-low")
+
+
+def test_backfill_modifier_adjusts_priority_for_all_tasks():
     target = _make_task("test-raptor", "low")
     dependency = _make_task("build-opt", "high")
     for task in (target, dependency):
-        backfill_modifier(task, input={"label": "test-raptor"}, lower_priority=True)
+        backfill_modifier(
+            task, input={"label": "test-raptor"}, adjust_priority=LOWER_TO_VERY_LOW
+        )
     assert target.task["priority"] == "very-low"
     assert dependency.task["priority"] == "very-low"
 
 
-def test_backfill_modifier_keeps_priority_when_not_lowered():
+def test_backfill_modifier_keeps_priority_without_adjustment():
     target = _make_task("test-mochitest", "low")
     dependency = _make_task("build-opt", "high")
     for task in (target, dependency):
-        backfill_modifier(task, input={"label": "test-mochitest"}, lower_priority=False)
+        backfill_modifier(task, input={"label": "test-mochitest"}, adjust_priority=None)
     assert target.task["priority"] == "low"
     assert dependency.task["priority"] == "high"
 
 
 def test_backfill_modifier_does_not_raise_when_already_lowest():
     task = _make_task("test-raptor", "lowest")
-    backfill_modifier(task, input={"label": "test-raptor"}, lower_priority=True)
+    backfill_modifier(
+        task, input={"label": "test-raptor"}, adjust_priority=LOWER_TO_VERY_LOW
+    )
     assert task.task["priority"] == "lowest"
 
 
@@ -134,6 +156,7 @@ def test_backfill_modifier_tags_manifests_scope(own_manifests, injected, expecte
             "revision": "f57af6c7a39f00000000",
             "test_manifests": injected,
         },
+        adjust_priority=None,
     )
     assert task.task["tags"]["manifests"] == expected
     assert task.task["tags"]["action"] == "backfill-task"
@@ -142,7 +165,7 @@ def test_backfill_modifier_tags_manifests_scope(own_manifests, injected, expecte
 
 def test_backfill_modifier_no_manifests_tag_without_test_manifests():
     task = _make_test_task("test-raptor", None)
-    backfill_modifier(task, input={"label": "test-raptor"})
+    backfill_modifier(task, input={"label": "test-raptor"}, adjust_priority=None)
     assert "manifests" not in task.task["tags"]
 
 
@@ -345,12 +368,12 @@ def test_get_failing_groups_includes_group_only_failure(mocker):
     }
 
 
-def _run_backfill_task(input):
+def _run_backfill_task(input, project="autoland", kind="test"):
     label = input["label"]
     full_task_graph = mock.MagicMock()
     full_task_graph.tasks = {label: mock.MagicMock()}
     full_task_graph.__getitem__.return_value = mock.MagicMock(
-        kind="test",
+        kind=kind,
         attributes={},
         task={"extra": {"treeherder": {"symbol": "X"}}},
     )
@@ -364,8 +387,30 @@ def _run_backfill_task(input):
         create_tasks=create,
         combine_task_graph_files=combine,
     ):
-        add_task_with_original_manifests({}, {}, input, "group", None)
+        add_task_with_original_manifests({"project": project}, {}, input, "group", None)
     return create, combine
+
+
+@pytest.mark.parametrize(
+    "project,kind,expected",
+    [
+        ("autoland", "test", "high"),
+        ("autoland", "perftest", "very-low"),
+        ("mozilla-central", "test", "medium"),
+        ("try", "test", "medium"),
+        ("try", "perftest", "very-low"),
+    ],
+)
+def test_backfill_task_priority(project, kind, expected):
+    label = "test-linux2404-64/opt-xpcshell"
+    create, _ = _run_backfill_task(
+        {"label": label, "revision": "6ce2d89601c7e960cefa"},
+        project=project,
+        kind=kind,
+    )
+    task = _make_task("build-opt", "medium")
+    create.call_args.kwargs["modifier"](task)
+    assert task.task["priority"] == expected
 
 
 def test_backfill_task_also_runs_failing_groups():

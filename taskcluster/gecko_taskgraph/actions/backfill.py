@@ -68,6 +68,13 @@ def _lower_priority(current, max_priority):
     return current
 
 
+def _raise_priority(current, max_priority):
+    index = _PRIORITIES.index(current)
+    if index < _PRIORITIES.index(max_priority):
+        return _PRIORITIES[index + 1]
+    return current
+
+
 STANDALONE_RE = re.compile(r"(?<![\w-])standalone(?![\w-])")
 
 
@@ -455,9 +462,9 @@ def manifests_scope(task, test_manifests):
     return "partial"
 
 
-def backfill_modifier(task, input, lower_priority=False):
-    if lower_priority:
-        task.task["priority"] = _lower_priority(task.task.get("priority"), "very-low")
+def backfill_modifier(task, input, *, adjust_priority):
+    if adjust_priority:
+        task.task["priority"] = adjust_priority(task.task.get("priority"))
 
     if task.label != input["label"]:
         return task
@@ -632,8 +639,14 @@ def add_task_with_original_manifests(
 
     # When backfilling a performance test, lower the priority of every task this
     # action schedules (the test and its dependencies) to avoid delaying the
-    # tasks of regular pushes.
-    lower_priority = _is_perf_task(full_task_graph[label])
+    # tasks of regular pushes. On autoland, raise it instead to identify the
+    # culprit of a failure sooner.
+    if _is_perf_task(full_task_graph[label]):
+        adjust_priority = partial(_lower_priority, max_priority="very-low")
+    elif parameters["project"] == "autoland":
+        adjust_priority = partial(_raise_priority, max_priority="high")
+    else:
+        adjust_priority = None
 
     failing_groups = input.get("failing_groups")
     suffixes = ["0"]
@@ -660,7 +673,7 @@ def add_task_with_original_manifests(
             modifier=partial(
                 backfill_modifier,
                 input=failing_input,
-                lower_priority=lower_priority,
+                adjust_priority=adjust_priority,
             ),
         )
         suffixes.insert(0, "failing")
@@ -674,7 +687,9 @@ def add_task_with_original_manifests(
         parameters,
         decision_task_id,
         suffix="0",
-        modifier=partial(backfill_modifier, input=input, lower_priority=lower_priority),
+        modifier=partial(
+            backfill_modifier, input=input, adjust_priority=adjust_priority
+        ),
     )
 
     # TODO Implement a way to write out artifacts without assuming there's
