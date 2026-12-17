@@ -1493,22 +1493,18 @@ BufferOffset Assembler::as_dtm(LoadStore ls, Register rn, uint32_t mask,
   return writeInst(0x08000000 | RN(rn) | ls | mode | mask | c | wb);
 }
 
-BufferOffset Assembler::allocLiteralLoadEntry(size_t numInst,
-                                              unsigned numPoolEntries,
+BufferOffset Assembler::allocLiteralLoadEntry(unsigned numPoolEntries,
                                               PoolHintPun& php, uint8_t* data,
-                                              const LiteralDoc& doc,
-                                              bool loadToPC) {
+                                              const LiteralDoc& doc) {
   uint8_t* inst = (uint8_t*)&php.raw;
-
   MOZ_ASSERT(inst);
-  MOZ_ASSERT(numInst == 1);  // Or fix the disassembly
-
-  BufferOffset offs = m_buffer.allocEntry(numInst, numPoolEntries, inst, data);
+  BufferOffset offs =
+      m_buffer.allocEntry(/* numInst = */ 1, numPoolEntries, inst, data);
   propagateOOM(offs.assigned());
 #ifdef JS_DISASM_ARM
   Instruction* instruction = m_buffer.getInstOrNull(offs);
   if (instruction) {
-    spewLiteralLoad(php, loadToPC, instruction, offs, doc);
+    spewLiteralLoad(php, instruction, offs, doc);
   }
 #endif
   return offs;
@@ -1518,7 +1514,7 @@ BufferOffset Assembler::as_FImm64Pool(VFPRegister dest, double d, Condition c) {
   MOZ_ASSERT(dest.isDouble());
   PoolHintPun php;
   php.phd.init(0, c, dest);
-  return allocLiteralLoadEntry(1, 2, php, (uint8_t*)&d, LiteralDoc(d));
+  return allocLiteralLoadEntry(2, php, (uint8_t*)&d, LiteralDoc(d));
 }
 
 BufferOffset Assembler::as_FImm32Pool(VFPRegister dest, float f, Condition c) {
@@ -1528,7 +1524,7 @@ BufferOffset Assembler::as_FImm32Pool(VFPRegister dest, float f, Condition c) {
   MOZ_ASSERT(dest.isSingle());
   PoolHintPun php;
   php.phd.init(0, c, dest);
-  return allocLiteralLoadEntry(1, 1, php, (uint8_t*)&f, LiteralDoc(f));
+  return allocLiteralLoadEntry(1, php, (uint8_t*)&f, LiteralDoc(f));
 }
 
 // Pool callbacks stuff:
@@ -2691,9 +2687,8 @@ void Assembler::spewBranch(Instruction* i, BufferOffset offs,
   }
 }
 
-void Assembler::spewLiteralLoad(PoolHintPun& php, bool loadToPC,
-                                const Instruction* i, BufferOffset offs,
-                                const LiteralDoc& doc) {
+void Assembler::spewLiteralLoad(PoolHintPun php, const Instruction* i,
+                                BufferOffset offs, const LiteralDoc& doc) {
   if (spew_.isDisabled()) {
     return;
   }
@@ -2706,7 +2701,7 @@ void Assembler::spewLiteralLoad(PoolHintPun& php, bool loadToPC,
   // patched later.
 
   uint32_t inst;
-  PoolHintData& data = php.phd;
+  PoolHintData data = php.phd;
   MOZ_ASSERT(data.isValid());
   Assembler::as_vdtr_patch(IsLoad, data.getVFPReg(), VFPAddr(pc, VFPOffImm(0)),
                            data.getCond(), &inst);

@@ -1204,10 +1204,8 @@ class Assembler : public AssemblerShared {
 
  protected:
   // Shim around AssemblerBufferWithConstantPools::allocEntry.
-  BufferOffset allocLiteralLoadEntry(size_t numInst, unsigned numPoolEntries,
-                                     PoolHintPun& php, uint8_t* data,
-                                     const LiteralDoc& doc,
-                                     bool loadToPC = false);
+  BufferOffset allocLiteralLoadEntry(unsigned numPoolEntries, PoolHintPun& php,
+                                     uint8_t* data, const LiteralDoc& doc);
 
   Instruction* editSrc(BufferOffset bo) { return m_buffer.getInst(bo); }
 
@@ -1222,8 +1220,8 @@ class Assembler : public AssemblerShared {
   void finishDisassembler();
   void spew(Instruction* i, BufferOffset offs);
   void spewBranch(Instruction* i, BufferOffset offs, const LabelDoc& target);
-  void spewLiteralLoad(PoolHintPun& php, bool loadToPC, const Instruction* i,
-                       BufferOffset offs, const LiteralDoc& doc);
+  void spewLiteralLoad(PoolHintPun php, const Instruction* i, BufferOffset offs,
+                       const LiteralDoc& doc);
 #endif
 
  public:
