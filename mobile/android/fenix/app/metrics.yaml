@@ -6159,54 +6159,6 @@ sync_account:
     metadata:
       tags:
         - Accounts
-
-sync_settings_notice:
-  shown:
-    type: event
-    description: The per-device Sync notice was displayed in the account settings.
-    bugs:
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=2096398
-    data_reviews:
-      - https://phabricator.services.mozilla.com/D350240
-    data_sensitivity:
-      - interaction
-    notification_emails:
-      - android-probes@mozilla.com
-    expires: never
-    metadata:
-      tags:
-        - Sync
-  dismissed:
-    type: event
-    description: A user tapped the close button of the per-device Sync notice.
-    bugs:
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=2096398
-    data_reviews:
-      - https://phabricator.services.mozilla.com/D350240
-    data_sensitivity:
-      - interaction
-    notification_emails:
-      - android-probes@mozilla.com
-    expires: never
-    metadata:
-      tags:
-        - Sync
-  learn_more_clicked:
-    type: event
-    description: A user tapped "Learn more" in the per-device Sync notice.
-    bugs:
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=2096398
-    data_reviews:
-      - https://phabricator.services.mozilla.com/D350240
-    data_sensitivity:
-      - interaction
-    notification_emails:
-      - android-probes@mozilla.com
-    expires: never
-    metadata:
-      tags:
-        - Sync
-
 settings:
   sign_into_sync:
     type: counter

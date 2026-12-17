@@ -64,11 +64,7 @@ class SignOutFragment : AppCompatDialogFragment() {
         return if (useNewDialog) {
             content {
                 FirefoxTheme {
-                    SignOutDialog(
-                        onConfirmSignOut = ::signOut,
-                        onCancel = ::dismiss,
-                        isPerDeviceSyncCopyEnabled = requireComponents.settings.syncPerDeviceEnabled,
-                    )
+                    SignOutDialog(onConfirmSignOut = ::signOut, onCancel = ::dismiss)
                 }
             }
         } else {

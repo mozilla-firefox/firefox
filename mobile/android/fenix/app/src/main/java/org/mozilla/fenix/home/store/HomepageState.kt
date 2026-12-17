@@ -75,7 +75,6 @@ internal sealed class HomepageState {
      * @property isSearchInProgress Whether search is currently active on the homepage.
      * @property bottomPadding Amount of padding to display at the bottom of the homepage.
      * @property sportsWidgetState State of the sports widget on the homepage.
-     * @property isPerDeviceSyncCopyEnabled Whether the synced tab card uses the per-device Sync copy for its button.
      */
     internal data class Normal(
         val shouldShowPrivacyNoticeBanner: Boolean,
@@ -95,7 +94,6 @@ internal sealed class HomepageState {
         override val isSearchInProgress: Boolean,
         val bottomPadding: Int,
         val sportsWidgetState: SportsWidgetState = SportsWidgetState(),
-        val isPerDeviceSyncCopyEnabled: Boolean = false,
     ) : HomepageState()
 
     val browsingMode: BrowsingMode
@@ -208,7 +206,6 @@ internal sealed class HomepageState {
                             BOTTOM_PADDING_BOTTOM_TOOLBAR
                         },
                     sportsWidgetState = sportsWidgetState,
-                    isPerDeviceSyncCopyEnabled = settings.syncPerDeviceEnabled,
                 )
             }
     }

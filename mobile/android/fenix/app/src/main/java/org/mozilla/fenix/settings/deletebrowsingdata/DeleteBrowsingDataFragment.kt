@@ -155,11 +155,11 @@ class DeleteBrowsingDataFragment : Fragment(R.layout.fragment_delete_browsing_da
             MaterialAlertDialogBuilder(requireContext())
                 .apply {
                     setMessage(
-                        if (requireComponents.settings.syncPerDeviceEnabled) {
-                            getString(R.string.delete_browsing_data_prompt_message_4)
-                        } else {
-                            getString(R.string.delete_browsing_data_prompt_message_3, getString(R.string.app_name))
-                        }
+                        requireContext()
+                            .getString(
+                                R.string.delete_browsing_data_prompt_message_3,
+                                requireContext().getString(R.string.app_name),
+                            )
                     )
 
                     setNegativeButton(R.string.delete_browsing_data_prompt_cancel) { it: DialogInterface, _ ->

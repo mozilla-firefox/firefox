@@ -18,18 +18,14 @@ import androidx.preference.EditTextPreference
 import androidx.preference.Preference
 import androidx.preference.PreferenceCategory
 import androidx.preference.SwitchPreferenceCompat
-import io.mockk.Runs
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
-import io.mockk.just
 import io.mockk.mockk
 import io.mockk.spyk
 import io.mockk.verify
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
-import kotlin.test.assertNotNull
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -50,15 +46,11 @@ import mozilla.components.service.fxa.sync.SyncStatusObserver
 import mozilla.components.support.test.robolectric.testContext
 import org.junit.After
 import org.junit.Before
-import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.mozilla.fenix.GleanMetrics.SyncSettingsNotice
 import org.mozilla.fenix.R
 import org.mozilla.fenix.components.appstate.AppState
 import org.mozilla.fenix.ext.components
-import org.mozilla.fenix.helpers.FenixGleanTestRule
-import org.mozilla.fenix.utils.Settings
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.util.ReflectionHelpers
@@ -67,14 +59,10 @@ import org.robolectric.util.ReflectionHelpers
 @SuppressLint("NoDispatchersSetMainInTests") // Lifecycle scopes use Dispatchers.Main.
 @RunWith(RobolectricTestRunner::class)
 class AccountSettingsFragmentTest {
-
-    @get:Rule val gleanTestRule = FenixGleanTestRule(testContext)
-
     private val dispatcher = StandardTestDispatcher()
     private lateinit var fragment: AccountSettingsFragment
     private lateinit var lifecycle: LifecycleRegistry
     private lateinit var preferences: Map<String, Preference>
-    private lateinit var settings: Settings
 
     @Before
     fun setUp() {
@@ -85,8 +73,6 @@ class AccountSettingsFragmentTest {
         lifecycle.currentState = Lifecycle.State.RESUMED
         every { testContext.components.settings.accountSettingsNewUi } returns true
         every { testContext.components.backgroundServices.accountManager.accountNeedsReauth() } returns true
-
-        settings = testContext.components.settings
 
         preferences = buildMap {
             put(testContext.getString(R.string.pref_key_sync_now), Preference(testContext))
@@ -100,10 +86,6 @@ class AccountSettingsFragmentTest {
             AccountSettingsFragment.SyncEngineUiData.entries.forEach {
                 put(testContext.getString(it.prefId), SwitchPreferenceCompat(testContext))
             }
-            put(
-                testContext.getString(R.string.pref_key_per_device_sync_notice),
-                PerDeviceSyncNoticePreference(testContext),
-            )
         }
         fragment = spyk()
         every { fragment.context } returns testContext
@@ -337,181 +319,4 @@ class AccountSettingsFragmentTest {
             assertFalse(deviceSync.isEnabled)
             assertFalse((deviceSync as SwitchPreferenceCompat).isChecked)
         }
-
-    @Test
-    fun `GIVEN per-device Sync is enabled WHEN preferences are created THEN the sync category has the per-device title`() {
-        every { testContext.components.settings.syncPerDeviceEnabled } returns true
-
-        val fragment = createFragmentWithPreferences()
-        val category = fragment.syncCategory()
-
-        assertNotNull(category)
-        assertEquals(testContext.getString(R.string.preferences_category_sync_2), category.title)
-    }
-
-    @Test
-    fun `GIVEN per-device Sync is disabled WHEN preferences are created THEN the sync category has the old title`() {
-        every { testContext.components.settings.syncPerDeviceEnabled } returns false
-
-        val fragment = createFragmentWithPreferences()
-        val category = fragment.syncCategory()
-
-        assertNotNull(category)
-        assertEquals(testContext.getString(R.string.preferences_category_sync), category.title)
-    }
-
-    @Test
-    fun `GIVEN per-device-notice-enabled is true and the notice has not been dismissed WHEN setting up the notice THEN it is visible`() {
-        every { settings.syncPerDeviceEnabled } returns true
-        every { settings.perDeviceSyncNoticeEnabled } returns true
-        every { settings.shouldShowPerDeviceSyncNotice } returns true
-        val notice = perDeviceSyncNotice()
-        notice.isVisible = false
-
-        fragment.setUpPerDeviceSyncNotice()
-
-        assertTrue(notice.isVisible)
-    }
-
-    @Test
-    fun `GIVEN per-device-notice-enabled is false and the notice has not been dismissed WHEN setting up the notice THEN it is hidden`() {
-        every { settings.syncPerDeviceEnabled } returns true
-        every { settings.perDeviceSyncNoticeEnabled } returns false
-        every { settings.shouldShowPerDeviceSyncNotice } returns true
-        val notice = perDeviceSyncNotice()
-
-        fragment.setUpPerDeviceSyncNotice()
-
-        assertFalse(notice.isVisible)
-    }
-
-    @Test
-    fun `GIVEN per-device-notice-enabled is true and the notice has been dismissed WHEN setting up the notice THEN it is hidden`() {
-        every { settings.syncPerDeviceEnabled } returns true
-        every { settings.perDeviceSyncNoticeEnabled } returns true
-        every { settings.shouldShowPerDeviceSyncNotice } returns false
-        val notice = perDeviceSyncNotice()
-
-        fragment.setUpPerDeviceSyncNotice()
-
-        assertFalse(notice.isVisible)
-    }
-
-    @Test
-    fun `GIVEN a per-device sync notice WHEN it is dismissed THEN it is hidden and shouldShowPerDeviceSyncNotice is updated`() {
-        every { settings.syncPerDeviceEnabled } returns true
-        every { settings.perDeviceSyncNoticeEnabled } returns true
-        every { settings.shouldShowPerDeviceSyncNotice } returns true
-        val notice = perDeviceSyncNotice()
-        fragment.setUpPerDeviceSyncNotice()
-
-        notice.onDismiss?.invoke()
-
-        verify { settings.shouldShowPerDeviceSyncNotice = false }
-        assertFalse(notice.isVisible)
-    }
-
-    @Test
-    fun `GIVEN a per-device sync notice WHEN learn more is clicked THEN the notice is not hidden`() {
-        every { settings.syncPerDeviceEnabled } returns true
-        every { settings.perDeviceSyncNoticeEnabled } returns true
-        every { settings.shouldShowPerDeviceSyncNotice } returns true
-        every { fragment.openPerDeviceSyncSumoTopic() } just Runs
-        val notice = perDeviceSyncNotice()
-        fragment.setUpPerDeviceSyncNotice()
-
-        notice.onLearnMoreClick?.invoke()
-
-        verify(exactly = 0) { settings.shouldShowPerDeviceSyncNotice = false }
-        assertTrue(notice.isVisible)
-    }
-
-    @Test
-    fun `GIVEN per-device sync is disabled and the notice flag is true WHEN setting up the notice THEN it is hidden`() {
-        every { settings.syncPerDeviceEnabled } returns false
-        every { settings.perDeviceSyncNoticeEnabled } returns true
-        every { settings.shouldShowPerDeviceSyncNotice } returns true
-        val notice = perDeviceSyncNotice()
-        notice.isVisible = true
-
-        fragment.setUpPerDeviceSyncNotice()
-
-        assertFalse(notice.isVisible)
-    }
-
-    @Test
-    fun `GIVEN a per-device sync notice WHEN setting it up THEN shown is not recorded until it is actually displayed`() {
-        every { settings.perDeviceSyncNoticeEnabled } returns true
-        every { settings.shouldShowPerDeviceSyncNotice } returns true
-
-        fragment.setUpPerDeviceSyncNotice()
-
-        assertNull(SyncSettingsNotice.shown.testGetValue())
-    }
-
-    @Test
-    fun `GIVEN a per-device sync notice WHEN it is displayed THEN shown is recorded`() {
-        every { settings.perDeviceSyncNoticeEnabled } returns true
-        every { settings.shouldShowPerDeviceSyncNotice } returns true
-        val notice = perDeviceSyncNotice()
-        fragment.setUpPerDeviceSyncNotice()
-
-        notice.onShown?.invoke()
-
-        assertEquals(1, SyncSettingsNotice.shown.testGetValue()?.size)
-    }
-
-    @Test
-    fun `GIVEN a per-device sync notice WHEN it is dismissed THEN dismissed is recorded`() {
-        every { settings.perDeviceSyncNoticeEnabled } returns true
-        every { settings.shouldShowPerDeviceSyncNotice } returns true
-        val notice = perDeviceSyncNotice()
-        fragment.setUpPerDeviceSyncNotice()
-
-        notice.onDismiss?.invoke()
-
-        assertEquals(1, SyncSettingsNotice.dismissed.testGetValue()?.size)
-        assertNull(SyncSettingsNotice.learnMoreClicked.testGetValue())
-    }
-
-    @Test
-    fun `GIVEN a per-device sync notice WHEN learn more is clicked THEN learnMoreClicked is recorded`() {
-        every { settings.perDeviceSyncNoticeEnabled } returns true
-        every { settings.shouldShowPerDeviceSyncNotice } returns true
-        every { fragment.openPerDeviceSyncSumoTopic() } just Runs
-        val notice = perDeviceSyncNotice()
-        fragment.setUpPerDeviceSyncNotice()
-
-        notice.onLearnMoreClick?.invoke()
-
-        assertEquals(1, SyncSettingsNotice.learnMoreClicked.testGetValue()?.size)
-        assertNull(SyncSettingsNotice.dismissed.testGetValue())
-    }
-
-    private fun perDeviceSyncNotice() =
-        preferences.getValue(testContext.getString(R.string.pref_key_per_device_sync_notice))
-            as PerDeviceSyncNoticePreference
-
-    private fun createFragmentWithPreferences(): AccountSettingsFragment {
-        val components = testContext.components
-        every { components.settings.syncDecouplingEnabled } returns true
-        every { components.backgroundServices.accountManager.accountNeedsReauth() } returns false
-        val account = mockk<OAuthAccount>()
-        every { account.hasScope(SCOPE_SYNC) } returns true
-        every { components.backgroundServices.accountManager.authenticatedAccount() } returns account
-        every { components.backgroundServices.accountManager.syncConnectionState } returns
-            MutableStateFlow(SyncConnectionState.Connected)
-        every { components.backgroundServices.syncStore.state } returns SyncState()
-
-        val settingsFragment = AccountSettingsFragment()
-        val controller = Robolectric.buildActivity(FragmentActivity::class.java)
-        controller.get().setTheme(R.style.NormalTheme)
-        val activity = controller.create().get()
-        activity.supportFragmentManager.beginTransaction().add(settingsFragment, null).commitNow()
-
-        return settingsFragment
-    }
-
-    private fun AccountSettingsFragment.syncCategory() =
-        findPreference<PreferenceCategory>(testContext.getString(R.string.preferences_sync_category))
 }

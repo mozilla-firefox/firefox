@@ -103,7 +103,6 @@ fun CreditCardEditorScreen(store: CreditCardEditorStore) {
     ) {
         if (state.showDeleteDialog) {
             DeleteCreditCardDialog(
-                isPerDeviceSyncCopyEnabled = state.isPerDeviceSyncCopyEnabled,
                 onCancel = {
                     store.dispatch(DeleteDialogAction.Cancel)
                 },

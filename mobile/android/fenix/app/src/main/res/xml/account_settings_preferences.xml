@@ -63,10 +63,6 @@
         android:summary="@string/preferences_sync_category_summary"
         android:title="@string/preferences_category_sync">
 
-        <org.mozilla.fenix.settings.account.PerDeviceSyncNoticePreference
-            android:key="@string/pref_key_per_device_sync_notice"
-            app:selectable="false" />
-
         <org.mozilla.fenix.settings.account.AccountSettingsSwitchPreference
             android:defaultValue="true"
             android:key="@string/pref_key_sync_bookmarks"

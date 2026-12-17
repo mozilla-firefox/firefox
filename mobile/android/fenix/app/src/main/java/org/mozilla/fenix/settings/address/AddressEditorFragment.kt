@@ -45,7 +45,6 @@ class AddressEditorFragment : SecureFragment(), SystemInsetsPaddedFragment {
                 AddressState.initial(
                     region = requireComponents.core.store.state.search.region,
                     address = args.address,
-                    isPerDeviceSyncCopyEnabled = requireComponents.settings.syncPerDeviceEnabled,
                 )
             ) {
                 val storage = requireComponents.core.autofillStorage

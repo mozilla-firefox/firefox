@@ -711,30 +711,6 @@ class CreditCardEditorStoreTest {
             assertNull(CreditCards.settingsCvvValueChanged.testGetValue())
         }
 
-    @Test
-    fun `GIVEN the per-device Sync copy is enabled WHEN initializing with a card THEN the flag is kept`() =
-        runTest(testDispatcher) {
-            val store =
-                makeStore(state = CreditCardEditorState.Default.copy(isPerDeviceSyncCopyEnabled = true), scope = this)
-
-            store.dispatch(CreditCardEditorAction.Initialization.InitStarted(creditCard = creditCardWithCvv()))
-            testDispatcher.scheduler.advanceUntilIdle()
-
-            assertTrue(store.state.isPerDeviceSyncCopyEnabled)
-        }
-
-    @Test
-    fun `GIVEN the per-device Sync copy is enabled WHEN initializing without a card THEN the flag is kept`() =
-        runTest(testDispatcher) {
-            val store =
-                makeStore(state = CreditCardEditorState.Default.copy(isPerDeviceSyncCopyEnabled = true), scope = this)
-
-            store.dispatch(CreditCardEditorAction.Initialization.InitStarted(creditCard = null))
-            testDispatcher.scheduler.advanceUntilIdle()
-
-            assertTrue(store.state.isPerDeviceSyncCopyEnabled)
-        }
-
     private fun editState(storedSecurityCode: String) =
         createState(
             guid = "1234",

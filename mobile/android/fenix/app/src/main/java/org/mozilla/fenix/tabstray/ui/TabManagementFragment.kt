@@ -670,7 +670,6 @@ class TabManagementFragment : Fragment() {
                             restoredState.config.copy(
                                 displayTabsInGrid = settings.gridTabView,
                                 homepageAsNewTabEnabled = settings.enableHomepageAsNewTab,
-                                isPerDeviceSyncCopyEnabled = settings.syncPerDeviceEnabled,
                             )
                     ) ?: createInitialState(args, settings),
                 middlewares =
@@ -735,7 +734,6 @@ class TabManagementFragment : Fragment() {
                 sync = TabsTrayState.SyncState(isSignedIn = settings.signedInFxaAccount),
                 config =
                     TabsTrayState.TabsTrayConfig(
-                        isPerDeviceSyncCopyEnabled = settings.syncPerDeviceEnabled,
                         tabGroupsDragAndDropEnabled = settings.tabGroupsDragAndDropEnabled,
                         tabGroupsLiveReorderEnabled = settings.tabGroupsLiveReorderEnabled,
                         tabGroupsOnboardingEnabled = settings.tabGroupsOnboardingEnabled,

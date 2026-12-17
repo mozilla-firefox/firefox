@@ -22,15 +22,12 @@ import org.mozilla.fenix.theme.FirefoxTheme
  * Composable for the delete credit card dialog.
  *
  * @param modifier The [Modifier] to be applied to the dialog.
- * @param isPerDeviceSyncCopyEnabled Whether the message explains that deleting a card also removes it from all synced
- *   devices.
  * @param onCancel The callback to be invoked when the cancel button is clicked.
  * @param onConfirm The callback to be invoked when the confirm button is clicked.
  */
 @Composable
 internal fun DeleteCreditCardDialog(
     modifier: Modifier = Modifier,
-    isPerDeviceSyncCopyEnabled: Boolean = false,
     onCancel: () -> Unit = {},
     onConfirm: () -> Unit = {},
 ) {
@@ -38,15 +35,7 @@ internal fun DeleteCreditCardDialog(
         modifier = modifier,
         text = {
             Text(
-                text =
-                    if (isPerDeviceSyncCopyEnabled) {
-                        stringResource(
-                            R.string.credit_cards_delete_dialog_confirmation_3,
-                            stringResource(R.string.app_name),
-                        )
-                    } else {
-                        stringResource(R.string.credit_cards_delete_dialog_confirmation_2)
-                    },
+                text = stringResource(R.string.credit_cards_delete_dialog_confirmation_2),
                 style = FirefoxTheme.typography.body2,
             )
         },
