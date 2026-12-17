@@ -249,7 +249,8 @@ class FasterMakeBackend(MakeBackend, PartialBackend):
             unified_manifest.write(fileobj=fh)
 
         for obj in self._generated_files:
-            for stmt in self._format_statements_for_generated_file(obj, "default"):
+            tier = None if obj.required_during_compile else "default"
+            for stmt in self._format_statements_for_generated_file(obj, tier):
                 mk.add_statement(stmt)
         mk.add_statement("-include $(wildcard $(EXTRA_MDDEPEND_FILES))")
 

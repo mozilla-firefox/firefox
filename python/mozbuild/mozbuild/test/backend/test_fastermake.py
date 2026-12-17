@@ -113,6 +113,19 @@ class TestFasterMakeBackend(BackendTester):
         )
         self.assertEqual(lines[-1], "-include $(wildcard $(EXTRA_MDDEPEND_FILES))")
 
+    def test_generated_files_default_target(self):
+        env = self._consume("generated-files", FasterMakeBackend)
+
+        with open(mozpath.join(env.topobjdir, "faster", "Makefile")) as fh:
+            lines = [l.rstrip() for l in fh]
+        self.assertEqual(
+            [l for l in lines if l.startswith("default:")],
+            [
+                "default:",
+                "default: $(TOPOBJDIR)/$(MDDEPDIR)/foo.h.stub",
+            ],
+        )
+
 
 if __name__ == "__main__":
     main()
