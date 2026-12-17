@@ -274,7 +274,7 @@ export var GeckoViewUtils = {
    * @return promise
    */
   waitForPanZoomState(aWindow) {
-    return new Promise((resolve, reject) => {
+    return new Promise(resolve => {
       if (
         !aWindow?.windowUtils.asyncPanZoomEnabled ||
         !Services.prefs.getBoolPref("apz.zoom-to-focused-input.enabled")
@@ -308,9 +308,9 @@ export var GeckoViewUtils = {
       // So after up to 500ms, APZ event is sent. So we need to wait for more
       // 500ms.
       timerId = lazy.setTimeout(() => {
-        // PanZoom state isn't changed. zoomToFocusedInput will return error.
+        // PanZoom state did not change in time, so stop waiting.
         Services.obs.removeObserver(panZoomState, "PanZoom:StateChange");
-        reject();
+        resolve();
       }, 600);
     });
   },
