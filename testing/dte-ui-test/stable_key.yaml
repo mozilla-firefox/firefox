@@ -413,6 +413,18 @@ pdf_viewer:
       - tree-stable
       - smoke
     tier: 2
+  test_pdf_modify_text_number_data:
+    result: pass
+    splits:
+      - tree-stable
+      - functional2
+    tier: 2
+  test_pdf_prefilled_input_data:
+    result: pass
+    splits:
+      - tree-stable
+      - functional2
+    tier: 2
 preferences:
   test_add_search_engine_option:
     result: pass

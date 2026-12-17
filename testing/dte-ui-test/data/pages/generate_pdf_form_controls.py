@@ -85,6 +85,25 @@ def generate(output: Path):
         forceBorder=True,
     )
 
+    pdf.drawString(54, height - 400, "Text input")
+    form.textfield(
+        name="First Name Given Name",
+        tooltip="First name",
+        value="",
+        x=54,
+        y=height - 440,
+        width=240,
+        height=28,
+        fontName="Helvetica",
+        fontSize=12,
+        maxlen=0,  # ReportLab omits /MaxLen for an unbounded field.
+        borderColor=colors.black,
+        fillColor=colors.white,
+        textColor=colors.black,
+        fieldFlags="doNotScroll",
+        forceBorder=True,
+    )
+
     pdf.setFont("Helvetica", 9)
     pdf.drawString(54, 64, "Original synthetic fixture - CC0 1.0")
     pdf.drawString(
