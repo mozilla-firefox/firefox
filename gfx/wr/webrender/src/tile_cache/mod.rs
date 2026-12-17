@@ -2471,10 +2471,17 @@ impl TileCacheInstance {
                         self.yuv_images_remaining -= 1;
                     }
 
-                    let promotion_attempts =
-                        [CompositorSurfaceKind::Overlay, CompositorSurfaceKind::Underlay];
+                    let has_snapshot_plane = prim_data.kind.yuv_key.iter()
+                        .any(|&key| resource_cache.is_snapshot_image(key));
 
-                    for kind in promotion_attempts {
+                    let promotion_attempts: &[CompositorSurfaceKind] = if has_snapshot_plane {
+                        promotion_result = Err(YuvImageSnapshotPlane);
+                        &[]
+                    } else {
+                        &[CompositorSurfaceKind::Overlay, CompositorSurfaceKind::Underlay]
+                    };
+
+                    for &kind in promotion_attempts {
                         // Since this might be an attempt after an earlier error, clear the flag
                         // so that we are allowed to report another error.
                         promotion_result = self.can_promote_to_surface(
@@ -3298,6 +3305,7 @@ impl SubSlice {
 #[derive(Clone, Copy, Debug)]
 enum SurfacePromotionFailure {
     ImageWaitingOnYuvImage,
+    YuvImageSnapshotPlane,
     NotPremultipliedAlpha,
     OverlaySurfaceLimit,
     OverlayNeedsMask,
@@ -3318,6 +3326,7 @@ impl Display for SurfacePromotionFailure {
             "{}",
             match *self {
                 SurfacePromotionFailure::ImageWaitingOnYuvImage => "Image prim waiting for all YuvImage prims to be considered for promotion",
+                SurfacePromotionFailure::YuvImageSnapshotPlane => "YuvImage has a snapshot plane",
                 SurfacePromotionFailure::NotPremultipliedAlpha => "does not use premultiplied alpha",
                 SurfacePromotionFailure::OverlaySurfaceLimit => "hit the overlay surface limit",
                 SurfacePromotionFailure::OverlayNeedsMask => "overlay not allowed for prim with mask",

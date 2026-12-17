@@ -1253,6 +1253,13 @@ impl ClipNodeInfo {
                 tile: None,
             };
 
+            // Image masks do not track the render task that produces a
+            // snapshot, so they can't use one.
+            if resource_cache.is_snapshot_image(image) {
+                warn!("Clip mask with snapshot image key {:?}", request.key);
+                return None;
+            }
+
             if let Some(props) = resource_cache.get_image_properties(image) {
                 // Image masks only support sources that are sampled as regular
                 // 2D textures.

@@ -952,6 +952,13 @@ impl YuvImageData {
 
         let channel_num = self.format.get_plane_num();
         debug_assert!(channel_num <= 3);
+
+        // YUV planes do not track the render task that produces a snapshot,
+        // so they can't use one. Leaving src_yuv empty skips the primitive.
+        if self.yuv_key[.. channel_num].iter().any(|&key| frame_state.resource_cache.is_snapshot_image(key)) {
+            return;
+        }
+
         for channel in 0 .. channel_num {
             let request = ImageRequest {
                 key: self.yuv_key[channel],
