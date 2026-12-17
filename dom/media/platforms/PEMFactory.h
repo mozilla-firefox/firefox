@@ -51,6 +51,13 @@ class PEMFactory final {
       CodecType aCodec, const media::MediaCodecsSupported& aSupported,
       RemoteMediaIn aLocation);
 
+  // For GTests. While alive, every PEMFactory constructed uses only aPEM.
+  class MOZ_RAII AutoForcePEM {
+   public:
+    explicit AutoForcePEM(PlatformEncoderModule* aPEM) { ForcePEM(aPEM); }
+    ~AutoForcePEM() { ForcePEM(nullptr); }
+  };
+
  private:
   void InitGpuPEMs();
   void InitRddPEMs();
@@ -73,6 +80,8 @@ class PEMFactory final {
   nsTArray<RefPtr<PlatformEncoderModule>> mCurrentPEMs;
 
   static StaticMutex sSupportedMutex;
+
+  static void ForcePEM(PlatformEncoderModule* aPEM);
 };
 
 }  // namespace mozilla
