@@ -13,6 +13,7 @@
 #include "WebrtcGmpVideoCodec.h"
 #include "common_video/include/bitrate_adjuster.h"
 #include "modules/video_coding/include/video_codec_interface.h"
+#include "mozilla/Atomics.h"
 
 namespace mozilla {
 
@@ -28,7 +29,8 @@ class WebrtcMediaDataEncoder : public RefCountedWebrtcVideoEncoder {
   static media::EncodeSupportSet SupportsCodec(
       const webrtc::VideoCodecType aCodecType);
 
-  explicit WebrtcMediaDataEncoder(const webrtc::SdpVideoFormat& aFormat);
+  WebrtcMediaDataEncoder(const webrtc::SdpVideoFormat& aFormat,
+                         HardwarePreference aHardwarePreference);
 
   int32_t InitEncode(const webrtc::VideoCodec* aCodecSettings,
                      const webrtc::VideoEncoder::Settings& aSettings) override;
@@ -61,7 +63,12 @@ class WebrtcMediaDataEncoder : public RefCountedWebrtcVideoEncoder {
   const RefPtr<TaskQueue> mTaskQueue;
   const RefPtr<PEMFactory> mFactory;
   const Maybe<uint32_t> mMaxPixelsPerFrame;
+  const HardwarePreference mHardwarePreference;
   RefPtr<MediaDataEncoder> mEncoder;
+  // Whether mEncoder is hardware accelerated. Snapshotted when it has been
+  // initialized, so GetEncoderInfo() can read it from the libwebrtc encoder
+  // queue without touching mEncoder.
+  Atomic<bool> mIsHardwareAccelerated{false};
 
   Mutex mCallbackMutex;
   webrtc::EncodedImageCallback* mCallback MOZ_GUARDED_BY(mCallbackMutex) =
