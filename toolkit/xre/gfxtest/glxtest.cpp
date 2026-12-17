@@ -344,23 +344,46 @@ static bool get_render_name(const char* name) {
   return result;
 }
 
+// True if the space-separated extension list has aName as a whole entry.
+// strstr() alone isn't enough: EGL_EXT_image_dma_buf_import is a prefix of
+// EGL_EXT_image_dma_buf_import_modifiers.
+static bool has_egl_extension(const char* aExtensions, const char* aName) {
+  const size_t len = strlen(aName);
+  for (const char* p = aExtensions; (p = strstr(p, aName)); p += len) {
+    if ((p == aExtensions || p[-1] == ' ') && (p[len] == ' ' || !p[len])) {
+      return true;
+    }
+  }
+  return false;
+}
+
+// DMABuf surface export (DMABufSurfaceRGBA::CreateExport) needs the same
+// extensions DMABufSurface::UseDmaBufExportExtension() checks at runtime.
+// Non-Mesa EGL implementations may lack them.
+static void query_egl_dmabuf_export(const char* aExtensions) {
+  if (!aExtensions) {
+    return;
+  }
+  bool hasExport =
+      has_egl_extension(aExtensions, "EGL_EXT_image_dma_buf_import") &&
+      has_egl_extension(aExtensions,
+                        "EGL_EXT_image_dma_buf_import_modifiers") &&
+      has_egl_extension(aExtensions, "EGL_MESA_image_dma_buf_export");
+  record_value("DMABUF_EXPORT\n%s\n", hasExport ? "TRUE" : "FALSE");
+}
+
 static void query_egl_dmabuf_modifiers(EGLDisplay dpy,
-                                       PFNEGLGETPROCADDRESS eglGetProcAddress) {
-  typedef const char* (*PFNEGLQUERYSTRINGPROC)(EGLDisplay dpy, EGLint name);
+                                       PFNEGLGETPROCADDRESS eglGetProcAddress,
+                                       const char* aExtensions) {
   typedef EGLBoolean (*PFNEGLQUERYDMABUFMODIFIERSEXTPROC)(
       EGLDisplay dpy, EGLint format, EGLint max_modifiers, uint64_t* modifiers,
       EGLBoolean* external_only, EGLint* num_modifiers);
 
   PFNEGLQUERYDMABUFMODIFIERSEXTPROC eglQueryDmaBufModifiersEXT =
       [&]() -> PFNEGLQUERYDMABUFMODIFIERSEXTPROC {
-    PFNEGLQUERYSTRINGPROC eglQueryString =
-        cast<PFNEGLQUERYSTRINGPROC>(eglGetProcAddress("eglQueryString"));
-    if (!eglQueryString) {
-      return nullptr;
-    }
-    const char* extensions = eglQueryString(dpy, EGL_EXTENSIONS);
-    if (!extensions ||
-        !strstr(extensions, "EGL_EXT_image_dma_buf_import_modifiers")) {
+    if (!aExtensions ||
+        !has_egl_extension(aExtensions,
+                           "EGL_EXT_image_dma_buf_import_modifiers")) {
       return nullptr;
     }
     return cast<PFNEGLQUERYDMABUFMODIFIERSEXTPROC>(
@@ -673,8 +696,16 @@ static bool get_egl_status(EGLNativeDisplayType native_dpy,
 
   bool ret = get_egl_gl_status(dpy, eglGetProcAddress);
 
+  typedef const char* (*PFNEGLQUERYSTRINGPROC)(EGLDisplay dpy, EGLint name);
+  PFNEGLQUERYSTRINGPROC eglQueryString =
+      cast<PFNEGLQUERYSTRINGPROC>(eglGetProcAddress("eglQueryString"));
+  const char* extensions =
+      eglQueryString ? eglQueryString(dpy, EGL_EXTENSIONS) : nullptr;
+
+  query_egl_dmabuf_export(extensions);
+
   if (aLoadModifiers) {
-    query_egl_dmabuf_modifiers(dpy, eglGetProcAddress);
+    query_egl_dmabuf_modifiers(dpy, eglGetProcAddress, extensions);
   }
 
   log("GLX_TEST: get_egl_status finished with return: %d\n", ret);

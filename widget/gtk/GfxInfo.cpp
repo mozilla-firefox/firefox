@@ -286,6 +286,7 @@ void GfxInfo::GetData() {
   nsCString dmabufModifiersNV12;
   nsCString dmabufModifiersP010;
   nsCString dmabufModifiersYUV420;
+  nsCString dmabufExport;
 
   nsCString* stringToFill = nullptr;
   bool logString = false;
@@ -338,6 +339,8 @@ void GfxInfo::GetData() {
       stringToFill = &dmabufModifiersP010;
     } else if (!strcmp(line, "DMABUF_MODIFIERS_YUV420")) {
       stringToFill = &dmabufModifiersYUV420;
+    } else if (!strcmp(line, "DMABUF_EXPORT")) {
+      stringToFill = &dmabufExport;
     } else if (!strcmp(line, "WARNING")) {
       logString = true;
     } else if (!strcmp(line, "ERROR")) {
@@ -417,6 +420,7 @@ void GfxInfo::GetData() {
   }
 
   mDrmRenderDevice = std::move(drmRenderDevice);
+  mHasDMABufExport = !dmabufExport.EqualsLiteral("FALSE");
 
   // Mesa always exposes itself in the GL_VERSION string, but not always the
   // GL_VENDOR string.
@@ -1486,6 +1490,17 @@ nsresult GfxInfo::GetFeatureStatusImpl(
     } else {
       *aStatus = nsIGfxInfo::FEATURE_STATUS_OK;
     }
+    return NS_OK;
+  }
+
+  // DMABuf surface export needs EGL_MESA_image_dma_buf_export and the dmabuf
+  // import extensions (see DMABufSurface::UseDmaBufExportExtension()).
+  // Without them, DMABuf surfaces have to be allocated by GBM (as on Mesa,
+  // where export is blocklisted).
+  if (aFeature == nsIGfxInfo::FEATURE_DMABUF_SURFACE_EXPORT &&
+      !mHasDMABufExport) {
+    *aStatus = nsIGfxInfo::FEATURE_BLOCKED_DEVICE;
+    aFailureId = "FEATURE_FAILURE_NO_DMABUF_EXPORT";
     return NS_OK;
   }
 

@@ -120,6 +120,8 @@ class GfxInfo final : public GfxInfoBase {
   bool mIsXWayland;
   bool mHasMultipleGPUs;
   bool mGlxTestError;
+  // EGL has the extensions for DMABuf export (true if glxtest didn't say).
+  bool mHasDMABufExport = true;
   mozilla::Maybe<bool> mIsVAAPISupported;
   int mVAAPISupportedCodecs = 0;
   mozilla::Maybe<bool> mIsV4L2Supported;
