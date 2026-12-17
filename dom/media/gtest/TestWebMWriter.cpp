@@ -79,8 +79,9 @@ class TestWebMWriter : public WebMWriter {
                                       : static_cast<uint64_t>(PR_USEC_PER_SEC);
     nsTArray<RefPtr<EncodedFrame>> encodedData;
     auto frameData = MakeRefPtr<EncodedFrame::FrameData>();
-    // Create dummy frame data.
-    frameData->SetLength(FIXED_FRAMESIZE);
+    // Create dummy frame data. Zero it: tests scan the output for element IDs,
+    // which uninitialized bytes could contain.
+    frameData->InsertElementsAt(0, FIXED_FRAMESIZE, uint8_t(0));
     encodedData.AppendElement(MakeRefPtr<EncodedFrame>(
         aTime, aDuration.ToTicksAtRate(durationBase), durationBase, aFrameType,
         std::move(frameData)));
