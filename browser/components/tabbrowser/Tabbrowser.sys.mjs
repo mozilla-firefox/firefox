@@ -2756,6 +2756,26 @@ export class Tabbrowser {
     }
   }
 
+  /**
+   * Prepares focus for a tab switch, just before the switch shows the target
+   * tab. Remembers whether the address bar and the previous tab's find bar had
+   * focus, so that `_adjustFocusAfterTabSwitch` can restore it when the user
+   * comes back to the previous tab. Moves focus to the target tab if it was on
+   * the previous tab. In a multiprocess window, it otherwise clears focus, so
+   * that `_adjustFocusAfterTabSwitch` can tell whether something took focus
+   * during the switch. Focus stays where it is if it's on the target tab or
+   * its browser, or on the address bar when that had focus in the target tab
+   * too. Does nothing in preview mode.
+   *
+   * With async tab switching, it also records the target browser's
+   * `urlbarOverrideValue`, so that `_adjustFocusAfterTabSwitch` won't select
+   * the address bar's text if the user types there during the switch.
+   *
+   * @param {MozTabbrowserTab} oldTab
+   *   The previous tab.
+   * @param {MozTabbrowserTab} newTab
+   *   The target tab.
+   */
   _adjustFocusBeforeTabSwitch(oldTab, newTab) {
     if (this.#previewMode) {
       return;
@@ -2826,6 +2846,20 @@ export class Tabbrowser {
     return this.#pendingUrlbarFocus.get(browser) ?? null;
   }
 
+  /**
+   * Restores focus for the tab that was just switched to, to the first of
+   * these that applies: the tab's dialog, the address bar or the find bar if
+   * it had focus when the user last left the tab, or else the content area.
+   * While a page is in DOM fullscreen, the address bar waits for that to end
+   * before it gets focus. Otherwise, in full screen mode the address bar gets
+   * focus only for an empty tab. Leaves focus alone when it is on
+   * that tab, e.g. after the user switched tabs with the keyboard in the
+   * tab strip. In a multiprocess window, it doesn't focus the content area if
+   * something else took focus during the switch.
+   *
+   * @param {MozTabbrowserTab} newTab
+   *   The tab that was switched to.
+   */
   _adjustFocusAfterTabSwitch(newTab) {
     // Don't steal focus from the tab bar.
     if (this.document.activeElement == newTab) {
@@ -4860,6 +4894,15 @@ export class Tabbrowser {
     return t;
   }
 
+  /**
+   * Converts a position among the tab strip's `dragAndDropElements` into an
+   * index into `tabs`. A tab group label or a split view maps to its first
+   * tab, a position past the end to `tabs.length`, and a negative position
+   * to -1.
+   *
+   * @param {number} elementIndex
+   * @returns {number}
+   */
   #elementIndexToTabIndex(elementIndex) {
     if (elementIndex < 0) {
       return -1;
@@ -9200,6 +9243,10 @@ export class Tabbrowser {
     return !!(element?.tagName == "tab-split-view-wrapper");
   }
 
+  /**
+   * Renumbers every tab's `_index` after tabs were added or moved, and marks
+   * `selectedTab` as the only selected tab again.
+   */
   #updateTabsAfterInsert() {
     for (let i = 0; i < this.tabs.length; i++) {
       this.tabs[i]._index = i;
@@ -10200,6 +10247,13 @@ export class Tabbrowser {
     }
   }
 
+  /**
+   * Selects another multiselected tab once the selected tab has left the
+   * multiselection: `lastMultiSelectedTab` if that isn't the selected tab,
+   * or else one of the visible multiselected tabs. It holds
+   * `#clearMultiSelectionLocked` during the switch, since selecting a tab
+   * would otherwise clear the multiselection.
+   */
   #switchToNextMultiSelectedTab() {
     this.#clearMultiSelectionLocked = true;
 
@@ -10306,10 +10360,24 @@ export class Tabbrowser {
     this.#lastMultiSelectedTabRef = Cu.getWeakReference(aTab);
   }
 
+  /**
+   * Whether the tab counts as multiselected when it is in
+   * `#multiSelectedTabsSet`. A hidden tab stays in the set, but drops out of
+   * `selectedTabs` and `multiSelectedTabsCount` until it is shown again.
+   *
+   * @param {MozTabbrowserTab} aTab
+   * @returns {boolean}
+   */
   static #mayTabBeMultiselected(aTab) {
     return aTab.visible;
   }
 
+  /**
+   * Opens a batch of multiselection changes, unless one is already open, and
+   * closes it with `#endMultiSelectChange` in a microtask. The changes made
+   * synchronously, e.g. while selecting a range of tabs, thus land in one
+   * batch.
+   */
   #startMultiSelectChange() {
     if (!this.#multiSelectChangeStarted) {
       this.#multiSelectChangeStarted = true;
@@ -10317,6 +10385,14 @@ export class Tabbrowser {
     }
   }
 
+  /**
+   * Closes the batch of multiselection changes that `#startMultiSelectChange`
+   * opened. After an addition, it multiselects the selected tab too. After a
+   * removal, it selects another multiselected tab if the selected tab left
+   * the multiselection, and clears a multiselection that is down to one tab.
+   * Dispatches `TabMultiSelect` on the tab container if the multiselection
+   * or the selected tab changed.
+   */
   #endMultiSelectChange() {
     let noticeable = false;
     let { selectedTab } = this;
@@ -10444,6 +10520,13 @@ export class Tabbrowser {
     );
   }
 
+  /**
+   * Returns the async tab switcher, creating it if there is none. The
+   * switcher destroys itself once it has no tab switch or warming left to
+   * handle, and clears `_switcher` as it does.
+   *
+   * @returns {AsyncTabSwitcher}
+   */
   _getSwitcher() {
     if (!this._switcher) {
       this._switcher = new lazy.AsyncTabSwitcher(this);
