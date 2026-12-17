@@ -325,7 +325,7 @@ class HTMLMediaElement : public nsGenericHTMLElement,
   // From PrincipalChangeObserver<MediaStreamTrack>.
   void PrincipalChanged(MediaStreamTrack* aTrack) override;
 
-  void UpdateSrcStreamVideoPrincipal(const PrincipalHandle& aPrincipalHandle);
+  void UpdateSrcStreamVideoPrincipal();
 
   // Called after the MediaStream we're playing rendered a frame to aContainer
   // with a different principalHandle than the previous frame.
