@@ -27,9 +27,6 @@ support-files = [
   "../browser-general/moz.png",
   "../browser-general/video.webm",
 ]
-skip-if = [
-  "verify", # bug 1997129
-]
 
 ["browser_pageinfo_rtl.js"]
 
