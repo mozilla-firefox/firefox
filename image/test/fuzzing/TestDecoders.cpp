@@ -51,6 +51,13 @@ extern "C" void* MOZ_ASAN_VISIBILITY __asan_region_is_poisoned(void* aBeg,
 // most of them, so cap the fill to avoid committing all of that memory.
 static constexpr size_t kMaxMallocFillSize = 64 * 1024 * 1024;
 
+// ASan's own malloc fill (the malloc_fill_byte option) runs before the hook for
+// malloc, new, memalign and realloc, but not for calloc. Large calloc chunks
+// come straight from mmap, which ASan assumes is already zero, so it skips
+// clearing them, and the hook runs after allocation. Filling those would break
+// the zero guarantee, so only fill chunks that still carry the native fill.
+static int sNativeFillByte = -1;
+
 // The hooks run on every thread, so keep them out of coverage feedback.
 __attribute__((no_sanitize("coverage"))) static void FillMallocHook(
     const volatile void* aPtr, size_t aSize) {
@@ -66,18 +73,70 @@ __attribute__((no_sanitize("coverage"))) static void FillMallocHook(
           static_cast<char*>(__asan_region_is_poisoned(ptr, len))) {
     len = poisoned - ptr;
   }
+  if (len == 0 || static_cast<uint8_t>(*ptr) != sNativeFillByte) {
+    return;
+  }
   memset(ptr, fill, len);
 }
 
 __attribute__((no_sanitize("coverage"))) static void NoopFreeHook(
     const volatile void*) {}
 
+// Returns the first byte of a fresh malloc of aSize, which is ASan's native
+// malloc fill if that option is active, or -1 if the allocation failed.
+static int ReadNativeFillByte(size_t aSize) {
+  volatile uint8_t* p = static_cast<volatile uint8_t*>(malloc(aSize));
+  int value = p ? int(p[0]) : -1;
+  free(const_cast<uint8_t*>(p));
+  return value;
+}
+
+// Checks that the hook fills malloc'd memory but leaves calloc'd memory zero,
+// for a small and a large allocation.
+static bool HookRespectsCalloc() {
+  const uint8_t kProbeFill = sNativeFillByte == 0x5A ? 0xA5 : 0x5A;
+  bool ok = true;
+  sMallocFillByte = kProbeFill;
+  for (size_t size : {size_t(16), size_t(8 * 1024 * 1024)}) {
+    volatile uint8_t* m = static_cast<volatile uint8_t*>(malloc(size));
+    volatile uint8_t* c = static_cast<volatile uint8_t*>(calloc(size, 1));
+    ok = ok && m && c && m[0] == kProbeFill && c[0] == 0 && c[size - 1] == 0;
+    free(const_cast<uint8_t*>(m));
+    free(const_cast<uint8_t*>(c));
+  }
+  sMallocFillByte = -1;
+  return ok;
+}
+
 // Sanitizer hooks must be installed before other threads start.
 static void __attribute__((constructor)) InstallUninitDetectionHooks() {
-  if (getenv("MOZ_FUZZ_IMAGE_UNINIT")) {
-    sDetectUninit =
-        __sanitizer_install_malloc_and_free_hooks(FillMallocHook, NoopFreeHook);
+  if (!getenv("MOZ_FUZZ_IMAGE_UNINIT")) {
+    return;
   }
+  // The hook tells malloc from calloc by ASan's native malloc fill, so small
+  // and large mallocs must both carry the same non-zero fill byte.
+  int small = ReadNativeFillByte(16);
+  int large = ReadNativeFillByte(8 * 1024 * 1024);
+  if (small <= 0 || small != large) {
+    fprintf(stderr,
+            "MOZ_FUZZ_IMAGE_UNINIT needs ASan's malloc_fill_byte to be "
+            "non-zero and max_malloc_fill_size to be non-zero; got first "
+            "bytes %d (small malloc) and %d (large malloc).\n",
+            small, large);
+    return;
+  }
+  sNativeFillByte = small;
+  if (!__sanitizer_install_malloc_and_free_hooks(FillMallocHook,
+                                                 NoopFreeHook)) {
+    return;
+  }
+  if (!HookRespectsCalloc()) {
+    fprintf(stderr,
+            "MOZ_FUZZ_IMAGE_UNINIT self-test failed: the malloc hook must "
+            "fill malloc but not calloc.\n");
+    return;
+  }
+  sDetectUninit = true;
 }
 #endif
 
@@ -279,7 +338,10 @@ static int RunDecodeToSurfaceFuzzingJXL(nsCOMPtr<nsIInputStream> inputStream) {
 
 int FuzzingInitImage(int* argc, char*** argv) {
   if (getenv("MOZ_FUZZ_IMAGE_UNINIT") && !sDetectUninit) {
-    std::cerr << "MOZ_FUZZ_IMAGE_UNINIT requires an ASan build" << std::endl;
+    std::cerr
+        << "MOZ_FUZZ_IMAGE_UNINIT is unavailable: it requires an ASan build "
+           "with working malloc fill"
+        << std::endl;
     return 1;
   }
 
