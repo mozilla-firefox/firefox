@@ -42,6 +42,10 @@ class AndroidDataEncoder final : public MediaDataEncoder {
         NS_ERROR_DOM_MEDIA_FATAL_ERR, __func__);
   };
 
+  bool IsHardwareAccelerated(nsACString& aFailureReason) const override {
+    return mIsHardwareAccelerated;
+  }
+
   nsCString GetDescriptionName() const override { return "Android Encoder"_ns; }
 
  private:
