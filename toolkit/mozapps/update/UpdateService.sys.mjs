@@ -2029,7 +2029,7 @@ function updateIsAtLeastAsOldAsReadyUpdate(update) {
  */
 function isServiceSpecificErrorCode(errorCode) {
   return (
-    (errorCode >= 24 && errorCode <= 33) || (errorCode >= 49 && errorCode <= 60)
+    (errorCode >= 24 && errorCode <= 33) || (errorCode >= 49 && errorCode <= 58)
   );
 }
 

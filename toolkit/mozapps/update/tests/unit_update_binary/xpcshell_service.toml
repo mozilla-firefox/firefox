@@ -39,19 +39,7 @@ run-sequentially = ["true"] # Uses the Mozilla Maintenance Service.
 ["invalidArgPatchDirPathTraversalFailure.js"]
 run-sequentially = ["true"] # Uses the Mozilla Maintenance Service.
 
-["invalidArgStageDirIsInstallDirFailure_win.js"]
-run-sequentially = ["true"] # Uses the Mozilla Maintenance Service.
-
 ["invalidArgStageDirNotInInstallDirFailure_win.js"]
-run-sequentially = ["true"] # Uses the Mozilla Maintenance Service.
-
-["invalidArgStageDirNotUpdatedDirFailure_win.js"]
-run-sequentially = ["true"] # Uses the Mozilla Maintenance Service.
-
-["invalidArgVersionSvcFailure_win.js"]
-run-sequentially = ["true"] # Uses the Mozilla Maintenance Service.
-
-["invalidArgWaitPidFailure.js"]
 run-sequentially = ["true"] # Uses the Mozilla Maintenance Service.
 
 ["invalidArgWorkingDirPathLocalUNCFailure_win.js"]

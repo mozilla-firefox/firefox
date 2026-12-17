@@ -77,14 +77,14 @@ static int ReadMaintenanceServiceStrings(
  * @param  D    The fourth part of the version number
  * @return TRUE if successful
  */
-BOOL GetVersionNumberFromPath(LPWSTR path, DWORD& A, DWORD& B, DWORD& C,
-                              DWORD& D) {
+static BOOL GetVersionNumberFromPath(LPWSTR path, DWORD& A, DWORD& B, DWORD& C,
+                                     DWORD& D) {
   DWORD fileVersionInfoSize = GetFileVersionInfoSizeW(path, 0);
   mozilla::UniquePtr<char[]> fileVersionInfo(new char[fileVersionInfoSize]);
   if (!GetFileVersionInfoW(path, 0, fileVersionInfoSize,
                            fileVersionInfo.get())) {
     LOG_WARN(
-        ("Could not obtain file info of %ls. (%lu)", path, GetLastError()));
+        ("Could not obtain file info of old service.  (%lu)", GetLastError()));
     return FALSE;
   }
 
@@ -93,7 +93,7 @@ BOOL GetVersionNumberFromPath(LPWSTR path, DWORD& A, DWORD& B, DWORD& C,
   UINT size;
   if (!VerQueryValueW(fileVersionInfo.get(), L"\\",
                       reinterpret_cast<LPVOID*>(&fixedFileInfo), &size)) {
-    LOG_WARN(("Could not query file version info of %ls. (%lu)", path,
+    LOG_WARN(("Could not query file version info of old service.  (%lu)",
               GetLastError()));
     return FALSE;
   }

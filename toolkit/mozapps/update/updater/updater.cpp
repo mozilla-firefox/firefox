@@ -3188,7 +3188,7 @@ static bool IsSecureUpdateStatusFailed(
  */
 static bool IsServiceSpecificErrorCode(int errorCode) {
   return ((errorCode >= 24 && errorCode <= 33) ||
-          (errorCode >= 49 && errorCode <= 60));
+          (errorCode >= 49 && errorCode <= 58));
 }
 #endif
 
@@ -4005,26 +4005,12 @@ int NS_main(int argc, NS_tchar** argv) {
   // exit.
   NS_tpid pid = 0;
   if (argc > kWaitPidIndex) {
-    WaitPidType waitPidType;
-    int64_t waitPid;
-    if (!ParseWaitPidArg(argv[kWaitPidIndex], &waitPidType, &waitPid)) {
-      WriteStatusFile(INVALID_WAIT_PID_ERROR);
-      fprintf(stderr, "The wait-pid argument is not valid (" LOG_S ")\n",
-              argv[kWaitPidIndex]);
-#ifdef XP_MACOSX
-      if (isElevationTypeElevated(sElevationType)) {
-        freeArguments(argc, argv);
-        CleanupElevatedMacUpdate(true);
-      }
-#endif
-      return 1;
-    }
-    pid = static_cast<NS_tpid>(waitPid);
-    if (waitPidType == WaitPidType::Stage) {
+    pid = NS_tatoi(argv[kWaitPidIndex]);
+    if (pid == -1) {
       // This is a signal from the parent process that the updater should stage
       // the update.
       sStagedUpdate = true;
-    } else if (waitPidType == WaitPidType::Replace) {
+    } else if (NS_tstrstr(argv[kWaitPidIndex], NS_T("/replace"))) {
       // We're processing a request to replace the application with a staged
       // update.
       sReplaceRequest = true;
@@ -4238,8 +4224,8 @@ int NS_main(int argc, NS_tchar** argv) {
 #if defined(XP_WIN)
   // These checks are also performed in workmonitor.cpp since the maintenance
   // service can be called directly.
-  if (!sStagedUpdate && !sReplaceRequest) {
-    if (_wcsnicmp(gWorkingDirPath, gInstallDirPath, MAX_PATH) != 0) {
+  if (_wcsnicmp(gWorkingDirPath, gInstallDirPath, MAX_PATH) != 0) {
+    if (!sStagedUpdate && !sReplaceRequest) {
       WriteStatusFile(INVALID_APPLYTO_DIR_ERROR);
       LOG(
           ("Installation directory and working directory must be the same "
@@ -4247,7 +4233,7 @@ int NS_main(int argc, NS_tchar** argv) {
       output_finish();
       return 1;
     }
-  } else {
+
     NS_tchar workingDirParent[MAX_PATH];
     NS_tsnprintf(workingDirParent,
                  sizeof(workingDirParent) / sizeof(workingDirParent[0]),
@@ -4259,12 +4245,11 @@ int NS_main(int argc, NS_tchar** argv) {
       return 1;
     }
 
-    if (_wcsnicmp(workingDirParent, gInstallDirPath, MAX_PATH) != 0 ||
-        _wcsicmp(PathFindFileNameW(gWorkingDirPath), L"updated") != 0) {
+    if (_wcsnicmp(workingDirParent, gInstallDirPath, MAX_PATH) != 0) {
       WriteStatusFile(INVALID_APPLYTO_DIR_STAGED_ERROR);
       LOG(
-          ("The apply-to directory must be the updated directory in the "
-           "installation directory for staged updates! Exiting."));
+          ("The apply-to directory must be the same as or "
+           "a child of the installation directory! Exiting."));
       output_finish();
       return 1;
     }
