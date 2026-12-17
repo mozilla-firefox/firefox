@@ -129,6 +129,11 @@
   -->
   <string name="preference_search_summary">तयशुदा बनायें, स्वत: पूर्ण</string>
   <!--
+    Preference summary for settings related to accessibility for web content,
+    including display font size and page zoom level.
+  -->
+  <string name="preference_accessibility_summary">फ़ॉन्ट का आकार, ज़ूम</string>
+  <!--
     Preference category description for settings screen for settings related to Mozilla
 
     About the app and help are links that are inside this menu
@@ -306,6 +311,8 @@
   <string name="search_add_error_duplicate_name">एक मौजूदा खोज इंजन पहले से उस नाम का उपयोग कर रहा है।</string>
   <string name="search_add_error_empty_search">खोज स्ट्रिंग दर्ज करें</string>
   <string name="search_add_error_format">जाँचें कि खोज स्ट्रिंग उदाहरण संरूप से मेल खाती है</string>
+  <!-- Preference category for Accessibility settings -->
+  <string name="preference_category_accessibility">एक्सेसिबिलिटी</string>
   <!--
     Content description (not visible, for screen readers etc.): Clicking on the website overlay
     while in typing mode will dismiss and go back to the browser. This text will be read when the

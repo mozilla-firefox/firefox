@@ -1211,6 +1211,12 @@
   <string name="preferences_enable_sync_summary_sync_enabled">已備份您的資料，並可在同步的裝置上使用。</string>
   <!-- Preference summary for the toggle that turns sync on or off for the device, shown when sync is off. It explains where synced data comes from. -->
   <string name="preferences_enable_sync_summary_sync_disabled_2">使用儲存於您帳號中的資料。</string>
+  <!-- Title of the confirmation dialog for turning sync off on the current device. -->
+  <string name="preferences_turn_off_sync_dialog_title">要關閉此裝置的同步功能嗎？</string>
+  <!-- Message shown before turning sync off on the current device. -->
+  <string name="preferences_turn_off_sync_dialog_message">此裝置中的資料將不再與您的帳號同步，但不會刪除任何資料。</string>
+  <!-- Button that confirms turning sync off on the current device. -->
+  <string name="preferences_turn_off_sync_dialog_confirm">關閉同步</string>
   <!-- Summary for the sync preference category. -->
   <string name="preferences_sync_category_summary">管理要在您連結的裝置間同步哪些資料</string>
   <!-- Summary for the sync preference category, when user has disabled all synchronisation items. -->

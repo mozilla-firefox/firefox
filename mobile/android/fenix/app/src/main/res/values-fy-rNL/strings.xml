@@ -1211,6 +1211,12 @@
   <string name="preferences_enable_sync_summary_sync_enabled">Fan jo gegevens wurdt in reservekopy makke en beskikber op syngronisearre apparaten.</string>
   <!-- Preference summary for the toggle that turns sync on or off for the device, shown when sync is off. It explains where synced data comes from. -->
   <string name="preferences_enable_sync_summary_sync_disabled_2">Bewarre gegevens wurde yn jo account brûkt.</string>
+  <!-- Title of the confirmation dialog for turning sync off on the current device. -->
+  <string name="preferences_turn_off_sync_dialog_title">Syngronisaasje op dit apparaat útskeakelje?</string>
+  <!-- Message shown before turning sync off on the current device. -->
+  <string name="preferences_turn_off_sync_dialog_message">Gegevens op dit apparaat wurde net mear mei jo account syngronisearre. Der sille gjin gegevens fuortsmiten wurde.</string>
+  <!-- Button that confirms turning sync off on the current device. -->
+  <string name="preferences_turn_off_sync_dialog_confirm">Syngronisaasje útskeakelje</string>
   <!-- Summary for the sync preference category. -->
   <string name="preferences_sync_category_summary">Beheare wat syngronisearre wurdt op al jo ferbûne apparaten</string>
   <!-- Summary for the sync preference category, when user has disabled all synchronisation items. -->

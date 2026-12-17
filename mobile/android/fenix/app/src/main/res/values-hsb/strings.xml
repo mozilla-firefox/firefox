@@ -1213,6 +1213,12 @@
   <string name="preferences_enable_sync_summary_sync_enabled">Waše daty su so zawěsćili a su na synchronizowanych gratach k dispoziciji.</string>
   <!-- Preference summary for the toggle that turns sync on or off for the device, shown when sync is off. It explains where synced data comes from. -->
   <string name="preferences_enable_sync_summary_sync_disabled_2">Składowane daty so we wašim konće wužiwaja.</string>
+  <!-- Title of the confirmation dialog for turning sync off on the current device. -->
+  <string name="preferences_turn_off_sync_dialog_title">Synchronizaciju na tutym graće znjemóžnić?</string>
+  <!-- Message shown before turning sync off on the current device. -->
+  <string name="preferences_turn_off_sync_dialog_message">Daty na tutym graće njebudu so hižo z wašim kontom synchronizować. Daty so njezhašeja.</string>
+  <!-- Button that confirms turning sync off on the current device. -->
+  <string name="preferences_turn_off_sync_dialog_confirm">Synchronizaciju znjemóžnić</string>
   <!-- Summary for the sync preference category. -->
   <string name="preferences_sync_category_summary">Rjadujće daty synchronizacijow na wšěch wašich zwjazanych gratach</string>
   <!-- Summary for the sync preference category, when user has disabled all synchronisation items. -->

@@ -9,4 +9,8 @@
 <resources>
   <!-- Title for Accessibility Text Size Scaling Preference -->
   <string name="preference_accessibility_font_size_title">Μέγεθος γραμματοσειράς</string>
+  <!-- Title for the preference that makes the font size of websites follow the Android settings. -->
+  <string name="preference_accessibility_auto_size">Αυτόματο μέγεθος γραμματοσειράς</string>
+  <!-- Title for Accessibility Force Enable Zoom Preference -->
+  <string name="preference_accessibility_force_enable_zoom">Ζουμ σε όλους τους ιστοτόπους</string>
 </resources>

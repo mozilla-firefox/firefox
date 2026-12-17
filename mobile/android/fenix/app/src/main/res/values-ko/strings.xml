@@ -1210,6 +1210,12 @@
   <string name="preferences_enable_sync_summary_sync_enabled">데이터가 백업되었고 동기화된 기기에서 사용할 수 있습니다.</string>
   <!-- Preference summary for the toggle that turns sync on or off for the device, shown when sync is off. It explains where synced data comes from. -->
   <string name="preferences_enable_sync_summary_sync_disabled_2">계정에 저장된 데이터를 사용합니다.</string>
+  <!-- Title of the confirmation dialog for turning sync off on the current device. -->
+  <string name="preferences_turn_off_sync_dialog_title">이 기기에서 동기화를 끄시겠습니까?</string>
+  <!-- Message shown before turning sync off on the current device. -->
+  <string name="preferences_turn_off_sync_dialog_message">이 기기의 데이터가 계정과 더 이상 동기화되지 않습니다. 데이터는 삭제되지 않습니다.</string>
+  <!-- Button that confirms turning sync off on the current device. -->
+  <string name="preferences_turn_off_sync_dialog_confirm">동기화 끄기</string>
   <!-- Summary for the sync preference category. -->
   <string name="preferences_sync_category_summary">연결된 모든 기기에서 동기화 할 항목 관리</string>
   <!-- Summary for the sync preference category, when user has disabled all synchronisation items. -->

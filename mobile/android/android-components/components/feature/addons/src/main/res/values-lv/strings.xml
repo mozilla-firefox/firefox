@@ -190,7 +190,7 @@
   <!-- This is displayed in a page where the user can see the installed and recommended(not installed yet) add-ons, this string indicates the disabled section. -->
   <string name="mozac_feature_addons_disabled_section">Atspējots</string>
   <!-- Displays a page with all the details of an add-on. -->
-  <string name="mozac_feature_addons_details">Sīkāka informācija</string>
+  <string name="mozac_feature_addons_details">Informācija</string>
   <!-- Displays a page with all the permissions of an add-on. -->
   <string name="mozac_feature_addons_permissions">Atļaujas</string>
   <!-- This is a button to remove (i.e. uninstall) an add-on. -->
@@ -342,7 +342,7 @@
   <!-- "Learn more" link displayed below an add-on status message. -->
   <string name="mozac_feature_addons_status_learn_more">Uzzināt vairāk</string>
   <!-- "See details" link displayed below an add-on status message. -->
-  <string name="mozac_feature_addons_status_see_details">Sīkāka informācija</string>
+  <string name="mozac_feature_addons_status_see_details">Apskatīt informāciju</string>
   <!-- Status message below an add-on in the add-ons manager when this add-on has been blocklisted. %1$s is the add-on name. -->
   <string name="mozac_feature_addons_status_blocklisted_1" tools:ignore="BrandUsage">Šis paplašinājums ir bloķēts Mozilla nostājas pārkāpuma dēļ un ir atspējots.</string>
   <!-- Status message below an add-on in the add-ons manager when this add-on has been soft-blocked. -->
