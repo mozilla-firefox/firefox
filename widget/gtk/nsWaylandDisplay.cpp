@@ -1493,4 +1493,12 @@ bool nsWaylandDisplay::IsParametricSupported() {
   return mColorManagerSupportedFeature.mParametric;
 }
 
+bool nsWaylandDisplay::IsSetPrimariesSupported() {
+  return mColorManagerSupportedFeature.mPrimaries;
+}
+
+bool nsWaylandDisplay::IsSetTFPowerSupported() {
+  return mColorManagerSupportedFeature.mFTPower;
+}
+
 }  // namespace mozilla::widget

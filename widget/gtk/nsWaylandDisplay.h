@@ -44,6 +44,11 @@ constexpr const int sColorPrimariesNum =
 
 class DMABufFormats;
 
+// The color-management protocol carries chromaticity coordinates multiplied by
+// one million and power-curve exponents multiplied by ten thousand.
+constexpr double kWaylandChromaticityScale = 1000000.0;
+constexpr double kWaylandTFPowerScale = 10000.0;
+
 // Our general connection to Wayland display server,
 // holds our display connection and runs event loop.
 // We have a global nsWaylandDisplay object for each thread.
@@ -214,6 +219,8 @@ class nsWaylandDisplay {
   bool IsSetLuminancesSupported();
   bool IsPrimariesSupported(uint32_t aPrimaries);
   bool IsParametricSupported();
+  bool IsSetPrimariesSupported();
+  bool IsSetTFPowerSupported();
 
   ~nsWaylandDisplay();
 

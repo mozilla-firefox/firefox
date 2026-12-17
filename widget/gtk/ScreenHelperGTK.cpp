@@ -12,6 +12,7 @@
 #endif /* MOZ_X11 */
 #ifdef MOZ_WAYLAND
 #  include <gdk/gdkwayland.h>
+#  include <unistd.h>
 #endif /* MOZ_WAYLAND */
 #include <dlfcn.h>
 #include <gtk/gtk.h>
@@ -282,7 +283,9 @@ void image_description_info_done(
 void image_description_info_icc_file(
     void* data,
     struct wp_image_description_info_v1* wp_image_description_info_v1,
-    int32_t icc, uint32_t icc_size) {}
+    int32_t icc, uint32_t icc_size) {
+  close(icc);
+}
 /**
  * primaries as chromaticity coordinates
  *
