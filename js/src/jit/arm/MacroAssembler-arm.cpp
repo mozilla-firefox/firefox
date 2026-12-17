@@ -1216,11 +1216,6 @@ void MacroAssemblerARM::ma_bx(Register dest, Assembler::Condition c) {
   as_bx(dest, c);
 }
 
-void MacroAssemblerARM::ma_b(void* target, Assembler::Condition c) {
-  // An immediate pool is used for easier patching.
-  as_Imm32Pool(pc, uint32_t(target), c);
-}
-
 // This is almost NEVER necessary: we'll basically never be calling a label,
 // except possibly in the crazy bailout-table case.
 void MacroAssemblerARM::ma_bl(Label* dest, Assembler::Condition c) {
