@@ -491,5 +491,20 @@ add_task(function test_bug1505147() {
     {type:"keyup", key:"x"}
   ], "IBus dead key with unexpected asynchronous event");
 });
+
+// IBus resynthesized events which are missing IBUS_IGNORED_MASK
+// shouldn't fire duplicate key events.
+add_task(function test_bug1516323() {
+  emulator.setContextID("ibus");
+  emulator.sendKeyPress({keyval: GDK_KEY_Return, time: 123}, true);
+  emulator.sendKeyPress({keyval: GDK_KEY_Return, time: 123}, false);
+  emulator.sendKeyRelease({keyval: GDK_KEY_Return, time: 234}, true);
+  emulator.sendKeyRelease({keyval: GDK_KEY_Return, time: 234}, false);
+  checkEvents([
+    {type:"keydown", key:"Enter"},
+    {type:"keyup", key:"Enter"},
+  ], "IBus synthesized event without IBUS_IGNORED_MASK");
+});
+
 </script>
 </body>
