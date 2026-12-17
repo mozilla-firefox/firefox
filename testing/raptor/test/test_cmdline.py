@@ -606,6 +606,23 @@ def test_verify_options_gecko_profile_on_chromium(capsys, fake_binary, app):
 
 
 @pytest.mark.parametrize(
+    "extra,expected",
+    [
+        [["--extra-profiler-run"], True],
+        [["--gecko-profile"], False],
+        [["--gecko-profile", "--extra-profiler-run"], False],
+    ],
+)
+def test_verify_options_gecko_profile_disables_extra_profiler_run(
+    fake_binary, extra, expected
+):
+    """Check that --gecko-profile turns off --extra-profiler-run."""
+    parser, args = _parse("--binary", fake_binary, *extra)
+    verify_options(parser, args)
+    assert args.extra_profiler_run is expected
+
+
+@pytest.mark.parametrize(
     "extra,expected_pref,expected_out",
     [
         [[], "fission.autostart=true", "Fission enabled"],

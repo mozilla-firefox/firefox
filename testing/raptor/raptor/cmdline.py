@@ -751,6 +751,10 @@ def verify_options(parser, args):  # noqa: PLR0912
     if args.gecko_profile and args.app in CHROMIUM_DISTROS:
         parser.error("Gecko profiling is not supported on Chrome/Chromium!")
 
+    if args.gecko_profile and getattr(args, "extra_profiler_run", False):
+        print("Disabling --extra-profiler-run because --gecko-profile is set")
+        args.extra_profiler_run = False
+
     if args.fission:
         print("Fission enabled through browser preferences")
         args.extra_prefs.append("fission.autostart=true")
