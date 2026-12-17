@@ -1853,9 +1853,8 @@ void nsRFPService::PotentiallyDumpImage(nsIPrincipal* aPrincipal,
 
 // static
 nsresult nsRFPService::RandomizePixels(nsICookieJarSettings* aCookieJarSettings,
-                                       nsIPrincipal* aPrincipal, uint8_t* aData,
-                                       uint32_t aWidth, uint32_t aHeight,
-                                       uint32_t aSize,
+                                       uint8_t* aData, uint32_t aWidth,
+                                       uint32_t aHeight, uint32_t aSize,
                                        gfx::SurfaceFormat aSurfaceFormat) {
   constexpr uint8_t bytesPerChannel = 1;
   constexpr uint8_t bytesPerPixel = 4 * bytesPerChannel;
@@ -1873,15 +1872,15 @@ nsresult nsRFPService::RandomizePixels(nsICookieJarSettings* aCookieJarSettings,
           "Unsupported surface format for pixel randomization");
       return NS_ERROR_INVALID_ARG;
   }
-  return RandomizeElements(aCookieJarSettings, aPrincipal, aData, aSize,
-                           bytesPerPixel, bytesPerChannel, offset, true);
+  return RandomizeElements(aCookieJarSettings, aData, aSize, bytesPerPixel,
+                           bytesPerChannel, offset, true);
 }
 
 // static
 nsresult nsRFPService::RandomizeElements(
-    nsICookieJarSettings* aCookieJarSettings, nsIPrincipal* aPrincipal,
-    uint8_t* aData, uint32_t aSizeInBytes, uint8_t aElementsPerGroup,
-    uint8_t aBytesPerElement, uint8_t aElementOffset, bool aSkipLastElement) {
+    nsICookieJarSettings* aCookieJarSettings, uint8_t* aData,
+    uint32_t aSizeInBytes, uint8_t aElementsPerGroup, uint8_t aBytesPerElement,
+    uint8_t aElementOffset, bool aSkipLastElement) {
   NS_ENSURE_ARG_POINTER(aData);
   MOZ_ASSERT(aElementsPerGroup >= 1);
   MOZ_ASSERT(aBytesPerElement >= 1);

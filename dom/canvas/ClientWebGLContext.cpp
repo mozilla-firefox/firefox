@@ -1436,8 +1436,7 @@ UniquePtr<uint8_t[]> ClientWebGLContext::GetImageBuffer(
   nsRFPService::PotentiallyDumpImage(PrincipalOrNull(), dataSurface);
   if (aExtractionBehavior == CanvasUtils::ImageExtraction::Randomize) {
     return gfxUtils::GetImageBufferWithRandomNoise(
-        dataSurface, premultAlpha, GetCookieJarSettings(), PrincipalOrNull(),
-        out_format);
+        dataSurface, premultAlpha, GetCookieJarSettings(), out_format);
   }
 
   return gfxUtils::GetImageBuffer(dataSurface, premultAlpha, out_format);
@@ -1465,7 +1464,7 @@ ClientWebGLContext::GetInputStream(
   if (extractionBehavior == CanvasUtils::ImageExtraction::Randomize) {
     return gfxUtils::GetInputStreamWithRandomNoise(
         dataSurface, premultAlpha, mimeType, encoderOptions,
-        GetCookieJarSettings(), PrincipalOrNull(), out_stream);
+        GetCookieJarSettings(), out_stream);
   }
 
   return gfxUtils::GetInputStream(dataSurface, premultAlpha, mimeType,
@@ -3780,9 +3779,8 @@ void ClientWebGLContext::GetBufferSubData(GLenum target, GLintptr srcByteOffset,
         bool skipLastElement = false;
 
         nsRFPService::RandomizeElements(
-            GetCookieJarSettings(), PrincipalOrNull(), destView->data(),
-            destView->size_bytes(), elementsPerGroup, bytesPerElement,
-            elementOffset, skipLastElement);
+            GetCookieJarSettings(), destView->data(), destView->size_bytes(),
+            elementsPerGroup, bytesPerElement, elementOffset, skipLastElement);
       }
     });
 
@@ -5560,9 +5558,9 @@ void ClientWebGLContext::ReadPixels(GLint x, GLint y, GLsizei width,
               format == LOCAL_GL_SRGB_ALPHA || format == LOCAL_GL_RGBA ||
               format == LOCAL_GL_BGRA || format == LOCAL_GL_LUMINANCE_ALPHA;
           nsRFPService::RandomizeElements(
-              GetCookieJarSettings(), PrincipalOrNull(), range->data(),
-              range->size_bytes(), pii->elementsPerPixel, pii->bytesPerElement,
-              alphaChannelOffset, hasAlphaChannel);
+              GetCookieJarSettings(), range->data(), range->size_bytes(),
+              pii->elementsPerPixel, pii->bytesPerElement, alphaChannelOffset,
+              hasAlphaChannel);
         }
       }
     }

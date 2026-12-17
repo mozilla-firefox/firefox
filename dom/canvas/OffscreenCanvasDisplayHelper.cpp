@@ -672,9 +672,9 @@ void OffscreenCanvasDisplayHelper::MaybeRandomizePixels(
                                      aSize.width * aSize.height * 4);
 
   if (aExtractionBehavior == CanvasUtils::ImageExtraction::Randomize) {
-    nsRFPService::RandomizePixels(
-        cookieJarSettings, principal, aData, aSize.width, aSize.height,
-        aSize.width * aSize.height * 4, gfx::SurfaceFormat::A8R8G8B8_UINT32);
+    nsRFPService::RandomizePixels(cookieJarSettings, aData, aSize.width,
+                                  aSize.height, aSize.width * aSize.height * 4,
+                                  gfx::SurfaceFormat::A8R8G8B8_UINT32);
   }
 }
 
