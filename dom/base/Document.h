@@ -2364,7 +2364,7 @@ class Document : public nsINode,
   // to document observers
   void RuleChanged(StyleSheet&, css::Rule*, const StyleRuleChange&);
   void RuleAdded(StyleSheet&, css::Rule&);
-  void RuleRemoved(StyleSheet&, css::Rule&);
+  void RuleWillBeRemoved(StyleSheet&, css::Rule&);
   void SheetCloned(StyleSheet&) {}
   void ImportRuleLoaded(StyleSheet&);
 

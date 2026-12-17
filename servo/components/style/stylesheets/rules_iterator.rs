@@ -63,6 +63,25 @@ where
         }
     }
 
+    /// Splits off the children of the last rule, leaving this iterator at its next sibling.
+    pub(crate) fn take_children(&mut self) -> Option<Self>
+    where
+        CMM: Copy,
+    {
+        if !self.last_rule_had_children {
+            return None;
+        }
+        let children = self.curr.clone();
+        self.skip_children();
+        Some(Self::new(
+            self.device,
+            self.quirks_mode,
+            self.custom_media,
+            self.guard,
+            children,
+        ))
+    }
+
     /// Skips all the remaining children of the last nested rule processed.
     pub fn skip_children(&mut self) {
         if self.last_rule_had_children {

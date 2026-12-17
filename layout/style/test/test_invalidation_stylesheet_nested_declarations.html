@@ -1,0 +1,29 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Nested rules without applicable declarations leave the parent alone</title>
+<script src="/tests/SimpleTest/SimpleTest.js"></script>
+<div class="target"></div>
+<script>
+const utils = SpecialPowers.getDOMWindowUtils(window);
+const sheet = new CSSStyleSheet();
+sheet.replaceSync(".target {} @scope (.target) {}");
+document.adoptedStyleSheets = [sheet];
+
+function assertNoRestyle(callback, message) {
+  document.documentElement.offsetTop;
+  const generation = utils.restyleGeneration;
+  callback();
+  document.documentElement.offsetTop;
+  is(utils.restyleGeneration, generation, message);
+}
+
+const style = ".unused { @media all { color: red; } }";
+const group = `@media all { ${style} @media not all { color: red; } }`;
+for (const rule of sheet.cssRules) {
+  for (const text of [style, group]) {
+    assertNoRestyle(() => rule.insertRule(text, 0), "Insert " + text + " into " + rule.cssText);
+    assertNoRestyle(() => rule.deleteRule(0), "Delete from " + rule.cssText);
+  }
+}
+document.adoptedStyleSheets = [];
+</script>

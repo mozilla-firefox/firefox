@@ -433,14 +433,14 @@ void ShadowRoot::RuleAdded(StyleSheet& aSheet, css::Rule& aRule) {
   ApplicableRulesChanged();
 }
 
-void ShadowRoot::RuleRemoved(StyleSheet& aSheet, css::Rule& aRule) {
+void ShadowRoot::RuleWillBeRemoved(StyleSheet& aSheet, css::Rule& aRule) {
   if (!aSheet.IsApplicable()) {
     return;
   }
 
   MOZ_ASSERT(mServoStyles);
   if (mStyleRuleMap) {
-    mStyleRuleMap->RuleRemoved(aSheet, aRule);
+    mStyleRuleMap->RuleWillBeRemoved(aSheet, aRule);
   }
   Servo_AuthorStyles_ForceDirty(mServoStyles.get());
   ApplicableRulesChanged();

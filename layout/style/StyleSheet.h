@@ -413,6 +413,10 @@ class StyleSheet final : public nsICSSLoaderObserver, public nsWrapperCache {
   // Changes to sheets should be after a WillDirty call.
   void WillDirty();
 
+  // The rule still points to its sheet and any parent rule, even if it has
+  // already been removed from the rule list.
+  void RuleWillBeRemoved(css::Rule&);
+
   // Called when a rule changes from CSSOM.
   //
   // FIXME(emilio): This shouldn't allow null, but MediaList doesn't know about
@@ -422,7 +426,6 @@ class StyleSheet final : public nsICSSLoaderObserver, public nsWrapperCache {
   void AddStyleSet(ServoStyleSet* aStyleSet);
   void DropStyleSet(ServoStyleSet* aStyleSet);
 
-  nsresult DeleteRuleFromGroup(css::GroupRule* aGroup, uint32_t aIndex);
   nsresult InsertRuleIntoGroup(const nsACString& aRule, css::GroupRule* aGroup,
                                uint32_t aIndex);
 
@@ -527,11 +530,8 @@ class StyleSheet final : public nsICSSLoaderObserver, public nsWrapperCache {
 
   void DropRuleList();
 
-  // Called when a rule is removed from the sheet from CSSOM.
-  void RuleAdded(css::Rule&);
-
   // Called when a rule is added to the sheet from CSSOM.
-  void RuleRemoved(css::Rule&);
+  void RuleAdded(css::Rule&);
 
   // Notifies that the applicable state changed.
   // aApplicable is the value that we expect to get from IsApplicable().

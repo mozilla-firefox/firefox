@@ -44,7 +44,7 @@ class ServoCSSRuleList final : public dom::CSSRuleList {
 
   css::Rule* GetRule(uint32_t aIndex);
   nsresult InsertRule(const nsACString& aRule, uint32_t aIndex);
-  nsresult DeleteRule(uint32_t aIndex);
+  [[nodiscard]] nsresult DeleteRule(uint32_t aIndex);
 
   // aFromClone says whether this comes from a clone of the stylesheet (and thus
   // we should also fix up the wrappers for the individual rules in the rule

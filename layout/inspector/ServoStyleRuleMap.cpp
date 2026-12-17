@@ -73,8 +73,8 @@ void ServoStyleRuleMap::RuleAdded(StyleSheet& aStyleSheet,
   }
 }
 
-void ServoStyleRuleMap::RuleRemoved(StyleSheet& aStyleSheet,
-                                    css::Rule& aStyleRule) {
+void ServoStyleRuleMap::RuleWillBeRemoved(StyleSheet& aStyleSheet,
+                                          css::Rule& aStyleRule) {
   if (IsEmpty()) {
     return;
   }

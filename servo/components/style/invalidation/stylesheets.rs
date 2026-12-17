@@ -20,12 +20,12 @@ use crate::selector_parser::{SelectorImpl, Snapshot, SnapshotMap};
 use crate::shared_lock::SharedRwLockReadGuard;
 use crate::simple_buckets_map::{SimpleBucketKey, SimpleBucketsMap};
 use crate::stylesheets::{
-    CssRule, CssRuleRef, CustomMediaMap, EffectiveRules, EffectiveRulesIterator,
+    CssRule, CssRuleRef, CustomMediaMap, EffectiveRules, EffectiveRulesIterator, LockedStyleRule,
     StylesheetInDocument,
 };
 use crate::stylist::CascadeDataDifference;
 use crate::values::specified::position::PositionTryFallbacksItem;
-use selectors::parser::{Combinator, Selector};
+use selectors::parser::{Combinator, Selector, SelectorList};
 
 /// The kind of change that happened for a given rule.
 #[repr(u32)]
@@ -85,6 +85,12 @@ impl InvalidationKind {
     }
 }
 
+/// The nearest enclosing style or scope rule.
+enum InvalidationAncestor<'a> {
+    Style(&'a LockedStyleRule),
+    Scope,
+}
+
 /// A set of invalidations due to stylesheet changes.
 ///
 /// TODO(emilio): We might be able to do the same analysis for media query changes too (or even
@@ -134,25 +140,15 @@ impl StylesheetInvalidationSet {
             return; // Nothing to do here.
         }
 
-        let quirks_mode = device.quirks_mode();
-        for rule in stylesheet
-            .contents(guard)
-            .effective_rules(device, custom_media, guard)
-        {
-            self.collect_invalidations_for_rule(
-                rule,
-                guard,
-                device,
-                quirks_mode,
-                /* is_generic_change = */ false,
-                // Note(dshin): Technically, the iterator should provide the ancestor chain as it
-                // traverses down, but it shouldn't make a difference.
-                &[],
-            );
-            if self.style_fully_invalid {
-                break;
-            }
-        }
+        self.collect_invalidations_for_rules(
+            stylesheet
+                .contents(guard)
+                .effective_rules(device, custom_media, guard),
+            guard,
+            device,
+            device.quirks_mode(),
+            None,
+        );
 
         debug!(
             " > resulting class invalidations: {:?}",
@@ -346,6 +342,20 @@ impl StylesheetInvalidationSet {
         data.hint.contains(RestyleHint::RESTYLE_SELF) || any_children_invalid
     }
 
+    /// Collects invalidations for the elements that `selectors` can match.
+    fn collect_invalidations_for_selectors(
+        &mut self,
+        selectors: &SelectorList<SelectorImpl>,
+        quirks_mode: QuirksMode,
+    ) {
+        for selector in selectors.slice() {
+            self.collect_invalidations(selector, quirks_mode);
+            if self.style_fully_invalid {
+                return;
+            }
+        }
+    }
+
     /// Collect invalidations for a given selector.
     ///
     /// We look at the local name, class, or ID selectors to the left of an
@@ -428,6 +438,10 @@ impl StylesheetInvalidationSet {
             .try_update(invalidation, quirks_mode, |existing| *existing |= kind)
     }
 
+    fn determines_invalidations_for_nested_declarations(rule: &CssRule) -> bool {
+        matches!(rule, CssRule::Style(..) | CssRule::Scope(..))
+    }
+
     /// Collects invalidations for a given CSS rule, if not fully invalid already.
     pub fn rule_changed<S>(
         &mut self,
@@ -449,12 +463,20 @@ impl StylesheetInvalidationSet {
             return; // Nothing to do here.
         }
 
-        if ancestors
-            .iter()
-            .any(|r| !EffectiveRules::is_effective(guard, device, quirks_mode, custom_media, r))
-        {
-            debug!(" > Ancestor rules not effective");
-            return;
+        let needs_ancestor = !Self::determines_invalidations_for_nested_declarations(rule);
+        let mut pending_ancestor = None;
+        for ancestor in ancestors {
+            if !EffectiveRules::is_effective(guard, device, quirks_mode, custom_media, ancestor) {
+                debug!(" > Ancestor rules not effective");
+                return;
+            }
+            if needs_ancestor && pending_ancestor.is_none() {
+                pending_ancestor = match *ancestor {
+                    CssRuleRef::Style(style) => Some(InvalidationAncestor::Style(style)),
+                    CssRuleRef::Scope(..) => Some(InvalidationAncestor::Scope),
+                    _ => None,
+                };
+            }
         }
 
         if change_kind == RuleChangeKind::PositionTryDeclarations {
@@ -486,7 +508,7 @@ impl StylesheetInvalidationSet {
             device,
             quirks_mode,
             is_generic_change,
-            ancestors,
+            &mut pending_ancestor,
         );
         if self.style_fully_invalid {
             return;
@@ -508,20 +530,44 @@ impl StylesheetInvalidationSet {
             return;
         }
 
-        let rules =
-            EffectiveRulesIterator::new(device, quirks_mode, custom_media, guard, children.iter());
-        for rule in rules {
+        self.collect_invalidations_for_rules(
+            EffectiveRulesIterator::new(device, quirks_mode, custom_media, guard, children.iter()),
+            guard,
+            device,
+            quirks_mode,
+            pending_ancestor,
+        );
+    }
+
+    fn collect_invalidations_for_rules(
+        &mut self,
+        mut rules: EffectiveRulesIterator<'_, '_, &CustomMediaMap>,
+        guard: &SharedRwLockReadGuard,
+        device: &Device,
+        quirks_mode: QuirksMode,
+        mut pending_ancestor: Option<InvalidationAncestor>,
+    ) {
+        while let Some(rule) = rules.next() {
             self.collect_invalidations_for_rule(
                 rule,
                 guard,
                 device,
                 quirks_mode,
                 /* is_generic_change = */ false,
-                // Note(dshin): Technically, the iterator should provide the ancestor chain as it traverses down, which sould be appended to `ancestors`, but it shouldn't matter.
-                &[],
+                &mut pending_ancestor,
             );
             if self.style_fully_invalid {
-                break;
+                return;
+            }
+            // Keep the outer invalidation pending for siblings of this rule.
+            if pending_ancestor.is_some()
+                && Self::determines_invalidations_for_nested_declarations(rule)
+                && let Some(children) = rules.take_children()
+            {
+                self.collect_invalidations_for_rules(children, guard, device, quirks_mode, None);
+                if self.style_fully_invalid {
+                    return;
+                }
             }
         }
     }
@@ -534,7 +580,7 @@ impl StylesheetInvalidationSet {
         device: &Device,
         quirks_mode: QuirksMode,
         is_generic_change: bool,
-        ancestors: &[CssRuleRef],
+        pending_ancestor: &mut Option<InvalidationAncestor>,
     ) {
         use crate::stylesheets::CssRule::*;
         debug!("StylesheetInvalidationSet::collect_invalidations_for_rule");
@@ -551,17 +597,22 @@ impl StylesheetInvalidationSet {
                     return self.invalidate_fully();
                 }
 
-                let style_rule = lock.read_with(guard);
-                for selector in style_rule.selectors.slice() {
-                    self.collect_invalidations(selector, quirks_mode);
-                    if self.style_fully_invalid {
-                        return;
-                    }
-                }
+                self.collect_invalidations_for_selectors(
+                    &lock.read_with(guard).selectors,
+                    quirks_mode,
+                );
             },
             NestedDeclarations(..) => {
-                if ancestors.iter().any(|r| matches!(r, CssRuleRef::Scope(_))) {
-                    self.invalidate_fully();
+                // Blocks using the same enclosing selectors match the same elements
+                // and pseudo-elements. Only the first needs to update the buckets.
+                match pending_ancestor.take() {
+                    Some(InvalidationAncestor::Style(style)) => self
+                        .collect_invalidations_for_selectors(
+                            &style.read_with(guard).selectors,
+                            quirks_mode,
+                        ),
+                    Some(InvalidationAncestor::Scope) => self.invalidate_fully(),
+                    None => {},
                 }
             },
             Namespace(..) => {

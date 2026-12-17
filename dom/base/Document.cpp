@@ -9253,7 +9253,7 @@ void Document::ImportRuleLoaded(StyleSheet& aSheet) {
   }
 }
 
-void Document::RuleRemoved(StyleSheet& aSheet, css::Rule& aRule) {
+void Document::RuleWillBeRemoved(StyleSheet& aSheet, css::Rule& aRule) {
   if (aSheet.IsApplicable()) {
     ApplicableStylesChanged();
   }

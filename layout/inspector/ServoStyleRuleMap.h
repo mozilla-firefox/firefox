@@ -35,7 +35,7 @@ class ServoStyleRuleMap final {
   void SheetCloned(StyleSheet&);
 
   void RuleAdded(StyleSheet& aStyleSheet, css::Rule&);
-  void RuleRemoved(StyleSheet& aStyleSheet, css::Rule&);
+  void RuleWillBeRemoved(StyleSheet& aStyleSheet, css::Rule&);
   void RuleDeclarationsChanged(css::Rule&,
                                const StyleLockedDeclarationBlock* aOld,
                                const StyleLockedDeclarationBlock* aNew);

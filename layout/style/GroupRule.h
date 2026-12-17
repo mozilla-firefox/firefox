@@ -56,14 +56,6 @@ class GroupRule : public Rule {
     }
   }
 
-  /*
-   * The next method should never be called unless you have first called
-   * WillDirty() on the parent stylesheet.
-   */
-  nsresult DeleteStyleRuleAt(uint32_t aIndex) {
-    return CssRules()->DeleteRule(aIndex);
-  }
-
   // non-virtual -- it is only called by subclasses
   size_t SizeOfExcludingThis(MallocSizeOf) const;
   size_t SizeOfIncludingThis(MallocSizeOf) const override = 0;

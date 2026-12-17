@@ -994,9 +994,9 @@ void ServoStyleSet::RuleAdded(StyleSheet& aSheet, css::Rule& aRule) {
   RuleChangedInternal(aSheet, aRule, StyleRuleChangeKind::Insertion);
 }
 
-void ServoStyleSet::RuleRemoved(StyleSheet& aSheet, css::Rule& aRule) {
+void ServoStyleSet::RuleWillBeRemoved(StyleSheet& aSheet, css::Rule& aRule) {
   if (mStyleRuleMap) {
-    mStyleRuleMap->RuleRemoved(aSheet, aRule);
+    mStyleRuleMap->RuleWillBeRemoved(aSheet, aRule);
   }
 
   if (!aSheet.IsApplicable()) {

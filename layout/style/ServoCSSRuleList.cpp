@@ -233,13 +233,18 @@ nsresult ServoCSSRuleList::DeleteRule(uint32_t aIndex) {
     return NS_OK;
   }
 
+  MOZ_ASSERT(mStyleSheet);
+  css::Rule* rule = Item(aIndex);
+  if (!rule) {
+    return NS_ERROR_DOM_INDEX_SIZE_ERR;
+  }
+
   nsresult rv = Servo_CssRules_DeleteRule(mRawRules, aIndex);
-  if (!NS_FAILED(rv)) {
-    uintptr_t rule = mRules[aIndex];
+  if (NS_SUCCEEDED(rv)) {
+    RefPtr<css::Rule> removed = already_AddRefed<css::Rule>(rule);
     mRules.RemoveElementAt(aIndex);
-    if (rule > kMaxRuleType) {
-      DropRule(already_AddRefed<css::Rule>(CastToPtr(rule)));
-    }
+    mStyleSheet->RuleWillBeRemoved(*removed);
+    DropRule(removed.forget());
   }
   return rv;
 }

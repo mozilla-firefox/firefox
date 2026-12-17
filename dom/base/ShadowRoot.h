@@ -167,7 +167,7 @@ class ShadowRoot final : public DocumentFragment, public DocumentOrShadowRoot {
 
   void RemoveSheetFromStyles(StyleSheet&);
   void RuleAdded(StyleSheet&, css::Rule&);
-  void RuleRemoved(StyleSheet&, css::Rule&);
+  void RuleWillBeRemoved(StyleSheet&, css::Rule&);
   void RuleChanged(StyleSheet&, css::Rule*, const StyleRuleChange&);
   void ImportRuleLoaded(StyleSheet&);
   void SheetCloned(StyleSheet&);

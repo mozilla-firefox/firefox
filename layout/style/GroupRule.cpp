@@ -9,6 +9,7 @@
 
 #include "mozilla/css/GroupRule.h"
 
+#include "mozilla/StyleSheet.h"
 #include "mozilla/dom/CSSRuleList.h"
 #include "nsPrintfCString.h"
 
@@ -128,12 +129,8 @@ void GroupRule::DeleteRule(uint32_t aIndex, ErrorResult& aRv) {
     return;
   }
 
-  NS_ASSERTION(count <= INT32_MAX, "Too many style rules!");
-
-  nsresult rv = sheet->DeleteRuleFromGroup(this, aIndex);
-  if (NS_FAILED(rv)) {
-    aRv.Throw(rv);
-  }
+  sheet->WillDirty();
+  aRv = CssRules()->DeleteRule(aIndex);
 }
 
 size_t GroupRule::SizeOfExcludingThis(MallocSizeOf aMallocSizeOf) const {
