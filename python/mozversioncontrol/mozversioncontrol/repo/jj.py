@@ -630,16 +630,15 @@ class JujutsuRepository(Repository):
 
     def get_last_modified_time_for_file(self, path: Path) -> datetime:
         """Return last modified in VCS time for the specified file."""
-        escaped_path = str(path).replace("\\", "\\\\")
-        date = self._run(
-            "log",
-            "--no-graph",
-            "--limit=1",
-            "--template",
-            "committer.timestamp()",
-            f'"{escaped_path}"',
-        ).rstrip()
-        return datetime.strptime(date, "%Y-%m-%d %H:%M:%S.%f %z")
+        path = Path(path)
+        if path.is_absolute():
+            relpath = self._repo_root_relative_path(path)
+        else:
+            relpath = path.as_posix()
+        date = self._git._run(
+            "log", "-1", "--format=%ad", "--date=iso", self.head_rev, "--", relpath
+        ).strip()
+        return datetime.strptime(date, "%Y-%m-%d %H:%M:%S %z")
 
     def config_key_list_value_missing(self, key: str):
         output = self._run_read_only(
