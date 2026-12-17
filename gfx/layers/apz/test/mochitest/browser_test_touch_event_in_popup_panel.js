@@ -33,6 +33,7 @@ add_task(async () => {
       ...getPrefs("TOUCH_EVENTS:PAN"),
       ["apz.popups.enabled", true],
       ["apz.popups_without_remote.enabled", true],
+      ["ui.touchDeviceSupportPresent", 1],
     ],
   });
 

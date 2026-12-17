@@ -150,6 +150,3 @@ support-files = ["helper_test_tab_drag_zoom.html"]
 support-files = [
   "!/testing/mochitest/tests/SimpleTest/paint_listener.js",
 ]
-run-if = [
-  "os != 'mac'", # On Mac popup windows having no remote content doesn't have the compositor
-]

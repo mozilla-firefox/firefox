@@ -6389,14 +6389,19 @@ bool nsCocoaWindow::ShouldUseOffMainThreadCompositing() {
     return true;
   }
 
-  // Don't use OMTC for popup windows, because we do not want context menus to
-  // pay the overhead of starting up a compositor. With the OpenGL compositor,
+  // Don't use OMTC for tooltips, or for any popup window on Macs without a
+  // touchscreen, because we do not want context menus to pay the overhead of
+  // starting up a compositor. With the OpenGL compositor,
   // new windows are expensive because of shader re-compilation, and with
   // WebRender, new windows are expensive because they create their own threads
   // and texture caches.
   // Using OMTC with BasicCompositor for context menus would probably be fine
   // but isn't a well-tested configuration.
-  if (mWindowType == WindowType::Popup) {
+  // On Macs with a touchscreen, menus and panels need a compositor for APZ,
+  // which scrolls them by touch.
+  if (mWindowType == WindowType::Popup &&
+      (mPopupType == PopupType::Tooltip ||
+       !LookAndFeel::GetInt(LookAndFeel::IntID::TouchDeviceSupportPresent))) {
     // Use main-thread BasicLayerManager for drawing menus.
     return false;
   }
