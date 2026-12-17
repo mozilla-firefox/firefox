@@ -9,17 +9,21 @@
 
 #include "include/core/SkPoint.h"
 #include "include/core/SkScalar.h"
-#include "include/private/base/SkTDArray.h"
+#include "include/private/SkOnlyStackAllocatable.h"
+#include "include/private/SkTDArray.h"
 #include "src/pathops/SkOpContour.h"
 #include "src/pathops/SkPathOpsTypes.h"
 #include "src/pathops/SkPathWriter.h"
 
+#include <array>
 #include <cstdint>
 
 class SkPath;
 
 class SkOpEdgeBuilder {
 public:
+    SK_ONLY_STACK_ALLOCATABLE;
+
     SkOpEdgeBuilder(const SkPath& path, SkOpContourHead* contours2, SkOpGlobalState* globalState)
         : fGlobalState(globalState)
         , fPath(&path)
@@ -63,7 +67,7 @@ private:
     SkTDArray<uint8_t> fPathVerbs;
     SkOpContourBuilder fContourBuilder;
     SkOpContourHead* fContoursHead;
-    SkPathOpsMask fXorMask[2];
+    std::array<SkPathOpsMask, 2> fXorMask;
     int fSecondHalf;
     bool fOperand;
     bool fAllowOpenContours;

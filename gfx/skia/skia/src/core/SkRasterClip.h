@@ -12,9 +12,10 @@
 #include "include/core/SkRefCnt.h"
 #include "include/core/SkRegion.h"
 #include "include/core/SkShader.h"
-#include "include/private/base/SkAssert.h"
-#include "include/private/base/SkDebug.h"
-#include "include/private/base/SkNoncopyable.h"
+#include "include/private/SkAssert.h"
+#include "include/private/SkDebug.h"
+#include "include/private/SkNoncopyable.h"
+#include "include/private/SkOnlyStackAllocatable.h"
 #include "src/core/SkAAClip.h"
 
 class SkBlitter;
@@ -133,6 +134,8 @@ private:
 
 class [[nodiscard]] SkAutoRasterClipValidate : SkNoncopyable {
 public:
+    SK_ONLY_STACK_ALLOCATABLE;
+
     SkAutoRasterClipValidate(const SkRasterClip& rc) : fRC(rc) {
         fRC.validate();
     }
@@ -162,6 +165,8 @@ private:
  */
 class SkAAClipBlitterWrapper {
 public:
+    SK_ONLY_STACK_ALLOCATABLE;
+
     SkAAClipBlitterWrapper();
     SkAAClipBlitterWrapper(const SkRasterClip&, SkBlitter*);
     SkAAClipBlitterWrapper(const SkAAClip*, SkBlitter*);

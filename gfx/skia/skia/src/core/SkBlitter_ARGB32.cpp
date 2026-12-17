@@ -11,13 +11,11 @@
 #include "include/core/SkPixmap.h"
 #include "include/core/SkRect.h"
 #include "include/core/SkTypes.h"
-#include "include/private/base/SkAlign.h"
-#include "include/private/base/SkCPUTypes.h"
-#include "include/private/base/SkDebug.h"
-#include "include/private/base/SkMalloc.h"
-#include "include/private/base/SkTo.h"
-#include "src/base/SkUtils.h"
-#include "src/base/SkVx.h"
+#include "include/private/SkAlign.h"
+#include "include/private/SkCPUTypes.h"
+#include "include/private/SkDebug.h"
+#include "include/private/SkMalloc.h"
+#include "include/private/SkTo.h"
 #include "src/core/SkBlitMask.h"
 #include "src/core/SkBlitRow.h"
 #include "src/core/SkBlitter.h"
@@ -26,6 +24,8 @@
 #include "src/core/SkCoreBlitters.h"
 #include "src/core/SkMask.h"
 #include "src/core/SkMemset.h"
+#include "src/core/SkUtils.h"
+#include "src/core/SkVx.h"
 #include "src/shaders/SkShaderBase.h"
 
 #include <algorithm>
@@ -1436,13 +1436,13 @@ static void SkARGB32_Blit32(const SkPixmap& device, const SkMask& mask,
     int height = clip.height();
 
     SkPMColor* dstRow = device.writable_addr32(x, y);
-    const SkPMColor* srcRow = reinterpret_cast<const SkPMColor*>(mask.getAddr8(x, y));
+    const SkPMColor* srcRow = mask.getAddr32(x,y);
 
     do {
         proc(dstRow, srcRow, width, alpha);
         dstRow = (SkPMColor*)((char*)dstRow + device.rowBytes());
         srcRow = (const SkPMColor*)((const char*)srcRow + mask.fRowBytes);
-    } while (--height != 0);
+    } while (--height > 0);
 }
 
 //////////////////////////////////////////////////////////////////////////////////////
@@ -1744,7 +1744,7 @@ SkARGB32_Shader_Blitter::SkARGB32_Shader_Blitter(const SkPixmap& device,
                                                  const SkPaint& paint,
                                                  SkShaderBase::Context* shaderContext)
         : SkShaderBlitter(device, paint, shaderContext) {
-    fBuffer = (SkPMColor*)sk_malloc_throw(device.width() * (sizeof(SkPMColor)));
+    fBuffer.reset(device.width());
 
     SkASSERT(paint.isSrcOver());
 
@@ -1761,9 +1761,7 @@ SkARGB32_Shader_Blitter::SkARGB32_Shader_Blitter(const SkPixmap& device,
             SkToBool(shaderContext->getFlags() & SkShaderBase::kOpaqueAlpha_Flag);
 }
 
-SkARGB32_Shader_Blitter::~SkARGB32_Shader_Blitter() {
-    sk_free(fBuffer);
-}
+SkARGB32_Shader_Blitter::~SkARGB32_Shader_Blitter() = default;
 
 void SkARGB32_Shader_Blitter::blitH(int x, int y, int width) {
     SkASSERT(x >= 0 && y >= 0 && x + width <= fDevice.width());

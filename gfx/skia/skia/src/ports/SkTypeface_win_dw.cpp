@@ -9,7 +9,7 @@
 #include "include/core/SkTypes.h"
 #if defined(SK_BUILD_FOR_WIN)
 
-#include "src/base/SkLeanWindows.h"
+#include "src/core/SkLeanWindows.h"
 
 // SkLeanWindows will include Windows.h, which will pull in all of the GDI defines.
 // GDI #defines GetGlyphIndices to GetGlyphIndicesA or GetGlyphIndicesW, but
@@ -19,10 +19,12 @@
 
 #include "include/core/SkData.h"
 #include "include/core/SkFontTypes.h"
-#include "include/private/base/SkTo.h"
+#include "include/private/SkOnlyStackAllocatable.h"
+#include "include/private/SkTo.h"
 #include "src/core/SkFontDescriptor.h"
 #include "src/core/SkFontStream.h"
 #include "src/core/SkScalerContext.h"
+#include "src/partition_alloc/raw_ptr.h"
 #include "src/ports/SkScalerContext_win_dw.h"
 #include "src/ports/SkTypeface_win_dw.h"
 #include "src/sfnt/SkOTTable_OS_2.h"
@@ -242,9 +244,11 @@ DWriteFontTypeface::~DWriteFontTypeface() {
 
 DWriteFontTypeface::Loaders::~Loaders() {
     // Don't return if any fail, just keep going to free up as much as possible.
-    HRESULT hr;
+    HRESULT hr = S_OK;
 
-    hr = fFactory->UnregisterFontCollectionLoader(fDWriteFontCollectionLoader.get());
+    if (fDWriteFontCollectionLoader) {
+        hr = fFactory->UnregisterFontCollectionLoader(fDWriteFontCollectionLoader.get());
+    }
     if (FAILED(hr)) {
         SK_TRACEHR(hr, "FontCollectionLoader");
     }
@@ -594,8 +598,8 @@ sk_sp<SkData> DWriteFontTypeface::onCopyTableData(SkFontTableTag tag) const {
     }
     struct Context {
         Context(void* lock, IDWriteFontFace* face) : fLock(lock), fFontFace(SkRefComPtr(face)) {}
-        ~Context() { fFontFace->ReleaseFontTable(fLock); }
-        void* fLock;
+        ~Context() { fFontFace->ReleaseFontTable(fLock.ExtractAsDangling()); }
+        raw_ptr<void> fLock;
         SkTScopedComPtr<IDWriteFontFace> fFontFace;
     };
     return SkData::MakeWithProc(data, size,
@@ -1131,6 +1135,8 @@ SK_STDMETHODIMP_(ULONG) StreamFontCollectionLoader::Release() {
 }
 
 template <typename T> class [[nodiscard]] SkAutoIDWriteUnregister {
+    SK_ONLY_STACK_ALLOCATABLE;
+
 public:
     SkAutoIDWriteUnregister(IDWriteFactory* factory, T* unregister)
         : fFactory(factory), fUnregister(unregister)
@@ -1206,13 +1212,50 @@ static HRESULT apply_fontargument_variation(SkTScopedComPtr<IDWriteFontFace>& fo
     }
 
     SkTScopedComPtr<IDWriteFontFace5> fontFace5_Out;
-    HR(fontResource->CreateFontFace(DWRITE_FONT_SIMULATIONS_NONE,
+    HR(fontResource->CreateFontFace(fontFace->GetSimulations(),
                                     variation.get(), fontAxisCount,
                                     &fontFace5_Out));
     fontFace.reset();
     HR(fontFace5_Out->QueryInterface(&fontFace));
 
     return S_OK;
+}
+
+static SkTScopedComPtr<IDWriteFontFace> create_font_face_from_stream(
+        IDWriteFactory3* factory3,
+        IDWriteFontFileLoader* fontFileLoader,
+        UINT32 ttcIndex,
+        const SkFontArguments& args) {
+    UINT32 fontFileReferenceKey = 0;
+    SkTScopedComPtr<IDWriteFontFile> fontFile;
+    HRN(factory3->CreateCustomFontFileReference(
+            &fontFileReferenceKey, sizeof(fontFileReferenceKey), fontFileLoader, &fontFile));
+
+    DWRITE_FONT_SIMULATIONS simulations = DWRITE_FONT_SIMULATIONS_NONE;
+    if (args.getSyntheticBold().value_or(false)) {
+        simulations |= DWRITE_FONT_SIMULATIONS_BOLD;
+    }
+    if (args.getSyntheticOblique().value_or(false)) {
+        simulations |= DWRITE_FONT_SIMULATIONS_OBLIQUE;
+    }
+
+    SkTScopedComPtr<IDWriteFontFaceReference> fontFaceReference;
+    HRN(factory3->CreateFontFaceReference(
+            fontFile.get(), ttcIndex, simulations, &fontFaceReference));
+
+    // DirectWrite applies simulations even to faces that are already bold or italic, as
+    // onMakeClone relies on, so failure here means a bad file or an out-of-range index.
+    SkTScopedComPtr<IDWriteFontFace3> fontFace3;
+    HRN(fontFaceReference->CreateFontFace(&fontFace3));
+    // CreateFontFace accepts an index with a named instance in its upper 16 bits (FreeType
+    // style, e.g. 0x00010000) but returns a face with a different index.
+    if (fontFace3->GetIndex() != ttcIndex) {
+        return nullptr;
+    }
+
+    SkTScopedComPtr<IDWriteFontFace> fontFace;
+    HRN(fontFace3->QueryInterface(&fontFace));
+    return fontFace;
 }
 
 sk_sp<SkTypeface> DWriteFontTypeface::MakeFromStream(std::unique_ptr<SkStreamAsset> stream,
@@ -1223,11 +1266,33 @@ sk_sp<SkTypeface> DWriteFontTypeface::MakeFromStream(std::unique_ptr<SkStreamAss
         return nullptr;
     }
 
+    int ttcIndex = args.getCollectionIndex();
+    if (ttcIndex < 0) {
+        return nullptr;
+    }
+
     SkTScopedComPtr<StreamFontFileLoader> fontFileLoader;
     HRN(StreamFontFileLoader::Create(std::move(stream), &fontFileLoader));
     HRN(factory->RegisterFontFileLoader(fontFileLoader.get()));
     SkAutoIDWriteUnregister<StreamFontFileLoader> autoUnregisterFontFileLoader(
         factory, fontFileLoader.get());
+
+    SkTScopedComPtr<IDWriteFactory3> factory3;
+    if (SUCCEEDED(factory->QueryInterface(&factory3)) && factory3) {
+        SkTScopedComPtr<IDWriteFontFace> fontFace = create_font_face_from_stream(
+                factory3.get(), fontFileLoader.get(), SkTo<UINT32>(ttcIndex), args);
+        if (!fontFace) {
+            return nullptr;
+        }
+        apply_fontargument_variation(fontFace, args);
+
+        return DWriteFontTypeface::Make(
+            factory, fontFace.get(), nullptr, nullptr,
+            sk_make_sp<DWriteFontTypeface::Loaders>(
+                factory,
+                autoUnregisterFontFileLoader.release()),
+            args.getPalette());
+    }
 
     SkTScopedComPtr<StreamFontCollectionLoader> fontCollectionLoader;
     HRN(StreamFontCollectionLoader::Create(fontFileLoader.get(), &fontCollectionLoader));
@@ -1285,7 +1350,6 @@ sk_sp<SkTypeface> DWriteFontTypeface::MakeFromStream(std::unique_ptr<SkStreamAss
             SkTScopedComPtr<IDWriteFontFace> fontFace;
             HRN(font->CreateFontFace(&fontFace));
             int faceIndex = fontFace->GetIndex();
-            int ttcIndex = args.getCollectionIndex();
 
             // Skip if the current face index does not match the ttcIndex
             if (faceIndex != ttcIndex) {

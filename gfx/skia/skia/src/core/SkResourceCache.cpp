@@ -10,15 +10,17 @@
 #include "include/core/SkString.h"
 #include "include/core/SkTraceMemoryDump.h"
 #include "include/core/SkTypes.h"
-#include "include/private/base/SkAlign.h"
-#include "include/private/base/SkDebug.h"
-#include "include/private/base/SkMalloc.h"
-#include "include/private/base/SkMath.h"
-#include "include/private/base/SkTArray.h"
-#include "include/private/base/SkTo.h"
+#include "include/private/SkAlign.h"
+#include "include/private/SkDebug.h"
+#include "include/private/SkMalloc.h"
+#include "include/private/SkMath.h"
+#include "include/private/SkTArray.h"
+#include "include/private/SkTo.h"
 #include "src/core/SkCachedData.h"
 #include "src/core/SkChecksum.h"
+#include "src/core/SkContextPriv.h"
 #include "src/core/SkMessageBus.h"
+#include "src/core/SkSharedState.h"
 #include "src/core/SkSynchronizedResourceCache.h"
 #include "src/core/SkTHash.h"
 
@@ -27,6 +29,7 @@
 #endif
 
 #include <algorithm>
+#include <array>
 
 using namespace skia_private;
 
@@ -141,7 +144,7 @@ bool SkResourceCache::find(const Key& key, FindVisitor visitor, void* context) {
 }
 
 static void make_size_str(size_t size, SkString* str) {
-    const char suffix[] = { 'b', 'k', 'm', 'g', 't', 0 };
+    static constexpr auto suffix = std::to_array<char>({ 'b', 'k', 'm', 'g', 't', 0 });
     int i = 0;
     while (suffix[i] && (size > 1024)) {
         i += 1;
@@ -301,14 +304,14 @@ size_t SkResourceCache::setTotalByteLimit(size_t newLimit) {
     return prevLimit;
 }
 
-SkCachedData* SkResourceCache::newCachedData(size_t bytes) {
+sk_sp<SkCachedData> SkResourceCache::newCachedData(size_t bytes) {
     this->checkMessages();
 
     if (fDiscardableFactory) {
         SkDiscardableMemory* dm = fDiscardableFactory(bytes);
-        return dm ? new SkCachedData(bytes, dm) : nullptr;
+        return dm ? sk_sp<SkCachedData>(new SkCachedData(bytes, dm)) : nullptr;
     } else {
-        return new SkCachedData(sk_malloc_throw(bytes), bytes);
+        return sk_sp<SkCachedData>(new SkCachedData(sk_malloc_throw(bytes), bytes));
     }
 }
 
@@ -461,17 +464,8 @@ void SkResourceCache::checkMessages() {
 
 ///////////////////////////////////////////////////////////////////////////////
 
-/** Must hold resource_cache_mutex() when calling. */
-static SkSynchronizedResourceCache* get_cache() {
-    static SkSynchronizedResourceCache* gResourceCache = nullptr;
-    if (nullptr == gResourceCache) {
-#if defined(SK_USE_DISCARDABLE_SCALEDIMAGECACHE)
-        gResourceCache = new SkSynchronizedResourceCache(SkDiscardableMemory::Create);
-#else
-        gResourceCache = new SkSynchronizedResourceCache(SK_DEFAULT_IMAGE_CACHE_LIMIT);
-#endif
-    }
-    return gResourceCache;
+static SkResourceCache* get_cache() {
+    return SkContexts::GetGlobalSkContext()->priv().sharedState()->synchronizedResourceCache();
 }
 
 size_t SkResourceCache::GetTotalBytesUsed() {
@@ -490,7 +484,7 @@ SkResourceCache::DiscardableFactory SkResourceCache::GetDiscardableFactory() {
     return get_cache()->discardableFactory();
 }
 
-SkCachedData* SkResourceCache::NewCachedData(size_t bytes) {
+sk_sp<SkCachedData> SkResourceCache::NewCachedData(size_t bytes) {
     return get_cache()->newCachedData(bytes);
 }
 

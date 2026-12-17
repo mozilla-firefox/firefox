@@ -15,6 +15,7 @@
 #include "include/core/SkMatrix.h"
 #include "include/core/SkMesh.h"
 #include "include/core/SkPaint.h"
+#include "include/core/SkPoint.h"
 #include "include/core/SkRRect.h"
 #include "include/core/SkRSXform.h"
 #include "include/core/SkRect.h"
@@ -25,10 +26,10 @@
 #include "include/core/SkString.h"
 #include "include/core/SkTextBlob.h"
 #include "include/core/SkVertices.h"
-#include "include/private/base/SkAssert.h"
-#include "include/private/base/SkPoint_impl.h"
-#include "include/private/base/SkTDArray.h"
-#include "include/private/base/SkTemplates.h"
+#include "include/private/SkAssert.h"
+#include "include/private/SkOnlyStackAllocatable.h"
+#include "include/private/SkTDArray.h"
+#include "include/private/SkTemplates.h"
 #include "include/private/chromium/Slug.h"
 #include "src/core/SkCanvasPriv.h"
 #include "src/core/SkDrawShadowInfo.h"
@@ -36,6 +37,7 @@
 #include "src/core/SkRecord.h"
 #include "src/core/SkRecords.h"
 #include "src/effects/colorfilters/SkColorFilterBase.h"
+#include "src/partition_alloc/raw_ptr_exclusion.h"
 #include "src/utils/SkPatchUtils.h"
 
 #include <algorithm>
@@ -210,6 +212,8 @@ template <> void Draw::draw(const DrawDrawable& r) {
 // in for all the control ops we stashed away.
 class FillBounds : SkNoncopyable {
 public:
+    SK_ONLY_STACK_ALLOCATABLE;
+
     FillBounds(const SkRect& cullRect, const SkRecord& record,
                SkRect bounds[], SkBBoxHierarchy::Metadata meta[])
         : fCullRect(cullRect)
@@ -277,7 +281,11 @@ private:
     struct SaveBounds {
         int controlOps;        // Number of control ops in this Save block, including the Save.
         Bounds bounds;         // Bounds of everything in the block.
-        const SkPaint* paint;  // Unowned.  If set, adjusts the bounds of all ops in this block.
+        // Unowned.  If set, adjusts the bounds of all ops in this block.
+        // RAW_PTR_EXCLUSION: SaveBounds live in an SkTDArray, which never runs
+        // constructors or destructors. A raw_ptr would start uninitialized
+        // and leak its BackupRefPtr reference.
+        RAW_PTR_EXCLUSION const SkPaint* paint;
         SkMatrix ctm;
     };
 

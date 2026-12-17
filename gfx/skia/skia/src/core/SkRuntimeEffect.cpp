@@ -13,20 +13,21 @@
 #include "include/core/SkColor.h"
 #include "include/core/SkColorFilter.h"
 #include "include/core/SkData.h"
-#include "include/private/base/SkAlign.h"
-#include "include/private/base/SkDebug.h"
-#include "include/private/base/SkMutex.h"
-#include "include/private/base/SkOnce.h"
-#include "include/private/base/SkTArray.h"
-#include "src/base/SkArenaAlloc.h"
-#include "src/base/SkEnumBitMask.h"
-#include "src/base/SkNoDestructor.h"
+#include "include/core/SkSpan.h"
+#include "include/private/SkAlign.h"
+#include "include/private/SkDebug.h"
+#include "include/private/SkEnumBitMask.h"
+#include "include/private/SkMutex.h"
+#include "include/private/SkOnce.h"
+#include "include/private/SkTArray.h"
+#include "src/core/SkArenaAlloc.h"
 #include "src/core/SkBlenderBase.h"
 #include "src/core/SkChecksum.h"
 #include "src/core/SkColorSpacePriv.h"
 #include "src/core/SkColorSpaceXformSteps.h"
 #include "src/core/SkEffectPriv.h"
 #include "src/core/SkLRUCache.h"
+#include "src/core/SkNoDestructor.h"
 #include "src/core/SkRasterPipeline.h"
 #include "src/core/SkRasterPipelineOpList.h"
 #include "src/core/SkReadBuffer.h"
@@ -242,7 +243,9 @@ const SkSL::RP::Program* SkRuntimeEffect::getRPProgram(SkSL::DebugTracePriv* deb
             settings.fInlineThreshold = SkSL::kDefaultInlineThreshold;
             optimizedCopy = compiler.convertProgram(
                     fBaseProgram->fConfig->fKind, *fBaseProgram->fSource, settings);
-            SkASSERT(optimizedCopy);
+            // We might fail to inline the sksl if there's symbol conflicts. In that
+            // case, we'll use the unoptimized version which may or may not produce
+            // what the user wanted.
             if (optimizedCopy) {
                 const auto* mainDecl = optimizedCopy->getFunction("main");
                 SkASSERT(mainDecl);
@@ -850,9 +853,12 @@ sk_sp<SkShader> SkRuntimeEffect::makeShader(sk_sp<const SkData> uniforms,
                                             sk_sp<SkShader> childShaders[],
                                             size_t childCount,
                                             const SkMatrix* localMatrix) const {
-    STArray<4, ChildPtr> children(childCount);
-    for (size_t i = 0; i < childCount; ++i) {
-        children.emplace_back(childShaders[i]);
+    // TODO(crbug.com/582862856): Remove once callers migrate to the SkSpan overload.
+    SkSpan<const sk_sp<SkShader>> shaders =
+            SK_UNSAFE_TODO(SkSpan<const sk_sp<SkShader>>(childShaders, childCount));
+    STArray<4, ChildPtr> children(shaders.size());
+    for (const sk_sp<SkShader>& shader : shaders) {
+        children.emplace_back(shader);
     }
     return this->makeShader(std::move(uniforms), SkSpan(children), localMatrix);
 }
@@ -879,14 +885,23 @@ sk_sp<SkShader> SkRuntimeEffect::makeShader(sk_sp<const SkData> uniforms,
                                                              children);
 }
 
+sk_sp<SkColorFilter> SkRuntimeEffect::makeColorFilter(
+        sk_sp<const SkData> uniforms,
+        SkSpan<const sk_sp<SkColorFilter>> childColorFilters) const {
+    STArray<4, ChildPtr> children(childColorFilters.size());
+    for (const sk_sp<SkColorFilter>& cf : childColorFilters) {
+        children.emplace_back(cf);
+    }
+    return this->makeColorFilter(std::move(uniforms), SkSpan(children));
+}
+
 sk_sp<SkColorFilter> SkRuntimeEffect::makeColorFilter(sk_sp<const SkData> uniforms,
                                                       sk_sp<SkColorFilter> childColorFilters[],
                                                       size_t childCount) const {
-    STArray<4, ChildPtr> children(childCount);
-    for (size_t i = 0; i < childCount; ++i) {
-        children.emplace_back(childColorFilters[i]);
-    }
-    return this->makeColorFilter(std::move(uniforms), SkSpan(children));
+    // TODO(crbug.com/582862856): Remove once callers migrate to the SkSpan overload.
+    return this->makeColorFilter(
+            std::move(uniforms),
+            SK_UNSAFE_TODO(SkSpan<const sk_sp<SkColorFilter>>(childColorFilters, childCount)));
 }
 
 sk_sp<SkColorFilter> SkRuntimeEffect::makeColorFilter(sk_sp<const SkData> uniforms,
@@ -907,7 +922,7 @@ sk_sp<SkColorFilter> SkRuntimeEffect::makeColorFilter(sk_sp<const SkData> unifor
 }
 
 sk_sp<SkColorFilter> SkRuntimeEffect::makeColorFilter(sk_sp<const SkData> uniforms) const {
-    return this->makeColorFilter(std::move(uniforms), /*children=*/{});
+    return this->makeColorFilter(std::move(uniforms), /*children=*/SkSpan<const ChildPtr>{});
 }
 
 sk_sp<SkBlender> SkRuntimeEffect::makeBlender(sk_sp<const SkData> uniforms,

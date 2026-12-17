@@ -9,16 +9,36 @@
 
 #include "include/core/SkFontMgr.h"
 #include "include/core/SkStream.h"
-#include "include/private/base/SkFixed.h"
-#include "include/private/base/SkMalloc.h"
-#include "include/private/base/SkTDArray.h"
-#include "include/private/base/SkTLogic.h"
-#include "include/private/base/SkTemplates.h"
-#include "src/base/SkTSearch.h"
+#include "include/private/SkFixed.h"
+#include "include/private/SkMalloc.h"
+#include "include/private/SkOnlyStackAllocatable.h"
+#include "include/private/SkTDArray.h"
+#include "include/private/SkTLogic.h"
+#include "include/private/SkTemplates.h"
 #include "src/core/SkOSFile.h"
+#include "src/core/SkTSearch.h"
 #include "src/ports/SkFontMgr_android_parser.h"
 
 #include <expat.h>
+
+// XML_GetCurrentLineNumber64() and XML_GetCurrentColumnNumber64() were added in
+// Expat 2.9.0, which then deprecated the XML_Size versions. System copies of
+// Expat may be older.
+[[maybe_unused]] static uint64_t sk_xml_current_line(XML_Parser parser) {
+#if XML_MAJOR_VERSION > 2 || (XML_MAJOR_VERSION == 2 && XML_MINOR_VERSION >= 9)
+    return XML_GetCurrentLineNumber64(parser);
+#else
+    return XML_GetCurrentLineNumber(parser);
+#endif
+}
+
+[[maybe_unused]] static uint64_t sk_xml_current_column(XML_Parser parser) {
+#if XML_MAJOR_VERSION > 2 || (XML_MAJOR_VERSION == 2 && XML_MINOR_VERSION >= 9)
+    return XML_GetCurrentColumnNumber64(parser);
+#else
+    return XML_GetCurrentColumnNumber(parser);
+#endif
+}
 
 #include <stdlib.h>
 #include <string.h>
@@ -94,6 +114,8 @@ struct TagHandler {
 
 /** Represents the current parsing state. */
 struct FamilyData {
+    SK_ONLY_STACK_ALLOCATABLE;
+
     FamilyData(XML_Parser parser, std::vector<std::unique_ptr<FontFamily>>& families,
                const SkString& basePath, bool isFallback, const char* filename,
                const TagHandler* topLevelHandler)
@@ -138,8 +160,8 @@ static bool memeq(const char* s1, const char* s2, size_t n1, size_t n2) {
 #define SK_FONTCONFIGPARSER_WARNING(message, ...)                                 \
     SkDebugf(SK_FONTMGR_ANDROID_PARSER_PREFIX "%s:%d:%d: warning: " message "\n", \
              self->fFilename,                                                     \
-             (int)XML_GetCurrentLineNumber(self->fParser),                        \
-             (int)XML_GetCurrentColumnNumber(self->fParser),                      \
+             (int)sk_xml_current_line(self->fParser),                             \
+             (int)sk_xml_current_column(self->fParser),                           \
              ##__VA_ARGS__)
 
 static bool is_whitespace(char c) {
@@ -263,8 +285,8 @@ static const TagHandler fontHandler = {
             std::unique_ptr<FontFamily>* fallbackFamily =
                     self->fCurrentFamily->fallbackFamilies.find(fallbackFor);
             if (!fallbackFamily) {
-                std::unique_ptr<FontFamily> newFallbackFamily(
-                        new FontFamily(self->fCurrentFamily->fBasePath, true));
+                auto newFallbackFamily =
+                        std::make_unique<FontFamily>(self->fCurrentFamily->fBasePath, true);
                 fallbackFamily = self->fCurrentFamily->fallbackFamilies.set(
                         fallbackFor, std::move(newFallbackFamily));
                 (*fallbackFamily)->fLanguages = self->fCurrentFamily->fLanguages;
@@ -411,8 +433,8 @@ static const TagHandler aliasHandler = {
         }
 
         if (weight) {
-            std::unique_ptr<FontFamily> family(
-                    new FontFamily(targetFamily->fBasePath, self->fIsFallback));
+            auto family =
+                    std::make_unique<FontFamily>(targetFamily->fBasePath, self->fIsFallback);
             family->fNames.push_back().set(aliasName);
 
             for (int i = 0; i < targetFamily->fFonts.size(); i++) {
@@ -758,8 +780,8 @@ static int parse_config_file(const char* filename,
         XML_Status status = XML_ParseBuffer(parser, len, done);
         if (XML_STATUS_ERROR == status) {
             XML_Error error = XML_GetErrorCode(parser);
-            int line = XML_GetCurrentLineNumber(parser);
-            int column = XML_GetCurrentColumnNumber(parser);
+            int line = (int)sk_xml_current_line(parser);
+            int column = (int)sk_xml_current_column(parser);
             const XML_LChar* errorString = XML_ErrorString(error);
             SkDebugf(SK_FONTMGR_ANDROID_PARSER_PREFIX "%s:%d:%d error %d: %s.\n",
                      filename, line, column, error, errorString);

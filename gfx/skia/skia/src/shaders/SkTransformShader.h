@@ -8,7 +8,8 @@
 #define SkTextCoordShader_DEFINED
 
 #include "include/core/SkScalar.h"
-#include "include/private/base/SkAssert.h"
+#include "include/private/SkAssert.h"
+#include "src/partition_alloc/raw_ref.h"
 #include "src/shaders/SkShaderBase.h"
 
 class SkMatrix;
@@ -43,10 +44,10 @@ public:
         return nullptr;
     }
 
-    bool isOpaque() const override { return fShader.isOpaque(); }
+    bool isOpaque() const override { return fShader->isOpaque(); }
 
 private:
-    const SkShaderBase& fShader;
+    const raw_ref<const SkShaderBase> fShader;
     SkScalar fMatrixStorage[9];  // actual memory used by generated RP or VM
     bool fAllowPerspective;
 };

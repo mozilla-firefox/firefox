@@ -9,7 +9,8 @@
 #define SkDWrite_DEFINED
 
 #include "include/core/SkFontStyle.h"
-#include "include/private/base/SkTemplates.h"
+#include "include/private/SkOnlyStackAllocatable.h"
+#include "include/private/SkTemplates.h"
 
 #include <dwrite.h>
 #include <winsdkver.h>
@@ -49,6 +50,8 @@ HRESULT SkGetGetUserDefaultLocaleNameProc(SkGetUserDefaultLocaleNameProc* proc);
 
 class AutoDWriteTable {
 public:
+    SK_ONLY_STACK_ALLOCATABLE;
+
     AutoDWriteTable(IDWriteFontFace* fontFace, UINT32 beTag) : fExists(FALSE), fFontFace(fontFace) {
         // Any errors are ignored, user must check fExists anyway.
         fontFace->TryGetFontTable(beTag,

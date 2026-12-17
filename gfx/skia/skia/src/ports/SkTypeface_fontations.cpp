@@ -15,13 +15,17 @@
 #include "include/core/SkPictureRecorder.h"
 #include "include/core/SkStream.h"
 #include "include/effects/SkGradient.h"
-#include "include/private/base/SkMutex.h"
-#include "src/base/SkScopeExit.h"
+#include "include/private/SkMutex.h"
 #include "src/codec/SkCodecPriv.h"
 #include "src/core/SkFontDescriptor.h"
 #include "src/core/SkFontPriv.h"
+#include "src/core/SkScopeExit.h"
+#include "src/partition_alloc/raw_ref.h"
 #include "src/ports/SkTypeface_fontations_priv.h"
 #include "src/ports/fontations/src/skpath_bridge.h"
+
+#include <optional>
+#include <utility>
 
 namespace {
 
@@ -32,6 +36,15 @@ template <typename T> rust::Slice<T> toSlice(SkSpan<T> span) {
 static void check_png() {
     SkASSERTF(SkCodecs::HasDecoder("png"),
         "No PNG decoder registered. A call to SkCodecs::Register is necessary.");
+}
+
+// Use a monochrome bitmap strike only at its native (rounded) ppem, otherwise
+// prefer the outline. Mirrors FreeType's FT_Match_Size for scalable faces.
+bool embeddedBitmapStrikeCloseEnough(float strikePpem, float requestedPpem) {
+    if (strikePpem <= 0.f || requestedPpem <= 0.f) {
+        return true;
+    }
+    return roundf(strikePpem) == roundf(requestedPpem);
 }
 
 [[maybe_unused]] static inline const constexpr bool kSkShowTextBlitCoverage = false;
@@ -369,6 +382,17 @@ public:
         AutoHinting autoHintingControl = forceAutoHinting ? AutoHinting::ForceForGlyfAndCff
                                                           : AutoHinting::Fallback;
 
+        if (!fDoLinearMetrics && !forceAutoHinting) {
+            // The CFF/CFF2 hinter only adjusts stems vertically and never hints in the horizontal
+            // direction, whereas skrifa's AdjustedMetrics::advance_width rounds the advance width
+            // to an integer whenever hinting is active. Preserve linear advance widths for CFF/CFF2
+            // outlines unless autohinting is forced.
+            const fontations_ffi::OutlineFormat outlineFormat =
+                    fontations_ffi::outline_format(*fOutlines);
+            fDoLinearMetrics = outlineFormat == fontations_ffi::OutlineFormat::Cff ||
+                               outlineFormat == fontations_ffi::OutlineFormat::Cff2;
+        }
+
 #ifdef SK_BUILD_FOR_ANDROID_FRAMEWORK
         // On Android, match the FreeType backend and disable autohinting completely
         // unless the force flag is set.
@@ -378,9 +402,9 @@ public:
 
         // Hinting-reliant fonts exist that display incorrect contours when not executing their
         // hinting instructions. Detect those and force-enable hinting for them.
-        if (fontations_ffi::hinting_reliant(fOutlines)) {
+        if (fontations_ffi::hinting_reliant(*fOutlines)) {
             fHintingInstance = fontations_ffi::make_mono_hinting_instance(
-                    fOutlines, fScale.y(), fBridgeNormalizedCoords);
+                    *fOutlines, fScale.y(), *fBridgeNormalizedCoords);
             fDoLinearMetrics = false;
         } else {
             if (SkMask::kBW_Format == fRec.fMaskFormat) {
@@ -389,7 +413,7 @@ public:
                     fDoLinearMetrics = true;
                 } else {
                     fHintingInstance = fontations_ffi::make_mono_hinting_instance(
-                            fOutlines, fScale.y(), fBridgeNormalizedCoords);
+                            *fOutlines, fScale.y(), *fBridgeNormalizedCoords);
                     fDoLinearMetrics = false;
                 }
             } else {
@@ -406,10 +430,10 @@ public:
                             autoHintingControl = AutoHinting::ForceForGlyf;
                         }
                         fHintingInstance = fontations_ffi::make_hinting_instance(
-                                fOutlines,
-                                fGlyphStyles,
+                                *fOutlines,
+                                *fGlyphStyles,
                                 fScale.y(),
-                                fBridgeNormalizedCoords,
+                                *fBridgeNormalizedCoords,
                                 true /* do_light_hinting */,
                                 false /* do_lcd_antialiasing */,
                                 false /* lcd_orientation_vertical */,
@@ -419,10 +443,10 @@ public:
                     case SkFontHinting::kNormal:
                         // No hinting to subpixel coordinates.
                         fHintingInstance = fontations_ffi::make_hinting_instance(
-                                fOutlines,
-                                fGlyphStyles,
+                                *fOutlines,
+                                *fGlyphStyles,
                                 fScale.y(),
-                                fBridgeNormalizedCoords,
+                                *fBridgeNormalizedCoords,
                                 false /* do_light_hinting */,
                                 false /* do_lcd_antialiasing */,
                                 false /* lcd_orientation_vertical */,
@@ -431,10 +455,10 @@ public:
                     case SkFontHinting::kFull:
                         // Attempt to make use of hinting to subpixel coordinates.
                         fHintingInstance = fontations_ffi::make_hinting_instance(
-                                fOutlines,
-                                fGlyphStyles,
+                                *fOutlines,
+                                *fGlyphStyles,
                                 fScale.y(),
-                                fBridgeNormalizedCoords,
+                                *fBridgeNormalizedCoords,
                                 false /* do_light_hinting */,
                                 isLCD(fRec) /* do_lcd_antialiasing */,
                                 SkToBool(fRec.fFlags &
@@ -450,8 +474,8 @@ public:
         SkGlyphID glyphId;
         rust::Slice<const uint32_t> codepointSlice{reinterpret_cast<const uint32_t*>(&letter), 1};
         rust::Slice<uint16_t> glyphSlice{reinterpret_cast<uint16_t*>(&glyphId), 1};
-        fontations_ffi::lookup_glyph_or_zero(fBridgeFontRef, fMappingIndex,
-                                             codepointSlice, glyphSlice);
+        fontations_ffi::lookup_glyph_or_zero(
+                *fBridgeFontRef, *fMappingIndex, codepointSlice, glyphSlice);
         if (!glyphId) {
             return {};
         }
@@ -480,10 +504,10 @@ public:
         // and afer leaving this function, we shrink to the same amount.
         SK_AT_SCOPE_EXIT(fontations_ffi::shrink_verbs_points_if_needed(fPathVerbs, fPathPoints));
 
-        if (!fontations_ffi::get_path_verbs_points(fOutlines,
+        if (!fontations_ffi::get_path_verbs_points(*fOutlines,
                                                    glyphId,
                                                    yScale,
-                                                   fBridgeNormalizedCoords,
+                                                   *fBridgeNormalizedCoords,
                                                    hintingInstance,
                                                    fPathVerbs,
                                                    fPathPoints,
@@ -518,10 +542,37 @@ protected:
         bool has_colrv1_glyph = false;
         bool has_colrv0_glyph = false;
         bool has_bitmap_glyph = false;
-        if (fontations_ffi::has_any_color_table(fBridgeFontRef)) {
-            has_colrv1_glyph = fontations_ffi::has_colrv1_glyph(fBridgeFontRef, glyph.getGlyphID());
-            has_colrv0_glyph = fontations_ffi::has_colrv0_glyph(fBridgeFontRef, glyph.getGlyphID());
-            has_bitmap_glyph = fontations_ffi::has_bitmap_glyph(fBridgeFontRef, glyph.getGlyphID());
+        if (fontations_ffi::has_any_color_table(*fBridgeFontRef)) {
+            has_colrv1_glyph =
+                    fontations_ffi::has_colrv1_glyph(*fBridgeFontRef, glyph.getGlyphID());
+            has_colrv0_glyph =
+                    fontations_ffi::has_colrv0_glyph(*fBridgeFontRef, glyph.getGlyphID());
+            has_bitmap_glyph =
+                    fontations_ffi::has_bitmap_glyph(*fBridgeFontRef, glyph.getGlyphID());
+        }
+
+        // When a glyph has both an outline and an embedded bitmap, choose between
+        // them (mirrors the FreeType backend); a bitmap-only glyph keeps its bitmap.
+        std::optional<rust::cxxbridge1::Box<fontations_ffi::BridgeBitmapGlyph>> bitmapGlyph;
+        if (has_bitmap_glyph) {
+            const bool hasOutlineGlyph = fontations_ffi::outline_format(*fOutlines) !=
+                                         fontations_ffi::OutlineFormat::NoOutlines;
+            bitmapGlyph =
+                    fontations_ffi::bitmap_glyph(*fBridgeFontRef, glyph.getGlyphID(), fScale.y());
+            const bool hasAlphaMask = fontations_ffi::has_alpha_mask(**bitmapGlyph);
+            const bool hasPng = !fontations_ffi::png_data(**bitmapGlyph).empty();
+            // Embedded bitmaps disabled by the client (FreeType's FT_LOAD_NO_BITMAP).
+            if (hasOutlineGlyph && hasAlphaMask &&
+                !SkToBool(fRec.fFlags & SkScalerContext::kEmbeddedBitmapText_Flag)) {
+                has_bitmap_glyph = false;
+            } else if (hasOutlineGlyph && !hasAlphaMask && !hasPng) {
+                has_bitmap_glyph = false;
+            } else if (hasOutlineGlyph && hasAlphaMask &&
+                       !embeddedBitmapStrikeCloseEnough(
+                               fontations_ffi::bitmap_metrics(**bitmapGlyph).ppem_y,
+                               fScale.y())) {
+                has_bitmap_glyph = false;
+            }
         }
 
         // Local overrides for color fonts etc. may alter the request for linear metrics.
@@ -539,7 +590,7 @@ protected:
 
         float x_advance = 0.0f;
         x_advance = fontations_ffi::unhinted_advance_width_or_zero(
-                fBridgeFontRef, fScale.y(), fBridgeNormalizedCoords, glyph.getGlyphID());
+                *fBridgeFontRef, fScale.y(), *fBridgeNormalizedCoords, glyph.getGlyphID());
         if (!doLinearMetrics) {
             fontations_ffi::BridgeScalerMetrics scalerMetrics;
             if (auto generatedPath = generatePathImpl(glyph.getGlyphID(),
@@ -570,8 +621,8 @@ protected:
             mx.neverRequestPath = true;
 
             fontations_ffi::ClipBox clipBox;
-            if (has_colrv1_glyph && fontations_ffi::get_colrv1_clip_box(fBridgeFontRef,
-                                                                        fBridgeNormalizedCoords,
+            if (has_colrv1_glyph && fontations_ffi::get_colrv1_clip_box(*fBridgeFontRef,
+                                                                        *fBridgeNormalizedCoords,
                                                                         glyph.getGlyphID(),
                                                                         fScale.y(),
                                                                         clipBox)) {
@@ -586,7 +637,7 @@ protected:
                 boundsRect.roundOut(&mx.bounds);
 
             } else {
-                uint16_t upem = fontations_ffi::units_per_em_or_zero(fBridgeFontRef);
+                uint16_t upem = fontations_ffi::units_per_em_or_zero(*fBridgeFontRef);
                 if (upem == 0) {
                     mx.bounds = SkRect::MakeEmpty();
                 } else {
@@ -594,8 +645,8 @@ protected:
                     fullTransform.preScale(1.f / upem, 1.f / upem);
 
                     sk_fontations::BoundsPainter boundsPainter(*this, fullTransform, upem);
-                    bool result = fontations_ffi::draw_colr_glyph(fBridgeFontRef,
-                                                                  fBridgeNormalizedCoords,
+                    bool result = fontations_ffi::draw_colr_glyph(*fBridgeFontRef,
+                                                                  *fBridgeNormalizedCoords,
                                                                   glyph.getGlyphID(),
                                                                   boundsPainter);
                     if (result) {
@@ -606,41 +657,52 @@ protected:
                 }
             }
         } else if (has_bitmap_glyph) {
-            mx.maskFormat = SkMask::kARGB32_Format;
             mx.neverRequestPath = true;
             mx.extraBits = ScalerContextBits::BITMAP;
 
+            // has_bitmap_glyph is true here only if the bitmap was loaded above.
+            SkASSERT(bitmapGlyph.has_value());
             rust::cxxbridge1::Box<fontations_ffi::BridgeBitmapGlyph> bitmap_glyph =
-                    fontations_ffi::bitmap_glyph(fBridgeFontRef, glyph.getGlyphID(), fScale.y());
-            rust::cxxbridge1::Slice<const uint8_t> png_data =
-                    fontations_ffi::png_data(*bitmap_glyph);
-
-            if (png_data.empty()) {
-                return mx;
-            }
+                    std::move(*bitmapGlyph);
 
             const fontations_ffi::BitmapMetrics bitmapMetrics =
                     fontations_ffi::bitmap_metrics(*bitmap_glyph);
 
-            sk_sp<SkImage> img = SkImages::DeferredFromEncodedData(
-                    SkData::MakeWithoutCopy(png_data.data(), png_data.size()));
-            if (!img) {
-                check_png();
+            SkRect bounds;
+            rust::cxxbridge1::Slice<const uint8_t> png_data =
+                    fontations_ffi::png_data(*bitmap_glyph);
+            if (!png_data.empty()) {
+                mx.maskFormat = SkMask::kARGB32_Format;
+
+                sk_sp<SkImage> img = SkImages::DeferredFromEncodedData(
+                        SkData::MakeWithoutCopy(png_data.data(), png_data.size()));
+                if (!img) {
+                    check_png();
+                    return mx;
+                }
+                bounds = SkRect::Make(img->imageInfo().bounds());
+            } else if (fontations_ffi::has_alpha_mask(*bitmap_glyph)) {
+                mx.maskFormat = SkMask::kA8_Format;
+
+                fontations_ffi::AlphaBitmapSize size =
+                        fontations_ffi::alpha_mask_size(*bitmap_glyph);
+                if (size.width == 0 || size.height == 0) {
+                    return mx;
+                }
+
+                bounds = SkRect::MakeWH(size.width, size.height);
+            } else {
                 return mx;
             }
 
-            SkImageInfo info = img->imageInfo();
-
-            SkRect bounds = SkRect::Make(info.bounds());
-            SkMatrix matrix = fRemainingMatrix;
-
             // We deal with two scale factors here: Scaling from font units to
-            // device pixels, and scaling the embedded PNG from its number of
+            // device pixels, and scaling the embedded bitmap from its number of
             // rows to a specific size, depending on the ppem values in the
             // bitmap glyph information.
+            SkMatrix matrix = fRemainingMatrix;
             float imageToSize = fScale.y() / bitmapMetrics.ppem_y;
-            float fontUnitsToSize = fScale.y() /
-                                    fontations_ffi::units_per_em_or_zero(fBridgeFontRef);
+            float fontUnitsToSize =
+                    fScale.y() / fontations_ffi::units_per_em_or_zero(*fBridgeFontRef);
 
             // The offset from origin is given in font units, so requires a
             // different scale factor than the scaling of the image.
@@ -652,7 +714,7 @@ protected:
 
             // For sbix bitmap glyphs, the origin is the bottom left of the image.
             float heightAdjustment =
-                    bitmapMetrics.placement_origin_bottom_left ? bounds.height() : 0;
+                        bitmapMetrics.placement_origin_bottom_left ? bounds.height() : 0;
             matrix.preTranslate(0, -heightAdjustment);
 
             if (this->isSubpixel()) {
@@ -672,30 +734,55 @@ protected:
         return mx;
     }
 
-    void generatePngImage(const SkGlyph& glyph, void* imageBuffer) {
-        SkASSERT(glyph.maskFormat() == SkMask::kARGB32_Format);
+    void generateBitmapImage(const SkGlyph& glyph, void* imageBuffer) {
+        rust::cxxbridge1::Box<fontations_ffi::BridgeBitmapGlyph> bitmap_glyph =
+                fontations_ffi::bitmap_glyph(*fBridgeFontRef, glyph.getGlyphID(), fScale.y());
+
+        // Build source image: either from decoded alpha or PNG data.
+        sk_sp<SkImage> srcImage;
+        if (glyph.maskFormat() == SkMask::kARGB32_Format) {
+            rust::cxxbridge1::Slice<const uint8_t> png_data =
+                    fontations_ffi::png_data(*bitmap_glyph);
+            SkASSERT(png_data.size());
+            srcImage = SkImages::DeferredFromEncodedData(
+                    SkData::MakeWithoutCopy(png_data.data(), png_data.size()));
+            if (!srcImage) {
+                check_png();
+                return;
+            }
+        }else if (glyph.maskFormat() == SkMask::kA8_Format) {
+            rust::cxxbridge1::Slice<const uint8_t> alpha_data =
+                    fontations_ffi::alpha_mask_data(*bitmap_glyph);
+            fontations_ffi::AlphaBitmapSize size =
+                    fontations_ffi::alpha_mask_size(*bitmap_glyph);
+            if (alpha_data.empty() || size.width == 0 || size.height == 0) {
+                return;
+            }
+            SkBitmap srcBitmap;
+            srcBitmap.installPixels(SkImageInfo::MakeA8(size.width, size.height),
+                    const_cast<uint8_t*>(alpha_data.data()), size.width);
+            srcImage = srcBitmap.asImage();
+        }
+        if (!srcImage) {
+            return;
+        }
+
+        // Set up destination canvas.
         SkBitmap dstBitmap;
-        dstBitmap.installPixels(
-                SkImageInfo::Make(
-                        glyph.width(), glyph.height(), kN32_SkColorType, kPremul_SkAlphaType),
-                imageBuffer,
-                glyph.rowBytes());
+        if (glyph.maskFormat() == SkMask::kARGB32_Format) {
+            dstBitmap.installPixels(
+                    SkImageInfo::Make(glyph.width(), glyph.height(),
+                                     kN32_SkColorType, kPremul_SkAlphaType),
+                    imageBuffer, glyph.rowBytes());
+        }else if (glyph.maskFormat() == SkMask::kA8_Format) {
+            dstBitmap.installPixels(
+                    SkImageInfo::MakeA8(glyph.width(), glyph.height()),
+                    imageBuffer, glyph.rowBytes());
+        }
 
         SkCanvas canvas(dstBitmap);
 
         canvas.translate(-glyph.left(), -glyph.top());
-
-        rust::cxxbridge1::Box<fontations_ffi::BridgeBitmapGlyph> bitmap_glyph =
-                fontations_ffi::bitmap_glyph(fBridgeFontRef, glyph.getGlyphID(), fScale.y());
-        rust::cxxbridge1::Slice<const uint8_t> png_data = fontations_ffi::png_data(*bitmap_glyph);
-        SkASSERT(png_data.size());
-
-        sk_sp<SkImage> glyph_image = SkImages::DeferredFromEncodedData(
-                SkData::MakeWithoutCopy(png_data.data(), png_data.size()));
-        if (!glyph_image) {
-            check_png();
-            return;
-        }
 
         canvas.clear(SK_ColorTRANSPARENT);
         canvas.concat(fRemainingMatrix);
@@ -711,7 +798,7 @@ protected:
         // one for scaling the embedded PNG, see generateMetrics() for details.
         SkScalar imageScaleFactor = fScale.y() / bitmapMetrics.ppem_y;
 
-        float fontUnitsToSize = fScale.y() / fontations_ffi::units_per_em_or_zero(fBridgeFontRef);
+        float fontUnitsToSize = fScale.y() / fontations_ffi::units_per_em_or_zero(*fBridgeFontRef);
         canvas.translate( bitmapMetrics.bearing_x * fontUnitsToSize,
                          -bitmapMetrics.bearing_y * fontUnitsToSize);
         canvas.scale(imageScaleFactor, imageScaleFactor);
@@ -719,12 +806,12 @@ protected:
                          -bitmapMetrics.inner_bearing_y);
 
         float heightAdjustment =
-                bitmapMetrics.placement_origin_bottom_left ? glyph_image->height() : 0;
+                bitmapMetrics.placement_origin_bottom_left ? srcImage->height() : 0;
 
         canvas.translate(0, -heightAdjustment);
 
         SkSamplingOptions sampling(SkFilterMode::kLinear, SkMipmapMode::kNearest);
-        canvas.drawImage(glyph_image, 0, 0, sampling);
+        canvas.drawImage(srcImage, 0, 0, sampling);
     }
 
     void generateImage(const SkGlyph& glyph, void* imageBuffer) override {
@@ -750,7 +837,7 @@ protected:
 
             drawCOLRGlyph(glyph, fRec.fForegroundColor, &canvas);
         } else if (format == ScalerContextBits::BITMAP) {
-            generatePngImage(glyph, imageBuffer);
+            generateBitmapImage(glyph, imageBuffer);
         } else {
             SK_ABORT("Bad format");
         }
@@ -779,7 +866,7 @@ protected:
     }
 
     bool drawCOLRGlyph(const SkGlyph& glyph, SkColor foregroundColor, SkCanvas* canvas) {
-        uint16_t upem = fontations_ffi::units_per_em_or_zero(fBridgeFontRef);
+        uint16_t upem = fontations_ffi::units_per_em_or_zero(*fBridgeFontRef);
         if (upem == 0) {
             return false;
         }
@@ -796,7 +883,7 @@ protected:
         sk_fontations::ColorPainter colorPainter(*this, *canvas, fPalette, foregroundColor,
                                                  SkMask::kBW_Format != fRec.fMaskFormat, upem);
         bool result = fontations_ffi::draw_colr_glyph(
-                fBridgeFontRef, fBridgeNormalizedCoords, glyph.getGlyphID(), colorPainter);
+                *fBridgeFontRef, *fBridgeNormalizedCoords, glyph.getGlyphID(), colorPainter);
         return result;
     }
 
@@ -832,8 +919,8 @@ protected:
     }
 
     void generateFontMetrics(SkFontMetrics* out_metrics) override {
-        fontations_ffi::Metrics metrics =
-                fontations_ffi::get_skia_metrics(fBridgeFontRef, fScale.y(), fBridgeNormalizedCoords);
+        fontations_ffi::Metrics metrics = fontations_ffi::get_skia_metrics(
+                *fBridgeFontRef, fScale.y(), *fBridgeNormalizedCoords);
         out_metrics->fTop = -metrics.top;
         out_metrics->fAscent = -metrics.ascent;
         out_metrics->fDescent = -metrics.descent;
@@ -864,7 +951,7 @@ protected:
             }
         }
 
-        if (fontations_ffi::table_data(fBridgeFontRef,
+        if (fontations_ffi::table_data(*fBridgeFontRef,
                                        SkSetFourByteTag('f', 'v', 'a', 'r'),
                                        0,
                                        rust::Slice<uint8_t>())) {
@@ -895,11 +982,11 @@ private:
     SkVector fScale;
     SkMatrix fRemainingMatrix;
     sk_sp<SkData> fFontData = nullptr;
-    const fontations_ffi::BridgeFontRef& fBridgeFontRef;
-    const fontations_ffi::BridgeNormalizedCoords& fBridgeNormalizedCoords;
-    const fontations_ffi::BridgeOutlineCollection& fOutlines;
-    const fontations_ffi::BridgeGlyphStyles& fGlyphStyles;
-    const fontations_ffi::BridgeMappingIndex& fMappingIndex;
+    const raw_ref<const fontations_ffi::BridgeFontRef> fBridgeFontRef;
+    const raw_ref<const fontations_ffi::BridgeNormalizedCoords> fBridgeNormalizedCoords;
+    const raw_ref<const fontations_ffi::BridgeOutlineCollection> fOutlines;
+    const raw_ref<const fontations_ffi::BridgeGlyphStyles> fGlyphStyles;
+    const raw_ref<const fontations_ffi::BridgeMappingIndex> fMappingIndex;
     const SkSpan<const SkColor> fPalette;
     rust::Box<fontations_ffi::BridgeHintingInstance> fHintingInstance;
     bool fDoLinearMetrics = false;
@@ -943,6 +1030,7 @@ sk_sp<SkTypeface> SkTypeface_Fontations::onMakeClone(const SkFontArguments& args
     }
 
     SkFontArguments fusedArgs;
+    fusedArgs.setCollectionIndex(fTtcIndex);
     fusedArgs.setVariationDesignPosition({fusedDesignPosition.get(), SkToInt(numAxes)});
     fusedArgs.setPalette(args.getPalette());
 

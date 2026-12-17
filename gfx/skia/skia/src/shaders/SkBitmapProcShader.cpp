@@ -10,9 +10,10 @@
 #include "include/core/SkColor.h"
 #include "include/core/SkMatrix.h"
 #include "include/core/SkPixmap.h"
-#include "include/private/base/SkAssert.h"
-#include "src/base/SkArenaAlloc.h"
+#include "include/private/SkAssert.h"
+#include "src/core/SkArenaAlloc.h"
 #include "src/core/SkBitmapProcState.h"
+#include "src/partition_alloc/raw_ptr.h"
 
 #include <algorithm>
 #include <cstdint>
@@ -65,7 +66,7 @@ public:
     }
 
 private:
-    SkBitmapProcState*  fState;
+    raw_ptr<SkBitmapProcState> fState;
     uint32_t            fFlags;
 
     using INHERITED = SkShaderBase::Context;

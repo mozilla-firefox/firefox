@@ -10,6 +10,7 @@
 #include "include/core/SkCanvas.h"
 #include "include/core/SkData.h"
 #include "include/core/SkDocument.h"
+#include "include/core/SkExecutor.h"
 #include "include/core/SkPoint.h"
 #include "include/core/SkRect.h"
 #include "include/core/SkRefCnt.h"
@@ -20,10 +21,11 @@
 #include "include/core/SkTypeface.h"
 #include "include/core/SkTypes.h"
 #include "include/docs/SkPDFDocument.h"
-#include "include/private/base/SkMutex.h"
-#include "include/private/base/SkSemaphore.h"
-#include "src/base/SkUTF.h"
+#include "include/private/SkMutex.h"
+#include "include/private/SkSemaphore.h"
 #include "src/core/SkTHash.h"
+#include "src/core/SkUTF.h"
+#include "src/partition_alloc/raw_ptr.h"
 #include "src/pdf/SkPDFBitmap.h"
 #include "src/pdf/SkPDFFont.h"
 #include "src/pdf/SkPDFGraphicState.h"
@@ -39,11 +41,10 @@
 #include <memory>
 
 class SkDescriptor;
-class SkExecutor;
+class SkMatrix;
 class SkPDFDevice;
 struct SkAdvancedTypefaceMetrics;
 struct SkBitmapKey;
-class SkMatrix;
 
 namespace SkPDFGradientShader {
 struct Key;
@@ -162,7 +163,7 @@ public:
     // Returns a tag to prepend to a PostScript name of a subset font. Includes the '+'.
     SkString nextFontSubsetTag();
 
-    SkExecutor* executor() const { return fExecutor; }
+    SkFunctionalExecutor* executor() const { return fExecutor; }
     void incrementJobCount();
     void signalJobComplete();
     size_t currentPageIndex() { return fPages.size(); }
@@ -215,7 +216,7 @@ private:
     const SkPDF::Metadata fMetadata;
     const SkScalar fRasterScale;
     const SkScalar fInverseRasterScale;
-    SkExecutor *const fExecutor;
+    const raw_ptr<SkFunctionalExecutor> fExecutor;
 
     // For tagged PDFs.
     SkPDFStructTree fStructTree;

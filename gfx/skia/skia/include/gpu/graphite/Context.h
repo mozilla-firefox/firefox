@@ -15,11 +15,12 @@
 #include "include/core/SkTypes.h"
 #include "include/gpu/graphite/GraphiteTypes.h"
 #include "include/gpu/graphite/Recorder.h"  // IWYU pragma: keep
-#include "include/private/base/SingleOwner.h"
-#include "include/private/base/SkThreadAnnotations.h"
+#include "include/private/SingleOwner.h"
+#include "include/private/SkGPUContext.h"
+#include "include/private/SkThreadAnnotations.h"
 
 #if defined(GPU_TEST_UTILS)
-#include "include/private/base/SkMutex.h"
+#include "include/private/SkMutex.h"
 #endif
 
 #include <chrono>
@@ -29,24 +30,21 @@
 #include <memory>
 #include <vector>
 
-class SkColorInfo;
-class SkSurface;
 class SkCapture;
+class SkColorInfo;
+class SkContextCtorAccessor;
+class SkSurface;
 enum SkYUVColorSpace : int;
 class SkColorSpace;
 class SkTraceMemoryDump;
 struct SkIRect;
 struct SkImageInfo;
 
-namespace skcpu {
-class ContextImpl;
-class Recorder;
-}  // namespace skcpu
-
 namespace skgpu {
 enum class BackendApi : unsigned int;
 enum class GpuStatsFlags : uint32_t;
-}
+class MutableTextureState;
+}  // namespace skgpu
 
 namespace skgpu::graphite {
 
@@ -54,28 +52,28 @@ class BackendTexture;
 class Buffer;
 class ClientMappedBufferManager;
 class ContextPriv;
-struct ContextOptions;
 class PersistentPipelineStorage;
 class PrecompileContext;
 class QueueManager;
 class ResourceProvider;
 class SharedContext;
+class TextureFormatXferFn;
 class TextureProxy;
 class TextureProxyView;
+struct ContextOptions;
 
-class SK_API Context final {
+class SK_API Context final : private SkGPUContext {
 public:
     Context(const Context&) = delete;
     Context(Context&&) = delete;
     Context& operator=(const Context&) = delete;
     Context& operator=(Context&&) = delete;
 
-    ~Context();
+    ~Context() override;
 
     BackendApi backend() const;
 
     std::unique_ptr<Recorder> makeRecorder(const RecorderOptions& = {});
-    std::unique_ptr<skcpu::Recorder> makeCPURecorder();
 
     /** Creates a helper object that can be moved to a different thread and used
      *  for precompilation.
@@ -83,7 +81,8 @@ public:
     std::unique_ptr<PrecompileContext> makePrecompileContext();
 
     InsertStatus insertRecording(const InsertRecordingInfo&);
-    bool submit(SubmitInfo submitInfo = {});
+    bool submit() override { return this->submit(SubmitInfo{}); }
+    bool submit(SubmitInfo submitInfo);
 
     /** Returns true if there is work that was submitted to the GPU that has not finished. */
     bool hasUnfinishedGpuWork() const;
@@ -206,7 +205,7 @@ public:
     /**
      * Checks whether any asynchronous work is complete and if so calls related callbacks.
      */
-    void checkAsyncWorkCompletion();
+    void checkAsyncWorkCompletion() override;
 
     /**
      * Called to delete the passed in BackendTexture. This should only be called if the
@@ -225,7 +224,7 @@ public:
      * will not be deleted by this call. If the caller wants to make sure all resources are freed,
      * then they should first make sure to submit and wait on any outstanding work.
      */
-    void freeGpuResources();
+    void freeGpuResources() override;
 
     /**
      * Purge GPU resources on the Context that haven't been used in the past 'msNotUsed'
@@ -235,51 +234,60 @@ public:
      */
     void performDeferredCleanup(
             std::chrono::milliseconds msNotUsed,
-            std::optional<std::chrono::microseconds> microsMaxPurgingDur = std::nullopt);
+            std::optional<std::chrono::microseconds> microsMaxPurgingDur = std::nullopt) override;
 
     /**
      * Returns the number of bytes of the Context's gpu memory cache budget that are currently in
      * use.
      */
-    size_t currentBudgetedBytes() const;
+    size_t currentBudgetedBytes() const override;
 
     /**
      * Returns the number of bytes of the Context's resource cache that are currently purgeable.
      */
-    size_t currentPurgeableBytes() const;
+    size_t currentPurgeableBytes() const override;
 
     /**
      * Returns the size of Context's gpu memory cache budget in bytes.
      */
-    size_t maxBudgetedBytes() const;
+    size_t maxBudgetedBytes() const override;
 
     /**
      * Sets the size of Context's gpu memory cache budget in bytes. If the new budget is lower than
      * the current budget, the cache will try to free resources to get under the new budget.
      */
-    void setMaxBudgetedBytes(size_t bytes);
+    void setMaxBudgetedBytes(size_t bytes) override;
 
     /**
      * Enumerates all cached GPU resources owned by the Context and dumps their memory to
      * traceMemoryDump.
      */
-    void dumpMemoryStatistics(SkTraceMemoryDump* traceMemoryDump) const;
+    void dumpMemoryStatistics(SkTraceMemoryDump* traceMemoryDump) const override;
 
     /**
      * Returns true if the backend-specific context has gotten into an unrecoverarble, lost state
      * (e.g. if we've gotten a VK_ERROR_DEVICE_LOST in the Vulkan backend).
      */
-    bool isDeviceLost() const;
+    bool isDeviceLost() const override;
+
+    /**
+     * Checks if the underlying backend reported an out-of-memory error. If this returns true it is
+     * reset and will return false until another out-of-memory error is reported by the backend.
+     *
+     * Currently this is only implemented for Vulkan, which reports true if
+     * VK_ERROR_OUT_OF_HOST_MEMORY or VK_ERROR_OUT_OF_DEVICE_MEMORY has occurred.
+     */
+    bool oomed();
 
     /**
      * Returns the maximum texture dimension supported by the underlying backend.
      */
-    int maxTextureSize() const;
+    int maxTextureSize() const override;
 
     /*
      * Does this context support protected content?
      */
-    bool supportsProtectedContent() const;
+    bool supportsProtectedContent() const override;
 
     /*
      * Gets the types of GPU stats supported by this Context.
@@ -308,6 +316,12 @@ public:
      * Ends the SkCapture and returns the collected draws and surface creation.
      */
     sk_sp<SkCapture> endCapture();
+
+    /**
+     * Updates the backend texture's mutable state (e.g. Vulkan layout and queue family index)
+     * and records the necessary barriers/transitions on the active command buffer.
+     */
+    bool setMutableState(const BackendTexture& texture, const skgpu::MutableTextureState& state);
 
     // Provides access to functions that aren't part of the public API.
     ContextPriv priv();
@@ -338,6 +352,7 @@ protected:
 private:
     friend class ContextPriv;
     friend class ContextCtorAccessor;
+    friend class ::SkContextCtorAccessor;
 
     struct PixelTransferResult {
         PixelTransferResult();
@@ -370,6 +385,10 @@ private:
 
     std::unique_ptr<Recorder> makeInternalRecorder() const;
 
+    std::unique_ptr<SkRecorder> makeRecorder(const RecorderOptions* graphiteOptions) override {
+        return this->makeRecorder(graphiteOptions ? *graphiteOptions : RecorderOptions{});
+    }
+
     template <typename SrcPixels> struct AsyncParams;
 
     template <typename ReadFn, typename... ExtraArgs>
@@ -390,16 +409,16 @@ private:
     // readable. However, the texture does not need to be sampleable.
     void asyncReadTexture(std::unique_ptr<Recorder>,
                           const AsyncParams<TextureProxyView>&,
-                          const SkColorInfo& srcColorInfo);
+                          TextureFormatXferFn xferFn);
 
     // Inserts a texture to buffer transfer task, used by asyncReadPixels methods. If the
     // Recorder is non-null, tasks will be added to the Recorder's list; otherwise the transfer
     // tasks will be added to the queue manager directly.
     PixelTransferResult transferPixels(Recorder*,
                                        const TextureProxyView& srcView,
-                                       const SkColorInfo& srcColorInfo,
                                        const SkColorInfo& dstColorInfo,
-                                       const SkIRect& srcRect);
+                                       const SkIRect& srcRect,
+                                       const TextureFormatXferFn& cpuXferFn);
 
     // If the recorder is non-null, it will be snapped and inserted with the assumption that the
     // copy tasks (and possibly preparatory draw tasks) have already been added to the Recording.
@@ -412,7 +431,6 @@ private:
     std::unique_ptr<ResourceProvider> fResourceProvider;
     std::unique_ptr<ClientMappedBufferManager> fMappedBufferManager;
     std::unique_ptr<QueueManager> fQueueManager;
-    std::unique_ptr<const skcpu::ContextImpl> fCPUContext;
 
     PersistentPipelineStorage* fPersistentPipelineStorage;
 
@@ -435,6 +453,6 @@ private:
     const ContextID fContextID;
 };
 
-} // namespace skgpu::graphite
+}  // namespace skgpu::graphite
 
-#endif // skgpu_graphite_Context_DEFINED
+#endif  // skgpu_graphite_Context_DEFINED

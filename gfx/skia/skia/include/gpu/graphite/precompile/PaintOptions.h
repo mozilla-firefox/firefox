@@ -11,8 +11,8 @@
 #include "include/core/SkBlendMode.h"
 #include "include/core/SkRefCnt.h"
 #include "include/core/SkSpan.h"
-#include "include/private/base/SkTArray.h"
-#include "include/private/base/SkTDArray.h"
+#include "include/private/SkTArray.h"
+#include "include/private/SkTDArray.h"
 
 #include <functional>
 
@@ -32,8 +32,8 @@ enum class TextureFormat : uint8_t;
 class KeyContext;
 class PaintOptionsPriv;
 class PaintParamsKeyBuilder;
-struct RenderPassDesc;
 class UniquePaintParamsID;
+struct RenderPassDesc;
 
 /** \class PaintOptions
     This is the Precompilation analog to SkPaint. It encapsulates a set of options for each

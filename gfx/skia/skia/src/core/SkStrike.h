@@ -10,15 +10,17 @@
 #include "include/core/SkFontMetrics.h"
 #include "include/core/SkRefCnt.h"
 #include "include/core/SkScalar.h"
+#include "include/core/SkSpan.h"
 #include "include/core/SkTypes.h"
-#include "include/private/base/SkMutex.h"
-#include "include/private/base/SkSpan_impl.h"
-#include "include/private/base/SkThreadAnnotations.h"
-#include "src/base/SkArenaAlloc.h"
+#include "include/private/SkMutex.h"
+#include "include/private/SkThreadAnnotations.h"
+#include "src/core/SkArenaAlloc.h"
 #include "src/core/SkGlyph.h"
 #include "src/core/SkScalerContext.h"
 #include "src/core/SkStrikeSpec.h"
 #include "src/core/SkTHash.h"
+#include "src/partition_alloc/raw_ptr.h"
+#include "src/partition_alloc/raw_ptr_exclusion.h"
 #include "src/text/StrikeForGPU.h"
 
 #include <cstddef>
@@ -89,6 +91,13 @@ public:
 
     SkSpan<const SkGlyph*> metrics(
             SkSpan<const SkGlyphID> glyphIDs, const SkGlyph* results[]) SK_EXCLUDES(fStrikeLock);
+
+    void getWidthsStrided(unsigned count,
+                          SkSpan<const uint32_t> glyphs,
+                          unsigned glyph_stride_32,
+                          SkSpan<SkScalar> advances,
+                          unsigned advance_stride_32,
+                          SkScalar scale) SK_EXCLUDES(fStrikeLock);
 
     SkSpan<const SkGlyph*> preparePaths(
             SkSpan<const SkGlyphID> glyphIDs, const SkGlyph* results[]) SK_EXCLUDES(fStrikeLock);
@@ -168,7 +177,7 @@ private:
     const SkFontMetrics               fFontMetrics;
     const SkGlyphPositionRoundingSpec fRoundingSpec;
     const SkStrikeSpec                fStrikeSpec;
-    SkStrikeCache* const              fStrikeCache;
+    const raw_ptr<SkStrikeCache>      fStrikeCache;
 
     // This mutex provides protection for this specific SkStrike.
     mutable SkMutex fStrikeLock;
@@ -198,8 +207,9 @@ private:
     SkArenaAlloc            fAlloc SK_GUARDED_BY(fStrikeLock) {kMinAllocAmount};
 
     // The following are protected by the SkStrikeCache's mutex.
-    SkStrike*                       fNext{nullptr};
-    SkStrike*                       fPrev{nullptr};
+    // RAW_PTR_EXCLUSION: Performance: +20% on GlyphRunRSXform_cached.
+    RAW_PTR_EXCLUSION SkStrike*     fNext{nullptr};
+    RAW_PTR_EXCLUSION SkStrike*     fPrev{nullptr};
     std::unique_ptr<SkStrikePinner> fPinner;
     size_t                          fMemoryUsed{sizeof(SkStrike)};
     bool                            fRemoved{false};

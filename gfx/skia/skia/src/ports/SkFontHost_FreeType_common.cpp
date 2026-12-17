@@ -18,13 +18,17 @@
 #include "include/core/SkPath.h"
 #include "include/core/SkPathBuilder.h"
 #include "include/effects/SkGradient.h"
-#include "include/private/base/SkTo.h"
+#include "include/private/SkOnlyStackAllocatable.h"
+#include "include/private/SkTFitsIn.h"
+#include "include/private/SkTo.h"
 #include "src/core/SkColorData.h"
 #include "src/core/SkFDot6.h"
 #include "src/core/SkSwizzlePriv.h"
 #include "src/core/SkTHash.h"
 
 #include <algorithm>
+#include <cstddef>
+#include <cstdint>
 #include <optional>
 #include <utility>
 #include <vector>
@@ -64,7 +68,7 @@ namespace {
     !defined(FT_STATIC_CAST)
 #    undef TT_SUPPORT_COLRV1
 #else
-#    include "src/base/SkScopeExit.h"
+#    include "src/core/SkScopeExit.h"
 #endif
 #endif
 
@@ -1640,7 +1644,7 @@ void SkScalerContextFTUtils::generateGlyphImage(FT_Face face, const SkGlyph& gly
         case FT_GLYPH_FORMAT_OUTLINE: {
             FT_Outline* outline = &face->glyph->outline;
 
-            int dx = 0, dy = 0;
+            SkFDot6 dx = 0, dy = 0;
             if (this->isSubpixel()) {
                 dx = SkFixedToFDot6(glyph.getSubXFixed());
                 dy = SkFixedToFDot6(glyph.getSubYFixed());
@@ -1649,6 +1653,28 @@ void SkScalerContextFTUtils::generateGlyphImage(FT_Face face, const SkGlyph& gly
             }
 
             memset(imageBuffer, 0, glyph.rowBytes() * glyph.height());
+
+            if (outline->n_contours <= 0 || outline->n_points <= 0) {
+                return;
+            }
+
+            FT_BBox bbox;
+            FT_Outline_Get_CBox(outline, &bbox);
+            const int64_t xMin = bbox.xMin;
+            const int64_t xMax = bbox.xMax;
+            const int64_t yMin = bbox.yMin;
+            const int64_t yMax = bbox.yMax;
+            const int64_t shiftedXMin = xMin + dx;
+            const int64_t shiftedXMax = xMax + dx;
+            const int64_t shiftedYMin = yMin + dy;
+            const int64_t shiftedYMax = yMax + dy;
+            if (!SkTFitsIn<SkFDot6>(xMin) || !SkTFitsIn<SkFDot6>(xMax) ||
+                !SkTFitsIn<SkFDot6>(yMin) || !SkTFitsIn<SkFDot6>(yMax) ||
+                !SkTFitsIn<SkFDot6>(shiftedXMin) || !SkTFitsIn<SkFDot6>(shiftedXMax) ||
+                !SkTFitsIn<SkFDot6>(shiftedYMin) || !SkTFitsIn<SkFDot6>(shiftedYMax) ||
+                xMin >= xMax || yMin >= yMax) {
+                return;
+            }
 
             if (SkMask::kLCD16_Format == glyph.maskFormat()) {
                 const bool doBGR = SkToBool(fFlags & SkScalerContext::kLCD_BGROrder_Flag);
@@ -1669,79 +1695,95 @@ void SkScalerContextFTUtils::generateGlyphImage(FT_Face face, const SkGlyph& gly
                     memset(mask.image(), 0x80, mask.fBounds.height() * mask.fRowBytes);
                 }
                 FT_GlyphSlotRec& ftGlyph = *face->glyph;
-
-                if (!SkIRect::Intersects(mask.fBounds,
-                                         SkIRect::MakeXYWH( ftGlyph.bitmap_left,
-                                                           -ftGlyph.bitmap_top,
-                                                            ftGlyph.bitmap.width,
-                                                            ftGlyph.bitmap.rows)))
-                {
+                const int64_t ftVertScale = doVert ? 3 : 1;
+                const int64_t ftHoriScale = doVert ? 1 : 3;
+                const FT_Pixel_Mode expectedMode = doVert ? FT_PIXEL_MODE_LCD_V : FT_PIXEL_MODE_LCD;
+                if (!ftGlyph.bitmap.buffer || ftGlyph.bitmap.pixel_mode != expectedMode ||
+                    ftGlyph.bitmap.width % ftHoriScale != 0 ||
+                    ftGlyph.bitmap.rows % ftVertScale != 0) {
                     return;
                 }
 
-                // If the FT_Bitmap extent is larger, discard bits of the bitmap outside the mask.
-                // If the SkMask extent is larger, shrink mask to fit bitmap (clearing discarded).
-                unsigned char* origBuffer = ftGlyph.bitmap.buffer;
-                // First align the top left (origin).
-                if (-ftGlyph.bitmap_top < mask.fBounds.fTop) {
-                    int32_t topDiff = mask.fBounds.fTop - (-ftGlyph.bitmap_top);
-                    ftGlyph.bitmap.buffer += ftGlyph.bitmap.pitch * topDiff;
-                    ftGlyph.bitmap.rows -= topDiff;
-                    ftGlyph.bitmap_top = -mask.fBounds.fTop;
+                // Convert FreeType's subpixel-scaled LCD dimensions into pixel coordinates and
+                // intersect with mask.fBounds.
+                const int64_t ftLeft = ftGlyph.bitmap_left;
+                const int64_t ftTop = -int64_t{ftGlyph.bitmap_top};
+                const int64_t ftWidth = ftGlyph.bitmap.width / ftHoriScale;
+                const int64_t ftHeight = ftGlyph.bitmap.rows / ftVertScale;
+                if (!SkTFitsIn<int32_t>(ftLeft) || !SkTFitsIn<int32_t>(ftTop) ||
+                    !SkTFitsIn<int32_t>(ftWidth) || !SkTFitsIn<int32_t>(ftHeight) ||
+                    !SkTFitsIn<int32_t>(ftLeft + ftWidth) ||
+                    !SkTFitsIn<int32_t>(ftTop + ftHeight)) {
+                    return;
                 }
-                if (ftGlyph.bitmap_left < mask.fBounds.fLeft) {
-                    int32_t leftDiff = mask.fBounds.fLeft - ftGlyph.bitmap_left;
-                    ftGlyph.bitmap.buffer += leftDiff;
-                    ftGlyph.bitmap.width -= leftDiff;
-                    ftGlyph.bitmap_left = mask.fBounds.fLeft;
-                }
-                if (mask.fBounds.fTop < -ftGlyph.bitmap_top) {
-                    mask.image() += mask.fRowBytes * (-ftGlyph.bitmap_top - mask.fBounds.fTop);
-                    mask.bounds().fTop = -ftGlyph.bitmap_top;
-                }
-                if (mask.fBounds.fLeft < ftGlyph.bitmap_left) {
-                    mask.image() += sizeof(uint16_t) * (ftGlyph.bitmap_left - mask.fBounds.fLeft);
-                    mask.bounds().fLeft = ftGlyph.bitmap_left;
-                }
-                // Origins aligned, clean up the width and height.
-                int ftVertScale = (doVert ? 3 : 1);
-                int ftHoriScale = (doVert ? 1 : 3);
-                if (mask.fBounds.height() * ftVertScale < SkToInt(ftGlyph.bitmap.rows)) {
-                    ftGlyph.bitmap.rows = mask.fBounds.height() * ftVertScale;
-                }
-                if (mask.fBounds.width() * ftHoriScale < SkToInt(ftGlyph.bitmap.width)) {
-                    ftGlyph.bitmap.width = mask.fBounds.width() * ftHoriScale;
-                }
-                if (SkToInt(ftGlyph.bitmap.rows) < mask.fBounds.height() * ftVertScale) {
-                    mask.bounds().fBottom = mask.fBounds.fTop + ftGlyph.bitmap.rows / ftVertScale;
-                }
-                if (SkToInt(ftGlyph.bitmap.width) < mask.fBounds.width() * ftHoriScale) {
-                    mask.bounds().fRight = mask.fBounds.fLeft + ftGlyph.bitmap.width / ftHoriScale;
-                }
-                if (preBlend.isApplicable()) {
-                    copyFT2LCD16<true>(ftGlyph.bitmap, &mask, doBGR,
-                                       preBlend.fR, preBlend.fG, preBlend.fB);
-                } else {
-                    copyFT2LCD16<false>(ftGlyph.bitmap, &mask, doBGR,
-                                        preBlend.fR, preBlend.fG, preBlend.fB);
-                }
-                // Restore the buffer pointer so FreeType can properly free it.
-                ftGlyph.bitmap.buffer = origBuffer;
-            } else {
-                FT_BBox     bbox;
-                FT_Bitmap   target;
-                FT_Outline_Get_CBox(outline, &bbox);
-                /*
-                    what we really want to do for subpixel is
-                        offset(dx, dy)
-                        compute_bounds
-                        offset(bbox & !63)
-                    but that is two calls to offset, so we do the following, which
-                    achieves the same thing with only one offset call.
-                */
-                FT_Outline_Translate(outline, dx - ((bbox.xMin + dx) & ~63),
-                                              dy - ((bbox.yMin + dy) & ~63));
 
+                const SkIRect ftBounds = SkIRect::MakeXYWH(
+                        SkToS32(ftLeft), SkToS32(ftTop), SkToS32(ftWidth), SkToS32(ftHeight));
+                SkIRect overlap = mask.fBounds;
+                if (!overlap.intersect(ftBounds)) {
+                    return;
+                }
+
+                // Crop both the FreeType subpixel bitmap and destination SkMask to `overlap`.
+                const int64_t ftSkipRows = (overlap.fTop - ftBounds.fTop) * ftVertScale;
+                const int64_t ftSkipCols = (overlap.fLeft - ftBounds.fLeft) * ftHoriScale;
+                FT_Bitmap clippedBitmap = ftGlyph.bitmap;
+                clippedBitmap.buffer +=
+                        SkTo<ptrdiff_t>(clippedBitmap.pitch * ftSkipRows + ftSkipCols);
+                clippedBitmap.rows = SkToUInt(overlap.height() * ftVertScale);
+                clippedBitmap.width = SkToUInt(overlap.width() * ftHoriScale);
+
+                const size_t maskSkipRows = SkToSizeT(overlap.fTop - mask.fBounds.fTop);
+                const size_t maskSkipCols = SkToSizeT(overlap.fLeft - mask.fBounds.fLeft);
+                mask.image() += maskSkipRows * mask.fRowBytes + maskSkipCols * sizeof(uint16_t);
+                mask.bounds() = overlap;
+
+                if (preBlend.isApplicable()) {
+                    copyFT2LCD16<true>(
+                            clippedBitmap, &mask, doBGR, preBlend.fR, preBlend.fG, preBlend.fB);
+                } else {
+                    copyFT2LCD16<false>(
+                            clippedBitmap, &mask, doBGR, preBlend.fR, preBlend.fG, preBlend.fB);
+                }
+            } else {
+                // Apply the subpixel offset (dx, dy) and translate the destination mask's
+                // bottom-left pixel corner (glyph.left(), glyph.top() + glyph.height() in Skia's
+                // Y-down space) to FreeType's Y-up bitmap origin (0, 0).
+                const int64_t xShift = int64_t{dx} - int64_t{glyph.left()} * SK_FDot6One;
+                const int64_t yShift =
+                        int64_t{dy} + (int64_t{glyph.top()} + glyph.height()) * SK_FDot6One;
+                const int64_t translatedXMin = xMin + xShift;
+                const int64_t translatedXMax = xMax + xShift;
+                const int64_t translatedYMin = yMin + yShift;
+                const int64_t translatedYMax = yMax + yShift;
+
+                const int64_t targetWidth = int64_t{glyph.width()} * SK_FDot6One;
+                const int64_t targetHeight = int64_t{glyph.height()} * SK_FDot6One;
+                if (translatedXMax <= 0 || translatedXMin >= targetWidth || translatedYMax <= 0 ||
+                    translatedYMin >= targetHeight) {
+                    return;
+                }
+
+                // FreeType's monochrome rasterizer (ftraster.c) computes Bezier midpoints in
+                // signed Long (32-bit on Windows LLP64 and ILP32 targets). In high-precision mode
+                // (precision_scale = 64), 8-term Split_Cubic and 4-term Split_Conic sums wrap
+                // 32-bit Long when 26.6 coordinates exceed +-((1 << 22) - 64) (65,535 px, matching
+                // ft_glyphslot_preset_bitmap's < 0x10000 pixel cap). Reject outlines beyond that
+                // bound and disable FT_OUTLINE_HIGH_PRECISION whenever the outline extends outside
+                // the target bitmap.
+                constexpr int64_t kMaxOutlineCoord = (int64_t{1} << 22) - SK_FDot6One;
+                if (translatedXMin < -kMaxOutlineCoord || translatedXMax > kMaxOutlineCoord ||
+                    translatedYMin < -kMaxOutlineCoord || translatedYMax > kMaxOutlineCoord) {
+                    return;
+                }
+                if (translatedXMin < 0 || translatedYMin < 0 || translatedXMax > targetWidth ||
+                    translatedYMax > targetHeight) {
+                    outline->flags &= ~FT_OUTLINE_HIGH_PRECISION;
+                }
+
+                FT_Outline_Translate(outline, SkToS32(xShift), SkToS32(yShift));
+
+                FT_Bitmap target;
                 target.width = glyph.width();
                 target.rows = glyph.height();
                 target.pitch = glyph.rowBytes();
@@ -1902,6 +1944,8 @@ void SkScalerContextFTUtils::generateGlyphImage(FT_Face face, const SkGlyph& gly
 namespace {
 
 class SkFTGeometrySink {
+    SK_ONLY_STACK_ALLOCATABLE;
+
     SkPathBuilder* fBuilder;
     bool fStarted;
     FT_Vector fCurrent;

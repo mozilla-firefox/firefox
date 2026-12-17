@@ -9,9 +9,9 @@
 
 #include "include/core/SkColor.h"
 #include "include/core/SkColorSpace.h"
-#include "include/private/base/SkAssert.h"
-#include "src/base/SkSafeMath.h"
+#include "include/private/SkAssert.h"
 #include "src/core/SkImageInfoPriv.h"
+#include "src/core/SkSafeMath.h"
 
 int SkColorTypeBytesPerPixel(SkColorType ct) {
     switch (ct) {
@@ -22,6 +22,7 @@ int SkColorTypeBytesPerPixel(SkColorType ct) {
         case kRGBA_8888_SkColorType:          return 4;
         case kBGRA_8888_SkColorType:          return 4;
         case kRGB_888x_SkColorType:           return 4;
+        case kBGR_888x_SkColorType:           return 4;
         case kRGBA_1010102_SkColorType:       return 4;
         case kRGB_101010x_SkColorType:        return 4;
         case kBGRA_1010102_SkColorType:       return 4;
@@ -52,47 +53,6 @@ bool SkColorTypeIsAlwaysOpaque(SkColorType ct) {
     return !(SkColorTypeChannelFlags(ct) & kAlpha_SkColorChannelFlag);
 }
 
-///////////////////////////////////////////////////////////////////////////////////////////////////
-
-bool SkYUVColorSpaceIsLimitedRange(SkYUVColorSpace cs) {
-    switch (cs) {
-        case kRec601_Limited_SkYUVColorSpace:
-        case kRec709_Limited_SkYUVColorSpace:
-        case kBT2020_8bit_Limited_SkYUVColorSpace:
-        case kBT2020_10bit_Limited_SkYUVColorSpace:
-        case kBT2020_12bit_Limited_SkYUVColorSpace:
-        case kBT2020_16bit_Limited_SkYUVColorSpace:
-        case kFCC_Limited_SkYUVColorSpace:
-        case kSMPTE240_Limited_SkYUVColorSpace:
-        case kYDZDX_Limited_SkYUVColorSpace:
-        case kGBR_Limited_SkYUVColorSpace:
-        case kYCgCo_8bit_Limited_SkYUVColorSpace:
-        case kYCgCo_10bit_Limited_SkYUVColorSpace:
-        case kYCgCo_12bit_Limited_SkYUVColorSpace:
-        case kYCgCo_16bit_Limited_SkYUVColorSpace:
-            return true;
-
-        case kJPEG_Full_SkYUVColorSpace:
-        case kRec709_Full_SkYUVColorSpace:
-        case kBT2020_8bit_Full_SkYUVColorSpace:
-        case kBT2020_10bit_Full_SkYUVColorSpace:
-        case kBT2020_12bit_Full_SkYUVColorSpace:
-        case kBT2020_16bit_Full_SkYUVColorSpace:
-        case kFCC_Full_SkYUVColorSpace:
-        case kSMPTE240_Full_SkYUVColorSpace:
-        case kYDZDX_Full_SkYUVColorSpace:
-        case kGBR_Full_SkYUVColorSpace:
-        case kYCgCo_8bit_Full_SkYUVColorSpace:
-        case kYCgCo_10bit_Full_SkYUVColorSpace:
-        case kYCgCo_12bit_Full_SkYUVColorSpace:
-        case kYCgCo_16bit_Full_SkYUVColorSpace:
-        case kIdentity_SkYUVColorSpace:
-            return false;
-
-        default:
-            SkUNREACHABLE;
-    }
-}
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -273,6 +233,7 @@ bool SkColorTypeValidateAlphaType(SkColorType colorType, SkAlphaType alphaType,
         case kR16G16_float_SkColorType:
         case kRGB_565_SkColorType:
         case kRGB_888x_SkColorType:
+        case kBGR_888x_SkColorType:
         case kRGB_101010x_SkColorType:
         case kBGR_101010x_SkColorType:
         case kBGR_101010x_XR_SkColorType:

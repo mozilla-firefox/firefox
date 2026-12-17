@@ -11,11 +11,13 @@
 #include "include/core/SkFontStyle.h"
 #include "include/core/SkMatrix.h"
 #include "include/core/SkPath.h"
+#include "include/core/SkSpan.h"
 #include "include/core/SkString.h"
 #include "include/core/SkTraceMemoryDump.h"
 #include "include/core/SkTypeface.h"
-#include "include/private/base/SkDebug.h"
-#include "include/private/base/SkTFitsIn.h"
+#include "include/private/SkDebug.h"
+#include "include/private/SkOnlyStackAllocatable.h"
+#include "include/private/SkTFitsIn.h"
 #include "src/core/SkGlyph.h"
 #include "src/core/SkMask.h"
 #include "src/core/SkReadBuffer.h"
@@ -59,6 +61,8 @@ SkStrike::SkStrike(SkStrikeCache* strikeCache,
 
 class SK_SCOPED_CAPABILITY SkStrike::Monitor {
 public:
+    SK_ONLY_STACK_ALLOCATABLE;
+
     Monitor(SkStrike* strike) SK_ACQUIRE(strike->fStrikeLock)
             : fStrike{strike} {
         fStrike->lock();
@@ -221,6 +225,22 @@ SkSpan<const SkGlyph*> SkStrike::metrics(
     return this->internalPrepare(glyphIDs, kMetricsOnly, results);
 }
 
+void SkStrike::getWidthsStrided(unsigned count,
+                                SkSpan<const uint32_t> glyphs,
+                                unsigned glyph_stride_32,
+                                SkSpan<SkScalar> advances,
+                                unsigned advance_stride_32,
+                                SkScalar scale) {
+    Monitor m{this};
+    for (unsigned i = 0; i < count; ++i) {
+      // TODO(https://crbug.com/skia/521216502): Handle large glyph ids.
+        SkGlyph* glyph = this->glyph(SkPackedGlyphID{static_cast<SkGlyphID>(glyphs[0])});
+        advances[0] = glyph->advanceX() * scale;
+        glyphs = glyphs.subspan(glyph_stride_32);
+        advances = advances.subspan(advance_stride_32);
+    }
+}
+
 SkSpan<const SkGlyph*> SkStrike::preparePaths(
         SkSpan<const SkGlyphID> glyphIDs, const SkGlyph* results[]) {
     Monitor m{this};
@@ -260,7 +280,7 @@ void SkStrike::glyphIDsToPaths(SkSpan<sktext::IDOrPath> idsOrPaths) {
     for (sktext::IDOrPath& idOrPath : idsOrPaths) {
         SkGlyph* glyph = this->glyph(SkPackedGlyphID{idOrPath.fGlyphID});
         this->prepareForPath(glyph);
-        new (&idOrPath.fPath) SkPath{*glyph->path()};
+        idOrPath.fPath = *glyph->path();
     }
 }
 

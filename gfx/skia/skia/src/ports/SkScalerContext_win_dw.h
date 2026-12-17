@@ -10,7 +10,7 @@
 
 #include "include/core/SkScalar.h"
 #include "include/core/SkTypes.h"
-#include "include/private/base/SkTDArray.h"
+#include "include/private/SkTDArray.h"
 #include "src/core/SkScalerContext.h"
 #include "src/ports/SkTypeface_win_dw.h"
 
@@ -18,8 +18,8 @@
 #include <dwrite_2.h>
 #include <dwrite_3.h>
 
-class SkGlyph;
 class SkDescriptor;
+class SkGlyph;
 
 interface IDWritePaintReader;
 struct DWRITE_PAINT_ELEMENT;

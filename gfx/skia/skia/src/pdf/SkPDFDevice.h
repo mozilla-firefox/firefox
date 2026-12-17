@@ -8,7 +8,6 @@
 #ifndef SkPDFDevice_DEFINED
 #define SkPDFDevice_DEFINED
 
-#include "include/core/SkCPURecorder.h"
 #include "include/core/SkCanvas.h"
 #include "include/core/SkMatrix.h"
 #include "include/core/SkRefCnt.h"
@@ -19,6 +18,8 @@
 #include "src/core/SkClipStack.h"
 #include "src/core/SkClipStackDevice.h"
 #include "src/core/SkTHash.h"
+#include "src/cpu/Recorder.h"
+#include "src/partition_alloc/raw_ptr.h"
 #include "src/pdf/SkKeyedImage.h"
 #include "src/pdf/SkPDFGraphicStackState.h"
 #include "src/pdf/SkPDFTag.h"
@@ -32,11 +33,11 @@ class SkData;
 class SkDevice;
 class SkImage;
 class SkMesh;
+class SkPDFDocument;
 class SkPaint;
 class SkPath;
-class SkPDFDocument;
-class SkRecorder;
 class SkRRect;
+class SkRecorder;
 class SkSpecialImage;
 class SkSurface;
 class SkSurfaceProps;
@@ -122,10 +123,7 @@ public:
 
     SkPDFParentTreeKey structParentsKey() const { return fMarkManager.structParentsKey(); }
 
-    SkRecorder* baseRecorder() const override {
-        // TODO(kjlubick) the creation of this should likely involve a CPU context.
-        return skcpu::Recorder::TODO();
-    }
+    SkRecorder* baseRecorder() const override { return skcpu::Recorder::TODO(); }
 
 private:
     // TODO(vandebo): push most of SkPDFDevice's state into a core object in
@@ -178,8 +176,8 @@ private:
         }
 
     private:
-        SkPDFDocument* fDoc;
-        SkDynamicMemoryWStream* fOut;
+        raw_ptr<SkPDFDocument> fDoc;
+        raw_ptr<SkDynamicMemoryWStream> fOut;
         SkPDFStructTree::Mark fCurrentlyActiveMark;
         int fCurrentMarksElemId;
         int fNextMarksElemId;
@@ -190,7 +188,7 @@ private:
     SkDynamicMemoryWStream fContentBuffer;
     bool fNeedsExtraSave = false;
     SkPDFGraphicStackState fActiveStackState;
-    SkPDFDocument* fDocument;
+    raw_ptr<SkPDFDocument> fDocument;
 
     ////////////////////////////////////////////////////////////////////////////
 

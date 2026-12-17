@@ -5,6 +5,7 @@
  * found in the LICENSE file.
  */
 
+#include <array>
 #include "src/text/gpu/SubRunContainer.h"
 
 #include "include/core/SkCanvas.h"
@@ -21,12 +22,11 @@
 #include "include/core/SkSurfaceProps.h"
 #include "include/core/SkTypes.h"
 #include "include/effects/SkDashPathEffect.h"
-#include "include/private/base/SkFloatingPoint.h"
-#include "include/private/base/SkOnce.h"
-#include "include/private/base/SkTArray.h"
-#include "include/private/base/SkTLogic.h"
-#include "include/private/base/SkTo.h"
-#include "src/base/SkZip.h"
+#include "include/private/SkFloatingPoint.h"
+#include "include/private/SkOnce.h"
+#include "include/private/SkTArray.h"
+#include "include/private/SkTLogic.h"
+#include "include/private/SkTo.h"
 #include "src/core/SkDevice.h"
 #include "src/core/SkDistanceFieldGen.h"
 #include "src/core/SkEnumerate.h"
@@ -42,6 +42,7 @@
 #include "src/core/SkStrikeCache.h"
 #include "src/core/SkStrikeSpec.h"
 #include "src/core/SkWriteBuffer.h"
+#include "src/core/SkZip.h"
 #include "src/gpu/MaskFormat.h"
 #include "src/text/GlyphRun.h"
 #include "src/text/StrikeForGPU.h"
@@ -52,6 +53,7 @@
 
 #include <algorithm>
 #include <climits>
+#include <cmath>
 #include <cstdint>
 #include <new>
 #include <optional>
@@ -101,15 +103,152 @@ SkSpan<const SkGlyphID> get_glyphIDs(SkZip<const SkGlyphID, const SkPoint> accep
     return accepted.get<0>();
 }
 
-template <typename U>
-SkSpan<const SkPoint> get_positions(SkZip<U, const SkPoint> accepted) {
+template <typename U> SkSpan<const SkPoint> get_positions(SkZip<U, const SkPoint> accepted) {
     return accepted.template get<1>();
 }
 
+SkGlyphRect glyph_bounds(SkGlyphDigest digest, int inset, SkPoint origin) {
+    return digest.bounds().inset(inset, inset).offset(origin);
+}
+
+SkGlyphRect glyph_bounds_from_left_top(SkGlyphDigest digest, int inset, SkPoint leftTop) {
+    SkGlyphRect bounds = digest.bounds();
+    SkPoint offset = leftTop - bounds.leftTop() - SkPoint{SkIntToScalar(inset),
+                                                          SkIntToScalar(inset)};
+    return glyph_bounds(digest, inset, offset);
+}
+
+// Bound glyph coordinates to 1e14f (~2^46). This accommodates arbitrarily large page
+// layouts while rejecting extreme float values (such as near FLT_MAX) where precision loss
+// collapses glyph bounds (e.g. left + width == left) and downstream double-precision
+// calculations (53-bit mantissa) would risk losing subpixel precision.
+constexpr SkScalar kMaxGlyphPositionCoord = 1e14f;
+bool valid_glyph_position(SkPoint pt) {
+    return pt.isFinite() &&
+           std::abs(pt.x()) <= kMaxGlyphPositionCoord &&
+           std::abs(pt.y()) <= kMaxGlyphPositionCoord;
+}
+
+// The creation matrix of every atlas SubRun must be finite, have no perspective, and be invertible
+// (it is inverted to draw with any other matrix). SubRuns are only created with matrices that pass
+// these checks, and deserialization rejects any that don't, so every created SubRun deserializes.
+// The isFinite() check is not redundant with invert(), which accepts infinite scale factors
+// (their inverse is 0).
+bool valid_creation_matrix(const SkMatrix& m) {
+    return m.isFinite() && !m.hasPerspective() && m.invert().has_value();
+}
+
+// A DirectMaskSubRun's creation matrix is the positionMatrix, whose translation must also be a
+// valid glyph position.
+bool valid_direct_creation_matrix(const SkMatrix& m) {
+    return valid_creation_matrix(m) &&
+           valid_glyph_position({m.getTranslateX(), m.getTranslateY()});
+}
+
+// Returns the empty span if there is a problem reading the positions.
+SkSpan<SkPoint> make_points_from_buffer(SkReadBuffer& buffer, SubRunAllocator* alloc) {
+    uint32_t glyphCount = buffer.getArrayCount();
+
+    // Zero indicates a problem with serialization.
+    if (!buffer.validate(glyphCount != 0)) { return {}; }
+
+    // Check that the count will not overflow the arena.
+    if (!buffer.validate(glyphCount <= INT_MAX &&
+                         BagOfBytes::WillCountFit<SkPoint>(glyphCount))) { return {}; }
+
+    SkPoint* positionsData = alloc->makePODArray<SkPoint>(glyphCount);
+    SkSpan<SkPoint> positions{positionsData, glyphCount};
+    if (!buffer.readPointArray(positions)) { return {}; }
+
+    for (const SkPoint& pt : positions) {
+        if (!buffer.validate(valid_glyph_position(pt))) {
+            return {};
+        }
+    }
+    return positions;
+}
+
+std::optional<SkRect> reconstruct_safe_bounds(SkSpan<const SkPoint> leftTop,
+                                              GlyphVector* glyphVector,
+                                              skglyph::ActionType actionType,
+                                              int inset) {
+    int count = leftTop.size();
+
+    StrikeForGPU* strike = glyphVector->strikePromise().strike();
+    StrikeMutationMonitor m{strike};
+
+    SkGlyphRect boundingRect = skglyph::empty_rect();
+    for (int i = 0; i < count; ++i) {
+        SkPackedGlyphID packedID = glyphVector->getPackedGlyphID(i);
+        SkGlyphDigest digest = strike->digestFor(actionType, packedID);
+        const SkGlyphRect glyphBounds =
+                glyph_bounds_from_left_top(digest, inset, leftTop[i]);
+        if (!glyphBounds.rect().isFinite()) {
+            return std::nullopt;
+        }
+        boundingRect = skglyph::rect_union(boundingRect, glyphBounds);
+    }
+    SkRect rect = boundingRect.empty() ? SkRect::MakeEmpty() : boundingRect.rect();
+    return rect.isFinite() ? std::optional<SkRect>{rect} : std::nullopt;
+}
+
+void flatten_vertex_filler(SkWriteBuffer &buffer, const VertexFiller& vf) {
+    buffer.writeInt(static_cast<int>(vf.maskFormat()));
+    buffer.writeBool(vf.canDrawDirect());
+    buffer.writeMatrix(vf.creationMatrix());
+    buffer.writePointArray(vf.topLefts());
+}
+
+std::optional<VertexFiller> make_vertex_filler_from_buffer(SkReadBuffer& buffer,
+                                                           SubRunAllocator* alloc,
+                                                           GlyphVector* glyphVector,
+                                                           skglyph::ActionType actionType,
+                                                           int inset) {
+    MaskFormat maskFormat = buffer.read32LE(MaskFormat::kLast);
+
+    const bool canDrawDirect = buffer.readBool();
+    if (!buffer.validate(canDrawDirect == (actionType == skglyph::kDirectMask))) {
+        return std::nullopt;
+    }
+
+    SkMatrix creationMatrix;
+    buffer.readMatrix(&creationMatrix);
+    // The only valid creationMatrices do not have perspective and many rendering parts assume
+    // they are non-affine, so reject any malformed matrices here. Use the same checks that are
+    // applied when SubRuns are created.
+    if (!buffer.validate(canDrawDirect ? valid_direct_creation_matrix(creationMatrix)
+                                       : valid_creation_matrix(creationMatrix))) {
+        return std::nullopt;
+    }
+
+    SkSpan<SkPoint> leftTop = make_points_from_buffer(buffer, alloc);
+    if (leftTop.empty()) {
+        return std::nullopt;
+    }
+
+    if (!buffer.validate(glyphVector->glyphCount() == (int)leftTop.size())) {
+        return std::nullopt;
+    }
+
+    if (canDrawDirect) {
+        for (const SkPoint& pt : leftTop) {
+            if (!buffer.validate(VertexFiller::ValidDirectPosition(pt))) {
+                return std::nullopt;
+            }
+        }
+    }
+
+    std::optional<SkRect> safeBounds =
+            reconstruct_safe_bounds(leftTop, glyphVector, actionType, inset);
+    if (!buffer.validate(safeBounds.has_value())) {
+        return std::nullopt;
+    }
+
+    return VertexFiller{maskFormat, creationMatrix, *safeBounds, leftTop, canDrawDirect};
+}
+
 // -- PathOpSubmitter ------------------------------------------------------------------------------
-// PathOpSubmitter holds glyph ids until ready to draw. During drawing, the glyph ids are
-// converted to SkPaths. PathOpSubmitter can only be serialized when it is holding glyph ids;
-// it can only be serialized before submitDraws has been called.
+// PathOpSubmitter holds glyph ids and their resolved SkPaths for drawing.
 class PathOpSubmitter {
 public:
     PathOpSubmitter() = delete;
@@ -155,8 +294,6 @@ public:
                      const SkPaint& paint) const;
 
 private:
-    // When PathOpSubmitter is created only the glyphIDs are needed, during the submitDraws call,
-    // the glyphIDs are converted to SkPaths.
     const SkSpan<IDOrPath> fIDsOrPaths;
     const SkSpan<const SkPoint> fPositions;
     const SkScalar fStrikeToSourceScale;
@@ -164,7 +301,6 @@ private:
 
     mutable SkStrikePromise fStrikePromise;
     mutable SkOnce fConvertIDsToPaths;
-    mutable bool fPathsAreCreated{false};
 };
 
 int PathOpSubmitter::unflattenSize() const {
@@ -174,7 +310,7 @@ int PathOpSubmitter::unflattenSize() const {
 void PathOpSubmitter::flatten(SkWriteBuffer& buffer) const {
     fStrikePromise.flatten(buffer);
 
-    buffer.writeInt(fIsAntiAliased);
+    buffer.writeBool(fIsAntiAliased);
     buffer.writeScalar(fStrikeToSourceScale);
     buffer.writePointArray(fPositions);
     for (IDOrPath& idOrPath : fIDsOrPaths) {
@@ -191,12 +327,14 @@ std::optional<PathOpSubmitter> PathOpSubmitter::MakeFromBuffer(SkReadBuffer& buf
         return std::nullopt;
     }
 
-    bool isAntiAlias = buffer.readInt();
+    bool isAntiAlias = buffer.readBool();
 
     SkScalar strikeToSourceScale = buffer.readScalar();
-    if (!buffer.validate(0 < strikeToSourceScale)) { return std::nullopt; }
+    if (!buffer.validate(SkIsFinite(strikeToSourceScale) && 0 < strikeToSourceScale)) {
+        return std::nullopt;
+    }
 
-    SkSpan<SkPoint> positions = MakePointsFromBuffer(buffer, alloc);
+    SkSpan<SkPoint> positions = make_points_from_buffer(buffer, alloc);
     if (positions.empty()) { return std::nullopt; }
     const int glyphCount = SkCount(positions);
 
@@ -231,11 +369,8 @@ PathOpSubmitter::PathOpSubmitter(
 }
 
 PathOpSubmitter::~PathOpSubmitter() {
-    // If we have converted glyph IDs to paths, then clean up the SkPaths.
-    if (fPathsAreCreated) {
-        for (auto& idOrPath : fIDsOrPaths) {
-            idOrPath.fPath.~SkPath();
-        }
+    for (auto& idOrPath : fIDsOrPaths) {
+        idOrPath.~IDOrPath();
     }
 }
 
@@ -263,9 +398,8 @@ PathOpSubmitter::submitDraws(SkCanvas* canvas, SkPoint drawOrigin, const SkPaint
         if (SkStrike* strike = fStrikePromise.strike()) {
             strike->glyphIDsToPaths(fIDsOrPaths);
 
-            // Drop ref to strike so that it can be purged from the cache if needed.
+            // Drop strong ref to strike so that it can be purged from the cache if needed.
             fStrikePromise.resetStrike();
-            fPathsAreCreated = true;
         }
     });
 
@@ -349,6 +483,7 @@ public:
     }
     const AtlasSubRun* testingOnly_atlasSubRun() const override { return nullptr; }
     static SubRunOwner MakeFromBuffer(SkReadBuffer& buffer,
+                                      const SkMatrix& initialPositionMatrix,
                                       SubRunAllocator* alloc,
                                       const SkStrikeClient* client);
 
@@ -369,6 +504,7 @@ void PathSubRun::doFlatten(SkWriteBuffer& buffer) const {
 }
 
 SubRunOwner PathSubRun::MakeFromBuffer(SkReadBuffer& buffer,
+                                       const SkMatrix& /*initialPositionMatrix*/,
                                        SubRunAllocator* alloc,
                                        const SkStrikeClient* client) {
     auto pathOpSubmitter = PathOpSubmitter::MakeFromBuffer(buffer, alloc, client);
@@ -451,9 +587,11 @@ std::optional<DrawableOpSubmitter> DrawableOpSubmitter::MakeFromBuffer(
     }
 
     SkScalar strikeToSourceScale = buffer.readScalar();
-    if (!buffer.validate(0 < strikeToSourceScale)) { return std::nullopt; }
+    if (!buffer.validate(SkIsFinite(strikeToSourceScale) && 0 < strikeToSourceScale)) {
+        return std::nullopt;
+    }
 
-    SkSpan<SkPoint> positions = MakePointsFromBuffer(buffer, alloc);
+    SkSpan<SkPoint> positions = make_points_from_buffer(buffer, alloc);
     if (positions.empty()) { return std::nullopt; }
     const int glyphCount = SkCount(positions);
 
@@ -542,6 +680,7 @@ public:
     }
 
     static SubRunOwner MakeFromBuffer(SkReadBuffer& buffer,
+                                      const SkMatrix& initialPositionMatrix,
                                       SubRunAllocator* alloc,
                                       const SkStrikeClient* client);
 
@@ -576,6 +715,7 @@ void DrawableSubRun::doFlatten(SkWriteBuffer& buffer) const {
 }
 
 SubRunOwner DrawableSubRun::MakeFromBuffer(SkReadBuffer& buffer,
+                                           const SkMatrix& /*initialPositionMatrix*/,
                                            SubRunAllocator* alloc,
                                            const SkStrikeClient* client) {
     auto drawableOpSubmitter = DrawableOpSubmitter::MakeFromBuffer(buffer, alloc, client);
@@ -594,6 +734,8 @@ const AtlasSubRun* DrawableSubRun::testingOnly_atlasSubRun() const {
 // -- DirectMaskSubRun -----------------------------------------------------------------------------
 class DirectMaskSubRun final : public AtlasSubRun {
 public:
+    static constexpr int kGlyphInsetting = 0;
+
     DirectMaskSubRun(VertexFiller&& vertexFiller, GlyphVector&& glyphVector)
             : AtlasSubRun{std::move(vertexFiller), std::move(glyphVector)} {}
 
@@ -617,14 +759,17 @@ public:
     }
 
     static SubRunOwner MakeFromBuffer(SkReadBuffer& buffer,
+                                      const SkMatrix& initialPositionMatrix,
                                       SubRunAllocator* alloc,
                                       const SkStrikeClient* client) {
-        auto vertexFiller = VertexFiller::MakeFromBuffer(buffer, alloc);
-        if (!buffer.validate(vertexFiller.has_value())) { return nullptr; }
-
         auto glyphVector = GlyphVector::MakeFromBuffer(buffer, client, alloc);
         if (!buffer.validate(glyphVector.has_value())) { return nullptr; }
-        if (!buffer.validate(glyphVector->glyphCount() == vertexFiller->count())) {
+
+        auto vertexFiller = make_vertex_filler_from_buffer(buffer, alloc, &glyphVector.value(),
+                                                           skglyph::kDirectMask, kGlyphInsetting);
+        if (!buffer.validate(vertexFiller.has_value())) { return nullptr; }
+
+        if (!buffer.validate(vertexFiller->creationMatrix() == initialPositionMatrix)) {
             return nullptr;
         }
 
@@ -642,7 +787,10 @@ public:
                   drawOrigin,
                   paint,
                   std::move(subRunStorage),
-                  {/* isSDF = */ false, fVertexFiller.isLCD(), fVertexFiller.maskFormat()});
+                  {this->glyphSrcPadding(),
+                   /* isSDF = */ false,
+                   fVertexFiller.isLCD(),
+                   fVertexFiller.maskFormat()});
     }
 
     int unflattenSize() const override {
@@ -651,7 +799,7 @@ public:
              + fVertexFiller.unflattenSize();
     }
 
-    int glyphSrcPadding() const override { return 0; }
+    int glyphSrcPadding() const override { return kGlyphInsetting; }
 
     std::tuple<bool, SkRect> deviceRectAndNeedsTransform(
             const SkMatrix &positionMatrix) const override {
@@ -680,14 +828,16 @@ protected:
     }
 
     void doFlatten(SkWriteBuffer& buffer) const override {
-        fVertexFiller.flatten(buffer);
         fGlyphVector.flatten(buffer);
+        flatten_vertex_filler(buffer, fVertexFiller);
     }
 };
 
 // -- TransformedMaskSubRun ------------------------------------------------------------------------
 class TransformedMaskSubRun final : public AtlasSubRun {
 public:
+    static constexpr int kGlyphInsetting = 0;
+
     TransformedMaskSubRun(bool isBigEnough, VertexFiller&& vertexFiller, GlyphVector&& glyphVector)
             : AtlasSubRun{std::move(vertexFiller), std::move(glyphVector)}
             , fIsBigEnough{isBigEnough} {}
@@ -709,25 +859,27 @@ public:
         GlyphVector glyphVector =
                 GlyphVector::Make(std::move(strikePromise), get_packedIDs(accepted), alloc);
 
-        return alloc->makeUnique<TransformedMaskSubRun>(initialPositionMatrix.getMaxScale() >= 1,
-                                                        std::move(vertexFiller),
-                                                        std::move(glyphVector));
+        return alloc->makeUnique<TransformedMaskSubRun>(
+                AtlasSubRun::IsBigEnough(initialPositionMatrix),
+                std::move(vertexFiller),
+                std::move(glyphVector));
     }
 
     static SubRunOwner MakeFromBuffer(SkReadBuffer& buffer,
+                                      const SkMatrix& /*initialPositionMatrix*/,
                                       SubRunAllocator* alloc,
                                       const SkStrikeClient* client) {
-        auto vertexFiller = VertexFiller::MakeFromBuffer(buffer, alloc);
-        if (!buffer.validate(vertexFiller.has_value())) { return nullptr; }
-
         auto glyphVector = GlyphVector::MakeFromBuffer(buffer, client, alloc);
         if (!buffer.validate(glyphVector.has_value())) { return nullptr; }
-        if (!buffer.validate(glyphVector->glyphCount() == vertexFiller->count())) {
-            return nullptr;
-        }
-        const bool isBigEnough = buffer.readBool();
+
+        auto vertexFiller = make_vertex_filler_from_buffer(buffer, alloc, &glyphVector.value(),
+                                                           skglyph::kMask, kGlyphInsetting);
+        if (!buffer.validate(vertexFiller.has_value())) { return nullptr; }
+
         return alloc->makeUnique<TransformedMaskSubRun>(
-                isBigEnough, std::move(*vertexFiller), std::move(*glyphVector));
+                AtlasSubRun::IsBigEnough(vertexFiller->creationMatrix()),
+                std::move(*vertexFiller),
+                std::move(*glyphVector));
     }
 
     int unflattenSize() const override {
@@ -744,7 +896,7 @@ public:
 
     const AtlasSubRun* testingOnly_atlasSubRun() const override { return this; }
 
-    int glyphSrcPadding() const override { return 1; }
+    int glyphSrcPadding() const override { return 1; } // Padding NOT equal to insetting
 
     void draw(SkCanvas*,
               SkPoint drawOrigin,
@@ -755,7 +907,10 @@ public:
                   drawOrigin,
                   paint,
                   std::move(subRunStorage),
-                  {/* isSDF = */ false, fVertexFiller.isLCD(), fVertexFiller.maskFormat()});
+                  {this->glyphSrcPadding(),
+                   /* isSDF = */ false,
+                   fVertexFiller.isLCD(),
+                   fVertexFiller.maskFormat()});
     }
 
     std::tuple<bool, SkRect> deviceRectAndNeedsTransform(
@@ -775,9 +930,8 @@ protected:
     }
 
     void doFlatten(SkWriteBuffer& buffer) const override {
-        fVertexFiller.flatten(buffer);
         fGlyphVector.flatten(buffer);
-        buffer.writeBool(fIsBigEnough);
+        flatten_vertex_filler(buffer, fVertexFiller);
     }
 
 private:
@@ -796,6 +950,8 @@ bool has_some_antialiasing(const SkFont& font ) {
 
 class SDFTSubRun final : public AtlasSubRun {
 public:
+    static constexpr int kGlyphInsetting = SK_DistanceFieldInset;
+
     SDFTSubRun(bool useLCDText,
                bool antiAliased,
                const SDFTMatrixRange& matrixRange,
@@ -805,7 +961,7 @@ public:
             , fUseLCDText{useLCDText}
             , fAntiAliased{antiAliased}
             , fMatrixRange{matrixRange} {
-        SkASSERT(fVertexFiller.maskFormat() == MaskFormat::kA8);
+        SkASSERT_RELEASE(fVertexFiller.maskFormat() == MaskFormat::kA8);
     }
 
     static SubRunOwner Make(SkZip<const SkPackedGlyphID, const SkPoint> accepted,
@@ -843,21 +999,23 @@ public:
     }
 
     static SubRunOwner MakeFromBuffer(SkReadBuffer& buffer,
+                                      const SkMatrix& /*initialPositionMatrix*/,
                                       SubRunAllocator* alloc,
                                       const SkStrikeClient* client) {
-        int useLCD = buffer.readInt();
-        int isAntiAliased = buffer.readInt();
+        const bool useLCD = buffer.readBool();
+        const bool isAntiAliased = buffer.readBool();
         SDFTMatrixRange matrixRange = SDFTMatrixRange::MakeFromBuffer(buffer);
-        auto vertexFiller = VertexFiller::MakeFromBuffer(buffer, alloc);
-        if (!buffer.validate(vertexFiller.has_value())) { return nullptr; }
-        if (!buffer.validate(vertexFiller.value().maskFormat() == MaskFormat::kA8)) {
-            return nullptr;
-        }
+        if (!buffer.isValid()) { return nullptr; }
+
         auto glyphVector = GlyphVector::MakeFromBuffer(buffer, client, alloc);
         if (!buffer.validate(glyphVector.has_value())) { return nullptr; }
-        if (!buffer.validate(glyphVector->glyphCount() == vertexFiller->count())) {
-            return nullptr;
-        }
+
+        auto vertexFiller = make_vertex_filler_from_buffer(buffer, alloc, &glyphVector.value(),
+                                                           skglyph::kSDFT, kGlyphInsetting);
+        if (!buffer.validate(vertexFiller.has_value())) { return nullptr; }
+
+        if (!buffer.validate(vertexFiller->maskFormat() == MaskFormat::kA8)) { return nullptr; }
+
         return alloc->makeUnique<SDFTSubRun>(useLCD,
                                              isAntiAliased,
                                              matrixRange,
@@ -877,7 +1035,7 @@ public:
 
     const AtlasSubRun* testingOnly_atlasSubRun() const override { return this; }
 
-    int glyphSrcPadding() const override { return SK_DistanceFieldInset; }
+    int glyphSrcPadding() const override { return kGlyphInsetting; }
 
     void draw(SkCanvas*,
               SkPoint drawOrigin,
@@ -885,7 +1043,10 @@ public:
               sk_sp<SkRefCnt> subRunStorage,
               const AtlasDrawDelegate& drawAtlas) const override {
         drawAtlas(this, drawOrigin, paint, std::move(subRunStorage),
-                  {/* isSDF = */true, /* isLCD = */fUseLCDText, skgpu::MaskFormat::kA8});
+                  {this->glyphSrcPadding(),
+                   /* isSDF = */true,
+                   /* isLCD = */fUseLCDText,
+                   skgpu::MaskFormat::kA8});
     }
 
     std::tuple<bool, SkRect> deviceRectAndNeedsTransform(
@@ -901,11 +1062,11 @@ public:
 protected:
     SubRunStreamTag subRunStreamTag() const override { return SubRunStreamTag::kSDFTStreamTag; }
     void doFlatten(SkWriteBuffer& buffer) const override {
-        buffer.writeInt(fUseLCDText);
-        buffer.writeInt(fAntiAliased);
+        buffer.writeBool(fUseLCDText);
+        buffer.writeBool(fAntiAliased);
         fMatrixRange.flatten(buffer);
-        fVertexFiller.flatten(buffer);
         fGlyphVector.flatten(buffer);
+        flatten_vertex_filler(buffer, fVertexFiller);
     }
 
 private:
@@ -947,19 +1108,22 @@ void add_multi_mask_format(
 
 namespace sktext::gpu {
 SubRun::~SubRun() = default;
+
 void SubRun::flatten(SkWriteBuffer& buffer) const {
     buffer.writeInt(this->subRunStreamTag());
     this->doFlatten(buffer);
 }
 
 SubRunOwner SubRun::MakeFromBuffer(SkReadBuffer& buffer,
+                                   const SkMatrix& initialPositionMatrix,
                                    SubRunAllocator* alloc,
                                    const SkStrikeClient* client) {
     using Maker = SubRunOwner (*)(SkReadBuffer&,
+                                  const SkMatrix&,
                                   SubRunAllocator*,
                                   const SkStrikeClient*);
 
-    static Maker makers[kSubRunStreamTagCount] = {
+    static std::array<Maker, kSubRunStreamTagCount> makers = {
             nullptr,                                             // 0 index is bad.
             DirectMaskSubRun::MakeFromBuffer,
 #if !defined(SK_DISABLE_SDF_TEXT)
@@ -975,7 +1139,7 @@ SubRunOwner SubRun::MakeFromBuffer(SkReadBuffer& buffer,
     }
     auto maker = makers[subRunTypeInt];
     if (!buffer.validate(maker != nullptr)) { return nullptr; }
-    return maker(buffer, alloc, client);
+    return maker(buffer, initialPositionMatrix, alloc, client);
 }
 
 // -- SubRunContainer ------------------------------------------------------------------------------
@@ -1018,17 +1182,17 @@ SubRunContainerOwner SubRunContainer::MakeFromBufferInAlloc(SkReadBuffer& buffer
                                                             SubRunAllocator* alloc) {
     SkMatrix positionMatrix;
     buffer.readMatrix(&positionMatrix);
-    if (!buffer.isValid()) { return nullptr; }
+    if (!buffer.validate(positionMatrix.isFinite())) {
+        return nullptr;
+    }
     SubRunContainerOwner container = alloc->makeUnique<SubRunContainer>(positionMatrix);
 
     int subRunCount = buffer.readInt();
     if (!buffer.validate(subRunCount > 0)) { return nullptr; }
     for (int i = 0; i < subRunCount; ++i) {
-        auto subRunOwner = SubRun::MakeFromBuffer(buffer, alloc, client);
+        auto subRunOwner = SubRun::MakeFromBuffer(buffer, positionMatrix, alloc, client);
         if (!buffer.validate(subRunOwner != nullptr)) { return nullptr; }
-        if (subRunOwner != nullptr) {
-            container->fSubRuns.append(std::move(subRunOwner));
-        }
+        container->fSubRuns.append(std::move(subRunOwner));
     }
     return container;
 }
@@ -1076,13 +1240,20 @@ prepare_for_SDFT_drawing(StrikeForGPU* strike,
         switch (const SkGlyphDigest digest = strike->digestFor(skglyph::kSDFT, packedID);
                 digest.actionFor(skglyph::kSDFT)) {
             case GlyphAction::kAccept: {
+                // Glyphs whose creation-space position or bounds are unusable (non-finite or
+                // beyond kMaxGlyphPositionCoord) are rejected so a later stage can draw them.
                 SkPoint mappedPos = creationMatrix.mapPoint(pos);
+                if (!mappedPos.isFinite()) {
+                    rejectedBuffer[rejectedSize++] = std::make_tuple(glyphID, pos);
+                    break;
+                }
                 const SkGlyphRect glyphBounds =
-                    digest.bounds()
-                        // The SDFT glyphs have 2-pixel wide padding that should
-                        // not be used in calculating the source rectangle.
-                        .inset(SK_DistanceFieldInset, SK_DistanceFieldInset)
-                        .offset(mappedPos);
+                        glyph_bounds(digest, SDFTSubRun::kGlyphInsetting, mappedPos);
+                if (!glyphBounds.rect().isFinite() ||
+                    !valid_glyph_position(glyphBounds.leftTop())) {
+                    rejectedBuffer[rejectedSize++] = std::make_tuple(glyphID, pos);
+                    break;
+                }
                 boundingRect = skglyph::rect_union(boundingRect, glyphBounds);
                 acceptedBuffer[acceptedSize++] = std::make_tuple(packedID, glyphBounds.leftTop());
                 break;
@@ -1108,7 +1279,12 @@ prepare_for_direct_mask_drawing(StrikeForGPU* strike,
                                 const SkMatrix& positionMatrix,
                                 SkZip<const SkGlyphID, const SkPoint> source,
                                 SkZip<SkPackedGlyphID, SkPoint, SkMask::Format> acceptedBuffer,
-                                SkZip<SkGlyphID, SkPoint> rejectedBuffer) {
+                                SkZip<SkGlyphID, SkPoint> rejectedBuffer,
+                                skglyph::ActionType actionType) {
+    // The positionMatrix becomes the creationMatrix of the DirectMaskSubRuns, so the caller only
+    // uses direct masks when it is a valid direct creation matrix.
+    SkASSERT(valid_direct_creation_matrix(positionMatrix));
+
     const SkIPoint mask = strike->roundingSpec().ignorePositionFieldMask;
     const SkPoint halfSampleFreq = strike->roundingSpec().halfAxisSampleFreq;
 
@@ -1127,13 +1303,25 @@ prepare_for_direct_mask_drawing(StrikeForGPU* strike,
         }
 
         const SkPoint mappedPos = positionMatrixWithRounding.mapPoint(pos);
+        if (!mappedPos.isFinite()) {
+            // Like the other stages, let a later stage try to draw this glyph.
+            rejectedBuffer[rejectedSize++] = std::make_tuple(glyphID, pos);
+            continue;
+        }
         const SkPackedGlyphID packedID{glyphID, mappedPos, mask};
-        switch (const SkGlyphDigest digest = strike->digestFor(skglyph::kDirectMask, packedID);
-                digest.actionFor(skglyph::kDirectMask)) {
+        switch (const SkGlyphDigest digest = strike->digestFor(actionType, packedID);
+                digest.actionFor(actionType)) {
             case GlyphAction::kAccept: {
                 const SkPoint roundedPos{SkScalarFloorToScalar(mappedPos.x()),
                                          SkScalarFloorToScalar(mappedPos.y())};
-                const SkGlyphRect glyphBounds = digest.bounds().offset(roundedPos);
+                const SkGlyphRect glyphBounds = glyph_bounds(digest,
+                                                             DirectMaskSubRun::kGlyphInsetting,
+                                                             roundedPos);
+                if (!VertexFiller::ValidDirectPosition(glyphBounds.leftTop()) ||
+                    !glyphBounds.rect().isFinite()) {
+                    rejectedBuffer[rejectedSize++] = std::make_tuple(glyphID, pos);
+                    break;
+                }
                 boundingRect = skglyph::rect_union(boundingRect, glyphBounds);
                 acceptedBuffer[acceptedSize++] =
                         std::make_tuple(packedID, glyphBounds.leftTop(), digest.maskFormat());
@@ -1173,8 +1361,20 @@ prepare_for_mask_drawing(StrikeForGPU* strike,
         switch (const SkGlyphDigest digest = strike->digestFor(kMask, packedID);
                 digest.actionFor(kMask)) {
             case GlyphAction::kAccept: {
+                // Report glyphs whose creation-space position or bounds are unusable (non-finite
+                // or beyond kMaxGlyphPositionCoord) as rejected, consistent with the other stages.
                 const SkPoint mappedPos = creationMatrix.mapPoint(pos);
-                const SkGlyphRect glyphBounds = digest.bounds().offset(mappedPos);
+                if (!mappedPos.isFinite()) {
+                    rejectedBuffer[rejectedSize++] = std::make_tuple(glyphID, pos);
+                    break;
+                }
+                const SkGlyphRect glyphBounds =
+                        glyph_bounds(digest, TransformedMaskSubRun::kGlyphInsetting, mappedPos);
+                if (!glyphBounds.rect().isFinite() ||
+                    !valid_glyph_position(glyphBounds.leftTop())) {
+                    rejectedBuffer[rejectedSize++] = std::make_tuple(glyphID, pos);
+                    break;
+                }
                 boundingRect = skglyph::rect_union(boundingRect, glyphBounds);
                 acceptedBuffer[acceptedSize++] =
                         std::make_tuple(packedID, glyphBounds.leftTop(), digest.maskFormat());
@@ -1202,7 +1402,7 @@ prepare_for_path_drawing(StrikeForGPU* strike,
     int rejectedSize = 0;
     StrikeMutationMonitor m{strike};
     for (const auto [glyphID, pos] : source) {
-        if (!SkIsFinite(pos.x(), pos.y())) {
+        if (!valid_glyph_position(pos)) {
             continue;
         }
 
@@ -1222,7 +1422,7 @@ prepare_for_path_drawing(StrikeForGPU* strike,
 }
 
 std::tuple<SkZip<const SkGlyphID, const SkPoint>, SkZip<SkGlyphID, SkPoint>>
- prepare_for_drawable_drawing(StrikeForGPU* strike,
+prepare_for_drawable_drawing(StrikeForGPU* strike,
                              SkZip<const SkGlyphID, const SkPoint> source,
                              SkZip<SkGlyphID, SkPoint> acceptedBuffer,
                              SkZip<SkGlyphID, SkPoint> rejectedBuffer) {
@@ -1230,7 +1430,7 @@ std::tuple<SkZip<const SkGlyphID, const SkPoint>, SkZip<SkGlyphID, SkPoint>>
     int rejectedSize = 0;
     StrikeMutationMonitor m{strike};
     for (const auto [glyphID, pos] : source) {
-        if (!SkIsFinite(pos.x(), pos.y())) {
+        if (!valid_glyph_position(pos)) {
             continue;
         }
 
@@ -1340,6 +1540,10 @@ SubRunContainerOwner SubRunContainer::MakeInAlloc(
 
     const SkPoint glyphRunListLocation = glyphRunList.sourceBounds().center();
 
+    // The positionMatrix becomes the creationMatrix of any DirectMaskSubRuns, so direct masks can
+    // only be used if it is a valid direct creation matrix (for example, not singular).
+    const bool canUseDirectMasks = valid_direct_creation_matrix(positionMatrix);
+
     // Handle all the runs in the glyphRunList
     for (auto& glyphRun : glyphRunList) {
         SkZip<const SkGlyphID, const SkPoint> source = glyphRun.source();
@@ -1365,19 +1569,22 @@ SubRunContainerOwner SubRunContainer::MakeInAlloc(
                                 runFont, runPaint, deviceProps, positionMatrix,
                                 glyphRunListLocation, *subRunControl);
 
-                if (!SkScalarNearlyZero(strikeToSourceScale)) {
-                    sk_sp<StrikeForGPU> strike = strikeSpec.findOrCreateScopedStrike(strikeCache);
+                // The creationMatrix needs to scale the strike data when inverted and
+                // multiplied by the positionMatrix. The final CTM should be:
+                //   [positionMatrix][scale by strikeToSourceScale],
+                // which should equal the following because of the transform during the vertex
+                // calculation,
+                //   [positionMatrix][creationMatrix]^-1.
+                // So, the creation matrix needs to be
+                //   [scale by 1/strikeToSourceScale].
+                const SkScalar creationScale = sk_ieee_float_divide(1.f, strikeToSourceScale);
+                const SkMatrix creationMatrix = SkMatrix::Scale(creationScale, creationScale);
 
-                    // The creationMatrix needs to scale the strike data when inverted and
-                    // multiplied by the positionMatrix. The final CTM should be:
-                    //   [positionMatrix][scale by strikeToSourceScale],
-                    // which should equal the following because of the transform during the vertex
-                    // calculation,
-                    //   [positionMatrix][creationMatrix]^-1.
-                    // So, the creation matrix needs to be
-                    //   [scale by 1/strikeToSourceScale].
-                    SkMatrix creationMatrix =
-                            SkMatrix::Scale(1.f/strikeToSourceScale, 1.f/strikeToSourceScale);
+                // Only create SDFTSubRuns whose matrix range and creationMatrix pass the same
+                // checks that deserialization applies.
+                if (!SkScalarNearlyZero(strikeToSourceScale) && matrixRange.isValid() &&
+                    valid_creation_matrix(creationMatrix)) {
+                    sk_sp<StrikeForGPU> strike = strikeSpec.findOrCreateScopedStrike(strikeCache);
 
                     auto acceptedBuffer = SkMakeZip(acceptedPackedGlyphIDs, acceptedPositions);
                     auto [accepted, rejected, creationBounds] = prepare_for_SDFT_drawing(
@@ -1403,7 +1610,7 @@ SubRunContainerOwner SubRunContainer::MakeInAlloc(
                 as_MFB(runPaint.getMaskFilter())->getFormat() == SkMask::k3D_Format;
             // Direct Mask case
             // Handle all the directly mapped mask subruns.
-            if (!source.empty() && !positionMatrix.hasPerspective() && !needsAutoLayer) {
+            if (!source.empty() && canUseDirectMasks && !needsAutoLayer) {
                 // Process masks including ARGB - this should be the 99.99% case.
                 // This will handle medium size emoji that are sharing the run with SDFT drawn text.
                 // If things are too big they will be passed along to the drawing of last resort
@@ -1416,8 +1623,20 @@ SubRunContainerOwner SubRunContainer::MakeInAlloc(
                 auto acceptedBuffer = SkMakeZip(acceptedPackedGlyphIDs,
                                                 acceptedPositions,
                                                 acceptedFormats);
+                // Bilerp sampling requires 1px atlas padding so interpolation doesn't bleed into
+                // adjacent glyphs. kMask calls fitsInAtlasInterpolated() (SkGlyph.cpp:662), which
+                // enforces max size 254px to provide this padding.
+                //
+                // Passing kMask is safe here because prepare_for_direct_mask_drawing uses
+                // subpixel-positioned SkPackedGlyphIDs (SubRunContainer.cpp:1215), whereas
+                // prepare_for_mask_drawing uses unpositioned SkPackedGlyphIDs
+                // (SubRunContainer.cpp:1259), ensuring independent strike cache digest entries.
+                const skglyph::ActionType actionType = subRunControl->useBilerp()
+                        ? skglyph::kMask
+                        : skglyph::kDirectMask;
                 auto [accepted, rejected, creationBounds] = prepare_for_direct_mask_drawing(
-                        strike.get(), positionMatrix, source, acceptedBuffer, rejectedBuffer);
+                        strike.get(), positionMatrix, source, acceptedBuffer, rejectedBuffer,
+                        actionType);
                 source = rejected;
 
                 if (creationBehavior == kAddSubRuns && !accepted.empty()) {
@@ -1546,43 +1765,48 @@ SubRunContainerOwner SubRunContainer::MakeInAlloc(
                  kMaxBilerpAtlasDimension < maxDimension;
                  maxDimension = maxGlyphDimension(creationMatrix))
             {
-                // The SkScalerContext has a limit of 65536 maximum dimension.
-                // reductionFactor will always be < 1 because
-                // maxDimension > kMaxBilerpAtlasDimension, and because maxDimension will always
-                // be an integer the reduction factor will always be at most 254 / 255.
+                // The SkScalerContext has a limit of 65536 maximum dimension. reductionFactor will
+                // always be < 1 because maxDimension > kMaxBilerpAtlasDimension, and because
+                // maxDimension will always be an integer the reduction factor will always be at
+                // most 254 / 255.
                 SkScalar reductionFactor = kMaxBilerpAtlasDimension / maxDimension;
                 creationMatrix.postScale(reductionFactor, reductionFactor);
             }
 
-            // Draw using the creationMatrix.
-            SkStrikeSpec strikeSpec = SkStrikeSpec::MakeTransformMask(
-                    runFont, runPaint, deviceProps, scalerContextFlags, creationMatrix);
+            // TransformedMaskSubRuns invert the creationMatrix to draw, and deserialization
+            // rejects creation matrices that aren't valid, so these glyphs can't be drawn if
+            // conditioning didn't produce a valid one.
+            if (valid_creation_matrix(creationMatrix)) {
+                // Draw using the creationMatrix.
+                SkStrikeSpec strikeSpec = SkStrikeSpec::MakeTransformMask(
+                        runFont, runPaint, deviceProps, scalerContextFlags, creationMatrix);
 
-            sk_sp<StrikeForGPU> strike = strikeSpec.findOrCreateScopedStrike(strikeCache);
+                sk_sp<StrikeForGPU> strike = strikeSpec.findOrCreateScopedStrike(strikeCache);
 
-            auto acceptedBuffer =
-                    SkMakeZip(acceptedPackedGlyphIDs, acceptedPositions, acceptedFormats);
-            auto [accepted, rejected, creationBounds] =
-                prepare_for_mask_drawing(
-                        strike.get(), creationMatrix, source, acceptedBuffer, rejectedBuffer);
-            source = rejected;
+                auto acceptedBuffer =
+                        SkMakeZip(acceptedPackedGlyphIDs, acceptedPositions, acceptedFormats);
+                auto [accepted, rejected, creationBounds] =
+                    prepare_for_mask_drawing(
+                            strike.get(), creationMatrix, source, acceptedBuffer, rejectedBuffer);
+                source = rejected;
 
-            if (creationBehavior == kAddSubRuns && !accepted.empty()) {
+                if (creationBehavior == kAddSubRuns && !accepted.empty()) {
 
-                auto addGlyphsWithSameFormat =
-                        [&, bounds = creationBounds](
-                                SkZip<const SkPackedGlyphID, const SkPoint> subrun,
-                                MaskFormat format) {
-                            container->fSubRuns.append(
-                                    TransformedMaskSubRun::Make(subrun,
-                                                                container->initialPosition(),
-                                                                strike->strikePromise(),
-                                                                creationMatrix,
-                                                                bounds,
-                                                                format,
-                                                                alloc));
-                        };
-                add_multi_mask_format(addGlyphsWithSameFormat, accepted);
+                    auto addGlyphsWithSameFormat =
+                            [&, bounds = creationBounds](
+                                    SkZip<const SkPackedGlyphID, const SkPoint> subrun,
+                                    MaskFormat format) {
+                                container->fSubRuns.append(
+                                        TransformedMaskSubRun::Make(subrun,
+                                                                    container->initialPosition(),
+                                                                    strike->strikePromise(),
+                                                                    creationMatrix,
+                                                                    bounds,
+                                                                    format,
+                                                                    alloc));
+                            };
+                    add_multi_mask_format(addGlyphsWithSameFormat, accepted);
+                }
             }
         }
     }
@@ -1609,20 +1833,13 @@ bool SubRunContainer::canReuse(const SkPaint& paint, const SkMatrix& positionMat
     return true;
 }
 
-// Returns the empty span if there is a problem reading the positions.
-SkSpan<SkPoint> MakePointsFromBuffer(SkReadBuffer& buffer, SubRunAllocator* alloc) {
-    uint32_t glyphCount = buffer.getArrayCount();
-
-    // Zero indicates a problem with serialization.
-    if (!buffer.validate(glyphCount != 0)) { return {}; }
-
-    // Check that the count will not overflow the arena.
-    if (!buffer.validate(glyphCount <= INT_MAX &&
-                         BagOfBytes::WillCountFit<SkPoint>(glyphCount))) { return {}; }
-
-    SkPoint* positionsData = alloc->makePODArray<SkPoint>(glyphCount);
-    if (!buffer.readPointArray({positionsData, glyphCount})) { return {}; }
-    return {positionsData, glyphCount};
+bool SubRunContainer::hasDirectMaskSubRuns() const {
+    for (const SubRun& subRun : fSubRuns) {
+        if (subRun.canDrawDirect()) {
+            return true;
+        }
+    }
+    return false;
 }
 
 }  // namespace sktext::gpu

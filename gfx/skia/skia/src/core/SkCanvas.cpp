@@ -34,16 +34,15 @@
 #include "include/core/SkTileMode.h"
 #include "include/core/SkTypes.h"
 #include "include/core/SkVertices.h"
-#include "include/private/base/SkDebug.h"
-#include "include/private/base/SkFloatingPoint.h"
-#include "include/private/base/SkSafe32.h"
-#include "include/private/base/SkTPin.h"
-#include "include/private/base/SkTemplates.h"
-#include "include/private/base/SkTo.h"
+#include "include/private/SkDebug.h"
+#include "include/private/SkFloatingPoint.h"
+#include "include/private/SkOnlyStackAllocatable.h"
+#include "include/private/SkSafe32.h"
+#include "include/private/SkTPin.h"
+#include "include/private/SkTemplates.h"
+#include "include/private/SkTo.h"
 #include "include/private/chromium/Slug.h"
 #include "include/utils/SkNoDrawCanvas.h"
-#include "src/base/SkEnumBitMask.h"
-#include "src/base/SkMSAN.h"
 #include "src/core/SkBlenderBase.h"
 #include "src/core/SkBlurMaskFilterImpl.h"
 #include "src/core/SkCanvasPriv.h"
@@ -51,6 +50,7 @@
 #include "src/core/SkImageFilterTypes.h"
 #include "src/core/SkImageFilter_Base.h"
 #include "src/core/SkLatticeIter.h"
+#include "src/core/SkMSAN.h"
 #include "src/core/SkMaskFilterBase.h"
 #include "src/core/SkMatrixPriv.h"
 #include "src/core/SkPaintPriv.h"
@@ -234,6 +234,8 @@ void SkCanvas::MCRec::reset(SkDevice* device) {
 
 class SkCanvas::AutoUpdateQRBounds {
 public:
+    SK_ONLY_STACK_ALLOCATABLE;
+
     explicit AutoUpdateQRBounds(SkCanvas* canvas) : fCanvas(canvas) {
         // pre-condition, fQuickRejectBounds and other state should be valid before anything
         // modifies the device's clip.
@@ -318,7 +320,7 @@ void SkCanvas::init(sk_sp<SkDevice> device) {
 
     fSurfaceBase = nullptr;
     fRootDevice = std::move(device);
-    fScratchGlyphRunBuilder = std::make_unique<sktext::GlyphRunBuilder>();
+    fRunBuilders.push_back(std::make_unique<sktext::GlyphRunBuilder>());
     fQuickRejectBounds = this->computeDeviceClipBounds();
 }
 
@@ -970,7 +972,11 @@ void SkCanvas::internalSaveLayer(const SaveLayerRec& rec,
         // produce output, or that the filter DAG has no references to the dynamic source image.
         // In this case it still has an output that we need to render, but do so now since there is
         // no new layer pushed on the stack and the paired restore() will be a no-op.
-        if (!filters.empty() && !priorDevice->isNoPixelsDevice()) {
+        //
+        // Because abortLayer() clips out inner draws and no Layer is restored in internalRestore(),
+        // call predrawNotify() here to trigger surface copy-on-write (which updates priorDevice's
+        // backing store in-place) and skip drawing if COW allocation fails.
+        if (!filters.empty() && !priorDevice->isNoPixelsDevice() && this->predrawNotify()) {
             SkColorInfo filterColorInfo = priorDevice->imageInfo().colorInfo();
             if (rec.fColorSpace) {
                 filterColorInfo = filterColorInfo.makeColorSpace(sk_ref_sp(rec.fColorSpace));
@@ -993,7 +999,7 @@ void SkCanvas::internalSaveLayer(const SaveLayerRec& rec,
             // Add a buffer of padding so that image filtering can avoid accessing unitialized data
             // and switch from shader-decal'ing to clamping.
             auto paddedLayerBounds = layerBounds;
-            paddedLayerBounds.outset(skif::LayerSpace<SkISize>({1, 1}));
+            paddedLayerBounds.outset(skif::LayerSpace<SkISize>::Padding());
             if (paddedLayerBounds.left() < layerBounds.left() &&
                 paddedLayerBounds.top() < layerBounds.top() &&
                 paddedLayerBounds.right() > layerBounds.right() &&
@@ -1049,7 +1055,8 @@ void SkCanvas::internalSaveLayer(const SaveLayerRec& rec,
     // Clip while the device coordinate space is the identity so it's easy to define the rect that
     // excludes the added padding pixels. This ensures they remain cleared to transparent black.
     if (paddedLayer) {
-        newDevice->clipRect(SkRect::Make(newDevice->devClipBounds().makeInset(1, 1)),
+        newDevice->clipRect(SkRect::Make(newDevice->devClipBounds().makeInset(skif::kLayerPadding,
+                                                                              skif::kLayerPadding)),
                             SkClipOp::kIntersect, /*aa=*/false);
     }
 
@@ -1159,7 +1166,9 @@ void SkCanvas::internalRestore() {
     this->topDevice()->popClipStack();
     this->topDevice()->setGlobalCTM(fMCRec->fMatrix);
 
-    if (backImage) {
+    // Notify the surface before restoring backImage in case a snapshot was taken between
+    // saveBehind and restore().
+    if (backImage && this->predrawNotify()) {
         SkPaint paint;
         paint.setBlendMode(SkBlendMode::kDstOver);
         this->topDevice()->drawSpecial(backImage->fImage.get(),
@@ -1289,6 +1298,16 @@ void* SkCanvas::accessTopLayerPixels(SkImageInfo* info, size_t* rowBytes, SkIPoi
 }
 
 bool SkCanvas::onAccessTopLayerPixels(SkPixmap* pmap) {
+    // Check peekPixels() first so non-raster devices fail without triggering unnecessary COW.
+    SkPixmap temp;
+    if (!this->topDevice()->peekPixels(&temp)) {
+        return false;
+    }
+    // If exposing writable pixels for the root device, trigger surface copy-on-write first so any
+    // outstanding snapshot is detached before topDevice()->accessPixels() reads the backing bitmap.
+    if (this->topDevice() == this->rootDevice() && !this->predrawNotify()) {
+        return false;
+    }
     return this->topDevice()->accessPixels(pmap);
 }
 
@@ -2005,13 +2024,6 @@ const SkBlurMaskFilterImpl* SkCanvas::canAttemptBlurredRRectDraw(const SkPaint& 
         return nullptr;
     }
 
-    if (!this->getTotalMatrix().isSimilarity()) {
-        // TODO: If the CTM does more than just translation, rotation, and uniform scale, then the
-        // results of analytic blurring will be different than mask filter blurring. Skip the
-        // specialized path in this case.
-        return nullptr;
-    }
-
     return blurMaskFilter;
 }
 
@@ -2030,8 +2042,9 @@ std::optional<AutoLayerForImageFilter> SkCanvas::attemptBlurredRRectDraw(
         return std::nullopt;
     }
 
-    const float deviceSigma = blurMaskFilter->computeXformedSigma(this->getTotalMatrix());
-    if (this->topDevice()->drawBlurredRRect(rrect, layer->paint(), deviceSigma)) {
+    const float deviceSigma = blurMaskFilter->computeXformedDeviceSigma(this->getTotalMatrix());
+    const SkV2 localSigma = blurMaskFilter->computeXformedLocalSigma(this->getTotalMatrix());
+    if (this->topDevice()->drawBlurredRRect(rrect, layer->paint(), localSigma, deviceSigma)) {
         // Analytic draw was successful.
         return std::nullopt;
     }
@@ -2405,6 +2418,9 @@ void SkCanvas::drawImageRect(const SkImage* image, const SkRect& src, const SkRe
     if (!fillable(dst) || !fillable(src)) {
         return;
     }
+    // TODO(b/587426694): Clip 'src' (adjusting 'dst' to match) to the image's integer bounds. Image
+    // dimensions > 2^24 that round up in float32 let 'src' extend past the image, which repeats
+    // edge pixels.
     this->onDrawImageRect2(image, src, dst, sampling, paint, constraint);
 }
 
@@ -2415,9 +2431,39 @@ void SkCanvas::drawImageRect(const SkImage* image, const SkRect& dst,
                         paint, kFast_SrcRectConstraint);
 }
 
+sktext::GlyphRunBuilder* SkCanvas::obtainGlyphRunBuilder() {
+    if (fRunBuildersUsed >= fRunBuilders.size()) {
+        fRunBuilders.push_back(std::make_unique<sktext::GlyphRunBuilder>());
+    }
+    sktext::GlyphRunBuilder* result = fRunBuilders[fRunBuildersUsed].get();
+    fRunBuildersUsed++;
+    return result;
+}
+
+void SkCanvas::releaseGlyphRunBuilder() {
+    SkASSERT(fRunBuildersUsed > 0);
+    fRunBuildersUsed--;
+}
+
+class AutoGlyphRunBuilder {
+public:
+    SK_ONLY_STACK_ALLOCATABLE;
+
+    AutoGlyphRunBuilder(SkCanvas* canvas)
+            : fCanvas(canvas), fGlyphRunBuilder(canvas->obtainGlyphRunBuilder()) {}
+    ~AutoGlyphRunBuilder() { fCanvas->releaseGlyphRunBuilder(); }
+
+    sktext::GlyphRunBuilder* operator->() { return fGlyphRunBuilder; }
+
+private:
+    SkCanvas* fCanvas;
+    sktext::GlyphRunBuilder* fGlyphRunBuilder;
+};
+
 void SkCanvas::onDrawTextBlob(const SkTextBlob* blob, SkScalar x, SkScalar y,
                               const SkPaint& paint) {
-    auto glyphRunList = fScratchGlyphRunBuilder->blobToGlyphRunList(*blob, {x, y});
+    AutoGlyphRunBuilder scratchBuilder(this);
+    auto glyphRunList = scratchBuilder->blobToGlyphRunList(*blob, {x, y});
     this->onDrawGlyphRunList(glyphRunList, paint);
 }
 
@@ -2440,7 +2486,8 @@ void SkCanvas::onDrawGlyphRunList(const sktext::GlyphRunList& glyphRunList, cons
 sk_sp<Slug> SkCanvas::convertBlobToSlug(
         const SkTextBlob& blob, SkPoint origin, const SkPaint& paint) {
     TRACE_EVENT0("skia", TRACE_FUNC);
-    auto glyphRunList = fScratchGlyphRunBuilder->blobToGlyphRunList(blob, origin);
+    AutoGlyphRunBuilder scratchBuilder(this);
+    auto glyphRunList = scratchBuilder->blobToGlyphRunList(blob, origin);
     return this->onConvertGlyphRunListToSlug(glyphRunList, paint);
 }
 
@@ -2483,8 +2530,9 @@ void SkCanvas::drawSimpleText(const void* text, size_t byteLength, SkTextEncodin
     TRACE_EVENT0("skia", TRACE_FUNC);
     if (byteLength) {
         sk_msan_assert_initialized(text, SkTAddOffset<const void>(text, byteLength));
+        AutoGlyphRunBuilder scratchBuilder(this);
         const sktext::GlyphRunList& glyphRunList =
-            fScratchGlyphRunBuilder->textToGlyphRunList(
+        scratchBuilder->textToGlyphRunList(
                     font, paint, text, byteLength, {x, y}, encoding);
         if (!glyphRunList.empty()) {
             this->onDrawGlyphRunList(glyphRunList, paint);
@@ -2496,6 +2544,7 @@ void SkCanvas::drawGlyphs(SkSpan<const SkGlyphID> glyphs, SkSpan<const SkPoint> 
                           SkSpan<const uint32_t> clusters, SkSpan<const char> utf8text,
                           SkPoint origin, const SkFont& font, const SkPaint& paint) {
     if (glyphs.empty()) { return; }
+    AutoGlyphRunBuilder scratchBuilder(this);
 
     sktext::GlyphRun glyphRun {
             font,
@@ -2506,14 +2555,14 @@ void SkCanvas::drawGlyphs(SkSpan<const SkGlyphID> glyphs, SkSpan<const SkPoint> 
             SkSpan<SkVector>()
     };
 
-    sktext::GlyphRunList glyphRunList = fScratchGlyphRunBuilder->makeGlyphRunList(
-            glyphRun, paint, origin);
+    sktext::GlyphRunList glyphRunList = scratchBuilder->makeGlyphRunList(glyphRun, paint, origin);
     this->onDrawGlyphRunList(glyphRunList, paint);
 }
 
 void SkCanvas::drawGlyphs(SkSpan<const SkGlyphID> glyphs, SkSpan<const SkPoint> positions,
                           SkPoint origin, const SkFont& font, const SkPaint& paint) {
     if (glyphs.empty()) { return; }
+    AutoGlyphRunBuilder scratchBuilder(this);
 
     sktext::GlyphRun glyphRun {
         font,
@@ -2524,17 +2573,17 @@ void SkCanvas::drawGlyphs(SkSpan<const SkGlyphID> glyphs, SkSpan<const SkPoint> 
         SkSpan<SkVector>()
     };
 
-    sktext::GlyphRunList glyphRunList = fScratchGlyphRunBuilder->makeGlyphRunList(
-            glyphRun, paint, origin);
+    sktext::GlyphRunList glyphRunList = scratchBuilder->makeGlyphRunList(glyphRun, paint, origin);
+
     this->onDrawGlyphRunList(glyphRunList, paint);
 }
 
 void SkCanvas::drawGlyphsRSXform(SkSpan<const SkGlyphID> glyphs, SkSpan<const SkRSXform> xforms,
                                  SkPoint origin, const SkFont& font, const SkPaint& paint) {
     if (glyphs.empty()) { return; }
+    AutoGlyphRunBuilder scratchBuilder(this);
 
-    auto [positions, rotateScales] =
-            fScratchGlyphRunBuilder->convertRSXForm(xforms);
+    auto [positions, rotateScales] = scratchBuilder->convertRSXForm(xforms);
 
     sktext::GlyphRun glyphRun {
             font,
@@ -2544,8 +2593,8 @@ void SkCanvas::drawGlyphsRSXform(SkSpan<const SkGlyphID> glyphs, SkSpan<const Sk
             SkSpan<const uint32_t>(),
             rotateScales
     };
-    sktext::GlyphRunList glyphRunList = fScratchGlyphRunBuilder->makeGlyphRunList(
-            glyphRun, paint, origin);
+
+    sktext::GlyphRunList glyphRunList = scratchBuilder->makeGlyphRunList(glyphRun, paint, origin);
     this->onDrawGlyphRunList(glyphRunList, paint);
 }
 

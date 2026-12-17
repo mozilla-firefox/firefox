@@ -6,8 +6,8 @@
  */
 
 #include "include/core/SkTypes.h"
-#include "include/private/base/SkFloatingPoint.h"
-#include "src/base/SkSafeMath.h"
+#include "include/private/SkFloatingPoint.h"
+#include "src/core/SkSafeMath.h"
 #include "src/sksl/SkSLAnalysis.h"
 #include "src/sksl/SkSLConstantFolder.h"
 #include "src/sksl/SkSLErrorReporter.h"
@@ -34,7 +34,11 @@ namespace SkSL {
 class Context;
 
 // Loops that run for 100000+ iterations will exceed our program size limit.
+#if defined(SK_BUILD_FOR_FUZZER)
+static constexpr int kLoopTerminationLimit = 257;
+#else
 static constexpr int kLoopTerminationLimit = 100000;
+#endif
 
 enum class Direction {
     kBackwards,
@@ -73,8 +77,8 @@ static int calculate_count_int(int32_t start, int32_t end, int32_t delta,
     SkSafeMath math;
     int roundUp = delta > 0 ? math.subInt(delta, 1) : math.addInt(delta, 1);
     int width = math.subInt(end, start);
-    int iterations = math.addInt(width, roundUp) / delta;
-    if (inclusive == Inclusive::kYes && width % delta == 0) {
+    int iterations = math.divInt(math.addInt(width, roundUp), delta);
+    if (inclusive == Inclusive::kYes && math.modInt(width, delta) == 0) {
         iterations = math.addInt(iterations, 1);
     }
     // Check that we won't overflow while looping
@@ -109,7 +113,7 @@ static int calculate_count_neq_int(int32_t start, int32_t end, int32_t delta) {
         return kLoopTerminationLimit;
     }
     SkSafeMath math;
-    int iterations = math.subInt(end, start) / delta;
+    int iterations = math.divInt(math.subInt(end, start), delta);
     // Check that we won't overflow while looping and that we actually hit end.
     int lastValue = math.addInt(start, math.mulInt(delta, iterations));
     if (!math || lastValue != end || iterations < 0 || iterations > kLoopTerminationLimit) {
@@ -308,13 +312,12 @@ std::unique_ptr<LoopUnrollInfo> Analysis::GetLoopUnrollInfo(const Context& conte
     // Finally, compute the iteration count, based on the bounds, and the termination operator.
     loopInfo->fCount = 0;
 
-    // Strict ES2 requires loop induction variables to be either 'int' or 'float'. For 'int'
-    // variables, we simulate the loop using 32-bit signed math to correctly detect the integer
-    // wraparound behavior that would occur at runtime on the GPU. (For 'float' variables,
-    // the existing double-precision calculation is sufficient.)
+    // For integer variables, we simulate the loop using 32-bit signed math to correctly detect
+    // the integer wraparound behavior that would occur at runtime on the GPU. (For 'float'
+    // variables, the existing double-precision calculation is sufficient.)
     LoopType loop;
-    if (initDecl.baseType().isSigned()) {
-        SkASSERT(initDecl.baseType().bitWidth() == 32);
+    if (initDecl.baseType().isInteger()) {
+        SkASSERT(initDecl.baseType().bitWidth() <= 32);
         loop = LoopType::kInt;
     } else {
         SkASSERT(initDecl.baseType().isFloat());

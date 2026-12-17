@@ -8,9 +8,12 @@
 #include "include/core/SkRect.h"
 
 #include "include/core/SkM44.h"
-#include "include/private/base/SkDebug.h"
-#include "include/private/base/SkTPin.h"
+#include "include/private/SkDebug.h"
+#include "include/private/SkFloatingPoint.h"
+#include "include/private/SkTPin.h"
 #include "src/core/SkRectPriv.h"
+
+#include <cmath>
 
 class SkMatrix;
 
@@ -320,14 +323,17 @@ skvx::int4 SkRectPriv::QuadContainsRectMask(const SkM44& m,
         return skvx::int4(0); // all "false"
     }
     // However, 'b' is only used to define its 4 corners to check against the transformed edges.
-    // This is valid regardless of b's emptiness or sortedness.
+    // This is valid regardless of b's emptiness or sortedness. A 'b' with non-finite edges can't be
+    // contained by the bounded mapped 'a', and would otherwise produce a mix of results depending
+    // on how infinities and NaNs propagate through the edge equations, so report it as outside of
+    // every edge.
+    if (!b.isFinite()) {
+        return skvx::int4(0); // all "false"
+    }
 
     // Calculate the 4 homogenous coordinates of 'a' transformed by 'm' where Z=0 and W=1.
     auto ax = skvx::float4{a.fLeft, a.fRight, a.fRight, a.fLeft};
     auto ay = skvx::float4{a.fTop, a.fTop, a.fBottom, a.fBottom};
-
-    auto max = m.rc(0,0)*ax + m.rc(0,1)*ay + m.rc(0,3);
-    auto may = m.rc(1,0)*ax + m.rc(1,1)*ay + m.rc(1,3);
     auto maw = m.rc(3,0)*ax + m.rc(3,1)*ay + m.rc(3,3);
 
     if (all(maw < 0.f)) {
@@ -335,6 +341,38 @@ skvx::int4 SkRectPriv::QuadContainsRectMask(const SkM44& m,
         // convex hull of projected points when A should in fact be considered empty.
         return skvx::int4(0); // all "false"
     }
+
+    // The edge equations below are formed from products of the mapped coordinates, which loses
+    // sub-pixel precision long before the coordinates themselves become inexact (e.g. once both x
+    // and y are larger than ~2^13). Only the position of 'b' relative to the mapped 'a' matters, so
+    // recenter both on an integer origin near the center of 'b' to keep those products small and
+    // symmetric across all four edges (and avoid shifting origin-centered large rects away from 0).
+    // When all corners of 'a' have w > 0 (so the projected quad is bounded), clamp the origin into
+    // mapped 'a''s bounding box so a distant or huge one-sided 'b' cannot shift 'a' so far that its
+    // corners collapse to a single float. The recentering is folded into the rows of 'm'
+    // (equivalent to post-translating it) so that no large intermediate mapped coordinates are
+    // rounded. For integer-valued inputs with magnitudes less than 2^24 (and affine 'm'), the
+    // recentering is exact. Callers should apply any sub-pixel inset of 'b' via 'tol' rather than
+    // beforehand, so that it is also applied to the recentered values.
+    float cx = b.centerX();
+    float cy = b.centerY();
+    if (all(maw > 0.f)) {
+        auto px = (m.rc(0,0)*ax + m.rc(0,1)*ay + m.rc(0,3)) / maw;
+        auto py = (m.rc(1,0)*ax + m.rc(1,1)*ay + m.rc(1,3)) / maw;
+        if (skvx::isfinite(px)) {
+            cx = SkTPin(cx, min(px), max(px));
+        }
+        if (skvx::isfinite(py)) {
+            cy = SkTPin(cy, min(py), max(py));
+        }
+    }
+    const float ox = std::round(cx);
+    const float oy = std::round(cy);
+
+    auto max = (m.rc(0,0) - ox*m.rc(3,0))*ax + (m.rc(0,1) - ox*m.rc(3,1))*ay +
+               (m.rc(0,3) - ox*m.rc(3,3));
+    auto may = (m.rc(1,0) - oy*m.rc(3,0))*ax + (m.rc(1,1) - oy*m.rc(3,1))*ay +
+               (m.rc(1,3) - oy*m.rc(3,3));
 
     // Cross product of adjacent vertices provides homogenous lines for the 4 sides of the quad
     auto lA = may*skvx::shuffle<1,2,3,0>(maw) - maw*skvx::shuffle<1,2,3,0>(may);
@@ -346,8 +384,8 @@ skvx::int4 SkRectPriv::QuadContainsRectMask(const SkM44& m,
     float sign = (lA[0]*lB[1] - lB[0]*lA[1]) < 0 ? -1.f : 1.f;
 
     // Calculate distance from 'b' to each edge. Since 'b' has presumably been transformed by 'm'
-    // *and* projected, this assumes W = 1.
-    SkRect bInset = b.makeInset(tol, tol);
+    // *and* projected, this assumes W = 1. 'b' is recentered to match the edge equations.
+    SkRect bInset = b.makeOffset(-ox, -oy).makeInset(tol, tol);
     auto d0 = sign * (lA*bInset.fLeft  + lB*bInset.fTop    + lC);
     auto d1 = sign * (lA*bInset.fRight + lB*bInset.fTop    + lC);
     auto d2 = sign * (lA*bInset.fRight + lB*bInset.fBottom + lC);

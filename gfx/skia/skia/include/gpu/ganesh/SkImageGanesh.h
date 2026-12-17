@@ -12,7 +12,7 @@
 #include "include/core/SkRefCnt.h"
 #include "include/gpu/GpuTypes.h"
 #include "include/gpu/ganesh/GrTypes.h"
-#include "include/private/base/SkAPI.h"
+#include "include/private/SkAPI.h"
 
 #include <functional>
 #include <utility>
@@ -24,9 +24,9 @@ class GrYUVABackendTextures;
 class SkColorSpace;
 class SkData;
 class SkImageFilter;
-struct SkIPoint;
 class SkPixmap;
 class SkYUVAPixmaps;
+struct SkIPoint;
 enum SkAlphaType : int;
 enum SkColorType : int;
 enum class SkTextureCompressionType;

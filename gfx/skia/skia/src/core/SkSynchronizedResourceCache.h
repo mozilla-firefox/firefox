@@ -8,8 +8,8 @@
 #ifndef SkSynchronizedResourceCache_DEFINED
 #define SkSynchronizedResourceCache_DEFINED
 
-#include "include/private/base/SkDebug.h"
-#include "include/private/base/SkMutex.h"
+#include "include/private/SkDebug.h"
+#include "include/private/SkMutex.h"
 #include "src/core/SkResourceCache.h"
 
 #include <cstddef>
@@ -35,7 +35,7 @@ public:
 
     DiscardableFactory discardableFactory() const override;
 
-    SkCachedData* newCachedData(size_t bytes) override;
+    sk_sp<SkCachedData> newCachedData(size_t bytes) override;
 
     void dump() const override;
 

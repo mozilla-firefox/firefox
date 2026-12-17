@@ -10,6 +10,7 @@
 #define SKFONTCONFIGINTERFACE_DIRECT_H_
 
 #include "include/ports/SkFontConfigInterface.h"
+#include "include/private/SkTemplates.h"
 
 #include <fontconfig/fontconfig.h>
 
@@ -34,9 +35,23 @@ protected:
     virtual bool isAccessible(const char* filename);
 
 private:
-    FcConfig * const fFC;
+    const SkAutoTCallVProc<FcConfig, FcConfigDestroy> fFC;
     bool isValidPattern(FcPattern* pattern);
-    FcPattern* MatchFont(FcFontSet* font_set, const char* post_config_family,
+
+    /**
+     * Determines whether the match returned by FcFontMatch is acceptable, meaning
+     * * It checks whether isValidPattern(match) is true
+     * * Whether the match is an acceptable substitute if IsFallbackFontAllowed(family) is false
+     *
+     * @param match the FcPattern* returned by FcFontMatch
+     * @param post_config_family the post config family to match
+     * @param family the font family to match
+     */
+    bool isAcceptableMatch(FcPattern* match,
+                           const char* post_config_family,
+                           const SkString& family);
+    FcPattern* MatchFont(FcFontSet* font_set,
+                         const char* post_config_family,
                          const SkString& family);
     using INHERITED = SkFontConfigInterface;
 };

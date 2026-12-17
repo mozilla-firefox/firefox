@@ -8,18 +8,18 @@
 #include "include/core/SkColor.h"
 #include "include/core/SkPath.h"
 #include "include/core/SkPathTypes.h"
+#include "include/core/SkPoint.h"
 #include "include/core/SkRect.h"
 #include "include/core/SkRegion.h"
 #include "include/core/SkScalar.h"
-#include "include/private/base/SkAssert.h"
-#include "include/private/base/SkDebug.h"
-#include "include/private/base/SkFixed.h"
-#include "include/private/base/SkFloatingPoint.h"
-#include "include/private/base/SkMacros.h"
-#include "include/private/base/SkMath.h"
-#include "include/private/base/SkPoint_impl.h"
-#include "include/private/base/SkSafe32.h"
-#include "src/base/SkTSort.h"
+#include "include/private/SkAssert.h"
+#include "include/private/SkDebug.h"
+#include "include/private/SkFixed.h"
+#include "include/private/SkFloatingPoint.h"
+#include "include/private/SkMacros.h"
+#include "include/private/SkMath.h"
+#include "include/private/SkOnlyStackAllocatable.h"
+#include "include/private/SkSafe32.h"
 #include "src/core/SkBlitter.h"
 #include "src/core/SkEdge.h"
 #include "src/core/SkEdgeBuilder.h"
@@ -30,6 +30,7 @@
 #include "src/core/SkRectPriv.h"
 #include "src/core/SkScan.h"
 #include "src/core/SkScanPriv.h"
+#include "src/core/SkTSort.h"
 
 #include <algorithm>
 #include <cmath>
@@ -314,6 +315,8 @@ static void walk_simple_edges(SkEdge* prevHead, SkBlitter* blitter, int start_y,
 //
 class InverseBlitter : public SkBlitter {
 public:
+    SK_ONLY_STACK_ALLOCATABLE;
+
     void setBlitter(SkBlitter* blitter, const SkIRect& clip) {
         fBlitter = blitter;
         fFirstX = clip.fLeft;

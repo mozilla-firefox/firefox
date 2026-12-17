@@ -13,8 +13,9 @@
 #include "include/core/SkScalar.h"
 #include "include/core/SkSpan.h"
 #include "include/core/SkTypes.h"
-#include "include/private/base/SkFloatingPoint.h"
-#include "src/base/SkVx.h"
+#include "include/private/SkFloatingPoint.h"
+#include "include/private/SkOnlyStackAllocatable.h"
+#include "src/core/SkVx.h"
 
 #include <cstring>
 
@@ -372,6 +373,9 @@ struct SkConic {
     void computeAsQuadError(SkVector* err) const;
     bool asQuadTol(SkScalar tol) const;
 
+    // Limit the number of suggested quads to approximate a conic
+    static constexpr int kMaxConicToQuadPOW2 = 5;
+
     /**
      *  return the power-of-2 number of quads needed to approximate this conic
      *  with a sequence of quads. Will be >= 0.
@@ -497,13 +501,15 @@ struct SkCubicCoeff {
 
 }  // namespace
 
-#include "include/private/base/SkTemplates.h"
+#include "include/private/SkTemplates.h"
 
 /**
  *  Help class to allocate storage for approximating a conic with N quads.
  */
 class [[nodiscard]] SkAutoConicToQuads {
 public:
+    SK_ONLY_STACK_ALLOCATABLE;
+
     SkAutoConicToQuads() : fQuadCount(0) {}
 
     /**
@@ -527,6 +533,17 @@ public:
     }
 
     const SkPoint* computeQuads(SkSpan<const SkPoint> pts, SkScalar weight, SkScalar tol) {
+        if (weight <= 0) {
+            // The underlying conic.chopIntoQuads... is based on an algorithm that
+            // requires a positive, non-zero weight. So for w = 0 (or any invalid w < 0),
+            // we just make this a quad that is a line between the two points.
+            fQuadCount = 1;
+            SkPoint* outPts = fStorage.reset(3);
+            outPts[0] = pts[0];
+            outPts[1] = {(pts[0].fX + pts[2].fX) * 0.5f, (pts[0].fY + pts[2].fY) * 0.5f};
+            outPts[2] = pts[2];
+            return outPts;
+        }
         SkConic conic;
         conic.set(pts.data(), weight);
         return computeQuads(conic, tol);

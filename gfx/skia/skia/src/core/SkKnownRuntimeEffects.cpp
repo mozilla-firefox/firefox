@@ -9,7 +9,7 @@
 
 #include "include/core/SkString.h"
 #include "include/effects/SkRuntimeEffect.h"
-#include "include/private/base/SkAssert.h"
+#include "include/private/SkAssert.h"
 #include "src/core/SkRuntimeEffectPriv.h"
 #include "src/effects/imagefilters/SkMatrixConvolutionImageFilter.h"
 
@@ -269,7 +269,7 @@ SkRuntimeEffect* make_displacement_shader() {
     static constexpr char kDisplacementShaderCode[] =
         "uniform shader displMap;"
         "uniform shader colorMap;"
-        "uniform half2 scale;"
+        "uniform float2 scale;"
         "uniform half4 xSelect;" // Only one of RGBA will be 1, the rest are 0
         "uniform half4 ySelect;"
 

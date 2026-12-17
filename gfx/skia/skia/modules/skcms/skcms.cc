@@ -35,6 +35,12 @@
 
 using namespace skcms_private;
 
+// A potential vulnerability exists where a large CLUT can cause an integer
+// overflow in skcms's transformation logic. Limit the total number of grid
+// points to a safe value. 350 million ensures that 6 * index will not overflow
+// a 32-bit signed integer (which is what AVX2/AVX-512 gather expects).
+#define SKCMS_MAX_GRID_POINTS 350000000
+
 static bool sAllowRuntimeCPUDetection = true;
 
 void skcms_DisableRuntimeCPUDetection() {
@@ -299,10 +305,14 @@ float skcms_TransferFunction_eval(const skcms_TransferFunction* tf, float x) {
 }
 
 
+// See https://crbug.com/492744328 for how this was determined.
+static const uint32_t kMaxTableEntries = 1 << 24; // 16,777,216
+
 static float eval_curve(const skcms_Curve* curve, float x) {
     if (curve->table_entries == 0) {
         return skcms_TransferFunction_eval(&curve->parametric, x);
     }
+    assert(curve->table_entries <= kMaxTableEntries);
 
     float ix = fmaxf_(0, fminf_(x, 1)) * static_cast<float>(curve->table_entries - 1);
     int   lo = (int)                   ix        ,
@@ -326,6 +336,9 @@ static float eval_curve(const skcms_Curve* curve, float x) {
 }
 
 float skcms_MaxRoundtripError(const skcms_Curve* curve, const skcms_TransferFunction* inv_tf) {
+    if (curve->table_entries == 1 || curve->table_entries > kMaxTableEntries) {
+        return INFINITY_;
+    }
     uint32_t N = curve->table_entries > 256 ? curve->table_entries : 256;
     const float dx = 1.0f / static_cast<float>(N - 1);
     float err = 0;
@@ -363,9 +376,11 @@ enum {
     skcms_Signature_WTPT = 0x77747074,
 
     skcms_Signature_CICP = 0x63696370,
+    skcms_Signature_HAGC = 0x48414743,
 
     // Type signatures
     skcms_Signature_curv = 0x63757276,
+    skcms_Signature_hagc = 0x68616763,
     skcms_Signature_mft1 = 0x6D667431,
     skcms_Signature_mft2 = 0x6D667432,
     skcms_Signature_mAB  = 0x6D414220,
@@ -650,9 +665,6 @@ typedef struct {
     uint8_t variable      [1/*variable*/];  // value_count, 8.8 if 1, uint16 (n*65535) if > 1
 } curv_Layout;
 
-// See https://crbug.com/492744328 for how this was determined.
-static const uint32_t kMaxTableEntries = 1 << 24; // 16,777,216
-
 static bool read_curve_curv(const uint8_t* buf, uint32_t size,
                             skcms_Curve* curve, uint32_t* curve_size) {
     if (size < SAFE_FIXED_SIZE(curv_Layout)) {
@@ -757,11 +769,13 @@ static bool read_mft_common(const mft_CommonLayout* mftTag, skcms_A2B* a2b) {
         return false;
     }
 
+    uint64_t total_grid_points = 1;
     for (uint32_t i = 0; i < a2b->input_channels; ++i) {
         a2b->grid_points[i] = mftTag->grid_points[0];
+        total_grid_points *= a2b->grid_points[i];
     }
     // The grid only makes sense with at least two points along each axis
-    if (a2b->grid_points[0] < 2) {
+    if (a2b->grid_points[0] < 2 || total_grid_points > SKCMS_MAX_GRID_POINTS) {
         return false;
     }
     return true;
@@ -784,10 +798,12 @@ static bool read_mft_common(const mft_CommonLayout* mftTag, skcms_B2A* b2a) {
     }
 
     // Same as A2B.
+    uint64_t total_grid_points = 1;
     for (uint32_t i = 0; i < b2a->input_channels; ++i) {
         b2a->grid_points[i] = mftTag->grid_points[0];
+        total_grid_points *= b2a->grid_points[i];
     }
-    if (b2a->grid_points[0] < 2) {
+    if (b2a->grid_points[0] < 2 || total_grid_points > SKCMS_MAX_GRID_POINTS) {
         return false;
     }
     return true;
@@ -1036,6 +1052,7 @@ static bool read_tag_mab(const skcms_ICCTag* tag, skcms_A2B* a2b, bool pcs_is_xy
         }
 
         uint64_t grid_size = a2b->output_channels * clut->grid_byte_width[0];  // the payload
+        uint64_t total_grid_points = 1;
         for (uint32_t i = 0; i < a2b->input_channels; ++i) {
             a2b->grid_points[i] = clut->grid_points[i];
             // The grid only makes sense with at least two points along each axis
@@ -1043,7 +1060,13 @@ static bool read_tag_mab(const skcms_ICCTag* tag, skcms_A2B* a2b, bool pcs_is_xy
                 return false;
             }
             grid_size *= a2b->grid_points[i];
+            total_grid_points *= a2b->grid_points[i];
         }
+
+        if (total_grid_points > SKCMS_MAX_GRID_POINTS) {
+            return false;
+        }
+
         const uint64_t table_size = clut_offset + SAFE_FIXED_SIZE(CLUT_Layout) + grid_size;
         if (table_size > tag->size) {
             return false;
@@ -1175,13 +1198,20 @@ static bool read_tag_mba(const skcms_ICCTag* tag, skcms_B2A* b2a, bool pcs_is_xy
         }
 
         uint64_t grid_size = b2a->output_channels * clut->grid_byte_width[0];
+        uint64_t total_grid_points = 1;
         for (uint32_t i = 0; i < b2a->input_channels; ++i) {
             b2a->grid_points[i] = clut->grid_points[i];
             if (b2a->grid_points[i] < 2) {
                 return false;
             }
             grid_size *= b2a->grid_points[i];
+            total_grid_points *= b2a->grid_points[i];
         }
+
+        if (total_grid_points > SKCMS_MAX_GRID_POINTS) {
+            return false;
+        }
+
         if (tag->size < clut_offset + SAFE_FIXED_SIZE(CLUT_Layout) + grid_size) {
             return false;
         }
@@ -1264,71 +1294,18 @@ static int fit_linear(const skcms_Curve* curve, int N, float tol,
     return lin_points;
 }
 
-// If this skcms_Curve holds an identity table, rewrite it as an identity skcms_TransferFunction.
-static void canonicalize_identity(skcms_Curve* curve) {
-    if (curve->table_entries && curve->table_entries <= (uint32_t)INT_MAX) {
-        int N = (int)curve->table_entries;
-
-        float c = 0.0f, d = 0.0f, f = 0.0f;
-        if (N == fit_linear(curve, N, 1.0f/static_cast<float>(2*N), &c,&d,&f)
-            && c == 1.0f
-            && f == 0.0f) {
-            curve->table_entries = 0;
-            curve->table_8       = nullptr;
-            curve->table_16      = nullptr;
-            curve->parametric    = skcms_TransferFunction{1,1,0,0,0,0,0};
-        }
-    }
-}
-
 static bool read_a2b(const skcms_ICCTag* tag, skcms_A2B* a2b, bool pcs_is_xyz, const uint8_t* eob) {
-    bool ok = false;
-    if (tag->type == skcms_Signature_mft1) { ok = read_tag_mft1(tag, a2b); }
-    if (tag->type == skcms_Signature_mft2) { ok = read_tag_mft2(tag, a2b); }
-    if (tag->type == skcms_Signature_mAB ) { ok = read_tag_mab(tag, a2b, pcs_is_xyz, eob); }
-    if (!ok) {
-        return false;
-    }
-
-    if (a2b->input_channels > 0) { canonicalize_identity(a2b->input_curves + 0); }
-    if (a2b->input_channels > 1) { canonicalize_identity(a2b->input_curves + 1); }
-    if (a2b->input_channels > 2) { canonicalize_identity(a2b->input_curves + 2); }
-    if (a2b->input_channels > 3) { canonicalize_identity(a2b->input_curves + 3); }
-
-    if (a2b->matrix_channels > 0) { canonicalize_identity(a2b->matrix_curves + 0); }
-    if (a2b->matrix_channels > 1) { canonicalize_identity(a2b->matrix_curves + 1); }
-    if (a2b->matrix_channels > 2) { canonicalize_identity(a2b->matrix_curves + 2); }
-
-    if (a2b->output_channels > 0) { canonicalize_identity(a2b->output_curves + 0); }
-    if (a2b->output_channels > 1) { canonicalize_identity(a2b->output_curves + 1); }
-    if (a2b->output_channels > 2) { canonicalize_identity(a2b->output_curves + 2); }
-
-    return true;
+    if (tag->type == skcms_Signature_mft1) { return read_tag_mft1(tag, a2b); }
+    if (tag->type == skcms_Signature_mft2) { return read_tag_mft2(tag, a2b); }
+    if (tag->type == skcms_Signature_mAB ) { return read_tag_mab(tag, a2b, pcs_is_xyz, eob); }
+    return false;
 }
 
 static bool read_b2a(const skcms_ICCTag* tag, skcms_B2A* b2a, bool pcs_is_xyz, const uint8_t* eob) {
-    bool ok = false;
-    if (tag->type == skcms_Signature_mft1) { ok = read_tag_mft1(tag, b2a); }
-    if (tag->type == skcms_Signature_mft2) { ok = read_tag_mft2(tag, b2a); }
-    if (tag->type == skcms_Signature_mBA ) { ok = read_tag_mba(tag, b2a, pcs_is_xyz, eob); }
-    if (!ok) {
-        return false;
-    }
-
-    if (b2a->input_channels > 0) { canonicalize_identity(b2a->input_curves + 0); }
-    if (b2a->input_channels > 1) { canonicalize_identity(b2a->input_curves + 1); }
-    if (b2a->input_channels > 2) { canonicalize_identity(b2a->input_curves + 2); }
-
-    if (b2a->matrix_channels > 0) { canonicalize_identity(b2a->matrix_curves + 0); }
-    if (b2a->matrix_channels > 1) { canonicalize_identity(b2a->matrix_curves + 1); }
-    if (b2a->matrix_channels > 2) { canonicalize_identity(b2a->matrix_curves + 2); }
-
-    if (b2a->output_channels > 0) { canonicalize_identity(b2a->output_curves + 0); }
-    if (b2a->output_channels > 1) { canonicalize_identity(b2a->output_curves + 1); }
-    if (b2a->output_channels > 2) { canonicalize_identity(b2a->output_curves + 2); }
-    if (b2a->output_channels > 3) { canonicalize_identity(b2a->output_curves + 3); }
-
-    return true;
+    if (tag->type == skcms_Signature_mft1) { return read_tag_mft1(tag, b2a); }
+    if (tag->type == skcms_Signature_mft2) { return read_tag_mft2(tag, b2a); }
+    if (tag->type == skcms_Signature_mBA ) { return read_tag_mba(tag, b2a, pcs_is_xyz, eob); }
+    return false;
 }
 
 typedef struct {
@@ -1354,9 +1331,31 @@ static bool read_cicp(const skcms_ICCTag* tag, skcms_CICP* cicp) {
     return true;
 }
 
+typedef struct {
+    uint8_t type                     [4];
+    uint8_t reserved                 [4];
+    uint8_t size                     [4];
+} HAGC_Layout;
+
+static bool read_hagc(const skcms_ICCTag* tag, skcms_HAGC* hagc) {
+    if (tag->type != skcms_Signature_hagc || tag->size < SAFE_SIZEOF(HAGC_Layout)) {
+        return false;
+    }
+
+    const HAGC_Layout* hagcTag = (const HAGC_Layout*)tag->buf;
+    uint32_t size = read_big_u32(hagcTag->size);
+    if (size > tag->size - SAFE_SIZEOF(HAGC_Layout)) {
+        return false;
+    }
+
+    hagc->size   = size;
+    hagc->buffer = tag->buf + sizeof(HAGC_Layout);
+    return true;
+}
+
 void skcms_GetTagByIndex(const skcms_ICCProfile* profile, uint32_t idx, skcms_ICCTag* tag) {
     if (!profile || !profile->buffer || !tag) { return; }
-    if (idx > profile->tag_count) { return; }
+    if (idx >= profile->tag_count) { return; }
     const tag_Layout* tags = get_tag_table(profile);
     tag->signature = read_big_u32(tags[idx].signature);
     tag->size      = read_big_u32(tags[idx].size);
@@ -1533,6 +1532,15 @@ bool skcms_ParseWithA2BPriority(const void* buf, size_t len,
         profile->has_CICP = true;
     }
 
+    skcms_ICCTag hagc_tag;
+    if (skcms_GetTagBySignature(profile, skcms_Signature_HAGC, &hagc_tag)) {
+        if (!read_hagc(&hagc_tag, &profile->HAGC)) {
+            // Malformed HAGC tag
+            return false;
+        }
+        profile->has_HAGC = true;
+    }
+
     return usable_as_src(profile);
 }
 
@@ -1625,12 +1633,14 @@ const skcms_ICCProfile* skcms_sRGB_profile() {
         },
 
         { 0, 0, 0, 0 },  // an empty CICP
+        { 0, nullptr },  // an empty HAGC
 
         true,  // has_trc
         true,  // has_toXYZD50
         false, // has_A2B
         false, // has B2A
         false, // has_CICP
+        false, // has_HAGC
     };
     return &sRGB_profile;
 }
@@ -1722,12 +1732,14 @@ const skcms_ICCProfile* skcms_XYZD50_profile() {
         },
 
         { 0, 0, 0, 0 },  // an empty CICP
+        { 0, nullptr },  // an empty HAGC
 
         true,  // has_trc
         true,  // has_toXYZD50
         false, // has_A2B
         false, // has B2A
         false, // has_CICP
+        false, // has_HAGC
     };
 
     return &XYZD50_profile;
@@ -1840,6 +1852,21 @@ static bool is_zero_to_one(float x) {
     return 0 <= x && x <= 1;
 }
 
+// y is used as a divisor (Y is assumed to be 1), so it must be non-zero as well as in [0, 1].
+static bool is_valid_white_point(float wx, float wy) {
+    return is_zero_to_one(wx) && is_zero_to_one(wy) && wy != 0;
+}
+
+bool skcms_Matrix3x3_isfinite(const skcms_Matrix3x3* m) {
+    for (int r = 0; r < 3; ++r)
+    for (int c = 0; c < 3; ++c) {
+        if (!isfinitef_(m->vals[r][c])) {
+            return false;
+        }
+    }
+    return true;
+}
+
 typedef struct { float vals[3]; } skcms_Vector3;
 
 static skcms_Vector3 mv_mul(const skcms_Matrix3x3* m, const skcms_Vector3* v) {
@@ -1854,8 +1881,7 @@ static skcms_Vector3 mv_mul(const skcms_Matrix3x3* m, const skcms_Vector3* v) {
 
 bool skcms_AdaptToXYZD50(float wx, float wy,
                          skcms_Matrix3x3* toXYZD50) {
-    if (!is_zero_to_one(wx) || !is_zero_to_one(wy) ||
-        !toXYZD50) {
+    if (!is_valid_white_point(wx, wy) || !toXYZD50) {
         return false;
     }
 
@@ -1882,14 +1908,24 @@ bool skcms_AdaptToXYZD50(float wx, float wy,
     skcms_Vector3 srcCone = mv_mul(&xyz_to_lms, &wXYZ);
     skcms_Vector3 dstCone = mv_mul(&xyz_to_lms, &wXYZD50);
 
-    *toXYZD50 = {{
+    // In-range white points far outside the spectral locus (e.g. 0.00332, 0.36908) can have a
+    // zero cone response, which we are about to divide by.
+    if (srcCone.vals[0] == 0 || srcCone.vals[1] == 0 || srcCone.vals[2] == 0) {
+        return false;
+    }
+
+    skcms_Matrix3x3 m = {{
         { dstCone.vals[0] / srcCone.vals[0], 0, 0 },
         { 0, dstCone.vals[1] / srcCone.vals[1], 0 },
         { 0, 0, dstCone.vals[2] / srcCone.vals[2] },
     }};
-    *toXYZD50 = skcms_Matrix3x3_concat(toXYZD50, &xyz_to_lms);
-    *toXYZD50 = skcms_Matrix3x3_concat(&lms_to_xyz, toXYZD50);
+    m = skcms_Matrix3x3_concat(&m, &xyz_to_lms);
+    m = skcms_Matrix3x3_concat(&lms_to_xyz, &m);
+    if (!skcms_Matrix3x3_isfinite(&m)) {
+        return false;
+    }
 
+    *toXYZD50 = m;
     return true;
 }
 
@@ -1901,7 +1937,7 @@ bool skcms_PrimariesToXYZD50(float rx, float ry,
     if (!is_zero_to_one(rx) || !is_zero_to_one(ry) ||
         !is_zero_to_one(gx) || !is_zero_to_one(gy) ||
         !is_zero_to_one(bx) || !is_zero_to_one(by) ||
-        !is_zero_to_one(wx) || !is_zero_to_one(wy) ||
+        !is_valid_white_point(wx, wy) ||
         !toXYZD50) {
         return false;
     }
@@ -1933,7 +1969,12 @@ bool skcms_PrimariesToXYZD50(float rx, float ry,
         return false;
     }
 
-    *toXYZD50 = skcms_Matrix3x3_concat(&DXtoD50, &toXYZ);
+    skcms_Matrix3x3 m = skcms_Matrix3x3_concat(&DXtoD50, &toXYZ);
+    if (!skcms_Matrix3x3_isfinite(&m)) {
+        return false;
+    }
+
+    *toXYZD50 = m;
     return true;
 }
 
@@ -1986,13 +2027,7 @@ bool skcms_Matrix3x3_invert(const skcms_Matrix3x3* src, skcms_Matrix3x3* dst) {
     dst->vals[1][2] = (float)( a01*b3 - a00*b4 );
     dst->vals[2][2] = (float)(        +     b0 );
 
-    for (int r = 0; r < 3; ++r)
-    for (int c = 0; c < 3; ++c) {
-        if (!isfinitef_(dst->vals[r][c])) {
-            return false;
-        }
-    }
-    return true;
+    return skcms_Matrix3x3_isfinite(dst);
 }
 
 skcms_Matrix3x3 skcms_Matrix3x3_concat(const skcms_Matrix3x3* A, const skcms_Matrix3x3* B) {
@@ -2517,7 +2552,7 @@ static bool tf_is_gamma(const skcms_TransferFunction& tf) {
 
 struct OpAndArg {
     Op          op;
-    const void* arg;
+    const void* arg;  // nullptr represents a no-op; op is ignored.
 };
 
 static OpAndArg select_curve_op(const skcms_Curve* curve, int channel) {
@@ -2533,22 +2568,22 @@ static OpAndArg select_curve_op(const skcms_Curve* curve, int channel) {
     const auto& op = kOps[channel];
 
     if (curve->table_entries == 0) {
-        const OpAndArg noop = { Op::load_a8/*doesn't matter*/, nullptr };
-
         const skcms_TransferFunction& tf = curve->parametric;
 
         if (tf_is_gamma(tf)) {
-            return tf.g != 1 ? OpAndArg{op.sGamma, &tf}
-                             : noop;
+            return tf.g != 1 ? OpAndArg{op.sGamma, &tf} : OpAndArg{};
         }
 
         switch (classify(tf)) {
-            case skcms_TFType_Invalid:    return noop;
+            case skcms_TFType_Invalid:
+                return {};
             // TODO(https://issues.skia.org/issues/420956739): Consider adding
             // support for PQ and HLG. Generally any code that goes through this
             // path would also want tone mapping too.
-            case skcms_TFType_PQ:         return noop;
-            case skcms_TFType_HLG:        return noop;
+            case skcms_TFType_PQ:
+                return {};
+            case skcms_TFType_HLG:
+                return {};
             case skcms_TFType_sRGBish:    return OpAndArg{op.sRGBish,   &tf};
             case skcms_TFType_PQish:      return OpAndArg{op.PQish,     &tf};
             case skcms_TFType_HLGish:     return OpAndArg{op.HLGish,    &tf};
@@ -2608,29 +2643,35 @@ static int select_curve_ops(const skcms_Curve* curves, int numChannels, OpAndArg
     return cursor;
 }
 
+// skcms_PixelFormat pairs RGB/BGR variants as (even, odd), so shifting right by 1
+// selects the format family (ignoring RGB/BGR order) and bit 0 selects R/B swap.
+static constexpr int format_family(skcms_PixelFormat fmt) {
+    return fmt >> 1;
+}
+
 static size_t bytes_per_pixel(skcms_PixelFormat fmt) {
-    switch (fmt >> 1) {   // ignore rgb/bgr
-        case skcms_PixelFormat_A_8              >> 1: return  1;
-        case skcms_PixelFormat_G_8              >> 1: return  1;
-        case skcms_PixelFormat_GA_88            >> 1: return  2;
-        case skcms_PixelFormat_ABGR_4444        >> 1: return  2;
-        case skcms_PixelFormat_RGB_565          >> 1: return  2;
-        case skcms_PixelFormat_RGB_888          >> 1: return  3;
-        case skcms_PixelFormat_RGBA_8888        >> 1: return  4;
-        case skcms_PixelFormat_RGBA_8888_sRGB   >> 1: return  4;
-        case skcms_PixelFormat_RGBA_1010102     >> 1: return  4;
-        case skcms_PixelFormat_RGB_101010x_XR   >> 1: return  4;
-        case skcms_PixelFormat_RGB_161616LE     >> 1: return  6;
-        case skcms_PixelFormat_RGBA_10101010_XR >> 1: return  8;
-        case skcms_PixelFormat_RGBA_16161616LE  >> 1: return  8;
-        case skcms_PixelFormat_RGB_161616BE     >> 1: return  6;
-        case skcms_PixelFormat_RGBA_16161616BE  >> 1: return  8;
-        case skcms_PixelFormat_RGB_hhh_Norm     >> 1: return  6;
-        case skcms_PixelFormat_RGBA_hhhh_Norm   >> 1: return  8;
-        case skcms_PixelFormat_RGB_hhh          >> 1: return  6;
-        case skcms_PixelFormat_RGBA_hhhh        >> 1: return  8;
-        case skcms_PixelFormat_RGB_fff          >> 1: return 12;
-        case skcms_PixelFormat_RGBA_ffff        >> 1: return 16;
+    switch (format_family(fmt)) {
+        case format_family(skcms_PixelFormat_A_8             ): return  1;
+        case format_family(skcms_PixelFormat_G_8             ): return  1;
+        case format_family(skcms_PixelFormat_GA_88           ): return  2;
+        case format_family(skcms_PixelFormat_ABGR_4444       ): return  2;
+        case format_family(skcms_PixelFormat_RGB_565         ): return  2;
+        case format_family(skcms_PixelFormat_RGB_888         ): return  3;
+        case format_family(skcms_PixelFormat_RGBA_8888       ): return  4;
+        case format_family(skcms_PixelFormat_RGBA_8888_sRGB  ): return  4;
+        case format_family(skcms_PixelFormat_RGBA_1010102    ): return  4;
+        case format_family(skcms_PixelFormat_RGB_101010x_XR  ): return  4;
+        case format_family(skcms_PixelFormat_RGB_161616LE    ): return  6;
+        case format_family(skcms_PixelFormat_RGBA_10101010_XR): return  8;
+        case format_family(skcms_PixelFormat_RGBA_16161616LE ): return  8;
+        case format_family(skcms_PixelFormat_RGB_161616BE    ): return  6;
+        case format_family(skcms_PixelFormat_RGBA_16161616BE ): return  8;
+        case format_family(skcms_PixelFormat_RGB_hhh_Norm    ): return  6;
+        case format_family(skcms_PixelFormat_RGBA_hhhh_Norm  ): return  8;
+        case format_family(skcms_PixelFormat_RGB_hhh         ): return  6;
+        case format_family(skcms_PixelFormat_RGBA_hhhh       ): return  8;
+        case format_family(skcms_PixelFormat_RGB_fff         ): return 12;
+        case format_family(skcms_PixelFormat_RGBA_ffff       ): return 16;
     }
     assert(false);
     return 0;
@@ -2759,20 +2800,28 @@ bool skcms_Transform(const void*             src,
     }
     // TODO: more careful alias rejection (like, dst == src + 1)?
 
-    Op          program[32];
-    const void* context[32];
+    Op          program[SKCMS_MAX_PROGRAM_OPS];
+    const void* context[SKCMS_MAX_PROGRAM_OPS];
 
     Op*          ops      = program;
     const void** contexts = context;
 
     auto add_op = [&](Op o) {
-        *ops++ = o;
-        *contexts++ = nullptr;
+        if (ops < program + ARRAY_COUNT(program)) {
+            *ops = o;
+            *contexts = nullptr;
+        }
+        ops++;
+        contexts++;
     };
 
     auto add_op_ctx = [&](Op o, const void* c) {
-        *ops++ = o;
-        *contexts++ = c;
+        if (ops < program + ARRAY_COUNT(program)) {
+            *ops = o;
+            *contexts = c;
+        }
+        ops++;
+        contexts++;
     };
 
     auto add_curve_ops = [&](const skcms_Curve* curves, int numChannels) -> bool {
@@ -2806,45 +2855,45 @@ bool skcms_Transform(const void*             src,
     // This will store the full source to destination gamut conversion matrix, if it is needed.
     skcms_Matrix3x3        dst_from_src;
 
-    switch (srcFmt >> 1) {
+    switch (format_family(srcFmt)) {
         default: return false;
-        case skcms_PixelFormat_A_8              >> 1: add_op(Op::load_a8);          break;
-        case skcms_PixelFormat_G_8              >> 1: add_op(Op::load_g8);          break;
-        case skcms_PixelFormat_GA_88            >> 1: add_op(Op::load_ga88);        break;
-        case skcms_PixelFormat_ABGR_4444        >> 1: add_op(Op::load_4444);        break;
-        case skcms_PixelFormat_RGB_565          >> 1: add_op(Op::load_565);         break;
-        case skcms_PixelFormat_RGB_888          >> 1: add_op(Op::load_888);         break;
-        case skcms_PixelFormat_RGBA_8888        >> 1: add_op(Op::load_8888);        break;
-        case skcms_PixelFormat_RGBA_1010102     >> 1: add_op(Op::load_1010102);     break;
-        case skcms_PixelFormat_RGB_101010x_XR   >> 1: add_op(Op::load_101010x_XR);  break;
-        case skcms_PixelFormat_RGBA_10101010_XR >> 1: add_op(Op::load_10101010_XR); break;
-        case skcms_PixelFormat_RGB_161616LE     >> 1: add_op(Op::load_161616LE);    break;
-        case skcms_PixelFormat_RGBA_16161616LE  >> 1: add_op(Op::load_16161616LE);  break;
-        case skcms_PixelFormat_RGB_161616BE     >> 1: add_op(Op::load_161616BE);    break;
-        case skcms_PixelFormat_RGBA_16161616BE  >> 1: add_op(Op::load_16161616BE);  break;
-        case skcms_PixelFormat_RGB_hhh_Norm     >> 1: add_op(Op::load_hhh);         break;
-        case skcms_PixelFormat_RGBA_hhhh_Norm   >> 1: add_op(Op::load_hhhh);        break;
-        case skcms_PixelFormat_RGB_hhh          >> 1: add_op(Op::load_hhh);         break;
-        case skcms_PixelFormat_RGBA_hhhh        >> 1: add_op(Op::load_hhhh);        break;
-        case skcms_PixelFormat_RGB_fff          >> 1: add_op(Op::load_fff);         break;
-        case skcms_PixelFormat_RGBA_ffff        >> 1: add_op(Op::load_ffff);        break;
+        case format_family(skcms_PixelFormat_A_8             ): add_op(Op::load_a8);          break;
+        case format_family(skcms_PixelFormat_G_8             ): add_op(Op::load_g8);          break;
+        case format_family(skcms_PixelFormat_GA_88           ): add_op(Op::load_ga88);        break;
+        case format_family(skcms_PixelFormat_ABGR_4444       ): add_op(Op::load_4444);        break;
+        case format_family(skcms_PixelFormat_RGB_565         ): add_op(Op::load_565);         break;
+        case format_family(skcms_PixelFormat_RGB_888         ): add_op(Op::load_888);         break;
+        case format_family(skcms_PixelFormat_RGBA_8888       ): add_op(Op::load_8888);        break;
+        case format_family(skcms_PixelFormat_RGBA_1010102    ): add_op(Op::load_1010102);     break;
+        case format_family(skcms_PixelFormat_RGB_101010x_XR  ): add_op(Op::load_101010x_XR);  break;
+        case format_family(skcms_PixelFormat_RGBA_10101010_XR): add_op(Op::load_10101010_XR); break;
+        case format_family(skcms_PixelFormat_RGB_161616LE    ): add_op(Op::load_161616LE);    break;
+        case format_family(skcms_PixelFormat_RGBA_16161616LE ): add_op(Op::load_16161616LE);  break;
+        case format_family(skcms_PixelFormat_RGB_161616BE    ): add_op(Op::load_161616BE);    break;
+        case format_family(skcms_PixelFormat_RGBA_16161616BE ): add_op(Op::load_16161616BE);  break;
+        case format_family(skcms_PixelFormat_RGB_hhh_Norm    ): add_op(Op::load_hhh);         break;
+        case format_family(skcms_PixelFormat_RGBA_hhhh_Norm  ): add_op(Op::load_hhhh);        break;
+        case format_family(skcms_PixelFormat_RGB_hhh         ): add_op(Op::load_hhh);         break;
+        case format_family(skcms_PixelFormat_RGBA_hhhh       ): add_op(Op::load_hhhh);        break;
+        case format_family(skcms_PixelFormat_RGB_fff         ): add_op(Op::load_fff);         break;
+        case format_family(skcms_PixelFormat_RGBA_ffff       ): add_op(Op::load_ffff);        break;
 
-        case skcms_PixelFormat_RGBA_8888_sRGB >> 1:
+        case format_family(skcms_PixelFormat_RGBA_8888_sRGB):
             add_op(Op::load_8888);
             add_op_ctx(Op::tf_rgb, skcms_sRGB_TransferFunction());
             break;
     }
-    if (srcFmt == skcms_PixelFormat_RGB_hhh_Norm ||
-        srcFmt == skcms_PixelFormat_RGBA_hhhh_Norm) {
+    if (format_family(srcFmt) == format_family(skcms_PixelFormat_RGB_hhh_Norm) ||
+        format_family(srcFmt) == format_family(skcms_PixelFormat_RGBA_hhhh_Norm)) {
         add_op(Op::clamp);
     }
     if (srcFmt & 1) {
         add_op(Op::swap_rb);
     }
     skcms_ICCProfile gray_dst_profile;
-    switch (dstFmt >> 1) {
-        case skcms_PixelFormat_G_8:
-        case skcms_PixelFormat_GA_88:
+    switch (format_family(dstFmt)) {
+        case format_family(skcms_PixelFormat_G_8):
+        case format_family(skcms_PixelFormat_GA_88):
             // When transforming to gray, stop at XYZ (by setting toXYZ to identity), then transform
             // luminance (Y) by the destination transfer function.
             gray_dst_profile = *dstProfile;
@@ -3060,30 +3109,31 @@ bool skcms_Transform(const void*             src,
     if (dstFmt & 1) {
         add_op(Op::swap_rb);
     }
-    switch (dstFmt >> 1) {
+    switch (format_family(dstFmt)) {
         default: return false;
-        case skcms_PixelFormat_A_8              >> 1: add_op(Op::store_a8);          break;
-        case skcms_PixelFormat_G_8              >> 1: add_op(Op::store_g8);          break;
-        case skcms_PixelFormat_GA_88            >> 1: add_op(Op::store_ga88);        break;
-        case skcms_PixelFormat_ABGR_4444        >> 1: add_op(Op::store_4444);        break;
-        case skcms_PixelFormat_RGB_565          >> 1: add_op(Op::store_565);         break;
-        case skcms_PixelFormat_RGB_888          >> 1: add_op(Op::store_888);         break;
-        case skcms_PixelFormat_RGBA_8888        >> 1: add_op(Op::store_8888);        break;
-        case skcms_PixelFormat_RGBA_1010102     >> 1: add_op(Op::store_1010102);     break;
-        case skcms_PixelFormat_RGB_161616LE     >> 1: add_op(Op::store_161616LE);    break;
-        case skcms_PixelFormat_RGBA_16161616LE  >> 1: add_op(Op::store_16161616LE);  break;
-        case skcms_PixelFormat_RGB_161616BE     >> 1: add_op(Op::store_161616BE);    break;
-        case skcms_PixelFormat_RGBA_16161616BE  >> 1: add_op(Op::store_16161616BE);  break;
-        case skcms_PixelFormat_RGB_hhh_Norm     >> 1: add_op(Op::store_hhh);         break;
-        case skcms_PixelFormat_RGBA_hhhh_Norm   >> 1: add_op(Op::store_hhhh);        break;
-        case skcms_PixelFormat_RGB_101010x_XR   >> 1: add_op(Op::store_101010x_XR);  break;
-        case skcms_PixelFormat_RGBA_10101010_XR >> 1: add_op(Op::store_10101010_XR); break;
-        case skcms_PixelFormat_RGB_hhh          >> 1: add_op(Op::store_hhh);         break;
-        case skcms_PixelFormat_RGBA_hhhh        >> 1: add_op(Op::store_hhhh);        break;
-        case skcms_PixelFormat_RGB_fff          >> 1: add_op(Op::store_fff);         break;
-        case skcms_PixelFormat_RGBA_ffff        >> 1: add_op(Op::store_ffff);        break;
+        case format_family(skcms_PixelFormat_A_8             ): add_op(Op::store_a8);         break;
+        case format_family(skcms_PixelFormat_G_8             ): add_op(Op::store_g8);         break;
+        case format_family(skcms_PixelFormat_GA_88           ): add_op(Op::store_ga88);       break;
+        case format_family(skcms_PixelFormat_ABGR_4444       ): add_op(Op::store_4444);       break;
+        case format_family(skcms_PixelFormat_RGB_565         ): add_op(Op::store_565);        break;
+        case format_family(skcms_PixelFormat_RGB_888         ): add_op(Op::store_888);        break;
+        case format_family(skcms_PixelFormat_RGBA_8888       ): add_op(Op::store_8888);       break;
+        case format_family(skcms_PixelFormat_RGBA_1010102    ): add_op(Op::store_1010102);    break;
+        case format_family(skcms_PixelFormat_RGB_161616LE    ): add_op(Op::store_161616LE);   break;
+        case format_family(skcms_PixelFormat_RGBA_16161616LE ): add_op(Op::store_16161616LE); break;
+        case format_family(skcms_PixelFormat_RGB_161616BE    ): add_op(Op::store_161616BE);   break;
+        case format_family(skcms_PixelFormat_RGBA_16161616BE ): add_op(Op::store_16161616BE); break;
+        case format_family(skcms_PixelFormat_RGB_hhh_Norm    ): add_op(Op::store_hhh);        break;
+        case format_family(skcms_PixelFormat_RGBA_hhhh_Norm  ): add_op(Op::store_hhhh);       break;
+        case format_family(skcms_PixelFormat_RGB_101010x_XR  ): add_op(Op::store_101010x_XR); break;
+        case format_family(skcms_PixelFormat_RGBA_10101010_XR): add_op(Op::store_10101010_XR);
+            break;
+        case format_family(skcms_PixelFormat_RGB_hhh         ): add_op(Op::store_hhh);        break;
+        case format_family(skcms_PixelFormat_RGBA_hhhh       ): add_op(Op::store_hhhh);       break;
+        case format_family(skcms_PixelFormat_RGB_fff         ): add_op(Op::store_fff);        break;
+        case format_family(skcms_PixelFormat_RGBA_ffff       ): add_op(Op::store_ffff);       break;
 
-        case skcms_PixelFormat_RGBA_8888_sRGB >> 1:
+        case format_family(skcms_PixelFormat_RGBA_8888_sRGB):
             add_op_ctx(Op::tf_rgb, skcms_sRGB_Inverse_TransferFunction());
             add_op(Op::store_8888);
             break;
@@ -3091,6 +3141,9 @@ bool skcms_Transform(const void*             src,
 
     assert(ops      <= program + ARRAY_COUNT(program));
     assert(contexts <= context + ARRAY_COUNT(context));
+    if (ops > program + ARRAY_COUNT(program)) {
+        return false;
+    }
 
     auto run = baseline::run_program;
     switch (cpu_type()) {

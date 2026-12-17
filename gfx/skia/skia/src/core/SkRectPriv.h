@@ -9,8 +9,8 @@
 #define SkRectPriv_DEFINED
 
 #include "include/core/SkRect.h"
-#include "src/base/SkMathPriv.h"
-#include "src/base/SkVx.h"
+#include "src/core/SkMathPriv.h"
+#include "src/core/SkVx.h"
 
 class SkM44;
 class SkMatrix;
@@ -88,6 +88,11 @@ public:
 
     // Returns true if the quadrilateral formed by transforming the four corners of 'a' contains 'b'
     // 'tol' is in the same coordinate space as 'b', to treat 'b' as 'tol' units inset.
+    //
+    // The test is evaluated relative to an integer origin near the center of 'b', so it stays
+    // precise when 'b' and the mapped 'a' are far from the origin but near each other. To benefit
+    // from this, apply any sub-pixel inset of 'b' via 'tol' instead of before calling. If 'b' is
+    // not finite, 'b' is never considered contained.
     static bool QuadContainsRect(const SkMatrix& m,
                                  const SkIRect& a,
                                  const SkIRect& b,

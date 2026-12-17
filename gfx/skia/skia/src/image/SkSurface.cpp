@@ -19,7 +19,7 @@
 #include "include/core/SkScalar.h"
 #include "include/core/SkSize.h"
 #include "include/core/SkSurfaceProps.h"
-#include "include/private/base/SkTemplates.h"
+#include "include/private/SkTemplates.h"
 #include "src/core/SkImageInfoPriv.h"
 #include "src/core/SkSurfacePriv.h"
 #include "src/image/SkSurface_Base.h"
@@ -30,8 +30,8 @@
 
 class GrBackendSemaphore;
 class GrRecordingContext;  // IWYU pragma: keep
-class SkPaint;
 class GrSurfaceCharacterization;
+class SkPaint;
 namespace skgpu { namespace graphite { class Recorder; } }
 
 SkSurfaceProps::SkSurfaceProps()

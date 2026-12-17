@@ -13,22 +13,23 @@
 #include "include/core/SkRect.h"
 #include "include/core/SkRegion.h"
 #include "include/core/SkScalar.h"
-#include "include/private/base/SkAssert.h"
-#include "include/private/base/SkDebug.h"
-#include "include/private/base/SkFixed.h"
-#include "include/private/base/SkFloatingPoint.h"
-#include "include/private/base/SkMath.h"
-#include "include/private/base/SkSafe32.h"
-#include "src/base/SkMathPriv.h"
-#include "src/base/SkUtils.h"
-#include "src/base/SkVx.h"
+#include "include/private/SkAssert.h"
+#include "include/private/SkDebug.h"
+#include "include/private/SkFixed.h"
+#include "include/private/SkFloatingPoint.h"
+#include "include/private/SkMath.h"
+#include "include/private/SkOnlyStackAllocatable.h"
+#include "include/private/SkSafe32.h"
 #include "src/core/SkBlitter.h"
 #include "src/core/SkFDot6.h"
 #include "src/core/SkGeometry.h"
 #include "src/core/SkLineClipper.h"
+#include "src/core/SkMathPriv.h"
 #include "src/core/SkPathPriv.h"
 #include "src/core/SkRasterClip.h"
 #include "src/core/SkScan.h"
+#include "src/core/SkUtils.h"
+#include "src/core/SkVx.h"
 
 #include <algorithm>
 #include <array>
@@ -214,6 +215,8 @@ void SkScan::HairLineRgn(SkSpan<const SkPoint> src, const SkRegion* clip, SkBlit
 }
 
 struct DrawingParameters {
+    SK_ONLY_STACK_ALLOCATABLE;
+
     const SkRegion* clip;
     const SkRect* insetClip;
     const SkRect* outsetClip;
@@ -285,11 +288,11 @@ using float2 = skvx::float2;
 static uint32_t compute_int_quad_dist(const SkPoint pts[3]) {
     // compute the vector between the control point ([1]) and the middle of the
     // line connecting the start and end ([0] and [2])
-    SkScalar dx = SkScalarHalf(pts[0].fX + pts[2].fX) - pts[1].fX;
-    SkScalar dy = SkScalarHalf(pts[0].fY + pts[2].fY) - pts[1].fY;
+    float dx = ((pts[0].fX + pts[2].fX) / 2.f) - pts[1].fX;
+    float dy = ((pts[0].fY + pts[2].fY) / 2.f) - pts[1].fY;
     // we want everyone to be positive
-    dx = SkScalarAbs(dx);
-    dy = SkScalarAbs(dy);
+    dx = std::abs(dx);
+    dy = std::abs(dy);
     // convert to whole pixel values (use ceiling to be conservative).
     // assign to unsigned so we can safely add 1/2 of the smaller and still fit in
     // uint32_t, since SkScalarCeilToInt() returns 31 bits at most.
@@ -502,10 +505,10 @@ static inline void haircubic(const SkPoint pts[4], DrawingParameters d, int leve
     if (quick_cubic_niceness_check(pts)) {
         hair_cubic(pts, d.clip, d.blitter, d.lineproc);
     } else {
-        SkPoint tmp[13];
-        SkScalar tValues[3];
+        std::array<SkPoint, 13> tmp;
+        std::array<SkScalar, 3> tValues;
 
-        int count = SkChopCubicAtMaxCurvature(pts, tmp, tValues);
+        int count = SkChopCubicAtMaxCurvature(pts, tmp.data(), tValues.data());
         for (int i = 0; i < count; i++) {
             hair_cubic(
                     &tmp[i * 3], d.clip, d.blitter, d.lineproc);
@@ -793,10 +796,10 @@ void SkScan::FrameRect(const SkRect& r, const SkPoint& strokeSize,
         return;
     }
 
-    const SkScalar dx = strokeSize.fX;
-    const SkScalar dy = strokeSize.fY;
-    SkScalar rx = SkScalarHalf(dx);
-    SkScalar ry = SkScalarHalf(dy);
+    const float dx = strokeSize.fX;
+    const float dy = strokeSize.fY;
+    float rx = dx / 2.f;
+    float ry = dy / 2.f;
     SkRect   outer, tmp;
 
     outer.setLTRB(r.fLeft - rx, r.fTop - ry, r.fRight + rx, r.fBottom + ry);

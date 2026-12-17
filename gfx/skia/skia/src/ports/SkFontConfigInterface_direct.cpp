@@ -11,13 +11,13 @@
 #include "include/core/SkStream.h"
 #include "include/core/SkString.h"
 #include "include/core/SkTypeface.h"
-#include "include/private/base/SkFixed.h"
-#include "include/private/base/SkMutex.h"
-#include "include/private/base/SkTArray.h"
-#include "include/private/base/SkTDArray.h"
-#include "include/private/base/SkTemplates.h"
-#include "src/base/SkAutoMalloc.h"
-#include "src/base/SkBuffer.h"
+#include "include/private/SkFixed.h"
+#include "include/private/SkMutex.h"
+#include "include/private/SkTArray.h"
+#include "include/private/SkTDArray.h"
+#include "include/private/SkTemplates.h"
+#include "src/core/SkAutoMalloc.h"
+#include "src/core/SkBuffer.h"
 #include "src/ports/SkFontConfigInterface_direct.h"
 
 #include <fontconfig/fontconfig.h>
@@ -58,8 +58,10 @@ struct FCLocker {
 };
 
 using UniqueFCConfig = std::unique_ptr<FcConfig, SkFunctionObject<FcConfigDestroy>>;
+using UniqueFcPattern = std::unique_ptr<FcPattern, SkFunctionObject<FcPatternDestroy>>;
+using UniqueFcFontSet = std::unique_ptr<FcFontSet, SkFunctionObject<FcFontSetDestroy>>;
 
-} // namespace
+}  // namespace
 
 size_t SkFontConfigInterface::FontIdentity::writeToMemory(void* addr) const {
     size_t size = sizeof(fID) + sizeof(fTTCIndex);
@@ -503,11 +505,7 @@ SkFontConfigInterfaceDirect::SkFontConfigInterfaceDirect(FcConfig* fc) : fFC(fc)
     SkDEBUGCODE(fontconfiginterface_unittest();)
 }
 
-SkFontConfigInterfaceDirect::~SkFontConfigInterfaceDirect() {
-    if (fFC) {
-        FcConfigDestroy(fFC);
-    }
-}
+SkFontConfigInterfaceDirect::~SkFontConfigInterfaceDirect() = default;
 
 bool SkFontConfigInterfaceDirect::isAccessible(const char* filename) {
     if (access(filename, R_OK) != 0) {
@@ -549,44 +547,67 @@ bool SkFontConfigInterfaceDirect::isValidPattern(FcPattern* pattern) {
     return this->isAccessible(c_filename);
 }
 
+bool SkFontConfigInterfaceDirect::isAcceptableMatch(FcPattern* match,
+                                                    const char* post_config_family,
+                                                    const SkString& family) {
+    if (IsFallbackFontAllowed(family)) {
+        return true;
+    }
+
+    bool acceptable_substitute = false;
+    for (int id = 0; id < 255 && !acceptable_substitute; ++id) {
+        const char* post_match_family = get_string(match, FC_FAMILY, id);
+        if (!post_match_family) {
+            break;
+        }
+
+        // The requested family should be able to accept matches for post_config_family
+        // or post_match_family. The below case should work fine
+        //   requested family: "Bitstream Vera Sans"
+        //   post_config_family: "Arial"
+        //   post_match_family: "Bitstream Vera Sans"
+        acceptable_substitute = (strcasecmp(post_config_family, post_match_family) == 0 ||
+                                 strcasecmp(family.c_str(), post_match_family) == 0 ||
+                                 IsMetricCompatibleReplacement(family.c_str(), post_match_family));
+    }
+
+    return acceptable_substitute;
+}
+
 // Find matching font from |font_set| for the given font family.
+//
+// |font_set| comes from FcFontSort, which returns all system fonts ordered by
+// FontConfig's match score for the requested pattern. We first find the first
+// technically valid (accessible SFNT) pattern in |font_set|, because older
+// versions of FontConfig could not filter for only scalable fonts and may rank
+// non-SFNT or unreadable fonts ahead of the best usable match.
+//
+// Once that single best valid candidate is found, we stop and check only that
+// pattern with isAcceptableMatch(). We must not continue scanning |font_set| if
+// it is rejected: because FcFontSort includes all system fonts, scanning further
+// would bypass FontConfig's top match and could falsely match a lower-ranked
+// font (e.g. via IsMetricCompatibleReplacement) instead of returning nullptr so
+// the caller can try the next family in a CSS fallback list.
 FcPattern* SkFontConfigInterfaceDirect::MatchFont(FcFontSet* font_set,
                                                   const char* post_config_family,
                                                   const SkString& family) {
-  // Older versions of fontconfig have a bug where they cannot select
-  // only scalable fonts so we have to manually filter the results.
-  FcPattern* match = nullptr;
-  for (int i = 0; i < font_set->nfont; ++i) {
-    FcPattern* current = font_set->fonts[i];
-    if (this->isValidPattern(current)) {
-      match = current;
-      break;
-    }
-  }
+    // Stage 1: Find ONLY the first technically valid (scalable/accessible) font in font_set
+    FcPattern* match = nullptr;
 
-  if (match && !IsFallbackFontAllowed(family)) {
-    bool acceptable_substitute = false;
-    for (int id = 0; id < 255; ++id) {
-      const char* post_match_family = get_string(match, FC_FAMILY, id);
-      if (!post_match_family)
-        break;
-      acceptable_substitute =
-          (strcasecmp(post_config_family, post_match_family) == 0 ||
-           // Workaround for Issue 12530:
-           //   requested family: "Bitstream Vera Sans"
-           //   post_config_family: "Arial"
-           //   post_match_family: "Bitstream Vera Sans"
-           // -> We should treat this case as a good match.
-           strcasecmp(family.c_str(), post_match_family) == 0) ||
-           IsMetricCompatibleReplacement(family.c_str(), post_match_family);
-      if (acceptable_substitute)
-        break;
-    }
-    if (!acceptable_substitute)
-      return nullptr;
-  }
+    for (int i = 0; i < font_set->nfont; ++i) {
+        FcPattern* current = font_set->fonts[i];
+        if (!this->isValidPattern(current)) continue;
 
-  return match;
+        match = current;
+        break;  // <-- Stops immediately at the first valid font
+    }
+
+    // Stage 2: Check ONLY that single candidate (`match`) for family-name acceptability
+    if (match && this->isAcceptableMatch(match, post_config_family, family)) {
+        return match;
+    }
+
+    return nullptr;
 }
 
 bool SkFontConfigInterfaceDirect::matchFamilyName(const char familyName[],
@@ -607,21 +628,24 @@ bool SkFontConfigInterfaceDirect::matchFamilyName(const char familyName[],
     }
 
     FCLocker lock;
-    FcPattern* pattern = FcPatternCreate();
+
+    UniqueFcPattern pattern(FcPatternCreate());
+    UniqueFcPattern direct_match;
+    UniqueFcFontSet font_set;
 
     if (familyName) {
-        FcPatternAddString(pattern, FC_FAMILY, (const FcChar8*)familyName);
+        FcPatternAddString(pattern.get(), FC_FAMILY, (const FcChar8*)familyName);
     }
-    fcpattern_from_skfontstyle(style, pattern);
+    fcpattern_from_skfontstyle(style, pattern.get());
 
-    FcPatternAddBool(pattern, FC_SCALABLE, FcTrue);
+    FcPatternAddBool(pattern.get(), FC_SCALABLE, FcTrue);
 
     // Prefer SFNT fonts in order to reduce the chance of having to reject the font
     // in isValidPattern().
-    FcPatternAddString(pattern, FC_FONT_WRAPPER, reinterpret_cast<const FcChar8*>("SFNT"));
+    FcPatternAddString(pattern.get(), FC_FONT_WRAPPER, reinterpret_cast<const FcChar8*>("SFNT"));
 
-    FcConfigSubstitute(fc, pattern, FcMatchPattern);
-    FcDefaultSubstitute(pattern);
+    FcConfigSubstitute(fc, pattern.get(), FcMatchPattern);
+    FcDefaultSubstitute(pattern.get());
 
     // Font matching:
     // CSS often specifies a fallback list of families:
@@ -652,41 +676,49 @@ bool SkFontConfigInterfaceDirect::matchFamilyName(const char familyName[],
     //
     // However, we special-case fallback fonts; see IsFallbackFontAllowed().
 
-    const char* post_config_family = get_string(pattern, FC_FAMILY);
+    const char* post_config_family = get_string(pattern.get(), FC_FAMILY);
     if (!post_config_family) {
         // we can just continue with an empty name, e.g. default font
         post_config_family = "";
     }
 
     FcResult result;
-    FcFontSet* font_set = FcFontSort(fc, pattern, 0, nullptr, &result);
-    if (!font_set) {
-        FcPatternDestroy(pattern);
-        return false;
+    // Whenever FcFontSetDestroy is called, it also destroys the matched pattern (FcPatternDestroy)
+    // Thus match remains a raw pointer to avoid double freeing with direct_match or font_set
+    FcPattern* match = nullptr;
+
+    // first we check if we can get a match directly (direct_match) with FcFontMatch
+    direct_match.reset(FcFontMatch(fc, pattern.get(), &result));
+    if (direct_match &&
+        this->isAcceptableMatch(direct_match.get(), post_config_family, familyStr)) {
+        match = direct_match.get();
     }
 
-    FcPattern* match = this->MatchFont(font_set, post_config_family, familyStr);
+    // if we did not get a match from FcFontMatch, then get all fonts and sort with FcFontSort
     if (!match) {
-        FcPatternDestroy(pattern);
-        FcFontSetDestroy(font_set);
-        return false;
+        font_set.reset(FcFontSort(fc, pattern.get(), 0, nullptr, &result));
+        if (!font_set) {
+            return false;
+        }
+        match = this->MatchFont(font_set.get(), post_config_family, familyStr);
     }
 
-    FcPatternDestroy(pattern);
+    // if we could not get our match from either of the above return false
+    if (!match) {
+        return false;
+    }
 
     // From here out we just extract our results from 'match'
-
     post_config_family = get_string(match, FC_FAMILY);
     if (!post_config_family) {
-        FcFontSetDestroy(font_set);
         return false;
     }
 
     const char* c_filename = get_string(match, FC_FILE);
     if (!c_filename) {
-        FcFontSetDestroy(font_set);
         return false;
     }
+
     const char* sysroot = (const char*)FcConfigGetSysRoot(fc);
     SkString resolvedFilename;
     if (sysroot) {
@@ -696,8 +728,6 @@ bool SkFontConfigInterfaceDirect::matchFamilyName(const char familyName[],
     }
 
     int face_index = get_int(match, FC_INDEX, 0);
-
-    FcFontSetDestroy(font_set);
 
     if (outIdentity) {
         outIdentity->fTTCIndex = face_index;
@@ -709,6 +739,7 @@ bool SkFontConfigInterfaceDirect::matchFamilyName(const char familyName[],
     if (outStyle) {
         *outStyle = skfontstyle_from_fcpattern(match);
     }
+
     return true;
 }
 

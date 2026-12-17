@@ -11,18 +11,20 @@
 #include "include/core/SkPath.h"
 #include "include/core/SkRegion.h"
 #include "include/core/SkTypes.h"
-#include "include/private/base/SkCPUTypes.h"
-#include "include/private/base/SkDebug.h"
-#include "include/private/base/SkMacros.h"
-#include "include/private/base/SkMalloc.h"
-#include "include/private/base/SkMath.h"
-#include "include/private/base/SkTDArray.h"
-#include "include/private/base/SkTo.h"
+#include "include/private/SkCPUTypes.h"
+#include "include/private/SkDebug.h"
+#include "include/private/SkMacros.h"
+#include "include/private/SkMalloc.h"
+#include "include/private/SkMath.h"
+#include "include/private/SkOnlyStackAllocatable.h"
+#include "include/private/SkTDArray.h"
+#include "include/private/SkTo.h"
 #include "src/core/SkBlitter.h"
 #include "src/core/SkColorData.h"
 #include "src/core/SkMask.h"
 #include "src/core/SkPathPriv.h"
 #include "src/core/SkScan.h"
+#include "src/partition_alloc/raw_ptr_exclusion.h"
 
 #include <algorithm>
 #include <atomic>
@@ -32,6 +34,8 @@ namespace {
 
 class AutoAAClipValidate {
 public:
+    SK_ONLY_STACK_ALLOCATABLE;
+
     AutoAAClipValidate(const SkAAClip& clip) : fClip(clip) {
         fClip.validate();
     }
@@ -78,6 +82,8 @@ struct YOffset {
 
 class RowIter {
 public:
+    SK_ONLY_STACK_ALLOCATABLE;
+
     RowIter(const uint8_t* row, const SkIRect& bounds) {
         fRow = row;
         fLeft = bounds.fLeft;
@@ -125,6 +131,8 @@ private:
 
 class Iter {
 public:
+    SK_ONLY_STACK_ALLOCATABLE;
+
     Iter() = default;
 
     Iter(int y, const uint8_t* data, const YOffset* start, const YOffset* end)
@@ -245,13 +253,18 @@ struct SkAAClip::RunHead {
 ///////////////////////////////////////////////////////////////////////////////
 
 class SkAAClip::Builder {
+    SK_ONLY_STACK_ALLOCATABLE;
+
     class Blitter;
 
     SkIRect fBounds;
     struct Row {
         int fY;
         int fWidth;
-        SkTDArray<uint8_t>* fData;
+        // RAW_PTR_EXCLUSION: Rows live in an SkTDArray, which never runs
+        // constructors or destructors. A raw_ptr would start uninitialized
+        // and leak its BackupRefPtr reference.
+        RAW_PTR_EXCLUSION SkTDArray<uint8_t>* fData;
     };
     SkTDArray<Row>  fRows;
     Row* fCurrRow;
@@ -684,6 +697,8 @@ void SkAAClip::Builder::operateY(const SkAAClip& A, const SkAAClip& B, SkClipOp 
 }
 
 class SkAAClip::Builder::Blitter final : public SkBlitter {
+    SK_ONLY_STACK_ALLOCATABLE;
+
     int fLastY;
 
     /*
@@ -1652,9 +1667,7 @@ static void expandToRuns(const uint8_t* SK_RESTRICT data, int initialCount, int 
     runs[0] = 0;    // sentinel
 }
 
-SkAAClipBlitter::~SkAAClipBlitter() {
-    sk_free(fScanlineScratch);
-}
+SkAAClipBlitter::~SkAAClipBlitter() = default;
 
 void SkAAClipBlitter::ensureRunsAndAA() {
     if (nullptr == fScanlineScratch) {
@@ -1662,9 +1675,9 @@ void SkAAClipBlitter::ensureRunsAndAA() {
         int count = fAAClipBounds.width() + 1;
         // we use this either for fRuns + fAA, or a scaline of a mask
         // which may be as deep as 32bits
-        fScanlineScratch = sk_malloc_throw(count * sizeof(SkPMColor));
-        fRuns = (int16_t*)fScanlineScratch;
-        fAA = (SkAlpha*)(fRuns + count);
+        fScanlineScratch.reset(sk_malloc_throw(count * sizeof(SkPMColor)));
+        fRuns = static_cast<int16_t*>(fScanlineScratch.get());
+        fAA = reinterpret_cast<SkAlpha*>(fRuns + count);
     }
 }
 
@@ -1951,7 +1964,7 @@ void SkAAClipBlitter::blitMask(const SkMask& origMask, const SkIRect& clip) {
     rowMask.bounds().fLeft = clip.fLeft;
     rowMask.bounds().fRight = clip.fRight;
     rowMask.rowBytes() = mask->fRowBytes; // doesn't matter, since our height==1
-    rowMask.image() = (uint8_t*)fScanlineScratch;
+    rowMask.image() = static_cast<uint8_t*>(fScanlineScratch.get());
 
     int y = clip.fTop;
     const int stopY = y + clip.height();

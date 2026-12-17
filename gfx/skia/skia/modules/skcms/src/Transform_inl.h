@@ -22,10 +22,12 @@ using U8  = V<uint8_t>;
     // GCC is kind of weird, not allowing vector = scalar directly.
     static constexpr F F0 = F() + 0.0f,
                        F1 = F() + 1.0f,
+                       F1023 = F() + 1023.0f,       // used for clamping to a 10-bit channel
                        FInfBits = F() + 0x7f800000; // equals 2139095040, the bit pattern of +Inf
 #else
     static constexpr F F0 = 0.0f,
                        F1 = 1.0f,
+                       F1023 = 1023.0f,       // used for clamping to a 10-bit channel
                        FInfBits = 0x7f800000; // equals 2139095040, the bit pattern of +Inf
 #endif
 
@@ -680,19 +682,22 @@ static void clut(uint32_t input_channels, uint32_t output_channels,
                  F* r, F* g, F* b, F* a) {
 
     const int dim = (int)input_channels;
-    assert (0 < dim && dim <= 4);
+    if (dim <= 0 || dim > 4) {
+        return;
+    }
     assert (output_channels == 3 ||
             output_channels == 4);
 
     // For each of these arrays, think foo[2*dim], but we use foo[8] since we know dim <= 4.
-    I32 index [8];  // Index contribution by dimension, first low from 0, then high from 4.
-    F   weight[8];  // Weight for each contribution, again first low, then high.
+    I32 index [8] = {0,0,0,0, 0,0,0,0};  // Index contribution by dimension, first low from 0, then high from 4.
+    F   weight[8] = {F0,F0,F0,F0, F0,F0,F0,F0};  // Weight for each contribution, again first low, then high.
 
     // O(dim) work first: calculate index,weight from r,g,b,a.
     const F inputs[] = { *r,*g,*b,*a };
     for (int i = dim-1, stride = 1; i >= 0; i--) {
         // x is where we logically want to sample the grid in the i-th dimension.
-        F x = inputs[i] * (float)(grid_points[i] - 1);
+        // We MUST clamp to [0,1] here to avoid negative indices.
+        F x = max_(F0, min_(inputs[i], F1)) * (float)(grid_points[i] - 1);
 
         // But we can't index at floats.  lo and hi are the two integer grid points surrounding x.
         I32 lo = cast<I32>(            x      ),   // i.e. trunc(x) == floor(x) here.
@@ -1110,11 +1115,9 @@ STAGE(unpremul, NoCtx) {
 }
 
 STAGE(matrix_3x3, const skcms_Matrix3x3* matrix) {
-    const float* m = &matrix->vals[0][0];
-
-    F R = m[0]*r + m[1]*g + m[2]*b,
-      G = m[3]*r + m[4]*g + m[5]*b,
-      B = m[6]*r + m[7]*g + m[8]*b;
+    F R = matrix->vals[0][0]*r + matrix->vals[0][1]*g + matrix->vals[0][2]*b,
+      G = matrix->vals[1][0]*r + matrix->vals[1][1]*g + matrix->vals[1][2]*b,
+      B = matrix->vals[2][0]*r + matrix->vals[2][1]*g + matrix->vals[2][2]*b;
 
     r = R;
     g = G;
@@ -1122,11 +1125,12 @@ STAGE(matrix_3x3, const skcms_Matrix3x3* matrix) {
 }
 
 STAGE(matrix_3x4, const skcms_Matrix3x4* matrix) {
-    const float* m = &matrix->vals[0][0];
-
-    F R = m[0]*r + m[1]*g + m[ 2]*b + m[ 3],
-      G = m[4]*r + m[5]*g + m[ 6]*b + m[ 7],
-      B = m[8]*r + m[9]*g + m[10]*b + m[11];
+    F R = matrix->vals[0][0]*r + matrix->vals[0][1]*g + matrix->vals[0][2]*b
+        + matrix->vals[0][3],
+      G = matrix->vals[1][0]*r + matrix->vals[1][1]*g + matrix->vals[1][2]*b
+        + matrix->vals[1][3],
+      B = matrix->vals[2][0]*r + matrix->vals[2][1]*g + matrix->vals[2][2]*b
+        + matrix->vals[2][3];
 
     r = R;
     g = G;
@@ -1344,17 +1348,17 @@ FINAL_STAGE(store_8888, NoCtx) {
 }
 
 FINAL_STAGE(store_101010x_XR, NoCtx) {
-    store(dst + 4*i, cast<U32>(to_fixed((r * 510) + 384)) <<  0
-                   | cast<U32>(to_fixed((g * 510) + 384)) << 10
-                   | cast<U32>(to_fixed((b * 510) + 384)) << 20);
+    store(dst + 4*i, cast<U32>(to_fixed(max_(F0, min_((r * 510) + 384, F1023)))) <<  0
+                   | cast<U32>(to_fixed(max_(F0, min_((g * 510) + 384, F1023)))) << 10
+                   | cast<U32>(to_fixed(max_(F0, min_((b * 510) + 384, F1023)))) << 20);
 }
 
 FINAL_STAGE(store_10101010_XR, NoCtx) {
     // Each channel is 16 bits, where the 6 low bits are padding.
-    store(dst + 8*i, cast<U64>(to_fixed((r * 510) + 384)) << ( 0+6)
-                   | cast<U64>(to_fixed((g * 510) + 384)) << (16+6)
-                   | cast<U64>(to_fixed((b * 510) + 384)) << (32+6)
-                   | cast<U64>(to_fixed((a * 510) + 384)) << (48+6));
+    store(dst + 8*i, cast<U64>(to_fixed(max_(F0, min_((r * 510) + 384, F1023)))) << ( 0+6)
+                   | cast<U64>(to_fixed(max_(F0, min_((g * 510) + 384, F1023)))) << (16+6)
+                   | cast<U64>(to_fixed(max_(F0, min_((b * 510) + 384, F1023)))) << (32+6)
+                   | cast<U64>(to_fixed(max_(F0, min_((a * 510) + 384, F1023)))) << (48+6));
 }
 
 FINAL_STAGE(store_1010102, NoCtx) {
@@ -1563,8 +1567,11 @@ void run_program(const Op* program, const void** contexts, SKCMS_MAYBE_UNUSED pt
                 size_t src_bpp, size_t dst_bpp) {
 #if SKCMS_HAS_MUSTTAIL
     // Convert the program into an array of tailcall stages.
-    StageFn stages[32];
+    StageFn stages[SKCMS_MAX_PROGRAM_OPS];
     assert(programSize <= ARRAY_COUNT(stages));
+    if (programSize > ARRAY_COUNT(stages)) {
+        return;
+    }
 
     static constexpr StageFn kStageFns[] = {
 #define M(name) &Exec_##name,

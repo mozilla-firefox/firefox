@@ -9,7 +9,6 @@
 
 #include "include/core/SkAlphaType.h"
 #include "include/core/SkBlender.h"
-#include "include/core/SkCPURecorder.h"
 #include "include/core/SkClipOp.h"
 #include "include/core/SkColorType.h"
 #include "include/core/SkImageInfo.h"
@@ -27,14 +26,15 @@
 #include "include/core/SkSurface.h"
 #include "include/core/SkSurfaceProps.h"
 #include "include/core/SkTileMode.h"
-#include "include/private/base/SkAssert.h"
-#include "include/private/base/SkTo.h"
-#include "src/core/SkCPURecorderImpl.h"
+#include "include/private/SkAssert.h"
+#include "include/private/SkOnlyStackAllocatable.h"
+#include "include/private/SkTo.h"
 #include "src/core/SkDraw.h"
 #include "src/core/SkMaskFilterBase.h"
 #include "src/core/SkMatrixPriv.h"
 #include "src/core/SkRasterClip.h"
 #include "src/core/SkSpecialImage.h"
+#include "src/cpu/Recorder.h"
 #include "src/image/SkImage_Base.h"
 #include "src/image/SkImage_Raster.h"
 #include "src/shaders/SkImageShader.h"
@@ -60,6 +60,8 @@ struct Bounder {
 };
 
 class SkDrawTiler {
+    SK_ONLY_STACK_ALLOCATABLE;
+
     // 8K is 1 too big, since 8K << supersample == 32768 which is too big for SkFixed
     static constexpr int kMaxDim = 8192 - 1;
 
@@ -135,9 +137,6 @@ public:
         }
 
         fDraw.fProps = &fDevice->surfaceProps();
-        if (fDevice->fRecorder) {
-            fDraw.fCtx = fDevice->fRecorder->ctx();
-        }
     }
 
     bool needsTiling() const { return fNeedsTiling; }
@@ -231,14 +230,14 @@ static bool valid_for_bitmap_device(const SkImageInfo& info,
 }
 
 SkBitmapDevice::SkBitmapDevice(const SkBitmap& bitmap)
-        : SkBitmapDevice(asRRI(skcpu::Recorder::TODO()), bitmap) {}
+        : SkBitmapDevice(skcpu::Recorder::TODO(), bitmap) {}
 
 SkBitmapDevice::SkBitmapDevice(const SkBitmap& bitmap,
                                const SkSurfaceProps& surfaceProps,
                                SkRasterHandleAllocator::Handle hndl)
-        : SkBitmapDevice(asRRI(skcpu::Recorder::TODO()), bitmap, surfaceProps, hndl) {}
+        : SkBitmapDevice(skcpu::Recorder::TODO(), bitmap, surfaceProps, hndl) {}
 
-SkBitmapDevice::SkBitmapDevice(skcpu::RecorderImpl* recorder, const SkBitmap& bitmap)
+SkBitmapDevice::SkBitmapDevice(skcpu::Recorder* recorder, const SkBitmap& bitmap)
         : SkDevice(bitmap.info(), SkSurfaceProps())
         , fRecorder(recorder)
         , fBitmap(bitmap)
@@ -247,7 +246,7 @@ SkBitmapDevice::SkBitmapDevice(skcpu::RecorderImpl* recorder, const SkBitmap& bi
     SkASSERT(valid_for_bitmap_device(bitmap.info(), nullptr));
 }
 
-SkBitmapDevice::SkBitmapDevice(skcpu::RecorderImpl* recorder,
+SkBitmapDevice::SkBitmapDevice(skcpu::Recorder* recorder,
                                const SkBitmap& bitmap,
                                const SkSurfaceProps& surfaceProps,
                                SkRasterHandleAllocator::Handle hndl)
@@ -259,6 +258,8 @@ SkBitmapDevice::SkBitmapDevice(skcpu::RecorderImpl* recorder,
         , fGlyphPainter(this->surfaceProps(), bitmap.colorType(), bitmap.colorSpace()) {
     SkASSERT(valid_for_bitmap_device(bitmap.info(), nullptr));
 }
+
+SkRecorder* SkBitmapDevice::baseRecorder() const { return fRecorder; }
 
 sk_sp<SkBitmapDevice> SkBitmapDevice::Create(const SkImageInfo& origInfo,
                                              const SkSurfaceProps& surfaceProps,
@@ -616,7 +617,14 @@ void SkBitmapDevice::drawCoverageMask(const SkSpecialImage* mask,
 }
 
 // Try to filter as nine patch as a fast path.
-bool SkBitmapDevice::drawBlurredRRect(const SkRRect& rrect, const SkPaint& paint, float) {
+bool SkBitmapDevice::drawBlurredRRect(const SkRRect& rrect, const SkPaint& paint,
+                                      SkV2 /*localSigma*/, float /*deviceSigma*/) {
+    // If there is more than just translation, rotation, and uniform scale, then the results of
+    // analytic blurring will be different than mask filter blurring.
+    if (!this->localToDevice().isSimilarity()) {
+        return false;
+    }
+
     SkASSERT(paint.getMaskFilter()
              && as_MFB(paint.getMaskFilter())->type() == SkMaskFilterBase::Type::kBlur);
 

@@ -7,16 +7,18 @@
 
 #include "include/core/SkRegion.h"
 
-#include "include/private/base/SkMacros.h"
-#include "include/private/base/SkMalloc.h"
-#include "include/private/base/SkMath.h"
-#include "include/private/base/SkTemplates.h"
-#include "include/private/base/SkTo.h"
-#include "src/base/SkBuffer.h"
-#include "src/base/SkSafeMath.h"
+#include "include/private/SkMacros.h"
+#include "include/private/SkMalloc.h"
+#include "include/private/SkMath.h"
+#include "include/private/SkOnlyStackAllocatable.h"
+#include "include/private/SkTemplates.h"
+#include "include/private/SkTo.h"
+#include "src/core/SkBuffer.h"
 #include "src/core/SkRegionPriv.h"
+#include "src/core/SkSafeMath.h"
 
 #include <algorithm>
+#include <array>
 #include <atomic>
 #include <cstring>
 #include <functional>
@@ -65,6 +67,8 @@ constexpr int kRunArrayStackCount = 256;
 // Measurement:  for the `region_union_16` benchmark, this is 6% faster.
 class RunArray {
 public:
+    SK_ONLY_STACK_ALLOCATABLE;
+
     RunArray() { fPtr = fStack; }
     #ifdef SK_DEBUG
     int count() const { return fCount; }
@@ -88,6 +92,7 @@ public:
             fCount = count;
         }
     }
+
 private:
     SkRegionPriv::RunType fStack[kRunArrayStackCount];
     AutoTMalloc<SkRegionPriv::RunType> fMalloc;
@@ -676,16 +681,19 @@ void SkRegion::translate(int dx, int dy, SkRegion* dst) const {
 
 ///////////////////////////////////////////////////////////////////////////////
 
-bool SkRegion::setRects(const SkIRect rects[], int count) {
-    if (0 == count) {
-        this->setEmpty();
-    } else {
-        this->setRect(rects[0]);
-        for (int i = 1; i < count; i++) {
-            this->op(rects[i], kUnion_Op);
-        }
+bool SkRegion::setRects(SkSpan<const SkIRect> rects) {
+    if (rects.empty()) {
+        return this->setEmpty();
     }
-    return !this->isEmpty();
+    if (rects.size() == 1) {
+        return this->setRect(rects[0]);
+    }
+    // The depth here is O(log_2(count)) so we shouldn't run out of stackframes.
+    int mid = rects.size() / 2;
+    SkRegion left, right;
+    left.setRects(rects.first(mid));
+    right.setRects(rects.subspan(mid));
+    return this->op(left, right, kUnion_Op);
 }
 
 ///////////////////////////////////////////////////////////////////////////////
@@ -705,6 +713,8 @@ static void assert_valid_pair(int left, int rite)
 #endif
 
 struct spanRec {
+    SK_ONLY_STACK_ALLOCATABLE;
+
     const SkRegionPriv::RunType*    fA_runs;
     const SkRegionPriv::RunType*    fB_runs;
     int                         fA_left, fA_rite, fB_left, fB_rite;
@@ -795,10 +805,20 @@ struct spanRec {
     }
 };
 
+/**
+ *  Returns the distance to the next X-sentinel.
+ *
+ *  The runs pointer points to the first interval [Left, Right].
+ *  The value at runs[-1] is the number of intervals for this scanline.
+ *  This is safe because the caller has already advanced the runs pointer
+ *  past the interval-count.
+ *
+ *  The scanline layout is: [Bottom-Y] [IntervalCount] [L1, R1, L2, R2, ...] [X-Sentinel]
+ */
 static int distance_to_sentinel(const SkRegionPriv::RunType* runs) {
-    const SkRegionPriv::RunType* ptr = runs;
-    while (*ptr != SkRegion_kRunTypeSentinel) { ptr += 2; }
-    return ptr - runs;
+    int intervals = runs[-1];
+    SkASSERT_RELEASE(runs[intervals * 2] == SkRegion_kRunTypeSentinel);
+    return intervals * 2;
 }
 
 static int operate_on_span(const SkRegionPriv::RunType a_runs[],
@@ -843,15 +863,16 @@ static int operate_on_span(const SkRegionPriv::RunType a_runs[],
 #pragma warning ( pop )
 #endif
 
-static const struct {
+struct OpMinMax {
     uint8_t fMin;
     uint8_t fMax;
-} gOpMinMax[] = {
-    { 1, 1 },   // Difference
-    { 3, 3 },   // Intersection
-    { 1, 3 },   // Union
-    { 1, 2 }    // XOR
 };
+static constexpr auto gOpMinMax = std::to_array<OpMinMax>({
+    OpMinMax{ 1, 1 },   // Difference
+    OpMinMax{ 3, 3 },   // Intersection
+    OpMinMax{ 1, 3 },   // Union
+    OpMinMax{ 1, 2 }    // XOR
+});
 // need to ensure that the op enum lines up with our minmax array
 static_assert(0 == SkRegion::kDifference_Op, "");
 static_assert(1 == SkRegion::kIntersect_Op,  "");
@@ -860,6 +881,8 @@ static_assert(3 == SkRegion::kXOR_Op,        "");
 
 class RgnOper {
 public:
+    SK_ONLY_STACK_ALLOCATABLE;
+
     RgnOper(int top, RunArray* array, SkRegion::Op op)
         : fMin(gOpMinMax[op].fMin)
         , fMax(gOpMinMax[op].fMax)

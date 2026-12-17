@@ -7,6 +7,7 @@
 #include "include/core/SkPath.h"
 #include "include/core/SkPoint.h"
 #include "include/core/SkScalar.h"
+#include "include/private/SkOnlyStackAllocatable.h"
 #include "src/pathops/SkIntersections.h"
 #include "src/pathops/SkPathOpsCurve.h"
 #include "src/pathops/SkPathOpsDebug.h"
@@ -15,6 +16,7 @@
 #include "src/pathops/SkPathOpsQuad.h"
 #include "src/pathops/SkPathOpsTypes.h"
 
+#include <array>
 #include <cmath>
 
 /*
@@ -97,6 +99,8 @@ Thus, if the slope of the line tends towards vertical, we use:
 
 class LineQuadraticIntersections {
 public:
+    SK_ONLY_STACK_ALLOCATABLE;
+
     enum PinTPoint {
         kPointUninitialized,
         kPointInitialized
@@ -162,7 +166,7 @@ public:
     */
         double adj = (*fLine)[1].fX - (*fLine)[0].fX;
         double opp = (*fLine)[1].fY - (*fLine)[0].fY;
-        double r[3];
+        std::array<double, 3> r;
         for (int n = 0; n < 3; ++n) {
             r[n] = (fQuad[n].fY - (*fLine)[0].fY) * adj - (fQuad[n].fX - (*fLine)[0].fX) * opp;
         }

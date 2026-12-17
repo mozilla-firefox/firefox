@@ -9,12 +9,17 @@
 
 #include "include/core/SkPoint.h"
 #include "include/core/SkSpan.h"
-#include "include/private/base/SkTArray.h"
-#include "include/private/base/SkTo.h"
-#include "src/base/SkEnumBitMask.h"
-#include "src/base/SkStringView.h"
-#include "src/base/SkUtils.h"
+#include "include/private/SkEnumBitMask.h"
+#include "include/private/SkOnlyStackAllocatable.h"
+#include "include/private/SkTArray.h"
+#include "include/private/SkTFitsIn.h"
+#include "include/private/SkTo.h"
+#include "src/core/SkSafeMath.h"
+#include "src/core/SkStringView.h"
 #include "src/core/SkTHash.h"
+#include "src/core/SkUtils.h"
+#include "src/partition_alloc/raw_ptr.h"
+#include "src/partition_alloc/raw_ref.h"
 #include "src/sksl/SkSLAnalysis.h"
 #include "src/sksl/SkSLBuiltinTypes.h"
 #include "src/sksl/SkSLCompiler.h"
@@ -139,10 +144,14 @@ public:
     /** Returns the total number of slots consumed. */
     int slotCount() const { return fSlotCount; }
 
+    /** Returns true if the slot count overflowed. */
+    bool overflowed() const { return fOverflowed; }
+
 private:
     THashMap<const IRNode*, SlotRange> fSlotMap;
     int fSlotCount = 0;
-    std::vector<SlotDebugInfo>* fSlotDebugInfo;
+    bool fOverflowed = false;
+    raw_ptr<std::vector<SlotDebugInfo>> fSlotDebugInfo;
 };
 
 class AutoStack {
@@ -173,7 +182,7 @@ public:
     void pushCloneIndirect(SlotRange range, int dynamicStackID, int offsetFromStackTop);
 
 private:
-    Generator* fGenerator;
+    raw_ptr<Generator> fGenerator;
     int fStackID = 0;
     int fParentStackID = 0;
 };
@@ -182,14 +191,14 @@ class Generator {
 public:
     Generator(const SkSL::Program& program, DebugTracePriv* debugTrace, bool writeTraceOps)
             : fProgram(program)
-            , fContext(fProgram.fContext->fTypes, *fProgram.fContext->fErrors)
+            , fContext(fProgram->fContext->fTypes, *fProgram->fContext->fErrors)
             , fDebugTrace(debugTrace)
             , fWriteTraceOps(writeTraceOps)
             , fProgramSlots(debugTrace ? &debugTrace->fSlotInfo : nullptr)
             , fUniformSlots(debugTrace ? &debugTrace->fUniformInfo : nullptr)
             , fImmutableSlots(nullptr) {
-        fContext.fConfig = fProgram.fConfig.get();
-        fContext.fModule = fProgram.fContext->fModule;
+        fContext.fConfig = fProgram->fConfig.get();
+        fContext.fModule = fProgram->fContext->fModule;
     }
 
     ~Generator() {
@@ -217,6 +226,13 @@ public:
      * The FunctionDebugInfo slot will be created if it doesn't already exist.
      */
     int getFunctionDebugInfo(const FunctionDeclaration& decl);
+
+    /** Returns true if any slot table overflowed. */
+    bool hasOverflowed() const {
+        return fProgramSlots.overflowed() ||
+               fUniformSlots.overflowed() ||
+               fImmutableSlots.overflowed();
+    }
 
     /** Returns true for variables with slots in fProgramSlots; immutables or uniforms are false. */
     bool hasVariableSlots(const Variable& v) {
@@ -443,7 +459,7 @@ public:
     Analysis::ReturnComplexity returnComplexity(const FunctionDefinition* func) {
         Analysis::ReturnComplexity* complexity = fReturnComplexityMap.find(func);
         if (!complexity) {
-            complexity = fReturnComplexityMap.set(fCurrentFunction,
+            complexity = fReturnComplexityMap.set(func,
                                                   Analysis::GetReturnComplexity(*func));
         }
         return *complexity;
@@ -473,10 +489,10 @@ public:
     }
 
 private:
-    const SkSL::Program& fProgram;
+    const raw_ref<const SkSL::Program> fProgram;
     SkSL::Context fContext;
     Builder fBuilder;
-    DebugTracePriv* fDebugTrace = nullptr;
+    raw_ptr<DebugTracePriv> fDebugTrace = nullptr;
     bool fWriteTraceOps = false;
     THashMap<const Variable*, int> fChildEffectMap;
 
@@ -485,9 +501,9 @@ private:
     SlotManager fImmutableSlots;
 
     std::optional<AutoStack> fTraceMask;
-    const FunctionDefinition* fCurrentFunction = nullptr;
+    raw_ptr<const FunctionDefinition> fCurrentFunction = nullptr;
     SlotRange fCurrentFunctionResult;
-    AutoContinueMask* fCurrentContinueMask = nullptr;
+    raw_ptr<AutoContinueMask> fCurrentContinueMask;
     int fCurrentBreakTarget = -1;
     int fCurrentStack = 0;
     int fNextStackID = 0;
@@ -605,7 +621,7 @@ public:
     void enable() {
         SkASSERT(!fContinueMaskStack.has_value());
 
-        fContinueMaskStack.emplace(fGenerator);
+        fContinueMaskStack.emplace(fGenerator.get());
         fPreviousContinueMask = fGenerator->fCurrentContinueMask;
         fGenerator->fCurrentContinueMask = this;
     }
@@ -643,12 +659,14 @@ public:
 
 private:
     std::optional<AutoStack> fContinueMaskStack;
-    Generator* fGenerator = nullptr;
-    AutoContinueMask* fPreviousContinueMask = nullptr;
+    raw_ptr<Generator> fGenerator;
+    raw_ptr<AutoContinueMask> fPreviousContinueMask;
 };
 
 class AutoLoopTarget {
 public:
+    SK_ONLY_STACK_ALLOCATABLE;
+
     AutoLoopTarget(Generator* gen, int* targetPtr) : fGenerator(gen), fLoopTargetPtr(targetPtr) {
         fLabelID = fGenerator->builder()->nextLabelID();
         fPreviousLoopTarget = *fLoopTargetPtr;
@@ -745,7 +763,7 @@ public:
         if (!fDedicatedStack.has_value()) {
             // Push the scratch expression onto a dedicated stack.
             fGenerator = gen;
-            fDedicatedStack.emplace(fGenerator);
+            fDedicatedStack.emplace(fGenerator.get());
             fDedicatedStack->enter();
             if (!fGenerator->pushExpression(*fExpression)) {
                 return unsupported();
@@ -770,8 +788,8 @@ public:
     }
 
 private:
-    Generator* fGenerator = nullptr;
-    const Expression* fExpression = nullptr;
+    raw_ptr<Generator> fGenerator;
+    raw_ptr<const Expression> fExpression = nullptr;
     std::optional<AutoStack> fDedicatedStack;
     int fNumSlots = 0;
 };
@@ -856,7 +874,7 @@ public:
     }
 
 private:
-    const Variable* fVariable;
+    raw_ptr<const Variable> fVariable;
 };
 
 class ImmutableLValue final : public LValue {
@@ -900,7 +918,7 @@ public:
     }
 
 private:
-    const Variable* fVariable;
+    raw_ptr<const Variable> fVariable;
 };
 
 class SwizzleLValue final : public LValue {
@@ -908,7 +926,7 @@ public:
     explicit SwizzleLValue(std::unique_ptr<LValue> p, const ComponentArray& c)
             : fParent(std::move(p))
             , fComponents(c) {
-        SkASSERT(!fComponents.empty() && fComponents.size() <= 4);
+        SkASSERT(!fComponents->empty() && fComponents->size() <= 4);
     }
 
     bool isWritable() const override {
@@ -924,7 +942,7 @@ public:
     }
 
     SkSpan<const int8_t> swizzle() override {
-        return fComponents;
+        return *fComponents;
     }
 
     [[nodiscard]] bool push(Generator* gen,
@@ -935,7 +953,7 @@ public:
             SkDEBUGFAIL("swizzle-of-a-swizzle should have been folded out in front end");
             return unsupported();
         }
-        return fParent->push(gen, fixedOffset, dynamicOffset, fComponents);
+        return fParent->push(gen, fixedOffset, dynamicOffset, *fComponents);
     }
 
     [[nodiscard]] bool store(Generator* gen,
@@ -946,12 +964,12 @@ public:
             SkDEBUGFAIL("swizzle-of-a-swizzle should have been folded out in front end");
             return unsupported();
         }
-        return fParent->store(gen, fixedOffset, dynamicOffset, fComponents);
+        return fParent->store(gen, fixedOffset, dynamicOffset, *fComponents);
     }
 
 private:
     std::unique_ptr<LValue> fParent;
-    const ComponentArray& fComponents;
+    const raw_ref<const ComponentArray> fComponents;
 };
 
 class UnownedLValueSlice : public LValue {
@@ -996,7 +1014,7 @@ public:
     }
 
 protected:
-    LValue* fParent;
+    raw_ptr<LValue, DanglingUntriaged> fParent;
 
 private:
     int fInitialSlot = 0;
@@ -1042,7 +1060,7 @@ public:
         SkASSERT(!fDedicatedStack.has_value());
         SkASSERT(!fGenerator);
         fGenerator = gen;
-        fDedicatedStack.emplace(fGenerator);
+        fDedicatedStack.emplace(fGenerator.get());
 
         if (!fParent->swizzle().empty()) {
             SkDEBUGFAIL("an indexed-swizzle should have been handled by RewriteIndexedSwizzle");
@@ -1100,10 +1118,10 @@ public:
     }
 
 private:
-    Generator* fGenerator = nullptr;
+    raw_ptr<Generator> fGenerator;
     std::unique_ptr<LValue> fParent;
     std::optional<AutoStack> fDedicatedStack;
-    const IndexExpression* fIndexExpr = nullptr;
+    raw_ptr<const IndexExpression> fIndexExpr = nullptr;
 };
 
 void SlotManager::addSlotDebugInfoForGroup(const std::string& varName,
@@ -1174,25 +1192,31 @@ SlotRange SlotManager::createSlots(std::string name,
     if (nslots == 0) {
         return {};
     }
+    SkSafeMath safe;
+    size_t newSlotCount = safe.add(fSlotCount, nslots);
+    if (!safe || !SkTFitsIn<int>(newSlotCount)) {
+        fOverflowed = true;
+        return {0, SkToInt(std::min<size_t>(nslots, INT_MAX))};
+    }
     if (fSlotDebugInfo) {
         // Our debug slot-info table should have the same length as the actual slot table.
         SkASSERT(fSlotDebugInfo->size() == (size_t)fSlotCount);
 
         // Append slot names and types to our debug slot-info table.
-        fSlotDebugInfo->reserve(fSlotCount + nslots);
+        fSlotDebugInfo->reserve(newSlotCount);
         this->addSlotDebugInfo(name, type, pos, isFunctionReturnValue);
 
         // Confirm that we added the expected number of slots.
-        SkASSERT(fSlotDebugInfo->size() == (size_t)(fSlotCount + nslots));
+        SkASSERT(fSlotDebugInfo->size() == newSlotCount);
     }
 
     SlotRange result = {fSlotCount, (int)nslots};
-    fSlotCount += nslots;
+    fSlotCount = SkToInt(newSlotCount);
     return result;
 }
 
 std::optional<SlotRange> SlotManager::mapVariableToSlots(const Variable& v, SlotRange range) {
-    SkASSERT(v.type().slotCount() == SkToSizeT(range.count));
+    SkASSERT(fOverflowed || v.type().slotCount() == SkToSizeT(range.count));
     const SlotRange* existingEntry = fSlotMap.find(&v);
     std::optional<SlotRange> originalRange = existingEntry ? std::optional(*existingEntry)
                                                            : std::nullopt;
@@ -1391,7 +1415,7 @@ std::optional<SlotRange> Generator::writeFunction(
 
     // Handle parameter lvalues.
     struct RemappedSlotRange {
-        const Variable* fVariable;
+        raw_ptr<const Variable> fVariable;
         std::optional<SlotRange> fSlotRange;
     };
     SkSpan<Variable* const> parameters = function.declaration().parameters();
@@ -1422,10 +1446,13 @@ std::optional<SlotRange> Generator::writeFunction(
             // If we are passing a child effect to a function, we need to add its mapping to our
             // child map.
             if (arg.type().isEffectChild()) {
-                if (int* childIndex = fChildEffectMap.find(arg.as<VariableReference>()
-                                                              .variable())) {
+                if (int* childIndexPtr =
+                            fChildEffectMap.find(arg.as<VariableReference>().variable())) {
+                    // In earlier C++ versions, the map assignment could cause the map to be
+                    // resized, invalidating the pointer.
+                    int childIndex = *childIndexPtr;
                     SkASSERT(!fChildEffectMap.find(&param));
-                    fChildEffectMap[&param] = *childIndex;
+                    fChildEffectMap[&param] = childIndex;
                 }
                 continue;
             }
@@ -1449,7 +1476,7 @@ std::optional<SlotRange> Generator::writeFunction(
             }
 
             // If a parameter is never read by the function, we don't need to populate its slots.
-            ProgramUsage::VariableCounts paramCounts = fProgram.fUsage->get(param);
+            ProgramUsage::VariableCounts paramCounts = fProgram->fUsage->get(param);
             if (paramCounts.fRead == 0) {
                 // Honor the expression's side effects, if any.
                 if (Analysis::HasSideEffects(arg)) {
@@ -1484,6 +1511,9 @@ std::optional<SlotRange> Generator::writeFunction(
     // Set up a slot range dedicated to this function's return value.
     SlotRange lastFunctionResult = fCurrentFunctionResult;
     fCurrentFunctionResult = this->getFunctionSlots(callSite, function.declaration());
+    if (this->hasOverflowed()) {
+        return std::nullopt;
+    }
 
     // Save off the return mask.
     if (this->needsReturnMask(&function)) {
@@ -1556,7 +1586,7 @@ void Generator::emitTraceLine(Position pos) {
         // Binary search within fLineOffets to convert the position into a line number.
         SkASSERT(fLineOffsets.size() >= 2);
         SkASSERT(fLineOffsets[0] == 0);
-        SkASSERT(fLineOffsets.back() == (int)fProgram.fSource->length());
+        SkASSERT(fLineOffsets.back() == (int)fProgram->fSource->length());
         int lineNumber = std::distance(
                 fLineOffsets.begin(),
                 std::upper_bound(fLineOffsets.begin(), fLineOffsets.end(), pos.startOffset()));
@@ -1591,16 +1621,16 @@ void Generator::emitTraceScope(int delta) {
 void Generator::calculateLineOffsets() {
     SkASSERT(fLineOffsets.empty());
     fLineOffsets.push_back(0);
-    for (size_t i = 0; i < fProgram.fSource->length(); ++i) {
-        if ((*fProgram.fSource)[i] == '\n') {
+    for (size_t i = 0; i < fProgram->fSource->length(); ++i) {
+        if ((*fProgram->fSource)[i] == '\n') {
             fLineOffsets.push_back(i);
         }
     }
-    fLineOffsets.push_back(fProgram.fSource->length());
+    fLineOffsets.push_back(fProgram->fSource->length());
 }
 
 bool Generator::writeGlobals() {
-    for (const ProgramElement* e : fProgram.elements()) {
+    for (const ProgramElement* e : fProgram->elements()) {
         if (e->is<GlobalVarDeclaration>()) {
             const GlobalVarDeclaration& gvd = e->as<GlobalVarDeclaration>();
             const VarDeclaration& decl = gvd.varDeclaration();
@@ -1654,10 +1684,17 @@ bool Generator::writeGlobals() {
         }
     }
 
+    if (this->hasOverflowed()) {
+        return unsupported();
+    }
+
     return true;
 }
 
 bool Generator::writeStatement(const Statement& s) {
+    if (this->hasOverflowed()) {
+        return unsupported();
+    }
     switch (s.kind()) {
         case Statement::Kind::kBlock:
             // The debugger will stop on statements inside Blocks; there's no need for an additional
@@ -2154,7 +2191,7 @@ bool Generator::writeImmutableVarDeclaration(const VarDeclaration& d) {
     SkASSERT(initialValue);
 
     // For a variable to be immutable, it cannot be written-to besides its initial declaration.
-    ProgramUsage::VariableCounts counts = fProgram.fUsage->get(*d.var());
+    ProgramUsage::VariableCounts counts = fProgram->fUsage->get(*d.var());
     if (counts.fWrite != 1) {
         return false;
     }
@@ -2809,8 +2846,9 @@ bool Generator::pushConstructorCompound(const AnyConstructor& c) {
 }
 
 bool Generator::pushChildCall(const ChildCall& c) {
-    int* childIdx = fChildEffectMap.find(&c.child());
-    SkASSERT(childIdx != nullptr);
+    int* childIdxPtr = fChildEffectMap.find(&c.child());
+    SkASSERT(childIdxPtr != nullptr);
+    int childIdx = *childIdxPtr;  // Save this in case pushExpression changes fChildEffectMap
     SkASSERT(!c.arguments().empty());
 
     // All child calls have at least one argument.
@@ -2832,7 +2870,7 @@ bool Generator::pushChildCall(const ChildCall& c) {
 
             // Move the argument into src.rgba while also preserving the execution mask.
             fBuilder.exchange_src();
-            fBuilder.invoke_shader(*childIdx);
+            fBuilder.invoke_shader(childIdx);
             break;
         }
         case Type::TypeKind::kColorFilter: {
@@ -2843,7 +2881,7 @@ bool Generator::pushChildCall(const ChildCall& c) {
 
             // Move the argument into src.rgba while also preserving the execution mask.
             fBuilder.exchange_src();
-            fBuilder.invoke_color_filter(*childIdx);
+            fBuilder.invoke_color_filter(childIdx);
             break;
         }
         case Type::TypeKind::kBlender: {
@@ -2861,7 +2899,7 @@ bool Generator::pushChildCall(const ChildCall& c) {
             }
             fBuilder.pop_dst_rgba();
             fBuilder.exchange_src();
-            fBuilder.invoke_blender(*childIdx);
+            fBuilder.invoke_blender(childIdx);
             break;
         }
         default: {
@@ -3959,6 +3997,9 @@ bool Generator::pushVariableReferencePartial(const VariableReference& v, SlotRan
     if (IsUniform(var)) {
         // Push a uniform.
         r = this->getUniformSlots(var);
+        if (this->hasOverflowed()) {
+            return unsupported();
+        }
         SkASSERT(r.count == (int)var.type().slotCount());
         r.index += subset.index;
         r.count = subset.count;
@@ -3976,6 +4017,9 @@ bool Generator::pushVariableReferencePartial(const VariableReference& v, SlotRan
         }
         // Push the immutable slot range.
         r = this->getImmutableSlots(var);
+        if (this->hasOverflowed()) {
+            return unsupported();
+        }
         SkASSERT(r.count == (int)var.type().slotCount());
         r.index += subset.index;
         r.count = subset.count;
@@ -3983,6 +4027,9 @@ bool Generator::pushVariableReferencePartial(const VariableReference& v, SlotRan
     } else {
         // Push the variable.
         r = this->getVariableSlots(var);
+        if (this->hasOverflowed()) {
+            return unsupported();
+        }
         SkASSERT(r.count == (int)var.type().slotCount());
         r.index += subset.index;
         r.count = subset.count;
@@ -3996,7 +4043,7 @@ bool Generator::writeProgram(const FunctionDefinition& function) {
 
     if (fDebugTrace) {
         // Copy the program source into the debug info so that it will be written in the trace file.
-        fDebugTrace->setSource(*fProgram.fSource);
+        fDebugTrace->setSource(*fProgram->fSource);
 
         if (fWriteTraceOps) {
             // The Raster Pipeline blitter generates centered pixel coordinates. (0.5, 1.5, 2.5,
@@ -4074,10 +4121,17 @@ bool Generator::writeProgram(const FunctionDefinition& function) {
         fTraceMask->exit();
     }
 
+    if (this->hasOverflowed()) {
+        return unsupported();
+    }
+
     return true;
 }
 
 std::unique_ptr<RP::Program> Generator::finish() {
+    if (this->hasOverflowed()) {
+        return nullptr;
+    }
     return fBuilder.finish(fProgramSlots.slotCount(),
                            fUniformSlots.slotCount(),
                            fImmutableSlots.slotCount(),

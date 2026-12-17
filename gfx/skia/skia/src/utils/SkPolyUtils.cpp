@@ -5,21 +5,24 @@
  * found in the LICENSE file.
  */
 
+#include <array>
 #include "src/utils/SkPolyUtils.h"
 
 #include "include/core/SkRect.h"
 #include "include/core/SkTypes.h"
-#include "include/private/base/SkDebug.h"
-#include "include/private/base/SkFloatingPoint.h"
-#include "include/private/base/SkMalloc.h"
-#include "include/private/base/SkTArray.h"
-#include "include/private/base/SkTDArray.h"
-#include "include/private/base/SkTemplates.h"
-#include "src/base/SkTDPQueue.h"
-#include "src/base/SkTInternalLList.h"
-#include "src/base/SkVx.h"
+#include "include/private/SkDebug.h"
+#include "include/private/SkFloatingPoint.h"
+#include "include/private/SkMalloc.h"
+#include "include/private/SkOnlyStackAllocatable.h"
+#include "include/private/SkTArray.h"
+#include "include/private/SkTDArray.h"
+#include "include/private/SkTemplates.h"
 #include "src/core/SkPointPriv.h"
 #include "src/core/SkRectPriv.h"
+#include "src/core/SkTDPQueue.h"
+#include "src/core/SkTInternalLList.h"
+#include "src/core/SkVx.h"
+#include "src/partition_alloc/raw_ptr_exclusion.h"
 
 #include <algorithm>
 #include <cstdint>
@@ -250,13 +253,14 @@ bool SkIsConvexPolygon(const SkPoint* polygonVerts, int polygonSize) {
 }
 
 struct OffsetEdge {
-    OffsetEdge*   fPrev;
-    OffsetEdge*   fNext;
-    OffsetSegment fOffset;
-    SkPoint       fIntersection;
-    SkScalar      fTValue;
-    uint16_t      fIndex;
-    uint16_t      fEnd;
+    // RAW_PTR_EXCLUSION: Performance: +205% on poly_utils_circle_i.
+    RAW_PTR_EXCLUSION OffsetEdge* fPrev;
+    RAW_PTR_EXCLUSION OffsetEdge* fNext;
+    OffsetSegment                 fOffset;
+    SkPoint                       fIntersection;
+    SkScalar                      fTValue;
+    uint16_t                      fIndex;
+    uint16_t                      fEnd;
 
     void init(uint16_t start = 0, uint16_t end = 0) {
         fIntersection = fOffset.fP0;
@@ -688,14 +692,17 @@ struct ActiveEdge {
     OffsetSegment fSegment;
     uint16_t fIndex0;   // indices for previous and next vertex in polygon
     uint16_t fIndex1;
-    ActiveEdge* fChild[2];
-    ActiveEdge* fAbove;
-    ActiveEdge* fBelow;
+    std::array<ActiveEdge *, 2> fChild;
+    // RAW_PTR_EXCLUSION: Freed via sk_free() without running destructors, and set to 0xdeadbeef.
+    RAW_PTR_EXCLUSION ActiveEdge* fAbove;
+    RAW_PTR_EXCLUSION ActiveEdge* fBelow;
     int32_t  fRed;
 };
 
 class ActiveEdgeList {
 public:
+    SK_ONLY_STACK_ALLOCATABLE;
+
     ActiveEdgeList(int maxEdges) {
         fAllocation = (char*) sk_malloc_throw(sizeof(ActiveEdge)*maxEdges);
         fCurrFree = 0;

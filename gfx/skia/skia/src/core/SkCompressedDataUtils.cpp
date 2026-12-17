@@ -12,14 +12,15 @@
 #include "include/core/SkData.h"
 #include "include/core/SkScalar.h"
 #include "include/core/SkSize.h"
-#include "include/private/base/SkTPin.h"
-#include "include/private/base/SkTo.h"
-#include "src/base/SkMathPriv.h"
+#include "include/private/SkTPin.h"
+#include "include/private/SkTo.h"
 #include "src/core/SkColorData.h"
 #include "src/core/SkColorPriv.h"
+#include "src/core/SkMathPriv.h"
 #include "src/core/SkMipmap.h"
 
 #include <algorithm>
+#include <array>
 #include <cstdint>
 
 using namespace skia_private;
@@ -43,7 +44,7 @@ static inline int extend_5To8bits(int b) {
 }
 
 static inline int extend_5plus3To8Bits(int base, int diff) {
-    static const int kLookup[8] = { 0, 1, 2, 3, -4, -3, -2, -1 };
+    static constexpr std::array<int, 8> kLookup = { 0, 1, 2, 3, -4, -3, -2, -1 };
 
     return extend_5To8bits((0x1f & base) + kLookup[0x7 & diff]);
 }
@@ -107,7 +108,7 @@ static bool decompress_etc1(SkISize dimensions, const uint8_t* srcData, SkBitmap
             bool flipped = SkToBool(high & kFlipBit);
             bool differential = SkToBool(high & kDiffBit);
 
-            IColor colors[2];
+            std::array<IColor, 2> colors;
 
             if (differential) {
                 colors[0].fR = extend_5To8bits(high >> 27);
@@ -127,7 +128,7 @@ static bool decompress_etc1(SkISize dimensions, const uint8_t* srcData, SkBitmap
 
             int tableIndex0 = (high >> 5) & 0x7;
             int tableIndex1 = (high >> 2) & 0x7;
-            const int* tables[2] = {
+            std::array<const int *, 2> tables = {
                 kETC1ModifierTables[tableIndex0],
                 kETC1ModifierTables[tableIndex1]
             };
@@ -193,7 +194,7 @@ static bool decompress_bc1(SkISize dimensions, const uint8_t* srcData,
     int numXBlocks = num_4x4_blocks(dimensions.width());
     int numYBlocks = num_4x4_blocks(dimensions.height());
 
-    SkPMColor colors[4];
+    std::array<SkPMColor, 4> colors;
 
     for (int y = 0; y < numYBlocks; ++y) {
         for (int x = 0; x < numXBlocks; ++x) {

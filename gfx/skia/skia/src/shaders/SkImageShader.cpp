@@ -17,9 +17,10 @@
 #include "include/core/SkScalar.h"
 #include "include/core/SkShader.h"
 #include "include/core/SkTileMode.h"
-#include "include/private/base/SkMath.h"
+#include "include/private/SkMath.h"
+#include "include/private/SkOnlyStackAllocatable.h"
 #include "modules/skcms/skcms.h"
-#include "src/base/SkArenaAlloc.h"
+#include "src/core/SkArenaAlloc.h"
 #include "src/core/SkBitmapProcState.h"
 #include "src/core/SkColorSpaceXformSteps.h"
 #include "src/core/SkEffectPriv.h"
@@ -405,6 +406,8 @@ void SkShaderBase::RegisterFlattenables() { SK_REGISTER_FLATTENABLE(SkImageShade
 namespace {
 
 struct MipLevelHelper {
+    SK_ONLY_STACK_ALLOCATABLE;
+
     SkPixmap pm;
     SkMatrix inv;
     SkRasterPipelineContexts::GatherCtx* gather;
@@ -516,10 +519,12 @@ bool SkImageShader::appendStages(const SkStageRec& rec, const SkShaders::MatrixR
     MipLevelHelper upper;
     std::tie(upper.pm, upper.inv) = access->level();
 
+    const bool coordsAlreadySeeded = mRec.rasterPipelineCoordsAreSeeded();
+    const SkMatrix totalInv = SkMatrix::Concat(upper.inv, baseInv);
     if (!sampling.useCubic) {
         // TODO: can tweak_sampling sometimes for cubic too when B=0
         if (mRec.totalMatrixIsValid()) {
-            sampling = tweak_sampling(sampling, SkMatrix::Concat(upper.inv, baseInv));
+            sampling = tweak_sampling(sampling, totalInv);
         }
     }
 
@@ -648,6 +653,12 @@ bool SkImageShader::appendStages(const SkStageRec& rec, const SkShaders::MatrixR
                 p->append(SkRasterPipelineOp::swap_rb);
                 break;
 
+            case kBGR_888x_SkColorType:
+                p->append(SkRasterPipelineOp::gather_8888, ctx);
+                p->append(SkRasterPipelineOp::force_opaque);
+                p->append(SkRasterPipelineOp::swap_rb);
+                break;
+
             case kSRGBA_8888_SkColorType:
                 p->append(SkRasterPipelineOp::gather_8888, ctx);
                 p->appendTransferFunction(*skcms_sRGB_TransferFunction());
@@ -712,8 +723,13 @@ bool SkImageShader::appendStages(const SkStageRec& rec, const SkShaders::MatrixR
             }
         }
 
+        const bool uniformY = !coordsAlreadySeeded && mRec.totalMatrixIsValid() &&
+                              !mRec.totalMatrix().hasPerspective() && !totalInv.hasPerspective() &&
+                              totalInv.getSkewY() == 0;
         if (shouldUseHighPBilerp) {
             p->append(SkRasterPipelineOp::bilerp_clamp_8888_force_highp, upper.gather);
+        } else if (uniformY) {
+            p->append(SkRasterPipelineOp::bilerp_clamp_8888_uniform_y, upper.gather);
         } else {
             p->append(SkRasterPipelineOp::bilerp_clamp_8888, upper.gather);
         }

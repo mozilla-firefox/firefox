@@ -10,17 +10,20 @@
 #include "include/core/SkPath.h"
 #include "include/core/SkPoint.h"
 #include "include/core/SkTypes.h"
-#include "include/private/base/SkDebug.h"
-#include "include/private/base/SkFixed.h"
-#include "include/private/base/SkFloatingPoint.h"
-#include "include/private/base/SkSafe32.h"
-#include "src/base/SkSafeMath.h"
+#include "include/private/SkDebug.h"
+#include "include/private/SkFixed.h"
+#include "include/private/SkFloatingPoint.h"
+#include "include/private/SkOnlyStackAllocatable.h"
+#include "include/private/SkSafe32.h"
 #include "src/core/SkAnalyticEdge.h"
 #include "src/core/SkEdge.h"
 #include "src/core/SkEdgeClipper.h"
 #include "src/core/SkGeometry.h"
 #include "src/core/SkLineClipper.h"
 #include "src/core/SkPathPriv.h"
+#include "src/core/SkSafeMath.h"
+
+#include <array>
 
 SkEdgeBuilder::Combine SkBasicEdgeBuilder::combineVertical(const SkEdge* edge, SkEdge* last) {
     // We only consider edges that were originally lines to be vertical to avoid numerical issues
@@ -277,6 +280,8 @@ int SkEdgeBuilder::build(const SkPathRaw& raw, const SkIRect* iclip, bool canCul
     if (iclip) {
         SkRect clip = this->recoverClip(*iclip);
         struct Rec {
+            SK_ONLY_STACK_ALLOCATABLE;
+
             SkEdgeBuilder* fBuilder;
             bool           fIsFinite;
         } rec = { this, true };
@@ -307,10 +312,10 @@ int SkEdgeBuilder::build(const SkPathRaw& raw, const SkIRect* iclip, bool canCul
     SkPathEdgeIter iter(raw);
     SkAutoConicToQuads quadder;
     constexpr float kConicTol = 0.25f;
-    SkPoint monoY[10];
-    SkPoint monoX[5];
+    std::array<SkPoint, 10> monoY;
+    std::array<SkPoint, 5> monoX;
     auto handle_quad = [this, &monoX](const SkPoint pts[3]) {
-        int n = SkChopQuadAtYExtrema(pts, monoX);
+        int n = SkChopQuadAtYExtrema(pts, monoX.data());
         for (int i = 0; i <= n; i++) {
             this->addQuad(&monoX[i * 2]);
         }
@@ -334,7 +339,7 @@ int SkEdgeBuilder::build(const SkPathRaw& raw, const SkIRect* iclip, bool canCul
                 }
             } break;
             case SkPathEdgeIter::Edge::kCubic: {
-                int n = SkChopCubicAtYExtrema(e.fPts, monoY);
+                int n = SkChopCubicAtYExtrema(e.fPts, monoY.data());
                 for (int i = 0; i <= n; i++) {
                     this->addCubic(&monoY[i * 3]);
                 }

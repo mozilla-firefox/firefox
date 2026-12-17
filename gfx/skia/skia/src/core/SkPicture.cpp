@@ -7,19 +7,24 @@
 
 #include "include/core/SkPicture.h"
 
+#include "include/core/SkBBHFactory.h"
 #include "include/core/SkData.h"
 #include "include/core/SkPictureRecorder.h"
 #include "include/core/SkSerialProcs.h"
 #include "include/core/SkStream.h"
-#include "include/private/base/SkTFitsIn.h"
-#include "include/private/base/SkTo.h"
-#include "src/base/SkMathPriv.h"
+#include "include/private/SkOnlyStackAllocatable.h"
+#include "include/private/SkTFitsIn.h"
+#include "include/private/SkTo.h"
 #include "src/core/SkCanvasPriv.h"
+#include "src/core/SkMathPriv.h"
 #include "src/core/SkPictureData.h"
 #include "src/core/SkPicturePlayback.h"
 #include "src/core/SkPicturePriv.h"
 #include "src/core/SkPictureRecord.h"
 #include "src/core/SkReadBuffer.h"
+#include "src/core/SkRecord.h"
+#include "src/core/SkRecordDraw.h"
+#include "src/core/SkRecords.h"
 #include "src/core/SkResourceCache.h"
 #include "src/core/SkStreamPriv.h"
 #include "src/core/SkWriteBuffer.h"
@@ -40,14 +45,27 @@ enum {
     kCustom_TrailingStreamByteAfterPictInfo      = 2,   // -size32 follows
 };
 
-/* SkPicture impl.  This handles generic responsibilities like unique IDs and serialization. */
-
-SkPicture::SkPicture() {
+/* This handles generating unique IDs */
+static uint32_t next_picture_id() {
     static std::atomic<uint32_t> nextID{1};
+    uint32_t id;
     do {
-        fUniqueID = nextID.fetch_add(+1, std::memory_order_relaxed);
-    } while (fUniqueID == 0);
+        id = nextID.fetch_add(+1, std::memory_order_relaxed);
+    } while (id == 0);
+    return id;
 }
+
+SkPicture::SkPicture(const SkRect& cull,
+                     sk_sp<const SkRecord> record,
+                     std::unique_ptr<const SkSnapshotArray> drawablePicts,
+                     sk_sp<const SkBBoxHierarchy> bbh,
+                     size_t approxBytesUsedBySubPictures)
+        : fUniqueID(next_picture_id())
+        , fCullRect(cull)
+        , fApproxBytesUsedBySubPictures(approxBytesUsedBySubPictures)
+        , fRecord(std::move(record))
+        , fDrawablePicts(std::move(drawablePicts))
+        , fBBH(std::move(bbh)) {}
 
 SkPicture::~SkPicture() {
     if (fAddedToCache.load()) {
@@ -142,10 +160,8 @@ sk_sp<SkPicture> SkPicture::Forwardport(const SkPictInfo& info,
     return r.finishRecordingAsPicture();
 }
 
-static const int kNestedSKPLimit = 100; // Arbitrarily set
-
 sk_sp<SkPicture> SkPicture::MakeFromStream(SkStream* stream, const SkDeserialProcs* procs) {
-    return MakeFromStreamPriv(stream, procs, nullptr, kNestedSKPLimit);
+    return MakeFromStreamPriv(stream, procs, nullptr, SkPicturePriv::kDefaultRecursionLimit);
 }
 
 sk_sp<SkPicture> SkPicture::MakeFromData(const void* data, size_t size,
@@ -154,7 +170,7 @@ sk_sp<SkPicture> SkPicture::MakeFromData(const void* data, size_t size,
         return nullptr;
     }
     SkMemoryStream stream(data, size);
-    return MakeFromStreamPriv(&stream, procs, nullptr, kNestedSKPLimit);
+    return MakeFromStreamPriv(&stream, procs, nullptr, SkPicturePriv::kDefaultRecursionLimit);
 }
 
 sk_sp<SkPicture> SkPicture::MakeFromData(const SkData* data, const SkDeserialProcs* procs) {
@@ -162,7 +178,7 @@ sk_sp<SkPicture> SkPicture::MakeFromData(const SkData* data, const SkDeserialPro
         return nullptr;
     }
     SkMemoryStream stream(data->data(), data->size());
-    return MakeFromStreamPriv(&stream, procs, nullptr, kNestedSKPLimit);
+    return MakeFromStreamPriv(&stream, procs, nullptr, SkPicturePriv::kDefaultRecursionLimit);
 }
 
 sk_sp<SkPicture> SkPicture::MakeFromStreamPriv(SkStream* stream, const SkDeserialProcs* procsPtr,
@@ -211,6 +227,9 @@ sk_sp<SkPicture> SkPicture::MakeFromStreamPriv(SkStream* stream, const SkDeseria
 }
 
 sk_sp<SkPicture> SkPicturePriv::MakeFromBuffer(SkReadBuffer& buffer) {
+    if (!buffer.isValid()) {
+        return nullptr;
+    }
     SkPictInfo info;
     if (!SkPicture::BufferIsSKP(&buffer, &info)) {
         return nullptr;
@@ -229,7 +248,7 @@ sk_sp<SkPicture> SkPicturePriv::MakeFromBuffer(SkReadBuffer& buffer) {
         // 1 is the magic 'size' that means SkPictureData follows
         return nullptr;
     }
-   std::unique_ptr<SkPictureData> data(SkPictureData::CreateFromBuffer(buffer, info));
+    std::unique_ptr<SkPictureData> data(SkPictureData::CreateFromBuffer(buffer, info));
     return SkPicture::Forwardport(info, data.get(), &buffer);
 }
 
@@ -334,21 +353,104 @@ void SkPicturePriv::Flatten(const sk_sp<const SkPicture> picture, SkWriteBuffer&
     }
 }
 
+sk_sp<SkPicture> SkPicturePriv::MakeEmptyPicture() {
+    return SkPicturePriv::MakePicture(
+            SkRect::MakeEmpty(), sk_make_sp<SkRecord>(), nullptr, nullptr, 0);
+}
+
+sk_sp<SkPicture> SkPicturePriv::MakePicture(const SkRect& cull,
+                                            sk_sp<const SkRecord> record,
+                                            std::unique_ptr<const SkSnapshotArray> drawablePicts,
+                                            sk_sp<const SkBBoxHierarchy> bbh,
+                                            size_t approxBytesUsedBySubPictures) {
+    return sk_sp<SkPicture>(new SkPicture(cull,
+                                          std::move(record),
+                                          std::move(drawablePicts),
+                                          std::move(bbh),
+                                          approxBytesUsedBySubPictures));
+}
+
+void SkPicture::playback(SkCanvas* canvas, AbortCallback* callback) const {
+    SkASSERT(canvas);
+    if (this->isPlaceholder()) {
+        return;
+    }
+    const bool useBBH = !canvas->getLocalClipBounds().contains(this->cullRect());
+    SkRecordDraw(*fRecord,
+                 canvas,
+                 fDrawablePicts ? fDrawablePicts->begin() : nullptr,
+                 nullptr,
+                 fDrawablePicts ? fDrawablePicts->count() : 0,
+                 useBBH ? fBBH.get() : nullptr,
+                 callback);
+}
+
+struct NestedApproxOpCounter {
+    SK_ONLY_STACK_ALLOCATABLE;
+
+    int fCount = 0;
+    int fDepth = 0;
+    const SkSnapshotArray* fDrawablePicts;
+
+    NestedApproxOpCounter(const SkSnapshotArray* drawablePicts, int depth)
+            : fDepth(depth), fDrawablePicts(drawablePicts) {}
+
+    template <typename T> void operator()(const T& op) { fCount++; }
+
+    void operator()(const SkRecords::DrawPicture& op) {
+        fCount += 1 + SkPicturePriv::ApproximateOpCount(op.picture.get(), fDepth + 1, true);
+    }
+
+    void operator()(const SkRecords::DrawDrawable& op) {
+        // Adding one for the DrawDrawable itself at the beginning
+        fCount++;
+
+        if (!fDrawablePicts) return;
+
+        if (0 <= op.index && op.index < fDrawablePicts->count()) {
+            fCount += SkPicturePriv::ApproximateOpCount(
+                    fDrawablePicts->at(op.index), fDepth + 1, true);
+        }
+    }
+};
+
+int SkPicturePriv::ApproximateOpCount(const SkPicture* pic, int depth, bool nested) {
+    if (!pic || depth > SkPicturePriv::kDefaultRecursionLimit) {
+        return 0;
+    }
+
+    if (pic->isPlaceholder()) {
+        // approximateOpCount() needs to be greater than kMaxPictureOpsToUnrollInsteadOfRef
+        // (SkCanvasPriv.h) to avoid unrolling this into a parent picture.
+        return kMaxPictureOpsToUnrollInsteadOfRef + 1;
+    }
+
+    if (!nested) {
+        return pic->fRecord->count();
+    }
+
+    NestedApproxOpCounter visitor(pic->fDrawablePicts.get(), depth);
+    for (int i = 0; i < pic->fRecord->count(); i++) {
+        pic->fRecord->visit(i, visitor);
+    }
+    return visitor.fCount;
+}
+
+int SkPicture::approximateOpCount(bool nested) const {
+    return SkPicturePriv::ApproximateOpCount(this, 0, nested);
+}
+
+size_t SkPicture::approximateBytesUsed() const {
+    if (this->isPlaceholder()) {
+        return sizeof(*this);
+    }
+    size_t bytes = sizeof(*this) + fRecord->bytesUsed() + fApproxBytesUsedBySubPictures;
+    if (fBBH) {
+        bytes += fBBH->bytesUsed();
+    }
+    return bytes;
+}
+
 sk_sp<SkPicture> SkPicture::MakePlaceholder(SkRect cull) {
-    struct Placeholder : public SkPicture {
-          explicit Placeholder(SkRect cull) : fCull(cull) {}
-
-          void playback(SkCanvas*, AbortCallback*) const override { }
-
-          // approximateOpCount() needs to be greater than kMaxPictureOpsToUnrollInsteadOfRef
-          // (SkCanvasPriv.h) to avoid unrolling this into a parent picture.
-          int approximateOpCount(bool) const override {
-              return kMaxPictureOpsToUnrollInsteadOfRef+1;
-          }
-          size_t approximateBytesUsed() const override { return sizeof(*this); }
-          SkRect cullRect()             const override { return fCull; }
-
-          SkRect fCull;
-    };
-    return sk_make_sp<Placeholder>(cull);
+    return SkPicturePriv::MakePicture(cull, nullptr, nullptr, nullptr, 0);
 }

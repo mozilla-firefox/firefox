@@ -19,15 +19,15 @@
 #include "include/core/SkPathEffect.h"
 #include "include/core/SkPixmap.h"
 #include "include/core/SkStrokeRec.h"
-#include "include/private/base/SkAlign.h"
-#include "include/private/base/SkCPUTypes.h"
-#include "include/private/base/SkDebug.h"
-#include "include/private/base/SkFixed.h"
-#include "include/private/base/SkMalloc.h"
-#include "include/private/base/SkMutex.h"
-#include "include/private/base/SkTo.h"
-#include "src/base/SkArenaAlloc.h"
-#include "src/base/SkAutoMalloc.h"
+#include "include/private/SkAlign.h"
+#include "include/private/SkCPUTypes.h"
+#include "include/private/SkDebug.h"
+#include "include/private/SkFixed.h"
+#include "include/private/SkMalloc.h"
+#include "include/private/SkMutex.h"
+#include "include/private/SkTo.h"
+#include "src/core/SkArenaAlloc.h"
+#include "src/core/SkAutoMalloc.h"
 #include "src/core/SkAutoPixmapStorage.h"
 #include "src/core/SkBlitter_A8.h"
 #include "src/core/SkColorData.h"
@@ -44,6 +44,7 @@
 #include "src/utils/SkMatrix22.h"
 
 #include <algorithm>
+#include <array>
 #include <cstring>
 #include <limits>
 #include <new>
@@ -369,14 +370,15 @@ static void pack4xHToMask(const SkPixmap& src, SkMaskBuilder& dst,
     // but is still sharper on small stems and small rounded corners than gray.
     // This also seems to be about as wide as one can get and only have a three pixel kernel.
     // TODO: calculate these at runtime so parameters can be adjusted (esp contrast).
-    static const unsigned int coefficients[LCD_PER_PIXEL][SAMPLES_PER_PIXEL*3] = {
-        //The red subpixel is centered inside the first sample (at 1/6 pixel), and is shifted.
-        { 0x03, 0x0b, 0x1c, 0x33,  0x40, 0x39, 0x24, 0x10,  0x05, 0x01, 0x00, 0x00, },
-        //The green subpixel is centered between two samples (at 1/2 pixel), so is symetric
-        { 0x00, 0x02, 0x08, 0x16,  0x2b, 0x3d, 0x3d, 0x2b,  0x16, 0x08, 0x02, 0x00, },
-        //The blue subpixel is centered inside the last sample (at 5/6 pixel), and is shifted.
-        { 0x00, 0x00, 0x01, 0x05,  0x10, 0x24, 0x39, 0x40,  0x33, 0x1c, 0x0b, 0x03, },
-    };
+    static constexpr std::array<std::array<unsigned int, SAMPLES_PER_PIXEL * 3>, LCD_PER_PIXEL>
+        coefficients = {{
+            // The red subpixel is centered inside the first sample (at 1/6 pixel), and is shifted.
+            { 0x03, 0x0b, 0x1c, 0x33,  0x40, 0x39, 0x24, 0x10,  0x05, 0x01, 0x00, 0x00, },
+            // The green subpixel is centered between two samples (at 1/2 pixel), so is symetric
+            { 0x00, 0x02, 0x08, 0x16,  0x2b, 0x3d, 0x3d, 0x2b,  0x16, 0x08, 0x02, 0x00, },
+            // The blue subpixel is centered inside the last sample (at 5/6 pixel), and is shifted.
+            { 0x00, 0x00, 0x01, 0x05,  0x10, 0x24, 0x39, 0x40,  0x33, 0x1c, 0x0b, 0x03, },
+        }};
 
     size_t dstPB = toA8 ? sizeof(uint8_t) : sizeof(uint16_t);
     for (int y = 0; y < height; ++y) {
@@ -395,7 +397,7 @@ static void pack4xHToMask(const SkPixmap& src, SkMaskBuilder& dst,
         // TODO: this fir filter implementation is straight forward, but slow.
         // It should be possible to make it much faster.
         for (int sample_x = -4; sample_x < sample_width + 4; sample_x += 4) {
-            int fir[LCD_PER_PIXEL] = { 0 };
+            std::array<int, LCD_PER_PIXEL> fir = { 0 };
             for (int sample_index = std::max(0, sample_x - 4), coeff_index = sample_index - (sample_x - 4)
                 ; sample_index < std::min(sample_x + 8, sample_width)
                 ; ++sample_index, ++coeff_index)
@@ -443,6 +445,91 @@ static void pack4xHToMask(const SkPixmap& src, SkMaskBuilder& dst,
         }
     }
 }
+
+#if defined(SK_USE_LCD_TEXT_3X_FILTER)
+static void pack3xHToMask(const SkPixmap& src,
+                          SkMaskBuilder& dst,
+                          const SkMaskGamma::PreBlend& maskPreBlend,
+                          const bool doBGR,
+                          const bool doVert) {
+    static constexpr int kSamplesPerPixel = 3;
+    // FreeType's default 5-tap LCD filter:
+    // https://freetype.org/freetype2/docs/reference/ft2-lcd_rendering.html
+    static constexpr int kFilter[5] = {
+        0x08, 0x4D, 0x56, 0x4D, 0x08,
+    };
+
+    SkASSERT(kAlpha_8_SkColorType == src.colorType());
+    SkASSERT(SkMask::kLCD16_Format == dst.fFormat);
+
+    // doVert in this function means swap x and y when writing to dst.
+    if (doVert) {
+        SkASSERT(src.width() == (dst.fBounds.height() - 2) * kSamplesPerPixel);
+        SkASSERT(src.height() == dst.fBounds.width());
+    } else {
+        SkASSERT(src.width() == (dst.fBounds.width() - 2) * kSamplesPerPixel);
+        SkASSERT(src.height() == dst.fBounds.height());
+    }
+
+    const int sampleWidth = src.width();
+    const int height = src.height();
+
+    uint8_t* dstImage = dst.image();
+    const size_t dstRB = dst.fRowBytes;
+    const size_t dstPB = sizeof(uint16_t);
+    const size_t dstPDelta = doVert ? dstRB : dstPB;
+    const size_t dstYDelta = doVert ? dstPB : dstRB;
+
+    for (int y = 0; y < height; ++y) {
+        uint8_t* dstP = SkTAddOffset<uint8_t>(dstImage, y * dstYDelta);
+
+        const uint8_t* srcP = SkTAddOffset<const uint8_t>(src.addr(), y * src.rowBytes());
+
+        for (int sampleX = -kSamplesPerPixel;
+             sampleX < sampleWidth + kSamplesPerPixel;
+             sampleX += kSamplesPerPixel) {
+            int coverage[3] = {0, 0, 0};
+
+            for (int channel = 0; channel < 3; ++channel) {
+                const int center = sampleX + channel;
+                int sum = 0;
+
+                for (int tap = 0; tap < 5; ++tap) {
+                    const int sampleIndex = center + tap - 2;
+                    if (sampleIndex >= 0 && sampleIndex < sampleWidth) {
+                        sum += kFilter[tap] * srcP[sampleIndex];
+                    }
+                }
+
+                coverage[channel] = sum >> 8;
+            }
+
+            U8CPU r, g, b;
+            if (doBGR) {
+                r = coverage[2];
+                g = coverage[1];
+                b = coverage[0];
+            } else {
+                r = coverage[0];
+                g = coverage[1];
+                b = coverage[2];
+            }
+            if constexpr (kSkShowTextBlitCoverage) {
+                r = std::max(r, 10u);
+                g = std::max(g, 10u);
+                b = std::max(b, 10u);
+            }
+            if (maskPreBlend.isApplicable()) {
+                r = maskPreBlend.fR[r];
+                g = maskPreBlend.fG[g];
+                b = maskPreBlend.fB[b];
+            }
+            *(uint16_t*)dstP = SkPack888ToRGB16(r, g, b);
+            dstP = SkTAddOffset<uint8_t>(dstP, dstPDelta);
+        }
+    }
+}
+#endif
 
 static inline int convert_8_to_1(unsigned byte) {
     SkASSERT(byte <= 0xFF);
@@ -532,15 +619,22 @@ void SkScalerContext::GenerateImageFromPath(
                          (dstMask.fFormat == SkMask::kA8_Format && a8FromLCD);
     const bool intermediateDst = fromLCD || dstMask.fFormat == SkMask::kBW_Format;
     if (fromLCD) {
+#if defined(SK_USE_LCD_TEXT_3X_FILTER)
+        const int samplesPerPixel = dstMask.fFormat == SkMask::kLCD16_Format ? 3 : 4;
+#else
+        constexpr int samplesPerPixel = 4;
+#endif
         if (verticalLCD) {
-            dstW = 4*dstH - 8;
+            dstW = samplesPerPixel * dstH - 2 * samplesPerPixel;
             dstH = srcW;
-            matrix.setAll(0, 4, -SkIntToScalar(dstMask.fBounds.fTop + 1) * 4,
+            matrix.setAll(0, samplesPerPixel,
+                          -SkIntToScalar(dstMask.fBounds.fTop + 1) * samplesPerPixel,
                           1, 0, -SkIntToScalar(dstMask.fBounds.fLeft),
                           0, 0, 1);
         } else {
-            dstW = 4*dstW - 8;
-            matrix.setAll(4, 0, -SkIntToScalar(dstMask.fBounds.fLeft + 1) * 4,
+            dstW = samplesPerPixel * dstW - 2 * samplesPerPixel;
+            matrix.setAll(samplesPerPixel, 0,
+                          -SkIntToScalar(dstMask.fBounds.fLeft + 1) * samplesPerPixel,
                           0, 1, -SkIntToScalar(dstMask.fBounds.fTop),
                           0, 0, 1);
         }
@@ -572,10 +666,11 @@ void SkScalerContext::GenerateImageFromPath(
             sk_bzero(dstMask.image(), dstMask.computeImageSize());
             return;
         }
+        sk_bzero(dst.writable_addr(), dst.computeByteSize());
     } else {
         dst.reset(info, dstMask.image(), dstMask.fRowBytes);
     }
-    sk_bzero(dst.writable_addr(), dst.computeByteSize());
+    sk_bzero(dstMask.image(), dstMask.computeImageSize());
 
     skcpu::Draw draw;
     draw.fBlitterChooser = SkA8Blitter_Choose;
@@ -597,15 +692,24 @@ void SkScalerContext::GenerateImageFromPath(
             }
             break;
         case SkMask::kLCD16_Format:
+#if defined(SK_USE_LCD_TEXT_3X_FILTER)
+            pack3xHToMask(dst, dstMask, maskPreBlend, doBGR, verticalLCD);
+#else
             pack4xHToMask(dst, dstMask, maskPreBlend, doBGR, verticalLCD);
+#endif
             break;
         default:
+            SkUNREACHABLE;
             break;
     }
 }
 
+// Rasterizes or path-renders origGlyph into its pre-allocated origGlyph.fImage buffer, applying
+// fMaskFilter if set by regenerating the unfiltered glyph, filtering it, and clipping or zeroing
+// origGlyph.fImage when consecutive loads diverge
 void SkScalerContext::getImage(const SkGlyph& origGlyph) {
     SkASSERT(origGlyph.fAdvancesBoundsFormatAndInitialPathDone);
+    SkASSERT(!origGlyph.isEmpty() && !origGlyph.imageTooLarge() && origGlyph.fImage != nullptr);
 
     const SkGlyph* unfilteredGlyph = &origGlyph;
     // in case we need to call generateImage on a mask-format that is different
@@ -619,6 +723,14 @@ void SkScalerContext::getImage(const SkGlyph& origGlyph) {
         tmpGlyph = this->makeGlyph(origGlyph.getPackedID(), &tmpGlyphPathDataStorage);
         fMaskFilter = std::move(mf);
 
+        // makeGlyph() may not be deterministic across loads, and imageSize() is 0 for
+        // both empty and too-large glyphs (which would falsely pass the storage check
+        // below). Bail out and clear origGlyph's image if tmpGlyph is empty or too large
+        if (tmpGlyph.isEmpty() || tmpGlyph.imageTooLarge()) {
+            sk_bzero(origGlyph.fImage, origGlyph.imageSize());
+            return;
+        }
+
         // Use the origGlyph storage for the temporary unfiltered mask if it will fit.
         if (tmpGlyph.fMaskFormat == origGlyph.fMaskFormat &&
             tmpGlyph.imageSize() <= origGlyph.imageSize())
@@ -631,25 +743,16 @@ void SkScalerContext::getImage(const SkGlyph& origGlyph) {
         unfilteredGlyph = &tmpGlyph;
     }
 
+    // Inspect unfilteredGlyph's reloaded path and format rather than origGlyph's initial load,
+    // since consecutive makeGlyph() loads may diverge in path availability, bounds, or format
     if (!fGenerateImageFromPath) {
         generateImage(*unfilteredGlyph, unfilteredGlyph->fImage);
     } else {
-        SkASSERT(origGlyph.setPathHasBeenCalled());
-        const SkPath* devPath = origGlyph.path();
-
-        if (!devPath) {
+        SkASSERT(unfilteredGlyph->setPathHasBeenCalled());
+        if (!unfilteredGlyph->path()) {
             generateImage(*unfilteredGlyph, unfilteredGlyph->fImage);
         } else {
-            SkMaskBuilder mask(static_cast<uint8_t*>(unfilteredGlyph->fImage),
-                               unfilteredGlyph->iRect(), unfilteredGlyph->rowBytes(),
-                               unfilteredGlyph->maskFormat());
-            SkASSERT(SkMask::kARGB32_Format != origGlyph.fMaskFormat);
-            SkASSERT(SkMask::kARGB32_Format != mask.fFormat);
-            const bool doBGR = SkToBool(fRec.fFlags & SkScalerContext::kLCD_BGROrder_Flag);
-            const bool doVert = SkToBool(fRec.fFlags & SkScalerContext::kLCD_Vertical_Flag);
-            const bool a8LCD = SkToBool(fRec.fFlags & SkScalerContext::kGenA8FromLCD_Flag);
-            const bool hairline = origGlyph.pathIsHairline();
-            GenerateImageFromPath(mask, *devPath, fPreBlend, doBGR, doVert, a8LCD, hairline);
+            this->generateImageFromPath(*unfilteredGlyph, unfilteredGlyph->fImage);
         }
     }
 
@@ -683,11 +786,27 @@ void SkScalerContext::getImage(const SkGlyph& origGlyph) {
             memcpy(srcMask.image(), unfilteredGlyph->fImage, imageSize);
         }
 
-        SkASSERT_RELEASE(srcMask.fFormat == origGlyph.fMaskFormat);
         SkMaskBuilder dstMask = SkMaskBuilder(static_cast<uint8_t*>(origGlyph.fImage),
                                               origGlyph.iRect(), origGlyph.rowBytes(),
                                               origGlyph.maskFormat());
         SkIRect origBounds = dstMask.fBounds;
+
+        // The clipping and row-copy below assumes matching 1-byte-per-pixel masks (kA8, k3D,
+        // or kSDF); if consecutive loads diverged in format, are not 1-byte-per-pixel, or do
+        // not overlap, clear origGlyph's image and bail out
+        const bool isBytePerPixelFormat = srcMask.fFormat == SkMask::kA8_Format ||
+                                          srcMask.fFormat == SkMask::k3D_Format ||
+                                          srcMask.fFormat == SkMask::kSDF_Format;
+        if (srcMask.fFormat != origGlyph.fMaskFormat || !isBytePerPixelFormat ||
+            !SkIRect::Intersects(srcMask.fBounds, dstMask.fBounds)) {
+            sk_bzero(origGlyph.fImage, origGlyph.imageSize());
+            return;
+        }
+
+        // Capture full single-plane byte strides before fBounds is clipped to the intersection
+        const size_t srcPlaneBytes = srcMask.computeImageSize();
+        const size_t dstPlaneBytes = dstMask.computeImageSize();
+        SkASSERT(srcPlaneBytes > 0 && dstPlaneBytes > 0);
 
         // Find the intersection of src and dst while updating the fImages.
         if (srcMask.fBounds.fTop < dstMask.fBounds.fTop) {
@@ -735,20 +854,22 @@ void SkScalerContext::getImage(const SkGlyph& origGlyph) {
         const uint8_t* src = srcMask.fImage;
         uint8_t* dst = dstMask.image();
 
-        if (SkMask::k3D_Format == srcMask.fFormat) {
-            // we have to copy 3 times as much
-            height *= 3;
-        }
-
-        // If not filling the full original glyph, clear it out first.
+        // Clear all planes (including k3D_Format's multiply and add planes) when clipping
         if (dstMask.fBounds != origBounds) {
-            sk_bzero(origGlyph.fImage, origGlyph.fHeight * origGlyph.rowBytes());
+            sk_bzero(origGlyph.fImage, origGlyph.imageSize());
         }
 
-        while (--height >= 0) {
-            memcpy(dst, src, width);
-            src += srcRB;
-            dst += dstRB;
+        // k3D_Format stores 3 full planes of computeImageSize() bytes each, so step each plane
+        // from its unclipped plane base rather than multiplying the clipped row count by 3
+        const int planes = (SkMask::k3D_Format == srcMask.fFormat) ? 3 : 1;
+        for (int plane = 0; plane < planes; ++plane) {
+            const uint8_t* planeSrc = src + plane * srcPlaneBytes;
+            uint8_t* planeDst = dst + plane * dstPlaneBytes;
+            for (int y = 0; y < height; ++y) {
+                memcpy(planeDst, planeSrc, width);
+                planeSrc += srcRB;
+                planeDst += dstRB;
+            }
         }
     }
 }
@@ -1216,7 +1337,7 @@ void SkScalerContext::MakeRecAndEffects(const SkFont& font, const SkPaint& paint
         rec->setContrast(0);
     }
 
-    new (effects) SkScalerContextEffects{paint};
+    *effects = SkScalerContextEffects{paint};
 }
 
 SkDescriptor* SkScalerContext::CreateDescriptorAndEffectsUsingPaint(

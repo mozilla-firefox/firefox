@@ -23,10 +23,10 @@
 #include "include/core/SkStream.h"
 #include "include/docs/SkPDFDocument.h"
 #include "include/encode/SkICC.h"
+#include "include/private/SkAssert.h"
 #include "include/private/SkEncodedInfo.h"
-#include "include/private/base/SkAssert.h"
-#include "include/private/base/SkMutex.h"
-#include "include/private/base/SkTo.h"
+#include "include/private/SkMutex.h"
+#include "include/private/SkTo.h"
 #include "modules/skcms/skcms.h"
 #include "src/codec/SkCodecPriv.h"
 #include "src/core/SkColorPriv.h"
@@ -410,7 +410,7 @@ SkPDFIndirectReference SkPDFSerializeImage(const SkImage* img,
     SkASSERT(img);
     SkASSERT(doc);
     SkPDFIndirectReference ref = doc->reserveRef();
-    if (SkExecutor* executor = doc->executor()) {
+    if (SkFunctionalExecutor* executor = doc->executor()) {
         SkRef(img);
         doc->incrementJobCount();
         executor->add([img, encodingQuality, doc, ref]() {

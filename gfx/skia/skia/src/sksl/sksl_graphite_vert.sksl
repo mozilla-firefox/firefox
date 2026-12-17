@@ -1092,9 +1092,9 @@ float4 circular_arc_vertex_fn(float3 position,
 
 float4 text_vertex_fn(float2 baseCoords,
                       // Uniforms
-                      sampler2D text_atlas_0,
                       float4x4 maskToDevice,
-                      float4x4 localToDevice,
+                      float3x3 localToDevice,
+                      float2 atlasSizeInv,
                       // Instance Attributes
                       float2 size,
                       float2 uvPos,
@@ -1102,8 +1102,8 @@ float4 text_vertex_fn(float2 baseCoords,
                       float strikeToSourceScale,
                       float depth,
                       // Varyings
-                      out float2 unormTexCoords,
                       out float2 textureCoords,
+                      out float2 unormTexCoords,  // used as varying in SDFText
                       // Render Step
                       out float2 stepLocalCoords) {
     baseCoords.xy *= float2(size);
@@ -1115,14 +1115,14 @@ float4 text_vertex_fn(float2 baseCoords,
     float4 position = maskToDevice * subRunCoords.xy01;
 
     // Calculate the local coords used for shading.
-    // TODO(b/246963258): This is incorrect if the transform has perspective, which would
-    // require a division + a valid z coordinate (which is currently set to 0).
-    stepLocalCoords = (inverse(localToDevice) * position).xy;
+    // Since glyphs are always rendered into a purely 2D atlas, `maskToDevice` is the only source
+    // of perspective distortion. Thus `position.w` already provides the perspective interpolation
+    // needed for `localToDevice`, and dividing in the vertex shader is sufficient.
+    float3 localCoords = inverse(localToDevice) * position.xyw;
+    stepLocalCoords = localCoords.xy / localCoords.z;
 
     unormTexCoords = baseCoords + uvPos;
-    // Match the previous CPU-side behavior where it is assumed that all text atlases are of the
-    // same size.
-    textureCoords = unormTexCoords / float2(textureSize(text_atlas_0));
+    textureCoords = unormTexCoords * atlasSizeInv;
 
     return float4(position.xy, depth*position.w, position.w);
 }
@@ -1141,7 +1141,7 @@ float4 coverage_mask_vertex_fn(float2 quadCoords,
                                out float2 textureCoords,
                                out half invert,
                                // Render Step
-                               out float2 stepLocalCoords) {
+                               out float3 stepLocalCoords) {
     // An atlas shape is an axis-aligned rectangle tessellated as a triangle strip.
     //
     // The bounds coordinates are in an intermediate space, pixel-aligned with the mask texture
@@ -1152,10 +1152,7 @@ float4 coverage_mask_vertex_fn(float2 quadCoords,
 
     // Local coordinates used for shading are derived from the final device coords and the inverse
     // of the original local-to-device matrix.
-    float3 localCoords = inverse(localToDevice) * drawCoords;
-    // TODO: Support float3 local coordinates if the matrix has perspective so that W is
-    // interpolated correctly to the fragment shader.
-    stepLocalCoords = localCoords.xy / localCoords.z;
+    stepLocalCoords = inverse(localToDevice) * drawCoords;
 
     // For an inverse fill, `textureCoords` will get clamped to `maskBounds` and the edge pixels
     // will always land on a 0-coverage border pixel assuming the atlas was prepared with 1px
@@ -1204,4 +1201,131 @@ float4 cover_bounds_vertex_fn(float2 corner,
         // stepLocalCoords will be correctly perspective interpolated by HW.
         return float4(corner*invW, depth*invW, invW);
     }
+}
+
+float4 endcap_vertex_fn(float2 position,
+                        float2 rectCoordAttr,
+                        float depth,
+                        uint mask,
+                        uint texPageAttr,
+                        out uint maskIndex,
+                        out int texPageVarying,
+                        out float2 rectCoord) {
+    rectCoord = rectCoordAttr;
+    maskIndex = mask;
+    texPageVarying = int(texPageAttr);
+    return float4(position, depth, 1.0);
+}
+
+float4 analytic_rrect_blur_vertex_fn(int4 gridAndBevel,
+                                     uint cellID,
+                                     float4 rect,
+                                     // bounds0[0-3] and bounds1[0-1] refer to the x bounds.
+                                     // bounds1[2-3] and bounds2[0-3] refer to the y bounds.
+                                     float4 bounds0,
+                                     float4 bounds1,
+                                     float4 bounds2,
+                                     float4 cornerSafeBounds,
+                                     uint canSaturateEdge,
+                                     float2 drawPad,
+                                     float4[2] rrectRadii,
+                                     // x=0 when the shape is a circle, x=-1 otherwise.
+                                     float2 circleParams,
+                                     float depth,
+                                     float3 localToDevice0,
+                                     float3 localToDevice1,
+                                     float3 localToDevice2,
+                                     out float2 scaledShapeCoords,
+                                     out half4 vFlags,
+                                     out float2 stepLocalCoords) {
+    // The fraction of the radius along which we will bevel the corner, this is calculated by
+    // determining the intercepts of the tangent line to the point 45 degrees along the
+    // rounded corner.
+    // KEEP IN SYNC with kBevelFrac in AnalyticRRectBlurRenderStep.cpp.
+    const float kBevelFrac = 0.58578644; // 2 - sqrt(2)
+
+    uint cellIndex = cellID & 31;
+    uint cornerSafeEdgeMask = (cellID >> 28) & 15;
+
+    float2 rad = (cellIndex == 0) ? rrectRadii[0].xy :
+                     (cellIndex == 4) ? rrectRadii[0].zw :
+                         (cellIndex == 24) ? rrectRadii[1].xy : rrectRadii[1].zw;
+    float2 b = (rad + drawPad) * kBevelFrac;
+
+    // The amount which we should bevel along the axis, in the case of a very small sigma but large
+    // corner radius, our edge inset bounds will be very small. Bevel could then exceed the current
+    // cells bounds due to the small edge inset so in that case we just clamp to the cell's bounds.
+    float cx = min(b.x, (cellIndex == 0 || cellIndex == 20) ? (bounds0[1] - bounds0[0])
+                                                : (bounds1[1] - bounds1[0]));
+    float cy = min(b.y, (cellIndex <= 4) ? (bounds1[3] - bounds1[2])
+                                   : (bounds2[3] - bounds2[2]));
+
+    float posX = gridAndBevel.x < 4 ? bounds0[gridAndBevel.x] : bounds1[gridAndBevel.x - 4];
+    float posY = gridAndBevel.y < 2 ? bounds1[gridAndBevel.y + 2] : bounds2[gridAndBevel.y - 2];
+    posX += float(gridAndBevel.z) * cx;
+    posY += float(gridAndBevel.w) * cy;
+    float2 position = float2(posX, posY);
+
+    float3x3 localToDevice = float3x3(localToDevice0, localToDevice1, localToDevice2);
+    float4 devPosition = float4((localToDevice * float3(position, 1.0)).xy, 0.0, 1.0);
+    devPosition.z = depth;
+    stepLocalCoords = position;
+    scaledShapeCoords = position;
+
+    // We treat the circle case as a subset of the edge case since it allows us to branch similarly
+    // in the fragment shader. This flag is constant for all vertices if it is the circle case.
+    const half kCircle = -2.0;
+    if (circleParams.x >= 0.0) {
+        vFlags = half4(kCircle);
+        return devPosition;
+    }
+
+    uint col = cellIndex % 5;
+    uint row = cellIndex / 5;
+    float cellX0 = col < 4 ? bounds0[col] : bounds1[col - 4];
+    float cellX1 = col < 3 ? bounds0[col + 1] : bounds1[col - 3];
+    float cellY0 = row < 2 ? bounds1[row + 2] : bounds2[row - 2];
+    float cellY1 = row == 0 ? bounds1[3] : bounds2[row - 1];
+
+    // Saturate our bounds when we are far enough from the edge and within the corner safe bounds
+    // of the other axis. This should usually result in the center cell and the 4 adjacent cells
+    // being fully saturated.
+    bool isHorizontalEdgeInsideSaturated = cellX0 >= bounds0[1] && cellX1 <= bounds1[0] &&
+                                    cellY0 >= cornerSafeBounds.y && cellY1 <= cornerSafeBounds.w;
+    bool isVerticalEdgeInsideSaturated = cellY0 >= bounds1[3] && cellY1 <= bounds2[2] &&
+                                    cellX0 >= cornerSafeBounds.x && cellX1 <= cornerSafeBounds.z;
+
+    const half kCornerActive = 1.0;
+    const half kCornerInactive = 0.0;
+    const half kInside = 0.5;
+    // Determines if we can skip CDF checks for an edge, resulting in only 1 sample instead of 4.
+    const half kEdgeSaturated = -1.0;
+
+    if ((cornerSafeEdgeMask & canSaturateEdge) > 0) {
+        vFlags = half4(kEdgeSaturated);
+        return devPosition;
+    } else if (isHorizontalEdgeInsideSaturated || isVerticalEdgeInsideSaturated) {
+        vFlags = half4(kInside);
+    } else {
+        // Determine which corner which may affect the blur for the current cell.
+        half doTL = (rrectRadii[0].x > 0.0 && rrectRadii[0].y > 0.0 &&
+                     cellX0 < rect.x + rrectRadii[0].x + drawPad.x &&
+                     cellY0 < rect.y + rrectRadii[0].y + drawPad.y)
+                            ? kCornerActive : kCornerInactive;
+        half doTR = (rrectRadii[0].z > 0.0 && rrectRadii[0].w > 0.0 &&
+                     cellX1 > rect.z - rrectRadii[0].z - drawPad.x &&
+                     cellY0 < rect.y + rrectRadii[0].w + drawPad.y)
+                            ? kCornerActive : kCornerInactive;
+        half doBR = (rrectRadii[1].x > 0.0 && rrectRadii[1].y > 0.0 &&
+                     cellX1 > rect.z - rrectRadii[1].x - drawPad.x &&
+                     cellY1 > rect.w - rrectRadii[1].y - drawPad.y)
+                            ? kCornerActive : kCornerInactive;
+        half doBL = (rrectRadii[1].z > 0.0 && rrectRadii[1].w > 0.0 &&
+                     cellX0 < rect.x + rrectRadii[1].z + drawPad.x &&
+                     cellY1 > rect.w - rrectRadii[1].w - drawPad.y)
+                            ? kCornerActive : kCornerInactive;
+        vFlags = half4(doTL, doTR, doBR, doBL);
+    }
+
+    return devPosition;
 }

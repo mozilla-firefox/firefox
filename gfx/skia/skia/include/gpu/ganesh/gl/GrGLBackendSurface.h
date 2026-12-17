@@ -9,13 +9,13 @@
 #define GrGLBackendSurface_DEFINED
 
 #include "include/gpu/ganesh/gl/GrGLTypes.h"
-#include "include/private/base/SkAPI.h"
+#include "include/private/SkAPI.h"
 
 #include <string_view>
 
 class GrBackendFormat;
-class GrBackendTexture;
 class GrBackendRenderTarget;
+class GrBackendTexture;
 
 namespace skgpu { enum class Mipmapped : bool; }
 

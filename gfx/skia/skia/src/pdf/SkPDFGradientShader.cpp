@@ -5,17 +5,19 @@
  * found in the LICENSE file.
  */
 
+#include <array>
 #include "src/pdf/SkPDFGradientShader.h"
 
 #include "include/core/SkAlphaType.h"
 #include "include/core/SkPaint.h"
 #include "include/core/SkPathTypes.h"
+#include "include/core/SkShader.h"
 #include "include/core/SkSpan.h"
 #include "include/core/SkStream.h"
 #include "include/core/SkTileMode.h"
 #include "include/effects/SkGradient.h"
-#include "include/private/base/SkTemplates.h"
-#include "include/private/base/SkTo.h"
+#include "include/private/SkTemplates.h"
+#include "include/private/SkTo.h"
 #include "src/core/SkChecksum.h"
 #include "src/core/SkTHash.h"
 #include "src/pdf/SkPDFDocumentPriv.h"
@@ -93,7 +95,7 @@ static void interpolate_color_code(SkScalar range, NumComponents numComponents,
      */
 
     // Figure out how to scale each color component.
-    SkScalar multiplier[NumComponents::Max];
+    std::array<SkScalar, NumComponents::Max> multiplier;
     for (int i = 0; i < numComponents; i++) {
         multiplier[i] = (curColor[i] - prevColor[i]) / range;
     }
@@ -101,7 +103,7 @@ static void interpolate_color_code(SkScalar range, NumComponents numComponents,
     // Calculate when we no longer need to keep a copy of the input parameter t.
     // If the last component to use t is i, then dupInput[0..i - 1] = true
     // and dupInput[i .. components] = false.
-    bool dupInput[NumComponents::Max];
+    std::array<bool, NumComponents::Max> dupInput;
     dupInput[numComponents - 1] = false;
     for (int i = numComponents - 2; i >= 0; i--) {
         dupInput[i] = dupInput[i + 1] || multiplier[i + 1] != 0;
@@ -366,8 +368,9 @@ static std::unique_ptr<SkPDFDict> gradientStitchCode(const SkShaderBase::Gradien
 
     // normalize color stops
     int colorCount = info.fColorCount;
-    std::vector<SkColor4f> colors(info.fColors, info.fColors + colorCount);
-    std::vector<SkScalar> colorOffsets(info.fColorOffsets, info.fColorOffsets + colorCount);
+    std::vector<SkColor4f> colors(info.fColors.get(), info.fColors.get() + colorCount);
+    std::vector<SkScalar> colorOffsets(info.fColorOffsets.get(),
+                                       info.fColorOffsets.get() + colorCount);
 
     int i = 1;
     while (i < colorCount - 1) {
@@ -945,7 +948,7 @@ static std::unique_ptr<SkStreamAsset> create_pattern_fill_content(int gsIndex,
     return content.detachAsStream();
 }
 
-static bool gradient_has_alpha(const SkPDFGradientShader::Key& key) {
+static bool has_alpha(const SkPDFGradientShader::Key& key) {
     SkASSERT(key.fType != SkShaderBase::GradientType::kNone);
     for (int i = 0; i < key.fInfo.fColorCount; i++) {
         if (!key.fInfo.fColors[i].isOpaque()) {
@@ -955,13 +958,22 @@ static bool gradient_has_alpha(const SkPDFGradientShader::Key& key) {
     return false;
 }
 
+static bool has_alpha(const SkShader* shader, const SkPDFGradientShader::Key& key) {
+    SkASSERT(shader);
+    SkASSERT(key.fType != SkShaderBase::GradientType::kNone);
+    if (shader->isOpaque()) {
+        return false;
+    }
+    return has_alpha(key);
+}
+
 // warning: does not set fHash on new key.  (Both callers need to change fields.)
 static SkPDFGradientShader::Key clone_key(const SkPDFGradientShader::Key& k) {
     SkPDFGradientShader::Key clone = {
         k.fType,
-        k.fInfo,  // change pointers later.
         std::unique_ptr<SkColor4f[]>(new SkColor4f[k.fInfo.fColorCount]),
         std::unique_ptr<SkScalar[]>(new SkScalar[k.fInfo.fColorCount]),
+        k.fInfo,  // change pointers later.
         k.fCanvasTransform,
         k.fShaderTransform,
         k.fBBox, 0};
@@ -985,7 +997,7 @@ static SkPDFIndirectReference create_smask_graphic_state(SkPDFDocument* doc,
     luminosityState.fInfo.fPremulInterp = false;
     luminosityState.fHash = hash(luminosityState);
 
-    SkASSERT(!gradient_has_alpha(luminosityState));
+    SkASSERT(!has_alpha(luminosityState));
     SkPDFIndirectReference luminosityShader = find_pdf_shader(doc, std::move(luminosityState), false);
     std::unique_ptr<SkPDFDict> resources = get_gradient_resource_dict(luminosityShader,
                                                             SkPDFIndirectReference());
@@ -1013,7 +1025,7 @@ static SkPDFIndirectReference make_alpha_function_shader(SkPDFDocument* doc,
         }
         opaqueState.fHash = hash(opaqueState);
 
-        SkASSERT(!gradient_has_alpha(opaqueState));
+        SkASSERT(!has_alpha(opaqueState));
     }
     SkRect bbox = SkRect::Make(state.fBBox);
     SkPDFIndirectReference colorShader = find_pdf_shader(doc, std::move(opaqueState), false);
@@ -1039,9 +1051,9 @@ static SkPDFGradientShader::Key make_key(const SkShader* shader,
                                          const SkIRect& bbox) {
     SkPDFGradientShader::Key key = {
          SkShaderBase::GradientType::kNone,
+         nullptr,
+         nullptr,
          {0, nullptr, nullptr, {{0, 0}, {0, 0}}, {0, 0}, SkTileMode::kClamp, 0},
-         nullptr,
-         nullptr,
          canvasTransform,
          SkPDFUtils::GetShaderLocalMatrix(shader),
          bbox, 0};
@@ -1055,7 +1067,7 @@ static SkPDFGradientShader::Key make_key(const SkShader* shader,
     as_SB(shader)->asGradient(&key.fInfo);
     if (key.fInfo.fPremulInterp) {
         bool changedByPremul = false;
-        for (auto&& c : SkSpan(key.fInfo.fColors, key.fInfo.fColorCount)) {
+        for (auto&& c : SkSpan(key.fInfo.fColors.get(), key.fInfo.fColorCount)) {
             if (c.fA != 1.0f) {
                 changedByPremul = true;
             }
@@ -1091,9 +1103,12 @@ SkPDFIndirectReference SkPDFGradientShader::Make(SkPDFDocument* doc,
                                                  SkShader* shader,
                                                  const SkMatrix& canvasTransform,
                                                  const SkIRect& bbox) {
+    SkASSERT(doc);
     SkASSERT(shader);
-    SkASSERT(as_SB(shader)->asGradient() != SkShaderBase::GradientType::kNone);
     SkPDFGradientShader::Key key = make_key(shader, canvasTransform, bbox);
-    const bool makeAlphaShader = gradient_has_alpha(key);
+    const bool makeAlphaShader = has_alpha(shader, key);
+    if (doc->metadata().fRasterizeAlphaGradientsForPrinting && makeAlphaShader) {
+        return SkPDFIndirectReference();
+    }
     return find_pdf_shader(doc, std::move(key), makeAlphaShader);
 }

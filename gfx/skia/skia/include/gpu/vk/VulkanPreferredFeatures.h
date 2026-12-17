@@ -8,7 +8,7 @@
 #ifndef skgpu_VulkanPreferredFeatures_DEFINED
 #define skgpu_VulkanPreferredFeatures_DEFINED
 
-#include "include/private/base/SkAPI.h"
+#include "include/private/SkAPI.h"
 #include "include/private/gpu/vk/SkiaVulkan.h"
 
 #include <cstddef>
@@ -186,8 +186,17 @@ private:
     // Feature of VK_EXT_host_image_copy or Vulkan 1.4
     VkPhysicalDeviceHostImageCopyFeatures fHostImageCopy = {};
 
+    // Feature of VK_EXT_pipeline_protected_access or Vulkan 1.4
+    VkPhysicalDevicePipelineProtectedAccessFeatures fPipelineProtectedAccess = {};
+
     // Feature of VK_EXT_pipeline_creation_cache_control or Vulkan 1.3
     VkPhysicalDevicePipelineCreationCacheControlFeatures fPipelineCreationCacheControl = {};
+
+    // Feature of VK_EXT_subgroup_size_control or Vulkan 1.3
+    VkPhysicalDeviceSubgroupSizeControlFeatures fSubgroupSizeControl = {};
+
+    // Feature of VK_KHR_shader_maximal_reconvergence
+    VkPhysicalDeviceShaderMaximalReconvergenceFeaturesKHR fShaderMaximalReconvergence = {};
 
     // Feature of VK_EXT_frame_boundary
     VkPhysicalDeviceFrameBoundaryFeaturesEXT fFrameBoundary = {};

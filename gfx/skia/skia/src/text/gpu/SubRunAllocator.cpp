@@ -7,8 +7,8 @@
 
 #include "src/text/gpu/SubRunAllocator.h"
 
-#include "include/private/base/SkMath.h"
-#include "include/private/base/SkTFitsIn.h"
+#include "include/private/SkMath.h"
+#include "include/private/SkTFitsIn.h"
 
 #include <cstddef>
 #include <memory>
@@ -34,7 +34,8 @@ BagOfBytes::BagOfBytes(size_t firstHeapAllocation)
         : BagOfBytes(nullptr, 0, firstHeapAllocation) {}
 
 BagOfBytes::~BagOfBytes() {
-    Block* cursor = reinterpret_cast<Block*>(fEndByte);
+    Block* cursor = reinterpret_cast<Block*>(fEndByte.get());
+    fEndByte = nullptr;  // Points into the blocks deleted below.
     while (cursor != nullptr) {
         char* toDelete = cursor->fBlockStart;
         cursor = cursor->fPrevious;

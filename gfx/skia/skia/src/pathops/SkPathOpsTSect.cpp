@@ -7,10 +7,12 @@
 
 #include "src/pathops/SkPathOpsTSect.h"
 
-#include "include/private/base/SkFloatingPoint.h"
-#include "include/private/base/SkMacros.h"
-#include "include/private/base/SkTArray.h"
-#include "src/base/SkTSort.h"
+#include "include/private/SkFloatingPoint.h"
+#include "include/private/SkMacros.h"
+#include "include/private/SkOnlyStackAllocatable.h"
+#include "include/private/SkTArray.h"
+#include "src/core/SkTSort.h"
+#include "src/partition_alloc/raw_ptr.h"
 #include "src/pathops/SkIntersections.h"
 #include "src/pathops/SkPathOpsConic.h"
 #include "src/pathops/SkPathOpsCubic.h"
@@ -1726,8 +1728,8 @@ struct SkClosestRecord {
         fC2EndT = std::max(fC2EndT, mate.fC2EndT);
     }
 
-    const SkTSpan* fC1Span;
-    const SkTSpan* fC2Span;
+    raw_ptr<const SkTSpan> fC1Span;
+    raw_ptr<const SkTSpan> fC2Span;
     double fC1StartT;
     double fC1EndT;
     double fC2StartT;
@@ -1738,6 +1740,7 @@ struct SkClosestRecord {
 };
 
 struct SkClosestSect {
+    SK_ONLY_STACK_ALLOCATABLE;
     SkClosestSect()
         : fUsed(0) {
         fClosest.push_back().reset();

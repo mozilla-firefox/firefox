@@ -26,11 +26,10 @@
 #include "include/core/SkRefCnt.h"
 #include "include/core/SkScalar.h"
 #include "include/effects/SkImageFilters.h"
-#include "include/private/base/SkAlign.h"
-#include "include/private/base/SkAssert.h"
-#include "include/private/base/SkFloatingPoint.h"
-#include "include/private/base/SkTemplates.h"
-#include "src/base/SkTLazy.h"
+#include "include/private/SkAlign.h"
+#include "include/private/SkAssert.h"
+#include "include/private/SkFloatingPoint.h"
+#include "include/private/SkTemplates.h"
 #include "src/core/SkBlitter_A8.h"
 #include "src/core/SkBlurMask.h"
 #include "src/core/SkCachedData.h"
@@ -41,12 +40,15 @@
 #include "src/core/SkRasterClip.h"
 #include "src/core/SkReadBuffer.h"
 #include "src/core/SkResourceCache.h"
+#include "src/core/SkTLazy.h"
 #include "src/core/SkWriteBuffer.h"
 
 #include <algorithm>
 #include <cstdint>
 #include <cstring>
 #include <utility>
+
+static constexpr SkScalar kMaxBlurDeviceSigma = SkIntToScalar(128);
 
 SkBlurMaskFilterImpl::SkBlurMaskFilterImpl(SkScalar sigma, SkBlurStyle style, bool respectCTM)
     : fSigma(sigma)
@@ -108,16 +110,37 @@ std::pair<sk_sp<SkImageFilter>, bool> SkBlurMaskFilterImpl::asImageFilter(const 
     SkUNREACHABLE;
 }
 
-SkScalar SkBlurMaskFilterImpl::computeXformedSigma(const SkMatrix& ctm) const {
-    constexpr SkScalar kMaxBlurSigma = SkIntToScalar(128);
+SkScalar SkBlurMaskFilterImpl::computeXformedDeviceSigma(const SkMatrix& ctm) const {
+    // If we don't do the matrix transform, consider our local sigma as our device sigma for
+    // algorithms which rely on device sigma.
     SkScalar xformedSigma = this->ignoreXform() ? fSigma : ctm.mapRadius(fSigma);
-    return std::min(xformedSigma, kMaxBlurSigma);
+    return std::min(xformedSigma, kMaxBlurDeviceSigma);
+}
+
+SkV2 SkBlurMaskFilterImpl::computeXformedLocalSigma(const SkMatrix& ctm) const {
+    SkV2 localSigma;
+    SkSize scale;
+    if (ctm.decomposeScale(&scale, nullptr)) {
+        if (this->ignoreXform()) {
+            // In the ignoreXform case, fSigma would normally be interpreted as device-space sigma,
+            // so we clamp it and then transform it to a local-space sigma.
+            SkScalar clampedSigma = std::min(fSigma, kMaxBlurDeviceSigma);
+            localSigma.x = clampedSigma / scale.width();
+            localSigma.y = clampedSigma / scale.height();
+        } else {
+            // Clamp fSigma which is interpreted as our local-space sigma, then clamp it against
+            // the equivalent max local-space sigma.
+            localSigma.x = std::min(fSigma, kMaxBlurDeviceSigma / scale.width());
+            localSigma.y = std::min(fSigma, kMaxBlurDeviceSigma / scale.height());
+        }
+    }
+    return localSigma;
 }
 
 bool SkBlurMaskFilterImpl::filterMask(SkMaskBuilder* dst, const SkMask& src,
                                       const SkMatrix& matrix,
                                       SkIPoint* margin) const {
-    SkScalar sigma = this->computeXformedSigma(matrix);
+    SkScalar sigma = this->computeXformedDeviceSigma(matrix);
     return SkBlurMask::BoxBlur(dst, src, sigma, fBlurStyle, margin);
 }
 
@@ -125,7 +148,7 @@ bool SkBlurMaskFilterImpl::filterRectMask(SkMaskBuilder* dst, const SkRect& r,
                                           const SkMatrix& matrix,
                                           SkIPoint* margin,
                                           SkMaskBuilder::CreateMode createMode) const {
-    SkScalar sigma = computeXformedSigma(matrix);
+    SkScalar sigma = computeXformedDeviceSigma(matrix);
 
     return SkBlurMask::BlurRect(sigma, dst, r, fBlurStyle, margin, createMode);
 }
@@ -203,14 +226,10 @@ static bool rect_exceeds(const SkRect& r, SkScalar v) {
            r.width() > v || r.height() > v;
 }
 
-static SkCachedData* copy_mask_to_cacheddata(SkMaskBuilder* mask, SkResourceCache* cache) {
+static sk_sp<SkCachedData> copy_mask_to_cacheddata(SkMaskBuilder* mask, SkResourceCache* cache) {
     const size_t size = mask->computeTotalImageSize();
-    SkCachedData* data;
-    if (cache) {
-        data = cache->newCachedData(size);
-    } else {
-        data = SkResourceCache::NewCachedData(size);
-    }
+    sk_sp<SkCachedData> data =
+            cache ? cache->newCachedData(size) : SkResourceCache::NewCachedData(size);
     if (data) {
         memcpy(data->writable_data(), mask->fImage, size);
         SkMaskBuilder::FreeImage(mask->image());
@@ -219,40 +238,40 @@ static SkCachedData* copy_mask_to_cacheddata(SkMaskBuilder* mask, SkResourceCach
     return data;
 }
 
-static SkCachedData* find_cached_rrect(SkTLazy<SkMask>* mask,
-                                       SkScalar sigma,
-                                       SkBlurStyle style,
-                                       const SkRRect& rrect,
-                                       SkResourceCache* cache) {
-    return SkMaskCache::FindAndRef(sigma, style, rrect, mask, cache);
+static sk_sp<SkCachedData> find_cached_rrect(SkTLazy<SkMask>* mask,
+                                             SkScalar sigma,
+                                             SkBlurStyle style,
+                                             const SkRRect& rrect,
+                                             SkResourceCache* cache) {
+    return SkMaskCache::Find(sigma, style, rrect, mask, cache);
 }
 
-static SkCachedData* add_cached_rrect(SkMaskBuilder* mask,
-                                      SkScalar sigma,
-                                      SkBlurStyle style,
-                                      const SkRRect& rrect,
-                                      SkResourceCache* cache) {
-    SkCachedData* cached = copy_mask_to_cacheddata(mask, cache);
+static sk_sp<SkCachedData> add_cached_rrect(SkMaskBuilder* mask,
+                                            SkScalar sigma,
+                                            SkBlurStyle style,
+                                            const SkRRect& rrect,
+                                            SkResourceCache* cache) {
+    sk_sp<SkCachedData> cached = copy_mask_to_cacheddata(mask, cache);
     if (cached) {
         SkMaskCache::Add(sigma, style, rrect, *mask, cached, cache);
     }
     return cached;
 }
 
-static SkCachedData* find_cached_rects(SkTLazy<SkMask>* mask,
-                                       SkScalar sigma,
-                                       SkBlurStyle style,
-                                       SkSpan<const SkRect> rects,
-                                       SkResourceCache* cache) {
-    return SkMaskCache::FindAndRef(sigma, style, rects, mask, cache);
+static sk_sp<SkCachedData> find_cached_rects(SkTLazy<SkMask>* mask,
+                                             SkScalar sigma,
+                                             SkBlurStyle style,
+                                             SkSpan<const SkRect> rects,
+                                             SkResourceCache* cache) {
+    return SkMaskCache::Find(sigma, style, rects, mask, cache);
 }
 
-static SkCachedData* add_cached_rects(SkMaskBuilder* mask,
-                                      SkScalar sigma,
-                                      SkBlurStyle style,
-                                      SkSpan<const SkRect> rects,
-                                      SkResourceCache* cache) {
-    SkCachedData* cached = copy_mask_to_cacheddata(mask, cache);
+static sk_sp<SkCachedData> add_cached_rects(SkMaskBuilder* mask,
+                                            SkScalar sigma,
+                                            SkBlurStyle style,
+                                            SkSpan<const SkRect> rects,
+                                            SkResourceCache* cache) {
+    sk_sp<SkCachedData> cached = copy_mask_to_cacheddata(mask, cache);
     if (cached) {
         SkMaskCache::Add(sigma, style, rects, *mask, cached, cache);
     }
@@ -378,10 +397,10 @@ std::optional<SkMaskFilterBase::NinePatch> SkBlurMaskFilterImpl::filterRRectToNi
     SkRRect smallRR;
     smallRR.setRectRadii(smallR, rrect.radii().data());
 
-    const float sigma = this->computeXformedSigma(matrix);
+    const float sigma = this->computeXformedDeviceSigma(matrix);
     // If we've already blurred this small rrect, pull it out of the cache and we are done
     SkTLazy<SkMask> cachedMask;
-    SkCachedData* cached = find_cached_rrect(&cachedMask, sigma, fBlurStyle, smallRR, cache);
+    sk_sp<SkCachedData> cached = find_cached_rrect(&cachedMask, sigma, fBlurStyle, smallRR, cache);
     if (!cached) {
         // Blit the small rrect into a buffer (9x7)
         // 4BFFFFFB4
@@ -432,7 +451,7 @@ std::optional<SkMaskFilterBase::NinePatch> SkBlurMaskFilterImpl::filterRRectToNi
             SkMask{cachedMask->fImage, bounds, cachedMask->fRowBytes, cachedMask->fFormat},
             dstM.fBounds,
             center,
-            cached);  // transfer ownership to patch
+            std::move(cached));
 }
 
 SkMaskFilterBase::FilterReturn SkBlurMaskFilterImpl::filterRectsToNine(
@@ -532,10 +551,11 @@ SkMaskFilterBase::FilterReturn SkBlurMaskFilterImpl::filterRectsToNine(
         SkASSERT(!smallR[1].isEmpty());
     }
 
-    const SkScalar sigma = this->computeXformedSigma(matrix);
+    const SkScalar sigma = this->computeXformedDeviceSigma(matrix);
     SkTLazy<SkMask> cachedMask;
     SkSpan<const SkRect> smallRects = SkSpan(smallR, rectCount);
-    SkCachedData* cached = find_cached_rects(&cachedMask, sigma, fBlurStyle, smallRects, cache);
+    sk_sp<SkCachedData> cached =
+            find_cached_rects(&cachedMask, sigma, fBlurStyle, smallRects, cache);
     if (!cached) {
         SkMaskBuilder filterM;
         if (rectCount == 2) {
@@ -562,7 +582,7 @@ SkMaskFilterBase::FilterReturn SkBlurMaskFilterImpl::filterRectsToNine(
     patch->emplace(SkMask{cachedMask->fImage, bounds, cachedMask->fRowBytes, cachedMask->fFormat},
                    dstM.fBounds,
                    center,
-                   cached);  // transfer ownership to patch
+                   std::move(cached));
     return FilterReturn::kTrue;
 }
 

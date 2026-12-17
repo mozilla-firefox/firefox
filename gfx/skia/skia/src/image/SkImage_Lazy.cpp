@@ -8,7 +8,6 @@
 #include "src/image/SkImage_Lazy.h"
 
 #include "include/core/SkBitmap.h"
-#include "include/core/SkCPURecorder.h"
 #include "include/core/SkColorSpace.h"
 #include "include/core/SkData.h"
 #include "include/core/SkImageGenerator.h"
@@ -17,11 +16,13 @@
 #include "include/core/SkSize.h"
 #include "include/core/SkSurface.h"  // IWYU pragma: keep
 #include "include/core/SkYUVAInfo.h"
+#include "include/private/SkOnlyStackAllocatable.h"
 #include "src/core/SkBitmapCache.h"
 #include "src/core/SkCachedData.h"
 #include "src/core/SkNextID.h"
 #include "src/core/SkResourceCache.h"
 #include "src/core/SkYUVPlanesCache.h"
+#include "src/cpu/Recorder.h"
 
 #include <utility>
 
@@ -81,6 +82,8 @@ SkImage_Lazy::Validator::Validator(sk_sp<SharedGenerator> gen, const SkColorType
 // Helper for exclusive access to a shared generator.
 class SkImage_Lazy::ScopedGenerator {
 public:
+    SK_ONLY_STACK_ALLOCATABLE;
+
     ScopedGenerator(const sk_sp<SharedGenerator>& gen)
       : fSharedGenerator(gen)
       , fAutoAcquire(gen->fMutex) {}
@@ -103,7 +106,7 @@ private:
 ///////////////////////////////////////////////////////////////////////////////
 
 SkImage_Lazy::SkImage_Lazy(Validator* validator)
-    : SkImage_Base(validator->fInfo, validator->fUniqueID)
+    : SkImage_Base(validator->fInfo, validator->fUniqueID, /*backingStorage=*/nullptr)
     , fSharedGenerator(std::move(validator->fSharedGenerator))
 {
     SkASSERT(fSharedGenerator);
@@ -206,7 +209,6 @@ sk_sp<SkImage> SkImage_Lazy::onMakeSubset(SkRecorder*,
 
 sk_sp<SkSurface> SkImage_Lazy::onMakeSurface(SkRecorder* recorder, const SkImageInfo& info) const {
     if (!recorder) {
-        // TODO(kjlubick) remove this after old SkImage::makeScaled(image info, sampling) API gone
         recorder = skcpu::Recorder::TODO();
     }
     const SkSurfaceProps* props = nullptr;
@@ -268,7 +270,7 @@ sk_sp<SkCachedData> SkImage_Lazy::getPlanes(
         yuvaPixmapInfo.yuvaInfo().dimensions() != this->dimensions()) {
         return nullptr;
     }
-    data.reset(SkResourceCache::NewCachedData(yuvaPixmapInfo.computeTotalBytes()));
+    data = SkResourceCache::NewCachedData(yuvaPixmapInfo.computeTotalBytes());
     SkYUVAPixmaps tempPixmaps = SkYUVAPixmaps::FromExternalMemory(yuvaPixmapInfo,
                                                                   data->writable_data());
     SkASSERT(tempPixmaps.isValid());

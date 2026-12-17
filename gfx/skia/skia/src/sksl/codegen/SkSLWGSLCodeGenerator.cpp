@@ -9,12 +9,15 @@
 
 #include "include/core/SkSpan.h"
 #include "include/core/SkTypes.h"
-#include "include/private/base/SkTArray.h"
-#include "include/private/base/SkTo.h"
-#include "src/base/SkEnumBitMask.h"
-#include "src/base/SkStringView.h"
+#include "include/private/SkEnumBitMask.h"
+#include "include/private/SkOnlyStackAllocatable.h"
+#include "include/private/SkTArray.h"
+#include "include/private/SkTo.h"
+#include "src/core/SkStringView.h"
 #include "src/core/SkTHash.h"
 #include "src/core/SkTraceEvent.h"
+#include "src/partition_alloc/raw_ptr.h"
+#include "src/partition_alloc/raw_ref.h"
 #include "src/sksl/SkSLAnalysis.h"
 #include "src/sksl/SkSLBuiltinTypes.h"
 #include "src/sksl/SkSLCompiler.h"
@@ -82,6 +85,7 @@
 #include "src/sksl/transform/SkSLTransform.h"
 
 #include <algorithm>
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <initializer_list>
@@ -137,6 +141,11 @@ public:
         kGlobalInvocationId,    // input
         kWorkgroupId,           // input
         kNumWorkgroups,         // input
+
+        // Compute stage, requires `enable subgroups;`:
+        kSubgroupSize,          // input
+        kSubgroupId,            // input
+        kSubgroupInvocationId,  // input
     };
 
     // Variable declarations can be terminated by:
@@ -426,7 +435,7 @@ private:
     // of matrices combine both wrappers. These wrapper structs are unpacked into natively-typed
     // globals at the shader entrypoint.
     struct FieldPolyfillInfo {
-        const InterfaceBlock* fInterfaceBlock;
+        raw_ptr<const InterfaceBlock> fInterfaceBlock;
         std::string fReplacementName;
         bool fIsArray = false;
         bool fIsMatrix = false;
@@ -901,6 +910,12 @@ std::string_view wgsl_builtin_name(WGSLCodeGenerator::Builtin builtin) {
             return "@builtin(workgroup_id)";
         case Builtin::kNumWorkgroups:
             return "@builtin(num_workgroups)";
+        case Builtin::kSubgroupSize:
+            return "@builtin(subgroup_size)";
+        case Builtin::kSubgroupId:
+            return "@builtin(subgroup_id)";
+        case Builtin::kSubgroupInvocationId:
+            return "@builtin(subgroup_invocation_id)";
         default:
             break;
     }
@@ -942,6 +957,10 @@ std::string_view wgsl_builtin_type(WGSLCodeGenerator::Builtin builtin, const Con
             return "vec3<u32>";
         case Builtin::kNumWorkgroups:
             return "vec3<u32>";
+        case Builtin::kSubgroupSize:
+        case Builtin::kSubgroupId:
+        case Builtin::kSubgroupInvocationId:
+            return "u32";
         default:
             break;
     }
@@ -1002,6 +1021,12 @@ std::optional<WGSLCodeGenerator::Builtin> builtin_from_sksl_name(int builtin) {
             return Builtin::kGlobalInvocationId;
         case SK_LOCALINVOCATIONINDEX_BUILTIN:
             return Builtin::kLocalInvocationIndex;
+        case SK_SUBGROUPSIZE_BUILTIN:
+            return Builtin::kSubgroupSize;
+        case SK_SUBGROUPID_BUILTIN:
+            return Builtin::kSubgroupId;
+        case SK_SUBGROUPINVOCATIONID_BUILTIN:
+            return Builtin::kSubgroupInvocationId;
         default:
             break;
     }
@@ -1254,12 +1279,12 @@ public:
         // By convention, we always put the new value first and the original values second; it might
         // be possible to find better arrangements which simplify the assignment overall, but we
         // don't attempt this.
-        int fullSlotCount = fType.slotCount();
+        int fullSlotCount = fType->slotCount();
         SkASSERT(fullSlotCount <= 4);
 
         // First, see which components are used.
         // The assignment swizzle must not reuse components.
-        bool used[4] = {};
+        std::array<bool, 4> used = {};
         for (int8_t component : fComponents) {
             SkASSERT(!used[component]);
             used[component] = true;
@@ -1322,7 +1347,7 @@ public:
             result += ")";
         } else if (fReintegrateNewValueFirst) {
             // `vec4<f32>((new_value), `
-            result += to_wgsl_type(fContext, fType);
+            result += to_wgsl_type(*fContext, *fType);
             result += "((";
             result += value;
             result += "), ";
@@ -1334,7 +1359,7 @@ public:
             result += ')';
         } else {
             // `vec4<f32>(variable.yz`
-            result += to_wgsl_type(fContext, fType);
+            result += to_wgsl_type(*fContext, *fType);
             result += '(';
             result += fName;
             result += '.';
@@ -1356,9 +1381,9 @@ public:
     }
 
 private:
-    const Context& fContext;
+    const raw_ref<const Context> fContext;
     std::string fName;
-    const Type& fType;
+    const raw_ref<const Type> fType;
     ComponentArray fComponents;
     ComponentArray fUntouchedComponents;
     ComponentArray fReintegrationSwizzle;
@@ -1367,6 +1392,8 @@ private:
 
 class WGSLCodeGenerator::AutoConstEvalWorkaround {
 public:
+    SK_ONLY_STACK_ALLOCATABLE;
+
     AutoConstEvalWorkaround(WGSLCodeGenerator* generator, const Expression& parent)
             : fGenerator(generator)
             , fOriginalValue(generator->fNeedsConstEvalWorkaround) {
@@ -1433,7 +1460,7 @@ bool WGSLCodeGenerator::generateCode() {
         // Emit the program body.
         AutoOutputStream outputToBody(this, &body, &fIndentation);
         const FunctionDefinition* mainFunc = nullptr;
-        for (const ProgramElement* e : fProgram.elements()) {
+        for (const ProgramElement* e : fProgram->elements()) {
             this->writeProgramElement(*e);
 
             if (e->is<FunctionDefinition>()) {
@@ -1482,8 +1509,10 @@ void WGSLCodeGenerator::writeUniformPolyfills() {
               });
 
     THashSet<const Type*> writtenArrayElementPolyfill;
-    bool writtenUniformMatrixPolyfill[2][5][5] = {};  // {h,f} x m[column][row] for each matrix type
-    bool writtenUniformRowPolyfill[2][5] = {};        // {h,f} x for each matrix row-size
+    // {h,f} x m[column][row] for each matrix type
+    std::array<std::array<std::array<bool, 5>, 5>, 2> writtenUniformMatrixPolyfill = {};
+    // {h,f} x for each matrix row-size
+    std::array<std::array<bool, 5>, 2> writtenUniformRowPolyfill = {};
     bool anyFieldAccessed = false;
     for (const FieldPolyfillMap::Pair* pair : orderedFields) {
         const auto& [field, info] = *pair;
@@ -1675,9 +1704,9 @@ void WGSLCodeGenerator::writeUniformPolyfills() {
 
 
 void WGSLCodeGenerator::preprocessProgram() {
-    fRequirements = resolve_program_requirements(&fProgram);
-    collect_pipeline_io_vars(&fProgram, &fPipelineInputs, ModifierFlag::kIn);
-    collect_pipeline_io_vars(&fProgram, &fPipelineOutputs, ModifierFlag::kOut);
+    fRequirements = resolve_program_requirements(&fProgram.get());
+    collect_pipeline_io_vars(&fProgram.get(), &fPipelineInputs, ModifierFlag::kIn);
+    collect_pipeline_io_vars(&fProgram.get(), &fPipelineOutputs, ModifierFlag::kOut);
 }
 
 void WGSLCodeGenerator::write(std::string_view s) {
@@ -1774,7 +1803,7 @@ void WGSLCodeGenerator::writeUserDefinedIODecl(const Layout& layout,
     this->write("@location(" + std::to_string(layout.fLocation) + ") ");
 
     // @blend_src is only allowed when doing dual-source blending, and only on color attachment 0.
-    if (layout.fLocation == 0 && layout.fIndex >= 0 && fProgram.fInterface.fOutputSecondaryColor) {
+    if (layout.fLocation == 0 && layout.fIndex >= 0 && fProgram->fInterface.fOutputSecondaryColor) {
         this->write("@blend_src(" + std::to_string(layout.fIndex) + ") ");
     }
 
@@ -1830,7 +1859,7 @@ void WGSLCodeGenerator::writeFunction(const FunctionDefinition& f) {
             continue;
         }
 
-        const ProgramUsage::VariableCounts counts = fProgram.fUsage->get(param);
+        const ProgramUsage::VariableCounts counts = fProgram->fUsage->get(param);
         if ((param.modifierFlags() & ModifierFlag::kOut) || counts.fWrite == 0) {
             // Variables which are never written-to don't need dedicated storage.
             // Out-parameters are passed as pointers; the pointer itself is never modified, so
@@ -1943,7 +1972,7 @@ void WGSLCodeGenerator::writeFunctionDeclaration(const FunctionDeclaration& decl
 
 void WGSLCodeGenerator::writeEntryPoint(const FunctionDefinition& main) {
     SkASSERT(main.declaration().isMain());
-    const ProgramKind programKind = fProgram.fConfig->fKind;
+    const ProgramKind programKind = fProgram->fConfig->fKind;
 
     bool initPolyfill = false;
     for (const auto& [field, info] : fFieldPolyfillMap) {
@@ -2579,7 +2608,7 @@ void WGSLCodeGenerator::writeVarDeclaration(const VarDeclaration& varDecl) {
                             : std::string();
 
     if (varDecl.var()->modifierFlags().isConst() ||
-        (fProgram.fUsage->get(*varDecl.var()).fWrite == 1 && varDecl.value())) {
+        (fProgram->fUsage->get(*varDecl.var()).fWrite == 1 && varDecl.value())) {
         // Use `const` at global scope, or if the value is a compile-time constant.
         SkASSERTF(varDecl.value(), "an immutable variable must specify a value");
         const bool useConst =
@@ -2712,7 +2741,7 @@ std::string WGSLCodeGenerator::assembleExpression(const Expression& e,
             return this->assemblePostfixExpression(e.as<PostfixExpression>(), parentPrecedence);
 
         case Expression::Kind::kSetting:
-            return this->assembleExpression(*e.as<Setting>().toLiteral(fCaps), parentPrecedence);
+            return this->assembleExpression(*e.as<Setting>().toLiteral(*fCaps), parentPrecedence);
 
         case Expression::Kind::kSwizzle:
             return this->assembleSwizzle(e.as<Swizzle>());
@@ -3240,7 +3269,32 @@ std::string WGSLCodeGenerator::assembleIntrinsicCall(const FunctionCall& call,
     // in appendExpression()'s AutoConstEvalWorkaround before this was reached.
 
     const ExpressionArray& arguments = call.arguments();
+    if (IsSubgroupIntrinsic(kind) && !fCaps->fSubgroupSupport) {
+        fContext.fErrors->error(call.fPosition,
+                                "'" + std::string(call.function().name()) + "' not supported");
+        return {};
+    }
     switch (kind) {
+        // The other subgroup intrinsics have the same names in WGSL and use the default case.
+        case k_subgroupBroadcast_IntrinsicKind: {
+            // WGSL requires a const-expression id. The frontend guarantees a constant, so emit it
+            // as a literal; a reference to an SkSL `const` variable might not be a WGSL `const`.
+            SKSL_INT id;
+            SkAssertResult(ConstantFolder::GetConstantInt(*arguments[1], &id));
+            return "subgroupBroadcast(" +
+                   this->assembleExpression(*arguments[0], Precedence::kSequence) + ", " +
+                   std::to_string(id) + "u)";
+        }
+        case k_workgroupUniformLoad_IntrinsicKind: {
+            // WGSL 17.11.4: workgroupUniformLoad(p : ptr<workgroup, T>) -> T
+            // The argument must be a pointer-addressable reference expression (variable reference,
+            // struct field, or array element) rooted in a variable declared in the 'workgroup'
+            // address space. Vector components (swizzles or indexed vector elements) and rvalues
+            // are not addressable.
+            std::string argument = this->assembleExpression(*arguments[0], Precedence::kSequence);
+            return "workgroupUniformLoad(&" + argument + ")";
+        }
+
         case k_atan_IntrinsicKind: {
             const char* name = (arguments.size() == 1) ? "atan" : "atan2";
             return this->assembleSimpleIntrinsic(name, call);
@@ -3450,7 +3504,7 @@ std::string WGSLCodeGenerator::assembleIntrinsicCall(const FunctionCall& call,
             bool callIncludesBias = (arguments.size() == 3);
             std::string expr;
             const char* close;
-            if (fProgram.fConfig->fSettings.fSharpenTextures || callIncludesBias) {
+            if (fProgram->fConfig->fSettings.fSharpenTextures || callIncludesBias) {
                 // We need to supply a bias argument; this is a separate intrinsic in WGSL.
                 std::tie(expr, close) = this->assemblePartialSampleCall("textureSampleBias",
                                                                         call.type(),
@@ -3461,7 +3515,7 @@ std::string WGSLCodeGenerator::assembleIntrinsicCall(const FunctionCall& call,
                     expr += this->assembleExpression(*arguments[2], Precedence::kAdditive) +
                             " + ";
                 }
-                expr += skstd::to_string(fProgram.fConfig->fSettings.fSharpenTextures
+                expr += skstd::to_string(fProgram->fConfig->fSettings.fSharpenTextures
                                                  ? kSharpenTexturesBias
                                                  : 0.0f);
             } else {
@@ -3567,6 +3621,8 @@ std::string WGSLCodeGenerator::assembleIntrinsicCall(const FunctionCall& call,
         case k_asin_IntrinsicKind:
         case k_atomicAdd_IntrinsicKind:
         case k_atomicLoad_IntrinsicKind:
+        case k_atomicMax_IntrinsicKind:
+        case k_atomicMin_IntrinsicKind:
         case k_atomicStore_IntrinsicKind:
         case k_ceil_IntrinsicKind:
         case k_cos_IntrinsicKind:
@@ -3784,16 +3840,21 @@ std::string WGSLCodeGenerator::assembleFunctionCall(const FunctionCall& call,
     for (int index = 0; index < args.size(); ++index) {
         if (params[index]->modifierFlags() & ModifierFlag::kOut) {
             std::unique_ptr<LValue> lvalue = this->makeLValue(*args[index]);
-            if (params[index]->modifierFlags() & ModifierFlag::kIn) {
-                // Load the lvalue's contents into the substitute argument.
-                substituteArgument.push_back(this->writeScratchVar(args[index]->type(),
-                                                                   lvalue->load()));
+            if (lvalue) {
+                if (params[index]->modifierFlags() & ModifierFlag::kIn) {
+                    // Load the lvalue's contents into the substitute argument.
+                    substituteArgument.push_back(this->writeScratchVar(args[index]->type(),
+                                                                       lvalue->load()));
+                } else {
+                    // Create a substitute argument, but leave it uninitialized.
+                    substituteArgument.push_back(this->writeScratchVar(args[index]->type()));
+                }
+                writeback.push_back(std::move(lvalue));
+                needsWriteback = true;
             } else {
-                // Create a substitute argument, but leave it uninitialized.
-                substituteArgument.push_back(this->writeScratchVar(args[index]->type()));
+                substituteArgument.push_back(std::string());
+                writeback.push_back(nullptr);
             }
-            writeback.push_back(std::move(lvalue));
-            needsWriteback = true;
         } else {
             substituteArgument.push_back(std::string());
             writeback.push_back(nullptr);
@@ -4135,7 +4196,6 @@ std::string WGSLCodeGenerator::variableReferenceNameForLValue(const VariableRefe
         for (const Field& f : globalStruct.fields()) {
             if (f.fName == v.name()) {
                 polyfillInfo = fFieldPolyfillMap.find(&f);
-                SkASSERT(polyfillInfo);
                 break;
             }
         }
@@ -4157,6 +4217,11 @@ std::string WGSLCodeGenerator::variableReferenceNameForLValue(const VariableRefe
 std::string WGSLCodeGenerator::assembleVariableReference(const VariableReference& r) {
     // TODO(b/294274678): Correctly handle RTFlip for built-ins.
     const Variable& v = *r.variable();
+
+    if (IsSubgroupBuiltin(v.layout().fBuiltin) && !fCaps->fSubgroupSupport) {
+        fContext.fErrors->error(r.position(), "'" + std::string(v.name()) + "' not supported");
+        return {};
+    }
 
     // Insert a conversion expression if this is a built-in variable whose type differs from the
     // SkSL.
@@ -4654,11 +4719,22 @@ void WGSLCodeGenerator::writeEnables() {
     if (fRequirements.fPixelLocalExtension) {
         this->writeLine("enable chromium_experimental_pixel_local;");
     }
-    if (fProgram.fInterface.fUseLastFragColor) {
+    if (fProgram->fInterface.fUseLastFragColor) {
         this->writeLine("enable chromium_experimental_framebuffer_fetch;");
     }
-    if (fProgram.fInterface.fOutputSecondaryColor) {
+    if (fProgram->fInterface.fOutputSecondaryColor) {
         this->writeLine("enable dual_source_blending;");
+    }
+    if (fProgram->fInterface.fUseSubgroups) {
+        // `subgroup_id` additionally needs the `subgroup_id` language feature. Language features
+        // need no directive; DawnCaps only reports subgroup support when it is available.
+        this->writeLine("enable subgroups;");
+        if (fCaps->fSubgroupMaximalReconvergence) {
+            // WGSL rejects subgroup operations in non-uniform control flow by default. When
+            // maximal reconvergence is supported, disable that diagnostic so shaders can rely on
+            // it.
+            this->writeLine("diagnostic(off, subgroup_uniformity);");
+        }
     }
 }
 
@@ -4673,7 +4749,7 @@ void WGSLCodeGenerator::writeStageInputStruct() {
         return;
     }
 
-    std::string_view structNamePrefix = pipeline_struct_prefix(fProgram.fConfig->fKind);
+    std::string_view structNamePrefix = pipeline_struct_prefix(fProgram->fConfig->fKind);
     SkASSERT(!structNamePrefix.empty());
 
     this->write("struct ");
@@ -4701,7 +4777,7 @@ bool WGSLCodeGenerator::needsStageOutputStruct() const {
     // It is illegal to declare a struct with no members. However, vertex programs will _always_
     // have an output stage in WGSL, because the spec requires them to emit `@builtin(position)`.
     // So we always synthesize a reference to `sk_Position` even if the program doesn't need it.
-    return !fPipelineOutputs.empty() || ProgramConfig::IsVertex(fProgram.fConfig->fKind);
+    return !fPipelineOutputs.empty() || ProgramConfig::IsVertex(fProgram->fConfig->fKind);
 }
 
 void WGSLCodeGenerator::writeStageOutputStruct() {
@@ -4709,7 +4785,7 @@ void WGSLCodeGenerator::writeStageOutputStruct() {
         return;
     }
 
-    std::string_view structNamePrefix = pipeline_struct_prefix(fProgram.fConfig->fKind);
+    std::string_view structNamePrefix = pipeline_struct_prefix(fProgram->fConfig->fKind);
     SkASSERT(!structNamePrefix.empty());
 
     this->write("struct ");
@@ -4740,7 +4816,7 @@ void WGSLCodeGenerator::writeStageOutputStruct() {
     }
 
     // A vertex program must include the `position` builtin in its entrypoint's return type.
-    const bool positionBuiltinRequired = ProgramConfig::IsVertex(fProgram.fConfig->fKind);
+    const bool positionBuiltinRequired = ProgramConfig::IsVertex(fProgram->fConfig->fKind);
     if (positionBuiltinRequired && !declaredPositionBuiltin) {
         this->writeLine("@builtin(position) sk_Position: vec4<f32>,");
     }
@@ -4754,7 +4830,7 @@ void WGSLCodeGenerator::writeStageOutputStruct() {
     // There isn't anything we can do to emulate this correctly at this stage so we synthesize a
     // placeholder global variable that has no effect. Programs should not rely on sk_PointSize when
     // using the Dawn backend.
-    if (ProgramConfig::IsVertex(fProgram.fConfig->fKind) && requiresPointSizeBuiltin) {
+    if (ProgramConfig::IsVertex(fProgram->fConfig->fKind) && requiresPointSizeBuiltin) {
         this->writeLine("/* unsupported */ var<private> sk_PointSize: f32;");
     }
 }
@@ -4808,7 +4884,7 @@ void WGSLCodeGenerator::prepareUniformPolyfillsForInterfaceBlock(
 }
 
 void WGSLCodeGenerator::writeUniformsAndBuffers() {
-    for (const ProgramElement* e : fProgram.elements()) {
+    for (const ProgramElement* e : fProgram->elements()) {
         // Iterate through the interface blocks.
         if (!e->is<InterfaceBlock>()) {
             continue;
@@ -4890,7 +4966,7 @@ void WGSLCodeGenerator::writeInterfaceBlock(const InterfaceBlock& ib) {
 void WGSLCodeGenerator::writeNonBlockUniformsForTests() {
     TArray<Field> globalVarFields;
     Position globalVarPos;
-    for (const ProgramElement* e : fProgram.elements()) {
+    for (const ProgramElement* e : fProgram->elements()) {
         if (e->is<GlobalVarDeclaration>()) {
             const GlobalVarDeclaration& decls = e->as<GlobalVarDeclaration>();
             const Variable& var = *decls.varDeclaration().var();
@@ -4906,8 +4982,9 @@ void WGSLCodeGenerator::writeNonBlockUniformsForTests() {
     }
 
     if (!globalVarFields.empty()) {
-        Layout layout{LayoutFlag::kNone, 0, 0, fProgram.fConfig->fSettings.fDefaultUniformBinding, 0,
-                fProgram.fConfig->fSettings.fDefaultUniformSet, 0, 0};
+        Layout layout{LayoutFlag::kNone, 0, 0,
+                      fProgram->fConfig->fSettings.fDefaultUniformBinding, 0,
+                      fProgram->fConfig->fSettings.fDefaultUniformSet, 0, 0};
         Modifiers modifiers{globalVarPos, layout, ModifierFlag::kUniform};
 
         // Interface blocks (for SkSL) are normally only allowed in fragment, vertex, or compute
@@ -4950,7 +5027,7 @@ bool WGSLCodeGenerator::writeFunctionDependencyParams(const FunctionDeclaration&
         return false;
     }
 
-    std::string_view structNamePrefix = pipeline_struct_prefix(fProgram.fConfig->fKind);
+    std::string_view structNamePrefix = pipeline_struct_prefix(fProgram->fConfig->fKind);
     if (structNamePrefix.empty()) {
         return false;
     }
@@ -4988,7 +5065,7 @@ bool ToWGSL(Program& program,
         if (result) {
             std::string_view wgslBytes = wgsl.str();
             std::string warnings;
-            result = validateWGSL(*program.fContext->fErrors, wgslBytes, &warnings);
+            result = validateWGSL(*program.fContext->fErrors, *caps, wgslBytes, &warnings);
             if (!warnings.empty()) {
                 out.writeText("/* Tint reported warnings. */\n\n");
             }

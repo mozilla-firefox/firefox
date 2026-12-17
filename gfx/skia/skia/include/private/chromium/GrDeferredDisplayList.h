@@ -11,13 +11,13 @@
 #include "include/core/SkRefCnt.h"
 #include "include/core/SkTypes.h"
 #include "include/gpu/ganesh/GrRecordingContext.h"
-#include "include/private/base/SkTArray.h"
+#include "include/private/SkTArray.h"
 #include "include/private/chromium/GrSurfaceCharacterization.h"
 
+class GrDeferredDisplayListPriv;
 class GrDirectContext;
 class GrRenderTargetProxy;
 class GrRenderTask;
-class GrDeferredDisplayListPriv;
 class SkSurface;
 
 /*

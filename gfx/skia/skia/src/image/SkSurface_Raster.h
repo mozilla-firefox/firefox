@@ -15,6 +15,7 @@
 #include "include/core/SkScalar.h"
 #include "include/core/SkSurface.h"
 #include "src/image/SkSurface_Base.h"
+#include "src/partition_alloc/raw_ptr.h"
 
 #include <cstring>
 
@@ -28,7 +29,9 @@ class SkRecorder;
 class SkSurfaceProps;
 struct SkIRect;
 
-namespace skcpu { class RecorderImpl; }
+namespace skcpu {
+class Recorder;
+}
 
 class SkSurface_Raster : public SkSurface_Base {
 public:
@@ -37,14 +40,14 @@ public:
                      const SkSurfaceProps*);
     SkSurface_Raster(const SkImageInfo& info, sk_sp<SkPixelRef>, const SkSurfaceProps*);
 
-    SkSurface_Raster(skcpu::RecorderImpl* recorder,
+    SkSurface_Raster(skcpu::Recorder* recorder,
                      const SkImageInfo&,
                      void* pixels,
                      size_t rowBytes,
                      SkSurfaces::PixelsReleaseProc releaseProc,
                      void* context,
                      const SkSurfaceProps*);
-    SkSurface_Raster(skcpu::RecorderImpl* recorder,
+    SkSurface_Raster(skcpu::Recorder* recorder,
                      const SkImageInfo&,
                      sk_sp<SkPixelRef>,
                      const SkSurfaceProps*);
@@ -66,8 +69,8 @@ public:
     SkRecorder* onGetBaseRecorder() const override;
 
 private:
-    skcpu::RecorderImpl* fRecorder;
     SkBitmap fBitmap;
+    raw_ptr<skcpu::Recorder> fRecorder;
     bool fWeOwnThePixels;
 };
 

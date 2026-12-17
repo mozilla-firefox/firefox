@@ -7,12 +7,13 @@
 
 #include "include/core/SkPixelRef.h"
 
+#include "include/private/SkAssert.h"
+#include "include/private/SkDebug.h"
 #include "include/private/SkPixelStorage.h"
-#include "include/private/base/SkAssert.h"
-#include "include/private/base/SkDebug.h"
 #include "src/core/SkBitmapCache.h"
 #include "src/core/SkNextID.h"
 #include "src/core/SkPixelRefPriv.h"
+#include "src/partition_alloc/raw_ptr_exclusion.h"
 
 #include <atomic>
 #include <utility>
@@ -31,7 +32,8 @@ uint32_t SkNextID::ImageID() {
 ///////////////////////////////////////////////////////////////////////////////
 
 SkPixelRef::SkPixelRef(int width, int height, void* pixels, size_t rowBytes)
-    : fWidth(width)
+    : SkPixelStorage(SkPixelStorage::Type::kPixelRef)
+    , fWidth(width)
     , fHeight(height)
     , fPixels(pixels)
     , fRowBytes(rowBytes)
@@ -43,10 +45,6 @@ SkPixelRef::SkPixelRef(int width, int height, void* pixels, size_t rowBytes)
 
 SkPixelRef::~SkPixelRef() {
     this->callGenIDChangeListeners();
-}
-
-SkPixelStorage::Type SkPixelRef::type() const {
-    return SkPixelStorage::Type::kPixelRef;
 }
 
 // This is undefined if there are clients in-flight trying to use us
@@ -105,6 +103,10 @@ void SkPixelRef::callGenIDChangeListeners() {
 }
 
 void SkPixelRef::notifyPixelsChanged() {
+    // Verifying kTemporarilyImmutable is not set since it's an internal-only state. Public
+    // kImmutable bitmaps (via setImmutable()) historically only log in debug builds to avoid
+    // crashing external callers.
+    SkASSERT(!this->isTemporarilyImmutable());
 #ifdef SK_DEBUG
     if (this->isImmutable()) {
         SkDebugf("========== notifyPixelsChanged called on immutable pixelref");
@@ -147,7 +149,9 @@ sk_sp<SkPixelRef> SkMakePixelRefWithProc(int width, int height, size_t rowBytes,
     }
     struct PixelRef final : public SkPixelRef {
         void (*fReleaseProc)(void*, void*);
-        void* fReleaseProcContext;
+        // RAW_PTR_EXCLUSION: Opaque caller context (may hold an integer or handle, not a
+        // heap pointer).
+        RAW_PTR_EXCLUSION void* fReleaseProcContext;
         PixelRef(int w, int h, void* s, size_t r, void (*proc)(void*, void*), void* ctx)
             : SkPixelRef(w, h, s, r), fReleaseProc(proc), fReleaseProcContext(ctx) {}
         ~PixelRef() override { fReleaseProc(this->pixels(), fReleaseProcContext); }

@@ -7,10 +7,12 @@
 
 #include "include/core/SkSpan.h"
 #include "include/core/SkTypes.h"
+#include "include/private/SkOnlyStackAllocatable.h"
 #include "src/core/SkTHash.h"
 #include "src/sksl/SkSLBuiltinTypes.h"
 #include "src/sksl/SkSLCompiler.h"
 #include "src/sksl/SkSLContext.h"
+#include "src/sksl/SkSLIntrinsicList.h"
 #include "src/sksl/SkSLProgramSettings.h"
 #include "src/sksl/analysis/SkSLProgramUsage.h"
 #include "src/sksl/ir/SkSLFunctionDeclaration.h"
@@ -38,6 +40,8 @@ namespace {
 
 class BuiltinVariableScanner {
 public:
+    SK_ONLY_STACK_ALLOCATABLE;
+
     BuiltinVariableScanner(const Context& context, const SymbolTable& symbols)
             : fContext(context)
             , fSymbols(symbols) {}
@@ -165,7 +169,22 @@ void FindAndDeclareBuiltinVariables(Program& program) {
                 case SK_SECONDARYFRAGCOLOR_BUILTIN:
                     program.fInterface.fOutputSecondaryColor = true;
                     break;
+
+                // Record subgroup usage so backends can enable subgroup support.
+                case SK_SUBGROUPSIZE_BUILTIN:
+                case SK_SUBGROUPID_BUILTIN:
+                case SK_SUBGROUPINVOCATIONID_BUILTIN:
+                    program.fInterface.fUseSubgroups = true;
+                    break;
             }
+        }
+    }
+
+    // Subgroup intrinsics also need subgroup support enabled, even without any subgroup builtins.
+    for (const auto& [fn, count] : program.fUsage->fCallCounts) {
+        if (count > 0 && IsSubgroupIntrinsic(fn->as<FunctionDeclaration>().intrinsicKind())) {
+            program.fInterface.fUseSubgroups = true;
+            break;
         }
     }
 

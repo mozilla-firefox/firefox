@@ -13,9 +13,9 @@
 #include "include/core/SkSize.h"
 #include "include/core/SkSpan.h"
 #include "include/core/SkTypes.h"
-#include "include/private/base/SkFloatingPoint.h"
-#include "include/private/base/SkSafe32.h"
-#include "include/private/base/SkTFitsIn.h"
+#include "include/private/SkFloatingPoint.h"
+#include "include/private/SkSafe32.h"
+#include "include/private/SkTFitsIn.h"
 
 #include <algorithm>
 #include <array>
@@ -24,8 +24,8 @@
 #include <cstring>
 #include <optional>
 
-struct SkRect;
 class SkString;
+struct SkRect;
 
 /** \struct SkIRect
     SkIRect holds four 32-bit integer coordinates describing the upper and

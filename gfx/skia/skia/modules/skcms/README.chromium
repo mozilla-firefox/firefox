@@ -1,5 +1,9 @@
 Name: skcms
-URL: https://skia.org/
-Version: unknown
+URL: https://skia.googlesource.com/skcms
+Version: N/A
+Revision: 074a8d439d75df5bff2746458306f7760ee74dd8
+Update Mechanism: Autoroll
 Security Critical: yes
-License: BSD
+Shipped: yes
+License: BSD-3-Clause
+License File: LICENSE

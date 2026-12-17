@@ -7,8 +7,10 @@
 
 #include "src/core/SkGaussFilter.h"
 
-#include "include/private/base/SkAssert.h"
+#include "include/core/SkSpan.h"
+#include "include/private/SkAssert.h"
 
+#include <array>
 #include <cmath>
 
 // The value when we can stop expanding the filter. The spec implies that 3% is acceptable, but
@@ -17,30 +19,32 @@ static constexpr double kGoodEnough = 1.0 / 100.0;
 
 // Normalize the values of gauss to 1.0, and make sure they add to one.
 // NB if n == 1, then this will force gauss[0] == 1.
-static void normalize(int n, double* gauss) {
+static void normalize(SkSpan<double> gauss) {
+    SkASSERT(!gauss.empty());
+
     // Carefully add from smallest to largest to calculate the normalizing sum.
     double sum = 0;
-    for (int i = n-1; i >= 1; i--) {
+    for (size_t i = gauss.size() - 1; i >= 1; i--) {
         sum += 2 * gauss[i];
     }
     sum += gauss[0];
 
     // Normalize gauss.
-    for (int i = 0; i < n; i++) {
-        gauss[i] /= sum;
+    for (double& g : gauss) {
+        g /= sum;
     }
 
     // The factors should sum to 1. Take any remaining slop, and add it to gauss[0]. Add the
     // values in such a way to maintain the most accuracy.
     sum = 0;
-    for (int i = n - 1; i >= 1; i--) {
+    for (size_t i = gauss.size() - 1; i >= 1; i--) {
         sum += 2 * gauss[i];
     }
 
     gauss[0] = 1 - sum;
 }
 
-static int calculate_bessel_factors(double sigma, double *gauss) {
+static int calculate_bessel_factors(double sigma, SkSpan<double> gauss) {
     auto var = sigma * sigma;
 
     // The two functions below come from the equations in "Handbook of Mathematical Functions"
@@ -80,7 +84,7 @@ static int calculate_bessel_factors(double sigma, double *gauss) {
     // "Scale-Space for Discrete Signals" by Tony Lindeberg.
     // gauss(n; var) = besselI_n(var) / (e^var)
     auto d = std::exp(var);
-    double b[SkGaussFilter::kGaussArrayMax] = {besselI_0(var), besselI_1(var)};
+    std::array<double, SkGaussFilter::kGaussArrayMax> b = {besselI_0(var), besselI_1(var)};
     gauss[0] = b[0]/d;
     gauss[1] = b[1]/d;
 
@@ -97,7 +101,7 @@ static int calculate_bessel_factors(double sigma, double *gauss) {
         n += 1;
     }
 
-    normalize(n, gauss);
+    normalize(gauss.first(n));
 
     return n;
 }

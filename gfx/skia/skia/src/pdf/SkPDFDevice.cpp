@@ -44,12 +44,10 @@
 #include "include/core/SkTypes.h"
 #include "include/docs/SkPDFDocument.h"
 #include "include/pathops/SkPathOps.h"
-#include "include/private/base/SkDebug.h"
-#include "include/private/base/SkTemplates.h"
-#include "include/private/base/SkTo.h"
-#include "src/base/SkScopeExit.h"
-#include "src/base/SkTLazy.h"
-#include "src/base/SkUTF.h"
+#include "include/private/SkDebug.h"
+#include "include/private/SkOnlyStackAllocatable.h"
+#include "include/private/SkTemplates.h"
+#include "include/private/SkTo.h"
 #include "src/core/SkAdvancedTypefaceMetrics.h"
 #include "src/core/SkAnnotationKeys.h"
 #include "src/core/SkBitmapDevice.h"
@@ -63,8 +61,11 @@
 #include "src/core/SkPaintPriv.h"
 #include "src/core/SkPathPriv.h"
 #include "src/core/SkRasterClip.h"
+#include "src/core/SkScopeExit.h"
 #include "src/core/SkSpecialImage.h"
 #include "src/core/SkStrikeSpec.h"
+#include "src/core/SkTLazy.h"
+#include "src/core/SkUTF.h"
 #include "src/pdf/SkBitmapKey.h"
 #include "src/pdf/SkClusterator.h"
 #include "src/pdf/SkKeyedImage.h"
@@ -318,6 +319,8 @@ sk_sp<SkDevice> SkPDFDevice::createDevice(const CreateInfo& cinfo, const SkPaint
 // A helper class to automatically finish a ContentEntry at the end of a
 // drawing method and maintain the state needed between set up and finish.
 class ScopedContentEntry {
+    SK_ONLY_STACK_ALLOCATABLE;
+
 public:
     ScopedContentEntry(SkPDFDevice* device,
                        const SkClipStack* clipStack,
@@ -520,7 +523,7 @@ void SkPDFDevice::drawPoints(SkCanvas::PointMode mode,
             // orientation is ambiguous.  Draw a rectangle instead.
             set_style(&paint, SkPaint::kFill_Style);
             SkScalar strokeWidth = paint->getStrokeWidth();
-            SkScalar halfStroke = SkScalarHalf(strokeWidth);
+            float halfStroke = strokeWidth / 2.f;
             for (auto&& pt : points) {
                 SkRect r = SkRect::MakeXYWH(pt.fX, pt.fY, 0, 0);
                 r.inset(-halfStroke, -halfStroke);
@@ -739,9 +742,11 @@ void SkPDFDevice::internalDrawPath(const SkClipStack& clipStack,
            paint->getStyle() == SkPaint::kFill_Style ||
            (paint->getStrokeCap() != SkPaint::kRound_Cap &&
             paint->getStrokeCap() != SkPaint::kSquare_Cap);
-    using SkPDFUtils::EmptyPath, SkPDFUtils::EmptyVerb;
-    if (SkPDFUtils::EmitPath(modifiedPath, paint->getStyle(), EmptyPath::Discard,
+    bool discardEmptyArea = paint->getStyle() == SkPaint::kFill_Style;
+    using SkPDFUtils::EmptyPath, SkPDFUtils::EmptyVerb, SkPDFUtils::EmptyArea;
+    if (SkPDFUtils::EmitPath(modifiedPath, EmptyPath::Discard,
                              discardEmptyVerbs ? EmptyVerb::Discard : EmptyVerb::Preserve,
+                             discardEmptyArea ? EmptyArea::Discard : EmptyArea::Preserve,
                              content.stream(), tolerance))
     {
         SkPDFUtils::PaintPath(paint->getStyle(), modifiedPath.getFillType(), content.stream());
@@ -772,6 +777,8 @@ void SkPDFDevice::drawSprite(const SkBitmap& bm, int x, int y, const SkPaint& pa
 
 namespace {
 class GlyphPositioner {
+    SK_ONLY_STACK_ALLOCATABLE;
+
 public:
     GlyphPositioner(SkDynamicMemoryWStream* content,
                     SkScalar textSkewX,
@@ -876,6 +883,7 @@ void SkPDFDevice::drawGlyphRunAsPath(
     const SkFont& font = glyphRun.font();
 
     struct Rec {
+        SK_ONLY_STACK_ALLOCATABLE;
         SkPathBuilder fBuilder;
         SkPoint fOffset;
         const SkPoint* fPos;

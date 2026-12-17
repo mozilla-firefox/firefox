@@ -42,16 +42,12 @@
 // Counters are created with the following macro:
 //   TRACE_COUNTER1("MY_SUBSYSTEM", "myCounter", g_myCounterValue);
 //
-// Counters are process-specific. The macro itself can be issued from any thread, however.
+// Counters are process-specific. The macro itself can be issued from any thread, however. The
+// counter name must be unique.
 //
 // Sometimes, you want to track two counters at once. You can do this with two counter macros:
 //   TRACE_COUNTER1("MY_SUBSYSTEM", "myCounter0", g_myCounterValue[0]);
 //   TRACE_COUNTER1("MY_SUBSYSTEM", "myCounter1", g_myCounterValue[1]);
-// Or you can do it with a combined macro:
-//   TRACE_COUNTER2("MY_SUBSYSTEM", "myCounter",
-//                  "bytesPinned", g_myCounterValue[0],
-//                  "bytesAllocated", g_myCounterValue[1]);
-// The tracing UI will show these counters in a single graph, as a summed area chart.
 
 #if defined(TRACE_EVENT0)
     #error "Another copy of this file has already been included."
@@ -67,16 +63,16 @@
 // ---
 // 1. If SK_ANDROID_FRAMEWORK_USE_PERFETTO is not defined, then all tracing macros map to no-ops.
 // This is only relevant to host-mode builds, where ATrace isn't supported anyway, and tracing with
-// Perfetto seems unnecessary. Note that SkAndroidFrameworkTraceUtil is still defined (assuming
+// Perfetto seems unnecessary. Note that SkAndroidFrameworkTraceUtils is still defined (assuming
 // SK_BUILD_FOR_ANDROID_FRAMEWORK is defined) to support HWUI referencing it in host-mode builds.
 //
 // 2. If SK_ANDROID_FRAMEWORK_USE_PERFETTO *is* defined, then the tracing backend can be switched
 // between ATrace and Perfetto at runtime. This is currently *only* supported in Android framework.
-// SkAndroidFrameworkTraceUtil::setEnableTracing(bool) will still control broad tracing overall, but
-// SkAndroidFrameworkTraceUtil::setUsePerfettoTrackEvents(bool) will now determine whether that
-// tracing is done with ATrace (default/false) or Perfetto (true).
+// SkAndroidFrameworkTraceUtils::SetEnableDetailedTracing(bool) will still control broad tracing
+// overall, but SkAndroidFrameworkTraceUtils::SetUsePerfettoTrackEvents(bool) will now determine
+// whether that tracing is done with ATrace (default/false) or Perfetto (true).
 //
-// Note: if setUsePerfettoTrackEvents(true) is called, then Perfetto will remain initialized until
+// Note: if SetUsePerfettoTrackEvents(true) is called, then Perfetto will remain initialized until
 // the process ends. This means some minimal state overhead will remain even after subseqently
 // switching the process back to ATrace, but individual trace events will be correctly routed to
 // whichever system is active in the moment. However, trace events which have begun but have not yet
@@ -150,68 +146,13 @@ PERFETTO_DEFINE_CATEGORIES(
 #endif // SK_ANDROID_FRAMEWORK_USE_PERFETTO
 
 #ifdef SK_BUILD_FOR_ANDROID_FRAMEWORK
-
-#ifdef SK_DISABLE_TRACING
-#error SK_DISABLE_TRACING and SK_BUILD_FOR_ANDROID_FRAMEWORK are mutually exclusive.
-#endif // SK_DISABLE_TRACING [&& SK_BUILD_FOR_ANDROID_FRAMEWORK]
+#include "include/android/SkAndroidFrameworkTraceUtils.h"
 
 #define SK_ANDROID_FRAMEWORK_ATRACE_BUFFER_SIZE 512
 
-class SkAndroidFrameworkTraceUtil {
-public:
-    SkAndroidFrameworkTraceUtil() = delete;
-
-    // Controls whether broad tracing is enabled. Warning: not thread-safe!
-    //
-    // Some key trace events may still be recorded when this is disabled, if a relevant tracing
-    // session is active.
-    //
-    // ATrace is used by default, but can be replaced with Perfetto by calling
-    // setUsePerfettoTrackEvents(true)
-    static void setEnableTracing(bool enableAndroidTracing) {
-        gEnableAndroidTracing = enableAndroidTracing;
-    }
-
-    // Controls whether tracing uses Perfetto instead of ATrace. Warning: not thread-safe!
-    //
-    // Returns true if Skia was built with Perfetto, false otherwise.
-    static bool setUsePerfettoTrackEvents(bool usePerfettoTrackEvents) {
-#ifdef SK_ANDROID_FRAMEWORK_USE_PERFETTO
-        // Ensure Perfetto is initialized if it wasn't already the preferred tracing backend.
-        if (!gUsePerfettoTrackEvents && usePerfettoTrackEvents) {
-            initPerfetto();
-        }
-        gUsePerfettoTrackEvents = usePerfettoTrackEvents;
-        return true;
-#else // !SK_ANDROID_FRAMEWORK_USE_PERFETTO
-        return false;
-#endif // SK_ANDROID_FRAMEWORK_USE_PERFETTO
-    }
-
-    static bool getEnableTracing() {
-        return gEnableAndroidTracing;
-    }
-
-    static bool getUsePerfettoTrackEvents() {
-        return gUsePerfettoTrackEvents;
-    }
-
-private:
-    static bool gEnableAndroidTracing;
-    static bool gUsePerfettoTrackEvents;
-
-#ifdef SK_ANDROID_FRAMEWORK_USE_PERFETTO
-    // Initializes tracing systems, and establishes a connection to the 'traced' daemon.
-    //
-    // Can be called multiple times.
-    static void initPerfetto() {
-        ::perfetto::TracingInitArgs perfettoArgs;
-        perfettoArgs.backends |= perfetto::kSystemBackend;
-        ::perfetto::Tracing::Initialize(perfettoArgs);
-        ::skia::TrackEvent::Register();
-    }
-#endif // SK_ANDROID_FRAMEWORK_USE_PERFETTO
-};
+#ifdef SK_DISABLE_TRACING
+#error SK_DISABLE_TRACING and SK_BUILD_FOR_ANDROID_FRAMEWORK are mutually exclusive.
+#endif // SK_DISABLE_TRACING
 #endif // SK_BUILD_FOR_ANDROID_FRAMEWORK
 
 #ifdef SK_DEBUG
@@ -249,7 +190,7 @@ static inline void sk_noop(Args...) {}
     #define TRACE_EVENT_OBJECT_SNAPSHOT_WITH_ID(cg, n, id, ss) TRACE_EMPTY(cg, n, id, ss)
     #define TRACE_EVENT_OBJECT_DELETED_WITH_ID(cg, n, id) TRACE_EMPTY(cg, n, id)
     #define TRACE_COUNTER1(cg, n, value) TRACE_EMPTY(cg, n, value)
-    #define TRACE_COUNTER2(cg, n, v1n, v1v, v2n, v2v) TRACE_EMPTY(cg, n, v1n, v1v, v2n, v2v)
+    #define TRACE_COUNTER1_ALWAYS(cg, n, value) TRACE_EMPTY(cg, n, value)
 
 #elif defined(SK_ANDROID_FRAMEWORK_USE_PERFETTO)
 
@@ -286,13 +227,10 @@ namespace skia_private {
         return std::string(str);
     }
 
-    constexpr bool StrEndsWithAndLongerThan(const char* str, const char* suffix) {
+    consteval bool StrEndsWithAndLongerThan(const char* str, const char* suffix) {
         auto strView = std::basic_string_view(str);
         auto suffixView = std::basic_string_view(suffix);
-        // string_view::ends_with isn't available until C++20
-        return strView.size() > suffixView.size() &&
-                strView.compare(strView.size() - suffixView.size(),
-                                std::string_view::npos, suffixView) == 0;
+        return strView.size() > suffixView.size() && strView.ends_with(suffixView);
     }
 }
 
@@ -399,9 +337,9 @@ namespace skia_private {
     }
 
 // Assuming there is an active tracing session, this call will create a trace event if tracing is
-// enabled (with SkAndroidFrameworkTraceUtil::setEnableTracing(true)) or if force_always_trace is
-// true. The event goes through ATrace by default, but can be routed to Perfetto instead by calling
-// SkAndroidFrameworkTraceUtil::setUsePerfettoTrackEvents(true).
+// enabled (with SkAndroidFrameworkTraceUtils::SetEnableDetailedTracing(true)) or if
+// force_always_trace is true. The event goes through ATrace by default, but can be routed to
+// Perfetto instead by calling SkAndroidFrameworkTraceUtils::SetUsePerfettoTrackEvents(true).
 //
 // If ATrace is used, then additional sub-events will be created for each trace event argument
 // <name, value> pair (up to a max of two argument pairs). If Perfetto is used, then any arguments
@@ -412,68 +350,76 @@ namespace skia_private {
 // If force_always_trace = true, then the caller *must* append the ".always" suffix to the provided
 // category. This allows Perfetto tracing sessions to optionally filter to just the "skia.always"
 // category tag. This requirement is enforced at compile time.
-#define TRACE_EVENT_ATRACE_OR_PERFETTO_FORCEABLE(force_always_trace, category, name, ...)       \
-    struct SK_PERFETTO_UID(ScopedEvent) {                                                       \
-        struct EventFinalizer {                                                                 \
-            /* The ... parameter slot is an implementation detail. It allows the */             \
-            /* anonymous struct to use aggregate initialization to invoke the    */             \
-            /* lambda (which emits the BEGIN event and returns an integer)       */             \
-            /* with the proper reference capture for any                         */             \
-            /* TrackEventArgumentFunction in |__VA_ARGS__|. This is required so  */             \
-            /* that the scoped event is exactly ONE line and can't escape the    */             \
-            /* scope if used in a single line if statement.                      */             \
-            EventFinalizer(...) {}                                                              \
-            ~EventFinalizer() {                                                                 \
-                if (force_always_trace ||                                                       \
-                        CC_UNLIKELY(SkAndroidFrameworkTraceUtil::getEnableTracing())) {         \
-                    if (SkAndroidFrameworkTraceUtil::getUsePerfettoTrackEvents()) {             \
-                        TRACE_EVENT_END(category);                                              \
-                    } else {                                                                    \
-                        SK_INTERNAL_ATRACE_ARGS_END(__VA_ARGS__);                               \
-                    }                                                                           \
-                }                                                                               \
-            }                                                                                   \
-                                                                                                \
-            EventFinalizer(const EventFinalizer&) = delete;                                     \
-            EventFinalizer& operator=(const EventFinalizer&) = delete;                          \
-                                                                                                \
-            EventFinalizer(EventFinalizer&&) = default;                                         \
-            EventFinalizer& operator=(EventFinalizer&&) = delete;                               \
-        } finalizer;                                                                            \
-    } SK_PERFETTO_UID(scoped_event) {                                                           \
-        [&]() {                                                                                 \
-            static_assert(!force_always_trace ||                                                \
-                        ::skia_private::StrEndsWithAndLongerThan(category, ".always"),          \
-                    "[force_always_trace == true] requires [category] to end in '.always'");    \
-            if (force_always_trace ||                                                           \
-                    CC_UNLIKELY(SkAndroidFrameworkTraceUtil::getEnableTracing())) {             \
-                if (SkAndroidFrameworkTraceUtil::getUsePerfettoTrackEvents()) {                 \
-                    TRACE_EVENT_BEGIN(category, name, ##__VA_ARGS__);                           \
-                } else {                                                                        \
-                    SK_INTERNAL_ATRACE_ARGS_BEGIN(name, ##__VA_ARGS__);                         \
-                }                                                                               \
-            }                                                                                   \
-            return 0;                                                                           \
-        }()                                                                                     \
+#define TRACE_EVENT_ATRACE_OR_PERFETTO_FORCEABLE(force_always_trace, category, name, ...)          \
+    struct SK_PERFETTO_UID(ScopedEvent) {                                                          \
+        struct EventFinalizer {                                                                    \
+            /* The ... parameter slot is an implementation detail. It allows the */                \
+            /* anonymous struct to use aggregate initialization to invoke the    */                \
+            /* lambda (which emits the BEGIN event and returns an integer)       */                \
+            /* with the proper reference capture for any                         */                \
+            /* TrackEventArgumentFunction in |__VA_ARGS__|. This is required so  */                \
+            /* that the scoped event is exactly ONE line and can't escape the    */                \
+            /* scope if used in a single line if statement.                      */                \
+            EventFinalizer(...) {}                                                                 \
+            ~EventFinalizer() {                                                                    \
+                const bool usePerfettoAndCategoryEnabled =                                         \
+                        SkAndroidFrameworkTraceUtils::GetUsePerfettoTrackEvents() &&               \
+                        TRACE_EVENT_CATEGORY_ENABLED(category);                                    \
+                if (force_always_trace || usePerfettoAndCategoryEnabled ||                         \
+                    CC_UNLIKELY(SkAndroidFrameworkTraceUtils::GetEnableDetailedTracing())) {       \
+                    if (usePerfettoAndCategoryEnabled) {                                           \
+                        TRACE_EVENT_END(category);                                                 \
+                    } else {                                                                       \
+                        SK_INTERNAL_ATRACE_ARGS_END(__VA_ARGS__);                                  \
+                    }                                                                              \
+                }                                                                                  \
+            }                                                                                      \
+                                                                                                   \
+            EventFinalizer(const EventFinalizer&) = delete;                                        \
+            EventFinalizer& operator=(const EventFinalizer&) = delete;                             \
+                                                                                                   \
+            EventFinalizer(EventFinalizer&&) = default;                                            \
+            EventFinalizer& operator=(EventFinalizer&&) = delete;                                  \
+        } finalizer;                                                                               \
+    } SK_PERFETTO_UID(scoped_event) {                                                              \
+        [&]() {                                                                                    \
+            static_assert(!force_always_trace ||                                                   \
+                                  ::skia_private::StrEndsWithAndLongerThan(category, ".always"),   \
+                          "[force_always_trace == true] requires [category] to end in '.always'"); \
+            const bool usePerfettoAndCategoryEnabled =                                             \
+                    SkAndroidFrameworkTraceUtils::GetUsePerfettoTrackEvents() &&                   \
+                    TRACE_EVENT_CATEGORY_ENABLED(category);                                        \
+            if (force_always_trace || usePerfettoAndCategoryEnabled ||                             \
+                CC_UNLIKELY(SkAndroidFrameworkTraceUtils::GetEnableDetailedTracing())) {           \
+                if (usePerfettoAndCategoryEnabled) {                                               \
+                    TRACE_EVENT_BEGIN(category, name, ##__VA_ARGS__);                              \
+                } else {                                                                           \
+                    SK_INTERNAL_ATRACE_ARGS_BEGIN(name, ##__VA_ARGS__);                            \
+                }                                                                                  \
+            }                                                                                      \
+            return 0;                                                                              \
+        }()                                                                                        \
     }
 
 // Records an event with the current tracing backend if overall tracing is enabled, and Skia's
-// "broad" tracing is enabled with SkAndroidFrameworkTraceUtil::setEnableTracing(true).
+// "broad" tracing is enabled with SkAndroidFrameworkTraceUtils::SetEnableDetailedTracing(true).
 #define TRACE_EVENT_ATRACE_OR_PERFETTO(category, name, ...)                     \
     TRACE_EVENT_ATRACE_OR_PERFETTO_FORCEABLE(                                   \
             /* force_always_trace = */ false, category, name, ##__VA_ARGS__)
 
 // Traces a formatted string if overall tracing is enabled, and Skia's "broad" tracing is enabled
-// with SkAndroidFrameworkTraceUtil::setEnableTracing(true).
+// with SkAndroidFrameworkTraceUtils::SetEnableDetailedTracing(true).
 // No-op outside of Android framework builds.
 // WARNING: this macro expands to a multi-line statement, and must not be used in a single line
 // control statement!
-#define ATRACE_ANDROID_FRAMEWORK(fmt, ...)                                                  \
-    char SK_PERFETTO_UID(skTraceStrBuf)[SK_ANDROID_FRAMEWORK_ATRACE_BUFFER_SIZE];           \
-    if (SkAndroidFrameworkTraceUtil::getEnableTracing()) {                                  \
-        snprintf(SK_PERFETTO_UID(skTraceStrBuf), SK_ANDROID_FRAMEWORK_ATRACE_BUFFER_SIZE,   \
-                 fmt, ##__VA_ARGS__);                                                       \
-    }                                                                                       \
+#define ATRACE_ANDROID_FRAMEWORK(fmt, ...)                                        \
+    char SK_PERFETTO_UID(skTraceStrBuf)[SK_ANDROID_FRAMEWORK_ATRACE_BUFFER_SIZE]; \
+    if (SkAndroidFrameworkTraceUtils::GetEnableDetailedTracing()) {               \
+        snprintf(SK_PERFETTO_UID(skTraceStrBuf),                                  \
+                 SK_ANDROID_FRAMEWORK_ATRACE_BUFFER_SIZE,                         \
+                 fmt,                                                             \
+                 ##__VA_ARGS__);                                                  \
+    }                                                                             \
     TRACE_EVENT0("skia.android", TRACE_STR_COPY(SK_PERFETTO_UID(skTraceStrBuf)))
 
 // Traces a formatted string as long as overall tracing is enabled, even if Skia's "broad" tracing
@@ -489,7 +435,7 @@ namespace skia_private {
 
 // Records a pair of begin and end events called "name" (with 0-2 associated arguments) for the
 // current scope as long as overall tracing is enabled, and Skia's "broad" tracing is enabled with
-// SkAndroidFrameworkTraceUtil::setEnableTracing(true).
+// SkAndroidFrameworkTraceUtils::SetEnableDetailedTracing(true).
 // Note that ATrace does not natively support trace arguments, so arguments are recorded as separate
 // sub-events when ATrace is set as the current tracing backend. The Perfetto tracing backend
 // associates any arguments with a single event / slice.
@@ -548,7 +494,7 @@ namespace skia_private {
 #define TRACE_EVENT_INSTANT2_ALWAYS(category_group, name, scope, arg1_name, arg1_val, \
                                     arg2_name, arg2_val)                              \
     do { TRACE_EVENT_ATRACE_OR_PERFETTO_FORCEABLE(/* force_always_trace = */ true,    \
-                                                  category_group,                     \
+                                                  category_group ".always",           \
                                                   name,                               \
                                                   arg1_name,                          \
                                                   arg1_val,                           \
@@ -558,27 +504,25 @@ namespace skia_private {
 
 // Records the value of a counter called "name" immediately. Value
 // must be representable as a 32 bit integer.
-#define TRACE_COUNTER1(category_group, name, value)                     \
-    if (CC_UNLIKELY(SkAndroidFrameworkTraceUtil::getEnableTracing())) { \
-        if (SkAndroidFrameworkTraceUtil::getUsePerfettoTrackEvents()) { \
-            TRACE_COUNTER(category_group, name, value);                 \
-        } else {                                                        \
-            ATRACE_INT(name, value);                                    \
-        }                                                               \
+#define TRACE_COUNTER1(category_group, name, value)                              \
+    const bool usePerfettoAndCategoryEnabled =                                   \
+            SkAndroidFrameworkTraceUtils::GetUsePerfettoTrackEvents() &&         \
+            TRACE_EVENT_CATEGORY_ENABLED(category_group);                        \
+    if (usePerfettoAndCategoryEnabled ||                                         \
+        CC_UNLIKELY(SkAndroidFrameworkTraceUtils::GetEnableDetailedTracing())) { \
+        if (usePerfettoAndCategoryEnabled) {                                     \
+            TRACE_COUNTER(category_group, name, value);                          \
+        } else {                                                                 \
+            ATRACE_INT(name, value);                                             \
+        }                                                                        \
     }
-
-// Records the values of a multi-parted counter called "name" immediately.
-// In Chrome, this macro produces a stacked bar chart. Perfetto doesn't support
-// that (related: b/242349575), so this just produces two separate counters.
-#define TRACE_COUNTER2(category_group, name, value1_name, value1_val, value2_name, value2_val)  \
-    if (CC_UNLIKELY(SkAndroidFrameworkTraceUtil::getEnableTracing())) {                         \
-        if (SkAndroidFrameworkTraceUtil::getUsePerfettoTrackEvents()) {                         \
-            TRACE_COUNTER(category_group, name "-" value1_name, value1_val);                    \
-            TRACE_COUNTER(category_group, name "-" value2_name, value2_val);                    \
-        } else {                                                                                \
-            ATRACE_INT(name "-" value1_name, value1_val);                                       \
-            ATRACE_INT(name "-" value2_name, value2_val);                                       \
-        }                                                                                       \
+#define TRACE_COUNTER1_ALWAYS(category_group, name, value)                               \
+    static_assert(!::skia_private::StrEndsWithAndLongerThan(category_group, ".always")); \
+    if (SkAndroidFrameworkTraceUtils::GetUsePerfettoTrackEvents() &&                     \
+        TRACE_EVENT_CATEGORY_ENABLED(category_group ".always")) {                        \
+        TRACE_COUNTER(category_group ".always", name, value);                            \
+    } else {                                                                             \
+        ATRACE_INT(name, value);                                                         \
     }
 
 // ATrace has no object tracking, and would require a legacy shim for Perfetto (which likely no-ops
@@ -590,15 +534,18 @@ namespace skia_private {
 #define TRACE_EVENT_OBJECT_DELETED_WITH_ID(category_group, name, id) \
     TRACE_EMPTY(category_group, name, id)
 
-// Macro to efficiently determine if a given category group is enabled. Only works with Perfetto.
-// This is only used for some shader text logging that isn't supported in ATrace anyway.
-#define TRACE_EVENT_CATEGORY_GROUP_ENABLED(category_group, ret)                     \
-    if (CC_UNLIKELY(SkAndroidFrameworkTraceUtil::getEnableTracing() &&              \
-                    SkAndroidFrameworkTraceUtil::getUsePerfettoTrackEvents)) {      \
-        *ret = TRACE_EVENT_CATEGORY_ENABLED(category_group);                        \
-    } else {                                                                        \
-        *ret = false;                                                               \
-    }
+// Macro to efficiently determine if a given category is enabled.
+#define TRACE_CATEGORY_GROUP_ENABLED(category_group)                          \
+    [&]() -> bool {                                                           \
+        const bool willPerfettoSucceed =                                      \
+                SkAndroidFrameworkTraceUtils::GetUsePerfettoTrackEvents() &&  \
+                TRACE_EVENT_CATEGORY_ENABLED(category_group);                 \
+        const bool willATraceSucceed =                                        \
+                (::StrEndsWithAndLongerThan(category_group, ".always") ||     \
+                 SkAndroidFrameworkTraceUtils::GetEnableDetailedTracing()) && \
+                ATRACE_ENABLED();                                             \
+        return CC_UNLIKELY(willPerfettoSucceed || willATraceSucceed);         \
+    }()
 
 #else // Route through SkEventTracer (!SK_DISABLE_TRACING && !SK_ANDROID_FRAMEWORK_USE_PERFETTO)
 
@@ -661,16 +608,10 @@ namespace skia_private {
   INTERNAL_TRACE_EVENT_ADD(TRACE_EVENT_PHASE_COUNTER, category_group, name, \
                            TRACE_EVENT_FLAG_NONE, "value",                  \
                            static_cast<int>(value))
-
-// Records the values of a multi-parted counter called "name" immediately.
-// The UI will treat value1 and value2 as parts of a whole, displaying their
-// values as a stacked-bar chart.
-#define TRACE_COUNTER2(category_group, name, value1_name, value1_val,       \
-                       value2_name, value2_val)                             \
+#define TRACE_COUNTER1_ALWAYS(category_group, name, value)                  \
   INTERNAL_TRACE_EVENT_ADD(TRACE_EVENT_PHASE_COUNTER, category_group, name, \
-                           TRACE_EVENT_FLAG_NONE, value1_name,              \
-                           static_cast<int>(value1_val), value2_name,       \
-                           static_cast<int>(value2_val))
+                           TRACE_EVENT_FLAG_NONE, "value",                  \
+                           static_cast<int>(value))
 
 #define TRACE_EVENT_ASYNC_BEGIN0(category, name, id)                                           \
     INTERNAL_TRACE_EVENT_ADD_WITH_ID(                                                          \
@@ -709,16 +650,12 @@ namespace skia_private {
       TRACE_EVENT_PHASE_DELETE_OBJECT, category_group, name, id,     \
       TRACE_EVENT_FLAG_NONE)
 
-// Macro to efficiently determine if a given category group is enabled.
-#define TRACE_EVENT_CATEGORY_GROUP_ENABLED(category_group, ret)             \
-  do {                                                                      \
-    INTERNAL_TRACE_EVENT_GET_CATEGORY_INFO(category_group);                 \
-    if (INTERNAL_TRACE_EVENT_CATEGORY_GROUP_ENABLED_FOR_RECORDING_MODE()) { \
-      *ret = true;                                                          \
-    } else {                                                                \
-      *ret = false;                                                         \
-    }                                                                       \
-  } while (0)
+// Macro to efficiently determine if a given category is enabled.
+#define TRACE_CATEGORY_GROUP_ENABLED(category_group)                             \
+    [&]() -> bool {                                                              \
+        INTERNAL_TRACE_EVENT_GET_CATEGORY_INFO(category_group);                  \
+        return INTERNAL_TRACE_EVENT_CATEGORY_GROUP_ENABLED_FOR_RECORDING_MODE(); \
+    }()
 
 #endif
 

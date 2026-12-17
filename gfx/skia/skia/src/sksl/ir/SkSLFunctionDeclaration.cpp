@@ -9,9 +9,9 @@
 
 #include "include/core/SkSpan.h"
 #include "include/core/SkTypes.h"
-#include "include/private/base/SkTo.h"
-#include "src/base/SkEnumBitMask.h"
-#include "src/base/SkStringView.h"
+#include "include/private/SkEnumBitMask.h"
+#include "include/private/SkTo.h"
+#include "src/core/SkStringView.h"
 #include "src/sksl/SkSLBuiltinTypes.h"
 #include "src/sksl/SkSLContext.h"
 #include "src/sksl/SkSLDefines.h"
@@ -93,6 +93,11 @@ static bool check_parameters(const Context& context,
                                                          "a pixel format layout-qualifier");
                 return false;
             }
+        } else if (type.isReadOnlyTexture()) {
+            // Readonly textures can be either storage textures (which specify a pixel format) or
+            // sampled textures (which do not).
+            permittedFlags |= ModifierFlag::kReadOnly;
+            permittedLayoutFlags |= LayoutFlag::kAllPixelFormats;
         }
         param->modifierFlags().checkPermittedFlags(context, param->modifiersPosition(),
                                                    permittedFlags);

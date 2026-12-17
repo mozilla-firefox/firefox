@@ -16,9 +16,12 @@ const int $kShapeTypeRect = 0;
 const int $kShapeTypeRRect = 1;
 const int $kShapeTypeCircle = 2;
 
-// Matches GrTextureEffect::kLinearInset, to make sure we don't touch an outer
-// row or column with a weight of 0 when linear filtering.
-const float $kLinearInset = 0.5 + 0.00001;
+// Matches skgpu::kLinearInset, to make sure we don't touch an outer row or column with a weight of
+// 0 when linear filtering.
+const float $kLinearInset = 0.5 + 1.0 / 512;
+
+// NOTE: Was meant to match GrTextureEffect::kLinearInset but was off by a factor of 10.
+const float $kLegacyLinearInset_DO_NOT_USE = 0.5 + 0.00001;
 
 $pure half4 sk_error() {
     return half4(1.0, 0.0, 0.0, 1.0);
@@ -28,235 +31,205 @@ $pure half4 sk_passthrough(half4 color) {
     return color;
 }
 
-$pure half4 sk_rgb_opaque(float4 colorParam) {
-    return half4(colorParam.rgb, 1.0);
+$pure half4 sk_rgb_opaque(half4 color) {
+    return color.rgb1;
 }
 
-$pure half4 sk_alpha_only(float4 colorParam) {
-    return half4(0.0, 0.0, 0.0, colorParam.a);
+$pure half4 sk_alpha_only(half4 color) {
+    return color.000a;
 }
+
+// ------------------------------------------------------------------------------------------------
+// **** Color space transform building blocks ****
 
 $pure float3 $apply_srgb_xfer_fn(float3 x, float4 gabc, float3 def) {
-    return mix(pow(gabc[1] * x + gabc[2], float3(gabc[0])) + def[1],
-               (gabc[3] * x) + def[2],
-               lessThan(x, float3(def[0])));
+    // | (a*x + b)^g + e if x >= d
+    // | c*x + f         if x < d
+    float3 s = sign(x);
+    x = abs(x);
+    return s * mix(pow(gabc[1] * x + gabc[2], float3(gabc[0])) + def[1],
+                   (gabc[3] * x) + def[2],
+                   lessThan(x, float3(def[0])));
 }
 
 $pure float3 $apply_pq_xfer_fn(float3 x, float3 abc, float3 def) {
-    float3 x_C = pow(x, float3(abc[2]));
-    return pow(max(abc[0] + abc[1] * x_C, 0) / (def[0] + def[1] * x_C), float3(def[2]));
+    // (max(a + b*x^c, 0) / (d + e*x^c))^f
+    float3 s = sign(x);
+    x = pow(abs(x), float3(abc[2]));
+    return s * pow(max(abc[0] + abc[1] * x, 0) / (def[0] + def[1] * x), float3(def[2]));
 }
 
 $pure float3 $apply_hlg_xfer_fn(float3 x, float3 abc, float3 def) {
-    return (def[2] + 1) * mix(exp((x - def[1]) * abc[2]) + def[0],
-                              pow(x * abc[0], float3(abc[1])),
-                              lessThanEqual(x * abc[0], float3(1)));
+    // (f + 1) * | e^(c*(x-E)) + d if a*x >= 1
+    //           | (a*x)^b         if a*x < 1
+    float3 s = sign(x);
+    x = abs(x);
+    return s * (def[2] + 1) * mix(exp((x - def[1]) * abc[2]) + def[0],
+                                  pow(x * abc[0], float3(abc[1])),
+                                  lessThanEqual(x * abc[0], float3(1)));
 }
 
 $pure float3 $apply_hlg_inv_xfer_fn(float3 x, float3 abc, float3 def) {
-    x /= (def[2] + 1);
-    return mix(abc[2] * log(x - def[0]) + def[1],
-               abc[0] * pow(x, float3(abc[1])),
-               lessThanEqual(x, float3(1)));
+    // f' * | c' * log(x - d) + e if x >= 1
+    //      | a' * x^b'           if x < 1
+    // This assumes that f' = 1/(f+1), a' = 1/a, b' = 1/b and c' = 1/c
+    float3 s = sign(x);
+    x = abs(x) * def[2];
+    return s * mix(abc[2] * log(x - def[0]) + def[1],
+                   abc[0] * pow(x, float3(abc[1])),
+                   lessThanEqual(x, float3(1)));
 }
 
-$pure half4 sk_color_space_transform(half4 color,
-                                     half3x3 gamut,
-                                     float4 srcGABC,
-                                     float4 srcDEF_args,
-                                     float4 dstGABC,
-                                     float4 dstDEF_args,
-                                     float4 srcOOTF_args,
-                                     float4 dstOOTF_args) {
-    // To encode whether to do premul/unpremul or make the output opaque, we use
-    // srcDEF_args.w and dstDEF_args.w:
-    // - identity: {0, 1}
-    // - do unpremul: {-1, 1}
-    // - do premul: {0, 0}
-    // - do both: {-1, 0}
-    // - alpha swizzle 1: {1, 1}
-    // - alpha swizzle r: {1, 0}
-    //
-    // This depends on the assumption that if we're doing an alpha swizzle, we're not premultiplying
-    // or unpremultiplying, so the alpha swizzle cases are mutually exclusive with the premul cases.
+$pure float3 $apply_ootf(float3 x, float4 ootf) {
+    if (ootf.w != 0) {
+        float Y = dot(ootf.rgb, x);
+        x *= sign(Y) * pow(abs(Y), ootf.w);
+    }
+    return x;
+}
 
-    if (srcDEF_args.w < 0) {
-        color = unpremul(color);
+// Alpha stages
 
+// General form handling unpremul, forcing to opaque, premul, or no-op
+// NOTE: premul is only ever used when the pseudo-specialized csxform would be PreAlpha+PostAlpha,
+// in which case the post-alpha premul is mutually exclusive with the rest of the pre-alpha options.
+$pure half4 sk_csxform_prealpha(half4 color, half mode) {
+    if (mode < 0) {
+        return unpremul(color);
     } else {
-        // Alpha swizzle cases; we set alpha = {a, r, 1} . {1 - x, x - x * y, x * y}.
-        // Given the encoded inputs described above, and ignoring the do unpremul case, we have:
-        //  1. No-op ({x, y} = {0, 1} or {0, 0}) -> {a, r, 1} . {1, 0, 0} = a
-        //  2. Use R ({x, y} = {1, 0})           -> {a, r, 1} . {0, 1, 0} = r
-        //  3. Use 1 ({x, y} = {1, 1})           -> {a, r, 1} . {0, 0, 1} = 1
-        half alphaSwizzleA = 1.0 - half(srcDEF_args.w);
-        half alphaSwizzle1 = half(srcDEF_args.w) * half(dstDEF_args.w);
-        half alphaSwizzleR = half(srcDEF_args.w) - alphaSwizzle1;
-        color.a = dot(color.ar1, half3(alphaSwizzleA, alphaSwizzleR, alphaSwizzle1));
+        // mode = 0 => alpha = max(a, -1) = a; premul = max(a,  1) = 1 => no-op
+        // mode = 1 => alpha = max(a,  0) = a; premul = max(a,  0) = a => premul
+        // mode = 2 => alpha = max(a,  1) = 1; premul = max(1, -1) = 1 => force-opaque
+        half alpha  = max(color.a, mode - 1);
+        half premul = max(alpha,   1 - mode);
+        return half4(color.rgb*premul, alpha);
     }
+}
 
-    // To encode which transfer function to apply, we use the src and dst gamma values:
-    // - identity: 0
-    // - sRGB: g > 0
-    // - PQ: -2
-    // - HLG: -1
-    float3 colorF = float3(color.rgb);
-    if (srcGABC.x > 0) {
-        colorF = sign(colorF) * $apply_srgb_xfer_fn(abs(colorF), srcGABC, srcDEF_args.xyz);
-    } else if (srcGABC.x < -1 ) {
-        colorF = sign(colorF) * $apply_pq_xfer_fn(abs(colorF), srcGABC.yzw, srcDEF_args.xyz);
-    } else if (srcGABC.x < 0) {
-        colorF = sign(colorF) * $apply_hlg_xfer_fn(abs(colorF), srcGABC.yzw, srcDEF_args.xyz);
-    }
+// Alpha-only handling either returns 000a or 000r
+$pure half4 sk_csxform_alphaonly(half4 color, half mode) {
+    half alpha = mix(color.a, color.r, mode);
+    return half4(0, 0, 0, alpha);
+}
 
-    if (srcOOTF_args.w != 0) {
-        float Y = dot(srcOOTF_args.rgb, colorF);
-        colorF *= sign(Y) * pow(abs(Y), srcOOTF_args.w);
-    }
-
-    colorF = gamut * colorF;
-
-    if (dstOOTF_args.w != 0) {
-        float Y = dot(dstOOTF_args.rgb, colorF);
-        colorF *= sign(Y) * pow(abs(Y), dstOOTF_args.w);
-    }
-
-    if (dstGABC.x > 0) {
-        colorF = sign(colorF) * $apply_srgb_xfer_fn(abs(colorF), dstGABC, dstDEF_args.xyz);
-    } else if (dstGABC.x < -1 ) {
-        colorF = sign(colorF) * $apply_pq_xfer_fn(abs(colorF), dstGABC.yzw, dstDEF_args.xyz);
-    } else if (dstGABC.x < 0) {
-        colorF = sign(colorF) * $apply_hlg_inv_xfer_fn(abs(colorF), dstGABC.yzw, dstDEF_args.xyz);
-    }
-
-    // Premul cases:
-    //  1. No-op (noPremul = 1) -> max(...) = 1.0 -> identity function
-    //  2. Premultiply (noPremul = 0) -> max(...) = color.a -> premul
-    //
-    // "noPremul" is 0 in the premul case, but also in the alpha-swizzle-r case, but the only time
-    // we swizzle r to alpha is for a read swizzle of 000R, in which case the RGB channels are zero
-    // and it doesn't matter what we multiply them by here.
-    half noPremul = half(dstDEF_args.w);
-    color.rgb = half3(colorF.rgb) * max(color.a, noPremul);
-
+// Handles premul or no-op
+$pure half4 sk_csxform_postalpha(half4 color, half mode) {
+    // mode = 0 is premul, mode = 1 is no-op
+    color.rgb *= max(color.a, mode);
     return color;
 }
 
-$pure half4 sk_color_space_transform_premul(half4 color, half2 args) {
-    // This shader can either do nothing, or perform one of three actions. These four possibilities
-    // are encoded in a half2 argument as:
-    // - identity: {0, 1}
-    // - do unpremul: {-1, 1}
-    // - do premul: {0, 0}
-    // - make opaque: {1, 1}
-    if (args.x < 0) {
-        // Unpremul case (mutually exclusive with other cases, and costly).
-        color = unpremul(color);
-
-    } else {
-        // The other cases (identity, premul, make opaque) are branchless.
-        half opaque = args.x;
-        half noPremul = args.y;
-
-        // Opaque cases:
-        //  1. No-op (opaque = 0) -> max(...) = color.a -> identity function
-        //  2. Make opaque (opaque = 1) -> max(...) = 1.0 -> make opaque
-        color.a = max(color.a, opaque);
-
-        // Premul cases:
-        //  1. No-op (noPremul = 1) -> max(...) = 1.0 -> identity function
-        //  2. Premultiply (noPremul = 0) -> max(...) = color.a -> premul
-        color.rgb = color.rgb * max(color.a, noPremul);
+// Transfer function stages
+$pure half4 sk_csxform_srgb(half4 color, float4 gabc, float3 def) {
+    if (gabc.x > 0.0) {
+        color.rgb = half3($apply_srgb_xfer_fn(color.rgb, gabc, def));
     }
-
     return color;
 }
 
-$pure half4 sk_color_space_transform_srgb(half4 color,
-                                          half3x3 gamut,
-                                          float4 srcGABC,
-                                          float4 srcDEF_args,
-                                          float4 dstGABC,
-                                          float4 dstDEF_args) {
-    // To encode whether to do premul/unpremul or make the output opaque, we use
-    // srcDEF_args.w and dstDEF_args.w:
-    // - identity: {0, 1}
-    // - do unpremul: {-1, 1}
-    // - do premul: {0, 0}
-    // - do both: {-1, 0}
-    // - alpha swizzle 1: {1, 1}
-    // - alpha swizzle r: {1, 0}
-    //
-    // This depends on the assumption that if we're doing an alpha swizzle, we're not premultiplying
-    // or unpremultiplying, so the alpha swizzle cases are mutually exclusive with the premul cases.
-
-    if (srcDEF_args.w < 0) {
-        color = unpremul(color);
-
-    } else {
-        // Alpha swizzle cases; we set alpha = {a, r, 1} . {1 - x, x - x * y, x * y}.
-        // Given the encoded inputs described above, and ignoring the do unpremul cases, we have:
-        //  1. No-op ({x, y} = {0, 1} or {0, 0}) -> {a, r, 1} . {1, 0, 0} = a
-        //  2. Use R ({x, y} = {1, 0})           -> {a, r, 1} . {0, 1, 0} = r
-        //  3. Use 1 ({x, y} = {1, 1})           -> {a, r, 1} . {0, 0, 1} = 1
-        half alphaSwizzleA = 1.0 - half(srcDEF_args.w);
-        half alphaSwizzle1 = half(srcDEF_args.w) * half(dstDEF_args.w);
-        half alphaSwizzleR = half(srcDEF_args.w) - alphaSwizzle1;
-        color.a = dot(color.ar1, half3(alphaSwizzleA, alphaSwizzleR, alphaSwizzle1));
-    }
-
-    float3 colorF = float3(color.rgb);
-    colorF = sign(colorF) * $apply_srgb_xfer_fn(abs(colorF), srcGABC, srcDEF_args.xyz);
-
-    colorF = gamut * colorF;
-
-    colorF = sign(colorF) * $apply_srgb_xfer_fn(abs(colorF), dstGABC, dstDEF_args.xyz);
-
-    // Premul cases:
-    //  1. No-op (noPremul = 1) -> max(...) = 1.0 -> identity function
-    //  2. Premultiply (noPremul = 0) -> max(...) = color.a -> premul
-    //
-    // "noPremul" is 0 in the premul case, but also in the alpha-swizzle-r case, but the only time
-    // we swizzle r to alpha is for a read swizzle of 000R, in which case the RGB channels are zero
-    // and it doesn't matter what we multiply them by here.
-    half noPremul = half(dstDEF_args.w);
-    color.rgb = half3(colorF.rgb) * max(color.a, noPremul);
-
+// NOTE: For PQ and HLG, Skia currently supports "ish" variants that have custom coefficients, but
+// eventually these will be locked down to a specific set of values parameterized by peak
+// display luminance. This will allow these functions to be simplified.
+$pure half4 sk_csxform_pq(half4 color, float3 abc, float3 def) {
+    color.rgb = half3($apply_pq_xfer_fn(color.rgb, abc, def));
     return color;
 }
 
+$pure half4 sk_csxform_hlg(half4 color, float4 ootf, float3 abc, float3 def) {
+    float3 rgb = $apply_hlg_xfer_fn(color.rgb, abc, def);
+    color.rgb = half3($apply_ootf(rgb, ootf));
+    return color;
+}
+
+$pure half4 sk_csxform_hlginv(half4 color, float4 ootf, float3 abc, float3 def) {
+    float3 rgb = $apply_ootf(color.rgb, ootf);
+    color.rgb = half3($apply_hlg_inv_xfer_fn(rgb, abc, def));
+    return color;
+}
+
+// Gamut transform stage
+$pure half4 sk_csxform_gamut(half4 color, half3x3 gamut) {
+    color.rgb = gamut * color.rgb;
+    return color;
+}
+
+// ------------------------------------------------------------------------------------------------
+
+/**
+ * `xform` is the 2x2 inverse of the original clip's local-to-device matrix (limited to it being
+ * affine). Any translation from that transform should be pre-applied to `rect`. `rect` and `radii`
+ * describe the circular rrect (although each corner can have a different radii).
+ *
+ * The actual `radii` is calculated from `radiiWithInverse` as "abs(r) - 1". It's assumed that 1
+ * was added to the original radius per corner so that the uniforms would be non-zero. The signs
+ * of `radiiWithInverse` reconstruct a scale and bias added to the final coverage to switch between
+ * intersect and difference clips.
+ *
+ * Assuming that `radiiWithInverse != 0`, the scale factor is sign(r.x) and the bias factor is
+ * 0.5 * (sign(r.y) + sign(r.z)). An intersect clip can be encoded with signs matching (1, -1, 1, 1)
+ * and a difference clip can be encoded with signs matching (-1, 1, 1, 1).
+ */
 $pure half4 sk_analytic_clip(float2 coords,
+                             float4 xform,
                              float4 rect,
-                             float2 radiusPlusHalf,
-                             half4 edgeSelect) {
-    // Negative x indicates inverse fill
-    float2 radius = float2(abs(radiusPlusHalf.x));
-    float2 dxy0 = edgeSelect.LT*((rect.LT + radius) - coords);
-    float2 dxy1 = edgeSelect.RB*(coords - (rect.RB - radius));
-    float2 dxy = max(max(dxy0, dxy1), 0.0);
-    // Use more complex length calculation to manage precision issues
-    half circleCornerAlpha = half(saturate(radius.x*(1.0 - length(dxy*radiusPlusHalf.y))));
+                             float4 radiiWithInverse) {
+    // Transform the device coordinate to the local space of the round rect
+    coords = float2x2(xform) * coords;
 
-    half4 rectEdgeAlphas = saturate(half4(coords - rect.LT, rect.RB - coords));
-    rectEdgeAlphas = mix(rectEdgeAlphas, half4(1), edgeSelect);
+    // Reconstruct scale and bias applied to coverage and the original radii >= 0
+    half4 signs = half4(sign(radiiWithInverse));
+    half scale = signs.x;
+    half bias = 0.5 * (signs.y + signs.z);
 
-    half alpha = circleCornerAlpha * rectEdgeAlphas.x * rectEdgeAlphas.y *
-                 rectEdgeAlphas.z * rectEdgeAlphas.w;
-    // Check for inverse fill
-    alpha = radiusPlusHalf.x < 0 ? (1-alpha) : alpha;
+    float4 radii = abs(radiiWithInverse) - 1.0;
 
-    return half4(alpha);
+    // Calculate derivatives for either the corner quarter circles or edge lines
+    float4 dxs = coords.x + float4(-1, 1, 1, -1)*radii - rect.LRRL;
+    float4 dys = coords.y + float4(-1, -1, 1, 1)*radii - rect.TTBB;
+
+    bool4 isEdge = bool4(dxs[0] >= 0.0 || dys[0] >= 0.0,
+                         dxs[1] <= 0.0 || dys[1] >= 0.0,
+                         dxs[2] <= 0.0 || dys[2] <= 0.0,
+                         dxs[3] >= 0.0 || dys[3] <= 0.0);
+
+    dxs = mix(dxs, float4(-0.5, 0, 0.5, 0), isEdge);
+    dys = mix(dys, float4(0, -0.5, 0, -0.5), isEdge);
+
+    // Apply the Jacobian for the local->device transform (which because we're restricted to a 2x2,
+    // is equal to the device->local transform in `xform` already). For the circle equation, the
+    // local gradient is (2dx, 2dy); we push the 2 into the denominator of `invGradLen`. For edges,
+    // the gradient should be (+/-1,0) or (0,+/-1) but by setting them to +/-0.5 lets them use the
+    // same equation.
+    float4 devGradXs = (dxs * xform.x + dys * xform.y);
+    float4 devGradYs = (dxs * xform.z + dys * xform.w);
+    float4 invGradLen = 0.5 / (abs(devGradXs) + abs(devGradYs)); // L1 norm, e.g. fwidth
+
+    // Select either the circular distance or edge distance
+    float4 distances = mix(radii*radii - dxs*dxs - dys*dys,
+                           float4(coords, rect.RB) - float4(rect.LT, coords),
+                           isEdge);
+
+    // Divide the local distance by the gradient length and bias by 0.5 so we're interpolating
+    // between 0 and 1 on either side of the level set.
+    half4 alphas = saturate(0.5 + half4(invGradLen * distances));
+    // Instead of performing three min's, we assume that at most one alpha component will be < 1
+    // so modulation behaves the same. In the event that the rrect is subpixel and a fragment is
+    // affected by multiple edges and corners, modulation looks smoother.
+    half minAlpha = alphas.x * alphas.y * alphas.z * alphas.w;
+
+    // Apply inversion to coverage if needed
+    return half4(bias + scale*minAlpha);
 }
 
 $pure half4 sk_analytic_and_atlas_clip(float2 coords,
+                                       float4 xform,
                                        float4 rect,
-                                       float2 radiusPlusHalf,
-                                       half4 edgeSelect,
-                                       float2 texCoordOffset,
+                                       float4 radiiWithInverse,
                                        float4 maskBounds,
+                                       float2 texCoordOffset,
                                        float2 invAtlasSize,
                                        sampler2D atlasSampler) {
-    half4 analyticClip = sk_analytic_clip(coords, rect, radiusPlusHalf, edgeSelect);
+    half4 analyticClip = sk_analytic_clip(coords, xform, rect, radiiWithInverse);
 
     float2 texCoord = coords + texCoordOffset;
     float2 clampedTexCoord = clamp(texCoord, maskBounds.LT, maskBounds.RB);
@@ -289,6 +262,97 @@ $pure float $tile(int tileMode, float f, float low, float high) {
 
 $pure half4 $sample_image(float2 pos, float2 invImgSize, sampler2D s) {
     return sample(s, pos * invImgSize);
+}
+
+$pure half4 $sample_image_subset_legacy_inset(float2 pos,
+                                              float2 invImgSize,
+                                              float4 subset,
+                                              int tileModeX,
+                                              int tileModeY,
+                                              int filterMode,
+                                              float2 linearFilterInset,
+                                              sampler2D s) {
+    // Do hard-edge shader transitions to the border color for nearest-neighbor decal tiling at the
+    // subset boundaries. Snap the input coordinates to nearest neighbor before comparing to the
+    // subset rect, to avoid GPU interpolation errors. See skbug.com/40041736.
+    if (tileModeX == $kTileModeDecal && filterMode == $kFilterModeNearest) {
+        float snappedX = floor(pos.x) + 0.5;
+        if (snappedX < subset.x || snappedX > subset.z) {
+            return half4(0);
+        }
+    }
+    if (tileModeY == $kTileModeDecal && filterMode == $kFilterModeNearest) {
+        float snappedY = floor(pos.y) + 0.5;
+        if (snappedY < subset.y || snappedY > subset.w) {
+            return half4(0);
+        }
+    }
+
+    pos.x = $tile(tileModeX, pos.x, subset.x, subset.z);
+    pos.y = $tile(tileModeY, pos.y, subset.y, subset.w);
+
+    // Clamp to an inset subset to prevent sampling neighboring texels when coords fall exactly at
+    // texel boundaries.
+    float4 insetClamp;
+    if (filterMode == $kFilterModeNearest) {
+        insetClamp = float4(floor(subset.xy) + $kLegacyLinearInset_DO_NOT_USE,
+                            ceil(subset.zw) - $kLegacyLinearInset_DO_NOT_USE);
+    } else {
+        insetClamp = float4(subset.xy + linearFilterInset, subset.zw - linearFilterInset);
+    }
+    float2 clampedPos = clamp(pos, insetClamp.xy, insetClamp.zw);
+    half4 color = $sample_image(clampedPos, invImgSize, s);
+
+    if (filterMode == $kFilterModeLinear) {
+        // Remember the amount the coord moved for clamping. This is used to implement shader-based
+        // filtering for repeat and decal tiling.
+        half2 error = half2(pos - clampedPos);
+        half2 absError = abs(error);
+
+        // Do 1 or 3 more texture reads depending on whether both x and y tiling modes are repeat
+        // and whether we're near a single subset edge or a corner. Then blend the multiple reads
+        // using the error values calculated above.
+        bool sampleExtraX = tileModeX == $kTileModeRepeat;
+        bool sampleExtraY = tileModeY == $kTileModeRepeat;
+        if (sampleExtraX || sampleExtraY) {
+            float extraCoordX;
+            float extraCoordY;
+            half4 extraColorX;
+            half4 extraColorY;
+            if (sampleExtraX) {
+                extraCoordX = error.x > 0 ? insetClamp.x : insetClamp.z;
+                extraColorX = $sample_image(float2(extraCoordX, clampedPos.y),
+                                            invImgSize, s);
+            }
+            if (sampleExtraY) {
+                extraCoordY = error.y > 0 ? insetClamp.y : insetClamp.w;
+                extraColorY = $sample_image(float2(clampedPos.x, extraCoordY),
+                                            invImgSize, s);
+            }
+            if (sampleExtraX && sampleExtraY) {
+                half4 extraColorXY = $sample_image(float2(extraCoordX, extraCoordY),
+                                                   invImgSize, s);
+                color = mix(mix(color, extraColorX, absError.x),
+                            mix(extraColorY, extraColorXY, absError.x),
+                            absError.y);
+            } else if (sampleExtraX) {
+                color = mix(color, extraColorX, absError.x);
+            } else if (sampleExtraY) {
+                color = mix(color, extraColorY, absError.y);
+            }
+        }
+
+        // Do soft edge shader filtering for decal tiling and linear filtering using the error
+        // values calculated above.
+        if (tileModeX == $kTileModeDecal) {
+            color *= max(1 - absError.x, 0);
+        }
+        if (tileModeY == $kTileModeDecal) {
+            color *= max(1 - absError.y, 0);
+        }
+    }
+
+    return color;
 }
 
 $pure half4 $sample_image_subset(float2 pos,
@@ -381,6 +445,43 @@ $pure half4 $sample_image_subset(float2 pos,
     return color;
 }
 
+$pure half4 $cubic_filter_image_legacy_inset(float2 pos,
+                                             float2 invImgSize,
+                                             float4 subset,
+                                             int tileModeX,
+                                             int tileModeY,
+                                             half4x4 coeffs,
+                                             sampler2D s) {
+    // Determine pos's fractional offset f between texel centers.
+    float2 f = fract(pos - 0.5);
+    // Sample 16 points at 1-pixel intervals from [p - 1.5 ... p + 1.5].
+    pos -= 1.5;
+    // Snap to texel centers to prevent sampling neighboring texels.
+    pos = floor(pos) + 0.5;
+
+    half4 wx = coeffs * half4(1.0, f.x, f.x * f.x, f.x * f.x * f.x);
+    half4 wy = coeffs * half4(1.0, f.y, f.y * f.y, f.y * f.y * f.y);
+    half4 color = half4(0);
+    for (int y = 0; y < 4; ++y) {
+        half4 rowColor = half4(0);
+        for (int x = 0; x < 4; ++x) {
+            rowColor += wx[x] * $sample_image_subset_legacy_inset(
+                    pos + float2(x, y),
+                    invImgSize,
+                    subset,
+                    tileModeX, tileModeY,
+                    $kFilterModeNearest,
+                    float2($kLegacyLinearInset_DO_NOT_USE),
+                    s);
+        }
+        color += wy[y] * rowColor;
+    }
+    // Bicubic can send colors out of range, so clamp to get them back in gamut, assuming premul.
+    color.a = saturate(color.a);
+    color.rgb = clamp(color.rgb, half3(0.0), color.aaa);
+    return color;
+}
+
 $pure half4 $cubic_filter_image(float2 pos,
                                 float2 invImgSize,
                                 float4 subset,
@@ -413,6 +514,17 @@ $pure half4 $cubic_filter_image(float2 pos,
     return color;
 }
 
+$pure half4 sk_image_shader_legacy_inset(float2 coords,
+                                         float2 invImgSize,
+                                         float4 subset,
+                                         int tileModeX,
+                                         int tileModeY,
+                                         int filterMode,
+                                         sampler2D s) {
+    return $sample_image_subset_legacy_inset(coords, invImgSize, subset, tileModeX, tileModeY,
+                                             filterMode, float2($kLegacyLinearInset_DO_NOT_USE), s);
+}
+
 $pure half4 sk_image_shader(float2 coords,
                             float2 invImgSize,
                             float4 subset,
@@ -424,11 +536,24 @@ $pure half4 sk_image_shader(float2 coords,
                                 filterMode, float2($kLinearInset), s);
 }
 
+// NOTE: Does not need a legacy inset staging function since `subsetInsetClamp` already has the
+// inset applied via C++ code that accounts for the legacy mode.
 $pure half4 sk_image_shader_clamp(float2 coords,
                                   float2 invImgSize,
                                   float4 subsetInsetClamp,
                                   sampler2D s) {
     return $sample_image(clamp(coords, subsetInsetClamp.xy, subsetInsetClamp.zw), invImgSize, s);
+}
+
+$pure half4 sk_cubic_image_shader_legacy_inset(float2 coords,
+                                               float2 invImgSize,
+                                               float4 subset,
+                                               int tileModeX,
+                                               int tileModeY,
+                                               half4x4 cubicCoeffs,
+                                               sampler2D s) {
+    return $cubic_filter_image_legacy_inset(
+            coords, invImgSize, subset, tileModeX, tileModeY, cubicCoeffs, s);
 }
 
 $pure half4 sk_cubic_image_shader(float2 coords,
@@ -474,6 +599,60 @@ $pure half4 $yuv_to_rgb(half4 sampleColorY,
     half U = dot(channelSelectU, sampleColorU);
     half V = dot(channelSelectV, sampleColorV);
     return $yuv_to_rgb_no_swizzle(Y, U, V, alpha, yuvToRGBMatrix, yuvToRGBTranslate);
+}
+
+$pure half4 sk_yuv_image_shader_legacy_inset(float2 coords,
+                                             float2 invImgSizeY,
+                                             float2 invImgSizeUV,
+                                             float4 subset,
+                                             float2 linearFilterUVInset,
+                                             int tileModeX,
+                                             int tileModeY,
+                                             int filterModeY,
+                                             int filterModeUV,
+                                             half4 channelSelectY,
+                                             half4 channelSelectU,
+                                             half4 channelSelectV,
+                                             half4 channelSelectA,
+                                             half3x3 yuvToRGBMatrix,
+                                             half3 yuvToRGBTranslate,
+                                             sampler2D sY,
+                                             sampler2D sU,
+                                             sampler2D sV,
+                                             sampler2D sA) {
+    // If the filter modes are different between Y and UV, this means that
+    // the base filtermode is nearest and we have to snap the coords to Y's
+    // texel centers to get the correct positions for UV.
+    if (filterModeY != filterModeUV) {
+        coords = floor(coords) + 0.5;
+    }
+
+    int tileModeX_UV = tileModeX == $kTileModeDecal ? $kTileModeClamp : tileModeX;
+    int tileModeY_UV = tileModeY == $kTileModeDecal ? $kTileModeClamp : tileModeY;
+
+    half4 sampleColorY, sampleColorU, sampleColorV;
+    sampleColorY = $sample_image_subset_legacy_inset(
+            coords, invImgSizeY, subset, tileModeX, tileModeY,
+            filterModeY, float2($kLegacyLinearInset_DO_NOT_USE), sY);
+    sampleColorU = $sample_image_subset_legacy_inset(
+            coords, invImgSizeUV, subset, tileModeX_UV, tileModeY_UV,
+            filterModeUV, linearFilterUVInset, sU);
+    sampleColorV = $sample_image_subset_legacy_inset(
+            coords, invImgSizeUV, subset, tileModeX_UV, tileModeY_UV,
+            filterModeUV, linearFilterUVInset, sV);
+    half alpha;
+    if (channelSelectA == half4(1)) {
+        alpha = 1;
+    } else {
+        half4 sampleColorA = $sample_image_subset_legacy_inset(
+                coords, invImgSizeY, subset, tileModeX, tileModeY,
+                filterModeY, float2($kLegacyLinearInset_DO_NOT_USE), sA);
+        alpha = dot(channelSelectA, sampleColorA);
+    }
+
+    return $yuv_to_rgb(sampleColorY, sampleColorU, sampleColorV, alpha,
+                       channelSelectY, channelSelectU, channelSelectV,
+                       yuvToRGBMatrix, yuvToRGBTranslate);
 }
 
 $pure half4 sk_yuv_image_shader(float2 coords,
@@ -526,6 +705,166 @@ $pure half4 sk_yuv_image_shader(float2 coords,
                        yuvToRGBMatrix, yuvToRGBTranslate);
 }
 
+$pure half4 sk_packed_yuv_image_shader_legacy_inset(float2 coords,
+                                                    float2 invImgSize,
+                                                    float4 subset,
+                                                    int tileModeX,
+                                                    int tileModeY,
+                                                    half4 channelSelectY,
+                                                    half4 channelSelectU,
+                                                    half4 channelSelectV,
+                                                    half3x3 yuvToRGBMatrix,
+                                                    half3 yuvToRGBTranslate,
+                                                    sampler2D sPlane) {
+    // Packed 4:2:2: the plane stores one 4-channel texel per 2x1 block of pixels, channels 0..3
+    // hold (Y0, U, Y1, V). The coords and subset arrive in pixel space (the image's encoded origin
+    // has been applied upstream) with the plane at half horizontal resolution, so the pixel's
+    // parity selects its channels and the texel fetch halves the x coordinate. Sampling is always
+    // nearest.
+
+    // Decal has to be resolved here rather than by the sampling helper: this plane carries no
+    // alpha, so a zeroed YUV sample would convert to an opaque color instead of transparency.
+    if (tileModeX == $kTileModeDecal) {
+        float snappedX = floor(coords.x) + 0.5;
+        if (snappedX < subset.x || snappedX > subset.z) {
+            return half4(0);
+        }
+    }
+    if (tileModeY == $kTileModeDecal) {
+        float snappedY = floor(coords.y) + 0.5;
+        if (snappedY < subset.y || snappedY > subset.w) {
+            return half4(0);
+        }
+    }
+
+    // Tile before deriving the pixel parity: repeat and mirror can map to a pixel of the opposite
+    // parity, changing which luma channel (Y0 or Y1) to select from the pair.
+    float2 tiled = float2($tile(tileModeX, coords.x, subset.x, subset.z),
+                          $tile(tileModeY, coords.y, subset.y, subset.w));
+
+    // Texel centers of the sampled region, so that tiled coords landing exactly on a subset
+    // boundary resolve to the edge texel rather than its neighbor. The plane's x texel centers span
+    // half the pixel range.
+    float4 insetClamp = float4(floor(subset.xy) + $kLegacyLinearInset_DO_NOT_USE,
+                               ceil(subset.zw) - $kLegacyLinearInset_DO_NOT_USE);
+
+    float pixelIdx = floor(clamp(tiled.x, insetClamp.x, insetClamp.z));
+    bool odd = mod(pixelIdx, 2.0) > 0.5;
+    float2 texelCenter = float2(floor(pixelIdx * 0.5) + 0.5,
+                                clamp(floor(tiled.y) + 0.5, insetClamp.y, insetClamp.w));
+    half4 sample = $sample_image(texelCenter, invImgSize, sPlane);
+
+    // Even pixels take (Y0, U, V) from channels 0, 1 and 3 and odd pixels take (Y1, U, V) from
+    // channels 2, 1 and 3 of the pair's texel. The swizzle-select for Y's odd channel is two
+    // channels over from its even channel.
+    half4 channelSelectYOdd = half4(channelSelectY.zw, channelSelectY.xy);
+    half Y = odd ? dot(channelSelectYOdd, sample) : dot(channelSelectY, sample);
+    half U = dot(channelSelectU, sample);
+    half V = dot(channelSelectV, sample);
+
+    return $yuv_to_rgb_no_swizzle(Y, U, V, 1, yuvToRGBMatrix, yuvToRGBTranslate);
+}
+
+$pure half4 sk_packed_yuv_image_shader(float2 coords,
+                                       float2 invImgSize,
+                                       float4 subset,
+                                       int tileModeX,
+                                       int tileModeY,
+                                       half4 channelSelectY,
+                                       half4 channelSelectU,
+                                       half4 channelSelectV,
+                                       half3x3 yuvToRGBMatrix,
+                                       half3 yuvToRGBTranslate,
+                                       sampler2D sPlane) {
+    // Packed 4:2:2: the plane stores one 4-channel texel per 2x1 block of pixels, channels 0..3
+    // hold (Y0, U, Y1, V). The coords and subset arrive in pixel space (the image's encoded origin
+    // has been applied upstream) with the plane at half horizontal resolution, so the pixel's
+    // parity selects its channels and the texel fetch halves the x coordinate. Sampling is always
+    // nearest.
+
+    // Decal has to be resolved here rather than by the sampling helper: this plane carries no
+    // alpha, so a zeroed YUV sample would convert to an opaque color instead of transparency.
+    if (tileModeX == $kTileModeDecal) {
+        float snappedX = floor(coords.x) + 0.5;
+        if (snappedX < subset.x || snappedX > subset.z) {
+            return half4(0);
+        }
+    }
+    if (tileModeY == $kTileModeDecal) {
+        float snappedY = floor(coords.y) + 0.5;
+        if (snappedY < subset.y || snappedY > subset.w) {
+            return half4(0);
+        }
+    }
+
+    // Tile before deriving the pixel parity: repeat and mirror can map to a pixel of the opposite
+    // parity, changing which luma channel (Y0 or Y1) to select from the pair.
+    float2 tiled = float2($tile(tileModeX, coords.x, subset.x, subset.z),
+                          $tile(tileModeY, coords.y, subset.y, subset.w));
+
+    // Texel centers of the sampled region, so that tiled coords landing exactly on a subset
+    // boundary resolve to the edge texel rather than its neighbor. The plane's x texel centers span
+    // half the pixel range.
+    float4 insetClamp = float4(floor(subset.xy) + $kLinearInset, ceil(subset.zw) - $kLinearInset);
+
+    float pixelIdx = floor(clamp(tiled.x, insetClamp.x, insetClamp.z));
+    bool odd = mod(pixelIdx, 2.0) > 0.5;
+    float2 texelCenter = float2(floor(pixelIdx * 0.5) + 0.5,
+                                clamp(floor(tiled.y) + 0.5, insetClamp.y, insetClamp.w));
+    half4 sample = $sample_image(texelCenter, invImgSize, sPlane);
+
+    // Even pixels take (Y0, U, V) from channels 0, 1 and 3 and odd pixels take (Y1, U, V) from
+    // channels 2, 1 and 3 of the pair's texel. The swizzle-select for Y's odd channel is two
+    // channels over from its even channel.
+    half4 channelSelectYOdd = half4(channelSelectY.zw, channelSelectY.xy);
+    half Y = odd ? dot(channelSelectYOdd, sample) : dot(channelSelectY, sample);
+    half U = dot(channelSelectU, sample);
+    half V = dot(channelSelectV, sample);
+
+    return $yuv_to_rgb_no_swizzle(Y, U, V, 1, yuvToRGBMatrix, yuvToRGBTranslate);
+}
+
+$pure half4 sk_cubic_yuv_image_shader_legacy_inset(float2 coords,
+                                                   float2 invImgSizeY,
+                                                   float2 invImgSizeUV,
+                                                   float4 subset,
+                                                   int tileModeX,
+                                                   int tileModeY,
+                                                   half4x4 cubicCoeffs,
+                                                   half4 channelSelectY,
+                                                   half4 channelSelectU,
+                                                   half4 channelSelectV,
+                                                   half4 channelSelectA,
+                                                   half3x3 yuvToRGBMatrix,
+                                                   half3 yuvToRGBTranslate,
+                                                   sampler2D sY,
+                                                   sampler2D sU,
+                                                   sampler2D sV,
+                                                   sampler2D sA) {
+    int tileModeX_UV = tileModeX == $kTileModeDecal ? $kTileModeClamp : tileModeX;
+    int tileModeY_UV = tileModeY == $kTileModeDecal ? $kTileModeClamp : tileModeY;
+
+    half4 sampleColorY, sampleColorU, sampleColorV;
+    sampleColorY = $cubic_filter_image_legacy_inset(
+            coords, invImgSizeY, subset, tileModeX, tileModeY, cubicCoeffs, sY);
+    sampleColorU = $cubic_filter_image_legacy_inset(
+            coords, invImgSizeUV, subset, tileModeX_UV, tileModeY_UV, cubicCoeffs, sU);
+    sampleColorV = $cubic_filter_image_legacy_inset(
+            coords, invImgSizeUV, subset, tileModeX_UV, tileModeY_UV, cubicCoeffs, sV);
+    half alpha;
+    if (channelSelectA == half4(1)) {
+        alpha = 1;
+    } else {
+        half4 sampleColorA = $cubic_filter_image_legacy_inset(
+                coords, invImgSizeY, subset, tileModeX, tileModeY, cubicCoeffs, sA);
+        alpha = dot(channelSelectA, sampleColorA);
+    }
+
+    return $yuv_to_rgb(sampleColorY, sampleColorU, sampleColorV, alpha,
+                       channelSelectY, channelSelectU, channelSelectV,
+                       yuvToRGBMatrix, yuvToRGBTranslate);
+}
+
 $pure half4 sk_cubic_yuv_image_shader(float2 coords,
                                       float2 invImgSizeY,
                                       float2 invImgSizeUV,  // Relative to Y's coordinate space
@@ -559,6 +898,59 @@ $pure half4 sk_cubic_yuv_image_shader(float2 coords,
     } else {
         half4 sampleColorA = $cubic_filter_image(coords, invImgSizeY, subset, tileModeX, tileModeY,
                                                  cubicCoeffs, sA);
+        alpha = dot(channelSelectA, sampleColorA);
+    }
+
+    return $yuv_to_rgb(sampleColorY, sampleColorU, sampleColorV, alpha,
+                       channelSelectY, channelSelectU, channelSelectV,
+                       yuvToRGBMatrix, yuvToRGBTranslate);
+}
+
+$pure half4 sk_hw_yuv_image_shader_legacy_inset(float2 coords,
+                                                float2 invImgSizeY,
+                                                float2 invImgSizeUV,
+                                                float4 subset,
+                                                float2 linearFilterUVInset,
+                                                half4 channelSelectY,
+                                                half4 channelSelectU,
+                                                half4 channelSelectV,
+                                                half4 channelSelectA,
+                                                half3x3 yuvToRGBMatrix,
+                                                half3 yuvToRGBTranslate,
+                                                sampler2D sY,
+                                                sampler2D sU,
+                                                sampler2D sV,
+                                                sampler2D sA) {
+    // If the base filtermode is nearest and we have to snap the coords to Y's
+    // texel centers to get the correct positions for UV, and then clamp so that
+    // we don't sample any coordinates beyond the boundary.
+    float4 subsetUV = subset;
+    if (linearFilterUVInset.x < 0) {
+        coords = floor(coords) + 0.5;
+        // Snap Y subset to texel boundaries for nearest neighbor filter mode;
+        // use the original subset for UV since it will have linear filtering.
+        subset = float4(floor(subset.xy), ceil(subset.zw));
+    }
+
+    float2 coordsUV = coords;
+    if (linearFilterUVInset.y < 0) {
+        linearFilterUVInset = abs(linearFilterUVInset);
+        coordsUV =
+                clamp(coords, subsetUV.xy + linearFilterUVInset, subsetUV.zw - linearFilterUVInset);
+        coords = clamp(coords,
+                       subset.xy + $kLegacyLinearInset_DO_NOT_USE,
+                       subset.zw - $kLegacyLinearInset_DO_NOT_USE);
+    }
+
+    half4 sampleColorY, sampleColorU, sampleColorV, sampleColorA;
+    sampleColorY = $sample_image(coords, invImgSizeY, sY);
+    sampleColorU = $sample_image(coordsUV, invImgSizeUV, sU);
+    sampleColorV = $sample_image(coordsUV, invImgSizeUV, sV);
+    half alpha;
+    if (channelSelectA == half4(1)) {
+        alpha = 1;
+    } else {
+        half4 sampleColorA = $sample_image(coords, invImgSizeY, sA);
         alpha = dot(channelSelectA, sampleColorA);
     }
 
@@ -616,6 +1008,52 @@ $pure half4 sk_hw_yuv_image_shader(float2 coords,
     return $yuv_to_rgb(sampleColorY, sampleColorU, sampleColorV, alpha,
                        channelSelectY, channelSelectU, channelSelectV,
                        yuvToRGBMatrix, yuvToRGBTranslate);
+}
+
+
+$pure half4 sk_hw_yuv_no_swizzle_image_shader_legacy_inset(float2 coords,
+                                                           float2 invImgSizeY,
+                                                           float2 invImgSizeUV,
+                                                           float4 subset,
+                                                           float2 linearFilterUVInset,
+                                                           half3x3 yuvToRGBMatrix,
+                                                           half4 yuvToRGBXlateAlphaParam,
+                                                           sampler2D sY,
+                                                           sampler2D sU,
+                                                           sampler2D sV,
+                                                           sampler2D sA) {
+    // If the base filtermode is nearest and we have to snap the coords to Y's
+    // texel centers to get the correct positions for UV, and then clamp so that
+    // we don't sample any coordinates beyond the boundary.
+    float4 subsetUV = subset;
+    if (linearFilterUVInset.x < 0) {
+        coords = floor(coords) + 0.5;
+        // Snap Y subset to texel boundaries for nearest neighbor filter mode;
+        // use the original subset for UV since it will have linear filtering.
+        subset = float4(floor(subset.xy), ceil(subset.zw));
+    }
+
+    float2 coordsUV = coords;
+    if (linearFilterUVInset.y < 0) {
+        linearFilterUVInset = abs(linearFilterUVInset);
+        coordsUV =
+                clamp(coords, subsetUV.xy + linearFilterUVInset, subsetUV.zw - linearFilterUVInset);
+        coords = clamp(coords,
+                       subset.xy + $kLegacyLinearInset_DO_NOT_USE,
+                       subset.zw - $kLegacyLinearInset_DO_NOT_USE);
+    }
+
+    half4 sampleColorY, sampleColorU, sampleColorV, sampleColorA;
+    half Y = $sample_image(coords, invImgSizeY, sY).r;
+    half U = $sample_image(coordsUV, invImgSizeUV, sU).r;
+    half V = $sample_image(coordsUV, invImgSizeUV, sV).r;
+    // When it's a Y_U_V_A texture, yuvToRGBXlateAlphaParam.w is 0 and we have a real A sampler so
+    // alpha is just that saturated value (should be a no-op). For Y_U_V, we set
+    // yuvToRGBXlateAlphaParam.w to 1 and sample from Y, which after the saturate is always 1.
+    half alpha = saturate($sample_image(coords, invImgSizeY, sA).r + yuvToRGBXlateAlphaParam.w);
+
+    return $yuv_to_rgb_no_swizzle(Y, U, V, alpha,
+                                  yuvToRGBMatrix, yuvToRGBXlateAlphaParam.xyz);
 }
 
 $pure half4 sk_hw_yuv_no_swizzle_image_shader(float2 coords,
@@ -1418,8 +1856,8 @@ $pure half4 bitmap_text_coverage_fn(half4 texColor, int maskFormat) {
 }
 
 $pure half4 sdf_text_coverage_fn(half texColor,
-                                 float2 unormTexCoords, // unormalized texture coords
-                                 half2 gammaParams) {
+                                 half2 gammaParams,
+                                 float2 unormTexCoords) {
     // TODO: To minimize the number of shaders generated this is the full affine shader.
     // For best performance it may be worth creating the uniform scale shader as well,
     // as that's the most common case.
@@ -1465,11 +1903,11 @@ $pure half4 sdf_text_coverage_fn(half texColor,
     }
 }
 
-$pure half4 sdf_text_lcd_coverage_fn(half2 pixelGeometryDelta,
+$pure half4 sdf_text_lcd_coverage_fn(float2 textureCoords,
+                                     half2 pixelGeometryDelta,
                                      half4 gammaParams,
-                                     float2 unormTexCoords, // unormalized texture coords
-                                     float2 textureCoords,
-                                     float texIndex,
+                                     float2 unormTexCoords,
+                                     int texIndex,
                                      sampler2D atlas0,
                                      sampler2D atlas1,
                                      sampler2D atlas2,
@@ -1482,7 +1920,7 @@ $pure half4 sdf_text_lcd_coverage_fn(half2 pixelGeometryDelta,
     float2 offset = jacobian * float2(pixelGeometryDelta);
 
     half3 distance = $sample_indexed_atlas_lcd(textureCoords,
-                                               int(texIndex),
+                                               texIndex,
                                                offset,
                                                atlas0,
                                                atlas1,
@@ -1852,4 +2290,322 @@ $pure half4 blur_coverage_fn(float2 coords,
         }
     }
     return half4(0);
+}
+
+// This function indexes into the alphas stored in a texture during SparseStrips rasterization.
+// The rect coords are given in local pixel coordinates relative to the top-left corner of the
+// endcap rectangle ([0, width) x [0, height)). These are converted to tile-relative byte offsets to
+// fetch the 8-bit alpha value packed into an RGBA8888 atlas texture.
+$pure half4 endcap_coverage_fn(float2 rectCoord,
+                               sampler2D alpha_text_0,
+                               sampler2D alpha_text_1,
+                               uint maskIndex,
+                               int texPageVarying) {
+    // Must exactly match the values set in the SparseStripsConfig.h
+    const uint tileWidth = 8;
+    const uint tileHeight = 8;
+    const uint atlasShift = 13;
+    const uint atlasMask = 8191;
+
+    // Floor and cast the interpolated floating-point local coordinates
+    uint dx = uint(floor(rectCoord.x));
+    uint dy = uint(floor(rectCoord.y));
+
+    uint tileX = dx / tileWidth;
+    uint inTileX = dx % tileWidth;
+    uint inTileY = dy;
+
+    uint tileArea = tileWidth * tileHeight;
+    uint linearOffset = (tileX * tileArea) + (inTileY * tileWidth) + inTileX;
+
+    uint linearIdx = maskIndex + linearOffset;
+    uint channelIdx = linearIdx & 3;
+    uint trueLinearIdx = linearIdx >> 2;
+
+    uint2 uv = uint2(trueLinearIdx & atlasMask, trueLinearIdx >> atlasShift);
+
+    half4 texColor;
+    if (texPageVarying == 0) {
+        texColor = textureRead(alpha_text_0, uv);
+    } else {
+        texColor = textureRead(alpha_text_1, uv);
+    }
+
+    return texColor[channelIdx].rrrr;
+}
+
+// Sampled the CDF LUT where u is the the x coordinate of the CDF, and v is the normalized y
+// coordinate which determines the corresponding radial CDF to use.
+half $cdf(half2 uv, sampler2D cdfLut) {
+    // KEEP IN SYNC with kCdfLutRange = 4.0 in AnalyticRRectBlurMask.h:
+    // (u + 4.0) / 8.0 == u * 0.125 + 0.5
+    float coord = float(uv.x * 0.125 + 0.5);
+
+    // Row 0 of the LUT holds the half-plane 1D Gaussian CDF.
+    return sample(cdfLut, float2(coord, uv.y)).r;
+}
+
+// CDF of the Gaussian at a spatial offset from the coordinate center.
+half $spatial_cdf(float offset, half one_over_sqrt2_sigma, sampler2D cdfLut) {
+    return $cdf(half2(offset * one_over_sqrt2_sigma, 0.0), cdfLut);
+}
+
+// Unnormalized Gaussian weight exp(-u^2) at spatial offset from coordinate center.
+half $gauss_weight(half offset, half one_over_sqrt2_sigma) {
+    half u = offset * one_over_sqrt2_sigma;
+    return exp(-u * u);
+}
+
+// Compute the corner correction via Gauss-Legendre 4 point quadrature.
+// Returns the amount to add to the rect base blur.
+//
+// Always evaluates in "TL-equivalent" space: the arc indents in +x from
+// left_x, and sweeps in +y (down) from top_y. Callers reflect pos and cdf_left
+// so that every corner looks like a TL corner to this function.
+//
+// The correction is the integral of g(y) * (cdf_left - CDF(edge_x(y))) dy
+// where g(y) is the normalized gaussian kernel weight at y.
+//
+// We define edge_x(y) as the x-offset to the rounded corners edge at our current y coordinate.
+//
+// We call the horizontal offset between the bounding rect's left edge and
+// the corner arc at a particular y offset from top_y the "indent".
+// indent(dy) = rx at dy=0 and decreases to 0 at dy=ry. This gives
+// up to three ranges in y:
+//   1. Near y_start (max indent):
+//      If pos.x is far enough away from corner in x then
+//      CDF(edge) ~= 1 -> correction ~= cdf_left - 1
+//   2. Transition: y range where the corner arc passes through pos.x +/- radius.x
+//   3. Near y_end (small indent):
+//      If pos.x is far enough inside the corner then
+//      edge ~= left_x -> CDF ~= cdf_left -> correction ~= 0
+// We focus GL4 on the transition region (2) and add region (1) analytically.
+half $eval_corner(float2 pos, float top_y, float left_x,
+                  half rx, half ry, half cdf_left,
+                  half2 one_over_sqrt2_sigma, float2 blurRadius,
+                  sampler2D cdfLut) {
+    half y_start = half(top_y - pos.y);
+    half y_end = y_start + ry;
+
+    half cdf_y_lo;
+    half cdf_y_hi;
+    half y_lo;
+    half y_hi;
+    if (y_start < -half(blurRadius.y)) {
+        y_lo = -half(blurRadius.y);
+        cdf_y_lo = 0;
+    } else {
+        y_lo = y_start;
+        cdf_y_lo = $spatial_cdf(y_lo, one_over_sqrt2_sigma.y, cdfLut);
+    }
+
+    if (y_end > half(blurRadius.y)) {
+        y_hi = half(blurRadius.y);
+        cdf_y_hi = 1;
+    } else {
+        y_hi = y_end;
+        cdf_y_hi = $spatial_cdf(y_hi, one_over_sqrt2_sigma.y, cdfLut);
+    }
+
+    if (cdf_y_hi - cdf_y_lo < 0.001) return half(0.0);
+
+    half rx_over_ry = rx / ry;
+
+    // Find the y range where the corner edge is within pos.x +/- blurRadius.
+    // horizontal indent decreases with dy: rx at dy=0, 0 at dy=ry.
+    float dist = pos.x - left_x;
+    half indent_lo = half(max(0.0, dist - blurRadius.x));
+    half indent_hi = half(min(float(rx), dist + blurRadius.x));
+
+    if (indent_lo >= indent_hi) {
+        return half(0.0);
+    }
+
+    // Convert indent bounds to dy (arc distance from y_start).
+    // indent = rx - (rx/ry)*sqrt(dy*(2ry-dy))
+    // Solving: t = (rx - indent)/rx, dy = ry*(1 - sqrt(1 - t*t))
+    // Larger indent -> smaller dy (closer to y_start).
+    half dy_at_indent_hi = half(0.0);  // closer to y_start
+    if (indent_hi < rx) {
+        half t = (rx - indent_hi) / rx;
+        dy_at_indent_hi = ry * (half(1.0) - sqrt(max(half(0.0), half(1.0) - t * t)));
+    }
+
+    half dy_at_indent_lo = ry;  // closer to y_end
+    if (indent_lo > half(0.0)) {
+        half t = (rx - indent_lo) / rx;
+        dy_at_indent_lo = ry * (half(1.0) - sqrt(max(half(0.0), half(1.0) - t * t)));
+    }
+
+    // Convert dy to pixel-relative y, clamp to visible range, and compute cdfs.
+    half gl4_lo = y_start + dy_at_indent_hi;
+    half cdf_gl4_lo;
+    if (gl4_lo < y_lo) {
+        gl4_lo = y_lo;
+        cdf_gl4_lo = cdf_y_lo;
+    } else {
+        cdf_gl4_lo = $spatial_cdf(float(gl4_lo), one_over_sqrt2_sigma.y, cdfLut);
+    }
+
+    half gl4_hi = y_start + dy_at_indent_lo;
+    half cdf_gl4_hi;
+    if (gl4_hi > y_hi) {
+        gl4_hi = y_hi;
+        cdf_gl4_hi = cdf_y_hi;
+    } else {
+        cdf_gl4_hi = $spatial_cdf(float(gl4_hi), one_over_sqrt2_sigma.y, cdfLut);
+    }
+
+    half gl4_range = cdf_gl4_hi - cdf_gl4_lo;
+    half result = half(0.0);
+    // Saturated correction for the region near y_start (large indent).
+    // The edge is far to the right of pos.x, so CDF(edge) ~= 1.
+    // This region is [y_lo, gl4_lo].
+    half beyond_range = cdf_gl4_lo - cdf_y_lo;
+    if (beyond_range > 0) {
+        result += (cdf_left - half(1.0)) * beyond_range;
+    }
+
+    // GL4 quadrature over the transition region.
+    if (gl4_range < 0.001) {
+        return result;
+    }
+
+    // Gaussian-Legendre 4 point constants:
+    const half4 qn = half4(-0.8611363, -0.3399810, 0.3399810, 0.8611363);
+    const half4 qw = half4( 0.3478548,  0.6521452, 0.6521452, 0.3478548);
+
+    half center   = half(0.5) * (gl4_lo + gl4_hi);
+    half half_len = half(0.5) * (gl4_hi - gl4_lo);
+
+    half weighted_edge = half(0.0);
+    half total_weight  = half(0.0);
+    for (int i = 0; i < 4; i++) {
+        half y  = center + half_len * qn[i];
+        half dy = y - y_start;
+        // Compute in float to avoid half-precision overflow when ry is large
+        half indent = rx - half(float(rx_over_ry) *
+            sqrt(max(0.0, float(dy) * (2.0 * float(ry) - float(dy)))));
+        half edge_cdf = $spatial_cdf(left_x + float(indent) - pos.x,
+                                     one_over_sqrt2_sigma.x, cdfLut);
+        half w = $gauss_weight(y, one_over_sqrt2_sigma.y) * qw[i];
+        weighted_edge += w * edge_cdf;
+        total_weight  += w;
+    }
+    if (total_weight >= 0.001) {
+        half avg_edge = weighted_edge / total_weight;
+        result += gl4_range * (cdf_left - avg_edge);
+    }
+    return result;
+}
+
+$pure half4 $analytic_rrect_blur_coverage_fn(float2 pos,
+                                             float4 rect,
+                                             half4 flags,
+                                             float4[2] rrectRadii,
+                                             half2 one_over_sqrt2_sigma,
+                                             float2 blurRadius,
+                                             float doFastPath,
+                                             float2 circleParams,
+                                             sampler2D cdfLut) {
+    // Corners encoded as 0.0 (inactive), 0.5 (inside), 1.0 (active).
+    // When encoded as inside, all corner flags are inside.
+    // x=doTL, y=doTR, z=doBR, w=doBL
+    //
+    // Edge fast-path encoded as -1.0, disjoint from corner flags.
+    // x=left, y=right, z=top, w=bottom
+    //
+    // Circles encoded as -2.0 for every cell.
+    half4 f = flags;
+
+    // Fully inside: all CDFs saturated, no corners needed.
+    if (f.x > 0.25 && f.x < 0.75) {
+        return half4(1);
+    }
+
+    // Single CDF lookup paths.
+    if (f.x < -0.5) {
+        if (f.x < -1.5) {
+            // Circle: We look up our CDF coverage in the LUT by using the the signed distance to
+            // the edge for our x-axis. We then use the sigma/radius ratio to sample our
+            // y-axis.
+            float distToCenter = length(pos - 0.5 * (rect.xy + rect.zw));
+
+            // All of a circle's corner radii are equal to its radius.
+            float u = (rrectRadii[0].x - distToCenter) * float(one_over_sqrt2_sigma.x);
+            // The circle rows are normalized by the coverage at the circle's center, so scale the
+            // sampled profile back by it.
+            return half4($cdf(half2(u, circleParams.x), cdfLut) * half(circleParams.y));
+        }
+
+        // Set for edges not affected by corners or the area past the opposite edge, and fully
+        // saturated on the other axis.
+        float2 d = min(pos - rect.xy, rect.zw - pos) * float2(one_over_sqrt2_sigma);
+        return half4($cdf(half2(min(d.x, d.y), 0.0), cdfLut));
+    }
+
+    half cdf_l;
+    half cdf_r;
+    half v;
+    if (doFastPath != 0.0) {
+        // Fast rect base: opposite edges do not overlap, only 2 CDF lookups needed.
+        float2 d = min(pos - rect.xy, rect.zw - pos);
+        half cx = $spatial_cdf(d.x, one_over_sqrt2_sigma.x, cdfLut);
+        half cy = $spatial_cdf(d.y, one_over_sqrt2_sigma.y, cdfLut);
+        v = cx * cy;
+        bool isLeft = (pos.x - rect.x) < (rect.z - pos.x);
+        cdf_l = isLeft ? (half(1.0) - cx) : half(0.0);
+        cdf_r = isLeft ? half(1.0) : cx;
+    } else {
+        // Rect base: 4 CDF lookups
+        cdf_l = $spatial_cdf(rect.x - pos.x, one_over_sqrt2_sigma.x, cdfLut);
+        cdf_r = $spatial_cdf(rect.z - pos.x, one_over_sqrt2_sigma.x, cdfLut);
+        half cdf_t = $spatial_cdf(rect.y - pos.y, one_over_sqrt2_sigma.y, cdfLut);
+        half cdf_b = $spatial_cdf(rect.w - pos.y, one_over_sqrt2_sigma.y, cdfLut);
+        v = (cdf_r - cdf_l) * (cdf_b - cdf_t);
+    }
+
+    // Per-corner corrections, gated by individual corner flags.
+    // Each call reflects pos into TL-equivalent space so eval_corner
+    // always sees the arc indenting in +x and sweeping in +y.
+    // X-reflection: pos.x -> 2*left_x - pos.x, cdf_l -> 1 - cdf_r.
+    // Y-reflection: pos.y -> 2*top_y - pos.y (cdf_left unchanged).
+    if (f.x > 0.5) {  // TL: no reflection
+        v += $eval_corner(pos, rect.y, rect.x,
+                          half(rrectRadii[0].x), half(rrectRadii[0].y), cdf_l,
+                          one_over_sqrt2_sigma, blurRadius, cdfLut);
+    }
+    if (f.y > 0.5) {  // TR: reflect X
+        float2 p = float2(2.0 * rect.z - pos.x, pos.y);
+        v += $eval_corner(p, rect.y, rect.z,
+                          half(rrectRadii[0].z), half(rrectRadii[0].w), half(1.0) - cdf_r,
+                          one_over_sqrt2_sigma, blurRadius, cdfLut);
+    }
+    if (f.z > 0.5) {  // BR: reflect X and Y
+        float2 p = float2(2.0 * rect.z - pos.x, 2.0 * rect.w - pos.y);
+        v += $eval_corner(p, rect.w, rect.z,
+                          half(rrectRadii[1].x), half(rrectRadii[1].y), half(1.0) - cdf_r,
+                          one_over_sqrt2_sigma, blurRadius, cdfLut);
+    }
+    if (f.w > 0.5) {  // BL: reflect Y
+        float2 p = float2(pos.x, 2.0 * rect.w - pos.y);
+        v += $eval_corner(p, rect.w, rect.x,
+                          half(rrectRadii[1].z), half(rrectRadii[1].w), cdf_l,
+                          one_over_sqrt2_sigma, blurRadius, cdfLut);
+    }
+
+    return half4(v);
+}
+
+$pure half4 analytic_rrect_blur_coverage_fn(float2 coords,
+                                            half4 flags,
+                                            float4 rect,
+                                            half2 sqrtHalfOverSigma,
+                                            float4[2] radii,
+                                            float2 blurRadius,
+                                            float doFastPath,
+                                            float2 circleParams,
+                                            sampler2D cdfLut) {
+    return $analytic_rrect_blur_coverage_fn(coords, rect, flags, radii, sqrtHalfOverSigma,
+                                            blurRadius, doFastPath, circleParams, cdfLut);
 }

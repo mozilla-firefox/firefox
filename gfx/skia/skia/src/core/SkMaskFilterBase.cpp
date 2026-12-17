@@ -15,8 +15,8 @@
 #include "include/core/SkRegion.h"
 #include "include/core/SkStrokeRec.h"
 #include "include/core/SkTypes.h"
-#include "include/private/base/SkTemplates.h"
-#include "src/base/SkAutoMalloc.h"
+#include "include/private/SkTemplates.h"
+#include "src/core/SkAutoMalloc.h"
 #include "src/core/SkBlitter.h"
 #include "src/core/SkCachedData.h"
 #include "src/core/SkDraw.h"
@@ -32,10 +32,17 @@
 class SkPaint;
 class SkRRect;
 
+SkMaskFilterBase::NinePatch::NinePatch(const SkMask& mask,
+                                       SkIRect outerRect,
+                                       SkIPoint center,
+                                       sk_sp<SkCachedData> cache)
+        : fMask(mask), fOuterRect(outerRect), fCenter(center), fCache(std::move(cache)) {}
+
+SkMaskFilterBase::NinePatch::NinePatch(NinePatch&&) = default;
+
 SkMaskFilterBase::NinePatch::~NinePatch() {
     if (fCache) {
         SkASSERT((const void*)fMask.fImage == fCache->data());
-        fCache->unref();
     } else {
         // fMask is about to be destroyed and "owns" its fImage.
         SkMaskBuilder::FreeImage(const_cast<uint8_t*>(fMask.fImage));

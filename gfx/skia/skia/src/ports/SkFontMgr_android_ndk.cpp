@@ -12,18 +12,20 @@
 #include "include/core/SkTypeface.h"
 #include "include/core/SkTypes.h"
 #include "include/ports/SkFontMgr_android_ndk.h"
-#include "include/private/base/SkAssert.h"
-#include "include/private/base/SkFeatures.h"
-#include "include/private/base/SkFloatingPoint.h"
-#include "include/private/base/SkTArray.h"
-#include "include/private/base/SkTemplates.h"
-#include "src/base/SkSharedMutex.h"
-#include "src/base/SkTSort.h"
-#include "src/base/SkUTF.h"
+#include "include/private/SkAssert.h"
+#include "include/private/SkFeatures.h"
+#include "include/private/SkFloatingPoint.h"
+#include "include/private/SkOnlyStackAllocatable.h"
+#include "include/private/SkTArray.h"
+#include "include/private/SkTemplates.h"
 #include "src/core/SkChecksum.h"
 #include "src/core/SkFontDescriptor.h"
 #include "src/core/SkLRUCache.h"
+#include "src/core/SkSharedMutex.h"
 #include "src/core/SkTHash.h"
+#include "src/core/SkTSort.h"
+#include "src/core/SkUTF.h"
+#include "src/partition_alloc/raw_ptr.h"
 #include "src/ports/SkFontMgr_android_parser.h"
 #include "src/ports/SkTypeface_proxy.h"
 
@@ -83,8 +85,8 @@ using namespace skia_private;
 
 #include <dlfcn.h>
 
-struct ASystemFontIterator;
 struct AFont;
+struct ASystemFontIterator;
 
 namespace {
 
@@ -432,6 +434,8 @@ static void normalizeAsciiCase(SkSpan<char> s) {
 }
 
 struct SkAFont {
+    SK_ONLY_STACK_ALLOCATABLE;
+
     SkAFont(const AndroidFontAPI& api, AFont* font) : fAPI(api), fFont(font) {}
     SkAFont(SkAFont&& that) : fAPI(that.fAPI), fFont(that.fFont) {
         that.fFont = nullptr;
@@ -459,6 +463,8 @@ private:
 };
 
 struct SkASystemFontIterator {
+    SK_ONLY_STACK_ALLOCATABLE;
+
     SkASystemFontIterator(const AndroidFontAPI& api)
         : fAPI(api)
         , fIterator(fAPI.ASystemFontIterator_open())
@@ -672,7 +678,7 @@ private:
         private:
             sk_sp<SkTypeface_AndroidNDK> fTypeface;
             sk_sp<SkTypeface::LocalizedStrings> fBase;
-            const SkString* fExtraFamilyName;
+            raw_ptr<const SkString, AllowPtrArithmetic> fExtraFamilyName;
 
             bool next(LocalizedString* localizedString) override {
                 if (!fExtraFamilyName) {
@@ -945,7 +951,7 @@ private:
 struct NameToFamily {
     SkString name;
     SkString normalizedName;
-    SkFontStyleSet_AndroidNDK* styleSet;
+    raw_ptr<SkFontStyleSet_AndroidNDK> styleSet;
 
     using sk_is_trivially_relocatable = std::true_type;
     static_assert(::sk_is_trivially_relocatable<decltype(name)>::value);

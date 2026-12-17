@@ -16,7 +16,7 @@
 #include "include/core/SkSize.h"
 #include "include/core/SkTypes.h"
 #include "include/core/SkYUVAInfo.h"
-#include "include/private/base/SkTo.h"
+#include "include/private/SkTo.h"
 
 #include <array>
 #include <bitset>
@@ -126,12 +126,11 @@ public:
     DataType dataType() const { return fDataType; }
 
     /**
-     * Row bytes for the ith plane. Returns zero if i >= numPlanes() or this SkYUVAPixmapInfo is
-     * invalid.
+     * Row bytes for the ith plane. Returns zero if this SkYUVAPixmapInfo is invalid.
      */
     size_t rowBytes(int i) const { return fRowBytes[static_cast<size_t>(i)]; }
 
-    /** Image info for the ith plane, or default SkImageInfo if i >= numPlanes() */
+    /** Image info for the ith plane */
     const SkImageInfo& planeInfo(int i) const { return fPlaneInfos[static_cast<size_t>(i)]; }
 
     /**
@@ -234,8 +233,7 @@ public:
     const std::array<SkPixmap, kMaxPlanes>& planes() const { return fPlanes; }
 
     /**
-     * Get the ith SkPixmap plane. SkPixmap will be default initialized if i >= numPlanes or this
-     * SkYUVAPixmaps is invalid.
+     * Get the ith SkPixmap plane. SkPixmap will be default initialized if SkYUVAPixmaps is invalid.
      */
     const SkPixmap& plane(int i) const { return fPlanes[SkToSizeT(i)]; }
 
@@ -294,12 +292,21 @@ constexpr SkColorType SkYUVAPixmapInfo::DefaultColorTypeForDataType(DataType dat
                                                                     int numChannels) {
     switch (numChannels) {
         case 1:
+#if defined(SK_YUVA_DEFAULT_RED)
+            switch (dataType) {
+                case DataType::kUnorm8:         return kR8_unorm_SkColorType;
+                case DataType::kUnorm16:        return kR16_unorm_SkColorType;
+                case DataType::kFloat16:        return kR16_float_SkColorType;
+                case DataType::kUnorm10_Unorm2: return kUnknown_SkColorType;
+            }
+#else
             switch (dataType) {
                 case DataType::kUnorm8:         return kGray_8_SkColorType;
                 case DataType::kUnorm16:        return kA16_unorm_SkColorType;
                 case DataType::kFloat16:        return kA16_float_SkColorType;
                 case DataType::kUnorm10_Unorm2: return kUnknown_SkColorType;
             }
+#endif
             break;
         case 2:
             switch (dataType) {

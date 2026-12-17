@@ -10,15 +10,17 @@
 
 #include "include/core/SkColor.h"
 #include "include/core/SkRefCnt.h"
+#include "include/core/SkSpan.h"
 #include "include/core/SkString.h"
 #include "include/effects/SkRuntimeEffect.h"
+#include "include/private/SkAssert.h"
+#include "include/private/SkDebug.h"
+#include "include/private/SkOnlyStackAllocatable.h"
 #include "include/private/SkSLSampleUsage.h"
-#include "include/private/base/SkAssert.h"
-#include "include/private/base/SkDebug.h"
-#include "include/private/base/SkSpan_impl.h"
-#include "include/private/base/SkTArray.h"
+#include "include/private/SkTArray.h"
 #include "src/core/SkEffectPriv.h"
 #include "src/core/SkKnownRuntimeEffects.h"
+#include "src/partition_alloc/raw_ptr.h"
 #include "src/sksl/codegen/SkSLRasterPipelineBuilder.h"
 
 #include <cstddef>
@@ -52,7 +54,7 @@ struct Program;
 class SkRuntimeEffectPriv {
 public:
     struct UniformsCallbackContext {
-        const SkColorSpace* fDstColorSpace;
+        raw_ptr<const SkColorSpace> fDstColorSpace;
     };
 
     // Private (experimental) API for creating runtime shaders with late-bound uniforms.
@@ -221,6 +223,8 @@ inline SkRuntimeEffect* SkMakeRuntimeEffect(
 
 class RuntimeEffectRPCallbacks : public SkSL::RP::Callbacks {
 public:
+    SK_ONLY_STACK_ALLOCATABLE;
+
     // SkStageRec::fPaintColor is used (strictly) to tint alpha-only image shaders with the paint
     // color. We want to suppress that behavior when they're sampled from runtime effects, so we
     // just override the paint color here. See also: SkImageShader::appendStages.

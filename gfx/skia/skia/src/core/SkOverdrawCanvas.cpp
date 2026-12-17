@@ -15,13 +15,13 @@
 #include "include/core/SkImageInfo.h"
 #include "include/core/SkMatrix.h"
 #include "include/core/SkPath.h"
+#include "include/core/SkPoint.h"
 #include "include/core/SkRSXform.h"
 #include "include/core/SkRect.h"
 #include "include/core/SkSurfaceProps.h"
-#include "include/private/base/SkAssert.h"
-#include "include/private/base/SkPoint_impl.h"
-#include "include/private/base/SkTDArray.h"
-#include "src/base/SkZip.h"
+#include "include/private/SkAssert.h"
+#include "include/private/SkOnlyStackAllocatable.h"
+#include "include/private/SkTDArray.h"
 #include "src/core/SkDevice.h"
 #include "src/core/SkDraw.h"
 #include "src/core/SkDrawShadowInfo.h"
@@ -30,6 +30,7 @@
 #include "src/core/SkLatticeIter.h"
 #include "src/core/SkMask.h"
 #include "src/core/SkMipmap.h"
+#include "src/core/SkZip.h"
 #include "src/text/GlyphRun.h"
 
 class SkBitmap;
@@ -62,6 +63,8 @@ SkOverdrawCanvas::SkOverdrawCanvas(SkCanvas* canvas)
 namespace {
 class TextDevice : public SkNoPixelsDevice, public skcpu::BitmapDevicePainter {
 public:
+    SK_ONLY_STACK_ALLOCATABLE;
+
     TextDevice(SkCanvas* overdrawCanvas, const SkSurfaceProps& props)
             : SkNoPixelsDevice{SkIRect::MakeWH(32767, 32767), props},
               fOverdrawCanvas{overdrawCanvas},

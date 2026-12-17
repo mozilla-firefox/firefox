@@ -9,12 +9,14 @@
 
 #include "include/core/SkSpan.h"
 #include "include/core/SkTypes.h"
-#include "include/private/base/SkTArray.h"
-#include "include/private/base/SkTo.h"
-#include "src/base/SkEnumBitMask.h"
+#include "include/private/SkEnumBitMask.h"
+#include "include/private/SkTArray.h"
+#include "include/private/SkTo.h"
 #include "src/core/SkChecksum.h"
 #include "src/core/SkTHash.h"
 #include "src/core/SkTraceEvent.h"
+#include "src/partition_alloc/raw_ptr.h"
+#include "src/partition_alloc/raw_ref.h"
 #include "src/sksl/GLSL.std.450.h"
 #include "src/sksl/SkSLAnalysis.h"
 #include "src/sksl/SkSLBuiltinTypes.h"
@@ -85,6 +87,7 @@
 #include "src/utils/SkBitSet.h"
 
 #include <algorithm>
+#include <array>
 #include <cstdint>
 #include <cstring>
 #include <ctype.h>
@@ -98,8 +101,6 @@
 #include <vector>
 
 using namespace skia_private;
-
-#define kLast_Capability SpvCapabilityMultiViewport
 
 constexpr int DEVICE_FRAGCOORDS_BUILTIN = -1000;
 constexpr int DEVICE_CLOCKWISE_BUILTIN  = -1001;
@@ -132,10 +133,11 @@ static SpvStorageClass get_storage_class_spv_id(StorageClass storageClass) {
         case StorageClass::kUniform: return SpvStorageClassUniform;
         // Note: In SPIR-V 1.3, a storage buffer can be declared with the "StorageBuffer"
         // storage class and the "Block" decoration and the <1.3 approach we use here ("Uniform"
-        // storage class and the "BufferBlock" decoration) is deprecated. Since we target SPIR-V
-        // 1.0, we have to use the deprecated approach which is well supported in Vulkan and
+        // storage class and the "BufferBlock" decoration) is deprecated. The deprecated approach
+        // is still valid in SPIR-V 1.3 (which we target), is well supported in Vulkan, and
         // addresses SkSL use cases (notably SkSL currently doesn't support pointer features that
-        // would benefit from SPV_KHR_variable_pointers capabilities).
+        // would benefit from SPV_KHR_variable_pointers capabilities). BufferBlock is removed in
+        // SPIR-V 1.4, so targeting 1.4+ will require switching to the StorageBuffer approach.
         case StorageClass::kStorageBuffer: return SpvStorageClassUniform;
         case StorageClass::kOutput: return SpvStorageClassOutput;
         case StorageClass::kWorkgroup: return SpvStorageClassWorkgroup;
@@ -246,9 +248,13 @@ private:
         kTextureHeight_SpecialIntrinsic,
         kAtomicAdd_SpecialIntrinsic,
         kAtomicLoad_SpecialIntrinsic,
+        kAtomicMax_SpecialIntrinsic,
+        kAtomicMin_SpecialIntrinsic,
         kAtomicStore_SpecialIntrinsic,
         kStorageBarrier_SpecialIntrinsic,
         kWorkgroupBarrier_SpecialIntrinsic,
+        kWorkgroupUniformLoad_SpecialIntrinsic,
+        kSubgroup_SpecialIntrinsic,
     };
 
     enum class Precision {
@@ -258,7 +264,7 @@ private:
 
     struct TempVar {
         SpvId spvId;
-        const Type* type;
+        raw_ptr<const Type> type;
         std::unique_ptr<SPIRVCodeGenerator::LValue> lvalue;
     };
 
@@ -272,7 +278,10 @@ private:
 
     SpvId getType(const Type& type);
 
-    SpvId getType(const Type& type, const Layout& typeLayout, const MemoryLayout& memoryLayout);
+    SpvId getType(const Type& type,
+                  const Layout& typeLayout,
+                  const MemoryLayout& memoryLayout,
+                  std::optional<StorageClass> storageClass = std::nullopt);
 
     SpvId getFunctionType(const FunctionDeclaration& function);
 
@@ -293,7 +302,9 @@ private:
 
     void writeFieldLayout(const Layout& layout, SpvId target, int member);
 
-    SpvId writeStruct(const Type& type, const MemoryLayout& memoryLayout);
+    SpvId writeStruct(const Type& type,
+                      const MemoryLayout& memoryLayout,
+                      std::optional<StorageClass> storageClass = std::nullopt);
 
     void writeProgramElement(const ProgramElement& pe, SPIRVBlob& out);
 
@@ -373,6 +384,7 @@ private:
                                SpecialIntrinsic kind,
                                SpvId resultId,
                                SPIRVBlob& out);
+    SpvId writeSubgroupIntrinsic(const FunctionCall& c, SPIRVBlob& out);
 
     SpvId castScalarToFloat(SpvId inputId, const Type& inputType, const Type& outputType,
                             SPIRVBlob& out);
@@ -522,6 +534,9 @@ private:
 
     void writeReturnStatement(const ReturnStatement& r, SPIRVBlob& out);
 
+    // Records that the module requires `capability`; emitted once by writeCapabilities.
+    void addCapability(SpvCapability capability) { fCapabilities.add(capability); }
+
     void writeCapabilities(SPIRVBlob& out);
 
     void writeInstructions(const Program& program, SPIRVBlob& out);
@@ -670,7 +685,11 @@ private:
 
     const MemoryLayout fDefaultMemoryLayout{MemoryLayout::Standard::k140};
 
-    uint64_t fCapabilities = 0;
+    // Capability IDs can exceed 64 (SPIR-V 1.3+ capabilities are >= 61 and extension capabilities
+    // are in the thousands), so they cannot fit in a uint64_t bitmask. As opposed to std::set,
+    // THashSet does not store capabilities in sorted order; however the order remains deterministic
+    // across compilations because it uses a fixed initial seed.
+    THashSet<SpvCapability> fCapabilities;
     SpvId fIdCount = spirv::kIdFirstUnreserved;
     SpvId fGLSLExtendedInstructions;
     struct Intrinsic {
@@ -687,14 +706,14 @@ private:
 
     Analysis::SpecializationInfo fSpecializationInfo;
     Analysis::SpecializationIndex fActiveSpecializationIndex = Analysis::kUnspecialized;
-    const Analysis::SpecializedParameters* fActiveSpecialization = nullptr;
+    raw_ptr<const Analysis::SpecializedParameters> fActiveSpecialization = nullptr;
 
     THashMap<const Variable*, SpvId> fVariableMap;
     THashMap<const Type*, SpvId> fStructMap;
 
     // SPIR-V is defined in 32-bit words, so this generator directly uses std::vector<uint32_t>
     // instead of an OutputStream.
-    SPIRVBlob* fOutBuffer;
+    raw_ptr<SPIRVBlob> fOutBuffer;
     SPIRVBlob fGlobalInitializersBuffer;
     SPIRVBlob fConstantBuffer;
     SPIRVBlob fVariableBuffer;
@@ -985,10 +1004,26 @@ SPIRVCodeGenerator::Intrinsic SPIRVCodeGenerator::getIntrinsic(IntrinsicKind ik)
 
         case k_atomicAdd_IntrinsicKind:   return SPECIAL(AtomicAdd);
         case k_atomicLoad_IntrinsicKind:  return SPECIAL(AtomicLoad);
+        case k_atomicMax_IntrinsicKind:   return SPECIAL(AtomicMax);
+        case k_atomicMin_IntrinsicKind:   return SPECIAL(AtomicMin);
         case k_atomicStore_IntrinsicKind: return SPECIAL(AtomicStore);
 
         case k_storageBarrier_IntrinsicKind:   return SPECIAL(StorageBarrier);
         case k_workgroupBarrier_IntrinsicKind: return SPECIAL(WorkgroupBarrier);
+        case k_workgroupUniformLoad_IntrinsicKind: return SPECIAL(WorkgroupUniformLoad);
+
+        case k_subgroupAdd_IntrinsicKind:
+        case k_subgroupAll_IntrinsicKind:
+        case k_subgroupAny_IntrinsicKind:
+        case k_subgroupBallot_IntrinsicKind:
+        case k_subgroupBroadcast_IntrinsicKind:
+        case k_subgroupBroadcastFirst_IntrinsicKind:
+        case k_subgroupExclusiveAdd_IntrinsicKind:
+        case k_subgroupInclusiveAdd_IntrinsicKind:
+        case k_subgroupMax_IntrinsicKind:
+        case k_subgroupMin_IntrinsicKind:
+        case k_subgroupShuffle_IntrinsicKind:
+            return SPECIAL(Subgroup);
 
         default:
             return Intrinsic{kInvalid_IntrinsicOpcodeKind, 0, 0, 0, 0};
@@ -1087,6 +1122,7 @@ static bool is_globally_reachable_op(SpvOp_ op) {
         case SpvOpExecutionMode:
         case SpvOpMemoryModel:
         case SpvOpCapability:
+        case SpvOpExtension:
         case SpvOpExtInstImport:
         case SpvOpEntryPoint:
         case SpvOpSource:
@@ -1633,9 +1669,10 @@ SpvId SPIRVCodeGenerator::writeOpCompositeExtract(const Type& type,
 }
 
 void SPIRVCodeGenerator::writeCapabilities(SPIRVBlob& out) {
-    for (uint64_t i = 0, bit = 1; i <= kLast_Capability; i++, bit <<= 1) {
-        if (fCapabilities & bit) {
-            this->writeInstruction(SpvOpCapability, (SpvId) i, out);
+    for (SpvCapability capability : fCapabilities) {
+        // Shader is always emitted below.
+        if (capability != SpvCapabilityShader) {
+            this->writeInstruction(SpvOpCapability, (SpvId) capability, out);
         }
     }
     this->writeInstruction(SpvOpCapability, SpvCapabilityShader, out);
@@ -1648,14 +1685,16 @@ SpvId SPIRVCodeGenerator::nextId(const Type* type) {
 }
 
 SpvId SPIRVCodeGenerator::nextId(Precision precision) {
-    if (precision == Precision::kRelaxed && !fProgram.fConfig->fSettings.fForceHighPrecision) {
+    if (precision == Precision::kRelaxed && !fProgram->fConfig->fSettings.fForceHighPrecision) {
         this->writeInstruction(SpvOpDecorate, fIdCount, SpvDecorationRelaxedPrecision,
                                fDecorationBuffer);
     }
     return fIdCount++;
 }
 
-SpvId SPIRVCodeGenerator::writeStruct(const Type& type, const MemoryLayout& memoryLayout) {
+SpvId SPIRVCodeGenerator::writeStruct(const Type& type,
+                                      const MemoryLayout& memoryLayout,
+                                      std::optional<StorageClass> storageClass) {
     // If we've already written out this struct, return its existing SpvId.
     if (SpvId* cachedStructId = fStructMap.find(&type)) {
         return *cachedStructId;
@@ -1666,11 +1705,16 @@ SpvId SPIRVCodeGenerator::writeStruct(const Type& type, const MemoryLayout& memo
     Words words;
     words.push_back(Word::UniqueResult());
     for (const auto& f : type.fields()) {
-        words.push_back(this->getType(*f.fType, f.fLayout, memoryLayout));
+        words.push_back(this->getType(*f.fType, f.fLayout, memoryLayout, storageClass));
     }
     SpvId resultId = this->writeInstruction(SpvOpTypeStruct, words, fConstantBuffer);
     this->writeInstruction(SpvOpName, resultId, type.name(), fNameBuffer);
     fStructMap.set(&type, resultId);
+
+    const bool isHostStorageClass = storageClass.has_value() &&
+                                    (*storageClass == StorageClass::kUniform ||
+                                     *storageClass == StorageClass::kStorageBuffer ||
+                                     *storageClass == StorageClass::kPushConstant);
 
     size_t offset = 0;
     for (int32_t i = 0; i < (int32_t) type.fields().size(); i++) {
@@ -1703,14 +1747,15 @@ SpvId SPIRVCodeGenerator::writeStruct(const Type& type, const MemoryLayout& memo
         this->writeInstruction(SpvOpMemberName, resultId, i, field.fName, fNameBuffer);
         this->writeFieldLayout(fieldLayout, resultId, i);
 
-        if (field.fLayout.fBuiltin < 0) {
+        if (isHostStorageClass && field.fLayout.fBuiltin < 0) {
             this->writeInstruction(SpvOpMemberDecorate, resultId, (SpvId) i, SpvDecorationOffset,
                                    (SpvId) offset, fDecorationBuffer);
         }
 
         // Matrices and arrays of matrices need to have a MatrixStride decoration
-        if (field.fType->isMatrix() ||
-            (field.fType->isArray() && field.fType->componentType().isMatrix())) {
+        if (isHostStorageClass &&
+            (field.fType->isMatrix() ||
+             (field.fType->isArray() && field.fType->componentType().isMatrix()))) {
             const Type& matrixType = field.fType->isArray() ? field.fType->componentType()
                                                             : *field.fType;
             this->writeInstruction(SpvOpMemberDecorate, resultId, i, SpvDecorationColMajor,
@@ -1755,9 +1800,32 @@ static SpvImageFormat layout_flags_to_image_format(LayoutFlags flags) {
     SkUNREACHABLE;
 }
 
+// Returns true if `type` (and optional layout qualifiers) represents a sampled texture
+// (VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE, OpTypeImage with Sampled=1, SpvImageFormatUnknown), which is
+// accessed via OpImageFetch. Storage images (VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, OpTypeImage with
+// Sampled=2) declare an explicit pixel format and are accessed via OpImageRead/OpImageWrite.
+static bool is_sampled_texture(const Type& type, LayoutFlags layoutFlags) {
+    if (type.isSampler()) {
+        return true;
+    }
+    if (type.typeKind() == Type::TypeKind::kTexture) {
+        if (type.dimensions() == SpvDimSubpassData) {
+            return false;
+        }
+        if (type.textureAccess() == Type::TextureAccess::kSample) {
+            return true;
+        }
+        if (type.isReadOnlyTexture()) {
+            return (layoutFlags & LayoutFlag::kAllPixelFormats) == LayoutFlag::kNone;
+        }
+    }
+    return false;
+}
+
 SpvId SPIRVCodeGenerator::getType(const Type& rawType,
                                   const Layout& typeLayout,
-                                  const MemoryLayout& memoryLayout) {
+                                  const MemoryLayout& memoryLayout,
+                                  std::optional<StorageClass> storageClass) {
     const Type* type = &rawType;
 
     switch (type->typeKind()) {
@@ -1789,7 +1857,8 @@ SpvId SPIRVCodeGenerator::getType(const Type& rawType,
             return NA;
         }
         case Type::TypeKind::kVector: {
-            SpvId scalarTypeId = this->getType(type->componentType(), typeLayout, memoryLayout);
+            SpvId scalarTypeId = this->getType(type->componentType(), typeLayout, memoryLayout,
+                                               storageClass);
             return this->writeInstruction(
                     SpvOpTypeVector,
                     Words{Word::Result(), scalarTypeId, Word::Number(type->columns())},
@@ -1798,7 +1867,8 @@ SpvId SPIRVCodeGenerator::getType(const Type& rawType,
         case Type::TypeKind::kMatrix: {
             SpvId vectorTypeId = this->getType(IndexExpression::IndexType(fContext, *type),
                                                typeLayout,
-                                               memoryLayout);
+                                               memoryLayout,
+                                               storageClass);
             return this->writeInstruction(
                     SpvOpTypeMatrix,
                     Words{Word::Result(), vectorTypeId, Word::Number(type->columns())},
@@ -1806,7 +1876,7 @@ SpvId SPIRVCodeGenerator::getType(const Type& rawType,
         }
         case Type::TypeKind::kArray: {
             const MemoryLayout arrayMemoryLayout =
-                                    fCaps.fForceStd430ArrayLayout
+                                    fCaps->fForceStd430ArrayLayout
                                         ? MemoryLayout(MemoryLayout::Standard::k430)
                                         : memoryLayout;
 
@@ -1816,34 +1886,53 @@ SpvId SPIRVCodeGenerator::getType(const Type& rawType,
                 return NA;
             }
             size_t stride = arrayMemoryLayout.stride(*type);
-            SpvId typeId = this->getType(type->componentType(), typeLayout, arrayMemoryLayout);
+            SpvId typeId = this->getType(type->componentType(), typeLayout, arrayMemoryLayout,
+                                         storageClass);
             SpvId result = NA;
+            const bool isHostStorageClass = storageClass.has_value() &&
+                                            (*storageClass == StorageClass::kUniform ||
+                                             *storageClass == StorageClass::kStorageBuffer ||
+                                             *storageClass == StorageClass::kPushConstant);
+            // Use a negative stride key for Workgroup memory (which explicitly forbids
+            // ArrayStride decorations) to ensure fOpCache gets unique IDs. All other storage
+            // classes (including Function/Private) can share positive stride keys.
+            const bool isWorkgroup = storageClass.has_value() &&
+                                     *storageClass == StorageClass::kWorkgroup;
+            const int32_t strideKey = isWorkgroup ? -(int32_t)stride : (int32_t)stride;
             if (type->isUnsizedArray()) {
                 result = this->writeInstruction(SpvOpTypeRuntimeArray,
-                                                Words{Word::KeyedResult(stride), typeId},
+                                                Words{Word::KeyedResult(strideKey), typeId},
                                                 fConstantBuffer);
             } else {
                 SpvId countId = this->writeLiteral(type->columns(), *fContext.fTypes.fInt);
                 result = this->writeInstruction(SpvOpTypeArray,
-                                                Words{Word::KeyedResult(stride), typeId, countId},
+                                                Words{Word::KeyedResult(strideKey), typeId, countId},
                                                 fConstantBuffer);
             }
-            this->writeInstruction(SpvOpDecorate,
-                                   {result, SpvDecorationArrayStride, Word::Number(stride)},
-                                   fDecorationBuffer);
+            // Uniforms, StorageBuffers, Physical StorageBuffers, and Push Constants must explicitly
+            // declare their layout, so that there is agreement between the graphics API and the
+            // shader compiler. Workgroup memory is explicitly disallowed from having this
+            // decoration unless SPV_KHR_workgroup_memory_explicit_layout (SPIR-V >= 1.4) is
+            // enabled.
+            if (isHostStorageClass) {
+                this->writeInstruction(SpvOpDecorate,
+                                       {result, SpvDecorationArrayStride, Word::Number(stride)},
+                                       fDecorationBuffer);
+            }
             return result;
         }
         case Type::TypeKind::kStruct: {
-            return this->writeStruct(*type, memoryLayout);
+            return this->writeStruct(*type, memoryLayout, storageClass);
         }
         case Type::TypeKind::kSeparateSampler: {
             return this->writeInstruction(SpvOpTypeSampler, Words{Word::Result()}, fConstantBuffer);
         }
         case Type::TypeKind::kSampler: {
             if (SpvDimBuffer == type->dimensions()) {
-                fCapabilities |= 1ULL << SpvCapabilitySampledBuffer;
+                this->addCapability(SpvCapabilitySampledBuffer);
             }
-            SpvId imageTypeId = this->getType(type->textureType(), typeLayout, memoryLayout);
+            SpvId imageTypeId = this->getType(type->textureType(), typeLayout, memoryLayout,
+                                              storageClass);
             return this->writeInstruction(SpvOpTypeSampledImage,
                                           Words{Word::Result(), imageTypeId},
                                           fConstantBuffer);
@@ -1851,19 +1940,22 @@ SpvId SPIRVCodeGenerator::getType(const Type& rawType,
         case Type::TypeKind::kTexture: {
             SpvId floatTypeId = this->getType(*fContext.fTypes.fFloat,
                                               kDefaultTypeLayout,
-                                              memoryLayout);
+                                              memoryLayout,
+                                              storageClass);
 
-            bool sampled = (type->textureAccess() == Type::TextureAccess::kSample);
-            SpvImageFormat format = (!sampled && type->dimensions() != SpvDimSubpassData)
-                                            ? layout_flags_to_image_format(typeLayout.fFlags)
-                                            : SpvImageFormatUnknown;
-
-            // Input attachments have a reserved ID.
+            SpvImageFormat format = SpvImageFormatUnknown;
+            bool sampled = false;
             Word result = Word::Result();
+
             if (type->dimensions() == SpvDimSubpassData) {
-                // Only a single input attachment is currently supported.
+                // Subpass inputs (input attachments) are treated as storage image data with a
+                // reserved ID. Only a single input attachment is currently supported.
                 SkASSERT(typeLayout.fInputAttachmentIndex == 0);
                 result = Word::ReservedResult(spirv::kIdTypeImageSubpassData);
+                sampled = false;
+            } else {
+                format = layout_flags_to_image_format(typeLayout.fFlags);
+                sampled = is_sampled_texture(*type, typeLayout.fFlags);
             }
 
             return this->writeInstruction(SpvOpTypeImage,
@@ -1974,7 +2066,7 @@ SpvId SPIRVCodeGenerator::getPointerType(const Type& type,
     return this->writeInstruction(SpvOpTypePointer,
                                   Words{Word::Result(),
                                         Word::Number(get_storage_class_spv_id(storageClass)),
-                                        this->getType(type, typeLayout, memoryLayout)},
+                                        this->getType(type, typeLayout, memoryLayout, storageClass)},
                                   fConstantBuffer);
 }
 
@@ -2020,7 +2112,7 @@ SpvId SPIRVCodeGenerator::writeExpression(const Expression& expr, SPIRVBlob& out
         case Expression::Kind::kIndex:
             return this->writeIndexExpression(expr.as<IndexExpression>(), out);
         case Expression::Kind::kSetting:
-            return this->writeExpression(*expr.as<Setting>().toLiteral(fCaps), out);
+            return this->writeExpression(*expr.as<Setting>().toLiteral(*fCaps), out);
         default:
             SkDEBUGFAILF("unsupported expression: %s", expr.description().c_str());
             break;
@@ -2030,6 +2122,11 @@ SpvId SPIRVCodeGenerator::writeExpression(const Expression& expr, SPIRVBlob& out
 
 SpvId SPIRVCodeGenerator::writeIntrinsicCall(const FunctionCall& c, SPIRVBlob& out) {
     const FunctionDeclaration& function = c.function();
+    if (IsSubgroupIntrinsic(function.intrinsicKind()) && !fCaps->fSubgroupSupport) {
+        fContext.fErrors->error(c.fPosition,
+                                "'" + std::string(function.name()) + "' not supported");
+        return NA;
+    }
     Intrinsic intrinsic = this->getIntrinsic(function.intrinsicKind());
     if (intrinsic.opKind == kInvalid_IntrinsicOpcodeKind) {
         fContext.fErrors->error(c.fPosition, "unsupported intrinsic '" + function.description() +
@@ -2148,6 +2245,13 @@ void SPIRVCodeGenerator::writeGLSLExtendedInstruction(const Type& type, SpvId id
     }
 }
 
+static bool is_sampled_texture(const Expression& expr) {
+    const Variable* var = Analysis::GetRootVariable(expr);
+    LayoutFlags flags = var ? (var->layout().fFlags & LayoutFlag::kAllPixelFormats)
+                            : LayoutFlag::kNone;
+    return is_sampled_texture(expr.type(), flags);
+}
+
 SpvId SPIRVCodeGenerator::writeSpecialIntrinsic(const FunctionCall& c, SpecialIntrinsic kind,
                                                 SPIRVBlob& out) {
     const ExpressionArray& arguments = c.arguments();
@@ -2240,16 +2344,18 @@ SpvId SPIRVCodeGenerator::writeSpecialIntrinsic(const FunctionCall& c, SpecialIn
                         SkASSERT(arg1Type.matches(*fContext.fTypes.fFloat3));
                     }
                     break;
-                case SpvDimCube:   // fall through
-                case SpvDimRect:   // fall through
-                case SpvDimBuffer: // fall through
-                case SpvDimSubpassData:
+                case SpvDimCube:              // fall through
+                case SpvDimRect:              // fall through
+                case SpvDimBuffer:            // fall through
+                case SpvDimSubpassData:       // fall through
+                case SpvDimTileImageDataEXT:  // fall through
+                case SpvDimMax:
                     break;
             }
             // Work around Nvidia bug when RelaxedPrecision is applied to
             // YCbCr texture sampling op. (skbug.com/421927604)
             const bool avoidRelaxedPrecision = op == SpvOpImageSampleImplicitLod &&
-                                               fCaps.fCannotUseRelaxedPrecisionOnImageSample;
+                                               fCaps->fCannotUseRelaxedPrecisionOnImageSample;
             result = this->nextId(avoidRelaxedPrecision ? nullptr : &callType);
 
             SpvId type = this->getType(callType);
@@ -2262,7 +2368,7 @@ SpvId SPIRVCodeGenerator::writeSpecialIntrinsic(const FunctionCall& c, SpecialIn
                                        out);
             } else {
                 SkASSERT(arguments.size() == 2);
-                if (fProgram.fConfig->fSettings.fSharpenTextures) {
+                if (fProgram->fConfig->fSettings.fSharpenTextures) {
                     SpvId lodBias = this->writeLiteral(kSharpenTexturesBias,
                                                        *fContext.fTypes.fFloat);
                     this->writeInstruction(op, type, result, sampler, uv,
@@ -2315,6 +2421,7 @@ SpvId SPIRVCodeGenerator::writeSpecialIntrinsic(const FunctionCall& c, SpecialIn
         case kTextureRead_SpecialIntrinsic: {
             result = this->nextId(&callType);
             SkASSERT(arguments[0]->type().dimensions() == SpvDim2D);
+            SkASSERT(arguments[0]->type().textureAccess() != Type::TextureAccess::kWrite);
             SkASSERT(arguments[1]->type().matches(*fContext.fTypes.fUInt2));
 
             SpvId type = this->getType(callType);
@@ -2322,23 +2429,14 @@ SpvId SPIRVCodeGenerator::writeSpecialIntrinsic(const FunctionCall& c, SpecialIn
             SpvId coord = this->writeExpression(*arguments[1], out);
 
             const Type& arg0Type = arguments[0]->type();
-            image = this->writeExtractImage(image, arg0Type, out);
-
-            switch (arg0Type.textureAccess()) {
-                case Type::TextureAccess::kSample:
-                    this->writeInstruction(SpvOpImageFetch, type, result, image, coord,
-                                           SpvImageOperandsLodMask,
-                                           this->writeOpConstant(*fContext.fTypes.fInt, 0),
-                                           out);
-                    break;
-                case Type::TextureAccess::kRead:
-                case Type::TextureAccess::kReadWrite:
-                    this->writeInstruction(SpvOpImageRead, type, result, image, coord, out);
-                    break;
-                case Type::TextureAccess::kWrite:
-                default:
-                    SkDEBUGFAIL("'textureRead' called on writeonly texture type");
-                    break;
+            if (is_sampled_texture(*arguments[0])) {
+                image = this->writeExtractImage(image, arg0Type, out);
+                this->writeInstruction(SpvOpImageFetch, type, result, image, coord,
+                                       SpvImageOperandsLodMask,
+                                       this->writeOpConstant(*fContext.fTypes.fInt, 0),
+                                       out);
+            } else {
+                this->writeInstruction(SpvOpImageRead, type, result, image, coord, out);
             }
 
             break;
@@ -2360,7 +2458,7 @@ SpvId SPIRVCodeGenerator::writeSpecialIntrinsic(const FunctionCall& c, SpecialIn
             result = this->nextId(&callType);
             SkASSERT(arguments[0]->type().dimensions() == SpvDim2D);
 
-            fCapabilities |= 1ULL << SpvCapabilityImageQuery;
+            this->addCapability(SpvCapabilityImageQuery);
 
             SpvId dimsType = this->getType(callType);
             SpvId image = this->writeExpression(*arguments[0], out);
@@ -2368,7 +2466,7 @@ SpvId SPIRVCodeGenerator::writeSpecialIntrinsic(const FunctionCall& c, SpecialIn
             const Type& arg0Type = arguments[0]->type();
             image = this->writeExtractImage(image, arg0Type, out);
 
-            if (arg0Type.typeKind() == Type::TypeKind::kSampler) {
+            if (is_sampled_texture(*arguments[0])) {
                 SpvId lodZero = this->writeOpConstant(*fContext.fTypes.fInt, 0);
                 this->writeInstruction(SpvOpImageQuerySizeLod, dimsType, result, image, lodZero,
                                        out);
@@ -2381,12 +2479,22 @@ SpvId SPIRVCodeGenerator::writeSpecialIntrinsic(const FunctionCall& c, SpecialIn
         case kTextureHeight_SpecialIntrinsic: {
             result = this->nextId(&callType);
             SkASSERT(arguments[0]->type().dimensions() == SpvDim2D);
-            fCapabilities |= 1ULL << SpvCapabilityImageQuery;
+            this->addCapability(SpvCapabilityImageQuery);
 
             SpvId dimsType = this->getType(*fContext.fTypes.fUInt2);
             SpvId dims = this->nextId(&callType);
             SpvId image = this->writeExpression(*arguments[0], out);
-            this->writeInstruction(SpvOpImageQuerySize, dimsType, dims, image, out);
+
+            const Type& arg0Type = arguments[0]->type();
+            image = this->writeExtractImage(image, arg0Type, out);
+
+            if (is_sampled_texture(*arguments[0])) {
+                SpvId lodZero = this->writeOpConstant(*fContext.fTypes.fInt, 0);
+                this->writeInstruction(SpvOpImageQuerySizeLod, dimsType, dims, image, lodZero,
+                                       out);
+            } else {
+                this->writeInstruction(SpvOpImageQuerySize, dimsType, dims, image, out);
+            }
 
             SpvId type = this->getType(callType);
             int32_t index = (kind == kTextureWidth_SpecialIntrinsic) ? 0 : 1;
@@ -2414,7 +2522,7 @@ SpvId SPIRVCodeGenerator::writeSpecialIntrinsic(const FunctionCall& c, SpecialIn
             this->writeWord(this->getType(callType), out);
             this->writeWord(result, out);
             this->writeWord(fn, out);
-            if (!fProgram.fConfig->fSettings.fForceNoRTFlip) {
+            if (!fProgram->fConfig->fSettings.fForceNoRTFlip) {
                 this->addRTFlipUniform(c.fPosition);
                 ComponentArray componentArray;
                 for (int index = 0; index < callType.columns(); ++index) {
@@ -2508,6 +2616,8 @@ SpvId SPIRVCodeGenerator::writeSpecialIntrinsic(const FunctionCall& c, SpecialIn
         }
         case kAtomicAdd_SpecialIntrinsic:
         case kAtomicLoad_SpecialIntrinsic:
+        case kAtomicMax_SpecialIntrinsic:
+        case kAtomicMin_SpecialIntrinsic:
         case kAtomicStore_SpecialIntrinsic:
             result = this->nextId(&callType);
             result = this->writeAtomicIntrinsic(c, kind, result, out);
@@ -2532,10 +2642,148 @@ SpvId SPIRVCodeGenerator::writeSpecialIntrinsic(const FunctionCall& c, SpecialIn
                                    out);
             break;
         }
+        case kWorkgroupUniformLoad_SpecialIntrinsic: {
+            SkASSERT(arguments.size() == 1);
+            SpvId scopeId =
+                    this->writeOpConstant(*fContext.fTypes.fUInt, (int32_t)SpvScopeWorkgroup);
+            int32_t memSemMask = SpvMemorySemanticsAcquireReleaseMask |
+                                  SpvMemorySemanticsWorkgroupMemoryMask;
+            SpvId memorySemanticsId = this->writeOpConstant(*fContext.fTypes.fUInt, memSemMask);
+            this->writeInstruction(SpvOpControlBarrier, scopeId, scopeId, memorySemanticsId, out);
+            result = this->getLValue(*arguments[0], out)->load(out);
+            this->writeInstruction(SpvOpControlBarrier, scopeId, scopeId, memorySemanticsId, out);
+            break;
+        }
+        case kSubgroup_SpecialIntrinsic:
+            result = this->writeSubgroupIntrinsic(c, out);
+            break;
         default:
             SkUNREACHABLE;
     }
     return result;
+}
+
+SpvId SPIRVCodeGenerator::writeSubgroupIntrinsic(const FunctionCall& c, SPIRVBlob& out) {
+    const ExpressionArray& arguments = c.arguments();
+    const Type& callType = c.type();
+    // Every GroupNonUniform* capability implicitly depends on GroupNonUniform.
+    this->addCapability(SpvCapabilityGroupNonUniform);
+    SpvId scopeId = this->writeOpConstant(*fContext.fTypes.fUInt, (int32_t)SpvScopeSubgroup);
+
+    switch (c.function().intrinsicKind()) {
+        case k_subgroupAll_IntrinsicKind:
+        case k_subgroupAny_IntrinsicKind: {
+            this->addCapability(SpvCapabilityGroupNonUniformVote);
+            SpvOp_ op = c.function().intrinsicKind() == k_subgroupAll_IntrinsicKind
+                                ? SpvOpGroupNonUniformAll
+                                : SpvOpGroupNonUniformAny;
+            SpvId value = this->writeExpression(*arguments[0], out);
+            SpvId result = this->nextId(&callType);
+            this->writeInstruction(op, this->getType(callType), result, scopeId, value, out);
+            return result;
+        }
+        case k_subgroupBallot_IntrinsicKind: {
+            this->addCapability(SpvCapabilityGroupNonUniformBallot);
+            SpvId value = this->writeExpression(*arguments[0], out);
+            SpvId result = this->nextId(&callType);
+            this->writeInstruction(SpvOpGroupNonUniformBallot,
+                                   this->getType(callType),
+                                   result,
+                                   scopeId,
+                                   value,
+                                   out);
+            return result;
+        }
+        case k_subgroupBroadcast_IntrinsicKind: {
+            // Broadcast and BroadcastFirst are part of the Ballot capability.
+            this->addCapability(SpvCapabilityGroupNonUniformBallot);
+            SpvId value = this->writeExpression(*arguments[0], out);
+            // The frontend guarantees a constant id. SPIR-V before 1.5 requires the id to come
+            // from a constant instruction, so emit it as an OpConstant.
+            SKSL_INT id;
+            SkAssertResult(ConstantFolder::GetConstantInt(*arguments[1], &id));
+            SpvId idId = this->writeOpConstant(*fContext.fTypes.fUInt, (int32_t)id);
+            SpvId result = this->nextId(&callType);
+            this->writeInstruction(SpvOpGroupNonUniformBroadcast,
+                                   this->getType(callType),
+                                   result,
+                                   scopeId,
+                                   value,
+                                   idId,
+                                   out);
+            return result;
+        }
+        case k_subgroupBroadcastFirst_IntrinsicKind: {
+            this->addCapability(SpvCapabilityGroupNonUniformBallot);
+            SpvId value = this->writeExpression(*arguments[0], out);
+            SpvId result = this->nextId(&callType);
+            this->writeInstruction(SpvOpGroupNonUniformBroadcastFirst,
+                                   this->getType(callType),
+                                   result,
+                                   scopeId,
+                                   value,
+                                   out);
+            return result;
+        }
+        case k_subgroupShuffle_IntrinsicKind: {
+            this->addCapability(SpvCapabilityGroupNonUniformShuffle);
+            SpvId value = this->writeExpression(*arguments[0], out);
+            // Unlike OpGroupNonUniformBroadcast, the id may be dynamic.
+            SpvId id = this->writeExpression(*arguments[1], out);
+            SpvId result = this->nextId(&callType);
+            this->writeInstruction(SpvOpGroupNonUniformShuffle,
+                                   this->getType(callType),
+                                   result,
+                                   scopeId,
+                                   value,
+                                   id,
+                                   out);
+            return result;
+        }
+        case k_subgroupAdd_IntrinsicKind:
+        case k_subgroupMin_IntrinsicKind:
+        case k_subgroupMax_IntrinsicKind:
+        case k_subgroupInclusiveAdd_IntrinsicKind:
+        case k_subgroupExclusiveAdd_IntrinsicKind: {
+            this->addCapability(SpvCapabilityGroupNonUniformArithmetic);
+            const IntrinsicKind kind = c.function().intrinsicKind();
+            SpvOp_ op;
+            switch (kind) {
+                case k_subgroupMin_IntrinsicKind:
+                    op = pick_by_type(callType,
+                                      SpvOpGroupNonUniformFMin,
+                                      SpvOpGroupNonUniformSMin,
+                                      SpvOpGroupNonUniformUMin,
+                                      SpvOpNop);
+                    break;
+                case k_subgroupMax_IntrinsicKind:
+                    op = pick_by_type(callType,
+                                      SpvOpGroupNonUniformFMax,
+                                      SpvOpGroupNonUniformSMax,
+                                      SpvOpGroupNonUniformUMax,
+                                      SpvOpNop);
+                    break;
+                default:
+                    op = pick_by_type(callType,
+                                      SpvOpGroupNonUniformFAdd,
+                                      SpvOpGroupNonUniformIAdd,
+                                      SpvOpGroupNonUniformIAdd,
+                                      SpvOpNop);
+                    break;
+            }
+            SpvGroupOperation groupOp =
+                    kind == k_subgroupInclusiveAdd_IntrinsicKind   ? SpvGroupOperationInclusiveScan
+                    : kind == k_subgroupExclusiveAdd_IntrinsicKind ? SpvGroupOperationExclusiveScan
+                                                                   : SpvGroupOperationReduce;
+            SpvId value = this->writeExpression(*arguments[0], out);
+            SpvId result = this->nextId(&callType);
+            this->writeInstruction(
+                    op, this->getType(callType), result, scopeId, groupOp, value, out);
+            return result;
+        }
+        default:
+            SkUNREACHABLE;
+    }
 }
 
 SpvId SPIRVCodeGenerator::writeAtomicIntrinsic(const FunctionCall& c,
@@ -2600,6 +2848,28 @@ SpvId SPIRVCodeGenerator::writeAtomicIntrinsic(const FunctionCall& c,
                                    atomicPtrId,
                                    memoryScopeId,
                                    relaxedMemoryOrderId,
+                                   out);
+            break;
+        case kAtomicMax_SpecialIntrinsic:
+            SkASSERT(arguments.size() == 2);
+            this->writeInstruction(SpvOpAtomicUMax,
+                                   this->getType(c.type()),
+                                   resultId,
+                                   atomicPtrId,
+                                   memoryScopeId,
+                                   relaxedMemoryOrderId,
+                                   this->writeExpression(*arguments[1], out),
+                                   out);
+            break;
+        case kAtomicMin_SpecialIntrinsic:
+            SkASSERT(arguments.size() == 2);
+            this->writeInstruction(SpvOpAtomicUMin,
+                                   this->getType(c.type()),
+                                   resultId,
+                                   atomicPtrId,
+                                   memoryScopeId,
+                                   relaxedMemoryOrderId,
+                                   this->writeExpression(*arguments[1], out),
                                    out);
             break;
         case kAtomicStore_SpecialIntrinsic:
@@ -2985,7 +3255,7 @@ SpvId SPIRVCodeGenerator::writeMatrixConstructor(const ConstructorCompound& c, S
         // Special-case handling of float4 -> mat2x2.
         SkASSERT(type.rows() == 2 && type.columns() == 2);
         SkASSERT(arg0Type.columns() == 4);
-        SpvId v[4];
+        std::array<SpvId, 4> v;
         for (int i = 0; i < 4; ++i) {
             v[i] = this->writeOpCompositeExtract(type.componentType(), arguments[0], i, out);
         }
@@ -3281,7 +3551,7 @@ public:
     }
 
     SpvId load(SPIRVBlob& out) override {
-        return fGen.writeOpLoad(fType, fPrecision, fPointer, out);
+        return fGen->writeOpLoad(fType, fPrecision, fPointer, out);
     }
 
     void store(SpvId value, SPIRVBlob& out) override {
@@ -3291,14 +3561,14 @@ public:
             // *unknown* elements of our store cache. (e.g. if the store cache holds `%50 = myVec4`,
             // and we store `%60 = myVec4.z`, this invalidates the cached value for %50.) To avoid
             // relying on stale data, reset the store cache entirely when this happens.
-            fGen.fStoreCache.reset();
+            fGen->fStoreCache.reset();
         }
 
-        fGen.writeOpStore(fStorageClass, fPointer, value, out);
+        fGen->writeOpStore(fStorageClass, fPointer, value, out);
     }
 
 private:
-    SPIRVCodeGenerator& fGen;
+    const raw_ref<SPIRVCodeGenerator> fGen;
     const SpvId fPointer;
     const bool fIsMemoryObject;
     const SpvId fType;
@@ -3336,16 +3606,16 @@ public:
     }
 
     SpvId load(SPIRVBlob& out) override {
-        SpvId base = fGen.nextId(fBaseType);
-        fGen.writeInstruction(SpvOpLoad, fGen.getType(*fBaseType), base, fVecPointer, out);
-        SpvId result = fGen.nextId(fBaseType);
-        fGen.writeOpCode(SpvOpVectorShuffle, 5 + (int32_t) fComponents.size(), out);
-        fGen.writeWord(fGen.getType(*fSwizzleType), out);
-        fGen.writeWord(result, out);
-        fGen.writeWord(base, out);
-        fGen.writeWord(base, out);
+        SpvId base = fGen->nextId(fBaseType);
+        fGen->writeInstruction(SpvOpLoad, fGen->getType(*fBaseType), base, fVecPointer, out);
+        SpvId result = fGen->nextId(fBaseType);
+        fGen->writeOpCode(SpvOpVectorShuffle, 5 + (int32_t) fComponents.size(), out);
+        fGen->writeWord(fGen->getType(*fSwizzleType), out);
+        fGen->writeWord(result, out);
+        fGen->writeWord(base, out);
+        fGen->writeWord(base, out);
         for (int component : fComponents) {
-            fGen.writeWord(component, out);
+            fGen->writeWord(component, out);
         }
         return result;
     }
@@ -3361,14 +3631,14 @@ public:
         // we end up with the virtual vector (L.x, L.y, L.z, R.x, R.y, R.z). Then we want
         // our result vector to look like (R.x, L.y, R.y), so we need to select indices
         // (3, 1, 4).
-        SpvId base = fGen.nextId(fBaseType);
-        fGen.writeInstruction(SpvOpLoad, fGen.getType(*fBaseType), base, fVecPointer, out);
-        SpvId shuffle = fGen.nextId(fBaseType);
-        fGen.writeOpCode(SpvOpVectorShuffle, 5 + fBaseType->columns(), out);
-        fGen.writeWord(fGen.getType(*fBaseType), out);
-        fGen.writeWord(shuffle, out);
-        fGen.writeWord(base, out);
-        fGen.writeWord(value, out);
+        SpvId base = fGen->nextId(fBaseType);
+        fGen->writeInstruction(SpvOpLoad, fGen->getType(*fBaseType), base, fVecPointer, out);
+        SpvId shuffle = fGen->nextId(fBaseType);
+        fGen->writeOpCode(SpvOpVectorShuffle, 5 + fBaseType->columns(), out);
+        fGen->writeWord(fGen->getType(*fBaseType), out);
+        fGen->writeWord(shuffle, out);
+        fGen->writeWord(base, out);
+        fGen->writeWord(value, out);
         for (int i = 0; i < fBaseType->columns(); i++) {
             // current offset into the virtual vector, defaults to pulling the unmodified
             // value from the left side
@@ -3383,17 +3653,17 @@ public:
                     break;
                 }
             }
-            fGen.writeWord(offset, out);
+            fGen->writeWord(offset, out);
         }
-        fGen.writeOpStore(fStorageClass, fVecPointer, shuffle, out);
+        fGen->writeOpStore(fStorageClass, fVecPointer, shuffle, out);
     }
 
 private:
-    SPIRVCodeGenerator& fGen;
+    const raw_ref<SPIRVCodeGenerator> fGen;
     const SpvId fVecPointer;
     ComponentArray fComponents;
-    const Type* fBaseType;
-    const Type* fSwizzleType;
+    raw_ptr<const Type> fBaseType;
+    raw_ptr<const Type> fSwizzleType;
     const StorageClass fStorageClass;
 };
 
@@ -3421,7 +3691,8 @@ std::unique_ptr<SPIRVCodeGenerator::LValue> SPIRVCodeGenerator::getLValue(const 
                         *this,
                         memberId,
                         /*isMemoryObjectPointer=*/true,
-                        this->getType(type, kDefaultTypeLayout, this->memoryLayoutForVariable(var)),
+                        this->getType(type, kDefaultTypeLayout, this->memoryLayoutForVariable(var),
+                                      StorageClass::kUniform),
                         precision,
                         StorageClass::kUniform);
             }
@@ -3442,18 +3713,21 @@ std::unique_ptr<SPIRVCodeGenerator::LValue> SPIRVCodeGenerator::getLValue(const 
                 SpvId typeId = this->getPointerType(type, storageClass);
                 SpvId indexId = this->writeLiteral(0.0, *fContext.fTypes.fInt);
                 this->writeInstruction(SpvOpAccessChain, typeId, accessId, *entry, indexId, out);
-                return std::make_unique<PointerLValue>(*this,
-                                                       accessId,
-                                                       /*isMemoryObjectPointer=*/true,
-                                                       this->getType(type),
-                                                       precision,
-                                                       storageClass);
+                return std::make_unique<PointerLValue>(
+                        *this,
+                        accessId,
+                        /*isMemoryObjectPointer=*/true,
+                        this->getType(type, kDefaultTypeLayout, fDefaultMemoryLayout, storageClass),
+                        precision,
+                        storageClass);
             }
 
-            SpvId typeId = this->getType(type, var.layout(), this->memoryLayoutForVariable(var));
+            StorageClass storageClass = this->getStorageClass(expr);
+            SpvId typeId = this->getType(type, var.layout(), this->memoryLayoutForVariable(var),
+                                         storageClass);
             return std::make_unique<PointerLValue>(*this, *entry,
                                                    /*isMemoryObjectPointer=*/true,
-                                                   typeId, precision, this->getStorageClass(expr));
+                                                   typeId, precision, storageClass);
         }
         case Expression::Kind::kIndex: // fall through
         case Expression::Kind::kFieldAccess: {
@@ -3472,7 +3746,8 @@ std::unique_ptr<SPIRVCodeGenerator::LValue> SPIRVCodeGenerator::getLValue(const 
                     /*isMemoryObjectPointer=*/false,
                     this->getType(type,
                                   kDefaultTypeLayout,
-                                  this->memoryLayoutForStorageClass(storageClass)),
+                                  this->memoryLayoutForStorageClass(storageClass),
+                                  storageClass),
                     precision,
                     storageClass);
         }
@@ -3495,7 +3770,9 @@ std::unique_ptr<SPIRVCodeGenerator::LValue> SPIRVCodeGenerator::getLValue(const 
                 this->writeInstruction(SpvOpAccessChain, typeId, member, base, indexId, out);
                 return std::make_unique<PointerLValue>(*this, member,
                                                        /*isMemoryObjectPointer=*/false,
-                                                       this->getType(type),
+                                                       this->getType(type, kDefaultTypeLayout,
+                                                                     this->memoryLayoutForStorageClass(storageClass),
+                                                                     storageClass),
                                                        precision, storageClass);
             } else {
                 return std::make_unique<SwizzleLValue>(*this, base, swizzle.components(),
@@ -3526,13 +3803,18 @@ std::unique_ptr<SPIRVCodeGenerator::LValue> SPIRVCodeGenerator::getLValue(const 
 
 std::unique_ptr<Expression> SPIRVCodeGenerator::identifier(std::string_view name) {
     std::unique_ptr<Expression> expr =
-            fProgram.fSymbols->instantiateSymbolRef(fContext, name, Position());
+            fProgram->fSymbols->instantiateSymbolRef(fContext, name, Position());
     return expr ? std::move(expr)
                 : Poison::Make(Position(), fContext);
 }
 
 SpvId SPIRVCodeGenerator::writeVariableReference(const VariableReference& ref, SPIRVBlob& out) {
     const Variable* variable = ref.variable();
+    if (IsSubgroupBuiltin(variable->layout().fBuiltin) && !fCaps->fSubgroupSupport) {
+        fContext.fErrors->error(ref.position(),
+                                "'" + std::string(variable->name()) + "' not supported");
+        return NA;
+    }
     switch (variable->layout().fBuiltin) {
         case DEVICE_FRAGCOORDS_BUILTIN: {
             // Down below, we rewrite raw references to sk_FragCoord with expressions that reference
@@ -3547,7 +3829,7 @@ SpvId SPIRVCodeGenerator::writeVariableReference(const VariableReference& ref, S
             return this->getLValue(*this->identifier("sk_Clockwise"), out)->load(out);
         }
         case SK_SECONDARYFRAGCOLOR_BUILTIN: {
-            if (fCaps.fDualSourceBlendingSupport) {
+            if (fCaps->fDualSourceBlendingSupport) {
                 return this->getLValue(*this->identifier("sk_SecondaryFragColor"), out)->load(out);
             } else {
                 fContext.fErrors->error(ref.position(), "'sk_SecondaryFragColor' not supported");
@@ -3555,7 +3837,7 @@ SpvId SPIRVCodeGenerator::writeVariableReference(const VariableReference& ref, S
             }
         }
         case SK_FRAGCOORD_BUILTIN: {
-            if (fProgram.fConfig->fSettings.fForceNoRTFlip) {
+            if (fProgram->fConfig->fSettings.fForceNoRTFlip) {
                 return this->getLValue(*this->identifier("sk_FragCoord"), out)->load(out);
             }
 
@@ -3566,8 +3848,8 @@ SpvId SPIRVCodeGenerator::writeVariableReference(const VariableReference& ref, S
             // terms of $device_FragCoords, which is a fake variable that means "access the
             // underlying fragcoords directly without flipping it".
             static constexpr char DEVICE_COORDS_NAME[] = "$device_FragCoords";
-            if (!fProgram.fSymbols->find(DEVICE_COORDS_NAME)) {
-                AutoAttachPoolToThread attach(fProgram.fPool.get());
+            if (!fProgram->fSymbols->find(DEVICE_COORDS_NAME)) {
+                AutoAttachPoolToThread attach(fProgram->fPool.get());
                 Layout layout;
                 layout.fBuiltin = DEVICE_FRAGCOORDS_BUILTIN;
                 auto coordsVar = Variable::Make(/*pos=*/Position(),
@@ -3579,7 +3861,7 @@ SpvId SPIRVCodeGenerator::writeVariableReference(const VariableReference& ref, S
                                                 /*mangledName=*/"",
                                                 /*builtin=*/true,
                                                 Variable::Storage::kGlobal);
-                fProgram.fSymbols->add(fContext, std::move(coordsVar));
+                fProgram->fSymbols->add(fContext, std::move(coordsVar));
             }
             std::unique_ptr<Expression> deviceCoord = this->identifier(DEVICE_COORDS_NAME);
             std::unique_ptr<Expression> rtFlip = this->identifier(SKSL_RTFLIP_NAME);
@@ -3607,7 +3889,7 @@ SpvId SPIRVCodeGenerator::writeVariableReference(const VariableReference& ref, S
                                                    out);
         }
         case SK_CLOCKWISE_BUILTIN: {
-            if (fProgram.fConfig->fSettings.fForceNoRTFlip) {
+            if (fProgram->fConfig->fSettings.fForceNoRTFlip) {
                 return this->getLValue(*this->identifier("sk_Clockwise"), out)->load(out);
             }
 
@@ -3617,8 +3899,8 @@ SpvId SPIRVCodeGenerator::writeVariableReference(const VariableReference& ref, S
             // terms of $device_Clockwise, which is a fake variable that means "access the
             // underlying FrontFacing directly".
             static constexpr char DEVICE_CLOCKWISE_NAME[] = "$device_Clockwise";
-            if (!fProgram.fSymbols->find(DEVICE_CLOCKWISE_NAME)) {
-                AutoAttachPoolToThread attach(fProgram.fPool.get());
+            if (!fProgram->fSymbols->find(DEVICE_CLOCKWISE_NAME)) {
+                AutoAttachPoolToThread attach(fProgram->fPool.get());
                 Layout layout;
                 layout.fBuiltin = DEVICE_CLOCKWISE_BUILTIN;
                 auto clockwiseVar = Variable::Make(/*pos=*/Position(),
@@ -3630,7 +3912,7 @@ SpvId SPIRVCodeGenerator::writeVariableReference(const VariableReference& ref, S
                                                    /*mangledName=*/"",
                                                    /*builtin=*/true,
                                                    Variable::Storage::kGlobal);
-                fProgram.fSymbols->add(fContext, std::move(clockwiseVar));
+                fProgram->fSymbols->add(fContext, std::move(clockwiseVar));
             }
             // FrontFacing in Vulkan is defined in terms of a top-down render target. In Skia,
             // we use the default convention of "counter-clockwise face is front".
@@ -3983,7 +4265,7 @@ SpvId SPIRVCodeGenerator::writeBinaryExpression(const Type& leftType, SpvId lhs,
             if (op.kind() == Operator::Kind::STAR) {
                 // When the rewriteMatrixVectorMultiply bit is set, we rewrite medium-precision
                 // matrix * vector multiplication as (mat[0]*vec[0] + ... + mat[N]*vec[N]).
-                if (fCaps.fRewriteMatrixVectorMultiply &&
+                if (fCaps->fRewriteMatrixVectorMultiply &&
                     rightType.isVector() &&
                     !resultType.highPrecision()) {
                     return this->writeDecomposedMatrixVectorMultiply(leftType, lhs, rightType, rhs,
@@ -4657,12 +4939,16 @@ void SPIRVCodeGenerator::writeLayout(const Layout& layout, SpvId target, Positio
     if (layout.fInputAttachmentIndex >= 0) {
         this->writeInstruction(SpvOpDecorate, target, SpvDecorationInputAttachmentIndex,
                                layout.fInputAttachmentIndex, fDecorationBuffer);
-        fCapabilities |= (((uint64_t) 1) << SpvCapabilityInputAttachment);
+        this->addCapability(SpvCapabilityInputAttachment);
     }
     if (layout.fBuiltin >= 0 && (layout.fBuiltin != SK_FRAGCOLOR_BUILTIN &&
                                  layout.fBuiltin != SK_SECONDARYFRAGCOLOR_BUILTIN)) {
             this->writeInstruction(SpvOpDecorate, target, SpvDecorationBuiltIn, layout.fBuiltin,
                                    fDecorationBuffer);
+            if (IsSubgroupBuiltin(layout.fBuiltin)) {
+                // The subgroup builtins require GroupNonUniform (SPIR-V 1.3).
+                this->addCapability(SpvCapabilityGroupNonUniform);
+            }
     }
 }
 
@@ -4714,7 +5000,7 @@ SpvId SPIRVCodeGenerator::writeInterfaceBlock(const InterfaceBlock& intf, bool a
     }
     StorageClass storageClass =
             get_storage_class_for_global_variable(intfVar, StorageClass::kFunction);
-    if (fProgram.fInterface.fRTFlipUniform != Program::Interface::kRTFlip_None && appendRTFlip &&
+    if (fProgram->fInterface.fRTFlipUniform != Program::Interface::kRTFlip_None && appendRTFlip &&
         !fWroteRTFlip && type.isStruct()) {
         // We can only have one interface block (because we use push_constant and that is limited
         // to one per program), so we need to append rtflip to this one rather than synthesize an
@@ -4725,7 +5011,7 @@ SpvId SPIRVCodeGenerator::writeInterfaceBlock(const InterfaceBlock& intf, bool a
         fields.emplace_back(Position(),
                             Layout(LayoutFlag::kNone,
                                    /*location=*/-1,
-                                   fProgram.fConfig->fSettings.fRTFlipOffset,
+                                   fProgram->fConfig->fSettings.fRTFlipOffset,
                                    /*binding=*/-1,
                                    /*index=*/-1,
                                    /*set=*/-1,
@@ -4735,14 +5021,14 @@ SpvId SPIRVCodeGenerator::writeInterfaceBlock(const InterfaceBlock& intf, bool a
                             SKSL_RTFLIP_NAME,
                             fContext.fTypes.fFloat2.get());
         {
-            AutoAttachPoolToThread attach(fProgram.fPool.get());
-            const Type* rtFlipStructType = fProgram.fSymbols->takeOwnershipOfSymbol(
+            AutoAttachPoolToThread attach(fProgram->fPool.get());
+            const Type* rtFlipStructType = fProgram->fSymbols->takeOwnershipOfSymbol(
                     Type::MakeStructType(fContext,
                                          type.fPosition,
                                          type.name(),
                                          std::move(fields),
                                          /*interfaceBlock=*/true));
-            Variable* modifiedVar = fProgram.fSymbols->takeOwnershipOfSymbol(
+            Variable* modifiedVar = fProgram->fSymbols->takeOwnershipOfSymbol(
                     Variable::Make(intfVar.fPosition,
                                    intfVar.modifiersPosition(),
                                    intfVar.layout(),
@@ -4754,14 +5040,14 @@ SpvId SPIRVCodeGenerator::writeInterfaceBlock(const InterfaceBlock& intf, bool a
                                    intfVar.storage()));
             InterfaceBlock modifiedCopy(intf.fPosition, modifiedVar);
             result = this->writeInterfaceBlock(modifiedCopy, /*appendRTFlip=*/false);
-            fProgram.fSymbols->add(fContext, std::make_unique<FieldSymbol>(
+            fProgram->fSymbols->add(fContext, std::make_unique<FieldSymbol>(
                     Position(), modifiedVar, rtFlipStructType->fields().size() - 1));
         }
         fVariableMap.set(&intfVar, result);
         fWroteRTFlip = true;
         return result;
     }
-    SpvId typeId = this->getType(type, kDefaultTypeLayout, memoryLayout);
+    SpvId typeId = this->getType(type, kDefaultTypeLayout, memoryLayout, storageClass);
     if (intfVar.layout().fBuiltin == -1) {
         // Note: In SPIR-V 1.3, a storage buffer can be declared with the "StorageBuffer"
         // storage class and the "Block" decoration and the <1.3 approach we use here ("Uniform"
@@ -4783,7 +5069,7 @@ SpvId SPIRVCodeGenerator::writeInterfaceBlock(const InterfaceBlock& intf, bool a
     Layout layout = intfVar.layout();
     if ((storageClass == StorageClass::kUniform ||
                 storageClass == StorageClass::kStorageBuffer) && layout.fSet < 0) {
-        layout.fSet = fProgram.fConfig->fSettings.fDefaultUniformSet;
+        layout.fSet = fProgram->fConfig->fSettings.fDefaultUniformSet;
     }
     this->writeLayout(layout, result, intfVar.fPosition);
     fVariableMap.set(&intfVar, result);
@@ -4868,7 +5154,7 @@ SpvId SPIRVCodeGenerator::writeGlobalVar(ProgramKind kind,
         case SK_FRAGCOLOR_BUILTIN:
         case SK_SECONDARYFRAGCOLOR_BUILTIN:
             if (!ProgramConfig::IsFragment(kind)) {
-                SkASSERT(!fProgram.fConfig->fSettings.fFragColorIsInOut);
+                SkASSERT(!fProgram->fConfig->fSettings.fFragColorIsInOut);
                 return NA;
             }
             break;
@@ -4891,7 +5177,7 @@ SpvId SPIRVCodeGenerator::writeGlobalVar(ProgramKind kind,
     fVariableMap.set(&var, id);
 
     if (layout.fSet < 0 && storageClass == StorageClass::kUniformConstant) {
-        layout.fSet = fProgram.fConfig->fSettings.fDefaultUniformSet;
+        layout.fSet = fProgram->fConfig->fSettings.fDefaultUniformSet;
     }
 
     // Input int pointers have a reserved ID
@@ -5312,8 +5598,8 @@ void SPIRVCodeGenerator::writeUniformBuffer(SymbolTable* topLevelSymbolTable) {
 
     // Create a global variable to contain this struct.
     Layout layout;
-    layout.fBinding = fProgram.fConfig->fSettings.fDefaultUniformBinding;
-    layout.fSet     = fProgram.fConfig->fSettings.fDefaultUniformSet;
+    layout.fBinding = fProgram->fConfig->fSettings.fDefaultUniformBinding;
+    layout.fSet     = fProgram->fConfig->fSettings.fDefaultUniformSet;
 
     fUniformBuffer.fInnerVariable = Variable::Make(/*pos=*/Position(),
                                                    /*modifiersPosition=*/Position(),
@@ -5334,7 +5620,7 @@ void SPIRVCodeGenerator::writeUniformBuffer(SymbolTable* topLevelSymbolTable) {
 }
 
 void SPIRVCodeGenerator::addRTFlipUniform(Position pos) {
-    SkASSERT(!fProgram.fConfig->fSettings.fForceNoRTFlip);
+    SkASSERT(!fProgram->fConfig->fSettings.fForceNoRTFlip);
 
     if (fWroteRTFlip) {
         return;
@@ -5343,13 +5629,13 @@ void SPIRVCodeGenerator::addRTFlipUniform(Position pos) {
     // interface block, so we're free to just synthesize one.
     fWroteRTFlip = true;
     TArray<Field> fields;
-    if (fProgram.fConfig->fSettings.fRTFlipOffset < 0) {
+    if (fProgram->fConfig->fSettings.fRTFlipOffset < 0) {
         fContext.fErrors->error(pos, "RTFlipOffset is negative");
     }
     fields.emplace_back(pos,
                         Layout(LayoutFlag::kNone,
                                /*location=*/-1,
-                               fProgram.fConfig->fSettings.fRTFlipOffset,
+                               fProgram->fConfig->fSettings.fRTFlipOffset,
                                /*binding=*/-1,
                                /*index=*/-1,
                                /*set=*/-1,
@@ -5361,14 +5647,14 @@ void SPIRVCodeGenerator::addRTFlipUniform(Position pos) {
     std::string_view name = "sksl_synthetic_uniforms";
     const Type* intfStruct = fSynthetics.takeOwnershipOfSymbol(Type::MakeStructType(
             fContext, Position(), name, std::move(fields), /*interfaceBlock=*/true));
-    bool usePushConstants = fProgram.fConfig->fSettings.fUseVulkanPushConstantsForGaneshRTAdjust;
+    bool usePushConstants = fProgram->fConfig->fSettings.fUseVulkanPushConstantsForGaneshRTAdjust;
     int binding = -1, set = -1;
     if (!usePushConstants) {
-        binding = fProgram.fConfig->fSettings.fRTFlipBinding;
+        binding = fProgram->fConfig->fSettings.fRTFlipBinding;
         if (binding == -1) {
             fContext.fErrors->error(pos, "layout(binding=...) is required in SPIR-V");
         }
-        set = fProgram.fConfig->fSettings.fRTFlipSet;
+        set = fProgram->fConfig->fSettings.fRTFlipSet;
         if (set == -1) {
             fContext.fErrors->error(pos, "layout(set=...) is required in SPIR-V");
         }
@@ -5392,8 +5678,8 @@ void SPIRVCodeGenerator::addRTFlipUniform(Position pos) {
                                                              /*builtin=*/false,
                                                              Variable::Storage::kGlobal));
     {
-        AutoAttachPoolToThread attach(fProgram.fPool.get());
-        fProgram.fSymbols->add(fContext,
+        AutoAttachPoolToThread attach(fProgram->fPool.get());
+        fProgram->fSymbols->add(fContext,
                                std::make_unique<FieldSymbol>(Position(), intfVar, /*field=*/0));
     }
     InterfaceBlock intf(Position(), intfVar);
@@ -5569,7 +5855,7 @@ void SPIRVCodeGenerator::writeInstructions(const Program& program, SPIRVBlob& ou
     // However, if the program naturally declares it, we don't want to include it a second time;
     // we keep track of the real global variable declarations to see if sk_Clockwise is emitted.
     const VarDeclaration* missingClockwiseDecl = nullptr;
-    if (fCaps.fMustDeclareFragmentFrontFacing) {
+    if (fCaps->fMustDeclareFragmentFrontFacing) {
         if (const Symbol* clockwise = program.fSymbols->findBuiltinSymbol("sk_Clockwise")) {
             missingClockwiseDecl = clockwise->as<Variable>().varDeclaration();
         }
@@ -5625,6 +5911,13 @@ void SPIRVCodeGenerator::writeInstructions(const Program& program, SPIRVBlob& ou
         }
     }
     this->writeCapabilities(out);
+    // On Vulkan, maximal reconvergence only applies to entry points that opt in, so this is what
+    // makes ShaderCaps::fSubgroupMaximalReconvergence hold. Subgroups are only exposed in compute.
+    const bool maximallyReconverges = ProgramConfig::IsCompute(program.fConfig->fKind) &&
+                                      fCaps->fSubgroupMaximalReconvergence;
+    if (maximallyReconverges) {
+        this->writeInstruction(SpvOpExtension, "SPV_KHR_maximal_reconvergence", out);
+    }
     this->writeInstruction(SpvOpExtInstImport, fGLSLExtendedInstructions, "GLSL.std.450", out);
     this->writeInstruction(SpvOpMemoryModel, SpvAddressingModelLogical, SpvMemoryModelGLSL450, out);
     this->writeOpCode(SpvOpEntryPoint,
@@ -5637,7 +5930,7 @@ void SPIRVCodeGenerator::writeInstructions(const Program& program, SPIRVBlob& ou
     } else if (ProgramConfig::IsCompute(program.fConfig->fKind)) {
         this->writeWord(SpvExecutionModelGLCompute, out);
     } else {
-        SK_ABORT("cannot write this kind of program to SPIR-V\n");
+        SK_ABORT("cannot write this kind of program to SPIR-V");
     }
     const Analysis::SpecializedFunctionKey mainKey{main, Analysis::kUnspecialized};
     SpvId entryPoint = fFunctionMap[mainKey];
@@ -5657,6 +5950,12 @@ void SPIRVCodeGenerator::writeInstructions(const Program& program, SPIRVBlob& ou
                                SpvExecutionModeLocalSize,
                                localSizeX, localSizeY, localSizeZ,
                                out);
+        if (maximallyReconverges) {
+            this->writeInstruction(SpvOpExecutionMode,
+                                   fFunctionMap[mainKey],
+                                   SpvExecutionModeMaximallyReconvergesKHR,
+                                   out);
+        }
     }
     for (const ProgramElement* e : program.elements()) {
         if (e->is<Extension>()) {
@@ -5673,13 +5972,13 @@ void SPIRVCodeGenerator::writeInstructions(const Program& program, SPIRVBlob& ou
 bool SPIRVCodeGenerator::generateCode() {
     SkASSERT(!fContext.fErrors->errorCount());
     this->writeWord(SpvMagicNumber, *fOutBuffer);
-    this->writeWord(SpvVersion, *fOutBuffer);
+    this->writeWord(kSPIRVVersion, *fOutBuffer);
     this->writeWord(SKSL_MAGIC, *fOutBuffer);
     // Placeholder for id count, to be determined after writeInstruction.
     this->writeWord(0, *fOutBuffer);
     // reserved, always zero
     this->writeWord(0, *fOutBuffer);
-    this->writeInstructions(fProgram, *fOutBuffer);
+    this->writeInstructions(*fProgram, *fOutBuffer);
     // Set the id count now that it's determined.
     (*fOutBuffer)[3] = fIdCount;
     return fContext.fErrors->errorCount() == 0;

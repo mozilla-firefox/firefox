@@ -8,14 +8,15 @@
 #ifndef SkRasterPipeline_opts_DEFINED
 #define SkRasterPipeline_opts_DEFINED
 
+#include "include/core/SkSpan.h"
 #include "include/core/SkTypes.h"
-#include "include/private/base/SkMalloc.h"
-#include "include/private/base/SkSpan_impl.h"
-#include "include/private/base/SkTemplates.h"
+#include "include/private/SkMalloc.h"
+#include "include/private/SkOnlyStackAllocatable.h"
+#include "include/private/SkTemplates.h"
 #include "modules/skcms/skcms.h"
-#include "src/base/SkUtils.h"  // unaligned_{load,store}
 #include "src/core/SkRasterPipeline.h"
 #include "src/core/SkRasterPipelineContextUtils.h"
+#include "src/core/SkUtils.h"  // unaligned_{load,store}
 #include "src/shaders/SkPerlinNoiseShaderType.h"
 #include "src/sksl/tracing/SkSLTraceHook.h"
 
@@ -69,6 +70,7 @@ SI Dst widen_cast(const Src& src) {
 }
 
 struct Ctx {
+    SK_ONLY_STACK_ALLOCATABLE;
     SkRasterPipelineStage* fStage;
 
     template <typename T>
@@ -81,12 +83,14 @@ using NoCtx = const void*;
 
 #if defined(SKRP_CPU_SCALAR) || defined(SKRP_CPU_NEON) || defined(SKRP_CPU_AVX2) || \
         defined(SKRP_CPU_ML4) || defined(SKRP_CPU_AVX) || defined(SKRP_CPU_SSE41) || \
-        defined(SKRP_CPU_SSE2)
+        defined(SKRP_CPU_SSE2) || defined(SKRP_CPU_WASM)
     // Honor the existing setting
 #elif !defined(__clang__) && !defined(__GNUC__)
     #define SKRP_CPU_SCALAR
 #elif defined(SK_ARM_HAS_NEON)
     #define SKRP_CPU_NEON
+#elif defined(__wasm_simd128__)
+    #define SKRP_CPU_WASM
 #elif SK_CPU_X64_LEVEL >= SK_CPU_X64_LEVEL_ML4
     #define SKRP_CPU_ML4
 #elif SK_CPU_X64_LEVEL >= SK_CPU_X64_LEVEL_AVX2
@@ -114,6 +118,8 @@ using NoCtx = const void*;
     #include <lsxintrin.h>
 #elif defined(SKRP_CPU_LSX)
     #include <lsxintrin.h>
+#elif defined(SKRP_CPU_WASM)
+    #include <wasm_simd128.h>
 #else
     #include <immintrin.h>
 #endif
@@ -337,6 +343,100 @@ namespace SK_OPTS_NS {
         vst4q_f32(ptr, (float32x4x4_t{{r,g,b,a}}));
     }
 
+#elif defined(SKRP_CPU_WASM)
+    // WebAssembly SIMD128: four lanes, like NEON, written with Clang's generic vector builtins,
+    // which lower to v128 instructions.
+    template <typename T> using V = Vec<4, T>;
+    using F   = V<float   >;
+    using I32 = V< int32_t>;
+    using U64 = V<uint64_t>;
+    using U32 = V<uint32_t>;
+    using U16 = V<uint16_t>;
+    using U8  = V<uint8_t >;
+
+    SI F   if_then_else(I32 c, F   t, F   e) { return (F)(((I32)t & c) | ((I32)e & ~c)); }
+    SI I32 if_then_else(I32 c, I32 t, I32 e) { return (t & c) | (e & ~c); }
+
+    // These match x86 minps/maxps (the second operand wins if either is NaN) and lower to
+    // f32x4.pmin/pmax.
+    SI F   min(F a, F b)     { return if_then_else(a < b, a, b); }
+    SI F   max(F a, F b)     { return if_then_else(a > b, a, b); }
+    SI I32 min(I32 a, I32 b) { return __builtin_elementwise_min(a, b); }
+    SI U32 min(U32 a, U32 b) { return __builtin_elementwise_min(a, b); }
+    SI I32 max(I32 a, I32 b) { return __builtin_elementwise_max(a, b); }
+    SI U32 max(U32 a, U32 b) { return __builtin_elementwise_max(a, b); }
+
+    SI F   mad(F f, F m, F a)   { return a + f*m; }
+    SI F   nmad(F f, F m, F a)  { return a - f*m; }
+    SI F   abs_  (F v)          { return __builtin_elementwise_abs(v); }
+    SI I32 abs_  (I32 v)        { return __builtin_elementwise_abs(v); }
+    SI F   floor_(F v)          { return __builtin_elementwise_floor(v); }
+    SI F    ceil_(F v)          { return __builtin_elementwise_ceil(v); }
+    SI F   sqrt_ (F v)          { return __builtin_elementwise_sqrt(v); }
+    // WebAssembly SIMD has no reciprocal or reciprocal-sqrt estimates.
+    SI F   rcp_approx(F v)      { return 1.0f / v; }  // use rcp_fast instead
+    SI F   rcp_precise(F v)     { return 1.0f / v; }
+    SI F   rsqrt_approx(F v)    { return 1.0f / sqrt_(v); }
+
+    SI I32 iround(F v) { return __builtin_convertvector(__builtin_elementwise_roundeven(v), I32); }
+    SI U32 round(F v)  { return __builtin_convertvector(__builtin_elementwise_roundeven(v), U32); }
+    SI U16 pack(U32 v) { return __builtin_convertvector(v, U16); }
+    SI U8  pack(U16 v) { return __builtin_convertvector(v,  U8); }
+
+    SI bool any(I32 c) { return wasm_v128_any_true((v128_t)c); }
+    SI bool all(I32 c) { return wasm_i32x4_all_true((v128_t)c); }
+
+    template <typename T>
+    SI V<T> gather(const T* ptr, U32 ix) {
+        return V<T>{ptr[ix[0]], ptr[ix[1]], ptr[ix[2]], ptr[ix[3]]};
+    }
+    template <typename T>
+    SI V<T> gather_unaligned(const T* ptr, U32 ix) { return gather<T>(ptr, ix); }
+
+    SI void scatter_masked(I32 src, int* dst, U32 ix, I32 mask) {
+        I32 after = if_then_else(mask, src, gather(dst, ix));
+        dst[ix[0]] = after[0];
+        dst[ix[1]] = after[1];
+        dst[ix[2]] = after[2];
+        dst[ix[3]] = after[3];
+    }
+
+    // Interleaved loads and stores: one unaligned vector load or store, plus shuffles.
+    SI void load2(const uint16_t* ptr, U16* r, U16* g) {
+        auto rg = sk_unaligned_load<Vec<8, uint16_t>>(ptr);
+        *r = __builtin_shufflevector(rg, rg, 0, 2, 4, 6);
+        *g = __builtin_shufflevector(rg, rg, 1, 3, 5, 7);
+    }
+    SI void store2(uint16_t* ptr, U16 r, U16 g) {
+        sk_unaligned_store(ptr, __builtin_shufflevector(r, g, 0, 4, 1, 5, 2, 6, 3, 7));
+    }
+    SI void load4(const uint16_t* ptr, U16* r, U16* g, U16* b, U16* a) {
+        auto rgba = sk_unaligned_load<Vec<16, uint16_t>>(ptr);
+        *r = __builtin_shufflevector(rgba, rgba, 0, 4,  8, 12);
+        *g = __builtin_shufflevector(rgba, rgba, 1, 5,  9, 13);
+        *b = __builtin_shufflevector(rgba, rgba, 2, 6, 10, 14);
+        *a = __builtin_shufflevector(rgba, rgba, 3, 7, 11, 15);
+    }
+    SI void store4(uint16_t* ptr, U16 r, U16 g, U16 b, U16 a) {
+        auto rg = __builtin_shufflevector(r, g, 0, 4, 1, 5, 2, 6, 3, 7),
+             ba = __builtin_shufflevector(b, a, 0, 4, 1, 5, 2, 6, 3, 7);
+        sk_unaligned_store(ptr, __builtin_shufflevector(rg, ba, 0, 1,  8,  9, 2, 3, 10, 11,
+                                                                4, 5, 12, 13, 6, 7, 14, 15));
+    }
+    SI void load4(const float* ptr, F* r, F* g, F* b, F* a) {
+        auto rgba = sk_unaligned_load<Vec<16, float>>(ptr);
+        *r = __builtin_shufflevector(rgba, rgba, 0, 4,  8, 12);
+        *g = __builtin_shufflevector(rgba, rgba, 1, 5,  9, 13);
+        *b = __builtin_shufflevector(rgba, rgba, 2, 6, 10, 14);
+        *a = __builtin_shufflevector(rgba, rgba, 3, 7, 11, 15);
+    }
+    SI void store4(float* ptr, F r, F g, F b, F a) {
+        auto rg = __builtin_shufflevector(r, g, 0, 4, 1, 5, 2, 6, 3, 7),
+             ba = __builtin_shufflevector(b, a, 0, 4, 1, 5, 2, 6, 3, 7);
+        sk_unaligned_store(ptr, __builtin_shufflevector(rg, ba, 0, 1,  8,  9, 2, 3, 10, 11,
+                                                                4, 5, 12, 13, 6, 7, 14, 15));
+    }
+
 #elif defined(SKRP_CPU_ML4)
     template <typename T> using V = Vec<16, T>;
     using F   = V<float   >;
@@ -437,6 +537,113 @@ namespace SK_OPTS_NS {
         dst[ix[14]] = after[14];
         dst[ix[15]] = after[15];
     }
+
+    // The compiler often scalarizes integer division into scalar idiv loops because
+    // AVX512 and below don't have vectorized integer division. We can force vectorization by
+    // performing the division in double precision. A 64-bit double has 53 bits of mantissa,
+    // which is enough to represent any 32-bit integer exactly.
+    SI void div_fn(I32* dst, I32* src) {
+        // Load using 256-bit registers to avoid 512-bit performance issues
+        __m256i d_lo = _mm256_loadu_si256((const __m256i*)dst + 0);
+        __m256i d_hi = _mm256_loadu_si256((const __m256i*)dst + 1);
+        __m256i s_lo = _mm256_loadu_si256((const __m256i*)src + 0);
+        __m256i s_hi = _mm256_loadu_si256((const __m256i*)src + 1);
+
+        // Split lower 256-bit into two 128-bit registers (each holding 4 lanes)
+        __m128i d0 = _mm256_castsi256_si128(d_lo);
+        __m128i d1 = _mm256_extractf128_si256(d_lo, 1);
+        __m128i s0 = _mm256_castsi256_si128(s_lo);
+        __m128i s1 = _mm256_extractf128_si256(s_lo, 1);
+
+        // Split upper 256-bit into two 128-bit registers (each holding 4 lanes)
+        __m128i d2 = _mm256_castsi256_si128(d_hi);
+        __m128i d3 = _mm256_extractf128_si256(d_hi, 1);
+        __m128i s2 = _mm256_castsi256_si128(s_hi);
+        __m128i s3 = _mm256_extractf128_si256(s_hi, 1);
+
+        // Execute four independent 256-bit divisions (F64 vector width 4) (which can be pipelined)
+        // Double-precision division natively handles dividing by zero (producing +/-Inf/NaN)
+        // and INT_MIN / -1 overflow (producing +2147483648.0) without any hardware crash.
+        // Upon truncation back to I32, both saturate to INT_MIN (0x80000000).
+        __m256d fd0 = _mm256_cvtepi32_pd(d0);    // convert to double
+        __m256d fs0 = _mm256_cvtepi32_pd(s0);
+        __m256d fr0 = _mm256_div_pd(fd0, fs0);   // divide
+        __m128i r0  = _mm256_cvttpd_epi32(fr0);  // convert to int (truncates toward zero)
+
+        __m256d fd1 = _mm256_cvtepi32_pd(d1);
+        __m256d fs1 = _mm256_cvtepi32_pd(s1);
+        __m256d fr1 = _mm256_div_pd(fd1, fs1);
+        __m128i r1  = _mm256_cvttpd_epi32(fr1);
+
+        __m256d fd2 = _mm256_cvtepi32_pd(d2);
+        __m256d fs2 = _mm256_cvtepi32_pd(s2);
+        __m256d fr2 = _mm256_div_pd(fd2, fs2);
+        __m128i r2  = _mm256_cvttpd_epi32(fr2);
+
+        __m256d fd3 = _mm256_cvtepi32_pd(d3);
+        __m256d fs3 = _mm256_cvtepi32_pd(s3);
+        __m256d fr3 = _mm256_div_pd(fd3, fs3);
+        __m128i r3  = _mm256_cvttpd_epi32(fr3);
+
+        // Recombine the four 128-bit blocks into two 256-bit registers and store
+        __m256i r_lo = _mm256_insertf128_si256(_mm256_castsi128_si256(r0), r1, 1);
+        __m256i r_hi = _mm256_insertf128_si256(_mm256_castsi128_si256(r2), r3, 1);
+
+        _mm256_storeu_si256((__m256i*)dst + 0, r_lo);
+        _mm256_storeu_si256((__m256i*)dst + 1, r_hi);
+    }
+    #define SKRP_SUPPORTS_OPTIMIZED_DIV_INT
+
+    SI void div_fn(U32* dst, U32* src) {
+        // Load using 256-bit registers to avoid 512-bit performance issues.
+        __m256i d_lo = _mm256_loadu_si256((const __m256i*)dst + 0);
+        __m256i d_hi = _mm256_loadu_si256((const __m256i*)dst + 1);
+        __m256i s_lo = _mm256_loadu_si256((const __m256i*)src + 0);
+        __m256i s_hi = _mm256_loadu_si256((const __m256i*)src + 1);
+
+        // Split lower 256-bit into two 128-bit registers (each holding 4 lanes)
+        __m128i d0 = _mm256_castsi256_si128(d_lo);
+        __m128i d1 = _mm256_extractf128_si256(d_lo, 1);
+        __m128i s0 = _mm256_castsi256_si128(s_lo);
+        __m128i s1 = _mm256_extractf128_si256(s_lo, 1);
+
+        // Split upper 256-bit into two 128-bit registers (each holding 4 lanes)
+        __m128i d2 = _mm256_castsi256_si128(d_hi);
+        __m128i d3 = _mm256_extractf128_si256(d_hi, 1);
+        __m128i s2 = _mm256_castsi256_si128(s_hi);
+        __m128i s3 = _mm256_extractf128_si256(s_hi, 1);
+
+        // Convert double, divide, and convert back to U32.
+        // Double-precision division natively handles dividing by zero (producing +Inf/NaN).
+        // Upon truncation back to U32, both saturate to INT_MIN (0x80000000).
+        __m256d fd0 = _mm256_cvtepu32_pd(d0);   // convert to double
+        __m256d fs0 = _mm256_cvtepu32_pd(s0);
+        __m256d fr0 = _mm256_div_pd(fd0, fs0);  // divide
+        __m128i r0  = _mm256_cvttpd_epu32(fr0); // convert to uint (truncates toward zero)
+
+        __m256d fd1 = _mm256_cvtepu32_pd(d1);
+        __m256d fs1 = _mm256_cvtepu32_pd(s1);
+        __m256d fr1 = _mm256_div_pd(fd1, fs1);
+        __m128i r1  = _mm256_cvttpd_epu32(fr1);
+
+        __m256d fd2 = _mm256_cvtepu32_pd(d2);
+        __m256d fs2 = _mm256_cvtepu32_pd(s2);
+        __m256d fr2 = _mm256_div_pd(fd2, fs2);
+        __m128i r2  = _mm256_cvttpd_epu32(fr2);
+
+        __m256d fd3 = _mm256_cvtepu32_pd(d3);
+        __m256d fs3 = _mm256_cvtepu32_pd(s3);
+        __m256d fr3 = _mm256_div_pd(fd3, fs3);
+        __m128i r3  = _mm256_cvttpd_epu32(fr3);
+
+        // Recombine the four 128-bit blocks into two 256-bit registers and store
+        __m256i r_lo = _mm256_insertf128_si256(_mm256_castsi128_si256(r0), r1, 1);
+        __m256i r_hi = _mm256_insertf128_si256(_mm256_castsi128_si256(r2), r3, 1);
+
+        _mm256_storeu_si256((__m256i*)dst + 0, r_lo);
+        _mm256_storeu_si256((__m256i*)dst + 1, r_hi);
+    }
+    #define SKRP_SUPPORTS_OPTIMIZED_DIV_UINT
 
     SI void load2(const uint16_t* ptr, U16* r, U16* g) {
         __m256i _01234567 = _mm256_loadu_si256(((const __m256i*)ptr) + 0);
@@ -672,6 +879,69 @@ namespace SK_OPTS_NS {
         dst[ix[7]] = after[7];
     }
 
+    // The compiler often scalarizes integer division into scalar idiv loops because
+    // AVX512 and below don't have vectorized integer division. We can force vectorization by
+    // performing the division in double precision. A 64-bit double has 53 bits of mantissa,
+    // which is enough to represent any 32-bit integer exactly.
+    SI void div_fn(I32* dst, I32* src) {
+        // Load using 128-bit registers to avoid 256-bit extraction overhead
+        __m128i d0 = _mm_loadu_si128((const __m128i*)dst + 0);
+        __m128i d1 = _mm_loadu_si128((const __m128i*)dst + 1);
+        __m128i s0 = _mm_loadu_si128((const __m128i*)src + 0);
+        __m128i s1 = _mm_loadu_si128((const __m128i*)src + 1);
+
+        // Convert lower 4 lanes to double, divide, and convert back to integer.
+        // Double-precision division natively handles dividing by zero (producing +/-Inf/NaN)
+        // and INT_MIN / -1 overflow (producing +2147483648.0) without any hardware crash.
+        // Upon truncation back to I32, both saturate to INT_MIN (0x80000000).
+        __m256d fd0 = _mm256_cvtepi32_pd(d0);
+        __m256d fs0 = _mm256_cvtepi32_pd(s0);
+        __m256d fr0 = _mm256_div_pd(fd0, fs0);
+        __m128i r0  = _mm256_cvttpd_epi32(fr0);  // (truncates toward zero)
+        // Same for upper 4 lanes.
+        __m256d fd1 = _mm256_cvtepi32_pd(d1);
+        __m256d fs1 = _mm256_cvtepi32_pd(s1);
+        __m256d fr1 = _mm256_div_pd(fd1, fs1);
+        __m128i r1  = _mm256_cvttpd_epi32(fr1);
+        // Recombine lanes
+        _mm_storeu_si128((__m128i*)dst + 0, r0);
+        _mm_storeu_si128((__m128i*)dst + 1, r1);
+    }
+    #define SKRP_SUPPORTS_OPTIMIZED_DIV_INT
+
+    SI void div_fn(U32* dst, U32* src) {
+        // Load using 128-bit registers to avoid 256-bit extraction overhead
+        __m128i d0 = _mm_loadu_si128((const __m128i*)dst + 0);
+        __m128i d1 = _mm_loadu_si128((const __m128i*)dst + 1);
+        __m128i s0 = _mm_loadu_si128((const __m128i*)src + 0);
+        __m128i s1 = _mm_loadu_si128((const __m128i*)src + 1);
+
+        // AVX2 (and below) lack a way to turn unsigned integers to doubles directly so we
+        // clamp to INT_MAX before converting to doubles.
+        __m128i max_safe = _mm_set1_epi32(0x7FFFFFFF);
+        __m128i d0_safe  = _mm_min_epu32(d0, max_safe);
+        __m128i d1_safe  = _mm_min_epu32(d1, max_safe);
+        __m128i s0_safe  = _mm_min_epu32(s0, max_safe);
+        __m128i s1_safe  = _mm_min_epu32(s1, max_safe);
+
+        // Convert lower 4 lanes to double, divide, and convert back to U32.
+        // Double-precision division natively handles dividing by zero (producing +Inf/NaN).
+        // Upon truncation back to U32, both saturate to INT_MIN (0x80000000).
+        __m256d fd0  = _mm256_cvtepi32_pd(d0_safe);
+        __m256d fs0  = _mm256_cvtepi32_pd(s0_safe);
+        __m256d fr0  = _mm256_div_pd(fd0, fs0);
+        __m128i r0   = _mm256_cvttpd_epi32(fr0);  // (truncates toward zero)
+        // Same for upper 4 lanes.
+        __m256d fd1  = _mm256_cvtepi32_pd(d1_safe);
+        __m256d fs1  = _mm256_cvtepi32_pd(s1_safe);
+        __m256d fr1  = _mm256_div_pd(fd1, fs1);
+        __m128i r1   = _mm256_cvttpd_epi32(fr1);
+        // Recombine lanes
+        _mm_storeu_si128((__m128i*)dst + 0, r0);
+        _mm_storeu_si128((__m128i*)dst + 1, r1);
+    }
+    #define SKRP_SUPPORTS_OPTIMIZED_DIV_UINT
+
     SI void load2(const uint16_t* ptr, U16* r, U16* g) {
         __m128i _0123 = _mm_loadu_si128(((const __m128i*)ptr) + 0),
                 _4567 = _mm_loadu_si128(((const __m128i*)ptr) + 1);
@@ -813,6 +1083,67 @@ namespace SK_OPTS_NS {
     SI F   rcp_precise (F v)   { F e = rcp_approx(v); return e * (2.0f - v * e); }
     SI F   rsqrt_approx(F v)   { return _mm_rsqrt_ps(v);    }
     SI F    sqrt_(F v)         { return _mm_sqrt_ps (v);    }
+
+    // The compiler often scalarizes integer division into scalar idiv loops because
+    // AVX512 and below don't have vectorized integer division. We can force vectorization by
+    // performing the division in double precision. A 64-bit double has 53 bits of mantissa,
+    // which is enough to represent any 32-bit integer exactly.
+    SI void div_fn(I32* dst, I32* src) {
+        __m128i d = (__m128i)*dst;
+        __m128i s = (__m128i)*src;
+        // Convert top 2 lanes to double, divide, and convert back to integer.
+        // Double-precision division natively handles dividing by zero (producing +/-Inf/NaN)
+        // and INT_MIN / -1 overflow (producing +2147483648.0) without any hardware crash.
+        // Upon truncation back to I32, both saturate to INT_MIN (0x80000000).
+        __m128d fd_lo = _mm_cvtepi32_pd(d);
+        __m128d fs_lo = _mm_cvtepi32_pd(s);
+        __m128d fr_lo = _mm_div_pd(fd_lo, fs_lo);
+        __m128i r_lo  = _mm_cvttpd_epi32(fr_lo);
+        // Same for upper 2 lanes.
+        __m128d fd_hi = _mm_cvtepi32_pd(_mm_srli_si128(d, 8));
+        __m128d fs_hi = _mm_cvtepi32_pd(_mm_srli_si128(s, 8));
+        __m128d fr_hi = _mm_div_pd(fd_hi, fs_hi);
+        __m128i r_hi  = _mm_cvttpd_epi32(fr_hi);
+        // Recombine lanes
+        *dst = (I32)_mm_unpacklo_epi64(r_lo, r_hi); // Combine halves
+    }
+    #define SKRP_SUPPORTS_OPTIMIZED_DIV_INT
+
+    SI void div_fn(U32* dst, U32* src) {
+        __m128i d_raw = (__m128i)*dst;
+        __m128i s_raw = (__m128i)*src;
+
+        // AVX2 (and below) lack a way to turn unsigned integers to doubles directly so we
+        // clamp to INT_MAX before converting to doubles.
+#if defined(SKRP_CPU_SSE41) || defined(SKRP_CPU_AVX)
+        __m128i max_safe = _mm_set1_epi32(0x7FFFFFFF);
+        __m128i d = _mm_min_epu32(d_raw, max_safe);
+        __m128i s = _mm_min_epu32(s_raw, max_safe);
+#else   // SSE2/SSSE3 clamp fallback
+        __m128i max_safe = _mm_set1_epi32(0x7FFFFFFF);
+        __m128i d_mask   = _mm_srai_epi32(d_raw, 31);
+        __m128i d        = _mm_or_si128(_mm_andnot_si128(d_mask, d_raw),
+                                        _mm_and_si128(d_mask, max_safe));
+        __m128i s_mask   = _mm_srai_epi32(s_raw, 31);
+        __m128i s        = _mm_or_si128(_mm_andnot_si128(s_mask, s_raw),
+                                        _mm_and_si128(s_mask, max_safe));
+#endif
+        // Convert lower 2 lanes to double, divide, and convert back to U32.
+        // Double-precision division natively handles dividing by zero (producing +Inf/NaN).
+        // Upon truncation back to U32, both saturate to INT_MIN (0x80000000).
+        __m128d fd_lo = _mm_cvtepi32_pd(d);
+        __m128d fs_lo = _mm_cvtepi32_pd(s);
+        __m128d fr_lo = _mm_div_pd(fd_lo, fs_lo);
+        __m128i r_lo  = _mm_cvttpd_epi32(fr_lo);
+        // Same for upper 2 lanes.
+        __m128d fd_hi = _mm_cvtepi32_pd(_mm_srli_si128(d, 8));
+        __m128d fs_hi = _mm_cvtepi32_pd(_mm_srli_si128(s, 8));
+        __m128d fr_hi = _mm_div_pd(fd_hi, fs_hi);
+        __m128i r_hi  = _mm_cvttpd_epi32(fr_hi);
+        // Recombine lanes
+        *dst = (U32)_mm_unpacklo_epi64(r_lo, r_hi);
+    }
+    #define SKRP_SUPPORTS_OPTIMIZED_DIV_UINT
 
     SI I32 iround(F v)         { return (I32)_mm_cvtps_epi32(v); }
     SI U32 round(F v)          { return (U32)_mm_cvtps_epi32(v); }
@@ -1536,8 +1867,10 @@ static constexpr size_t N = sizeof(F) / sizeof(float);
     // instead of {b,a} on the stack.  Narrow stages work best for __vectorcall.
     #define ABI __vectorcall
     #define SKRP_NARROW_STAGES 1
-#elif defined(__x86_64__) || defined(SK_CPU_ARM64) || defined(SK_CPU_LOONGARCH)
+#elif defined(__x86_64__) || defined(SK_CPU_ARM64) || defined(SK_CPU_LOONGARCH) || \
+        defined(SKRP_CPU_WASM)
     // These platforms are ideal for wider stages, and their default ABI is ideal.
+    // (WebAssembly has no register file to run out of: vectors are just arguments.)
     #define ABI
     #define SKRP_NARROW_STAGES 0
 #else
@@ -4716,6 +5049,13 @@ SI void mul_fn(T* dst, T* src) {
     *dst *= *src;
 }
 
+SI void div_fn(F* dst, F* src) {
+    *dst /= *src;
+}
+
+// For some architectures, we are able to write code that vectorizes better for bulk integer
+// divisions. If we didn't define that above, use a general-purpose version.
+#ifndef SKRP_SUPPORTS_OPTIMIZED_DIV_INT
 SI void div_fn(I32* dst, I32* src) {
     I32 divisor = *src;
     // Integer division crashes when we divide by 0, but we can divide by -1 to not crash (the
@@ -4726,7 +5066,9 @@ SI void div_fn(I32* dst, I32* src) {
     divisor += ((I32)cond_to_mask(divisor == -1 && *dst == std::numeric_limits<int32_t>::lowest()));
     *dst /= divisor;
 }
+#endif
 
+#ifndef SKRP_SUPPORTS_OPTIMIZED_DIV_UINT
 SI void div_fn(U32* dst, U32* src) {
     U32 divisor = *src;
     // Integer division crashes when we divide by 0, but we can divide by something else to not
@@ -4734,10 +5076,9 @@ SI void div_fn(U32* dst, U32* src) {
     divisor |= ((U32)cond_to_mask(divisor == 0));
     *dst /= divisor;
 }
-
-SI void div_fn(F* dst, F* src) {
-    *dst /= *src;
-}
+#endif
+#undef SKRP_SUPPORTS_OPTIMIZED_DIV_INT
+#undef SKRP_SUPPORTS_OPTIMIZED_DIV_UINT
 
 SI void bitwise_and_fn(I32* dst, I32* src) {
     *dst &= *src;
@@ -5153,6 +5494,10 @@ HIGHP_STAGE(bilerp_clamp_8888, const SkRasterPipelineContexts::GatherCtx* ctx) {
     bilerp_clamp_large(ctx, &r, &g, &b, &a);
 }
 
+HIGHP_STAGE(bilerp_clamp_8888_uniform_y, const SkRasterPipelineContexts::GatherCtx* ctx) {
+    bilerp_clamp_large(ctx, &r, &g, &b, &a);
+}
+
 // A specialized fused image shader for clamp-x, clamp-y, non-sRGB sampling.
 // This version exists to allow a shader to force high precision.
 HIGHP_STAGE(bilerp_clamp_8888_force_highp, const SkRasterPipelineContexts::GatherCtx* ctx) {
@@ -5451,8 +5796,6 @@ static void start_pipeline(size_t x0,     size_t y0,
                          U16& dr, U16& dg, U16& db, U16& da)
 #endif
 
-// ~~~~~~ Commonly used helper functions ~~~~~~ //
-
 /**
  * Helpers to to properly rounded division (by 255). The ideal answer we want to compute is slow,
  * thanks to a division by a non-power of two:
@@ -5498,27 +5841,19 @@ SI U16 div255_accurate(U16 v) {
 
 SI U16 inv(U16 v) { return 255-v; }
 
-SI U16 if_then_else(I16 c, U16 t, U16 e) {
-    return (t & sk_bit_cast<U16>(c)) | (e & sk_bit_cast<U16>(~c));
-}
-SI U32 if_then_else(I32 c, U32 t, U32 e) {
-    return (t & sk_bit_cast<U32>(c)) | (e & sk_bit_cast<U32>(~c));
-}
-
-SI U16 max(U16 x, U16 y) { return if_then_else(x < y, y, x); }
-SI U16 min(U16 x, U16 y) { return if_then_else(x < y, x, y); }
-
-SI U16 max(U16      a, uint16_t b) { return max(     a , U16_(b)); }
-SI U16 max(uint16_t a, U16      b) { return max(U16_(a),      b ); }
-SI U16 min(U16      a, uint16_t b) { return min(     a , U16_(b)); }
-SI U16 min(uint16_t a, U16      b) { return min(U16_(a),      b ); }
-
 SI U16 from_float(float f) { return U16_(f * 255.0f + 0.5f); }
 
 SI U16 lerp(U16 from, U16 to, U16 t) { return div255( from*inv(t) + to*t ); }
 
 template <typename D, typename S>
 SI D cast(S src) {
+#if defined(SKRP_CPU_WASM)
+    // wasm SIMD converts float only to 32-bit lanes; LLVM scalarizes a direct
+    // float -> 16-bit conversion lane by lane, so go through I32.
+    if constexpr (std::is_same_v<S, F> && sizeof(D) == sizeof(U16)) {
+        return __builtin_convertvector(__builtin_convertvector(src, I32), D);
+    }
+#endif
     return __builtin_convertvector(src, D);
 }
 
@@ -5542,45 +5877,191 @@ SI F if_then_else(I32 c, F t, F e) {
 }
 SI F if_then_else(I32 c, F     t, float e) { return if_then_else(c,    t , F_(e)); }
 SI F if_then_else(I32 c, float t, F     e) { return if_then_else(c, F_(t),    e ); }
+SI I32 if_then_else(I32 c, I32 t, I32 e) {
+    return (t & c) | (e & ~c);
+}
+SI U16 if_then_else(I16 c, U16 t, U16 e) {
+    return (t & sk_bit_cast<U16>(c)) | (e & sk_bit_cast<U16>(~c));
+}
+SI U32 if_then_else(I32 c, U32 t, U32 e) {
+    return (t & sk_bit_cast<U32>(c)) | (e & sk_bit_cast<U32>(~c));
+}
 
 SI F max(F x, F y) { return if_then_else(x < y, y, x); }
 SI F min(F x, F y) { return if_then_else(x < y, x, y); }
 
-SI F max(F     a, float b) { return max(   a , F_(b)); }
-SI F max(float a, F     b) { return max(F_(a),    b ); }
-SI F min(F     a, float b) { return min(   a , F_(b)); }
-SI F min(float a, F     b) { return min(F_(a),    b ); }
+SI I32 max(I32 x, I32 y) { return if_then_else(x < y, y, x); }
+SI I32 min(I32 x, I32 y) { return if_then_else(x < y, x, y); }
 
-SI I32 if_then_else(I32 c, I32 t, I32 e) {
-    return (t & c) | (e & ~c);
+SI U16 max(U16 x, U16 y) { return if_then_else(x < y, y, x); }
+SI U16 min(U16 x, U16 y) { return if_then_else(x < y, x, y); }
+
+#if defined(SKRP_CPU_ML4)
+// This helps split the broadcast (copying the float to all lanes of the register)
+// from the min/max operation which helps free up ports.
+SI F max(F     a, float b) { return max(a, (F)_mm512_set1_ps(b)); }
+SI F max(float a, F b) { return max((F)_mm512_set1_ps(a), b); }
+SI F min(F     a, float b) { return min(a, (F)_mm512_set1_ps(b)); }
+SI F min(float a, F b) { return min((F)_mm512_set1_ps(a), b); }
+
+SI I32 max(I32     a, int32_t b) { return max(a, (I32)_mm512_set1_epi32(b)); }
+SI I32 max(int32_t a, I32     b) { return max((I32)_mm512_set1_epi32(a), b); }
+SI I32 min(I32     a, int32_t b) { return min(a, (I32)_mm512_set1_epi32(b)); }
+SI I32 min(int32_t a, I32     b) { return min((I32)_mm512_set1_epi32(a), b); }
+#else
+SI F max(F a, float b) { return max(a, F_(b)); }
+SI F max(float a, F b) { return max(F_(a), b); }
+SI F min(F a, float b) { return min(a, F_(b)); }
+SI F min(float a, F b) { return min(F_(a), b); }
+
+SI I32 max(I32 a, int32_t b) { return max(a, I32_(b)); }
+SI I32 max(int32_t a, I32 b) { return max(I32_(a), b); }
+SI I32 min(I32 a, int32_t b) { return min(a, I32_(b)); }
+SI I32 min(int32_t a, I32 b) { return min(I32_(a), b); }
+#endif
+SI U16 max(U16      a, uint16_t b) { return max(     a , U16_(b)); }
+SI U16 max(uint16_t a, U16      b) { return max(U16_(a),      b ); }
+SI U16 min(U16      a, uint16_t b) { return min(     a , U16_(b)); }
+SI U16 min(uint16_t a, U16      b) { return min(U16_(a),      b ); }
+
+// Using explicit hardware min/max instructions can provide a speedup when the compiler doesn't
+// know to turn the bitmasking fromif_then_else into intrinsics.
+// DO NOT globally replace the conditional (bitwise) min/max with these.
+// In highly complex stages (like mirror_x_1 or gradient), intrinsics can cause regressions from
+// port contention (e.g. creating a traffic jam on AVX-512 math execution ports).
+#if defined(SKRP_CPU_ML4)
+SI F max_intr(F x, F y) { return _mm512_max_ps(x, y); }
+SI F min_intr(F x, F y) { return _mm512_min_ps(x, y); }
+SI I32 max_intr(I32 x, I32 y) { return (I32)_mm512_max_epi32((__m512i)x, (__m512i)y); }
+SI I32 min_intr(I32 x, I32 y) { return (I32)_mm512_min_epi32((__m512i)x, (__m512i)y); }
+SI U16 max_intr(U16 x, U16 y) { return (U16)_mm256_max_epu16((__m256i)x, (__m256i)y); }
+SI U16 min_intr(U16 x, U16 y) { return (U16)_mm256_min_epu16((__m256i)x, (__m256i)y); }
+#elif defined(SKRP_CPU_AVX2)
+SI F max_intr(F x, F y) {
+    __m256 x_lo, x_hi, y_lo, y_hi;
+    split(x, &x_lo, &x_hi);
+    split(y, &y_lo, &y_hi);
+    return join<F>(_mm256_max_ps(x_lo, y_lo), _mm256_max_ps(x_hi, y_hi));
 }
-#if defined(SKRP_CPU_AVX2)
-// Some compilers did not vectorize this, so explicitly call the intrinsics
-SI I32 max(I32 x, I32 y) {
+SI F min_intr(F x, F y) {
+    __m256 x_lo, x_hi, y_lo, y_hi;
+    split(x, &x_lo, &x_hi);
+    split(y, &y_lo, &y_hi);
+    return join<F>(_mm256_min_ps(x_lo, y_lo), _mm256_min_ps(x_hi, y_hi));
+}
+SI I32 max_intr(I32 x, I32 y) {
     __m256i x_lo, x_hi, y_lo, y_hi;
     split(x, &x_lo, &x_hi);
     split(y, &y_lo, &y_hi);
     return join<I32>(_mm256_max_epi32(x_lo, y_lo), _mm256_max_epi32(x_hi, y_hi));
 }
-SI I32 min(I32 x, I32 y) {
+SI I32 min_intr(I32 x, I32 y) {
     __m256i x_lo, x_hi, y_lo, y_hi;
     split(x, &x_lo, &x_hi);
     split(y, &y_lo, &y_hi);
     return join<I32>(_mm256_min_epi32(x_lo, y_lo), _mm256_min_epi32(x_hi, y_hi));
 }
-#elif defined(SKRP_CPU_NEON)
-// TODO(kjlubick) make sure NEON code is handled well.
-SI I32 max(I32 x, I32 y) { return if_then_else(x < y, y, x); }
-SI I32 min(I32 x, I32 y) { return if_then_else(x < y, x, y); }
+SI U16 max_intr(U16 x, U16 y) { return (U16)_mm256_max_epu16((__m256i)x, (__m256i)y); }
+SI U16 min_intr(U16 x, U16 y) { return (U16)_mm256_min_epu16((__m256i)x, (__m256i)y); }
+#elif defined(SKRP_CPU_SSE2) || defined(SKRP_CPU_SSE41) || defined(SKRP_CPU_AVX)
+SI F max_intr(F x, F y) {
+    __m128 x_lo, x_hi, y_lo, y_hi;
+    split(x, &x_lo, &x_hi);
+    split(y, &y_lo, &y_hi);
+    return join<F>(_mm_max_ps(x_lo, y_lo), _mm_max_ps(x_hi, y_hi));
+}
+SI F min_intr(F x, F y) {
+    __m128 x_lo, x_hi, y_lo, y_hi;
+    split(x, &x_lo, &x_hi);
+    split(y, &y_lo, &y_hi);
+    return join<F>(_mm_min_ps(x_lo, y_lo), _mm_min_ps(x_hi, y_hi));
+}
+#if defined(SKRP_CPU_SSE41) || defined(SKRP_CPU_AVX)
+SI I32 max_intr(I32 x, I32 y) {
+    __m128i x_lo, x_hi, y_lo, y_hi;
+    split(x, &x_lo, &x_hi);
+    split(y, &y_lo, &y_hi);
+    return join<I32>(_mm_max_epi32(x_lo, y_lo), _mm_max_epi32(x_hi, y_hi));
+}
+SI I32 min_intr(I32 x, I32 y) {
+    __m128i x_lo, x_hi, y_lo, y_hi;
+    split(x, &x_lo, &x_hi);
+    split(y, &y_lo, &y_hi);
+    return join<I32>(_mm_min_epi32(x_lo, y_lo), _mm_min_epi32(x_hi, y_hi));
+}
+SI U16 max_intr(U16 x, U16 y) { return (U16)_mm_max_epu16((__m128i)x, (__m128i)y); }
+SI U16 min_intr(U16 x, U16 y) { return (U16)_mm_min_epu16((__m128i)x, (__m128i)y); }
 #else
-SI I32 max(I32 x, I32 y) { return if_then_else(x < y, y, x); }
-SI I32 min(I32 x, I32 y) { return if_then_else(x < y, x, y); }
+SI I32 max_intr(I32 x, I32 y) { return max(x, y); }
+SI I32 min_intr(I32 x, I32 y) { return min(x, y); }
+SI U16 max_intr(U16 x, U16 y) { return max(x, y); }
+SI U16 min_intr(U16 x, U16 y) { return min(x, y); }
+#endif // defined(SKRP_CPU_SSE41) || defined(SKRP_CPU_AVX)
+#elif defined(SKRP_CPU_NEON)
+SI F max_intr(F x, F y) {
+    float32x4_t xl, xh, yl, yh;
+    split(x, &xl, &xh);
+    split(y, &yl, &yh);
+    return join<F>(vmaxq_f32(xl, yl), vmaxq_f32(xh, yh));
+}
+SI F min_intr(F x, F y) {
+    float32x4_t xl, xh, yl, yh;
+    split(x, &xl, &xh);
+    split(y, &yl, &yh);
+    return join<F>(vminq_f32(xl, yl), vminq_f32(xh, yh));
+}
+SI I32 max_intr(I32 x, I32 y) {
+    int32x4_t xl, xh, yl, yh;
+    split(x, &xl, &xh);
+    split(y, &yl, &yh);
+    return join<I32>(vmaxq_s32(xl, yl), vmaxq_s32(xh, yh));
+}
+SI I32 min_intr(I32 x, I32 y) {
+    int32x4_t xl, xh, yl, yh;
+    split(x, &xl, &xh);
+    split(y, &yl, &yh);
+    return join<I32>(vminq_s32(xl, yl), vminq_s32(xh, yh));
+}
+SI U16 max_intr(U16 x, U16 y) { return vmaxq_u16(x, y); }
+SI U16 min_intr(U16 x, U16 y) { return vminq_u16(x, y); }
+#else
+// TODO(kjlubick) make sure other architectures are handling this well
+SI F   max_intr(F x, F y) { return max(x, y); }
+SI F   min_intr(F x, F y) { return min(x, y); }
+SI I32 max_intr(I32 x, I32 y) { return max(x, y); }
+SI I32 min_intr(I32 x, I32 y) { return min(x, y); }
+SI U16 max_intr(U16 x, U16 y) { return max(x, y); }
+SI U16 min_intr(U16 x, U16 y) { return min(x, y); }
 #endif
 
-SI I32 max(I32     a, int32_t b) { return max(     a , I32_(b)); }
-SI I32 max(int32_t a, I32     b) { return max(I32_(a),      b ); }
-SI I32 min(I32     a, int32_t b) { return min(     a , I32_(b)); }
-SI I32 min(int32_t a, I32     b) { return min(I32_(a),      b ); }
+#if defined(SKRP_CPU_ML4)
+// This helps split the broadcast (copying the float to all lanes of the register)
+// from the min/max operation which helps free up ports.
+SI F max_intr(F     a, float b) { return max_intr(a, (F)_mm512_set1_ps(b)); }
+SI F max_intr(float a, F b) { return max_intr((F)_mm512_set1_ps(a), b); }
+SI F min_intr(F     a, float b) { return min_intr(a, (F)_mm512_set1_ps(b)); }
+SI F min_intr(float a, F b) { return min_intr((F)_mm512_set1_ps(a), b); }
+
+SI I32 max_intr(I32     a, int32_t b) { return max_intr(a, (I32)_mm512_set1_epi32(b)); }
+SI I32 max_intr(int32_t a, I32     b) { return max_intr((I32)_mm512_set1_epi32(a), b); }
+SI I32 min_intr(I32     a, int32_t b) { return min_intr(a, (I32)_mm512_set1_epi32(b)); }
+SI I32 min_intr(int32_t a, I32     b) { return min_intr((I32)_mm512_set1_epi32(a), b); }
+#else
+SI F max_intr(F a, float b) { return max_intr(a, F_(b)); }
+SI F max_intr(float a, F b) { return max_intr(F_(a), b); }
+SI F min_intr(F a, float b) { return min_intr(a, F_(b)); }
+SI F min_intr(float a, F b) { return min_intr(F_(a), b); }
+
+SI I32 max_intr(I32 a, int32_t b) { return max_intr(a, I32_(b)); }
+SI I32 max_intr(int32_t a, I32 b) { return max_intr(I32_(a), b); }
+SI I32 min_intr(I32 a, int32_t b) { return min_intr(a, I32_(b)); }
+SI I32 min_intr(int32_t a, I32 b) { return min_intr(I32_(a), b); }
+#endif
+
+SI U16 max_intr(U16      a, uint16_t b) { return max_intr(     a , U16_(b)); }
+SI U16 max_intr(uint16_t a, U16      b) { return max_intr(U16_(a),      b ); }
+SI U16 min_intr(U16      a, uint16_t b) { return min_intr(     a , U16_(b)); }
+SI U16 min_intr(uint16_t a, U16      b) { return min_intr(U16_(a),      b ); }
 
 SI F mad(F     f, F     m, F     a) { return a+f*m; }
 SI F mad(F     f, F     m, float a) { return mad(   f ,    m , F_(a)); }
@@ -5696,6 +6177,17 @@ SI F floor_(F x) {
 #else
     F roundtrip = cast<F>(cast<I32>(x));
     return roundtrip - if_then_else(roundtrip > x, F_(1), F_(0));
+#endif
+}
+
+SI int32_t ifloor_(float x) {
+#if defined(SK_CPU_ARM64) || defined(SKRP_CPU_SSE41) || defined(SKRP_CPU_AVX) ||     \
+        defined(SKRP_CPU_AVX2) || defined(SKRP_CPU_ML4) || defined(SKRP_CPU_LASX) || \
+        defined(SKRP_CPU_LSX)
+    return (int32_t)floorf(x);
+#else
+    int32_t trunc = (int32_t)x;
+    return trunc - (trunc > x);
 #endif
 }
 
@@ -5945,9 +6437,9 @@ LOWP_STAGE_PP(swap_src_dst, NoCtx) {
     }                                                    \
     SI U16 name##_channel(U16 s, U16 d, U16 sa, U16 da)
 
-    BLEND_MODE(darken)     { return s + d -   div255( max(s*da, d*sa) ); }
-    BLEND_MODE(lighten)    { return s + d -   div255( min(s*da, d*sa) ); }
-    BLEND_MODE(difference) { return s + d - 2*div255( min(s*da, d*sa) ); }
+    BLEND_MODE(darken)     { return s + d -   div255( max_intr(s*da, d*sa) ); }
+    BLEND_MODE(lighten)    { return s + d -   div255( min_intr(s*da, d*sa) ); }
+    BLEND_MODE(difference) { return s + d - 2*div255( min_intr(s*da, d*sa) ); }
     BLEND_MODE(exclusion)  { return s + d - 2*div255( s*d ); }
 
     BLEND_MODE(hardlight) {
@@ -5975,29 +6467,14 @@ SI U32 ix_and_ptr(T** ptr, const SkRasterPipelineContexts::GatherCtx* ctx, F x, 
 
     const F z = F_(std::numeric_limits<float>::min());
 
-    x = min(max(z, x), w);
-    y = min(max(z, y), h);
+    x = min_intr(max_intr(z, x), w);
+    y = min_intr(max_intr(z, y), h);
 
     x = sk_bit_cast<F>(sk_bit_cast<U32>(x) - (uint32_t)ctx->roundDownAtInteger);
     y = sk_bit_cast<F>(sk_bit_cast<U32>(y) - (uint32_t)ctx->roundDownAtInteger);
 
     *ptr = (const T*)ctx->pixels;
     return trunc_(y)*ctx->stride + trunc_(x);
-}
-
-template <typename T>
-SI U32 ix_and_ptr(T** ptr, const SkRasterPipelineContexts::GatherCtx* ctx, I32 x, I32 y) {
-    // This flag doesn't make sense when the coords are integers.
-    SkASSERT(ctx->roundDownAtInteger == 0);
-    // Exclusive -> inclusive.
-    const I32 w = I32_( ctx->width - 1),
-              h = I32_(ctx->height - 1);
-
-    U32 ax = cast<U32>(min(max(0, x), w)),
-        ay = cast<U32>(min(max(0, y), h));
-
-    *ptr = (const T*)ctx->pixels;
-    return ay * ctx->stride + ax;
 }
 
 template <typename V, typename T>
@@ -6535,8 +7012,8 @@ LOWP_STAGE_PP(lerp_u8, const SkRasterPipelineContexts::MemoryCtx* ctx) {
 
 // Derive alpha's coverage from rgb coverage and the values of src and dst alpha.
 SI U16 alpha_coverage_from_rgb_coverage(U16 a, U16 da, U16 cr, U16 cg, U16 cb) {
-    return if_then_else(a < da, min(cr, min(cg,cb))
-                              , max(cr, max(cg,cb)));
+    return if_then_else(a < da, min_intr(cr, min_intr(cg,cb))
+                              , max_intr(cr, max_intr(cg,cb)));
 }
 LOWP_STAGE_PP(scale_565, const SkRasterPipelineContexts::MemoryCtx* ctx) {
     U16 cr,cg,cb;
@@ -6573,9 +7050,10 @@ LOWP_STAGE_PP(emboss, const SkRasterPipelineContexts::EmbossCtx* ctx) {
 // Clamp x to [0,1], both sides inclusive (think, gradients).
 // Even repeat and mirror funnel through a clamp to handle bad inputs like +Inf, NaN.
 SI F clamp_01_(F v) { return min(max(0, v), 1); }
+SI F fast_clamp_01_(F v) { return min_intr(max_intr(0, v), 1); }
 
-LOWP_STAGE_GG(clamp_x_1 , NoCtx) { x = clamp_01_(x); }
-LOWP_STAGE_GG(repeat_x_1, NoCtx) { x = clamp_01_(x - floor_(x)); }
+LOWP_STAGE_GG(clamp_x_1 , NoCtx) { x = fast_clamp_01_(x); }
+LOWP_STAGE_GG(repeat_x_1, NoCtx) { x = fast_clamp_01_(x - floor_(x)); }
 LOWP_STAGE_GG(mirror_x_1, NoCtx) {
     auto two = [](F x){ return x+x; };
     x = clamp_01_(abs_( (x-1.0f) - two(floor_((x-1.0f)*0.5f)) - 1.0f ));
@@ -6597,8 +7075,8 @@ LOWP_STAGE_GG(decal_x_and_y, SkRasterPipelineContexts::DecalTileCtx* ctx) {
     sk_unaligned_store(ctx->mask, cond_to_mask_16((0 <= x) & (x < w) & (0 <= y) & (y < h)));
 }
 LOWP_STAGE_GG(clamp_x_and_y, SkRasterPipelineContexts::CoordClampCtx* ctx) {
-    x = min(ctx->max_x, max(ctx->min_x, x));
-    y = min(ctx->max_y, max(ctx->min_y, y));
+    x = min_intr(ctx->max_x, max_intr(ctx->min_x, x));
+    y = min_intr(ctx->max_y, max_intr(ctx->min_y, y));
 }
 LOWP_STAGE_PP(check_decal_mask, SkRasterPipelineContexts::DecalTileCtx* ctx) {
     auto mask = sk_unaligned_load<U16>(ctx->mask);
@@ -6669,6 +7147,35 @@ SI void gradient_lookup(const SkRasterPipelineContexts::GradientCtx* c,
         ba = join<F>((__m256)__lasx_xvperm_w(__lasx_xvld(c->biases[3], 0), lo),
                      (__m256)__lasx_xvperm_w(__lasx_xvld(c->biases[3], 0), hi));
     } else
+#elif defined(SKRP_CPU_WASM)
+    if (c->stopCount <= 8) {
+        // The tables hold at least 8 floats (see SkGradientBaseShader). i8x16.swizzle
+        // is a 16-byte table lookup that yields 0 for out-of-range indices, so two
+        // lookups OR'd together index an 8-float table without scalar gathers.
+        auto lookup = [&](const float* table) {
+            v128_t lo = wasm_v128_load(table),
+                   hi = wasm_v128_load(table + 4);
+            auto half = [&](v128_t ix) {
+                // Lane index k -> bytes {4k, 4k+1, 4k+2, 4k+3}.
+                v128_t bytes = wasm_i32x4_add(wasm_i32x4_mul(ix, wasm_i32x4_splat(0x04040404)),
+                                              wasm_i32x4_splat(0x03020100));
+                return (Vec<4, float>)wasm_v128_or(
+                        wasm_i8x16_swizzle(lo, bytes),
+                        wasm_i8x16_swizzle(hi, wasm_i8x16_sub(bytes, wasm_i8x16_splat(16))));
+            };
+            Vec<4, float> a = half((v128_t)__builtin_shufflevector(idx, idx, 0, 1, 2, 3)),
+                          b = half((v128_t)__builtin_shufflevector(idx, idx, 4, 5, 6, 7));
+            return (F)__builtin_shufflevector(a, b, 0, 1, 2, 3, 4, 5, 6, 7);
+        };
+        fr = lookup(c->factors[0]);
+        fg = lookup(c->factors[1]);
+        fb = lookup(c->factors[2]);
+        fa = lookup(c->factors[3]);
+        br = lookup(c->biases[0]);
+        bg = lookup(c->biases[1]);
+        bb = lookup(c->biases[2]);
+        ba = lookup(c->biases[3]);
+    } else
 #elif defined(SKRP_CPU_LSX)
     if (c->stopCount <= 4) {
         __m128i lo, hi;
@@ -6737,29 +7244,25 @@ LOWP_STAGE_GP(evenly_spaced_2_stop_gradient,
                    &r,&g,&b,&a);
 }
 
-LOWP_STAGE_GP(bilerp_clamp_8888, const SkRasterPipelineContexts::GatherCtx* ctx) {
+template <bool kUniformY>
+SI void bilerp_clamp_8888_impl(
+        const SkRasterPipelineContexts::GatherCtx* ctx, F x, F y, U16* r, U16* g, U16* b, U16* a) {
     // Quantize sample point and transform into lerp coordinates converting them to 16.16 fixed
     // point number.
 #if defined(SKRP_CPU_LSX)
-    __m128 _01, _23, _45, _67;
+    __m128 _01, _23;
     v4f32 v_tmp1 = {0.5f, 0.5f, 0.5f, 0.5f};
     v4f32 v_tmp2 = {65536.0f, 65536.0f, 65536.0f, 65536.0f};
-    split(x, &_01,&_23);
-    split(y, &_45,&_67);
+    split(x, &_01, &_23);
     __m128 val1 = __lsx_vfmadd_s((__m128)v_tmp2, _01, (__m128)v_tmp1);
     __m128 val2 = __lsx_vfmadd_s((__m128)v_tmp2, _23, (__m128)v_tmp1);
-    __m128 val3 = __lsx_vfmadd_s((__m128)v_tmp2, _45, (__m128)v_tmp1);
-    __m128 val4 = __lsx_vfmadd_s((__m128)v_tmp2, _67, (__m128)v_tmp1);
-    I32 qx = cast<I32>((join<F>(__lsx_vfrintrm_s(val1), __lsx_vfrintrm_s(val2)))) - 32768,
-    qy = cast<I32>((join<F>(__lsx_vfrintrm_s(val3), __lsx_vfrintrm_s(val4)))) - 32768;
+    I32 qx = cast<I32>((join<F>(__lsx_vfrintrm_s(val1), __lsx_vfrintrm_s(val2)))) - 32768;
 #else
-    I32 qx = cast<I32>(floor_(65536.0f * x + 0.5f)) - 32768,
-        qy = cast<I32>(floor_(65536.0f * y + 0.5f)) - 32768;
+    I32 qx = cast<I32>(floor_(65536.0f * x + 0.5f)) - 32768;
 #endif
 
-    // Calculate screen coordinates sx & sy by flooring qx and qy.
-    I32 sx = qx >> 16,
-        sy = qy >> 16;
+    // Calculate screen coordinate sx by flooring qx (sy is floored below).
+    I32 sx = qx >> 16;
 
     // We are going to perform a change of parameters for qx on [0, 1) to tx on [-1, 1).
     // This will put tx in Q15 format for use with q_mult.
@@ -6772,20 +7275,14 @@ LOWP_STAGE_GP(bilerp_clamp_8888, const SkRasterPipelineContexts::GatherCtx* ctx)
     // is handled by the ^ 0x8000, dividing by 2 is deferred and handled in lerpX and lerpY in
     // order to use the full 16-bit resolution.
 #if defined(SKRP_CPU_LSX)
-    __m128i qx_lo, qx_hi, qy_lo, qy_hi;
+    __m128i qx_lo, qx_hi;
     split(qx, &qx_lo, &qx_hi);
-    split(qy, &qy_lo, &qy_hi);
     __m128i temp = __lsx_vreplgr2vr_w(0x8000);
     qx_lo = __lsx_vxor_v(qx_lo, temp);
     qx_hi = __lsx_vxor_v(qx_hi, temp);
-    qy_lo = __lsx_vxor_v(qy_lo, temp);
-    qy_hi = __lsx_vxor_v(qy_hi, temp);
-
     I16 tx = __lsx_vpickev_h(qx_hi, qx_lo);
-    I16 ty = __lsx_vpickev_h(qy_hi, qy_lo);
 #else
-    I16 tx = cast<I16>(qx ^ 0x8000),
-        ty = cast<I16>(qy ^ 0x8000);
+    I16 tx = cast<I16>(qx ^ 0x8000);
 #endif
 
     // Substituting the {qx} by the equation for tx from above into the lerp equation where v is
@@ -6819,26 +7316,80 @@ LOWP_STAGE_GP(bilerp_clamp_8888, const SkRasterPipelineContexts::GatherCtx* ctx)
         return v2 >> 1;
     };
 
-    const uint32_t* ptr;
-    U32 ix = ix_and_ptr(&ptr, ctx, sx, sy);
+    // `roundDownAtInteger` is only used by nearest-neighbor (`gather_*`) stages.
+    SkASSERT(ctx->roundDownAtInteger == 0);
+
+    // We inline and split the coordinate clamping from `ix_and_ptr`:
+    // The top row `(sx, sy)`, `(sx + 1, sy)` and bottom row `(sx, sy + 1)`, `(sx + 1, sy + 1)`
+    // share the exact same clamped X indices (`ax0` and `ax1`), so we clamp `sx` and `sx + 1`
+    // once up front instead of repeating the X clamp for both rows.
+    const uint32_t* ptr = (const uint32_t*)ctx->pixels;
+    const I32 w = I32_(ctx->width - 1);
+    U32 ax0 = cast<U32>(min_intr(max_intr(0, sx), w)),
+        ax1 = cast<U32>(min_intr(max_intr(0, sx + 1), w));
+
+    I16 ty;
+    U32 tl, tr, bl, br;
+    if constexpr (kUniformY) {
+        // Specialized fast path for horizontal scanlines (e.g. axis-aligned scale/translate with
+        // no Y-skew or perspective): all N lanes share the same `y` (`y[0]`), so we quantize Y,
+        // clamp `sy` and `sy + 1`, and multiply by `stride` in scalar registers once per vector
+        // iteration to pre-offset `row0` and `row1`. Gathering `ax0` for both rows before `ax1`
+        // keeps only one 8-lane index set live in GPRs at a time on platforms without hardware
+        // gather.
+        int32_t qy0 = ifloor_(65536.0f * y[0] + 0.5f) - 32768;
+        int32_t sy0 = qy0 >> 16;
+        ty = (I16)U16_(qy0 ^ 0x8000);
+
+        int h = ctx->height - 1;
+        const uint32_t* row0 = ptr + std::min(std::max(0, sy0), h) * ctx->stride;
+        const uint32_t* row1 = ptr + std::min(std::max(0, sy0 + 1), h) * ctx->stride;
+
+        tl = gather_unaligned<U32>(row0, ax0);
+        bl = gather_unaligned<U32>(row1, ax0);
+        tr = gather_unaligned<U32>(row0, ax1);
+        br = gather_unaligned<U32>(row1, ax1);
+    } else {
+        // General path (rotation, skew, perspective, or non-linear shader coords): each lane may
+        // sample from a different Y row, so we quantize and clamp Y per lane as vectors.
+#if defined(SKRP_CPU_LSX)
+        __m128 _45, _67;
+        split(y, &_45, &_67);
+        __m128 val3 = __lsx_vfmadd_s((__m128)v_tmp2, _45, (__m128)v_tmp1);
+        __m128 val4 = __lsx_vfmadd_s((__m128)v_tmp2, _67, (__m128)v_tmp1);
+        I32 qy = cast<I32>((join<F>(__lsx_vfrintrm_s(val3), __lsx_vfrintrm_s(val4)))) - 32768;
+        __m128i qy_lo, qy_hi;
+        split(qy, &qy_lo, &qy_hi);
+        qy_lo = __lsx_vxor_v(qy_lo, temp);
+        qy_hi = __lsx_vxor_v(qy_hi, temp);
+        ty = __lsx_vpickev_h(qy_hi, qy_lo);
+#else
+        I32 qy = cast<I32>(floor_(65536.0f * y + 0.5f)) - 32768;
+        ty = cast<I16>(qy ^ 0x8000);
+#endif
+        I32 sy = qy >> 16;
+        const I32 h = I32_(ctx->height - 1);
+        U32 ay0 = cast<U32>(min_intr(max_intr(0, sy), h)) * ctx->stride,
+            ay1 = cast<U32>(min_intr(max_intr(0, sy + 1), h)) * ctx->stride;
+
+        tl = gather_unaligned<U32>(ptr, ay0 + ax0);
+        tr = gather_unaligned<U32>(ptr, ay0 + ax1);
+        bl = gather_unaligned<U32>(ptr, ay1 + ax0);
+        br = gather_unaligned<U32>(ptr, ay1 + ax1);
+    }
+
     U16 leftR, leftG, leftB, leftA;
-    from_8888(gather_unaligned<U32>(ptr, ix), &leftR,&leftG,&leftB,&leftA);
-
-    ix = ix_and_ptr(&ptr, ctx, sx+1, sy);
     U16 rightR, rightG, rightB, rightA;
-    from_8888(gather_unaligned<U32>(ptr, ix), &rightR,&rightG,&rightB,&rightA);
 
+    from_8888(tl, &leftR, &leftG, &leftB, &leftA);
+    from_8888(tr, &rightR, &rightG, &rightB, &rightA);
     U16 topR = lerpX(leftR, rightR),
         topG = lerpX(leftG, rightG),
         topB = lerpX(leftB, rightB),
         topA = lerpX(leftA, rightA);
 
-    ix = ix_and_ptr(&ptr, ctx, sx, sy+1);
-    from_8888(gather_unaligned<U32>(ptr, ix), &leftR,&leftG,&leftB,&leftA);
-
-    ix = ix_and_ptr(&ptr, ctx, sx+1, sy+1);
-    from_8888(gather_unaligned<U32>(ptr, ix), &rightR,&rightG,&rightB,&rightA);
-
+    from_8888(bl, &leftR, &leftG, &leftB, &leftA);
+    from_8888(br, &rightR, &rightG, &rightB, &rightA);
     U16 bottomR = lerpX(leftR, rightR),
         bottomG = lerpX(leftG, rightG),
         bottomB = lerpX(leftB, rightB),
@@ -6855,10 +7406,18 @@ LOWP_STAGE_GP(bilerp_clamp_8888, const SkRasterPipelineContexts::GatherCtx* ctx)
         return blend >> 8;
     };
 
-    r = lerpY(topR, bottomR);
-    g = lerpY(topG, bottomG);
-    b = lerpY(topB, bottomB);
-    a = lerpY(topA, bottomA);
+    *r = lerpY(topR, bottomR);
+    *g = lerpY(topG, bottomG);
+    *b = lerpY(topB, bottomB);
+    *a = lerpY(topA, bottomA);
+}
+
+LOWP_STAGE_GP(bilerp_clamp_8888, const SkRasterPipelineContexts::GatherCtx* ctx) {
+    bilerp_clamp_8888_impl</*kUniformY=*/false>(ctx, x, y, &r, &g, &b, &a);
+}
+
+LOWP_STAGE_GP(bilerp_clamp_8888_uniform_y, const SkRasterPipelineContexts::GatherCtx* ctx) {
+    bilerp_clamp_8888_impl</*kUniformY=*/true>(ctx, x, y, &r, &g, &b, &a);
 }
 
 LOWP_STAGE_GG(xy_to_unit_angle, NoCtx) {

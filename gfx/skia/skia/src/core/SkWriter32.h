@@ -19,11 +19,12 @@
 #include "include/core/SkScalar.h"
 #include "include/core/SkStream.h"
 #include "include/core/SkTypes.h"
-#include "include/private/base/SkAlign.h"
-#include "include/private/base/SkMalloc.h"
-#include "include/private/base/SkNoncopyable.h"
-#include "include/private/base/SkTemplates.h"
-#include "include/private/base/SkTo.h"
+#include "include/private/SkAlign.h"
+#include "include/private/SkMalloc.h"
+#include "include/private/SkNoncopyable.h"
+#include "include/private/SkTemplates.h"
+#include "include/private/SkTo.h"
+#include "src/partition_alloc/raw_ptr_exclusion.h"
 
 #include <cstdint>
 #include <cstring>
@@ -253,11 +254,11 @@ public:
 private:
     void growToAtLeast(size_t size);
 
+    skia_private::AutoTMalloc<uint8_t> fInternal;  // Managed memory block.
     uint8_t* fData;                    // Points to either fInternal or fExternal.
     size_t fCapacity;                  // Number of bytes we can write to fData.
     size_t fUsed;                      // Number of bytes written.
     void* fExternal;                   // Unmanaged memory block.
-    skia_private::AutoTMalloc<uint8_t> fInternal;  // Managed memory block.
 };
 
 /**
@@ -274,7 +275,7 @@ public:
 
 private:
     union {
-        void*   fPtrAlignment;
+        RAW_PTR_EXCLUSION void* fPtrAlignment;  // RAW_PTR_EXCLUSION: union.
         double  fDoubleAlignment;
         char    fStorage[SIZE];
     } fData;

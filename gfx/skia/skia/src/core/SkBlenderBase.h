@@ -9,15 +9,15 @@
 #define SkBlenderBase_DEFINED
 
 #include "include/core/SkBlender.h"
-#include "src/base/SkArenaAlloc.h"
+#include "src/core/SkArenaAlloc.h"
 
 #include <memory>
 #include <optional>
 
-struct GrFPArgs;
 class GrFragmentProcessor;
 class SkColorInfo;
 class SkRuntimeEffect;
+struct GrFPArgs;
 struct SkStageRec;
 
 namespace skgpu::graphite {

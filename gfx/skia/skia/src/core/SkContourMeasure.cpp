@@ -11,9 +11,9 @@
 #include "include/core/SkPath.h"
 #include "include/core/SkPathBuilder.h"
 #include "include/core/SkPathTypes.h"
-#include "include/private/base/SkDebug.h"
-#include "include/private/base/SkFloatingPoint.h"
-#include "include/private/base/SkTo.h"
+#include "include/private/SkDebug.h"
+#include "include/private/SkFloatingPoint.h"
+#include "include/private/SkTo.h"
 #include "src/core/SkGeometry.h"
 #include "src/core/SkPathMeasurePriv.h"
 #include "src/core/SkPathPriv.h"
@@ -149,12 +149,12 @@ static inline int tspan_big_enough(int tspan) {
 static bool quad_too_curvy(const SkPoint pts[3], SkScalar tolerance) {
     // diff = (a/4 + b/2 + c/4) - (a/2 + c/2)
     // diff = -a/4 + b/2 - c/4
-    SkScalar dx = SkScalarHalf(pts[1].fX) -
-                        SkScalarHalf(SkScalarHalf(pts[0].fX + pts[2].fX));
-    SkScalar dy = SkScalarHalf(pts[1].fY) -
-                        SkScalarHalf(SkScalarHalf(pts[0].fY + pts[2].fY));
+    float dx = (pts[1].fX / 2.f) -
+               (((pts[0].fX + pts[2].fX) / 2.f) / 2.f);
+    float dy = (pts[1].fY / 2.f) -
+               (((pts[0].fY + pts[2].fY) / 2.f) / 2.f);
 
-    SkScalar dist = std::max(SkScalarAbs(dx), SkScalarAbs(dy));
+    float dist = std::max(std::abs(dx), std::abs(dy));
     return dist > tolerance;
 }
 
@@ -706,18 +706,18 @@ bool SkContourMeasure::getSegment(SkScalar startD, SkScalar stopD, SkPathBuilder
 }
 
 SkContourMeasure::VerbMeasure SkContourMeasure::ForwardVerbIterator::operator*() const {
-    static constexpr size_t seg_pt_count[] = {
+    static constexpr auto seg_pt_count = std::to_array<size_t>({
         2, // kLine  (current_pt, 1 line pt)
         3, // kQuad  (current_pt, 2 quad pts)
         4, // kCubic (current_pt, 3 cubic pts)
         4, // kConic (current_pt, {weight, 0}, 2 conic pts)
-    };
-    static constexpr SkPathVerb seg_verb[] = {
+    });
+    static constexpr auto seg_verb = std::to_array<SkPathVerb>({
         SkPathVerb::kLine,
         SkPathVerb::kQuad,
         SkPathVerb::kCubic,
         SkPathVerb::kConic,
-    };
+    });
     static_assert(std::size(seg_pt_count) == std::size(seg_verb));
     static_assert(static_cast<size_t>(kLine_SegType)  < std::size(seg_pt_count));
     static_assert(static_cast<size_t>(kQuad_SegType)  < std::size(seg_pt_count));

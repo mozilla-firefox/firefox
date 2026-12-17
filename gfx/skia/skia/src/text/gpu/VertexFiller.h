@@ -13,9 +13,9 @@
 #include "include/core/SkScalar.h"
 #include "include/core/SkSpan.h"
 #include "include/core/SkTypes.h"
-#include "include/private/base/SkTLogic.h"
-#include "src/base/SkVx.h"
+#include "include/private/SkTLogic.h"
 #include "src/core/SkColorData.h"
+#include "src/core/SkVx.h"
 
 #include <cstddef>
 #include <optional>
@@ -29,6 +29,7 @@ enum class MaskFormat : int;
 }
 
 namespace sktext::gpu {
+class AtlasSubRun;
 class SubRunAllocator;
 
 enum FillerType {
@@ -61,15 +62,11 @@ public:
                              SubRunAllocator *alloc,
                              FillerType fillerType);
 
-    static std::optional<VertexFiller> MakeFromBuffer(SkReadBuffer &buffer,
-                                                      SubRunAllocator *alloc);
-
     int unflattenSize() const { return fLeftTop.size_bytes(); }
 
-    void flatten(SkWriteBuffer &buffer) const;
-
     std::tuple<SkRect, SkMatrix> boundsAndDeviceMatrix(const SkMatrix& localToDevice,
-                                                       SkPoint drawOrigin) const;
+                                                       SkPoint drawOrigin,
+                                                       bool supportBilerpAtlas = true) const;
 
     // Return true if the positionMatrix represents an integer translation. Return the device
     // bounding box of all the glyphs. If the bounding box is empty, then something went singular
@@ -86,16 +83,32 @@ public:
 
     bool canDrawDirect() const { return fCanDrawDirect; }
 
+    const SkMatrix& creationMatrix() const { return fCreationMatrix; }
+
     std::tuple<bool, SkVector> canUseDirect(const SkMatrix& positionMatrix) const {
         return CanUseDirect(fCreationMatrix, positionMatrix);
     }
-
     SkMatrix viewDifference(const SkMatrix& positionMatrix) const;
 
-private:
+    // Direct-mask glyph positions and draw offsets are limited to +/-kMaxDirectCoord. Their sum
+    // then stays well inside the range where floats represent every integer exactly, and inside
+    // the int32 range used when clipping direct-mask quads.
+    static constexpr SkScalar kMaxDirectCoord = 1 << 21;  // 2,097,152
+
+    // Returns true if pt is finite, integral, and within +/-kMaxDirectCoord. Direct-mask glyphs
+    // are packed into the atlas without padding, so their device positions must be integers for
+    // texel centers to align with pixel centers.
+    static bool ValidDirectPosition(SkPoint pt);
+
+    // Returns true, and the device-space offset, if positionMatrix differs from creationMatrix
+    // only by an integer translation that is a valid direct-mask offset; otherwise returns
+    // {false, {0, 0}}. positionMatrix must be computed the same way it was at creation time,
+    // i.e. drawMatrix.preTranslate(drawOrigin) in single precision, so that drawing with an
+    // unchanged matrix yields a bit-exact zero offset.
     static std::tuple<bool, SkVector> CanUseDirect(const SkMatrix& creationMatrix,
                                                    const SkMatrix& positionMatrix);
 
+private:
     const skgpu::MaskFormat fMaskFormat;
     const bool fCanDrawDirect;
     const SkMatrix fCreationMatrix;

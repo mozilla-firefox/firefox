@@ -13,13 +13,14 @@
 #include "include/core/SkStream.h"
 #include "include/core/SkTypeface.h"
 #include "include/core/SkTypes.h"
-#include "include/private/base/SkMutex.h"
-#include "include/private/base/SkTPin.h"
-#include "src/base/SkEndian.h"
-#include "src/base/SkUTF.h"
-#include "src/base/SkZip.h"
+#include "include/private/SkMutex.h"
+#include "include/private/SkTPin.h"
+#include "src/core/SkEndian.h"
 #include "src/core/SkFontDescriptor.h"
 #include "src/core/SkTypefaceCache.h"
+#include "src/core/SkUTF.h"
+#include "src/core/SkZip.h"
+#include "src/partition_alloc/raw_ptr.h"
 #include "src/ports/SkTypeface_win_dw.h"
 #include "src/utils/win/SkDWrite.h"
 #include "src/utils/win/SkDWriteFontFileStream.h"
@@ -615,7 +616,7 @@ private:
     const WCHAR* fString;
     UINT32 fLength;
     const WCHAR* fLocale;
-    IDWriteNumberSubstitution* fNumberSubstitution;
+    raw_ptr<IDWriteNumberSubstitution> fNumberSubstitution;
 };
 
 sk_sp<SkTypeface> SkFontMgr_DirectWrite::onMatchFamilyStyleCharacter(
