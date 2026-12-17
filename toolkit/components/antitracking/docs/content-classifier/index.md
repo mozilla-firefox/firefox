@@ -89,11 +89,10 @@ paths both deliberately move work between them:
   lock held, and the lock-protected `InstallEngine` /
   `PopulateAllActiveEnginesFromPreferenceSnapshot` / `PruneInactiveEngines`
   steps run here too, just briefly under `mLock`.
-- **URL-classifier worker thread.** `ClassifyForCancel` and
-  `ClassifyForAnnotate` run here, called from
-  `netwerk/url-classifier/AsyncUrlChannelClassifier.cpp`. Both acquire
-  `mLock` briefly to snapshot the active-engine list pointer and then
-  release it before crossing the FFI.
+- **URL-classifier worker thread.** `ClassifyWithEngines` runs here, called
+  from `netwerk/url-classifier/AsyncUrlChannelClassifier.cpp` with the
+  engines that `GetEligibleEngines` picked on the main thread. It holds
+  `mLock` while it evaluates those engines.
 
 The `mozilla::Mutex mLock` is **non-recursive**. Reacquiring it while
 already held will deadlock the calling thread. The header enforces this
@@ -174,11 +173,16 @@ worker thread. The caller has already constructed a `ContentClassifierRequest`
 on the main thread that extracts the URL, the schemeless site and source
 schemeless site (via `nsIEffectiveTLDService`), the request type (mapped
 from `ExtContentPolicyType` to an adblock type string), the third-party
-flag (via `mozIThirdPartyUtil`), and the PBM flag.
+flag (from the load info), and the PBM flag.
 
-`ClassifyForCancel` and `ClassifyForAnnotate` both acquire `mLock`, pick
-the appropriate active-engine array based on PBM and mode, and call
-`ClassifyWithEngines`. The lock is released before returning the result.
+Before dispatching to the worker, the caller asks `GetEligibleEngines` for
+the engines of each mode it needs. It picks the active-engine array based on
+PBM and mode and keeps the engines whose `mRequestFilter` accepts the
+request. When neither mode has an eligible engine, the channel isn't
+dispatched to the worker at all.
+
+`ClassifyWithEngines` then acquires `mLock` and evaluates those engines. The
+lock is released before returning the result.
 
 `ClassifyWithEngines` takes a `ClassifyMode` that controls which requests
 are considered and how engine evaluation chains:
@@ -199,10 +203,11 @@ are considered and how engine evaluation chains:
 Which requests a feature considers in each mode is up to its
 `mRequestFilter`. The ETP features use `ShouldClassifyForETP`: they
 block third-party requests only, like url-classifier's protection features,
-but annotate first-party requests as well, like its annotation features.
-Those first-party matches land on the channel as first-party
-classification flags, which the antitracking redirect, navigation and
-popup heuristics read off the top-level document channel. Like
+and annotate third-party requests and documents, like its annotation
+features. First-party subresources aren't classified at all. The
+first-party document matches land on the channel as first-party
+classification flags, which the antitracking navigation and popup
+heuristics read off the top-level document channel. Like
 url-classifier, they also do not block a request the loading extension has
 explicit host permission for. The harmful-addon
 feature instead filters on the requesting add-on, regardless of party.
