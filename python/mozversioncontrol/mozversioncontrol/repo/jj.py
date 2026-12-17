@@ -134,7 +134,7 @@ class JujutsuRepository(Repository):
         # Do-nothing command with an explanatory message visible in `jj op log`.
         self._run("log", "--limit=0", "--template", f'"snapshot: {reason}"')
 
-    def _resolve_to_change(self, revset: str) -> Optional[str]:
+    def _resolve_to_change(self, revset: str, full: bool = False) -> Optional[str]:
         change_id = self._run_read_only(
             "log",
             "--no-graph",
@@ -142,7 +142,7 @@ class JujutsuRepository(Repository):
             "--revisions",
             revset,
             "--template",
-            "change_id.short()",
+            "change_id" if full else "change_id.short()",
         ).rstrip()
         return change_id if change_id != "" else None
 
@@ -554,14 +554,11 @@ class JujutsuRepository(Repository):
         `changed_files` may contain a dict of file paths and their contents,
         see `stage_changes`.
         """
-        opid = self._run(
-            "operation", "log", "--limit=1", "--no-graph", "--template", "id.short(16)"
-        ).rstrip()
+        change, cleanup = self.prepare_try_push(commit_message, changed_files)
         try:
-            change, _ = self.prepare_try_push(commit_message, changed_files)
             yield change
         finally:
-            self._run("operation", "restore", opid)
+            cleanup()
 
     def prepare_try_push(
         self, commit_message: str, changed_files: Optional[dict[str, str]] = None
@@ -575,8 +572,8 @@ class JujutsuRepository(Repository):
         see `stage_changes`.
 
         This function returns a tuple of the changeid of the new head and a
-        function that can be called to restore the repository to its original
-        state prior to this function having been run.
+        function that can be called to remove the head from the local
+        repository.
         """
         print("Pushing changes:")
         print(
@@ -591,15 +588,33 @@ class JujutsuRepository(Repository):
             end="",
         )
         self._snapshot("prepare_try_push")
-        # Redundant with the snapshot from the next command, but the semantics
+        # Redundant with the snapshot from `jj new` below, but the semantics
         # of this operation depend on a snapshot happening (and it will eat
         # working-copy changes if not!), so be extra explicit here in case it
         # becomes possible to default snapshotting off.
-        opid = self._run(
-            "operation", "log", "--limit=1", "--no-graph", "--template", "id.short(16)"
-        ).rstrip()
+        original = self._resolve_to_change("@", full=True)
+        head = None
+        cleaned_up = False
+
+        def cleanup():
+            nonlocal cleaned_up, head
+            if cleaned_up:
+                return
+            cleaned_up = True
+            if head is None:
+                head = self._resolve_to_change("@", full=True)
+                if head == original:
+                    return
+            self._run(
+                "--ignore-immutable",
+                "edit",
+                f"coalesce(present(change_id({original})) & change_id({head})- & mutable(), change_id({head}))",
+            )
+            self._run("--ignore-immutable", "abandon", f"change_id({head})")
+
         try:
             self._run("new", "--message", commit_message, self.HEAD_REVSET)
+            head = self._resolve_to_change("@", full=True)
             for path, content in (changed_files or {}).items():
                 p = self.path / Path(path)
                 p.parent.mkdir(parents=True, exist_ok=True)
@@ -610,17 +625,14 @@ class JujutsuRepository(Repository):
             # Update the jj commit with the changes we just made.
             self._snapshot("prepare_try_push")
 
-            def cleanup():
-                self._run("operation", "restore", opid)
-
-            return self._resolve_to_change("@"), cleanup
+            return head, cleanup
         except:
             # cleanup is handled by the caller in the happy path to allow
             # it to log metrics. we also need to handle cleanup in the
             # exception case, where the caller won't have the cleanup handler
             # available. we lose metrics for this case, but they're not
             # crucial for this path.
-            self._run("operation", "restore", opid)
+            cleanup()
             raise
 
     def get_last_modified_time_for_file(self, path: Path) -> datetime:

@@ -2,6 +2,8 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this,
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
+import subprocess
+
 import mozunit
 import pytest
 
@@ -68,9 +70,110 @@ def test_jj_try_commit_preserves_working_commit(repo, bookmarked, empty, describ
         if bookmarked:
             assert vcs._resolve_to_commit("working-patch") == original_head
 
-    assert vcs._resolve_to_commit("@") == original_head
+    if expected_head == original_head:
+        assert vcs._resolve_to_commit("@") == original_head
+    else:
+        assert vcs._resolve_to_commit("@-") == expected_head
+        assert vcs.get_changed_files(rev="@") == []
     if bookmarked:
         assert vcs._resolve_to_commit("working-patch") == original_head
+
+
+@pytest.mark.parametrize("repo", ["jj"], indirect=True)
+def test_jj_try_commit_keeps_concurrent_operations(repo):
+    vcs = get_repository_object(repo.dir)
+    with vcs.try_commit("try config", {"try_task_config.json": "{}"}):
+        vcs._run_read_only("bookmark", "create", "concurrent", "--revision", "root()")
+
+    assert vcs._resolve_to_commit("concurrent") == vcs._resolve_to_commit("root()")
+
+
+@pytest.mark.parametrize("repo", ["jj"], indirect=True)
+def test_jj_try_commit_merge_parents(repo):
+    vcs = get_repository_object(repo.dir)
+    (repo.dir / "bar").write_text("first patch")
+    vcs._run("commit", "--message", "first patch")
+    vcs._run("bookmark", "create", "first", "--revision", "@-")
+    vcs._run("new", "first-")
+    (repo.dir / "baz").write_text("second patch")
+    vcs._run("commit", "--message", "second patch")
+    vcs._run("new", "first", "@-")
+    parents = vcs._run_read_only(
+        "log", "--no-graph", "--revisions", "@-", "--template", 'commit_id ++ "\n"'
+    )
+
+    with vcs.try_commit("try config", {"try_task_config.json": "{}"}):
+        pass
+
+    assert (
+        vcs._run_read_only(
+            "log", "--no-graph", "--revisions", "@-", "--template", 'commit_id ++ "\n"'
+        )
+        == parents
+    )
+    assert vcs.get_changed_files(rev="@") == []
+
+
+@pytest.mark.parametrize("repo", ["jj"], indirect=True)
+def test_jj_try_commit_divergent_parent(repo):
+    vcs = get_repository_object(repo.dir)
+    (repo.dir / "bar").write_text("first patch")
+    vcs._run("commit", "--message", "first patch")
+    op = vcs._run_read_only(
+        "operation", "log", "--limit=1", "--no-graph", "--template", "id"
+    )
+    vcs._run("describe", "--message", "first patch, described", "@-")
+    vcs._run_read_only(
+        "--at-op", op, "describe", "--message", "first patch, divergent", "@-"
+    )
+    first = vcs._resolve_to_commit("@-")
+
+    with vcs.try_commit("try config", {"try_task_config.json": "{}"}):
+        pass
+
+    assert vcs._resolve_to_commit("@-") == first
+    assert vcs.get_changed_files(rev="@") == []
+
+
+@pytest.mark.parametrize("repo", ["jj"], indirect=True)
+def test_jj_try_commit_immutable_original(repo):
+    vcs = get_repository_object(repo.dir)
+    (repo.dir / "bar").write_text("working patch")
+    vcs._run("describe", "--message", "working patch")
+    original = vcs._resolve_to_commit("@")
+
+    with vcs.try_commit("try config", {"try_task_config.json": "{}"}):
+        vcs._run_read_only(
+            "config",
+            "set",
+            "--repo",
+            'revset-aliases."immutable_heads()"',
+            f'"{original}"',
+        )
+
+    assert vcs._resolve_to_commit("@-") == original
+    assert vcs.get_changed_files(rev="@") == []
+
+
+@pytest.mark.parametrize("repo", ["jj"], indirect=True)
+def test_jj_try_commit_head_lookup_failure(repo, monkeypatch):
+    vcs = get_repository_object(repo.dir)
+    head_rev = vcs.head_rev
+    resolve_to_change = vcs._resolve_to_change
+    calls = []
+
+    def fail_head_lookup(*args, **kwargs):
+        calls.append(args)
+        if len(calls) == 2:
+            raise subprocess.CalledProcessError(1, args)
+        return resolve_to_change(*args, **kwargs)
+
+    monkeypatch.setattr(vcs, "_resolve_to_change", fail_head_lookup)
+    with pytest.raises(subprocess.CalledProcessError):
+        with vcs.try_commit("try config"):
+            pass
+
+    assert vcs.head_rev == head_rev
 
 
 if __name__ == "__main__":
