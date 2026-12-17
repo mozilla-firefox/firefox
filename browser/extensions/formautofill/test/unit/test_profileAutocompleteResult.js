@@ -363,6 +363,123 @@ const cscMatchingProfiles = [
   },
 ];
 
+// The first two cards have a label. The third has none and keeps today's
+// labels.
+const labelMatchingProfiles = [
+  { ...cscMatchingProfiles[0], "cc-label": "Travel card" },
+  {
+    guid: "test-guid-2",
+    "cc-name": "John Doe",
+    "cc-number": "************1234",
+    "cc-exp-month": 4,
+    "cc-exp-year": 2014,
+    "cc-label": "Joint account",
+  },
+  matchingProfiles[2],
+];
+
+const VISA_LOGO = "chrome://formautofill/content/third-party/cc-logo-visa.svg";
+const GENERIC_LOGO =
+  "chrome://formautofill/content/icon-credit-card-generic.svg";
+
+function makeCreditCardItem({ profile, image, ...labels }) {
+  return {
+    value: "",
+    style: "autofill",
+    label: labels.primary,
+    comment: makeCreditCardComment({ ...labels, image, profile }),
+    image,
+  };
+}
+
+let creditCardLabelTestCases = [
+  {
+    description: "Focus on a `cc-number` field with labels",
+    options: {},
+    matchingProfiles: labelMatchingProfiles,
+    allFieldNames,
+    searchString: "",
+    fieldDetail: { fieldName: "cc-number" },
+    expected: {
+      searchResult: Ci.nsIAutoCompleteResult.RESULT_SUCCESS,
+      defaultIndex: 0,
+      items: [
+        makeCreditCardItem({
+          primary: "Travel card",
+          secondary: "Visa ••••6785",
+          ariaLabel: "Travel card Visa 6785",
+          image: VISA_LOGO,
+          profile: labelMatchingProfiles[0],
+        }),
+        // A card of an unknown network has only its number to show.
+        makeCreditCardItem({
+          primary: "Joint account",
+          secondary: "••••1234",
+          ariaLabel: "Joint account 1234",
+          image: GENERIC_LOGO,
+          profile: labelMatchingProfiles[1],
+        }),
+        makeCreditCardItem({
+          primary: "••••5678",
+          secondary: "",
+          ariaLabel: "5678",
+          image: GENERIC_LOGO,
+          profile: labelMatchingProfiles[2],
+        }),
+      ],
+    },
+  },
+  {
+    description: "Focus on a `cc-name` field with labels",
+    options: {},
+    matchingProfiles: labelMatchingProfiles,
+    allFieldNames,
+    searchString: "",
+    fieldDetail: { fieldName: "cc-name" },
+    expected: {
+      searchResult: Ci.nsIAutoCompleteResult.RESULT_SUCCESS,
+      defaultIndex: 0,
+      items: [
+        makeCreditCardItem({
+          primary: "Timothy Berners-Lee",
+          secondary: "Travel card · ••••6785",
+          ariaLabel: "Travel card Visa Timothy Berners-Lee ••••6785",
+          image: VISA_LOGO,
+          profile: labelMatchingProfiles[0],
+        }),
+        makeCreditCardItem({
+          primary: "John Doe",
+          secondary: "Joint account · ••••1234",
+          ariaLabel: "Joint account John Doe ••••1234",
+          image: GENERIC_LOGO,
+          profile: labelMatchingProfiles[1],
+        }),
+      ],
+    },
+  },
+  {
+    description: "Focus on a `cc-csc` field with labels",
+    options: {},
+    matchingProfiles: labelMatchingProfiles,
+    allFieldNames: ["cc-csc"],
+    searchString: "",
+    fieldDetail: { fieldName: "cc-csc" },
+    expected: {
+      searchResult: Ci.nsIAutoCompleteResult.RESULT_SUCCESS,
+      defaultIndex: 0,
+      items: [
+        makeCreditCardItem({
+          primary: "CVV",
+          secondary: "Travel card · ••••6785",
+          ariaLabel: "Travel card Visa CVV ••••6785",
+          image: VISA_LOGO,
+          profile: labelMatchingProfiles[0],
+        }),
+      ],
+    },
+  },
+];
+
 let creditCardTestCases = [
   {
     description: "Focus on a `cc-name` field",
@@ -574,6 +691,23 @@ let creditCardTestCases = [
 ];
 
 add_task(async function test_all_patterns() {
+  // The label cases need labels to be available.
+  Services.prefs.setBoolPref(
+    "extensions.formautofill.creditCards.label.enabled",
+    true
+  );
+  Services.prefs.setBoolPref(
+    "extensions.formautofill.creditCards.storage.rust.active",
+    true
+  );
+  registerCleanupFunction(() => {
+    Services.prefs.clearUserPref(
+      "extensions.formautofill.creditCards.label.enabled"
+    );
+    Services.prefs.clearUserPref(
+      "extensions.formautofill.creditCards.storage.rust.active"
+    );
+  });
   let testSets = [
     {
       collectionConstructor: AddressResult,
@@ -581,7 +715,7 @@ add_task(async function test_all_patterns() {
     },
     {
       collectionConstructor: CreditCardResult,
-      testCases: creditCardTestCases,
+      testCases: [...creditCardTestCases, ...creditCardLabelTestCases],
     },
   ];
 
