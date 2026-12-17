@@ -4,6 +4,7 @@
 
 package org.mozilla.fenix.summarization
 
+import android.os.SystemClock
 import java.util.UUID
 import mozilla.components.concept.llm.Llm
 import mozilla.components.feature.summarize.ContentExtracted
@@ -35,7 +36,6 @@ import mozilla.components.feature.summarize.ViewDismissed
 import mozilla.components.feature.summarize.content.Content
 import mozilla.components.lib.state.Middleware
 import mozilla.components.lib.state.Store
-import mozilla.telemetry.glean.GleanTimerId
 import org.mozilla.fenix.GleanMetrics.AiSummarize
 
 /**
@@ -97,7 +97,7 @@ class SummarizationTelemetryMiddleware(
 ) : Middleware<SummarizationState, SummarizationAction> {
 
     private var sessionTelemetry = SummarizationSessionTelemetry(sessionId = sessionId)
-    private var timerId: GleanTimerId? = null
+    private var durationStartMillis: Long? = null
 
     override fun invoke(
         store: Store<SummarizationState, SummarizationAction>,
@@ -170,7 +170,9 @@ class SummarizationTelemetryMiddleware(
                 sessionId = sessionTelemetry.sessionId,
             )
         )
-        timerId = AiSummarize.duration.start()
+        // TODO(bug 2103545): Avoid Glean's start/stopAndAccumulate API here, because it crashes when this runs
+        // before Glean init. Switch back once Glean's timers are safe to use before init.
+        durationStartMillis = SystemClock.uptimeMillis()
     }
 
     private fun handleViewDismissed(stateBefore: SummarizationState, action: ViewDismissed) {
@@ -273,9 +275,9 @@ class SummarizationTelemetryMiddleware(
         }
 
     private fun recordSummarizationCompleted(success: Boolean = true, error: Throwable? = null) {
-        timerId?.let {
-            AiSummarize.duration.stopAndAccumulate(it)
-            timerId = null
+        durationStartMillis?.let {
+            AiSummarize.duration.accumulateSingleSample(SystemClock.uptimeMillis() - it)
+            durationStartMillis = null
         }
 
         AiSummarize.completed.record(
