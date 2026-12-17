@@ -10,12 +10,15 @@
 </head>
 <body>
 <input>
+<div></div>
 <script>
 "use strict";
 
 const IBUS_IGNORED_MASK = 1 << 25;
 
 const input = document.querySelector("input");
+const editContextHost = document.querySelector("div");
+
 // This is set to true when gtk_im_context_reset is called, and
 // back to false at the start of every task.
 let didResetIME = false;
@@ -71,6 +74,21 @@ function checkEvents(expected, description) {
      expected.map(stringifyEvent).join(),
      `DOM events are correct for ${description}`);
   events = [];
+}
+
+let editContext;
+
+function setUpEditContextForTask() {
+  editContextHost.editContext = editContext = new EditContext();
+  editContextHost.focus();
+  SimpleTest.registerTaskCleanupFunction(() => {
+    editContextHost.editContext = editContext = null;
+  });
+}
+
+// Convert EditContext TextFormat to string.
+function stringifyTextFormat(f) {
+  return `${f.rangeStart}-${f.rangeEnd} ${f.underlineStyle} ${f.underlineThickness}`;
 }
 
 SimpleTest.registerTaskCleanupFunction(() => {
@@ -392,6 +410,23 @@ add_task(async function test_bug1140832() {
   // Wait for selection change notification to be delivered
   await new Promise(r => SimpleTest.executeSoon(r));
   is(didResetIME, false, "Should not reset IME if the selection change is due to a delete-surrounding signal.");
+});
+
+// Test case where the first composition range doesn't start at 0.
+add_task(function test_bug1282043() {
+  setUpEditContextForTask();
+  emulator.sendPreeditStartSignal();
+  let formats;
+  editContext.addEventListener("textformatupdate", e => {
+    formats = e.getTextFormats();
+  });
+  emulator.sendPreeditChangedSignal("abc", 3,
+      [{start: 1, end: 2, underline: PANGO_UNDERLINE_ERROR}]);
+  ok(formats, "textformatupdate should be fired.");
+  is(formats?.map(stringifyTextFormat).join(),
+      "0-1 none none,1-2 wavy thin,2-3 none none",
+      "Text formats should be correct.");
+  emulator.sendPreeditEndSignal();
 });
 
 // Selection change due to empty preedit string shouldn't reset the IME when the
