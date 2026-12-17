@@ -111,6 +111,7 @@ declare namespace BrowserWindow {
 
   const DynamicShortcutTooltip: {
     nodeToTooltipMap: Record<string, string>;
+    readonly l10n: Localization;
     getText(nodeId: string): string;
   };
 

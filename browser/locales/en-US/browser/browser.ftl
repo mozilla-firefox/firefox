@@ -1378,6 +1378,36 @@ toolbar-button-zoom-in-without-shortcut =
   .label = Zoom in
   .tooltiptext = Zoom in
 
+## Tooltips of toolbar buttons and menu items that show the keyboard shortcut
+## of their command. They are replaced by the name of the button or menu item
+## while the shortcut is removed, for example in about:keyboard.
+## Variables:
+##   $shortcut (String) - The keyboard shortcut, e.g. "Ctrl+R".
+
+dynamic-shortcut-tooltip-bookmarks-menu = Show your bookmarks ({ $shortcut })
+dynamic-shortcut-tooltip-reload = Reload current page ({ $shortcut })
+dynamic-shortcut-tooltip-stop = Stop loading this page ({ $shortcut })
+dynamic-shortcut-tooltip-downloads = Display the progress of ongoing downloads ({ $shortcut })
+dynamic-shortcut-tooltip-fullscreen = Display the window in full screen ({ $shortcut })
+dynamic-shortcut-tooltip-new-window = Open a new window ({ $shortcut })
+# Also used as the accessible name of the new tab button in the tab strip.
+dynamic-shortcut-tooltip-new-tab = Open a new tab ({ $shortcut })
+dynamic-shortcut-tooltip-new-tab-container =
+    Open a new tab ({ $shortcut })
+    Press and hold to open a new container tab
+# Tooltip of the zoom level button in the address bar.
+dynamic-shortcut-tooltip-urlbar-zoom-reset = Reset zoom level ({ $shortcut })
+# Tooltip of the zoom reset button in the app menu.
+dynamic-shortcut-tooltip-zoom-reset = Reset zoom level ({ $shortcut })
+dynamic-shortcut-tooltip-zoom-in = Zoom in ({ $shortcut })
+dynamic-shortcut-tooltip-zoom-out = Zoom out ({ $shortcut })
+dynamic-shortcut-tooltip-reader-mode = Toggle reader view ({ $shortcut })
+
+## Tooltip of the new tab button when containers are enabled and clicking the
+## button always opens the container menu.
+
+dynamic-shortcut-tooltip-new-tab-always-container = Select container to open a new tab
+
 ## EME notification panel
 
 eme-notifications-drm-content-playing = Some audio or video on this site uses DRM software, which may limit what { -brand-short-name } can let you do with it.

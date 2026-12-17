@@ -4,7 +4,7 @@
 
 /* global BrowserCommands, CreateContainerTabMenu, DynamicShortcutTooltip,
    gBrowser, gClickAndHoldListenersOnElement, gMultiProcessBrowser,
-   gNavigatorBundle, gSharedTabWarning, MozElements, RTL_UI */
+   gSharedTabWarning, MozElements, RTL_UI */
 
 import { TabDragAndDrop } from "chrome://browser/content/tabbrowser/drag-and-drop.mjs";
 
@@ -944,9 +944,10 @@ export class MozTabbrowserTabs extends MozElements.TabsBase {
     }
     this.newTabButton.setAttribute(
       "aria-label",
-      gNavigatorBundle.getFormattedString("newTabButton.tooltip", [
-        lazy.ShortcutUtils.prettifyShortcut(key),
-      ])
+      DynamicShortcutTooltip.l10n.formatValueSync(
+        "dynamic-shortcut-tooltip-new-tab",
+        { shortcut: lazy.ShortcutUtils.prettifyShortcut(key) }
+      )
     );
   }
 
@@ -1451,11 +1452,11 @@ export class MozTabbrowserTabs extends MozElements.TabsBase {
             // Update tooltip text
             DynamicShortcutTooltip.nodeToTooltipMap[button.id] =
               newTabLeftClickOpensContainersMenu
-                ? "newTabAlwaysContainer.tooltip"
-                : "newTabContainer.tooltip";
+                ? "dynamic-shortcut-tooltip-new-tab-always-container"
+                : "dynamic-shortcut-tooltip-new-tab-container";
           } else {
             DynamicShortcutTooltip.nodeToTooltipMap[button.id] =
-              "newTabButton.tooltip";
+              "dynamic-shortcut-tooltip-new-tab";
             button.removeAttribute("context");
           }
 

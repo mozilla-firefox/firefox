@@ -260,7 +260,10 @@ add_task(async function testShortcutsInToolbarFollowChanges() {
           .getElementById("tabs-newtab-button")
           .getAttribute("aria-label"),
       format: shortcut =>
-        gNavigatorBundle.getFormattedString("newTabButton.tooltip", [shortcut]),
+        DynamicShortcutTooltip.l10n.formatValueSync(
+          "dynamic-shortcut-tooltip-new-tab",
+          { shortcut }
+        ),
     },
   ];
   for (const { keyId, name, read, format = shortcut => shortcut } of cases) {
@@ -1120,4 +1123,68 @@ add_task(async function testContextMenuBackWithoutShortcut() {
       "The Back item has it again"
     );
   });
+});
+
+// Test that the shortcut tooltip already has the right text when it opens,
+// and doesn't briefly show the text from the previous button.
+add_task(async function testDynamicShortcutTooltipOpensWithText() {
+  const tooltip = document.getElementById("dynamic-shortcut-tooltip");
+  const reloadLabel = document
+    .getElementById("reload-button")
+    .getAttribute("label");
+  // Runs after the handler in main-popupset.js, before the tooltip opens.
+  let labelWhenShowing;
+  const onShowing = event => {
+    if (event.target == tooltip) {
+      labelWhenShowing = tooltip.getAttribute("label");
+    }
+  };
+  registerCleanupFunction(() => {
+    window.removeEventListener("popupshowing", onShowing);
+    window.windowUtils.disableNonTestMouseEvents(false);
+    CustomKeys.resetKey("key_reload");
+  });
+  const hover = async (id, expected, description) => {
+    const node = document.getElementById(id);
+    labelWhenShowing = undefined;
+    window.addEventListener("popupshowing", onShowing);
+    window.windowUtils.disableNonTestMouseEvents(true);
+    try {
+      const shown = BrowserTestUtils.waitForPopupEvent(tooltip, "shown");
+      EventUtils.synthesizeMouse(node, 1, 1, { type: "mouseover" });
+      EventUtils.synthesizeMouse(node, 2, 2, { type: "mousemove" });
+      EventUtils.synthesizeMouse(node, 3, 3, { type: "mousemove" });
+      EventUtils.synthesizeMouse(node, 4, 4, { type: "mousemove" });
+      await shown;
+      is(labelWhenShowing, expected, description);
+      const hidden = BrowserTestUtils.waitForPopupEvent(tooltip, "hidden");
+      EventUtils.synthesizeMouse(node, 0, 0, { type: "mouseout" });
+      EventUtils.synthesizeMouseAtCenter(document.documentElement, {
+        type: "mousemove",
+      });
+      tooltip.hidePopup();
+      await hidden;
+    } finally {
+      window.removeEventListener("popupshowing", onShowing);
+      window.windowUtils.disableNonTestMouseEvents(false);
+    }
+  };
+
+  await hover(
+    "reload-button",
+    DynamicShortcutTooltip.getText("reload-button"),
+    "The Reload button tooltip opens with its text"
+  );
+  await hover(
+    "tabs-newtab-button",
+    DynamicShortcutTooltip.getText("tabs-newtab-button"),
+    "The tooltip opens with the new tab button text after the Reload button"
+  );
+  CustomKeys.clearKey("key_reload");
+  await hover(
+    "reload-button",
+    reloadLabel,
+    "The Reload button tooltip opens with its label without a shortcut"
+  );
+  CustomKeys.resetKey("key_reload");
 });
