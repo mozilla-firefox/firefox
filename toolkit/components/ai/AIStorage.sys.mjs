@@ -77,9 +77,10 @@ export const AIStorage = {
     return !!response;
   },
 
-  // Removes the content put for the ai://<host> origin. Only the default
-  // origin attributes are cleared, because that is where put() stores the
-  // content. Clearing any other storage of the origin would first need a
+  // Removes the content put for the ai://<host> origin and the permissions
+  // granted to it. Only the default origin attributes are cleared, because
+  // that is where put() stores the content and where AI tasks hold their
+  // permissions. Clearing any other storage of the origin would first need a
   // decision on which origin attributes to cover.
   async clear(host) {
     const principal = principalFor(originFor(host));
@@ -87,7 +88,8 @@ export const AIStorage = {
       Services.clearData.deleteDataFromPrincipal(
         principal,
         false,
-        Ci.nsIClearDataService.CLEAR_DOM_QUOTA,
+        Ci.nsIClearDataService.CLEAR_DOM_QUOTA |
+          Ci.nsIClearDataService.CLEAR_PERMISSIONS,
         failedFlags => {
           if (failedFlags) {
             reject(new Error(`Could not clear ai://${host}`));

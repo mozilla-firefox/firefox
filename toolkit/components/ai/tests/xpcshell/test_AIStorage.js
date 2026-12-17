@@ -82,6 +82,38 @@ add_task(async function test_clear_removes_only_its_origin() {
   );
 });
 
+add_task(async function test_clear_removes_only_its_permissions() {
+  const principal = spec =>
+    Services.scriptSecurityManager.createContentPrincipal(
+      Services.io.newURI(spec),
+      {}
+    );
+  const cleared = principal("ai://to-clear");
+  const otherOrigin = principal("ai://other-page");
+  const sameHost = principal("http://to-clear");
+  for (const p of [cleared, otherOrigin, sameHost]) {
+    Services.perms.addFromPrincipal(p, "ai-test", Services.perms.ALLOW_ACTION);
+  }
+
+  await AIStorage.clear("to-clear");
+
+  Assert.equal(
+    Services.perms.testExactPermissionFromPrincipal(cleared, "ai-test"),
+    Services.perms.UNKNOWN_ACTION,
+    "The cleared origin has no permissions left"
+  );
+  Assert.equal(
+    Services.perms.testExactPermissionFromPrincipal(otherOrigin, "ai-test"),
+    Services.perms.ALLOW_ACTION,
+    "Other ai: origins keep their permissions"
+  );
+  Assert.equal(
+    Services.perms.testExactPermissionFromPrincipal(sameHost, "ai-test"),
+    Services.perms.ALLOW_ACTION,
+    "A web origin with the same host keeps its permissions"
+  );
+});
+
 add_task(async function test_host_must_be_the_origin_host() {
   await AIStorage.put("cookie-recipes", "/notes.txt", "kept", "text/plain");
 
