@@ -849,8 +849,7 @@ export class Tabbrowser {
 
     if (
       this.documentGlobal.gSharedTabWarning.willShowSharedTabWarning(val) ||
-      this.document.documentElement.hasAttribute("window-modal-open") ||
-      this.documentGlobal.gNavToolbox.collapsed
+      this.document.documentElement.hasAttribute("window-modal-open")
     ) {
       return;
     }
