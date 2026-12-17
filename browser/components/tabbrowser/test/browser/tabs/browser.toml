@@ -457,6 +457,8 @@ tags = "vertical-tabs"
 
 ["browser_switchtab_when_minimized.js"]
 
+["browser_tabCloseOverflowPosition.js"]
+
 ["browser_tabCloseProbes.js"]
 tags = "vertical-tabs"
 

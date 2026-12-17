@@ -323,9 +323,7 @@
         return;
       }
 
-      if (this._ensureElementIsVisibleAnimationFrame) {
-        window.cancelAnimationFrame(this._ensureElementIsVisibleAnimationFrame);
-      }
+      this.cancelEnsureElementIsVisible();
       this._ensureElementIsVisibleAnimationFrame = window.requestAnimationFrame(
         () => {
           element.scrollIntoView({
@@ -335,6 +333,16 @@
           this._ensureElementIsVisibleAnimationFrame = 0;
         }
       );
+    }
+
+    /**
+     * Drops the scroll that ensureElementIsVisible has yet to do, if any.
+     */
+    cancelEnsureElementIsVisible() {
+      if (this._ensureElementIsVisibleAnimationFrame) {
+        window.cancelAnimationFrame(this._ensureElementIsVisibleAnimationFrame);
+        this._ensureElementIsVisibleAnimationFrame = 0;
+      }
     }
 
     scrollByIndex(index, aInstant) {
