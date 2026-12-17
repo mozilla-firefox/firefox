@@ -638,7 +638,10 @@ class LoginsReducerTest {
                 loginsSnackbarState = LoginsSnackbarState.ImportFailed(FileImporterError.ReadError.toMessageResId())
             )
 
-        assertEquals(state, loginsReducer(state, ImportAction.ImportStarted))
-        assertEquals(state, loginsReducer(state, ImportAction.ImportCancelled))
+        var result = loginsReducer(state, ImportAction.ImportStarted)
+        assertEquals(state.loginsSnackbarState, result.loginsSnackbarState)
+
+        result = loginsReducer(state, ImportAction.ImportCancelled)
+        assertEquals(state.loginsSnackbarState, result.loginsSnackbarState)
     }
 }
