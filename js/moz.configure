@@ -55,6 +55,17 @@ def js_disable_shell(value):
 
 set_config("JS_DISABLE_SHELL", js_disable_shell)
 
+# dump_syms
+# ==============================================================
+
+check_prog(
+    "DUMP_SYMS",
+    ["dump_syms"],
+    allow_missing=True,
+    bootstrap="dump_syms",
+    when=compile_environment,
+)
+
 set_define("JS_64BIT", depends(target)(lambda t: t.bitness == 64 or None))
 
 set_define("JS_PUNBOX64", depends(target)(lambda t: t.bitness == 64 or None))

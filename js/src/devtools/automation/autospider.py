@@ -473,16 +473,8 @@ if not args.nobuild:
         cmd_env = env.copy()
         cmd_env["MOZ_SOURCE_REPO"] = "file://" + DIR.source
         cmd_env["RUSTC_COMMIT"] = "0"
-        cmd_env["MOZ_CRASHREPORTER"] = "1"
         cmd_env["MOZ_AUTOMATION_BUILD_SYMBOLS"] = "1"
-        run_mach_command(
-            [
-                "build",
-                "syms",
-            ],
-            check=True,
-            env=cmd_env,
-        )
+        run_mach_command(["build", "syms"], check=True, env=cmd_env)
 
 COMMAND_PREFIX = []
 # On Linux, disable ASLR to make shell builds a bit more reproducible.

@@ -1634,7 +1634,9 @@ class RecursiveMakeBackend(MakeBackend):
             self._add_pdb_install(
                 "MAIN_PDB", target, "?= $(FINAL_TARGET)", backend_file
             )
-        elif substs.get("MOZ_CRASHREPORTER"):
+        elif substs.get("MOZ_CRASHREPORTER") or (
+            substs.get("JS_STANDALONE") and substs.get("DUMP_SYMS")
+        ):
             track = f"{mozpath.basename(target)}_syms.track"
             backend_file.write(
                 f"syms:: {track}\n"

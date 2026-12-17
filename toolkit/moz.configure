@@ -3211,18 +3211,6 @@ set_config("MOZ_GLEAN_ANDROID", True, when=glean_android)
 set_define("MOZ_GLEAN_ANDROID", True, when=glean_android)
 
 
-# dump_syms
-# ==============================================================
-
-check_prog(
-    "DUMP_SYMS",
-    ["dump_syms"],
-    allow_missing=True,
-    bootstrap="dump_syms",
-    when=compile_environment,
-)
-
-
 @depends(valid_windows_sdk_dir, host)
 @imports(_from="os", _import="environ")
 def pdbstr_paths(valid_windows_sdk_dir, host):
