@@ -60,20 +60,6 @@ const lazy = XPCOMUtils.declareLazy({
 });
 
 /**
- * One suggestion the model answers with, which runs only as one of the types
- * the toolbar can show.
- */
-const SUGGESTION_SCHEMA = {
-  type: "object",
-  properties: {
-    type: { type: "string" },
-    label: { type: "string" },
-    detail: { type: "string" },
-  },
-  required: ["type", "label"],
-};
-
-/**
  * Item types about the site rather than the page, sent after the page's own.
  */
 const SITE_TYPES = new Set([
@@ -85,6 +71,12 @@ const SITE_TYPES = new Set([
   "WebPage",
   "WebSite",
 ]);
+
+/**
+ * Meta tags naming images, addresses, apps or crawlers.
+ */
+const SKIPPED_META_TAGS =
+  /^(?:robots|viewport)$|image|url$|^og:locale|^twitter:(?:app|card|creator|dnt|site)|:(?:height|width)$/;
 
 /**
  * Item properties that point elsewhere or quote other people rather than say
@@ -105,10 +97,18 @@ const SKIPPED_PROPERTIES = new Set([
 ]);
 
 /**
- * Meta tags naming images, addresses, apps or crawlers.
+ * One suggestion the model answers with, which runs only as one of the types
+ * the toolbar can show.
  */
-const SKIPPED_META_TAGS =
-  /^(?:robots|viewport)$|image|url$|^og:locale|^twitter:(?:app|card|creator|dnt|site)|:(?:height|width)$/;
+const SUGGESTION_SCHEMA = {
+  type: "object",
+  properties: {
+    type: { type: "string" },
+    label: { type: "string" },
+    detail: { type: "string" },
+  },
+  required: ["type", "label"],
+};
 
 /**
  * @param {any} value - Part of an item a page declares.
@@ -282,9 +282,9 @@ export async function generateFromPrompt(
     (extraction ??= tab.linkedBrowser.browsingContext.currentWindowGlobal
       ?.getActor("PageExtractor")
       .getText({
-        sufficientLength,
         cleanWhitespace: true,
         removeBoilerplate: true,
+        sufficientLength,
         useSimpleText: true,
       }));
   const values = { n: count };
@@ -317,8 +317,6 @@ export async function generateFromPrompt(
   const conversation = await lazy.buildConversation(lazy.MODEL_FEATURES.CHAT);
   conversation.addUserMessage(lazy.renderPrompt(template, values));
   const result = await conversation.run({
-    token: await lazy.AuthProvider.getToken(),
-    signal,
     inferenceParams: {
       response_format: lazy.makeJSONSchemaBlob("SmartActions", {
         type: "object",
@@ -337,6 +335,8 @@ export async function generateFromPrompt(
         required: ["actions"],
       }),
     },
+    signal,
+    token: await lazy.AuthProvider.getToken(),
   });
   const actions = lazy.parseAndExtractJSON(result, {})?.actions;
   return Array.isArray(actions)
@@ -410,11 +410,11 @@ export class SuggestionRequests {
     this.#delete(page);
     const completion = Promise.withResolvers();
     const entry = {
-      request: { loading: true },
       controller: new AbortController(),
-      tab,
-      settled: completion.promise,
+      request: { loading: true },
       resolve: completion.resolve,
+      settled: completion.promise,
+      tab,
     };
     this.#entries.set(page, entry);
     while (this.#entries.size > Math.max(this.#size(), 1)) {

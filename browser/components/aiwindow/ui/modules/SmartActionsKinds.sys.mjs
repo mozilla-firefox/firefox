@@ -98,8 +98,6 @@ const SOFTWARE_TYPES = [
  */
 export const KINDS = {
   recipe: {
-    group: "smart-actions-group-recipes",
-    types: ["Recipe"],
     facts: (reader, recipe, page) => ({
       minutes: lazy.minutes(reader.text(recipe.totalTime)),
       servings:
@@ -112,6 +110,7 @@ export const KINDS = {
         lazy.stepsAnchor(reader, recipe.recipeInstructions, page) ??
         reader.text(recipe.recipeIngredient),
     }),
+    group: "smart-actions-group-recipes",
     jump: "smart-actions-jump-recipe",
     smartPage: ({ minutes: time, servings }) => {
       if (time >= 60) {
@@ -133,9 +132,9 @@ export const KINDS = {
         "smart-actions-smart-page-recipe-focus",
       ];
     },
+    types: ["Recipe"],
   },
   "how-to": {
-    types: ["HowTo"],
     facts: (reader, howTo, page) => ({
       stepCount: lazy.stepCount(reader, howTo.step),
       steps: lazy.stepsAnchor(reader, howTo.step, page),
@@ -147,14 +146,14 @@ export const KINDS = {
         "smart-actions-smart-page-step-by-step-focus",
         { count },
       ],
+    types: ["HowTo"],
   },
   trip: {
-    group: "smart-actions-group-trips",
-    types: ["TouristTrip", "Trip"],
     facts: (reader, trip) => ({
       ...lazy.offerFacts(reader, trip),
       stops: lazy.stepCount(reader, trip.itinerary),
     }),
+    group: "smart-actions-group-trips",
     smartPage: ({ stops }) =>
       stops >= 2
         ? [
@@ -166,6 +165,7 @@ export const KINDS = {
             "smart-actions-smart-page-packing-list",
             "smart-actions-smart-page-packing-list-focus",
           ],
+    types: ["TouristTrip", "Trip"],
     watch: ({ price }) =>
       price && [
         "smart-actions-watch-trip-price",
@@ -183,7 +183,6 @@ export const KINDS = {
     ],
   },
   event: {
-    types: EVENT_TYPES,
     facts: (reader, event) => {
       const start = reader.text(event.startDate);
       const end = reader.text(event.endDate) ?? start;
@@ -212,6 +211,7 @@ export const KINDS = {
             "smart-actions-smart-page-day-out-focus",
             { venue },
           ]),
+    types: EVENT_TYPES,
     watch: ({ upcoming }) =>
       upcoming && [
         "smart-actions-watch-event",
@@ -219,7 +219,6 @@ export const KINDS = {
       ],
   },
   job: {
-    types: ["JobPosting"],
     facts: (reader, job) => ({
       org: lazy.shortName(
         reader.text(reader.objects(job.hiringOrganization)[0]?.name)
@@ -231,9 +230,9 @@ export const KINDS = {
         "smart-actions-smart-page-interview-focus",
         { org },
       ],
+    types: ["JobPosting"],
   },
   software: {
-    types: SOFTWARE_TYPES,
     facts: (reader, app) => {
       const version = reader.text(app.softwareVersion);
       return {
@@ -247,6 +246,7 @@ export const KINDS = {
         "smart-actions-smart-page-setup-focus",
         { os },
       ],
+    types: SOFTWARE_TYPES,
     watch: ({ version }) =>
       version && [
         "smart-actions-watch-release",
@@ -255,13 +255,12 @@ export const KINDS = {
       ],
   },
   product: {
-    group: "smart-actions-group-products",
-    ogTypes: ["product"],
-    types: ["Product", "ProductGroup"],
     facts: (reader, product) => ({
       ...lazy.offerFacts(reader, product),
       ...lazy.productNames(reader, product),
     }),
+    group: "smart-actions-group-products",
+    ogTypes: ["product"],
     smartPage: ({ brand }) =>
       brand
         ? [
@@ -273,6 +272,7 @@ export const KINDS = {
             "smart-actions-smart-page-spec-sheet",
             "smart-actions-smart-page-spec-sheet-focus",
           ],
+    types: ["Product", "ProductGroup"],
     watch: ({ price, soldOut }) => {
       if (soldOut) {
         return [

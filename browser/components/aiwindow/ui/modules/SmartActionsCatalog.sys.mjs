@@ -69,14 +69,14 @@ export const ACTION_TYPES = {
   jump: { build: jumpAction },
   search: { build: searchAction },
   smart_page: {
-    build: (win, label) => smartPageSuggestion(win, { label }),
     available: () => lazy.aitabEnabled,
+    build: (win, label) => smartPageSuggestion(win, { label }),
   },
   watch: {
-    build: (win, label, condition) =>
-      watchSuggestion(win, { condition, label }),
     // Monitors open from the Tasks button, so there is none without it.
     available: win => !!win.document.getElementById(lazy.MONITOR_WIDGET_ID),
+    build: (win, label, condition) =>
+      watchSuggestion(win, { condition, label }),
   },
 };
 
@@ -89,18 +89,18 @@ export const ACTION_TYPES = {
 function chatAction(win, label) {
   const url = win.gBrowser.currentURI.spec;
   return {
-    label,
     iconSrc: "chrome://browser/content/aiwindow/assets/ask-icon.svg",
+    label,
     run: () =>
       lazy.AIWindowUI.submitToSidebarChat(
         win,
         {
-          text: label,
-          submitType: "toolbar",
           contextMentions: [
-            { type: "currentTab", url, label: win.gBrowser.selectedTab.label },
+            { label: win.gBrowser.selectedTab.label, type: "currentTab", url },
           ],
           contextPageUrl: URL.parse(url),
+          submitType: "toolbar",
+          text: label,
         },
         { continueChat: lazy.continueChat }
       ),
@@ -119,8 +119,8 @@ export function jumpAction(win, label, text) {
     ? text
     : `#:~:text=${encodeURIComponent(text.replace(/\s+/g, " ")).replace(/-/g, "%2D")}`;
   return {
-    label,
     iconSrc: "chrome://global/skin/icons/arrow-down.svg",
+    label,
     run: () => {
       const browser = win.gBrowser.selectedBrowser;
       browser.loadURI(
@@ -140,9 +140,8 @@ export function jumpAction(win, label, text) {
  */
 function searchAction(win, label) {
   return {
-    label,
     iconSrc: "chrome://global/skin/icons/search-glass.svg",
-    supportsMiddleClick: true,
+    label,
     run: event => {
       let where = lazy.BrowserUtils.whereToOpenLink(event, false, true);
       let inBackground = null;
@@ -152,11 +151,12 @@ function searchAction(win, label) {
         inBackground = false;
       }
       return lazy.AIWindow.performSearch(label, win, null, {
+        inBackground,
         sapSource: "smartwindow_actions",
         where,
-        inBackground,
       });
     },
+    supportsMiddleClick: true,
   };
 }
 
@@ -185,11 +185,10 @@ export function watchSuggestion(
   { condition, conditionId, l10nArgs, l10nId, label }
 ) {
   return {
-    type: "watch",
-    label,
-    l10nId,
-    l10nArgs,
     iconSrc: "chrome://browser/content/aiwindow/assets/agent-watch.svg",
+    l10nArgs,
+    l10nId,
+    label,
     popup: "dialog",
     run: async () =>
       lazy.MonitorPanel.showCreateForm(win, {
@@ -197,12 +196,13 @@ export function watchSuggestion(
           condition ??
           (await win.document.l10n.formatValue(conditionId, l10nArgs)),
       }),
+    type: "watch",
   };
 }
 
 export const SMART_PAGE_ACTION = {
-  type: "smart_page",
   iconSrc: "chrome://browser/content/aiwindow/assets/smart-page-16.svg",
+  type: "smart_page",
 };
 
 /**

@@ -2359,7 +2359,7 @@ export class AIWindow extends MozLitElement {
 
   /**
    * Scrolls the chat to a user message it already has with this text from
-   * this page, as when the same Suggestions Bar chat is picked again.
+   * this page, as when the same Page Suggestions chat is picked again.
    *
    * @param {string} text
    * @param {?URL} pageUrl

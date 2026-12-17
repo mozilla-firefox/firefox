@@ -7,6 +7,13 @@ const { SuggestionRequests } = ChromeUtils.importESModule(
   "moz-src:///browser/components/aiwindow/ui/modules/SmartActionsSuggestions.sys.mjs"
 );
 
+const TOOLBAR_KEY_NAV_PREF = "browser.toolbars.keyboard_navigation";
+
+useFilePrefs([
+  ["accessibility.tabfocus", 7],
+  [TOOLBAR_KEY_NAV_PREF, true],
+]);
+
 describe("Smart actions toolbar", () => {
   const page = useToolbarWindow();
   let pageUrl;
@@ -65,6 +72,68 @@ describe("Smart actions toolbar", () => {
       !isSuggestButtonShown(page.win),
       "The suggestions replace the button"
     );
+  });
+
+  it("groups suggestions under a single toolbar tab stop", async () => {
+    const { win } = page;
+    const doc = win.document;
+    const toolbar = doc.getElementById(TOOLBAR_ID);
+    const [first, second] = await focusFirstSuggestion(page);
+
+    EventUtils.synthesizeKey("KEY_ArrowRight", {}, win);
+
+    Assert.equal(doc.activeElement, second, "Right moves to the next action");
+
+    EventUtils.synthesizeKey("KEY_ArrowLeft", {}, win);
+
+    Assert.equal(doc.activeElement, first, "Left moves to the previous action");
+
+    EventUtils.synthesizeKey("KEY_Tab", {}, win);
+
+    await TestUtils.waitForCondition(
+      () => !toolbar.contains(doc.activeElement),
+      "Tab leaves the toolbar"
+    );
+
+    EventUtils.synthesizeKey("KEY_Tab", { shiftKey: true }, win);
+
+    await TestUtils.waitForCondition(
+      () => doc.activeElement == first,
+      "Shift+Tab enters the toolbar on the first action"
+    );
+
+    EventUtils.synthesizeKey("KEY_Tab", { shiftKey: true }, win);
+
+    await TestUtils.waitForCondition(
+      () => !toolbar.contains(doc.activeElement),
+      "Shift+Tab leaves the toolbar"
+    );
+
+    EventUtils.synthesizeKey("KEY_Tab", {}, win);
+
+    Assert.equal(doc.activeElement, first, "Tab enters on the first action");
+  });
+
+  describe("after turning off toolbar keyboard navigation", () => {
+    let second;
+
+    beforeEach(async () => {
+      [, second] = await focusFirstSuggestion(page);
+    });
+
+    usePrefs([[TOOLBAR_KEY_NAV_PREF, false]]);
+
+    it("tabs between existing suggestions", () => {
+      const { win } = page;
+
+      EventUtils.synthesizeKey("KEY_Tab", {}, win);
+
+      Assert.equal(
+        win.document.activeElement,
+        second,
+        "Actions are individually tabbable"
+      );
+    });
   });
 
   describe("when set to ask on its own", () => {
@@ -373,3 +442,38 @@ describe("Smart actions toolbar", () => {
     await waitForSuggestButton(page.win, "smart-actions-suggest-empty");
   });
 });
+
+/**
+ * Renders two suggestions and focuses the first.
+ *
+ * @param {AIWindowTestPage} page - The shared Smart Window test page.
+ * @returns {Promise<MozButton[]>} The two suggestion buttons in toolbar order.
+ */
+async function focusFirstSuggestion(page) {
+  const { win } = page;
+  await SimpleTest.promiseFocus(win);
+  const { respond } = await askForSuggestions(page);
+  respond(chatActions(SUGGESTION, "Tell me more"));
+  const buttons = await waitForToolbar(
+    win,
+    () => {
+      const shown = suggestionButtons(win);
+      return shown.length == 2 && shown;
+    },
+    "Waiting for two suggestions"
+  );
+  await TestUtils.waitForCondition(
+    () =>
+      buttons.every(
+        button => win.windowUtils.getBoundsWithoutFlushing(button).width > 0
+      ),
+    "The suggestion buttons have been laid out"
+  );
+
+  const [first] = buttons;
+  first.focus();
+  if (win.document.activeElement != first) {
+    throw new Error("Could not focus the first suggestion");
+  }
+  return buttons;
+}

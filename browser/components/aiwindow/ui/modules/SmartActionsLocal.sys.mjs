@@ -113,7 +113,7 @@ function groupAction(browser, info, pages, onChange) {
   return {
     type: "group",
     ...(name
-      ? { l10nId: "smart-actions-group-named", l10nArgs: { name } }
+      ? { l10nArgs: { name }, l10nId: "smart-actions-group-named" }
       : { l10nId: KINDS[info.kind].group }),
     iconSrc: "chrome://browser/skin/grid-sparkle.svg",
     run: async () => {
@@ -187,8 +187,8 @@ function compareAction(browser, info, pages, onChange) {
   return {
     ...SMART_PAGE_ACTION,
     ...(name
-      ? { l10nId: "smart-actions-compare-with", l10nArgs: { name } }
-      : { l10nId: "smart-actions-compare", l10nArgs: { count } }),
+      ? { l10nArgs: { name }, l10nId: "smart-actions-compare-with" }
+      : { l10nArgs: { count }, l10nId: "smart-actions-compare" }),
     // The tabs can change while the button shows the same count.
     run: () =>
       lazy.AIWindow.createAITab(
@@ -235,8 +235,8 @@ function backToResultsAction(browser) {
   for (let index = history.index - 2; index >= 0; index--) {
     if (isResults(index)) {
       return {
-        l10nId: "smart-actions-back-to-results",
         iconSrc: "chrome://browser/skin/back.svg",
+        l10nId: "smart-actions-back-to-results",
         run: () => {
           browser.gotoIndex(index);
           browser.focus();

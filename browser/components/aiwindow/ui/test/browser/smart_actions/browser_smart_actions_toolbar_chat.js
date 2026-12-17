@@ -5,7 +5,7 @@
 
 const CONTINUE_PREF = "browser.smartwindow.actionsToolbar.continueChat";
 
-describe("Suggestions Bar chats", () => {
+describe("Page Suggestions chats", () => {
   const page = useToolbarWindow();
 
   beforeEach(async () => {

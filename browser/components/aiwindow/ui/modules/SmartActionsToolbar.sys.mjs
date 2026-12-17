@@ -3,7 +3,7 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
 /**
- * Manages page actions and suggestion requests for the Suggestions Bar.
+ * Manages page actions and suggestion requests for Page Suggestions.
  */
 
 import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
@@ -26,7 +26,7 @@ import {
  * @import { ToolbarAction } from "moz-src:///browser/components/aiwindow/ui/modules/SmartActionsCatalog.sys.mjs"
  */
 
-const TOOLBAR_ID = "smart-actions-toolbar";
+const PROMPT_PREF = "browser.smartwindow.actionsToolbar.prompt";
 // Tab changes that can change which tabs a page compares or groups with.
 const TAB_EVENTS = [
   "TabAttrModified",
@@ -38,7 +38,7 @@ const TAB_EVENTS = [
   "TabUngrouped",
   "TabUnpinned",
 ];
-const PROMPT_PREF = "browser.smartwindow.actionsToolbar.prompt";
+const TOOLBAR_ID = "smart-actions-toolbar";
 
 const lazy = XPCOMUtils.declareLazy({
   AIWindow:
@@ -74,6 +74,10 @@ const lazy = XPCOMUtils.declareLazy({
   suggestionCache: {
     pref: "browser.smartwindow.actionsToolbar.suggestionCache",
     onUpdate: forgetSuggestions,
+  },
+  toolbarKeyNav: {
+    pref: "browser.toolbars.keyboard_navigation",
+    onUpdate: () => SmartActionsToolbar.updateAll(),
   },
 });
 
@@ -275,7 +279,7 @@ async function actionLabel(doc, action) {
     return action.label;
   }
   const [message] = await doc.l10n.formatMessages([
-    { id: action.l10nId, args: action.l10nArgs },
+    { args: action.l10nArgs, id: action.l10nId },
   ]);
   return message.attributes.find(attribute => attribute.name == "label").value;
 }
@@ -373,11 +377,11 @@ function suggestionActions(state, request) {
   }
   return [
     {
-      l10nId,
+      busy: loading,
       iconSrc: loading
         ? undefined
         : "chrome://browser/skin/smart-window-simplified.svg",
-      busy: loading,
+      l10nId,
       run: () => {
         if (!loading) {
           suggest(state, win.gBrowser.selectedTab);
@@ -433,23 +437,7 @@ const draws = new WeakMap();
  */
 function render(win, actions) {
   const doc = win.document;
-  let toolbar = doc.getElementById(TOOLBAR_ID);
-  if (!toolbar) {
-    if (actions === undefined) {
-      return false;
-    }
-    // TODO: Bug 2092110 - proper toolbar instead of inserting it
-    win.windowUtils.loadSheetUsingURIString(
-      "chrome://browser/content/aiwindow/smart-actions-toolbar.css",
-      Ci.nsIDOMWindowUtils.AUTHOR_SHEET
-    );
-    toolbar = doc.createXULElement("toolbar");
-    toolbar.id = TOOLBAR_ID;
-    toolbar.className = "browser-toolbar";
-    toolbar.setAttribute("fullscreentoolbar", "true");
-    doc.l10n.setAttributes(toolbar, "smart-actions-toolbar");
-    doc.getElementById("PersonalToolbar").after(toolbar);
-  }
+  const toolbar = doc.getElementById(TOOLBAR_ID);
   const draw = (draws.get(toolbar) ?? 0) + 1;
   draws.set(toolbar, draw);
   if (actions === undefined) {
@@ -483,6 +471,7 @@ function render(win, actions) {
   const focusedKey = focused && keyOf(focused.smartAction);
   actions.forEach((action, index) => {
     const button = buttons[index];
+    button.tabIndex = lazy.toolbarKeyNav ? -1 : 0;
     const key = keyOf(action);
     if (button.smartAction && keyOf(button.smartAction) != key) {
       button.entranceAnimation?.cancel();
@@ -563,7 +552,7 @@ export const SmartActionsToolbar = {
   },
 
   /**
-   * Adds Suggestions Bar entries when available. The menu removes items tagged
+   * Adds Page Suggestions entries when available. The menu removes items tagged
    * with toolbarId before rebuilding.
    *
    * @param {XULPopupElement} _popup - The toolbar menu, or another menu

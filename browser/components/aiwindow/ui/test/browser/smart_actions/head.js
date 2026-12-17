@@ -12,14 +12,14 @@ Services.scriptloader.loadSubScript(
 const { MonitorPanel } = ChromeUtils.importESModule(
   "moz-src:///browser/components/aiwindow/ui/modules/MonitorPanel.sys.mjs"
 );
-const TOOLBAR_PREF = "browser.smartwindow.actionsToolbar.enabled";
-const PROMPT_PREF = "browser.smartwindow.actionsToolbar.prompt";
 const AUTO_SUGGEST_PREF = "browser.smartwindow.actionsToolbar.autoSuggest";
 const CONSENT_PREF = "browser.smartwindow.tos.consentTime";
-const TOOLBAR_ID = "smart-actions-toolbar";
-const PAGE_URL = "https://example.com/";
 const OTHER_URL = "https://example.org/";
+const PAGE_URL = "https://example.com/";
+const PROMPT_PREF = "browser.smartwindow.actionsToolbar.prompt";
 const SUGGESTION = "What is this page about";
+const TOOLBAR_ID = "smart-actions-toolbar";
+const TOOLBAR_PREF = "browser.smartwindow.actionsToolbar.enabled";
 
 /**
  * @param {...string} labels
@@ -88,8 +88,7 @@ function newPageUrl() {
 }
 
 function isToolbarShown(win) {
-  const toolbar = win.document.getElementById(TOOLBAR_ID);
-  return !!toolbar && !toolbar.hidden;
+  return !win.document.getElementById(TOOLBAR_ID).hidden;
 }
 
 /**

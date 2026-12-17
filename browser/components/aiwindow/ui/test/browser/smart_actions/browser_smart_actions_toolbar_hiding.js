@@ -7,6 +7,8 @@ const { SmartActionsToolbar } = ChromeUtils.importESModule(
   "moz-src:///browser/components/aiwindow/ui/modules/SmartActionsToolbar.sys.mjs"
 );
 
+useFilePrefs([["browser.toolbars.bookmarks.visibility", "always"]]);
+
 describe("Smart actions toolbar hiding", () => {
   const page = useToolbarWindow();
   const sandbox = useSandbox();
@@ -14,6 +16,19 @@ describe("Smart actions toolbar hiding", () => {
   beforeEach(async () => {
     await loadInTab(page.tab, newPageUrl());
     await waitForSuggestButton(page.win);
+  });
+
+  it("shows Page Suggestions below the bookmarks toolbar", () => {
+    const doc = page.win.document;
+    const bookmarks = doc.getElementById("PersonalToolbar");
+    const bar = doc.getElementById(TOOLBAR_ID);
+
+    Assert.ok(BrowserTestUtils.isVisible(bookmarks), "Bookmarks are visible");
+    Assert.greaterOrEqual(
+      bar.getBoundingClientRect().top,
+      bookmarks.getBoundingClientRect().bottom,
+      "Page Suggestions follows the bookmarks toolbar"
+    );
   });
 
   it("hides in a Classic window", async () => {
@@ -26,6 +41,26 @@ describe("Smart actions toolbar hiding", () => {
 
     AIWindow.toggleAIWindow(page.win, true);
     await waitForSuggestButton(page.win);
+  });
+
+  it("hides in customize mode", async () => {
+    const { gCustomizeMode, gNavToolbox } = page.win;
+    const toolbar = page.win.document.getElementById(TOOLBAR_ID);
+    const ready = BrowserTestUtils.waitForEvent(
+      gNavToolbox,
+      "customizationready"
+    );
+    gCustomizeMode.enter();
+    await ready;
+    Assert.ok(BrowserTestUtils.isHidden(toolbar), "Hidden while customizing");
+
+    const done = BrowserTestUtils.waitForEvent(
+      gNavToolbox,
+      "aftercustomization"
+    );
+    gCustomizeMode.exit();
+    await done;
+    Assert.ok(BrowserTestUtils.isVisible(toolbar), "Shows again afterwards");
   });
 
   it("hides on the full-page assistant", async () => {

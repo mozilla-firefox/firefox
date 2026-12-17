@@ -122,8 +122,8 @@ export function offerFacts(reader, item) {
   }
   return {
     price: new Intl.NumberFormat(Services.locale.appLocale, {
-      style: "currency",
       currency,
+      style: "currency",
       trailingZeroDisplay: "stripIfInteger",
     }).format(amount),
     soldOut,
@@ -186,7 +186,7 @@ export function supportedPlatform(reader, app) {
     .map(system => reader.text(system)?.toLowerCase() ?? "")
     .join(" ");
   const { platform } = lazy.AppConstants;
-  const names = { macosx: /mac|os x/, win: /windows/, linux: /linux|ubuntu/ };
+  const names = { linux: /linux|ubuntu/, macosx: /mac|os x/, win: /windows/ };
   return names[platform]?.test(systems) ? platform : null;
 }
 

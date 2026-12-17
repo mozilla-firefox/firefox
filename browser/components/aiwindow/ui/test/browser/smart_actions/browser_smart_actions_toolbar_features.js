@@ -138,11 +138,11 @@ describe("Smart actions toolbar suggested features", () => {
 
   describe("with a prompt offering jumps", () => {
     usePrefs([
+      ["browser.smartwindow.actionsToolbar.actionCount", 4],
+      ["browser.smartwindow.actionsToolbar.skipPlaceholders", ""],
       customPrompt(
         "{local_actions}\nText:{#page_text} {page_text|50}{/page_text}"
       ),
-      ["browser.smartwindow.actionsToolbar.actionCount", 4],
-      ["browser.smartwindow.actionsToolbar.skipPlaceholders", ""],
     ]);
 
     it("sends local labels and allows other tasks of the same types", async () => {
