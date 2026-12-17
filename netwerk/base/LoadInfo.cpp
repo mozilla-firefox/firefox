@@ -649,7 +649,9 @@ LoadInfo::LoadInfo(const LoadInfo& rhs)
       mUnstrippedURI(rhs.mUnstrippedURI),
       mInterceptionInfo(rhs.mInterceptionInfo),
       mHasInjectedCookieForCookieBannerHandling(
-          rhs.mHasInjectedCookieForCookieBannerHandling) {}
+          rhs.mHasInjectedCookieForCookieBannerHandling),
+      mReloadEncoding(rhs.mReloadEncoding),
+      mReloadEncodingSource(rhs.mReloadEncodingSource) {}
 
 LoadInfo::LoadInfo(
     nsIPrincipal* aLoadingPrincipal, nsIPrincipal* aTriggeringPrincipal,
@@ -2294,6 +2296,17 @@ LoadInfo::SetHasInjectedCookieForCookieBannerHandling(
   mHasInjectedCookieForCookieBannerHandling =
       aHasInjectedCookieForCookieBannerHandling;
   return NS_OK;
+}
+
+const Encoding* LoadInfo::GetReloadEncodingAndSource(int32_t* aSource) {
+  *aSource = mReloadEncodingSource;
+  return mReloadEncoding;
+}
+
+void LoadInfo::SetReloadEncodingAndSource(const Encoding* aEncoding,
+                                          int32_t aSource) {
+  mReloadEncoding = aEncoding;
+  mReloadEncodingSource = aEncoding ? aSource : kCharsetUninitialized;
 }
 
 }  // namespace mozilla::net

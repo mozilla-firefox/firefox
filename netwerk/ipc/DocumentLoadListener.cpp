@@ -164,6 +164,10 @@ static auto CreateDocumentLoadInfo(CanonicalBrowsingContext* aBrowsingContext,
   loadInfo->SetHasValidUserGestureActivation(
       aLoadState->HasValidUserGestureActivation());
   loadInfo->SetIsMetaRefresh(aLoadState->IsMetaRefresh());
+  int32_t reloadEncodingSource;
+  const Encoding* reloadEncoding =
+      aLoadState->GetReloadEncodingAndSource(&reloadEncodingSource);
+  loadInfo->SetReloadEncodingAndSource(reloadEncoding, reloadEncodingSource);
 
   return loadInfo.forget();
 }

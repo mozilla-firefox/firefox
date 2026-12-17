@@ -343,6 +343,12 @@ class nsDocShell final : public nsDocLoader,
   mozilla::HTMLEditor* GetHTMLEditorInternal();
   nsresult SetHTMLEditorInternal(mozilla::HTMLEditor* aHTMLEditor);
 
+  // Reloads, optionally passing the encoding to use for the reloaded document
+  // when reloading due to an encoding switch.
+  nsresult ReloadInternal(uint32_t aReloadFlags,
+                          const mozilla::Encoding* aReloadEncoding,
+                          int32_t aReloadEncodingSource);
+
   // Handle page navigation due to charset changes
   nsresult CharsetChangeReloadDocument(
       mozilla::NotNull<const mozilla::Encoding*> aEncoding, int32_t aSource);
@@ -667,6 +673,7 @@ class nsDocShell final : public nsDocLoader,
       nsDocShell* aDocShell, mozilla::dom::Document* aDocument,
       uint32_t aLoadType, mozilla::dom::BrowsingContext* aBrowsingContext,
       nsIURI* aCurrentURI, nsIReferrerInfo* aReferrerInfo,
+      const mozilla::Encoding* aReloadEncoding, int32_t aReloadEncodingSource,
       bool aNotifiedBeforeUnloadListeners = false);
 
  public:
@@ -1004,8 +1011,10 @@ class nsDocShell final : public nsDocLoader,
                  nsIRequest* aRequest, nsIURI* aPreviousURI);
   nsPresContext* GetEldestPresContext();
   nsresult CheckLoadingPermissions();
-  nsresult LoadHistoryEntry(nsISHEntry* aEntry, uint32_t aLoadType,
-                            bool aUserActivation);
+  nsresult LoadHistoryEntry(
+      nsISHEntry* aEntry, uint32_t aLoadType, bool aUserActivation,
+      const mozilla::Encoding* aReloadEncoding = nullptr,
+      int32_t aReloadEncodingSource = kCharsetUninitialized);
   nsresult LoadHistoryEntry(
       const mozilla::dom::LoadingSessionHistoryInfo& aEntry, uint32_t aLoadType,
       bool aUserActivation);

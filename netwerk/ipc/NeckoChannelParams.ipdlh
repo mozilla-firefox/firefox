@@ -187,6 +187,9 @@ struct LoadInfoArgs
   nullable nsIURI             unstrippedURI;
   InterceptionInfoArg?        interceptionInfo;
   FeaturePolicyInfo?          containerFeaturePolicyInfo;
+  // Empty if this is not an encoding switch reload.
+  nsCString                   reloadEncoding;
+  int32_t                     reloadEncodingSource;
 };
 
 /**

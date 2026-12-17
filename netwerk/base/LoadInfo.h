@@ -8,6 +8,7 @@
 #define mozilla_LoadInfo_h
 
 #include "mozilla/dom/FeaturePolicy.h"
+#include "nsCharsetSource.h"
 #include "nsIContentSecurityPolicy.h"
 #include "nsIInterceptionInfo.h"
 #include "nsILoadInfo.h"
@@ -388,6 +389,9 @@ class LoadInfo final : public nsILoadInfo {
   nsCOMPtr<nsIInterceptionInfo> mInterceptionInfo;
 
   bool mHasInjectedCookieForCookieBannerHandling = false;
+
+  const Encoding* mReloadEncoding = nullptr;
+  int32_t mReloadEncodingSource = kCharsetUninitialized;
 };
 
 // This is exposed solely for testing purposes and should not be used outside of

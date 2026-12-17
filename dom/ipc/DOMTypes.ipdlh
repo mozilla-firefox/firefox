@@ -276,6 +276,10 @@ struct DocShellLoadStateInit
   bool TryToReplaceWithSessionHistoryLoad;
 
   bool IsMetaRefresh;
+
+  // Empty if this is not an encoding switch reload.
+  nsCString ReloadEncoding;
+  int32_t ReloadEncodingSource;
 };
 
 struct TimedChannelInfo

@@ -28,6 +28,7 @@ native LoadContextRef(already_AddRefed<nsISupports>);
 #include "nsStringFwd.h"
 
 namespace mozilla {
+class Encoding;
 namespace dom {
 class ClientInfo;
 class ClientSource;
@@ -45,6 +46,7 @@ native OriginAttributes(mozilla::OriginAttributes);
 [ref] native StringArrayRef(const nsTArray<nsString>);
 [ref] native Uint64ArrayRef(const nsTArray<uint64_t>);
 [ref] native PrincipalArrayRef(const nsTArray<nsCOMPtr<nsIPrincipal>>);
+[ptr] native Encoding(const mozilla::Encoding);
 [ref] native const_ClientInfoRef(const mozilla::dom::ClientInfo);
       native UniqueClientSource(mozilla::UniquePtr<mozilla::dom::ClientSource>);
       native UniqueClientSourceMove(mozilla::UniquePtr<mozilla::dom::ClientSource>&&);
@@ -1497,4 +1499,12 @@ interface nsILoadInfo : nsISupports
    * handle a cookie banner. This is only done for top-level requests.
    */
   [infallible] attribute boolean hasInjectedCookieForCookieBannerHandling;
+
+  /**
+   * The encoding (and its charset source) that a document load should use
+   * when this load is a reload caused by an encoding switch. Returns null
+   * and sets aSource to kCharsetUninitialized if not set.
+   */
+  [noscript, notxpcom, nostdcall] Encoding getReloadEncodingAndSource(out int32_t aSource);
+  [noscript, notxpcom, nostdcall] void setReloadEncodingAndSource(in Encoding aEncoding, in int32_t aSource);
 };

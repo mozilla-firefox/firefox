@@ -10,6 +10,7 @@
 #include "mozilla/Assertions.h"
 #include "mozilla/BasePrincipal.h"
 #include "mozilla/ContentPrincipal.h"
+#include "mozilla/Encoding.h"
 #include "mozilla/NullPrincipal.h"
 #include "mozilla/SystemPrincipal.h"
 #include "mozilla/ipc/PBackgroundSharedTypes.h"
@@ -537,6 +538,14 @@ nsresult LoadInfoToLoadInfoArgs(nsILoadInfo* aLoadInfo,
         redirectChain, interceptionInfo->FromThirdParty()));
   }
 
+  int32_t reloadEncodingSource;
+  const Encoding* reloadEncoding =
+      aLoadInfo->GetReloadEncodingAndSource(&reloadEncodingSource);
+  nsAutoCString reloadEncodingName;
+  if (reloadEncoding) {
+    reloadEncoding->Name(reloadEncodingName);
+  }
+
   *aOptionalLoadInfoArgs = Some(LoadInfoArgs(
       loadingPrincipalInfo, triggeringPrincipalInfo, principalToInheritInfo,
       topLevelPrincipalInfo, optionalResultPrincipalURI, triggeringRemoteType,
@@ -580,7 +589,8 @@ nsresult LoadInfoToLoadInfoArgs(nsILoadInfo* aLoadInfo,
       aLoadInfo->GetLoadingEmbedderPolicy(),
       aLoadInfo->GetIsOriginTrialCoepCredentiallessEnabledForTopLevel(),
       unstrippedURI, interceptionInfoArg,
-      aLoadInfo->GetContainerFeaturePolicyInfo()));
+      aLoadInfo->GetContainerFeaturePolicyInfo(), reloadEncodingName,
+      reloadEncodingSource));
 
   return NS_OK;
 }
@@ -870,6 +880,12 @@ nsresult LoadInfoArgsToLoadInfo(
       loadInfoArgs.originTrialCoepCredentiallessEnabledForTopLevel(),
       loadInfoArgs.unstrippedURI(), interceptionInfo,
       loadInfoArgs.hasInjectedCookieForCookieBannerHandling());
+
+  if (const Encoding* reloadEncoding =
+          Encoding::ForLabel(loadInfoArgs.reloadEncoding())) {
+    loadInfo->SetReloadEncodingAndSource(reloadEncoding,
+                                         loadInfoArgs.reloadEncodingSource());
+  }
 
   if (loadInfoArgs.isFromProcessingFrameAttributes()) {
     loadInfo->SetIsFromProcessingFrameAttributes();

@@ -168,10 +168,9 @@ class nsHTMLDocument : public mozilla::dom::Document {
   /** # of forms in the document, synchronously set */
   int32_t mNumForms;
 
-  static void TryReloadCharset(nsIContentViewer* aCv, int32_t& aCharsetSource,
-                               NotNull<const Encoding*>& aEncoding);
-  void TryUserForcedCharset(nsIContentViewer* aCv, nsIDocShell* aDocShell,
-                            int32_t& aCharsetSource,
+  void TryReloadCharset(nsIChannel* aChannel, int32_t& aCharsetSource,
+                        NotNull<const Encoding*>& aEncoding);
+  void TryUserForcedCharset(nsIDocShell* aDocShell, int32_t& aCharsetSource,
                             NotNull<const Encoding*>& aEncoding,
                             bool& aForceAutoDetection);
   void TryParentCharset(nsIDocShell* aDocShell, int32_t& charsetSource,

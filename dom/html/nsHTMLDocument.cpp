@@ -29,13 +29,13 @@
 #include "nsIStreamListener.h"
 #include "nsIURI.h"
 #include "nsNetUtil.h"
-#include "nsIContentViewer.h"
 #include "nsDocShell.h"
 #include "nsDocShellLoadTypes.h"
 #include "nsIScriptContext.h"
 #include "nsContentList.h"
 #include "nsError.h"
 #include "nsIPrincipal.h"
+#include "nsIRedirectHistoryEntry.h"
 #include "nsJSPrincipals.h"
 #include "nsAttrName.h"
 
@@ -180,31 +180,33 @@ void nsHTMLDocument::ResetToURI(nsIURI* aURI, nsILoadGroup* aLoadGroup,
   SetContentType(nsDependentCString("text/html"));
 }
 
-void nsHTMLDocument::TryReloadCharset(nsIContentViewer* aCv,
+void nsHTMLDocument::TryReloadCharset(nsIChannel* aChannel,
                                       int32_t& aCharsetSource,
                                       NotNull<const Encoding*>& aEncoding) {
-  if (aCv) {
-    int32_t reloadEncodingSource;
-    const auto reloadEncoding =
-        aCv->GetReloadEncodingAndSource(&reloadEncodingSource);
-    if (kCharsetUninitialized != reloadEncodingSource) {
-      aCv->ForgetReloadEncoding();
-
-      if (reloadEncodingSource <= aCharsetSource ||
-          !IsAsciiCompatible(aEncoding)) {
-        return;
-      }
-
-      if (reloadEncoding && IsAsciiCompatible(reloadEncoding)) {
-        aCharsetSource = reloadEncodingSource;
-        aEncoding = WrapNotNull(reloadEncoding);
-      }
+  nsCOMPtr<nsILoadInfo> loadInfo = aChannel->LoadInfo();
+  int32_t reloadEncodingSource;
+  const Encoding* reloadEncoding =
+      loadInfo->GetReloadEncodingAndSource(&reloadEncodingSource);
+  if (!reloadEncoding || reloadEncodingSource <= aCharsetSource ||
+      !IsAsciiCompatible(aEncoding) || !IsAsciiCompatible(reloadEncoding)) {
+    return;
+  }
+  // The encoding was detected for the content of the document that requested
+  // the reload, so it must not be applied if the reload was redirected to
+  // another origin.
+  for (nsIRedirectHistoryEntry* entry :
+       loadInfo->RedirectChainIncludingInternalRedirects()) {
+    nsCOMPtr<nsIPrincipal> principal;
+    entry->GetPrincipal(getter_AddRefs(principal));
+    if (!principal || !principal->Equals(NodePrincipal())) {
+      return;
     }
   }
+  aCharsetSource = reloadEncodingSource;
+  aEncoding = WrapNotNull(reloadEncoding);
 }
 
-void nsHTMLDocument::TryUserForcedCharset(nsIContentViewer* aCv,
-                                          nsIDocShell* aDocShell,
+void nsHTMLDocument::TryUserForcedCharset(nsIDocShell* aDocShell,
                                           int32_t& aCharsetSource,
                                           NotNull<const Encoding*>& aEncoding,
                                           bool& aForceAutoDetection) {
@@ -382,33 +384,6 @@ nsresult nsHTMLDocument::StartDocumentLoad(
     mParser = new nsParser();
   }
 
-  // Look for the parent document.  Note that at this point we don't have our
-  // content viewer set up yet, and therefore do not have a useful
-  // mParentDocument.
-
-  // in this block of code, if we get an error result, we return it
-  // but if we get a null pointer, that's perfectly legal for parent
-  // and parentContentViewer
-  nsCOMPtr<nsIDocShellTreeItem> parentAsItem;
-  if (docShell) {
-    docShell->GetInProcessSameTypeParent(getter_AddRefs(parentAsItem));
-  }
-
-  nsCOMPtr<nsIDocShell> parent(do_QueryInterface(parentAsItem));
-  nsCOMPtr<nsIContentViewer> parentContentViewer;
-  if (parent) {
-    rv = parent->GetContentViewer(getter_AddRefs(parentContentViewer));
-    NS_ENSURE_SUCCESS(rv, rv);
-  }
-
-  nsCOMPtr<nsIContentViewer> cv;
-  if (docShell) {
-    docShell->GetContentViewer(getter_AddRefs(cv));
-  }
-  if (!cv) {
-    cv = std::move(parentContentViewer);
-  }
-
   nsAutoCString urlSpec;
   uri->GetSpec(urlSpec);
 #ifdef DEBUG_charset
@@ -451,10 +426,9 @@ nsresult nsHTMLDocument::StartDocumentLoad(
     // charset menu.
     TryChannelCharset(aChannel, charsetSource, encoding, executor);
 
-    TryUserForcedCharset(cv, docShell, charsetSource, encoding,
-                         forceAutoDetection);
+    TryUserForcedCharset(docShell, charsetSource, encoding, forceAutoDetection);
 
-    TryReloadCharset(cv, charsetSource, encoding);  // For encoding reload
+    TryReloadCharset(aChannel, charsetSource, encoding);  // For encoding reload
     TryParentCharset(docShell, charsetSource, encoding, forceAutoDetection);
   }
 
