@@ -1,6 +1,7 @@
 import os
 import unittest
 from unittest.mock import Mock, patch
+from urllib.error import HTTPError
 
 import mozunit
 import pytest
@@ -130,6 +131,78 @@ def test_ondemand_symbols_use_fetched_zip(tmp_path, fetched):
 
     assert harness.symbols_url == url
     assert harness.symbols_path == (symbols_zip.as_uri() if fetched else url)
+
+
+EN_US_SYMBOLS = (
+    "https://tc.example/artifacts/public/build/en-US/target.crashreporter-symbols.zip"
+)
+ROOT_SYMBOLS = (
+    "https://tc.example/artifacts/public/build/target.crashreporter-symbols.zip"
+)
+
+
+def _symbols_harness(responses, symbols_url=EN_US_SYMBOLS):
+    from mozharness.mozilla.testing.testbase import TestingMixin
+
+    harness = TestingMixin.__new__(TestingMixin)
+    harness.symbols_url = None
+    harness.installer_url = "https://tc.example/artifacts/public/build/target.apk"
+    harness.query_prefixed_build_dir_url = Mock(return_value=symbols_url)
+    harness.info = harness.warning = Mock()
+    opened = []
+
+    def urlopen(url, **_):
+        opened.append(url)
+        code = responses.get(url, 200)
+        if code != 200:
+            raise HTTPError(url, code, "", {}, None)
+
+    harness._urlopen = urlopen
+    return harness, opened
+
+
+def test_symbols_url_en_us_found():
+    harness, opened = _symbols_harness({})
+    assert harness.query_symbols_url(raise_on_failure=True) == EN_US_SYMBOLS
+    assert opened == [EN_US_SYMBOLS]
+
+
+def test_symbols_url_en_us_missing_uses_root():
+    harness, opened = _symbols_harness({EN_US_SYMBOLS: 404})
+    assert harness.query_symbols_url(raise_on_failure=True) == ROOT_SYMBOLS
+    assert opened == [EN_US_SYMBOLS, ROOT_SYMBOLS]
+
+
+@pytest.mark.parametrize(
+    "responses",
+    [{EN_US_SYMBOLS: 503}, {EN_US_SYMBOLS: 404, ROOT_SYMBOLS: 404}],
+    ids=["en-us-503-not-fallback", "both-404"],
+)
+def test_symbols_url_failure_raises(responses):
+    harness, opened = _symbols_harness(responses)
+    with pytest.raises(HTTPError):
+        harness.query_symbols_url(raise_on_failure=True)
+    assert harness.symbols_url is None
+    assert opened == list(responses)
+
+
+def test_symbols_url_root_missing_raises_without_fallback():
+    harness, opened = _symbols_harness({ROOT_SYMBOLS: 404}, symbols_url=ROOT_SYMBOLS)
+    with pytest.raises(HTTPError):
+        harness.query_symbols_url(raise_on_failure=True)
+    assert harness.symbols_url is None
+    assert opened == [ROOT_SYMBOLS]
+
+
+def test_symbols_url_fallback_failure_warns_with_fallback_url():
+    harness, opened = _symbols_harness({EN_US_SYMBOLS: 404, ROOT_SYMBOLS: 503})
+    harness.warning = Mock()
+    with pytest.raises(HTTPError):
+        harness.query_symbols_url(raise_on_failure=True)
+    assert opened == [EN_US_SYMBOLS, ROOT_SYMBOLS]
+    message = harness.warning.call_args.args[0]
+    assert f"Cannot open symbols url {ROOT_SYMBOLS} " in message
+    assert "503" in message
 
 
 if __name__ == "__main__":

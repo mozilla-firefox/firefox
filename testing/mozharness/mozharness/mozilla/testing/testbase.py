@@ -8,6 +8,7 @@ import json
 import os
 import platform
 import ssl
+import urllib.error
 import urllib.parse
 import urllib.request
 from pathlib import Path
@@ -248,14 +249,23 @@ class TestingMixin(
             )
 
             # Check if the URL exists. If not, use none to allow mozcrash to auto-check for symbols
+            url = symbols_url
             try:
-                if symbols_url:
-                    self._urlopen(symbols_url, timeout=120)
-                    self.symbols_url = symbols_url
+                if url:
+                    try:
+                        self._urlopen(url, timeout=120)
+                    except urllib.error.HTTPError as ex:
+                        fallback_url = self._public_build_symbols_url(url)
+                        if ex.code != 404 or not fallback_url:
+                            raise
+                        self.info(f"{url} not found, trying {fallback_url}")
+                        url = fallback_url
+                        self._urlopen(url, timeout=120)
+                    self.symbols_url = url
             except Exception as ex:
                 self.warning(
-                    "Cannot open symbols url %s (installer url: %s): %s"
-                    % (symbols_url, self.installer_url, ex)
+                    f"Cannot open symbols url {url} "
+                    f"(installer url: {self.installer_url}): {ex}"
                 )
                 if raise_on_failure:
                     raise
@@ -268,6 +278,17 @@ class TestingMixin(
             )
 
         return self.symbols_url
+
+    def _public_build_symbols_url(self, symbols_url):
+        """Multi-locale artifact builds publish the symbols archive in
+        public/build/ but not in public/build/en-US/. Return the public/build/
+        URL for an en-US symbols_url, or None for any other URL."""
+        parts = urlparse(symbols_url)
+        if "/build/en-US/" not in parts.path:
+            return None
+        return parts._replace(
+            path=parts.path.replace("/build/en-US/", "/build/")
+        ).geturl()
 
     def query_gtest_symbols_url(self):
         """Return the URL of the symbols for the gtest libxul, or None if the
