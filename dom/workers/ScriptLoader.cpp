@@ -1021,16 +1021,18 @@ nsresult WorkerScriptLoader::LoadScript(
     if (NS_WARN_IF(NS_FAILED(rv))) {
       return rv;
     }
-  }
 
-  // Set the IsInThirdPartyContext for the channel's loadInfo to reflect whether
-  // the worker was created under a third-party context. For top-level loads
-  // this is needed to get the correct foreign partitioned principal.
-  nsCOMPtr<nsILoadInfo> loadInfo = channel->LoadInfo();
-  rv = loadInfo->SetIsInThirdPartyContext(
-      mWorkerRef->Private()->IsThirdPartyContext());
-  if (NS_WARN_IF(NS_FAILED(rv))) {
-    return rv;
+    // Set the IsInThirdPartyContext for the channel's loadInfo according to the
+    // partitionKey of the principal. The worker is foreign if it's using
+    // partitioned principal, i.e. the partitionKey is not empty. In this case,
+    // we need to set the bit to the channel's loadInfo.
+    if (!principal->OriginAttributesRef().mPartitionKey.IsEmpty()) {
+      nsCOMPtr<nsILoadInfo> loadInfo = channel->LoadInfo();
+      rv = loadInfo->SetIsInThirdPartyContext(true);
+      if (NS_WARN_IF(NS_FAILED(rv))) {
+        return rv;
+      }
+    }
   }
 
   // Associate any originating stack with the channel.
@@ -1071,6 +1073,14 @@ nsresult WorkerScriptLoader::LoadScript(
 
   if (loadContext->IsTopLevel()) {
     MOZ_DIAGNOSTIC_ASSERT(loadContext->mClientInfo.isSome());
+
+    // In order to get the correct foreign partitioned prinicpal, we need to
+    // set the `IsThirdPartyContextToTopWindow` to the channel's loadInfo.
+    // This flag reflects the fact that if the worker is created under a
+    // third-party context.
+    nsCOMPtr<nsILoadInfo> loadInfo = channel->LoadInfo();
+    loadInfo->SetIsInThirdPartyContext(
+        mWorkerRef->Private()->IsThirdPartyContext());
 
     Maybe<ClientInfo> clientInfo;
     clientInfo.emplace(loadContext->mClientInfo.ref());

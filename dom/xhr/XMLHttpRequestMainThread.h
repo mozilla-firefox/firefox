@@ -228,9 +228,6 @@ class XMLHttpRequestMainThread final : public XMLHttpRequest,
 
   void SetAssociatedBrowsingContextID(uint64_t aId);
 
-  // Only applied to the channel's loadInfo when mForWorker is set.
-  void SetIsInThirdPartyContext(bool aIsInThirdPartyContext);
-
   NS_DECL_ISUPPORTS_INHERITED
 
   // nsIStreamListener
@@ -643,7 +640,6 @@ class XMLHttpRequestMainThread final : public XMLHttpRequest,
   Maybe<ClientInfo> mClientInfo;
   Maybe<ServiceWorkerDescriptor> mController;
   uint64_t mAssociatedBrowsingContextID = 0;
-  bool mIsInThirdPartyContext = false;
 
   uint16_t mState;
 
