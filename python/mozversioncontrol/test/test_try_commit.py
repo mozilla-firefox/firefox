@@ -65,6 +65,8 @@ def test_jj_try_commit_preserves_working_commit(repo, bookmarked, empty, describ
         if not empty:
             assert original_head in nodes
             assert (repo.dir / "working-patch").read_text() == "working patch"
+        if bookmarked:
+            assert vcs._resolve_to_commit("working-patch") == original_head
 
     assert vcs._resolve_to_commit("@") == original_head
     if bookmarked:

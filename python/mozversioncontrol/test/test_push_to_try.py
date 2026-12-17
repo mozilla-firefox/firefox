@@ -203,16 +203,6 @@ def test_push_to_try(repo, monkeypatch):
             (
                 str(tool),
                 "--quiet",
-                "bookmark",
-                "move",
-                "--from",
-                "heads(@- & bookmarks())",
-                "--to",
-                "@",
-            ),
-            (
-                str(tool),
-                "--quiet",
                 "--ignore-working-copy",
                 "log",
                 "--no-graph",
