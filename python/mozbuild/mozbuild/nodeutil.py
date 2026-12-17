@@ -282,9 +282,10 @@ def remove_directory(path, skip_logging=False):
         mozfileremove(path)
 
 
-def call_process(name, cmd, cwd=None, append_env={}):
+def call_process(name, cmd, cwd=None, append_env=None):
     env = dict(os.environ)
-    env.update(append_env)
+    if append_env:
+        env.update(append_env)
 
     try:
         with open(os.devnull, "w") as fnull:
