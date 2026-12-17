@@ -22,6 +22,10 @@
         "*://*.outlook.cn/*",
         "*://*.outlook.com/*"
       ]
+    },
+    "2085306": {
+      "issue": "broken-editor",
+      "matches": ["*://outlook.cloud.microsoft/*"]
     }
   },
   "interventions": [
