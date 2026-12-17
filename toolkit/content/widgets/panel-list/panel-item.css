@@ -33,6 +33,7 @@ button {
   -moz-context-properties: fill;
   fill: var(--panel-item-fill);
   overflow: hidden;
+  transition: background-color var(--panel-menuitem-motion-duration-hover) var(--panel-menuitem-motion-easing);
 
   &:dir(rtl),
   &:-moz-locale-dir(rtl) {

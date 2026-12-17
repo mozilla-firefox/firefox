@@ -146,6 +146,8 @@
   "panel-menuitem/padding": "{Primitives$panel-menuitem/padding/block} {Primitives$panel-menuitem/padding/inline}",
   "panel-menuitem/padding/block": 8,
   "panel-menuitem/padding/inline": 8,
+  "panel-menuitem/motion/duration/hover": "{Primitives$toolbarbutton/motion/duration/hover}",
+  "panel-menuitem/motion/easing": "{Primitives$toolbarbutton/motion/easing}",
   "panel/border/radius": "{Primitives$popup/border/radius}",
   "panel/box/shadow": "0 0 {Primitives$panel/box/shadow/margin} hsla(0, 0%, 0%, 0.2)",
   "panel/box/shadow/margin": 4,

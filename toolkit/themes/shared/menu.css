@@ -267,6 +267,7 @@ menu,
 menuitem {
   -moz-context-properties: fill;
   fill: var(--menuitem-icon-fill);
+  transition: background-color var(--panel-menuitem-motion-duration-hover) var(--panel-menuitem-motion-easing);
 
   &:where([disabled]) {
     color: var(--text-color-disabled);
