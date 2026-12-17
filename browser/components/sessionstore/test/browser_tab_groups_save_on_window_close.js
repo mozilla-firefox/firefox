@@ -217,6 +217,150 @@ add_task(async function test_saveOpenTabGroupsOnWindowClose() {
 });
 
 /**
+ * Tabs added to a saved tab group that lives in a closed window should be
+ * restored with that window, after the group's last tab.
+ *
+ * @param {object} options
+ * @param {string[]} [options.urlsBeforeGroup]
+ *   Ungrouped tabs placed before the group.
+ * @param {string[]} [options.urlsAfterGroup]
+ *   Ungrouped tabs placed after the group.
+ * @param {string[]} [options.urlsToAdd]
+ *   Tabs from another window that are added to the saved group together.
+ * @param {boolean} [options.addAsSplitView]
+ *   Whether the tabs in `urlsToAdd` are added as one split view.
+ * @param {string} options.selectedUrl
+ *   The tab that is selected when the window closes.
+ */
+async function testAddTabToSavedGroupInClosedWindow({
+  urlsBeforeGroup = [],
+  urlsAfterGroup = [],
+  urlsToAdd = ["about:mozilla"],
+  addAsSplitView = false,
+  selectedUrl,
+}) {
+  const groupUrls = ["about:robots", "about:about"];
+  const allUrls = [...urlsBeforeGroup, ...groupUrls, ...urlsAfterGroup];
+  const tabUrl = tab => tab.linkedBrowser.currentURI.spec;
+
+  let win = await promiseNewWindowLoaded();
+  let initialTab = win.gBrowser.selectedTab;
+  let tabs = allUrls.map(url => BrowserTestUtils.addTab(win.gBrowser, url));
+  let groupTabs = tabs.slice(
+    urlsBeforeGroup.length,
+    urlsBeforeGroup.length + groupUrls.length
+  );
+  const tabGroupId = win.gBrowser.addTabGroup(groupTabs, {
+    label: "about pages",
+    insertBefore: groupTabs[0],
+  }).id;
+  await Promise.all(
+    tabs.map((tab, i) =>
+      BrowserTestUtils.browserLoaded(tab.linkedBrowser, false, allUrls[i])
+    )
+  );
+  win.gBrowser.selectedTab = tabs[allUrls.indexOf(selectedUrl)];
+  BrowserTestUtils.removeTab(initialTab);
+  await TabStateFlusher.flushWindow(win);
+  await BrowserTestUtils.closeWindow(win);
+
+  info("add tabs from another window to the saved group and close them");
+  let tabsToAdd = urlsToAdd.map(url =>
+    BrowserTestUtils.addTab(window.gBrowser, url)
+  );
+  await Promise.all(
+    tabsToAdd.map((tab, i) =>
+      BrowserTestUtils.browserLoaded(tab.linkedBrowser, false, urlsToAdd[i])
+    )
+  );
+  let splitViewId;
+  if (addAsSplitView) {
+    splitViewId = window.gBrowser.addTabSplitView(tabsToAdd).splitViewId;
+  }
+  await Promise.all(
+    tabsToAdd.map(tab => TabStateFlusher.flush(tab.linkedBrowser))
+  );
+  ss.addTabsToSavedGroup(tabGroupId, tabsToAdd);
+  tabsToAdd.forEach(tab => BrowserTestUtils.removeTab(tab));
+
+  info("reopen the closed window");
+  win = ss.undoCloseWindow(0);
+  await BrowserTestUtils.waitForEvent(win, "SSWindowStateReady");
+  await BrowserTestUtils.waitForEvent(
+    win.gBrowser.tabContainer,
+    "SSTabRestored"
+  );
+
+  Assert.equal(win.gBrowser.tabGroups.length, 1, "tab group was restored");
+  Assert.deepEqual(
+    win.gBrowser.tabs.map(tabUrl),
+    [...urlsBeforeGroup, ...groupUrls, ...urlsToAdd, ...urlsAfterGroup],
+    "the added tabs are right after the group's last tab"
+  );
+  Assert.deepEqual(
+    win.gBrowser.tabGroups[0].tabs.map(tabUrl),
+    [...groupUrls, ...urlsToAdd],
+    "the added tabs are in the group"
+  );
+  if (addAsSplitView) {
+    let splitView = win.gBrowser.tabGroups[0].tabs.at(-1).splitview;
+    Assert.equal(
+      splitView?.tabs.length,
+      urlsToAdd.length,
+      "the added tabs are in a split view"
+    );
+    Assert.equal(
+      splitView?.splitViewId,
+      splitViewId,
+      "the split view keeps its id"
+    );
+  }
+  Assert.equal(
+    tabUrl(win.gBrowser.selectedTab),
+    selectedUrl,
+    "the same tab is still selected"
+  );
+  Assert.equal(ss.getSavedTabGroups().length, 0, "group is no longer saved");
+
+  await BrowserTestUtils.closeWindow(win);
+  forgetClosedWindows();
+  forgetSavedTabGroups();
+}
+
+add_task(async function test_addTabToSavedGroupInClosedWindow_onlyGroup() {
+  await testAddTabToSavedGroupInClosedWindow({
+    selectedUrl: "about:about",
+  });
+});
+
+add_task(
+  async function test_addTabToSavedGroupInClosedWindow_ungroupedNeighbors() {
+    await testAddTabToSavedGroupInClosedWindow({
+      urlsBeforeGroup: ["about:logo"],
+      urlsAfterGroup: ["about:license"],
+      selectedUrl: "about:license",
+    });
+  }
+);
+
+add_task(async function test_addTabToSavedGroupInClosedWindow_multipleTabs() {
+  await testAddTabToSavedGroupInClosedWindow({
+    urlsBeforeGroup: ["about:logo"],
+    urlsAfterGroup: ["about:license"],
+    urlsToAdd: ["about:buildconfig", "about:networking", "about:logging"],
+    selectedUrl: "about:license",
+  });
+});
+
+add_task(async function test_addTabToSavedGroupInClosedWindow_splitView() {
+  await testAddTabToSavedGroupInClosedWindow({
+    urlsToAdd: ["about:buildconfig", "about:networking"],
+    addAsSplitView: true,
+    selectedUrl: "about:about",
+  });
+});
+
+/**
  * A closing window should not save its tab group if the window was closed
  * in response to moving that tab group
  */
