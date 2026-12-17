@@ -122,11 +122,12 @@ static MOZ_CAN_RUN_SCRIPT void ActivateSignal(GSimpleAction* aAction,
   ActivateItem(*element);
 }
 
-static MOZ_CAN_RUN_SCRIPT void FireEvent(dom::Element* aTarget,
-                                         EventMessage aPopupMessage) {
+static MOZ_CAN_RUN_SCRIPT nsEventStatus FireEvent(dom::Element* aTarget,
+                                                  EventMessage aPopupMessage) {
   nsEventStatus status = nsEventStatus_eIgnore;
   WidgetMouseEvent event(true, aPopupMessage, nullptr, WidgetMouseEvent::eReal);
   EventDispatcher::Dispatch(aTarget, nullptr, &event, nullptr, &status);
+  return status;
 }
 
 static MOZ_CAN_RUN_SCRIPT void ChangeStateSignal(GSimpleAction* aAction,
@@ -917,7 +918,10 @@ static MOZ_CAN_RUN_SCRIPT bool DBusEventCallback(DbusmenuMenuitem* aMenuItem,
     return false;
   }
   if (strcmp(name, "opened") == 0) {
-    FireEvent(element, eXULPopupShowing);
+    if (FireEvent(element, eXULPopupShowing) !=
+        nsEventStatus_eConsumeNoDefault) {
+      NativeMenu::DidFirePopupShowing(*element);
+    }
     FireEvent(element, eXULPopupShown);
   } else if (strcmp(name, "closed") == 0) {
     FireEvent(element, eXULPopupHiding);

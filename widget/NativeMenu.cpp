@@ -100,4 +100,10 @@ dom::Element* NativeMenu::GetIconOwner(const nsINode& aNode) {
   return parent;
 }
 
+void NativeMenu::DidFirePopupShowing(dom::Element& aPopup) {
+  if (nsXULPopupManager* pm = nsXULPopupManager::GetInstance()) {
+    pm->UpdateMenuItems(&aPopup);
+  }
+}
+
 }  // namespace mozilla::widget

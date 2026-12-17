@@ -43,6 +43,10 @@ class NativeMenu {
   // icon it is (see GetIcon()), or null if it is not the icon of one.
   static dom::Element* GetIconOwner(const nsINode&);
 
+  // Updates the items of aPopup which have a command from their command
+  // element. Call it after popupshowing was fired on aPopup and not canceled.
+  static void DidFirePopupShowing(dom::Element& aPopup);
+
   // Show this menu anchored to the specified rect and position.
   // This call assumes that the popupshowing event for the root popup has
   // already been sent and "approved", i.e. preventDefault() was not called.

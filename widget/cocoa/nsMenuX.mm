@@ -1151,10 +1151,7 @@ void nsMenuX::DidFirePopupShowing() {
     return;
   }
 
-  nsXULPopupManager* pm = nsXULPopupManager::GetInstance();
-  if (pm) {
-    pm->UpdateMenuItems(popupContent->AsElement());
-  }
+  widget::NativeMenu::DidFirePopupShowing(*popupContent->AsElement());
 }
 
 // Find the |menupopup| child in the |popup| representing this menu. It should

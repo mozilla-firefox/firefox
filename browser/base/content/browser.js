@@ -1769,13 +1769,13 @@ function OpenBrowserWindow(options) {
  * still work and just lazily disable them as needed when the user presses a
  * shortcut.
  *
- * This doesn't work on Mac, since Mac menus flash when users press their
- * keyboard shortcuts, so edit UI is essentially always visible on the Mac,
- * and we need to always update the edit commands.  Thus on Mac this function
- * is a no op.
+ * This does not work with a native menubar, whose Edit menu can show at any
+ * time without its popup opening (on Mac, its menus also flash when users
+ * press their keyboard shortcuts), so we need to always update the edit
+ * commands.  Thus with a native menubar this function is a no op.
  */
 function updateEditUIVisibility() {
-  if (AppConstants.platform == "macosx") {
+  if (Services.appinfo.nativeMenubar) {
     return;
   }
 
