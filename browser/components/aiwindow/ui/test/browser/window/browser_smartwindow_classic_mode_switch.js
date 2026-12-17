@@ -41,6 +41,21 @@ describe("Switching a Smart Window to Classic", () => {
       }
     });
 
+    it("stops listening for context chips in Classic mode", () => {
+      const type = "ai-window:context-chips-changed";
+      Assert.ok(
+        Services.els.hasListenersFor(win, type),
+        "Smart mode tracks chips"
+      );
+
+      AIWindow.toggleAIWindow(win, false);
+
+      Assert.ok(
+        !Services.els.hasListenersFor(win, type),
+        "The old manager released its context chip listener"
+      );
+    });
+
     it("closes the sidebar", () => {
       Assert.ok(
         AIWindowUI.isSidebarOpen(win),

@@ -309,6 +309,11 @@ export class AIWindowTabStatesManager {
     );
 
     this.#window.removeEventListener(
+      "ai-window:context-chips-changed",
+      this.#onContextChipsChanged
+    );
+
+    this.#window.removeEventListener(
       "ai-window:sidebar-toggle",
       this.#onSidebarToggle
     );
