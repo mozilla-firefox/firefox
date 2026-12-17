@@ -23,5 +23,15 @@
     "inline": {
       "value": "8px"
     }
+  },
+  "motion": {
+    "duration": {
+      "hover": {
+        "value": "{toolbarbutton.motion.duration.hover}"
+      }
+    },
+    "easing": {
+      "value": "{toolbarbutton.motion.easing}"
+    }
   }
 }

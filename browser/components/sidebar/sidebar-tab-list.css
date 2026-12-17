@@ -11,6 +11,7 @@ sidebar-tab-row {
   border-radius: var(--border-radius-circle);
   height: var(--sidebar-panel-list-item-height, var(--size-item-large));
   align-items: center;
+  transition: background-color var(--panel-menuitem-motion-duration-hover) var(--panel-menuitem-motion-easing);
 
   &:hover:not([selected]) {
     background-color: var(--lwt-sidebar-item-background-color-hover, var(--button-background-color-ghost-hover));

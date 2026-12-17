@@ -325,6 +325,9 @@ add_task(async function test_open_tabs_selected_row_uses_sidebar_highlight() {
         component.treeView.selectRowInList(tabList, row.guid);
         return null;
       }
+      if (row.getAnimations().length) {
+        return null;
+      }
       const { backgroundColor, color } = content.getComputedStyle(row);
       return { backgroundColor, color };
     }, "Background tab row is selected");
