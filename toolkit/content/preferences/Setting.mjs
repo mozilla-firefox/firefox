@@ -260,7 +260,7 @@ export class Setting extends EventEmitter {
 
     /** @type {SettingControllingExtensionInfo} */
     this.controllingExtensionInfo = {
-      ...this.config.controllingExtensionInfo,
+      ...this.config?.controllingExtensionInfo,
     };
     if (this.config.controllingExtensionInfo?.storeId) {
       this._checkForControllingExtension();
@@ -352,7 +352,7 @@ export class Setting extends EventEmitter {
    * @returns {SettingControlConfig}
    */
   getControlConfig(config) {
-    if (this.config.getControlConfig) {
+    if (this.config?.getControlConfig) {
       return this.config.getControlConfig(config, this.deps, this);
     }
     return config;
@@ -395,7 +395,7 @@ export class Setting extends EventEmitter {
     }
   }
 
-  async disableControllingExtension() {
+  disableControllingExtension = async () => {
     if (
       this.controllingExtensionInfo.name &&
       this.controllingExtensionInfo.id
@@ -410,7 +410,7 @@ export class Setting extends EventEmitter {
         await addon.disable();
       }
     }
-  }
+  };
 
   _checkForControllingExtension = async () => {
     // Make sure all settings API modules are loaded
