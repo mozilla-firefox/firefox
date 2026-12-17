@@ -789,10 +789,12 @@ class nsBlockFrame : public nsContainerFrame {
       const ReflowInput& aReflowInput, nsBlockFrame* aLineClampRoot);
   Maybe<LineClampTarget> FindLineClampNumberedTarget(
       nsBlockFrame* aLineClampRoot) const;
-  void ApplyLineClamp(LineClampTarget aLineClampTarget,
+  void ApplyLineClamp(BlockReflowState& aState,
+                      LineClampTarget aLineClampTarget,
                       nsBlockFrame* aLineClampRoot);
   // Helper for calling ApplyLineClamp with automatic and line-based sizing.
   Maybe<nscoord> ApplySmallestLineClamp(
+      BlockReflowState& aState,
       Maybe<nsBlockFrame::LineClampTarget> aLineClampAutoTarget,
       Maybe<nsBlockFrame::LineClampTarget> aLineClampNumberedTarget,
       nsBlockFrame* aLineClampRoot);
