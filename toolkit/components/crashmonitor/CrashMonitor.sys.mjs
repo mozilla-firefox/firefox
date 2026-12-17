@@ -28,6 +28,9 @@
  * checkpoint file tells us that the corresponding stage was reached
  * during the last run, the absence of a notification after a crash
  * does not necessarily tell us that the checkpoint wasn't reached.
+ *
+ * A run can keep the previous run's checkpoints instead of writing its own,
+ * see |CrashMonitor.keepPreviousCheckpoints|.
  */
 
 import { PrivateBrowsingUtils } from "resource://gre/modules/PrivateBrowsingUtils.sys.mjs";
@@ -64,6 +67,22 @@ var CrashMonitorInternal = {
    * A deferred promise that resolves when all checkpoints have been written.
    */
   sessionStoreFinalWriteComplete: Promise.withResolvers(),
+
+  /**
+   * The options of |CrashMonitor.keepPreviousCheckpoints| while they apply,
+   * or null.
+   */
+  keepingPrevious: null,
+
+  /**
+   * Whether |CrashMonitor.keepPreviousCheckpoints| has been called in this run.
+   */
+  keepPreviousCalled: false,
+
+  /**
+   * Resolves when the marks are written.
+   */
+  marksWritten: Promise.resolve(),
 
   /**
    * Notifications received during previous session.
@@ -140,6 +159,46 @@ export var CrashMonitor = {
   },
 
   /**
+   * The checkpoint that keepPreviousCheckpoints adds next to |mark| when the
+   * run reaches quit-application.
+   *
+   * @param {string} mark
+   * @return {string}
+   */
+  quitMarkFor(mark) {
+    return `${mark}-quit`;
+  },
+
+  /**
+   * Keep the previous run's checkpoints in the file until |until| is
+   * observed, adding |mark|, and quitMarkFor(mark) at quit-application.
+   *
+   * Call once, after |init| and before final-ui-startup.
+   *
+   * @param {object} options
+   * @param {string} options.mark Added to the previous checkpoints.
+   * @param {string} options.until Topic after which this run writes its own.
+   */
+  keepPreviousCheckpoints({ mark, until }) {
+    if (!CrashMonitorInternal.initialized) {
+      throw new Error(
+        "CrashMonitor.keepPreviousCheckpoints() must be called after init()"
+      );
+    }
+    if (CrashMonitorInternal.keepPreviousCalled) {
+      throw new Error(
+        "CrashMonitor.keepPreviousCheckpoints() can only be called once per run"
+      );
+    }
+    CrashMonitorInternal.keepPreviousCalled = true;
+    CrashMonitorInternal.keepingPrevious = { mark, until };
+    if (!NOTIFICATIONS.includes(until)) {
+      Services.obs.addObserver(this, until);
+    }
+    this.writeMarks();
+  },
+
+  /**
    * Initialize CrashMonitor.
    *
    * Should only be called from the CrashMonitor XPCOM component.
@@ -164,6 +223,11 @@ export var CrashMonitor = {
     IOUtils.profileBeforeChange.addBlocker(
       "CrashMonitor: Writing notifications to file after receiving profile-before-change and awaiting all checkpoints written",
       async () => {
+        if (CrashMonitorInternal.keepingPrevious) {
+          await CrashMonitorInternal.marksWritten;
+          return;
+        }
+
         await this.writeCheckpoint("profile-before-change");
 
         // If SessionStore has not initialized, we don't want to wait for
@@ -189,6 +253,25 @@ export var CrashMonitor = {
    * Update checkpoint file for every new notification received.
    */
   observe(aSubject, aTopic) {
+    if (aTopic === SESSIONSTORE_FINAL_STATE_WRITE_COMPLETE_TOPIC) {
+      CrashMonitorInternal.sessionStoreFinalWriteComplete.resolve();
+    }
+
+    let { keepingPrevious } = CrashMonitorInternal;
+    if (keepingPrevious) {
+      if (aTopic !== keepingPrevious.until) {
+        CrashMonitorInternal.checkpoints[aTopic] = true;
+        if (aTopic === "quit-application") {
+          this.writeMarks();
+        }
+        return;
+      }
+      CrashMonitorInternal.keepingPrevious = null;
+      if (!NOTIFICATIONS.includes(aTopic)) {
+        Services.obs.removeObserver(this, aTopic);
+      }
+    }
+
     this.writeCheckpoint(aTopic);
 
     if (
@@ -200,10 +283,29 @@ export var CrashMonitor = {
         Services.obs.removeObserver(this, aTopic);
       }, this);
     }
+  },
 
-    if (aTopic === SESSIONSTORE_FINAL_STATE_WRITE_COMPLETE_TOPIC) {
-      CrashMonitorInternal.sessionStoreFinalWriteComplete.resolve();
-    }
+  /**
+   * Write the previous run's checkpoints with this run's marks, if there are
+   * previous checkpoints.
+   */
+  writeMarks() {
+    let { mark } = CrashMonitorInternal.keepingPrevious;
+    let quitMark = this.quitMarkFor(mark);
+    CrashMonitorInternal.marksWritten =
+      CrashMonitorInternal.previousCheckpoints.then(async previous => {
+        if (!previous || !CrashMonitorInternal.keepingPrevious) {
+          return;
+        }
+        let checkpoints = { ...previous, [mark]: true };
+        delete checkpoints[quitMark];
+        if (CrashMonitorInternal.checkpoints["quit-application"]) {
+          checkpoints[quitMark] = true;
+        }
+        await IOUtils.writeJSON(CrashMonitorInternal.path, checkpoints, {
+          tmpPath: CrashMonitorInternal.path + ".tmp",
+        });
+      });
   },
 
   async writeCheckpoint(aCheckpoint) {
