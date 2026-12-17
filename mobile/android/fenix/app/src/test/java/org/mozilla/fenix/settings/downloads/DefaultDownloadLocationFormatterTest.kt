@@ -101,6 +101,28 @@ class DefaultDownloadLocationFormatterTest {
     }
 
     @Test
+    fun `GIVEN an SAF tree URI with a percent sign in the folder name, WHEN getFriendlyPath is called, THEN it should keep the name as is`() {
+        val treeUri = "content://com.android.externalstorage.documents/tree/primary%3A100%25"
+        val fakeAndroidFileUtils = FakeAndroidFileUtils(getTreeDocumentId = { "primary:100%" })
+        val formatter = DefaultDownloadLocationFormatter(fakeAndroidFileUtils)
+
+        val friendlyPath = formatter.getFriendlyPath(treeUri)
+
+        assertEquals("~/100%", friendlyPath)
+    }
+
+    @Test
+    fun `GIVEN an SAF tree URI with a plus sign in the folder name, WHEN getFriendlyPath is called, THEN it should keep the name as is`() {
+        val treeUri = "content://com.android.externalstorage.documents/tree/primary%3Aa%2Bb"
+        val fakeAndroidFileUtils = FakeAndroidFileUtils(getTreeDocumentId = { "primary:a+b" })
+        val formatter = DefaultDownloadLocationFormatter(fakeAndroidFileUtils)
+
+        val friendlyPath = formatter.getFriendlyPath(treeUri)
+
+        assertEquals("~/a+b", friendlyPath)
+    }
+
+    @Test
     fun `GIVEN an SAF tree URI on SD card, WHEN getFriendlyPath is called, THEN it should include SD card label`() {
         val treeUri = "content://com.android.externalstorage.documents/tree/4077-1317%3AFenix"
         val documentId = "4077-1317:Fenix"
