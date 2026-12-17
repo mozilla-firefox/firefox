@@ -132,6 +132,56 @@ class BaseAlloc {
 
 MFBT_API extern BaseAlloc sBaseAlloc;
 
+// See mfbt/AllocPolicy.h this is the same as MallocAllocPolicy except it
+// uses the base allocator.
+class BaseAllocPolicy {
+ public:
+  template <typename T>
+  T* maybe_pod_malloc(size_t aNumElems) {
+    size_t size;
+    if (MOZ_UNLIKELY(!mozilla::SafeMul(aNumElems, sizeof(T), &size)))
+      return nullptr;
+    return static_cast<T*>(sBaseAlloc.alloc(size));
+  }
+
+  template <typename T>
+  T* maybe_pod_calloc(size_t aNumElems) {
+    return static_cast<T*>(sBaseAlloc.calloc(aNumElems, sizeof(T)));
+  }
+
+  template <typename T>
+  T* maybe_pod_realloc(T* aPtr, size_t aOldSize, size_t aNewSize) {
+    size_t size;
+    if (MOZ_UNLIKELY(!mozilla::SafeMul(aNewSize, sizeof(T), &size)))
+      return nullptr;
+    return static_cast<T*>(sBaseAlloc.realloc(aPtr, size));
+  }
+
+  template <typename T>
+  T* pod_malloc(size_t aNumElems) {
+    return maybe_pod_malloc<T>(aNumElems);
+  }
+
+  template <typename T>
+  T* pod_calloc(size_t aNumElems) {
+    return maybe_pod_calloc<T>(aNumElems);
+  }
+
+  template <typename T>
+  T* pod_realloc(T* aPtr, size_t aOldSize, size_t aNewSize) {
+    return maybe_pod_realloc<T>(aPtr, aOldSize, aNewSize);
+  }
+
+  template <typename T>
+  void free_(T* aPtr, size_t aNumElems = 0) {
+    sBaseAlloc.free(aPtr);
+  }
+
+  void reportAllocOverflow() const {}
+
+  [[nodiscard]] bool checkSimulatedOOM() const { return true; }
+};
+
 // Other classes may inherit from BaseAllocClass to get new and delete
 // methods that use the base allocator.
 struct BaseAllocClass {
