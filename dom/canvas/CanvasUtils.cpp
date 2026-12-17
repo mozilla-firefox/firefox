@@ -305,6 +305,25 @@ bool IsImageExtractionAllowed_impl(
   return false;
 }
 
+// The parent process resolves the window id to the principal the prompt is
+// for, so that content does not choose the origin a grant is stored for.
+static void SendCanvasPermissionPrompt(nsPIDOMWindowInner* aWindow,
+                                       bool aHidePermissionDoorhanger) {
+  MOZ_ASSERT(NS_IsMainThread());
+  if (!aWindow) {
+    return;
+  }
+
+  dom::WindowContext* wc = aWindow->GetWindowContext();
+  NS_ENSURE_TRUE_VOID(wc);
+
+  RefPtr<dom::BrowserChild> browserChild = dom::BrowserChild::GetFrom(aWindow);
+  NS_ENSURE_TRUE_VOID(browserChild);
+
+  browserChild->SendShowCanvasPermissionPrompt(wc->InnerWindowId(),
+                                               aHidePermissionDoorhanger);
+}
+
 bool IsImageExtractionAllowed(dom::Document* aDocument, JSContext* aCx,
                               nsIPrincipal* aPrincipal) {
   if (NS_WARN_IF(!aDocument)) {
@@ -344,16 +363,6 @@ bool IsImageExtractionAllowed(dom::Document* aDocument, JSContext* aCx,
   };
 
   auto prompt = [&](bool hidePermissionDoorhanger) {
-    if (!aPrincipal) {
-      return;
-    }
-
-    nsAutoCString origin;
-    nsresult rv = aPrincipal->GetOrigin(origin);
-    if (NS_FAILED(rv)) {
-      return;
-    }
-
     if (!XRE_IsContentProcess()) {
       MOZ_ASSERT_UNREACHABLE(
           "Who's calling this from the parent process without a chrome window "
@@ -361,12 +370,8 @@ bool IsImageExtractionAllowed(dom::Document* aDocument, JSContext* aCx,
       return;
     }
 
-    nsPIDOMWindowOuter* win = aDocument->GetWindow();
-    if (RefPtr<dom::BrowserChild> browserChild =
-            dom::BrowserChild::GetFrom(win)) {
-      browserChild->SendShowCanvasPermissionPrompt(std::move(origin),
-                                                   hidePermissionDoorhanger);
-    }
+    SendCanvasPermissionPrompt(aDocument->GetInnerWindow(),
+                               hidePermissionDoorhanger);
   };
 
   return IsImageExtractionAllowed_impl(
@@ -459,21 +464,12 @@ bool IsImageExtractionAllowed(dom::OffscreenCanvas* aOffscreenCanvas,
         message, nsIScriptError::warningFlag, "Security"_ns, *winId);
   };
 
-  nsAutoCString origin;
-  if (!aPrincipal || NS_FAILED(aPrincipal->GetOrigin(origin))) {
-    origin = ""_ns;
-  }
-
   auto getPermission = [&]() {
     return GetCanvasExtractDataPermission(aPrincipal);
   };
 
   RefPtr<dom::OffscreenCanvas> canvasRef = aOffscreenCanvas;
   auto prompt = [=](bool hidePermissionDoorhanger) {
-    if (origin.IsEmpty()) {
-      return;
-    }
-
     if (!XRE_IsContentProcess()) {
       MOZ_ASSERT_UNREACHABLE(
           "Who's calling this from the parent process without a chrome "
@@ -486,25 +482,16 @@ bool IsImageExtractionAllowed(dom::OffscreenCanvas* aOffscreenCanvas,
       nsCOMPtr<nsIGlobalObject> global = canvasRef->GetRelevantGlobal();
       NS_ENSURE_TRUE_VOID(global);
 
-      RefPtr<nsPIDOMWindowInner> window = global->GetAsInnerWindow();
-      NS_ENSURE_TRUE_VOID(window);
-
-      RefPtr<dom::BrowserChild> browserChild =
-          dom::BrowserChild::GetFrom(window);
-      NS_ENSURE_TRUE_VOID(browserChild);
-
-      browserChild->SendShowCanvasPermissionPrompt(origin,
-                                                   hidePermissionDoorhanger);
+      SendCanvasPermissionPrompt(global->GetAsInnerWindow(),
+                                 hidePermissionDoorhanger);
       return;
     }
 
     class OffscreenCanvasPromptRunnable
         : public dom::WorkerProxyToMainThreadRunnable {
      public:
-      explicit OffscreenCanvasPromptRunnable(const nsCString& aOrigin,
-                                             bool aHidePermissionDoorhanger)
-          : mOrigin(aOrigin),
-            mHidePermissionDoorhanger(aHidePermissionDoorhanger) {}
+      explicit OffscreenCanvasPromptRunnable(bool aHidePermissionDoorhanger)
+          : mHidePermissionDoorhanger(aHidePermissionDoorhanger) {}
 
       // Runnables don't support MOZ_CAN_RUN_SCRIPT, bug 1535398
       MOZ_CAN_RUN_SCRIPT_BOUNDARY void RunOnMainThread(
@@ -512,11 +499,8 @@ bool IsImageExtractionAllowed(dom::OffscreenCanvas* aOffscreenCanvas,
         MOZ_ASSERT(aWorkerPrivate);
         AssertIsOnMainThread();
 
-        RefPtr<nsPIDOMWindowInner> inner = aWorkerPrivate->GetAncestorWindow();
-        RefPtr<dom::BrowserChild> win = dom::BrowserChild::GetFrom(inner);
-        NS_ENSURE_TRUE_VOID(win);
-
-        win->SendShowCanvasPermissionPrompt(mOrigin, mHidePermissionDoorhanger);
+        SendCanvasPermissionPrompt(aWorkerPrivate->GetAncestorWindow(),
+                                   mHidePermissionDoorhanger);
       }
 
       void RunBackOnWorkerThreadForCleanup(
@@ -525,13 +509,12 @@ bool IsImageExtractionAllowed(dom::OffscreenCanvas* aOffscreenCanvas,
         aWorkerPrivate->AssertIsOnWorkerThread();
       }
 
-      nsCString mOrigin;
       bool mHidePermissionDoorhanger;
     };
 
     if (auto* workerPrivate = dom::GetCurrentThreadWorkerPrivate()) {
       RefPtr<OffscreenCanvasPromptRunnable> runnable =
-          new OffscreenCanvasPromptRunnable(origin, hidePermissionDoorhanger);
+          new OffscreenCanvasPromptRunnable(hidePermissionDoorhanger);
       runnable->Dispatch(workerPrivate);
       return;
     }

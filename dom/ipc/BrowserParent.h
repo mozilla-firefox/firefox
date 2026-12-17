@@ -752,7 +752,7 @@ class BrowserParent final : public PBrowserParent,
                                             const double& aScale);
 
   mozilla::ipc::IPCResult RecvShowCanvasPermissionPrompt(
-      const nsCString& aOrigin, const bool& aHideDoorHanger);
+      const uint64_t& aInnerWindowId, const bool& aHideDoorHanger);
 
   mozilla::ipc::IPCResult RecvSetSystemFont(const nsCString& aFontName);
   mozilla::ipc::IPCResult RecvGetSystemFont(nsCString* aFontName);
