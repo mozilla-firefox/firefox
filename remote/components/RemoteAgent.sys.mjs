@@ -41,6 +41,68 @@ const EXIT_CODE_NOT_AVAILABLE = 69;
 const isRemote =
   Services.appinfo.processType == Services.appinfo.PROCESS_TYPE_CONTENT;
 
+/**
+ * Validate an entry of the --remote-allow-hosts command line argument.
+ *
+ * @param {string} entry
+ *     A hostname or IP address, without scheme, port or path.
+ *
+ * @returns {string|null}
+ *     The normalized host as used for the Host header check, or null if
+ *     the entry is invalid.
+ */
+function parseAllowedHost(entry) {
+  // Ignore the colons of a bracketed IPv6 address.
+  const withoutIPv6 = entry.replace(/^\[[^\]]*\]/, "");
+  if (/[*:/\\?#@]/.test(withoutIPv6)) {
+    return null;
+  }
+
+  try {
+    const { host } = Services.io.newURI(`https://${entry}`);
+    return host.length ? host : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+/**
+ * Validate an entry of the --remote-allow-origins command line argument.
+ *
+ * @param {string} entry
+ *     Either "null" or an origin like "http://localhost:8000".
+ *
+ * @returns {string|null}
+ *     The entry, or null if it is invalid.
+ */
+function parseAllowedOrigin(entry) {
+  if (entry === "null") {
+    return entry;
+  }
+
+  if (entry.includes("*")) {
+    return null;
+  }
+
+  try {
+    const uri = Services.io.newURI(entry);
+    // Reading the host throws for URIs that do not have one.
+    if (
+      !uri.host.length ||
+      uri.userPass.length ||
+      !["", "/"].includes(uri.filePath) ||
+      uri.query.length ||
+      uri.ref.length
+    ) {
+      return null;
+    }
+  } catch (e) {
+    return null;
+  }
+
+  return entry;
+}
+
 class RemoteAgentParentProcess {
   #allowHosts;
   #allowOrigins;
@@ -216,24 +278,72 @@ class RemoteAgentParentProcess {
   }
 
   #handleAllowHostsFlag(cmdLine) {
-    try {
-      const hosts = cmdLine.handleFlagWithParam("remote-allow-hosts", false);
-      return hosts.split(",");
-    } catch (e) {
-      return null;
-    }
+    return this.#handleListFlag(
+      cmdLine,
+      "remote-allow-hosts",
+      parseAllowedHost,
+      `a hostname or IP address without port, like "localhost"`
+    );
   }
 
   #handleAllowOriginsFlag(cmdLine) {
+    return this.#handleListFlag(
+      cmdLine,
+      "remote-allow-origins",
+      parseAllowedOrigin,
+      `"null" or an origin without path, like "http://localhost:8000"`
+    );
+  }
+
+  /**
+   * Parse a command line flag with a comma-separated list of values.
+   *
+   * @param {nsICommandLine} cmdLine
+   *     The command line to read the flag from.
+   * @param {string} flag
+   *     The name of the flag.
+   * @param {function(string): string|null} parseEntry
+   *     The function that returns the normalized value of an entry,
+   *     or null if it is invalid.
+   * @param {string} expected
+   *     Description of a valid entry used for the warning.
+   *
+   * @returns {Array<string>|null}
+   *     The list of valid entries, or null if the flag was not provided or
+   *     contains no valid entries.
+   */
+  #handleListFlag(cmdLine, flag, parseEntry, expected) {
+    let value;
     try {
-      const origins = cmdLine.handleFlagWithParam(
-        "remote-allow-origins",
-        false
-      );
-      return origins.split(",");
+      value = cmdLine.handleFlagWithParam(flag, false);
     } catch (e) {
       return null;
     }
+
+    if (value === null) {
+      return null;
+    }
+
+    const entries = [];
+    for (const entry of value.split(",")) {
+      const trimmed = entry.trim();
+      if (!trimmed.length) {
+        continue;
+      }
+
+      const parsed = parseEntry(trimmed);
+      if (parsed === null) {
+        lazy.logger.warn(
+          `Ignoring invalid value "${trimmed}" for --${flag}, expected ` +
+            `${expected} (wildcards are not supported)`
+        );
+        continue;
+      }
+
+      entries.push(parsed);
+    }
+
+    return entries.length ? entries : null;
   }
 
   /**
@@ -653,9 +763,11 @@ class RemoteAgentParentProcess {
   helpInfo = `  --remote-debugging-port [<port>] Start the Firefox Remote Agent,
                      which is a low-level remote debugging interface used for WebDriver
                      BiDi. Defaults to port 9222.
-  --remote-allow-hosts <hosts> Values of the Host header to allow for incoming requests.
+  --remote-allow-hosts <hosts> Comma-separated list of hostnames (without port) to allow
+                     in the Host header of incoming requests.
                      Please read security guidelines at https://source.firefox.dev/docs/remote/Security.html
-  --remote-allow-origins <origins> Values of the Origin header to allow for incoming requests.
+  --remote-allow-origins <origins> Comma-separated list of origins (scheme://host[:port])
+                     or "null" to allow in the Origin header of incoming requests.
                      Please read security guidelines at https://source.firefox.dev/docs/remote/Security.html\n`;
 
   QueryInterface = ChromeUtils.generateQI([

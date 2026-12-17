@@ -116,10 +116,45 @@ def test_allowed_hosts(browser, hostname, port_type, status):
 
 
 @pytest.mark.parametrize(
+    "allow_hosts, hostname, status",
+    [
+        (" testhost ", "testhost", 101),
+        ("UpperHost", "upperhost", 101),
+        ("porthost:1234", "porthost", 400),
+        ("pathhost/foo", "pathhost", 400),
+        ("*", "mozilla.org", 400),
+        ("*,testhost", "testhost", 101),
+        ("*", "localhost", 101),
+    ],
+    ids=[
+        "allowed host surrounded by whitespace",
+        "allowed host with uppercase characters",
+        "ignored host with port",
+        "ignored host with path",
+        "ignored wildcard",
+        "valid host next to an ignored one",
+        "default host kept if all entries are ignored",
+    ],
+)
+def test_allowed_hosts_invalid_entries(browser, allow_hosts, hostname, status):
+    current_browser = browser(
+        use_bidi=True,
+        extra_args=["--remote-allow-hosts", allow_hosts],
+    )
+    server_host = current_browser.remote_agent_host
+    server_port = current_browser.remote_agent_port
+    test_host = get_host("server_port", hostname, server_port)
+
+    response = websocket_request(server_host, server_port, host=test_host)
+    assert response.status == status
+
+
+@pytest.mark.parametrize(
     "origin, status",
     [
         (None, 101),
         ("", 400),
+        ("null", 400),
         ("sometext", 400),
         ("http://localhost:1234", 400),
     ],
@@ -156,3 +191,61 @@ def test_allowed_origins(browser, origin, status):
         print(f"Connecting to the WebSocket via host {target_host}")
         response = websocket_request(target_host, server_port, origin=origin)
         assert response.status == status
+
+
+@pytest.mark.parametrize(
+    "origin, status",
+    [
+        (None, 101),
+        ("null", 101),
+        ("http://localhost:1234", 400),
+    ],
+    ids=[
+        "no origin header",
+        "null origin",
+        "origin not allowed",
+    ],
+)
+def test_allowed_origins_null(browser, origin, status):
+    current_browser = browser(
+        use_bidi=True,
+        extra_args=["--remote-allow-origins", "null"],
+    )
+    server_host = current_browser.remote_agent_host
+    server_port = current_browser.remote_agent_port
+
+    response = websocket_request(server_host, server_port, origin=origin)
+    assert response.status == status
+
+
+@pytest.mark.parametrize(
+    "allow_origins, origin, status",
+    [
+        (" http://localhost:1234 ", "http://localhost:1234", 101),
+        ("http://localhost:4321/", "http://localhost:4321", 101),
+        ("foo://bar:12", "foo://bar:12", 101),
+        ("http://localhost:5678/path", "http://localhost:5678", 400),
+        ("localhost:9000", "http://localhost:9000", 400),
+        ("*", "http://example.org", 400),
+        ("*,http://localhost:1234", "http://localhost:1234", 101),
+    ],
+    ids=[
+        "allowed origin surrounded by whitespace",
+        "allowed origin with trailing slash",
+        "allowed origin with non-special scheme",
+        "ignored origin with path",
+        "ignored origin without scheme",
+        "ignored wildcard",
+        "valid origin next to an ignored one",
+    ],
+)
+def test_allowed_origins_invalid_entries(browser, allow_origins, origin, status):
+    current_browser = browser(
+        use_bidi=True,
+        extra_args=["--remote-allow-origins", allow_origins],
+    )
+    server_host = current_browser.remote_agent_host
+    server_port = current_browser.remote_agent_port
+
+    response = websocket_request(server_host, server_port, origin=origin)
+    assert response.status == status

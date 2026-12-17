@@ -82,9 +82,23 @@ By default RemoteAgent only accepts connections with no `Origin` header and a
 Other `Host` or `Origin` headers can be allowed by starting Firefox with the
 `--remote-allow-origins` and `--remote-allow-hosts` arguments:
 
-* `--remote-allow-hosts` expects a comma separated list of hostnames
+* `--remote-allow-hosts` expects a comma separated list of hostnames without
+  scheme, port, or path, e.g. `--remote-allow-hosts testhost,otherhost`.
 
-* `--remote-allow-origins` expects a comma separated list of origins
+* `--remote-allow-origins` expects a comma separated list of origins in the
+  form `scheme://host[:port]` without path, query, or fragment, e.g.
+  `--remote-allow-origins http://localhost:8000`. Scheme, host, and port of
+  the `Origin` header have to match exactly. The special value `null` allows
+  requests from opaque origins, such as sandboxed iframes or `data:`
+  documents. Since this lets web pages loaded in other browsers on the same
+  machine connect to the Remote Agent, it should be used with great care.
+
+Wildcards like `*` are not supported. Invalid entries are ignored and a warning
+is logged. If no valid entry remains, the default behavior applies.
+
+Independently of these arguments, web content loaded in the Firefox instance
+that runs the Remote Agent cannot connect to it, because connections from that
+instance to the Remote Agent port on the local machine are blocked.
 
 Note: Users are strongly discouraged from using the Remote Agent in a way that
 allows it to be accessed by untrusted hosts e.g. by binding it to a publicly
