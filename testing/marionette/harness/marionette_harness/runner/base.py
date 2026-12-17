@@ -64,6 +64,8 @@ class MarionetteTestResult(StructuredTestResult, TestResultCollection):
         self.passed = 0
         self.testsRun = 0
         self.result_modifiers = []  # used by mixins to modify the result
+        self._running_test = None
+        self._outcomes = []
         StructuredTestResult.__init__(self, *args, **kwargs)
 
     @property
@@ -156,40 +158,55 @@ class MarionetteTestResult(StructuredTestResult, TestResultCollection):
         )
         self.append(t)
 
-    def addError(self, test, err):
-        self.add_test_result(
-            test, output=self._exc_info_to_string(err, test), result_actual="ERROR"
-        )
-        super().addError(test, err)
+    def startTest(self, test):
+        self._running_test = test
+        self._outcomes = []
+        super().startTest(test)
 
-    def addFailure(self, test, err):
+    def _log_test_end(self, test, status, **kwargs):
+        if test is self._running_test:
+            # Reported by stopTest, so that the test gets a single result.
+            self._outcomes.append((status, kwargs))
+        else:
+            self._report(test, status, kwargs)
+
+    def _report(self, test, status, kwargs):
+        super()._log_test_end(test, status, **kwargs)
+        result = TestResult.calculate_result(kwargs.get("expected", "PASS"), status)
+        if result == "PASS":
+            self.passed += 1
+        parts = (kwargs.get("stack"), kwargs.get("message"))
         self.add_test_result(
             test,
-            output=self._exc_info_to_string(err, test),
-            result_actual="UNEXPECTED-FAIL",
+            result_actual=result,
+            output="\n".join(part.rstrip("\n") for part in parts if part),
         )
-        super().addFailure(test, err)
 
-    def addSuccess(self, test):
-        self.passed += 1
-        self.add_test_result(test, result_actual="PASS")
-        super().addSuccess(test)
+    def _interrupted_outcome(self, test):
+        """Outcome of a test that an exception ended before it got a result."""
+        return "ERROR", {
+            "message": "The test ended without a result",
+            "expected": "PASS",
+            "extra": self._get_class_method_name(test),
+        }
 
-    def addExpectedFailure(self, test, err):
-        """Called when an expected failure/error occured."""
-        self.add_test_result(
-            test, output=self._exc_info_to_string(err, test), result_actual="KNOWN-FAIL"
-        )
-        super().addExpectedFailure(test, err)
-
-    def addUnexpectedSuccess(self, test):
-        """Called when a test was expected to fail, but succeed."""
-        self.add_test_result(test, result_actual="UNEXPECTED-PASS")
-        super().addUnexpectedSuccess(test)
-
-    def addSkip(self, test, reason):
-        self.add_test_result(test, output=reason, result_actual="SKIPPED")
-        super().addSkip(test, reason)
+    @staticmethod
+    def _merge_outcomes(outcomes):
+        """Reduce the outcomes of a test to one: the first unexpected one,
+        with the messages and stacks of the other unexpected ones appended."""
+        unexpected = [
+            (status, kwargs)
+            for status, kwargs in outcomes
+            if status != "SKIP" and status != kwargs.get("expected")
+        ]
+        status, kwargs = (unexpected or outcomes)[0]
+        if len(unexpected) > 1:
+            kwargs = dict(kwargs)
+            for key in ("message", "stack"):
+                values = [k[key] for _, k in unexpected if k.get(key)]
+                if values:
+                    kwargs[key] = "\n".join(values)
+        return status, kwargs
 
     def getInfo(self, test):
         return test.test_name
@@ -220,14 +237,27 @@ class MarionetteTestResult(StructuredTestResult, TestResultCollection):
                     self.logger.info(" ".join(line).encode("ascii", "replace"))
                 self.logger.info("END LOG:")
 
-    def stopTest(self, *args, **kwargs):
-        unittest.TextTestResult.stopTest(self, *args, **kwargs)
-        if self.marionette.check_for_crash():
-            # this tells unittest.TestSuite not to continue running tests
-            self.shouldStop = True
-            test = next((a for a in args if isinstance(a, unittest.TestCase)), None)
-            if test:
+    def stopTest(self, test):
+        unittest.TextTestResult.stopTest(self, test)
+        try:
+            if self.marionette.check_for_crash():
+                # this tells unittest.TestSuite not to continue running tests
+                self.shouldStop = True
                 self.addError(test, sys.exc_info())
+        finally:
+            outcomes = self._outcomes or [self._interrupted_outcome(test)]
+            self._running_test = None
+            self._outcomes = []
+            # Set when the test was interrupted or the crash check failed.
+            pending = sys.exc_info()[1]
+            try:
+                self._report(test, *self._merge_outcomes(outcomes))
+            except Exception:
+                if pending is None:
+                    raise
+                self.logger.error(
+                    f"Failed to report the result of {test.id()}", exc_info=True
+                )
 
 
 class MarionetteTextTestRunner(StructuredTestRunner):
