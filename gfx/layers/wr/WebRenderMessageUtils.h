@@ -11,6 +11,7 @@
 
 #include "ipc/EnumSerializer.h"
 #include "ipc/IPCMessageUtils.h"
+#include "mozilla/CheckedInt.h"
 #include "mozilla/webrender/webrender_ffi.h"
 #include "mozilla/webrender/WebRenderTypes.h"
 #include "mozilla/dom/MediaIPCUtils.h"
@@ -61,11 +62,21 @@ struct ParamTraits<mozilla::wr::ImageDescriptor> {
     if (!surfaceFormat) {
       return false;
     }
-    if (aResult->stride != 0) {
-      int bpp = mozilla::gfx::BytesPerPixel(*surfaceFormat);
-      if (bpp <= 0 || aResult->stride / bpp < aResult->width) {
-        return false;
-      }
+    int32_t bpp = mozilla::gfx::BytesPerPixel(*surfaceFormat);
+    mozilla::CheckedInt<int32_t> rowBytes =
+        mozilla::CheckedInt<int32_t>(aResult->width) * bpp;
+    if (bpp <= 0 || !rowBytes.isValid()) {
+      return false;
+    }
+    if (aResult->stride != 0 && aResult->stride < rowBytes.value()) {
+      return false;
+    }
+    mozilla::CheckedInt<int32_t> totalBytes =
+        mozilla::CheckedInt<int32_t>(aResult->stride ? aResult->stride
+                                                     : rowBytes.value()) *
+        aResult->height;
+    if (!totalBytes.isValid()) {
+      return false;
     }
     return true;
   }
