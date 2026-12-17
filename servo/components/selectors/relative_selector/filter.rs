@@ -27,13 +27,30 @@ enum TraversalKind {
     Descendants,
 }
 
-fn add_to_filter<E: Element>(element: E, filter: &mut BloomFilter, kind: TraversalKind) -> bool {
-    let mut child = element.first_element_child();
+#[derive(Clone, Copy, Eq, PartialEq)]
+enum ChildrenKind {
+    ThisTree,
+    ShadowTree,
+}
+
+fn add_to_filter<E: Element>(
+    element: E,
+    filter: &mut BloomFilter,
+    traversal_kind: TraversalKind,
+    children_kind: ChildrenKind,
+) -> bool {
+    let mut child = if children_kind == ChildrenKind::ThisTree {
+        element.first_element_child()
+    } else {
+        element.first_element_child_in_shadow_tree()
+    };
     while let Some(e) = child {
         if !e.add_element_unique_hashes(filter) {
             return false;
         }
-        if kind == TraversalKind::Descendants && !add_to_filter(e, filter, kind) {
+        if traversal_kind == TraversalKind::Descendants
+            && !add_to_filter(e, filter, traversal_kind, ChildrenKind::ThisTree)
+        {
             return false;
         }
         child = e.next_sibling_element();
@@ -95,7 +112,13 @@ impl RelativeSelectorFilterMap {
                 }
                 let mut filter = BloomFilter::new();
                 // Go through all children/descendants of this element and add their hashes.
-                if add_to_filter(element, &mut filter, kind) {
+                // We could have relative selectors that try to match down the shadow tree (i.e. with
+                // `:host:has()`) as well as this tree. The filter gets diluted here, but hopefully
+                // rare enough?
+                let this_tree = add_to_filter(element, &mut filter, kind, ChildrenKind::ThisTree);
+                let shadow_tree =
+                    add_to_filter(element, &mut filter, kind, ChildrenKind::ShadowTree);
+                if this_tree || shadow_tree {
                     *entry = Entry::HasFilter(Box::new(filter));
                 }
             })
