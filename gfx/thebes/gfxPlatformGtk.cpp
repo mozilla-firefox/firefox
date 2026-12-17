@@ -170,6 +170,41 @@ void gfxPlatformGtk::InitDmabufConfig() {
       status == nsIGfxInfo::FEATURE_STATUS_OK) {
     gfxVars::SetUseDMABufYUVDirectComposition(true);
   }
+
+  FeatureState& featureExport =
+      gfxConfig::GetFeature(Feature::DMABUF_SURFACE_EXPORT);
+  featureExport.EnableByDefault();
+  if (NS_FAILED(gfxInfo->GetFeatureStatus(
+          nsIGfxInfo::FEATURE_DMABUF_SURFACE_EXPORT, failureId, &status)) ||
+      status != nsIGfxInfo::FEATURE_STATUS_OK) {
+#ifdef NIGHTLY_BUILD
+    if (StaticPrefs::widget_dmabuf_export_force_enabled_AtStartup()) {
+      featureExport.UserForceEnable("Force-enabled by pref");
+    } else
+#endif
+    {
+      featureExport.Disable(FeatureStatus::Blocked, "Blocklisted by gfxInfo",
+                            failureId);
+    }
+  }
+  CheckDmabuf(featureExport);
+  gfxVars::SetUseDMABufSurfaceExport(featureExport.IsEnabled());
+
+  FeatureState& featureDmabufWebGL =
+      gfxConfig::GetFeature(Feature::DMABUF_WEBGL);
+  featureDmabufWebGL.EnableByDefault();
+  if (!StaticPrefs::widget_dmabuf_webgl_enabled_AtStartup()) {
+    featureDmabufWebGL.UserDisable("Disabled by pref",
+                                   "FEATURE_FAILURE_DISABLED_BY_PREF"_ns);
+  }
+  if (NS_FAILED(gfxInfo->GetFeatureStatus(nsIGfxInfo::FEATURE_DMABUF_WEBGL,
+                                          failureId, &status)) ||
+      status != nsIGfxInfo::FEATURE_STATUS_OK) {
+    featureDmabufWebGL.Disable(FeatureStatus::Blocked, "Blocklisted by gfxInfo",
+                               failureId);
+  }
+  CheckDmabuf(featureDmabufWebGL);
+  gfxVars::SetUseDMABufWebGL(featureDmabufWebGL.IsEnabled());
 }
 
 bool gfxPlatformGtk::CheckDmabuf(FeatureState& aFeature) {
