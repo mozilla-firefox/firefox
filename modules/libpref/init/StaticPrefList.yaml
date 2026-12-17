@@ -13259,6 +13259,13 @@
   mirror: always
 #endif
 
+# Put the system FFmpeg before the bundled ffvpx, in any case: for example
+# for decoders that ffvpx lacks, such as the V4L2 m2m ones.
+- name: media.prefer-ffmpeg
+  type: RelaxedAtomicBool
+  value: false
+  mirror: always
+
 # The codecs in the vendored ffmpeg copy are usually prefered to the other
 # codecs. This allows changing this policy for testing purposes.
 - name: media.prefer-non-ffvpx
