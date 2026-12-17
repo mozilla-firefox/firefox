@@ -2302,6 +2302,10 @@ function readServiceLogFile() {
  * @param   aCallbackPath (optional)
  *          When specified the callback path to use for invalid argument tests
  *          otherwise the normal path will be used.
+ * @param   aWaitPid (optional)
+ *          When specified the wait-pid argument to use for invalid argument
+ *          tests (e.g. "-1" to stage the update) otherwise the normal value
+ *          will be used.
  */
 function runUpdate(
   aExpectedStatus,
@@ -2311,13 +2315,15 @@ function runUpdate(
   aPatchDirPath,
   aInstallDirPath,
   aApplyToDirPath,
-  aCallbackPath
+  aCallbackPath,
+  aWaitPid
 ) {
   let isInvalidArgTest =
     !!aPatchDirPath ||
     !!aInstallDirPath ||
     !!aApplyToDirPath ||
-    !!aCallbackPath;
+    !!aCallbackPath ||
+    aWaitPid !== undefined;
 
   let svcOriginalLog;
   if (gIsServiceTest) {
@@ -2365,7 +2371,7 @@ function runUpdate(
     installDirPath,
     aSwitchApp ? stageDirPath : applyToDirPath,
     "first",
-    aSwitchApp ? pid + "/replace" : pid,
+    aWaitPid ?? (aSwitchApp ? pid + "/replace" : pid),
   ];
 
   let launchBin = gIsServiceTest && isInvalidArgTest ? callbackApp : gUpdateBin;

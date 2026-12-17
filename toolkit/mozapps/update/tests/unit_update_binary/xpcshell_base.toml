@@ -35,11 +35,25 @@ reason = "Windows only test"
 
 ["invalidArgPatchDirPathTraversalFailure.js"]
 
+["invalidArgStageDirIsInstallDirFailure_win.js"]
+run-if = [
+  "os == 'win'",
+]
+reason = "Windows only test"
+
 ["invalidArgStageDirNotInInstallDirFailure_win.js"]
 run-if = [
   "os == 'win'",
 ]
 reason = "Windows only test"
+
+["invalidArgStageDirNotUpdatedDirFailure_win.js"]
+run-if = [
+  "os == 'win'",
+]
+reason = "Windows only test"
+
+["invalidArgWaitPidFailure.js"]
 
 ["invalidArgWorkingDirPathLocalUNCFailure_win.js"]
 run-if = [

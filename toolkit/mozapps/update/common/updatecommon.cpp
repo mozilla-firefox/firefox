@@ -497,6 +497,40 @@ bool IsProgramFilesPath(NS_tchar* fullPath) {
 }
 #endif
 
+bool ParseWaitPidArg(const NS_tchar* aArg, WaitPidType* aType, int64_t* aPid) {
+  *aType = WaitPidType::Wait;
+  *aPid = 0;
+
+  if (NS_tstrcmp(aArg, NS_T("-1")) == 0) {
+    *aType = WaitPidType::Stage;
+    *aPid = -1;
+    return true;
+  }
+
+  const NS_tchar* cur = aArg;
+  if (*cur < NS_T('0') || *cur > NS_T('9')) {
+    return false;
+  }
+  int64_t pid = 0;
+  for (; *cur >= NS_T('0') && *cur <= NS_T('9'); ++cur) {
+    pid = pid * 10 + (*cur - NS_T('0'));
+    if (pid > INT32_MAX) {
+      return false;
+    }
+  }
+
+  if (*cur == NS_T('\0')) {
+    *aPid = pid;
+    return true;
+  }
+  if (NS_tstrcmp(cur, NS_T("/replace")) == 0) {
+    *aType = WaitPidType::Replace;
+    *aPid = pid;
+    return true;
+  }
+  return false;
+}
+
 /**
  * Performs checks of a full path for validity for this application.
  *

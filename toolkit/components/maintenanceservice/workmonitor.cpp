@@ -46,13 +46,13 @@ BOOL DoesFallbackKeyExist();
  * The updater is always the same version as the application, so there is no
  * need for it to keep track of argument versioning. But the Maintenance
  * Service may be called upon to update old versions of the application that are
- * also installed. So it has to be able to handle any past argument format
- * version.
+ * also installed. So it has to be able to handle past argument format versions.
  */
 enum UpdaterArgVersion {
   // The version 1 format looks like
   // updater patch-dir apply-to-dir wait-pid [callback-working-dir callback-path
   // args...]
+  // It is no longer supported and is only identified to reject it.
   Version1,
   // The version 2 format looks like
   // updater patch-dir install-dir apply-to-dir [wait-pid [callback-working-dir
@@ -280,8 +280,10 @@ static BOOL IsStatusApplying(LPCWSTR patchDirPath, BOOL& isApplying) {
  * @return boolean True if we're staging an update
  */
 static bool IsUpdateBeingStaged(const UpdaterArgs& args) {
-  // PID will be set to -1 if we're supposed to stage an update.
-  return args.waitPid && wcscmp(args.waitPid.value(), L"-1") == 0;
+  WaitPidType type;
+  int64_t pid;
+  return args.waitPid && ParseWaitPidArg(args.waitPid.value(), &type, &pid) &&
+         type == WaitPidType::Stage;
 }
 
 /**
@@ -291,7 +293,10 @@ static bool IsUpdateBeingStaged(const UpdaterArgs& args) {
  * @return boolean True if this is a replace request
  */
 static bool IsUpdateAReplaceRequest(const UpdaterArgs& args) {
-  return args.waitPid && wcsstr(args.waitPid.value(), L"/replace");
+  WaitPidType type;
+  int64_t pid;
+  return args.waitPid && ParseWaitPidArg(args.waitPid.value(), &type, &pid) &&
+         type == WaitPidType::Replace;
 }
 
 /**
@@ -302,33 +307,15 @@ static bool IsUpdateAReplaceRequest(const UpdaterArgs& args) {
  */
 static BOOL GetInstallationDir(const UpdaterArgs& args,
                                WCHAR aResultDir[MAX_PATH + 1]) {
-  if (args.installDirPath) {
-    wcsncpy(aResultDir, args.installDirPath.value(), MAX_PATH);
-  } else if (args.applyToDirPath) {
-    if (args.version != UpdaterArgVersion::Version1) {
-      // In version 1, we infer the install directory from the "apply to"
-      // directory (i.e. using it directly or converting "dir\Firefox\updated"
-      // to "dir\Firefox"). But this is only an appropriate conversion to make
-      // in version 1, when (a) the arguments were guaranteed to have
-      // a format that would work like this, and (b) it was valid to not specify
-      // the install directory as an argument.
-      return FALSE;
-    }
-    wcsncpy(aResultDir, args.applyToDirPath.value(), MAX_PATH);
-  } else {
+  if (!args.installDirPath) {
     return FALSE;
   }
+  wcsncpy(aResultDir, args.installDirPath.value(), MAX_PATH);
 
   WCHAR* backSlash = wcsrchr(aResultDir, L'\\');
   // Make sure that the path does not include trailing backslashes
   if (backSlash && (backSlash[1] == L'\0')) {
     *backSlash = L'\0';
-  }
-
-  // Handle the version 1 "dir\Firefox\updated" to "dir\Firefox" conversion.
-  if (!args.installDirPath &&
-      (IsUpdateBeingStaged(args) || IsUpdateAReplaceRequest(args))) {
-    return PathRemoveFileSpecW(aResultDir);
   }
   return TRUE;
 }
@@ -437,6 +424,27 @@ BOOL StartUpdateProcess(const UpdaterArgs& args, LPCWSTR installDir,
   putenv(const_cast<char*>("MOZ_USING_SERVICE="));
 
   return updateWasSuccessful;
+}
+
+/**
+ * Checks that the updater reads its arguments in the format they were parsed
+ * in. The updater ignores the argument version and reads the version 3
+ * positions from Firefox 138, ESR 128.10 and ESR 115.23 on. Older updaters read
+ * the version 2 positions.
+ *
+ * @param  args    The updater arguments.
+ * @param  updater Path to the updater that will run.
+ * @return true if the argument format matches the updater.
+ */
+static bool DoesArgVersionMatchUpdater(const UpdaterArgs& args,
+                                       LPWSTR updater) {
+  DWORD major, minor, patch, build;
+  if (!GetVersionNumberFromPath(updater, major, minor, patch, build)) {
+    return false;
+  }
+  bool readsVersion3 = major >= 138 || (major == 128 && minor >= 10) ||
+                       (major == 115 && minor >= 23);
+  return readsVersion3 == (args.version == UpdaterArgVersion::Version3);
 }
 
 /**
@@ -795,99 +803,102 @@ BOOL ExecuteServiceCommand(int argc, LPWSTR* argv) {
       return FALSE;
     }
 
+    // This check is also performed in updater.cpp and is performed here
+    // as well since the maintenance service can be called directly.
+    WaitPidType waitPidType;
+    int64_t waitPid;
+    if (args.waitPid &&
+        !ParseWaitPidArg(args.waitPid.value(), &waitPidType, &waitPid)) {
+      LOG_WARN(("The wait-pid argument is not valid."));
+      if (!WriteStatusFailure(args.patchDirPath,
+                              SERVICE_INVALID_WAIT_PID_ERROR)) {
+        LOG_WARN(("Could not write update.status for previous failure."));
+      }
+      return FALSE;
+    }
+
     if (args.version == UpdaterArgVersion::Version1) {
-      // This check is also performed in updater.cpp and is performed here
-      // as well since the maintenance service can be called directly.
-      if (!args.applyToDirPath || !IsValidFullPath(args.applyToDirPath.value())
-      // This build flag is used as a handy proxy to tell when we're a build
-      // made for local testing, because there isn't much other reason to set
-      // it.
+      LOG_WARN(("The version 1 argument format is no longer supported."));
+      if (!WriteStatusFailure(args.patchDirPath,
+                              SERVICE_INVALID_ARG_VERSION_ERROR)) {
+        LOG_WARN(("Could not write update.status for previous failure."));
+      }
+      return FALSE;
+    }
+
+    // This check is also performed in updater.cpp and is performed here
+    // as well since the maintenance service can be called directly.
+    if (!args.installDirPath || !IsValidFullPath(args.installDirPath.value())
+    // This build flag is used as a handy proxy to tell when we're a build
+    // made for local testing, because there isn't much other reason to set
+    // it.
 #ifndef DISABLE_UPDATER_AUTHENTICODE_CHECK
-          || !IsProgramFilesPath(args.applyToDirPath.value())
+        || !IsProgramFilesPath(args.installDirPath.value())
 #endif
-      ) {
+    ) {
+      LOG_WARN(
+          ("The install directory path is not valid for this application."));
+      if (!WriteStatusFailure(args.patchDirPath,
+                              SERVICE_INVALID_INSTALL_DIR_PATH_ERROR)) {
+        LOG_WARN(("Could not write update.status for previous failure."));
+      }
+      return FALSE;
+    }
+
+    // This check is also performed in updater.cpp and is performed here
+    // as well since the maintenance service can be called directly.
+    if (!args.applyToDirPath || !IsValidFullPath(args.applyToDirPath.value())) {
+      LOG_WARN(
+          ("The working directory path is not valid for this application."));
+      if (!WriteStatusFailure(args.patchDirPath,
+                              SERVICE_INVALID_WORKING_DIR_PATH_ERROR)) {
+        LOG_WARN(("Could not write update.status for previous failure."));
+      }
+      return FALSE;
+    }
+
+    // These checks are also performed in updater.cpp and is performed here
+    // as well since the maintenance service can be called directly.
+    if (!IsUpdateBeingStaged(args) && !IsUpdateAReplaceRequest(args)) {
+      if (_wcsnicmp(args.applyToDirPath.value(), args.installDirPath.value(),
+                    MAX_PATH) != 0) {
         LOG_WARN(
-            ("The apply-to directory path is not valid for this application."));
+            ("Installation directory and working directory must be the "
+             "same for non-staged updates. Exiting."));
         if (!WriteStatusFailure(args.patchDirPath,
-                                SERVICE_INVALID_INSTALL_DIR_PATH_ERROR)) {
+                                SERVICE_INVALID_APPLYTO_DIR_ERROR)) {
           LOG_WARN(("Could not write update.status for previous failure."));
         }
         return FALSE;
       }
     } else {
-      // This check is also performed in updater.cpp and is performed here
-      // as well since the maintenance service can be called directly.
-      if (!args.installDirPath || !IsValidFullPath(args.installDirPath.value())
-      // This build flag is used as a handy proxy to tell when we're a build
-      // made for local testing, because there isn't much other reason to set
-      // it.
-#ifndef DISABLE_UPDATER_AUTHENTICODE_CHECK
-          || !IsProgramFilesPath(args.installDirPath.value())
-#endif
-      ) {
+      NS_tchar workingDirParent[MAX_PATH];
+      NS_tsnprintf(workingDirParent,
+                   sizeof(workingDirParent) / sizeof(workingDirParent[0]),
+                   NS_T("%s"), args.applyToDirPath.value().get());
+      if (!PathRemoveFileSpecW(workingDirParent)) {
         LOG_WARN(
-            ("The install directory path is not valid for this application."));
-        if (!WriteStatusFailure(args.patchDirPath,
-                                SERVICE_INVALID_INSTALL_DIR_PATH_ERROR)) {
+            ("Couldn't remove file spec when attempting to verify the "
+             "working directory path. (%lu)",
+             GetLastError()));
+        if (!WriteStatusFailure(args.patchDirPath, REMOVE_FILE_SPEC_ERROR)) {
           LOG_WARN(("Could not write update.status for previous failure."));
         }
         return FALSE;
       }
 
-      // This check is also performed in updater.cpp and is performed here
-      // as well since the maintenance service can be called directly.
-      if (!args.applyToDirPath ||
-          !IsValidFullPath(args.applyToDirPath.value())) {
+      if (_wcsnicmp(workingDirParent, args.installDirPath.value(), MAX_PATH) !=
+              0 ||
+          _wcsicmp(PathFindFileNameW(args.applyToDirPath.value()),
+                   L"updated") != 0) {
         LOG_WARN(
-            ("The working directory path is not valid for this application."));
+            ("The apply-to directory must be the updated directory in the "
+             "installation directory for staged updates! Exiting."));
         if (!WriteStatusFailure(args.patchDirPath,
-                                SERVICE_INVALID_WORKING_DIR_PATH_ERROR)) {
+                                SERVICE_INVALID_APPLYTO_DIR_STAGED_ERROR)) {
           LOG_WARN(("Could not write update.status for previous failure."));
         }
         return FALSE;
-      }
-
-      // These checks are also performed in updater.cpp and is performed here
-      // as well since the maintenance service can be called directly.
-      if (_wcsnicmp(args.applyToDirPath.value(), args.installDirPath.value(),
-                    MAX_PATH) != 0) {
-        if (!IsUpdateBeingStaged(args) && !IsUpdateAReplaceRequest(args)) {
-          LOG_WARN(
-              ("Installation directory and working directory must be the "
-               "same for non-staged updates. Exiting."));
-          if (!WriteStatusFailure(args.patchDirPath,
-                                  SERVICE_INVALID_APPLYTO_DIR_ERROR)) {
-            LOG_WARN(("Could not write update.status for previous failure."));
-          }
-          return FALSE;
-        }
-
-        NS_tchar workingDirParent[MAX_PATH];
-        NS_tsnprintf(workingDirParent,
-                     sizeof(workingDirParent) / sizeof(workingDirParent[0]),
-                     NS_T("%s"), args.applyToDirPath.value().get());
-        if (!PathRemoveFileSpecW(workingDirParent)) {
-          LOG_WARN(
-              ("Couldn't remove file spec when attempting to verify the "
-               "working directory path.  (%lu)",
-               GetLastError()));
-          if (!WriteStatusFailure(args.patchDirPath, REMOVE_FILE_SPEC_ERROR)) {
-            LOG_WARN(("Could not write update.status for previous failure."));
-          }
-          return FALSE;
-        }
-
-        if (_wcsnicmp(workingDirParent, args.installDirPath.value(),
-                      MAX_PATH) != 0) {
-          LOG_WARN(
-              ("The apply-to directory must be the same as or "
-               "the direct child of the installation directory! Exiting."));
-          if (!WriteStatusFailure(args.patchDirPath,
-                                  SERVICE_INVALID_APPLYTO_DIR_STAGED_ERROR)) {
-            LOG_WARN(("Could not write update.status for previous failure."));
-          }
-          return FALSE;
-        }
       }
     }
 
@@ -970,6 +981,18 @@ BOOL ExecuteServiceCommand(int argc, LPWSTR* argv) {
       // We obtained the path and copied it successfully, update the path to
       // use for the service update.
       args.updaterBin = WrapNotNull(secureUpdaterPath);
+
+      if (!DoesArgVersionMatchUpdater(args, secureUpdaterPath)) {
+        LOG_WARN(
+            ("The argument format does not match the updater version. "
+             "Exiting."));
+        if (!WriteStatusFailure(args.patchDirPath,
+                                SERVICE_INVALID_ARG_VERSION_ERROR)) {
+          LOG_WARN(("Could not write update.status for previous failure."));
+        }
+        DeleteSecureUpdater(secureUpdaterPath);
+        return FALSE;
+      }
 
       WCHAR installDirUpdaterINIPath[MAX_PATH + 1] = {L'\0'};
       WCHAR secureUpdaterINIPath[MAX_PATH + 1] = {L'\0'};
