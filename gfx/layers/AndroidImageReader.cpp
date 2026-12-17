@@ -6,6 +6,7 @@
 
 #include "AndroidImageReader.h"
 
+#include <android/api-level.h>
 #include <android/hardware_buffer.h>
 #include <android/native_window_jni.h>
 #include <media/NdkImage.h>
@@ -586,9 +587,14 @@ already_AddRefed<AImageReaderHandle> AImageReaderHandle::Create(
   // XXX set if video could be used for overlay.
   // usage |= AHARDWAREBUFFER_USAGE_COMPOSER_OVERLAY;
 
+  // AImageReader of Android 8.0 (API 26) rejects AIMAGE_FORMAT_PRIVATE.
+  const int32_t format = android_get_device_api_level() < 27
+                             ? AIMAGE_FORMAT_YUV_420_888
+                             : AIMAGE_FORMAT_PRIVATE;
+
   AImageReader* reader = nullptr;
-  media_status_t result = AImageReader_newWithUsage(
-      width, height, AIMAGE_FORMAT_PRIVATE, usage, aMaxImages, &reader);
+  media_status_t result = AImageReader_newWithUsage(width, height, format,
+                                                    usage, aMaxImages, &reader);
   if (result != AMEDIA_OK) {
     gfxCriticalNoteOnce << "AImageReader_newWithUsage failed"
                         << static_cast<int32_t>(result);
