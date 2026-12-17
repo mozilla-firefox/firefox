@@ -504,19 +504,38 @@ export class Tabbrowser {
   /** @type {TabbrowserTabsProgressListener[]} */
   #tabsProgressListeners = [];
 
+  /**
+   * Whether the selected tab is loading, as last reported to the window's
+   * progress listeners. A tab switch compares it with the target tab's `busy`
+   * attribute and sends the listeners a start or stop for the difference.
+   */
   _isBusy = false;
 
   #awaitingToggleCaretBrowsingPrompt = false;
 
   #destroyed = false;
 
+  /**
+   * Whether `previewTab` has selected a tab temporarily. `previewTab` describes
+   * what a tab switch skips in preview mode.
+   */
   #previewMode = false;
 
+  /**
+   * Whether `updateCurrentBrowser` is inside its call to the async tab
+   * switcher's `requestTab`. The switcher can show the target tab and adjust focus
+   * within that call, before the address bar has been updated for the target
+   * tab.
+   */
   #asyncTabSwitching = false;
 
   /** @type {Function} */
   #defaultDropLinkHandler;
 
+  /**
+   * The search text that the last open find bar had when its tab was switched
+   * away from. A newly created find bar starts with it.
+   */
   #lastFindValue = "";
 
   /** @type {MozTabbrowserTab[]} */
@@ -593,8 +612,18 @@ export class Tabbrowser {
   /** @type {WeakReferenceTo<MozTabbrowserTab>|null} */
   #lastMultiSelectedTabRef = null;
 
+  /**
+   * Whether `clearMultiSelectedTabs` does nothing. `removeTabs` and
+   * `#switchToNextMultiSelectedTab` hold it while they select tabs, since
+   * selecting a tab clears the multiselection otherwise.
+   */
   #clearMultiSelectionLocked = false;
 
+  /**
+   * Whether `lockClearMultiSelectionOnce` took the lock, so that the next
+   * `clearMultiSelectedTabs` call releases it. When false, the lock stays
+   * until its holder releases it.
+   */
   #clearMultiSelectionLockedOnce = false;
 
   #multiSelectChangeStarted = false;
@@ -605,6 +634,11 @@ export class Tabbrowser {
   /** @type {Set<MozTabbrowserTab>} */
   #multiSelectChangeRemovals = new Set();
 
+  /**
+   * Whether the selected tab changed during the open batch of multiselection
+   * changes, so that `#endMultiSelectChange` dispatches `TabMultiSelect` even
+   * if the multiselection didn't change.
+   */
   #multiSelectChangeSelected = false;
 
   /**
@@ -3257,8 +3291,17 @@ export class Tabbrowser {
     }
   }
 
+  /**
+   * Matches a base64 data URI. A tab label longer than 500 characters gets
+   * truncated when it is such a URI, since unescaping or displaying it whole
+   * can hang the browser.
+   */
   static #dataURLRegEx = /^data:[^,]+;base64,/i;
 
+  /**
+   * Matches the scheme and a leading `www.`, which a tab label made from a URL
+   * drops.
+   */
   static #shortenURLRegEx = /^[^:]+:\/\/(?:www\.)?/;
 
   // Regex to test if a string (potential tab label) consists of only non-

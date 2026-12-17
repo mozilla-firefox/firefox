@@ -20,7 +20,7 @@ Code holding a particular tab should use the same member on its
 
 ```{js:autoclass} Tabbrowser
 :members:
-:exclude-members: Tabbrowser, _adjustFocusAfterTabSwitch, _adjustFocusBeforeTabSwitch, _callProgressListeners, _endRemoveTab, _findTabToBlurTo, _getSwitcher, _getTabsToTheEndFrom, _getTabsToTheStartFrom, _tabAttrModified
+:exclude-members: Tabbrowser, _adjustFocusAfterTabSwitch, _adjustFocusBeforeTabSwitch, _callProgressListeners, _endRemoveTab, _findTabToBlurTo, _getSwitcher, _getTabsToTheEndFrom, _getTabsToTheStartFrom, _isBusy, _tabAttrModified
 ```
 
 ## TabProgressListener
