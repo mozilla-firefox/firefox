@@ -177,6 +177,27 @@ void moz_container_wayland_size_allocate(GtkWidget* widget,
   }
 }
 
+static void moz_container_wayland_tag_output(const WaylandSurfaceLock& aLock,
+                                             WaylandSurface* aSurface) {
+  auto* display = WaylandDisplayGet();
+  Maybe<gfx::WaylandOutputDescription> output =
+      display->GetOutputColorSpaceToTag();
+  if (!output) {
+    return;
+  }
+  auto* colorManager = display->GetColorManager();
+  auto* params = wp_color_manager_v1_create_parametric_creator(colorManager);
+  WaylandSurface::SetExplicitPrimaries(params, output->mPrimaries);
+  if (!WaylandSurface::SetTransferPower(params, output->mGamma)) {
+    wp_image_description_creator_params_v1_destroy(params);
+    return;
+  }
+  // SetColorManagementLocked() consumes params.
+  aSurface->SetColorManagementLocked(aLock, colorManager, params);
+  params = nullptr;
+  LOGWAYLAND("    requested output description for surface");
+}
+
 static bool moz_container_wayland_ensure_surface(MozContainer* container,
                                                  DesktopIntPoint* aPosition) {
   WaylandSurface* surface = MOZ_WL_SURFACE(container);
@@ -244,6 +265,8 @@ static bool moz_container_wayland_ensure_surface(MozContainer* container,
   surface->SetOpaqueRegionLocked(lock,
                                  window->GetOpaqueRegion().ToUnknownRegion());
   surface->DisableUserInputLocked(lock);
+
+  moz_container_wayland_tag_output(lock, surface);
 
   // Commit eplicitly now as moz_container_wayland_invalidate() initiated
   // widget repaint

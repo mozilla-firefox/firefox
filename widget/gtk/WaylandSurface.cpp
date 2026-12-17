@@ -8,11 +8,14 @@
 #include <fcntl.h>
 #include <wayland-egl.h>
 
+#include <cmath>
+
 #include "DMABufFormats.h"
 #include "ScreenHelperGTK.h"
 #include "WaylandBuffer.h"
 #include "mozilla/StaticPrefs_widget.h"
 #include "mozilla/ToString.h"
+#include "mozilla/gfx/DisplayPrimaries.h"
 #include "mozilla/gfx/Logging.h"
 #include "mozilla/gfx/gfxVars.h"
 #include "nsGtkUtils.h"
@@ -1518,6 +1521,9 @@ void WaylandSurface::ImageDescriptionReady(
   wp_color_management_surface_v1_set_image_description(
       waylandSurface->mColorSurface.get(),
       waylandSurface->mImageDescription.get(), 0);
+  // The description applies on the next commit, which a static surface may
+  // never make otherwise.
+  waylandSurface->mSurfaceNeedsCommit = true;
   waylandSurface->mImageDescription = nullptr;
   waylandSurface->mHDRSet = true;
   LOGS("[%p] WaylandSurface::ImageDescriptionReady()",
@@ -1740,6 +1746,31 @@ bool WaylandSurface::SetTransferFunction(
 
   wp_image_description_creator_params_v1_set_tf_named(aParams, requiredTF);
 
+  return true;
+}
+
+void WaylandSurface::SetExplicitPrimaries(
+    wp_image_description_creator_params_v1* aParams,
+    const gfx::DisplayPrimaries& aPrimaries) {
+  auto toProtocol = [](double aCoord) {
+    return int32_t(std::lround(aCoord * kWaylandChromaticityScale));
+  };
+  const qcms_CIE_xyYTRIPLE& rgb = aPrimaries.mRGB;
+  wp_image_description_creator_params_v1_set_primaries(
+      aParams, toProtocol(rgb.red.x), toProtocol(rgb.red.y),
+      toProtocol(rgb.green.x), toProtocol(rgb.green.y), toProtocol(rgb.blue.x),
+      toProtocol(rgb.blue.y), toProtocol(aPrimaries.mWhite.x),
+      toProtocol(aPrimaries.mWhite.y));
+}
+
+bool WaylandSurface::SetTransferPower(
+    wp_image_description_creator_params_v1* aParams, float aExponent) {
+  // set_tf_power raises a fatal protocol error outside [1, 10].
+  if (!std::isfinite(aExponent) || aExponent < 1.0f || aExponent > 10.0f) {
+    return false;
+  }
+  wp_image_description_creator_params_v1_set_tf_power(
+      aParams, uint32_t(std::lround(aExponent * kWaylandTFPowerScale)));
   return true;
 }
 
