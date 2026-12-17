@@ -491,8 +491,11 @@ var gSitePermissionsManager = {
       this._checkbox.disabled = !!setting.controllingExtensionInfo.id;
     }
 
+    // Resizing the dialog moves focus, so put it back where it was.
+    let focused = document.activeElement;
     await message.updateComplete;
     window.resizeDialog();
+    focused?.focus();
   },
 
   _getCapabilityL10nId(element, type, capability) {
