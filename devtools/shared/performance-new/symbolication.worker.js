@@ -227,7 +227,7 @@ onmessage = async e => {
     }
 
     // Instantiate the WASM module.
-    await wasm_bindgen(module);
+    await wasm_bindgen({ module_or_path: module });
 
     const helper = new FileAndPathHelper(libInfoMap, objdirs);
 

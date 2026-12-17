@@ -49,11 +49,11 @@ const global = globalThis;
 // The sha384 sum can be computed with the following command (tested on macOS):
 // shasum -b -a 384 profiler_get_symbols_wasm_bg.wasm | awk '{ print $1 }' | xxd -r -p | base64
 
-// Generated from https://github.com/mstange/profiler-get-symbols/commit/390b8c4be82c720dd3977ff205fb34bd7d0e00ba
+// Generated from https://github.com/mstange/profiler-get-symbols/commit/ec2cb17536c014ee226882c2cf464611f10c4907
 const WASM_MODULE_URL =
-  "https://storage.googleapis.com/firefox-profiler-get-symbols/390b8c4be82c720dd3977ff205fb34bd7d0e00ba.wasm";
+  "https://storage.googleapis.com/firefox-profiler-get-symbols/ec2cb17536c014ee226882c2cf464611f10c4907.wasm";
 const WASM_MODULE_INTEGRITY =
-  "sha384-P8j6U9jY+M4zSfJKXb1ECjsTPkzQ0hAvgb4zv3gHvlg+THRtVpOrDSywHJBhin00";
+  "sha384-ZM+EMY88o9csFbSuRXNiypNYCXvJbEXlloyMwfZfd7pLj7nwa6cIjaSVMxmPLOz7";
 
 const EXPIRY_TIME_IN_MS = 5 * 60 * 1000; // 5 minutes
 
