@@ -97,6 +97,8 @@ skip-if = [
   "true",
 ]
 
+["browser_devices_get_user_media_screen_picker.js"]
+
 ["browser_devices_get_user_media_screen_tab_close.js"]
 
 ["browser_devices_get_user_media_screen_tabs.js"]

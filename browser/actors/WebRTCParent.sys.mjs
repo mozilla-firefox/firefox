@@ -8,6 +8,7 @@ import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
 const lazy = {};
 
 ChromeUtils.defineESModuleGetters(lazy, {
+  NimbusFeatures: "resource://nimbus/ExperimentAPI.sys.mjs",
   PrivateBrowsingUtils: "resource://gre/modules/PrivateBrowsingUtils.sys.mjs",
   SitePermissions: "resource:///modules/SitePermissions.sys.mjs",
   webrtcUI: "resource:///modules/webrtcUI.sys.mjs",
@@ -19,6 +20,9 @@ XPCOMUtils.defineLazyServiceGetter(
   "@mozilla.org/ospermissionrequest;1",
   Ci.nsIOSPermissionRequest
 );
+
+// Open screen share pickers: a Map of callID to dialog for each browser.
+const gScreenSharePickers = new WeakMap();
 
 export class WebRTCParent extends JSWindowActorParent {
   didDestroy() {
@@ -555,6 +559,10 @@ function prompt(aActor, aBrowser, aRequest) {
       aActor.denyRequest(aRequest);
       return;
     }
+  }
+
+  if (maybeShowScreenSharePicker(aActor, aBrowser, aRequest)) {
+    return;
   }
 
   // promptBrowser drives UI placement only. Permissions, grace periods and
@@ -1403,6 +1411,60 @@ function prompt(aActor, aBrowser, aRequest) {
 }
 
 /**
+ * Opens the screen share picker as a tab dialog over aBrowser, if the request
+ * is for screen sharing and the screen sharing revamp is enabled.
+ *
+ * @param {WebRTCParent} aActor
+ * @param {Element} aBrowser
+ * @param {object} aRequest
+ * @returns {boolean} Whether the picker was opened.
+ */
+function maybeShowScreenSharePicker(aActor, aBrowser, aRequest) {
+  if (
+    !aRequest.sharingScreen ||
+    !lazy.NimbusFeatures.screenSharing.getVariable("enabled")
+  ) {
+    return false;
+  }
+
+  let tabbrowser = aBrowser.documentGlobal?.gBrowser;
+  if (!tabbrowser?.getTabForBrowser(aBrowser)) {
+    return false;
+  }
+
+  let args = {
+    host: lazy.webrtcUI.getHostOrExtensionName(null, aRequest.origin),
+  };
+  let { closedPromise, dialog } = tabbrowser
+    .getTabDialogBox(aBrowser)
+    .open(
+      "chrome://browser/content/webrtc/tab-share-dialog.html",
+      { features: "resizable=no" },
+      args
+    );
+  if (!dialog) {
+    return false;
+  }
+
+  lazy.NimbusFeatures.screenSharing.recordExposureEvent({ once: true });
+
+  let pickers = gScreenSharePickers.get(aBrowser);
+  if (!pickers) {
+    pickers = new Map();
+    gScreenSharePickers.set(aBrowser, pickers);
+  }
+  pickers.set(aRequest.callID, dialog);
+  closedPromise.then(() => {
+    pickers.delete(aRequest.callID);
+    if (!aActor.manager || aActor.manager.isClosed) {
+      return;
+    }
+    aActor.denyRequest(aRequest);
+  });
+  return true;
+}
+
+/**
  * @param {"Screen" | "Camera" | null} reqVideoInput
  * @param {"AudioCapture" | "Microphone" | null} reqAudioInput
  * @param {boolean} reqAudioOutput
@@ -1553,6 +1615,11 @@ function allowedOrActiveCameraOrMicrophone(browser) {
 }
 
 function removePrompt(aBrowser, aCallId) {
+  let picker = gScreenSharePickers.get(aBrowser)?.get(aCallId);
+  if (picker) {
+    picker.close();
+    return;
+  }
   // The prompt lives in exactly one window: either aBrowser's, or that of a
   // document PiP window opened by aBrowser. See getPromptBrowser().
   if (!removePromptFrom(aBrowser, aCallId)) {
