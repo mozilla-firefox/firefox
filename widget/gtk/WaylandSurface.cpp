@@ -1496,8 +1496,12 @@ void WaylandSurface::SetParentLocked(const WaylandSurfaceLock& aProofOfLock,
 void WaylandSurface::ImageDescriptionFailed(
     void* aData, struct wp_image_description_v1* aImageDescription,
     uint32_t aCause, const char* aMsg) {
-  RefPtr waylandSurface = dont_AddRef(static_cast<WaylandSurface*>(aData));
+  RefPtr waylandSurface = static_cast<WaylandSurface*>(aData);
   WaylandSurfaceLock lock(waylandSurface);
+  if (!waylandSurface->mColorSurface || !waylandSurface->mImageDescription) {
+    return;
+  }
+  waylandSurface->mImageDescription = nullptr;
   waylandSurface->mHDRSet = false;
   LOGS("[%p] WaylandSurface::ImageDescriptionFailed()",
        waylandSurface->mLoggingWidget);
@@ -1506,11 +1510,15 @@ void WaylandSurface::ImageDescriptionFailed(
 void WaylandSurface::ImageDescriptionReady(
     void* aData, struct wp_image_description_v1* aImageDescription,
     uint32_t aIdentity) {
-  RefPtr waylandSurface = dont_AddRef(static_cast<WaylandSurface*>(aData));
+  RefPtr waylandSurface = static_cast<WaylandSurface*>(aData);
   WaylandSurfaceLock lock(waylandSurface);
+  if (!waylandSurface->mColorSurface || !waylandSurface->mImageDescription) {
+    return;
+  }
   wp_color_management_surface_v1_set_image_description(
       waylandSurface->mColorSurface.get(),
       waylandSurface->mImageDescription.get(), 0);
+  waylandSurface->mImageDescription = nullptr;
   waylandSurface->mHDRSet = true;
   LOGS("[%p] WaylandSurface::ImageDescriptionReady()",
        waylandSurface->mLoggingWidget);
@@ -1569,8 +1577,9 @@ void WaylandSurface::SetColorManagementLocked(
   mImageDescription = WUniquePtr<wp_image_description_v1>(
       wp_image_description_creator_params_v1_create(aParams));
 
-  // AddRef this to keep it live until callback
-  AddRef();
+  // No reference: the surface owns mImageDescription, whose pending events are
+  // dropped when it is destroyed, and UnmapLocked() keeps the surface alive
+  // until the compositor has caught up.
   wp_image_description_v1_add_listener(mImageDescription.get(),
                                        &image_description_listener, this);
 }
