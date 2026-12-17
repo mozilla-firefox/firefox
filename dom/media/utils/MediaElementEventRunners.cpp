@@ -125,9 +125,9 @@ NS_IMETHODIMP nsAsyncEventRunner::Run() {
 nsResolveOrRejectPendingPlayPromisesRunner::
     nsResolveOrRejectPendingPlayPromisesRunner(
         HTMLMediaElement* aElement, nsTArray<RefPtr<PlayPromise>>&& aPromises,
-        nsresult aError)
-    : nsMediaEventRunner("nsResolveOrRejectPendingPlayPromisesRunner",
-                         aElement),
+        nsresult aError, const nsAString& aEventName)
+    : nsMediaEventRunner("nsResolveOrRejectPendingPlayPromisesRunner", aElement,
+                         aEventName),
       mPromises(std::move(aPromises)),
       mError(aError) {
   mElement->mPendingPlayPromisesRunners.AppendElement(this);
@@ -152,7 +152,7 @@ NS_IMETHODIMP nsResolveOrRejectPendingPlayPromisesRunner::Run() {
 
 NS_IMETHODIMP nsNotifyAboutPlayingRunner::Run() {
   if (!IsCancelled()) {
-    FireEvent(u"playing"_ns);
+    FireEvent(mEventName);
   }
   return nsResolveOrRejectPendingPlayPromisesRunner::Run();
 }
