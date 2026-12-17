@@ -96,6 +96,17 @@ const valueTests = [
     expected: ["hey!", 3.5, 0, 7, 0],
   },
   {
+    desc: "Value should change to numeric value when @aria-valuetext is removed",
+    id: "slider",
+    attrs: [
+      {
+        attr: "aria-valuetext",
+      },
+    ],
+    waitFor: EVENT_TEXT_VALUE_CHANGE,
+    expected: ["3.5", 3.5, 0, 7, 0],
+  },
+  {
     desc: "Initially value is not set for combobox",
     id: "combobox",
     expected: "",
