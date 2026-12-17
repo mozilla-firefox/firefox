@@ -9090,6 +9090,15 @@
   value: false
   mirror: once
 
+# Compile the WebRender shaders that the first frames usually use and draw once
+# with them ahead of time, so that the first frames that need them do not have
+# to.
+- name: gfx.webrender.shader-warmup
+  type: bool
+  value: true
+  mirror: once
+  rust: true
+
 # Use WebRender for path rendering, for example to render clip-path: path()
 # and shape() with WebRender path clips instead of mask images.
 # Only applies to hardware WebRender, see gfx.webrender.paths.swgl.

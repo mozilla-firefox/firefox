@@ -121,6 +121,7 @@ mod layer_tree;
 mod shade;
 mod vertex;
 mod upload;
+mod warmup;
 pub(crate) mod init;
 
 use composite::LayerCompositorFrameState;
@@ -851,6 +852,11 @@ pub struct Renderer {
     /// If true, stream instance data into large buffers shared by multiple
     /// draws, rather than allocating a new instance buffer for each draw.
     use_shared_instance_buffer: bool,
+
+    /// Shader configurations left to warm up.
+    shader_warmup_jobs: VecDeque<shade::ShaderWarmupJob>,
+    /// Created by the first warmup draw.
+    shader_warmup_resources: Option<warmup::ShaderWarmupResources>,
 
     /// Count consecutive oom frames to detectif we are stuck unable to render
     /// in a loop.
@@ -4080,6 +4086,62 @@ impl Renderer {
         pixels
     }
 
+    /// Whether there are shaders left that the embedder can warm up with
+    /// `run_shader_warmup_step`.
+    pub fn has_pending_shader_warmup(&self) -> bool {
+        !self.shader_warmup_jobs.is_empty()
+    }
+
+    /// Drops the shader configurations left to warm up. Does not need the
+    /// context to be current: the warmup resources are released by `deinit`.
+    pub fn cancel_shader_warmup(&mut self) {
+        self.shader_warmup_jobs.clear();
+    }
+
+    /// Runs one shader warmup step: compiles one shader configuration and draws
+    /// with it once. Must be called between frames, with the context current.
+    pub fn run_shader_warmup_step(&mut self) {
+        let mut shaders = self.shaders.borrow_mut();
+        let Some(job) = self.shader_warmup_jobs.pop_front() else {
+            return;
+        };
+
+        self.device.begin_warmup();
+
+        if self.shader_warmup_resources.is_none() {
+            self.shader_warmup_resources = Some(warmup::ShaderWarmupResources::new(&mut self.device));
+        }
+
+        let result = warmup::run_job(
+            &job,
+            &mut self.device,
+            &mut shaders,
+            &mut self.vaos,
+            self.shader_warmup_resources.as_ref().unwrap(),
+            warmup::InstancingMode {
+                enable_instancing: self.enable_instancing,
+                use_shared_instance_buffer: self.use_shared_instance_buffer,
+            },
+        );
+
+        self.device.end_warmup();
+
+        if let Err(err) = result {
+            // A shader that fails to build here fails the same way when a frame
+            // uses it, and reports the error then. The others likely fail too.
+            error!("Failed to warm up a shader: {:?}", err);
+            self.shader_warmup_jobs.clear();
+        }
+
+        if self.shader_warmup_jobs.is_empty() {
+            if let Some(resources) = self.shader_warmup_resources.take() {
+                self.device.begin_warmup();
+                resources.deinit(&mut self.device);
+                self.device.end_warmup();
+            }
+        }
+    }
+
     // De-initialize the Renderer safely, assuming the GL is still alive and active.
     pub fn deinit(mut self) {
         //Note: this is a fake frame, only needed because texture deletion is require to happen inside a frame
@@ -4120,6 +4182,9 @@ impl Renderer {
         self.texture_resolver.deinit(&mut self.device);
         self.vaos.deinit(&mut self.device);
         self.debug.deinit(&mut self.device);
+        if let Some(resources) = self.shader_warmup_resources.take() {
+            resources.deinit(&mut self.device);
+        }
 
         if let Ok(shaders) = Rc::try_unwrap(self.shaders) {
             shaders.into_inner().deinit(&mut self.device);

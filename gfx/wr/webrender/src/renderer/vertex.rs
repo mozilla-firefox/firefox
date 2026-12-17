@@ -570,8 +570,17 @@ impl SharedInstanceBuffer {
     /// instance stride. The caller must ensure the data fits within
     /// `SHARED_INSTANCE_BUFFER_SIZE`.
     pub fn push_instances<V>(&mut self, device: &mut Device, instances: &[V]) -> usize {
-        let stride = mem::size_of::<V>();
-        let needed = instances.len() * stride;
+        self.push_aligned(device, instances, mem::size_of::<V>())
+    }
+
+    /// Like `push_instances`, for instances given as raw bytes, each `stride`
+    /// bytes long.
+    pub fn push_instance_bytes(&mut self, device: &mut Device, bytes: &[u8], stride: usize) -> usize {
+        self.push_aligned(device, bytes, stride)
+    }
+
+    fn push_aligned<T>(&mut self, device: &mut Device, data: &[T], stride: usize) -> usize {
+        let needed = mem::size_of_val(data);
         assert!(needed <= SHARED_INSTANCE_BUFFER_SIZE);
 
         // The buffer may previously have been used for a different vertex array
@@ -584,7 +593,7 @@ impl SharedInstanceBuffer {
             offset = 0;
         }
 
-        device.write_buffer_unsynchronized(&self.buffer, offset, instances);
+        device.write_buffer_unsynchronized(&self.buffer, offset, data);
         self.used = offset + needed;
 
         offset

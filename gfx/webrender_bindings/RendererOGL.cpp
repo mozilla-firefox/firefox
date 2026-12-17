@@ -414,6 +414,24 @@ bool RendererOGL::Resume() {
 
 bool RendererOGL::IsPaused() { return mCompositor->IsPaused(); }
 
+bool RendererOGL::HasPendingShaderWarmup() {
+  return wr_renderer_has_pending_shader_warmup(mRenderer);
+}
+
+void RendererOGL::RunShaderWarmupStep() {
+  if (IsPaused()) {
+    return;
+  }
+  if (!mCompositor->MakeCurrent()) {
+    // The warmup cannot make progress without a current context. Dropping the
+    // remaining jobs keeps the render thread from retrying it in a loop.
+    printf_stderr("Unable to make context current, cancelling shader warmup\n");
+    wr_renderer_cancel_shader_warmup(mRenderer);
+    return;
+  }
+  wr_renderer_run_shader_warmup_step(mRenderer);
+}
+
 layers::SyncObjectHost* RendererOGL::GetSyncObject() const {
   return mCompositor->GetSyncObject();
 }

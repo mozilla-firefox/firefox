@@ -97,6 +97,8 @@ pub struct LazilyCompiledShader {
     kind: ShaderKind,
     cached_projection: Transform3D<f32>,
     features: Vec<&'static str>,
+    /// Whether a real frame has drawn with the program.
+    used_by_frame: bool,
 }
 
 impl LazilyCompiledShader {
@@ -128,12 +130,12 @@ impl LazilyCompiledShader {
             // an actual projection passed here would accidentally match.
             cached_projection: Transform3D::identity(),
             features,
+            used_by_frame: false,
         };
 
         Ok(shader)
     }
 
-    #[cfg(feature = "debugger")]
     pub fn name(&self) -> &'static str {
         self.name
     }
@@ -187,17 +189,19 @@ impl LazilyCompiledShader {
         self.cached_projection = Transform3D::identity();
     }
 
-    fn vertex_descriptor(&self) -> &'static VertexDescriptor {
-        let vertex_format = match self.kind {
+    pub(crate) fn vertex_array_kind(&self) -> VertexArrayKind {
+        match self.kind {
             ShaderKind::Primitive |
             ShaderKind::Text => VertexArrayKind::Primitive,
             ShaderKind::Cache(format) => format,
             ShaderKind::Composite => VertexArrayKind::Composite,
             ShaderKind::Clear => VertexArrayKind::Clear,
             ShaderKind::Copy => VertexArrayKind::Copy,
-        };
+        }
+    }
 
-        match vertex_format {
+    fn vertex_descriptor(&self) -> &'static VertexDescriptor {
+        match self.vertex_array_kind() {
             VertexArrayKind::Primitive => &desc::PRIM_INSTANCES,
             VertexArrayKind::LineDecoration => &desc::LINE,
             VertexArrayKind::Blur => &desc::BLUR,
@@ -257,6 +261,7 @@ impl LazilyCompiledShader {
             history.set_shader(self.name);
         }
         let update_projection = self.cached_projection != *projection;
+        let first_use = !self.used_by_frame;
         let program = match self.get_internal(device, ShaderPrecacheFlags::FULL_COMPILE, Some(profile)) {
             Ok(program) => program,
             Err(e) => {
@@ -273,6 +278,29 @@ impl LazilyCompiledShader {
             // thanks NLL for this (`program` technically borrows `self`)
             self.cached_projection = *projection;
         }
+        if first_use {
+            self.used_by_frame = true;
+            debug!("First use of shader {} {:?} with {:?}",
+                self.name,
+                self.features,
+                device.pending_render_state(),
+            );
+        }
+    }
+
+    /// Links the program if needed and binds it with the render state
+    /// requested on the device, for a warmup draw.
+    pub(crate) fn bind_for_warmup(
+        &mut self,
+        device: &mut Device,
+        projection: &Transform3D<f32>,
+    ) -> Result<(), ShaderError> {
+        let program = self.get_internal(device, ShaderPrecacheFlags::FULL_COMPILE, None)?;
+        device.bind_program(program);
+        device.set_uniforms(program, projection);
+        device.set_shader_texture_size(program, DeviceSize::new(1.0, 1.0));
+        self.cached_projection = *projection;
+        Ok(())
     }
 
     fn get_internal(
@@ -641,6 +669,24 @@ pub struct Shaders {
 pub struct PendingShadersToPrecache {
     precache_flags: ShaderPrecacheFlags,
     remaining_shaders: VecDeque<ShaderHandle>,
+}
+
+/// The kind of render target a warmup draw renders into.
+#[derive(Copy, Clone, Debug, PartialEq, Eq)]
+pub enum WarmupTarget {
+    /// RGBA8, like color render targets, picture cache tiles and the
+    /// framebuffer.
+    Color,
+    /// R8, like alpha render targets (clip masks).
+    Alpha,
+}
+
+/// A shader configuration to compile and draw with ahead of time.
+#[derive(Copy, Clone, Debug)]
+pub struct ShaderWarmupJob {
+    pub shader: ShaderHandle,
+    pub target: WarmupTarget,
+    pub blend_mode: BlendMode,
 }
 
 impl Shaders {
@@ -1088,6 +1134,64 @@ impl Shaders {
 
         self.loader.precache(next_shader, device, pending_shaders.precache_flags)?;
         Ok(true)
+    }
+
+    /// The shader configurations to warm up.
+    ///
+    /// If `subpixel_text` is false, then the corresponding shader is skipped.
+    pub fn warmup_jobs(&self, subpixel_text: bool) -> VecDeque<ShaderWarmupJob> {
+        use WarmupTarget::{Alpha, Color};
+        use BlendMode::{Multiply, PremultipliedAlpha as Premul, SubpixelDualSource, None as NoBlend};
+
+        let dual_source_text = match self.ps_text_run_dual_source {
+            Some(ref shader) if subpixel_text => Some(shader.simple),
+            _ => None,
+        };
+
+        // Android devices often have weak CPUs with few cores, warming up many
+        // shaders may compete with other startup work.
+        let max_jobs = if cfg!(target_os = "android") { 5 } else { usize::MAX };
+
+        let path_tile = match self.path_aa_samples {
+            0 => self.ps_path_tile_analytical.unwrap_or(self.ps_path_tile_ssaa8),
+            1..=4 => self.ps_path_tile_ssaa4,
+            _ => self.ps_path_tile_ssaa8,
+        };
+
+        // All these are common shaders that are almost always needed by the
+        // time the newtab page has loaded. ps_quad_gradient is not always
+        // needed in the first frames, but it almost always gets used on
+        // typical websites. Since it is a fairly heavy shader, it gets warmed
+        // up first to give it the most headroom.
+        // On some configurations, using a different target kind or blend mode
+        // causes the driver to compile a separate shader behind the scenes, so
+        // some shaders are warmed up with multiple parameters.
+        [
+            (Some(self.ps_quad_gradient), Color, Premul),
+            (Some(self.ps_clear), Color, NoBlend),
+            (Some(self.ps_quad_textured), Color, NoBlend),
+            (Some(self.ps_quad_textured), Color, Premul),
+            (Some(self.ps_text_run.simple), Color, Premul),
+            (dual_source_text, Color, SubpixelDualSource),
+            (Some(self.ps_mask_fast), Alpha, Multiply),
+            (Some(path_tile), Color, Premul),
+            (Some(path_tile), Color, NoBlend),
+            (Some(self.cs_blur_rgba8), Alpha, NoBlend),
+            (Some(self.ps_quad_box_shadow), Color, Premul),
+            (Some(self.cs_border_solid), Color, Premul),
+            (Some(self.ps_quad_gradient), Color, NoBlend),
+            (Some(self.cs_blur_rgba8), Color, NoBlend),
+        ]
+        .iter()
+        .filter_map(|&(shader, target, blend_mode)| {
+            shader.map(|shader| ShaderWarmupJob { shader, target, blend_mode })
+        })
+        .take(max_jobs)
+        .collect()
+    }
+
+    pub fn get_by_handle(&mut self, handle: ShaderHandle) -> &mut LazilyCompiledShader {
+        self.loader.get(handle)
     }
 
     fn get_compositing_shader_index(buffer_kind: ImageBufferKind) -> usize {

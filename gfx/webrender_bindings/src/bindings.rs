@@ -635,6 +635,22 @@ pub extern "C" fn wr_renderer_update(renderer: &mut Renderer) {
 }
 
 #[no_mangle]
+pub extern "C" fn wr_renderer_has_pending_shader_warmup(renderer: &Renderer) -> bool {
+    renderer.has_pending_shader_warmup()
+}
+
+/// The context must be current.
+#[no_mangle]
+pub extern "C" fn wr_renderer_run_shader_warmup_step(renderer: &mut Renderer) {
+    renderer.run_shader_warmup_step();
+}
+
+#[no_mangle]
+pub extern "C" fn wr_renderer_cancel_shader_warmup(renderer: &mut Renderer) {
+    renderer.cancel_shader_warmup();
+}
+
+#[no_mangle]
 pub extern "C" fn wr_renderer_trim_transient_resources(renderer: &mut Renderer, trim_upload_buffers: bool) {
     renderer.trim_transient_resources(trim_upload_buffers);
 }
@@ -2051,6 +2067,7 @@ pub extern "C" fn wr_window_new(
         enable_yuv_overlay_stability,
         limit_sdr_yuv_external_composites,
         enable_shared_instance_buffer,
+        shader_warmup: !software && static_prefs::pref!("gfx.webrender.shader-warmup"),
         ..Default::default()
     };
 

@@ -231,6 +231,9 @@ pub struct WebRenderOptions {
     /// If true, open a debug socket to listen for remote debugger.
     /// Relies on `debugger` cargo feature being enabled.
     pub enable_debugger: bool,
+    /// If true, the renderer compiles shaders ahead of time when the embedder
+    /// runs shader warmup steps. See `Renderer::has_pending_shader_warmup`.
+    pub shader_warmup: bool,
 }
 
 impl WebRenderOptions {
@@ -307,6 +310,7 @@ impl Default for WebRenderOptions {
             low_quality_pinch_zoom: false,
             max_shared_surface_size: 2048,
             enable_debugger: true,
+            shader_warmup: false,
         }
     }
 }
@@ -436,6 +440,20 @@ pub fn create_webrender_instance(
         }
     };
 
+    let prefer_subpixel_aa = options.enable_subpixel_aa && use_dual_source_blending;
+    let default_font_render_mode = match (options.enable_aa, prefer_subpixel_aa) {
+        (true, true) => FontRenderMode::Subpixel,
+        (true, false) => FontRenderMode::Alpha,
+        (false, _) => FontRenderMode::Mono,
+    };
+
+    let shader_warmup_jobs = if options.shader_warmup {
+        let subpixel_text = default_font_render_mode == FontRenderMode::Subpixel;
+        shaders.borrow().warmup_jobs(subpixel_text)
+    } else {
+        VecDeque::new()
+    };
+
     let dither_matrix_texture = if options.enable_dithering {
         let dither_matrix: [u8; 64] = [
             0,
@@ -545,13 +563,6 @@ pub fn create_webrender_instance(
     let backend_notifier = notifier.clone();
 
     let clear_alpha_targets_with_quads = !device.get_capabilities().supports_alpha_target_clears;
-
-    let prefer_subpixel_aa = options.enable_subpixel_aa && use_dual_source_blending;
-    let default_font_render_mode = match (options.enable_aa, prefer_subpixel_aa) {
-        (true, true) => FontRenderMode::Subpixel,
-        (true, false) => FontRenderMode::Alpha,
-        (false, _) => FontRenderMode::Mono,
-    };
 
     let compositor_kind = match options.compositor_config {
         CompositorConfig::Draw { max_partial_present_rects, .. } => {
@@ -820,6 +831,8 @@ pub fn create_webrender_instance(
         max_primitive_instance_count,
         enable_instancing: options.enable_instancing,
         use_shared_instance_buffer,
+        shader_warmup_jobs,
+        shader_warmup_resources: None,
         consecutive_oom_frames: 0,
         target_frame_publish_id: None,
         pending_result_msg: None,

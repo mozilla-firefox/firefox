@@ -131,6 +131,16 @@ pub trait GpuBackend {
 
     fn begin_frame(&mut self) -> GpuFrameId;
 
+    /// Like `begin_frame`, for work done between frames (for example
+    /// compiling shaders ahead of time). Warmup does not advance the frame
+    /// id, so it does not count as a frame for the program cache.
+    fn begin_warmup(&mut self);
+
+    fn end_warmup(&mut self);
+
+    /// Submits the commands issued so far without waiting for them.
+    fn flush(&mut self);
+
     fn bind_texture(&mut self, slot: TextureSlot, texture: &Texture, swizzle: Swizzle);
 
     fn bind_external_texture(&mut self, slot: TextureSlot, external_texture: &ExternalTexture);
@@ -530,6 +540,14 @@ impl Device {
         self.backend.begin_frame()
     }
 
+    pub fn begin_warmup(&mut self) {
+        #[cfg(debug_assertions)]
+        {
+            self.pipeline_bound = false;
+        }
+        self.backend.begin_warmup()
+    }
+
     fn state_changed(&mut self) {
         #[cfg(debug_assertions)]
         {
@@ -555,6 +573,10 @@ impl Device {
     pub fn set_color_write(&mut self, enable: bool) {
         self.pending_state.color_write = enable;
         self.state_changed();
+    }
+
+    pub fn pending_render_state(&self) -> &RenderState {
+        &self.pending_state
     }
 
     /// Requests the default render state: no blending or depth, color writes

@@ -352,6 +352,7 @@ impl Wrench {
             enable_shared_instance_buffer: !cfg!(target_os = "windows"),
             compositor_config,
             enable_debugger: true,
+            shader_warmup: std::env::var_os("WRENCH_SHADER_WARMUP").is_some(),
             ..Default::default()
         };
 
@@ -400,12 +401,24 @@ impl Wrench {
             Rc::new(RefCell::new(shaders))
         };
 
-        let (renderer, sender) = webrender::create_webrender_instance(
+        let (mut renderer, sender) = webrender::create_webrender_instance(
             webrender::GpuBackendConfig::Gl(webrender::GlBackendConfig::new(gl.clone())),
             notifier,
             opts,
             Some(&shaders),
         ).unwrap();
+
+        // Run all of the shader warmup before the first frame, to measure what it
+        // saves on the first frames.
+        if renderer.has_pending_shader_warmup() {
+            let start = std::time::Instant::now();
+            let mut steps = 0;
+            while renderer.has_pending_shader_warmup() {
+                renderer.run_shader_warmup_step();
+                steps += 1;
+            }
+            println!("Ran {} shader warmup steps in {:?}", steps, start.elapsed());
+        }
         // The renderer now holds the only reference, so its deinit releases them.
         drop(shaders);
 
