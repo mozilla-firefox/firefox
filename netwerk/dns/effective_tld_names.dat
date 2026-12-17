@@ -5,8 +5,8 @@
 // Please pull this list from, and only from https://publicsuffix.org/list/public_suffix_list.dat,
 // rather than any other VCS sites. Pulling from any other URL is not guaranteed to be supported.
 
-// VERSION: 2026-12-13_18-26-49_UTC
-// COMMIT: 52389f110536e0a394bb64e93ed532183506f2da
+// VERSION: 2026-12-17_07-21-38_UTC
+// COMMIT: d55ac0cfb7319178f9a0fa26a12a5d259a553226
 
 // Instructions on pulling and using this list can be found at https://publicsuffix.org/list/.
 
@@ -11369,6 +11369,10 @@ edgekey-staging.net
 edgesuite.net
 edgesuite-staging.net
 
+// Akuru Pty Ltd : https://onakuru.app/
+// Submitted by Akuru Security Team <security@onakuru.app>
+onakuru.app
+
 // alboto.ca : http://alboto.ca
 // Submitted by Anton Avramov <avramov@alboto.ca>
 barsy.ca
@@ -12417,6 +12421,10 @@ cdn.amba.host
 fn.amba.host
 go.amba.host
 
+// Amp : https://app.withamp.dev/
+// Submitted by Amp <security@withamp.dev>
+withamp.app
+
 // Amp Frontier Corporation : https://ampcode.com/
 // Submitted by Quinn Slack <security@ampcode.com>
 onamp.dev
@@ -12907,6 +12915,10 @@ co.ca
 // co.com Registry, LLC : https://registry.co.com
 // Submitted by Gavin Brown <gavin.brown@centralnic.com>
 co.com
+
+// Codara Solutions SL : https://codaracloud.com/
+// Submitted by Codara Cloud Team <cloud@codaracloud.com>
+codara.cloud
 
 // Code For Host Inc Ltd : https://codeforhost.com
 // Submitted by Mehedi Hasan <support@codeforhost.com>
@@ -14641,7 +14653,6 @@ nordeste-idc.saveincloud.net
 j.scaleforce.net
 sdscloud.pl
 unicloud.pl
-mircloud.ru
 enscaled.sg
 jele.site
 jelastic.team
@@ -14779,6 +14790,11 @@ on-vapor.com
 // Submitted by eth.limo team <security@eth.limo>
 *.eth.limo
 *.eth.link
+
+// Layerbase, LLC : https://layerbase.com
+// Submitted by Layerbase Operations <ops@layerbase.com>
+layerbase.tech
+app.layerbase.tech
 
 // LCube - Professional hosting e.K. : https://www.lcube-webhosting.de
 // Submitted by Lars Laehn <info@lcube.de>
@@ -15000,6 +15016,10 @@ hra.health
 // Submitted by Stevche Radevski <engineering@medusajs.com>
 medusajs.app
 medusajs.site
+
+// meetsurge (Optimize Media LLC) : https://meetsurge.io
+// Submitted by meetsurge Security <security@meetsurge.page>
+meetsurge.page
 
 // Memset hosting : https://www.memset.com
 // Submitted by Tom Whitwell <domains@memset.com>
@@ -16315,14 +16335,6 @@ wz.org
 // Submitted by Oliver Graebner <security@mo-siemens.io>
 mo-siemens.io
 
-// SinaAppEngine : http://sae.sina.com.cn/
-// Submitted by SinaAppEngine <saesupport@sinacloud.com>
-1kapp.com
-appchizi.com
-applinzi.com
-sinaapp.com
-vipsinaapp.com
-
 // Siteleaf : https://www.siteleaf.com/
 // Submitted by Skylar Challand <support@siteleaf.com>
 siteleaf.net
@@ -16488,6 +16500,10 @@ staticrun.app
 // statichost.eu : https://www.statichost.eu
 // Submitted by Eric Selin <admin@statichost.eu>
 statichost.page
+
+// StatikCMS : https://statikcms.com
+// Submitted by Zonayed Ahmed <security@statikcms.app>
+statikcms.app
 
 // stereosense GmbH : https://www.involve.me
 // Submitted by Florian Burmann <publicsuffix@involve.me>
@@ -16813,6 +16829,7 @@ bielsko.pl
 // Unrent : https://unrent.dev
 // Submitted by Unrent <security@mail.unrent.dev>
 unrent.page
+tun.unrent.page
 
 // urown.net : https://urown.net
 // Submitted by Hostmaster <hostmaster@urown.net>
@@ -16893,10 +16910,6 @@ voorloper.cloud
 // Submitted by Niels Maumenee <storage@vultr.com>
 *.vultrobjects.com
 
-// Waffle Computer Inc., Ltd. : https://docs.waffleinfo.com
-// Submitted by Masayuki Note <masa@blade.wafflecell.com>
-wafflecell.com
-
 // Walrus : https://walrus.xyz
 // Submitted by Max Spector <info@walrus.xyz>
 wal.app
@@ -16937,6 +16950,7 @@ wpsquared.site
 
 // WENTIAN : https://wwxx.uk
 // Submitted by WENTIAN maintainers <admin@wwxx.uk>
+kk5.uk
 wwxx.uk
 
 // Western Digital Technologies, Inc : https://www.wdc.com
@@ -17063,6 +17077,7 @@ xtooldevice.com
 
 // XVer Cloud : https://xver.cloud
 // Submitted by XVer Cloud <admin@xver.cloud>
+bkk1.xverstorage.com
 *.xver.run
 
 // Yandex.Cloud LLC : https://cloud.yandex.com
@@ -17140,7 +17155,6 @@ zite.so
 // Zone.ID: https://zone.id
 // Submitted by Gx1.org <security@gx1.org>
 zone.id
-nett.to
 
 // ZoneABC : https://zoneabc.net
 // Submitted by ZoneABC Team <support@zoneabc.net>
