@@ -43,12 +43,12 @@ ipprotection-status-card {
     --focus-outline-offset: calc(-1 * var(--focus-outline-width));
     width: 100%;
   }
+}
 
-  bandwidth-usage,
-  .unlimited-bandwidth {
-    margin: var(--space-large) var(--space-small) var(--space-medium);
-    color: var(--text-color-deemphasized);
-  }
+bandwidth-usage,
+.unlimited-bandwidth {
+  margin: var(--space-large) var(--space-small) var(--space-medium);
+  color: var(--text-color-deemphasized);
 }
 
 .vpn-title {
@@ -222,6 +222,10 @@ ipprotection-message-bar.vpn-top-content {
 
 #site-inclusion-prompt {
   margin-block-end: var(--space-small);
+}
+
+#auto-start-prompt {
+  margin-block-start: var(--space-small);
 }
 
 #site-rules-control {

@@ -824,9 +824,8 @@ export default class IPProtectionContentElement extends MozLitElement {
         ${topMessageBar} ${this.statusCardTemplate()}
         ${this.locationSelectionButtonTemplate()}
         <div class="vpn-bottom-content">
-          ${bottomMessageBar} ${this.bandwidthUsageTemplate()}
-          ${this.autoStartPromptTemplate()}
-          ${this.siteInclusionPromptTemplate()}
+          ${bottomMessageBar} ${this.autoStartPromptTemplate()}
+          ${this.bandwidthUsageTemplate()} ${this.siteInclusionPromptTemplate()}
           ${this.siteRulesSettingsLinkTemplate()} ${this.footerTemplate()}
         </div>
       `;
@@ -835,10 +834,9 @@ export default class IPProtectionContentElement extends MozLitElement {
     return html`
       ${topMessageBar} ${this.statusCardTemplate()}
       ${this.locationSelectionButtonTemplate()} ${bottomMessageBar}
-      ${this.bandwidthUsageTemplate()} ${this.exclusionToggleTemplate()}
-      <div class="vpn-bottom-content">
-        ${this.autoStartPromptTemplate()} ${this.footerTemplate()}
-      </div>
+      ${this.autoStartPromptTemplate()} ${this.bandwidthUsageTemplate()}
+      ${this.exclusionToggleTemplate()}
+      <div class="vpn-bottom-content">${this.footerTemplate()}</div>
     `;
   }
 
