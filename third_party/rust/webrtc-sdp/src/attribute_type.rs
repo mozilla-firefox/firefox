@@ -743,7 +743,7 @@ pub enum SdpAttributeFingerprintHashType {
 
 impl SdpAttributeFingerprintHashType {
     pub fn try_from_name(name: &str) -> Result<Self, SdpParserInternalError> {
-        match name {
+        match name.to_ascii_lowercase().as_str() {
             "sha-1" => Ok(Self::Sha1),
             "sha-224" => Ok(Self::Sha224),
             "sha-256" => Ok(Self::Sha256),
