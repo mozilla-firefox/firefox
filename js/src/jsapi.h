@@ -993,9 +993,16 @@ namespace js {
 
 /**
  * Hint that we expect a crash. Currently, the only thing that cares is the
- * breakpad injector, which (if loaded) will suppress minidump generation.
+ * JS shell's minidump handler (see --enable-js-minidumps), which will suppress
+ * minidump generation.
  */
 extern JS_PUBLIC_API void NoteIntentionalCrash();
+
+/**
+ * Whether NoteIntentionalCrash() has been called. Safe to call from a signal
+ * handler.
+ */
+extern JS_PUBLIC_API bool WasIntentionalCrashNoted();
 
 } /* namespace js */
 

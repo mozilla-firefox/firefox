@@ -53,6 +53,9 @@ if not CONFIG["JS_DISABLE_SHELL"]:
         "shell",
     ]
 
+    if CONFIG["JS_MINIDUMPS"]:
+        DIRS += ["minidump"]
+
     TEST_DIRS += [
         "gdb",
         "jsapi-tests",

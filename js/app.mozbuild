@@ -31,6 +31,15 @@ if CONFIG["COMPILE_ENVIRONMENT"] and CONFIG["BUILD_CTYPES"]:
         "/config/external/ffi",
     ]
 
+if CONFIG["JS_MINIDUMPS"]:
+    DIRS += [
+        "/toolkit/crashreporter/breakpad-client",
+        "/toolkit/crashreporter/breakpad-client/linux",
+        "/toolkit/crashreporter/google-breakpad/src/common",
+        "/toolkit/crashreporter/google-breakpad/src/common/linux",
+        "/toolkit/crashreporter/rust_minidump_writer_linux",
+    ]
+
 if CONFIG["JS_STANDALONE"] and CONFIG["FUZZING"]:
     DIRS += [
         "/tools/fuzzing/",

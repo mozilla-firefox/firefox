@@ -66,6 +66,32 @@ check_prog(
     when=compile_environment,
 )
 
+
+# Breakpad minidumps on crashes in the JS shell and jsapi-tests
+# ==============================================================
+option(
+    "--enable-js-minidumps",
+    default=False,
+    when=js_standalone,
+    help="{Enable|Disable} writing Breakpad minidumps when the JS shell or "
+    "jsapi-tests crash (into $JS_MINIDUMP_DIR, if set at runtime)",
+)
+
+
+@depends("--enable-js-minidumps", target, js_disable_shell, when=js_standalone)
+def js_minidumps(value, target, js_disable_shell):
+    if not value:
+        return
+    if target.kernel != "Linux":
+        die("--enable-js-minidumps is only supported on Linux")
+    if js_disable_shell:
+        die("--enable-js-minidumps requires --enable-js-shell")
+    return True
+
+
+set_config("JS_MINIDUMPS", js_minidumps)
+set_define("JS_MINIDUMPS", js_minidumps)
+
 set_define("JS_64BIT", depends(target)(lambda t: t.bitness == 64 or None))
 
 set_define("JS_PUNBOX64", depends(target)(lambda t: t.bitness == 64 or None))

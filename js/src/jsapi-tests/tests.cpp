@@ -25,6 +25,9 @@
 #include "js/RootingAPI.h"
 #include "js/SourceText.h"  // JS::Source{Ownership,Text}
 #include "js/Warnings.h"    // JS::SetWarningReporter
+#ifdef JS_MINIDUMPS
+#  include "minidump/MinidumpHandler.h"
+#endif
 
 using namespace jsapitest;
 
@@ -607,6 +610,10 @@ void RunTests(int& total, int& failures, CommandOptions& options,
 }
 
 int main(int argc, char* argv[]) {
+#ifdef JS_MINIDUMPS
+  js::minidump::InstallFromEnvironment();
+#endif
+
   int total = 0;
   int failures = 0;
   CommandOptions options;

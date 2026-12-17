@@ -15,6 +15,7 @@ moz_memory = ['mozglue-static/moz_memory']
 simd-accel = ['jsrust_shared/simd-accel']
 gluesmith = ['jsrust_shared/gluesmith']
 icu4x = ['jsrust_shared/icu4x']
+minidumps = ['dep:rust_minidump_writer_linux']
 
 [dependencies]
 mozilla-central-workspace-hack = { version = "0.1", features = ["jsrust"], optional = true }
@@ -22,3 +23,6 @@ jsrust_shared = { path = "./shared" }
 # Workaround for https://github.com/rust-lang/rust/issues/58393
 mozglue-static = { path = "../../../mozglue/static/rust" }
 wast = "259.0.0"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+rust_minidump_writer_linux = { path = "../../../toolkit/crashreporter/rust_minidump_writer_linux", optional = true }

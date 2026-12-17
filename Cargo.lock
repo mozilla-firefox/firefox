@@ -4150,6 +4150,7 @@ dependencies = [
  "jsrust_shared",
  "mozglue-static",
  "mozilla-central-workspace-hack",
+ "rust_minidump_writer_linux",
  "wast",
 ]
 
