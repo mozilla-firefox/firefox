@@ -344,7 +344,10 @@ function waitForFrameLocationChange(browser, locationChangeNum) {
     let seen = 0;
     let webprogress = content.docShell.QueryInterface(Ci.nsIWebProgress);
     await new Promise(resolve => {
-      locationChangeListener = {
+      // Web progress only keeps a weak reference to its listeners, and this
+      // task's sandbox can be collected while it waits, so the SpecialPowers
+      // actor holds the listener.
+      SpecialPowers.locationChangeListener = {
         onLocationChange(aWebProgress, aRequest, aLocation, aFlags) {
           info("LocationChange: " + aLocation.spec);
           if (++seen == changeNum) {
@@ -357,10 +360,11 @@ function waitForFrameLocationChange(browser, locationChangeNum) {
         ]),
       };
       webprogress.addProgressListener(
-        locationChangeListener,
+        SpecialPowers.locationChangeListener,
         Ci.nsIWebProgress.NOTIFY_LOCATION
       );
     });
-    webprogress.removeProgressListener(locationChangeListener);
+    webprogress.removeProgressListener(SpecialPowers.locationChangeListener);
+    delete SpecialPowers.locationChangeListener;
   });
 }
