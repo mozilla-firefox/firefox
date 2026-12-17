@@ -101,7 +101,6 @@ skip-if = [
 ["test_alt-data_too_big.js"]
 
 ["test_altsvc.js"]
-run-sequentially = ["true"] # listens on fixed ports 6666, 6667 and 65535
 
 ["test_altsvc_cache_last-pb-context-exited.js"]
 
