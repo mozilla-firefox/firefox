@@ -574,6 +574,20 @@ for suite in ("jstests", "jit-test"):
 # first failed status.
 results = [("(make-nonempty)", 0)]
 
+if use_minidump and not args.nobuild:
+    results.append((
+        "check-minidump",
+        run_mach_command([
+            "python",
+            "--virtualenv=build",
+            os.path.join(DIR.scripts, "check-minidump.py"),
+            os.path.join(OBJDIR, "dist", "bin", "js"),
+            os.path.join(OBJDIR, "dist", "crashreporter-symbols"),
+            "--dll",
+            injector_lib,
+        ]),
+    ))
+
 if "checks" in test_suites:
     results.append(("make check", run_test_command([MAKE, "check"])))
 
