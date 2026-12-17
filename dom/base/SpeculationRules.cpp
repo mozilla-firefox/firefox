@@ -610,8 +610,11 @@ NS_IMETHODIMP SpeculationRulesFetcher::OnStreamComplete(
   if (NS_FAILED(NS_GetFinalChannelURI(channel, getter_AddRefs(responseUri)))) {
     return NS_OK;
   }
+  nsTArray<nsString> warnings;
   auto result = SpeculationRuleSet::Parse(source, mDocument->GetDocBaseURI(),
-                                          responseUri);
+                                          responseUri, &warnings);
+  SpeculationRuleSet::ReportWarnings(
+      mDocument, SourceLocation(do_AddRef(responseUri)), warnings);
   if (result.isErr()) {
     return NS_OK;
   }

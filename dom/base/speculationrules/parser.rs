@@ -3,6 +3,7 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
 use log::info;
+use nsstring::nsString;
 use selectors::SelectorList;
 use serde_json::{Map, Value};
 use style::gecko_bindings::structs::URLExtraData_sDummy;
@@ -17,9 +18,13 @@ use crate::{
     SpeculationRuleSet, UrlSearchVariance,
 };
 
-fn log_to_console(msg: &str) {
-    // TODO(avandolder): Log to developer console as well.
+pub(crate) type Warnings<'a> = Option<&'a mut ThinVec<nsString>>;
+
+fn log_to_console(warnings: &mut Warnings, msg: &str) {
     info!("speculation rules: {}", msg);
+    if let Some(warnings) = warnings {
+        warnings.push(msg.into());
+    }
 }
 
 fn parse_url_pattern(value: Value, base_url: &Url) -> Option<urlpattern::UrlPattern> {
@@ -98,12 +103,17 @@ impl TryFrom<&str> for PredicateKey {
 
 impl Predicate {
     // https://html.spec.whatwg.org/#parse-a-document-rule-predicate
-    fn parse(input: Value, document_base_url: &Url, base_url: &Url) -> Option<Self> {
+    fn parse(
+        input: Value,
+        document_base_url: &Url,
+        base_url: &Url,
+        warnings: &mut Warnings,
+    ) -> Option<Self> {
         // Step 1.
         let mut m = match input {
             Value::Object(value) => value,
             _ => {
-                log_to_console("Document rule predicate was invalid");
+                log_to_console(warnings, "Document rule predicate was invalid");
                 return None;
             }
         };
@@ -116,7 +126,7 @@ impl Predicate {
         });
         let predicate_type = predicate_types.next();
         if predicate_type.is_none() || predicate_types.next().is_some() {
-            log_to_console("Document rule predicate was empty or ambiguous");
+            log_to_console(warnings, "Document rule predicate was empty or ambiguous");
             return None;
         }
 
@@ -125,7 +135,10 @@ impl Predicate {
             (key @ (PredicateKey::And | PredicateKey::Or), value) => {
                 // Step 4.1.
                 if m.len() > 1 {
-                    log_to_console("Document rule predicate had unexpected extra options");
+                    log_to_console(
+                        warnings,
+                        "Document rule predicate had unexpected extra options",
+                    );
                     return None;
                 }
                 // Steps 4.2-4.4.
@@ -133,11 +146,14 @@ impl Predicate {
                     Value::Array(mut raw_clauses) => raw_clauses
                         .iter_mut()
                         .map(|raw_clause| {
-                            Self::parse(raw_clause.take(), document_base_url, base_url)
+                            Self::parse(raw_clause.take(), document_base_url, base_url, warnings)
                         })
                         .collect::<Option<ThinVec<_>>>()?,
                     _ => {
-                        log_to_console("Document rule predicate had an invalid clause list");
+                        log_to_console(
+                            warnings,
+                            "Document rule predicate had an invalid clause list",
+                        );
                         return None;
                     }
                 };
@@ -151,10 +167,13 @@ impl Predicate {
             // Step 5.
             (PredicateKey::Not, value) => {
                 if m.len() > 1 {
-                    log_to_console("Document rule predicate had unexpected extra options");
+                    log_to_console(
+                        warnings,
+                        "Document rule predicate had unexpected extra options",
+                    );
                     return None;
                 }
-                let clause = Self::parse(value, document_base_url, base_url)?;
+                let clause = Self::parse(value, document_base_url, base_url, warnings)?;
                 Some(Predicate::Negation(Box::new(clause)))
             }
             // Step 6.
@@ -163,7 +182,10 @@ impl Predicate {
                 if m.keys()
                     .any(|key| *key != "href_matches" && *key != "relative_to")
                 {
-                    log_to_console("Document rule predicate had unexpected extra options");
+                    log_to_console(
+                        warnings,
+                        "Document rule predicate had unexpected extra options",
+                    );
                     return None;
                 }
                 // Step 6.2.
@@ -172,7 +194,7 @@ impl Predicate {
                     Some(Value::String(s)) if s == "ruleset" => base_url,
                     Some(Value::String(s)) if s == "document" => document_base_url,
                     _ => {
-                        log_to_console("Supplied relative-to value was invalid");
+                        log_to_console(warnings, "Supplied relative-to value was invalid");
                         return None;
                     }
                 };
@@ -184,7 +206,7 @@ impl Predicate {
                             .map(|raw_pattern| parse_url_pattern(raw_pattern.take(), base_url))
                             .collect::<Option<ThinVec<_>>>()
                         else {
-                            log_to_console("Supplied URL pattern was invalid");
+                            log_to_console(warnings, "Supplied URL pattern was invalid");
                             return None;
                         };
                         patterns
@@ -193,7 +215,7 @@ impl Predicate {
                         if let Some(pattern) = parse_url_pattern(value, base_url) {
                             thin_vec![pattern]
                         } else {
-                            log_to_console("Supplied URL pattern was invalid");
+                            log_to_console(warnings, "Supplied URL pattern was invalid");
                             return None;
                         }
                     }
@@ -204,7 +226,10 @@ impl Predicate {
             (PredicateKey::SelectorMatches, raw_selectors) => {
                 // Step 7.1.
                 if m.len() > 1 {
-                    log_to_console("Document rule predicate had unexpected extra options");
+                    log_to_console(
+                        warnings,
+                        "Document rule predicate had unexpected extra options",
+                    );
                     return None;
                 }
                 // Steps 7.2-7.3.
@@ -212,7 +237,7 @@ impl Predicate {
                     Value::Array(value) => value,
                     value @ Value::String(_) => vec![value],
                     _ => {
-                        log_to_console("Supplied selector list was invalid.");
+                        log_to_console(warnings, "Supplied selector list was invalid.");
                         return None;
                     }
                 };
@@ -225,12 +250,12 @@ impl Predicate {
                 let mut selectors = Vec::new();
                 for raw_selector in raw_selectors {
                     let Value::String(s) = raw_selector else {
-                        log_to_console("Supplied selector must be a string");
+                        log_to_console(warnings, "Supplied selector must be a string");
                         return None;
                     };
                     let Ok(list) = SelectorParser::parse_author_origin_no_namespace(&s, url_data)
                     else {
-                        log_to_console(&format!("Supplied selector '{}' was invalid", s));
+                        log_to_console(warnings, &format!("Supplied selector '{}' was invalid", s));
                         return None;
                     };
                     selectors.extend_from_slice(list.slice());
@@ -250,6 +275,7 @@ impl SpeculationRule {
         ruleset_level_tag: &Option<String>,
         document_base_url: &Url,
         base_url: &Url,
+        warnings: &mut Warnings,
     ) -> Option<Self> {
         // Step 2.
         for key in m.keys() {
@@ -265,7 +291,7 @@ impl SpeculationRule {
                 | "expects_no_vary_search"
                 | "target_hint" => {}
                 _ => {
-                    log_to_console("Speculation rule has unrecognized keys");
+                    log_to_console(warnings, "Speculation rule has unrecognized keys");
                     return None;
                 }
             }
@@ -277,14 +303,14 @@ impl SpeculationRule {
                 Some("document") => Source::Document,
                 Some("list") => Source::List,
                 _ => {
-                    log_to_console("Invalid source was specified");
+                    log_to_console(warnings, "Invalid source was specified");
                     return None;
                 }
             },
             _ if m.contains_key("urls") && !m.contains_key("where") => Source::List,
             _ if m.contains_key("where") && !m.contains_key("urls") => Source::Document,
             _ => {
-                log_to_console("Source could not be inferred");
+                log_to_console(warnings, "Source could not be inferred");
                 return None;
             }
         };
@@ -294,7 +320,7 @@ impl SpeculationRule {
             Source::List => {
                 // Step 10.1.
                 if m.contains_key("where") {
-                    log_to_console("Conflicting sources for rule");
+                    log_to_console(warnings, "Conflicting sources for rule");
                     return None;
                 }
                 // Step 10.2.
@@ -303,7 +329,7 @@ impl SpeculationRule {
                     Some(Value::String(s)) if s == "ruleset" => base_url,
                     Some(Value::String(s)) if s == "document" => document_base_url,
                     _ => {
-                        log_to_console("Supplied relative-to value was invalid");
+                        log_to_console(warnings, "Supplied relative-to value was invalid");
                         return None;
                     }
                 };
@@ -316,12 +342,12 @@ impl SpeculationRule {
                             .filter_map(|url| {
                                 // Step 10.4.1.
                                 if !url.is_string() {
-                                    log_to_console("Supplied URL must be a string");
+                                    log_to_console(warnings, "Supplied URL must be a string");
                                     return Some(None);
                                 }
                                 match base_url.join(url.as_str().unwrap()) {
                                     Err(_) => {
-                                        log_to_console(&format!(
+                                        log_to_console(warnings, &format!(
                                             "Supplied URL string '{}' was unparseable with base url '{}'",
                                             url.as_str().unwrap(),
                                             base_url
@@ -332,7 +358,7 @@ impl SpeculationRule {
                                         if parsed_url.scheme() != "http"
                                             && parsed_url.scheme() != "https" =>
                                     {
-                                        log_to_console(&format!(
+                                        log_to_console(warnings, &format!(
                                             "Supplied URL string '{}' had invalid scheme",
                                             parsed_url
                                         ));
@@ -345,7 +371,7 @@ impl SpeculationRule {
                         None,
                     ),
                     _ => {
-                        log_to_console("Supplied URL list was invalid");
+                        log_to_console(warnings, "Supplied URL list was invalid");
                         return None;
                     }
                 }
@@ -353,14 +379,14 @@ impl SpeculationRule {
             Source::Document => {
                 // Step 11.1.
                 if m.contains_key("urls") || m.contains_key("relative_to") {
-                    log_to_console("Conflicting sources for rule");
+                    log_to_console(warnings, "Conflicting sources for rule");
                     return None;
                 }
                 // Steps 11.2-11.4.
                 (
                     thin_vec![],
                     Some(if let Some(value) = m.get_mut("where") {
-                        Predicate::parse(value.take(), document_base_url, base_url)?
+                        Predicate::parse(value.take(), document_base_url, base_url, warnings)?
                     } else {
                         Predicate::Conjunction(thin_vec![])
                     }),
@@ -376,14 +402,14 @@ impl SpeculationRule {
                 Source::List => Ok(Eagerness::Immediate),
                 Source::Document => Ok(Eagerness::Conservative),
             })
-            .inspect_err(|_| log_to_console("Eagerness was invalid"))
+            .inspect_err(|_| log_to_console(warnings, "Eagerness was invalid"))
             .ok()?;
         // Steps 14-15.
         let referrer_policy = m
             .get_mut("referrer_policy")
             .map(|referrer_policy| serde_json::from_value(referrer_policy.take()))
             .unwrap_or(Ok(ReferrerPolicy::Empty))
-            .inspect_err(|_| log_to_console("Referrer policy was invalid"))
+            .inspect_err(|_| log_to_console(warnings, "Referrer policy was invalid"))
             .ok()?;
 
         // Step 16
@@ -402,7 +428,7 @@ impl SpeculationRule {
             }
             Ok(_) => {}
             Err(_) => {
-                log_to_console("Speculation rule tag was invalid");
+                log_to_console(warnings, "Speculation rule tag was invalid");
                 return None;
             }
         }
@@ -418,13 +444,13 @@ impl SpeculationRule {
             .get_mut("requires")
             .map(|requirements| serde_json::from_value(requirements.take()))
             .unwrap_or(Ok(thin_vec![]))
-            .inspect_err(|_| log_to_console("Requirements were not understood"))
+            .inspect_err(|_| log_to_console(warnings, "Requirements were not understood"))
             .ok()?;
         // Steps 23-24.
         let no_vary_search_hint = match m.get_mut("expects_no_vary_search").map(Value::take) {
             Some(Value::String(s)) => UrlSearchVariance::String(s), // TODO(avandolder): parse the URL search variance in s
             Some(_) => {
-                log_to_console("No-Vary-Search hint was invalid");
+                log_to_console(warnings, "No-Vary-Search hint was invalid");
                 return None;
             }
             None => UrlSearchVariance::Default,
@@ -449,26 +475,27 @@ fn parse_rule_list(
     tag: Option<String>,
     document_base_url: &Url,
     base_url: &Url,
+    warnings: &mut Warnings,
 ) -> ThinVec<SpeculationRule> {
     match m.get_mut(t) {
         Some(Value::Array(list)) => list
             .iter_mut()
             .filter_map(move |v| match v.take() {
                 Value::Object(mut m) => {
-                    SpeculationRule::parse(&mut m, &tag, document_base_url, base_url)
+                    SpeculationRule::parse(&mut m, &tag, document_base_url, base_url, warnings)
                 }
                 _ => {
-                    log_to_console("A speculation rule must be a JSON object.");
+                    log_to_console(warnings, "A speculation rule must be a JSON object.");
                     None
                 }
             })
             .collect(),
         Some(_) => {
-            log_to_console("A speculation rule list must be a JSON array.");
+            log_to_console(warnings, "A speculation rule list must be a JSON array.");
             thin_vec![]
         }
         _ => {
-            log_to_console(&format!("No speculation rules for {}", t));
+            info!("speculation rules: No speculation rules for {}", t);
             thin_vec![]
         }
     }
@@ -492,6 +519,7 @@ impl SpeculationRuleSet {
         source: &str,
         document_base_url: &Url,
         base_url: &Url,
+        warnings: &mut Warnings,
     ) -> Result<Self, SpeculationRuleParseError> {
         match serde_json::from_str(source) {
             Ok(Value::Object(mut m)) => {
@@ -502,6 +530,7 @@ impl SpeculationRuleSet {
                     tag,
                     document_base_url,
                     base_url,
+                    warnings,
                 )))
             }
             _ => Err(SpeculationRuleParseError::TopLevelValueMustBeJsonObject),

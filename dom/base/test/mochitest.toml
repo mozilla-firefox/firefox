@@ -686,6 +686,8 @@ skip-if = [
   "http3",
 ]
 
+["test_speculation_rules_console_warnings.html"]
+
 ["test_structuredclone_backref.html"]
 
 ["test_structuredclone_error.html"]

@@ -1,0 +1,46 @@
+<!DOCTYPE HTML>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Speculation rules parse warnings are reported to the console</title>
+  <script src="/tests/SimpleTest/SimpleTest.js"></script>
+  <link rel="stylesheet" href="/tests/SimpleTest/test.css"/>
+</head>
+<body>
+<script>
+add_task(async function test_console_warnings() {
+  await SpecialPowers.pushPrefEnv({
+    set: [["dom.speculation_rules.enabled", true]],
+  });
+
+  const consoleDone = new Promise(resolve => {
+    SimpleTest.monitorConsole(resolve, [
+      {
+        message: /Speculation rule has unrecognized keys/,
+        category: "Speculation Rules",
+        isWarning: true,
+      },
+      {
+        message: /Supplied URL string 'javascript:void\(0\)' had invalid scheme/,
+        category: "Speculation Rules",
+        isWarning: true,
+      },
+    ]);
+  });
+
+  for (const rules of [
+    { prefetch: [{ urls: ["/a"], bogus: 1 }] },
+    { prefetch: [{ urls: ["javascript:void(0)"] }] },
+  ]) {
+    const script = document.createElement("script");
+    script.type = "speculationrules";
+    script.textContent = JSON.stringify(rules);
+    document.body.append(script);
+  }
+
+  SimpleTest.endMonitorConsole();
+  await consoleDone;
+});
+</script>
+</body>
+</html>
