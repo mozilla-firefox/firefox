@@ -29,8 +29,13 @@ class CachedWrPath final {
  public:
   NS_INLINE_DECL_REFCOUNTING(CachedWrPath)
 
-  // Whether the path can be used with aTransform.
-  bool Matches(const gfx::Matrix& aTransform) const;
+  // Whether the path can be used with aTransform and aAntialiasOutset.
+  bool Matches(const gfx::Matrix& aTransform,
+               const gfx::Size& aAntialiasOutset) const;
+
+  // Whether the path can be used with aTransform, with the anti-aliasing
+  // outset it was recorded with.
+  bool MatchesTransform(const gfx::Matrix& aTransform) const;
 
   // Whether the recorded path has at least one point and only finite points.
   // Nothing is inside of an invalid path.
@@ -41,7 +46,7 @@ class CachedWrPath final {
   wr::LayoutRect ClipRect(const gfx::Matrix& aTransform) const;
 
   // Defines a clip to the inside of the path, mapped by aTransform.
-  // Matches(aTransform) must be true.
+  // MatchesTransform(aTransform) must be true.
   wr::WrClipId DefineClip(wr::DisplayListBuilder& aBuilder,
                           wr::FillRule aFillRule,
                           const gfx::Matrix& aTransform = gfx::Matrix()) const;
@@ -55,8 +60,8 @@ class CachedWrPath final {
   // Defines a clip to the stroke of the path, mapped by aTransform. It shares
   // the WebRender path of DefineClip, with a rect that also contains the
   // stroke. aStyle is in the space that aTransform maps to.
-  // Matches(aTransform) must be true. Returns Nothing() if there is nothing to
-  // stroke.
+  // MatchesTransform(aTransform) must be true. Returns Nothing() if there is
+  // nothing to stroke.
   Maybe<StrokeClip> DefineStrokeClip(wr::DisplayListBuilder& aBuilder,
                                      const wr::StrokeStyle& aStyle,
                                      const gfx::Matrix& aTransform) const;
@@ -65,9 +70,11 @@ class CachedWrPath final {
   friend class WrPathRecorder;
 
   // aPath is null if the recorded path is empty or not finite. aBounds are the
-  // bounds of the points after aTransform.
+  // bounds of the points after aTransform. aAntialiasOutset is the room left
+  // around the path for its anti-aliasing, in the space aTransform maps to.
   CachedWrPath(wr::WrPath* aPath, const wr::LayoutRect& aBounds,
-               const gfx::Matrix& aTransform);
+               const gfx::Matrix& aTransform,
+               const gfx::Size& aAntialiasOutset);
   ~CachedWrPath();
 
   // The translation from mTransform to aTransform.
@@ -81,6 +88,9 @@ class CachedWrPath final {
   // origin.
   wr::LayoutRect mClipRect;
   gfx::Matrix mTransform;
+  // The room left around the path for its anti-aliasing in the clip rects, in
+  // the space that mTransform maps to.
+  gfx::Size mAntialiasOutset;
 };
 
 }  // namespace mozilla

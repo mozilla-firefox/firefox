@@ -55,19 +55,30 @@ class WrPathRecorder final : public gfx::PathBuilder {
   bool IsEmptyOrNonFinite() const { return mPoints.IsEmpty() || !mAllFinite; }
 
   // The rect that positions a clip to the inside of the recorded path. It
-  // contains the path and its anti-aliasing. Only valid if
-  // !IsEmptyOrNonFinite().
-  wr::LayoutRect ClipRect() const { return InflatedClipRect(Bounds(), 0.0f); }
+  // contains the path and aAntialiasOutset around it for the anti-aliasing,
+  // with a separate outset on each axis.
+  // Only valid if !IsEmptyOrNonFinite().
+  wr::LayoutRect ClipRect(const gfx::Size& aAntialiasOutset) const {
+    return InflatedClipRect(Bounds(), 0.0f, aAntialiasOutset);
+  }
 
   // The rect that positions a path or stroke clip around points within
-  // aBounds, inflated by aOutset on top of the anti-aliasing.
+  // aBounds, inflated by aOutset on both axes plus aAntialiasOutset.
   static wr::LayoutRect InflatedClipRect(const wr::LayoutRect& aBounds,
-                                         float aOutset);
+                                         float aOutset,
+                                         const gfx::Size& aAntialiasOutset);
+
+  // The anti-aliasing outset for a path whose points are mapped to device
+  // pixels by aToDevice: on each axis, how far one device pixel can reach in
+  // the space of the points, rounded up to a power of two. The rounding lets
+  // cached paths survive small scale changes, such as a pinch-zoom.
+  static gfx::Size AntialiasOutset(const gfx::Matrix& aToDevice);
 
   // Applies aTransform to the recorded path and moves it into a CachedWrPath,
-  // with the points relative to the origin of ClipRect().
+  // with the points relative to the origin of ClipRect(aAntialiasOutset).
+  // aAntialiasOutset is in the space that aTransform maps to.
   already_AddRefed<CachedWrPath> TakeCachedPath(
-      const gfx::Matrix& aTransform = gfx::Matrix());
+      const gfx::Matrix& aTransform, const gfx::Size& aAntialiasOutset);
 
  private:
   wr::LayoutRect Bounds() const {

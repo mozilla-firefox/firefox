@@ -30,12 +30,15 @@ static gfx::Point OffGridTranslation(const gfx::Matrix& aTransform) {
 }
 
 CachedWrPath::CachedWrPath(wr::WrPath* aPath, const wr::LayoutRect& aBounds,
-                           const gfx::Matrix& aTransform)
+                           const gfx::Matrix& aTransform,
+                           const gfx::Size& aAntialiasOutset)
     : mPath(aPath),
       mBounds(aBounds),
-      mClipRect(aPath ? WrPathRecorder::InflatedClipRect(aBounds, 0.0f)
+      mClipRect(aPath ? WrPathRecorder::InflatedClipRect(aBounds, 0.0f,
+                                                         aAntialiasOutset)
                       : wr::LayoutRect{}),
-      mTransform(aTransform) {}
+      mTransform(aTransform),
+      mAntialiasOutset(aAntialiasOutset) {}
 
 CachedWrPath::~CachedWrPath() {
   if (mPath) {
@@ -43,7 +46,12 @@ CachedWrPath::~CachedWrPath() {
   }
 }
 
-bool CachedWrPath::Matches(const gfx::Matrix& aTransform) const {
+bool CachedWrPath::Matches(const gfx::Matrix& aTransform,
+                           const gfx::Size& aAntialiasOutset) const {
+  return aAntialiasOutset == mAntialiasOutset && MatchesTransform(aTransform);
+}
+
+bool CachedWrPath::MatchesTransform(const gfx::Matrix& aTransform) const {
   return aTransform._11 == mTransform._11 && aTransform._12 == mTransform._12 &&
          aTransform._21 == mTransform._21 && aTransform._22 == mTransform._22 &&
          OffGridTranslation(aTransform) == OffGridTranslation(mTransform);
@@ -66,8 +74,8 @@ wr::LayoutRect CachedWrPath::ClipRect(const gfx::Matrix& aTransform) const {
 wr::WrClipId CachedWrPath::DefineClip(wr::DisplayListBuilder& aBuilder,
                                       wr::FillRule aFillRule,
                                       const gfx::Matrix& aTransform) const {
-  MOZ_ASSERT(Matches(aTransform));
-  if (!mPath || !Matches(aTransform)) {
+  MOZ_ASSERT(MatchesTransform(aTransform));
+  if (!mPath || !MatchesTransform(aTransform)) {
     return aBuilder.DefineRectClip(Nothing(), wr::LayoutRect{});
   }
   const wr::LayoutRect rect = ClipRect(aTransform);
@@ -77,8 +85,8 @@ wr::WrClipId CachedWrPath::DefineClip(wr::DisplayListBuilder& aBuilder,
 Maybe<CachedWrPath::StrokeClip> CachedWrPath::DefineStrokeClip(
     wr::DisplayListBuilder& aBuilder, const wr::StrokeStyle& aStyle,
     const gfx::Matrix& aTransform) const {
-  MOZ_ASSERT(Matches(aTransform));
-  if (!mPath || !Matches(aTransform) || !(aStyle.width > 0.0f) ||
+  MOZ_ASSERT(MatchesTransform(aTransform));
+  if (!mPath || !MatchesTransform(aTransform) || !(aStyle.width > 0.0f) ||
       !std::isfinite(aStyle.width)) {
     return Nothing();
   }
@@ -96,8 +104,8 @@ Maybe<CachedWrPath::StrokeClip> CachedWrPath::DefineStrokeClip(
   }
 
   const wr::LayoutVector2D delta = TranslationTo(aTransform);
-  const wr::LayoutRect rect =
-      WrPathRecorder::InflatedClipRect(mBounds, aStyle.width * 0.5f * reach);
+  const wr::LayoutRect rect = WrPathRecorder::InflatedClipRect(
+      mBounds, aStyle.width * 0.5f * reach, mAntialiasOutset);
   const wr::LayoutPoint origin{mClipRect.min.x + delta.x,
                                mClipRect.min.y + delta.y};
   StrokeClip clip;

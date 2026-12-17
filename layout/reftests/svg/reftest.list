@@ -528,6 +528,9 @@ fuzzy-if(gtkWidget,0-18,0-7) == textPath-04.svg pass.svg
 
 == thin-stroke-01.svg pass.svg
 
+fuzzy(0-32,0-60) == thin-path-stroke-downscaled.html thin-path-stroke-downscaled-ref.html
+fails-if(useDrawSnapshot) == thin-path-uneven-scale.html thin-path-uneven-scale-ref.html
+
 == transform-origin-presentation-01.svg pass.svg
 
 == transform-outer-svg-01.svg transform-outer-svg-01-ref.svg

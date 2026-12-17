@@ -5965,10 +5965,11 @@ class nsDisplayMasksAndClipPaths final : public nsDisplayEffectsBase {
  public:
   // The clip of a mask / clip-path that is a simple shape, defined in the
   // current space of aBuilder and chained to its current clip chain.
-  // aToReferenceFrame is aFrame's offset in that space.
+  // aToReferenceFrame is aFrame's offset in that space and aToDevice maps that
+  // space to device pixels.
   static Maybe<wr::WrClipChainId> CreateSimpleClipRegion(
       nsIFrame* aFrame, const nsPoint& aToReferenceFrame,
-      wr::DisplayListBuilder& aBuilder);
+      const gfx::Matrix& aToDevice, wr::DisplayListBuilder& aBuilder);
   // The polygon of a polygon clip-path, to add to its mask image clip.
   static void FillPolygonData(nsIFrame* aFrame,
                               nsTArray<wr::LayoutPoint>& aPoints,
