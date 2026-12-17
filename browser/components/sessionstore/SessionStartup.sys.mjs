@@ -35,10 +35,13 @@ import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
 import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
 
 const lazy = XPCOMUtils.declareLazy({
+  BrowserInitState: "moz-src:///browser/components/BrowserGlue.sys.mjs",
   BrowserUsageTelemetry: "resource:///modules/BrowserUsageTelemetry.sys.mjs",
   CrashMonitor:
     "moz-src:///toolkit/components/crashmonitor/CrashMonitor.sys.mjs",
   PrivateBrowsingUtils: "resource://gre/modules/PrivateBrowsingUtils.sys.mjs",
+  RECEIVE_PUSH_MESSAGES_MARK:
+    "moz-src:///browser/components/BrowserGlue.sys.mjs",
   SessionFile: "moz-src:///browser/components/sessionstore/SessionFile.sys.mjs",
   StartupPerformance:
     "moz-src:///browser/components/sessionstore/StartupPerformance.sys.mjs",
@@ -214,8 +217,19 @@ class _SessionStartup {
       availability.tabs = contents.tabs;
       availability.closed_windows = contents.closedWindows;
     }
+    if (lazy.BrowserInitState.isReceivePushMessages) {
+      availability.receive_push_messages = true;
+    }
     // Not waited on, so that startup isn't held up for the checkpoints.
     lazy.CrashMonitor.previousCheckpoints.then(checkpoints => {
+      let pushMark = lazy.RECEIVE_PUSH_MESSAGES_MARK;
+      if (checkpoints?.[pushMark]) {
+        availability.previous_push_run = checkpoints[
+          lazy.CrashMonitor.quitMarkFor(pushMark)
+        ]
+          ? "quit"
+          : "incomplete";
+      }
       if (!checkpoints) {
         availability.previous_shutdown = "no_checkpoints";
       } else if (checkpoints["sessionstore-final-state-write-complete"]) {

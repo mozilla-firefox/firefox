@@ -32,4 +32,14 @@ add_task(async function test_clean_shutdown_clearing_history() {
     "true",
     "History is cleared on shutdown."
   );
+  Assert.equal(
+    extra.receive_push_messages,
+    undefined,
+    "This run wasn't started with --receive-push-messages."
+  );
+  Assert.equal(
+    extra.previous_push_run,
+    undefined,
+    "The checkpoints have no marks of a push run."
+  );
 });

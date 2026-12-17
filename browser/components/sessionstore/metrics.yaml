@@ -66,14 +66,18 @@ session_restore:
       new_profile and clears_history_on_shutdown pick out startups where no
       session files are expected, and previous_shutdown reports how the
       previous session ended even when no session file could be loaded.
+      receive_push_messages and previous_push_run pick out runs started with
+      --receive-push-messages.
     bugs:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=780014
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2094900
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2083211
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2099305
     data_reviews:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=780014
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2094900
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2083211
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2099305
     notification_emails:
       - session-restore-telemetry-alerts@mozilla.com
     expires: never
@@ -161,7 +165,19 @@ session_restore:
           "final_state_write_incomplete" (checkpoints were found but the final
           session write never completed, as after a crash) or "no_checkpoints"
           (there was no readable checkpoints file, as for a new profile).
+          Ignores runs that kept the previous checkpoints, such as
+          --receive-push-messages runs that opened no window.
         type: string
+      previous_push_run:
+        description: >
+          Set when a --receive-push-messages run without a window happened
+          since the last run with one. Describes the most recent such run:
+          "quit" if it reached quit-application, "incomplete" otherwise.
+        type: string
+      receive_push_messages:
+        description: >
+          True when this run was started with --receive-push-messages.
+        type: boolean
       new_profile:
         description: >
           Whether this is the first run of the profile, judged by
