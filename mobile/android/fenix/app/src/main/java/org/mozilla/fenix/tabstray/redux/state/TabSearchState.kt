@@ -12,11 +12,13 @@ import org.mozilla.fenix.tabstray.data.TabsTrayItem
  *
  * @property query The text in the search field.
  * @property searchResults The list of open tabs that match the current [query].
+ * @property isPrivate Whether private tabs are being searched.
  */
 @Immutable
 data class TabSearchState(
     val query: String = "",
     val searchResults: List<TabsTrayItem> = emptyList(),
+    val isPrivate: Boolean = false,
 ) {
     /** Whether to show there are no search results. */
     val showNoResults: Boolean

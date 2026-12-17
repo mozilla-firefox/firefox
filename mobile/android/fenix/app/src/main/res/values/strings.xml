@@ -1496,6 +1496,8 @@
     <string name="create_tab_group_content_description">Create tab group</string>
     <!-- Text for the tab search bar placeholder -->
     <string name="tab_manager_search_bar_placeholder">Search your tabs</string>
+    <!-- Text for the tab search bar placeholder when searching open private tabs -->
+    <string name="tab_manager_search_bar_placeholder_private">Search your private tabs</string>
     <!-- Text shown in the menu to view recently closed tabs -->
     <string name="tab_tray_menu_recently_closed">Recently closed tabs</string>
     <!-- Text shown in the menu to select all tabs. -->

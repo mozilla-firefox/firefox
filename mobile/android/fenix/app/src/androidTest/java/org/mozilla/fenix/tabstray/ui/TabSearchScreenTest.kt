@@ -7,12 +7,15 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mozilla.fenix.R
 import org.mozilla.fenix.tabstray.TabsTrayTestTag
 import org.mozilla.fenix.tabstray.TabsTrayTestTag.TAB_SEARCH_BACK_BUTTON
 import org.mozilla.fenix.tabstray.data.createTab
@@ -26,6 +29,8 @@ import org.mozilla.fenix.tabstray.ui.tabsearch.TabSearchScreen
 class TabSearchScreenTest {
 
     @get:Rule val composeTestRule = createComposeRule()
+
+    private val context = InstrumentationRegistry.getInstrumentation().targetContext
 
     var store = TabsTrayStore()
 
@@ -65,6 +70,30 @@ class TabSearchScreenTest {
         composeTestRule.onNodeWithTag(TAB_SEARCH_BACK_BUTTON).performClick()
 
         assertTrue(store.state.backStack.isNotEmpty())
+    }
+
+    @Test
+    fun normalTabsSearchShowsNormalPlaceholderTest() {
+        setContent()
+
+        composeTestRule.onNodeWithText(context.getString(R.string.tab_manager_search_bar_placeholder)).assertExists()
+        composeTestRule
+            .onNodeWithText(context.getString(R.string.tab_manager_search_bar_placeholder_private))
+            .assertDoesNotExist()
+    }
+
+    @Test
+    fun privateTabsSearchShowsPrivatePlaceholderTest() {
+        store = TabsTrayStore(initialState = TabsTrayState(tabSearchState = TabSearchState(isPrivate = true)))
+
+        setContent()
+
+        composeTestRule
+            .onNodeWithText(context.getString(R.string.tab_manager_search_bar_placeholder_private))
+            .assertExists()
+        composeTestRule
+            .onNodeWithText(context.getString(R.string.tab_manager_search_bar_placeholder))
+            .assertDoesNotExist()
     }
 
     private fun setContent() {

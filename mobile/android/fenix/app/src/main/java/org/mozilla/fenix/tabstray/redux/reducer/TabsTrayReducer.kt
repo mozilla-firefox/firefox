@@ -10,6 +10,7 @@ import org.mozilla.fenix.tabstray.redux.action.TabGroupAction
 import org.mozilla.fenix.tabstray.redux.action.TabSearchAction
 import org.mozilla.fenix.tabstray.redux.action.TabsTrayAction
 import org.mozilla.fenix.tabstray.redux.ext.withStorageUpdate
+import org.mozilla.fenix.tabstray.redux.state.Page
 import org.mozilla.fenix.tabstray.redux.state.TabSearchState
 import org.mozilla.fenix.tabstray.redux.state.TabsTrayState
 import org.mozilla.fenix.tabstray.redux.state.TabsTrayState.DragProcessingState
@@ -51,7 +52,10 @@ internal object TabsTrayReducer {
 
                 // Navigation Actions
                 is TabsTrayAction.TabSearchClicked -> {
-                    state.copy(backStack = state.backStack + TabManagerNavDestination.TabSearch)
+                    state.copy(
+                        tabSearchState = state.tabSearchState.copy(isPrivate = state.selectedPage == Page.PrivateTabs),
+                        backStack = state.backStack + TabManagerNavDestination.TabSearch,
+                    )
                 }
 
                 is TabsTrayAction.NavigateBackInvoked -> handleNavigateBack(state)

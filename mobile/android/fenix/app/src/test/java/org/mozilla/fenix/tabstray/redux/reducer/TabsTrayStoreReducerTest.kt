@@ -268,6 +268,32 @@ class TabsTrayStoreReducerTest {
     }
 
     @Test
+    fun `GIVEN the private tabs page is selected WHEN the tab search button is pressed THEN private tabs are searched`() {
+        val resultState =
+            TabsTrayReducer.reduce(
+                state = TabsTrayState(selectedPage = Page.PrivateTabs),
+                action = TabsTrayAction.TabSearchClicked,
+            )
+
+        assertTrue(resultState.tabSearchState.isPrivate)
+    }
+
+    @Test
+    fun `GIVEN the normal tabs page is selected WHEN the tab search button is pressed THEN private tabs are not searched`() {
+        val resultState =
+            TabsTrayReducer.reduce(
+                state =
+                    TabsTrayState(
+                        selectedPage = Page.NormalTabs,
+                        tabSearchState = TabSearchState(isPrivate = true),
+                    ),
+                action = TabsTrayAction.TabSearchClicked,
+            )
+
+        assertFalse(resultState.tabSearchState.isPrivate)
+    }
+
+    @Test
     fun `GIVEN the synced tab header is expanded WHEN the synced tabs header is toggled THEN the synced tabs header is collapsed`() {
         val syncedTabs = getFakeSyncedTabList()
         val initialState =
