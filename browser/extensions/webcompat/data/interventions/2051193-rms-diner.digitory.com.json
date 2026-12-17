@@ -1,0 +1,18 @@
+{
+  "label": "rms-diner.digitory.com",
+  "bugs": {
+    "2051193": {
+      "issue": "page-fails-to-load",
+      "matches": ["*://rms-diner.digitory.com/*"]
+    }
+  },
+  "interventions": [
+    {
+      "platforms": ["all"],
+      "content_scripts": {
+        "all_frames": true,
+        "js": ["define_MozAppearance.js"]
+      }
+    }
+  ]
+}
