@@ -4425,10 +4425,12 @@ smart_window:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2069132
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2088273
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2088277
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2104471
     data_reviews: &aitab_complete_data_reviews
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2069132
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2088273
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2088277
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2104471
     data_sensitivity:
       - interaction
     notification_emails: *emails
@@ -4445,7 +4447,7 @@ smart_window:
           page_load_failed, page_not_found, page_not_editable,
           conversation_unavailable, pages_unreadable, pages_access_denied,
           nothing_to_change, history_limit, empty_response, invalid_json,
-          content_related, invalid_format, or generation_failed
+          content_related, invalid_format, generation_failed, or save_failed
       retry_reason:
         type: string
         description: >
