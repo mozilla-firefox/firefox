@@ -44,6 +44,8 @@ function renderTopSites(props, ref) {
 
 describe("<TopSites>", () => {
   beforeEach(() => {
+    // jsdom does not implement matchMedia; default to the narrow layout.
+    globalThis.matchMedia = () => ({ matches: false });
     // ComponentPerfTimer marks perf timestamps once it is actually mounted.
     Object.defineProperty(window.performance, "mark", {
       configurable: true,

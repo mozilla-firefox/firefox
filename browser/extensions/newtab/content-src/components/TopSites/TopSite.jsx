@@ -993,10 +993,10 @@ export class _TopSiteList extends React.PureComponent {
     // This mostly (only?) affects linux so be sure to test on linux before changing.
     let holeIndex = 0;
 
-    // On narrow viewports, we only show 6 sites per row, then 8 as the viewport
-    // widens. The widest viewports show topSitesMaxSitesPerRow instead, if set.
-    // We'll mark the rest as .hide-for-xs/.hide-for-s to hide in CSS via
-    // container query.
+    // On narrow viewports, we only show 6 sites per row. We'll mark the rest as
+    // .hide-for-narrow to hide in CSS via @media query.
+    // @nova-cleanup(remove-conditional): Nova is always on; delete this const and collapse every novaEnabled branch below.
+    const novaEnabled = true;
     const maxNarrowVisibleIndex = props.TopSitesRows * 6;
     const maxSmallVisibleIndex = props.TopSitesRows * 8;
 
@@ -1030,10 +1030,17 @@ export class _TopSiteList extends React.PureComponent {
           : link?.url || `hole-${holeIndex++}`,
         index: i,
       };
-      if (i >= maxSmallVisibleIndex) {
-        slotProps.className = "hide-for-s";
+      // @nova-cleanup(remove-conditional): Remove classic path once Nova ships
+      if (novaEnabled) {
+        if (i >= maxSmallVisibleIndex) {
+          slotProps.className = "nova-hide-for-s";
+        } else if (i >= maxNarrowVisibleIndex) {
+          slotProps.className = "nova-hide-for-xs";
+        }
+      } else if (i >= maxSmallVisibleIndex) {
+        slotProps.className = "hide-for-small";
       } else if (i >= maxNarrowVisibleIndex) {
-        slotProps.className = "hide-for-xs";
+        slotProps.className = "hide-for-narrow";
       }
       // Marker (no styles) the drop-zone overlay measures to size the box. The
       // preview marks a joining frecent isPinned, so the box grows with it.

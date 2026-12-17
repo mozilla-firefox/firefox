@@ -5,6 +5,7 @@
 import { actionCreators as ac, actionTypes as at } from "common/Actions.mjs";
 import { MIN_RICH_FAVICON_SIZE, TOP_SITES_SOURCE } from "./TopSitesConstants";
 import { ComponentPerfTimer } from "content-src/components/ComponentPerfTimer/ComponentPerfTimer";
+import { ErrorBoundary } from "content-src/components/ErrorBoundary/ErrorBoundary";
 import { connect } from "react-redux";
 import { ModalOverlayWrapper } from "content-src/components/ModalOverlay/ModalOverlay";
 import React from "react";
@@ -97,7 +98,20 @@ export class _TopSites extends React.PureComponent {
    * Return the TopSites that are visible based on prefs and window width.
    */
   _getVisibleTopSites() {
-    const sitesPerRow = getTopSiteGridCols(this.props.TopSitesMaxSitesPerRow);
+    // @nova-cleanup(remove-conditional): Nova is always on; delete this const and collapse every novaEnabled branch below.
+    const novaEnabled = true;
+    let sitesPerRow = this.props.TopSitesMaxSitesPerRow;
+
+    if (novaEnabled) {
+      sitesPerRow = getTopSiteGridCols(sitesPerRow);
+    } else if (!globalThis.matchMedia("(min-width: 1072px)").matches) {
+      sitesPerRow = 6;
+    } else if (
+      sitesPerRow > 8 &&
+      !globalThis.matchMedia("(min-width: 1374px)").matches
+    ) {
+      sitesPerRow = 8;
+    }
 
     return this.props.TopSites.rows.slice(
       0,
@@ -154,49 +168,52 @@ export class _TopSites extends React.PureComponent {
         dispatch={props.dispatch}
       >
         <section className="top-sites" data-section-id="topsites">
-          <ListContainer
-            TopSites={props.TopSites}
-            TopSitesRows={props.TopSitesRows}
-            topSitesMaxSitesPerRow={props.TopSitesMaxSitesPerRow}
-            dispatch={props.dispatch}
-            topSiteIconType={topSiteIconType}
-            colors={colors}
-            visibleTopSites={visibleTopSites}
-          />
-          <div className="edit-topsites-wrapper">
-            {editForm && (
-              <div className="edit-topsites">
-                <ModalOverlayWrapper
-                  unstyled={true}
-                  onClose={this.onEditFormClose}
-                  innerClassName="modal"
-                  headerId="top-site-form-title"
-                >
-                  <TopSiteForm
-                    site={props.TopSites.rows[editForm.index]}
+          {/* nova-cleanup: Can be removed once classic path is gone since Nova wraps TopSites in ErrorBoundary in Base.jsx */}
+          <ErrorBoundary className="section-body-fallback">
+            <ListContainer
+              TopSites={props.TopSites}
+              TopSitesRows={props.TopSitesRows}
+              topSitesMaxSitesPerRow={props.TopSitesMaxSitesPerRow}
+              dispatch={props.dispatch}
+              topSiteIconType={topSiteIconType}
+              colors={colors}
+              visibleTopSites={visibleTopSites}
+            />
+            <div className="edit-topsites-wrapper">
+              {editForm && (
+                <div className="edit-topsites">
+                  <ModalOverlayWrapper
+                    unstyled={true}
                     onClose={this.onEditFormClose}
-                    dispatch={this.props.dispatch}
-                    {...editForm}
-                  />
-                </ModalOverlayWrapper>
-              </div>
-            )}
-            {showSearchShortcutsForm && (
-              <div className="edit-search-shortcuts">
-                <ModalOverlayWrapper
-                  unstyled={true}
-                  onClose={this.onSearchShortcutsFormClose}
-                  innerClassName="modal"
-                >
-                  <SearchShortcutsForm
-                    TopSites={props.TopSites}
+                    innerClassName="modal"
+                    headerId="top-site-form-title"
+                  >
+                    <TopSiteForm
+                      site={props.TopSites.rows[editForm.index]}
+                      onClose={this.onEditFormClose}
+                      dispatch={this.props.dispatch}
+                      {...editForm}
+                    />
+                  </ModalOverlayWrapper>
+                </div>
+              )}
+              {showSearchShortcutsForm && (
+                <div className="edit-search-shortcuts">
+                  <ModalOverlayWrapper
+                    unstyled={true}
                     onClose={this.onSearchShortcutsFormClose}
-                    dispatch={this.props.dispatch}
-                  />
-                </ModalOverlayWrapper>
-              </div>
-            )}
-          </div>
+                    innerClassName="modal"
+                  >
+                    <SearchShortcutsForm
+                      TopSites={props.TopSites}
+                      onClose={this.onSearchShortcutsFormClose}
+                      dispatch={this.props.dispatch}
+                    />
+                  </ModalOverlayWrapper>
+                </div>
+              )}
+            </div>
+          </ErrorBoundary>
         </section>
       </ComponentPerfTimer>
     );
