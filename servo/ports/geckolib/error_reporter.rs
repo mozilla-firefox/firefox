@@ -68,7 +68,7 @@ trait ErrorHelpers<'a> {
     fn error_data(self) -> (CowRcStr<'a>, ErrorKind);
     fn error_params(self) -> ErrorParams<'a>;
     fn selectors(&self) -> &'a [SelectorList<SelectorImpl>];
-    fn to_gecko_message(&self) -> (Option<&'static CStr>, &'static CStr, Action);
+    fn to_gecko_message(&self) -> Option<(Option<&'static CStr>, &'static CStr, Action)>;
 }
 
 #[derive(Default)]
@@ -165,7 +165,7 @@ impl<'a> ErrorHelpers<'a> for ContextualParseError<'a> {
         }
     }
 
-    fn to_gecko_message(&self) -> (Option<&'static CStr>, &'static CStr, Action) {
+    fn to_gecko_message(&self) -> Option<(Option<&'static CStr>, &'static CStr, Action)> {
         let (msg, action): (&CStr, Action) = match *self {
             ContextualParseError::UnsupportedPropertyDeclaration(
                 _,
@@ -182,7 +182,7 @@ impl<'a> ErrorHelpers<'a> for ContextualParseError<'a> {
                     ..
                 },
                 _,
-            ) => (cstr!("PEParseDeclarationDeclExpected"), Action::Skip),
+            ) => (cstr!("css-declaration-expected"), Action::Skip),
             ContextualParseError::UnsupportedPropertyDeclaration(
                 _,
                 ParseError {
@@ -192,21 +192,21 @@ impl<'a> ErrorHelpers<'a> for ContextualParseError<'a> {
                 _,
             ) => match *err {
                 StyleParseErrorKind::OtherInvalidValue => {
-                    (cstr!("PEValueParsingError"), Action::Drop)
+                    (cstr!("css-value-parsing-error"), Action::Drop)
                 },
                 StyleParseErrorKind::UnexpectedImportantDeclaration => {
-                    (cstr!("PEImportantDeclError"), Action::Drop)
+                    (cstr!("css-important-declaration-error"), Action::Drop)
                 },
-                _ => (cstr!("PEUnknownProperty"), Action::Drop),
+                _ => (cstr!("css-unknown-property"), Action::Drop),
             },
             ContextualParseError::UnsupportedPropertyDeclaration(..) => {
-                (cstr!("PEUnknownProperty"), Action::Drop)
+                (cstr!("css-unknown-property"), Action::Drop)
             },
             ContextualParseError::UnsupportedFontFaceDescriptor(..) => {
-                (cstr!("PEUnknownFontDesc"), Action::Skip)
+                (cstr!("css-unknown-font-face-descriptor"), Action::Skip)
             },
             ContextualParseError::InvalidKeyframeRule(..) => {
-                (cstr!("PEKeyframeBadName"), Action::Nothing)
+                (cstr!("css-keyframes-bad-name"), Action::Nothing)
             },
             ContextualParseError::InvalidRule(
                 _,
@@ -215,66 +215,66 @@ impl<'a> ErrorHelpers<'a> for ContextualParseError<'a> {
                         ParseErrorKind::Custom(StyleParseErrorKind::UnexpectedTokenWithinNamespace),
                     ..
                 },
-            ) => (cstr!("PEAtNSUnexpected"), Action::Nothing),
+            ) => (cstr!("css-namespace-unexpected-token"), Action::Nothing),
             ContextualParseError::InvalidRule(
                 _,
                 ParseError {
                     kind: ParseErrorKind::Custom(StyleParseErrorKind::DisallowedImportRule),
                     ..
                 },
-            ) => (cstr!("PEDisallowedImportRule"), Action::Nothing),
+            ) => (cstr!("css-import-rule-disallowed"), Action::Nothing),
             ContextualParseError::InvalidRule(
                 _,
                 ParseError {
                     kind: ParseErrorKind::Basic(BasicParseErrorKind::AtRuleInvalid),
                     ..
                 },
-            ) => (cstr!("PEUnknownAtRule"), Action::Nothing),
+            ) => (cstr!("css-unknown-at-rule"), Action::Nothing),
             ContextualParseError::InvalidRule(_, ref err) => {
                 let prefix = match err.kind {
                     ParseErrorKind::Custom(StyleParseErrorKind::SelectorError(ref err)) => {
                         match *err {
                             SelectorParseErrorKind::UnexpectedTokenInAttributeSelector => {
-                                Some(cstr!("PEAttSelUnexpected"))
+                                Some(cstr!("css-attribute-selector-unexpected-token"))
                             },
                             SelectorParseErrorKind::ExpectedBarInAttr => {
-                                Some(cstr!("PEAttSelNoBar"))
+                                Some(cstr!("css-attribute-selector-no-bar"))
                             },
                             SelectorParseErrorKind::BadValueInAttr => {
-                                Some(cstr!("PEAttSelBadValue"))
+                                Some(cstr!("css-attribute-selector-bad-value"))
                             },
                             SelectorParseErrorKind::NoQualifiedNameInAttributeSelector => {
-                                Some(cstr!("PEAttributeNameOrNamespaceExpected"))
+                                Some(cstr!("css-attribute-name-or-namespace-expected"))
                             },
                             SelectorParseErrorKind::InvalidQualNameInAttr => {
-                                Some(cstr!("PEAttributeNameExpected"))
+                                Some(cstr!("css-attribute-name-expected"))
                             },
                             SelectorParseErrorKind::ExplicitNamespaceUnexpectedToken => {
-                                Some(cstr!("PETypeSelNotType"))
+                                Some(cstr!("css-type-selector-not-type"))
                             },
                             SelectorParseErrorKind::ExpectedNamespace => {
-                                Some(cstr!("PEUnknownNamespacePrefix"))
+                                Some(cstr!("css-unknown-namespace-prefix"))
                             },
                             SelectorParseErrorKind::EmptySelector => {
-                                Some(cstr!("PESelectorGroupNoSelector"))
+                                Some(cstr!("css-selector-expected"))
                             },
                             SelectorParseErrorKind::DanglingCombinator => {
-                                Some(cstr!("PESelectorGroupExtraCombinator"))
+                                Some(cstr!("css-selector-dangling-combinator"))
                             },
                             SelectorParseErrorKind::UnsupportedPseudoClassOrElement => {
-                                Some(cstr!("PEPseudoSelUnknown"))
+                                Some(cstr!("css-pseudo-selector-unknown"))
                             },
                             SelectorParseErrorKind::PseudoElementExpectedColon => {
-                                Some(cstr!("PEPseudoSelEndOrUserActionPC"))
+                                Some(cstr!("css-pseudo-selector-end-or-user-action"))
                             },
                             SelectorParseErrorKind::NoIdentForPseudo => {
-                                Some(cstr!("PEPseudoClassArgNotIdent"))
+                                Some(cstr!("css-pseudo-class-argument-not-identifier"))
                             },
                             SelectorParseErrorKind::PseudoElementExpectedIdent => {
-                                Some(cstr!("PEPseudoSelBadName"))
+                                Some(cstr!("css-pseudo-selector-bad-name"))
                             },
                             SelectorParseErrorKind::ClassNeedsIdent => {
-                                Some(cstr!("PEClassSelNotIdent"))
+                                Some(cstr!("css-class-selector-not-identifier"))
                             },
                             _ => None,
                         }
@@ -283,35 +283,42 @@ impl<'a> ErrorHelpers<'a> for ContextualParseError<'a> {
                         StyleParseErrorKind::PropertySyntaxField(_)
                         | StyleParseErrorKind::PropertyInheritsField(_),
                     ) => {
-                        // Keeps PEBadSelectorRSIgnored from being reported when a syntax descriptor
-                        // error or inherits descriptor error was already reported.
-                        return (None, cstr!(""), Action::Nothing);
+                        // Keeps css-ruleset-ignored-bad-selector from being reported when a
+                        // syntax descriptor error or inherits descriptor error was already
+                        // reported.
+                        return None;
                     },
                     _ => None,
                 };
-                return (prefix, cstr!("PEBadSelectorRSIgnored"), Action::Nothing);
+                return Some((
+                    prefix,
+                    cstr!("css-ruleset-ignored-bad-selector"),
+                    Action::Nothing,
+                ));
             },
             ContextualParseError::InvalidMediaRule(_, ref err) => {
                 let err: &CStr = match err.kind {
                     ParseErrorKind::Custom(StyleParseErrorKind::MediaQueryExpectedFeatureName) => {
-                        cstr!("PEMQExpectedFeatureName")
+                        cstr!("css-media-query-expected-feature-name")
                     },
                     ParseErrorKind::Custom(StyleParseErrorKind::MediaQueryExpectedFeatureValue) => {
-                        cstr!("PEMQExpectedFeatureValue")
+                        cstr!("css-media-query-invalid-feature-value")
                     },
                     ParseErrorKind::Custom(StyleParseErrorKind::MediaQueryUnexpectedOperator) => {
-                        cstr!("PEMQUnexpectedOperator")
+                        cstr!("css-media-query-unexpected-operator")
                     },
                     ParseErrorKind::Custom(StyleParseErrorKind::RangedExpressionWithNoValue) => {
-                        cstr!("PEMQNoMinMaxWithoutValue")
+                        cstr!("css-media-query-min-max-without-value")
                     },
-                    _ => cstr!("PEMQUnexpectedToken"),
+                    _ => cstr!("css-media-query-unexpected-token"),
                 };
                 (err, Action::Nothing)
             },
-            ContextualParseError::UnsupportedRule(..) => (cstr!("PEDeclDropped"), Action::Nothing),
+            ContextualParseError::UnsupportedRule(..) => {
+                (cstr!("css-declaration-dropped"), Action::Nothing)
+            },
             ContextualParseError::NeverMatchingHostSelector(..) => {
-                (cstr!("PENeverMatchingHostSelector"), Action::Nothing)
+                (cstr!("css-never-matching-host-selector"), Action::Nothing)
             },
             ContextualParseError::UnsupportedViewportDescriptorDeclaration(..)
             | ContextualParseError::UnsupportedCounterStyleDescriptorDeclaration(..)
@@ -324,35 +331,35 @@ impl<'a> ErrorHelpers<'a> for ContextualParseError<'a> {
             | ContextualParseError::UnsupportedFontFeatureValuesDescriptor(..)
             | ContextualParseError::UnsupportedFontPaletteValuesDescriptor(..)
             | ContextualParseError::InvalidFontFeatureValuesRule(..) => {
-                (cstr!("PEUnknownAtRule"), Action::Skip)
+                (cstr!("css-unknown-at-rule"), Action::Skip)
             },
             ContextualParseError::UnsupportedValue(_, ParseError { ref kind, .. }) => {
                 match *kind {
                     ParseErrorKind::Custom(StyleParseErrorKind::PropertySyntaxField(ref kind)) => {
                         let name = match kind {
                             PropertySyntaxParseError::NoSyntax => {
-                                cstr!("PEPRSyntaxFieldMissing")
+                                cstr!("css-property-syntax-missing")
                             },
                             PropertySyntaxParseError::EmptyInput => {
-                                cstr!("PEPRSyntaxFieldEmptyInput")
+                                cstr!("css-property-syntax-empty")
                             },
                             PropertySyntaxParseError::ExpectedPipeBetweenComponents => {
-                                cstr!("PEPRSyntaxFieldExpectedPipe")
+                                cstr!("css-property-syntax-expected-pipe")
                             },
                             PropertySyntaxParseError::InvalidNameStart => {
-                                cstr!("PEPRSyntaxFieldInvalidNameStart")
+                                cstr!("css-property-syntax-invalid-name-start")
                             },
                             PropertySyntaxParseError::InvalidName => {
-                                cstr!("PEPRSyntaxFieldInvalidName")
+                                cstr!("css-property-syntax-invalid-name")
                             },
                             PropertySyntaxParseError::UnclosedDataTypeName => {
-                                cstr!("PEPRSyntaxFieldUnclosedDataTypeName")
+                                cstr!("css-property-syntax-unclosed-data-type-name")
                             },
                             PropertySyntaxParseError::UnexpectedEOF => {
-                                cstr!("PEPRSyntaxFieldUnexpectedEOF")
+                                cstr!("css-property-syntax-unexpected-eof")
                             },
                             PropertySyntaxParseError::UnknownDataTypeName => {
-                                cstr!("PEPRSyntaxFieldUnknownDataTypeName")
+                                cstr!("css-property-syntax-unknown-data-type-name")
                             },
                         };
                         (name, Action::Nothing)
@@ -362,34 +369,37 @@ impl<'a> ErrorHelpers<'a> for ContextualParseError<'a> {
                     )) => {
                         let name = match kind {
                             style_traits::PropertyInheritsParseError::NoInherits => {
-                                cstr!("PEPRInheritsFieldMissing")
+                                cstr!("css-property-inherits-missing")
                             },
                             style_traits::PropertyInheritsParseError::InvalidInherits => {
-                                cstr!("PEPRInheritsFieldInvalid")
+                                cstr!("css-property-inherits-invalid")
                             },
                         };
                         (name, Action::Nothing)
                     },
                     // Not the best error message, since we weren't parsing a
                     // declaration, just a value.
-                    _ => (cstr!("PEValueParsingError"), Action::Nothing),
+                    _ => (cstr!("css-value-parsing-error"), Action::Nothing),
                 }
             },
-            ContextualParseError::UnsupportedViewTransitionDescriptor(..) => {
-                (cstr!("PEUnknownVTDesc"), Action::Skip)
-            },
+            ContextualParseError::UnsupportedViewTransitionDescriptor(..) => (
+                cstr!("css-unknown-view-transition-descriptor"),
+                Action::Skip,
+            ),
         };
-        (None, msg, action)
+        Some((None, msg, action))
     }
 }
 
 impl ErrorReporter {
     pub fn report(&self, location: SourceLocation, error: ContextualParseError) {
-        let (pre, name, action) = error.to_gecko_message();
+        let Some((pre, name, action)) = error.to_gecko_message() else {
+            return;
+        };
         let suffix = match action {
             Action::Nothing => ptr::null(),
-            Action::Skip => cstr!("PEDeclSkipped").as_ptr(),
-            Action::Drop => cstr!("PEDeclDropped").as_ptr(),
+            Action::Skip => cstr!("css-declaration-skipped").as_ptr(),
+            Action::Drop => cstr!("css-declaration-dropped").as_ptr(),
         };
         let selectors = error.selectors();
         let desugared_selector_list = match selectors.len() {

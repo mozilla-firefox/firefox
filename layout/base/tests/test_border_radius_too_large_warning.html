@@ -1,0 +1,44 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Test for the warning about too large border radius on dashed and dotted borders</title>
+  <script src="/tests/SimpleTest/SimpleTest.js"></script>
+  <script src="/tests/SimpleTest/WindowSnapshot.js"></script>
+  <link rel="stylesheet" href="/tests/SimpleTest/test.css">
+</head>
+<body>
+<script>
+  // Dashed and dotted corners with a radius above the limit are drawn as solid
+  // when painting without WebRender, e.g. with drawWindow. The warning is only
+  // reported once per document, so each style uses its own iframe.
+  async function loadFrame(borderStyle) {
+    let iframe = document.createElement("iframe");
+    iframe.srcdoc = `<div style="width: 300000px; height: 300000px;
+      border: 4px ${borderStyle} black; border-radius: 120000px;"></div>`;
+    let loaded = new Promise(resolve => iframe.addEventListener("load", resolve, { once: true }));
+    document.body.appendChild(iframe);
+    await loaded;
+    return iframe;
+  }
+
+  add_task(async function test_border_radius_too_large_warning() {
+    for (let borderStyle of ["dashed", "dotted"]) {
+      let iframe = await loadFrame(borderStyle);
+      await new Promise(resolve => {
+        SimpleTest.expectConsoleMessages(
+          () => snapshotWindow(iframe.contentWindow),
+          [
+            {
+              errorMessage: `Border radius is too large for ‘${borderStyle}’ style (the limit is 100000px). Rendering as solid.`,
+            },
+          ],
+          resolve
+        );
+      });
+      iframe.remove();
+    }
+  });
+</script>
+</body>
+</html>

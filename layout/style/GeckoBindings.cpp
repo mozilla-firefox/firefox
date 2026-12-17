@@ -1521,20 +1521,16 @@ void Gecko_ReportUnexpectedCSSError(const uint64_t aWindowId, nsIURI* aURI,
 
   if (prefix) {
     if (prefixParam) {
-      nsDependentCSubstring paramValue(prefixParam, prefixParamLen);
-      AutoTArray<nsString, 1> wideParam;
-      CopyUTF8toUTF16(paramValue, *wideParam.AppendElement());
-      reporter.ReportUnexpectedUnescaped(prefix, wideParam);
+      reporter.ReportUnexpectedUnescaped(
+          prefix, nsDependentCSubstring(prefixParam, prefixParamLen));
     } else {
       reporter.ReportUnexpected(prefix);
     }
   }
 
   if (param) {
-    nsDependentCSubstring paramValue(param, paramLen);
-    AutoTArray<nsString, 1> wideParam;
-    CopyUTF8toUTF16(paramValue, *wideParam.AppendElement());
-    reporter.ReportUnexpectedUnescaped(message, wideParam);
+    reporter.ReportUnexpectedUnescaped(message,
+                                       nsDependentCSubstring(param, paramLen));
   } else {
     reporter.ReportUnexpected(message);
   }

@@ -145,6 +145,10 @@
       error: "@property inherits descriptor ‘inherits: maybe;’ does not match specified syntax."
     },
     {
+      css: "@view-transition { unknown: none; }",
+      error: "Unknown descriptor ‘unknown: none;’ in @view-transition rule.  Skipped to next declaration."
+    },
+    {
       css: 'foo { :host(:not[bar]) & { color: red } }',
       // This is not the most ideal error, but it's better than nothing.
       error: "Unknown property ‘:host(:not[bar]) &’.  Declaration dropped.",

@@ -15,12 +15,12 @@
 #include "mozilla/css/Loader.h"
 #include "mozilla/dom/Document.h"
 #include "nsComponentManagerUtils.h"
+#include "nsContentUtils.h"
 #include "nsDocShell.h"
 #include "nsIConsoleService.h"
 #include "nsIFactory.h"
 #include "nsINode.h"
 #include "nsIScriptError.h"
-#include "nsIStringBundle.h"
 #include "nsNetUtil.h"
 #include "nsServiceManagerUtils.h"
 #include "nsStyleUtil.h"
@@ -70,7 +70,6 @@ class ShortTermURISpecCache : public Runnable {
 bool ErrorReporter::sInitialized = false;
 
 static StaticRefPtr<nsIConsoleService> sConsoleService;
-static StaticRefPtr<nsIStringBundle> sStringBundle;
 static StaticRefPtr<ShortTermURISpecCache> sSpecCache;
 
 void ErrorReporter::InitGlobals() {
@@ -84,20 +83,7 @@ void ErrorReporter::InitGlobals() {
     return;
   }
 
-  nsCOMPtr<nsIStringBundleService> sbs = components::StringBundle::Service();
-  if (!sbs) {
-    return;
-  }
-
-  nsCOMPtr<nsIStringBundle> sb;
-  nsresult rv = sbs->CreateBundle("chrome://global/locale/css.properties",
-                                  getter_AddRefs(sb));
-  if (NS_FAILED(rv) || !sb) {
-    return;
-  }
-
   sConsoleService = cs.forget();
-  sStringBundle = sb.forget();
 }
 
 namespace mozilla {
@@ -106,7 +92,6 @@ namespace css {
 /* static */
 void ErrorReporter::ReleaseGlobals() {
   sConsoleService = nullptr;
-  sStringBundle = nullptr;
   sSpecCache = nullptr;
 }
 
@@ -235,17 +220,34 @@ void ErrorReporter::AddToError(const nsString& aErrorText) {
   }
 }
 
-void ErrorReporter::ReportUnexpected(const char* aMessage) {
+void ErrorReporter::AddMessage(const char* aL10nId, const nsACString* aParam) {
+  nsDependentCString l10nId(aL10nId);
+  AutoTArray<intl::FluentArg, 1> args;
+  if (aParam) {
+    args.AppendElement(intl::FluentArg("snippet"_ns, *aParam));
+  }
+
   nsAutoString str;
-  sStringBundle->GetStringFromName(aMessage, str);
+  if (NS_FAILED(nsContentUtils::FormatFluentString(FluentResourceFile::LAYOUT,
+                                                   l10nId, args, str))) {
+    nsContentUtils::LogSimpleConsoleError(
+        u"Missing Fluent message for a CSS error: "_ns +
+            NS_ConvertUTF8toUTF16(l10nId),
+        "CSS Parser"_ns, false, true);
+    str.Truncate();
+    nsContentUtils::FormatFluentString(FluentResourceFile::LAYOUT,
+                                       "css-error-unknown"_ns, {}, str);
+  }
   AddToError(str);
 }
 
-void ErrorReporter::ReportUnexpectedUnescaped(
-    const char* aMessage, const nsTArray<nsString>& aParam) {
-  nsAutoString str;
-  sStringBundle->FormatStringFromName(aMessage, aParam, str);
-  AddToError(str);
+void ErrorReporter::ReportUnexpected(const char* aL10nId) {
+  AddMessage(aL10nId, nullptr);
+}
+
+void ErrorReporter::ReportUnexpectedUnescaped(const char* aL10nId,
+                                              const nsACString& aParam) {
+  AddMessage(aL10nId, &aParam);
 }
 
 }  // namespace css

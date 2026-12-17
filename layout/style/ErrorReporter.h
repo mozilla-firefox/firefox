@@ -43,17 +43,16 @@ class MOZ_STACK_CLASS ErrorReporter final {
   void OutputError(const nsACString& aSelectors, uint32_t aLineNumber,
                    uint32_t aColNumber, nsIURI* aURI);
 
-  // In all overloads of ReportUnexpected, aMessage is a stringbundle
-  // name, which will be processed as a format string with the
-  // indicated number of parameters.
+  // In both methods, aL10nId is the ID of a Fluent message in dom/layout.ftl.
 
   // no parameters
-  void ReportUnexpected(const char* aMessage);
-  // one parameter which has already been escaped appropriately
-  void ReportUnexpectedUnescaped(const char* aMessage,
-                                 const nsTArray<nsString>& aParam);
+  void ReportUnexpected(const char* aL10nId);
+  // one parameter which has already been escaped appropriately, passed to the
+  // message as $snippet
+  void ReportUnexpectedUnescaped(const char* aL10nId, const nsACString& aParam);
 
  private:
+  void AddMessage(const char* aL10nId, const nsACString* aParam);
   void AddToError(const nsString& aErrorText);
   static void InitGlobals();
 
