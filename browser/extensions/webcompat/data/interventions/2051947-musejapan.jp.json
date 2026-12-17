@@ -1,0 +1,18 @@
+{
+  "label": "musejapan.jp",
+  "bugs": {
+    "2051947": {
+      "issue": "broken-layout",
+      "matches": ["*://musejapan.jp/*"]
+    }
+  },
+  "css": {
+    "fix_product_name_wrapping": ".cds-link--heading-link .cds-link__inner, .cds-link--heading-link .cds-link__inner * { word-break: normal !important; }"
+  },
+  "interventions": [
+    {
+      "platforms": ["all"],
+      "css": ["fix_product_name_wrapping"]
+    }
+  ]
+}
