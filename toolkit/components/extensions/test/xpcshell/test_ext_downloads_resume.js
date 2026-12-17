@@ -34,16 +34,27 @@ server.registerPathHandler("/file_download.txt", async (request, response) => {
     // When downloads.resume() is called for the incomplete download
     // from above, we should receive a Range request.
     equal(++requestCount, 2, "Second request should be a Range request");
-    equal(request.getHeader("Range"), `bytes=${PARTIAL_LEN}-`, "Range ok");
+    response.processAsync();
+    // The first response ended before its Content-Length, which failed the
+    // download with NETWORK_FAILED. On failure, the BackgroundFileSaver drops
+    // the data its background thread hadn't written yet, so on a slow machine
+    // the part file can be shorter than PARTIAL_LEN, and the download resumes
+    // from the end of the part file.
+    let list = await Downloads.getList(Downloads.ALL);
+    let [download] = await list.getAll();
+    let { size } = await IOUtils.stat(download.target.partFilePath);
+    Assert.lessOrEqual(size, PARTIAL_LEN, "Part file size");
+    equal(request.getHeader("Range"), `bytes=${size}-`, "Range ok");
     response.setStatusLine(request.httpVersion, 206, "Partial Content");
     response.setHeader(
       "Content-Range",
-      `${PARTIAL_LEN}-${TOTAL_LEN - 1}/${TOTAL_LEN}`,
+      `${size}-${TOTAL_LEN - 1}/${TOTAL_LEN}`,
       false
     );
-    let data = TEST_DATA.slice(PARTIAL_LEN);
+    let data = TEST_DATA.slice(size);
     response.setHeader("Content-Length", "" + data.length, false);
     response.write(data);
+    response.finish();
   }
 });
 
@@ -192,6 +203,11 @@ add_task(async function test_resume_download_after_network_error() {
   equal(download.bytesReceived, TOTAL_LEN, "download.bytesReceived is correct");
   equal(download.totalBytes, TOTAL_LEN, "download.totalBytes is correct");
   equal(download.exists, true, "download.exists is correct");
+  equal(
+    await IOUtils.readUTF8(download.filename),
+    TEST_DATA,
+    "The resumed download has the full data"
+  );
 
   await extension.unload();
 });
