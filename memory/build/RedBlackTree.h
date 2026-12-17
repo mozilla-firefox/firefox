@@ -72,6 +72,7 @@
 
 #include "mozilla/Alignment.h"
 #include "mozilla/Assertions.h"
+#include "mozilla/RefPtr.h"
 #include "Utils.h"
 
 enum NodeColor {
@@ -750,6 +751,30 @@ class RedBlackTree {
   };
 
   Iterator iter() { return Iterator(this); }
+};
+
+// A specialiation of RedBlackTree that refcounts its members.
+//
+// This wraps the RedBlackTree class which allows it to keep the same
+// RedBlackTreeNode packing above, that is the colour bit is packed into the
+// right pointer.
+//
+template <typename T, typename Trait>
+class RedBlackTree<RefPtr<T>, Trait> : private RedBlackTree<T, Trait> {
+ public:
+  void Insert(T* aNode) {
+    aNode->AddRef();
+    RedBlackTree<T, Trait>::Insert(aNode);
+  }
+
+  void Remove(T* aNode) {
+    RedBlackTree<T, Trait>::Remove(aNode);
+    aNode->Release();
+  }
+
+  using RedBlackTree<T, Trait>::Search;
+  using Iterator = RedBlackTree<T, Trait>::Iterator;
+  using RedBlackTree<T, Trait>::iter;
 };
 
 #endif  // RB_H_

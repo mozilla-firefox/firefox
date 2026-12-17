@@ -767,20 +767,13 @@ TEST(Jemalloc, DisposeArena)
 
   arena = moz_create_arena();
   ptr = moz_arena_malloc(arena, stats.chunksize * 2);
-#ifdef MOZ_DEBUG
-  // On debug builds, we do the expensive check that arenas are empty.
-  ASSERT_DEATH_WRAP(moz_dispose_arena(arena), "");
-  moz_arena_free(arena, ptr);
+
+  // Huge allocations hold a refptr to the arena, keeping it alive.  So
+  // disposing the arena then reallocing and freeing the last huge allocation
+  // will not crash.
   moz_dispose_arena(arena);
-#else
-  // Currently, the allocator can't trivially check whether the arena is empty
-  // of huge allocations, so disposing of it works.
-  moz_dispose_arena(arena);
-  // But trying to free a pointer that belongs to it will MOZ_CRASH.
-  ASSERT_DEATH_WRAP(free(ptr), "");
-  // Likewise for realloc
-  ASSERT_DEATH_WRAP(ptr = realloc(ptr, stats.chunksize * 3), "");
-#endif
+  ptr = realloc(ptr, stats.chunksize * 3);
+  free(ptr);
 
   // Using the arena after it's been disposed of is MOZ_CRASH-worthy.
   ASSERT_DEATH_WRAP(moz_arena_malloc(arena, 42), "");

@@ -18,6 +18,7 @@
 #include "Chunk.h"
 #include "Globals.h"
 #include "RedBlackTree.h"
+#include "RefPtrUtils.h"
 
 // ***************************************************************************
 // Statistics data structures.
@@ -243,7 +244,7 @@ enum PurgeCondition {
   PurgeToTarget
 };
 
-struct arena_t : public BaseAllocClass {
+struct arena_t : public BaseAllocClass, public MallocRefCounted<arena_t> {
 #if defined(MOZ_DIAGNOSTIC_ASSERT_ENABLED)
 #  define ARENA_MAGIC 0x947d3d24
   uint32_t mMagic = ARENA_MAGIC;

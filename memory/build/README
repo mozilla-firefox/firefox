@@ -105,13 +105,21 @@ Utility code
 
    The mutex implementation used in the allocator.
 
+ * RadixTree.h
+
+   A radix tree implementation.
+
  * RedBlackTree.h
 
    A red-black tree implementation.
 
- * RadixTree.h
+ * RefPtrDoublyLinkedList.h
 
-   A radix tree implementation.
+   A wrapper for DoublyLinkedList that adds reference counting.
+
+ * RefPtrUtils.h
+
+   Utilities for reference counting such as a safe ref counting mixin class.
 
  * Utils.h and Utils.cpp
 
