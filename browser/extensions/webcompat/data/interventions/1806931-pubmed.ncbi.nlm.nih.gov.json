@@ -9,6 +9,7 @@
   "interventions": [
     {
       "platforms": ["all"],
+      "max_version": 163,
       "content_scripts": {
         "js": ["bug1806931-pubmed.ncbi.nlm.nih.gov-page-keys-scroll-page.js"]
       }
