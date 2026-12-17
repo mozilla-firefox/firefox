@@ -4711,10 +4711,13 @@ already_AddRefed<nsILoadInfo> HttpBaseChannel::CloneLoadInfoForRedirect(
     attrs.mUserContextId = channelAttrs.mUserContextId;
 
     // The container must be settled before any redirect sink derives a
-    // principal or a client from the new channel.
-    RefPtr<DocumentLoadListener> documentLoadListener;
-    NS_QueryNotificationCallbacks(this, NS_GET_IID(DocumentLoadListener),
-                                  getter_AddRefs(documentLoadListener));
+    // principal or a client from the new channel. The DocumentLoadListener is
+    // found through the browsing context rather than the notification
+    // callbacks, which may have been wrapped (e.g. by
+    // webRequest.onAuthRequired) in a way that does not forward C++-only IIDs.
+    RefPtr<DocumentLoadListener> documentLoadListener =
+        XRE_IsParentProcess() ? DocumentLoadListener::GetForChannel(this)
+                              : nullptr;
     if (documentLoadListener) {
       documentLoadListener->SelectContainerForRedirect(aNewURI, aRedirectFlags,
                                                        attrs);

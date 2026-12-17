@@ -95,7 +95,10 @@ support-files = [
 ]
 
 ["browser_siteContainer_webext.js"]
-support-files = ["head_siteContainer.js"]
+support-files = [
+  "head_siteContainer.js",
+  "siteContainer_redirect.sjs",
+]
 
 ["browser_switchTab_across_user_context.js"]
 

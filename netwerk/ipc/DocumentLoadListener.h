@@ -232,6 +232,12 @@ class DocumentLoadListener : public nsIInterfaceRequestor,
 
   nsIChannel* GetChannel() const { return mChannel; }
 
+  // Returns the document load of the browsing context aChannel is loading in,
+  // if aChannel is the channel of that load (or the inner channel of its
+  // view-source channel). Parent process only.
+  static already_AddRefed<DocumentLoadListener> GetForChannel(
+      nsIChannel* aChannel);
+
   // Called while the loadInfo of a redirect target is cloned, before any
   // redirect sink sees the new channel: updates the container in aAttrs to the
   // one a load redirected to aNewURI must run in.

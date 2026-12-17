@@ -3738,6 +3738,35 @@ DocumentLoadListener::AsyncOnChannelRedirect(
   return NS_OK;
 }
 
+/* static */
+already_AddRefed<DocumentLoadListener> DocumentLoadListener::GetForChannel(
+    nsIChannel* aChannel) {
+  MOZ_ASSERT(XRE_IsParentProcess());
+
+  nsCOMPtr<nsILoadInfo> loadInfo = aChannel->LoadInfo();
+  RefPtr<CanonicalBrowsingContext> browsingContext =
+      CanonicalBrowsingContext::Get(loadInfo->GetBrowsingContextID());
+  if (!browsingContext) {
+    return nullptr;
+  }
+
+  RefPtr<DocumentLoadListener> load = browsingContext->GetCurrentLoad();
+  if (!load || !load->mChannel) {
+    return nullptr;
+  }
+
+  nsCOMPtr<nsIChannel> loadChannel = load->mChannel;
+  if (nsCOMPtr<nsIViewSourceChannel> vsc = do_QueryInterface(loadChannel)) {
+    loadChannel = vsc->GetInnerChannel();
+  }
+
+  if (!SameCOMIdentity(loadChannel, aChannel)) {
+    return nullptr;
+  }
+
+  return load.forget();
+}
+
 void DocumentLoadListener::SelectContainerForRedirect(
     nsIURI* aNewURI, uint32_t aRedirectFlags, OriginAttributes& aAttrs) {
   if ((aRedirectFlags & nsIChannelEventSink::REDIRECT_INTERNAL) ||
