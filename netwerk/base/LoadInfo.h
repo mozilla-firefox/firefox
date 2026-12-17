@@ -215,7 +215,11 @@ nsresult LoadInfoArgsToLoadInfo(const mozilla::net::LoadInfoArgs& aLoadInfoArgs,
   SETTER(nsILoadInfo::HTTPSUpgradeTelemetryType, HttpsUpgradeTelemetry)        \
                                                                                \
   GETTER(bool, IsNewWindowTarget, isNewWindowTarget, false)                    \
-  SETTER(bool, IsNewWindowTarget)
+  SETTER(bool, IsNewWindowTarget)                                              \
+                                                                               \
+  /* NB: TYPE_DOCUMENT implies !third-party. */                                \
+  GETTER(bool, IsInThirdPartyContext, isInThirdPartyContext, false)            \
+  SETTER(bool, IsInThirdPartyContext)
 
 // Heads-up: LoadInfoToLoadInfoArgs still needs to be manually updated.
 
@@ -388,7 +392,6 @@ class LoadInfo final : public nsILoadInfo {
 #undef DEFINE_PARAMETER
 
           bool aInitialSecurityCheckDone,
-      bool aIsThirdPartyContext,
       const Maybe<bool>& aIsThirdPartyContextToTopWindow,
       const OriginAttributes& aOriginAttributes,
       RedirectHistoryArray&& aRedirectChainIncludingInternalRedirects,
@@ -486,8 +489,6 @@ class LoadInfo final : public nsILoadInfo {
 #undef DEFINE_FIELD
 
   bool mInitialSecurityCheckDone = false;
-  // NB: TYPE_DOCUMENT implies !third-party.
-  bool mIsThirdPartyContext = false;
   Maybe<bool> mIsThirdPartyContextToTopWindow;
   OriginAttributes mOriginAttributes;
   RedirectHistoryArray mRedirectChainIncludingInternalRedirects;
