@@ -1124,19 +1124,35 @@ nsresult AntiTrackingChannelClassifierUtils::CheckChannelHelper(
       r, NS_DISPATCH_NORMAL);
 }
 
+// First-party subresources are never annotated, while documents are, as the
+// storage access heuristics read the annotation of their channel. The blocking
+// features skip first-party channels too, except for the harmful add-on
+// protection.
+static bool ShouldAnnotateChannel(nsIChannel* aChannel) {
+  nsCOMPtr<nsILoadInfo> loadInfo = aChannel->LoadInfo();
+  if (loadInfo->GetIsThirdPartyContextToTopWindow()) {
+    return true;
+  }
+  ExtContentPolicyType type = loadInfo->GetExternalContentPolicyType();
+  return type == ExtContentPolicy::TYPE_DOCUMENT ||
+         type == ExtContentPolicy::TYPE_SUBDOCUMENT;
+}
+
 /* static */
 nsresult AntiTrackingChannelClassifierUtils::CheckChannelBeforeBeginConnect(
     nsIChannel* aChannel, std::function<void()>&& aCallback) {
-  if (StaticPrefs::privacy_trackingprotection_defer_annotation_enabled()) {
-    return CheckChannelHelper(aChannel, std::move(aCallback), false, true);
-  }
-  return CheckChannelHelper(aChannel, std::move(aCallback), true, true);
+  bool performAnnotations =
+      !StaticPrefs::privacy_trackingprotection_defer_annotation_enabled() &&
+      ShouldAnnotateChannel(aChannel);
+  return CheckChannelHelper(aChannel, std::move(aCallback), performAnnotations,
+                            true);
 }
 
 /* static */
 nsresult AntiTrackingChannelClassifierUtils::CheckChannelBeforeProcessResponse(
     nsIChannel* aChannel, std::function<void()>&& aCallback) {
-  if (StaticPrefs::privacy_trackingprotection_defer_annotation_enabled()) {
+  if (StaticPrefs::privacy_trackingprotection_defer_annotation_enabled() &&
+      ShouldAnnotateChannel(aChannel)) {
     return CheckChannelHelper(aChannel, std::move(aCallback), true, false);
   }
 

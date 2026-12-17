@@ -67,8 +67,10 @@ NS_IMETHODIMP HarmfulAddonPingSender::Observe(nsISupports*, const char* aTopic,
 /* static */
 bool ContentClassifierFeatureUtils::ShouldClassifyForETP(
     const ContentClassifierRequest& aRequest, ClassifyMode aMode) {
-  return aMode == ClassifyMode::Annotate ||
-         (aRequest.ThirdParty() && !aRequest.AddonMayLoad());
+  if (aMode == ClassifyMode::Annotate) {
+    return aRequest.ThirdParty() || aRequest.IsDocument();
+  }
+  return aRequest.ThirdParty() && !aRequest.AddonMayLoad();
 }
 
 /* static */
