@@ -6,17 +6,22 @@
 
 #include <dlfcn.h>
 
+#include "Colorspaces.h"
 #include "DMABufFormats.h"
 #include "ScreenHelperGTK.h"
 #include "WidgetUtilsGtk.h"
 #include "base/message_loop.h"  // for MessageLoop
 #include "base/task.h"          // for NewRunnableMethod, etc
+#include "gfxPlatform.h"
+#include "mozilla/Logging.h"
 #include "mozilla/Sprintf.h"
 #include "mozilla/StaticMutex.h"
 #include "mozilla/StaticPrefs_general.h"
+#include "mozilla/StaticPrefs_gfx.h"
 #include "mozilla/StaticPrefs_widget.h"
 #include "mozilla/StaticPtr.h"
 #include "mozilla/gfx/Logging.h"  // for gfxCriticalNote
+#include "mozilla/gfx/gfxVars.h"
 #include "nsGtkKeyUtils.h"
 #include "nsGtkUtils.h"
 #include "nsIAppStartup.h"
@@ -45,6 +50,8 @@ extern mozilla::LazyLogModule gWidgetWaylandLog;
 namespace mozilla::widget {
 
 static nsWaylandDisplay* gWaylandDisplay;
+
+static LazyLogModule sWaylandOutputLog("WaylandOutputColor");
 
 void WaylandDisplayRelease() {
   MOZ_RELEASE_ASSERT(NS_IsMainThread(),
@@ -1499,6 +1506,70 @@ bool nsWaylandDisplay::IsSetPrimariesSupported() {
 
 bool nsWaylandDisplay::IsSetTFPowerSupported() {
   return mColorManagerSupportedFeature.mFTPower;
+}
+
+// Values of gfx.color_management.wayland_output.
+static constexpr int32_t kWaylandOutputDisplayP3 = 1;
+
+Maybe<gfx::WaylandOutputDescription> nsWaylandDisplay::GetOutputColorSpace() {
+  MOZ_ASSERT(XRE_IsParentProcess() && NS_IsMainThread());
+  if (mOutputColorSpaceChosen) {
+    return mOutputColorSpace;
+  }
+  // The pref is read here rather than when the display is created, which
+  // happens before the profile's prefs are read: reading a `once` pref that
+  // early freezes every one at its default.
+  mOutputColorSpaceChosen = true;
+  if (StaticPrefs::gfx_color_management_wayland_output_AtStartup() !=
+      kWaylandOutputDisplayP3) {
+    return Nothing();
+  }
+  // An output profile set by prefs takes precedence over the compositor's.
+  bool hasDisplayProfile;
+  {
+    const auto displayProfile =
+        StaticPrefs::gfx_color_management_display_profile();
+    hasDisplayProfile = !displayProfile->IsEmpty();
+  }
+  if (StaticPrefs::gfx_color_management_force_srgb() ||
+      StaticPrefs::gfx_color_management_native_srgb() || hasDisplayProfile) {
+    MOZ_LOG(sWaylandOutputLog, LogLevel::Debug,
+            ("Output profile set by prefs, not using a wide-gamut output"));
+    return Nothing();
+  }
+  // WebRender's native compositor draws into NativeLayerWayland surfaces,
+  // which are not tagged.
+  if (gfx::gfxVars::UseWebRenderCompositor()) {
+    MOZ_LOG(sWaylandOutputLog, LogLevel::Debug,
+            ("WebRender compositor in use, not using a wide-gamut output"));
+    return Nothing();
+  }
+  if (!mColorManager || !IsParametricSupported() ||
+      !IsSetPrimariesSupported() || !IsSetTFPowerSupported()) {
+    MOZ_LOG(sWaylandOutputLog, LogLevel::Debug,
+            ("Compositor can't describe the output colour space, not using a "
+             "wide-gamut output"));
+    return Nothing();
+  }
+  constexpr auto p3 = color::Chromaticities::DisplayP3();
+  constexpr float kGamma = 2.2f;
+  mOutputColorSpace = Some(gfx::WaylandOutputDescription{
+      {{{p3.rx, p3.ry, 1.0}, {p3.gx, p3.gy, 1.0}, {p3.bx, p3.by, 1.0}},
+       {p3.wx, p3.wy, 1.0}},
+      kGamma});
+  MOZ_LOG(sWaylandOutputLog, LogLevel::Debug,
+          ("Rendering to Display P3, gamma %f", kGamma));
+  return mOutputColorSpace;
+}
+
+Maybe<gfx::WaylandOutputDescription>
+nsWaylandDisplay::GetOutputColorSpaceToTag() {
+  MOZ_ASSERT(NS_IsMainThread());
+  if (!mOutputColorSpace || !gfx::gfxVars::WaylandWideGamutOutput() ||
+      gfxPlatform::GetCMSMode() != CMSMode::All) {
+    return Nothing();
+  }
+  return mOutputColorSpace;
 }
 
 }  // namespace mozilla::widget

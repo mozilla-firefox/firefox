@@ -512,7 +512,10 @@ static nsTArray<uint8_t> GetDisplayICCProfile(Display* dpy, Window& root) {
   return result;
 }
 
+#endif  // defined(MOZ_X11)
+
 nsTArray<uint8_t> gfxPlatformGtk::GetPlatformCMSOutputProfileData() {
+  mWaylandOutput.reset();
   nsTArray<uint8_t> prefProfileData = GetPrefCMSOutputProfileData();
   if (!prefProfileData.IsEmpty()) {
     return prefProfileData;
@@ -532,9 +535,33 @@ nsTArray<uint8_t> gfxPlatformGtk::GetPlatformCMSOutputProfileData() {
   }
 
   if (!mIsX11Display) {
-    return nsTArray<uint8_t>();
+    nsTArray<uint8_t> result;
+#ifdef MOZ_WAYLAND
+    if (gfxPlatform::IsHeadless()) {
+      return result;
+    }
+    if (auto* display = widget::WaylandDisplayGet()) {
+      mWaylandOutput = display->GetOutputColorSpace();
+    }
+    if (!mWaylandOutput) {
+      return result;
+    }
+    void* mem = nullptr;
+    size_t size = 0;
+    qcms_data_create_rgb_with_gamma(mWaylandOutput->mPrimaries.mWhite,
+                                    mWaylandOutput->mPrimaries.mRGB,
+                                    mWaylandOutput->mGamma, &mem, &size);
+    if (mem) {
+      result.AppendElements(static_cast<uint8_t*>(mem), size);
+      free(mem);
+    } else {
+      mWaylandOutput.reset();
+    }
+#endif
+    return result;
   }
 
+#if defined(MOZ_X11)
   GdkDisplay* display = gdk_display_get_default();
   Display* dpy = GDK_DISPLAY_XDISPLAY(display);
   // In xpcshell tests, we never initialize X and hence don't have a Display.
@@ -619,15 +646,16 @@ nsTArray<uint8_t> gfxPlatformGtk::GetPlatformCMSOutputProfileData() {
   // XXX: It seems like we get wrong colors when using this constructed profile:
   // See bug 1696819. For now just forget that we made it.
   return nsTArray<uint8_t>();
-}
-
-#else  // defined(MOZ_X11)
-
-nsTArray<uint8_t> gfxPlatformGtk::GetPlatformCMSOutputProfileData() {
+#else
   return nsTArray<uint8_t>();
+#endif
 }
 
-#endif
+void gfxPlatformGtk::CMSOutputProfileLoaded() {
+  if (mWaylandOutput) {
+    gfxVars::SetWaylandWideGamutOutput(true);
+  }
+}
 
 bool gfxPlatformGtk::CheckVariationFontSupport() {
   // Although there was some variation/multiple-master support in FreeType

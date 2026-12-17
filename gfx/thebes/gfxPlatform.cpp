@@ -1895,6 +1895,9 @@ Maybe<nsTArray<uint8_t>>& gfxPlatform::GetCMSOutputProfileData() {
 }
 
 CMSMode GfxColorManagementMode() {
+  if (gfxVars::WaylandWideGamutOutput()) {
+    return CMSMode::All;
+  }
   const auto mode = StaticPrefs::gfx_color_management_mode();
   if (mode >= 0 && mode <= UnderlyingValue(CMSMode::_ENUM_MAX)) {
     return CMSMode(mode);
@@ -1957,6 +1960,18 @@ void gfxPlatform::InitializeCMS() {
         mCMSOutputProfileData = Some(std::move(outputProfileData));
       }
     }
+  }
+
+  if (XRE_IsParentProcess() &&
+      mCMSOutputProfileStatus == CMSOutputProfileStatus::Loaded) {
+    CMSOutputProfileLoaded();
+  }
+
+  // Untagged content is sRGB, so with a wide output profile it has to be
+  // converted too, or it would show oversaturated.
+  if (gfxVars::WaylandWideGamutOutput() &&
+      mCMSOutputProfileStatus == CMSOutputProfileStatus::Loaded) {
+    gCMSMode = CMSMode::All;
   }
 
   if (!mCMSOutputProfile) {

@@ -363,6 +363,59 @@ TEST_F(GfxQcms_sRGB_To_sRGB, TransformIdentity) {
   EXPECT_TRUE(VerifyOutput(mInput));
 }
 
+static const qcms_CIE_xyY kD65 = {0.3127, 0.3290, 1.0};
+static const qcms_CIE_xyYTRIPLE kDisplayP3 = {
+    {0.680, 0.320, 1.0}, {0.265, 0.690, 1.0}, {0.150, 0.060, 1.0}};
+
+static qcms_profile* ProfileFromPrimaries(const qcms_CIE_xyY& aWhitePoint,
+                                          const qcms_CIE_xyYTRIPLE& aPrimaries,
+                                          float aGamma) {
+  void* mem = nullptr;
+  size_t size = 0;
+  qcms_data_create_rgb_with_gamma(aWhitePoint, aPrimaries, aGamma, &mem, &size);
+  if (!mem) {
+    return nullptr;
+  }
+  qcms_profile* profile = qcms_profile_from_memory_curves_only(mem, size);
+  free(mem);
+  return profile;
+}
+
+TEST(GfxQcms, OutputProfileFromPrimaries)
+{
+  qcms_profile* p3 = ProfileFromPrimaries(kD65, kDisplayP3, 2.2f);
+  ASSERT_TRUE(p3);
+  EXPECT_FALSE(qcms_profile_is_bogus(p3));
+  EXPECT_FALSE(qcms_profile_is_sRGB(p3));
+
+  qcms_profile* srgb = qcms_profile_sRGB();
+  qcms_transform* transform = qcms_transform_create(
+      srgb, QCMS_DATA_RGB_8, p3, QCMS_DATA_RGB_8, QCMS_INTENT_DEFAULT);
+  ASSERT_TRUE(transform);
+
+  // sRGB red, green, blue and white, and their Display P3 values with a gamma
+  // 2.2 curve, computed independently of qcms.
+  const uint8_t input[] = {255, 0, 0, 0, 255, 0, 0, 0, 255, 255, 255, 255};
+  const uint8_t expected[] = {233, 54, 40,  116, 251, 77,
+                              0,   0,  244, 255, 255, 255};
+  uint8_t output[std::size(input)] = {};
+  qcms_transform_data(transform, input, output, std::size(input) / 3);
+  for (size_t i = 0; i < std::size(input); i++) {
+    EXPECT_NEAR(output[i], expected[i], 2) << "channel " << i;
+  }
+
+  qcms_transform_release(transform);
+  qcms_profile_release(srgb);
+  qcms_profile_release(p3);
+}
+
+TEST(GfxQcms, OutputProfileFromDegeneratePrimaries)
+{
+  const qcms_CIE_xyYTRIPLE collinear = {
+      {0.2, 0.2, 1.0}, {0.4, 0.4, 1.0}, {0.6, 0.6, 1.0}};
+  EXPECT_FALSE(ProfileFromPrimaries(kD65, collinear, 2.2f));
+}
+
 class GfxQcmsPerf_Base : public GfxQcms_sRGB_To_ThinkpadW540 {
  protected:
   explicit GfxQcmsPerf_Base(qcms_data_type aType) { mStorageType = aType; }

@@ -31,6 +31,13 @@ bool AreDisplayPrimariesPlausible(const DisplayPrimaries& aPrimaries);
 // AreDisplayPrimariesPlausible() first.
 bool DisplayExtendsBeyondSRGB(const qcms_CIE_xyYTRIPLE& aPrimaries);
 
+// The colour space Firefox renders into on Wayland with
+// gfx.color_management.wayland_output, and tags its window surfaces with.
+struct WaylandOutputDescription {
+  DisplayPrimaries mPrimaries;
+  float mGamma;
+};
+
 }  // namespace mozilla::gfx
 
 #endif  // GFX_DISPLAY_PRIMARIES_H

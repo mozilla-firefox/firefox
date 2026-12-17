@@ -881,6 +881,12 @@ class gfxPlatform : public mozilla::layers::MemoryPressureListener {
   mozilla::Maybe<nsTArray<uint8_t>>& GetCMSOutputProfileData();
 
   /**
+   * Called in the parent process once InitializeCMS() has loaded the profile
+   * that GetPlatformCMSOutputProfileData() returned.
+   */
+  virtual void CMSOutputProfileLoaded() {}
+
+  /**
    * Increase the global device counter after a device has been removed/reset.
    */
   void BumpDeviceCounter();

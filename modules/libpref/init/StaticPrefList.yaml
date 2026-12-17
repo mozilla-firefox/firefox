@@ -7887,6 +7887,15 @@
   value: 2
   mirror: always
 
+# On Wayland, render to a wide colour space (gamma 2.2), convert all content to
+# it whatever gfx.color_management.mode says, and tag each window surface with
+# it. 0 = Off, 1 = Display P3. Read once at startup. Video is not converted
+# yet, so it shows oversaturated.
+- name: gfx.color_management.wayland_output
+  type: int32_t
+  value: 0
+  mirror: once
+
 # The zero default here should match QCMS_INTENT_DEFAULT from qcms.h
 - name: gfx.color_management.rendering_intent
   type: RelaxedAtomicInt32
