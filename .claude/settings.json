@@ -5,6 +5,7 @@
     "desktop-theme-layout": "name-only",
     "desktop-theme-screenshots": "name-only",
     "desktop-theme-tokens": "name-only",
+    "tabbrowser-review": "name-only",
     "typescript-element-types": "name-only",
     "urlbar-review": "name-only"
   },
