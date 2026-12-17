@@ -357,6 +357,7 @@ export function getDeleteConversationsByIdsSql(amount) {
   return `
     DELETE FROM conversation
     WHERE conversation.conv_id IN(${new Array(amount).fill("?").join(",")})
+    RETURNING conv_id
   `;
 }
 
@@ -369,6 +370,7 @@ export function getDeleteEmptyConversationsSql(amount) {
         FROM message m
         WHERE m.conv_id = conversation.conv_id
       )
+    RETURNING conv_id
   `;
 }
 
@@ -463,15 +465,18 @@ LIMIT :limit OFFSET :offset;
 
 export const DELETE_CONVERSATIONS_BY_DATE = `
 DELETE FROM conversation
-WHERE created_date >= :start_date AND created_date <= :end_date;
+WHERE created_date >= :start_date AND created_date <= :end_date
+RETURNING conv_id;
 `;
 
 export const DELETE_ALL_CONVERSATIONS = `
-DELETE FROM conversation;
+DELETE FROM conversation
+RETURNING conv_id;
 `;
 
 export const DELETE_CONVERSATION_BY_ID = `
-DELETE FROM conversation WHERE conv_id = :conv_id;
+DELETE FROM conversation WHERE conv_id = :conv_id
+RETURNING conv_id;
 `;
 
 export const CONVERSATION_HISTORY = `

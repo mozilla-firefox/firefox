@@ -6,6 +6,13 @@
 const { AITask } = ChromeUtils.importESModule(
   "moz-src:///toolkit/components/ai/AITask.sys.mjs"
 );
+const { AIStorage } = ChromeUtils.importESModule(
+  "moz-src:///toolkit/components/ai/AIStorage.sys.mjs"
+);
+
+add_setup(function () {
+  do_get_profile();
+});
 
 add_task(function test_principal_origin_is_the_task_id() {
   const id = AITask.generateUUID();
@@ -60,4 +67,38 @@ add_task(function test_invalid_ids_are_rejected() {
       `${id} is rejected`
     );
   }
+});
+
+add_task(async function test_deleteAll_clears_only_its_origin() {
+  const task = new AITask(AITask.generateUUID());
+  const other = new AITask(AITask.generateUUID());
+  for (const t of [task, other]) {
+    await AIStorage.put(t.id, "/notes.txt", "notes", "text/plain");
+    Services.perms.addFromPrincipal(
+      t.principal,
+      "ai-test",
+      Services.perms.ALLOW_ACTION
+    );
+  }
+
+  await task.deleteAll();
+
+  Assert.ok(
+    !(await AIStorage.has(task.id, "/notes.txt")),
+    "The task content is deleted"
+  );
+  Assert.equal(
+    Services.perms.testExactPermissionFromPrincipal(task.principal, "ai-test"),
+    Services.perms.UNKNOWN_ACTION,
+    "The task permissions are deleted"
+  );
+  Assert.ok(
+    await AIStorage.has(other.id, "/notes.txt"),
+    "Other tasks keep their content"
+  );
+  Assert.equal(
+    Services.perms.testExactPermissionFromPrincipal(other.principal, "ai-test"),
+    Services.perms.ALLOW_ACTION,
+    "Other tasks keep their permissions"
+  );
 });

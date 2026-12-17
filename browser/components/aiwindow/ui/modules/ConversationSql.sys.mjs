@@ -53,7 +53,8 @@ WHERE conv_id = :conv_id;
 `;
 
 export const DELETE_CONVERSATION_BY_ID = `
-DELETE FROM conversation WHERE conv_id = :conv_id;
+DELETE FROM conversation WHERE conv_id = :conv_id
+RETURNING conv_id;
 `;
 
 // Persists base `Message` objects (models/Message.sys.mjs). Deleting a

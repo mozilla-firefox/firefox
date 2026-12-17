@@ -27,6 +27,9 @@ run-if = [
 
 ["test_ChatStore.js"]
 
+["test_ChatStoreAITask.js"]
+prefs = ["network.ai-scheme.enabled=true"]
+
 ["test_ChatStoreStreaming.js"]
 
 ["test_ChatStoreToolResults.js"]

@@ -11,6 +11,7 @@ import {
 import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
 
 const lazy = XPCOMUtils.declareLazy({
+  AITask: "moz-src:///toolkit/components/ai/AITask.sys.mjs",
   AsyncShutdown: "resource://gre/modules/AsyncShutdown.sys.mjs",
   IndexedDB: "resource://gre/modules/IndexedDB.sys.mjs",
   log: () =>
@@ -381,9 +382,10 @@ class MonitorStoreImpl {
 
   async deleteMonitor(id) {
     const monitorId = stringField(id, "ID");
-    return this.#queueWrite("deleteMonitor", () =>
+    await this.#queueWrite("deleteMonitor", () =>
       this.#withWriteStore(store => store.delete(monitorId))
     );
+    await lazy.AITask.deleteAllByIds([monitorId]);
   }
 
   async destroyDatabase() {

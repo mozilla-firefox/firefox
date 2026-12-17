@@ -22,6 +22,7 @@ import {
   toJSONOrNull,
 } from "moz-src:///browser/components/aiwindow/ui/modules/ChatUtils.sys.mjs";
 import { Conversation } from "moz-src:///browser/components/aiwindow/models/Conversation.sys.mjs";
+import { AITask } from "moz-src:///toolkit/components/ai/AITask.sys.mjs";
 import { Message } from "moz-src:///browser/components/aiwindow/models/Message.sys.mjs";
 
 /**
@@ -180,7 +181,12 @@ class ConversationStore extends SQLiteStoreBase {
   async deleteConversationById(id) {
     await this.ensureDatabase();
 
-    await this.connection.execute(DELETE_CONVERSATION_BY_ID, { conv_id: id });
+    const rows = await this.connection.execute(DELETE_CONVERSATION_BY_ID, {
+      conv_id: id,
+    });
+    await AITask.deleteAllByIds(
+      rows.map(row => row.getResultByName("conv_id"))
+    );
   }
 
   /**
