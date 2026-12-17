@@ -8,6 +8,7 @@ import {
   AI_CONTROL_DEFAULT,
   AI_CONTROL_TRANSLATIONS,
 } from "chrome://browser/content/preferences/settings/aiFeatures.mjs";
+import { webContentLocales } from "moz-src:///intl/locale/webContentLocales.mjs";
 
 const {
   LangPackMatcher, // preferences.js
@@ -629,48 +630,6 @@ Preferences.addSetting({
       : Services.locale.acceptLanguages.toLowerCase();
   },
 });
-Preferences.addSetting({
-  id: "availableLanguages",
-  deps: ["acceptLanguages"],
-  get(_, { acceptLanguages }) {
-    let re = /\s*(?:,|$)\s*/;
-    let _acceptLanguages = acceptLanguages.value.split(re);
-    let availableLanguages = [];
-    let localeCodes = [];
-    let localeValues = [];
-    let bundle = Services.strings.createBundle(
-      "resource://gre/res/language.properties"
-    );
-
-    for (let currString of bundle.getSimpleEnumeration()) {
-      let property = currString.key.split(".");
-      if (property[1] == "accept") {
-        localeCodes.push(property[0]);
-        localeValues.push(currString.value);
-      }
-    }
-
-    let localeNames = Services.intl.getLocaleDisplayNames(
-      undefined,
-      localeCodes
-    );
-
-    for (let i in localeCodes) {
-      let isVisible =
-        localeValues[i] == "true" &&
-        (!_acceptLanguages.includes(localeCodes[i]) ||
-          !_acceptLanguages[localeCodes[i]]);
-      let locale = {
-        code: localeCodes[i],
-        displayName: localeNames[i],
-        isVisible,
-      };
-      availableLanguages.push(locale);
-    }
-
-    return availableLanguages;
-  },
-});
 
 Preferences.addSetting({
   id: "websiteLanguageWrapper",
@@ -775,26 +734,27 @@ Preferences.addSetting({
 Preferences.addSetting(
   /** @type {{inputValue: string} & SettingConfig } */ ({
     id: "websiteLanguagePicker",
-    deps: ["availableLanguages", "acceptLanguages"],
+    deps: ["acceptLanguages"],
     inputValue: "-1",
     getControlConfig(config, deps) {
       let re = /\s*(?:,|$)\s*/;
-      let availableLanguages =
-        /** @type {{ locale: string, code: string, displayName: string, isVisible: boolean }[]} */
-        deps.availableLanguages.value;
-
       let acceptLanguages = new Set(
         /** @type {string} */ (deps.acceptLanguages.value).split(re)
       );
 
-      let sortedOptions = availableLanguages.map(locale => ({
+      let localeNames = Services.intl.getLocaleDisplayNames(
+        undefined,
+        webContentLocales
+      );
+
+      let sortedOptions = webContentLocales.map((localeCode, i) => ({
         l10nId: "languages-code-format",
         l10nArgs: {
-          locale: locale.displayName,
-          code: locale.code,
+          code: localeCode,
+          locale: localeNames[i],
         },
-        hidden: locale.isVisible && acceptLanguages.has(locale.code),
-        value: locale.code,
+        hidden: acceptLanguages.has(localeCode.toLowerCase()),
+        value: localeCode,
       }));
       // Sort the list of languages by name
       let comp = new Services.intl.Collator(undefined, {

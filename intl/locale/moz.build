@@ -54,6 +54,7 @@ UNIFIED_SOURCES += [
 
 MOZ_SRC_FILES += [
     "LangPackMatcher.sys.mjs",
+    "webContentLocales.mjs",
 ]
 
 XPCOM_MANIFESTS += [
@@ -64,10 +65,6 @@ FINAL_LIBRARY = "xul"
 
 LOCAL_INCLUDES += [
     "/intl/uconv",
-]
-
-RESOURCE_FILES += [
-    "language.properties",
 ]
 
 TEST_DIRS += ["tests/gtest"]
