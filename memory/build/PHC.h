@@ -166,17 +166,25 @@ MOZ_JEMALLOC_API void GetPHCStats(PHCStats& aStats);
 // Initialise PHC (called from mozjemalloc's initialisation.
 void phc_init();
 
+struct arena_t;
+
 namespace mozilla::phc {
 
 // The memory allocator calls these functions to attempt PHC allocations.
 // They can return nullptr (or false for Free()) if the regular allocator
 // should be used.
 
+// Internally the arena pointers are stored with RefPtr to keep them alive,
+// However the API doesn't use RefPtr to avoid spurious add/release calls
+// and because they're implicitly alive during an allocation.  During free
+// PHC takes care to hold a reference to the arena until after it releases
+// the PHC lock.
+
 MOZ_ALWAYS_INLINE bool ShouldAllocHot(size_t aReqSize);
 
 MOZ_ALWAYS_INLINE bool FastIsPHCPtr(const void* aPtr);
 
-void* MaybeAlloc(arena_id_t aArenaId, size_t aReqSize, size_t aAlignment = 1);
+void* MaybeAlloc(arena_t* aArena, size_t aReqSize, size_t aAlignment = 1);
 
 // Requires a PHC pointer, callers should test with FastIsPHCPtr first.
 void Free(void* aPtr);
@@ -185,7 +193,7 @@ void JemallocStats(jemalloc_stats_t* aStats, jemalloc_bin_stats_t* aBinStats);
 
 // Like Free this returns true if the pointer is known to PHC.
 bool JemallocPtrInfo(const void* aPtr, jemalloc_ptr_info_t* aInfo,
-                     arena_id_t* aArenaId);
+                     arena_t** aArena);
 
 // Get the usable size for this pointer.
 size_t JemallocUsableSize(usable_ptr_t aPtr);

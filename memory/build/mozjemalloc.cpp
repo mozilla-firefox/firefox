@@ -286,21 +286,12 @@ class ArenaCollection {
     mArenaIdRotation = maybeRandom.value() & (sizeof(void*) * 8 - 1);
   }
 
- private:
-  inline arena_t* GetArenaInternal(arena_id_t aArenaId);
-
- public:
   // The requested arena must exist.
   //
   // This returns a raw pointer to avoid AddRef/Release on hot paths.  The
   // caller should put it in a RefPtr if it is possible for another thread to
   // remove it from ArenaCollection.
   inline arena_t* GetPrivateArena(arena_id_t aArenaId) MOZ_EXCLUDES(mLock);
-
-  // Get the arena with this key.  The arena may be public or private.
-  // This may only be used by realloc and will be removed again in Bug
-  // 1364359.
-  arena_t* GetAnyArena(arena_id_t aArenaId);
 
   enum ArenaType { DEFAULT, THREAD_LOCAL, PRIVATE };
   already_AddRefed<arena_t> CreateArena(ArenaType aArenaType,
@@ -3823,7 +3814,7 @@ inline void* BaseAllocator::malloc(size_t aSize) {
 
 #ifdef MOZ_PHC
   if (MOZ_UNLIKELY(phc::ShouldAllocHot(aSize))) {
-    void* ret = phc::MaybeAlloc(arena->mId, aSize);
+    void* ret = phc::MaybeAlloc(arena, aSize);
     if (ret) {
       return ret;
     }
@@ -3854,7 +3845,7 @@ inline void* BaseAllocator::memalign(size_t aAlignment, size_t aSize) {
 
 #ifdef MOZ_PHC
   if (MOZ_UNLIKELY(phc::ShouldAllocHot(aSize))) {
-    void* ret = phc::MaybeAlloc(arena->mId, aSize, aAlignment);
+    void* ret = phc::MaybeAlloc(arena, aSize, aAlignment);
     if (ret) {
       return ret;
     }
@@ -3896,26 +3887,25 @@ static void* realloc_maybe_phc(void* aPtr, size_t aNewSize,
                                bool aToPHC) {
   // Get old size and arena.
   size_t old_size;
-  arena_id_t from_arena_id;
+  arena_t* from_arena;
   arena_t* to_arena;
   if (aFromPHC) {
     jemalloc_ptr_info_t info;
-    phc::JemallocPtrInfo(aPtr, &info, &from_arena_id);
+    phc::JemallocPtrInfo(aPtr, &info, &from_arena);
     old_size = info.size;
     // info.arena.Id is debug-only, so we can't use it, but we can check it
     // in debug builds.
-    MOZ_ASSERT(from_arena_id == info.arenaId);
+    MOZ_ASSERT(from_arena->mId == info.arenaId);
 
     if (aMaybeArena) {
       to_arena = aMaybeArena;
       // if aMaybeArena is non-null then we know this was called by
       // moz_arena_realloc(), that expects to be called with the
       // arena ID of the original allocation.
-      MOZ_RELEASE_ASSERT(to_arena->mId == from_arena_id);
+      MOZ_RELEASE_ASSERT(to_arena == from_arena);
     } else {
       // If the from arena is a private arena then the allocation must stay
       // there.
-      arena_t* from_arena = gArenas.GetAnyArena(from_arena_id);
       if (from_arena->mIsPrivate) {
         to_arena = from_arena;
       } else {
@@ -3929,8 +3919,8 @@ static void* realloc_maybe_phc(void* aPtr, size_t aNewSize,
   } else {
     auto info = AllocInfo::Get(aPtr);
     old_size = info.Size();
-    to_arena = info.Arena();
-    from_arena_id = to_arena->mId;
+    from_arena = info.Arena();
+    to_arena = from_arena;
 
     // moz_arena_realloc() expects to be called with the arena of the
     // original allocation.
@@ -3941,7 +3931,7 @@ static void* realloc_maybe_phc(void* aPtr, size_t aNewSize,
   // then always move the allocation.
   void* to_ptr = nullptr;
   if (aToPHC) {
-    to_ptr = phc::MaybeAlloc(to_arena->mId, aNewSize);
+    to_ptr = phc::MaybeAlloc(to_arena, aNewSize);
   }
   if (!to_ptr) {
     if (!aFromPHC) {
@@ -4384,7 +4374,10 @@ inline void MozJemalloc::jemalloc_free_excess_dirty_pages(void) {
   }
 }
 
-inline arena_t* ArenaCollection::GetArenaInternal(arena_id_t aArenaId) {
+inline arena_t* ArenaCollection::GetPrivateArena(arena_id_t aArenaId) {
+  // The default arena cannot be returned this way.
+  MOZ_ASSERT(aArenaId != 0);
+
   if (!sMallocInitialized) {
     return nullptr;
   }
@@ -4400,16 +4393,15 @@ inline arena_t* ArenaCollection::GetArenaInternal(arena_id_t aArenaId) {
   MOZ_DIAGNOSTIC_ASSERT(result->mMagic == ARENA_MAGIC);
   MOZ_RELEASE_ASSERT(result->mId == aArenaId);
 
+  // The arena must be a private arena.
+  MOZ_RELEASE_ASSERT(result->mIsPrivate);
+
 #ifdef MOZ_DEBUG
   // Beware that this is slow and yet is on the fast path.  It must only be
   // used in debugging builds.
   {
     MutexAutoLock lock(mLock);
-    if (result->mIsPrivate) {
-      MOZ_ASSERT(mPrivateArenas.Search(aArenaId));
-    } else {
-      MOZ_ASSERT(mArenas.Search(aArenaId));
-    }
+    MOZ_ASSERT(mPrivateArenas.Search(aArenaId));
   }
   {
     // Callers shouldn't be trying to use dead/dying arenas.  We could put
@@ -4421,26 +4413,6 @@ inline arena_t* ArenaCollection::GetArenaInternal(arena_id_t aArenaId) {
 #endif
 
   return result;
-}
-
-inline arena_t* ArenaCollection::GetPrivateArena(arena_id_t aArenaId) {
-  // The default arena cannot be returned this way.
-  MOZ_ASSERT(aArenaId != 0);
-
-  arena_t* result = GetArenaInternal(aArenaId);
-
-  // The arena must be a private arena.
-  MOZ_RELEASE_ASSERT(result->mIsPrivate);
-
-  return result;
-};
-
-arena_t* ArenaCollection::GetAnyArena(arena_id_t aArenaId) {
-  if (aArenaId == 0) {
-    return mDefaultArena;
-  }
-
-  return GetArenaInternal(aArenaId);
 }
 
 inline arena_id_t MozJemalloc::moz_create_arena_with_params(
