@@ -701,7 +701,8 @@ class MallocInitialized {
   // This could be uint8_t, but that was slightly slower than the default.
   enum State {
     NOT_INITIALIZED = 0,
-    INITIALIZED,
+    INITIALIZED_NO_TLS,
+    INITIALIZED_FULLY,
   };
 
   std::atomic<State> mState;
@@ -733,7 +734,7 @@ class MallocInitialized {
 
     bool res = malloc_init_hard();
     if (res) {
-      mState.store(INITIALIZED, std::memory_order_relaxed);
+      mState.store(INITIALIZED_NO_TLS, std::memory_order_relaxed);
 
       // These initialisation steps can only happen after setting mState, so
       // do them here rather than in malloc_init_hard().
@@ -761,6 +762,43 @@ class MallocInitialized {
 
   explicit inline operator bool() const {
     return mState.load(std::memory_order_relaxed);
+  }
+
+  inline void InitTLS() {
+    if (MOZ_LIKELY(mState.load(std::memory_order_relaxed) ==
+                   INITIALIZED_FULLY)) {
+      return;
+    }
+
+    InitTLSSlow();
+  }
+
+ private:
+  MOZ_NEVER_INLINE void InitTLSSlow() {
+    AutoLock<StaticMutex> lock(gInitLock);
+
+    State state = mState.load(std::memory_order_relaxed);
+    MOZ_ASSERT(state != NOT_INITIALIZED);
+    if (state == INITIALIZED_FULLY) {
+      return;
+    }
+
+    // Create the TLS for the thread local arena and assign the default
+    // arena to the initial thread. The C++ thread_local keyword may create
+    // reenterate calls to malloc, hence this is done in the
+    // INITIALIZED_NO_TLS state.  NOTE: The next patch will use the C++
+    // thread_local keyword.
+    if (!thread_arena.init()) {
+      return;
+    }
+    thread_arena.set(gArenas.GetDefault());
+
+    mState.store(INITIALIZED_FULLY, std::memory_order_relaxed);
+  }
+
+ public:
+  inline bool TLSIsAvailable() const {
+    return mState.load(std::memory_order_relaxed) == INITIALIZED_FULLY;
   }
 };
 
@@ -791,6 +829,8 @@ void jemalloc_set_profiler_callbacks(
 // Begin arena.
 
 static inline arena_t* thread_local_arena(bool enabled) {
+  sMallocInitialized.InitTLS();
+
   RefPtr<arena_t> arena;
 
   if (enabled) {
@@ -824,27 +864,24 @@ inline void MozJemalloc::jemalloc_thread_local_arena(bool aEnabled) {
 
 // Choose an arena based on a per-thread value.
 static inline arena_t* choose_arena(size_t size) {
-  arena_t* ret = nullptr;
+  MOZ_ASSERT(sMallocInitialized);
 
-  // We can only use TLS if this is a PIC library, since for the static
-  // library version, libc's malloc is used by TLS allocation, which
-  // introduces a bootstrapping issue.
-
-  if (size > kMaxQuantumClass) {
-    // Force the default arena for larger allocations.
-    ret = gArenas.GetDefault();
-  } else {
-    // Check TLS to see if our thread has requested a pinned arena.
-    ret = thread_arena.get();
-    // If ret is non-null, it must not be in the first page.
-    MOZ_DIAGNOSTIC_ASSERT_IF(ret, (size_t)ret >= gPageSize);
-    if (!ret) {
-      // Nothing in TLS. Pin this thread to the default arena.
-      ret = thread_local_arena(false);
-    }
+  if (MOZ_UNLIKELY((size > kMaxQuantumClass) ||
+                   (!sMallocInitialized.TLSIsAvailable()))) {
+    return gArenas.GetDefault();
   }
 
-  MOZ_DIAGNOSTIC_ASSERT(ret);
+  // Use TLS if the allocation is small and TLS is available.
+
+  // Check TLS to see if our thread has requested a pinned arena.
+  arena_t* ret = thread_arena.get();
+  if (MOZ_UNLIKELY(!ret)) {
+    // Use the default arena, and also update TLS so that this branch
+    // becomes rarely taken.
+    ret = thread_local_arena(false);
+    MOZ_DIAGNOSTIC_ASSERT(ret);
+  }
+
   return ret;
 }
 
@@ -3558,10 +3595,6 @@ static bool malloc_init_hard() MOZ_REQUIRES(gInitLock) {
   unsigned i;
   const char* opts;
 
-  if (!thread_arena.init()) {
-    return true;
-  }
-
   // Get page size and number of CPUs
   const size_t page_size = GetKernelPageSize();
   // We assume that the page size is a power of 2.
@@ -3704,9 +3737,6 @@ static bool malloc_init_hard() MOZ_REQUIRES(gInitLock) {
   if (!gArenas.Init()) {
     return false;
   }
-
-  // Assign the default arena to the initial thread.
-  thread_arena.set(gArenas.GetDefault());
 
   if (!gChunkRTree.Init()) {
     return false;
