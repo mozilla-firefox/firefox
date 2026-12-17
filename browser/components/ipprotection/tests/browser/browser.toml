@@ -51,6 +51,9 @@ prefs = [
 ["browser_ipprotection_locations_keyboard_navigation.js"]
 
 ["browser_ipprotection_locations_list.js"]
+# Enterprise reads the serverlist from a pref, so the RemoteSettings
+# bucket this test reads is undefined.
+skip-if = ["enterprise"]
 
 ["browser_ipprotection_message_bar.js"]
 
