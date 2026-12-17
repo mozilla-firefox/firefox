@@ -16,8 +16,7 @@ const CONVENIENCE_PREF =
   "privacy.trackingprotection.allow_list.convenience.enabled";
 const EXTENSION_ID = "@set_tp";
 const EXTENSION_NAME = "set_tp";
-const CONTROLLED_L10N_ID =
-  "extension-controlling-websites-content-blocking-all-trackers-noicon";
+const CONTROLLED_L10N_ID = "extension-controlling-feature";
 
 function getMessageBar(control) {
   return control.extensionMessage.controlledMessageBar;

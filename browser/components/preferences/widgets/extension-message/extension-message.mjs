@@ -107,7 +107,8 @@ export class ExtensionMessage extends MozLitElement {
       messageBar = html`<moz-message-bar
         class="extension-controlled-message-bar"
         ${ref(this.controlledMessageBarRef)}
-        .messageL10nId=${this.extensionMessageId}
+        .messageL10nId=${this.extensionMessageId ??
+        "extension-controlling-feature"}
         .messageL10nArgs=${{ name: this.extensionName }}
       >
         ${supportPage
