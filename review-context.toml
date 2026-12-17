@@ -103,6 +103,22 @@ load = [
   { type = "file", path = ".agents/skills/urlbar-review/references/telemetry-and-tests.md" },
 ]
 
+# Tabbed Browser: the tabbrowser code, its tests and its stylesheets. On a
+# stylesheet it fires alongside the desktop theme rule.
+[[rules]]
+name = "Tabbed Browser"
+description = "Tab lifecycle, events and progress, and tab strip and test checklists for the Tabbed Browser."
+when = { any_file = { include = [
+  "browser/components/tabbrowser/**",
+  "browser/themes/shared/tabbrowser/**/*.css",
+] } }
+load = [
+  { type = "file", path = ".agents/skills/tabbrowser-review/references/index.md" },
+  { type = "file", path = ".agents/skills/tabbrowser-review/references/tab-lifecycle.md" },
+  { type = "file", path = ".agents/skills/tabbrowser-review/references/events-and-progress.md" },
+  { type = "file", path = ".agents/skills/tabbrowser-review/references/tabstrip-and-tests.md" },
+]
+
 # Web-standard implementation: native code behind WebIDL interfaces. Triggered
 # when a patch touches both a .webidl file and at least one native (.h/.cpp) file.
 [[rules]]
