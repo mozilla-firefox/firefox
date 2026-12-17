@@ -17,7 +17,7 @@ task-defaults:
     description: mark merge automation as completed in shipit
     task-context:
         from-custom:
-            - release-level
+            - release-context
         substitution-fields:
             - scopes
     worker-type: shipit

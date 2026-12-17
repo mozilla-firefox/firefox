@@ -18,7 +18,7 @@ task-defaults:
     description: Update product channel version in Ship-It
     task-context:
         from-custom:
-            - release-level
+            - release-context
         substitution-fields:
             - scopes
     attributes:

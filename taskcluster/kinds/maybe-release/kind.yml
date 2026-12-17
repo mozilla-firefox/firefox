@@ -12,7 +12,7 @@ task-defaults:
     description: Check recent releases and trigger a new ship-it phase if worthwhile.
     task-context:
         from-custom:
-            - release-level
+            - release-context
         substitution-fields:
             - worker-type
             - scopes

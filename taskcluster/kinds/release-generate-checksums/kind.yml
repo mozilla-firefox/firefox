@@ -22,7 +22,7 @@ task-defaults:
     description: generates checksums
     task-context:
         from-custom:
-            - release-level
+            - release-context
         substitution-fields:
             - run.stage-product
             - run.bucket-name

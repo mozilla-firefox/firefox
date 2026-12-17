@@ -25,7 +25,7 @@ task-defaults:
             release-type: release_type
             project: project
         from-custom:
-            - release-level
+            - release-context
         substitution-fields:
             - worker-type
             - attributes.artifact_map

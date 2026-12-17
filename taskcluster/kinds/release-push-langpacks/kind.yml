@@ -17,7 +17,7 @@ kind-dependencies:
 task-defaults:
     task-context:
         from-custom:
-            - release-level
+            - release-context
         substitution-fields:
             - worker-type
             - scopes

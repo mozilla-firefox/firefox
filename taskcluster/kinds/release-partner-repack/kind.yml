@@ -29,7 +29,7 @@ task-defaults:
     description: Release Promotion partner repacks
     task-context:
         from-custom:
-            - release-level
+            - release-context
         substitution-fields:
             - extra.limit-locales
     run-on-projects: []  # to make sure this never runs as part of CI

@@ -23,7 +23,7 @@ task-defaults:
         from-parameters:
             release-type: release_type
         from-custom:
-            - release-level
+            - release-context
         substitution-fields:
             - worker.channel
             - worker.publish-mode

@@ -19,7 +19,7 @@ task-defaults:
             project: project
             version: version
         from-custom:
-            - release-level
+            - release-context
         substitution-fields:
             - scopes
             - worker
