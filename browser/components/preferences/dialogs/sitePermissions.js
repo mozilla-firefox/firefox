@@ -281,8 +281,10 @@ var gSitePermissionsManager = {
     // when it is disabled by an extension.
     this._defaultPermissionStatePrefName = "permissions.default." + this._type;
     this._watchPermissionPrefChange();
+    let extensionControlReady;
     if (this._type == "desktop-notification") {
       this._watchClosedDeliveryPrefs();
+      extensionControlReady = this._initNotificationsExtensionControl();
     }
 
     this._loadPermissions();
@@ -292,6 +294,7 @@ var gSitePermissionsManager = {
       await this.buildAutoplayMenulist();
       this._setAutoplayPref.hidden = false;
     }
+    await extensionControlReady;
 
     this._searchBox.focus();
   },
@@ -407,10 +410,6 @@ var gSitePermissionsManager = {
   _watchPermissionPrefChange() {
     this._handleCheckboxUIUpdates();
 
-    if (this._type == "desktop-notification") {
-      this._initNotificationsExtensionControl();
-    }
-
     let observer = () => this._handleCheckboxUIUpdates();
     Services.prefs.addObserver(this._defaultPermissionStatePrefName, observer);
     window.addEventListener("unload", () => {
@@ -474,8 +473,14 @@ var gSitePermissionsManager = {
     let setting = Preferences.getSetting(NOTIFICATIONS_PERMISSION_SETTING);
     let message = document.getElementById("notificationsExtensionMessage");
     message.disableControllingExtension = setting.disableControllingExtension;
-    setting.on("change", () => this._handleWebNotificationsDisable());
-    this._handleWebNotificationsDisable();
+    setting.on("change", async () => {
+      await this._handleWebNotificationsDisable();
+      // Resizing the dialog moves focus, so put it back where it was.
+      let focused = document.activeElement;
+      window.resizeDialog();
+      focused?.focus();
+    });
+    await this._handleWebNotificationsDisable();
   },
 
   /**
@@ -492,7 +497,6 @@ var gSitePermissionsManager = {
     }
 
     await message.updateComplete;
-    window.resizeDialog();
   },
 
   _getCapabilityL10nId(element, type, capability) {

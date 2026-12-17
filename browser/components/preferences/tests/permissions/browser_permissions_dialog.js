@@ -4,6 +4,13 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
+/* global browser */
+
+const { AddonTestUtils } = ChromeUtils.importESModule(
+  "resource://testing-common/AddonTestUtils.sys.mjs"
+);
+AddonTestUtils.initMochitest(this);
+
 const PERMISSIONS_URL =
   "chrome://browser/content/preferences/dialogs/sitePermissions.xhtml";
 const URL = "http://www.example.com";
@@ -777,6 +784,53 @@ add_task(async function testLocalNetworkAccessPermissionVisibility() {
   );
 
   Services.prefs.setBoolPref("network.lna.blocking", !enabled);
+});
+
+add_task(async function extensionControlKeepsFocus() {
+  await openPermissionsDialog("desktop-notification");
+
+  let doc = sitePermissionsDialog.document;
+  let checkbox = doc.getElementById("permissionsDisableCheckbox");
+  let richlistbox = doc.getElementById("permissionsBox");
+  PermissionTestUtils.add(
+    URI,
+    "desktop-notification",
+    Services.perms.ALLOW_ACTION
+  );
+  richlistbox.selectedIndex = 0;
+  let menu = richlistbox.selectedItem.querySelector("menulist");
+  menu.focus();
+  Assert.equal(doc.activeElement, menu, "The permission menu is focused");
+
+  // The dialog resizes once the extension message has rendered.
+  let resized = BrowserTestUtils.waitForEvent(
+    gBrowser.contentWindow.gSubDialog._dialogStack,
+    "dialogopen",
+    false,
+    () => checkbox.disabled
+  );
+  let extension = ExtensionTestUtils.loadExtension({
+    manifest: {
+      browser_specific_settings: { gecko: { id: "@notifications-focus" } },
+      permissions: ["browserSettings"],
+    },
+    useAddonManager: "permanent",
+    background() {
+      browser.browserSettings.webNotificationsDisabled.set({ value: true });
+    },
+  });
+  await extension.startup();
+  await resized;
+
+  Assert.equal(
+    doc.activeElement,
+    menu,
+    "The permission menu keeps focus when an extension takes control"
+  );
+
+  doc.querySelector("dialog").getButton("cancel").click();
+  PermissionTestUtils.remove(URI, "desktop-notification");
+  await extension.unload();
 });
 
 add_task(async function removeTab() {
