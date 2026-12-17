@@ -12,6 +12,7 @@ from pathlib import Path
 
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4
+from reportlab.pdfbase.pdfdoc import PDFDictionary, PDFName, PDFString
 from reportlab.pdfgen.canvas import Canvas
 
 
@@ -69,7 +70,7 @@ def generate(output: Path):
     pdf.drawString(54, height - 304, "Numeric input")
     form.textfield(
         name="ZIP Code",
-        tooltip="Text field for numeric input",
+        tooltip="Numeric input",
         value="",
         x=54,
         y=height - 344,
@@ -84,6 +85,14 @@ def generate(output: Path):
         fieldFlags="doNotScroll",
         forceBorder=True,
     )
+
+    # ReportLab has no textfield parameter for PDF additional actions.
+    zip_field = pdf._doc.idToObject[form.fields[-1].name]
+    keystroke = PDFDictionary({
+        "S": PDFName("JavaScript"),
+        "JS": PDFString('AFNumber_Keystroke(0, 1, 0, 0, "", true);'),
+    })
+    zip_field["AA"] = PDFDictionary({"K": keystroke})
 
     pdf.drawString(54, height - 400, "Text input")
     form.textfield(

@@ -401,6 +401,19 @@ pdf_viewer:
       - tree-stable
       - functional2
     tier: 2
+  test_pdf_copy_paste_functionality:
+    result: pass
+    splits:
+      - tree-stable
+      - functional2
+      - nightly
+    tier: 2
+  test_pdf_copy_paste_functionality_numerical:
+    result: pass
+    splits:
+      - tree-stable
+      - functional2
+    tier: 2
   test_pdf_dropdown_functionality:
     result: pass
     splits:
