@@ -13,6 +13,10 @@
   <script type="application/javascript"><![CDATA[
     SimpleTest.waitForExplicitFinish();
 
+    // Web progress only holds weak references to its listeners, so this keeps
+    // them alive until they are removed.
+    const gProgressListeners = new Set();
+
     // Load error pages do not fire "load" events, so let's use a progressListener.
     function waitForErrorPage(frame) {
       return new Promise(resolve => {
@@ -23,6 +27,7 @@
                             .getInterface(Ci.nsIWebProgress)
                             .removeProgressListener(progressListener,
                                                     Ci.nsIWebProgress.NOTIFY_LOCATION);
+              gProgressListeners.delete(progressListener);
 
               resolve();
             }
@@ -32,6 +37,7 @@
                                                   "nsISupportsWeakReference"])
         };
 
+        gProgressListeners.add(progressListener);
         frame.docShell.QueryInterface(Ci.nsIInterfaceRequestor)
                       .getInterface(Ci.nsIWebProgress)
                       .addProgressListener(progressListener,
