@@ -17184,6 +17184,9 @@
   value: false
   mirror: always
 
+# Sent as SETTINGS_INITIAL_WINDOW_SIZE, the initial receive window of every
+# HTTP/2 stream. Despite the name, it is unrelated to push (we disable push).
+# Some servers might stall if this is set to a smaller value.
 - name: network.http.http2.push-allowance
   type: RelaxedAtomicInt32
   value: 131072  # 128KB

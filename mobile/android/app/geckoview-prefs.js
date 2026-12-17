@@ -313,9 +313,6 @@ pref("network.buffer.cache.size",  16384);
 // Set HPACK receive buffer size appropriately for Android (bug 1296280)
 pref("network.http.http2.default-hpack-buffer", 4096);
 
-// HTTP/2 Server Push (bug 790388)
-pref("network.http.http2.push-allowance", 32768);
-
 // Reduce HTTP Idle connection timeout on Android to improve battery life (bug 1007959)
 pref("network.http.keep-alive.timeout", 109);
 
