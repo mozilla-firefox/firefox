@@ -5605,7 +5605,7 @@ nsresult nsDocShell::Embed(nsIDocumentViewer* aDocumentViewer,
   // setting up new document
   PersistLayoutHistoryState();
 
-  nsresult rv = SetupNewViewer(aDocumentViewer, aWindowActor);
+  nsresult rv = SetupNewViewer(aDocumentViewer, aWindowActor, aRequest);
   NS_ENSURE_SUCCESS(rv, rv);
 
   // XXX What if SetupNewViewer fails?
@@ -7407,7 +7407,8 @@ nsresult nsDocShell::NewDocumentViewerObj(const nsACString& aContentType,
 }
 
 nsresult nsDocShell::SetupNewViewer(nsIDocumentViewer* aNewViewer,
-                                    WindowGlobalChild* aWindowActor) {
+                                    WindowGlobalChild* aWindowActor,
+                                    nsIRequest* aRequest) {
   MOZ_ASSERT(!mIsBeingDestroyed);
 
   int32_t x = 0;
@@ -7458,6 +7459,16 @@ nsresult nsDocShell::SetupNewViewer(nsIDocumentViewer* aNewViewer,
   LayoutDeviceIntRect bounds(x, y, cx, cy);
 
   mDocumentViewer->SetNavigationTiming(mTiming);
+
+  // Background loads never reach EndPageLoad. Drop the docshell's reference
+  // before Init can synchronously trigger another navigation.
+  nsLoadFlags loadFlags = 0;
+  if (aRequest) {
+    aRequest->GetLoadFlags(&loadFlags);
+  }
+  if (loadFlags & nsIRequest::LOAD_BACKGROUND) {
+    mTiming = nullptr;
+  }
 
   nsresult rv =
       MOZ_KnownLive(mDocumentViewer)->Init(widget, bounds, aWindowActor);
