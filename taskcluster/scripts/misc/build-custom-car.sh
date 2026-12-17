@@ -296,11 +296,15 @@ mkdir chromium
 
 mv "$FINAL_BIN_PATH" chromium
 chmod -R +x chromium
+# Raptor links the profiles of this build to the commit it was built from.
+echo "$CHROMIUM_REV" > chromium/chromium_revision.txt
 
 tar -c chromium | python3 $GECKO_PATH/taskcluster/scripts/misc/zstdpy > $ARTIFACT_NAME
 
 mkdir -p $UPLOAD_DIR
 mv "$ARTIFACT_NAME" "$UPLOAD_DIR"
+cp chromium/chromium_revision.txt "$UPLOAD_DIR"
+echo "$DEPOT_TOOLS_REV" > "$UPLOAD_DIR/depot_tools_revision.txt"
 
 if [ "$IS_ANDROID" = true ]; then
   # Package up symbols (lib.unstripped) from android build separately.
