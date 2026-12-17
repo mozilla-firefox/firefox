@@ -22,7 +22,7 @@ interface TextDecoder {
               optional TextDecoderOptions options = {});
 
   [Throws]
-  USVString decode(optional BufferSource input, optional TextDecodeOptions options = {});
+  USVString decode(optional AllowSharedBufferSource input, optional TextDecodeOptions options = {});
 };
 TextDecoder includes TextDecoderCommon;
 

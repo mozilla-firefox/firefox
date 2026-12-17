@@ -74,6 +74,15 @@ extern JS_PUBLIC_API bool ContainsSharedArrayBuffer(JSContext* cx);
  */
 extern JS_PUBLIC_API bool IsArrayBufferViewShared(JSObject* obj);
 
+/**
+ * Copy |nbytes| bytes from |src| to |dest| where |src| and/or |dest| may point
+ * into the memory of a SharedArrayBuffer that other threads may access
+ * concurrently. The ranges must not overlap. There are no access-atomicity
+ * guarantees.
+ */
+extern JS_PUBLIC_API void MemcpySafeWhenRacy(void* dest, const void* src,
+                                             size_t nbytes);
+
 }  // namespace JS
 
 #endif /* js_SharedArrayBuffer_h */

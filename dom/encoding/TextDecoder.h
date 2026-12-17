@@ -7,6 +7,7 @@
 
 #include "mozilla/Encoding.h"
 #include "mozilla/ErrorResult.h"
+#include "mozilla/Maybe.h"
 #include "mozilla/UniquePtr.h"
 #include "mozilla/dom/BufferSourceBindingFwd.h"
 #include "mozilla/dom/NonRefcountedDOMObject.h"
@@ -29,12 +30,26 @@ class TextDecoderCommon {
    *
    * @param      aInput, incoming byte stream of characters to be decoded to
    *                    to UTF-16 code points.
+   * @param      aShared, indicates if aInput points to memory that other
+   *                      threads may modify concurrently.
    * @param      aStream, indicates if streaming or not.
    * @param      aOutDecodedString, decoded string of UTF-16 code points.
    * @param      aRv, error result.
    */
-  void DecodeNative(mozilla::Span<const uint8_t> aInput, const bool aStream,
-                    nsAString& aOutDecodedString, ErrorResult& aRv);
+  void DecodeNative(mozilla::Span<const uint8_t> aInput, const bool aShared,
+                    const bool aStream, nsAString& aOutDecodedString,
+                    ErrorResult& aRv);
+
+  /**
+   * Like DecodeNative, but takes the input from a buffer source that may be
+   * backed by a SharedArrayBuffer.
+   */
+  void DecodeBufferSource(const AllowSharedBufferSource& aInput,
+                          const bool aStream, nsAString& aOutDecodedString,
+                          ErrorResult& aRv);
+  void DecodeBufferSource(const OwningAllowSharedBufferSource& aInput,
+                          const bool aStream, nsAString& aOutDecodedString,
+                          ErrorResult& aRv);
 
   /**
    * Return the encoding name.
@@ -48,6 +63,22 @@ class TextDecoderCommon {
   bool IgnoreBOM() const { return mIgnoreBOM; }
 
  protected:
+  void ResetDecoder();
+
+  /**
+   * Decodes aInput, which points to memory that other threads may modify
+   * concurrently, into aOutput via a stack-allocated intermediate buffer.
+   * Returns the number of UTF-16 code units written or Nothing() if mFatal
+   * is set and a decoding error occurred.
+   */
+  mozilla::Maybe<size_t> DecodeShared(mozilla::Span<const uint8_t> aInput,
+                                      const bool aStream,
+                                      mozilla::Span<char16_t> aOutput);
+
+  template <typename T>
+  void DecodeBufferSourceImpl(const T& aInput, const bool aStream,
+                              nsAString& aOutDecodedString, ErrorResult& aRv);
+
   mozilla::UniquePtr<mozilla::Decoder> mDecoder;
   nsCString mEncoding;
   bool mFatal = false;
@@ -99,7 +130,7 @@ class TextDecoder final : public NonRefcountedDOMObject,
   void InitWithEncoding(NotNull<const Encoding*> aEncoding,
                         const TextDecoderOptions& aOptions);
 
-  void Decode(const Optional<BufferSource>& aBuffer,
+  void Decode(const Optional<AllowSharedBufferSource>& aBuffer,
               const TextDecodeOptions& aOptions, nsAString& aOutDecodedString,
               ErrorResult& aRv);
 
