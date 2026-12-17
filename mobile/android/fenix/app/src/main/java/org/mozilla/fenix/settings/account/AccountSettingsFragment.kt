@@ -697,12 +697,19 @@ class AccountSettingsFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFr
 
     /** Updates the status of all [SyncEngine] states. */
     private fun updateSyncEngineStates() {
-        val syncEnginesStatus = SyncEnginesStorage(requireContext()).getStatus()
+        val syncEnginesStorage = SyncEnginesStorage(requireContext())
+        val syncEnginesStatus = syncEnginesStorage.getStatus()
+        val isPerDeviceSyncing = accountManager.isPerDeviceSyncing()
 
         SyncEngineUiData.entries.forEach { engineUiData ->
             requirePreference<TwoStatePreference>(engineUiData.prefId).apply {
-                isEnabled = syncEnginesStatus.containsKey(engineUiData.engine)
-                isChecked = syncEnginesStatus.getOrElse(engineUiData.engine) { false }
+                if (isPerDeviceSyncing) {
+                    isEnabled = true
+                    isChecked = syncEnginesStorage.isEnabled(engineUiData.engine)
+                } else {
+                    isEnabled = syncEnginesStatus.containsKey(engineUiData.engine)
+                    isChecked = syncEnginesStatus.getOrElse(engineUiData.engine) { false }
+                }
             }
         }
         updateSyncedDataSectionDescription()

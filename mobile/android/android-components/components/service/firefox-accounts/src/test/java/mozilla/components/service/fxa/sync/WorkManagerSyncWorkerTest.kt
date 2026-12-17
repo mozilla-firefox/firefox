@@ -10,16 +10,22 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.time.Instant
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
+import mozilla.appservices.sync15.AccountEngineChoices
 import mozilla.appservices.sync15.DeviceType
+import mozilla.appservices.sync15.EngineChoicesModel
 import mozilla.appservices.syncmanager.DeviceSettings
 import mozilla.appservices.syncmanager.ServiceStatus
+import mozilla.appservices.syncmanager.SyncEngineSelection
 import mozilla.appservices.syncmanager.SyncResult
 import mozilla.components.concept.sync.AccessTokenInfo
 import mozilla.components.concept.sync.OAuthScopedKey
+import mozilla.components.concept.sync.SyncConfig
 import mozilla.components.concept.sync.SyncEngine
 import mozilla.components.concept.sync.SyncableStore
 import mozilla.components.service.fxa.FxaDeviceSettingsCache
@@ -27,6 +33,7 @@ import mozilla.components.service.fxa.TestOAuthAccount
 import mozilla.components.service.fxa.manager.FxaAccountManager
 import mozilla.components.service.fxa.manager.GlobalAccountManager
 import mozilla.components.service.fxa.manager.SCOPE_SYNC
+import mozilla.components.service.fxa.manager.SyncEnginesStorage
 import mozilla.components.support.test.fakes.android.FakeSharedPreferences
 import mozilla.components.support.test.mock
 import mozilla.components.support.test.robolectric.testContext
@@ -59,6 +66,7 @@ class WorkManagerSyncWorkerTest {
     @AfterTest
     fun tearDown() {
         fxaDeviceSettingsCache.clear()
+        SyncEnginesStorage(testContext).clear()
     }
 
     @Test
@@ -198,6 +206,144 @@ class WorkManagerSyncWorkerTest {
             assertNull(syncStateStorage.lastSynced, "Last sync time should not be updated")
         }
 
+    @Test
+    fun `GIVEN per-device syncing and no choices made, WHEN syncing, THEN every engine is requested and none declared`() =
+        runTest(testDispatcher) {
+            val worker = createSyncWorker(perDeviceSyncing = true)
+            worker.doWork()
+
+            val params = testRustSyncManager.requestedSyncParams
+            assertIs<EngineChoicesModel.Device>(params.engineChoicesModel)
+            assertEquals(SyncEngineSelection.Some(listOf("tabs", "bookmarks")), params.engines)
+            assertNull(params.enabledEngines)
+            assertEquals(emptyMap(), SyncEnginesStorage(testContext).getStatus())
+        }
+
+    @Test
+    fun `GIVEN per-device syncing and a disabled engine, WHEN syncing, THEN only enabled engines are synced and declared`() =
+        runTest(testDispatcher) {
+            SyncEnginesStorage(testContext).setStatus(SyncEngine.Tabs, true)
+            SyncEnginesStorage(testContext).setStatus(SyncEngine.Bookmarks, false)
+            val worker = createSyncWorker(perDeviceSyncing = true)
+            worker.doWork()
+
+            val params = testRustSyncManager.requestedSyncParams
+            assertEquals(SyncEngineSelection.Some(listOf("tabs")), params.engines)
+            assertEquals(listOf("tabs"), params.enabledEngines)
+        }
+
+    @Test
+    fun `GIVEN per-device syncing and every engine disabled, WHEN doing a full sync, THEN the clients engine is still synced`() =
+        runTest(testDispatcher) {
+            SyncEnginesStorage(testContext).setStatus(SyncEngine.Tabs, false)
+            SyncEnginesStorage(testContext).setStatus(SyncEngine.Bookmarks, false)
+            val worker = createSyncWorker(perDeviceSyncing = true)
+            worker.doWork()
+
+            val params = testRustSyncManager.requestedSyncParams
+            assertEquals(SyncEngineSelection.Some(emptyList()), params.engines)
+            assertEquals(emptyList<String>(), params.enabledEngines)
+        }
+
+    @Test
+    fun `GIVEN per-device syncing and an engine without a choice, WHEN syncing, THEN it isn't synced`() =
+        runTest(testDispatcher) {
+            SyncEnginesStorage(testContext).setStatus(SyncEngine.Tabs, true)
+            createSyncWorker(perDeviceSyncing = true).doWork()
+
+            val params = testRustSyncManager.requestedSyncParams
+            assertEquals(SyncEngineSelection.Some(listOf("tabs")), params.engines)
+            assertEquals(listOf("tabs"), params.enabledEngines)
+        }
+
+    @Test
+    fun `GIVEN per-device syncing and a chosen engine which isn't supported, WHEN syncing, THEN it isn't synced or declared`() =
+        runTest(testDispatcher) {
+            SyncEnginesStorage(testContext).setStatus(SyncEngine.Tabs, true)
+            SyncEnginesStorage(testContext).setStatus(SyncEngine.Passwords, true)
+            createSyncWorker(perDeviceSyncing = true).doWork()
+
+            val params = testRustSyncManager.requestedSyncParams
+            assertEquals(SyncEngineSelection.Some(listOf("tabs")), params.engines)
+            assertEquals(listOf("tabs"), params.enabledEngines)
+        }
+
+    @Test
+    fun `GIVEN per-device syncing and an unknown chosen engine, WHEN syncing, THEN it isn't declared`() =
+        runTest(testDispatcher) {
+            SyncEnginesStorage(testContext).setStatus(SyncEngine.Tabs, true)
+            SyncEnginesStorage(testContext).setStatus(SyncEngine.Other("unknown"), true)
+            createSyncWorker(perDeviceSyncing = true).doWork()
+
+            val params = testRustSyncManager.requestedSyncParams
+            assertEquals(SyncEngineSelection.Some(listOf("tabs")), params.engines)
+            assertEquals(listOf("tabs"), params.enabledEngines)
+        }
+
+    @Test
+    fun `GIVEN per-device syncing and a disabled engine, WHEN syncing only that engine, THEN nothing is synced`() =
+        runTest(testDispatcher) {
+            SyncEnginesStorage(testContext).setStatus(SyncEngine.Tabs, false)
+            SyncEnginesStorage(testContext).setStatus(SyncEngine.Bookmarks, true)
+            val worker = createSyncWorker(customEngines = listOf(SyncEngine.Tabs), perDeviceSyncing = true)
+            worker.doWork()
+
+            assertFalse(testRustSyncManager.hasSynced())
+        }
+
+    @Test
+    fun `GIVEN per-device syncing and no choices made, WHEN a sync reports the account's choices, THEN they are adopted`() =
+        runTest(testDispatcher) {
+            val result =
+                createSyncResult(
+                    status = ServiceStatus.OK,
+                    declined = null,
+                    accountEngineChoices =
+                        AccountEngineChoices(enabled = listOf("tabs"), declined = listOf("bookmarks")),
+                )
+            createSyncWorker(perDeviceSyncing = true, expectedResult = result).doWork()
+
+            assertEquals(
+                mapOf(SyncEngine.Tabs to true, SyncEngine.Bookmarks to false),
+                SyncEnginesStorage(testContext).getStatus(),
+            )
+            assertNull(testRustSyncManager.requestedSyncParams.enabledEngines)
+        }
+
+    @Test
+    fun `GIVEN per-device syncing and choices made, WHEN a sync reports the account's choices, THEN they are ignored`() =
+        runTest(testDispatcher) {
+            SyncEnginesStorage(testContext).setStatus(SyncEngine.Tabs, false)
+            SyncEnginesStorage(testContext).setStatus(SyncEngine.Bookmarks, true)
+            val result =
+                createSyncResult(
+                    status = ServiceStatus.OK,
+                    declined = null,
+                    accountEngineChoices =
+                        AccountEngineChoices(enabled = listOf("tabs"), declined = listOf("bookmarks")),
+                )
+            createSyncWorker(perDeviceSyncing = true, expectedResult = result).doWork()
+
+            assertEquals(
+                mapOf(SyncEngine.Tabs to false, SyncEngine.Bookmarks to true),
+                SyncEnginesStorage(testContext).getStatus(),
+            )
+        }
+
+    @Test
+    fun `GIVEN per-account syncing, WHEN syncing, THEN the account model is used and declined engines are stored`() =
+        runTest(testDispatcher) {
+            val result = createSyncResult(status = ServiceStatus.OK, declined = listOf("bookmarks"))
+            createSyncWorker(expectedResult = result).doWork()
+
+            assertIs<EngineChoicesModel.Account>(testRustSyncManager.requestedSyncParams.engineChoicesModel)
+            assertNull(testRustSyncManager.requestedSyncParams.enabledEngines)
+            assertEquals(
+                mapOf(SyncEngine.Tabs to true, SyncEngine.Bookmarks to false),
+                SyncEnginesStorage(testContext).getStatus(),
+            )
+        }
+
     // region Test Helpers
 
     private fun setUpSyncManagerDependencies() {
@@ -216,6 +362,7 @@ class WorkManagerSyncWorkerTest {
 
         // set up authenticated account manager
         whenever(accountManager.connectedAccount()).thenReturn(AuthenticatedAccount)
+        whenever(accountManager.supportedSyncEngines()).thenReturn(supportedSyncEngines)
         GlobalAccountManager.setInstance(accountManager)
         GlobalAccountManager.setRustSyncManager(testRustSyncManager)
         GlobalAccountManager.setSyncStateStorageProvider { syncStateStorage }
@@ -235,14 +382,16 @@ class WorkManagerSyncWorkerTest {
     private fun createSyncWorker(
         customEngines: List<SyncEngine> = emptyList(),
         expectedResult: SyncResult = createSyncResult(ServiceStatus.NETWORK_ERROR, ""),
+        perDeviceSyncing: Boolean = false,
     ): WorkManagerSyncWorker {
         testRustSyncManager.expectedResult = expectedResult
+        whenever(accountManager.isPerDeviceSyncing()).thenReturn(perDeviceSyncing)
         return TestListenableWorkerBuilder<WorkManagerSyncWorker>(
                 context = testContext,
                 inputData =
                     WorkManagerSyncDispatcher.getWorkerData(
                         reason = SyncReason.User,
-                        supportedEngines = supportedSyncEngines,
+                        syncConfig = SyncConfig(supportedEngines = supportedSyncEngines, periodicSyncConfig = null),
                         customEngineSubset = customEngines,
                     ),
             )
@@ -254,14 +403,16 @@ class WorkManagerSyncWorkerTest {
         status: ServiceStatus,
         persistedState: String = "",
         successful: List<String> = emptyList(),
+        declined: List<String>? = emptyList(),
+        accountEngineChoices: AccountEngineChoices? = null,
     ): SyncResult {
         return SyncResult(
             status = status,
             successful = successful,
             failures = emptyMap(),
             persistedState = persistedState,
-            declined = emptyList(),
-            accountEngineChoices = null,
+            declined = declined,
+            accountEngineChoices = accountEngineChoices,
             nextSyncAllowedAt = null,
             telemetryJson = null,
         )

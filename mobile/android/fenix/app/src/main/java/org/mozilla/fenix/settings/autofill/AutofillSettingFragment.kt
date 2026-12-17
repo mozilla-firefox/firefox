@@ -184,14 +184,22 @@ class AutofillSettingFragment : BiometricPromptPreferenceFragment(), SystemInset
         ComposeView(requireContext()).apply {
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
             val buildStore = { _: NavHostController ->
-                val syncEnginesStatus = SyncEnginesStorage(requireContext()).getStatus()
+                val syncEnginesStorage = SyncEnginesStorage(requireContext())
+                val syncEnginesStatus = syncEnginesStorage.getStatus()
+                val isSyncEngineEnabled = { engine: SyncEngine ->
+                    if (requireComponents.backgroundServices.accountManager.isPerDeviceSyncing()) {
+                        syncEnginesStorage.isEnabled(engine)
+                    } else {
+                        syncEnginesStatus.getOrElse(engine) { false }
+                    }
+                }
                 val autofillStore by
                     fragmentStore(
                         AutofillSettingsState.default.copy(
                             saveFillAddresses = requireComponents.settings.shouldAutofillAddressDetails,
                             saveFillCards = requireComponents.settings.shouldAutofillCreditCardDetails,
-                            syncAddresses = syncEnginesStatus.getOrElse(SyncEngine.Addresses) { false },
-                            syncCreditCards = syncEnginesStatus.getOrElse(SyncEngine.CreditCards) { false },
+                            syncAddresses = isSyncEngineEnabled(SyncEngine.Addresses),
+                            syncCreditCards = isSyncEngineEnabled(SyncEngine.CreditCards),
                             accountAuthState =
                                 if (requireComponents.settings.signedInFxaAccount) {
                                     AccountAuthState.Authenticated

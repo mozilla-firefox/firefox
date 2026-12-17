@@ -131,6 +131,7 @@ class BackgroundServices(
             supportedEngines = supportedEngines,
             periodicSyncConfig = PeriodicSyncConfig(periodMinutes = 240), // four hours
             syncDecouplingEnabled = settings.syncDecouplingEnabled,
+            perDeviceSyncing = settings.syncPerDeviceEnabled,
         )
     }
 

@@ -20,9 +20,13 @@ data class PeriodicSyncConfig(
  * @property periodicSyncConfig Optional configuration for running sync periodically. Periodic sync is disabled if this
  *   is `null`.
  * @property syncDecouplingEnabled Whether or not sync decoupling is enabled.
+ * @property perDeviceSyncing Whether the choice of engines to sync is specific to this device, rather than the legacy
+ *   choices shared by every device on the account. Once `true`, apps must not set it back to `false`, as that may
+ *   change the account's choices for other devices.
  */
 data class SyncConfig(
     val supportedEngines: Set<SyncEngine>,
     val periodicSyncConfig: PeriodicSyncConfig?,
     val syncDecouplingEnabled: Boolean = false,
+    val perDeviceSyncing: Boolean = false,
 )

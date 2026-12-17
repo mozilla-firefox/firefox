@@ -96,6 +96,9 @@ permalink: /changelog/
   * 🆕 Added `MenuImpressionEvent`, a `MenuEvent` with an `impressionId` (defaults to the event's class name). `MenuStore` records these in `MenuState.recordedImpressions` and drops repeats, so each impression is dispatched at most once per menu open. [Bug 2096717](https://bugzilla.mozilla.org/show_bug.cgi?id=2096717)
   * ⚠️ **Breaking change**: `MenuItem.onShownEvent` is now a `MenuImpressionEvent?` instead of a `MenuEvent?`, and is dispatched after the item has been visible for `ImpressionThreshold.Default` rather than as soon as it is shown. [Bug 2096717](https://bugzilla.mozilla.org/show_bug.cgi?id=2096717)
 
+* **concept-sync** and **service-firefox-accounts**
+  * 🆕 Added `SyncConfig.perDeviceSyncing`, for engine choices specific to each device rather than shared by the account. Also added `FxaAccountManager.isPerDeviceSyncing`, `SyncEnginesStorage.isEnabled` and `SyncEnginesStorage.enabledEngines`.
+
 # 162.0
 * **concept-engine**
   * Added an optional `title` to `HitResult.IMAGE_SRC`.

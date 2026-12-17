@@ -207,8 +207,14 @@ open class FxaAccountManager(
         // new config.
         // Merits of allowing applications to re-configure SyncConfig after initialization are under
         // question, however: currently, we do not use that capability.
+        //
+        // With per-device engine choices, this is only the engines which can be offered as
+        // choices; which are enabled is up to `SyncEnginesStorage`.
         return syncConfig?.supportedEngines
     }
+
+    /** @return Whether the choice of engines to sync is specific to this device. See [SyncConfig.perDeviceSyncing]. */
+    fun isPerDeviceSyncing(): Boolean = syncConfig?.perDeviceSyncing == true
 
     /**
      * Request an immediate synchronization, as configured according to [syncConfig].

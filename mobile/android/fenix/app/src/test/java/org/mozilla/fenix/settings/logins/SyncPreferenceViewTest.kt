@@ -92,6 +92,7 @@ class SyncPreferenceViewTest {
         every { syncPreference.context } returns context
         every { accountManager.register(capture(accountObserver), owner = lifecycleOwner) } just Runs
         every { anyConstructed<SyncEnginesStorage>().getStatus() } returns emptyMap()
+        every { accountManager.isPerDeviceSyncing() } returns false
     }
 
     @After
@@ -194,6 +195,19 @@ class SyncPreferenceViewTest {
         verify { syncPreference.title = LOGGED_IN_TITLE }
         assertTrue(preferenceChangeListener.captured.onPreferenceChange(syncPreference, true))
         coVerify { accountManager.setEngineEnabled(SyncEngine.Passwords, true) }
+    }
+
+    @Test
+    fun `GIVEN per-device syncing and no choice made WHEN updateSyncPreferenceStatus THEN the engine shows as enabled`() {
+        every { accountManager.authenticatedAccount() } returns mockk()
+        every { accountManager.accountNeedsReauth() } returns false
+        every { accountManager.isPerDeviceSyncing() } returns true
+        every { anyConstructed<SyncEnginesStorage>().isEnabled(SyncEngine.Passwords) } returns true
+        every { syncPreference.setSwitchCheckedState(any()) } just Runs
+
+        createView()
+
+        verify { syncPreference.isChecked = true }
     }
 
     private fun createView() =
