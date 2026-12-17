@@ -89,6 +89,8 @@ bool JitHintsMap::recordIonCompilation(JSScript* script) {
 
   // Megamorphic hints cause ICs to transition sooner, lowering
   // warmUpCountAtLastICStub. Allow the threshold to decrease in that case.
+  // Note: the check here allows thresholds to be lowered more often than
+  // initially intended, but "fixing" it regresses SP3. See bug 2105922.
   if (threshold > hint->threshold() || hint->hasICModeHints()) {
     hint->setThreshold(threshold);
     script->jitScript()->setIonThreshold(threshold);
@@ -99,13 +101,13 @@ bool JitHintsMap::recordIonCompilation(JSScript* script) {
   // Record Megamorphic IC hints.
   if (!hint->hasICModeHints()) {
     uint32_t numToRecord = std::min(numEntries, ICModeHintMaxEntries);
+    hint->numICModeHints_ = numToRecord;
     for (uint32_t i = 0; i < numToRecord; i++) {
       if (script->jitScript()->fallbackStub(i)->state().mode() ==
           ICState::Mode::Megamorphic) {
         hint->setMegamorphicHint(i);
       }
     }
-    hint->numICModeHints_ = numToRecord;
   }
   return true;
 }

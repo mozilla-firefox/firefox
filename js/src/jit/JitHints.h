@@ -131,7 +131,8 @@ class JitHintsMap {
     }
 
     void setMegamorphicHint(uint32_t index) {
-      MOZ_ASSERT(index < ICModeHintMaxEntries);
+      MOZ_ASSERT(index < numICModeHints_);
+      MOZ_ASSERT(numICModeHints_ <= ICModeHintMaxEntries);
       icModeHints_[index / 32] |= 1u << (index % 32);
     }
 
