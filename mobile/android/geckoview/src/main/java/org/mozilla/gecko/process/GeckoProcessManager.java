@@ -13,12 +13,18 @@ import androidx.annotation.NonNull;
 import androidx.collection.ArrayMap;
 import androidx.collection.ArraySet;
 import androidx.collection.SimpleArrayMap;
+import java.io.File;
+import java.io.FileWriter;
 import java.io.IOException;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
+import org.json.JSONException;
+import org.json.JSONObject;
+import org.mozilla.gecko.CrashReport;
+import org.mozilla.gecko.EventDispatcher;
 import org.mozilla.gecko.GeckoAppShell;
 import org.mozilla.gecko.GeckoThread;
 import org.mozilla.gecko.IGeckoEditableChild;
@@ -29,8 +35,11 @@ import org.mozilla.gecko.gfx.ISurfaceAllocator;
 import org.mozilla.gecko.gfx.RemoteSurfaceAllocator;
 import org.mozilla.gecko.mozglue.JNIObject;
 import org.mozilla.gecko.process.ServiceAllocator.PriorityLevel;
+import org.mozilla.gecko.util.GeckoBundle;
 import org.mozilla.gecko.util.XPCOMEventTarget;
+import org.mozilla.geckoview.BuildConfig;
 import org.mozilla.geckoview.GeckoResult;
+import org.mozilla.geckoview.GeckoRuntime;
 
 public final class GeckoProcessManager {
   private static final String LOGTAG = "GeckoProcessManager";
@@ -68,6 +77,7 @@ public final class GeckoProcessManager {
   /** The IProcessManager implementation handed to an individual child process. */
   private static final class ProcessManagerProxy extends IProcessManager.Stub {
     private final ChildConnection mConnection;
+    private boolean mCrashReported;
 
     ProcessManagerProxy(@NonNull final ChildConnection connection) {
       mConnection = connection;
@@ -84,6 +94,61 @@ public final class GeckoProcessManager {
       // GpuProcessConnection.getSurfaceAllocator() directly.
       return INSTANCE.getSurfaceAllocator(client);
     }
+
+    @Override // IProcessManager
+    public boolean reportException(final String extras) {
+      synchronized (this) {
+        if (mCrashReported) {
+          return false;
+        }
+        mCrashReported = true;
+      }
+      return GeckoProcessManager.reportException(extras);
+    }
+  }
+
+  private static boolean reportException(final String extras) {
+    if (extras == null
+        || !EventDispatcher.getInstance().hasListener("GeckoView:ChildCrashReport")) {
+      return false;
+    }
+
+    final JSONObject annotations;
+    try {
+      annotations = new JSONObject(extras);
+      annotations.put(
+          CrashReport.Annotation.ServerURL.toString(),
+          GeckoAppShell.getCrashServerUrl(
+              BuildConfig.MOZ_APP_ID, BuildConfig.MOZ_APP_VERSION, BuildConfig.MOZ_APP_BUILDID));
+    } catch (final JSONException e) {
+      Log.e(LOGTAG, "Invalid child crash annotations", e);
+      return false;
+    }
+
+    final File dir = GeckoAppShell.getApplicationContext().getCacheDir();
+    final String id = UUID.randomUUID().toString();
+    final File dmpFile = new File(dir, id + ".dmp");
+    final File extraFile = new File(dir, id + ".extra");
+
+    // Java crashes have no minidump, but crash handlers expect the file to exist.
+    try (final FileWriter extraWriter = new FileWriter(extraFile)) {
+      dmpFile.createNewFile();
+      extraWriter.write(annotations.toString());
+    } catch (final IOException e) {
+      Log.e(LOGTAG, "Error writing child crash report", e);
+      dmpFile.delete();
+      extraFile.delete();
+      return false;
+    }
+
+    final GeckoBundle data = new GeckoBundle(4);
+    data.putString(GeckoRuntime.EXTRA_MINIDUMP_PATH, dmpFile.getAbsolutePath());
+    data.putString(GeckoRuntime.EXTRA_EXTRAS_PATH, extraFile.getAbsolutePath());
+    data.putString(
+        GeckoRuntime.EXTRA_CRASH_PROCESS_VISIBILITY, GeckoRuntime.CRASHED_PROCESS_VISIBILITY_MAIN);
+    data.putString(GeckoRuntime.EXTRA_CRASH_PROCESS_TYPE, "main");
+    EventDispatcher.getInstance().dispatch("GeckoView:ChildCrashReport", data);
+    return true;
   }
 
   /**

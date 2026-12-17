@@ -51,6 +51,21 @@ public class GeckoServiceChildProcess extends Service {
     }
   }
 
+  /**
+   * Reports an uncaught exception to the parent process to submit on our behalf.
+   *
+   * @param extras The JSON crash annotations.
+   * @return whether the parent successfully submitted the report.
+   */
+  public static boolean reportException(final String extras) {
+    try {
+      return sProcessManager.reportException(extras);
+    } catch (final RemoteException e) {
+      Log.e(LOGTAG, "Couldn't report exception to parent process", e);
+      return false;
+    }
+  }
+
   // Logs in release builds on purpose, to help read users' logs.
   @SuppressLint("LogConditional")
   @Override
@@ -131,7 +146,7 @@ public class GeckoServiceChildProcess extends Service {
                   // Native crashes are reported through pipes, so we don't have to
                   // do anything special for that.
                   GeckoAppShell.setCrashHandlerService(crashHandler);
-                  GeckoAppShell.ensureCrashHandling(crashHandler);
+                  GeckoAppShell.ensureCrashHandling();
                 } catch (final ClassNotFoundException | ClassCastException e) {
                   Log.w(LOGTAG, "Couldn't find crash handler service " + crashHandlerService, e);
                 }

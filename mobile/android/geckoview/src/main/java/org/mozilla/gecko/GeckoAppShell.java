@@ -33,6 +33,7 @@ import android.media.AudioManager;
 import android.net.ConnectivityManager;
 import android.net.LinkProperties;
 import android.net.Network;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Debug;
@@ -64,7 +65,10 @@ import java.nio.ByteBuffer;
 import java.util.List;
 import java.util.StringTokenizer;
 import org.jetbrains.annotations.NotNull;
+import org.json.JSONException;
+import org.json.JSONObject;
 import org.mozilla.gecko.annotation.WrapForJNI;
+import org.mozilla.gecko.process.GeckoServiceChildProcess;
 import org.mozilla.gecko.util.HardwareUtils;
 import org.mozilla.gecko.util.InputDeviceUtils;
 import org.mozilla.gecko.util.NetworkUtils;
@@ -86,8 +90,10 @@ public class GeckoAppShell {
 
   private static class GeckoCrashHandler extends CrashHandler {
 
-    public GeckoCrashHandler(final Class<? extends Service> handlerService) {
-      super(handlerService);
+    public GeckoCrashHandler() {
+      // Uncaught exceptions that are not handled by the native crash reporter
+      // are reported via the parent process, so the service isn't required.
+      super(null);
     }
 
     @Override
@@ -127,19 +133,41 @@ public class GeckoAppShell {
       // reportJavaCrash should have caused us to hard crash. If we're still here,
       // it probably means Gecko is not loaded, and we should do something else.
       if (BuildConfig.MOZ_CRASHREPORTER) {
-        return super.reportException(thread, exc);
+        final JSONObject json = new JSONObject();
+        try {
+          final Bundle extras = getCrashExtras(thread, exc);
+          for (final String key : extras.keySet()) {
+            @SuppressWarnings("deprecation")
+            final Object value = extras.get(key);
+            json.put(key, value);
+          }
+        } catch (final JSONException e) {
+          Log.e(LOGTAG, "Error serializing crash extras", e);
+          return false;
+        }
+        return GeckoServiceChildProcess.reportException(json.toString());
       }
       return false;
     }
   }
 
+  public static String getCrashServerUrl(
+      @Nullable final String productId,
+      @Nullable final String version,
+      @Nullable final String buildId) {
+    return String.format(
+        "https://crash-reports.mozilla.com/submit?id=%1$s&version=%2$s&buildid=%3$s",
+        productId == null ? "" : Uri.encode(productId),
+        version == null ? "" : Uri.encode(version),
+        buildId == null ? "" : Uri.encode(buildId));
+  }
+
   private static String sAppNotes;
   private static CrashHandler sCrashHandler;
 
-  public static synchronized CrashHandler ensureCrashHandling(
-      final Class<? extends Service> handler) {
+  public static synchronized CrashHandler ensureCrashHandling() {
     if (sCrashHandler == null) {
-      sCrashHandler = new GeckoCrashHandler(handler);
+      sCrashHandler = new GeckoCrashHandler();
     }
 
     return sCrashHandler;

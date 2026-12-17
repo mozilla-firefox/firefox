@@ -13,4 +13,8 @@ interface IProcessManager {
     void getEditableParent(in IGeckoEditableChild child, long tabId);
     // Returns the interface that child processes should use to allocate Surfaces.
     ISurfaceAllocator getSurfaceAllocator(in IBinder client);
+    // Reports an uncaught Java exception on behalf of a child process. extras
+    // is the JSON crash annotations. Returns whether the exception was
+    // successfully reported.
+    boolean reportException(String extras);
 }

@@ -11,7 +11,6 @@ import androidx.test.filters.MediumTest
 import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
 import org.junit.Assert.assertTrue
-import org.junit.Assume.assumeFalse
 import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -35,8 +34,6 @@ class ContentStartupJavaCrashTest : BaseSessionTest() {
     @ClosedSessionAtStart
     fun crashContentBeforeGeckoLoad() {
         assumeTrue(BuildConfig.MOZ_CRASHREPORTER)
-        // Isolated processes can't report Java exceptions before Gecko is loaded yet.
-        assumeFalse(sessionRule.env.isIsolatedProcess)
 
         val client = TestCrashHandler.Client(targetContext)
 
