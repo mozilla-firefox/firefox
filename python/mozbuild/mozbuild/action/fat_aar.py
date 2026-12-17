@@ -201,6 +201,8 @@ def fat_aar(
         "geckoview/classes.jar!/org/mozilla/geckoview/BuildConfig.class",
         # Each input captures its CPU architecture.
         "geckoview/chrome/toolkit/content/global/buildconfig.html",
+        # Credits the crates its CPU architecture links.
+        "geckoview/chrome/toolkit/content/global/license.html",
         # Bug 1556162: localized resources are not deterministic across
         # per-architecture builds triggered from the same push.
         "geckoview/**/*.ftl",

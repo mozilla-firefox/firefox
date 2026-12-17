@@ -36,6 +36,76 @@ FIND_TARGET_PLATFORM_ATTR = re.compile(
     re.X,
 )
 
+# Regular expressions for merging the credits of about:license, as rendered by
+# toolkit/content/license.html.mako
+CREDITS_SECTION = re.compile(
+    rb'(?s)(    <h2><a id="open-source-software"></a>.*?)\n    <hr>\n'
+)
+CREDITS_LINK = re.compile(
+    rb'      <li><a href="#(credits-[a-z]+)">[^<]*</a> \((\d+)\)</li>\n'
+)
+CREDITS_GROUP = re.compile(
+    rb'(?s)    <h3><a id="(?P<id>credits-[a-z]+)"></a>.*?<tbody>\n'
+    rb"(?P<rows>.*?)      </tbody>\n    </table>\n"
+)
+CREDITS_ROW = re.compile(rb"(?s)        <tr>\n.*?        </tr>\n")
+CREDITS_ROW_NAME = re.compile(rb"<td>(?:<a [^>]*>)?(.*?)(?:</a>)?</td>")
+
+
+def merge_license_credits(content1, content2):
+    """
+    Merge two about:license pages whose "Open Source Software" sections
+    differ, as each architecture links its own set of crates, into a page
+    crediting every package either of them does. Return None if the pages
+    differ anywhere else.
+    """
+    sections = (CREDITS_SECTION.search(content1), CREDITS_SECTION.search(content2))
+    if not all(sections):
+        return None
+    section1, section2 = sections
+    if (
+        content1[: section1.start()] != content2[: section2.start()]
+        or content1[section1.end() :] != content2[section2.end() :]
+    ):
+        return None
+
+    text = section1.group(1)
+    links = list(CREDITS_LINK.finditer(text))
+    groups1 = list(CREDITS_GROUP.finditer(text))
+    groups2 = list(CREDITS_GROUP.finditer(section2.group(1)))
+    # Both pages must credit the same groups of packages, in the same order.
+    order = [group["id"] for group in groups1]
+    if (
+        not order
+        or [group["id"] for group in groups2] != order
+        or [link[1] for link in links] != order
+    ):
+        return None
+
+    rows = [
+        sorted(
+            set(CREDITS_ROW.findall(group1["rows"]))
+            | set(CREDITS_ROW.findall(group2["rows"])),
+            key=lambda row: (CREDITS_ROW_NAME.search(row)[1].lower(), row),
+        )
+        for group1, group2 in zip(groups1, groups2)
+    ]
+
+    merged = [content1[: section1.start()], text[: links[0].start()]]
+    for link, group_rows in zip(links, rows):
+        merged.append(
+            link[0].replace(b"(%s)</li>" % link[2], b"(%d)</li>" % len(group_rows))
+        )
+    merged.append(text[links[-1].end() : groups1[0].start()])
+    for group, group_rows in zip(groups1, rows):
+        merged += [
+            text[group.start() : group.start("rows")],
+            *group_rows,
+            text[group.end("rows") : group.end()],
+        ]
+    merged.append(content1[section1.end(1) :])
+    return b"".join(merged)
+
 
 def may_unify_binary(file):
     """
@@ -198,7 +268,7 @@ class UnifiedBuildFinder(UnifiedFinder):
     """
     Specialized UnifiedFinder for Mozilla applications packaging. It allows
     ``*.manifest`` files to differ in their order, and unifies ``buildconfig.html``
-    files by merging their content.
+    and ``license.html`` files by merging their content.
     """
 
     def __init__(self, finder1, finder2, **kargs):
@@ -227,6 +297,13 @@ class UnifiedBuildFinder(UnifiedFinder):
                     ]
                 )
             )
+        elif file1 and file2 and basename == "license.html":
+            content1 = file1.open().read()
+            content2 = file2.open().read()
+            if content1 != content2:
+                merged = merge_license_credits(content1, content2)
+                if merged is not None:
+                    return GeneratedFile(merged)
         elif file1 and file2 and basename == "install.rdf":
             # install.rdf files often have em:targetPlatform (either as
             # attribute or as tag) that will differ between platforms. The
