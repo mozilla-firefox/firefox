@@ -18,6 +18,8 @@ from gecko_taskgraph.transforms.repackage_partner import make_job_description
         pytest.param("macosx64-shippable", "-mac-signing", False, id="staging"),
         pytest.param("win32-shippable", "", False, id="win32"),
         pytest.param("win32-shippable", "", True, id="win32-stub"),
+        pytest.param("win32-shippable", "", "false", id="win32-saved-no-stub"),
+        pytest.param("win32-shippable", "", "true", id="win32-saved-stub"),
         pytest.param("win64-shippable", "", False, id="win64"),
         pytest.param("win64-aarch64-shippable", "", False, id="win64-aarch64"),
     ],
@@ -95,7 +97,7 @@ def test_repackage_fetch_source(
             {"artifact": f"{repack_id}/target.zip", "extract": False},
             f"{repack_id}/setup.exe",
         ]
-        if stub_installer:
+        if stub_installer in (True, "true"):
             expected.extend([
                 {"artifact": f"{repack_id}/target-stub.zip", "extract": False},
                 f"{repack_id}/setup-stub.exe",

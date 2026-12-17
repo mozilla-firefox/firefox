@@ -1624,12 +1624,16 @@ def test_firefox_publication_uses_explicit_partner_selection(
         "build_number": 4,
         "locales": ["en-US"],
         "platforms": ["win32-shippable"],
+        "upload_to_candidates": True,
         "publish_to_releases": True,
+        "repack_stub_installer": False,
         "upload_tasks": ["selected-upload"],
     }
     kind = "release-partner-repack"
     selected = {name: value for name, value in entry.items() if name != "upload_tasks"}
     selected["graph_id"] = "promote-task-id"
+    selected["upload_to_candidates"] = "true"
+    saved = entry | {"publish_to_releases": "true", "repack_stub_installer": "false"}
     lookup, params = run_partner_release_promotion(
         mocker,
         monkeypatch,
@@ -1642,7 +1646,7 @@ def test_firefox_publication_uses_explicit_partner_selection(
             {
                 "promote-task-id": {
                     "release_partner_config": {
-                        kind: {"acme": {"one": entry, "omitted": entry}}
+                        kind: {"acme": {"one": saved, "omitted": entry}}
                     }
                 }
             }
@@ -1672,6 +1676,8 @@ def test_firefox_publication_uses_explicit_partner_selection(
         ({"platforms": ["win64-shippable"]}, "does not match source graph"),
         ({"locales": ["de"]}, "does not match source graph"),
         ({"publish_to_releases": False}, "does not match source graph"),
+        ({"publish_to_releases": "false"}, "does not match source graph"),
+        ({"publish_to_releases": "ture"}, "Invalid value for publish_to_releases"),
         ({"upload_tasks": ["unchecked"]}, "not upload_tasks"),
     ],
 )
@@ -1821,6 +1827,33 @@ def test_release_promotion_partner_flavors_refresh_config_and_rebuild(
     get_partner_config.assert_called_once()
     rebuild_kinds = promotion.find_existing_tasks_from_previous_kinds.call_args.args[2]
     assert upload_kind in rebuild_kinds
+
+
+def test_partner_push_rejects_unpublished_repack(
+    mocker, monkeypatch, responses, run_action
+):
+    from copy import deepcopy
+
+    config = deepcopy(PARTNER_CONFIG)
+    entry = config["release-partner-repack"]["acme"]["acme-001"]
+    entry["publish_to_releases"] = "false"
+    mocker.patch(
+        "gecko_taskgraph.actions.release_promotion.find_completed_release_push",
+        return_value="completed-push",
+    )
+    with pytest.raises(ValueError, match="No published partners selected"):
+        run_partner_release_promotion(
+            mocker,
+            monkeypatch,
+            responses,
+            run_action,
+            flavor="push_firefox_partner",
+            previous_graph_ids=["decision-task-id", "partner-promote"],
+            previous_parameters={
+                "decision-task-id": {},
+                "partner-promote": {"release_partner_config": config},
+            },
+        )
 
 
 def test_explicit_partner_push_uses_saved_configuration(

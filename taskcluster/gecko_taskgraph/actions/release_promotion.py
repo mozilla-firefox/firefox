@@ -30,6 +30,8 @@ from gecko_taskgraph.util.partners import (
     get_partner_url_config,
     get_token,
     merge_partner_configs,
+    normalize_partner_flags,
+    should_publish_partner,
 )
 from gecko_taskgraph.util.taskgraph import (
     find_decision_task,
@@ -106,8 +108,11 @@ def index_partner_publication_config(config, previous_graph_ids):
 
 def publication_config_entry(config, kind, entry):
     if kind == "release-partner-attribution":
-        return config[kind].get("defaults", {}) | entry
-    return dict(entry)
+        entry = config[kind].get("defaults", {}) | entry
+    else:
+        entry = dict(entry)
+    normalize_partner_flags(entry)
+    return entry
 
 
 def select_partner_config(config, graph_id, selected, found):
@@ -173,7 +178,7 @@ def get_previous_partner_config(
             config = select_partner_config(config, graph_id, selected, found)
         needs_uploads = any(
             kind in ("release-partner-repack", "release-partner-attribution")
-            and entry.get("publish_to_releases")
+            and should_publish_partner(entry)
             and not entry.get("upload_tasks")
             for kind, _, _, entry in get_partner_config_entries(config)
         )
@@ -656,7 +661,7 @@ def release_promotion_action(parameters, graph_config, input, task_group_id, tas
         if release_enable_emefree:
             raise ValueError("Partner-only push cannot publish EME-free builds")
         if not any(
-            entry.get("publish_to_releases")
+            should_publish_partner(entry)
             for _, _, _, entry in get_partner_config_entries(
                 parameters["release_partner_config"]
             )

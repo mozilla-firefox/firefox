@@ -133,6 +133,22 @@ def test_push_uses_recorded_upload_ids(upload_config, mocker):
     }
 
 
+def test_unpublished_partner_requires_no_uploads(upload_config):
+    from gecko_taskgraph.util.partner_releases import (
+        get_partner_upload_tasks,
+        record_partner_upload_tasks,
+    )
+
+    config = upload_config.params["release_partner_config"]
+    entry = config["release-partner-repack"]["acme"]["one"]
+    entry["publish_to_releases"] = "false"
+    assert get_partner_upload_tasks(config) == []
+
+    del entry["upload_tasks"]
+    record_partner_upload_tasks(config, {}, {})
+    assert get_partner_upload_tasks(config, require_uploads=True) == []
+
+
 @pytest.mark.parametrize("uploads", [None, [], "task", [None]])
 def test_missing_recorded_uploads_are_rejected(upload_config, uploads):
     from gecko_taskgraph.util.partner_releases import get_partner_upload_tasks

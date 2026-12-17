@@ -105,17 +105,22 @@ release_partner_config:
         build_number: 20261123155000
         platforms: [win32-shippable]
         locales: [en-US]
-        upload_to_candidates: "true"
-        publish_to_releases: "true"
+        upload_to_candidates: true
+        publish_to_releases: true
 ```
 
 The example uses a UTC timestamp as the partner build number. Copy the resolved
 entries from each source graph's `public/parameters.yml`, including unchanged
-builds for the regular push. Keep the saved value types, such as quoted strings
-for the flags shown above. Include each source graph in `previous_graph_ids`.
-Gecko verifies the config and uses the source graphs to find the upload tasks.
+builds for the regular push. List each source graph in
+`previous_graph_ids` so Gecko can verify the config and find the upload tasks.
 An empty config selects no partner builds. Use the same config in Ship when it
 inherits an existing push.
+
+Use YAML booleans for `upload_to_candidates`, `publish_to_releases` and
+`repack_stub_installer`. Gecko also accepts the strings `"true"` and `"false"`
+regardless of capitalization. Any other value, including `null`, stops graph
+generation. The same rule applies to platform switches such as `win32` in
+`repack.cfg`.
 
 When ShipIt skips Promote and Push, `ship_firefox` uses the decision graph and
 reads the manifests for the enabled partner builds. Ship creates the partner
@@ -126,10 +131,12 @@ partner supplies that partner's full list of subpartners. Other partners can
 still come from earlier graphs. To publish subpartners of the same partner
 from different graphs, select each entry explicitly with its `graph_id`.
 
-The push publishes selected entries marked `publish_to_releases`. It waits for
-their upload tasks to succeed. For entries from earlier graphs, a missing
-upload prevents graph generation. A failed upload blocks publication even if an
-older build succeeded.
+Only repacks with `publish_to_releases: true` are eligible for publication
+and Bouncer entries.
+
+The push waits for uploads of the selected builds marked for publication.
+A missing upload from an earlier graph prevents graph generation. A failed
+upload blocks publication even if an older build succeeded.
 
 Run pushes for the same partner and Firefox version one at a time. Beetmover
 copies the selected repack to `releases/partners/<partner>/<subpartner>/<version>/`.

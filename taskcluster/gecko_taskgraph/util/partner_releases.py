@@ -10,6 +10,7 @@ from taskgraph.util.taskcluster import (
 
 from gecko_taskgraph.util.partners import (
     get_partner_config_entries,
+    should_publish_partner,
 )
 
 PARTNER_BEETMOVER_KINDS = (
@@ -26,7 +27,7 @@ def record_partner_upload_tasks(partner_config, graph, label_to_taskid):
             partner_config
         )
         if kind in ("release-partner-repack", "release-partner-attribution")
-        and entry.get("publish_to_releases")
+        and should_publish_partner(entry)
         and not entry.get("upload_tasks")
     }
     found = {key: set() for key in entries}
@@ -61,7 +62,7 @@ def get_partner_upload_tasks(partner_config, *, require_uploads=False):
         if kind not in (
             "release-partner-repack",
             "release-partner-attribution",
-        ) or not entry.get("publish_to_releases"):
+        ) or not should_publish_partner(entry):
             continue
         uploads = entry.get("upload_tasks")
         if require_uploads and (

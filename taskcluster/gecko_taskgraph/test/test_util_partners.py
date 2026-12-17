@@ -14,6 +14,9 @@ from gecko_taskgraph.util.partners import (
     fix_partner_config,
     get_partner_config_entries,
     get_partner_treeherder,
+    get_partners_to_be_published,
+    get_repack_configs,
+    parse_config,
 )
 
 
@@ -51,6 +54,79 @@ def partner_config():
             ],
         },
     }
+
+
+def test_parse_partner_config():
+    config = parse_config(
+        'locales="en-US de"\n'
+        "win32=true \n"
+        "mac=false\t\n"
+        "upload_to_candidates= true \n"
+        'publish_to_releases="false" \t\n'
+        "repack_stub_installer=false\n"
+    )
+    assert config == {
+        "locales": ["en-US", "de"],
+        "platforms": ["win32-shippable"],
+        "upload_to_candidates": True,
+        "publish_to_releases": False,
+        "repack_stub_installer": False,
+    }
+
+
+@pytest.mark.parametrize(
+    "flag", ["upload_to_candidates", "publish_to_releases", "repack_stub_installer"]
+)
+@pytest.mark.parametrize(
+    "value,expected",
+    [
+        (True, True),
+        (False, False),
+        ("true", True),
+        ("false", False),
+        ("True", True),
+        ("False", False),
+    ],
+)
+def test_resolved_partner_flags(partner_config, flag, value, expected):
+    kind = "release-partner-repack"
+    entry = partner_config[kind]["acme"]["one"]
+    entry[flag] = value
+    resolved = fix_partner_config(partner_config)[kind]["acme"]["one"]
+    assert resolved[flag] is expected
+    assert entry[flag] == value
+
+
+@pytest.mark.parametrize(
+    "flag,value",
+    [
+        ("upload_to_candidates", None),
+        ("upload_to_candidates", 0),
+        ("publish_to_releases", 1),
+        ("publish_to_releases", "ture"),
+        ("repack_stub_installer", "yes"),
+        ("repack_stub_installer", ""),
+    ],
+)
+def test_invalid_partner_flag(partner_config, flag, value):
+    partner_config["release-partner-repack"]["acme"]["one"][flag] = value
+    with pytest.raises(ValueError, match=f"Invalid value for {flag}: {value!r}"):
+        fix_partner_config(partner_config)
+
+
+@pytest.mark.parametrize("flag", ["publish_to_releases", "win32"])
+def test_invalid_repack_config_flag(mocker, flag):
+    repo = {"owner": "partners", "repo": "acme", "revision": "main"}
+    config = {"name": "repack.cfg", "object": {"text": f"{flag}=ture"}}
+    subpartner = {"name": "one", "object": {"entries": [config]}}
+    mocker.patch(
+        "gecko_taskgraph.util.partners.query_api",
+        return_value={"data": {"repository": {"object": {"entries": [subpartner]}}}},
+    )
+    with pytest.raises(ValueError) as exc:
+        get_repack_configs(repo, "token")
+    assert "partners/acme/desktop/one/repack.cfg" in str(exc.value)
+    assert f"Invalid value for {flag}: 'ture'" in str(exc.value)
 
 
 def test_partner_config_build_numbers(partner_config):
@@ -115,6 +191,10 @@ def test_push_payload_uses_resolved_partner_config(
     repacks = partner_config["release-partner-repack"]
     repacks["acme"]["one"].update(build_number=repack_build, publish_to_releases="true")
     repacks["acme"]["unpublished"] = {"locales": ["en-US"]}
+    repacks["acme"]["candidates"] = {
+        "locales": ["en-US"],
+        "publish_to_releases": "false",
+    }
     repacks["other"]["two"]["build_number"] = 1
     partner_config["release-partner-attribution"]["configs"][0]["build_number"] = (
         attribution_build
@@ -158,6 +238,20 @@ def test_push_payload_uses_resolved_partner_config(
         }
     assert result["payload"] == expected_payload
     assert resolved_config == original
+
+
+def test_bouncer_skips_unpublished_partners(partner_config):
+    repacks = partner_config["release-partner-repack"]
+    repacks["acme"]["one"]["publish_to_releases"] = "false"
+    repacks["other"]["two"]["publish_to_releases"] = "true"
+    attribution = partner_config["release-partner-attribution"]["configs"][0]
+    attribution["publish_to_releases"] = False
+    config = FakeTransformConfig(
+        params={"release_partner_config": partner_config, "release_partners": []}
+    )
+    assert get_partners_to_be_published(config) == [
+        ("other", "two", ["win32-shippable"])
+    ]
 
 
 def test_repack_upload_uses_subpartner_build_number(partner_config, mocker):
