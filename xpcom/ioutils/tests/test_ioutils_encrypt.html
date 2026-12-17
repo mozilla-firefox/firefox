@@ -131,6 +131,138 @@
 
       await cleanup(path);
     });
+
+    const LOCAL_KEK = "lockstore::kek::local:profile";
+    const PW_KEK = "lockstore::kek::password:profile";
+    const lockstore = Cc["@mozilla.org/security/lockstore;1"].getService(
+      Ci.nsILockstore
+    );
+
+    // Runs |task| with the DEKs moved to the password KEK, then moves them back
+    // to the LocalKey.
+    async function withPasswordKek(task) {
+      await lockstore.createKek("password", "profile", "pw", 60000);
+      try {
+        await lockstore.migrateDeksAndDeleteKek(LOCAL_KEK, PW_KEK);
+        await task();
+      } finally {
+        await lockstore.createKek("local", "profile", "", 0);
+        await lockstore.migrateDeksAndDeleteKek(PW_KEK, LOCAL_KEK);
+      }
+    }
+
+    // Without a password KEK, a write creates its DEK under the LocalKey.
+    add_task(async function test_dek_created_under_local_kek() {
+      const path = tmp("test_ioutils_encrypt_local_kek.tmp");
+
+      await IOUtils.writeUTF8(path, "contents", { encrypt: "test-local" });
+      Assert.deepEqual(
+        await lockstore.listKeks("test-local"),
+        [LOCAL_KEK],
+        "the DEK is wrapped by the LocalKey"
+      );
+
+      await lockstore.deleteDek("test-local");
+      await cleanup(path);
+    });
+
+    // With a password KEK, a write creates its DEK under the password KEK.
+    add_task(async function test_dek_created_under_password_kek() {
+      const path = tmp("test_ioutils_encrypt_password_kek.tmp");
+
+      await withPasswordKek(async () => {
+        await IOUtils.writeUTF8(path, "contents", { encrypt: "test-password" });
+        Assert.deepEqual(
+          await lockstore.listKeks("test-password"),
+          [PW_KEK],
+          "the DEK is wrapped by the password KEK"
+        );
+      });
+
+      await lockstore.deleteDek("test-password");
+      await cleanup(path);
+    });
+
+    // A write with an existing DEK works after the DEK moved to the password
+    // KEK.
+    add_task(async function test_write_after_move_to_password_kek() {
+      const path = tmp("test_ioutils_encrypt_move_write.tmp");
+      const contents = "written under the password KEK";
+
+      await IOUtils.writeUTF8(path, "first", { encrypt: "test" });
+      await withPasswordKek(async () => {
+        await IOUtils.writeUTF8(path, contents, { encrypt: "test" });
+        Assert.equal(
+          await IOUtils.readUTF8(path, { decrypt: "test" }),
+          contents,
+          "the write round-trips"
+        );
+      });
+
+      await cleanup(path);
+    });
+
+    // A file written under the LocalKey stays readable when its DEK moves to
+    // the password KEK.
+    add_task(async function test_read_after_move_to_password_kek() {
+      const path = tmp("test_ioutils_encrypt_move_to_password.tmp");
+      const contents = "written under the LocalKey";
+
+      await IOUtils.writeUTF8(path, contents, { encrypt: "test" });
+      await withPasswordKek(async () => {
+        Assert.equal(
+          await IOUtils.readUTF8(path, { decrypt: "test" }),
+          contents,
+          "the file is readable under the password KEK"
+        );
+      });
+
+      await cleanup(path);
+    });
+
+    // A file written under the password KEK stays readable when its DEK moves
+    // to the LocalKey.
+    add_task(async function test_read_after_move_to_local_kek() {
+      const path = tmp("test_ioutils_encrypt_move_to_local.tmp");
+      const contents = "written under the password KEK";
+
+      await IOUtils.writeUTF8(path, "first", { encrypt: "test" });
+      await withPasswordKek(async () => {
+        await IOUtils.writeUTF8(path, contents, { encrypt: "test" });
+      });
+      Assert.equal(
+        await IOUtils.readUTF8(path, { decrypt: "test" }),
+        contents,
+        "the file is readable under the LocalKey"
+      );
+
+      await cleanup(path);
+    });
+
+    // After a DEK is deleted, one write fails and the next one creates the DEK
+    // again.
+    add_task(async function test_deleted_dek_is_recreated() {
+      const path = tmp("test_ioutils_encrypt_deleted_dek.tmp");
+      const contents = "written under the second DEK";
+
+      await IOUtils.writeUTF8(path, "first", { encrypt: "test-deleted" });
+      await lockstore.deleteDek("test-deleted");
+
+      await Assert.rejects(
+        IOUtils.writeUTF8(path, contents, { encrypt: "test-deleted" }),
+        /Could not write to `.*'/,
+        "the write that finds the DEK gone fails"
+      );
+      await IOUtils.writeUTF8(path, contents, { encrypt: "test-deleted" });
+      Assert.equal(
+        await IOUtils.readUTF8(path, { decrypt: "test-deleted" }),
+        contents,
+        "the next write creates the DEK again"
+      );
+
+      await lockstore.deleteDek("test-deleted");
+      await cleanup(path);
+    });
   </script>
 </head>
 
