@@ -16,6 +16,8 @@ BOOL StopService();
 BOOL SetUserAccessServiceDACL(SC_HANDLE hService);
 DWORD SetUserAccessServiceDACL(SC_HANDLE hService, PACL& pNewAcl,
                                PSECURITY_DESCRIPTOR psd);
+BOOL GetVersionNumberFromPath(LPWSTR path, DWORD& A, DWORD& B, DWORD& C,
+                              DWORD& D);
 
 struct MaintenanceServiceStringTable {
   mozilla::UniquePtr<char[]> serviceDescription;
