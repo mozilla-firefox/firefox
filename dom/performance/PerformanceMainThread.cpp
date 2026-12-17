@@ -42,22 +42,26 @@ extern mozilla::LazyLogModule gLCPLogging;
 
 namespace {
 
-void GetURLSpecFromChannel(nsITimedChannel* aChannel, nsAString& aSpec) {
+void GetNavigationEntryName(nsITimedChannel* aChannel, Document* aDocument,
+                            nsAString& aSpec) {
   aSpec.AssignLiteral("document");
 
-  nsCOMPtr<nsIChannel> channel = do_QueryInterface(aChannel);
-  if (!channel) {
-    return;
+  nsCOMPtr<nsIURI> uri;
+  if (nsCOMPtr<nsIChannel> channel = do_QueryInterface(aChannel)) {
+    nsresult rv = channel->GetURI(getter_AddRefs(uri));
+    if (NS_WARN_IF(NS_FAILED(rv))) {
+      return;
+    }
+  } else if (aDocument) {
+    uri = aDocument->GetOriginalURI();
   }
 
-  nsCOMPtr<nsIURI> uri;
-  nsresult rv = channel->GetURI(getter_AddRefs(uri));
-  if (NS_WARN_IF(NS_FAILED(rv)) || !uri) {
+  if (!uri) {
     return;
   }
 
   nsAutoCString spec;
-  rv = FragmentDirective::GetSpecIgnoringFragmentDirective(uri, spec);
+  nsresult rv = FragmentDirective::GetSpecIgnoringFragmentDirective(uri, spec);
   if (NS_WARN_IF(NS_FAILED(rv))) {
     return;
   }
@@ -683,7 +687,9 @@ void PerformanceMainThread::CreateNavigationTimingEntry() {
   }
 
   nsAutoString name;
-  GetURLSpecFromChannel(mChannel, name);
+  nsGlobalWindowInner* owner = GetOwnerWindow();
+  GetNavigationEntryName(mChannel, owner ? owner->GetExtantDoc() : nullptr,
+                         name);
 
   auto timing = std::make_unique<PerformanceTimingData>(mChannel, nullptr, 0);
 
