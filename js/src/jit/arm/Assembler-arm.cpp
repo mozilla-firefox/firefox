@@ -524,69 +524,32 @@ class RelocationIterator {
   uint32_t offset() const { return offset_; }
 };
 
-template <class Iter>
-const uint32_t* Assembler::GetCF32Target(Iter* iter) {
-  Instruction* inst1 = iter->cur();
+const uint32_t* Assembler::GetJumpRelocationTarget(InstructionIterator iter) {
+  // We expect the following sequence:
+  //  movw r_temp, #imm1
+  //  movt r_temp, #imm2
+  //  bx/blx r_temp
 
-  if (inst1->is<InstBranchImm>()) {
-    // See if we have a simple case, b #offset.
-    BOffImm imm;
-    InstBranchImm* jumpB = inst1->as<InstBranchImm>();
-    jumpB->extractImm(&imm);
-    return imm.getDest(inst1)->raw();
-  }
+  Register temp;
+  const uint32_t* dest = GetPtr32Target(iter, &temp);
 
-  if (inst1->is<InstMovW>()) {
-    // See if we have the complex case:
-    //  movw r_temp, #imm1
-    //  movt r_temp, #imm2
-    //  bx r_temp
-    // OR
-    //  movw r_temp, #imm1
-    //  movt r_temp, #imm2
-    //  str pc, [sp]
-    //  bx r_temp
-
-    Imm16 targ_bot;
-    Imm16 targ_top;
-    Register temp;
-
-    // Extract both the temp register and the bottom immediate.
-    InstMovW* bottom = inst1->as<InstMovW>();
-    bottom->extractImm(&targ_bot);
-    bottom->extractDest(&temp);
-
-    // Extract the top part of the immediate.
-    Instruction* inst2 = iter->next();
-    MOZ_ASSERT(inst2->is<InstMovT>());
-    InstMovT* top = inst2->as<InstMovT>();
-    top->extractImm(&targ_top);
-
-    // Make sure they are being loaded into the same register.
-    MOZ_ASSERT(top->checkDest(temp));
-
-    // Make sure we're branching to the same register.
 #ifdef DEBUG
-    // A toggled call sometimes has a NOP instead of a branch for the third
-    // instruction. No way to assert that it's valid in that situation.
-    Instruction* inst3 = iter->next();
-    if (!inst3->is<InstNOP>()) {
-      InstBranchReg* realBranch = nullptr;
-      if (inst3->is<InstBranchReg>()) {
-        realBranch = inst3->as<InstBranchReg>();
-      } else {
-        Instruction* inst4 = iter->next();
-        realBranch = inst4->as<InstBranchReg>();
-      }
-      MOZ_ASSERT(realBranch->checkDest(temp));
-    }
+  // Skip the movw and movt.
+  MOZ_ASSERT(iter.cur()->is<InstMovW>());
+  iter.next();
+  MOZ_ASSERT(iter.cur()->is<InstMovT>());
+
+  // A toggled call sometimes has a NOP instead of a branch for the third
+  // instruction. No way to assert that it's valid in that situation.
+  Instruction* inst3 = iter.next();
+  if (!inst3->is<InstNOP>()) {
+    // Make sure we're branching to the same register.
+    MOZ_ASSERT(inst3->is<InstBranchReg>());
+    MOZ_ASSERT(inst3->as<InstBranchReg>()->checkDest(temp));
+  }
 #endif
 
-    uint32_t* dest = (uint32_t*)(targ_bot.decode() | (targ_top.decode() << 16));
-    return dest;
-  }
-
-  MOZ_CRASH("unsupported branch relocation");
+  return dest;
 }
 
 uintptr_t Assembler::GetPointer(uint8_t* instPtr) {
@@ -637,8 +600,8 @@ template const uint32_t* Assembler::GetPtr32Target<InstructionIterator>(
 template const uint32_t* Assembler::GetPtr32Target<BufferInstructionIterator>(
     BufferInstructionIterator iter, Register* dest);
 
-static JitCode* CodeFromJump(InstructionIterator* jump) {
-  uint8_t* target = (uint8_t*)Assembler::GetCF32Target(jump);
+static JitCode* CodeFromJump(InstructionIterator jump) {
+  uint8_t* target = (uint8_t*)Assembler::GetJumpRelocationTarget(jump);
   return JitCode::FromExecutable(target);
 }
 
@@ -647,7 +610,7 @@ void Assembler::TraceJumpRelocations(JSTracer* trc, JitCode* code,
   RelocationIterator iter(reader);
   while (iter.read()) {
     InstructionIterator institer((Instruction*)(code->raw() + iter.offset()));
-    JitCode* child = CodeFromJump(&institer);
+    JitCode* child = CodeFromJump(institer);
     TraceManuallyBarrieredEdge(trc, &child, "rel32");
   }
 }
@@ -1028,13 +991,6 @@ js::jit::VFPImm::VFPImm(uint32_t top) {
 }
 
 BOffImm::BOffImm(const Instruction& inst) : data_(inst.encode() & 0x00ffffff) {}
-
-Instruction* BOffImm::getDest(Instruction* src) const {
-  // TODO: It is probably worthwhile to verify that src is actually a branch.
-  // NOTE: This does not explicitly shift the offset of the destination left by
-  // 2, since it is indexing into an array of instruction sized objects.
-  return &src[((int32_t(data_) << 8) >> 8) + 2];
-}
 
 const js::jit::DoubleEncoder::DoubleEntry js::jit::DoubleEncoder::table[256] = {
 #include "jit/arm/DoubleEntryTable.tbl"
