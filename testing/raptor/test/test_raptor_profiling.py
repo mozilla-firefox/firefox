@@ -371,8 +371,10 @@ def test_source_path_mappings_are_passed_to_profiler_edit(tmp_path, toolchain_di
     assert profiler_edit_runs == [{"mappings": source_path_mappings}] * len(profiles)
 
 
-def make_post_process_profiler(make_profiler, test_config=None):
-    profiler = make_profiler({"run_local": True}, test_config or {"name": "sp3"})
+def make_post_process_profiler(make_profiler, test_config=None, raptor_config=None):
+    profiler = make_profiler(
+        {"run_local": True, **(raptor_config or {})}, test_config or {"name": "sp3"}
+    )
     profiler.profile = profiler.upload_dir / "profile_unprocessed.jslb.gz"
     profiler.profile.write_bytes(b"x")
     return profiler
@@ -440,6 +442,115 @@ def test_post_process_profiles_uses_fetches_dir_and_windows_node(
     ) as run, mock.patch("raptor_profiling.platform.system", return_value="Windows"):
         profiler.post_process_profiles()
     assert run.call_args.args[0][0] == str(toolchain_dir / "node" / "node.exe")
+
+
+@pytest.mark.parametrize(
+    "repository,source_url",
+    [
+        (
+            "https://github.com/mozilla-firefox/firefox",
+            "https://github.com/mozilla-firefox/firefox/commit/abc123",
+        ),
+        (
+            "https://hg.mozilla.org/mozilla-central",
+            "https://hg.mozilla.org/mozilla-central/rev/abc123",
+        ),
+    ],
+)
+def test_build_info_args_firefox(repository, source_url):
+    """Check that Firefox's build ID and commit URL come from application.ini."""
+    info = {
+        "application_buildid": "20261209093000",
+        "application_repository": repository,
+        "application_changeset": "abc123",
+    }
+    with mock.patch("raptor_profiling.mozversion.get_version", return_value=info):
+        args = raptor_profiling._build_info_args("firefox", "/path/to/firefox")
+    assert args == [
+        "--set-build-id",
+        "20261209093000",
+        "--set-source-url",
+        source_url,
+    ]
+
+
+def test_build_info_args_firefox_without_source_info():
+    """Check that a build without a source repository only gets a build ID."""
+    info = {"application_buildid": "20261209093000"}
+    with mock.patch("raptor_profiling.mozversion.get_version", return_value=info):
+        args = raptor_profiling._build_info_args("firefox", "/path/to/firefox")
+    assert args == ["--set-build-id", "20261209093000"]
+
+
+def test_build_info_args_firefox_mozversion_failure():
+    """Check that unreadable build info is left out instead of failing."""
+    with mock.patch(
+        "raptor_profiling.mozversion.get_version", side_effect=OSError("boom")
+    ):
+        args = raptor_profiling._build_info_args("firefox", "/path/to/firefox")
+    assert args == []
+
+
+@pytest.mark.parametrize(
+    "binary_path",
+    [
+        ("Default", "chrome.exe"),
+        ("Chromium.app", "Contents", "MacOS", "chromium"),
+    ],
+)
+def test_build_info_args_custom_car(tmp_path, binary_path):
+    """Check that custom-car gets the commit URL of its Chromium revision."""
+    binary = tmp_path.joinpath("chromium", *binary_path)
+    binary.parent.mkdir(parents=True)
+    binary.touch()
+    (tmp_path / "chromium" / "chromium_revision.txt").write_text("def456\n")
+    args = raptor_profiling._build_info_args("custom-car", str(binary))
+    assert args == [
+        "--set-source-url",
+        "https://chromium.googlesource.com/chromium/src/+/def456",
+    ]
+
+
+def test_build_info_args_custom_car_without_revision(tmp_path):
+    """Check that a custom-car artifact without a revision file gets nothing,
+    even if a revision file exists outside the artifact."""
+    binary = tmp_path / "chromium" / "Default" / "chrome.exe"
+    binary.parent.mkdir(parents=True)
+    binary.touch()
+    (tmp_path / "chromium_revision.txt").write_text("unrelated\n")
+    args = raptor_profiling._build_info_args("custom-car", str(binary))
+    assert args == []
+
+
+def test_build_info_args_custom_car_unreadable_revision(tmp_path):
+    """Check that an unreadable revision file is left out instead of failing."""
+    binary = tmp_path / "chromium" / "Default" / "chrome.exe"
+    binary.parent.mkdir(parents=True)
+    binary.touch()
+    (tmp_path / "chromium" / "chromium_revision.txt").write_bytes(b"\xff\xfe\n")
+    args = raptor_profiling._build_info_args("custom-car", str(binary))
+    assert args == []
+
+
+def test_post_process_profiles_passes_build_info(toolchain_dir, make_profiler):
+    """Check that every profiler-edit run gets the build info of the profiled
+    binary, even if a profiler replaced it with a wrapper, as samply does."""
+    profiler = make_post_process_profiler(
+        make_profiler, raptor_config={"app": "firefox", "binary": "/path/to/firefox"}
+    )
+    profiler.raptor_config["binary"] = "/tmp/samply_wrapper"
+    info = {"application_buildid": "20261209093000"}
+    with mock.patch(
+        "raptor_profiling.subprocess.run", side_effect=fake_run
+    ) as run, mock.patch(
+        "raptor_profiling.mozversion.get_version", return_value=info
+    ) as get_version:
+        profiler.post_process_profiles()
+    get_version.assert_called_once_with(binary="/path/to/firefox")
+    cmds = [c.args[0] for c in run.call_args_list]
+    assert len(cmds) == 3
+    for cmd in cmds:
+        assert cmd[cmd.index("--set-build-id") + 1] == "20261209093000"
 
 
 @pytest.mark.parametrize(

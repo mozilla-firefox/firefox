@@ -15,6 +15,7 @@ import zipfile
 from pathlib import Path
 
 import mozfile
+import mozversion
 from logger.logger import RaptorLogger
 from mozgeckoprofiler import source_path_mapping_args
 
@@ -80,6 +81,62 @@ def _profile_archive_paths(test_config, profiles, suffixes=None):
     return resolved_archive_paths
 
 
+# Written into the custom-car toolchain artifact by build-custom-car.sh.
+CHROMIUM_REVISION_FILE = "chromium_revision.txt"
+
+
+def _build_info_args(app, binary):
+    """Return the profiler-edit arguments that record which build was profiled.
+
+    Profiles that samply imports, such as ETW traces, have no build ID and no
+    link to the commit the browser was built from. Missing information is
+    left out, so that it never fails the post-processing.
+    """
+    if not binary:
+        return []
+
+    if app == "firefox":
+        try:
+            info = mozversion.get_version(binary=binary)
+        except Exception as e:
+            LOG.warning(f"Failed to read the build info of {binary}: {e}")
+            return []
+        args = []
+        build_id = info.get("application_buildid")
+        if build_id:
+            args.extend(["--set-build-id", build_id])
+        repo = info.get("application_repository")
+        changeset = info.get("application_changeset")
+        if repo and changeset and repo.startswith(("https://", "http://")):
+            # The same URL as MOZ_SOURCE_URL, see build/variables.py.
+            rev_path = "/rev/" if "hg.mozilla.org" in repo else "/commit/"
+            args.extend(["--set-source-url", f"{repo}{rev_path}{changeset}"])
+        return args
+
+    if app == "custom-car":
+        # The artifact unpacks into a "chromium" directory, which holds the
+        # revision file and, a few levels down, the binary.
+        chromium_dir = next(
+            (d for d in Path(binary).parents if d.name == "chromium"), None
+        )
+        revision_file = chromium_dir / CHROMIUM_REVISION_FILE if chromium_dir else None
+        if revision_file and revision_file.is_file():
+            try:
+                revision = revision_file.read_text(encoding="utf-8").strip()
+            except (OSError, UnicodeDecodeError) as e:
+                LOG.warning(f"Failed to read {revision_file}: {e}")
+                return []
+            if revision:
+                return [
+                    "--set-source-url",
+                    f"https://chromium.googlesource.com/chromium/src/+/{revision}",
+                ]
+        LOG.info(f"No Chromium revision found for {binary}")
+        return []
+
+    return []
+
+
 class RaptorProfiling:
     """
     Superclass for handling profiling for Firefox and Chrome applications.
@@ -99,6 +156,9 @@ class RaptorProfiling:
         self.test_config = test_config
         self.source_path_mappings = source_path_mappings
         self.profile = None
+        # Profilers such as SamplyProfile replace the binary in raptor_config
+        # with a wrapper while they run.
+        self.profiled_binary = raptor_config.get("binary")
         # Create a temporary directory into which the tests can put
         # their profiles. These files will be assembled into one big
         # zip file later on, which is put into the MOZ_UPLOAD_DIR.
@@ -353,6 +413,10 @@ class RaptorProfiling:
                 },
             ]
 
+            build_info_args = _build_info_args(
+                self.raptor_config.get("app"), self.profiled_binary
+            )
+
             with source_path_mapping_args(self.source_path_mappings) as mapping_args:
                 for config in profile_configs:
                     output_profile_path = (
@@ -364,7 +428,7 @@ class RaptorProfiling:
                         name=f"{test_name.capitalize()} {browser_cycles} {config['name_suffix']}",
                         labels=config.get("labels", False),
                         compact=config.get("compact", False),
-                        profiler_edit_args=list(mapping_args),
+                        profiler_edit_args=list(mapping_args) + build_info_args,
                     )
                     LOG.info(
                         f"Created {output_profile_path.name} ({output_profile_path.stat().st_size} bytes)"
