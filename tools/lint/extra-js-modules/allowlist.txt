@@ -308,7 +308,6 @@ toolkit/components/extensions/webrequest/SecurityInfo.sys.mjs
 toolkit/components/extensions/webrequest/WebRequest.sys.mjs
 toolkit/components/extensions/webrequest/WebRequestUpload.sys.mjs
 toolkit/components/mozintl/mozIntl.sys.mjs
-toolkit/components/mozprotocol/MozProtocolHandler.sys.mjs
 toolkit/components/narrate/NarrateControls.sys.mjs
 toolkit/components/narrate/Narrator.sys.mjs
 toolkit/components/narrate/VoiceSelect.sys.mjs
