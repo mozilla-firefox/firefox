@@ -65,7 +65,10 @@ impl VarFunction {
         let Some(u) = v.as_universal() else {
             // For non-universal values, return the computed value as a Substitution.
             // TODO(emilio): Can we cache the serialization or so perhaps?
-            return Some(Substitution::from_value(v.to_variable_value(), v.attr_tainted));
+            return Some(Substitution::from_value(
+                v.to_variable_value(),
+                v.attr_tainted,
+            ));
         };
         if !u.has_references() {
             // If we know we have no references, we can just borrow the value.
@@ -77,8 +80,7 @@ impl VarFunction {
             return None;
         }
         context.seen.push(name.clone());
-        let result =
-            context.substitute_variable_value(u, /* attr_taint */ None);
+        let result = context.substitute_variable_value(u, /* attr_taint */ None);
         context.seen.pop();
         let mut substitution = result.ok()?;
         substitution.attr_tainted |= v.attr_tainted;

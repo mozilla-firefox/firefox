@@ -7,7 +7,7 @@
 use crate::counter_style::{CounterStyle, CounterStyleParsingFlags};
 use crate::derives::*;
 use crate::parser::{Parse, ParserContext};
-use cssparser::{match_ignore_ascii_case, Parser, Token};
+use cssparser::{Parser, Token, match_ignore_ascii_case};
 use style_traits::{KeywordsCollectFn, ParseError, SpecifiedValueInfo, StyleParseErrorKind};
 
 /// Specified and computed `list-style-type` property.
@@ -131,15 +131,7 @@ pub struct QuoteList(
 /// Specified and computed `quotes` property: `auto`, `none`, `match-parent`,
 /// or a list of characters.
 #[derive(
-    Clone,
-    Debug,
-    MallocSizeOf,
-    PartialEq,
-    ToComputedValue,
-    ToCss,
-    ToResolvedValue,
-    ToShmem,
-    ToTyped,
+    Clone, Debug, MallocSizeOf, PartialEq, ToComputedValue, ToCss, ToResolvedValue, ToShmem, ToTyped,
 )]
 #[repr(C)]
 #[typed(todo_derive_fields)]

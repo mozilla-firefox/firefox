@@ -2928,13 +2928,8 @@ where
         None => matches_selector(selector, 0, None, element, ctx).then(|| on_match(None)),
         Some(s) => {
             let id = ScopeConditionId::new((s.conditions.len() - 1) as u16);
-            let candidates = scope_root_candidates(
-                &s.conditions,
-                id,
-                &element,
-                &s.subject_map,
-                ctx,
-            );
+            let candidates =
+                scope_root_candidates(&s.conditions, id, &element, &s.subject_map, ctx);
             let scope_root = candidates.candidates.iter().find_map(|candidate| {
                 ctx.nest_for_scope(Some(candidate.root), |ctx| {
                     matches_selector(selector, 0, None, element, ctx).then(|| candidate)
@@ -3165,13 +3160,8 @@ pub unsafe extern "C" fn Servo_SelectorList_QueryAllWithScope(
             None => matches_selector_list(&selectors, element, &mut ctx),
             Some(s) => {
                 let id = ScopeConditionId::new((s.conditions.len() - 1) as u16);
-                let candidates = scope_root_candidates(
-                    &s.conditions,
-                    id,
-                    &element,
-                    &s.subject_map,
-                    &mut ctx,
-                );
+                let candidates =
+                    scope_root_candidates(&s.conditions, id, &element, &s.subject_map, &mut ctx);
                 candidates.candidates.iter().any(|candidate| {
                     ctx.nest_for_scope(Some(candidate.root), |ctx| {
                         matches_selector_list(&selectors, element, ctx)

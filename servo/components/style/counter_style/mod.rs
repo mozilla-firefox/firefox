@@ -606,7 +606,7 @@ impl Parse for CounterRanges {
                         return Err(ParseError::custom(StyleParseErrorKind::UnspecifiedError));
                     }
                 },
-                _ => {}
+                _ => {},
             }
 
             Ok(CounterRange { start, end })

@@ -1328,7 +1328,9 @@ impl<'a> Cascade<'a> {
         match self.cascade_reparenting {
             CascadeReparenting::No => {},
             CascadeReparenting::FirstLine { .. } => {
-                context.builder.copy_non_first_line_inherited_longhands_from(style);
+                context
+                    .builder
+                    .copy_non_first_line_inherited_longhands_from(style);
             },
             CascadeReparenting::PositionTry { .. } => {
                 context.builder.copy_inherited_longhands_from(style);

@@ -601,9 +601,7 @@ impl ToTyped for Display {
         let outside = self.outside();
         let inside = self.inside();
 
-        if outside == DisplayOutside::Block
-            && inside.default_display_outside() != outside
-        {
+        if outside == DisplayOutside::Block && inside.default_display_outside() != outside {
             return Err(());
         }
 

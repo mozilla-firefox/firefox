@@ -1007,7 +1007,8 @@ impl ElementSnapshot for ServoElementSnapshot {
 
     #[inline]
     fn has_other_pseudo_class_state(&self) -> bool {
-        self.flags.contains(SnapshotFlags::HAS_OTHER_PSEUDO_CLASS_STATE)
+        self.flags
+            .contains(SnapshotFlags::HAS_OTHER_PSEUDO_CLASS_STATE)
     }
 
     #[inline]

@@ -6,7 +6,6 @@
 
 use crate::color::AbsoluteColor;
 use crate::context::QuirksMode;
-use crate::substitution::env::CssEnvironment;
 use crate::font_metrics::FontMetrics;
 use crate::logical_geometry::WritingMode;
 use crate::media_queries::MediaType;
@@ -16,6 +15,7 @@ use crate::queries::values::{
     PrefersColorScheme, PrefersContrast, PrefersReducedMotion, PrefersReducedTransparency,
 };
 use crate::servo::media_features::PointerCapabilities;
+use crate::substitution::env::CssEnvironment;
 use crate::values::KeyframesName;
 use crate::values::computed::font::GenericFontFamily;
 use crate::values::computed::{
