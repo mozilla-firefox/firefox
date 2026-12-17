@@ -29,11 +29,11 @@ task-defaults:
     scopes:
         by-release-level:
             production:
-                - project:releng:ship-it:server:production
-                - project:releng:ship-it:action:create-new-nightly-release
+                - "{scope-prefix}:ship-it:server:production"
+                - "{scope-prefix}:ship-it:action:create-new-nightly-release"
             staging:
-                - project:releng:ship-it:server:staging
-                - project:releng:ship-it:action:create-new-nightly-release
+                - "{scope-prefix}:ship-it:server:staging"
+                - "{scope-prefix}:ship-it:action:create-new-nightly-release"
     shipping-phase: ship
     treeherder:
         symbol: Rel(metadata)

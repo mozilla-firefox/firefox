@@ -31,11 +31,11 @@ task-defaults:
     scopes:
         by-release-level:
             production:
-                - project:releng:ship-it:server:production
-                - project:releng:ship-it:action:mark-as-merged
+                - "{scope-prefix}:ship-it:server:production"
+                - "{scope-prefix}:ship-it:action:mark-as-merged"
             staging:
-                - project:releng:ship-it:server:staging
-                - project:releng:ship-it:action:mark-as-merged
+                - "{scope-prefix}:ship-it:server:staging"
+                - "{scope-prefix}:ship-it:action:mark-as-merged"
     run-on-projects: []
 
 tasks:

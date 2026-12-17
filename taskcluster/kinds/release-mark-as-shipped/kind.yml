@@ -33,12 +33,12 @@ task-defaults:
     scopes:
         by-release-level:
             production:
-                - project:releng:ship-it:server:production
-                - project:releng:ship-it:action:mark-as-shipped
+                - "{scope-prefix}:ship-it:server:production"
+                - "{scope-prefix}:ship-it:action:mark-as-shipped"
                 - queue:route:notify.slack-channel.C6HD6P4TF.on-completed
             staging:
-                - project:releng:ship-it:server:staging
-                - project:releng:ship-it:action:mark-as-shipped
+                - "{scope-prefix}:ship-it:server:staging"
+                - "{scope-prefix}:ship-it:action:mark-as-shipped"
     routes:
         by-release-type:
             release:

@@ -11,7 +11,8 @@ def release_context(config, task):
     return {
         "release-level": release_level(
             config.graph_config["release-branches"], config.params
-        )
+        ),
+        "scope-prefix": config.graph_config["scriptworker"]["scope-prefix"],
     }
 
 
