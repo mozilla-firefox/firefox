@@ -146,16 +146,29 @@ add_task(async function clearURLs() {
   ];
   let win = BrowserWindowTracker.getTopWindow();
   await UrlbarTestUtils.promisePopupClose(win);
-  for (let { loadUrl, token } of tests) {
-    let browser = win.gBrowser.selectedBrowser;
-    let loadedPromise = BrowserTestUtils.browserLoaded(browser, false, loadUrl);
-    BrowserTestUtils.startLoadingURIString(browser, loadUrl);
-    await loadedPromise;
-    if (win.gURLBar.getAttribute("pageproxystate") != "valid") {
-      await TestUtils.waitForCondition(
-        () => win.gURLBar.getAttribute("pageproxystate") == "valid"
+  for (let stickyEdit of [false, true]) {
+    await SpecialPowers.pushPrefEnv({
+      set: [["browser.urlbar.stickyEdit.featureGate", stickyEdit]],
+    });
+    for (let { loadUrl, token } of tests) {
+      if (stickyEdit) {
+        win.gURLBar.blur();
+      }
+      let browser = win.gBrowser.selectedBrowser;
+      let loadedPromise = BrowserTestUtils.browserLoaded(
+        browser,
+        false,
+        loadUrl
       );
+      BrowserTestUtils.startLoadingURIString(browser, loadUrl);
+      await loadedPromise;
+      if (win.gURLBar.getAttribute("pageproxystate") != "valid") {
+        await TestUtils.waitForCondition(
+          () => win.gURLBar.getAttribute("pageproxystate") == "valid"
+        );
+      }
+      await searchAndCheckState({ input: "", token });
     }
-    await searchAndCheckState({ input: "", token });
+    await SpecialPowers.popPrefEnv();
   }
 });

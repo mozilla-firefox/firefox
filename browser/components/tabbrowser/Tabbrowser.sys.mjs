@@ -483,6 +483,9 @@ export class Tabbrowser {
   /** @type {WeakMap<MozBrowser, string>} */
   static #urlbarOverrideValuesAtBeforeTabSwitch = new WeakMap();
 
+  /** @type {WeakMap<MozBrowser, Promise<void>>} */
+  #pendingUrlbarFocus = new WeakMap();
+
   /** @type {WeakMap<MozBrowser, nsIURI>} */
   static #lazyBrowserURIs = new WeakMap();
 
@@ -2715,6 +2718,20 @@ export class Tabbrowser {
     }
   }
 
+  /**
+   * After switching to a tab that had focus in the address bar, Tabbrowser may
+   * restore that focus only later, e.g. once a setURI() call or leaving DOM
+   * fullscreen has happened.
+   *
+   * @param {MozBrowser} browser
+   * @returns {?Promise<void>}
+   *   Resolves once the switch to the browser's tab has decided whether to
+   *   focus the address bar, or null if that has already happened.
+   */
+  getPendingUrlbarFocus(browser) {
+    return this.#pendingUrlbarFocus.get(browser) ?? null;
+  }
+
   _adjustFocusAfterTabSwitch(newTab) {
     // Don't steal focus from the tab bar.
     if (this.document.activeElement == newTab) {
@@ -2731,6 +2748,14 @@ export class Tabbrowser {
     // In full screen mode, only bother making the location bar visible
     // if the tab is a blank one.
     if (this.documentGlobal.gURLBar.getBrowserState(newBrowser).urlbarFocused) {
+      let { promise, resolve } = Promise.withResolvers();
+      this.#pendingUrlbarFocus.set(newBrowser, promise);
+      let settle = () => {
+        if (this.#pendingUrlbarFocus.get(newBrowser) == promise) {
+          this.#pendingUrlbarFocus.delete(newBrowser);
+        }
+        resolve();
+      };
       let selectURL = () => {
         if (this.#asyncTabSwitching) {
           newBrowser.awaitingSetURI = true;
@@ -2775,10 +2800,16 @@ export class Tabbrowser {
             },
             { once: true }
           );
+          this.documentGlobal.gURLBar.inputField.addEventListener(
+            "SetURI",
+            settle,
+            { once: true }
+          );
         } else {
           this.documentGlobal.gURLBar.restoreSelectionStateForBrowser(
             newBrowser
           );
+          settle();
         }
       };
 
@@ -2805,6 +2836,7 @@ export class Tabbrowser {
         selectURL();
         return;
       }
+      settle();
     }
 
     // Focus the find bar if it was previously focused for that tab.
@@ -11977,11 +12009,20 @@ class TabProgressListener {
       // navigation initiated by the user.
       // Finally, we do insert the URL if this is a same-document navigation
       // and the user cleared the URL manually.
+      // The address bar keeps the value while the user is editing it, even
+      // for an error page: the failed URI then shows in the address footer
+      // and replaces the value once the user is done editing.
       if (
-        this._browser.loadStartedSinceUrlbarOverride ||
-        (isErrorPage && aLocation.spec != "about:blank") ||
-        (isSameDocument && this._browser.isNavigating) ||
-        (isSameDocument && !this._browser.urlbarOverrideValue)
+        (this._browser.loadStartedSinceUrlbarOverride ||
+          (isErrorPage && aLocation.spec != "about:blank") ||
+          (isSameDocument && this._browser.isNavigating) ||
+          (isSameDocument && !this._browser.urlbarOverrideValue)) &&
+        !this.#documentGlobal.gURLBar.willDeferLocationChange(this._browser, {
+          isSameDocument,
+          dueToSessionRestore: !!(
+            aFlags & Ci.nsIWebProgressListener.LOCATION_CHANGE_SESSION_STORE
+          ),
+        })
       ) {
         this._browser.urlbarOverrideValue = null;
       }
