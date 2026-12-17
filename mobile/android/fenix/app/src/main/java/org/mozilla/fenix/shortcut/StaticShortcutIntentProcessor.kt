@@ -16,10 +16,12 @@ import mozilla.components.support.utils.SafeIntent
  *
  * @param action The intent action of the shortcut.
  * @param extraKey The key of the boolean extra to add to the intent.
+ * @param recordTelemetry Records the telemetry event for a tap on the shortcut.
  */
 class StaticShortcutIntentProcessor(
     private val action: String,
     private val extraKey: String,
+    private val recordTelemetry: () -> Unit = {},
 ) : IntentProcessor {
 
     override fun process(intent: Intent): Boolean {
@@ -27,6 +29,7 @@ class StaticShortcutIntentProcessor(
             return false
         }
 
+        recordTelemetry()
         intent.putExtra(extraKey, true)
         intent.flags = intent.flags or FLAG_ACTIVITY_NEW_TASK or FLAG_ACTIVITY_CLEAR_TASK
         return true

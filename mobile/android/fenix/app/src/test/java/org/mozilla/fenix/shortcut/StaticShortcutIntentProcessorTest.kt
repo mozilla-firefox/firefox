@@ -17,7 +17,8 @@ import org.robolectric.RobolectricTestRunner
 @RunWith(RobolectricTestRunner::class)
 class StaticShortcutIntentProcessorTest {
 
-    private val processor = StaticShortcutIntentProcessor(TEST_ACTION, TEST_EXTRA)
+    private var telemetryCount = 0
+    private val processor = StaticShortcutIntentProcessor(TEST_ACTION, TEST_EXTRA) { telemetryCount++ }
 
     @Test
     fun `GIVEN an intent with another action WHEN it is processed THEN it is not handled`() {
@@ -26,6 +27,7 @@ class StaticShortcutIntentProcessorTest {
         assertFalse(processor.process(intent))
         assertFalse(intent.hasExtra(TEST_EXTRA))
         assertEquals(0, intent.flags)
+        assertEquals(0, telemetryCount)
     }
 
     @Test
@@ -34,6 +36,7 @@ class StaticShortcutIntentProcessorTest {
 
         assertFalse(processor.process(intent))
         assertFalse(intent.hasExtra(TEST_EXTRA))
+        assertEquals(0, telemetryCount)
     }
 
     @Test
@@ -43,6 +46,13 @@ class StaticShortcutIntentProcessorTest {
         assertTrue(processor.process(intent))
         assertTrue(intent.getBooleanExtra(TEST_EXTRA, false))
         assertEquals(FLAG_ACTIVITY_NEW_TASK or FLAG_ACTIVITY_CLEAR_TASK, intent.flags)
+    }
+
+    @Test
+    fun `GIVEN an intent with the shortcut action WHEN it is processed THEN it records telemetry once`() {
+        processor.process(Intent(TEST_ACTION))
+
+        assertEquals(1, telemetryCount)
     }
 
     companion object {
