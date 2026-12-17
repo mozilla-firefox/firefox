@@ -29,6 +29,9 @@ ChromeUtils.defineLazyGetter(lazy, "logConsole", function () {
  *   never shown unstyled.
  * @property {string} componentURL
  * @property {string} tagName
+ * @property {Record<string, WindowActorOptions>} [actors]
+ *   Window actors to register while the component is registered, keyed on
+ *   actor name.
  */
 
 /**
