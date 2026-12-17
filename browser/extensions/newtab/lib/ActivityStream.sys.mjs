@@ -3056,7 +3056,7 @@ export class ActivityStream {
    *
    * @param {nsIChannel} channel
    * @param {nsIProxyInfo} proxyInfo
-   * @param {nsIProtocolProxyChannelFilter} callback
+   * @param {nsIProxyProtocolFilterResult} callback
    */
   applyFilter(channel, proxyInfo, callback) {
     const { browsingContext } = channel.loadInfo;
