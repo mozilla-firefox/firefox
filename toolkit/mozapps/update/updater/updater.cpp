@@ -757,9 +757,40 @@ static bool is_read_only(const NS_tchar* flags) {
   return true;
 }
 
+#ifndef XP_WIN
+static void close_preserving_errno(int fd) {
+  int savedErrno = errno;
+  close(fd);
+  errno = savedErrno;
+}
+#endif
+
 static FILE* ensure_open(const NS_tchar* path, const NS_tchar* flags,
                          unsigned int options) {
   ensure_write_permissions(path);
+#ifndef XP_WIN
+  if (!is_read_only(flags)) {
+    mode_t mode = options & 07777;
+    int oflags = strchr(flags, '+') ? O_RDWR : O_WRONLY;
+    if (flags[0] == 'w') {
+      oflags |= O_CREAT | O_TRUNC;
+    }
+    int fd = open(path, oflags, mode);
+    if (fd == -1) {
+      return nullptr;
+    }
+    struct stat ss;
+    if (fchmod(fd, mode) != 0 || fstat(fd, &ss) != 0 || ss.st_mode != options) {
+      close_preserving_errno(fd);
+      return nullptr;
+    }
+    FILE* f = fdopen(fd, flags);
+    if (!f) {
+      close_preserving_errno(fd);
+    }
+    return f;
+  }
+#endif
   FILE* f = NS_tfopen(path, flags);
   if (is_read_only(flags)) {
     // Don't attempt to modify the file permissions if the file is being opened
@@ -902,10 +933,19 @@ static int ensure_copy(const NS_tchar* path, const NS_tchar* dest) {
     }
   }
 
-  rv = NS_tchmod(dest, ss.st_mode);
-
   free(buffer);
-  return rv;
+
+  if (fflush(outfile) != 0) {
+    LOG(("ensure_copy: failed to flush the file: " LOG_S ", err: %d", dest,
+         errno));
+    return WRITE_ERROR_FILE_COPY;
+  }
+  if (fchmod(fileno(outfile.get()), ss.st_mode & 07777) != 0) {
+    LOG(("ensure_copy: failed to set the file mode: " LOG_S ", err: %d", dest,
+         errno));
+    return WRITE_ERROR_FILE_COPY;
+  }
+  return OK;
 #endif
 }
 
@@ -2167,7 +2207,18 @@ int PatchFile::Prepare() {
     return WRITE_ERROR;
   }
 
+#ifdef XP_WIN
   mPatchStream = NS_tfopen(mPatchPath, NS_T("wb+"));
+#else
+  int fd = open(mPatchPath, O_RDWR | O_CREAT | O_EXCL, S_IRUSR | S_IWUSR);
+  if (fd == -1) {
+    return WRITE_ERROR;
+  }
+  mPatchStream = fdopen(fd, "wb+");
+  if (!mPatchStream) {
+    close_preserving_errno(fd);
+  }
+#endif
   if (!mPatchStream) {
     return WRITE_ERROR;
   }
