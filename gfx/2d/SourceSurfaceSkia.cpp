@@ -11,7 +11,7 @@
 #include "skia/include/core/SkData.h"
 #include "skia/include/core/SkImage.h"
 #include "skia/include/core/SkSurface.h"
-#include "skia/include/private/base/SkMalloc.h"
+#include "skia/include/private/SkMalloc.h"
 
 namespace mozilla::gfx {
 

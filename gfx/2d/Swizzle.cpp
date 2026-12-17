@@ -11,7 +11,7 @@
 #include "mozilla/CheckedInt.h"
 #include "mozilla/EndianUtils.h"
 #include "mozilla/UniquePtr.h"
-#include "src/base/SkVx.h"
+#include "src/core/SkVx.h"
 
 #ifdef USE_SSE2
 #  include "mozilla/SSE.h"

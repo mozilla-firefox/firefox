@@ -19,7 +19,6 @@
 #include "gdi/SkGDIDocument.h"
 
 #include "include/core/SkBitmap.h"
-#include "include/core/SkCPURecorder.h"
 #include "include/core/SkCanvas.h"
 #include "include/core/SkColorFilter.h"
 #include "include/core/SkFont.h"
@@ -30,12 +29,13 @@
 #include "include/core/SkPathBuilder.h"
 #include "include/core/SkPathUtils.h"
 #include "include/core/SkRRect.h"
+#include "include/core/SkRecorder.h"
 #include "include/core/SkRegion.h"
 #include "include/core/SkShader.h"
 #include "include/core/SkVertices.h"
 #include "include/pathops/SkPathOps.h"
-#include "include/private/base/SkFloatingPoint.h"
-#include "include/private/base/SkTPin.h"
+#include "include/private/SkFloatingPoint.h"
+#include "include/private/SkTPin.h"
 #include "src/core/SkClipStack.h"
 #include "src/core/SkClipStackDevice.h"
 #include "src/core/SkFontDescriptor.h"
@@ -519,7 +519,7 @@ public:
         }
     }
 
-    SkRecorder* baseRecorder() const override { return skcpu::Recorder::TODO(); }
+    SkRecorder* baseRecorder() const override { return SkRecorder::TODO(); }
 
     sk_sp<SkDevice> createDevice(const CreateInfo& info, const SkPaint* paint) override {
         bool passThrough = fKind == Kind::kDirect &&

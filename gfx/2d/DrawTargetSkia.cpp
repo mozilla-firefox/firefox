@@ -34,7 +34,7 @@
 #include "skia/include/core/SkTypeface.h"
 #include "skia/include/effects/SkGradient.h"
 #include "skia/include/effects/SkImageFilters.h"
-#include "skia/include/private/base/SkMalloc.h"
+#include "skia/include/private/SkMalloc.h"
 #include "skia/src/core/SkEffectPriv.h"
 #include "skia/src/core/SkRasterPipeline.h"
 #include "skia/src/core/SkWriteBuffer.h"
