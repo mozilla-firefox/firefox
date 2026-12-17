@@ -39,7 +39,7 @@ ATK (Accessibility Toolkit, used by GTK) support files). See
 
 ## browser
 
-Contains the front end code (in XUL, Javascript, XBL, and C++) for the
+Contains the front end code (in XUL, Javascript, and C++) for the
 Firefox desktop browser. Many of these files started off as a copy of files in
 [xpfe](#xpfe).
 
