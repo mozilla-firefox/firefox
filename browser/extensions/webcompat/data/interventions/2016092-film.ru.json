@@ -1,0 +1,21 @@
+{
+  "label": "film.ru",
+  "bugs": {
+    "2016092": {
+      "issue": "page-fails-to-load",
+      "matches": ["*://*.film.ru/*"]
+    }
+  },
+  "interventions": [
+    {
+      "platforms": ["android"],
+      "ua_string": [
+        {
+          "change": "replace",
+          "what": "Firefox",
+          "with": "FxQuantum"
+        }
+      ]
+    }
+  ]
+}

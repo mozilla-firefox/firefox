@@ -699,6 +699,9 @@ var InterventionHelpers = {
       config.withFxQuantum = true;
       return UAHelpers.safari(config);
     },
+    replace: (ua, config) => {
+      return UAHelpers.replace(config.what, config.with, config.regex, ua);
+    },
   },
 
   valid_platforms: [

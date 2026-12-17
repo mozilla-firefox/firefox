@@ -330,6 +330,15 @@ const TESTS = {
     is(helper("X firefox Y"), "X firefox Y");
     is(helper("X Firefox Y"), "X FireFox Y");
   },
+  replace(helper) {
+    is(helper("firefox", "", undefined, "firefox firefox"), " ");
+    is(helper("Firefox", "Chrome", false, "XFirefoxY"), "XChromeY");
+    is(helper("Firefox", "", null, "X Firefox Y"), "X  Y");
+
+    is(helper("firefox", "chrome", true, "firefox firefox"), "chrome chrome");
+    is(helper("firefox", "chrome", "g", "firefox firefox"), "chrome chrome");
+    is(helper("firefox", "chrome", "", "firefox firefox"), "chrome firefox");
+  },
   desktopUA(helper) {
     UA = "X Mobile; Y";
     is(helper(), "X Y");

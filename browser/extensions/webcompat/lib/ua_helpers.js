@@ -199,4 +199,11 @@ var UAHelpers = {
     const ver = originalUA.match("Firefox/[0-9]+.[0-9]+")[0];
     return `Mozilla/5.0 (Windows NT 10.0; Win64; x64; ${rv}) Gecko/20100101 ${ver}`;
   },
+  replace(to_replace, replacement, regex_flags, ua = navigator.userAgent) {
+    if ((regex_flags ?? false) !== false) {
+      regex_flags = regex_flags === true ? "g" : regex_flags;
+      return ua.replace(new RegExp(to_replace, regex_flags), replacement);
+    }
+    return ua.replaceAll(to_replace, replacement);
+  },
 };

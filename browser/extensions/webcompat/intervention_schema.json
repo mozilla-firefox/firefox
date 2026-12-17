@@ -626,7 +626,7 @@
               }
             },
             "additionalProperties": {
-              "$ref": "#/$defs/non_empty_string"
+              "type": ["boolean", "string"]
             },
             "required": ["change"]
           }
