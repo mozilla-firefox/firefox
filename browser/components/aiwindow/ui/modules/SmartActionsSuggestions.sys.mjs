@@ -169,6 +169,19 @@ function metadataLines(metadata, first = []) {
 }
 
 /**
+ * @param {string} pref - Comma-separated preference value.
+ * @returns {Set<string>} The nonempty entries.
+ */
+export function parsePrefList(pref) {
+  return new Set(
+    pref
+      .split(",")
+      .map(key => key.trim())
+      .filter(Boolean)
+  );
+}
+
+/**
  * Reads the selected prompt placeholders in order. The |N suffix passes a
  * limit to the reader. Empty values omit their optional sections.
  *
@@ -261,12 +274,13 @@ const PROMPT_VALUES = {
  * @param {string} options.prompt - The template, with placeholders PROMPT_VALUES
  *   reads.
  * @param {AbortSignal} options.signal
+ * @param {Set<string>} options.skipped - Placeholders to leave empty.
  * @param {string[]} options.types - Types the model can suggest.
  * @returns {Promise<Suggestion[]>}
  */
 export async function generateFromPrompt(
   tab,
-  { count, getLocalLabels, metadata, pageInfo, prompt, signal, types }
+  { count, getLocalLabels, metadata, pageInfo, prompt, signal, skipped, types }
 ) {
   // Limit of each placeholder the prompt uses, if it has one.
   const used = new Map();
@@ -290,13 +304,9 @@ export async function generateFromPrompt(
   const values = { n: count };
   for (const [key, read] of Object.entries(PROMPT_VALUES)) {
     if (used.has(key)) {
-      values[key] = await read(
-        tab,
-        used.get(key),
-        readPage,
-        metadata,
-        pageInfo
-      );
+      values[key] = skipped.has(key)
+        ? ""
+        : await read(tab, used.get(key), readPage, metadata, pageInfo);
     }
   }
   // A jump needs a section link or the page text to say where it goes.
@@ -304,7 +314,7 @@ export async function generateFromPrompt(
     type => type != "jump" || values.page_anchors || values.page_text
   );
   if (used.has("local_actions")) {
-    const labels = await getLocalLabels();
+    const labels = skipped.has("local_actions") ? [] : await getLocalLabels();
     values.local_actions = labels
       .map(label => `- ${lazy.sanitizeUntrustedContent(label)}`)
       .join("\n");
