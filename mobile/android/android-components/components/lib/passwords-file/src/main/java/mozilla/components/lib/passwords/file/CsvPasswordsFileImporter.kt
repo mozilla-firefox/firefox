@@ -70,7 +70,7 @@ internal class CsvPasswordsFileImporter(
     private val loginsStorage: LoginsStorage,
 ) : FileImporter<PasswordsImportResult> {
 
-    override val mimeType = "*/*"
+    override val mimeType = "text/comma-separated-values"
 
     override suspend fun importFromUri(uri: Uri): Result<PasswordsImportResult> = runCatching {
         val inputStream =

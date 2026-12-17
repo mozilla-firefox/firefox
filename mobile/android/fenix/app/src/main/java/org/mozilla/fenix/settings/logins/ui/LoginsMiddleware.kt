@@ -140,8 +140,7 @@ internal class LoginsMiddleware(
             is DetailLoginMenuAction.DeleteLoginMenuItemClicked,
             is LoginDeletionDialogAction.CancelTapped,
             is ImportPasswordsOverflowMenuClicked,
-            is ImportPasswordsOverflowMenuDismissed,
-            is SnackbarAction.Dismissed -> Unit
+            is ImportPasswordsOverflowMenuDismissed -> Unit
         }
     }
 
