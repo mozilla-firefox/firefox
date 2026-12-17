@@ -480,6 +480,17 @@ class ParsedHeaderValueListList {
 
 void LogHeaders(const char* lineStart);
 
+// Returns aValue, or "******" when aName is a header carrying cookies or
+// credentials and network.http.sanitize-headers-in-logs is enabled.
+// Only meant for logging; the result may refer to aValue.
+const nsACString& SanitizeHeaderValueForLog(const nsACString& aName,
+                                            const nsACString& aValue);
+
+// Same as SanitizeHeaderValueForLog for a whole "Name: value" line. Returns
+// aLine, or aBuffer filled with "Name: ******".
+const nsACString& SanitizeHeaderLineForLog(const nsACString& aLine,
+                                           nsACString& aBuffer);
+
 // Convert HTTP response codes returned by a proxy to nsresult.
 // This function should be only used when we get a failed response to the
 // CONNECT method.

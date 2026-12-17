@@ -341,7 +341,12 @@ nsresult nsHttpChannelAuthProvider::GenCredsAndSetEntry(
 
   // don't log this in release build since it could contain sensitive info.
 #ifdef DEBUG
-  LOG(("generated creds: %s\n", PromiseFlatCString(result).get()));
+  LOG(("generated creds: %s\n",
+       PromiseFlatCString(
+           SanitizeHeaderValueForLog(
+               proxyAuth ? "proxy-authorization"_ns : "authorization"_ns,
+               result))
+           .get()));
 #endif
 
   return UpdateCache(auth, scheme, host, port, directory, realm, challenge,
@@ -718,10 +723,15 @@ nsresult nsHttpChannelAuthProvider::GetAuthorizationMembers(
 nsresult nsHttpChannelAuthProvider::GetCredentialsForChallenge(
     const nsACString& aChallenge, const nsACString& aAuthType, bool proxyAuth,
     nsIHttpAuthenticator* auth, nsCString& creds) {
-  LOG(
-      ("nsHttpChannelAuthProvider::GetCredentialsForChallenge "
-       "[this=%p channel=%p proxyAuth=%d challenges=%s]\n",
-       this, mAuthChannel, proxyAuth, nsCString(aChallenge).get()));
+  LOG((
+      "nsHttpChannelAuthProvider::GetCredentialsForChallenge "
+      "[this=%p channel=%p proxyAuth=%d challenges=%s]\n",
+      this, mAuthChannel, proxyAuth,
+      PromiseFlatCString(SanitizeHeaderValueForLog(proxyAuth
+                                                       ? "proxy-authenticate"_ns
+                                                       : "www-authenticate"_ns,
+                                                   aChallenge))
+          .get()));
 
   // this getter never fails
   nsHttpAuthCache* authCache = gHttpHandler->AuthCache(mIsPrivate);

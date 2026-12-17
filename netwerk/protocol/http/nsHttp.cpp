@@ -832,20 +832,62 @@ void LogCallingScriptLocation(void* instance,
   LOG(("%s", logString.get()));
 }
 
+static constexpr auto kSanitizedHeaderValue = "******"_ns;
+
+static bool ShouldSanitizeHeaderValue(const nsACString& aName,
+                                      const nsACString& aValue) {
+  return StaticPrefs::network_http_sanitize_headers_in_logs() &&
+         !aValue.IsEmpty() &&
+         (aName.LowerCaseEqualsLiteral("cookie") ||
+          aName.LowerCaseEqualsLiteral("set-cookie") ||
+          aName.LowerCaseEqualsLiteral("set-cookie2") ||
+          aName.LowerCaseEqualsLiteral("authorization") ||
+          aName.LowerCaseEqualsLiteral("proxy-authorization") ||
+          aName.LowerCaseEqualsLiteral("www-authenticate") ||
+          aName.LowerCaseEqualsLiteral("proxy-authenticate"));
+}
+
+const nsACString& SanitizeHeaderValueForLog(const nsACString& aName,
+                                            const nsACString& aValue) {
+  if (ShouldSanitizeHeaderValue(aName, aValue)) {
+    return kSanitizedHeaderValue;
+  }
+  return aValue;
+}
+
+const nsACString& SanitizeHeaderLineForLog(const nsACString& aLine,
+                                           nsACString& aBuffer) {
+  int32_t colon = aLine.FindChar(':');
+  if (colon == kNotFound) {
+    return aLine;
+  }
+  auto isSpace = [](char c) { return c == ' ' || c == '\t'; };
+  size_t nameEnd = colon;
+  while (nameEnd > 0 && isSpace(aLine[nameEnd - 1])) {
+    --nameEnd;
+  }
+  size_t valueStart = colon + 1;
+  while (valueStart < aLine.Length() && isSpace(aLine[valueStart])) {
+    ++valueStart;
+  }
+  const nsDependentCSubstring name(aLine, 0, nameEnd);
+  if (!ShouldSanitizeHeaderValue(name, Substring(aLine, valueStart))) {
+    return aLine;
+  }
+  aBuffer.Assign(name);
+  aBuffer.AppendLiteral(": ");
+  aBuffer.Append(kSanitizedHeaderValue);
+  return aBuffer;
+}
+
 void LogHeaders(const char* lineStart) {
   nsAutoCString buf;
+  nsAutoCString sanitized;
   const char* endOfLine;
   while ((endOfLine = strstr(lineStart, "\r\n"))) {
     buf.Assign(lineStart, endOfLine - lineStart);
-    if (StaticPrefs::network_http_sanitize_headers_in_logs() &&
-        (nsCRT::strcasestr(buf.get(), "authorization: ") ||
-         nsCRT::strcasestr(buf.get(), "proxy-authorization: "))) {
-      char* p = strchr(buf.BeginWriting(), ' ');
-      while (p && *++p) {
-        *p = '*';
-      }
-    }
-    LOG1(("  %s\n", buf.get()));
+    LOG1(("  %s\n",
+          PromiseFlatCString(SanitizeHeaderLineForLog(buf, sanitized)).get()));
     lineStart = endOfLine + 2;
   }
 }

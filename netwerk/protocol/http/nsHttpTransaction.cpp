@@ -2395,7 +2395,11 @@ char* nsHttpTransaction::LocateHttpStart(char* buf, uint32_t len,
 }
 
 nsresult nsHttpTransaction::ParseLine(nsACString& line) {
-  LOG1(("nsHttpTransaction::ParseLine [%s]\n", PromiseFlatCString(line).get()));
+  if (LOG1_ENABLED()) {
+    nsAutoCString sanitized;
+    LOG1(("nsHttpTransaction::ParseLine [%s]\n",
+          PromiseFlatCString(SanitizeHeaderLineForLog(line, sanitized)).get()));
+  }
   nsresult rv = NS_OK;
 
   if (!mHaveStatusLine) {

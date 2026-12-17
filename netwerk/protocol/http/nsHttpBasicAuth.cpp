@@ -67,7 +67,9 @@ nsHttpBasicAuth::GenerateCredentials(
     const nsAString& password, nsISupports** sessionState,
     nsISupports** continuationState, uint32_t* aFlags, nsACString& creds) {
   LOG(("nsHttpBasicAuth::GenerateCredentials [challenge=%s]\n",
-       PromiseFlatCString(aChallenge).get()));
+       PromiseFlatCString(
+           SanitizeHeaderValueForLog("www-authenticate"_ns, aChallenge))
+           .get()));
 
   *aFlags = 0;
 

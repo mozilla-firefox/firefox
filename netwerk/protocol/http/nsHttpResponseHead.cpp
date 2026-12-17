@@ -863,9 +863,13 @@ void nsHttpResponseHead::UpdateHeaders(nsHttpResponseHead* aOther) {
         // this one is for MS servers that send "Content-Length: 0"
         // on 304 responses
         header == nsHttp::Content_Length) {
-      LOG(("ignoring response header [%s: %s]\n", header.get(), val.get()));
+      LOG(("ignoring response header [%s: %s]\n", header.get(),
+           PromiseFlatCString(SanitizeHeaderValueForLog(header.val(), val))
+               .get()));
     } else {
-      LOG(("new response header [%s: %s]\n", header.get(), val.get()));
+      LOG(("new response header [%s: %s]\n", header.get(),
+           PromiseFlatCString(SanitizeHeaderValueForLog(header.val(), val))
+               .get()));
 
       // overwrite the current header value with the new value...
       DebugOnly<nsresult> rv =

@@ -848,8 +848,10 @@ nsresult Http2StreamBase::ConvertResponseHeaders(
   aHeadersIn.Truncate();
   aHeadersOut.AppendLiteral("X-Firefox-Spdy: h2");
   aHeadersOut.AppendLiteral("\r\n\r\n");
-  LOG(("decoded response headers are:\n%s",
-       PromiseFlatCString(aHeadersOut).get()));
+  if (LOG_ENABLED()) {
+    LOG(("decoded response headers are:"));
+    LogHeaders(PromiseFlatCString(aHeadersOut).get());
+  }
   HandleResponseHeaders(aHeadersOut, httpResponseCode);
 
   return NS_OK;

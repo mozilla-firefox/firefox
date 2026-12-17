@@ -4478,7 +4478,8 @@ bool nsHttpChannel::ResponseWouldVary(nsICacheEntry* entry) {
     LOG(
         ("nsHttpChannel::ResponseWouldVary [channel=%p] "
          "stored value = \"%s\"\n",
-         this, lastVal.get()));
+         this,
+         PromiseFlatCString(SanitizeHeaderValueForLog(token, lastVal)).get()));
 
     // Look for value of "Cookie" in the request headers
     nsHttpAtom atom = nsHttp::ResolveAtom(token);
@@ -6466,7 +6467,10 @@ nsresult nsHttpChannel::UpdateCacheEntryHeaders(nsICacheEntry* entry,
               LOG(
                   ("nsHttpChannel::ProcessVaryCacheEntryHeaders [this=%p] "
                    "cookie-value %s",
-                   this, val.get()));
+                   this,
+                   PromiseFlatCString(
+                       SanitizeHeaderValueForLog(nsHttp::Cookie.val(), val))
+                       .get()));
               rv = Hash(val.get(), hash);
               // If hash failed, store a string not very likely
               // to be the result of subsequent hashes

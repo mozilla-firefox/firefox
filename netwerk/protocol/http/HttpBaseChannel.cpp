@@ -2137,7 +2137,10 @@ nsresult HttpBaseChannel::SetRequestHeaderInternal(
   LOG(
       ("HttpBaseChannel::SetRequestHeader [this=%p header=\"%s\" value=\"%s\" "
        "merge=%u]\n",
-       this, flatHeader.get(), flatValue.get(), aMerge));
+       this, flatHeader.get(),
+       PromiseFlatCString(SanitizeHeaderValueForLog(flatHeader, flatValue))
+           .get(),
+       aMerge));
 
   // Verify header names are valid HTTP tokens and header values are reasonably
   // close to whats allowed in RFC 2616.
@@ -2222,7 +2225,8 @@ HttpBaseChannel::SetResponseHeader(const nsACString& header,
   LOG(
       ("HttpBaseChannel::SetResponseHeader [this=%p header=\"%s\" value=\"%s\" "
        "merge=%u]\n",
-       this, PromiseFlatCString(header).get(), PromiseFlatCString(value).get(),
+       this, PromiseFlatCString(header).get(),
+       PromiseFlatCString(SanitizeHeaderValueForLog(header, value)).get(),
        merge));
 
   if (!mResponseHead) return NS_ERROR_NOT_AVAILABLE;

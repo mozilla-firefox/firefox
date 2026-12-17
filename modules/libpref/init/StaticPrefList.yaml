@@ -15702,8 +15702,10 @@
   value: true
   mirror: always
 
-# Whether certain http header values should be censored out in logs.
-# Specifically filters out "authorization" and "proxy-authorization".
+# Whether HTTP header values carrying cookies or credentials should be
+# replaced by "******" in logs (MOZ_LOG and profiler markers).
+# Covers Cookie, Set-Cookie, Set-Cookie2, Authorization, Proxy-Authorization,
+# WWW-Authenticate and Proxy-Authenticate.
 - name: network.http.sanitize-headers-in-logs
   type: RelaxedAtomicBool
   value: true

@@ -151,7 +151,12 @@ nsresult nsHttpChunkedDecoder::ParseChunkRemaining(char* buf, uint32_t count,
 
   if (mWaitEOF) {
     if (!line.IsEmpty()) {
-      LOG(("got trailer: %s\n", PromiseFlatCString(line).get()));
+      if (LOG_ENABLED()) {
+        nsAutoCString sanitized;
+        LOG(("got trailer: %s\n",
+             PromiseFlatCString(SanitizeHeaderLineForLog(line, sanitized))
+                 .get()));
+      }
       // allocate a header array for the trailers on demand
       if (!mTrailers) {
         mTrailers = std::make_unique<nsHttpHeaderArray>();

@@ -282,7 +282,10 @@ void Http2BaseCompressor::MakeRoom(uint32_t amount, const char* direction) {
     uint32_t index = mHeaderTable.Length() - 1;
     LOG(("HTTP %s header table index %u %s %s removed for size.\n", direction,
          index, mHeaderTable[index]->mName.get(),
-         mHeaderTable[index]->mValue.get()));
+         PromiseFlatCString(
+             SanitizeHeaderValueForLog(mHeaderTable[index]->mName,
+                                       mHeaderTable[index]->mValue))
+             .get()));
     mHeaderTable.RemoveElement();
   }
 }
@@ -306,8 +309,11 @@ void Http2BaseCompressor::DumpState(const char* preamble) {
   for (i = 0; i < length; ++i) {
     const nvPair* pair = mHeaderTable[i];
     // NWGH - make this <= staticLength
-    LOG(("%sindex %u: %s %s", i < staticLength ? "static " : "", i,
-         pair->mName.get(), pair->mValue.get()));
+    LOG((
+        "%sindex %u: %s %s", i < staticLength ? "static " : "", i,
+        pair->mName.get(),
+        PromiseFlatCString(SanitizeHeaderValueForLog(pair->mName, pair->mValue))
+            .get()));
   }
 }
 
@@ -621,7 +627,7 @@ nsresult Http2Decompressor::OutputHeader(const nsACString& name,
   }
 
   LOG(("Http2Decompressor::OutputHeader %s %s", PromiseFlatCString(name).get(),
-       PromiseFlatCString(value).get()));
+       PromiseFlatCString(SanitizeHeaderValueForLog(name, value)).get()));
   mSeenNonColonHeader = true;
   mOutput->Append(name);
   mOutput->AppendLiteral(": ");
@@ -951,7 +957,7 @@ nsresult Http2Decompressor::DoLiteralInternal(nsACString& name,
   while ((newline = value.FindChar('\n', newline)) != -1) {
     if (value[newline + 1] == ' ' || value[newline + 1] == '\t') {
       LOG(("Http2Decompressor::Disallowing folded header value %s",
-           PromiseFlatCString(value).get()));
+           PromiseFlatCString(SanitizeHeaderValueForLog(name, value)).get()));
       return NS_ERROR_ILLEGAL_VALUE;
     }
     // Increment this to avoid always finding the same newline and looping
@@ -960,7 +966,7 @@ nsresult Http2Decompressor::DoLiteralInternal(nsACString& name,
   }
 
   LOG(("Http2Decompressor::DoLiteralInternal value %s",
-       PromiseFlatCString(value).get()));
+       PromiseFlatCString(SanitizeHeaderValueForLog(name, value)).get()));
   return NS_OK;
 }
 
@@ -972,7 +978,7 @@ nsresult Http2Decompressor::DoLiteralWithoutIndex() {
   nsresult rv = DoLiteralInternal(name, value, 4);
 
   LOG(("HTTP decompressor literal without index %s %s\n", name.get(),
-       value.get()));
+       PromiseFlatCString(SanitizeHeaderValueForLog(name, value)).get()));
 
   if (NS_SUCCEEDED(rv)) {
     rv = OutputHeader(name, value);
@@ -1001,7 +1007,8 @@ nsresult Http2Decompressor::DoLiteralWithIncremental() {
     LOG(
         ("HTTP decompressor literal with index not inserted due to size %u %s "
          "%s\n",
-         room, name.get(), value.get()));
+         room, name.get(),
+         PromiseFlatCString(SanitizeHeaderValueForLog(name, value)).get()));
     DumpState("Decompressor state after ClearHeaderTable");
     return rv;
   }
@@ -1022,7 +1029,7 @@ nsresult Http2Decompressor::DoLiteralWithIncremental() {
   }
 
   LOG(("HTTP decompressor literal with index 0 %s %s\n", name.get(),
-       value.get()));
+       PromiseFlatCString(SanitizeHeaderValueForLog(name, value)).get()));
 
   return rv;
 }
@@ -1035,7 +1042,7 @@ nsresult Http2Decompressor::DoLiteralNeverIndexed() {
   nsresult rv = DoLiteralInternal(name, value, 4);
 
   LOG(("HTTP decompressor literal never indexed %s %s\n", name.get(),
-       value.get()));
+       PromiseFlatCString(SanitizeHeaderValueForLog(name, value)).get()));
 
   if (NS_SUCCEEDED(rv)) {
     rv = OutputHeader(name, value);
@@ -1233,7 +1240,10 @@ void Http2Compressor::DoOutput(Http2Compressor::outputCode code,
       LOG(
           ("HTTP compressor %p neverindex literal with name reference %u %s "
            "%s\n",
-           this, index, pair->mName.get(), pair->mValue.get()));
+           this, index, pair->mName.get(),
+           PromiseFlatCString(
+               SanitizeHeaderValueForLog(pair->mName, pair->mValue))
+               .get()));
 
       // In this case, the index will have already been adjusted to be 1-based
       // instead of 0-based.
@@ -1251,7 +1261,10 @@ void Http2Compressor::DoOutput(Http2Compressor::outputCode code,
 
     case kPlainLiteral:
       LOG(("HTTP compressor %p noindex literal with name reference %u %s %s\n",
-           this, index, pair->mName.get(), pair->mValue.get()));
+           this, index, pair->mName.get(),
+           PromiseFlatCString(
+               SanitizeHeaderValueForLog(pair->mName, pair->mValue))
+               .get()));
 
       // In this case, the index will have already been adjusted to be 1-based
       // instead of 0-based.
@@ -1269,7 +1282,10 @@ void Http2Compressor::DoOutput(Http2Compressor::outputCode code,
 
     case kIndexedLiteral:
       LOG(("HTTP compressor %p literal with name reference %u %s %s\n", this,
-           index, pair->mName.get(), pair->mValue.get()));
+           index, pair->mName.get(),
+           PromiseFlatCString(
+               SanitizeHeaderValueForLog(pair->mName, pair->mValue))
+               .get()));
 
       // In this case, the index will have already been adjusted to be 1-based
       // instead of 0-based.
@@ -1287,7 +1303,10 @@ void Http2Compressor::DoOutput(Http2Compressor::outputCode code,
 
     case kIndex:
       LOG(("HTTP compressor %p index %u %s %s\n", this, index,
-           pair->mName.get(), pair->mValue.get()));
+           pair->mName.get(),
+           PromiseFlatCString(
+               SanitizeHeaderValueForLog(pair->mName, pair->mValue))
+               .get()));
       // NWGH - make this plain old index instead of index + 1
       // In this case, we are passed the raw 0-based C index, and need to
       // increment to make it 1-based and comply with the spec
@@ -1414,7 +1433,9 @@ void Http2Compressor::ProcessHeader(const nvPair inputPair, bool noLocalIndex,
   bool match = false;
 
   LOG(("Http2Compressor::ProcessHeader %s %s", inputPair.mName.get(),
-       inputPair.mValue.get()));
+       PromiseFlatCString(
+           SanitizeHeaderValueForLog(inputPair.mName, inputPair.mValue))
+           .get()));
 
   // NWGH - make this index = 1; index <= headerTableSize; ++index
   for (uint32_t index = 0; index < headerTableSize; ++index) {
