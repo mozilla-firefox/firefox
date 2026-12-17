@@ -6,6 +6,7 @@
 /** @import { MozBoxGroup } from 'chrome://global/content/elements/moz-box-group.mjs'; */
 /** @import { AsyncSettingHandler } from 'chrome://global/content/preferences/AsyncSetting.mjs'; */
 
+/* import-globals-from extensionControlled.js */
 /* import-globals-from preferences.js */
 /* import-globals-from /toolkit/mozapps/preferences/fontbuilder.js */
 /* import-globals-from /browser/base/content/aboutDialog-appUpdater.js */
@@ -86,7 +87,7 @@ Preferences.addSetting({
   id: "connectionSettings",
   onUserClick: () => gMainPane.showConnections(),
   controllingExtensionInfo: {
-    storeId: "proxy.settings",
+    storeId: PROXY_KEY,
     l10nId: "extension-controlling-proxy-config-noicon",
     allowControl: true,
   },

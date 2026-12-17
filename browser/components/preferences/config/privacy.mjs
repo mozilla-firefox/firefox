@@ -3921,6 +3921,8 @@ Preferences.addSetting({
   // which levels to disable.
   controllingExtensionInfo: {
     storeId: "websites.trackingProtectionMode",
+    l10nId:
+      "extension-controlling-websites-content-blocking-all-trackers-noicon",
     allowControl: true,
   },
   getControlConfig(config, _, setting) {
@@ -4267,6 +4269,8 @@ Preferences.addSetting({
   ],
   controllingExtensionInfo: {
     storeId: "websites.trackingProtectionMode",
+    l10nId:
+      "extension-controlling-websites-content-blocking-all-trackers-noicon",
   },
   disabled: ({ trackingProtectionEnabled, trackingProtectionEnabledPBM }) => {
     return (

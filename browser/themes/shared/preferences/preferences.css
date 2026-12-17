@@ -230,6 +230,35 @@ radio {
   }
 }
 
+.extension-controlled {
+  margin-block: var(--space-large);
+}
+
+.extension-controlled-icon {
+  height: var(--icon-size-medium);
+  margin: var(--space-xxsmall) 0 var(--space-small);
+  vertical-align: middle;
+  width: var(--icon-size-medium);
+  -moz-context-properties: fill;
+  fill: currentColor;
+}
+
+.extension-controlled-disabled {
+  -moz-context-properties: fill;
+  color: GrayText;
+  fill: currentColor;
+}
+
+.extension-controlled-disabled > .extension-controlled-button {
+  display: none;
+}
+
+.extension-controlled-icon.close-icon {
+  height: var(--icon-size-xlarge);
+  width: var(--icon-size-xlarge);
+  margin-inline: var(--space-xsmall) var(--space-small);
+}
+
 #colors {
   margin-inline-start: var(--space-xsmall);
 }

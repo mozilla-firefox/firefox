@@ -16,5 +16,6 @@ Preferences.addSetting({
   pref: "signon.rememberSignons",
   controllingExtensionInfo: {
     storeId: "services.passwordSavingEnabled",
+    l10nId: "extension-controlling-password-saving-noicon",
   },
 });

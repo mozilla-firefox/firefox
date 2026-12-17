@@ -125,7 +125,7 @@ import { Preferences } from "chrome://global/content/preferences/Preferences.mjs
 /**
  * @typedef {object} SettingControllingExtensionInfo
  * @property {string} storeId The ExtensionSettingsStore id that controls this setting.
- * @property {string} [l10nId] A fluent id to show in a controlled by extension message.
+ * @property {string} l10nId A fluent id to show in a controlled by extension message.
  * @property {string} [name] The controlling extension's name.
  * @property {string} [id] The controlling extension's id.
  * @property {string} [supportPage] A support page to show in the message.
@@ -260,7 +260,7 @@ export class Setting extends EventEmitter {
 
     /** @type {SettingControllingExtensionInfo} */
     this.controllingExtensionInfo = {
-      ...this.config?.controllingExtensionInfo,
+      ...this.config.controllingExtensionInfo,
     };
     if (this.config.controllingExtensionInfo?.storeId) {
       this._checkForControllingExtension();
@@ -352,7 +352,7 @@ export class Setting extends EventEmitter {
    * @returns {SettingControlConfig}
    */
   getControlConfig(config) {
-    if (this.config?.getControlConfig) {
+    if (this.config.getControlConfig) {
       return this.config.getControlConfig(config, this.deps, this);
     }
     return config;
@@ -395,7 +395,7 @@ export class Setting extends EventEmitter {
     }
   }
 
-  disableControllingExtension = async () => {
+  async disableControllingExtension() {
     if (
       this.controllingExtensionInfo.name &&
       this.controllingExtensionInfo.id
@@ -410,7 +410,7 @@ export class Setting extends EventEmitter {
         await addon.disable();
       }
     }
-  };
+  }
 
   _checkForControllingExtension = async () => {
     // Make sure all settings API modules are loaded

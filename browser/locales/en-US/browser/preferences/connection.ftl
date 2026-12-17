@@ -13,6 +13,9 @@ connection-window2 =
 connection-close-key =
     .key = w
 
+connection-disable-extension =
+    .label = Disable Extension
+
 connection-proxy-configure = Configure Proxy Access to the Internet
 
 connection-proxy-option-no =

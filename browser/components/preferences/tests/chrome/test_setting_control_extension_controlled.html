@@ -29,10 +29,6 @@
     ></script>
     <script
       type="module"
-      src="chrome://browser/content/preferences/widgets/extension-message.mjs"
-    ></script>
-    <script
-      type="module"
       src="chrome://global/content/elements/moz-message-bar.mjs"
     ></script>
     <script
@@ -84,6 +80,11 @@
       async function disableExtensionByMouse(elem) {
         await synthesizeMouseAtCenter(elem, {});
       }
+
+      const getExtensionControlledMessageBar = control =>
+        control.querySelector(".extension-controlled-message-bar");
+      const getReenableExtensionMessageBar = control =>
+        control.querySelector(".reenable-extensions-message-bar");
 
       add_setup(async function setup() {
         testHelpers = new InputTestHelpers();
@@ -193,7 +194,7 @@
         );
 
         // Assert that moz-message-bar appears with the correct Fluent attributes/args
-        let messageBar = control.extensionMessage.controlledMessageBar;
+        let messageBar = control.querySelector("moz-message-bar");
         ok(
           messageBar,
           "There should be an extension controlled message bar element"
@@ -299,7 +300,7 @@
         let control = await renderTemplate(itemConfig, setting);
         // Assert that moz-message-bar appears with the correct Fluent attributes/args
         let extensionControlledMessageBar =
-          control.extensionMessage.controlledMessageBar;
+          getExtensionControlledMessageBar(control);
 
         ok(
           extensionControlledMessageBar,
@@ -336,17 +337,16 @@
 
         await TestUtils.waitForCondition(
           () =>
-            !control.extensionMessage.isDisablingExtension &&
-            !control.extensionMessage.controlledMessageBar,
+            !control.isDisablingExtension &&
+            !getExtensionControlledMessageBar(control),
           "Wait for the extension controlled message bar to be removed after disabling the only controlling extension"
         );
 
         await TestUtils.waitForCondition(
-          () => control.extensionMessage.reenableMessageBar,
+          () => getReenableExtensionMessageBar(control),
           "Wait for the re-enable extension message bar to be rendered"
         );
-        let enableExtensionMessageBar =
-          control.extensionMessage.reenableMessageBar;
+        let enableExtensionMessageBar = getReenableExtensionMessageBar(control);
         ok(
           enableExtensionMessageBar,
           "there should be a message bar for re-enabling extensions"
@@ -374,11 +374,11 @@
         );
 
         await TestUtils.waitForCondition(
-          () => !control.extensionMessage.reenableMessageBar,
+          () => !getReenableExtensionMessageBar(control),
           "The re-enable extension message bar should be removed when the extension is enabled again."
         );
         extensionControlledMessageBar =
-          control.extensionMessage.controlledMessageBar;
+          getExtensionControlledMessageBar(control);
         ok(
           extensionControlledMessageBar,
           "The extension controlled message bar should be rendered when the controlling addon is enabled elsewhere."
@@ -389,7 +389,7 @@
           () => !control.controlEl.disabled,
           "Wait for the control to become mutable as a side-effect of disabling the controlling extension"
         );
-        enableExtensionMessageBar = control.extensionMessage.reenableMessageBar;
+        enableExtensionMessageBar = getReenableExtensionMessageBar(control);
         is(
           enableExtensionMessageBar
             .querySelector("[slot]")
@@ -398,7 +398,7 @@
           "The re-enable extension message bar should have a slot with the correct data-l10n-id"
         );
         ok(
-          !control.extensionMessage.controlledMessageBar,
+          !getExtensionControlledMessageBar(control),
           "The message bar should not be rendered when the controlling addon is disabled elsewhere."
         );
 
@@ -415,19 +415,17 @@
         await synthesizeKey(" ");
 
         await TestUtils.waitForCondition(
-          () =>
-            !control.extensionMessage.isDisablingExtension &&
-            !control.controlEl.disabled,
+          () => !control.isDisablingExtension && !control.controlEl.disabled,
           "Wait for the control to become mutable as a side-effect of disabling the controlling extension"
         );
         extensionControlledMessageBar =
-          control.extensionMessage.controlledMessageBar;
+          getExtensionControlledMessageBar(control);
         ok(
           !extensionControlledMessageBar,
           "The extension controlled message bar should not be rendered after hitting Space on the disable extension button."
         );
 
-        enableExtensionMessageBar = control.extensionMessage.reenableMessageBar;
+        enableExtensionMessageBar = getReenableExtensionMessageBar(control);
         ok(
           enableExtensionMessageBar,
           "The message bar to re-enable the extension should be rendered"
@@ -522,7 +520,7 @@
 
         // Assert that moz-message-bar appears with the correct Fluent attributes/args
         let extensionControlledMessageBar =
-          control.extensionMessage.controlledMessageBar;
+          getExtensionControlledMessageBar(control);
         ok(
           extensionControlledMessageBar,
           "There should be an extension controlled message bar element"
@@ -557,14 +555,14 @@
 
         await TestUtils.waitForCondition(
           () =>
-            !control.extensionMessage.isDisablingExtension &&
-            control.extensionMessage.controlledMessageBar?.messageL10nArgs
-              .name === ADDON_NAME,
+            !control.isDisablingExtension &&
+            getExtensionControlledMessageBar(control)?.messageL10nArgs.name ===
+              ADDON_NAME,
           "Wait for the message bar to be refreshed after disabling the controlling extension"
         );
 
         extensionControlledMessageBar =
-          control.extensionMessage.controlledMessageBar;
+          getExtensionControlledMessageBar(control);
         disableExtensionButton = extensionControlledMessageBar.querySelector(
           "moz-button[slot='actions']"
         );
@@ -588,7 +586,7 @@
         await disableExtensionByMouse(disableExtensionButton);
 
         await TestUtils.waitForCondition(
-          () => !control.extensionMessage.controlledMessageBar,
+          () => !getExtensionControlledMessageBar(control),
           "Wait for the message bar to be removed after disabling the last controlling extension"
         );
 
@@ -599,11 +597,10 @@
         );
 
         await TestUtils.waitForCondition(
-          () => control.extensionMessage.reenableMessageBar,
+          () => getReenableExtensionMessageBar(control),
           "Wait for the re-enable extension message bar to render"
         );
-        let enableExtensionMessageBar =
-          control.extensionMessage.reenableMessageBar;
+        let enableExtensionMessageBar = getReenableExtensionMessageBar(control);
         ok(
           enableExtensionMessageBar,
           "The message bar for enabling extensions should be rendered"
@@ -678,8 +675,10 @@
 
         // Assert that there are no moz-message-bar elements rendered since
         // the setting is not controlled by an extension
+        let messageBars = control.querySelectorAll("moz-message-bar");
+
         ok(
-          !control.extensionMessage.controlledMessageBar,
+          !messageBars.length,
           "There should be no rendered message bar elements"
         );
 
@@ -704,7 +703,7 @@
           "Control is now disabled due to extension"
         );
 
-        let messageBar = control.extensionMessage.controlledMessageBar;
+        let messageBar = control.querySelector("moz-message-bar");
         ok(messageBar, "Message bar was rendered");
 
         settingChanged = waitForSettingChange(setting);
@@ -713,7 +712,7 @@
         await control.updateComplete;
 
         is(control.controlEl.disabled, false, "Control is enabled again");
-        messageBar = control.extensionMessage.controlledMessageBar;
+        messageBar = control.querySelector("moz-message-bar");
         ok(!messageBar, "Message bar was removed");
 
         control.remove();
@@ -771,7 +770,7 @@
         // Wait for setting-control element to be rendered
         let setting = Preferences.getSetting(SETTING_ID);
         let control = await renderTemplate(itemConfig, setting);
-        let messageBar = control.extensionMessage.controlledMessageBar;
+        let messageBar = control.querySelector("moz-message-bar");
         let disableExtensionButton = messageBar.querySelector(
           "moz-button[slot='actions']"
         );
@@ -779,16 +778,15 @@
         await disableExtensionByMouse(disableExtensionButton);
 
         await TestUtils.waitForCondition(
-          () => !control.extensionMessage.controlledMessageBar,
+          () => !getExtensionControlledMessageBar(control),
           "Wait for the extension controlled message bar to be removed after disabling the only controlling extension"
         );
 
         await TestUtils.waitForCondition(
-          () => control.extensionMessage.reenableMessageBar,
+          () => getReenableExtensionMessageBar(control),
           "Wait for the re-enable extension message bar to be rendered"
         );
-        let enableExtensionMessageBar =
-          control.extensionMessage.reenableMessageBar;
+        let enableExtensionMessageBar = getReenableExtensionMessageBar(control);
         ok(
           enableExtensionMessageBar,
           "there should be a message bar for re-enabling extensions"
@@ -824,7 +822,7 @@
         );
 
         BrowserTestUtils.removeTab(tab);
-        enableExtensionMessageBar = control.extensionMessage.reenableMessageBar;
+        enableExtensionMessageBar = getReenableExtensionMessageBar(control);
         addonsLink = enableExtensionMessageBar.querySelector("[slot] a");
 
         ok(
@@ -894,7 +892,7 @@
           "Wait for the control to become disabled as a side-effect of controlling extension metadata to be found"
         );
 
-        let messageBar = control.extensionMessage.controlledMessageBar;
+        let messageBar = control.querySelector("moz-message-bar");
         ok(
           messageBar,
           "There should still be an extension controlled message bar element"
@@ -963,7 +961,7 @@
           "The extension isn't reported as controlling a setting with locked prefs"
         );
         ok(
-          !control.extensionMessage.controlledMessageBar,
+          !getExtensionControlledMessageBar(control),
           "There should be no extension controlled message bar"
         );
         ok(!control.controlEl.disabled, "The control should be enabled");
@@ -978,7 +976,7 @@
           "The extension is reported as controlling once the prefs are unlocked"
         );
         ok(
-          control.extensionMessage.controlledMessageBar,
+          getExtensionControlledMessageBar(control),
           "There should be an extension controlled message bar"
         );
         ok(control.controlEl.disabled, "The control should be disabled");

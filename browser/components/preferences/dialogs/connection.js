@@ -4,6 +4,7 @@
 
 /* import-globals-from /browser/base/content/utilityOverlay.js */
 /* import-globals-from /toolkit/content/preferencesBindings.js */
+/* import-globals-from ../extensionControlled.js */
 
 const proxyService = Ci.nsIProtocolProxyService;
 
@@ -39,32 +40,6 @@ Preferences.addAll([
   { id: "network.proxy.backup.ssl_port", type: "int" },
 ]);
 
-const API_PROXY_PREFS = [
-  "network.proxy.type",
-  "network.proxy.http",
-  "network.proxy.http_port",
-  "network.proxy.share_proxy_settings",
-  "network.proxy.ssl",
-  "network.proxy.ssl_port",
-  "network.proxy.socks",
-  "network.proxy.socks_port",
-  "network.proxy.socks_version",
-  "network.proxy.socks_remote_dns",
-  "network.proxy.socks5_remote_dns",
-  "network.proxy.no_proxies_on",
-  "network.proxy.autoconfig_url",
-  "signon.autologin.proxy",
-];
-
-const PROXY_EXTENSION_SETTING = "proxyExtensionControl";
-Preferences.addSetting({
-  id: PROXY_EXTENSION_SETTING,
-  controllingExtensionInfo: {
-    storeId: "proxy.settings",
-    l10nId: "extension-controlling-proxy-config-noicon",
-  },
-});
-
 window.addEventListener(
   "DOMContentLoaded",
   () => {
@@ -82,6 +57,14 @@ window.addEventListener(
       .addEventListener("command", event => Preferences.close(event));
 
     document
+      .getElementById("disableProxyExtension")
+      .addEventListener(
+        "command",
+        makeDisableControllingExtension(PREF_SETTING_TYPE, PROXY_KEY).bind(
+          gConnectionsDialog
+        )
+      );
+    document
       .getElementById("networkProxyAutoconfigURL")
       .addEventListener("input", () => gConnectionsDialog.updateReloadButton());
     document
@@ -89,8 +72,9 @@ window.addEventListener(
       .addEventListener("command", () => gConnectionsDialog.reloadPAC());
 
     gConnectionsDialog.checkForSystemProxy();
+    gConnectionsDialog.updateProxySettingsUI();
+    initializeProxyUI(gConnectionsDialog);
     gConnectionsDialog.registerSyncPrefListeners();
-    gConnectionsDialog.initProxyExtensionControl();
     document
       .getElementById("ConnectionsDialog")
       .addEventListener("beforeaccept", e =>
@@ -390,38 +374,28 @@ var gConnectionsDialog = {
     ];
   },
 
-  // Show/hide the extension controlled message for proxy settings.
-  async initProxyExtensionControl() {
-    await import("chrome://browser/content/preferences/widgets/extension-message.mjs");
-    let setting = Preferences.getSetting(PROXY_EXTENSION_SETTING);
-    let extensionMessage = document.getElementById("proxyExtensionMessage");
-    extensionMessage.disableControllingExtension =
-      setting.disableControllingExtension;
-    setting.on("change", () => this.updateProxySettingsUI());
-    this.updateProxySettingsUI();
-  },
-
   // Update the UI to show/hide the extension controlled message for
   // proxy settings.
   async updateProxySettingsUI() {
-    let setting = Preferences.getSetting(PROXY_EXTENSION_SETTING);
-    let message = document.getElementById("proxyExtensionMessage");
-    message.extensionInfo = { ...setting.controllingExtensionInfo };
-
     let isLocked = API_PROXY_PREFS.some(pref =>
       Services.prefs.prefIsLocked(pref)
     );
-    // An extension can't control this setting if any pref is locked.
-    if (!isLocked) {
-      let isControlled = !!setting.controllingExtensionInfo.id;
-      for (let element of this.getProxyControls()) {
+
+    function setInputsDisabledState(isControlled) {
+      for (let element of gConnectionsDialog.getProxyControls()) {
         element.disabled = isControlled;
       }
-      this.proxyTypeChanged();
+      gConnectionsDialog.proxyTypeChanged();
     }
 
-    await message.updateComplete;
-    window.resizeDialog();
+    if (isLocked) {
+      // An extension can't control this setting if any pref is locked.
+      hideControllingExtension(PROXY_KEY);
+    } else {
+      handleControllingExtension(PREF_SETTING_TYPE, PROXY_KEY).then(
+        setInputsDisabledState
+      );
+    }
   },
 
   registerSyncPrefListeners() {

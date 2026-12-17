@@ -16,15 +16,16 @@ const CONVENIENCE_PREF =
   "privacy.trackingprotection.allow_list.convenience.enabled";
 const EXTENSION_ID = "@set_tp";
 const EXTENSION_NAME = "set_tp";
-const CONTROLLED_L10N_ID = "extension-controlling-feature";
+const CONTROLLED_L10N_ID =
+  "extension-controlling-websites-content-blocking-all-trackers-noicon";
 
 function getMessageBar(control) {
-  return control.extensionMessage.controlledMessageBar;
+  return control.querySelector(".extension-controlled-message-bar");
 }
 
 async function waitForMessageBar(control, shown) {
   await BrowserTestUtils.waitForMutationCondition(
-    control.extensionMessage.shadowRoot,
+    control,
     { childList: true, subtree: true },
     () => !!getMessageBar(control) == shown
   );
@@ -157,7 +158,7 @@ it("shows the extension controlled notice", async () => {
 
   ok(!Services.prefs.getBoolPref(TP_PREF), "Tracking protection pref reset");
   ok(
-    radioGroupControl.extensionMessage.reenableMessageBar,
+    radioGroupControl.querySelector(".reenable-extensions-message-bar"),
     "Re-enable extension message bar shown"
   );
   ok(!standardRadio.disabled, "Standard radio enabled after disabling");

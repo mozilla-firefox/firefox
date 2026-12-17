@@ -4,6 +4,7 @@
 
 browser.jar:
    content/browser/preferences/preferences.js
+   content/browser/preferences/extensionControlled.js
 *  content/browser/preferences/preferences.xhtml
 
    content/browser/preferences/main.js
@@ -52,8 +53,6 @@ browser.jar:
    content/browser/preferences/settings/permissions.mjs                 (settings/permissions.mjs)
    content/browser/preferences/widgets/browser-language-restart-message.mjs          (widgets/browser-language-restart-message/browser-language-restart-message.mjs)
    content/browser/preferences/widgets/browser-language-restart-message.css          (widgets/browser-language-restart-message/browser-language-restart-message.css)
-   content/browser/preferences/widgets/extension-message.mjs            (widgets/extension-message/extension-message.mjs)
-   content/browser/preferences/widgets/extension-message.css            (widgets/extension-message/extension-message.css)
    content/browser/preferences/widgets/placeholder-message.mjs          (widgets/placeholder-message/placeholder-message.mjs)
    content/browser/preferences/widgets/placeholder-message.css          (widgets/placeholder-message/placeholder-message.css)
    content/browser/preferences/widgets/nav-notice.mjs                   (widgets/nav-notice/nav-notice.mjs)

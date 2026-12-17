@@ -11,11 +11,37 @@ const PERMISSIONS_URL =
   "chrome://browser/content/preferences/dialogs/sitePermissions.xhtml";
 let sitePermissionsDialog;
 
-function waitForMessageCondition(message, condition) {
-  return BrowserTestUtils.waitForMutationCondition(
-    message.shadowRoot,
-    { childList: true, subtree: true },
-    condition
+function waitForMessageChange(
+  element,
+  cb,
+  opts = { attributes: true, attributeFilter: ["hidden"] }
+) {
+  return waitForMutation(element, opts, cb);
+}
+
+function getElement(id, doc = gBrowser.contentDocument) {
+  return doc.getElementById(id);
+}
+
+function waitForMessageHidden(messageId, doc) {
+  return waitForMessageChange(
+    getElement(messageId, doc),
+    target => target.hidden
+  );
+}
+
+function waitForMessageShown(messageId, doc) {
+  return waitForMessageChange(
+    getElement(messageId, doc),
+    target => !target.hidden
+  );
+}
+
+function waitForEnableMessage(messageId, doc) {
+  return waitForMessageChange(
+    getElement(messageId, doc),
+    target => target.classList.contains("extension-controlled-disabled"),
+    { attributeFilter: ["class"], attributes: true }
   );
 }
 
@@ -30,6 +56,32 @@ async function openNotificationsPermissionDialog() {
 
   sitePermissionsDialog = await dialogOpened;
   await sitePermissionsDialog.document.mozSubdialogReady;
+}
+
+async function disableExtensionViaClick(labelId, disableButtonId, doc) {
+  let controlledLabel = doc.getElementById(labelId);
+
+  let enableMessageShown = waitForEnableMessage(labelId, doc);
+  doc.getElementById(disableButtonId).click();
+  await enableMessageShown;
+
+  let controlledDescription = controlledLabel.querySelector("description");
+  is(
+    doc.l10n.getAttributes(controlledDescription.querySelector("label")).id,
+    "extension-controlled-enable",
+    "The user is notified of how to enable the extension again."
+  );
+
+  // The user can dismiss the enable instructions.
+  let hidden = waitForMessageHidden(labelId, doc);
+  controlledLabel.querySelector("image:last-of-type").click();
+  await hidden;
+}
+
+async function reEnableExtension(addon, labelId) {
+  let controlledMessageShown = waitForMessageShown(labelId);
+  await addon.enable();
+  await controlledMessageShown;
 }
 
 // Bug 2084341 - reenable this test when we add support for extensioncontrolled
@@ -51,17 +103,20 @@ add_task(async function testExtensionControlledWebNotificationsPermission() {
   await openNotificationsPermissionDialog();
 
   let doc = sitePermissionsDialog.document;
-  await doc.defaultView.customElements.whenDefined("extension-message");
-  let message = doc.getElementById("notificationsExtensionMessage");
-  let checkbox = doc.getElementById("permissionsDisableCheckbox");
+  let extensionControlledContent = doc.getElementById(
+    "browserNotificationsPermissionExtensionContent"
+  );
 
-  ok(!message.controlledMessageBar, "Extension message is initially empty");
-  ok(!checkbox.disabled, "The disable checkbox is initially enabled");
+  // Test that extension content is initially hidden.
+  ok(
+    extensionControlledContent.hidden,
+    "Extension content is initially hidden"
+  );
 
   // Install an extension that will disable web notifications permission.
-  let messageShown = waitForMessageCondition(
-    message,
-    () => message.controlledMessageBar
+  let messageShown = waitForMessageShown(
+    "browserNotificationsPermissionExtensionContent",
+    doc
   );
   let extension = ExtensionTestUtils.loadExtension({
     manifest,
@@ -75,44 +130,46 @@ add_task(async function testExtensionControlledWebNotificationsPermission() {
   await extension.awaitMessage("load-extension");
   await messageShown;
 
-  let controlledBar = message.controlledMessageBar;
-  ok(BrowserTestUtils.isVisible(controlledBar), "The message is visible");
-  is(
-    controlledBar.messageL10nId,
-    "extension-controlling-feature",
+  let controlledDesc = extensionControlledContent.querySelector("description");
+  Assert.deepEqual(
+    doc.l10n.getAttributes(controlledDesc),
+    {
+      id: "extension-controlling-web-notifications",
+      args: {
+        name: "TestExtension",
+      },
+    },
     "The user is notified that an extension is controlling the web notifications permission"
   );
-  Assert.deepEqual(
-    controlledBar.messageL10nArgs,
-    { name: "TestExtension" },
-    "The message names the controlling extension"
+  is(
+    extensionControlledContent.hidden,
+    false,
+    "The extension controlled row is not hidden"
   );
-  ok(checkbox.disabled, "The disable checkbox is disabled while controlled");
 
   // Disable the extension.
-  controlledBar.actionsSlot.assignedElements()[0].click();
+  doc.getElementById("disableNotificationsPermissionExtension").click();
 
   // Verify the user is notified how to enable the extension.
-  await waitForMessageCondition(message, () => message.reenableMessageBar);
-  await message.reenableMessageBar.updateComplete;
-  ok(
-    BrowserTestUtils.isVisible(message.reenableMessageBar),
-    "The enable message is visible"
-  );
+  await waitForEnableMessage(extensionControlledContent.id, doc);
   is(
-    message.reenableMessageBar
-      .querySelector("[slot='message']")
-      .getAttribute("data-l10n-id"),
-    "extension-controlled-enable-2",
+    doc.l10n.getAttributes(controlledDesc.querySelector("label")).id,
+    "extension-controlled-enable",
     "The user is notified of how to enable the extension again"
   );
-  ok(!message.controlledMessageBar, "The controlled message is gone");
-  ok(!checkbox.disabled, "The disable checkbox is enabled again");
 
   // Verify the enable message can be dismissed.
-  message.reenableMessageBar.closeButton.click();
-  await waitForMessageCondition(message, () => !message.reenableMessageBar);
-  ok(!message.reenableMessageBar, "The enable message was dismissed");
+  let hidden = waitForMessageHidden(extensionControlledContent.id, doc);
+  let dismissButton = controlledDesc.querySelector("image:last-of-type");
+  dismissButton.click();
+  await hidden;
+
+  // Verify that the extension controlled content in hidden again.
+  is(
+    extensionControlledContent.hidden,
+    true,
+    "The extension controlled row is now hidden"
+  );
 
   // Close the site permissions dialog and wait for it to finish closing
   let dialogClosed = BrowserTestUtils.waitForEvent(
@@ -170,7 +227,6 @@ add_task(async function testExtensionControlledPasswordManager() {
       await waitForSettingChange(control.setting);
     }
     await control.updateComplete;
-    await control.extensionMessage.updateComplete;
   }
 
   function verifyState(isControlled) {
@@ -185,7 +241,7 @@ add_task(async function testExtensionControlledPasswordManager() {
       isControlled,
       "The save passwords checkbox disabled state is as expected."
     );
-    let messageBar = control.extensionMessage.controlledMessageBar;
+    let messageBar = control.controlledMessageBarRef.value;
     if (isControlled) {
       ok(messageBar, "The extension controlled message bar exists.");
       ok(
@@ -198,7 +254,7 @@ add_task(async function testExtensionControlledPasswordManager() {
           args: messageBar.messageL10nArgs,
         },
         {
-          id: "extension-controlling-feature",
+          id: "extension-controlling-password-saving-noicon",
           args: {
             name: "testPasswordManagerExtension",
           },
@@ -246,7 +302,7 @@ add_task(async function testExtensionControlledPasswordManager() {
 
   let control = getSettingControl(SAVE_PASSWORDS_SETTING_ID);
   let uncontrolled = waitForControlledState(false);
-  control.extensionMessage.controlledMessageBar
+  control.controlledMessageBarRef.value
     .querySelector("moz-button[slot='actions']")
     .click();
   await uncontrolled;
@@ -255,7 +311,7 @@ add_task(async function testExtensionControlledPasswordManager() {
     "Verify that disabling the test extension removes the lock on the password manager pref."
   );
   verifyState(false);
-  let enableMessageBar = control.extensionMessage.reenableMessageBar;
+  let enableMessageBar = control.enableMessageBarRef.value;
   ok(
     BrowserTestUtils.isVisible(enableMessageBar),
     "The enable instructions are visible."
@@ -269,9 +325,9 @@ add_task(async function testExtensionControlledPasswordManager() {
   );
 
   enableMessageBar.closeButton.click();
-  await control.extensionMessage.updateComplete;
+  await control.updateComplete;
   ok(
-    !control.extensionMessage.reenableMessageBar,
+    !control.enableMessageBarRef.value?.isConnected,
     "The user can dismiss the enable instructions."
   );
 
@@ -284,7 +340,8 @@ add_task(async function testExtensionControlledProxyConfig() {
   const proxySvc = Ci.nsIProtocolProxyService;
   const PROXY_DEFAULT = proxySvc.PROXYCONFIG_SYSTEM;
   const EXTENSION_ID = "@set_proxy";
-  const CONTROLLED_MESSAGE_ID = "proxyExtensionMessage";
+  const CONTROLLED_SECTION_ID = "proxyExtensionContent";
+  const CONTROLLED_BUTTON_ID = "disableProxyExtension";
   const CONNECTION_SETTINGS_SETTING_ID = "connectionSettings";
   const PANEL_URL =
     "chrome://browser/content/preferences/dialogs/connection.xhtml";
@@ -304,7 +361,7 @@ add_task(async function testExtensionControlledProxyConfig() {
       settingControl,
       `Got setting for ${CONNECTION_SETTINGS_SETTING_ID}`
     );
-    let messageBar = settingControl.extensionMessage.controlledMessageBar;
+    let messageBar = settingControl.controlledMessageBarRef.value;
     if (isControlled) {
       Assert.ok(messageBar, "Controlled message exists");
       Assert.ok(
@@ -325,85 +382,47 @@ add_task(async function testExtensionControlledProxyConfig() {
       settingControl,
       `Got setting for ${CONNECTION_SETTINGS_SETTING_ID}`
     );
-    let messageBar = settingControl.extensionMessage.controlledMessageBar;
+    let messageBar = settingControl.controlledMessageBarRef.value;
     if (isControlled != messageBar) {
       await waitForSettingChange(settingControl.setting);
-      await settingControl.updateComplete;
-      await settingControl.extensionMessage.updateComplete;
     }
     assertConnectionSettingsMessage(doc, isControlled);
   }
 
-  function getPanelMessage(doc) {
-    return doc.getElementById(CONTROLLED_MESSAGE_ID);
-  }
-
-  async function waitForPanelMessage(doc, isControlled) {
-    let message = getPanelMessage(doc);
-    await BrowserTestUtils.waitForMutationCondition(
-      message.shadowRoot,
-      { childList: true, subtree: true },
-      () => !!message.controlledMessageBarRef.value == isControlled
-    );
-  }
-
-  async function disableExtensionInPanel(doc) {
-    let message = getPanelMessage(doc);
-    let disableButton =
-      message.controlledMessageBar.actionsSlot.assignedElements()[0];
-    disableButton.click();
-    await message.updateComplete;
-
-    await BrowserTestUtils.waitForMutationCondition(
-      message.shadowRoot,
-      { childList: true, subtree: true },
-      () => message.reenableMessageBar
-    );
-    await message.reenableMessageBar.updateComplete;
-
-    ok(
-      BrowserTestUtils.isVisible(message.reenableMessageBar),
-      "The reenable message is visible."
-    );
-    ok(!message.controlledMessageBar, "The controlled message is gone.");
-
-    message.reenableMessageBar.closeButton.click();
-    await BrowserTestUtils.waitForMutationCondition(
-      message.shadowRoot,
-      { childList: true, subtree: true },
-      () => !message.reenableMessageBar
-    );
-    ok(
-      !message.reenableMessageBar,
-      "The user can dismiss the reenable instructions."
-    );
-  }
-
   function verifyProxyState(doc, isControlled) {
-    let panelMessage = getPanelMessage(doc);
+    let isPanel = doc.getElementById(CONTROLLED_BUTTON_ID);
     is(
       proxyType === proxySvc.PROXYCONFIG_DIRECT,
       isControlled,
       "Proxy pref is set to the expected value."
     );
 
-    if (panelMessage) {
-      let messageBar = panelMessage.controlledMessageBarRef.value;
+    if (isPanel) {
+      let controlledSection = doc.getElementById(CONTROLLED_SECTION_ID);
+
       is(
-        !!messageBar,
-        isControlled,
-        "The extension controlled message's presence is as expected."
+        controlledSection.hidden,
+        !isControlled,
+        "The extension controlled row's visibility is as expected."
       );
-      if (isControlled) {
+      if (isPanel) {
         is(
-          messageBar.messageL10nId,
-          "extension-controlling-proxy-config-noicon",
-          "The user is notified that an extension is controlling proxy settings."
+          doc.getElementById(CONTROLLED_BUTTON_ID).hidden,
+          !isControlled,
+          "The disable extension button's visibility is as expected."
         );
+      }
+      if (isControlled) {
+        let controlledDesc = controlledSection.querySelector("description");
         Assert.deepEqual(
-          messageBar.messageL10nArgs,
-          { name: "set_proxy" },
-          "The message names the controlling extension."
+          doc.l10n.getAttributes(controlledDesc),
+          {
+            id: "extension-controlling-proxy-config",
+            args: {
+              name: "set_proxy",
+            },
+          },
+          "The user is notified that an extension is controlling proxy settings."
         );
       }
       function getProxyControls() {
@@ -529,10 +548,13 @@ add_task(async function testExtensionControlledProxyConfig() {
   panelObj = await openProxyPanel();
   panelDoc = panelObj.panel.document;
 
-  await waitForPanelMessage(panelDoc, true);
   verifyProxyState(panelDoc, true);
 
-  await disableExtensionInPanel(panelDoc);
+  await disableExtensionViaClick(
+    CONTROLLED_SECTION_ID,
+    CONTROLLED_BUTTON_ID,
+    panelDoc
+  );
 
   verifyProxyState(panelDoc, false);
 
@@ -549,10 +571,13 @@ add_task(async function testExtensionControlledProxyConfig() {
   panelObj = await openProxyPanel();
   panelDoc = panelObj.panel.document;
 
-  await waitForPanelMessage(panelDoc, true);
   verifyProxyState(panelDoc, true);
 
-  await disableExtensionInPanel(panelDoc);
+  await disableExtensionViaClick(
+    CONTROLLED_SECTION_ID,
+    CONTROLLED_BUTTON_ID,
+    panelDoc
+  );
 
   verifyProxyState(panelDoc, false);
 
