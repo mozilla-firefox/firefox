@@ -409,6 +409,11 @@ if (typeof Mozilla == "undefined") {
   /**
    * Opens a panel subview anchored to a toolbar button.
    *
+   * If the anchor is a menu button with its own popup, such as the Bookmarks
+   * button while it is in the toolbar, that popup is opened instead of
+   * ``panelId``, matching what clicking the button does. When the button is
+   * in the overflow menu, ``panelId`` is opened as usual.
+   *
    * @param {string} panelId - ID of the panelview to show, e.g.
    *   "PanelUI-bookmarks".
    * @param {object} [options]
@@ -633,7 +638,9 @@ if (typeof Mozilla == "undefined") {
    * @memberof Mozilla.UITour.Configuration
    * @property {string} name - Stable name of the panel, e.g. "Bookmarks".
    * @property {string} panelId - ID of the panelview, to pass as the
-   *    ``panelId`` argument of :js:func:`Mozilla.UITour.showPanel`.
+   *    ``panelId`` argument of :js:func:`Mozilla.UITour.showPanel`. For a
+   *    widget with its own menu, such as Bookmarks, ``showPanel`` opens that
+   *    menu instead while the widget is in the toolbar.
    * @property {string} widgetId - ID of the toolbar widget the panel opens
    *    from, to pass as the ``widgetId`` argument to
    *    :js:func:`Mozilla.UITour.showPanel`.

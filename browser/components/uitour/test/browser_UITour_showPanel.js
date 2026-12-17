@@ -63,6 +63,28 @@ add_UITour_task(async function test_showPanel_fallbackToAppMenu_noPanel() {
   is(state, "open", "App menu opened when the panel wasn't found");
 });
 
+add_UITour_task(async function test_showPanel_menuButton() {
+  CustomizableUI.addWidgetToArea(
+    "bookmarks-menu-button",
+    CustomizableUI.AREA_NAVBAR
+  );
+  registerCleanupFunction(() => CustomizableUI.reset());
+
+  let popup = document.getElementById("BMB_bookmarksPopup");
+  let shown = BrowserTestUtils.waitForPopupEvent(popup, "shown");
+  await gContentAPI.showPanel(PANEL_ID, { widgetId: "bookmarks-menu-button" });
+  await shown;
+  ok(
+    !document.getElementById("customizationui-widget-panel"),
+    "Only the button's own popup was opened"
+  );
+
+  let hidden = BrowserTestUtils.waitForPopupEvent(popup, "hidden");
+  popup.hidePopup();
+  await hidden;
+  CustomizableUI.reset();
+});
+
 add_UITour_task(async function test_showPanel_noAnchor_noFallback() {
   await gContentAPI.showPanel(PANEL_ID, { widgetId: "nonexistent-widget" });
   await getConfigurationPromise("appinfo");

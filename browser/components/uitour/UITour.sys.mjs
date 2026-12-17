@@ -1622,7 +1622,9 @@ export var UITour = {
   },
 
   /**
-   * Opens a panel subview anchored to a toolbar button.
+   * Opens a panel subview anchored to a toolbar button. If the anchor is a
+   * menu button with its own popup, that popup is opened instead of panelId,
+   * as clicking the button does.
    *
    * @param {ChromeWindow} aWindow
    * @param {object} aOptions
@@ -1652,6 +1654,16 @@ export var UITour = {
         "found for panel",
         panelId
       );
+      return;
+    }
+    // showSubView() sets open on the anchor, which also opens a menu button's
+    // own popup. Open only that popup, as clicking the button does.
+    if (
+      anchor.getAttribute("type") == "menu" &&
+      anchor.querySelector(":scope > menupopup") &&
+      !anchor.closest("panelmultiview")
+    ) {
+      anchor.open = true;
       return;
     }
     await aWindow.PanelUI.showSubView(panelId, anchor);
