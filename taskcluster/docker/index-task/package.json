@@ -1,12 +1,13 @@
 {
   "private": true,
+  "type": "module",
   "scripts": {
     "start": "node index.js"
   },
   "dependencies": {
-    "taskcluster-client": "^12.2.0"
+    "@taskcluster/client": "117.2.0"
   },
   "engines": {
-    "node": "10"
+    "node": "^26"
   }
 }
