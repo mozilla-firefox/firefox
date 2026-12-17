@@ -17,6 +17,8 @@ ChromeUtils.defineESModuleGetters(lazy, {
     "moz-src:///browser/components/aiwindow/ui/modules/AIWindow.sys.mjs",
   AIWindowUI:
     "moz-src:///browser/components/aiwindow/ui/modules/AIWindowUI.sys.mjs",
+  AIWINDOW_TOPIC:
+    "moz-src:///browser/components/aiwindow/ui/modules/AIWindowConstants.sys.mjs",
   ChatsController: "resource:///modules/ChatsController.sys.mjs",
 });
 
@@ -82,12 +84,18 @@ class ChatsInView extends ViewPage {
     await Promise.all(Array.from(this.cards).map(card => card.updateComplete));
   }
 
+  #onConversationSaved = () => this.controller.updateCache();
+
   start() {
     if (this._started) {
       return;
     }
     this._started = true;
 
+    Services.obs.addObserver(
+      this.#onConversationSaved,
+      lazy.AIWINDOW_TOPIC.CONVERSATION_SAVED
+    );
     this.controller.updateCache();
 
     this.toggleVisibilityInCardContainer();
@@ -99,6 +107,10 @@ class ChatsInView extends ViewPage {
     }
     this._started = false;
 
+    Services.obs.removeObserver(
+      this.#onConversationSaved,
+      lazy.AIWINDOW_TOPIC.CONVERSATION_SAVED
+    );
     this.toggleVisibilityInCardContainer();
   }
 

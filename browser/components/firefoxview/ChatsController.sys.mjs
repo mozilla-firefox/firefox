@@ -51,6 +51,8 @@ export class ChatsController {
   /** @type {Date} Yesterday's date at midnight */
   #yesterdaysDate;
 
+  #updateId = 0;
+
   /**
    * Creates a ChatsController instance.
    *
@@ -89,7 +91,7 @@ export class ChatsController {
    */
   onSearchQuery(e) {
     this.searchQuery = e.detail.query;
-    this.updateCache();
+    return this.updateCache();
   }
 
   /**
@@ -140,13 +142,14 @@ export class ChatsController {
    * Normalizes chat items and triggers host UI update.
    */
   async updateCache() {
-    // Captured before the await to detect mid-flight query changes below.
+    // A save can trigger a newer refresh even when the query hasn't changed.
+    const updateId = ++this.#updateId;
     const searchQuery = this.searchQuery;
     const entries = searchQuery
       ? await this.#getChatsForSearchQuery(searchQuery)
       : await this.#getAllChatsGroupedByDate();
 
-    if (this.searchQuery !== searchQuery || !entries) {
+    if (this.#updateId !== updateId || !entries) {
       return;
     }
 

@@ -385,7 +385,7 @@ async function navigateToViewAndWait(document, view) {
   info(`navigateToViewAndWait, for ${view}`);
   const navigation = document.querySelector("moz-page-nav");
   const win = document.documentGlobal;
-  SimpleTest.promiseFocus(win);
+  await SimpleTest.promiseFocus(win);
   let navButton = Array.from(navigation.pageNavButtons).find(pageNavButton => {
     return pageNavButton.view === view;
   });

@@ -107,71 +107,41 @@ async function waitForChatsNavVisible(document) {
 }
 
 /**
- * Waits for the chats view to render with the expected number of chat items.
- * This waits for both the controller cache to be ready and the DOM to render.
+ * Wait for a single date group or search result list and its rendered rows.
  *
- * @param {Browser} browser - The browser containing the Firefox View
- * @param {number} expectedCount - The expected number of chat items to render
+ * @param {Browser} browser - The browser containing Firefox View.
+ * @param {number} expectedCount - The number of rows to display.
  */
 async function waitForChatsReady(browser, expectedCount) {
-  const { document } = browser.contentWindow;
-  const chatsView = document.querySelector("view-chats");
-
-  // Wait for controller to update
-  await TestUtils.waitForCondition(
-    () => chatsView.controller && chatsView.controller.cache.entries,
-    "Waiting for controller cache to be ready"
+  const chatsView = browser.contentDocument.querySelector("view-chats");
+  const options = { childList: true, subtree: true };
+  await BrowserTestUtils.waitForMutationCondition(
+    chatsView.shadowRoot,
+    options,
+    () => chatsView.lists.length
   );
-
-  // Wait for lists to render with expected count
-  await TestUtils.waitForCondition(
-    () => {
-      const lists = chatsView.lists;
-      if (!lists || !lists.length) {
-        return false;
-      }
-      const totalItems = Array.from(lists).reduce(
-        (sum, list) => sum + (list.rowEls?.length || 0),
-        0
-      );
-      return totalItems === expectedCount;
-    },
-    `Waiting for ${expectedCount} chat items to render`,
-    200,
-    100
+  const [list] = chatsView.lists;
+  await BrowserTestUtils.waitForMutationCondition(
+    list.shadowRoot,
+    options,
+    () =>
+      expectedCount ? list.rowEls.length === expectedCount : list.emptyState
   );
+  await list.updateComplete;
 }
 
 /**
- * Triggers a search by calling the controller directly and waits for the
- * cache to reflect the completed query.
+ * Run a chat search and wait for its results to render.
  *
- * @param {Browser} browser
- * @param {string} searchQuery
+ * @param {Browser} browser - The browser containing Firefox View.
+ * @param {string} searchQuery - The search text, or empty to clear the search.
+ * @param {number} expectedCount - The number of rows to display.
  */
-async function triggerSearch(browser, searchQuery) {
-  const { document } = browser.contentWindow;
-  const chatsView = document.querySelector("view-chats");
-  chatsView.controller.onSearchQuery({ detail: { query: searchQuery } });
-  await TestUtils.waitForCondition(
-    () => chatsView.controller.cache.searchQuery === searchQuery,
-    `Waiting for search "${searchQuery}" to complete`
-  );
-}
-
-/**
- * Waits for the search results to contain a specific number of items.
- *
- * @param {Browser} browser
- * @param {number} expectedCount
- */
-async function waitForSearchResultCount(browser, expectedCount) {
-  const { document } = browser.contentWindow;
-  const chatsView = document.querySelector("view-chats");
-  await TestUtils.waitForCondition(
-    () => chatsView.controller.searchResults.length === expectedCount,
-    `Waiting for ${expectedCount} search results`
-  );
+async function triggerSearch(browser, searchQuery, expectedCount) {
+  const chatsView = browser.contentDocument.querySelector("view-chats");
+  await chatsView.controller.onSearchQuery({ detail: { query: searchQuery } });
+  await chatsView.updateComplete;
+  await waitForChatsReady(browser, expectedCount);
 }
 
 add_setup(async function () {
@@ -226,43 +196,49 @@ add_task(async function test_chats_view_renders() {
   });
 });
 
-add_task(async function test_chat_list_displays_items() {
-  const chat1 = await addTestChat({
-    title: "Chat with example.com",
-    url: TEST_URL1,
+add_task(async function test_chat_saved_while_view_is_open() {
+  // A sidebar sliding open moves the page navigation away from the click.
+  await SpecialPowers.pushPrefEnv({
+    set: [["browser.smartwindow.sidebar.openByDefault", false]],
   });
-  const chat2 = await addTestChat({
-    title: "Chat with example.org",
-    url: TEST_URL2,
-  });
+  const first = await addTestChat({ title: "First chat" });
+  let saved;
+  try {
+    await withFirefoxView({}, async browser => {
+      const { document } = browser.contentWindow;
+      await waitForChatsNavVisible(document);
+      await navigateToViewAndWait(document, "chats");
+      await waitForChatsReady(browser, 1);
 
-  await withFirefoxView({}, async browser => {
-    const { document } = browser.contentWindow;
-    await waitForChatsNavVisible(document);
-    await navigateToViewAndWait(document, "chats");
+      saved = await addTestChat({
+        title: "New chat",
+        url: TEST_URL2,
+        updatedDate: new Date(first.updatedDate),
+      });
+      await waitForChatsReady(browser, 2);
 
-    await waitForChatsReady(browser, 2);
-
-    const lists = await getChatsList(browser);
-    Assert.ok(lists.length, "At least one card should be rendered");
-
-    const totalItems = Array.from(lists).reduce(
-      (sum, list) => sum + list.rowEls.length,
-      0
-    );
-    Assert.equal(totalItems, 2, "Should display 2 chat items");
-
-    const firstRow = lists[0].rowEls[0];
-    const titleEl = firstRow.shadowRoot.querySelector(".fxview-tab-row-title");
-    Assert.ok(titleEl, "Chat should have title element");
-    Assert.ok(
-      titleEl.textContent.includes("Chat"),
-      "Chat title should be displayed"
-    );
-  });
-
-  await gChatStore.deleteConversationById(chat1.id);
-  await gChatStore.deleteConversationById(chat2.id);
+      const [list] = await getChatsList(browser);
+      const rows = Array.from(list.rowEls);
+      Assert.ok(
+        rows.some(row => row.convId === first.id),
+        "Original chat remains"
+      );
+      const newRow = rows.find(row => row.convId === saved.id);
+      Assert.equal(
+        newRow?.shadowRoot
+          .querySelector(".fxview-tab-row-title")
+          .textContent.trim(),
+        saved.title,
+        "The saved chat appears without leaving the view"
+      );
+    });
+  } finally {
+    await gChatStore.deleteConversationById(first.id);
+    if (saved) {
+      await gChatStore.deleteConversationById(saved.id);
+    }
+    await SpecialPowers.popPrefEnv();
+  }
 });
 
 add_task(async function test_chat_with_url_has_icon() {
@@ -414,19 +390,22 @@ add_task(async function test_chat_with_url_opens_sidebar() {
     EventUtils.synthesizeMouseAtCenter(mainEl, {}, browser.contentWindow);
 
     const newTab = await tabOpenedPromise;
+    const win = newTab.documentGlobal;
+    const box = win.document.getElementById(AIWindowUI.BOX_ID);
+    await BrowserTestUtils.waitForMutationCondition(
+      box,
+      { childList: true, subtree: true, attributes: true },
+      () =>
+        AIWindowUI.isSidebarOpen(win) &&
+        win.document
+          .getElementById(AIWindowUI.BROWSER_ID)
+          ?.getAttribute("data-conversation-id") === chat.id
+    );
 
     // Verify the new tab loaded the URL
     Assert.ok(
       newTab.linkedBrowser.currentURI.spec.includes("example.com"),
       "New tab should load the page URL"
-    );
-
-    // Wait for sidebar to open with longer timeout
-    await TestUtils.waitForCondition(
-      () => AIWindowUI.isSidebarOpen(newTab.documentGlobal),
-      "Waiting for sidebar to open",
-      5000,
-      100
     );
 
     Assert.ok(
@@ -472,20 +451,8 @@ add_task(async function test_delete_chat() {
     chatsView.triggerNode = firstRow;
     await chatsView.controller.deleteChat();
 
-    // Wait for controller cache to update
-    await TestUtils.waitForCondition(
-      () => {
-        const cache = chatsView.controller.cache;
-        return (
-          !cache.entries ||
-          cache.entries.length === 0 ||
-          cache.entries.every(e => e.items.length === 0)
-        );
-      },
-      "Waiting for cache to reflect deletion",
-      200,
-      50
-    );
+    await chatsView.updateComplete;
+    Assert.ok(chatsView.emptyState, "Deleting the last chat empties the view");
 
     // Verify chat was deleted from database
     const deletedChat = await gChatStore.findConversationById(chat.id);
@@ -509,8 +476,7 @@ add_task(async function test_search_by_title() {
     await navigateToViewAndWait(document, "chats");
     await waitForChatsReady(browser, 1);
 
-    await triggerSearch(browser, "xyzTitleSearch99");
-    await waitForSearchResultCount(browser, 1);
+    await triggerSearch(browser, "xyzTitleSearch99", 1);
 
     const chatsView = document.querySelector("view-chats");
     const lists = chatsView.lists;
@@ -537,8 +503,7 @@ add_task(async function test_search_by_user_message_content() {
     await navigateToViewAndWait(document, "chats");
     await waitForChatsReady(browser, 1);
 
-    await triggerSearch(browser, "xyzUserMsgToken77");
-    await waitForSearchResultCount(browser, 1);
+    await triggerSearch(browser, "xyzUserMsgToken77", 1);
 
     const chatsView = document.querySelector("view-chats");
     const lists = chatsView.lists;
@@ -572,8 +537,7 @@ add_task(async function test_search_by_assistant_message_content() {
     await navigateToViewAndWait(document, "chats");
     await waitForChatsReady(browser, 1);
 
-    await triggerSearch(browser, "xyzAssistantToken55");
-    await waitForSearchResultCount(browser, 1);
+    await triggerSearch(browser, "xyzAssistantToken55", 1);
 
     const chatsView = document.querySelector("view-chats");
     const lists = chatsView.lists;
@@ -604,8 +568,7 @@ add_task(async function test_search_empty_results_no_crash() {
     await navigateToViewAndWait(document, "chats");
     await waitForChatsReady(browser, 1);
 
-    await triggerSearch(browser, "xyzNoMatchShouldReturnNothing999");
-    await waitForSearchResultCount(browser, 0);
+    await triggerSearch(browser, "xyzNoMatchShouldReturnNothing999", 0);
 
     const chatsView = document.querySelector("view-chats");
     Assert.ok(chatsView, "Chats view should still be rendered");
@@ -643,8 +606,7 @@ add_task(async function test_search_deduplication() {
     await navigateToViewAndWait(document, "chats");
     await waitForChatsReady(browser, 1);
 
-    await triggerSearch(browser, "xyzDedupToken88");
-    await waitForSearchResultCount(browser, 1);
+    await triggerSearch(browser, "xyzDedupToken88", 1);
 
     const chatsView = document.querySelector("view-chats");
     const lists = chatsView.lists;
@@ -675,8 +637,7 @@ add_task(async function test_search_cleared_restores_view() {
     await navigateToViewAndWait(document, "chats");
     await waitForChatsReady(browser, 1);
 
-    await triggerSearch(browser, "xyzClearSearchToken66");
-    await waitForSearchResultCount(browser, 1);
+    await triggerSearch(browser, "xyzClearSearchToken66", 1);
 
     const chatsView = document.querySelector("view-chats");
     Assert.ok(
@@ -684,13 +645,8 @@ add_task(async function test_search_cleared_restores_view() {
       "Search query should be active"
     );
 
-    await triggerSearch(browser, "");
-    await TestUtils.waitForCondition(
-      () => !chatsView.controller.searchQuery,
-      "Waiting for search to be cleared"
-    );
-
-    await waitForChatsReady(browser, 1);
+    await triggerSearch(browser, "", 1);
+    Assert.equal(chatsView.controller.searchQuery, "", "Search was cleared");
 
     const lists = chatsView.lists;
     Assert.ok(lists.length, "Should have chat lists after clearing search");
@@ -720,8 +676,7 @@ add_task(async function test_search_snippet_shown_for_body_match() {
     await navigateToViewAndWait(document, "chats");
     await waitForChatsReady(browser, 1);
 
-    await triggerSearch(browser, "xyzSnippetRenderToken11");
-    await waitForSearchResultCount(browser, 1);
+    await triggerSearch(browser, "xyzSnippetRenderToken11", 1);
 
     const row = document.querySelector("view-chats").lists[0].rowEls[0];
     const snippet = row.shadowRoot.querySelector(".fxview-tab-row-snippet");
@@ -751,8 +706,7 @@ add_task(async function test_search_no_snippet_for_title_only_match() {
     await navigateToViewAndWait(document, "chats");
     await waitForChatsReady(browser, 1);
 
-    await triggerSearch(browser, "xyzTitleOnlyToken22");
-    await waitForSearchResultCount(browser, 1);
+    await triggerSearch(browser, "xyzTitleOnlyToken22", 1);
 
     const row = document.querySelector("view-chats").lists[0].rowEls[0];
     const snippet = row.shadowRoot.querySelector(".fxview-tab-row-snippet");
