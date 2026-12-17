@@ -860,6 +860,9 @@ add_task(
         events.get("start-background-script"),
         "Background script should be started"
       );
+      // A listener added before the parent considers the background started
+      // is recorded as a startup listener, and so persisted.
+      await extension.awaitBackgroundStarted();
     }
 
     // Shutdown the background page
