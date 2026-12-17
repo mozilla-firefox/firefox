@@ -64,7 +64,7 @@
 'use strict';
 
 // This is used for obtaining localized strings.
-var gStringBundle;
+const gL10n = new Localization(["dom/layout.ftl"], true);
 
 W3CTest.runner.requestLongerTimeout(2);
 
@@ -111,7 +111,7 @@ function assert_animation_property_state_equals(actual, expected) {
                           'warning message should match');
     } else if (sortedExpected[i].warning) {
       assert_equals(sortedActual[i].warning,
-                    gStringBundle.GetStringFromName(sortedExpected[i].warning),
+                    gL10n.formatValueSync(sortedExpected[i].warning),
                     'warning message should match');
     }
   }
@@ -564,7 +564,7 @@ function testIdChanges() {
         {
           property: 'transform',
           runningOnCompositor: false,
-          warning: 'CompositorAnimationWarningHasRenderingObserver'
+          warning: 'layout-compositor-animation-warning-has-rendering-observer'
         }
       ]
     },
@@ -579,7 +579,7 @@ function testIdChanges() {
         {
           property: 'translate',
           runningOnCompositor: false,
-          warning: 'CompositorAnimationWarningHasRenderingObserver'
+          warning: 'layout-compositor-animation-warning-has-rendering-observer'
         }
       ]
     },
@@ -595,12 +595,12 @@ function testIdChanges() {
         {
           property: 'translate',
           runningOnCompositor: false,
-          warning: 'CompositorAnimationWarningHasRenderingObserver'
+          warning: 'layout-compositor-animation-warning-has-rendering-observer'
         },
         {
           property: 'transform',
           runningOnCompositor: false,
-          warning: 'CompositorAnimationWarningHasRenderingObserver'
+          warning: 'layout-compositor-animation-warning-has-rendering-observer'
         }
       ]
     },
@@ -1683,13 +1683,13 @@ function testImportantRuleOverride() {
           property: 'translate',
           runningOnCompositor: false,
           warning:
-            'CompositorAnimationWarningTransformIsBlockedByImportantRules'
+            'layout-compositor-animation-warning-transform-blocked-by-important-rules'
         },
         {
           property: 'rotate',
           runningOnCompositor: false,
           warning:
-            'CompositorAnimationWarningTransformIsBlockedByImportantRules'
+            'layout-compositor-animation-warning-transform-blocked-by-important-rules'
         },
       ]
     );
@@ -1714,7 +1714,7 @@ function testCurrentColor() {
       animation.effect.getProperties(),
       [ { property: 'background-color',
           runningOnCompositor: false,
-          warning: 'CompositorAnimationWarningHasCurrentColor'
+          warning: 'layout-compositor-animation-warning-has-current-color'
       } ]);
   }, 'Background color animations with `current-color` don\'t run on the '
      + 'compositor');
@@ -1743,7 +1743,7 @@ function testMaybeAnchorOrAncestorOf() {
       animation.effect.getProperties(),
       [ { property: 'transform',
           runningOnCompositor: false,
-          warning: 'CompositorAnimationWarningMaybeAnchorOrAncestorOf'
+          warning: 'layout-compositor-animation-warning-maybe-anchor-or-ancestor-of'
       } ]);
   },
   'anchor',
@@ -1753,7 +1753,7 @@ function testMaybeAnchorOrAncestorOf() {
       animation.effect.getProperties(),
       [ { property: 'transform',
           runningOnCompositor: false,
-          warning: 'CompositorAnimationWarningMaybeAnchorOrAncestorOf'
+          warning: 'layout-compositor-animation-warning-maybe-anchor-or-ancestor-of'
       } ]);
   },
   'parent',
@@ -1763,7 +1763,7 @@ function testMaybeAnchorOrAncestorOf() {
       animation.effect.getProperties(),
       [ { property: 'transform',
           runningOnCompositor: false,
-          warning: 'CompositorAnimationWarningMaybeAnchorOrAncestorOf'
+          warning: 'layout-compositor-animation-warning-maybe-anchor-or-ancestor-of'
       } ]);
   },
   'ancestor',
@@ -1781,11 +1781,6 @@ function testMaybeAnchorOrAncestorOf() {
 }
 
 function start() {
-  var bundleService = SpecialPowers.Cc['@mozilla.org/intl/stringbundle;1']
-    .getService(SpecialPowers.Ci.nsIStringBundleService);
-  gStringBundle = bundleService
-    .createBundle("chrome://global/locale/layout_errors.properties");
-
   testBasicOperation();
   testKeyframesWithGeometricProperties();
   testSetOfGeometricProperties();

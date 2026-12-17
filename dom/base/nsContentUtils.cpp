@@ -5884,7 +5884,6 @@ static const char* gPropertiesFiles[kPropertiesFileCount] = {
     // Must line up with the enum values in |PropertiesFile| enum.
     "chrome://global/locale/css.properties",
     "chrome://global/locale/xul.properties",
-    "chrome://global/locale/layout_errors.properties",
     "chrome://global/locale/layout/HtmlForm.properties",
     "chrome://global/locale/printing.properties",
     "chrome://global/locale/dom/dom.properties",
@@ -6073,6 +6072,7 @@ static const char* const gFluentResourceFilePaths[][2] = {
     {"dom/csp.ftl"},
     {"dom/security.ftl"},
     {"toolkit/global/keys.ftl"},
+    {"dom/layout.ftl"},
 };
 static_assert(std::size(gFluentResourceFilePaths) == kFluentResourceFileCount,
               "gFluentResourceFilePaths must have an entry for each "

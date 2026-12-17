@@ -2403,10 +2403,12 @@ nsIFrame* nsCSSFrameConstructor::ConstructDocElementFrame(
     }
     const WritingMode bodyWM(bodyStyle);
     if (bodyWM != rootWM) {
-      nsContentUtils::ReportToConsole(nsIScriptError::warningFlag, "Layout"_ns,
-                                      mDocument,
-                                      PropertiesFile::LAYOUT_PROPERTIES,
-                                      "PrincipalWritingModePropagationWarning");
+      nsContentUtils::ReportToConsole(
+          nsIScriptError::warningFlag, "Layout"_ns, mDocument,
+          FluentResourceFile::LAYOUT,
+          "layout-principal-writing-mode-propagation-warning"_ns,
+          {{"url"_ns,
+            "https://www.w3.org/TR/css-writing-modes-3/#principal-flow"_ns}});
     }
     return bodyWM;
   }();

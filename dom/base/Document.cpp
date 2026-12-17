@@ -19688,7 +19688,10 @@ void Document::ReportHasScrollLinkedEffect(
     // Report to console just once.
     nsContentUtils::ReportToConsole(
         nsIScriptError::warningFlag, "Async Pan/Zoom"_ns, this,
-        PropertiesFile::LAYOUT_PROPERTIES, "ScrollLinkedEffectFound3");
+        FluentResourceFile::LAYOUT, "layout-scroll-linked-effect-found"_ns,
+        {{"url"_ns,
+          "https://firefox-source-docs.mozilla.org/performance/"
+          "scroll-linked_effects.html"_ns}});
   }
 
   mLastScrollLinkedEffectDetectionTime = aTimeStamp;

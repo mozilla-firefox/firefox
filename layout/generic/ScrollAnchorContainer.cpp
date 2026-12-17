@@ -398,16 +398,13 @@ bool ScrollAnchorContainer::DisablingHeuristic::AdjustmentMade(
                   "%f average, %f total out of %u consecutive adjustments\n",
                   average, float(cssPixels), consecutiveAdjustments);
 
-  AutoTArray<nsString, 3> arguments;
-  arguments.AppendElement()->AppendInt(consecutiveAdjustments);
-  arguments.AppendElement()->AppendFloat(average);
-  arguments.AppendElement()->AppendFloat(cssPixels);
-
-  nsContentUtils::ReportToConsole(nsIScriptError::warningFlag, "Layout"_ns,
-                                  aAnchor.Frame()->PresContext()->Document(),
-                                  PropertiesFile::LAYOUT_PROPERTIES,
-                                  "ScrollAnchoringDisabledInContainer",
-                                  arguments);
+  nsContentUtils::ReportToConsole(
+      nsIScriptError::warningFlag, "Layout"_ns,
+      aAnchor.Frame()->PresContext()->Document(), FluentResourceFile::LAYOUT,
+      "layout-scroll-anchoring-disabled-in-container"_ns,
+      {{"adjustments"_ns, consecutiveAdjustments},
+       {"average"_ns, average},
+       {"total"_ns, float(cssPixels)}});
   return true;
 }
 

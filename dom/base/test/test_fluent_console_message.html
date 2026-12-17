@@ -1,6 +1,7 @@
 <!DOCTYPE HTML>
 <html>
 <head>
+  <meta charset="utf-8">
   <title>Test for console messages localized with Fluent</title>
   <script src="/tests/SimpleTest/SimpleTest.js"></script>
   <link rel="stylesheet" type="text/css" href="/tests/SimpleTest/test.css"/>
@@ -93,6 +94,38 @@ add_task(async function test_eventsource_connection_failure() {
   source.close();
   SimpleTest.endMonitorConsole();
   await consoleDone;
+});
+
+add_task(async function test_layout_message() {
+  const consoleDone = new Promise(resolve =>
+    SimpleTest.monitorConsole(resolve, [
+      {
+        errorMessage:
+          "The “coords” attribute of the <area shape=\"circle\"> tag has a negative radius.",
+      },
+    ])
+  );
+  const map = document.createElement("map");
+  map.name = "negative-radius";
+  const area = document.createElement("area");
+  area.shape = "circle";
+  area.coords = "5,5,-5";
+  map.append(area);
+  document.body.append(map);
+
+  const img = document.createElement("img");
+  img.useMap = "#negative-radius";
+  img.width = img.height = 10;
+  img.src =
+    "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
+  document.body.append(img);
+  await img.decode();
+  img.getBoundingClientRect();
+
+  SimpleTest.endMonitorConsole();
+  await consoleDone;
+  img.remove();
+  map.remove();
 });
 </script>
 </body>

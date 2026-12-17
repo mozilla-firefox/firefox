@@ -586,9 +586,9 @@ void nsContentSink::StartLayout(bool aIgnorePendingSheets) {
   mDeferredLayoutStart = false;
 
   if (aIgnorePendingSheets) {
-    nsContentUtils::ReportToConsole(
-        nsIScriptError::warningFlag, "Layout"_ns, mDocument,
-        PropertiesFile::LAYOUT_PROPERTIES, "ForcedLayoutStart");
+    nsContentUtils::ReportToConsole(nsIScriptError::warningFlag, "Layout"_ns,
+                                    mDocument, FluentResourceFile::LAYOUT,
+                                    "layout-forced-layout-start"_ns);
   }
 
   mLayoutStarted = true;

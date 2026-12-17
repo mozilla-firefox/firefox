@@ -71,10 +71,10 @@ inline bool is_space(char c) {
 }
 
 static void logMessage(nsIContent* aContent, const nsAString& aCoordsSpec,
-                       int32_t aFlags, const char* aMessageName) {
-  nsContentUtils::ReportToConsole(
-      aFlags, "Layout: ImageMap"_ns, aContent->OwnerDoc(),
-      PropertiesFile::LAYOUT_PROPERTIES, aMessageName);
+                       int32_t aFlags, const nsACString& aL10nId) {
+  nsContentUtils::ReportToConsole(aFlags, "Layout: ImageMap"_ns,
+                                  aContent->OwnerDoc(),
+                                  FluentResourceFile::LAYOUT, aL10nId);
 }
 
 void Area::ParseCoords(const nsAString& aSpec) {
@@ -293,7 +293,7 @@ void RectArea::ParseCoords(const nsAString& aSpec) {
   }
 
   if (!saneRect) {
-    logMessage(mArea, aSpec, flag, "ImageMapRectBoundsError");
+    logMessage(mArea, aSpec, flag, "layout-image-map-rect-bounds-error"_ns);
   }
 }
 
@@ -366,11 +366,11 @@ void PolyArea::ParseCoords(const nsAString& aSpec) {
   if (mCoords.Length() >= 2) {
     if (mCoords.Length() & 1U) {
       logMessage(mArea, aSpec, nsIScriptError::warningFlag,
-                 "ImageMapPolyOddNumberOfCoords");
+                 "layout-image-map-poly-odd-number-of-coords"_ns);
     }
   } else {
     logMessage(mArea, aSpec, nsIScriptError::errorFlag,
-               "ImageMapPolyWrongNumberOfCoords");
+               "layout-image-map-poly-wrong-number-of-coords"_ns);
   }
 }
 
@@ -524,7 +524,7 @@ void CircleArea::ParseCoords(const nsAString& aSpec) {
   if (mCoords.Length() >= 3) {
     if (mCoords[2] < 0) {
       logMessage(mArea, aSpec, nsIScriptError::errorFlag,
-                 "ImageMapCircleNegativeRadius");
+                 "layout-image-map-circle-negative-radius"_ns);
     }
 
     if (mCoords.Length() > 3) {
@@ -536,7 +536,8 @@ void CircleArea::ParseCoords(const nsAString& aSpec) {
   }
 
   if (wrongNumberOfCoords) {
-    logMessage(mArea, aSpec, flag, "ImageMapCircleWrongNumberOfCoords");
+    logMessage(mArea, aSpec, flag,
+               "layout-image-map-circle-wrong-number-of-coords"_ns);
   }
 }
 

@@ -20,8 +20,8 @@ with Files("en-US/chrome/layout/css.properties"):
 with Files("en-US/dom/htmlparser.ftl"):
     BUG_COMPONENT = ("Core", "DOM: HTML Parser")
 
-with Files("en-US/chrome/layout/layout_errors.properties"):
-    BUG_COMPONENT = ("Core", "DOM: Animation")
+with Files("en-US/dom/layout.ftl"):
+    BUG_COMPONENT = ("Core", "Layout")
 
 with Files("en-US/chrome/layout/MediaDocument.properties"):
     BUG_COMPONENT = ("Core", "Layout: Images, Video, and HTML Frames")

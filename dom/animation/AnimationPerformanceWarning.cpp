@@ -4,73 +4,75 @@
 
 #include "AnimationPerformanceWarning.h"
 
+#include "mozilla/Span.h"
 #include "nsContentUtils.h"
 
 namespace mozilla {
 
-template <uint32_t N>
-nsresult AnimationPerformanceWarning::ToLocalizedStringWithIntParams(
-    const char* aKey, nsAString& aLocalizedString) const {
-  AutoTArray<nsString, N> strings;
-
-  MOZ_DIAGNOSTIC_ASSERT(mParams->Length() == N);
-  for (size_t i = 0, n = mParams->Length(); i < n; i++) {
-    strings.AppendElement()->AppendInt((*mParams)[i]);
-  }
-
-  return nsContentUtils::FormatLocalizedString(
-      PropertiesFile::LAYOUT_PROPERTIES, aKey, strings, aLocalizedString);
-}
-
 bool AnimationPerformanceWarning::ToLocalizedString(
     nsAString& aLocalizedString) const {
-  const char* key = nullptr;
+  const char* l10nId = nullptr;
+  // Names of the Fluent arguments for the values in mParams, in order.
+  Span<const char* const> argNames;
 
   switch (mType) {
-    case Type::ContentTooLarge:
-      MOZ_ASSERT(mParams && mParams->Length() == 6,
-                 "Parameter's length should be 6 for ContentTooLarge2");
-
-      return NS_SUCCEEDED(ToLocalizedStringWithIntParams<6>(
-          "CompositorAnimationWarningContentTooLarge2", aLocalizedString));
-    case Type::ContentTooLargeArea:
-      MOZ_ASSERT(mParams && mParams->Length() == 2,
-                 "Parameter's length should be 2 for ContentTooLargeArea");
-
-      return NS_SUCCEEDED(ToLocalizedStringWithIntParams<2>(
-          "CompositorAnimationWarningContentTooLargeArea", aLocalizedString));
+    case Type::ContentTooLarge: {
+      static constexpr const char* kArgNames[] = {
+          "frameWidth",          "frameHeight",        "viewportLimitWidth",
+          "viewportLimitHeight", "absoluteLimitWidth", "absoluteLimitHeight"};
+      l10nId = "layout-compositor-animation-warning-content-too-large";
+      argNames = kArgNames;
+      break;
+    }
+    case Type::ContentTooLargeArea: {
+      static constexpr const char* kArgNames[] = {"frameArea", "limitArea"};
+      l10nId = "layout-compositor-animation-warning-content-too-large-area";
+      argNames = kArgNames;
+      break;
+    }
     case Type::NonScalingStroke:
-      key = "CompositorAnimationWarningNonScalingStroke";
+      l10nId = "layout-compositor-animation-warning-non-scaling-stroke";
       break;
     case Type::TransformSVG:
-      key = "CompositorAnimationWarningTransformSVG";
+      l10nId = "layout-compositor-animation-warning-transform-svg";
       break;
     case Type::TransformFrameInactive:
-      key = "CompositorAnimationWarningTransformFrameInactive";
+      l10nId = "layout-compositor-animation-warning-transform-frame-inactive";
       break;
     case Type::TransformIsBlockedByImportantRules:
-      key = "CompositorAnimationWarningTransformIsBlockedByImportantRules";
+      l10nId =
+          "layout-compositor-animation-warning-transform-blocked-by-important-"
+          "rules";
       break;
     case Type::OpacityFrameInactive:
-      key = "CompositorAnimationWarningOpacityFrameInactive";
+      l10nId = "layout-compositor-animation-warning-opacity-frame-inactive";
       break;
     case Type::HasRenderingObserver:
-      key = "CompositorAnimationWarningHasRenderingObserver";
+      l10nId = "layout-compositor-animation-warning-has-rendering-observer";
       break;
     case Type::HasCurrentColor:
-      key = "CompositorAnimationWarningHasCurrentColor";
+      l10nId = "layout-compositor-animation-warning-has-current-color";
       break;
     case Type::MaybeAnchorOrAncestorOf:
-      key = "CompositorAnimationWarningMaybeAnchorOrAncestorOf";
+      l10nId =
+          "layout-compositor-animation-warning-maybe-anchor-or-ancestor-of";
       break;
     case Type::None:
       MOZ_ASSERT_UNREACHABLE("Uninitialized type shouldn't be used");
       return false;
   }
 
-  nsresult rv = nsContentUtils::GetLocalizedString(
-      PropertiesFile::LAYOUT_PROPERTIES, key, aLocalizedString);
-  return NS_SUCCEEDED(rv);
+  MOZ_DIAGNOSTIC_ASSERT(argNames.Length() == (mParams ? mParams->Length() : 0),
+                        "Unexpected number of parameters");
+  AutoTArray<intl::FluentArg, 6> args;
+  for (size_t i = 0; i < argNames.Length() && mParams && i < mParams->Length();
+       ++i) {
+    args.EmplaceBack(nsDependentCString(argNames[i]), (*mParams)[i]);
+  }
+
+  return NS_SUCCEEDED(nsContentUtils::FormatFluentString(
+      dom::FluentResourceFile::LAYOUT, nsDependentCString(l10nId), args,
+      aLocalizedString));
 }
 
 }  // namespace mozilla

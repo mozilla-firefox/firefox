@@ -11,31 +11,6 @@
  * entries. */
 let gExceptionsList = [
   {
-    file: "layout_errors.properties",
-    key: "ImageMapRectBoundsError",
-    type: "double-quote",
-  },
-  {
-    file: "layout_errors.properties",
-    key: "ImageMapCircleWrongNumberOfCoords",
-    type: "double-quote",
-  },
-  {
-    file: "layout_errors.properties",
-    key: "ImageMapCircleNegativeRadius",
-    type: "double-quote",
-  },
-  {
-    file: "layout_errors.properties",
-    key: "ImageMapPolyWrongNumberOfCoords",
-    type: "double-quote",
-  },
-  {
-    file: "layout_errors.properties",
-    key: "ImageMapPolyOddNumberOfCoords",
-    type: "double-quote",
-  },
-  {
     file: "dom.properties",
     key: "ImportMapExternalNotSupported",
     type: "single-quote",
