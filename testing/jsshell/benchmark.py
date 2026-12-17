@@ -215,6 +215,14 @@ class SixSpeed(RunOnceBenchmark):
     name = "six-speed"
     path = os.path.join("third_party", "webkit", "PerformanceTests", "six-speed")
     unit = "ms"
+    # Ion removes the body of this test, so it times an empty loop whose speed
+    # depends on where the loop is placed in memory.
+    subtests_without_alert = {"six-speed-template_string-es5"}
+
+    def add_subtest(self, name, value, **extra):
+        if name in self.subtests_without_alert:
+            extra["shouldAlert"] = False
+        super().add_subtest(name, value, **extra)
 
     @property
     def command(self):
