@@ -15,6 +15,7 @@
 "use strict";
 
 const IBUS_IGNORED_MASK = 1 << 25;
+const FcitxKeyState_IgnoredMask = 1 << 25;
 
 const input = document.querySelector("input");
 const editContextHost = document.querySelector("div");
@@ -504,6 +505,24 @@ add_task(function test_bug1516323() {
     {type:"keydown", key:"Enter"},
     {type:"keyup", key:"Enter"},
   ], "IBus synthesized event without IBUS_IGNORED_MASK");
+});
+
+// We should expect asynchronous key handling if the IM name is "fcitx5".
+add_task(function test_bug1683027() {
+  emulator.setContextID("fcitx5");
+  emulator.sendKeyPress("a", true);
+  emulator.sendKeyPress({keyval: "a", state: FcitxKeyState_IgnoredMask}, () => {
+    emulator.sendCommitSignal("a");
+    return true;
+  });
+  emulator.sendKeyRelease("a", true);
+  emulator.sendKeyRelease({keyval: "a", state: FcitxKeyState_IgnoredMask}, false);
+  is(input.value, "a", "Final value is correct.");
+  checkEvents([
+    {type:"keydown", key:"a"},
+    {type:"input", data:"a"},
+    {type:"keyup", key:"a"}
+  ], "Direct input with Fcitx5");
 });
 
 </script>
