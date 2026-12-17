@@ -394,6 +394,24 @@ add_task(async function test_bug1140832() {
   is(didResetIME, false, "Should not reset IME if the selection change is due to a delete-surrounding signal.");
 });
 
+// Selection change due to empty preedit string shouldn't reset the IME when the
+// composition ends.
+add_task(async function test_bug1302980() {
+  emulator.sendPreeditStartSignal();
+  emulator.sendPreeditChangedSignal("abc", 3);
+  // Wait for selection change notification to be delivered
+  await new Promise(r => SimpleTest.executeSoon(r));
+  // An empty preedit string will set mIsComposing=false on the editor.
+  // So the selection change will have mOccurredDuringComposition=false, but
+  // mCausedByComposition=true. It shouldn't be interpreted as happening before composition.
+  emulator.sendPreeditChangedSignal("", 0);
+  // Wait for selection change notification to be delivered
+  await new Promise(r => SimpleTest.executeSoon(r));
+  didResetIME = false;
+  emulator.sendPreeditEndSignal();
+  is(didResetIME, false, "Should not reset IME on preedit-end if the selection change is due to composition.");
+});
+
 // Test that intl.ime.hack.uim.using_key_snooper pref controls
 // whether UIM is expected to use key snooping.
 add_task(async function test_bug1444572() {
