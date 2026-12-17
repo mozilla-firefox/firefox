@@ -102,12 +102,11 @@ is parsed, and can come out differently from what TypeScript reads:
         expression, so `/** @type {X} */ (aTab.documentGlobal)` written twice
         in one file collides at `aTab.documentGlobal`.
         `docs/jsdoc-plugins/skip-type-casts.mjs` covers it.
-    -   A doc comment on a function-local variable or constant, even a lone
-        `@type`, yields an `<anonymous>~name` doclet, so same-named locals in
-        different functions of one file collide.
-        `docs/jsdoc-plugins/skip-anonymous-locals.mjs` covers it, but not a
-        documented local function, an arrow function assigned to a `const`
-        included, which still collides with a same-named one in the file.
+    -   A doc comment on a local variable, constant or function of a class
+        method or callback, even a lone `@type`, yields an `<anonymous>~name`
+        doclet, and one on a local nested in such a function an
+        `<anonymous>~name~inner` doclet, so same-named locals in two such
+        functions of one file collide. `docs/jsdoc-plugins/skip-anonymous-locals.mjs` covers it.
 -   **A static method and an instance method with the same name fail the
     build once both have JSDoc**, with `WARNING: duplicate function
     description of <Class>.<name>`. Listing the name in `:exclude-members:`
