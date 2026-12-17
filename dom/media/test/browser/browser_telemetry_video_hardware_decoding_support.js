@@ -31,7 +31,7 @@ add_task(async function testVideoCodecs() {
   for (const file of testFiles) {
     const { fileName, type, hd } = file;
     let video = document.createElement("video");
-    video.src = GetTestWebBasedURL(fileName);
+    video.src = getRootDirectory(gTestPath) + fileName;
     await video.play();
     let snapshot = Services.telemetry.getSnapshotForKeyedScalars(
       "main",
@@ -74,8 +74,7 @@ add_task(async function testAudioCodecs() {
   ];
   for (const file of testFiles) {
     let audio = document.createElement("audio");
-    info(GetTestWebBasedURL(file));
-    audio.src = GetTestWebBasedURL(file);
+    audio.src = getRootDirectory(gTestPath) + file;
     await audio.play();
     let snapshot = Services.telemetry.getSnapshotForKeyedScalars(
       "main",
@@ -90,18 +89,3 @@ add_task(async function testAudioCodecs() {
     audio.src = "";
   }
 });
-
-/**
- * Return a web-based URL for a given file based on the testing directory.
- *
- * @param {string} fileName
- *        file that caller wants its web-based url
- */
-function GetTestWebBasedURL(fileName) {
-  return (
-    getRootDirectory(gTestPath).replace(
-      "chrome://mochitests/content",
-      "http://example.org"
-    ) + fileName
-  );
-}
