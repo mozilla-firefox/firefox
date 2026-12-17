@@ -180,13 +180,32 @@ add_task(async function test_talk_to_portal() {
   // dbusmock's logging output doesn't reveal the sender name,
   // so run dbus-monitor in parallel. The sender name is needed to build the
   // object path of the Request that is returned by the portal's Start method.
+  // dbus-monitor also tells when the portal methods are called, as
+  // connectNative() talks to the portal asynchronously after returning.
   let dbusMonitor = await lazy.Subprocess.call({
     command: await lazy.Subprocess.pathSearch("dbus-monitor"),
     arguments: [
       "--session",
-      `interface='${portalInterfaceName}', member='CreateSession'`,
+      `interface='${portalInterfaceName}'`,
+      `interface='${sessionInterfaceName}', member='Close'`,
     ],
   });
+  registerCleanupFunction(() => dbusMonitor.kill());
+  let dbusMonitorOutput = "";
+  async function waitForDbusMonitorOutput(regexp) {
+    let match;
+    while (!(match = dbusMonitorOutput.match(regexp))) {
+      let chunk = await dbusMonitor.stdout.readString();
+      if (!chunk) {
+        throw new Error(`dbus-monitor exited before printing ${regexp}`);
+      }
+      dbusMonitorOutput += chunk;
+    }
+    return match;
+  }
+  // dbus-monitor gets NameLost for its own name once BecomeMonitor succeeded;
+  // wait for it so that the portal calls aren't missed.
+  await waitForDbusMonitorOutput(/member=NameLost/);
 
   let extension = ExtensionTestUtils.loadExtension({
     background,
@@ -203,8 +222,9 @@ add_task(async function test_talk_to_portal() {
     await extension.awaitMessage("ready");
   });
 
-  let handleToken = "";
-  let senderName = "";
+  let [, senderName] = await waitForDbusMonitorOutput(
+    /^method call .* sender=(\S*) .*member=Start$/m
+  );
 
   // Verify that starting the extension talks to the mock native messaging
   // portal (i.e. CreateSession and Start are called with the expected
@@ -218,24 +238,7 @@ add_task(async function test_talk_to_portal() {
   result = await verifyDbusMockCall(portalObjectPath, "Start", result.offset);
   let match = result.params.match(/{'handle_token': <'(?<token>.*)'>}/);
   ok(match, "Start arguments contain a handle token");
-  handleToken = match.groups.token;
-
-  // Extract the sender name from the dbus-monitor process's output.
-  let dbusMonitorOutput = await dbusMonitor.stdout.readString();
-  let lines = dbusMonitorOutput.split("\n");
-  for (let i in lines) {
-    let line = lines[i];
-    if (!line) {
-      continue;
-    }
-    if (line.startsWith("method call")) {
-      let match = line.match(/sender=(\S*)/);
-      ok(match, "dbus-monitor output informs us of the sender");
-      senderName = match[1];
-    }
-  }
-  ok(senderName, "Got the sender name");
-  await dbusMonitor.kill();
+  let handleToken = match.groups.token;
 
   // Mock the Request object that is expected to be created in response to
   // calling the Start method on the native messaging portal, wait for it to be
@@ -264,12 +267,14 @@ add_task(async function test_talk_to_portal() {
 
   // Verify that the GetPipes method of the native messaging portal mock was
   // called as expected after the Start request completed.
+  await waitForDbusMonitorOutput(/^method call .*member=GetPipes$/m);
   await verifyDbusMockCall(portalObjectPath, "GetPipes", result.offset);
 
   await extension.unload();
 
   // Verify that the native messaging portal session is properly closed when
   // the extension is unloaded.
+  await waitForDbusMonitorOutput(/^method call .*member=Close$/m);
   await verifyDbusMockCall(SESSION_HANDLE, "Close", 0);
 });
 
