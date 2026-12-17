@@ -12,8 +12,8 @@ from mozfile import which
 from mozfile.mozfile import remove as mozfileremove
 from packaging.version import Version
 
-NODE_MIN_VERSION = Version("12.22.12")
-NPM_MIN_VERSION = Version("6.14.16")
+NODE_MIN_VERSION = Version("18.0.0")
+NPM_MIN_VERSION = Version("8.6.0")
 
 NODE_MACHING_VERSION_NOT_FOUND_MESSAGE = """
 Could not find Node.js executable later than %s.
