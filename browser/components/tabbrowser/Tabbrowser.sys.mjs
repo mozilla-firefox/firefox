@@ -1101,6 +1101,12 @@ export class Tabbrowser {
     );
   }
 
+  /**
+   * Shows the selected tab's container in the toolbar's container indicator,
+   * with its label, color and icon, and hides the indicator for a tab outside a
+   * container. While the container creation panel is open, the indicator stays
+   * shown, since the panel anchors to it.
+   */
   #updateUserContextUIIndicator() {
     function replaceContainerClass(classType, element, value) {
       let prefix = "identity-" + classType + "-";
@@ -1481,6 +1487,12 @@ export class Tabbrowser {
     return this.selectedBrowser.urlbarOverrideValue;
   }
 
+  /**
+   * Shares the find shortcut's key and modifiers with content processes as
+   * `Findbar:Shortcut`, once per parent process. `FindBarChild` matches key
+   * presses against it to tell when the find bar is opening in the parent, so
+   * it can pass on the key presses that follow instead of losing them.
+   */
   #setFindbarData() {
     // Ensure we know what the find bar key is in the content process:
     let { sharedData } = Services.ppmm;
@@ -1608,6 +1620,15 @@ export class Tabbrowser {
     this.tabContainer._updateCloseButtons();
   }
 
+  /**
+   * Reports a pin or unpin that has already happened: tells the tab's browsing
+   * context whether it is an app tab, records the metric and dispatches
+   * `TabPinned` or `TabUnpinned` on the tab.
+   *
+   * @param {MozTabbrowserTab} aTab
+   * @param {object} [options]
+   * @param {TabMetricsContext} [options.metricsContext]
+   */
   #notifyPinnedStatus(
     aTab,
     { metricsContext = this.TabMetrics.UNKNOWN_CONTEXT } = {}
@@ -1889,6 +1910,13 @@ export class Tabbrowser {
     return Tabbrowser.#notificationBoxes.get(browser) || null;
   }
 
+  /**
+   * Shows the browser's notification box in the shared tab notification deck,
+   * or no box if the browser has none. Does nothing before the deck exists, or
+   * when the box sits elsewhere, e.g. in a split view's panel.
+   *
+   * @param {MozBrowser} aBrowser
+   */
   #updateVisibleNotificationBox(aBrowser) {
     if (!this.#tabNotificationDeck) {
       // If the deck hasn't been created we don't need to create it here.
@@ -1946,6 +1974,25 @@ export class Tabbrowser {
     return tab;
   }
 
+  /**
+   * Calls `aMethod` on every progress listener that implements it, reporting a
+   * listener's error to the console without stopping the others. Listeners added
+   * with `addProgressListener` hear only about the selected browser. Listeners
+   * added with `addTabsProgressListener` hear about every browser, which is
+   * prepended to `aArguments` for them.
+   *
+   * @param {MozBrowser|null} aBrowser
+   *   Defaults to the selected browser.
+   * @param {string} aMethod
+   * @param {any[]} aArguments
+   * @param {boolean} [aCallGlobalListeners]
+   *   Whether to call the `addProgressListener` listeners.
+   * @param {boolean} [aCallTabsListeners]
+   *   Whether to call the `addTabsProgressListener` listeners.
+   * @returns {boolean}
+   *   False if any listener returned a falsy value, which lets a listener block
+   *   a refresh from `onRefreshAttempted`.
+   */
   _callProgressListeners(
     aBrowser,
     aMethod,
@@ -2070,7 +2117,11 @@ export class Tabbrowser {
     ]);
   }
 
-  // Used for refreshing the icons when the color scheme changes.
+  /**
+   * Has the content processes render the tabs' SVG icons again when the color
+   * scheme changes. Does nothing unless `browser.tabs.remoteSVGIconDecoding` is
+   * set.
+   */
   #maybeRefreshIcons() {
     if (!lazy.remoteSVGIconDecoding) {
       return;
@@ -2093,6 +2144,15 @@ export class Tabbrowser {
     }
   }
 
+  /**
+   * Returns a URL that has the browser's content process render the SVG icon
+   * at `aUrl`, at tab icon size for the current device pixel ratio and color
+   * scheme, so that the parent process never decodes the page's SVG.
+   *
+   * @param {MozBrowser} browser
+   * @param {string} aUrl
+   * @returns {string}
+   */
   #getMozRemoteImageURLForSvg(browser, aUrl) {
     let options = {
       // 16px is hardcoded for .tab-icon-image in tabs.css
@@ -2163,6 +2223,10 @@ export class Tabbrowser {
 
   /** @type {CachedTitleInfo|null} */
   #cachedTitleInfo = null;
+  /**
+   * Caches the localized strings that window titles are built from. The cache
+   * is filled on first use and again when the app locale changes.
+   */
   #populateTitleCache() {
     this.#cachedTitleInfo = /** @type {CachedTitleInfo} */ ({});
     for (let id of [
@@ -2227,6 +2291,20 @@ export class Tabbrowser {
     );
   }
 
+  /**
+   * Returns the part of the window title that comes from the page: the window's
+   * title preface and the tab's label when that is the page's title. A
+   * chromeless window or an extension's popup window, which has no address
+   * bar, first shows where the page is from, to prevent spoofing: its origin,
+   * the full URL of an about: page, or the extension's name for its own pages.
+   * Returns an empty string when `privacy.exposeContentTitleInWindow` is
+   * false, when `privacy.exposeContentTitleInWindow.pbm` is false in a private
+   * window, or in a private window that `WindowLock` has locked, e.g. when the
+   * screen locked, until the user authenticates with the operating system.
+   *
+   * @param {MozBrowser} browser
+   * @returns {string}
+   */
   #determineContentTitle(browser) {
     let title = "";
     if (
@@ -2902,6 +2980,15 @@ export class Tabbrowser {
     fm.setFocus(newBrowser, focusFlags);
   }
 
+  /**
+   * Dispatches `TabAttrModified` on the tab for the attributes that changed,
+   * unless the tab is closing. UI that mirrors tabs, e.g. the All Tabs menu,
+   * listens for it to follow the change.
+   *
+   * @param {MozTabbrowserTab} aTab
+   * @param {string[]} aChanged
+   *   The names of the attributes that changed.
+   */
   _tabAttrModified(aTab, aChanged) {
     if (aTab.closing) {
       return;
@@ -10492,6 +10579,17 @@ export class Tabbrowser {
     }
   }
 
+  /**
+   * Toggles caret browsing, i.e. the `accessibility.browsewithcaret` pref, for
+   * the F7 shortcut. Does nothing while
+   * `accessibility.browsewithcaret_shortcut.enabled` is false, which turns off
+   * only the shortcut, or while the confirmation prompt is already showing.
+   * Turning caret browsing on asks for confirmation unless
+   * `accessibility.warn_on_browsewithcaret` is false; turning it off never
+   * asks. The prompt's "Do not show me this dialog box again" checkbox sets
+   * that pref to false when the user accepts, and the shortcut pref to false
+   * when they decline.
+   */
   #toggleCaretBrowsing() {
     const kPrefShortcutEnabled =
       "accessibility.browsewithcaret_shortcut.enabled";
