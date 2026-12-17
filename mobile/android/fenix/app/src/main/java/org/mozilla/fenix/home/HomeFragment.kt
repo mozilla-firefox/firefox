@@ -145,6 +145,7 @@ import org.mozilla.fenix.home.sessioncontrol.DefaultSessionControlController
 import org.mozilla.fenix.home.sessioncontrol.SessionControlController
 import org.mozilla.fenix.home.sessioncontrol.SessionControlControllerCallback
 import org.mozilla.fenix.home.sessioncontrol.SessionControlInteractor
+import org.mozilla.fenix.home.sports.SportsWidgetBinding
 import org.mozilla.fenix.home.sports.SportsWidgetController
 import org.mozilla.fenix.home.sports.createSportsWidgetShareThumbnail
 import org.mozilla.fenix.home.store.HomeToolbarStoreBuilder
@@ -339,6 +340,8 @@ class HomeFragment : Fragment(), UserInteractionHandler, OnLongPressedListener {
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { isGranted ->
             lensFeature?.get()?.onCameraPermissionResult(isGranted)
         }
+
+    private val sportsWidgetBinding: ViewBoundFeatureWrapper<SportsWidgetBinding> = ViewBoundFeatureWrapper()
 
     private val destinationChangedListener = NavController.OnDestinationChangedListener { _, destination, _ ->
         if (destination.id != R.id.homeFragment) {
@@ -588,6 +591,7 @@ class HomeFragment : Fragment(), UserInteractionHandler, OnLongPressedListener {
         initSnackbarBinding(view = view)
         initIpProtectionBindings(view = view)
         initContinuousOnboardingFeature()
+        initSportsWidgetBinding(view = view)
 
         if (requireComponents.settings.shouldShowTabGroupsStrip) {
             tabGroupsStripStore.dispatch(TabGroupsStripAction.InitializeDataObservation)
@@ -1681,6 +1685,18 @@ class HomeFragment : Fragment(), UserInteractionHandler, OnLongPressedListener {
                     promptDetails = promptDetails,
                 )
             },
+        )
+    }
+
+    private fun initSportsWidgetBinding(view: View) {
+        sportsWidgetBinding.set(
+            feature =
+                SportsWidgetBinding(
+                    browserStore = requireComponents.core.store,
+                    appStore = requireComponents.appStore,
+                ),
+            owner = viewLifecycleOwner,
+            view = view,
         )
     }
 

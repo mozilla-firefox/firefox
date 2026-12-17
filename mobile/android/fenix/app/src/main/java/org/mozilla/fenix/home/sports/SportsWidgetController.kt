@@ -152,6 +152,12 @@ class SportsWidgetController(
         FootballWidget.shown.record(FootballWidget.ShownExtra(FootballClub.WREXHAM.value))
     }
 
+    /** Handles the user pressing the get started button on the sports widget. */
+    fun handleSportsWidgetGetStartedClicked() {
+        settings.hasDismissedSportsWidgetOnboarding = true
+        appStore.dispatch(AppAction.SportsWidgetAction.OnboardingDismissed)
+    }
+
     private fun recordMenuItemClicked(item: SportsWidgetMenuItem) {
         FootballWidget.menuItemClicked.record(
             FootballWidget.MenuItemClickedExtra(

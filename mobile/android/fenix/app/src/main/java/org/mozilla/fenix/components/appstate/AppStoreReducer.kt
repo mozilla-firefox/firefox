@@ -25,6 +25,7 @@ import org.mozilla.fenix.ext.filterOutTab
 import org.mozilla.fenix.home.recentsyncedtabs.RecentSyncedTabState
 import org.mozilla.fenix.home.recentvisits.RecentlyVisitedItem
 import org.mozilla.fenix.home.recentvisits.RecentlyVisitedItem.RecentHistoryGroup
+import org.mozilla.fenix.home.sports.WREXHAM_HOME_WALLPAPER_NAME
 import org.mozilla.fenix.messaging.state.MessagingReducer
 import org.mozilla.fenix.reviewprompt.ReviewPromptReducer
 import org.mozilla.fenix.search.VoiceSearchReducer
@@ -121,7 +122,13 @@ internal object AppStoreReducer {
             is AppAction.UndoPendingDeletionSet ->
                 state.copy(pendingDeletionHistoryItems = state.pendingDeletionHistoryItems - action.historyItems)
             is AppAction.WallpaperAction.UpdateCurrentWallpaper ->
-                state.copy(wallpaperState = state.wallpaperState.copy(currentWallpaper = action.wallpaper))
+                state.copy(
+                    wallpaperState = state.wallpaperState.copy(currentWallpaper = action.wallpaper),
+                    sportsWidgetState =
+                        state.sportsWidgetState.copy(
+                            isWrexhamWallpaperSet = action.wallpaper.name == WREXHAM_HOME_WALLPAPER_NAME
+                        ),
+                )
             is AppAction.WallpaperAction.UpdateAvailableWallpapers ->
                 state.copy(wallpaperState = state.wallpaperState.copy(availableWallpapers = action.wallpapers))
             is AppAction.WallpaperAction.UpdateWallpaperDownloadState -> {

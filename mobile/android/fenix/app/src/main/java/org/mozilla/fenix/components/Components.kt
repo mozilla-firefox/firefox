@@ -105,6 +105,7 @@ import org.mozilla.fenix.home.setup.store.DefaultSetupChecklistRepository
 import org.mozilla.fenix.home.setup.store.SetupChecklistPreferencesMiddleware
 import org.mozilla.fenix.home.setup.store.SetupChecklistTelemetryMiddleware
 import org.mozilla.fenix.home.sports.SportsWidgetRefreshMiddleware
+import org.mozilla.fenix.home.sports.WREXHAM_HOME_WALLPAPER_NAME
 import org.mozilla.fenix.ipprotection.store.DefaultIPProtectionPromptRepository
 import org.mozilla.fenix.listentopage.ListenToPageAIControlFeature
 import org.mozilla.fenix.messaging.state.MessagingMiddleware
@@ -423,7 +424,12 @@ class Components(
         )
     }
 
-    private fun setupSportsWidgetState() = SportsWidgetState(isVisible = settings.showHomepageWrexhamWidget)
+    private fun setupSportsWidgetState() =
+        SportsWidgetState(
+            isVisible = settings.showHomepageWrexhamWidget,
+            hasDismissedOnboarding = settings.hasDismissedSportsWidgetOnboarding,
+            isWrexhamWallpaperSet = settings.currentWallpaperName == WREXHAM_HOME_WALLPAPER_NAME,
+        )
 
     private fun setupChecklistState() =
         if (settings.showSetupChecklist) {

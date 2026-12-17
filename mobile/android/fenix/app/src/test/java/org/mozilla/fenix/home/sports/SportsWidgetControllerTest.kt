@@ -297,6 +297,14 @@ class SportsWidgetControllerTest {
     }
 
     @Test
+    fun `WHEN handleSportsWidgetGetStartedClicked is called THEN dismiss the onboarding`() {
+        controller.handleSportsWidgetGetStartedClicked()
+
+        verify { settings.hasDismissedSportsWidgetOnboarding = true }
+        verify { appStore.dispatch(AppAction.SportsWidgetAction.OnboardingDismissed) }
+    }
+
+    @Test
     fun `WHEN handleSportsWidgetFullCalendarClicked is called THEN record a full calendar clicked event`() {
         assertNull(FootballWidget.fullCalendarClicked.testGetValue())
 

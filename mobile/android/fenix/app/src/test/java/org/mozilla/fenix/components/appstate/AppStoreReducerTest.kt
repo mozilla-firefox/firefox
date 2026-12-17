@@ -22,11 +22,15 @@ import org.mozilla.fenix.components.appstate.AppAction.BlockedTrackersAction.Upd
 import org.mozilla.fenix.components.appstate.AppAction.RemoveAllNonFatalCrashes
 import org.mozilla.fenix.components.appstate.AppAction.RemoveNonFatalCrash
 import org.mozilla.fenix.components.appstate.AppAction.UpdateInactiveExpanded
+import org.mozilla.fenix.components.appstate.AppAction.WallpaperAction.UpdateCurrentWallpaper
 import org.mozilla.fenix.components.appstate.blockedtrackers.BlockedTrackersState
 import org.mozilla.fenix.components.appstate.search.SearchState
 import org.mozilla.fenix.components.appstate.search.SelectedSearchEngine
 import org.mozilla.fenix.components.appstate.snackbar.SnackbarState
+import org.mozilla.fenix.components.appstate.sports.SportsWidgetState
 import org.mozilla.fenix.components.metrics.MetricsUtils
+import org.mozilla.fenix.home.sports.WREXHAM_HOME_WALLPAPER_NAME
+import org.mozilla.fenix.wallpapers.Wallpaper
 
 class AppStoreReducerTest {
     @Test
@@ -401,5 +405,45 @@ class AppStoreReducerTest {
             SnackbarState.CannotOpenFileError(downloadState),
             finalState.snackbarState,
         )
+    }
+
+    @Test
+    fun `GIVEN a non Wrexham wallpaper is set WHEN the Wrexham wallpaper is set as the current wallpaper THEN update the wallpaper and mark the Wrexham wallpaper as set`() {
+        val wrexhamWallpaper = Wallpaper.Solid.copy(name = WREXHAM_HOME_WALLPAPER_NAME)
+
+        val finalState =
+            AppStoreReducer.reduce(
+                AppState(),
+                UpdateCurrentWallpaper(wrexhamWallpaper),
+            )
+
+        assertEquals(wrexhamWallpaper, finalState.wallpaperState.currentWallpaper)
+        assertTrue(finalState.sportsWidgetState.isWrexhamWallpaperSet)
+    }
+
+    @Test
+    fun `GIVEN a non Wrexham wallpaper is set WHEN a non-Wrexham wallpaper is set as the current wallpaper THEN update the wallpaper and do not mark the Wrexham wallpaper as set`() {
+        val finalState =
+            AppStoreReducer.reduce(
+                AppState(),
+                UpdateCurrentWallpaper(Wallpaper.Gradient),
+            )
+
+        assertEquals(Wallpaper.Gradient, finalState.wallpaperState.currentWallpaper)
+        assertFalse(finalState.sportsWidgetState.isWrexhamWallpaperSet)
+    }
+
+    @Test
+    fun `GIVEN the Wrexham wallpaper is set WHEN a different wallpaper is set THEN update the wallpaper and do not mark the Wrexham wallpaper as set`() {
+        val initialState = AppState(sportsWidgetState = SportsWidgetState(isWrexhamWallpaperSet = true))
+
+        val finalState =
+            AppStoreReducer.reduce(
+                initialState,
+                UpdateCurrentWallpaper(Wallpaper.Solid),
+            )
+
+        assertEquals(Wallpaper.Solid, finalState.wallpaperState.currentWallpaper)
+        assertFalse(finalState.sportsWidgetState.isWrexhamWallpaperSet)
     }
 }

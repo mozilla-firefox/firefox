@@ -56,6 +56,96 @@ class SportsWidgetReducerTest {
     }
 
     @Test
+    fun `GIVEN onboarding has not been dismissed yet and user is in onboarding region WHEN OnboardingDismissed is dispatched THEN don't show onboarding`() {
+        val initialState =
+            AppState(sportsWidgetState = SportsWidgetState(hasDismissedOnboarding = false, isInOnboardingRegion = true))
+
+        val updatedState = SportsWidgetReducer.reduce(initialState, SportsWidgetAction.OnboardingDismissed)
+
+        assertTrue(updatedState.sportsWidgetState.hasDismissedOnboarding)
+        assertFalse(updatedState.sportsWidgetState.shouldShowOnboarding)
+    }
+
+    @Test
+    fun `GIVEN onboarding has been dismissed and user is in onboarding region WHEN OnboardingDismissed is dispatched THEN don't show onboarding`() {
+        val initialState =
+            AppState(sportsWidgetState = SportsWidgetState(hasDismissedOnboarding = true, isInOnboardingRegion = true))
+
+        assertTrue(initialState.sportsWidgetState.hasDismissedOnboarding)
+        assertFalse(initialState.sportsWidgetState.shouldShowOnboarding)
+
+        val updatedState = SportsWidgetReducer.reduce(initialState, SportsWidgetAction.OnboardingDismissed)
+
+        assertTrue(updatedState.sportsWidgetState.hasDismissedOnboarding)
+        assertFalse(updatedState.sportsWidgetState.shouldShowOnboarding)
+    }
+
+    @Test
+    fun `GIVEN onboarding has been dismissed and user is not in onboarding region WHEN user enters onboarding region THEN don't show onboarding`() {
+        val initialState =
+            AppState(sportsWidgetState = SportsWidgetState(hasDismissedOnboarding = true, isInOnboardingRegion = false))
+
+        val updatedState = SportsWidgetReducer.reduce(initialState, SportsWidgetAction.RegionChanged(true))
+
+        assertTrue(updatedState.sportsWidgetState.isInOnboardingRegion)
+        assertFalse(updatedState.sportsWidgetState.shouldShowOnboarding)
+    }
+
+    @Test
+    fun `GIVEN onboarding has not been dismissed and user is not in onboarding region WHEN user enters onboarding region THEN show onboarding`() {
+        val initialState =
+            AppState(
+                sportsWidgetState = SportsWidgetState(hasDismissedOnboarding = false, isInOnboardingRegion = false)
+            )
+
+        val updatedState = SportsWidgetReducer.reduce(initialState, SportsWidgetAction.RegionChanged(true))
+
+        assertTrue(updatedState.sportsWidgetState.isInOnboardingRegion)
+        assertTrue(updatedState.sportsWidgetState.shouldShowOnboarding)
+    }
+
+    @Test
+    fun `GIVEN onboarding has not been dismissed and user is in onboarding region WHEN user leaves onboarding region THEN don't show onboarding`() {
+        val initialState =
+            AppState(sportsWidgetState = SportsWidgetState(hasDismissedOnboarding = false, isInOnboardingRegion = true))
+
+        val updatedState = SportsWidgetReducer.reduce(initialState, SportsWidgetAction.RegionChanged(false))
+
+        assertFalse(updatedState.sportsWidgetState.isInOnboardingRegion)
+        assertFalse(updatedState.sportsWidgetState.shouldShowOnboarding)
+    }
+
+    @Test
+    fun `WHEN onboarding has not been dismissed, user is not in onboarding region, and has Wrexham wallpaper set THEN show onboarding`() {
+        val state =
+            AppState(
+                sportsWidgetState =
+                    SportsWidgetState(
+                        hasDismissedOnboarding = false,
+                        isInOnboardingRegion = false,
+                        isWrexhamWallpaperSet = true,
+                    )
+            )
+
+        assertTrue(state.sportsWidgetState.shouldShowOnboarding)
+    }
+
+    @Test
+    fun `WHEN onboarding has been dismissed, user is not in onboarding region, and has Wrexham wallpaper set THEN don't show onboarding`() {
+        val state =
+            AppState(
+                sportsWidgetState =
+                    SportsWidgetState(
+                        hasDismissedOnboarding = true,
+                        isInOnboardingRegion = false,
+                        isWrexhamWallpaperSet = true,
+                    )
+            )
+
+        assertFalse(state.sportsWidgetState.shouldShowOnboarding)
+    }
+
+    @Test
     fun `GIVEN isDebugToolVisible is false WHEN DebugToolVisibilityChanged is dispatched with true THEN isDebugToolVisible is true`() {
         val updatedState = SportsWidgetReducer.reduce(AppState(), SportsWidgetAction.DebugToolVisibilityChanged(true))
 

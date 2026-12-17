@@ -3610,6 +3610,13 @@ class Settings(
             default = { FxNimbus.features.accountSyncDecouple.value().enabled },
         )
 
+    /** Whether or not the sports widget onboarding has been dismissed. */
+    var hasDismissedSportsWidgetOnboarding by
+        booleanPreference(
+            key = appContext.getPreferenceKey(R.string.pref_key_has_dismissed_wrexham_onboarding),
+            default = false,
+        )
+
     /**
      * Whether per-device sync semantics are enabled. Once enabled, by Nimbus or the secret setting, they stay enabled,
      * as going back could change the sync choices of other devices on the account, so setting `false` is ignored.
