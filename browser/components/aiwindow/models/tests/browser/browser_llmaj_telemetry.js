@@ -10,6 +10,7 @@ const {
   TelemetryEngine,
   TelemetryPromptEngine,
   Trigger,
+  enqueueEventTelemetry,
   runLLMaJTelemetry,
   submitTelemetryResult,
 } = ChromeUtils.importESModule(
@@ -407,3 +408,64 @@ add_task(
     }
   }
 );
+
+add_task(async function test_enqueueEventTelemetry_queues_matching_prompts() {
+  const sb = sinon.createSandbox();
+  sb.stub(TelemetryEngine.prototype, "_fetchRecords").resolves([
+    {
+      telemetry_name: "wasSuccessful",
+      version: "1.0",
+      model: "judge",
+      triggers: ["featureUsed"],
+      output_schema: { wasSuccessful: ["yes", "no"] },
+      prompt: "{chatConversation} {fields}",
+    },
+    {
+      telemetry_name: "conversationCategory",
+      version: "1.0",
+      model: "judge",
+      triggers: ["uniform_sample"],
+      output_schema: { category: ["Travel"] },
+      prompt: "{chatConversation} {fields}",
+    },
+  ]);
+  const enqueueStub = sb
+    .stub(TelemetryQueue.prototype, "enqueue")
+    .returns({ unqueued: [], sent: Promise.resolve([]) });
+  // Chat is the only adaptor so far, so the input is a conversation.
+  const data = {
+    id: "c1",
+    currentTurnIndex: () => 3,
+    systemPromptVersion: "v1",
+    getMessagesInChatCompletionsFormat: () => [],
+  };
+  const options = {
+    type: "chat",
+    event: "featureUsed",
+    model: "model",
+    samplingProbabilities: { wasSuccessful: 0.5 },
+    triggers: ["featureUsed"],
+  };
+
+  try {
+    await enqueueEventTelemetry(data, options);
+
+    const [jobs] = enqueueStub.firstCall.args;
+    Assert.equal(jobs.length, 1, "Only the prompt listing the event is queued");
+    const { gleanMetadata } = jobs[0];
+    Assert.equal(gleanMetadata.telemetry_name, "wasSuccessful");
+    Assert.equal(gleanMetadata.record_type, "featureUsed");
+    Assert.equal(gleanMetadata.model, "model");
+    Assert.equal(gleanMetadata.trigger_sampling_probability, 0.5);
+    Assert.deepEqual(gleanMetadata.triggers, ["featureUsed"]);
+
+    await SpecialPowers.pushPrefEnv({
+      set: [["browser.smartwindow.customEndpoint", "https://example.com/v1"]],
+    });
+    await enqueueEventTelemetry(data, options);
+    Assert.equal(enqueueStub.callCount, 1, "A custom endpoint queues nothing");
+    await SpecialPowers.popPrefEnv();
+  } finally {
+    sb.restore();
+  }
+});

@@ -18,6 +18,8 @@ const lazy = XPCOMUtils.declareLazy({
     "moz-src:///browser/components/aiwindow/ui/modules/ChatStore.sys.mjs",
   openAIEngine:
     "moz-src:///browser/components/aiwindow/models/openAIEngine.sys.mjs",
+  TelemetryQueue:
+    "moz-src:///browser/components/aiwindow/models/TelemetryQueue.sys.mjs",
   console: () =>
     console.createInstance({
       logModule: "LLMTelemetry",
@@ -527,4 +529,49 @@ export async function runLLMaJTelemetry(conversation) {
     0,
     triggers.map(t => t.name)
   ).catch(e => console.error("Failed to update telemetry record:", e));
+}
+
+/**
+ * Queues the judge prompts that Remote Settings lists for an event. Jobs are
+ * kept in memory only, and nothing is queued on a custom endpoint. Failures
+ * are logged, not thrown.
+ *
+ * TODO: Bug 2089772 - a more general runTelemetry() will replace this. For
+ * now this helper runs the LLMaJ jobs of features other than chat.
+ *
+ * @param {object} data - Input for the adaptor of `type`
+ * @param {object} options
+ * @param {string} options.type - Adaptor to use, a key of TELEMETRY_ADAPTORS
+ * @param {string} options.event - What happened. Selects the prompt records
+ *   that list it in `triggers` and is recorded as record_type, so it must be
+ *   unique across types.
+ * @param {string} [options.model] - Model that produced the judged output
+ * @param {object} [options.samplingProbabilities] - Sampling probability by
+ *   telemetry name
+ * @param {string[]} [options.triggers] - Trigger names to record
+ */
+export async function enqueueEventTelemetry(
+  data,
+  { type, event, model, samplingProbabilities = {}, triggers = [] }
+) {
+  if (lazy.openAIEngine.hasCustomEndpoint()) {
+    return;
+  }
+  try {
+    const engine = new TelemetryEngine();
+    const selected = await engine.selectPrompts([
+      new Trigger(event, () => true),
+    ]);
+    const jobs = await engine.buildTelemetryJobs(data, {
+      type,
+      event,
+      model,
+      telemetryNames: selected.map(({ record }) => record.telemetry_name),
+      samplingProbabilities,
+      triggers,
+    });
+    lazy.TelemetryQueue.get().enqueue(jobs);
+  } catch (error) {
+    lazy.console.error(`Telemetry: failed to queue jobs for ${event}:`, error);
+  }
 }
