@@ -113,6 +113,8 @@ run-if = [
 
 ["test_XHR_parameters.html"]
 
+["test_XHR_preload_finished.html"]
+
 ["test_XHR_system.html"]
 skip-if = [
   "http2",

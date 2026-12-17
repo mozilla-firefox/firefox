@@ -2813,6 +2813,13 @@ nsresult XMLHttpRequestMainThread::InitiateFetch(
         // is safe to live with it.
         mChannel = preload->Channel();
         MOZ_ASSERT(mChannel);
+        // Follow redirects of an in-flight preload so mChannel stays current. A
+        // finished channel won't redirect and would never release callbacks.
+        if (!preload->HasStopped()) {
+          mChannel->GetNotificationCallbacks(
+              getter_AddRefs(mNotificationCallbacks));
+          mChannel->SetNotificationCallbacks(this);
+        }
         EnsureChannelContentType();
         return NS_OK;
       }

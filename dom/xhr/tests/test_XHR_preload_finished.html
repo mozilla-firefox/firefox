@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>XHR consuming a finished link rel=preload does not hook the channel callbacks</title>
+  <script src="/tests/SimpleTest/SimpleTest.js"></script>
+  <link rel="stylesheet" href="/tests/SimpleTest/test.css">
+</head>
+<body>
+<script>
+"use strict";
+
+function addPreload(url) {
+  const link = document.createElement("link");
+  link.rel = "preload";
+  link.as = "fetch";
+  link.href = url;
+  link.crossOrigin = "anonymous";
+  const loaded = new Promise((resolve, reject) => {
+    link.addEventListener("load", resolve, { once: true });
+    link.addEventListener("error", reject, { once: true });
+  });
+  document.head.appendChild(link);
+  return loaded;
+}
+
+add_task(async function test_aborted_xhr_from_finished_preload() {
+  const url = `file_XHR_pass2.txt?${Math.random()}`;
+  await addPreload(url);
+
+  const xhr = new XMLHttpRequest();
+  xhr.open("GET", url);
+  xhr.send();
+
+  const channel = SpecialPowers.wrap(xhr).channel;
+  ok(channel, "XHR got the channel of the preload");
+  is(
+    channel.URI.spec,
+    new URL(url, location.href).href,
+    "The channel is the preload's channel"
+  );
+
+  xhr.abort();
+  await new Promise(resolve => SimpleTest.executeSoon(resolve));
+
+  is(
+    channel.notificationCallbacks,
+    null,
+    "The finished preload channel must not keep a reference to the XHR"
+  );
+});
+</script>
+</body>
+</html>
