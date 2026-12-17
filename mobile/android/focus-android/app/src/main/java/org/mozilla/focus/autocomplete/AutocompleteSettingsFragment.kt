@@ -4,77 +4,83 @@
 
 package org.mozilla.focus.autocomplete
 
-import android.content.SharedPreferences
 import android.os.Bundle
-import androidx.preference.Preference
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import mozilla.components.browser.state.state.SessionState
 import org.mozilla.focus.GleanMetrics.Autocomplete
 import org.mozilla.focus.R
 import org.mozilla.focus.ext.requireComponents
-import org.mozilla.focus.ext.requirePreference
-import org.mozilla.focus.ext.showToolbar
-import org.mozilla.focus.settings.BaseSettingsFragment
+import org.mozilla.focus.settings.BaseComposeFragment
 import org.mozilla.focus.state.AppAction
 import org.mozilla.focus.state.Screen
+import org.mozilla.focus.utils.SupportUtils
 
 /** Settings UI for configuring autocomplete. */
-class AutocompleteSettingsFragment : BaseSettingsFragment(), SharedPreferences.OnSharedPreferenceChangeListener {
+class AutocompleteSettingsFragment : BaseComposeFragment() {
+    override val titleRes: Int = R.string.preference_subitem_autocomplete
 
-    private lateinit var topSitesAutocomplete: AutocompleteDefaultDomainsPreference
-    private lateinit var favoriteSitesAutocomplete: AutocompleteCustomDomainsPreference
+    private var uiState by mutableStateOf<AutocompleteSettingsUiState?>(null)
 
-    override fun onCreatePreferences(p0: Bundle?, p1: String?) {
-        addPreferencesFromResource(R.xml.autocomplete)
-        val appName = requireContext().getString(R.string.app_name)
-
-        topSitesAutocomplete =
-            requirePreference<AutocompleteDefaultDomainsPreference>(R.string.pref_key_autocomplete_preinstalled).apply {
-                summary = context.getString(R.string.preference_autocomplete_topsite_summary2, appName)
-            }
-        favoriteSitesAutocomplete =
-            requirePreference<AutocompleteCustomDomainsPreference>(R.string.pref_key_autocomplete_custom).apply {
-                summary = context.getString(R.string.preference_autocomplete_user_list_summary2, appName)
-            }
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        uiState = readUiState()
     }
 
     override fun onResume() {
         super.onResume()
-
-        showToolbar(getString(R.string.preference_subitem_autocomplete))
-
-        preferenceManager.sharedPreferences?.registerOnSharedPreferenceChangeListener(this)
+        uiState = readUiState()
     }
 
-    override fun onPause() {
-        super.onPause()
-
-        preferenceManager.sharedPreferences?.unregisterOnSharedPreferenceChangeListener(this)
+    @Composable
+    override fun Content() {
+        val state = uiState ?: return
+        AutocompleteSettingsScreen(
+            state = state,
+            onTopSitesChange = ::onTopSitesChange,
+            onCustomSitesChange = ::onCustomSitesChange,
+            onManageSitesClick = {
+                requireComponents.appStore.dispatch(
+                    AppAction.OpenSettings(page = Screen.Settings.Page.SearchAutocompleteList)
+                )
+            },
+            onLearnMoreClick = ::openLearnMore,
+        )
     }
 
-    override fun onPreferenceTreeClick(preference: Preference): Boolean {
-        if (preference.key == getString(R.string.pref_key_screen_custom_domains)) {
-            requireComponents.appStore.dispatch(
-                AppAction.OpenSettings(page = Screen.Settings.Page.SearchAutocompleteList)
+    private fun readUiState(): AutocompleteSettingsUiState {
+        val settings = requireComponents.settings
+        return AutocompleteSettingsUiState(
+            topSitesEnabled = settings.shouldAutocompleteFromShippedDomainList(),
+            customSitesEnabled = settings.shouldAutocompleteFromCustomDomainList(),
+        )
+    }
+
+    private fun onTopSitesChange(enabled: Boolean) {
+        requireComponents.settings.setAutocompleteFromShippedDomainList(enabled)
+        uiState = uiState?.copy(topSitesEnabled = enabled)
+        Autocomplete.topSitesSettingChanged.record(Autocomplete.TopSitesSettingChangedExtra(enabled))
+    }
+
+    private fun onCustomSitesChange(enabled: Boolean) {
+        requireComponents.settings.setAutocompleteFromCustomDomainList(enabled)
+        uiState = uiState?.copy(customSitesEnabled = enabled)
+        Autocomplete.favoriteSitesSettingChanged.record(Autocomplete.FavoriteSitesSettingChangedExtra(enabled))
+    }
+
+    private fun openLearnMore() {
+        val tabId =
+            requireComponents.tabsUseCases.addTab(
+                SupportUtils.getSumoURLForTopic(
+                    SupportUtils.getAppVersion(requireContext()),
+                    SupportUtils.SumoTopic.AUTOCOMPLETE,
+                ),
+                source = SessionState.Source.Internal.Menu,
+                selectTab = true,
+                private = true,
             )
-        }
-
-        return super.onPreferenceTreeClick(preference)
-    }
-
-    override fun onSharedPreferenceChanged(sharedPreferences: SharedPreferences?, key: String?) {
-        if (key == null || sharedPreferences == null) {
-            return
-        }
-
-        when (key) {
-            topSitesAutocomplete.key ->
-                Autocomplete.topSitesSettingChanged.record(
-                    Autocomplete.TopSitesSettingChangedExtra(sharedPreferences.all[key] as Boolean)
-                )
-
-            favoriteSitesAutocomplete.key ->
-                Autocomplete.favoriteSitesSettingChanged.record(
-                    Autocomplete.FavoriteSitesSettingChangedExtra(sharedPreferences.all[key] as Boolean)
-                )
-        }
+        requireComponents.appStore.dispatch(AppAction.OpenTab(tabId))
     }
 }

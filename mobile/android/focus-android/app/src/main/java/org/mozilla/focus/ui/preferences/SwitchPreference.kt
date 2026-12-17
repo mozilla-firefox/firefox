@@ -29,7 +29,7 @@ import org.mozilla.focus.R
 import org.mozilla.focus.ui.theme.FocusTheme
 import org.mozilla.focus.ui.theme.focusDimensions
 
-private val WidgetFrameMinWidth = 58.dp
+internal val WidgetFrameMinWidth = 58.dp
 private const val CHECKED_TRACK_ALPHA = 0.4f
 private const val UNCHECKED_TRACK_ALPHA = 0.3f
 
@@ -90,7 +90,7 @@ fun SwitchPreference(
 }
 
 @Composable
-private fun switchPreferenceColors(): SwitchColors {
+internal fun switchPreferenceColors(): SwitchColors {
     val checkedColor = colorResource(R.color.accentBright)
     val uncheckedColor = colorResource(R.color.secondaryText)
     val checkedTrackColor = checkedColor.copy(alpha = CHECKED_TRACK_ALPHA)

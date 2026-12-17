@@ -18,6 +18,7 @@ import androidx.test.uiautomator.UiSelector
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.mozilla.focus.R
+import org.mozilla.focus.autocomplete.AutocompleteSettingsTestTags
 import org.mozilla.focus.helpers.TestHelper.getStringResource
 import org.mozilla.focus.helpers.TestHelper.getTargetContext
 import org.mozilla.focus.helpers.TestHelper.mDevice
@@ -66,8 +67,7 @@ class SearchSettingsRobot {
     }
 
     fun openManageSitesSubMenu() {
-        manageSitesSubMenu.check(matches(isDisplayed()))
-        manageSitesSubMenu.perform(click())
+        manageSitesSubMenu().click()
     }
 
     fun openAddCustomUrlDialog() {
@@ -98,11 +98,11 @@ class SearchSettingsRobot {
     }
 
     fun toggleCustomAutocomplete() {
-        onView(withText(R.string.preference_switch_autocomplete_user_list)).perform(click())
+        customAutocompleteSwitch().click()
     }
 
     fun toggleTopSitesAutocomplete() {
-        onView(withText(R.string.preference_switch_autocomplete_topsites)).perform(click())
+        topSitesAutocompleteSwitch().click()
     }
 
     class Transition
@@ -141,7 +141,34 @@ private val urlAutocompleteSubMenu =
 private val urlAutocompleteDefaultOption =
     mDevice.findObject(UiSelector().textContains(getStringResource(R.string.preference_state_on)))
 
-private val manageSitesSubMenu = onView(withText(R.string.preference_autocomplete_subitem_manage_sites))
+private fun topSitesAutocompleteSwitch() =
+    composeRow(
+        AutocompleteSettingsTestTags.TOP_SITES,
+        getStringResource(R.string.preference_switch_autocomplete_topsites),
+    )
+
+private fun customAutocompleteSwitch() =
+    composeRow(
+        AutocompleteSettingsTestTags.CUSTOM_SITES,
+        getStringResource(R.string.preference_switch_autocomplete_user_list),
+    )
+
+private fun manageSitesSubMenu() =
+    composeRow(
+        AutocompleteSettingsTestTags.MANAGE_SITES,
+        getStringResource(R.string.preference_autocomplete_subitem_manage_sites),
+    )
+
+/** Finds a Compose settings row by its test tag and checks that it shows [text]. */
+private fun composeRow(testTag: String, text: String): UiObject {
+    val row = mDevice.findObject(UiSelector().resourceId(testTag))
+    assertTrue("Row '$testTag' not found", row.waitForExists(waitingTime))
+    assertTrue(
+        "Row '$testTag' does not show '$text'",
+        row.getChild(UiSelector().textContains(text)).waitForExists(waitingTime),
+    )
+    return row
+}
 
 private val addCustomUrlButton = onView(withText(R.string.preference_autocomplete_action_add))
 
