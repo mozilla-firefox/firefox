@@ -1214,11 +1214,14 @@ mozilla::ipc::IPCResult BrowserChild::RecvChildToParentMatrix(
     mContentTransformPromise = nullptr;
   }
 
-  // Trigger an intersection observation update since ancestor viewports
+  // Trigger an intersection observation update and determine the proximity to
+  // the viewport of content-visibility: auto elements, since ancestor viewports
   // changed.
   if (RefPtr<Document> toplevelDoc = GetTopLevelDocument()) {
     if (nsPresContext* pc = toplevelDoc->GetPresContext()) {
-      pc->RefreshDriver()->EnsureIntersectionObservationsUpdateHappens();
+      pc->RefreshDriver()->ScheduleRenderingPhases(
+          {RenderingPhase::Layout,
+           RenderingPhase::UpdateIntersectionObservations});
     }
   }
 
