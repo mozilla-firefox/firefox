@@ -1,0 +1,15 @@
+{
+  "label": "hmlab.tech",
+  "bugs": {
+    "2056900": {
+      "issue": "unsupported-warning",
+      "matches": ["*://hmlab.tech/hub/*"]
+    }
+  },
+  "interventions": [
+    {
+      "platforms": ["desktop"],
+      "hide_alerts": ["only supports chrome and edge"]
+    }
+  ]
+}
