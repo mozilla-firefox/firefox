@@ -1408,19 +1408,48 @@
   clone: true
 
 - name: BigIntBitXor
-  gen_boilerplate: false
+  # Don't mark this as a guard because it can only fail on OOM.
+  base_class: MBigIntBinaryArithInstruction
+  operands:
+    left: BigInt
+    right: BigInt
+  commutative: true
+  can_recover: true
+  clone: true
 
 - name: BigIntLsh
-  gen_boilerplate: false
+  # See BigIntAdd for why we don't mark this as a guard.
+  base_class: MBigIntBinaryArithInstruction
+  operands:
+    left: BigInt
+    right: BigInt
+  can_recover: true
+  clone: true
 
 - name: BigIntRsh
-  gen_boilerplate: false
+  # See BigIntAdd for why we don't mark this as a guard.
+  base_class: MBigIntBinaryArithInstruction
+  operands:
+    left: BigInt
+    right: BigInt
+  can_recover: true
+  clone: true
 
 - name: BigIntIncrement
-  gen_boilerplate: false
+  # See BigIntAdd for why we don't mark this as a guard.
+  base_class: MBigIntUnaryArithInstruction
+  operands:
+    input: BigInt
+  can_recover: true
+  clone: true
 
 - name: BigIntDecrement
-  gen_boilerplate: false
+  # See BigIntAdd for why we don't mark this as a guard.
+  base_class: MBigIntUnaryArithInstruction
+  operands:
+    input: BigInt
+  can_recover: true
+  clone: true
 
 - name: BigIntNegate
   gen_boilerplate: false

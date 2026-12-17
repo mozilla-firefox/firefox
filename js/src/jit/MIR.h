@@ -1437,6 +1437,23 @@ class MBigIntBinaryArithInstruction : public MBinaryInstruction,
   AliasSet getAliasSet() const override { return AliasSet::None(); }
 };
 
+class MBigIntUnaryArithInstruction : public MUnaryInstruction,
+                                     public BigIntArithPolicy::Data {
+ protected:
+  MBigIntUnaryArithInstruction(Opcode op, MDefinition* input)
+      : MUnaryInstruction(op, input) {
+    setResultType(MIRType::BigInt);
+    setMovable();
+  }
+
+ public:
+  bool congruentTo(const MDefinition* ins) const override {
+    return congruentIfOperandsEqual(ins);
+  }
+
+  AliasSet getAliasSet() const override { return AliasSet::None(); }
+};
+
 #include "jit/MIROpClassesGenerated.h"
 
 // Truncation barrier. This is intended for protecting its input against
@@ -5399,110 +5416,6 @@ class MBigIntPow : public MBigIntBinaryArithInstruction {
   bool canRecoverOnBailout() const override { return !canBeNegativeExponent(); }
 
   ALLOW_CLONE(MBigIntPow)
-};
-
-class MBigIntBitXor : public MBigIntBinaryArithInstruction {
-  MBigIntBitXor(MDefinition* left, MDefinition* right)
-      : MBigIntBinaryArithInstruction(classOpcode, left, right) {
-    setCommutative();
-
-    // We don't need to guard this instruction because it can only fail on OOM.
-  }
-
- public:
-  INSTRUCTION_HEADER(BigIntBitXor)
-  TRIVIAL_NEW_WRAPPERS
-
-  [[nodiscard]] bool writeRecoverData(
-      CompactBufferWriter& writer) const override;
-  bool canRecoverOnBailout() const override { return true; }
-
-  ALLOW_CLONE(MBigIntBitXor)
-};
-
-class MBigIntLsh : public MBigIntBinaryArithInstruction {
-  MBigIntLsh(MDefinition* left, MDefinition* right)
-      : MBigIntBinaryArithInstruction(classOpcode, left, right) {
-    // See MBigIntAdd for why we don't guard this instruction.
-  }
-
- public:
-  INSTRUCTION_HEADER(BigIntLsh)
-  TRIVIAL_NEW_WRAPPERS
-
-  [[nodiscard]] bool writeRecoverData(
-      CompactBufferWriter& writer) const override;
-  bool canRecoverOnBailout() const override { return true; }
-
-  ALLOW_CLONE(MBigIntLsh)
-};
-
-class MBigIntRsh : public MBigIntBinaryArithInstruction {
-  MBigIntRsh(MDefinition* left, MDefinition* right)
-      : MBigIntBinaryArithInstruction(classOpcode, left, right) {
-    // See MBigIntAdd for why we don't guard this instruction.
-  }
-
- public:
-  INSTRUCTION_HEADER(BigIntRsh)
-  TRIVIAL_NEW_WRAPPERS
-
-  [[nodiscard]] bool writeRecoverData(
-      CompactBufferWriter& writer) const override;
-  bool canRecoverOnBailout() const override { return true; }
-
-  ALLOW_CLONE(MBigIntRsh)
-};
-
-class MBigIntUnaryArithInstruction : public MUnaryInstruction,
-                                     public BigIntArithPolicy::Data {
- protected:
-  MBigIntUnaryArithInstruction(Opcode op, MDefinition* input)
-      : MUnaryInstruction(op, input) {
-    setResultType(MIRType::BigInt);
-    setMovable();
-  }
-
- public:
-  bool congruentTo(const MDefinition* ins) const override {
-    return congruentIfOperandsEqual(ins);
-  }
-
-  AliasSet getAliasSet() const override { return AliasSet::None(); }
-};
-
-class MBigIntIncrement : public MBigIntUnaryArithInstruction {
-  explicit MBigIntIncrement(MDefinition* input)
-      : MBigIntUnaryArithInstruction(classOpcode, input) {
-    // See MBigIntAdd for why we don't guard this instruction.
-  }
-
- public:
-  INSTRUCTION_HEADER(BigIntIncrement)
-  TRIVIAL_NEW_WRAPPERS
-
-  [[nodiscard]] bool writeRecoverData(
-      CompactBufferWriter& writer) const override;
-  bool canRecoverOnBailout() const override { return true; }
-
-  ALLOW_CLONE(MBigIntIncrement)
-};
-
-class MBigIntDecrement : public MBigIntUnaryArithInstruction {
-  explicit MBigIntDecrement(MDefinition* input)
-      : MBigIntUnaryArithInstruction(classOpcode, input) {
-    // See MBigIntAdd for why we don't guard this instruction.
-  }
-
- public:
-  INSTRUCTION_HEADER(BigIntDecrement)
-  TRIVIAL_NEW_WRAPPERS
-
-  [[nodiscard]] bool writeRecoverData(
-      CompactBufferWriter& writer) const override;
-  bool canRecoverOnBailout() const override { return true; }
-
-  ALLOW_CLONE(MBigIntDecrement)
 };
 
 class MBigIntNegate : public MBigIntUnaryArithInstruction {
