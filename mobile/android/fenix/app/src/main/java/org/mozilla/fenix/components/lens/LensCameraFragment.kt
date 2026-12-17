@@ -385,9 +385,9 @@ class LensCameraFragment(private val now: () -> Long = DefaultDateTimeProvider()
 
     @VisibleForTesting
     internal fun createCameraPreviewSession() {
-        val texture = textureView?.surfaceTexture
+        val texture = textureView?.surfaceTexture ?: return
         val size = previewSize ?: return
-        texture?.setDefaultBufferSize(size.width, size.height)
+        texture.setDefaultBufferSize(size.width, size.height)
 
         val previewSurface = Surface(texture).also { surface = it }
         val imageSurface = imageReader?.surface ?: return

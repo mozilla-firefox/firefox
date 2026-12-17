@@ -540,11 +540,11 @@ class QrFragment : Fragment() {
 
     /** Creates a new [CameraCaptureSession] for camera preview. */
     internal fun createCameraPreviewSession() {
-        val texture = textureView.surfaceTexture
+        val texture = textureView.surfaceTexture ?: return
 
         val size = previewSize as Size
         // We configure the size of default buffer to be the size of camera preview we want.
-        texture?.setDefaultBufferSize(size.width, size.height)
+        texture.setDefaultBufferSize(size.width, size.height)
 
         val previewSurface = Surface(texture).also { surface = it }
 
