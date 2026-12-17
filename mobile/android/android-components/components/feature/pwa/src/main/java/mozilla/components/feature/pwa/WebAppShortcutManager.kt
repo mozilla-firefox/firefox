@@ -40,9 +40,12 @@ import mozilla.components.concept.fetch.Client
 import mozilla.components.feature.pwa.WebAppLauncherActivity.Companion.ACTION_PWA_LAUNCHER
 import mozilla.components.feature.pwa.ext.hasLargeIcons
 import mozilla.components.feature.pwa.ext.installableManifest
+import mozilla.components.support.base.log.logger.Logger
 import mozilla.components.support.images.decoder.AndroidImageDecoder
 
 private val pwaIconMemoryCache = IconMemoryCache()
+
+private val logger = Logger("WebAppShortcutManager")
 
 const val SHORTCUT_CATEGORY = mozilla.components.feature.customtabs.SHORTCUT_CATEGORY
 
@@ -104,7 +107,11 @@ class WebAppShortcutManager(
                     )
                 val intentSender = pendingIntent.intentSender
 
-                ShortcutManagerCompat.requestPinShortcut(context, shortcut, intentSender)
+                try {
+                    ShortcutManagerCompat.requestPinShortcut(context, shortcut, intentSender)
+                } catch (e: IllegalStateException) {
+                    logger.warn("Pin shortcut request rejected by system", e)
+                }
             }
         }
     }
