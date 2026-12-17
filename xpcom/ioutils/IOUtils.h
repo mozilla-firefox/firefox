@@ -813,7 +813,7 @@ class IOUtils::MozLZ4 {
  *  - the self-describing blob returned by the Keystore's encrypt
  *    ([cipher_suite_id][nonce][ciphertext+tag])
  *
- * A DEK is created on first use, under the active profile KEK.
+ * A LocalKey KEK and a fixed DEK are created on first use.
  */
 class IOUtils::Encryption {
  public:

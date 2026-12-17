@@ -40,7 +40,6 @@
 #include "mozilla/dom/WorkerCommon.h"
 #include "mozilla/dom/WorkerRef.h"
 #include "mozilla/ipc/LaunchError.h"
-#include "mozilla/security/lockstore/ProfileKek.h"
 #include "nsCOMPtr.h"
 #include "nsError.h"
 #include "nsFileStreams.h"
@@ -2811,21 +2810,36 @@ Result<IOUtils::JsBuffer, IOUtils::IOError> IOUtils::MozLZ4::Decompress(
 
 namespace {
 
+constexpr nsLiteralCString kEncryptionKekType = "local"_ns;
+constexpr nsLiteralCString kEncryptionKekIdentifier = "sessionstore"_ns;
+
 StaticMutex sEncryptionSetupMutex;
+StaticAutoPtr<nsCString> sEncryptionKekRef;
 StaticAutoPtr<nsTHashSet<nsCString>> sEncryptionDekNames;
 
-// Creates the cache of DEK names known to exist. Called by Encrypt only;
-// Decrypt never creates keys.
-void EnsureEncryptionSetup() {
+// Idempotent get-or-create of the LocalKey KEK (cached after first call).
+// Called by Encrypt only; Decrypt uses a KEK that already wraps the DEK.
+Result<nsCString, nsresult> EnsureEncryptionKek(LockstoreService* aLockstore) {
   StaticMutexAutoLock lock(sEncryptionSetupMutex);
 
-  if (!sEncryptionDekNames) {
+  if (!sEncryptionKekRef) {
+    auto result = aLockstore->DoCreateKek(kEncryptionKekType,
+                                          kEncryptionKekIdentifier, ""_ns,
+                                          /* cacheTimeoutMs */ 0);
+    if (result.isErr()) {
+      return Err(result.unwrapErr());
+    }
+    sEncryptionKekRef = new nsCString(result.unwrap());
     sEncryptionDekNames = new nsTHashSet<nsCString>();
 
     NS_DispatchToMainThread(
-        NS_NewRunnableFunction("IOUtils::EncryptionCleanup",
-                               [] { ClearOnShutdown(&sEncryptionDekNames); }));
+        NS_NewRunnableFunction("IOUtils::EncryptionCleanup", [] {
+          ClearOnShutdown(&sEncryptionKekRef);
+          ClearOnShutdown(&sEncryptionDekNames);
+        }));
   }
+
+  return *sEncryptionKekRef;
 }
 
 // Ensures a DEK exists for |aDekName|, creating one if necessary.
@@ -2836,7 +2850,7 @@ Result<Ok, IOUtils::IOError> EnsureEncryptionDek(LockstoreService* aLockstore,
                                                  const nsACString& aDekName,
                                                  const nsACString& aKekRef) {
   StaticMutexAutoLock lock(sEncryptionSetupMutex);
-  MOZ_ASSERT(sEncryptionDekNames, "EnsureEncryptionSetup must be called first");
+  MOZ_ASSERT(sEncryptionDekNames, "EnsureEncryptionKek must be called first");
 
   if (!sEncryptionDekNames->Contains(aDekName)) {
     auto existingDeks = aLockstore->DoListDeks();
@@ -2892,12 +2906,9 @@ Result<nsTArray<uint8_t>, IOUtils::IOError> IOUtils::Encryption::Encrypt(
                        "could not encrypt: keystore unavailable"_ns));
   }
 
-  EnsureEncryptionSetup();
-
   nsCString kekRef;
   {
-    auto result =
-        mozilla::security::lockstore::GetActiveProfileKek(*aLockstore);
+    auto result = EnsureEncryptionKek(aLockstore);
     if (result.isErr()) {
       return Err(IOError(result.unwrapErr(),
                          "could not encrypt: KEK setup failed"_ns));
@@ -2914,12 +2925,6 @@ Result<nsTArray<uint8_t>, IOUtils::IOError> IOUtils::Encryption::Encrypt(
 
   auto encrypted = aLockstore->DoEncrypt(aKeyId, kekRef, aPlaintext);
   if (encrypted.isErr()) {
-    // The DEK may have been deleted since it was cached, so the next write
-    // looks for it again.
-    StaticMutexAutoLock lock(sEncryptionSetupMutex);
-    if (sEncryptionDekNames) {
-      sEncryptionDekNames->Remove(aKeyId);
-    }
     return Err(IOError(encrypted.unwrapErr(), "could not encrypt data"_ns));
   }
   nsTArray<uint8_t> blob = encrypted.unwrap();
