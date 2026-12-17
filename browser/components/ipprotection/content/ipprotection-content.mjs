@@ -665,6 +665,7 @@ export default class IPProtectionContentElement extends MozLitElement {
 
     return html`<moz-promo
       id="site-inclusion-prompt"
+      class="vpn-prompt"
       type="vibrant"
       data-l10n-id="site-rules-inclusion-prompt"
       data-l10n-args=${JSON.stringify({
@@ -679,6 +680,7 @@ export default class IPProtectionContentElement extends MozLitElement {
     if (this.state.autoStartPrompt === "success") {
       return html`<moz-promo
         id="auto-start-prompt"
+        class="vpn-prompt"
         type="vibrant"
         data-l10n-id="ip-protection-auto-on-promo-success"
         dismissable
@@ -689,6 +691,7 @@ export default class IPProtectionContentElement extends MozLitElement {
     if (this.state.autoStartPrompt === "promo") {
       return html`<moz-promo
         id="auto-start-prompt"
+        class="vpn-prompt"
         type="vibrant"
         data-l10n-id="ip-protection-auto-on-promo"
         dismissable
@@ -716,6 +719,7 @@ export default class IPProtectionContentElement extends MozLitElement {
 
     return html` <moz-button
       id="site-rules-control"
+      class="vpn-bottom-item"
       type="ghost"
       data-l10n-id="site-rules-manage-rules-link-text"
       iconsrc="chrome://browser/content/ipprotection/assets/vpn-website-rules-icon.svg"
@@ -766,6 +770,7 @@ export default class IPProtectionContentElement extends MozLitElement {
         data-l10n-id="ipprotection-settings-link"
         iconsrc="chrome://global/skin/icons/settings.svg"
         id="vpn-settings-button"
+        class="vpn-bottom-item"
         @click=${this.handleClickSettingsButton}
       >
         ></moz-button
