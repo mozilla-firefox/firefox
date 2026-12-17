@@ -63,6 +63,7 @@ EXPORTS += [
 
 EXPORTS.mozilla.gfx += [
     "D3D11Checks.h",
+    "DisplayPrimaries.h",
     "FontData.h",
     "FontPaletteCache.h",
     "PrintPromise.h",
@@ -186,6 +187,7 @@ SOURCES += [
 UNIFIED_SOURCES += [
     "CJKCompatSVS.cpp",
     "COLRFonts.cpp",
+    "DisplayPrimaries.cpp",
     "FontPaletteCache.cpp",
     "gfxBlur.cpp",
     "gfxContext.cpp",

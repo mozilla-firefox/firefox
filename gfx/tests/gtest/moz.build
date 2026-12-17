@@ -15,6 +15,7 @@ UNIFIED_SOURCES += [
     "TestConvolutionFilter.cpp",
     "TestCoord.cpp",
     "TestCopyPlane.cpp",
+    "TestDisplayPrimaries.cpp",
     "TestDrawEventRecording.cpp",
     "TestFilterNodeSoftware.cpp",
     "TestFontFallback.cpp",
