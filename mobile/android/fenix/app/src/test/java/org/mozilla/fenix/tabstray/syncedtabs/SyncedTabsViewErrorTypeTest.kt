@@ -5,6 +5,7 @@
 package org.mozilla.fenix.tabstray.syncedtabs
 
 import androidx.navigation.NavController
+import io.mockk.every
 import io.mockk.mockk
 import kotlin.test.assertNotNull
 import mozilla.components.feature.syncedtabs.view.SyncedTabsView
@@ -13,6 +14,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mozilla.fenix.R
+import org.mozilla.fenix.ext.components
 import org.mozilla.fenix.tabstray.ext.toSyncedTabsListItem
 import org.robolectric.RobolectricTestRunner
 
@@ -42,5 +44,23 @@ class SyncedTabsViewErrorTypeTest {
         assertEquals(testContext.getString(R.string.synced_tabs_sign_in_message), syncUnavailable.errorText)
         assertNotNull(syncUnavailable.errorButton)
         assertEquals(testContext.getString(R.string.synced_tabs_sign_in_button), syncUnavailable.errorButton.buttonText)
+    }
+
+    @Test
+    fun `GIVEN the per-device Sync copy is enabled WHEN tab syncing is off THEN the tab syncing off text is displayed`() {
+        every { testContext.components.settings.syncPerDeviceEnabled } returns true
+        val syncEngineUnavailable =
+            SyncedTabsView.ErrorType.SYNC_ENGINE_UNAVAILABLE.toSyncedTabsListItem(testContext, mockk(relaxed = true))
+
+        assertEquals(testContext.getString(R.string.synced_tabs_tab_syncing_off), syncEngineUnavailable.errorText)
+    }
+
+    @Test
+    fun `GIVEN the per-device Sync copy is disabled WHEN tab syncing is off THEN the enable tab syncing text is displayed`() {
+        every { testContext.components.settings.syncPerDeviceEnabled } returns false
+        val syncEngineUnavailable =
+            SyncedTabsView.ErrorType.SYNC_ENGINE_UNAVAILABLE.toSyncedTabsListItem(testContext, mockk(relaxed = true))
+
+        assertEquals(testContext.getString(R.string.synced_tabs_enable_tab_syncing), syncEngineUnavailable.errorText)
     }
 }

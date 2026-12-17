@@ -24,6 +24,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -71,6 +72,7 @@ internal fun LoginDetailsScreen(store: LoginsStore) {
     val deletionDialogState = state.loginDeletionDialogState
     if (deletionDialogState is LoginDeletionDialogState.Presenting) {
         LoginDeletionDialog(
+            isPerDeviceSyncCopyEnabled = state.isPerDeviceSyncCopyEnabled,
             onCancelTapped = { store.dispatch(LoginDeletionDialogAction.CancelTapped) },
             onDeleteTapped = { store.dispatch(LoginDeletionDialogAction.DeleteTapped) },
         )
@@ -336,6 +338,7 @@ private fun LoginDetailsPassword(
 
 @Composable
 private fun LoginDeletionDialog(
+    isPerDeviceSyncCopyEnabled: Boolean,
     onCancelTapped: () -> Unit,
     onDeleteTapped: () -> Unit,
 ) {
@@ -343,7 +346,12 @@ private fun LoginDeletionDialog(
         onDismissRequest = onCancelTapped,
         text = {
             Text(
-                text = stringResource(R.string.login_deletion_confirmation_2),
+                text =
+                    if (isPerDeviceSyncCopyEnabled) {
+                        stringResource(R.string.login_deletion_confirmation_3, stringResource(R.string.app_name))
+                    } else {
+                        stringResource(R.string.login_deletion_confirmation_2)
+                    },
                 style = FirefoxTheme.typography.body2,
             )
         },
@@ -397,13 +405,30 @@ private fun LoginDetailsScreenPreview(@PreviewParameter(PreviewThemeProvider::cl
     }
 }
 
-@Preview
+@Preview(showSystemUi = true)
 @Composable
 private fun LoginDeletionDialogPreview(@PreviewParameter(PreviewThemeProvider::class) theme: Theme) {
     FirefoxTheme(theme) {
-        LoginDeletionDialog(
-            onCancelTapped = {},
-            onDeleteTapped = {},
-        )
+        Surface {
+            LoginDeletionDialog(
+                isPerDeviceSyncCopyEnabled = false,
+                onCancelTapped = {},
+                onDeleteTapped = {},
+            )
+        }
+    }
+}
+
+@Preview(showSystemUi = true)
+@Composable
+private fun LoginDeletionDialogPerDeviceSyncCopyPreview(@PreviewParameter(PreviewThemeProvider::class) theme: Theme) {
+    FirefoxTheme(theme) {
+        Surface {
+            LoginDeletionDialog(
+                isPerDeviceSyncCopyEnabled = true,
+                onCancelTapped = {},
+                onDeleteTapped = {},
+            )
+        }
     }
 }

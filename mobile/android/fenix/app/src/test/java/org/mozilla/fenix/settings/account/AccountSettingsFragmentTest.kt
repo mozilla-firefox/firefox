@@ -26,6 +26,7 @@ import io.mockk.spyk
 import io.mockk.verify
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -319,4 +320,49 @@ class AccountSettingsFragmentTest {
             assertFalse(deviceSync.isEnabled)
             assertFalse((deviceSync as SwitchPreferenceCompat).isChecked)
         }
+
+    @Test
+    fun `GIVEN per-device Sync is enabled WHEN preferences are created THEN the sync category has the per-device title`() {
+        every { testContext.components.settings.syncPerDeviceEnabled } returns true
+
+        val fragment = createFragmentWithPreferences()
+        val category = fragment.syncCategory()
+
+        assertNotNull(category)
+        assertEquals(testContext.getString(R.string.preferences_category_sync_2), category.title)
+    }
+
+    @Test
+    fun `GIVEN per-device Sync is disabled WHEN preferences are created THEN the sync category has the old title`() {
+        every { testContext.components.settings.syncPerDeviceEnabled } returns false
+
+        val fragment = createFragmentWithPreferences()
+        val category = fragment.syncCategory()
+
+        assertNotNull(category)
+        assertEquals(testContext.getString(R.string.preferences_category_sync), category.title)
+    }
+
+    private fun createFragmentWithPreferences(): AccountSettingsFragment {
+        val components = testContext.components
+        every { components.settings.syncDecouplingEnabled } returns true
+        every { components.backgroundServices.accountManager.accountNeedsReauth() } returns false
+        val account = mockk<OAuthAccount>()
+        every { account.hasScope(SCOPE_SYNC) } returns true
+        every { components.backgroundServices.accountManager.authenticatedAccount() } returns account
+        every { components.backgroundServices.accountManager.syncConnectionState } returns
+            MutableStateFlow(SyncConnectionState.Connected)
+        every { components.backgroundServices.syncStore.state } returns SyncState()
+
+        val settingsFragment = AccountSettingsFragment()
+        val controller = Robolectric.buildActivity(FragmentActivity::class.java)
+        controller.get().setTheme(R.style.NormalTheme)
+        val activity = controller.create().get()
+        activity.supportFragmentManager.beginTransaction().add(settingsFragment, null).commitNow()
+
+        return settingsFragment
+    }
+
+    private fun AccountSettingsFragment.syncCategory() =
+        findPreference<PreferenceCategory>(testContext.getString(R.string.preferences_sync_category))
 }

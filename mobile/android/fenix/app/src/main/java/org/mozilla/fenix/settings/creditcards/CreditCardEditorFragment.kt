@@ -51,6 +51,7 @@ class CreditCardEditorFragment : SecureFragment(), SystemInsetsPaddedFragment {
                         ?: CreditCardEditorState.Default.copy(
                             inEditMode = args.creditCard != null,
                             showSecurityCodeField = requireComponents.settings.isCreditCardSecurityCodeEnabled,
+                            isPerDeviceSyncCopyEnabled = requireComponents.settings.syncPerDeviceEnabled,
                         ),
                 middleware =
                     listOf(

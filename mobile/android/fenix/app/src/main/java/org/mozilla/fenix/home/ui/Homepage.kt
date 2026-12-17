@@ -325,6 +325,7 @@ internal fun Homepage(
                                                         MaterialTheme.colorScheme.surfaceContainerHighest
                                                     },
                                                 buttonTextColor = WallpaperTheme.buttonTextColor,
+                                                isPerDeviceSyncCopyEnabled = isPerDeviceSyncCopyEnabled,
                                                 onRecentSyncedTabClick = interactor::onRecentSyncedTabClicked,
                                                 onSeeAllSyncedTabsButtonClick = interactor::onSyncedTabShowAllClicked,
                                                 onRemoveSyncedTab = interactor::onRemovedRecentSyncedTab,

@@ -66,6 +66,7 @@ private const val THUMBNAIL_SIZE = 108
  * @param backgroundColor The background [Color] of the item.
  * @param buttonBackgroundColor The background [Color] of the item's button.
  * @param buttonTextColor The [Color] of the button's text.
+ * @param isPerDeviceSyncCopyEnabled Whether the button uses the per-device Sync copy.
  * @param onRecentSyncedTabClick Invoked when the user clicks on the recent synced tab.
  * @param onSeeAllSyncedTabsButtonClick Invoked when user clicks on the "See all" button in the synced tab card.
  * @param onRemoveSyncedTab Invoked when user clicks on the "Remove" dropdown menu option.
@@ -77,6 +78,7 @@ fun RecentSyncedTab(
     backgroundColor: Color = WallpaperTheme.cardBackgroundColor,
     buttonBackgroundColor: Color = ButtonDefaults.buttonColors().containerColor,
     buttonTextColor: Color = ButtonDefaults.buttonColors().contentColor,
+    isPerDeviceSyncCopyEnabled: Boolean = false,
     onRecentSyncedTabClick: (RecentSyncedTab) -> Unit,
     onSeeAllSyncedTabsButtonClick: () -> Unit,
     onRemoveSyncedTab: (RecentSyncedTab) -> Unit,
@@ -182,7 +184,13 @@ fun RecentSyncedTab(
             FilledButton(
                 text =
                     if (tab != null) {
-                        stringResource(R.string.recent_tabs_see_all_synced_tabs_button_text)
+                        stringResource(
+                            if (isPerDeviceSyncCopyEnabled) {
+                                R.string.recent_tabs_view_open_tabs_from_other_devices
+                            } else {
+                                R.string.recent_tabs_see_all_synced_tabs_button_text
+                            }
+                        )
                     } else {
                         ""
                     },

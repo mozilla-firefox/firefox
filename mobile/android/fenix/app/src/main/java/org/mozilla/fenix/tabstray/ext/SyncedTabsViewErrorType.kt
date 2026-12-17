@@ -10,6 +10,7 @@ import mozilla.components.feature.syncedtabs.view.SyncedTabsView
 import org.mozilla.fenix.NavGraphDirections
 import org.mozilla.fenix.R
 import org.mozilla.fenix.components.accounts.FenixFxAEntryPoint
+import org.mozilla.fenix.ext.components
 import org.mozilla.fenix.tabstray.syncedtabs.SyncedTabsListItem
 
 /**
@@ -25,7 +26,16 @@ fun SyncedTabsView.ErrorType.toSyncedTabsListItem(context: Context, navControlle
             SyncedTabsListItem.Error(errorText = context.getString(R.string.synced_tabs_connect_another_device))
 
         SyncedTabsView.ErrorType.SYNC_ENGINE_UNAVAILABLE ->
-            SyncedTabsListItem.Error(errorText = context.getString(R.string.synced_tabs_enable_tab_syncing))
+            SyncedTabsListItem.Error(
+                errorText =
+                    context.getString(
+                        if (context.components.settings.syncPerDeviceEnabled) {
+                            R.string.synced_tabs_tab_syncing_off
+                        } else {
+                            R.string.synced_tabs_enable_tab_syncing
+                        }
+                    )
+            )
 
         SyncedTabsView.ErrorType.SYNC_NEEDS_REAUTHENTICATION ->
             SyncedTabsListItem.Error(errorText = context.getString(R.string.synced_tabs_reauth))

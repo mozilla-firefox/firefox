@@ -106,6 +106,9 @@ class AccountSettingsFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFr
     private val isSyncDecouplingEnabled: Boolean
         get() = requireComponents.settings.syncDecouplingEnabled
 
+    private val isPerDeviceSyncEnabled: Boolean
+        get() = requireComponents.settings.syncPerDeviceEnabled
+
     private val isAutofillSupported by lazy { requireComponents.settings.isAutofillSupported }
 
     // Navigate away from this fragment when we encounter auth problems or logout events.
@@ -297,7 +300,12 @@ class AccountSettingsFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFr
         val services = requireComponents.backgroundServices
         val needsReauth = services.accountManager.accountNeedsReauth()
         requirePreference<AccountErrorPreference>(R.string.pref_key_account_error_card_auth).isVisible = needsReauth
-        requirePreference<PreferenceCategory>(R.string.preferences_sync_category).isVisible = !needsReauth
+        requirePreference<PreferenceCategory>(R.string.preferences_sync_category).apply {
+            setTitle(
+                if (isPerDeviceSyncEnabled) R.string.preferences_category_sync_2 else R.string.preferences_category_sync
+            )
+            isVisible = !needsReauth
+        }
         updateDeviceSyncPreference(needsReauth)
         updateSyncErrorPreference(isVisible = services.syncStore.state.status == SyncStatus.Error)
     }
@@ -608,13 +616,13 @@ class AccountSettingsFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFr
                     syncEnginesStatus.getOrElse(it.engine) { false }
                 }
 
-        val summary =
-            if (isAnyEngineEnabled || syncEnginesStatus.isEmpty()) {
-                R.string.preferences_sync_category_summary
-            } else {
-                R.string.preferences_sync_category_no_engine_selected_summary
-            }
-        requirePreference<PreferenceCategory>(R.string.preferences_sync_category).setSummary(summary)
+        requirePreference<PreferenceCategory>(R.string.preferences_sync_category).summary =
+            syncedDataSectionSummary(
+                    isPerDeviceSyncEnabled = isPerDeviceSyncEnabled,
+                    hasEngineStatus = syncEnginesStatus.isNotEmpty(),
+                    isAnyEngineEnabled = isAnyEngineEnabled,
+                )
+                ?.let { getString(it) }
     }
 
     private fun Preference.tintIcon() {
@@ -895,3 +903,22 @@ class AccountSettingsFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFr
         private const val SHOW_TURN_OFF_SYNC_DIALOG = "showTurnOffSyncDialog"
     }
 }
+
+/**
+ * Returns the summary of the synced data section of account settings, or null when it has none.
+ *
+ * @param isPerDeviceSyncEnabled Whether per-device Sync is enabled.
+ * @param hasEngineStatus Whether a status has been stored for any sync engine.
+ * @param isAnyEngineEnabled Whether at least one of the sync engines is enabled.
+ */
+@StringRes
+internal fun syncedDataSectionSummary(
+    isPerDeviceSyncEnabled: Boolean,
+    hasEngineStatus: Boolean,
+    isAnyEngineEnabled: Boolean,
+): Int? =
+    when {
+        !isAnyEngineEnabled && hasEngineStatus -> R.string.preferences_sync_category_no_engine_selected_summary
+        isPerDeviceSyncEnabled -> null
+        else -> R.string.preferences_sync_category_summary
+    }

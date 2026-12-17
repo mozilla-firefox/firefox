@@ -21,6 +21,8 @@ import mozilla.components.lib.state.State
  * @property loginDeletionDialogState State representing the deletion state.
  * @property newLoginState State representing the new login to be added state.
  * @property updateLoginState State representing the new login to be edited state.
+ * @property isPerDeviceSyncCopyEnabled Whether the deletion dialog explains that deleting a password also removes it
+ *   from all synced devices.
  */
 internal data class LoginsState(
     val loginItems: List<LoginItem>,
@@ -35,6 +37,7 @@ internal data class LoginsState(
     val loginDeletionDialogState: LoginDeletionDialogState,
     val newLoginState: NewLoginState?,
     val updateLoginState: UpdateLoginState?,
+    val isPerDeviceSyncCopyEnabled: Boolean = false,
 ) : State {
     companion object {
         val default: LoginsState =

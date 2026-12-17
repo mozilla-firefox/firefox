@@ -5,14 +5,18 @@
 package org.mozilla.fenix.settings.creditcards.ui
 
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import mozilla.components.support.test.robolectric.testContext
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mozilla.fenix.R
 
 @RunWith(AndroidJUnit4::class)
 class CreditCardEditorScreenTest {
@@ -30,5 +34,36 @@ class CreditCardEditorScreenTest {
 
         assertEquals("1234", store.state.securityCode)
         assertEquals(4, field.fetchSemanticsNode().config[SemanticsProperties.EditableText].length)
+    }
+
+    @Test
+    fun `GIVEN the per-device Sync copy is enabled WHEN the delete dialog is shown THEN it says the card is deleted on all synced devices`() {
+        val store =
+            CreditCardEditorStore(
+                initialState = createState(showDeleteDialog = true, isPerDeviceSyncCopyEnabled = true)
+            )
+        composeTestRule.setContent { CreditCardEditorScreen(store) }
+
+        composeTestRule
+            .onNodeWithText(
+                testContext.getString(
+                    R.string.credit_cards_delete_dialog_confirmation_3,
+                    testContext.getString(R.string.app_name),
+                )
+            )
+            .assertIsDisplayed()
+    }
+
+    @Test
+    fun `GIVEN the per-device Sync copy is disabled WHEN the delete dialog is shown THEN the old message is displayed`() {
+        val store =
+            CreditCardEditorStore(
+                initialState = createState(showDeleteDialog = true, isPerDeviceSyncCopyEnabled = false)
+            )
+        composeTestRule.setContent { CreditCardEditorScreen(store) }
+
+        composeTestRule
+            .onNodeWithText(testContext.getString(R.string.credit_cards_delete_dialog_confirmation_2))
+            .assertIsDisplayed()
     }
 }
