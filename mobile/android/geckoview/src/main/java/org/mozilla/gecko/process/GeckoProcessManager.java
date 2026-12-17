@@ -776,9 +776,7 @@ public final class GeckoProcessManager {
                 .args(args)
                 .userSerialNumber(System.getenv("MOZ_ANDROID_USER_SERIAL_NUMBER"))
                 .extras(GeckoThread.getActiveExtras())
-                .flags(
-                    filterFlagsForChild(
-                        GeckoThread.getActiveFlags(), type != GeckoProcessType.PARENT))
+                .flags(filterFlagsForChild(GeckoThread.getActiveFlags(), type))
                 .fds(fds)
                 .build());
 
@@ -800,9 +798,17 @@ public final class GeckoProcessManager {
     return result;
   }
 
-  private static int filterFlagsForChild(final int flags, final boolean child) {
+  private static boolean shouldThrowJavaExceptionBeforeLoad(final GeckoProcessType type) {
+    return isContent(type)
+        && "1".equals(System.getenv("MOZ_TEST_CONTENT_JAVA_EXCEPTION_BEFORE_LOAD"));
+  }
+
+  private static int filterFlagsForChild(final int flags, final GeckoProcessType type) {
     return (flags & GeckoThread.FLAG_ENABLE_NATIVE_CRASHREPORTER)
-        | (child ? GeckoThread.FLAG_CHILD : 0);
+        | (type != GeckoProcessType.PARENT ? GeckoThread.FLAG_CHILD : 0)
+        | (shouldThrowJavaExceptionBeforeLoad(type)
+            ? GeckoThread.FLAG_THROW_JAVA_EXCEPTION_BEFORE_LOAD
+            : 0);
   }
 
   private static class StartInfo {
