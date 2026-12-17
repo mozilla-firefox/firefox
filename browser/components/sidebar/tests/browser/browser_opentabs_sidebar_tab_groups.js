@@ -5,10 +5,7 @@
 
 add_setup(async () => {
   await SpecialPowers.pushPrefEnv({
-    set: [
-      ["sidebar.openTabsPanel.enabled", true],
-      ["sidebar.openTabsPanel.sortOption", "tabStripOrder"],
-    ],
+    set: [["sidebar.openTabsPanel.sortOption", "tabStripOrder"]],
   });
 });
 

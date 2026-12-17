@@ -6,7 +6,6 @@
 add_setup(async () => {
   await SpecialPowers.pushPrefEnv({
     set: [
-      ["sidebar.openTabsPanel.enabled", true],
       ["sidebar.openTabsPanel.hoverPreview.enabled", true],
       ["sidebar.main.tools", "opentabs,history,bookmarks"],
       ["ui.tooltip.delay_ms", 0],
