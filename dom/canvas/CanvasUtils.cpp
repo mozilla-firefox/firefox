@@ -91,6 +91,18 @@ static uint32_t GetCanvasExtractDataPermissionForPrincipal(
   return permission;
 }
 
+// A document without a window, such as one from DOMImplementation or
+// DOMParser, is checked as part of the window that created it.
+static dom::Document* GetDocumentForExtractionChecks(dom::Document* aDocument) {
+  if (aDocument->GetInnerWindow()) {
+    return aDocument;
+  }
+  nsIGlobalObject* global = aDocument->GetScopeObject();
+  nsPIDOMWindowInner* window = global ? global->GetAsInnerWindow() : nullptr;
+  dom::Document* windowDocument = window ? window->GetExtantDoc() : nullptr;
+  return windowDocument ? windowDocument : aDocument;
+}
+
 uint32_t GetCanvasExtractDataPermission(dom::Document* aDocument) {
   MOZ_ASSERT(NS_IsMainThread());
   if (!aDocument) {
@@ -98,7 +110,7 @@ uint32_t GetCanvasExtractDataPermission(dom::Document* aDocument) {
   }
 
   PermissionDelegateHandler* handler =
-      aDocument->GetPermissionDelegateHandler();
+      GetDocumentForExtractionChecks(aDocument)->GetPermissionDelegateHandler();
   if (NS_WARN_IF(!handler)) {
     return nsIPermissionManager::UNKNOWN_ACTION;
   }
@@ -384,13 +396,15 @@ bool IsImageExtractionAllowed(dom::Document* aDocument, JSContext* aCx,
     return false;
   }
 
-  bool canvasImageExtractionPrompt = aDocument->ShouldResistFingerprinting(
+  RefPtr<dom::Document> document = GetDocumentForExtractionChecks(aDocument);
+
+  bool canvasImageExtractionPrompt = document->ShouldResistFingerprinting(
       RFPTarget::CanvasImageExtractionPrompt);
   bool canvasExtractionBeforeUserInputIsBlocked =
-      aDocument->ShouldResistFingerprinting(
+      document->ShouldResistFingerprinting(
           RFPTarget::CanvasExtractionBeforeUserInputIsBlocked);
   bool canvasExtractionFromThirdPartiesIsBlocked =
-      aDocument->ShouldResistFingerprinting(
+      document->ShouldResistFingerprinting(
           RFPTarget::CanvasExtractionFromThirdPartiesIsBlocked);
 
   // This part is duplicate but it helps us return faster
@@ -402,18 +416,18 @@ bool IsImageExtractionAllowed(dom::Document* aDocument, JSContext* aCx,
   }
 
   auto getIsThirdPartyWindow = [&]() {
-    return aDocument->GetWindowContext()
-               ? aDocument->GetWindowContext()->GetIsThirdPartyWindow()
+    return document->GetWindowContext()
+               ? document->GetWindowContext()->GetIsThirdPartyWindow()
                : false;
   };
 
   auto reportToConsole = [&](const nsAutoString& message) {
     nsContentUtils::ReportToConsoleNonLocalized(
-        message, nsIScriptError::warningFlag, "Security"_ns, aDocument);
+        message, nsIScriptError::warningFlag, "Security"_ns, document);
   };
 
   auto getPermission = [&]() {
-    return GetCanvasExtractDataPermission(aDocument);
+    return GetCanvasExtractDataPermission(document);
   };
 
   auto prompt = [&](bool hidePermissionDoorhanger) {
@@ -424,7 +438,7 @@ bool IsImageExtractionAllowed(dom::Document* aDocument, JSContext* aCx,
       return;
     }
 
-    SendCanvasPermissionPrompt(aDocument->GetInnerWindow(),
+    SendCanvasPermissionPrompt(document->GetInnerWindow(),
                                hidePermissionDoorhanger);
   };
 
@@ -441,7 +455,8 @@ ImageExtraction ImageExtractionResult(dom::HTMLCanvasElement* aCanvasElement,
     return ImageExtraction::Unrestricted;
   }
 
-  nsCOMPtr<dom::Document> ownerDoc = aCanvasElement->OwnerDoc();
+  nsCOMPtr<dom::Document> ownerDoc =
+      GetDocumentForExtractionChecks(aCanvasElement->OwnerDoc());
   if (!IsImageExtractionAllowed(ownerDoc, aCx, aPrincipal)) {
     return ImageExtraction::Placeholder;
   }
