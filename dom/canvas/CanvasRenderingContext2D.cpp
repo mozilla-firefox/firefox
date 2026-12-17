@@ -5764,7 +5764,7 @@ already_AddRefed<ImageData> CanvasRenderingContext2D::GetImageData(
   // then it's special internal use.
   nsIPrincipal* subjectPrincipal =
       aSubjectPrincipal ? *aSubjectPrincipal : nullptr;
-  if (IsWriteOnly() ||
+  if (IsWriteOnly(false /* aCheckCanvas */) ||
       (mCanvasElement && !mCanvasElement->CallerCanRead(subjectPrincipal)) ||
       (mOffscreenCanvas &&
        !mOffscreenCanvas->CallerCanRead(subjectPrincipal))) {

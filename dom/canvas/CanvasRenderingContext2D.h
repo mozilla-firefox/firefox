@@ -1105,7 +1105,14 @@ class CanvasRenderingContext2D : public nsICanvasRenderingContextInternal,
 
   void SetWriteOnly();
 
-  bool IsWriteOnly() const { return mWriteOnly; }
+  // Checks both the context and optionally checks the canvas it actually
+  // would read from.
+  bool IsWriteOnly(bool aCheckCanvas = true) const {
+    return mWriteOnly ||
+           (aCheckCanvas && mCanvasElement && mCanvasElement->IsWriteOnly()) ||
+           (aCheckCanvas && mOffscreenCanvas &&
+            mOffscreenCanvas->IsWriteOnly());
+  }
 
   bool mWriteOnly;
   bool mClipsNeedConverting = false;
