@@ -267,10 +267,20 @@ static Maybe<nscoord> ComputeTransferredSize(
 }
 
 struct MeasuringReflowResult {
-  // The border-box and content-box block-size of the child.
-  nscoord mBSize = 0;
+  // The border-box size of the child, in the child's writing mode.
+  LogicalSize mSize;
+  // The content-box block-size of the child.
   nscoord mContentBSize = 0;
+  // The child's baselines in its own writing mode, if they were requested.
+  // The inline-axis ones are only set for grid containers.
+  struct Baselines {
+    nsGridContainerFrame::PerBaseline<Maybe<nscoord>> mBlock;
+    nsGridContainerFrame::PerBaseline<Maybe<nscoord>> mInline;
+  };
+  Maybe<Baselines> mBaselines;
 };
+
+enum class MeasureBaselines : bool { No, Yes };
 
 // A cached result for a grid item's block-axis measuring reflow. This
 // cache prevents us from doing exponential reflows in cases of deeply
@@ -282,7 +292,8 @@ struct MeasuringReflowResult {
 //   - The size of the grid area in the item's inline axis
 //   - The item's block axis baseline padding
 // ...and we cache the following as the "value",
-//   - The item's border-box and content-box BSize
+//   - The item's border-box size, content-box BSize and, if requested,
+//     baselines
 class nsGridContainerFrame::CachedBAxisMeasurement final {
  public:
   NS_DECLARE_FRAME_PROPERTY_DELETABLE(Prop, CachedBAxisMeasurement)
@@ -5699,21 +5710,30 @@ static void MarkDirtyAfterIntrinsicSizingReflow(nsIFrame* aChild) {
 }
 
 // Reflow aChild in the given aAvailableSize.
+// If aMeasureBaselines is Yes, the result includes the child's baselines.
 static MeasuringReflowResult MeasuringReflow(
     nsIFrame* aChild, const ReflowInput* aReflowInput, gfxContext* aRC,
     const LogicalSize& aAvailableSize, const LogicalSize& aCBSize,
-    nscoord aIMinSizeClamp = NS_MAXSIZE, nscoord aBMinSizeClamp = NS_MAXSIZE) {
+    MeasureBaselines aMeasureBaselines, nscoord aIMinSizeClamp = NS_MAXSIZE,
+    nscoord aBMinSizeClamp = NS_MAXSIZE) {
   MOZ_ASSERT(aChild->IsGridItem(), "aChild should be a grid item!");
   auto wm = aChild->GetWritingMode();
+  // Keep measuring the baselines of items whose baselines were requested
+  // before, so that they stay in the cache.
+  bool measureBaselines = aMeasureBaselines == MeasureBaselines::Yes;
   // NOTE: Reflowing or FinishReflowChild might invalidate the cache.
   if (const auto* cachedMeasurement =
-          aChild->GetProperty(GridItemCachedBAxisMeasurement::Prop());
-      cachedMeasurement && cachedMeasurement->IsValidFor(aChild, aCBSize)) {
-    GRID_LOG(
-        "[perf] MeasuringReflow accepted cached value=%d, child=%p, "
-        "aCBSize.ISize=%d",
-        cachedMeasurement->Result().mBSize, aChild, aCBSize.ISize(wm));
-    return cachedMeasurement->Result();
+          aChild->GetProperty(GridItemCachedBAxisMeasurement::Prop())) {
+    const MeasuringReflowResult& cachedResult = cachedMeasurement->Result();
+    if (cachedMeasurement->IsValidFor(aChild, aCBSize) &&
+        (!measureBaselines || cachedResult.mBaselines)) {
+      GRID_LOG(
+          "[perf] MeasuringReflow accepted cached value=%d, child=%p, "
+          "aCBSize.ISize=%d",
+          cachedResult.mSize.BSize(wm), aChild, aCBSize.ISize(wm));
+      return cachedResult;
+    }
+    measureBaselines |= cachedResult.mBaselines.isSome();
   }
 
   auto* parent = static_cast<nsGridContainerFrame*>(aChild->GetParent());
@@ -5776,17 +5796,32 @@ static MeasuringReflowResult MeasuringReflow(
   parent->RemoveProperty(nsContainerFrame::DebugReflowingWithInfiniteISize());
 #endif
 
-  const MeasuringReflowResult result{
-      childSize.BSize(wm),
+  MeasuringReflowResult result{
+      childSize.Size(wm),
       childSize.BSize(wm) -
           childRI.ComputedLogicalBorderPadding(wm).BStartEnd(wm)};
+  if (measureBaselines) {
+    result.mBaselines.emplace();
+    auto& baselines = *result.mBaselines;
+    const nsGridContainerFrame* grid = do_QueryFrame(aChild);
+    for (const auto group :
+         {BaselineSharingGroup::First, BaselineSharingGroup::Last}) {
+      if (grid) {
+        baselines.mBlock[group] = Some(grid->GetBBaseline(group));
+        baselines.mInline[group] = Some(grid->GetIBaseline(group));
+      } else {
+        baselines.mBlock[group] = aChild->GetNaturalBaselineBOffset(
+            wm, group, BaselineExportContext::Other);
+      }
+    }
+  }
   if (GridItemCachedBAxisMeasurement* cachedMeasurement =
           aChild->GetProperty(GridItemCachedBAxisMeasurement::Prop())) {
     cachedMeasurement->Update(aChild, aCBSize, result);
     GRID_LOG(
         "[perf] MeasuringReflow rejected but updated cached value=%d, "
         "child=%p, aCBSize.ISize=%d",
-        result.mBSize, aChild, aCBSize.ISize(wm));
+        result.mSize.BSize(wm), aChild, aCBSize.ISize(wm));
   } else {
     cachedMeasurement =
         new GridItemCachedBAxisMeasurement(aChild, aCBSize, result);
@@ -5795,7 +5830,7 @@ static MeasuringReflowResult MeasuringReflow(
     GRID_LOG(
         "[perf] MeasuringReflow created new cached value=%d, child=%p, "
         "aCBSize.ISize=%d",
-        result.mBSize, aChild, aCBSize.ISize(wm));
+        result.mSize.BSize(wm), aChild, aCBSize.ISize(wm));
   }
 
   return result;
@@ -6017,10 +6052,10 @@ static nscoord ContentContribution(const GridItemInfo& aGridItem,
         iMinSizeClamp = aMinSizeClamp;
       }
       LogicalSize availableSize(childWM, availISize, availBSize);
-      const auto measurement =
-          ::MeasuringReflow(child, aGridRI.mReflowInput, rc, availableSize,
-                            cbSize, iMinSizeClamp, bMinSizeClamp);
-      size = measurement.mBSize;
+      const auto measurement = ::MeasuringReflow(
+          child, aGridRI.mReflowInput, rc, availableSize, cbSize,
+          MeasureBaselines::No, iMinSizeClamp, bMinSizeClamp);
+      size = measurement.mSize.BSize(childWM);
       contentBSize = measurement.mContentBSize;
       if (aGridRI.mIsGridIntrinsicSizing) {
         MarkDirtyAfterIntrinsicSizingReflow(child);
@@ -6643,25 +6678,30 @@ void nsGridContainerFrame::Tracks::InitializeItemBaselines(
       if (colSize != NS_UNCONSTRAINEDSIZE) {
         avail.Size(inlineAxisInChildWM, childWM) = colSize;
       }
-      ::MeasuringReflow(child, aGridRI.mReflowInput, rc, avail, cbSize);
+      const auto measurement =
+          ::MeasuringReflow(child, aGridRI.mReflowInput, rc, avail, cbSize,
+                            MeasureBaselines::Yes);
 
+      // Use the measurement rather than the frame's size and baselines, which
+      // are those of its last reflow if the measurement was cached.
       nsGridContainerFrame* grid = do_QueryFrame(child);
-      auto frameSize =
-          isInlineAxis ? child->ISize(containerWM) : child->BSize(containerWM);
+      auto frameSize = itemHasBaselineParallelToTrack
+                           ? measurement.mSize.BSize(childWM)
+                           : measurement.mSize.ISize(childWM);
       auto margin = child->GetLogicalUsedMargin(containerWM);
       auto alignSize =
           frameSize + (isInlineAxis ? margin.IStartEnd(containerWM)
                                     : margin.BStartEnd(containerWM));
 
       Maybe<nscoord> baseline;
+      const auto& baselines = *measurement.mBaselines;
       if (grid) {
-        baseline.emplace((isOrthogonal == isInlineAxis)
-                             ? grid->GetBBaseline(baselineAlignment)
-                             : grid->GetIBaseline(baselineAlignment));
+        baseline = itemHasBaselineParallelToTrack
+                       ? baselines.mBlock[baselineAlignment]
+                       : baselines.mInline[baselineAlignment];
       } else {
         if (itemHasBaselineParallelToTrack) {
-          baseline = child->GetNaturalBaselineBOffset(
-              childWM, baselineAlignment, BaselineExportContext::Other);
+          baseline = baselines.mBlock[baselineAlignment];
         }
 
         if (!baseline) {

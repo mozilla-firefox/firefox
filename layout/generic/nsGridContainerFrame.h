@@ -117,6 +117,13 @@ class nsGridContainerFrame final : public nsContainerFrame,
   void BuildDisplayList(nsDisplayListBuilder* aBuilder,
                         const nsDisplayListSet& aLists) override;
 
+  nscoord GetBBaseline(BaselineSharingGroup aBaselineGroup) const {
+    return mBaseline[mozilla::LogicalAxis::Block][aBaselineGroup];
+  }
+  nscoord GetIBaseline(BaselineSharingGroup aBaselineGroup) const {
+    return mBaseline[mozilla::LogicalAxis::Inline][aBaselineGroup];
+  }
+
   Maybe<nscoord> GetNaturalBaselineBOffset(
       mozilla::WritingMode aWM, BaselineSharingGroup aBaselineGroup,
       BaselineExportContext) const override {
@@ -438,13 +445,6 @@ class nsGridContainerFrame final : public nsContainerFrame,
    */
   nscoord ComputeIntrinsicISize(const mozilla::IntrinsicSizeInput& aInput,
                                 mozilla::IntrinsicISizeType aType);
-
-  nscoord GetBBaseline(BaselineSharingGroup aBaselineGroup) const {
-    return mBaseline[mozilla::LogicalAxis::Block][aBaselineGroup];
-  }
-  nscoord GetIBaseline(BaselineSharingGroup aBaselineGroup) const {
-    return mBaseline[mozilla::LogicalAxis::Inline][aBaselineGroup];
-  }
 
   /**
    * Calculate this grid container's baselines.
