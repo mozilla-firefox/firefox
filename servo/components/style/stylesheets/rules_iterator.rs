@@ -72,17 +72,15 @@ where
         }
     }
 
-    /// Returns the children of `rule`, and whether `rule` is effective.
+    /// Returns the children of `rule`, or `None` if the rule is ineffective.
     pub fn children(
         rule: &'a CssRule,
         device: &'a Device,
         quirks_mode: QuirksMode,
         custom_media_map: &CustomMediaMap,
         guard: &'a SharedRwLockReadGuard<'_>,
-        effective: &mut bool,
-    ) -> &'a [CssRule] {
-        *effective = true;
-        match *rule {
+    ) -> Option<&'a [CssRule]> {
+        Some(match *rule {
             CssRule::Namespace(_)
             | CssRule::FontFace(_)
             | CssRule::CounterStyle(_)
@@ -111,15 +109,13 @@ where
             CssRule::Import(ref import_rule) => {
                 let import_rule = import_rule.read_with(guard);
                 if !C::process_import(guard, device, quirks_mode, custom_media_map, import_rule) {
-                    *effective = false;
-                    return &[];
+                    return None;
                 }
                 import_rule.stylesheet.rules(guard)
             },
             CssRule::Document(ref doc_rule) => {
                 if !C::process_document(guard, device, quirks_mode, doc_rule) {
-                    *effective = false;
-                    return &[];
+                    return None;
                 }
                 doc_rule.rules.read_with(guard).0.as_slice()
             },
@@ -128,15 +124,13 @@ where
             },
             CssRule::Media(ref media_rule) => {
                 if !C::process_media(guard, device, quirks_mode, custom_media_map, media_rule) {
-                    *effective = false;
-                    return &[];
+                    return None;
                 }
                 media_rule.rules.read_with(guard).0.as_slice()
             },
             CssRule::Supports(ref supports_rule) => {
                 if !C::process_supports(guard, device, quirks_mode, supports_rule) {
-                    *effective = false;
-                    return &[];
+                    return None;
                 }
                 supports_rule.rules.read_with(guard).0.as_slice()
             },
@@ -144,7 +138,7 @@ where
             CssRule::Scope(ref rule) => rule.rules.read_with(guard).0.as_slice(),
             CssRule::StartingStyle(ref rule) => rule.rules.read_with(guard).0.as_slice(),
             CssRule::AppearanceBase(ref rule) => rule.rules.read_with(guard).0.as_slice(),
-        }
+        })
     }
 }
 
@@ -163,18 +157,15 @@ where
                 self.curr = self.ancestors.pop()?;
                 continue;
             };
-            let mut effective = true;
-            let children = Self::children(
+            let Some(children) = Self::children(
                 rule,
                 self.device,
                 self.quirks_mode,
                 &self.custom_media,
                 self.guard,
-                &mut effective,
-            );
-            if !effective {
+            ) else {
                 continue;
-            }
+            };
             if !children.is_empty() {
                 debug_assert_eq!(
                     rule.children(self.guard).len(),
@@ -357,34 +348,3 @@ impl NestedRuleIterationCondition for AllRules {
 ///
 /// NOTE: This iterator recurses into `@import` rules.
 pub type EffectiveRulesIterator<'a, 'b, CMM> = RulesIterator<'a, 'b, EffectiveRules, CMM>;
-
-impl<'a, 'b, CMM> EffectiveRulesIterator<'a, 'b, CMM>
-where
-    CMM: Deref<Target = CustomMediaMap>,
-{
-    /// Returns an iterator over the effective children of a rule, even if
-    /// `rule` itself is not effective.
-    pub fn effective_children(
-        device: &'a Device,
-        quirks_mode: QuirksMode,
-        custom_media_map: CMM,
-        guard: &'a SharedRwLockReadGuard<'b>,
-        rule: &'a CssRule,
-    ) -> Self {
-        let children = RulesIterator::<AllRules, CMM>::children(
-            rule,
-            device,
-            quirks_mode,
-            &custom_media_map,
-            guard,
-            &mut false,
-        );
-        EffectiveRulesIterator::new(
-            device,
-            quirks_mode,
-            custom_media_map,
-            guard,
-            children.iter(),
-        )
-    }
-}

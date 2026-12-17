@@ -4387,37 +4387,23 @@ impl CascadeData {
                 },
             }
 
+            let children = || {
+                EffectiveRulesIterator::<&CustomMediaMap>::children(
+                    rule,
+                    device,
+                    quirks_mode,
+                    &self.custom_media,
+                    guard,
+                )
+            };
             if handled {
-                // Assert that there are no children, and that the rule is
-                // effective.
-                if cfg!(debug_assertions) {
-                    let mut effective = false;
-                    let children = EffectiveRulesIterator::<&CustomMediaMap>::children(
-                        rule,
-                        device,
-                        quirks_mode,
-                        &self.custom_media,
-                        guard,
-                        &mut effective,
-                    );
-                    debug_assert!(children.is_empty());
-                    debug_assert!(effective);
-                }
+                debug_assert!(children().is_some_and(|rules| rules.is_empty()));
                 continue;
             }
 
-            let mut effective = false;
-            let children = EffectiveRulesIterator::<&CustomMediaMap>::children(
-                rule,
-                device,
-                quirks_mode,
-                &self.custom_media,
-                guard,
-                &mut effective,
-            );
-            if !effective {
+            let Some(children) = children() else {
                 continue;
-            }
+            };
 
             fn maybe_register_layer(data: &mut CascadeData, layer: &LayerName) -> LayerId {
                 // TODO: Measure what's more common / expensive, if

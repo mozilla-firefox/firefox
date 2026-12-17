@@ -492,19 +492,24 @@ impl StylesheetInvalidationSet {
             return;
         }
 
-        if !is_generic_change
-            && !EffectiveRules::is_effective(guard, device, quirks_mode, custom_media, &rule.into())
-        {
+        let children = if is_generic_change {
+            rule.children(guard)
+        } else {
+            EffectiveRulesIterator::<&CustomMediaMap>::children(
+                rule,
+                device,
+                quirks_mode,
+                custom_media,
+                guard,
+            )
+            .unwrap_or_default()
+        };
+        if children.is_empty() {
             return;
         }
 
-        let rules = EffectiveRulesIterator::effective_children(
-            device,
-            quirks_mode,
-            custom_media,
-            guard,
-            rule,
-        );
+        let rules =
+            EffectiveRulesIterator::new(device, quirks_mode, custom_media, guard, children.iter());
         for rule in rules {
             self.collect_invalidations_for_rule(
                 rule,
