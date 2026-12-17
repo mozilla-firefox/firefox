@@ -272,9 +272,6 @@ enum ArenaPurgeResult {
 
   // There's more chunks in this arena that could be purged.
   NotDone,
-
-  // The arena needs to be destroyed by the caller.
-  Dying,
 };
 
 // The result of calling moz_may_purge_now().

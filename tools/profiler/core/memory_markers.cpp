@@ -77,9 +77,6 @@ class GeckoProfilerMallocCallbacks : public MallocProfilerCallbacks {
       case NotDone:
         result = "Purge exited early (eg caller set a time budget)";
         break;
-      case Dying:
-        result = "Arena is being destroyed";
-        break;
     }
 
     PROFILER_MARKER(

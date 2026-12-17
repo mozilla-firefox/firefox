@@ -397,13 +397,12 @@ struct arena_t : public BaseAllocClass, public MallocRefCounted<arena_t> {
   // another thread is purging.
   bool mIsPurgePending MOZ_GUARDED_BY(mLock) = false;
 
+  // True if the arena is in the process of being destroyed.
+  bool mIsDying MOZ_GUARDED_BY(mLock) = false;
+
   // A mirror of ArenaCollection::mIsDeferredPurgeEnabled, here only to
   // optimize memory reads in ShouldStartPurge().
   bool mIsDeferredPurgeEnabled MOZ_GUARDED_BY(mLock) = false;
-
-  // True if the arena is in the process of being destroyed, and needs to be
-  // released after a concurrent purge completes.
-  bool mMustDeleteAfterPurge MOZ_GUARDED_BY(mLock) = false;
 
   // mLabel describes the label for the firefox profiler.  It's stored in a
   // fixed size area including a null terminating byte.  The actual maximum

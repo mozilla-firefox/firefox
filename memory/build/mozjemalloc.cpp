@@ -327,9 +327,7 @@ class ArenaCollection {
   // after the least reference is released.
   void DisposeArena(RefPtr<arena_t>& aArena) MOZ_EXCLUDES(mLock) {
     // This will not call MayPurge but only unlink the element in case.
-    // It returns true if we successfully removed the item from the list,
-    // meaning we have exclusive access to it and can delete it.
-    bool delete_now = RemoveFromOutstandingPurges(aArena);
+    RemoveFromOutstandingPurges(aArena);
 
     {
       MutexAutoLock lock(mLock);
@@ -341,23 +339,7 @@ class ArenaCollection {
     }
     {
       MutexAutoLock lock(aArena->mLock);
-      if (!aArena->mIsPurgePending) {
-        // If no purge was pending then we have exclusive access to the
-        // arena and must delete it.
-        delete_now = true;
-      } else if (!delete_now) {
-        // The remaining possibility, when we failed to remove the arena from
-        // the list (because a purging thread alredy did so) then that thread
-        // will be the last thread holding the arena and is now responsible for
-        // deleting it.
-        aArena->mMustDeleteAfterPurge = true;
-
-        // Not that it's not possible to have checked the list of pending purges
-        // BEFORE the arena was added to the list because that would mean that
-        // an operation on the arena (free or realloc) was running concurrently
-        // with deletion, which would be a memory error and the assertions in
-        // the destructor help check for that.
-      }
+      aArena->mIsDying = true;
     }
   }
 
@@ -1481,10 +1463,10 @@ ArenaPurgeResult arena_t::PurgeDirtyPages(arena_chunk_t* aChunk,
       MaybeMutexAutoLock lock(purge_info.mArena.mLock);
       MOZ_ASSERT(aChunk->mIsPurging);
 
-      if (purge_info.mArena.mMustDeleteAfterPurge) {
+      if (purge_info.mArena.mIsDying) {
         aChunk->mIsPurging = false;
         purge_info.mArena.mIsPurgePending = false;
-        return Dying;
+        return ReachedThresholdOrBusy;
       }
 
       const bool continue_purge_chunk = purge_info.FindDirtyPages(purged_once);
@@ -1531,16 +1513,13 @@ ArenaPurgeResult arena_t::PurgeDirtyPages(arena_chunk_t* aChunk,
       // A dying arena stops, but finishes purging in this chunk first, so that
       // an empty chunk becomes a spare chunk that the destructor releases.
       const bool continue_purge_arena =
-          !purge_info.mArena.mMustDeleteAfterPurge &&
+          !purge_info.mArena.mIsDying &&
           purge_info.mArena.mNumDirty > aTargetDirtyPages;
 
       if (!continue_purge_chunk || !continue_purge_arena || !keep_going) {
         // We're going to stop (or pause) purging here so update the chunk's
         // bookkeeping to reflect what we did (so far).
         purge_info.FinishPurgingInChunk(true, continue_purge_chunk);
-        if (purge_info.mArena.mMustDeleteAfterPurge) {
-          return Dying;
-        }
         if (!continue_purge_arena &&
             purge_info.mArena.mNumDirty <= purge_info.mArena.mMaxDirty) {
           // End the purge while we still hold the lock.
@@ -1585,9 +1564,9 @@ ArenaPurgeResult arena_t::PurgeLoop(PurgeCondition aCond, const char* aCaller,
     {
       MaybeMutexAutoLock lock(mLock);
 
-      if (mMustDeleteAfterPurge) {
+      if (mIsDying) {
         mIsPurgePending = false;
-        pr = Dying;
+        pr = ReachedThresholdOrBusy;
         break;
       }
 
@@ -2917,11 +2896,7 @@ inline void arena_t::MayDoOrQueuePurge(purge_action_t aAction,
       gArenas.AddToOutstandingPurges(this);
       break;
     case purge_action_t::PurgeNow: {
-      ArenaPurgeResult pr = PurgeLoop(PurgeIfThreshold, aCaller);
-      // Arenas cannot die here because the caller is still using the arena, if
-      // they did it'd be a use-after-free: the arena is destroyed but then used
-      // afterwards.
-      MOZ_RELEASE_ASSERT(pr != ArenaPurgeResult::Dying);
+      PurgeLoop(PurgeIfThreshold, aCaller);
       break;
     }
     case purge_action_t::None:
@@ -4468,12 +4443,7 @@ void ArenaCollection::MayPurgeAll(PurgeCondition aCond, const char* aCaller) {
     // So we do what we can even if called from another thread.
     if (!arena->IsMainThreadOnly() || IsOnMainThreadWeak()) {
       RemoveFromOutstandingPurges(arena);
-      ArenaPurgeResult pr = arena->PurgeLoop(aCond, aCaller);
-
-      // No arena can die here because we're holding the arena collection lock.
-      // Arenas are removed from the collection before setting their
-      // mMustDeleteAfterPurge flag.
-      MOZ_RELEASE_ASSERT(pr != ArenaPurgeResult::Dying);
+      arena->PurgeLoop(aCond, aCaller);
     }
   }
 }
