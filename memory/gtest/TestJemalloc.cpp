@@ -743,40 +743,109 @@ TEST(Jemalloc, LeadingGuard)
   RESTORE_GDB_SLEEP_LOCAL();
 }
 
+static void CheckStats(jemalloc_stats_lite_t& baseline,
+                       jemalloc_stats_lite_t& stats, size_t num_ops,
+                       ptrdiff_t bytes_diff) {
+  EXPECT_EQ(baseline.allocated_bytes + bytes_diff, stats.allocated_bytes);
+  EXPECT_EQ(baseline.num_operations + num_ops, stats.num_operations);
+}
+
 TEST(Jemalloc, DisposeArena)
 {
   jemalloc_stats_t stats;
   jemalloc_stats(&stats);
 
+  size_t data[] = {42, stats.page_size * 2, stats.chunksize * 2};
+
   // Avoid death tests adding some unnecessary (long) delays.
   SAVE_GDB_SLEEP_LOCAL();
 
+  for (size_t d : data) {
+    SCOPED_TRACE(testing::Message() << "size = " << d);
+
+    arena_id_t arena = moz_create_arena();
+    void* ptr = moz_arena_malloc(arena, d);
+
+    // Disposing of the arena when it's not empty is legal.
+    moz_dispose_arena(arena);
+
+    // Make sure stats runs safely.
+    jemalloc_stats(&stats);
+
+    // We can still see the arena ID and other relevant things in
+    // jemalloc_ptr_info.
+    jemalloc_ptr_info_t info;
+    jemalloc_ptr_info(ptr, &info);
+    ASSERT_TRUE(InfoEq(info, TagLiveAlloc, ptr, malloc_good_size(d), arena));
+
+    jemalloc_stats_lite_t stats_lite1;
+    jemalloc_stats_lite(&stats_lite1);
+
+    free(ptr);
+
+    // Verify that stats changes from destroyed arenas are still visible.
+    jemalloc_stats_lite_t stats_lite2;
+    jemalloc_stats_lite(&stats_lite2);
+    CheckStats(stats_lite1, stats_lite2, 1, -1 * malloc_good_size(d));
+
+    // The arena is still counted by stats.
+    jemalloc_stats_t stats2;
+    jemalloc_stats(&stats2);
+    EXPECT_EQ(stats.narenas, stats2.narenas + 1);
+
+#ifdef MOZ_DEBUG  // Only checked with MOZ_DEBUG
+    // Using the arena after it's been disposed of is MOZ_CRASH-worthy.
+    ASSERT_DEATH_WRAP(moz_arena_malloc(arena, 42), "");
+#endif
+  }
+
+  // Finally test that reallocing a pointer in a deleted arena keeps it in that
+  // arena.
+  size_t size = 42;
   arena_id_t arena = moz_create_arena();
-  void* ptr = moz_arena_malloc(arena, 42);
-  // Disposing of the arena when it's not empty is a MOZ_CRASH-worthy error.
-  ASSERT_DEATH_WRAP(moz_dispose_arena(arena), "");
-  moz_arena_free(arena, ptr);
+  void* ptr = moz_arena_malloc(arena, size);
+
+  // Disposing of the arena when it's not empty is legal.
   moz_dispose_arena(arena);
 
-  arena = moz_create_arena();
-  ptr = moz_arena_malloc(arena, stats.page_size * 2);
-  // Disposing of the arena when it's not empty is a MOZ_CRASH-worthy error.
-  ASSERT_DEATH_WRAP(moz_dispose_arena(arena), "");
-  moz_arena_free(arena, ptr);
-  moz_dispose_arena(arena);
+  // Make sure stats runs safely.
+  jemalloc_stats(&stats);
 
-  arena = moz_create_arena();
-  ptr = moz_arena_malloc(arena, stats.chunksize * 2);
+  // We can still see the arena ID and other relevant things in
+  // jemalloc_ptr_info.
+  jemalloc_ptr_info_t info;
+  jemalloc_ptr_info(ptr, &info);
+  ASSERT_TRUE(InfoEq(info, TagLiveAlloc, ptr, malloc_good_size(size), arena));
 
-  // Huge allocations hold a refptr to the arena, keeping it alive.  So
-  // disposing the arena then reallocing and freeing the last huge allocation
-  // will not crash.
-  moz_dispose_arena(arena);
-  ptr = realloc(ptr, stats.chunksize * 3);
+#ifdef MOZ_DEBUG  // Only checked with MOZ_DEBUG
+  // Referring to the arena during realloc will crash.
+  ASSERT_DEATH_WRAP(moz_arena_realloc(arena, ptr, size * 3), "");
+#endif
+
+  size_t realloc_sizes[] = {size * 2, size + stats.page_size * 2,
+                            size + stats.chunksize * 2};
+
+  for (size_t new_size : realloc_sizes) {
+    jemalloc_stats_lite_t stats_lite1;
+    jemalloc_stats_lite_t stats_lite2;
+
+    jemalloc_stats_lite(&stats_lite1);
+    // Regular realloc works.
+    ASSERT_TRUE(ptr = realloc(ptr, new_size));
+    jemalloc_stats_lite(&stats_lite2);
+
+    jemalloc_ptr_info(ptr, &info);
+    ASSERT_TRUE(
+        InfoEq(info, TagLiveAlloc, ptr, malloc_good_size(new_size), arena));
+
+    // Verify that stats changes from destroyed arenas are still visible.
+    CheckStats(stats_lite1, stats_lite2, 2,
+               malloc_good_size(new_size) - malloc_good_size(size));
+
+    size = new_size;
+  }
+
   free(ptr);
-
-  // Using the arena after it's been disposed of is MOZ_CRASH-worthy.
-  ASSERT_DEATH_WRAP(moz_arena_malloc(arena, 42), "");
 
   RESTORE_GDB_SLEEP_LOCAL();
 }
@@ -1041,27 +1110,6 @@ static void CheckPtr(void* ptr, size_t size) {
   EXPECT_EQ(info.size, malloc_good_size(size));
 }
 
-static void CheckStats(const char* operation, unsigned iteration,
-                       jemalloc_stats_lite_t& baseline,
-                       jemalloc_stats_lite_t& stats, size_t num_ops,
-                       ptrdiff_t bytes_diff) {
-  if ((baseline.allocated_bytes + bytes_diff != stats.allocated_bytes
-
-       || baseline.num_operations + num_ops != stats.num_operations)) {
-    // All the tests that check stats, perform some operation, then check stats
-    // again can race with other threads.  But the test can't be made thread
-    // safe without a sagnificant amount of work.  However this IS a problem
-    // when stepping through the test using a debugger, since other threads are
-    // likely to run while the current thread is paused.  Instead of neading a
-    // debugger our printf here can help understand a failing test.
-    fprintf(stderr, "Check stats failed after iteration %u operation %s\n",
-            iteration, operation);
-
-    EXPECT_EQ(baseline.allocated_bytes + bytes_diff, stats.allocated_bytes);
-    EXPECT_EQ(baseline.num_operations + num_ops, stats.num_operations);
-  }
-}
-
 struct DisposeWhilePurgingClosure {
   arena_id_t mArena;
   void** mPins;
@@ -1180,7 +1228,6 @@ TEST(Jemalloc, StatsLite)
 
   arena_id_t my_arena = moz_create_arena();
 
-  unsigned i = 0;
   for (auto data : TestData) {
     // Assert that the API returns /something/ a bit sensible.
     jemalloc_stats_lite_t baseline;
@@ -1192,8 +1239,7 @@ TEST(Jemalloc, StatsLite)
 
     jemalloc_stats_lite_t stats1;
     jemalloc_stats_lite(&stats1);
-    CheckStats("malloc()", i, baseline, stats1, 1,
-               malloc_good_size(data.initial));
+    CheckStats(baseline, stats1, 1, malloc_good_size(data.initial));
 
     // realloc the item in-place.
     ptr = moz_arena_realloc(my_arena, ptr, data.next);
@@ -1201,7 +1247,7 @@ TEST(Jemalloc, StatsLite)
 
     jemalloc_stats_lite_t stats2;
     jemalloc_stats_lite(&stats2);
-    CheckStats("realloc() 1", i, stats1, stats2, data.next_ops,
+    CheckStats(stats1, stats2, data.next_ops,
                malloc_good_size(data.next) - malloc_good_size(data.initial));
 
     // realloc so it has to move to a different location
@@ -1210,15 +1256,13 @@ TEST(Jemalloc, StatsLite)
 
     jemalloc_stats_lite_t stats3;
     jemalloc_stats_lite(&stats3);
-    CheckStats("realloc() 2", i, stats2, stats3, data.last_ops,
+    CheckStats(stats2, stats3, data.last_ops,
                malloc_good_size(data.last) - malloc_good_size(data.next));
 
     moz_arena_free(my_arena, ptr);
     jemalloc_stats_lite_t stats4;
     jemalloc_stats_lite(&stats4);
-    CheckStats("free()", i, stats3, stats4, 1, -malloc_good_size(data.last));
-
-    i++;
+    CheckStats(stats3, stats4, 1, -malloc_good_size(data.last));
   }
 
   moz_dispose_arena(my_arena);

@@ -33,6 +33,40 @@ class MallocRefCounted {
       delete static_cast<const T*>(this);
     }
   }
+
+  // Take a T* which is assumed to be a weak pointer and make it assignable
+  // to a RefPtr.
+  //  * If the object is alive it will increment the reference count and
+  //    return a valid pointer.
+  //  * If the object is dying it will return nullptr.
+  //  * If the object is dead then calling this function is invalid, it's a
+  //    use-after-free.
+  //
+  // To implement a weak pointer use a raw pointer and store it in some
+  // other structure.  The object's destructor must remove or null-out the
+  // raw pointers that can represent the weak pointer.
+  //
+  // DANGER: This is not safe to run concurrently with `Release()`.  To make
+  // it safe then the structure storing the raw pointer must be protected by
+  // a lock that:
+  //  * Is held when reading that raw pointer from where it is stored, and
+  //    continued to be held while WeakPtrToRefPtr() is called.
+  //  * Is held when the destructor removes the weak pointer from where it
+  //    is stored.
+  //
+  // This will prevent the destructor completing and the memory being
+  // released before mRefCount is checked.
+  //
+  already_AddRefed<T> WeakPtrToRefPtr() {
+    uint32_t count;
+    do {
+      count = mRefCount;
+      if (count == 0) {
+        return nullptr;
+      }
+    } while (!mRefCount.compareExchange(count, count + 1));
+    return already_AddRefed<T>(reinterpret_cast<T*>(this));
+  }
 };
 
 #endif /* ! REF_PTR_UTILS_H */

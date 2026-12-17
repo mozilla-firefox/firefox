@@ -277,6 +277,8 @@ struct arena_t : public BaseAllocClass, public MallocRefCounted<arena_t> {
     return mStats.allocated_small + mStats.allocated_large;
   }
 
+  bool IsEmpty() const { return AllocatedBytes() == 0; }
+
   // We can read the operations field from mStats without a lock:
   uint64_t Operations() const MOZ_NO_THREAD_SAFETY_ANALYSIS {
     return mStats.operations;
