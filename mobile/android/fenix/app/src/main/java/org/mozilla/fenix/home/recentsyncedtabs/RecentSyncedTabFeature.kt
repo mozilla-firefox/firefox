@@ -5,6 +5,7 @@
 package org.mozilla.fenix.home.recentsyncedtabs
 
 import android.content.Context
+import android.os.SystemClock
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -28,7 +29,6 @@ import mozilla.components.service.fxa.store.SyncStore
 import mozilla.components.service.fxa.sync.SyncReason
 import mozilla.components.support.base.feature.LifecycleAwareFeature
 import mozilla.components.support.ktx.kotlin.tryGetHostFromUrl
-import mozilla.telemetry.glean.GleanTimerId
 import org.mozilla.fenix.GleanMetrics.RecentSyncedTabs
 import org.mozilla.fenix.components.AppStore
 import org.mozilla.fenix.components.appstate.AppAction
@@ -58,7 +58,7 @@ class RecentSyncedTabFeature(
     private val currentTimeMillis: () -> Long = { System.currentTimeMillis() },
 ) : LifecycleAwareFeature {
 
-    private var syncStartId: GleanTimerId? = null
+    private var syncStartMillis: Long? = null
     private var lastSyncedTabs: List<RecentSyncedTab>? = null
 
     override fun start() {
@@ -109,8 +109,9 @@ class RecentSyncedTabFeature(
     }
 
     private fun dispatchLoading() {
-        syncStartId?.let { RecentSyncedTabs.recentSyncedTabTimeToLoad.cancel(it) }
-        syncStartId = RecentSyncedTabs.recentSyncedTabTimeToLoad.start()
+        // TODO(bug 2103545): Avoid Glean's start/stopAndAccumulate API here, because it crashes when this runs
+        // before Glean init. Switch back once Glean's timers are safe to use before init.
+        syncStartMillis = SystemClock.uptimeMillis()
         if (appStore.state.recentSyncedTabState == RecentSyncedTabState.None) {
             appStore.dispatch(AppAction.RecentSyncedTabStateChange(RecentSyncedTabState.Loading))
         }
@@ -188,9 +189,9 @@ class RecentSyncedTabFeature(
         lastSyncedTab: RecentSyncedTab?,
     ) {
         RecentSyncedTabs.recentSyncedTabShown[tab.deviceType.name.lowercase()].add()
-        syncStartId?.let {
-            RecentSyncedTabs.recentSyncedTabTimeToLoad.stopAndAccumulate(it)
-            syncStartId = null
+        syncStartMillis?.let {
+            RecentSyncedTabs.recentSyncedTabTimeToLoad.accumulateSingleSample(SystemClock.uptimeMillis() - it)
+            syncStartMillis = null
         }
         if (tab == lastSyncedTab) {
             RecentSyncedTabs.latestSyncedTabIsStale.add()
