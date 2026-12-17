@@ -1,0 +1,46 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+@view-transition { navigation: auto; }
+::view-transition-group(*),
+::view-transition-old(*),
+::view-transition-new(*) { animation-duration: 1s; }
+.item { height: 200px; margin: 10px; background: rgb(102, 204, 255); }
+</style>
+<script>
+window.vtDone = false;
+window.addEventListener("pagereveal", e => {
+  if (!e.viewTransition) {
+    window.dispatchEvent(new Event("vtnone"));
+    return;
+  }
+  // Make scroll anchoring adjust the scroll position during the transition,
+  // after APZ has received the initial scroll position.
+  setTimeout(() => {
+    const spacer = document.createElement("div");
+    spacer.style.height = "50px";
+    document.body.prepend(spacer);
+  }, 300);
+  e.viewTransition.finished.then(() => {
+    window.vtDone = true;
+    window.dispatchEvent(new Event("vtfinished"));
+  });
+});
+</script>
+</head>
+<body>
+<div id="list"></div>
+<script>
+for (let i = 0; i < 20; i++) {
+  const d = document.createElement("div");
+  d.className = "item";
+  if (i == 12) {
+    d.id = "target";
+  }
+  document.getElementById("list").appendChild(d);
+}
+</script>
+</body>
+</html>
