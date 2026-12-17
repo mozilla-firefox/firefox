@@ -49,6 +49,7 @@ object SupportUtils {
         SEARCH_SUGGESTION("how-search-firefox-preview"),
         CUSTOM_SEARCH_ENGINES("custom-search-engines"),
         SYNC_SETUP("how-set-firefox-sync-firefox-android"),
+        SYNC_CHOICES_ACROSS_DEVICES("how-sync-choices-work-across-your-devices"),
         CONNECT_ADDITIONAL_DEVICES_TO_SYNC(
             topicStr = "how-do-i-set-sync-my-computer",
             fragmentStr = "w_connect-additional-devices-to-sync",

@@ -3643,6 +3643,13 @@ class Settings(
             default = { FxNimbus.features.accountSyncPerDevice.value().perDeviceNoticeEnabled },
         )
 
+    /** Whether the per-device Sync notice should be shown, until the user dismisses it. */
+    var shouldShowPerDeviceSyncNotice by
+        booleanPreference(
+            key = appContext.getPreferenceKey(R.string.pref_key_show_per_device_sync_notice),
+            default = true,
+        )
+
     /**
      * Feature flag that indicates if the Trust Panel shows the certificate details of the current website, with the EU
      * trust mark for websites that present a QWAC. The flag is backed by a Nimbus flag, with an option to override it
