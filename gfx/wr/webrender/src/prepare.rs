@@ -224,7 +224,9 @@ fn prepare_primitives(
 /// the matching ps_quad_yuv shader variant. Texture-cache backed images
 /// (raw/blob/buffer) are always Texture2D. Returns None if the planes do not all
 /// share the same kind: every plane is sampled through the one sampler type of
-/// the selected shader variant, so such an image cannot be drawn.
+/// the selected shader variant, so such an image cannot be drawn. Also returns
+/// None if a plane is a snapshot, as YUV planes do not track the render task
+/// that produces it.
 fn yuv_planes_sampler_kind(
     yuv_image_data: &crate::prim_store::image::YuvImageData,
     resource_cache: &crate::resource_cache::ResourceCache,
@@ -232,6 +234,9 @@ fn yuv_planes_sampler_kind(
     let plane_count = yuv_image_data.format.get_plane_num();
     let mut sampler_kind = None;
     for key in &yuv_image_data.yuv_key[.. plane_count] {
+        if resource_cache.is_snapshot_image(*key) {
+            return None;
+        }
         let kind = match resource_cache.get_image_properties(*key).and_then(|props| props.external_image) {
             Some(ExternalImageData { image_type: ExternalImageType::TextureHandle(kind), .. }) => kind,
             _ => ImageBufferKind::Texture2D,

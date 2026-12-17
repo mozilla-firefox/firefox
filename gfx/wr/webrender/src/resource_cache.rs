@@ -1495,6 +1495,12 @@ impl ResourceCache {
         Err(())
     }
 
+    pub fn is_snapshot_image(&self, image_key: ImageKey) -> bool {
+        self.resources.image_templates
+            .get(image_key)
+            .map_or(false, |img| img.data.is_snapshot())
+    }
+
     pub fn get_image_properties(&self, image_key: ImageKey) -> Option<ImageProperties> {
         let image_template = &self.resources.image_templates.get(image_key);
 

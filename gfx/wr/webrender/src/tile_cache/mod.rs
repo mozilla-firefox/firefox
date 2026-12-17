@@ -2736,7 +2736,12 @@ impl TileCacheInstance {
                         stability.stable_frames >= YUV_SURFACE_STABLE_FRAMES
                     };
 
-                    if !allow_promotion {
+                    let has_snapshot_plane = prim_data.kind.yuv_key.iter()
+                        .any(|&key| resource_cache.is_snapshot_image(key));
+
+                    if has_snapshot_plane {
+                        promotion_result = Err(YuvImageSnapshotPlane);
+                    } else if !allow_promotion {
                         promotion_result = Err(YuvImageNotStable);
                     } else {
                         // Prefer an overlay when its clipping, transform, and stacking
@@ -3628,6 +3633,7 @@ impl SubSlice {
 enum SurfacePromotionFailure {
     ImageWaitingOnYuvImage,
     YuvImageNotStable,
+    YuvImageSnapshotPlane,
     NotPremultipliedAlpha,
     OverlaySurfaceLimit,
     OverlayNeedsMask,
@@ -3650,6 +3656,7 @@ impl Display for SurfacePromotionFailure {
             match *self {
                 SurfacePromotionFailure::ImageWaitingOnYuvImage => "Image prim waiting for all YuvImage prims to be considered for promotion",
                 SurfacePromotionFailure::YuvImageNotStable => "YuvImage has not remained spatially stable long enough for surface promotion",
+                SurfacePromotionFailure::YuvImageSnapshotPlane => "YuvImage has a snapshot plane",
                 SurfacePromotionFailure::NotPremultipliedAlpha => "does not use premultiplied alpha",
                 SurfacePromotionFailure::OverlaySurfaceLimit => "hit the overlay surface limit",
                 SurfacePromotionFailure::OverlayNeedsMask => "overlay not allowed for prim with mask",
