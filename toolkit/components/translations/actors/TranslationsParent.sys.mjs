@@ -2409,8 +2409,11 @@ export class TranslationsParent extends JSWindowActorParent {
       ) {
         // The user hasn't customized their accept languages, this means that English
         // is always provided as a fallback language, even if it is not available.
-        TranslationsParent.#webContentLanguages.delete("en");
-        TranslationsParent.#webContentLanguages.delete("en-US");
+        for (const locale of TranslationsParent.#webContentLanguages) {
+          if (locale === "en" || locale.startsWith("en-")) {
+            TranslationsParent.#webContentLanguages.delete(locale);
+          }
+        }
       }
 
       if (TranslationsParent.#webContentLanguages.size === 0) {

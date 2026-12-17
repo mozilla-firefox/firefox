@@ -130,3 +130,43 @@ add_task(async function test_button_hidden_on_about_pages() {
 
   await cleanup();
 });
+
+/**
+ * This test case ensures that Slovenian Firefox shows the Translations button
+ * on English pages when English is only a default fallback.
+ */
+add_task(async function test_button_visible_with_default_english_fallback() {
+  info(
+    "Open an English page in Slovenian Firefox with default website languages."
+  );
+
+  const { cleanup } = await loadTestPage({
+    page: ENGLISH_PAGE_URL,
+    languagePairs: [{ fromLang: "en", toLang: "sl" }],
+    systemLocales: ["sl"],
+    appLocales: ["sl"],
+  });
+
+  try {
+    Assert.equal(
+      Services.locale.appLocale,
+      "sl",
+      "The app locale is Slovenian."
+    );
+    Assert.ok(
+      !Services.prefs.prefHasUserValue("intl.accept_languages"),
+      "The preferred website languages are using defaults."
+    );
+    Assert.ok(
+      Services.locale.acceptLanguages.includes("en-GB"),
+      "The default website languages include British English."
+    );
+
+    await FullPageTranslationsTestUtils.assertTranslationsButton(
+      { button: true },
+      "The Translations button is visible on the English page."
+    );
+  } finally {
+    await cleanup();
+  }
+});
