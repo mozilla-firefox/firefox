@@ -312,7 +312,7 @@ function doTest8() {
     Ci.nsIServerSocket
   );
   otherServer.init(-1, true, -1);
-  const BAD_PORT_U64 = otherServer.port + 429496729;
+  const BAD_PORT_U64 = otherServer.port + 2 ** 32;
   xaltsvc = "localhost:" + BAD_PORT_U64;
   dump("Blocked port: " + BAD_PORT_U64);
   waitFor = 500;
@@ -324,7 +324,21 @@ function doTest8() {
       do_test_finished();
     },
   });
-  nextTest = doTest9;
+  // The origin wins the race against a listener that never answers TLS, so
+  // only the alt-svc cache shows whether an out-of-range port that wraps to the
+  // listener's port was accepted.
+  // Clear the foo.example.com mapping the earlier subtests left.
+  Services.obs.notifyObservers(null, "browser:purge-session-history");
+  nextTest = () => {
+    let keys = Services.io
+      .getProtocolHandler("http")
+      .QueryInterface(Ci.nsIHttpProtocolHandler).altSvcCacheKeys;
+    Assert.ok(
+      !keys.some(key => key.startsWith(`https:foo.example.com:${h2Port}:`)),
+      "No alt-svc mapping for an out-of-range port"
+    );
+    doTest9();
+  };
   do_test_pending();
   doTest();
 }
