@@ -1839,6 +1839,17 @@ impl<'le> Hash for GeckoElement<'le> {
     }
 }
 
+fn first_element_child<'a>(node: GeckoNode<'a>) -> Option<GeckoElement<'a>> {
+    let mut child = node.first_child();
+    while let Some(child_node) = child {
+        if let Some(el) = child_node.as_element() {
+            return Some(el);
+        }
+        child = child_node.next_sibling();
+    }
+    None
+}
+
 impl<'le> ::selectors::Element for GeckoElement<'le> {
     type Impl = SelectorImpl;
 
@@ -1921,14 +1932,12 @@ impl<'le> ::selectors::Element for GeckoElement<'le> {
 
     #[inline]
     fn first_element_child(&self) -> Option<Self> {
-        let mut child = self.as_node().first_child();
-        while let Some(child_node) = child {
-            if let Some(el) = child_node.as_element() {
-                return Some(el);
-            }
-            child = child_node.next_sibling();
-        }
-        None
+        first_element_child(self.as_node())
+    }
+
+    #[inline]
+    fn first_element_child_in_shadow_tree(&self) -> Option<Self> {
+        first_element_child(self.shadow_root()?.as_node())
     }
 
     fn apply_selector_flags(&self, flags: ElementSelectorFlags) {

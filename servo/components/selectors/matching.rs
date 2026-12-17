@@ -519,7 +519,13 @@ fn matches_relative_selector<E: Element>(
                 ElementSelectorFlags::RELATIVE_SELECTOR_SEARCH_DIRECTION_ANCESTOR,
             );
         }
-        let mut next_element = element.first_element_child();
+        let mut next_element = if context.relative_selector_anchor_matches_featureless()
+            == RelativeSelectorAnchorMatchesFeaturelessHost::Yes
+        {
+            element.first_element_child_in_shadow_tree()
+        } else {
+            element.first_element_child()
+        };
         while let Some(el) = next_element {
             if context.needs_selector_flags() {
                 el.apply_selector_flags(
@@ -553,6 +559,12 @@ fn matches_relative_selector<E: Element>(
             ),
             "Not descendant direction, but also not sibling direction?"
         );
+        if context.relative_selector_anchor_matches_featureless()
+            == RelativeSelectorAnchorMatchesFeaturelessHost::Yes
+        {
+            // Can't reach out of the shadow tree into siblings.
+            return false;
+        }
         if context.needs_selector_flags() {
             element.apply_selector_flags(
                 ElementSelectorFlags::RELATIVE_SELECTOR_SEARCH_DIRECTION_SIBLING,
@@ -597,11 +609,11 @@ fn relative_selector_match_early<E: Element>(
     context: &mut MatchingContext<E::Impl>,
 ) -> Option<bool> {
     // See if we can return a cached result.
-    if let Some(cached) = context
-        .selector_caches
-        .relative_selector
-        .lookup(element.opaque(), selector)
-    {
+    if let Some(cached) = context.selector_caches.relative_selector.lookup(
+        element.opaque(),
+        selector,
+        context.relative_selector_anchor_matches_featureless(),
+    ) {
         return Some(cached.matched());
     }
     // See if we can fast-reject.
@@ -614,6 +626,7 @@ fn relative_selector_match_early<E: Element>(
         context.selector_caches.relative_selector.add(
             element.opaque(),
             selector,
+            context.relative_selector_anchor_matches_featureless(),
             RelativeSelectorCachedMatch::NotMatched,
         );
         return Some(false);
@@ -686,6 +699,7 @@ fn do_match_relative_selectors<E: Element>(
         context.selector_caches.relative_selector.add(
             element.opaque(),
             relative_selector,
+            context.relative_selector_anchor_matches_featureless(),
             if matched {
                 RelativeSelectorCachedMatch::Matched
             } else {

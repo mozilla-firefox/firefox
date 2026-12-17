@@ -73,6 +73,7 @@ pub trait Element: Sized + Copy + Clone + Debug {
 
     /// Skips non-element nodes
     fn first_element_child(&self) -> Option<Self>;
+    fn first_element_child_in_shadow_tree(&self) -> Option<Self>;
 
     fn is_html_element_in_html_document(&self) -> bool;
 
