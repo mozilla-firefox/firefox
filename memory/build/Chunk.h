@@ -245,9 +245,9 @@ class ChunkCache {
   // ordering).  These are used when allocating chunks, in an attempt to re-use
   // address space.  Depending on function, different tree orderings are needed,
   // which is why there are two trees with the same contents.
-  RedBlackTree<extent_node_t, ExtentTreeSzTrait> gChunksBySize
+  RedBlackTree<RecycleNode, RecycledNodeSizeTrait> gChunksBySize
       MOZ_GUARDED_BY(mMutex);
-  RedBlackTree<extent_node_t, ExtentTreeTrait> gChunksByAddress
+  RedBlackTree<RecycleNode, ExtentTreeTrait<RecycleNode>> gChunksByAddress
       MOZ_GUARDED_BY(mMutex);
 
   // The current amount of recycled bytes, updated atomically.

@@ -656,7 +656,7 @@ void ChunkCache::Record(void* aChunk, size_t aSize, ChunkType aType) {
   // Allocate a node before acquiring mMutex even though it might not be
   // needed, otherwise the base allocator may cause a new base chunk to be
   // allocated, which could cause deadlock if mMutex were already held.
-  UniqueBaseNode xnode(new (fallible) extent_node_t());
+  UniqueBaseNode xnode(new (fallible) RecycleNode());
   // Use xprev to implement conditional deferred deallocation of prev.
   UniqueBaseNode xprev;
 
@@ -664,7 +664,7 @@ void ChunkCache::Record(void* aChunk, size_t aSize, ChunkType aType) {
   // in order to avoid potential dead-locks
   MutexAutoLock lock(mMutex);
   void* addr = (void*)((uintptr_t)aChunk + aSize);
-  extent_node_t* node = gChunksByAddress.SearchOrNext(addr);
+  RecycleNode* node = gChunksByAddress.SearchOrNext(addr);
   // Try to coalesce forward.
   if (node && node->mAddr == addr) {
     // Coalesce chunk with the following address range.  This does
@@ -694,7 +694,7 @@ void ChunkCache::Record(void* aChunk, size_t aSize, ChunkType aType) {
   }
 
   // Try to coalesce backward.
-  extent_node_t* prev = gChunksByAddress.Prev(node);
+  RecycleNode* prev = gChunksByAddress.Prev(node);
   if (prev && (void*)((uintptr_t)prev->mAddr + prev->mSize) == aChunk) {
     // Coalesce chunk with the previous address range.  This does
     // not change the position within gChunksByAddress, so only
@@ -726,7 +726,7 @@ void* ChunkCache::Recycle(size_t aSize, size_t aAlignment, size_t aCommitSize) {
 
   // new_node is used when splitting node creates a second node, it is
   // allocated here before taking mMutex to avoid a deadlock.
-  UniqueBaseNode new_node(new (fallible) extent_node_t());
+  UniqueBaseNode new_node(new (fallible) RecycleNode());
 
   // unused_node is used to defer deallocation of the node that described the
   // recycled range until after mMutex is released.  It can overlap with
@@ -736,7 +736,7 @@ void* ChunkCache::Recycle(size_t aSize, size_t aAlignment, size_t aCommitSize) {
   void* ret;
   {
     MutexAutoLock lock(mMutex);
-    extent_node_t* node = gChunksBySize.SearchOrNext(alloc_size);
+    RecycleNode* node = gChunksBySize.SearchOrNext(alloc_size);
     if (!node) {
       return nullptr;
     }
