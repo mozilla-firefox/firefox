@@ -3558,11 +3558,10 @@ MediaResult HTMLMediaElement::LoadResource(
     mChannelLoader = nullptr;
   }
 
-  // Set the media element's CORS mode only when loading a resource
-  mCORSMode = AttrValueToCORSMode(GetParsedAttr(nsGkAtoms::crossorigin));
-
   LOG(LogLevel::Debug, ("{} LoadResource", fmt::ptr(this)));
   if (mMediaSource) {
+    mCORSMode = CORS_NONE;
+
     MediaDecoderInit decoderInit(
         this, this, mMuted ? 0.0 : mVolume, mPreservesPitch,
         ClampPlaybackRate(mPlaybackRate),
@@ -3590,6 +3589,9 @@ MediaResult HTMLMediaElement::LoadResource(
     return MediaResult(rv, "Failed to set up decoder");
   }
 
+  // Set the media element's CORS mode only when loading a resource
+  mCORSMode = AttrValueToCORSMode(GetParsedAttr(nsGkAtoms::crossorigin));
+
   HTMLMediaElement* other = LookupMediaElementURITable(mLoadingSrc);
   if (other && other->mDecoder) {
     // Clone it.
@@ -3615,6 +3617,7 @@ nsresult HTMLMediaElement::LoadWithChannel(nsIChannel* aChannel,
                                            nsIStreamListener** aListener) {
   NS_ENSURE_ARG_POINTER(aChannel);
   NS_ENSURE_ARG_POINTER(aListener);
+  MOZ_ASSERT(mCORSMode == CORS_NONE);
 
   *aListener = nullptr;
 
