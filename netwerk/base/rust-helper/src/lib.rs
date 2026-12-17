@@ -21,28 +21,6 @@ use {
     },
 };
 
-/// HTTP leading whitespace, defined in netwerk/protocol/http/nsHttp.h
-static HTTP_LWS: &[u8] = b" \t";
-
-/// Trim leading whitespace, trailing whitespace, and quality-value
-/// from a token.
-fn trim_token(token: &[u8]) -> &[u8] {
-    // Trim left whitespace
-    let ltrim = token
-        .iter()
-        .take_while(|c| HTTP_LWS.iter().any(|ws| &ws == c))
-        .count();
-
-    // Trim right whitespace
-    // remove "; q=..." if present
-    let rtrim = token[ltrim..]
-        .iter()
-        .take_while(|c| **c != b';' && HTTP_LWS.iter().all(|ws| ws != *c))
-        .count();
-
-    &token[ltrim..ltrim + rtrim]
-}
-
 // Small helper that opens for reading in a fail-fast, cross-platform way.
 // This is necessary because on windows it's possible that File::open will
 // succeed but reading from the file would hang. See bug 1970349
@@ -66,31 +44,23 @@ fn open_read_fast_fail(path: &Path) -> io::Result<File> {
 #[no_mangle]
 /// Allocates an nsACString that contains a ISO 639 language list
 /// notated with HTTP "q" values for output with an HTTP Accept-Language
-/// header. Previous q values will be stripped because the order of
-/// the langs implies the q value. q-values decrease by 0.1 for each subsequent language,
+/// header. q-values decrease by 0.1 for each subsequent language,
 /// with a minimum value of 0.1.
 ///
-/// Ex: passing: "en, ja"
+/// Ex: passing: ["en", "ja"]
 ///     returns: "en,ja;q=0.9"
 ///
-///     passing: "en, ja, fr_CA"
-///     returns: "en,ja;q=0.9,fr_CA;q=0.8"
+///     passing: ["en", "ja", "fr-CA"]
+///     returns: "en,ja;q=0.9,fr-CA;q=0.8"
 pub extern "C" fn rust_prepare_accept_languages(
-    i_accept_languages: &nsACString,
+    i_accept_languages: &ThinVec<nsCString>,
     o_accept_languages: &mut nsACString,
 ) -> nsresult {
     if i_accept_languages.is_empty() {
         return NS_OK;
     }
 
-    let make_tokens = || {
-        i_accept_languages
-            .split(|c| *c == b',')
-            .map(trim_token)
-            .filter(|token| !token.is_empty())
-    };
-
-    for (count_n, i_token) in make_tokens().enumerate() {
+    for (count_n, i_token) in i_accept_languages.iter().enumerate() {
         // delimiter if not first item
         if count_n != 0 {
             o_accept_languages.append(",");

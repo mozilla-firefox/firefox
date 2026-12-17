@@ -20,7 +20,7 @@ const TESTS = [
   { param: "{language?}", expected: Services.locale.requestedLocale },
   {
     param: "{acceptLanguages}",
-    expected: Services.locale.acceptLanguages.replace(/\s+/g, ""),
+    expected: Services.locale.acceptLanguages.join(","),
   },
 
   { param: "{inputEncoding}", charset: "UTF-8", expected: "UTF-8" },

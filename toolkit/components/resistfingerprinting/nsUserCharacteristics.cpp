@@ -620,9 +620,11 @@ already_AddRefed<PopulatePromise> PopulateFingerprintedFonts() {
 }
 
 void PopulatePrefs() {
-  nsAutoCString acceptLang;
-  intl::LocaleService::GetInstance()->GetAcceptLanguages(acceptLang);
-  glean::characteristics::prefs_intl_accept_languages.Set(acceptLang);
+  nsTArray<nsCString> acceptLangs;
+  intl::LocaleService::GetInstance()->GetAcceptLanguages(acceptLangs);
+  nsAutoCString acceptLangString;
+  acceptLangString = StringJoin(", "_ns, acceptLangs);
+  glean::characteristics::prefs_intl_accept_languages.Set(acceptLangString);
 
   glean::characteristics::prefs_media_eme_enabled.Set(
       StaticPrefs::media_eme_enabled());

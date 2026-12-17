@@ -3951,13 +3951,7 @@ export var Policies = {
         // translations panel intro. Setting a language value simulates a
         // first translation, which skips the intro panel for users with
         // FeatureRecommendations disabled.
-        const topWebPreferredLanguage = Services.locale.acceptLanguages
-          .split(",")[0]
-          .trim();
-
-        const preferredLanguage = topWebPreferredLanguage.length
-          ? topWebPreferredLanguage
-          : Services.locale.appLocale;
+        const preferredLanguage = Services.locale.acceptLanguages[0];
 
         lazy.PoliciesUtils.setDefaultPref(
           "browser.translations.mostRecentTargetLanguages",

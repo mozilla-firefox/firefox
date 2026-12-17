@@ -55,6 +55,7 @@
 #include "mozilla/dom/workerinternals/RuntimeService.h"
 #include "mozilla/dom/SyncedContextInlines.h"
 #include "mozilla/dom/XULFrameElement.h"
+#include "mozilla/intl/FormatBuffer.h"
 #include "mozilla/intl/Locale.h"
 #include "mozilla/ipc/ProtocolUtils.h"
 #include "mozilla/ipc/URIUtils.h"
@@ -3683,16 +3684,6 @@ void BrowsingContext::DidSet(FieldIndex<IDX_LanguageOverrideInternal>,
   });
 }
 
-// The empty string resets the override; anything else must be a structurally
-// valid BCP 47 language tag, which is what Intl.getCanonicalLocales accepts.
-static bool IsValidLanguageOverride(const nsACString& aLanguageOverride) {
-  if (aLanguageOverride.IsEmpty()) {
-    return true;
-  }
-  intl::Locale locale;
-  return intl::LocaleParser::TryParse(aLanguageOverride, locale).isOk();
-}
-
 void BrowsingContext::SetLanguageOverride(const nsACString& aLanguageOverride,
                                           ErrorResult& aRv) {
   if (!IsTop()) {
@@ -3705,12 +3696,27 @@ void BrowsingContext::SetLanguageOverride(const nsACString& aLanguageOverride,
         "languageOverride can only be set from the parent process");
     return;
   }
-  if (!IsValidLanguageOverride(aLanguageOverride)) {
-    aRv.ThrowRangeError(
-        "languageOverride must be a structurally valid language tag");
+
+  // The empty string resets the override; anything else must be a structurally
+  // valid BCP 47 language tag, which is what Intl.getCanonicalLocales accepts.
+  if (aLanguageOverride.IsEmpty()) {
+    SetLanguageOverrideInternal(aLanguageOverride, aRv);
     return;
   }
-  SetLanguageOverrideInternal(aLanguageOverride, aRv);
+
+  intl::Locale locale;
+  if (intl::LocaleParser::TryParse(aLanguageOverride, locale).isOk() &&
+      locale.Canonicalize().isOk()) {
+    nsAutoCString canonical;
+    intl::nsTStringToBufferAdapter buffer(canonical);
+    if (locale.ToString(buffer).isOk()) {
+      SetLanguageOverrideInternal(canonical, aRv);
+      return;
+    }
+  }
+
+  aRv.ThrowRangeError(
+      "languageOverride must be a structurally valid language tag");
 }
 
 void BrowsingContext::DidSet(FieldIndex<IDX_MediumOverride>,

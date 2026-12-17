@@ -2364,25 +2364,20 @@ export class TranslationsParent extends JSWindowActorParent {
    */
   static getWebContentLanguages() {
     if (!TranslationsParent.#webContentLanguages) {
-      const values = Services.locale.acceptLanguages.split(/\s*,\s*/g);
-
       TranslationsParent.#webContentLanguages = new Set();
 
-      for (const locale of values) {
-        try {
-          // Wrap this in a try statement since users can manually edit this pref.
-          TranslationsParent.#webContentLanguages.add(
-            new Intl.Locale(locale).baseName
-          );
-        } catch {
-          // The locale was invalid, discard it.
-        }
+      for (const locale of Services.locale.acceptLanguages) {
+        TranslationsParent.#webContentLanguages.add(
+          new Intl.Locale(locale).baseName
+        );
       }
 
+      const prefValue = Services.prefs.getStringPref(ACCEPT_LANGUAGES_PREF, "");
+      const appLocale = Services.locale.appLocale;
       if (
-        !Services.prefs.prefHasUserValue(ACCEPT_LANGUAGES_PREF) &&
-        Services.locale.appLocale !== "en" &&
-        !Services.locale.appLocale.startsWith("en-")
+        (!prefValue || prefValue === "und") &&
+        appLocale !== "en" &&
+        !appLocale.startsWith("en-")
       ) {
         // The user hasn't customized their accept languages, this means that English
         // is always provided as a fallback language, even if it is not available.
@@ -2394,7 +2389,7 @@ export class TranslationsParent extends JSWindowActorParent {
         // The user has removed all of their web content languages, default to the
         // app locale.
         TranslationsParent.#webContentLanguages.add(
-          new Intl.Locale(Services.locale.appLocale).baseName
+          new Intl.Locale(appLocale).baseName
         );
       }
     }

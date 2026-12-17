@@ -52,8 +52,8 @@ function run_test() {
 add_test(function test_intl_accept_language() {
   let testCount = 0;
   let languages = [
-    "zu-NP;vo", // Nepalese dialect of Zulu, defaulting to Volapük
-    "fa-CG;ik", // Congolese dialect of Farsei, defaulting to Inupiaq
+    "zu-NP,vo", // Nepalese dialect of Zulu, defaulting to Volapük
+    "fa-CG,ik", // Congolese dialect of Farsei, defaulting to Inupiaq
   ];
 
   function setLanguagePref(lang) {
@@ -154,7 +154,7 @@ add_task(async function test_hawk_authenticated_request() {
   Assert.equal(request.response.body, "yay");
 
   Services.prefs.clearUserPref("intl.accept_languages");
-  let pref = Services.locale.acceptLanguages;
+  let pref = Services.locale.acceptLanguages[0];
   Assert.notEqual(acceptLanguage, pref);
 
   await promiseStopServer(server);

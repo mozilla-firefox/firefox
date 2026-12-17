@@ -7,17 +7,20 @@ function run_test() {
 
   let oldAcceptLangPref = intlPrefs.getCharPref("accept_languages");
 
+  intlPrefs.setCharPref("accept_languages", "");
+  let defaultValue = setupChannel(testpath).getRequestHeader("Accept-Language");
+
   let testData = [
     ["en", "en"],
     ["ast", "ast"],
     ["fr-ca", "fr-CA"],
-    ["zh-yue", "zh-yue"],
+    ["zh-yue", defaultValue],
     ["az-latn", "az-Latn"],
     ["sl-nedis", "sl-nedis"],
     ["zh-hant-hk", "zh-Hant-HK"],
     ["ZH-HANT-HK", "zh-Hant-HK"],
-    ["en-us-x-priv", "en-US-x-priv"],
-    ["en-us-x-twain", "en-US-x-twain"],
+    ["en-us-x-priv", defaultValue],
+    ["en-us-x-twain", defaultValue],
     ["de, en-US, en", "de,en-US;q=0.9,en;q=0.8"],
     ["de,en-us,en", "de,en-US;q=0.9,en;q=0.8"],
     ["en-US, en", "en-US,en;q=0.9"],
@@ -33,7 +36,7 @@ function run_test() {
     intlPrefs.setCharPref("accept_languages", acceptLangPref);
     let acceptLangHeader =
       setupChannel(testpath).getRequestHeader("Accept-Language");
-    equal(acceptLangHeader, expectedHeader);
+    equal(acceptLangHeader, expectedHeader, JSON.stringify(acceptLangPref));
   }
 
   intlPrefs.setCharPref("accept_languages", oldAcceptLangPref);

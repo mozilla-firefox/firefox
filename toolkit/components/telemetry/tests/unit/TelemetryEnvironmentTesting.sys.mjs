@@ -413,7 +413,7 @@ export var TelemetryEnvironmentTesting = {
       // Ignore.
     }
     lazy.Assert.deepEqual(
-      Services.locale.acceptLanguages.split(/\s*,\s*/g),
+      Services.locale.acceptLanguages,
       Glean.intl.acceptLanguages.testGetValue()
     );
   },

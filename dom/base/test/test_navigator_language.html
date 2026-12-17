@@ -25,22 +25,21 @@ https://bugzilla.mozilla.org/show_bug.cgi?id=889335
   var actualLanguageChangesFromHandler = 0;
   var actualLanguageChangesFromAVL = 0;
   var expectedLanguageChanges = 0;
-  var emptyLocale = SpecialPowers.Services.locale.webExposedLocales[0];
 
-  var testValues = [
-    { accept_languages: 'foo', language: 'foo', languages: ['foo'] },
-    { accept_languages: '', language: emptyLocale, languages: [emptyLocale] },
-    { accept_languages: 'foo,bar', language: 'foo', languages: [ 'foo', 'bar' ] },
-    { accept_languages: '  foo , bar ', language: 'foo', languages: [ 'foo', 'bar' ] },
-    { accept_languages: '  foo ; bar ', language: 'foo ; bar', languages: [ 'foo ; bar' ] },
-    { accept_languages: '_foo_', language: '_foo_', languages: ['_foo_'] },
-    { accept_languages: 'en_', language: 'en-', languages: ['en-'] },
-    { accept_languages: 'en__', language: 'en-_', languages: ['en-_'] },
-    { accept_languages: 'en_US, fr_FR', language: 'en-US', languages: ['en-US', 'fr-FR'] },
-    { accept_languages: 'en_US_CA', language: 'en-US_CA', languages: ['en-US_CA'] },
-    { accept_languages: 'en_us-ca', language: 'en-US-CA', languages: ['en-US-CA'] },
-    { accept_languages: 'en_us-cal, en_us-c', language: 'en-US-cal', languages: ['en-US-cal', 'en-US-c'] },
-  ];
+  // null values represent fallback to the default
+  const testValues = {
+    'foo': ['foo'],
+    'foo,bar': [ 'foo', 'bar' ],
+    '  foo , bar ': [ 'foo', 'bar' ],
+    '  foo ; bar ': ['foo'],
+    '_foo_': null,
+    'en_': null,
+    'en__': null,
+    'en_US, fr_FR': ['en-US', 'fr-FR'],
+    'en_US_CA': null,
+    'en_us-ca': null,
+    'en-us-variant, en-us-ca': ['en-US-variant'],
+  };
 
   var currentTestIdx = 0;
   var tests = [];
@@ -118,25 +117,42 @@ https://bugzilla.mozilla.org/show_bug.cgi?id=889335
     window.addEventListener('languagechange', languageChangeAVL);
 
     function* testEvents() {
-      for (var i = 0; i < testValues.length; ++i) {
-        var data = testValues[i];
-        setTimeout(function(d) {
-          SpecialPowers.pushPrefEnv({"set": [['intl.accept_languages', d.accept_languages]]});
-        }, 0, data);
+      setTimeout(function() {
+        SpecialPowers.pushPrefEnv({'set': [['intl.accept_languages', '']]});
+      });
+      expectedLanguageChanges++;
+      yield undefined;
+
+      const defaultValue = navigator.languages;
+      ok(defaultValue.length, 'Default value is non-empty')
+
+      for (let [prefValue, expected] of Object.entries(testValues)) {
+        setTimeout(function() {
+          SpecialPowers.pushPrefEnv({'set': [['intl.accept_languages', prefValue]]});
+        });
         expectedLanguageChanges++;
         yield undefined;
 
         is(actualLanguageChangesFromAVL, expectedLanguageChanges);
         is(actualLanguageChangesFromHandler, expectedLanguageChanges);
 
-        is(navigator.language, data.language);
-        is(navigator.languages.length, data.languages.length);
-        if (navigator.languages.length) {
-          is(navigator.languages[0], navigator.language)
-        }
-        for (var j = 0; j < navigator.languages.length; ++j) {
-          is(navigator.languages[j], data.languages[j]);
-        }
+        expected ??= defaultValue;
+        const prefString = JSON.stringify(prefValue);
+        is(
+          navigator.languages.join(','),
+          expected.join(','),
+          `navigator.languages for ${prefString}`
+        );
+        is(
+          navigator.language,
+          expected[0],
+          `navigator.language for ${prefString}`
+        );
+        is(
+          navigator.languages.length,
+          expected.length,
+          `navigator.languages length for ${prefString}`
+        );
       }
     }
 

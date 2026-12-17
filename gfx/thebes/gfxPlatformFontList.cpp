@@ -3359,18 +3359,10 @@ void gfxPlatformFontList::FontPrefs::Init() {
 
   // Add the CJK pref fonts from accept languages, the order should be same
   // order.
-  nsAutoCString acceptLang;
-  nsresult rv = LocaleService::GetInstance()->GetAcceptLanguages(acceptLang);
+  nsTArray<nsCString> acceptLangs;
+  LocaleService::GetInstance()->GetAcceptLanguages(acceptLangs);
 
-  // We use gfxFontUtils::ParseFontList to read the list even
-  // though it's not actually a list of fonts but of locale codes;
-  // the format is the same.
-  AutoTArray<nsCString, 5> list;
-  if (NS_SUCCEEDED(rv)) {
-    gfxFontUtils::ParseFontList(acceptLang, list);
-  }
-
-  for (const auto& lang : list) {
+  for (const auto& lang : acceptLangs) {
     eFontPrefLang fpl = GetFontPrefLangFor(lang.get());
     switch (fpl) {
       case eFontPrefLang_Japanese:
@@ -3447,6 +3439,7 @@ void gfxPlatformFontList::FontPrefs::Init() {
 
   // Last resort... set up CJK font prefs in the order listed by the user-
   // configurable ordering pref.
+  AutoTArray<nsCString, 5> list;
   gfxFontUtils::GetPrefsFontList(kCJKFallbackOrderPref, list);
   for (const auto& item : list) {
     eFontPrefLang fpl = GetFontPrefLangFor(item.get());

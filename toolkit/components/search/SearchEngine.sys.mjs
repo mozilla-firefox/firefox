@@ -526,7 +526,7 @@ export class EngineURL {
 
       // Handle languages for URL results.
       if (name == PARAM_ACCEPT_LANGUAGES) {
-        return Services.locale.acceptLanguages.replace(/\s+/g, "");
+        return Services.locale.acceptLanguages.join(",");
       }
 
       // Handle the less common OpenSearch parameters we're confident about.

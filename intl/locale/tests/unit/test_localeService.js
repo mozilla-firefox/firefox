@@ -252,47 +252,102 @@ add_test(function test_locale_service_glue() {
 
   localeService.availableLocales = ["en-US"];
   localeService.requestedLocales = ["en-US"];
-  Assert.equal(localeService.acceptLanguages, "en-US, en");
+  Assert.deepEqual(localeService.acceptLanguages, ["en-US", "en"]);
   Assert.equal(localeService.ellipsis, "…");
   Assert.equal(localeService.alwaysAppendAccesskeys, false);
   Assert.equal(localeService.insertSeparatorBeforeAccesskeys, true);
 
   localeService.availableLocales = ["ca-valencia", "en-US"];
   localeService.requestedLocales = ["ca-valencia"];
-  Assert.equal(localeService.acceptLanguages, "ca-valencia, ca, en-US, en");
+  Assert.deepEqual(localeService.acceptLanguages, [
+    "ca-valencia",
+    "ca",
+    "en-US",
+    "en",
+  ]);
 
   localeService.availableLocales = ["hi-IN", "en-US"];
   localeService.requestedLocales = ["hi-IN"];
-  Assert.equal(localeService.acceptLanguages, "hi-IN, hi, en-US, en");
+  Assert.deepEqual(localeService.acceptLanguages, [
+    "hi-IN",
+    "hi",
+    "en-US",
+    "en",
+  ]);
 
   localeService.availableLocales = ["ja-JP-mac", "en-US"];
   localeService.requestedLocales = ["ja-JP-mac"];
-  Assert.equal(localeService.acceptLanguages, "ja, en-US, en");
+  Assert.deepEqual(localeService.acceptLanguages, ["ja", "en-US", "en"]);
   Assert.equal(localeService.ellipsis, "...");
   Assert.equal(localeService.alwaysAppendAccesskeys, true);
   Assert.equal(localeService.insertSeparatorBeforeAccesskeys, false);
 
   localeService.availableLocales = ["zh-CN", "en-US"];
   localeService.requestedLocales = ["zh-CN"];
-  Assert.equal(
-    localeService.acceptLanguages,
-    "zh-CN, zh, zh-TW, zh-HK, en-US, en"
-  );
+  Assert.deepEqual(localeService.acceptLanguages, [
+    "zh-CN",
+    "zh",
+    "zh-TW",
+    "zh-HK",
+    "en-US",
+    "en",
+  ]);
   Assert.equal(localeService.ellipsis, "…");
   Assert.equal(localeService.alwaysAppendAccesskeys, false);
   Assert.equal(localeService.insertSeparatorBeforeAccesskeys, false);
 
   localeService.availableLocales = ["zh-TW", "en-US"];
   localeService.requestedLocales = ["zh-TW"];
-  Assert.equal(localeService.acceptLanguages, "zh-TW, zh, en-US, en");
+  Assert.deepEqual(localeService.acceptLanguages, [
+    "zh-TW",
+    "zh",
+    "en-US",
+    "en",
+  ]);
   Assert.equal(localeService.ellipsis, "…");
   Assert.equal(localeService.alwaysAppendAccesskeys, true);
   Assert.equal(localeService.insertSeparatorBeforeAccesskeys, true);
 
   if (origAcceptLanguages) {
     Services.prefs.setCharPref("intl.accept_languages", origAcceptLanguages);
+  } else {
+    Services.prefs.clearUserPref("intl.accept_languages");
   }
   localeService.availableLocales = origAvLocales;
+
+  run_next_test();
+});
+
+add_test(function test_accept_languages_pref() {
+  let origAcceptLanguages = null;
+  if (Services.prefs.prefHasUserValue("intl.accept_languages")) {
+    origAcceptLanguages = Services.prefs.getCharPref("intl.accept_languages");
+    Services.prefs.clearUserPref("intl.accept_languages");
+  }
+  const defaultAcceptLang = localeService.acceptLanguages;
+
+  for (const [prefValue, expected] of [
+    ["tlh,zbl", ["tlh", "zbl"]],
+    [" und ", ["und"]],
+    ["en_IN", ["en-IN"]],
+    [", en-gb, en", ["en-GB", "en"]],
+    ["zh-CN, zh;q=0.9", ["zh-CN", "zh"]],
+    ["de-DE.UTF-8", ["de-DE"]],
+    ["fr-fr, chrome://global/locale/intl.properties", ["fr-FR"]],
+    ["", defaultAcceptLang],
+    [" ", defaultAcceptLang],
+    ["*", defaultAcceptLang],
+    ["fr-fr fr", defaultAcceptLang],
+  ]) {
+    Services.prefs.setCharPref("intl.accept_languages", prefValue);
+    Assert.deepEqual(localeService.acceptLanguages, expected);
+  }
+
+  if (typeof origAcceptLanguages === "string") {
+    Services.prefs.setCharPref("intl.accept_languages", origAcceptLanguages);
+  } else {
+    Services.prefs.clearUserPref("intl.accept_languages");
+  }
 
   run_next_test();
 });

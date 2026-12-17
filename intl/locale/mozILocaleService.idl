@@ -182,9 +182,11 @@ interface mozILocaleService : nsISupports
   readonly attribute boolean insertSeparatorBeforeAccesskeys;
 
   /**
-   * A comma-separated list of valid BCP 47 language tags.
+   * A list of valid BCP 47 language tags.
+   *
+   * This API always returns at least one locale.
    */
-  readonly attribute ACString acceptLanguages;
+  readonly attribute Array<ACString> acceptLanguages;
 
   /**
    * The initial setting of the language drop-down menu

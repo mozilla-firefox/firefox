@@ -283,12 +283,12 @@ FONT_RULE("arabic typesetting", {"ar", MatchSetting::StartsWith},
 FONT_RULE("batang", {"ko", MatchSetting::StartsWith})
 FONT_RULE("leelawadee", {"th", MatchSetting::StartsWith})
 FONT_RULE("levenim mt", {"he", MatchSetting::StartsWith},
-          {"en-il", MatchSetting::Exact})
+          {"en-IL", MatchSetting::Exact})
 FONT_RULE("meiryo ui", {"ja", MatchSetting::StartsWith})
 FONT_RULE("microsoft uighur", {"ar", MatchSetting::StartsWith},
           {"fa", MatchSetting::StartsWith})
 FONT_RULE("ms mincho", {"ja", MatchSetting::StartsWith})
-FONT_RULE("pmingliu", {"zh-hant", MatchSetting::StartsWith})
-FONT_RULE("simhei", {"zh-hans", MatchSetting::StartsWith})
+FONT_RULE("pmingliu", {"zh-Hant", MatchSetting::StartsWith})
+FONT_RULE("simhei", {"zh-Hans", MatchSetting::StartsWith})
 
 #endif

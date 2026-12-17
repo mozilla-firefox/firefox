@@ -2632,7 +2632,7 @@ export class nsContextMenu {
 
     var locale = "-";
     try {
-      locale = Services.locale.acceptLanguages;
+      locale = Services.locale.acceptLanguages[0];
     } catch (e) {}
 
     var version = "-";

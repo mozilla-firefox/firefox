@@ -46,7 +46,11 @@ Tests of DOM Worker Navigator
 
   worker.onmessage = function(event) {
     is(event.data.toString(), navigator.languages.toString(), "The languages match.");
-    is(event.data.toString(), test.expectedLanguages, "This is the correct result.");
+    if (test.inputLanguages) {
+      is(event.data.toString(), test.expectedLanguages, "This is the correct result.");
+    } else {
+      ok(event.data.length, "Default value is non-empty.");
+    }
     runTests();
   }
 

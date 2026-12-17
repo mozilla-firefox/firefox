@@ -468,9 +468,7 @@ function recordIntlMetrics() {
   Glean.intl.appLocales.set(Services.locale.appLocales);
   Glean.intl.systemLocales.set(getSystemLocales());
   Glean.intl.regionalPrefsLocales.set(getRegionalPrefsLocales());
-  Glean.intl.acceptLanguages.set(
-    Services.locale.acceptLanguages.split(/\s*,\s*/g)
-  );
+  Glean.intl.acceptLanguages.set(Services.locale.acceptLanguages);
 }
 
 /**

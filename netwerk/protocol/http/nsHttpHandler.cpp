@@ -2028,28 +2028,6 @@ void nsHttpHandler::PrefsChanged(const char* pref) {
 #undef MULTI_PREF_CHANGED
 }
 
-/**
- *  Allocates a C string into that contains a ISO 639 language list
- *  notated with HTTP "q" values for output with a HTTP Accept-Language
- *  header. Previous q values will be stripped because the order of
- *  the langs imply the q value. The q values are calculated by dividing
- *  1.0 amongst the number of languages present.
- *
- *  Ex: passing: "en, ja"
- *      returns: "en,ja;q=0.5"
- *
- *      passing: "en, ja, fr_CA"
- *      returns: "en,ja;q=0.7,fr_CA;q=0.3"
- */
-static nsresult PrepareAcceptLanguages(const char* i_AcceptLanguages,
-                                       nsACString& o_AcceptLanguages) {
-  if (!i_AcceptLanguages) return NS_OK;
-
-  const nsAutoCString ns_accept_languages(i_AcceptLanguages);
-  return rust_prepare_accept_languages(&ns_accept_languages,
-                                       &o_AcceptLanguages);
-}
-
 // Ensure that we've fetched the AcceptLanguages setting
 /* static */
 void nsHttpHandler::PresetAcceptLanguages() {
@@ -2081,11 +2059,11 @@ nsresult nsHttpHandler::SetAcceptLanguages() {
 
   mAcceptLanguagesIsDirty = false;
 
-  nsAutoCString acceptLanguages;
+  nsTArray<nsCString> acceptLanguages;
   intl::LocaleService::GetInstance()->GetAcceptLanguages(acceptLanguages);
 
   nsAutoCString buf;
-  nsresult rv = PrepareAcceptLanguages(acceptLanguages.get(), buf);
+  nsresult rv = rust_prepare_accept_languages(&acceptLanguages, &buf);
   if (NS_SUCCEEDED(rv)) {
     mAcceptLanguages.Assign(buf);
   }

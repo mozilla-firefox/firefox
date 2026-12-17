@@ -8223,7 +8223,7 @@ interface mozILocaleService extends nsISupports {
   /** <!-- binding_to(idl, attribute, XPIDL_mozILocaleService_insertSeparatorBeforeAccesskeys) --> */
   readonly insertSeparatorBeforeAccesskeys: boolean;
   /** <!-- binding_to(idl, attribute, XPIDL_mozILocaleService_acceptLanguages) --> */
-  readonly acceptLanguages: string;
+  readonly acceptLanguages: string[];
   /** <!-- binding_to(idl, attribute, XPIDL_mozILocaleService_fontLanguageGroup) --> */
   readonly fontLanguageGroup: string;
   /** <!-- binding_to(idl, attribute, XPIDL_mozILocaleService_urlFixupSuffix) --> */

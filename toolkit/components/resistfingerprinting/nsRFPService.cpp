@@ -3455,15 +3455,12 @@ void nsRFPService::CalculateFontLocaleAllowlist() {
       sAllowedFonts->ClearAndRetainStorage();
     }
 
-    nsAutoCString acceptLang;
+    nsTArray<nsCString> acceptLangs;
     nsresult rv =
-        intl::LocaleService::GetInstance()->GetAcceptLanguages(acceptLang);
+        intl::LocaleService::GetInstance()->GetAcceptLanguages(acceptLangs);
     NS_ENSURE_SUCCESS_VOID(rv);
 
-    ToLowerCase(acceptLang);
-
-    for (const nsDependentCSubstring& locale :
-         nsCCharSeparatedTokenizer(acceptLang, ',').ToRange()) {
+    for (const auto& locale : acceptLangs) {
       for (const FontInclusionRule& fontRules : fontInclusionRules) {
         for (const LocaleMatchingRule* localeRule = fontRules.langs;
              localeRule->lang != nullptr; localeRule++) {
