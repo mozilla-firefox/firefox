@@ -4628,6 +4628,11 @@
   -->
   <string name="wrexham_afc_team_name">Wrexham AFC</string>
   <!--
+    Title of the sports widget, displayed when the user is being onboarded to the wrexham widget.
+    %1$s is the team name (for example, "Wrexham AFC")..
+  -->
+  <string name="wrex_widget_onboarding_title">Bliuw op ’e hichte fan %1$s</string>
+  <!--
     Body of the sports widget, displayed when the user is being onboarded to the Wrexham widget.
     Includes results, live scores for the Wrexham AFC club.
   -->

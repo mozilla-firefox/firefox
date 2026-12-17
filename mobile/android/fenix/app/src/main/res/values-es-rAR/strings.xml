@@ -4636,20 +4636,20 @@
     Body of the sports widget, displayed when the user is being onboarded to the Wrexham widget.
     Includes results, live scores for the Wrexham AFC club.
   -->
-  <string name="wrex_widget_onboarding_description">Conseguí actualizaciones de partidos en vivo y más.</string>
+  <string name="wrex_widget_onboarding_description">Recibí actualizaciones de partidos en vivo y más.</string>
   <!-- Label for the button in the Wrexham sports widget. -->
-  <string name="wrex_widget_get_started">Comenzar</string>
+  <string name="wrex_widget_get_started">Empezar</string>
   <!--
     Title of the sports widget, displayed when the current season is over and there are no upcoming matches. Similar to the expression
     "until next time" used at the end of a show, it uses playful language and the match "kick-off" reference to convey that the widget will be
     back with matches and standings when the next season starts.
   -->
-  <string name="wrex_widget_offboarding_title">Hasta el próximo saque inicial</string>
+  <string name="wrex_widget_offboarding_title">Hasta el próximo puntapié inicial</string>
   <!--
     Body of the sports widget, displayed when the current season is over and there are no upcoming matches. Conveys the user should come back
     later for match information (when the next season starts).
   -->
-  <string name="wrex_widget_offboarding_description">Verificar la próxima coincidencia</string>
+  <string name="wrex_widget_offboarding_description">Volvé cuando llegue el próximo partido</string>
   <!-- Label shown on the sports widget scoreboard when a match is currently being played live. -->
   <string name="wrex_widget_match_live">EN VIVO</string>
   <!-- Label shown on the sports widget match status badge when the start of a match has been delayed. -->

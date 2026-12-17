@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<!--
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at http://mozilla.org/MPL/2.0/.
+-->
+
+<resources>
+  <!-- Sample text for accessibility font size -->
+  <string name="accessibility_text_size_sample_text_1">دا متن نمونہ اسے. دا داڑے اندا ڑن ارے تاکہ خننگے ہرا وخت نم متن نا کچ اے ودفرے یا کم کیرے او امر خننگک.</string>
+  <!-- Summary for Accessibility Text Size Scaling Preference -->
+  <string name="preference_accessibility_text_size_summary">ویبڈس اتیا متن اے بھلن یا چنک کبو</string>
+  <!-- Title for Accessibility Text Size Scaling Preference -->
+  <string name="preference_accessibility_font_size_title">فانٹ نا کچ</string>
+  <!-- Title for the preference that makes the font size of websites follow the Android settings. -->
+  <string name="preference_accessibility_auto_size">تینٹ فونٹ نا کچ بدل مرے</string>
+  <!-- Summary for the preference that makes the font size of websites follow the Android settings. -->
+  <string name="preference_accessibility_auto_size_summary">فونٹ نا کچ نما Android نا سیٹنگا تون برابر مریک. داڑے فونٹ نا کچ \u0020اے نظم کننگ کن دادے نالائخ کبو.</string>
+  <!-- Title for Accessibility Force Enable Zoom Preference -->
+  <string name="preference_accessibility_force_enable_zoom">کل ویبڈس اتیا زوم</string>
+  <!-- Summary for Accessibility Force Enable Zoom Preference -->
+  <string name="preference_accessibility_force_enable_zoom_summary">پنچ و زوم نا اجازت کن لائخ کبو، او ویبڈس اتیا ہم ہراکہ دا اشارہ اے تورور.</string>
+</resources>

@@ -3434,7 +3434,7 @@
   <!-- Secondary button of the dialog shown on Android Automotive OS (in cars). Tapping closes the dialogue and cancels the action that triggered the dialogue. -->
   <string name="automotive_authentication_setup_dialog_cancel">Diddymu</string>
   <!-- Title of the authentication prompt shown on Android Automotive OS (in cars) before allowing users to sign in to their account, which syncs their saved passwords and payment methods to the car -->
-  <string name="automotive_authentication_sign_in_prompt_title">Datgloi i fewngofnodi</string>
+  <string name="automotive_authentication_sign_in_prompt_title">Datglowch i fewngofnodi</string>
   <!-- Title of PIN verification dialog to direct users to re-enter their device credentials to access their credit cards -->
   <string name="credit_cards_biometric_prompt_message_pin">Datgloi’ch dyfais</string>
   <!-- Message displayed in biometric prompt for authentication, before allowing users to use their stored payment method information -->
@@ -4709,7 +4709,7 @@
     Body of the sports widget, displayed when the current season is over and there are no upcoming matches. Conveys the user should come back
     later for match information (when the next season starts).
   -->
-  <string name="wrex_widget_offboarding_description">Gwiriwch yn ôl am y gêm nesaf</string>
+  <string name="wrex_widget_offboarding_description">Dewch nôl am y gêm nesaf</string>
   <!-- Label shown on the sports widget scoreboard when a match is currently being played live. -->
   <string name="wrex_widget_match_live">BYW</string>
   <!-- Label shown on the sports widget match status badge when the start of a match has been delayed. -->

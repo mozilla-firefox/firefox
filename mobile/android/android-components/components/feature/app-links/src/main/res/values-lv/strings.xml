@@ -35,4 +35,16 @@
   <string name="mozac_feature_applinks_view_details">Skatīt detalizētu informāciju</string>
   <!-- The label for the expandable section when details are shown -->
   <string name="mozac_feature_applinks_hide_details">Slēpt detaļas</string>
+  <!-- The label for the source URL in the details section -->
+  <string name="mozac_feature_applinks_source_url">Avota URL</string>
+  <!-- The label for the destination URL in the details section -->
+  <string name="mozac_feature_applinks_destination_url">Mērķa URL</string>
+  <!-- The label for the URL if opening in the browser in the details section. %s is the browser name. -->
+  <string name="mozac_feature_applinks_firefox_url">URL atvēršanai %s</string>
+  <!-- The label for the unique identifier in the details section -->
+  <string name="mozac_feature_applinks_unique_identifier">Unikāls identifikators</string>
+  <!-- The text shown when there is no Firefox URL -->
+  <string name="mozac_feature_applinks_none">Nav</string>
+  <!-- The subtitle showing where the link was navigated from. %s is the domain. -->
+  <string name="mozac_feature_applinks_link_from">Saite no %s</string>
 </resources>
