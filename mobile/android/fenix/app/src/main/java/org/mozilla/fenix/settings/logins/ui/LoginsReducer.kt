@@ -4,6 +4,11 @@
 
 package org.mozilla.fenix.settings.logins.ui
 
+import androidx.annotation.StringRes
+import mozilla.components.concept.fileimporter.FileImporterError
+import mozilla.components.lib.password.parser.csv.PasswordsParseError
+import org.mozilla.fenix.R
+
 /** Function for reducing a new logins state based on the received action. */
 internal fun loginsReducer(state: LoginsState, action: LoginsAction) =
     when (action) {
@@ -63,10 +68,12 @@ internal fun loginsReducer(state: LoginsState, action: LoginsAction) =
         is ImportPasswordsOverflowMenuClicked -> state.copy(importPasswordsMenuShown = true)
         is ImportPasswordsOverflowMenuDismissed -> state.copy(importPasswordsMenuShown = false)
         is ImportAction.ImportFileClicked -> state.copy(importPasswordsMenuShown = false)
+        is ImportAction.ImportSucceeded -> state.copy(loginsSnackbarState = LoginsSnackbarState.ImportSucceeded)
+        is ImportAction.ImportFailed ->
+            state.copy(loginsSnackbarState = LoginsSnackbarState.ImportFailed(action.error.toMessageResId()))
         is ImportAction.ImportStarted,
-        is ImportAction.ImportSucceeded,
-        is ImportAction.ImportFailed,
         is ImportAction.ImportCancelled -> state
+        is SnackbarAction.Dismissed -> state.copy(loginsSnackbarState = LoginsSnackbarState.None)
     }
 
 private fun LoginsState.withDeletedLoginRemoved(): LoginsState =
@@ -231,3 +238,11 @@ private fun List<LoginItem>.hasDuplicate(
     username: String?,
     guid: String? = null,
 ): Boolean = this.isNotEmpty() && this.any { it.url == host && it.username == username && guid != it.guid }
+
+@StringRes
+internal fun FileImporterError.toMessageResId(): Int =
+    when (this) {
+        FileImporterError.ParseError(PasswordsParseError.UnsupportedContentType) ->
+            R.string.passwords_import_snackbar_failure_unsupported_type
+        else -> R.string.passwords_import_snackbar_failure_general
+    }
