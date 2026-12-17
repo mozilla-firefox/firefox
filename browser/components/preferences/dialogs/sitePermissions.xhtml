@@ -46,9 +46,9 @@
       />
     </linkset>
 
+    <script src="chrome://global/content/preferencesBindings.js" />
     <script src="chrome://browser/content/preferences/dialogs/permissionContainers.js" />
     <script src="chrome://browser/content/preferences/dialogs/sitePermissions.js" />
-    <script src="chrome://browser/content/preferences/extensionControlled.js" />
 
     <keyset>
       <key
@@ -103,20 +103,8 @@
       />
     </vbox>
 
+    <html:extension-message id="notificationsExtensionMessage" />
     <checkbox id="permissionsDisableCheckbox" />
     <description id="permissionsDisableDescription" />
-    <hbox
-      id="browserNotificationsPermissionExtensionContent"
-      class="extension-controlled"
-      align="center"
-      hidden="true"
-    >
-      <description control="disableNotificationsPermissionExtension" flex="1" />
-      <button
-        id="disableNotificationsPermissionExtension"
-        class="extension-controlled-button accessory-button"
-        data-l10n-id="disable-extension"
-      />
-    </hbox>
   </dialog>
 </window>

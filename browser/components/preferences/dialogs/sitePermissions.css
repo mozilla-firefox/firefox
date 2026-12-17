@@ -141,7 +141,6 @@ menulist.website-status {
   background: transparent;
 }
 
-#browserNotificationsPermissionExtensionContent,
 #closedDeliveryDescription,
 #permissionsDisableDescription {
   margin-inline-start: 32px;
@@ -152,10 +151,17 @@ menulist.website-status {
   color: var(--text-color-deemphasized);
 }
 
-#closedDeliveryCheckbox,
-#permissionsDisableCheckbox {
+#closedDeliveryCheckbox {
   margin-inline-start: 4px;
+}
+
+#closedDeliveryCheckbox,
+#notificationsExtensionMessage {
   padding-block-start: 10px;
+}
+
+#permissionsDisableCheckbox {
+  margin-block-start: 0;
 }
 
 .permissions-input-buttons {

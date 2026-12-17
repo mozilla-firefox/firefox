@@ -171,17 +171,14 @@ extension-controlled-enable-2 = To re-enable this extension visit <a data-l10n-n
 ## Variables:
 ##   $name (string) - Name of the extension
 
-# This string is shown to notify the user that the password manager setting
-# is being controlled by an extension.
-extension-controlling-password-saving-noicon = <strong>{ $name }</strong> controls this setting.
+# This string is shown to notify the user that a setting, such as the password
+# manager, the notifications permission or content blocking, is being
+# controlled by an extension.
+extension-controlling-feature = <strong>{ $name }</strong> controls this setting.
 
 # This string is shown to notify the user that Container Tabs
 # are being enabled by an extension.
 extension-controlling-privacy-containers-noicon = <strong>{ $name }</strong> requires Container Tabs.
-
-# This string is shown to notify the user that their content blocking "All Detected Trackers"
-# preferences are being controlled by an extension.
-extension-controlling-websites-content-blocking-all-trackers-noicon = <strong>{ $name }</strong> controls this setting.
 
 # This string is shown to notify the user that their proxy configuration preferences
 # are being controlled by an extension.
