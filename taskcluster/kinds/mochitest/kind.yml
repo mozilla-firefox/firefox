@@ -762,7 +762,7 @@ tasks:
         max-run-time:
             by-test-platform:
                 .*-asan.*: 2400
-                .*-tsan.*: 2400
+                .*-tsan.*: 3600
                 .*-ccov.*: 2400
                 .*/debug: 2400
                 default: 1800
