@@ -28,6 +28,7 @@
 #include "jstypes.h"
 #include "NamespaceImports.h"
 
+#include "builtin/Date.h"
 #include "builtin/Number.h"
 #include "builtin/temporal/CalendarFields.h"
 #include "builtin/temporal/Duration.h"
@@ -197,25 +198,6 @@ static int32_t ISODayOfYear(const ISODate& isoDate) {
   return firstDayOfMonth[IsISOLeapYear(year)][month - 1] + day;
 }
 
-static int32_t FloorDiv(int32_t dividend, int32_t divisor) {
-  MOZ_ASSERT(divisor > 0);
-
-  int32_t quotient = dividend / divisor;
-  int32_t remainder = dividend % divisor;
-  if (remainder < 0) {
-    quotient -= 1;
-  }
-  return quotient;
-}
-
-/**
- * 21.4.1.3 Year Number, DayFromYear
- */
-static int32_t DayFromYear(int32_t year) {
-  return 365 * (year - 1970) + FloorDiv(year - 1969, 4) -
-         FloorDiv(year - 1901, 100) + FloorDiv(year - 1601, 400);
-}
-
 /**
  * 21.4.1.11 MakeTime ( hour, min, sec, ms )
  */
@@ -248,7 +230,9 @@ static int64_t MakeTime(const Time& time) {
 int32_t js::temporal::MakeDay(const ISODate& date) {
   MOZ_ASSERT(IsValidISODate(date));
 
-  return DayFromYear(date.year) + ISODayOfYear(date) - 1;
+  auto [year, month, day] = date;
+
+  return FromYearMonthDay(year, month, day);
 }
 
 /**

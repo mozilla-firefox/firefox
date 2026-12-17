@@ -89,6 +89,12 @@ struct YearMonthDay {
  */
 YearMonthDay ToYearMonthDay(int64_t time);
 
+/*
+ * Convert a date from year-month-day to days since the Unix epoch.
+ * |month| is 1-based.
+ */
+int32_t FromYearMonthDay(int32_t year, uint32_t month, uint32_t day);
+
 struct HourMinuteSecond {
   // Hours from 0 to 23.
   int32_t hour;

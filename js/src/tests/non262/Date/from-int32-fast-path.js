@@ -47,5 +47,14 @@ assertEq(
   -8640000000000000
 );
 
+// The fast-path needs to correctly compute the day for combined year-months
+// far beyond the supported range of time values, as the hour argument can shift
+// the final result of MakeDate back into range.
+//
+// Values found by computer search to break implementations of the inverse
+// Neri-Schneider algorithm with s=3670 and/or that compute `Y * 1461 / 4`.
+assertEq(Date.UTC(-maxYears, -468_000 * 12, 1, 536_895_518 * 24), 0);
+assertEq(Date.UTC(maxYears, 471_745 * 12 + 2, 1, -536_824_355 * 24), 0);
+
 if (typeof reportCompare === "function")
   reportCompare(true, true);
