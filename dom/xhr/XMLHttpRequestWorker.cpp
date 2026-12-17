@@ -774,6 +774,7 @@ bool Proxy::Init(WorkerPrivate* aWorkerPrivate) {
   mXHR->SetClientInfoAndController(mClientInfo, mController);
   mXHR->SetAssociatedBrowsingContextID(
       aWorkerPrivate->AssociatedBrowsingContextID());
+  mXHR->SetIsInThirdPartyContext(aWorkerPrivate->IsThirdPartyContext());
 
   ErrorResult rv;
   mXHRUpload = mXHR->GetUpload(rv);

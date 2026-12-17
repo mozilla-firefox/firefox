@@ -411,6 +411,11 @@ void XMLHttpRequestMainThread::SetAssociatedBrowsingContextID(uint64_t aId) {
   mAssociatedBrowsingContextID = aId;
 }
 
+void XMLHttpRequestMainThread::SetIsInThirdPartyContext(
+    bool aIsInThirdPartyContext) {
+  mIsInThirdPartyContext = aIsInThirdPartyContext;
+}
+
 void XMLHttpRequestMainThread::ResetResponse() {
   if (RefPtr<nsXHRParseEndListener> listener = mParseEndListener.forget()) {
     if (mResponseXML) {
@@ -2709,6 +2714,12 @@ nsresult XMLHttpRequestMainThread::CreateChannel() {
                        loadFlags, nullptr, sandboxFlags);
   }
   NS_ENSURE_SUCCESS(rv, rv);
+
+  if (mForWorker) {
+    nsCOMPtr<nsILoadInfo> loadInfo = mChannel->LoadInfo();
+    rv = loadInfo->SetIsInThirdPartyContext(mIsInThirdPartyContext);
+    NS_ENSURE_SUCCESS(rv, rv);
+  }
 
   if (mAssociatedBrowsingContextID) {
     nsCOMPtr<nsILoadInfo> loadInfo = mChannel->LoadInfo();
