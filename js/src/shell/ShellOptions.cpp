@@ -1174,31 +1174,19 @@ bool shell::SetGlobalOptionsPreJSInit() {
 }
 
 #ifndef JS_WITHOUT_NSPR
-class AutoLibraryLoader {
-  Vector<PRLibrary*, 4, SystemAllocPolicy> libraries;
-
- public:
-  ~AutoLibraryLoader() {
-    for (auto dll : libraries) {
-      PR_UnloadLibrary(dll);
-    }
+// Libraries loaded with --dll are never unloaded: they may install hooks, such
+// as crash handlers, that must stay valid for the lifetime of the process.
+static void LoadShellLibrary(const char* path) {
+  PRLibSpec libSpec;
+  libSpec.type = PR_LibSpec_Pathname;
+  libSpec.value.pathname = path;
+  PRLibrary* dll = PR_LoadLibraryWithFlags(libSpec, PR_LD_NOW | PR_LD_GLOBAL);
+  if (!dll) {
+    fprintf(stderr, "LoadLibrary '%s' failed with code %d\n", path,
+            PR_GetError());
+    MOZ_CRASH("Failed to load library");
   }
-
-  PRLibrary* load(const char* path) {
-    PRLibSpec libSpec;
-    libSpec.type = PR_LibSpec_Pathname;
-    libSpec.value.pathname = path;
-    PRLibrary* dll = PR_LoadLibraryWithFlags(libSpec, PR_LD_NOW | PR_LD_GLOBAL);
-    if (!dll) {
-      fprintf(stderr, "LoadLibrary '%s' failed with code %d\n", path,
-              PR_GetError());
-      MOZ_CRASH("Failed to load library");
-    }
-
-    MOZ_ALWAYS_TRUE(libraries.append(dll));
-    return dll;
-  }
-};
+}
 #endif
 
 bool shell::SetGlobalOptionsPostJSInit() {
@@ -1272,11 +1260,9 @@ bool shell::SetGlobalOptionsPostJSInit() {
     return false;
   }
 #else
-  AutoLibraryLoader loader;
   MultiStringRange dllPaths = gOptions.getMultiStringOption("dll");
   while (!dllPaths.empty()) {
-    char* path = dllPaths.front();
-    loader.load(path);
+    LoadShellLibrary(dllPaths.front());
     dllPaths.popFront();
   }
 #endif
