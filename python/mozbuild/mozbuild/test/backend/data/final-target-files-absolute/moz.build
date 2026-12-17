@@ -2,4 +2,8 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
-FINAL_TARGET_FILES += ["%" + OBJDIR + "/libfoo.pdb", "%" + OBJDIR + "/libfoo.so"]
+FINAL_TARGET_FILES += [
+    "%" + OBJDIR + "/libfoo.dll",
+    "%" + OBJDIR + "/libfoo.so",
+    "%" + OBJDIR + "/with space/libfoo.pdb",
+]
