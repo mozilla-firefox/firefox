@@ -1,6 +1,8 @@
 [DEFAULT]
 subsuite = "mozbuild"
 
+["test_create_rc.py"]
+
 ["test_mozbuild_reading.py"]
 
 ["unit-mozunit.py"]

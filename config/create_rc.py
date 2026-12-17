@@ -132,22 +132,21 @@ def last_winversion_segment(buildid, app_version_display):
         Quotient: 388
         Remainder: 2 (ESR)
     """
-    from mozversioncontrol import MissingVCSTool, get_repository_object
-
     # Max 16 bit value with 2 most significant bits as 0 (reserved so we can
     # shift later and make room for the channel digit).
     MAX_VALUE = 0x3FFF
 
-    try:
+    milestone_commit_time = buildconfig.substs.get("MOZ_MILESTONE_COMMIT_TIME")
+    if milestone_commit_time is None:
+        # If we're here we can't use the VCS to determine the time differential, so
+        # we'll just set it to the maximum value instead of doing something weird.
+        hours_from_milestone_date = MAX_VALUE
+    else:
         import time
         from datetime import timedelta, timezone
-        from pathlib import Path
 
-        topsrcdir = buildconfig.topsrcdir
-        repo = get_repository_object(topsrcdir)
-
-        milestone_time = repo.get_last_modified_time_for_file(
-            Path(topsrcdir) / "config" / "milestone.txt"
+        milestone_time = datetime.fromtimestamp(
+            int(milestone_commit_time), timezone.utc
         )
         # The buildid doesn't include timezone info, but the milestone_time does.
         # We're building on this machine, so we just need the system local timezone
@@ -182,11 +181,6 @@ def last_winversion_segment(buildid, app_version_display):
             hours_from_milestone_date = min(
                 int(time_delta.total_seconds() / 3600), MAX_VALUE
             )
-    except MissingVCSTool:
-        # If we're here we can't use the VCS to determine the time differential, so
-        # we'll just set it to the maximum value instead of doing something weird.
-        hours_from_milestone_date = MAX_VALUE
-        pass
 
     if buildconfig.substs.get("NIGHTLY_BUILD"):
         # Nightly
