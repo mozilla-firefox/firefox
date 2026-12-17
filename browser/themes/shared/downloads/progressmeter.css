@@ -8,6 +8,11 @@
   --download-progress-fill-color: var(--toolbarbutton-icon-fill-attention);
   --download-progress-paused-color: GrayText;
   --download-progress-flare-color: rgba(255, 255, 255, 0.75);
+  --download-progress-track-color: light-dark(var(--color-gray-05), var(--color-gray-85));
+
+  @media (prefers-contrast) {
+    --download-progress-track-color: var(--background-color-canvas);
+  }
 }
 
 @media (prefers-color-scheme: dark) {
@@ -38,14 +43,7 @@
   /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
   height: 4px;
   border-radius: var(--border-radius-xsmall);
-  background-color: color-mix(in srgb, currentColor 15%, transparent);
-  @media -moz-pref("browser.nova.enabled") {
-    /* Note: It is not ideal to reset the value of a base background color token. See follow-up Bug 2053911 */
-    @media not (prefers-contrast) {
-      --background-color-canvas: light-dark(var(--color-gray-05), var(--color-gray-85));
-    }
-    background-color: var(--background-color-canvas);
-  }
+  background-color: var(--download-progress-track-color);
 }
 
 /* Ensure we have contrast in selected download items */
