@@ -258,8 +258,6 @@ class GeckoInstance:
         # Alternative to default temporary directory
         self.workspace = workspace
 
-        self._port_tmpdir = None
-
         # Don't use the 'profile' property here, because sub-classes could add
         # further preferences and data, which would not be included in the new
         # profile
@@ -399,34 +397,12 @@ class GeckoInstance:
 
         return instance_class(*args, **kwargs)
 
-    @property
-    def port_file(self):
-        """File the server writes its system allocated port to.
-
-        It is located outside of the profile, so that the port can still be
-        found after the application restarted into a different profile.
-        None if a fixed port is used.
-        """
-        if self.marionette_port != 0:
-            return None
-
-        if not self._port_tmpdir:
-            self._port_tmpdir = tempfile.mkdtemp(
-                suffix=".moz-active-port", dir=self.workspace
-            )
-        return os.path.join(self._port_tmpdir, "MarionetteActivePort")
-
     def start(self):
         self._update_profile(self.profile)
 
         # A file left over from a previous run would point to the wrong port.
-        for path in (
-            os.path.join(self.profile.profile, "MarionetteActivePort"),
-            self.port_file,
-        ):
-            if path:
-                with contextlib.suppress(FileNotFoundError):
-                    os.remove(path)
+        with contextlib.suppress(FileNotFoundError):
+            os.remove(os.path.join(self.profile.profile, "MarionetteActivePort"))
 
         self.runner = self.runner_class(**self._get_runner_args())
 
@@ -467,14 +443,6 @@ class GeckoInstance:
         # Store all required preferences for tests which need to create clean profiles.
         required_prefs_keys = list(self.required_prefs.keys())
         env["MOZ_MARIONETTE_REQUIRED_PREFS"] = json.dumps(required_prefs_keys)
-
-        if self.port_file:
-            env["MOZ_MARIONETTE_PORT_FILE"] = self.port_file
-        else:
-            # With a fixed port the client doesn't read the file. A variable
-            # inherited from the calling environment would make the server
-            # write the port there instead of the profile.
-            env.pop("MOZ_MARIONETTE_PORT_FILE", None)
 
         if self.headless:
             env["MOZ_HEADLESS"] = "1"
@@ -543,9 +511,6 @@ class GeckoInstance:
         if self._appdata_tmpdir and os.path.exists(self._appdata_tmpdir):
             shutil.rmtree(self._appdata_tmpdir, ignore_errors=True)
             self._appdata_tmpdir = None
-        if self._port_tmpdir:
-            shutil.rmtree(self._port_tmpdir, ignore_errors=True)
-            self._port_tmpdir = None
 
     def restart(self, prefs=None, clean=True):
         """
