@@ -1,6 +1,6 @@
 {
   "include": ["common/**/*.mjs", "lib/**/*.mjs"],
-  "exclude": ["lib/ActivityStream.sys.mjs", "lib/NewTabContentPing.sys.mjs"],
+  "exclude": ["lib/NewTabContentPing.sys.mjs"],
   "extends": "../../../tools/@types/tsconfig.json",
 
   "compilerOptions": {

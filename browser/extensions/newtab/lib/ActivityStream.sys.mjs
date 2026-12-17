@@ -518,8 +518,10 @@ function skipsNightlyDefault(prefKey) {
 function marketGateEnabled() {
   return Services.prefs.getBoolPref(
     PREF_MARKET_GATE_ENABLED,
-    // eslint-disable-next-line no-use-before-define
-    PREFS_CONFIG.get("widgets.marketGate.enabled").value
+    /** @type {boolean} */ (
+      // eslint-disable-next-line no-use-before-define
+      PREFS_CONFIG.get("widgets.marketGate.enabled").value
+    )
   );
 }
 
@@ -529,8 +531,10 @@ function showsEveryWidgetOnNightly(prefKey) {
     !skipsNightlyDefault(prefKey) &&
     !Services.prefs.getBoolPref(
       PREF_MARKET_GATE_ENFORCE_ON_NIGHTLY,
-      // eslint-disable-next-line no-use-before-define
-      PREFS_CONFIG.get("widgets.marketGate.enforceOnNightly").value
+      /** @type {boolean} */ (
+        // eslint-disable-next-line no-use-before-define
+        PREFS_CONFIG.get("widgets.marketGate.enforceOnNightly").value
+      )
     )
   );
 }
@@ -646,7 +650,19 @@ const DEFAULT_SPACES_CONFIG = {
   },
 };
 
-export const PREFS_CONFIG = new Map([
+/**
+ * @typedef {object} PrefConfig
+ * @property {string} title
+ * @property {string | number | boolean} [value]
+ * @property {string | number | boolean} [value_local_dev]
+ * @property {(args: { geo: string, locale: string }) => string | number | boolean} [getValue]
+ * @property {boolean} [skipBroadcast]
+ * @property {{ type?: string, oneOf?: string[] }} [allowSetFromContent]
+ *   Lets content set the pref to a value of this type, or to one of these values.
+ */
+
+/** @type {[string, PrefConfig][]} */
+const PREFS_ENTRIES = [
   [
     "default.sites",
     {
@@ -2698,7 +2714,9 @@ export const PREFS_CONFIG = new Map([
       value: false,
     },
   ],
-]);
+];
+
+export const PREFS_CONFIG = new Map(PREFS_ENTRIES);
 
 // Array of each feed's FEEDS_CONFIG factory and values to add to PREFS_CONFIG
 const FEEDS_DATA = [
