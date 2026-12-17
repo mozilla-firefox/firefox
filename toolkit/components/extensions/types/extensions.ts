@@ -59,18 +59,10 @@ declare module "resource://gre/modules/addons/XPIDatabase.sys.mjs" {
 }
 
 declare module "resource://gre/modules/IndexedDB.sys.mjs" {
-  interface Cursor extends IDBCursor {}
+  interface Cursor extends Omit<IDBCursor, "delete" | "update"> {}
 
   interface CursorWithValue {
     value: IDBCursorWithValue["value"];
-  }
-
-  interface ObjectStore {
-    clear: IDBObjectStore["clear"];
-    delete: IDBObjectStore["delete"];
-    get: IDBObjectStore["get"];
-    getKey: (...args: Parameters<IDBObjectStore["getKey"]>) => Promise<any>;
-    put: IDBObjectStore["put"];
   }
 
   interface Transaction {
