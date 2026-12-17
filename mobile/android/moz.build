@@ -70,7 +70,7 @@ XPIDLJavaConstants(
 )
 
 GeneratedFile(
-    "geckoview/src/main/java/org/mozilla/geckoview/CrashReport.java",
+    "geckoview/src/main/java/org/mozilla/gecko/CrashReport.java",
     script="/toolkit/crashreporter/annotations/generate.py",
     inputs=["!/toolkit/crashreporter/annotations/validated.yaml"],
 )

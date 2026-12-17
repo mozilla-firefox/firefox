@@ -32,6 +32,7 @@ import java.util.HashMap;
 import java.util.zip.GZIPOutputStream;
 import org.json.JSONException;
 import org.json.JSONObject;
+import org.mozilla.gecko.CrashReport;
 import org.mozilla.gecko.util.ProxySelector;
 
 /**

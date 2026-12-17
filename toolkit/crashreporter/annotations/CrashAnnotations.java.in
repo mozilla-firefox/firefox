@@ -6,7 +6,7 @@ import androidx.annotation.AnyThread;
  * Constants used by the crash reporter. These are generated so that they
  * are kept in sync with the other C++ and JS users.
  */
-final class ${class} {
+public final class ${class} {
     /** Crash Annotations */
     @AnyThread
     public enum Annotation {
