@@ -1,34 +1,23 @@
-From: Jan Grulich <jgrulich@redhat.com>
-Date: Wed, 4 Sep 2024 13:43:00 +0000
-Subject: Bug 1830275 - WebRTC backport: PipeWire camera: make member variable
- with the PipeWire status updated r=pehrsons,webrtc-reviewers
+From: Michael Froman <mfroman@mozilla.com>
+Date: Tue, 17 Sep 2024 13:33:00 -0500
+Subject: Bug 1918268 - (fix-96c1b9c5ea) provide template arg for optional to
+ fix compile error
 
-We keep information about the PipeWire camera status as a member of the
-PipeWire session, but it's never updated and remains in uninitialized
-state. Make sure it gets updated once PipeWire is initialized or when it
-fails. There is currently no use for this member variable, but there is
-a plan to use it so I'm rather keeping it instead of removing it.
-
-This is a simple backport of an WebRTC upstream change.
-
-Upstream commit: 3881cb65cfcec90b6f0a56ce7223a471aa0115f2
-
-Differential Revision: https://phabricator.services.mozilla.com/D220895
-Mercurial Revision: https://hg.mozilla.org/mozilla-central/rev/78bd1d147bff20fcd00d7c61cd367848387ba163
+Mercurial Revision: https://hg.mozilla.org/mozilla-central/rev/ca2211dbb0dd8864768cdcce1ea146bdbb0faeda
 ---
- modules/video_capture/linux/pipewire_session.cc | 2 ++
- 1 file changed, 2 insertions(+)
+ video/video_send_stream_impl.cc | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
 
-diff --git a/modules/video_capture/linux/pipewire_session.cc b/modules/video_capture/linux/pipewire_session.cc
-index fd93b31063..e17e28a65f 100644
---- a/modules/video_capture/linux/pipewire_session.cc
-+++ b/modules/video_capture/linux/pipewire_session.cc
-@@ -422,6 +422,8 @@ void PipeWireSession::OnRegistryGlobalRemove(void* data, uint32_t id) {
+diff --git a/video/video_send_stream_impl.cc b/video/video_send_stream_impl.cc
+index 77f40f9001..0514ee9456 100644
+--- a/video/video_send_stream_impl.cc
++++ b/video/video_send_stream_impl.cc
+@@ -782,7 +782,7 @@ MediaStreamAllocationConfig VideoSendStreamImpl::GetAllocationConfig() const {
+       !config_.suspend_below_min_bitrate,
+       encoder_bitrate_priority_,
+       (content_type_ == VideoEncoderConfig::ContentType::kRealtimeVideo)
+-          ? std::optional(TrackRateElasticity::kCanConsumeExtraRate)
++          ? std::optional<TrackRateElasticity>(TrackRateElasticity::kCanConsumeExtraRate)
+           : std::nullopt};
  }
  
- void PipeWireSession::Finish(VideoCaptureOptions::Status status) {
-+  status_ = status;
-+
-   webrtc::MutexLock lock(&callback_lock_);
- 
-   if (callback_) {

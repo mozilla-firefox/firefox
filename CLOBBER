@@ -22,6 +22,13 @@
 # changes to stick? As of bug 928195, this shouldn't be necessary! Please
 # don't change CLOBBER for WebIDL changes any more.
 
+Modified build files in third_party/libwebrtc - Bug 1924098 - Vendor libwebrtc from 6f64ae1ff5
+Modified build files in third_party/libwebrtc - Bug 1924098 - Vendor libwebrtc from c17ca01f54
+Modified build files in third_party/libwebrtc - Bug 1924098 - Vendor libwebrtc from e432503389
+Modified build files in third_party/libwebrtc - Bug 1924098 - Vendor libwebrtc from 5eb8588a65
+Modified build files in third_party/libwebrtc - Bug 1924098 - Vendor libwebrtc from fd6f4b4e51
+Modified build files in third_party/libwebrtc - Bug 1924098 - Vendor libwebrtc from f654998b80
+Merge day clobber 2024-10-28
 Modified build files in third_party/libwebrtc - Bug 1918268 - Vendor libwebrtc from eb26634e6a
 Modified build files in third_party/libwebrtc - Bug 1918268 - Vendor libwebrtc from defe1358a5
 Modified build files in third_party/libwebrtc - Bug 1918268 - Vendor libwebrtc from 90c430cda4
@@ -55,4 +62,5 @@ Modified build files in third_party/libwebrtc - Bug 1903098 - Vendor libwebrtc f
 Modified build files in third_party/libwebrtc - Bug 1909234 - Vendor libwebrtc from 67fd83eae2
 Modified build files in third_party/libwebrtc - Bug 1912989 - Vendor libwebrtc from f6a804826c
 Modified build files in third_party/libwebrtc - Bug 1918268 - Vendor libwebrtc from 759f8d80f0
+Modified build files in third_party/libwebrtc - Bug 1924098 - Vendor libwebrtc from 76aa330c24
 Merge day clobber 2026-12-03

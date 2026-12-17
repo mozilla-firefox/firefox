@@ -78,7 +78,7 @@ static const char* PacketModeStr(const webrtc::CodecSpecificInfo& aInfo) {
 
 static MediaDataEncoder::H264Specific::ProfileLevel ConvertProfileLevel(
     const webrtc::SdpVideoFormat::Parameters& aParameters) {
-  const absl::optional<webrtc::H264ProfileLevelId> profileLevel =
+  const std::optional<webrtc::H264ProfileLevelId> profileLevel =
       webrtc::ParseSdpForH264ProfileLevelId(aParameters);
   if (profileLevel &&
       (profileLevel->profile == webrtc::H264Profile::kProfileBaseline ||

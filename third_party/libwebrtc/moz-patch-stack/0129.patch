@@ -1,50 +1,86 @@
-From: Jan Grulich <jgrulich@redhat.com>
-Date: Tue, 24 Sep 2024 11:20:00 +0000
-Subject: Bug 1920460 - WebRTC backport: PipeWire camera: get max FPS for each
- format when specified as list r=pehrsons,webrtc-reviewers
+From: Michael Froman <mfroman@mozilla.com>
+Date: Thu, 10 Oct 2024 13:42:00 +0000
+Subject: Bug 1921707 - libwebrtc preprocessor, .json, .gni, and *.gn changes
+ r=ng,webrtc-reviewers
 
-In many cases, the framerate can be specified as list of possible values
-and in that case, we would end up with max FPS to be set to 0 as this
-case was not handled.
-
-This is a simple backport of an WebRTC upstream change.
-
-Upstream commit: 3aa47cfd30dc965446cf1405bb062b756a62e6d1
-
-Differential Revision: https://phabricator.services.mozilla.com/D223112
-Mercurial Revision: https://hg.mozilla.org/mozilla-central/rev/90f241650577182dbd08f8c5b96c645cf48ff397
+Differential Revision: https://phabricator.services.mozilla.com/D224076
+Mercurial Revision: https://hg.mozilla.org/mozilla-central/rev/7017edc7cfc880bb19f94115d4f48a8c58920a9b
 ---
- modules/video_capture/linux/pipewire_session.cc | 12 ++++++++++--
- 1 file changed, 10 insertions(+), 2 deletions(-)
+ .gn                           | 4 ++--
+ media/BUILD.gn                | 2 +-
+ modules/video_coding/BUILD.gn | 2 +-
+ webrtc.gni                    | 6 +++---
+ 4 files changed, 7 insertions(+), 7 deletions(-)
 
-diff --git a/modules/video_capture/linux/pipewire_session.cc b/modules/video_capture/linux/pipewire_session.cc
-index d9bc49d521..e5db278ff6 100644
---- a/modules/video_capture/linux/pipewire_session.cc
-+++ b/modules/video_capture/linux/pipewire_session.cc
-@@ -17,6 +17,8 @@
- #include <spa/param/video/raw.h>
- #include <spa/pod/parser.h>
+diff --git a/.gn b/.gn
+index 52acee7e60..e6aa410434 100644
+--- a/.gn
++++ b/.gn
+@@ -18,7 +18,7 @@ script_executable = "python3"
+ # The secondary source root is a parallel directory tree where
+ # GN build files are placed when they can not be placed directly
+ # in the source tree, e.g. for third party source trees.
+-secondary_source = "//build/secondary/"
++secondary_source = "//libwebrtc/"
  
-+#include <algorithm>
-+
- #include "common_video/libyuv/include/webrtc_libyuv.h"
- #include "modules/video_capture/device_info_impl.h"
- #include "rtc_base/logging.h"
-@@ -152,9 +154,15 @@ void PipeWireNode::OnNodeParam(void* data,
+ # These are the targets to skip header checking by default. The files in targets
+ # matching these patterns (see "gn help label_pattern" for format) will not have
+@@ -36,7 +36,7 @@ no_check_targets = [
+ # to force additional review for new uses of exec_script, which is strongly
+ # discouraged except for gypi_to_gn calls.
+ exec_script_whitelist = build_dotfile_settings.exec_script_whitelist +
+-                        [ "//build_overrides/build.gni" ]
++                        [ "//libwebrtc/build_overrides/build.gni" ]
  
-       fract = static_cast<spa_fraction*>(SPA_POD_BODY(val));
+ # Normally, we'd use 'if (!build_with_mozilla)', but that flag isn't
+ # available yet.
+diff --git a/media/BUILD.gn b/media/BUILD.gn
+index 808222978a..904f0b42e6 100644
+--- a/media/BUILD.gn
++++ b/media/BUILD.gn
+@@ -7,7 +7,7 @@
+ # be found in the AUTHORS file in the root of the source tree.
  
--      if (choice == SPA_CHOICE_None)
-+      if (choice == SPA_CHOICE_None) {
-         cap.maxFPS = 1.0 * fract[0].num / fract[0].denom;
--      else if (choice == SPA_CHOICE_Range && fract[1].num > 0)
-+      } else if (choice == SPA_CHOICE_Enum) {
-+        for (uint32_t i = 1; i < n_items; i++) {
-+          cap.maxFPS = std::max(
-+              static_cast<int32_t>(1.0 * fract[i].num / fract[i].denom),
-+              cap.maxFPS);
-+        }
-+      } else if (choice == SPA_CHOICE_Range && fract[1].num > 0)
-         cap.maxFPS = 1.0 * fract[1].num / fract[1].denom;
-     }
-   }
+ import("//build/config/linux/pkg_config.gni")
+-import("//third_party/libaom/options.gni")
++import("//libwebrtc/third_party/libaom/options.gni")
+ import("../webrtc.gni")
+ 
+ group("media") {
+diff --git a/modules/video_coding/BUILD.gn b/modules/video_coding/BUILD.gn
+index 396255b135..7c78f5064a 100644
+--- a/modules/video_coding/BUILD.gn
++++ b/modules/video_coding/BUILD.gn
+@@ -7,7 +7,7 @@
+ # be found in the AUTHORS file in the root of the source tree.
+ 
+ import("//build/config/linux/pkg_config.gni")
+-import("//third_party/libaom/options.gni")
++import("//libwebrtc/third_party/libaom/options.gni")
+ import("../../webrtc.gni")
+ 
+ rtc_library("encoded_frame") {
+diff --git a/webrtc.gni b/webrtc.gni
+index 167b4d7de0..794857942b 100644
+--- a/webrtc.gni
++++ b/webrtc.gni
+@@ -11,7 +11,7 @@ import("//build/config/mips.gni")
+ import("//build/config/ozone.gni")
+ import("//build/config/sanitizers/sanitizers.gni")
+ import("//build/config/sysroot.gni")
+-import("//build_overrides/build.gni")
++import("//libwebrtc/build_overrides/build.gni")
+ 
+ if (!build_with_chromium && is_component_build) {
+   print("The Gn argument `is_component_build` is currently " +
+@@ -500,8 +500,8 @@ all_poison_types = [
+   "software_video_codecs",
+ ]
+ 
+-absl_include_config = "//third_party/abseil-cpp:absl_include_config"
+-absl_define_config = "//third_party/abseil-cpp:absl_define_config"
++absl_include_config = "//libwebrtc/third_party/abseil-cpp:absl_include_config"
++absl_define_config = "//libwebrtc/third_party/abseil-cpp:absl_define_config"
+ 
+ # Abseil Flags are testonly, so this config will only be applied to WebRTC targets
+ # that are testonly.

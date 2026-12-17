@@ -34,6 +34,13 @@ if (is_android) {
   import("//build/config/android/rules.gni")
 }
 
+if (rtc_build_libsrtp) {
+  import("//third_party/libsrtp/options.gni")
+  assert(rtc_build_ssl == libsrtp_build_boringssl,
+         "Mismatch ssl build settings detected")
+  assert(rtc_ssl_root == libsrtp_ssl_root, "Mismatch in ssl root detected")
+}
+
 group("pc") {
   deps = [ ":rtc_pc" ]
 }
@@ -42,6 +49,7 @@ rtc_source_set("proxy") {
   visibility = [ ":*" ]
   sources = [ "proxy.h" ]
   deps = [
+    "../api:make_ref_counted",
     "../api:scoped_refptr",
     "../api/task_queue",
     "../rtc_base:event_tracer",
@@ -72,6 +80,7 @@ rtc_source_set("channel") {
     "../api:scoped_refptr",
     "../api:sequence_checker",
     "../api/crypto:options",
+    "../api/task_queue",
     "../api/task_queue:pending_task_safety_flag",
     "../api/units:timestamp",
     "../call:rtp_interfaces",
@@ -101,7 +110,6 @@ rtc_source_set("channel") {
     "../rtc_base/third_party/sigslot",
     "//third_party/abseil-cpp/absl/algorithm:container",
     "//third_party/abseil-cpp/absl/strings:string_view",
-    "//third_party/abseil-cpp/absl/types:optional",
   ]
 }
 
@@ -135,12 +143,14 @@ rtc_source_set("dtls_srtp_transport") {
     "../rtc_base:checks",
     "../rtc_base:logging",
     "../rtc_base:ssl_adapter",
-    "//third_party/abseil-cpp/absl/types:optional",
   ]
 }
 
 rtc_source_set("dtls_transport") {
-  visibility = [ ":*" ]
+  visibility = [
+    ":*",
+    "../test/*",
+  ]
   sources = [
     "dtls_transport.cc",
     "dtls_transport.h",
@@ -162,7 +172,6 @@ rtc_source_set("dtls_transport") {
     "../rtc_base:ssl_adapter",
     "../rtc_base:threading",
     "../rtc_base/synchronization:mutex",
-    "//third_party/abseil-cpp/absl/types:optional",
   ]
 }
 
@@ -221,6 +230,7 @@ rtc_source_set("jsep_transport") {
     "../api:scoped_refptr",
     "../api:sequence_checker",
     "../api/transport:datagram_transport_interface",
+    "../call:payload_type_picker",
     "../media:rtc_data_sctp_transport_internal",
     "../p2p:dtls_transport",
     "../p2p:dtls_transport_internal",
@@ -239,7 +249,6 @@ rtc_source_set("jsep_transport") {
     "../rtc_base:ssl_adapter",
     "../rtc_base:stringutils",
     "../rtc_base:threading",
-    "//third_party/abseil-cpp/absl/types:optional",
   ]
 }
 
@@ -300,7 +309,11 @@ rtc_source_set("jsep_transport_controller") {
     "../api/transport:datagram_transport_interface",
     "../api/transport:enums",
     "../api/transport:sctp_transport_factory_interface",
+    "../call:payload_type",
+    "../call:payload_type_picker",
+    "../media:codec",
     "../media:rtc_data_sctp_transport_internal",
+    "../modules/rtp_rtcp:rtp_rtcp_format",
     "../p2p:connection",
     "../p2p:dtls_transport",
     "../p2p:dtls_transport_factory",
@@ -327,7 +340,7 @@ rtc_source_set("jsep_transport_controller") {
     "../rtc_base/third_party/sigslot",
     "//third_party/abseil-cpp/absl/algorithm:container",
     "//third_party/abseil-cpp/absl/functional:any_invocable",
-    "//third_party/abseil-cpp/absl/types:optional",
+    "//third_party/abseil-cpp/absl/strings:string_view",
   ]
 }
 
@@ -382,7 +395,6 @@ rtc_source_set("media_session") {
     "//third_party/abseil-cpp/absl/algorithm:container",
     "//third_party/abseil-cpp/absl/strings",
     "//third_party/abseil-cpp/absl/strings:string_view",
-    "//third_party/abseil-cpp/absl/types:optional",
   ]
 }
 
@@ -401,18 +413,6 @@ rtc_source_set("media_stream_track_proxy") {
   deps = [
     ":proxy",
     "../api:media_stream_interface",
-  ]
-}
-
-rtc_library("payload_type_picker") {
-  sources = [
-    "payload_type_picker.cc",
-    "payload_type_picker.h",
-  ]
-  deps = [
-    "../api:rtc_error",
-    "../media:codec",
-    "../rtc_base:strong_alias",
   ]
 }
 
@@ -472,7 +472,6 @@ rtc_source_set("rtp_receiver_proxy") {
     "../api:scoped_refptr",
     "../api/crypto:frame_decryptor_interface",
     "../api/transport/rtp:rtp_source",
-    "//third_party/abseil-cpp/absl/types:optional",
   ]
 }
 
@@ -496,6 +495,7 @@ rtc_source_set("rtp_transport") {
     ":rtp_transport_internal",
     ":session_description",
     "../api:array_view",
+    "../api:field_trials_view",
     "../api/task_queue:pending_task_safety_flag",
     "../api/units:timestamp",
     "../call:rtp_receiver",
@@ -514,7 +514,6 @@ rtc_source_set("rtp_transport") {
     "../rtc_base/network:received_packet",
     "../rtc_base/network:sent_packet",
     "//third_party/abseil-cpp/absl/strings:string_view",
-    "//third_party/abseil-cpp/absl/types:optional",
   ]
 }
 
@@ -557,7 +556,6 @@ rtc_source_set("sctp_transport") {
     "../rtc_base:macromagic",
     "../rtc_base:threading",
     "../rtc_base/third_party/sigslot",
-    "//third_party/abseil-cpp/absl/types:optional",
   ]
 }
 
@@ -581,7 +579,6 @@ rtc_source_set("sctp_utils") {
     "../rtc_base:copy_on_write_buffer",
     "../rtc_base:logging",
     "../rtc_base:ssl_adapter",
-    "//third_party/abseil-cpp/absl/types:optional",
   ]
 }
 rtc_source_set("srtp_session") {
@@ -641,7 +638,6 @@ rtc_source_set("srtp_transport") {
     "../rtc_base:zero_memory",
     "../rtc_base/third_party/base64",
     "//third_party/abseil-cpp/absl/strings",
-    "//third_party/abseil-cpp/absl/types:optional",
   ]
 }
 
@@ -689,7 +685,6 @@ rtc_source_set("video_track_source_proxy") {
     "../api/video:recordable_encoded_frame",
     "../api/video:video_frame",
     "../rtc_base:threading",
-    "//third_party/abseil-cpp/absl/types:optional",
   ]
 }
 
@@ -784,7 +779,6 @@ rtc_library("sctp_data_channel") {
     "../rtc_base/containers:flat_set",
     "../rtc_base/system:no_unique_address",
     "../rtc_base/system:unused",
-    "//third_party/abseil-cpp/absl/types:optional",
   ]
 }
 
@@ -863,7 +857,6 @@ rtc_source_set("data_channel_controller") {
     "../rtc_base:threading",
     "../rtc_base:weak_ptr",
     "//third_party/abseil-cpp/absl/algorithm:container",
-    "//third_party/abseil-cpp/absl/types:optional",
   ]
 }
 
@@ -880,7 +873,6 @@ rtc_source_set("peer_connection_internal") {
     "../api/audio:audio_device",
     "../call:call_interfaces",
     "../modules/audio_device",
-    "//third_party/abseil-cpp/absl/types:optional",
   ]
 }
 
@@ -952,7 +944,6 @@ rtc_source_set("rtc_stats_collector") {
     "../rtc_base/synchronization:mutex",
     "//third_party/abseil-cpp/absl/functional:bind_front",
     "//third_party/abseil-cpp/absl/strings:string_view",
-    "//third_party/abseil-cpp/absl/types:optional",
   ]
 }
 
@@ -966,7 +957,6 @@ rtc_source_set("rtc_stats_traversal") {
     "../api:rtc_stats_api",
     "../api:scoped_refptr",
     "../rtc_base:checks",
-    "//third_party/abseil-cpp/absl/types:optional",
   ]
 }
 
@@ -1055,7 +1045,6 @@ rtc_source_set("sdp_offer_answer") {
     "//third_party/abseil-cpp/absl/memory",
     "//third_party/abseil-cpp/absl/strings",
     "//third_party/abseil-cpp/absl/strings:string_view",
-    "//third_party/abseil-cpp/absl/types:optional",
   ]
 }
 rtc_source_set("jsep_ice_candidate") {
@@ -1092,7 +1081,6 @@ rtc_source_set("peer_connection") {
     ":ice_server_parsing",
     ":jsep_transport_controller",
     ":legacy_stats_collector",
-    ":payload_type_picker",
     ":peer_connection_internal",
     ":peer_connection_message_handler",
     ":rtc_stats_collector",
@@ -1119,6 +1107,7 @@ rtc_source_set("peer_connection") {
     "../api:ice_transport_interface",
     "../api:libjingle_logging_api",
     "../api:libjingle_peerconnection_api",
+    "../api:make_ref_counted",
     "../api:media_stream_interface",
     "../api:rtc_error",
     "../api:rtc_stats_api",
@@ -1129,15 +1118,20 @@ rtc_source_set("peer_connection") {
     "../api:sequence_checker",
     "../api:turn_customizer",
     "../api/adaptation:resource_adaptation_api",
+    "../api/audio:audio_device",
     "../api/crypto:options",
     "../api/environment",
     "../api/rtc_event_log",
     "../api/task_queue:pending_task_safety_flag",
+    "../api/transport:bandwidth_estimation_settings",
     "../api/transport:bitrate_settings",
     "../api/transport:datagram_transport_interface",
     "../api/transport:enums",
+    "../api/units:time_delta",
     "../api/video:video_codec_constants",
     "../call:call_interfaces",
+    "../call:payload_type_picker",
+    "../media:codec",
     "../media:media_channel",
     "../media:media_engine",
     "../media:rid_description",
@@ -1164,6 +1158,7 @@ rtc_source_set("peer_connection") {
     "../rtc_base:logging",
     "../rtc_base:macromagic",
     "../rtc_base:net_helper",
+    "../rtc_base:net_helpers",
     "../rtc_base:network",
     "../rtc_base:network_constants",
     "../rtc_base:socket_address",
@@ -1177,7 +1172,6 @@ rtc_source_set("peer_connection") {
     "//third_party/abseil-cpp/absl/algorithm:container",
     "//third_party/abseil-cpp/absl/strings",
     "//third_party/abseil-cpp/absl/strings:string_view",
-    "//third_party/abseil-cpp/absl/types:optional",
   ]
 }
 
@@ -1197,7 +1191,6 @@ rtc_source_set("simulcast_sdp_serializer") {
     "../rtc_base:stringutils",
     "//third_party/abseil-cpp/absl/algorithm:container",
     "//third_party/abseil-cpp/absl/strings:string_view",
-    "//third_party/abseil-cpp/absl/types:optional",
   ]
 }
 rtc_source_set("sdp_utils") {
@@ -1263,7 +1256,6 @@ rtc_source_set("legacy_stats_collector") {
     "../rtc_base:threading",
     "../rtc_base:timeutils",
     "//third_party/abseil-cpp/absl/strings:string_view",
-    "//third_party/abseil-cpp/absl/types:optional",
   ]
 }
 rtc_source_set("stream_collection") {
@@ -1289,7 +1281,6 @@ rtc_source_set("track_media_info_map") {
     "../rtc_base:checks",
     "../rtc_base:refcount",
     "../rtc_base:threading",
-    "//third_party/abseil-cpp/absl/types:optional",
   ]
 }
 rtc_source_set("webrtc_sdp") {
@@ -1342,7 +1333,6 @@ rtc_source_set("webrtc_sdp") {
     "//third_party/abseil-cpp/absl/algorithm:container",
     "//third_party/abseil-cpp/absl/strings",
     "//third_party/abseil-cpp/absl/strings:string_view",
-    "//third_party/abseil-cpp/absl/types:optional",
   ]
 }
 rtc_source_set("webrtc_session_description_factory") {
@@ -1374,7 +1364,6 @@ rtc_source_set("webrtc_session_description_factory") {
     "../rtc_base:weak_ptr",
     "//third_party/abseil-cpp/absl/algorithm:container",
     "//third_party/abseil-cpp/absl/functional:any_invocable",
-    "//third_party/abseil-cpp/absl/types:optional",
   ]
 }
 
@@ -1562,7 +1551,6 @@ rtc_library("rtp_transceiver") {
     "//third_party/abseil-cpp/absl/algorithm:container",
     "//third_party/abseil-cpp/absl/memory",
     "//third_party/abseil-cpp/absl/strings:string_view",
-    "//third_party/abseil-cpp/absl/types:optional",
   ]
 }
 
@@ -1593,6 +1581,7 @@ rtc_library("rtp_transmission_manager") {
     "../api:rtp_transceiver_direction",
     "../api:scoped_refptr",
     "../api:sequence_checker",
+    "../api/environment",
     "../media:media_channel",
     "../rtc_base:checks",
     "../rtc_base:crypto_random",
@@ -1601,7 +1590,6 @@ rtc_library("rtp_transmission_manager") {
     "../rtc_base:ssl",
     "../rtc_base:threading",
     "../rtc_base:weak_ptr",
-    "//third_party/abseil-cpp/absl/types:optional",
   ]
 }
 
@@ -1622,7 +1610,6 @@ rtc_library("transceiver_list") {
     "../rtc_base:checks",
     "../rtc_base:macromagic",
     "../rtc_base/system:no_unique_address",
-    "//third_party/abseil-cpp/absl/types:optional",
   ]
 }
 
@@ -1648,7 +1635,6 @@ rtc_library("rtp_receiver") {
     "../rtc_base:checks",
     "../rtc_base:logging",
     "../rtc_base:threading",
-    "//third_party/abseil-cpp/absl/types:optional",
   ]
 }
 
@@ -1680,7 +1666,6 @@ rtc_library("audio_rtp_receiver") {
     "../rtc_base:macromagic",
     "../rtc_base:threading",
     "../rtc_base/system:no_unique_address",
-    "//third_party/abseil-cpp/absl/types:optional",
   ]
 }
 
@@ -1714,7 +1699,6 @@ rtc_library("video_rtp_receiver") {
     "../rtc_base:macromagic",
     "../rtc_base:threading",
     "../rtc_base/system:no_unique_address",
-    "//third_party/abseil-cpp/absl/types:optional",
   ]
 }
 
@@ -1769,7 +1753,6 @@ rtc_library("video_track") {
     "../rtc_base:macromagic",
     "../rtc_base:threading",
     "../rtc_base/system:no_unique_address",
-    "//third_party/abseil-cpp/absl/types:optional",
   ]
 }
 
@@ -1792,7 +1775,6 @@ rtc_library("jitter_buffer_delay") {
     "../rtc_base:safe_conversions",
     "../rtc_base:safe_minmax",
     "../rtc_base/system:no_unique_address",
-    "//third_party/abseil-cpp/absl/types:optional",
   ]
 }
 
@@ -1817,7 +1799,6 @@ rtc_library("remote_audio_source") {
     "../rtc_base:stringutils",
     "../rtc_base/synchronization:mutex",
     "//third_party/abseil-cpp/absl/algorithm:container",
-    "//third_party/abseil-cpp/absl/types:optional",
   ]
 }
 
@@ -1833,6 +1814,7 @@ rtc_library("rtp_sender") {
     "../api:audio_options_api",
     "../api:dtls_transport_interface",
     "../api:dtmf_sender_interface",
+    "../api:field_trials_view",
     "../api:frame_transformer_interface",
     "../api:libjingle_peerconnection_api",
     "../api:media_stream_interface",
@@ -1843,6 +1825,7 @@ rtc_library("rtp_sender") {
     "../api:scoped_refptr",
     "../api:sequence_checker",
     "../api/crypto:frame_encryptor_interface",
+    "../api/environment",
     "../media:audio_source",
     "../media:media_channel",
     "../media:media_engine",
@@ -1855,7 +1838,6 @@ rtc_library("rtp_sender") {
     "../rtc_base/synchronization:mutex",
     "../rtc_base/third_party/sigslot",
     "//third_party/abseil-cpp/absl/algorithm:container",
-    "//third_party/abseil-cpp/absl/types:optional",
   ]
 }
 
@@ -1878,7 +1860,6 @@ rtc_library("rtp_parameters_conversion") {
     "../rtc_base:checks",
     "../rtc_base:logging",
     "../rtc_base:stringutils",
-    "//third_party/abseil-cpp/absl/types:optional",
   ]
 }
 
@@ -1934,7 +1915,6 @@ rtc_library("video_track_source") {
     "../rtc_base:macromagic",
     "../rtc_base/system:no_unique_address",
     "../rtc_base/system:rtc_export",
-    "//third_party/abseil-cpp/absl/types:optional",
   ]
 }
 
@@ -1976,7 +1956,6 @@ if (rtc_include_tests && !build_with_chromium) {
       "jsep_transport_controller_unittest.cc",
       "jsep_transport_unittest.cc",
       "media_session_unittest.cc",
-      "payload_type_picker_unittest.cc",
       "rtcp_mux_filter_unittest.cc",
       "rtp_transport_unittest.cc",
       "sctp_transport_unittest.cc",
@@ -1988,8 +1967,6 @@ if (rtc_include_tests && !build_with_chromium) {
       "used_ids_unittest.cc",
       "video_rtp_receiver_unittest.cc",
     ]
-
-    include_dirs = [ "//third_party/libsrtp/srtp" ]
 
     if (is_win) {
       libs = [ "strmiids.lib" ]
@@ -2006,7 +1983,6 @@ if (rtc_include_tests && !build_with_chromium) {
       ":libjingle_peerconnection",
       ":media_protocol_names",
       ":media_session",
-      ":payload_type_picker",
       ":pc_test_utils",
       ":rtc_pc",
       ":rtcp_mux_filter",
@@ -2042,6 +2018,7 @@ if (rtc_include_tests && !build_with_chromium) {
       "../api/video:builtin_video_bitrate_allocator_factory",
       "../api/video:recordable_encoded_frame",
       "../api/video/test:mock_recordable_encoded_frame",
+      "../call:payload_type_picker",
       "../call:rtp_interfaces",
       "../call:rtp_receiver",
       "../media:codec",
@@ -2095,11 +2072,16 @@ if (rtc_include_tests && !build_with_chromium) {
       "//third_party/abseil-cpp/absl/memory",
       "//third_party/abseil-cpp/absl/strings",
       "//third_party/abseil-cpp/absl/strings:string_view",
-      "//third_party/abseil-cpp/absl/types:optional",
     ]
 
+    include_dirs = []
+    configs = []
     if (rtc_build_libsrtp) {
+      include_dirs += [ "//third_party/libsrtp/srtp" ]
       deps += [ "//third_party/libsrtp" ]
+      if (!rtc_build_ssl) {
+        configs += [ "..:external_ssl_library" ]
+      }
     }
 
     if (is_android) {
@@ -2163,7 +2145,6 @@ if (rtc_include_tests && !build_with_chromium) {
       "../rtc_base:threading",
       "../system_wrappers",
       "../test:test_support",
-      "//third_party/abseil-cpp/absl/types:optional",
     ]
   }
 
@@ -2188,7 +2169,6 @@ if (rtc_include_tests && !build_with_chromium) {
       "../rtc_base:gunit_helpers",
       "../rtc_base:logging",
       "../test:test_support",
-      "//third_party/abseil-cpp/absl/types:optional",
     ]
   }
 
@@ -2218,7 +2198,6 @@ if (rtc_include_tests && !build_with_chromium) {
       "../test/time_controller:time_controller",
       "//third_party/abseil-cpp/absl/algorithm:container",
       "//third_party/abseil-cpp/absl/strings",
-      "//third_party/abseil-cpp/absl/types:optional",
     ]
   }
 
@@ -2372,6 +2351,7 @@ if (rtc_include_tests && !build_with_chromium) {
       "../api/video:builtin_video_bitrate_allocator_factory",
       "../api/video:encoded_image",
       "../api/video:recordable_encoded_frame",
+      "../api/video:resolution",
       "../api/video:video_bitrate_allocator_factory",
       "../api/video:video_codec_constants",
       "../api/video:video_frame",
@@ -2417,6 +2397,7 @@ if (rtc_include_tests && !build_with_chromium) {
       "../rtc_base:network",
       "../rtc_base:network_constants",
       "../rtc_base:null_socket_server",
+      "../rtc_base:random",
       "../rtc_base:refcount",
       "../rtc_base:rtc_base_tests_utils",
       "../rtc_base:rtc_certificate_generator",
@@ -2442,7 +2423,6 @@ if (rtc_include_tests && !build_with_chromium) {
       "//third_party/abseil-cpp/absl/algorithm:container",
       "//third_party/abseil-cpp/absl/memory",
       "//third_party/abseil-cpp/absl/strings",
-      "//third_party/abseil-cpp/absl/types:optional",
     ]
 
     if (is_android) {
@@ -2657,7 +2637,6 @@ if (rtc_include_tests && !build_with_chromium) {
       "//third_party/abseil-cpp/absl/algorithm:container",
       "//third_party/abseil-cpp/absl/memory",
       "//third_party/abseil-cpp/absl/strings:string_view",
-      "//third_party/abseil-cpp/absl/types:optional",
     ]
   }
 
@@ -2795,7 +2774,6 @@ if (rtc_include_tests && !build_with_chromium) {
       "../test:test_support",
       "//third_party/abseil-cpp/absl/algorithm:container",
       "//third_party/abseil-cpp/absl/strings",
-      "//third_party/abseil-cpp/absl/types:optional",
     ]
   }
 

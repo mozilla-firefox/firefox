@@ -1,29 +1,48 @@
-From: Michael Froman <mfroman@mozilla.com>
-Date: Thu, 19 Sep 2024 20:27:00 -0500
-Subject: Bug 1918268 - (fix-e0fe4200eb) upstream added pragma clang statements
- that need to be wrapped
+From: Andreas Pehrson <apehrson@mozilla.com>
+Date: Thu, 12 Sep 2024 22:36:00 +0000
+Subject: Bug 1918096 - In ScreenCapturerSck skip some processing when
+ possible. r=webrtc-reviewers,ng
 
-Mercurial Revision: https://hg.mozilla.org/mozilla-central/rev/bc593cd2eaf8b31b72e9ec7cb6ff8527097a7041
+No need to update the last frame unless it has changed.
+
+Differential Revision: https://phabricator.services.mozilla.com/D221942
+Mercurial Revision: https://hg.mozilla.org/mozilla-central/rev/8d52f2fd575479da72508033b3a2151906e2bf19
 ---
- api/audio_codecs/audio_decoder_factory.h | 4 ++++
- 1 file changed, 4 insertions(+)
+ .../desktop_capture/mac/screen_capturer_sck.mm  | 17 +++++++++++++++++
+ 1 file changed, 17 insertions(+)
 
-diff --git a/api/audio_codecs/audio_decoder_factory.h b/api/audio_codecs/audio_decoder_factory.h
-index 282d4d9992..4a157959f0 100644
---- a/api/audio_codecs/audio_decoder_factory.h
-+++ b/api/audio_codecs/audio_decoder_factory.h
-@@ -60,10 +60,14 @@ class AudioDecoderFactory : public RefCountInterface {
-       const Environment& env,
-       const SdpAudioFormat& format,
-       absl::optional<AudioCodecPairId> codec_pair_id) {
-+#if defined(__clang__)
- #pragma clang diagnostic push
- #pragma clang diagnostic ignored "-Wdeprecated-declarations"
-+#endif
-     return MakeAudioDecoder(format, codec_pair_id);
-+#if defined(__clang__)
- #pragma clang diagnostic pop
-+#endif
+diff --git a/modules/desktop_capture/mac/screen_capturer_sck.mm b/modules/desktop_capture/mac/screen_capturer_sck.mm
+index f331bafdfd..ddaf9a9624 100644
+--- a/modules/desktop_capture/mac/screen_capturer_sck.mm
++++ b/modules/desktop_capture/mac/screen_capturer_sck.mm
+@@ -511,6 +511,7 @@ void ScreenCapturerSck::OnNewIOSurface(IOSurfaceRef io_surface, NSDictionary* at
+   CGRect contentRect = {};
+   CGRect boundingRect = {};
+   CGRect overlayRect = {};
++  SCFrameStatus status = SCFrameStatusStopped;
+   const auto* dirty_rects = (NSArray*)attachment[SCStreamFrameInfoDirtyRects];
+   if (auto factor = (NSNumber *)attachment[SCStreamFrameInfoScaleFactor]) {
+     scaleFactor = [factor floatValue];
+@@ -536,6 +537,22 @@ void ScreenCapturerSck::OnNewIOSurface(IOSurfaceRef io_surface, NSDictionary* at
+     }
    }
- };
  
++  if (auto statusNr = (NSNumber *)attachment[SCStreamFrameInfoStatus]) {
++    status = (SCFrameStatus)[statusNr integerValue];
++  }
++
++  switch (status) {
++    case SCFrameStatusBlank:
++    case SCFrameStatusIdle:
++    case SCFrameStatusSuspended:
++    case SCFrameStatusStopped:
++      // No new frame. Ignore.
++      return;
++    case SCFrameStatusComplete:
++    case SCFrameStatusStarted:
++      // New frame. Process it.
++      break;
++  }
+ 
+   auto imgBoundingRect = CGRectMake(
+       scaleFactor * boundingRect.origin.x,

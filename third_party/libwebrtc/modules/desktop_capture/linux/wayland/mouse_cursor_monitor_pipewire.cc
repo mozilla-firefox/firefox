@@ -48,7 +48,7 @@ void MouseCursorMonitorPipeWire::Capture() {
   }
 
   if (mode_ == SHAPE_AND_POSITION) {
-    absl::optional<DesktopVector> mouse_cursor_position =
+    std::optional<DesktopVector> mouse_cursor_position =
         options_.screencast_stream()->CaptureCursorPosition();
     if (mouse_cursor_position) {
       callback_->OnMouseCursorPosition(mouse_cursor_position.value());
