@@ -1323,6 +1323,12 @@ def target_tasks_build_linux64_clang_trunk_perf(
     return [l for l, t in full_task_graph.tasks.items() if filter(t.label)]
 
 
+@register_target_task("linux64_gcc_snapshot")
+def target_tasks_linux64_gcc_snapshot(full_task_graph, parameters, graph_config):
+    """Select the linux64 debug build with gcc-snapshot"""
+    return ["build-linux64-gcc-snapshot/debug"]
+
+
 @register_target_task("linux64_mold_debug")
 def target_tasks_linux64_mold_debug(full_task_graph, parameters, graph_config):
     """Select the linux64 debug build linked with mold"""

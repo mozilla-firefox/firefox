@@ -190,6 +190,16 @@ jobs:
       when:
           - {hour: 2, minute: 0}
 
+    - name: linux64-gcc-snapshot
+      job:
+          type: decision-task
+          treeherder-symbol: linux64-gcc-snapshot
+          target-tasks-method: linux64_gcc_snapshot
+      run-on-projects:
+          - mozilla-central
+      when:
+          - {hour: 2, minute: 0}
+
     - name: linux64-mold-debug
       job:
           type: decision-task

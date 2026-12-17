@@ -292,6 +292,10 @@ tasks:
         symbol: I(deb13)
         parent: debian13-base
         definition: debian-build
+    debian13-gcc-snapshot-build:
+        symbol: I(deb13-gcc-snapshot)
+        parent: debian13-amd64-build
+        definition: gcc-snapshot-build
     debian13-repackage:
         symbol: I(deb13-rpk)
         parent: debian13-base

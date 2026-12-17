@@ -1,0 +1,22 @@
+FORCE_GCC=1
+. "$topsrcdir/browser/config/mozconfigs/linux64/common-debug"
+
+ac_add_options --with-branding=browser/branding/nightly
+
+CC=/usr/lib/gcc-snapshot/bin/gcc
+CXX=/usr/lib/gcc-snapshot/bin/g++
+
+ac_add_options --enable-optimize=-O2
+ac_add_options --without-sysroot
+ac_add_options --without-wasm-sandboxed-libraries
+
+# Building against the system libraries, so libstdc++ compat and glibc
+# symbol version checks do not apply.
+unset MOZ_STDCXX_COMPAT
+export BINDGEN_CFLAGS="--gcc-toolchain=/usr/lib/gcc-snapshot"
+
+GCC_SNAPSHOT_FLAGS="-DGLIB_DISABLE_DEPRECATION_WARNINGS -Wno-error=format-overflow -Wno-error=stringop-truncation -Wno-stringop-overflow -Wno-error=type-limits -Wno-error=dangling-pointer"
+export CFLAGS="$CFLAGS $GCC_SNAPSHOT_FLAGS"
+export CXXFLAGS="$CXXFLAGS $GCC_SNAPSHOT_FLAGS -Wno-error=attributes -Wno-error=deprecated-copy -Wno-error=pessimizing-move"
+
+. "$topsrcdir/build/mozconfig.common.override"
