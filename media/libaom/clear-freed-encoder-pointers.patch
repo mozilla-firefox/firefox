@@ -1,0 +1,153 @@
+Upstream commit 08879e8e75dc61d0727b56a5a12dff96c115ec39
+
+diff --git a/av1/encoder/context_tree.c b/av1/encoder/context_tree.c
+index 33103844b5..0075fcc6d3 100644
+--- a/av1/encoder/context_tree.c
++++ b/av1/encoder/context_tree.c
+@@ -235,7 +235,10 @@ int av1_setup_sms_tree(AV1_COMP *const cpi, ThreadData *td) {
+   // The structure 'sms_tree' is used to store the simple motion search data for
+   // partition pruning in inter frames. Hence, the memory allocations and
+   // initializations related to it are avoided for allintra encoding mode.
+-  if (cpi->oxcf.kf_cfg.key_freq_max == 0) return 0;
++  if (cpi->oxcf.kf_cfg.key_freq_max == 0) {
++    av1_free_sms_tree(td);
++    return 0;
++  }
+ 
+   AV1_COMMON *const cm = &cpi->common;
+   const int stat_generation_stage = is_stat_generation_stage(cpi);
+@@ -291,4 +294,5 @@ int av1_setup_sms_tree(AV1_COMP *const cpi, ThreadData *td) {
+ void av1_free_sms_tree(ThreadData *td) {
+   aom_free(td->sms_tree);
+   td->sms_tree = NULL;
++  td->sms_root = NULL;
+ }
+diff --git a/av1/encoder/encoder_alloc.h b/av1/encoder/encoder_alloc.h
+index 5d14e5d279..1295aedd57 100644
+--- a/av1/encoder/encoder_alloc.h
++++ b/av1/encoder/encoder_alloc.h
+@@ -73,8 +73,9 @@ static inline void alloc_compressor_data(AV1_COMP *cpi) {
+   if (cpi->oxcf.kf_cfg.key_freq_max != 0) {
+     CHECK_MEM_ERROR(cm, cpi->td.mv_costs_alloc,
+                     (MvCosts *)aom_calloc(1, sizeof(*cpi->td.mv_costs_alloc)));
+-    cpi->td.mb.mv_costs = cpi->td.mv_costs_alloc;
+   }
++  // mb.mv_costs must not keep pointing to the buffer freed above.
++  cpi->td.mb.mv_costs = cpi->td.mv_costs_alloc;
+ 
+   av1_setup_shared_coeff_buffer(cm->seq_params, &cpi->td.shared_coeff_buf,
+                                 cm->error);
+@@ -338,8 +339,10 @@ static inline void dealloc_compressor_data(AV1_COMP *cpi) {
+ 
+   aom_free(cpi->td.mv_costs_alloc);
+   cpi->td.mv_costs_alloc = NULL;
++  cpi->td.mb.mv_costs = NULL;
+   aom_free(cpi->td.dv_costs_alloc);
+   cpi->td.dv_costs_alloc = NULL;
++  cpi->td.mb.dv_costs = NULL;
+ 
+   aom_free(cpi->td.mb.sb_stats_cache);
+   cpi->td.mb.sb_stats_cache = NULL;
+@@ -601,8 +604,10 @@ static inline void free_thread_data(AV1_PRIMARY *ppi) {
+     }
+     aom_free(td->mv_costs_alloc);
+     td->mv_costs_alloc = NULL;
++    td->mb.mv_costs = NULL;
+     aom_free(td->dv_costs_alloc);
+     td->dv_costs_alloc = NULL;
++    td->mb.dv_costs = NULL;
+     aom_free(td->counts);
+     av1_free_pmc(td->firstpass_ctx, num_planes);
+     td->firstpass_ctx = NULL;
+diff --git a/av1/encoder/ethread.c b/av1/encoder/ethread.c
+index 8ca1efc38c..5f90a06454 100644
+--- a/av1/encoder/ethread.c
++++ b/av1/encoder/ethread.c
+@@ -1545,10 +1545,12 @@ static inline void accumulate_counters_enc_workers(AV1_COMP *cpi,
+       if (cpi->sf.inter_sf.mv_cost_upd_level != INTERNAL_COST_UPD_OFF) {
+         aom_free(thread_data->td->mv_costs_alloc);
+         thread_data->td->mv_costs_alloc = NULL;
++        thread_data->td->mb.mv_costs = NULL;
+       }
+       if (cpi->sf.intra_sf.dv_cost_upd_level != INTERNAL_COST_UPD_OFF) {
+         aom_free(thread_data->td->dv_costs_alloc);
+         thread_data->td->dv_costs_alloc = NULL;
++        thread_data->td->mb.dv_costs = NULL;
+       }
+     }
+     av1_dealloc_mb_data(&thread_data->td->mb, av1_num_planes(&cpi->common));
+@@ -1622,11 +1624,15 @@ static inline void prepare_enc_workers(AV1_COMP *cpi, AVxWorkerHook hook,
+       // Keep these conditional expressions in sync with the corresponding ones
+       // in accumulate_counters_enc_workers().
+       if (cpi->sf.inter_sf.mv_cost_upd_level != INTERNAL_COST_UPD_OFF) {
+-        CHECK_MEM_ERROR(
+-            cm, thread_data->td->mv_costs_alloc,
+-            (MvCosts *)aom_malloc(sizeof(*thread_data->td->mv_costs_alloc)));
+-        thread_data->td->mb.mv_costs = thread_data->td->mv_costs_alloc;
+-        *thread_data->td->mb.mv_costs = *cpi->td.mb.mv_costs;
++        // mv_costs is not allocated when every frame is a key frame.
++        thread_data->td->mb.mv_costs = NULL;
++        if (cpi->td.mb.mv_costs != NULL) {
++          CHECK_MEM_ERROR(
++              cm, thread_data->td->mv_costs_alloc,
++              (MvCosts *)aom_malloc(sizeof(*thread_data->td->mv_costs_alloc)));
++          thread_data->td->mb.mv_costs = thread_data->td->mv_costs_alloc;
++          *thread_data->td->mb.mv_costs = *cpi->td.mb.mv_costs;
++        }
+       }
+       if (cpi->sf.intra_sf.dv_cost_upd_level != INTERNAL_COST_UPD_OFF) {
+         // Reset dv_costs to NULL for worker threads when dv cost update is
+diff --git a/test/encode_api_test.cc b/test/encode_api_test.cc
+index c0eb48f936..c0db30a41e 100644
+--- a/test/encode_api_test.cc
++++ b/test/encode_api_test.cc
+@@ -6118,4 +6118,49 @@ TEST(EncodeAPI, ConfigSetKeyFrameDistanceFromZeroGoodQualityMultiThread) {
+ }
+ #endif  // !CONFIG_REALTIME_ONLY
+ 
++TEST(EncodeAPI, ConfigSetAllKeyFramesAndLargerSize) {
++  // Growing the frame size reallocates the compressor data and frees the
++  // motion vector costs and the simple-motion-search tree; reconfiguring to all
++  // key frames (kf_max_dist 0) means the costs are not reallocated. A later
++  // frame, on the main thread and on worker threads, must not use the freed
++  // buffers.
++  for (const unsigned int threads : { 1u, 4u }) {
++    SCOPED_TRACE(threads);
++    aom_codec_iface_t *iface = aom_codec_av1_cx();
++    aom_codec_enc_cfg_t cfg;
++    ASSERT_EQ(aom_codec_enc_config_default(iface, &cfg, kUsage), AOM_CODEC_OK);
++    cfg.g_w = 16;
++    cfg.g_h = 16;
++    cfg.g_lag_in_frames = 0;
++    cfg.g_threads = threads;
++    aom_codec_ctx_t enc;
++    ASSERT_EQ(aom_codec_enc_init(&enc, iface, &cfg, 0), AOM_CODEC_OK);
++    ASSERT_EQ(aom_codec_control(&enc, AOME_SET_CPUUSED, 6), AOM_CODEC_OK);
++    ASSERT_EQ(aom_codec_control(&enc, AV1E_SET_ROW_MT, 1), AOM_CODEC_OK);
++    ASSERT_EQ(aom_codec_control(&enc, AV1E_SET_TILE_COLUMNS, 1), AOM_CODEC_OK);
++
++    aom_image_t *img =
++        aom_img_alloc(nullptr, AOM_IMG_FMT_I420, cfg.g_w, cfg.g_h, 1);
++    ASSERT_NE(img, nullptr);
++    FillImageRandom(img);
++    ASSERT_EQ(aom_codec_encode(&enc, img, 0, 1, 0), AOM_CODEC_OK)
++        << aom_codec_error_detail(&enc);
++    aom_img_free(img);
++
++    cfg.g_w = 320;
++    cfg.g_h = 240;
++    cfg.kf_max_dist = 0;
++    ASSERT_EQ(aom_codec_enc_config_set(&enc, &cfg), AOM_CODEC_OK)
++        << aom_codec_error_detail(&enc);
++    img = aom_img_alloc(nullptr, AOM_IMG_FMT_I420, cfg.g_w, cfg.g_h, 1);
++    ASSERT_NE(img, nullptr);
++    FillImageRandom(img);
++    EXPECT_EQ(aom_codec_encode(&enc, img, 1, 1, 0), AOM_CODEC_OK)
++        << aom_codec_error_detail(&enc);
++    aom_img_free(img);
++    EXPECT_EQ(aom_codec_encode(&enc, nullptr, 0, 0, 0), AOM_CODEC_OK)
++        << aom_codec_error_detail(&enc);
++    ASSERT_EQ(aom_codec_destroy(&enc), AOM_CODEC_OK);
++  }
++}
+ }  // namespace

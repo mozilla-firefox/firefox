@@ -57,3 +57,5 @@ vendoring:
 
   patches:
     - mmloadusi64.patch
+    - reject-raising-kf-max-dist.patch
+    - clear-freed-encoder-pointers.patch
