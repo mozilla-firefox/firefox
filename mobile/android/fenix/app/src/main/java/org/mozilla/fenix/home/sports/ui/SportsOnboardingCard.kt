@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -28,6 +29,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import mozilla.components.compose.base.button.FilledButton
+import mozilla.components.compose.base.button.IconButton
+import mozilla.components.ui.icons.R as iconsR
 import org.mozilla.fenix.R
 import org.mozilla.fenix.theme.FirefoxTheme
 
@@ -35,15 +38,18 @@ import org.mozilla.fenix.theme.FirefoxTheme
  * The onboarding card for the sports widget.
  *
  * @param onGetStartedClicked Invoked when the user presses the "Get started" button.
+ * @param onCloseClicked Invoked when the user closes the onboarding card.
  * @param modifier Modifier to be applied to the layout of the card.
  */
 @Composable
 fun SportsOnboardingCard(
     onGetStartedClicked: () -> Unit,
+    onCloseClicked: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     SportsOnboardingCardContent(
         onGetStartedClicked = onGetStartedClicked,
+        onCloseClicked = onCloseClicked,
         modifier = modifier,
     )
 }
@@ -52,15 +58,18 @@ fun SportsOnboardingCard(
  * The alternative onboarding card for the sports widget.
  *
  * @param onGetStartedClicked Invoked when the user presses the "Get started" button.
+ * @param onCloseClicked Invoked when the user closes the onboarding card.
  * @param modifier Modifier to be applied to the layout of the card.
  */
 @Composable
 fun SportsAlternativeOnboardingCard(
     onGetStartedClicked: () -> Unit,
+    onCloseClicked: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     SportsOnboardingCardContent(
         onGetStartedClicked = onGetStartedClicked,
+        onCloseClicked = onCloseClicked,
         modifier = modifier,
         backgroundImage = R.drawable.sports_onboarding_card_background,
     )
@@ -69,6 +78,7 @@ fun SportsAlternativeOnboardingCard(
 @Composable
 private fun SportsOnboardingCardContent(
     onGetStartedClicked: () -> Unit,
+    onCloseClicked: () -> Unit,
     modifier: Modifier = Modifier,
     @DrawableRes backgroundImage: Int? = null,
 ) {
@@ -87,6 +97,18 @@ private fun SportsOnboardingCardContent(
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.matchParentSize(),
+                )
+            }
+
+            IconButton(
+                onClick = onCloseClicked,
+                modifier = Modifier.align(Alignment.TopEnd),
+                contentDescription = stringResource(R.string.wrex_widget_remove_widget),
+            ) {
+                Icon(
+                    painter = painterResource(iconsR.drawable.mozac_ic_cross_24),
+                    contentDescription = null,
+                    tint = titleColor,
                 )
             }
 
@@ -145,9 +167,9 @@ private fun SportsOnboardingCardContent(
 private fun SportsOnboardingCardPreview() {
     FirefoxTheme {
         Column(modifier = Modifier.padding(FirefoxTheme.layout.space.static100)) {
-            SportsOnboardingCard(onGetStartedClicked = {})
+            SportsOnboardingCard(onGetStartedClicked = {}, onCloseClicked = {})
             Spacer(Modifier.height(FirefoxTheme.layout.space.static100))
-            SportsAlternativeOnboardingCard(onGetStartedClicked = {})
+            SportsAlternativeOnboardingCard(onGetStartedClicked = {}, onCloseClicked = {})
         }
     }
 }

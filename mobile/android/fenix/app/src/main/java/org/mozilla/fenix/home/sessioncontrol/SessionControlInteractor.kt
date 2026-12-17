@@ -416,4 +416,8 @@ class SessionControlInteractor(
     override fun onSportsWidgetGetStartedClicked() {
         sportsWidgetController.handleSportsWidgetGetStartedClicked()
     }
+
+    override fun onSportsWidgetOnboardingCloseClicked() {
+        sportsWidgetController.handleSportsWidgetOnboardingCloseClicked()
+    }
 }

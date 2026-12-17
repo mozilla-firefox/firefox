@@ -254,6 +254,17 @@ class SportsWidgetControllerTest {
     }
 
     @Test
+    fun `WHEN handleSportsWidgetOnboardingCloseClicked is called THEN dismiss the onboarding and hide the widget`() {
+        controller.handleSportsWidgetOnboardingCloseClicked()
+
+        verify { settings.hasDismissedSportsWidgetOnboarding = true }
+        verify { appStore.dispatch(AppAction.SportsWidgetAction.OnboardingDismissed) }
+
+        verify { settings.showHomepageWrexhamWidget = false }
+        verify { appStore.dispatch(AppAction.SportsWidgetAction.VisibilityChanged(false)) }
+    }
+
+    @Test
     fun `WHEN handleSportsWidgetRefreshClicked is called THEN delegate to App Store`() {
         controller.handleSportsWidgetRefreshClicked(source = LiveMatchRefreshSource.LIVE_MATCH_CARD_ERROR_BUTTON)
 
@@ -349,6 +360,17 @@ class SportsWidgetControllerTest {
         controller.handleSportsWidgetRemoved()
 
         assertMenuItemClickedRecorded(SportsWidgetMenuItem.REMOVE)
+    }
+
+    @Test
+    fun `WHEN handleSportsWidgetOnboardingCloseClicked is called THEN record an onboarding dismissed event`() {
+        assertNull(FootballWidget.onboardingCloseClicked.testGetValue())
+
+        controller.handleSportsWidgetOnboardingCloseClicked()
+
+        val events = FootballWidget.onboardingCloseClicked.testGetValue()!!
+        assertEquals(1, events.size)
+        assertEquals(FootballClub.WREXHAM.value, events.single().extra?.get("club"))
     }
 
     @Test

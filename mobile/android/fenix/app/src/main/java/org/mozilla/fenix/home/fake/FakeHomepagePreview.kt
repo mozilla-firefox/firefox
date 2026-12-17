@@ -153,6 +153,10 @@ internal object FakeHomepagePreview {
                 override fun onSportsWidgetGetStartedClicked() {
                     /* no op */
                 }
+
+                override fun onSportsWidgetOnboardingCloseClicked() {
+                    /* no op */
+                }
             }
 
     internal val storiesInteractor

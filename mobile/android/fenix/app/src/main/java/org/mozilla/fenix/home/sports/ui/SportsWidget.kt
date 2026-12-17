@@ -50,6 +50,7 @@ private const val FULL_WIDTH_FRACTION = 1f
  * @param onRemove Invoked when "Remove widget" menu item is selected.
  * @param onFullCalendarClicked Invoked when "Full calendar" is clicked.
  * @param onShown Invoked once when the widget is shown on the homepage.
+ * @param onOnboardingCloseClicked Invoked when onboarding is closed.
  * @param onGetStartedClicked Invoked when "Get started" is clicked.
  */
 @Suppress("LongParameterList")
@@ -65,6 +66,7 @@ fun SportsWidget(
     onRemove: () -> Unit = {},
     onFullCalendarClicked: () -> Unit = {},
     onShown: () -> Unit = {},
+    onOnboardingCloseClicked: () -> Unit = {},
     onGetStartedClicked: () -> Unit = {},
 ) {
     val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
@@ -88,11 +90,13 @@ fun SportsWidget(
         if (state.isWrexhamWallpaperSet) {
             SportsOnboardingCard(
                 onGetStartedClicked = onGetStartedClicked,
+                onCloseClicked = onOnboardingCloseClicked,
                 modifier = modifier.fillMaxWidth(fraction = widthFraction).padding(horizontal = horizontalMargin),
             )
         } else {
             SportsAlternativeOnboardingCard(
                 onGetStartedClicked = onGetStartedClicked,
+                onCloseClicked = onOnboardingCloseClicked,
                 modifier = modifier.fillMaxWidth(fraction = widthFraction).padding(horizontal = horizontalMargin),
             )
         }

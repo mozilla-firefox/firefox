@@ -293,6 +293,7 @@ internal fun Homepage(
                                     onRemove = interactor::onSportsWidgetRemoveClicked,
                                     onShown = interactor::onSportsWidgetShown,
                                     onGetStartedClicked = interactor::onSportsWidgetGetStartedClicked,
+                                    onOnboardingCloseClicked = interactor::onSportsWidgetOnboardingCloseClicked,
                                 )
                             }
 

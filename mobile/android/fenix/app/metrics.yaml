@@ -18644,6 +18644,24 @@ browser:
     expires: never
 
 football_widget:
+  onboarding_close_clicked:
+    type: event
+    description: |
+      Triggered when the widget's onboarding is closed
+    extra_keys:
+      club:
+        type: string
+        description: |
+          Identifier of the football club shown by the widget. Possible values: wrexham
+    bugs:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2104633
+    data_reviews:
+      - https://phabricator.services.mozilla.com/D352294
+    data_sensitivity:
+      - interaction
+    notification_emails:
+      - android-probes@mozilla.com
+    expires: never
   shown:
     type: event
     description: |

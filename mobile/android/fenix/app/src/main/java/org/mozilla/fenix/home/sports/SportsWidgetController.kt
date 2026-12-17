@@ -136,6 +136,19 @@ class SportsWidgetController(
         )
     }
 
+    /** Handles the user closing the sports widget onboarding. */
+    fun handleSportsWidgetOnboardingCloseClicked() {
+        FootballWidget.onboardingCloseClicked.record(
+            FootballWidget.OnboardingCloseClickedExtra(FootballClub.WREXHAM.value)
+        )
+
+        settings.showHomepageWrexhamWidget = false
+        appStore.dispatch(AppAction.SportsWidgetAction.VisibilityChanged(false))
+
+        settings.hasDismissedSportsWidgetOnboarding = true
+        appStore.dispatch(AppAction.SportsWidgetAction.OnboardingDismissed)
+    }
+
     /** Handles the user pressing the full calendar button on the sports widget. */
     fun handleSportsWidgetFullCalendarClicked() {
         FootballWidget.fullCalendarClicked.record(FootballWidget.FullCalendarClickedExtra(FootballClub.WREXHAM.value))
