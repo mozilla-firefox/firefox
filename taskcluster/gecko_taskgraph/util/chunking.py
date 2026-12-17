@@ -248,6 +248,14 @@ def get_runtimes(platform, suite_name):
         shippable = add_shippable(without_devedition)
         if shippable:
             platform_candidates.append(shippable)
+
+    # Fallback 3: Remove -enterprise (enterprise jobs run the same tests)
+    if "-enterprise" in platform:
+        without_enterprise = platform.replace("-enterprise", "")
+        platform_candidates.append(without_enterprise)
+        shippable = add_shippable(without_enterprise)
+        if shippable:
+            platform_candidates.append(shippable)
     matched_jobs = []
     used_platform = None
 

@@ -58,6 +58,11 @@ linux2404-64-shippable/opt:
         - web-platform-tests-backlog
         - webgpu
 
+linux2404-64-enterprise/opt:
+    build-platform: linux64-enterprise/opt
+    test-sets:
+        - linux-enterprise-tests
+
 linux2404-64/debug:
     build-platform: linux64/debug
     test-sets:

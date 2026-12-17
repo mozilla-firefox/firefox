@@ -71,6 +71,7 @@ linux64-enterprise/opt:
     worker:
         max-run-time: 7200
         env:
+            MOZ_AUTOMATION_PACKAGE_TESTS: "1"
             # bug 1690154 - enable full symbols on all branches, but only
             # upload them on the official set. In conjunction with
             # `enable-full-crashsymbols`.

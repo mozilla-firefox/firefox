@@ -428,6 +428,7 @@ tasks:
                         linux.*64-tsan/opt: built-projects
                         linux.*64/opt: built-projects
                         linux.*64-devedition/opt: built-projects
+                        linux.*64-enterprise/opt: built-projects
                         linux.*64-shippable/opt: ['release']
                         .*-wayland.*: []  # will change to built-projects when greened up
                         default: []

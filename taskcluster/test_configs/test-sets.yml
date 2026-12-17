@@ -231,6 +231,20 @@ linux-tests:
     - test-verify-wpt
     - xpcshell
 
+linux-enterprise-tests:
+    - cppunittest
+    - firefox-ui-functional
+    - gtest
+    - marionette-integration
+    - marionette-unittest
+    - mochitest-browser-a11y
+    - mochitest-browser-chrome
+    - mochitest-browser-media
+    - mochitest-browser-translations
+    - mochitest-chrome
+    - telemetry-tests-client
+    - xpcshell
+
 linux-2404-tsan-tests:
     - cppunittest
     - crashtest
