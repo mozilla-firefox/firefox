@@ -1,0 +1,319 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+/* Standalone web page served on source.firefox.dev: the Firefox design
+ * tokens aren't available here. */
+/* stylelint-disable stylelint-plugin-mozilla/use-design-tokens */
+
+:root {
+  color-scheme: light dark;
+  --bg: #fff;
+  --bg-alt: #f9f9fb;
+  --fg: #15141a;
+  --muted: #5b5b66;
+  --border: #e0e0e6;
+  --border-strong: #8f8f9d;
+  --link: #0060df;
+  --accent: #ff7139;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1c1b22;
+    --bg-alt: #23222b;
+    --fg: #fbfbfe;
+    --muted: #bfbfc9;
+    --border: #3a3944;
+    --border-strong: #8f8f9d;
+    --link: #80ebff;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+  background: var(--bg);
+  color: var(--fg);
+  border-block-start: 4px solid var(--accent);
+}
+
+.intro,
+main,
+footer {
+  width: min(56rem, 100% - 3rem);
+  margin-inline: auto;
+}
+
+a {
+  color: var(--link);
+}
+
+:focus-visible {
+  outline: 2px solid var(--link);
+  outline-offset: 2px;
+}
+
+.intro {
+  padding-block: 4rem 2.5rem;
+}
+
+.title {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+}
+
+.logo {
+  flex: none;
+  width: 4.5rem;
+  height: 4.5rem;
+}
+
+.site {
+  margin: 0;
+  font-family: var(--mono);
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+h1 {
+  margin: 0.15rem 0 0;
+  font-size: clamp(2rem, 4vw, 2.75rem);
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+
+.lede {
+  max-width: 40rem;
+  margin: 1.5rem 0 2rem;
+  font-size: 1.15rem;
+  color: var(--muted);
+}
+
+.search {
+  max-width: 40rem;
+}
+
+.search label {
+  display: block;
+  margin-block-end: 0.4rem;
+  font-weight: 600;
+}
+
+.search-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.search input,
+.search button {
+  padding: 0.6rem 0.85rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  font: inherit;
+}
+
+.search input {
+  flex: 1 1 16rem;
+  min-width: 0;
+  background: var(--bg);
+  color: inherit;
+}
+
+.search input::placeholder {
+  font-family: var(--mono);
+  font-size: 0.9em;
+}
+
+.search button {
+  border-color: var(--fg);
+  background: var(--fg);
+  color: var(--bg);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.search button:hover {
+  opacity: 0.85;
+}
+
+main {
+  padding-block: 0 2.5rem;
+}
+
+main > section {
+  display: grid;
+  grid-template-columns: 11rem minmax(0, 1fr);
+  gap: 0.75rem 2rem;
+  padding-block: 2rem;
+  border-block-start: 1px solid var(--border);
+}
+
+h2 {
+  margin: 0;
+  padding-block-start: 0.9rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.links {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.links li + li {
+  border-block-start: 1px solid var(--border);
+}
+
+.links a {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "name url"
+    "desc desc";
+  gap: 0.15rem 1rem;
+  padding: 0.9rem 1rem;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  color: inherit;
+  text-decoration: none;
+  transition:
+    border-color 0.15s,
+    background-color 0.15s;
+}
+
+.links a:hover {
+  background: var(--bg-alt);
+}
+
+.links strong {
+  grid-area: name;
+  color: var(--link);
+}
+
+.links a:hover strong {
+  text-decoration: underline;
+}
+
+.desc {
+  grid-area: desc;
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+
+.url {
+  grid-area: url;
+  align-self: center;
+  text-align: end;
+  font-family: var(--mono);
+  font-size: 0.8rem;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.build > div {
+  min-width: 0;
+}
+
+.build p {
+  margin: 0.9rem 0 1rem;
+  color: var(--muted);
+}
+
+.build pre {
+  margin: 0;
+  padding: 1rem 1.25rem;
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg-alt);
+  font-family: var(--mono);
+  font-size: 0.875rem;
+  line-height: 1.7;
+}
+
+.os-switch button {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--link);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+footer {
+  padding-block: 1.5rem 3rem;
+  border-block-start: 1px solid var(--border);
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+footer p {
+  margin: 0 0 0.4rem;
+}
+
+@media (max-width: 44rem) {
+  main > section {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  h2 {
+    padding-block-start: 0;
+  }
+
+  .links a {
+    grid-template-areas:
+      "name"
+      "desc"
+      "url";
+    grid-template-columns: minmax(0, 1fr);
+    padding-inline: 0;
+  }
+
+  .url {
+    text-align: start;
+  }
+
+  .build p {
+    margin-block-start: 0;
+  }
+
+  .intro {
+    padding-block-start: 2.5rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .links a {
+    transition: none;
+  }
+}
+
+@media (forced-colors) {
+  body {
+    border-block-start-color: CanvasText;
+  }
+
+  .search button {
+    border-color: ButtonText;
+    background: ButtonFace;
+    color: ButtonText;
+  }
+
+  .links a:hover {
+    border-color: Highlight;
+  }
+}

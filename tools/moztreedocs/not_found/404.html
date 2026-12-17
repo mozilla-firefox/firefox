@@ -6,16 +6,32 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Page not found - Firefox Source Docs</title>
+    <title>Page not found - Firefox Source</title>
     <script src="/redirects.js"></script>
     <script src="/not_found.js"></script>
+    <link rel="stylesheet" href="/landing.css" />
   </head>
   <body>
-    <h1>Page not found</h1>
-    <p>
-      This page may have moved. Try the
-      <a href="/docs/index.html">Firefox Source Docs</a> or
-      <a href="https://searchfox.org/firefox-main/">search the code</a>.
-    </p>
+    <header class="intro">
+      <div class="title">
+        <img
+          class="logo"
+          src="/firefox-logo.svg"
+          alt=""
+          width="72"
+          height="72"
+        />
+        <div>
+          <p class="site">source.firefox.dev</p>
+          <h1>Page not found</h1>
+        </div>
+      </div>
+      <p class="lede">
+        This page may have moved. Try the
+        <a href="/docs/index.html">Source Docs</a>,
+        <a href="https://searchfox.org/firefox-main/source/">Searchfox</a> or
+        the <a href="/">home page</a>.
+      </p>
+    </header>
   </body>
 </html>

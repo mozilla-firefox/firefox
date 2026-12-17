@@ -1,0 +1,214 @@
+<!doctype html>
+<!-- This Source Code Form is subject to the terms of the Mozilla Public
+   - License, v. 2.0. If a copy of the MPL was not distributed with this file,
+   - You can obtain one at http://mozilla.org/MPL/2.0/. -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="Source code, documentation and development tools for Firefox."
+    />
+    <title>Firefox Source</title>
+    <link rel="stylesheet" href="landing.css" />
+    <script src="landing.js" defer></script>
+  </head>
+  <body>
+    <header class="intro">
+      <div class="title">
+        <img
+          class="logo"
+          src="firefox-logo.svg"
+          alt=""
+          width="72"
+          height="72"
+        />
+        <div>
+          <p class="site">source.firefox.dev</p>
+          <h1>Firefox Source</h1>
+        </div>
+      </div>
+      <p class="lede">
+        The source code, documentation and tools used to develop Firefox, and
+        how to start contributing.
+      </p>
+      <form
+        class="search"
+        action="https://searchfox.org/firefox-main/search"
+        method="get"
+        role="search"
+      >
+        <label for="q">Search the code</label>
+        <div class="search-row">
+          <input
+            id="q"
+            name="q"
+            type="search"
+            autocomplete="off"
+            placeholder='nsIChannel, mach_commands.py, "struct Foo"…'
+          />
+          <button type="submit">Search on Searchfox</button>
+        </div>
+      </form>
+    </header>
+    <main>
+      <section aria-labelledby="read">
+        <h2 id="read">Code and docs</h2>
+        <ul class="links">
+          <li>
+            <a href="docs/index.html">
+              <strong>Source Docs</strong>
+              <span class="desc"
+                >Architecture, build system, testing and component
+                documentation.</span
+              >
+              <span class="url">source.firefox.dev/docs</span>
+            </a>
+          </li>
+          <li>
+            <a href="https://searchfox.org/firefox-main/source/">
+              <strong>Searchfox</strong>
+              <span class="desc"
+                >Search and cross-reference the source code.</span
+              >
+              <span class="url">searchfox.org</span>
+            </a>
+          </li>
+          <li>
+            <a href="https://github.com/mozilla-firefox/firefox">
+              <strong>Repository</strong>
+              <span class="desc">The Git repository and its history.</span>
+              <span class="url">github.com/mozilla-firefox/firefox</span>
+            </a>
+          </li>
+        </ul>
+      </section>
+      <section aria-labelledby="follow">
+        <h2 id="follow">Development</h2>
+        <ul class="links">
+          <li>
+            <a href="https://bugzilla.mozilla.org/">
+              <strong>Bugzilla</strong>
+              <span class="desc">Bug tracker for Firefox and Gecko.</span>
+              <span class="url">bugzilla.mozilla.org</span>
+            </a>
+          </li>
+          <li>
+            <a href="https://phabricator.services.mozilla.com/">
+              <strong>Phabricator</strong>
+              <span class="desc">Code review for patches.</span>
+              <span class="url">phabricator.services.mozilla.com</span>
+            </a>
+          </li>
+          <li>
+            <a href="https://treeherder.mozilla.org/jobs?repo=mozilla-central">
+              <strong>Treeherder</strong>
+              <span class="desc">Build and test results for every push.</span>
+              <span class="url">treeherder.mozilla.org</span>
+            </a>
+          </li>
+          <li>
+            <a href="https://whattrainisitnow.com/">
+              <strong>Release calendar</strong>
+              <span class="desc">What is shipping, and when.</span>
+              <span class="url">whattrainisitnow.com</span>
+            </a>
+          </li>
+        </ul>
+      </section>
+      <section aria-labelledby="take-part">
+        <h2 id="take-part">Take part</h2>
+        <ul class="links">
+          <li>
+            <a href="docs/contributing/index.html">
+              <strong>Contributing</strong>
+              <span class="desc"
+                >Set up a build environment and submit a patch.</span
+              >
+              <span class="url">source.firefox.dev/docs/contributing</span>
+            </a>
+          </li>
+          <li>
+            <a href="https://chat.mozilla.org/">
+              <strong>Matrix</strong>
+              <span class="desc">Chat with Firefox developers.</span>
+              <span class="url">chat.mozilla.org</span>
+            </a>
+          </li>
+          <li>
+            <a href="https://www.mozilla.org/firefox/channel/desktop/#nightly">
+              <strong>Nightly</strong>
+              <span class="desc">The latest code, built twice a day.</span>
+              <span class="url">mozilla.org/firefox/nightly</span>
+            </a>
+          </li>
+        </ul>
+      </section>
+      <section class="build" aria-labelledby="build">
+        <h2 id="build">Build it yourself</h2>
+        <div>
+          <div class="os" data-os="unix" data-label="Linux and macOS">
+            <p>
+              On Linux or macOS, these commands fetch the source, install what
+              the build needs and start your own Firefox.
+            </p>
+            <pre><code>curl -LO https://raw.githubusercontent.com/mozilla-firefox/firefox/refs/heads/main/python/mozboot/bin/bootstrap.py
+python3 bootstrap.py
+cd firefox
+./mach build
+./mach run</code></pre>
+          </div>
+          <div class="os" data-os="windows" data-label="Windows">
+            <p>
+              On Windows, install
+              <a
+                href="https://ftp.mozilla.org/pub/mozilla/libraries/win32/MozillaBuildSetup-Latest.exe"
+                >MozillaBuild</a
+              >
+              in <code>C:\mozilla-build</code>, then run these commands from its
+              shell, <code>start-shell.bat</code>.
+            </p>
+            <pre><code>cd c:/
+mkdir mozilla-source
+cd mozilla-source
+wget https://raw.githubusercontent.com/mozilla-firefox/firefox/refs/heads/main/python/mozboot/bin/bootstrap.py
+python3 bootstrap.py
+cd firefox
+./mach build
+./mach run</code></pre>
+          </div>
+          <div class="os" data-os="android" data-label="Android">
+            <p>
+              For Firefox for Android, on Linux or macOS, these commands fetch
+              the source, install the Android SDK and start Firefox in an
+              emulator.
+            </p>
+            <pre><code>curl -LO https://raw.githubusercontent.com/mozilla-firefox/firefox/refs/heads/main/python/mozboot/bin/bootstrap.py
+python3 bootstrap.py --application-choice mobile_android_artifact_mode
+cd firefox
+./mach build
+./mach run --app=fenix</code></pre>
+          </div>
+          <p class="os-switch" hidden></p>
+          <p>
+            See the
+            <a href="docs/contributing/contribution_quickref.html"
+              >contribution quick reference</a
+            >
+            for the details.
+          </p>
+        </div>
+      </section>
+    </main>
+    <footer>
+      <p>
+        The source of this page is in
+        <a
+          href="https://searchfox.org/firefox-main/source/tools/moztreedocs/landing"
+          >tools/moztreedocs/landing</a
+        >.
+      </p>
+    </footer>
+  </body>
+</html>
