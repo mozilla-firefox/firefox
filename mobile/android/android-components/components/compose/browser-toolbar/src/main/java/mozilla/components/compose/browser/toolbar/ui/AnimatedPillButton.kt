@@ -27,6 +27,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -37,6 +38,7 @@ import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTag
@@ -46,6 +48,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.google.accompanist.drawablepainter.rememberDrawablePainter
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 import mozilla.components.compose.base.badge.BadgedIcon
 import mozilla.components.compose.base.theme.AcornTheme
 import mozilla.components.compose.browser.toolbar.store.BrowserToolbarInteraction
@@ -54,11 +58,12 @@ import mozilla.components.ui.icons.R as iconsR
 
 const val FADE_OUT_DURATION_MILLIS = 600
 const val ANIMATION_DELAY_MILLIS = 400L
+internal const val WINDOW_FOCUS_TIMEOUT_MILLIS = 10_000L
 
 /**
  * A transient pill-shaped button that displays an [icon] alongside a [text] label, then animates away automatically:
- * after [ANIMATION_DELAY_MILLIS] the label and pill fade out while the pill shrinks to a circle, causing the parent to
- * reflow its children.
+ * once the window has focus, or after [WINDOW_FOCUS_TIMEOUT_MILLIS] without it, and after [ANIMATION_DELAY_MILLIS], the
+ * label and pill fade out while the pill shrinks to a circle, causing the parent to reflow its children.
  *
  * @param icon The main icon to display.
  * @param overlayIcon A smaller optional icon overlaid at the bottom-end of [icon].
@@ -88,6 +93,7 @@ internal fun AnimatedPillButton(
 ) {
     // refactoring planned in https://bugzilla.mozilla.org/show_bug.cgi?id=2030770
     val density = LocalDensity.current
+    val windowInfo = LocalWindowInfo.current
     var fullWidthPx by remember { mutableIntStateOf(0) }
     val contractionProgress = remember { Animatable(if (animated) 1f else 0f) }
 
@@ -99,9 +105,14 @@ internal fun AnimatedPillButton(
             contractionProgress.value,
         )
 
-    LaunchedEffect(fullWidthPx) {
-        if (fullWidthPx == 0) return@LaunchedEffect
+    val isMeasured = fullWidthPx > 0
+
+    LaunchedEffect(isMeasured) {
+        if (!isMeasured) return@LaunchedEffect
         if (animated) {
+            withTimeoutOrNull(WINDOW_FOCUS_TIMEOUT_MILLIS) {
+                snapshotFlow { windowInfo.isWindowFocused }.first { it }
+            }
             delay(ANIMATION_DELAY_MILLIS)
             contractionProgress.animateTo(0f, tween(durationMillis = FADE_OUT_DURATION_MILLIS))
         }
