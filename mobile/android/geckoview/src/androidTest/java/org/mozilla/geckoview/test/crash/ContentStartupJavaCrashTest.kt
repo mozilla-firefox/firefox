@@ -40,8 +40,8 @@ class ContentStartupJavaCrashTest : BaseSessionTest() {
         assertTrue(client.connect(timeout))
         try {
             client.setEvalNextJavaException(
-                GeckoRuntime.CRASHED_PROCESS_VISIBILITY_MAIN,
-                "main",
+                GeckoRuntime.CRASHED_PROCESS_VISIBILITY_FOREGROUND_CHILD,
+                "content",
                 null,
                 "FLAG_THROW_JAVA_EXCEPTION_BEFORE_LOAD",
             )

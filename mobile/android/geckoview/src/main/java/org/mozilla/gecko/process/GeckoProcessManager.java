@@ -103,11 +103,11 @@ public final class GeckoProcessManager {
         }
         mCrashReported = true;
       }
-      return GeckoProcessManager.reportException(extras);
+      return GeckoProcessManager.reportException(mConnection.getType(), extras);
     }
   }
 
-  private static boolean reportException(final String extras) {
+  private static boolean reportException(final GeckoProcessType type, final String extras) {
     if (extras == null
         || !EventDispatcher.getInstance().hasListener("GeckoView:ChildCrashReport")) {
       return false;
@@ -144,9 +144,15 @@ public final class GeckoProcessManager {
     final GeckoBundle data = new GeckoBundle(4);
     data.putString(GeckoRuntime.EXTRA_MINIDUMP_PATH, dmpFile.getAbsolutePath());
     data.putString(GeckoRuntime.EXTRA_EXTRAS_PATH, extraFile.getAbsolutePath());
+    // Match what ChildCrashHandler.sys.mjs reports for native child crashes, except that
+    // extension processes are reported as foreground because their remote type isn't known here.
     data.putString(
-        GeckoRuntime.EXTRA_CRASH_PROCESS_VISIBILITY, GeckoRuntime.CRASHED_PROCESS_VISIBILITY_MAIN);
-    data.putString(GeckoRuntime.EXTRA_CRASH_PROCESS_TYPE, "main");
+        GeckoRuntime.EXTRA_CRASH_PROCESS_VISIBILITY,
+        isContent(type)
+            ? GeckoRuntime.CRASHED_PROCESS_VISIBILITY_FOREGROUND_CHILD
+            : GeckoRuntime.CRASHED_PROCESS_VISIBILITY_BACKGROUND_CHILD);
+    data.putString(
+        GeckoRuntime.EXTRA_CRASH_PROCESS_TYPE, isContent(type) ? "content" : type.toString());
     EventDispatcher.getInstance().dispatch("GeckoView:ChildCrashReport", data);
     return true;
   }
