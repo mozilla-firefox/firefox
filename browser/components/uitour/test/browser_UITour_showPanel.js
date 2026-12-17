@@ -36,15 +36,34 @@ add_UITour_task(async function test_showPanel_widgetId() {
   is(state, "open", "Panel opened anchored to the given widget");
 });
 
-add_UITour_task(async function test_showPanel_fallbackToAppMenu() {
-  let state = await showPanelAndClose({
+async function showPanelExpectingAppMenu(panelId, options) {
+  let shown = BrowserTestUtils.waitForEvent(PanelUI.panel, "popupshown");
+  await gContentAPI.showPanel(panelId, options);
+  await shown;
+  let state = PanelUI.panel.state;
+  let hidden = BrowserTestUtils.waitForEvent(PanelUI.panel, "popuphidden");
+  PanelUI.hide();
+  await hidden;
+  return state;
+}
+
+add_UITour_task(async function test_showPanel_fallbackToAppMenu_noWidget() {
+  let state = await showPanelExpectingAppMenu(PANEL_ID, {
     widgetId: "nonexistent-widget",
     fallbackToAppMenu: true,
   });
-  is(state, "open", "Panel opened anchored to the app menu button");
+  is(state, "open", "App menu opened when the widget wasn't found");
 });
 
-add_UITour_task(async function test_showPanel_noAnchor() {
+add_UITour_task(async function test_showPanel_fallbackToAppMenu_noPanel() {
+  let state = await showPanelExpectingAppMenu("nonexistent-panel", {
+    widgetId: "unified-extensions-button",
+    fallbackToAppMenu: true,
+  });
+  is(state, "open", "App menu opened when the panel wasn't found");
+});
+
+add_UITour_task(async function test_showPanel_noAnchor_noFallback() {
   await gContentAPI.showPanel(PANEL_ID, { widgetId: "nonexistent-widget" });
   await getConfigurationPromise("appinfo");
   ok(
@@ -52,4 +71,53 @@ add_UITour_task(async function test_showPanel_noAnchor() {
     "Panel was not opened without an anchor"
   );
   is(PanelUI.panel.state, "closed", "App menu was not opened");
+});
+
+add_UITour_task(async function test_showPanel_noPanel_noFallback() {
+  await gContentAPI.showPanel("nonexistent-panel", {
+    widgetId: "unified-extensions-button",
+  });
+  await getConfigurationPromise("appinfo");
+  is(PanelUI.panel.state, "closed", "App menu was not opened");
+});
+
+add_UITour_task(async function test_getConfiguration_panels() {
+  registerCleanupFunction(() => {
+    CustomizableUI.reset();
+    Services.prefs.clearUserPref("browser.toolbars.bookmarks.visibility");
+  });
+
+  CustomizableUI.addWidgetToArea(
+    "history-panelmenu",
+    CustomizableUI.AREA_NAVBAR
+  );
+  let panels = await getConfigurationPromise("panels");
+  ok(Array.isArray(panels), "panels configuration is an array");
+  Assert.deepEqual(
+    panels.find(panel => panel.widgetId == "history-panelmenu"),
+    {
+      name: "History",
+      panelId: "PanelUI-history",
+      widgetId: "history-panelmenu",
+    },
+    "History panel is listed when its widget is in the toolbar"
+  );
+
+  CustomizableUI.removeWidgetFromArea("history-panelmenu");
+  panels = await getConfigurationPromise("panels");
+  ok(
+    !panels.some(panel => panel.widgetId == "history-panelmenu"),
+    "History panel is not listed when its widget is in the palette"
+  );
+
+  CustomizableUI.addWidgetToArea(
+    "history-panelmenu",
+    CustomizableUI.AREA_BOOKMARKS
+  );
+  CustomizableUI.setToolbarVisibility(CustomizableUI.AREA_BOOKMARKS, false);
+  panels = await getConfigurationPromise("panels");
+  ok(
+    !panels.some(panel => panel.widgetId == "history-panelmenu"),
+    "History panel is not listed when its widget is on a collapsed toolbar"
+  );
 });

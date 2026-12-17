@@ -415,8 +415,8 @@ if (typeof Mozilla == "undefined") {
    * @param {string} [options.anchorId] - ID of the node to anchor the panel to.
    * @param {string} [options.widgetId] - ID of the toolbar widget to anchor the
    *   panel to. Ignored if anchorId is given.
-   * @param {boolean} [options.fallbackToAppMenu=false] - Anchor the panel to the
-   *   app menu button if no other anchor is found.
+   * @param {boolean} [options.fallbackToAppMenu=false] - Open the app menu
+   *   instead if the panel or its anchor can't be found.
    *
    * @since 164
    */
@@ -453,6 +453,7 @@ if (typeof Mozilla == "undefined") {
    *   DEPRECATED, use 'fxa'
    * - :js:func:`fxa <Mozilla.UITour.Configuration.UITourConfigurationFxA>`
    * - :js:func:`fxaConnections <Mozilla.UITour.Configuration.UITourConfigurationFxAConnections>`
+   * - :js:func:`panels <Mozilla.UITour.Configuration.UITourConfigurationPanels>`
    */
 
   /**
@@ -608,6 +609,35 @@ if (typeof Mozilla == "undefined") {
    *
    * @typedef {Mozilla.UITour.UITourTarget[]} UITourConfigurationAvailableTargets
    * @memberof Mozilla.UITour.Configuration
+   */
+
+  /**
+   * Array of known panels that are currently available in the window. A panel
+   * is only listed if its toolbar widget is placed and visible in the current
+   * window, either directly or through the overflow menu.
+   *
+   * This list is informational only: :js:func:`Mozilla.UITour.showPanel`
+   * accepts any ``panelId`` and ``widgetId`` and does not check them against
+   * it. Pages can use it to decide which panels are worth trying to open.
+   *
+   * @typedef {Mozilla.UITour.Configuration.UITourConfigurationPanel[]} UITourConfigurationPanels
+   * @memberof Mozilla.UITour.Configuration
+   * @see Mozilla.UITour.showPanel
+   * @since 164
+   */
+
+  /**
+   * A panel reported through the ``panels`` configuration.
+   *
+   * @typedef {object} UITourConfigurationPanel
+   * @memberof Mozilla.UITour.Configuration
+   * @property {string} name - Stable name of the panel, e.g. "Bookmarks".
+   * @property {string} panelId - ID of the panelview, to pass as the
+   *    ``panelId`` argument of :js:func:`Mozilla.UITour.showPanel`.
+   * @property {string} widgetId - ID of the toolbar widget the panel opens
+   *    from, to pass as the ``widgetId`` argument to
+   *    :js:func:`Mozilla.UITour.showPanel`.
+   * @since 164
    */
 
   /**

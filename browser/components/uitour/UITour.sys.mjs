@@ -54,6 +54,65 @@ const MAX_BUTTONS = 4;
 // Prefix for any target matching a search engine.
 const TARGET_SEARCHENGINE_PREFIX = "searchEngine-";
 
+// Panels reported by the "panels" configuration, and the widget each opens
+// from.
+const SHOWABLE_PANELS = [
+  {
+    name: "History",
+    panelId: "PanelUI-history",
+    widgetId: "history-panelmenu",
+  },
+  { name: "Sync", panelId: "PanelUI-remotetabs", widgetId: "sync-button" },
+  { name: "FxA", panelId: "PanelUI-fxa", widgetId: "fxa-toolbar-menu-button" },
+  { name: "Forget", panelId: "PanelUI-panicView", widgetId: "panic-button" },
+  {
+    name: "VPN",
+    panelId: "PanelUI-ipprotection",
+    widgetId: "ipprotection-button",
+  },
+  {
+    name: "Bookmarks",
+    panelId: "PanelUI-bookmarks",
+    widgetId: "bookmarks-menu-button",
+  },
+  {
+    name: "Library",
+    panelId: "appMenu-libraryView",
+    widgetId: "library-button",
+  },
+  { name: "Fire", panelId: "fire-button-panel", widgetId: "fire-button" },
+  {
+    name: "TabGroups",
+    panelId: "toolbar-tabGroupsListView",
+    widgetId: "tab-groups-button",
+  },
+  {
+    name: "ResetPrivateBrowsing",
+    panelId: "reset-pbm-panel",
+    widgetId: "reset-pbm-toolbar-button",
+  },
+  {
+    name: "SmartWindow",
+    panelId: "ai-window-toggle-view",
+    widgetId: "ai-window-toggle",
+  },
+  {
+    name: "Profiler",
+    panelId: "PanelUI-profiler",
+    widgetId: "profiler-button",
+  },
+  {
+    name: "DeveloperTools",
+    panelId: "PanelUI-developer-tools",
+    widgetId: "developer-button",
+  },
+  {
+    name: "RemoteControl",
+    panelId: "remote-control-panel",
+    widgetId: "remote-control-toolbar-button",
+  },
+];
+
 // Create a new instance of the ConsoleAPI so we can control the maxLogLevel with a pref.
 ChromeUtils.defineLazyGetter(lazy, "log", () => {
   let { ConsoleAPI } = ChromeUtils.importESModule(
@@ -1548,6 +1607,21 @@ export var UITour = {
   },
 
   /**
+   * @param {ChromeWindow} aWindow
+   * @param {string} aWidgetId
+   * @returns {Element|null} The node a panel opened from the widget anchors
+   *   to, or null if the widget has no node in aWindow.
+   */
+  _getWidgetAnchor(aWindow, aWidgetId) {
+    let widget = lazy.CustomizableUI.getWidget(aWidgetId)?.forWindow(aWindow);
+    // The wrapper's anchor getter throws when the widget couldn't be built.
+    if (!widget?.node) {
+      return null;
+    }
+    return widget.anchor;
+  },
+
+  /**
    * Opens a panel subview anchored to a toolbar button.
    *
    * @param {ChromeWindow} aWindow
@@ -1556,22 +1630,28 @@ export var UITour = {
    * @param {string} [aOptions.anchorId] - ID of the node to anchor to.
    * @param {string} [aOptions.widgetId] - ID of the CustomizableUI widget to
    *   anchor to, used when anchorId is not given.
-   * @param {boolean} [aOptions.fallbackToAppMenu] - Anchor to the app menu
-   *   button when no other anchor is found.
+   * @param {boolean} [aOptions.fallbackToAppMenu] - Open the app menu instead
+   *   when the panel or its anchor can't be found.
    */
   async showPanel(aWindow, { panelId, anchorId, widgetId, fallbackToAppMenu }) {
     let anchor;
     if (typeof anchorId == "string") {
       anchor = aWindow.document.getElementById(anchorId);
     } else if (typeof widgetId == "string") {
-      let widget = lazy.CustomizableUI.getWidget(widgetId);
-      anchor = widget?.forWindow(aWindow)?.anchor;
+      anchor = this._getWidgetAnchor(aWindow, widgetId);
     }
-    if (!anchor && fallbackToAppMenu) {
-      anchor = aWindow.document.getElementById("PanelUI-menu-button");
-    }
-    if (!anchor) {
-      lazy.log.warn("showPanel: No anchor found for panel", panelId);
+    let panelView = lazy.PanelMultiView.getViewNode(aWindow.document, panelId);
+    if (!anchor || !panelView) {
+      if (fallbackToAppMenu) {
+        await aWindow.PanelUI.show();
+        return;
+      }
+      lazy.log.warn(
+        "showPanel: No",
+        panelView ? "anchor" : "panel",
+        "found for panel",
+        panelId
+      );
       return;
     }
     await aWindow.PanelUI.showSubView(panelId, anchor);
@@ -1666,6 +1746,9 @@ export var UITour = {
         break;
       case "availableTargets":
         this.getAvailableTargets(aBrowser, aWindow, aCallbackID);
+        break;
+      case "panels":
+        this.sendPageCallback(aBrowser, aCallbackID, this.getPanels(aWindow));
         break;
       case "search":
       case "selectedSearchEngine":
@@ -1771,6 +1854,37 @@ export var UITour = {
         );
         break;
     }
+  },
+
+  /**
+   * Lists the panels in SHOWABLE_PANELS that exist in the given window and
+   * whose widget's anchor is currently rendered there.
+   *
+   * @param {ChromeWindow} aWindow
+   * @returns {Array<{name: string, panelId: string, widgetId: string}>}
+   */
+  getPanels(aWindow) {
+    return SHOWABLE_PANELS.filter(({ panelId, widgetId }) => {
+      // Checked first because forWindow() builds a node for unplaced widgets.
+      if (!lazy.CustomizableUI.getPlacementOfWidget(widgetId)) {
+        return false;
+      }
+      if (!lazy.PanelMultiView.getViewNode(aWindow.document, panelId)) {
+        return false;
+      }
+      // This is the anchor showPanel() uses. It is the overflow button for
+      // overflowed widgets, and isn't rendered for widgets that are hidden,
+      // not built in this window, or on a collapsed toolbar.
+      let anchor = this._getWidgetAnchor(aWindow, widgetId);
+      if (!anchor) {
+        return false;
+      }
+      if (anchor.checkVisibility) {
+        // Collapsed toolbars use visibility: collapse, which still has a box.
+        return anchor.checkVisibility({ visibilityProperty: true });
+      }
+      return aWindow.isElementVisible(anchor);
+    }).map(panel => ({ ...panel }));
   },
 
   async setConfiguration(aWindow, aConfiguration, _aValue) {
