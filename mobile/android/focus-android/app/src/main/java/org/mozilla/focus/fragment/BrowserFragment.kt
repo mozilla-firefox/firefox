@@ -92,7 +92,6 @@ import org.mozilla.focus.ext.isCustomTab
 import org.mozilla.focus.ext.requireComponents
 import org.mozilla.focus.ext.settings
 import org.mozilla.focus.ext.showAsFixed
-import org.mozilla.focus.ext.titleOrDomain
 import org.mozilla.focus.menu.BrowserMenuCallbacks
 import org.mozilla.focus.open.OpenWithFragment
 import org.mozilla.focus.session.ui.TabsPopup
@@ -820,8 +819,7 @@ class BrowserFragment : BaseFragment(), UserInteractionHandler, AccessibilityMan
 
         val addToHomescreenDialogFragment =
             AddToHomescreenDialogFragment.newInstance(
-                url = tab.content.url,
-                title = tab.content.titleOrDomain,
+                tabId = tab.id,
                 blockingEnabled = !tab.trackingProtection.ignoredOnTrackingProtection,
                 requestDesktop = requestDesktop,
             )
@@ -1002,7 +1000,7 @@ class BrowserFragment : BaseFragment(), UserInteractionHandler, AccessibilityMan
         val fragment =
             OpenWithFragment.newInstance(
                 apps.toTypedArray(),
-                tab.content.url,
+                tab.id,
                 store,
             )
         fragment.show(getParentFragmentManager(), OpenWithFragment.FRAGMENT_TAG)

@@ -12,27 +12,49 @@ import android.view.WindowManager
 import android.widget.Button
 import android.widget.EditText
 import android.widget.ImageView
+import androidx.annotation.VisibleForTesting
 import androidx.appcompat.app.AlertDialog
 import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.core.view.isVisible
 import androidx.fragment.app.DialogFragment
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import mozilla.components.browser.icons.IconRequest
+import mozilla.components.browser.state.selector.findTabOrCustomTab
+import mozilla.components.browser.state.state.SessionState
 import mozilla.components.ui.icons.R as iconsR
 import mozilla.telemetry.glean.private.NoExtras
 import org.mozilla.focus.GleanMetrics.AddToHomeScreen
 import org.mozilla.focus.R
 import org.mozilla.focus.ext.components
+import org.mozilla.focus.ext.titleOrDomain
 import org.mozilla.focus.shortcut.HomeScreen
 import org.mozilla.focus.shortcut.IconGenerator
 
 /** Fragment displaying a dialog where a user can change the title for a homescreen shortcut */
 class AddToHomescreenDialogFragment : DialogFragment() {
 
+    private var tab: SessionState? = null
+    private var initialTitle: String? = null
+    private var editableTitle: EditText? = null
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        tab =
+            requireArguments().getString(TAB_ID)?.let {
+                requireContext().components.store.state.findTabOrCustomTab(it)
+            }
+        if (tab == null) {
+            // Don't create a dialog window that would briefly show before the removal is executed.
+            showsDialog = false
+            dismissAllowingStateLoss()
+        }
+    }
+
     override fun onCreateDialog(bundle: Bundle?): AlertDialog {
+        val tab = checkNotNull(tab) { "onCreateDialog is only called when the tab exists" }
         AddToHomeScreen.dialogDisplayed.record(NoExtras())
-        val url = requireArguments().getString(URL)!!
-        val title = requireArguments().getString(TITLE)
+        val url = tab.content.url
+        val title = tab.content.titleOrDomain
         val blockingEnabled = requireArguments().getBoolean(BLOCKING_ENABLED)
         val requestDesktop = requireArguments().getBoolean(REQUEST_DESKTOP)
 
@@ -57,14 +79,20 @@ class AddToHomescreenDialogFragment : DialogFragment() {
         warning.isVisible = !blockingEnabled
 
         val editableTitle = dialogView.findViewById<EditText>(R.id.edit_title)
+        // The title can be arbitrarily long, so only a capped edited title is saved, in onSaveInstanceState.
+        editableTitle.isSaveEnabled = false
+        this.editableTitle = editableTitle
 
         title
-            ?.takeIf { it.isNotEmpty() }
+            .takeIf { it.isNotEmpty() }
             ?.let {
                 editableTitle.setText(it)
             }
+        // Read the title back, since the platform caps the length of single line text fields.
+        initialTitle = editableTitle.text.toString()
+        bundle?.getString(EDITED_TITLE)?.let { editableTitle.setText(it) }
 
-        setButtons(dialogView, editableTitle, url, blockingEnabled, requestDesktop, title)
+        setButtons(dialogView, editableTitle, url, blockingEnabled, requestDesktop, initialTitle)
 
         return builder.create()
     }
@@ -105,6 +133,14 @@ class AddToHomescreenDialogFragment : DialogFragment() {
         }
     }
 
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        val editedTitle = editableTitle?.text?.toString()
+        if (editedTitle != null && editedTitle != initialTitle) {
+            outState.putString(EDITED_TITLE, editedTitle.take(MAX_SAVED_TITLE_LENGTH))
+        }
+    }
+
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View? {
         dialog?.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE)
         return super.onCreateView(inflater, container, savedInstanceState)
@@ -112,30 +148,28 @@ class AddToHomescreenDialogFragment : DialogFragment() {
 
     companion object {
         const val FRAGMENT_TAG = "add-to-homescreen-prompt-dialog"
-        private const val URL = "url"
-        private const val TITLE = "title"
+        private const val TAB_ID = "tab_id"
+        private const val EDITED_TITLE = "edited_title"
+        @VisibleForTesting internal const val MAX_SAVED_TITLE_LENGTH = 500
         private const val BLOCKING_ENABLED = "blocking_enabled"
         private const val REQUEST_DESKTOP = "request_desktop"
 
         /**
          * Creates a new instance of [AddToHomescreenDialogFragment].
          *
-         * @param url The URL of the website to add to the homescreen.
-         * @param title The initial title for the homescreen shortcut.
+         * @param tabId The ID of the tab whose URL and title should be added to the homescreen.
          * @param blockingEnabled Whether content blocking is enabled for this site.
          * @param requestDesktop Whether the desktop version of the site should be requested.
          * @return A new instance of [AddToHomescreenDialogFragment].
          */
         fun newInstance(
-            url: String,
-            title: String,
+            tabId: String,
             blockingEnabled: Boolean,
             requestDesktop: Boolean,
         ): AddToHomescreenDialogFragment {
             val frag = AddToHomescreenDialogFragment()
             val args = Bundle()
-            args.putString(URL, url)
-            args.putString(TITLE, title)
+            args.putString(TAB_ID, tabId)
             args.putBoolean(BLOCKING_ENABLED, blockingEnabled)
             args.putBoolean(REQUEST_DESKTOP, requestDesktop)
             frag.arguments = args
