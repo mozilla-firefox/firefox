@@ -1528,13 +1528,31 @@
   gen_boilerplate: false
 
 - name: BigIntPtrBitAnd
-  gen_boilerplate: false
+  base_class: MBigIntPtrBinaryBitwiseInstruction
+  operands:
+    left: IntPtr
+    right: IntPtr
+  commutative: true
+  can_recover: true
+  clone: true
 
 - name: BigIntPtrBitOr
-  gen_boilerplate: false
+  base_class: MBigIntPtrBinaryBitwiseInstruction
+  operands:
+    left: IntPtr
+    right: IntPtr
+  commutative: true
+  can_recover: true
+  clone: true
 
 - name: BigIntPtrBitXor
-  gen_boilerplate: false
+  base_class: MBigIntPtrBinaryBitwiseInstruction
+  operands:
+    left: IntPtr
+    right: IntPtr
+  commutative: true
+  can_recover: true
+  clone: true
 
 - name: BigIntPtrLsh
   gen_boilerplate: false
