@@ -1,0 +1,13 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+:host([mode="fullpage"]) smartwindow-digest-create-menu:not([hidden]) {
+  display: inline-flex;
+  flex: 0 0 auto;
+  scroll-snap-align: start;
+}
+
+smartwindow-digest-create-menu .sw-prompt-button {
+  white-space: nowrap;
+}

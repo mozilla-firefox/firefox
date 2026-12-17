@@ -463,6 +463,16 @@ smart-actions-suggest-empty =
     .label = No suggestions for this page
     .tooltiptext = Ask { -smart-window-brand-name } again
 
+## Smart Window digest create menu
+## A button in the starter row that opens a menu of digests suggested from the
+## user's memories. Choosing one opens the form to create that digest.
+
+smartwindow-digest-create-menu-trigger =
+    .label = Create a digest
+# "memories" is a link to the settings for managing memories.
+smartwindow-digest-create-menu-header = Suggestions from your <a data-l10n-name="memories-link">memories</a>
+smartwindow-digest-create-menu-coming-soon = Coming soon: create a custom digest
+
 ## Smart Window digest modal
 ## The dialog that holds the digest form.
 
