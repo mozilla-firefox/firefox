@@ -28,6 +28,9 @@ skip-if = [
 ["browser_cookieStore_serviceWorker.js"]
 support-files = ["serviceWorker.js"]
 
+["browser_cookieStore_serviceWorker_http_subscription.js"]
+support-files = ["serviceWorker_cookieChange.js"]
+
 ["browser_cookie_child_large_list.js"]
 
 ["browser_cookie_chips.js"]
