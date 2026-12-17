@@ -7811,8 +7811,10 @@ void nsIFrame::DidReflow(nsPresContext* aPresContext,
                          const ReflowInput* aReflowInput) {
   NS_FRAME_TRACE(NS_FRAME_TRACE_CALLS, ("nsIFrame::DidReflow"));
 
-  if (IsHiddenByContentVisibilityOfInFlowParentForLayout()) {
-    RemoveStateBits(NS_FRAME_IN_REFLOW);
+  // A frame hidden by content-visibility can still be reflowed if it or its
+  // parent is fragmented.
+  if (IsHiddenByContentVisibilityOfInFlowParentForLayout() &&
+      !HasAnyStateBits(NS_FRAME_IN_REFLOW)) {
     return;
   }
 
