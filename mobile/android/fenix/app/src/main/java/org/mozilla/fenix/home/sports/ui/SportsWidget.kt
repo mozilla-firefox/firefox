@@ -27,11 +27,13 @@ import org.mozilla.fenix.home.sports.MatchCard as MatchCardState
 import org.mozilla.fenix.home.sports.MatchStatus
 import org.mozilla.fenix.home.sports.SportCardErrorState
 import org.mozilla.fenix.home.sports.SportsCardType
+import org.mozilla.fenix.home.sports.WREXHAM_HOME_WALLPAPER_NAME
 import org.mozilla.fenix.home.sports.fake.FakeMatchCardScenario
 import org.mozilla.fenix.home.sports.isLive
 import org.mozilla.fenix.home.sports.isPast
 import org.mozilla.fenix.home.ui.horizontalMargin
 import org.mozilla.fenix.theme.FirefoxTheme
+import org.mozilla.fenix.wallpapers.LocalWallpaperState
 
 private const val WIDE_LAYOUT_WIDTH_FRACTION = 0.7f
 private const val FULL_WIDTH_FRACTION = 1f
@@ -87,7 +89,8 @@ fun SportsWidget(
     SideEffect(Unit) { onShown() }
 
     if (state.shouldShowOnboarding) {
-        if (state.isWrexhamWallpaperSet) {
+        val isWrexhamWallpaperSet = LocalWallpaperState.current.currentWallpaper.name == WREXHAM_HOME_WALLPAPER_NAME
+        if (isWrexhamWallpaperSet) {
             SportsOnboardingCard(
                 onGetStartedClicked = onGetStartedClicked,
                 onCloseClicked = onOnboardingCloseClicked,

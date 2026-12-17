@@ -104,8 +104,8 @@ import org.mozilla.fenix.home.middleware.HomeTelemetryMiddleware
 import org.mozilla.fenix.home.setup.store.DefaultSetupChecklistRepository
 import org.mozilla.fenix.home.setup.store.SetupChecklistPreferencesMiddleware
 import org.mozilla.fenix.home.setup.store.SetupChecklistTelemetryMiddleware
+import org.mozilla.fenix.home.sports.SportsWidgetDefaultVisibilityMiddleware
 import org.mozilla.fenix.home.sports.SportsWidgetRefreshMiddleware
-import org.mozilla.fenix.home.sports.WREXHAM_HOME_WALLPAPER_NAME
 import org.mozilla.fenix.ipprotection.store.DefaultIPProtectionPromptRepository
 import org.mozilla.fenix.listentopage.ListenToPageAIControlFeature
 import org.mozilla.fenix.messaging.state.MessagingMiddleware
@@ -386,6 +386,7 @@ class Components(
                                 settings.migrateLastReviewPromptTimePrefIfNeeded(nimbus.events)
                             },
                         AppVisualCompletenessMiddleware(performance.visualCompletenessQueue),
+                        SportsWidgetDefaultVisibilityMiddleware(settings = settings),
                         SportsWidgetRefreshMiddleware(
                             merinoSportsUpdater = lazy { sports.merinoSportsUpdater },
                             merinoMatchesStorage = lazy { sports.merinoMatchesStorage },
@@ -427,8 +428,7 @@ class Components(
     private fun setupSportsWidgetState() =
         SportsWidgetState(
             isVisible = settings.showHomepageWrexhamWidget,
-            hasDismissedOnboarding = settings.hasDismissedSportsWidgetOnboarding,
-            isWrexhamWallpaperSet = settings.currentWallpaperName == WREXHAM_HOME_WALLPAPER_NAME,
+            shouldShowOnboarding = settings.shouldShowWrexhamWidgetOnboarding,
         )
 
     private fun setupChecklistState() =

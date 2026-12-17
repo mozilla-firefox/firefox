@@ -6,7 +6,7 @@ package org.mozilla.fenix.home.sports
 
 internal const val WREXHAM_HOME_WALLPAPER_NAME = "wrexham-home"
 
-internal val SPORTS_WIDGET_ONBOARDING_REGIONS =
+internal val SPORTS_WIDGET_DEFAULT_ON_REGIONS =
     listOf(
         "US",
         "GB",

@@ -30,15 +30,13 @@ internal object SportsWidgetReducer {
                     sportsWidgetState = state.sportsWidgetState.copy(isHomepageInForeground = action.isInForeground)
                 )
 
-            SportsWidgetAction.OnboardingDismissed ->
-                state.copy(sportsWidgetState = state.sportsWidgetState.copy(hasDismissedOnboarding = true))
-
-            is SportsWidgetAction.RegionChanged ->
+            is SportsWidgetAction.OnboardingVisibilityChanged ->
                 state.copy(
-                    sportsWidgetState = state.sportsWidgetState.copy(isInOnboardingRegion = action.isInOnboardingRegion)
+                    sportsWidgetState = state.sportsWidgetState.copy(shouldShowOnboarding = action.shouldShowOnboarding)
                 )
 
             SportsWidgetAction.FetchMatches,
+            is SportsWidgetAction.RegionChanged,
             is SportsWidgetAction.RefreshRequested -> state
         }
 }

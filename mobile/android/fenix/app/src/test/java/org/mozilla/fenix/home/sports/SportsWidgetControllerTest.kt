@@ -257,8 +257,10 @@ class SportsWidgetControllerTest {
     fun `WHEN handleSportsWidgetOnboardingCloseClicked is called THEN dismiss the onboarding and hide the widget`() {
         controller.handleSportsWidgetOnboardingCloseClicked()
 
-        verify { settings.hasDismissedSportsWidgetOnboarding = true }
-        verify { appStore.dispatch(AppAction.SportsWidgetAction.OnboardingDismissed) }
+        verify { settings.shouldShowWrexhamWidgetOnboarding = false }
+        verify {
+            appStore.dispatch(AppAction.SportsWidgetAction.OnboardingVisibilityChanged(shouldShowOnboarding = false))
+        }
 
         verify { settings.showHomepageWrexhamWidget = false }
         verify { appStore.dispatch(AppAction.SportsWidgetAction.VisibilityChanged(false)) }
@@ -311,8 +313,10 @@ class SportsWidgetControllerTest {
     fun `WHEN handleSportsWidgetGetStartedClicked is called THEN dismiss the onboarding`() {
         controller.handleSportsWidgetGetStartedClicked()
 
-        verify { settings.hasDismissedSportsWidgetOnboarding = true }
-        verify { appStore.dispatch(AppAction.SportsWidgetAction.OnboardingDismissed) }
+        verify { settings.shouldShowWrexhamWidgetOnboarding = false }
+        verify {
+            appStore.dispatch(AppAction.SportsWidgetAction.OnboardingVisibilityChanged(shouldShowOnboarding = false))
+        }
     }
 
     @Test

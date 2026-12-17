@@ -2814,6 +2814,13 @@ class Settings(
     var showHomepageWrexhamWidget by
         booleanPreference(
             key = appContext.getPreferenceKey(R.string.pref_key_show_homepage_wrexham_widget),
+            default = { isWrexhamWidgetDefaultOn },
+        )
+
+    /** Indicates if the user should have the Homepage Wrexham Widget shown by default. */
+    var isWrexhamWidgetDefaultOn by
+        booleanPreference(
+            key = appContext.getPreferenceKey(R.string.pref_key_wrexham_widget_default_on),
             default = false,
         )
 
@@ -3610,11 +3617,11 @@ class Settings(
             default = { FxNimbus.features.accountSyncDecouple.value().enabled },
         )
 
-    /** Whether or not the sports widget onboarding has been dismissed. */
-    var hasDismissedSportsWidgetOnboarding by
+    /** Whether or not to show the Wrexham Widget onboarding. */
+    var shouldShowWrexhamWidgetOnboarding by
         booleanPreference(
-            key = appContext.getPreferenceKey(R.string.pref_key_has_dismissed_wrexham_onboarding),
-            default = false,
+            key = appContext.getPreferenceKey(R.string.pref_key_should_show_wrexham_onboarding),
+            default = { isWrexhamWidgetDefaultOn },
         )
 
     /**

@@ -19,7 +19,8 @@ import org.mozilla.fenix.components.appstate.AppAction.SportsWidgetAction
 import org.mozilla.fenix.components.appstate.sports.SportsWidgetState
 
 /**
- * A binding for observing [RegionState] and updating [SportsWidgetState] to determine whether to show the onboarding.
+ * A binding for observing [RegionState] and updating [SportsWidgetState] to determine whether the widget is shown by
+ * default.
  *
  * @param browserStore The [BrowserStore] to observe state changes.
  * @param appStore The [AppStore] used to dispatch updates to [SportsWidgetState].
@@ -33,10 +34,10 @@ class SportsWidgetBinding(
     override suspend fun onState(flow: Flow<BrowserState>) {
         flow
             .mapNotNull { it.search.region }
-            .map { SPORTS_WIDGET_ONBOARDING_REGIONS.contains(it.home) }
+            .map { SPORTS_WIDGET_DEFAULT_ON_REGIONS.contains(it.home) }
             .distinctUntilChanged()
             .collect {
-                appStore.dispatch(SportsWidgetAction.RegionChanged(isInOnboardingRegion = it))
+                appStore.dispatch(SportsWidgetAction.RegionChanged(isInDefaultOnRegion = it))
             }
     }
 }
