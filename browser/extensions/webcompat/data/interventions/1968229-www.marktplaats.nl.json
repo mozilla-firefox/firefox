@@ -1,0 +1,15 @@
+{
+  "label": "www.marktplaats.nl",
+  "bugs": {
+    "1968229": {
+      "issue": "broken-interactive-elements",
+      "matches": ["*://www.marktplaats.nl/*"]
+    }
+  },
+  "interventions": [
+    {
+      "platforms": ["android"],
+      "ua_string": ["Chrome_with_FxQuantum"]
+    }
+  ]
+}
