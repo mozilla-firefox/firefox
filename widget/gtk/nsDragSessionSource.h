@@ -98,6 +98,8 @@ class nsDragSessionSource : public nsDragSession {
   // Workaround for Bug 1979719. We consider D&D session running only after
   // first "move" event on Wayland.
   bool mActive = false;
+  // The file name offered in XdndDirectSave0, empty if none was offered.
+  nsCString mXdsFileName;
 
   nsCOMArray<nsIFile> mTemporaryFiles;
   guint mTempFileTimerID;
