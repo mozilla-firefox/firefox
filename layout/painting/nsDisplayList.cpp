@@ -2368,9 +2368,8 @@ void nsDisplayList::PaintRoot(nsDisplayListBuilder* aBuilder, gfxContext* aCtx,
           return;
         }
       }
+      layerManager->SetTransactionIdAllocator(presContext->RefreshDriver());
     }
-
-    layerManager->SetTransactionIdAllocator(presContext->RefreshDriver());
 
     bool sent = false;
     if (aFlags & PAINT_IDENTICAL_DISPLAY_LIST) {

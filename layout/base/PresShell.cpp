@@ -6832,9 +6832,12 @@ void PresShell::PaintInternal(nsIFrame* aFrame, WindowRenderer* aRenderer,
     return;
   }
 
-  // Send an updated focus target with this transaction. Be sure to do this
-  // before we paint in the case this is an empty transaction.
   if (layerManager) {
+    // Switching refresh drivers can change the next transaction ID, which
+    // contentful paint notifications predict during display list building.
+    layerManager->SetTransactionIdAllocator(presContext->RefreshDriver());
+
+    // Send the focus target even for an empty transaction.
     layerManager->SetFocusTarget(focusTarget);
   }
 
@@ -6845,10 +6848,6 @@ void PresShell::PaintInternal(nsIFrame* aFrame, WindowRenderer* aRenderer,
     if (!(aFlags & PaintInternalFlags::PaintSyncDecodeImages) &&
         !(aFlags & PaintInternalFlags::PaintCompositeOffscreen) &&
         !aFrame->HasAnyStateBits(NS_FRAME_UPDATE_LAYER_TREE)) {
-      if (layerManager) {
-        layerManager->SetTransactionIdAllocator(presContext->RefreshDriver());
-      }
-
       if (aRenderer->EndEmptyTransaction(
               (aFlags & PaintInternalFlags::PaintComposite)
                   ? WindowRenderer::END_DEFAULT
@@ -6895,7 +6894,6 @@ void PresShell::PaintInternal(nsIFrame* aFrame, WindowRenderer* aRenderer,
                                  wr::ToColorF(ToDeviceColor(bgcolor)));
     WrFiltersHolder wrFilters;
 
-    layerManager->SetTransactionIdAllocator(presContext->RefreshDriver());
     layerManager->EndTransactionWithoutLayer(
         nullptr, nullptr, std::move(wrFilters), &data, 0, offscreen);
     return;
