@@ -21,7 +21,7 @@ import mozilla.components.support.utils.SafeIntent
 class StaticShortcutIntentProcessor(
     private val action: String,
     private val extraKey: String,
-    private val recordTelemetry: () -> Unit = {},
+    private val recordTelemetry: () -> Unit,
 ) : IntentProcessor {
 
     override fun process(intent: Intent): Boolean {
