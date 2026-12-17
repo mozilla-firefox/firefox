@@ -6,7 +6,7 @@
 
 @media not (prefers-contrast) {
   html.private {
-    --background-color-canvas: #25003e;
+    --background-color-canvas: light-dark(var(--color-gray-0), var(--color-gray-90));
     @media not (forced-colors) {
       --link-color: white;
       --link-color-hover: white;
@@ -515,12 +515,6 @@ content-search-handoff-ui {
   }
 }
 
-@media not (prefers-contrast) {
-  html.private {
-    background: linear-gradient(45deg, #722291 0%, #45278d 50%, #393473 100%);
-  }
-}
-
 .nova-tagline,
 .nova-subheader {
   display: none;
@@ -529,10 +523,6 @@ content-search-handoff-ui {
 @media -moz-pref("browser.nova.enabled") {
   @media not (prefers-contrast) {
     html.private {
-      /* Re-assert the token default to override the legacy
-         `--background-color-canvas: #25003e` set on `html.private` above. */
-      --background-color-canvas: light-dark(var(--color-gray-0), var(--color-gray-90));
-      background: var(--background-color-canvas);
       color: white;
       /* Reset the legacy `--link-color: white` set on `html.private` above
          back to the Nova design-system link tokens (accent primary). */

@@ -13,16 +13,11 @@
     --tabpanel-background-color: #2b2a33;
   }
   &[privatebrowsingmode="temporary"] {
-    --tabpanel-background-color: linear-gradient(45deg, #722291 0%, #45278d 50%, #393473 100%) !important;
-
-    @media -moz-pref("browser.nova.enabled") {
-      /* Override the legacy purple gradient so the content-area backdrop behind
-         the <browser> matches the nova start page instead of flashing purple
-         before content paints. This must mirror the --background-color-canvas
-         set on html.private in aboutPrivateBrowsing.css; keep the two in sync.
-         Bug 2049373 / Bug 2049985. */
-      --tabpanel-background-color: light-dark(var(--color-gray-0), var(--color-gray-90)) !important;
-    }
+    /* Match the private browsing page so the content-area backdrop behind the
+       <browser> doesn't flash before content paints. This must mirror the
+       --background-color-canvas set on html.private in aboutPrivateBrowsing.css;
+       keep the two in sync. Bug 2049373 / Bug 2049985. */
+    --tabpanel-background-color: light-dark(var(--color-gray-0), var(--color-gray-90)) !important;
   }
 }
 
