@@ -1107,6 +1107,10 @@ already_AddRefed<ImageBitmap> ImageBitmap::CreateImageBitmapInternal(
        aCropRect.isSome()) ||
       aMustCopy) {
     dataSurface = surface->GetDataSurface();
+    if (NS_WARN_IF(!dataSurface)) {
+      aRv.ThrowInvalidStateError("Failed to get data surface for crop");
+      return nullptr;
+    }
 
     dataSurface = CropAndCopyDataSourceSurface(dataSurface, cropRect);
     if (NS_WARN_IF(!dataSurface)) {
@@ -1124,6 +1128,10 @@ already_AddRefed<ImageBitmap> ImageBitmap::CreateImageBitmapInternal(
   if (aOptions.mImageOrientation == ImageOrientation::FlipY) {
     if (!dataSurface) {
       dataSurface = surface->GetDataSurface();
+      if (NS_WARN_IF(!dataSurface)) {
+        aRv.ThrowInvalidStateError("Failed to get data surface for y flip");
+        return nullptr;
+      }
     }
 
     surface = FlipYDataSourceSurface(dataSurface);
@@ -1135,6 +1143,11 @@ already_AddRefed<ImageBitmap> ImageBitmap::CreateImageBitmapInternal(
   if (requiresPremultiply) {
     if (!dataSurface) {
       dataSurface = surface->GetDataSurface();
+      if (NS_WARN_IF(!dataSurface)) {
+        aRv.ThrowInvalidStateError(
+            "Failed to get data surface for premultiply");
+        return nullptr;
+      }
     }
 
     surface = AlphaPremultiplyDataSourceSurface(dataSurface, true);
