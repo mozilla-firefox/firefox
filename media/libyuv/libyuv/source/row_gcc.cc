@@ -8,6 +8,8 @@
  *  be found in the AUTHORS file in the root of the source tree.
  */
 
+#include <string.h>  // For memcpy
+
 #include "libyuv/convert_from_argb.h"  // For ArgbConstants
 #include "libyuv/row.h"
 
@@ -31,30 +33,6 @@ extern "C" {
 // Note: for avx and avx512 declare clobber as xmm registers due to
 // clang for windows needing to preserve xmm registers but not saving
 // them if declared as ymm or zmm.
-
-#if defined(HAS_ARGBTOYMATRIXROW_SSSE3) || defined(HAS_ARGBGRAYROW_SSSE3)
-
-// Constants for ARGB
-
-// JPeg full range.
-static const uvec8 kARGBToYJ = {29u, 150u, 77u, 0u, 29u, 150u, 77u, 0u,
-                                29u, 150u, 77u, 0u, 29u, 150u, 77u, 0u};
-
-#endif  // defined(HAS_ARGBTOYMATRIXROW_SSSE3) || defined(HAS_ARGBGRAYROW_SSSE3)
-
-#if defined(HAS_ARGBTOYMATRIXROW_SSSE3) || defined(HAS_I422TOARGBROW_SSSE3)
-// Constants for BGRA
-
-// Constants for ABGR
-
-// Constants for RGBA.
-// 126 (7e) - (-109..110) = 16..235
-
-static const uvec16 kSub128 = {0x8080u, 0x8080u, 0x8080u, 0x8080u,
-                               0x8080u, 0x8080u, 0x8080u, 0x8080u};
-
-#endif  // defined(HAS_ARGBTOYMATRIXROW_SSSE3) ||
-        // defined(HAS_I422TOARGBROW_SSSE3)
 
 #if defined(HAS_RGB24TOARGBROW_SSSE3) || defined(HAS_RGB24TOARGBROW_AVX2) || \
     defined(HAS_RGB24TOARGBROW_AVX512BW) ||                                  \
@@ -139,11 +117,13 @@ static const uint8_t kPermRAWToRGB24_3[64] = {
     0x79, 0x78, 0x77, 0x7c, 0x7b, 0x7a, 0x7f, 0x7e, 0x7d};
 #endif  // defined(HAS_RAWTORGB24ROW_AVX512VBMI)
 
-#if defined(HAS_RAWTORGBAROW_SSSE3)
+#if defined(HAS_RAWTORGBAROW_AVX2)
 // Shuffle table for converting RAW to RGBA.
-static const uvec8 kShuffleMaskRAWToRGBA = {
-    128u, 2u, 1u, 0u, 128u, 5u, 4u, 3u, 128u, 8u, 7u, 6u, 128u, 11u, 10u, 9u};
-#endif  // defined(HAS_RAWTORGBAROW_SSSE3)
+static const uvec8 kShuffleMaskRAWToRGBA_AVX2[2] = {
+    {128u, 2u, 1u, 0u, 128u, 5u, 4u, 3u, 128u, 8u, 7u, 6u, 128u, 11u, 10u, 9u},
+    {128u, 6u, 5u, 4u, 128u, 9u, 8u, 7u, 128u, 12u, 11u, 10u, 128u, 15u, 14u,
+     13u}};
+#endif  // defined(HAS_RAWTORGBAROW_AVX2)
 
 #if defined(HAS_RAWTORGB24ROW_SSSE3)
 // Shuffle table for converting RAW to RGB24.  First 8.
@@ -237,13 +217,17 @@ void J400ToARGBRow_AVX2(const uint8_t* src_y, uint8_t* dst_argb, int width) {
 #endif  // HAS_J400TOARGBROW_AVX2
 
 #ifdef HAS_J400TOARGBROW_AVX512BW
+LIBYUV_TARGET_AVX512BW
 void J400ToARGBRow_AVX512BW(const uint8_t* src_y,
                             uint8_t* dst_argb,
                             int width) {
+  uintptr_t temp;
   asm volatile(
       "vpternlogd  $0xff,%%zmm16,%%zmm16,%%zmm16 \n"  // 0xffffffff
       "vpslld      $0x18,%%zmm16,%%zmm16         \n"  // 0xff000000
-      "vmovdqu64   %3,%%zmm5                     \n"
+      "vmovdqu64   %[shuf],%%zmm5                \n"
+      "sub         $0x20,%2                      \n"
+      "jl          2f                            \n"
 
       LABELALIGN
       "1:          \n"
@@ -258,13 +242,33 @@ void J400ToARGBRow_AVX512BW(const uint8_t* src_y,
       "lea         0x20(%0),%0                   \n"
       "lea         0x80(%1),%1                   \n"
       "sub         $0x20,%2                      \n"
-      "jg          1b                            \n"
+      "jge         1b                            \n"
+
+      "2:          \n"
+      "add         $0x20,%2                      \n"
+      "jle         99f                           \n"
+      "mov         $-1,%k[temp]                  \n"
+      "bzhi        %k2,%k[temp],%k[temp]         \n"
+      "kmovd       %k[temp],%%k1                 \n"
+      "kshiftrd    $16,%%k1,%%k2                 \n"
+      "vmovdqu8    (%0),%%ymm0%{%%k1%}%{z%}      \n"
+      "vshufi32x4  $0x55,%%zmm0,%%zmm0,%%zmm1    \n"
+      "vshufi32x4  $0x00,%%zmm0,%%zmm0,%%zmm0    \n"
+      "vpshufb     %%zmm5,%%zmm0,%%zmm0          \n"
+      "vpshufb     %%zmm5,%%zmm1,%%zmm1          \n"
+      "vpord       %%zmm16,%%zmm0,%%zmm0         \n"
+      "vpord       %%zmm16,%%zmm1,%%zmm1         \n"
+      "vmovdqu32   %%zmm0,(%1)%{%%k1%}           \n"
+      "vmovdqu32   %%zmm1,0x40(%1)%{%%k2%}       \n"
+
+      "99:         \n"
       "vzeroupper  \n"
-      : "+r"(src_y),                 // %0
-        "+r"(dst_argb),              // %1
-        "+r"(width)                  // %2
-      : "m"(kShuffleMaskJ400ToARGB)  // %3
-      : "memory", "cc", "xmm0", "xmm1", "xmm5", "xmm16");
+      : "+r"(src_y),                        // %0
+        "+r"(dst_argb),                     // %1
+        "+r"(width),                        // %2
+        [temp] "=&r"(temp)                  // %[temp]
+      : [shuf] "m"(kShuffleMaskJ400ToARGB)  // %[shuf]
+      : "memory", "cc", "xmm0", "xmm1", "xmm5", "xmm16", "k1", "k2");
 }
 #endif  // HAS_J400TOARGBROW_AVX512BW
 
@@ -454,10 +458,11 @@ static const uint64_t kPermqRGB24ToARGB3_AVX512BW[8] = {2, 3, 3, 4, 5, 6, 6, 7};
         // defined(HAS_RGBTOYMATRIXROW_AVX512BW)
 
 #ifdef HAS_RAWTOARGBROW_AVX512BW
-void RGBToARGBRow_AVX512BW(const uint8_t* src_raw,
-                           uint8_t* dst_argb,
-                           const uint32_t* shuffler,
-                           int width) {
+LIBYUV_TARGET_AVX512BW
+static inline void RGBToARGBRow_AVX512BW(const uint8_t* src_raw,
+                                         uint8_t* dst_argb,
+                                         const uint32_t* shuffler,
+                                         int width) {
   uintptr_t temp;
   uintptr_t mask;
   asm volatile(
@@ -478,23 +483,20 @@ void RGBToARGBRow_AVX512BW(const uint8_t* src_raw,
       "vmovdqu8    128(%[src_raw]),%%zmm2        \n"
       "lea         192(%[src_raw]),%[src_raw]    \n"
       "vpermq      %%zmm2,%%zmm23,%%zmm3         \n"
-      "vmovdqa64   %%zmm22,%%zmm18               \n"
-      "vpermi2q    %%zmm2,%%zmm1,%%zmm18         \n"
-      "vmovdqa64   %%zmm21,%%zmm19               \n"
-      "vpermi2q    %%zmm1,%%zmm0,%%zmm19         \n"
+      "vmovdqa64   %%zmm0,%%zmm19                \n"
+      "vpermt2q    %%zmm1,%%zmm21,%%zmm19        \n"
+      "vpermt2q    %%zmm2,%%zmm22,%%zmm1         \n"
       "vpermq      %%zmm0,%%zmm20,%%zmm0         \n"
-      "vmovdqa64   %%zmm19,%%zmm1                \n"
-      "vmovdqa64   %%zmm18,%%zmm2                \n"
       "vpshufb     %%zmm4,%%zmm0,%%zmm0          \n"
-      "vpshufb     %%zmm4,%%zmm1,%%zmm1          \n"
-      "vpshufb     %%zmm4,%%zmm2,%%zmm2          \n"
+      "vpshufb     %%zmm4,%%zmm19,%%zmm19        \n"
+      "vpshufb     %%zmm4,%%zmm1,%%zmm2          \n"
       "vpshufb     %%zmm4,%%zmm3,%%zmm3          \n"
       "vpord       %%zmm16,%%zmm0,%%zmm0         \n"
-      "vpord       %%zmm16,%%zmm1,%%zmm1         \n"
+      "vpord       %%zmm16,%%zmm19,%%zmm19       \n"
       "vpord       %%zmm16,%%zmm2,%%zmm2         \n"
       "vpord       %%zmm16,%%zmm3,%%zmm3         \n"
       "vmovdqu32   %%zmm0,(%[dst_argb])          \n"
-      "vmovdqu32   %%zmm1,0x40(%[dst_argb])      \n"
+      "vmovdqu32   %%zmm19,0x40(%[dst_argb])     \n"
       "vmovdqu32   %%zmm2,0x80(%[dst_argb])      \n"
       "vmovdqu32   %%zmm3,0xc0(%[dst_argb])      \n"
       "lea         0x100(%[dst_argb]),%[dst_argb]\n"
@@ -503,7 +505,7 @@ void RGBToARGBRow_AVX512BW(const uint8_t* src_raw,
 
       "2:          \n"
       "add         $0x40,%[width]                \n"
-      "je          99f                           \n"
+      "jle         99f                           \n"
       "mov         $-1,%[temp]                   \n"
       "bzhi        %q[width],%[temp],%[mask]     \n"
       "kmovq       %[mask],%%k1                  \n"
@@ -556,10 +558,11 @@ void RGBToARGBRow_AVX512BW(const uint8_t* src_raw,
         [q2] "m"(kPermqRGB24ToARGB2_AVX512BW),  // %[q2]
         [q3] "m"(kPermqRGB24ToARGB3_AVX512BW)   // %[q3]
       : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm16",
-        "xmm18", "xmm19", "xmm20", "xmm21", "xmm22", "xmm23", "k1", "k2", "k3",
-        "k4", "k5");
+        "xmm19", "xmm20", "xmm21", "xmm22", "xmm23", "k1", "k2", "k3", "k4",
+        "k5");
 }
 
+LIBYUV_TARGET_AVX512BW
 void RAWToARGBRow_AVX512BW(const uint8_t* src_raw,
                            uint8_t* dst_argb,
                            int width) {
@@ -568,6 +571,7 @@ void RAWToARGBRow_AVX512BW(const uint8_t* src_raw,
                         width);
 }
 
+LIBYUV_TARGET_AVX512BW
 void RGB24ToARGBRow_AVX512BW(const uint8_t* src_rgb24,
                              uint8_t* dst_argb,
                              int width) {
@@ -576,46 +580,62 @@ void RGB24ToARGBRow_AVX512BW(const uint8_t* src_rgb24,
 }
 #endif  // HAS_RAWTOARGBROW_AVX512BW
 
-#ifdef HAS_RAWTORGBAROW_SSSE3
-// Same code as RAWToARGB with different shuffler and A in low bits
-void RAWToRGBARow_SSSE3(const uint8_t* src_raw, uint8_t* dst_rgba, int width) {
+#if defined(HAS_RGBTOYMATRIXROW_AVX512VNNIVBMI) || \
+    defined(HAS_RGBTOUV444MATRIXROW_AVX512VNNIVBMI)
+static const uint8_t kPermRGB24ToARGB_0[64] = {
+    0,  1,  2,  0, 3,  4,  5,  0, 6,  7,  8,  0, 9,  10, 11, 0,
+    12, 13, 14, 0, 15, 16, 17, 0, 18, 19, 20, 0, 21, 22, 23, 0,
+    24, 25, 26, 0, 27, 28, 29, 0, 30, 31, 32, 0, 33, 34, 35, 0,
+    36, 37, 38, 0, 39, 40, 41, 0, 42, 43, 44, 0, 45, 46, 47, 0};
+static const uint8_t kPermRGB24ToARGB_1[64] = {
+    48, 49, 50, 0, 51, 52, 53, 0, 54, 55, 56, 0, 57, 58, 59, 0,
+    60, 61, 62, 0, 63, 64, 65, 0, 66, 67, 68, 0, 69, 70, 71, 0,
+    72, 73, 74, 0, 75, 76, 77, 0, 78, 79, 80, 0, 81, 82, 83, 0,
+    84, 85, 86, 0, 87, 88, 89, 0, 90, 91, 92, 0, 93, 94, 95, 0};
+static const uint8_t kPermRGB24ToARGB_2[64] = {
+    32, 33, 34, 0, 35, 36, 37, 0, 38, 39, 40, 0, 41, 42, 43, 0,
+    44, 45, 46, 0, 47, 48, 49, 0, 50, 51, 52, 0, 53, 54, 55, 0,
+    56, 57, 58, 0, 59, 60, 61, 0, 62, 63, 64, 0, 65, 66, 67, 0,
+    68, 69, 70, 0, 71, 72, 73, 0, 74, 75, 76, 0, 77, 78, 79, 0};
+static const uint8_t kPermRGB24ToARGB_3[64] = {
+    16, 17, 18, 0, 19, 20, 21, 0, 22, 23, 24, 0, 25, 26, 27, 0,
+    28, 29, 30, 0, 31, 32, 33, 0, 34, 35, 36, 0, 37, 38, 39, 0,
+    40, 41, 42, 0, 43, 44, 45, 0, 46, 47, 48, 0, 49, 50, 51, 0,
+    52, 53, 54, 0, 55, 56, 57, 0, 58, 59, 60, 0, 61, 62, 63, 0};
+#endif
+
+#ifdef HAS_RAWTORGBAROW_AVX2
+void RAWToRGBARow_AVX2(const uint8_t* src_raw, uint8_t* dst_rgba, int width) {
   asm volatile(
-      "pcmpeqb     %%xmm5,%%xmm5                 \n"  // 0x000000ff
-      "psrld       $24,%%xmm5                    \n"
-      "movdqa      %3,%%xmm4                     \n"
+      "vpcmpeqb    %%ymm5,%%ymm5,%%ymm5          \n"
+      "vpsrld      $24,%%ymm5,%%ymm5             \n"  // 0x000000ff
+      "vbroadcasti128 %3,%%ymm3                  \n"
+      "vmovdqu     %3,%%ymm4                     \n"
 
       LABELALIGN
       "1:          \n"
-      "movdqu      (%0),%%xmm0                   \n"
-      "movdqu      0x10(%0),%%xmm1               \n"
-      "movdqu      0x20(%0),%%xmm3               \n"
+      "vmovdqu     (%0),%%xmm0                   \n"  // first 12 bytes
+      "vinserti128 $1,12(%0),%%ymm0,%%ymm0       \n"  // second 12 bytes
+      "vmovdqu     24(%0),%%xmm1                 \n"  // third 12 bytes
+      "vinserti128 $1,32(%0),%%ymm1,%%ymm1       \n"  // fourth 12 bytes
       "lea         0x30(%0),%0                   \n"
-      "movdqa      %%xmm3,%%xmm2                 \n"
-      "palignr     $0x8,%%xmm1,%%xmm2            \n"
-      "pshufb      %%xmm4,%%xmm2                 \n"
-      "por         %%xmm5,%%xmm2                 \n"
-      "palignr     $0xc,%%xmm0,%%xmm1            \n"
-      "pshufb      %%xmm4,%%xmm0                 \n"
-      "movdqu      %%xmm2,0x20(%1)               \n"
-      "por         %%xmm5,%%xmm0                 \n"
-      "pshufb      %%xmm4,%%xmm1                 \n"
-      "movdqu      %%xmm0,(%1)                   \n"
-      "por         %%xmm5,%%xmm1                 \n"
-      "palignr     $0x4,%%xmm3,%%xmm3            \n"
-      "pshufb      %%xmm4,%%xmm3                 \n"
-      "movdqu      %%xmm1,0x10(%1)               \n"
-      "por         %%xmm5,%%xmm3                 \n"
-      "movdqu      %%xmm3,0x30(%1)               \n"
+      "vpshufb     %%ymm3,%%ymm0,%%ymm0          \n"
+      "vpshufb     %%ymm4,%%ymm1,%%ymm1          \n"
+      "vpor        %%ymm5,%%ymm0,%%ymm0          \n"
+      "vpor        %%ymm5,%%ymm1,%%ymm1          \n"
+      "vmovdqu     %%ymm0,(%1)                   \n"
+      "vmovdqu     %%ymm1,0x20(%1)               \n"
       "lea         0x40(%1),%1                   \n"
       "sub         $0x10,%2                      \n"
       "jg          1b                            \n"
-      : "+r"(src_raw),              // %0
-        "+r"(dst_rgba),             // %1
-        "+r"(width)                 // %2
-      : "m"(kShuffleMaskRAWToRGBA)  // %3
-      : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5");
+      "vzeroupper  \n"
+      : "+r"(src_raw),                   // %0
+        "+r"(dst_rgba),                  // %1
+        "+r"(width)                      // %2
+      : "m"(kShuffleMaskRAWToRGBA_AVX2)  // %3
+      : "memory", "cc", "xmm0", "xmm1", "xmm3", "xmm4", "xmm5");
 }
-#endif  // HAS_RAWTORGBAROW_SSSE3
+#endif  // HAS_RAWTORGBAROW_AVX2
 
 #ifdef HAS_RAWTORGB24ROW_SSSE3
 void RAWToRGB24Row_SSSE3(const uint8_t* src_raw,
@@ -700,38 +720,43 @@ void RAWToRGB24Row_AVX2(const uint8_t* src_raw, uint8_t* dst_rgb24, int width) {
       "sub         $32,%2                        \n"
       "jg          1b                            \n"
       "vzeroupper  \n"
-      : "+r"(src_raw),                        // %0
-        "+r"(dst_rgb24),                      // %1
-        "+r"(width)                           // %2
-      : "m"(kShuffleMaskRAWToRGB24_AVX2[0]),  // %3
-        "m"(kPermd0_AVX2),                    // %4
-        "m"(kPermd1_AVX2),                    // %5
-        "m"(kPermd2_AVX2)                     // %6
+      : "+r"(src_raw),                     // %0
+        "+r"(dst_rgb24),                   // %1
+        "+r"(width)                        // %2
+      : "m"(kShuffleMaskRAWToRGB24_AVX2),  // %3
+        "m"(kPermd0_AVX2),                 // %4
+        "m"(kPermd1_AVX2),                 // %5
+        "m"(kPermd2_AVX2)                  // %6
       : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5", "xmm6",
         "xmm7");
 }
 #endif  // HAS_RAWTORGB24ROW_AVX2
 
 #ifdef HAS_RAWTORGB24ROW_AVX512BW
+LIBYUV_TARGET_AVX512BW
 void RAWToRGB24Row_AVX512BW(const uint8_t* src_raw,
                             uint8_t* dst_rgb24,
                             int width) {
+  uintptr_t temp;
+  uintptr_t mask;
   asm volatile(
-      "vmovdqu64   %3,%%zmm20                    \n"  // kPermqRGB24ToARGB0_AVX512BW
-      "vmovdqu64   %4,%%zmm21                    \n"  // kPermqRGB24ToARGB1_AVX512BW
-      "vmovdqu64   %5,%%zmm22                    \n"  // kPermqRGB24ToARGB2_AVX512BW
-      "vmovdqu64   %6,%%zmm23                    \n"  // kPermqRGB24ToARGB3_AVX512BW
-      "vbroadcasti64x4 %7,%%zmm4                 \n"  // shuffler (32 bytes)
-      "vmovdqu32   %8,%%zmm24                    \n"  // kPermdRGB24_0_AVX512BW
-      "vmovdqu32   %9,%%zmm25                    \n"  // kPermdRGB24_1_AVX512BW
-      "vmovdqu32   %10,%%zmm26                   \n"  // kPermdRGB24_2_AVX512BW
+      "vmovdqu64   %[q0],%%zmm20                 \n"  // kPermqRGB24ToARGB0_AVX512BW
+      "vmovdqu64   %[q1],%%zmm21                 \n"  // kPermqRGB24ToARGB1_AVX512BW
+      "vmovdqu64   %[q2],%%zmm22                 \n"  // kPermqRGB24ToARGB2_AVX512BW
+      "vmovdqu64   %[q3],%%zmm23                 \n"  // kPermqRGB24ToARGB3_AVX512BW
+      "vbroadcasti64x4 %[shuf],%%zmm4            \n"  // shuffler (32 bytes)
+      "vmovdqu32   %[d0],%%zmm24                 \n"  // kPermdRGB24_0_AVX512BW
+      "vmovdqu32   %[d1],%%zmm25                 \n"  // kPermdRGB24_1_AVX512BW
+      "vmovdqu32   %[d2],%%zmm26                 \n"  // kPermdRGB24_2_AVX512BW
+      "sub         $0x40,%[width]                \n"
+      "jl          2f                            \n"
 
       LABELALIGN
       "1:          \n"
-      "vmovdqu8    (%0),%%zmm0                   \n"
-      "vmovdqu8    64(%0),%%zmm1                 \n"
-      "vmovdqu8    128(%0),%%zmm2                \n"
-      "lea         192(%0),%0                    \n"
+      "vmovdqu8    (%[src_raw]),%%zmm0           \n"
+      "vmovdqu8    64(%[src_raw]),%%zmm1         \n"
+      "vmovdqu8    128(%[src_raw]),%%zmm2        \n"
+      "lea         192(%[src_raw]),%[src_raw]    \n"
       "vpermq      %%zmm2,%%zmm23,%%zmm3         \n"
       "vmovdqa64   %%zmm0,%%zmm19                \n"
       "vpermt2q    %%zmm1,%%zmm21,%%zmm19        \n"
@@ -744,66 +769,142 @@ void RAWToRGB24Row_AVX512BW(const uint8_t* src_raw,
       "vpermt2d    %%zmm19,%%zmm24,%%zmm0        \n"
       "vpermt2d    %%zmm2,%%zmm25,%%zmm19        \n"
       "vpermt2d    %%zmm3,%%zmm26,%%zmm2         \n"
-      "vmovdqu8    %%zmm0,(%1)                   \n"
-      "vmovdqu8    %%zmm19,0x40(%1)              \n"
-      "vmovdqu8    %%zmm2,0x80(%1)               \n"
-      "lea         0xc0(%1),%1                   \n"
-      "sub         $0x40,%2                      \n"
-      "jg          1b                            \n"
+      "vmovdqu8    %%zmm0,(%[dst_rgb24])         \n"
+      "vmovdqu8    %%zmm19,0x40(%[dst_rgb24])    \n"
+      "vmovdqu8    %%zmm2,0x80(%[dst_rgb24])     \n"
+      "lea         0xc0(%[dst_rgb24]),%[dst_rgb24]\n"
+      "sub         $0x40,%[width]                \n"
+      "jge         1b                            \n"
+
+      "2:          \n"
+      "add         $0x40,%[width]                \n"
+      "jle         99f                           \n"
+      "mov         $-1,%[temp]                   \n"
+      "lea         (%q[width],%q[width],2),%k[width] \n"
+      "bzhi        %q[width],%[temp],%[mask]     \n"
+      "kmovq       %[mask],%%k1                  \n"
+      "xor         %k[mask],%k[mask]             \n"
+      "sub         $0x40,%k[width]               \n"
+      "cmovg       %[temp],%[mask]               \n"
+      "bzhi        %q[width],%[mask],%[mask]     \n"
+      "kmovq       %[mask],%%k2                  \n"
+      "xor         %k[mask],%k[mask]             \n"
+      "sub         $0x40,%k[width]               \n"
+      "cmovg       %[temp],%[mask]               \n"
+      "bzhi        %q[width],%[mask],%[mask]     \n"
+      "kmovq       %[mask],%%k3                  \n"
+      "vmovdqu8    (%[src_raw]),%%zmm0%{%%k1%}%{z%} \n"
+      "vmovdqu8    64(%[src_raw]),%%zmm1%{%%k2%}%{z%} \n"
+      "vmovdqu8    128(%[src_raw]),%%zmm2%{%%k3%}%{z%} \n"
+      "vpermq      %%zmm2,%%zmm23,%%zmm3         \n"
+      "vmovdqa64   %%zmm0,%%zmm19                \n"
+      "vpermt2q    %%zmm1,%%zmm21,%%zmm19        \n"
+      "vpermt2q    %%zmm2,%%zmm22,%%zmm1         \n"
+      "vpermq      %%zmm0,%%zmm20,%%zmm0         \n"
+      "vpshufb     %%zmm4,%%zmm0,%%zmm0          \n"
+      "vpshufb     %%zmm4,%%zmm19,%%zmm19        \n"
+      "vpshufb     %%zmm4,%%zmm1,%%zmm2          \n"
+      "vpshufb     %%zmm4,%%zmm3,%%zmm3          \n"
+      "vpermt2d    %%zmm19,%%zmm24,%%zmm0        \n"
+      "vpermt2d    %%zmm2,%%zmm25,%%zmm19        \n"
+      "vpermt2d    %%zmm3,%%zmm26,%%zmm2         \n"
+      "vmovdqu8    %%zmm0,(%[dst_rgb24])%{%%k1%} \n"
+      "vmovdqu8    %%zmm19,0x40(%[dst_rgb24])%{%%k2%} \n"
+      "vmovdqu8    %%zmm2,0x80(%[dst_rgb24])%{%%k3%} \n"
+
+      "99:         \n"
       "vzeroupper  \n"
-      : "+r"(src_raw),                        // %0
-        "+r"(dst_rgb24),                      // %1
-        "+r"(width)                           // %2
-      : "m"(kPermqRGB24ToARGB0_AVX512BW),     // %3
-        "m"(kPermqRGB24ToARGB1_AVX512BW),     // %4
-        "m"(kPermqRGB24ToARGB2_AVX512BW),     // %5
-        "m"(kPermqRGB24ToARGB3_AVX512BW),     // %6
-        "m"(kShuffleMaskRAWToRGB24_AVX2[0]),  // %7
-        "m"(kPermdRGB24_0_AVX512BW),          // %8
-        "m"(kPermdRGB24_1_AVX512BW),          // %9
-        "m"(kPermdRGB24_2_AVX512BW)           // %10
+      : [src_raw] "+r"(src_raw),                  // %[src_raw]
+        [dst_rgb24] "+r"(dst_rgb24),              // %[dst_rgb24]
+        [width] "+r"(width),                      // %[width]
+        [temp] "=&r"(temp),                       // %[temp]
+        [mask] "=&r"(mask)                        // %[mask]
+      : [q0] "m"(kPermqRGB24ToARGB0_AVX512BW),    // %[q0]
+        [q1] "m"(kPermqRGB24ToARGB1_AVX512BW),    // %[q1]
+        [q2] "m"(kPermqRGB24ToARGB2_AVX512BW),    // %[q2]
+        [q3] "m"(kPermqRGB24ToARGB3_AVX512BW),    // %[q3]
+        [shuf] "m"(kShuffleMaskRAWToRGB24_AVX2),  // %[shuf]
+        [d0] "m"(kPermdRGB24_0_AVX512BW),         // %[d0]
+        [d1] "m"(kPermdRGB24_1_AVX512BW),         // %[d1]
+        [d2] "m"(kPermdRGB24_2_AVX512BW)          // %[d2]
       : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm19",
-        "xmm20", "xmm21", "xmm22", "xmm23", "xmm24", "xmm25", "xmm26");
+        "xmm20", "xmm21", "xmm22", "xmm23", "xmm24", "xmm25", "xmm26", "k1",
+        "k2", "k3");
 }
 #endif  // HAS_RAWTORGB24ROW_AVX512BW
 
 #ifdef HAS_RAWTORGB24ROW_AVX512VBMI
+LIBYUV_TARGET_AVX512VBMI
 void RAWToRGB24Row_AVX512VBMI(const uint8_t* src_raw,
                               uint8_t* dst_rgb24,
                               int width) {
+  uintptr_t temp;
+  uintptr_t mask;
   asm volatile(
       "vmovdqu32   %[kPermRAWToRGB24_0],%%zmm20  \n"
       "vmovdqu32   %[kPermRAWToRGB24_1],%%zmm21  \n"
       "vmovdqu32   %[kPermRAWToRGB24_2],%%zmm22  \n"
       "vmovdqu32   %[kPermRAWToRGB24_3],%%zmm23  \n"
+      "sub         $0x40,%[width]                \n"
+      "jl          2f                            \n"
 
       LABELALIGN
       "1:          \n"
-      "vmovdqu8    (%0),%%zmm0                   \n"
-      "vmovdqu8    64(%0),%%zmm1                 \n"
-      "vmovdqu8    128(%0),%%zmm2                \n"
-      "lea         192(%0),%0                    \n"
+      "vmovdqu8    (%[src_raw]),%%zmm0           \n"
+      "vmovdqu8    64(%[src_raw]),%%zmm1         \n"
+      "vmovdqu8    128(%[src_raw]),%%zmm2        \n"
+      "lea         192(%[src_raw]),%[src_raw]    \n"
       "vmovdqa64   %%zmm1,%%zmm3                 \n"
       "vpermt2b    %%zmm0,%%zmm21,%%zmm1         \n"
       "vpermt2b    %%zmm3,%%zmm20,%%zmm0         \n"
       "vpermt2b    %%zmm2,%%zmm23,%%zmm3         \n"
       "vpermt2b    %%zmm2,%%zmm22,%%zmm1         \n"
-      "vmovdqu8    %%zmm0,(%1)                   \n"
-      "vmovdqu8    %%zmm1,0x40(%1)               \n"
-      "vmovdqu8    %%zmm3,0x80(%1)               \n"
-      "lea         0xc0(%1),%1                   \n"
-      "sub         $0x40,%2                      \n"
-      "jg          1b                            \n"
+      "vmovdqu8    %%zmm0,(%[dst_rgb24])         \n"
+      "vmovdqu8    %%zmm1,0x40(%[dst_rgb24])     \n"
+      "vmovdqu8    %%zmm3,0x80(%[dst_rgb24])     \n"
+      "lea         0xc0(%[dst_rgb24]),%[dst_rgb24]\n"
+      "sub         $0x40,%[width]                \n"
+      "jge         1b                            \n"
+
+      "2:          \n"
+      "add         $0x40,%[width]                \n"
+      "jle         99f                           \n"
+      "mov         $-1,%[temp]                   \n"
+      "lea         (%q[width],%q[width],2),%k[width] \n"
+      "bzhi        %q[width],%[temp],%[mask]     \n"
+      "kmovq       %[mask],%%k1                  \n"
+      "xor         %k[mask],%k[mask]             \n"
+      "sub         $0x40,%k[width]               \n"
+      "cmovg       %[temp],%[mask]               \n"
+      "bzhi        %q[width],%[mask],%[mask]     \n"
+      "kmovq       %[mask],%%k2                  \n"
+      "xor         %k[mask],%k[mask]             \n"
+      "sub         $0x40,%k[width]               \n"
+      "cmovg       %[temp],%[mask]               \n"
+      "bzhi        %q[width],%[mask],%[mask]     \n"
+      "kmovq       %[mask],%%k3                  \n"
+      "vmovdqu8    (%[src_raw]),%%zmm0%{%%k1%}%{z%} \n"
+      "vmovdqu8    64(%[src_raw]),%%zmm1%{%%k2%}%{z%} \n"
+      "vmovdqu8    128(%[src_raw]),%%zmm2%{%%k3%}%{z%} \n"
+      "vmovdqa64   %%zmm1,%%zmm3                 \n"
+      "vpermt2b    %%zmm0,%%zmm21,%%zmm1         \n"
+      "vpermt2b    %%zmm3,%%zmm20,%%zmm0         \n"
+      "vpermt2b    %%zmm2,%%zmm23,%%zmm3         \n"
+      "vpermt2b    %%zmm2,%%zmm22,%%zmm1         \n"
+      "vmovdqu8    %%zmm0,(%[dst_rgb24])%{%%k1%} \n"
+      "vmovdqu8    %%zmm1,0x40(%[dst_rgb24])%{%%k2%} \n"
+      "vmovdqu8    %%zmm3,0x80(%[dst_rgb24])%{%%k3%} \n"
+
+      "99:         \n"
       "vzeroupper  \n"
-      : "+r"(src_raw),    // %0
-        "+r"(dst_rgb24),  // %1
-        "+r"(width)       // %2
+      : [src_raw] "+r"(src_raw), [dst_rgb24] "+r"(dst_rgb24),
+        [width] "+r"(width), [temp] "=&r"(temp), [mask] "=&r"(mask)
       : [kPermRAWToRGB24_0] "m"(kPermRAWToRGB24_0),
         [kPermRAWToRGB24_1] "m"(kPermRAWToRGB24_1),
         [kPermRAWToRGB24_2] "m"(kPermRAWToRGB24_2),
         [kPermRAWToRGB24_3] "m"(kPermRAWToRGB24_3)
       : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm20", "xmm21",
-        "xmm22", "xmm23");
+        "xmm22", "xmm23", "k1", "k2", "k3");
 }
 #endif  // HAS_RAWTORGB24ROW_AVX512VBMI
 
@@ -907,6 +1008,98 @@ void ARGB1555ToARGBRow_AVX2(const uint8_t* src, uint8_t* dst, int width) {
         "xmm6", "xmm7");
 }
 #endif  // HAS_ARGB1555TOARGBROW_AVX2
+
+#ifdef HAS_ARGB1555TOARGBROW_AVX512BW
+LIBYUV_TARGET_AVX512BW
+void ARGB1555ToARGBRow_AVX512BW(const uint8_t* src, uint8_t* dst, int width) {
+  uintptr_t temp;
+  asm volatile(
+      "mov         $0x01080108,%k[temp]          \n"
+      "vpbroadcastd %k[temp],%%zmm5              \n"
+      "mov         $0x42004200,%k[temp]          \n"
+      "vpbroadcastd %k[temp],%%zmm6              \n"
+      "vpternlogd  $0xff,%%zmm3,%%zmm3,%%zmm3    \n"
+      "vpsllw      $0xb,%%zmm3,%%zmm3            \n"
+      "vpsrlw      $0x6,%%zmm3,%%zmm4            \n"
+      "vpternlogd  $0xff,%%zmm7,%%zmm7,%%zmm7    \n"
+      "vpsllw      $0x8,%%zmm7,%%zmm7            \n"
+      "sub         $0x20,%2                      \n"
+      "jl          2f                            \n"
+
+      LABELALIGN
+      "1:          \n"
+      "vmovdqu16   (%0),%%zmm0                   \n"
+      "lea         0x40(%0),%0                   \n"
+      "vpsllw      $0x1,%%zmm0,%%zmm1            \n"
+      "vpsllw      $0xb,%%zmm0,%%zmm2            \n"
+      "vpandd      %%zmm3,%%zmm1,%%zmm1          \n"
+      "vpmulhuw    %%zmm5,%%zmm2,%%zmm2          \n"
+      "vpmulhuw    %%zmm5,%%zmm1,%%zmm1          \n"
+      "vpsllw      $0x8,%%zmm1,%%zmm1            \n"
+      "vpord       %%zmm2,%%zmm1,%%zmm1          \n"
+      "vpsraw      $0x8,%%zmm0,%%zmm2            \n"
+      "vpandd      %%zmm4,%%zmm0,%%zmm0          \n"
+      "vpmulhuw    %%zmm6,%%zmm0,%%zmm0          \n"
+      "vpandd      %%zmm7,%%zmm2,%%zmm2          \n"
+      "vpord       %%zmm2,%%zmm0,%%zmm0          \n"
+      "vpunpcklbw  %%zmm0,%%zmm1,%%zmm2          \n"
+      "vpunpckhbw  %%zmm0,%%zmm1,%%zmm1          \n"
+      "vshufi64x2  $0x44,%%zmm1,%%zmm2,%%zmm0    \n"
+      "vshufi64x2  $0xee,%%zmm1,%%zmm2,%%zmm1    \n"
+      "vshufi64x2  $0xd8,%%zmm0,%%zmm0,%%zmm0    \n"
+      "vshufi64x2  $0xd8,%%zmm1,%%zmm1,%%zmm1    \n"
+      "vmovdqu32   %%zmm0,(%1)                   \n"
+      "vmovdqu32   %%zmm1,0x40(%1)               \n"
+      "lea         0x80(%1),%1                   \n"
+      "sub         $0x20,%2                      \n"
+      "jge         1b                            \n"
+
+      "2:          \n"
+      "add         $0x20,%2                      \n"
+      "jle         99f                           \n"
+      "mov         $-1,%k[temp]                  \n"
+      "bzhi        %k2,%k[temp],%k[temp]         \n"
+      "kmovd       %k[temp],%%k1                 \n"
+      "vmovdqu16   (%0),%%zmm0%{%%k1%}%{z%}      \n"
+      "vpsllw      $0x1,%%zmm0,%%zmm1            \n"
+      "vpsllw      $0xb,%%zmm0,%%zmm2            \n"
+      "vpandd      %%zmm3,%%zmm1,%%zmm1          \n"
+      "vpmulhuw    %%zmm5,%%zmm2,%%zmm2          \n"
+      "vpmulhuw    %%zmm5,%%zmm1,%%zmm1          \n"
+      "vpsllw      $0x8,%%zmm1,%%zmm1            \n"
+      "vpord       %%zmm2,%%zmm1,%%zmm1          \n"
+      "vpsraw      $0x8,%%zmm0,%%zmm2            \n"
+      "vpandd      %%zmm4,%%zmm0,%%zmm0          \n"
+      "vpmulhuw    %%zmm6,%%zmm0,%%zmm0          \n"
+      "vpandd      %%zmm7,%%zmm2,%%zmm2          \n"
+      "vpord       %%zmm2,%%zmm0,%%zmm0          \n"
+      "vpunpcklbw  %%zmm0,%%zmm1,%%zmm2          \n"
+      "vpunpckhbw  %%zmm0,%%zmm1,%%zmm1          \n"
+      "vshufi64x2  $0x44,%%zmm1,%%zmm2,%%zmm0    \n"
+      "vshufi64x2  $0xee,%%zmm1,%%zmm2,%%zmm1    \n"
+      "vshufi64x2  $0xd8,%%zmm0,%%zmm0,%%zmm0    \n"
+      "vshufi64x2  $0xd8,%%zmm1,%%zmm1,%%zmm1    \n"
+      "cmp         $0x10,%2                      \n"
+      "jle         3f                            \n"
+      "vmovdqu32   %%zmm0,(%1)                   \n"
+      "kshiftrd    $0x10,%%k1,%%k1               \n"
+      "vmovdqu32   %%zmm1,0x40(%1)%{%%k1%}       \n"
+      "jmp         99f                           \n"
+
+      "3:          \n"
+      "vmovdqu32   %%zmm0,(%1)%{%%k1%}           \n"
+
+      "99:         \n"
+      "vzeroupper  \n"
+      : "+r"(src),          // %0
+        "+r"(dst),          // %1
+        "+r"(width),        // %2
+        [temp] "=&r"(temp)  // %[temp]
+      :
+      : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5", "xmm6",
+        "xmm7", "k1");
+}
+#endif  // HAS_ARGB1555TOARGBROW_AVX512BW
 
 #ifdef HAS_ARGB4444TOARGBROW_AVX2
 void ARGB4444ToARGBRow_AVX2(const uint8_t* src, uint8_t* dst, int width) {
@@ -1075,6 +1268,7 @@ void ARGBToRGB24Row_AVX2(const uint8_t* src, uint8_t* dst, int width) {
 #endif  // HAS_ARGBTORGB24ROW_AVX2
 
 #if defined(HAS_ARGBTORGB24ROW_AVX512BW) || defined(HAS_ARGBTORAWROW_AVX512BW)
+LIBYUV_TARGET_AVX512BW
 static inline void ARGBToRGBRow_AVX512BW(const uint8_t* src,
                                          uint8_t* dst,
                                          int width,
@@ -1111,7 +1305,7 @@ static inline void ARGBToRGBRow_AVX512BW(const uint8_t* src,
 
       "2:          \n"
       "add         $0x40,%[width]                \n"
-      "je          99f                           \n"
+      "jle         99f                           \n"
 
       "mov         $-1,%[temp]                   \n"
       "bzhi        %q[width],%[temp],%[temp]     \n"
@@ -1159,8 +1353,7 @@ static inline void ARGBToRGBRow_AVX512BW(const uint8_t* src,
         [dst] "+r"(dst),      // %[dst]
         [width] "+r"(width),  // %[width]
         [temp] "=&r"(temp)    // %[temp]
-      : [shuffler] "m"(shuffler),
-        [kPermdRGB24_0] "m"(kPermdRGB24_0_AVX512BW),
+      : [shuffler] "m"(shuffler), [kPermdRGB24_0] "m"(kPermdRGB24_0_AVX512BW),
         [kPermdRGB24_1] "m"(kPermdRGB24_1_AVX512BW),
         [kPermdRGB24_2] "m"(kPermdRGB24_2_AVX512BW)
       : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5", "xmm16",
@@ -1170,6 +1363,7 @@ static inline void ARGBToRGBRow_AVX512BW(const uint8_t* src,
         // defined(HAS_ARGBTORAWROW_AVX512BW)
 
 #ifdef HAS_ARGBTORGB24ROW_AVX512BW
+LIBYUV_TARGET_AVX512BW
 void ARGBToRGB24Row_AVX512BW(const uint8_t* src, uint8_t* dst, int width) {
   ARGBToRGBRow_AVX512BW(src, dst, width, kShuffleMaskARGBToRGB24[0]);
 }
@@ -1222,6 +1416,7 @@ void ARGBToRAWRow_AVX2(const uint8_t* src, uint8_t* dst, int width) {
 #endif  // HAS_ARGBTORAWROW_AVX2
 
 #ifdef HAS_ARGBTORAWROW_AVX512BW
+LIBYUV_TARGET_AVX512BW
 void ARGBToRAWRow_AVX512BW(const uint8_t* src, uint8_t* dst, int width) {
   ARGBToRGBRow_AVX512BW(src, dst, width, kShuffleMaskARGBToRAW);
 }
@@ -1273,6 +1468,73 @@ void ARGBToRGB565DitherRow_AVX2(const uint8_t* src,
 }
 #endif  // HAS_ARGBTORGB565DITHERROW_AVX2
 
+#ifdef HAS_ARGBTORGB565DITHERROW_AVX512BW
+LIBYUV_TARGET_AVX512BW
+void ARGBToRGB565DitherRow_AVX512BW(const uint8_t* src,
+                                    uint8_t* dst,
+                                    uint32_t dither4,
+                                    int width) {
+  uintptr_t temp;
+  asm volatile(
+      "vmovd       %[dither4],%%xmm6             \n"
+      "vpunpcklbw  %%xmm6,%%xmm6,%%xmm6          \n"
+      "vpunpcklwd  %%xmm6,%%xmm6,%%xmm6          \n"
+      "vshufi32x4  $0x00,%%zmm6,%%zmm6,%%zmm6    \n"
+      "vpternlogd  $0xff,%%zmm3,%%zmm3,%%zmm3    \n"
+      "vpsrld      $0x1b,%%zmm3,%%zmm3           \n"
+      "vpternlogd  $0xff,%%zmm4,%%zmm4,%%zmm4    \n"
+      "vpsrld      $0x1a,%%zmm4,%%zmm4           \n"
+      "vpslld      $0x5,%%zmm4,%%zmm4            \n"
+      "vpslld      $0xb,%%zmm3,%%zmm5            \n"
+      "sub         $0x10,%2                      \n"
+      "jl          2f                            \n"
+
+      LABELALIGN
+      "1:          \n"
+      "vmovdqu32   (%0),%%zmm0                   \n"
+      "lea         0x40(%0),%0                   \n"
+      "vpaddusb    %%zmm6,%%zmm0,%%zmm0          \n"
+      "vpsrld      $0x3,%%zmm0,%%zmm1            \n"
+      "vpsrld      $0x5,%%zmm0,%%zmm2            \n"
+      "vpsrld      $0x8,%%zmm0,%%zmm0            \n"
+      "vpandd      %%zmm3,%%zmm1,%%zmm1          \n"
+      "vpandd      %%zmm4,%%zmm2,%%zmm2          \n"
+      "vpandd      %%zmm5,%%zmm0,%%zmm0          \n"
+      "vpternlogd  $0xfe,%%zmm2,%%zmm1,%%zmm0    \n"
+      "vpmovdw     %%zmm0,(%1)                   \n"
+      "lea         0x20(%1),%1                   \n"
+      "sub         $0x10,%2                      \n"
+      "jge         1b                            \n"
+
+      "2:          \n"
+      "add         $0x10,%2                      \n"
+      "jle         99f                           \n"
+      "mov         $-1,%k[temp]                  \n"
+      "bzhi        %k2,%k[temp],%k[temp]         \n"
+      "kmovw       %k[temp],%%k1                 \n"
+      "vmovdqu32   (%0),%%zmm0%{%%k1%}%{z%}      \n"
+      "vpaddusb    %%zmm6,%%zmm0,%%zmm0          \n"
+      "vpsrld      $0x3,%%zmm0,%%zmm1            \n"
+      "vpsrld      $0x5,%%zmm0,%%zmm2            \n"
+      "vpsrld      $0x8,%%zmm0,%%zmm0            \n"
+      "vpandd      %%zmm3,%%zmm1,%%zmm1          \n"
+      "vpandd      %%zmm4,%%zmm2,%%zmm2          \n"
+      "vpandd      %%zmm5,%%zmm0,%%zmm0          \n"
+      "vpternlogd  $0xfe,%%zmm2,%%zmm1,%%zmm0    \n"
+      "vpmovdw     %%zmm0,(%1)%{%%k1%}           \n"
+
+      "99:         \n"
+      "vzeroupper  \n"
+      : "+r"(src),              // %0
+        "+r"(dst),              // %1
+        "+r"(width),            // %2
+        [temp] "=&r"(temp)      // %[temp]
+      : [dither4] "r"(dither4)  // %[dither4]
+      : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5", "xmm6",
+        "k1");
+}
+#endif  // HAS_ARGBTORGB565DITHERROW_AVX512BW
+
 #ifdef HAS_ARGBTORGB565ROW_AVX2
 void ARGBToRGB565Row_AVX2(const uint8_t* src, uint8_t* dst, int width) {
   asm volatile(
@@ -1309,6 +1571,63 @@ void ARGBToRGB565Row_AVX2(const uint8_t* src, uint8_t* dst, int width) {
       : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5");
 }
 #endif  // HAS_ARGBTORGB565ROW_AVX2
+
+#ifdef HAS_ARGBTORGB565ROW_AVX512BW
+LIBYUV_TARGET_AVX512BW
+void ARGBToRGB565Row_AVX512BW(const uint8_t* src, uint8_t* dst, int width) {
+  uintptr_t temp;
+  asm volatile(
+      "vpternlogd  $0xff,%%zmm3,%%zmm3,%%zmm3    \n"
+      "vpsrld      $0x1b,%%zmm3,%%zmm3           \n"
+      "vpternlogd  $0xff,%%zmm4,%%zmm4,%%zmm4    \n"
+      "vpsrld      $0x1a,%%zmm4,%%zmm4           \n"
+      "vpslld      $0x5,%%zmm4,%%zmm4            \n"
+      "vpslld      $0xb,%%zmm3,%%zmm5            \n"
+      "sub         $0x10,%2                      \n"
+      "jl          2f                            \n"
+
+      LABELALIGN
+      "1:          \n"
+      "vmovdqu32   (%0),%%zmm0                   \n"
+      "lea         0x40(%0),%0                   \n"
+      "vpsrld      $0x3,%%zmm0,%%zmm1            \n"
+      "vpsrld      $0x5,%%zmm0,%%zmm2            \n"
+      "vpsrld      $0x8,%%zmm0,%%zmm0            \n"
+      "vpandd      %%zmm3,%%zmm1,%%zmm1          \n"
+      "vpandd      %%zmm4,%%zmm2,%%zmm2          \n"
+      "vpandd      %%zmm5,%%zmm0,%%zmm0          \n"
+      "vpternlogd  $0xfe,%%zmm2,%%zmm1,%%zmm0    \n"
+      "vpmovdw     %%zmm0,(%1)                   \n"
+      "lea         0x20(%1),%1                   \n"
+      "sub         $0x10,%2                      \n"
+      "jge         1b                            \n"
+
+      "2:          \n"
+      "add         $0x10,%2                      \n"
+      "jle         99f                           \n"
+      "mov         $-1,%k[temp]                  \n"
+      "bzhi        %k2,%k[temp],%k[temp]         \n"
+      "kmovw       %k[temp],%%k1                 \n"
+      "vmovdqu32   (%0),%%zmm0%{%%k1%}%{z%}      \n"
+      "vpsrld      $0x3,%%zmm0,%%zmm1            \n"
+      "vpsrld      $0x5,%%zmm0,%%zmm2            \n"
+      "vpsrld      $0x8,%%zmm0,%%zmm0            \n"
+      "vpandd      %%zmm3,%%zmm1,%%zmm1          \n"
+      "vpandd      %%zmm4,%%zmm2,%%zmm2          \n"
+      "vpandd      %%zmm5,%%zmm0,%%zmm0          \n"
+      "vpternlogd  $0xfe,%%zmm2,%%zmm1,%%zmm0    \n"
+      "vpmovdw     %%zmm0,(%1)%{%%k1%}           \n"
+
+      "99:         \n"
+      "vzeroupper  \n"
+      : "+r"(src),          // %0
+        "+r"(dst),          // %1
+        "+r"(width),        // %2
+        [temp] "=&r"(temp)  // %[temp]
+      :
+      : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5", "k1");
+}
+#endif  // HAS_ARGBTORGB565ROW_AVX512BW
 
 #ifdef HAS_ARGBTOARGB1555ROW_AVX2
 void ARGBToARGB1555Row_AVX2(const uint8_t* src, uint8_t* dst, int width) {
@@ -1424,6 +1743,7 @@ static const uint32_t kMaskRB10 = 0x3ff003ff;
 static const uint32_t kMaskAG10 = 0xc000ff00;
 static const uint32_t kMulAG10 = 64 * 65536 + 1028;
 
+#ifdef HAS_ARGBTOAR30ROW_SSSE3
 void ARGBToAR30Row_SSSE3(const uint8_t* src, uint8_t* dst, int width) {
   asm volatile(
       "movdqa      %3,%%xmm2                     \n"  // shuffler for RB
@@ -1462,7 +1782,9 @@ void ARGBToAR30Row_SSSE3(const uint8_t* src, uint8_t* dst, int width) {
         "m"(kMulAG10)       // %7
       : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5", "xmm6");
 }
+#endif  // HAS_ARGBTOAR30ROW_SSSE3
 
+#ifdef HAS_ABGRTOAR30ROW_SSSE3
 void ABGRToAR30Row_SSSE3(const uint8_t* src, uint8_t* dst, int width) {
   asm volatile(
       "movdqa      %3,%%xmm2                     \n"  // shuffler for RB
@@ -1501,6 +1823,7 @@ void ABGRToAR30Row_SSSE3(const uint8_t* src, uint8_t* dst, int width) {
         "m"(kMulAG10)       // %7
       : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5", "xmm6");
 }
+#endif  // HAS_ABGRTOAR30ROW_SSSE3
 
 #ifdef HAS_ARGBTOAR30ROW_AVX2
 void ARGBToAR30Row_AVX2(const uint8_t* src, uint8_t* dst, int width) {
@@ -1576,14 +1899,19 @@ void ABGRToAR30Row_AVX2(const uint8_t* src, uint8_t* dst, int width) {
 }
 #endif  // HAS_ABGRTOAR30ROW_AVX2
 
+#if defined(HAS_AB64TOARGBROW_SSSE3) || defined(HAS_AB64TOARGBROW_AVX2)
 static const uvec8 kShuffleARGBToABGR = {2,  1, 0, 3,  6,  5,  4,  7,
                                          10, 9, 8, 11, 14, 13, 12, 15};
+#endif
 
+#if defined(HAS_ARGBTOAB64ROW_SSSE3) || defined(HAS_ARGBTOAB64ROW_AVX2)
 static const uvec8 kShuffleARGBToAB64Lo = {2, 2, 1, 1, 0, 0, 3, 3,
                                            6, 6, 5, 5, 4, 4, 7, 7};
 static const uvec8 kShuffleARGBToAB64Hi = {10, 10, 9,  9,  8,  8,  11, 11,
                                            14, 14, 13, 13, 12, 12, 15, 15};
+#endif
 
+#ifdef HAS_ARGBTOAR64ROW_SSSE3
 void ARGBToAR64Row_SSSE3(const uint8_t* src_argb,
                          uint16_t* dst_ar64,
                          int width) {
@@ -1605,7 +1933,9 @@ void ARGBToAR64Row_SSSE3(const uint8_t* src_argb,
         ::"memory",
         "cc", "xmm0", "xmm1");
 }
+#endif  // HAS_ARGBTOAR64ROW_SSSE3
 
+#ifdef HAS_ARGBTOAB64ROW_SSSE3
 void ARGBToAB64Row_SSSE3(const uint8_t* src_argb,
                          uint16_t* dst_ab64,
                          int width) {
@@ -1630,7 +1960,9 @@ void ARGBToAB64Row_SSSE3(const uint8_t* src_argb,
         "m"(kShuffleARGBToAB64Hi)   // %4
       : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3");
 }
+#endif  // HAS_ARGBTOAB64ROW_SSSE3
 
+#ifdef HAS_AR64TOARGBROW_SSSE3
 void AR64ToARGBRow_SSSE3(const uint16_t* src_ar64,
                          uint8_t* dst_argb,
                          int width) {
@@ -1652,7 +1984,9 @@ void AR64ToARGBRow_SSSE3(const uint16_t* src_ar64,
         ::"memory",
         "cc", "xmm0", "xmm1");
 }
+#endif  // HAS_AR64TOARGBROW_SSSE3
 
+#ifdef HAS_AB64TOARGBROW_SSSE3
 void AB64ToARGBRow_SSSE3(const uint16_t* src_ab64,
                          uint8_t* dst_argb,
                          int width) {
@@ -1677,6 +2011,7 @@ void AB64ToARGBRow_SSSE3(const uint16_t* src_ab64,
                : "m"(kShuffleARGBToABGR)  // %3
                : "memory", "cc", "xmm0", "xmm1", "xmm2");
 }
+#endif  // HAS_AB64TOARGBROW_SSSE3
 
 #ifdef HAS_ARGBTOAR64ROW_AVX2
 void ARGBToAR64Row_AVX2(const uint8_t* src_argb,
@@ -1869,8 +2204,8 @@ void ARGBToYMatrixRow_SSSE3(const uint8_t* src_argb,
       "pcmpeqb     %%xmm5,%%xmm5                 \n"
       "psllw       $15,%%xmm5                    \n"
       "packsswb    %%xmm5,%%xmm5                 \n"
-      "movdqa      0(%3),%%xmm4                  \n"
-      "movdqa      0x60(%3),%%xmm7               \n"
+      "movdqu      0(%3),%%xmm4                  \n"
+      "movdqu      0x60(%3),%%xmm7               \n"
       "movdqa      %%xmm4,%%xmm6                 \n"
       "pmaddubsw   %%xmm5,%%xmm6                 \n"
       "phaddw      %%xmm6,%%xmm6                 \n"
@@ -1910,44 +2245,132 @@ void ARGBToYMatrixRow_AVX2(const uint8_t* src_argb,
 }
 #endif  // HAS_ARGBTOYMATRIXROW_AVX2
 
-#if defined(HAS_ARGBTOYMATRIXROW_AVX512BW) ||     \
-    defined(HAS_ARGBTOUV444MATRIXROW_AVX512BW) || \
-    defined(HAS_ARGBTOUVMATRIXROW_AVX512BW) ||    \
+#ifdef HAS_RGBTOYMATRIXROW_AVX2
+static const lvec8 kShuffleRGB24ToY_AVX2_0 = {
+    0, 1, 2, -128, 3, 4, 5, -128, 6, 7, 8, -128, 9, 10, 11, -128,
+    0, 1, 2, -128, 3, 4, 5, -128, 6, 7, 8, -128, 9, 10, 11, -128};
+static const lvec8 kShuffleRGB24ToY_AVX2_1 = {
+    4, 5, 6, -128, 7, 8, 9, -128, 10, 11, 12, -128, 13, 14, 15, -128,
+    4, 5, 6, -128, 7, 8, 9, -128, 10, 11, 12, -128, 13, 14, 15, -128};
+
+void RGBToYMatrixRow_AVX2(const uint8_t* src_rgb,
+                          uint8_t* dst_y,
+                          int width,
+                          const struct ArgbConstants* c) {
+  asm volatile(
+      "vpcmpeqb    %%ymm5,%%ymm5,%%ymm5          \n"
+      "vpsllw      $15,%%ymm5,%%ymm5             \n"
+      "vpacksswb   %%ymm5,%%ymm5,%%ymm5          \n"
+      "vbroadcasti128 0(%3),%%ymm4               \n"
+      "vbroadcasti128 0x60(%3),%%ymm7            \n"
+      "vpmaddubsw  %%ymm5,%%ymm4,%%ymm6          \n"
+      "vphaddw     %%ymm6,%%ymm6,%%ymm6          \n"
+      "vpsubw      %%ymm6,%%ymm7,%%ymm7          \n"
+      "vmovdqa     %4,%%ymm6                     \n"
+
+      LABELALIGN
+      "1:          \n"
+      "vmovdqu     (%0),%%xmm0                   \n"
+      "vinserti128 $1,12(%0),%%ymm0,%%ymm0       \n"
+      "vmovdqu     24(%0),%%xmm1                 \n"
+      "vinserti128 $1,36(%0),%%ymm1,%%ymm1       \n"
+      "vmovdqu     48(%0),%%xmm2                 \n"
+      "vinserti128 $1,60(%0),%%ymm2,%%ymm2       \n"
+      "vmovdqu     68(%0),%%xmm3                 \n"
+      "vinserti128 $1,80(%0),%%ymm3,%%ymm3       \n"
+      "lea         96(%0),%0                     \n"
+      "vpshufb     %5,%%ymm0,%%ymm0              \n"
+      "vpshufb     %5,%%ymm1,%%ymm1              \n"
+      "vpshufb     %5,%%ymm2,%%ymm2              \n"
+      "vpshufb     %6,%%ymm3,%%ymm3              \n"
+      "vpsubb      %%ymm5,%%ymm0,%%ymm0          \n"
+      "vpsubb      %%ymm5,%%ymm1,%%ymm1          \n"
+      "vpsubb      %%ymm5,%%ymm2,%%ymm2          \n"
+      "vpsubb      %%ymm5,%%ymm3,%%ymm3          \n"
+      "vpmaddubsw  %%ymm0,%%ymm4,%%ymm0          \n"
+      "vpmaddubsw  %%ymm1,%%ymm4,%%ymm1          \n"
+      "vpmaddubsw  %%ymm2,%%ymm4,%%ymm2          \n"
+      "vpmaddubsw  %%ymm3,%%ymm4,%%ymm3          \n"
+      "vphaddw     %%ymm1,%%ymm0,%%ymm0          \n"
+      "vphaddw     %%ymm3,%%ymm2,%%ymm2          \n"
+      "vpaddw      %%ymm7,%%ymm0,%%ymm0          \n"
+      "vpaddw      %%ymm7,%%ymm2,%%ymm2          \n"
+      "vpsrlw      $0x8,%%ymm0,%%ymm0            \n"
+      "vpsrlw      $0x8,%%ymm2,%%ymm2            \n"
+      "vpackuswb   %%ymm2,%%ymm0,%%ymm0          \n"
+      "vpermd      %%ymm0,%%ymm6,%%ymm0          \n"
+      "vmovdqu     %%ymm0,(%1)                   \n"
+      "lea         0x20(%1),%1                   \n"
+      "sub         $0x20,%2                      \n"
+      "jg          1b                            \n"
+
+      "vzeroupper  \n"
+      : "+r"(src_rgb),                 // %0
+        "+r"(dst_y),                   // %1
+        "+r"(width)                    // %2
+      : "r"(c),                        // %3
+        "m"(kPermdARGBToY_AVX),        // %4
+        "m"(kShuffleRGB24ToY_AVX2_0),  // %5
+        "m"(kShuffleRGB24ToY_AVX2_1)   // %6
+      : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5", "xmm6",
+        "xmm7");
+}
+#endif  // HAS_RGBTOYMATRIXROW_AVX2
+
+#if defined(HAS_ARGBTOYMATRIXROW_AVX512BW) ||       \
+    defined(HAS_ARGBTOYMATRIXROW_AVX512VNNI) ||     \
+    defined(HAS_ARGBTOUV444MATRIXROW_AVX512BW) ||   \
+    defined(HAS_ARGBTOUV444MATRIXROW_AVX512VNNI) || \
     defined(HAS_RGBTOYMATRIXROW_AVX512BW)
 static const uint32_t kPermdARGBToY_AVX512BW[16] = {0, 4, 8,  12, 1, 5, 9,  13,
                                                     2, 6, 10, 14, 3, 7, 11, 15};
 #endif  // defined(HAS_ARGBTOYMATRIXROW_AVX512BW) ||
+        // defined(HAS_ARGBTOYMATRIXROW_AVX512VNNI) ||
         // defined(HAS_ARGBTOUV444MATRIXROW_AVX512BW) ||
-        // defined(HAS_ARGBTOUVMATRIXROW_AVX512BW) ||
+        // defined(HAS_ARGBTOUV444MATRIXROW_AVX512VNNI) ||
         // defined(HAS_RGBTOYMATRIXROW_AVX512BW)
 
-#if defined(HAS_ARGBTOUVMATRIXROW_AVX512BW)
+#if defined(HAS_ARGBTOUVMATRIXROW_AVX512BW) || \
+    defined(HAS_ARGBTOUVMATRIXROW_AVX512VNNI)
+static const uint16_t kPermwARGBToUV_AVX512BW[32] = {
+    0, 8, 16, 24, 1, 9, 17, 25, 2, 10, 18, 26, 3, 11, 19, 27,
+    0, 0, 0,  0,  0, 0, 0,  0,  0, 0,  0,  0,  0, 0,  0,  0};
+#endif  // defined(HAS_ARGBTOUVMATRIXROW_AVX512BW) ||
+        // defined(HAS_ARGBTOUVMATRIXROW_AVX512VNNI)
+
+#ifdef HAS_ARGBTOUVMATRIXROW_AVX512VNNIVBMI
 static const uint32_t kPermdARGBToUV_AVX512BW[16] = {
     0, 1, 4, 5, 8, 9, 12, 13, 2, 3, 6, 7, 10, 11, 14, 15};
-#endif  // defined(HAS_ARGBTOUVMATRIXROW_AVX512BW)
+#endif  // HAS_ARGBTOUVMATRIXROW_AVX512VNNIVBMI
 
 #ifdef HAS_ARGBTOYMATRIXROW_AVX512BW
+LIBYUV_TARGET_AVX512BW
 void ARGBToYMatrixRow_AVX512BW(const uint8_t* src_argb,
                                uint8_t* dst_y,
                                int width,
                                const struct ArgbConstants* c) {
+  uintptr_t temp;
   asm volatile(
       "vpternlogd  $0xff,%%zmm16,%%zmm16,%%zmm16 \n"
       "vpsllw      $15,%%zmm16,%%zmm5            \n"
       "vpacksswb   %%zmm5,%%zmm5,%%zmm5          \n"  // zmm5 = 0x80
       "vpabsw      %%zmm16,%%zmm16               \n"  // zmm16 = 1
-      "vbroadcasti32x4 0(%3),%%zmm4              \n"
-      "vbroadcasti32x4 0x60(%3),%%zmm17          \n"
+      "vbroadcasti32x4 0(%[c]),%%zmm4            \n"
+      "vbroadcasti32x4 0x60(%[c]),%%zmm17        \n"
       "vpmaddubsw  %%zmm5,%%zmm4,%%zmm18         \n"
       "vpmaddwd    %%zmm16,%%zmm18,%%zmm18       \n"
       "vpackssdw   %%zmm18,%%zmm18,%%zmm18       \n"
       "vpsubw      %%zmm18,%%zmm17,%%zmm17       \n"
-      "vmovups     %4,%%zmm18                    \n" LABELALIGN
+      "vmovdqu32   %[perm],%%zmm18               \n"
+      "sub         $0x40,%[width]                \n"
+      "jl          2f                            \n"
+
+      LABELALIGN
       "1:          \n"
-      "vmovups     (%0),%%zmm0                   \n"
-      "vmovups     0x40(%0),%%zmm1               \n"
-      "vmovups     0x80(%0),%%zmm2               \n"
-      "vmovups     0xc0(%0),%%zmm3               \n"
+      "vmovdqu8    (%[src_argb]),%%zmm0          \n"
+      "vmovdqu8    0x40(%[src_argb]),%%zmm1      \n"
+      "vmovdqu8    0x80(%[src_argb]),%%zmm2      \n"
+      "vmovdqu8    0xc0(%[src_argb]),%%zmm3      \n"
       "vpsubb      %%zmm5,%%zmm0,%%zmm0          \n"
       "vpsubb      %%zmm5,%%zmm1,%%zmm1          \n"
       "vpsubb      %%zmm5,%%zmm2,%%zmm2          \n"
@@ -1956,7 +2379,7 @@ void ARGBToYMatrixRow_AVX512BW(const uint8_t* src_argb,
       "vpmaddubsw  %%zmm1,%%zmm4,%%zmm1          \n"
       "vpmaddubsw  %%zmm2,%%zmm4,%%zmm2          \n"
       "vpmaddubsw  %%zmm3,%%zmm4,%%zmm3          \n"
-      "lea         0x100(%0),%0                  \n"
+      "lea         0x100(%[src_argb]),%[src_argb]\n"
       "vpmaddwd    %%zmm16,%%zmm0,%%zmm0         \n"
       "vpmaddwd    %%zmm16,%%zmm1,%%zmm1         \n"
       "vpackssdw   %%zmm1,%%zmm0,%%zmm0          \n"
@@ -1969,62 +2392,24 @@ void ARGBToYMatrixRow_AVX512BW(const uint8_t* src_argb,
       "vpsrlw      $0x8,%%zmm2,%%zmm2            \n"
       "vpackuswb   %%zmm2,%%zmm0,%%zmm0          \n"
       "vpermd      %%zmm0,%%zmm18,%%zmm0         \n"
-      "vmovups     %%zmm0,(%1)                   \n"
-      "lea         0x40(%1),%1                   \n"
-      "sub         $0x40,%2                      \n"
-      "jg          1b                            \n"
-      "vzeroupper  \n"
-      : "+r"(src_argb),              // %0
-        "+r"(dst_y),                 // %1
-        "+r"(width)                  // %2
-      : "r"(c),                      // %3
-        "m"(kPermdARGBToY_AVX512BW)  // %4
-      : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5", "xmm16",
-        "xmm17", "xmm18");
-}
-#endif  // HAS_ARGBTOYMATRIXROW_AVX512BW
+      "vmovdqu8    %%zmm0,(%[dst_y])             \n"
+      "lea         0x40(%[dst_y]),%[dst_y]       \n"
+      "sub         $0x40,%[width]                \n"
+      "jge         1b                            \n"
 
-#ifdef HAS_RGBTOYMATRIXROW_AVX512BW
-void RGBToYMatrixRow_AVX512BW(const uint8_t* src_rgb,
-                              uint8_t* dst_y,
-                              int width,
-                              const struct ArgbConstants* c) {
-  asm volatile(
-      "vmovdqu64   %5,%%zmm20                    \n"  // kPermqRGB24ToARGB0_AVX512BW
-      "vmovdqu64   %6,%%zmm21                    \n"  // kPermqRGB24ToARGB1_AVX512BW
-      "vmovdqu64   %7,%%zmm22                    \n"  // kPermqRGB24ToARGB2_AVX512BW
-      "vmovdqu64   %8,%%zmm23                    \n"  // kPermqRGB24ToARGB3_AVX512BW
-      "vbroadcasti64x4 %9,%%zmm24                \n"  // kShuffleMaskRGB24ToARGB
-      "vpternlogd  $0xff,%%zmm16,%%zmm16,%%zmm16 \n"
-      "vpsllw      $15,%%zmm16,%%zmm5            \n"
-      "vpacksswb   %%zmm5,%%zmm5,%%zmm5          \n"  // zmm5 = 0x80
-      "vpabsw      %%zmm16,%%zmm16               \n"  // zmm16 = 1
-      "vbroadcasti32x4 0(%3),%%zmm4              \n"  // zmm4 = kRGBToY
-      "vbroadcasti32x4 0x60(%3),%%zmm17          \n"  // zmm17 = kAddY
-      "vpmaddubsw  %%zmm5,%%zmm4,%%zmm18         \n"
-      "vpmaddwd    %%zmm16,%%zmm18,%%zmm18       \n"
-      "vpackssdw   %%zmm18,%%zmm18,%%zmm18       \n"
-      "vpsubw      %%zmm18,%%zmm17,%%zmm17       \n"  // zmm17 = adjusted bias
-      "vmovups     %4,%%zmm25                    \n"  // zmm25 =
-                                                      // kPermdARGBToY_AVX512BW
-      LABELALIGN
-      "1:          \n"
-      "vmovdqu8    (%0),%%zmm0                   \n"
-      "vmovdqu8    64(%0),%%zmm1                 \n"
-      "vmovdqu8    128(%0),%%zmm2                \n"
-      "lea         192(%0),%0                    \n"
-      "vpermq      %%zmm2,%%zmm23,%%zmm3         \n"
-      "vmovdqa64   %%zmm22,%%zmm18               \n"
-      "vpermi2q    %%zmm2,%%zmm1,%%zmm18         \n"
-      "vmovdqa64   %%zmm21,%%zmm19               \n"
-      "vpermi2q    %%zmm1,%%zmm0,%%zmm19         \n"
-      "vpermq      %%zmm0,%%zmm20,%%zmm0         \n"
-      "vmovdqa64   %%zmm19,%%zmm1                \n"
-      "vmovdqa64   %%zmm18,%%zmm2                \n"
-      "vpshufb     %%zmm24,%%zmm0,%%zmm0         \n"
-      "vpshufb     %%zmm24,%%zmm1,%%zmm1         \n"
-      "vpshufb     %%zmm24,%%zmm2,%%zmm2         \n"
-      "vpshufb     %%zmm24,%%zmm3,%%zmm3         \n"
+      "2:          \n"
+      "add         $0x40,%[width]                \n"
+      "jle         99f                           \n"
+      "mov         $-1,%[temp]                   \n"
+      "bzhi        %q[width],%[temp],%[temp]     \n"
+      "kmovq       %[temp],%%k1                  \n"
+      "kshiftrq    $16,%%k1,%%k2                 \n"
+      "kshiftrq    $32,%%k1,%%k3                 \n"
+      "kshiftrq    $48,%%k1,%%k4                 \n"
+      "vmovdqu32   (%[src_argb]),%%zmm0%{%%k1%}%{z%} \n"
+      "vmovdqu32   0x40(%[src_argb]),%%zmm1%{%%k2%}%{z%} \n"
+      "vmovdqu32   0x80(%[src_argb]),%%zmm2%{%%k3%}%{z%} \n"
+      "vmovdqu32   0xc0(%[src_argb]),%%zmm3%{%%k4%}%{z%} \n"
       "vpsubb      %%zmm5,%%zmm0,%%zmm0          \n"
       "vpsubb      %%zmm5,%%zmm1,%%zmm1          \n"
       "vpsubb      %%zmm5,%%zmm2,%%zmm2          \n"
@@ -2044,27 +2429,465 @@ void RGBToYMatrixRow_AVX512BW(const uint8_t* src_rgb,
       "vpsrlw      $0x8,%%zmm0,%%zmm0            \n"
       "vpsrlw      $0x8,%%zmm2,%%zmm2            \n"
       "vpackuswb   %%zmm2,%%zmm0,%%zmm0          \n"
-      "vpermd      %%zmm0,%%zmm25,%%zmm0         \n"
-      "vmovups     %%zmm0,(%1)                   \n"
-      "lea         0x40(%1),%1                   \n"
-      "sub         $0x40,%2                      \n"
-      "jg          1b                            \n"
+      "vpermd      %%zmm0,%%zmm18,%%zmm0         \n"
+      "vmovdqu8    %%zmm0,(%[dst_y])%{%%k1%}     \n"
+
+      "99:         \n"
       "vzeroupper  \n"
-      : "+r"(src_rgb),                     // %0
-        "+r"(dst_y),                       // %1
-        "+r"(width)                        // %2
-      : "r"(c),                            // %3
-        "m"(kPermdARGBToY_AVX512BW),       // %4
-        "m"(kPermqRGB24ToARGB0_AVX512BW),  // %5
-        "m"(kPermqRGB24ToARGB1_AVX512BW),  // %6
-        "m"(kPermqRGB24ToARGB2_AVX512BW),  // %7
-        "m"(kPermqRGB24ToARGB3_AVX512BW),  // %8
-        "m"(kShuffleMaskRGB24ToARGB)       // %9
+      : [src_argb] "+r"(src_argb), [dst_y] "+r"(dst_y), [width] "+r"(width),
+        [temp] "=&r"(temp)
+      : [c] "r"(c), [perm] "m"(kPermdARGBToY_AVX512BW)
       : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5", "xmm16",
-        "xmm17", "xmm18", "xmm19", "xmm20", "xmm21", "xmm22", "xmm23", "xmm24",
-        "xmm25");
+        "xmm17", "xmm18", "k1", "k2", "k3", "k4");
+}
+#endif  // HAS_ARGBTOYMATRIXROW_AVX512BW
+
+#ifdef HAS_ARGBTOYMATRIXROW_AVX512VNNI
+LIBYUV_TARGET_AVX512VNNI
+void ARGBToYMatrixRow_AVX512VNNI(const uint8_t* src_argb,
+                                 uint8_t* dst_y,
+                                 int width,
+                                 const struct ArgbConstants* c) {
+  uintptr_t temp;
+  asm volatile(
+      "vpternlogd  $0xff,%%zmm16,%%zmm16,%%zmm16 \n"
+      "vpsllw      $15,%%zmm16,%%zmm5            \n"
+      "vpacksswb   %%zmm5,%%zmm5,%%zmm5          \n"  // zmm5 = 0x80
+      "vbroadcasti32x4 0(%[c]),%%zmm4            \n"  // kRGBToY (unsigned)
+      "vpmovzxwd   0x60(%[c]),%%zmm17            \n"  // kAddY (32-bit)
+      "vpxorq      %%zmm0,%%zmm0,%%zmm0          \n"
+      "vpdpbusd    %%zmm5,%%zmm4,%%zmm0          \n"  // -128 * sum(c)
+      "vpsubd      %%zmm0,%%zmm17,%%zmm17        \n"  // kAddY + 128 * sum(c)
+      "vmovdqu32   %[perm],%%zmm16               \n"  // kPermdARGBToY_AVX512BW
+      "sub         $0x40,%[width]                \n"
+      "jl          2f                            \n"
+
+      LABELALIGN
+      "1:          \n"
+      "vmovdqu8    (%[src_argb]),%%zmm0          \n"
+      "vmovdqu8    0x40(%[src_argb]),%%zmm1      \n"
+      "vmovdqu8    0x80(%[src_argb]),%%zmm2      \n"
+      "vmovdqu8    0xc0(%[src_argb]),%%zmm3      \n"
+      "lea         0x100(%[src_argb]),%[src_argb]\n"
+      "vpxorq      %%zmm5,%%zmm0,%%zmm0          \n"
+      "vpxorq      %%zmm5,%%zmm1,%%zmm1          \n"
+      "vpxorq      %%zmm5,%%zmm2,%%zmm2          \n"
+      "vpxorq      %%zmm5,%%zmm3,%%zmm3          \n"
+      "vmovdqa64   %%zmm17,%%zmm18               \n"
+      "vmovdqa64   %%zmm17,%%zmm19               \n"
+      "vmovdqa64   %%zmm17,%%zmm20               \n"
+      "vmovdqa64   %%zmm17,%%zmm21               \n"
+      "vpdpbusd    %%zmm0,%%zmm4,%%zmm18         \n"
+      "vpdpbusd    %%zmm1,%%zmm4,%%zmm19         \n"
+      "vpdpbusd    %%zmm2,%%zmm4,%%zmm20         \n"
+      "vpdpbusd    %%zmm3,%%zmm4,%%zmm21         \n"
+      "vpackusdw   %%zmm19,%%zmm18,%%zmm0        \n"
+      "vpackusdw   %%zmm21,%%zmm20,%%zmm2        \n"
+      "vpsrlw      $0x8,%%zmm0,%%zmm0            \n"
+      "vpsrlw      $0x8,%%zmm2,%%zmm2            \n"
+      "vpackuswb   %%zmm2,%%zmm0,%%zmm0          \n"
+      "vpermd      %%zmm0,%%zmm16,%%zmm0         \n"
+      "vmovdqu8    %%zmm0,(%[dst_y])             \n"
+      "lea         0x40(%[dst_y]),%[dst_y]       \n"
+      "sub         $0x40,%[width]                \n"
+      "jge         1b                            \n"
+
+      "2:          \n"
+      "add         $0x40,%[width]                \n"
+      "jle         99f                           \n"
+      "mov         $-1,%[temp]                   \n"
+      "bzhi        %q[width],%[temp],%[temp]     \n"
+      "kmovq       %[temp],%%k1                  \n"
+      "kshiftrq    $16,%%k1,%%k2                 \n"
+      "kshiftrq    $32,%%k1,%%k3                 \n"
+      "kshiftrq    $48,%%k1,%%k4                 \n"
+      "vmovdqu32   (%[src_argb]),%%zmm0%{%%k1%}%{z%} \n"
+      "vmovdqu32   0x40(%[src_argb]),%%zmm1%{%%k2%}%{z%} \n"
+      "vmovdqu32   0x80(%[src_argb]),%%zmm2%{%%k3%}%{z%} \n"
+      "vmovdqu32   0xc0(%[src_argb]),%%zmm3%{%%k4%}%{z%} \n"
+      "vpxorq      %%zmm5,%%zmm0,%%zmm0          \n"
+      "vpxorq      %%zmm5,%%zmm1,%%zmm1          \n"
+      "vpxorq      %%zmm5,%%zmm2,%%zmm2          \n"
+      "vpxorq      %%zmm5,%%zmm3,%%zmm3          \n"
+      "vmovdqa64   %%zmm17,%%zmm18               \n"
+      "vmovdqa64   %%zmm17,%%zmm19               \n"
+      "vmovdqa64   %%zmm17,%%zmm20               \n"
+      "vmovdqa64   %%zmm17,%%zmm21               \n"
+      "vpdpbusd    %%zmm0,%%zmm4,%%zmm18         \n"
+      "vpdpbusd    %%zmm1,%%zmm4,%%zmm19         \n"
+      "vpdpbusd    %%zmm2,%%zmm4,%%zmm20         \n"
+      "vpdpbusd    %%zmm3,%%zmm4,%%zmm21         \n"
+      "vpackusdw   %%zmm19,%%zmm18,%%zmm0        \n"
+      "vpackusdw   %%zmm21,%%zmm20,%%zmm2        \n"
+      "vpsrlw      $0x8,%%zmm0,%%zmm0            \n"
+      "vpsrlw      $0x8,%%zmm2,%%zmm2            \n"
+      "vpackuswb   %%zmm2,%%zmm0,%%zmm0          \n"
+      "vpermd      %%zmm0,%%zmm16,%%zmm0         \n"
+      "vmovdqu8    %%zmm0,(%[dst_y])%{%%k1%}     \n"
+
+      "99:         \n"
+      "vzeroupper  \n"
+      : [src_argb] "+r"(src_argb), [dst_y] "+r"(dst_y), [width] "+r"(width),
+        [temp] "=&r"(temp)
+      : [c] "r"(c), [perm] "m"(kPermdARGBToY_AVX512BW)
+      : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5", "xmm16",
+        "xmm17", "xmm18", "xmm19", "xmm20", "xmm21", "k1", "k2", "k3", "k4");
+}
+#endif  // HAS_ARGBTOYMATRIXROW_AVX512VNNI
+
+#if defined(HAS_ARGBTOYMATRIXROW_AVX512VNNIVBMI) ||     \
+    defined(HAS_ARGBTOUV444MATRIXROW_AVX512VNNIVBMI) || \
+    defined(HAS_ARGBTOUVMATRIXROW_AVX512VNNIVBMI) ||    \
+    defined(HAS_RGBTOYMATRIXROW_AVX512VNNIVBMI) ||      \
+    defined(HAS_RGBTOUV444MATRIXROW_AVX512VNNIVBMI)
+// AVX512VNNIVBMI kernels use both AVX512VNNI (vpdpbusd) and AVX512VBMI
+// (vpermt2b) and require both CPU features.  There are no AVX512VBMI
+// versions without AVX512VNNI.
+
+// vpermt2b indices selecting byte 1 of each int32 from 2 vectors.  The 32
+// byte pattern is broadcast so each 256 bit half holds the same 32 results.
+static const uint8_t kPermbDWordByte1_AVX512VNNIVBMI[32] = {
+    1,  5,  9,  13, 17, 21, 25, 29, 33, 37,  41,  45,  49,  53,  57,  61,
+    65, 69, 73, 77, 81, 85, 89, 93, 97, 101, 105, 109, 113, 117, 121, 125};
+#endif
+
+#ifdef HAS_ARGBTOYMATRIXROW_AVX512VNNIVBMI
+// Requires AVX512VNNI and AVX512VBMI.
+// The 32 bit sums are kAddY + dot(kRGBToY, argb) which is always in
+// [0, 65535], so Y is byte 1 of each int32 and no saturation is needed.
+LIBYUV_TARGET_AVX512VNNIVBMI
+void ARGBToYMatrixRow_AVX512VNNIVBMI(const uint8_t* src_argb,
+                                     uint8_t* dst_y,
+                                     int width,
+                                     const struct ArgbConstants* c) {
+  uintptr_t temp;
+  asm volatile(
+      "vpternlogd  $0xff,%%zmm16,%%zmm16,%%zmm16 \n"
+      "vpsllw      $15,%%zmm16,%%zmm5            \n"
+      "vpacksswb   %%zmm5,%%zmm5,%%zmm5          \n"  // zmm5 = 0x80
+      "vbroadcasti32x4 0(%[c]),%%zmm4            \n"  // kRGBToY (unsigned)
+      "vpmovzxwd   0x60(%[c]),%%zmm17            \n"  // kAddY (32-bit)
+      "vpxorq      %%zmm0,%%zmm0,%%zmm0          \n"
+      "vpdpbusd    %%zmm5,%%zmm4,%%zmm0          \n"  // -128 * sum(c)
+      "vpsubd      %%zmm0,%%zmm17,%%zmm17        \n"  // kAddY + 128 * sum(c)
+      "vbroadcasti64x4 %[perm],%%zmm16           \n"  // byte 1 of int32
+      "sub         $0x40,%[width]                \n"
+      "jl          2f                            \n"
+
+      LABELALIGN
+      "1:          \n"
+      "vpxorq      (%[src_argb]),%%zmm5,%%zmm0   \n"
+      "vmovdqa64   %%zmm17,%%zmm18               \n"
+      "vpdpbusd    %%zmm0,%%zmm4,%%zmm18         \n"
+      "vpxorq      0x40(%[src_argb]),%%zmm5,%%zmm1 \n"
+      "vmovdqa64   %%zmm17,%%zmm19               \n"
+      "vpdpbusd    %%zmm1,%%zmm4,%%zmm19         \n"
+      "vpxorq      0x80(%[src_argb]),%%zmm5,%%zmm2 \n"
+      "vmovdqa64   %%zmm17,%%zmm20               \n"
+      "vpdpbusd    %%zmm2,%%zmm4,%%zmm20         \n"
+      "vpxorq      0xc0(%[src_argb]),%%zmm5,%%zmm3 \n"
+      "vmovdqa64   %%zmm17,%%zmm21               \n"
+      "vpdpbusd    %%zmm3,%%zmm4,%%zmm21         \n"
+      "lea         0x100(%[src_argb]),%[src_argb]\n"
+      "vpermt2b    %%zmm19,%%zmm16,%%zmm18       \n"  // Y 0..31
+      "vpermt2b    %%zmm21,%%zmm16,%%zmm20       \n"  // Y 32..63
+      "vmovdqu8    %%ymm18,(%[dst_y])            \n"
+      "vmovdqu8    %%ymm20,0x20(%[dst_y])        \n"
+      "lea         0x40(%[dst_y]),%[dst_y]       \n"
+      "sub         $0x40,%[width]                \n"
+      "jge         1b                            \n"
+
+      "2:          \n"
+      "add         $0x40,%[width]                \n"
+      "jle         99f                           \n"
+      "mov         $-1,%[temp]                   \n"
+      "bzhi        %q[width],%[temp],%[temp]     \n"
+      "kmovq       %[temp],%%k1                  \n"
+      "kshiftrq    $16,%%k1,%%k2                 \n"
+      "kshiftrq    $32,%%k1,%%k3                 \n"
+      "kshiftrq    $48,%%k1,%%k4                 \n"
+      "vmovdqu32   (%[src_argb]),%%zmm0%{%%k1%}%{z%} \n"
+      "vmovdqu32   0x40(%[src_argb]),%%zmm1%{%%k2%}%{z%} \n"
+      "vmovdqu32   0x80(%[src_argb]),%%zmm2%{%%k3%}%{z%} \n"
+      "vmovdqu32   0xc0(%[src_argb]),%%zmm3%{%%k4%}%{z%} \n"
+      "vpxorq      %%zmm5,%%zmm0,%%zmm0          \n"
+      "vpxorq      %%zmm5,%%zmm1,%%zmm1          \n"
+      "vpxorq      %%zmm5,%%zmm2,%%zmm2          \n"
+      "vpxorq      %%zmm5,%%zmm3,%%zmm3          \n"
+      "vmovdqa64   %%zmm17,%%zmm18               \n"
+      "vmovdqa64   %%zmm17,%%zmm19               \n"
+      "vmovdqa64   %%zmm17,%%zmm20               \n"
+      "vmovdqa64   %%zmm17,%%zmm21               \n"
+      "vpdpbusd    %%zmm0,%%zmm4,%%zmm18         \n"
+      "vpdpbusd    %%zmm1,%%zmm4,%%zmm19         \n"
+      "vpdpbusd    %%zmm2,%%zmm4,%%zmm20         \n"
+      "vpdpbusd    %%zmm3,%%zmm4,%%zmm21         \n"
+      "vpermt2b    %%zmm19,%%zmm16,%%zmm18       \n"
+      "vpermt2b    %%zmm21,%%zmm16,%%zmm20       \n"
+      "vmovdqu8    %%ymm18,(%[dst_y])%{%%k1%}    \n"
+      "vmovdqu8    %%ymm20,0x20(%[dst_y])%{%%k3%} \n"
+
+      "99:         \n"
+      "vzeroupper  \n"
+      : [src_argb] "+r"(src_argb), [dst_y] "+r"(dst_y), [width] "+r"(width),
+        [temp] "=&r"(temp)
+      : [c] "r"(c), [perm] "m"(kPermbDWordByte1_AVX512VNNIVBMI)
+      : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5", "xmm16",
+        "xmm17", "xmm18", "xmm19", "xmm20", "xmm21", "k1", "k2", "k3", "k4");
+}
+#endif  // HAS_ARGBTOYMATRIXROW_AVX512VNNIVBMI
+
+#ifdef HAS_RGBTOYMATRIXROW_AVX512BW
+LIBYUV_TARGET_AVX512BW
+void RGBToYMatrixRow_AVX512BW(const uint8_t* src_rgb,
+                              uint8_t* dst_y,
+                              int width,
+                              const struct ArgbConstants* c) {
+  uintptr_t temp;
+  uintptr_t mask;
+  asm volatile(
+      "vmovdqu64   %[q0],%%zmm20                 \n"  // kPermqRGB24ToARGB0_AVX512BW
+      "vmovdqu64   %[q1],%%zmm21                 \n"  // kPermqRGB24ToARGB1_AVX512BW
+      "vmovdqu64   %[q2],%%zmm22                 \n"  // kPermqRGB24ToARGB2_AVX512BW
+      "vmovdqu64   %[q3],%%zmm23                 \n"  // kPermqRGB24ToARGB3_AVX512BW
+      "vbroadcasti64x4 %[shuf],%%zmm24           \n"  // kShuffleMaskRGB24ToARGB
+      "vpternlogd  $0xff,%%zmm16,%%zmm16,%%zmm16 \n"
+      "vpsllw      $15,%%zmm16,%%zmm5            \n"
+      "vpacksswb   %%zmm5,%%zmm5,%%zmm5          \n"  // zmm5 = 0x80
+      "vpabsw      %%zmm16,%%zmm16               \n"  // zmm16 = 1
+      "vbroadcasti32x4 0(%[c]),%%zmm4            \n"  // zmm4 = kRGBToY
+      "vbroadcasti32x4 0x60(%[c]),%%zmm17        \n"  // zmm17 = kAddY
+      "vpmaddubsw  %%zmm5,%%zmm4,%%zmm19         \n"
+      "vpmaddwd    %%zmm16,%%zmm19,%%zmm19       \n"
+      "vpackssdw   %%zmm19,%%zmm19,%%zmm19       \n"
+      "vpsubw      %%zmm19,%%zmm17,%%zmm17       \n"  // zmm17 = adjusted bias
+      "vmovdqu32   %[perm],%%zmm25               \n"  // kPermdARGBToY_AVX512BW
+      "sub         $0x40,%[width]                \n"
+      "jl          2f                            \n"
+
+      LABELALIGN
+      "1:          \n"
+      "vmovdqu8    (%[src_rgb]),%%zmm0           \n"
+      "vmovdqu8    64(%[src_rgb]),%%zmm1         \n"
+      "vmovdqu8    128(%[src_rgb]),%%zmm2        \n"
+      "lea         192(%[src_rgb]),%[src_rgb]    \n"
+      "vpermq      %%zmm2,%%zmm23,%%zmm3         \n"
+      "vmovdqa64   %%zmm0,%%zmm19                \n"
+      "vpermt2q    %%zmm1,%%zmm21,%%zmm19        \n"
+      "vpermt2q    %%zmm2,%%zmm22,%%zmm1         \n"
+      "vpermq      %%zmm0,%%zmm20,%%zmm0         \n"
+      "vpshufb     %%zmm24,%%zmm0,%%zmm0         \n"
+      "vpshufb     %%zmm24,%%zmm19,%%zmm19       \n"
+      "vpshufb     %%zmm24,%%zmm1,%%zmm2         \n"
+      "vpshufb     %%zmm24,%%zmm3,%%zmm3         \n"
+      "vpsubb      %%zmm5,%%zmm0,%%zmm0          \n"
+      "vpsubb      %%zmm5,%%zmm19,%%zmm19        \n"
+      "vpsubb      %%zmm5,%%zmm2,%%zmm2          \n"
+      "vpsubb      %%zmm5,%%zmm3,%%zmm3          \n"
+      "vpmaddubsw  %%zmm0,%%zmm4,%%zmm0          \n"
+      "vpmaddubsw  %%zmm19,%%zmm4,%%zmm19        \n"
+      "vpmaddubsw  %%zmm2,%%zmm4,%%zmm2          \n"
+      "vpmaddubsw  %%zmm3,%%zmm4,%%zmm3          \n"
+      "vpmaddwd    %%zmm16,%%zmm0,%%zmm0         \n"
+      "vpmaddwd    %%zmm16,%%zmm19,%%zmm19       \n"
+      "vpackssdw   %%zmm19,%%zmm0,%%zmm0         \n"
+      "vpmaddwd    %%zmm16,%%zmm2,%%zmm2         \n"
+      "vpmaddwd    %%zmm16,%%zmm3,%%zmm3         \n"
+      "vpackssdw   %%zmm3,%%zmm2,%%zmm2          \n"
+      "vpaddw      %%zmm17,%%zmm0,%%zmm0         \n"
+      "vpaddw      %%zmm17,%%zmm2,%%zmm2         \n"
+      "vpsrlw      $0x8,%%zmm0,%%zmm0            \n"
+      "vpsrlw      $0x8,%%zmm2,%%zmm2            \n"
+      "vpackuswb   %%zmm2,%%zmm0,%%zmm0          \n"
+      "vpermd      %%zmm0,%%zmm25,%%zmm0         \n"
+      "vmovdqu8    %%zmm0,(%[dst_y])             \n"
+      "lea         0x40(%[dst_y]),%[dst_y]       \n"
+      "sub         $0x40,%[width]                \n"
+      "jge         1b                            \n"
+
+      "2:          \n"
+      "add         $0x40,%[width]                \n"
+      "jle         99f                           \n"
+      "mov         $-1,%[temp]                   \n"
+      "bzhi        %q[width],%[temp],%[mask]     \n"
+      "kmovq       %[mask],%%k4                  \n"
+      "lea         (%q[width],%q[width],2),%k[width] \n"
+      "bzhi        %q[width],%[temp],%[mask]     \n"
+      "kmovq       %[mask],%%k1                  \n"
+      "xor         %k[mask],%k[mask]             \n"
+      "sub         $0x40,%k[width]               \n"
+      "cmovg       %[temp],%[mask]               \n"
+      "bzhi        %q[width],%[mask],%[mask]     \n"
+      "kmovq       %[mask],%%k2                  \n"
+      "xor         %k[mask],%k[mask]             \n"
+      "sub         $0x40,%k[width]               \n"
+      "cmovg       %[temp],%[mask]               \n"
+      "bzhi        %q[width],%[mask],%[mask]     \n"
+      "kmovq       %[mask],%%k3                  \n"
+      "vmovdqu8    (%[src_rgb]),%%zmm0%{%%k1%}%{z%} \n"
+      "vmovdqu8    64(%[src_rgb]),%%zmm1%{%%k2%}%{z%} \n"
+      "vmovdqu8    128(%[src_rgb]),%%zmm2%{%%k3%}%{z%} \n"
+      "vpermq      %%zmm2,%%zmm23,%%zmm3         \n"
+      "vmovdqa64   %%zmm0,%%zmm19                \n"
+      "vpermt2q    %%zmm1,%%zmm21,%%zmm19        \n"
+      "vpermt2q    %%zmm2,%%zmm22,%%zmm1         \n"
+      "vpermq      %%zmm0,%%zmm20,%%zmm0         \n"
+      "vpshufb     %%zmm24,%%zmm0,%%zmm0         \n"
+      "vpshufb     %%zmm24,%%zmm19,%%zmm19       \n"
+      "vpshufb     %%zmm24,%%zmm1,%%zmm2         \n"
+      "vpshufb     %%zmm24,%%zmm3,%%zmm3         \n"
+      "vpsubb      %%zmm5,%%zmm0,%%zmm0          \n"
+      "vpsubb      %%zmm5,%%zmm19,%%zmm19        \n"
+      "vpsubb      %%zmm5,%%zmm2,%%zmm2          \n"
+      "vpsubb      %%zmm5,%%zmm3,%%zmm3          \n"
+      "vpmaddubsw  %%zmm0,%%zmm4,%%zmm0          \n"
+      "vpmaddubsw  %%zmm19,%%zmm4,%%zmm19        \n"
+      "vpmaddubsw  %%zmm2,%%zmm4,%%zmm2          \n"
+      "vpmaddubsw  %%zmm3,%%zmm4,%%zmm3          \n"
+      "vpmaddwd    %%zmm16,%%zmm0,%%zmm0         \n"
+      "vpmaddwd    %%zmm16,%%zmm19,%%zmm19       \n"
+      "vpackssdw   %%zmm19,%%zmm0,%%zmm0         \n"
+      "vpmaddwd    %%zmm16,%%zmm2,%%zmm2         \n"
+      "vpmaddwd    %%zmm16,%%zmm3,%%zmm3         \n"
+      "vpackssdw   %%zmm3,%%zmm2,%%zmm2          \n"
+      "vpaddw      %%zmm17,%%zmm0,%%zmm0         \n"
+      "vpaddw      %%zmm17,%%zmm2,%%zmm2         \n"
+      "vpsrlw      $0x8,%%zmm0,%%zmm0            \n"
+      "vpsrlw      $0x8,%%zmm2,%%zmm2            \n"
+      "vpackuswb   %%zmm2,%%zmm0,%%zmm0          \n"
+      "vpermd      %%zmm0,%%zmm25,%%zmm0         \n"
+      "vmovdqu8    %%zmm0,(%[dst_y])%{%%k4%}     \n"
+
+      "99:         \n"
+      "vzeroupper  \n"
+      : [src_rgb] "+r"(src_rgb), [dst_y] "+r"(dst_y), [width] "+r"(width),
+        [temp] "=&r"(temp), [mask] "=&r"(mask)
+      : [c] "r"(c), [perm] "m"(kPermdARGBToY_AVX512BW),
+        [q0] "m"(kPermqRGB24ToARGB0_AVX512BW),
+        [q1] "m"(kPermqRGB24ToARGB1_AVX512BW),
+        [q2] "m"(kPermqRGB24ToARGB2_AVX512BW),
+        [q3] "m"(kPermqRGB24ToARGB3_AVX512BW),
+        [shuf] "m"(kShuffleMaskRGB24ToARGB)
+      : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5", "xmm16",
+        "xmm17", "xmm19", "xmm20", "xmm21", "xmm22", "xmm23", "xmm24", "xmm25",
+        "k1", "k2", "k3", "k4");
 }
 #endif  // HAS_RGBTOYMATRIXROW_AVX512BW
+
+#ifdef HAS_RGBTOYMATRIXROW_AVX512VNNIVBMI
+LIBYUV_TARGET_AVX512VNNIVBMI
+void RGBToYMatrixRow_AVX512VNNIVBMI(const uint8_t* src_rgb,
+                                    uint8_t* dst_y,
+                                    int width,
+                                    const struct ArgbConstants* c) {
+  uintptr_t temp;
+  uintptr_t mask;
+  asm volatile(
+      "vmovdqu8    %[p0],%%zmm20                 \n"
+      "vmovdqu8    %[p1],%%zmm21                 \n"
+      "vmovdqu8    %[p2],%%zmm22                 \n"
+      "vmovdqu8    %[p3],%%zmm23                 \n"
+      "movabs      $0x7777777777777777,%[temp]   \n"
+      "kmovq       %[temp],%%k7                  \n"
+      "vpternlogd  $0xff,%%zmm16,%%zmm16,%%zmm16 \n"
+      "vpsllw      $15,%%zmm16,%%zmm5            \n"
+      "vpacksswb   %%zmm5,%%zmm5,%%zmm5          \n"  // zmm5 = 0x80
+      "vbroadcasti32x4 0(%[c]),%%zmm4            \n"  // kRGBToY (unsigned)
+      "vpmovzxwd   0x60(%[c]),%%zmm17            \n"  // kAddY (32-bit)
+      "vpxorq      %%zmm0,%%zmm0,%%zmm0          \n"
+      "vpdpbusd    %%zmm5,%%zmm4,%%zmm0          \n"  // -128 * sum(c)
+      "vpsubd      %%zmm0,%%zmm17,%%zmm17        \n"  // kAddY + 128 * sum(c)
+      "vbroadcasti64x4 %[perm],%%zmm16           \n"  // byte 1 of int32
+      "sub         $0x40,%[width]                \n"
+      "jl          2f                            \n"
+
+      LABELALIGN
+      "1:          \n"
+      "vmovdqu8    (%[src_rgb]),%%zmm0           \n"
+      "vmovdqu8    64(%[src_rgb]),%%zmm1         \n"
+      "vmovdqu8    128(%[src_rgb]),%%zmm2        \n"
+      "lea         192(%[src_rgb]),%[src_rgb]    \n"
+      "vpermb      %%zmm0,%%zmm20,%%zmm3%{%%k7%}%{z%} \n"
+      "vpermt2b    %%zmm1,%%zmm21,%%zmm0%{%%k7%}%{z%} \n"
+      "vpermt2b    %%zmm2,%%zmm22,%%zmm1%{%%k7%}%{z%} \n"
+      "vpermb      %%zmm2,%%zmm23,%%zmm2%{%%k7%}%{z%} \n"
+      "vpxorq      %%zmm5,%%zmm3,%%zmm3          \n"
+      "vmovdqa64   %%zmm17,%%zmm18               \n"
+      "vpdpbusd    %%zmm3,%%zmm4,%%zmm18         \n"
+      "vpxorq      %%zmm5,%%zmm0,%%zmm0          \n"
+      "vmovdqa64   %%zmm17,%%zmm19               \n"
+      "vpdpbusd    %%zmm0,%%zmm4,%%zmm19         \n"
+      "vpxorq      %%zmm5,%%zmm1,%%zmm1          \n"
+      "vmovdqa64   %%zmm17,%%zmm24               \n"
+      "vpdpbusd    %%zmm1,%%zmm4,%%zmm24         \n"
+      "vpxorq      %%zmm5,%%zmm2,%%zmm2          \n"
+      "vmovdqa64   %%zmm17,%%zmm25               \n"
+      "vpdpbusd    %%zmm2,%%zmm4,%%zmm25         \n"
+      "vpermt2b    %%zmm19,%%zmm16,%%zmm18       \n"  // Y 0..31
+      "vpermt2b    %%zmm25,%%zmm16,%%zmm24       \n"  // Y 32..63
+      "vmovdqu8    %%ymm18,(%[dst_y])            \n"
+      "vmovdqu8    %%ymm24,0x20(%[dst_y])        \n"
+      "lea         0x40(%[dst_y]),%[dst_y]       \n"
+      "sub         $0x40,%[width]                \n"
+      "jge         1b                            \n"
+
+      "2:          \n"
+      "add         $0x40,%[width]                \n"
+      "jle         99f                           \n"
+      "mov         $-1,%[temp]                   \n"
+      "bzhi        %q[width],%[temp],%[mask]     \n"
+      "kmovq       %[mask],%%k4                  \n"
+      "kshiftrq    $32,%%k4,%%k5                 \n"
+      "lea         (%q[width],%q[width],2),%k[width] \n"
+      "bzhi        %q[width],%[temp],%[mask]     \n"
+      "kmovq       %[mask],%%k1                  \n"
+      "xor         %k[mask],%k[mask]             \n"
+      "sub         $0x40,%k[width]               \n"
+      "cmovg       %[temp],%[mask]               \n"
+      "bzhi        %q[width],%[mask],%[mask]     \n"
+      "kmovq       %[mask],%%k2                  \n"
+      "xor         %k[mask],%k[mask]             \n"
+      "sub         $0x40,%k[width]               \n"
+      "cmovg       %[temp],%[mask]               \n"
+      "bzhi        %q[width],%[mask],%[mask]     \n"
+      "kmovq       %[mask],%%k3                  \n"
+
+      "vmovdqu8    (%[src_rgb]),%%zmm0%{%%k1%}%{z%} \n"
+      "vmovdqu8    64(%[src_rgb]),%%zmm1%{%%k2%}%{z%} \n"
+      "vmovdqu8    128(%[src_rgb]),%%zmm2%{%%k3%}%{z%} \n"
+      "vpermb      %%zmm0,%%zmm20,%%zmm3%{%%k7%}%{z%} \n"
+      "vpermt2b    %%zmm1,%%zmm21,%%zmm0%{%%k7%}%{z%} \n"
+      "vpermt2b    %%zmm2,%%zmm22,%%zmm1%{%%k7%}%{z%} \n"
+      "vpermb      %%zmm2,%%zmm23,%%zmm2%{%%k7%}%{z%} \n"
+      "vpxorq      %%zmm5,%%zmm3,%%zmm3          \n"
+      "vmovdqa64   %%zmm17,%%zmm18               \n"
+      "vpdpbusd    %%zmm3,%%zmm4,%%zmm18         \n"
+      "vpxorq      %%zmm5,%%zmm0,%%zmm0          \n"
+      "vmovdqa64   %%zmm17,%%zmm19               \n"
+      "vpdpbusd    %%zmm0,%%zmm4,%%zmm19         \n"
+      "vpxorq      %%zmm5,%%zmm1,%%zmm1          \n"
+      "vmovdqa64   %%zmm17,%%zmm24               \n"
+      "vpdpbusd    %%zmm1,%%zmm4,%%zmm24         \n"
+      "vpxorq      %%zmm5,%%zmm2,%%zmm2          \n"
+      "vmovdqa64   %%zmm17,%%zmm25               \n"
+      "vpdpbusd    %%zmm2,%%zmm4,%%zmm25         \n"
+      "vpermt2b    %%zmm19,%%zmm16,%%zmm18       \n"
+      "vpermt2b    %%zmm25,%%zmm16,%%zmm24       \n"
+      "vmovdqu8    %%ymm18,(%[dst_y])%{%%k4%}    \n"
+      "vmovdqu8    %%ymm24,0x20(%[dst_y])%{%%k5%} \n"
+
+      "99:         \n"
+      "vzeroupper  \n"
+      : [src_rgb] "+r"(src_rgb), [dst_y] "+r"(dst_y), [width] "+r"(width),
+        [temp] "=&r"(temp), [mask] "=&r"(mask)
+      : [c] "r"(c), [perm] "m"(kPermbDWordByte1_AVX512VNNIVBMI),
+        [p0] "m"(kPermRGB24ToARGB_0), [p1] "m"(kPermRGB24ToARGB_1),
+        [p2] "m"(kPermRGB24ToARGB_2), [p3] "m"(kPermRGB24ToARGB_3)
+      : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5", "xmm16",
+        "xmm17", "xmm18", "xmm19", "xmm20", "xmm21", "xmm22", "xmm23", "xmm24",
+        "xmm25", "k1", "k2", "k3", "k4", "k5", "k7");
+}
+#endif  // HAS_RGBTOYMATRIXROW_AVX512VNNIVBMI
 
 #ifdef HAS_ARGBTOUV444MATRIXROW_SSSE3
 void ARGBToUV444MatrixRow_SSSE3(const uint8_t* src_argb,
@@ -2073,18 +2896,28 @@ void ARGBToUV444MatrixRow_SSSE3(const uint8_t* src_argb,
                                 int width,
                                 const struct ArgbConstants* c) {
   asm volatile(
-      "pcmpeqb     %%xmm5,%%xmm5                 \n"  // 0x8000
-      "psllw       $15,%%xmm5                    \n"
-      "movdqa      0x20(%4),%%xmm3               \n"  // kRGBToU
-      "movdqa      0x40(%4),%%xmm4               \n"  // kRGBToV
+      "movdqu      0x80(%4),%%xmm5               \n"  // kAddUV
+      "movdqu      0x20(%4),%%xmm3               \n"  // kRGBToU
+      "movdqu      0x40(%4),%%xmm4               \n"  // kRGBToV
       "sub         %1,%2                         \n"
 
       LABELALIGN
       "1:          \n"
+#if defined(__x86_64__)
+      "movdqu      (%0),%%xmm8                   \n"
+      "movdqu      0x10(%0),%%xmm9               \n"
+      "movdqu      0x20(%0),%%xmm10              \n"
+      "movdqu      0x30(%0),%%xmm11              \n"
+      "movdqa      %%xmm8,%%xmm0                 \n"
+      "movdqa      %%xmm9,%%xmm1                 \n"
+      "movdqa      %%xmm10,%%xmm2                \n"
+      "movdqa      %%xmm11,%%xmm6                \n"
+#else
       "movdqu      (%0),%%xmm0                   \n"
       "movdqu      0x10(%0),%%xmm1               \n"
       "movdqu      0x20(%0),%%xmm2               \n"
       "movdqu      0x30(%0),%%xmm6               \n"
+#endif
       "pmaddubsw   %%xmm3,%%xmm0                 \n"
       "pmaddubsw   %%xmm3,%%xmm1                 \n"
       "pmaddubsw   %%xmm3,%%xmm2                 \n"
@@ -2100,6 +2933,18 @@ void ARGBToUV444MatrixRow_SSSE3(const uint8_t* src_argb,
       "packuswb    %%xmm6,%%xmm1                 \n"
       "movdqu      %%xmm1,(%1)                   \n"
 
+#if defined(__x86_64__)
+      "pmaddubsw   %%xmm4,%%xmm8                 \n"
+      "pmaddubsw   %%xmm4,%%xmm9                 \n"
+      "pmaddubsw   %%xmm4,%%xmm10                \n"
+      "pmaddubsw   %%xmm4,%%xmm11                \n"
+      "phaddw      %%xmm9,%%xmm8                 \n"
+      "phaddw      %%xmm11,%%xmm10               \n"
+      "movdqa      %%xmm5,%%xmm1                 \n"
+      "movdqa      %%xmm5,%%xmm6                 \n"
+      "psubw       %%xmm8,%%xmm1                 \n"
+      "psubw       %%xmm10,%%xmm6                \n"
+#else
       "movdqu      (%0),%%xmm0                   \n"
       "movdqu      0x10(%0),%%xmm1               \n"
       "movdqu      0x20(%0),%%xmm2               \n"
@@ -2114,6 +2959,7 @@ void ARGBToUV444MatrixRow_SSSE3(const uint8_t* src_argb,
       "movdqa      %%xmm5,%%xmm6                 \n"
       "psubw       %%xmm0,%%xmm1                 \n"
       "psubw       %%xmm2,%%xmm6                 \n"
+#endif
       "psrlw       $0x8,%%xmm1                   \n"
       "psrlw       $0x8,%%xmm6                   \n"
       "packuswb    %%xmm6,%%xmm1                 \n"
@@ -2132,27 +2978,40 @@ void ARGBToUV444MatrixRow_SSSE3(const uint8_t* src_argb,
         "+rm"(width)  // %3
 #endif
       : "r"(c)  // %4
-      : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5", "xmm6");
+      : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5", "xmm6"
+#if defined(__x86_64__)
+        ,
+        "xmm8", "xmm9", "xmm10", "xmm11"
+#endif
+  );
 }
 #endif  // HAS_ARGBTOUV444MATRIXROW_SSSE3
 
 #ifdef HAS_ARGBTOUV444MATRIXROW_AVX2
-
 void ARGBToUV444MatrixRow_AVX2(const uint8_t* src_argb,
                                uint8_t* dst_u,
                                uint8_t* dst_v,
                                int width,
                                const struct ArgbConstants* c) {
   asm volatile(
-      "vmovdqa     0x20(%4),%%ymm3               \n"  // kRGBToU
-      "vmovdqa     0x40(%4),%%ymm4               \n"  // kRGBToV
-      "vpcmpeqb    %%ymm5,%%ymm5,%%ymm5          \n"  // 0x8000
-      "vpsllw      $15,%%ymm5,%%ymm5             \n"
-      "vmovdqa     %5,%%ymm7                     \n"
+      "vmovdqu     0x20(%4),%%ymm3               \n"  // kRGBToU
+      "vmovdqu     0x40(%4),%%ymm4               \n"  // kRGBToV
+      "vmovdqu     0x80(%4),%%ymm5               \n"  // kAddUV
+      "vmovdqu     %5,%%ymm7                     \n"
       "sub         %1,%2                         \n"
 
       LABELALIGN
       "1:          \n"
+#if defined(__x86_64__)
+      "vmovdqu     (%0),%%ymm8                   \n"
+      "vmovdqu     0x20(%0),%%ymm9               \n"
+      "vmovdqu     0x40(%0),%%ymm10              \n"
+      "vmovdqu     0x60(%0),%%ymm11              \n"
+      "vpmaddubsw  %%ymm3,%%ymm8,%%ymm0          \n"
+      "vpmaddubsw  %%ymm3,%%ymm9,%%ymm1          \n"
+      "vpmaddubsw  %%ymm3,%%ymm10,%%ymm2         \n"
+      "vpmaddubsw  %%ymm3,%%ymm11,%%ymm6         \n"
+#else
       "vmovdqu     (%0),%%ymm0                   \n"
       "vmovdqu     0x20(%0),%%ymm1               \n"
       "vmovdqu     0x40(%0),%%ymm2               \n"
@@ -2161,6 +3020,7 @@ void ARGBToUV444MatrixRow_AVX2(const uint8_t* src_argb,
       "vpmaddubsw  %%ymm3,%%ymm1,%%ymm1          \n"
       "vpmaddubsw  %%ymm3,%%ymm2,%%ymm2          \n"
       "vpmaddubsw  %%ymm3,%%ymm6,%%ymm6          \n"
+#endif
       "vphaddw     %%ymm1,%%ymm0,%%ymm0          \n"  // mutates
       "vphaddw     %%ymm6,%%ymm2,%%ymm2          \n"
       "vpsubw      %%ymm0,%%ymm5,%%ymm0          \n"
@@ -2171,6 +3031,12 @@ void ARGBToUV444MatrixRow_AVX2(const uint8_t* src_argb,
       "vpermd      %%ymm0,%%ymm7,%%ymm0          \n"  // unmutate.
       "vmovdqu     %%ymm0,(%1)                   \n"
 
+#if defined(__x86_64__)
+      "vpmaddubsw  %%ymm4,%%ymm8,%%ymm0          \n"
+      "vpmaddubsw  %%ymm4,%%ymm9,%%ymm1          \n"
+      "vpmaddubsw  %%ymm4,%%ymm10,%%ymm2         \n"
+      "vpmaddubsw  %%ymm4,%%ymm11,%%ymm6         \n"
+#else
       "vmovdqu     (%0),%%ymm0                   \n"
       "vmovdqu     0x20(%0),%%ymm1               \n"
       "vmovdqu     0x40(%0),%%ymm2               \n"
@@ -2179,6 +3045,7 @@ void ARGBToUV444MatrixRow_AVX2(const uint8_t* src_argb,
       "vpmaddubsw  %%ymm4,%%ymm1,%%ymm1          \n"
       "vpmaddubsw  %%ymm4,%%ymm2,%%ymm2          \n"
       "vpmaddubsw  %%ymm4,%%ymm6,%%ymm6          \n"
+#endif
       "vphaddw     %%ymm1,%%ymm0,%%ymm0          \n"  // mutates
       "vphaddw     %%ymm6,%%ymm2,%%ymm2          \n"
       "vpsubw      %%ymm0,%%ymm5,%%ymm0          \n"
@@ -2204,89 +3071,501 @@ void ARGBToUV444MatrixRow_AVX2(const uint8_t* src_argb,
       : "r"(c),                 // %4
         "m"(kPermdARGBToY_AVX)  // %5
       : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5", "xmm6",
-        "xmm7");
+        "xmm7"
+#if defined(__x86_64__)
+        ,
+        "xmm8", "xmm9", "xmm10", "xmm11"
+#endif
+  );
 }
 #endif  // HAS_ARGBTOUV444MATRIXROW_AVX2
 
 #ifdef HAS_ARGBTOUV444MATRIXROW_AVX512BW
-
+LIBYUV_TARGET_AVX512BW
 void ARGBToUV444MatrixRow_AVX512BW(const uint8_t* src_argb,
                                    uint8_t* dst_u,
                                    uint8_t* dst_v,
                                    int width,
                                    const struct ArgbConstants* c) {
+  uintptr_t temp;
   asm volatile(
-      "vbroadcasti32x4 0x20(%4),%%zmm3           \n"  // kRGBToU
-      "vbroadcasti32x4 0x40(%4),%%zmm4           \n"  // kRGBToV
+      "vbroadcasti32x4 0x20(%[c]),%%zmm3         \n"  // kRGBToU
+      "vbroadcasti32x4 0x40(%[c]),%%zmm4         \n"  // kRGBToV
       "vpternlogd  $0xff,%%zmm16,%%zmm16,%%zmm16 \n"  // -1
-      "vpsllw      $15,%%zmm16,%%zmm5            \n"  // 0x8000
-      "vmovups     %5,%%zmm17                    \n"
-      "sub         %1,%2                         \n"
+      "vbroadcasti32x4 0x80(%[c]),%%zmm5         \n"  // kAddUV
+      "vmovdqu32   %[perm],%%zmm17               \n"
+      "sub         %[dst_u],%[dst_v]             \n"
+      "sub         $0x40,%[width]                \n"
+      "jl          2f                            \n"
 
       LABELALIGN
       "1:          \n"
-      "vmovups     (%0),%%zmm0                   \n"
-      "vmovups     0x40(%0),%%zmm1               \n"
-      "vmovups     0x80(%0),%%zmm2               \n"
-      "vmovups     0xc0(%0),%%zmm18              \n"
-      "vpmaddubsw  %%zmm3,%%zmm0,%%zmm0          \n"
-      "vpmaddubsw  %%zmm3,%%zmm1,%%zmm1          \n"
-      "vpmaddubsw  %%zmm3,%%zmm2,%%zmm2          \n"
-      "vpmaddubsw  %%zmm3,%%zmm18,%%zmm18        \n"
+      "vmovdqu8    (%[src_argb]),%%zmm18         \n"
+      "vmovdqu8    0x40(%[src_argb]),%%zmm19     \n"
+      "vmovdqu8    0x80(%[src_argb]),%%zmm20     \n"
+      "vmovdqu8    0xc0(%[src_argb]),%%zmm21     \n"
+      "lea         0x100(%[src_argb]),%[src_argb]\n"
+      "vpmaddubsw  %%zmm3,%%zmm18,%%zmm0         \n"
+      "vpmaddubsw  %%zmm3,%%zmm19,%%zmm1         \n"
+      "vpmaddubsw  %%zmm3,%%zmm20,%%zmm2         \n"
+      "vpmaddubsw  %%zmm3,%%zmm21,%%zmm6         \n"
       "vpmaddwd    %%zmm16,%%zmm0,%%zmm0         \n"
       "vpmaddwd    %%zmm16,%%zmm1,%%zmm1         \n"
       "vpmaddwd    %%zmm16,%%zmm2,%%zmm2         \n"
-      "vpmaddwd    %%zmm16,%%zmm18,%%zmm18       \n"
+      "vpmaddwd    %%zmm16,%%zmm6,%%zmm6         \n"
       "vpackssdw   %%zmm1,%%zmm0,%%zmm0          \n"  // mutates
-      "vpackssdw   %%zmm18,%%zmm2,%%zmm2         \n"
-      "vpsubw      %%zmm5,%%zmm0,%%zmm0          \n"
-      "vpsubw      %%zmm5,%%zmm2,%%zmm2          \n"
+      "vpackssdw   %%zmm6,%%zmm2,%%zmm2          \n"
+      "vpaddw      %%zmm5,%%zmm0,%%zmm0          \n"
+      "vpaddw      %%zmm5,%%zmm2,%%zmm2          \n"
       "vpsrlw      $0x8,%%zmm0,%%zmm0            \n"
       "vpsrlw      $0x8,%%zmm2,%%zmm2            \n"
       "vpackuswb   %%zmm2,%%zmm0,%%zmm0          \n"  // mutates
       "vpermd      %%zmm0,%%zmm17,%%zmm0         \n"  // unmutate.
-      "vmovups     %%zmm0,(%1)                   \n"
+      "vmovdqu8    %%zmm0,(%[dst_u])             \n"
 
-      "vmovups     (%0),%%zmm0                   \n"
-      "vmovups     0x40(%0),%%zmm1               \n"
-      "vmovups     0x80(%0),%%zmm2               \n"
-      "vmovups     0xc0(%0),%%zmm18              \n"
-      "vpmaddubsw  %%zmm4,%%zmm0,%%zmm0          \n"
-      "vpmaddubsw  %%zmm4,%%zmm1,%%zmm1          \n"
-      "vpmaddubsw  %%zmm4,%%zmm2,%%zmm2          \n"
-      "vpmaddubsw  %%zmm4,%%zmm18,%%zmm18        \n"
+      "vpmaddubsw  %%zmm4,%%zmm18,%%zmm0         \n"
+      "vpmaddubsw  %%zmm4,%%zmm19,%%zmm1         \n"
+      "vpmaddubsw  %%zmm4,%%zmm20,%%zmm2         \n"
+      "vpmaddubsw  %%zmm4,%%zmm21,%%zmm6         \n"
       "vpmaddwd    %%zmm16,%%zmm0,%%zmm0         \n"
       "vpmaddwd    %%zmm16,%%zmm1,%%zmm1         \n"
       "vpmaddwd    %%zmm16,%%zmm2,%%zmm2         \n"
-      "vpmaddwd    %%zmm16,%%zmm18,%%zmm18       \n"
+      "vpmaddwd    %%zmm16,%%zmm6,%%zmm6         \n"
       "vpackssdw   %%zmm1,%%zmm0,%%zmm0          \n"  // mutates
-      "vpackssdw   %%zmm18,%%zmm2,%%zmm2         \n"
-      "vpsubw      %%zmm5,%%zmm0,%%zmm0          \n"
-      "vpsubw      %%zmm5,%%zmm2,%%zmm2          \n"
+      "vpackssdw   %%zmm6,%%zmm2,%%zmm2          \n"
+      "vpaddw      %%zmm5,%%zmm0,%%zmm0          \n"
+      "vpaddw      %%zmm5,%%zmm2,%%zmm2          \n"
       "vpsrlw      $0x8,%%zmm0,%%zmm0            \n"
       "vpsrlw      $0x8,%%zmm2,%%zmm2            \n"
       "vpackuswb   %%zmm2,%%zmm0,%%zmm0          \n"  // mutates
       "vpermd      %%zmm0,%%zmm17,%%zmm0         \n"  // unmutate.
-      "vmovups     %%zmm0,(%1,%2,1)              \n"
-      "lea         0x100(%0),%0                  \n"
-      "lea         0x40(%1),%1                   \n"
-      "subl        $0x40,%3                      \n"
-      "jg          1b                            \n"
+      "vmovdqu8    %%zmm0,(%[dst_u],%[dst_v],1)  \n"
+      "lea         0x40(%[dst_u]),%[dst_u]       \n"
+      "sub         $0x40,%[width]                \n"
+      "jge         1b                            \n"
+
+      "2:          \n"
+      "add         $0x40,%[width]                \n"
+      "jle         99f                           \n"
+      "mov         $-1,%[temp]                   \n"
+      "bzhi        %q[width],%[temp],%[temp]     \n"
+      "kmovq       %[temp],%%k1                  \n"
+      "kshiftrq    $16,%%k1,%%k2                 \n"
+      "kshiftrq    $32,%%k1,%%k3                 \n"
+      "kshiftrq    $48,%%k1,%%k4                 \n"
+      "vmovdqu32   (%[src_argb]),%%zmm18%{%%k1%}%{z%} \n"
+      "vmovdqu32   0x40(%[src_argb]),%%zmm19%{%%k2%}%{z%} \n"
+      "vmovdqu32   0x80(%[src_argb]),%%zmm20%{%%k3%}%{z%} \n"
+      "vmovdqu32   0xc0(%[src_argb]),%%zmm21%{%%k4%}%{z%} \n"
+      "vpmaddubsw  %%zmm3,%%zmm18,%%zmm0         \n"
+      "vpmaddubsw  %%zmm3,%%zmm19,%%zmm1         \n"
+      "vpmaddubsw  %%zmm3,%%zmm20,%%zmm2         \n"
+      "vpmaddubsw  %%zmm3,%%zmm21,%%zmm6         \n"
+      "vpmaddwd    %%zmm16,%%zmm0,%%zmm0         \n"
+      "vpmaddwd    %%zmm16,%%zmm1,%%zmm1         \n"
+      "vpmaddwd    %%zmm16,%%zmm2,%%zmm2         \n"
+      "vpmaddwd    %%zmm16,%%zmm6,%%zmm6         \n"
+      "vpackssdw   %%zmm1,%%zmm0,%%zmm0          \n"
+      "vpackssdw   %%zmm6,%%zmm2,%%zmm2          \n"
+      "vpaddw      %%zmm5,%%zmm0,%%zmm0          \n"
+      "vpaddw      %%zmm5,%%zmm2,%%zmm2          \n"
+      "vpsrlw      $0x8,%%zmm0,%%zmm0            \n"
+      "vpsrlw      $0x8,%%zmm2,%%zmm2            \n"
+      "vpackuswb   %%zmm2,%%zmm0,%%zmm0          \n"
+      "vpermd      %%zmm0,%%zmm17,%%zmm0         \n"
+      "vmovdqu8    %%zmm0,(%[dst_u])%{%%k1%}     \n"
+
+      "vpmaddubsw  %%zmm4,%%zmm18,%%zmm0         \n"
+      "vpmaddubsw  %%zmm4,%%zmm19,%%zmm1         \n"
+      "vpmaddubsw  %%zmm4,%%zmm20,%%zmm2         \n"
+      "vpmaddubsw  %%zmm4,%%zmm21,%%zmm6         \n"
+      "vpmaddwd    %%zmm16,%%zmm0,%%zmm0         \n"
+      "vpmaddwd    %%zmm16,%%zmm1,%%zmm1         \n"
+      "vpmaddwd    %%zmm16,%%zmm2,%%zmm2         \n"
+      "vpmaddwd    %%zmm16,%%zmm6,%%zmm6         \n"
+      "vpackssdw   %%zmm1,%%zmm0,%%zmm0          \n"
+      "vpackssdw   %%zmm6,%%zmm2,%%zmm2          \n"
+      "vpaddw      %%zmm5,%%zmm0,%%zmm0          \n"
+      "vpaddw      %%zmm5,%%zmm2,%%zmm2          \n"
+      "vpsrlw      $0x8,%%zmm0,%%zmm0            \n"
+      "vpsrlw      $0x8,%%zmm2,%%zmm2            \n"
+      "vpackuswb   %%zmm2,%%zmm0,%%zmm0          \n"
+      "vpermd      %%zmm0,%%zmm17,%%zmm0         \n"
+      "vmovdqu8    %%zmm0,(%[dst_u],%[dst_v],1)%{%%k1%} \n"
+
+      "99:         \n"
       "vzeroupper  \n"
-      : "+r"(src_argb),  // %0
-        "+r"(dst_u),     // %1
-        "+r"(dst_v),     // %2
-#if defined(__i386__)
-        "+m"(width)  // %3
-#else
-        "+rm"(width)  // %3
-#endif
-      : "r"(c),                      // %4
-        "m"(kPermdARGBToY_AVX512BW)  // %5
-      : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5", "xmm16",
-        "xmm17", "xmm18");
+      : [src_argb] "+r"(src_argb), [dst_u] "+r"(dst_u), [dst_v] "+r"(dst_v),
+        [width] "+r"(width), [temp] "=&r"(temp)
+      : [c] "r"(c), [perm] "m"(kPermdARGBToY_AVX512BW)
+      : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5", "xmm6",
+        "xmm16", "xmm17", "xmm18", "xmm19", "xmm20", "xmm21", "k1", "k2", "k3",
+        "k4");
 }
 #endif  // HAS_ARGBTOUV444MATRIXROW_AVX512BW
+
+#ifdef HAS_ARGBTOUV444MATRIXROW_AVX512VNNI
+LIBYUV_TARGET_AVX512VNNI
+void ARGBToUV444MatrixRow_AVX512VNNI(const uint8_t* src_argb,
+                                     uint8_t* dst_u,
+                                     uint8_t* dst_v,
+                                     int width,
+                                     const struct ArgbConstants* c) {
+  uintptr_t temp;
+  asm volatile(
+      "vbroadcasti32x4 0x20(%[c]),%%zmm3         \n"  // kRGBToU (signed)
+      "vbroadcasti32x4 0x40(%[c]),%%zmm4         \n"  // kRGBToV (signed)
+      "vbroadcasti32x4 0x80(%[c]),%%zmm5         \n"  // kAddUV
+      "vmovdqu32   %[perm],%%zmm17               \n"
+      "sub         %[dst_u],%[dst_v]             \n"
+      "sub         $0x40,%[width]                \n"
+      "jl          2f                            \n"
+
+      LABELALIGN
+      "1:          \n"
+      "vmovdqu8    (%[src_argb]),%%zmm18         \n"
+      "vmovdqu8    0x40(%[src_argb]),%%zmm19     \n"
+      "vmovdqu8    0x80(%[src_argb]),%%zmm20     \n"
+      "vmovdqu8    0xc0(%[src_argb]),%%zmm21     \n"
+      "lea         0x100(%[src_argb]),%[src_argb]\n"
+      "vpxorq      %%zmm0,%%zmm0,%%zmm0          \n"
+      "vpxorq      %%zmm1,%%zmm1,%%zmm1          \n"
+      "vpxorq      %%zmm2,%%zmm2,%%zmm2          \n"
+      "vpxorq      %%zmm16,%%zmm16,%%zmm16       \n"
+      "vpdpbusd    %%zmm3,%%zmm18,%%zmm0         \n"
+      "vpdpbusd    %%zmm3,%%zmm19,%%zmm1         \n"
+      "vpdpbusd    %%zmm3,%%zmm20,%%zmm2         \n"
+      "vpdpbusd    %%zmm3,%%zmm21,%%zmm16        \n"
+      "vpackssdw   %%zmm1,%%zmm0,%%zmm0          \n"  // mutates
+      "vpackssdw   %%zmm16,%%zmm2,%%zmm2         \n"
+      "vpsubw      %%zmm0,%%zmm5,%%zmm0          \n"
+      "vpsubw      %%zmm2,%%zmm5,%%zmm2          \n"
+      "vpsrlw      $0x8,%%zmm0,%%zmm0            \n"
+      "vpsrlw      $0x8,%%zmm2,%%zmm2            \n"
+      "vpackuswb   %%zmm2,%%zmm0,%%zmm0          \n"  // mutates
+      "vpermd      %%zmm0,%%zmm17,%%zmm0         \n"  // unmutate.
+      "vmovdqu8    %%zmm0,(%[dst_u])             \n"
+
+      "vpxorq      %%zmm0,%%zmm0,%%zmm0          \n"
+      "vpxorq      %%zmm1,%%zmm1,%%zmm1          \n"
+      "vpxorq      %%zmm2,%%zmm2,%%zmm2          \n"
+      "vpxorq      %%zmm16,%%zmm16,%%zmm16       \n"
+      "vpdpbusd    %%zmm4,%%zmm18,%%zmm0         \n"
+      "vpdpbusd    %%zmm4,%%zmm19,%%zmm1         \n"
+      "vpdpbusd    %%zmm4,%%zmm20,%%zmm2         \n"
+      "vpdpbusd    %%zmm4,%%zmm21,%%zmm16        \n"
+      "vpackssdw   %%zmm1,%%zmm0,%%zmm0          \n"  // mutates
+      "vpackssdw   %%zmm16,%%zmm2,%%zmm2         \n"
+      "vpsubw      %%zmm0,%%zmm5,%%zmm0          \n"
+      "vpsubw      %%zmm2,%%zmm5,%%zmm2          \n"
+      "vpsrlw      $0x8,%%zmm0,%%zmm0            \n"
+      "vpsrlw      $0x8,%%zmm2,%%zmm2            \n"
+      "vpackuswb   %%zmm2,%%zmm0,%%zmm0          \n"  // mutates
+      "vpermd      %%zmm0,%%zmm17,%%zmm0         \n"  // unmutate.
+      "vmovdqu8    %%zmm0,(%[dst_u],%[dst_v],1)  \n"
+      "lea         0x40(%[dst_u]),%[dst_u]       \n"
+      "sub         $0x40,%[width]                \n"
+      "jge         1b                            \n"
+
+      "2:          \n"
+      "add         $0x40,%[width]                \n"
+      "jle         99f                           \n"
+      "mov         $-1,%[temp]                   \n"
+      "bzhi        %q[width],%[temp],%[temp]     \n"
+      "kmovq       %[temp],%%k1                  \n"
+      "kshiftrq    $16,%%k1,%%k2                 \n"
+      "kshiftrq    $32,%%k1,%%k3                 \n"
+      "kshiftrq    $48,%%k1,%%k4                 \n"
+      "vmovdqu32   (%[src_argb]),%%zmm18%{%%k1%}%{z%} \n"
+      "vmovdqu32   0x40(%[src_argb]),%%zmm19%{%%k2%}%{z%} \n"
+      "vmovdqu32   0x80(%[src_argb]),%%zmm20%{%%k3%}%{z%} \n"
+      "vmovdqu32   0xc0(%[src_argb]),%%zmm21%{%%k4%}%{z%} \n"
+      "vpxorq      %%zmm0,%%zmm0,%%zmm0          \n"
+      "vpxorq      %%zmm1,%%zmm1,%%zmm1          \n"
+      "vpxorq      %%zmm2,%%zmm2,%%zmm2          \n"
+      "vpxorq      %%zmm16,%%zmm16,%%zmm16       \n"
+      "vpdpbusd    %%zmm3,%%zmm18,%%zmm0         \n"
+      "vpdpbusd    %%zmm3,%%zmm19,%%zmm1         \n"
+      "vpdpbusd    %%zmm3,%%zmm20,%%zmm2         \n"
+      "vpdpbusd    %%zmm3,%%zmm21,%%zmm16        \n"
+      "vpackssdw   %%zmm1,%%zmm0,%%zmm0          \n"
+      "vpackssdw   %%zmm16,%%zmm2,%%zmm2         \n"
+      "vpsubw      %%zmm0,%%zmm5,%%zmm0          \n"
+      "vpsubw      %%zmm2,%%zmm5,%%zmm2          \n"
+      "vpsrlw      $0x8,%%zmm0,%%zmm0            \n"
+      "vpsrlw      $0x8,%%zmm2,%%zmm2            \n"
+      "vpackuswb   %%zmm2,%%zmm0,%%zmm0          \n"
+      "vpermd      %%zmm0,%%zmm17,%%zmm0         \n"
+      "vmovdqu8    %%zmm0,(%[dst_u])%{%%k1%}     \n"
+
+      "vpxorq      %%zmm0,%%zmm0,%%zmm0          \n"
+      "vpxorq      %%zmm1,%%zmm1,%%zmm1          \n"
+      "vpxorq      %%zmm2,%%zmm2,%%zmm2          \n"
+      "vpxorq      %%zmm16,%%zmm16,%%zmm16       \n"
+      "vpdpbusd    %%zmm4,%%zmm18,%%zmm0         \n"
+      "vpdpbusd    %%zmm4,%%zmm19,%%zmm1         \n"
+      "vpdpbusd    %%zmm4,%%zmm20,%%zmm2         \n"
+      "vpdpbusd    %%zmm4,%%zmm21,%%zmm16        \n"
+      "vpackssdw   %%zmm1,%%zmm0,%%zmm0          \n"
+      "vpackssdw   %%zmm16,%%zmm2,%%zmm2         \n"
+      "vpsubw      %%zmm0,%%zmm5,%%zmm0          \n"
+      "vpsubw      %%zmm2,%%zmm5,%%zmm2          \n"
+      "vpsrlw      $0x8,%%zmm0,%%zmm0            \n"
+      "vpsrlw      $0x8,%%zmm2,%%zmm2            \n"
+      "vpackuswb   %%zmm2,%%zmm0,%%zmm0          \n"
+      "vpermd      %%zmm0,%%zmm17,%%zmm0         \n"
+      "vmovdqu8    %%zmm0,(%[dst_u],%[dst_v],1)%{%%k1%} \n"
+
+      "99:         \n"
+      "vzeroupper  \n"
+      : [src_argb] "+r"(src_argb), [dst_u] "+r"(dst_u), [dst_v] "+r"(dst_v),
+        [width] "+r"(width), [temp] "=&r"(temp)
+      : [c] "r"(c), [perm] "m"(kPermdARGBToY_AVX512BW)
+      : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5", "xmm16",
+        "xmm17", "xmm18", "xmm19", "xmm20", "xmm21", "k1", "k2", "k3", "k4");
+}
+#endif  // HAS_ARGBTOUV444MATRIXROW_AVX512VNNI
+
+#ifdef HAS_ARGBTOUV444MATRIXROW_AVX512VNNIVBMI
+// Requires AVX512VNNI and AVX512VBMI.
+// U = (kAddUV - dot(kRGBToU, argb)) >> 8.  The accumulators start at
+// ~kAddUV so they hold ~(kAddUV - dot) and U is the inverse of byte 1 of each
+// int32.  The inverse is folded into the vpternlogd that merges the halves.
+LIBYUV_TARGET_AVX512VNNIVBMI
+void ARGBToUV444MatrixRow_AVX512VNNIVBMI(const uint8_t* src_argb,
+                                         uint8_t* dst_u,
+                                         uint8_t* dst_v,
+                                         int width,
+                                         const struct ArgbConstants* c) {
+  uintptr_t temp;
+  asm volatile(
+      "vbroadcasti32x4 0x20(%[c]),%%zmm3         \n"  // kRGBToU (signed)
+      "vbroadcasti32x4 0x40(%[c]),%%zmm4         \n"  // kRGBToV (signed)
+      "vpmovzxwd   0x80(%[c]),%%zmm5             \n"  // kAddUV (32-bit)
+      "vpternlogd  $0x55,%%zmm5,%%zmm5,%%zmm5    \n"  // ~kAddUV
+      "vbroadcasti64x4 %[perm],%%zmm16           \n"  // byte 1 of int32
+      "vpternlogd  $0xff,%%zmm6,%%zmm6,%%zmm6    \n"
+      "vpxord      %%zmm7,%%zmm7,%%zmm7          \n"
+      "vinserti64x4 $1,%%ymm6,%%zmm7,%%zmm6      \n"  // high 256 bits select
+      "sub         %[dst_u],%[dst_v]             \n"
+      "sub         $0x40,%[width]                \n"
+      "jl          2f                            \n"
+
+      LABELALIGN
+      "1:          \n"
+      "vmovdqu8    (%[src_argb]),%%zmm0          \n"
+      "vmovdqu8    0x40(%[src_argb]),%%zmm1      \n"
+      "vmovdqu8    0x80(%[src_argb]),%%zmm2      \n"
+      "vmovdqu8    0xc0(%[src_argb]),%%zmm7      \n"
+      "lea         0x100(%[src_argb]),%[src_argb]\n"
+      "vmovdqa64   %%zmm5,%%zmm17                \n"
+      "vmovdqa64   %%zmm5,%%zmm18                \n"
+      "vmovdqa64   %%zmm5,%%zmm19                \n"
+      "vmovdqa64   %%zmm5,%%zmm20                \n"
+      "vmovdqa64   %%zmm5,%%zmm21                \n"
+      "vmovdqa64   %%zmm5,%%zmm22                \n"
+      "vmovdqa64   %%zmm5,%%zmm23                \n"
+      "vmovdqa64   %%zmm5,%%zmm24                \n"
+      "vpdpbusd    %%zmm3,%%zmm0,%%zmm17         \n"  // U
+      "vpdpbusd    %%zmm4,%%zmm0,%%zmm21         \n"  // V
+      "vpdpbusd    %%zmm3,%%zmm1,%%zmm18         \n"
+      "vpdpbusd    %%zmm4,%%zmm1,%%zmm22         \n"
+      "vpdpbusd    %%zmm3,%%zmm2,%%zmm19         \n"
+      "vpdpbusd    %%zmm4,%%zmm2,%%zmm23         \n"
+      "vpdpbusd    %%zmm3,%%zmm7,%%zmm20         \n"
+      "vpdpbusd    %%zmm4,%%zmm7,%%zmm24         \n"
+      "vpermt2b    %%zmm18,%%zmm16,%%zmm17       \n"  // U 0..31
+      "vpermt2b    %%zmm20,%%zmm16,%%zmm19       \n"  // U 32..63
+      "vpermt2b    %%zmm22,%%zmm16,%%zmm21       \n"  // V 0..31
+      "vpermt2b    %%zmm24,%%zmm16,%%zmm23       \n"  // V 32..63
+      "vpternlogd  $0x27,%%zmm6,%%zmm19,%%zmm17  \n"  // ~(low 17, high 19)
+      "vpternlogd  $0x27,%%zmm6,%%zmm23,%%zmm21  \n"  // ~(low 21, high 23)
+      "vmovdqu8    %%zmm17,(%[dst_u])            \n"
+      "vmovdqu8    %%zmm21,(%[dst_u],%[dst_v],1) \n"
+      "lea         0x40(%[dst_u]),%[dst_u]       \n"
+      "sub         $0x40,%[width]                \n"
+      "jge         1b                            \n"
+
+      "2:          \n"
+      "add         $0x40,%[width]                \n"
+      "jle         99f                           \n"
+      "mov         $-1,%[temp]                   \n"
+      "bzhi        %q[width],%[temp],%[temp]     \n"
+      "kmovq       %[temp],%%k1                  \n"
+      "kshiftrq    $16,%%k1,%%k2                 \n"
+      "kshiftrq    $32,%%k1,%%k3                 \n"
+      "kshiftrq    $48,%%k1,%%k4                 \n"
+      "vmovdqu32   (%[src_argb]),%%zmm0%{%%k1%}%{z%} \n"
+      "vmovdqu32   0x40(%[src_argb]),%%zmm1%{%%k2%}%{z%} \n"
+      "vmovdqu32   0x80(%[src_argb]),%%zmm2%{%%k3%}%{z%} \n"
+      "vmovdqu32   0xc0(%[src_argb]),%%zmm7%{%%k4%}%{z%} \n"
+      "vmovdqa64   %%zmm5,%%zmm17                \n"
+      "vmovdqa64   %%zmm5,%%zmm18                \n"
+      "vmovdqa64   %%zmm5,%%zmm19                \n"
+      "vmovdqa64   %%zmm5,%%zmm20                \n"
+      "vmovdqa64   %%zmm5,%%zmm21                \n"
+      "vmovdqa64   %%zmm5,%%zmm22                \n"
+      "vmovdqa64   %%zmm5,%%zmm23                \n"
+      "vmovdqa64   %%zmm5,%%zmm24                \n"
+      "vpdpbusd    %%zmm3,%%zmm0,%%zmm17         \n"
+      "vpdpbusd    %%zmm4,%%zmm0,%%zmm21         \n"
+      "vpdpbusd    %%zmm3,%%zmm1,%%zmm18         \n"
+      "vpdpbusd    %%zmm4,%%zmm1,%%zmm22         \n"
+      "vpdpbusd    %%zmm3,%%zmm2,%%zmm19         \n"
+      "vpdpbusd    %%zmm4,%%zmm2,%%zmm23         \n"
+      "vpdpbusd    %%zmm3,%%zmm7,%%zmm20         \n"
+      "vpdpbusd    %%zmm4,%%zmm7,%%zmm24         \n"
+      "vpermt2b    %%zmm18,%%zmm16,%%zmm17       \n"
+      "vpermt2b    %%zmm20,%%zmm16,%%zmm19       \n"
+      "vpermt2b    %%zmm22,%%zmm16,%%zmm21       \n"
+      "vpermt2b    %%zmm24,%%zmm16,%%zmm23       \n"
+      "vpternlogd  $0x27,%%zmm6,%%zmm19,%%zmm17  \n"
+      "vpternlogd  $0x27,%%zmm6,%%zmm23,%%zmm21  \n"
+      "vmovdqu8    %%zmm17,(%[dst_u])%{%%k1%}    \n"
+      "vmovdqu8    %%zmm21,(%[dst_u],%[dst_v],1)%{%%k1%} \n"
+
+      "99:         \n"
+      "vzeroupper  \n"
+      : [src_argb] "+r"(src_argb), [dst_u] "+r"(dst_u), [dst_v] "+r"(dst_v),
+        [width] "+r"(width), [temp] "=&r"(temp)
+      : [c] "r"(c), [perm] "m"(kPermbDWordByte1_AVX512VNNIVBMI)
+      : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5", "xmm6",
+        "xmm7", "xmm16", "xmm17", "xmm18", "xmm19", "xmm20", "xmm21", "xmm22",
+        "xmm23", "xmm24", "k1", "k2", "k3", "k4");
+}
+#endif  // HAS_ARGBTOUV444MATRIXROW_AVX512VNNIVBMI
+
+#ifdef HAS_RGBTOUV444MATRIXROW_AVX512VNNIVBMI
+LIBYUV_TARGET_AVX512VNNIVBMI
+void RGBToUV444MatrixRow_AVX512VNNIVBMI(const uint8_t* src_rgb,
+                                        uint8_t* dst_u,
+                                        uint8_t* dst_v,
+                                        int width,
+                                        const struct ArgbConstants* c) {
+  uintptr_t temp;
+  uintptr_t mask;
+  asm volatile(
+      "vmovdqu8    %[p0],%%zmm25                 \n"
+      "vmovdqu8    %[p1],%%zmm26                 \n"
+      "vmovdqu8    %[p2],%%zmm27                 \n"
+      "vmovdqu8    %[p3],%%zmm28                 \n"
+      "movabs      $0x7777777777777777,%[temp]   \n"
+      "kmovq       %[temp],%%k7                  \n"
+      "vbroadcasti32x4 0x20(%[c]),%%zmm3         \n"  // kRGBToU (signed)
+      "vbroadcasti32x4 0x40(%[c]),%%zmm4         \n"  // kRGBToV (signed)
+      "vpmovzxwd   0x80(%[c]),%%zmm5             \n"  // kAddUV (32-bit)
+      "vpternlogd  $0x55,%%zmm5,%%zmm5,%%zmm5    \n"  // ~kAddUV
+      "vbroadcasti64x4 %[perm],%%zmm16           \n"  // byte 1 of int32
+      "vpternlogd  $0xff,%%zmm6,%%zmm6,%%zmm6    \n"
+      "vpxord      %%zmm7,%%zmm7,%%zmm7          \n"
+      "vinserti64x4 $1,%%ymm6,%%zmm7,%%zmm6      \n"  // high 256 bits select
+      "sub         %[dst_u],%[dst_v]             \n"
+      "sub         $0x40,%[width]                \n"
+      "jl          2f                            \n"
+
+      LABELALIGN
+      "1:          \n"
+      "vmovdqu8    (%[src_rgb]),%%zmm0           \n"
+      "vmovdqu8    0x40(%[src_rgb]),%%zmm1       \n"
+      "vmovdqu8    0x80(%[src_rgb]),%%zmm2       \n"
+      "lea         0xc0(%[src_rgb]),%[src_rgb]   \n"
+      "vpermb      %%zmm0,%%zmm25,%%zmm7%{%%k7%}%{z%} \n"  // px 0..15
+      "vpermt2b    %%zmm1,%%zmm26,%%zmm0%{%%k7%}%{z%} \n"  // px 16..31
+      "vpermt2b    %%zmm2,%%zmm27,%%zmm1%{%%k7%}%{z%} \n"  // px 32..47
+      "vpermb      %%zmm2,%%zmm28,%%zmm2%{%%k7%}%{z%} \n"  // px 48..63
+      "vmovdqa64   %%zmm5,%%zmm17                \n"
+      "vmovdqa64   %%zmm5,%%zmm18                \n"
+      "vmovdqa64   %%zmm5,%%zmm19                \n"
+      "vmovdqa64   %%zmm5,%%zmm20                \n"
+      "vmovdqa64   %%zmm5,%%zmm21                \n"
+      "vmovdqa64   %%zmm5,%%zmm22                \n"
+      "vmovdqa64   %%zmm5,%%zmm23                \n"
+      "vmovdqa64   %%zmm5,%%zmm24                \n"
+      "vpdpbusd    %%zmm3,%%zmm7,%%zmm17         \n"  // U 0..15
+      "vpdpbusd    %%zmm4,%%zmm7,%%zmm21         \n"  // V 0..15
+      "vpdpbusd    %%zmm3,%%zmm0,%%zmm18         \n"  // U 16..31
+      "vpdpbusd    %%zmm4,%%zmm0,%%zmm22         \n"  // V 16..31
+      "vpdpbusd    %%zmm3,%%zmm1,%%zmm19         \n"  // U 32..47
+      "vpdpbusd    %%zmm4,%%zmm1,%%zmm23         \n"  // V 32..47
+      "vpdpbusd    %%zmm3,%%zmm2,%%zmm20         \n"  // U 48..63
+      "vpdpbusd    %%zmm4,%%zmm2,%%zmm24         \n"  // V 48..63
+      "vpermt2b    %%zmm18,%%zmm16,%%zmm17       \n"  // U 0..31
+      "vpermt2b    %%zmm20,%%zmm16,%%zmm19       \n"  // U 32..63
+      "vpermt2b    %%zmm22,%%zmm16,%%zmm21       \n"  // V 0..31
+      "vpermt2b    %%zmm24,%%zmm16,%%zmm23       \n"  // V 32..63
+      "vpternlogd  $0x27,%%zmm6,%%zmm19,%%zmm17  \n"  // ~(low 17, high 19)
+      "vpternlogd  $0x27,%%zmm6,%%zmm23,%%zmm21  \n"  // ~(low 21, high 23)
+      "vmovdqu8    %%zmm17,(%[dst_u])            \n"
+      "vmovdqu8    %%zmm21,(%[dst_u],%[dst_v],1) \n"
+      "lea         0x40(%[dst_u]),%[dst_u]       \n"
+      "sub         $0x40,%[width]                \n"
+      "jge         1b                            \n"
+
+      "2:          \n"
+      "add         $0x40,%[width]                \n"
+      "jle         99f                           \n"
+      "mov         $-1,%[temp]                   \n"
+      "bzhi        %q[width],%[temp],%[mask]     \n"
+      "kmovq       %[mask],%%k4                  \n"
+      "lea         (%q[width],%q[width],2),%k[width] \n"
+      "bzhi        %q[width],%[temp],%[mask]     \n"
+      "kmovq       %[mask],%%k1                  \n"
+      "xor         %k[mask],%k[mask]             \n"
+      "sub         $0x40,%k[width]               \n"
+      "cmovg       %[temp],%[mask]               \n"
+      "bzhi        %q[width],%[mask],%[mask]     \n"
+      "kmovq       %[mask],%%k2                  \n"
+      "xor         %k[mask],%k[mask]             \n"
+      "sub         $0x40,%k[width]               \n"
+      "cmovg       %[temp],%[mask]               \n"
+      "bzhi        %q[width],%[mask],%[mask]     \n"
+      "kmovq       %[mask],%%k3                  \n"
+
+      "vmovdqu8    (%[src_rgb]),%%zmm0%{%%k1%}%{z%} \n"
+      "vmovdqu8    0x40(%[src_rgb]),%%zmm1%{%%k2%}%{z%} \n"
+      "vmovdqu8    0x80(%[src_rgb]),%%zmm2%{%%k3%}%{z%} \n"
+      "vpermb      %%zmm0,%%zmm25,%%zmm7%{%%k7%}%{z%} \n"
+      "vpermt2b    %%zmm1,%%zmm26,%%zmm0%{%%k7%}%{z%} \n"
+      "vpermt2b    %%zmm2,%%zmm27,%%zmm1%{%%k7%}%{z%} \n"
+      "vpermb      %%zmm2,%%zmm28,%%zmm2%{%%k7%}%{z%} \n"
+      "vmovdqa64   %%zmm5,%%zmm17                \n"
+      "vmovdqa64   %%zmm5,%%zmm18                \n"
+      "vmovdqa64   %%zmm5,%%zmm19                \n"
+      "vmovdqa64   %%zmm5,%%zmm20                \n"
+      "vmovdqa64   %%zmm5,%%zmm21                \n"
+      "vmovdqa64   %%zmm5,%%zmm22                \n"
+      "vmovdqa64   %%zmm5,%%zmm23                \n"
+      "vmovdqa64   %%zmm5,%%zmm24                \n"
+      "vpdpbusd    %%zmm3,%%zmm7,%%zmm17         \n"
+      "vpdpbusd    %%zmm4,%%zmm7,%%zmm21         \n"
+      "vpdpbusd    %%zmm3,%%zmm0,%%zmm18         \n"
+      "vpdpbusd    %%zmm4,%%zmm0,%%zmm22         \n"
+      "vpdpbusd    %%zmm3,%%zmm1,%%zmm19         \n"
+      "vpdpbusd    %%zmm4,%%zmm1,%%zmm23         \n"
+      "vpdpbusd    %%zmm3,%%zmm2,%%zmm20         \n"
+      "vpdpbusd    %%zmm4,%%zmm2,%%zmm24         \n"
+      "vpermt2b    %%zmm18,%%zmm16,%%zmm17       \n"
+      "vpermt2b    %%zmm20,%%zmm16,%%zmm19       \n"
+      "vpermt2b    %%zmm22,%%zmm16,%%zmm21       \n"
+      "vpermt2b    %%zmm24,%%zmm16,%%zmm23       \n"
+      "vpternlogd  $0x27,%%zmm6,%%zmm19,%%zmm17  \n"
+      "vpternlogd  $0x27,%%zmm6,%%zmm23,%%zmm21  \n"
+      "vmovdqu8    %%zmm17,(%[dst_u])%{%%k4%}    \n"
+      "vmovdqu8    %%zmm21,(%[dst_u],%[dst_v],1)%{%%k4%} \n"
+
+      "99:         \n"
+      "vzeroupper  \n"
+      : [src_rgb] "+r"(src_rgb), [dst_u] "+r"(dst_u), [dst_v] "+r"(dst_v),
+        [width] "+r"(width), [temp] "=&r"(temp), [mask] "=&r"(mask)
+      : [c] "r"(c), [perm] "m"(kPermbDWordByte1_AVX512VNNIVBMI),
+        [p0] "m"(kPermRGB24ToARGB_0), [p1] "m"(kPermRGB24ToARGB_1),
+        [p2] "m"(kPermRGB24ToARGB_2), [p3] "m"(kPermRGB24ToARGB_3)
+      : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5", "xmm6",
+        "xmm7", "xmm16", "xmm17", "xmm18", "xmm19", "xmm20", "xmm21", "xmm22",
+        "xmm23", "xmm24", "xmm25", "xmm26", "xmm27", "xmm28", "k1", "k2", "k3",
+        "k4", "k7");
+}
+#endif  // HAS_RGBTOUV444MATRIXROW_AVX512VNNIVBMI
 
 #ifdef HAS_ARGBTOUVMATRIXROW_SSSE3
 
@@ -2298,18 +3577,34 @@ static const lvec8 kShuffleAARRGGBB = {
 
 // 8x2 -> 4x1 ARGB pixels converted to 4 U and 4 V
 // ARGBToUV does rounding average of 4 ARGB pixels
-void ARGBToUVMatrixRow_SSSE3(const uint8_t* src_argb,
-                             int src_stride_argb,
-                             uint8_t* dst_u,
-                             uint8_t* dst_v,
-                             int width,
-                             const struct ArgbConstants* c) {
+void OMITFP ARGBToUVMatrixRow_SSSE3(const uint8_t* src_argb,
+                                    int src_stride_argb,
+                                    uint8_t* dst_u,
+                                    uint8_t* dst_v,
+                                    int width,
+                                    const struct ArgbConstants* c) {
+#if defined(__i386__)
+  uvec8 rgb_to_u;
+  uvec8 rgb_to_v;
+  uvec16 add_uv;
+  memcpy(&rgb_to_u, c->kRGBToU, sizeof(rgb_to_u));
+  memcpy(&rgb_to_v, c->kRGBToV, sizeof(rgb_to_v));
+  memcpy(&add_uv, c->kAddUV, sizeof(add_uv));
+#endif
   asm volatile(
-      "movdqa      0x20(%5),%%xmm4               \n"  // RGBToU
-      "movdqa      0x40(%5),%%xmm5               \n"  // RGBToV
+#if defined(__i386__)
+      "movdqa      %5,%%xmm4                     \n"  // RGBToU
+      "movdqa      %6,%%xmm5                     \n"  // RGBToV
+      "pcmpeqb     %%xmm6,%%xmm6                 \n"  // 0x0101
+      "pabsb       %%xmm6,%%xmm6                 \n"
+      "movdqa      %8,%%xmm7                     \n"  // kShuffleAARRGGBB
+#else
+      "movdqu      0x20(%5),%%xmm4               \n"  // RGBToU
+      "movdqu      0x40(%5),%%xmm5               \n"  // RGBToV
       "pcmpeqb     %%xmm6,%%xmm6                 \n"  // 0x0101
       "pabsb       %%xmm6,%%xmm6                 \n"
       "movdqa      %6,%%xmm7                     \n"  // kShuffleAARRGGBB
+#endif
       "sub         %1,%2                         \n"
 
       "1:          \n"
@@ -2334,8 +3629,11 @@ void ARGBToUVMatrixRow_SSSE3(const uint8_t* src_argb,
       "pavgw       %%xmm2,%%xmm1                 \n"
       "packuswb    %%xmm1,%%xmm0                 \n"  // mutates
 
-      "movdqa      %%xmm6,%%xmm2                 \n"
-      "psllw       $15,%%xmm2                    \n"  // 0x8000
+#if defined(__i386__)
+      "movdqa      %7,%%xmm2                     \n"  // kAddUV
+#else
+      "movdqu      0x80(%5),%%xmm2               \n"  // kAddUV
+#endif
       "movdqa      %%xmm0,%%xmm1                 \n"
       "pmaddubsw   %%xmm5,%%xmm1                 \n"  // 4 V
       "pmaddubsw   %%xmm4,%%xmm0                 \n"  // 4 U
@@ -2347,10 +3645,10 @@ void ARGBToUVMatrixRow_SSSE3(const uint8_t* src_argb,
       "pshufd      $0x55,%%xmm2,%%xmm2           \n"  // Copy V to low 4 bytes
       "movd        %%xmm2,0x00(%1,%2,1)          \n"  // Write 4 V's
 
-      "lea         0x20(%0),%0                  \n"
-      "lea         0x4(%1),%1                   \n"
-      "subl        $0x8,%3                      \n"
-      "jg          1b                           \n"
+      "lea         0x20(%0),%0                   \n"
+      "lea         0x4(%1),%1                    \n"
+      "subl        $0x8,%3                       \n"
+      "jg          1b                            \n"
       : "+r"(src_argb),  // %0
         "+r"(dst_u),     // %1
         "+r"(dst_v),     // %2
@@ -2360,8 +3658,15 @@ void ARGBToUVMatrixRow_SSSE3(const uint8_t* src_argb,
         "+rm"(width)  // %3
 #endif
       : "r"((ptrdiff_t)(src_stride_argb)),  // %4
-        "r"(c),                             // %5
-        "m"(kShuffleAARRGGBB)               // %6
+#if defined(__i386__)
+        "m"(rgb_to_u),         // %5
+        "m"(rgb_to_v),         // %6
+        "m"(add_uv),           // %7
+        "m"(kShuffleAARRGGBB)  // %8
+#else
+        "r"(c),                // %5
+        "m"(kShuffleAARRGGBB)  // %6
+#endif
       : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5", "xmm6",
         "xmm7");
 }
@@ -2372,18 +3677,34 @@ void ARGBToUVMatrixRow_SSSE3(const uint8_t* src_argb,
 
 // 16x2 -> 8x1 ARGB pixels converted to 8 U and 8 V
 // ARGBToUV does rounding average of 4 ARGB pixels
-void ARGBToUVMatrixRow_AVX2(const uint8_t* src_argb,
-                            int src_stride_argb,
-                            uint8_t* dst_u,
-                            uint8_t* dst_v,
-                            int width,
-                            const struct ArgbConstants* c) {
+void OMITFP ARGBToUVMatrixRow_AVX2(const uint8_t* src_argb,
+                                   int src_stride_argb,
+                                   uint8_t* dst_u,
+                                   uint8_t* dst_v,
+                                   int width,
+                                   const struct ArgbConstants* c) {
+#if defined(__i386__)
+  uvec8 rgb_to_u;
+  uvec8 rgb_to_v;
+  uvec16 add_uv;
+  memcpy(&rgb_to_u, c->kRGBToU, sizeof(rgb_to_u));
+  memcpy(&rgb_to_v, c->kRGBToV, sizeof(rgb_to_v));
+  memcpy(&add_uv, c->kAddUV, sizeof(add_uv));
+#endif
   asm volatile(
-      "vbroadcasti128 0x20(%5),%%ymm4           \n"   // RGBToU
-      "vbroadcasti128 0x40(%5),%%ymm5           \n"   // RGBToV
+#if defined(__i386__)
+      "vbroadcasti128 %5,%%ymm4                  \n"  // RGBToU
+      "vbroadcasti128 %6,%%ymm5                  \n"  // RGBToV
+      "vpcmpeqb    %%ymm6,%%ymm6,%%ymm6          \n"  // 0x0101
+      "vpabsb      %%ymm6,%%ymm6                 \n"
+      "vmovdqa     %8,%%ymm7                     \n"  // kShuffleAARRGGBB
+#else
+      "vbroadcasti128 0x20(%5),%%ymm4            \n"  // RGBToU
+      "vbroadcasti128 0x40(%5),%%ymm5            \n"  // RGBToV
       "vpcmpeqb    %%ymm6,%%ymm6,%%ymm6          \n"  // 0x0101
       "vpabsb      %%ymm6,%%ymm6                 \n"
       "vmovdqa     %6,%%ymm7                     \n"  // kShuffleAARRGGBB
+#endif
       "sub         %1,%2                         \n"
 
       "1:          \n"
@@ -2409,7 +3730,11 @@ void ARGBToUVMatrixRow_AVX2(const uint8_t* src_argb,
       "vpackuswb   %%ymm1,%%ymm0,%%ymm0          \n"  // mutates
       "vpermq      $0xd8,%%ymm0,%%ymm0           \n"  // 8 ARGB Pixels
 
-      "vpsllw      $15,%%ymm6,%%ymm2             \n"  // 0x8000
+#if defined(__i386__)
+      "vbroadcasti128 %7,%%ymm2                  \n"  // kAddUV
+#else
+      "vmovdqu     0x80(%5),%%ymm2               \n"  // kAddUV
+#endif
       "vpmaddubsw  %%ymm5,%%ymm0,%%ymm1          \n"  // 8 V
       "vpmaddubsw  %%ymm4,%%ymm0,%%ymm0          \n"  // 8 U
       "vphaddw     %%ymm1,%%ymm0,%%ymm0          \n"  // uuuuvvvv uuuuvvvv
@@ -2435,12 +3760,98 @@ void ARGBToUVMatrixRow_AVX2(const uint8_t* src_argb,
         "+rm"(width)  // %3
 #endif
       : "r"((ptrdiff_t)(src_stride_argb)),  // %4
-        "r"(c),                             // %5
-        "m"(kShuffleAARRGGBB)               // %6
+#if defined(__i386__)
+        "m"(rgb_to_u),         // %5
+        "m"(rgb_to_v),         // %6
+        "m"(add_uv),           // %7
+        "m"(kShuffleAARRGGBB)  // %8
+#else
+        "r"(c),                // %5
+        "m"(kShuffleAARRGGBB)  // %6
+#endif
       : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5", "xmm6",
         "xmm7");
 }
 #endif  // HAS_ARGBTOUVMATRIXROW_AVX2
+
+#ifdef HAS_RGBTOUVMATRIXROW_AVX2
+static const lvec8 kShuffleRGB24AARRGGBB_0 = {
+    0, 3, 1, 4, 2, 5, -128, -128, 6, 9, 7, 10, 8, 11, -128, -128,
+    0, 3, 1, 4, 2, 5, -128, -128, 6, 9, 7, 10, 8, 11, -128, -128};
+static const lvec8 kShuffleRGB24AARRGGBB_1 = {
+    0, 3, 1, 4, 2, 5, -128, -128, 6,  9,  7,  10, 8,  11, -128, -128,
+    4, 7, 5, 8, 6, 9, -128, -128, 10, 13, 11, 14, 12, 15, -128, -128};
+
+// 16x2 -> 8x1 RGB24 pixels converted directly to 8 U and 8 V.
+void OMITFP RGBToUVMatrixRow_AVX2(const uint8_t* src_rgb,
+                                  int src_stride_rgb,
+                                  uint8_t* dst_u,
+                                  uint8_t* dst_v,
+                                  int width,
+                                  const struct ArgbConstants* c) {
+  asm volatile(
+      "vbroadcasti128 0x20(%[c]),%%ymm4          \n"  // RGBToU
+      "vbroadcasti128 0x40(%[c]),%%ymm5          \n"  // RGBToV
+      "vpcmpeqb    %%ymm6,%%ymm6,%%ymm6          \n"  // 0x0101
+      "vpabsb      %%ymm6,%%ymm6                 \n"
+      "vmovdqa     %[shuf0],%%ymm7               \n"  // shuf0
+      "sub         %[dst_u],%[dst_v]             \n"
+
+      LABELALIGN
+      "1:          \n"
+      "vmovdqu     (%[src]),%%xmm0               \n"    // Row 0 px 0..3
+      "vinserti128 $1,12(%[src]),%%ymm0,%%ymm0   \n"    // Row 0 px 4..7
+      "vmovdqu     24(%[src]),%%xmm1             \n"    // Row 0 px 8..11
+      "vinserti128 $1,32(%[src]),%%ymm1,%%ymm1   \n"    // Row 0 px 12..15
+      "vmovdqu     0x00(%[src],%[stride],1),%%xmm2 \n"  // Row 1 px 0..3
+      "vinserti128 $1,12(%[src],%[stride],1),%%ymm2,%%ymm2 \n"  // Row 1 4..7
+      "vmovdqu     24(%[src],%[stride],1),%%xmm3 \n"  // Row 1 px 8..11
+      "vinserti128 $1,32(%[src],%[stride],1),%%ymm3,%%ymm3 \n"  // Row 1 12..15
+      "vpshufb     %%ymm7,%%ymm0,%%ymm0          \n"  // 00rrggbb pairs
+      "vpshufb     %[shuf1],%%ymm1,%%ymm1        \n"
+      "vpshufb     %%ymm7,%%ymm2,%%ymm2          \n"
+      "vpshufb     %[shuf1],%%ymm3,%%ymm3        \n"
+      "vpmaddubsw  %%ymm6,%%ymm0,%%ymm0          \n"  // 16x2 -> 8x2
+      "vpmaddubsw  %%ymm6,%%ymm1,%%ymm1          \n"
+      "vpmaddubsw  %%ymm6,%%ymm2,%%ymm2          \n"
+      "vpmaddubsw  %%ymm6,%%ymm3,%%ymm3          \n"
+      "vpaddw      %%ymm0,%%ymm2,%%ymm0          \n"  // 8x2 -> 8x1
+      "vpaddw      %%ymm1,%%ymm3,%%ymm1          \n"
+      "vpxor       %%ymm2,%%ymm2,%%ymm2          \n"  // 0 for vpavgw
+      "vpsrlw      $1,%%ymm0,%%ymm0              \n"
+      "vpsrlw      $1,%%ymm1,%%ymm1              \n"
+      "vpavgw      %%ymm2,%%ymm0,%%ymm0          \n"
+      "vpavgw      %%ymm2,%%ymm1,%%ymm1          \n"
+      "vpackuswb   %%ymm1,%%ymm0,%%ymm0          \n"  // mutates
+      "vpermq      $0xd8,%%ymm0,%%ymm0           \n"  // 8 RGB0 Pixels
+
+      "vmovdqu     0x80(%[c]),%%ymm2             \n"  // kAddUV
+      "vpmaddubsw  %%ymm5,%%ymm0,%%ymm1          \n"  // 8 V
+      "vpmaddubsw  %%ymm4,%%ymm0,%%ymm0          \n"  // 8 U
+      "vphaddw     %%ymm1,%%ymm0,%%ymm0          \n"  // uuuuvvvv uuuuvvvv
+      "vpermq      $0xd8,%%ymm0,%%ymm0           \n"  // uuuuuuuu vvvvvvvv
+      "vpsubw      %%ymm0,%%ymm2,%%ymm0          \n"
+      "vpsrlw      $0x8,%%ymm0,%%ymm0            \n"
+      "vpackuswb   %%ymm0,%%ymm0,%%ymm0          \n"  // mutates 8U8u- 8V8v
+      "vmovq       %%xmm0,(%[dst_u])             \n"  // Write 8 U's
+      "vextractf128 $0x1,%%ymm0,%%xmm0           \n"  // Copy V to low 8 bytes
+      "vmovq       %%xmm0,0x00(%[dst_u],%[dst_v],1) \n"  // Write 8 V's
+
+      "lea         0x30(%[src]),%[src]           \n"
+      "lea         0x8(%[dst_u]),%[dst_u]        \n"
+      "subl        $0x10,%[width]                \n"
+      "jg          1b                            \n"
+
+      "vzeroupper  \n"
+      : [src] "+r"(src_rgb), [dst_u] "+r"(dst_u), [dst_v] "+r"(dst_v),
+        [width] "+m"(width)
+      : [stride] "r"((ptrdiff_t)(src_stride_rgb)), [c] "r"(c),
+        [shuf0] "m"(kShuffleRGB24AARRGGBB_0),
+        [shuf1] "m"(kShuffleRGB24AARRGGBB_1)
+      : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5", "xmm6",
+        "xmm7");
+}
+#endif  // HAS_RGBTOUVMATRIXROW_AVX2
 
 // RGB to BT601 coefficients
 // UB   0.875 coefficient = 112
@@ -2455,6 +3866,7 @@ void ARGBToUVMatrixRow_AVX2(const uint8_t* src_argb,
 // 32x2 -> 16x1 ARGB pixels converted to 16 U and 16 V
 // ARGBToUV does rounding average of 4 ARGB pixels
 
+LIBYUV_TARGET_AVX512BW
 void ARGBToUVMatrixRow_AVX512BW(const uint8_t* src_argb,
                                 int src_stride_argb,
                                 uint8_t* dst_u,
@@ -2467,10 +3879,9 @@ void ARGBToUVMatrixRow_AVX512BW(const uint8_t* src_argb,
       "vbroadcasti32x4 0x40(%[c]),%%zmm5        \n"  // RGBToV
       "vpternlogd  $0xff,%%zmm16,%%zmm16,%%zmm16 \n"
       "vpabsb      %%zmm16,%%zmm20               \n"  // 0x0101
-      "vpsllw      $15,%%zmm16,%%zmm17           \n"  // 0x8000
+      "vbroadcasti32x4 0x80(%[c]),%%zmm17       \n"   // kAddUV
       "vbroadcasti32x4 %[shuf],%%zmm21           \n"  // kShuffleAARRGGBB
-      "vmovups     %[permy],%%zmm18              \n"  // kPermdARGBToY_AVX512BW
-      "vmovups     %[permuv],%%zmm19             \n"  // kPermdARGBToUV_AVX512BW
+      "vmovdqu16   %[permw],%%zmm18              \n"  // kPermwARGBToUV_AVX512BW
       "sub         %1,%2                         \n"
       "subl        $0x20,%3                      \n"
       "jl          2f                            \n"
@@ -2497,7 +3908,6 @@ void ARGBToUVMatrixRow_AVX512BW(const uint8_t* src_argb,
       "vpavgw      %%zmm2,%%zmm0,%%zmm0          \n"
       "vpavgw      %%zmm2,%%zmm1,%%zmm1          \n"
       "vpackuswb   %%zmm1,%%zmm0,%%zmm0          \n"  // mutates
-      "vpermd      %%zmm0,%%zmm19,%%zmm0         \n"  // unscramble pixels
 
       "vpmaddubsw  %%zmm4,%%zmm0,%%zmm1          \n"  // 16 U
       "vpmaddubsw  %%zmm5,%%zmm0,%%zmm0          \n"  // 16 V
@@ -2508,11 +3918,10 @@ void ARGBToUVMatrixRow_AVX512BW(const uint8_t* src_argb,
       "vpaddw      %%zmm17,%%zmm0,%%zmm0         \n"
       "vpsrlw      $0x8,%%zmm0,%%zmm0            \n"
       "vpackuswb   %%zmm0,%%zmm0,%%zmm0          \n"  // mutates
-      "vpermd      %%zmm0,%%zmm18,%%zmm0         \n"  // unmutate
+      "vpermw      %%zmm0,%%zmm18,%%zmm0         \n"  // unmutate U and V
 
       "vmovdqu     %%xmm0,(%1)                   \n"  // Write 16 U's
-      "vextracti32x4 $0x1,%%zmm0,%%xmm0          \n"
-      "vmovdqu     %%xmm0,0x00(%1,%2,1)          \n"  // Write 16 V's
+      "vextracti32x4 $0x1,%%ymm0,0x00(%1,%2,1)   \n"  // Write 16 V's
 
       "lea         0x80(%0),%0                   \n"
       "lea         0x10(%1),%1                   \n"
@@ -2521,7 +3930,279 @@ void ARGBToUVMatrixRow_AVX512BW(const uint8_t* src_argb,
 
       "2:          \n"
       "addl        $0x20,%3                      \n"
-      "je          99f                           \n"
+      "jle         99f                           \n"
+      "mov         $-1,%[temp]                   \n"
+      "bzhi        %q3,%[temp],%[temp]           \n"
+      "kmovd       %k[temp],%%k1                 \n"
+      "kshiftrd    $16,%%k1,%%k2                 \n"
+      "knotw       %%k1,%%k3                     \n"
+      "knotw       %%k2,%%k4                     \n"
+      "vmovdqu32   (%0),%%zmm0%{%%k1%}%{z%}      \n"
+      "vmovdqu32   0x40(%0),%%zmm1%{%%k2%}%{z%}  \n"
+      "vmovdqu32   0x00(%0,%[stride],1),%%zmm2%{%%k1%}%{z%} \n"
+      "vmovdqu32   0x40(%0,%[stride],1),%%zmm3%{%%k2%}%{z%} \n"
+      "vpshufd     $0xa0,%%zmm0,%%zmm0%{%%k3%}   \n"
+      "vpshufd     $0xa0,%%zmm1,%%zmm1%{%%k4%}   \n"
+      "vpshufd     $0xa0,%%zmm2,%%zmm2%{%%k3%}   \n"
+      "vpshufd     $0xa0,%%zmm3,%%zmm3%{%%k4%}   \n"
+      "vpshufb     %%zmm21,%%zmm0,%%zmm0         \n"
+      "vpshufb     %%zmm21,%%zmm1,%%zmm1         \n"
+      "vpshufb     %%zmm21,%%zmm2,%%zmm2         \n"
+      "vpshufb     %%zmm21,%%zmm3,%%zmm3         \n"
+      "vpmaddubsw  %%zmm20,%%zmm0,%%zmm0         \n"
+      "vpmaddubsw  %%zmm20,%%zmm1,%%zmm1         \n"
+      "vpmaddubsw  %%zmm20,%%zmm2,%%zmm2         \n"
+      "vpmaddubsw  %%zmm20,%%zmm3,%%zmm3         \n"
+      "vpaddw      %%zmm0,%%zmm2,%%zmm0          \n"
+      "vpaddw      %%zmm1,%%zmm3,%%zmm1          \n"
+      "vpxorq      %%zmm2,%%zmm2,%%zmm2          \n"
+      "vpsrlw      $1,%%zmm0,%%zmm0              \n"
+      "vpsrlw      $1,%%zmm1,%%zmm1              \n"
+      "vpavgw      %%zmm2,%%zmm0,%%zmm0          \n"
+      "vpavgw      %%zmm2,%%zmm1,%%zmm1          \n"
+      "vpackuswb   %%zmm1,%%zmm0,%%zmm0          \n"
+
+      "vpmaddubsw  %%zmm4,%%zmm0,%%zmm1          \n"
+      "vpmaddubsw  %%zmm5,%%zmm0,%%zmm0          \n"
+      "vpmaddwd    %%zmm16,%%zmm1,%%zmm1         \n"
+      "vpmaddwd    %%zmm16,%%zmm0,%%zmm0         \n"
+      "vpackssdw   %%zmm0,%%zmm1,%%zmm0          \n"
+      "vpaddw      %%zmm17,%%zmm0,%%zmm0         \n"
+      "vpsrlw      $0x8,%%zmm0,%%zmm0            \n"
+      "vpackuswb   %%zmm0,%%zmm0,%%zmm0          \n"
+      "vpermw      %%zmm0,%%zmm18,%%zmm0         \n"
+
+      "addl        $1,%3                         \n"
+      "shrl        $1,%3                         \n"
+      "mov         $-1,%[temp]                   \n"
+      "bzhi        %q3,%[temp],%[temp]           \n"
+      "kmovw       %k[temp],%%k1                 \n"
+      "vmovdqu8    %%xmm0,(%1)%{%%k1%}           \n"
+      "vextracti32x4 $0x1,%%ymm0,%%xmm0          \n"
+      "vmovdqu8    %%xmm0,0x00(%1,%2,1)%{%%k1%}  \n"
+
+      "99:         \n"
+      "vzeroupper  \n"
+      : "+r"(src_argb),                              // %0
+        "+r"(dst_u),                                 // %1
+        "+r"(dst_v),                                 // %2
+        "+r"(width),                                 // %3
+        [temp] "=&r"(temp)                           // %[temp]
+      : [stride] "r"((ptrdiff_t)(src_stride_argb)),  // %[stride]
+        [c] "r"(c),                                  // %[c]
+        [shuf] "m"(kShuffleAARRGGBB),                // %[shuf]
+        [permw] "m"(kPermwARGBToUV_AVX512BW)         // %[permw]
+      : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5", "xmm16",
+        "xmm17", "xmm18", "xmm20", "xmm21", "k1", "k2", "k3", "k4");
+}
+#endif  // HAS_ARGBTOUVMATRIXROW_AVX512BW
+
+#ifdef HAS_ARGBTOUVMATRIXROW_AVX512VNNI
+
+// 32x2 -> 16x1 ARGB pixels converted to 16 U and 16 V
+// ARGBToUV does rounding average of 4 ARGB pixels
+
+LIBYUV_TARGET_AVX512VNNI
+void ARGBToUVMatrixRow_AVX512VNNI(const uint8_t* src_argb,
+                                  int src_stride_argb,
+                                  uint8_t* dst_u,
+                                  uint8_t* dst_v,
+                                  int width,
+                                  const struct ArgbConstants* c) {
+  uintptr_t temp;
+  asm volatile(
+      "vbroadcasti32x4 0x20(%[c]),%%zmm4         \n"  // RGBToU (signed)
+      "vbroadcasti32x4 0x40(%[c]),%%zmm5         \n"  // RGBToV (signed)
+      "vpternlogd  $0xff,%%zmm16,%%zmm16,%%zmm16 \n"
+      "vpabsb      %%zmm16,%%zmm20               \n"  // 0x0101
+      "vbroadcasti32x4 0x80(%[c]),%%zmm17        \n"  // kAddUV
+      "vbroadcasti32x4 %[shuf],%%zmm21           \n"  // kShuffleAARRGGBB
+      "vmovdqu16   %[permw],%%zmm18              \n"  // kPermwARGBToUV_AVX512BW
+      "sub         %1,%2                         \n"
+      "subl        $0x20,%3                      \n"
+      "jl          2f                            \n"
+
+      LABELALIGN
+      "1:          \n"
+      "vmovups     (%0),%%zmm0                   \n"  // Read 32x2 ARGB Pixels
+      "vmovups     0x40(%0),%%zmm1               \n"
+      "vmovups     0x00(%0,%[stride],1),%%zmm2   \n"
+      "vmovups     0x40(%0,%[stride],1),%%zmm3   \n"
+      "vpshufb     %%zmm21,%%zmm0,%%zmm0         \n"  // aarrggbb
+      "vpshufb     %%zmm21,%%zmm1,%%zmm1         \n"
+      "vpshufb     %%zmm21,%%zmm2,%%zmm2         \n"
+      "vpshufb     %%zmm21,%%zmm3,%%zmm3         \n"
+      "vpmaddubsw  %%zmm20,%%zmm0,%%zmm0         \n"  // 32x2 -> 16x2
+      "vpmaddubsw  %%zmm20,%%zmm1,%%zmm1         \n"
+      "vpmaddubsw  %%zmm20,%%zmm2,%%zmm2         \n"
+      "vpmaddubsw  %%zmm20,%%zmm3,%%zmm3         \n"
+      "vpaddw      %%zmm0,%%zmm2,%%zmm0          \n"  // 16x2 -> 16x1
+      "vpaddw      %%zmm1,%%zmm3,%%zmm1          \n"
+      "vpxorq      %%zmm2,%%zmm2,%%zmm2          \n"  // 0 for vpavgw and
+                                                      // vpdpbusd
+      "vpsrlw      $1,%%zmm0,%%zmm0              \n"
+      "vpsrlw      $1,%%zmm1,%%zmm1              \n"
+      "vpavgw      %%zmm2,%%zmm0,%%zmm0          \n"
+      "vpavgw      %%zmm2,%%zmm1,%%zmm1          \n"
+      "vpackuswb   %%zmm1,%%zmm0,%%zmm0          \n"  // mutates
+
+      "vpxorq      %%zmm1,%%zmm1,%%zmm1          \n"
+      "vpdpbusd    %%zmm4,%%zmm0,%%zmm1          \n"  // 16 U (negated)
+      "vpdpbusd    %%zmm5,%%zmm0,%%zmm2          \n"  // 16 V (negated)
+      "vpackssdw   %%zmm2,%%zmm1,%%zmm0          \n"  // mutates (U in lower, V
+                                                      // in upper)
+      "vpsubw      %%zmm0,%%zmm17,%%zmm0         \n"  // 0x8000 - dot16
+      "vpsrlw      $0x8,%%zmm0,%%zmm0            \n"
+      "vpackuswb   %%zmm0,%%zmm0,%%zmm0          \n"  // mutates
+      "vpermw      %%zmm0,%%zmm18,%%zmm0         \n"  // unmutate U and V
+
+      "vmovdqu     %%xmm0,(%1)                   \n"  // Write 16 U's
+      "vextracti32x4 $0x1,%%ymm0,0x00(%1,%2,1)   \n"  // Write 16 V's
+
+      "lea         0x80(%0),%0                   \n"
+      "lea         0x10(%1),%1                   \n"
+      "subl        $0x20,%3                      \n"
+      "jge         1b                            \n"
+
+      "2:          \n"
+      "addl        $0x20,%3                      \n"
+      "jle         99f                           \n"
+      "mov         $-1,%[temp]                   \n"
+      "bzhi        %q3,%[temp],%[temp]           \n"
+      "kmovd       %k[temp],%%k1                 \n"
+      "kshiftrd    $16,%%k1,%%k2                 \n"
+      "knotw       %%k1,%%k3                     \n"
+      "knotw       %%k2,%%k4                     \n"
+      "vmovdqu32   (%0),%%zmm0%{%%k1%}%{z%}      \n"
+      "vmovdqu32   0x40(%0),%%zmm1%{%%k2%}%{z%}  \n"
+      "vmovdqu32   0x00(%0,%[stride],1),%%zmm2%{%%k1%}%{z%} \n"
+      "vmovdqu32   0x40(%0,%[stride],1),%%zmm3%{%%k2%}%{z%} \n"
+      "vpshufd     $0xa0,%%zmm0,%%zmm0%{%%k3%}   \n"
+      "vpshufd     $0xa0,%%zmm1,%%zmm1%{%%k4%}   \n"
+      "vpshufd     $0xa0,%%zmm2,%%zmm2%{%%k3%}   \n"
+      "vpshufd     $0xa0,%%zmm3,%%zmm3%{%%k4%}   \n"
+      "vpshufb     %%zmm21,%%zmm0,%%zmm0         \n"
+      "vpshufb     %%zmm21,%%zmm1,%%zmm1         \n"
+      "vpshufb     %%zmm21,%%zmm2,%%zmm2         \n"
+      "vpshufb     %%zmm21,%%zmm3,%%zmm3         \n"
+      "vpmaddubsw  %%zmm20,%%zmm0,%%zmm0         \n"
+      "vpmaddubsw  %%zmm20,%%zmm1,%%zmm1         \n"
+      "vpmaddubsw  %%zmm20,%%zmm2,%%zmm2         \n"
+      "vpmaddubsw  %%zmm20,%%zmm3,%%zmm3         \n"
+      "vpaddw      %%zmm0,%%zmm2,%%zmm0          \n"
+      "vpaddw      %%zmm1,%%zmm3,%%zmm1          \n"
+      "vpxorq      %%zmm2,%%zmm2,%%zmm2          \n"
+      "vpsrlw      $1,%%zmm0,%%zmm0              \n"
+      "vpsrlw      $1,%%zmm1,%%zmm1              \n"
+      "vpavgw      %%zmm2,%%zmm0,%%zmm0          \n"
+      "vpavgw      %%zmm2,%%zmm1,%%zmm1          \n"
+      "vpackuswb   %%zmm1,%%zmm0,%%zmm0          \n"
+
+      "vpxorq      %%zmm1,%%zmm1,%%zmm1          \n"
+      "vpdpbusd    %%zmm4,%%zmm0,%%zmm1          \n"
+      "vpdpbusd    %%zmm5,%%zmm0,%%zmm2          \n"
+      "vpackssdw   %%zmm2,%%zmm1,%%zmm0          \n"
+      "vpsubw      %%zmm0,%%zmm17,%%zmm0         \n"
+      "vpsrlw      $0x8,%%zmm0,%%zmm0            \n"
+      "vpackuswb   %%zmm0,%%zmm0,%%zmm0          \n"
+      "vpermw      %%zmm0,%%zmm18,%%zmm0         \n"
+
+      "addl        $1,%3                         \n"
+      "shrl        $1,%3                         \n"
+      "mov         $-1,%[temp]                   \n"
+      "bzhi        %q3,%[temp],%[temp]           \n"
+      "kmovw       %k[temp],%%k1                 \n"
+      "vmovdqu8    %%xmm0,(%1)%{%%k1%}           \n"
+      "vextracti32x4 $0x1,%%ymm0,%%xmm0          \n"
+      "vmovdqu8    %%xmm0,0x00(%1,%2,1)%{%%k1%}  \n"
+
+      "99:         \n"
+      "vzeroupper  \n"
+      : "+r"(src_argb),                              // %0
+        "+r"(dst_u),                                 // %1
+        "+r"(dst_v),                                 // %2
+        "+r"(width),                                 // %3
+        [temp] "=&r"(temp)                           // %[temp]
+      : [stride] "r"((ptrdiff_t)(src_stride_argb)),  // %[stride]
+        [c] "r"(c),                                  // %[c]
+        [shuf] "m"(kShuffleAARRGGBB),                // %[shuf]
+        [permw] "m"(kPermwARGBToUV_AVX512BW)         // %[permw]
+      : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5", "xmm16",
+        "xmm17", "xmm18", "xmm20", "xmm21", "k1", "k2", "k3", "k4");
+}
+#endif  // HAS_ARGBTOUVMATRIXROW_AVX512VNNI
+
+#ifdef HAS_ARGBTOUVMATRIXROW_AVX512VNNIVBMI
+
+// Requires AVX512VNNI and AVX512VBMI.
+// 32x2 -> 16x1 ARGB pixels converted to 16 U and 16 V
+// ARGBToUV does rounding average of 4 ARGB pixels
+
+LIBYUV_TARGET_AVX512VNNIVBMI
+void ARGBToUVMatrixRow_AVX512VNNIVBMI(const uint8_t* src_argb,
+                                      int src_stride_argb,
+                                      uint8_t* dst_u,
+                                      uint8_t* dst_v,
+                                      int width,
+                                      const struct ArgbConstants* c) {
+  uintptr_t temp;
+  asm volatile(
+      "vbroadcasti32x4 0x20(%[c]),%%zmm4         \n"  // RGBToU (signed)
+      "vbroadcasti32x4 0x40(%[c]),%%zmm5         \n"  // RGBToV (signed)
+      "vpternlogd  $0xff,%%zmm16,%%zmm16,%%zmm16 \n"
+      "vpabsb      %%zmm16,%%zmm20               \n"  // 0x0101
+      "vpmovzxwd   0x80(%[c]),%%zmm17            \n"  // kAddUV (32-bit)
+      "vpternlogd  $0x55,%%zmm17,%%zmm17,%%zmm17 \n"  // ~kAddUV
+      "vbroadcasti32x4 %[shuf],%%zmm21           \n"  // kShuffleAARRGGBB
+      "vbroadcasti64x4 %[permb],%%zmm18          \n"  // byte 1 of int32
+      "vmovups     %[permuv],%%zmm19             \n"  // kPermdARGBToUV_AVX512BW
+      "sub         %1,%2                         \n"
+      "subl        $0x20,%3                      \n"
+      "jl          2f                            \n"
+
+      LABELALIGN
+      "1:          \n"
+      "vmovups     (%0),%%zmm0                   \n"  // Read 32x2 ARGB Pixels
+      "vmovups     0x40(%0),%%zmm1               \n"
+      "vmovups     0x00(%0,%[stride],1),%%zmm2   \n"
+      "vmovups     0x40(%0,%[stride],1),%%zmm3   \n"
+      "vpshufb     %%zmm21,%%zmm0,%%zmm0         \n"  // aarrggbb
+      "vpshufb     %%zmm21,%%zmm1,%%zmm1         \n"
+      "vpshufb     %%zmm21,%%zmm2,%%zmm2         \n"
+      "vpshufb     %%zmm21,%%zmm3,%%zmm3         \n"
+      "vpmaddubsw  %%zmm20,%%zmm0,%%zmm0         \n"  // 32x2 -> 16x2
+      "vpmaddubsw  %%zmm20,%%zmm1,%%zmm1         \n"
+      "vpmaddubsw  %%zmm20,%%zmm2,%%zmm2         \n"
+      "vpmaddubsw  %%zmm20,%%zmm3,%%zmm3         \n"
+      "vpaddw      %%zmm0,%%zmm2,%%zmm0          \n"  // 16x2 -> 16x1
+      "vpaddw      %%zmm1,%%zmm3,%%zmm1          \n"
+      "vpxorq      %%zmm2,%%zmm2,%%zmm2          \n"  // 0 for vpavgw and
+                                                      // vpdpbusd
+      "vpsrlw      $1,%%zmm0,%%zmm0              \n"
+      "vpsrlw      $1,%%zmm1,%%zmm1              \n"
+      "vpavgw      %%zmm2,%%zmm0,%%zmm0          \n"
+      "vpavgw      %%zmm2,%%zmm1,%%zmm1          \n"
+      "vpackuswb   %%zmm1,%%zmm0,%%zmm0          \n"  // mutates
+      "vpermd      %%zmm0,%%zmm19,%%zmm0         \n"  // unscramble pixels
+
+      "vmovdqa64   %%zmm17,%%zmm1                \n"  // ~kAddUV
+      "vmovdqa64   %%zmm17,%%zmm3                \n"
+      "vpdpbusd    %%zmm4,%%zmm0,%%zmm1          \n"  // ~(16 U)
+      "vpdpbusd    %%zmm5,%%zmm0,%%zmm3          \n"  // ~(16 V)
+      "vpermt2b    %%zmm3,%%zmm18,%%zmm1         \n"  // byte 1 of U and V
+      "vpternlogd  $0x55,%%ymm1,%%ymm1,%%ymm1    \n"  // invert
+
+      "vmovdqu     %%xmm1,(%1)                   \n"  // Write 16 U's
+      "vextracti32x4 $0x1,%%ymm1,0x00(%1,%2,1)   \n"  // Write 16 V's
+
+      "lea         0x80(%0),%0                   \n"
+      "lea         0x10(%1),%1                   \n"
+      "subl        $0x20,%3                      \n"
+      "jge         1b                            \n"
+
+      "2:          \n"
+      "addl        $0x20,%3                      \n"
+      "jle         99f                           \n"
       "mov         $-1,%[temp]                   \n"
       "bzhi        %q3,%[temp],%[temp]           \n"
       "kmovd       %k[temp],%%k1                 \n"
@@ -2554,41 +4235,197 @@ void ARGBToUVMatrixRow_AVX512BW(const uint8_t* src_argb,
       "vpackuswb   %%zmm1,%%zmm0,%%zmm0          \n"
       "vpermd      %%zmm0,%%zmm19,%%zmm0         \n"
 
-      "vpmaddubsw  %%zmm4,%%zmm0,%%zmm1          \n"
-      "vpmaddubsw  %%zmm5,%%zmm0,%%zmm0          \n"
-      "vpmaddwd    %%zmm16,%%zmm1,%%zmm1         \n"
-      "vpmaddwd    %%zmm16,%%zmm0,%%zmm0         \n"
-      "vpackssdw   %%zmm0,%%zmm1,%%zmm0          \n"
-      "vpaddw      %%zmm17,%%zmm0,%%zmm0         \n"
-      "vpsrlw      $0x8,%%zmm0,%%zmm0            \n"
-      "vpackuswb   %%zmm0,%%zmm0,%%zmm0          \n"
-      "vpermd      %%zmm0,%%zmm18,%%zmm0         \n"
+      "vmovdqa64   %%zmm17,%%zmm1                \n"
+      "vmovdqa64   %%zmm17,%%zmm3                \n"
+      "vpdpbusd    %%zmm4,%%zmm0,%%zmm1          \n"
+      "vpdpbusd    %%zmm5,%%zmm0,%%zmm3          \n"
+      "vpermt2b    %%zmm3,%%zmm18,%%zmm1         \n"
+      "vpternlogd  $0x55,%%ymm1,%%ymm1,%%ymm1    \n"
 
       "addl        $1,%3                         \n"
       "shrl        $1,%3                         \n"
       "mov         $-1,%[temp]                   \n"
       "bzhi        %q3,%[temp],%[temp]           \n"
       "kmovw       %k[temp],%%k1                 \n"
-      "vmovdqu8    %%xmm0,(%1)%{%%k1%}           \n"
-      "vextracti32x4 $0x1,%%zmm0,%%xmm0          \n"
-      "vmovdqu8    %%xmm0,0x00(%1,%2,1)%{%%k1%}  \n"
+      "vmovdqu8    %%xmm1,(%1)%{%%k1%}           \n"
+      "vextracti32x4 $0x1,%%ymm1,%%xmm1          \n"
+      "vmovdqu8    %%xmm1,0x00(%1,%2,1)%{%%k1%}  \n"
 
       "99:         \n"
       "vzeroupper  \n"
-      : "+r"(src_argb),                              // %0
-        "+r"(dst_u),                                 // %1
-        "+r"(dst_v),                                 // %2
-        "+r"(width),                                 // %3
-        [temp] "=&r"(temp)                           // %[temp]
-      : [stride] "r"((ptrdiff_t)(src_stride_argb)),  // %[stride]
-        [c] "r"(c),                                  // %[c]
-        [shuf] "m"(kShuffleAARRGGBB),                // %[shuf]
-        [permy] "m"(kPermdARGBToY_AVX512BW),         // %[permy]
-        [permuv] "m"(kPermdARGBToUV_AVX512BW)        // %[permuv]
+      : "+r"(src_argb),                                // %0
+        "+r"(dst_u),                                   // %1
+        "+r"(dst_v),                                   // %2
+        "+r"(width),                                   // %3
+        [temp] "=&r"(temp)                             // %[temp]
+      : [stride] "r"((ptrdiff_t)(src_stride_argb)),    // %[stride]
+        [c] "r"(c),                                    // %[c]
+        [shuf] "m"(kShuffleAARRGGBB),                  // %[shuf]
+        [permb] "m"(kPermbDWordByte1_AVX512VNNIVBMI),  // %[permb]
+        [permuv] "m"(kPermdARGBToUV_AVX512BW)          // %[permuv]
       : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5", "xmm16",
         "xmm17", "xmm18", "xmm19", "xmm20", "xmm21", "k1", "k2", "k3", "k4");
 }
-#endif  // HAS_ARGBTOUVMATRIXROW_AVX512BW
+#endif  // HAS_ARGBTOUVMATRIXROW_AVX512VNNIVBMI
+
+#ifdef HAS_RGBTOUVMATRIXROW_AVX512VNNIVBMI
+static const uint8_t kPermRGBToPairs0_AVX512VBMI[64] = {
+    0,  3,  1,  4,  2,  5,  0, 0, 6,  9,  7,  10, 8,  11, 0, 0,
+    12, 15, 13, 16, 14, 17, 0, 0, 18, 21, 19, 22, 20, 23, 0, 0,
+    24, 27, 25, 28, 26, 29, 0, 0, 30, 33, 31, 34, 32, 35, 0, 0,
+    36, 39, 37, 40, 38, 41, 0, 0, 42, 45, 43, 46, 44, 47, 0, 0};
+static const uint8_t kPermRGBToPairs1_AVX512VBMI[64] = {
+    48, 51, 49, 52, 50, 53, 0, 0, 54, 57, 55, 58, 56, 59, 0, 0,
+    60, 63, 61, 64, 62, 65, 0, 0, 66, 69, 67, 70, 68, 71, 0, 0,
+    72, 75, 73, 76, 74, 77, 0, 0, 78, 81, 79, 82, 80, 83, 0, 0,
+    84, 87, 85, 88, 86, 89, 0, 0, 90, 93, 91, 94, 92, 95, 0, 0};
+static const uint8_t kPermbUVByte1_AVX512VNNIVBMI[32] = {
+    1,  5,  17, 21, 33, 37,  49,  53,  9,  13, 25, 29, 41,  45,  57,  61,
+    65, 69, 81, 85, 97, 101, 113, 117, 73, 77, 89, 93, 105, 109, 121, 125};
+
+// Requires AVX512VNNI and AVX512VBMI.
+// 32x2 -> 16x1 RGB24 pixels converted directly to 16 U and 16 V.
+LIBYUV_TARGET_AVX512VNNIVBMI
+void RGBToUVMatrixRow_AVX512VNNIVBMI(const uint8_t* src_rgb,
+                                     int src_stride_rgb,
+                                     uint8_t* dst_u,
+                                     uint8_t* dst_v,
+                                     int width,
+                                     const struct ArgbConstants* c) {
+  uintptr_t temp;
+  uintptr_t mask;
+  asm volatile(
+      "vmovdqu8    %[p0],%%zmm22                 \n"
+      "vmovdqu8    %[p1],%%zmm23                 \n"
+      "movabs      $0x3f3f3f3f3f3f3f3f,%[temp]   \n"
+      "kmovq       %[temp],%%k7                  \n"
+      "vbroadcasti32x4 0x20(%[c]),%%zmm16        \n"  // RGBToU (signed)
+      "vbroadcasti32x4 0x40(%[c]),%%zmm17        \n"  // RGBToV (signed)
+      "vpternlogd  $0xff,%%zmm20,%%zmm20,%%zmm20 \n"
+      "vpabsb      %%zmm20,%%zmm20               \n"  // 0x0101
+      "vpmovzxwd   0x80(%[c]),%%zmm18            \n"  // kAddUV (32-bit)
+      "vpternlogd  $0x55,%%zmm18,%%zmm18,%%zmm18 \n"  // ~kAddUV
+      "vbroadcasti64x4 %[permb],%%zmm19          \n"  // unscrambled byte 1
+      "sub         %[dst_u],%[dst_v]             \n"
+      "subl        $0x20,%[width]                \n"
+      "jl          2f                            \n"
+
+      LABELALIGN
+      "1:          \n"
+      "vmovdqu8    (%[src]),%%zmm0               \n"
+      "vmovdqu8    0x40(%[src]),%%ymm1           \n"
+      "vpermb      %%zmm0,%%zmm22,%%zmm4%{%%k7%}%{z%} \n"  // row0 pairs 0..7
+      "vpermt2b    %%zmm1,%%zmm23,%%zmm0%{%%k7%}%{z%} \n"  // row0 pairs 8..15
+      "vmovdqu8    (%[src],%[stride],1),%%zmm2   \n"
+      "vmovdqu8    0x40(%[src],%[stride],1),%%ymm3 \n"
+      "vpermb      %%zmm2,%%zmm22,%%zmm5%{%%k7%}%{z%} \n"  // row1 pairs 0..7
+      "vpermt2b    %%zmm3,%%zmm23,%%zmm2%{%%k7%}%{z%} \n"  // row1 pairs 8..15
+      "vpmaddubsw  %%zmm20,%%zmm4,%%zmm4         \n"
+      "vpmaddubsw  %%zmm20,%%zmm0,%%zmm0         \n"
+      "vpmaddubsw  %%zmm20,%%zmm5,%%zmm5         \n"
+      "vpmaddubsw  %%zmm20,%%zmm2,%%zmm2         \n"
+      "vpaddw      %%zmm5,%%zmm4,%%zmm4          \n"
+      "vpaddw      %%zmm2,%%zmm0,%%zmm0          \n"
+      "vpxorq      %%zmm6,%%zmm6,%%zmm6          \n"
+      "vpsrlw      $1,%%zmm4,%%zmm4              \n"
+      "vpsrlw      $1,%%zmm0,%%zmm0              \n"
+      "vpavgw      %%zmm6,%%zmm4,%%zmm4          \n"
+      "vpavgw      %%zmm6,%%zmm0,%%zmm0          \n"
+      "vpackuswb   %%zmm0,%%zmm4,%%zmm0          \n"
+      "vmovdqa64   %%zmm18,%%zmm1                \n"  // ~kAddUV
+      "vmovdqa64   %%zmm18,%%zmm3                \n"
+      "vpdpbusd    %%zmm16,%%zmm0,%%zmm1         \n"  // ~(16 U)
+      "vpdpbusd    %%zmm17,%%zmm0,%%zmm3         \n"  // ~(16 V)
+      "vpermt2b    %%zmm3,%%zmm19,%%zmm1         \n"  // unscrambled U and V
+      "vpternlogd  $0x55,%%ymm1,%%ymm1,%%ymm1    \n"  // invert
+      "vmovdqu     %%xmm1,(%[dst_u])             \n"  // Write 16 U's
+      "vextracti32x4 $0x1,%%ymm1,(%[dst_u],%[dst_v],1) \n"  // Write 16 V's
+      "lea         0x60(%[src]),%[src]           \n"
+      "lea         0x10(%[dst_u]),%[dst_u]       \n"
+      "subl        $0x20,%[width]                \n"
+      "jge         1b                            \n"
+
+      "2:          \n"
+      "addl        $0x20,%[width]                \n"
+      "jle         99f                           \n"
+      "mov         $-1,%[temp]                   \n"
+      "lea         (%q[width],%q[width],2),%k[mask] \n"
+      "bzhi        %q[mask],%[temp],%[temp]      \n"
+      "kmovq       %[temp],%%k1                  \n"
+      "xor         %k[temp],%k[temp]             \n"
+      "sub         $0x40,%k[mask]                \n"
+      "jle         3f                            \n"
+      "mov         $-1,%[temp]                   \n"
+      "bzhi        %q[mask],%[temp],%[temp]      \n"
+      "3:          \n"
+      "kmovd       %k[temp],%%k2                 \n"
+
+      "vmovdqu8    (%[src]),%%zmm0%{%%k1%}%{z%}  \n"
+      "vmovdqu8    0x40(%[src]),%%ymm1%{%%k2%}%{z%} \n"
+      "vpermb      %%zmm0,%%zmm22,%%zmm4%{%%k7%}%{z%} \n"
+      "vpermt2b    %%zmm1,%%zmm23,%%zmm0%{%%k7%}%{z%} \n"
+      "vmovdqu8    (%[src],%[stride],1),%%zmm2%{%%k1%}%{z%} \n"
+      "vmovdqu8    0x40(%[src],%[stride],1),%%ymm3%{%%k2%}%{z%} \n"
+      "vpermb      %%zmm2,%%zmm22,%%zmm5%{%%k7%}%{z%} \n"
+      "vpermt2b    %%zmm3,%%zmm23,%%zmm2%{%%k7%}%{z%} \n"
+      "mov         %k[width],%k[temp]            \n"
+      "and         $1,%k[temp]                   \n"
+      "mov         %k[width],%k[mask]            \n"
+      "shr         $1,%k[mask]                   \n"
+      "shlx        %q[mask],%q[temp],%q[temp]    \n"
+      "kmovw       %k[temp],%%k5                 \n"
+      "shr         $8,%k[temp]                   \n"
+      "kmovw       %k[temp],%%k6                 \n"
+      "vpsllw      $8,%%zmm4,%%zmm6              \n"
+      "vporq       %%zmm6,%%zmm4,%%zmm4%{%%k5%}  \n"
+      "vpsllw      $8,%%zmm0,%%zmm6              \n"
+      "vporq       %%zmm6,%%zmm0,%%zmm0%{%%k6%}  \n"
+      "vpsllw      $8,%%zmm5,%%zmm6              \n"
+      "vporq       %%zmm6,%%zmm5,%%zmm5%{%%k5%}  \n"
+      "vpsllw      $8,%%zmm2,%%zmm6              \n"
+      "vporq       %%zmm6,%%zmm2,%%zmm2%{%%k6%}  \n"
+      "vpmaddubsw  %%zmm20,%%zmm4,%%zmm4         \n"
+      "vpmaddubsw  %%zmm20,%%zmm0,%%zmm0         \n"
+      "vpmaddubsw  %%zmm20,%%zmm5,%%zmm5         \n"
+      "vpmaddubsw  %%zmm20,%%zmm2,%%zmm2         \n"
+      "vpaddw      %%zmm5,%%zmm4,%%zmm4          \n"
+      "vpaddw      %%zmm2,%%zmm0,%%zmm0          \n"
+      "vpxorq      %%zmm6,%%zmm6,%%zmm6          \n"
+      "vpsrlw      $1,%%zmm4,%%zmm4              \n"
+      "vpsrlw      $1,%%zmm0,%%zmm0              \n"
+      "vpavgw      %%zmm6,%%zmm4,%%zmm4          \n"
+      "vpavgw      %%zmm6,%%zmm0,%%zmm0          \n"
+      "vpackuswb   %%zmm0,%%zmm4,%%zmm0          \n"
+      "vmovdqa64   %%zmm18,%%zmm1                \n"
+      "vmovdqa64   %%zmm18,%%zmm3                \n"
+      "vpdpbusd    %%zmm16,%%zmm0,%%zmm1         \n"
+      "vpdpbusd    %%zmm17,%%zmm0,%%zmm3         \n"
+      "vpermt2b    %%zmm3,%%zmm19,%%zmm1         \n"
+      "vpternlogd  $0x55,%%ymm1,%%ymm1,%%ymm1    \n"
+
+      "addl        $1,%[width]                   \n"
+      "shrl        $1,%[width]                   \n"
+      "mov         $-1,%[temp]                   \n"
+      "bzhi        %q[width],%[temp],%[temp]     \n"
+      "kmovw       %k[temp],%%k1                 \n"
+
+      "vmovdqu8    %%xmm1,(%[dst_u])%{%%k1%}     \n"
+      "vextracti32x4 $0x1,%%ymm1,%%xmm1          \n"
+      "vmovdqu8    %%xmm1,(%[dst_u],%[dst_v],1)%{%%k1%} \n"
+
+      "99:         \n"
+      "vzeroupper  \n"
+      : [src] "+r"(src_rgb), [dst_u] "+r"(dst_u), [dst_v] "+r"(dst_v),
+        [width] "+r"(width), [temp] "=&r"(temp), [mask] "=&r"(mask)
+      : [stride] "r"((ptrdiff_t)(src_stride_rgb)), [c] "r"(c),
+        [permb] "m"(kPermbUVByte1_AVX512VNNIVBMI),
+        [p0] "m"(kPermRGBToPairs0_AVX512VBMI),
+        [p1] "m"(kPermRGBToPairs1_AVX512VBMI)
+      : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5", "xmm6",
+        "xmm16", "xmm17", "xmm18", "xmm19", "xmm20", "xmm22", "xmm23", "k1",
+        "k2", "k5", "k6", "k7");
+}
+#endif  // HAS_RGBTOUVMATRIXROW_AVX512VNNIVBMI
 
 #if defined(HAS_I422TOARGBROW_SSSE3) || defined(HAS_I422TOARGBROW_AVX2)
 
@@ -2619,14 +4456,14 @@ void ARGBToUVMatrixRow_AVX512BW(const uint8_t* src_argb,
   "movq       0x00(%[u_buf],%[v_buf],1),%%xmm1                \n" \
   "lea        0x8(%[u_buf]),%[u_buf]                          \n" \
   "punpcklwd  %%xmm1,%%xmm3                                   \n" \
-  "psraw      $2,%%xmm3                                       \n" \
+  "psrlw      $2,%%xmm3                                       \n" \
   "packuswb   %%xmm3,%%xmm3                                   \n" \
   "punpcklwd  %%xmm3,%%xmm3                                   \n" \
   "movdqu     (%[y_buf]),%%xmm4                               \n" \
   "movdqa     %%xmm4,%%xmm2                                   \n" \
   "psllw      $6,%%xmm4                                       \n" \
   "psrlw      $4,%%xmm2                                       \n" \
-  "paddw      %%xmm2,%%xmm4                                   \n" \
+  "por        %%xmm2,%%xmm4                                   \n" \
   "lea        0x10(%[y_buf]),%[y_buf]                         \n"
 
 #define READYUVA210                                               \
@@ -2634,17 +4471,17 @@ void ARGBToUVMatrixRow_AVX512BW(const uint8_t* src_argb,
   "movq       0x00(%[u_buf],%[v_buf],1),%%xmm1                \n" \
   "lea        0x8(%[u_buf]),%[u_buf]                          \n" \
   "punpcklwd  %%xmm1,%%xmm3                                   \n" \
-  "psraw      $2,%%xmm3                                       \n" \
+  "psrlw      $2,%%xmm3                                       \n" \
   "packuswb   %%xmm3,%%xmm3                                   \n" \
   "punpcklwd  %%xmm3,%%xmm3                                   \n" \
   "movdqu     (%[y_buf]),%%xmm4                               \n" \
   "movdqa     %%xmm4,%%xmm2                                   \n" \
   "psllw      $6,%%xmm4                                       \n" \
   "psrlw      $4,%%xmm2                                       \n" \
-  "paddw      %%xmm2,%%xmm4                                   \n" \
+  "por        %%xmm2,%%xmm4                                   \n" \
   "lea        0x10(%[y_buf]),%[y_buf]                         \n" \
   "movdqu     (%[a_buf]),%%xmm5                               \n" \
-  "psraw      $2,%%xmm5                                       \n" \
+  "psrlw      $2,%%xmm5                                       \n" \
   "packuswb   %%xmm5,%%xmm5                                   \n" \
   "lea        0x10(%[a_buf]),%[a_buf]                         \n"
 
@@ -2653,8 +4490,8 @@ void ARGBToUVMatrixRow_AVX512BW(const uint8_t* src_argb,
   "movdqu     (%[u_buf]),%%xmm3                               \n" \
   "movdqu     0x00(%[u_buf],%[v_buf],1),%%xmm2                \n" \
   "lea        0x10(%[u_buf]),%[u_buf]                         \n" \
-  "psraw      $2,%%xmm3                                       \n" \
-  "psraw      $2,%%xmm2                                       \n" \
+  "psrlw      $2,%%xmm3                                       \n" \
+  "psrlw      $2,%%xmm2                                       \n" \
   "movdqa     %%xmm3,%%xmm1                                   \n" \
   "punpcklwd  %%xmm2,%%xmm3                                   \n" \
   "punpckhwd  %%xmm2,%%xmm1                                   \n" \
@@ -2663,7 +4500,7 @@ void ARGBToUVMatrixRow_AVX512BW(const uint8_t* src_argb,
   "movdqa     %%xmm4,%%xmm2                                   \n" \
   "psllw      $6,%%xmm4                                       \n" \
   "psrlw      $4,%%xmm2                                       \n" \
-  "paddw      %%xmm2,%%xmm4                                   \n" \
+  "por        %%xmm2,%%xmm4                                   \n" \
   "lea        0x10(%[y_buf]),%[y_buf]                         \n"
 
 // Read 8 UV from 444 10 bit.  With 8 Alpha.
@@ -2671,8 +4508,8 @@ void ARGBToUVMatrixRow_AVX512BW(const uint8_t* src_argb,
   "movdqu     (%[u_buf]),%%xmm3                               \n" \
   "movdqu     0x00(%[u_buf],%[v_buf],1),%%xmm2                \n" \
   "lea        0x10(%[u_buf]),%[u_buf]                         \n" \
-  "psraw      $2,%%xmm3                                       \n" \
-  "psraw      $2,%%xmm2                                       \n" \
+  "psrlw      $2,%%xmm3                                       \n" \
+  "psrlw      $2,%%xmm2                                       \n" \
   "movdqa     %%xmm3,%%xmm1                                   \n" \
   "punpcklwd  %%xmm2,%%xmm3                                   \n" \
   "punpckhwd  %%xmm2,%%xmm1                                   \n" \
@@ -2681,10 +4518,10 @@ void ARGBToUVMatrixRow_AVX512BW(const uint8_t* src_argb,
   "movdqa     %%xmm4,%%xmm2                                   \n" \
   "psllw      $6,%%xmm4                                       \n" \
   "psrlw      $4,%%xmm2                                       \n" \
-  "paddw      %%xmm2,%%xmm4                                   \n" \
+  "por        %%xmm2,%%xmm4                                   \n" \
   "lea        0x10(%[y_buf]),%[y_buf]                         \n" \
   "movdqu     (%[a_buf]),%%xmm5                               \n" \
-  "psraw      $2,%%xmm5                                       \n" \
+  "psrlw      $2,%%xmm5                                       \n" \
   "packuswb   %%xmm5,%%xmm5                                   \n" \
   "lea        0x10(%[a_buf]),%[a_buf]                         \n"
 
@@ -2694,14 +4531,14 @@ void ARGBToUVMatrixRow_AVX512BW(const uint8_t* src_argb,
   "movq       0x00(%[u_buf],%[v_buf],1),%%xmm1                \n" \
   "lea        0x8(%[u_buf]),%[u_buf]                          \n" \
   "punpcklwd  %%xmm1,%%xmm3                                   \n" \
-  "psraw      $0x4,%%xmm3                                     \n" \
+  "psrlw      $0x4,%%xmm3                                     \n" \
   "packuswb   %%xmm3,%%xmm3                                   \n" \
   "punpcklwd  %%xmm3,%%xmm3                                   \n" \
   "movdqu     (%[y_buf]),%%xmm4                               \n" \
   "movdqa     %%xmm4,%%xmm2                                   \n" \
   "psllw      $4,%%xmm4                                       \n" \
   "psrlw      $8,%%xmm2                                       \n" \
-  "paddw      %%xmm2,%%xmm4                                   \n" \
+  "por        %%xmm2,%%xmm4                                   \n" \
   "lea        0x10(%[y_buf]),%[y_buf]                         \n"
 
 // Read 4 UV from 422, upsample to 8 UV.  With 8 Alpha.
@@ -2791,13 +4628,13 @@ void ARGBToUVMatrixRow_AVX512BW(const uint8_t* src_argb,
 #if defined(__x86_64__)
 #define YUVTORGB_SETUP(yuvconstants)                              \
   "pcmpeqb    %%xmm13,%%xmm13                                 \n" \
-  "movdqa     (%[yuvconstants]),%%xmm8                        \n" \
+  "movdqu     (%[yuvconstants]),%%xmm8                        \n" \
   "pxor       %%xmm12,%%xmm12                                 \n" \
-  "movdqa     32(%[yuvconstants]),%%xmm9                      \n" \
+  "movdqu     32(%[yuvconstants]),%%xmm9                      \n" \
   "pavgb      %%xmm12,%%xmm13                                 \n" \
-  "movdqa     64(%[yuvconstants]),%%xmm10                     \n" \
-  "movdqa     96(%[yuvconstants]),%%xmm11                     \n" \
-  "movdqa     128(%[yuvconstants]),%%xmm12                    \n"
+  "movdqu     64(%[yuvconstants]),%%xmm10                     \n" \
+  "movdqu     96(%[yuvconstants]),%%xmm11                     \n" \
+  "movdqu     128(%[yuvconstants]),%%xmm12                    \n"
 
 #define YUVTORGB_SETUP_AR30(yuvconstants)                         \
   YUVTORGB_SETUP(yuvconstants)                                    \
@@ -2822,6 +4659,8 @@ void ARGBToUVMatrixRow_AVX512BW(const uint8_t* src_argb,
   "psubsw     %%xmm1,%%xmm4                                   \n" \
   "movdqa     %%xmm4,%%xmm1                                   \n"
 
+#define YUVTORGB16_AR30(yuvconstants) YUVTORGB16(yuvconstants)
+
 #define YUVTORGB_REGS "xmm8", "xmm9", "xmm10", "xmm11", "xmm12", "xmm13",
 
 #else
@@ -2830,19 +4669,44 @@ void ARGBToUVMatrixRow_AVX512BW(const uint8_t* src_argb,
 
 // Convert 8 pixels: 8 UV and 8 Y
 #define YUVTORGB16(yuvconstants)                                  \
+  "movdqu     96(%[yuvconstants]),%%xmm0                      \n" \
+  "pmulhuw    %%xmm0,%%xmm4                                   \n" \
   "pcmpeqb    %%xmm0,%%xmm0                                   \n" \
   "pabsb      %%xmm0,%%xmm0                                   \n" \
   "psllw      $7,%%xmm0                                       \n" \
   "psubb      %%xmm0,%%xmm3                                   \n" \
-  "pmulhuw    96(%[yuvconstants]),%%xmm4                      \n" \
-  "movdqa     (%[yuvconstants]),%%xmm0                        \n" \
-  "movdqa     32(%[yuvconstants]),%%xmm1                      \n" \
-  "movdqa     64(%[yuvconstants]),%%xmm2                      \n" \
+  "movdqu     (%[yuvconstants]),%%xmm0                        \n" \
+  "movdqu     32(%[yuvconstants]),%%xmm1                      \n" \
+  "movdqu     64(%[yuvconstants]),%%xmm2                      \n" \
   "pmaddubsw  %%xmm3,%%xmm0                                   \n" \
   "pmaddubsw  %%xmm3,%%xmm1                                   \n" \
   "pmaddubsw  %%xmm3,%%xmm2                                   \n" \
-  "movdqa     128(%[yuvconstants]),%%xmm3                     \n" \
+  "movdqu     128(%[yuvconstants]),%%xmm3                     \n" \
   "paddw      %%xmm3,%%xmm4                                   \n" \
+  "paddsw     %%xmm4,%%xmm0                                   \n" \
+  "paddsw     %%xmm4,%%xmm2                                   \n" \
+  "psubsw     %%xmm1,%%xmm4                                   \n" \
+  "movdqa     %%xmm4,%%xmm1                                   \n"
+
+#define YUVTORGB16_AR30(yuvconstants)                             \
+  "movdqu     96(%[yuvconstants]),%%xmm0                      \n" \
+  "pmulhuw    %%xmm0,%%xmm4                                   \n" \
+  "pcmpeqb    %%xmm0,%%xmm0                                   \n" \
+  "pabsb      %%xmm0,%%xmm0                                   \n" \
+  "psllw      $7,%%xmm0                                       \n" \
+  "psubb      %%xmm0,%%xmm3                                   \n" \
+  "movdqu     (%[yuvconstants]),%%xmm0                        \n" \
+  "movdqu     32(%[yuvconstants]),%%xmm1                      \n" \
+  "movdqu     64(%[yuvconstants]),%%xmm2                      \n" \
+  "pmaddubsw  %%xmm3,%%xmm0                                   \n" \
+  "pmaddubsw  %%xmm3,%%xmm1                                   \n" \
+  "pmaddubsw  %%xmm3,%%xmm2                                   \n" \
+  "movdqu     128(%[yuvconstants]),%%xmm3                     \n" \
+  "paddw      %%xmm3,%%xmm4                                   \n" \
+  "pcmpeqb    %%xmm3,%%xmm3                                   \n" \
+  "psrlw      $14,%%xmm3                                      \n" \
+  "psllw      $3,%%xmm3                                       \n" \
+  "psubw      %%xmm3,%%xmm4                                   \n" \
   "paddsw     %%xmm4,%%xmm0                                   \n" \
   "paddsw     %%xmm4,%%xmm2                                   \n" \
   "psubsw     %%xmm1,%%xmm4                                   \n" \
@@ -2958,6 +4822,43 @@ void OMITFP I444AlphaToARGBRow_SSSE3(const uint8_t* y_buf,
                                      uint8_t* dst_argb,
                                      const struct YuvConstants* yuvconstants,
                                      int width) {
+#if defined(__i386__)
+  uintptr_t temp;
+  asm volatile(
+      "mov         %[v_buf],%[temp]              \n"
+      "sub         %[u_buf],%[temp]              \n"
+      "movd        %[temp],%%xmm7                \n"
+      "movd        %[a_buf],%%xmm6               \n"
+
+      LABELALIGN
+      "1:                                        \n"
+      "movd        %%xmm7,%[temp]                \n"
+      "movq        (%[u_buf]),%%xmm3             \n"
+      "movq        0x00(%[u_buf],%[temp],1),%%xmm1 \n"
+      "lea         0x8(%[u_buf]),%[u_buf]        \n"
+      "punpcklbw   %%xmm1,%%xmm3                 \n"
+      "movq        (%[y_buf]),%%xmm4             \n"
+      "punpcklbw   %%xmm4,%%xmm4                 \n"
+      "lea         0x8(%[y_buf]),%[y_buf]        \n"
+      "movd        %%xmm6,%[temp]                \n"
+      "movq        (%[temp]),%%xmm5              \n"
+      "lea         0x8(%[temp]),%[temp]          \n"
+      "movd        %[temp],%%xmm6                \n"
+      YUVTORGB(yuvconstants)
+      STOREARGB
+      "subl        $0x8,%[width]                 \n"
+      "jg          1b                            \n"
+      : [y_buf] "+r"(y_buf),
+        [u_buf] "+r"(u_buf),
+        [dst_argb] "+r"(dst_argb),
+        [temp] "=&r"(temp),
+        [width] "+m"(width)
+      : [v_buf] "m"(v_buf),
+        [a_buf] "m"(a_buf),
+        [yuvconstants] "r"(yuvconstants)
+      : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5",
+        "xmm6", "xmm7");
+#else
   asm volatile(YUVTORGB_SETUP(
                    yuvconstants) "sub         %[u_buf],%[v_buf]             \n"
 
@@ -2970,27 +4871,31 @@ void OMITFP I444AlphaToARGBRow_SSSE3(const uint8_t* y_buf,
                  [v_buf] "+r"(v_buf),        // %[v_buf]
                  [a_buf] "+r"(a_buf),        // %[a_buf]
                  [dst_argb] "+r"(dst_argb),  // %[dst_argb]
-#if defined(__i386__)
-                 [width] "+m"(width)  // %[width]
-#else
-                 [width] "+rm"(width)  // %[width]
-#endif
+                 [width] "+rm"(width)        // %[width]
                : [yuvconstants] "r"(yuvconstants)  // %[yuvconstants]
                : "memory", "cc", YUVTORGB_REGS "xmm0", "xmm1", "xmm2", "xmm3",
                  "xmm4", "xmm5");
+#endif
 }
 #endif  // HAS_I444ALPHATOARGBROW_SSSE3
 
+#ifdef HAS_I422TORGB24ROW_SSSE3
 void OMITFP I422ToRGB24Row_SSSE3(const uint8_t* y_buf,
                                  const uint8_t* u_buf,
                                  const uint8_t* v_buf,
                                  uint8_t* dst_rgb24,
                                  const struct YuvConstants* yuvconstants,
                                  int width) {
+#if defined(__i386__)
+  uint32_t shuf0[4];
+  uint32_t shuf1[4];
+  memcpy(shuf0, &kShuffleMaskARGBToRGB24[0], sizeof(shuf0));
+  memcpy(shuf1, &kShuffleMaskARGBToRGB24[1], sizeof(shuf1));
+#endif
   asm volatile (
     YUVTORGB_SETUP(yuvconstants)
-      "movdqa      %[kShuffleMaskARGBToRGB24_1],%%xmm5 \n"
-      "movdqa      %[kShuffleMaskARGBToRGB24_0],%%xmm6 \n"
+      "movdqu      %[kShuffleMaskARGBToRGB24_1],%%xmm5 \n"
+      "movdqu      %[kShuffleMaskARGBToRGB24_0],%%xmm6 \n"
       "sub         %[u_buf],%[v_buf]             \n"
 
     LABELALIGN
@@ -3010,23 +4915,36 @@ void OMITFP I422ToRGB24Row_SSSE3(const uint8_t* y_buf,
     [width]"+rm"(width)    // %[width]
 #endif
   : [yuvconstants]"r"(yuvconstants),  // %[yuvconstants]
+#if defined(__i386__)
+    [kShuffleMaskARGBToRGB24_0]"m"(shuf0),
+    [kShuffleMaskARGBToRGB24_1]"m"(shuf1)
+#else
     [kShuffleMaskARGBToRGB24_0]"m"(kShuffleMaskARGBToRGB24[0]),
     [kShuffleMaskARGBToRGB24_1]"m"(kShuffleMaskARGBToRGB24[1])
+#endif
   : "memory", "cc", YUVTORGB_REGS
     "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5", "xmm6"
   );
 }
+#endif  // HAS_I422TORGB24ROW_SSSE3
 
+#ifdef HAS_I444TORGB24ROW_SSSE3
 void OMITFP I444ToRGB24Row_SSSE3(const uint8_t* y_buf,
                                  const uint8_t* u_buf,
                                  const uint8_t* v_buf,
                                  uint8_t* dst_rgb24,
                                  const struct YuvConstants* yuvconstants,
                                  int width) {
+#if defined(__i386__)
+  uint32_t shuf0[4];
+  uint32_t shuf1[4];
+  memcpy(shuf0, &kShuffleMaskARGBToRGB24[0], sizeof(shuf0));
+  memcpy(shuf1, &kShuffleMaskARGBToRGB24[1], sizeof(shuf1));
+#endif
   asm volatile (
     YUVTORGB_SETUP(yuvconstants)
-      "movdqa      %[kShuffleMaskARGBToRGB24_1],%%xmm5 \n"
-      "movdqa      %[kShuffleMaskARGBToRGB24_0],%%xmm6 \n"
+      "movdqu      %[kShuffleMaskARGBToRGB24_1],%%xmm5 \n"
+      "movdqu      %[kShuffleMaskARGBToRGB24_0],%%xmm6 \n"
       "sub         %[u_buf],%[v_buf]             \n"
 
     LABELALIGN
@@ -3046,12 +4964,18 @@ void OMITFP I444ToRGB24Row_SSSE3(const uint8_t* y_buf,
     [width]"+rm"(width)    // %[width]
 #endif
   : [yuvconstants]"r"(yuvconstants),  // %[yuvconstants]
+#if defined(__i386__)
+    [kShuffleMaskARGBToRGB24_0]"m"(shuf0),
+    [kShuffleMaskARGBToRGB24_1]"m"(shuf1)
+#else
     [kShuffleMaskARGBToRGB24_0]"m"(kShuffleMaskARGBToRGB24[0]),
     [kShuffleMaskARGBToRGB24_1]"m"(kShuffleMaskARGBToRGB24[1])
+#endif
   : "memory", "cc", YUVTORGB_REGS
     "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5", "xmm6"
   );
 }
+#endif  // HAS_I444TORGB24ROW_SSSE3
 
 void OMITFP I422ToARGBRow_SSSE3(const uint8_t* y_buf,
                                 const uint8_t* u_buf,
@@ -3082,6 +5006,7 @@ void OMITFP I422ToARGBRow_SSSE3(const uint8_t* y_buf,
   );
 }
 
+#ifdef HAS_I422TOAR30ROW_SSSE3
 void OMITFP I422ToAR30Row_SSSE3(const uint8_t* y_buf,
                                 const uint8_t* u_buf,
                                 const uint8_t* v_buf,
@@ -3101,20 +5026,25 @@ void OMITFP I422ToAR30Row_SSSE3(const uint8_t* y_buf,
     LABELALIGN
       "1:          \n"
     READYUV422
-    YUVTORGB16(yuvconstants)
+    YUVTORGB16_AR30(yuvconstants)
     STOREAR30
-      "sub         $0x8,%[width]                 \n"
+      "subl        $0x8,%[width]                 \n"
       "jg          1b                            \n"
   : [y_buf]"+r"(y_buf),    // %[y_buf]
     [u_buf]"+r"(u_buf),    // %[u_buf]
     [v_buf]"+r"(v_buf),    // %[v_buf]
     [dst_ar30]"+r"(dst_ar30),  // %[dst_ar30]
+#if defined(__i386__)
+    [width]"+m"(width)     // %[width]
+#else
     [width]"+rm"(width)    // %[width]
+#endif
   : [yuvconstants]"r"(yuvconstants)  // %[yuvconstants]
   : "memory", "cc", YUVTORGB_REGS
     "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5", "xmm6", "xmm7"
   );
 }
+#endif  // HAS_I422TOAR30ROW_SSSE3
 
 // 10 bit YUV to ARGB
 void OMITFP I210ToARGBRow_SSSE3(const uint16_t* y_buf,
@@ -3284,6 +5214,51 @@ void OMITFP I210AlphaToARGBRow_SSSE3(const uint16_t* y_buf,
                                      uint8_t* dst_argb,
                                      const struct YuvConstants* yuvconstants,
                                      int width) {
+#if defined(__i386__)
+  uintptr_t temp;
+  asm volatile(
+      "mov         %[v_buf],%[temp]              \n"
+      "sub         %[u_buf],%[temp]              \n"
+      "movd        %[temp],%%xmm7                \n"
+      "movd        %[a_buf],%%xmm6               \n"
+
+      LABELALIGN
+      "1:                                        \n"
+      "movd        %%xmm7,%[temp]                \n"
+      "movq        (%[u_buf]),%%xmm3             \n"
+      "movq        0x00(%[u_buf],%[temp],1),%%xmm1 \n"
+      "lea         0x8(%[u_buf]),%[u_buf]        \n"
+      "punpcklwd   %%xmm1,%%xmm3                 \n"
+      "psraw       $2,%%xmm3                     \n"
+      "packuswb    %%xmm3,%%xmm3                 \n"
+      "punpcklwd   %%xmm3,%%xmm3                 \n"
+      "movdqu      (%[y_buf]),%%xmm4             \n"
+      "movdqa      %%xmm4,%%xmm2                 \n"
+      "psllw       $6,%%xmm4                     \n"
+      "psrlw       $4,%%xmm2                     \n"
+      "paddw       %%xmm2,%%xmm4                 \n"
+      "lea         0x10(%[y_buf]),%[y_buf]       \n"
+      "movd        %%xmm6,%[temp]                \n"
+      "movdqu      (%[temp]),%%xmm5              \n"
+      "psraw       $2,%%xmm5                     \n"
+      "packuswb    %%xmm5,%%xmm5                 \n"
+      "lea         0x10(%[temp]),%[temp]         \n"
+      "movd        %[temp],%%xmm6                \n"
+      YUVTORGB(yuvconstants)
+      STOREARGB
+      "subl        $0x8,%[width]                 \n"
+      "jg          1b                            \n"
+      : [y_buf] "+r"(y_buf),
+        [u_buf] "+r"(u_buf),
+        [dst_argb] "+r"(dst_argb),
+        [temp] "=&r"(temp),
+        [width] "+m"(width)
+      : [v_buf] "m"(v_buf),
+        [a_buf] "m"(a_buf),
+        [yuvconstants] "r"(yuvconstants)
+      : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5",
+        "xmm6", "xmm7");
+#else
   asm volatile(YUVTORGB_SETUP(
                    yuvconstants) "sub         %[u_buf],%[v_buf]             \n"
 
@@ -3296,14 +5271,11 @@ void OMITFP I210AlphaToARGBRow_SSSE3(const uint16_t* y_buf,
                  [v_buf] "+r"(v_buf),  // %[v_buf]
                  [a_buf] "+r"(a_buf),
                  [dst_argb] "+r"(dst_argb),  // %[dst_argb]
-#if defined(__i386__)
-                 [width] "+m"(width)  // %[width]
-#else
-                 [width] "+rm"(width)  // %[width]
-#endif
+                 [width] "+rm"(width)        // %[width]
                : [yuvconstants] "r"(yuvconstants)  // %[yuvconstants]
                : "memory", "cc", YUVTORGB_REGS "xmm0", "xmm1", "xmm2", "xmm3",
                  "xmm4", "xmm5");
+#endif
 }
 #endif  // HAS_I210ALPHATOARGBROW_SSSE3
 
@@ -3316,6 +5288,53 @@ void OMITFP I410AlphaToARGBRow_SSSE3(const uint16_t* y_buf,
                                      uint8_t* dst_argb,
                                      const struct YuvConstants* yuvconstants,
                                      int width) {
+#if defined(__i386__)
+  uintptr_t temp;
+  asm volatile(
+      "mov         %[v_buf],%[temp]              \n"
+      "sub         %[u_buf],%[temp]              \n"
+      "movd        %[temp],%%xmm7                \n"
+      "movd        %[a_buf],%%xmm6               \n"
+
+      LABELALIGN
+      "1:                                        \n"
+      "movd        %%xmm7,%[temp]                \n"
+      "movdqu      (%[u_buf]),%%xmm3             \n"
+      "movdqu      0x00(%[u_buf],%[temp],1),%%xmm2 \n"
+      "lea         0x10(%[u_buf]),%[u_buf]       \n"
+      "psraw       $2,%%xmm3                     \n"
+      "psraw       $2,%%xmm2                     \n"
+      "movdqa      %%xmm3,%%xmm1                 \n"
+      "punpcklwd   %%xmm2,%%xmm3                 \n"
+      "punpckhwd   %%xmm2,%%xmm1                 \n"
+      "packuswb    %%xmm1,%%xmm3                 \n"
+      "movdqu      (%[y_buf]),%%xmm4             \n"
+      "movdqa      %%xmm4,%%xmm2                 \n"
+      "psllw       $6,%%xmm4                     \n"
+      "psrlw       $4,%%xmm2                     \n"
+      "paddw       %%xmm2,%%xmm4                 \n"
+      "lea         0x10(%[y_buf]),%[y_buf]       \n"
+      "movd        %%xmm6,%[temp]                \n"
+      "movdqu      (%[temp]),%%xmm5              \n"
+      "psraw       $2,%%xmm5                     \n"
+      "packuswb    %%xmm5,%%xmm5                 \n"
+      "lea         0x10(%[temp]),%[temp]         \n"
+      "movd        %[temp],%%xmm6                \n"
+      YUVTORGB(yuvconstants)
+      STOREARGB
+      "subl        $0x8,%[width]                 \n"
+      "jg          1b                            \n"
+      : [y_buf] "+r"(y_buf),
+        [u_buf] "+r"(u_buf),
+        [dst_argb] "+r"(dst_argb),
+        [temp] "=&r"(temp),
+        [width] "+m"(width)
+      : [v_buf] "m"(v_buf),
+        [a_buf] "m"(a_buf),
+        [yuvconstants] "r"(yuvconstants)
+      : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5",
+        "xmm6", "xmm7");
+#else
   asm volatile(YUVTORGB_SETUP(
                    yuvconstants) "sub         %[u_buf],%[v_buf]             \n"
 
@@ -3328,14 +5347,11 @@ void OMITFP I410AlphaToARGBRow_SSSE3(const uint16_t* y_buf,
                  [v_buf] "+r"(v_buf),  // %[v_buf]
                  [a_buf] "+r"(a_buf),
                  [dst_argb] "+r"(dst_argb),  // %[dst_argb]
-#if defined(__i386__)
-                 [width] "+m"(width)  // %[width]
-#else
-                 [width] "+rm"(width)  // %[width]
-#endif
+                 [width] "+rm"(width)        // %[width]
                : [yuvconstants] "r"(yuvconstants)  // %[yuvconstants]
                : "memory", "cc", YUVTORGB_REGS "xmm0", "xmm1", "xmm2", "xmm3",
                  "xmm4", "xmm5");
+#endif
 }
 #endif  // HAS_I410ALPHATOARGBROW_SSSE3
 
@@ -3382,6 +5398,44 @@ void OMITFP I422AlphaToARGBRow_SSSE3(const uint8_t* y_buf,
                                      uint8_t* dst_argb,
                                      const struct YuvConstants* yuvconstants,
                                      int width) {
+#if defined(__i386__)
+  uintptr_t temp;
+  asm volatile(
+      "mov         %[v_buf],%[temp]              \n"
+      "sub         %[u_buf],%[temp]              \n"
+      "movd        %[temp],%%xmm7                \n"
+      "movd        %[a_buf],%%xmm6               \n"
+
+      LABELALIGN
+      "1:                                        \n"
+      "movd        %%xmm7,%[temp]                \n"
+      "movd        (%[u_buf]),%%xmm3             \n"
+      "movd        0x00(%[u_buf],%[temp],1),%%xmm1 \n"
+      "lea         0x4(%[u_buf]),%[u_buf]        \n"
+      "punpcklbw   %%xmm1,%%xmm3                 \n"
+      "punpcklwd   %%xmm3,%%xmm3                 \n"
+      "movq        (%[y_buf]),%%xmm4             \n"
+      "punpcklbw   %%xmm4,%%xmm4                 \n"
+      "lea         0x8(%[y_buf]),%[y_buf]        \n"
+      "movd        %%xmm6,%[temp]                \n"
+      "movq        (%[temp]),%%xmm5              \n"
+      "lea         0x8(%[temp]),%[temp]          \n"
+      "movd        %[temp],%%xmm6                \n"
+      YUVTORGB(yuvconstants)
+      STOREARGB
+      "subl        $0x8,%[width]                 \n"
+      "jg          1b                            \n"
+      : [y_buf] "+r"(y_buf),
+        [u_buf] "+r"(u_buf),
+        [dst_argb] "+r"(dst_argb),
+        [temp] "=&r"(temp),
+        [width] "+m"(width)
+      : [v_buf] "m"(v_buf),
+        [a_buf] "m"(a_buf),
+        [yuvconstants] "r"(yuvconstants)
+      : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5",
+        "xmm6", "xmm7");
+#else
   asm volatile(YUVTORGB_SETUP(
                    yuvconstants) "sub         %[u_buf],%[v_buf]             \n"
 
@@ -3394,14 +5448,11 @@ void OMITFP I422AlphaToARGBRow_SSSE3(const uint8_t* y_buf,
                  [v_buf] "+r"(v_buf),        // %[v_buf]
                  [a_buf] "+r"(a_buf),        // %[a_buf]
                  [dst_argb] "+r"(dst_argb),  // %[dst_argb]
-#if defined(__i386__)
-                 [width] "+m"(width)  // %[width]
-#else
-                 [width] "+rm"(width)  // %[width]
-#endif
+                 [width] "+rm"(width)        // %[width]
                : [yuvconstants] "r"(yuvconstants)  // %[yuvconstants]
                : "memory", "cc", YUVTORGB_REGS "xmm0", "xmm1", "xmm2", "xmm3",
                  "xmm4", "xmm5");
+#endif
 }
 #endif  // HAS_I422ALPHATOARGBROW_SSSE3
 
@@ -3657,7 +5708,7 @@ void OMITFP I422ToRGBARow_SSSE3(const uint8_t* y_buf,
   "lea        0x10(%[u_buf]),%[u_buf]                             \n" \
   "vpunpcklbw %%xmm1,%%xmm3,%%xmm2                                \n" \
   "vpunpckhbw %%xmm1,%%xmm3,%%xmm3                                \n" \
-  "vinserti64x2 $1,%%xmm3,%%ymm2,%%ymm3                           \n" \
+  "vinserti128 $1,%%xmm3,%%ymm2,%%ymm3                           \n" \
   "vmovdqa64  %%zmm16,%%zmm1                                      \n" \
   "vpermi2w   %%zmm3,%%zmm3,%%zmm1                                \n" \
   "vpmovzxbw  (%[y_buf]),%%zmm4                                   \n" \
@@ -3680,7 +5731,7 @@ void OMITFP I422ToRGBARow_SSSE3(const uint8_t* y_buf,
   "vmovdqu8    0x00(%[u_buf],%[v_buf],1),%%xmm1%{%%k2%}%{z%}      \n" \
   "vpunpcklbw  %%xmm1,%%xmm3,%%xmm2                               \n" \
   "vpunpckhbw  %%xmm1,%%xmm3,%%xmm3                               \n" \
-  "vinserti64x2 $1,%%xmm3,%%ymm2,%%ymm3                           \n" \
+  "vinserti128 $1,%%xmm3,%%ymm2,%%ymm3                           \n" \
   "vmovdqa64   %%zmm16,%%zmm1                                     \n" \
   "vpermi2w    %%zmm3,%%zmm3,%%zmm1                               \n" \
   "vpsllw      $8,%%zmm4,%%zmm3                                   \n" \
@@ -3697,13 +5748,13 @@ void OMITFP I422ToRGBARow_SSSE3(const uint8_t* y_buf,
   "vpermq     $0xd8,%%ymm3,%%ymm3                              \n" \
   "vpermq     $0xd8,%%ymm1,%%ymm1                              \n" \
   "vpunpcklwd %%ymm1,%%ymm3,%%ymm3                             \n" \
-  "vpsraw     $2,%%ymm3,%%ymm3                                 \n" \
+  "vpsrlw     $2,%%ymm3,%%ymm3                                 \n" \
   "vpackuswb  %%ymm3,%%ymm3,%%ymm3                             \n" \
   "vpunpcklwd %%ymm3,%%ymm3,%%ymm3                             \n" \
   "vmovdqu    (%[y_buf]),%%ymm4                                \n" \
   "vpsllw     $6,%%ymm4,%%ymm2                                 \n" \
   "vpsrlw     $4,%%ymm4,%%ymm4                                 \n" \
-  "vpaddw     %%ymm2,%%ymm4,%%ymm4                             \n" \
+  "vpor       %%ymm2,%%ymm4,%%ymm4                             \n" \
   "lea        0x20(%[y_buf]),%[y_buf]                          \n"
 
 // Read 8 UV from 210, upsample to 16 UV. With 16 Alpha.
@@ -3714,16 +5765,16 @@ void OMITFP I422ToRGBARow_SSSE3(const uint8_t* y_buf,
   "vpermq     $0xd8,%%ymm3,%%ymm3                              \n" \
   "vpermq     $0xd8,%%ymm1,%%ymm1                              \n" \
   "vpunpcklwd %%ymm1,%%ymm3,%%ymm3                             \n" \
-  "vpsraw     $2,%%ymm3,%%ymm3                                 \n" \
+  "vpsrlw     $2,%%ymm3,%%ymm3                                 \n" \
   "vpackuswb  %%ymm3,%%ymm3,%%ymm3                             \n" \
   "vpunpcklwd %%ymm3,%%ymm3,%%ymm3                             \n" \
   "vmovdqu    (%[y_buf]),%%ymm4                                \n" \
   "vpsllw     $6,%%ymm4,%%ymm2                                 \n" \
   "vpsrlw     $4,%%ymm4,%%ymm4                                 \n" \
-  "vpaddw     %%ymm2,%%ymm4,%%ymm4                             \n" \
+  "vpor       %%ymm2,%%ymm4,%%ymm4                             \n" \
   "lea        0x20(%[y_buf]),%[y_buf]                          \n" \
   "vmovdqu    (%[a_buf]),%%ymm5                                \n" \
-  "vpsraw     $2,%%ymm5,%%ymm5                                 \n" \
+  "vpsrlw     $2,%%ymm5,%%ymm5                                 \n" \
   "vpackuswb  %%ymm5,%%ymm5,%%ymm5                             \n" \
   "lea        0x20(%[a_buf]),%[a_buf]                          \n"
 
@@ -3732,15 +5783,15 @@ void OMITFP I422ToRGBARow_SSSE3(const uint8_t* y_buf,
   "vmovdqu    (%[u_buf]),%%ymm3                                \n" \
   "vmovdqu    0x00(%[u_buf],%[v_buf],1),%%ymm2                 \n" \
   "lea        0x20(%[u_buf]),%[u_buf]                          \n" \
-  "vpsraw     $2,%%ymm3,%%ymm3                                 \n" \
-  "vpsraw     $2,%%ymm2,%%ymm2                                 \n" \
+  "vpsrlw     $2,%%ymm3,%%ymm3                                 \n" \
+  "vpsrlw     $2,%%ymm2,%%ymm2                                 \n" \
   "vpunpckhwd %%ymm2,%%ymm3,%%ymm1                             \n" \
   "vpunpcklwd %%ymm2,%%ymm3,%%ymm3                             \n" \
   "vpackuswb  %%ymm1,%%ymm3,%%ymm3                             \n" \
   "vmovdqu    (%[y_buf]),%%ymm4                                \n" \
   "vpsllw     $6,%%ymm4,%%ymm2                                 \n" \
   "vpsrlw     $4,%%ymm4,%%ymm4                                 \n" \
-  "vpaddw     %%ymm2,%%ymm4,%%ymm4                             \n" \
+  "vpor       %%ymm2,%%ymm4,%%ymm4                             \n" \
   "lea        0x20(%[y_buf]),%[y_buf]                          \n"
 
 // Read 8 UV from 212 12 bit, upsample to 16 UV
@@ -3751,13 +5802,13 @@ void OMITFP I422ToRGBARow_SSSE3(const uint8_t* y_buf,
   "vpermq     $0xd8,%%ymm3,%%ymm3                              \n" \
   "vpermq     $0xd8,%%ymm1,%%ymm1                              \n" \
   "vpunpcklwd %%ymm1,%%ymm3,%%ymm3                             \n" \
-  "vpsraw     $0x4,%%ymm3,%%ymm3                               \n" \
+  "vpsrlw     $0x4,%%ymm3,%%ymm3                               \n" \
   "vpackuswb  %%ymm3,%%ymm3,%%ymm3                             \n" \
   "vpunpcklwd %%ymm3,%%ymm3,%%ymm3                             \n" \
   "vmovdqu    (%[y_buf]),%%ymm4                                \n" \
   "vpsllw     $4,%%ymm4,%%ymm2                                 \n" \
   "vpsrlw     $8,%%ymm4,%%ymm4                                 \n" \
-  "vpaddw     %%ymm2,%%ymm4,%%ymm4                             \n" \
+  "vpor       %%ymm2,%%ymm4,%%ymm4                             \n" \
   "lea        0x20(%[y_buf]),%[y_buf]                          \n"
 
 // Read 16 UV from 410. With 16 Alpha.
@@ -3765,18 +5816,18 @@ void OMITFP I422ToRGBARow_SSSE3(const uint8_t* y_buf,
   "vmovdqu    (%[u_buf]),%%ymm3                                \n" \
   "vmovdqu    0x00(%[u_buf],%[v_buf],1),%%ymm2                 \n" \
   "lea        0x20(%[u_buf]),%[u_buf]                          \n" \
-  "vpsraw     $2,%%ymm3,%%ymm3                                 \n" \
-  "vpsraw     $2,%%ymm2,%%ymm2                                 \n" \
+  "vpsrlw     $2,%%ymm3,%%ymm3                                 \n" \
+  "vpsrlw     $2,%%ymm2,%%ymm2                                 \n" \
   "vpunpckhwd %%ymm2,%%ymm3,%%ymm1                             \n" \
   "vpunpcklwd %%ymm2,%%ymm3,%%ymm3                             \n" \
   "vpackuswb  %%ymm1,%%ymm3,%%ymm3                             \n" \
   "vmovdqu    (%[y_buf]),%%ymm4                                \n" \
   "vpsllw     $6,%%ymm4,%%ymm2                                 \n" \
   "vpsrlw     $4,%%ymm4,%%ymm4                                 \n" \
-  "vpaddw     %%ymm2,%%ymm4,%%ymm4                             \n" \
+  "vpor       %%ymm2,%%ymm4,%%ymm4                             \n" \
   "lea        0x20(%[y_buf]),%[y_buf]                          \n" \
   "vmovdqu    (%[a_buf]),%%ymm5                                \n" \
-  "vpsraw     $2,%%ymm5,%%ymm5                                 \n" \
+  "vpsrlw     $2,%%ymm5,%%ymm5                                 \n" \
   "vpackuswb  %%ymm5,%%ymm5,%%ymm5                             \n" \
   "lea        0x20(%[a_buf]),%[a_buf]                          \n"
 
@@ -3877,13 +5928,13 @@ void OMITFP I422ToRGBARow_SSSE3(const uint8_t* y_buf,
 #if defined(__x86_64__)
 #define YUVTORGB_SETUP_AVX2(yuvconstants)                             \
   "vpcmpeqb    %%ymm13,%%ymm13,%%ymm13                            \n" \
-  "vmovdqa     (%[yuvconstants]),%%ymm8                           \n" \
+  "vmovdqu     (%[yuvconstants]),%%ymm8                           \n" \
   "vpabsb      %%ymm13,%%ymm13                                    \n" \
-  "vmovdqa     32(%[yuvconstants]),%%ymm9                         \n" \
+  "vmovdqu     32(%[yuvconstants]),%%ymm9                         \n" \
   "vpsllw      $7,%%ymm13,%%ymm13                                 \n" \
-  "vmovdqa     64(%[yuvconstants]),%%ymm10                        \n" \
-  "vmovdqa     96(%[yuvconstants]),%%ymm11                        \n" \
-  "vmovdqa     128(%[yuvconstants]),%%ymm12                       \n"
+  "vmovdqu     64(%[yuvconstants]),%%ymm10                        \n" \
+  "vmovdqu     96(%[yuvconstants]),%%ymm11                        \n" \
+  "vmovdqu     128(%[yuvconstants]),%%ymm12                       \n"
 
 #define YUVTORGB_SETUP_AVX512BW(yuvconstants)                         \
   "vpternlogd $0xff,%%zmm13,%%zmm13,%%zmm13                       \n" \
@@ -3895,7 +5946,6 @@ void OMITFP I422ToRGBARow_SSSE3(const uint8_t* y_buf,
   "vpbroadcastq 96(%[yuvconstants]),%%zmm11                       \n" \
   "vpbroadcastq 128(%[yuvconstants]),%%zmm12                      \n" \
   "vmovups    (%[quadsplitperm]),%%zmm16                          \n" \
-  "vmovups    (%[dquadsplitperm]),%%zmm17                         \n" \
   "vmovups    (%[unperm]),%%zmm18                                 \n"
 
 #define YUVTORGB_SETUP_AR30_AVX2(yuvconstants)                    \
@@ -3923,6 +5973,8 @@ void OMITFP I422ToRGBARow_SSSE3(const uint8_t* y_buf,
   "vpsubsw     %%ymm1,%%ymm4,%%ymm1                               \n" \
   "vpaddsw     %%ymm4,%%ymm2,%%ymm2                               \n"
 
+#define YUVTORGB16_AR30_AVX2(yuvconstants) YUVTORGB16_AVX2(yuvconstants)
+
 #define YUVTORGB16_AVX512BW(yuvconstants)                             \
   "vpsubb      %%zmm13,%%zmm3,%%zmm3                              \n" \
   "vpmulhuw    %%zmm11,%%zmm4,%%zmm4                              \n" \
@@ -3936,7 +5988,7 @@ void OMITFP I422ToRGBARow_SSSE3(const uint8_t* y_buf,
 
 #define YUVTORGB_REGS_AVX2 "xmm8", "xmm9", "xmm10", "xmm11", "xmm12", "xmm13",
 #define YUVTORGB_REGS_AVX512BW \
-  "xmm8", "xmm9", "xmm10", "xmm11", "xmm12", "xmm13", "xmm16", "xmm17", "xmm18",
+  "xmm8", "xmm9", "xmm10", "xmm11", "xmm12", "xmm13", "xmm16", "xmm18",
 
 #else  // Convert 16 pixels: 16 UV and 16 Y.
 
@@ -3949,14 +6001,36 @@ void OMITFP I422ToRGBARow_SSSE3(const uint8_t* y_buf,
   "vpsllw      $7,%%ymm0,%%ymm0                                   \n" \
   "vpsubb      %%ymm0,%%ymm3,%%ymm3                               \n" \
   "vpmulhuw    96(%[yuvconstants]),%%ymm4,%%ymm4                  \n" \
-  "vmovdqa     (%[yuvconstants]),%%ymm0                           \n" \
-  "vmovdqa     32(%[yuvconstants]),%%ymm1                         \n" \
-  "vmovdqa     64(%[yuvconstants]),%%ymm2                         \n" \
+  "vmovdqu     (%[yuvconstants]),%%ymm0                           \n" \
+  "vmovdqu     32(%[yuvconstants]),%%ymm1                         \n" \
+  "vmovdqu     64(%[yuvconstants]),%%ymm2                         \n" \
   "vpmaddubsw  %%ymm3,%%ymm0,%%ymm0                               \n" \
   "vpmaddubsw  %%ymm3,%%ymm1,%%ymm1                               \n" \
   "vpmaddubsw  %%ymm3,%%ymm2,%%ymm2                               \n" \
-  "vmovdqa     128(%[yuvconstants]),%%ymm3                        \n" \
+  "vmovdqu     128(%[yuvconstants]),%%ymm3                        \n" \
   "vpaddw      %%ymm4,%%ymm3,%%ymm4                               \n" \
+  "vpaddsw     %%ymm4,%%ymm0,%%ymm0                               \n" \
+  "vpsubsw     %%ymm1,%%ymm4,%%ymm1                               \n" \
+  "vpaddsw     %%ymm4,%%ymm2,%%ymm2                               \n"
+
+#define YUVTORGB16_AR30_AVX2(yuvconstants)                            \
+  "vpcmpeqb    %%ymm0,%%ymm0,%%ymm0                               \n" \
+  "vpabsb      %%ymm0,%%ymm0                                      \n" \
+  "vpsllw      $7,%%ymm0,%%ymm0                                   \n" \
+  "vpsubb      %%ymm0,%%ymm3,%%ymm3                               \n" \
+  "vpmulhuw    96(%[yuvconstants]),%%ymm4,%%ymm4                  \n" \
+  "vmovdqu     (%[yuvconstants]),%%ymm0                           \n" \
+  "vmovdqu     32(%[yuvconstants]),%%ymm1                         \n" \
+  "vmovdqu     64(%[yuvconstants]),%%ymm2                         \n" \
+  "vpmaddubsw  %%ymm3,%%ymm0,%%ymm0                               \n" \
+  "vpmaddubsw  %%ymm3,%%ymm1,%%ymm1                               \n" \
+  "vpmaddubsw  %%ymm3,%%ymm2,%%ymm2                               \n" \
+  "vmovdqu     128(%[yuvconstants]),%%ymm3                        \n" \
+  "vpaddw      %%ymm4,%%ymm3,%%ymm4                               \n" \
+  "vpcmpeqb    %%ymm3,%%ymm3,%%ymm3                               \n" \
+  "vpsrlw      $14,%%ymm3,%%ymm3                                  \n" \
+  "vpsllw      $3,%%ymm3,%%ymm3                                   \n" \
+  "vpsubw      %%ymm3,%%ymm4,%%ymm4                               \n" \
   "vpaddsw     %%ymm4,%%ymm0,%%ymm0                               \n" \
   "vpsubsw     %%ymm1,%%ymm4,%%ymm1                               \n" \
   "vpaddsw     %%ymm4,%%ymm2,%%ymm2                               \n"
@@ -4252,6 +6326,12 @@ void OMITFP I422ToRGB24Row_AVX2(const uint8_t* y_buf,
                                 uint8_t* dst_rgb24,
                                 const struct YuvConstants* yuvconstants,
                                 int width) {
+#if defined(__i386__)
+  uint32_t shuf0[4];
+  uint32_t shuf1[4];
+  memcpy(shuf0, &kShuffleMaskARGBToRGB24[0], sizeof(shuf0));
+  memcpy(shuf1, &kShuffleMaskARGBToRGB24[1], sizeof(shuf1));
+#endif
   asm volatile (
     YUVTORGB_SETUP_AVX2(yuvconstants)
       "vbroadcasti128 %[kShuffleMaskARGBToRGB24_1],%%ymm5 \n"
@@ -4276,41 +6356,64 @@ void OMITFP I422ToRGB24Row_AVX2(const uint8_t* y_buf,
     [width]"+rm"(width)    // %[width]
 #endif
   : [yuvconstants]"r"(yuvconstants),  // %[yuvconstants]
+#if defined(__i386__)
+    [kShuffleMaskARGBToRGB24_0]"m"(shuf0),
+    [kShuffleMaskARGBToRGB24_1]"m"(shuf1)
+#else
     [kShuffleMaskARGBToRGB24_0]"m"(kShuffleMaskARGBToRGB24[0]),
     [kShuffleMaskARGBToRGB24_1]"m"(kShuffleMaskARGBToRGB24[1])
+#endif
   : "memory", "cc", YUVTORGB_REGS_AVX2
     "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5", "xmm6"
   );
 }
 #endif  // defined(HAS_I422TORGB24ROW_AVX2)
 
-#if defined(HAS_I422TOARGBROW_AVX512BW) ||    \
-    defined(HAS_I422TORGB24ROW_AVX512VBMI) || \
-    defined(HAS_I422TORGB24ROW_AVX512BW) ||   \
-    defined(HAS_I422TOAR30ROW_AVX512BW)
+#if defined(HAS_I422TOARGBROW_AVX512BW) ||      \
+    defined(HAS_I422TORGB24ROW_AVX512VBMI) ||   \
+    defined(HAS_I422TORGB24ROW_AVX512BW) ||     \
+    defined(HAS_I422TOAR30ROW_AVX512BW) ||      \
+    defined(HAS_I444TOARGBROW_AVX512BW) ||      \
+    defined(HAS_I444ALPHATOARGBROW_AVX512BW) || \
+    defined(HAS_I444TORGB24ROW_AVX512VBMI) ||   \
+    defined(HAS_I422TORGBAROW_AVX512BW) ||      \
+    defined(HAS_YUY2TOARGBROW_AVX512BW) ||      \
+    defined(HAS_UYVYTOARGBROW_AVX512BW) ||      \
+    defined(HAS_I210TOARGBROW_AVX512BW) ||      \
+    defined(HAS_I210TOAR30ROW_AVX512BW) ||      \
+    defined(HAS_I210ALPHATOARGBROW_AVX512BW) || \
+    defined(HAS_I212TOARGBROW_AVX512BW) ||      \
+    defined(HAS_I212TOAR30ROW_AVX512BW) ||      \
+    defined(HAS_I410TOARGBROW_AVX512BW) ||      \
+    defined(HAS_I410TOAR30ROW_AVX512BW) ||      \
+    defined(HAS_I410ALPHATOARGBROW_AVX512BW) || \
+    defined(HAS_P210TOARGBROW_AVX512BW) ||      \
+    defined(HAS_P210TOAR30ROW_AVX512BW) ||      \
+    defined(HAS_P410TOARGBROW_AVX512BW) || defined(HAS_P410TOAR30ROW_AVX512BW)
 static const uint16_t kSplitQuadWords[32] = {
     0, 0, 1, 1, 2,  2,  3,  3,  4,  4,  5,  5,  6,  6,  7,  7,
     8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 13, 13, 14, 14, 15, 15};
-static const uint64_t kSplitDoubleQuadWords[8] = {0, 1, 4, 4, 2, 3, 4, 4};
 static const uint64_t kUnpermuteAVX512[8] = {0, 4, 1, 5, 2, 6, 3, 7};
-#endif  // defined(HAS_I422TOARGBROW_AVX512BW) ||
-        // defined(HAS_I422TORGB24ROW_AVX512VBMI) ||
-        // defined(HAS_I422TORGB24ROW_AVX512BW) ||
-        // defined(HAS_I422TOAR30ROW_AVX512BW)
+#endif
 
-#if defined(HAS_I422TOAR30ROW_AVX512BW)
+#if defined(HAS_I422TOAR30ROW_AVX512BW) || \
+    defined(HAS_I210TOAR30ROW_AVX512BW) || \
+    defined(HAS_I212TOAR30ROW_AVX512BW) || \
+    defined(HAS_I410TOAR30ROW_AVX512BW) || \
+    defined(HAS_P210TOAR30ROW_AVX512BW) || defined(HAS_P410TOAR30ROW_AVX512BW)
 static const uint16_t kPermAR30_0[32] = {
     0, 32, 1, 33, 2,  34, 3,  35, 4,  36, 5,  37, 6,  38, 7,  39,
     8, 40, 9, 41, 10, 42, 11, 43, 12, 44, 13, 45, 14, 46, 15, 47};
 static const uint16_t kPermAR30_1[32] = {
     16, 48, 17, 49, 18, 50, 19, 51, 20, 52, 21, 53, 22, 54, 23, 55,
     24, 56, 25, 57, 26, 58, 27, 59, 28, 60, 29, 61, 30, 62, 31, 63};
-#endif  // defined(HAS_I422TOAR30ROW_AVX512BW)
+#endif
 
 #if defined(HAS_I422TOARGBROW_AVX512BW)
 // 32 pixels
 // 16 UV values upsampled to 32 UV, mixed with 32 Y producing 32 ARGB (128
 // bytes).
+LIBYUV_TARGET_AVX512BW
 void OMITFP I422ToARGBRow_AVX512BW(const uint8_t* y_buf,
                                    const uint8_t* u_buf,
                                    const uint8_t* v_buf,
@@ -4335,7 +6438,7 @@ void OMITFP I422ToARGBRow_AVX512BW(const uint8_t* y_buf,
 
       "2:          \n"
       "add         $0x20,%[width]                \n"
-      "je          99f                           \n"
+      "jle         99f                           \n"
 
     READYUV422_MASK_AVX512BW
     YUVTORGB_AVX512BW(yuvconstants)
@@ -4351,7 +6454,6 @@ void OMITFP I422ToARGBRow_AVX512BW(const uint8_t* y_buf,
     [temp]"=&r"(temp)                           // %[temp]
   : [yuvconstants]"r"(yuvconstants),            // %[yuvconstants]
     [quadsplitperm]"r"(kSplitQuadWords),        // %[quadsplitperm]
-    [dquadsplitperm]"r"(kSplitDoubleQuadWords), // %[dquadsplitperm]
     [unperm]"r"(kUnpermuteAVX512)               // %[unperm]
   : "memory", "cc", YUVTORGB_REGS_AVX512BW
     "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5",
@@ -4360,7 +6462,8 @@ void OMITFP I422ToARGBRow_AVX512BW(const uint8_t* y_buf,
 }
 #endif  // defined(HAS_I422TOARGBROW_AVX512BW)
 
-#if defined(HAS_I422TORGB24ROW_AVX512VBMI)
+#if defined(HAS_I422TORGB24ROW_AVX512VBMI) || \
+    defined(HAS_I444TORGB24ROW_AVX512VBMI)
 static const uint8_t kMaskBG[64] = {
     0x00, 0x40, 0x01, 0x41, 0x02, 0x42, 0x03, 0x43, 0x04, 0x44, 0x05,
     0x45, 0x06, 0x46, 0x07, 0x47, 0x10, 0x50, 0x11, 0x51, 0x12, 0x52,
@@ -4382,10 +6485,14 @@ static const uint8_t kMaskDST1[64] = {
     0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
     0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
     0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
+#endif  // defined(HAS_I422TORGB24ROW_AVX512VBMI) ||
+        // defined(HAS_I444TORGB24ROW_AVX512VBMI)
 
+#if defined(HAS_I422TORGB24ROW_AVX512VBMI)
 // 32 pixels
 // 16 UV values upsampled to 32 UV, mixed with 32 Y producing 32 RGB24 (96
 // bytes).
+LIBYUV_TARGET_AVX512VBMI
 void OMITFP I422ToRGB24Row_AVX512VBMI(const uint8_t* y_buf,
                                       const uint8_t* u_buf,
                                       const uint8_t* v_buf,
@@ -4412,7 +6519,7 @@ void OMITFP I422ToRGB24Row_AVX512VBMI(const uint8_t* y_buf,
 
       "2:          \n"
       "add         $0x20,%[width]                \n"
-      "je          99f                           \n"
+      "jle         99f                           \n"
 
     READYUV422_MASK_AVX512BW
     YUVTORGB_AVX512BW(yuvconstants)
@@ -4428,7 +6535,6 @@ void OMITFP I422ToRGB24Row_AVX512VBMI(const uint8_t* y_buf,
     [temp]"=&r"(temp)                           // %[temp]
   : [yuvconstants]"r"(yuvconstants),            // %[yuvconstants]
     [quadsplitperm]"r"(kSplitQuadWords),        // %[quadsplitperm]
-    [dquadsplitperm]"r"(kSplitDoubleQuadWords), // %[dquadsplitperm]
     [unperm]"r"(kUnpermuteAVX512),              // %[unperm]
     [kMaskBG]"m"(kMaskBG),                      // %[kMaskBG]
     [kMaskDST0]"m"(kMaskDST0),                  // %[kMaskDST0]
@@ -4448,6 +6554,7 @@ static const uint64_t kStitchRGB24_1[8] = {13, 6, 14, 15, 0, 0, 0, 0};
 // 32 pixels
 // 16 UV values upsampled to 32 UV, mixed with 32 Y producing 32 RGB24 (96
 // bytes).
+LIBYUV_TARGET_AVX512BW
 void OMITFP I422ToRGB24Row_AVX512BW(const uint8_t* y_buf,
                                     const uint8_t* u_buf,
                                     const uint8_t* v_buf,
@@ -4475,7 +6582,7 @@ void OMITFP I422ToRGB24Row_AVX512BW(const uint8_t* y_buf,
 
       "2:          \n"
       "add         $0x20,%[width]                \n"
-      "je          99f                           \n"
+      "jle         99f                           \n"
 
     READYUV422_MASK_AVX512BW
     YUVTORGB_AVX512BW(yuvconstants)
@@ -4491,7 +6598,6 @@ void OMITFP I422ToRGB24Row_AVX512BW(const uint8_t* y_buf,
     [temp]"=&r"(temp)                           // %[temp]
   : [yuvconstants]"r"(yuvconstants),            // %[yuvconstants]
     [quadsplitperm]"r"(kSplitQuadWords),        // %[quadsplitperm]
-    [dquadsplitperm]"r"(kSplitDoubleQuadWords), // %[dquadsplitperm]
     [unperm]"r"(kUnpermuteAVX512),              // %[unperm]
     [kShuffleMaskARGBToRGB24_0]"m"(kShuffleMaskARGBToRGB24[0]),
     [kShuffleMaskARGBToRGB24_1]"m"(kShuffleMaskARGBToRGB24[1]),
@@ -4509,6 +6615,7 @@ void OMITFP I422ToRGB24Row_AVX512BW(const uint8_t* y_buf,
 // 32 pixels
 // 16 UV values upsampled to 32 UV, mixed with 32 Y producing 32 AR30 (128
 // bytes).
+LIBYUV_TARGET_AVX512BW
 void OMITFP I422ToAR30Row_AVX512BW(const uint8_t* y_buf,
                                    const uint8_t* u_buf,
                                    const uint8_t* v_buf,
@@ -4540,7 +6647,7 @@ void OMITFP I422ToAR30Row_AVX512BW(const uint8_t* y_buf,
 
       "2:          \n"
       "add         $0x20,%[width]                \n"
-      "je          99f                           \n"
+      "jle         99f                           \n"
 
     READYUV422_MASK_AVX512BW
     YUVTORGB16_AVX512BW(yuvconstants)
@@ -4556,7 +6663,6 @@ void OMITFP I422ToAR30Row_AVX512BW(const uint8_t* y_buf,
     [temp]"=&r"(temp)                           // %[temp]
   : [yuvconstants]"r"(yuvconstants),            // %[yuvconstants]
     [quadsplitperm]"r"(kSplitQuadWords),        // %[quadsplitperm]
-    [dquadsplitperm]"r"(kSplitDoubleQuadWords), // %[dquadsplitperm]
     [unperm]"r"(kUnpermuteAVX512),              // %[unperm]
     [permar30_0]"r"(kPermAR30_0),               // %[permar30_0]
     [permar30_1]"r"(kPermAR30_1)                // %[permar30_1]
@@ -4588,9 +6694,9 @@ void OMITFP I422ToAR30Row_AVX2(const uint8_t* y_buf,
     LABELALIGN
       "1:          \n"
     READYUV422_AVX2
-    YUVTORGB16_AVX2(yuvconstants)
+    YUVTORGB16_AR30_AVX2(yuvconstants)
     STOREAR30_AVX2
-      "sub         $0x10,%[width]                \n"
+      "subl        $0x10,%[width]                \n"
       "jg          1b                            \n"
 
       "vzeroupper  \n"
@@ -4598,7 +6704,11 @@ void OMITFP I422ToAR30Row_AVX2(const uint8_t* y_buf,
     [u_buf]"+r"(u_buf),    // %[u_buf]
     [v_buf]"+r"(v_buf),    // %[v_buf]
     [dst_ar30]"+r"(dst_ar30),  // %[dst_ar30]
+#if defined(__i386__)
+    [width]"+m"(width)     // %[width]
+#else
     [width]"+rm"(width)    // %[width]
+#endif
   : [yuvconstants]"r"(yuvconstants)  // %[yuvconstants]
   : "memory", "cc", YUVTORGB_REGS_AVX2
     "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5", "xmm6", "xmm7"
@@ -4799,6 +6909,53 @@ void OMITFP I210AlphaToARGBRow_AVX2(const uint16_t* y_buf,
                                     uint8_t* dst_argb,
                                     const struct YuvConstants* yuvconstants,
                                     int width) {
+#if defined(__i386__)
+  uintptr_t temp;
+  asm volatile(
+      "mov         %[v_buf],%[temp]              \n"
+      "sub         %[u_buf],%[temp]              \n"
+      "vmovd       %[temp],%%xmm7                \n"
+      "vmovd       %[a_buf],%%xmm6               \n"
+
+      LABELALIGN
+      "1:                                        \n"
+      "vmovd       %%xmm7,%[temp]                \n"
+      "vmovdqu     (%[u_buf]),%%xmm3             \n"
+      "vmovdqu     0x00(%[u_buf],%[temp],1),%%xmm1 \n"
+      "lea         0x10(%[u_buf]),%[u_buf]       \n"
+      "vpermq      $0xd8,%%ymm3,%%ymm3           \n"
+      "vpermq      $0xd8,%%ymm1,%%ymm1           \n"
+      "vpunpcklwd  %%ymm1,%%ymm3,%%ymm3          \n"
+      "vpsraw      $2,%%ymm3,%%ymm3              \n"
+      "vpackuswb   %%ymm3,%%ymm3,%%ymm3          \n"
+      "vpunpcklwd  %%ymm3,%%ymm3,%%ymm3          \n"
+      "vmovdqu     (%[y_buf]),%%ymm4             \n"
+      "vpsllw      $6,%%ymm4,%%ymm2              \n"
+      "vpsrlw      $4,%%ymm4,%%ymm4              \n"
+      "vpaddw      %%ymm2,%%ymm4,%%ymm4          \n"
+      "lea         0x20(%[y_buf]),%[y_buf]       \n"
+      "vmovd       %%xmm6,%[temp]                \n"
+      "vmovdqu     (%[temp]),%%ymm5              \n"
+      "vpsraw      $2,%%ymm5,%%ymm5              \n"
+      "vpackuswb   %%ymm5,%%ymm5,%%ymm5          \n"
+      "lea         0x20(%[temp]),%[temp]         \n"
+      "vmovd       %[temp],%%xmm6                \n"
+      YUVTORGB_AVX2(yuvconstants)
+      STOREARGB_AVX2
+      "subl        $0x10,%[width]                \n"
+      "jg          1b                            \n"
+      "vzeroupper                                \n"
+      : [y_buf] "+r"(y_buf),
+        [u_buf] "+r"(u_buf),
+        [dst_argb] "+r"(dst_argb),
+        [temp] "=&r"(temp),
+        [width] "+m"(width)
+      : [v_buf] "m"(v_buf),
+        [a_buf] "m"(a_buf),
+        [yuvconstants] "r"(yuvconstants)
+      : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5",
+        "xmm6", "xmm7");
+#else
   asm volatile(YUVTORGB_SETUP_AVX2(
                    yuvconstants) "sub         %[u_buf],%[v_buf]             \n"
 
@@ -4813,14 +6970,11 @@ void OMITFP I210AlphaToARGBRow_AVX2(const uint16_t* y_buf,
                  [v_buf] "+r"(v_buf),        // %[v_buf]
                  [a_buf] "+r"(a_buf),        // %[a_buf]
                  [dst_argb] "+r"(dst_argb),  // %[dst_argb]
-#if defined(__i386__)
-                 [width] "+m"(width)  // %[width]
-#else
-                 [width] "+rm"(width)  // %[width]
-#endif
+                 [width] "+rm"(width)        // %[width]
                : [yuvconstants] "r"(yuvconstants)  // %[yuvconstants]
                : "memory", "cc", YUVTORGB_REGS_AVX2 "xmm0", "xmm1", "xmm2",
                  "xmm3", "xmm4", "xmm5");
+#endif
 }
 #endif  // defined(HAS_I210ALPHATOARGBROW_AVX2)
 
@@ -4834,6 +6988,52 @@ void OMITFP I410AlphaToARGBRow_AVX2(const uint16_t* y_buf,
                                     uint8_t* dst_argb,
                                     const struct YuvConstants* yuvconstants,
                                     int width) {
+#if defined(__i386__)
+  uintptr_t temp;
+  asm volatile(
+      "mov         %[v_buf],%[temp]              \n"
+      "sub         %[u_buf],%[temp]              \n"
+      "vmovd       %[temp],%%xmm7                \n"
+      "vmovd       %[a_buf],%%xmm6               \n"
+
+      LABELALIGN
+      "1:                                        \n"
+      "vmovd       %%xmm7,%[temp]                \n"
+      "vmovdqu     (%[u_buf]),%%ymm3             \n"
+      "vmovdqu     0x00(%[u_buf],%[temp],1),%%ymm2 \n"
+      "lea         0x20(%[u_buf]),%[u_buf]       \n"
+      "vpsraw      $2,%%ymm3,%%ymm3              \n"
+      "vpsraw      $2,%%ymm2,%%ymm2              \n"
+      "vpunpckhwd  %%ymm2,%%ymm3,%%ymm1          \n"
+      "vpunpcklwd  %%ymm2,%%ymm3,%%ymm3          \n"
+      "vpackuswb   %%ymm1,%%ymm3,%%ymm3          \n"
+      "vmovdqu     (%[y_buf]),%%ymm4             \n"
+      "vpsllw      $6,%%ymm4,%%ymm2              \n"
+      "vpsrlw      $4,%%ymm4,%%ymm4              \n"
+      "vpaddw      %%ymm2,%%ymm4,%%ymm4          \n"
+      "lea         0x20(%[y_buf]),%[y_buf]       \n"
+      "vmovd       %%xmm6,%[temp]                \n"
+      "vmovdqu     (%[temp]),%%ymm5              \n"
+      "vpsraw      $2,%%ymm5,%%ymm5              \n"
+      "vpackuswb   %%ymm5,%%ymm5,%%ymm5          \n"
+      "lea         0x20(%[temp]),%[temp]         \n"
+      "vmovd       %[temp],%%xmm6                \n"
+      YUVTORGB_AVX2(yuvconstants)
+      STOREARGB_AVX2
+      "subl        $0x10,%[width]                \n"
+      "jg          1b                            \n"
+      "vzeroupper                                \n"
+      : [y_buf] "+r"(y_buf),
+        [u_buf] "+r"(u_buf),
+        [dst_argb] "+r"(dst_argb),
+        [temp] "=&r"(temp),
+        [width] "+m"(width)
+      : [v_buf] "m"(v_buf),
+        [a_buf] "m"(a_buf),
+        [yuvconstants] "r"(yuvconstants)
+      : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5",
+        "xmm6", "xmm7");
+#else
   asm volatile(YUVTORGB_SETUP_AVX2(
                    yuvconstants) "sub         %[u_buf],%[v_buf]             \n"
 
@@ -4848,14 +7048,11 @@ void OMITFP I410AlphaToARGBRow_AVX2(const uint16_t* y_buf,
                  [v_buf] "+r"(v_buf),        // %[v_buf]
                  [a_buf] "+r"(a_buf),        // %[a_buf]
                  [dst_argb] "+r"(dst_argb),  // %[dst_argb]
-#if defined(__i386__)
-                 [width] "+m"(width)  // %[width]
-#else
-                 [width] "+rm"(width)  // %[width]
-#endif
+                 [width] "+rm"(width)        // %[width]
                : [yuvconstants] "r"(yuvconstants)  // %[yuvconstants]
                : "memory", "cc", YUVTORGB_REGS_AVX2 "xmm0", "xmm1", "xmm2",
                  "xmm3", "xmm4", "xmm5");
+#endif
 }
 #endif  // defined(HAS_I410ALPHATOARGBROW_AVX2)
 
@@ -4908,6 +7105,48 @@ void OMITFP I444AlphaToARGBRow_AVX2(const uint8_t* y_buf,
                                     uint8_t* dst_argb,
                                     const struct YuvConstants* yuvconstants,
                                     int width) {
+#if defined(__i386__)
+  uintptr_t temp;
+  asm volatile(
+      "mov         %[v_buf],%[temp]              \n"
+      "sub         %[u_buf],%[temp]              \n"
+      "vmovd       %[temp],%%xmm7                \n"
+      "vmovd       %[a_buf],%%xmm6               \n"
+
+      LABELALIGN
+      "1:                                        \n"
+      "vmovd       %%xmm7,%[temp]                \n"
+      "vmovdqu     (%[u_buf]),%%xmm3             \n"
+      "vmovdqu     0x00(%[u_buf],%[temp],1),%%xmm1 \n"
+      "lea         0x10(%[u_buf]),%[u_buf]       \n"
+      "vpermq      $0xd8,%%ymm3,%%ymm3           \n"
+      "vpermq      $0xd8,%%ymm1,%%ymm1           \n"
+      "vpunpcklbw  %%ymm1,%%ymm3,%%ymm3          \n"
+      "vmovdqu     (%[y_buf]),%%xmm4             \n"
+      "vpermq      $0xd8,%%ymm4,%%ymm4           \n"
+      "vpunpcklbw  %%ymm4,%%ymm4,%%ymm4          \n"
+      "lea         0x10(%[y_buf]),%[y_buf]       \n"
+      "vmovd       %%xmm6,%[temp]                \n"
+      "vmovdqu     (%[temp]),%%xmm5              \n"
+      "vpermq      $0xd8,%%ymm5,%%ymm5           \n"
+      "lea         0x10(%[temp]),%[temp]         \n"
+      "vmovd       %[temp],%%xmm6                \n"
+      YUVTORGB_AVX2(yuvconstants)
+      STOREARGB_AVX2
+      "subl        $0x10,%[width]                \n"
+      "jg          1b                            \n"
+      "vzeroupper                                \n"
+      : [y_buf] "+r"(y_buf),
+        [u_buf] "+r"(u_buf),
+        [dst_argb] "+r"(dst_argb),
+        [temp] "=&r"(temp),
+        [width] "+m"(width)
+      : [v_buf] "m"(v_buf),
+        [a_buf] "m"(a_buf),
+        [yuvconstants] "r"(yuvconstants)
+      : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5",
+        "xmm6", "xmm7");
+#else
   asm volatile(YUVTORGB_SETUP_AVX2(
                    yuvconstants) "sub         %[u_buf],%[v_buf]             \n"
 
@@ -4921,14 +7160,11 @@ void OMITFP I444AlphaToARGBRow_AVX2(const uint8_t* y_buf,
                  [v_buf] "+r"(v_buf),        // %[v_buf]
                  [a_buf] "+r"(a_buf),        // %[a_buf]
                  [dst_argb] "+r"(dst_argb),  // %[dst_argb]
-#if defined(__i386__)
-                 [width] "+m"(width)  // %[width]
-#else
-                 [width] "+rm"(width)  // %[width]
-#endif
+                 [width] "+rm"(width)        // %[width]
                : [yuvconstants] "r"(yuvconstants)  // %[yuvconstants]
                : "memory", "cc", YUVTORGB_REGS_AVX2 "xmm0", "xmm1", "xmm2",
                  "xmm3", "xmm4", "xmm5");
+#endif
 }
 #endif  // defined(HAS_I444ALPHATOARGBROW_AVX2)
 
@@ -4942,6 +7178,48 @@ void OMITFP I422AlphaToARGBRow_AVX2(const uint8_t* y_buf,
                                     uint8_t* dst_argb,
                                     const struct YuvConstants* yuvconstants,
                                     int width) {
+#if defined(__i386__)
+  uintptr_t temp;
+  asm volatile(
+      "mov         %[v_buf],%[temp]              \n"
+      "sub         %[u_buf],%[temp]              \n"
+      "vmovd       %[temp],%%xmm7                \n"
+      "vmovd       %[a_buf],%%xmm6               \n"
+
+      LABELALIGN
+      "1:                                        \n"
+      "vmovd       %%xmm7,%[temp]                \n"
+      "vmovq       (%[u_buf]),%%xmm3             \n"
+      "vmovq       0x00(%[u_buf],%[temp],1),%%xmm1 \n"
+      "lea         0x8(%[u_buf]),%[u_buf]        \n"
+      "vpunpcklbw  %%ymm1,%%ymm3,%%ymm3          \n"
+      "vpermq      $0xd8,%%ymm3,%%ymm3           \n"
+      "vpunpcklwd  %%ymm3,%%ymm3,%%ymm3          \n"
+      "vmovdqu     (%[y_buf]),%%xmm4             \n"
+      "vpermq      $0xd8,%%ymm4,%%ymm4           \n"
+      "vpunpcklbw  %%ymm4,%%ymm4,%%ymm4          \n"
+      "lea         0x10(%[y_buf]),%[y_buf]       \n"
+      "vmovd       %%xmm6,%[temp]                \n"
+      "vmovdqu     (%[temp]),%%xmm5              \n"
+      "vpermq      $0xd8,%%ymm5,%%ymm5           \n"
+      "lea         0x10(%[temp]),%[temp]         \n"
+      "vmovd       %[temp],%%xmm6                \n"
+      YUVTORGB_AVX2(yuvconstants)
+      STOREARGB_AVX2
+      "subl        $0x10,%[width]                \n"
+      "jg          1b                            \n"
+      "vzeroupper                                \n"
+      : [y_buf] "+r"(y_buf),
+        [u_buf] "+r"(u_buf),
+        [dst_argb] "+r"(dst_argb),
+        [temp] "=&r"(temp),
+        [width] "+m"(width)
+      : [v_buf] "m"(v_buf),
+        [a_buf] "m"(a_buf),
+        [yuvconstants] "r"(yuvconstants)
+      : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5",
+        "xmm6", "xmm7");
+#else
   asm volatile(YUVTORGB_SETUP_AVX2(
                    yuvconstants) "sub         %[u_buf],%[v_buf]             \n"
 
@@ -4955,14 +7233,11 @@ void OMITFP I422AlphaToARGBRow_AVX2(const uint8_t* y_buf,
                  [v_buf] "+r"(v_buf),        // %[v_buf]
                  [a_buf] "+r"(a_buf),        // %[a_buf]
                  [dst_argb] "+r"(dst_argb),  // %[dst_argb]
-#if defined(__i386__)
-                 [width] "+m"(width)  // %[width]
-#else
-                 [width] "+rm"(width)  // %[width]
-#endif
+                 [width] "+rm"(width)        // %[width]
                : [yuvconstants] "r"(yuvconstants)  // %[yuvconstants]
                : "memory", "cc", YUVTORGB_REGS_AVX2 "xmm0", "xmm1", "xmm2",
                  "xmm3", "xmm4", "xmm5");
+#endif
 }
 #endif  // defined(HAS_I422ALPHATOARGBROW_AVX2)
 
@@ -5247,8 +7522,8 @@ void I400ToARGBRow_SSE2(const uint8_t* y_buf,
                         const struct YuvConstants* yuvconstants,
                         int width) {
   asm volatile(
-      "movdqa      96(%3),%%xmm2                 \n"  // yg = 18997 = 1.164
-      "movdqa      128(%3),%%xmm3                \n"  // ygb = 1160 = 1.164 * 16
+      "movdqu      96(%3),%%xmm2                 \n"  // yg = 18997 = 1.164
+      "movdqu      128(%3),%%xmm3                \n"  // ygb = 1160 = 1.164 * 16
       "pcmpeqb     %%xmm4,%%xmm4                 \n"  // 0xff000000
       "pslld       $0x18,%%xmm4                  \n"
 
@@ -5274,7 +7549,7 @@ void I400ToARGBRow_SSE2(const uint8_t* y_buf,
       "movdqu    %%xmm1,0x10(%1)                 \n"
       "lea       0x20(%1),%1                     \n"
 
-      "sub       $0x8,%2                         \n"
+      "subl      $0x8,%2                         \n"
       "jg        1b                              \n"
       : "+r"(y_buf),       // %0
         "+r"(dst_argb),    // %1
@@ -5292,8 +7567,8 @@ void I400ToARGBRow_AVX2(const uint8_t* y_buf,
                         const struct YuvConstants* yuvconstants,
                         int width) {
   asm volatile(
-      "vmovdqa     96(%3),%%ymm2                 \n"  // yg = 18997 = 1.164
-      "vmovdqa     128(%3),%%ymm3                \n"  // ygb = -1160 = 1.164*16
+      "vmovdqu     96(%3),%%ymm2                 \n"  // yg = 18997 = 1.164
+      "vmovdqu     128(%3),%%ymm3                \n"  // ygb = -1160 = 1.164*16
       "vpcmpeqb    %%ymm4,%%ymm4,%%ymm4          \n"  // 0xff000000
       "vpslld      $0x18,%%ymm4,%%ymm4           \n"
 
@@ -5353,28 +7628,143 @@ void MirrorRow_SSSE3(const uint8_t* src, uint8_t* dst, int width) {
 }
 #endif  // HAS_MIRRORROW_SSSE3
 
+#if defined(HAS_MIRRORROW_AVX512BW) ||      \
+    defined(HAS_MIRRORSPLITUVROW_AVX512BW) || \
+    defined(HAS_MIRRORUVROW_AVX512BW)
+static const uint16_t kMirrorUVPermute_AVX512[32] = {
+    31u, 30u, 29u, 28u, 27u, 26u, 25u, 24u, 23u, 22u, 21u,
+    20u, 19u, 18u, 17u, 16u, 15u, 14u, 13u, 12u, 11u, 10u,
+    9u,  8u,  7u,  6u,  5u,  4u,  3u,  2u,  1u,  0u};
+#endif  // defined(HAS_MIRRORROW_AVX512BW) ||
+        // defined(HAS_MIRRORSPLITUVROW_AVX512BW) ||
+        // defined(HAS_MIRRORUVROW_AVX512BW)
+
 #ifdef HAS_MIRRORROW_AVX512BW
+LIBYUV_TARGET_AVX512BW
 void MirrorRow_AVX512BW(const uint8_t* src, uint8_t* dst, int width) {
   ptrdiff_t temp_width = (ptrdiff_t)(width);
-  asm volatile("vbroadcasti32x4 %3,%%zmm5                 \n"
+  uintptr_t temp;
+  asm volatile(
+      "vbroadcasti32x4 %[shuf],%%zmm5            \n"
+      "sub         $0x80,%[width]                \n"
+      "jl          2f                            \n"
 
-               LABELALIGN
-               "1:          \n"
-               "vmovdqu8    -0x40(%0,%2,1),%%zmm0         \n"
-               "vpshufb     %%zmm5,%%zmm0,%%zmm0          \n"
-               "vshufi64x2  $0x1b,%%zmm0,%%zmm0,%%zmm0    \n"
-               "vmovdqu8    %%zmm0,(%1)                   \n"
-               "lea         0x40(%1),%1                   \n"
-               "sub         $0x40,%2                      \n"
-               "jg          1b                            \n"
-               "vzeroupper  \n"
-               : "+r"(src),           // %0
-                 "+r"(dst),           // %1
-                 "+r"(temp_width)     // %2
-               : "m"(kShuffleMirror)  // %3
-               : "memory", "cc", "xmm0", "xmm5");
+      LABELALIGN
+      "1:          \n"
+      "vmovdqu8    0x40(%[src],%[width],1),%%zmm0 \n"
+      "vmovdqu8    (%[src],%[width],1),%%zmm1    \n"
+      "vpshufb     %%zmm5,%%zmm0,%%zmm0          \n"
+      "vpshufb     %%zmm5,%%zmm1,%%zmm1          \n"
+      "vshufi64x2  $0x1b,%%zmm0,%%zmm0,%%zmm0    \n"
+      "vshufi64x2  $0x1b,%%zmm1,%%zmm1,%%zmm1    \n"
+      "vmovdqu8    %%zmm0,(%[dst])               \n"
+      "vmovdqu8    %%zmm1,0x40(%[dst])           \n"
+      "lea         0x80(%[dst]),%[dst]           \n"
+      "sub         $0x80,%[width]                \n"
+      "jge         1b                            \n"
+
+      "2:          \n"
+      "add         $0x80,%[width]                \n"
+      "jle         99f                           \n"
+      "cmp         $0x40,%[width]                \n"
+      "jl          3f                            \n"
+      "sub         $0x40,%[width]                \n"
+      "vmovdqu8    (%[src],%[width],1),%%zmm0    \n"
+      "vpshufb     %%zmm5,%%zmm0,%%zmm0          \n"
+      "vshufi64x2  $0x1b,%%zmm0,%%zmm0,%%zmm0    \n"
+      "vmovdqu8    %%zmm0,(%[dst])               \n"
+      "lea         0x40(%[dst]),%[dst]           \n"
+      "test        %[width],%[width]             \n"
+      "jle         99f                           \n"
+
+      "3:          \n"
+      "mov         $-1,%[temp]                   \n"
+      "bzhi        %[width],%[temp],%[temp]      \n"
+      "kmovq       %[temp],%%k1                  \n"
+      "vmovdqu8    (%[src]),%%zmm0%{%%k1%}%{z%}  \n"
+      "vpsrlw      $0x8,%%zmm0,%%zmm1            \n"
+      "vpsllw      $0x8,%%zmm0,%%zmm0            \n"
+      "vporq       %%zmm1,%%zmm0,%%zmm0          \n"
+      "mov         $0x40,%k[temp]                \n"
+      "sub         %k[width],%k[temp]            \n"
+      "shr         $0x1,%k[temp]                 \n"
+      "vpbroadcastw %k[temp],%%zmm1              \n"
+      "vmovdqu16   %[rev],%%zmm2                 \n"
+      "vpsubw      %%zmm1,%%zmm2,%%zmm1          \n"
+      "vpermw      %%zmm0,%%zmm1,%%zmm0          \n"
+      "test        $0x1,%b[width]                \n"
+      "je          4f                            \n"
+      "valignq     $0x2,%%zmm0,%%zmm0,%%zmm1     \n"
+      "vpalignr    $0x1,%%zmm0,%%zmm1,%%zmm0     \n"
+      "4:          \n"
+      "vmovdqu8    %%zmm0,(%[dst])%{%%k1%}       \n"
+
+      "99:         \n"
+      "vzeroupper  \n"
+      : [dst] "+r"(dst), [width] "+r"(temp_width), [temp] "=&r"(temp)
+      : [src] "r"(src), [shuf] "m"(kShuffleMirror),
+        [rev] "m"(kMirrorUVPermute_AVX512)
+      : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm5", "k1");
 }
 #endif  // HAS_MIRRORROW_AVX512BW
+
+#ifdef HAS_MIRRORROW_AVX512VBMI
+static const uint8_t kMirrorPermute_AVX512VBMI[64] = {
+    63, 62, 61, 60, 59, 58, 57, 56, 55, 54, 53, 52, 51, 50, 49, 48,
+    47, 46, 45, 44, 43, 42, 41, 40, 39, 38, 37, 36, 35, 34, 33, 32,
+    31, 30, 29, 28, 27, 26, 25, 24, 23, 22, 21, 20, 19, 18, 17, 16,
+    15, 14, 13, 12, 11, 10, 9,  8,  7,  6,  5,  4,  3,  2,  1,  0};
+
+LIBYUV_TARGET_AVX512VBMI
+void MirrorRow_AVX512VBMI(const uint8_t* src, uint8_t* dst, int width) {
+  ptrdiff_t temp_width = (ptrdiff_t)(width);
+  uintptr_t temp;
+  asm volatile(
+      "vmovdqu8    %[rev],%%zmm5                 \n"
+      "sub         $0x80,%[width]                \n"
+      "jl          2f                            \n"
+
+      LABELALIGN
+      "1:                                        \n"
+      "vpermb      0x40(%[src],%[width],1),%%zmm5,%%zmm0 \n"
+      "vpermb      (%[src],%[width],1),%%zmm5,%%zmm1     \n"
+      "vmovdqu8    %%zmm0,(%[dst])               \n"
+      "vmovdqu8    %%zmm1,0x40(%[dst])           \n"
+      "lea         0x80(%[dst]),%[dst]           \n"
+      "sub         $0x80,%[width]                \n"
+      "jge         1b                            \n"
+
+      "2:                                        \n"
+      "add         $0x80,%[width]                \n"
+      "jle         99f                           \n"
+      "cmp         $0x40,%[width]                \n"
+      "jl          3f                            \n"
+      "sub         $0x40,%[width]                \n"
+      "vpermb      (%[src],%[width],1),%%zmm5,%%zmm0 \n"
+      "vmovdqu8    %%zmm0,(%[dst])               \n"
+      "lea         0x40(%[dst]),%[dst]           \n"
+      "test        %[width],%[width]             \n"
+      "jle         99f                           \n"
+
+      "3:                                        \n"
+      "mov         $-1,%[temp]                   \n"
+      "bzhi        %[width],%[temp],%[temp]      \n"
+      "kmovq       %[temp],%%k1                  \n"
+      "vmovdqu8    (%[src]),%%zmm0%{%%k1%}%{z%}  \n"
+      "mov         $0x40,%k[temp]                \n"
+      "sub         %k[width],%k[temp]            \n"
+      "vpbroadcastb %k[temp],%%zmm1              \n"
+      "vpsubb      %%zmm1,%%zmm5,%%zmm1          \n"
+      "vpermb      %%zmm0,%%zmm1,%%zmm0          \n"
+      "vmovdqu8    %%zmm0,(%[dst])%{%%k1%}       \n"
+
+      "99:                                       \n"
+      "vzeroupper                                \n"
+      : [dst] "+r"(dst), [width] "+r"(temp_width), [temp] "=&r"(temp)
+      : [src] "r"(src), [rev] "m"(kMirrorPermute_AVX512VBMI)
+      : "memory", "cc", "xmm0", "xmm1", "xmm5", "k1");
+}
+#endif  // HAS_MIRRORROW_AVX512VBMI
 
 #ifdef HAS_MIRRORROW_AVX2
 void MirrorRow_AVX2(const uint8_t* src, uint8_t* dst, int width) {
@@ -5399,24 +7789,46 @@ void MirrorRow_AVX2(const uint8_t* src, uint8_t* dst, int width) {
 }
 #endif  // HAS_MIRRORROW_AVX2
 
-#if defined(HAS_MIRRORSPLITUVROW_AVX2) || defined(HAS_MIRRORSPLITUVROW_AVX512BW)
+#if defined(HAS_MIRRORSPLITUVROW_SSSE3) || \
+    defined(HAS_MIRRORSPLITUVROW_AVX2) ||  \
+    defined(HAS_MIRRORSPLITUVROW_AVX512BW)
 // Shuffle table for reversing the bytes of UV channels.
 static const uvec8 kShuffleMirrorSplitUV = {14u, 12u, 10u, 8u, 6u, 4u, 2u, 0u,
                                             15u, 13u, 11u, 9u, 7u, 5u, 3u, 1u};
-#endif  // defined(HAS_MIRRORSPLITUVROW_AVX2) ||
-        // defined(HAS_MIRRORSPLITUVROW_AVX512BW)
+#endif  // defined(HAS_MIRRORSPLITUVROW_SSSE3) || ...
 
-#if defined(HAS_MIRRORSPLITUVROW_AVX512BW) || defined(HAS_MIRRORUVROW_AVX512BW)
-static const uint16_t kMirrorUVPermute_AVX512[32] = {
-    31u, 30u, 29u, 28u, 27u, 26u, 25u, 24u, 23u, 22u, 21u,
-    20u, 19u, 18u, 17u, 16u, 15u, 14u, 13u, 12u, 11u, 10u,
-    9u,  8u,  7u,  6u,  5u,  4u,  3u,  2u,  1u,  0u};
-#endif  // defined(HAS_MIRRORSPLITUVROW_AVX512BW) ||
-        // defined(HAS_MIRRORUVROW_AVX512BW)
+#ifdef HAS_MIRRORSPLITUVROW_SSSE3
+void MirrorSplitUVRow_SSSE3(const uint8_t* src,
+                            uint8_t* dst_u,
+                            uint8_t* dst_v,
+                            int width) {
+  ptrdiff_t temp_width = (ptrdiff_t)(width);
+  asm volatile(
+      "movdqa      %4,%%xmm1                     \n"
+      "sub         %1,%2                         \n"
+
+      LABELALIGN
+      "1:          \n"
+      "movdqu      -0x10(%0,%3,2),%%xmm0         \n"
+      "pshufb      %%xmm1,%%xmm0                 \n"
+      "movq        %%xmm0,(%1)                   \n"
+      "movhps      %%xmm0,0x00(%1,%2,1)          \n"
+      "lea         0x8(%1),%1                    \n"
+      "sub         $0x8,%3                       \n"
+      "jg          1b                            \n"
+      : "+r"(src),                  // %0
+        "+r"(dst_u),                // %1
+        "+r"(dst_v),                // %2
+        "+r"(temp_width)            // %3
+      : "m"(kShuffleMirrorSplitUV)  // %4
+      : "memory", "cc", "xmm0", "xmm1");
+}
+#endif  // HAS_MIRRORSPLITUVROW_SSSE3
 
 #ifdef HAS_MIRRORSPLITUVROW_AVX512BW
 static const uint64_t kMirrorSplitUVPermute[8] = {6, 4, 2, 0, 7, 5, 3, 1};
 
+LIBYUV_TARGET_AVX512BW
 void MirrorSplitUVRow_AVX512BW(const uint8_t* src,
                                uint8_t* dst_u,
                                uint8_t* dst_v,
@@ -5444,7 +7856,7 @@ void MirrorSplitUVRow_AVX512BW(const uint8_t* src,
 
       "2:          \n"
       "add         $0x20,%3                      \n"
-      "je          99f                           \n"
+      "jle         99f                           \n"
       "mov         $-1,%[temp]                   \n"
       "bzhi        %q3,%[temp],%[temp]           \n"
       "kmovd       %k[temp],%%k1                 \n"
@@ -5472,6 +7884,81 @@ void MirrorSplitUVRow_AVX512BW(const uint8_t* src,
       : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "k1");
 }
 #endif  // HAS_MIRRORSPLITUVROW_AVX512BW
+
+#ifdef HAS_MIRRORSPLITUVROW_AVX512VBMI
+static const uint8_t kMirrorSplitUVPermute_AVX512VBMI[64] = {
+    62, 60, 58, 56, 54, 52, 50, 48, 46, 44, 42, 40, 38, 36, 34, 32,
+    30, 28, 26, 24, 22, 20, 18, 16, 14, 12, 10, 8,  6,  4,  2,  0,
+    63, 61, 59, 57, 55, 53, 51, 49, 47, 45, 43, 41, 39, 37, 35, 33,
+    31, 29, 27, 25, 23, 21, 19, 17, 15, 13, 11, 9,  7,  5,  3,  1};
+
+LIBYUV_TARGET_AVX512VBMI
+void MirrorSplitUVRow_AVX512VBMI(const uint8_t* src,
+                                 uint8_t* dst_u,
+                                 uint8_t* dst_v,
+                                 int width) {
+  ptrdiff_t temp_width = (ptrdiff_t)(width);
+  uintptr_t temp;
+  asm volatile(
+      "vmovdqu8    %[perm],%%zmm5                \n"
+      "sub         %1,%2                         \n"
+      "sub         $0x40,%3                      \n"
+      "jl          2f                            \n"
+
+      LABELALIGN
+      "1:                                        \n"
+      "vpermb      0x40(%0,%3,2),%%zmm5,%%zmm0   \n"
+      "vpermb      (%0,%3,2),%%zmm5,%%zmm1       \n"
+      "vextracti64x4 $0x1,%%zmm0,%%ymm2          \n"
+      "vextracti64x4 $0x1,%%zmm1,%%ymm3          \n"
+      "vmovdqu     %%ymm0,(%1)                   \n"
+      "vmovdqu     %%ymm1,0x20(%1)               \n"
+      "vmovdqu     %%ymm2,0x00(%1,%2,1)          \n"
+      "vmovdqu     %%ymm3,0x20(%1,%2,1)          \n"
+      "lea         0x40(%1),%1                   \n"
+      "sub         $0x40,%3                      \n"
+      "jge         1b                            \n"
+
+      "2:                                        \n"
+      "add         $0x40,%3                      \n"
+      "jle         99f                           \n"
+      "cmp         $0x20,%3                      \n"
+      "jl          3f                            \n"
+      "sub         $0x20,%3                      \n"
+      "vpermb      (%0,%3,2),%%zmm5,%%zmm0       \n"
+      "vextracti64x4 $0x1,%%zmm0,%%ymm2          \n"
+      "vmovdqu     %%ymm0,(%1)                   \n"
+      "vmovdqu     %%ymm2,0x00(%1,%2,1)          \n"
+      "lea         0x20(%1),%1                   \n"
+      "test        %3,%3                         \n"
+      "jle         99f                           \n"
+
+      "3:                                        \n"
+      "mov         $-1,%[temp]                   \n"
+      "bzhi        %q3,%[temp],%[temp]           \n"
+      "kmovd       %k[temp],%%k1                 \n"
+      "vmovdqu16   (%0),%%zmm0%{%%k1%}%{z%}      \n"
+      "mov         $0x20,%k[temp]                \n"
+      "sub         %k3,%k[temp]                  \n"
+      "add         %k[temp],%k[temp]             \n"
+      "vpbroadcastb %k[temp],%%zmm1              \n"
+      "vpsubb      %%zmm1,%%zmm5,%%zmm1          \n"
+      "vpermb      %%zmm0,%%zmm1,%%zmm0          \n"
+      "vextracti64x4 $0x1,%%zmm0,%%ymm2          \n"
+      "vmovdqu8    %%zmm0,(%1)%{%%k1%}           \n"
+      "vmovdqu8    %%zmm2,0x00(%1,%2,1)%{%%k1%}  \n"
+
+      "99:                                       \n"
+      "vzeroupper                                \n"
+      : "+r"(src),                               // %0
+        "+r"(dst_u),                             // %1
+        "+r"(dst_v),                             // %2
+        "+r"(temp_width),                        // %3
+        [temp] "=&r"(temp)                       // %[temp]
+      : [perm] "m"(kMirrorSplitUVPermute_AVX512VBMI)
+      : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm5", "k1");
+}
+#endif  // HAS_MIRRORSPLITUVROW_AVX512VBMI
 
 #ifdef HAS_MIRRORSPLITUVROW_AVX2
 void MirrorSplitUVRow_AVX2(const uint8_t* src,
@@ -5554,24 +8041,61 @@ void MirrorUVRow_AVX2(const uint8_t* src_uv, uint8_t* dst_uv, int width) {
 }
 #endif  // HAS_MIRRORUVROW_AVX2
 
+#ifdef HAS_MIRRORROW_16_AVX2
+void MirrorRow_16_AVX2(const uint16_t* src, uint16_t* dst, int width) {
+  MirrorUVRow_AVX2((const uint8_t*)src, (uint8_t*)dst, width);
+}
+#endif  // HAS_MIRRORROW_16_AVX2
+
 #ifdef HAS_MIRRORUVROW_AVX512BW
+LIBYUV_TARGET_AVX512BW
 void MirrorUVRow_AVX512BW(const uint8_t* src_uv, uint8_t* dst_uv, int width) {
   ptrdiff_t temp_width = (ptrdiff_t)(width);
-  asm volatile("vmovdqu16   %3,%%zmm5                     \n"
+  uintptr_t temp;
+  asm volatile(
+      "vmovdqu16   %[rev],%%zmm5                 \n"
+      "sub         $0x40,%[width]                \n"
+      "jl          2f                            \n"
 
-               LABELALIGN
-               "1:          \n"
-               "vpermw      -0x40(%0,%2,2),%%zmm5,%%zmm0  \n"
-               "vmovdqu16   %%zmm0,(%1)                   \n"
-               "lea         0x40(%1),%1                   \n"
-               "sub         $0x20,%2                      \n"
-               "jg          1b                            \n"
-               "vzeroupper  \n"
-               : "+r"(src_uv),                 // %0
-                 "+r"(dst_uv),                 // %1
-                 "+r"(temp_width)              // %2
-               : "m"(kMirrorUVPermute_AVX512)  // %3
-               : "memory", "cc", "xmm0", "xmm5");
+      LABELALIGN
+      "1:          \n"
+      "vpermw      0x40(%[src_uv],%[width],2),%%zmm5,%%zmm0 \n"
+      "vpermw      (%[src_uv],%[width],2),%%zmm5,%%zmm1     \n"
+      "vmovdqu16   %%zmm0,(%[dst_uv])            \n"
+      "vmovdqu16   %%zmm1,0x40(%[dst_uv])        \n"
+      "lea         0x80(%[dst_uv]),%[dst_uv]     \n"
+      "sub         $0x40,%[width]                \n"
+      "jge         1b                            \n"
+
+      "2:          \n"
+      "add         $0x40,%[width]                \n"
+      "jle         99f                           \n"
+      "cmp         $0x20,%[width]                \n"
+      "jl          3f                            \n"
+      "sub         $0x20,%[width]                \n"
+      "vpermw      (%[src_uv],%[width],2),%%zmm5,%%zmm0 \n"
+      "vmovdqu16   %%zmm0,(%[dst_uv])            \n"
+      "lea         0x40(%[dst_uv]),%[dst_uv]     \n"
+      "test        %[width],%[width]             \n"
+      "jle         99f                           \n"
+
+      "3:          \n"
+      "mov         $-1,%k[temp]                  \n"
+      "bzhi        %k[width],%k[temp],%k[temp]   \n"
+      "kmovd       %k[temp],%%k1                 \n"
+      "vmovdqu16   (%[src_uv]),%%zmm0%{%%k1%}%{z%}\n"
+      "mov         $0x20,%k[temp]                \n"
+      "sub         %k[width],%k[temp]            \n"
+      "vpbroadcastw %k[temp],%%zmm1              \n"
+      "vpsubw      %%zmm1,%%zmm5,%%zmm1          \n"
+      "vpermw      %%zmm0,%%zmm1,%%zmm0          \n"
+      "vmovdqu16   %%zmm0,(%[dst_uv])%{%%k1%}    \n"
+
+      "99:         \n"
+      "vzeroupper  \n"
+      : [dst_uv] "+r"(dst_uv), [width] "+r"(temp_width), [temp] "=&r"(temp)
+      : [src_uv] "r"(src_uv), [rev] "m"(kMirrorUVPermute_AVX512)
+      : "memory", "cc", "xmm0", "xmm1", "xmm5", "k1");
 }
 #endif  // HAS_MIRRORUVROW_AVX512BW
 
@@ -5590,7 +8114,7 @@ void RGB24MirrorRow_SSSE3(const uint8_t* src_rgb24,
                           uint8_t* dst_rgb24,
                           int width) {
   ptrdiff_t temp_width = (ptrdiff_t)(width);
-  src_rgb24 += width * 3 - 48;
+  src_rgb24 += temp_width * 3 - 48;
   asm volatile(
       "movdqa      %3,%%xmm4                     \n"
       "movdqa      %4,%%xmm5                     \n"
@@ -5635,7 +8159,7 @@ void RGB24MirrorRow_AVX2(const uint8_t* src_rgb24,
                          uint8_t* dst_rgb24,
                          int width) {
   ptrdiff_t temp_width = (ptrdiff_t)(width);
-  src_rgb24 += width * 3 - 96;
+  src_rgb24 += temp_width * 3 - 96;
   asm volatile(
       "vbroadcasti128 %3,%%ymm4                  \n"
       "vmovdqa     %4,%%xmm5                     \n"
@@ -5707,6 +8231,7 @@ static inline uint64_t RGB24MirrorMask(int n) {
   return n <= 0 ? 0ull : n >= 64 ? ~0ull : (1ull << n) - 1ull;
 }
 
+LIBYUV_TARGET_AVX512VBMI
 void RGB24MirrorRow_AVX512VBMI(const uint8_t* src_rgb24,
                                uint8_t* dst_rgb24,
                                int width) {
@@ -5860,25 +8385,38 @@ static const uint32_t kARGBShuffleMirror_AVX512[16] = {
 // Mirror 16 ARGB pixels per loop.  The remaining 1 to 15 pixels are at the
 // start of src.  They are loaded with a k mask, permuted with the reverse
 // index minus (16 - remaining), and stored with the same k mask.
+LIBYUV_TARGET_AVX512BW
 void ARGBMirrorRow_AVX512BW(const uint8_t* src, uint8_t* dst, int width) {
   ptrdiff_t temp_width = (ptrdiff_t)(width);
   uintptr_t temp;
   asm volatile(
       "vmovdqu32   %4,%%zmm5                     \n"
-      "sub         $0x10,%2                      \n"
+      "sub         $0x20,%2                      \n"
       "jl          2f                            \n"
 
       LABELALIGN
       "1:          \n"
-      "vpermd      (%0,%2,4),%%zmm5,%%zmm0       \n"
+      "vpermd      0x40(%0,%2,4),%%zmm5,%%zmm0   \n"
+      "vpermd      (%0,%2,4),%%zmm5,%%zmm1       \n"
       "vmovdqu32   %%zmm0,(%1)                   \n"
-      "lea         0x40(%1),%1                   \n"
-      "sub         $0x10,%2                      \n"
+      "vmovdqu32   %%zmm1,0x40(%1)               \n"
+      "lea         0x80(%1),%1                   \n"
+      "sub         $0x20,%2                      \n"
       "jge         1b                            \n"
 
       "2:          \n"
-      "add         $0x10,%2                      \n"
+      "add         $0x20,%2                      \n"
       "jle         99f                           \n"
+      "cmp         $0x10,%2                      \n"
+      "jl          3f                            \n"
+      "sub         $0x10,%2                      \n"
+      "vpermd      (%0,%2,4),%%zmm5,%%zmm0       \n"
+      "vmovdqu32   %%zmm0,(%1)                   \n"
+      "lea         0x40(%1),%1                   \n"
+      "test        %2,%2                         \n"
+      "jle         99f                           \n"
+
+      "3:          \n"
       "mov         $-1,%k3                       \n"
       "bzhi        %k2,%k3,%k3                   \n"
       "kmovw       %k3,%%k1                      \n"
@@ -5942,21 +8480,25 @@ void SplitUVRow_AVX2(const uint8_t* src_uv,
 #ifdef HAS_SPLITUVROW_AVX512BW
 static const uint64_t kSplitUVPermute[8] = {0, 2, 4, 6, 1, 3, 5, 7};
 
+LIBYUV_TARGET_AVX512BW
 void SplitUVRow_AVX512BW(const uint8_t* src_uv,
                          uint8_t* dst_u,
                          uint8_t* dst_v,
                          int width) {
+  uintptr_t temp;
   asm volatile(
       "vpternlogd  $0xff,%%zmm5,%%zmm5,%%zmm5    \n"
       "vpsrlw      $0x8,%%zmm5,%%zmm5            \n"
-      "vmovdqu64   %4,%%zmm4                     \n"
-      "sub         %1,%2                         \n"
+      "vmovdqu64   %[perm],%%zmm4                \n"
+      "sub         %[dst_u],%[dst_v]             \n"
+      "sub         $0x40,%[width]                \n"
+      "jl          2f                            \n"
 
       LABELALIGN
       "1:          \n"
-      "vmovdqu8    (%0),%%zmm0                   \n"
-      "vmovdqu8    0x40(%0),%%zmm1               \n"
-      "lea         0x80(%0),%0                   \n"
+      "vmovdqu8    (%[src_uv]),%%zmm0            \n"
+      "vmovdqu8    0x40(%[src_uv]),%%zmm1        \n"
+      "lea         0x80(%[src_uv]),%[src_uv]     \n"
       "vpsrlw      $0x8,%%zmm0,%%zmm2            \n"
       "vpsrlw      $0x8,%%zmm1,%%zmm3            \n"
       "vpandd      %%zmm5,%%zmm0,%%zmm0          \n"
@@ -5965,18 +8507,39 @@ void SplitUVRow_AVX512BW(const uint8_t* src_uv,
       "vpackuswb   %%zmm3,%%zmm2,%%zmm2          \n"
       "vpermq      %%zmm0,%%zmm4,%%zmm0          \n"
       "vpermq      %%zmm2,%%zmm4,%%zmm2          \n"
-      "vmovdqu8    %%zmm0,(%1)                   \n"
-      "vmovdqu8    %%zmm2,0x00(%1,%2,1)          \n"
-      "lea         0x40(%1),%1                   \n"
-      "sub         $0x40,%3                      \n"
-      "jg          1b                            \n"
+      "vmovdqu8    %%zmm0,(%[dst_u])             \n"
+      "vmovdqu8    %%zmm2,(%[dst_u],%[dst_v],1)  \n"
+      "lea         0x40(%[dst_u]),%[dst_u]       \n"
+      "sub         $0x40,%[width]                \n"
+      "jge         1b                            \n"
+
+      "2:          \n"
+      "add         $0x40,%[width]                \n"
+      "jle         99f                           \n"
+      "mov         $-1,%[temp]                   \n"
+      "bzhi        %q[width],%[temp],%[temp]     \n"
+      "kmovq       %[temp],%%k1                  \n"
+      "kshiftrq    $32,%%k1,%%k2                 \n"
+      "vmovdqu16   (%[src_uv]),%%zmm0%{%%k1%}%{z%} \n"
+      "vmovdqu16   0x40(%[src_uv]),%%zmm1%{%%k2%}%{z%} \n"
+      "vpsrlw      $0x8,%%zmm0,%%zmm2            \n"
+      "vpsrlw      $0x8,%%zmm1,%%zmm3            \n"
+      "vpandd      %%zmm5,%%zmm0,%%zmm0          \n"
+      "vpandd      %%zmm5,%%zmm1,%%zmm1          \n"
+      "vpackuswb   %%zmm1,%%zmm0,%%zmm0          \n"
+      "vpackuswb   %%zmm3,%%zmm2,%%zmm2          \n"
+      "vpermq      %%zmm0,%%zmm4,%%zmm0          \n"
+      "vpermq      %%zmm2,%%zmm4,%%zmm2          \n"
+      "vmovdqu8    %%zmm0,(%[dst_u])%{%%k1%}     \n"
+      "vmovdqu8    %%zmm2,(%[dst_u],%[dst_v],1)%{%%k1%} \n"
+
+      "99:         \n"
       "vzeroupper  \n"
-      : "+r"(src_uv),         // %0
-        "+r"(dst_u),          // %1
-        "+r"(dst_v),          // %2
-        "+r"(width)           // %3
-      : "m"(kSplitUVPermute)  // %4
-      : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5");
+      : [src_uv] "+r"(src_uv), [dst_u] "+r"(dst_u), [dst_v] "+r"(dst_v),
+        [width] "+r"(width), [temp] "=&r"(temp)
+      : [perm] "m"(kSplitUVPermute)
+      : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5", "k1",
+        "k2");
 }
 #endif  // HAS_SPLITUVROW_AVX512BW
 
@@ -6017,166 +8580,259 @@ void SplitUVRow_SSE2(const uint8_t* src_uv,
 }
 #endif  // HAS_SPLITUVROW_SSE2
 
-#ifdef HAS_DETILEROW_SSE2
-void DetileRow_SSE2(const uint8_t* src,
+#ifdef HAS_DETILEROW_AVX2
+void DetileRow_AVX2(const uint8_t* src,
                     ptrdiff_t src_tile_stride,
                     uint8_t* dst,
                     int width) {
   asm volatile(
-      "1:          \n"
-      "movdqu      (%0),%%xmm0                   \n"
-      "sub         $0x10,%2                      \n"
-      "lea         (%0,%3),%0                    \n"
-      "movdqu      %%xmm0,(%1)                   \n"
-      "lea         0x10(%1),%1                   \n"
-      "jg          1b                            \n"
-      : "+r"(src),            // %0
-        "+r"(dst),            // %1
-        "+r"(width)           // %2
-      : "r"(src_tile_stride)  // %3
-      : "cc", "memory", "xmm0");
-}
-#endif  // HAS_DETILEROW_SSE2
+      "sub         $0x20,%2                      \n"
+      "jl          2f                            \n"
 
-#ifdef HAS_DETILEROW_16_SSE2
-void DetileRow_16_SSE2(const uint16_t* src,
-                       ptrdiff_t src_tile_stride,
-                       uint16_t* dst,
-                       int width) {
-  asm volatile(
+      LABELALIGN
       "1:          \n"
-      "movdqu      (%0),%%xmm0                   \n"
-      "movdqu      0x10(%0),%%xmm1               \n"
-      "lea         (%0,%3,2),%0                  \n"
-      "movdqu      %%xmm0,(%1)                   \n"
-      "movdqu      %%xmm1,0x10(%1)               \n"
-      "lea         0x20(%1),%1                   \n"
-      "sub         $0x10,%2                      \n"
-      "jg          1b                            \n"
-      : "+r"(src),            // %0
-        "+r"(dst),            // %1
-        "+r"(width)           // %2
-      : "r"(src_tile_stride)  // %3
-      : "cc", "memory", "xmm0", "xmm1");
-}
-#endif  // HAS_DETILEROW_16_SSE2
-
-#ifdef HAS_DETILEROW_16_AVX
-void DetileRow_16_AVX(const uint16_t* src,
-                      ptrdiff_t src_tile_stride,
-                      uint16_t* dst,
-                      int width) {
-  asm volatile(
-      "1:          \n"
-      "vmovdqu     (%0),%%ymm0                   \n"
+      "vmovdqu     (%0),%%xmm0                   \n"
+      "vinserti128 $0x1,(%0,%3,1),%%ymm0,%%ymm0  \n"
       "lea         (%0,%3,2),%0                  \n"
       "vmovdqu     %%ymm0,(%1)                   \n"
       "lea         0x20(%1),%1                   \n"
-      "sub         $0x10,%2                      \n"
-      "jg          1b                            \n"
+      "sub         $0x20,%2                      \n"
+      "jge         1b                            \n"
+
+      "2:          \n"
+      "add         $0x20,%2                      \n"
+      "jle         99f                           \n"
+      "vmovdqu     (%0),%%xmm0                   \n"
+      "vmovdqu     %%xmm0,(%1)                   \n"
+
+      "99:         \n"
       "vzeroupper  \n"
       : "+r"(src),            // %0
         "+r"(dst),            // %1
         "+r"(width)           // %2
       : "r"(src_tile_stride)  // %3
-      : "cc", "memory", "xmm0");
+      : "memory", "cc", "xmm0");
 }
-#endif  // HAS_DETILEROW_16_AVX
+#endif  // HAS_DETILEROW_AVX2
 
-#ifdef HAS_DETILETOYUY2_SSE2
-// Read 16 Y, 8 UV, and write 8 YUYV.
-void DetileToYUY2_SSE2(const uint8_t* src_y,
+#ifdef HAS_DETILEROW_16_AVX2
+void DetileRow_16_AVX2(const uint16_t* src,
+                       ptrdiff_t src_tile_stride,
+                       uint16_t* dst,
+                       int width) {
+  asm volatile(
+      "sub         $0x20,%2                      \n"
+      "jl          2f                            \n"
+
+      LABELALIGN
+      "1:          \n"
+      "vmovdqu     (%0),%%ymm0                   \n"
+      "vmovdqu     (%0,%3,2),%%ymm1              \n"
+      "lea         (%0,%3,4),%0                  \n"
+      "vmovdqu     %%ymm0,(%1)                   \n"
+      "vmovdqu     %%ymm1,0x20(%1)               \n"
+      "lea         0x40(%1),%1                   \n"
+      "sub         $0x20,%2                      \n"
+      "jge         1b                            \n"
+
+      "2:          \n"
+      "add         $0x20,%2                      \n"
+      "jle         99f                           \n"
+      "vmovdqu     (%0),%%ymm0                   \n"
+      "vmovdqu     %%ymm0,(%1)                   \n"
+
+      "99:         \n"
+      "vzeroupper  \n"
+      : "+r"(src),            // %0
+        "+r"(dst),            // %1
+        "+r"(width)           // %2
+      : "r"(src_tile_stride)  // %3
+      : "memory", "cc", "xmm0", "xmm1");
+}
+#endif  // HAS_DETILEROW_16_AVX2
+
+#ifdef HAS_DETILETOYUY2_AVX2
+// Read 32 Y, 16 UV, and write 16 YUYV (64 bytes).
+void DetileToYUY2_AVX2(const uint8_t* src_y,
                        ptrdiff_t src_y_tile_stride,
                        const uint8_t* src_uv,
                        ptrdiff_t src_uv_tile_stride,
                        uint8_t* dst_yuy2,
                        int width) {
   asm volatile(
+      LABELALIGN
       "1:          \n"
-      "movdqu      (%0),%%xmm0                   \n"  // Load 16 Y
-      "sub         $0x10,%3                      \n"
-      "lea         (%0,%4),%0                    \n"
-      "movdqu      (%1),%%xmm1                   \n"  // Load 8 UV
-      "lea         (%1,%5),%1                    \n"
-      "movdqu      %%xmm0,%%xmm2                 \n"
-      "punpcklbw   %%xmm1,%%xmm0                 \n"
-      "punpckhbw   %%xmm1,%%xmm2                 \n"
-      "movdqu      %%xmm0,(%2)                   \n"
-      "movdqu      %%xmm2,0x10(%2)               \n"
-      "lea         0x20(%2),%2                   \n"
+      "vmovdqu     (%0),%%xmm0                   \n"
+      "vinserti128 $0x1,(%0,%4,1),%%ymm0,%%ymm0  \n"
+      "lea         (%0,%4,2),%0                  \n"
+      "vmovdqu     (%1),%%xmm1                   \n"
+      "vinserti128 $0x1,(%1,%5,1),%%ymm1,%%ymm1  \n"
+      "lea         (%1,%5,2),%1                  \n"
+      "vpunpcklbw  %%ymm1,%%ymm0,%%ymm2          \n"
+      "vpunpckhbw  %%ymm1,%%ymm0,%%ymm3          \n"
+      "vperm2i128  $0x20,%%ymm3,%%ymm2,%%ymm0    \n"
+      "vperm2i128  $0x31,%%ymm3,%%ymm2,%%ymm1    \n"
+      "vmovdqu     %%ymm0,(%2)                   \n"
+      "vmovdqu     %%ymm1,0x20(%2)               \n"
+      "lea         0x40(%2),%2                   \n"
+      "subl        $0x20,%3                      \n"
       "jg          1b                            \n"
-      : "+r"(src_y),                            // %0
-        "+r"(src_uv),                           // %1
-        "+r"(dst_yuy2),                         // %2
-        "+r"(width)                             // %3
-      : "r"(src_y_tile_stride),                 // %4
-        "r"(src_uv_tile_stride)                 // %5
-      : "cc", "memory", "xmm0", "xmm1", "xmm2"  // Clobber list
-  );
+      "vzeroupper  \n"
+      : "+r"(src_y),             // %0
+        "+r"(src_uv),            // %1
+        "+r"(dst_yuy2),          // %2
+        "+rm"(width)             // %3
+      : "r"(src_y_tile_stride),  // %4
+        "r"(src_uv_tile_stride)  // %5
+      : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3");
 }
-#endif  // HAS_DETILETOYUY2_SSE2
+#endif  // HAS_DETILETOYUY2_AVX2
 
-#ifdef HAS_DETILESPLITUVROW_SSSE3
-// TODO(greenjustin): Look into generating these constants instead of loading
-// them since this can cause branch mispredicts for fPIC code on 32-bit
-// machines.
+#ifdef HAS_UNPACKMT2T_AVX2
+void UnpackMT2T_AVX2(const uint8_t* src, uint16_t* dst, size_t size) {
+  static const uint32_t kMaskC0 = 0xc0c0c0c0u;
+  if (size >= 80) {
+    asm volatile(
+        "vpbroadcastd %[c0],%%ymm6                 \n"
+
+        LABELALIGN
+        "1:                                        \n"
+        "vmovdqu     (%[src]),%%xmm0               \n"
+        "vpsllw      $2,%%xmm0,%%xmm1              \n"
+        "vinserti128 $0x1,%%xmm0,%%ymm1,%%ymm1     \n"
+        "vpsllw      $4,%%ymm1,%%ymm0              \n"
+        "vpand       %%ymm6,%%ymm0,%%ymm0          \n"
+        "vpand       %%ymm6,%%ymm1,%%ymm1          \n"
+        "vmovdqu     0x10(%[src]),%%ymm2           \n"
+        "vmovdqu     0x30(%[src]),%%ymm3           \n"
+        "lea         0x50(%[src]),%[src]           \n"
+        "vpsrlw      $2,%%ymm2,%%ymm4              \n"
+        "vpsrlw      $2,%%ymm3,%%ymm5              \n"
+        "vpandn      %%ymm4,%%ymm6,%%ymm4          \n"
+        "vpandn      %%ymm5,%%ymm6,%%ymm5          \n"
+        "vpor        %%ymm4,%%ymm0,%%ymm0          \n"
+        "vpor        %%ymm5,%%ymm1,%%ymm1          \n"
+
+        "vpunpcklbw  %%ymm2,%%ymm0,%%ymm4          \n"
+        "vpunpckhbw  %%ymm2,%%ymm0,%%ymm5          \n"
+        "vperm2i128  $0x20,%%ymm5,%%ymm4,%%ymm0    \n"
+        "vperm2i128  $0x31,%%ymm5,%%ymm4,%%ymm2    \n"
+        "vmovdqu     %%ymm0,(%[dst])               \n"
+        "vmovdqu     %%ymm2,0x20(%[dst])           \n"
+
+        "vpunpcklbw  %%ymm3,%%ymm1,%%ymm4          \n"
+        "vpunpckhbw  %%ymm3,%%ymm1,%%ymm5          \n"
+        "vperm2i128  $0x20,%%ymm5,%%ymm4,%%ymm1    \n"
+        "vperm2i128  $0x31,%%ymm5,%%ymm4,%%ymm3    \n"
+        "vmovdqu     %%ymm1,0x40(%[dst])           \n"
+        "vmovdqu     %%ymm3,0x60(%[dst])           \n"
+
+        "lea         0x80(%[dst]),%[dst]           \n"
+        "sub         $0x50,%[size]                 \n"
+        "cmp         $0x50,%[size]                 \n"
+        "jae         1b                            \n"
+        "vzeroupper                                \n"
+        : [src] "+r"(src), [dst] "+r"(dst), [size] "+r"(size)
+        : [c0] "m"(kMaskC0)
+        : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5",
+          "xmm6");
+  }
+}
+#endif  // HAS_UNPACKMT2T_AVX2
+
+#ifdef HAS_DETILESPLITUVROW_AVX2
 static const uvec8 kDeinterlaceUV = {0, 2, 4, 6, 8, 10, 12, 14,
                                      1, 3, 5, 7, 9, 11, 13, 15};
 
-// TODO(greenjustin): Research alternatives to pshufb, since pshufb can be very
-// slow on older SSE2 processors.
-void DetileSplitUVRow_SSSE3(const uint8_t* src_uv,
-                            ptrdiff_t src_tile_stride,
-                            uint8_t* dst_u,
-                            uint8_t* dst_v,
-                            int width) {
+void DetileSplitUVRow_AVX2(const uint8_t* src_uv,
+                           ptrdiff_t src_tile_stride,
+                           uint8_t* dst_u,
+                           uint8_t* dst_v,
+                           int width) {
   asm volatile(
-      "movdqu      %4,%%xmm1                     \n"
+      "vbroadcasti128 %4,%%ymm1                  \n"
+      "sub         $0x20,%3                      \n"
+      "jl          2f                            \n"
+
+      LABELALIGN
       "1:          \n"
-      "movdqu      (%0),%%xmm0                   \n"
-      "lea         (%0, %5),%0                   \n"
-      "pshufb      %%xmm1,%%xmm0                 \n"
-      "movq        %%xmm0,(%1)                   \n"
-      "lea         0x8(%1),%1                    \n"
-      "movhps      %%xmm0,(%2)                   \n"
-      "lea         0x8(%2),%2                    \n"
-      "sub         $0x10,%3                      \n"
-      "jg          1b                            \n"
+      "vmovdqu     (%0),%%xmm0                   \n"
+      "vinserti128 $0x1,(%0,%5,1),%%ymm0,%%ymm0  \n"
+      "lea         (%0,%5,2),%0                  \n"
+      "vpshufb     %%ymm1,%%ymm0,%%ymm0          \n"
+      "vpermq      $0xd8,%%ymm0,%%ymm0           \n"
+      "vmovdqu     %%xmm0,(%1)                   \n"
+      "lea         0x10(%1),%1                   \n"
+      "vextracti128 $0x1,%%ymm0,(%2)             \n"
+      "lea         0x10(%2),%2                   \n"
+      "sub         $0x20,%3                      \n"
+      "jge         1b                            \n"
+
+      "2:          \n"
+      "add         $0x20,%3                      \n"
+      "jle         99f                           \n"
+      "vmovdqu     (%0),%%xmm0                   \n"
+      "vpshufb     %%xmm1,%%xmm0,%%xmm0          \n"
+      "vmovq       %%xmm0,(%1)                   \n"
+      "vmovhps     %%xmm0,(%2)                   \n"
+
+      "99:         \n"
+      "vzeroupper  \n"
       : "+r"(src_uv),         // %0
         "+r"(dst_u),          // %1
         "+r"(dst_v),          // %2
         "+r"(width)           // %3
       : "m"(kDeinterlaceUV),  // %4
         "r"(src_tile_stride)  // %5
-      : "cc", "memory", "xmm0", "xmm1");
+      : "memory", "cc", "xmm0", "xmm1");
 }
-#endif  // HAS_DETILESPLITUVROW_SSSE3
+#endif  // HAS_DETILESPLITUVROW_AVX2
 
 #ifdef HAS_MERGEUVROW_AVX512BW
+LIBYUV_TARGET_AVX512BW
 void MergeUVRow_AVX512BW(const uint8_t* src_u,
                          const uint8_t* src_v,
                          uint8_t* dst_uv,
                          int width) {
-  asm volatile("sub         %0,%1                         \n"
+  uintptr_t temp;
+  asm volatile(
+      "sub         %0,%1                         \n"
+      "sub         $0x20,%3                      \n"
+      "jl          2f                            \n"
 
-               LABELALIGN
-               "1:          \n"
-               "vpmovzxbw   (%0),%%zmm0                   \n"
-               "vpmovzxbw   0x00(%0,%1,1),%%zmm1          \n"
-               "lea         0x20(%0),%0                   \n"
-               "vpsllw      $0x8,%%zmm1,%%zmm1            \n"
-               "vporq       %%zmm0,%%zmm1,%%zmm2          \n"
-               "vmovdqu64   %%zmm2,(%2)                   \n"
-               "lea         0x40(%2),%2                   \n"
-               "sub         $0x20,%3                      \n"
-               "jg          1b                            \n"
-               "vzeroupper  \n"
-               : "+r"(src_u),   // %0
-                 "+r"(src_v),   // %1
-                 "+r"(dst_uv),  // %2
-                 "+r"(width)    // %3
-               :
-               : "memory", "cc", "xmm0", "xmm1", "xmm2");
+      LABELALIGN
+      "1:          \n"
+      "vpmovzxbw   (%0),%%zmm0                   \n"
+      "vpmovzxbw   0x00(%0,%1,1),%%zmm1          \n"
+      "lea         0x20(%0),%0                   \n"
+      "vpsllw      $0x8,%%zmm1,%%zmm1            \n"
+      "vporq       %%zmm0,%%zmm1,%%zmm2          \n"
+      "vmovdqu16   %%zmm2,(%2)                   \n"
+      "lea         0x40(%2),%2                   \n"
+      "sub         $0x20,%3                      \n"
+      "jge         1b                            \n"
+
+      "2:          \n"
+      "add         $0x20,%3                      \n"
+      "jle         99f                           \n"
+      "mov         $-1,%k[temp]                  \n"
+      "bzhi        %k3,%k[temp],%k[temp]         \n"
+      "kmovd       %k[temp],%%k1                 \n"
+      "vpmovzxbw   (%0),%%zmm0%{%%k1%}%{z%}      \n"
+      "vpmovzxbw   0x00(%0,%1,1),%%zmm1%{%%k1%}%{z%} \n"
+      "vpsllw      $0x8,%%zmm1,%%zmm1            \n"
+      "vporq       %%zmm0,%%zmm1,%%zmm2          \n"
+      "vmovdqu16   %%zmm2,(%2)%{%%k1%}           \n"
+
+      "99:         \n"
+      "vzeroupper  \n"
+      : "+r"(src_u),        // %0
+        "+r"(src_v),        // %1
+        "+r"(dst_uv),       // %2
+        "+r"(width),        // %3
+        [temp] "=&r"(temp)  // %[temp]
+      :
+      : "memory", "cc", "xmm0", "xmm1", "xmm2", "k1");
 }
 #endif  // HAS_MERGEUVROW_AVX512BW
 
@@ -6273,6 +8929,68 @@ void MergeUVRow_16_AVX2(const uint16_t* src_u,
 }
 #endif  // HAS_MERGEUVROW_16_AVX2
 
+#ifdef HAS_MERGEUVROW_16_AVX512BW
+// Transpose qwords so in-lane unpacks produce pixels in order.
+static const uint64_t kPermMergeUV16[8] = {0, 4, 1, 5, 2, 6, 3, 7};
+
+// 32 U, V in zmm0, zmm1 to UV in zmm2, zmm0.
+#define MERGEUV16_AVX512                         \
+  "vpsllvw     %%zmm3,%%zmm0,%%zmm0          \n" \
+  "vpsllvw     %%zmm3,%%zmm1,%%zmm1          \n" \
+  "vpermq      %%zmm0,%%zmm4,%%zmm0          \n" \
+  "vpermq      %%zmm1,%%zmm4,%%zmm1          \n" \
+  "vpunpcklwd  %%zmm1,%%zmm0,%%zmm2          \n" \
+  "vpunpckhwd  %%zmm1,%%zmm0,%%zmm0          \n"
+
+LIBYUV_TARGET_AVX512BW
+void MergeUVRow_16_AVX512BW(const uint16_t* src_u,
+                            const uint16_t* src_v,
+                            uint16_t* dst_uv,
+                            int depth,
+                            int width) {
+  uintptr_t temp;
+  asm volatile(
+      "vpbroadcastw %[shift],%%zmm3              \n"
+      "vmovdqu64   %[perm],%%zmm4                \n"
+      "sub         %[src_u],%[src_v]             \n"
+      "sub         $0x20,%[width]                \n"
+      "jl          2f                            \n"
+
+      // 32 pixels per loop.
+      LABELALIGN
+      "1:          \n"
+      "vmovdqu16   (%[src_u]),%%zmm0             \n"
+      "vmovdqu16   (%[src_u],%[src_v],1),%%zmm1  \n"
+      "lea         0x40(%[src_u]),%[src_u]       \n" MERGEUV16_AVX512
+      "vmovdqu64   %%zmm2,(%[dst_uv])            \n"
+      "vmovdqu64   %%zmm0,0x40(%[dst_uv])        \n"
+      "lea         0x80(%[dst_uv]),%[dst_uv]     \n"
+      "sub         $0x20,%[width]                \n"
+      "jge         1b                            \n"
+
+      "2:          \n"
+      "add         $0x20,%[width]                \n"
+      "jle         99f                           \n"
+      "mov         $-1,%k[temp]                  \n"
+      "bzhi        %[width],%k[temp],%k[temp]    \n"
+      "kmovd       %k[temp],%%k1                 \n"
+      "kshiftrd    $16,%%k1,%%k2                 \n"
+      "vmovdqu16   (%[src_u]),%%zmm0%{%%k1%}%{z%} \n"
+      "vmovdqu16   (%[src_u],%[src_v],1),%%zmm1%{%%k1%}%{z%} "
+      "\n" MERGEUV16_AVX512
+      "vmovdqu32   %%zmm2,(%[dst_uv])%{%%k1%}    \n"
+      "vmovdqu32   %%zmm0,0x40(%[dst_uv])%{%%k2%} \n"
+
+      "99:         \n"
+      "vzeroupper  \n"
+      : [src_u] "+r"(src_u), [src_v] "+r"(src_v), [dst_uv] "+r"(dst_uv),
+        [width] "+r"(width), [temp] "=&r"(temp)
+      : [shift] "r"(16 - depth), [perm] "m"(kPermMergeUV16)
+      : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "k1", "k2");
+}
+#undef MERGEUV16_AVX512
+#endif  // HAS_MERGEUVROW_16_AVX512BW
+
 #ifdef HAS_SPLITUVROW_16_AVX2
 const uvec8 kSplitUVShuffle16 = {0, 1, 4, 5, 8,  9,  12, 13,
                                  2, 3, 6, 7, 10, 11, 14, 15};
@@ -6353,29 +9071,57 @@ void MultiplyRow_16_AVX2(const uint16_t* src_y,
 #endif  // HAS_MULTIPLYROW_16_AVX2
 
 #ifdef HAS_MULTIPLYROW_16_AVX512BW
+LIBYUV_TARGET_AVX512BW
 void MultiplyRow_16_AVX512BW(const uint16_t* src_y,
                              uint16_t* dst_y,
                              int scale,
                              int width) {
-  asm volatile("vpbroadcastw %3,%%zmm2                    \n"
+  uintptr_t temp;
+  asm volatile(
+      "vpbroadcastw %[scale],%%zmm2              \n"
+      "sub         $0x40,%2                      \n"
+      "jl          2f                            \n"
 
-               // 64 pixels per loop.
-               LABELALIGN
-               "1:          \n"
-               "vpmullw     (%0),%%zmm2,%%zmm0            \n"
-               "vpmullw     0x40(%0),%%zmm2,%%zmm1        \n"
-               "add         $0x80,%0                      \n"
-               "vmovdqu16   %%zmm0,(%1)                   \n"
-               "vmovdqu16   %%zmm1,0x40(%1)               \n"
-               "add         $0x80,%1                      \n"
-               "sub         $0x40,%2                      \n"
-               "jg          1b                            \n"
-               "vzeroupper  \n"
-               : "+r"(src_y),  // %0
-                 "+r"(dst_y),  // %1
-                 "+r"(width)   // %2
-               : "r"(scale)    // %3
-               : "memory", "cc", "xmm0", "xmm1", "xmm2");
+      // 64 pixels per loop.
+      LABELALIGN
+      "1:          \n"
+      "vpmullw     (%0),%%zmm2,%%zmm0            \n"
+      "vpmullw     0x40(%0),%%zmm2,%%zmm1        \n"
+      "lea         0x80(%0),%0                   \n"
+      "vmovdqu16   %%zmm0,(%1)                   \n"
+      "vmovdqu16   %%zmm1,0x40(%1)               \n"
+      "lea         0x80(%1),%1                   \n"
+      "sub         $0x40,%2                      \n"
+      "jge         1b                            \n"
+
+      "2:          \n"
+      "add         $0x40,%2                      \n"
+      "jle         99f                           \n"
+      "cmp         $0x20,%2                      \n"
+      "jl          3f                            \n"
+      "vpmullw     (%0),%%zmm2,%%zmm0            \n"
+      "lea         0x40(%0),%0                   \n"
+      "vmovdqu16   %%zmm0,(%1)                   \n"
+      "lea         0x40(%1),%1                   \n"
+      "sub         $0x20,%2                      \n"
+      "jle         99f                           \n"
+
+      "3:          \n"
+      "mov         $-1,%k[temp]                  \n"
+      "bzhi        %k2,%k[temp],%k[temp]         \n"
+      "kmovd       %k[temp],%%k1                 \n"
+      "vmovdqu16   (%0),%%zmm0%{%%k1%}%{z%}      \n"
+      "vpmullw     %%zmm2,%%zmm0,%%zmm0          \n"
+      "vmovdqu16   %%zmm0,(%1)%{%%k1%}           \n"
+
+      "99:         \n"
+      "vzeroupper  \n"
+      : "+r"(src_y),        // %0
+        "+r"(dst_y),        // %1
+        "+r"(width),        // %2
+        [temp] "=&r"(temp)  // %[temp]
+      : [scale] "r"(scale)  // %[scale]
+      : "memory", "cc", "xmm0", "xmm1", "xmm2", "k1");
 }
 #endif  // HAS_MULTIPLYROW_16_AVX512BW
 
@@ -6389,6 +9135,12 @@ void DivideRow_16_AVX2(const uint16_t* src_y,
                        uint16_t* dst_y,
                        int scale,
                        int width) {
+  if (scale == 65536) {  // Divide by 1, so do memcpy.
+    if (src_y != dst_y) {
+      memcpy(dst_y, src_y, (size_t)width * 2);
+    }
+    return;
+  }
   asm volatile(
       "vmovd       %3,%%xmm3                     \n"
       "vpbroadcastw %%xmm3,%%ymm3                \n"
@@ -6416,11 +9168,73 @@ void DivideRow_16_AVX2(const uint16_t* src_y,
 }
 #endif  // HAS_DIVIDEROW_16_AVX2
 
+#ifdef HAS_DIVIDEROW_16_AVX512BW
+LIBYUV_TARGET_AVX512BW
+void DivideRow_16_AVX512BW(const uint16_t* src_y,
+                           uint16_t* dst_y,
+                           int scale,
+                           int width) {
+  if (scale == 65536) {  // Divide by 1, so do memcpy.
+    if (src_y != dst_y) {
+      memcpy(dst_y, src_y, (size_t)width * 2);
+    }
+    return;
+  }
+  uintptr_t temp;
+  asm volatile(
+      "vpbroadcastw %[scale],%%zmm2              \n"
+      "sub         $0x40,%2                      \n"
+      "jl          2f                            \n"
+
+      // 64 pixels per loop.
+      LABELALIGN
+      "1:          \n"
+      "vpmulhuw    (%0),%%zmm2,%%zmm0            \n"
+      "vpmulhuw    0x40(%0),%%zmm2,%%zmm1        \n"
+      "lea         0x80(%0),%0                   \n"
+      "vmovdqu16   %%zmm0,(%1)                   \n"
+      "vmovdqu16   %%zmm1,0x40(%1)               \n"
+      "lea         0x80(%1),%1                   \n"
+      "sub         $0x40,%2                      \n"
+      "jge         1b                            \n"
+
+      "2:          \n"
+      "add         $0x40,%2                      \n"
+      "jle         99f                           \n"
+      "cmp         $0x20,%2                      \n"
+      "jl          3f                            \n"
+      "vpmulhuw    (%0),%%zmm2,%%zmm0            \n"
+      "lea         0x40(%0),%0                   \n"
+      "vmovdqu16   %%zmm0,(%1)                   \n"
+      "lea         0x40(%1),%1                   \n"
+      "sub         $0x20,%2                      \n"
+      "jle         99f                           \n"
+
+      "3:          \n"
+      "mov         $-1,%k[temp]                  \n"
+      "bzhi        %k2,%k[temp],%k[temp]         \n"
+      "kmovd       %k[temp],%%k1                 \n"
+      "vmovdqu16   (%0),%%zmm0%{%%k1%}%{z%}      \n"
+      "vpmulhuw    %%zmm2,%%zmm0,%%zmm0          \n"
+      "vmovdqu16   %%zmm0,(%1)%{%%k1%}           \n"
+
+      "99:         \n"
+      "vzeroupper  \n"
+      : "+r"(src_y),        // %0
+        "+r"(dst_y),        // %1
+        "+r"(width),        // %2
+        [temp] "=&r"(temp)  // %[temp]
+      : [scale] "r"(scale)  // %[scale]
+      : "memory", "cc", "xmm0", "xmm1", "xmm2", "k1");
+}
+#endif  // HAS_DIVIDEROW_16_AVX512BW
+
 // Use scale to convert lsb formats to msb, depending how many bits there are:
 // 32768 = 9 bits
 // 16384 = 10 bits
 // 4096 = 12 bits
 // 256 = 16 bits
+#ifdef HAS_CONVERT16TO8ROW_SSSE3
 void Convert16To8Row_SSSE3(const uint16_t* src_y,
                            uint8_t* dst_y,
                            int scale,
@@ -6430,7 +9244,7 @@ void Convert16To8Row_SSSE3(const uint16_t* src_y,
       "punpcklwd   %%xmm2,%%xmm2                 \n"
       "pshufd      $0x0,%%xmm2,%%xmm2            \n"
 
-      // 32 pixels per loop.
+      // 16 pixels per loop.
       LABELALIGN
       "1:          \n"
       "movdqu      (%0),%%xmm0                   \n"
@@ -6449,6 +9263,7 @@ void Convert16To8Row_SSSE3(const uint16_t* src_y,
       : "r"(scale)    // %3
       : "memory", "cc", "xmm0", "xmm1", "xmm2");
 }
+#endif  // HAS_CONVERT16TO8ROW_SSSE3
 
 #ifdef HAS_CONVERT16TO8ROW_AVX2
 void Convert16To8Row_AVX2(const uint16_t* src_y,
@@ -6483,33 +9298,64 @@ void Convert16To8Row_AVX2(const uint16_t* src_y,
 #endif  // HAS_CONVERT16TO8ROW_AVX2
 
 #ifdef HAS_CONVERT16TO8ROW_AVX512BW
+LIBYUV_TARGET_AVX512BW
 void Convert16To8Row_AVX512BW(const uint16_t* src_y,
                               uint8_t* dst_y,
                               int scale,
                               int width) {
-  asm volatile("vpbroadcastw %3,%%zmm2                    \n"
+  uintptr_t temp;
+  asm volatile(
+      "vpbroadcastw %[scale],%%zmm2              \n"
+      "sub         $0x40,%2                      \n"
+      "jl          2f                            \n"
 
-               // 64 pixels per loop.
-               LABELALIGN
-               "1:          \n"
-               "vmovups     (%0),%%zmm0                   \n"
-               "vmovups     0x40(%0),%%zmm1               \n"
-               "add         $0x80,%0                      \n"
-               "vpmulhuw    %%zmm2,%%zmm0,%%zmm0          \n"
-               "vpmulhuw    %%zmm2,%%zmm1,%%zmm1          \n"
-               "vpmovuswb   %%zmm0,%%ymm0                 \n"
-               "vpmovuswb   %%zmm1,%%ymm1                 \n"
-               "vmovups     %%ymm0,(%1)                   \n"
-               "vmovups     %%ymm1,0x20(%1)               \n"
-               "add         $0x40,%1                      \n"
-               "sub         $0x40,%2                      \n"
-               "jg          1b                            \n"
-               "vzeroupper  \n"
-               : "+r"(src_y),  // %0
-                 "+r"(dst_y),  // %1
-                 "+r"(width)   // %2
-               : "r"(scale)    // %3
-               : "memory", "cc", "xmm0", "xmm1", "xmm2");
+      // 64 pixels per loop.
+      LABELALIGN
+      "1:          \n"
+      "vmovdqu16   (%0),%%zmm0                   \n"
+      "vmovdqu16   0x40(%0),%%zmm1               \n"
+      "lea         0x80(%0),%0                   \n"
+      "vpmulhuw    %%zmm2,%%zmm0,%%zmm0          \n"
+      "vpmulhuw    %%zmm2,%%zmm1,%%zmm1          \n"
+      "vpmovuswb   %%zmm0,%%ymm0                 \n"
+      "vpmovuswb   %%zmm1,%%ymm1                 \n"
+      "vmovdqu8    %%ymm0,(%1)                   \n"
+      "vmovdqu8    %%ymm1,0x20(%1)               \n"
+      "lea         0x40(%1),%1                   \n"
+      "sub         $0x40,%2                      \n"
+      "jge         1b                            \n"
+
+      "2:          \n"
+      "add         $0x40,%2                      \n"
+      "jle         99f                           \n"
+      "cmp         $0x20,%2                      \n"
+      "jl          3f                            \n"
+      "vmovdqu16   (%0),%%zmm0                   \n"
+      "lea         0x40(%0),%0                   \n"
+      "vpmulhuw    %%zmm2,%%zmm0,%%zmm0          \n"
+      "vpmovuswb   %%zmm0,%%ymm0                 \n"
+      "vmovdqu8    %%ymm0,(%1)                   \n"
+      "lea         0x20(%1),%1                   \n"
+      "sub         $0x20,%2                      \n"
+      "jle         99f                           \n"
+
+      "3:          \n"
+      "mov         $-1,%k[temp]                  \n"
+      "bzhi        %k2,%k[temp],%k[temp]         \n"
+      "kmovd       %k[temp],%%k1                 \n"
+      "vmovdqu16   (%0),%%zmm0%{%%k1%}%{z%}      \n"
+      "vpmulhuw    %%zmm2,%%zmm0,%%zmm0          \n"
+      "vpmovuswb   %%zmm0,%%ymm0                 \n"
+      "vmovdqu8    %%ymm0,(%1)%{%%k1%}           \n"
+
+      "99:         \n"
+      "vzeroupper  \n"
+      : "+r"(src_y),        // %0
+        "+r"(dst_y),        // %1
+        "+r"(width),        // %2
+        [temp] "=&r"(temp)  // %[temp]
+      : [scale] "r"(scale)  // %[scale]
+      : "memory", "cc", "xmm0", "xmm1", "xmm2", "k1");
 }
 #endif  // HAS_CONVERT16TO8ROW_AVX512BW
 
@@ -6564,9 +9410,9 @@ void HalfWidthRow_16To8_SSSE3(const uint16_t* src_uv,
       "movd        %4,%%xmm2                     \n"
       "punpcklwd   %%xmm2,%%xmm2                 \n"
       "pshufd      $0x0,%%xmm2,%%xmm2            \n"
-      "pcmpeqw     %%xmm5,%%xmm5                 \n"
+      "pcmpeqd     %%xmm5,%%xmm5                 \n"
       "pcmpeqw     %%xmm6,%%xmm6                 \n"
-      "psrlw       $15,%%xmm5                    \n"
+      "psrld       $16,%%xmm5                    \n"
       "pmaddwd     %%xmm6,%%xmm6                 \n"
       "movdqa      %5,%%xmm7                     \n"
 
@@ -6574,21 +9420,33 @@ void HalfWidthRow_16To8_SSSE3(const uint16_t* src_uv,
       LABELALIGN
       "1:          \n"
       "movdqu      (%0),%%xmm0                   \n"
-      "movdqu      0x10(%0),%%xmm1               \n"
       "movdqu      (%0,%3,2),%%xmm3              \n"
-      "movdqu      0x10(%0,%3,2),%%xmm4          \n"
-      "add         $0x20,%0                      \n"
-      "pmaddwd     %%xmm5,%%xmm0                 \n"
-      "pmaddwd     %%xmm5,%%xmm1                 \n"
-      "pmaddwd     %%xmm5,%%xmm3                 \n"
-      "pmaddwd     %%xmm5,%%xmm4                 \n"
+      "movdqa      %%xmm0,%%xmm1                 \n"
+      "movdqa      %%xmm3,%%xmm4                 \n"
+      "pand        %%xmm5,%%xmm0                 \n"
+      "psrld       $16,%%xmm1                    \n"
+      "pand        %%xmm5,%%xmm3                 \n"
+      "psrld       $16,%%xmm4                    \n"
+      "paddd       %%xmm1,%%xmm0                 \n"
+      "paddd       %%xmm4,%%xmm3                 \n"
       "paddd       %%xmm3,%%xmm0                 \n"
-      "paddd       %%xmm4,%%xmm1                 \n"
       "paddd       %%xmm6,%%xmm0                 \n"
-      "paddd       %%xmm6,%%xmm1                 \n"
       "psrld       $2,%%xmm0                     \n"
-      "psrld       $2,%%xmm1                     \n"
       "pshufb      %%xmm7,%%xmm0                 \n"
+      "movdqu      0x10(%0),%%xmm1               \n"
+      "movdqu      0x10(%0,%3,2),%%xmm3          \n"
+      "add         $0x20,%0                      \n"
+      "movdqa      %%xmm1,%%xmm4                 \n"
+      "pand        %%xmm5,%%xmm1                 \n"
+      "psrld       $16,%%xmm4                    \n"
+      "paddd       %%xmm4,%%xmm1                 \n"
+      "movdqa      %%xmm3,%%xmm4                 \n"
+      "pand        %%xmm5,%%xmm3                 \n"
+      "psrld       $16,%%xmm4                    \n"
+      "paddd       %%xmm4,%%xmm3                 \n"
+      "paddd       %%xmm3,%%xmm1                 \n"
+      "paddd       %%xmm6,%%xmm1                 \n"
+      "psrld       $2,%%xmm1                     \n"
       "pshufb      %%xmm7,%%xmm1                 \n"
       "punpcklqdq  %%xmm1,%%xmm0                 \n"
       "pmulhuw     %%xmm2,%%xmm0                 \n"
@@ -6654,8 +9512,9 @@ void HalfWidthRow_16To8_AVX2(const uint16_t* src_uv,
       "vmovd       %4,%%xmm2                     \n"
       "vpbroadcastw %%xmm2,%%ymm2                \n"
       "vpcmpeqw    %%ymm5,%%ymm5,%%ymm5          \n"
-      "vpmaddwd    %%ymm5,%%ymm5,%%ymm6          \n"
       "vpsrlw      $15,%%ymm5,%%ymm5             \n"
+      "vpsllw      $1,%%ymm5,%%ymm6              \n"
+      "vpsllw      $15,%%ymm5,%%ymm7             \n"
 
       // 16 pixels per loop.
       LABELALIGN
@@ -6665,6 +9524,10 @@ void HalfWidthRow_16To8_AVX2(const uint16_t* src_uv,
       "vmovdqu     (%0,%3,2),%%ymm3              \n"
       "vmovdqu     0x20(%0,%3,2),%%ymm4          \n"
       "add         $0x40,%0                      \n"
+      "vpxor       %%ymm7,%%ymm0,%%ymm0          \n"
+      "vpxor       %%ymm7,%%ymm1,%%ymm1          \n"
+      "vpxor       %%ymm7,%%ymm3,%%ymm3          \n"
+      "vpxor       %%ymm7,%%ymm4,%%ymm4          \n"
       "vpmaddwd    %%ymm5,%%ymm0,%%ymm0          \n"
       "vpmaddwd    %%ymm5,%%ymm1,%%ymm1          \n"
       "vpmaddwd    %%ymm5,%%ymm3,%%ymm3          \n"
@@ -6690,68 +9553,1257 @@ void HalfWidthRow_16To8_AVX2(const uint16_t* src_uv,
         "+r"(width)          // %2
       : "r"(src_uv_stride),  // %3
         "rm"(scale)          // %4
-      : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5", "xmm6");
+      : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5", "xmm6",
+        "xmm7");
 }
 #endif  // HAS_HALFWIDTHROW_16TO8_AVX2
 
+#if defined(HAS_HALFWIDTHROW_16TO8_ODD_AVX2) || \
+    defined(HAS_HALFWIDTHROW_16TO8_AVX2)
+void HalfWidthRow_16To8_Odd_AVX2(const uint16_t* src_uv,
+                                 ptrdiff_t src_uv_stride,
+                                 uint8_t* dst_uv,
+                                 int scale,
+                                 int width) {
+  int n = (width - 1) & ~15;
+  int r = (width - 1) & 15;
+  SIMD_ALIGNED(uint16_t pair[64]);
+  SIMD_ALIGNED(uint8_t out[16]);
+  if (n > 0) {
+    HalfWidthRow_16To8_AVX2(src_uv, src_uv_stride, dst_uv, scale, n);
+    src_uv += n * 2;
+    dst_uv += n;
+  }
+  if (r > 0) {
+    HalfWidthRow_16To8_Any_AVX2(src_uv, src_uv_stride, dst_uv, scale, r);
+    src_uv += r * 2;
+    dst_uv += r;
+  }
+  memset(pair, 0, sizeof(pair));
+  pair[0] = src_uv[0];
+  pair[1] = src_uv[0];
+  pair[32] = src_uv[src_uv_stride];
+  pair[33] = src_uv[src_uv_stride];
+  HalfWidthRow_16To8_AVX2(pair, 32, out, scale, 16);
+  dst_uv[0] = out[0];
+}
+#endif  // HAS_HALFWIDTHROW_16TO8_ODD_AVX2
+
+#ifdef HAS_HALFROW_AVX2
+void HalfRow_AVX2(const uint8_t* src_uv,
+                  ptrdiff_t src_uv_stride,
+                  uint8_t* dst_uv,
+                  int width) {
+  asm volatile(
+      // 32 bytes per loop.
+      LABELALIGN
+      "1:          \n"
+      "vmovdqu     (%0),%%ymm0                   \n"
+      "vpavgb      (%0,%3,1),%%ymm0,%%ymm0       \n"
+      "lea         0x20(%0),%0                   \n"
+      "vmovdqu     %%ymm0,(%1)                   \n"
+      "lea         0x20(%1),%1                   \n"
+      "sub         $0x20,%2                      \n"
+      "jg          1b                            \n"
+      "vzeroupper  \n"
+      : "+r"(src_uv),       // %0
+        "+r"(dst_uv),       // %1
+        "+r"(width)         // %2
+      : "r"(src_uv_stride)  // %3
+      : "memory", "cc", "xmm0");
+}
+#endif  // HAS_HALFROW_AVX2
+
+#ifdef HAS_HALFROW_AVX512BW
+LIBYUV_TARGET_AVX512BW
+void HalfRow_AVX512BW(const uint8_t* src_uv,
+                      ptrdiff_t src_uv_stride,
+                      uint8_t* dst_uv,
+                      int width) {
+  uintptr_t temp;
+  asm volatile(
+      "sub         $0x40,%[width]                \n"
+      "jl          2f                            \n"
+
+      // 64 bytes per loop.
+      LABELALIGN
+      "1:          \n"
+      "vmovdqu64   (%[src]),%%zmm0               \n"
+      "vpavgb      (%[src],%[stride],1),%%zmm0,%%zmm0\n"
+      "lea         0x40(%[src]),%[src]           \n"
+      "vmovdqu64   %%zmm0,(%[dst])               \n"
+      "lea         0x40(%[dst]),%[dst]           \n"
+      "sub         $0x40,%[width]                \n"
+      "jge         1b                            \n"
+
+      "2:          \n"
+      "add         $0x40,%[width]                \n"
+      "jle         99f                           \n"
+      "mov         $-1,%q[temp]                  \n"
+      "bzhi        %q[width],%q[temp],%q[temp]   \n"
+      "kmovq       %q[temp],%%k1                 \n"
+      "vmovdqu8    (%[src]),%%zmm0%{%%k1%}%{z%}  \n"
+      "vmovdqu8    (%[src],%[stride],1),%%zmm1%{%%k1%}%{z%}\n"
+      "vpavgb      %%zmm1,%%zmm0,%%zmm0          \n"
+      "vmovdqu8    %%zmm0,(%[dst])%{%%k1%}       \n"
+
+      "99:         \n"
+      "vzeroupper  \n"
+      : [src] "+r"(src_uv),          // %[src]
+        [dst] "+r"(dst_uv),          // %[dst]
+        [width] "+r"(width),         // %[width]
+        [temp] "=&r"(temp)           // %[temp]
+      : [stride] "r"(src_uv_stride)  // %[stride]
+      : "memory", "cc", "xmm0", "xmm1", "k1");
+}
+#endif  // HAS_HALFROW_AVX512BW
+
+#ifdef HAS_HALFROW_16_AVX2
+void HalfRow_16_AVX2(const uint16_t* src_uv,
+                     ptrdiff_t src_uv_stride,
+                     uint16_t* dst_uv,
+                     int width) {
+  asm volatile(
+      LABELALIGN
+      "1:          \n"
+      "vmovdqu     (%0),%%ymm0                   \n"
+      "vpavgw      (%0,%3,2),%%ymm0,%%ymm0       \n"
+      "lea         0x20(%0),%0                   \n"
+      "vmovdqu     %%ymm0,(%1)                   \n"
+      "lea         0x20(%1),%1                   \n"
+      "sub         $0x10,%2                      \n"
+      "jg          1b                            \n"
+      "vzeroupper  \n"
+      : "+r"(src_uv),       // %0
+        "+r"(dst_uv),       // %1
+        "+r"(width)         // %2
+      : "r"(src_uv_stride)  // %3
+      : "memory", "cc", "xmm0");
+}
+#endif  // HAS_HALFROW_16_AVX2
+
+#ifdef HAS_HALFROW_16_AVX512BW
+LIBYUV_TARGET_AVX512BW
+void HalfRow_16_AVX512BW(const uint16_t* src_uv,
+                         ptrdiff_t src_uv_stride,
+                         uint16_t* dst_uv,
+                         int width) {
+  const uint16_t* src_uv1 = src_uv + src_uv_stride;
+  uintptr_t temp;
+  asm volatile(
+      "sub         $0x20,%[width]                \n"
+      "jl          2f                            \n"
+
+      // 32 uint16_t per loop.
+      LABELALIGN
+      "1:          \n"
+      "vmovdqu64   (%[src0]),%%zmm0              \n"
+      "vpavgw      (%[src1]),%%zmm0,%%zmm0       \n"
+      "lea         0x40(%[src0]),%[src0]         \n"
+      "lea         0x40(%[src1]),%[src1]         \n"
+      "vmovdqu64   %%zmm0,(%[dst])               \n"
+      "lea         0x40(%[dst]),%[dst]           \n"
+      "sub         $0x20,%[width]                \n"
+      "jge         1b                            \n"
+
+      "2:          \n"
+      "add         $0x20,%[width]                \n"
+      "jle         99f                           \n"
+      "mov         $-1,%q[temp]                  \n"
+      "bzhi        %q[width],%q[temp],%q[temp]   \n"
+      "kmovd       %k[temp],%%k1                 \n"
+      "vmovdqu16   (%[src0]),%%zmm0%{%%k1%}%{z%} \n"
+      "vmovdqu16   (%[src1]),%%zmm1%{%%k1%}%{z%} \n"
+      "vpavgw      %%zmm1,%%zmm0,%%zmm0          \n"
+      "vmovdqu16   %%zmm0,(%[dst])%{%%k1%}       \n"
+
+      "99:         \n"
+      "vzeroupper  \n"
+      : [src0] "+r"(src_uv),   // %[src0]
+        [src1] "+r"(src_uv1),  // %[src1]
+        [dst] "+r"(dst_uv),    // %[dst]
+        [width] "+r"(width),   // %[width]
+        [temp] "=&r"(temp)     // %[temp]
+      :
+      : "memory", "cc", "xmm0", "xmm1", "k1");
+}
+#endif  // HAS_HALFROW_16_AVX512BW
+
+#ifdef HAS_HALFWIDTHROW_SSSE3
+void HalfWidthRow_SSSE3(const uint8_t* src_ptr, uint8_t* dst_ptr, int width) {
+  asm volatile(
+      "pcmpeqb     %%xmm4,%%xmm4                 \n"
+      "pabsb       %%xmm4,%%xmm4                 \n"
+      "pxor        %%xmm5,%%xmm5                 \n"
+
+      LABELALIGN
+      "1:          \n"
+      "movdqu      (%0),%%xmm0                   \n"
+      "movdqu      0x10(%0),%%xmm1               \n"
+      "lea         0x20(%0),%0                   \n"
+      "pmaddubsw   %%xmm4,%%xmm0                 \n"
+      "pmaddubsw   %%xmm4,%%xmm1                 \n"
+      "pavgw       %%xmm5,%%xmm0                 \n"
+      "pavgw       %%xmm5,%%xmm1                 \n"
+      "packuswb    %%xmm1,%%xmm0                 \n"
+      "movdqu      %%xmm0,(%1)                   \n"
+      "lea         0x10(%1),%1                   \n"
+      "sub         $0x10,%2                      \n"
+      "jg          1b                            \n"
+      : "+r"(src_ptr),  // %0
+        "+r"(dst_ptr),  // %1
+        "+r"(width)     // %2
+      :
+      : "memory", "cc", "xmm0", "xmm1", "xmm4", "xmm5");
+}
+#endif  // HAS_HALFWIDTHROW_SSSE3
+
+#ifdef HAS_HALFWIDTHROW_AVX2
+void HalfWidthRow_AVX2(const uint8_t* src_ptr, uint8_t* dst_ptr, int width) {
+  asm volatile(
+      "vpcmpeqb    %%ymm4,%%ymm4,%%ymm4          \n"
+      "vpabsb      %%ymm4,%%ymm4                 \n"
+      "vpxor       %%ymm5,%%ymm5,%%ymm5          \n"
+
+      LABELALIGN
+      "1:          \n"
+      "vmovdqu     (%0),%%ymm0                   \n"
+      "vmovdqu     0x20(%0),%%ymm1               \n"
+      "lea         0x40(%0),%0                   \n"
+      "vpmaddubsw  %%ymm4,%%ymm0,%%ymm0          \n"
+      "vpmaddubsw  %%ymm4,%%ymm1,%%ymm1          \n"
+      "vpavgw      %%ymm5,%%ymm0,%%ymm0          \n"
+      "vpavgw      %%ymm5,%%ymm1,%%ymm1          \n"
+      "vpackuswb   %%ymm1,%%ymm0,%%ymm0          \n"
+      "vpermq      $0xd8,%%ymm0,%%ymm0           \n"
+      "vmovdqu     %%ymm0,(%1)                   \n"
+      "lea         0x20(%1),%1                   \n"
+      "sub         $0x20,%2                      \n"
+      "jg          1b                            \n"
+      "vzeroupper  \n"
+      : "+r"(src_ptr),  // %0
+        "+r"(dst_ptr),  // %1
+        "+r"(width)     // %2
+      :
+      : "memory", "cc", "xmm0", "xmm1", "xmm4", "xmm5");
+}
+#endif  // HAS_HALFWIDTHROW_AVX2
+
+#ifdef HAS_HALFWIDTHROW_AVX512BW
+LIBYUV_TARGET_AVX512BW
+void HalfWidthRow_AVX512BW(const uint8_t* src_ptr,
+                           uint8_t* dst_ptr,
+                           int width) {
+  uintptr_t temp;
+  asm volatile(
+      "vpternlogd  $0xff,%%zmm4,%%zmm4,%%zmm4    \n"
+      "vpabsb      %%zmm4,%%zmm4                 \n"
+      "vpxord      %%zmm5,%%zmm5,%%zmm5          \n"
+      "sub         $0x20,%[width]                \n"
+      "jl          2f                            \n"
+
+      LABELALIGN
+      "1:          \n"
+      "vmovdqu64   (%[src]),%%zmm0               \n"
+      "lea         0x40(%[src]),%[src]           \n"
+      "vpmaddubsw  %%zmm4,%%zmm0,%%zmm0          \n"
+      "vpavgw      %%zmm5,%%zmm0,%%zmm0          \n"
+      "vpmovwb     %%zmm0,(%[dst])               \n"
+      "lea         0x20(%[dst]),%[dst]           \n"
+      "sub         $0x20,%[width]                \n"
+      "jge         1b                            \n"
+
+      "2:          \n"
+      "add         $0x20,%[width]                \n"
+      "jle         99f                           \n"
+      "mov         $-1,%q[temp]                  \n"
+      "bzhi        %q[width],%q[temp],%q[temp]   \n"
+      "kmovd       %k[temp],%%k1                 \n"
+      "vmovdqu16   (%[src]),%%zmm0%{%%k1%}%{z%}  \n"
+      "vpmaddubsw  %%zmm4,%%zmm0,%%zmm0          \n"
+      "vpavgw      %%zmm5,%%zmm0,%%zmm0          \n"
+      "vpmovwb     %%zmm0,(%[dst])%{%%k1%}       \n"
+
+      "99:         \n"
+      "vzeroupper  \n"
+      : [src] "+r"(src_ptr),  // %[src]
+        [dst] "+r"(dst_ptr),  // %[dst]
+        [width] "+r"(width),  // %[width]
+        [temp] "=&r"(temp)    // %[temp]
+      :
+      : "memory", "cc", "xmm0", "xmm4", "xmm5", "k1");
+}
+
+LIBYUV_TARGET_AVX512BW
+void HalfWidthRow_Odd_AVX512BW(const uint8_t* src_ptr,
+                               uint8_t* dst_ptr,
+                               int width) {
+  width -= 1;
+  if (width > 0) {
+    HalfWidthRow_AVX512BW(src_ptr, dst_ptr, width);
+    src_ptr += (ptrdiff_t)width * 2;
+    dst_ptr += width;
+  }
+  dst_ptr[0] = src_ptr[0];
+}
+#endif  // HAS_HALFWIDTHROW_AVX512BW
+
+#ifdef HAS_HALFWIDTHROW_16_AVX2
+void HalfWidthRow_16_AVX2(const uint16_t* src_ptr,
+                          uint16_t* dst_ptr,
+                          int width) {
+  asm volatile(
+      "vpcmpeqd    %%ymm4,%%ymm4,%%ymm4          \n"
+      "vpsrld      $0x10,%%ymm4,%%ymm4           \n"
+
+      LABELALIGN
+      "1:          \n"
+      "vmovdqu     (%0),%%ymm0                   \n"
+      "vmovdqu     0x20(%0),%%ymm1               \n"
+      "lea         0x40(%0),%0                   \n"
+      "vpsrld      $0x10,%%ymm0,%%ymm2           \n"
+      "vpsrld      $0x10,%%ymm1,%%ymm3           \n"
+      "vpand       %%ymm4,%%ymm0,%%ymm0          \n"
+      "vpand       %%ymm4,%%ymm1,%%ymm1          \n"
+      "vpackusdw   %%ymm1,%%ymm0,%%ymm0          \n"
+      "vpackusdw   %%ymm3,%%ymm2,%%ymm2          \n"
+      "vpavgw      %%ymm2,%%ymm0,%%ymm0          \n"
+      "vpermq      $0xd8,%%ymm0,%%ymm0           \n"
+      "vmovdqu     %%ymm0,(%1)                   \n"
+      "lea         0x20(%1),%1                   \n"
+      "sub         $0x10,%2                      \n"
+      "jg          1b                            \n"
+      "vzeroupper  \n"
+      : "+r"(src_ptr),  // %0
+        "+r"(dst_ptr),  // %1
+        "+r"(width)     // %2
+      :
+      : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4");
+}
+#endif  // HAS_HALFWIDTHROW_16_AVX2
+
+#ifdef HAS_HALFWIDTHROW_16_AVX512BW
+LIBYUV_TARGET_AVX512BW
+void HalfWidthRow_16_AVX512BW(const uint16_t* src_ptr,
+                              uint16_t* dst_ptr,
+                              int width) {
+  uintptr_t temp;
+  asm volatile(
+      "sub         $0x10,%[width]                \n"
+      "jl          2f                            \n"
+
+      LABELALIGN
+      "1:          \n"
+      "vmovdqu64   (%[src]),%%zmm0               \n"
+      "lea         0x40(%[src]),%[src]           \n"
+      "vpsrld      $16,%%zmm0,%%zmm1             \n"
+      "vpavgw      %%zmm1,%%zmm0,%%zmm0          \n"
+      "vpmovdw     %%zmm0,(%[dst])               \n"
+      "lea         0x20(%[dst]),%[dst]           \n"
+      "sub         $0x10,%[width]                \n"
+      "jge         1b                            \n"
+
+      "2:          \n"
+      "add         $0x10,%[width]                \n"
+      "jle         99f                           \n"
+      "mov         $-1,%k[temp]                  \n"
+      "bzhi        %k[width],%k[temp],%k[temp]   \n"
+      "kmovw       %k[temp],%%k1                 \n"
+      "vmovdqu32   (%[src]),%%zmm0%{%%k1%}%{z%}  \n"
+      "vpsrld      $16,%%zmm0,%%zmm1             \n"
+      "vpavgw      %%zmm1,%%zmm0,%%zmm0          \n"
+      "vpmovdw     %%zmm0,(%[dst])%{%%k1%}       \n"
+
+      "99:         \n"
+      "vzeroupper  \n"
+      : [src] "+r"(src_ptr),  // %[src]
+        [dst] "+r"(dst_ptr),  // %[dst]
+        [width] "+r"(width),  // %[width]
+        [temp] "=&r"(temp)    // %[temp]
+      :
+      : "memory", "cc", "xmm0", "xmm1", "k1");
+}
+
+LIBYUV_TARGET_AVX512BW
+void HalfWidthRow_16_Odd_AVX512BW(const uint16_t* src_ptr,
+                                  uint16_t* dst_ptr,
+                                  int width) {
+  width -= 1;
+  if (width > 0) {
+    HalfWidthRow_16_AVX512BW(src_ptr, dst_ptr, width);
+    src_ptr += (ptrdiff_t)width * 2;
+    dst_ptr += width;
+  }
+  dst_ptr[0] = src_ptr[0];
+}
+#endif  // HAS_HALFWIDTHROW_16_AVX512BW
+
+#if defined(HAS_HALFWIDTHUVROW_SSSE3) || defined(HAS_HALFBOXUVROW_SSSE3) || \
+    defined(HAS_HALFBOXUVROW_AVX512BW)
+// Shuffle UVUV to UUVV so pmaddubsw adds horizontal neighbours per channel.
+static const uvec8 kShuffleUVToUUVV = {0u, 2u,  1u, 3u,  4u,  6u,  5u,  7u,
+                                       8u, 10u, 9u, 11u, 12u, 14u, 13u, 15u};
+#endif
+
+#ifdef HAS_HALFWIDTHUVROW_SSSE3
+void HalfWidthUVRow_SSSE3(const uint8_t* src_uv, uint8_t* dst_uv, int width) {
+  asm volatile(
+      "pcmpeqb     %%xmm4,%%xmm4                 \n"
+      "pabsb       %%xmm4,%%xmm4                 \n"
+      "pxor        %%xmm5,%%xmm5                 \n"
+      "movdqa      %3,%%xmm6                     \n"
+
+      LABELALIGN
+      "1:          \n"
+      "movdqu      (%0),%%xmm0                   \n"
+      "movdqu      0x10(%0),%%xmm1               \n"
+      "lea         0x20(%0),%0                   \n"
+      "pshufb      %%xmm6,%%xmm0                 \n"
+      "pshufb      %%xmm6,%%xmm1                 \n"
+      "pmaddubsw   %%xmm4,%%xmm0                 \n"
+      "pmaddubsw   %%xmm4,%%xmm1                 \n"
+      "pavgw       %%xmm5,%%xmm0                 \n"
+      "pavgw       %%xmm5,%%xmm1                 \n"
+      "packuswb    %%xmm1,%%xmm0                 \n"
+      "movdqu      %%xmm0,(%1)                   \n"
+      "lea         0x10(%1),%1                   \n"
+      "sub         $0x8,%2                       \n"
+      "jg          1b                            \n"
+      : "+r"(src_uv),          // %0
+        "+r"(dst_uv),          // %1
+        "+r"(width)            // %2
+      : "m"(kShuffleUVToUUVV)  // %3
+      : "memory", "cc", "xmm0", "xmm1", "xmm4", "xmm5", "xmm6");
+}
+#endif  // HAS_HALFWIDTHUVROW_SSSE3
+
+#ifdef HAS_HALFWIDTHUVROW_AVX2
+void HalfWidthUVRow_AVX2(const uint8_t* src_uv, uint8_t* dst_uv, int width) {
+  asm volatile(
+      "vpcmpeqd    %%ymm4,%%ymm4,%%ymm4          \n"
+      "vpsrld      $0x10,%%ymm4,%%ymm4           \n"
+
+      LABELALIGN
+      "1:          \n"
+      "vmovdqu     (%0),%%ymm0                   \n"
+      "vmovdqu     0x20(%0),%%ymm1               \n"
+      "lea         0x40(%0),%0                   \n"
+      "vpsrld      $0x10,%%ymm0,%%ymm2           \n"
+      "vpsrld      $0x10,%%ymm1,%%ymm3           \n"
+      "vpavgb      %%ymm2,%%ymm0,%%ymm0          \n"
+      "vpavgb      %%ymm3,%%ymm1,%%ymm1          \n"
+      "vpand       %%ymm4,%%ymm0,%%ymm0          \n"
+      "vpand       %%ymm4,%%ymm1,%%ymm1          \n"
+      "vpackusdw   %%ymm1,%%ymm0,%%ymm0          \n"
+      "vpermq      $0xd8,%%ymm0,%%ymm0           \n"
+      "vmovdqu     %%ymm0,(%1)                   \n"
+      "lea         0x20(%1),%1                   \n"
+      "sub         $0x10,%2                      \n"
+      "jg          1b                            \n"
+      "vzeroupper  \n"
+      : "+r"(src_uv),  // %0
+        "+r"(dst_uv),  // %1
+        "+r"(width)    // %2
+      :
+      : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4");
+}
+#endif  // HAS_HALFWIDTHUVROW_AVX2
+
+#ifdef HAS_HALFWIDTHUVROW_AVX512BW
+LIBYUV_TARGET_AVX512BW
+void HalfWidthUVRow_AVX512BW(const uint8_t* src_uv,
+                             uint8_t* dst_uv,
+                             int width) {
+  uintptr_t temp;
+  asm volatile(
+      "sub         $0x10,%[width]                \n"
+      "jl          2f                            \n"
+
+      LABELALIGN
+      "1:          \n"
+      "vmovdqu64   (%[src]),%%zmm0               \n"
+      "lea         0x40(%[src]),%[src]           \n"
+      "vpsrld      $16,%%zmm0,%%zmm1             \n"
+      "vpavgb      %%zmm1,%%zmm0,%%zmm0          \n"
+      "vpmovdw     %%zmm0,(%[dst])               \n"
+      "lea         0x20(%[dst]),%[dst]           \n"
+      "sub         $0x10,%[width]                \n"
+      "jge         1b                            \n"
+
+      "2:          \n"
+      "add         $0x10,%[width]                \n"
+      "jle         99f                           \n"
+      "mov         $-1,%k[temp]                  \n"
+      "bzhi        %k[width],%k[temp],%k[temp]   \n"
+      "kmovw       %k[temp],%%k1                 \n"
+      "vmovdqu32   (%[src]),%%zmm0%{%%k1%}%{z%}  \n"
+      "vpsrld      $16,%%zmm0,%%zmm1             \n"
+      "vpavgb      %%zmm1,%%zmm0,%%zmm0          \n"
+      "vpmovdw     %%zmm0,(%[dst])%{%%k1%}       \n"
+
+      "99:         \n"
+      "vzeroupper  \n"
+      : [src] "+r"(src_uv),   // %[src]
+        [dst] "+r"(dst_uv),   // %[dst]
+        [width] "+r"(width),  // %[width]
+        [temp] "=&r"(temp)    // %[temp]
+      :
+      : "memory", "cc", "xmm0", "xmm1", "k1");
+}
+
+LIBYUV_TARGET_AVX512BW
+void HalfWidthUVRow_Odd_AVX512BW(const uint8_t* src_uv,
+                                 uint8_t* dst_uv,
+                                 int width) {
+  width -= 1;
+  if (width > 0) {
+    HalfWidthUVRow_AVX512BW(src_uv, dst_uv, width);
+    src_uv += (ptrdiff_t)width * 4;
+    dst_uv += (ptrdiff_t)width * 2;
+  }
+  dst_uv[0] = src_uv[0];
+  dst_uv[1] = src_uv[1];
+}
+#endif  // HAS_HALFWIDTHUVROW_AVX512BW
+
+#ifdef HAS_HALFWIDTHUVROW_16_AVX2
+void HalfWidthUVRow_16_AVX2(const uint16_t* src_uv,
+                            uint16_t* dst_uv,
+                            int width) {
+  asm volatile(LABELALIGN
+               "1:          \n"
+               "vmovdqu     (%0),%%ymm0                   \n"
+               "vmovdqu     0x20(%0),%%ymm1               \n"
+               "lea         0x40(%0),%0                   \n"
+               "vshufps     $0x88,%%ymm1,%%ymm0,%%ymm2    \n"
+               "vshufps     $0xdd,%%ymm1,%%ymm0,%%ymm3    \n"
+               "vpavgw      %%ymm3,%%ymm2,%%ymm0          \n"
+               "vpermq      $0xd8,%%ymm0,%%ymm0           \n"
+               "vmovdqu     %%ymm0,(%1)                   \n"
+               "lea         0x20(%1),%1                   \n"
+               "sub         $0x8,%2                       \n"
+               "jg          1b                            \n"
+               "vzeroupper  \n"
+               : "+r"(src_uv),  // %0
+                 "+r"(dst_uv),  // %1
+                 "+r"(width)    // %2
+               :
+               : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3");
+}
+#endif  // HAS_HALFWIDTHUVROW_16_AVX2
+
+#ifdef HAS_HALFWIDTHUVROW_16_AVX512BW
+LIBYUV_TARGET_AVX512BW
+void HalfWidthUVRow_16_AVX512BW(const uint16_t* src_uv,
+                                uint16_t* dst_uv,
+                                int width) {
+  uintptr_t temp;
+  asm volatile(
+      "sub         $0x8,%[width]                 \n"
+      "jl          2f                            \n"
+
+      LABELALIGN
+      "1:          \n"
+      "vmovdqu64   (%[src]),%%zmm0               \n"
+      "lea         0x40(%[src]),%[src]           \n"
+      "vpsrlq      $32,%%zmm0,%%zmm1             \n"
+      "vpavgw      %%zmm1,%%zmm0,%%zmm0          \n"
+      "vpmovqd     %%zmm0,(%[dst])               \n"
+      "lea         0x20(%[dst]),%[dst]           \n"
+      "sub         $0x8,%[width]                 \n"
+      "jge         1b                            \n"
+
+      "2:          \n"
+      "add         $0x8,%[width]                 \n"
+      "jle         99f                           \n"
+      "mov         $-1,%k[temp]                  \n"
+      "bzhi        %k[width],%k[temp],%k[temp]   \n"
+      "kmovw       %k[temp],%%k1                 \n"
+      "vmovdqu64   (%[src]),%%zmm0%{%%k1%}%{z%}  \n"
+      "vpsrlq      $32,%%zmm0,%%zmm1             \n"
+      "vpavgw      %%zmm1,%%zmm0,%%zmm0          \n"
+      "vpmovqd     %%zmm0,(%[dst])%{%%k1%}       \n"
+
+      "99:         \n"
+      "vzeroupper  \n"
+      : [src] "+r"(src_uv),   // %[src]
+        [dst] "+r"(dst_uv),   // %[dst]
+        [width] "+r"(width),  // %[width]
+        [temp] "=&r"(temp)    // %[temp]
+      :
+      : "memory", "cc", "xmm0", "xmm1", "k1");
+}
+
+LIBYUV_TARGET_AVX512BW
+void HalfWidthUVRow_16_Odd_AVX512BW(const uint16_t* src_uv,
+                                    uint16_t* dst_uv,
+                                    int width) {
+  width -= 1;
+  if (width > 0) {
+    HalfWidthUVRow_16_AVX512BW(src_uv, dst_uv, width);
+    src_uv += (ptrdiff_t)width * 4;
+    dst_uv += (ptrdiff_t)width * 2;
+  }
+  dst_uv[0] = src_uv[0];
+  dst_uv[1] = src_uv[1];
+}
+#endif  // HAS_HALFWIDTHUVROW_16_AVX512BW
+
+#ifdef HAS_HALFBOXROW_SSSE3
+void HalfBoxRow_SSSE3(const uint8_t* src_ptr,
+                      ptrdiff_t src_stride,
+                      uint8_t* dst_ptr,
+                      int width) {
+  asm volatile(
+      "pcmpeqb     %%xmm4,%%xmm4                 \n"
+      "pabsb       %%xmm4,%%xmm4                 \n"
+      "pxor        %%xmm5,%%xmm5                 \n"
+
+      LABELALIGN
+      "1:          \n"
+      "movdqu      (%0),%%xmm0                   \n"
+      "movdqu      0x10(%0),%%xmm1               \n"
+      "movdqu      0x00(%0,%3,1),%%xmm2          \n"
+      "movdqu      0x10(%0,%3,1),%%xmm3          \n"
+      "lea         0x20(%0),%0                   \n"
+      "pmaddubsw   %%xmm4,%%xmm0                 \n"
+      "pmaddubsw   %%xmm4,%%xmm1                 \n"
+      "pmaddubsw   %%xmm4,%%xmm2                 \n"
+      "pmaddubsw   %%xmm4,%%xmm3                 \n"
+      "paddw       %%xmm2,%%xmm0                 \n"
+      "paddw       %%xmm3,%%xmm1                 \n"
+      "psrlw       $0x1,%%xmm0                   \n"
+      "psrlw       $0x1,%%xmm1                   \n"
+      "pavgw       %%xmm5,%%xmm0                 \n"
+      "pavgw       %%xmm5,%%xmm1                 \n"
+      "packuswb    %%xmm1,%%xmm0                 \n"
+      "movdqu      %%xmm0,(%1)                   \n"
+      "lea         0x10(%1),%1                   \n"
+      "sub         $0x10,%2                      \n"
+      "jg          1b                            \n"
+      : "+r"(src_ptr),   // %0
+        "+r"(dst_ptr),   // %1
+        "+r"(width)      // %2
+      : "r"(src_stride)  // %3
+      : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5");
+}
+#endif  // HAS_HALFBOXROW_SSSE3
+
+#ifdef HAS_HALFBOXROW_AVX2
+void HalfBoxRow_AVX2(const uint8_t* src_ptr,
+                     ptrdiff_t src_stride,
+                     uint8_t* dst_ptr,
+                     int width) {
+  asm volatile(
+      "vpcmpeqb    %%ymm4,%%ymm4,%%ymm4          \n"
+      "vpabsb      %%ymm4,%%ymm4                 \n"
+      "vpxor       %%ymm5,%%ymm5,%%ymm5          \n"
+
+      LABELALIGN
+      "1:          \n"
+      "vmovdqu     (%0),%%ymm0                   \n"
+      "vmovdqu     0x20(%0),%%ymm1               \n"
+      "vmovdqu     0x00(%0,%3,1),%%ymm2          \n"
+      "vmovdqu     0x20(%0,%3,1),%%ymm3          \n"
+      "lea         0x40(%0),%0                   \n"
+      "vpmaddubsw  %%ymm4,%%ymm0,%%ymm0          \n"
+      "vpmaddubsw  %%ymm4,%%ymm1,%%ymm1          \n"
+      "vpmaddubsw  %%ymm4,%%ymm2,%%ymm2          \n"
+      "vpmaddubsw  %%ymm4,%%ymm3,%%ymm3          \n"
+      "vpaddw      %%ymm2,%%ymm0,%%ymm0          \n"
+      "vpaddw      %%ymm3,%%ymm1,%%ymm1          \n"
+      "vpsrlw      $0x1,%%ymm0,%%ymm0            \n"
+      "vpsrlw      $0x1,%%ymm1,%%ymm1            \n"
+      "vpavgw      %%ymm5,%%ymm0,%%ymm0          \n"
+      "vpavgw      %%ymm5,%%ymm1,%%ymm1          \n"
+      "vpackuswb   %%ymm1,%%ymm0,%%ymm0          \n"
+      "vpermq      $0xd8,%%ymm0,%%ymm0           \n"
+      "vmovdqu     %%ymm0,(%1)                   \n"
+      "lea         0x20(%1),%1                   \n"
+      "sub         $0x20,%2                      \n"
+      "jg          1b                            \n"
+      "vzeroupper  \n"
+      : "+r"(src_ptr),   // %0
+        "+r"(dst_ptr),   // %1
+        "+r"(width)      // %2
+      : "r"(src_stride)  // %3
+      : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5");
+}
+#endif  // HAS_HALFBOXROW_AVX2
+
+#ifdef HAS_HALFBOXROW_AVX512BW
+LIBYUV_TARGET_AVX512BW
+void HalfBoxRow_AVX512BW(const uint8_t* src_ptr,
+                         ptrdiff_t src_stride,
+                         uint8_t* dst_ptr,
+                         int width) {
+  uintptr_t temp;
+  asm volatile(
+      "vpternlogd  $0xff,%%zmm4,%%zmm4,%%zmm4    \n"
+      "vpabsb      %%zmm4,%%zmm4                 \n"
+      "vpxord      %%zmm5,%%zmm5,%%zmm5          \n"
+      "sub         $0x20,%[width]                \n"
+      "jl          2f                            \n"
+
+      LABELALIGN
+      "1:          \n"
+      "vmovdqu64   (%[src]),%%zmm0               \n"
+      "vmovdqu64   (%[src],%[stride],1),%%zmm1   \n"
+      "lea         0x40(%[src]),%[src]           \n"
+      "vpmaddubsw  %%zmm4,%%zmm0,%%zmm0          \n"
+      "vpmaddubsw  %%zmm4,%%zmm1,%%zmm1          \n"
+      "vpaddw      %%zmm1,%%zmm0,%%zmm0          \n"
+      "vpsrlw      $0x1,%%zmm0,%%zmm0            \n"
+      "vpavgw      %%zmm5,%%zmm0,%%zmm0          \n"
+      "vpmovwb     %%zmm0,(%[dst])               \n"
+      "lea         0x20(%[dst]),%[dst]           \n"
+      "sub         $0x20,%[width]                \n"
+      "jge         1b                            \n"
+
+      "2:          \n"
+      "add         $0x20,%[width]                \n"
+      "jle         99f                           \n"
+      "mov         $-1,%q[temp]                  \n"
+      "bzhi        %q[width],%q[temp],%q[temp]   \n"
+      "kmovd       %k[temp],%%k1                 \n"
+      "vmovdqu16   (%[src]),%%zmm0%{%%k1%}%{z%}  \n"
+      "vmovdqu16   (%[src],%[stride],1),%%zmm1%{%%k1%}%{z%}\n"
+      "vpmaddubsw  %%zmm4,%%zmm0,%%zmm0          \n"
+      "vpmaddubsw  %%zmm4,%%zmm1,%%zmm1          \n"
+      "vpaddw      %%zmm1,%%zmm0,%%zmm0          \n"
+      "vpsrlw      $0x1,%%zmm0,%%zmm0            \n"
+      "vpavgw      %%zmm5,%%zmm0,%%zmm0          \n"
+      "vpmovwb     %%zmm0,(%[dst])%{%%k1%}       \n"
+
+      "99:         \n"
+      "vzeroupper  \n"
+      : [src] "+r"(src_ptr),      // %[src]
+        [dst] "+r"(dst_ptr),      // %[dst]
+        [width] "+r"(width),      // %[width]
+        [temp] "=&r"(temp)        // %[temp]
+      : [stride] "r"(src_stride)  // %[stride]
+      : "memory", "cc", "xmm0", "xmm1", "xmm4", "xmm5", "k1");
+}
+
+LIBYUV_TARGET_AVX512BW
+void HalfBoxRow_Odd_AVX512BW(const uint8_t* src_ptr,
+                             ptrdiff_t src_stride,
+                             uint8_t* dst_ptr,
+                             int width) {
+  width -= 1;
+  if (width > 0) {
+    HalfBoxRow_AVX512BW(src_ptr, src_stride, dst_ptr, width);
+    src_ptr += (ptrdiff_t)width * 2;
+    dst_ptr += width;
+  }
+  dst_ptr[0] = (src_ptr[0] + src_ptr[src_stride] + 1) >> 1;
+}
+#endif  // HAS_HALFBOXROW_AVX512BW
+
+#ifdef HAS_HALFBOXROW_16_AVX2
+void HalfBoxRow_16_AVX2(const uint16_t* src_ptr,
+                        ptrdiff_t src_stride,
+                        uint16_t* dst_ptr,
+                        int width) {
+  asm volatile(
+      "vpcmpeqw    %%ymm4,%%ymm4,%%ymm4          \n"
+      "vpsrlw      $15,%%ymm4,%%ymm6             \n"  // 0x0001 words
+      "vpsllw      $1,%%ymm6,%%ymm5              \n"  // 0x00020002 dwords
+      "vpsllw      $15,%%ymm4,%%ymm4             \n"  // 0x8000 words
+
+      LABELALIGN
+      "1:          \n"
+      "vpxor       (%0),%%ymm4,%%ymm0            \n"
+      "vpxor       0x20(%0),%%ymm4,%%ymm1        \n"
+      "vpxor       0x00(%0,%3,2),%%ymm4,%%ymm2   \n"
+      "vpxor       0x20(%0,%3,2),%%ymm4,%%ymm3   \n"
+      "lea         0x40(%0),%0                   \n"
+      "vpmaddwd    %%ymm6,%%ymm0,%%ymm0          \n"
+      "vpmaddwd    %%ymm6,%%ymm1,%%ymm1          \n"
+      "vpmaddwd    %%ymm6,%%ymm2,%%ymm2          \n"
+      "vpmaddwd    %%ymm6,%%ymm3,%%ymm3          \n"
+      "vpaddd      %%ymm2,%%ymm0,%%ymm0          \n"
+      "vpaddd      %%ymm3,%%ymm1,%%ymm1          \n"
+      "vpaddd      %%ymm5,%%ymm0,%%ymm0          \n"
+      "vpaddd      %%ymm5,%%ymm1,%%ymm1          \n"
+      "vpsrld      $0x2,%%ymm0,%%ymm0            \n"
+      "vpsrld      $0x2,%%ymm1,%%ymm1            \n"
+      "vpackusdw   %%ymm1,%%ymm0,%%ymm0          \n"
+      "vpermq      $0xd8,%%ymm0,%%ymm0           \n"
+      "vmovdqu     %%ymm0,(%1)                   \n"
+      "lea         0x20(%1),%1                   \n"
+      "sub         $0x10,%2                      \n"
+      "jg          1b                            \n"
+      "vzeroupper  \n"
+      : "+r"(src_ptr),   // %0
+        "+r"(dst_ptr),   // %1
+        "+r"(width)      // %2
+      : "r"(src_stride)  // %3
+      : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5", "xmm6");
+}
+#endif  // HAS_HALFBOXROW_16_AVX2
+
+#ifdef HAS_HALFBOXROW_16_AVX512BW
+#define HALFBOX16_512_BODY(LOAD0, LOAD1, STORE)      \
+  LOAD0 LOAD1                                        \
+      "vpxord      %%zmm4,%%zmm0,%%zmm0          \n" \
+      "vpxord      %%zmm4,%%zmm1,%%zmm1          \n" \
+      "vpmaddwd    %%zmm6,%%zmm0,%%zmm0          \n" \
+      "vpmaddwd    %%zmm6,%%zmm1,%%zmm1          \n" \
+      "vpaddd      %%zmm1,%%zmm0,%%zmm0          \n" \
+      "vpaddd      %%zmm5,%%zmm0,%%zmm0          \n" \
+      "vpsrld      $2,%%zmm0,%%zmm0              \n" STORE
+
+LIBYUV_TARGET_AVX512BW
+void HalfBoxRow_16_AVX512BW(const uint16_t* src_ptr,
+                            ptrdiff_t src_stride,
+                            uint16_t* dst_ptr,
+                            int width) {
+  uintptr_t temp;
+  asm volatile(
+      "vpternlogd  $0xff,%%zmm4,%%zmm4,%%zmm4    \n"
+      "vpsrlw      $15,%%zmm4,%%zmm6             \n"  // 0x0001 words
+      "vpsllw      $1,%%zmm6,%%zmm5              \n"  // 0x00020002 dwords
+      "vpsllw      $15,%%zmm4,%%zmm4             \n"  // 0x8000 words
+      "sub         $0x10,%[width]                \n"
+      "jl          2f                            \n"
+
+      LABELALIGN
+      "1:          \n"
+      HALFBOX16_512_BODY(
+          "vmovdqu64   (%[src]),%%zmm0               \n",
+          "vmovdqu64   (%[src],%[stride],2),%%zmm1   \n",
+          "vpmovdw     %%zmm0,(%[dst])               \n")
+      "lea         0x40(%[src]),%[src]           \n"
+      "lea         0x20(%[dst]),%[dst]           \n"
+      "sub         $0x10,%[width]                \n"
+      "jge         1b                            \n"
+
+      "2:          \n"
+      "add         $0x10,%[width]                \n"
+      "jle         99f                           \n"
+      "mov         $-1,%k[temp]                  \n"
+      "bzhi        %k[width],%k[temp],%k[temp]   \n"
+      "kmovw       %k[temp],%%k1                 \n"
+      HALFBOX16_512_BODY(
+          "vmovdqu32   (%[src]),%%zmm0%{%%k1%}%{z%}  \n",
+          "vmovdqu32   (%[src],%[stride],2),%%zmm1%{%%k1%}%{z%}\n",
+          "vpmovdw     %%zmm0,(%[dst])%{%%k1%}       \n")
+
+      "99:         \n"
+      "vzeroupper  \n"
+      : [src] "+r"(src_ptr),      // %[src]
+        [dst] "+r"(dst_ptr),      // %[dst]
+        [width] "+r"(width),      // %[width]
+        [temp] "=&r"(temp)        // %[temp]
+      : [stride] "r"(src_stride)  // %[stride]
+      : "memory", "cc", "xmm0", "xmm1", "xmm4", "xmm5", "xmm6", "k1");
+}
+#undef HALFBOX16_512_BODY
+
+LIBYUV_TARGET_AVX512BW
+void HalfBoxRow_16_Odd_AVX512BW(const uint16_t* src_ptr,
+                                ptrdiff_t src_stride,
+                                uint16_t* dst_ptr,
+                                int width) {
+  width -= 1;
+  if (width > 0) {
+    HalfBoxRow_16_AVX512BW(src_ptr, src_stride, dst_ptr, width);
+    src_ptr += (ptrdiff_t)width * 2;
+    dst_ptr += width;
+  }
+  dst_ptr[0] =
+      (uint16_t)(((uint32_t)src_ptr[0] + src_ptr[src_stride] + 1u) >> 1);
+}
+#endif  // HAS_HALFBOXROW_16_AVX512BW
+
+#ifdef HAS_HALFBOXUVROW_SSSE3
+void HalfBoxUVRow_SSSE3(const uint8_t* src_uv,
+                        ptrdiff_t src_stride_uv,
+                        uint8_t* dst_uv,
+                        int width) {
+  asm volatile(
+      "pcmpeqb     %%xmm4,%%xmm4                 \n"
+      "pabsb       %%xmm4,%%xmm4                 \n"
+      "pxor        %%xmm5,%%xmm5                 \n"
+      "movdqa      %4,%%xmm6                     \n"
+
+      LABELALIGN
+      "1:          \n"
+      "movdqu      (%0),%%xmm0                   \n"
+      "movdqu      0x10(%0),%%xmm1               \n"
+      "movdqu      0x00(%0,%3,1),%%xmm2          \n"
+      "movdqu      0x10(%0,%3,1),%%xmm3          \n"
+      "lea         0x20(%0),%0                   \n"
+      "pshufb      %%xmm6,%%xmm0                 \n"
+      "pshufb      %%xmm6,%%xmm1                 \n"
+      "pshufb      %%xmm6,%%xmm2                 \n"
+      "pshufb      %%xmm6,%%xmm3                 \n"
+      "pmaddubsw   %%xmm4,%%xmm0                 \n"
+      "pmaddubsw   %%xmm4,%%xmm1                 \n"
+      "pmaddubsw   %%xmm4,%%xmm2                 \n"
+      "pmaddubsw   %%xmm4,%%xmm3                 \n"
+      "paddw       %%xmm2,%%xmm0                 \n"
+      "paddw       %%xmm3,%%xmm1                 \n"
+      "psrlw       $0x1,%%xmm0                   \n"
+      "psrlw       $0x1,%%xmm1                   \n"
+      "pavgw       %%xmm5,%%xmm0                 \n"
+      "pavgw       %%xmm5,%%xmm1                 \n"
+      "packuswb    %%xmm1,%%xmm0                 \n"
+      "movdqu      %%xmm0,(%1)                   \n"
+      "lea         0x10(%1),%1                   \n"
+      "sub         $0x8,%2                       \n"
+      "jg          1b                            \n"
+      : "+r"(src_uv),          // %0
+        "+r"(dst_uv),          // %1
+        "+r"(width)            // %2
+      : "r"(src_stride_uv),    // %3
+        "m"(kShuffleUVToUUVV)  // %4
+      : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5", "xmm6");
+}
+#endif  // HAS_HALFBOXUVROW_SSSE3
+
+#ifdef HAS_HALFBOXUVROW_AVX2
+static const uvec8 kShuffleSplitUVHalf = {0u, 2u, 4u, 6u, 8u, 10u, 12u, 14u,
+                                          1u, 3u, 5u, 7u, 9u, 11u, 13u, 15u};
+static const uvec8 kShuffleMergeUVHalf = {0u,   8u,   2u,   10u,  4u,   12u,
+                                          6u,   14u,  0x80, 0x80, 0x80, 0x80,
+                                          0x80, 0x80, 0x80, 0x80};
+
+void HalfBoxUVRow_AVX2(const uint8_t* src_uv,
+                       ptrdiff_t src_stride_uv,
+                       uint8_t* dst_uv,
+                       int width) {
+  asm volatile(
+      "vpcmpeqb    %%ymm4,%%ymm4,%%ymm4          \n"
+      "vpabsb      %%ymm4,%%ymm4                 \n"
+      "vpxor       %%ymm5,%%ymm5,%%ymm5          \n"
+      "vbroadcastf128 %4,%%ymm1                  \n"
+      "vbroadcastf128 %5,%%ymm3                  \n"
+
+      LABELALIGN
+      "1:          \n"
+      "vmovdqu     (%0),%%ymm0                   \n"
+      "vmovdqu     0x00(%0,%3,1),%%ymm2          \n"
+      "lea         0x20(%0),%0                   \n"
+      "vpshufb     %%ymm1,%%ymm0,%%ymm0          \n"
+      "vpshufb     %%ymm1,%%ymm2,%%ymm2          \n"
+      "vpmaddubsw  %%ymm4,%%ymm0,%%ymm0          \n"
+      "vpmaddubsw  %%ymm4,%%ymm2,%%ymm2          \n"
+      "vpaddw      %%ymm2,%%ymm0,%%ymm0          \n"
+      "vpsrlw      $0x1,%%ymm0,%%ymm0            \n"
+      "vpavgw      %%ymm5,%%ymm0,%%ymm0          \n"
+      "vpshufb     %%ymm3,%%ymm0,%%ymm0          \n"
+      "vpermq      $0xd8,%%ymm0,%%ymm0           \n"
+      "vmovdqu     %%xmm0,(%1)                   \n"
+      "lea         0x10(%1),%1                   \n"
+      "sub         $0x8,%2                       \n"
+      "jg          1b                            \n"
+      "vzeroupper  \n"
+      : "+r"(src_uv),              // %0
+        "+r"(dst_uv),              // %1
+        "+r"(width)                // %2
+      : "r"(src_stride_uv),        // %3
+        "m"(kShuffleSplitUVHalf),  // %4
+        "m"(kShuffleMergeUVHalf)   // %5
+      : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5");
+}
+#endif  // HAS_HALFBOXUVROW_AVX2
+
+#ifdef HAS_HALFBOXUVROW_AVX512BW
+#define HALFBOXUV_512_BODY(LOAD0, LOAD1, STORE)      \
+  LOAD0 LOAD1                                        \
+      "vpshufb     %%zmm6,%%zmm0,%%zmm0          \n" \
+      "vpshufb     %%zmm6,%%zmm1,%%zmm1          \n" \
+      "vpmaddubsw  %%zmm4,%%zmm0,%%zmm0          \n" \
+      "vpmaddubsw  %%zmm4,%%zmm1,%%zmm1          \n" \
+      "vpaddw      %%zmm1,%%zmm0,%%zmm0          \n" \
+      "vpsrlw      $0x1,%%zmm0,%%zmm0            \n" \
+      "vpavgw      %%zmm5,%%zmm0,%%zmm0          \n" STORE
+
+LIBYUV_TARGET_AVX512BW
+void HalfBoxUVRow_AVX512BW(const uint8_t* src_uv,
+                           ptrdiff_t src_stride_uv,
+                           uint8_t* dst_uv,
+                           int width) {
+  uintptr_t temp;
+  asm volatile(
+      "vpternlogd  $0xff,%%zmm4,%%zmm4,%%zmm4    \n"
+      "vpabsb      %%zmm4,%%zmm4                 \n"  // 0x01 bytes
+      "vpxord      %%zmm5,%%zmm5,%%zmm5          \n"
+      "vbroadcasti32x4 %[shuf],%%zmm6            \n"
+      "sub         $0x10,%[width]                \n"
+      "jl          2f                            \n"
+
+      LABELALIGN
+      "1:          \n"
+      HALFBOXUV_512_BODY(
+          "vmovdqu64   (%[src]),%%zmm0               \n",
+          "vmovdqu64   (%[src],%[stride],1),%%zmm1   \n",
+          "vpmovwb     %%zmm0,(%[dst])               \n")
+      "lea         0x40(%[src]),%[src]           \n"
+      "lea         0x20(%[dst]),%[dst]           \n"
+      "sub         $0x10,%[width]                \n"
+      "jge         1b                            \n"
+
+      "2:          \n"
+      "add         $0x10,%[width]                \n"
+      "jle         99f                           \n"
+      "add         %[width],%[width]             \n"  // 2 words per UV pair
+      "mov         $-1,%k[temp]                  \n"
+      "bzhi        %k[width],%k[temp],%k[temp]   \n"
+      "kmovd       %k[temp],%%k1                 \n"
+      HALFBOXUV_512_BODY(
+          "vmovdqu16   (%[src]),%%zmm0%{%%k1%}%{z%}  \n",
+          "vmovdqu16   (%[src],%[stride],1),%%zmm1%{%%k1%}%{z%}\n",
+          "vpmovwb     %%zmm0,(%[dst])%{%%k1%}       \n")
+
+      "99:         \n"
+      "vzeroupper  \n"
+      : [src] "+r"(src_uv),          // %[src]
+        [dst] "+r"(dst_uv),          // %[dst]
+        [width] "+r"(width),         // %[width]
+        [temp] "=&r"(temp)           // %[temp]
+      : [stride] "r"(src_stride_uv), // %[stride]
+        [shuf] "m"(kShuffleUVToUUVV) // %[shuf]
+      : "memory", "cc", "xmm0", "xmm1", "xmm4", "xmm5", "xmm6", "k1");
+}
+#undef HALFBOXUV_512_BODY
+
+LIBYUV_TARGET_AVX512BW
+void HalfBoxUVRow_Odd_AVX512BW(const uint8_t* src_uv,
+                               ptrdiff_t src_stride_uv,
+                               uint8_t* dst_uv,
+                               int width) {
+  width -= 1;
+  if (width > 0) {
+    HalfBoxUVRow_AVX512BW(src_uv, src_stride_uv, dst_uv, width);
+    src_uv += (ptrdiff_t)width * 4;
+    dst_uv += (ptrdiff_t)width * 2;
+  }
+  dst_uv[0] = (src_uv[0] + src_uv[src_stride_uv] + 1) >> 1;
+  dst_uv[1] = (src_uv[1] + src_uv[src_stride_uv + 1] + 1) >> 1;
+}
+#endif  // HAS_HALFBOXUVROW_AVX512BW
+
+#ifdef HAS_HALFBOXUVROW_16_AVX2
+static const uvec8 kShuffleUV16ToUUVV = {0u, 1u, 4u,  5u,  2u,  3u,  6u,  7u,
+                                         8u, 9u, 12u, 13u, 10u, 11u, 14u, 15u};
+
+void HalfBoxUVRow_16_AVX2(const uint16_t* src_uv,
+                          ptrdiff_t src_stride_uv,
+                          uint16_t* dst_uv,
+                          int width) {
+  asm volatile(
+      "vpcmpeqw    %%ymm4,%%ymm4,%%ymm4          \n"
+      "vpsrlw      $15,%%ymm4,%%ymm6             \n"  // 0x0001 words
+      "vpsllw      $1,%%ymm6,%%ymm5              \n"  // 0x00020002 dwords
+      "vpsllw      $15,%%ymm4,%%ymm4             \n"  // 0x8000 words
+      "vbroadcastf128 %4,%%ymm7                  \n"
+
+      LABELALIGN
+      "1:          \n"
+      "vpxor       (%0),%%ymm4,%%ymm0            \n"
+      "vpxor       0x20(%0),%%ymm4,%%ymm1        \n"
+      "vpxor       0x00(%0,%3,2),%%ymm4,%%ymm2   \n"
+      "vpxor       0x20(%0,%3,2),%%ymm4,%%ymm3   \n"
+      "lea         0x40(%0),%0                   \n"
+      "vpshufb     %%ymm7,%%ymm0,%%ymm0          \n"
+      "vpshufb     %%ymm7,%%ymm1,%%ymm1          \n"
+      "vpshufb     %%ymm7,%%ymm2,%%ymm2          \n"
+      "vpshufb     %%ymm7,%%ymm3,%%ymm3          \n"
+      "vpmaddwd    %%ymm6,%%ymm0,%%ymm0          \n"
+      "vpmaddwd    %%ymm6,%%ymm1,%%ymm1          \n"
+      "vpmaddwd    %%ymm6,%%ymm2,%%ymm2          \n"
+      "vpmaddwd    %%ymm6,%%ymm3,%%ymm3          \n"
+      "vpaddd      %%ymm2,%%ymm0,%%ymm0          \n"
+      "vpaddd      %%ymm3,%%ymm1,%%ymm1          \n"
+      "vpaddd      %%ymm5,%%ymm0,%%ymm0          \n"
+      "vpaddd      %%ymm5,%%ymm1,%%ymm1          \n"
+      "vpsrld      $0x2,%%ymm0,%%ymm0            \n"
+      "vpsrld      $0x2,%%ymm1,%%ymm1            \n"
+      "vpackusdw   %%ymm1,%%ymm0,%%ymm0          \n"
+      "vpermq      $0xd8,%%ymm0,%%ymm0           \n"
+      "vmovdqu     %%ymm0,(%1)                   \n"
+      "lea         0x20(%1),%1                   \n"
+      "sub         $0x8,%2                       \n"
+      "jg          1b                            \n"
+      "vzeroupper  \n"
+      : "+r"(src_uv),            // %0
+        "+r"(dst_uv),            // %1
+        "+r"(width)              // %2
+      : "r"(src_stride_uv),      // %3
+        "m"(kShuffleUV16ToUUVV)  // %4
+      : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5", "xmm6",
+        "xmm7");
+}
+#endif  // HAS_HALFBOXUVROW_16_AVX2
+
+#ifdef HAS_HALFBOXUVROW_16_AVX512BW
+#define HALFBOXUV16_512C_BODY(LOAD0, LOAD1, STORE)   \
+  LOAD0 LOAD1                                        \
+      "vpavgw      %%zmm1,%%zmm0,%%zmm2          \n" \
+      "vpxord      %%zmm1,%%zmm0,%%zmm0          \n" \
+      "vpsrlq      $32,%%zmm2,%%zmm3             \n" \
+      "vpsrlq      $32,%%zmm0,%%zmm1             \n" \
+      "vpternlogd  $0xa8,%%zmm5,%%zmm1,%%zmm0    \n" \
+      "vpternlogd  $0x60,%%zmm3,%%zmm2,%%zmm0    \n" \
+      "vpavgw      %%zmm3,%%zmm2,%%zmm2          \n" \
+      "vpsubw      %%zmm0,%%zmm2,%%zmm2          \n" STORE
+
+LIBYUV_TARGET_AVX512BW
+void HalfBoxUVRow_16_AVX512BW(const uint16_t* src_uv,
+                              ptrdiff_t src_stride_uv,
+                              uint16_t* dst_uv,
+                              int width) {
+  uintptr_t temp;
+  asm volatile(
+      "vpternlogd  $0xff,%%zmm5,%%zmm5,%%zmm5    \n"
+      "vpsrlw      $15,%%zmm5,%%zmm5             \n"  // 0x0001 words
+      "sub         $0x8,%[width]                 \n"
+      "jl          2f                            \n"
+
+      LABELALIGN
+      "1:          \n"
+      HALFBOXUV16_512C_BODY(
+          "vmovdqu64   (%[src]),%%zmm0               \n",
+          "vmovdqu64   (%[src],%[stride],2),%%zmm1   \n",
+          "vpmovqd     %%zmm2,(%[dst])               \n")
+      "lea         0x40(%[src]),%[src]           \n"
+      "lea         0x20(%[dst]),%[dst]           \n"
+      "sub         $0x8,%[width]                 \n"
+      "jge         1b                            \n"
+
+      "2:          \n"
+      "add         $0x8,%[width]                 \n"
+      "jle         99f                           \n"
+      "mov         $-1,%k[temp]                  \n"
+      "bzhi        %k[width],%k[temp],%k[temp]   \n"
+      "kmovw       %k[temp],%%k1                 \n"
+      HALFBOXUV16_512C_BODY(
+          "vmovdqu64   (%[src]),%%zmm0%{%%k1%}%{z%}  \n",
+          "vmovdqu64   (%[src],%[stride],2),%%zmm1%{%%k1%}%{z%}\n",
+          "vpmovqd     %%zmm2,(%[dst])%{%%k1%}       \n")
+
+      "99:         \n"
+      "vzeroupper  \n"
+      : [src] "+r"(src_uv),          // %[src]
+        [dst] "+r"(dst_uv),          // %[dst]
+        [width] "+r"(width),         // %[width]
+        [temp] "=&r"(temp)           // %[temp]
+      : [stride] "r"(src_stride_uv)  // %[stride]
+      : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm5", "k1");
+}
+#undef HALFBOXUV16_512C_BODY
+
+LIBYUV_TARGET_AVX512BW
+void HalfBoxUVRow_16_Odd_AVX512BW(const uint16_t* src_uv,
+                                  ptrdiff_t src_stride_uv,
+                                  uint16_t* dst_uv,
+                                  int width) {
+  width -= 1;
+  if (width > 0) {
+    HalfBoxUVRow_16_AVX512BW(src_uv, src_stride_uv, dst_uv, width);
+    src_uv += (ptrdiff_t)width * 4;
+    dst_uv += (ptrdiff_t)width * 2;
+  }
+  dst_uv[0] =
+      (uint16_t)(((uint32_t)src_uv[0] + src_uv[src_stride_uv] + 1u) >> 1);
+  dst_uv[1] =
+      (uint16_t)(((uint32_t)src_uv[1] + src_uv[src_stride_uv + 1] + 1u) >> 1);
+}
+#endif  // HAS_HALFBOXUVROW_16_AVX512BW
+
 #ifdef HAS_HALFROW_16TO8_AVX512BW
+LIBYUV_TARGET_AVX512BW
 void HalfRow_16To8_AVX512BW(const uint16_t* src_uv,
                             ptrdiff_t src_uv_stride,
                             uint8_t* dst_uv,
                             int scale,
                             int width) {
   const uint16_t* src_uv1 = src_uv + src_uv_stride;
-  const int shift = 16 - __builtin_ctz((uint32_t)scale);
-  asm volatile("vpbroadcastw %4,%%zmm2                    \n"
+  uintptr_t temp;
+  asm volatile(
+      "vpbroadcastw %[scale],%%zmm2              \n"
+      "sub         $0x40,%[width]                \n"
+      "jl          2f                            \n"
 
-               // 64 pixels per loop.
-               LABELALIGN
-               "1:          \n"
-               "vmovdqu64   (%0),%%zmm0                   \n"
-               "vmovdqu64   0x40(%0),%%zmm1               \n"
-               "vpavgw      (%1),%%zmm0,%%zmm0            \n"
-               "vpavgw      0x40(%1),%%zmm1,%%zmm1        \n"
-               "add         $0x80,%0                      \n"
-               "add         $0x80,%1                      \n"
-               "vpsrlvw     %%zmm2,%%zmm0,%%zmm0          \n"
-               "vpsrlvw     %%zmm2,%%zmm1,%%zmm1          \n"
-               "vpmovuswb   %%zmm0,(%2)                   \n"
-               "vpmovuswb   %%zmm1,0x20(%2)               \n"
-               "add         $0x40,%2                      \n"
-               "sub         $0x40,%3                      \n"
-               "jg          1b                            \n"
-               "vzeroupper  \n"
-               : "+r"(src_uv),   // %0
-                 "+r"(src_uv1),  // %1
-                 "+r"(dst_uv),   // %2
-                 "+r"(width)     // %3
-               : "rm"(shift)     // %4
-               : "memory", "cc", "xmm0", "xmm1", "xmm2");
+      // 64 pixels per loop.
+      LABELALIGN
+      "1:          \n"
+      "vmovdqu64   (%[src0]),%%zmm0              \n"
+      "vmovdqu64   0x40(%[src0]),%%zmm1          \n"
+      "vpavgw      (%[src1]),%%zmm0,%%zmm0       \n"
+      "vpavgw      0x40(%[src1]),%%zmm1,%%zmm1   \n"
+      "add         $0x80,%[src0]                 \n"
+      "add         $0x80,%[src1]                 \n"
+      "vpmulhuw    %%zmm2,%%zmm0,%%zmm0          \n"
+      "vpmulhuw    %%zmm2,%%zmm1,%%zmm1          \n"
+      "vpmovuswb   %%zmm0,(%[dst])               \n"
+      "vpmovuswb   %%zmm1,0x20(%[dst])           \n"
+      "add         $0x40,%[dst]                  \n"
+      "sub         $0x40,%[width]                \n"
+      "jge         1b                            \n"
+
+      "2:          \n"
+      "add         $0x40,%[width]                \n"
+      "jle         99f                           \n"
+      "mov         $-1,%q[temp]                  \n"
+      "bzhi        %q[width],%q[temp],%q[temp]   \n"
+      "kmovd       %k[temp],%%k1                 \n"
+      "shr         $32,%q[temp]                  \n"
+      "kmovd       %k[temp],%%k2                 \n"
+      "vmovdqu16   (%[src0]),%%zmm0%{%%k1%}%{z%} \n"
+      "vmovdqu16   0x40(%[src0]),%%zmm1%{%%k2%}%{z%}\n"
+      "vmovdqu16   (%[src1]),%%zmm3%{%%k1%}%{z%} \n"
+      "vmovdqu16   0x40(%[src1]),%%zmm4%{%%k2%}%{z%}\n"
+      "vpavgw      %%zmm3,%%zmm0,%%zmm0          \n"
+      "vpavgw      %%zmm4,%%zmm1,%%zmm1          \n"
+      "vpmulhuw    %%zmm2,%%zmm0,%%zmm0          \n"
+      "vpmulhuw    %%zmm2,%%zmm1,%%zmm1          \n"
+      "vpmovuswb   %%zmm0,(%[dst])%{%%k1%}       \n"
+      "vpmovuswb   %%zmm1,0x20(%[dst])%{%%k2%}   \n"
+
+      "99:         \n"
+      "vzeroupper  \n"
+      : [src0] "+r"(src_uv), [src1] "+r"(src_uv1), [dst] "+r"(dst_uv),
+        [width] "+r"(width), [temp] "=&r"(temp)
+      : [scale] "r"(scale)
+      : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "k1", "k2");
 }
 #endif  // HAS_HALFROW_16TO8_AVX512BW
 
 #ifdef HAS_HALFWIDTHROW_16TO8_AVX512BW
+LIBYUV_TARGET_AVX512BW
 void HalfWidthRow_16To8_AVX512BW(const uint16_t* src_uv,
                                  ptrdiff_t src_uv_stride,
                                  uint8_t* dst_uv,
                                  int scale,
                                  int width) {
   const uint16_t* src_uv1 = src_uv + src_uv_stride;
+  uintptr_t temp;
   asm volatile(
-      "vpbroadcastw %4,%%zmm2                    \n"
+      "vpbroadcastw %[scale],%%zmm2              \n"
       "vpternlogd  $0xff,%%zmm5,%%zmm5,%%zmm5    \n"
-      "vpmaddwd    %%zmm5,%%zmm5,%%zmm6          \n"
-      "vpabsw      %%zmm5,%%zmm5                 \n"
+      "vpsrlw      $15,%%zmm5,%%zmm5             \n"
+      "vpsllw      $1,%%zmm5,%%zmm6              \n"
+      "vpsllw      $15,%%zmm5,%%zmm7             \n"
+      "sub         $0x20,%[width]                \n"
+      "jl          2f                            \n"
 
       // 32 pixels per loop.
       LABELALIGN
       "1:          \n"
-      "vmovdqu64   (%0),%%zmm0                   \n"
-      "vmovdqu64   0x40(%0),%%zmm1               \n"
-      "vmovdqu64   (%1),%%zmm3                   \n"
-      "vmovdqu64   0x40(%1),%%zmm4               \n"
-      "add         $0x80,%0                      \n"
-      "add         $0x80,%1                      \n"
+      "vmovdqu64   (%[src0]),%%zmm0              \n"
+      "vmovdqu64   0x40(%[src0]),%%zmm1          \n"
+      "vmovdqu64   (%[src1]),%%zmm3              \n"
+      "vmovdqu64   0x40(%[src1]),%%zmm4          \n"
+      "add         $0x80,%[src0]                 \n"
+      "add         $0x80,%[src1]                 \n"
+      "vpxord      %%zmm7,%%zmm0,%%zmm0          \n"
+      "vpxord      %%zmm7,%%zmm1,%%zmm1          \n"
+      "vpxord      %%zmm7,%%zmm3,%%zmm3          \n"
+      "vpxord      %%zmm7,%%zmm4,%%zmm4          \n"
       "vpmaddwd    %%zmm5,%%zmm0,%%zmm0          \n"
       "vpmaddwd    %%zmm5,%%zmm1,%%zmm1          \n"
       "vpmaddwd    %%zmm5,%%zmm3,%%zmm3          \n"
@@ -6766,17 +10818,67 @@ void HalfWidthRow_16To8_AVX512BW(const uint16_t* src_uv,
       "vpmovusdw   %%zmm1,%%ymm1                 \n"
       "vinserti64x4 $1,%%ymm1,%%zmm0,%%zmm0      \n"
       "vpmulhuw    %%zmm2,%%zmm0,%%zmm0          \n"
-      "vpmovuswb   %%zmm0,(%2)                   \n"
-      "add         $0x20,%2                      \n"
-      "sub         $0x20,%3                      \n"
-      "jg          1b                            \n"
+      "vpmovuswb   %%zmm0,(%[dst])               \n"
+      "add         $0x20,%[dst]                  \n"
+      "sub         $0x20,%[width]                \n"
+      "jge         1b                            \n"
+
+      "2:          \n"
+      "add         $0x20,%[width]                \n"
+      "jle         99f                           \n"
+      "mov         $-1,%k[temp]                  \n"
+      "bzhi        %k[width],%k[temp],%k[temp]   \n"
+      "kmovw       %k[temp],%%k1                 \n"
+      "kmovd       %k[temp],%%k3                 \n"
+      "shr         $16,%k[temp]                  \n"
+      "kmovw       %k[temp],%%k2                 \n"
+      "vmovdqu32   (%[src0]),%%zmm0%{%%k1%}%{z%} \n"
+      "vmovdqu32   0x40(%[src0]),%%zmm1%{%%k2%}%{z%}\n"
+      "vmovdqu32   (%[src1]),%%zmm3%{%%k1%}%{z%} \n"
+      "vmovdqu32   0x40(%[src1]),%%zmm4%{%%k2%}%{z%}\n"
+      "vpxord      %%zmm7,%%zmm0,%%zmm0          \n"
+      "vpxord      %%zmm7,%%zmm1,%%zmm1          \n"
+      "vpxord      %%zmm7,%%zmm3,%%zmm3          \n"
+      "vpxord      %%zmm7,%%zmm4,%%zmm4          \n"
+      "vpmaddwd    %%zmm5,%%zmm0,%%zmm0          \n"
+      "vpmaddwd    %%zmm5,%%zmm1,%%zmm1          \n"
+      "vpmaddwd    %%zmm5,%%zmm3,%%zmm3          \n"
+      "vpmaddwd    %%zmm5,%%zmm4,%%zmm4          \n"
+      "vpaddd      %%zmm3,%%zmm0,%%zmm0          \n"
+      "vpaddd      %%zmm4,%%zmm1,%%zmm1          \n"
+      "vpaddd      %%zmm6,%%zmm0,%%zmm0          \n"
+      "vpaddd      %%zmm6,%%zmm1,%%zmm1          \n"
+      "vpsrld      $2,%%zmm0,%%zmm0              \n"
+      "vpsrld      $2,%%zmm1,%%zmm1              \n"
+      "vpmovusdw   %%zmm0,%%ymm0                 \n"
+      "vpmovusdw   %%zmm1,%%ymm1                 \n"
+      "vinserti64x4 $1,%%ymm1,%%zmm0,%%zmm0      \n"
+      "vpmulhuw    %%zmm2,%%zmm0,%%zmm0          \n"
+      "vpmovuswb   %%zmm0,(%[dst])%{%%k3%}       \n"
+
+      "99:         \n"
       "vzeroupper  \n"
-      : "+r"(src_uv),   // %0
-        "+r"(src_uv1),  // %1
-        "+r"(dst_uv),   // %2
-        "+r"(width)     // %3
-      : "rm"(scale)     // %4
-      : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5", "xmm6");
+      : [src0] "+r"(src_uv), [src1] "+r"(src_uv1), [dst] "+r"(dst_uv),
+        [width] "+r"(width), [temp] "=&r"(temp)
+      : [scale] "r"(scale)
+      : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5", "xmm6",
+        "xmm7", "k1", "k2", "k3");
+}
+
+// Odd width: the last output pixel is a 1x2 average.
+LIBYUV_TARGET_AVX512BW
+void HalfWidthRow_16To8_Odd_AVX512BW(const uint16_t* src_uv,
+                                     ptrdiff_t src_uv_stride,
+                                     uint8_t* dst_uv,
+                                     int scale,
+                                     int width) {
+  int n = width - 1;
+  if (n > 0) {
+    HalfWidthRow_16To8_AVX512BW(src_uv, src_uv_stride, dst_uv, scale, n);
+    src_uv += (ptrdiff_t)n * 2;
+    dst_uv += n;
+  }
+  HalfWidthRow_16To8_Odd_C(src_uv, src_uv_stride, dst_uv, scale, 1);
 }
 #endif  // HAS_HALFWIDTHROW_16TO8_AVX512BW
 
@@ -6785,6 +10887,7 @@ void HalfWidthRow_16To8_AVX512BW(const uint16_t* src_uv,
 // 1024 = 10 bits
 // 4096 = 12 bits
 // 65536 = 16 bits
+#ifdef HAS_CONVERT8TO16ROW_SSE2
 void Convert8To16Row_SSE2(const uint8_t* src_y,
                           uint16_t* dst_y,
                           int bits,
@@ -6813,6 +10916,7 @@ void Convert8To16Row_SSE2(const uint8_t* src_y,
                : "r"(shift)    // %3
                : "memory", "cc", "xmm0", "xmm1", "xmm2");
 }
+#endif  // HAS_CONVERT8TO16ROW_SSE2
 
 #ifdef HAS_CONVERT8TO16ROW_AVX2
 void Convert8To16Row_AVX2(const uint8_t* src_y,
@@ -6847,37 +10951,67 @@ void Convert8To16Row_AVX2(const uint8_t* src_y,
 #endif  // HAS_CONVERT8TO16ROW_AVX2
 
 #ifdef HAS_CONVERT8TO16ROW_AVX512BW
+LIBYUV_TARGET_AVX512BW
 void Convert8To16Row_AVX512BW(const uint8_t* src_y,
                               uint16_t* dst_y,
                               int bits,
                               int width) {
   const int shift = 16 - bits;
+  uintptr_t temp;
   asm volatile(
-      "vpbroadcastw %4,%%zmm2                    \n"
-      "vmovd       %3,%%xmm3                    \n"
+      "vpbroadcastw %[c0101],%%zmm2              \n"
+      "vmovd       %[shift],%%xmm3               \n"
+      "sub         $0x40,%2                      \n"
+      "jl          2f                            \n"
 
       // 64 pixels per loop.
       LABELALIGN
       "1:          \n"
-      "vpmovzxbw   (%0),%%zmm0                  \n"
-      "vpmovzxbw   0x20(%0),%%zmm1              \n"
-      "add         $0x40,%0                     \n"
-      "vpmullw     %%zmm2,%%zmm0,%%zmm0         \n"
-      "vpmullw     %%zmm2,%%zmm1,%%zmm1         \n"
-      "vpsrlw      %%xmm3,%%zmm0,%%zmm0         \n"
-      "vpsrlw      %%xmm3,%%zmm1,%%zmm1         \n"
-      "vmovdqu16   %%zmm0,(%1)                  \n"
-      "vmovdqu16   %%zmm1,0x40(%1)              \n"
-      "add         $0x80,%1                     \n"
-      "sub         $0x40,%2                     \n"
-      "jg          1b                           \n"
+      "vpmovzxbw   (%0),%%zmm0                   \n"
+      "vpmovzxbw   0x20(%0),%%zmm1               \n"
+      "lea         0x40(%0),%0                   \n"
+      "vpmullw     %%zmm2,%%zmm0,%%zmm0          \n"
+      "vpmullw     %%zmm2,%%zmm1,%%zmm1          \n"
+      "vpsrlw      %%xmm3,%%zmm0,%%zmm0          \n"
+      "vpsrlw      %%xmm3,%%zmm1,%%zmm1          \n"
+      "vmovdqu16   %%zmm0,(%1)                   \n"
+      "vmovdqu16   %%zmm1,0x40(%1)               \n"
+      "lea         0x80(%1),%1                   \n"
+      "sub         $0x40,%2                      \n"
+      "jge         1b                            \n"
+
+      "2:          \n"
+      "add         $0x40,%2                      \n"
+      "jle         99f                           \n"
+      "cmp         $0x20,%2                      \n"
+      "jl          3f                            \n"
+      "vpmovzxbw   (%0),%%zmm0                   \n"
+      "lea         0x20(%0),%0                   \n"
+      "vpmullw     %%zmm2,%%zmm0,%%zmm0          \n"
+      "vpsrlw      %%xmm3,%%zmm0,%%zmm0          \n"
+      "vmovdqu16   %%zmm0,(%1)                   \n"
+      "lea         0x40(%1),%1                   \n"
+      "sub         $0x20,%2                      \n"
+      "jle         99f                           \n"
+
+      "3:          \n"
+      "mov         $-1,%k[temp]                  \n"
+      "bzhi        %k2,%k[temp],%k[temp]         \n"
+      "kmovd       %k[temp],%%k1                 \n"
+      "vpmovzxbw   (%0),%%zmm0%{%%k1%}%{z%}      \n"
+      "vpmullw     %%zmm2,%%zmm0,%%zmm0          \n"
+      "vpsrlw      %%xmm3,%%zmm0,%%zmm0          \n"
+      "vmovdqu16   %%zmm0,(%1)%{%%k1%}           \n"
+
+      "99:         \n"
       "vzeroupper  \n"
-      : "+r"(src_y),  // %0
-        "+r"(dst_y),  // %1
-        "+r"(width)   // %2
-      : "r"(shift),   // %3
-        "r"(0x0101)   // %4
-      : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3");
+      : "+r"(src_y),         // %0
+        "+r"(dst_y),         // %1
+        "+r"(width),         // %2
+        [temp] "=&r"(temp)   // %[temp]
+      : [shift] "r"(shift),  // %[shift]
+        [c0101] "r"(0x0101)  // %[c0101]
+      : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "k1");
 }
 #endif  // HAS_CONVERT8TO16ROW_AVX512BW
 
@@ -7073,7 +11207,7 @@ void SplitRGBRow_AVX2(const uint8_t* src_rgb,
 }
 #endif  // HAS_SPLITRGBROW_AVX2
 
-#ifdef HAS_MERGERGBROW_SSSE3
+#ifdef HAS_MERGERGBROW_AVX2
 // Shuffle table for converting Planar to RGB.
 static const uvec8 kMergeRGBShuffle[9] = {
     {0u, 128u, 128u, 1u, 128u, 128u, 2u, 128u, 128u, 3u, 128u, 128u, 4u, 128u,
@@ -7095,58 +11229,105 @@ static const uvec8 kMergeRGBShuffle[9] = {
     {10u, 128u, 128u, 11u, 128u, 128u, 12u, 128u, 128u, 13u, 128u, 128u, 14u,
      128u, 128u, 15u}};
 
-void MergeRGBRow_SSSE3(const uint8_t* src_r,
-                       const uint8_t* src_g,
-                       const uint8_t* src_b,
-                       uint8_t* dst_rgb,
-                       int width) {
+void MergeRGBRow_AVX2(const uint8_t* src_r,
+                      const uint8_t* src_g,
+                      const uint8_t* src_b,
+                      uint8_t* dst_rgb,
+                      int width) {
   asm volatile(
+      "sub         %0,%1                         \n"
+      "sub         %0,%2                         \n"
+#if defined(__x86_64__)
+      "vbroadcasti128 (%5),%%ymm8                \n"
+      "vbroadcasti128 16(%5),%%ymm9              \n"
+      "vbroadcasti128 32(%5),%%ymm10             \n"
+      "vbroadcasti128 48(%5),%%ymm11             \n"
+      "vbroadcasti128 64(%5),%%ymm12             \n"
+      "vbroadcasti128 80(%5),%%ymm13             \n"
+      "vbroadcasti128 96(%5),%%ymm14             \n"
+      "vbroadcasti128 112(%5),%%ymm15            \n"
+#endif
+
+      LABELALIGN
       "1:          \n"
-      "movdqu      (%0),%%xmm0                   \n"
-      "movdqu      (%1),%%xmm1                   \n"
-      "movdqu      (%2),%%xmm2                   \n"
-      "pshufb      (%5), %%xmm0                  \n"
-      "pshufb      16(%5), %%xmm1                \n"
-      "pshufb      32(%5), %%xmm2                \n"
-      "por         %%xmm1,%%xmm0                 \n"
-      "por         %%xmm2,%%xmm0                 \n"
-      "movdqu      %%xmm0,(%3)                   \n"
+      "vmovdqu     (%0),%%ymm3                   \n"
+      "vmovdqu     (%0,%1,1),%%ymm4              \n"
+      "vmovdqu     (%0,%2,1),%%ymm5              \n"
+      "lea         0x20(%0),%0                   \n"
 
-      "movdqu      (%0),%%xmm0                   \n"
-      "movdqu      (%1),%%xmm1                   \n"
-      "movdqu      (%2),%%xmm2                   \n"
-      "pshufb      48(%5), %%xmm0                \n"
-      "pshufb      64(%5), %%xmm1                \n"
-      "pshufb      80(%5), %%xmm2                \n"
-      "por         %%xmm1,%%xmm0                 \n"
-      "por         %%xmm2,%%xmm0                 \n"
-      "movdqu      %%xmm0,16(%3)                 \n"
+#if defined(__x86_64__)
+      "vpshufb     %%ymm8,%%ymm3,%%ymm0          \n"
+      "vpshufb     %%ymm9,%%ymm4,%%ymm6          \n"
+      "vpshufb     %%ymm10,%%ymm5,%%ymm7         \n"
+      "vpor        %%ymm6,%%ymm0,%%ymm0          \n"
+      "vpor        %%ymm7,%%ymm0,%%ymm0          \n"
 
-      "movdqu      (%0),%%xmm0                   \n"
-      "movdqu      (%1),%%xmm1                   \n"
-      "movdqu      (%2),%%xmm2                   \n"
-      "pshufb      96(%5), %%xmm0                \n"
-      "pshufb      112(%5), %%xmm1               \n"
-      "pshufb      128(%5), %%xmm2               \n"
-      "por         %%xmm1,%%xmm0                 \n"
-      "por         %%xmm2,%%xmm0                 \n"
-      "movdqu      %%xmm0,32(%3)                 \n"
+      "vpshufb     %%ymm11,%%ymm3,%%ymm1         \n"
+      "vpshufb     %%ymm12,%%ymm4,%%ymm6         \n"
+      "vpshufb     %%ymm13,%%ymm5,%%ymm7         \n"
+      "vpor        %%ymm6,%%ymm1,%%ymm1          \n"
+      "vpor        %%ymm7,%%ymm1,%%ymm1          \n"
 
-      "lea         0x10(%0),%0                   \n"
-      "lea         0x10(%1),%1                   \n"
-      "lea         0x10(%2),%2                   \n"
-      "lea         0x30(%3),%3                   \n"
-      "sub         $0x10,%4                      \n"
+      "vpshufb     %%ymm14,%%ymm3,%%ymm2         \n"
+      "vpshufb     %%ymm15,%%ymm4,%%ymm6         \n"
+      "vbroadcasti128 128(%5),%%ymm7             \n"
+      "vpor        %%ymm6,%%ymm2,%%ymm2          \n"
+      "vpshufb     %%ymm7,%%ymm5,%%ymm7          \n"
+      "vpor        %%ymm7,%%ymm2,%%ymm2          \n"
+#else
+      "vbroadcasti128 (%5),%%ymm6                \n"
+      "vbroadcasti128 16(%5),%%ymm7              \n"
+      "vpshufb     %%ymm6,%%ymm3,%%ymm0          \n"
+      "vpshufb     %%ymm7,%%ymm4,%%ymm6          \n"
+      "vbroadcasti128 32(%5),%%ymm7              \n"
+      "vpor        %%ymm6,%%ymm0,%%ymm0          \n"
+      "vpshufb     %%ymm7,%%ymm5,%%ymm7          \n"
+      "vpor        %%ymm7,%%ymm0,%%ymm0          \n"
+
+      "vbroadcasti128 48(%5),%%ymm6              \n"
+      "vbroadcasti128 64(%5),%%ymm7              \n"
+      "vpshufb     %%ymm6,%%ymm3,%%ymm1          \n"
+      "vpshufb     %%ymm7,%%ymm4,%%ymm6          \n"
+      "vbroadcasti128 80(%5),%%ymm7              \n"
+      "vpor        %%ymm6,%%ymm1,%%ymm1          \n"
+      "vpshufb     %%ymm7,%%ymm5,%%ymm7          \n"
+      "vpor        %%ymm7,%%ymm1,%%ymm1          \n"
+
+      "vbroadcasti128 96(%5),%%ymm6              \n"
+      "vbroadcasti128 112(%5),%%ymm7             \n"
+      "vpshufb     %%ymm6,%%ymm3,%%ymm2          \n"
+      "vpshufb     %%ymm7,%%ymm4,%%ymm6          \n"
+      "vbroadcasti128 128(%5),%%ymm7             \n"
+      "vpor        %%ymm6,%%ymm2,%%ymm2          \n"
+      "vpshufb     %%ymm7,%%ymm5,%%ymm7          \n"
+      "vpor        %%ymm7,%%ymm2,%%ymm2          \n"
+#endif
+
+      "vperm2i128  $0x20,%%ymm1,%%ymm0,%%ymm6    \n"
+      "vperm2i128  $0x30,%%ymm0,%%ymm2,%%ymm7    \n"
+      "vperm2i128  $0x31,%%ymm2,%%ymm1,%%ymm1    \n"
+      "vmovdqu     %%ymm6,(%3)                   \n"
+      "vmovdqu     %%ymm7,0x20(%3)               \n"
+      "vmovdqu     %%ymm1,0x40(%3)               \n"
+      "lea         0x60(%3),%3                   \n"
+      "subl        $0x20,%4                      \n"
       "jg          1b                            \n"
+      "vzeroupper  \n"
       : "+r"(src_r),               // %0
         "+r"(src_g),               // %1
         "+r"(src_b),               // %2
         "+r"(dst_rgb),             // %3
-        "+r"(width)                // %4
+        "+rm"(width)               // %4
       : "r"(&kMergeRGBShuffle[0])  // %5
-      : "memory", "cc", "xmm0", "xmm1", "xmm2");
+      : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5", "xmm6",
+        "xmm7"
+#if defined(__x86_64__)
+        ,
+        "xmm8", "xmm9", "xmm10", "xmm11", "xmm12", "xmm13", "xmm14", "xmm15"
+#endif
+  );
 }
-#endif  // HAS_MERGERGBROW_SSSE3
+#endif  // HAS_MERGERGBROW_AVX2
 
 #ifdef HAS_MERGEARGBROW_SSE2
 void MergeARGBRow_SSE2(const uint8_t* src_r,
@@ -7421,8 +11602,12 @@ void SplitARGBRow_SSSE3(const uint8_t* src_argb,
                         uint8_t* dst_b,
                         uint8_t* dst_a,
                         int width) {
+#if defined(__i386__)
+  uint32_t shuf[4];
+  memcpy(shuf, &kShuffleMaskARGBSplit, sizeof(shuf));
+#endif
   asm volatile(
-      "movdqa      %6,%%xmm3                     \n"
+      "movdqu      %6,%%xmm3                     \n"
       "sub         %1,%2                         \n"
       "sub         %1,%3                         \n"
       "sub         %1,%4                         \n"
@@ -7453,10 +11638,11 @@ void SplitARGBRow_SSSE3(const uint8_t* src_argb,
         "+r"(dst_a),     // %4
 #if defined(__i386__)
         "+m"(width)  // %5
+      : "m"(shuf)    // %6
 #else
-        "+rm"(width)  // %5
-#endif
+        "+rm"(width)                // %5
       : "m"(kShuffleMaskARGBSplit)  // %6
+#endif
       : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3");
 }
 #endif  // HAS_SPLITARGBROW_SSSE3
@@ -7508,11 +11694,17 @@ void SplitARGBRow_AVX2(const uint8_t* src_argb,
                        uint8_t* dst_b,
                        uint8_t* dst_a,
                        int width) {
+#if defined(__i386__)
+  uint32_t shuf[4];
+  uint32_t perm[8];
+  memcpy(shuf, &kShuffleMaskARGBSplit, sizeof(shuf));
+  memcpy(perm, &kShuffleMaskARGBPermute, sizeof(perm));
+#endif
   asm volatile(
       "sub         %1,%2                         \n"
       "sub         %1,%3                         \n"
       "sub         %1,%4                         \n"
-      "vmovdqa     %7,%%ymm3                     \n"
+      "vmovdqu     %7,%%ymm3                     \n"
       "vbroadcasti128 %6,%%ymm4                  \n"
 
       LABELALIGN
@@ -7544,11 +11736,13 @@ void SplitARGBRow_AVX2(const uint8_t* src_argb,
         "+r"(dst_a),     // %4
 #if defined(__i386__)
         "+m"(width)  // %5
+      : "m"(shuf),   // %6
+        "m"(perm)    // %7
 #else
-        "+rm"(width)  // %5
-#endif
+        "+rm"(width)                  // %5
       : "m"(kShuffleMaskARGBSplit),   // %6
         "m"(kShuffleMaskARGBPermute)  // %7
+#endif
       : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4");
 }
 #endif  // HAS_SPLITARGBROW_AVX2
@@ -7670,13 +11864,17 @@ void MergeAR64Row_AVX2(const uint16_t* src_r,
                        int depth,
                        int width) {
   int shift = 16 - depth;
-  int mask = (1 << depth) - 1;
-  mask = (mask << 16) + mask;
+  uint32_t mask16 = (depth >= 16) ? 0xffffu : ((1u << depth) - 1u);
+  uint32_t mask = (mask16 << 16) | mask16;
+#if defined(__i386__)
+  uint32_t perm[8];
+  memcpy(perm, &MergeAR64Permute, sizeof(perm));
+#endif
   asm volatile(
       "sub         %0,%1                         \n"
       "sub         %0,%2                         \n"
       "sub         %0,%3                         \n"
-      "vmovdqa     %8,%%ymm5                     \n"
+      "vmovdqu     %8,%%ymm5                     \n"
       "vmovd       %6,%%xmm6                     \n"
       "vbroadcastss %7,%%ymm7                    \n"
 
@@ -7722,12 +11920,15 @@ void MergeAR64Row_AVX2(const uint16_t* src_r,
         "+r"(dst_ar64),  // %4
 #if defined(__i386__)
         "+m"(width)  // %5
+      : "m"(shift),  // %6
+        "m"(mask),   // %7
+        "m"(perm)    // %8
 #else
-        "+rm"(width)  // %5
-#endif
+        "+rm"(width)           // %5
       : "m"(shift),            // %6
         "m"(mask),             // %7
         "m"(MergeAR64Permute)  // %8
+#endif
       : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5", "xmm6",
         "xmm7");
 }
@@ -7741,12 +11942,16 @@ void MergeXR64Row_AVX2(const uint16_t* src_r,
                        int depth,
                        int width) {
   int shift = 16 - depth;
-  int mask = (1 << depth) - 1;
-  mask = (mask << 16) + mask;
+  uint32_t mask16 = (depth >= 16) ? 0xffffu : ((1u << depth) - 1u);
+  uint32_t mask = (mask16 << 16) | mask16;
+#if defined(__i386__)
+  uint32_t perm[8];
+  memcpy(perm, &MergeAR64Permute, sizeof(perm));
+#endif
   asm volatile(
       "sub         %0,%1                         \n"
       "sub         %0,%2                         \n"
-      "vmovdqa     %7,%%ymm5                     \n"
+      "vmovdqu     %7,%%ymm5                     \n"
       "vmovd       %5,%%xmm6                     \n"
       "vbroadcastss %6,%%ymm7                    \n"
 
@@ -7782,14 +11987,18 @@ void MergeXR64Row_AVX2(const uint16_t* src_r,
       "subl        $0x10,%4                      \n"
       "jg          1b                            \n"
       "vzeroupper  \n"
-      : "+r"(src_r),           // %0
-        "+r"(src_g),           // %1
-        "+r"(src_b),           // %2
-        "+r"(dst_ar64),        // %3
-        "+r"(width)            // %4
-      : "m"(shift),            // %5
-        "m"(mask),             // %6
+      : "+r"(src_r),     // %0
+        "+r"(src_g),     // %1
+        "+r"(src_b),     // %2
+        "+r"(dst_ar64),  // %3
+        "+rm"(width)     // %4
+      : "m"(shift),      // %5
+        "m"(mask),       // %6
+#if defined(__i386__)
+        "m"(perm)  // %7
+#else
         "m"(MergeAR64Permute)  // %7
+#endif
       : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5", "xmm6",
         "xmm7");
 }
@@ -7806,12 +12015,18 @@ void MergeARGB16To8Row_AVX2(const uint16_t* src_r,
                             int depth,
                             int width) {
   int shift = depth - 8;
+#if defined(__i386__)
+  uint32_t shuf[4];
+  memcpy(shuf, &MergeARGB16To8Shuffle, sizeof(shuf));
+#endif
   asm volatile(
       "sub         %0,%1                         \n"
       "sub         %0,%2                         \n"
       "sub         %0,%3                         \n"
       "vbroadcasti128 %7,%%ymm5                  \n"
       "vmovd       %6,%%xmm6                     \n"
+      "vpcmpeqb    %%ymm7,%%ymm7,%%ymm7          \n"
+      "vpsrlw      $8,%%ymm7,%%ymm7              \n"
 
       LABELALIGN
       "1:          \n"
@@ -7823,6 +12038,10 @@ void MergeARGB16To8Row_AVX2(const uint16_t* src_r,
       "vpsrlw      %%xmm6,%%ymm1,%%ymm1          \n"
       "vpsrlw      %%xmm6,%%ymm2,%%ymm2          \n"
       "vpsrlw      %%xmm6,%%ymm3,%%ymm3          \n"
+      "vpminuw     %%ymm7,%%ymm0,%%ymm0          \n"
+      "vpminuw     %%ymm7,%%ymm1,%%ymm1          \n"
+      "vpminuw     %%ymm7,%%ymm2,%%ymm2          \n"
+      "vpminuw     %%ymm7,%%ymm3,%%ymm3          \n"
       "vpackuswb   %%ymm1,%%ymm2,%%ymm1          \n"  // BG (planar)
       "vpackuswb   %%ymm3,%%ymm0,%%ymm0          \n"  // RA (planar)
       "vpshufb     %%ymm5,%%ymm1,%%ymm1          \n"  // BG (interleave)
@@ -7845,12 +12064,14 @@ void MergeARGB16To8Row_AVX2(const uint16_t* src_r,
         "+r"(dst_argb),  // %4
 #if defined(__i386__)
         "+m"(width)  // %5
+      : "m"(shift),  // %6
+        "m"(shuf)    // %7
 #else
-        "+rm"(width)  // %5
-#endif
+        "+rm"(width)                // %5
       : "m"(shift),                 // %6
         "m"(MergeARGB16To8Shuffle)  // %7
-      : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5", "xmm6");
+#endif
+      : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm5", "xmm6", "xmm7");
 }
 #endif  // HAS_MERGEARGB16TO8ROW_AVX2
 
@@ -7862,6 +12083,10 @@ void MergeXRGB16To8Row_AVX2(const uint16_t* src_r,
                             int depth,
                             int width) {
   int shift = depth - 8;
+#if defined(__i386__)
+  uint32_t shuf[4];
+  memcpy(shuf, &MergeARGB16To8Shuffle, sizeof(shuf));
+#endif
   asm volatile(
       "sub         %0,%1                         \n"
       "sub         %0,%2                         \n"
@@ -7878,6 +12103,9 @@ void MergeXRGB16To8Row_AVX2(const uint16_t* src_r,
       "vpsrlw      %%xmm6,%%ymm0,%%ymm0          \n"
       "vpsrlw      %%xmm6,%%ymm1,%%ymm1          \n"
       "vpsrlw      %%xmm6,%%ymm2,%%ymm2          \n"
+      "vpminuw     %%ymm3,%%ymm0,%%ymm0          \n"
+      "vpminuw     %%ymm3,%%ymm1,%%ymm1          \n"
+      "vpminuw     %%ymm3,%%ymm2,%%ymm2          \n"
       "vpackuswb   %%ymm1,%%ymm2,%%ymm1          \n"  // BG (planar)
       "vpackuswb   %%ymm3,%%ymm0,%%ymm0          \n"  // RA (planar)
       "vpshufb     %%ymm5,%%ymm1,%%ymm1          \n"  // BG (interleave)
@@ -7893,14 +12121,18 @@ void MergeXRGB16To8Row_AVX2(const uint16_t* src_r,
       "subl        $0x10,%4                      \n"
       "jg          1b                            \n"
       "vzeroupper  \n"
-      : "+r"(src_r),                // %0
-        "+r"(src_g),                // %1
-        "+r"(src_b),                // %2
-        "+r"(dst_argb),             // %3
-        "+r"(width)                 // %4
-      : "m"(shift),                 // %5
+      : "+r"(src_r),     // %0
+        "+r"(src_g),     // %1
+        "+r"(src_b),     // %2
+        "+r"(dst_argb),  // %3
+        "+rm"(width)     // %4
+      : "m"(shift),      // %5
+#if defined(__i386__)
+        "m"(shuf)  // %6
+#else
         "m"(MergeARGB16To8Shuffle)  // %6
-      : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5", "xmm6");
+#endif
+      : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm5", "xmm6");
 }
 #endif  // HAS_MERGEXRGB16TO8ROW_AVX2
 
@@ -7966,6 +12198,7 @@ void CopyRow_AVX(const uint8_t* src, uint8_t* dst, int width) {
 #endif  // HAS_COPYROW_AVX
 
 #ifdef HAS_COPYROW_AVX512BW
+LIBYUV_TARGET_AVX512BW
 void CopyRow_AVX512BW(const uint8_t* src, uint8_t* dst, int width) {
   uintptr_t temp;
   asm volatile(
@@ -7985,7 +12218,7 @@ void CopyRow_AVX512BW(const uint8_t* src, uint8_t* dst, int width) {
 
       "2:          \n"
       "add         $0x80,%2                      \n"
-      "je          99f                           \n"
+      "jle         99f                           \n"
       "cmp         $0x40,%2                      \n"
       "jl          3f                            \n"
       "vmovups     (%0),%%zmm0                   \n"
@@ -7993,7 +12226,7 @@ void CopyRow_AVX512BW(const uint8_t* src, uint8_t* dst, int width) {
       "vmovups     %%zmm0,(%1)                   \n"
       "lea         0x40(%1),%1                   \n"
       "sub         $0x40,%2                      \n"
-      "je          99f                           \n"
+      "jle         99f                           \n"
 
       "3:          \n"
       "mov         $-1,%[temp]                   \n"
@@ -8089,6 +12322,56 @@ void ARGBCopyAlphaRow_AVX2(const uint8_t* src, uint8_t* dst, int width) {
 }
 #endif  // HAS_ARGBCOPYALPHAROW_AVX2
 
+#ifdef HAS_ARGBCOPYALPHAROW_AVX512BW
+LIBYUV_TARGET_AVX512BW
+void ARGBCopyAlphaRow_AVX512BW(const uint8_t* src, uint8_t* dst, int width) {
+  uintptr_t temp;
+  asm volatile(
+      "kmovq       %[alpha_mask],%%k1            \n"
+      "sub         $0x20,%2                      \n"
+      "jl          2f                            \n"
+
+      LABELALIGN
+      "1:          \n"
+      "vmovdqu8    (%0),%%zmm0                   \n"
+      "vmovdqu8    0x40(%0),%%zmm1               \n"
+      "lea         0x80(%0),%0                   \n"
+      "vmovdqu8    %%zmm0,(%1)%{%%k1%}           \n"
+      "vmovdqu8    %%zmm1,0x40(%1)%{%%k1%}       \n"
+      "lea         0x80(%1),%1                   \n"
+      "sub         $0x20,%2                      \n"
+      "jge         1b                            \n"
+
+      "2:          \n"
+      "add         $0x20,%2                      \n"
+      "jle         99f                           \n"
+      "cmp         $0x10,%2                      \n"
+      "jl          3f                            \n"
+      "vmovdqu8    (%0),%%zmm0                   \n"
+      "lea         0x40(%0),%0                   \n"
+      "vmovdqu8    %%zmm0,(%1)%{%%k1%}           \n"
+      "lea         0x40(%1),%1                   \n"
+      "sub         $0x10,%2                      \n"
+      "jle         99f                           \n"
+
+      "3:          \n"
+      "shl         $0x2,%k2                      \n"
+      "bzhi        %q2,%[alpha_mask],%[temp]     \n"
+      "kmovq       %[temp],%%k1                  \n"
+      "vmovdqu8    (%0),%%zmm0%{%%k1%}%{z%}      \n"
+      "vmovdqu8    %%zmm0,(%1)%{%%k1%}           \n"
+
+      "99:         \n"
+      "vzeroupper  \n"
+      : "+r"(src),          // %0
+        "+r"(dst),          // %1
+        "+r"(width),        // %2
+        [temp] "=&r"(temp)  // %[temp]
+      : [alpha_mask] "r"(0x8888888888888888ull)
+      : "memory", "cc", "xmm0", "xmm1", "k1");
+}
+#endif  // HAS_ARGBCOPYALPHAROW_AVX512BW
+
 #ifdef HAS_ARGBEXTRACTALPHAROW_SSE2
 // width in pixels
 void ARGBExtractAlphaRow_SSE2(const uint8_t* src_argb,
@@ -8157,6 +12440,7 @@ void ARGBExtractAlphaRow_AVX2(const uint8_t* src_argb,
 #endif  // HAS_ARGBEXTRACTALPHAROW_AVX2
 
 #ifdef HAS_ARGBEXTRACTALPHAROW_AVX512BW
+LIBYUV_TARGET_AVX512BW
 void ARGBExtractAlphaRow_AVX512BW(const uint8_t* src_argb,
                                   uint8_t* dst_a,
                                   int width) {
@@ -8279,74 +12563,63 @@ void ARGBCopyYToAlphaRow_AVX2(const uint8_t* src, uint8_t* dst, int width) {
 #endif  // HAS_ARGBCOPYYTOALPHAROW_AVX2
 
 #ifdef HAS_ARGBCOPYYTOALPHAROW_AVX512BW
+LIBYUV_TARGET_AVX512BW
 void ARGBCopyYToAlphaRow_AVX512BW(const uint8_t* src, uint8_t* dst, int width) {
   uintptr_t temp;
   asm volatile(
-      "vpternlogd  $0xff,%%zmm0,%%zmm0,%%zmm0    \n"
-      "vpsrld      $0x8,%%zmm0,%%zmm0            \n"
-      "sub         $0x20,%2                      \n"
-      "jl          2f                            \n"
+      "kmovq       %4,%%k1                        \n"
+      "sub         $0x20,%2                       \n"
+      "jl          2f                             \n"
 
       LABELALIGN
       "1:          \n"
-      "vpmovzxbd   (%0),%%zmm1                   \n"
-      "vpmovzxbd   0x10(%0),%%zmm2               \n"
-      "lea         0x20(%0),%0                   \n"
-      "vpslld      $0x18,%%zmm1,%%zmm1           \n"
-      "vpslld      $0x18,%%zmm2,%%zmm2           \n"
-      "vpternlogd  $0xf8,(%1),%%zmm0,%%zmm1      \n"
-      "vpternlogd  $0xf8,0x40(%1),%%zmm0,%%zmm2 \n"
-      "vmovdqu32   %%zmm1,(%1)                   \n"
-      "vmovdqu32   %%zmm2,0x40(%1)               \n"
-      "lea         0x80(%1),%1                   \n"
-      "sub         $0x20,%2                      \n"
-      "jge         1b                            \n"
+      "vpmovzxbd   (%0),%%zmm1                    \n"
+      "vpmovzxbd   0x10(%0),%%zmm2                \n"
+      "lea         0x20(%0),%0                    \n"
+      "vpslld      $0x18,%%zmm1,%%zmm1            \n"
+      "vpslld      $0x18,%%zmm2,%%zmm2            \n"
+      "vmovdqu8    %%zmm1,(%1)%{%%k1%}            \n"
+      "vmovdqu8    %%zmm2,0x40(%1)%{%%k1%}        \n"
+      "lea         0x80(%1),%1                    \n"
+      "sub         $0x20,%2                       \n"
+      "jge         1b                             \n"
 
       "2:          \n"
-      "add         $0x20,%2                      \n"
-      "jle         99f                           \n"
-      "cmp         $0x10,%2                      \n"
-      "jl          3f                            \n"
-      "vpmovzxbd   (%0),%%zmm1                   \n"
-      "lea         0x10(%0),%0                   \n"
-      "vpslld      $0x18,%%zmm1,%%zmm1           \n"
-      "vpternlogd  $0xf8,(%1),%%zmm0,%%zmm1      \n"
-      "vmovdqu32   %%zmm1,(%1)                   \n"
-      "lea         0x40(%1),%1                   \n"
-      "sub         $0x10,%2                      \n"
-      "jz          99f                           \n"
+      "add         $0x20,%2                       \n"
+      "jle         99f                            \n"
+      "cmp         $0x10,%2                       \n"
+      "jl          3f                             \n"
+      "vpmovzxbd   (%0),%%zmm1                    \n"
+      "lea         0x10(%0),%0                    \n"
+      "vpslld      $0x18,%%zmm1,%%zmm1            \n"
+      "vmovdqu8    %%zmm1,(%1)%{%%k1%}            \n"
+      "lea         0x40(%1),%1                    \n"
+      "sub         $0x10,%2                       \n"
+      "jz          99f                            \n"
 
       "3:          \n"
-      "mov         $-1,%k3                       \n"
-      "bzhi        %k2,%k3,%k3                   \n"
-      "kmovw       %k3,%%k1                      \n"
-      "vpmovzxbd   (%0),%%zmm1%{%%k1%}%{z%}      \n"
-      "vpslld      $0x18,%%zmm1,%%zmm1           \n"
-      "vpternlogd  $0xf8,(%1),%%zmm0,%%zmm1%{%%k1%}%{z%} \n"
-      "vmovdqu32   %%zmm1,(%1)%{%%k1%}           \n"
+      "mov         $-1,%k3                        \n"
+      "bzhi        %k2,%k3,%k3                    \n"
+      "kmovw       %k3,%%k1                       \n"
+      "vpmovzxbd   (%0),%%zmm1%{%%k1%}%{z%}       \n"
+      "vpslld      $0x18,%%zmm1,%%zmm1            \n"
+      "shl         $0x2,%k2                       \n"
+      "bzhi        %q2,%4,%3                      \n"
+      "kmovq       %3,%%k1                        \n"
+      "vmovdqu8    %%zmm1,(%1)%{%%k1%}            \n"
 
       "99:         \n"
       "vzeroupper  \n"
-      : "+r"(src),    // %0
-        "+r"(dst),    // %1
-        "+r"(width),  // %2
-        "=&r"(temp)   // %3
-      :
-      : "memory", "cc", "xmm0", "xmm1", "xmm2", "k1");
+      : "+r"(src),                  // %0
+        "+r"(dst),                  // %1
+        "+r"(width),                // %2
+        "=&r"(temp)                 // %3
+      : "r"(0x8888888888888888ull)  // %4
+      : "memory", "cc", "xmm1", "xmm2", "k1");
 }
 #endif  // HAS_ARGBCOPYYTOALPHAROW_AVX512BW
 
-#ifdef HAS_SETROW_X86
-void SetRow_X86(uint8_t* dst, uint8_t v8, int width) {
-  size_t width_tmp = (size_t)(width >> 2);
-  const uint32_t v32 = v8 * 0x01010101u;  // Duplicate byte to all bytes.
-  asm volatile("rep         stosl                         \n"
-               : "+D"(dst),       // %0
-                 "+c"(width_tmp)  // %1
-               : "a"(v32)         // %2
-               : "memory", "cc");
-}
-
+#ifdef HAS_SETROW_ERMS
 void SetRow_ERMS(uint8_t* dst, uint8_t v8, int width) {
   size_t width_tmp = (size_t)(width);
   asm volatile("rep         stosb                         \n"
@@ -8355,16 +12628,206 @@ void SetRow_ERMS(uint8_t* dst, uint8_t v8, int width) {
                : "a"(v8)          // %2
                : "memory", "cc");
 }
+#endif  // HAS_SETROW_ERMS
 
-void ARGBSetRow_X86(uint8_t* dst_argb, uint32_t v32, int width) {
-  size_t width_tmp = (size_t)(width);
-  asm volatile("rep         stosl                         \n"
-               : "+D"(dst_argb),  // %0
-                 "+c"(width_tmp)  // %1
-               : "a"(v32)         // %2
-               : "memory", "cc");
+#ifdef HAS_SETROW_AVX2
+void SetRow_AVX2(uint8_t* dst, uint8_t v8, int width) {
+  asm volatile(
+      "vmovd       %2,%%xmm0                     \n"
+      "vpbroadcastb %%xmm0,%%ymm0                \n"
+      "sub         $0x40,%1                      \n"
+      "jl          2f                            \n"
+
+      LABELALIGN
+      "1:          \n"
+      "vmovdqu     %%ymm0,(%0)                   \n"
+      "vmovdqu     %%ymm0,0x20(%0)               \n"
+      "lea         0x40(%0),%0                   \n"
+      "sub         $0x40,%1                      \n"
+      "jge         1b                            \n"
+
+      "2:          \n"
+      "add         $0x40,%1                      \n"
+      "jle         99f                           \n"
+      "vmovdqu     %%ymm0,(%0)                   \n"
+
+      "99:         \n"
+      "vzeroupper  \n"
+      : "+r"(dst),    // %0
+        "+r"(width)   // %1
+      : "r"((int)v8)  // %2
+      : "memory", "cc", "xmm0");
 }
-#endif  // HAS_SETROW_X86
+#endif  // HAS_SETROW_AVX2
+
+#ifdef HAS_SETROW_AVX512BW
+LIBYUV_TARGET_AVX512BW
+void SetRow_AVX512BW(uint8_t* dst, uint8_t v8, int width) {
+  uintptr_t temp;
+  asm volatile(
+      "vpbroadcastb %k[v8],%%zmm0                \n"
+      "sub         $0x80,%1                      \n"
+      "jl          2f                            \n"
+
+      LABELALIGN
+      "1:          \n"
+      "vmovdqu8    %%zmm0,(%0)                   \n"
+      "vmovdqu8    %%zmm0,0x40(%0)               \n"
+      "lea         0x80(%0),%0                   \n"
+      "sub         $0x80,%1                      \n"
+      "jge         1b                            \n"
+
+      "2:          \n"
+      "add         $0x80,%1                      \n"
+      "jle         99f                           \n"
+      "cmp         $0x40,%1                      \n"
+      "jl          3f                            \n"
+      "vmovdqu8    %%zmm0,(%0)                   \n"
+      "lea         0x40(%0),%0                   \n"
+      "sub         $0x40,%1                      \n"
+      "jle         99f                           \n"
+
+      "3:          \n"
+      "mov         $-1,%[temp]                   \n"
+      "bzhi        %q1,%[temp],%[temp]           \n"
+      "kmovq       %[temp],%%k1                  \n"
+      "vmovdqu8    %%zmm0,(%0)%{%%k1%}           \n"
+
+      "99:         \n"
+      "vzeroupper  \n"
+      : "+r"(dst),          // %0
+        "+r"(width),        // %1
+        [temp] "=&r"(temp)  // %[temp]
+      : [v8] "r"((int)v8)   // %[v8]
+      : "memory", "cc", "xmm0", "k1");
+}
+#endif  // HAS_SETROW_AVX512BW
+
+#ifdef HAS_ARGBSETROW_SSE2
+// Stores 8 pixels per loop, then 4, 2 and 1 for the remainder, so any width
+// is handled without writing past the end of the row.
+void ARGBSetRow_SSE2(uint8_t* dst_argb, uint32_t v32, int width) {
+  asm volatile(
+      "movd        %2,%%xmm0                     \n"
+      "pshufd      $0x0,%%xmm0,%%xmm0            \n"
+      "sub         $0x8,%1                       \n"
+      "jl          2f                            \n"
+
+      LABELALIGN
+      "1:          \n"
+      "movdqu      %%xmm0,(%0)                   \n"
+      "movdqu      %%xmm0,0x10(%0)               \n"
+      "lea         0x20(%0),%0                   \n"
+      "sub         $0x8,%1                       \n"
+      "jge         1b                            \n"
+
+      "2:          \n"
+      "test        $0x4,%1                       \n"
+      "je          3f                            \n"
+      "movdqu      %%xmm0,(%0)                   \n"
+      "lea         0x10(%0),%0                   \n"
+      "3:          \n"
+      "test        $0x2,%1                       \n"
+      "je          4f                            \n"
+      "movq        %%xmm0,(%0)                   \n"
+      "lea         0x8(%0),%0                    \n"
+      "4:          \n"
+      "test        $0x1,%1                       \n"
+      "je          99f                           \n"
+      "movd        %%xmm0,(%0)                   \n"
+      "99:         \n"
+      : "+r"(dst_argb),  // %0
+        "+r"(width)      // %1
+      : "r"(v32)         // %2
+      : "memory", "cc", "xmm0");
+}
+#endif  // HAS_ARGBSETROW_SSE2
+
+#ifdef HAS_ARGBSETROW_AVX2
+void ARGBSetRow_AVX2(uint8_t* dst_argb, uint32_t v32, int width) {
+  asm volatile(
+      "vmovd       %2,%%xmm0                     \n"
+      "vpbroadcastd %%xmm0,%%ymm0                \n"
+      "sub         $0x20,%1                      \n"
+      "jl          2f                            \n"
+
+      LABELALIGN
+      "1:          \n"
+      "vmovdqu     %%ymm0,(%0)                   \n"
+      "vmovdqu     %%ymm0,0x20(%0)               \n"
+      "vmovdqu     %%ymm0,0x40(%0)               \n"
+      "vmovdqu     %%ymm0,0x60(%0)               \n"
+      "lea         0x80(%0),%0                   \n"
+      "sub         $0x20,%1                      \n"
+      "jge         1b                            \n"
+
+      "2:          \n"
+      "add         $0x20,%1                      \n"
+      "jle         99f                           \n"
+      "cmp         $0x10,%1                      \n"
+      "jl          3f                            \n"
+      "vmovdqu     %%ymm0,(%0)                   \n"
+      "vmovdqu     %%ymm0,0x20(%0)               \n"
+      "lea         0x40(%0),%0                   \n"
+      "sub         $0x10,%1                      \n"
+      "jle         99f                           \n"
+
+      "3:          \n"
+      "vmovdqu     %%ymm0,(%0)                   \n"
+
+      "99:         \n"
+      "vzeroupper  \n"
+      : "+r"(dst_argb),  // %0
+        "+r"(width)      // %1
+      : "r"(v32)         // %2
+      : "memory", "cc", "xmm0");
+}
+#endif  // HAS_ARGBSETROW_AVX2
+
+#ifdef HAS_COPYROW_16_AVX2
+void CopyRow_16_AVX2(const uint16_t* src, uint16_t* dst, int width) {
+  asm volatile(
+      "sub         $0x40,%2                      \n"
+      "jl          2f                            \n"
+
+      LABELALIGN
+      "1:          \n"
+      "vmovdqu     (%0),%%ymm0                   \n"
+      "vmovdqu     0x20(%0),%%ymm1               \n"
+      "vmovdqu     0x40(%0),%%ymm2               \n"
+      "vmovdqu     0x60(%0),%%ymm3               \n"
+      "lea         0x80(%0),%0                   \n"
+      "vmovdqu     %%ymm0,(%1)                   \n"
+      "vmovdqu     %%ymm1,0x20(%1)               \n"
+      "vmovdqu     %%ymm2,0x40(%1)               \n"
+      "vmovdqu     %%ymm3,0x60(%1)               \n"
+      "lea         0x80(%1),%1                   \n"
+      "sub         $0x40,%2                      \n"
+      "jge         1b                            \n"
+
+      "2:          \n"
+      "add         $0x40,%2                      \n"
+      "jle         99f                           \n"
+      "vmovdqu     (%0),%%ymm0                   \n"
+      "vmovdqu     0x20(%0),%%ymm1               \n"
+      "vmovdqu     %%ymm0,(%1)                   \n"
+      "vmovdqu     %%ymm1,0x20(%1)               \n"
+
+      "99:         \n"
+      "vzeroupper  \n"
+      : "+r"(src),   // %0
+        "+r"(dst),   // %1
+        "+r"(width)  // %2
+      :
+      : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3");
+}
+#endif  // HAS_COPYROW_16_AVX2
+
+#ifdef HAS_COPYROW_16_AVX512BW
+void CopyRow_16_AVX512BW(const uint16_t* src, uint16_t* dst, int count) {
+  CopyRow_AVX512BW((const uint8_t*)src, (uint8_t*)dst, count * 2);
+}
+#endif  // HAS_COPYROW_16_AVX512BW
 
 #ifdef HAS_YUY2TOYROW_SSE2
 void YUY2ToYRow_SSE2(const uint8_t* src_yuy2, uint8_t* dst_y, int width) {
@@ -8615,7 +13078,9 @@ void YUY2ToYRow_AVX2(const uint8_t* src_yuy2, uint8_t* dst_y, int width) {
       :
       : "memory", "cc", "xmm0", "xmm1", "xmm5");
 }
+#endif  // HAS_YUY2TOYROW_AVX2
 
+#ifdef HAS_YUY2TONVUVROW_AVX2
 void YUY2ToNVUVRow_AVX2(const uint8_t* src_yuy2,
                         int stride_yuy2,
                         uint8_t* dst_uv,
@@ -8642,7 +13107,9 @@ void YUY2ToNVUVRow_AVX2(const uint8_t* src_yuy2,
       : "r"((ptrdiff_t)(stride_yuy2))  // %3
       : "memory", "cc", "xmm0", "xmm1");
 }
+#endif  // HAS_YUY2TONVUVROW_AVX2
 
+#ifdef HAS_YUY2TOUVROW_AVX2
 void YUY2ToUVRow_AVX2(const uint8_t* src_yuy2,
                       int stride_yuy2,
                       uint8_t* dst_u,
@@ -8683,7 +13150,9 @@ void YUY2ToUVRow_AVX2(const uint8_t* src_yuy2,
       : "r"((ptrdiff_t)(stride_yuy2))  // %4
       : "memory", "cc", "xmm0", "xmm1", "xmm5");
 }
+#endif  // HAS_YUY2TOUVROW_AVX2
 
+#ifdef HAS_YUY2TOUV422ROW_AVX2
 void YUY2ToUV422Row_AVX2(const uint8_t* src_yuy2,
                          uint8_t* dst_u,
                          uint8_t* dst_v,
@@ -8721,7 +13190,9 @@ void YUY2ToUV422Row_AVX2(const uint8_t* src_yuy2,
       :
       : "memory", "cc", "xmm0", "xmm1", "xmm5");
 }
+#endif  // HAS_YUY2TOUV422ROW_AVX2
 
+#ifdef HAS_UYVYTOYROW_AVX2
 void UYVYToYRow_AVX2(const uint8_t* src_uyvy, uint8_t* dst_y, int width) {
   asm volatile(
       "1:          \n"
@@ -8741,8 +13212,11 @@ void UYVYToYRow_AVX2(const uint8_t* src_uyvy, uint8_t* dst_y, int width) {
         "+r"(dst_y),     // %1
         "+r"(width)      // %2
       :
-      : "memory", "cc", "xmm0", "xmm1", "xmm5");
+      : "memory", "cc", "xmm0", "xmm1");
 }
+#endif  // HAS_UYVYTOYROW_AVX2
+
+#ifdef HAS_UYVYTOUVROW_AVX2
 void UYVYToUVRow_AVX2(const uint8_t* src_uyvy,
                       int stride_uyvy,
                       uint8_t* dst_u,
@@ -8783,7 +13257,9 @@ void UYVYToUVRow_AVX2(const uint8_t* src_uyvy,
       : "r"((ptrdiff_t)(stride_uyvy))  // %4
       : "memory", "cc", "xmm0", "xmm1", "xmm5");
 }
+#endif  // HAS_UYVYTOUVROW_AVX2
 
+#ifdef HAS_UYVYTOUV422ROW_AVX2
 void UYVYToUV422Row_AVX2(const uint8_t* src_uyvy,
                          uint8_t* dst_u,
                          uint8_t* dst_v,
@@ -8821,94 +13297,510 @@ void UYVYToUV422Row_AVX2(const uint8_t* src_uyvy,
       :
       : "memory", "cc", "xmm0", "xmm1", "xmm5");
 }
-#endif  // HAS_YUY2TOYROW_AVX2
+#endif  // HAS_UYVYTOUV422ROW_AVX2
 
-#ifdef HAS_ARGBBLENDROW_SSSE3
-// Shuffle table for isolating alpha.
-static const uvec8 kShuffleAlpha = {3u,  0x80, 3u,  0x80, 7u,  0x80, 7u,  0x80,
-                                    11u, 0x80, 11u, 0x80, 15u, 0x80, 15u, 0x80};
-
-// Blend 8 pixels at a time
-void ARGBBlendRow_SSSE3(const uint8_t* src_argb,
-                        const uint8_t* src_argb1,
-                        uint8_t* dst_argb,
-                        int width) {
+#ifdef HAS_YUY2TOYROW_AVX512BW
+LIBYUV_TARGET_AVX512BW
+void YUY2ToYRow_AVX512BW(const uint8_t* src_yuy2, uint8_t* dst_y, int width) {
+  uintptr_t temp;
   asm volatile(
-      "pcmpeqb     %%xmm7,%%xmm7                 \n"
-      "psrlw       $0xf,%%xmm7                   \n"
-      "pcmpeqb     %%xmm6,%%xmm6                 \n"
-      "psrlw       $0x8,%%xmm6                   \n"
-      "pcmpeqb     %%xmm5,%%xmm5                 \n"
-      "psllw       $0x8,%%xmm5                   \n"
-      "pcmpeqb     %%xmm4,%%xmm4                 \n"
-      "pslld       $0x18,%%xmm4                  \n"
-      "sub         $0x4,%3                       \n"
-      "jl          49f                           \n"
+      "sub         $0x40,%2                      \n"
+      "jl          2f                            \n"
 
-      // 4 pixel loop.
       LABELALIGN
-      "40:         \n"
-      "movdqu      (%0),%%xmm3                   \n"
-      "lea         0x10(%0),%0                   \n"
-      "movdqa      %%xmm3,%%xmm0                 \n"
-      "pxor        %%xmm4,%%xmm3                 \n"
-      "movdqu      (%1),%%xmm2                   \n"
-      "pshufb      %4,%%xmm3                     \n"
-      "pand        %%xmm6,%%xmm2                 \n"
-      "paddw       %%xmm7,%%xmm3                 \n"
-      "pmullw      %%xmm3,%%xmm2                 \n"
-      "movdqu      (%1),%%xmm1                   \n"
+      "1:          \n"
+      "vmovdqu16   (%0),%%zmm0                   \n"
+      "vmovdqu16   0x40(%0),%%zmm1               \n"
+      "lea         0x80(%0),%0                   \n"
+      "vpmovwb     %%zmm0,(%1)                   \n"
+      "vpmovwb     %%zmm1,0x20(%1)               \n"
+      "lea         0x40(%1),%1                   \n"
+      "sub         $0x40,%2                      \n"
+      "jge         1b                            \n"
+
+      "2:          \n"
+      "add         $0x40,%2                      \n"
+      "jle         99f                           \n"
+      "cmp         $0x20,%2                      \n"
+      "jl          3f                            \n"
+      "vmovdqu16   (%0),%%zmm0                   \n"
+      "lea         0x40(%0),%0                   \n"
+      "vpmovwb     %%zmm0,(%1)                   \n"
+      "lea         0x20(%1),%1                   \n"
+      "sub         $0x20,%2                      \n"
+      "jle         99f                           \n"
+
+      "3:          \n"
+      "mov         $-1,%k[temp]                  \n"
+      "bzhi        %k2,%k[temp],%k[temp]         \n"
+      "kmovd       %k[temp],%%k1                 \n"
+      "vmovdqu16   (%0),%%zmm0%{%%k1%}%{z%}      \n"
+      "vpmovwb     %%zmm0,(%1)%{%%k1%}           \n"
+
+      "99:         \n"
+      "vzeroupper  \n"
+      : "+r"(src_yuy2),     // %0
+        "+r"(dst_y),        // %1
+        "+r"(width),        // %2
+        [temp] "=&r"(temp)  // %[temp]
+      :
+      : "memory", "cc", "xmm0", "xmm1", "k1");
+}
+#endif  // HAS_YUY2TOYROW_AVX512BW
+
+#ifdef HAS_YUY2TONVUVROW_AVX512BW
+LIBYUV_TARGET_AVX512BW
+void YUY2ToNVUVRow_AVX512BW(const uint8_t* src_yuy2,
+                            int stride_yuy2,
+                            uint8_t* dst_uv,
+                            int width) {
+  uintptr_t temp;
+  asm volatile(
+      "sub         $0x40,%2                      \n"
+      "jl          2f                            \n"
+
+      LABELALIGN
+      "1:          \n"
+      "vmovdqu8    (%0),%%zmm0                   \n"
+      "vmovdqu8    0x40(%0),%%zmm1               \n"
+      "vpavgb      0x00(%0,%[stride],1),%%zmm0,%%zmm0 \n"
+      "vpavgb      0x40(%0,%[stride],1),%%zmm1,%%zmm1 \n"
+      "lea         0x80(%0),%0                   \n"
+      "vpsrlw      $0x8,%%zmm0,%%zmm0            \n"
+      "vpsrlw      $0x8,%%zmm1,%%zmm1            \n"
+      "vpmovwb     %%zmm0,(%1)                   \n"
+      "vpmovwb     %%zmm1,0x20(%1)               \n"
+      "lea         0x40(%1),%1                   \n"
+      "sub         $0x40,%2                      \n"
+      "jge         1b                            \n"
+
+      "2:          \n"
+      "add         $0x40,%2                      \n"
+      "jle         99f                           \n"
+      "cmp         $0x20,%2                      \n"
+      "jl          3f                            \n"
+      "vmovdqu8    (%0),%%zmm0                   \n"
+      "vpavgb      0x00(%0,%[stride],1),%%zmm0,%%zmm0 \n"
+      "lea         0x40(%0),%0                   \n"
+      "vpsrlw      $0x8,%%zmm0,%%zmm0            \n"
+      "vpmovwb     %%zmm0,(%1)                   \n"
+      "lea         0x20(%1),%1                   \n"
+      "sub         $0x20,%2                      \n"
+      "jle         99f                           \n"
+
+      "3:          \n"
+      "add         $0x1,%k2                      \n"
+      "and         $-2,%k2                       \n"
+      "mov         $-1,%k[temp]                  \n"
+      "bzhi        %k2,%k[temp],%k[temp]         \n"
+      "kmovd       %k[temp],%%k1                 \n"
+      "vmovdqu16   (%0),%%zmm0%{%%k1%}%{z%}      \n"
+      "vmovdqu16   0x00(%0,%[stride],1),%%zmm1%{%%k1%}%{z%} \n"
+      "vpavgb      %%zmm1,%%zmm0,%%zmm0          \n"
+      "vpsrlw      $0x8,%%zmm0,%%zmm0            \n"
+      "vpmovwb     %%zmm0,(%1)%{%%k1%}           \n"
+
+      "99:         \n"
+      "vzeroupper  \n"
+      : "+r"(src_yuy2),                         // %0
+        "+r"(dst_uv),                           // %1
+        "+r"(width),                            // %2
+        [temp] "=&r"(temp)                      // %[temp]
+      : [stride] "r"((ptrdiff_t)(stride_yuy2))  // %[stride]
+      : "memory", "cc", "xmm0", "xmm1", "k1");
+}
+#endif  // HAS_YUY2TONVUVROW_AVX512BW
+
+#ifdef HAS_YUY2TOUVROW_AVX512BW
+LIBYUV_TARGET_AVX512BW
+void YUY2ToUVRow_AVX512BW(const uint8_t* src_yuy2,
+                          int stride_yuy2,
+                          uint8_t* dst_u,
+                          uint8_t* dst_v,
+                          int width) {
+  uintptr_t temp;
+  asm volatile(
+      "sub         %1,%2                         \n"
+      "sub         $0x20,%3                      \n"
+      "jl          2f                            \n"
+
+      LABELALIGN
+      "1:          \n"
+      "vmovdqu8    (%0),%%zmm0                   \n"
+      "vpavgb      0x00(%0,%[stride],1),%%zmm0,%%zmm0 \n"
+      "lea         0x40(%0),%0                   \n"
+      "vpsrld      $0x8,%%zmm0,%%zmm1            \n"
+      "vpsrld      $0x18,%%zmm0,%%zmm0           \n"
+      "vpmovdb     %%zmm1,(%1)                   \n"
+      "vpmovdb     %%zmm0,0x00(%1,%2,1)          \n"
       "lea         0x10(%1),%1                   \n"
-      "psrlw       $0x8,%%xmm1                   \n"
-      "por         %%xmm4,%%xmm0                 \n"
-      "pmullw      %%xmm3,%%xmm1                 \n"
-      "psrlw       $0x8,%%xmm2                   \n"
-      "paddusb     %%xmm2,%%xmm0                 \n"
-      "pand        %%xmm5,%%xmm1                 \n"
-      "paddusb     %%xmm1,%%xmm0                 \n"
-      "movdqu      %%xmm0,(%2)                   \n"
+      "sub         $0x20,%3                      \n"
+      "jge         1b                            \n"
+
+      "2:          \n"
+      "add         $0x20,%3                      \n"
+      "jle         99f                           \n"
+      "add         $0x1,%k3                      \n"
+      "shr         $0x1,%k3                      \n"
+      "mov         $-1,%k[temp]                  \n"
+      "bzhi        %k3,%k[temp],%k[temp]         \n"
+      "kmovw       %k[temp],%%k1                 \n"
+      "vmovdqu32   (%0),%%zmm0%{%%k1%}%{z%}      \n"
+      "vmovdqu32   0x00(%0,%[stride],1),%%zmm1%{%%k1%}%{z%} \n"
+      "vpavgb      %%zmm1,%%zmm0,%%zmm0          \n"
+      "vpsrld      $0x8,%%zmm0,%%zmm1            \n"
+      "vpsrld      $0x18,%%zmm0,%%zmm0           \n"
+      "vpmovdb     %%zmm1,(%1)%{%%k1%}           \n"
+      "vpmovdb     %%zmm0,0x00(%1,%2,1)%{%%k1%}  \n"
+
+      "99:         \n"
+      "vzeroupper  \n"
+      : "+r"(src_yuy2),                         // %0
+        "+r"(dst_u),                            // %1
+        "+r"(dst_v),                            // %2
+        "+r"(width),                            // %3
+        [temp] "=&r"(temp)                      // %[temp]
+      : [stride] "r"((ptrdiff_t)(stride_yuy2))  // %[stride]
+      : "memory", "cc", "xmm0", "xmm1", "k1");
+}
+#endif  // HAS_YUY2TOUVROW_AVX512BW
+
+#ifdef HAS_YUY2TOUV422ROW_AVX512BW
+LIBYUV_TARGET_AVX512BW
+void YUY2ToUV422Row_AVX512BW(const uint8_t* src_yuy2,
+                             uint8_t* dst_u,
+                             uint8_t* dst_v,
+                             int width) {
+  uintptr_t temp;
+  asm volatile(
+      "sub         %1,%2                         \n"
+      "sub         $0x20,%3                      \n"
+      "jl          2f                            \n"
+
+      LABELALIGN
+      "1:          \n"
+      "vmovdqu8    (%0),%%zmm0                   \n"
+      "lea         0x40(%0),%0                   \n"
+      "vpsrld      $0x8,%%zmm0,%%zmm1            \n"
+      "vpsrld      $0x18,%%zmm0,%%zmm0           \n"
+      "vpmovdb     %%zmm1,(%1)                   \n"
+      "vpmovdb     %%zmm0,0x00(%1,%2,1)          \n"
+      "lea         0x10(%1),%1                   \n"
+      "sub         $0x20,%3                      \n"
+      "jge         1b                            \n"
+
+      "2:          \n"
+      "add         $0x20,%3                      \n"
+      "jle         99f                           \n"
+      "add         $0x1,%k3                      \n"
+      "shr         $0x1,%k3                      \n"
+      "mov         $-1,%k[temp]                  \n"
+      "bzhi        %k3,%k[temp],%k[temp]         \n"
+      "kmovw       %k[temp],%%k1                 \n"
+      "vmovdqu32   (%0),%%zmm0%{%%k1%}%{z%}      \n"
+      "vpsrld      $0x8,%%zmm0,%%zmm1            \n"
+      "vpsrld      $0x18,%%zmm0,%%zmm0           \n"
+      "vpmovdb     %%zmm1,(%1)%{%%k1%}           \n"
+      "vpmovdb     %%zmm0,0x00(%1,%2,1)%{%%k1%}  \n"
+
+      "99:         \n"
+      "vzeroupper  \n"
+      : "+r"(src_yuy2),     // %0
+        "+r"(dst_u),        // %1
+        "+r"(dst_v),        // %2
+        "+r"(width),        // %3
+        [temp] "=&r"(temp)  // %[temp]
+      :
+      : "memory", "cc", "xmm0", "xmm1", "k1");
+}
+#endif  // HAS_YUY2TOUV422ROW_AVX512BW
+
+#ifdef HAS_UYVYTOYROW_AVX512BW
+LIBYUV_TARGET_AVX512BW
+void UYVYToYRow_AVX512BW(const uint8_t* src_uyvy, uint8_t* dst_y, int width) {
+  uintptr_t temp;
+  asm volatile(
+      "sub         $0x40,%2                      \n"
+      "jl          2f                            \n"
+
+      LABELALIGN
+      "1:          \n"
+      "vmovdqu16   (%0),%%zmm0                   \n"
+      "vmovdqu16   0x40(%0),%%zmm1               \n"
+      "lea         0x80(%0),%0                   \n"
+      "vpsrlw      $0x8,%%zmm0,%%zmm0            \n"
+      "vpsrlw      $0x8,%%zmm1,%%zmm1            \n"
+      "vpmovwb     %%zmm0,(%1)                   \n"
+      "vpmovwb     %%zmm1,0x20(%1)               \n"
+      "lea         0x40(%1),%1                   \n"
+      "sub         $0x40,%2                      \n"
+      "jge         1b                            \n"
+
+      "2:          \n"
+      "add         $0x40,%2                      \n"
+      "jle         99f                           \n"
+      "cmp         $0x20,%2                      \n"
+      "jl          3f                            \n"
+      "vmovdqu16   (%0),%%zmm0                   \n"
+      "lea         0x40(%0),%0                   \n"
+      "vpsrlw      $0x8,%%zmm0,%%zmm0            \n"
+      "vpmovwb     %%zmm0,(%1)                   \n"
+      "lea         0x20(%1),%1                   \n"
+      "sub         $0x20,%2                      \n"
+      "jle         99f                           \n"
+
+      "3:          \n"
+      "mov         $-1,%k[temp]                  \n"
+      "bzhi        %k2,%k[temp],%k[temp]         \n"
+      "kmovd       %k[temp],%%k1                 \n"
+      "vmovdqu16   (%0),%%zmm0%{%%k1%}%{z%}      \n"
+      "vpsrlw      $0x8,%%zmm0,%%zmm0            \n"
+      "vpmovwb     %%zmm0,(%1)%{%%k1%}           \n"
+
+      "99:         \n"
+      "vzeroupper  \n"
+      : "+r"(src_uyvy),     // %0
+        "+r"(dst_y),        // %1
+        "+r"(width),        // %2
+        [temp] "=&r"(temp)  // %[temp]
+      :
+      : "memory", "cc", "xmm0", "xmm1", "k1");
+}
+#endif  // HAS_UYVYTOYROW_AVX512BW
+
+#ifdef HAS_UYVYTOUVROW_AVX512BW
+LIBYUV_TARGET_AVX512BW
+void UYVYToUVRow_AVX512BW(const uint8_t* src_uyvy,
+                          int stride_uyvy,
+                          uint8_t* dst_u,
+                          uint8_t* dst_v,
+                          int width) {
+  uintptr_t temp;
+  asm volatile(
+      "sub         %1,%2                         \n"
+      "sub         $0x20,%3                      \n"
+      "jl          2f                            \n"
+
+      LABELALIGN
+      "1:          \n"
+      "vmovdqu8    (%0),%%zmm0                   \n"
+      "vpavgb      0x00(%0,%[stride],1),%%zmm0,%%zmm0 \n"
+      "lea         0x40(%0),%0                   \n"
+      "vpmovdb     %%zmm0,(%1)                   \n"
+      "vpsrld      $0x10,%%zmm0,%%zmm0           \n"
+      "vpmovdb     %%zmm0,0x00(%1,%2,1)          \n"
+      "lea         0x10(%1),%1                   \n"
+      "sub         $0x20,%3                      \n"
+      "jge         1b                            \n"
+
+      "2:          \n"
+      "add         $0x20,%3                      \n"
+      "jle         99f                           \n"
+      "add         $0x1,%k3                      \n"
+      "shr         $0x1,%k3                      \n"
+      "mov         $-1,%k[temp]                  \n"
+      "bzhi        %k3,%k[temp],%k[temp]         \n"
+      "kmovw       %k[temp],%%k1                 \n"
+      "vmovdqu32   (%0),%%zmm0%{%%k1%}%{z%}      \n"
+      "vmovdqu32   0x00(%0,%[stride],1),%%zmm1%{%%k1%}%{z%} \n"
+      "vpavgb      %%zmm1,%%zmm0,%%zmm0          \n"
+      "vpmovdb     %%zmm0,(%1)%{%%k1%}           \n"
+      "vpsrld      $0x10,%%zmm0,%%zmm0           \n"
+      "vpmovdb     %%zmm0,0x00(%1,%2,1)%{%%k1%}  \n"
+
+      "99:         \n"
+      "vzeroupper  \n"
+      : "+r"(src_uyvy),                         // %0
+        "+r"(dst_u),                            // %1
+        "+r"(dst_v),                            // %2
+        "+r"(width),                            // %3
+        [temp] "=&r"(temp)                      // %[temp]
+      : [stride] "r"((ptrdiff_t)(stride_uyvy))  // %[stride]
+      : "memory", "cc", "xmm0", "xmm1", "k1");
+}
+#endif  // HAS_UYVYTOUVROW_AVX512BW
+
+#ifdef HAS_UYVYTOUV422ROW_AVX512BW
+LIBYUV_TARGET_AVX512BW
+void UYVYToUV422Row_AVX512BW(const uint8_t* src_uyvy,
+                             uint8_t* dst_u,
+                             uint8_t* dst_v,
+                             int width) {
+  uintptr_t temp;
+  asm volatile(
+      "sub         %1,%2                         \n"
+      "sub         $0x20,%3                      \n"
+      "jl          2f                            \n"
+
+      LABELALIGN
+      "1:          \n"
+      "vmovdqu8    (%0),%%zmm0                   \n"
+      "lea         0x40(%0),%0                   \n"
+      "vpmovdb     %%zmm0,(%1)                   \n"
+      "vpsrld      $0x10,%%zmm0,%%zmm0           \n"
+      "vpmovdb     %%zmm0,0x00(%1,%2,1)          \n"
+      "lea         0x10(%1),%1                   \n"
+      "sub         $0x20,%3                      \n"
+      "jge         1b                            \n"
+
+      "2:          \n"
+      "add         $0x20,%3                      \n"
+      "jle         99f                           \n"
+      "add         $0x1,%k3                      \n"
+      "shr         $0x1,%k3                      \n"
+      "mov         $-1,%k[temp]                  \n"
+      "bzhi        %k3,%k[temp],%k[temp]         \n"
+      "kmovw       %k[temp],%%k1                 \n"
+      "vmovdqu32   (%0),%%zmm0%{%%k1%}%{z%}      \n"
+      "vpmovdb     %%zmm0,(%1)%{%%k1%}           \n"
+      "vpsrld      $0x10,%%zmm0,%%zmm0           \n"
+      "vpmovdb     %%zmm0,0x00(%1,%2,1)%{%%k1%}  \n"
+
+      "99:         \n"
+      "vzeroupper  \n"
+      : "+r"(src_uyvy),     // %0
+        "+r"(dst_u),        // %1
+        "+r"(dst_v),        // %2
+        "+r"(width),        // %3
+        [temp] "=&r"(temp)  // %[temp]
+      :
+      : "memory", "cc", "xmm0", "k1");
+}
+#endif  // HAS_UYVYTOUV422ROW_AVX512BW
+
+#if defined(HAS_ARGBBLENDROW_AVX2) || defined(HAS_ARGBBLENDROW_AVX512BW)
+// Shuffle table for isolating alpha.
+SIMD_ALIGNED(static const uvec8 kShuffleAlpha[2]) = {
+    {3u, 0x80, 3u, 0x80, 7u, 0x80, 7u, 0x80, 11u, 0x80, 11u, 0x80, 15u, 0x80,
+     15u, 0x80},
+    {3u, 0x80, 3u, 0x80, 7u, 0x80, 7u, 0x80, 11u, 0x80, 11u, 0x80, 15u, 0x80,
+     15u, 0x80}};
+#endif  // defined(HAS_ARGBBLENDROW_AVX2) || defined(HAS_ARGBBLENDROW_AVX512BW)
+
+#ifdef HAS_ARGBBLENDROW_AVX2
+// Blend 8 pixels at a time, with 4-pixel and 1-pixel tails.
+void ARGBBlendRow_AVX2(const uint8_t* src_argb,
+                       const uint8_t* src_argb1,
+                       uint8_t* dst_argb,
+                       int width) {
+  asm volatile(
+      "vpcmpeqb    %%ymm7,%%ymm7,%%ymm7          \n"
+      "vpsrlw      $0xf,%%ymm7,%%ymm7            \n"
+      "vpcmpeqb    %%ymm6,%%ymm6,%%ymm6          \n"
+      "vpsrlw      $0x8,%%ymm6,%%ymm6            \n"
+      "vpcmpeqb    %%ymm5,%%ymm5,%%ymm5          \n"
+      "vpsllw      $0x8,%%ymm5,%%ymm5            \n"
+      "vpcmpeqb    %%ymm4,%%ymm4,%%ymm4          \n"
+      "vpslld      $0x18,%%ymm4,%%ymm4           \n"
+#if defined(__x86_64__)
+      "vbroadcasti128 %4,%%ymm8                  \n"
+#endif
+      "sub         $0x8,%3                       \n"
+      "jl          2f                            \n"
+
+      // 8 pixel loop.
+      LABELALIGN
+      "1:          \n"
+      "vmovdqu     (%0),%%ymm3                   \n"
+      "vmovdqu     (%1),%%ymm2                   \n"
+      "lea         0x20(%0),%0                   \n"
+      "lea         0x20(%1),%1                   \n"
+      "vpxor       %%ymm4,%%ymm3,%%ymm0          \n"
+#if defined(__x86_64__)
+      "vpshufb     %%ymm8,%%ymm0,%%ymm0          \n"
+#else
+      "vpshufb     %4,%%ymm0,%%ymm0              \n"
+#endif
+      "vpaddw      %%ymm7,%%ymm0,%%ymm0          \n"
+      "vpsrlw      $0x8,%%ymm2,%%ymm1            \n"
+      "vpand       %%ymm6,%%ymm2,%%ymm2          \n"
+      "vpmullw     %%ymm0,%%ymm2,%%ymm2          \n"
+      "vpmullw     %%ymm0,%%ymm1,%%ymm1          \n"
+      "vpor        %%ymm4,%%ymm3,%%ymm3          \n"
+      "vpsrlw      $0x8,%%ymm2,%%ymm2            \n"
+      "vpand       %%ymm5,%%ymm1,%%ymm1          \n"
+      "vpaddusb    %%ymm2,%%ymm3,%%ymm3          \n"
+      "vpaddusb    %%ymm1,%%ymm3,%%ymm3          \n"
+      "vmovdqu     %%ymm3,(%2)                   \n"
+      "lea         0x20(%2),%2                   \n"
+      "sub         $0x8,%3                       \n"
+      "jge         1b                            \n"
+
+      "2:          \n"
+      "add         $0x4,%3                       \n"
+      "jl          3f                            \n"
+      "vmovdqu     (%0),%%xmm3                   \n"
+      "vmovdqu     (%1),%%xmm2                   \n"
+      "lea         0x10(%0),%0                   \n"
+      "lea         0x10(%1),%1                   \n"
+      "vpxor       %%xmm4,%%xmm3,%%xmm0          \n"
+#if defined(__x86_64__)
+      "vpshufb     %%xmm8,%%xmm0,%%xmm0          \n"
+#else
+      "vpshufb     %4,%%xmm0,%%xmm0              \n"
+#endif
+      "vpaddw      %%xmm7,%%xmm0,%%xmm0          \n"
+      "vpsrlw      $0x8,%%xmm2,%%xmm1            \n"
+      "vpand       %%xmm6,%%xmm2,%%xmm2          \n"
+      "vpmullw     %%xmm0,%%xmm2,%%xmm2          \n"
+      "vpmullw     %%xmm0,%%xmm1,%%xmm1          \n"
+      "vpor        %%xmm4,%%xmm3,%%xmm3          \n"
+      "vpsrlw      $0x8,%%xmm2,%%xmm2            \n"
+      "vpand       %%xmm5,%%xmm1,%%xmm1          \n"
+      "vpaddusb    %%xmm2,%%xmm3,%%xmm3          \n"
+      "vpaddusb    %%xmm1,%%xmm3,%%xmm3          \n"
+      "vmovdqu     %%xmm3,(%2)                   \n"
       "lea         0x10(%2),%2                   \n"
       "sub         $0x4,%3                       \n"
-      "jge         40b                           \n"
 
-      "49:         \n"
+      "3:          \n"
       "add         $0x3,%3                       \n"
       "jl          99f                           \n"
 
       // 1 pixel loop.
-      "91:         \n"
-      "movd        (%0),%%xmm3                   \n"
+      LABELALIGN
+      "4:          \n"
+      "vmovd       (%0),%%xmm3                   \n"
+      "vmovd       (%1),%%xmm2                   \n"
       "lea         0x4(%0),%0                    \n"
-      "movdqa      %%xmm3,%%xmm0                 \n"
-      "pxor        %%xmm4,%%xmm3                 \n"
-      "movd        (%1),%%xmm2                   \n"
-      "pshufb      %4,%%xmm3                     \n"
-      "pand        %%xmm6,%%xmm2                 \n"
-      "paddw       %%xmm7,%%xmm3                 \n"
-      "pmullw      %%xmm3,%%xmm2                 \n"
-      "movd        (%1),%%xmm1                   \n"
       "lea         0x4(%1),%1                    \n"
-      "psrlw       $0x8,%%xmm1                   \n"
-      "por         %%xmm4,%%xmm0                 \n"
-      "pmullw      %%xmm3,%%xmm1                 \n"
-      "psrlw       $0x8,%%xmm2                   \n"
-      "paddusb     %%xmm2,%%xmm0                 \n"
-      "pand        %%xmm5,%%xmm1                 \n"
-      "paddusb     %%xmm1,%%xmm0                 \n"
-      "movd        %%xmm0,(%2)                   \n"
+      "vpxor       %%xmm4,%%xmm3,%%xmm0          \n"
+#if defined(__x86_64__)
+      "vpshufb     %%xmm8,%%xmm0,%%xmm0          \n"
+#else
+      "vpshufb     %4,%%xmm0,%%xmm0              \n"
+#endif
+      "vpaddw      %%xmm7,%%xmm0,%%xmm0          \n"
+      "vpsrlw      $0x8,%%xmm2,%%xmm1            \n"
+      "vpand       %%xmm6,%%xmm2,%%xmm2          \n"
+      "vpmullw     %%xmm0,%%xmm2,%%xmm2          \n"
+      "vpmullw     %%xmm0,%%xmm1,%%xmm1          \n"
+      "vpor        %%xmm4,%%xmm3,%%xmm3          \n"
+      "vpsrlw      $0x8,%%xmm2,%%xmm2            \n"
+      "vpand       %%xmm5,%%xmm1,%%xmm1          \n"
+      "vpaddusb    %%xmm2,%%xmm3,%%xmm3          \n"
+      "vpaddusb    %%xmm1,%%xmm3,%%xmm3          \n"
+      "vmovd       %%xmm3,(%2)                   \n"
       "lea         0x4(%2),%2                    \n"
       "sub         $0x1,%3                       \n"
-      "jge         91b                           \n"
+      "jge         4b                            \n"
+
       "99:         \n"
-      : "+r"(src_argb),     // %0
-        "+r"(src_argb1),    // %1
-        "+r"(dst_argb),     // %2
-        "+r"(width)         // %3
-      : "m"(kShuffleAlpha)  // %4
+      "vzeroupper  \n"
+      : "+r"(src_argb),        // %0
+        "+r"(src_argb1),       // %1
+        "+r"(dst_argb),        // %2
+        "+r"(width)            // %3
+      : "m"(kShuffleAlpha[0])  // %4
       : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5", "xmm6",
-        "xmm7");
+        "xmm7"
+#if defined(__x86_64__)
+        ,
+        "xmm8"
+#endif
+  );
 }
-#endif  // HAS_ARGBBLENDROW_SSSE3
+#endif  // HAS_ARGBBLENDROW_AVX2
 
 #ifdef HAS_BLENDPLANEROW_SSSE3
 // Blend 8 pixels at a time.
@@ -9029,6 +13921,7 @@ void BlendPlaneRow_AVX2(const uint8_t* src0,
 // =((A2*C2)+(B2*(255-C2))+255)/256
 // signed version of math
 // =(((A2-128)*C2)+((B2-128)*(255-C2))+32768+127)/256
+LIBYUV_TARGET_AVX512BW
 void BlendPlaneRow_AVX512BW(const uint8_t* src0,
                             const uint8_t* src1,
                             const uint8_t* alpha,
@@ -9077,7 +13970,7 @@ void BlendPlaneRow_AVX512BW(const uint8_t* src0,
 
       "2:          \n"
       "add         $64,%4                        \n"
-      "je          99f                           \n"
+      "jle         99f                           \n"
       "mov         $-1,%[temp]                   \n"
       "bzhi        %q4,%[temp],%[temp]           \n"
       "kmovq       %[temp],%%k1                  \n"
@@ -9227,6 +14120,8 @@ void ARGBUnattenuateRow_SSE2(const uint8_t* src_argb,
                              int width) {
   uintptr_t alpha;
   asm volatile(
+      "pcmpeqw     %%xmm4,%%xmm4                 \n"
+      "psllw       $0x8,%%xmm4                   \n"
       // 4 pixel loop.
       LABELALIGN
       "1:          \n"
@@ -9251,6 +14146,10 @@ void ARGBUnattenuateRow_SSE2(const uint8_t* src_argb,
       "movlhps     %%xmm3,%%xmm2                 \n"
       "pmulhuw     %%xmm2,%%xmm1                 \n"
       "lea         0x10(%0),%0                   \n"
+      "paddusw     %%xmm4,%%xmm0                 \n"
+      "psubw       %%xmm4,%%xmm0                 \n"
+      "paddusw     %%xmm4,%%xmm1                 \n"
+      "psubw       %%xmm4,%%xmm1                 \n"
       "packuswb    %%xmm1,%%xmm0                 \n"
       "movdqu      %%xmm0,(%1)                   \n"
       "lea         0x10(%1),%1                   \n"
@@ -9261,7 +14160,7 @@ void ARGBUnattenuateRow_SSE2(const uint8_t* src_argb,
         "+r"(width),        // %2
         "=&r"(alpha)        // %3
       : "r"(fixed_invtbl8)  // %4
-      : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5");
+      : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4");
 }
 #endif  // HAS_ARGBUNATTENUATEROW_SSE2
 
@@ -9277,6 +14176,8 @@ void ARGBUnattenuateRow_AVX2(const uint8_t* src_argb,
   asm volatile(
       "sub         %0,%1                         \n"
       "vbroadcasti128 %5,%%ymm5                  \n"
+      "vpcmpeqw    %%ymm4,%%ymm4,%%ymm4          \n"
+      "vpsrlw      $0x8,%%ymm4,%%ymm4            \n"
 
       // 8 pixel loop.
       LABELALIGN
@@ -9316,6 +14217,8 @@ void ARGBUnattenuateRow_AVX2(const uint8_t* src_argb,
       "vpshufb     %%ymm5,%%ymm3,%%ymm3          \n"
       "vpmulhuw    %%ymm2,%%ymm0,%%ymm0          \n"
       "vpmulhuw    %%ymm3,%%ymm1,%%ymm1          \n"
+      "vpminuw     %%ymm4,%%ymm0,%%ymm0          \n"
+      "vpminuw     %%ymm4,%%ymm1,%%ymm1          \n"
       "vpackuswb   %%ymm1,%%ymm0,%%ymm0          \n"
       "vmovdqu     %%ymm0,0x00(%0,%1,1)          \n"
       "lea         0x20(%0),%0                   \n"
@@ -9333,56 +14236,79 @@ void ARGBUnattenuateRow_AVX2(const uint8_t* src_argb,
 }
 #endif  // HAS_ARGBUNATTENUATEROW_AVX2
 
-#ifdef HAS_ARGBGRAYROW_SSSE3
-// Convert 8 ARGB pixels (64 bytes) to 8 Gray ARGB pixels
-void ARGBGrayRow_SSSE3(const uint8_t* src_argb, uint8_t* dst_argb, int width) {
+#if defined(HAS_ARGBGRAYROW_AVX2) || defined(HAS_ARGBGRAYROW_AVX512BW) || \
+    defined(HAS_ARGBGRAYROW_AVX512VNNI)
+static const uint8_t kShufGrayDword[16] = {0, 0, 0, 0x80, 4,  4,  4,  0x80,
+                                           8, 8, 8, 0x80, 12, 12, 12, 0x80};
+#endif  // defined(HAS_ARGBGRAYROW_AVX2) || defined(HAS_ARGBGRAYROW_AVX512BW) ||
+        // defined(HAS_ARGBGRAYROW_AVX512VNNI)
+
+#ifdef HAS_ARGBGRAYROW_AVX2
+void ARGBGrayRow_AVX2(const uint8_t* src_argb, uint8_t* dst_argb, int width) {
+  static const uint32_t kCoeff = 0x004d961du;  // {29, 150, 77, 0}
+  static const uint32_t kOne16 = 0x00010001u;
+  static const uint32_t kBias = 32896u;
   asm volatile(
-      "movdqa      %3,%%xmm4                     \n"
-      "movdqa      %4,%%xmm5                     \n"
+      "vpbroadcastd %[coeff],%%ymm2              \n"
+      "vpcmpeqb    %%ymm7,%%ymm7,%%ymm7          \n"
+      "vpsllw      $7,%%ymm7,%%ymm3              \n"
+      "vpbroadcastb %%xmm3,%%ymm3                \n"  // 0x80808080
+      "vpslld      $24,%%ymm7,%%ymm7             \n"  // 0xff000000
+      "vpbroadcastd %[one16],%%ymm4              \n"
+      "vpbroadcastd %[bias],%%ymm5               \n"
+      "vbroadcasti128 %[shuf],%%ymm6             \n"
+      "sub         $0x8,%[width]                 \n"
+      "jl          2f                            \n"
 
-      // 8 pixel loop.
       LABELALIGN
-      "1:          \n"
-      "movdqu      (%0),%%xmm0                   \n"
-      "movdqu      0x10(%0),%%xmm1               \n"
-      "psubb       %%xmm5,%%xmm0                 \n"
-      "psubb       %%xmm5,%%xmm1                 \n"
-      "movdqu      %%xmm4,%%xmm6                 \n"
-      "pmaddubsw   %%xmm0,%%xmm6                 \n"
-      "movdqu      %%xmm4,%%xmm0                 \n"
-      "pmaddubsw   %%xmm1,%%xmm0                 \n"
-      "phaddw      %%xmm0,%%xmm6                 \n"
-      "paddw       %%xmm5,%%xmm6                 \n"
-      "psrlw       $0x8,%%xmm6                   \n"
-      "packuswb    %%xmm6,%%xmm6                 \n"
-      "movdqu      (%0),%%xmm2                   \n"
-      "movdqu      0x10(%0),%%xmm3               \n"
-      "lea         0x20(%0),%0                   \n"
-      "psrld       $0x18,%%xmm2                  \n"
-      "psrld       $0x18,%%xmm3                  \n"
-      "packuswb    %%xmm3,%%xmm2                 \n"
-      "packuswb    %%xmm2,%%xmm2                 \n"
-      "movdqa      %%xmm6,%%xmm3                 \n"
-      "punpcklbw   %%xmm6,%%xmm6                 \n"
-      "punpcklbw   %%xmm2,%%xmm3                 \n"
-      "movdqa      %%xmm6,%%xmm1                 \n"
-      "punpcklwd   %%xmm3,%%xmm6                 \n"
-      "punpckhwd   %%xmm3,%%xmm1                 \n"
-      "movdqu      %%xmm6,(%1)                   \n"
-      "movdqu      %%xmm1,0x10(%1)               \n"
-      "lea         0x20(%1),%1                   \n"
-      "sub         $0x8,%2                       \n"
-      "jg          1b                            \n"
-      : "+r"(src_argb),  // %0
-        "+r"(dst_argb),  // %1
-        "+r"(width)      // %2
-      : "m"(kARGBToYJ),  // %3
-        "m"(kSub128)     // %4
-      : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5", "xmm6");
-}
-#endif  // HAS_ARGBGRAYROW_SSSE3
+      "1:                                        \n"
+      "vmovdqu     (%[src]),%%ymm0               \n"
+      "lea         0x20(%[src]),%[src]           \n"
+      "vpxor       %%ymm3,%%ymm0,%%ymm1          \n"
+      "vpmaddubsw  %%ymm1,%%ymm2,%%ymm1          \n"
+      "vpmaddwd    %%ymm4,%%ymm1,%%ymm1          \n"
+      "vpaddd      %%ymm5,%%ymm1,%%ymm1          \n"
+      "vpsrld      $8,%%ymm1,%%ymm1              \n"
+      "vpshufb     %%ymm6,%%ymm1,%%ymm1          \n"
+      "vpand       %%ymm7,%%ymm0,%%ymm0          \n"
+      "vpor        %%ymm1,%%ymm0,%%ymm0          \n"
+      "vmovdqu     %%ymm0,(%[dst])               \n"
+      "lea         0x20(%[dst]),%[dst]           \n"
+      "sub         $0x8,%[width]                 \n"
+      "jge         1b                            \n"
 
-#ifdef HAS_ARGBSEPIAROW_SSSE3
+      "2:                                        \n"
+      "add         $0x8,%[width]                 \n"
+      "jle         99f                           \n"
+
+      LABELALIGN
+      "3:                                        \n"
+      "vmovd       (%[src]),%%xmm0               \n"
+      "lea         0x4(%[src]),%[src]            \n"
+      "vpxor       %%xmm3,%%xmm0,%%xmm1          \n"
+      "vpmaddubsw  %%xmm1,%%xmm2,%%xmm1          \n"
+      "vpmaddwd    %%xmm4,%%xmm1,%%xmm1          \n"
+      "vpaddd      %%xmm5,%%xmm1,%%xmm1          \n"
+      "vpsrld      $8,%%xmm1,%%xmm1              \n"
+      "vpshufb     %%xmm6,%%xmm1,%%xmm1          \n"
+      "vpand       %%xmm7,%%xmm0,%%xmm0          \n"
+      "vpor        %%xmm1,%%xmm0,%%xmm0          \n"
+      "vmovd       %%xmm0,(%[dst])               \n"
+      "lea         0x4(%[dst]),%[dst]            \n"
+      "sub         $0x1,%[width]                 \n"
+      "jg          3b                            \n"
+
+      "99:                                       \n"
+      "vzeroupper                                \n"
+      : [src] "+r"(src_argb), [dst] "+r"(dst_argb), [width] "+r"(width)
+      : [coeff] "m"(kCoeff), [one16] "m"(kOne16), [bias] "m"(kBias),
+        [shuf] "m"(kShufGrayDword)
+      : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5", "xmm6",
+        "xmm7");
+}
+#endif  // HAS_ARGBGRAYROW_AVX2
+
+#if defined(HAS_ARGBSEPIAROW_AVX2) || defined(HAS_ARGBSEPIAROW_AVX512VNNI)
 //    b = (r * 35 + g * 68 + b * 17) >> 7
 //    g = (r * 45 + g * 88 + b * 22) >> 7
 //    r = (r * 50 + g * 98 + b * 24) >> 7
@@ -9395,215 +14321,496 @@ static const vec8 kARGBToSepiaG = {22, 88, 45, 0, 22, 88, 45, 0,
 
 static const vec8 kARGBToSepiaR = {24, 98, 50, 0, 24, 98, 50, 0,
                                    24, 98, 50, 0, 24, 98, 50, 0};
+#endif
 
-// Convert 8 ARGB pixels (32 bytes) to 8 Sepia ARGB pixels.
-void ARGBSepiaRow_SSSE3(uint8_t* dst_argb, int width) {
+#ifdef HAS_ARGBSEPIAROW_AVX2
+// Convert ARGB pixels to Sepia ARGB pixels.
+void ARGBSepiaRow_AVX2(uint8_t* dst_argb, int width) {
   asm volatile(
-      "movdqa      %2,%%xmm2                     \n"
-      "movdqa      %3,%%xmm3                     \n"
-      "movdqa      %4,%%xmm4                     \n"
+      "vbroadcasti128 %2,%%ymm2                  \n"
+      "vbroadcasti128 %3,%%ymm3                  \n"
+      "vbroadcasti128 %4,%%ymm4                  \n"
+      "sub         $0x8,%1                       \n"
+      "jl          2f                            \n"
 
       // 8 pixel loop.
       LABELALIGN
-      "1:          \n"
-      "movdqu      (%0),%%xmm0                   \n"
-      "movdqu      0x10(%0),%%xmm6               \n"
-      "pmaddubsw   %%xmm2,%%xmm0                 \n"
-      "pmaddubsw   %%xmm2,%%xmm6                 \n"
-      "phaddw      %%xmm6,%%xmm0                 \n"
-      "psrlw       $0x7,%%xmm0                   \n"
-      "packuswb    %%xmm0,%%xmm0                 \n"
-      "movdqu      (%0),%%xmm5                   \n"
-      "movdqu      0x10(%0),%%xmm1               \n"
-      "pmaddubsw   %%xmm3,%%xmm5                 \n"
-      "pmaddubsw   %%xmm3,%%xmm1                 \n"
-      "phaddw      %%xmm1,%%xmm5                 \n"
-      "psrlw       $0x7,%%xmm5                   \n"
-      "packuswb    %%xmm5,%%xmm5                 \n"
-      "punpcklbw   %%xmm5,%%xmm0                 \n"
-      "movdqu      (%0),%%xmm5                   \n"
-      "movdqu      0x10(%0),%%xmm1               \n"
-      "pmaddubsw   %%xmm4,%%xmm5                 \n"
-      "pmaddubsw   %%xmm4,%%xmm1                 \n"
-      "phaddw      %%xmm1,%%xmm5                 \n"
-      "psrlw       $0x7,%%xmm5                   \n"
-      "packuswb    %%xmm5,%%xmm5                 \n"
-      "movdqu      (%0),%%xmm6                   \n"
-      "movdqu      0x10(%0),%%xmm1               \n"
-      "psrld       $0x18,%%xmm6                  \n"
-      "psrld       $0x18,%%xmm1                  \n"
-      "packuswb    %%xmm1,%%xmm6                 \n"
-      "packuswb    %%xmm6,%%xmm6                 \n"
-      "punpcklbw   %%xmm6,%%xmm5                 \n"
-      "movdqa      %%xmm0,%%xmm1                 \n"
-      "punpcklwd   %%xmm5,%%xmm0                 \n"
-      "punpckhwd   %%xmm5,%%xmm1                 \n"
-      "movdqu      %%xmm0,(%0)                   \n"
-      "movdqu      %%xmm1,0x10(%0)               \n"
+      "1:                                        \n"
+      "vmovdqu     (%0),%%ymm0                   \n"
+      "vpmaddubsw  %%ymm2,%%ymm0,%%ymm1          \n"
+      "vpmaddubsw  %%ymm3,%%ymm0,%%ymm5          \n"
+      "vpmaddubsw  %%ymm4,%%ymm0,%%ymm6          \n"
+      "vphaddw     %%ymm5,%%ymm1,%%ymm1          \n"
+      "vphaddw     %%ymm6,%%ymm6,%%ymm6          \n"
+      "vpsrlw      $0x7,%%ymm1,%%ymm1            \n"
+      "vpsrlw      $0x7,%%ymm6,%%ymm6            \n"
+      "vpackuswb   %%ymm1,%%ymm1,%%ymm1          \n"
+      "vpackuswb   %%ymm6,%%ymm6,%%ymm6          \n"
+      "vpshufd     $0x01,%%ymm1,%%ymm5           \n"
+      "vpunpcklbw  %%ymm5,%%ymm1,%%ymm1          \n"
+      "vpsrld      $0x18,%%ymm0,%%ymm0           \n"
+      "vpackuswb   %%ymm0,%%ymm0,%%ymm0          \n"
+      "vpackuswb   %%ymm0,%%ymm0,%%ymm0          \n"
+      "vpunpcklbw  %%ymm0,%%ymm6,%%ymm6          \n"
+      "vpunpcklwd  %%ymm6,%%ymm1,%%ymm0          \n"
+      "vmovdqu     %%ymm0,(%0)                   \n"
       "lea         0x20(%0),%0                   \n"
       "sub         $0x8,%1                       \n"
-      "jg          1b                            \n"
+      "jge         1b                            \n"
+
+      "2:                                        \n"
+      "add         $0x8,%1                       \n"
+      "jle         99f                           \n"
+
+      // 1 pixel remainder loop.
+      LABELALIGN
+      "3:                                        \n"
+      "vmovd       (%0),%%xmm0                   \n"
+      "vpmaddubsw  %%xmm2,%%xmm0,%%xmm1          \n"
+      "vpmaddubsw  %%xmm3,%%xmm0,%%xmm5          \n"
+      "vpmaddubsw  %%xmm4,%%xmm0,%%xmm6          \n"
+      "vphaddw     %%xmm5,%%xmm1,%%xmm1          \n"
+      "vphaddw     %%xmm6,%%xmm6,%%xmm6          \n"
+      "vpsrlw      $0x7,%%xmm1,%%xmm1            \n"
+      "vpsrlw      $0x7,%%xmm6,%%xmm6            \n"
+      "vpackuswb   %%xmm1,%%xmm1,%%xmm1          \n"
+      "vpackuswb   %%xmm6,%%xmm6,%%xmm6          \n"
+      "vpshufd     $0x01,%%xmm1,%%xmm5           \n"
+      "vpunpcklbw  %%xmm5,%%xmm1,%%xmm1          \n"
+      "vpsrld      $0x18,%%xmm0,%%xmm0           \n"
+      "vpackuswb   %%xmm0,%%xmm0,%%xmm0          \n"
+      "vpackuswb   %%xmm0,%%xmm0,%%xmm0          \n"
+      "vpunpcklbw  %%xmm0,%%xmm6,%%xmm6          \n"
+      "vpunpcklwd  %%xmm6,%%xmm1,%%xmm0          \n"
+      "vmovd       %%xmm0,(%0)                   \n"
+      "lea         0x04(%0),%0                   \n"
+      "sub         $0x1,%1                       \n"
+      "jg          3b                            \n"
+
+      "99:                                       \n"
+      "vzeroupper                                \n"
       : "+r"(dst_argb),      // %0
         "+r"(width)          // %1
       : "m"(kARGBToSepiaB),  // %2
         "m"(kARGBToSepiaG),  // %3
         "m"(kARGBToSepiaR)   // %4
-      : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5", "xmm6");
+      : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5",
+        "xmm6");
 }
-#endif  // HAS_ARGBSEPIAROW_SSSE3
+#endif  // HAS_ARGBSEPIAROW_AVX2
 
-#ifdef HAS_ARGBCOLORMATRIXROW_SSSE3
-// Tranform 8 ARGB pixels (32 bytes) with color matrix.
-// Same as Sepia except matrix is provided.
-void ARGBColorMatrixRow_SSSE3(const uint8_t* src_argb,
-                              uint8_t* dst_argb,
-                              const int8_t* matrix_argb,
-                              int width) {
+#ifdef HAS_ARGBSEPIAROW_AVX512VNNI
+LIBYUV_TARGET_AVX512VNNI
+void ARGBSepiaRow_AVX512VNNI(uint8_t* dst_argb, int width) {
+  uintptr_t temp;
   asm volatile(
-      "movdqu      (%3),%%xmm5                   \n"
-      "pshufd      $0x00,%%xmm5,%%xmm2           \n"
-      "pshufd      $0x55,%%xmm5,%%xmm3           \n"
-      "pshufd      $0xaa,%%xmm5,%%xmm4           \n"
-      "pshufd      $0xff,%%xmm5,%%xmm5           \n"
+      "vpbroadcastd %[kSepiaB],%%zmm2            \n"
+      "vpbroadcastd %[kSepiaG],%%zmm3            \n"
+      "vpbroadcastd %[kSepiaR],%%zmm4            \n"
+      "vpternlogd  $0xff,%%zmm5,%%zmm5,%%zmm5    \n"
+      "vpsrld      $24,%%zmm5,%%zmm6             \n"  // 0x000000ff
+      "vpslld      $24,%%zmm5,%%zmm5             \n"  // 0xff000000
+      "sub         $0x20,%[width]                \n"
+      "jl          2f                            \n"
+
+      LABELALIGN
+      "1:                                        \n"
+      "vmovdqu32   (%[dst]),%%zmm0               \n"
+      "vmovdqu32   0x40(%[dst]),%%zmm9           \n"
+      "vpxord      %%zmm1,%%zmm1,%%zmm1          \n"
+      "vpxord      %%zmm7,%%zmm7,%%zmm7          \n"
+      "vpxord      %%zmm8,%%zmm8,%%zmm8          \n"
+      "vpxord      %%zmm10,%%zmm10,%%zmm10       \n"
+      "vpxord      %%zmm11,%%zmm11,%%zmm11       \n"
+      "vpxord      %%zmm12,%%zmm12,%%zmm12       \n"
+      "vpdpbusd    %%zmm2,%%zmm0,%%zmm1          \n"
+      "vpdpbusd    %%zmm3,%%zmm0,%%zmm7          \n"
+      "vpdpbusd    %%zmm4,%%zmm0,%%zmm8          \n"
+      "vpdpbusd    %%zmm2,%%zmm9,%%zmm10         \n"
+      "vpdpbusd    %%zmm3,%%zmm9,%%zmm11         \n"
+      "vpdpbusd    %%zmm4,%%zmm9,%%zmm12         \n"
+      "vpsrld      $7,%%zmm1,%%zmm1              \n"
+      "vpsrld      $7,%%zmm7,%%zmm7              \n"
+      "vpsrld      $7,%%zmm8,%%zmm8              \n"
+      "vpsrld      $7,%%zmm10,%%zmm10            \n"
+      "vpsrld      $7,%%zmm11,%%zmm11            \n"
+      "vpsrld      $7,%%zmm12,%%zmm12            \n"
+      "vpminud     %%zmm6,%%zmm7,%%zmm7          \n"
+      "vpminud     %%zmm6,%%zmm8,%%zmm8          \n"
+      "vpminud     %%zmm6,%%zmm11,%%zmm11        \n"
+      "vpminud     %%zmm6,%%zmm12,%%zmm12        \n"
+      "vpslld      $8,%%zmm7,%%zmm7              \n"
+      "vpslld      $16,%%zmm8,%%zmm8             \n"
+      "vpslld      $8,%%zmm11,%%zmm11            \n"
+      "vpslld      $16,%%zmm12,%%zmm12           \n"
+      "vpternlogd  $0xfe,%%zmm8,%%zmm7,%%zmm1    \n"
+      "vpternlogd  $0xfe,%%zmm12,%%zmm11,%%zmm10 \n"
+      "vpternlogd  $0xf8,%%zmm5,%%zmm0,%%zmm1    \n"
+      "vpternlogd  $0xf8,%%zmm5,%%zmm9,%%zmm10   \n"
+      "vmovdqu32   %%zmm1,(%[dst])               \n"
+      "vmovdqu32   %%zmm10,0x40(%[dst])          \n"
+      "lea         0x80(%[dst]),%[dst]           \n"
+      "sub         $0x20,%[width]                \n"
+      "jge         1b                            \n"
+
+      "2:                                        \n"
+      "add         $0x20,%[width]                \n"
+      "jle         99f                           \n"
+      "cmp         $0x10,%[width]                \n"
+      "jl          3f                            \n"
+      "vmovdqu32   (%[dst]),%%zmm0               \n"
+      "vpxord      %%zmm1,%%zmm1,%%zmm1          \n"
+      "vpxord      %%zmm7,%%zmm7,%%zmm7          \n"
+      "vpxord      %%zmm8,%%zmm8,%%zmm8          \n"
+      "vpdpbusd    %%zmm2,%%zmm0,%%zmm1          \n"
+      "vpdpbusd    %%zmm3,%%zmm0,%%zmm7          \n"
+      "vpdpbusd    %%zmm4,%%zmm0,%%zmm8          \n"
+      "vpsrld      $7,%%zmm1,%%zmm1              \n"
+      "vpsrld      $7,%%zmm7,%%zmm7              \n"
+      "vpsrld      $7,%%zmm8,%%zmm8              \n"
+      "vpminud     %%zmm6,%%zmm7,%%zmm7          \n"
+      "vpminud     %%zmm6,%%zmm8,%%zmm8          \n"
+      "vpslld      $8,%%zmm7,%%zmm7              \n"
+      "vpslld      $16,%%zmm8,%%zmm8             \n"
+      "vpternlogd  $0xfe,%%zmm8,%%zmm7,%%zmm1    \n"
+      "vpternlogd  $0xf8,%%zmm5,%%zmm0,%%zmm1    \n"
+      "vmovdqu32   %%zmm1,(%[dst])               \n"
+      "lea         0x40(%[dst]),%[dst]           \n"
+      "sub         $0x10,%[width]                \n"
+      "jle         99f                           \n"
+
+      "3:                                        \n"
+      "mov         $-1,%[temp]                   \n"
+      "bzhi        %q[width],%[temp],%[temp]     \n"
+      "kmovw       %k[temp],%%k1                 \n"
+      "vmovdqu32   (%[dst]),%%zmm0%{%%k1%}%{z%}  \n"
+      "vpxord      %%zmm1,%%zmm1,%%zmm1          \n"
+      "vpxord      %%zmm7,%%zmm7,%%zmm7          \n"
+      "vpxord      %%zmm8,%%zmm8,%%zmm8          \n"
+      "vpdpbusd    %%zmm2,%%zmm0,%%zmm1          \n"
+      "vpdpbusd    %%zmm3,%%zmm0,%%zmm7          \n"
+      "vpdpbusd    %%zmm4,%%zmm0,%%zmm8          \n"
+      "vpsrld      $7,%%zmm1,%%zmm1              \n"
+      "vpsrld      $7,%%zmm7,%%zmm7              \n"
+      "vpsrld      $7,%%zmm8,%%zmm8              \n"
+      "vpminud     %%zmm6,%%zmm7,%%zmm7          \n"
+      "vpminud     %%zmm6,%%zmm8,%%zmm8          \n"
+      "vpslld      $8,%%zmm7,%%zmm7              \n"
+      "vpslld      $16,%%zmm8,%%zmm8             \n"
+      "vpternlogd  $0xfe,%%zmm8,%%zmm7,%%zmm1    \n"
+      "vpternlogd  $0xf8,%%zmm5,%%zmm0,%%zmm1    \n"
+      "vmovdqu32   %%zmm1,(%[dst])%{%%k1%}       \n"
+
+      "99:                                       \n"
+      "vzeroupper                                \n"
+      : [dst] "+r"(dst_argb), [width] "+r"(width), [temp] "=&r"(temp)
+      : [kSepiaB] "m"(kARGBToSepiaB), [kSepiaG] "m"(kARGBToSepiaG),
+        [kSepiaR] "m"(kARGBToSepiaR)
+      : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5", "xmm6",
+        "xmm7", "xmm8", "xmm9", "xmm10", "xmm11", "xmm12", "k1");
+}
+#endif  // HAS_ARGBSEPIAROW_AVX512VNNI
+
+#ifdef HAS_ARGBCOLORMATRIXROW_AVX2
+static const vec8 kShufTranspose4x4 = {0, 4, 8,  12, 1, 5, 9,  13,
+                                       2, 6, 10, 14, 3, 7, 11, 15};
+// Transform ARGB pixels with color matrix.
+void ARGBColorMatrixRow_AVX2(const uint8_t* src_argb,
+                             uint8_t* dst_argb,
+                             const int8_t* matrix_argb,
+                             int width) {
+  asm volatile(
+      "vbroadcasti128 (%3),%%ymm5                \n"
+      "vbroadcasti128 %4,%%ymm7                  \n"
+      "vpshufd     $0x00,%%ymm5,%%ymm2           \n"
+      "vpshufd     $0x55,%%ymm5,%%ymm3           \n"
+      "vpshufd     $0xaa,%%ymm5,%%ymm4           \n"
+      "vpshufd     $0xff,%%ymm5,%%ymm5           \n"
+      "sub         $0x8,%2                       \n"
+      "jl          2f                            \n"
 
       // 8 pixel loop.
       LABELALIGN
-      "1:          \n"
-      "movdqu      (%0),%%xmm0                   \n"
-      "movdqu      0x10(%0),%%xmm7               \n"
-      "pmaddubsw   %%xmm2,%%xmm0                 \n"
-      "pmaddubsw   %%xmm2,%%xmm7                 \n"
-      "movdqu      (%0),%%xmm6                   \n"
-      "movdqu      0x10(%0),%%xmm1               \n"
-      "pmaddubsw   %%xmm3,%%xmm6                 \n"
-      "pmaddubsw   %%xmm3,%%xmm1                 \n"
-      "phaddsw     %%xmm7,%%xmm0                 \n"
-      "phaddsw     %%xmm1,%%xmm6                 \n"
-      "psraw       $0x6,%%xmm0                   \n"
-      "psraw       $0x6,%%xmm6                   \n"
-      "packuswb    %%xmm0,%%xmm0                 \n"
-      "packuswb    %%xmm6,%%xmm6                 \n"
-      "punpcklbw   %%xmm6,%%xmm0                 \n"
-      "movdqu      (%0),%%xmm1                   \n"
-      "movdqu      0x10(%0),%%xmm7               \n"
-      "pmaddubsw   %%xmm4,%%xmm1                 \n"
-      "pmaddubsw   %%xmm4,%%xmm7                 \n"
-      "phaddsw     %%xmm7,%%xmm1                 \n"
-      "movdqu      (%0),%%xmm6                   \n"
-      "movdqu      0x10(%0),%%xmm7               \n"
-      "pmaddubsw   %%xmm5,%%xmm6                 \n"
-      "pmaddubsw   %%xmm5,%%xmm7                 \n"
-      "phaddsw     %%xmm7,%%xmm6                 \n"
-      "psraw       $0x6,%%xmm1                   \n"
-      "psraw       $0x6,%%xmm6                   \n"
-      "packuswb    %%xmm1,%%xmm1                 \n"
-      "packuswb    %%xmm6,%%xmm6                 \n"
-      "punpcklbw   %%xmm6,%%xmm1                 \n"
-      "movdqa      %%xmm0,%%xmm6                 \n"
-      "punpcklwd   %%xmm1,%%xmm0                 \n"
-      "punpckhwd   %%xmm1,%%xmm6                 \n"
-      "movdqu      %%xmm0,(%1)                   \n"
-      "movdqu      %%xmm6,0x10(%1)               \n"
+      "1:                                        \n"
+      "vmovdqu     (%0),%%ymm0                   \n"
       "lea         0x20(%0),%0                   \n"
+      "vpmaddubsw  %%ymm2,%%ymm0,%%ymm1          \n"
+      "vpmaddubsw  %%ymm3,%%ymm0,%%ymm6          \n"
+      "vphaddsw    %%ymm6,%%ymm1,%%ymm1          \n"
+      "vpmaddubsw  %%ymm4,%%ymm0,%%ymm6          \n"
+      "vpmaddubsw  %%ymm5,%%ymm0,%%ymm0          \n"
+      "vphaddsw    %%ymm0,%%ymm6,%%ymm6          \n"
+      "vpsraw      $0x6,%%ymm1,%%ymm1            \n"
+      "vpsraw      $0x6,%%ymm6,%%ymm6            \n"
+      "vpackuswb   %%ymm6,%%ymm1,%%ymm1          \n"
+      "vpshufb     %%ymm7,%%ymm1,%%ymm1          \n"
+      "vmovdqu     %%ymm1,(%1)                   \n"
       "lea         0x20(%1),%1                   \n"
       "sub         $0x8,%2                       \n"
-      "jg          1b                            \n"
-      : "+r"(src_argb),   // %0
-        "+r"(dst_argb),   // %1
-        "+r"(width)       // %2
-      : "r"(matrix_argb)  // %3
-      : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5", "xmm6",
-        "xmm7");
-}
-#endif  // HAS_ARGBCOLORMATRIXROW_SSSE3
+      "jge         1b                            \n"
 
-#ifdef HAS_ARGBQUANTIZEROW_SSE2
-// Quantize 4 ARGB pixels (16 bytes).
-void ARGBQuantizeRow_SSE2(uint8_t* dst_argb,
+      "2:                                        \n"
+      "add         $0x8,%2                       \n"
+      "jle         99f                           \n"
+
+      // 1 pixel remainder loop.
+      LABELALIGN
+      "3:                                        \n"
+      "vmovd       (%0),%%xmm0                   \n"
+      "lea         0x04(%0),%0                   \n"
+      "vpmaddubsw  %%xmm2,%%xmm0,%%xmm1          \n"
+      "vpmaddubsw  %%xmm3,%%xmm0,%%xmm6          \n"
+      "vphaddsw    %%xmm6,%%xmm1,%%xmm1          \n"
+      "vpmaddubsw  %%xmm4,%%xmm0,%%xmm6          \n"
+      "vpmaddubsw  %%xmm5,%%xmm0,%%xmm0          \n"
+      "vphaddsw    %%xmm0,%%xmm6,%%xmm6          \n"
+      "vpsraw      $0x6,%%xmm1,%%xmm1            \n"
+      "vpsraw      $0x6,%%xmm6,%%xmm6            \n"
+      "vpackuswb   %%xmm6,%%xmm1,%%xmm1          \n"
+      "vpshufb     %%xmm7,%%xmm1,%%xmm1          \n"
+      "vmovd       %%xmm1,(%1)                   \n"
+      "lea         0x04(%1),%1                   \n"
+      "sub         $0x1,%2                       \n"
+      "jg          3b                            \n"
+
+      "99:                                       \n"
+      "vzeroupper                                \n"
+      : "+r"(src_argb),         // %0
+        "+r"(dst_argb),         // %1
+        "+r"(width)             // %2
+      : "r"(matrix_argb),       // %3
+        "m"(kShufTranspose4x4)  // %4
+      : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5",
+        "xmm6", "xmm7");
+}
+#endif  // HAS_ARGBCOLORMATRIXROW_AVX2
+
+#ifdef HAS_ARGBCOLORMATRIXROW_AVX512VNNI
+LIBYUV_TARGET_AVX512VNNI
+void ARGBColorMatrixRow_AVX512VNNI(const uint8_t* src_argb,
+                                   uint8_t* dst_argb,
+                                   const int8_t* matrix_argb,
+                                   int width) {
+  uintptr_t temp;
+  asm volatile(
+      "vpbroadcastd (%[mat]),%%zmm2              \n"
+      "vpbroadcastd 0x04(%[mat]),%%zmm3          \n"
+      "vpbroadcastd 0x08(%[mat]),%%zmm4          \n"
+      "vpbroadcastd 0x0c(%[mat]),%%zmm5          \n"
+      "vpternlogd  $0xff,%%zmm6,%%zmm6,%%zmm6    \n"
+      "vpsrld      $24,%%zmm6,%%zmm6             \n"  // 255
+      "vpxord      %%zmm9,%%zmm9,%%zmm9          \n"  // 0
+      "sub         $0x10,%[width]                \n"
+      "jl          2f                            \n"
+
+      LABELALIGN
+      "1:                                        \n"
+      "vmovdqu32   (%[src]),%%zmm0               \n"
+      "lea         0x40(%[src]),%[src]           \n"
+      "vpxord      %%zmm1,%%zmm1,%%zmm1          \n"
+      "vpxord      %%zmm7,%%zmm7,%%zmm7          \n"
+      "vpxord      %%zmm8,%%zmm8,%%zmm8          \n"
+      "vpxord      %%zmm10,%%zmm10,%%zmm10       \n"
+      "vpdpbusd    %%zmm2,%%zmm0,%%zmm1          \n"
+      "vpdpbusd    %%zmm3,%%zmm0,%%zmm7          \n"
+      "vpdpbusd    %%zmm4,%%zmm0,%%zmm8          \n"
+      "vpdpbusd    %%zmm5,%%zmm0,%%zmm10         \n"
+      "vpsrad      $6,%%zmm1,%%zmm1              \n"
+      "vpsrad      $6,%%zmm7,%%zmm7              \n"
+      "vpsrad      $6,%%zmm8,%%zmm8              \n"
+      "vpsrad      $6,%%zmm10,%%zmm10            \n"
+      "vpmaxsd     %%zmm9,%%zmm1,%%zmm1          \n"
+      "vpmaxsd     %%zmm9,%%zmm7,%%zmm7          \n"
+      "vpmaxsd     %%zmm9,%%zmm8,%%zmm8          \n"
+      "vpmaxsd     %%zmm9,%%zmm10,%%zmm10        \n"
+      "vpminud     %%zmm6,%%zmm1,%%zmm1          \n"
+      "vpminud     %%zmm6,%%zmm7,%%zmm7          \n"
+      "vpminud     %%zmm6,%%zmm8,%%zmm8          \n"
+      "vpminud     %%zmm6,%%zmm10,%%zmm10        \n"
+      "vpslld      $8,%%zmm7,%%zmm7              \n"
+      "vpslld      $16,%%zmm8,%%zmm8             \n"
+      "vpslld      $24,%%zmm10,%%zmm10           \n"
+      "vpord       %%zmm7,%%zmm1,%%zmm1          \n"
+      "vpord       %%zmm10,%%zmm8,%%zmm8         \n"
+      "vpord       %%zmm8,%%zmm1,%%zmm1          \n"
+      "vmovdqu32   %%zmm1,(%[dst])               \n"
+      "lea         0x40(%[dst]),%[dst]           \n"
+      "sub         $0x10,%[width]                \n"
+      "jge         1b                            \n"
+
+      "2:                                        \n"
+      "add         $0x10,%[width]                \n"
+      "jle         99f                           \n"
+
+      "mov         $-1,%[temp]                   \n"
+      "bzhi        %q[width],%[temp],%[temp]     \n"
+      "kmovw       %k[temp],%%k1                 \n"
+      "vmovdqu32   (%[src]),%%zmm0%{%%k1%}%{z%}  \n"
+      "vpxord      %%zmm1,%%zmm1,%%zmm1          \n"
+      "vpxord      %%zmm7,%%zmm7,%%zmm7          \n"
+      "vpxord      %%zmm8,%%zmm8,%%zmm8          \n"
+      "vpxord      %%zmm10,%%zmm10,%%zmm10       \n"
+      "vpdpbusd    %%zmm2,%%zmm0,%%zmm1          \n"
+      "vpdpbusd    %%zmm3,%%zmm0,%%zmm7          \n"
+      "vpdpbusd    %%zmm4,%%zmm0,%%zmm8          \n"
+      "vpdpbusd    %%zmm5,%%zmm0,%%zmm10         \n"
+      "vpsrad      $6,%%zmm1,%%zmm1              \n"
+      "vpsrad      $6,%%zmm7,%%zmm7              \n"
+      "vpsrad      $6,%%zmm8,%%zmm8              \n"
+      "vpsrad      $6,%%zmm10,%%zmm10            \n"
+      "vpmaxsd     %%zmm9,%%zmm1,%%zmm1          \n"
+      "vpmaxsd     %%zmm9,%%zmm7,%%zmm7          \n"
+      "vpmaxsd     %%zmm9,%%zmm8,%%zmm8          \n"
+      "vpmaxsd     %%zmm9,%%zmm10,%%zmm10        \n"
+      "vpminud     %%zmm6,%%zmm1,%%zmm1          \n"
+      "vpminud     %%zmm6,%%zmm7,%%zmm7          \n"
+      "vpminud     %%zmm6,%%zmm8,%%zmm8          \n"
+      "vpminud     %%zmm6,%%zmm10,%%zmm10        \n"
+      "vpslld      $8,%%zmm7,%%zmm7              \n"
+      "vpslld      $16,%%zmm8,%%zmm8             \n"
+      "vpslld      $24,%%zmm10,%%zmm10           \n"
+      "vpord       %%zmm7,%%zmm1,%%zmm1          \n"
+      "vpord       %%zmm10,%%zmm8,%%zmm8         \n"
+      "vpord       %%zmm8,%%zmm1,%%zmm1          \n"
+      "vmovdqu32   %%zmm1,(%[dst])%{%%k1%}       \n"
+
+      "99:                                       \n"
+      "vzeroupper                                \n"
+      : [src] "+r"(src_argb), [dst] "+r"(dst_argb), [width] "+r"(width),
+        [temp] "=&r"(temp)
+      : [mat] "r"(matrix_argb)
+      : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5", "xmm6",
+        "xmm7", "xmm8", "xmm9", "xmm10", "k1");
+}
+#endif  // HAS_ARGBCOLORMATRIXROW_AVX512VNNI
+
+#ifdef HAS_ARGBQUANTIZEROW_AVX2
+// Quantize ARGB pixels.
+void ARGBQuantizeRow_AVX2(uint8_t* dst_argb,
                           int scale,
                           int interval_size,
                           int interval_offset,
                           int width) {
   asm volatile(
-      "movd        %2,%%xmm2                     \n"
-      "movd        %3,%%xmm3                     \n"
-      "movd        %4,%%xmm4                     \n"
-      "pshuflw     $0x40,%%xmm2,%%xmm2           \n"
-      "pshufd      $0x44,%%xmm2,%%xmm2           \n"
-      "pshuflw     $0x40,%%xmm3,%%xmm3           \n"
-      "pshufd      $0x44,%%xmm3,%%xmm3           \n"
-      "pshuflw     $0x40,%%xmm4,%%xmm4           \n"
-      "pshufd      $0x44,%%xmm4,%%xmm4           \n"
-      "pxor        %%xmm5,%%xmm5                 \n"
-      "pcmpeqb     %%xmm6,%%xmm6                 \n"
-      "pslld       $0x18,%%xmm6                  \n"
+      "vpbroadcastw %2,%%ymm2                    \n"
+      "vpbroadcastw %3,%%ymm3                    \n"
+      "vpbroadcastw %4,%%ymm4                    \n"
+      "vpxor       %%ymm5,%%ymm5,%%ymm5          \n"
+      "vpcmpeqd    %%ymm6,%%ymm6,%%ymm6          \n"
+      "vpslld      $0x18,%%ymm6,%%ymm6           \n"
+      "sub         $0x8,%1                       \n"
+      "jl          2f                            \n"
 
-      // 4 pixel loop.
+      // 8 pixel loop.
       LABELALIGN
-      "1:          \n"
-      "movdqu      (%0),%%xmm0                   \n"
-      "punpcklbw   %%xmm5,%%xmm0                 \n"
-      "pmulhuw     %%xmm2,%%xmm0                 \n"
-      "movdqu      (%0),%%xmm1                   \n"
-      "punpckhbw   %%xmm5,%%xmm1                 \n"
-      "pmulhuw     %%xmm2,%%xmm1                 \n"
-      "pmullw      %%xmm3,%%xmm0                 \n"
-      "movdqu      (%0),%%xmm7                   \n"
-      "pmullw      %%xmm3,%%xmm1                 \n"
-      "pand        %%xmm6,%%xmm7                 \n"
-      "paddw       %%xmm4,%%xmm0                 \n"
-      "paddw       %%xmm4,%%xmm1                 \n"
-      "packuswb    %%xmm1,%%xmm0                 \n"
-      "por         %%xmm7,%%xmm0                 \n"
-      "movdqu      %%xmm0,(%0)                   \n"
-      "lea         0x10(%0),%0                   \n"
-      "sub         $0x4,%1                       \n"
-      "jg          1b                            \n"
+      "1:                                        \n"
+      "vmovdqu     (%0),%%ymm0                   \n"
+      "vpunpckhbw  %%ymm5,%%ymm0,%%ymm1          \n"
+      "vpand       %%ymm6,%%ymm0,%%ymm7          \n"
+      "vpunpcklbw  %%ymm5,%%ymm0,%%ymm0          \n"
+      "vpmulhuw    %%ymm2,%%ymm0,%%ymm0          \n"
+      "vpmulhuw    %%ymm2,%%ymm1,%%ymm1          \n"
+      "vpmullw     %%ymm3,%%ymm0,%%ymm0          \n"
+      "vpmullw     %%ymm3,%%ymm1,%%ymm1          \n"
+      "vpaddw      %%ymm4,%%ymm0,%%ymm0          \n"
+      "vpaddw      %%ymm4,%%ymm1,%%ymm1          \n"
+      "vpackuswb   %%ymm1,%%ymm0,%%ymm0          \n"
+      "vpandn      %%ymm0,%%ymm6,%%ymm0          \n"
+      "vpor        %%ymm7,%%ymm0,%%ymm0          \n"
+      "vmovdqu     %%ymm0,(%0)                   \n"
+      "lea         0x20(%0),%0                   \n"
+      "sub         $0x8,%1                       \n"
+      "jge         1b                            \n"
+
+      "2:                                        \n"
+      "add         $0x8,%1                       \n"
+      "jle         99f                           \n"
+
+      // 1 pixel remainder loop.
+      LABELALIGN
+      "3:                                        \n"
+      "vmovd       (%0),%%xmm0                   \n"
+      "vpand       %%xmm6,%%xmm0,%%xmm7          \n"
+      "vpunpcklbw  %%xmm5,%%xmm0,%%xmm0          \n"
+      "vpmulhuw    %%xmm2,%%xmm0,%%xmm0          \n"
+      "vpmullw     %%xmm3,%%xmm0,%%xmm0          \n"
+      "vpaddw      %%xmm4,%%xmm0,%%xmm0          \n"
+      "vpackuswb   %%xmm0,%%xmm0,%%xmm0          \n"
+      "vpandn      %%xmm0,%%xmm6,%%xmm0          \n"
+      "vpor        %%xmm7,%%xmm0,%%xmm0          \n"
+      "vmovd       %%xmm0,(%0)                   \n"
+      "lea         0x04(%0),%0                   \n"
+      "sub         $0x1,%1                       \n"
+      "jg          3b                            \n"
+
+      "99:                                       \n"
+      "vzeroupper                                \n"
       : "+r"(dst_argb),       // %0
         "+r"(width)           // %1
-      : "r"(scale),           // %2
-        "r"(interval_size),   // %3
-        "r"(interval_offset)  // %4
-      : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5", "xmm6",
-        "xmm7");
+      : "m"(scale),           // %2
+        "m"(interval_size),   // %3
+        "m"(interval_offset)  // %4
+      : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5",
+        "xmm6", "xmm7");
 }
-#endif  // HAS_ARGBQUANTIZEROW_SSE2
+#endif  // HAS_ARGBQUANTIZEROW_AVX2
 
-#ifdef HAS_ARGBSHADEROW_SSE2
-// Shade 4 pixels at a time by specified value.
-void ARGBShadeRow_SSE2(const uint8_t* src_argb,
+#ifdef HAS_ARGBSHADEROW_AVX2
+// Shade ARGB pixels by specified value.
+void ARGBShadeRow_AVX2(const uint8_t* src_argb,
                        uint8_t* dst_argb,
                        int width,
                        uint32_t value) {
   asm volatile(
-      "movd        %3,%%xmm2                     \n"
-      "punpcklbw   %%xmm2,%%xmm2                 \n"
-      "punpcklqdq  %%xmm2,%%xmm2                 \n"
+      "vpbroadcastd %3,%%ymm2                    \n"
+      "vpunpcklbw  %%ymm2,%%ymm2,%%ymm2          \n"
+      "sub         $0x8,%2                       \n"
+      "jl          2f                            \n"
 
-      // 4 pixel loop.
+      // 8 pixel loop.
       LABELALIGN
-      "1:          \n"
-      "movdqu      (%0),%%xmm0                   \n"
-      "lea         0x10(%0),%0                   \n"
-      "movdqa      %%xmm0,%%xmm1                 \n"
-      "punpcklbw   %%xmm0,%%xmm0                 \n"
-      "punpckhbw   %%xmm1,%%xmm1                 \n"
-      "pmulhuw     %%xmm2,%%xmm0                 \n"
-      "pmulhuw     %%xmm2,%%xmm1                 \n"
-      "psrlw       $0x8,%%xmm0                   \n"
-      "psrlw       $0x8,%%xmm1                   \n"
-      "packuswb    %%xmm1,%%xmm0                 \n"
-      "movdqu      %%xmm0,(%1)                   \n"
-      "lea         0x10(%1),%1                   \n"
-      "sub         $0x4,%2                       \n"
-      "jg          1b                            \n"
+      "1:                                        \n"
+      "vmovdqu     (%0),%%ymm0                   \n"
+      "lea         0x20(%0),%0                   \n"
+      "vpunpckhbw  %%ymm0,%%ymm0,%%ymm1          \n"
+      "vpunpcklbw  %%ymm0,%%ymm0,%%ymm0          \n"
+      "vpmulhuw    %%ymm2,%%ymm0,%%ymm0          \n"
+      "vpmulhuw    %%ymm2,%%ymm1,%%ymm1          \n"
+      "vpsrlw      $0x8,%%ymm0,%%ymm0            \n"
+      "vpsrlw      $0x8,%%ymm1,%%ymm1            \n"
+      "vpackuswb   %%ymm1,%%ymm0,%%ymm0          \n"
+      "vmovdqu     %%ymm0,(%1)                   \n"
+      "lea         0x20(%1),%1                   \n"
+      "sub         $0x8,%2                       \n"
+      "jge         1b                            \n"
+
+      "2:                                        \n"
+      "add         $0x8,%2                       \n"
+      "jle         99f                           \n"
+
+      // 1 pixel remainder loop.
+      LABELALIGN
+      "3:                                        \n"
+      "vmovd       (%0),%%xmm0                   \n"
+      "lea         0x04(%0),%0                   \n"
+      "vpunpcklbw  %%xmm0,%%xmm0,%%xmm0          \n"
+      "vpmulhuw    %%xmm2,%%xmm0,%%xmm0          \n"
+      "vpsrlw      $0x8,%%xmm0,%%xmm0            \n"
+      "vpackuswb   %%xmm0,%%xmm0,%%xmm0          \n"
+      "vmovd       %%xmm0,(%1)                   \n"
+      "lea         0x04(%1),%1                   \n"
+      "sub         $0x1,%2                       \n"
+      "jg          3b                            \n"
+
+      "99:                                       \n"
+      "vzeroupper                                \n"
       : "+r"(src_argb),  // %0
         "+r"(dst_argb),  // %1
         "+r"(width)      // %2
-      : "r"(value)       // %3
+      : "m"(value)       // %3
       : "memory", "cc", "xmm0", "xmm1", "xmm2");
 }
-#endif  // HAS_ARGBSHADEROW_SSE2
+#endif  // HAS_ARGBSHADEROW_AVX2
 
 #ifdef HAS_ARGBMULTIPLYROW_SSE2
 // Multiply 2 rows of ARGB pixels together, 4 pixels at a time.
@@ -9800,12 +15007,12 @@ void ARGBSubtractRow_AVX2(const uint8_t* src_argb,
 }
 #endif  // HAS_ARGBSUBTRACTROW_AVX2
 
-#ifdef HAS_SOBELXROW_SSE2
+#ifdef HAS_SOBELXROW_AVX2
 // SobelX as a matrix is
 // -1  0  1
 // -2  0  2
 // -1  0  1
-void SobelXRow_SSE2(const uint8_t* src_y0,
+void SobelXRow_AVX2(const uint8_t* src_y0,
                     const uint8_t* src_y1,
                     const uint8_t* src_y2,
                     uint8_t* dst_sobelx,
@@ -9814,440 +15021,201 @@ void SobelXRow_SSE2(const uint8_t* src_y0,
       "sub         %0,%1                         \n"
       "sub         %0,%2                         \n"
       "sub         %0,%3                         \n"
-      "pxor        %%xmm5,%%xmm5                 \n"
 
-      // 8 pixel loop.
+      // 16 pixel loop.
       LABELALIGN
-      "1:          \n"
-      "movq        (%0),%%xmm0                   \n"
-      "movq        0x2(%0),%%xmm1                \n"
-      "punpcklbw   %%xmm5,%%xmm0                 \n"
-      "punpcklbw   %%xmm5,%%xmm1                 \n"
-      "psubw       %%xmm1,%%xmm0                 \n"
-      "movq        0x00(%0,%1,1),%%xmm1          \n"
-      "movq        0x02(%0,%1,1),%%xmm2          \n"
-      "punpcklbw   %%xmm5,%%xmm1                 \n"
-      "punpcklbw   %%xmm5,%%xmm2                 \n"
-      "psubw       %%xmm2,%%xmm1                 \n"
-      "movq        0x00(%0,%2,1),%%xmm2          \n"
-      "movq        0x02(%0,%2,1),%%xmm3          \n"
-      "punpcklbw   %%xmm5,%%xmm2                 \n"
-      "punpcklbw   %%xmm5,%%xmm3                 \n"
-      "psubw       %%xmm3,%%xmm2                 \n"
-      "paddw       %%xmm2,%%xmm0                 \n"
-      "paddw       %%xmm1,%%xmm0                 \n"
-      "paddw       %%xmm1,%%xmm0                 \n"
-      "pxor        %%xmm1,%%xmm1                 \n"
-      "psubw       %%xmm0,%%xmm1                 \n"
-      "pmaxsw      %%xmm1,%%xmm0                 \n"
-      "packuswb    %%xmm0,%%xmm0                 \n"
-      "movq        %%xmm0,0x00(%0,%3,1)          \n"
-      "lea         0x8(%0),%0                    \n"
-      "sub         $0x8,%4                       \n"
+      "1:                                        \n"
+      "vpmovzxbw   (%0),%%ymm0                   \n"
+      "vpmovzxbw   0x02(%0),%%ymm1               \n"
+      "vpsubw      %%ymm1,%%ymm0,%%ymm0          \n"
+      "vpmovzxbw   0x00(%0,%1,1),%%ymm1          \n"
+      "vpmovzxbw   0x02(%0,%1,1),%%ymm2          \n"
+      "vpsubw      %%ymm2,%%ymm1,%%ymm1          \n"
+      "vpmovzxbw   0x00(%0,%2,1),%%ymm2          \n"
+      "vpmovzxbw   0x02(%0,%2,1),%%ymm3          \n"
+      "vpsubw      %%ymm3,%%ymm2,%%ymm2          \n"
+      "vpaddw      %%ymm2,%%ymm0,%%ymm0          \n"
+      "vpaddw      %%ymm1,%%ymm0,%%ymm0          \n"
+      "vpaddw      %%ymm1,%%ymm0,%%ymm0          \n"
+      "vpabsw      %%ymm0,%%ymm0                 \n"
+      "vpackuswb   %%ymm0,%%ymm0,%%ymm0          \n"
+      "vpermq      $0xd8,%%ymm0,%%ymm0           \n"
+      "vmovdqu     %%xmm0,0x00(%0,%3,1)          \n"
+      "lea         0x10(%0),%0                   \n"
+      "sub         $0x10,%4                      \n"
       "jg          1b                            \n"
+      "vzeroupper                                \n"
       : "+r"(src_y0),      // %0
         "+r"(src_y1),      // %1
         "+r"(src_y2),      // %2
         "+r"(dst_sobelx),  // %3
         "+r"(width)        // %4
       :
-      : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm5");
+      : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3");
 }
-#endif  // HAS_SOBELXROW_SSE2
+#endif  // HAS_SOBELXROW_AVX2
 
-#ifdef HAS_SOBELYROW_SSE2
+#ifdef HAS_SOBELYROW_AVX2
 // SobelY as a matrix is
 // -1 -2 -1
 //  0  0  0
 //  1  2  1
-void SobelYRow_SSE2(const uint8_t* src_y0,
+void SobelYRow_AVX2(const uint8_t* src_y0,
                     const uint8_t* src_y1,
                     uint8_t* dst_sobely,
                     int width) {
   asm volatile(
       "sub         %0,%1                         \n"
       "sub         %0,%2                         \n"
-      "pxor        %%xmm5,%%xmm5                 \n"
 
-      // 8 pixel loop.
+      // 16 pixel loop.
       LABELALIGN
-      "1:          \n"
-      "movq        (%0),%%xmm0                   \n"
-      "movq        0x00(%0,%1,1),%%xmm1          \n"
-      "punpcklbw   %%xmm5,%%xmm0                 \n"
-      "punpcklbw   %%xmm5,%%xmm1                 \n"
-      "psubw       %%xmm1,%%xmm0                 \n"
-      "movq        0x1(%0),%%xmm1                \n"
-      "movq        0x01(%0,%1,1),%%xmm2          \n"
-      "punpcklbw   %%xmm5,%%xmm1                 \n"
-      "punpcklbw   %%xmm5,%%xmm2                 \n"
-      "psubw       %%xmm2,%%xmm1                 \n"
-      "movq        0x2(%0),%%xmm2                \n"
-      "movq        0x02(%0,%1,1),%%xmm3          \n"
-      "punpcklbw   %%xmm5,%%xmm2                 \n"
-      "punpcklbw   %%xmm5,%%xmm3                 \n"
-      "psubw       %%xmm3,%%xmm2                 \n"
-      "paddw       %%xmm2,%%xmm0                 \n"
-      "paddw       %%xmm1,%%xmm0                 \n"
-      "paddw       %%xmm1,%%xmm0                 \n"
-      "pxor        %%xmm1,%%xmm1                 \n"
-      "psubw       %%xmm0,%%xmm1                 \n"
-      "pmaxsw      %%xmm1,%%xmm0                 \n"
-      "packuswb    %%xmm0,%%xmm0                 \n"
-      "movq        %%xmm0,0x00(%0,%2,1)          \n"
-      "lea         0x8(%0),%0                    \n"
-      "sub         $0x8,%3                       \n"
+      "1:                                        \n"
+      "vpmovzxbw   (%0),%%ymm0                   \n"
+      "vpmovzxbw   0x00(%0,%1,1),%%ymm1          \n"
+      "vpsubw      %%ymm1,%%ymm0,%%ymm0          \n"
+      "vpmovzxbw   0x01(%0),%%ymm1               \n"
+      "vpmovzxbw   0x01(%0,%1,1),%%ymm2          \n"
+      "vpsubw      %%ymm2,%%ymm1,%%ymm1          \n"
+      "vpmovzxbw   0x02(%0),%%ymm2               \n"
+      "vpmovzxbw   0x02(%0,%1,1),%%ymm3          \n"
+      "vpsubw      %%ymm3,%%ymm2,%%ymm2          \n"
+      "vpaddw      %%ymm2,%%ymm0,%%ymm0          \n"
+      "vpaddw      %%ymm1,%%ymm0,%%ymm0          \n"
+      "vpaddw      %%ymm1,%%ymm0,%%ymm0          \n"
+      "vpabsw      %%ymm0,%%ymm0                 \n"
+      "vpackuswb   %%ymm0,%%ymm0,%%ymm0          \n"
+      "vpermq      $0xd8,%%ymm0,%%ymm0           \n"
+      "vmovdqu     %%xmm0,0x00(%0,%2,1)          \n"
+      "lea         0x10(%0),%0                   \n"
+      "sub         $0x10,%3                      \n"
       "jg          1b                            \n"
+      "vzeroupper                                \n"
       : "+r"(src_y0),      // %0
         "+r"(src_y1),      // %1
         "+r"(dst_sobely),  // %2
         "+r"(width)        // %3
       :
-      : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm5");
+      : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3");
 }
-#endif  // HAS_SOBELYROW_SSE2
+#endif  // HAS_SOBELYROW_AVX2
 
-#ifdef HAS_SOBELROW_SSE2
+#ifdef HAS_SOBELROW_AVX2
 // Adds Sobel X and Sobel Y and stores Sobel into ARGB.
 // A = 255
 // R = Sobel
 // G = Sobel
 // B = Sobel
-void SobelRow_SSE2(const uint8_t* src_sobelx,
+void SobelRow_AVX2(const uint8_t* src_sobelx,
                    const uint8_t* src_sobely,
                    uint8_t* dst_argb,
                    int width) {
   asm volatile(
       "sub         %0,%1                         \n"
-      "pcmpeqb     %%xmm5,%%xmm5                 \n"
-      "pslld       $0x18,%%xmm5                  \n"
+      "vpcmpeqd    %%ymm5,%%ymm5,%%ymm5          \n"
+      "vpslld      $0x18,%%ymm5,%%ymm5           \n"
 
-      // 8 pixel loop.
+      // 16 pixel loop.
       LABELALIGN
-      "1:          \n"
-      "movdqu      (%0),%%xmm0                   \n"
-      "movdqu      0x00(%0,%1,1),%%xmm1          \n"
+      "1:                                        \n"
+      "vmovdqu     (%0),%%xmm0                   \n"
+      "vpaddusb    0x00(%0,%1,1),%%xmm0,%%xmm0   \n"
       "lea         0x10(%0),%0                   \n"
-      "paddusb     %%xmm1,%%xmm0                 \n"
-      "movdqa      %%xmm0,%%xmm2                 \n"
-      "punpcklbw   %%xmm0,%%xmm2                 \n"
-      "punpckhbw   %%xmm0,%%xmm0                 \n"
-      "movdqa      %%xmm2,%%xmm1                 \n"
-      "punpcklwd   %%xmm2,%%xmm1                 \n"
-      "punpckhwd   %%xmm2,%%xmm2                 \n"
-      "por         %%xmm5,%%xmm1                 \n"
-      "por         %%xmm5,%%xmm2                 \n"
-      "movdqa      %%xmm0,%%xmm3                 \n"
-      "punpcklwd   %%xmm0,%%xmm3                 \n"
-      "punpckhwd   %%xmm0,%%xmm0                 \n"
-      "por         %%xmm5,%%xmm3                 \n"
-      "por         %%xmm5,%%xmm0                 \n"
-      "movdqu      %%xmm1,(%2)                   \n"
-      "movdqu      %%xmm2,0x10(%2)               \n"
-      "movdqu      %%xmm3,0x20(%2)               \n"
-      "movdqu      %%xmm0,0x30(%2)               \n"
+      "vpshufd     $0xd8,%%xmm0,%%xmm0           \n"
+      "vpermq      $0xd8,%%ymm0,%%ymm0           \n"
+      "vpunpcklbw  %%ymm0,%%ymm0,%%ymm0          \n"
+      "vpunpcklwd  %%ymm0,%%ymm0,%%ymm1          \n"
+      "vpunpckhwd  %%ymm0,%%ymm0,%%ymm0          \n"
+      "vpor        %%ymm5,%%ymm1,%%ymm1          \n"
+      "vpor        %%ymm5,%%ymm0,%%ymm0          \n"
+      "vmovdqu     %%ymm1,(%2)                   \n"
+      "vmovdqu     %%ymm0,0x20(%2)               \n"
       "lea         0x40(%2),%2                   \n"
       "sub         $0x10,%3                      \n"
       "jg          1b                            \n"
+      "vzeroupper                                \n"
       : "+r"(src_sobelx),  // %0
         "+r"(src_sobely),  // %1
         "+r"(dst_argb),    // %2
         "+r"(width)        // %3
       :
-      : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm5");
+      : "memory", "cc", "xmm0", "xmm1", "xmm5");
 }
-#endif  // HAS_SOBELROW_SSE2
+#endif  // HAS_SOBELROW_AVX2
 
-#ifdef HAS_SOBELTOPLANEROW_SSE2
+#ifdef HAS_SOBELTOPLANEROW_AVX2
 // Adds Sobel X and Sobel Y and stores Sobel into a plane.
-void SobelToPlaneRow_SSE2(const uint8_t* src_sobelx,
+void SobelToPlaneRow_AVX2(const uint8_t* src_sobelx,
                           const uint8_t* src_sobely,
                           uint8_t* dst_y,
                           int width) {
   asm volatile("sub         %0,%1                         \n"
 
-               // 8 pixel loop.
+               // 32 pixel loop.
                LABELALIGN
-               "1:          \n"
-               "movdqu      (%0),%%xmm0                   \n"
-               "movdqu      0x00(%0,%1,1),%%xmm1          \n"
-               "lea         0x10(%0),%0                   \n"
-               "paddusb     %%xmm1,%%xmm0                 \n"
-               "movdqu      %%xmm0,(%2)                   \n"
-               "lea         0x10(%2),%2                   \n"
-               "sub         $0x10,%3                      \n"
+               "1:                                        \n"
+               "vmovdqu     (%0),%%ymm0                   \n"
+               "vpaddusb    0x00(%0,%1,1),%%ymm0,%%ymm0   \n"
+               "lea         0x20(%0),%0                   \n"
+               "vmovdqu     %%ymm0,(%2)                   \n"
+               "lea         0x20(%2),%2                   \n"
+               "sub         $0x20,%3                      \n"
                "jg          1b                            \n"
+               "vzeroupper                                \n"
                : "+r"(src_sobelx),  // %0
                  "+r"(src_sobely),  // %1
                  "+r"(dst_y),       // %2
                  "+r"(width)        // %3
                :
-               : "memory", "cc", "xmm0", "xmm1");
+               : "memory", "cc", "xmm0");
 }
-#endif  // HAS_SOBELTOPLANEROW_SSE2
+#endif  // HAS_SOBELTOPLANEROW_AVX2
 
-#ifdef HAS_SOBELXYROW_SSE2
+#ifdef HAS_SOBELXYROW_AVX2
 // Mixes Sobel X, Sobel Y and Sobel into ARGB.
 // A = 255
 // R = Sobel X
 // G = Sobel
 // B = Sobel Y
-void SobelXYRow_SSE2(const uint8_t* src_sobelx,
+void SobelXYRow_AVX2(const uint8_t* src_sobelx,
                      const uint8_t* src_sobely,
                      uint8_t* dst_argb,
                      int width) {
   asm volatile(
       "sub         %0,%1                         \n"
-      "pcmpeqb     %%xmm5,%%xmm5                 \n"
+      "vpcmpeqd    %%ymm5,%%ymm5,%%ymm5          \n"
 
-      // 8 pixel loop.
+      // 16 pixel loop.
       LABELALIGN
-      "1:          \n"
-      "movdqu      (%0),%%xmm0                   \n"
-      "movdqu      0x00(%0,%1,1),%%xmm1          \n"
+      "1:                                        \n"
+      "vmovdqu     (%0),%%xmm0                   \n"
+      "vmovdqu     0x00(%0,%1,1),%%xmm1          \n"
       "lea         0x10(%0),%0                   \n"
-      "movdqa      %%xmm0,%%xmm2                 \n"
-      "paddusb     %%xmm1,%%xmm2                 \n"
-      "movdqa      %%xmm0,%%xmm3                 \n"
-      "punpcklbw   %%xmm5,%%xmm3                 \n"
-      "punpckhbw   %%xmm5,%%xmm0                 \n"
-      "movdqa      %%xmm1,%%xmm4                 \n"
-      "punpcklbw   %%xmm2,%%xmm4                 \n"
-      "punpckhbw   %%xmm2,%%xmm1                 \n"
-      "movdqa      %%xmm4,%%xmm6                 \n"
-      "punpcklwd   %%xmm3,%%xmm6                 \n"
-      "punpckhwd   %%xmm3,%%xmm4                 \n"
-      "movdqa      %%xmm1,%%xmm7                 \n"
-      "punpcklwd   %%xmm0,%%xmm7                 \n"
-      "punpckhwd   %%xmm0,%%xmm1                 \n"
-      "movdqu      %%xmm6,(%2)                   \n"
-      "movdqu      %%xmm4,0x10(%2)               \n"
-      "movdqu      %%xmm7,0x20(%2)               \n"
-      "movdqu      %%xmm1,0x30(%2)               \n"
+      "vpaddusb    %%xmm1,%%xmm0,%%xmm2          \n"
+      "vpshufd     $0xd8,%%xmm0,%%xmm0           \n"
+      "vpshufd     $0xd8,%%xmm1,%%xmm1           \n"
+      "vpshufd     $0xd8,%%xmm2,%%xmm2           \n"
+      "vpermq      $0xd8,%%ymm0,%%ymm0           \n"
+      "vpermq      $0xd8,%%ymm1,%%ymm1           \n"
+      "vpermq      $0xd8,%%ymm2,%%ymm2           \n"
+      "vpunpcklbw  %%ymm2,%%ymm1,%%ymm1          \n"
+      "vpunpcklbw  %%ymm5,%%ymm0,%%ymm0          \n"
+      "vpunpcklwd  %%ymm0,%%ymm1,%%ymm2          \n"
+      "vpunpckhwd  %%ymm0,%%ymm1,%%ymm0          \n"
+      "vmovdqu     %%ymm2,(%2)                   \n"
+      "vmovdqu     %%ymm0,0x20(%2)               \n"
       "lea         0x40(%2),%2                   \n"
       "sub         $0x10,%3                      \n"
       "jg          1b                            \n"
+      "vzeroupper                                \n"
       : "+r"(src_sobelx),  // %0
         "+r"(src_sobely),  // %1
         "+r"(dst_argb),    // %2
         "+r"(width)        // %3
       :
-      : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5", "xmm6",
-        "xmm7");
+      : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm5");
 }
-#endif  // HAS_SOBELXYROW_SSE2
-
-#ifdef HAS_COMPUTECUMULATIVESUMROW_SSE2
-// Creates a table of cumulative sums where each value is a sum of all values
-// above and to the left of the value, inclusive of the value.
-void ComputeCumulativeSumRow_SSE2(const uint8_t* row,
-                                  int32_t* cumsum,
-                                  const int32_t* previous_cumsum,
-                                  int width) {
-  asm volatile(
-      "pxor        %%xmm0,%%xmm0                 \n"
-      "pxor        %%xmm1,%%xmm1                 \n"
-      "sub         $0x4,%3                       \n"
-      "jl          49f                           \n"
-      "test        $0xf,%1                       \n"
-      "jne         49f                           \n"
-
-      // 4 pixel loop.
-      LABELALIGN
-      "40:         \n"
-      "movdqu      (%0),%%xmm2                   \n"
-      "lea         0x10(%0),%0                   \n"
-      "movdqa      %%xmm2,%%xmm4                 \n"
-      "punpcklbw   %%xmm1,%%xmm2                 \n"
-      "movdqa      %%xmm2,%%xmm3                 \n"
-      "punpcklwd   %%xmm1,%%xmm2                 \n"
-      "punpckhwd   %%xmm1,%%xmm3                 \n"
-      "punpckhbw   %%xmm1,%%xmm4                 \n"
-      "movdqa      %%xmm4,%%xmm5                 \n"
-      "punpcklwd   %%xmm1,%%xmm4                 \n"
-      "punpckhwd   %%xmm1,%%xmm5                 \n"
-      "paddd       %%xmm2,%%xmm0                 \n"
-      "movdqu      (%2),%%xmm2                   \n"
-      "paddd       %%xmm0,%%xmm2                 \n"
-      "paddd       %%xmm3,%%xmm0                 \n"
-      "movdqu      0x10(%2),%%xmm3               \n"
-      "paddd       %%xmm0,%%xmm3                 \n"
-      "paddd       %%xmm4,%%xmm0                 \n"
-      "movdqu      0x20(%2),%%xmm4               \n"
-      "paddd       %%xmm0,%%xmm4                 \n"
-      "paddd       %%xmm5,%%xmm0                 \n"
-      "movdqu      0x30(%2),%%xmm5               \n"
-      "lea         0x40(%2),%2                   \n"
-      "paddd       %%xmm0,%%xmm5                 \n"
-      "movdqu      %%xmm2,(%1)                   \n"
-      "movdqu      %%xmm3,0x10(%1)               \n"
-      "movdqu      %%xmm4,0x20(%1)               \n"
-      "movdqu      %%xmm5,0x30(%1)               \n"
-      "lea         0x40(%1),%1                   \n"
-      "sub         $0x4,%3                       \n"
-      "jge         40b                           \n"
-
-      "49:         \n"
-      "add         $0x3,%3                       \n"
-      "jl          19f                           \n"
-
-      // 1 pixel loop.
-      LABELALIGN
-      "10:         \n"
-      "movd        (%0),%%xmm2                   \n"
-      "lea         0x4(%0),%0                    \n"
-      "punpcklbw   %%xmm1,%%xmm2                 \n"
-      "punpcklwd   %%xmm1,%%xmm2                 \n"
-      "paddd       %%xmm2,%%xmm0                 \n"
-      "movdqu      (%2),%%xmm2                   \n"
-      "lea         0x10(%2),%2                   \n"
-      "paddd       %%xmm0,%%xmm2                 \n"
-      "movdqu      %%xmm2,(%1)                   \n"
-      "lea         0x10(%1),%1                   \n"
-      "sub         $0x1,%3                       \n"
-      "jge         10b                           \n"
-
-      "19:         \n"
-      : "+r"(row),              // %0
-        "+r"(cumsum),           // %1
-        "+r"(previous_cumsum),  // %2
-        "+r"(width)             // %3
-      :
-      : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5");
-}
-#endif  // HAS_COMPUTECUMULATIVESUMROW_SSE2
-
-#ifdef HAS_CUMULATIVESUMTOAVERAGEROW_SSE2
-void CumulativeSumToAverageRow_SSE2(const int32_t* topleft,
-                                    const int32_t* botleft,
-                                    int width,
-                                    int area,
-                                    uint8_t* dst,
-                                    int count) {
-  asm volatile(
-      "movd        %5,%%xmm5                     \n"
-      "cvtdq2ps    %%xmm5,%%xmm5                 \n"
-      "rcpss       %%xmm5,%%xmm4                 \n"
-      "pshufd      $0x0,%%xmm4,%%xmm4            \n"
-      "sub         $0x4,%3                       \n"
-      "jl          49f                           \n"
-      "cmpl        $0x80,%5                      \n"
-      "ja          40f                           \n"
-
-      "pshufd      $0x0,%%xmm5,%%xmm5            \n"
-      "pcmpeqb     %%xmm6,%%xmm6                 \n"
-      "psrld       $0x10,%%xmm6                  \n"
-      "cvtdq2ps    %%xmm6,%%xmm6                 \n"
-      "addps       %%xmm6,%%xmm5                 \n"
-      "mulps       %%xmm4,%%xmm5                 \n"
-      "cvtps2dq    %%xmm5,%%xmm5                 \n"
-      "packssdw    %%xmm5,%%xmm5                 \n"
-
-      // 4 pixel small loop.
-      LABELALIGN
-      "4:          \n"
-      "movdqu      (%0),%%xmm0                   \n"
-      "movdqu      0x10(%0),%%xmm1               \n"
-      "movdqu      0x20(%0),%%xmm2               \n"
-      "movdqu      0x30(%0),%%xmm3               \n"
-      "psubd       0x00(%0,%4,4),%%xmm0          \n"
-      "psubd       0x10(%0,%4,4),%%xmm1          \n"
-      "psubd       0x20(%0,%4,4),%%xmm2          \n"
-      "psubd       0x30(%0,%4,4),%%xmm3          \n"
-      "lea         0x40(%0),%0                   \n"
-      "psubd       (%1),%%xmm0                   \n"
-      "psubd       0x10(%1),%%xmm1               \n"
-      "psubd       0x20(%1),%%xmm2               \n"
-      "psubd       0x30(%1),%%xmm3               \n"
-      "paddd       0x00(%1,%4,4),%%xmm0          \n"
-      "paddd       0x10(%1,%4,4),%%xmm1          \n"
-      "paddd       0x20(%1,%4,4),%%xmm2          \n"
-      "paddd       0x30(%1,%4,4),%%xmm3          \n"
-      "lea         0x40(%1),%1                   \n"
-      "packssdw    %%xmm1,%%xmm0                 \n"
-      "packssdw    %%xmm3,%%xmm2                 \n"
-      "pmulhuw     %%xmm5,%%xmm0                 \n"
-      "pmulhuw     %%xmm5,%%xmm2                 \n"
-      "packuswb    %%xmm2,%%xmm0                 \n"
-      "movdqu      %%xmm0,(%2)                   \n"
-      "lea         0x10(%2),%2                   \n"
-      "sub         $0x4,%3                       \n"
-      "jge         4b                            \n"
-      "jmp         49f                           \n"
-
-      // 4 pixel loop
-      LABELALIGN
-      "40:         \n"
-      "movdqu      (%0),%%xmm0                   \n"
-      "movdqu      0x10(%0),%%xmm1               \n"
-      "movdqu      0x20(%0),%%xmm2               \n"
-      "movdqu      0x30(%0),%%xmm3               \n"
-      "psubd       0x00(%0,%4,4),%%xmm0          \n"
-      "psubd       0x10(%0,%4,4),%%xmm1          \n"
-      "psubd       0x20(%0,%4,4),%%xmm2          \n"
-      "psubd       0x30(%0,%4,4),%%xmm3          \n"
-      "lea         0x40(%0),%0                   \n"
-      "psubd       (%1),%%xmm0                   \n"
-      "psubd       0x10(%1),%%xmm1               \n"
-      "psubd       0x20(%1),%%xmm2               \n"
-      "psubd       0x30(%1),%%xmm3               \n"
-      "paddd       0x00(%1,%4,4),%%xmm0          \n"
-      "paddd       0x10(%1,%4,4),%%xmm1          \n"
-      "paddd       0x20(%1,%4,4),%%xmm2          \n"
-      "paddd       0x30(%1,%4,4),%%xmm3          \n"
-      "lea         0x40(%1),%1                   \n"
-      "cvtdq2ps    %%xmm0,%%xmm0                 \n"
-      "cvtdq2ps    %%xmm1,%%xmm1                 \n"
-      "mulps       %%xmm4,%%xmm0                 \n"
-      "mulps       %%xmm4,%%xmm1                 \n"
-      "cvtdq2ps    %%xmm2,%%xmm2                 \n"
-      "cvtdq2ps    %%xmm3,%%xmm3                 \n"
-      "mulps       %%xmm4,%%xmm2                 \n"
-      "mulps       %%xmm4,%%xmm3                 \n"
-      "cvtps2dq    %%xmm0,%%xmm0                 \n"
-      "cvtps2dq    %%xmm1,%%xmm1                 \n"
-      "cvtps2dq    %%xmm2,%%xmm2                 \n"
-      "cvtps2dq    %%xmm3,%%xmm3                 \n"
-      "packssdw    %%xmm1,%%xmm0                 \n"
-      "packssdw    %%xmm3,%%xmm2                 \n"
-      "packuswb    %%xmm2,%%xmm0                 \n"
-      "movdqu      %%xmm0,(%2)                   \n"
-      "lea         0x10(%2),%2                   \n"
-      "sub         $0x4,%3                       \n"
-      "jge         40b                           \n"
-
-      "49:         \n"
-      "add         $0x3,%3                       \n"
-      "jl          19f                           \n"
-
-      // 1 pixel loop
-      LABELALIGN
-      "10:         \n"
-      "movdqu      (%0),%%xmm0                   \n"
-      "psubd       0x00(%0,%4,4),%%xmm0          \n"
-      "lea         0x10(%0),%0                   \n"
-      "psubd       (%1),%%xmm0                   \n"
-      "paddd       0x00(%1,%4,4),%%xmm0          \n"
-      "lea         0x10(%1),%1                   \n"
-      "cvtdq2ps    %%xmm0,%%xmm0                 \n"
-      "mulps       %%xmm4,%%xmm0                 \n"
-      "cvtps2dq    %%xmm0,%%xmm0                 \n"
-      "packssdw    %%xmm0,%%xmm0                 \n"
-      "packuswb    %%xmm0,%%xmm0                 \n"
-      "movd        %%xmm0,(%2)                   \n"
-      "lea         0x4(%2),%2                    \n"
-      "sub         $0x1,%3                       \n"
-      "jge         10b                           \n"
-      "19:         \n"
-      : "+r"(topleft),            // %0
-        "+r"(botleft),            // %1
-        "+r"(dst),                // %2
-        "+rm"(count)              // %3
-      : "r"((ptrdiff_t)(width)),  // %4
-        "rm"(area)                // %5
-      : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5", "xmm6");
-}
-#endif  // HAS_CUMULATIVESUMTOAVERAGEROW_SSE2
+#endif  // HAS_SOBELXYROW_AVX2
 
 #ifdef HAS_COMPUTECUMULATIVESUMROW_AVX2
 static const uvec8 kCumSumTranspose = {0, 4, 8,  12, 1, 5, 9,  13,
@@ -10265,24 +15233,24 @@ void ComputeCumulativeSumRow_AVX2(const uint8_t* row,
                                   int width) {
   asm volatile(
       "vpxor       %%xmm0,%%xmm0,%%xmm0       \n"
-      "vbroadcasti128 %4,%%ymm5                  \n"
+      "vbroadcasti128 %4,%%ymm5               \n"
       "vmovdqu     %5,%%ymm6                  \n"
       "vmovdqu     %6,%%ymm7                  \n"
-      "vpcmpeqd    %%ymm8,%%ymm8,%%ymm8       \n"
-      "vpsrlw      $0xf,%%ymm8,%%ymm8         \n"
+      "vpcmpeqd    %%ymm1,%%ymm1,%%ymm1       \n"
+      "vpsrlw      $0xf,%%ymm1,%%ymm1         \n"
       "sub         $0x4,%3                    \n"
       "jl          49f                        \n"
 
       // 4 pixel loop.
       LABELALIGN
       "40:         \n"
-      "vbroadcasti128 (%0),%%ymm2                \n"
+      "vbroadcasti128 (%0),%%ymm2             \n"
       "lea         0x10(%0),%0                \n"
       "vpshufb     %%ymm5,%%ymm2,%%ymm2       \n"
       "vpmaddubsw  %%ymm6,%%ymm2,%%ymm3       \n"
       "vpmaddubsw  %%ymm7,%%ymm2,%%ymm4       \n"
-      "vpmaddwd    %%ymm8,%%ymm3,%%ymm3       \n"
-      "vpmaddwd    %%ymm8,%%ymm4,%%ymm4       \n"
+      "vpmaddwd    %%ymm1,%%ymm3,%%ymm3       \n"
+      "vpmaddwd    %%ymm1,%%ymm4,%%ymm4       \n"
       "vperm2i128  $0x11,%%ymm4,%%ymm4,%%ymm2 \n"
       "vpaddd      (%2),%%ymm3,%%ymm3         \n"
       "vpaddd      0x20(%2),%%ymm4,%%ymm4     \n"
@@ -10322,8 +15290,8 @@ void ComputeCumulativeSumRow_AVX2(const uint8_t* row,
       : "m"(kCumSumTranspose),  // %4
         "m"(kCumSumMaddLo),     // %5
         "m"(kCumSumMaddHi)      // %6
-      : "memory", "cc", "xmm0", "xmm2", "xmm3", "xmm4", "xmm5", "xmm6", "xmm7",
-        "xmm8");
+      : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5", "xmm6",
+        "xmm7");
 }
 #endif  // HAS_COMPUTECUMULATIVESUMROW_AVX2
 
@@ -10337,13 +15305,18 @@ void CumulativeSumToAverageRow_AVX2(const int32_t* topleft,
   asm volatile(
       "vpxor       %%xmm5,%%xmm5,%%xmm5       \n"
       "vcvtsi2ssl  %5,%%xmm5,%%xmm5           \n"
-      "vrcpss      %%xmm5,%%xmm5,%%xmm4       \n"
+      "vpcmpeqd    %%xmm4,%%xmm4,%%xmm4       \n"
+      "vpslld      $25,%%xmm4,%%xmm4          \n"
+      "vpsrld      $2,%%xmm4,%%xmm4           \n"
+      "vdivss      %%xmm5,%%xmm4,%%xmm4       \n"
       "vpshufd     $0x0,%%xmm4,%%xmm4         \n"
-      "sub         $0x4,%3                    \n"
+      "subl        $0x4,%3                    \n"
       "jl          19f                        \n"
       "vinserti128 $0x1,%%xmm4,%%ymm4,%%ymm4  \n"
       "cmpl        $0x80,%5                   \n"
       "ja          10f                        \n"
+      "cmpl        $0x1,%5                    \n"
+      "jle         10f                        \n"
 
       "vpcmpeqb    %%xmm6,%%xmm6,%%xmm6       \n"
       "vpsrld      $0x10,%%xmm6,%%xmm6        \n"
@@ -10351,8 +15324,8 @@ void CumulativeSumToAverageRow_AVX2(const int32_t* topleft,
       "vaddss      %%xmm6,%%xmm5,%%xmm6       \n"
       "vmulss      %%xmm4,%%xmm6,%%xmm6       \n"
       "vcvtps2dq   %%xmm6,%%xmm6              \n"
-      "vpackssdw   %%xmm6,%%xmm6,%%xmm6       \n"
-      "vpbroadcastw %%xmm6,%%ymm6              \n"
+      "vpackusdw   %%xmm6,%%xmm6,%%xmm6       \n"
+      "vpbroadcastw %%xmm6,%%ymm6             \n"
 
       // 4 pixel small loop.
       LABELALIGN
@@ -10367,14 +15340,14 @@ void CumulativeSumToAverageRow_AVX2(const int32_t* topleft,
       "vpaddd      0x00(%1,%4,4),%%ymm0,%%ymm0\n"
       "vpaddd      0x20(%1,%4,4),%%ymm1,%%ymm1\n"
       "lea         0x40(%1),%1                \n"
-      "vpackssdw   %%ymm1,%%ymm0,%%ymm0       \n"
+      "vpackusdw   %%ymm1,%%ymm0,%%ymm0       \n"
       "vpmulhuw    %%ymm6,%%ymm0,%%ymm0       \n"
-      "vextracti128 $0x1,%%ymm0,%%xmm1         \n"
+      "vextracti128 $0x1,%%ymm0,%%xmm1        \n"
       "vpackuswb   %%xmm1,%%xmm0,%%xmm0       \n"
       "vpshufd     $0xd8,%%xmm0,%%xmm0        \n"
       "vmovdqu     %%xmm0,(%2)                \n"
       "lea         0x10(%2),%2                \n"
-      "sub         $0x4,%3                    \n"
+      "subl        $0x4,%3                    \n"
       "jge         4b                         \n"
       "vzeroupper  \n"
       "jmp         19f                        \n"
@@ -10396,20 +15369,20 @@ void CumulativeSumToAverageRow_AVX2(const int32_t* topleft,
       "vcvtdq2ps   %%ymm1,%%ymm1              \n"
       "vmulps      %%ymm4,%%ymm0,%%ymm0       \n"
       "vmulps      %%ymm4,%%ymm1,%%ymm1       \n"
-      "vcvtps2dq   %%ymm0,%%ymm0              \n"
-      "vcvtps2dq   %%ymm1,%%ymm1              \n"
-      "vpackssdw   %%ymm1,%%ymm0,%%ymm0       \n"
-      "vextracti128 $0x1,%%ymm0,%%xmm1         \n"
+      "vcvttps2dq  %%ymm0,%%ymm0              \n"
+      "vcvttps2dq  %%ymm1,%%ymm1              \n"
+      "vpackusdw   %%ymm1,%%ymm0,%%ymm0       \n"
+      "vextracti128 $0x1,%%ymm0,%%xmm1        \n"
       "vpackuswb   %%xmm1,%%xmm0,%%xmm0       \n"
       "vpshufd     $0xd8,%%xmm0,%%xmm0        \n"
       "vmovdqu     %%xmm0,(%2)                \n"
       "lea         0x10(%2),%2                \n"
-      "sub         $0x4,%3                    \n"
+      "subl        $0x4,%3                    \n"
       "jge         10b                        \n"
       "vzeroupper  \n"
 
       "19:         \n"
-      "add         $0x3,%3                    \n"
+      "addl        $0x3,%3                    \n"
       "jl          99f                        \n"
 
       // 1 pixel loop.
@@ -10424,111 +15397,23 @@ void CumulativeSumToAverageRow_AVX2(const int32_t* topleft,
       "vpaddd      %%xmm1,%%xmm0,%%xmm0       \n"
       "vcvtdq2ps   %%xmm0,%%xmm0              \n"
       "vmulps      %%xmm4,%%xmm0,%%xmm0       \n"
-      "vcvtps2dq   %%xmm0,%%xmm0              \n"
-      "vpackssdw   %%xmm0,%%xmm0,%%xmm0       \n"
+      "vcvttps2dq  %%xmm0,%%xmm0              \n"
+      "vpackusdw   %%xmm0,%%xmm0,%%xmm0       \n"
       "vpackuswb   %%xmm0,%%xmm0,%%xmm0       \n"
       "vmovd       %%xmm0,(%2)                \n"
       "lea         0x4(%2),%2                 \n"
-      "sub         $0x1,%3                    \n"
+      "subl        $0x1,%3                    \n"
       "jge         20b                        \n"
       "99:         \n"
       : "+r"(topleft),            // %0
         "+r"(botleft),            // %1
         "+r"(dst),                // %2
-        "+r"(count)               // %3
+        "+rm"(count)              // %3
       : "r"((ptrdiff_t)(width)),  // %4
-        "r"(area)                 // %5
+        "rm"(area)                // %5
       : "memory", "cc", "xmm0", "xmm1", "xmm4", "xmm5", "xmm6");
 }
 #endif  // HAS_CUMULATIVESUMTOAVERAGEROW_AVX2
-
-#ifdef HAS_ARGBAFFINEROW_SSE2
-// Copy ARGB pixels from source image with slope to a row of destination.
-LIBYUV_API
-void ARGBAffineRow_SSE2(const uint8_t* src_argb,
-                        int src_argb_stride,
-                        uint8_t* dst_argb,
-                        const float* src_dudv,
-                        int width) {
-  ptrdiff_t src_argb_stride_temp = src_argb_stride;
-  intptr_t temp;
-  asm volatile(
-      "movq        (%3),%%xmm2                   \n"
-      "movq        0x08(%3),%%xmm7               \n"
-      "shl         $0x10,%1                      \n"
-      "add         $0x4,%1                       \n"
-      "movd        %1,%%xmm5                     \n"
-      "sub         $0x4,%4                       \n"
-      "jl          49f                           \n"
-
-      "pshufd      $0x44,%%xmm7,%%xmm7           \n"
-      "pshufd      $0x0,%%xmm5,%%xmm5            \n"
-      "movdqa      %%xmm2,%%xmm0                 \n"
-      "addps       %%xmm7,%%xmm0                 \n"
-      "movlhps     %%xmm0,%%xmm2                 \n"
-      "movdqa      %%xmm7,%%xmm4                 \n"
-      "addps       %%xmm4,%%xmm4                 \n"
-      "movdqa      %%xmm2,%%xmm3                 \n"
-      "addps       %%xmm4,%%xmm3                 \n"
-      "addps       %%xmm4,%%xmm4                 \n"
-
-      // 4 pixel loop
-      LABELALIGN
-      "40:         \n"
-      "cvttps2dq   %%xmm2,%%xmm0                 \n"  // x,y float->int first 2
-      "cvttps2dq   %%xmm3,%%xmm1                 \n"  // x,y float->int next 2
-      "packssdw    %%xmm1,%%xmm0                 \n"  // x, y as 8 shorts
-      "pmaddwd     %%xmm5,%%xmm0                 \n"  // off = x*4 + y*stride
-      "movd        %%xmm0,%k1                    \n"
-      "pshufd      $0x39,%%xmm0,%%xmm0           \n"
-      "movd        %%xmm0,%k5                    \n"
-      "pshufd      $0x39,%%xmm0,%%xmm0           \n"
-      "movd        0x00(%0,%1,1),%%xmm1          \n"
-      "movd        0x00(%0,%5,1),%%xmm6          \n"
-      "punpckldq   %%xmm6,%%xmm1                 \n"
-      "addps       %%xmm4,%%xmm2                 \n"
-      "movq        %%xmm1,(%2)                   \n"
-      "movd        %%xmm0,%k1                    \n"
-      "pshufd      $0x39,%%xmm0,%%xmm0           \n"
-      "movd        %%xmm0,%k5                    \n"
-      "movd        0x00(%0,%1,1),%%xmm0          \n"
-      "movd        0x00(%0,%5,1),%%xmm6          \n"
-      "punpckldq   %%xmm6,%%xmm0                 \n"
-      "addps       %%xmm4,%%xmm3                 \n"
-      "movq        %%xmm0,0x08(%2)               \n"
-      "lea         0x10(%2),%2                   \n"
-      "sub         $0x4,%4                       \n"
-      "jge         40b                           \n"
-
-      "49:         \n"
-      "add         $0x3,%4                       \n"
-      "jl          19f                           \n"
-
-      // 1 pixel loop
-      LABELALIGN
-      "10:         \n"
-      "cvttps2dq   %%xmm2,%%xmm0                 \n"
-      "packssdw    %%xmm0,%%xmm0                 \n"
-      "pmaddwd     %%xmm5,%%xmm0                 \n"
-      "addps       %%xmm7,%%xmm2                 \n"
-      "movd        %%xmm0,%k1                    \n"
-      "movd        0x00(%0,%1,1),%%xmm0          \n"
-      "movd        %%xmm0,(%2)                   \n"
-      "lea         0x04(%2),%2                   \n"
-      "sub         $0x1,%4                       \n"
-      "jge         10b                           \n"
-      "19:         \n"
-      : "+r"(src_argb),              // %0
-        "+r"(src_argb_stride_temp),  // %1
-        "+r"(dst_argb),              // %2
-        "+r"(src_dudv),              // %3
-        "+rm"(width),                // %4
-        "=&r"(temp)                  // %5
-      :
-      : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5", "xmm6",
-        "xmm7");
-}
-#endif  // HAS_ARGBAFFINEROW_SSE2
 
 #ifdef HAS_INTERPOLATEROW_AVX2
 // Bilinear filter 32x2 -> 32x1
@@ -10604,12 +15489,13 @@ void InterpolateRow_AVX2(uint8_t* dst_ptr,
         "+r"(width),             // %2
         "+r"(source_y_fraction)  // %3
       : "r"(src_stride)          // %4
-      : "memory", "cc", "eax", "xmm0", "xmm1", "xmm2", "xmm4", "xmm5");
+      : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm4", "xmm5");
 }
 #endif  // HAS_INTERPOLATEROW_AVX2
 
 #ifdef HAS_INTERPOLATEROW_AVX512BW
 // Bilinear filter 64x2 -> 64x1 with masked tail for any width.
+LIBYUV_TARGET_AVX512BW
 void InterpolateRow_AVX512BW(uint8_t* dst_ptr,
                              const uint8_t* src_ptr,
                              ptrdiff_t src_stride,
@@ -10754,16 +15640,9 @@ void InterpolateRow_16_AVX2(uint16_t* dst_ptr,
       "vmovd       %3,%%xmm5                     \n"
       "vpunpcklwd  %%xmm0,%%xmm5,%%xmm5          \n"
       "vpbroadcastd %%xmm5,%%ymm5                \n"
-      "mov         $0x80008000,%%eax             \n"  // 0x80008000 used to bias
-                                                      // unsigned words to
-                                                      // signed range for
-                                                      // vpmaddwd.
-      "vmovd       %%eax,%%xmm4                  \n"
-      "vbroadcastss %%xmm4,%%ymm4                \n"
-      "mov         $8388736,%%eax                \n"  // 32768 * 256 + 128
-                                                      // rounding constant.
-      "vmovd       %%eax,%%xmm3                  \n"
-      "vbroadcastss %%xmm3,%%ymm3                \n"
+      "vpcmpeqw    %%ymm4,%%ymm4,%%ymm4          \n"
+      "vpsllw      $15,%%ymm4,%%ymm4             \n"  // 0x8000 unsigned bias
+      "vpsrlw      $8,%%ymm4,%%ymm3              \n"  // 0x00800080 = 8388736
 
       LABELALIGN
       "1:          \n"
@@ -10811,9 +15690,115 @@ void InterpolateRow_16_AVX2(uint16_t* dst_ptr,
         "+r"(width),             // %2
         "+r"(source_y_fraction)  // %3
       : "r"(src_stride)          // %4
-      : "memory", "cc", "eax", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5");
+      : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5");
 }
 #endif  // HAS_INTERPOLATEROW_16_AVX2
+
+#ifdef HAS_AR64SHUFFLEROW_SSSE3
+void AR64ShuffleRow_SSSE3(const uint8_t* src_ar64,
+                          uint8_t* dst_ar64,
+                          const uint8_t* shuffler,
+                          int width) {
+  asm volatile("movdqu      (%3),%%xmm5                   \n"
+
+               LABELALIGN
+               "1:          \n"
+               "movdqu      (%0),%%xmm0                   \n"
+               "movdqu      0x10(%0),%%xmm1               \n"
+               "lea         0x20(%0),%0                   \n"
+               "pshufb      %%xmm5,%%xmm0                 \n"
+               "pshufb      %%xmm5,%%xmm1                 \n"
+               "movdqu      %%xmm0,(%1)                   \n"
+               "movdqu      %%xmm1,0x10(%1)               \n"
+               "lea         0x20(%1),%1                   \n"
+               "sub         $0x4,%2                       \n"
+               "jg          1b                            \n"
+               : "+r"(src_ar64),  // %0
+                 "+r"(dst_ar64),  // %1
+                 "+r"(width)      // %2
+               : "r"(shuffler)    // %3
+               : "memory", "cc", "xmm0", "xmm1", "xmm5");
+}
+#endif  // HAS_AR64SHUFFLEROW_SSSE3
+
+#ifdef HAS_AR64SHUFFLEROW_AVX2
+void AR64ShuffleRow_AVX2(const uint8_t* src_ar64,
+                         uint8_t* dst_ar64,
+                         const uint8_t* shuffler,
+                         int width) {
+  asm volatile("vbroadcasti128 (%3),%%ymm5                \n"
+
+               LABELALIGN
+               "1:          \n"
+               "vmovdqu     (%0),%%ymm0                   \n"
+               "vmovdqu     0x20(%0),%%ymm1               \n"
+               "lea         0x40(%0),%0                   \n"
+               "vpshufb     %%ymm5,%%ymm0,%%ymm0          \n"
+               "vpshufb     %%ymm5,%%ymm1,%%ymm1          \n"
+               "vmovdqu     %%ymm0,(%1)                   \n"
+               "vmovdqu     %%ymm1,0x20(%1)               \n"
+               "lea         0x40(%1),%1                   \n"
+               "sub         $0x8,%2                       \n"
+               "jg          1b                            \n"
+               "vzeroupper  \n"
+               : "+r"(src_ar64),  // %0
+                 "+r"(dst_ar64),  // %1
+                 "+r"(width)      // %2
+               : "r"(shuffler)    // %3
+               : "memory", "cc", "xmm0", "xmm1", "xmm5");
+}
+#endif  // HAS_AR64SHUFFLEROW_AVX2
+
+#ifdef HAS_AR64SHUFFLEROW_AVX512BW
+LIBYUV_TARGET_AVX512BW
+void AR64ShuffleRow_AVX512BW(const uint8_t* src_ar64,
+                             uint8_t* dst_ar64,
+                             const uint8_t* shuffler,
+                             int width) {
+  uintptr_t temp;
+  asm volatile(
+      "vbroadcasti32x4 (%[shuffler]),%%zmm5     \n"
+      "sub         $0x10,%2                      \n"
+      "jl          2f                            \n"
+
+      LABELALIGN
+      "1:          \n"
+      "vmovdqu8    (%0),%%zmm0                   \n"
+      "vmovdqu8    0x40(%0),%%zmm1               \n"
+      "lea         0x80(%0),%0                   \n"
+      "vpshufb     %%zmm5,%%zmm0,%%zmm0          \n"
+      "vpshufb     %%zmm5,%%zmm1,%%zmm1          \n"
+      "vmovdqu8    %%zmm0,(%1)                   \n"
+      "vmovdqu8    %%zmm1,0x40(%1)               \n"
+      "lea         0x80(%1),%1                   \n"
+      "sub         $0x10,%2                      \n"
+      "jge         1b                            \n"
+
+      "2:          \n"
+      "add         $0x10,%2                      \n"
+      "jle         99f                           \n"
+      "mov         $-1,%[temp]                   \n"
+      "bzhi        %q2,%[temp],%[temp]           \n"
+      "kmovw       %k[temp],%%k1                 \n"
+      "kshiftrw    $8,%%k1,%%k2                  \n"
+
+      "vmovdqu64   (%0),%%zmm0%{%%k1%}%{z%}      \n"
+      "vmovdqu64   0x40(%0),%%zmm1%{%%k2%}%{z%}  \n"
+      "vpshufb     %%zmm5,%%zmm0,%%zmm0          \n"
+      "vpshufb     %%zmm5,%%zmm1,%%zmm1          \n"
+      "vmovdqu64   %%zmm0,(%1)%{%%k1%}           \n"
+      "vmovdqu64   %%zmm1,0x40(%1)%{%%k2%}       \n"
+
+      "99:         \n"
+      "vzeroupper  \n"
+      : "+r"(src_ar64),           // %0
+        "+r"(dst_ar64),           // %1
+        "+r"(width),              // %2
+        [temp] "=&r"(temp)        // %[temp]
+      : [shuffler] "r"(shuffler)  // %[shuffler]
+      : "memory", "cc", "xmm0", "xmm1", "xmm5", "k1", "k2");
+}
+#endif  // HAS_AR64SHUFFLEROW_AVX512BW
 
 #ifdef HAS_ARGBSHUFFLEROW_SSSE3
 // For BGRAToARGB, ABGRToARGB, RGBAToARGB, and ARGBToRGBA.
@@ -10874,6 +15859,7 @@ void ARGBShuffleRow_AVX2(const uint8_t* src_argb,
 
 #ifdef HAS_ARGBSHUFFLEROW_AVX512BW
 // For BGRAToARGB, ABGRToARGB, RGBAToARGB, and ARGBToRGBA.
+LIBYUV_TARGET_AVX512BW
 void ARGBShuffleRow_AVX512BW(const uint8_t* src_argb,
                              uint8_t* dst_argb,
                              const uint8_t* shuffler,
@@ -10899,11 +15885,12 @@ void ARGBShuffleRow_AVX512BW(const uint8_t* src_argb,
 
       "2:          \n"
       "add         $0x20,%2                      \n"
-      "je          99f                           \n"
+      "jle         99f                           \n"
       "mov         $-1,%[temp]                   \n"
       "bzhi        %q2,%[temp],%[temp]           \n"
       "kmovd       %k[temp],%%k1                 \n"
       "kshiftrd    $16,%%k1,%%k2                 \n"
+
       "vmovdqu32   (%0),%%zmm0%{%%k1%}%{z%}      \n"
       "vmovdqu32   0x40(%0),%%zmm1%{%%k2%}%{z%}  \n"
       "vpshufb     %%zmm5,%%zmm0,%%zmm0          \n"
@@ -11009,10 +15996,10 @@ void I422ToYUY2Row_AVX2(const uint8_t* src_y,
                "add         $0x20,%0                      \n"
                "vpunpcklbw  %%ymm2,%%ymm0,%%ymm1          \n"
                "vpunpckhbw  %%ymm2,%%ymm0,%%ymm2          \n"
-               "vextractf128 $0x0,%%ymm1,(%3)             \n"
-               "vextractf128 $0x0,%%ymm2,0x10(%3)         \n"
-               "vextractf128 $0x1,%%ymm1,0x20(%3)         \n"
-               "vextractf128 $0x1,%%ymm2,0x30(%3)         \n"
+               "vperm2i128  $0x20,%%ymm2,%%ymm1,%%ymm0    \n"
+               "vperm2i128  $0x31,%%ymm2,%%ymm1,%%ymm1    \n"
+               "vmovdqu     %%ymm0,(%3)                   \n"
+               "vmovdqu     %%ymm1,0x20(%3)               \n"
                "lea         0x40(%3),%3                   \n"
                "sub         $0x20,%4                      \n"
                "jg          1b                            \n"
@@ -11046,10 +16033,10 @@ void I422ToUYVYRow_AVX2(const uint8_t* src_y,
                "add         $0x20,%0                      \n"
                "vpunpcklbw  %%ymm0,%%ymm2,%%ymm1          \n"
                "vpunpckhbw  %%ymm0,%%ymm2,%%ymm2          \n"
-               "vextractf128 $0x0,%%ymm1,(%3)             \n"
-               "vextractf128 $0x0,%%ymm2,0x10(%3)         \n"
-               "vextractf128 $0x1,%%ymm1,0x20(%3)         \n"
-               "vextractf128 $0x1,%%ymm2,0x30(%3)         \n"
+               "vperm2i128  $0x20,%%ymm2,%%ymm1,%%ymm0    \n"
+               "vperm2i128  $0x31,%%ymm2,%%ymm1,%%ymm1    \n"
+               "vmovdqu     %%ymm0,(%3)                   \n"
+               "vmovdqu     %%ymm1,0x20(%3)               \n"
                "lea         0x40(%3),%3                   \n"
                "sub         $0x20,%4                      \n"
                "jg          1b                            \n"
@@ -11063,6 +16050,168 @@ void I422ToUYVYRow_AVX2(const uint8_t* src_y,
                : "memory", "cc", "xmm0", "xmm1", "xmm2");
 }
 #endif  // HAS_I422TOUYVYROW_AVX2
+
+#ifdef HAS_I422TOYUY2ROW_AVX512BW
+LIBYUV_TARGET_AVX512BW
+void I422ToYUY2Row_AVX512BW(const uint8_t* src_y,
+                            const uint8_t* src_u,
+                            const uint8_t* src_v,
+                            uint8_t* dst_yuy2,
+                            int width) {
+  uintptr_t temp;
+  asm volatile(
+      "sub         $0x40,%[width]                \n"
+      "jl          2f                            \n"
+
+      LABELALIGN
+      "1:                                        \n"
+      "vpmovzxbw   (%[sy]),%%zmm0                \n"
+      "vpmovzxbw   0x20(%[sy]),%%zmm3            \n"
+      "lea         0x40(%[sy]),%[sy]             \n"
+      "vpmovzxbd   (%[su]),%%zmm1                \n"
+      "vpmovzxbd   0x10(%[su]),%%zmm4            \n"
+      "lea         0x20(%[su]),%[su]             \n"
+      "vpmovzxbd   (%[sv]),%%zmm2                \n"
+      "vpmovzxbd   0x10(%[sv]),%%zmm5            \n"
+      "lea         0x20(%[sv]),%[sv]             \n"
+      "vpslld      $0x8,%%zmm1,%%zmm1            \n"
+      "vpslld      $0x8,%%zmm4,%%zmm4            \n"
+      "vpslld      $0x18,%%zmm2,%%zmm2           \n"
+      "vpslld      $0x18,%%zmm5,%%zmm5           \n"
+      "vpternlogd  $0xfe,%%zmm2,%%zmm1,%%zmm0    \n"
+      "vpternlogd  $0xfe,%%zmm5,%%zmm4,%%zmm3    \n"
+      "vmovdqu8    %%zmm0,(%[dst])               \n"
+      "vmovdqu8    %%zmm3,0x40(%[dst])           \n"
+      "lea         0x80(%[dst]),%[dst]           \n"
+      "sub         $0x40,%[width]                \n"
+      "jge         1b                            \n"
+
+      "2:                                        \n"
+      "add         $0x40,%[width]                \n"
+      "jle         99f                           \n"
+      "cmp         $0x20,%[width]                \n"
+      "jl          3f                            \n"
+      "vpmovzxbw   (%[sy]),%%zmm0                \n"
+      "lea         0x20(%[sy]),%[sy]             \n"
+      "vpmovzxbd   (%[su]),%%zmm1                \n"
+      "lea         0x10(%[su]),%[su]             \n"
+      "vpmovzxbd   (%[sv]),%%zmm2                \n"
+      "lea         0x10(%[sv]),%[sv]             \n"
+      "vpslld      $0x8,%%zmm1,%%zmm1            \n"
+      "vpslld      $0x18,%%zmm2,%%zmm2           \n"
+      "vpternlogd  $0xfe,%%zmm2,%%zmm1,%%zmm0    \n"
+      "vmovdqu8    %%zmm0,(%[dst])               \n"
+      "lea         0x40(%[dst]),%[dst]           \n"
+      "sub         $0x20,%[width]                \n"
+      "jle         99f                           \n"
+
+      "3:                                        \n"
+      "mov         $-1,%k[temp]                  \n"
+      "bzhi        %k[width],%k[temp],%k[temp]   \n"
+      "kmovd       %k[temp],%%k1                 \n"
+      "add         $0x1,%k[width]                \n"
+      "shr         $0x1,%k[width]                \n"
+      "mov         $-1,%k[temp]                  \n"
+      "bzhi        %k[width],%k[temp],%k[temp]   \n"
+      "kmovw       %k[temp],%%k2                 \n"
+      "vpmovzxbw   (%[sy]),%%zmm0%{%%k1%}%{z%}   \n"
+      "vpmovzxbd   (%[su]),%%zmm1%{%%k2%}%{z%}   \n"
+      "vpmovzxbd   (%[sv]),%%zmm2%{%%k2%}%{z%}   \n"
+      "vpslld      $0x8,%%zmm1,%%zmm1            \n"
+      "vpslld      $0x18,%%zmm2,%%zmm2           \n"
+      "vpternlogd  $0xfe,%%zmm2,%%zmm1,%%zmm0    \n"
+      "vmovdqu32   %%zmm0,(%[dst])%{%%k2%}       \n"
+
+      "99:                                       \n"
+      "vzeroupper                                \n"
+      : [sy] "+r"(src_y), [su] "+r"(src_u), [sv] "+r"(src_v),
+        [dst] "+r"(dst_yuy2), [width] "+r"(width), [temp] "=&r"(temp)
+      :
+      : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5", "k1",
+        "k2");
+}
+#endif  // HAS_I422TOYUY2ROW_AVX512BW
+
+#ifdef HAS_I422TOUYVYROW_AVX512BW
+LIBYUV_TARGET_AVX512BW
+void I422ToUYVYRow_AVX512BW(const uint8_t* src_y,
+                            const uint8_t* src_u,
+                            const uint8_t* src_v,
+                            uint8_t* dst_uyvy,
+                            int width) {
+  uintptr_t temp;
+  asm volatile(
+      "sub         $0x40,%[width]                \n"
+      "jl          2f                            \n"
+
+      LABELALIGN
+      "1:                                        \n"
+      "vpmovzxbw   (%[sy]),%%zmm0                \n"
+      "vpmovzxbw   0x20(%[sy]),%%zmm3            \n"
+      "lea         0x40(%[sy]),%[sy]             \n"
+      "vpmovzxbd   (%[su]),%%zmm1                \n"
+      "vpmovzxbd   0x10(%[su]),%%zmm4            \n"
+      "lea         0x20(%[su]),%[su]             \n"
+      "vpmovzxbd   (%[sv]),%%zmm2                \n"
+      "vpmovzxbd   0x10(%[sv]),%%zmm5            \n"
+      "lea         0x20(%[sv]),%[sv]             \n"
+      "vpsllw      $0x8,%%zmm0,%%zmm0            \n"
+      "vpsllw      $0x8,%%zmm3,%%zmm3            \n"
+      "vpslld      $0x10,%%zmm2,%%zmm2           \n"
+      "vpslld      $0x10,%%zmm5,%%zmm5           \n"
+      "vpternlogd  $0xfe,%%zmm2,%%zmm1,%%zmm0    \n"
+      "vpternlogd  $0xfe,%%zmm5,%%zmm4,%%zmm3    \n"
+      "vmovdqu8    %%zmm0,(%[dst])               \n"
+      "vmovdqu8    %%zmm3,0x40(%[dst])           \n"
+      "lea         0x80(%[dst]),%[dst]           \n"
+      "sub         $0x40,%[width]                \n"
+      "jge         1b                            \n"
+
+      "2:                                        \n"
+      "add         $0x40,%[width]                \n"
+      "jle         99f                           \n"
+      "cmp         $0x20,%[width]                \n"
+      "jl          3f                            \n"
+      "vpmovzxbw   (%[sy]),%%zmm0                \n"
+      "lea         0x20(%[sy]),%[sy]             \n"
+      "vpmovzxbd   (%[su]),%%zmm1                \n"
+      "lea         0x10(%[su]),%[su]             \n"
+      "vpmovzxbd   (%[sv]),%%zmm2                \n"
+      "lea         0x10(%[sv]),%[sv]             \n"
+      "vpsllw      $0x8,%%zmm0,%%zmm0            \n"
+      "vpslld      $0x10,%%zmm2,%%zmm2           \n"
+      "vpternlogd  $0xfe,%%zmm2,%%zmm1,%%zmm0    \n"
+      "vmovdqu8    %%zmm0,(%[dst])               \n"
+      "lea         0x40(%[dst]),%[dst]           \n"
+      "sub         $0x20,%[width]                \n"
+      "jle         99f                           \n"
+
+      "3:                                        \n"
+      "mov         $-1,%k[temp]                  \n"
+      "bzhi        %k[width],%k[temp],%k[temp]   \n"
+      "kmovd       %k[temp],%%k1                 \n"
+      "add         $0x1,%k[width]                \n"
+      "shr         $0x1,%k[width]                \n"
+      "mov         $-1,%k[temp]                  \n"
+      "bzhi        %k[width],%k[temp],%k[temp]   \n"
+      "kmovw       %k[temp],%%k2                 \n"
+      "vpmovzxbw   (%[sy]),%%zmm0%{%%k1%}%{z%}   \n"
+      "vpmovzxbd   (%[su]),%%zmm1%{%%k2%}%{z%}   \n"
+      "vpmovzxbd   (%[sv]),%%zmm2%{%%k2%}%{z%}   \n"
+      "vpsllw      $0x8,%%zmm0,%%zmm0            \n"
+      "vpslld      $0x10,%%zmm2,%%zmm2           \n"
+      "vpternlogd  $0xfe,%%zmm2,%%zmm1,%%zmm0    \n"
+      "vmovdqu32   %%zmm0,(%[dst])%{%%k2%}       \n"
+
+      "99:                                       \n"
+      "vzeroupper                                \n"
+      : [sy] "+r"(src_y), [su] "+r"(src_u), [sv] "+r"(src_v),
+        [dst] "+r"(dst_uyvy), [width] "+r"(width), [temp] "=&r"(temp)
+      :
+      : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5", "k1",
+        "k2");
+}
+#endif  // HAS_I422TOUYVYROW_AVX512BW
 
 #ifdef HAS_ARGBPOLYNOMIALROW_SSE2
 void ARGBPolynomialRow_SSE2(const uint8_t* src_argb,
@@ -11084,20 +16233,24 @@ void ARGBPolynomialRow_SSE2(const uint8_t* src_argb,
                "cvtdq2ps    %%xmm4,%%xmm4                 \n"
                "movdqa      %%xmm0,%%xmm1                 \n"
                "movdqa      %%xmm4,%%xmm5                 \n"
-               "mulps       0x10(%3),%%xmm0               \n"
-               "mulps       0x10(%3),%%xmm4               \n"
-               "addps       (%3),%%xmm0                   \n"
-               "addps       (%3),%%xmm4                   \n"
+               "movups      0x10(%3),%%xmm7               \n"
+               "mulps       %%xmm7,%%xmm0                 \n"
+               "mulps       %%xmm7,%%xmm4                 \n"
+               "movups      (%3),%%xmm7                   \n"
+               "addps       %%xmm7,%%xmm0                 \n"
+               "addps       %%xmm7,%%xmm4                 \n"
                "movdqa      %%xmm1,%%xmm2                 \n"
                "movdqa      %%xmm5,%%xmm6                 \n"
                "mulps       %%xmm1,%%xmm2                 \n"
                "mulps       %%xmm5,%%xmm6                 \n"
                "mulps       %%xmm2,%%xmm1                 \n"
                "mulps       %%xmm6,%%xmm5                 \n"
-               "mulps       0x20(%3),%%xmm2               \n"
-               "mulps       0x20(%3),%%xmm6               \n"
-               "mulps       0x30(%3),%%xmm1               \n"
-               "mulps       0x30(%3),%%xmm5               \n"
+               "movups      0x20(%3),%%xmm7               \n"
+               "mulps       %%xmm7,%%xmm2                 \n"
+               "mulps       %%xmm7,%%xmm6                 \n"
+               "movups      0x30(%3),%%xmm7               \n"
+               "mulps       %%xmm7,%%xmm1                 \n"
+               "mulps       %%xmm7,%%xmm5                 \n"
                "addps       %%xmm2,%%xmm0                 \n"
                "addps       %%xmm6,%%xmm4                 \n"
                "addps       %%xmm1,%%xmm0                 \n"
@@ -11115,7 +16268,7 @@ void ARGBPolynomialRow_SSE2(const uint8_t* src_argb,
                  "+r"(width)      // %2
                : "r"(poly)        // %3
                : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5",
-                 "xmm6");
+                 "xmm6", "xmm7");
 }
 #endif  // HAS_ARGBPOLYNOMIALROW_SSE2
 
@@ -11143,7 +16296,7 @@ void ARGBPolynomialRow_AVX2(const uint8_t* src_argb,
       "vfmadd231ps %%ymm3,%%ymm2,%%ymm0          \n"  // result += C3 * X * X *
                                                       // X
       "vcvttps2dq  %%ymm0,%%ymm0                 \n"
-      "vpackusdw   %%ymm0,%%ymm0,%%ymm0          \n"
+      "vpackssdw   %%ymm0,%%ymm0,%%ymm0          \n"
       "vpermq      $0xd8,%%ymm0,%%ymm0           \n"
       "vpackuswb   %%xmm0,%%xmm0,%%xmm0          \n"
       "vmovq       %%xmm0,(%1)                   \n"
@@ -11155,16 +16308,18 @@ void ARGBPolynomialRow_AVX2(const uint8_t* src_argb,
         "+r"(dst_argb),  // %1
         "+r"(width)      // %2
       : "r"(poly)        // %3
-      : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5", "xmm6",
-        "xmm7");
+      : "memory", "cc", "xmm0", "xmm2", "xmm3", "xmm4", "xmm5", "xmm6", "xmm7");
 }
 #endif  // HAS_ARGBPOLYNOMIALROW_AVX2
 
-#ifdef HAS_HALFFLOATROW_AVX2
+#if defined(HAS_HALFFLOATROW_AVX2)
 // 2^-112 moves the float exponent into half float position. Applied as a
 // separate multiply after scale so no denormal constant is formed when
 // scale < 2^-14 (see HalfFloatRow_C).
 static const float kScaleBias = 1.9259299444e-34f;
+#endif
+
+#ifdef HAS_HALFFLOATROW_AVX2
 void HalfFloatRow_AVX2(const uint16_t* src,
                        uint16_t* dst,
                        float scale,
@@ -11210,6 +16365,65 @@ void HalfFloatRow_AVX2(const uint16_t* src,
 }
 #endif  // HAS_HALFFLOATROW_AVX2
 
+#ifdef HAS_HALFFLOATROW_AVX512BW
+LIBYUV_TARGET_AVX512BW
+void HalfFloatRow_AVX512BW(const uint16_t* src,
+                           uint16_t* dst,
+                           float scale,
+                           int width) {
+  uintptr_t temp;
+  asm volatile(
+      "vbroadcastss %[scale],%%zmm4              \n"
+      "sub         $0x20,%[width]                \n"
+      "jl          2f                            \n"
+
+      LABELALIGN
+      "1:                                        \n"
+      "vpmovzxwd   (%[src]),%%zmm0               \n"
+      "vpmovzxwd   0x20(%[src]),%%zmm1           \n"
+      "lea         0x40(%[src]),%[src]           \n"
+      "vcvtdq2ps   %%zmm0,%%zmm0                 \n"
+      "vcvtdq2ps   %%zmm1,%%zmm1                 \n"
+      "vmulps      %%zmm4,%%zmm0,%%zmm0          \n"
+      "vmulps      %%zmm4,%%zmm1,%%zmm1          \n"
+      "vcvtps2ph   $3,%%zmm0,(%[dst])            \n"
+      "vcvtps2ph   $3,%%zmm1,0x20(%[dst])        \n"
+      "lea         0x40(%[dst]),%[dst]           \n"
+      "sub         $0x20,%[width]                \n"
+      "jge         1b                            \n"
+
+      "2:                                        \n"
+      "add         $0x20,%[width]                \n"
+      "jle         99f                           \n"
+      "cmp         $0x10,%[width]                \n"
+      "jl          3f                            \n"
+      "vpmovzxwd   (%[src]),%%zmm0               \n"
+      "lea         0x20(%[src]),%[src]           \n"
+      "vcvtdq2ps   %%zmm0,%%zmm0                 \n"
+      "vmulps      %%zmm4,%%zmm0,%%zmm0          \n"
+      "vcvtps2ph   $3,%%zmm0,(%[dst])            \n"
+      "lea         0x20(%[dst]),%[dst]           \n"
+      "sub         $0x10,%[width]                \n"
+      "jle         99f                           \n"
+
+      "3:                                        \n"
+      "mov         $-1,%[temp]                   \n"
+      "bzhi        %q[width],%[temp],%[temp]     \n"
+      "kmovw       %k[temp],%%k1                 \n"
+      "vpmovzxwd   (%[src]),%%zmm0%{%%k1%}%{z%}  \n"
+      "vcvtdq2ps   %%zmm0,%%zmm0                 \n"
+      "vmulps      %%zmm4,%%zmm0,%%zmm0          \n"
+      "vcvtps2ph   $3,%%zmm0,(%[dst])%{%%k1%}    \n"
+
+      "99:                                       \n"
+      "vzeroupper                                \n"
+      :
+      [src] "+r"(src), [dst] "+r"(dst), [width] "+r"(width), [temp] "=&r"(temp)
+      : [scale] "x"(scale)
+      : "memory", "cc", "xmm0", "xmm1", "xmm4", "k1");
+}
+#endif  // HAS_HALFFLOATROW_AVX512BW
+
 #ifdef HAS_HALFFLOATROW_F16C
 void HalfFloatRow_F16C(const uint16_t* src,
                        uint16_t* dst,
@@ -11219,11 +16433,15 @@ void HalfFloatRow_F16C(const uint16_t* src,
       "vbroadcastss %3, %%ymm4                   \n"
       "sub         %0,%1                         \n"
 
-      // 16 pixel loop.
+      // 16 pixel loop (pure AVX1 + F16C).
       LABELALIGN
       "1:          \n"
-      "vpmovzxwd   (%0),%%ymm2                   \n"  // 16 shorts -> 16 ints
-      "vpmovzxwd   0x10(%0),%%ymm3               \n"
+      "vpmovzxwd   (%0),%%xmm2                   \n"  // 16 shorts -> 16 ints
+      "vpmovzxwd   0x08(%0),%%xmm0               \n"
+      "vinsertf128 $1,%%xmm0,%%ymm2,%%ymm2       \n"
+      "vpmovzxwd   0x10(%0),%%xmm3               \n"
+      "vpmovzxwd   0x18(%0),%%xmm0               \n"
+      "vinsertf128 $1,%%xmm0,%%ymm3,%%ymm3       \n"
       "vcvtdq2ps   %%ymm2,%%ymm2                 \n"
       "vcvtdq2ps   %%ymm3,%%ymm3                 \n"
       "vmulps      %%ymm2,%%ymm4,%%ymm2          \n"
@@ -11239,12 +16457,8 @@ void HalfFloatRow_F16C(const uint16_t* src,
       : "+r"(src),   // %0
         "+r"(dst),   // %1
         "+r"(width)  // %2
-#if defined(__x86_64__)
-      : "x"(scale)  // %3
-#else
-      : "m"(scale)  // %3
-#endif
-      : "memory", "cc", "xmm2", "xmm3", "xmm4");
+      : "m"(scale)   // %3
+      : "memory", "cc", "xmm0", "xmm2", "xmm3", "xmm4");
 }
 #endif  // HAS_HALFFLOATROW_F16C
 
@@ -11252,11 +16466,15 @@ void HalfFloatRow_F16C(const uint16_t* src,
 void HalfFloat1Row_F16C(const uint16_t* src, uint16_t* dst, float, int width) {
   asm volatile(
       "sub         %0,%1                         \n"
-      // 16 pixel loop.
+      // 16 pixel loop (pure AVX1 + F16C).
       LABELALIGN
       "1:          \n"
-      "vpmovzxwd   (%0),%%ymm2                   \n"  // 16 shorts -> 16 ints
-      "vpmovzxwd   0x10(%0),%%ymm3               \n"
+      "vpmovzxwd   (%0),%%xmm2                   \n"  // 16 shorts -> 16 ints
+      "vpmovzxwd   0x08(%0),%%xmm0               \n"
+      "vinsertf128 $1,%%xmm0,%%ymm2,%%ymm2       \n"
+      "vpmovzxwd   0x10(%0),%%xmm3               \n"
+      "vpmovzxwd   0x18(%0),%%xmm0               \n"
+      "vinsertf128 $1,%%xmm0,%%ymm3,%%ymm3       \n"
       "vcvtdq2ps   %%ymm2,%%ymm2                 \n"
       "vcvtdq2ps   %%ymm3,%%ymm3                 \n"
       "vcvtps2ph   $3, %%ymm2, %%xmm2            \n"
@@ -11271,179 +16489,696 @@ void HalfFloat1Row_F16C(const uint16_t* src, uint16_t* dst, float, int width) {
         "+r"(dst),   // %1
         "+r"(width)  // %2
       :
-      : "memory", "cc", "xmm2", "xmm3");
+      : "memory", "cc", "xmm0", "xmm2", "xmm3");
 }
 #endif  // HAS_HALFFLOATROW_F16C
 
-#ifdef HAS_ARGBCOLORTABLEROW_X86
-// Tranform ARGB pixels with color table.
-void ARGBColorTableRow_X86(uint8_t* dst_argb,
+#ifdef HAS_BYTETOFLOATROW_AVX2
+void ByteToFloatRow_AVX2(const uint8_t* src,
+                         float* dst,
+                         float scale,
+                         int width) {
+  asm volatile("vbroadcastss %3,%%ymm2                    \n"
+
+               LABELALIGN
+               "1:                                        \n"
+               "vpmovzxbd   (%0),%%ymm0                   \n"
+               "vpmovzxbd   0x08(%0),%%ymm1               \n"
+               "lea         0x10(%0),%0                   \n"
+               "vcvtdq2ps   %%ymm0,%%ymm0                 \n"
+               "vcvtdq2ps   %%ymm1,%%ymm1                 \n"
+               "vmulps      %%ymm2,%%ymm0,%%ymm0          \n"
+               "vmulps      %%ymm2,%%ymm1,%%ymm1          \n"
+               "vmovups     %%ymm0,(%1)                   \n"
+               "vmovups     %%ymm1,0x20(%1)               \n"
+               "lea         0x40(%1),%1                   \n"
+               "sub         $0x10,%2                      \n"
+               "jg          1b                            \n"
+               "vzeroupper                                \n"
+               : "+r"(src),   // %0
+                 "+r"(dst),   // %1
+                 "+r"(width)  // %2
+#if defined(__x86_64__)
+               : "x"(scale)  // %3
+#else
+               : "m"(scale)  // %3
+#endif
+               : "memory", "cc", "xmm0", "xmm1", "xmm2");
+}
+#endif  // HAS_BYTETOFLOATROW_AVX2
+
+#ifdef HAS_BYTETOFLOATROW_AVX512BW
+LIBYUV_TARGET_AVX512BW
+void ByteToFloatRow_AVX512BW(const uint8_t* src,
+                             float* dst,
+                             float scale,
+                             int width) {
+  uintptr_t temp;
+  asm volatile(
+      "vbroadcastss %[scale],%%zmm2              \n"
+      "sub         $0x20,%[width]                \n"
+      "jl          2f                            \n"
+
+      LABELALIGN
+      "1:                                        \n"
+      "vpmovzxbd   (%[src]),%%zmm0               \n"
+      "vpmovzxbd   0x10(%[src]),%%zmm1           \n"
+      "lea         0x20(%[src]),%[src]           \n"
+      "vcvtdq2ps   %%zmm0,%%zmm0                 \n"
+      "vcvtdq2ps   %%zmm1,%%zmm1                 \n"
+      "vmulps      %%zmm2,%%zmm0,%%zmm0          \n"
+      "vmulps      %%zmm2,%%zmm1,%%zmm1          \n"
+      "vmovups     %%zmm0,(%[dst])               \n"
+      "vmovups     %%zmm1,0x40(%[dst])           \n"
+      "lea         0x80(%[dst]),%[dst]           \n"
+      "sub         $0x20,%[width]                \n"
+      "jge         1b                            \n"
+
+      "2:                                        \n"
+      "add         $0x20,%[width]                \n"
+      "jle         99f                           \n"
+      "cmp         $0x10,%[width]                \n"
+      "jl          3f                            \n"
+      "vpmovzxbd   (%[src]),%%zmm0               \n"
+      "lea         0x10(%[src]),%[src]           \n"
+      "vcvtdq2ps   %%zmm0,%%zmm0                 \n"
+      "vmulps      %%zmm2,%%zmm0,%%zmm0          \n"
+      "vmovups     %%zmm0,(%[dst])               \n"
+      "lea         0x40(%[dst]),%[dst]           \n"
+      "sub         $0x10,%[width]                \n"
+      "jle         99f                           \n"
+
+      "3:                                        \n"
+      "mov         $-1,%k[temp]                  \n"
+      "bzhi        %k[width],%k[temp],%k[temp]   \n"
+      "kmovw       %k[temp],%%k1                 \n"
+      "vpmovzxbd   (%[src]),%%zmm0%{%%k1%}%{z%}  \n"
+      "vcvtdq2ps   %%zmm0,%%zmm0                 \n"
+      "vmulps      %%zmm2,%%zmm0,%%zmm0          \n"
+      "vmovups     %%zmm0,(%[dst])%{%%k1%}       \n"
+
+      "99:                                       \n"
+      "vzeroupper                                \n"
+      :
+      [src] "+r"(src), [dst] "+r"(dst), [width] "+r"(width), [temp] "=&r"(temp)
+      : [scale] "x"(scale)
+      : "memory", "cc", "xmm0", "xmm1", "xmm2", "k1");
+}
+#endif  // HAS_BYTETOFLOATROW_AVX512BW
+
+#ifdef HAS_GAUSSROW_AVX2
+static const int32_t kGaussRound128 = 128;
+static const int8_t kShufGauss32To16[16] = {0,  1,  4,  5,  8,  9,  12, 13,
+                                            -1, -1, -1, -1, -1, -1, -1, -1};
+void GaussRow_AVX2(const uint32_t* src, uint16_t* dst, int width) {
+  asm volatile(
+      "vpbroadcastd %[k128],%%ymm4               \n"
+      "vbroadcasti128 %[kShuf],%%ymm5            \n"
+      "sub         $0x8,%[width]                 \n"
+      "jl          2f                            \n"
+
+      LABELALIGN
+      "1:                                        \n"
+      "vmovdqu     (%[src]),%%ymm0               \n"
+      "vmovdqu     0x04(%[src]),%%ymm1           \n"
+      "vmovdqu     0x08(%[src]),%%ymm2           \n"
+      "vpaddd      0x10(%[src]),%%ymm0,%%ymm0    \n"
+      "vpaddd      0x0c(%[src]),%%ymm1,%%ymm1    \n"
+      "lea         0x20(%[src]),%[src]           \n"
+      "vpslld      $2,%%ymm1,%%ymm1              \n"
+      "vpslld      $1,%%ymm2,%%ymm3              \n"
+      "vpslld      $2,%%ymm2,%%ymm2              \n"
+      "vpaddd      %%ymm3,%%ymm2,%%ymm2          \n"
+      "vpaddd      %%ymm1,%%ymm0,%%ymm0          \n"
+      "vpaddd      %%ymm4,%%ymm2,%%ymm2          \n"
+      "vpaddd      %%ymm2,%%ymm0,%%ymm0          \n"
+      "vpsrld      $8,%%ymm0,%%ymm0              \n"
+      "vpshufb     %%ymm5,%%ymm0,%%ymm0          \n"
+      "vpermq      $0xd8,%%ymm0,%%ymm0           \n"
+      "vmovdqu     %%xmm0,(%[dst])               \n"
+      "lea         0x10(%[dst]),%[dst]           \n"
+      "sub         $0x8,%[width]                 \n"
+      "jge         1b                            \n"
+
+      "2:                                        \n"
+      "add         $0x8,%[width]                 \n"
+      "jle         99f                           \n"
+
+      LABELALIGN
+      "3:                                        \n"
+      "vmovd       (%[src]),%%xmm0               \n"
+      "vmovd       0x04(%[src]),%%xmm1           \n"
+      "vmovd       0x08(%[src]),%%xmm2           \n"
+      "vmovd       0x0c(%[src]),%%xmm3           \n"
+      "vpaddd      %%xmm3,%%xmm1,%%xmm1          \n"
+      "vmovd       0x10(%[src]),%%xmm3           \n"
+      "vpaddd      %%xmm3,%%xmm0,%%xmm0          \n"
+      "lea         0x04(%[src]),%[src]           \n"
+      "vpslld      $2,%%xmm1,%%xmm1              \n"
+      "vpslld      $1,%%xmm2,%%xmm3              \n"
+      "vpslld      $2,%%xmm2,%%xmm2              \n"
+      "vpaddd      %%xmm3,%%xmm2,%%xmm2          \n"
+      "vpaddd      %%xmm1,%%xmm0,%%xmm0          \n"
+      "vpaddd      %%xmm4,%%xmm2,%%xmm2          \n"
+      "vpaddd      %%xmm2,%%xmm0,%%xmm0          \n"
+      "vpsrld      $8,%%xmm0,%%xmm0              \n"
+      "vpextrw     $0,%%xmm0,(%[dst])            \n"
+      "lea         0x02(%[dst]),%[dst]           \n"
+      "sub         $0x1,%[width]                 \n"
+      "jg          3b                            \n"
+
+      "99:                                       \n"
+      "vzeroupper                                \n"
+      : [src] "+r"(src), [dst] "+r"(dst), [width] "+r"(width)
+      : [k128] "m"(kGaussRound128), [kShuf] "m"(kShufGauss32To16)
+      : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5");
+}
+#endif  // HAS_GAUSSROW_AVX2
+
+#ifdef HAS_GAUSSCOL_AVX2
+void GaussCol_AVX2(const uint16_t* src0,
+                   const uint16_t* src1,
+                   const uint16_t* src2,
+                   const uint16_t* src3,
+                   const uint16_t* src4,
+                   uint32_t* dst,
+                   int width) {
+#if defined(__x86_64__)
+  ptrdiff_t off1 = (ptrdiff_t)((uintptr_t)src1 - (uintptr_t)src0);
+  ptrdiff_t off2 = (ptrdiff_t)((uintptr_t)src2 - (uintptr_t)src0);
+  ptrdiff_t off3 = (ptrdiff_t)((uintptr_t)src3 - (uintptr_t)src0);
+  ptrdiff_t off4 = (ptrdiff_t)((uintptr_t)src4 - (uintptr_t)src0);
+  asm volatile(
+      "vpxor       %%xmm5,%%xmm5,%%xmm5          \n"
+      "sub         $0x8,%[width]                 \n"
+      "jl          2f                            \n"
+
+      LABELALIGN
+      "1:                                        \n"
+      "vpmovzxwd   (%[p0]),%%ymm0                \n"
+      "vpmovzxwd   (%[p0],%[off4],1),%%ymm4      \n"
+      "vpmovzxwd   (%[p0],%[off1],1),%%ymm1      \n"
+      "vpmovzxwd   (%[p0],%[off3],1),%%ymm3      \n"
+      "vpmovzxwd   (%[p0],%[off2],1),%%ymm2      \n"
+      "lea         0x10(%[p0]),%[p0]             \n"
+      "vpaddd      %%ymm4,%%ymm0,%%ymm0          \n"
+      "vpaddd      %%ymm3,%%ymm1,%%ymm1          \n"
+      "vpslld      $2,%%ymm1,%%ymm1              \n"
+      "vpslld      $1,%%ymm2,%%ymm3              \n"
+      "vpslld      $2,%%ymm2,%%ymm2              \n"
+      "vpaddd      %%ymm3,%%ymm2,%%ymm2          \n"
+      "vpaddd      %%ymm1,%%ymm0,%%ymm0          \n"
+      "vpaddd      %%ymm2,%%ymm0,%%ymm0          \n"
+      "vmovdqu     %%ymm0,(%[dp])                \n"
+      "lea         0x20(%[dp]),%[dp]             \n"
+      "sub         $0x8,%[width]                 \n"
+      "jge         1b                            \n"
+
+      "2:                                        \n"
+      "add         $0x8,%[width]                 \n"
+      "jle         99f                           \n"
+
+      LABELALIGN
+      "3:                                        \n"
+      "vpinsrw     $0,(%[p0]),%%xmm5,%%xmm0      \n"
+      "vpinsrw     $0,(%[p0],%[off4],1),%%xmm5,%%xmm4\n"
+      "vpinsrw     $0,(%[p0],%[off1],1),%%xmm5,%%xmm1\n"
+      "vpinsrw     $0,(%[p0],%[off3],1),%%xmm5,%%xmm3\n"
+      "vpinsrw     $0,(%[p0],%[off2],1),%%xmm5,%%xmm2\n"
+      "lea         0x02(%[p0]),%[p0]             \n"
+      "vpaddd      %%xmm4,%%xmm0,%%xmm0          \n"
+      "vpaddd      %%xmm3,%%xmm1,%%xmm1          \n"
+      "vpslld      $2,%%xmm1,%%xmm1              \n"
+      "vpslld      $1,%%xmm2,%%xmm3              \n"
+      "vpslld      $2,%%xmm2,%%xmm2              \n"
+      "vpaddd      %%xmm3,%%xmm2,%%xmm2          \n"
+      "vpaddd      %%xmm1,%%xmm0,%%xmm0          \n"
+      "vpaddd      %%xmm2,%%xmm0,%%xmm0          \n"
+      "vmovd       %%xmm0,(%[dp])                \n"
+      "lea         0x04(%[dp]),%[dp]             \n"
+      "sub         $0x1,%[width]                 \n"
+      "jg          3b                            \n"
+
+      "99:                                       \n"
+      "vzeroupper                                \n"
+      : [p0] "+r"(src0), [dp] "+r"(dst), [width] "+r"(width)
+      : [off1] "r"(off1), [off2] "r"(off2), [off3] "r"(off3),
+        [off4] "r"(off4)
+      : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5");
+#else
+  int n = width & ~7;
+  ptrdiff_t idx = 0;
+  const uint16_t* tmp;
+  asm volatile(
+      "vpxor       %%xmm5,%%xmm5,%%xmm5          \n"
+      "cmpl        $0,%[n]                       \n"
+      "jle         2f                            \n"
+
+      LABELALIGN
+      "1:                                        \n"
+      "mov         %[s0],%[tmp]                  \n"
+      "vpmovzxwd   (%[tmp],%[idx],2),%%ymm0      \n"
+      "mov         %[s4],%[tmp]                  \n"
+      "vpmovzxwd   (%[tmp],%[idx],2),%%ymm4      \n"
+      "mov         %[s1],%[tmp]                  \n"
+      "vpmovzxwd   (%[tmp],%[idx],2),%%ymm1      \n"
+      "mov         %[s3],%[tmp]                  \n"
+      "vpmovzxwd   (%[tmp],%[idx],2),%%ymm3      \n"
+      "mov         %[s2],%[tmp]                  \n"
+      "vpmovzxwd   (%[tmp],%[idx],2),%%ymm2      \n"
+      "add         $0x8,%[idx]                   \n"
+      "vpaddd      %%ymm4,%%ymm0,%%ymm0          \n"
+      "vpaddd      %%ymm3,%%ymm1,%%ymm1          \n"
+      "vpslld      $2,%%ymm1,%%ymm1              \n"
+      "vpslld      $1,%%ymm2,%%ymm3              \n"
+      "vpslld      $2,%%ymm2,%%ymm2              \n"
+      "vpaddd      %%ymm3,%%ymm2,%%ymm2          \n"
+      "vpaddd      %%ymm1,%%ymm0,%%ymm0          \n"
+      "vpaddd      %%ymm2,%%ymm0,%%ymm0          \n"
+      "vmovdqu     %%ymm0,(%[dp])                \n"
+      "lea         0x20(%[dp]),%[dp]             \n"
+      "cmpl        %[n],%[idx]                   \n"
+      "jl          1b                            \n"
+
+      "2:                                        \n"
+      "cmpl        %[width],%[idx]               \n"
+      "jge         99f                           \n"
+
+      LABELALIGN
+      "3:                                        \n"
+      "mov         %[s0],%[tmp]                  \n"
+      "vpinsrw     $0,(%[tmp],%[idx],2),%%xmm5,%%xmm0\n"
+      "mov         %[s4],%[tmp]                  \n"
+      "vpinsrw     $0,(%[tmp],%[idx],2),%%xmm5,%%xmm4\n"
+      "mov         %[s1],%[tmp]                  \n"
+      "vpinsrw     $0,(%[tmp],%[idx],2),%%xmm5,%%xmm1\n"
+      "mov         %[s3],%[tmp]                  \n"
+      "vpinsrw     $0,(%[tmp],%[idx],2),%%xmm5,%%xmm3\n"
+      "mov         %[s2],%[tmp]                  \n"
+      "vpinsrw     $0,(%[tmp],%[idx],2),%%xmm5,%%xmm2\n"
+      "add         $0x1,%[idx]                   \n"
+      "vpaddd      %%xmm4,%%xmm0,%%xmm0          \n"
+      "vpaddd      %%xmm3,%%xmm1,%%xmm1          \n"
+      "vpslld      $2,%%xmm1,%%xmm1              \n"
+      "vpslld      $1,%%xmm2,%%xmm3              \n"
+      "vpslld      $2,%%xmm2,%%xmm2              \n"
+      "vpaddd      %%xmm3,%%xmm2,%%xmm2          \n"
+      "vpaddd      %%xmm1,%%xmm0,%%xmm0          \n"
+      "vpaddd      %%xmm2,%%xmm0,%%xmm0          \n"
+      "vmovd       %%xmm0,(%[dp])                \n"
+      "lea         0x04(%[dp]),%[dp]             \n"
+      "cmpl        %[width],%[idx]               \n"
+      "jl          3b                            \n"
+
+      "99:                                       \n"
+      "vzeroupper                                \n"
+      : [idx] "+r"(idx), [tmp] "=&r"(tmp), [dp] "+r"(dst)
+      : [s0] "m"(src0), [s1] "m"(src1), [s2] "m"(src2), [s3] "m"(src3),
+        [s4] "m"(src4), [n] "m"(n), [width] "m"(width)
+      : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5");
+#endif
+}
+#endif  // HAS_GAUSSCOL_AVX2
+
+#if defined(HAS_GAUSSROW_F32_AVX2) || defined(HAS_GAUSSCOL_F32_AVX2)
+static const float kGaussF32_4 = 4.0f;
+static const float kGaussF32_6 = 6.0f;
+#endif  // defined(HAS_GAUSSROW_F32_AVX2) || defined(HAS_GAUSSCOL_F32_AVX2)
+
+#ifdef HAS_GAUSSROW_F32_AVX2
+static const float kGaussF32_Scale = 1.0f / 256.0f;
+void GaussRow_F32_AVX2(const float* src, float* dst, int width) {
+  asm volatile(
+      "vbroadcastss %[k4],%%ymm4                 \n"
+      "vbroadcastss %[k6],%%ymm5                 \n"
+      "vbroadcastss %[kScale],%%ymm6             \n"
+      "sub         $0x8,%[width]                 \n"
+      "jl          2f                            \n"
+
+      LABELALIGN
+      "1:                                        \n"
+      "vmovups     (%[src]),%%ymm0               \n"
+      "vmulps      0x04(%[src]),%%ymm4,%%ymm1    \n"
+      "vmulps      0x08(%[src]),%%ymm5,%%ymm2    \n"
+      "vmulps      0x0c(%[src]),%%ymm4,%%ymm3    \n"
+      "vaddps      %%ymm1,%%ymm0,%%ymm0          \n"
+      "vaddps      %%ymm2,%%ymm0,%%ymm0          \n"
+      "vaddps      %%ymm3,%%ymm0,%%ymm0          \n"
+      "vaddps      0x10(%[src]),%%ymm0,%%ymm0    \n"
+      "lea         0x20(%[src]),%[src]           \n"
+      "vmulps      %%ymm6,%%ymm0,%%ymm0          \n"
+      "vmovups     %%ymm0,(%[dst])               \n"
+      "lea         0x20(%[dst]),%[dst]           \n"
+      "sub         $0x8,%[width]                 \n"
+      "jge         1b                            \n"
+
+      "2:                                        \n"
+      "add         $0x8,%[width]                 \n"
+      "jle         99f                           \n"
+
+      LABELALIGN
+      "3:                                        \n"
+      "vmovss      (%[src]),%%xmm0               \n"
+      "vmulss      0x04(%[src]),%%xmm4,%%xmm1    \n"
+      "vmulss      0x08(%[src]),%%xmm5,%%xmm2    \n"
+      "vmulss      0x0c(%[src]),%%xmm4,%%xmm3    \n"
+      "vaddss      %%xmm1,%%xmm0,%%xmm0          \n"
+      "vaddss      %%xmm2,%%xmm0,%%xmm0          \n"
+      "vaddss      %%xmm3,%%xmm0,%%xmm0          \n"
+      "vaddss      0x10(%[src]),%%xmm0,%%xmm0    \n"
+      "lea         0x04(%[src]),%[src]           \n"
+      "vmulss      %%xmm6,%%xmm0,%%xmm0          \n"
+      "vmovss      %%xmm0,(%[dst])               \n"
+      "lea         0x04(%[dst]),%[dst]           \n"
+      "sub         $0x1,%[width]                 \n"
+      "jg          3b                            \n"
+
+      "99:                                       \n"
+      "vzeroupper                                \n"
+      : [src] "+r"(src), [dst] "+r"(dst), [width] "+r"(width)
+      : [k4] "m"(kGaussF32_4), [k6] "m"(kGaussF32_6),
+        [kScale] "m"(kGaussF32_Scale)
+      : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5",
+        "xmm6");
+}
+#endif  // HAS_GAUSSROW_F32_AVX2
+
+#ifdef HAS_GAUSSCOL_F32_AVX2
+void GaussCol_F32_AVX2(const float* src0,
+                       const float* src1,
+                       const float* src2,
+                       const float* src3,
+                       const float* src4,
+                       float* dst,
+                       int width) {
+#if defined(__x86_64__)
+  ptrdiff_t off1 = (ptrdiff_t)((uintptr_t)src1 - (uintptr_t)src0);
+  ptrdiff_t off2 = (ptrdiff_t)((uintptr_t)src2 - (uintptr_t)src0);
+  ptrdiff_t off3 = (ptrdiff_t)((uintptr_t)src3 - (uintptr_t)src0);
+  ptrdiff_t off4 = (ptrdiff_t)((uintptr_t)src4 - (uintptr_t)src0);
+  asm volatile(
+      "vbroadcastss %[k4],%%ymm4                 \n"
+      "vbroadcastss %[k6],%%ymm5                 \n"
+      "sub         $0x8,%[width]                 \n"
+      "jl          2f                            \n"
+
+      LABELALIGN
+      "1:                                        \n"
+      "vmovups     (%[p0]),%%ymm0                \n"
+      "vmulps      (%[p0],%[off1],1),%%ymm4,%%ymm1\n"
+      "vmulps      (%[p0],%[off2],1),%%ymm5,%%ymm2\n"
+      "vmulps      (%[p0],%[off3],1),%%ymm4,%%ymm3\n"
+      "vaddps      %%ymm1,%%ymm0,%%ymm0          \n"
+      "vaddps      %%ymm2,%%ymm0,%%ymm0          \n"
+      "vaddps      %%ymm3,%%ymm0,%%ymm0          \n"
+      "vaddps      (%[p0],%[off4],1),%%ymm0,%%ymm0\n"
+      "lea         0x20(%[p0]),%[p0]             \n"
+      "vmovups     %%ymm0,(%[dp])                \n"
+      "lea         0x20(%[dp]),%[dp]             \n"
+      "sub         $0x8,%[width]                 \n"
+      "jge         1b                            \n"
+
+      "2:                                        \n"
+      "add         $0x8,%[width]                 \n"
+      "jle         99f                           \n"
+
+      LABELALIGN
+      "3:                                        \n"
+      "vmovss      (%[p0]),%%xmm0                \n"
+      "vmulss      (%[p0],%[off1],1),%%xmm4,%%xmm1\n"
+      "vmulss      (%[p0],%[off2],1),%%xmm5,%%xmm2\n"
+      "vmulss      (%[p0],%[off3],1),%%xmm4,%%xmm3\n"
+      "vaddss      %%xmm1,%%xmm0,%%xmm0          \n"
+      "vaddss      %%xmm2,%%xmm0,%%xmm0          \n"
+      "vaddss      %%xmm3,%%xmm0,%%xmm0          \n"
+      "vaddss      (%[p0],%[off4],1),%%xmm0,%%xmm0\n"
+      "lea         0x04(%[p0]),%[p0]             \n"
+      "vmovss      %%xmm0,(%[dp])                \n"
+      "lea         0x04(%[dp]),%[dp]             \n"
+      "sub         $0x1,%[width]                 \n"
+      "jg          3b                            \n"
+
+      "99:                                       \n"
+      "vzeroupper                                \n"
+      : [p0] "+r"(src0), [dp] "+r"(dst), [width] "+r"(width)
+      : [off1] "r"(off1), [off2] "r"(off2), [off3] "r"(off3),
+        [off4] "r"(off4), [k4] "m"(kGaussF32_4), [k6] "m"(kGaussF32_6)
+      : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5");
+#else
+  int n = width & ~7;
+  ptrdiff_t idx = 0;
+  const float* tmp;
+  asm volatile(
+      "vbroadcastss %[k4],%%ymm4                 \n"
+      "vbroadcastss %[k6],%%ymm5                 \n"
+      "cmpl        $0,%[n]                       \n"
+      "jle         2f                            \n"
+
+      LABELALIGN
+      "1:                                        \n"
+      "mov         %[s0],%[tmp]                  \n"
+      "vmovups     (%[tmp],%[idx],4),%%ymm0      \n"
+      "mov         %[s1],%[tmp]                  \n"
+      "vmulps      (%[tmp],%[idx],4),%%ymm4,%%ymm1\n"
+      "mov         %[s2],%[tmp]                  \n"
+      "vmulps      (%[tmp],%[idx],4),%%ymm5,%%ymm2\n"
+      "mov         %[s3],%[tmp]                  \n"
+      "vmulps      (%[tmp],%[idx],4),%%ymm4,%%ymm3\n"
+      "vaddps      %%ymm1,%%ymm0,%%ymm0          \n"
+      "vaddps      %%ymm2,%%ymm0,%%ymm0          \n"
+      "vaddps      %%ymm3,%%ymm0,%%ymm0          \n"
+      "mov         %[s4],%[tmp]                  \n"
+      "vaddps      (%[tmp],%[idx],4),%%ymm0,%%ymm0\n"
+      "add         $0x8,%[idx]                   \n"
+      "vmovups     %%ymm0,(%[dp])                \n"
+      "lea         0x20(%[dp]),%[dp]             \n"
+      "cmpl        %[n],%[idx]                   \n"
+      "jl          1b                            \n"
+
+      "2:                                        \n"
+      "cmpl        %[width],%[idx]               \n"
+      "jge         99f                           \n"
+
+      LABELALIGN
+      "3:                                        \n"
+      "mov         %[s0],%[tmp]                  \n"
+      "vmovss      (%[tmp],%[idx],4),%%xmm0      \n"
+      "mov         %[s1],%[tmp]                  \n"
+      "vmulss      (%[tmp],%[idx],4),%%xmm4,%%xmm1\n"
+      "mov         %[s2],%[tmp]                  \n"
+      "vmulss      (%[tmp],%[idx],4),%%xmm5,%%xmm2\n"
+      "mov         %[s3],%[tmp]                  \n"
+      "vmulss      (%[tmp],%[idx],4),%%xmm4,%%xmm3\n"
+      "vaddss      %%xmm1,%%xmm0,%%xmm0          \n"
+      "vaddss      %%xmm2,%%xmm0,%%xmm0          \n"
+      "vaddss      %%xmm3,%%xmm0,%%xmm0          \n"
+      "mov         %[s4],%[tmp]                  \n"
+      "vaddss      (%[tmp],%[idx],4),%%xmm0,%%xmm0\n"
+      "add         $0x1,%[idx]                   \n"
+      "vmovss      %%xmm0,(%[dp])                \n"
+      "lea         0x04(%[dp]),%[dp]             \n"
+      "cmpl        %[width],%[idx]               \n"
+      "jl          3b                            \n"
+
+      "99:                                       \n"
+      "vzeroupper                                \n"
+      : [idx] "+r"(idx), [tmp] "=&r"(tmp), [dp] "+r"(dst)
+      : [s0] "m"(src0), [s1] "m"(src1), [s2] "m"(src2), [s3] "m"(src3),
+        [s4] "m"(src4), [n] "m"(n), [width] "m"(width), [k4] "m"(kGaussF32_4),
+        [k6] "m"(kGaussF32_6)
+      : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5");
+#endif
+}
+#endif  // HAS_GAUSSCOL_F32_AVX2
+
+#ifdef HAS_ARGBCOLORTABLEROW_AVX2
+// Transform ARGB pixels with color table.
+void ARGBColorTableRow_AVX2(uint8_t* dst_argb,
+                            const uint8_t* table_argb,
+                            int width) {
+#if defined(__x86_64__)
+  uint64_t c0, c1, c2, c3;
+  asm volatile(
+      "subl        $0x2,%[width]                 \n"
+      "jl          2f                            \n"
+
+      LABELALIGN
+      "1:                                        \n"
+      "movzbl      0(%[dst]),%k[c0]              \n"
+      "movzbl      1(%[dst]),%k[c1]              \n"
+      "movzbl      2(%[dst]),%k[c2]              \n"
+      "movzbl      3(%[dst]),%k[c3]              \n"
+      "movzbl      0(%[table],%[c0],4),%k[c0]    \n"
+      "movzbl      1(%[table],%[c1],4),%k[c1]    \n"
+      "movzbl      2(%[table],%[c2],4),%k[c2]    \n"
+      "movzbl      3(%[table],%[c3],4),%k[c3]    \n"
+      "movb        %b[c0],0(%[dst])              \n"
+      "movb        %b[c1],1(%[dst])              \n"
+      "movb        %b[c2],2(%[dst])              \n"
+      "movb        %b[c3],3(%[dst])              \n"
+      "movzbl      4(%[dst]),%k[c0]              \n"
+      "movzbl      5(%[dst]),%k[c1]              \n"
+      "movzbl      6(%[dst]),%k[c2]              \n"
+      "movzbl      7(%[dst]),%k[c3]              \n"
+      "movzbl      0(%[table],%[c0],4),%k[c0]    \n"
+      "movzbl      1(%[table],%[c1],4),%k[c1]    \n"
+      "movzbl      2(%[table],%[c2],4),%k[c2]    \n"
+      "movzbl      3(%[table],%[c3],4),%k[c3]    \n"
+      "movb        %b[c0],4(%[dst])              \n"
+      "movb        %b[c1],5(%[dst])              \n"
+      "movb        %b[c2],6(%[dst])              \n"
+      "movb        %b[c3],7(%[dst])              \n"
+      "addq        $0x8,%[dst]                   \n"
+      "subl        $0x2,%[width]                 \n"
+      "jge         1b                            \n"
+
+      "2:                                        \n"
+      "addl        $0x2,%[width]                 \n"
+      "jle         99f                           \n"
+      "movzbl      0(%[dst]),%k[c0]              \n"
+      "movzbl      1(%[dst]),%k[c1]              \n"
+      "movzbl      2(%[dst]),%k[c2]              \n"
+      "movzbl      3(%[dst]),%k[c3]              \n"
+      "movzbl      0(%[table],%[c0],4),%k[c0]    \n"
+      "movzbl      1(%[table],%[c1],4),%k[c1]    \n"
+      "movzbl      2(%[table],%[c2],4),%k[c2]    \n"
+      "movzbl      3(%[table],%[c3],4),%k[c3]    \n"
+      "movb        %b[c0],0(%[dst])              \n"
+      "movb        %b[c1],1(%[dst])              \n"
+      "movb        %b[c2],2(%[dst])              \n"
+      "movb        %b[c3],3(%[dst])              \n"
+
+      "99:                                       \n"
+      : [dst] "+r"(dst_argb), [width] "+r"(width), [c0] "=&r"(c0),
+        [c1] "=&r"(c1), [c2] "=&r"(c2), [c3] "=&r"(c3)
+      : [table] "r"(table_argb)
+      : "memory", "cc");
+#else
+  ARGBColorTableRow_C(dst_argb, table_argb, width);
+#endif
+}
+#endif  // HAS_ARGBCOLORTABLEROW_AVX2
+
+#ifdef HAS_RGBCOLORTABLEROW_AVX2
+// Transform RGB pixels with color table.
+void RGBColorTableRow_AVX2(uint8_t* dst_argb,
                            const uint8_t* table_argb,
                            int width) {
-  uintptr_t pixel_temp;
+#if defined(__x86_64__)
+  uint64_t c0, c1, c2;
   asm volatile(
-      // 1 pixel loop.
+      "subl        $0x2,%[width]                 \n"
+      "jl          2f                            \n"
+
       LABELALIGN
-      "1:          \n"
-      "movzb       (%0),%1                       \n"
-      "lea         0x4(%0),%0                    \n"
-      "movzb       0x00(%3,%1,4),%1              \n"
-      "mov         %b1,-0x4(%0)                  \n"
-      "movzb       -0x3(%0),%1                   \n"
-      "movzb       0x01(%3,%1,4),%1              \n"
-      "mov         %b1,-0x3(%0)                  \n"
-      "movzb       -0x2(%0),%1                   \n"
-      "movzb       0x02(%3,%1,4),%1              \n"
-      "mov         %b1,-0x2(%0)                  \n"
-      "movzb       -0x1(%0),%1                   \n"
-      "movzb       0x03(%3,%1,4),%1              \n"
-      "mov         %b1,-0x1(%0)                  \n"
-      "dec         %2                            \n"
-      "jg          1b                            \n"
-      : "+r"(dst_argb),     // %0
-        "=&d"(pixel_temp),  // %1
-        "+r"(width)         // %2
-      : "r"(table_argb)     // %3
+      "1:                                        \n"
+      "movzbl      0(%[dst]),%k[c0]              \n"
+      "movzbl      1(%[dst]),%k[c1]              \n"
+      "movzbl      2(%[dst]),%k[c2]              \n"
+      "movzbl      0(%[table],%[c0],4),%k[c0]    \n"
+      "movzbl      1(%[table],%[c1],4),%k[c1]    \n"
+      "movzbl      2(%[table],%[c2],4),%k[c2]    \n"
+      "movb        %b[c0],0(%[dst])              \n"
+      "movb        %b[c1],1(%[dst])              \n"
+      "movb        %b[c2],2(%[dst])              \n"
+      "movzbl      4(%[dst]),%k[c0]              \n"
+      "movzbl      5(%[dst]),%k[c1]              \n"
+      "movzbl      6(%[dst]),%k[c2]              \n"
+      "movzbl      0(%[table],%[c0],4),%k[c0]    \n"
+      "movzbl      1(%[table],%[c1],4),%k[c1]    \n"
+      "movzbl      2(%[table],%[c2],4),%k[c2]    \n"
+      "movb        %b[c0],4(%[dst])              \n"
+      "movb        %b[c1],5(%[dst])              \n"
+      "movb        %b[c2],6(%[dst])              \n"
+      "addq        $0x8,%[dst]                   \n"
+      "subl        $0x2,%[width]                 \n"
+      "jge         1b                            \n"
+
+      "2:                                        \n"
+      "addl        $0x2,%[width]                 \n"
+      "jle         99f                           \n"
+      "movzbl      0(%[dst]),%k[c0]              \n"
+      "movzbl      1(%[dst]),%k[c1]              \n"
+      "movzbl      2(%[dst]),%k[c2]              \n"
+      "movzbl      0(%[table],%[c0],4),%k[c0]    \n"
+      "movzbl      1(%[table],%[c1],4),%k[c1]    \n"
+      "movzbl      2(%[table],%[c2],4),%k[c2]    \n"
+      "movb        %b[c0],0(%[dst])              \n"
+      "movb        %b[c1],1(%[dst])              \n"
+      "movb        %b[c2],2(%[dst])              \n"
+
+      "99:                                       \n"
+      : [dst] "+r"(dst_argb), [width] "+r"(width), [c0] "=&r"(c0),
+        [c1] "=&r"(c1), [c2] "=&r"(c2)
+      : [table] "r"(table_argb)
       : "memory", "cc");
+#else
+  RGBColorTableRow_C(dst_argb, table_argb, width);
+#endif
 }
-#endif  // HAS_ARGBCOLORTABLEROW_X86
+#endif  // HAS_RGBCOLORTABLEROW_AVX2
 
-#ifdef HAS_RGBCOLORTABLEROW_X86
-// Tranform RGB pixels with color table.
-void RGBColorTableRow_X86(uint8_t* dst_argb,
-                          const uint8_t* table_argb,
-                          int width) {
-  uintptr_t pixel_temp;
-  asm volatile(
-      // 1 pixel loop.
-      LABELALIGN
-      "1:          \n"
-      "movzb       (%0),%1                       \n"
-      "lea         0x4(%0),%0                    \n"
-      "movzb       0x00(%3,%1,4),%1              \n"
-      "mov         %b1,-0x4(%0)                  \n"
-      "movzb       -0x3(%0),%1                   \n"
-      "movzb       0x01(%3,%1,4),%1              \n"
-      "mov         %b1,-0x3(%0)                  \n"
-      "movzb       -0x2(%0),%1                   \n"
-      "movzb       0x02(%3,%1,4),%1              \n"
-      "mov         %b1,-0x2(%0)                  \n"
-      "dec         %2                            \n"
-      "jg          1b                            \n"
-      : "+r"(dst_argb),     // %0
-        "=&d"(pixel_temp),  // %1
-        "+r"(width)         // %2
-      : "r"(table_argb)     // %3
-      : "memory", "cc");
+#ifdef HAS_ARGBLUMACOLORTABLEROW_AVX2
+// Transform RGB pixels with luma table.
+void ARGBLumaColorTableRow_AVX2(const uint8_t* src_argb,
+                                uint8_t* dst_argb,
+                                int width,
+                                const uint8_t* luma,
+                                uint32_t lumacoeff) {
+  if (width >= 8) {
+    SIMD_ALIGNED(uint32_t y_buf[8]);
+    uint32_t c_br = lumacoeff & 0x00ff00ffu;
+    uint32_t c_ga = (lumacoeff >> 8) & 0x000000ffu;
+    while (width >= 8) {
+      asm volatile(
+          "vpcmpeqd    %%ymm3,%%ymm3,%%ymm3          \n"
+          "vpsrlw      $8,%%ymm3,%%ymm3              \n"  // 0x00ff
+          "vmovdqu     (%[src]),%%ymm0               \n"
+          "vpand       %%ymm3,%%ymm0,%%ymm1          \n"  // [B, R]
+          "vpsrlw      $8,%%ymm0,%%ymm2              \n"  // [G, A]
+          "vpbroadcastd %[c_br],%%ymm0               \n"
+          "vpmaddwd    %%ymm0,%%ymm1,%%ymm1          \n"
+          "vpbroadcastd %[c_ga],%%ymm0               \n"
+          "vpmaddwd    %%ymm0,%%ymm2,%%ymm2          \n"
+          "vpaddd      %%ymm2,%%ymm1,%%ymm1          \n"
+          "vpsrld      $17,%%ymm3,%%ymm3             \n"
+          "vpslld      $8,%%ymm3,%%ymm3              \n"  // 0x00007f00
+          "vpand       %%ymm3,%%ymm1,%%ymm1          \n"
+          "vmovdqa     %%ymm1,(%[y_buf])             \n"
+          "vzeroupper                                \n"
+          :
+          : [src] "r"(src_argb), [y_buf] "r"(y_buf), [c_br] "m"(c_br),
+            [c_ga] "m"(c_ga)
+          : "memory", "xmm0", "xmm1", "xmm2", "xmm3");
+      for (int k = 0; k < 8; ++k) {
+        const uint8_t* luma_row = luma + y_buf[k];
+        uint32_t p;
+        __builtin_memcpy(&p, src_argb, 4);
+        uint32_t out = (uint32_t)luma_row[p & 0xff] |
+                       ((uint32_t)luma_row[(p >> 8) & 0xff] << 8) |
+                       ((uint32_t)luma_row[(p >> 16) & 0xff] << 16) |
+                       (p & 0xff000000u);
+        __builtin_memcpy(dst_argb, &out, 4);
+        src_argb += 4;
+        dst_argb += 4;
+      }
+      width -= 8;
+    }
+  }
+  if (width > 0) {
+    ARGBLumaColorTableRow_C(src_argb, dst_argb, width, luma, lumacoeff);
+  }
 }
-#endif  // HAS_RGBCOLORTABLEROW_X86
+#endif  // HAS_ARGBLUMACOLORTABLEROW_AVX2
 
-#ifdef HAS_ARGBLUMACOLORTABLEROW_SSSE3
-// Tranform RGB pixels with luma table.
-void ARGBLumaColorTableRow_SSSE3(const uint8_t* src_argb,
-                                 uint8_t* dst_argb,
-                                 int width,
-                                 const uint8_t* luma,
-                                 uint32_t lumacoeff) {
-  uintptr_t pixel_temp;
-  uintptr_t table_temp;
-  asm volatile(
-      "movd        %6,%%xmm3                     \n"
-      "pshufd      $0x0,%%xmm3,%%xmm3            \n"
-      "pcmpeqb     %%xmm4,%%xmm4                 \n"
-      "psllw       $0x8,%%xmm4                   \n"
-      "pxor        %%xmm5,%%xmm5                 \n"
-
-      // 4 pixel loop.
-      LABELALIGN
-      "1:          \n"
-      "movdqu      (%2),%%xmm0                   \n"
-      "pmaddubsw   %%xmm3,%%xmm0                 \n"
-      "phaddw      %%xmm0,%%xmm0                 \n"
-      "pand        %%xmm4,%%xmm0                 \n"
-      "punpcklwd   %%xmm5,%%xmm0                 \n"
-      "movd        %%xmm0,%k1                    \n"  // 32 bit offset
-      "add         %5,%1                         \n"
-      "pshufd      $0x39,%%xmm0,%%xmm0           \n"
-
-      "movzb       (%2),%0                       \n"
-      "movzb       0x00(%1,%0,1),%0              \n"
-      "mov         %b0,(%3)                      \n"
-      "movzb       0x1(%2),%0                    \n"
-      "movzb       0x00(%1,%0,1),%0              \n"
-      "mov         %b0,0x1(%3)                   \n"
-      "movzb       0x2(%2),%0                    \n"
-      "movzb       0x00(%1,%0,1),%0              \n"
-      "mov         %b0,0x2(%3)                   \n"
-      "movzb       0x3(%2),%0                    \n"
-      "mov         %b0,0x3(%3)                   \n"
-
-      "movd        %%xmm0,%k1                    \n"  // 32 bit offset
-      "add         %5,%1                         \n"
-      "pshufd      $0x39,%%xmm0,%%xmm0           \n"
-
-      "movzb       0x4(%2),%0                    \n"
-      "movzb       0x00(%1,%0,1),%0              \n"
-      "mov         %b0,0x4(%3)                   \n"
-      "movzb       0x5(%2),%0                    \n"
-      "movzb       0x00(%1,%0,1),%0              \n"
-      "mov         %b0,0x5(%3)                   \n"
-      "movzb       0x6(%2),%0                    \n"
-      "movzb       0x00(%1,%0,1),%0              \n"
-      "mov         %b0,0x6(%3)                   \n"
-      "movzb       0x7(%2),%0                    \n"
-      "mov         %b0,0x7(%3)                   \n"
-
-      "movd        %%xmm0,%k1                    \n"  // 32 bit offset
-      "add         %5,%1                         \n"
-      "pshufd      $0x39,%%xmm0,%%xmm0           \n"
-
-      "movzb       0x8(%2),%0                    \n"
-      "movzb       0x00(%1,%0,1),%0              \n"
-      "mov         %b0,0x8(%3)                   \n"
-      "movzb       0x9(%2),%0                    \n"
-      "movzb       0x00(%1,%0,1),%0              \n"
-      "mov         %b0,0x9(%3)                   \n"
-      "movzb       0xa(%2),%0                    \n"
-      "movzb       0x00(%1,%0,1),%0              \n"
-      "mov         %b0,0xa(%3)                   \n"
-      "movzb       0xb(%2),%0                    \n"
-      "mov         %b0,0xb(%3)                   \n"
-
-      "movd        %%xmm0,%k1                    \n"  // 32 bit offset
-      "add         %5,%1                         \n"
-
-      "movzb       0xc(%2),%0                    \n"
-      "movzb       0x00(%1,%0,1),%0              \n"
-      "mov         %b0,0xc(%3)                   \n"
-      "movzb       0xd(%2),%0                    \n"
-      "movzb       0x00(%1,%0,1),%0              \n"
-      "mov         %b0,0xd(%3)                   \n"
-      "movzb       0xe(%2),%0                    \n"
-      "movzb       0x00(%1,%0,1),%0              \n"
-      "mov         %b0,0xe(%3)                   \n"
-      "movzb       0xf(%2),%0                    \n"
-      "mov         %b0,0xf(%3)                   \n"
-      "lea         0x10(%2),%2                   \n"
-      "lea         0x10(%3),%3                   \n"
-      "sub         $0x4,%4                       \n"
-      "jg          1b                            \n"
-      : "=&d"(pixel_temp),  // %0
-        "=&a"(table_temp),  // %1
-        "+r"(src_argb),     // %2
-        "+r"(dst_argb),     // %3
-        "+rm"(width)        // %4
-      : "r"(luma),          // %5
-        "rm"(lumacoeff)     // %6
-      : "memory", "cc", "xmm0", "xmm3", "xmm4", "xmm5");
-}
-#endif  // HAS_ARGBLUMACOLORTABLEROW_SSSE3
-
+#if defined(HAS_NV21TOYUV24ROW_SSSE3) || defined(HAS_NV21TOYUV24ROW_AVX2)
 static const uvec8 kYUV24Shuffle[3] = {
     {8, 9, 0, 8, 9, 1, 10, 11, 2, 10, 11, 3, 12, 13, 4, 12},
     {9, 1, 10, 11, 2, 10, 11, 3, 12, 13, 4, 12, 13, 5, 14, 15},
     {2, 10, 11, 3, 12, 13, 4, 12, 13, 5, 14, 15, 6, 14, 15, 7}};
+#endif
 
+#ifdef HAS_NV21TOYUV24ROW_SSSE3
 // Convert biplanar NV21 to packed YUV24
 // NV21 has VU in memory for chroma.
 // YUV24 is VUY in memory
@@ -11481,7 +17216,9 @@ void NV21ToYUV24Row_SSSE3(const uint8_t* src_y,
       : "r"(&kYUV24Shuffle[0])  // %4
       : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5", "xmm6");
 }
+#endif  // HAS_NV21TOYUV24ROW_SSSE3
 
+#ifdef HAS_NV21TOYUV24ROW_AVX2
 // Convert biplanar NV21 to packed YUV24
 // NV21 has VU in memory for chroma.
 // YUV24 is VUY in memory
@@ -11522,52 +17259,100 @@ void NV21ToYUV24Row_AVX2(const uint8_t* src_y,
       : "r"(&kYUV24Shuffle[0])  // %4
       : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5", "xmm6");
 }
+#endif  // HAS_NV21TOYUV24ROW_AVX2
 
-#ifdef HAS_NV21ToYUV24ROW_AVX512
-// The following VMBI VEX256 code tests okay with the intelsde emulator.
-static const lvec8 kYUV24Perm[3] = {
-    {32, 33, 0,  32, 33, 1,  34, 35, 2,  34, 35, 3,  36, 37, 4,  36,
-     37, 5,  38, 39, 6,  38, 39, 7,  40, 41, 8,  40, 41, 9,  42, 43},
-    {10, 42, 43, 11, 44, 45, 12, 44, 45, 13, 46, 47, 14, 46, 47, 15,
-     48, 49, 16, 48, 49, 17, 50, 51, 18, 50, 51, 19, 52, 53, 20, 52},
-    {53, 21, 54, 55, 22, 54, 55, 23, 56, 57, 24, 56, 57, 25, 58, 59,
-     26, 58, 59, 27, 60, 61, 28, 60, 61, 29, 62, 63, 30, 62, 63, 31}};
+#ifdef HAS_NV21TOYUV24ROW_AVX512VBMI
+static const uint8_t kNV21ToYUV24Perm_AVX512VBMI[3][64] = {
+    {64, 65, 0,  64, 65, 1,  66, 67, 2,  66, 67, 3,  68, 69, 4,  68,
+     69, 5,  70, 71, 6,  70, 71, 7,  72, 73, 8,  72, 73, 9,  74, 75,
+     10, 74, 75, 11, 76, 77, 12, 76, 77, 13, 78, 79, 14, 78, 79, 15,
+     80, 81, 16, 80, 81, 17, 82, 83, 18, 82, 83, 19, 84, 85, 20, 84},
+    {85, 21,  86,  87, 22,  86,  87,  23,  88,  89,  24,  88,  89,
+     25, 90,  91,  26, 90,  91,  27,  92,  93,  28,  92,  93,  29,
+     94, 95,  30,  94, 95,  31,  96,  97,  32,  96,  97,  33,  98,
+     99, 34,  98,  99, 35,  100, 101, 36,  100, 101, 37,  102, 103,
+     38, 102, 103, 39, 104, 105, 40,  104, 105, 41,  106, 107},
+    {42,  106, 107, 43,  108, 109, 44,  108, 109, 45,  110, 111, 46,
+     110, 111, 47,  112, 113, 48,  112, 113, 49,  114, 115, 50,  114,
+     115, 51,  116, 117, 52,  116, 117, 53,  118, 119, 54,  118, 119,
+     55,  120, 121, 56,  120, 121, 57,  122, 123, 58,  122, 123, 59,
+     124, 125, 60,  124, 125, 61,  126, 127, 62,  126, 127, 63}};
 
-void NV21ToYUV24Row_AVX512(const uint8_t* src_y,
-                           const uint8_t* src_vu,
-                           uint8_t* dst_yuv24,
-                           int width) {
+LIBYUV_TARGET_AVX512VBMI
+void NV21ToYUV24Row_AVX512VBMI(const uint8_t* src_y,
+                               const uint8_t* src_vu,
+                               uint8_t* dst_yuv24,
+                               int width) {
+  uintptr_t temp;
+  uintptr_t mask;
   asm volatile(
-      "sub         %0,%1                         \n"
-      "vmovdqa32   (%4),%%ymm4                   \n"  // 3 shuffler constants
-      "vmovdqa32   32(%4),%%ymm5                 \n"
-      "vmovdqa32   64(%4),%%ymm16                \n" LABELALIGN
-      "1:          \n"
-      "vmovdqu     (%0),%%ymm2                   \n"  // load 32 Y values
-      "vmovdqu     (%0,%1),%%ymm3                \n"  // load 16 VU values
-      "lea         32(%0),%0                     \n"
-      "vmovdqa     %%ymm2, %%ymm0                \n"
-      "vmovdqa     %%ymm2, %%ymm1                \n"
-      "vpermt2b    %%ymm3,%%ymm4,%%ymm0          \n"
-      "vpermt2b    %%ymm3,%%ymm5,%%ymm1          \n"
-      "vpermt2b    %%ymm3,%%ymm16,%%ymm2         \n"
-      "vmovdqu     %%ymm0,(%2)                   \n"
-      "vmovdqu     %%ymm1,32(%2)                 \n"
-      "vmovdqu     %%ymm2,64(%2)                 \n"
-      "lea         96(%2),%2                     \n"
-      "sub         $32,%3                        \n"
-      "jg          1b                            \n"
-      "vzeroupper  \n"
-      : "+r"(src_y),         // %0
-        "+r"(src_vu),        // %1
-        "+r"(dst_yuv24),     // %2
-        "+r"(width)          // %3
-      : "r"(&kYUV24Perm[0])  // %4
-      : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5",
-        "xmm16");
-}
+      "sub         %[src_y],%[src_vu]            \n"
+      "vmovdqu8    (%[perm]),%%zmm4              \n"
+      "vmovdqu8    64(%[perm]),%%zmm5            \n"
+      "vmovdqu8    128(%[perm]),%%zmm16          \n"
+      "sub         $0x40,%[width]                \n"
+      "jl          2f                            \n"
 
-#endif  // HAS_NV21ToYUV24ROW_AVX512
+      LABELALIGN
+      "1:          \n"
+      "vmovdqu8    (%[src_y]),%%zmm2             \n"  // load 64 Y values
+      "vmovdqu8    (%[src_y],%[src_vu],1),%%zmm3 \n"  // load 32 VU pairs
+      "lea         0x40(%[src_y]),%[src_y]       \n"
+      "vmovdqa64   %%zmm2,%%zmm0                 \n"
+      "vmovdqa64   %%zmm2,%%zmm1                 \n"
+      "vpermt2b    %%zmm3,%%zmm4,%%zmm0          \n"
+      "vpermt2b    %%zmm3,%%zmm5,%%zmm1          \n"
+      "vpermt2b    %%zmm3,%%zmm16,%%zmm2         \n"
+      "vmovdqu8    %%zmm0,(%[dst_yuv24])         \n"
+      "vmovdqu8    %%zmm1,0x40(%[dst_yuv24])     \n"
+      "vmovdqu8    %%zmm2,0x80(%[dst_yuv24])     \n"
+      "lea         0xc0(%[dst_yuv24]),%[dst_yuv24] \n"
+      "sub         $0x40,%[width]                \n"
+      "jge         1b                            \n"
+
+      "2:          \n"
+      "add         $0x40,%[width]                \n"
+      "jle         99f                           \n"
+      "mov         $-1,%[temp]                   \n"
+      "bzhi        %q[width],%[temp],%[mask]     \n"
+      "kmovq       %[mask],%%k1                  \n"
+      "lea         1(%q[width]),%k[mask]         \n"
+      "and         $-2,%k[mask]                  \n"
+      "bzhi        %q[mask],%[temp],%[mask]      \n"
+      "kmovq       %[mask],%%k2                  \n"
+      "vmovdqu8    (%[src_y]),%%zmm2%{%%k1%}%{z%} \n"
+      "vmovdqu8    (%[src_y],%[src_vu],1),%%zmm3%{%%k2%}%{z%} \n"
+      "lea         (%q[width],%q[width],2),%k[width] \n"
+      "bzhi        %q[width],%[temp],%[mask]     \n"
+      "kmovq       %[mask],%%k1                  \n"
+      "xor         %k[mask],%k[mask]             \n"
+      "sub         $0x40,%k[width]               \n"
+      "cmovg       %[temp],%[mask]               \n"
+      "bzhi        %q[width],%[mask],%[mask]     \n"
+      "kmovq       %[mask],%%k2                  \n"
+      "xor         %k[mask],%k[mask]             \n"
+      "sub         $0x40,%k[width]               \n"
+      "cmovg       %[temp],%[mask]               \n"
+      "bzhi        %q[width],%[mask],%[mask]     \n"
+      "kmovq       %[mask],%%k3                  \n"
+      "vmovdqa64   %%zmm2,%%zmm0                 \n"
+      "vmovdqa64   %%zmm2,%%zmm1                 \n"
+      "vpermt2b    %%zmm3,%%zmm4,%%zmm0          \n"
+      "vpermt2b    %%zmm3,%%zmm5,%%zmm1          \n"
+      "vpermt2b    %%zmm3,%%zmm16,%%zmm2         \n"
+      "vmovdqu8    %%zmm0,(%[dst_yuv24])%{%%k1%} \n"
+      "vmovdqu8    %%zmm1,0x40(%[dst_yuv24])%{%%k2%} \n"
+      "vmovdqu8    %%zmm2,0x80(%[dst_yuv24])%{%%k3%} \n"
+
+      "99:         \n"
+      "vzeroupper  \n"
+      : [src_y] "+r"(src_y), [src_vu] "+r"(src_vu), [dst_yuv24] "+r"(dst_yuv24),
+        [width] "+r"(width), [temp] "=&r"(temp), [mask] "=&r"(mask)
+      : [perm] "r"(&kNV21ToYUV24Perm_AVX512VBMI[0][0])
+      : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5", "xmm16",
+        "k1", "k2", "k3");
+}
+#endif  // HAS_NV21TOYUV24ROW_AVX512VBMI
 
 #if defined(HAS_SWAPUVROW_SSSE3) || defined(HAS_SWAPUVROW_AVX2)
 
@@ -11626,6 +17411,7 @@ void SwapUVRow_AVX2(const uint8_t* src_uv, uint8_t* dst_vu, int width) {
 }
 #endif  // HAS_SWAPUVROW_AVX2
 
+#ifdef HAS_HALFMERGEUVROW_SSSE3
 void HalfMergeUVRow_SSSE3(const uint8_t* src_u,
                           int src_stride_u,
                           const uint8_t* src_v,
@@ -11655,9 +17441,8 @@ void HalfMergeUVRow_SSSE3(const uint8_t* src_u,
       "psrlw       $0x1,%%xmm1                   \n"
       "pavgw       %%xmm5,%%xmm0                 \n"
       "pavgw       %%xmm5,%%xmm1                 \n"
-      "packuswb    %%xmm0,%%xmm0                 \n"
-      "packuswb    %%xmm1,%%xmm1                 \n"
-      "punpcklbw   %%xmm1,%%xmm0                 \n"
+      "psllw       $0x8,%%xmm1                   \n"
+      "por         %%xmm1,%%xmm0                 \n"
       "movdqu      %%xmm0,(%2)                   \n"  // store 8 UV pixels
       "lea         0x10(%2),%2                   \n"
       "sub         $0x10,%3                      \n"  // 16 src pixels per loop
@@ -11670,7 +17455,9 @@ void HalfMergeUVRow_SSSE3(const uint8_t* src_u,
         "r"((ptrdiff_t)(src_stride_v))   // %5
       : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5");
 }
+#endif  // HAS_HALFMERGEUVROW_SSSE3
 
+#ifdef HAS_HALFMERGEUVROW_AVX2
 void HalfMergeUVRow_AVX2(const uint8_t* src_u,
                          int src_stride_u,
                          const uint8_t* src_v,
@@ -11700,9 +17487,8 @@ void HalfMergeUVRow_AVX2(const uint8_t* src_u,
       "vpsrlw      $0x1,%%ymm1,%%ymm1            \n"
       "vpavgw      %%ymm5,%%ymm0,%%ymm0          \n"
       "vpavgw      %%ymm5,%%ymm1,%%ymm1          \n"
-      "vpackuswb   %%ymm0,%%ymm0,%%ymm0          \n"
-      "vpackuswb   %%ymm1,%%ymm1,%%ymm1          \n"
-      "vpunpcklbw  %%ymm1,%%ymm0,%%ymm0          \n"
+      "vpsllw      $0x8,%%ymm1,%%ymm1            \n"
+      "vpor        %%ymm1,%%ymm0,%%ymm0          \n"
       "vmovdqu     %%ymm0,(%2)                   \n"  // store 16 UV pixels
       "lea         0x20(%2),%2                   \n"
       "sub         $0x20,%3                      \n"  // 32 src pixels per loop
@@ -11716,28 +17502,41 @@ void HalfMergeUVRow_AVX2(const uint8_t* src_u,
         "r"((ptrdiff_t)(src_stride_v))   // %5
       : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5");
 }
+#endif  // HAS_HALFMERGEUVROW_AVX2
 
-void ClampFloatToZero_SSE2(const float* src_x, float* dst_y, int width) {
-  asm volatile(
-      "pxor        %%xmm1,%%xmm1                 \n"
-
-      LABELALIGN
-      "1:          \n"
-      "movd        (%0),%%xmm0                   \n"  // load float
-      "maxss       %%xmm1, %%xmm0                \n"  // clamp to zero
-      "lea         0x4(%0),%0                    \n"
-      "movd        %%xmm0, (%1)                  \n"  // store float
-      "lea         0x4(%1),%1                    \n"
-      "sub         $0x1,%2                       \n"  // 1 float per loop
-      "jg          1b                            \n"
-      : "+r"(src_x),  // %0
-        "+r"(dst_y),  // %1
-        "+r"(width)   // %2
-      :
-      : "memory", "cc", "xmm0", "xmm1");
+#ifdef HAS_HALFUVROW_AVX2
+void HalfUVRow_AVX2(const uint8_t* src_u,
+                    ptrdiff_t src_stride_u,
+                    const uint8_t* src_v,
+                    ptrdiff_t src_stride_v,
+                    uint8_t* dst_uv,
+                    int width) {
+  asm volatile(LABELALIGN
+               "1:                                        \n"
+               "vmovdqu     (%[u]),%%ymm0                 \n"
+               "vpavgb      (%[u],%[su],1),%%ymm0,%%ymm0  \n"
+               "vmovdqu     (%[v]),%%ymm1                 \n"
+               "vpavgb      (%[v],%[sv],1),%%ymm1,%%ymm1  \n"
+               "lea         0x20(%[u]),%[u]               \n"
+               "lea         0x20(%[v]),%[v]               \n"
+               "vpermq      $0xd8,%%ymm0,%%ymm0           \n"
+               "vpermq      $0xd8,%%ymm1,%%ymm1           \n"
+               "vpunpcklbw  %%ymm1,%%ymm0,%%ymm2          \n"
+               "vpunpckhbw  %%ymm1,%%ymm0,%%ymm3          \n"
+               "vmovdqu     %%ymm2,(%[dst])               \n"
+               "vmovdqu     %%ymm3,0x20(%[dst])           \n"
+               "lea         0x40(%[dst]),%[dst]           \n"
+               "sub         $0x20,%[width]                \n"
+               "jg          1b                            \n"
+               "vzeroupper                                \n"
+               : [u] "+r"(src_u), [v] "+r"(src_v), [dst] "+r"(dst_uv),
+                 [width] "+r"(width)
+               : [su] "r"(src_stride_u), [sv] "r"(src_stride_v)
+               : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3");
 }
+#endif  // HAS_HALFUVROW_AVX2
 
-#ifdef HAS_CONVERT16TO8ROW_AVX2
+#ifdef HAS_CONVERT8TO8ROW_AVX2
 void Convert8To8Row_AVX2(const uint8_t* src_y,
                          uint8_t* dst_y,
                          int scale,
@@ -11774,7 +17573,63 @@ void Convert8To8Row_AVX2(const uint8_t* src_y,
         "r"(bias)     // %4
       : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4");
 }
-#endif  // HAS_CONVERT16TO8ROW_AVX2
+#endif  // HAS_CONVERT8TO8ROW_AVX2
+
+#ifdef HAS_CONVERT8TO8ROW_AVX512BW
+LIBYUV_TARGET_AVX512BW
+void Convert8To8Row_AVX512BW(const uint8_t* src_y,
+                             uint8_t* dst_y,
+                             int scale,
+                             int bias,
+                             int width) {
+  uintptr_t temp;
+  asm volatile(
+      "vpbroadcastw %k[scale],%%zmm2             \n"
+      "vpbroadcastb %k[bias],%%zmm3              \n"
+      "vpxord      %%zmm4,%%zmm4,%%zmm4          \n"
+      "vpsllw      $8,%%zmm2,%%zmm2              \n"
+      "sub         $0x40,%[width]                \n"
+      "jl          2f                            \n"
+
+      LABELALIGN
+      "1:                                        \n"
+      "vmovdqu8    (%[src]),%%zmm0               \n"
+      "lea         0x40(%[src]),%[src]           \n"
+      "vpunpckhbw  %%zmm4,%%zmm0,%%zmm1          \n"
+      "vpunpcklbw  %%zmm4,%%zmm0,%%zmm0          \n"
+      "vpmulhuw    %%zmm2,%%zmm0,%%zmm0          \n"
+      "vpmulhuw    %%zmm2,%%zmm1,%%zmm1          \n"
+      "vpackuswb   %%zmm1,%%zmm0,%%zmm0          \n"
+      "vpaddb      %%zmm3,%%zmm0,%%zmm0          \n"
+      "vmovdqu8    %%zmm0,(%[dst])               \n"
+      "lea         0x40(%[dst]),%[dst]           \n"
+      "sub         $0x40,%[width]                \n"
+      "jge         1b                            \n"
+
+      "2:                                        \n"
+      "add         $0x40,%[width]                \n"
+      "jle         99f                           \n"
+
+      "mov         $-1,%[temp]                   \n"
+      "bzhi        %q[width],%[temp],%[temp]     \n"
+      "kmovq       %[temp],%%k1                  \n"
+      "vmovdqu8    (%[src]),%%zmm0%{%%k1%}%{z%}  \n"
+      "vpunpckhbw  %%zmm4,%%zmm0,%%zmm1          \n"
+      "vpunpcklbw  %%zmm4,%%zmm0,%%zmm0          \n"
+      "vpmulhuw    %%zmm2,%%zmm0,%%zmm0          \n"
+      "vpmulhuw    %%zmm2,%%zmm1,%%zmm1          \n"
+      "vpackuswb   %%zmm1,%%zmm0,%%zmm0          \n"
+      "vpaddb      %%zmm3,%%zmm0,%%zmm0          \n"
+      "vmovdqu8    %%zmm0,(%[dst])%{%%k1%}       \n"
+
+      "99:                                       \n"
+      "vzeroupper                                \n"
+      : [src] "+r"(src_y), [dst] "+r"(dst_y), [width] "+r"(width),
+        [temp] "=&r"(temp)
+      : [scale] "r"(scale), [bias] "r"(bias)
+      : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "k1");
+}
+#endif  // HAS_CONVERT8TO8ROW_AVX512BW
 
 // ===========================================================================
 // Module 1: AYUV to Planar Y / UV / VU (AVX512VBMI)
@@ -11787,6 +17642,7 @@ static const uint8_t kPermAYUVToY32[64] = {
     0,  0,  0,  0,  0,  0,  0,  0,  0,  0,   0,   0,   0,   0,   0,   0,
     0,  0,  0,  0,  0,  0,  0,  0,  0,  0,   0,   0,   0,   0,   0,   0};
 
+LIBYUV_TARGET_AVX512VBMI
 void OMITFP AYUVToYRow_AVX512VBMI(const uint8_t* src_ayuv,
                                   uint8_t* dst_y,
                                   int width) {
@@ -11810,7 +17666,7 @@ void OMITFP AYUVToYRow_AVX512VBMI(const uint8_t* src_ayuv,
 
       "2:                                        \n"
       "add         $0x20,%[width]                \n"
-      "je          99f                           \n"
+      "jle         99f                           \n"
       "mov         $-1,%[temp]                   \n"
       "bzhi        %q[width],%[temp],%[temp]     \n"
       "kmovd       %k[temp],%%k3                 \n"
@@ -11845,6 +17701,7 @@ static const uint8_t kPermAYUVToVU[64] = {
     77,  80,  84,  81,  85,  88,  92,  89,  93,  96,  100, 97, 101,
     104, 108, 105, 109, 112, 116, 113, 117, 120, 124, 121, 125};
 
+LIBYUV_TARGET_AVX512VBMI
 static inline void AYUVToUVOrVURow_AVX512VBMI(const uint8_t* src_ayuv,
                                               int src_stride_ayuv,
                                               uint8_t* dst_uv,
@@ -11883,7 +17740,7 @@ static inline void AYUVToUVOrVURow_AVX512VBMI(const uint8_t* src_ayuv,
 
       "2:                                        \n"
       "add         $0x20,%[width]                \n"
-      "je          99f                           \n"
+      "jle         99f                           \n"
       "mov         $-1,%[temp1]                  \n"
       "bzhi        %q[width],%[temp1],%[temp1]   \n"
       "kmovd       %k[temp1],%%k3                \n"
@@ -11931,6 +17788,7 @@ static inline void AYUVToUVOrVURow_AVX512VBMI(const uint8_t* src_ayuv,
         // defined(HAS_AYUVTOVUROW_AVX512VBMI)
 
 #ifdef HAS_AYUVTOUVROW_AVX512VBMI
+LIBYUV_TARGET_AVX512VBMI
 void OMITFP AYUVToUVRow_AVX512VBMI(const uint8_t* src_ayuv,
                                    int src_stride_ayuv,
                                    uint8_t* dst_uv,
@@ -11941,6 +17799,7 @@ void OMITFP AYUVToUVRow_AVX512VBMI(const uint8_t* src_ayuv,
 #endif  // HAS_AYUVTOUVROW_AVX512VBMI
 
 #ifdef HAS_AYUVTOVUROW_AVX512VBMI
+LIBYUV_TARGET_AVX512VBMI
 void OMITFP AYUVToVURow_AVX512VBMI(const uint8_t* src_ayuv,
                                    int src_stride_ayuv,
                                    uint8_t* dst_vu,
@@ -11950,11 +17809,157 @@ void OMITFP AYUVToVURow_AVX512VBMI(const uint8_t* src_ayuv,
 }
 #endif  // HAS_AYUVTOVUROW_AVX512VBMI
 
+#ifdef HAS_AYUVTOYROW_AVX2
+void OMITFP AYUVToYRow_AVX2(const uint8_t* src_ayuv,
+                            uint8_t* dst_y,
+                            int width) {
+  asm volatile(
+      "vpcmpeqd    %%ymm2,%%ymm2,%%ymm2          \n"
+      "vpsrld      $24,%%ymm2,%%ymm2             \n"
+
+      LABELALIGN
+      "1:                                        \n"
+      "vmovdqu     (%[src]),%%ymm0               \n"
+      "vmovdqu     0x20(%[src]),%%ymm1           \n"
+      "lea         0x40(%[src]),%[src]           \n"
+      "vpsrld      $16,%%ymm0,%%ymm0             \n"
+      "vpsrld      $16,%%ymm1,%%ymm1             \n"
+      "vpand       %%ymm2,%%ymm0,%%ymm0          \n"
+      "vpand       %%ymm2,%%ymm1,%%ymm1          \n"
+      "vpackusdw   %%ymm1,%%ymm0,%%ymm0          \n"
+      "vpermq      $0xd8,%%ymm0,%%ymm0           \n"
+      "vextracti128 $1,%%ymm0,%%xmm1             \n"
+      "vpackuswb   %%xmm1,%%xmm0,%%xmm0          \n"
+      "vmovdqu     %%xmm0,(%[dst])               \n"
+      "lea         0x10(%[dst]),%[dst]           \n"
+      "sub         $0x10,%[width]                \n"
+      "jg          1b                            \n"
+      "vzeroupper                                \n"
+      : [src] "+r"(src_ayuv), [dst] "+r"(dst_y), [width] "+r"(width)
+      :
+      : "memory", "cc", "xmm0", "xmm1", "xmm2");
+}
+#endif  // HAS_AYUVTOYROW_AVX2
+
+#if defined(HAS_AYUVTOUVROW_AVX2) || defined(HAS_AYUVTOVUROW_AVX2)
+static const uint8_t kShufAYUVToUV16[16] = {
+    1, 5, 0, 4, 9, 13, 8, 12, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80};
+
+static const uint8_t kShufAYUVToVU16[16] = {
+    0, 4, 1, 5, 8, 12, 9, 13, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80};
+
+static inline void AYUVToUVOrVURow_AVX2(const uint8_t* src_ayuv,
+                                        int src_stride_ayuv,
+                                        uint8_t* dst_uv,
+                                        const uint8_t* shuf_table,
+                                        int width) {
+  asm volatile(
+      "vbroadcasti128 (%[shuf]),%%ymm6           \n"
+      "vpcmpeqd    %%ymm7,%%ymm7,%%ymm7          \n"
+      "vpsrlw      $15,%%ymm7,%%ymm7             \n"
+      "vpsllw      $8,%%ymm7,%%ymm5              \n"
+      "vpor        %%ymm5,%%ymm7,%%ymm7          \n"
+      "vpxor       %%ymm5,%%ymm5,%%ymm5          \n"
+
+      LABELALIGN
+      "1:                                        \n"
+      "vmovdqu     (%[src]),%%ymm0               \n"
+      "vmovdqu     0x20(%[src]),%%ymm1           \n"
+      "vmovdqu     (%[src],%[stride]),%%ymm2     \n"
+      "vmovdqu     0x20(%[src],%[stride]),%%ymm3 \n"
+      "lea         0x40(%[src]),%[src]           \n"
+      "vpshufb     %%ymm6,%%ymm0,%%ymm0          \n"
+      "vpshufb     %%ymm6,%%ymm1,%%ymm1          \n"
+      "vpshufb     %%ymm6,%%ymm2,%%ymm2          \n"
+      "vpshufb     %%ymm6,%%ymm3,%%ymm3          \n"
+      "vpunpcklqdq %%ymm1,%%ymm0,%%ymm0          \n"
+      "vpunpcklqdq %%ymm3,%%ymm2,%%ymm2          \n"
+      "vpmaddubsw  %%ymm7,%%ymm0,%%ymm0          \n"
+      "vpmaddubsw  %%ymm7,%%ymm2,%%ymm2          \n"
+      "vpaddw      %%ymm2,%%ymm0,%%ymm0          \n"
+      "vpsrlw      $1,%%ymm0,%%ymm0              \n"
+      "vpavgw      %%ymm5,%%ymm0,%%ymm0          \n"
+      "vpermq      $0xd8,%%ymm0,%%ymm0           \n"
+      "vextracti128 $1,%%ymm0,%%xmm1             \n"
+      "vpackuswb   %%xmm1,%%xmm0,%%xmm0          \n"
+      "vmovdqu     %%xmm0,(%[dst])               \n"
+      "lea         0x10(%[dst]),%[dst]           \n"
+      "subl        $0x10,%[width]                \n"
+      "jg          1b                            \n"
+      "vzeroupper                                \n"
+      : [src] "+r"(src_ayuv), [dst] "+r"(dst_uv), [width] "+rm"(width)
+      : [stride] "r"((ptrdiff_t)src_stride_ayuv), [shuf] "r"(shuf_table)
+      : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm5", "xmm6", "xmm7");
+}
+#endif  // defined(HAS_AYUVTOUVROW_AVX2) || defined(HAS_AYUVTOVUROW_AVX2)
+
+#ifdef HAS_AYUVTOUVROW_AVX2
+void OMITFP AYUVToUVRow_AVX2(const uint8_t* src_ayuv,
+                             int src_stride_ayuv,
+                             uint8_t* dst_uv,
+                             int width) {
+  AYUVToUVOrVURow_AVX2(src_ayuv, src_stride_ayuv, dst_uv, kShufAYUVToUV16,
+                       width);
+}
+#endif  // HAS_AYUVTOUVROW_AVX2
+
+#ifdef HAS_AYUVTOVUROW_AVX2
+void OMITFP AYUVToVURow_AVX2(const uint8_t* src_ayuv,
+                             int src_stride_ayuv,
+                             uint8_t* dst_vu,
+                             int width) {
+  AYUVToUVOrVURow_AVX2(src_ayuv, src_stride_ayuv, dst_vu, kShufAYUVToVU16,
+                       width);
+}
+#endif  // HAS_AYUVTOVUROW_AVX2
+
 // ===========================================================================
-// Module 2: 10-bit / 30-bit AR30 & XR30 Pack / Unpack (AVX512BW)
+// Module 2: 10-bit / 30-bit AR30 & XR30 Pack / Unpack (AVX2 / AVX512BW)
 // ===========================================================================
 
+#ifdef HAS_AR30TOARGBROW_AVX2
+void OMITFP AR30ToARGBRow_AVX2(const uint8_t* src_ar30,
+                               uint8_t* dst_argb,
+                               int width) {
+  static const uint32_t kC0000000 = 0xc0000000u;
+  static const uint32_t k300000FF = 0x300000ffu;
+  static const uint32_t k0C00FF00 = 0x0c00ff00u;
+  static const uint32_t k03FF0000 = 0x03ff0000u;
+  asm volatile(
+      "vpbroadcastd %[m0],%%ymm4                 \n"
+      "vpbroadcastd %[m1],%%ymm5                 \n"
+      "vpbroadcastd %[m2],%%ymm6                 \n"
+      "vpbroadcastd %[m3],%%ymm7                 \n"
+
+      LABELALIGN
+      "1:                                        \n"
+      "vmovdqu     (%[src]),%%ymm0               \n"
+      "lea         0x20(%[src]),%[src]           \n"
+      "vpsrld      $2,%%ymm0,%%ymm1              \n"
+      "vpsrld      $4,%%ymm0,%%ymm2              \n"
+      "vpsrld      $6,%%ymm0,%%ymm3              \n"
+      "vpand       %%ymm4,%%ymm0,%%ymm0          \n"
+      "vpand       %%ymm5,%%ymm1,%%ymm1          \n"
+      "vpand       %%ymm6,%%ymm2,%%ymm2          \n"
+      "vpand       %%ymm7,%%ymm3,%%ymm3          \n"
+      "vpor        %%ymm1,%%ymm0,%%ymm0          \n"
+      "vpor        %%ymm3,%%ymm2,%%ymm2          \n"
+      "vpor        %%ymm2,%%ymm0,%%ymm0          \n"
+      "vmovdqu     %%ymm0,(%[dst])               \n"
+      "lea         0x20(%[dst]),%[dst]           \n"
+      "sub         $0x8,%[width]                 \n"
+      "jg          1b                            \n"
+      "vzeroupper                                \n"
+      : [src] "+r"(src_ar30), [dst] "+r"(dst_argb), [width] "+r"(width)
+      : [m0] "m"(kC0000000), [m1] "m"(k300000FF), [m2] "m"(k0C00FF00),
+        [m3] "m"(k03FF0000)
+      : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5", "xmm6",
+        "xmm7");
+}
+#endif  // HAS_AR30TOARGBROW_AVX2
+
 #ifdef HAS_AR30TOARGBROW_AVX512BW
+LIBYUV_TARGET_AVX512BW
 void OMITFP AR30ToARGBRow_AVX512BW(const uint8_t* src_ar30,
                                    uint8_t* dst_argb,
                                    int width) {
@@ -11992,7 +17997,7 @@ void OMITFP AR30ToARGBRow_AVX512BW(const uint8_t* src_ar30,
 
       "2:                                        \n"
       "add         $0x10,%[width]                \n"
-      "je          99f                           \n"
+      "jle         99f                           \n"
       "mov         $-1,%[temp]                   \n"
       "bzhi        %q[width],%[temp],%[temp]     \n"
       "kmovw       %k[temp],%%k1                 \n"
@@ -12020,10 +18025,68 @@ void OMITFP AR30ToARGBRow_AVX512BW(const uint8_t* src_ar30,
 }
 #endif  // HAS_AR30TOARGBROW_AVX512BW
 
-#ifdef HAS_AR30TOABGRROW_AVX512BW
+#if defined(HAS_AR30TOABGRROW_AVX2) || defined(HAS_AR30TOABGRROW_AVX512BW)
 static const uint8_t kShufSwapRB16[16] = {2,  1, 0, 3,  6,  5,  4,  7,
                                           10, 9, 8, 11, 14, 13, 12, 15};
+#endif
 
+#ifdef HAS_AR30TOABGRROW_AVX2
+void OMITFP AR30ToABGRRow_AVX2(const uint8_t* src_ar30,
+                               uint8_t* dst_abgr,
+                               int width) {
+  static const uint32_t kC0000000 = 0xc0000000u;
+  static const uint32_t k300000FF = 0x300000ffu;
+  static const uint32_t k0C00FF00 = 0x0c00ff00u;
+  static const uint32_t k03FF0000 = 0x03ff0000u;
+  asm volatile(
+      "vpbroadcastd    %[m0],%%ymm4              \n"
+      "vpbroadcastd    %[m1],%%ymm5              \n"
+      "vpbroadcastd    %[m2],%%ymm6              \n"
+#if defined(__x86_64__)
+      "vpbroadcastd    %[m3],%%ymm8              \n"
+#endif
+      "vbroadcasti128  %[shuf],%%ymm7            \n"
+
+      LABELALIGN
+      "1:                                        \n"
+      "vmovdqu         (%[src]),%%ymm0           \n"
+      "lea             0x20(%[src]),%[src]       \n"
+      "vpsrld          $2,%%ymm0,%%ymm1          \n"
+      "vpsrld          $4,%%ymm0,%%ymm2          \n"
+      "vpand           %%ymm5,%%ymm1,%%ymm1      \n"
+      "vpand           %%ymm6,%%ymm2,%%ymm2      \n"
+      "vpsrld          $6,%%ymm0,%%ymm3          \n"
+      "vpand           %%ymm4,%%ymm0,%%ymm0      \n"
+      "vpor            %%ymm1,%%ymm0,%%ymm0      \n"
+#if defined(__x86_64__)
+      "vpand           %%ymm8,%%ymm3,%%ymm3      \n"
+#else
+      "vpbroadcastd    %[m3],%%ymm1              \n"
+      "vpand           %%ymm1,%%ymm3,%%ymm3      \n"
+#endif
+      "vpor            %%ymm3,%%ymm2,%%ymm2      \n"
+      "vpor            %%ymm2,%%ymm0,%%ymm0      \n"
+      "vpshufb         %%ymm7,%%ymm0,%%ymm0      \n"
+      "vmovdqu         %%ymm0,(%[dst])           \n"
+      "lea             0x20(%[dst]),%[dst]       \n"
+      "sub             $0x8,%[width]             \n"
+      "jg              1b                        \n"
+      "vzeroupper                                \n"
+      : [src] "+r"(src_ar30), [dst] "+r"(dst_abgr), [width] "+r"(width)
+      : [m0] "m"(kC0000000), [m1] "m"(k300000FF), [m2] "m"(k0C00FF00),
+        [m3] "m"(k03FF0000), [shuf] "m"(kShufSwapRB16)
+      : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5", "xmm6",
+        "xmm7"
+#if defined(__x86_64__)
+        ,
+        "xmm8"
+#endif
+  );
+}
+#endif  // HAS_AR30TOABGRROW_AVX2
+
+#ifdef HAS_AR30TOABGRROW_AVX512BW
+LIBYUV_TARGET_AVX512BW
 void OMITFP AR30ToABGRRow_AVX512BW(const uint8_t* src_ar30,
                                    uint8_t* dst_abgr,
                                    int width) {
@@ -12063,7 +18126,7 @@ void OMITFP AR30ToABGRRow_AVX512BW(const uint8_t* src_ar30,
 
       "2:                                        \n"
       "add         $0x10,%[width]                \n"
-      "je          99f                           \n"
+      "jle         99f                           \n"
       "mov         $-1,%[temp]                   \n"
       "bzhi        %q[width],%[temp],%[temp]     \n"
       "kmovw       %k[temp],%%k1                 \n"
@@ -12092,7 +18155,42 @@ void OMITFP AR30ToABGRRow_AVX512BW(const uint8_t* src_ar30,
 }
 #endif  // HAS_AR30TOABGRROW_AVX512BW
 
+#ifdef HAS_AR30TOAB30ROW_AVX2
+void OMITFP AR30ToAB30Row_AVX2(const uint8_t* src_ar30,
+                               uint8_t* dst_ab30,
+                               int width) {
+  static const uint32_t kC00FFC00 = 0xc00ffc00u;
+  static const uint32_t k3FF00000 = 0x3ff00000u;
+  static const uint32_t k000003FF = 0x000003ffu;
+  asm volatile(
+      "vpbroadcastd %[m0],%%ymm3                 \n"
+      "vpbroadcastd %[m1],%%ymm4                 \n"
+      "vpbroadcastd %[m2],%%ymm5                 \n"
+
+      LABELALIGN
+      "1:                                        \n"
+      "vmovdqu     (%[src]),%%ymm0               \n"
+      "lea         0x20(%[src]),%[src]           \n"
+      "vpslld      $20,%%ymm0,%%ymm1             \n"
+      "vpsrld      $20,%%ymm0,%%ymm2             \n"
+      "vpand       %%ymm3,%%ymm0,%%ymm0          \n"
+      "vpand       %%ymm4,%%ymm1,%%ymm1          \n"
+      "vpand       %%ymm5,%%ymm2,%%ymm2          \n"
+      "vpor        %%ymm1,%%ymm0,%%ymm0          \n"
+      "vpor        %%ymm2,%%ymm0,%%ymm0          \n"
+      "vmovdqu     %%ymm0,(%[dst])               \n"
+      "lea         0x20(%[dst]),%[dst]           \n"
+      "sub         $0x8,%[width]                 \n"
+      "jg          1b                            \n"
+      "vzeroupper                                \n"
+      : [src] "+r"(src_ar30), [dst] "+r"(dst_ab30), [width] "+r"(width)
+      : [m0] "m"(kC00FFC00), [m1] "m"(k3FF00000), [m2] "m"(k000003FF)
+      : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5");
+}
+#endif  // HAS_AR30TOAB30ROW_AVX2
+
 #ifdef HAS_AR30TOAB30ROW_AVX512BW
+LIBYUV_TARGET_AVX512BW
 void OMITFP AR30ToAB30Row_AVX512BW(const uint8_t* src_ar30,
                                    uint8_t* dst_ab30,
                                    int width) {
@@ -12125,7 +18223,7 @@ void OMITFP AR30ToAB30Row_AVX512BW(const uint8_t* src_ar30,
 
       "2:                                        \n"
       "add         $0x10,%[width]                \n"
-      "je          99f                           \n"
+      "jle         99f                           \n"
       "mov         $-1,%[temp]                   \n"
       "bzhi        %q[width],%[temp],%[temp]     \n"
       "kmovw       %k[temp],%%k1                 \n"
@@ -12149,73 +18247,8 @@ void OMITFP AR30ToAB30Row_AVX512BW(const uint8_t* src_ar30,
 }
 #endif  // HAS_AR30TOAB30ROW_AVX512BW
 
-#ifdef HAS_MERGEXR30ROW_10_AVX512BW
-void OMITFP MergeXR30Row_10_AVX512BW(const uint16_t* src_r,
-                                     const uint16_t* src_g,
-                                     const uint16_t* src_b,
-                                     uint8_t* dst_ar30,
-                                     int depth,
-                                     int width) {
-  static const uint32_t kMax10 = 1023u;
-  static const uint32_t kAlpha30 = 0xc0000000u;
-  uintptr_t temp;
-  (void)depth;
-  asm volatile(
-      "vpbroadcastd %[max10],%%zmm16             \n"
-      "vpbroadcastd %[alpha],%%zmm17             \n"
-      "sub         $0x10,%[width]                \n"
-      "jl          2f                            \n"
-
-      LABELALIGN
-      "1:                                        \n"
-      "vpmovzxwd   (%[r]),%%zmm0                 \n"
-      "vpmovzxwd   (%[g]),%%zmm1                 \n"
-      "vpmovzxwd   (%[b]),%%zmm2                 \n"
-      "lea         0x20(%[r]),%[r]               \n"
-      "lea         0x20(%[g]),%[g]               \n"
-      "lea         0x20(%[b]),%[b]               \n"
-      "vpminud     %%zmm16,%%zmm0,%%zmm0         \n"
-      "vpminud     %%zmm16,%%zmm1,%%zmm1         \n"
-      "vpminud     %%zmm16,%%zmm2,%%zmm2         \n"
-      "vpslld      $20,%%zmm0,%%zmm0             \n"
-      "vpslld      $10,%%zmm1,%%zmm1             \n"
-      "vpord       %%zmm17,%%zmm2,%%zmm2         \n"
-      "vpord       %%zmm1,%%zmm0,%%zmm0          \n"
-      "vpord       %%zmm2,%%zmm0,%%zmm0          \n"
-      "vmovdqu32   %%zmm0,(%[dst])               \n"
-      "lea         0x40(%[dst]),%[dst]           \n"
-      "sub         $0x10,%[width]                \n"
-      "jge         1b                            \n"
-
-      "2:                                        \n"
-      "add         $0x10,%[width]                \n"
-      "je          99f                           \n"
-      "mov         $-1,%[temp]                   \n"
-      "bzhi        %q[width],%[temp],%[temp]     \n"
-      "kmovw       %k[temp],%%k1                 \n"
-      "vpmovzxwd   (%[r]),%%zmm0%{%%k1%}%{z%}    \n"
-      "vpmovzxwd   (%[g]),%%zmm1%{%%k1%}%{z%}    \n"
-      "vpmovzxwd   (%[b]),%%zmm2%{%%k1%}%{z%}    \n"
-      "vpminud     %%zmm16,%%zmm0,%%zmm0         \n"
-      "vpminud     %%zmm16,%%zmm1,%%zmm1         \n"
-      "vpminud     %%zmm16,%%zmm2,%%zmm2         \n"
-      "vpslld      $20,%%zmm0,%%zmm0             \n"
-      "vpslld      $10,%%zmm1,%%zmm1             \n"
-      "vpord       %%zmm17,%%zmm2,%%zmm2         \n"
-      "vpord       %%zmm1,%%zmm0,%%zmm0          \n"
-      "vpord       %%zmm2,%%zmm0,%%zmm0          \n"
-      "vmovdqu32   %%zmm0,(%[dst])%{%%k1%}       \n"
-
-      "99:                                       \n"
-      "vzeroupper                                \n"
-      : [r] "+r"(src_r), [g] "+r"(src_g), [b] "+r"(src_b), [dst] "+r"(dst_ar30),
-        [width] "+r"(width), [temp] "=&r"(temp)
-      : [max10] "m"(kMax10), [alpha] "m"(kAlpha30)
-      : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm16", "xmm17", "k1");
-}
-#endif  // HAS_MERGEXR30ROW_10_AVX512BW
-
 #if defined(HAS_ARGBTOAR30ROW_AVX512BW) || defined(HAS_ABGRTOAR30ROW_AVX512BW)
+LIBYUV_TARGET_AVX512BW
 static inline void ARGBOrABGRToAR30Row_AVX512BW(const uint8_t* src,
                                                 uint8_t* dst,
                                                 const uvec8* shuf_rb,
@@ -12248,7 +18281,7 @@ static inline void ARGBOrABGRToAR30Row_AVX512BW(const uint8_t* src,
 
       "2:                                        \n"
       "add         $0x10,%[width]                \n"
-      "je          99f                           \n"
+      "jle         99f                           \n"
       "mov         $-1,%[temp]                   \n"
       "bzhi        %q[width],%[temp],%[temp]     \n"
       "kmovw       %k[temp],%%k1                 \n"
@@ -12274,6 +18307,7 @@ static inline void ARGBOrABGRToAR30Row_AVX512BW(const uint8_t* src,
 #endif
 
 #ifdef HAS_ARGBTOAR30ROW_AVX512BW
+LIBYUV_TARGET_AVX512BW
 void OMITFP ARGBToAR30Row_AVX512BW(const uint8_t* src,
                                    uint8_t* dst,
                                    int width) {
@@ -12282,6 +18316,7 @@ void OMITFP ARGBToAR30Row_AVX512BW(const uint8_t* src,
 #endif  // HAS_ARGBTOAR30ROW_AVX512BW
 
 #ifdef HAS_ABGRTOAR30ROW_AVX512BW
+LIBYUV_TARGET_AVX512BW
 void OMITFP ABGRToAR30Row_AVX512BW(const uint8_t* src,
                                    uint8_t* dst,
                                    int width) {
@@ -12318,6 +18353,7 @@ static const uint8_t kPermMergeRGB64_2[64] = {
     0x59, 0x79, 0x3a, 0x5a, 0x7a, 0x3b, 0x5b, 0x7b, 0x3c, 0x5c, 0x7c,
     0x3d, 0x5d, 0x7d, 0x3e, 0x5e, 0x7e, 0x3f, 0x5f, 0x7f};
 
+LIBYUV_TARGET_AVX512VBMI
 void OMITFP MergeRGBRow_AVX512VBMI(const uint8_t* src_r,
                                    const uint8_t* src_g,
                                    const uint8_t* src_b,
@@ -12378,7 +18414,7 @@ void OMITFP MergeRGBRow_AVX512VBMI(const uint8_t* src_r,
 
       "3:                                        \n"
       "add         $0x20,%[width]                \n"
-      "je          99f                           \n"
+      "jle         99f                           \n"
       "mov         $-1,%[temp1]                  \n"
       "bzhi        %q[width],%[temp1],%[temp2]   \n"
       "kmovd       %k[temp2],%%k1                \n"
@@ -12411,6 +18447,842 @@ void OMITFP MergeRGBRow_AVX512VBMI(const uint8_t* src_r,
 }
 #endif  // HAS_MERGERGBROW_AVX512VBMI
 
+#ifdef HAS_SPLITUVROW_16_AVX512BW
+static const uvec8 kShuffleSplitUV16 = {0, 1, 4, 5, 8,  9,  12, 13,
+                                        2, 3, 6, 7, 10, 11, 14, 15};
+static const uint64_t kPermSplitUV16_U[8] = {0, 2, 4, 6, 8, 10, 12, 14};
+static const uint64_t kPermSplitUV16_V[8] = {1, 3, 5, 7, 9, 11, 13, 15};
+
+// 32 UV in zmm0/zmm1 to U in zmm2 and V in zmm0.
+#define SPLITUV16_AVX512                         \
+  "vpsrlvw     %%zmm3,%%zmm0,%%zmm0          \n" \
+  "vpsrlvw     %%zmm3,%%zmm1,%%zmm1          \n" \
+  "vpshufb     %%zmm4,%%zmm0,%%zmm0          \n" \
+  "vpshufb     %%zmm4,%%zmm1,%%zmm1          \n" \
+  "vmovdqa64   %%zmm5,%%zmm2                 \n" \
+  "vpermi2q    %%zmm1,%%zmm0,%%zmm2          \n" \
+  "vpermt2q    %%zmm1,%%zmm6,%%zmm0          \n"
+
+LIBYUV_TARGET_AVX512BW
+void SplitUVRow_16_AVX512BW(const uint16_t* src_uv,
+                            uint16_t* dst_u,
+                            uint16_t* dst_v,
+                            int depth,
+                            int width) {
+  uintptr_t temp;
+  asm volatile(
+      "vpbroadcastw %[shift],%%zmm3              \n"
+      "vbroadcasti32x4 %[shuf],%%zmm4            \n"
+      "vmovdqu64   %[perm_u],%%zmm5              \n"
+      "vmovdqu64   %[perm_v],%%zmm6              \n"
+      "sub         %[dst_u],%[dst_v]             \n"
+      "sub         $0x20,%[width]                \n"
+      "jl          2f                            \n"
+
+      // 32 pixels per loop.
+      LABELALIGN
+      "1:          \n"
+      "vmovdqu16   (%[src_uv]),%%zmm0            \n"
+      "vmovdqu16   0x40(%[src_uv]),%%zmm1        \n"
+      "lea         0x80(%[src_uv]),%[src_uv]     \n" SPLITUV16_AVX512
+      "vmovdqu16   %%zmm2,(%[dst_u])             \n"
+      "vmovdqu16   %%zmm0,(%[dst_u],%[dst_v],1)  \n"
+      "lea         0x40(%[dst_u]),%[dst_u]       \n"
+      "sub         $0x20,%[width]                \n"
+      "jge         1b                            \n"
+
+      "2:          \n"
+      "add         $0x20,%[width]                \n"
+      "jle         99f                           \n"
+      "mov         $-1,%[temp]                   \n"
+      "bzhi        %q[width],%[temp],%[temp]     \n"
+      "kmovd       %k[temp],%%k3                 \n"
+      "add         %[width],%[width]             \n"
+      "mov         $-1,%[temp]                   \n"
+      "bzhi        %q[width],%[temp],%[temp]     \n"
+      "kmovq       %[temp],%%k1                  \n"
+      "kshiftrq    $32,%%k1,%%k2                 \n"
+      "vmovdqu16   (%[src_uv]),%%zmm0%{%%k1%}%{z%} \n"
+      "vmovdqu16   0x40(%[src_uv]),%%zmm1%{%%k2%}%{z%} \n" SPLITUV16_AVX512
+      "vmovdqu16   %%zmm2,(%[dst_u])%{%%k3%}     \n"
+      "vmovdqu16   %%zmm0,(%[dst_u],%[dst_v],1)%{%%k3%} \n"
+
+      "99:         \n"
+      "vzeroupper  \n"
+      : [src_uv] "+r"(src_uv), [dst_u] "+r"(dst_u), [dst_v] "+r"(dst_v),
+        [width] "+r"(width), [temp] "=&r"(temp)
+      : [shift] "r"(16 - depth), [shuf] "m"(kShuffleSplitUV16),
+        [perm_u] "m"(kPermSplitUV16_U), [perm_v] "m"(kPermSplitUV16_V)
+      : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5", "xmm6",
+        "k1", "k2", "k3");
+}
+#undef SPLITUV16_AVX512
+#endif  // HAS_SPLITUVROW_16_AVX512BW
+
+#ifdef HAS_SPLITRGBROW_AVX512VBMI
+// Index of R in 3 vectors of RGB: 3 * i.  G and B are this plus 1 and 2.
+static const uint8_t kPermSplitRGB[64] = {
+    0,   3,   6,   9,   12,  15,  18,  21,  24,  27,  30,  33,  36,
+    39,  42,  45,  48,  51,  54,  57,  60,  63,  66,  69,  72,  75,
+    78,  81,  84,  87,  90,  93,  96,  99,  102, 105, 108, 111, 114,
+    117, 120, 123, 126, 129, 132, 135, 138, 141, 144, 147, 150, 153,
+    156, 159, 162, 165, 168, 171, 174, 177, 180, 183, 186, 189};
+
+// 64 RGB in zmm0/zmm1/zmm2 to R in zmm3, G in zmm4 and B in zmm0.
+// k5 and k6 select the bytes that come from the third vector.
+#define SPLITRGB_AVX512                          \
+  "vmovdqa64   %%zmm16,%%zmm3                \n" \
+  "vpermi2b    %%zmm1,%%zmm0,%%zmm3          \n" \
+  "vpermb      %%zmm2,%%zmm16,%%zmm3%{%%k5%} \n" \
+  "vmovdqa64   %%zmm17,%%zmm4                \n" \
+  "vpermi2b    %%zmm1,%%zmm0,%%zmm4          \n" \
+  "vpermb      %%zmm2,%%zmm17,%%zmm4%{%%k5%} \n" \
+  "vpermt2b    %%zmm1,%%zmm18,%%zmm0         \n" \
+  "vpermb      %%zmm2,%%zmm18,%%zmm0%{%%k6%} \n"
+
+LIBYUV_TARGET_AVX512VBMI
+void OMITFP SplitRGBRow_AVX512VBMI(const uint8_t* src_rgb,
+                                   uint8_t* dst_r,
+                                   uint8_t* dst_g,
+                                   uint8_t* dst_b,
+                                   int width) {
+  uintptr_t temp1;
+  uintptr_t temp2;
+  asm volatile(
+      "vmovdqu64   %[perm],%%zmm16               \n"
+      "vpternlogd  $0xff,%%zmm3,%%zmm3,%%zmm3    \n"
+      "vpsubb      %%zmm3,%%zmm16,%%zmm17        \n"
+      "vpsubb      %%zmm3,%%zmm17,%%zmm18        \n"
+      "movabs      $0xfffff80000000000,%[temp1]  \n"
+      "kmovq       %[temp1],%%k5                 \n"
+      "movabs      $0xfffffc0000000000,%[temp1]  \n"
+      "kmovq       %[temp1],%%k6                 \n"
+      "sub         %[dst_r],%[dst_g]             \n"
+      "sub         %[dst_r],%[dst_b]             \n"
+      "sub         $0x40,%[width]                \n"
+      "jl          2f                            \n"
+
+      // 64 pixels per loop.
+      LABELALIGN
+      "1:          \n"
+      "vmovdqu8    (%[src]),%%zmm0               \n"
+      "vmovdqu8    0x40(%[src]),%%zmm1           \n"
+      "vmovdqu8    0x80(%[src]),%%zmm2           \n"
+      "lea         0xc0(%[src]),%[src]           \n" SPLITRGB_AVX512
+      "vmovdqu8    %%zmm3,(%[dst_r])             \n"
+      "vmovdqu8    %%zmm4,(%[dst_r],%[dst_g],1)  \n"
+      "vmovdqu8    %%zmm0,(%[dst_r],%[dst_b],1)  \n"
+      "lea         0x40(%[dst_r]),%[dst_r]       \n"
+      "sub         $0x40,%[width]                \n"
+      "jge         1b                            \n"
+
+      "2:          \n"
+      "add         $0x40,%[width]                \n"
+      "jle         99f                           \n"
+      "mov         $-1,%[temp1]                  \n"
+      "bzhi        %q[width],%[temp1],%[temp2]   \n"
+      "kmovq       %[temp2],%%k4                 \n"
+      "lea         (%q[width],%q[width],2),%k[width] \n"
+      "bzhi        %q[width],%[temp1],%[temp2]   \n"
+      "kmovq       %[temp2],%%k1                 \n"
+      "xor         %k[temp2],%k[temp2]           \n"
+      "sub         $0x40,%[width]                \n"
+      "cmovg       %[temp1],%[temp2]             \n"
+      "bzhi        %q[width],%[temp2],%[temp2]   \n"
+      "kmovq       %[temp2],%%k2                 \n"
+      "xor         %k[temp2],%k[temp2]           \n"
+      "sub         $0x40,%[width]                \n"
+      "cmovg       %[temp1],%[temp2]             \n"
+      "bzhi        %q[width],%[temp2],%[temp2]   \n"
+      "kmovq       %[temp2],%%k3                 \n"
+      "vmovdqu8    (%[src]),%%zmm0%{%%k1%}%{z%}  \n"
+      "vmovdqu8    0x40(%[src]),%%zmm1%{%%k2%}%{z%} \n"
+      "vmovdqu8    0x80(%[src]),%%zmm2%{%%k3%}%{z%} \n" SPLITRGB_AVX512
+      "vmovdqu8    %%zmm3,(%[dst_r])%{%%k4%}     \n"
+      "vmovdqu8    %%zmm4,(%[dst_r],%[dst_g],1)%{%%k4%} \n"
+      "vmovdqu8    %%zmm0,(%[dst_r],%[dst_b],1)%{%%k4%} \n"
+
+      "99:         \n"
+      "vzeroupper  \n"
+      : [src] "+r"(src_rgb), [dst_r] "+r"(dst_r), [dst_g] "+r"(dst_g),
+        [dst_b] "+r"(dst_b), [width] "+r"(width), [temp1] "=&r"(temp1),
+        [temp2] "=&r"(temp2)
+      : [perm] "m"(kPermSplitRGB)
+      : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm16",
+        "xmm17", "xmm18", "k1", "k2", "k3", "k4", "k5", "k6");
+}
+#undef SPLITRGB_AVX512
+#endif  // HAS_SPLITRGBROW_AVX512VBMI
+
+#if defined(HAS_SPLITARGBROW_AVX512BW) || defined(HAS_SPLITXRGBROW_AVX512BW)
+static const uvec8 kShuffleSplitARGB = {0, 4, 8,  12, 1, 5, 9,  13,
+                                        2, 6, 10, 14, 3, 7, 11, 15};
+static const uint32_t kPermSplitARGB_BG[16] = {0, 4, 8, 12, 16, 20, 24, 28,
+                                               1, 5, 9, 13, 17, 21, 25, 29};
+static const uint32_t kPermSplitARGB_RA[16] = {2, 6, 10, 14, 18, 22, 26, 30,
+                                               3, 7, 11, 15, 19, 23, 27, 31};
+
+// 32 ARGB in zmm0/zmm1 to B,G in zmm2 and R,A in zmm0.
+#define SPLITARGB_AVX512                         \
+  "vpshufb     %%zmm4,%%zmm0,%%zmm0          \n" \
+  "vpshufb     %%zmm4,%%zmm1,%%zmm1          \n" \
+  "vmovdqa64   %%zmm5,%%zmm2                 \n" \
+  "vpermi2d    %%zmm1,%%zmm0,%%zmm2          \n" \
+  "vpermt2d    %%zmm1,%%zmm6,%%zmm0          \n"
+
+#define SPLITARGB_SETUP_AVX512                   \
+  "vbroadcasti32x4 %[shuf],%%zmm4            \n" \
+  "vmovdqu64   %[perm_bg],%%zmm5             \n" \
+  "vmovdqu64   %[perm_ra],%%zmm6             \n"
+
+// Read up to 32 ARGB with a mask of 1 bit per pixel in k1.
+#define SPLITARGB_TAIL_AVX512                    \
+  "mov         $-1,%k[temp]                  \n" \
+  "bzhi        %[width],%k[temp],%k[temp]    \n" \
+  "kmovd       %k[temp],%%k1                 \n" \
+  "kshiftrd    $16,%%k1,%%k2                 \n" \
+  "vmovdqu32   (%[src]),%%zmm0%{%%k1%}%{z%}  \n" \
+  "vmovdqu32   0x40(%[src]),%%zmm1%{%%k2%}%{z%} \n"
+#endif
+
+#ifdef HAS_SPLITARGBROW_AVX512BW
+LIBYUV_TARGET_AVX512BW
+void OMITFP SplitARGBRow_AVX512BW(const uint8_t* src_argb,
+                                  uint8_t* dst_r,
+                                  uint8_t* dst_g,
+                                  uint8_t* dst_b,
+                                  uint8_t* dst_a,
+                                  int width) {
+  uintptr_t temp;
+  asm volatile(
+      SPLITARGB_SETUP_AVX512
+      "sub         %[dst_r],%[dst_g]             \n"
+      "sub         %[dst_r],%[dst_b]             \n"
+      "sub         %[dst_r],%[dst_a]             \n"
+      "sub         $0x20,%[width]                \n"
+      "jl          2f                            \n"
+
+      // 32 pixels per loop.
+      LABELALIGN
+      "1:          \n"
+      "vmovdqu64   (%[src]),%%zmm0               \n"
+      "vmovdqu64   0x40(%[src]),%%zmm1           \n"
+      "lea         0x80(%[src]),%[src]           \n" SPLITARGB_AVX512
+      "vmovdqu     %%ymm2,(%[dst_r],%[dst_b],1)  \n"
+      "vextracti64x4 $1,%%zmm2,(%[dst_r],%[dst_g],1) \n"
+      "vmovdqu     %%ymm0,(%[dst_r])             \n"
+      "vextracti64x4 $1,%%zmm0,(%[dst_r],%[dst_a],1) \n"
+      "lea         0x20(%[dst_r]),%[dst_r]       \n"
+      "sub         $0x20,%[width]                \n"
+      "jge         1b                            \n"
+
+      "2:          \n"
+      "add         $0x20,%[width]                \n"
+      "jle         99f                           "
+      "\n" SPLITARGB_TAIL_AVX512 SPLITARGB_AVX512
+      "vmovdqu8    %%ymm2,(%[dst_r],%[dst_b],1)%{%%k1%} \n"
+      "vextracti64x4 $1,%%zmm2,%%ymm2            \n"
+      "vmovdqu8    %%ymm2,(%[dst_r],%[dst_g],1)%{%%k1%} \n"
+      "vmovdqu8    %%ymm0,(%[dst_r])%{%%k1%}     \n"
+      "vextracti64x4 $1,%%zmm0,%%ymm0            \n"
+      "vmovdqu8    %%ymm0,(%[dst_r],%[dst_a],1)%{%%k1%} \n"
+
+      "99:         \n"
+      "vzeroupper  \n"
+      : [src] "+r"(src_argb), [dst_r] "+r"(dst_r), [dst_g] "+r"(dst_g),
+        [dst_b] "+r"(dst_b), [dst_a] "+r"(dst_a), [width] "+r"(width),
+        [temp] "=&r"(temp)
+      : [shuf] "m"(kShuffleSplitARGB), [perm_bg] "m"(kPermSplitARGB_BG),
+        [perm_ra] "m"(kPermSplitARGB_RA)
+      : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm4", "xmm5", "xmm6", "k1",
+        "k2");
+}
+#endif  // HAS_SPLITARGBROW_AVX512BW
+
+#ifdef HAS_SPLITXRGBROW_AVX512BW
+LIBYUV_TARGET_AVX512BW
+void OMITFP SplitXRGBRow_AVX512BW(const uint8_t* src_argb,
+                                  uint8_t* dst_r,
+                                  uint8_t* dst_g,
+                                  uint8_t* dst_b,
+                                  int width) {
+  uintptr_t temp;
+  asm volatile(
+      SPLITARGB_SETUP_AVX512
+      "sub         %[dst_r],%[dst_g]             \n"
+      "sub         %[dst_r],%[dst_b]             \n"
+      "sub         $0x20,%[width]                \n"
+      "jl          2f                            \n"
+
+      // 32 pixels per loop.
+      LABELALIGN
+      "1:          \n"
+      "vmovdqu64   (%[src]),%%zmm0               \n"
+      "vmovdqu64   0x40(%[src]),%%zmm1           \n"
+      "lea         0x80(%[src]),%[src]           \n" SPLITARGB_AVX512
+      "vmovdqu     %%ymm2,(%[dst_r],%[dst_b],1)  \n"
+      "vextracti64x4 $1,%%zmm2,(%[dst_r],%[dst_g],1) \n"
+      "vmovdqu     %%ymm0,(%[dst_r])             \n"
+      "lea         0x20(%[dst_r]),%[dst_r]       \n"
+      "sub         $0x20,%[width]                \n"
+      "jge         1b                            \n"
+
+      "2:          \n"
+      "add         $0x20,%[width]                \n"
+      "jle         99f                           "
+      "\n" SPLITARGB_TAIL_AVX512 SPLITARGB_AVX512
+      "vmovdqu8    %%ymm2,(%[dst_r],%[dst_b],1)%{%%k1%} \n"
+      "vextracti64x4 $1,%%zmm2,%%ymm2            \n"
+      "vmovdqu8    %%ymm2,(%[dst_r],%[dst_g],1)%{%%k1%} \n"
+      "vmovdqu8    %%ymm0,(%[dst_r])%{%%k1%}     \n"
+
+      "99:         \n"
+      "vzeroupper  \n"
+      : [src] "+r"(src_argb), [dst_r] "+r"(dst_r), [dst_g] "+r"(dst_g),
+        [dst_b] "+r"(dst_b), [width] "+r"(width), [temp] "=&r"(temp)
+      : [shuf] "m"(kShuffleSplitARGB), [perm_bg] "m"(kPermSplitARGB_BG),
+        [perm_ra] "m"(kPermSplitARGB_RA)
+      : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm4", "xmm5", "xmm6", "k1",
+        "k2");
+}
+#endif  // HAS_SPLITXRGBROW_AVX512BW
+
+#if defined(HAS_MERGEARGBROW_AVX512VBMI) || defined(HAS_MERGEXRGBROW_AVX512VBMI)
+// Interleave 2 planes of 32 bytes.  Lanes are transposed so in-lane unpacks
+// produce pixels in order.
+#define MERGEARGB_PERM(i) i, i + 32, i + 1, i + 33, i + 2, i + 34, i + 3, i + 35
+static const uint8_t kPermMergeARGB[64] = {
+    MERGEARGB_PERM(0),  MERGEARGB_PERM(16), MERGEARGB_PERM(4),
+    MERGEARGB_PERM(20), MERGEARGB_PERM(8),  MERGEARGB_PERM(24),
+    MERGEARGB_PERM(12), MERGEARGB_PERM(28)};
+#undef MERGEARGB_PERM
+
+// 32 B,G in zmm0 and R,A in zmm1 to ARGB in zmm2, zmm0.
+#define MERGEARGB_AVX512                         \
+  "vpermb      %%zmm0,%%zmm16,%%zmm0         \n" \
+  "vpermb      %%zmm1,%%zmm16,%%zmm1         \n"
+
+#define MERGEARGB_UNPACK_AVX512                  \
+  "vpunpcklwd  %%zmm1,%%zmm0,%%zmm2          \n" \
+  "vpunpckhwd  %%zmm1,%%zmm0,%%zmm0          \n"
+
+// Write up to 32 ARGB with a mask of 1 bit per pixel in k1.
+#define MERGEARGB_STORETAIL_AVX512               \
+  "kshiftrd    $16,%%k1,%%k2                 \n" \
+  "vmovdqu32   %%zmm2,(%[dst])%{%%k1%}       \n" \
+  "vmovdqu32   %%zmm0,0x40(%[dst])%{%%k2%}   \n"
+#endif
+
+#ifdef HAS_MERGEARGBROW_AVX512VBMI
+LIBYUV_TARGET_AVX512VBMI
+void OMITFP MergeARGBRow_AVX512VBMI(const uint8_t* src_r,
+                                    const uint8_t* src_g,
+                                    const uint8_t* src_b,
+                                    const uint8_t* src_a,
+                                    uint8_t* dst_argb,
+                                    int width) {
+  uintptr_t temp;
+  asm volatile(
+      "vmovdqu64   %[perm],%%zmm16               \n"
+      "sub         %[r],%[g]                     \n"
+      "sub         %[r],%[b]                     \n"
+      "sub         %[r],%[a]                     \n"
+      "sub         $0x20,%[width]                \n"
+      "jl          2f                            \n"
+
+      // 32 pixels per loop.
+      LABELALIGN
+      "1:          \n"
+      "vmovdqu     (%[r],%[b],1),%%ymm0          \n"
+      "vinserti64x4 $1,(%[r],%[g],1),%%zmm0,%%zmm0 \n"
+      "vmovdqu     (%[r]),%%ymm1                 \n"
+      "vinserti64x4 $1,(%[r],%[a],1),%%zmm1,%%zmm1 \n"
+      "lea         0x20(%[r]),%[r]               "
+      "\n" MERGEARGB_AVX512 MERGEARGB_UNPACK_AVX512
+      "vmovdqu64   %%zmm2,(%[dst])               \n"
+      "vmovdqu64   %%zmm0,0x40(%[dst])           \n"
+      "lea         0x80(%[dst]),%[dst]           \n"
+      "sub         $0x20,%[width]                \n"
+      "jge         1b                            \n"
+
+      "2:          \n"
+      "add         $0x20,%[width]                \n"
+      "jle         99f                           \n"
+      "mov         $-1,%k[temp]                  \n"
+      "bzhi        %[width],%k[temp],%k[temp]    \n"
+      "kmovd       %k[temp],%%k1                 \n"
+      "vmovdqu8    (%[r],%[b],1),%%ymm0%{%%k1%}%{z%} \n"
+      "vmovdqu8    (%[r],%[g],1),%%ymm2%{%%k1%}%{z%} \n"
+      "vmovdqu8    (%[r]),%%ymm1%{%%k1%}%{z%}    \n"
+      "vmovdqu8    (%[r],%[a],1),%%ymm3%{%%k1%}%{z%} \n"
+      "vinserti64x4 $1,%%ymm2,%%zmm0,%%zmm0      \n"
+      "vinserti64x4 $1,%%ymm3,%%zmm1,%%zmm1      \n" MERGEARGB_AVX512
+          MERGEARGB_UNPACK_AVX512 MERGEARGB_STORETAIL_AVX512
+
+      "99:         \n"
+      "vzeroupper  \n"
+      : [r] "+r"(src_r), [g] "+r"(src_g), [b] "+r"(src_b), [a] "+r"(src_a),
+        [dst] "+r"(dst_argb), [width] "+r"(width), [temp] "=&r"(temp)
+      : [perm] "m"(kPermMergeARGB)
+      : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm16", "k1", "k2");
+}
+#endif  // HAS_MERGEARGBROW_AVX512VBMI
+
+#ifdef HAS_MERGEXRGBROW_AVX512VBMI
+LIBYUV_TARGET_AVX512VBMI
+void OMITFP MergeXRGBRow_AVX512VBMI(const uint8_t* src_r,
+                                    const uint8_t* src_g,
+                                    const uint8_t* src_b,
+                                    uint8_t* dst_argb,
+                                    int width) {
+  uintptr_t temp;
+  asm volatile(
+      "vmovdqu64   %[perm],%%zmm16               \n"
+      "vpternlogd  $0xff,%%zmm17,%%zmm17,%%zmm17 \n"
+      "vpsllw      $8,%%zmm17,%%zmm17            \n"  // A (0xff00)
+      "sub         %[r],%[g]                     \n"
+      "sub         %[r],%[b]                     \n"
+      "sub         $0x20,%[width]                \n"
+      "jl          2f                            \n"
+
+      // 32 pixels per loop.
+      LABELALIGN
+      "1:          \n"
+      "vmovdqu     (%[r],%[b],1),%%ymm0          \n"
+      "vinserti64x4 $1,(%[r],%[g],1),%%zmm0,%%zmm0 \n"
+      "vmovdqu     (%[r]),%%ymm1                 \n"
+      "lea         0x20(%[r]),%[r]               \n" MERGEARGB_AVX512
+      "vpord       %%zmm17,%%zmm1,%%zmm1         \n" MERGEARGB_UNPACK_AVX512
+      "vmovdqu64   %%zmm2,(%[dst])               \n"
+      "vmovdqu64   %%zmm0,0x40(%[dst])           \n"
+      "lea         0x80(%[dst]),%[dst]           \n"
+      "sub         $0x20,%[width]                \n"
+      "jge         1b                            \n"
+
+      "2:          \n"
+      "add         $0x20,%[width]                \n"
+      "jle         99f                           \n"
+      "mov         $-1,%k[temp]                  \n"
+      "bzhi        %[width],%k[temp],%k[temp]    \n"
+      "kmovd       %k[temp],%%k1                 \n"
+      "vmovdqu8    (%[r],%[b],1),%%ymm0%{%%k1%}%{z%} \n"
+      "vmovdqu8    (%[r],%[g],1),%%ymm2%{%%k1%}%{z%} \n"
+      "vmovdqu8    (%[r]),%%ymm1%{%%k1%}%{z%}    \n"
+      "vinserti64x4 $1,%%ymm2,%%zmm0,%%zmm0      \n" MERGEARGB_AVX512
+      "vpord       %%zmm17,%%zmm1,%%zmm1         "
+      "\n" MERGEARGB_UNPACK_AVX512 MERGEARGB_STORETAIL_AVX512
+
+      "99:         \n"
+      "vzeroupper  \n"
+      : [r] "+r"(src_r), [g] "+r"(src_g), [b] "+r"(src_b), [dst] "+r"(dst_argb),
+        [width] "+r"(width), [temp] "=&r"(temp)
+      : [perm] "m"(kPermMergeARGB)
+      : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm16", "xmm17", "k1", "k2");
+}
+#endif  // HAS_MERGEXRGBROW_AVX512VBMI
+
+#if defined(HAS_MERGEAR64ROW_AVX512BW) || defined(HAS_MERGEXR64ROW_AVX512BW)
+// Transpose dwords so in-lane unpacks produce pixels in order.
+static const uint32_t kPermMergeAR64[16] = {0, 4, 8,  12, 1, 5, 9,  13,
+                                            2, 6, 10, 14, 3, 7, 11, 15};
+
+// 32 B, G, R, A in zmm0, zmm1, zmm2, zmm3 to AR64 in zmm5, zmm4, zmm1, zmm0.
+#define MERGEAR64_AVX512                         \
+  "vpunpcklwd  %%zmm1,%%zmm0,%%zmm4          \n" \
+  "vpunpckhwd  %%zmm1,%%zmm0,%%zmm0          \n" \
+  "vpunpcklwd  %%zmm3,%%zmm2,%%zmm1          \n" \
+  "vpunpckhwd  %%zmm3,%%zmm2,%%zmm2          \n" \
+  "vpunpckldq  %%zmm1,%%zmm4,%%zmm5          \n" \
+  "vpunpckhdq  %%zmm1,%%zmm4,%%zmm4          \n" \
+  "vpunpckldq  %%zmm2,%%zmm0,%%zmm1          \n" \
+  "vpunpckhdq  %%zmm2,%%zmm0,%%zmm0          \n"
+
+// Clamp to depth and shift up to 16 bits.
+#define MERGEAR64_SCALE_AVX512(reg)       \
+  "vpminuw     %%zmm7,%%" #reg ",%%" #reg \
+  "           \n"                         \
+  "vpsllvw     %%zmm6,%%" #reg ",%%" #reg "           \n"
+
+// Write up to 32 AR64 with a mask of 1 bit per pixel in k1.
+#define MERGEAR64_STORETAIL_AVX512               \
+  "kshiftrd    $8,%%k1,%%k2                  \n" \
+  "kshiftrd    $16,%%k1,%%k3                 \n" \
+  "kshiftrd    $24,%%k1,%%k4                 \n" \
+  "vmovdqu64   %%zmm5,(%[dst])%{%%k1%}       \n" \
+  "vmovdqu64   %%zmm4,0x40(%[dst])%{%%k2%}   \n" \
+  "vmovdqu64   %%zmm1,0x80(%[dst])%{%%k3%}   \n" \
+  "vmovdqu64   %%zmm0,0xc0(%[dst])%{%%k4%}   \n"
+#endif
+
+#ifdef HAS_MERGEAR64ROW_AVX512BW
+LIBYUV_TARGET_AVX512BW
+void OMITFP MergeAR64Row_AVX512BW(const uint16_t* src_r,
+                                  const uint16_t* src_g,
+                                  const uint16_t* src_b,
+                                  const uint16_t* src_a,
+                                  uint16_t* dst_ar64,
+                                  int depth,
+                                  int width) {
+  int shift = 16 - depth;
+  uint16_t max = (uint16_t)((1 << depth) - 1);
+  uintptr_t temp;
+  asm volatile(
+      "vmovdqu64   %[perm],%%zmm16               \n"
+      "vpbroadcastw %[shift],%%zmm6              \n"
+      "vpbroadcastw %[max],%%zmm7                \n"
+      "sub         %[r],%[g]                     \n"
+      "sub         %[r],%[b]                     \n"
+      "sub         %[r],%[a]                     \n"
+      "sub         $0x20,%[width]                \n"
+      "jl          2f                            \n"
+
+      // 32 pixels per loop.
+      LABELALIGN
+      "1:          \n"
+      "vpermd      (%[r],%[b],1),%%zmm16,%%zmm0  \n"
+      "vpermd      (%[r],%[g],1),%%zmm16,%%zmm1  \n"
+      "vpermd      (%[r]),%%zmm16,%%zmm2         \n"
+      "vpermd      (%[r],%[a],1),%%zmm16,%%zmm3  \n"
+      "lea         0x40(%[r]),%[r]               \n" MERGEAR64_SCALE_AVX512(
+          zmm0) MERGEAR64_SCALE_AVX512(zmm1) MERGEAR64_SCALE_AVX512(zmm2)
+          MERGEAR64_SCALE_AVX512(zmm3) MERGEAR64_AVX512
+      "vmovdqu64   %%zmm5,(%[dst])               \n"
+      "vmovdqu64   %%zmm4,0x40(%[dst])           \n"
+      "vmovdqu64   %%zmm1,0x80(%[dst])           \n"
+      "vmovdqu64   %%zmm0,0xc0(%[dst])           \n"
+      "lea         0x100(%[dst]),%[dst]          \n"
+      "sub         $0x20,%[width]                \n"
+      "jge         1b                            \n"
+
+      "2:          \n"
+      "add         $0x20,%[width]                \n"
+      "jle         99f                           \n"
+      "mov         $-1,%k[temp]                  \n"
+      "bzhi        %[width],%k[temp],%k[temp]    \n"
+      "kmovd       %k[temp],%%k1                 \n"
+      "vmovdqu16   (%[r],%[b],1),%%zmm0%{%%k1%}%{z%} \n"
+      "vmovdqu16   (%[r],%[g],1),%%zmm1%{%%k1%}%{z%} \n"
+      "vmovdqu16   (%[r]),%%zmm2%{%%k1%}%{z%}    \n"
+      "vmovdqu16   (%[r],%[a],1),%%zmm3%{%%k1%}%{z%} \n"
+      "vpermd      %%zmm0,%%zmm16,%%zmm0         \n"
+      "vpermd      %%zmm1,%%zmm16,%%zmm1         \n"
+      "vpermd      %%zmm2,%%zmm16,%%zmm2         \n"
+      "vpermd      %%zmm3,%%zmm16,%%zmm3         \n" MERGEAR64_SCALE_AVX512(
+          zmm0) MERGEAR64_SCALE_AVX512(zmm1) MERGEAR64_SCALE_AVX512(zmm2)
+          MERGEAR64_SCALE_AVX512(zmm3)
+              MERGEAR64_AVX512 MERGEAR64_STORETAIL_AVX512
+
+      "99:         \n"
+      "vzeroupper  \n"
+      : [r] "+r"(src_r), [g] "+r"(src_g), [b] "+r"(src_b), [a] "+r"(src_a),
+        [dst] "+r"(dst_ar64), [width] "+r"(width), [temp] "=&r"(temp)
+      : [perm] "m"(kPermMergeAR64), [shift] "m"(shift), [max] "m"(max)
+      : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5", "xmm6",
+        "xmm7", "xmm16", "k1", "k2", "k3", "k4");
+}
+#endif  // HAS_MERGEAR64ROW_AVX512BW
+
+#ifdef HAS_MERGEXR64ROW_AVX512BW
+LIBYUV_TARGET_AVX512BW
+void OMITFP MergeXR64Row_AVX512BW(const uint16_t* src_r,
+                                  const uint16_t* src_g,
+                                  const uint16_t* src_b,
+                                  uint16_t* dst_ar64,
+                                  int depth,
+                                  int width) {
+  int shift = 16 - depth;
+  uint16_t max = (uint16_t)((1 << depth) - 1);
+  uintptr_t temp;
+  asm volatile(
+      "vmovdqu64   %[perm],%%zmm16               \n"
+      "vpbroadcastw %[shift],%%zmm6              \n"
+      "vpbroadcastw %[max],%%zmm7                \n"
+      "vpternlogd  $0xff,%%zmm3,%%zmm3,%%zmm3    \n"  // A (0xffff)
+      "sub         %[r],%[g]                     \n"
+      "sub         %[r],%[b]                     \n"
+      "sub         $0x20,%[width]                \n"
+      "jl          2f                            \n"
+
+      // 32 pixels per loop.
+      LABELALIGN
+      "1:          \n"
+      "vpermd      (%[r],%[b],1),%%zmm16,%%zmm0  \n"
+      "vpermd      (%[r],%[g],1),%%zmm16,%%zmm1  \n"
+      "vpermd      (%[r]),%%zmm16,%%zmm2         \n"
+      "lea         0x40(%[r]),%[r]               \n" MERGEAR64_SCALE_AVX512(
+          zmm0) MERGEAR64_SCALE_AVX512(zmm1) MERGEAR64_SCALE_AVX512(zmm2)
+          MERGEAR64_AVX512
+      "vmovdqu64   %%zmm5,(%[dst])               \n"
+      "vmovdqu64   %%zmm4,0x40(%[dst])           \n"
+      "vmovdqu64   %%zmm1,0x80(%[dst])           \n"
+      "vmovdqu64   %%zmm0,0xc0(%[dst])           \n"
+      "lea         0x100(%[dst]),%[dst]          \n"
+      "sub         $0x20,%[width]                \n"
+      "jge         1b                            \n"
+
+      "2:          \n"
+      "add         $0x20,%[width]                \n"
+      "jle         99f                           \n"
+      "mov         $-1,%k[temp]                  \n"
+      "bzhi        %[width],%k[temp],%k[temp]    \n"
+      "kmovd       %k[temp],%%k1                 \n"
+      "vmovdqu16   (%[r],%[b],1),%%zmm0%{%%k1%}%{z%} \n"
+      "vmovdqu16   (%[r],%[g],1),%%zmm1%{%%k1%}%{z%} \n"
+      "vmovdqu16   (%[r]),%%zmm2%{%%k1%}%{z%}    \n"
+      "vpermd      %%zmm0,%%zmm16,%%zmm0         \n"
+      "vpermd      %%zmm1,%%zmm16,%%zmm1         \n"
+      "vpermd      %%zmm2,%%zmm16,%%zmm2         \n" MERGEAR64_SCALE_AVX512(
+          zmm0) MERGEAR64_SCALE_AVX512(zmm1) MERGEAR64_SCALE_AVX512(zmm2)
+          MERGEAR64_AVX512 MERGEAR64_STORETAIL_AVX512
+
+      "99:         \n"
+      "vzeroupper  \n"
+      : [r] "+r"(src_r), [g] "+r"(src_g), [b] "+r"(src_b), [dst] "+r"(dst_ar64),
+        [width] "+r"(width), [temp] "=&r"(temp)
+      : [perm] "m"(kPermMergeAR64), [shift] "m"(shift), [max] "m"(max)
+      : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5", "xmm6",
+        "xmm7", "xmm16", "k1", "k2", "k3", "k4");
+}
+#endif  // HAS_MERGEXR64ROW_AVX512BW
+
+#if defined(HAS_MERGEARGB16TO8ROW_AVX512BW) || \
+    defined(HAS_MERGEXRGB16TO8ROW_AVX512BW) || \
+    defined(HAS_MERGEXR30ROW_AVX512BW)
+// Transpose qwords so in-lane unpacks produce pixels in order.
+static const uint64_t kPermMerge16To8[8] = {0, 4, 1, 5, 2, 6, 3, 7};
+#endif
+
+#if defined(HAS_MERGEARGB16TO8ROW_AVX512BW) || \
+    defined(HAS_MERGEXRGB16TO8ROW_AVX512BW)
+
+// Shift down to 8 bits and clamp.
+#define MERGE16TO8_SCALE_AVX512(reg)      \
+  "vpsrlvw     %%zmm6,%%" #reg ",%%" #reg \
+  "           \n"                         \
+  "vpminuw     %%zmm7,%%" #reg ",%%" #reg "           \n"
+
+// 32 B, G in zmm0, zmm1 and R, A in zmm2, zmm3 to ARGB in zmm1, zmm0.
+#define MERGE16TO8_AVX512                        \
+  "vpsllw      $8,%%zmm1,%%zmm1              \n" \
+  "vpord       %%zmm1,%%zmm0,%%zmm0          \n" \
+  "vpord       %%zmm3,%%zmm2,%%zmm2          \n" \
+  "vpermq      %%zmm0,%%zmm16,%%zmm0         \n" \
+  "vpermq      %%zmm2,%%zmm16,%%zmm2         \n" \
+  "vpunpcklwd  %%zmm2,%%zmm0,%%zmm1          \n" \
+  "vpunpckhwd  %%zmm2,%%zmm0,%%zmm0          \n"
+
+#define MERGE16TO8_SETUP_AVX512                  \
+  "vmovdqu64   %[perm],%%zmm16               \n" \
+  "vpbroadcastw %[shift],%%zmm6              \n" \
+  "vpternlogd  $0xff,%%zmm7,%%zmm7,%%zmm7    \n" \
+  "vpsrlw      $8,%%zmm7,%%zmm7              \n"
+#endif
+
+#ifdef HAS_MERGEARGB16TO8ROW_AVX512BW
+LIBYUV_TARGET_AVX512BW
+void OMITFP MergeARGB16To8Row_AVX512BW(const uint16_t* src_r,
+                                       const uint16_t* src_g,
+                                       const uint16_t* src_b,
+                                       const uint16_t* src_a,
+                                       uint8_t* dst_argb,
+                                       int depth,
+                                       int width) {
+  int shift = depth - 8;
+  uintptr_t temp;
+  asm volatile(
+      MERGE16TO8_SETUP_AVX512
+      "sub         %[r],%[g]                     \n"
+      "sub         %[r],%[b]                     \n"
+      "sub         %[r],%[a]                     \n"
+      "sub         $0x20,%[width]                \n"
+      "jl          2f                            \n"
+
+      // 32 pixels per loop.
+      LABELALIGN
+      "1:          \n"
+      "vmovdqu16   (%[r],%[b],1),%%zmm0          \n"
+      "vmovdqu16   (%[r],%[g],1),%%zmm1          \n"
+      "vmovdqu16   (%[r]),%%zmm2                 \n"
+      "vmovdqu16   (%[r],%[a],1),%%zmm3          \n"
+      "lea         0x40(%[r]),%[r]               \n"
+      MERGE16TO8_SCALE_AVX512(zmm0)
+      MERGE16TO8_SCALE_AVX512(zmm1)
+      MERGE16TO8_SCALE_AVX512(zmm2)
+      MERGE16TO8_SCALE_AVX512(zmm3)
+      "vpsllw      $8,%%zmm3,%%zmm3              \n"
+      MERGE16TO8_AVX512
+      "vmovdqu64   %%zmm1,(%[dst])               \n"
+      "vmovdqu64   %%zmm0,0x40(%[dst])           \n"
+      "lea         0x80(%[dst]),%[dst]           \n"
+      "sub         $0x20,%[width]                \n"
+      "jge         1b                            \n"
+
+      "2:          \n"
+      "add         $0x20,%[width]                \n"
+      "jle         99f                           \n"
+      "mov         $-1,%k[temp]                  \n"
+      "bzhi        %[width],%k[temp],%k[temp]    \n"
+      "kmovd       %k[temp],%%k1                 \n"
+      "kshiftrd    $16,%%k1,%%k2                 \n"
+      "vmovdqu16   (%[r],%[b],1),%%zmm0%{%%k1%}%{z%} \n"
+      "vmovdqu16   (%[r],%[g],1),%%zmm1%{%%k1%}%{z%} \n"
+      "vmovdqu16   (%[r]),%%zmm2%{%%k1%}%{z%}    \n"
+      "vmovdqu16   (%[r],%[a],1),%%zmm3%{%%k1%}%{z%} \n"
+      MERGE16TO8_SCALE_AVX512(zmm0)
+      MERGE16TO8_SCALE_AVX512(zmm1)
+      MERGE16TO8_SCALE_AVX512(zmm2)
+      MERGE16TO8_SCALE_AVX512(zmm3)
+      "vpsllw      $8,%%zmm3,%%zmm3              \n"
+      MERGE16TO8_AVX512
+      "vmovdqu32   %%zmm1,(%[dst])%{%%k1%}       \n"
+      "vmovdqu32   %%zmm0,0x40(%[dst])%{%%k2%}   \n"
+
+      "99:         \n"
+      "vzeroupper  \n"
+      : [r] "+r"(src_r), [g] "+r"(src_g), [b] "+r"(src_b), [a] "+r"(src_a),
+        [dst] "+r"(dst_argb), [width] "+r"(width), [temp] "=&r"(temp)
+      : [perm] "m"(kPermMerge16To8), [shift] "m"(shift)
+      : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm6", "xmm7",
+        "xmm16", "k1", "k2");
+}
+#endif  // HAS_MERGEARGB16TO8ROW_AVX512BW
+
+#ifdef HAS_MERGEXRGB16TO8ROW_AVX512BW
+LIBYUV_TARGET_AVX512BW
+void OMITFP MergeXRGB16To8Row_AVX512BW(const uint16_t* src_r,
+                                       const uint16_t* src_g,
+                                       const uint16_t* src_b,
+                                       uint8_t* dst_argb,
+                                       int depth,
+                                       int width) {
+  int shift = depth - 8;
+  uintptr_t temp;
+  asm volatile(
+      MERGE16TO8_SETUP_AVX512
+      "vpsllw      $8,%%zmm7,%%zmm3              \n"  // A (0xff00)
+      "sub         %[r],%[g]                     \n"
+      "sub         %[r],%[b]                     \n"
+      "sub         $0x20,%[width]                \n"
+      "jl          2f                            \n"
+
+      // 32 pixels per loop.
+      LABELALIGN
+      "1:          \n"
+      "vmovdqu16   (%[r],%[b],1),%%zmm0          \n"
+      "vmovdqu16   (%[r],%[g],1),%%zmm1          \n"
+      "vmovdqu16   (%[r]),%%zmm2                 \n"
+      "lea         0x40(%[r]),%[r]               \n" MERGE16TO8_SCALE_AVX512(
+          zmm0) MERGE16TO8_SCALE_AVX512(zmm1) MERGE16TO8_SCALE_AVX512(zmm2)
+          MERGE16TO8_AVX512
+      "vmovdqu64   %%zmm1,(%[dst])               \n"
+      "vmovdqu64   %%zmm0,0x40(%[dst])           \n"
+      "lea         0x80(%[dst]),%[dst]           \n"
+      "sub         $0x20,%[width]                \n"
+      "jge         1b                            \n"
+
+      "2:          \n"
+      "add         $0x20,%[width]                \n"
+      "jle         99f                           \n"
+      "mov         $-1,%k[temp]                  \n"
+      "bzhi        %[width],%k[temp],%k[temp]    \n"
+      "kmovd       %k[temp],%%k1                 \n"
+      "kshiftrd    $16,%%k1,%%k2                 \n"
+      "vmovdqu16   (%[r],%[b],1),%%zmm0%{%%k1%}%{z%} \n"
+      "vmovdqu16   (%[r],%[g],1),%%zmm1%{%%k1%}%{z%} \n"
+      "vmovdqu16   (%[r]),%%zmm2%{%%k1%}%{z%}    \n" MERGE16TO8_SCALE_AVX512(
+          zmm0) MERGE16TO8_SCALE_AVX512(zmm1) MERGE16TO8_SCALE_AVX512(zmm2)
+          MERGE16TO8_AVX512
+      "vmovdqu32   %%zmm1,(%[dst])%{%%k1%}       \n"
+      "vmovdqu32   %%zmm0,0x40(%[dst])%{%%k2%}   \n"
+
+      "99:         \n"
+      "vzeroupper  \n"
+      : [r] "+r"(src_r), [g] "+r"(src_g), [b] "+r"(src_b), [dst] "+r"(dst_argb),
+        [width] "+r"(width), [temp] "=&r"(temp)
+      : [perm] "m"(kPermMerge16To8), [shift] "m"(shift)
+      : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm6", "xmm7", "xmm16",
+        "k1", "k2");
+}
+#endif  // HAS_MERGEXRGB16TO8ROW_AVX512BW
+
+#ifdef HAS_MERGEXR30ROW_AVX512BW
+// 32 R, G, B in zmm0, zmm1, zmm2 to AR30 in zmm1, zmm0.
+#define MERGEXR30_AVX512                         \
+  "vpsrlvw     %%zmm3,%%zmm0,%%zmm0          \n" \
+  "vpsrlvw     %%zmm3,%%zmm1,%%zmm1          \n" \
+  "vpsrlvw     %%zmm3,%%zmm2,%%zmm2          \n" \
+  "vpminuw     %%zmm16,%%zmm0,%%zmm0         \n" \
+  "vpminuw     %%zmm16,%%zmm1,%%zmm1         \n" \
+  "vpminuw     %%zmm16,%%zmm2,%%zmm2         \n" \
+  "vpsllw      $4,%%zmm0,%%zmm0              \n" \
+  "vpsrlw      $6,%%zmm1,%%zmm4              \n" \
+  "vpsllw      $10,%%zmm1,%%zmm1             \n" \
+  "vpternlogd  $0xfe,%%zmm17,%%zmm4,%%zmm0   \n" \
+  "vpord       %%zmm1,%%zmm2,%%zmm2          \n" \
+  "vpermq      %%zmm2,%%zmm18,%%zmm2         \n" \
+  "vpermq      %%zmm0,%%zmm18,%%zmm0         \n" \
+  "vpunpcklwd  %%zmm0,%%zmm2,%%zmm1          \n" \
+  "vpunpckhwd  %%zmm0,%%zmm2,%%zmm0          \n"
+
+LIBYUV_TARGET_AVX512BW
+void OMITFP MergeXR30Row_AVX512BW(const uint16_t* src_r,
+                                  const uint16_t* src_g,
+                                  const uint16_t* src_b,
+                                  uint8_t* dst_ar30,
+                                  int depth,
+                                  int width) {
+  static const uint16_t kMax10 = 1023u;
+  static const uint16_t kAlpha30 = 0xc000u;  // Upper 16 bits of AR30.
+  int shift = depth - 10;
+  uintptr_t temp;
+  asm volatile(
+      "vpbroadcastw %[shift],%%zmm3              \n"
+      "vpbroadcastw %[max10],%%zmm16             \n"
+      "vpbroadcastw %[alpha],%%zmm17             \n"
+      "vmovdqu64   %[perm],%%zmm18               \n"
+      "sub         %[r],%[g]                     \n"
+      "sub         %[r],%[b]                     \n"
+      "sub         $0x20,%[width]                \n"
+      "jl          2f                            \n"
+
+      // 32 pixels per loop.
+      LABELALIGN
+      "1:          \n"
+      "vmovdqu16   (%[r]),%%zmm0                 \n"
+      "vmovdqu16   (%[r],%[g],1),%%zmm1          \n"
+      "vmovdqu16   (%[r],%[b],1),%%zmm2          \n"
+      "lea         0x40(%[r]),%[r]               \n" MERGEXR30_AVX512
+      "vmovdqu64   %%zmm1,(%[dst])               \n"
+      "vmovdqu64   %%zmm0,0x40(%[dst])           \n"
+      "lea         0x80(%[dst]),%[dst]           \n"
+      "sub         $0x20,%[width]                \n"
+      "jge         1b                            \n"
+
+      "2:          \n"
+      "add         $0x20,%[width]                \n"
+      "jle         99f                           \n"
+      "mov         $-1,%k[temp]                  \n"
+      "bzhi        %[width],%k[temp],%k[temp]    \n"
+      "kmovd       %k[temp],%%k1                 \n"
+      "kshiftrd    $16,%%k1,%%k2                 \n"
+      "vmovdqu16   (%[r]),%%zmm0%{%%k1%}%{z%}    \n"
+      "vmovdqu16   (%[r],%[g],1),%%zmm1%{%%k1%}%{z%} \n"
+      "vmovdqu16   (%[r],%[b],1),%%zmm2%{%%k1%}%{z%} \n" MERGEXR30_AVX512
+      "vmovdqu32   %%zmm1,(%[dst])%{%%k1%}       \n"
+      "vmovdqu32   %%zmm0,0x40(%[dst])%{%%k2%}   \n"
+
+      "99:         \n"
+      "vzeroupper  \n"
+      : [r] "+r"(src_r), [g] "+r"(src_g), [b] "+r"(src_b), [dst] "+r"(dst_ar30),
+        [width] "+r"(width), [temp] "=&r"(temp)
+      : [shift] "m"(shift), [max10] "m"(kMax10), [alpha] "m"(kAlpha30),
+        [perm] "m"(kPermMerge16To8)
+      : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm16",
+        "xmm17", "xmm18", "k1", "k2");
+}
+#undef MERGEXR30_AVX512
+#endif  // HAS_MERGEXR30ROW_AVX512BW
+
 #ifdef HAS_RAWTORGBAROW_AVX512VBMI
 static const uint8_t kPermRAWToRGBA0[64] = {
     0, 2,  1,  0,  0, 5,  4,  3,  0, 8,  7,  6,  0, 11, 10, 9,
@@ -12424,6 +19296,7 @@ static const uint8_t kPermRAWToRGBA1[64] = {
     0, 74, 73, 72, 0, 77, 76, 75, 0, 80, 79, 78, 0, 83, 82, 81,
     0, 86, 85, 84, 0, 89, 88, 87, 0, 92, 91, 90, 0, 95, 94, 93};
 
+LIBYUV_TARGET_AVX512VBMI
 void OMITFP RAWToRGBARow_AVX512VBMI(const uint8_t* src_raw,
                                     uint8_t* dst_rgba,
                                     int width) {
@@ -12454,7 +19327,7 @@ void OMITFP RAWToRGBARow_AVX512VBMI(const uint8_t* src_raw,
 
       "2:                                        \n"
       "add         $0x20,%[width]                \n"
-      "je          99f                           \n"
+      "jle         99f                           \n"
       "mov         $-1,%[temp1]                  \n"
       "bzhi        %q[width],%[temp1],%[temp2]   \n"
       "kmovw       %k[temp2],%%k1                \n"
@@ -12492,6 +19365,7 @@ void OMITFP RAWToRGBARow_AVX512VBMI(const uint8_t* src_raw,
 static const uint8_t kSwapUV16[16] = {1, 0, 3,  2,  5,  4,  7,  6,
                                       9, 8, 11, 10, 13, 12, 15, 14};
 
+LIBYUV_TARGET_AVX512BW
 void OMITFP SwapUVRow_AVX512BW(const uint8_t* src_uv,
                                uint8_t* dst_vu,
                                int width) {
@@ -12513,7 +19387,7 @@ void OMITFP SwapUVRow_AVX512BW(const uint8_t* src_uv,
 
       "2:                                        \n"
       "add         $0x20,%[width]                \n"
-      "je          99f                           \n"
+      "jle         99f                           \n"
       "mov         $-1,%[temp]                   \n"
       "bzhi        %q[width],%[temp],%[temp]     \n"
       "kmovd       %k[temp],%%k1                 \n"
@@ -12531,56 +19405,13 @@ void OMITFP SwapUVRow_AVX512BW(const uint8_t* src_uv,
 #endif  // HAS_SWAPUVROW_AVX512BW
 
 #ifdef HAS_MIRRORROW_16_AVX512BW
-static const uint16_t kMirror16Idx[32] = {
-    31, 30, 29, 28, 27, 26, 25, 24, 23, 22, 21, 20, 19, 18, 17, 16,
-    15, 14, 13, 12, 11, 10, 9,  8,  7,  6,  5,  4,  3,  2,  1,  0};
-
-void OMITFP MirrorRow_16_AVX512BW(const uint16_t* src,
-                                  uint16_t* dst,
-                                  int width) {
-  uintptr_t temp1;
-  uintptr_t temp2;
-  asm volatile(
-      "vmovdqu16   %[rev],%%zmm16                \n"
-      "lea         (%[src],%q[width],2),%[src]   \n"
-      "sub         $0x20,%[width]                \n"
-      "jl          2f                            \n"
-
-      LABELALIGN
-      "1:                                        \n"
-      "sub         $0x40,%[src]                  \n"
-      "vmovdqu16   (%[src]),%%zmm0               \n"
-      "vpermw      %%zmm0,%%zmm16,%%zmm0         \n"
-      "vmovdqu16   %%zmm0,(%[dst])               \n"
-      "add         $0x40,%[dst]                  \n"
-      "sub         $0x20,%[width]                \n"
-      "jge         1b                            \n"
-
-      "2:                                        \n"
-      "add         $0x20,%[width]                \n"
-      "je          99f                           \n"
-      "mov         $32,%k[temp2]                 \n"
-      "sub         %k[width],%k[temp2]           \n"
-      "vpbroadcastw %k[temp2],%%zmm17            \n"
-      "vpsubw      %%zmm17,%%zmm16,%%zmm17       \n"
-      "mov         $-1,%[temp1]                  \n"
-      "bzhi        %q[width],%[temp1],%[temp1]   \n"
-      "kmovd       %k[temp1],%%k1                \n"
-      "neg         %q[width]                     \n"
-      "vmovdqu16   (%[src],%q[width],2),%%zmm0%{%%k1%}%{z%}\n"
-      "vpermw      %%zmm0,%%zmm17,%%zmm0         \n"
-      "vmovdqu16   %%zmm0,(%[dst])%{%%k1%}       \n"
-
-      "99:                                       \n"
-      "vzeroupper                                \n"
-      : [src] "+r"(src), [dst] "+r"(dst), [width] "+r"(width),
-        [temp1] "=&r"(temp1), [temp2] "=&r"(temp2)
-      : [rev] "m"(kMirror16Idx)
-      : "memory", "cc", "xmm0", "xmm16", "xmm17", "k1");
+void MirrorRow_16_AVX512BW(const uint16_t* src, uint16_t* dst, int width) {
+  MirrorUVRow_AVX512BW((const uint8_t*)src, (uint8_t*)dst, width);
 }
 #endif  // HAS_MIRRORROW_16_AVX512BW
 
 #ifdef HAS_HALFMERGEUVROW_AVX512BW
+LIBYUV_TARGET_AVX512BW
 void OMITFP HalfMergeUVRow_AVX512BW(const uint8_t* src_u,
                                     int src_stride_u,
                                     const uint8_t* src_v,
@@ -12597,11 +19428,56 @@ void OMITFP HalfMergeUVRow_AVX512BW(const uint8_t* src_u,
       "vpxord      %%zmm17,%%zmm17,%%zmm17       \n"  // 0
       "vpternlogd  $0xff,%%zmm18,%%zmm18,%%zmm18 \n"
       "vpsrlw      $8,%%zmm18,%%zmm18            \n"  // 0x00ff
-      "sub         $0x40,%[width]                \n"
+      "sub         $0x80,%[width]                \n"
       "jl          2f                            \n"
 
       LABELALIGN
       "1:                                        \n"
+      "vmovdqu8    (%[u]),%%zmm0                 \n"
+      "vmovdqu8    (%[u],%[su]),%%zmm1           \n"
+      "vmovdqu8    (%[v]),%%zmm2                 \n"
+      "vmovdqu8    (%[v],%[sv]),%%zmm3           \n"
+      "vmovdqu8    0x40(%[u]),%%zmm5             \n"
+      "vmovdqu8    0x40(%[u],%[su]),%%zmm6       \n"
+      "vmovdqu8    0x40(%[v]),%%zmm7             \n"
+      "vmovdqu8    0x40(%[v],%[sv]),%%zmm8       \n"
+      "lea         0x80(%[u]),%[u]               \n"
+      "lea         0x80(%[v]),%[v]               \n"
+      "vpmaddubsw  %%zmm16,%%zmm0,%%zmm0         \n"
+      "vpmaddubsw  %%zmm16,%%zmm1,%%zmm1         \n"
+      "vpmaddubsw  %%zmm16,%%zmm2,%%zmm2         \n"
+      "vpmaddubsw  %%zmm16,%%zmm3,%%zmm3         \n"
+      "vpmaddubsw  %%zmm16,%%zmm5,%%zmm5         \n"
+      "vpmaddubsw  %%zmm16,%%zmm6,%%zmm6         \n"
+      "vpmaddubsw  %%zmm16,%%zmm7,%%zmm7         \n"
+      "vpmaddubsw  %%zmm16,%%zmm8,%%zmm8         \n"
+      "vpaddw      %%zmm1,%%zmm0,%%zmm0          \n"
+      "vpaddw      %%zmm3,%%zmm2,%%zmm2          \n"
+      "vpaddw      %%zmm6,%%zmm5,%%zmm5          \n"
+      "vpaddw      %%zmm8,%%zmm7,%%zmm7          \n"
+      "vpsrlw      $1,%%zmm0,%%zmm0              \n"
+      "vpsrlw      $1,%%zmm2,%%zmm2              \n"
+      "vpsrlw      $1,%%zmm5,%%zmm5              \n"
+      "vpsrlw      $1,%%zmm7,%%zmm7              \n"
+      "vpavgw      %%zmm17,%%zmm0,%%zmm0         \n"
+      "vpavgw      %%zmm17,%%zmm2,%%zmm2         \n"
+      "vpavgw      %%zmm17,%%zmm5,%%zmm5         \n"
+      "vpavgw      %%zmm17,%%zmm7,%%zmm7         \n"
+      "vpsllw      $8,%%zmm2,%%zmm2              \n"
+      "vpsllw      $8,%%zmm7,%%zmm7              \n"
+      "vpord       %%zmm2,%%zmm0,%%zmm0          \n"
+      "vpord       %%zmm7,%%zmm5,%%zmm5          \n"
+      "vmovdqu8    %%zmm0,(%[dst])               \n"
+      "vmovdqu8    %%zmm5,0x40(%[dst])           \n"
+      "lea         0x80(%[dst]),%[dst]           \n"
+      "sub         $0x80,%[width]                \n"
+      "jge         1b                            \n"
+
+      "2:                                        \n"
+      "add         $0x80,%[width]                \n"
+      "jle         99f                           \n"
+      "cmp         $0x40,%[width]                \n"
+      "jl          3f                            \n"
       "vmovdqu8    (%[u]),%%zmm0                 \n"
       "vmovdqu8    (%[u],%[su]),%%zmm1           \n"
       "vmovdqu8    (%[v]),%%zmm2                 \n"
@@ -12623,11 +19499,9 @@ void OMITFP HalfMergeUVRow_AVX512BW(const uint8_t* src_u,
       "vmovdqu8    %%zmm0,(%[dst])               \n"
       "lea         0x40(%[dst]),%[dst]           \n"
       "sub         $0x40,%[width]                \n"
-      "jge         1b                            \n"
+      "jle         99f                           \n"
 
-      "2:                                        \n"
-      "add         $0x40,%[width]                \n"
-      "je          99f                           \n"
+      "3:                                        \n"
       "mov         $-1,%[temp1]                  \n"
       "bzhi        %q[width],%[temp1],%[temp2]   \n"
       "kmovq       %[temp2],%%k1                 \n"
@@ -12675,12 +19549,83 @@ void OMITFP HalfMergeUVRow_AVX512BW(const uint8_t* src_u,
       : [u] "+r"(src_u), [v] "+r"(src_v), [dst] "+r"(dst_uv),
         [width] "+r"(width), [temp1] "=&r"(temp1), [temp2] "=&r"(temp2)
       : [su] "r"((ptrdiff_t)src_stride_u), [sv] "r"((ptrdiff_t)src_stride_v)
-      : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm16",
-        "xmm17", "xmm18", "k1", "k2");
+      : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5", "xmm6",
+        "xmm7", "xmm8", "xmm16", "xmm17", "xmm18", "k1", "k2");
 }
 #endif  // HAS_HALFMERGEUVROW_AVX512BW
 
+#ifdef HAS_HALFUVROW_AVX512BW
+static const uint64_t kPermHalfUV0_AVX512BW[8] = {0, 1, 8, 9, 2, 3, 10, 11};
+static const uint64_t kPermHalfUV1_AVX512BW[8] = {4, 5, 12, 13, 6, 7, 14, 15};
+
+LIBYUV_TARGET_AVX512BW
+void HalfUVRow_AVX512BW(const uint8_t* src_u,
+                        ptrdiff_t src_stride_u,
+                        const uint8_t* src_v,
+                        ptrdiff_t src_stride_v,
+                        uint8_t* dst_uv,
+                        int width) {
+  uintptr_t temp;
+  intptr_t width64 = width;
+  asm volatile(
+      "vmovdqu64   %[p0],%%zmm16                 \n"
+      "vmovdqu64   %[p1],%%zmm17                 \n"
+      "sub         $0x40,%[width]                \n"
+      "jl          2f                            \n"
+
+      LABELALIGN
+      "1:                                        \n"
+      "vmovdqu8    (%[u]),%%zmm0                 \n"
+      "vpavgb      (%[u],%[su],1),%%zmm0,%%zmm0  \n"
+      "vmovdqu8    (%[v]),%%zmm1                 \n"
+      "vpavgb      (%[v],%[sv],1),%%zmm1,%%zmm1  \n"
+      "lea         0x40(%[u]),%[u]               \n"
+      "lea         0x40(%[v]),%[v]               \n"
+      "vpunpcklbw  %%zmm1,%%zmm0,%%zmm2          \n"
+      "vpunpckhbw  %%zmm1,%%zmm0,%%zmm3          \n"
+      "vmovdqa64   %%zmm2,%%zmm0                 \n"
+      "vpermt2q    %%zmm3,%%zmm16,%%zmm0         \n"
+      "vpermt2q    %%zmm3,%%zmm17,%%zmm2         \n"
+      "vmovdqu8    %%zmm0,(%[dst])               \n"
+      "vmovdqu8    %%zmm2,0x40(%[dst])           \n"
+      "lea         0x80(%[dst]),%[dst]           \n"
+      "sub         $0x40,%[width]                \n"
+      "jge         1b                            \n"
+
+      "2:                                        \n"
+      "add         $0x40,%[width]                \n"
+      "jle         99f                           \n"
+      "mov         $-1,%[temp]                   \n"
+      "bzhi        %[width],%[temp],%[temp]      \n"
+      "kmovq       %[temp],%%k1                  \n"
+      "vmovdqu8    (%[u]),%%zmm0%{%%k1%}%{z%}    \n"
+      "vmovdqu8    (%[u],%[su],1),%%zmm2%{%%k1%}%{z%}\n"
+      "vpavgb      %%zmm2,%%zmm0,%%zmm0          \n"
+      "vmovdqu8    (%[v]),%%zmm1%{%%k1%}%{z%}    \n"
+      "vmovdqu8    (%[v],%[sv],1),%%zmm3%{%%k1%}%{z%}\n"
+      "vpavgb      %%zmm3,%%zmm1,%%zmm1          \n"
+      "vpunpcklbw  %%zmm1,%%zmm0,%%zmm2          \n"
+      "vpunpckhbw  %%zmm1,%%zmm0,%%zmm3          \n"
+      "vmovdqa64   %%zmm2,%%zmm0                 \n"
+      "vpermt2q    %%zmm3,%%zmm16,%%zmm0         \n"
+      "vpermt2q    %%zmm3,%%zmm17,%%zmm2         \n"
+      "vmovdqu16   %%zmm0,(%[dst])%{%%k1%}       \n"
+      "kshiftrq    $32,%%k1,%%k2                 \n"
+      "vmovdqu16   %%zmm2,0x40(%[dst])%{%%k2%}   \n"
+
+      "99:                                       \n"
+      "vzeroupper                                \n"
+      : [u] "+r"(src_u), [v] "+r"(src_v), [dst] "+r"(dst_uv),
+        [width] "+r"(width64), [temp] "=&r"(temp)
+      : [su] "r"(src_stride_u), [sv] "r"(src_stride_v),
+        [p0] "m"(kPermHalfUV0_AVX512BW), [p1] "m"(kPermHalfUV1_AVX512BW)
+      : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm16", "xmm17", "k1",
+        "k2");
+}
+#endif  // HAS_HALFUVROW_AVX512BW
+
 #ifdef HAS_INTERPOLATEROW_16_AVX512BW
+LIBYUV_TARGET_AVX512BW
 void OMITFP InterpolateRow_16_AVX512BW(uint16_t* dst_ptr,
                                        const uint16_t* src_ptr,
                                        ptrdiff_t src_stride,
@@ -12703,12 +19648,51 @@ void OMITFP InterpolateRow_16_AVX512BW(uint16_t* dst_ptr,
       "vpsllw      $15,%%zmm17,%%zmm17           \n"  // 0x8000
       "mov         $0x800080,%k[temp1]           \n"
       "vpbroadcastd %k[temp1],%%zmm18            \n"
-      "sub         $0x20,%[width]                \n"
+      "sub         $0x40,%[width]                \n"
       "jl          2f                            \n"
 
-      // 32-pixel general blend loop (vpmaddwd + vpackusdw).
+      // 64-pixel general blend loop (2x unrolled, 128B/iter).
       LABELALIGN
       "1:                                        \n"
+      "vmovdqu16   (%[src]),%%zmm0               \n"
+      "vmovdqu16   (%[src1]),%%zmm1              \n"
+      "vmovdqu16   0x40(%[src]),%%zmm3           \n"
+      "vmovdqu16   0x40(%[src1]),%%zmm4          \n"
+      "lea         0x80(%[src]),%[src]           \n"
+      "lea         0x80(%[src1]),%[src1]         \n"
+      "vpunpcklwd  %%zmm1,%%zmm0,%%zmm2          \n"
+      "vpunpckhwd  %%zmm1,%%zmm0,%%zmm0          \n"
+      "vpunpcklwd  %%zmm4,%%zmm3,%%zmm5          \n"
+      "vpunpckhwd  %%zmm4,%%zmm3,%%zmm3          \n"
+      "vpsubw      %%zmm17,%%zmm2,%%zmm2         \n"
+      "vpsubw      %%zmm17,%%zmm0,%%zmm0         \n"
+      "vpsubw      %%zmm17,%%zmm5,%%zmm5         \n"
+      "vpsubw      %%zmm17,%%zmm3,%%zmm3         \n"
+      "vpmaddwd    %%zmm16,%%zmm2,%%zmm2         \n"
+      "vpmaddwd    %%zmm16,%%zmm0,%%zmm0         \n"
+      "vpmaddwd    %%zmm16,%%zmm5,%%zmm5         \n"
+      "vpmaddwd    %%zmm16,%%zmm3,%%zmm3         \n"
+      "vpaddd      %%zmm18,%%zmm2,%%zmm2         \n"
+      "vpaddd      %%zmm18,%%zmm0,%%zmm0         \n"
+      "vpaddd      %%zmm18,%%zmm5,%%zmm5         \n"
+      "vpaddd      %%zmm18,%%zmm3,%%zmm3         \n"
+      "vpsrad      $8,%%zmm2,%%zmm2              \n"
+      "vpsrad      $8,%%zmm0,%%zmm0              \n"
+      "vpsrad      $8,%%zmm5,%%zmm5              \n"
+      "vpsrad      $8,%%zmm3,%%zmm3              \n"
+      "vpackusdw   %%zmm0,%%zmm2,%%zmm0          \n"
+      "vpackusdw   %%zmm3,%%zmm5,%%zmm3          \n"
+      "vmovdqu16   %%zmm0,(%[dst])               \n"
+      "vmovdqu16   %%zmm3,0x40(%[dst])           \n"
+      "lea         0x80(%[dst]),%[dst]           \n"
+      "sub         $0x40,%[width]                \n"
+      "jge         1b                            \n"
+
+      "2:                                        \n"
+      "add         $0x40,%[width]                \n"
+      "jle         99f                           \n"
+      "cmp         $0x20,%[width]                \n"
+      "jl          3f                            \n"
       "vmovdqu16   (%[src]),%%zmm0               \n"
       "vmovdqu16   (%[src1]),%%zmm1              \n"
       "lea         0x40(%[src]),%[src]           \n"
@@ -12727,11 +19711,9 @@ void OMITFP InterpolateRow_16_AVX512BW(uint16_t* dst_ptr,
       "vmovdqu16   %%zmm0,(%[dst])               \n"
       "lea         0x40(%[dst]),%[dst]           \n"
       "sub         $0x20,%[width]                \n"
-      "jge         1b                            \n"
+      "jle         99f                           \n"
 
-      "2:                                        \n"
-      "add         $0x20,%[width]                \n"
-      "je          99f                           \n"
+      "3:                                        \n"
       "mov         $-1,%[temp1]                  \n"
       "bzhi        %q[width],%[temp1],%[temp2]   \n"
       "kmovd       %k[temp2],%%k1                \n"
@@ -12751,20 +19733,31 @@ void OMITFP InterpolateRow_16_AVX512BW(uint16_t* dst_ptr,
       "vmovdqu16   %%zmm0,(%[dst])%{%%k1%}       \n"
       "jmp         99f                           \n"
 
-      // y1 == 0 fast copy path (32 uint16_t per zmm).
+      // y1 == 0 fast copy path (64 uint16_t = 128B per iter).
       "10:                                       \n"
-      "sub         $0x20,%[width]                \n"
+      "sub         $0x40,%[width]                \n"
       "jl          12f                           \n" LABELALIGN
       "11:                                       \n"
+      "vmovdqu16   (%[src]),%%zmm0               \n"
+      "vmovdqu16   0x40(%[src]),%%zmm1           \n"
+      "lea         0x80(%[src]),%[src]           \n"
+      "vmovdqu16   %%zmm0,(%[dst])               \n"
+      "vmovdqu16   %%zmm1,0x40(%[dst])           \n"
+      "lea         0x80(%[dst]),%[dst]           \n"
+      "sub         $0x40,%[width]                \n"
+      "jge         11b                           \n"
+      "12:                                       \n"
+      "add         $0x40,%[width]                \n"
+      "jle         99f                           \n"
+      "cmp         $0x20,%[width]                \n"
+      "jl          13f                           \n"
       "vmovdqu16   (%[src]),%%zmm0               \n"
       "lea         0x40(%[src]),%[src]           \n"
       "vmovdqu16   %%zmm0,(%[dst])               \n"
       "lea         0x40(%[dst]),%[dst]           \n"
       "sub         $0x20,%[width]                \n"
-      "jge         11b                           \n"
-      "12:                                       \n"
-      "add         $0x20,%[width]                \n"
-      "je          99f                           \n"
+      "jle         99f                           \n"
+      "13:                                       \n"
       "mov         $-1,%[temp1]                  \n"
       "bzhi        %q[width],%[temp1],%[temp2]   \n"
       "kmovd       %k[temp2],%%k1                \n"
@@ -12772,11 +19765,27 @@ void OMITFP InterpolateRow_16_AVX512BW(uint16_t* dst_ptr,
       "vmovdqu16   %%zmm0,(%[dst])%{%%k1%}       \n"
       "jmp         99f                           \n"
 
-      // y1 == 128 fast 50/50 average path (vpavgw on 32 uint16_t per zmm).
+      // y1 == 128 fast 50/50 average path (64 uint16_t = 128B per iter).
       "20:                                       \n"
-      "sub         $0x20,%[width]                \n"
+      "sub         $0x40,%[width]                \n"
       "jl          22f                           \n" LABELALIGN
       "21:                                       \n"
+      "vmovdqu16   (%[src]),%%zmm0               \n"
+      "vmovdqu16   0x40(%[src]),%%zmm1           \n"
+      "vpavgw      (%[src1]),%%zmm0,%%zmm0       \n"
+      "vpavgw      0x40(%[src1]),%%zmm1,%%zmm1   \n"
+      "lea         0x80(%[src]),%[src]           \n"
+      "lea         0x80(%[src1]),%[src1]         \n"
+      "vmovdqu16   %%zmm0,(%[dst])               \n"
+      "vmovdqu16   %%zmm1,0x40(%[dst])           \n"
+      "lea         0x80(%[dst]),%[dst]           \n"
+      "sub         $0x40,%[width]                \n"
+      "jge         21b                           \n"
+      "22:                                       \n"
+      "add         $0x40,%[width]                \n"
+      "jle         99f                           \n"
+      "cmp         $0x20,%[width]                \n"
+      "jl          23f                           \n"
       "vmovdqu16   (%[src]),%%zmm0               \n"
       "vpavgw      (%[src1]),%%zmm0,%%zmm0       \n"
       "lea         0x40(%[src]),%[src]           \n"
@@ -12784,10 +19793,8 @@ void OMITFP InterpolateRow_16_AVX512BW(uint16_t* dst_ptr,
       "vmovdqu16   %%zmm0,(%[dst])               \n"
       "lea         0x40(%[dst]),%[dst]           \n"
       "sub         $0x20,%[width]                \n"
-      "jge         21b                           \n"
-      "22:                                       \n"
-      "add         $0x20,%[width]                \n"
-      "je          99f                           \n"
+      "jle         99f                           \n"
+      "23:                                       \n"
       "mov         $-1,%[temp1]                  \n"
       "bzhi        %q[width],%[temp1],%[temp2]   \n"
       "kmovd       %k[temp2],%%k1                \n"
@@ -12801,8 +19808,8 @@ void OMITFP InterpolateRow_16_AVX512BW(uint16_t* dst_ptr,
       : [dst] "+r"(dst_ptr), [src] "+r"(src_ptr), [src1] "+r"(src_ptr1),
         [width] "+r"(width), [temp1] "=&r"(temp1), [temp2] "=&r"(temp2)
       : [y1] "r"(y1_fraction), [y_frac] "r"(y_fractions)
-      : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm16", "xmm17", "xmm18",
-        "k1");
+      : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5",
+        "xmm16", "xmm17", "xmm18", "k1");
 }
 #endif  // HAS_INTERPOLATEROW_16_AVX512BW
 
@@ -12869,6 +19876,7 @@ void OMITFP InterpolateRow_16_AVX512BW(uint16_t* dst_ptr,
   "vmovdqa64   %%zmm1,%%zmm3                                      \n"
 
 #ifdef HAS_NV12TOARGBROW_AVX512BW
+LIBYUV_TARGET_AVX512BW
 void OMITFP NV12ToARGBRow_AVX512BW(const uint8_t* y_buf,
                                    const uint8_t* uv_buf,
                                    uint8_t* dst_argb,
@@ -12891,7 +19899,7 @@ void OMITFP NV12ToARGBRow_AVX512BW(const uint8_t* y_buf,
 
       "2:                                        \n"
       "add         $0x20,%[width]                \n"
-      "je          99f                           \n"
+      "jle         99f                           \n"
 
       READYUVNV12_MASK_AVX512BW
       YUVTORGB_AVX512BW(yuvconstants)
@@ -12906,7 +19914,6 @@ void OMITFP NV12ToARGBRow_AVX512BW(const uint8_t* y_buf,
         [temp] "=&r"(temp)
       : [yuvconstants] "r"(yuvconstants),
         [quadsplitperm] "r"(kSplitQuadWords),
-        [dquadsplitperm] "r"(kSplitDoubleQuadWords),
         [unperm] "r"(kUnpermuteAVX512)
       : "memory", "cc", YUVTORGB_REGS_AVX512BW "xmm0", "xmm1", "xmm2", "xmm3",
         "xmm4", "xmm5", "k1", "k2");
@@ -12914,6 +19921,7 @@ void OMITFP NV12ToARGBRow_AVX512BW(const uint8_t* y_buf,
 #endif  // HAS_NV12TOARGBROW_AVX512BW
 
 #ifdef HAS_NV21TOARGBROW_AVX512BW
+LIBYUV_TARGET_AVX512BW
 void OMITFP NV21ToARGBRow_AVX512BW(const uint8_t* y_buf,
                                    const uint8_t* vu_buf,
                                    uint8_t* dst_argb,
@@ -12936,7 +19944,7 @@ void OMITFP NV21ToARGBRow_AVX512BW(const uint8_t* y_buf,
 
       "2:                                        \n"
       "add         $0x20,%[width]                \n"
-      "je          99f                           \n"
+      "jle         99f                           \n"
 
       READYUVNV21_MASK_AVX512BW
       YUVTORGB_AVX512BW(yuvconstants)
@@ -12951,7 +19959,6 @@ void OMITFP NV21ToARGBRow_AVX512BW(const uint8_t* y_buf,
         [temp] "=&r"(temp)
       : [yuvconstants] "r"(yuvconstants),
         [quadsplitperm] "r"(kSplitQuadWords),
-        [dquadsplitperm] "r"(kSplitDoubleQuadWords),
         [unperm] "r"(kUnpermuteAVX512)
       : "memory", "cc", YUVTORGB_REGS_AVX512BW "xmm0", "xmm1", "xmm2", "xmm3",
         "xmm4", "xmm5", "k1", "k2");
@@ -12959,6 +19966,7 @@ void OMITFP NV21ToARGBRow_AVX512BW(const uint8_t* y_buf,
 #endif  // HAS_NV21TOARGBROW_AVX512BW
 
 #ifdef HAS_NV12TORGB24ROW_AVX512VBMI
+LIBYUV_TARGET_AVX512VBMI
 void OMITFP NV12ToRGB24Row_AVX512VBMI(const uint8_t* y_buf,
                                       const uint8_t* uv_buf,
                                       uint8_t* dst_rgb24,
@@ -12983,7 +19991,7 @@ void OMITFP NV12ToRGB24Row_AVX512VBMI(const uint8_t* y_buf,
 
       "2:                                        \n"
       "add         $0x20,%[width]                \n"
-      "je          99f                           \n"
+      "jle         99f                           \n"
 
       READYUVNV12_MASK_AVX512BW
       YUVTORGB_AVX512BW(yuvconstants)
@@ -12998,7 +20006,6 @@ void OMITFP NV12ToRGB24Row_AVX512VBMI(const uint8_t* y_buf,
         [temp] "=&r"(temp)
       : [yuvconstants] "r"(yuvconstants),
         [quadsplitperm] "r"(kSplitQuadWords),
-        [dquadsplitperm] "r"(kSplitDoubleQuadWords),
         [unperm] "r"(kUnpermuteAVX512),
         [kMaskBG] "m"(kMaskBG),
         [kMaskDST0] "m"(kMaskDST0),
@@ -13009,6 +20016,7 @@ void OMITFP NV12ToRGB24Row_AVX512VBMI(const uint8_t* y_buf,
 #endif  // HAS_NV12TORGB24ROW_AVX512VBMI
 
 #ifdef HAS_NV21TORGB24ROW_AVX512VBMI
+LIBYUV_TARGET_AVX512VBMI
 void OMITFP NV21ToRGB24Row_AVX512VBMI(const uint8_t* y_buf,
                                       const uint8_t* vu_buf,
                                       uint8_t* dst_rgb24,
@@ -13033,7 +20041,7 @@ void OMITFP NV21ToRGB24Row_AVX512VBMI(const uint8_t* y_buf,
 
       "2:                                        \n"
       "add         $0x20,%[width]                \n"
-      "je          99f                           \n"
+      "jle         99f                           \n"
 
       READYUVNV21_MASK_AVX512BW
       YUVTORGB_AVX512BW(yuvconstants)
@@ -13048,7 +20056,6 @@ void OMITFP NV21ToRGB24Row_AVX512VBMI(const uint8_t* y_buf,
         [temp] "=&r"(temp)
       : [yuvconstants] "r"(yuvconstants),
         [quadsplitperm] "r"(kSplitQuadWords),
-        [dquadsplitperm] "r"(kSplitDoubleQuadWords),
         [unperm] "r"(kUnpermuteAVX512),
         [kMaskBG] "m"(kMaskBG),
         [kMaskDST0] "m"(kMaskDST0),
@@ -13059,6 +20066,7 @@ void OMITFP NV21ToRGB24Row_AVX512VBMI(const uint8_t* y_buf,
 #endif  // HAS_NV21TORGB24ROW_AVX512VBMI
 
 #ifdef HAS_I422ALPHATOARGBROW_AVX512BW
+LIBYUV_TARGET_AVX512BW
 void OMITFP I422AlphaToARGBRow_AVX512BW(const uint8_t* y_buf,
                                         const uint8_t* u_buf,
                                         const uint8_t* v_buf,
@@ -13086,7 +20094,7 @@ void OMITFP I422AlphaToARGBRow_AVX512BW(const uint8_t* y_buf,
 
       "2:                                        \n"
       "add         $0x20,%[width]                \n"
-      "je          99f                           \n"
+      "jle         99f                           \n"
 
       READYUV422_MASK_AVX512BW
       "vpmovzxbw   (%[a_buf]),%%zmm5%{%%k1%}%{z%}\n"
@@ -13105,7 +20113,6 @@ void OMITFP I422AlphaToARGBRow_AVX512BW(const uint8_t* y_buf,
         [temp] "=&r"(temp)
       : [yuvconstants] "r"(yuvconstants),
         [quadsplitperm] "r"(kSplitQuadWords),
-        [dquadsplitperm] "r"(kSplitDoubleQuadWords),
         [unperm] "r"(kUnpermuteAVX512)
       : "memory", "cc", YUVTORGB_REGS_AVX512BW "xmm0", "xmm1", "xmm2", "xmm3",
         "xmm4", "xmm5", "k1", "k2");
@@ -13121,6 +20128,7 @@ static const uint64_t kLinearizePackQ[8] = {0, 2, 4, 6, 1, 3, 5, 7};
 static const uint8_t kBcastGrayByte[16] = {0, 0, 0, 0x80, 4,  4,  4,  0x80,
                                            8, 8, 8, 0x80, 12, 12, 12, 0x80};
 
+LIBYUV_TARGET_AVX512BW
 void OMITFP I400ToARGBRow_AVX512BW(const uint8_t* y_buf,
                                    uint8_t* dst_argb,
                                    const struct YuvConstants* yuvconstants,
@@ -13162,7 +20170,7 @@ void OMITFP I400ToARGBRow_AVX512BW(const uint8_t* y_buf,
 
       "2:                                        \n"
       "add         $0x20,%[width]                \n"
-      "je          99f                           \n"
+      "jle         99f                           \n"
       "mov         $-1,%[temp]                   \n"
       "bzhi        %q[width],%[temp],%[temp]     \n"
       "kmovd       %k[temp],%%k1                 \n"
@@ -13197,6 +20205,7 @@ void OMITFP I400ToARGBRow_AVX512BW(const uint8_t* y_buf,
 #endif  // HAS_I400TOARGBROW_AVX512BW
 
 #ifdef HAS_ARGBATTENUATEROW_AVX512BW
+LIBYUV_TARGET_AVX512BW
 void OMITFP ARGBAttenuateRow_AVX512BW(const uint8_t* src_argb,
                                       uint8_t* dst_argb,
                                       int width) {
@@ -13234,7 +20243,7 @@ void OMITFP ARGBAttenuateRow_AVX512BW(const uint8_t* src_argb,
 
       "2:                                        \n"
       "add         $0x10,%[width]                \n"
-      "je          99f                           \n"
+      "jle         99f                           \n"
       "mov         $-1,%[temp]                   \n"
       "bzhi        %q[width],%[temp],%[temp]     \n"
       "kmovw       %k[temp],%%k1                 \n"
@@ -13265,6 +20274,7 @@ void OMITFP ARGBAttenuateRow_AVX512BW(const uint8_t* src_argb,
 #endif  // HAS_ARGBATTENUATEROW_AVX512BW
 
 #ifdef HAS_ARGBMULTIPLYROW_AVX512BW
+LIBYUV_TARGET_AVX512BW
 void OMITFP ARGBMultiplyRow_AVX512BW(const uint8_t* src_argb,
                                      const uint8_t* src_argb1,
                                      uint8_t* dst_argb,
@@ -13297,7 +20307,7 @@ void OMITFP ARGBMultiplyRow_AVX512BW(const uint8_t* src_argb,
 
       "2:                                        \n"
       "add         $0x10,%[width]                \n"
-      "je          99f                           \n"
+      "jle         99f                           \n"
       "mov         $-1,%[temp]                   \n"
       "bzhi        %q[width],%[temp],%[temp]     \n"
       "kmovw       %k[temp],%%k1                 \n"
@@ -13324,9 +20334,7 @@ void OMITFP ARGBMultiplyRow_AVX512BW(const uint8_t* src_argb,
 #endif  // HAS_ARGBMULTIPLYROW_AVX512BW
 
 #ifdef HAS_ARGBGRAYROW_AVX512BW
-static const uint8_t kShufGrayDword[16] = {0, 0, 0, 0x80, 4,  4,  4,  0x80,
-                                           8, 8, 8, 0x80, 12, 12, 12, 0x80};
-
+LIBYUV_TARGET_AVX512BW
 void OMITFP ARGBGrayRow_AVX512BW(const uint8_t* src_argb,
                                  uint8_t* dst_argb,
                                  int width) {
@@ -13344,11 +20352,39 @@ void OMITFP ARGBGrayRow_AVX512BW(const uint8_t* src_argb,
       "vbroadcasti32x4 %[shuf],%%zmm20           \n"
       "vpternlogd  $0xff,%%zmm21,%%zmm21,%%zmm21 \n"
       "vpslld      $24,%%zmm21,%%zmm21           \n"  // 0xff000000
-      "sub         $0x10,%[width]                \n"
+      "sub         $0x20,%[width]                \n"
       "jl          2f                            \n"
 
       LABELALIGN
       "1:                                        \n"
+      "vmovdqu32   (%[src]),%%zmm0               \n"
+      "vmovdqu32   0x40(%[src]),%%zmm2           \n"
+      "lea         0x80(%[src]),%[src]           \n"
+      "vpsubb      %%zmm17,%%zmm0,%%zmm1         \n"
+      "vpsubb      %%zmm17,%%zmm2,%%zmm3         \n"
+      "vpmaddubsw  %%zmm1,%%zmm16,%%zmm1         \n"
+      "vpmaddubsw  %%zmm3,%%zmm16,%%zmm3         \n"
+      "vpmaddwd    %%zmm18,%%zmm1,%%zmm1         \n"
+      "vpmaddwd    %%zmm18,%%zmm3,%%zmm3         \n"
+      "vpaddd      %%zmm19,%%zmm1,%%zmm1         \n"
+      "vpaddd      %%zmm19,%%zmm3,%%zmm3         \n"
+      "vpsrld      $8,%%zmm1,%%zmm1              \n"
+      "vpsrld      $8,%%zmm3,%%zmm3              \n"
+      "vpshufb     %%zmm20,%%zmm1,%%zmm1         \n"
+      "vpshufb     %%zmm20,%%zmm3,%%zmm3         \n"
+      "vpternlogd  $0xf8,%%zmm21,%%zmm0,%%zmm1   \n"
+      "vpternlogd  $0xf8,%%zmm21,%%zmm2,%%zmm3   \n"
+      "vmovdqu32   %%zmm1,(%[dst])               \n"
+      "vmovdqu32   %%zmm3,0x40(%[dst])           \n"
+      "lea         0x80(%[dst]),%[dst]           \n"
+      "sub         $0x20,%[width]                \n"
+      "jge         1b                            \n"
+
+      "2:                                        \n"
+      "add         $0x20,%[width]                \n"
+      "jle         99f                           \n"
+      "cmp         $0x10,%[width]                \n"
+      "jl          3f                            \n"
       "vmovdqu32   (%[src]),%%zmm0               \n"
       "lea         0x40(%[src]),%[src]           \n"
       "vpsubb      %%zmm17,%%zmm0,%%zmm1         \n"
@@ -13357,16 +20393,13 @@ void OMITFP ARGBGrayRow_AVX512BW(const uint8_t* src_argb,
       "vpaddd      %%zmm19,%%zmm1,%%zmm1         \n"
       "vpsrld      $8,%%zmm1,%%zmm1              \n"
       "vpshufb     %%zmm20,%%zmm1,%%zmm1         \n"
-      "vpandd      %%zmm21,%%zmm0,%%zmm0         \n"
-      "vpord       %%zmm1,%%zmm0,%%zmm0          \n"
-      "vmovdqu32   %%zmm0,(%[dst])               \n"
+      "vpternlogd  $0xf8,%%zmm21,%%zmm0,%%zmm1   \n"
+      "vmovdqu32   %%zmm1,(%[dst])               \n"
       "lea         0x40(%[dst]),%[dst]           \n"
       "sub         $0x10,%[width]                \n"
-      "jge         1b                            \n"
+      "jle         99f                           \n"
 
-      "2:                                        \n"
-      "add         $0x10,%[width]                \n"
-      "je          99f                           \n"
+      "3:                                        \n"
       "mov         $-1,%[temp]                   \n"
       "bzhi        %q[width],%[temp],%[temp]     \n"
       "kmovw       %k[temp],%%k1                 \n"
@@ -13377,9 +20410,8 @@ void OMITFP ARGBGrayRow_AVX512BW(const uint8_t* src_argb,
       "vpaddd      %%zmm19,%%zmm1,%%zmm1         \n"
       "vpsrld      $8,%%zmm1,%%zmm1              \n"
       "vpshufb     %%zmm20,%%zmm1,%%zmm1         \n"
-      "vpandd      %%zmm21,%%zmm0,%%zmm0         \n"
-      "vpord       %%zmm1,%%zmm0,%%zmm0          \n"
-      "vmovdqu32   %%zmm0,(%[dst])%{%%k1%}       \n"
+      "vpternlogd  $0xf8,%%zmm21,%%zmm0,%%zmm1   \n"
+      "vmovdqu32   %%zmm1,(%[dst])%{%%k1%}       \n"
 
       "99:                                       \n"
       "vzeroupper                                \n"
@@ -13387,12 +20419,96 @@ void OMITFP ARGBGrayRow_AVX512BW(const uint8_t* src_argb,
         [temp] "=&r"(temp)
       : [coeff] "m"(kCoeff), [one16] "m"(kOne16), [bias] "m"(kBias),
         [shuf] "m"(kShufGrayDword)
-      : "memory", "cc", "xmm0", "xmm1", "xmm16", "xmm17", "xmm18", "xmm19",
-        "xmm20", "xmm21", "k1");
+      : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm16", "xmm17",
+        "xmm18", "xmm19", "xmm20", "xmm21", "k1");
 }
 #endif  // HAS_ARGBGRAYROW_AVX512BW
 
+#ifdef HAS_ARGBGRAYROW_AVX512VNNI
+LIBYUV_TARGET_AVX512VNNI
+void OMITFP ARGBGrayRow_AVX512VNNI(const uint8_t* src_argb,
+                                   uint8_t* dst_argb,
+                                   int width) {
+  static const uint32_t kCoeff = 0x004d961du;  // {29, 150, 77, 0}
+  static const uint32_t kBias = 32896u;
+  uintptr_t temp;
+  asm volatile(
+      "vpbroadcastd %[coeff],%%zmm16             \n"
+      "vpternlogd  $0xff,%%zmm17,%%zmm17,%%zmm17 \n"
+      "vpslld      $24,%%zmm17,%%zmm21           \n"  // 0xff000000
+      "vpsllw      $7,%%zmm17,%%zmm17            \n"
+      "vpbroadcastb %%xmm17,%%zmm17              \n"  // 0x80808080
+      "vpbroadcastd %[bias],%%zmm19              \n"
+      "vbroadcasti32x4 %[shuf],%%zmm20           \n"
+      "sub         $0x20,%[width]                \n"
+      "jl          2f                            \n"
+
+      LABELALIGN
+      "1:                                        \n"
+      "vmovdqu32   (%[src]),%%zmm0               \n"
+      "vmovdqu32   0x40(%[src]),%%zmm3           \n"
+      "lea         0x80(%[src]),%[src]           \n"
+      "vpxorq      %%zmm17,%%zmm0,%%zmm1         \n"
+      "vpxorq      %%zmm17,%%zmm3,%%zmm4         \n"
+      "vmovdqa64   %%zmm19,%%zmm2                \n"
+      "vmovdqa64   %%zmm19,%%zmm5                \n"
+      "vpdpbusd    %%zmm1,%%zmm16,%%zmm2         \n"
+      "vpdpbusd    %%zmm4,%%zmm16,%%zmm5         \n"
+      "vpsrld      $8,%%zmm2,%%zmm2              \n"
+      "vpsrld      $8,%%zmm5,%%zmm5              \n"
+      "vpshufb     %%zmm20,%%zmm2,%%zmm2         \n"
+      "vpshufb     %%zmm20,%%zmm5,%%zmm5         \n"
+      "vpternlogd  $0xf8,%%zmm21,%%zmm0,%%zmm2   \n"
+      "vpternlogd  $0xf8,%%zmm21,%%zmm3,%%zmm5   \n"
+      "vmovdqu32   %%zmm2,(%[dst])               \n"
+      "vmovdqu32   %%zmm5,0x40(%[dst])           \n"
+      "lea         0x80(%[dst]),%[dst]           \n"
+      "sub         $0x20,%[width]                \n"
+      "jge         1b                            \n"
+
+      "2:                                        \n"
+      "add         $0x20,%[width]                \n"
+      "jle         99f                           \n"
+      "cmp         $0x10,%[width]                \n"
+      "jl          3f                            \n"
+      "vmovdqu32   (%[src]),%%zmm0               \n"
+      "lea         0x40(%[src]),%[src]           \n"
+      "vpxorq      %%zmm17,%%zmm0,%%zmm1         \n"
+      "vmovdqa64   %%zmm19,%%zmm2                \n"
+      "vpdpbusd    %%zmm1,%%zmm16,%%zmm2         \n"
+      "vpsrld      $8,%%zmm2,%%zmm2              \n"
+      "vpshufb     %%zmm20,%%zmm2,%%zmm2         \n"
+      "vpternlogd  $0xf8,%%zmm21,%%zmm0,%%zmm2   \n"
+      "vmovdqu32   %%zmm2,(%[dst])               \n"
+      "lea         0x40(%[dst]),%[dst]           \n"
+      "sub         $0x10,%[width]                \n"
+      "jle         99f                           \n"
+
+      "3:                                        \n"
+      "mov         $-1,%[temp]                   \n"
+      "bzhi        %q[width],%[temp],%[temp]     \n"
+      "kmovw       %k[temp],%%k1                 \n"
+      "vmovdqu32   (%[src]),%%zmm0%{%%k1%}%{z%}  \n"
+      "vpxorq      %%zmm17,%%zmm0,%%zmm1         \n"
+      "vmovdqa64   %%zmm19,%%zmm2                \n"
+      "vpdpbusd    %%zmm1,%%zmm16,%%zmm2         \n"
+      "vpsrld      $8,%%zmm2,%%zmm2              \n"
+      "vpshufb     %%zmm20,%%zmm2,%%zmm2         \n"
+      "vpternlogd  $0xf8,%%zmm21,%%zmm0,%%zmm2   \n"
+      "vmovdqu32   %%zmm2,(%[dst])%{%%k1%}       \n"
+
+      "99:                                       \n"
+      "vzeroupper                                \n"
+      : [src] "+r"(src_argb), [dst] "+r"(dst_argb), [width] "+r"(width),
+        [temp] "=&r"(temp)
+      : [coeff] "m"(kCoeff), [bias] "m"(kBias), [shuf] "m"(kShufGrayDword)
+      : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5",
+        "xmm16", "xmm17", "xmm19", "xmm20", "xmm21", "k1");
+}
+#endif  // HAS_ARGBGRAYROW_AVX512VNNI
+
 #ifdef HAS_ARGBBLENDROW_AVX512BW
+LIBYUV_TARGET_AVX512BW
 void OMITFP ARGBBlendRow_AVX512BW(const uint8_t* src_argb,
                                   const uint8_t* src_argb1,
                                   uint8_t* dst_argb,
@@ -13438,7 +20554,7 @@ void OMITFP ARGBBlendRow_AVX512BW(const uint8_t* src_argb,
 
       "2:                                        \n"
       "add         $0x10,%[width]                \n"
-      "je          99f                           \n"
+      "jle         99f                           \n"
       "mov         $-1,%[temp]                   \n"
       "bzhi        %q[width],%[temp],%[temp]     \n"
       "kmovw       %k[temp],%%k1                 \n"
@@ -13469,6 +20585,1777 @@ void OMITFP ARGBBlendRow_AVX512BW(const uint8_t* src_argb,
         "xmm18", "xmm19", "xmm20", "k1");
 }
 #endif  // HAS_ARGBBLENDROW_AVX512BW
+
+#ifdef HAS_ARGBORROW_SSE2
+void ARGBOrRow_SSE2(const uint8_t* src_argb,
+                    uint8_t* dst_argb,
+                    uint32_t value,
+                    int width) {
+  asm volatile(
+      "movd        %[value],%%xmm1               \n"
+      "pshufd      $0x00,%%xmm1,%%xmm1           \n"
+
+      LABELALIGN
+      "1:                                        \n"
+      "movdqu      (%[src]),%%xmm0               \n"
+      "lea         0x10(%[src]),%[src]           \n"
+      "por         %%xmm1,%%xmm0                 \n"
+      "movdqu      %%xmm0,(%[dst])               \n"
+      "lea         0x10(%[dst]),%[dst]           \n"
+      "sub         $0x4,%[width]                 \n"
+      "jg          1b                            \n"
+      : [src] "+r"(src_argb), [dst] "+r"(dst_argb), [width] "+r"(width)
+      : [value] "r"(value)
+      : "memory", "cc", "xmm0", "xmm1");
+}
+#endif  // HAS_ARGBORROW_SSE2
+
+#ifdef HAS_ARGBORROW_AVX2
+void ARGBOrRow_AVX2(const uint8_t* src_argb,
+                    uint8_t* dst_argb,
+                    uint32_t value,
+                    int width) {
+  asm volatile(
+      "vmovd        %[value],%%xmm1              \n"
+      "vpbroadcastd %%xmm1,%%ymm1                \n"
+
+      LABELALIGN
+      "1:                                        \n"
+      "vmovdqu     (%[src]),%%ymm0               \n"
+      "lea         0x20(%[src]),%[src]           \n"
+      "vpor        %%ymm1,%%ymm0,%%ymm0          \n"
+      "vmovdqu     %%ymm0,(%[dst])               \n"
+      "lea         0x20(%[dst]),%[dst]           \n"
+      "sub         $0x8,%[width]                 \n"
+      "jg          1b                            \n"
+      "vzeroupper                                \n"
+      : [src] "+r"(src_argb), [dst] "+r"(dst_argb), [width] "+r"(width)
+      : [value] "r"(value)
+      : "memory", "cc", "xmm0", "xmm1");
+}
+#endif  // HAS_ARGBORROW_AVX2
+
+#ifdef HAS_ARGBORROW_AVX512BW
+LIBYUV_TARGET_AVX512BW
+void OMITFP ARGBOrRow_AVX512BW(const uint8_t* src_argb,
+                               uint8_t* dst_argb,
+                               uint32_t value,
+                               int width) {
+  uintptr_t temp;
+  asm volatile(
+      "vpbroadcastd %[value],%%zmm1              \n"
+      "sub          $0x10,%[width]               \n"
+      "jl           2f                           \n"
+
+      LABELALIGN
+      "1:                                        \n"
+      "vmovdqu32   (%[src]),%%zmm0               \n"
+      "lea         0x40(%[src]),%[src]           \n"
+      "vpord       %%zmm1,%%zmm0,%%zmm0          \n"
+      "vmovdqu32   %%zmm0,(%[dst])               \n"
+      "lea         0x40(%[dst]),%[dst]           \n"
+      "sub         $0x10,%[width]                \n"
+      "jge         1b                            \n"
+
+      "2:                                        \n"
+      "add         $0x10,%[width]                \n"
+      "jle         99f                           \n"
+      "mov         $-1,%[temp]                   \n"
+      "bzhi        %q[width],%[temp],%[temp]     \n"
+      "kmovw       %k[temp],%%k1                 \n"
+      "vmovdqu32   (%[src]),%%zmm0%{%%k1%}%{z%}  \n"
+      "vpord       %%zmm1,%%zmm0,%%zmm0          \n"
+      "vmovdqu32   %%zmm0,(%[dst])%{%%k1%}       \n"
+
+      "99:                                       \n"
+      "vzeroupper                                \n"
+      : [src] "+r"(src_argb), [dst] "+r"(dst_argb), [width] "+r"(width),
+        [temp] "=&r"(temp)
+      : [value] "r"(value)
+      : "memory", "cc", "xmm0", "xmm1", "k1");
+}
+#endif  // HAS_ARGBORROW_AVX512BW
+
+#ifdef HAS_ARGBADDROW_AVX512BW
+LIBYUV_TARGET_AVX512BW
+void OMITFP ARGBAddRow_AVX512BW(const uint8_t* src_argb,
+                                const uint8_t* src_argb1,
+                                uint8_t* dst_argb,
+                                int width) {
+  uintptr_t temp;
+  asm volatile(
+      "sub         $0x10,%[width]                \n"
+      "jl          2f                            \n"
+
+      LABELALIGN
+      "1:                                        \n"
+      "vmovdqu8    (%[src0]),%%zmm0              \n"
+      "lea         0x40(%[src0]),%[src0]         \n"
+      "vpaddusb    (%[src1]),%%zmm0,%%zmm0       \n"
+      "lea         0x40(%[src1]),%[src1]         \n"
+      "vmovdqu8    %%zmm0,(%[dst])               \n"
+      "lea         0x40(%[dst]),%[dst]           \n"
+      "sub         $0x10,%[width]                \n"
+      "jge         1b                            \n"
+
+      "2:                                        \n"
+      "add         $0x10,%[width]                \n"
+      "jle         99f                           \n"
+      "mov         $-1,%[temp]                   \n"
+      "bzhi        %q[width],%[temp],%[temp]     \n"
+      "kmovw       %k[temp],%%k1                 \n"
+      "vmovdqu32   (%[src0]),%%zmm0%{%%k1%}%{z%} \n"
+      "vmovdqu32   (%[src1]),%%zmm1%{%%k1%}%{z%} \n"
+      "vpaddusb    %%zmm1,%%zmm0,%%zmm0          \n"
+      "vmovdqu32   %%zmm0,(%[dst])%{%%k1%}       \n"
+
+      "99:                                       \n"
+      "vzeroupper                                \n"
+      : [src0] "+r"(src_argb), [src1] "+r"(src_argb1), [dst] "+r"(dst_argb),
+        [width] "+r"(width), [temp] "=&r"(temp)
+      :
+      : "memory", "cc", "xmm0", "xmm1", "k1");
+}
+#endif  // HAS_ARGBADDROW_AVX512BW
+
+#ifdef HAS_ARGBSUBTRACTROW_AVX512BW
+LIBYUV_TARGET_AVX512BW
+void OMITFP ARGBSubtractRow_AVX512BW(const uint8_t* src_argb,
+                                     const uint8_t* src_argb1,
+                                     uint8_t* dst_argb,
+                                     int width) {
+  uintptr_t temp;
+  asm volatile(
+      "sub         $0x10,%[width]                \n"
+      "jl          2f                            \n"
+
+      LABELALIGN
+      "1:                                        \n"
+      "vmovdqu8    (%[src0]),%%zmm0              \n"
+      "lea         0x40(%[src0]),%[src0]         \n"
+      "vpsubusb    (%[src1]),%%zmm0,%%zmm0       \n"
+      "lea         0x40(%[src1]),%[src1]         \n"
+      "vmovdqu8    %%zmm0,(%[dst])               \n"
+      "lea         0x40(%[dst]),%[dst]           \n"
+      "sub         $0x10,%[width]                \n"
+      "jge         1b                            \n"
+
+      "2:                                        \n"
+      "add         $0x10,%[width]                \n"
+      "jle         99f                           \n"
+      "mov         $-1,%[temp]                   \n"
+      "bzhi        %q[width],%[temp],%[temp]     \n"
+      "kmovw       %k[temp],%%k1                 \n"
+      "vmovdqu32   (%[src0]),%%zmm0%{%%k1%}%{z%} \n"
+      "vmovdqu32   (%[src1]),%%zmm1%{%%k1%}%{z%} \n"
+      "vpsubusb    %%zmm1,%%zmm0,%%zmm0          \n"
+      "vmovdqu32   %%zmm0,(%[dst])%{%%k1%}       \n"
+
+      "99:                                       \n"
+      "vzeroupper                                \n"
+      : [src0] "+r"(src_argb), [src1] "+r"(src_argb1), [dst] "+r"(dst_argb),
+        [width] "+r"(width), [temp] "=&r"(temp)
+      :
+      : "memory", "cc", "xmm0", "xmm1", "k1");
+}
+#endif  // HAS_ARGBSUBTRACTROW_AVX512BW
+
+#ifdef HAS_ARGBUNATTENUATEROW_AVX512BW
+static const uvec8 kUnattenShufLo_AVX512 = {
+    0u, 1u, 0u, 1u, 0u, 1u, 2u, 3u, 4u, 5u, 4u, 5u, 4u, 5u, 6u, 7u};
+static const uvec8 kUnattenShufHi_AVX512 = {
+    8u, 9u, 8u, 9u, 8u, 9u, 10u, 11u, 12u, 13u, 12u, 13u, 12u, 13u, 14u, 15u};
+
+LIBYUV_TARGET_AVX512BW
+void OMITFP ARGBUnattenuateRow_AVX512BW(const uint8_t* src_argb,
+                                        uint8_t* dst_argb,
+                                        int width) {
+  uintptr_t temp;
+  asm volatile(
+      "vmovdqu16   0x000(%[tbl]),%%zmm16         \n"
+      "vmovdqu16   0x040(%[tbl]),%%zmm17         \n"
+      "vmovdqu16   0x080(%[tbl]),%%zmm18         \n"
+      "vmovdqu16   0x0c0(%[tbl]),%%zmm19         \n"
+      "vmovdqu16   0x100(%[tbl]),%%zmm20         \n"
+      "vmovdqu16   0x140(%[tbl]),%%zmm21         \n"
+      "vmovdqu16   0x180(%[tbl]),%%zmm22         \n"
+      "vmovdqu16   0x1c0(%[tbl]),%%zmm23         \n"
+      "vpternlogd  $0xff,%%zmm24,%%zmm24,%%zmm24 \n"
+      "vpsrlw      $8,%%zmm24,%%zmm29            \n"  // 0x00ff
+      "vpsrlw      $15,%%zmm24,%%zmm25           \n"
+      "vpsllw      $6,%%zmm25,%%zmm26            \n"  // 0x0040
+      "vpsllw      $7,%%zmm25,%%zmm25            \n"  // 0x0080
+      "vpsrld      $24,%%zmm24,%%zmm24           \n"
+      "vpslld      $16,%%zmm24,%%zmm24           \n"  // 0x00ff0000
+      "vbroadcasti32x4 %[shuf_lo],%%zmm27        \n"
+      "vbroadcasti32x4 %[shuf_hi],%%zmm28        \n"
+      "sub         $0x10,%[width]                \n"
+      "jl          2f                            \n"
+
+      LABELALIGN
+      "1:                                        \n"
+      "vmovdqu32   (%[src]),%%zmm0               \n"
+      "lea         0x40(%[src]),%[src]           \n"
+      "vpsrld      $24,%%zmm0,%%zmm3             \n"
+      "vpord       %%zmm24,%%zmm3,%%zmm3         \n"
+      "vptestmw    %%zmm26,%%zmm3,%%k2           \n"
+      "vptestmw    %%zmm25,%%zmm3,%%k3           \n"
+      "vmovdqa64   %%zmm3,%%zmm4                 \n"
+      "vmovdqa64   %%zmm3,%%zmm5                 \n"
+      "vmovdqa64   %%zmm3,%%zmm6                 \n"
+      "vpermi2w    %%zmm17,%%zmm16,%%zmm3        \n"
+      "vpermi2w    %%zmm19,%%zmm18,%%zmm4        \n"
+      "vpermi2w    %%zmm21,%%zmm20,%%zmm5        \n"
+      "vpermi2w    %%zmm23,%%zmm22,%%zmm6        \n"
+      "vmovdqu16   %%zmm4,%%zmm3%{%%k2%}         \n"
+      "vmovdqu16   %%zmm6,%%zmm5%{%%k2%}         \n"
+      "vmovdqu16   %%zmm5,%%zmm3%{%%k3%}         \n"
+      "vpunpcklbw  %%zmm0,%%zmm0,%%zmm1          \n"
+      "vpunpckhbw  %%zmm0,%%zmm0,%%zmm2          \n"
+      "vpshufb     %%zmm27,%%zmm3,%%zmm4         \n"
+      "vpshufb     %%zmm28,%%zmm3,%%zmm3         \n"
+      "vpmulhuw    %%zmm4,%%zmm1,%%zmm1          \n"
+      "vpmulhuw    %%zmm3,%%zmm2,%%zmm2          \n"
+      "vpminuw     %%zmm29,%%zmm1,%%zmm1         \n"
+      "vpminuw     %%zmm29,%%zmm2,%%zmm2         \n"
+      "vpackuswb   %%zmm2,%%zmm1,%%zmm0          \n"
+      "vmovdqu32   %%zmm0,(%[dst])               \n"
+      "lea         0x40(%[dst]),%[dst]           \n"
+      "sub         $0x10,%[width]                \n"
+      "jge         1b                            \n"
+
+      "2:                                        \n"
+      "add         $0x10,%[width]                \n"
+      "jle         99f                           \n"
+      "mov         $-1,%[temp]                   \n"
+      "bzhi        %q[width],%[temp],%[temp]     \n"
+      "kmovw       %k[temp],%%k1                 \n"
+      "vmovdqu32   (%[src]),%%zmm0%{%%k1%}%{z%}  \n"
+      "vpsrld      $24,%%zmm0,%%zmm3             \n"
+      "vpord       %%zmm24,%%zmm3,%%zmm3         \n"
+      "vptestmw    %%zmm26,%%zmm3,%%k2           \n"
+      "vptestmw    %%zmm25,%%zmm3,%%k3           \n"
+      "vmovdqa64   %%zmm3,%%zmm4                 \n"
+      "vmovdqa64   %%zmm3,%%zmm5                 \n"
+      "vmovdqa64   %%zmm3,%%zmm6                 \n"
+      "vpermi2w    %%zmm17,%%zmm16,%%zmm3        \n"
+      "vpermi2w    %%zmm19,%%zmm18,%%zmm4        \n"
+      "vpermi2w    %%zmm21,%%zmm20,%%zmm5        \n"
+      "vpermi2w    %%zmm23,%%zmm22,%%zmm6        \n"
+      "vmovdqu16   %%zmm4,%%zmm3%{%%k2%}         \n"
+      "vmovdqu16   %%zmm6,%%zmm5%{%%k2%}         \n"
+      "vmovdqu16   %%zmm5,%%zmm3%{%%k3%}         \n"
+      "vpunpcklbw  %%zmm0,%%zmm0,%%zmm1          \n"
+      "vpunpckhbw  %%zmm0,%%zmm0,%%zmm2          \n"
+      "vpshufb     %%zmm27,%%zmm3,%%zmm4         \n"
+      "vpshufb     %%zmm28,%%zmm3,%%zmm3         \n"
+      "vpmulhuw    %%zmm4,%%zmm1,%%zmm1          \n"
+      "vpmulhuw    %%zmm3,%%zmm2,%%zmm2          \n"
+      "vpminuw     %%zmm29,%%zmm1,%%zmm1         \n"
+      "vpminuw     %%zmm29,%%zmm2,%%zmm2         \n"
+      "vpackuswb   %%zmm2,%%zmm1,%%zmm0          \n"
+      "vmovdqu32   %%zmm0,(%[dst])%{%%k1%}       \n"
+
+      "99:                                       \n"
+      "vzeroupper                                \n"
+      : [src] "+r"(src_argb), [dst] "+r"(dst_argb), [width] "+r"(width),
+        [temp] "=&r"(temp)
+      : [tbl] "r"(fixed_invtbl16), [shuf_lo] "m"(kUnattenShufLo_AVX512),
+        [shuf_hi] "m"(kUnattenShufHi_AVX512)
+      : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5", "xmm6",
+        "xmm16", "xmm17", "xmm18", "xmm19", "xmm20", "xmm21", "xmm22", "xmm23",
+        "xmm24", "xmm25", "xmm26", "xmm27", "xmm28", "xmm29", "k1", "k2",
+        "k3");
+}
+#endif  // HAS_ARGBUNATTENUATEROW_AVX512BW
+
+#ifdef HAS_ARGBALPHABLENDROW_SSSE3
+void ARGBAlphaBlendRow_SSSE3(const uint8_t* src_argb,
+                             const uint8_t* src_argb1,
+                             uint8_t* dst_argb,
+                             int width) {
+  asm volatile(
+      "pcmpeqb     %%xmm5,%%xmm5                 \n"
+      "pabsb       %%xmm5,%%xmm4                 \n"  // 0x01010101...
+      "psllw       $7,%%xmm4                     \n"
+      "movdqa      %%xmm4,%%xmm6                 \n"  // xmm6 = 0x8080...
+      "psrlw       $7,%%xmm4                     \n"  // xmm4 = 0x0101...
+      "psubw       %%xmm4,%%xmm6                 \n"  // 0x7f7f...
+      "psubw       %%xmm5,%%xmm6                 \n"  // 0x7f80...
+      "psubw       %%xmm5,%%xmm6                 \n"  // xmm6 = 0x7f81...
+
+      LABELALIGN
+      "1:                                        \n"
+      "movdqu      (%[src0]),%%xmm0              \n"
+      "movdqu      (%[src1]),%%xmm1              \n"
+      "lea         0x10(%[src0]),%[src0]         \n"
+      "lea         0x10(%[src1]),%[src1]         \n"
+
+      "movdqa      %%xmm0,%%xmm2                 \n"
+      "movdqa      %%xmm1,%%xmm3                 \n"
+      "psrld       $24,%%xmm2                    \n"  // sa
+      "psrld       $24,%%xmm3                    \n"  // da
+
+      "pcmpeqb     %%xmm5,%%xmm5                 \n"  // -1
+      "movdqa      %%xmm2,%%xmm7                 \n"
+      "pmullw      %%xmm3,%%xmm7                 \n"  // da * sa
+      "psubw       %%xmm5,%%xmm7                 \n"  // da * sa + 1
+      "pmulhuw     %%xmm4,%%xmm7                 \n"  // (da * sa) / 255
+
+      "paddd       %%xmm3,%%xmm5                 \n"  // da - 1
+      "psrld       $24,%%xmm5                    \n"  // t = (da==0) ? 255 : 0
+
+      "paddw       %%xmm2,%%xmm3                 \n"  // da + sa
+      "psubw       %%xmm7,%%xmm3                 \n"  // da2
+
+      "por         %%xmm5,%%xmm2                 \n"  // sa_eff
+      "movdqa      %%xmm3,%%xmm7                 \n"
+      "por         %%xmm5,%%xmm7                 \n"  // den_eff
+
+      "movdqa      %%xmm2,%%xmm5                 \n"
+      "pslld       $8,%%xmm2                     \n"
+      "psubd       %%xmm5,%%xmm2                 \n"  // sa_eff * 255
+
+      "cvtdq2ps    %%xmm2,%%xmm2                 \n"
+      "cvtdq2ps    %%xmm7,%%xmm7                 \n"
+      "divps       %%xmm7,%%xmm2                 \n"
+      "cvttps2dq   %%xmm2,%%xmm2                 \n"  // ratio
+
+      "pcmpeqb     %%xmm5,%%xmm5                 \n"
+      "psllw       $8,%%xmm5                     \n"  // 0xff00
+
+      "pmullw      %%xmm4,%%xmm2                 \n"
+      "pshufhw     $0xa0,%%xmm2,%%xmm2           \n"
+      "pshuflw     $0xa0,%%xmm2,%%xmm2           \n"
+      "pxor        %%xmm5,%%xmm2                 \n"
+      "movdqa      %%xmm2,%%xmm7                 \n"
+      "punpcklwd   %%xmm2,%%xmm2                 \n"
+      "punpckhwd   %%xmm7,%%xmm7                 \n"
+
+      "movdqa      %%xmm4,%%xmm5                 \n"
+      "psllw       $7,%%xmm5                     \n"  // 0x8080
+      "psubb       %%xmm5,%%xmm0                 \n"
+      "psubb       %%xmm5,%%xmm1                 \n"
+      "movdqa      %%xmm0,%%xmm5                 \n"
+      "punpcklbw   %%xmm1,%%xmm0                 \n"
+      "punpckhbw   %%xmm1,%%xmm5                 \n"
+
+      "pmaddubsw   %%xmm0,%%xmm2                 \n"
+      "pmaddubsw   %%xmm5,%%xmm7                 \n"
+      "paddw       %%xmm6,%%xmm2                 \n"
+      "paddw       %%xmm6,%%xmm7                 \n"
+      "pmulhuw     %%xmm4,%%xmm2                 \n"
+      "pmulhuw     %%xmm4,%%xmm7                 \n"
+      "packuswb    %%xmm7,%%xmm2                 \n"
+
+      "pslld       $8,%%xmm2                     \n"
+      "psrld       $8,%%xmm2                     \n"
+      "pslld       $24,%%xmm3                    \n"
+      "por         %%xmm3,%%xmm2                 \n"
+
+      "movdqu      %%xmm2,(%[dst])               \n"
+      "lea         0x10(%[dst]),%[dst]           \n"
+      "sub         $0x4,%[width]                 \n"
+      "jg          1b                            \n"
+      : [src0] "+r"(src_argb), [src1] "+r"(src_argb1), [dst] "+r"(dst_argb),
+        [width] "+rm"(width)
+      :
+      : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5", "xmm6",
+        "xmm7");
+}
+#endif  // HAS_ARGBALPHABLENDROW_SSSE3
+
+#ifdef HAS_ARGBALPHABLENDROW_AVX2
+void ARGBAlphaBlendRow_AVX2(const uint8_t* src_argb,
+                            const uint8_t* src_argb1,
+                            uint8_t* dst_argb,
+                            int width) {
+  asm volatile(
+      "vpcmpeqb    %%ymm5,%%ymm5,%%ymm5          \n"
+      "vpabsb      %%ymm5,%%ymm4                 \n"  // 0x0101...
+      "vpsllw      $7,%%ymm4,%%ymm6              \n"  // 0x8080...
+      "vpsubw      %%ymm4,%%ymm6,%%ymm6          \n"  // 0x7f7f...
+      "vpsubw      %%ymm5,%%ymm6,%%ymm6          \n"  // 0x7f80...
+      "vpsubw      %%ymm5,%%ymm6,%%ymm6          \n"  // 0x7f81...
+
+      LABELALIGN
+      "1:                                        \n"
+      "vmovdqu     (%[src0]),%%ymm0              \n"
+      "vmovdqu     (%[src1]),%%ymm1              \n"
+      "lea         0x20(%[src0]),%[src0]         \n"
+      "lea         0x20(%[src1]),%[src1]         \n"
+
+      "vpsrld      $24,%%ymm0,%%ymm2             \n"  // sa
+      "vpsrld      $24,%%ymm1,%%ymm3             \n"  // da
+
+      "vpcmpeqb    %%ymm5,%%ymm5,%%ymm5          \n"  // -1
+      "vpmullw     %%ymm3,%%ymm2,%%ymm7          \n"  // da * sa
+      "vpsubw      %%ymm5,%%ymm7,%%ymm7          \n"  // da * sa + 1
+      "vpmulhuw    %%ymm4,%%ymm7,%%ymm7          \n"  // (da * sa) / 255
+
+      "vpaddd      %%ymm3,%%ymm5,%%ymm5          \n"  // da - 1
+      "vpsrld      $24,%%ymm5,%%ymm5             \n"  // t = (da==0) ? 255 : 0
+
+      "vpaddw      %%ymm2,%%ymm3,%%ymm3          \n"  // da + sa
+      "vpsubw      %%ymm7,%%ymm3,%%ymm3          \n"  // da2
+
+      "vpor        %%ymm5,%%ymm2,%%ymm2          \n"  // sa_eff
+      "vpor        %%ymm5,%%ymm3,%%ymm7          \n"  // den_eff
+
+      "vpslld      $8,%%ymm2,%%ymm5              \n"
+      "vpsubd      %%ymm2,%%ymm5,%%ymm2          \n"  // sa_eff * 255
+
+      "vcvtdq2ps   %%ymm2,%%ymm2                 \n"
+      "vcvtdq2ps   %%ymm7,%%ymm7                 \n"
+      "vdivps      %%ymm7,%%ymm2,%%ymm2          \n"
+      "vcvttps2dq  %%ymm2,%%ymm2                 \n"  // ratio
+
+      "vpcmpeqb    %%ymm5,%%ymm5,%%ymm5          \n"
+      "vpsllw      $8,%%ymm5,%%ymm5              \n"  // 0xff00
+
+      "vpmullw     %%ymm4,%%ymm2,%%ymm2          \n"
+      "vpshufhw    $0xa0,%%ymm2,%%ymm2           \n"
+      "vpshuflw    $0xa0,%%ymm2,%%ymm2           \n"
+      "vpxor       %%ymm5,%%ymm2,%%ymm2          \n"
+      "vpunpckhwd  %%ymm2,%%ymm2,%%ymm7          \n"
+      "vpunpcklwd  %%ymm2,%%ymm2,%%ymm2          \n"
+
+      "vpsllw      $7,%%ymm4,%%ymm5              \n"  // 0x8080
+      "vpsubb      %%ymm5,%%ymm0,%%ymm0          \n"
+      "vpsubb      %%ymm5,%%ymm1,%%ymm1          \n"
+      "vpunpckhbw  %%ymm1,%%ymm0,%%ymm5          \n"
+      "vpunpcklbw  %%ymm1,%%ymm0,%%ymm0          \n"
+
+      "vpmaddubsw  %%ymm0,%%ymm2,%%ymm2          \n"
+      "vpmaddubsw  %%ymm5,%%ymm7,%%ymm7          \n"
+      "vpaddw      %%ymm6,%%ymm2,%%ymm2          \n"
+      "vpaddw      %%ymm6,%%ymm7,%%ymm7          \n"
+      "vpmulhuw    %%ymm4,%%ymm2,%%ymm2          \n"
+      "vpmulhuw    %%ymm4,%%ymm7,%%ymm7          \n"
+      "vpackuswb   %%ymm7,%%ymm2,%%ymm2          \n"
+
+      "vpslld      $8,%%ymm2,%%ymm2              \n"
+      "vpsrld      $8,%%ymm2,%%ymm2              \n"
+      "vpslld      $24,%%ymm3,%%ymm3             \n"
+      "vpor        %%ymm3,%%ymm2,%%ymm2          \n"
+
+      "vmovdqu     %%ymm2,(%[dst])               \n"
+      "lea         0x20(%[dst]),%[dst]           \n"
+      "sub         $0x8,%[width]                 \n"
+      "jg          1b                            \n"
+      "vzeroupper                                \n"
+      : [src0] "+r"(src_argb), [src1] "+r"(src_argb1), [dst] "+r"(dst_argb),
+        [width] "+rm"(width)
+      :
+      : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5", "xmm6",
+        "xmm7");
+}
+#endif  // HAS_ARGBALPHABLENDROW_AVX2
+
+#ifdef HAS_ARGBALPHABLENDROW_AVX512BW
+LIBYUV_TARGET_AVX512BW
+void OMITFP ARGBAlphaBlendRow_AVX512BW(const uint8_t* src_argb,
+                                       const uint8_t* src_argb1,
+                                       uint8_t* dst_argb,
+                                       int width) {
+  uintptr_t temp;
+  asm volatile(
+      "vpternlogd  $0xff,%%zmm20,%%zmm20,%%zmm20 \n"  // -1
+      "vpabsb      %%zmm20,%%zmm16               \n"  // zmm16 = 0x0101...
+      "vpsllw      $7,%%zmm16,%%zmm21            \n"  // zmm21 = 0x8080...
+      "vpsubw      %%zmm16,%%zmm21,%%zmm18       \n"  // 0x7f7f...
+      "vpsubw      %%zmm20,%%zmm18,%%zmm18       \n"  // 0x7f80...
+      "vpsubw      %%zmm20,%%zmm18,%%zmm18       \n"  // zmm18 = 0x7f81...
+      "vpsllw      $8,%%zmm20,%%zmm17            \n"  // zmm17 = 0xff00...
+
+      "sub         $0x10,%[width]                \n"
+      "jl          2f                            \n"
+
+      LABELALIGN
+      "1:                                        \n"
+      "vmovdqu32   (%[src0]),%%zmm0              \n"
+      "vmovdqu32   (%[src1]),%%zmm1              \n"
+      "lea         0x40(%[src0]),%[src0]         \n"
+      "lea         0x40(%[src1]),%[src1]         \n"
+
+      "vpsrld      $24,%%zmm0,%%zmm2             \n"  // sa
+      "vpsrld      $24,%%zmm1,%%zmm3             \n"  // da
+
+      "vpmullw     %%zmm3,%%zmm2,%%zmm7          \n"
+      "vpsubw      %%zmm20,%%zmm7,%%zmm7         \n"  // da * sa + 1
+      "vpmulhuw    %%zmm16,%%zmm7,%%zmm7         \n"
+
+      "vpaddd      %%zmm3,%%zmm20,%%zmm5         \n"  // da - 1
+      "vpsrld      $24,%%zmm5,%%zmm5             \n"  // t
+
+      "vpaddw      %%zmm2,%%zmm3,%%zmm3          \n"
+      "vpsubw      %%zmm7,%%zmm3,%%zmm3          \n"  // da2
+
+      "vpord       %%zmm5,%%zmm2,%%zmm2          \n"  // sa_eff
+      "vpord       %%zmm5,%%zmm3,%%zmm7          \n"  // den_eff
+      "vpslld      $8,%%zmm2,%%zmm6              \n"
+      "vpsubd      %%zmm2,%%zmm6,%%zmm2          \n"  // sa_eff * 255
+
+      "vcvtdq2ps   %%zmm2,%%zmm2                 \n"
+      "vcvtdq2ps   %%zmm7,%%zmm7                 \n"
+      "vdivps      %%zmm7,%%zmm2,%%zmm2          \n"
+      "vcvttps2dq  %%zmm2,%%zmm2                 \n"
+
+      "vpmullw     %%zmm16,%%zmm2,%%zmm2         \n"
+      "vpshufhw    $0xa0,%%zmm2,%%zmm2           \n"
+      "vpshuflw    $0xa0,%%zmm2,%%zmm2           \n"
+      "vpxord      %%zmm17,%%zmm2,%%zmm2         \n"
+      "vpunpckhwd  %%zmm2,%%zmm2,%%zmm7          \n"
+      "vpunpcklwd  %%zmm2,%%zmm2,%%zmm2          \n"
+
+      "vpsubb      %%zmm21,%%zmm0,%%zmm0         \n"
+      "vpsubb      %%zmm21,%%zmm1,%%zmm1         \n"
+      "vpunpckhbw  %%zmm1,%%zmm0,%%zmm5          \n"
+      "vpunpcklbw  %%zmm1,%%zmm0,%%zmm0          \n"
+
+      "vpmaddubsw  %%zmm0,%%zmm2,%%zmm2          \n"
+      "vpmaddubsw  %%zmm5,%%zmm7,%%zmm7          \n"
+      "vpaddw      %%zmm18,%%zmm2,%%zmm2         \n"
+      "vpaddw      %%zmm18,%%zmm7,%%zmm7         \n"
+      "vpmulhuw    %%zmm16,%%zmm2,%%zmm2         \n"
+      "vpmulhuw    %%zmm16,%%zmm7,%%zmm7         \n"
+      "vpackuswb   %%zmm7,%%zmm2,%%zmm2          \n"
+
+      "vpslld      $8,%%zmm2,%%zmm2              \n"
+      "vpsrld      $8,%%zmm2,%%zmm2              \n"
+      "vpslld      $24,%%zmm3,%%zmm3             \n"
+      "vpord       %%zmm3,%%zmm2,%%zmm2          \n"
+
+      "vmovdqu32   %%zmm2,(%[dst])               \n"
+      "lea         0x40(%[dst]),%[dst]           \n"
+      "sub         $0x10,%[width]                \n"
+      "jge         1b                            \n"
+
+      "2:                                        \n"
+      "add         $0x10,%[width]                \n"
+      "jle         99f                           \n"
+      "mov         $-1,%[temp]                   \n"
+      "bzhi        %q[width],%[temp],%[temp]     \n"
+      "kmovw       %k[temp],%%k1                 \n"
+      "vmovdqu32   (%[src0]),%%zmm0%{%%k1%}%{z%} \n"
+      "vmovdqu32   (%[src1]),%%zmm1%{%%k1%}%{z%} \n"
+
+      "vpsrld      $24,%%zmm0,%%zmm2             \n"
+      "vpsrld      $24,%%zmm1,%%zmm3             \n"
+
+      "vpmullw     %%zmm3,%%zmm2,%%zmm7          \n"
+      "vpsubw      %%zmm20,%%zmm7,%%zmm7         \n"
+      "vpmulhuw    %%zmm16,%%zmm7,%%zmm7         \n"
+
+      "vpaddd      %%zmm3,%%zmm20,%%zmm5         \n"
+      "vpsrld      $24,%%zmm5,%%zmm5             \n"
+
+      "vpaddw      %%zmm2,%%zmm3,%%zmm3          \n"
+      "vpsubw      %%zmm7,%%zmm3,%%zmm3          \n"
+
+      "vpord       %%zmm5,%%zmm2,%%zmm2          \n"
+      "vpord       %%zmm5,%%zmm3,%%zmm7          \n"
+      "vpslld      $8,%%zmm2,%%zmm6              \n"
+      "vpsubd      %%zmm2,%%zmm6,%%zmm2          \n"
+
+      "vcvtdq2ps   %%zmm2,%%zmm2                 \n"
+      "vcvtdq2ps   %%zmm7,%%zmm7                 \n"
+      "vdivps      %%zmm7,%%zmm2,%%zmm2          \n"
+      "vcvttps2dq  %%zmm2,%%zmm2                 \n"
+
+      "vpmullw     %%zmm16,%%zmm2,%%zmm2         \n"
+      "vpshufhw    $0xa0,%%zmm2,%%zmm2           \n"
+      "vpshuflw    $0xa0,%%zmm2,%%zmm2           \n"
+      "vpxord      %%zmm17,%%zmm2,%%zmm2         \n"
+      "vpunpckhwd  %%zmm2,%%zmm2,%%zmm7          \n"
+      "vpunpcklwd  %%zmm2,%%zmm2,%%zmm2          \n"
+
+      "vpsubb      %%zmm21,%%zmm0,%%zmm0         \n"
+      "vpsubb      %%zmm21,%%zmm1,%%zmm1         \n"
+      "vpunpckhbw  %%zmm1,%%zmm0,%%zmm5          \n"
+      "vpunpcklbw  %%zmm1,%%zmm0,%%zmm0          \n"
+
+      "vpmaddubsw  %%zmm0,%%zmm2,%%zmm2          \n"
+      "vpmaddubsw  %%zmm5,%%zmm7,%%zmm7          \n"
+      "vpaddw      %%zmm18,%%zmm2,%%zmm2         \n"
+      "vpaddw      %%zmm18,%%zmm7,%%zmm7         \n"
+      "vpmulhuw    %%zmm16,%%zmm2,%%zmm2         \n"
+      "vpmulhuw    %%zmm16,%%zmm7,%%zmm7         \n"
+      "vpackuswb   %%zmm7,%%zmm2,%%zmm2          \n"
+
+      "vpslld      $8,%%zmm2,%%zmm2              \n"
+      "vpsrld      $8,%%zmm2,%%zmm2              \n"
+      "vpslld      $24,%%zmm3,%%zmm3             \n"
+      "vpord       %%zmm3,%%zmm2,%%zmm2          \n"
+
+      "vmovdqu32   %%zmm2,(%[dst])%{%%k1%}       \n"
+
+      "99:                                       \n"
+      "vzeroupper                                \n"
+      : [src0] "+r"(src_argb), [src1] "+r"(src_argb1), [dst] "+r"(dst_argb),
+        [width] "+r"(width), [temp] "=&r"(temp)
+      :
+      : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm5", "xmm6", "xmm7",
+        "xmm16", "xmm17", "xmm18", "xmm20", "xmm21", "k1");
+}
+#endif  // HAS_ARGBALPHABLENDROW_AVX512BW
+
+// ===========================================================================
+// Module 6: Extended YUV (I444, YUY2, UYVY, I210, I212, I410, P210, P410)
+//           to ARGB / RGBA / RGB24 / AR30 (AVX512BW / AVX512VBMI)
+// ===========================================================================
+
+#define READYUV444_AVX512BW                                             \
+  "vpmovzxbw   (%[u_buf]),%%zmm3                                    \n" \
+  "vpmovzxbw   0x00(%[u_buf],%[v_buf],1),%%zmm1                     \n" \
+  "lea         0x20(%[u_buf]),%[u_buf]                              \n" \
+  "vpsllw      $8,%%zmm1,%%zmm1                                     \n" \
+  "vpord       %%zmm1,%%zmm3,%%zmm3                                 \n" \
+  "vpmovzxbw   (%[y_buf]),%%zmm4                                    \n" \
+  "lea         0x20(%[y_buf]),%[y_buf]                              \n" \
+  "vpsllw      $8,%%zmm4,%%zmm1                                     \n" \
+  "vpord       %%zmm1,%%zmm4,%%zmm4                                 \n"
+
+#define READYUV444_MASK_AVX512BW                                        \
+  "mov         $-1,%[temp]                                          \n" \
+  "bzhi        %q[width],%[temp],%[temp]                            \n" \
+  "kmovd       %k[temp],%%k1                                        \n" \
+  "mov         $-1,%[temp]                                          \n" \
+  "vpmovzxbw   (%[u_buf]),%%zmm3%{%%k1%}%{z%}                       \n" \
+  "vpmovzxbw   0x00(%[u_buf],%[v_buf],1),%%zmm1%{%%k1%}%{z%}        \n" \
+  "vpsllw      $8,%%zmm1,%%zmm1                                     \n" \
+  "vpord       %%zmm1,%%zmm3,%%zmm3                                 \n" \
+  "vpmovzxbw   (%[y_buf]),%%zmm4%{%%k1%}%{z%}                       \n" \
+  "vpsllw      $8,%%zmm4,%%zmm1                                     \n" \
+  "vpord       %%zmm1,%%zmm4,%%zmm4                                 \n"
+
+#define STORERGBA_AVX512BW                                              \
+  "vpunpcklbw  %%zmm0,%%zmm5,%%zmm3                                 \n" \
+  "vpermq      %%zmm3,%%zmm18,%%zmm3                                \n" \
+  "vpunpcklbw  %%zmm2,%%zmm1,%%zmm1                                 \n" \
+  "vpermq      %%zmm1,%%zmm18,%%zmm1                                \n" \
+  "vpunpcklwd  %%zmm1,%%zmm3,%%zmm0                                 \n" \
+  "vpunpckhwd  %%zmm1,%%zmm3,%%zmm1                                 \n" \
+  "vmovups     %%zmm0,(%[dst_rgba])                                 \n" \
+  "vmovups     %%zmm1,0x40(%[dst_rgba])                             \n" \
+  "lea         0x80(%[dst_rgba]),%[dst_rgba]                        \n"
+
+#define STORERGBA_MASK_AVX512BW                                         \
+  "vpunpcklbw  %%zmm0,%%zmm5,%%zmm3                                 \n" \
+  "vpermq      %%zmm3,%%zmm18,%%zmm3                                \n" \
+  "vpunpcklbw  %%zmm2,%%zmm1,%%zmm1                                 \n" \
+  "vpermq      %%zmm1,%%zmm18,%%zmm1                                \n" \
+  "vpunpcklwd  %%zmm1,%%zmm3,%%zmm0                                 \n" \
+  "vpunpckhwd  %%zmm1,%%zmm3,%%zmm1                                 \n" \
+  "kshiftrd    $16,%%k1,%%k2                                        \n" \
+  "vmovdqu32   %%zmm0,(%[dst_rgba])%{%%k1%}                         \n" \
+  "vmovdqu32   %%zmm1,0x40(%[dst_rgba])%{%%k2%}                     \n"
+
+#define READYUV210_AVX512BW                                             \
+  "vmovdqu16   (%[u_buf]),%%ymm3                                    \n" \
+  "vmovdqu16   0x00(%[u_buf],%[v_buf],1),%%ymm1                     \n" \
+  "lea         0x20(%[u_buf]),%[u_buf]                              \n" \
+  "vpsrlw      $2,%%ymm3,%%ymm3                                     \n" \
+  "vpsrlw      $2,%%ymm1,%%ymm1                                     \n" \
+  "vpackuswb   %%ymm3,%%ymm3,%%ymm3                                 \n" \
+  "vpackuswb   %%ymm1,%%ymm1,%%ymm1                                 \n" \
+  "vpunpcklbw  %%ymm1,%%ymm3,%%ymm3                                 \n" \
+  "vpermw      %%zmm3,%%zmm16,%%zmm3                                \n" \
+  "vmovdqu16   (%[y_buf]),%%zmm4                                    \n" \
+  "lea         0x40(%[y_buf]),%[y_buf]                              \n" \
+  "vpsllw      $6,%%zmm4,%%zmm1                                     \n" \
+  "vpsrlw      $4,%%zmm4,%%zmm4                                     \n" \
+  "vpord       %%zmm1,%%zmm4,%%zmm4                                 \n"
+
+#define READYUV210_MASK_AVX512BW                                        \
+  "mov         $-1,%[temp]                                          \n" \
+  "bzhi        %q[width],%[temp],%[temp]                            \n" \
+  "kmovd       %k[temp],%%k1                                        \n" \
+  "vmovdqu16   (%[y_buf]),%%zmm4%{%%k1%}%{z%}                       \n" \
+  "mov         $-1,%[temp]                                          \n" \
+  "lea         1(%q[width]),%k[y_buf]                               \n" \
+  "shr         $1,%k[y_buf]                                         \n" \
+  "bzhi        %q[y_buf],%[temp],%[y_buf]                           \n" \
+  "kmovw       %k[y_buf],%%k2                                       \n" \
+  "vmovdqu16   (%[u_buf]),%%ymm3%{%%k2%}%{z%}                       \n" \
+  "vmovdqu16   0x00(%[u_buf],%[v_buf],1),%%ymm1%{%%k2%}%{z%}        \n" \
+  "vpsrlw      $2,%%ymm3,%%ymm3                                     \n" \
+  "vpsrlw      $2,%%ymm1,%%ymm1                                     \n" \
+  "vpackuswb   %%ymm3,%%ymm3,%%ymm3                                 \n" \
+  "vpackuswb   %%ymm1,%%ymm1,%%ymm1                                 \n" \
+  "vpunpcklbw  %%ymm1,%%ymm3,%%ymm3                                 \n" \
+  "vpermw      %%zmm3,%%zmm16,%%zmm3                                \n" \
+  "vpsllw      $6,%%zmm4,%%zmm1                                     \n" \
+  "vpsrlw      $4,%%zmm4,%%zmm4                                     \n" \
+  "vpord       %%zmm1,%%zmm4,%%zmm4                                 \n"
+
+#define READYUV212_AVX512BW                                             \
+  "vmovdqu16   (%[u_buf]),%%ymm3                                    \n" \
+  "vmovdqu16   0x00(%[u_buf],%[v_buf],1),%%ymm1                     \n" \
+  "lea         0x20(%[u_buf]),%[u_buf]                              \n" \
+  "vpsraw      $4,%%ymm3,%%ymm3                                     \n" \
+  "vpsraw      $4,%%ymm1,%%ymm1                                     \n" \
+  "vpackuswb   %%ymm3,%%ymm3,%%ymm3                                 \n" \
+  "vpackuswb   %%ymm1,%%ymm1,%%ymm1                                 \n" \
+  "vpunpcklbw  %%ymm1,%%ymm3,%%ymm3                                 \n" \
+  "vpermw      %%zmm3,%%zmm16,%%zmm3                                \n" \
+  "vmovdqu16   (%[y_buf]),%%zmm4                                    \n" \
+  "lea         0x40(%[y_buf]),%[y_buf]                              \n" \
+  "vpsllw      $4,%%zmm4,%%zmm1                                     \n" \
+  "vpsrlw      $8,%%zmm4,%%zmm4                                     \n" \
+  "vpord       %%zmm1,%%zmm4,%%zmm4                                 \n"
+
+#define READYUV212_MASK_AVX512BW                                        \
+  "mov         $-1,%[temp]                                          \n" \
+  "bzhi        %q[width],%[temp],%[temp]                            \n" \
+  "kmovd       %k[temp],%%k1                                        \n" \
+  "vmovdqu16   (%[y_buf]),%%zmm4%{%%k1%}%{z%}                       \n" \
+  "mov         $-1,%[temp]                                          \n" \
+  "lea         1(%q[width]),%k[y_buf]                               \n" \
+  "shr         $1,%k[y_buf]                                         \n" \
+  "bzhi        %q[y_buf],%[temp],%[y_buf]                           \n" \
+  "kmovw       %k[y_buf],%%k2                                       \n" \
+  "vmovdqu16   (%[u_buf]),%%ymm3%{%%k2%}%{z%}                       \n" \
+  "vmovdqu16   0x00(%[u_buf],%[v_buf],1),%%ymm1%{%%k2%}%{z%}        \n" \
+  "vpsraw      $4,%%ymm3,%%ymm3                                     \n" \
+  "vpsraw      $4,%%ymm1,%%ymm1                                     \n" \
+  "vpackuswb   %%ymm3,%%ymm3,%%ymm3                                 \n" \
+  "vpackuswb   %%ymm1,%%ymm1,%%ymm1                                 \n" \
+  "vpunpcklbw  %%ymm1,%%ymm3,%%ymm3                                 \n" \
+  "vpermw      %%zmm3,%%zmm16,%%zmm3                                \n" \
+  "vpsllw      $4,%%zmm4,%%zmm1                                     \n" \
+  "vpsrlw      $8,%%zmm4,%%zmm4                                     \n" \
+  "vpord       %%zmm1,%%zmm4,%%zmm4                                 \n"
+
+#define READYUV410_AVX512BW                                             \
+  "vmovdqu16   (%[u_buf]),%%zmm3                                    \n" \
+  "vmovdqu16   0x00(%[u_buf],%[v_buf],1),%%zmm1                     \n" \
+  "lea         0x40(%[u_buf]),%[u_buf]                              \n" \
+  "vpsrlw      $2,%%zmm3,%%zmm3                                     \n" \
+  "vpsrlw      $2,%%zmm1,%%zmm1                                     \n" \
+  "vpackuswb   %%zmm3,%%zmm3,%%zmm3                                 \n" \
+  "vpackuswb   %%zmm1,%%zmm1,%%zmm1                                 \n" \
+  "vpunpcklbw  %%zmm1,%%zmm3,%%zmm3                                 \n" \
+  "vmovdqu16   (%[y_buf]),%%zmm4                                    \n" \
+  "lea         0x40(%[y_buf]),%[y_buf]                              \n" \
+  "vpsllw      $6,%%zmm4,%%zmm1                                     \n" \
+  "vpsrlw      $4,%%zmm4,%%zmm4                                     \n" \
+  "vpord       %%zmm1,%%zmm4,%%zmm4                                 \n"
+
+#define READYUV410_MASK_AVX512BW                                        \
+  "mov         $-1,%[temp]                                          \n" \
+  "bzhi        %q[width],%[temp],%[temp]                            \n" \
+  "kmovd       %k[temp],%%k1                                        \n" \
+  "vmovdqu16   (%[u_buf]),%%zmm3%{%%k1%}%{z%}                       \n" \
+  "vmovdqu16   0x00(%[u_buf],%[v_buf],1),%%zmm1%{%%k1%}%{z%}        \n" \
+  "vpsrlw      $2,%%zmm3,%%zmm3                                     \n" \
+  "vpsrlw      $2,%%zmm1,%%zmm1                                     \n" \
+  "vpackuswb   %%zmm3,%%zmm3,%%zmm3                                 \n" \
+  "vpackuswb   %%zmm1,%%zmm1,%%zmm1                                 \n" \
+  "vpunpcklbw  %%zmm1,%%zmm3,%%zmm3                                 \n" \
+  "vmovdqu16   (%[y_buf]),%%zmm4%{%%k1%}%{z%}                       \n" \
+  "vpsllw      $6,%%zmm4,%%zmm1                                     \n" \
+  "vpsrlw      $4,%%zmm4,%%zmm4                                     \n" \
+  "vpord       %%zmm1,%%zmm4,%%zmm4                                 \n"
+
+#define READP210_AVX512BW                                               \
+  "vmovdqu16   (%[y_buf]),%%zmm4                                    \n" \
+  "lea         0x40(%[y_buf]),%[y_buf]                              \n" \
+  "vmovdqu32   (%[uv_buf]),%%zmm3                                   \n" \
+  "lea         0x40(%[uv_buf]),%[uv_buf]                            \n" \
+  "vpshufb     %%zmm14,%%zmm3,%%zmm3                                \n"
+
+#define READP210_MASK_AVX512BW                                          \
+  "mov         $-1,%[temp]                                          \n" \
+  "bzhi        %q[width],%[temp],%[temp]                            \n" \
+  "kmovd       %k[temp],%%k1                                        \n" \
+  "vmovdqu16   (%[y_buf]),%%zmm4%{%%k1%}%{z%}                       \n" \
+  "mov         $-1,%[temp]                                          \n" \
+  "lea         1(%q[width]),%k[y_buf]                               \n" \
+  "shr         $1,%k[y_buf]                                         \n" \
+  "bzhi        %q[y_buf],%[temp],%[y_buf]                           \n" \
+  "kmovw       %k[y_buf],%%k2                                       \n" \
+  "vmovdqu32   (%[uv_buf]),%%zmm3%{%%k2%}%{z%}                      \n" \
+  "vpshufb     %%zmm14,%%zmm3,%%zmm3                                \n"
+
+#define READP410_AVX512BW                                               \
+  "vmovdqu16   (%[y_buf]),%%zmm4                                    \n" \
+  "lea         0x40(%[y_buf]),%[y_buf]                              \n" \
+  "vmovdqu32   (%[uv_buf]),%%zmm3                                   \n" \
+  "vmovdqu32   0x40(%[uv_buf]),%%zmm1                               \n" \
+  "lea         0x80(%[uv_buf]),%[uv_buf]                            \n" \
+  "vpsrlw      $8,%%zmm3,%%zmm3                                     \n" \
+  "vpsrlw      $8,%%zmm1,%%zmm1                                     \n" \
+  "vpmovwb     %%zmm3,%%ymm3                                        \n" \
+  "vpmovwb     %%zmm1,%%ymm1                                        \n" \
+  "vinserti64x4 $1,%%ymm1,%%zmm3,%%zmm3                             \n"
+
+#define READP410_MASK_AVX512BW                                          \
+  "mov         $-1,%[temp]                                          \n" \
+  "bzhi        %q[width],%[temp],%[temp]                            \n" \
+  "kmovd       %k[temp],%%k1                                        \n" \
+  "kshiftrd    $16,%%k1,%%k2                                        \n" \
+  "vmovdqu16   (%[y_buf]),%%zmm4%{%%k1%}%{z%}                       \n" \
+  "vmovdqu32   (%[uv_buf]),%%zmm3%{%%k1%}%{z%}                      \n" \
+  "vmovdqu32   0x40(%[uv_buf]),%%zmm1%{%%k2%}%{z%}                  \n" \
+  "vpsrlw      $8,%%zmm3,%%zmm3                                     \n" \
+  "vpsrlw      $8,%%zmm1,%%zmm1                                     \n" \
+  "vpmovwb     %%zmm3,%%ymm3                                        \n" \
+  "vpmovwb     %%zmm1,%%ymm1                                        \n" \
+  "vinserti64x4 $1,%%ymm1,%%zmm3,%%zmm3                             \n"
+
+#ifdef HAS_I444TOARGBROW_AVX512BW
+LIBYUV_TARGET_AVX512BW
+void OMITFP I444ToARGBRow_AVX512BW(const uint8_t* y_buf,
+                                   const uint8_t* u_buf,
+                                   const uint8_t* v_buf,
+                                   uint8_t* dst_argb,
+                                   const struct YuvConstants* yuvconstants,
+                                   int width) {
+  uintptr_t temp;
+  asm volatile(
+      YUVTORGB_SETUP_AVX512BW(yuvconstants)
+      "sub         %[u_buf],%[v_buf]             \n"
+      "vpternlogd  $0xff,%%zmm5,%%zmm5,%%zmm5    \n"
+      "sub         $0x20,%[width]                \n"
+      "jl          2f                            \n"
+
+      LABELALIGN
+      "1:                                        \n"
+      READYUV444_AVX512BW
+      YUVTORGB_AVX512BW(yuvconstants)
+      STOREARGB_AVX512BW
+      "sub         $0x20,%[width]                \n"
+      "jge         1b                            \n"
+
+      "2:                                        \n"
+      "add         $0x20,%[width]                \n"
+      "jle         99f                           \n"
+
+      READYUV444_MASK_AVX512BW
+      YUVTORGB_AVX512BW(yuvconstants)
+      STOREARGB_MASK_AVX512BW
+
+      "99:                                       \n"
+      "vzeroupper                                \n"
+      : [y_buf] "+r"(y_buf),
+        [u_buf] "+r"(u_buf),
+        [v_buf] "+r"(v_buf),
+        [dst_argb] "+r"(dst_argb),
+        [width] "+r"(width),
+        [temp] "=&r"(temp)
+      : [yuvconstants] "r"(yuvconstants),
+        [quadsplitperm] "r"(kSplitQuadWords),
+        [unperm] "r"(kUnpermuteAVX512)
+      : "memory", "cc", YUVTORGB_REGS_AVX512BW "xmm0", "xmm1", "xmm2", "xmm3",
+        "xmm4", "xmm5", "k1", "k2");
+}
+#endif  // HAS_I444TOARGBROW_AVX512BW
+
+#ifdef HAS_I444ALPHATOARGBROW_AVX512BW
+LIBYUV_TARGET_AVX512BW
+void OMITFP I444AlphaToARGBRow_AVX512BW(const uint8_t* y_buf,
+                                        const uint8_t* u_buf,
+                                        const uint8_t* v_buf,
+                                        const uint8_t* a_buf,
+                                        uint8_t* dst_argb,
+                                        const struct YuvConstants* yuvconstants,
+                                        int width) {
+  uintptr_t temp;
+  asm volatile(
+      YUVTORGB_SETUP_AVX512BW(yuvconstants)
+      "sub         %[u_buf],%[v_buf]             \n"
+      "sub         $0x20,%[width]                \n"
+      "jl          2f                            \n"
+
+      LABELALIGN
+      "1:                                        \n"
+      READYUV444_AVX512BW
+      "vpmovzxbw   (%[a_buf]),%%zmm5             \n"
+      "lea         0x20(%[a_buf]),%[a_buf]       \n"
+      "vpackuswb   %%zmm5,%%zmm5,%%zmm5          \n"
+      YUVTORGB_AVX512BW(yuvconstants)
+      STOREARGB_AVX512BW
+      "sub         $0x20,%[width]                \n"
+      "jge         1b                            \n"
+
+      "2:                                        \n"
+      "add         $0x20,%[width]                \n"
+      "jle         99f                           \n"
+
+      READYUV444_MASK_AVX512BW
+      "vpmovzxbw   (%[a_buf]),%%zmm5%{%%k1%}%{z%}\n"
+      "vpackuswb   %%zmm5,%%zmm5,%%zmm5          \n"
+      YUVTORGB_AVX512BW(yuvconstants)
+      STOREARGB_MASK_AVX512BW
+
+      "99:                                       \n"
+      "vzeroupper                                \n"
+      : [y_buf] "+r"(y_buf),
+        [u_buf] "+r"(u_buf),
+        [v_buf] "+r"(v_buf),
+        [a_buf] "+r"(a_buf),
+        [dst_argb] "+r"(dst_argb),
+        [width] "+r"(width),
+        [temp] "=&r"(temp)
+      : [yuvconstants] "r"(yuvconstants),
+        [quadsplitperm] "r"(kSplitQuadWords),
+        [unperm] "r"(kUnpermuteAVX512)
+      : "memory", "cc", YUVTORGB_REGS_AVX512BW "xmm0", "xmm1", "xmm2", "xmm3",
+        "xmm4", "xmm5", "k1", "k2");
+}
+#endif  // HAS_I444ALPHATOARGBROW_AVX512BW
+
+#ifdef HAS_I444TORGB24ROW_AVX512VBMI
+LIBYUV_TARGET_AVX512VBMI
+void OMITFP I444ToRGB24Row_AVX512VBMI(const uint8_t* y_buf,
+                                      const uint8_t* u_buf,
+                                      const uint8_t* v_buf,
+                                      uint8_t* dst_rgb24,
+                                      const struct YuvConstants* yuvconstants,
+                                      int width) {
+  uintptr_t temp;
+  asm volatile(
+      YUVTORGB_SETUP_AVX512BW(yuvconstants)
+      "vmovdqu32   %[kMaskBG],%%zmm20            \n"
+      "vmovdqu32   %[kMaskDST0],%%zmm21          \n"
+      "vmovdqu32   %[kMaskDST1],%%zmm22          \n"
+      "sub         %[u_buf],%[v_buf]             \n"
+      "sub         $0x20,%[width]                \n"
+      "jl          2f                            \n"
+
+      LABELALIGN
+      "1:                                        \n"
+      READYUV444_AVX512BW
+      YUVTORGB_AVX512BW(yuvconstants)
+      STORERGB24_AVX512VBMI
+      "sub         $0x20,%[width]                \n"
+      "jge         1b                            \n"
+
+      "2:                                        \n"
+      "add         $0x20,%[width]                \n"
+      "jle         99f                           \n"
+
+      READYUV444_MASK_AVX512BW
+      YUVTORGB_AVX512BW(yuvconstants)
+      STORERGB24_MASK_AVX512VBMI
+
+      "99:                                       \n"
+      "vzeroupper                                \n"
+      : [y_buf] "+r"(y_buf),
+        [u_buf] "+r"(u_buf),
+        [v_buf] "+r"(v_buf),
+        [dst_rgb24] "+r"(dst_rgb24),
+        [width] "+r"(width),
+        [temp] "=&r"(temp)
+      : [yuvconstants] "r"(yuvconstants),
+        [quadsplitperm] "r"(kSplitQuadWords),
+        [unperm] "r"(kUnpermuteAVX512),
+        [kMaskBG] "m"(kMaskBG),
+        [kMaskDST0] "m"(kMaskDST0),
+        [kMaskDST1] "m"(kMaskDST1)
+      : "memory", "cc", YUVTORGB_REGS_AVX512BW "xmm0", "xmm1", "xmm2", "xmm3",
+        "xmm4", "xmm20", "xmm21", "xmm22", "k1", "k3", "k4");
+}
+#endif  // HAS_I444TORGB24ROW_AVX512VBMI
+
+#ifdef HAS_I422TORGBAROW_AVX512BW
+LIBYUV_TARGET_AVX512BW
+void OMITFP I422ToRGBARow_AVX512BW(const uint8_t* y_buf,
+                                   const uint8_t* u_buf,
+                                   const uint8_t* v_buf,
+                                   uint8_t* dst_rgba,
+                                   const struct YuvConstants* yuvconstants,
+                                   int width) {
+  uintptr_t temp;
+  asm volatile(
+      YUVTORGB_SETUP_AVX512BW(yuvconstants)
+      "sub         %[u_buf],%[v_buf]             \n"
+      "vpternlogd  $0xff,%%zmm5,%%zmm5,%%zmm5    \n"
+      "sub         $0x20,%[width]                \n"
+      "jl          2f                            \n"
+
+      LABELALIGN
+      "1:                                        \n"
+      READYUV422_AVX512BW
+      YUVTORGB_AVX512BW(yuvconstants)
+      STORERGBA_AVX512BW
+      "sub         $0x20,%[width]                \n"
+      "jge         1b                            \n"
+
+      "2:                                        \n"
+      "add         $0x20,%[width]                \n"
+      "jle         99f                           \n"
+
+      READYUV422_MASK_AVX512BW
+      YUVTORGB_AVX512BW(yuvconstants)
+      STORERGBA_MASK_AVX512BW
+
+      "99:                                       \n"
+      "vzeroupper                                \n"
+      : [y_buf] "+r"(y_buf),
+        [u_buf] "+r"(u_buf),
+        [v_buf] "+r"(v_buf),
+        [dst_rgba] "+r"(dst_rgba),
+        [width] "+r"(width),
+        [temp] "=&r"(temp)
+      : [yuvconstants] "r"(yuvconstants),
+        [quadsplitperm] "r"(kSplitQuadWords),
+        [unperm] "r"(kUnpermuteAVX512)
+      : "memory", "cc", YUVTORGB_REGS_AVX512BW "xmm0", "xmm1", "xmm2", "xmm3",
+        "xmm4", "xmm5", "k1", "k2");
+}
+#endif  // HAS_I422TORGBAROW_AVX512BW
+
+#ifdef HAS_YUY2TOARGBROW_AVX512BW
+LIBYUV_TARGET_AVX512BW
+void OMITFP YUY2ToARGBRow_AVX512BW(const uint8_t* src_yuy2,
+                                   uint8_t* dst_argb,
+                                   const struct YuvConstants* yuvconstants,
+                                   int width) {
+  uintptr_t temp;
+  asm volatile(
+      YUVTORGB_SETUP_AVX512BW(yuvconstants)
+      "vbroadcasti32x4 %[kShufY],%%zmm14         \n"
+      "vbroadcasti32x4 %[kShufUV],%%zmm15        \n"
+      "vpternlogd  $0xff,%%zmm5,%%zmm5,%%zmm5    \n"
+      "sub         $0x20,%[width]                \n"
+      "jl          2f                            \n"
+
+      LABELALIGN
+      "1:                                        \n"
+      "vmovdqu32   (%[src_yuy2]),%%zmm1          \n"
+      "lea         0x40(%[src_yuy2]),%[src_yuy2] \n"
+      "vpshufb     %%zmm14,%%zmm1,%%zmm4         \n"
+      "vpshufb     %%zmm15,%%zmm1,%%zmm3         \n"
+      YUVTORGB_AVX512BW(yuvconstants)
+      STOREARGB_AVX512BW
+      "sub         $0x20,%[width]                \n"
+      "jge         1b                            \n"
+
+      "2:                                        \n"
+      "add         $0x20,%[width]                \n"
+      "jle         99f                           \n"
+
+      "mov         $-1,%[temp]                   \n"
+      "bzhi        %q[width],%[temp],%[temp]     \n"
+      "kmovd       %k[temp],%%k1                 \n"
+      "mov         $-1,%[temp]                   \n"
+      "add         $1,%k[width]                  \n"
+      "shr         $1,%k[width]                  \n"
+      "bzhi        %q[width],%[temp],%[temp]     \n"
+      "kmovw       %k[temp],%%k2                 \n"
+      "vmovdqu32   (%[src_yuy2]),%%zmm1%{%%k2%}%{z%}\n"
+      "vpshufb     %%zmm14,%%zmm1,%%zmm4         \n"
+      "vpshufb     %%zmm15,%%zmm1,%%zmm3         \n"
+      YUVTORGB_AVX512BW(yuvconstants)
+      STOREARGB_MASK_AVX512BW
+
+      "99:                                       \n"
+      "vzeroupper                                \n"
+      : [src_yuy2] "+r"(src_yuy2),
+        [dst_argb] "+r"(dst_argb),
+        [width] "+r"(width),
+        [temp] "=&r"(temp)
+      : [yuvconstants] "r"(yuvconstants),
+        [quadsplitperm] "r"(kSplitQuadWords),
+        [unperm] "r"(kUnpermuteAVX512),
+        [kShufY] "m"(kShuffleYUY2Y),
+        [kShufUV] "m"(kShuffleYUY2UV)
+      : "memory", "cc", YUVTORGB_REGS_AVX512BW "xmm0", "xmm1", "xmm2", "xmm3",
+        "xmm4", "xmm5", "xmm14", "xmm15", "k1", "k2");
+}
+#endif  // HAS_YUY2TOARGBROW_AVX512BW
+
+#ifdef HAS_UYVYTOARGBROW_AVX512BW
+LIBYUV_TARGET_AVX512BW
+void OMITFP UYVYToARGBRow_AVX512BW(const uint8_t* src_uyvy,
+                                   uint8_t* dst_argb,
+                                   const struct YuvConstants* yuvconstants,
+                                   int width) {
+  uintptr_t temp;
+  asm volatile(
+      YUVTORGB_SETUP_AVX512BW(yuvconstants)
+      "vbroadcasti32x4 %[kShufY],%%zmm14         \n"
+      "vbroadcasti32x4 %[kShufUV],%%zmm15        \n"
+      "vpternlogd  $0xff,%%zmm5,%%zmm5,%%zmm5    \n"
+      "sub         $0x20,%[width]                \n"
+      "jl          2f                            \n"
+
+      LABELALIGN
+      "1:                                        \n"
+      "vmovdqu32   (%[src_uyvy]),%%zmm1          \n"
+      "lea         0x40(%[src_uyvy]),%[src_uyvy] \n"
+      "vpshufb     %%zmm14,%%zmm1,%%zmm4         \n"
+      "vpshufb     %%zmm15,%%zmm1,%%zmm3         \n"
+      YUVTORGB_AVX512BW(yuvconstants)
+      STOREARGB_AVX512BW
+      "sub         $0x20,%[width]                \n"
+      "jge         1b                            \n"
+
+      "2:                                        \n"
+      "add         $0x20,%[width]                \n"
+      "jle         99f                           \n"
+
+      "mov         $-1,%[temp]                   \n"
+      "bzhi        %q[width],%[temp],%[temp]     \n"
+      "kmovd       %k[temp],%%k1                 \n"
+      "mov         $-1,%[temp]                   \n"
+      "add         $1,%k[width]                  \n"
+      "shr         $1,%k[width]                  \n"
+      "bzhi        %q[width],%[temp],%[temp]     \n"
+      "kmovw       %k[temp],%%k2                 \n"
+      "vmovdqu32   (%[src_uyvy]),%%zmm1%{%%k2%}%{z%}\n"
+      "vpshufb     %%zmm14,%%zmm1,%%zmm4         \n"
+      "vpshufb     %%zmm15,%%zmm1,%%zmm3         \n"
+      YUVTORGB_AVX512BW(yuvconstants)
+      STOREARGB_MASK_AVX512BW
+
+      "99:                                       \n"
+      "vzeroupper                                \n"
+      : [src_uyvy] "+r"(src_uyvy),
+        [dst_argb] "+r"(dst_argb),
+        [width] "+r"(width),
+        [temp] "=&r"(temp)
+      : [yuvconstants] "r"(yuvconstants),
+        [quadsplitperm] "r"(kSplitQuadWords),
+        [unperm] "r"(kUnpermuteAVX512),
+        [kShufY] "m"(kShuffleUYVYY),
+        [kShufUV] "m"(kShuffleUYVYUV)
+      : "memory", "cc", YUVTORGB_REGS_AVX512BW "xmm0", "xmm1", "xmm2", "xmm3",
+        "xmm4", "xmm5", "xmm14", "xmm15", "k1", "k2");
+}
+#endif  // HAS_UYVYTOARGBROW_AVX512BW
+
+#ifdef HAS_I210TOARGBROW_AVX512BW
+LIBYUV_TARGET_AVX512BW
+void OMITFP I210ToARGBRow_AVX512BW(const uint16_t* y_buf,
+                                   const uint16_t* u_buf,
+                                   const uint16_t* v_buf,
+                                   uint8_t* dst_argb,
+                                   const struct YuvConstants* yuvconstants,
+                                   int width) {
+  uintptr_t temp;
+  asm volatile(
+      YUVTORGB_SETUP_AVX512BW(yuvconstants)
+      "sub         %[u_buf],%[v_buf]             \n"
+      "vpternlogd  $0xff,%%zmm5,%%zmm5,%%zmm5    \n"
+      "sub         $0x20,%[width]                \n"
+      "jl          2f                            \n"
+
+      LABELALIGN
+      "1:                                        \n"
+      READYUV210_AVX512BW
+      YUVTORGB_AVX512BW(yuvconstants)
+      STOREARGB_AVX512BW
+      "sub         $0x20,%[width]                \n"
+      "jge         1b                            \n"
+
+      "2:                                        \n"
+      "add         $0x20,%[width]                \n"
+      "jle         99f                           \n"
+
+      READYUV210_MASK_AVX512BW
+      YUVTORGB_AVX512BW(yuvconstants)
+      STOREARGB_MASK_AVX512BW
+
+      "99:                                       \n"
+      "vzeroupper                                \n"
+      : [y_buf] "+r"(y_buf),
+        [u_buf] "+r"(u_buf),
+        [v_buf] "+r"(v_buf),
+        [dst_argb] "+r"(dst_argb),
+        [width] "+r"(width),
+        [temp] "=&r"(temp)
+      : [yuvconstants] "r"(yuvconstants),
+        [quadsplitperm] "r"(kSplitQuadWords),
+        [unperm] "r"(kUnpermuteAVX512)
+      : "memory", "cc", YUVTORGB_REGS_AVX512BW "xmm0", "xmm1", "xmm2", "xmm3",
+        "xmm4", "xmm5", "k1", "k2");
+}
+#endif  // HAS_I210TOARGBROW_AVX512BW
+
+#ifdef HAS_I210TOAR30ROW_AVX512BW
+LIBYUV_TARGET_AVX512BW
+void OMITFP I210ToAR30Row_AVX512BW(const uint16_t* y_buf,
+                                   const uint16_t* u_buf,
+                                   const uint16_t* v_buf,
+                                   uint8_t* dst_ar30,
+                                   const struct YuvConstants* yuvconstants,
+                                   int width) {
+  uintptr_t temp;
+  asm volatile(
+      YUVTORGB_SETUP_AVX512BW(yuvconstants)
+      "sub         %[u_buf],%[v_buf]             \n"
+      "vpternlogd  $0xff,%%zmm5,%%zmm5,%%zmm5    \n"
+      "vpsrlw      $6,%%zmm5,%%zmm7              \n"
+      "vpsllw      $4,%%zmm7,%%zmm7              \n"
+      "vpsllw      $10,%%zmm5,%%zmm19            \n"
+      "vpsllw      $14,%%zmm5,%%zmm5             \n"
+      "vpxord      %%zmm6,%%zmm6,%%zmm6          \n"
+      "vmovdqu16   (%[permar30_0]),%%zmm20       \n"
+      "vmovdqu16   (%[permar30_1]),%%zmm21       \n"
+      "sub         $0x20,%[width]                \n"
+      "jl          2f                            \n"
+
+      LABELALIGN
+      "1:                                        \n"
+      READYUV210_AVX512BW
+      YUVTORGB16_AVX512BW(yuvconstants)
+      STOREAR30_AVX512BW
+      "sub         $0x20,%[width]                \n"
+      "jge         1b                            \n"
+
+      "2:                                        \n"
+      "add         $0x20,%[width]                \n"
+      "jle         99f                           \n"
+
+      READYUV210_MASK_AVX512BW
+      YUVTORGB16_AVX512BW(yuvconstants)
+      STOREAR30_MASK_AVX512BW
+
+      "99:                                       \n"
+      "vzeroupper                                \n"
+      : [y_buf] "+r"(y_buf),
+        [u_buf] "+r"(u_buf),
+        [v_buf] "+r"(v_buf),
+        [dst_ar30] "+r"(dst_ar30),
+        [width] "+r"(width),
+        [temp] "=&r"(temp)
+      : [yuvconstants] "r"(yuvconstants),
+        [quadsplitperm] "r"(kSplitQuadWords),
+        [unperm] "r"(kUnpermuteAVX512),
+        [permar30_0] "r"(kPermAR30_0),
+        [permar30_1] "r"(kPermAR30_1)
+      : "memory", "cc", YUVTORGB_REGS_AVX512BW "xmm0", "xmm1", "xmm2", "xmm3",
+        "xmm4", "xmm5", "xmm6", "xmm7", "xmm19", "xmm20", "xmm21", "k1", "k2");
+}
+#endif  // HAS_I210TOAR30ROW_AVX512BW
+
+#ifdef HAS_I210ALPHATOARGBROW_AVX512BW
+LIBYUV_TARGET_AVX512BW
+void OMITFP I210AlphaToARGBRow_AVX512BW(const uint16_t* y_buf,
+                                        const uint16_t* u_buf,
+                                        const uint16_t* v_buf,
+                                        const uint16_t* a_buf,
+                                        uint8_t* dst_argb,
+                                        const struct YuvConstants* yuvconstants,
+                                        int width) {
+  uintptr_t temp;
+  asm volatile(
+      YUVTORGB_SETUP_AVX512BW(yuvconstants)
+      "sub         %[u_buf],%[v_buf]             \n"
+      "sub         $0x20,%[width]                \n"
+      "jl          2f                            \n"
+
+      LABELALIGN
+      "1:                                        \n"
+      READYUV210_AVX512BW
+      "vmovdqu16   (%[a_buf]),%%zmm5             \n"
+      "lea         0x40(%[a_buf]),%[a_buf]       \n"
+      "vpsrlw      $2,%%zmm5,%%zmm5              \n"
+      "vpackuswb   %%zmm5,%%zmm5,%%zmm5          \n"
+      YUVTORGB_AVX512BW(yuvconstants)
+      STOREARGB_AVX512BW
+      "sub         $0x20,%[width]                \n"
+      "jge         1b                            \n"
+
+      "2:                                        \n"
+      "add         $0x20,%[width]                \n"
+      "jle         99f                           \n"
+
+      READYUV210_MASK_AVX512BW
+      "vmovdqu16   (%[a_buf]),%%zmm5%{%%k1%}%{z%}\n"
+      "vpsrlw      $2,%%zmm5,%%zmm5              \n"
+      "vpackuswb   %%zmm5,%%zmm5,%%zmm5          \n"
+      YUVTORGB_AVX512BW(yuvconstants)
+      STOREARGB_MASK_AVX512BW
+
+      "99:                                       \n"
+      "vzeroupper                                \n"
+      : [y_buf] "+r"(y_buf),
+        [u_buf] "+r"(u_buf),
+        [v_buf] "+r"(v_buf),
+        [a_buf] "+r"(a_buf),
+        [dst_argb] "+r"(dst_argb),
+        [width] "+r"(width),
+        [temp] "=&r"(temp)
+      : [yuvconstants] "r"(yuvconstants),
+        [quadsplitperm] "r"(kSplitQuadWords),
+        [unperm] "r"(kUnpermuteAVX512)
+      : "memory", "cc", YUVTORGB_REGS_AVX512BW "xmm0", "xmm1", "xmm2", "xmm3",
+        "xmm4", "xmm5", "k1", "k2");
+}
+#endif  // HAS_I210ALPHATOARGBROW_AVX512BW
+
+#ifdef HAS_I212TOARGBROW_AVX512BW
+LIBYUV_TARGET_AVX512BW
+void OMITFP I212ToARGBRow_AVX512BW(const uint16_t* y_buf,
+                                   const uint16_t* u_buf,
+                                   const uint16_t* v_buf,
+                                   uint8_t* dst_argb,
+                                   const struct YuvConstants* yuvconstants,
+                                   int width) {
+  uintptr_t temp;
+  asm volatile(
+      YUVTORGB_SETUP_AVX512BW(yuvconstants)
+      "sub         %[u_buf],%[v_buf]             \n"
+      "vpternlogd  $0xff,%%zmm5,%%zmm5,%%zmm5    \n"
+      "sub         $0x20,%[width]                \n"
+      "jl          2f                            \n"
+
+      LABELALIGN
+      "1:                                        \n"
+      READYUV212_AVX512BW
+      YUVTORGB_AVX512BW(yuvconstants)
+      STOREARGB_AVX512BW
+      "sub         $0x20,%[width]                \n"
+      "jge         1b                            \n"
+
+      "2:                                        \n"
+      "add         $0x20,%[width]                \n"
+      "jle         99f                           \n"
+
+      READYUV212_MASK_AVX512BW
+      YUVTORGB_AVX512BW(yuvconstants)
+      STOREARGB_MASK_AVX512BW
+
+      "99:                                       \n"
+      "vzeroupper                                \n"
+      : [y_buf] "+r"(y_buf),
+        [u_buf] "+r"(u_buf),
+        [v_buf] "+r"(v_buf),
+        [dst_argb] "+r"(dst_argb),
+        [width] "+r"(width),
+        [temp] "=&r"(temp)
+      : [yuvconstants] "r"(yuvconstants),
+        [quadsplitperm] "r"(kSplitQuadWords),
+        [unperm] "r"(kUnpermuteAVX512)
+      : "memory", "cc", YUVTORGB_REGS_AVX512BW "xmm0", "xmm1", "xmm2", "xmm3",
+        "xmm4", "xmm5", "k1", "k2");
+}
+#endif  // HAS_I212TOARGBROW_AVX512BW
+
+#ifdef HAS_I212TOAR30ROW_AVX512BW
+LIBYUV_TARGET_AVX512BW
+void OMITFP I212ToAR30Row_AVX512BW(const uint16_t* y_buf,
+                                   const uint16_t* u_buf,
+                                   const uint16_t* v_buf,
+                                   uint8_t* dst_ar30,
+                                   const struct YuvConstants* yuvconstants,
+                                   int width) {
+  uintptr_t temp;
+  asm volatile(
+      YUVTORGB_SETUP_AVX512BW(yuvconstants)
+      "sub         %[u_buf],%[v_buf]             \n"
+      "vpternlogd  $0xff,%%zmm5,%%zmm5,%%zmm5    \n"
+      "vpsrlw      $6,%%zmm5,%%zmm7              \n"
+      "vpsllw      $4,%%zmm7,%%zmm7              \n"
+      "vpsllw      $10,%%zmm5,%%zmm19            \n"
+      "vpsllw      $14,%%zmm5,%%zmm5             \n"
+      "vpxord      %%zmm6,%%zmm6,%%zmm6          \n"
+      "vmovdqu16   (%[permar30_0]),%%zmm20       \n"
+      "vmovdqu16   (%[permar30_1]),%%zmm21       \n"
+      "sub         $0x20,%[width]                \n"
+      "jl          2f                            \n"
+
+      LABELALIGN
+      "1:                                        \n"
+      READYUV212_AVX512BW
+      YUVTORGB16_AVX512BW(yuvconstants)
+      STOREAR30_AVX512BW
+      "sub         $0x20,%[width]                \n"
+      "jge         1b                            \n"
+
+      "2:                                        \n"
+      "add         $0x20,%[width]                \n"
+      "jle         99f                           \n"
+
+      READYUV212_MASK_AVX512BW
+      YUVTORGB16_AVX512BW(yuvconstants)
+      STOREAR30_MASK_AVX512BW
+
+      "99:                                       \n"
+      "vzeroupper                                \n"
+      : [y_buf] "+r"(y_buf),
+        [u_buf] "+r"(u_buf),
+        [v_buf] "+r"(v_buf),
+        [dst_ar30] "+r"(dst_ar30),
+        [width] "+r"(width),
+        [temp] "=&r"(temp)
+      : [yuvconstants] "r"(yuvconstants),
+        [quadsplitperm] "r"(kSplitQuadWords),
+        [unperm] "r"(kUnpermuteAVX512),
+        [permar30_0] "r"(kPermAR30_0),
+        [permar30_1] "r"(kPermAR30_1)
+      : "memory", "cc", YUVTORGB_REGS_AVX512BW "xmm0", "xmm1", "xmm2", "xmm3",
+        "xmm4", "xmm5", "xmm6", "xmm7", "xmm19", "xmm20", "xmm21", "k1", "k2");
+}
+#endif  // HAS_I212TOAR30ROW_AVX512BW
+
+#ifdef HAS_I410TOARGBROW_AVX512BW
+LIBYUV_TARGET_AVX512BW
+void OMITFP I410ToARGBRow_AVX512BW(const uint16_t* y_buf,
+                                   const uint16_t* u_buf,
+                                   const uint16_t* v_buf,
+                                   uint8_t* dst_argb,
+                                   const struct YuvConstants* yuvconstants,
+                                   int width) {
+  uintptr_t temp;
+  asm volatile(
+      YUVTORGB_SETUP_AVX512BW(yuvconstants)
+      "sub         %[u_buf],%[v_buf]             \n"
+      "vpternlogd  $0xff,%%zmm5,%%zmm5,%%zmm5    \n"
+      "sub         $0x20,%[width]                \n"
+      "jl          2f                            \n"
+
+      LABELALIGN
+      "1:                                        \n"
+      READYUV410_AVX512BW
+      YUVTORGB_AVX512BW(yuvconstants)
+      STOREARGB_AVX512BW
+      "sub         $0x20,%[width]                \n"
+      "jge         1b                            \n"
+
+      "2:                                        \n"
+      "add         $0x20,%[width]                \n"
+      "jle         99f                           \n"
+
+      READYUV410_MASK_AVX512BW
+      YUVTORGB_AVX512BW(yuvconstants)
+      STOREARGB_MASK_AVX512BW
+
+      "99:                                       \n"
+      "vzeroupper                                \n"
+      : [y_buf] "+r"(y_buf),
+        [u_buf] "+r"(u_buf),
+        [v_buf] "+r"(v_buf),
+        [dst_argb] "+r"(dst_argb),
+        [width] "+r"(width),
+        [temp] "=&r"(temp)
+      : [yuvconstants] "r"(yuvconstants),
+        [quadsplitperm] "r"(kSplitQuadWords),
+        [unperm] "r"(kUnpermuteAVX512)
+      : "memory", "cc", YUVTORGB_REGS_AVX512BW "xmm0", "xmm1", "xmm2", "xmm3",
+        "xmm4", "xmm5", "k1", "k2");
+}
+#endif  // HAS_I410TOARGBROW_AVX512BW
+
+#ifdef HAS_I410TOAR30ROW_AVX512BW
+LIBYUV_TARGET_AVX512BW
+void OMITFP I410ToAR30Row_AVX512BW(const uint16_t* y_buf,
+                                   const uint16_t* u_buf,
+                                   const uint16_t* v_buf,
+                                   uint8_t* dst_ar30,
+                                   const struct YuvConstants* yuvconstants,
+                                   int width) {
+  uintptr_t temp;
+  asm volatile(
+      YUVTORGB_SETUP_AVX512BW(yuvconstants)
+      "sub         %[u_buf],%[v_buf]             \n"
+      "vpternlogd  $0xff,%%zmm5,%%zmm5,%%zmm5    \n"
+      "vpsrlw      $6,%%zmm5,%%zmm7              \n"
+      "vpsllw      $4,%%zmm7,%%zmm7              \n"
+      "vpsllw      $10,%%zmm5,%%zmm19            \n"
+      "vpsllw      $14,%%zmm5,%%zmm5             \n"
+      "vpxord      %%zmm6,%%zmm6,%%zmm6          \n"
+      "vmovdqu16   (%[permar30_0]),%%zmm20       \n"
+      "vmovdqu16   (%[permar30_1]),%%zmm21       \n"
+      "sub         $0x20,%[width]                \n"
+      "jl          2f                            \n"
+
+      LABELALIGN
+      "1:                                        \n"
+      READYUV410_AVX512BW
+      YUVTORGB16_AVX512BW(yuvconstants)
+      STOREAR30_AVX512BW
+      "sub         $0x20,%[width]                \n"
+      "jge         1b                            \n"
+
+      "2:                                        \n"
+      "add         $0x20,%[width]                \n"
+      "jle         99f                           \n"
+
+      READYUV410_MASK_AVX512BW
+      YUVTORGB16_AVX512BW(yuvconstants)
+      STOREAR30_MASK_AVX512BW
+
+      "99:                                       \n"
+      "vzeroupper                                \n"
+      : [y_buf] "+r"(y_buf),
+        [u_buf] "+r"(u_buf),
+        [v_buf] "+r"(v_buf),
+        [dst_ar30] "+r"(dst_ar30),
+        [width] "+r"(width),
+        [temp] "=&r"(temp)
+      : [yuvconstants] "r"(yuvconstants),
+        [quadsplitperm] "r"(kSplitQuadWords),
+        [unperm] "r"(kUnpermuteAVX512),
+        [permar30_0] "r"(kPermAR30_0),
+        [permar30_1] "r"(kPermAR30_1)
+      : "memory", "cc", YUVTORGB_REGS_AVX512BW "xmm0", "xmm1", "xmm2", "xmm3",
+        "xmm4", "xmm5", "xmm6", "xmm7", "xmm19", "xmm20", "xmm21", "k1", "k2");
+}
+#endif  // HAS_I410TOAR30ROW_AVX512BW
+
+#ifdef HAS_I410ALPHATOARGBROW_AVX512BW
+LIBYUV_TARGET_AVX512BW
+void OMITFP I410AlphaToARGBRow_AVX512BW(const uint16_t* y_buf,
+                                        const uint16_t* u_buf,
+                                        const uint16_t* v_buf,
+                                        const uint16_t* a_buf,
+                                        uint8_t* dst_argb,
+                                        const struct YuvConstants* yuvconstants,
+                                        int width) {
+  uintptr_t temp;
+  asm volatile(
+      YUVTORGB_SETUP_AVX512BW(yuvconstants)
+      "sub         %[u_buf],%[v_buf]             \n"
+      "sub         $0x20,%[width]                \n"
+      "jl          2f                            \n"
+
+      LABELALIGN
+      "1:                                        \n"
+      READYUV410_AVX512BW
+      "vmovdqu16   (%[a_buf]),%%zmm5             \n"
+      "lea         0x40(%[a_buf]),%[a_buf]       \n"
+      "vpsrlw      $2,%%zmm5,%%zmm5              \n"
+      "vpackuswb   %%zmm5,%%zmm5,%%zmm5          \n"
+      YUVTORGB_AVX512BW(yuvconstants)
+      STOREARGB_AVX512BW
+      "sub         $0x20,%[width]                \n"
+      "jge         1b                            \n"
+
+      "2:                                        \n"
+      "add         $0x20,%[width]                \n"
+      "jle         99f                           \n"
+
+      READYUV410_MASK_AVX512BW
+      "vmovdqu16   (%[a_buf]),%%zmm5%{%%k1%}%{z%}\n"
+      "vpsrlw      $2,%%zmm5,%%zmm5              \n"
+      "vpackuswb   %%zmm5,%%zmm5,%%zmm5          \n"
+      YUVTORGB_AVX512BW(yuvconstants)
+      STOREARGB_MASK_AVX512BW
+
+      "99:                                       \n"
+      "vzeroupper                                \n"
+      : [y_buf] "+r"(y_buf),
+        [u_buf] "+r"(u_buf),
+        [v_buf] "+r"(v_buf),
+        [a_buf] "+r"(a_buf),
+        [dst_argb] "+r"(dst_argb),
+        [width] "+r"(width),
+        [temp] "=&r"(temp)
+      : [yuvconstants] "r"(yuvconstants),
+        [quadsplitperm] "r"(kSplitQuadWords),
+        [unperm] "r"(kUnpermuteAVX512)
+      : "memory", "cc", YUVTORGB_REGS_AVX512BW "xmm0", "xmm1", "xmm2", "xmm3",
+        "xmm4", "xmm5", "k1", "k2");
+}
+#endif  // HAS_I410ALPHATOARGBROW_AVX512BW
+
+#ifdef HAS_P210TOARGBROW_AVX512BW
+LIBYUV_TARGET_AVX512BW
+void OMITFP P210ToARGBRow_AVX512BW(const uint16_t* y_buf,
+                                   const uint16_t* uv_buf,
+                                   uint8_t* dst_argb,
+                                   const struct YuvConstants* yuvconstants,
+                                   int width) {
+  uintptr_t temp;
+  asm volatile(
+      YUVTORGB_SETUP_AVX512BW(yuvconstants)
+      "vbroadcasti32x4 %[kShufUV],%%zmm14        \n"
+      "vpternlogd  $0xff,%%zmm5,%%zmm5,%%zmm5    \n"
+      "sub         $0x20,%[width]                \n"
+      "jl          2f                            \n"
+
+      LABELALIGN
+      "1:                                        \n"
+      READP210_AVX512BW
+      YUVTORGB_AVX512BW(yuvconstants)
+      STOREARGB_AVX512BW
+      "sub         $0x20,%[width]                \n"
+      "jge         1b                            \n"
+
+      "2:                                        \n"
+      "add         $0x20,%[width]                \n"
+      "jle         99f                           \n"
+
+      READP210_MASK_AVX512BW
+      YUVTORGB_AVX512BW(yuvconstants)
+      STOREARGB_MASK_AVX512BW
+
+      "99:                                       \n"
+      "vzeroupper                                \n"
+      : [y_buf] "+r"(y_buf),
+        [uv_buf] "+r"(uv_buf),
+        [dst_argb] "+r"(dst_argb),
+        [width] "+r"(width),
+        [temp] "=&r"(temp)
+      : [yuvconstants] "r"(yuvconstants),
+        [quadsplitperm] "r"(kSplitQuadWords),
+        [unperm] "r"(kUnpermuteAVX512),
+        [kShufUV] "m"(kShuffleYUY2UV)
+      : "memory", "cc", YUVTORGB_REGS_AVX512BW "xmm0", "xmm1", "xmm2", "xmm3",
+        "xmm4", "xmm5", "xmm14", "k1", "k2");
+}
+#endif  // HAS_P210TOARGBROW_AVX512BW
+
+#ifdef HAS_P210TOAR30ROW_AVX512BW
+LIBYUV_TARGET_AVX512BW
+void OMITFP P210ToAR30Row_AVX512BW(const uint16_t* y_buf,
+                                   const uint16_t* uv_buf,
+                                   uint8_t* dst_ar30,
+                                   const struct YuvConstants* yuvconstants,
+                                   int width) {
+  uintptr_t temp;
+  asm volatile(
+      YUVTORGB_SETUP_AVX512BW(yuvconstants)
+      "vbroadcasti32x4 %[kShufUV],%%zmm14        \n"
+      "vpternlogd  $0xff,%%zmm5,%%zmm5,%%zmm5    \n"
+      "vpsrlw      $6,%%zmm5,%%zmm7              \n"
+      "vpsllw      $4,%%zmm7,%%zmm7              \n"
+      "vpsllw      $10,%%zmm5,%%zmm19            \n"
+      "vpsllw      $14,%%zmm5,%%zmm5             \n"
+      "vpxord      %%zmm6,%%zmm6,%%zmm6          \n"
+      "vmovdqu16   (%[permar30_0]),%%zmm20       \n"
+      "vmovdqu16   (%[permar30_1]),%%zmm21       \n"
+      "sub         $0x20,%[width]                \n"
+      "jl          2f                            \n"
+
+      LABELALIGN
+      "1:                                        \n"
+      READP210_AVX512BW
+      YUVTORGB16_AVX512BW(yuvconstants)
+      STOREAR30_AVX512BW
+      "sub         $0x20,%[width]                \n"
+      "jge         1b                            \n"
+
+      "2:                                        \n"
+      "add         $0x20,%[width]                \n"
+      "jle         99f                           \n"
+
+      READP210_MASK_AVX512BW
+      YUVTORGB16_AVX512BW(yuvconstants)
+      STOREAR30_MASK_AVX512BW
+
+      "99:                                       \n"
+      "vzeroupper                                \n"
+      : [y_buf] "+r"(y_buf),
+        [uv_buf] "+r"(uv_buf),
+        [dst_ar30] "+r"(dst_ar30),
+        [width] "+r"(width),
+        [temp] "=&r"(temp)
+      : [yuvconstants] "r"(yuvconstants),
+        [quadsplitperm] "r"(kSplitQuadWords),
+        [unperm] "r"(kUnpermuteAVX512),
+        [permar30_0] "r"(kPermAR30_0),
+        [permar30_1] "r"(kPermAR30_1),
+        [kShufUV] "m"(kShuffleYUY2UV)
+      : "memory", "cc", YUVTORGB_REGS_AVX512BW "xmm0", "xmm1", "xmm2", "xmm3",
+        "xmm4", "xmm5", "xmm6", "xmm7", "xmm14", "xmm19", "xmm20", "xmm21",
+        "k1", "k2");
+}
+#endif  // HAS_P210TOAR30ROW_AVX512BW
+
+#ifdef HAS_P410TOARGBROW_AVX512BW
+LIBYUV_TARGET_AVX512BW
+void OMITFP P410ToARGBRow_AVX512BW(const uint16_t* y_buf,
+                                   const uint16_t* uv_buf,
+                                   uint8_t* dst_argb,
+                                   const struct YuvConstants* yuvconstants,
+                                   int width) {
+  uintptr_t temp;
+  asm volatile(
+      YUVTORGB_SETUP_AVX512BW(yuvconstants)
+      "vpternlogd  $0xff,%%zmm5,%%zmm5,%%zmm5    \n"
+      "sub         $0x20,%[width]                \n"
+      "jl          2f                            \n"
+
+      LABELALIGN
+      "1:                                        \n"
+      READP410_AVX512BW
+      YUVTORGB_AVX512BW(yuvconstants)
+      STOREARGB_AVX512BW
+      "sub         $0x20,%[width]                \n"
+      "jge         1b                            \n"
+
+      "2:                                        \n"
+      "add         $0x20,%[width]                \n"
+      "jle         99f                           \n"
+
+      READP410_MASK_AVX512BW
+      YUVTORGB_AVX512BW(yuvconstants)
+      STOREARGB_MASK_AVX512BW
+
+      "99:                                       \n"
+      "vzeroupper                                \n"
+      : [y_buf] "+r"(y_buf),
+        [uv_buf] "+r"(uv_buf),
+        [dst_argb] "+r"(dst_argb),
+        [width] "+r"(width),
+        [temp] "=&r"(temp)
+      : [yuvconstants] "r"(yuvconstants),
+        [quadsplitperm] "r"(kSplitQuadWords),
+        [unperm] "r"(kUnpermuteAVX512)
+      : "memory", "cc", YUVTORGB_REGS_AVX512BW "xmm0", "xmm1", "xmm2", "xmm3",
+        "xmm4", "xmm5", "k1", "k2");
+}
+#endif  // HAS_P410TOARGBROW_AVX512BW
+
+#ifdef HAS_P410TOAR30ROW_AVX512BW
+LIBYUV_TARGET_AVX512BW
+void OMITFP P410ToAR30Row_AVX512BW(const uint16_t* y_buf,
+                                   const uint16_t* uv_buf,
+                                   uint8_t* dst_ar30,
+                                   const struct YuvConstants* yuvconstants,
+                                   int width) {
+  uintptr_t temp;
+  asm volatile(
+      YUVTORGB_SETUP_AVX512BW(yuvconstants)
+      "vpternlogd  $0xff,%%zmm5,%%zmm5,%%zmm5    \n"
+      "vpsrlw      $6,%%zmm5,%%zmm7              \n"
+      "vpsllw      $4,%%zmm7,%%zmm7              \n"
+      "vpsllw      $10,%%zmm5,%%zmm19            \n"
+      "vpsllw      $14,%%zmm5,%%zmm5             \n"
+      "vpxord      %%zmm6,%%zmm6,%%zmm6          \n"
+      "vmovdqu16   (%[permar30_0]),%%zmm20       \n"
+      "vmovdqu16   (%[permar30_1]),%%zmm21       \n"
+      "sub         $0x20,%[width]                \n"
+      "jl          2f                            \n"
+
+      LABELALIGN
+      "1:                                        \n"
+      READP410_AVX512BW
+      YUVTORGB16_AVX512BW(yuvconstants)
+      STOREAR30_AVX512BW
+      "sub         $0x20,%[width]                \n"
+      "jge         1b                            \n"
+
+      "2:                                        \n"
+      "add         $0x20,%[width]                \n"
+      "jle         99f                           \n"
+
+      READP410_MASK_AVX512BW
+      YUVTORGB16_AVX512BW(yuvconstants)
+      STOREAR30_MASK_AVX512BW
+
+      "99:                                       \n"
+      "vzeroupper                                \n"
+      : [y_buf] "+r"(y_buf),
+        [uv_buf] "+r"(uv_buf),
+        [dst_ar30] "+r"(dst_ar30),
+        [width] "+r"(width),
+        [temp] "=&r"(temp)
+      : [yuvconstants] "r"(yuvconstants),
+        [quadsplitperm] "r"(kSplitQuadWords),
+        [unperm] "r"(kUnpermuteAVX512),
+        [permar30_0] "r"(kPermAR30_0),
+        [permar30_1] "r"(kPermAR30_1)
+      : "memory", "cc", YUVTORGB_REGS_AVX512BW "xmm0", "xmm1", "xmm2", "xmm3",
+        "xmm4", "xmm5", "xmm6", "xmm7", "xmm19", "xmm20", "xmm21", "k1", "k2");
+}
+#endif  // HAS_P410TOAR30ROW_AVX512BW
 
 #endif  // !defined(LIBYUV_DISABLE_X86) &&
         // (defined(__x86_64__) || defined(__i386__)) &&

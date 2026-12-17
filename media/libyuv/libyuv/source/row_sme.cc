@@ -10,6 +10,18 @@
 
 #include "libyuv/compare_row.h"
 #include "libyuv/row.h"
+
+#if !defined(LIBYUV_DISABLE_SME) && \
+    (defined(CLANG_HAS_SME) || defined(GCC_HAS_SME)) && defined(__aarch64__)
+#if defined(__clang__)
+#pragma clang attribute push( \
+    __attribute__((target("arch=armv8.5-a+i8mm+sme"))), apply_to = function)
+#elif defined(__GNUC__)
+#pragma GCC push_options
+#pragma GCC target("arch=armv8.5-a+i8mm+sve2+sme")
+#endif
+#endif
+
 #include "libyuv/row_sve.h"
 
 #ifdef __cplusplus
@@ -24,17 +36,8 @@ extern "C" {
 // asm statement, and other OS ABIs (e.g. Windows) differ in which registers
 // are callee-saved. List "memory" first, then "cc", then registers.
 
-#if !defined(LIBYUV_DISABLE_SME) && defined(CLANG_HAS_SME) && \
-    defined(__aarch64__)
-
-#define RGBTOARGB8_SVE_2X                                 \
-  /* Inputs: B: z16.h,  G: z17.h,  R: z18.h,  A: z19.b */ \
-  "uqshrnb     z16.b, z16.h, #6     \n" /* B0 */          \
-  "uqshrnb     z17.b, z17.h, #6     \n" /* G0 */          \
-  "uqshrnb     z18.b, z18.h, #6     \n" /* R0 */          \
-  "uqshrnt     z16.b, z20.h, #6     \n" /* B1 */          \
-  "uqshrnt     z17.b, z21.h, #6     \n" /* G1 */          \
-  "uqshrnt     z18.b, z22.h, #6     \n" /* R1 */
+#if !defined(LIBYUV_DISABLE_SME) && \
+    (defined(CLANG_HAS_SME) || defined(GCC_HAS_SME)) && defined(__aarch64__)
 
 __arm_locally_streaming void I444ToARGBRow_SME(
     const uint8_t* src_y,
@@ -44,44 +47,7 @@ __arm_locally_streaming void I444ToARGBRow_SME(
     const struct YuvConstants* yuvconstants,
     int width) {
   // Streaming-SVE only, no use of ZA tile.
-  uint64_t vl;
-  asm volatile(
-      "cntb     %[vl]                                   \n"
-      "ptrue    p0.b                                    \n"  //
-      YUVTORGB_SVE_SETUP
-      "dup      z19.b, #255                             \n"  // A
-      "subs     %w[width], %w[width], %w[vl]            \n"
-      "b.lt     2f                                      \n"
-
-      // Run bulk of computation with an all-true predicate to avoid predicate
-      // generation overhead.
-      "ptrue    p1.b                                    \n"
-      "1:                                               \n"  //
-      READYUV444_SVE_2X I444TORGB_SVE_2X RGBTOARGB8_SVE_2X
-      "subs     %w[width], %w[width], %w[vl]            \n"
-      "st4b     {z16.b, z17.b, z18.b, z19.b}, p1, [%[dst_argb]] \n"
-      "incb     %[dst_argb], all, mul #4                \n"
-      "b.ge     1b                                      \n"
-
-      "2:                                               \n"
-      "adds     %w[width], %w[width], %w[vl]            \n"
-      "b.eq     99f                                     \n"
-
-      // Calculate a predicate for the final iteration to deal with the tail.
-      "whilelt  p1.b, wzr, %w[width]                    \n"  //
-      READYUV444_SVE_2X I444TORGB_SVE_2X RGBTOARGB8_SVE_2X
-      "st4b     {z16.b, z17.b, z18.b, z19.b}, p1, [%[dst_argb]] \n"
-
-      "99:                                              \n"
-      : [src_y] "+r"(src_y),                               // %[src_y]
-        [src_u] "+r"(src_u),                               // %[src_u]
-        [src_v] "+r"(src_v),                               // %[src_v]
-        [dst_argb] "+r"(dst_argb),                         // %[dst_argb]
-        [width] "+r"(width),                               // %[width]
-        [vl] "=&r"(vl)                                     // %[vl]
-      : [kUVCoeff] "r"(&yuvconstants->kUVCoeff),           // %[kUVCoeff]
-        [kRGBCoeffBias] "r"(&yuvconstants->kRGBCoeffBias)  // %[kRGBCoeffBias]
-      : "cc", "memory", YUVTORGB_SVE_REGS);
+  I444ToARGBRow_SVE_SC(src_y, src_u, src_v, dst_argb, yuvconstants, width);
 }
 
 __arm_locally_streaming void I444ToRGB24Row_SME(
@@ -465,53 +431,43 @@ __arm_locally_streaming void ARGBMultiplyRow_SME(const uint8_t* src_argb,
         [width] "+r"(width),          // %[width]
         [vl] "=&r"(vl)                // %[vl]
       :
-      : "memory", "cc", "z0", "z1", "z2", "p0", "p1");
+      : "memory", "cc", "z0", "z1", "z2", "p0");
 }
 
 __arm_locally_streaming void MergeUVRow_SME(const uint8_t* src_u,
                                             const uint8_t* src_v,
                                             uint8_t* dst_uv,
                                             int width) {
-  // Streaming-SVE only, no use of ZA tile.
-  int vl;
-  asm volatile(
-      "cntb    %x[vl]                                   \n"
-      "subs    %w[width], %w[width], %w[vl]             \n"
-      "b.lt    2f                                       \n"
-
-      // Run bulk of computation with an all-true predicate to avoid predicate
-      // generation overhead.
-      "ptrue   p0.b                                     \n"
-      "1:                                               \n"
-      "ld1b    {z1.b}, p0/z, [%[src_u]]                 \n"
-      "ld1b    {z2.b}, p0/z, [%[src_v]]                 \n"
-      "incb    %[src_u]                                 \n"
-      "incb    %[src_v]                                 \n"
-      "subs    %w[width], %w[width], %w[vl]             \n"
-      "st2b    {z1.b, z2.b}, p0, [%[dst_uv]]            \n"
-      "incb    %[dst_uv], all, mul #2                   \n"
-      "b.ge    1b                                       \n"
-
-      "2:                                               \n"
-      "adds    %w[width], %w[width], %w[vl]             \n"
-      "b.eq    99f                                      \n"
-
-      // Calculate a predicate for the final iteration to deal with the tail.
-      "whilelt p0.b, wzr, %w[width]                     \n"
-      "ld1b    {z1.b}, p0/z, [%[src_u]]                 \n"
-      "ld1b    {z2.b}, p0/z, [%[src_v]]                 \n"
-      "subs    %w[width], %w[width], %w[vl]             \n"
-      "st2b    {z1.b, z2.b}, p0, [%[dst_uv]]            \n"
-
-      "99:                                              \n"
-      : [src_u] "+r"(src_u),    // %[src_u]
-        [src_v] "+r"(src_v),    // %[src_v]
-        [dst_uv] "+r"(dst_uv),  // %[dst_uv]
-        [width] "+r"(width),    // %[width]
-        [vl] "=&r"(vl)          // %[vl]
-      :
-      : "memory", "cc", "z0", "z1", "z2", "p0");
+  MergeUVRow_SVE_SC(src_u, src_v, dst_uv, width);
 }
+
+__arm_locally_streaming void SplitUVRow_SME(const uint8_t* src_uv,
+                                            uint8_t* dst_u,
+                                            uint8_t* dst_v,
+                                            int width) {
+  SplitUVRow_SVE_SC(src_uv, dst_u, dst_v, width);
+}
+
+__arm_locally_streaming void HalfMergeUVRow_SME(const uint8_t* src_u,
+                                                int src_stride_u,
+                                                const uint8_t* src_v,
+                                                int src_stride_v,
+                                                uint8_t* dst_uv,
+                                                int width) {
+  HalfMergeUVRow_SVE_SC(src_u, src_stride_u, src_v, src_stride_v, dst_uv,
+                        width);
+}
+
+#ifdef HAS_HALFUVROW_SME
+__arm_locally_streaming void HalfUVRow_SME(const uint8_t* src_u,
+                                           ptrdiff_t src_stride_u,
+                                           const uint8_t* src_v,
+                                           ptrdiff_t src_stride_v,
+                                           uint8_t* dst_uv,
+                                           int width) {
+  HalfUVRow_SVE_SC(src_u, src_stride_u, src_v, src_stride_v, dst_uv, width);
+}
+#endif  // HAS_HALFUVROW_SME
 
 __arm_locally_streaming void MergeUVRow_16_SME(const uint16_t* src_u,
                                                const uint16_t* src_v,
@@ -552,7 +508,6 @@ __arm_locally_streaming void MergeUVRow_16_SME(const uint16_t* src_u,
       "ld1h    {z2.h}, p0/z, [%[src_v]]                 \n"
       "lsl     z1.h, p0/m, z1.h, z0.h                   \n"
       "lsl     z2.h, p0/m, z2.h, z0.h                   \n"
-      "subs    %w[width], %w[width], %w[vl]             \n"
       "st2h    {z1.h, z2.h}, p0, [%[dst_uv]]            \n"
 
       "99:                                              \n"
@@ -624,94 +579,26 @@ __arm_locally_streaming void Convert16To8Row_SME(const uint16_t* src_y,
         [width] "+r"(width),  // %[width]
         [vl] "=&r"(vl)        // %[vl]
       : [shift] "r"(shift)    // %[shift]
-      : "cc", "memory", "z0", "z1", "z2", "p0", "p1", "p2");
+      : "memory", "cc", "z0", "z1", "z2", "p0", "p1", "p2");
 }
 
 __arm_locally_streaming void CopyRow_SME(const uint8_t* src,
                                          uint8_t* dst,
                                          int width) {
-  // Streaming-SVE only, no use of ZA tile.
-  int vl;
-  asm volatile(
-      "cntb    %x[vl]                                   \n"
-      "subs    %w[width], %w[width], %w[vl]             \n"
-      "b.lt    2f                                       \n"
-
-      // Run bulk of computation with an all-true predicate to avoid predicate
-      // generation overhead.
-      "ptrue   p0.b                                     \n"
-      "1:                                               \n"
-      "ld1b    {z0.b}, p0/z, [%[src]]                   \n"
-      "incb    %[src]                                   \n"
-      "subs    %w[width], %w[width], %w[vl]             \n"
-      "st1b    {z0.b}, p0, [%[dst]]                     \n"
-      "incb    %[dst]                                   \n"
-      "b.ge    1b                                       \n"
-
-      "2:                                               \n"
-      "adds    %w[width], %w[width], %w[vl]             \n"
-      "b.eq    99f                                      \n"
-
-      // Calculate a predicate for the final iteration to deal with the tail.
-      "whilelt p0.b, wzr, %w[width]                     \n"
-      "ld1b    {z0.b}, p0/z, [%[src]]                   \n"
-      "st1b    {z0.b}, p0, [%[dst]]                     \n"
-
-      "99:                                              \n"
-      : [src] "+r"(src),      // %[src]
-        [dst] "+r"(dst),      // %[dst]
-        [width] "+r"(width),  // %[width]
-        [vl] "=&r"(vl)        // %[vl]
-      :
-      : "memory", "cc", "z0", "p0");
+  CopyRow_SVE_SC(src, dst, width);
 }
 
-__arm_locally_streaming static void HalfRow_SME(uint8_t* dst_ptr,
-                                                const uint8_t* src_ptr,
-                                                ptrdiff_t src_stride,
-                                                int width) {
-  const uint8_t* src_ptr1 = src_ptr + src_stride;
+__arm_locally_streaming void CopyRow_16_SME(const uint16_t* src,
+                                            uint16_t* dst,
+                                            int count) {
+  CopyRow_SVE_SC((const uint8_t*)src, (uint8_t*)dst, count * 2);
+}
 
-  int vl;
-  asm volatile(
-      "cntb     %x[vl]                                  \n"
-      "subs     %w[width], %w[width], %w[vl]            \n"
-      "b.lt     2f                                      \n"
-
-      // Run bulk of computation with an all-true predicate to avoid predicate
-      // generation overhead.
-      "ptrue    p0.b                                    \n"
-      "1:                                               \n"
-      "ld1b     {z2.b}, p0/z, [%[src_ptr]]              \n"
-      "ld1b     {z3.b}, p0/z, [%[src_ptr1]]             \n"
-      "incb     %[src_ptr]                              \n"
-      "incb     %[src_ptr1]                             \n"
-      "urhadd   z2.b, p0/m, z2.b, z3.b                  \n"
-      "subs     %w[width], %w[width], %w[vl]            \n"
-      "st1b     {z2.b}, p0, [%[dst_ptr]]                \n"
-      "incb     %[dst_ptr]                              \n"
-      "b.ge     1b                                      \n"
-
-      "2:                                               \n"
-      "adds     %w[width], %w[width], %w[vl]            \n"
-      "b.eq     99f                                     \n"
-
-      // Calculate a predicate for the final iteration to deal with the tail.
-      "whilelt  p0.b, wzr, %w[width]                    \n"
-      "ld1b     {z2.b}, p0/z, [%[src_ptr]]              \n"
-      "ld1b     {z3.b}, p0/z, [%[src_ptr1]]             \n"
-      "urhadd   z2.b, p0/m, z2.b, z3.b                  \n"
-      "subs     %w[width], %w[width], %w[vl]            \n"
-      "st1b     {z2.b}, p0, [%[dst_ptr]]                \n"
-
-      "99:                                              \n"
-      : [src_ptr] "+r"(src_ptr),    // %[src_ptr]
-        [src_ptr1] "+r"(src_ptr1),  // %[src_ptr1]
-        [dst_ptr] "+r"(dst_ptr),    // %[dst_ptr]
-        [width] "+r"(width),        // %[width]
-        [vl] "=&r"(vl)              // %[vl]
-      :
-      : "cc", "memory", "z0", "z1", "z2", "z3", "p0");
+__arm_locally_streaming void HalfRow_SME(const uint8_t* src_ptr,
+                                         ptrdiff_t src_stride,
+                                         uint8_t* dst_ptr,
+                                         int width) {
+  HalfRow_SVE_SC(src_ptr, src_stride, dst_ptr, width);
 }
 
 __arm_locally_streaming void InterpolateRow_SME(uint8_t* dst_ptr,
@@ -719,122 +606,14 @@ __arm_locally_streaming void InterpolateRow_SME(uint8_t* dst_ptr,
                                                 ptrdiff_t src_stride,
                                                 int width,
                                                 int source_y_fraction) {
-  int y1_fraction = source_y_fraction;
-  int y0_fraction = 256 - y1_fraction;
-  const uint8_t* src_ptr1 = src_ptr + src_stride;
-
-  if (y0_fraction == 0) {
-    CopyRow_SME(src_ptr1, dst_ptr, width);
-    return;
-  }
-  if (y0_fraction == 128) {
-    HalfRow_SME(dst_ptr, src_ptr, src_stride, width);
-    return;
-  }
-  if (y0_fraction == 256) {
-    CopyRow_SME(src_ptr, dst_ptr, width);
-    return;
-  }
-
-  int vl;
-  asm volatile(
-      "cntb     %x[vl]                                  \n"
-      "dup      z0.b, %w[y0_fraction]                   \n"
-      "dup      z1.b, %w[y1_fraction]                   \n"
-      "subs     %w[width], %w[width], %w[vl]            \n"
-      "b.lt     2f                                      \n"
-
-      // Run bulk of computation with an all-true predicate to avoid predicate
-      // generation overhead.
-      "ptrue    p0.b                                    \n"
-      "1:                                               \n"
-      "ld1b     {z2.b}, p0/z, [%[src_ptr]]              \n"
-      "ld1b     {z3.b}, p0/z, [%[src_ptr1]]             \n"
-      "incb     %[src_ptr]                              \n"
-      "incb     %[src_ptr1]                             \n"
-      "umullb   z4.h, z2.b, z0.b                        \n"
-      "umullt   z2.h, z2.b, z0.b                        \n"
-      "subs     %w[width], %w[width], %w[vl]            \n"
-      "umlalb   z4.h, z3.b, z1.b                        \n"
-      "umlalt   z2.h, z3.b, z1.b                        \n"
-      "rshrnb   z3.b, z4.h, #8                          \n"
-      "rshrnt   z3.b, z2.h, #8                          \n"
-      "st1b     {z3.b}, p0, [%[dst_ptr]]                \n"
-      "incb     %[dst_ptr]                              \n"
-      "b.ge     1b                                      \n"
-
-      "2:                                               \n"
-      "adds     %w[width], %w[width], %w[vl]            \n"
-      "b.eq     99f                                     \n"
-
-      // Calculate a predicate for the final iteration to deal with the tail.
-      "whilelt  p0.b, wzr, %w[width]                    \n"
-      "ld1b     {z2.b}, p0/z, [%[src_ptr]]              \n"
-      "ld1b     {z3.b}, p0/z, [%[src_ptr1]]             \n"
-      "umullb   z4.h, z2.b, z0.b                        \n"
-      "umullt   z2.h, z2.b, z0.b                        \n"
-      "umlalb   z4.h, z3.b, z1.b                        \n"
-      "umlalt   z2.h, z3.b, z1.b                        \n"
-      "rshrnb   z3.b, z4.h, #8                          \n"
-      "rshrnt   z3.b, z2.h, #8                          \n"
-      "st1b     {z3.b}, p0, [%[dst_ptr]]                \n"
-
-      "99:                                              \n"
-      : [src_ptr] "+r"(src_ptr),         // %[src_ptr]
-        [src_ptr1] "+r"(src_ptr1),       // %[src_ptr1]
-        [dst_ptr] "+r"(dst_ptr),         // %[dst_ptr]
-        [width] "+r"(width),             // %[width]
-        [vl] "=&r"(vl)                   // %[vl]
-      : [y0_fraction] "r"(y0_fraction),  // %[y0_fraction]
-        [y1_fraction] "r"(y1_fraction)   // %[y1_fraction]
-      : "cc", "memory", "z0", "z1", "z2", "z3", "z4", "p0");
+  InterpolateRow_SVE_SC(dst_ptr, src_ptr, src_stride, width, source_y_fraction);
 }
 
-__arm_locally_streaming static void HalfRow_16_SME(uint16_t* dst_ptr,
-                                                   const uint16_t* src_ptr,
-                                                   ptrdiff_t src_stride,
-                                                   int width) {
-  const uint16_t* src_ptr1 = src_ptr + src_stride;
-
-  int vl;
-  asm volatile(
-      "cnth     %x[vl]                                  \n"
-      "subs     %w[width], %w[width], %w[vl]            \n"
-      "b.lt     2f                                      \n"
-
-      // Run bulk of computation with an all-true predicate to avoid predicate
-      // generation overhead.
-      "ptrue    p0.h                                    \n"
-      "1:                                               \n"
-      "ld1h     {z2.h}, p0/z, [%[src_ptr]]              \n"
-      "ld1h     {z3.h}, p0/z, [%[src_ptr1]]             \n"
-      "incb     %[src_ptr]                              \n"
-      "incb     %[src_ptr1]                             \n"
-      "urhadd   z2.h, p0/m, z2.h, z3.h                  \n"
-      "subs     %w[width], %w[width], %w[vl]            \n"
-      "st1h     {z2.h}, p0, [%[dst_ptr]]                \n"
-      "incb     %[dst_ptr]                              \n"
-      "b.ge     1b                                      \n"
-
-      "2:                                               \n"
-      "adds     %w[width], %w[width], %w[vl]            \n"
-      "b.eq     99f                                     \n"
-
-      // Calculate a predicate for the final iteration to deal with the tail.
-      "whilelt  p0.h, wzr, %w[width]                    \n"
-      "ld1h     {z2.h}, p0/z, [%[src_ptr]]              \n"
-      "ld1h     {z3.h}, p0/z, [%[src_ptr1]]             \n"
-      "urhadd   z2.h, p0/m, z2.h, z3.h                  \n"
-      "st1h     {z2.h}, p0, [%[dst_ptr]]                \n"
-
-      "99:                                              \n"
-      : [src_ptr] "+r"(src_ptr),    // %[src_ptr]
-        [src_ptr1] "+r"(src_ptr1),  // %[src_ptr1]
-        [dst_ptr] "+r"(dst_ptr),    // %[dst_ptr]
-        [width] "+r"(width),        // %[width]
-        [vl] "=&r"(vl)              // %[vl]
-      :
-      : "cc", "memory", "z0", "z1", "z2", "z3", "p0");
+__arm_locally_streaming void HalfRow_16_SME(const uint16_t* src_ptr,
+                                            ptrdiff_t src_stride,
+                                            uint16_t* dst_ptr,
+                                            int width) {
+  HalfRow_16_SVE_SC(src_ptr, src_stride, dst_ptr, width);
 }
 
 __arm_locally_streaming void InterpolateRow_16_SME(uint16_t* dst_ptr,
@@ -842,77 +621,126 @@ __arm_locally_streaming void InterpolateRow_16_SME(uint16_t* dst_ptr,
                                                    ptrdiff_t src_stride,
                                                    int width,
                                                    int source_y_fraction) {
-  int y1_fraction = source_y_fraction;
-  int y0_fraction = 256 - y1_fraction;
-  const uint16_t* src_ptr1 = src_ptr + src_stride;
+  InterpolateRow_16_SVE_SC(dst_ptr, src_ptr, src_stride, width,
+                           source_y_fraction);
+}
 
-  if (y0_fraction == 0) {
-    CopyRow_SME((const uint8_t*)src_ptr1, (uint8_t*)dst_ptr,
-                width * sizeof(uint16_t));
-    return;
-  }
-  if (y0_fraction == 128) {
-    HalfRow_16_SME(dst_ptr, src_ptr, src_stride, width);
-    return;
-  }
-  if (y0_fraction == 256) {
-    CopyRow_SME((const uint8_t*)src_ptr, (uint8_t*)dst_ptr,
-                width * sizeof(uint16_t));
-    return;
-  }
+__arm_locally_streaming void DivideRow_16_SME(const uint16_t* src_y,
+                                              uint16_t* dst_y,
+                                              int scale,
+                                              int width) {
+  DivideRow_16_SVE_SC(src_y, dst_y, scale, width);
+}
 
-  int vl;
-  asm volatile(
-      "cnth     %x[vl]                                  \n"
-      "subs     %w[width], %w[width], %w[vl]            \n"
-      "dup      z0.h, %w[y0_fraction]                   \n"
-      "dup      z1.h, %w[y1_fraction]                   \n"
-      "b.lt     2f                                      \n"
+__arm_locally_streaming void HalfFloatRow_SME(const uint16_t* src,
+                                              uint16_t* dst,
+                                              float scale,
+                                              int width) {
+  HalfFloatRow_SVE_SC(src, dst, scale, width);
+}
 
-      // Run bulk of computation with an all-true predicate to avoid predicate
-      // generation overhead.
-      "ptrue    p0.h                                    \n"
-      "1:                                               \n"
-      "ld1h     {z2.h}, p0/z, [%[src_ptr]]              \n"
-      "ld1h     {z3.h}, p0/z, [%[src_ptr1]]             \n"
-      "incb     %[src_ptr]                              \n"
-      "incb     %[src_ptr1]                             \n"
-      "umullb   z4.s, z2.h, z0.h                        \n"
-      "umullt   z2.s, z2.h, z0.h                        \n"
-      "subs     %w[width], %w[width], %w[vl]            \n"
-      "umlalb   z4.s, z3.h, z1.h                        \n"
-      "umlalt   z2.s, z3.h, z1.h                        \n"
-      "rshrnb   z3.h, z4.s, #8                          \n"
-      "rshrnt   z3.h, z2.s, #8                          \n"
-      "st1h     {z3.h}, p0, [%[dst_ptr]]                \n"
-      "incb     %[dst_ptr]                              \n"
-      "b.ge     1b                                      \n"
+__arm_locally_streaming void HalfFloat1Row_SME(const uint16_t* src,
+                                               uint16_t* dst,
+                                               float scale,
+                                               int width) {
+  HalfFloat1Row_SVE_SC(src, dst, scale, width);
+}
 
-      "2:                                               \n"
-      "adds     %w[width], %w[width], %w[vl]            \n"
-      "b.eq     99f                                     \n"
+__arm_locally_streaming void ARGBToRGB565Row_SME(const uint8_t* src_argb,
+                                                 uint8_t* dst_rgb,
+                                                 int width) {
+  ARGBToRGB565Row_SVE_SC(src_argb, dst_rgb, width);
+}
 
-      // Calculate a predicate for the final iteration to deal with the tail.
-      "whilelt  p0.h, wzr, %w[width]                    \n"
-      "ld1h     {z2.h}, p0/z, [%[src_ptr]]              \n"
-      "ld1h     {z3.h}, p0/z, [%[src_ptr1]]             \n"
-      "umullb   z4.s, z2.h, z0.h                        \n"
-      "umullt   z2.s, z2.h, z0.h                        \n"
-      "umlalb   z4.s, z3.h, z1.h                        \n"
-      "umlalt   z2.s, z3.h, z1.h                        \n"
-      "rshrnb   z3.h, z4.s, #8                          \n"
-      "rshrnt   z3.h, z2.s, #8                          \n"
-      "st1h     {z3.h}, p0, [%[dst_ptr]]                \n"
+__arm_locally_streaming void ARGBToRGB565DitherRow_SME(const uint8_t* src_argb,
+                                                       uint8_t* dst_rgb,
+                                                       uint32_t dither4,
+                                                       int width) {
+  ARGBToRGB565DitherRow_SVE_SC(src_argb, dst_rgb, dither4, width);
+}
 
-      "99:                                              \n"
-      : [src_ptr] "+r"(src_ptr),         // %[src_ptr]
-        [src_ptr1] "+r"(src_ptr1),       // %[src_ptr1]
-        [dst_ptr] "+r"(dst_ptr),         // %[dst_ptr]
-        [width] "+r"(width),             // %[width]
-        [vl] "=&r"(vl)                   // %[vl]
-      : [y0_fraction] "r"(y0_fraction),  // %[y0_fraction]
-        [y1_fraction] "r"(y1_fraction)   // %[y1_fraction]
-      : "cc", "memory", "z0", "z1", "z2", "z3", "z4", "p0");
+__arm_locally_streaming void ARGB1555ToARGBRow_SME(const uint8_t* src_argb1555,
+                                                   uint8_t* dst_argb,
+                                                   int width) {
+  ARGB1555ToARGBRow_SVE_SC(src_argb1555, dst_argb, width);
+}
+
+__arm_locally_streaming void AYUVToUVRow_SME(const uint8_t* src_ayuv,
+                                             int src_stride_ayuv,
+                                             uint8_t* dst_uv,
+                                             int width) {
+  AYUVToUVRow_SVE_SC(src_ayuv, src_stride_ayuv, dst_uv, width);
+}
+
+__arm_locally_streaming void AYUVToVURow_SME(const uint8_t* src_ayuv,
+                                             int src_stride_ayuv,
+                                             uint8_t* dst_vu,
+                                             int width) {
+  AYUVToVURow_SVE_SC(src_ayuv, src_stride_ayuv, dst_vu, width);
+}
+
+__arm_locally_streaming void RAWToARGBRow_SME(const uint8_t* src_raw,
+                                              uint8_t* dst_argb,
+                                              int width) {
+  RAWToARGBRow_SVE_SC(src_raw, dst_argb, width);
+}
+
+__arm_locally_streaming void RAWToRGBARow_SME(const uint8_t* src_raw,
+                                              uint8_t* dst_rgba,
+                                              int width) {
+  RAWToRGBARow_SVE_SC(src_raw, dst_rgba, width);
+}
+
+__arm_locally_streaming void RGB24ToARGBRow_SME(const uint8_t* src_rgb24,
+                                                uint8_t* dst_argb,
+                                                int width) {
+  RGB24ToARGBRow_SVE_SC(src_rgb24, dst_argb, width);
+}
+
+__arm_locally_streaming void RAWToRGB24Row_SME(const uint8_t* src_raw,
+                                               uint8_t* dst_rgb24,
+                                               int width) {
+  RAWToRGB24Row_SVE_SC(src_raw, dst_rgb24, width);
+}
+
+__arm_locally_streaming void ARGBToRGB24Row_SME(const uint8_t* src_argb,
+                                                uint8_t* dst_rgb,
+                                                int width) {
+  ARGBToRGB24Row_SVE_SC(src_argb, dst_rgb, width);
+}
+
+__arm_locally_streaming void ARGBToRAWRow_SME(const uint8_t* src_argb,
+                                              uint8_t* dst_rgb,
+                                              int width) {
+  ARGBToRAWRow_SVE_SC(src_argb, dst_rgb, width);
+}
+
+__arm_locally_streaming void YUY2ToYRow_SME(const uint8_t* src_yuy2,
+                                            uint8_t* dst_y,
+                                            int width) {
+  YUY2ToYRow_SVE_SC(src_yuy2, dst_y, width);
+}
+
+__arm_locally_streaming void UYVYToYRow_SME(const uint8_t* src_uyvy,
+                                            uint8_t* dst_y,
+                                            int width) {
+  UYVYToYRow_SVE_SC(src_uyvy, dst_y, width);
+}
+
+__arm_locally_streaming void YUY2ToUVRow_SME(const uint8_t* src_yuy2,
+                                             int src_stride_yuy2,
+                                             uint8_t* dst_u,
+                                             uint8_t* dst_v,
+                                             int width) {
+  YUY2ToUVRow_SVE_SC(src_yuy2, src_stride_yuy2, dst_u, dst_v, width);
+}
+
+__arm_locally_streaming void UYVYToUVRow_SME(const uint8_t* src_uyvy,
+                                             int src_stride_uyvy,
+                                             uint8_t* dst_u,
+                                             uint8_t* dst_v,
+                                             int width) {
+  UYVYToUVRow_SVE_SC(src_uyvy, src_stride_uyvy, dst_u, dst_v, width);
 }
 
 __arm_locally_streaming void HalfRow_16To8_SME(const uint16_t* src_ptr,
@@ -970,7 +798,7 @@ __arm_locally_streaming void HalfRow_16To8_SME(const uint16_t* src_ptr,
         [width] "+r"(width),        // %[width]
         [vl] "=&r"(vl)              // %[vl]
       : [shift] "r"(shift)          // %[shift]
-      : "cc", "memory", "z0", "z1", "z2", "z3", "z31", "p0");
+      : "memory", "cc", "z2", "z3", "z31", "p0");
 }
 
 __arm_locally_streaming void HalfWidthRow_16To8_SME(const uint16_t* src_ptr,
@@ -978,64 +806,22 @@ __arm_locally_streaming void HalfWidthRow_16To8_SME(const uint16_t* src_ptr,
                                                     uint8_t* dst_ptr,
                                                     int scale,
                                                     int width) {
-  const uint16_t* src_ptr1 = src_ptr + src_stride;
-  const int shift = 23 - __builtin_clz((int32_t)scale);
-  int vl;
-  asm volatile(
-      "cnth     %x[vl]                                  \n"
-      "dup      z31.h, %w[shift]                        \n"
-      "subs     %w[width], %w[width], %w[vl]            \n"
-      "b.lt     2f                                      \n"
+  HalfWidthRow_16To8_SVE_SC(src_ptr, src_stride, dst_ptr, scale, width);
+}
 
-      "ptrue    p0.h                                    \n"
-      "1:                                               \n"
-      "ld2h     {z0.h, z1.h}, p0/z, [%[src_ptr]]        \n"
-      "ld2h     {z2.h, z3.h}, p0/z, [%[src_ptr1]]       \n"
-      "incb     %[src_ptr], all, mul #2                 \n"
-      "incb     %[src_ptr1], all, mul #2                \n"
-      "uaddlb   z4.s, z0.h, z1.h                        \n"
-      "uaddlt   z5.s, z0.h, z1.h                        \n"
-      "uaddlb   z6.s, z2.h, z3.h                        \n"
-      "uaddlt   z7.s, z2.h, z3.h                        \n"
-      "add      z4.s, z4.s, z6.s                        \n"
-      "add      z5.s, z5.s, z7.s                        \n"
-      "rshrnb   z0.h, z4.s, #2                          \n"
-      "rshrnt   z0.h, z5.s, #2                          \n"
-      "subs     %w[width], %w[width], %w[vl]            \n"
-      "uqshl    z0.h, p0/m, z0.h, z31.h                 \n"
-      "shrnb    z0.b, z0.h, #8                          \n"
-      "st1b     {z0.h}, p0, [%[dst_ptr]]                \n"
-      "inch     %[dst_ptr]                              \n"
-      "b.ge     1b                                      \n"
-
-      "2:                                               \n"
-      "adds     %w[width], %w[width], %w[vl]            \n"
-      "b.eq     99f                                     \n"
-
-      "whilelt  p0.h, wzr, %w[width]                    \n"
-      "ld2h     {z0.h, z1.h}, p0/z, [%[src_ptr]]        \n"
-      "ld2h     {z2.h, z3.h}, p0/z, [%[src_ptr1]]       \n"
-      "uaddlb   z4.s, z0.h, z1.h                        \n"
-      "uaddlt   z5.s, z0.h, z1.h                        \n"
-      "uaddlb   z6.s, z2.h, z3.h                        \n"
-      "uaddlt   z7.s, z2.h, z3.h                        \n"
-      "add      z4.s, z4.s, z6.s                        \n"
-      "add      z5.s, z5.s, z7.s                        \n"
-      "rshrnb   z0.h, z4.s, #2                          \n"
-      "rshrnt   z0.h, z5.s, #2                          \n"
-      "uqshl    z0.h, p0/m, z0.h, z31.h                 \n"
-      "shrnb    z0.b, z0.h, #8                          \n"
-      "st1b     {z0.h}, p0, [%[dst_ptr]]                \n"
-
-      "99:                                              \n"
-      : [src_ptr] "+r"(src_ptr),    // %[src_ptr]
-        [src_ptr1] "+r"(src_ptr1),  // %[src_ptr1]
-        [dst_ptr] "+r"(dst_ptr),    // %[dst_ptr]
-        [width] "+r"(width),        // %[width]
-        [vl] "=&r"(vl)              // %[vl]
-      : [shift] "r"(shift)          // %[shift]
-      : "cc", "memory", "z0", "z1", "z2", "z3", "z4", "z5", "z6", "z7", "z31",
-        "p0");
+// Odd width: the last output pixel is a 1x2 average.
+void HalfWidthRow_16To8_Odd_SME(const uint16_t* src_uv,
+                                ptrdiff_t src_uv_stride,
+                                uint8_t* dst_uv,
+                                int scale,
+                                int width) {
+  int n = width - 1;
+  if (n > 0) {
+    HalfWidthRow_16To8_SME(src_uv, src_uv_stride, dst_uv, scale, n);
+    src_uv += (ptrdiff_t)n * 2;
+    dst_uv += n;
+  }
+  HalfWidthRow_16To8_Odd_C(src_uv, src_uv_stride, dst_uv, scale, 1);
 }
 
 __arm_locally_streaming void Convert8To8Row_SME(const uint8_t* src_y,
@@ -1107,12 +893,7 @@ __arm_locally_streaming void ARGBToUVMatrixRow_SME(
     uint8_t* dst_v,
     int width,
     const struct ArgbConstants* c) {
-  int8_t uvconstants[8] = {(int8_t)c->kRGBToU[0], (int8_t)c->kRGBToU[1],
-                           (int8_t)c->kRGBToU[2], (int8_t)c->kRGBToU[3],
-                           (int8_t)c->kRGBToV[0], (int8_t)c->kRGBToV[1],
-                           (int8_t)c->kRGBToV[2], (int8_t)c->kRGBToV[3]};
-  ARGBToUVMatrixRow_SVE_SC(src_argb, src_stride_argb, dst_u, dst_v, width,
-                           uvconstants);
+  ARGBToUVMatrixRow_SVE_SC(src_argb, src_stride_argb, dst_u, dst_v, width, c);
 }
 
 __arm_locally_streaming void ARGBToYMatrixRow_SME(
@@ -1142,8 +923,402 @@ __arm_locally_streaming float SsimWindowRow_SME(const uint32_t* row0,
 }
 #endif  // HAS_SSIMWINDOWROW_SME
 
-#endif  // !defined(LIBYUV_DISABLE_SME) && defined(CLANG_HAS_SME) &&
-        // defined(__aarch64__)
+#ifdef HAS_ARGBORROW_SME
+__arm_locally_streaming void ARGBOrRow_SME(const uint8_t* src_argb,
+                                           uint8_t* dst_argb,
+                                           uint32_t value,
+                                           int width) {
+  ARGBOrRow_SVE_SC(src_argb, dst_argb, value, width);
+}
+#endif  // HAS_ARGBORROW_SME
+
+#ifdef HAS_ARGBALPHABLENDROW_SME
+__arm_locally_streaming void ARGBAlphaBlendRow_SME(const uint8_t* src_argb0,
+                                                   const uint8_t* src_argb1,
+                                                   uint8_t* dst_argb,
+                                                   int width) {
+  ARGBAlphaBlendRow_SVE_SC(src_argb0, src_argb1, dst_argb, width);
+}
+#endif  // HAS_ARGBALPHABLENDROW_SME
+
+#define HALFWIDTHROW_SME                              \
+  "ld2b        {z0.b, z1.b}, p0/z, [%[src]]       \n" \
+  "incb        %[src], all, mul #2                \n" \
+  "urhadd      z0.b, p0/m, z0.b, z1.b             \n" \
+  "subs        %w[width], %w[width], %w[vl]       \n" \
+  "st1b        {z0.b}, p0, [%[dst]]               \n" \
+  "incb        %[dst]                             \n"
+
+__arm_locally_streaming void HalfWidthRow_SME(const uint8_t* src_ptr,
+                                              uint8_t* dst_ptr,
+                                              int width) {
+  int vl;
+  asm volatile(
+      "cntb        %x[vl]                             \n"
+      "subs        %w[width], %w[width], %w[vl]       \n"
+      "b.lt        2f                                 \n"
+
+      "ptrue       p0.b                               \n"
+      "1:                                             \n"  //
+      HALFWIDTHROW_SME
+      "b.ge        1b                                 \n"
+
+      "2:                                             \n"
+      "adds        %w[width], %w[width], %w[vl]       \n"
+      "b.eq        99f                                \n"
+
+      "whilelt     p0.b, wzr, %w[width]               \n"  //
+      HALFWIDTHROW_SME
+
+      "99:                                            \n"
+      : [src] "+r"(src_ptr), [dst] "+r"(dst_ptr), [width] "+r"(width),
+        [vl] "=&r"(vl)
+      :
+      : "memory", "cc", "z0", "z1", "p0");
+}
+#undef HALFWIDTHROW_SME
+
+void HalfWidthRow_Odd_SME(const uint8_t* src_ptr, uint8_t* dst_ptr, int width) {
+  width -= 1;
+  if (width > 0) {
+    HalfWidthRow_SME(src_ptr, dst_ptr, width);
+    src_ptr += (ptrdiff_t)width * 2;
+    dst_ptr += width;
+  }
+  dst_ptr[0] = src_ptr[0];
+}
+
+#define HALFWIDTHROW_16_SME                           \
+  "ld2h        {z0.h, z1.h}, p0/z, [%[src]]       \n" \
+  "incb        %[src], all, mul #2                \n" \
+  "urhadd      z0.h, p0/m, z0.h, z1.h             \n" \
+  "subs        %w[width], %w[width], %w[vl]       \n" \
+  "st1h        {z0.h}, p0, [%[dst]]               \n" \
+  "incb        %[dst]                             \n"
+
+__arm_locally_streaming void HalfWidthRow_16_SME(const uint16_t* src_ptr,
+                                                 uint16_t* dst_ptr,
+                                                 int width) {
+  int vl;
+  asm volatile(
+      "cnth        %x[vl]                             \n"
+      "subs        %w[width], %w[width], %w[vl]       \n"
+      "b.lt        2f                                 \n"
+
+      "ptrue       p0.h                               \n"
+      "1:                                             \n"  //
+      HALFWIDTHROW_16_SME
+      "b.ge        1b                                 \n"
+
+      "2:                                             \n"
+      "adds        %w[width], %w[width], %w[vl]       \n"
+      "b.eq        99f                                \n"
+
+      "whilelt     p0.h, wzr, %w[width]               \n"  //
+      HALFWIDTHROW_16_SME
+
+      "99:                                            \n"
+      : [src] "+r"(src_ptr), [dst] "+r"(dst_ptr), [width] "+r"(width),
+        [vl] "=&r"(vl)
+      :
+      : "memory", "cc", "z0", "z1", "p0");
+}
+#undef HALFWIDTHROW_16_SME
+
+void HalfWidthRow_16_Odd_SME(const uint16_t* src_ptr,
+                             uint16_t* dst_ptr,
+                             int width) {
+  width -= 1;
+  if (width > 0) {
+    HalfWidthRow_16_SME(src_ptr, dst_ptr, width);
+    src_ptr += (ptrdiff_t)width * 2;
+    dst_ptr += width;
+  }
+  dst_ptr[0] = src_ptr[0];
+}
+
+#define HALFWIDTHUVROW_SME                            \
+  "ld2h        {z0.h, z1.h}, p0/z, [%[src]]       \n" \
+  "incb        %[src], all, mul #2                \n" \
+  "urhadd      z0.b, p1/m, z0.b, z1.b             \n" \
+  "subs        %w[width], %w[width], %w[vl]       \n" \
+  "st1h        {z0.h}, p0, [%[dst]]               \n" \
+  "incb        %[dst]                             \n"
+
+__arm_locally_streaming void HalfWidthUVRow_SME(const uint8_t* src_uv,
+                                                uint8_t* dst_uv,
+                                                int width) {
+  int vl;
+  asm volatile(
+      "cnth        %x[vl]                             \n"
+      "ptrue       p1.b                               \n"
+      "subs        %w[width], %w[width], %w[vl]       \n"
+      "b.lt        2f                                 \n"
+
+      "ptrue       p0.h                               \n"
+      "1:                                             \n"  //
+      HALFWIDTHUVROW_SME
+      "b.ge        1b                                 \n"
+
+      "2:                                             \n"
+      "adds        %w[width], %w[width], %w[vl]       \n"
+      "b.eq        99f                                \n"
+
+      "whilelt     p0.h, wzr, %w[width]               \n"  //
+      HALFWIDTHUVROW_SME
+
+      "99:                                            \n"
+      : [src] "+r"(src_uv), [dst] "+r"(dst_uv), [width] "+r"(width),
+        [vl] "=&r"(vl)
+      :
+      : "memory", "cc", "z0", "z1", "p0", "p1");
+}
+#undef HALFWIDTHUVROW_SME
+
+void HalfWidthUVRow_Odd_SME(const uint8_t* src_uv, uint8_t* dst_uv, int width) {
+  width -= 1;
+  if (width > 0) {
+    HalfWidthUVRow_SME(src_uv, dst_uv, width);
+    src_uv += (ptrdiff_t)width * 4;
+    dst_uv += (ptrdiff_t)width * 2;
+  }
+  dst_uv[0] = src_uv[0];
+  dst_uv[1] = src_uv[1];
+}
+
+#define HALFWIDTHUVROW_16_SME                         \
+  "ld2w        {z0.s, z1.s}, p0/z, [%[src]]       \n" \
+  "incb        %[src], all, mul #2                \n" \
+  "urhadd      z0.h, p1/m, z0.h, z1.h             \n" \
+  "subs        %w[width], %w[width], %w[vl]       \n" \
+  "st1w        {z0.s}, p0, [%[dst]]               \n" \
+  "incb        %[dst]                             \n"
+
+__arm_locally_streaming void HalfWidthUVRow_16_SME(const uint16_t* src_uv,
+                                                   uint16_t* dst_uv,
+                                                   int width) {
+  int vl;
+  asm volatile(
+      "cntw        %x[vl]                             \n"
+      "ptrue       p1.b                               \n"
+      "subs        %w[width], %w[width], %w[vl]       \n"
+      "b.lt        2f                                 \n"
+
+      "ptrue       p0.s                               \n"
+      "1:                                             \n"  //
+      HALFWIDTHUVROW_16_SME
+      "b.ge        1b                                 \n"
+
+      "2:                                             \n"
+      "adds        %w[width], %w[width], %w[vl]       \n"
+      "b.eq        99f                                \n"
+
+      "whilelt     p0.s, wzr, %w[width]               \n"  //
+      HALFWIDTHUVROW_16_SME
+
+      "99:                                            \n"
+      : [src] "+r"(src_uv), [dst] "+r"(dst_uv), [width] "+r"(width),
+        [vl] "=&r"(vl)
+      :
+      : "memory", "cc", "z0", "z1", "p0", "p1");
+}
+#undef HALFWIDTHUVROW_16_SME
+
+void HalfWidthUVRow_16_Odd_SME(const uint16_t* src_uv,
+                               uint16_t* dst_uv,
+                               int width) {
+  width -= 1;
+  if (width > 0) {
+    HalfWidthUVRow_16_SME(src_uv, dst_uv, width);
+    src_uv += (ptrdiff_t)width * 4;
+    dst_uv += (ptrdiff_t)width * 2;
+  }
+  dst_uv[0] = src_uv[0];
+  dst_uv[1] = src_uv[1];
+}
+
+__arm_locally_streaming void HalfBoxRow_SME(const uint8_t* src_ptr,
+                                            ptrdiff_t src_stride,
+                                            uint8_t* dst_ptr,
+                                            int width) {
+  HalfBoxRow_SVE_SC(src_ptr, src_stride, dst_ptr, width);
+}
+
+void HalfBoxRow_Odd_SME(const uint8_t* src_ptr,
+                        ptrdiff_t src_stride,
+                        uint8_t* dst_ptr,
+                        int width) {
+  width -= 1;
+  if (width > 0) {
+    HalfBoxRow_SME(src_ptr, src_stride, dst_ptr, width);
+    src_ptr += (ptrdiff_t)width * 2;
+    dst_ptr += width;
+  }
+  dst_ptr[0] = (src_ptr[0] + src_ptr[src_stride] + 1) >> 1;
+}
+
+__arm_locally_streaming void HalfBoxRow_16_SME(const uint16_t* src_ptr,
+                                               ptrdiff_t src_stride,
+                                               uint16_t* dst_ptr,
+                                               int width) {
+  HalfBoxRow_16_SVE_SC(src_ptr, src_stride, dst_ptr, width);
+}
+
+void HalfBoxRow_16_Odd_SME(const uint16_t* src_ptr,
+                           ptrdiff_t src_stride,
+                           uint16_t* dst_ptr,
+                           int width) {
+  width -= 1;
+  if (width > 0) {
+    HalfBoxRow_16_SME(src_ptr, src_stride, dst_ptr, width);
+    src_ptr += (ptrdiff_t)width * 2;
+    dst_ptr += width;
+  }
+  dst_ptr[0] =
+      (uint16_t)(((uint32_t)src_ptr[0] + src_ptr[src_stride] + 1u) >> 1);
+}
+
+__arm_locally_streaming void HalfBoxUVRow_SME(const uint8_t* src_uv,
+                                              ptrdiff_t src_stride_uv,
+                                              uint8_t* dst_uv,
+                                              int width) {
+  HalfBoxUVRow_SVE_SC(src_uv, src_stride_uv, dst_uv, width);
+}
+
+void HalfBoxUVRow_Odd_SME(const uint8_t* src_uv,
+                          ptrdiff_t src_stride_uv,
+                          uint8_t* dst_uv,
+                          int width) {
+  width -= 1;
+  if (width > 0) {
+    HalfBoxUVRow_SME(src_uv, src_stride_uv, dst_uv, width);
+    src_uv += (ptrdiff_t)width * 4;
+    dst_uv += (ptrdiff_t)width * 2;
+  }
+  dst_uv[0] = (src_uv[0] + src_uv[src_stride_uv] + 1) >> 1;
+  dst_uv[1] = (src_uv[1] + src_uv[src_stride_uv + 1] + 1) >> 1;
+}
+
+__arm_locally_streaming void HalfBoxUVRow_16_SME(const uint16_t* src_uv,
+                                                 ptrdiff_t src_stride_uv,
+                                                 uint16_t* dst_uv,
+                                                 int width) {
+  HalfBoxUVRow_16_SVE_SC(src_uv, src_stride_uv, dst_uv, width);
+}
+
+void HalfBoxUVRow_16_Odd_SME(const uint16_t* src_uv,
+                             ptrdiff_t src_stride_uv,
+                             uint16_t* dst_uv,
+                             int width) {
+  width -= 1;
+  if (width > 0) {
+    HalfBoxUVRow_16_SME(src_uv, src_stride_uv, dst_uv, width);
+    src_uv += (ptrdiff_t)width * 4;
+    dst_uv += (ptrdiff_t)width * 2;
+  }
+  dst_uv[0] =
+      (uint16_t)(((uint32_t)src_uv[0] + src_uv[src_stride_uv] + 1u) >> 1);
+  dst_uv[1] =
+      (uint16_t)(((uint32_t)src_uv[1] + src_uv[src_stride_uv + 1] + 1u) >> 1);
+}
+
+#ifdef HAS_ARGBSHUFFLEROW_SME
+__arm_locally_streaming void ARGBShuffleRow_SME(const uint8_t* src_argb,
+                                                uint8_t* dst_argb,
+                                                const uint8_t* shuffler,
+                                                int width) {
+  ARGBShuffleRow_SVE_SC(src_argb, dst_argb, shuffler, width);
+}
+#endif  // HAS_ARGBSHUFFLEROW_SME
+
+#ifdef HAS_AR64SHUFFLEROW_SME
+__arm_locally_streaming void AR64ShuffleRow_SME(const uint8_t* src_ar64,
+                                                uint8_t* dst_ar64,
+                                                const uint8_t* shuffler,
+                                                int width) {
+  AR64ShuffleRow_SVE_SC(src_ar64, dst_ar64, shuffler, width);
+}
+#endif  // HAS_AR64SHUFFLEROW_SME
+
+#ifdef HAS_MIRRORROW_SME
+__arm_locally_streaming void MirrorRow_SME(const uint8_t* src,
+                                           uint8_t* dst,
+                                           int width) {
+  MirrorRow_SVE_SC(src, dst, width);
+}
+#endif  // HAS_MIRRORROW_SME
+
+#ifdef HAS_MIRRORUVROW_SME
+__arm_locally_streaming void MirrorUVRow_SME(const uint8_t* src_uv,
+                                             uint8_t* dst_uv,
+                                             int width) {
+  MirrorUVRow_SVE_SC(src_uv, dst_uv, width);
+}
+#endif  // HAS_MIRRORUVROW_SME
+
+#ifdef HAS_MIRRORSPLITUVROW_SME
+__arm_locally_streaming void MirrorSplitUVRow_SME(const uint8_t* src_uv,
+                                                  uint8_t* dst_u,
+                                                  uint8_t* dst_v,
+                                                  int width) {
+  MirrorSplitUVRow_SVE_SC(src_uv, dst_u, dst_v, width);
+}
+#endif  // HAS_MIRRORSPLITUVROW_SME
+
+#ifdef HAS_ARGBMIRRORROW_SME
+__arm_locally_streaming void ARGBMirrorRow_SME(const uint8_t* src_argb,
+                                               uint8_t* dst_argb,
+                                               int width) {
+  ARGBMirrorRow_SVE_SC(src_argb, dst_argb, width);
+}
+#endif  // HAS_ARGBMIRRORROW_SME
+
+#ifdef HAS_RGB24MIRRORROW_SME
+__arm_locally_streaming void RGB24MirrorRow_SME(const uint8_t* src_rgb24,
+                                                uint8_t* dst_rgb24,
+                                                int width) {
+  RGB24MirrorRow_SVE_SC(src_rgb24, dst_rgb24, width);
+}
+#endif  // HAS_RGB24MIRRORROW_SME
+
+#ifdef HAS_MIRRORROW_16_SME
+__arm_locally_streaming void MirrorRow_16_SME(const uint16_t* src,
+                                              uint16_t* dst,
+                                              int width) {
+  MirrorUVRow_SVE_SC((const uint8_t*)src, (uint8_t*)dst, width);
+}
+#endif  // HAS_MIRRORROW_16_SME
+
+#ifdef HAS_ARGBCOPYALPHAROW_SME
+__arm_locally_streaming void ARGBCopyAlphaRow_SME(const uint8_t* src,
+                                                  uint8_t* dst,
+                                                  int width) {
+  ARGBCopyAlphaRow_SVE_SC(src, dst, width);
+}
+#endif  // HAS_ARGBCOPYALPHAROW_SME
+
+#ifdef HAS_ARGBGRAYROW_SME
+__arm_locally_streaming void ARGBGrayRow_SME(const uint8_t* src_argb,
+                                             uint8_t* dst_argb,
+                                             int width) {
+  ARGBGrayRow_SVE_SC(src_argb, dst_argb, width);
+}
+#endif  // HAS_ARGBGRAYROW_SME
+
+#ifdef HAS_ARGBSEPIAROW_SME
+__arm_locally_streaming void ARGBSepiaRow_SME(uint8_t* dst_argb, int width) {
+  ARGBSepiaRow_SVE_SC(dst_argb, width);
+}
+#endif  // HAS_ARGBSEPIAROW_SME
+
+#if defined(__clang__)
+#pragma clang attribute pop
+#elif defined(__GNUC__)
+#pragma GCC pop_options
+#endif
+
+#endif  // !defined(LIBYUV_DISABLE_SME) && (defined(CLANG_HAS_SME) ||
+        // defined(GCC_HAS_SME)) && defined(__aarch64__)
 
 #ifdef __cplusplus
 }  // extern "C"

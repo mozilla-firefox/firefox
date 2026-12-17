@@ -7,6 +7,7 @@
 # be found in the AUTHORS file in the root of the source tree.
 
 import("//build/config/features.gni")
+import("//build/config/sanitizers/sanitizers.gni")
 import("//testing/test.gni")
 import("libyuv.gni")
 
@@ -49,7 +50,10 @@ config("libyuv_config") {
     defines += [ "LIBYUV_DISABLE_LASX" ]
   }
   if (current_cpu == "wasm") {
-    cflags_cc = [ "-msimd128" ]
+    cflags_cc = [
+      "-msimd128",
+      "-mrelaxed-simd",
+    ]
   }
 }
 
@@ -97,14 +101,6 @@ group("libyuv") {
     deps += [ ":libyuv_rvv" ]
   }
 
-  if (libyuv_use_lsx) {
-    deps += [ ":libyuv_lsx" ]
-  }
-
-  if (libyuv_use_lasx) {
-    deps += [ ":libyuv_lasx" ]
-  }
-
   if (!is_ios && !libyuv_disable_jpeg) {
     # Make sure that clients of libyuv link with libjpeg. This can't go in
     # libyuv_internal because in Windows x64 builds that will generate a clang
@@ -128,7 +124,6 @@ static_library("libyuv_internal") {
     "include/libyuv/convert_from_argb.h",
     "include/libyuv/cpu_id.h",
     "include/libyuv/cpu_support.h",
-    "include/libyuv/loongson_intrinsics.h",
     "include/libyuv/mjpeg_decoder.h",
     "include/libyuv/planar_functions.h",
     "include/libyuv/rotate.h",
@@ -149,6 +144,7 @@ static_library("libyuv_internal") {
     "source/compare_common.cc",
     "source/compare_gcc.cc",
     "source/compare_hvx.cc",
+    "source/compare_la.cc",
     "source/compare_wasm.cc",
     "source/compare_win.cc",
     "source/convert.cc",
@@ -168,12 +164,14 @@ static_library("libyuv_internal") {
     "source/rotate_common.cc",
     "source/rotate_gcc.cc",
     "source/rotate_hvx.cc",
+    "source/rotate_la.cc",
     "source/rotate_wasm.cc",
     "source/rotate_win.cc",
     "source/row_any.cc",
     "source/row_common.cc",
     "source/row_gcc.cc",
     "source/row_hvx.cc",
+    "source/row_la.cc",
     "source/row_wasm.cc",
     "source/row_win.cc",
     "source/scale.cc",
@@ -182,6 +180,7 @@ static_library("libyuv_internal") {
     "source/scale_common.cc",
     "source/scale_gcc.cc",
     "source/scale_hvx.cc",
+    "source/scale_la.cc",
     "source/scale_rgb.cc",
     "source/scale_uv.cc",
     "source/scale_wasm.cc",
@@ -287,8 +286,12 @@ if (libyuv_use_sme) {
     use_libcxx_modules = false
 
     # SME is an Armv9-A feature, but use Armv8.5-A for compatibility with
-    # processors like Apple M4/M5 that support SME without SVE.
-    cflags = [ "-march=armv8.5-a+i8mm+sme" ]
+    # processors like Apple M4/M5/M6 that support SME without SVE.
+    if (is_clang) {
+      cflags = [ "-march=armv8.5-a+i8mm+sme" ]
+    } else {
+      cflags = [ "-march=armv8.5-a+i8mm+sve2+sme" ]
+    }
   }
 }
 
@@ -323,45 +326,6 @@ if (libyuv_use_rvv && !libyuv_disable_rvv) {
   }
 }
 
-if (libyuv_use_lsx) {
-  static_library("libyuv_lsx") {
-    sources = [
-      # LSX Source Files
-      "source/rotate_lsx.cc",
-      "source/row_lsx.cc",
-      "source/scale_lsx.cc",
-    ]
-
-    cflags_cc = [
-      "-mlsx",
-      "-Wno-c++11-narrowing",
-    ]
-
-    deps = [ ":libyuv_internal" ]
-
-    public_configs = [ ":libyuv_config" ]
-  }
-}
-
-if (libyuv_use_lasx) {
-  static_library("libyuv_lasx") {
-    sources = [
-      # LASX Source Files
-      "source/rotate_lasx.cc",
-      "source/row_lasx.cc",
-    ]
-
-    cflags_cc = [
-      "-mlasx",
-      "-Wno-c++11-narrowing",
-    ]
-
-    deps = [ ":libyuv_internal" ]
-
-    public_configs = [ ":libyuv_config" ]
-  }
-}
-
 if (libyuv_include_tests) {
   config("libyuv_unittest_warnings_config") {
     if (!is_win) {
@@ -381,6 +345,23 @@ if (libyuv_include_tests) {
 
   config("libyuv_unittest_config") {
     defines = [ "GTEST_RELATIVE_PATH" ]
+  }
+
+  if (!build_with_chromium && prebuilt_instrumented_libraries_available &&
+      is_msan) {
+    # Override the relative PT_INTERP from //third_party/instrumented_libs so
+    # standalone test binaries can be launched from any working directory
+    # (such as the builder root on LUCI Linux MSan).
+    config("libyuv_msan_ldflags") {
+      if (msan_track_origins == 0) {
+        _msan_archive = "msan-no-origins-noble-lib"
+      } else {
+        _msan_archive = "msan-chained-origins-noble-lib"
+      }
+      _ld_linux = rebase_path(
+              "//third_party/instrumented_libs/binaries/$_msan_archive/lib/ld-linux-x86-64.so.2")
+      ldflags = [ "-Wl,--dynamic-linker=$_ld_linux" ]
+    }
   }
 
   test("libyuv_unittest") {
@@ -423,6 +404,10 @@ if (libyuv_include_tests) {
     }
 
     configs += [ ":libyuv_unittest_warnings_config" ]
+    if (!build_with_chromium && prebuilt_instrumented_libraries_available &&
+        is_msan) {
+      configs += [ ":libyuv_msan_ldflags" ]
+    }
 
     public_deps = [ "//testing/gtest" ]
     public_configs = [ ":libyuv_unittest_config" ]
@@ -466,6 +451,10 @@ if (libyuv_include_tests) {
     if (is_linux || is_chromeos) {
       cflags = [ "-fexceptions" ]
     }
+    if (!build_with_chromium && prebuilt_instrumented_libraries_available &&
+        is_msan) {
+      configs += [ ":libyuv_msan_ldflags" ]
+    }
   }
 
   executable("yuvconvert") {
@@ -477,6 +466,10 @@ if (libyuv_include_tests) {
     if (is_linux || is_chromeos) {
       cflags = [ "-fexceptions" ]
     }
+    if (!build_with_chromium && prebuilt_instrumented_libraries_available &&
+        is_msan) {
+      configs += [ ":libyuv_msan_ldflags" ]
+    }
   }
 
   executable("yuvconstants") {
@@ -487,6 +480,10 @@ if (libyuv_include_tests) {
     deps = [ ":libyuv" ]
     if (is_linux || is_chromeos) {
       cflags = [ "-fexceptions" ]
+    }
+    if (!build_with_chromium && prebuilt_instrumented_libraries_available &&
+        is_msan) {
+      configs += [ ":libyuv_msan_ldflags" ]
     }
   }
 
@@ -502,6 +499,10 @@ if (libyuv_include_tests) {
     if (!is_ios && !libyuv_disable_jpeg) {
       defines = [ "HAVE_JPEG" ]
     }
+    if (!build_with_chromium && prebuilt_instrumented_libraries_available &&
+        is_msan) {
+      configs += [ ":libyuv_msan_ldflags" ]
+    }
   }
 
   executable("i444tonv12_eg") {
@@ -510,6 +511,10 @@ if (libyuv_include_tests) {
       "util/i444tonv12_eg.cc",
     ]
     deps = [ ":libyuv" ]
+    if (!build_with_chromium && prebuilt_instrumented_libraries_available &&
+        is_msan) {
+      configs += [ ":libyuv_msan_ldflags" ]
+    }
   }
 
   executable("cpuid") {
@@ -518,6 +523,10 @@ if (libyuv_include_tests) {
       "util/cpuid.c",
     ]
     deps = [ ":libyuv" ]
+    if (!build_with_chromium && prebuilt_instrumented_libraries_available &&
+        is_msan) {
+      configs += [ ":libyuv_msan_ldflags" ]
+    }
   }
 }
 

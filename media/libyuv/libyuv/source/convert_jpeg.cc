@@ -8,6 +8,9 @@
  *  be found in the AUTHORS file in the root of the source tree.
  */
 
+#include <limits.h>
+#include <stddef.h>
+
 #include "libyuv/convert.h"
 #include "libyuv/convert_argb.h"
 
@@ -119,9 +122,29 @@ int MJPGToI420(const uint8_t* src_mjpg,
                int src_height,
                int dst_width,
                int dst_height) {
-  if (src_size_mjpg == kUnknownDataSize) {
-    // ERROR: MJPEG frame size unknown
+  if (src_size_mjpg == kUnknownDataSize || dst_width <= 0 || dst_height == 0 ||
+      dst_height == INT_MIN) {
+    // ERROR: MJPEG frame size unknown or invalid dimensions
     return -1;
+  }
+
+  // Negative height means invert the image.
+  int abs_dst_height = dst_height;
+  if (abs_dst_height < 0) {
+    abs_dst_height = -abs_dst_height;
+    int half_height = (abs_dst_height + 1) >> 1;
+    if (dst_y) {
+      dst_y += (ptrdiff_t)(abs_dst_height - 1) * dst_stride_y;
+      dst_stride_y = -dst_stride_y;
+    }
+    if (dst_u) {
+      dst_u += (ptrdiff_t)(half_height - 1) * dst_stride_u;
+      dst_stride_u = -dst_stride_u;
+    }
+    if (dst_v) {
+      dst_v += (ptrdiff_t)(half_height - 1) * dst_stride_v;
+      dst_stride_v = -dst_stride_v;
+    }
   }
 
   // TODO(fbarchard): Port MJpeg to C.
@@ -135,7 +158,7 @@ int MJPGToI420(const uint8_t* src_mjpg,
   }
   if (ret) {
     I420Buffers bufs = {dst_y, dst_stride_y, dst_u,     dst_stride_u,
-                        dst_v, dst_stride_v, dst_width, dst_height};
+                        dst_v, dst_stride_v, dst_width, abs_dst_height};
     // YUV420
     if (mjpeg_decoder.GetColorSpace() == MJpegDecoder::kColorSpaceYCbCr &&
         mjpeg_decoder.GetNumComponents() == 3 &&
@@ -146,7 +169,7 @@ int MJPGToI420(const uint8_t* src_mjpg,
         mjpeg_decoder.GetVertSampFactor(2) == 1 &&
         mjpeg_decoder.GetHorizSampFactor(2) == 1) {
       ret = mjpeg_decoder.DecodeToCallback(&JpegCopyI420, &bufs, dst_width,
-                                           dst_height);
+                                           abs_dst_height);
       // YUV422
     } else if (mjpeg_decoder.GetColorSpace() ==
                    MJpegDecoder::kColorSpaceYCbCr &&
@@ -158,7 +181,7 @@ int MJPGToI420(const uint8_t* src_mjpg,
                mjpeg_decoder.GetVertSampFactor(2) == 1 &&
                mjpeg_decoder.GetHorizSampFactor(2) == 1) {
       ret = mjpeg_decoder.DecodeToCallback(&JpegI422ToI420, &bufs, dst_width,
-                                           dst_height);
+                                           abs_dst_height);
       // YUV444
     } else if (mjpeg_decoder.GetColorSpace() ==
                    MJpegDecoder::kColorSpaceYCbCr &&
@@ -170,7 +193,7 @@ int MJPGToI420(const uint8_t* src_mjpg,
                mjpeg_decoder.GetVertSampFactor(2) == 1 &&
                mjpeg_decoder.GetHorizSampFactor(2) == 1) {
       ret = mjpeg_decoder.DecodeToCallback(&JpegI444ToI420, &bufs, dst_width,
-                                           dst_height);
+                                           abs_dst_height);
       // YUV400
     } else if (mjpeg_decoder.GetColorSpace() ==
                    MJpegDecoder::kColorSpaceGrayscale &&
@@ -178,7 +201,7 @@ int MJPGToI420(const uint8_t* src_mjpg,
                mjpeg_decoder.GetVertSampFactor(0) == 1 &&
                mjpeg_decoder.GetHorizSampFactor(0) == 1) {
       ret = mjpeg_decoder.DecodeToCallback(&JpegI400ToI420, &bufs, dst_width,
-                                           dst_height);
+                                           abs_dst_height);
     } else {
       // TODO(fbarchard): Implement conversion for any other
       // colorspace/subsample factors that occur in practice. ERROR: Unable to
@@ -259,9 +282,25 @@ int MJPGToNV21(const uint8_t* src_mjpg,
                int src_height,
                int dst_width,
                int dst_height) {
-  if (src_size_mjpg == kUnknownDataSize) {
-    // ERROR: MJPEG frame size unknown
+  if (src_size_mjpg == kUnknownDataSize || dst_width <= 0 || dst_height == 0 ||
+      dst_height == INT_MIN) {
+    // ERROR: MJPEG frame size unknown or invalid dimensions
     return -1;
+  }
+
+  // Negative height means invert the image.
+  int abs_dst_height = dst_height;
+  if (abs_dst_height < 0) {
+    abs_dst_height = -abs_dst_height;
+    int half_height = (abs_dst_height + 1) >> 1;
+    if (dst_y) {
+      dst_y += (ptrdiff_t)(abs_dst_height - 1) * dst_stride_y;
+      dst_stride_y = -dst_stride_y;
+    }
+    if (dst_vu) {
+      dst_vu += (ptrdiff_t)(half_height - 1) * dst_stride_vu;
+      dst_stride_vu = -dst_stride_vu;
+    }
   }
 
   // TODO(fbarchard): Port MJpeg to C.
@@ -275,7 +314,7 @@ int MJPGToNV21(const uint8_t* src_mjpg,
   }
   if (ret) {
     NV21Buffers bufs = {dst_y,         dst_stride_y, dst_vu,
-                        dst_stride_vu, dst_width,    dst_height};
+                        dst_stride_vu, dst_width,    abs_dst_height};
     // YUV420
     if (mjpeg_decoder.GetColorSpace() == MJpegDecoder::kColorSpaceYCbCr &&
         mjpeg_decoder.GetNumComponents() == 3 &&
@@ -286,7 +325,7 @@ int MJPGToNV21(const uint8_t* src_mjpg,
         mjpeg_decoder.GetVertSampFactor(2) == 1 &&
         mjpeg_decoder.GetHorizSampFactor(2) == 1) {
       ret = mjpeg_decoder.DecodeToCallback(&JpegI420ToNV21, &bufs, dst_width,
-                                           dst_height);
+                                           abs_dst_height);
       // YUV422
     } else if (mjpeg_decoder.GetColorSpace() ==
                    MJpegDecoder::kColorSpaceYCbCr &&
@@ -298,7 +337,7 @@ int MJPGToNV21(const uint8_t* src_mjpg,
                mjpeg_decoder.GetVertSampFactor(2) == 1 &&
                mjpeg_decoder.GetHorizSampFactor(2) == 1) {
       ret = mjpeg_decoder.DecodeToCallback(&JpegI422ToNV21, &bufs, dst_width,
-                                           dst_height);
+                                           abs_dst_height);
       // YUV444
     } else if (mjpeg_decoder.GetColorSpace() ==
                    MJpegDecoder::kColorSpaceYCbCr &&
@@ -310,7 +349,7 @@ int MJPGToNV21(const uint8_t* src_mjpg,
                mjpeg_decoder.GetVertSampFactor(2) == 1 &&
                mjpeg_decoder.GetHorizSampFactor(2) == 1) {
       ret = mjpeg_decoder.DecodeToCallback(&JpegI444ToNV21, &bufs, dst_width,
-                                           dst_height);
+                                           abs_dst_height);
       // YUV400
     } else if (mjpeg_decoder.GetColorSpace() ==
                    MJpegDecoder::kColorSpaceGrayscale &&
@@ -318,7 +357,7 @@ int MJPGToNV21(const uint8_t* src_mjpg,
                mjpeg_decoder.GetVertSampFactor(0) == 1 &&
                mjpeg_decoder.GetHorizSampFactor(0) == 1) {
       ret = mjpeg_decoder.DecodeToCallback(&JpegI400ToNV21, &bufs, dst_width,
-                                           dst_height);
+                                           abs_dst_height);
     } else {
       // Unknown colorspace.
       mjpeg_decoder.UnloadFrame();
@@ -392,9 +431,25 @@ int MJPGToNV12(const uint8_t* sample,
                int src_height,
                int dst_width,
                int dst_height) {
-  if (sample_size == kUnknownDataSize) {
-    // ERROR: MJPEG frame size unknown
+  if (sample_size == kUnknownDataSize || dst_width <= 0 || dst_height == 0 ||
+      dst_height == INT_MIN) {
+    // ERROR: MJPEG frame size unknown or invalid dimensions
     return -1;
+  }
+
+  // Negative height means invert the image.
+  int abs_dst_height = dst_height;
+  if (abs_dst_height < 0) {
+    abs_dst_height = -abs_dst_height;
+    int half_height = (abs_dst_height + 1) >> 1;
+    if (dst_y) {
+      dst_y += (ptrdiff_t)(abs_dst_height - 1) * dst_stride_y;
+      dst_stride_y = -dst_stride_y;
+    }
+    if (dst_uv) {
+      dst_uv += (ptrdiff_t)(half_height - 1) * dst_stride_uv;
+      dst_stride_uv = -dst_stride_uv;
+    }
   }
 
   // TODO(fbarchard): Port MJpeg to C.
@@ -409,7 +464,7 @@ int MJPGToNV12(const uint8_t* sample,
   if (ret) {
     // Use NV21Buffers but with UV instead of VU.
     NV21Buffers bufs = {dst_y,         dst_stride_y, dst_uv,
-                        dst_stride_uv, dst_width,    dst_height};
+                        dst_stride_uv, dst_width,    abs_dst_height};
     // YUV420
     if (mjpeg_decoder.GetColorSpace() == MJpegDecoder::kColorSpaceYCbCr &&
         mjpeg_decoder.GetNumComponents() == 3 &&
@@ -420,7 +475,7 @@ int MJPGToNV12(const uint8_t* sample,
         mjpeg_decoder.GetVertSampFactor(2) == 1 &&
         mjpeg_decoder.GetHorizSampFactor(2) == 1) {
       ret = mjpeg_decoder.DecodeToCallback(&JpegI420ToNV12, &bufs, dst_width,
-                                           dst_height);
+                                           abs_dst_height);
       // YUV422
     } else if (mjpeg_decoder.GetColorSpace() ==
                    MJpegDecoder::kColorSpaceYCbCr &&
@@ -432,7 +487,7 @@ int MJPGToNV12(const uint8_t* sample,
                mjpeg_decoder.GetVertSampFactor(2) == 1 &&
                mjpeg_decoder.GetHorizSampFactor(2) == 1) {
       ret = mjpeg_decoder.DecodeToCallback(&JpegI422ToNV12, &bufs, dst_width,
-                                           dst_height);
+                                           abs_dst_height);
       // YUV444
     } else if (mjpeg_decoder.GetColorSpace() ==
                    MJpegDecoder::kColorSpaceYCbCr &&
@@ -444,7 +499,7 @@ int MJPGToNV12(const uint8_t* sample,
                mjpeg_decoder.GetVertSampFactor(2) == 1 &&
                mjpeg_decoder.GetHorizSampFactor(2) == 1) {
       ret = mjpeg_decoder.DecodeToCallback(&JpegI444ToNV12, &bufs, dst_width,
-                                           dst_height);
+                                           abs_dst_height);
       // YUV400
     } else if (mjpeg_decoder.GetColorSpace() ==
                    MJpegDecoder::kColorSpaceGrayscale &&
@@ -452,7 +507,7 @@ int MJPGToNV12(const uint8_t* sample,
                mjpeg_decoder.GetVertSampFactor(0) == 1 &&
                mjpeg_decoder.GetHorizSampFactor(0) == 1) {
       ret = mjpeg_decoder.DecodeToCallback(&JpegI400ToNV12, &bufs, dst_width,
-                                           dst_height);
+                                           abs_dst_height);
     } else {
       // Unknown colorspace.
       mjpeg_decoder.UnloadFrame();
@@ -524,9 +579,20 @@ int MJPGToARGB(const uint8_t* src_mjpg,
                int src_height,
                int dst_width,
                int dst_height) {
-  if (src_size_mjpg == kUnknownDataSize) {
-    // ERROR: MJPEG frame size unknown
+  if (src_size_mjpg == kUnknownDataSize || dst_width <= 0 || dst_height == 0 ||
+      dst_height == INT_MIN) {
+    // ERROR: MJPEG frame size unknown or invalid dimensions
     return -1;
+  }
+
+  // Negative height means invert the image.
+  int abs_dst_height = dst_height;
+  if (abs_dst_height < 0) {
+    abs_dst_height = -abs_dst_height;
+    if (dst_argb) {
+      dst_argb += (ptrdiff_t)(abs_dst_height - 1) * dst_stride_argb;
+      dst_stride_argb = -dst_stride_argb;
+    }
   }
 
   // TODO(fbarchard): Port MJpeg to C.
@@ -539,7 +605,7 @@ int MJPGToARGB(const uint8_t* src_mjpg,
     return 1;  // runtime failure
   }
   if (ret) {
-    ARGBBuffers bufs = {dst_argb, dst_stride_argb, dst_width, dst_height};
+    ARGBBuffers bufs = {dst_argb, dst_stride_argb, dst_width, abs_dst_height};
     // YUV420
     if (mjpeg_decoder.GetColorSpace() == MJpegDecoder::kColorSpaceYCbCr &&
         mjpeg_decoder.GetNumComponents() == 3 &&
@@ -550,7 +616,7 @@ int MJPGToARGB(const uint8_t* src_mjpg,
         mjpeg_decoder.GetVertSampFactor(2) == 1 &&
         mjpeg_decoder.GetHorizSampFactor(2) == 1) {
       ret = mjpeg_decoder.DecodeToCallback(&JpegI420ToARGB, &bufs, dst_width,
-                                           dst_height);
+                                           abs_dst_height);
       // YUV422
     } else if (mjpeg_decoder.GetColorSpace() ==
                    MJpegDecoder::kColorSpaceYCbCr &&
@@ -562,7 +628,7 @@ int MJPGToARGB(const uint8_t* src_mjpg,
                mjpeg_decoder.GetVertSampFactor(2) == 1 &&
                mjpeg_decoder.GetHorizSampFactor(2) == 1) {
       ret = mjpeg_decoder.DecodeToCallback(&JpegI422ToARGB, &bufs, dst_width,
-                                           dst_height);
+                                           abs_dst_height);
       // YUV444
     } else if (mjpeg_decoder.GetColorSpace() ==
                    MJpegDecoder::kColorSpaceYCbCr &&
@@ -574,7 +640,7 @@ int MJPGToARGB(const uint8_t* src_mjpg,
                mjpeg_decoder.GetVertSampFactor(2) == 1 &&
                mjpeg_decoder.GetHorizSampFactor(2) == 1) {
       ret = mjpeg_decoder.DecodeToCallback(&JpegI444ToARGB, &bufs, dst_width,
-                                           dst_height);
+                                           abs_dst_height);
       // YUV400
     } else if (mjpeg_decoder.GetColorSpace() ==
                    MJpegDecoder::kColorSpaceGrayscale &&
@@ -582,7 +648,7 @@ int MJPGToARGB(const uint8_t* src_mjpg,
                mjpeg_decoder.GetVertSampFactor(0) == 1 &&
                mjpeg_decoder.GetHorizSampFactor(0) == 1) {
       ret = mjpeg_decoder.DecodeToCallback(&JpegI400ToARGB, &bufs, dst_width,
-                                           dst_height);
+                                           abs_dst_height);
     } else {
       // TODO(fbarchard): Implement conversion for any other
       // colorspace/subsample factors that occur in practice. ERROR: Unable to

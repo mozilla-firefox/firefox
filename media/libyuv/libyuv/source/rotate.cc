@@ -24,6 +24,21 @@ namespace libyuv {
 extern "C" {
 #endif
 
+static void TransposeWxH(const uint8_t* src,
+                         int src_stride,
+                         uint8_t* dst,
+                         int dst_stride,
+                         int width,
+                         int height) {
+  int i;
+  for (i = 0; i < width; ++i) {
+    int j;
+    for (j = 0; j < height; ++j) {
+      dst[i * dst_stride + j] = src[j * src_stride + i];
+    }
+  }
+}
+
 LIBYUV_API
 void TransposePlane(const uint8_t* src,
                     int src_stride,
@@ -32,9 +47,10 @@ void TransposePlane(const uint8_t* src,
                     int width,
                     int height) {
   int i = height;
-#if defined(HAS_TRANSPOSEWXH_SME) || defined(HAS_TRANSPOSEWXH_HVX)
-  void (*TransposeWxH)(const uint8_t* src, int src_stride, uint8_t* dst,
-                       int dst_stride, int width, int height) = NULL;
+#if defined(HAS_TRANSPOSEWXH_SME) || defined(HAS_TRANSPOSEWXH_RVV) || \
+    defined(HAS_TRANSPOSEWXH_HVX) || defined(HAS_TRANSPOSEWXH_ACEV1)
+  void (*TransposeWxH_fn)(const uint8_t* src, int src_stride, uint8_t* dst,
+                          int dst_stride, int width, int height) = NULL;
 #endif
 #if defined(HAS_TRANSPOSEWX16_AVX2) || defined(HAS_TRANSPOSEWX16_AVX512BW) || \
     defined(HAS_TRANSPOSEWX16_LASX) || defined(HAS_TRANSPOSEWX16_WASMSIMD)
@@ -44,10 +60,8 @@ void TransposePlane(const uint8_t* src,
   void (*TransposeWx16)(const uint8_t* src, int src_stride, uint8_t* dst,
                         int dst_stride, int width) = TransposeWx16_C;
 #endif
-#if !defined(HAS_TRANSPOSEWX16_NEON)
   void (*TransposeWx8)(const uint8_t* src, int src_stride, uint8_t* dst,
                        int dst_stride, int width) = TransposeWx8_C;
-#endif
 
 #if defined(HAS_TRANSPOSEWX8_NEON)
   if (TestCpuFlag(kCpuHasNEON)) {
@@ -67,19 +81,32 @@ void TransposePlane(const uint8_t* src,
 #endif
 #if defined(HAS_TRANSPOSEWXH_SME)
   if (TestCpuFlag(kCpuHasSME)) {
-    TransposeWxH = TransposeWxH_SME;
+    TransposeWxH_fn = TransposeWxH_SME;
+  }
+#endif
+#if defined(HAS_TRANSPOSEWXH_RVV)
+  if (TestCpuFlag(kCpuHasRVV)) {
+    TransposeWxH_fn = TransposeWxH_RVV;
   }
 #endif
 #if defined(HAS_TRANSPOSEWXH_HVX)
   if (TestCpuFlag(kCpuHasHVX)) {
-    TransposeWxH = TransposeWxH_HVX;
+    TransposeWxH_fn = TransposeWxH_HVX;
   }
 #endif
-#if defined(HAS_TRANSPOSEWX8_SSSE3)
-  if (TestCpuFlag(kCpuHasSSSE3)) {
-    TransposeWx8 = TransposeWx8_Any_SSSE3;
+#if defined(HAS_TRANSPOSEWX8_SSE2)
+  if (TestCpuFlag(kCpuHasSSE2)) {
+    TransposeWx8 = TransposeWx8_Any_SSE2;
+    if (IS_ALIGNED(width, 8)) {
+      TransposeWx8 = TransposeWx8_SSE2;
+    }
+  }
+#endif
+#if defined(HAS_TRANSPOSEWX8_AVX2)
+  if (TestCpuFlag(kCpuHasAVX2)) {
+    TransposeWx8 = TransposeWx8_Any_AVX2;
     if (IS_ALIGNED(width, 16)) {
-      TransposeWx8 = TransposeWx8_SSSE3;
+      TransposeWx8 = TransposeWx8_AVX2;
     }
   }
 #endif
@@ -96,11 +123,24 @@ void TransposePlane(const uint8_t* src,
     TransposeWx16 = TransposeWx16_AVX512BW;
   }
 #endif
+#if defined(HAS_TRANSPOSEWXH_ACEV1)
+  if (TestCpuFlag(kCpuHasACEV1)) {
+    TransposeWxH_fn = TransposeWxH_ACEV1;
+  }
+#endif
 #if defined(HAS_TRANSPOSEWX8_LSX)
   if (TestCpuFlag(kCpuHasLSX)) {
     TransposeWx8 = TransposeWx8_Any_LSX;
     if (IS_ALIGNED(width, 16)) {
       TransposeWx8 = TransposeWx8_LSX;
+    }
+  }
+#endif
+#if defined(HAS_TRANSPOSEWX8_LASX)
+  if (TestCpuFlag(kCpuHasLASX)) {
+    TransposeWx8 = TransposeWx8_Any_LASX;
+    if (IS_ALIGNED(width, 32)) {
+      TransposeWx8 = TransposeWx8_LASX;
     }
   }
 #endif
@@ -129,9 +169,10 @@ void TransposePlane(const uint8_t* src,
   }
 #endif
 
-#if defined(HAS_TRANSPOSEWXH_SME) || defined(HAS_TRANSPOSEWXH_HVX)
-  if (TransposeWxH) {
-    TransposeWxH(src, src_stride, dst, dst_stride, width, height);
+#if defined(HAS_TRANSPOSEWXH_SME) || defined(HAS_TRANSPOSEWXH_RVV) || \
+    defined(HAS_TRANSPOSEWXH_HVX) || defined(HAS_TRANSPOSEWXH_ACEV1)
+  if (TransposeWxH_fn) {
+    TransposeWxH_fn(src, src_stride, dst, dst_stride, width, height);
     return;
   }
 #endif
@@ -148,7 +189,6 @@ void TransposePlane(const uint8_t* src,
     }
   }
 #endif
-#if !defined(HAS_TRANSPOSEWX16_NEON)
   // Work across the source in 8x8 tiles
   while (i >= 8) {
     TransposeWx8(src, src_stride, dst, dst_stride, width);
@@ -156,10 +196,9 @@ void TransposePlane(const uint8_t* src,
     dst += 8;               // Move over 8 columns.
     i -= 8;
   }
-#endif
 
   if (i > 0) {
-    TransposeWxH_C(src, src_stride, dst, dst_stride, width, i);
+    TransposeWxH(src, src_stride, dst, dst_stride, width, i);
   }
 }
 
@@ -219,6 +258,16 @@ void RotatePlane180(const uint8_t* src,
     }
   }
 #endif
+#if defined(HAS_MIRRORROW_SVE2)
+  if (TestCpuFlag(kCpuHasSVE2)) {
+    MirrorRow = MirrorRow_SVE2;
+  }
+#endif
+#if defined(HAS_MIRRORROW_SME)
+  if (TestCpuFlag(kCpuHasSME)) {
+    MirrorRow = MirrorRow_SME;
+  }
+#endif
 #if defined(HAS_MIRRORROW_SSSE3)
   if (TestCpuFlag(kCpuHasSSSE3)) {
     MirrorRow = MirrorRow_Any_SSSE3;
@@ -237,10 +286,12 @@ void RotatePlane180(const uint8_t* src,
 #endif
 #if defined(HAS_MIRRORROW_AVX512BW)
   if (TestCpuFlag(kCpuHasAVX512BW)) {
-    MirrorRow = MirrorRow_Any_AVX512BW;
-    if (IS_ALIGNED(width, 64)) {
-      MirrorRow = MirrorRow_AVX512BW;
-    }
+    MirrorRow = MirrorRow_AVX512BW;
+  }
+#endif
+#if defined(HAS_MIRRORROW_AVX512VBMI)
+  if (TestCpuFlag(kCpuHasAVX512VBMI)) {
+    MirrorRow = MirrorRow_AVX512VBMI;
   }
 #endif
 #if defined(HAS_MIRRORROW_LSX)
@@ -267,14 +318,32 @@ void RotatePlane180(const uint8_t* src,
     }
   }
 #endif
+#if defined(HAS_MIRRORROW_RELAXEDSIMD)
+  if (TestCpuFlag(kCpuHasRELAXEDSIMD)) {
+    MirrorRow = MirrorRow_Any_RELAXEDSIMD;
+    if (IS_ALIGNED(width, 16)) {
+      MirrorRow = MirrorRow_RELAXEDSIMD;
+    }
+  }
+#endif
 #if defined(HAS_MIRRORROW_HVX)
   if (TestCpuFlag(kCpuHasHVX)) {
     MirrorRow = MirrorRow_HVX;
   }
 #endif
+#if defined(HAS_MIRRORROW_RVV)
+  if (TestCpuFlag(kCpuHasRVV)) {
+    MirrorRow = MirrorRow_RVV;
+  }
+#endif
 #if defined(HAS_COPYROW_SSE2)
   if (TestCpuFlag(kCpuHasSSE2)) {
     CopyRow = IS_ALIGNED(width, 32) ? CopyRow_SSE2 : CopyRow_Any_SSE2;
+  }
+#endif
+#if defined(HAS_COPYROW_ERMS)
+  if (TestCpuFlag(kCpuHasERMS)) {
+    CopyRow = CopyRow_ERMS;
   }
 #endif
 #if defined(HAS_COPYROW_AVX)
@@ -285,11 +354,6 @@ void RotatePlane180(const uint8_t* src,
 #if defined(HAS_COPYROW_AVX512BW)
   if (TestCpuFlag(kCpuHasAVX512BW)) {
     CopyRow = CopyRow_AVX512BW;
-  }
-#endif
-#if defined(HAS_COPYROW_ERMS)
-  if (TestCpuFlag(kCpuHasERMS)) {
-    CopyRow = CopyRow_ERMS;
   }
 #endif
 #if defined(HAS_COPYROW_NEON)
@@ -327,6 +391,11 @@ void RotatePlane180(const uint8_t* src,
     CopyRow = IS_ALIGNED(width, 32) ? CopyRow_LASX : CopyRow_Any_LASX;
   }
 #endif
+#if defined(HAS_COPYROW_WASMSIMD)
+  if (TestCpuFlag(kCpuHasWASMSIMD)) {
+    CopyRow = IS_ALIGNED(width, 64) ? CopyRow_WASMSIMD : CopyRow_Any_WASMSIMD;
+  }
+#endif
 
   // Odd height will harmlessly mirror the middle row twice.
   for (y = 0; y < half_height; ++y) {
@@ -341,6 +410,24 @@ void RotatePlane180(const uint8_t* src,
   free_aligned_buffer_64(row);
 }
 
+static void TransposeUVWxH(const uint8_t* src,
+                           int src_stride,
+                           uint8_t* dst_a,
+                           int dst_stride_a,
+                           uint8_t* dst_b,
+                           int dst_stride_b,
+                           int width,
+                           int height) {
+  int i;
+  for (i = 0; i < width * 2; i += 2) {
+    int j;
+    for (j = 0; j < height; ++j) {
+      dst_a[((i >> 1) * dst_stride_a) + j] = src[i + (j * src_stride)];
+      dst_b[((i >> 1) * dst_stride_b) + j] = src[i + (j * src_stride) + 1];
+    }
+  }
+}
+
 LIBYUV_API
 void SplitTransposeUV(const uint8_t* src,
                       int src_stride,
@@ -351,10 +438,11 @@ void SplitTransposeUV(const uint8_t* src,
                       int width,
                       int height) {
   int i = height;
-#if defined(HAS_TRANSPOSEUVWXH_SME) || defined(HAS_TRANSPOSEUVWXH_HVX)
-  void (*TransposeUVWxH)(const uint8_t* src, int src_stride, uint8_t* dst_a,
-                         int dst_stride_a, uint8_t* dst_b, int dst_stride_b,
-                         int width, int height) = NULL;
+#if defined(HAS_TRANSPOSEUVWXH_SME) || defined(HAS_TRANSPOSEUVWXH_RVV) || \
+    defined(HAS_TRANSPOSEUVWXH_HVX) || defined(HAS_TRANSPOSEUVWXH_ACEV1)
+  void (*TransposeUVWxH_fn)(const uint8_t* src, int src_stride, uint8_t* dst_a,
+                            int dst_stride_a, uint8_t* dst_b, int dst_stride_b,
+                            int width, int height) = NULL;
 #endif
 #if defined(HAS_TRANSPOSEUVWX16_AVX2) ||     \
     defined(HAS_TRANSPOSEUVWX16_AVX512BW) || \
@@ -372,6 +460,14 @@ void SplitTransposeUV(const uint8_t* src,
     TransposeUVWx8 = TransposeUVWx8_Any_LSX;
     if (IS_ALIGNED(width, 8)) {
       TransposeUVWx8 = TransposeUVWx8_LSX;
+    }
+  }
+#endif
+#if defined(HAS_TRANSPOSEUVWX8_LASX)
+  if (TestCpuFlag(kCpuHasLASX)) {
+    TransposeUVWx8 = TransposeUVWx8_Any_LASX;
+    if (IS_ALIGNED(width, 16)) {
+      TransposeUVWx8 = TransposeUVWx8_LASX;
     }
   }
 #endif
@@ -393,19 +489,32 @@ void SplitTransposeUV(const uint8_t* src,
 #endif
 #if defined(HAS_TRANSPOSEUVWXH_SME)
   if (TestCpuFlag(kCpuHasSME)) {
-    TransposeUVWxH = TransposeUVWxH_SME;
+    TransposeUVWxH_fn = TransposeUVWxH_SME;
+  }
+#endif
+#if defined(HAS_TRANSPOSEUVWXH_RVV)
+  if (TestCpuFlag(kCpuHasRVV)) {
+    TransposeUVWxH_fn = TransposeUVWxH_RVV;
   }
 #endif
 #if defined(HAS_TRANSPOSEUVWXH_HVX)
   if (TestCpuFlag(kCpuHasHVX)) {
-    TransposeUVWxH = TransposeUVWxH_HVX;
+    TransposeUVWxH_fn = TransposeUVWxH_HVX;
   }
 #endif
 #if defined(HAS_TRANSPOSEUVWX8_SSE2)
   if (TestCpuFlag(kCpuHasSSE2)) {
     TransposeUVWx8 = TransposeUVWx8_Any_SSE2;
-    if (IS_ALIGNED(width, 8)) {
+    if (IS_ALIGNED(width, 4)) {
       TransposeUVWx8 = TransposeUVWx8_SSE2;
+    }
+  }
+#endif
+#if defined(HAS_TRANSPOSEUVWX8_AVX2)
+  if (TestCpuFlag(kCpuHasAVX2)) {
+    TransposeUVWx8 = TransposeUVWx8_Any_AVX2;
+    if (IS_ALIGNED(width, 8)) {
+      TransposeUVWx8 = TransposeUVWx8_AVX2;
     }
   }
 #endif
@@ -420,6 +529,11 @@ void SplitTransposeUV(const uint8_t* src,
 #if defined(HAS_TRANSPOSEUVWX16_AVX512BW)
   if (TestCpuFlag(kCpuHasAVX512BW)) {
     TransposeUVWx16 = TransposeUVWx16_AVX512BW;
+  }
+#endif
+#if defined(HAS_TRANSPOSEUVWXH_ACEV1)
+  if (TestCpuFlag(kCpuHasACEV1)) {
+    TransposeUVWxH_fn = TransposeUVWxH_ACEV1;
   }
 #endif
 #if defined(HAS_TRANSPOSEUVWX8_WASMSIMD)
@@ -439,10 +553,11 @@ void SplitTransposeUV(const uint8_t* src,
   }
 #endif
 
-#if defined(HAS_TRANSPOSEUVWXH_SME) || defined(HAS_TRANSPOSEUVWXH_HVX)
-  if (TransposeUVWxH) {
-    TransposeUVWxH(src, src_stride, dst_a, dst_stride_a, dst_b, dst_stride_b,
-                   width, i);
+#if defined(HAS_TRANSPOSEUVWXH_SME) || defined(HAS_TRANSPOSEUVWXH_RVV) || \
+    defined(HAS_TRANSPOSEUVWXH_HVX) || defined(HAS_TRANSPOSEUVWXH_ACEV1)
+  if (TransposeUVWxH_fn) {
+    TransposeUVWxH_fn(src, src_stride, dst_a, dst_stride_a, dst_b, dst_stride_b,
+                      width, i);
     return;
   }
 #endif
@@ -472,8 +587,8 @@ void SplitTransposeUV(const uint8_t* src,
   }
 
   if (i > 0) {
-    TransposeUVWxH_C(src, src_stride, dst_a, dst_stride_a, dst_b, dst_stride_b,
-                     width, i);
+    TransposeUVWxH(src, src_stride, dst_a, dst_stride_a, dst_b, dst_stride_b,
+                   width, i);
   }
 }
 
@@ -502,8 +617,8 @@ void SplitRotateUV270(const uint8_t* src,
                       int dst_stride_b,
                       int width,
                       int height) {
-  dst_a += dst_stride_a * (width - 1);
-  dst_b += dst_stride_b * (width - 1);
+  dst_a += (ptrdiff_t)dst_stride_a * (width - 1);
+  dst_b += (ptrdiff_t)dst_stride_b * (width - 1);
   dst_stride_a = -dst_stride_a;
   dst_stride_b = -dst_stride_b;
 
@@ -525,13 +640,37 @@ void SplitRotateUV180(const uint8_t* src,
   void (*MirrorSplitUVRow)(const uint8_t* src, uint8_t* dst_u, uint8_t* dst_v,
                            int width) = MirrorSplitUVRow_C;
 #if defined(HAS_MIRRORSPLITUVROW_NEON)
-  if (TestCpuFlag(kCpuHasNEON) && IS_ALIGNED(width, 16)) {
-    MirrorSplitUVRow = MirrorSplitUVRow_NEON;
+  if (TestCpuFlag(kCpuHasNEON)) {
+    MirrorSplitUVRow = MirrorSplitUVRow_Any_NEON;
+    if (IS_ALIGNED(width, 16)) {
+      MirrorSplitUVRow = MirrorSplitUVRow_NEON;
+    }
+  }
+#endif
+#if defined(HAS_MIRRORSPLITUVROW_SVE2)
+  if (TestCpuFlag(kCpuHasSVE2)) {
+    MirrorSplitUVRow = MirrorSplitUVRow_SVE2;
+  }
+#endif
+#if defined(HAS_MIRRORSPLITUVROW_SME)
+  if (TestCpuFlag(kCpuHasSME)) {
+    MirrorSplitUVRow = MirrorSplitUVRow_SME;
+  }
+#endif
+#if defined(HAS_MIRRORSPLITUVROW_SSSE3)
+  if (TestCpuFlag(kCpuHasSSSE3)) {
+    MirrorSplitUVRow = MirrorSplitUVRow_Any_SSSE3;
+    if (IS_ALIGNED(width, 8)) {
+      MirrorSplitUVRow = MirrorSplitUVRow_SSSE3;
+    }
   }
 #endif
 #if defined(HAS_MIRRORSPLITUVROW_AVX2)
-  if (TestCpuFlag(kCpuHasAVX2) && IS_ALIGNED(width, 32)) {
-    MirrorSplitUVRow = MirrorSplitUVRow_AVX2;
+  if (TestCpuFlag(kCpuHasAVX2)) {
+    MirrorSplitUVRow = MirrorSplitUVRow_Any_AVX2;
+    if (IS_ALIGNED(width, 16)) {
+      MirrorSplitUVRow = MirrorSplitUVRow_AVX2;
+    }
   }
 #endif
 #if defined(HAS_MIRRORSPLITUVROW_AVX512BW)
@@ -539,19 +678,41 @@ void SplitRotateUV180(const uint8_t* src,
     MirrorSplitUVRow = MirrorSplitUVRow_AVX512BW;
   }
 #endif
+#if defined(HAS_MIRRORSPLITUVROW_AVX512VBMI)
+  if (TestCpuFlag(kCpuHasAVX512VBMI)) {
+    MirrorSplitUVRow = MirrorSplitUVRow_AVX512VBMI;
+  }
+#endif
 #if defined(HAS_MIRRORSPLITUVROW_LSX)
-  if (TestCpuFlag(kCpuHasLSX) && IS_ALIGNED(width, 16)) {
-    MirrorSplitUVRow = MirrorSplitUVRow_LSX;
+  if (TestCpuFlag(kCpuHasLSX)) {
+    MirrorSplitUVRow = MirrorSplitUVRow_Any_LSX;
+    if (IS_ALIGNED(width, 16)) {
+      MirrorSplitUVRow = MirrorSplitUVRow_LSX;
+    }
   }
 #endif
 #if defined(HAS_MIRRORSPLITUVROW_LASX)
-  if (TestCpuFlag(kCpuHasLASX) && IS_ALIGNED(width, 32)) {
-    MirrorSplitUVRow = MirrorSplitUVRow_LASX;
+  if (TestCpuFlag(kCpuHasLASX)) {
+    MirrorSplitUVRow = MirrorSplitUVRow_Any_LASX;
+    if (IS_ALIGNED(width, 32)) {
+      MirrorSplitUVRow = MirrorSplitUVRow_LASX;
+    }
   }
 #endif
 #if defined(HAS_MIRRORSPLITUVROW_WASMSIMD)
-  if (TestCpuFlag(kCpuHasWASMSIMD) && IS_ALIGNED(width, 16)) {
-    MirrorSplitUVRow = MirrorSplitUVRow_WASMSIMD;
+  if (TestCpuFlag(kCpuHasWASMSIMD)) {
+    MirrorSplitUVRow = MirrorSplitUVRow_Any_WASMSIMD;
+    if (IS_ALIGNED(width, 16)) {
+      MirrorSplitUVRow = MirrorSplitUVRow_WASMSIMD;
+    }
+  }
+#endif
+#if defined(HAS_MIRRORSPLITUVROW_RELAXEDSIMD)
+  if (TestCpuFlag(kCpuHasRELAXEDSIMD)) {
+    MirrorSplitUVRow = MirrorSplitUVRow_Any_RELAXEDSIMD;
+    if (IS_ALIGNED(width, 16)) {
+      MirrorSplitUVRow = MirrorSplitUVRow_RELAXEDSIMD;
+    }
   }
 #endif
 #if defined(HAS_MIRRORSPLITUVROW_HVX)
@@ -559,9 +720,14 @@ void SplitRotateUV180(const uint8_t* src,
     MirrorSplitUVRow = MirrorSplitUVRow_HVX;
   }
 #endif
+#if defined(HAS_MIRRORSPLITUVROW_RVV)
+  if (TestCpuFlag(kCpuHasRVV)) {
+    MirrorSplitUVRow = MirrorSplitUVRow_RVV;
+  }
+#endif
 
-  dst_a += dst_stride_a * (height - 1);
-  dst_b += dst_stride_b * (height - 1);
+  dst_a += (ptrdiff_t)dst_stride_a * (height - 1);
+  dst_b += (ptrdiff_t)dst_stride_b * (height - 1);
 
   for (i = 0; i < height; ++i) {
     MirrorSplitUVRow(src, dst_a, dst_b, width);
@@ -657,6 +823,21 @@ int RotatePlane(const uint8_t* src,
   return -1;
 }
 
+static void TransposeWxH_16(const uint16_t* src,
+                            int src_stride,
+                            uint16_t* dst,
+                            int dst_stride,
+                            int width,
+                            int height) {
+  int i;
+  for (i = 0; i < width; ++i) {
+    int j;
+    for (j = 0; j < height; ++j) {
+      dst[i * dst_stride + j] = src[j * src_stride + i];
+    }
+  }
+}
+
 static void TransposePlane_16(const uint16_t* src,
                               int src_stride,
                               uint16_t* dst,
@@ -665,9 +846,9 @@ static void TransposePlane_16(const uint16_t* src,
                               int height) {
   int i = height;
 #if defined(HAS_TRANSPOSEWXH_16_SME) || defined(HAS_TRANSPOSEWXH_16_RVV) || \
-    defined(HAS_TRANSPOSEWXH_16_HVX)
-  void (*TransposeWxH_16)(const uint16_t* src, int src_stride, uint16_t* dst,
-                          int dst_stride, int width, int height) = NULL;
+    defined(HAS_TRANSPOSEWXH_16_HVX) || defined(HAS_TRANSPOSEWXH_16_ACEV1)
+  void (*TransposeWxH_16_fn)(const uint16_t* src, int src_stride, uint16_t* dst,
+                             int dst_stride, int width, int height) = NULL;
 #endif
 #if defined(HAS_TRANSPOSEWX32_16_AVX512BW)
   void (*TransposeWx32_16)(const uint16_t* src, int src_stride, uint16_t* dst,
@@ -695,17 +876,33 @@ static void TransposePlane_16(const uint16_t* src,
 #endif
 #if defined(HAS_TRANSPOSEWXH_16_SME)
   if (TestCpuFlag(kCpuHasSME)) {
-    TransposeWxH_16 = TransposeWxH_16_SME;
+    TransposeWxH_16_fn = TransposeWxH_16_SME;
   }
 #endif
 #if defined(HAS_TRANSPOSEWXH_16_RVV)
   if (TestCpuFlag(kCpuHasRVV)) {
-    TransposeWxH_16 = TransposeWxH_16_RVV;
+    TransposeWxH_16_fn = TransposeWxH_16_RVV;
   }
 #endif
 #if defined(HAS_TRANSPOSEWXH_16_HVX)
   if (TestCpuFlag(kCpuHasHVX)) {
-    TransposeWxH_16 = TransposeWxH_16_HVX;
+    TransposeWxH_16_fn = TransposeWxH_16_HVX;
+  }
+#endif
+#if defined(HAS_TRANSPOSEWX8_16_SSE2)
+  if (TestCpuFlag(kCpuHasSSE2)) {
+    TransposeWx8_16 = TransposeWx8_16_Any_SSE2;
+    if (IS_ALIGNED(width, 4)) {
+      TransposeWx8_16 = TransposeWx8_16_SSE2;
+    }
+  }
+#endif
+#if defined(HAS_TRANSPOSEWX8_16_AVX2)
+  if (TestCpuFlag(kCpuHasAVX2)) {
+    TransposeWx8_16 = TransposeWx8_16_Any_AVX2;
+    if (IS_ALIGNED(width, 8)) {
+      TransposeWx8_16 = TransposeWx8_16_AVX2;
+    }
   }
 #endif
 #if defined(HAS_TRANSPOSEWX16_16_AVX2)
@@ -721,11 +918,24 @@ static void TransposePlane_16(const uint16_t* src,
     TransposeWx32_16 = TransposeWx32_16_AVX512BW;
   }
 #endif
+#if defined(HAS_TRANSPOSEWXH_16_ACEV1)
+  if (TestCpuFlag(kCpuHasACEV1)) {
+    TransposeWxH_16_fn = TransposeWxH_16_ACEV1;
+  }
+#endif
 #if defined(HAS_TRANSPOSEWX8_16_LSX)
   if (TestCpuFlag(kCpuHasLSX)) {
     TransposeWx8_16 = TransposeWx8_16_Any_LSX;
     if (IS_ALIGNED(width, 8)) {
       TransposeWx8_16 = TransposeWx8_16_LSX;
+    }
+  }
+#endif
+#if defined(HAS_TRANSPOSEWX8_16_LASX)
+  if (TestCpuFlag(kCpuHasLASX)) {
+    TransposeWx8_16 = TransposeWx8_16_Any_LASX;
+    if (IS_ALIGNED(width, 16)) {
+      TransposeWx8_16 = TransposeWx8_16_LASX;
     }
   }
 #endif
@@ -747,9 +957,9 @@ static void TransposePlane_16(const uint16_t* src,
 #endif
 
 #if defined(HAS_TRANSPOSEWXH_16_SME) || defined(HAS_TRANSPOSEWXH_16_RVV) || \
-    defined(HAS_TRANSPOSEWXH_16_HVX)
-  if (TransposeWxH_16) {
-    TransposeWxH_16(src, src_stride, dst, dst_stride, width, height);
+    defined(HAS_TRANSPOSEWXH_16_HVX) || defined(HAS_TRANSPOSEWXH_16_ACEV1)
+  if (TransposeWxH_16_fn) {
+    TransposeWxH_16_fn(src, src_stride, dst, dst_stride, width, height);
     return;
   }
 #endif
@@ -782,7 +992,7 @@ static void TransposePlane_16(const uint16_t* src,
   }
 
   if (i > 0) {
-    TransposeWxH_16_C(src, src_stride, dst, dst_stride, width, i);
+    TransposeWxH_16(src, src_stride, dst, dst_stride, width, i);
   }
 }
 
@@ -996,7 +1206,7 @@ int I422Rotate(const uint8_t* src_y,
       RotatePlane90(src_v, src_stride_v, dst_y, dst_stride_y, halfwidth,
                     height);
       r = ScalePlane(dst_y, dst_stride_y, height, halfwidth, dst_v,
-                     dst_stride_v, halfheight, width, kFilterLinear);
+                     dst_stride_v, halfheight, width, kFilterBilinear);
       if (r != 0) {
         return r;
       }
@@ -1013,7 +1223,7 @@ int I422Rotate(const uint8_t* src_y,
       RotatePlane270(src_v, src_stride_v, dst_y, dst_stride_y, halfwidth,
                      height);
       r = ScalePlane(dst_y, dst_stride_y, height, halfwidth, dst_v,
-                     dst_stride_v, halfheight, width, kFilterLinear);
+                     dst_stride_v, halfheight, width, kFilterBilinear);
       if (r != 0) {
         return r;
       }
@@ -1376,7 +1586,7 @@ int I210Rotate(const uint16_t* src_y,
       RotatePlane90_16(src_v, src_stride_v, dst_y, dst_stride_y, halfwidth,
                        height);
       r = ScalePlane_16(dst_y, dst_stride_y, height, halfwidth, dst_v,
-                        dst_stride_v, halfheight, width, kFilterLinear);
+                        dst_stride_v, halfheight, width, kFilterBilinear);
       if (r != 0) {
         return r;
       }
@@ -1393,7 +1603,7 @@ int I210Rotate(const uint16_t* src_y,
       RotatePlane270_16(src_v, src_stride_v, dst_y, dst_stride_y, halfwidth,
                         height);
       r = ScalePlane_16(dst_y, dst_stride_y, height, halfwidth, dst_v,
-                        dst_stride_v, halfheight, width, kFilterLinear);
+                        dst_stride_v, halfheight, width, kFilterBilinear);
       if (r != 0) {
         return r;
       }

@@ -14,6 +14,11 @@
 #include "libyuv/cpu_id.h"
 #include "libyuv/rotate.h"
 
+#if !defined(LIBYUV_USING_SHARED_LIBRARY) && !defined(COMPONENT_BUILD) && \
+    !defined(ENABLE_ROW_TESTS)
+#define ENABLE_ROW_TESTS
+#endif
+
 #ifdef ENABLE_ROW_TESTS
 #include "libyuv/rotate_row.h"
 #endif
@@ -113,28 +118,28 @@ TEST_F(LibYUVRotateTest, I420Rotate270_Opt) {
 // TODO(fbarchard): Remove odd width tests.
 // Odd width tests work but disabled because they use C code and can be
 // tested by passing an odd width command line or environment variable.
-TEST_F(LibYUVRotateTest, DISABLED_I420Rotate0_Odd) {
+TEST_F(LibYUVRotateTest, I420Rotate0_Odd) {
   I420TestRotate(benchmark_width_ + 1, benchmark_height_ + 1,
                  benchmark_width_ + 1, benchmark_height_ + 1, kRotate0,
                  benchmark_iterations_, disable_cpu_flags_,
                  benchmark_cpu_info_);
 }
 
-TEST_F(LibYUVRotateTest, DISABLED_I420Rotate90_Odd) {
+TEST_F(LibYUVRotateTest, I420Rotate90_Odd) {
   I420TestRotate(benchmark_width_ + 1, benchmark_height_ + 1,
                  benchmark_height_ + 1, benchmark_width_ + 1, kRotate90,
                  benchmark_iterations_, disable_cpu_flags_,
                  benchmark_cpu_info_);
 }
 
-TEST_F(LibYUVRotateTest, DISABLED_I420Rotate180_Odd) {
+TEST_F(LibYUVRotateTest, I420Rotate180_Odd) {
   I420TestRotate(benchmark_width_ + 1, benchmark_height_ + 1,
                  benchmark_width_ + 1, benchmark_height_ + 1, kRotate180,
                  benchmark_iterations_, disable_cpu_flags_,
                  benchmark_cpu_info_);
 }
 
-TEST_F(LibYUVRotateTest, DISABLED_I420Rotate270_Odd) {
+TEST_F(LibYUVRotateTest, I420Rotate270_Odd) {
   I420TestRotate(benchmark_width_ + 1, benchmark_height_ + 1,
                  benchmark_height_ + 1, benchmark_width_ + 1, kRotate270,
                  benchmark_iterations_, disable_cpu_flags_,
@@ -318,28 +323,28 @@ TEST_F(LibYUVRotateTest, I444Rotate270_Opt) {
 // TODO(fbarchard): Remove odd width tests.
 // Odd width tests work but disabled because they use C code and can be
 // tested by passing an odd width command line or environment variable.
-TEST_F(LibYUVRotateTest, DISABLED_I444Rotate0_Odd) {
+TEST_F(LibYUVRotateTest, I444Rotate0_Odd) {
   I444TestRotate(benchmark_width_ + 1, benchmark_height_ + 1,
                  benchmark_width_ + 1, benchmark_height_ + 1, kRotate0,
                  benchmark_iterations_, disable_cpu_flags_,
                  benchmark_cpu_info_);
 }
 
-TEST_F(LibYUVRotateTest, DISABLED_I444Rotate90_Odd) {
+TEST_F(LibYUVRotateTest, I444Rotate90_Odd) {
   I444TestRotate(benchmark_width_ + 1, benchmark_height_ + 1,
                  benchmark_height_ + 1, benchmark_width_ + 1, kRotate90,
                  benchmark_iterations_, disable_cpu_flags_,
                  benchmark_cpu_info_);
 }
 
-TEST_F(LibYUVRotateTest, DISABLED_I444Rotate180_Odd) {
+TEST_F(LibYUVRotateTest, I444Rotate180_Odd) {
   I444TestRotate(benchmark_width_ + 1, benchmark_height_ + 1,
                  benchmark_width_ + 1, benchmark_height_ + 1, kRotate180,
                  benchmark_iterations_, disable_cpu_flags_,
                  benchmark_cpu_info_);
 }
 
-TEST_F(LibYUVRotateTest, DISABLED_I444Rotate270_Odd) {
+TEST_F(LibYUVRotateTest, I444Rotate270_Odd) {
   I444TestRotate(benchmark_width_ + 1, benchmark_height_ + 1,
                  benchmark_height_ + 1, benchmark_width_ + 1, kRotate270,
                  benchmark_iterations_, disable_cpu_flags_,
@@ -433,28 +438,28 @@ TEST_F(LibYUVRotateTest, NV12Rotate270_Opt) {
                  disable_cpu_flags_, benchmark_cpu_info_);
 }
 
-TEST_F(LibYUVRotateTest, DISABLED_NV12Rotate0_Odd) {
+TEST_F(LibYUVRotateTest, NV12Rotate0_Odd) {
   NV12TestRotate(benchmark_width_ + 1, benchmark_height_ + 1,
                  benchmark_width_ + 1, benchmark_height_ + 1, kRotate0,
                  benchmark_iterations_, disable_cpu_flags_,
                  benchmark_cpu_info_);
 }
 
-TEST_F(LibYUVRotateTest, DISABLED_NV12Rotate90_Odd) {
+TEST_F(LibYUVRotateTest, NV12Rotate90_Odd) {
   NV12TestRotate(benchmark_width_ + 1, benchmark_height_ + 1,
                  benchmark_height_ + 1, benchmark_width_ + 1, kRotate90,
                  benchmark_iterations_, disable_cpu_flags_,
                  benchmark_cpu_info_);
 }
 
-TEST_F(LibYUVRotateTest, DISABLED_NV12Rotate180_Odd) {
+TEST_F(LibYUVRotateTest, NV12Rotate180_Odd) {
   NV12TestRotate(benchmark_width_ + 1, benchmark_height_ + 1,
                  benchmark_width_ + 1, benchmark_height_ + 1, kRotate180,
                  benchmark_iterations_, disable_cpu_flags_,
                  benchmark_cpu_info_);
 }
 
-TEST_F(LibYUVRotateTest, DISABLED_NV12Rotate270_Odd) {
+TEST_F(LibYUVRotateTest, NV12Rotate270_Odd) {
   NV12TestRotate(benchmark_width_ + 1, benchmark_height_ + 1,
                  benchmark_height_ + 1, benchmark_width_ + 1, kRotate270,
                  benchmark_iterations_, disable_cpu_flags_,
@@ -892,8 +897,14 @@ TEST_F(LibYUVRotateTest, TransposeWx4_32_Test) {
       TransposeWx4_32_NEON((const uint8_t*)src_pixels, height * 4,
                            (uint8_t*)dst_pixels_opt, width * 4, width);
     } else
-#elif defined(HAS_TRANSPOSEWX4_32_SSE2)
-    if (TestCpuFlag(kCpuHasSSE2)) {
+#elif defined(HAS_TRANSPOSEWX4_32_AVX2)
+    if (TestCpuFlag(kCpuHasAVX2)) {
+      TransposeWx4_32_AVX2((const uint8_t*)src_pixels, height * 4,
+                           (uint8_t*)dst_pixels_opt, width * 4, width);
+    } else
+#endif
+#if defined(HAS_TRANSPOSEWX4_32_SSE2)
+        if (TestCpuFlag(kCpuHasSSE2)) {
       TransposeWx4_32_SSE2((const uint8_t*)src_pixels, height * 4,
                            (uint8_t*)dst_pixels_opt, width * 4, width);
     } else
@@ -933,8 +944,14 @@ TEST_F(LibYUVRotateTest, TransposeWx4_32_Opt) {
       TransposeWx4_32_NEON((const uint8_t*)src_pixels, height * 4,
                            (uint8_t*)dst_pixels_opt, width * 4, width);
     } else
-#elif defined(HAS_TRANSPOSEWX4_32_SSE2)
-    if (TestCpuFlag(kCpuHasSSE2)) {
+#elif defined(HAS_TRANSPOSEWX4_32_AVX2)
+    if (TestCpuFlag(kCpuHasAVX2)) {
+      TransposeWx4_32_AVX2((const uint8_t*)src_pixels, height * 4,
+                           (uint8_t*)dst_pixels_opt, width * 4, width);
+    } else
+#endif
+#if defined(HAS_TRANSPOSEWX4_32_SSE2)
+        if (TestCpuFlag(kCpuHasSSE2)) {
       TransposeWx4_32_SSE2((const uint8_t*)src_pixels, height * 4,
                            (uint8_t*)dst_pixels_opt, width * 4, width);
     } else
@@ -954,6 +971,333 @@ TEST_F(LibYUVRotateTest, TransposeWx4_32_Opt) {
   free_aligned_buffer_page_end(dst_pixels_opt);
 }
 
+TEST_F(LibYUVRotateTest, TransposeWx4_32_Any) {
+  for (int width : {4, 8, 12, 16, 20, 28, 36}) {
+    const int height = 4;
+    align_buffer_page_end(src_pixels, height * width * 4);
+    align_buffer_page_end(dst_pixels_c, width * height * 4);
+    align_buffer_page_end(dst_pixels_opt, width * height * 4);
+
+    MemRandomize(src_pixels, height * width * 4);
+    memset(dst_pixels_c, 1, width * height * 4);
+    memset(dst_pixels_opt, 2, width * height * 4);
+
+    TransposeWx4_32_C(src_pixels, height * 4, dst_pixels_c, width * 4, width);
+#if defined(HAS_TRANSPOSEWX4_32_AVX2)
+    if (TestCpuFlag(kCpuHasAVX2)) {
+      if ((width & 7) == 0) {
+        TransposeWx4_32_AVX2(src_pixels, height * 4, dst_pixels_opt, width * 4,
+                             width);
+      } else {
+        TransposeWx4_32_Any_AVX2(src_pixels, height * 4, dst_pixels_opt,
+                                 width * 4, width);
+      }
+    } else
+#endif
+#if defined(HAS_TRANSPOSEWX4_32_SSE2)
+        if (TestCpuFlag(kCpuHasSSE2)) {
+      if ((width & 3) == 0) {
+        TransposeWx4_32_SSE2(src_pixels, height * 4, dst_pixels_opt, width * 4,
+                             width);
+      } else {
+        TransposeWx4_32_Any_SSE2(src_pixels, height * 4, dst_pixels_opt,
+                                 width * 4, width);
+      }
+    } else
+#endif
+#if defined(HAS_TRANSPOSEWX4_32_NEON)
+        if (TestCpuFlag(kCpuHasNEON)) {
+      TransposeWx4_32_NEON(src_pixels, height * 4, dst_pixels_opt, width * 4,
+                           width);
+    } else
+#endif
+    {
+      TransposeWx4_32_C(src_pixels, height * 4, dst_pixels_opt, width * 4,
+                        width);
+    }
+
+    ASSERT_EQ(0, memcmp(dst_pixels_c, dst_pixels_opt, width * height * 4))
+        << "width=" << width;
+
+    free_aligned_buffer_page_end(src_pixels);
+    free_aligned_buffer_page_end(dst_pixels_c);
+    free_aligned_buffer_page_end(dst_pixels_opt);
+  }
+}
+
+#if defined(HAS_TRANSPOSEWXH_32_AVX2)
+TEST_F(LibYUVRotateTest, TransposeWxH_32_Test) {
+  if (!TestCpuFlag(kCpuHasAVX2)) {
+    return;
+  }
+  const int kMaxW = 35;
+  const int kMaxH = 25;
+  align_buffer_page_end(src_pixels, kMaxW * kMaxH * 4);
+  align_buffer_page_end(dst_pixels_c, kMaxW * kMaxH * 4);
+  align_buffer_page_end(dst_pixels_opt, kMaxW * kMaxH * 4);
+  MemRandomize(src_pixels, kMaxW * kMaxH * 4);
+
+  for (int h = 1; h <= kMaxH; ++h) {
+    for (int w = 1; w <= kMaxW; ++w) {
+      const int src_stride = w * 4;
+      const int dst_stride = h * 4;
+      const int src_bytes = src_stride * h;
+      const int dst_bytes = dst_stride * w;
+      const uint8_t* src = src_pixels + kMaxW * kMaxH * 4 - src_bytes;
+      uint8_t* dst_c = dst_pixels_c + kMaxW * kMaxH * 4 - dst_bytes;
+      uint8_t* dst_opt = dst_pixels_opt + kMaxW * kMaxH * 4 - dst_bytes;
+
+      memset(dst_c, 1, dst_bytes);
+      memset(dst_opt, 2, dst_bytes);
+      TransposeWxH_32_C(src, src_stride, dst_c, dst_stride, w, h);
+      TransposeWxH_32_AVX2(src, src_stride, dst_opt, dst_stride, w, h);
+      ASSERT_EQ(0, memcmp(dst_c, dst_opt, dst_bytes)) << w << "x" << h;
+
+      // Also test negative src_stride (90-degree) and negative dst_stride
+      // (270-degree).
+      memset(dst_c, 3, dst_bytes);
+      memset(dst_opt, 4, dst_bytes);
+      TransposeWxH_32_C(src + (ptrdiff_t)(h - 1) * src_stride, -src_stride,
+                        dst_c + (ptrdiff_t)(w - 1) * dst_stride, -dst_stride, w,
+                        h);
+      TransposeWxH_32_AVX2(src + (ptrdiff_t)(h - 1) * src_stride, -src_stride,
+                           dst_opt + (ptrdiff_t)(w - 1) * dst_stride,
+                           -dst_stride, w, h);
+      ASSERT_EQ(0, memcmp(dst_c, dst_opt, dst_bytes)) << "neg " << w << "x" << h;
+    }
+  }
+
+  free_aligned_buffer_page_end(src_pixels);
+  free_aligned_buffer_page_end(dst_pixels_c);
+  free_aligned_buffer_page_end(dst_pixels_opt);
+}
+#endif  // defined(HAS_TRANSPOSEWXH_32_AVX2)
+
+#if defined(HAS_TRANSPOSEWXH_ACEV1)
+TEST_F(LibYUVRotateTest, TransposeWxH_ACEV1_Test) {
+  if (!TestCpuFlag(kCpuHasACEV1)) {
+    return;
+  }
+  const int kMaxW = 35;
+  const int kMaxH = 35;
+  align_buffer_page_end(src_pixels, kMaxW * kMaxH);
+  align_buffer_page_end(dst_pixels_c, kMaxW * kMaxH);
+  align_buffer_page_end(dst_pixels_opt, kMaxW * kMaxH);
+  MemRandomize(src_pixels, kMaxW * kMaxH);
+
+  for (int h = 1; h <= kMaxH; ++h) {
+    for (int w = 1; w <= kMaxW; ++w) {
+      const int src_stride = w;
+      const int dst_stride = h;
+      const int src_bytes = src_stride * h;
+      const int dst_bytes = dst_stride * w;
+      const uint8_t* src = src_pixels + kMaxW * kMaxH - src_bytes;
+      uint8_t* dst_c = dst_pixels_c + kMaxW * kMaxH - dst_bytes;
+      uint8_t* dst_opt = dst_pixels_opt + kMaxW * kMaxH - dst_bytes;
+
+      memset(dst_c, 1, dst_bytes);
+      memset(dst_opt, 2, dst_bytes);
+      MaskCpuFlags(disable_cpu_flags_);
+      TransposePlane(src, src_stride, dst_c, dst_stride, w, h);
+      MaskCpuFlags(benchmark_cpu_info_);
+      TransposeWxH_ACEV1(src, src_stride, dst_opt, dst_stride, w, h);
+      ASSERT_EQ(0, memcmp(dst_c, dst_opt, dst_bytes)) << w << "x" << h;
+
+      memset(dst_c, 3, dst_bytes);
+      memset(dst_opt, 4, dst_bytes);
+      MaskCpuFlags(disable_cpu_flags_);
+      TransposePlane(src + (ptrdiff_t)(h - 1) * src_stride, -src_stride,
+                     dst_c + (ptrdiff_t)(w - 1) * dst_stride, -dst_stride, w,
+                     h);
+      MaskCpuFlags(benchmark_cpu_info_);
+      TransposeWxH_ACEV1(src + (ptrdiff_t)(h - 1) * src_stride, -src_stride,
+                         dst_opt + (ptrdiff_t)(w - 1) * dst_stride, -dst_stride,
+                         w, h);
+      ASSERT_EQ(0, memcmp(dst_c, dst_opt, dst_bytes))
+          << "neg " << w << "x" << h;
+    }
+  }
+
+  free_aligned_buffer_page_end(src_pixels);
+  free_aligned_buffer_page_end(dst_pixels_c);
+  free_aligned_buffer_page_end(dst_pixels_opt);
+}
+#endif  // defined(HAS_TRANSPOSEWXH_ACEV1)
+
+#if defined(HAS_TRANSPOSEUVWXH_ACEV1)
+TEST_F(LibYUVRotateTest, TransposeUVWxH_ACEV1_Test) {
+  if (!TestCpuFlag(kCpuHasACEV1)) {
+    return;
+  }
+  const int kMaxW = 35;
+  const int kMaxH = 35;
+  align_buffer_page_end(src_pixels, kMaxW * kMaxH * 2);
+  align_buffer_page_end(dst_u_c, kMaxW * kMaxH);
+  align_buffer_page_end(dst_v_c, kMaxW * kMaxH);
+  align_buffer_page_end(dst_u_opt, kMaxW * kMaxH);
+  align_buffer_page_end(dst_v_opt, kMaxW * kMaxH);
+  MemRandomize(src_pixels, kMaxW * kMaxH * 2);
+
+  for (int h = 1; h <= kMaxH; ++h) {
+    for (int w = 1; w <= kMaxW; ++w) {
+      const int src_stride = w * 2;
+      const int dst_stride = h;
+      const int src_bytes = src_stride * h;
+      const int dst_bytes = dst_stride * w;
+      const uint8_t* src = src_pixels + kMaxW * kMaxH * 2 - src_bytes;
+      uint8_t* u_c = dst_u_c + kMaxW * kMaxH - dst_bytes;
+      uint8_t* v_c = dst_v_c + kMaxW * kMaxH - dst_bytes;
+      uint8_t* u_opt = dst_u_opt + kMaxW * kMaxH - dst_bytes;
+      uint8_t* v_opt = dst_v_opt + kMaxW * kMaxH - dst_bytes;
+
+      memset(u_c, 1, dst_bytes);
+      memset(v_c, 2, dst_bytes);
+      memset(u_opt, 3, dst_bytes);
+      memset(v_opt, 4, dst_bytes);
+      MaskCpuFlags(disable_cpu_flags_);
+      SplitTransposeUV(src, src_stride, u_c, dst_stride, v_c, dst_stride, w, h);
+      MaskCpuFlags(benchmark_cpu_info_);
+      TransposeUVWxH_ACEV1(src, src_stride, u_opt, dst_stride, v_opt,
+                           dst_stride, w, h);
+      ASSERT_EQ(0, memcmp(u_c, u_opt, dst_bytes)) << w << "x" << h;
+      ASSERT_EQ(0, memcmp(v_c, v_opt, dst_bytes)) << w << "x" << h;
+
+      memset(u_c, 5, dst_bytes);
+      memset(v_c, 6, dst_bytes);
+      memset(u_opt, 7, dst_bytes);
+      memset(v_opt, 8, dst_bytes);
+      MaskCpuFlags(disable_cpu_flags_);
+      SplitTransposeUV(src + (ptrdiff_t)(h - 1) * src_stride, -src_stride,
+                       u_c + (ptrdiff_t)(w - 1) * dst_stride, -dst_stride,
+                       v_c + (ptrdiff_t)(w - 1) * dst_stride, -dst_stride, w,
+                       h);
+      MaskCpuFlags(benchmark_cpu_info_);
+      TransposeUVWxH_ACEV1(src + (ptrdiff_t)(h - 1) * src_stride, -src_stride,
+                           u_opt + (ptrdiff_t)(w - 1) * dst_stride, -dst_stride,
+                           v_opt + (ptrdiff_t)(w - 1) * dst_stride, -dst_stride,
+                           w, h);
+      ASSERT_EQ(0, memcmp(u_c, u_opt, dst_bytes)) << "neg " << w << "x" << h;
+      ASSERT_EQ(0, memcmp(v_c, v_opt, dst_bytes)) << "neg " << w << "x" << h;
+    }
+  }
+
+  free_aligned_buffer_page_end(src_pixels);
+  free_aligned_buffer_page_end(dst_u_c);
+  free_aligned_buffer_page_end(dst_v_c);
+  free_aligned_buffer_page_end(dst_u_opt);
+  free_aligned_buffer_page_end(dst_v_opt);
+}
+#endif  // defined(HAS_TRANSPOSEUVWXH_ACEV1)
+
+#if defined(HAS_TRANSPOSEWXH_16_ACEV1)
+TEST_F(LibYUVRotateTest, TransposeWxH_16_ACEV1_Test) {
+  if (!TestCpuFlag(kCpuHasACEV1)) {
+    return;
+  }
+  const int kMaxW = 35;
+  const int kMaxH = 35;
+  align_buffer_page_end_16(src_pixels, kMaxW * kMaxH);
+  align_buffer_page_end_16(dst_pixels_c, kMaxW * kMaxH);
+  align_buffer_page_end_16(dst_pixels_opt, kMaxW * kMaxH);
+  for (int i = 0; i < kMaxW * kMaxH; ++i) {
+    src_pixels[i] = fastrand() & 0xffff;
+  }
+
+  for (int h = 1; h <= kMaxH; ++h) {
+    for (int w = 1; w <= kMaxW; ++w) {
+      const int src_stride = w;
+      const int dst_stride = h;
+      const int src_elems = src_stride * h;
+      const int dst_elems = dst_stride * w;
+      const uint16_t* src = src_pixels + kMaxW * kMaxH - src_elems;
+      uint16_t* dst_c = dst_pixels_c + kMaxW * kMaxH - dst_elems;
+      uint16_t* dst_opt = dst_pixels_opt + kMaxW * kMaxH - dst_elems;
+
+      memset(dst_c, 1, dst_elems * 2);
+      memset(dst_opt, 2, dst_elems * 2);
+      MaskCpuFlags(disable_cpu_flags_);
+      RotatePlane_16(src + (ptrdiff_t)(h - 1) * src_stride, -src_stride, dst_c,
+                     dst_stride, w, h, kRotate90);
+      MaskCpuFlags(benchmark_cpu_info_);
+      TransposeWxH_16_ACEV1(src, src_stride, dst_opt, dst_stride, w, h);
+      ASSERT_EQ(0, memcmp(dst_c, dst_opt, dst_elems * 2)) << w << "x" << h;
+    }
+  }
+
+  free_aligned_buffer_page_end_16(src_pixels);
+  free_aligned_buffer_page_end_16(dst_pixels_c);
+  free_aligned_buffer_page_end_16(dst_pixels_opt);
+}
+#endif  // defined(HAS_TRANSPOSEWXH_16_ACEV1)
+
+#if defined(HAS_TRANSPOSEWXH_32_ACEV1)
+TEST_F(LibYUVRotateTest, TransposeWxH_32_ACEV1_Test) {
+  if (!TestCpuFlag(kCpuHasACEV1)) {
+    return;
+  }
+  const int kMaxW = 35;
+  const int kMaxH = 35;
+  align_buffer_page_end(src_pixels, kMaxW * kMaxH * 4);
+  align_buffer_page_end(dst_pixels_c, kMaxW * kMaxH * 4);
+  align_buffer_page_end(dst_pixels_opt, kMaxW * kMaxH * 4);
+  MemRandomize(src_pixels, kMaxW * kMaxH * 4);
+
+  for (int h = 1; h <= kMaxH; ++h) {
+    for (int w = 1; w <= kMaxW; ++w) {
+      const int src_stride = w * 4;
+      const int dst_stride = h * 4;
+      const int src_bytes = src_stride * h;
+      const int dst_bytes = dst_stride * w;
+      const uint8_t* src = src_pixels + kMaxW * kMaxH * 4 - src_bytes;
+      uint8_t* dst_c = dst_pixels_c + kMaxW * kMaxH * 4 - dst_bytes;
+      uint8_t* dst_opt = dst_pixels_opt + kMaxW * kMaxH * 4 - dst_bytes;
+
+      memset(dst_c, 1, dst_bytes);
+      memset(dst_opt, 2, dst_bytes);
+      TransposeWxH_32_C(src, src_stride, dst_c, dst_stride, w, h);
+      TransposeWxH_32_ACEV1(src, src_stride, dst_opt, dst_stride, w, h);
+      ASSERT_EQ(0, memcmp(dst_c, dst_opt, dst_bytes)) << w << "x" << h;
+
+      memset(dst_c, 3, dst_bytes);
+      memset(dst_opt, 4, dst_bytes);
+      TransposeWxH_32_C(src + (ptrdiff_t)(h - 1) * src_stride, -src_stride,
+                        dst_c + (ptrdiff_t)(w - 1) * dst_stride, -dst_stride, w,
+                        h);
+      TransposeWxH_32_ACEV1(src + (ptrdiff_t)(h - 1) * src_stride, -src_stride,
+                            dst_opt + (ptrdiff_t)(w - 1) * dst_stride,
+                            -dst_stride, w, h);
+      ASSERT_EQ(0, memcmp(dst_c, dst_opt, dst_bytes))
+          << "neg " << w << "x" << h;
+    }
+  }
+
+  free_aligned_buffer_page_end(src_pixels);
+  free_aligned_buffer_page_end(dst_pixels_c);
+  free_aligned_buffer_page_end(dst_pixels_opt);
+}
+#endif  // defined(HAS_TRANSPOSEWXH_32_ACEV1)
+
 #endif  // ENABLE_ROW_TESTS
+
+TEST_F(LibYUVRotateTest, RotatePlane180_Width32) {
+  const int kWidths[] = {32, 96, 160};
+  const int kHeight = 4;
+  for (int w : kWidths) {
+    align_buffer_page_end(src, w * kHeight);
+    align_buffer_page_end(dst_c, w * kHeight);
+    align_buffer_page_end(dst_opt, w * kHeight);
+    MemRandomize(src, w * kHeight);
+    memset(dst_c, 1, w * kHeight);
+    memset(dst_opt, 2, w * kHeight);
+    MaskCpuFlags(disable_cpu_flags_);
+    RotatePlane180(src, w, dst_c, w, w, kHeight);
+    MaskCpuFlags(benchmark_cpu_info_);
+    RotatePlane180(src, w, dst_opt, w, w, kHeight);
+    EXPECT_EQ(0, memcmp(dst_c, dst_opt, w * kHeight)) << "w=" << w;
+    free_aligned_buffer_page_end(src);
+    free_aligned_buffer_page_end(dst_c);
+    free_aligned_buffer_page_end(dst_opt);
+  }
+}
 
 }  // namespace libyuv

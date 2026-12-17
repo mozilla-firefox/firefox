@@ -11,7 +11,7 @@
 #include "libyuv/rotate_row.h"
 #include "libyuv/row.h"
 
-#if !defined(LIBYUV_DISABLE_WASM) && defined(__wasm_simd128__)
+#if !defined(LIBYUV_DISABLE_WASMSIMD) && defined(__wasm_simd128__)
 #include <wasm_simd128.h>
 
 #ifdef __cplusplus
@@ -310,6 +310,61 @@ void TransposeWx8_16_WASMSIMD(const uint16_t* src,
   }
 }
 #endif  // HAS_TRANSPOSEWX8_16_WASMSIMD
+
+#if defined(HAS_TRANSPOSERGBWX8_WASMSIMD)
+static inline void TransposeRGB4x4_WASMSIMD(const uint8_t* src,
+                                            ptrdiff_t s,
+                                            v128_t* c) {
+  v128_t r0 = wasm_v128_load(src);
+  v128_t r1 = wasm_v128_load(src + s);
+  v128_t r2 = wasm_v128_load(src + s * 2);
+  v128_t r3 = wasm_v128_load(src + s * 3);
+  r0 = wasm_i8x16_shuffle(r0, r0, 0, 1, 2, 0, 3, 4, 5, 0, 6, 7, 8, 0, 9, 10, 11,
+                          0);
+  r1 = wasm_i8x16_shuffle(r1, r1, 0, 1, 2, 0, 3, 4, 5, 0, 6, 7, 8, 0, 9, 10, 11,
+                          0);
+  r2 = wasm_i8x16_shuffle(r2, r2, 0, 1, 2, 0, 3, 4, 5, 0, 6, 7, 8, 0, 9, 10, 11,
+                          0);
+  r3 = wasm_i8x16_shuffle(r3, r3, 0, 1, 2, 0, 3, 4, 5, 0, 6, 7, 8, 0, 9, 10, 11,
+                          0);
+  v128_t t0 = ZIPLO32(r0, r1);
+  v128_t t1 = ZIPLO32(r2, r3);
+  v128_t t2 = ZIPHI32(r0, r1);
+  v128_t t3 = ZIPHI32(r2, r3);
+  c[0] = ZIPLO64(t0, t1);
+  c[1] = ZIPHI64(t0, t1);
+  c[2] = ZIPLO64(t2, t3);
+  c[3] = ZIPHI64(t2, t3);
+}
+
+// Transpose 8 rows of 24-bit RGB across width (multiple of 4, with >= 4 bytes
+// readable past width * 3; enforced by TransposeRGBWxH_Any_WASMSIMD).
+// Stores exact 24 bytes (16 + 8) per destination row.
+void TransposeRGBWx8_WASMSIMD(const uint8_t* src,
+                              int src_stride,
+                              uint8_t* dst,
+                              int dst_stride,
+                              int width) {
+  const ptrdiff_t s = src_stride;
+  const ptrdiff_t d = dst_stride;
+  while (width > 0) {
+    v128_t lo[4], hi[4];
+    TransposeRGB4x4_WASMSIMD(src, s, lo);
+    TransposeRGB4x4_WASMSIMD(src + s * 4, s, hi);
+    for (int i = 0; i < 4; ++i) {
+      v128_t out0 = wasm_i8x16_shuffle(lo[i], hi[i], 0, 1, 2, 4, 5, 6, 8, 9, 10,
+                                       12, 13, 14, 16, 17, 18, 20);
+      v128_t out1 = wasm_i8x16_shuffle(hi[i], hi[i], 5, 6, 8, 9, 10, 12, 13, 14,
+                                       0, 0, 0, 0, 0, 0, 0, 0);
+      wasm_v128_store(dst + d * i, out0);
+      wasm_v128_store64_lane(dst + d * i + 16, out1, 0);
+    }
+    src += 12;
+    dst += d * 4;
+    width -= 4;
+  }
+}
+#endif  // HAS_TRANSPOSERGBWX8_WASMSIMD
 
 #undef ZIPLO8
 #undef ZIPHI8

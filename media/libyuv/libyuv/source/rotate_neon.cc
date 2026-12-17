@@ -477,6 +477,108 @@ void TransposeWx8_16_NEON(const uint16_t* src,
       : "memory", "cc", "q0", "q1", "q2", "q3", "q8", "q9", "q10", "q11");
 }
 
+#if defined(HAS_TRANSPOSERGBWX4_NEON)
+static const uint8_t kTblRGBExpand4_32[16] = {
+    0, 1, 2, 255, 3, 4, 5, 255, 6, 7, 8, 255, 9, 10, 11, 255,
+};
+static const uint8_t kTblRGBPack4_32[16] = {
+    0, 1, 2, 4, 5, 6, 8, 9, 10, 12, 13, 14, 255, 255, 255, 255,
+};
+
+// Transpose 4 rows of 24-bit RGB across width (multiple of 4) using vtbl.8
+// (no slow vld3/vst3). Stores exact 12 bytes (8 + 4) per output row.
+void TransposeRGBWx4_NEON(const uint8_t* src,
+                          int src_stride,
+                          uint8_t* dst,
+                          int dst_stride,
+                          int width) {
+  const ptrdiff_t s = src_stride;
+  const ptrdiff_t d = dst_stride;
+  const uint8_t* temp;
+  uint8_t* dp;
+  asm volatile(
+      "vld1.8      {q6}, [%[exp]]                     \n"
+      "vld1.8      {q7}, [%[pack]]                    \n"
+      "1:                                             \n"
+      "mov         %[temp], %[src]                    \n"
+      // Exact 12-byte loads (8 + 4) to avoid reading past the row end.
+      "vld1.8      {d8}, [%[temp]]!                   \n"
+      "vld1.32     {d9[0]}, [%[temp]]                 \n"
+      "sub         %[temp], %[temp], #8               \n"
+      "add         %[temp], %[temp], %[s]             \n"
+      "vtbl.8      d0, {d8, d9}, d12                  \n"
+      "vtbl.8      d1, {d8, d9}, d13                  \n"
+
+      "vld1.8      {d8}, [%[temp]]!                   \n"
+      "vld1.32     {d9[0]}, [%[temp]]                 \n"
+      "sub         %[temp], %[temp], #8               \n"
+      "add         %[temp], %[temp], %[s]             \n"
+      "vtbl.8      d2, {d8, d9}, d12                  \n"
+      "vtbl.8      d3, {d8, d9}, d13                  \n"
+
+      "vld1.8      {d8}, [%[temp]]!                   \n"
+      "vld1.32     {d9[0]}, [%[temp]]                 \n"
+      "sub         %[temp], %[temp], #8               \n"
+      "add         %[temp], %[temp], %[s]             \n"
+      "vtbl.8      d4, {d8, d9}, d12                  \n"
+      "vtbl.8      d5, {d8, d9}, d13                  \n"
+
+      "vld1.8      {d8}, [%[temp]]!                   \n"
+      "vld1.32     {d9[0]}, [%[temp]]                 \n"
+      "add         %[src], %[src], #12                \n"
+      "vtbl.8      d6, {d8, d9}, d12                  \n"
+      "vtbl.8      d7, {d8, d9}, d13                  \n"
+
+      // 4x4 32-bit transpose -> q0=col0, q1=col1, q2=col2, q3=col3.
+      "vtrn.32     q0, q1                             \n"
+      "vtrn.32     q2, q3                             \n"
+      "vswp        d1, d4                             \n"
+      "vswp        d3, d6                             \n"
+
+      // Pack 16 -> 12 B and store exact 8 + 4 bytes per row.
+      "vtbl.8      d8, {d0, d1}, d14                  \n"
+      "vtbl.8      d9, {d0, d1}, d15                  \n"
+      "mov         %[dp], %[dst]                      \n"
+      "vst1.8      {d8}, [%[dp]]!                     \n"
+      "vst1.32     {d9[0]}, [%[dp]]                   \n"
+      "add         %[dst], %[dst], %[d]               \n"
+
+      "vtbl.8      d8, {d2, d3}, d14                  \n"
+      "vtbl.8      d9, {d2, d3}, d15                  \n"
+      "mov         %[dp], %[dst]                      \n"
+      "vst1.8      {d8}, [%[dp]]!                     \n"
+      "vst1.32     {d9[0]}, [%[dp]]                   \n"
+      "add         %[dst], %[dst], %[d]               \n"
+
+      "vtbl.8      d8, {d4, d5}, d14                  \n"
+      "vtbl.8      d9, {d4, d5}, d15                  \n"
+      "mov         %[dp], %[dst]                      \n"
+      "vst1.8      {d8}, [%[dp]]!                     \n"
+      "vst1.32     {d9[0]}, [%[dp]]                   \n"
+      "add         %[dst], %[dst], %[d]               \n"
+
+      "vtbl.8      d8, {d6, d7}, d14                  \n"
+      "vtbl.8      d9, {d6, d7}, d15                  \n"
+      "mov         %[dp], %[dst]                      \n"
+      "vst1.8      {d8}, [%[dp]]!                     \n"
+      "vst1.32     {d9[0]}, [%[dp]]                   \n"
+      "add         %[dst], %[dst], %[d]               \n"
+
+      "subs        %[w], %[w], #4                     \n"
+      "bgt         1b                                 \n"
+      : [src] "+r"(src),               // %[src]
+        [dst] "+r"(dst),               // %[dst]
+        [w] "+r"(width),               // %[w]
+        [temp] "=&r"(temp),            // %[temp]
+        [dp] "=&r"(dp)                 // %[dp]
+      : [s] "r"(s),                    // %[s]
+        [d] "r"(d),                    // %[d]
+        [exp] "r"(kTblRGBExpand4_32),  // %[exp]
+        [pack] "r"(kTblRGBPack4_32)    // %[pack]
+      : "memory", "cc", "q0", "q1", "q2", "q3", "q4", "q6", "q7");
+}
+#endif  // defined(HAS_TRANSPOSERGBWX4_NEON)
+
 #endif  // defined(__ARM_NEON__) && !defined(__aarch64__)
 
 #ifdef __cplusplus

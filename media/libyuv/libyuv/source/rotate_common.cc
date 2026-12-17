@@ -90,39 +90,6 @@ void TransposeUVWx16_C(const uint8_t* src,
                    dst_stride_a, (dst_b + 8), dst_stride_b, width);
 }
 
-void TransposeWxH_C(const uint8_t* src,
-                    int src_stride,
-                    uint8_t* dst,
-                    int dst_stride,
-                    int width,
-                    int height) {
-  int i;
-  for (i = 0; i < width; ++i) {
-    int j;
-    for (j = 0; j < height; ++j) {
-      dst[i * dst_stride + j] = src[j * src_stride + i];
-    }
-  }
-}
-
-void TransposeUVWxH_C(const uint8_t* src,
-                      int src_stride,
-                      uint8_t* dst_a,
-                      int dst_stride_a,
-                      uint8_t* dst_b,
-                      int dst_stride_b,
-                      int width,
-                      int height) {
-  int i;
-  for (i = 0; i < width * 2; i += 2) {
-    int j;
-    for (j = 0; j < height; ++j) {
-      dst_a[((i >> 1) * dst_stride_a) + j] = src[i + (j * src_stride)];
-      dst_b[((i >> 1) * dst_stride_b) + j] = src[i + (j * src_stride) + 1];
-    }
-  }
-}
-
 void TransposeWx8_16_C(const uint16_t* src,
                        int src_stride,
                        uint16_t* dst,
@@ -140,21 +107,6 @@ void TransposeWx8_16_C(const uint16_t* src,
     dst[7] = src[7 * src_stride];
     ++src;
     dst += dst_stride;
-  }
-}
-
-void TransposeWxH_16_C(const uint16_t* src,
-                       int src_stride,
-                       uint16_t* dst,
-                       int dst_stride,
-                       int width,
-                       int height) {
-  int i;
-  for (i = 0; i < width; ++i) {
-    int j;
-    for (j = 0; j < height; ++j) {
-      dst[i * dst_stride + j] = src[j * src_stride + i];
-    }
   }
 }
 
@@ -218,6 +170,26 @@ void TransposeWxH_32_C(const uint8_t* src,
     for (j = 0; j < height; ++j) {
       Copy4(dst + (ptrdiff_t)i * dst_stride + j * 4,
             src + (ptrdiff_t)j * src_stride + i * 4);
+    }
+  }
+}
+
+// Transpose 24 bit values (RAW, RGB24 or YUV24).
+void TransposeRGBWxH_C(const uint8_t* src,
+                       int src_stride,
+                       uint8_t* dst,
+                       int dst_stride,
+                       int width,
+                       int height) {
+  int i;
+  for (i = 0; i < width; ++i) {
+    int j;
+    for (j = 0; j < height; ++j) {
+      const uint8_t* s = src + (ptrdiff_t)j * src_stride + (ptrdiff_t)i * 3;
+      uint8_t* d = dst + (ptrdiff_t)i * dst_stride + (ptrdiff_t)j * 3;
+      d[0] = s[0];
+      d[1] = s[1];
+      d[2] = s[2];
     }
   }
 }
