@@ -17,7 +17,7 @@ defines: [asyncTest, assert.throwsAsync]
  * @returns {void}
  */
 function asyncTest(testFunc) {
-  if (!Object.prototype.hasOwnProperty.call(globalThis, "$DONE")) {
+  if (typeof $DONE !== "function") {
     throw new Test262Error("asyncTest called without async flag");
   }
   if (typeof testFunc !== "function") {
@@ -1247,6 +1247,8 @@ var TemporalHelpers = {
         "-999999-01-01[u-ca=chinese]",
         "+999999-01-01[u-ca=gregory]",
         "+999999-01-01[u-ca=chinese]",
+        "11-18[?]",
+        "11-18[Bad/IANA/00]",
       ];
     },
 
@@ -1322,6 +1324,7 @@ var TemporalHelpers = {
         "000000",           //   ditto
         "0000-00[UTC]",     //   ditto
         "000000[UTC]",      //   ditto
+        "120000",           //   ditto
         "1314",             // 13 is not a month
         "13-14",            //   ditto
         "1232",             // 32 is not a day
@@ -1329,6 +1332,8 @@ var TemporalHelpers = {
         "0631",             // 31 is not a day in June
         "0000",             // 0 is neither a month nor a day
         "00-00",            //   ditto
+        "1200",             // 0 is not a day
+        "2020-0101",        // Trailing digits after YearMonth 2020-01
       ];
     },
 
@@ -1345,6 +1350,8 @@ var TemporalHelpers = {
         "1976-11[FOO=bar]",
         "+999999-01",
         "-999999-01",
+        "1976-11[?]",
+        "1976-11[Bad/IANA/00]",
       ];
     },
 

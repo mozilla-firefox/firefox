@@ -1,7 +1,5 @@
-commit ebf6ae620a0f292b4845cd4099cb9096735e64ae
-Author: Richard Gibson <richard.gibson@gmail.com>
-Date:   Mon Nov 23 03:57:46 2026 -0500
+commit ddd050c88f2cf8dbc1a0278633a9af1eb5d0bb6d
+Author: Nicolò Ribaudo <nribaudo@igalia.com>
+Date:   Wed Dec 16 22:37:15 2026 +0100
 
-    harness: Capture primordial String for verifyProperty et al. (#5192)
-    
-    Fixes #5191
+    Add test for importing already evaluated async module (#4501)

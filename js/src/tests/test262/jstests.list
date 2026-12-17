@@ -290,6 +290,7 @@ skip script language/module-code/top-level-await/fulfillment-order_a_FIXTURE.js 
 skip script language/module-code/top-level-await/fulfillment-order_b-sentinel_FIXTURE.js # not a test file
 skip script language/module-code/top-level-await/fulfillment-order_b_FIXTURE.js # not a test file
 skip script language/module-code/top-level-await/fulfillment-order_setup_FIXTURE.js # not a test file
+skip script language/module-code/top-level-await/import-evaluated-non-root-module_FIXTURE.js # not a test file
 skip script language/module-code/top-level-await/module-graphs-grandparent-tla_FIXTURE.js # not a test file
 skip script language/module-code/top-level-await/module-graphs-parent-tla_FIXTURE.js # not a test file
 skip script language/module-code/top-level-await/module-import-rejection-body_FIXTURE.js # not a test file
