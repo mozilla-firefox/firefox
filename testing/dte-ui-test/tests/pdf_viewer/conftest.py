@@ -1,5 +1,6 @@
 import os
 import time
+from pathlib import Path
 from shutil import copyfile
 
 import pytest
@@ -7,6 +8,7 @@ from auto_fxui.page_object import GenericPdf
 
 DOWNLOAD_TIMEOUT_SEC = 5.0
 POLL_INTERVAL_SEC = 1.0
+DATA_PAGES = Path(__file__).resolve().parents[2] / "data" / "pages"
 
 
 @pytest.fixture()
@@ -35,13 +37,13 @@ def file_name():
 @pytest.fixture()
 def pdf_file_path(tmp_path, file_name: str):
     loc = tmp_path / file_name
-    copyfile(f"data/{file_name}", loc)
+    copyfile(DATA_PAGES / file_name, loc)
     return loc
 
 
 @pytest.fixture()
 def pdf_viewer(driver, pdf_file_path):
-    return GenericPdf(driver, pdf_url=f"file://{pdf_file_path}")
+    return GenericPdf(driver, pdf_url=pdf_file_path.as_uri())
 
 
 @pytest.fixture()

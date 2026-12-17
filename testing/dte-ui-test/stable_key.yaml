@@ -394,6 +394,25 @@ password_manager:
       - tree-stable
       - smoke
     tier: 2
+pdf_viewer:
+  test_pdf_checkbox_functionality:
+    result: pass
+    splits:
+      - tree-stable
+      - functional2
+    tier: 2
+  test_pdf_dropdown_functionality:
+    result: pass
+    splits:
+      - tree-stable
+      - functional2
+    tier: 2
+  test_pdf_input_numbers:
+    result: pass
+    splits:
+      - tree-stable
+      - smoke
+    tier: 2
 preferences:
   test_add_search_engine_option:
     result: pass
