@@ -6,8 +6,5 @@ skip-if = [
 ]
 
 ["browser_runtime_remote.js"]
-run-if = [
-  "os != 'linux'", # Linux clients cannot remote themselves.
-]
 
 ["browser_startup_remote.js"]

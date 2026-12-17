@@ -21,21 +21,11 @@ async function createSymlinkToProfile() {
 }
 
 // Other spellings of the profile path must be recognized as the current
-// profile. Linux clients cannot remote their own profile, so sending to it fails
-// with NS_ERROR_INVALID_ARG, elsewhere it opens the URL in the current window.
+// profile, so sending to it opens the URL in the current window.
 async function assertIsOwnProfile(aPath) {
   let remoteService = Cc["@mozilla.org/remote;1"].getService(
     Ci.nsIRemoteService
   );
-  if (AppConstants.platform == "linux") {
-    Assert.throws(
-      () => remoteService.sendCommandLine(aPath, [], false),
-      e => e.result == Cr.NS_ERROR_INVALID_ARG,
-      `${aPath} should be identified as the current profile`
-    );
-    return;
-  }
-
   let newTabOpened = BrowserTestUtils.waitForNewTab(
     gBrowser,
     "https://example.org/",

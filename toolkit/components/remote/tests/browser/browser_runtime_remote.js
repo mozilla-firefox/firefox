@@ -2,7 +2,6 @@
  * http://creativecommons.org/publicdomain/zero/1.0/ */
 
 // Tests using the runtime remote service to send remote messages to ourselves.
-// Linux is not supported where the main thread needs to process events.
 add_task(async function test() {
   let remoteService = Cc["@mozilla.org/remote;1"].getService(
     Ci.nsIRemoteService

@@ -11,6 +11,7 @@
 #include "nsPrintfCString.h"
 #include "mozilla/GUniquePtr.h"
 #include "nsAppShell.h"
+#include "mozilla/GRefPtr.h"
 
 #include <dbus/dbus.h>
 
@@ -126,26 +127,46 @@ nsresult nsDBusRemoteClient::DoSendDBusCommandLine(const char* aProfile,
   LOG("  DBus interface: %s\n", remoteInterfaceName.get());
 
   nsAppShell::DBusConnectionCheck();
+  // Don't load properties and such, in order not to block on the target
+  // instance.
   RefPtr<GDBusProxy> proxy = dont_AddRef(g_dbus_proxy_new_for_bus_sync(
-      G_BUS_TYPE_SESSION, G_DBUS_PROXY_FLAGS_NONE, nullptr,
-      destinationName.get(), pathName.get(), remoteInterfaceName.get(), nullptr,
-      nullptr));
+      G_BUS_TYPE_SESSION,
+      GDBusProxyFlags(G_DBUS_PROXY_FLAGS_DO_NOT_LOAD_PROPERTIES |
+                      G_DBUS_PROXY_FLAGS_DO_NOT_CONNECT_SIGNALS |
+                      G_DBUS_PROXY_FLAGS_DO_NOT_AUTO_START),
+      nullptr, destinationName.get(), pathName.get(), remoteInterfaceName.get(),
+      nullptr, nullptr));
   if (!proxy) {
     LOG("  failed to create DBus proxy");
     return NS_ERROR_FAILURE;
   }
 
-  GUniquePtr<GError> error;
-  RefPtr<GVariant> reply = dont_AddRef(g_dbus_proxy_call_sync(
-      proxy, "OpenURL",
-      g_variant_new_from_data(G_VARIANT_TYPE("(ay)"), aBuffer, aLength, true,
-                              nullptr, nullptr),
-      G_DBUS_CALL_FLAGS_NONE, -1, nullptr, getter_Transfers(error)));
-#ifdef MOZ_LOGGING
-  if (!reply) {
-    LOG("  failed to OpenURL: %s", error->message);
+  GUniquePtr<gchar> owner(g_dbus_proxy_get_name_owner(proxy));
+  if (!owner) {
+    LOG("  no running instance");
+    return NS_ERROR_NOT_AVAILABLE;
   }
-#endif
 
-  return reply ? NS_OK : NS_ERROR_NOT_AVAILABLE;
+  RefPtr<GVariant> params = dont_AddRef(g_variant_ref_sink(g_variant_new(
+      "(@ay)",
+      g_variant_new_fixed_array(G_VARIANT_TYPE_BYTE, aBuffer, aLength, 1))));
+
+  // We don't use AsyncDBus because on startup XPCOM is not yet running, and we
+  // exit right away.
+  g_dbus_proxy_call(
+      proxy, "OpenURL", params, G_DBUS_CALL_FLAGS_NONE, -1, nullptr,
+      [](GObject* aSource, GAsyncResult* aResult, gpointer) {
+        GUniquePtr<GError> error;
+        RefPtr<GVariant> reply = dont_AddRef(g_dbus_proxy_call_finish(
+            G_DBUS_PROXY(aSource), aResult, getter_Transfers(error)));
+        if (!reply) {
+          LOG("  failed to OpenURL: %s", error->message);
+        }
+      },
+      nullptr);
+  // Same, let's make sure the connection is flushed since we might just exit
+  // right away.
+  g_dbus_connection_flush_sync(g_dbus_proxy_get_connection(proxy), nullptr,
+                               nullptr);
+  return NS_OK;
 }

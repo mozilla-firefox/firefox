@@ -275,8 +275,8 @@ nsRemoteService::SendCommandLine(const nsACString& aProfile,
   nsAutoCString profileId(aProfile);
   CanonicalizeProfilePath(profileId);
 
-#ifdef MOZ_WIDGET_GTK
-  // Linux clients block until they receive a response so it is impossible to
+#if defined(MOZ_WIDGET_GTK) && !defined(MOZ_ENABLE_DBUS)
+  // The X11 client blocks until it receives a response so it is impossible to
   // send a remote command to the current profile.
   if (profileId.Equals(mProfileId)) {
     return NS_ERROR_INVALID_ARG;
