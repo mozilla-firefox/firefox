@@ -375,8 +375,8 @@ export class MarionetteCommandsParent extends JSWindowActorParent {
       }
     }
 
-    const rect = await this.sendQuery(
-      "MarionetteCommandsParent:getScreenshotRect",
+    const parameters = await this.sendQuery(
+      "MarionetteCommandsParent:_getScreenshotParameters",
       {
         elem: webEl,
         full,
@@ -384,9 +384,9 @@ export class MarionetteCommandsParent extends JSWindowActorParent {
       }
     );
 
-    if (rect.width === 0 || rect.height === 0) {
+    if (parameters.width === 0 || parameters.height === 0) {
       throw new lazy.error.UnableToCaptureScreen(
-        `The dimensions of requested screenshot are incorrect, got width: ${rect.width} and height: ${rect.height}.`
+        `The dimensions of requested screenshot are incorrect, got width: ${parameters.width} and height: ${parameters.height}.`
       );
     }
 
@@ -397,13 +397,12 @@ export class MarionetteCommandsParent extends JSWindowActorParent {
       : this.browsingContext.top;
 
     let canvas = await lazy.capture.canvas(
-      browsingContext.topChromeWindow,
       browsingContext,
-      rect.x,
-      rect.y,
-      rect.width,
-      rect.height,
-      { readback }
+      parameters.x,
+      parameters.y,
+      parameters.width,
+      parameters.height,
+      { devicePixelRatio: parameters.devicePixelRatio, readback }
     );
 
     switch (format) {

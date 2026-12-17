@@ -551,7 +551,7 @@ class BrowsingContextModule extends WindowGlobalBiDiModule {
     return this.messageHandler.window.document.baseURI;
   }
 
-  _getScreenshotRect(params = {}) {
+  _getScreenshotParameters(params = {}) {
     const { clip, origin } = params;
 
     const originRect = this.#getOriginRectangle(origin);
@@ -588,7 +588,15 @@ class BrowsingContextModule extends WindowGlobalBiDiModule {
       }
     }
 
-    return this.#rectangleIntersection(originRect, clipRect);
+    const rect = this.#rectangleIntersection(originRect, clipRect);
+
+    return {
+      x: rect.x,
+      y: rect.y,
+      width: rect.width,
+      height: rect.height,
+      devicePixelRatio: this.messageHandler.window.devicePixelRatio,
+    };
   }
 
   async _locateNodes(params = {}) {
