@@ -284,21 +284,10 @@ class ContentClassifierService final : public nsIAsyncShutdownBlocker,
   static bool IsBlockingFeatureActive(const nsACString& aFeatureName,
                                       bool aIsPrivate);
 
-  using EngineList = nsTArray<RefPtr<ContentClassifierEngine>>;
-
-  // Returns the active engines whose mRequestFilter accepts aRequest in aMode,
-  // or an empty list if the service isn't initialized or aRequest is invalid.
-  EngineList GetEligibleEngines(const ContentClassifierRequest& aRequest,
-                                ClassifyMode aMode) MOZ_EXCLUDES(mLock);
-
-  // Classifies aRequest with aEngines, as returned by GetEligibleEngines for
-  // aMode. Cancel threads matched_rule across engines so trailing exception
-  // engines see an earlier hit. Annotate evaluates every engine in isolation so
-  // MaybeAnnotateChannel can attribute matches to every feature whose rules
-  // fired, and also classifies top-level documents. Off the main thread only.
-  ContentClassifierResult ClassifyWithEngines(
-      const EngineList& aEngines, const ContentClassifierRequest& aRequest,
-      ClassifyMode aMode) MOZ_EXCLUDES(mLock);
+  ContentClassifierResult ClassifyForCancel(
+      const ContentClassifierRequest& aRequest);
+  ContentClassifierResult ClassifyForAnnotate(
+      const ContentClassifierRequest& aRequest);
 
   [[nodiscard]] net::ChannelBlockDecision MaybeCancelChannel(
       nsIChannel* aChannel, const ContentClassifierResult& aResult);
@@ -315,6 +304,16 @@ class ContentClassifierService final : public nsIAsyncShutdownBlocker,
   void ShutdownRSClient();
   void RemoveBlocker();
   already_AddRefed<nsIAsyncShutdownClient> GetAsyncShutdownBarrier() const;
+
+  // Cancel threads matched_rule across engines so trailing exception engines
+  // see an earlier hit. Annotate evaluates every engine in isolation so
+  // MaybeAnnotateChannel can attribute matches to every feature whose rules
+  // fired, and also classifies top-level documents. Which requests a feature
+  // considers in each mode is decided by its mRequestFilter.
+  ContentClassifierResult ClassifyWithEngines(
+      const nsTArray<RefPtr<ContentClassifierEngine>>& aEngines,
+      const ContentClassifierRequest& aRequest, ClassifyMode aMode)
+      MOZ_REQUIRES(mLock);
 
   // Take a fresh pref snapshot, decide which active features need to be
   // (re)built — either because they have no engine yet, or because one of

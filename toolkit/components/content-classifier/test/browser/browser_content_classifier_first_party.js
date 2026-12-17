@@ -1,11 +1,11 @@
 "use strict";
 
-// Bug 2074019: A first-party document load of a listed host must receive
-// first-party classification flags without a content blocking event, and must
-// never be cancelled. The antitracking navigation and popup heuristics read
-// these flags off the top-level document channel. First-party subresources,
-// i.e. same-site with the top-level window, aren't classified at all. This
-// mirrors url-classifier.
+// Bug 2074019: A first-party load of a listed host must receive first-party
+// classification flags without a content blocking event, and must never be
+// cancelled. The antitracking redirect, navigation and popup heuristics read
+// these flags off the top-level document channel, so this mirrors
+// url-classifier, whose annotation features run on every channel while its
+// blocking features only consider third-party ones.
 
 const LISTED_DOMAIN = "https://example.com/";
 const LISTED_TOP_PAGE = LISTED_DOMAIN + TEST_PATH + "page.html";
@@ -97,7 +97,7 @@ add_task(async function test_top_level_document_gets_first_party_flags() {
   BrowserTestUtils.removeTab(tab);
 });
 
-add_task(async function test_same_site_subresource_is_not_classified() {
+add_task(async function test_same_site_subresource_gets_first_party_flags() {
   let { client, records } = await setupTrackersEngine();
   await syncAndWaitForLists(client, records);
 
@@ -112,10 +112,9 @@ add_task(async function test_same_site_subresource_is_not_classified() {
   ok(loaded, "Same-site image from a listed host loads");
 
   let classification = await classified;
-  is(
-    classification.firstParty,
-    0,
-    "Same-site image channel carries no first-party flags"
+  ok(
+    classification.firstParty & Ci.nsIClassifiedChannel.CLASSIFIED_TRACKING,
+    "Same-site image channel carries the first-party tracking flag"
   );
   is(
     classification.thirdParty,
@@ -125,41 +124,3 @@ add_task(async function test_same_site_subresource_is_not_classified() {
 
   BrowserTestUtils.removeTab(tab);
 });
-
-// check_channel_helper_time is only recorded once a channel comes back from
-// the classifier thread, so it tells whether a load was dispatched there.
-add_task(
-  async function test_first_party_subresources_skip_the_classifier_thread() {
-    let { client, records } = await setupTrackersEngine();
-    await syncAndWaitForLists(client, records);
-
-    let tab = await BrowserTestUtils.openNewForegroundTab(
-      gBrowser,
-      LISTED_TOP_PAGE
-    );
-    let browser = tab.linkedBrowser;
-    Services.fog.testResetFOG();
-
-    ok(
-      await loadThirdPartyImage(browser, LISTED_DOMAIN),
-      "Same-site image from a listed host loads"
-    );
-    is(
-      Glean.urlclassifier.checkChannelHelperTime.testGetValue(),
-      null,
-      "A same-site load isn't dispatched to the classifier thread"
-    );
-
-    ok(
-      await loadThirdPartyImage(browser, "https://example.org/"),
-      "Third-party image loads"
-    );
-    Assert.greater(
-      Glean.urlclassifier.checkChannelHelperTime.testGetValue()?.count,
-      0,
-      "A third-party load is dispatched to the classifier thread"
-    );
-
-    BrowserTestUtils.removeTab(tab);
-  }
-);
