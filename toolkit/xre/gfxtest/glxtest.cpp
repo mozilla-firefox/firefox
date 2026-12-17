@@ -493,7 +493,7 @@ static bool get_egl_gl_status(EGLDisplay dpy,
   log("GLX_TEST: get_egl_gl_status start\n");
 
   if (!eglChooseConfig || !eglCreateContext || !eglDestroyContext ||
-      !eglMakeCurrent || !eglQueryDeviceStringEXT) {
+      !eglMakeCurrent) {
     record_warning("libEGL missing methods for GL test");
     return false;
   }
@@ -593,8 +593,9 @@ static bool get_egl_gl_status(EGLDisplay dpy,
   }
 
   EGLDeviceEXT device;
-  if (eglQueryDisplayAttribEXT(dpy, EGL_DEVICE_EXT, (EGLAttrib*)&device) ==
-      EGL_TRUE) {
+  if (eglQueryDeviceStringEXT && eglQueryDisplayAttribEXT &&
+      eglQueryDisplayAttribEXT(dpy, EGL_DEVICE_EXT, (EGLAttrib*)&device) ==
+          EGL_TRUE) {
     const char* deviceExtensions =
         eglQueryDeviceStringEXT(device, EGL_EXTENSIONS);
     if (deviceExtensions &&
@@ -611,6 +612,9 @@ static bool get_egl_gl_status(EGLDisplay dpy,
         }
       }
     }
+  } else {
+    log("GLX_TEST: EGL device query not available or failed, skipping "
+        "software/render node detection\n");
   }
 
   log("GLX_TEST: get_egl_gl_status finished\n");
