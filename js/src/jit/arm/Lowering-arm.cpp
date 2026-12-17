@@ -699,11 +699,10 @@ void LIRGenerator::visitWasmStore(MWasmStore* ins) {
   MDefinition* base = ins->base();
   MOZ_ASSERT(base->type() == MIRType::Int32);
 
-  const LAllocation memoryBase =
-      ins->hasMemoryBase() ? LAllocation(useRegisterAtStart(ins->memoryBase()))
-                           : LGeneralReg(HeapReg);
-
   if (ins->access().type() == Scalar::Int64 && ins->access().isAtomic()) {
+    const LAllocation memoryBase =
+        ins->hasMemoryBase() ? LAllocation(useRegister(ins->memoryBase()))
+                             : LGeneralReg(HeapReg);
     auto* lir = new (alloc()) LWasmAtomicStoreI64(
         useRegister(base),
         useInt64Fixed(ins->value(), Register64(IntArgReg1, IntArgReg0)),
@@ -712,6 +711,9 @@ void LIRGenerator::visitWasmStore(MWasmStore* ins) {
     return;
   }
 
+  const LAllocation memoryBase =
+      ins->hasMemoryBase() ? LAllocation(useRegisterAtStart(ins->memoryBase()))
+                           : LGeneralReg(HeapReg);
   LAllocation ptr = useRegisterAtStart(base);
 
   if (ins->access().type() == Scalar::Int64) {
