@@ -151,4 +151,5 @@ config = {
             "enabled": True,
         },
     ],
+    "structured_output": True,
 }
