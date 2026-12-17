@@ -38,7 +38,6 @@ add_task(async function test_closedId_order() {
                   triggeringPrincipal_base64,
                 },
               ],
-              selected: 1,
             },
             closedId: 0,
             closedAt: Date.now() - 100,
