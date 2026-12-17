@@ -971,6 +971,12 @@ class nsPresContext : public nsISupports,
   bool IsReadyToReplaceRetainedPaintDeferred() const {
     return mReadyToReplaceRetainedPaintDeferred;
   }
+  bool IsReadyToReplaceRetainedPaintWaitingForComposite() const {
+    return mReadyToReplaceRetainedPaintTransactionId.isSome();
+  }
+  // Sends a pending ReadyToReplaceRetainedPaint after a timeout, in case the
+  // awaited frame is never composited.
+  void EnsureReadyToReplaceRetainedPaintTimer();
   void SendReadyToReplaceRetainedPaintAfterNextComposite();
   void FlushDeferredReadyToReplaceRetainedPaint();
   // TODO: Convert this to MOZ_CAN_RUN_SCRIPT (bug 1415230)
@@ -1329,6 +1335,9 @@ class nsPresContext : public nsISupports,
   // has been composited. The refresh driver can have older transactions in
   // flight.
   Maybe<TransactionId> mReadyToReplaceRetainedPaintTransactionId;
+
+  // See EnsureReadyToReplaceRetainedPaintTimer.
+  nsCOMPtr<nsITimer> mReadyToReplaceRetainedPaintTimer;
 
   mozilla::UniquePtr<mozilla::MediaFeatureChange>
       mPendingMediaFeatureValuesChange;
