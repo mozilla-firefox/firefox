@@ -325,7 +325,7 @@ class ArenaCollection {
 
   // Remove the arena from ArenaCollection.  The arena won't be destroyed until
   // after the least reference is released.
-  void DisposeArena(RefPtr<arena_t>& aArena) MOZ_EXCLUDES(mLock) {
+  void RemoveArena(RefPtr<arena_t>& aArena) MOZ_EXCLUDES(mLock) {
     // This will not call MayPurge but only unlink the element in case.
     RemoveFromOutstandingPurges(aArena);
 
@@ -335,7 +335,7 @@ class ArenaCollection {
       MOZ_RELEASE_ASSERT(mPrivateArenas.Search(aArena->mId),
                          "Arena not in tree");
       mPrivateArenas.Remove(aArena);
-      mNumOperationsDisposedArenas += aArena->Operations();
+      mNumOperationsRemovedArenas += aArena->Operations();
     }
     {
       MutexAutoLock lock(aArena->mLock);
@@ -440,9 +440,9 @@ class ArenaCollection {
   }
 
   // This requires the lock to get a consistent count across all the active
-  // + disposed arenas.
-  uint64_t OperationsDisposedArenas() MOZ_REQUIRES(mLock) {
-    return mNumOperationsDisposedArenas;
+  // + removed arenas.
+  uint64_t OperationsRemovedArenas() MOZ_REQUIRES(mLock) {
+    return mNumOperationsRemovedArenas;
   }
 
   // Enable or disable the lazy purge.
@@ -542,7 +542,7 @@ class ArenaCollection {
 
   // The number of operations that happened in arenas that have since been
   // destroyed.
-  uint64_t mNumOperationsDisposedArenas = 0;
+  uint64_t mNumOperationsRemovedArenas = 0;
 
   // Linked list of outstanding purges. This list has no particular order.
   // It is ok for an arena to be in this list even if mIsPurgePending is false,
@@ -4120,7 +4120,7 @@ inline void MozJemalloc::jemalloc_stats_lite(jemalloc_stats_lite_t* aStats) {
       aStats->allocated_bytes += arena->AllocatedBytes();
       aStats->num_operations += arena->Operations();
     }
-    aStats->num_operations += gArenas.OperationsDisposedArenas();
+    aStats->num_operations += gArenas.OperationsRemovedArenas();
   }
 
   // Note that PHC is not considered for jemalloc_stats_lite, since it would
@@ -4282,7 +4282,7 @@ inline arena_id_t MozJemalloc::moz_create_arena_with_params(
 
 inline void MozJemalloc::moz_dispose_arena(arena_id_t aArenaId) {
   RefPtr<arena_t> arena = gArenas.GetPrivateArena(aArenaId);
-  gArenas.DisposeArena(arena);
+  gArenas.RemoveArena(arena);
 }
 
 inline void MozJemalloc::moz_set_max_dirty_page_modifier(int32_t aModifier) {
