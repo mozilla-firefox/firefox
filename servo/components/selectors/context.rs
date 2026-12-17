@@ -127,9 +127,12 @@ pub struct SelectorCaches {
     pub relative_selector_filter_map: RelativeSelectorFilterMap,
 }
 
+#[derive(Default)]
 struct RelativeSelectorMatchingState {
     /// The current element we're anchoring on for evaluating the relative selector.
-    anchor: OpaqueElement,
+    /// During invalidation, we don't know the exact anchor, but we know whether it
+    /// matches a featureless element.
+    anchor: Option<OpaqueElement>,
     /// Whether or not the anchor is matching a featureless element.
     anchor_is_featureless: RelativeSelectorAnchorMatchesFeaturelessHost,
 }
@@ -181,7 +184,7 @@ where
     /// Extra implementation-dependent matching data.
     pub extra_data: Impl::ExtraMatchingData<'a>,
 
-    relative_selector_matching_state: Option<RelativeSelectorMatchingState>,
+    relative_selector_matching_state: RelativeSelectorMatchingState,
 
     quirks_mode: QuirksMode,
     needs_selector_flags: NeedsSelectorFlags,
@@ -294,7 +297,7 @@ where
             in_negation: false,
             pseudo_element_matching_fn: None,
             extra_data: Default::default(),
-            relative_selector_matching_state: None,
+            relative_selector_matching_state: RelativeSelectorMatchingState::default(),
             selector_caches,
             _impl: ::std::marker::PhantomData,
         }
@@ -487,16 +490,38 @@ where
         F: FnOnce(&mut Self) -> R,
     {
         debug_assert!(
-            self.relative_selector_matching_state.is_none(),
+            self.relative_selector_matching_state.anchor.is_none(),
             "Nesting should've been rejected at parse time"
         );
-        self.relative_selector_matching_state = Some(RelativeSelectorMatchingState {
-            anchor,
-            anchor_is_featureless: self.featureless().into(),
-        });
+        self.relative_selector_matching_state.anchor = Some(anchor);
+        self.relative_selector_matching_state.anchor_is_featureless = self.featureless().into();
         // Maybe this :has anchors on a featureless element, but its shadow tree content would not.
         let result = self.with_featureless(false, |context| context.nest(f));
-        self.relative_selector_matching_state = None;
+        self.relative_selector_matching_state.anchor = None;
+        self.relative_selector_matching_state.anchor_is_featureless =
+            RelativeSelectorAnchorMatchesFeaturelessHost::No;
+        result
+    }
+
+    /// Runs F without known relative selector anchor, but with knowledge of
+    /// featureless host matching. This can happen during invalidation.
+    #[inline]
+    pub fn for_relative_selector_unknown_anchor<F, R>(
+        &mut self,
+        anchor_is_featureless: RelativeSelectorAnchorMatchesFeaturelessHost,
+        f: F,
+    ) -> R
+    where
+        F: FnOnce(&mut Self) -> R,
+    {
+        debug_assert!(
+            self.relative_selector_matching_state.anchor.is_none(),
+            "Anchor set during invalidation?"
+        );
+        self.relative_selector_matching_state.anchor_is_featureless = anchor_is_featureless;
+        let result = f(self);
+        self.relative_selector_matching_state.anchor_is_featureless =
+            RelativeSelectorAnchorMatchesFeaturelessHost::No;
         result
     }
 
@@ -532,9 +557,7 @@ where
     /// Returns the current anchor element to evaluate the relative selector against.
     #[inline]
     pub fn relative_selector_anchor(&self) -> Option<OpaqueElement> {
-        self.relative_selector_matching_state
-            .as_ref()
-            .map(|state| state.anchor)
+        self.relative_selector_matching_state.anchor
     }
 
     /// Whether the relative selector anchor, if applicable, matches a featureless element.
@@ -542,10 +565,6 @@ where
     pub fn relative_selector_anchor_matches_featureless(
         &self,
     ) -> RelativeSelectorAnchorMatchesFeaturelessHost {
-        self.relative_selector_matching_state
-            .as_ref()
-            .map_or(RelativeSelectorAnchorMatchesFeaturelessHost::No, |state| {
-                state.anchor_is_featureless
-            })
+        self.relative_selector_matching_state.anchor_is_featureless
     }
 }

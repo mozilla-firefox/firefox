@@ -1143,7 +1143,7 @@ where
 /// There are relatively few selectors in a given compound that may match a featureless element.
 /// Instead of adding a check to every selector that may not match, we handle it here in an out of
 /// line path.
-pub(crate) fn compound_matches_featureless_host<Impl: SelectorImpl>(
+pub fn compound_matches_featureless_host<Impl: SelectorImpl>(
     iter: &mut SelectorIter<Impl>,
     scope_matches_featureless_host: ScopeMatchesFeaturelessHost,
     relative_selector_anchor_matches_featureless_host: RelativeSelectorAnchorMatchesFeaturelessHost,
@@ -1153,7 +1153,13 @@ pub(crate) fn compound_matches_featureless_host<Impl: SelectorImpl>(
     for component in iter {
         match component {
             Component::Scope | Component::ImplicitScope
-                if scope_matches_featureless_host == ScopeMatchesFeaturelessHost::Yes => {},
+                if scope_matches_featureless_host != ScopeMatchesFeaturelessHost::No =>
+            {
+                if scope_matches_featureless_host == ScopeMatchesFeaturelessHost::Maybe {
+                    // We don't know, so let it match both.
+                    matches = MatchesFeaturelessHost::Yes;
+                }
+            },
             // :host only matches featureless elements.
             Component::Host(..) => {},
             // Pseudo-elements are allowed to match as well.

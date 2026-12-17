@@ -815,6 +815,7 @@ impl MatchesFeaturelessHost {
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum ScopeMatchesFeaturelessHost {
     No,
+    Maybe,
     Yes,
 }
 
@@ -825,8 +826,9 @@ impl From<bool> for ScopeMatchesFeaturelessHost {
 }
 
 /// Whether an anchor of the relative selector can match a featureless host element.
-#[derive(Clone, Copy, Hash, PartialEq, Eq)]
+#[derive(Clone, Copy, Hash, Default, PartialEq, Eq)]
 pub enum RelativeSelectorAnchorMatchesFeaturelessHost {
+    #[default]
     No,
     Yes,
 }
