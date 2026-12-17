@@ -1292,12 +1292,19 @@ TEST(Jemalloc, BaseAlloc)
 
 TEST(Jemalloc, BaseAllocMergeSplit)
 {
+  // This test runs in its own instance of the base allocator.  It depends on
+  // the existing heap layout and therefore earlier tests could cause it to
+  // fail if it runs in the same heap.  The entire base_alloc heap will be
+  // leaked at the end of the test.
+  BaseAlloc base_alloc;
+  base_alloc.Init();
+
   // Test merging and splitting together, start with a large allocation then
   // free it, ensuring it lands in the free lists.
-  void* ptr1 = sBaseAlloc.alloc(4096);
-  size_t ptr1_size = sBaseAlloc.usable_size(ptr1);
+  void* ptr1 = base_alloc.alloc(4096);
+  size_t ptr1_size = base_alloc.usable_size(ptr1);
   ASSERT_TRUE(4096 <= ptr1_size);
-  sBaseAlloc.free(ptr1);
+  base_alloc.free(ptr1);
 
   // For small enough sizes we know the allocator will return memory in LIFO
   // order so naively it would appear that we don't need loops to find recently
@@ -1305,12 +1312,12 @@ TEST(Jemalloc, BaseAllocMergeSplit)
   // on that free list. The loop here needs to exhaust the smaller free lists
   // before finding and splitting the 4096 cell.  The smaller cells will be
   // leaked.
-  BaseAlloc::Stats stats_before = sBaseAlloc.GetStats();
+  BaseAlloc::Stats stats_before = base_alloc.GetStats();
   void* ptr2;
   size_t ptr2_size;
   while (true) {
-    ptr2 = sBaseAlloc.alloc(2048);
-    ptr2_size = sBaseAlloc.usable_size(ptr2);
+    ptr2 = base_alloc.alloc(2048);
+    ptr2_size = base_alloc.usable_size(ptr2);
     ASSERT_TRUE(2048 <= ptr2_size);
     if (ptr2 == ptr1) {
       ASSERT_TRUE(ptr1 == ptr2);
@@ -1320,7 +1327,7 @@ TEST(Jemalloc, BaseAllocMergeSplit)
       break;
     }
 
-    BaseAlloc::Stats stats = sBaseAlloc.GetStats();
+    BaseAlloc::Stats stats = base_alloc.GetStats();
     ASSERT_EQ(stats.mCommitted, stats_before.mCommitted);
     if (stats.mCommitted != stats_before.mCommitted) {
       return;
@@ -1332,8 +1339,8 @@ TEST(Jemalloc, BaseAllocMergeSplit)
   // bytes (where the previous loop started) must be exhausted first.
   void* ptr3;
   while (true) {
-    ptr3 = sBaseAlloc.alloc(1024);
-    size_t ptr3_size = sBaseAlloc.usable_size(ptr3);
+    ptr3 = base_alloc.alloc(1024);
+    size_t ptr3_size = base_alloc.usable_size(ptr3);
     ASSERT_TRUE(1024 <= ptr2_size);
     if ((uintptr_t(ptr1) < uintptr_t(ptr3)) &&
         (uintptr_t(ptr3) < uintptr_t(ptr1) + 4096)) {
@@ -1341,7 +1348,7 @@ TEST(Jemalloc, BaseAllocMergeSplit)
       break;
     }
 
-    BaseAlloc::Stats stats = sBaseAlloc.GetStats();
+    BaseAlloc::Stats stats = base_alloc.GetStats();
     ASSERT_EQ(stats.mCommitted, stats_before.mCommitted);
     if (stats.mCommitted != stats_before.mCommitted) {
       return;
@@ -1350,51 +1357,58 @@ TEST(Jemalloc, BaseAllocMergeSplit)
 
   // To test merging we should now be able to free ptr2 and ptr3 and allocate a
   // new cell the size of ptr1 in the same place.
-  sBaseAlloc.free(ptr2);
-  sBaseAlloc.free(ptr3);
+  base_alloc.free(ptr2);
+  base_alloc.free(ptr3);
   // This also uses a loop because the cell we're looking for may have been
   // merged with more cells than we planned placing it in the oversize tree and
   // we must exhaust the 4096 list first.  Although this won't happen on
   // the cell's left without a different free() occuring during the test, so we
   // don't check for that case.
   while (true) {
-    ptr1 = sBaseAlloc.alloc(4096);
+    ptr1 = base_alloc.alloc(4096);
     if (ptr1 == ptr2) {
-      ASSERT_TRUE(4096 <= sBaseAlloc.usable_size(ptr1));
+      ASSERT_TRUE(4096 <= base_alloc.usable_size(ptr1));
       break;
     }
 
-    BaseAlloc::Stats stats = sBaseAlloc.GetStats();
+    BaseAlloc::Stats stats = base_alloc.GetStats();
     ASSERT_EQ(stats.mCommitted, stats_before.mCommitted);
     if (stats.mCommitted != stats_before.mCommitted) {
       return;
     }
   }
 
-  sBaseAlloc.free(ptr1);
+  base_alloc.free(ptr1);
 }
 
 TEST(Jemalloc, BaseAllocRealloc)
 {
-  void* ptr1 = sBaseAlloc.alloc(4096);
-  size_t ptr1_size = sBaseAlloc.usable_size(ptr1);
+  // This test runs in its own instance of the base allocator.  It depends on
+  // the existing heap layout and therefore earlier tests could cause it to
+  // fail if it runs in the same heap.  The entire base_alloc heap will be
+  // leaked at the end of the test.
+  BaseAlloc base_alloc;
+  base_alloc.Init();
+
+  void* ptr1 = base_alloc.alloc(4096);
+  size_t ptr1_size = base_alloc.usable_size(ptr1);
   ASSERT_TRUE(4096 <= ptr1_size);
 
   // Test realloc using the same allocation, first by shrinking.  Since we're
   // doing in-place reallocs here ptr1 and ptr2 are interchangeable.
-  void* ptr2 = sBaseAlloc.realloc(ptr1, 2048);
-  size_t ptr2_size = sBaseAlloc.usable_size(ptr2);
+  void* ptr2 = base_alloc.realloc(ptr1, 2048);
+  size_t ptr2_size = base_alloc.usable_size(ptr2);
   ASSERT_TRUE(2048 <= ptr2_size);
   ASSERT_TRUE(4096 > ptr2_size);
   // all shrinking reallocs are in-place.
   ASSERT_EQ(ptr1, ptr2);
 
   // We should now be able to allocate the other half of the split cell.
-  BaseAlloc::Stats stats_before = sBaseAlloc.GetStats();
+  BaseAlloc::Stats stats_before = base_alloc.GetStats();
   void* ptr3;
   while (true) {
-    ptr3 = sBaseAlloc.alloc(1024);
-    size_t ptr3_size = sBaseAlloc.usable_size(ptr3);
+    ptr3 = base_alloc.alloc(1024);
+    size_t ptr3_size = base_alloc.usable_size(ptr3);
     ASSERT_TRUE(1024 <= ptr3_size);
     if ((uintptr_t(ptr1) < uintptr_t(ptr3)) &&
         (uintptr_t(ptr3) < uintptr_t(ptr1) + 4096)) {
@@ -1402,28 +1416,28 @@ TEST(Jemalloc, BaseAllocRealloc)
       break;
     }
 
-    BaseAlloc::Stats stats = sBaseAlloc.GetStats();
+    BaseAlloc::Stats stats = base_alloc.GetStats();
     ASSERT_EQ(stats.mCommitted, stats_before.mCommitted);
   }
-  sBaseAlloc.free(ptr3);
+  base_alloc.free(ptr3);
 
   // And now that it's free we should be able to realloc in place.
-  ptr1 = sBaseAlloc.realloc(ptr2, 4096);
-  ptr1_size = sBaseAlloc.usable_size(ptr1);
+  ptr1 = base_alloc.realloc(ptr2, 4096);
+  ptr1_size = base_alloc.usable_size(ptr1);
   ASSERT_EQ(ptr1, ptr2);
   ASSERT_TRUE(4096 <= ptr1_size);
 
   // Shrink it again (in-place).
-  ptr2 = sBaseAlloc.realloc(ptr1, 2048);
-  ptr2_size = sBaseAlloc.usable_size(ptr2);
+  ptr2 = base_alloc.realloc(ptr1, 2048);
+  ptr2_size = base_alloc.usable_size(ptr2);
   ASSERT_TRUE(2048 <= ptr2_size);
   ASSERT_TRUE(4096 > ptr2_size);
   ASSERT_EQ(ptr1, ptr2);
 
   // Allocate the neighbour cell once more, but don't free it.
   while (true) {
-    ptr3 = sBaseAlloc.alloc(1024);
-    size_t ptr3_size = sBaseAlloc.usable_size(ptr3);
+    ptr3 = base_alloc.alloc(1024);
+    size_t ptr3_size = base_alloc.usable_size(ptr3);
     ASSERT_TRUE(1024 <= ptr3_size);
     if ((uintptr_t(ptr1) < uintptr_t(ptr3)) &&
         (uintptr_t(ptr3) < uintptr_t(ptr1) + 4096)) {
@@ -1431,24 +1445,24 @@ TEST(Jemalloc, BaseAllocRealloc)
       break;
     }
 
-    BaseAlloc::Stats stats = sBaseAlloc.GetStats();
+    BaseAlloc::Stats stats = base_alloc.GetStats();
     ASSERT_EQ(stats.mCommitted, stats_before.mCommitted);
   }
 
   // Instead call realloc forcing it to move the cell.
   *(uintptr_t*)(ptr2) = 0xCAFE1234;
-  ptr1 = sBaseAlloc.realloc(ptr2, 4096);
+  ptr1 = base_alloc.realloc(ptr2, 4096);
   ASSERT_NE(ptr1, ptr2);
-  ASSERT_TRUE(4096 <= sBaseAlloc.usable_size(ptr1));
+  ASSERT_TRUE(4096 <= base_alloc.usable_size(ptr1));
   ASSERT_EQ(*(uintptr_t*)(ptr1), 0xCAFE1234);
 
   // The origional cell should now be available for a 2048 byte allocation.
-  void* ptr4 = sBaseAlloc.alloc(2048);
+  void* ptr4 = base_alloc.alloc(2048);
   ASSERT_EQ(ptr4, ptr2);
-  ASSERT_TRUE(2048 <= sBaseAlloc.usable_size(ptr4));
-  ASSERT_TRUE(4096 > sBaseAlloc.usable_size(ptr4));
+  ASSERT_TRUE(2048 <= base_alloc.usable_size(ptr4));
+  ASSERT_TRUE(4096 > base_alloc.usable_size(ptr4));
 
-  sBaseAlloc.free(ptr1);
-  sBaseAlloc.free(ptr3);
-  sBaseAlloc.free(ptr4);
+  base_alloc.free(ptr1);
+  base_alloc.free(ptr3);
+  base_alloc.free(ptr4);
 }

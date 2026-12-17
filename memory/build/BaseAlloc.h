@@ -24,7 +24,7 @@ class BaseAlloc {
  public:
   constexpr BaseAlloc() = default;
 
-  void Init() MOZ_REQUIRES(gInitLock);
+  MFBT_API void Init();
 
   // These functions are exposed with MFBT_API so they can be called from
   // gtests.

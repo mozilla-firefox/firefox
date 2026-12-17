@@ -77,7 +77,7 @@ uintptr_t BaseAllocCell::Align(uintptr_t aPtr) {
 }
 
 // Initialize base allocation data structures.
-void BaseAlloc::Init() MOZ_REQUIRES(gInitLock) { mMutex.Init(); }
+void BaseAlloc::Init() { mMutex.Init(); }
 
 base_alloc_size_t BaseAlloc::size_round_up(base_alloc_size_t aSize) {
   return ALIGNMENT_CEILING(aSize, kBaseQuantum);
