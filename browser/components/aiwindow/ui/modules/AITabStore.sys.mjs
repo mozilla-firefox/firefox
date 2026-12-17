@@ -108,10 +108,6 @@ class AITabStore extends SQLiteStoreBase {
     return migrations;
   }
 
-  // Slugs handed out by reserveSlug for pages that are still being generated.
-  // Held in memory only: no generation outlives the session that started it.
-  #reservedSlugs = new Set();
-
   /**
    * Creates a new tab at version 1.
    *
@@ -142,50 +138,6 @@ class AITabStore extends SQLiteStoreBase {
    */
   async edit(page) {
     return this.#insertNextVersion(page, { expectNew: false });
-  }
-
-  /**
-   * Reserves a slug for a page that is still being generated, without storing
-   * anything. A page is later be saved under exactly this slug with createReserved.
-   * Slug reservations are released with releaseSlug either when the page is
-   * finally saved or generation hits an error.
-   *
-   * @param {string} slug - The slug the caller would like. The reserved slug is
-   *   derived from it.
-   * @returns {Promise<string>} The reserved slug.
-   */
-  async reserveSlug(slug) {
-    await this.ensureDatabase();
-
-    // In a transaction so a create cannot take the slug between the check and
-    // the reservation.
-    return this.connection.executeTransaction(async () => {
-      const reserved = await this.#mintSlug(slug);
-      this.#reservedSlugs.add(reserved);
-      return reserved;
-    });
-  }
-
-  /**
-   * Releases a slug reserved with reserveSlug.
-   *
-   * @param {string} slug
-   */
-  releaseSlug(slug) {
-    this.#reservedSlugs.delete(slug);
-  }
-
-  /**
-   * Creates a new tab at version 1 under a slug reserved with reserveSlug.
-   * Rejects if the slug is not reserved. The slug stays reserved until
-   * releaseSlug is called.
-   *
-   * @param {object} page - Page fields as for create, with `page.slug` the
-   *   reserved slug.
-   * @returns {Promise<object>} The persisted page.
-   */
-  async createReserved(page) {
-    return this.#insertNextVersion(page, { expectNew: true, reserved: true });
   }
 
   /**
@@ -350,7 +302,6 @@ class AITabStore extends SQLiteStoreBase {
    * @param {object} opts
    * @param {boolean} opts.expectNew - True for create (mint a free slug and
    *   store version 1); false for edit (a prior version must exist).
-   * @param {boolean} [opts.reserved] - True if `page.slug` contains a reserved slug.
    * @returns {Promise<object>}
    */
   async #insertNextVersion(
@@ -364,13 +315,10 @@ class AITabStore extends SQLiteStoreBase {
       components = null,
       localState = null,
     },
-    { expectNew, reserved = false }
+    { expectNew }
   ) {
     if (expectNew && !getAITabPageType(pageType)) {
       throw new Error(`create() called with unknown page type ${pageType}`);
-    }
-    if (reserved && !this.#reservedSlugs.has(slug)) {
-      throw new Error(`createReserved() called for unreserved slug "${slug}"`);
     }
 
     await this.ensureDatabase();
@@ -386,9 +334,7 @@ class AITabStore extends SQLiteStoreBase {
     await this.connection
       .executeTransaction(async () => {
         if (expectNew) {
-          if (!reserved) {
-            storedSlug = await this.#mintSlug(slug);
-          }
+          storedSlug = await this.#mintSlug(slug);
           version = 1;
         } else {
           const rows = await this.connection.execute(GET_NEXT_VERSION, {
@@ -452,7 +398,7 @@ class AITabStore extends SQLiteStoreBase {
   }
 
   /**
-   * A slug no tab holds or has reserved yet, derived from `base`.
+   * A slug no tab holds yet, derived from `base`.
    *
    * Titles repeat. A taken slug gets today's date, then a counter:
    * `base`, `base_YYYY-MM-DD`, `base_YYYY-MM-DD_1`, ...
@@ -474,10 +420,6 @@ class AITabStore extends SQLiteStoreBase {
     }
 
     for (const candidate of candidates) {
-      // Candidate is already reserved by another page in generation
-      if (this.#reservedSlugs.has(candidate)) {
-        continue;
-      }
       const rows = await this.connection.execute(SLUG_EXISTS, {
         slug: candidate,
       });

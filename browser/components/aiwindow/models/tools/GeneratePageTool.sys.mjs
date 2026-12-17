@@ -2,13 +2,18 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
+/**
+ * @import { AITabContext, AITabResult } from "moz-src:///browser/components/aiwindow/models/aitab/AITab.sys.mjs"
+ */
+
 import { Tool } from "moz-src:///browser/components/aiwindow/models/tools/Tool.sys.mjs";
 import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
 
 const lazy = XPCOMUtils.declareLazy({
+  AIStorage: "moz-src:///toolkit/components/ai/AIStorage.sys.mjs",
   AITab: "moz-src:///browser/components/aiwindow/models/aitab/AITab.sys.mjs",
-  AITAB_PERSIST_ACTIONS:
-    "moz-src:///browser/components/aiwindow/models/aitab/AITab.sys.mjs",
+  AITabStore:
+    "moz-src:///browser/components/aiwindow/ui/modules/AITabStore.sys.mjs",
   getHeadingFont:
     "moz-src:///browser/components/aiwindow/ui/modules/AITabHeadingFont.sys.mjs",
   getSmartPageName:
@@ -26,6 +31,75 @@ const lazy = XPCOMUtils.declareLazy({
 });
 
 const NAME = "generate_page";
+
+/**
+ * Stores a generated page. A new page gets a slug of its own and belongs to
+ * `conversation`; a modification is written as the next version of the slug it
+ * revised, keeps the chat that owns it, and the versions it replaces are
+ * dropped: only one is kept for now. When ai: storage is enabled, the page
+ * is also written as the AITab document of its ai: origin.
+ *
+ * @param {AITabResult} result - From AITab.generateAITab.
+ * @param {ChatConversation} conversation - The chat that asked for the page.
+ * @param {boolean} isModification - Whether `result` revises a stored page.
+ * @returns {Promise<{uuid: string, convId: string, toolConvId: ?string,
+ *   slug: string, version: number, pageType: number, title: string,
+ *   createdAt: number, updatedAt: number, context: AITabContext,
+ *   components: AITabResult, localState: ?object}>}
+ *   The row that was written: `uuid` identifies this one version, `slug` the
+ *   page across every version of it.
+ */
+async function persistAITabPage(
+  { metadata, surface },
+  conversation,
+  isModification
+) {
+  const { context, convId, pageType, toolConvId, ...pageMetadata } = metadata;
+  const page = {
+    convId: convId ?? conversation.id,
+    toolConvId,
+    slug: metadata.id,
+    pageType,
+    title: metadata.title,
+    context,
+    components: { metadata: pageMetadata, surface },
+  };
+
+  const stored = isModification
+    ? await lazy.AITabStore.edit(page)
+    : await lazy.AITabStore.create(page);
+
+  if (isModification) {
+    // Nothing loads an older version yet, so keeping them would leave behind a
+    // full copy of the page once per revision. Best-effort: the version just
+    // written is already the one that resolves by slug, so a failed prune
+    // leaves a stale row rather than a broken page.
+    await lazy.AITabStore.deleteVersionsBefore(
+      stored.slug,
+      stored.version
+    ).catch(e =>
+      lazy.console.error("[Tool] aiTab could not prune old versions", e.message)
+    );
+  }
+
+  if (!isModification) {
+    await lazy.AIStorage.clear(stored.slug).catch(e =>
+      lazy.console.error(
+        "[Tool] aiTab could not clear the ai: origin",
+        e.message
+      )
+    );
+  }
+
+  await lazy.AIStorage.putPage(stored.slug, {
+    title: page.title,
+    components: page.components,
+  }).catch(e =>
+    lazy.console.error("[Tool] aiTab could not store the page", e.message)
+  );
+
+  return stored;
+}
 
 /**
  * How a generate_aitab call was requested, for telemetry.
@@ -165,13 +239,7 @@ export async function createAITab(
   // the database would leave the user with a link that resolves to nothing.
   let stored;
   try {
-    stored = await lazy.AITab.persistPage(
-      result,
-      conversation,
-      isModification
-        ? lazy.AITAB_PERSIST_ACTIONS.EDIT
-        : lazy.AITAB_PERSIST_ACTIONS.CREATE
-    );
+    stored = await persistAITabPage(result, conversation, isModification);
   } catch (e) {
     lazy.console.error("[Tool] Failed to persist page", e.message);
     return {
