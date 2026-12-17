@@ -37,14 +37,11 @@ class nsTransitionManager final
       CSSTransitionCollection;
 
   /**
-   * Update transitions for stylo. aOldStyle may be null if no transition can
-   * start. Also cancels the transitions of the element if its display computes
-   * to none without them, see
-   * AnimationUtils::ShouldTerminateAnimationsForDisplayNone().
+   * Update transitions for stylo.
    */
   bool UpdateTransitions(mozilla::dom::Element* aElement,
                          const mozilla::PseudoStyleRequest& aPseudoRequest,
-                         const mozilla::ComputedStyle* aOldStyle,
+                         const mozilla::ComputedStyle& aOldStyle,
                          const mozilla::ComputedStyle& aNewStyle);
 
  protected:

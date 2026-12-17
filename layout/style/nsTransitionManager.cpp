@@ -8,7 +8,6 @@
 
 #include "AnimatedPropertyIDSet.h"
 #include "CSSPropertyId.h"
-#include "mozilla/AnimationUtils.h"
 #include "mozilla/ComputedStyle.h"
 #include "mozilla/EffectSet.h"
 #include "mozilla/ElementAnimationData.h"
@@ -39,7 +38,7 @@ using namespace mozilla::css;
 
 bool nsTransitionManager::UpdateTransitions(
     dom::Element* aElement, const PseudoStyleRequest& aPseudoRequest,
-    const ComputedStyle* aOldStyle, const ComputedStyle& aNewStyle) {
+    const ComputedStyle& aOldStyle, const ComputedStyle& aNewStyle) {
   if (mPresContext->Medium() == nsGkAtoms::print) {
     // For print or print preview, ignore transitions.
     return false;
@@ -52,23 +51,9 @@ bool nsTransitionManager::UpdateTransitions(
     return false;
   }
 
-  bool updated = false;
-  if (aOldStyle) {
-    auto* collection = CSSTransitionCollection::Get(aElement, aPseudoRequest);
-    updated =
-        DoUpdateTransitions(*aNewStyle.StyleUIReset(), aElement, aPseudoRequest,
-                            collection, *aOldStyle, aNewStyle);
-  }
-
-  // Terminating transitions for `display: none` comes after the update above
-  // since a running display transition keeps the element rendered.
-  if (StaticPrefs::layout_css_display_animations_enabled() &&
-      AnimationUtils::ShouldTerminateAnimationsForDisplayNone(
-          *mPresContext, aElement, aPseudoRequest, aNewStyle)) {
-    StopAnimationsForElement(aElement, aPseudoRequest);
-    return false;
-  }
-  return updated;
+  auto* collection = CSSTransitionCollection::Get(aElement, aPseudoRequest);
+  return DoUpdateTransitions(*aNewStyle.StyleUIReset(), aElement,
+                             aPseudoRequest, collection, aOldStyle, aNewStyle);
 }
 
 // This function expands the shorthands and "all" keyword specified in
