@@ -208,8 +208,6 @@ void MoveEmitterARM::emitMove(const MoveOperand& from, const MoveOperand& to) {
   MOZ_ASSERT(!from.isGeneralRegPair());
   MOZ_ASSERT(!to.isGeneralRegPair());
 
-  ScratchRegisterScope scratch(masm);
-
   if (to.isGeneralReg() && to.reg() == spilledReg_) {
     // If the destination is the spilled register, make sure we
     // don't re-clobber its value.
@@ -217,6 +215,7 @@ void MoveEmitterARM::emitMove(const MoveOperand& from, const MoveOperand& to) {
   }
 
   if (from.isGeneralReg()) {
+    ScratchRegisterScope scratch(masm);
     if (from.reg() == spilledReg_) {
       // If the source is a register that has been spilled, make sure
       // to load the source back into that register.
@@ -231,9 +230,10 @@ void MoveEmitterARM::emitMove(const MoveOperand& from, const MoveOperand& to) {
   } else if (to.isGeneralReg()) {
     MOZ_ASSERT(from.isMemoryOrEffectiveAddress());
     if (from.isMemory()) {
+      ScratchRegisterScope scratch(masm);
       masm.ma_ldr(toAddress(from), to.reg(), scratch);
     } else {
-      masm.ma_add(from.base(), Imm32(from.disp()), to.reg(), scratch);
+      masm.computeEffectiveAddress(toAddress(from), to.reg());
     }
   } else {
     // Memory to memory gpr move.
@@ -241,11 +241,13 @@ void MoveEmitterARM::emitMove(const MoveOperand& from, const MoveOperand& to) {
 
     MOZ_ASSERT(from.isMemoryOrEffectiveAddress());
     if (from.isMemory()) {
+      ScratchRegisterScope scratch(masm);
       masm.ma_ldr(toAddress(from), reg, scratch);
     } else {
-      masm.ma_add(from.base(), Imm32(from.disp()), reg, scratch);
+      masm.computeEffectiveAddress(toAddress(from), reg);
     }
     MOZ_ASSERT(to.base() != reg);
+    ScratchRegisterScope scratch(masm);
     masm.ma_str(reg, toAddress(to), scratch);
   }
 }
