@@ -93,10 +93,24 @@ gfxPlatformGtk::gfxPlatformGtk() {
   }
 
   mIsX11Display = gfxPlatform::IsHeadless() ? false : GdkIsX11Display();
+  if (XRE_IsParentProcess()) {
+    InitDmabufConfig();
+    if (gfxConfig::IsEnabled(Feature::DMABUF)) {
+      gfxVars::SetUseDMABuf(true);
+    }
+  }
+
+  InitBackendPrefs(GetBackendPrefs());
 
   gPlatformFTLibrary = Factory::NewFTLibrary();
   MOZ_RELEASE_ASSERT(gPlatformFTLibrary);
   Factory::SetFTLibrary(gPlatformFTLibrary);
+
+  // Bug 1714483: Force disable FXAA Antialiasing on NV drivers. This is a
+  // temporary workaround for a driver bug.
+  PR_SetEnv("__GL_ALLOW_FXAA_USAGE=0");
+
+  InitMesaThreading();
 }
 
 gfxPlatformGtk::~gfxPlatformGtk() {
@@ -105,16 +119,6 @@ gfxPlatformGtk::~gfxPlatformGtk() {
 }
 
 void gfxPlatformGtk::InitAcceleration() {
-  if (XRE_IsParentProcess()) {
-    InitDmabufConfig();
-  }
-
-  // Bug 1714483: Force disable FXAA Antialiasing on NV drivers. This is a
-  // temporary workaround for a driver bug.
-  PR_SetEnv("__GL_ALLOW_FXAA_USAGE=0");
-
-  InitMesaThreading();
-
   gfxPlatform::InitAcceleration();
 
   if (XRE_IsContentProcess()) {
@@ -123,92 +127,57 @@ void gfxPlatformGtk::InitAcceleration() {
 }
 
 void gfxPlatformGtk::InitDmabufConfig() {
+  FeatureState& feature = gfxConfig::GetFeature(Feature::DMABUF);
+  feature.EnableByDefault();
+
   nsCString failureId;
   int32_t status;
-
   nsCOMPtr<nsIGfxInfo> gfxInfo = components::GfxInfo::Service();
+  if (NS_FAILED(gfxInfo->GetFeatureStatus(nsIGfxInfo::FEATURE_DMABUF, failureId,
+                                          &status))) {
+    feature.Disable(FeatureStatus::BlockedNoGfxInfo, "gfxInfo is broken",
+                    "FEATURE_FAILURE_NO_GFX_INFO"_ns);
+  } else if (status != nsIGfxInfo::FEATURE_STATUS_OK) {
+    feature.Disable(FeatureStatus::Blocklisted, "Blocklisted by gfxInfo",
+                    failureId);
+  }
+
+  if (StaticPrefs::widget_dmabuf_force_enabled_AtStartup()) {
+    feature.UserForceEnable("Force enabled by pref");
+  } else if (!StaticPrefs::widget_dmabuf_enabled_AtStartup()) {
+    feature.UserDisable("Force disable by pref",
+                        "FEATURE_FAILURE_USER_FORCE_DISABLED"_ns);
+  }
+
+  if (!gfxVars::WebglUseHardware()) {
+    feature.Disable(FeatureStatus::Blocklisted,
+                    "DMABuf disabled with software rendering", failureId);
+  }
+
   nsAutoCString drmRenderDevice;
   gfxInfo->GetDrmRenderDevice(drmRenderDevice);
   gfxVars::SetDrmRenderDevice(drmRenderDevice);
 
-  FeatureState& featureDmabuf = gfxConfig::GetFeature(Feature::DMABUF);
-  featureDmabuf.EnableByDefault();
-  if (NS_FAILED(gfxInfo->GetFeatureStatus(nsIGfxInfo::FEATURE_DMABUF, failureId,
-                                          &status))) {
-    featureDmabuf.Disable(FeatureStatus::BlockedNoGfxInfo, "gfxInfo is broken",
-                          "FEATURE_FAILURE_NO_GFX_INFO"_ns);
-  } else if (status != nsIGfxInfo::FEATURE_STATUS_OK) {
-    featureDmabuf.Disable(FeatureStatus::Blocklisted, "Blocklisted by gfxInfo",
-                          failureId);
-  }
-
-  if (StaticPrefs::widget_dmabuf_force_enabled_AtStartup()) {
-    featureDmabuf.UserForceEnable("Force enabled by pref");
-  } else if (!StaticPrefs::widget_dmabuf_enabled_AtStartup()) {
-    featureDmabuf.UserDisable("Force disable by pref",
-                              "FEATURE_FAILURE_USER_FORCE_DISABLED"_ns);
-  }
-
-  if (featureDmabuf.IsEnabled()) {
+  if (feature.IsEnabled()) {
     DMABufDeviceLock device;
     if (!device.GetDMABufDevice()->IsEnabled(failureId)) {
-      featureDmabuf.ForceDisable(FeatureStatus::Failed, "Failed to configure",
-                                 failureId);
+      feature.ForceDisable(FeatureStatus::Failed, "Failed to configure",
+                           failureId);
     }
-  }
+    status = nsIGfxInfo::FEATURE_STATUS_UNKNOWN;
+    gfxVars::SetUseDMABufYUVDirectComposition(
+        NS_SUCCEEDED(gfxInfo->GetFeatureStatus(
+            nsIGfxInfo::FEATURE_DMABUF_YUV_DIRECT_COMPOSITION, failureId,
+            &status)) &&
+        status == nsIGfxInfo::FEATURE_STATUS_OK);
 
-  if (featureDmabuf.IsEnabled()) {
     // Make sure we have DMABuf formats available.
-    GetGlobalDMABufFormats();
-    gfxVars::SetUseDMABuf(true);
+    (void)GetGlobalDMABufFormats();
   }
-
-  if (gfxVars::UseDMABuf() &&
-      NS_SUCCEEDED(gfxInfo->GetFeatureStatus(
-          nsIGfxInfo::FEATURE_DMABUF_YUV_DIRECT_COMPOSITION, failureId,
-          &status)) &&
-      status == nsIGfxInfo::FEATURE_STATUS_OK) {
-    gfxVars::SetUseDMABufYUVDirectComposition(true);
-  }
-
-  FeatureState& featureExport =
-      gfxConfig::GetFeature(Feature::DMABUF_SURFACE_EXPORT);
-  featureExport.EnableByDefault();
-  if (NS_FAILED(gfxInfo->GetFeatureStatus(
-          nsIGfxInfo::FEATURE_DMABUF_SURFACE_EXPORT, failureId, &status)) ||
-      status != nsIGfxInfo::FEATURE_STATUS_OK) {
-#ifdef NIGHTLY_BUILD
-    if (StaticPrefs::widget_dmabuf_export_force_enabled_AtStartup()) {
-      featureExport.UserForceEnable("Force-enabled by pref");
-    } else
-#endif
-    {
-      featureExport.Disable(FeatureStatus::Blocked, "Blocklisted by gfxInfo",
-                            failureId);
-    }
-  }
-  CheckDmabuf(featureExport);
-  gfxVars::SetUseDMABufSurfaceExport(featureExport.IsEnabled());
-
-  FeatureState& featureDmabufWebGL =
-      gfxConfig::GetFeature(Feature::DMABUF_WEBGL);
-  featureDmabufWebGL.EnableByDefault();
-  if (!StaticPrefs::widget_dmabuf_webgl_enabled_AtStartup()) {
-    featureDmabufWebGL.UserDisable("Disabled by pref",
-                                   "FEATURE_FAILURE_DISABLED_BY_PREF"_ns);
-  }
-  if (NS_FAILED(gfxInfo->GetFeatureStatus(nsIGfxInfo::FEATURE_DMABUF_WEBGL,
-                                          failureId, &status)) ||
-      status != nsIGfxInfo::FEATURE_STATUS_OK) {
-    featureDmabufWebGL.Disable(FeatureStatus::Blocked, "Blocklisted by gfxInfo",
-                               failureId);
-  }
-  CheckDmabuf(featureDmabufWebGL);
-  gfxVars::SetUseDMABufWebGL(featureDmabufWebGL.IsEnabled());
 }
 
 bool gfxPlatformGtk::CheckDmabuf(FeatureState& aFeature) {
-  if (!gfxVars::UseDMABuf()) {
+  if (!gfxConfig::IsEnabled(Feature::DMABUF)) {
     aFeature.ForceDisable(FeatureStatus::Unavailable, "Requires Dmabuf",
                           "FEATURE_FAILURE_REQUIRES_DMABUF"_ns);
     return false;
@@ -301,8 +270,13 @@ void gfxPlatformGtk::InitPlatformHardwareVideoConfig() {
   FeatureState& featureDec =
       gfxConfig::GetFeature(Feature::HARDWARE_VIDEO_DECODING);
 
-  CheckDmabuf(featureDec);
-  CheckDmabuf(gfxConfig::GetFeature(Feature::HARDWARE_VIDEO_ENCODING));
+  if (!gfxVars::UseDMABuf()) {
+    featureDec.ForceDisable(FeatureStatus::Unavailable, "Requires DMABUF",
+                            "FEATURE_FAILURE_REQUIRES_DMABUF"_ns);
+    gfxConfig::ForceDisable(Feature::HARDWARE_VIDEO_ENCODING,
+                            FeatureStatus::Unavailable, "Requires DMABUF",
+                            "FEATURE_FAILURE_REQUIRES_DMABUF"_ns);
+  }
 
   if (!featureDec.IsEnabled()) {
     return;
@@ -359,13 +333,18 @@ void gfxPlatformGtk::InitWebRenderConfig() {
       feature.ForceDisable(FeatureStatus::Unavailable,
                            "Wayland support missing",
                            "FEATURE_FAILURE_NO_WAYLAND"_ns);
+    } else if (gfxConfig::IsEnabled(Feature::WEBRENDER) &&
+               !gfxConfig::IsEnabled(Feature::DMABUF)) {
+      // We use zwp_linux_dmabuf_v1 and GBM directly to manage FBOs. In theory
+      // this is also possible vie EGLstreams, but we don't bother to implement
+      // it as recent NVidia drivers support GBM and DMABuf as well.
+      feature.ForceDisable(FeatureStatus::Unavailable,
+                           "Hardware Webrender requires DMAbuf support",
+                           "FEATURE_FAILURE_NO_DMABUF"_ns);
     } else if (!widget::WaylandDisplayGet()->GetViewporter()) {
       feature.ForceDisable(FeatureStatus::Unavailable,
                            "Requires wp_viewporter protocol support",
                            "FEATURE_FAILURE_REQUIRES_WPVIEWPORTER"_ns);
-    } else if (gfxConfig::IsEnabled(Feature::WEBRENDER)) {
-      // We use zwp_linux_dmabuf_v1 and GBM directly to manage FBOs.
-      CheckDmabuf(feature);
     }
   }
 #else  // MOZ_WAYLAND
