@@ -146,7 +146,7 @@ nsresult LoadInfoArgsToLoadInfo(const mozilla::net::LoadInfoArgs& aLoadInfoArgs,
          nsILoadInfo::HTTPS_ONLY_UNINITIALIZED)                                \
   SETTER(uint32_t, HttpsOnlyStatus)                                            \
                                                                                \
-  GETTER(bool, HstsStatus, httpsOnlyStatus, false)                             \
+  GETTER(bool, HstsStatus, hstsStatus, false)                                  \
   SETTER(bool, HstsStatus)                                                     \
                                                                                \
   GETTER(bool, HasValidUserGestureActivation, hasValidUserGestureActivation,   \
