@@ -97,7 +97,7 @@ bool js::temporal::WrapCalendarValue(JSContext* cx,
  */
 static constexpr bool IsISOLeapYear(int32_t year) {
   // Steps 1-5.
-  int32_t d = (year % 100 != 0) ? 4 : 16;
+  int32_t d = (year % 25 != 0) ? 4 : 16;
   return (year & (d - 1)) == 0;
 }
 
