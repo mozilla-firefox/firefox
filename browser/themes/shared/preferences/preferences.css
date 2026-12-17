@@ -1276,10 +1276,6 @@ richlistitem .text-link:hover {
     background-image: url("chrome://browser/skin/preferences/relay-logo.svg");
   }
 
-  #solo-ai {
-    background-image: url("chrome://browser/skin/preferences/solo-ai-logo.svg");
-  }
-
   #mdn {
     background-image: url("chrome://browser/skin/preferences/mdn-logo.svg");
   }

@@ -131,16 +131,6 @@ function getProducts() {
       },
     },
     {
-      id: "solo-ai",
-      l10nId: "more-from-moz-solo-card-1",
-      region: "global",
-      link: {
-        l10nId: "more-from-moz-solo-box-link",
-        iconSrc: "chrome://browser/skin/preferences/solo-ai-logo.svg",
-        actionURL: "https://soloist.ai/?utm_type=more_from_mozilla",
-      },
-    },
-    {
       id: "mozilla-new-products",
       l10nId: "more-from-moz-new-products-card2",
       region: "global",

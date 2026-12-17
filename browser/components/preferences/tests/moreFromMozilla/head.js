@@ -38,7 +38,6 @@ async function getPromoCards() {
       thunderbirdCard: doc.getElementById("thunderbird"),
       newProductsCard: doc.getElementById("mozilla-new-products"),
       mdnCard: doc.getElementById("mdn"),
-      soloCard: doc.getElementById("solo-ai"),
     };
   }
 
