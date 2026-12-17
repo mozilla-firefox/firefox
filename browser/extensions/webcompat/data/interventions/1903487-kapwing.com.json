@@ -1,0 +1,17 @@
+{
+  "label": "kapwing.com",
+  "bugs": {
+    "1903487": {
+      "issue": "unsupported-warning",
+      "matches": ["*://www.kapwing.com/*"]
+    }
+  },
+  "interventions": [
+    {
+      "platforms": ["desktop"],
+      "content_scripts": {
+        "js": ["bug1903487-kapwing.com-suppress-browser-warning.js"]
+      }
+    }
+  ]
+}
