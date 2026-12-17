@@ -811,6 +811,19 @@ impl MatchesFeaturelessHost {
     }
 }
 
+/// Whether a :scope selector can match a featureless host element.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum ScopeMatchesFeaturelessHost {
+    No,
+    Yes,
+}
+
+impl From<bool> for ScopeMatchesFeaturelessHost {
+    fn from(value: bool) -> Self {
+        if value { Self::Yes } else { Self::No }
+    }
+}
+
 /// A Selector stores a sequence of simple selectors and combinators. The
 /// iterator classes allow callers to iterate at either the raw sequence level or
 /// at the level of sequences of simple selectors separated by combinators. Most
@@ -983,7 +996,7 @@ impl<Impl: SelectorImpl> Selector<Impl> {
     #[inline]
     pub fn matches_featureless_host(
         &self,
-        scope_matches_featureless_host: bool,
+        scope_matches_featureless_host: ScopeMatchesFeaturelessHost,
     ) -> MatchesFeaturelessHost {
         let flags = self.flags();
         if !flags.intersects(SelectorFlags::HAS_HOST | SelectorFlags::HAS_SCOPE) {
