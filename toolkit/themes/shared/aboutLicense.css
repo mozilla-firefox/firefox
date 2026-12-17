@@ -13,7 +13,9 @@
     background-repeat: no-repeat;
     background-position: right center;
     background-size: 180px;
+    /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens -- no matching image size tokens */
     min-height: 180px;
+    /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
     padding-inline-end: 220px;
   }
 }

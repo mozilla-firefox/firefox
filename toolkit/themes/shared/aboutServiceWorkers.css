@@ -14,6 +14,7 @@
 }
 
 .warningMessage {
+  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens -- no matching size token */
   min-width: 330px;
   max-width: 50em;
   margin: 4em auto;

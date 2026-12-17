@@ -466,6 +466,9 @@ module.exports = {
         // Android does not use design tokens
         "mobile/android/**",
         "toolkit/themes/mobile/global/aboutLicense.css",
+        "toolkit/themes/mobile/global/aboutMemory.css",
+        "toolkit/themes/mobile/global/aboutNetworking.css",
+        "toolkit/themes/mobile/global/aboutSupport.css",
         // Docs do not use design tokens
         "docs/**",
         // DOM does not use design tokens

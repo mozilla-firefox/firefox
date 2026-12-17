@@ -14,7 +14,7 @@ table {
 
 #disk,
 #memory {
-  background-color: rgba(0, 0, 0, 0.1);
+  background-color: color-mix(in srgb, black 10%, transparent);
 }
 
 th {
@@ -49,11 +49,11 @@ td {
 }
 
 #entries > tbody > tr:nth-child(odd) {
-  background-color: rgba(0, 0, 0, 0.03);
+  background-color: color-mix(in srgb, black 3%, transparent);
 }
 
 #entries > tbody > tr:nth-child(even) {
-  background-color: rgba(0, 0, 0, 0.06);
+  background-color: color-mix(in srgb, black 6%, transparent);
 }
 
 #entries > tbody > tr > td {

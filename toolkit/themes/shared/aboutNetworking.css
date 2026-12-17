@@ -47,7 +47,7 @@ body {
 
 @media (max-width: 830px) {
   #categories > .category {
-    padding-inline-start: 5px;
+    padding-inline-start: var(--space-xsmall);
     margin-inline-start: 0;
   }
 }
@@ -180,6 +180,8 @@ tbody tr:hover {
 }
 
 .ssltokens-capacity-segment {
+  /* --ssltokens-capacity-fraction is set in aboutNetworking.js */
+  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
   width: calc(var(--ssltokens-capacity-fraction) * 100%);
   background-color: var(--ssltokens-kind-color);
 }

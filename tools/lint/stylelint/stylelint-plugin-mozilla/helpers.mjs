@@ -34,6 +34,7 @@ export const SYSTEM_COLORS = [
   "selecteditemtext",
   "visitedtext",
   // -moz- prefixed colors, used rarely but still valid
+  "-moz-activehyperlinktext",
   "-moz-buttonactivetext",
   "-moz-buttonhovertext",
   "-moz-cellhighlight",
