@@ -4897,7 +4897,7 @@ For the sample commands found below, note that the capitalization used is import
         acceleration (pdfjs.disableWorkerRendering=false, pdfjs.enableHWA=true).
 * alert_threshold: 6.0
 * pdfpaint: True
-* preferences: {'pdfjs.disableWorkerRendering': False, 'pdfjs.enableHWA': True}
+* preferences: {'pdfjs.disableWorkerRendering': False, 'pdfjs.enableHWA': True, 'gfx.webgpu.ignore-blocklist': True}
 * subtest_alerts: True
 * timeout: 2000
 * tpmanifest: ${talos}/tests/pdfpaint/pdfpaint.manifest
@@ -5013,7 +5013,7 @@ For the sample commands found below, note that the capitalization used is import
       | Same as pdfpaint, with main-thread rendering and canvas acceleration enabled
         (pdfjs.disableWorkerRendering=true, pdfjs.enableHWA=true).
         Acceleration depends on platform support.
-* preferences: {'pdfjs.disableWorkerRendering': True, 'pdfjs.enableHWA': True}
+* preferences: {'pdfjs.disableWorkerRendering': True, 'pdfjs.enableHWA': True, 'gfx.webgpu.ignore-blocklist': True}
 * **Test Task**:
 
 :::{list-table} **{ref}`test-linux2404-64-shippable/opt <hardware-hpe-moonshot>`**
@@ -5122,7 +5122,7 @@ For the sample commands found below, note that the capitalization used is import
 * description:
       | Same as pdfpaint, with main-thread rendering and a software canvas
         (pdfjs.disableWorkerRendering=true, pdfjs.enableHWA=false).
-* preferences: {'pdfjs.disableWorkerRendering': True, 'pdfjs.enableHWA': False}
+* preferences: {'pdfjs.disableWorkerRendering': True, 'pdfjs.enableHWA': False, 'gfx.webgpu.ignore-blocklist': True}
 * **Test Task**:
 
 :::{list-table} **{ref}`test-linux2404-64-shippable/opt <hardware-hpe-moonshot>`**
