@@ -10,7 +10,7 @@ browser.jar:
         content/browser/screenshots/screenshots-buttons.js             (screenshots-buttons.js)
         content/browser/screenshots/screenshots-buttons.css            (screenshots-buttons.css)
         content/browser/screenshots/screenshots-preview.css            (screenshots-preview.css)
-        content/browser/screenshots/screenshots-preview.html           (screenshots-preview.html)
+        content/browser/screenshots/screenshots-preview.xhtml          (screenshots-preview.xhtml)
         content/browser/screenshots/screenshots-preview.mjs            (screenshots-preview.mjs)
         content/browser/screenshots/overlay/                           (overlay/**)
         content/browser/screenshots/overlayHelpers.mjs

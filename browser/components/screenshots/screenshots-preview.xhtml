@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- This Source Code Form is subject to the terms of the Mozilla Public
+   - License, v. 2.0. If a copy of the MPL was not distributed with this file,
+   - You can obtain one at http://mozilla.org/MPL/2.0/. -->
+
+<?csp default-src chrome:; img-src blob:; object-src 'none'; ?>
+
+<window
+  xmlns="http://www.mozilla.org/keymaster/gatekeeper/there.is.only.xul"
+  xmlns:html="http://www.w3.org/1999/xhtml"
+>
+  <html:link rel="localization" href="browser/screenshots.ftl" />
+  <html:link
+    rel="stylesheet"
+    href="chrome://global/skin/in-content/common.css"
+  />
+  <html:script
+    type="module"
+    src="chrome://browser/content/screenshots/screenshots-preview.mjs"
+  />
+
+  <keyset>
+    <key id="screenshotsCopyKey" key="C" modifiers="accel" />
+    <key id="screenshotsDownloadKey" key="S" modifiers="accel" />
+  </keyset>
+
+  <html:screenshots-preview />
+</window>

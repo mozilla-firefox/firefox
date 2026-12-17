@@ -176,6 +176,20 @@ function assertSelectionRegionDimensions(actualDimensions, expectedDimensions) {
   );
 }
 
+/**
+ * Add a task that drives the crosshair with the arrow keys. ScreenshotsUtils
+ * moves the native mouse cursor to do that, which sendNativeMouseEvent can't
+ * do on Wayland, so these tasks are skipped there.
+ *
+ * @param {Function} taskFn The task to add
+ */
+function addNativeCursorTask(taskFn) {
+  let task = add_task(taskFn);
+  if (Services.appinfo.isWayland) {
+    task.skip();
+  }
+}
+
 add_setup(async function () {
   let tmpDir = PathUtils.join(
     PathUtils.tempDir,
@@ -198,7 +212,50 @@ add_setup(async function () {
   });
 });
 
-add_task(async function test_elementSelectedOnEnter() {
+add_task(async function test_arrowKeyMovesFocusFromPanel() {
+  await BrowserTestUtils.withNewTab(
+    {
+      gBrowser,
+      url: TEST_PAGE,
+    },
+    async browser => {
+      let helper = new ScreenshotsHelper(browser);
+      helper.triggerUIFromToolbar();
+      await helper.waitForOverlay();
+
+      let visibleButton = await helper.getPanelButton("#visible-page");
+      let fullpageButton = await helper.getPanelButton("#full-page");
+
+      visibleButton.focus();
+      await TestUtils.waitForCondition(() => {
+        return visibleButton.getRootNode().activeElement === visibleButton;
+      }, "The visible button in the panel should have focus");
+
+      EventUtils.synthesizeKey("ArrowLeft");
+
+      // Moving the crosshair itself needs the native cursor, which Wayland
+      // doesn't support, but focus should move to the browser on any platform.
+      await TestUtils.waitForCondition(() => {
+        return (
+          visibleButton.getRootNode().activeElement !== visibleButton &&
+          fullpageButton.getRootNode().activeElement !== fullpageButton
+        );
+      }, "The visible and full page buttons do not have focus");
+      Assert.notEqual(
+        Services.focus.focusedElement,
+        visibleButton,
+        "The visible button does not have focus"
+      );
+      Assert.notEqual(
+        Services.focus.focusedElement,
+        fullpageButton,
+        "The full page button does not have focus"
+      );
+    }
+  );
+});
+
+addNativeCursorTask(async function test_elementSelectedOnEnter() {
   await BrowserTestUtils.withNewTab(
     {
       gBrowser,
@@ -350,7 +407,7 @@ add_task(async function test_elementSelectedOnEnter() {
   );
 });
 
-add_task(async function test_createRegionWithKeyboard() {
+addNativeCursorTask(async function test_createRegionWithKeyboard() {
   await BrowserTestUtils.withNewTab(
     {
       gBrowser,
@@ -434,7 +491,7 @@ add_task(async function test_createRegionWithKeyboard() {
   );
 });
 
-add_task(async function test_createRegionWithKeyboardWithShift() {
+addNativeCursorTask(async function test_createRegionWithKeyboardWithShift() {
   await BrowserTestUtils.withNewTab(
     {
       gBrowser,

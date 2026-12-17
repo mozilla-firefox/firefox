@@ -3,14 +3,45 @@
 
 "use strict";
 
-add_task(async function test_download_shortcut() {
-  await SpecialPowers.pushPrefEnv({
-    set: [["browser.download.useDownloadDir", true]],
-  });
+/**
+ * The image on the clipboard is sized in device pixels, matching the
+ * OffscreenCanvas that ScreenshotsUtils.createCanvas creates, so scale the
+ * expected CSS dimensions before comparing against it. createCanvas rounds the
+ * region to whole CSS pixels before scaling, so round here first too, otherwise
+ * a fractional viewport height is off by one.
+ *
+ * @param {MozBrowser} browser The browser the screenshot was taken in
+ * @param {number} cssWidth The expected width in CSS pixels
+ * @param {number} cssHeight The expected height in CSS pixels
+ * @returns {Promise<number[]>} The expected width and height in device pixels
+ */
+async function scaleToDevicePixels(browser, cssWidth, cssHeight) {
+  let devicePixelRatio = await getContentDevicePixelRatio(browser);
+  return [
+    Math.floor(Math.round(cssWidth) * devicePixelRatio),
+    Math.floor(Math.round(cssHeight) * devicePixelRatio),
+  ];
+}
 
-  let publicDownloads = await Downloads.getList(Downloads.PUBLIC);
-  // First ensure we catch the download finishing.
-  let downloadFinishedPromise = new Promise(resolve => {
+/**
+ * Each shortcut is tested as typed normally and with caps lock on, which gives
+ * an uppercase key without the shift key.
+ */
+const SHORTCUT_VARIANTS = [
+  { name: "lowercase", toKey: key => key, modifiers: { accelKey: true } },
+  {
+    name: "caps lock",
+    toKey: key => key.toUpperCase(),
+    modifiers: { accelKey: true, capsLockKey: true },
+  },
+];
+
+/**
+ * @param {DownloadList} publicDownloads The list the download is added to
+ * @returns {Promise<Download>} Resolves when the next download finishes
+ */
+function waitForDownloadFinished(publicDownloads) {
+  return new Promise(resolve => {
     publicDownloads.addView({
       onDownloadChanged(download) {
         info("Download changed!");
@@ -22,6 +53,28 @@ add_task(async function test_download_shortcut() {
       },
     });
   });
+}
+
+for (let variant of SHORTCUT_VARIANTS) {
+  add_task(async function test_download_shortcut() {
+    info(`Testing the download shortcut, ${variant.name}`);
+    await testDownloadShortcut(variant.toKey("s"), variant.modifiers);
+  });
+
+  add_task(async function test_copy_shortcut() {
+    info(`Testing the copy shortcut, ${variant.name}`);
+    await testCopyShortcut(variant.toKey("c"), variant.modifiers);
+  });
+}
+
+async function testDownloadShortcut(key, modifiers) {
+  await SpecialPowers.pushPrefEnv({
+    set: [["browser.download.useDownloadDir", true]],
+  });
+
+  let publicDownloads = await Downloads.getList(Downloads.PUBLIC);
+  // First ensure we catch the download finishing.
+  let downloadFinishedPromise = waitForDownloadFinished(publicDownloads);
 
   await BrowserTestUtils.withNewTab(
     {
@@ -37,9 +90,10 @@ add_task(async function test_download_shortcut() {
 
       let screenshotExit = TestUtils.topicObserved("screenshots-exit");
 
-      await SpecialPowers.spawn(browser, [], async () => {
-        EventUtils.synthesizeKey("s", { accelKey: true }, content);
-      });
+      // Synthesize in the parent: a key synthesized in the content process
+      // never reaches the chrome <key> element that carries this shortcut.
+      await SimpleTest.promiseFocus(browser);
+      EventUtils.synthesizeKey(key, modifiers);
 
       info("wait for download to finish");
       let download = await downloadFinishedPromise;
@@ -62,8 +116,9 @@ add_task(async function test_download_shortcut() {
       await screenshotReady;
 
       screenshotExit = TestUtils.topicObserved("screenshots-exit");
+      downloadFinishedPromise = waitForDownloadFinished(publicDownloads);
 
-      EventUtils.synthesizeKey("s", { accelKey: true });
+      EventUtils.synthesizeKey(key, modifiers);
 
       info("wait for download to finish");
       download = await downloadFinishedPromise;
@@ -74,9 +129,9 @@ add_task(async function test_download_shortcut() {
       await screenshotExit;
     }
   );
-});
+}
 
-add_task(async function test_copy_shortcut() {
+async function testCopyShortcut(key, modifiers) {
   await BrowserTestUtils.withNewTab(
     {
       gBrowser,
@@ -92,11 +147,20 @@ add_task(async function test_copy_shortcut() {
       await helper.dragOverlay(10, 10, 500, 500);
 
       let screenshotExit = TestUtils.topicObserved("screenshots-exit");
-      let clipboardChanged = helper.waitForRawClipboardChange(490, 490);
+      let [expectedWidth, expectedHeight] = await scaleToDevicePixels(
+        browser,
+        490,
+        490
+      );
+      let clipboardChanged = helper.waitForRawClipboardChange(
+        expectedWidth,
+        expectedHeight
+      );
 
-      await SpecialPowers.spawn(browser, [], async () => {
-        EventUtils.synthesizeKey("c", { accelKey: true }, content);
-      });
+      // The copy command is resolved in the content process, so focus needs to
+      // be there, as it is once a region has been selected with the mouse.
+      await SimpleTest.promiseFocus(browser);
+      EventUtils.synthesizeKey(key, modifiers);
 
       await clipboardChanged;
       await screenshotExit;
@@ -113,16 +177,21 @@ add_task(async function test_copy_shortcut() {
 
       await screenshotReady;
 
-      clipboardChanged = helper.waitForRawClipboardChange(
+      [expectedWidth, expectedHeight] = await scaleToDevicePixels(
+        browser,
         contentInfo.clientWidth,
         contentInfo.clientHeight
       );
+      clipboardChanged = helper.waitForRawClipboardChange(
+        expectedWidth,
+        expectedHeight
+      );
       screenshotExit = TestUtils.topicObserved("screenshots-exit");
 
-      EventUtils.synthesizeKey("c", { accelKey: true });
+      EventUtils.synthesizeKey(key, modifiers);
 
       await clipboardChanged;
       await screenshotExit;
     }
   );
-});
+}

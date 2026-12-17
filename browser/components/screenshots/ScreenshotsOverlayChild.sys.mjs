@@ -862,24 +862,6 @@ export class ScreenshotsOverlay {
       case " ":
         this.handleKeyDownOnButton(event);
         break;
-      case this.copyKey.toLowerCase():
-        if (
-          this.mode !== SELECTION_MODES.MINI_WINDOW &&
-          this.state === "selected" &&
-          this.getAccelKey(event)
-        ) {
-          this.copySelectedRegion();
-        }
-        break;
-      case this.downloadKey.toLowerCase():
-        if (
-          this.mode !== SELECTION_MODES.MINI_WINDOW &&
-          this.state === "selected" &&
-          this.getAccelKey(event)
-        ) {
-          this.downloadSelectedRegion();
-        }
-        break;
     }
   }
 

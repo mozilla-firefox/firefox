@@ -45,6 +45,11 @@ skip-if = [
 
 ["browser_screenshots_face_focusable.js"]
 
+["browser_screenshots_filepicker_policy.js"]
+run-if = [
+  "!headless",
+]
+
 ["browser_screenshots_focus_test.js"]
 
 ["browser_screenshots_fullscreen_menubar_shift_mac.js"]

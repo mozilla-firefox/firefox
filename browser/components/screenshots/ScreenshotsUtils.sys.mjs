@@ -279,6 +279,9 @@ export var ScreenshotsUtils = {
       case "keydown":
         this.handleKeyDownEvent(event);
         break;
+      case "command":
+        this.handleSavePageCommand(event);
+        break;
       case "TabSelect":
         this.handleTabSelect(event);
         break;
@@ -398,11 +401,6 @@ export var ScreenshotsUtils = {
    * @returns
    */
   handleArrowKeyDown(event, browser) {
-    // Wayland doesn't support `sendNativeMouseEvent` so just return
-    if (Services.appinfo.isWayland) {
-      return;
-    }
-
     let { overlayState } = this.browserToScreenshotsState.get(browser);
 
     if (!["crosshairs", "dragging"].includes(overlayState)) {
@@ -433,6 +431,13 @@ export var ScreenshotsUtils = {
     this.clearContentFocus(browser);
     Services.focus.clearFocus(browser.documentGlobal);
     Services.focus.setFocus(browser, 0);
+
+    // Wayland doesn't support `sendNativeMouseEvent`, so the region can't be
+    // moved with the keyboard there. Focus has already moved into the overlay,
+    // so the rest of the keyboard UI still works.
+    if (Services.appinfo.isWayland) {
+      return;
+    }
 
     let x = {};
     let y = {};
@@ -569,6 +574,7 @@ export var ScreenshotsUtils = {
         if (!count) {
           gBrowser.tabContainer.addEventListener("TabSelect", this);
           browser.ownerDocument.addEventListener("keydown", this);
+          this.addSavePageListener(browser.ownerDocument);
         }
         this.tabContainerToScreenshotsCount.set(
           gBrowser.tabContainer,
@@ -638,6 +644,7 @@ export var ScreenshotsUtils = {
         if (!count) {
           gBrowser.tabContainer.removeEventListener("TabSelect", this);
           browser.ownerDocument.removeEventListener("keydown", this);
+          this.removeSavePageListener(browser.ownerDocument);
         }
       }
     }
@@ -675,6 +682,69 @@ export var ScreenshotsUtils = {
     }
     let perBrowserState = this.browserToScreenshotsState.get(browser);
     Object.assign(perBrowserState, nameValues);
+  },
+
+  /**
+   * Return the selected browser if accel+S should download its screenshot
+   * selection, or null otherwise.
+   */
+  findShortcutTargetBrowser(chromeWindow) {
+    let selected = chromeWindow.gBrowser.selectedBrowser;
+    if (this.getUIPhase(selected) === UIPhases.OVERLAYSELECTION) {
+      return selected;
+    }
+    return null;
+  },
+
+  /**
+   * Claim accel+S while a region is selected, so it downloads the screenshot
+   * rather than saving the page. Stopping propagation keeps the event from
+   * reaching the mainCommandSet listener in browser-sets.js. Copy is claimed by
+   * ScreenshotsCopyController in the content process instead, because accel+C
+   * goes through the controller chain rather than a chrome command.
+   *
+   * @param {Event} event The command event from the Browser:SavePage command
+   */
+  handleSavePageCommand(event) {
+    let browser = this.findShortcutTargetBrowser(
+      event.currentTarget.documentGlobal
+    );
+    if (!browser) {
+      // Saving the page is disabled by policy, see addSavePageListener.
+      if (!Services.policies.isAllowed("filepickers")) {
+        event.stopPropagation();
+      }
+      return;
+    }
+    event.stopPropagation();
+    this.getActor(browser).sendAsyncMessage("Screenshots:DownloadFromShortcut");
+  },
+
+  /**
+   * Listen for the Browser:SavePage command so accel+S can download the
+   * selected region. When the AllowFileSelectionDialogs policy disables the
+   * command, its key never fires, so enable it while screenshots is open and
+   * swallow any command that isn't a screenshot download.
+   *
+   * @param {Document} doc The chrome document holding the command
+   */
+  addSavePageListener(doc) {
+    let command = doc.getElementById("Browser:SavePage");
+    command.addEventListener("command", this);
+    if (!Services.policies.isAllowed("filepickers")) {
+      command.removeAttribute("disabled");
+    }
+  },
+
+  /**
+   * @param {Document} doc The chrome document holding the command
+   */
+  removeSavePageListener(doc) {
+    let command = doc.getElementById("Browser:SavePage");
+    command.removeEventListener("command", this);
+    if (!Services.policies.isAllowed("filepickers")) {
+      command.setAttribute("disabled", "true");
+    }
   },
 
   maybeLockFocus(event) {
@@ -841,7 +911,7 @@ export var ScreenshotsUtils = {
   async openPreviewDialog(browser) {
     let dialogBox = browser.documentGlobal.gBrowser.getTabDialogBox(browser);
     let { dialog, closedPromise } = await dialogBox.open(
-      `chrome://browser/content/screenshots/screenshots-preview.html?browsingContextId=${browser.browsingContext.id}`,
+      `chrome://browser/content/screenshots/screenshots-preview.xhtml?browsingContextId=${browser.browsingContext.id}`,
       {
         features: "resizable=no",
         sizeTo: "available",
@@ -1042,7 +1112,7 @@ export var ScreenshotsUtils = {
             dialog._openedURL.endsWith(
               `browsingContextId=${browserContextId}`
             ) &&
-            dialog._openedURL.includes("screenshots-preview.html")
+            dialog._openedURL.includes("screenshots-preview.xhtml")
           ) {
             return dialog;
           }

@@ -22,6 +22,7 @@ export class ScreenshotsComponentChild extends JSWindowActorChild {
   #chromeEventHandler = null;
   #overlayStarted;
   #preventableEventsAdded = false;
+  #copyController;
 
   static OVERLAY_EVENTS = [
     "click",
@@ -55,8 +56,27 @@ export class ScreenshotsComponentChild extends JSWindowActorChild {
     "pointerleave",
   ];
 
+  // All named keys, so matching on event.key doesn't depend on the layout.
+  static ACCEL_KEYS_HANDLED_BY_OVERLAY = [
+    "ArrowLeft",
+    "ArrowUp",
+    "ArrowRight",
+    "ArrowDown",
+  ];
+
   get overlay() {
     return this.#overlay;
+  }
+
+  /**
+   * Whether the copy and download shortcuts should act on the overlay, i.e.
+   * there is a selected region and the overlay isn't showing the mini window.
+   */
+  canHandleShortcut() {
+    return (
+      this.overlay?.state === "selected" &&
+      this.overlay.mode !== SELECTION_MODES.MINI_WINDOW
+    );
   }
 
   receiveMessage(message) {
@@ -85,6 +105,11 @@ export class ScreenshotsComponentChild extends JSWindowActorChild {
       case "Screenshots:ClearFocus":
         Services.focus.clearFocus(this.contentWindow);
         return null;
+      case "Screenshots:DownloadFromShortcut":
+        if (this.canHandleShortcut()) {
+          this.overlay.downloadSelectedRegion();
+        }
+        return null;
     }
     return null;
   }
@@ -109,7 +134,10 @@ export class ScreenshotsComponentChild extends JSWindowActorChild {
       // Preventing a pointerdown event throws an error in debug builds.
       // See https://searchfox.org/mozilla-central/rev/b41bb321fe4bd7d03926083698ac498ebec0accf/widget/WidgetEventImpl.cpp#566-572
       // Don't prevent the default context menu.
-      if (!["contextmenu", "pointerdown"].includes(event.type)) {
+      if (
+        !["contextmenu", "pointerdown"].includes(event.type) &&
+        !this.#couldTriggerPlatformShortcut(event)
+      ) {
         event.preventDefault();
       }
 
@@ -178,6 +206,44 @@ export class ScreenshotsComponentChild extends JSWindowActorChild {
         this.sendAsyncMessage("Screenshots:MoveFocusToParent", event.detail);
         break;
     }
+  }
+
+  /**
+   * Identify key events the platform may match against one of its own
+   * shortcuts and which shouldn't be preventDefault-ed
+   */
+  #couldTriggerPlatformShortcut(event) {
+    return (
+      (event.type === "keydown" || event.type === "keypress") &&
+      event.getModifierState("Accel") &&
+      !ScreenshotsComponentChild.ACCEL_KEYS_HANDLED_BY_OVERLAY.includes(
+        event.key
+      )
+    );
+  }
+
+  /**
+   * Take over the copy command for as long as the overlay is up, so accel+C
+   * copies the selected region. Matching the shortcut is left to the platform.
+   */
+  #addCopyController() {
+    if (this.#copyController) {
+      return;
+    }
+    this.#copyController = new ScreenshotsCopyController(this);
+    this.contentWindow.controllers.insertControllerAt(0, this.#copyController);
+  }
+
+  #removeCopyController() {
+    if (!this.#copyController) {
+      return;
+    }
+    try {
+      this.contentWindow.controllers.removeController(this.#copyController);
+    } catch (ex) {
+      // The window may already have gone away.
+    }
+    this.#copyController = null;
   }
 
   /**
@@ -317,6 +383,7 @@ export class ScreenshotsComponentChild extends JSWindowActorChild {
       this.overlay ||
       (this.#overlay = new lazy.ScreenshotsOverlay(this.document, mode));
     this.addEventListeners();
+    this.#addCopyController();
 
     // Pass mode so a reused overlay rebuilds its buttons for this session.
     await overlay.initialize(mode);
@@ -360,6 +427,7 @@ export class ScreenshotsComponentChild extends JSWindowActorChild {
    */
   endScreenshotsOverlay(options = {}) {
     this.removeEventListeners();
+    this.#removeCopyController();
 
     this.overlay?.tearDown(options);
     this.#resizeTask?.disarm();
@@ -368,6 +436,7 @@ export class ScreenshotsComponentChild extends JSWindowActorChild {
 
   didDestroy() {
     this.removeChromeEventHandlerListeners();
+    this.#removeCopyController();
     this.#resizeTask?.disarm();
     this.#scrollTask?.disarm();
   }
@@ -459,4 +528,43 @@ export class ScreenshotsComponentChild extends JSWindowActorChild {
     };
     return rect;
   }
+}
+
+/**
+ * An nsIController for the copy command, registered on the content window while
+ * the screenshots overlay is showing.
+ */
+class ScreenshotsCopyController {
+  #actor;
+
+  /**
+   * @param {ScreenshotsComponentChild} actor
+   *   The actor whose overlay the copy command should be routed to.
+   */
+  constructor(actor) {
+    this.#actor = actor;
+  }
+
+  /**
+   * Only claim the command while there is a region to copy, so that copying
+   * page content still works in the overlay's other states.
+   *
+   * @param {string} command The name of the command to check
+   * @returns {boolean} Whether the command is handled by this controller
+   */
+  supportsCommand(command) {
+    return command === "cmd_copy" && this.#actor.canHandleShortcut();
+  }
+
+  isCommandEnabled(command) {
+    return this.supportsCommand(command);
+  }
+
+  doCommand(command) {
+    if (this.supportsCommand(command)) {
+      this.#actor.overlay.copySelectedRegion();
+    }
+  }
+
+  onEvent() {}
 }
