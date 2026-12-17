@@ -1372,7 +1372,8 @@ typed arrays) to skip the default 2 GB size check. This allows
 incremental migration of consumers to support buffers larger than 2 GB.
 Can be combined with `[AllowShared]`. On the C++ side, use
 `ProcessData<true>(...)` or `ProcessFixedData<true>(...)` to access the
-data.
+data, or for unions, `ProcessTypedArrays<true>(...)` or
+`ProcessTypedArraysFixed<true>(...)`.
 
 ### `[Alias=propName]`
 

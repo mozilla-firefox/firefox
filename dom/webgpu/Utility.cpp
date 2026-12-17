@@ -666,32 +666,31 @@ ffi::WGPUPredefinedColorSpace ConvertPredefinedColorSpace(
 // `GPUBindingCommandsMixin`.
 //
 // If the given start/length are out of bounds, sets a
-// `RangeError` in `aRv` and returns `Nothing`.
+// `RangeError` in `aRv` and returns `Nothing`. If allocation
+// fails, sets `NS_ERROR_OUT_OF_MEMORY` and returns `Nothing`.
 mozilla::Maybe<mozilla::Buffer<uint32_t>> GetDynamicOffsetsFromArray(
     const dom::Uint32Array& aDynamicOffsetsData,
     uint64_t aDynamicOffsetsDataStart, uint64_t aDynamicOffsetsDataLength,
     ErrorResult& aRv) {
-  auto dynamicOffsets =
-      aDynamicOffsetsData.CreateFromData<mozilla::Buffer<uint32_t>>(
-          [&](const size_t& aLength)
-              -> mozilla::Maybe<std::pair<uint64_t, uint64_t>> {
-            auto checkedLength =
-                CheckedInt<uint64_t>(aDynamicOffsetsDataStart) +
-                aDynamicOffsetsDataLength;
-            if (!checkedLength.isValid() || checkedLength.value() > aLength) {
-              return mozilla::Nothing();
-            } else {
-              return mozilla::Some(std::make_pair(aDynamicOffsetsDataStart,
-                                                  aDynamicOffsetsDataLength));
-            }
-          });
-
-  if (dynamicOffsets.isNothing()) {
-    aRv.ThrowRangeError<dom::MSG_VALUE_OUT_OF_RANGE>(
-        "dynamicOffsetsDataStart/Length");
-  }
-
-  return dynamicOffsets;
+  return aDynamicOffsetsData.ProcessData</*AllowLargeTypedArrays=*/true>(
+      [&](const Span<const uint32_t>& aData, JS::AutoCheckCannotGC&& nogc)
+          -> mozilla::Maybe<mozilla::Buffer<uint32_t>> {
+        auto checkedEnd = CheckedInt<uint64_t>(aDynamicOffsetsDataStart) +
+                          aDynamicOffsetsDataLength;
+        if (!checkedEnd.isValid() || checkedEnd.value() > aData.Length()) {
+          nogc.reset();
+          aRv.ThrowRangeError<dom::MSG_VALUE_OUT_OF_RANGE>(
+              "dynamicOffsetsDataStart/Length");
+          return mozilla::Nothing();
+        }
+        auto dynamicOffsets = mozilla::Buffer<uint32_t>::CopyFrom(
+            aData.Subspan(aDynamicOffsetsDataStart, aDynamicOffsetsDataLength));
+        if (dynamicOffsets.isNothing()) {
+          nogc.reset();
+          aRv.Throw(NS_ERROR_OUT_OF_MEMORY);
+        }
+        return dynamicOffsets;
+      });
 }
 
 namespace ffi {

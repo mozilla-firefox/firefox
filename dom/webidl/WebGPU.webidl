@@ -1072,7 +1072,7 @@ interface mixin GPUBindingCommandsMixin {
         optional sequence<GPUBufferDynamicOffset> dynamicOffsets = []);
     [Throws]
     undefined setBindGroup(GPUIndex32 index, GPUBindGroup? bindGroup,
-        [AllowShared] Uint32Array dynamicOffsetsData,
+        [AllowShared, AllowLarge] Uint32Array dynamicOffsetsData,
         GPUSize64 dynamicOffsetsDataStart,
         GPUSize32 dynamicOffsetsDataLength);
 };
@@ -1236,6 +1236,10 @@ dictionary GPUQueueDescriptor
          : GPUObjectDescriptorBase {
 };
 
+// Like AllowSharedBufferSource, but accepts buffers larger than 2GiB, which
+// WebAssembly memories can be.
+typedef ([AllowShared, AllowLarge] ArrayBuffer or [AllowShared, AllowLarge] ArrayBufferView) LargeAllowSharedBufferSource;
+
 [Func="mozilla::webgpu::Instance::PrefEnabled",
  Exposed=(Window, Worker), SecureContext]
 interface GPUQueue {
@@ -1248,14 +1252,14 @@ interface GPUQueue {
     undefined writeBuffer(
         GPUBuffer buffer,
         GPUSize64 bufferOffset,
-        AllowSharedBufferSource data,
+        LargeAllowSharedBufferSource data,
         optional GPUSize64 dataOffset = 0,
         optional GPUSize64 size);
 
     [Throws]
     undefined writeTexture(
         GPUTexelCopyTextureInfo destination,
-        AllowSharedBufferSource data,
+        LargeAllowSharedBufferSource data,
         GPUTexelCopyBufferLayout dataLayout,
         GPUExtent3D size);
 

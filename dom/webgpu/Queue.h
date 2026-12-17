@@ -6,7 +6,7 @@
 #define GPU_Queue_H_
 
 #include "ObjectModel.h"
-#include "mozilla/dom/BufferSourceBindingFwd.h"
+#include "mozilla/dom/WebGPUBindingFwd.h"
 #include "mozilla/webgpu/WebGPUTypes.h"
 #include "nsWrapperCache.h"
 
@@ -48,12 +48,12 @@ class Queue final : public nsWrapperCache,
   already_AddRefed<dom::Promise> OnSubmittedWorkDone(ErrorResult& aRv);
 
   void WriteBuffer(const Buffer& aBuffer, uint64_t aBufferOffset,
-                   const dom::AllowSharedBufferSource& data,
+                   const dom::LargeAllowSharedBufferSource& aData,
                    uint64_t aDataOffset, const dom::Optional<uint64_t>& aSize,
                    ErrorResult& aRv);
 
   void WriteTexture(const dom::GPUTexelCopyTextureInfo& aDestination,
-                    const dom::AllowSharedBufferSource& data,
+                    const dom::LargeAllowSharedBufferSource& aData,
                     const dom::GPUTexelCopyBufferLayout& aDataLayout,
                     const dom::GPUExtent3D& aSize, ErrorResult& aRv);
 

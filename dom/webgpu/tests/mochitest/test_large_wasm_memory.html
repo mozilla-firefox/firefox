@@ -1,0 +1,201 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <script src="/tests/SimpleTest/SimpleTest.js"></script>
+    <link rel="stylesheet" href="/tests/SimpleTest/test.css" />
+  </head>
+  <body>
+    <script>
+      ok(
+        SpecialPowers.getBoolPref("dom.webgpu.enabled"),
+        "Pref should be enabled."
+      );
+
+      // Check that WebGPU methods accept views of WebAssembly memories larger
+      // than 2GiB, and read from offsets past 2GiB.
+      const PAGE = 65536;
+      const SIZE = 4 * 1024 * 1024 * 1024 - PAGE;
+      const FAR = SIZE - PAGE;
+
+      async function expectValidationError(device, f, message) {
+        device.pushErrorScope("validation");
+        await f();
+        const error = await device.popErrorScope();
+        ok(error instanceof GPUValidationError, message);
+      }
+
+      async function expectNoError(device, f, message) {
+        device.pushErrorScope("validation");
+        await f();
+        const error = await device.popErrorScope();
+        is(error, null, message);
+      }
+
+      async function readBuffer(device, src, size) {
+        const readback = device.createBuffer({
+          size,
+          usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST,
+        });
+        const encoder = device.createCommandEncoder();
+        encoder.copyBufferToBuffer(src, 0, readback, 0, size);
+        device.queue.submit([encoder.finish()]);
+        await readback.mapAsync(GPUMapMode.READ);
+        const result = new Uint8Array(readback.getMappedRange()).slice();
+        readback.unmap();
+        return result;
+      }
+
+      const testLargeMemory = async function () {
+        const memory = new WebAssembly.Memory({ initial: SIZE / PAGE });
+        const heap8 = new Uint8Array(memory.buffer);
+        const heap32 = new Uint32Array(memory.buffer);
+        is(heap8.length, SIZE, "Wasm memory has the expected size");
+
+        const adapter = await navigator.gpu.requestAdapter();
+        const device = await adapter.requestDevice();
+
+        const expected = new Uint8Array(256);
+        for (let i = 0; i < expected.length; i++) {
+          expected[i] = (i * 7 + 3) & 0xff;
+        }
+        heap8.set(expected, FAR);
+
+        // writeBuffer with a byte offset past 2GiB.
+        const buffer = device.createBuffer({
+          size: 256,
+          usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.COPY_SRC,
+        });
+        device.queue.writeBuffer(buffer, 0, heap8, FAR, 256);
+        isDeeply(
+          await readBuffer(device, buffer, 256),
+          expected,
+          "writeBuffer from a Uint8Array past 2GiB"
+        );
+
+        // writeBuffer with an element offset into a Uint32Array.
+        device.queue.writeBuffer(buffer, 0, new Uint8Array(256));
+        device.queue.writeBuffer(buffer, 0, heap32, FAR / 4, 64);
+        isDeeply(
+          await readBuffer(device, buffer, 256),
+          expected,
+          "writeBuffer from a Uint32Array past 2GiB"
+        );
+
+        // writeBuffer from the ArrayBuffer itself.
+        device.queue.writeBuffer(buffer, 0, new Uint8Array(256));
+        device.queue.writeBuffer(buffer, 0, memory.buffer, FAR, 256);
+        isDeeply(
+          await readBuffer(device, buffer, 256),
+          expected,
+          "writeBuffer from a large ArrayBuffer past 2GiB"
+        );
+
+        // Writes too large for the destination buffer are validation errors.
+        await expectValidationError(
+          device,
+          () => device.queue.writeBuffer(buffer, 0, heap8),
+          "writeBuffer of an entire large memory into a small buffer"
+        );
+        await expectValidationError(
+          device,
+          () => device.queue.writeBuffer(buffer, 4, heap8, FAR, 256),
+          "writeBuffer past the end of the destination buffer"
+        );
+
+        // writeTexture with an offset past 2GiB.
+        const texture = device.createTexture({
+          size: [256, 1],
+          format: "r8uint",
+          usage: GPUTextureUsage.COPY_DST | GPUTextureUsage.COPY_SRC,
+        });
+        device.queue.writeTexture(
+          { texture },
+          heap8,
+          { offset: FAR, bytesPerRow: 256 },
+          [256, 1]
+        );
+        const textureReadback = device.createBuffer({
+          size: 256,
+          usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.COPY_SRC,
+        });
+        const encoder = device.createCommandEncoder();
+        encoder.copyTextureToBuffer(
+          { texture },
+          { buffer: textureReadback, bytesPerRow: 256 },
+          [256, 1]
+        );
+        device.queue.submit([encoder.finish()]);
+        isDeeply(
+          await readBuffer(device, textureReadback, 256),
+          expected,
+          "writeTexture from a Uint8Array past 2GiB"
+        );
+
+        // writeTexture to a texture aspect that can't be written is a
+        // validation error.
+        const depthStencil = device.createTexture({
+          size: [4, 4],
+          format: "depth24plus-stencil8",
+          usage: GPUTextureUsage.COPY_DST,
+        });
+        await expectValidationError(
+          device,
+          () =>
+            device.queue.writeTexture(
+              { texture: depthStencil },
+              heap8,
+              { bytesPerRow: 256 },
+              [4, 4]
+            ),
+          "writeTexture to all aspects of a depth/stencil texture"
+        );
+
+        // setBindGroup with dynamic offsets past 2GiB.
+        const bindGroupLayout = device.createBindGroupLayout({
+          entries: [
+            {
+              binding: 0,
+              visibility: GPUShaderStage.COMPUTE,
+              buffer: { type: "uniform", hasDynamicOffset: true },
+            },
+          ],
+        });
+        const uniformBuffer = device.createBuffer({
+          size: 512,
+          usage: GPUBufferUsage.UNIFORM,
+        });
+        const bindGroup = device.createBindGroup({
+          layout: bindGroupLayout,
+          entries: [
+            { binding: 0, resource: { buffer: uniformBuffer, size: 16 } },
+          ],
+        });
+        const setBindGroupWithOffset = offset => {
+          heap32[FAR / 4] = offset;
+          const passEncoder = device.createCommandEncoder();
+          const pass = passEncoder.beginComputePass();
+          pass.setBindGroup(0, bindGroup, heap32, FAR / 4, 1);
+          pass.end();
+          passEncoder.finish();
+        };
+        await expectNoError(
+          device,
+          () => setBindGroupWithOffset(256),
+          "setBindGroup with a valid dynamic offset past 2GiB"
+        );
+        await expectValidationError(
+          device,
+          () => setBindGroupWithOffset(1024),
+          "setBindGroup with an out-of-range dynamic offset past 2GiB"
+        );
+      };
+
+      SimpleTest.waitForExplicitFinish();
+
+      testLargeMemory()
+        .catch(e => ok(false, `Unhandled exception ${e}`))
+        .finally(() => SimpleTest.finish());
+    </script>
+  </body>
+</html>

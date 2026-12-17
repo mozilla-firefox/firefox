@@ -59,6 +59,11 @@ scheme = "https"
 # This test checks that WebGPU is not available in insecure contexts.
 scheme = "http"
 
+["test_large_wasm_memory.html"]
+skip-if = [
+  "arch == 'x86'", # Large ArrayBuffers not supported on 32-bit.
+]
+
 ["test_navigator_gpu_not_replaceable.html"]
 
 ["test_queue_copyExternalImageToTexture.html"]

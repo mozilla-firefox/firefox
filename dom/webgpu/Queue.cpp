@@ -141,11 +141,11 @@ already_AddRefed<dom::Promise> Queue::OnSubmittedWorkDone(ErrorResult& aRv) {
   return promise.forget();
 }
 
-void Queue::WriteBuffer(
-    const Buffer& aBuffer, uint64_t aBufferOffset,
-    const dom::MaybeSharedArrayBufferOrMaybeSharedArrayBufferView& aData,
-    uint64_t aDataOffset, const dom::Optional<uint64_t>& aSize,
-    ErrorResult& aRv) {
+void Queue::WriteBuffer(const Buffer& aBuffer, uint64_t aBufferOffset,
+                        const dom::LargeAllowSharedBufferSource& aData,
+                        uint64_t aDataOffset,
+                        const dom::Optional<uint64_t>& aSize,
+                        ErrorResult& aRv) {
   if (!aBuffer.GetId()) {
     // Invalid buffers are unknown to the parent -- don't try to write
     // to them.
@@ -159,8 +159,7 @@ void Queue::WriteBuffer(
       elementByteSize = byteSize(type);
     }
   }
-  dom::ProcessTypedArraysFixed(aData, [&, elementByteSize](
-                                          const Span<const uint8_t>& aData) {
+  auto writeData = [&, elementByteSize](const Span<const uint8_t>& aData) {
     uint64_t byteLength = aData.Length();
 
     auto checkedByteOffset =
@@ -201,6 +200,21 @@ void Queue::WriteBuffer(
       return;
     }
 
+    // The device timeline would reject this write anyway, so don't copy what
+    // could be gigabytes of a large WebAssembly memory into shared memory
+    // just to have it rejected.
+    auto checkedBufferEnd = CheckedInt<uint64_t>(aBufferOffset) + size;
+    if (!checkedBufferEnd.isValid() ||
+        checkedBufferEnd.value() > aBuffer.Size()) {
+      ffi::wgpu_report_validation_error(
+          GetClient(), mParent->GetId(),
+          nsPrintfCString("writeBuffer of %zu bytes at offset %" PRIu64
+                          " would overrun buffer of size %" PRIu64,
+                          size, aBufferOffset, aBuffer.Size())
+              .get());
+      return;
+    }
+
     if (size < 1024) {
       ipc::ByteBuf bb{};
       bb.Allocate(size);
@@ -226,7 +240,9 @@ void Queue::WriteBuffer(
     ffi::wgpu_queue_write_buffer_via_shmem(GetClient(), GetId(),
                                            aBuffer.GetId(), aBufferOffset,
                                            shmem_handle_index);
-  });
+  };
+  dom::ProcessTypedArraysFixed</*AllowLargeTypedArrays=*/true>(aData,
+                                                               writeData);
 }
 
 static CheckedInt<size_t> ComputeApproxSize(
@@ -268,11 +284,10 @@ static CheckedInt<size_t> ComputeApproxSize(
   }
 }
 
-void Queue::WriteTexture(
-    const dom::GPUTexelCopyTextureInfo& aDestination,
-    const dom::MaybeSharedArrayBufferOrMaybeSharedArrayBufferView& aData,
-    const dom::GPUTexelCopyBufferLayout& aDataLayout,
-    const dom::GPUExtent3D& aSize, ErrorResult& aRv) {
+void Queue::WriteTexture(const dom::GPUTexelCopyTextureInfo& aDestination,
+                         const dom::LargeAllowSharedBufferSource& aData,
+                         const dom::GPUTexelCopyBufferLayout& aDataLayout,
+                         const dom::GPUExtent3D& aSize, ErrorResult& aRv) {
   ffi::WGPUTexelCopyTextureInfo copyView = {};
   CommandEncoder::ConvertTextureCopyViewToFFI(aDestination, &copyView);
   ffi::WGPUFfiTexelCopyBufferLayout dataLayout = {};
@@ -290,19 +305,24 @@ void Queue::WriteTexture(
     approxSize = ComputeApproxSize(aDestination, aDataLayout, extent, info);
   } else {
     // This happens when the caller does not indicate a single aspect to
-    // target in a multi-aspect texture. It needs to be validated on the
-    // device timeline, so proceed without an estimated size for now
+    // target in a multi-aspect texture, so the write cannot succeed; it is
+    // rejected on the device timeline.
     approxSize = CheckedInt<size_t>(SIZE_MAX) + 1;
   }
 
-  dom::ProcessTypedArraysFixed(aData, [&](const Span<const uint8_t>& aData) {
+  auto writeData = [&](const Span<const uint8_t>& aData) {
     const auto checkedSize =
         CheckedInt<size_t>(aData.Length()) - aDataLayout.mOffset;
     size_t size;
     if (checkedSize.isValid() && approxSize.isValid()) {
       size = std::min(checkedSize.value(), approxSize.value());
     } else if (checkedSize.isValid()) {
-      size = checkedSize.value();
+      // When `approxSize` is invalid, this write cannot pass validation on the
+      // device timeline: either the texture's format and aspect cannot be
+      // copied to, or the copy requires more data than any buffer can hold.
+      // Don't copy what could be gigabytes of a large WebAssembly memory into
+      // shared memory just to have it rejected.
+      size = 0;
     } else {
       // CheckedSize is invalid when the caller-provided offset was past the
       // end of their buffer. Maintain that condition, and fail the operation
@@ -329,7 +349,9 @@ void Queue::WriteTexture(
     auto shmem_handle_index = GetChild()->QueueShmemHandle(std::move(handle));
     ffi::wgpu_queue_write_texture_via_shmem(
         GetClient(), GetId(), copyView, dataLayout, extent, shmem_handle_index);
-  });
+  };
+  dom::ProcessTypedArraysFixed</*AllowLargeTypedArrays=*/true>(aData,
+                                                               writeData);
 }
 
 static WebGLTexelFormat ToWebGLTexelFormat(gfx::SurfaceFormat aFormat) {

@@ -1154,7 +1154,20 @@ class TestInterface : public nsISupports, public nsWrapperCache {
   void PassAllowLargeNullableArrayBufferView(const Nullable<ArrayBufferView>&);
   void PassAllowLargeArrayBuffer(const ArrayBuffer&);
   void PassAllowLargeNullableArrayBuffer(const Nullable<ArrayBuffer>&);
-  void PassUnionAllowLargeArrayBuffer(const StringOrAllowLargeArrayBuffer& foo);
+  void PassUnionAllowLargeArrayBuffer(
+      const StringOrAllowLargeArrayBuffer& aArg) {
+    auto processor = [](const Span<uint8_t>& aData) -> int { return -1; };
+    static_assert(
+        std::is_same_v<decltype(ProcessTypedArraysFixed<true>(aArg, processor)),
+                       Maybe<int>>,
+        "ProcessTypedArraysFixed should accept large typed arrays.");
+    auto noGCProcessor = [](const Span<uint8_t>& aData,
+                            JS::AutoCheckCannotGC&&) -> int { return -1; };
+    static_assert(
+        std::is_same_v<decltype(ProcessTypedArrays<true>(aArg, noGCProcessor)),
+                       Maybe<int>>,
+        "ProcessTypedArrays should accept large typed arrays.");
+  }
 
   void SetAllowSharedAllowLargeArrayBufferView(const ArrayBufferView&);
   void GetAllowSharedAllowLargeArrayBufferView(JSContext*,
