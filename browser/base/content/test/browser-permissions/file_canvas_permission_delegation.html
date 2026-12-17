@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Canvas permission delegation test page</title>
+<script src="canvas_permission_delegation_common.js"></script>
+<script>
+"use strict";
+
+/* global CANVAS_SIZE, drawPattern2D, drawPatternWebGL, classifyPixels */
+
+let worker = null;
+let nextRequestId = 0;
+const pendingRequests = new Map();
+
+function workerRequest(kind, canvas) {
+  if (!worker) {
+    worker = new Worker("file_canvas_permission_delegation.worker.js");
+    worker.onmessage = ({ data: { id, value } }) => {
+      pendingRequests.get(id)(value);
+      pendingRequests.delete(id);
+    };
+  }
+  const id = nextRequestId++;
+  return new Promise(resolve => {
+    pendingRequests.set(id, resolve);
+    worker.postMessage({ id, kind, canvas }, canvas ? [canvas] : []);
+  });
+}
+
+function createCanvas(doc = document) {
+  const canvas = doc.createElement("canvas");
+  canvas.width = CANVAS_SIZE;
+  canvas.height = CANVAS_SIZE;
+  return canvas;
+}
+
+function blobToDataURL(blob) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(blob);
+  });
+}
+
+function createWebGLCanvas() {
+  const canvas = createCanvas();
+  const gl = canvas.getContext("webgl", { preserveDrawingBuffer: true });
+  if (gl) {
+    drawPatternWebGL(gl);
+  }
+  return { canvas, gl };
+}
+
+// The main-thread kinds extract synchronously before their first await, so
+// that a caller handling user input is still doing so when the extraction is
+// checked. The worker and transferred kinds extract later and never count as
+// handling user input.
+async function extract(kind) {
+  switch (kind) {
+    case "2d-getImageData": {
+      const ctx = createCanvas().getContext("2d");
+      drawPattern2D(ctx);
+      return {
+        result: classifyPixels(
+          ctx.getImageData(0, 0, CANVAS_SIZE, CANVAS_SIZE).data
+        ),
+      };
+    }
+    case "2d-toDataURL": {
+      const canvas = createCanvas();
+      drawPattern2D(canvas.getContext("2d"));
+      return { dataURL: canvas.toDataURL("image/png") };
+    }
+    case "2d-toBlob": {
+      const canvas = createCanvas();
+      drawPattern2D(canvas.getContext("2d"));
+      const blob = await new Promise(resolve =>
+        canvas.toBlob(resolve, "image/png")
+      );
+      return { dataURL: await blobToDataURL(blob) };
+    }
+    case "windowless-2d-getImageData": {
+      const doc = document.implementation.createHTMLDocument("");
+      const ctx = createCanvas(doc).getContext("2d");
+      drawPattern2D(ctx);
+      return {
+        result: classifyPixels(
+          ctx.getImageData(0, 0, CANVAS_SIZE, CANVAS_SIZE).data
+        ),
+      };
+    }
+    case "windowless-2d-toDataURL": {
+      const doc = document.implementation.createHTMLDocument("");
+      const canvas = createCanvas(doc);
+      drawPattern2D(canvas.getContext("2d"));
+      return { dataURL: canvas.toDataURL("image/png") };
+    }
+    case "webgl-readPixels": {
+      const { gl } = createWebGLCanvas();
+      if (!gl) {
+        return { result: "unavailable" };
+      }
+      const pixels = new Uint8Array(CANVAS_SIZE * CANVAS_SIZE * 4);
+      gl.readPixels(
+        0,
+        0,
+        CANVAS_SIZE,
+        CANVAS_SIZE,
+        gl.RGBA,
+        gl.UNSIGNED_BYTE,
+        pixels
+      );
+      return { result: classifyPixels(pixels) };
+    }
+    case "webgl-toDataURL": {
+      const { canvas, gl } = createWebGLCanvas();
+      if (!gl) {
+        return { result: "unavailable" };
+      }
+      return { dataURL: canvas.toDataURL("image/png") };
+    }
+    case "offscreen-2d-getImageData": {
+      const ctx = new OffscreenCanvas(CANVAS_SIZE, CANVAS_SIZE).getContext(
+        "2d"
+      );
+      drawPattern2D(ctx);
+      return {
+        result: classifyPixels(
+          ctx.getImageData(0, 0, CANVAS_SIZE, CANVAS_SIZE).data
+        ),
+      };
+    }
+    case "offscreen-2d-convertToBlob": {
+      const canvas = new OffscreenCanvas(CANVAS_SIZE, CANVAS_SIZE);
+      drawPattern2D(canvas.getContext("2d"));
+      const blob = await canvas.convertToBlob({ type: "image/png" });
+      return { dataURL: await blobToDataURL(blob) };
+    }
+    case "worker-2d-getImageData":
+    case "worker-2d-convertToBlob":
+    case "worker-webgl-readPixels":
+      return workerRequest(kind);
+    case "transferred-2d-toDataURL": {
+      const canvas = createCanvas();
+      document.body.appendChild(canvas);
+      await workerRequest(
+        "draw-transferred",
+        canvas.transferControlToOffscreen()
+      );
+      await new Promise(resolve => requestAnimationFrame(resolve));
+      await new Promise(resolve => requestAnimationFrame(resolve));
+      const dataURL = canvas.toDataURL("image/png");
+      canvas.remove();
+      return { dataURL };
+    }
+  }
+  throw new Error(`Unknown extraction kind ${kind}`);
+}
+
+// Returns a JSON string so the result crosses the test's Xray boundary
+// without wrapping.
+async function runExtraction(kind) {
+  try {
+    return JSON.stringify(await extract(kind));
+  } catch (e) {
+    return JSON.stringify({ error: String(e) });
+  }
+}
+
+</script>
+</head>
+<body>
+</body>
+</html>
