@@ -2061,14 +2061,6 @@ export const tokensTable = {
       value: "cubic-bezier(0.2, 0.8, 0.2, 1)",
       name: "--motion-easing-standard",
     },
-    {
-      value: "var(--toolbarbutton-motion-duration-hover)",
-      name: "--panel-menuitem-motion-duration-hover",
-    },
-    {
-      value: "var(--toolbarbutton-motion-easing)",
-      name: "--panel-menuitem-motion-easing",
-    },
     { value: "150ms", name: "--panel-motion-duration-enter" },
     { value: "120ms", name: "--panel-motion-duration-exit" },
     { value: "120ms", name: "--panel-motion-duration-fade" },
@@ -4802,9 +4794,6 @@ export const variableLookupTable = {
     "var(--panel-menuitem-padding-block) var(--panel-menuitem-padding-inline)",
   "panel-menuitem-padding-block": "8px",
   "panel-menuitem-padding-inline": "8px",
-  "panel-menuitem-motion-duration-hover":
-    "var(--toolbarbutton-motion-duration-hover)",
-  "panel-menuitem-motion-easing": "var(--toolbarbutton-motion-easing)",
   "panel-background-color": {
     light: "var(--color-white)",
     dark: "rgb(66, 65, 77)",

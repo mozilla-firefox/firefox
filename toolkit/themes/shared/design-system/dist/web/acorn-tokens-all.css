@@ -635,8 +635,6 @@
     /* Block margin must be 0 so that there's always an item highlighted and no dead space when moving the pointer across items. */
     --panel-menuitem-margin: 0 var(--panel-menuitem-margin-inline);
     --panel-menuitem-margin-inline: 8px;
-    --panel-menuitem-motion-duration-hover: var(--toolbarbutton-motion-duration-hover);
-    --panel-menuitem-motion-easing: var(--toolbarbutton-motion-easing);
     --panel-menuitem-padding: var(--panel-menuitem-padding-block) var(--panel-menuitem-padding-inline);
     --panel-menuitem-padding-block: 8px;
     --panel-menuitem-padding-inline: 8px;
