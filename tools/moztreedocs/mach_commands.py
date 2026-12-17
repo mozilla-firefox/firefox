@@ -35,6 +35,11 @@ LANDING_ROOT = os.path.join(here, "landing")
 FIREFOX_LOGO = os.path.join(
     topsrcdir, "browser", "branding", "official", "content", "about-logo.svg"
 )
+NOT_FOUND_KIT = os.path.join(
+    topsrcdir,
+    "mobile/android/android-components/components/ui/icons/src/main/assets",
+    "mozac_error_kit_peek.svg",
+)
 BASE_LINK = "https://firefox-source-docs-stage.data-static-websites.nonprod.webservices.mozgcp.net/"
 PUBLISHED_LINK = "https://source.firefox.dev/"
 
@@ -282,6 +287,7 @@ def _install_site_pages(savedir):
     shutil.copytree(LANDING_ROOT, savedir, dirs_exist_ok=True)
     shutil.copytree(NOT_FOUND_ROOT, savedir, dirs_exist_ok=True)
     shutil.copyfile(FIREFOX_LOGO, os.path.join(savedir, "firefox-logo.svg"))
+    shutil.copyfile(NOT_FOUND_KIT, os.path.join(savedir, "kit-404.svg"))
     _write_redirects(os.path.join(savedir, "redirects.js"))
 
 
