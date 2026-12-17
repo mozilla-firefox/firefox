@@ -4,7 +4,6 @@
 
 browser.jar:
    content/browser/preferences/preferences.js
-   content/browser/preferences/extensionControlled.js
 *  content/browser/preferences/preferences.xhtml
 
    content/browser/preferences/main.js
