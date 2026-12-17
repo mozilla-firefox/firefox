@@ -45,6 +45,9 @@ class VideoFrameContainer {
   // Returns the last principalHandle we notified mElement about.
   PrincipalHandle GetLastPrincipalHandle();
   PrincipalHandle GetLastPrincipalHandleLocked() MOZ_REQUIRES(mMutex);
+  // Returns the last principalHandle we notified mElement about, or
+  // PRINCIPAL_HANDLE_NONE while a newer one is pending.
+  PrincipalHandle GetSettledPrincipalHandle();
   // A PrincipalHandle that applies to the frames of mProducerID from mFrameID
   // on.
   struct PendingPrincipalHandle {

@@ -61,6 +61,11 @@ PrincipalHandle VideoFrameContainer::GetLastPrincipalHandleLocked() {
   return mLastPrincipalHandle;
 }
 
+PrincipalHandle VideoFrameContainer::GetSettledPrincipalHandle() {
+  MutexAutoLock lock(mMutex);
+  return mPendingPrincipalHandle ? PRINCIPAL_HANDLE_NONE : mLastPrincipalHandle;
+}
+
 void VideoFrameContainer::UpdatePrincipalHandleForFrameID(
     const PendingPrincipalHandle& aPending) {
   MutexAutoLock lock(mMutex);

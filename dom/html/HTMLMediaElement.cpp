@@ -6213,30 +6213,27 @@ void HTMLMediaElement::PrincipalChanged(MediaStreamTrack* aTrack) {
        "into %p). Waiting for it to reach VideoFrameContainer before setting.",
        this, aTrack->GetPrincipal(), mSrcStreamVideoPrincipal.get()));
 
-  if (mVideoFrameContainer) {
-    UpdateSrcStreamVideoPrincipal(
-        mVideoFrameContainer->GetLastPrincipalHandle());
-  }
+  UpdateSrcStreamVideoPrincipal();
 }
 
-void HTMLMediaElement::UpdateSrcStreamVideoPrincipal(
-    const PrincipalHandle& aPrincipalHandle) {
-  nsTArray<RefPtr<VideoStreamTrack>> videoTracks;
-  mSrcStream->GetVideoTracks(videoTracks);
+void HTMLMediaElement::UpdateSrcStreamVideoPrincipal() {
+  if (!mSelectedVideoStreamTrack || !mVideoFrameContainer) {
+    return;
+  }
 
-  for (const RefPtr<VideoStreamTrack>& track : videoTracks) {
-    if (PrincipalHandleMatches(aPrincipalHandle, track->GetPrincipal()) &&
-        !track->Ended()) {
-      // When the PrincipalHandle for the VideoFrameContainer changes to that of
-      // a live track in mSrcStream we know that a removed track was displayed
-      // but is no longer so.
-      LOG(LogLevel::Debug, ("HTMLMediaElement %p VideoFrameContainer's "
-                            "PrincipalHandle matches track %p. That's all we "
-                            "need.",
-                            this, track.get()));
-      mSrcStreamVideoPrincipal = track->GetPrincipal();
-      break;
-    }
+  // The settled handle only changes once every frame that came before the
+  // change has been flushed out of the VideoFrameContainer. When it matches the
+  // selected track's principal, everything it holds came after that principal
+  // was applied, so no frame from an earlier principal is left. The principals
+  // of other tracks say nothing about which frames are displayed.
+  if (PrincipalHandleMatches(mVideoFrameContainer->GetSettledPrincipalHandle(),
+                             mSelectedVideoStreamTrack->GetPrincipal())) {
+    LOG(LogLevel::Debug,
+        ("HTMLMediaElement %p VideoFrameContainer's "
+         "PrincipalHandle matches the selected track %p. "
+         "That's all we need.",
+         this, mSelectedVideoStreamTrack.get()));
+    mSrcStreamVideoPrincipal = mSelectedVideoStreamTrack->GetPrincipal();
   }
 }
 
@@ -6253,7 +6250,7 @@ void HTMLMediaElement::PrincipalHandleChangedForVideoFrameContainer(
                         "VideoFrameContainer.",
                         this));
 
-  UpdateSrcStreamVideoPrincipal(aNewPrincipalHandle);
+  UpdateSrcStreamVideoPrincipal();
 }
 
 already_AddRefed<nsMediaEventRunner> HTMLMediaElement::GetEventRunner(
