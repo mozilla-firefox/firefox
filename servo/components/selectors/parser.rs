@@ -824,6 +824,19 @@ impl From<bool> for ScopeMatchesFeaturelessHost {
     }
 }
 
+/// Whether an anchor of the relative selector can match a featureless host element.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum RelativeSelectorAnchorMatchesFeaturelessHost {
+    No,
+    Yes,
+}
+
+impl From<bool> for RelativeSelectorAnchorMatchesFeaturelessHost {
+    fn from(value: bool) -> Self {
+        if value { Self::Yes } else { Self::No }
+    }
+}
+
 /// A Selector stores a sequence of simple selectors and combinators. The
 /// iterator classes allow callers to iterate at either the raw sequence level or
 /// at the level of sequences of simple selectors separated by combinators. Most
@@ -1020,6 +1033,7 @@ impl<Impl: SelectorImpl> Selector<Impl> {
         let compound_matches = crate::matching::compound_matches_featureless_host(
             &mut iter,
             scope_matches_featureless_host,
+            RelativeSelectorAnchorMatchesFeaturelessHost::No,
         );
         if iter.next_sequence().is_some() {
             return MatchesFeaturelessHost::Never;

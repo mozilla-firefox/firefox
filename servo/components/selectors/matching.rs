@@ -10,7 +10,8 @@ use crate::bloom::{BLOOM_HASH_MASK, BloomFilter};
 use crate::kleene_value::KleeneValue;
 use crate::parser::{
     AncestorHashes, Combinator, Component, LocalName, MatchesFeaturelessHost, NthSelectorData,
-    RelativeSelectorMatchHint, ScopeMatchesFeaturelessHost,
+    RelativeSelectorAnchorMatchesFeaturelessHost, RelativeSelectorMatchHint,
+    ScopeMatchesFeaturelessHost,
 };
 use crate::parser::{
     NonTSPseudoClass, RelativeSelector, Selector, SelectorImpl, SelectorIter, SelectorList,
@@ -1131,8 +1132,10 @@ where
 pub(crate) fn compound_matches_featureless_host<Impl: SelectorImpl>(
     iter: &mut SelectorIter<Impl>,
     scope_matches_featureless_host: ScopeMatchesFeaturelessHost,
+    relative_selector_anchor_matches_featureless_host: RelativeSelectorAnchorMatchesFeaturelessHost,
 ) -> MatchesFeaturelessHost {
     let mut matches = MatchesFeaturelessHost::Only;
+    let mut non_has_found = false;
     for component in iter {
         match component {
             Component::Scope | Component::ImplicitScope
@@ -1180,9 +1183,23 @@ pub(crate) fn compound_matches_featureless_host<Impl: SelectorImpl>(
                     }
                 }
             },
+            // :has is allowed to anchor to featureless element, and would descend into the shadow tree.
+            // See https://github.com/w3c/csswg-drafts/issues/10693
+            Component::Has(..) => {},
+            Component::RelativeSelectorAnchor
+                if relative_selector_anchor_matches_featureless_host
+                    == RelativeSelectorAnchorMatchesFeaturelessHost::Yes => {},
             // Other components don't match the host scope.
             _ => return MatchesFeaturelessHost::Never,
         }
+        if !matches!(component, Component::Has(..)) {
+            // While the presence of :has doesn't cause the matching status to change,
+            // :has() on its own does not cause the compound to match a featureless element.
+            non_has_found = true;
+        }
+    }
+    if !non_has_found {
+        return MatchesFeaturelessHost::Never;
     }
     matches
 }
@@ -1202,6 +1219,7 @@ where
         && compound_matches_featureless_host(
             &mut selector_iter.clone(),
             ScopeMatchesFeaturelessHost::Yes,
+            context.relative_selector_anchor_matches_featureless(),
         ) == MatchesFeaturelessHost::Never
     {
         return KleeneValue::False;
