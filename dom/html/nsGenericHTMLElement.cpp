@@ -2060,6 +2060,9 @@ void nsGenericHTMLFormElement::AfterSetAttr(
       } else if (aValue && aValue->GetAtomValue()->IsEmpty()) {
         // Ensure that empty @form value clears the form owner.
         ClearForm(true, false);
+      } else if (aOldValue && !aValue) {
+        // Removing an empty @form value resets the form owner.
+        UpdateFormOwner(false, nullptr);
       }
     } else if (HTMLFormElement* form = GetFormIfRegistered()) {
       // add the control to the hashtable as needed
