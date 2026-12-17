@@ -17,6 +17,43 @@ nsHtml5OplessBuilder* mBuilder;
 class SanitizerState;
 mozilla::UniquePtr<SanitizerState> mSanitizerState;
 
+// The input that accumulateCharacters() may refer to instead of copying it to
+// charBuffer. Empty unless the op-less builder tokenizes a string.
+class BorrowableText {
+ public:
+  void Start(char16_t* aStart, char16_t* aEnd) {
+    MOZ_ASSERT(!mBorrowed);
+    mStart = aStart;
+    mEnd = aEnd;
+  }
+
+  void Stop() { *this = BorrowableText(); }
+
+  // Refers to the run at aSrc if it lies within the input.
+  bool TryBorrow(const char16_t* aSrc, int32_t aLength) {
+    std::less<const char16_t*> less;
+    if (less(aSrc, mStart) || less(mEnd, aSrc + aLength)) {
+      return false;
+    }
+    MOZ_ASSERT(!mBorrowed);
+    mBorrowed = mStart + (aSrc - mStart);
+    return true;
+  }
+
+  // Whether the pending text is the charBufferLen code units at the borrowed
+  // run instead of in charBuffer.
+  bool IsBorrowed() const { return mBorrowed; }
+
+  // Returns the borrowed run, if any, and forgets it.
+  char16_t* Take() { return std::exchange(mBorrowed, nullptr); }
+
+ private:
+  char16_t* mStart = nullptr;
+  char16_t* mEnd = nullptr;
+  char16_t* mBorrowed = nullptr;
+};
+BorrowableText mBorrowableText;
+
 // !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 // If mBuilder is not null, the tree op machinery is not in use and
 // the fields below aren't in use, either.
@@ -119,10 +156,15 @@ MOZ_NEVER_INLINE nsIContentHandle* createElementWithoutBuilder(
     int32_t aNamespace, nsAtom* aName, nsHtml5HtmlAttributes* aAttributes,
     nsIContentHandle* aIntendedParent, nsHtml5ContentCreatorFunction aCreator);
 
+// Copies the borrowed pending text to charBuffer.
+MOZ_NEVER_INLINE void CopyBorrowedText();
+
+// Appends to charBuffer, copying any borrowed pending text there first.
+void AppendToCharBuffer(const char16_t* aSrc, int32_t aLength);
+
+// In table modes, flushCharacters() reads charBuffer, so never borrow.
 void accumulateCharactersForced(const char16_t* aBuf, int32_t aStart,
-                                int32_t aLength) {
-  accumulateCharacters(aBuf, aStart, aLength);
-}
+                                int32_t aLength);
 
 void MarkAsBrokenAndRequestSuspensionWithBuilder(nsresult aRv) {
   mBuilder->MarkAsBroken(aRv);
@@ -317,6 +359,18 @@ MOZ_NEVER_INLINE void SanitizedFosterParentChild(nsIContent* aChild,
                                                  nsIContent* aStackParent);
 
 bool HasBuilder() { return mBuilder; }
+
+/**
+ * Lets the tree builder refer to text that lies within [aStart, aEnd) until
+ * it creates the text node, instead of copying it. The memory must stay
+ * alive and unchanged until StopBorrowingText().
+ */
+void StartBorrowingText(char16_t* aStart, char16_t* aEnd) {
+  MOZ_ASSERT(mBuilder);
+  mBorrowableText.Start(aStart, aEnd);
+}
+
+void StopBorrowingText() { mBorrowableText.Stop(); }
 
 // Whether the parse still has the spec's "parser sanitizer configuration",
 // which the parse end drops.

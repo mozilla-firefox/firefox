@@ -1361,6 +1361,7 @@ void nsHtml5TreeBuilder::insertFosterParentedCharacters(
   MOZ_ASSERT(aTable, "Null table");
   MOZ_ASSERT(aStackParent, "Null stack parent");
   MOZ_ASSERT(!aStart, "aStart must always be zero.");
+  MOZ_ASSERT(!mBorrowableText.IsBorrowed(), "Table modes never borrow text.");
 
   if (mBuilder) {
     if (MOZ_UNLIKELY(mSanitizerState)) {
@@ -1459,6 +1460,14 @@ void nsHtml5TreeBuilder::appendCharacters(nsIContentHandle* aParent,
   MOZ_ASSERT(aBuffer, "Null buffer");
   MOZ_ASSERT(aParent, "Null parent");
   MOZ_ASSERT(!aStart, "aStart must always be zero.");
+  MOZ_ASSERT(!mBorrowableText.IsBorrowed() || aBuffer == charBuffer);
+  MOZ_ASSERT(!mBorrowableText.IsBorrowed() ||
+                 (mode != IN_TABLE && mode != IN_TABLE_BODY && mode != IN_ROW),
+             "charBufferContainsNonWhitespace() reads charBuffer");
+
+  if (char16_t* borrowed = mBorrowableText.Take()) {
+    aBuffer = borrowed;
+  }
 
   if (mBuilder) {
     if (MOZ_UNLIKELY(mSanitizerState)) {
@@ -2042,9 +2051,32 @@ void nsHtml5TreeBuilder::elementPopped(int32_t aNamespace, nsAtom* aName,
 
 void nsHtml5TreeBuilder::accumulateCharacters(const char16_t* aBuf,
                                               int32_t aStart, int32_t aLength) {
+  const char16_t* src = aBuf + aStart;
+  if (!charBufferLen && aLength && mBorrowableText.TryBorrow(src, aLength)) {
+    charBufferLen = aLength;
+    return;
+  }
+  AppendToCharBuffer(src, aLength);
+}
+
+void nsHtml5TreeBuilder::accumulateCharactersForced(const char16_t* aBuf,
+                                                    int32_t aStart,
+                                                    int32_t aLength) {
+  AppendToCharBuffer(aBuf + aStart, aLength);
+}
+
+void nsHtml5TreeBuilder::CopyBorrowedText() {
+  memcpy(charBuffer, mBorrowableText.Take(), sizeof(char16_t) * charBufferLen);
+}
+
+MOZ_ALWAYS_INLINE void nsHtml5TreeBuilder::AppendToCharBuffer(
+    const char16_t* aSrc, int32_t aLength) {
   MOZ_RELEASE_ASSERT(charBufferLen + aLength <= charBuffer.length,
                      "About to memcpy past the end of the buffer!");
-  memcpy(charBuffer + charBufferLen, aBuf + aStart, sizeof(char16_t) * aLength);
+  if (MOZ_UNLIKELY(mBorrowableText.IsBorrowed())) {
+    CopyBorrowedText();
+  }
+  memcpy(charBuffer + charBufferLen, aSrc, sizeof(char16_t) * aLength);
   charBufferLen += aLength;
 }
 

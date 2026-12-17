@@ -279,6 +279,8 @@ nsresult nsHtml5StringParser::Tokenize(const nsAString& aSourceBuffer,
   if (!aSourceBuffer.IsEmpty()) {
     bool lastWasCR = false;
     nsHtml5DependentUTF16Buffer buffer(aSourceBuffer);
+    mTreeBuilder->StartBorrowingText(buffer.getBuffer(),
+                                     buffer.getBuffer() + buffer.getEnd());
     while (buffer.hasMore()) {
       buffer.adjust(lastWasCR);
       lastWasCR = false;
@@ -299,6 +301,7 @@ nsresult nsHtml5StringParser::Tokenize(const nsAString& aSourceBuffer,
   }
 
   mTokenizer->end();
+  mTreeBuilder->StopBorrowingText();
   mBuilder->Finish();
   MOZ_ASSERT(!mTreeBuilder->HasSanitizer(),
              "Sanitizer should have cleared at mTokenizer-end()");
