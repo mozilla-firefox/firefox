@@ -20,7 +20,8 @@
 struct wl_shm_pool;
 namespace mozilla::layers {
 class BufferDescriptor;
-}
+class SurfaceDescriptorSHMSurface;
+}  // namespace mozilla::layers
 class DMABufSurface;
 
 class SHMBufSurface : public BufferSurface {
@@ -39,6 +40,15 @@ class SHMBufSurface : public BufferSurface {
       mozilla::gl::GLContext* aGLContext) {
     return nullptr;
   }
+
+  mozilla::ipc::MutableSharedMemoryHandle CloneShmHandle() const {
+    return mShmHandle.Clone();
+  }
+
+  // Exports the surface's shm handle via SurfaceDescriptorSHMSurface. Fails
+  // if the surface isn't backed by a shm handle (e.g. SHMBufSurfaceYUV, which
+  // is backed by external memory instead).
+  bool Serialize(mozilla::layers::SurfaceDescriptorSHMSurface& aOutDescriptor);
 
   SHMBufSurface();
 
@@ -63,9 +73,9 @@ class SHMBufSurface : public BufferSurface {
   // CPU-accessible buffer we can draw into. The shared memory pool is created
   // and owned directly by the surface.
   mozilla::WUniquePtr<wl_shm_pool> mShmPool;
+#endif
   mozilla::ipc::MutableSharedMemoryHandle mShmHandle;
   mozilla::ipc::SharedMemoryMapping mShm;
-#endif
 };
 
 class SHMBufSurfaceRGBA final : public SHMBufSurface {
@@ -74,6 +84,8 @@ class SHMBufSurfaceRGBA final : public SHMBufSurface {
                                           int32_t aFOURCCFormat);
   static RefPtr<SHMBufSurfaceRGBA> Create(
       uint8_t* aBuffer, const mozilla::layers::BufferDescriptor& aDescriptor);
+  static RefPtr<SHMBufSurfaceRGBA> Create(
+      mozilla::layers::SurfaceDescriptorSHMSurface&& aDesc);
 
   already_AddRefed<mozilla::gfx::DataSourceSurface> GetAsSourceSurface()
       override;
@@ -101,6 +113,8 @@ class SHMBufSurfaceRGBA final : public SHMBufSurface {
   bool CreateImpl(const mozilla::gfx::IntSize& aSize, int32_t aFOURCCFormat);
   bool CreateImpl(uint8_t* aBuffer,
                   const mozilla::layers::BufferDescriptor& aDescriptor);
+  bool CreateImpl(mozilla::ipc::MutableSharedMemoryHandle&& aHandle,
+                  const mozilla::layers::RGBDescriptor& aDescriptor);
 };
 
 class SHMBufSurfaceYUV final : public SHMBufSurface {

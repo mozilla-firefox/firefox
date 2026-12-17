@@ -4,7 +4,14 @@
 
 #include "BufferSurface.h"
 
+#include <errno.h>
 #include <libdrm/drm_fourcc.h>
+#include <poll.h>
+#include <string.h>
+#include <unistd.h>
+#ifdef HAVE_EVENTFD
+#  include <sys/eventfd.h>
+#endif
 
 #ifdef MOZ_LOGGING
 #  include "gfxUtils.h"
@@ -19,6 +26,7 @@
 #include "ScopedGLHelpers.h"
 #include "mozilla/WidgetUtilsGtk.h"
 #include "mozilla/widget/DMABufDevice.h"
+#include "nsPrintfCString.h"
 
 using namespace mozilla;
 using namespace mozilla::widget;
@@ -26,6 +34,7 @@ using namespace mozilla::gfx;
 
 #undef LOGDMABUF
 #undef LOGDMABUFS
+#undef LOGDMABUFREF
 #ifdef MOZ_LOGGING
 #  include "mozilla/Logging.h"
 
@@ -35,12 +44,146 @@ extern mozilla::LazyLogModule gDmabufLog;
             ("%s: " str, GetDebugTag().get(), ##__VA_ARGS__))
 #  define LOGDMABUFS(str, ...) \
     MOZ_LOG(gDmabufLog, mozilla::LogLevel::Debug, (str, ##__VA_ARGS__))
+static LazyLogModule gDmabufRefLog("DmabufRef");
+#  define LOGDMABUFREF(str, ...)                     \
+    MOZ_LOG(gDmabufRefLog, mozilla::LogLevel::Debug, \
+            ("%s: " str, GetDebugTag().get(), ##__VA_ARGS__))
 #else
 #  define LOGDMABUF(str, ...)
 #  define LOGDMABUFS(str, ...)
+#  define LOGDMABUFREF(str, ...)
 #endif /* MOZ_LOGGING */
 
-BufferSurface::~BufferSurface() = default;
+BufferSurface::BufferSurface() : mGlobalRefCountLock("BufferSurface") {}
+
+BufferSurface::~BufferSurface() {
+  GlobalRefRelease();
+  GlobalRefCountDestroy();
+}
+
+bool BufferSurface::IsGlobalRefSet() {
+  MutexAutoLock lock(mGlobalRefCountLock);
+  if (!mGlobalRefCountFd) {
+    return false;
+  }
+  struct pollfd pfd;
+  pfd.fd = mGlobalRefCountFd;
+  pfd.events = POLLIN;
+  return poll(&pfd, 1, 0) == 1;
+}
+
+int BufferSurface::GetGlobalRefCountFd() {
+  MutexAutoLock lock(mGlobalRefCountLock);
+  return mGlobalRefCountFd;
+}
+
+/* static */
+void BufferSurface::GetGlobalRefsSet(Span<const int> aRefCountFds,
+                                     nsTArray<bool>& aRefSet) {
+  // poll() ignores negative fds and reports no events for them, so surfaces
+  // without a global refcount still get a slot and the two arrays map 1:1.
+  AutoTArray<struct pollfd, 32> pfds;
+  pfds.SetCapacity(aRefCountFds.Length());
+  for (int fd : aRefCountFds) {
+    pfds.AppendElement(pollfd{fd ? fd : -1, POLLIN, 0});
+  }
+  aRefSet.SetCapacity(aRefCountFds.Length());
+  bool ret = poll(pfds.Elements(), pfds.Length(), 0) > 0;
+  for (const auto& pfd : pfds) {
+    aRefSet.AppendElement(ret && (pfd.revents & POLLIN));
+  }
+}
+
+void BufferSurface::GlobalRefRelease() {
+#ifdef HAVE_EVENTFD
+  MutexAutoLock lock(mGlobalRefCountLock);
+  if (!mGlobalRefCountFd) {
+    return;
+  }
+  LOGDMABUFREF("BufferSurface::GlobalRefRelease UID %d", mUID);
+  uint64_t counter;
+  if (read(mGlobalRefCountFd, &counter, sizeof(counter)) != sizeof(counter)) {
+    if (errno == EAGAIN) {
+      LOGDMABUFREF("  GlobalRefRelease failed: already zero reference! UID %d",
+                   mUID);
+    }
+    // EAGAIN means the refcount is already zero. It happens when we release
+    // last reference to the surface.
+    if (errno != EAGAIN) {
+      NS_WARNING(nsPrintfCString("Failed to unref dmabuf global ref count: %s",
+                                 strerror(errno))
+                     .get());
+    }
+  }
+#endif
+}
+
+void BufferSurface::GlobalRefAddLocked(const MutexAutoLock& aProofOfLock) {
+#ifdef HAVE_EVENTFD
+  LOGDMABUFREF("BufferSurface::GlobalRefAddLocked UID %d", mUID);
+  MOZ_DIAGNOSTIC_ASSERT(mGlobalRefCountFd);
+  uint64_t counter = 1;
+  if (write(mGlobalRefCountFd, &counter, sizeof(counter)) != sizeof(counter)) {
+    NS_WARNING(nsPrintfCString("Failed to ref dmabuf global ref count: %s",
+                               strerror(errno))
+                   .get());
+  }
+#endif
+}
+
+void BufferSurface::GlobalRefAdd() {
+  LOGDMABUFREF("BufferSurface::GlobalRefAdd UID %d", mUID);
+  MutexAutoLock lock(mGlobalRefCountLock);
+  GlobalRefAddLocked(lock);
+}
+
+void BufferSurface::GlobalRefCountCreate() {
+#ifdef HAVE_EVENTFD
+  LOGDMABUFREF("BufferSurface::GlobalRefCountCreate UID %d", mUID);
+  MutexAutoLock lock(mGlobalRefCountLock);
+  MOZ_DIAGNOSTIC_ASSERT(!mGlobalRefCountFd);
+  // Create global ref count initialized to 0,
+  // i.e. is not referenced after create.
+  mGlobalRefCountFd = eventfd(0, EFD_CLOEXEC | EFD_NONBLOCK | EFD_SEMAPHORE);
+  if (mGlobalRefCountFd < 0) {
+    NS_WARNING(nsPrintfCString("Failed to create dmabuf global ref count: %s",
+                               strerror(errno))
+                   .get());
+    mGlobalRefCountFd = 0;
+    return;
+  }
+#endif
+}
+
+void BufferSurface::GlobalRefCountImport(int aFd) {
+#ifdef HAVE_EVENTFD
+  MutexAutoLock lock(mGlobalRefCountLock);
+  mGlobalRefCountFd = aFd;
+  if (mGlobalRefCountFd) {
+    LOGDMABUFREF("BufferSurface::GlobalRefCountImport UID %d", mUID);
+    GlobalRefAddLocked(lock);
+  }
+#endif
+}
+
+int BufferSurface::GlobalRefCountExport() {
+  MutexAutoLock lock(mGlobalRefCountLock);
+#ifdef MOZ_LOGGING
+  if (mGlobalRefCountFd) {
+    LOGDMABUFREF("BufferSurface::GlobalRefCountExport UID %d", mUID);
+  }
+#endif
+  return mGlobalRefCountFd;
+}
+
+void BufferSurface::GlobalRefCountDestroy() {
+  MutexAutoLock lock(mGlobalRefCountLock);
+  if (mGlobalRefCountFd) {
+    LOGDMABUFREF("BufferSurface::GlobalRefCountDestroy UID %d", mUID);
+    close(mGlobalRefCountFd);
+    mGlobalRefCountFd = 0;
+  }
+}
 
 nsAutoCString BufferSurface::GetDebugTag() const {
   nsAutoCString tag;

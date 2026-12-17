@@ -63,7 +63,7 @@ VideoFrameSurface<LIBAV_VER>::VideoFrameSurface(DMABufSurface* aSurface,
 VideoFrameSurface<LIBAV_VER>::~VideoFrameSurface() {
   DMABUF_LOG("~VideoFrameSurface: deleting dmabuf surface UID {}",
              mSurface->GetUID());
-  mSurface->GlobalRefCountDelete();
+  mSurface->GlobalRefCountDestroy();
   // We're about to quit, no need to recycle the frames.
   if (mHoldByFFmpeg) {
     ReleaseVAAPIData(/* aForFrameRecycle */ false);
@@ -168,7 +168,7 @@ void VideoFramePool<LIBAV_VER>::UpdateRendererUsageLocked() {
   }
 
   AutoTArray<bool, 32> refSet;
-  DMABufSurface::GetGlobalRefsSet(refCountFds, refSet);
+  BufferSurface::GetGlobalRefsSet(refCountFds, refSet);
 
   for (size_t i = 0; i < mDMABufSurfaces.Length(); i++) {
     mDMABufSurfaces[i]->mUsedByRenderer = refSet[i];

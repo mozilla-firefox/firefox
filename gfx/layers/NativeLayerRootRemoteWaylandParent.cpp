@@ -8,6 +8,7 @@
 #include "mozilla/gfx/Logging.h"
 #include "mozilla/layers/NativeLayerWayland.h"
 #include "mozilla/widget/DMABufSurface.h"
+#include "mozilla/widget/SHMBufSurface.h"
 #include "mozilla/widget/WaylandBuffer.h"
 #include "xpcpublic.h"
 
@@ -204,21 +205,45 @@ void NativeLayerRootRemoteWaylandParent::HandleLayerInfo(
 }
 
 void NativeLayerRootRemoteWaylandParent::HandleChangedSurface(
-    uint64_t aID, const Maybe<SurfaceDescriptorDMABuf>& aDesc, bool aIsDRM,
+    uint64_t aID, Maybe<SurfaceTransferWaylandBuffer>& aDesc, bool aIsDRM,
     bool aIsHDR, IntSize aSize) {
   // Import the surface first, even if the layer is unknown, so that the
   // reference the GPU process holds while the surface is in flight is always
   // released. Our imported surface holds its own reference until the Wayland
   // compositor releases the buffer, which tells the GPU process when it can
   // reuse it.
-  RefPtr<widget::WaylandBuffer> buffer;
+  RefPtr<BufferSurface> surface;
   if (aDesc) {
-    if (RefPtr<DMABufSurface> surface =
-            DMABufSurface::CreateDMABufSurface(SurfaceDescriptor(*aDesc))) {
-      surface->GlobalRefRelease();
-      buffer = widget::WaylandBuffer::Create(surface);
-    } else {
-      gfxCriticalNoteOnce << "Failed to import DMABufSurface from GPU process.";
+    switch (aDesc->type()) {
+      case SurfaceTransferWaylandBuffer::TSurfaceDescriptorDMABuf: {
+        auto& desc = aDesc->get_SurfaceDescriptorDMABuf();
+        if (RefPtr<DMABufSurface> dmabuf =
+                DMABufSurface::CreateDMABufSurface(desc)) {
+          dmabuf->GlobalRefRelease();
+          surface = dmabuf;
+        } else {
+          gfxCriticalNoteOnce
+              << "Failed to import DMABufSurface from GPU process.";
+        }
+        break;
+      }
+      case SurfaceTransferWaylandBuffer::TSurfaceDescriptorSHMSurface: {
+        auto& shm = aDesc->get_SurfaceDescriptorSHMSurface();
+        if (RefPtr<SHMBufSurfaceRGBA> shmSurface =
+                SHMBufSurfaceRGBA::Create(std::move(shm))) {
+          shmSurface->GlobalRefRelease();
+          surface = shmSurface;
+        } else {
+          gfxCriticalNoteOnce
+              << "Failed to adopt SHM surface from GPU process.";
+        }
+        break;
+      }
+      default:
+        gfxCriticalNoteOnce
+            << "Unexpected SurfaceDescriptor type for Wayland surface "
+               "transfer.";
+        break;
     }
   }
 
@@ -232,6 +257,10 @@ void NativeLayerRootRemoteWaylandParent::HandleChangedSurface(
   if (RefPtr<NativeLayerWaylandPresentation> layer =
           layerWayland ? layerWayland->AsNativeLayerWaylandPresentation()
                        : nullptr) {
+    RefPtr<widget::WaylandBuffer> buffer;
+    if (surface) {
+      buffer = widget::WaylandBuffer::Create(surface);
+    }
     layer->SetBufferToPresent(std::move(buffer), aSize);
   } else {
     gfxWarning() << "Got a ChangedSurface for a layer that can't present.";

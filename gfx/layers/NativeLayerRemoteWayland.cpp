@@ -222,28 +222,54 @@ void NativeLayerRemoteWayland::DiscardBackbuffers() {
   mSurfaceHandler->DiscardBackbuffersLocked(nullptr, /* aForce */ false);
 }
 
+void NativeLayerRemoteWayland::ExportFrontBufferSurface(
+    Maybe<SurfaceTransferWaylandBuffer>& aDesc) {
+  RefPtr<widget::WaylandBuffer> buffer = FrontBuffer();
+  if (!buffer) {
+    gfxCriticalNoteOnce << "Failed to get WaylandBuffer.";
+    return;
+  }
+  BufferSurface* surface = buffer->GetSurface();
+  if (!surface) {
+    gfxCriticalNoteOnce << "Failed to get BufferSurface.";
+    return;
+  }
+
+  SurfaceTransferWaylandBuffer surfaceDesc;
+  if (auto* dmabuf = surface->GetAsDMABufSurface()) {
+    SurfaceDescriptor dmabufDesc;
+    if (!dmabuf->Serialize(dmabufDesc)) {
+      gfxCriticalNoteOnce << "Failed to serialize DMABufSurface.";
+      return;
+    }
+    surfaceDesc = std::move(dmabufDesc.get_SurfaceDescriptorDMABuf());
+  } else if (auto* shmSurface = surface->GetAsSHMBufSurface()) {
+    SurfaceDescriptorSHMSurface shmDesc;
+    if (!shmSurface->Serialize(shmDesc)) {
+      gfxCriticalNoteOnce << "Failed to serialize SHM BufferSurface.";
+      return;
+    }
+    surfaceDesc = std::move(shmDesc);
+  } else {
+    gfxCriticalNoteOnce << "Failed to serialize BufferSurface.";
+    return;
+  }
+
+  // Hold a global reference while the descriptor is in flight, so the
+  // buffer isn't recycled before the parent process imports it. The
+  // parent releases this reference once it has imported the surface.
+  if (surface->GetGlobalRefCountFd()) {
+    surface->GlobalRefAdd();
+  }
+  aDesc = Some(std::move(surfaceDesc));
+}
+
 void NativeLayerRemoteWayland::FlushDirtyLayerInfoToCommandQueue() {
   auto ID = reinterpret_cast<uint64_t>(this);
 
   if (mDirtyChangedSurface) {
-    Maybe<SurfaceDescriptorDMABuf> desc;
-    RefPtr<widget::WaylandBuffer> buffer = FrontBuffer();
-    if (DMABufSurface* surface =
-            buffer ? buffer->GetDMABufSurface() : nullptr) {
-      SurfaceDescriptor surfaceDesc;
-      if (surface->Serialize(surfaceDesc)) {
-        // Hold a global reference while the descriptor is in flight, so the
-        // buffer isn't recycled before the parent process imports it. The
-        // parent releases this reference once it has imported the surface.
-        if (surface->GetGlobalRefCountFd()) {
-          surface->GlobalRefAdd();
-        }
-        desc = Some(surfaceDesc.get_SurfaceDescriptorDMABuf());
-      } else {
-        gfxCriticalNoteOnce << "Failed to serialize DMABufSurface.";
-      }
-    }
-
+    Maybe<SurfaceTransferWaylandBuffer> desc;
+    ExportFrontBufferSurface(desc);
     mCommandQueue->AppendCommand(mozilla::layers::CommandChangedSurface(
         ID, mozilla::layers::SurfaceTransferWayland(std::move(desc)), IsDRM(),
         IsHDR(), GetSize()));

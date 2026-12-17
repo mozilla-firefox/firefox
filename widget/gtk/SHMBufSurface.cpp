@@ -13,7 +13,9 @@
 #include "gfxPlatform.h"
 #include "mozilla/ScopeExit.h"
 #include "mozilla/gfx/Tools.h"
+#include "mozilla/ipc/FileDescriptor.h"
 #include "mozilla/layers/ImageDataSerializer.h"
+#include "mozilla/layers/PNativeLayerRemoteChild.h"
 #include "mozilla/widget/BufferSurface.h"
 #include "mozilla/widget/DMABufSurface.h"
 #include "nsRegion.h"
@@ -71,6 +73,29 @@ SHMBufSurface::SHMBufSurface() {
 SHMBufSurface::~SHMBufSurface() {
   LOGDMABUF("SHMBufSurface::~SHMBufSurface()");
   ReleaseTextures();
+}
+
+bool SHMBufSurface::Serialize(SurfaceDescriptorSHMSurface& aOutDescriptor) {
+#ifdef MOZ_WAYLAND
+  mozilla::ipc::MutableSharedMemoryHandle handle = CloneShmHandle();
+  if (!handle) {
+    return false;
+  }
+
+  RGBDescriptor rgbDesc(GetSize(0), GetFormat(), mColorPrimaries,
+                        mTransferFunction);
+
+  Maybe<ipc::FileDescriptor> refCount;
+  if (GetGlobalRefCountFd()) {
+    refCount = Some(ipc::FileDescriptor(GlobalRefCountExport()));
+  }
+
+  aOutDescriptor = SurfaceDescriptorSHMSurface(rgbDesc, std::move(handle),
+                                               std::move(refCount));
+  return true;
+#else
+  return false;
+#endif
 }
 
 bool SHMBufSurface::CreateTexture(mozilla::gl::GLContext* aGLContext,
@@ -156,6 +181,25 @@ RefPtr<SHMBufSurfaceRGBA> SHMBufSurfaceRGBA::Create(
   return surface;
 }
 
+#ifdef MOZ_WAYLAND
+/* static */
+RefPtr<SHMBufSurfaceRGBA> SHMBufSurfaceRGBA::Create(
+    layers::SurfaceDescriptorSHMSurface&& aDesc) {
+  RefPtr<SHMBufSurfaceRGBA> surface = new SHMBufSurfaceRGBA();
+  if (!surface->CreateImpl(std::move(aDesc.handle()), aDesc.desc())) {
+    LOGDMABUFS("SHMBufSurfaceRGBA::Create() failed to adopt shm handle");
+    return nullptr;
+  }
+  if (aDesc.refCount()) {
+    surface->GlobalRefCountImport(
+        aDesc.refCount()->ClonePlatformHandle().release());
+  }
+  LOGDMABUFS("SHMBufSurfaceRGBA::Create() [%p] adopted shm handle [%d x %d]",
+             (void*)surface, surface->GetWidth(), surface->GetHeight());
+  return surface;
+}
+#endif
+
 SHMBufSurfaceRGBA::SHMBufSurfaceRGBA() {
   LOGDMABUF("SHMBufSurfaceRGBA::SHMBufSurfaceRGBA()");
   mBufferPlaneCount = 1;
@@ -163,39 +207,29 @@ SHMBufSurfaceRGBA::SHMBufSurfaceRGBA() {
 
 bool SHMBufSurfaceRGBA::CreateImpl(const IntSize& aSize,
                                    int32_t aFOURCCFormat) {
-#ifdef MOZ_WAYLAND
-  nsWaylandDisplay* waylandDisplay = WaylandDisplayGet();
-  if (!waylandDisplay->GetShm()) {
-    NS_WARNING("SHMBufSurfaceRGBA: Missing Wayland shm interface!");
-    return false;
-  }
-
   mWidth[0] = aSize.width;
   mHeight[0] = aSize.height;
   mFOURCCFormat = aFOURCCFormat;
-
-  mStrides[0] = GetWidth() * GetFormatBPP();
-  const int size = GetStride() * GetHeight();
-
-  mShmHandle = ipc::shared_memory::Create(size);
-  if (!mShmHandle) {
-    NS_WARNING("SHMBufSurfaceRGBA: Unable to allocate shared memory!");
+  CheckedInt<int> stride = GetWidth() * GetFormatBPP();
+  if (!stride.isValid()) {
     return false;
   }
-  mShmPool = WUniquePtr<wl_shm_pool>(
-      wl_shm_create_pool(waylandDisplay->GetShm(),
-                         mShmHandle.Clone().TakePlatformHandle().get(), size));
-  if (!mShmPool) {
-    NS_WARNING("SHMBufSurfaceRGBA: Unable to allocate shared memory pool!");
+  mStrides[0] = stride.value();
+
+  CheckedInt<int> size = GetStride() * GetHeight();
+  if (!size.isValid()) {
+    return false;
+  }
+
+  mShmHandle = ipc::shared_memory::Create(size.value());
+  if (!mShmHandle) {
+    NS_WARNING("SHMBufSurfaceRGBA: Unable to allocate shared memory!");
     return false;
   }
 
   LOGDMABUF("SHMBufSurfaceRGBA::Create() size [%d x %d] format %x", GetWidth(),
             GetHeight(), mFOURCCFormat);
   return true;
-#else
-  return false;
-#endif
 }
 
 bool SHMBufSurfaceRGBA::CreateImpl(
@@ -211,6 +245,25 @@ bool SHMBufSurfaceRGBA::CreateImpl(
   mStrides[0] = 0;
   mOffsets[0] = 0;
   SetFormat(rgb.format());
+  CheckedInt<int> stride = GetWidth() * GetFormatBPP();
+  if (!stride.isValid()) {
+    return false;
+  }
+  mStrides[0] = stride.value();
+
+  return true;
+}
+
+bool SHMBufSurfaceRGBA::CreateImpl(ipc::MutableSharedMemoryHandle&& aHandle,
+                                   const layers::RGBDescriptor& aDescriptor) {
+  LOGDMABUF("SHMBufSurfaceRGBA::CreateImpl() shm handle");
+
+  mShmHandle = std::move(aHandle);
+  mColorPrimaries = aDescriptor.colorSpace();
+  mTransferFunction = aDescriptor.transferFunction();
+  mWidth[0] = aDescriptor.size().width;
+  mHeight[0] = aDescriptor.size().height;
+  SetFormat(aDescriptor.format());
   mStrides[0] = GetWidth() * GetFormatBPP();
 
   return true;
@@ -298,9 +351,20 @@ already_AddRefed<gfx::DrawTarget> SHMBufSurfaceRGBA::Lock() {
 
 #ifdef MOZ_WAYLAND
 wl_buffer* SHMBufSurfaceRGBA::CreateWlBuffer() {
-  // We can't create wl_buffer on borrowed SHM memory.
-  if (!mShmPool) {
+  if (!mShmHandle) {
     return nullptr;
+  }
+  if (!mShmPool) {
+    mShmPool = WUniquePtr<wl_shm_pool>(
+        wl_shm_create_pool(WaylandDisplayGet()->GetShm(),
+                           mShmHandle.Clone().TakePlatformHandle().get(),
+                           GetStride() * GetHeight()));
+    if (!mShmPool) {
+      NS_WARNING(
+          "SHMBufSurfaceRGBA::CreateWlBuffer(): Unable to allocate shared "
+          "memory pool!");
+      return nullptr;
+    }
   }
   auto* buffer = wl_shm_pool_create_buffer(
       mShmPool.get(), 0, GetWidth(), GetHeight(), mStrides[0], GetWLFormat());

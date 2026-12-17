@@ -12,7 +12,6 @@
 #include "GLTypes.h"
 #include "ImageContainer.h"
 #include "mozilla/Mutex.h"
-#include "mozilla/Span.h"
 #include "mozilla/gfx/Types.h"
 #include "mozilla/webgpu/ffi/wgpu.h"
 #include "mozilla/widget/BufferSurface.h"
@@ -109,43 +108,6 @@ class DMABufSurface : public BufferSurface {
   void MaybeSemaphoreWait(GLuint aGlTexture);
   void SetSemaphoreFd(int aDuppedRawFd, bool aIsSyncFd = false);
 
-  // Creates a global reference counter objects attached to the surface.
-  // It's created as unreferenced, i.e. IsGlobalRefSet() returns false
-  // right after GlobalRefCountCreate() call.
-  //
-  // The counter is shared by all surface instances across processes
-  // so it tracks global surface usage.
-  //
-  // The counter is automatically referenced when a new surface instance is
-  // created with SurfaceDescriptor (usually copied to another process over IPC)
-  // and it's unreferenced when surface is deleted.
-  //
-  // So without any additional GlobalRefAdd()/GlobalRefRelease() calls
-  // the IsGlobalRefSet() returns true if any other process use the surface.
-  void GlobalRefCountCreate();
-  void GlobalRefCountDelete();
-
-  // If global reference counter was created by GlobalRefCountCreate()
-  // returns true when there's an active surface reference.
-  bool IsGlobalRefSet();
-
-  // Returns the file descriptor of the global reference counter,
-  // or 0 if the counter was not created. The descriptor stays owned
-  // by the surface.
-  int GetGlobalRefCountFd();
-
-  // Query GlobalRefSet() once by a single poll() call and stores one result
-  // per file descriptor to aRefSet. aRefCountFds holds descriptors obtained
-  // by GetGlobalRefCountFd().
-  static void GetGlobalRefsSet(mozilla::Span<const int> aRefCountFds,
-                               nsTArray<bool>& aRefSet);
-
-  // Add/Remove additional reference to the surface global reference counter.
-  void GlobalRefAdd();
-  void GlobalRefAddLocked(const mozilla::MutexAutoLock& aProofOfLock);
-
-  void GlobalRefRelease();
-
   // Release all underlying data.
   virtual void ReleaseSurface() = 0;
 
@@ -168,12 +130,6 @@ class DMABufSurface : public BufferSurface {
   static RefPtr<mozilla::gl::GLContext> ClaimSnapshotGLContext();
   static void ReturnSnapshotGLContext(
       RefPtr<mozilla::gl::GLContext> aGLContext);
-
-  // Import global ref count object from IPC by file descriptor.
-  // This adds global ref count reference to the surface.
-  void GlobalRefCountImport(int aFd);
-  // Export global ref count object by file descriptor.
-  int GlobalRefCountExport();
 
   // Returns true if the mem was actually released as it can be called
   // for empty surface too.
@@ -206,13 +162,6 @@ class DMABufSurface : public BufferSurface {
   RefPtr<mozilla::gfx::FileHandleWrapper> mSyncFd;
   RefPtr<mozilla::gfx::FileHandleWrapper> mSemaphoreFd;
   bool mSemaphoreFdIsSyncFd = false;
-
-  // Inter process properties, used to share DMABuf among various processes
-  // like RDD/Main.
-
-  // Global refcount tracks DMABuf usage by rendering process,
-  // it's used for surface recycle.
-  int mGlobalRefCountFd = 0;
 
   mozilla::Mutex mSurfaceLock MOZ_UNANNOTATED;
 };

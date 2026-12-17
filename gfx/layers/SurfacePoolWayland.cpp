@@ -133,20 +133,17 @@ RefPtr<WaylandBuffer> SurfacePoolWayland::ObtainBufferFromPool(
   if (aGL) {
     buffer = widget::WaylandBuffer::CreateDMABuf(
         LayoutDeviceIntSize::FromUnknownSize(aSize), aGL, aFormat);
-  } else if (XRE_IsGPUProcess()) {
-    // The parent process can only present DMABuf surfaces.
-    buffer = widget::WaylandBuffer::CreateMappableDMABuf(
-        LayoutDeviceIntSize::FromUnknownSize(aSize), aFormat);
   } else {
     buffer = widget::WaylandBuffer::CreateSHM(
         LayoutDeviceIntSize::FromUnknownSize(aSize), aFormat);
   }
   if (buffer) {
     RefPtr<widget::WaylandSurface> waylandSurface;
+    // Null aWaylandSurfaceLock means we want to create global ref count. Uh-oh.
     if (aWaylandSurfaceLock) {
       waylandSurface = aWaylandSurfaceLock->GetSurface();
-    } else if (auto* dmabuf = buffer->GetDMABufSurface()) {
-      dmabuf->GlobalRefCountCreate();
+    } else if (auto* surface = buffer->GetSurface()) {
+      surface->GlobalRefCountCreate();
     }
     mInUseEntries.insert(
         {buffer.get(),
@@ -360,8 +357,8 @@ bool SurfacePoolHandleWayland::IsBufferInUse(
   if (aWaylandSurfaceLock) {
     return aBuffer->IsAttached(*aWaylandSurfaceLock);
   }
-  auto* dmabuf = aBuffer->GetDMABufSurface();
-  return dmabuf && dmabuf->IsGlobalRefSet();
+  auto* surface = aBuffer->GetSurface();
+  return surface && surface->IsGlobalRefSet();
 }
 
 Maybe<GLuint> SurfacePoolHandleWayland::GetFramebufferForBuffer(

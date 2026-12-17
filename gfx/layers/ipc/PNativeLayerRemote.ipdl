@@ -12,6 +12,7 @@ using mozilla::gfx::RoundedRect from "mozilla/gfx/Point.h";
 using mozilla::gfx::IntSize from "mozilla/gfx/Point.h";
 using mozilla::gfx::Matrix4x4 from "mozilla/gfx/Matrix.h";
 [MoveOnly] using mozilla::layers::IOSurfacePort from "mozilla/layers/IOSurfacePort.h";
+[MoveOnly] using mozilla::ipc::MutableSharedMemoryHandle from "mozilla/ipc/SharedMemoryHandle.h";
 include LayersSurfaces;
 
 namespace mozilla {
@@ -36,8 +37,19 @@ struct SurfaceTransferMacOS {
   IOSurfacePort Surface;
 };
 
+struct SurfaceDescriptorSHMSurface {
+  RGBDescriptor desc;
+  MutableSharedMemoryHandle handle;
+  FileDescriptor? refCount;
+};
+
+union SurfaceTransferWaylandBuffer {
+  SurfaceDescriptorDMABuf;
+  SurfaceDescriptorSHMSurface;
+};
+
 struct SurfaceTransferWayland {
-  SurfaceDescriptorDMABuf? Surface;
+  SurfaceTransferWaylandBuffer? Surface;
 };
 
 struct CommandCreateLayer {
