@@ -197,6 +197,10 @@ static auto CreateDocumentLoadInfo(CanonicalBrowsingContext* aBrowsingContext,
       aLoadState->GetTextDirectiveUserActivation() ||
       aLoadState->HasLoadFlags(nsIWebNavigation::LOAD_FLAGS_FROM_EXTERNAL));
   loadInfo->SetIsMetaRefresh(aLoadState->IsMetaRefresh());
+  int32_t reloadEncodingSource;
+  const Encoding* reloadEncoding =
+      aLoadState->GetReloadEncodingAndSource(&reloadEncodingSource);
+  loadInfo->SetReloadEncodingAndSource(reloadEncoding, reloadEncodingSource);
 
   return loadInfo.forget();
 }

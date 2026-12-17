@@ -25,9 +25,9 @@
 #include "nsGkAtoms.h"
 #include "nsHTMLParts.h"
 #include "nsICachingChannel.h"
-#include "nsIDocumentViewer.h"
 #include "nsIPrincipal.h"
 #include "nsIProtocolHandler.h"
+#include "nsIRedirectHistoryEntry.h"
 #include "nsIScriptContext.h"
 #include "nsIScriptElement.h"
 #include "nsIStreamListener.h"
@@ -174,31 +174,30 @@ void nsHTMLDocument::ResetToURI(nsIURI* aURI, nsILoadGroup* aLoadGroup,
   SetContentType(nsDependentCString("text/html"));
 }
 
-void nsHTMLDocument::TryReloadCharset(nsIDocumentViewer* aViewer,
+void nsHTMLDocument::TryReloadCharset(nsIChannel* aChannel,
                                       int32_t& aCharsetSource,
                                       NotNull<const Encoding*>& aEncoding) {
-  if (aViewer) {
-    int32_t reloadEncodingSource;
-    const auto reloadEncoding =
-        aViewer->GetReloadEncodingAndSource(&reloadEncodingSource);
-    if (kCharsetUninitialized != reloadEncodingSource) {
-      aViewer->ForgetReloadEncoding();
-
-      if (reloadEncodingSource <= aCharsetSource ||
-          !IsAsciiCompatible(aEncoding)) {
-        return;
-      }
-
-      if (reloadEncoding && IsAsciiCompatible(reloadEncoding)) {
-        aCharsetSource = reloadEncodingSource;
-        aEncoding = WrapNotNull(reloadEncoding);
-      }
+  nsCOMPtr<nsILoadInfo> loadInfo = aChannel->LoadInfo();
+  int32_t reloadEncodingSource;
+  const Encoding* reloadEncoding =
+      loadInfo->GetReloadEncodingAndSource(&reloadEncodingSource);
+  if (!reloadEncoding || reloadEncodingSource <= aCharsetSource ||
+      !IsAsciiCompatible(aEncoding) || !IsAsciiCompatible(reloadEncoding)) {
+    return;
+  }
+  for (nsIRedirectHistoryEntry* entry :
+       loadInfo->RedirectChainIncludingInternalRedirects()) {
+    nsCOMPtr<nsIPrincipal> principal;
+    entry->GetPrincipal(getter_AddRefs(principal));
+    if (!principal || !principal->Equals(NodePrincipal())) {
+      return;
     }
   }
+  aCharsetSource = reloadEncodingSource;
+  aEncoding = WrapNotNull(reloadEncoding);
 }
 
-void nsHTMLDocument::TryUserForcedCharset(nsIDocumentViewer* aViewer,
-                                          nsIDocShell* aDocShell,
+void nsHTMLDocument::TryUserForcedCharset(nsIDocShell* aDocShell,
                                           int32_t& aCharsetSource,
                                           NotNull<const Encoding*>& aEncoding,
                                           bool& aForceAutoDetection) {
@@ -377,33 +376,6 @@ nsresult nsHTMLDocument::StartDocumentLoad(
     mParser = new nsParser();
   }
 
-  // Look for the parent document.  Note that at this point we don't have our
-  // content viewer set up yet, and therefore do not have a useful
-  // mParentDocument.
-
-  // in this block of code, if we get an error result, we return it
-  // but if we get a null pointer, that's perfectly legal for parent
-  // and parentViewer
-  nsCOMPtr<nsIDocShellTreeItem> parentAsItem;
-  if (docShell) {
-    docShell->GetInProcessSameTypeParent(getter_AddRefs(parentAsItem));
-  }
-
-  nsCOMPtr<nsIDocShell> parent(do_QueryInterface(parentAsItem));
-  nsCOMPtr<nsIDocumentViewer> parentViewer;
-  if (parent) {
-    rv = parent->GetDocViewer(getter_AddRefs(parentViewer));
-    NS_ENSURE_SUCCESS(rv, rv);
-  }
-
-  nsCOMPtr<nsIDocumentViewer> viewer;
-  if (docShell) {
-    docShell->GetDocViewer(getter_AddRefs(viewer));
-  }
-  if (!viewer) {
-    viewer = std::move(parentViewer);
-  }
-
   nsAutoCString urlSpec;
   uri->GetSpec(urlSpec);
 #ifdef DEBUG_charset
@@ -446,10 +418,9 @@ nsresult nsHTMLDocument::StartDocumentLoad(
     // charset menu.
     TryChannelCharset(aChannel, charsetSource, encoding, executor);
 
-    TryUserForcedCharset(viewer, docShell, charsetSource, encoding,
-                         forceAutoDetection);
+    TryUserForcedCharset(docShell, charsetSource, encoding, forceAutoDetection);
 
-    TryReloadCharset(viewer, charsetSource, encoding);  // For encoding reload
+    TryReloadCharset(aChannel, charsetSource, encoding);  // For encoding reload
     TryParentCharset(docShell, charsetSource, encoding, forceAutoDetection);
   }
 

@@ -565,5 +565,13 @@ TRRLoadInfo::GetFetchDestination(nsACString& aDestination) {
   return NS_ERROR_NOT_IMPLEMENTED;
 }
 
+const Encoding* TRRLoadInfo::GetReloadEncodingAndSource(int32_t* aSource) {
+  *aSource = 0;
+  return nullptr;
+}
+
+void TRRLoadInfo::SetReloadEncodingAndSource(const Encoding* aEncoding,
+                                             int32_t aSource) {}
+
 }  // namespace net
 }  // namespace mozilla

@@ -754,6 +754,8 @@ LoadInfo::LoadInfo(const LoadInfo& rhs)
       mInterceptionInfo(rhs.mInterceptionInfo),
       mSchemelessInput(rhs.mSchemelessInput),
       mUserNavigationInvolvement(rhs.mUserNavigationInvolvement),
+      mReloadEncoding(rhs.mReloadEncoding),
+      mReloadEncodingSource(rhs.mReloadEncodingSource),
       mSkipHTTPSUpgrade(rhs.mSkipHTTPSUpgrade) {
 }
 
@@ -1028,6 +1030,17 @@ LoadInfo::SetUserNavigationInvolvement(uint8_t aUserNavigationInvolvement) {
   mUserNavigationInvolvement =
       dom::UserNavigationInvolvement(aUserNavigationInvolvement);
   return NS_OK;
+}
+
+const Encoding* LoadInfo::GetReloadEncodingAndSource(int32_t* aSource) {
+  *aSource = mReloadEncodingSource;
+  return mReloadEncoding;
+}
+
+void LoadInfo::SetReloadEncodingAndSource(const Encoding* aEncoding,
+                                          int32_t aSource) {
+  mReloadEncoding = aEncoding;
+  mReloadEncodingSource = aEncoding ? aSource : kCharsetUninitialized;
 }
 
 nsINode* LoadInfo::LoadingNode() {

@@ -226,6 +226,9 @@ struct LoadInfoArgs
   FeaturePolicyInfo?          containerFeaturePolicyInfo;
   // https://html.spec.whatwg.org/#dom-location-ancestororigins
   PrincipalInfo?[]             ancestorOrigins;
+  // Empty if this is not an encoding switch reload.
+  nsCString                   reloadEncoding;
+  int32_t                     reloadEncodingSource;
 };
 
 /**
