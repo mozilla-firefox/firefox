@@ -413,6 +413,8 @@ fail-if = [
 
 ["browser_toolbar_collapsed_states.js"]
 
+["browser_toolbar_context_menu_smart_actions.js"]
+
 ["browser_touchbar_customization.js"]
 skip-if = [
   "os == 'linux' && os_version == '22.04' && arch == 'x86_64' && display == 'wayland'",

@@ -30,6 +30,7 @@ ToolbarKeyboardNavigator = {
     CustomizableUI.AREA_TABSTRIP,
     CustomizableUI.AREA_NAVBAR,
     CustomizableUI.AREA_BOOKMARKS,
+    "smart-actions-toolbar",
   ],
   // Delay (in ms) after which to clear any search text typed by the user if
   // the user hasn't typed anything further.

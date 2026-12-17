@@ -12,7 +12,15 @@ ChromeUtils.defineESModuleGetters(lazy, {
   ExtensionsUI: "resource:///modules/ExtensionsUI.sys.mjs",
   SessionStore:
     "moz-src:///browser/components/sessionstore/SessionStore.sys.mjs",
+  SmartActionsToolbar:
+    "moz-src:///browser/components/aiwindow/ui/modules/SmartActionsToolbar.sys.mjs",
 });
+
+XPCOMUtils.defineLazyPreferenceGetter(
+  lazy,
+  "smartActionsToolbarEnabled",
+  "browser.smartwindow.actionsToolbar.enabled"
+);
 
 XPCOMUtils.defineLazyPreferenceGetter(
   lazy,
@@ -223,6 +231,9 @@ export var ToolbarContextMenu = {
           popup.insertBefore(menuItem, firstMenuItem);
           menuItem.addEventListener("command", onViewToolbarCommand);
         }
+      }
+      if (lazy.smartActionsToolbarEnabled) {
+        lazy.SmartActionsToolbar.fillToolbarMenu(popup, firstMenuItem);
       }
     }
 
