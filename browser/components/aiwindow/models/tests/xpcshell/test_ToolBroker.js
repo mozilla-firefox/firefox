@@ -7,7 +7,7 @@
 // browser/components/aiwindow/ui/test/browser/chat/browser_chat_tool_broker.js.
 
 const { AITask } = ChromeUtils.importESModule(
-  "moz-src:///browser/components/aiwindow/models/AITask.sys.mjs"
+  "moz-src:///toolkit/components/ai/AITask.sys.mjs"
 );
 const { Tool } = ChromeUtils.importESModule(
   "moz-src:///browser/components/aiwindow/models/tools/Tool.sys.mjs"

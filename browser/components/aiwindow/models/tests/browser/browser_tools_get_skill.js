@@ -4,7 +4,7 @@
 "use strict";
 
 const { AITask } = ChromeUtils.importESModule(
-  "moz-src:///browser/components/aiwindow/models/AITask.sys.mjs"
+  "moz-src:///toolkit/components/ai/AITask.sys.mjs"
 );
 const { ToolBroker, TOOL_CONTEXT } = ChromeUtils.importESModule(
   "moz-src:///browser/components/aiwindow/models/tools/ToolBroker.sys.mjs"

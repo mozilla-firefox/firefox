@@ -2,3 +2,5 @@
 prefs = ["network.ai-scheme.enabled=true"]
 
 ["test_AIStorage.js"]
+
+["test_AITask.js"]
