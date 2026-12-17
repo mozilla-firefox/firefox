@@ -150,6 +150,7 @@ typedef struct AOMEncoderContext {
     struct ColorConfig color_config;
     AVDictionary *svc_parameters;
     AVDictionary *aom_params;
+    int fatal_control_error;
 } AOMContext;
 
 #define OFFSET(x) offsetof(AOMContext, x)
@@ -331,6 +332,9 @@ static av_cold int codecctl_int(AVCodecContext *avctx,
         snprintf(buf, sizeof(buf), "Failed to set %s codec control",
                  ctlidstr[id]);
         log_encoder_error(avctx, buf);
+        if (res != AOM_CODEC_INVALID_PARAM && res != AOM_CODEC_INCAPABLE &&
+            res != AOM_CODEC_UNSUP_FEATURE)
+            ctx->fatal_control_error = 1;
         return AVERROR(EINVAL);
     }
 
@@ -1133,6 +1137,9 @@ static av_cold int aom_init(AVCodecContext *avctx,
         codecctl_int(avctx, AV1E_SET_ROW_MT, ctx->row_mt);
     if (ctx->enable_intrabc >= 0)
         codecctl_int(avctx, AV1E_SET_ENABLE_INTRABC, ctx->enable_intrabc);
+
+    if (ctx->fatal_control_error)
+        return AVERROR_EXTERNAL;
 
     if (enccfg.rc_end_usage == AOM_CBR) {
         aom_svc_params_t svc_params = {};

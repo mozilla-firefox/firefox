@@ -168,6 +168,8 @@ Finally, apply the patches:
 - libaomenc-svc.patch to allow configuring SVC in the libaom encoder.
 - libaomenc-color-metadata.patch to apply each AVFrame's color metadata in the
   libaom encoder.
+- libaomenc-control-errors.patch to fail libaom encoder initialization when a
+  codec control fails for a reason other than a rejected value.
 - mediacodec_eos.patch to add a method to check definitely if a decoder has
   reached the end of stream on Android.
 - mediacodec_drm.patch to add support for encrypted packets on Android.
