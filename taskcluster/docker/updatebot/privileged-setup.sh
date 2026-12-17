@@ -58,6 +58,9 @@ git apply /setup/arcanist_non_utf8_binary.patch
 # arc diff lists the repository's branches with its Mercurial extension, which
 # calls branchmap().iterbranches(); Mercurial 7 removed it.
 git apply /setup/arcanist_hg7_branchmap.patch
+# Put back arc diff's --less-context flag, which upstream removed: Updatebot
+# submits a commit too large for Phabricator with full context again with it.
+git apply /setup/arcanist_less_context.patch
 ln -s /builds/worker/.mozbuild/arcanist/bin/arc /usr/local/bin/arc
 popd
 

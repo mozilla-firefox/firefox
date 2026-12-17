@@ -1,0 +1,28 @@
+diff --git a/src/workflow/ArcanistDiffWorkflow.php b/src/workflow/ArcanistDiffWorkflow.php
+index 8e7b0b51..a7449ed4 100644
+--- a/src/workflow/ArcanistDiffWorkflow.php
++++ b/src/workflow/ArcanistDiffWorkflow.php
+@@ -199,6 +199,13 @@ EOTEXT
+       'allow-untracked' => array(
+         'help' => pht('Skip checks for untracked files in the working copy.'),
+       ),
++      'less-context' => array(
++        'help' => pht(
++          "Normally, files are diffed with full context: the entire file is ".
++          "sent to Differential so reviewers can 'show more' and see it. With ".
++          "this flag, a diff will be created that has only a few lines of ".
++          "context, for changes too large to send with full context."),
++      ),
+       'apply-patches' => array(
+         'help' => pht(
+           'Apply patches suggested by lint to the working copy without '.
+@@ -582,6 +589,9 @@ EOTEXT
+     }
+ 
+     $repository_api = $this->getRepositoryAPI();
++    if ($this->getArgument('less-context')) {
++      $repository_api->setDiffLinesOfContext(3);
++    }
+ 
+     $repository_api->setBaseCommitArgumentRules(
+       $this->getArgument('base', ''));

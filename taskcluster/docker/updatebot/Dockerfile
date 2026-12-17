@@ -9,6 +9,7 @@ COPY    arcanist_log_invalid_json.patch /setup/arcanist_log_invalid_json.patch
 COPY    arcanist_no_gzip.patch  /setup/arcanist_no_gzip.patch
 COPY    arcanist_non_utf8_binary.patch /setup/arcanist_non_utf8_binary.patch
 COPY    arcanist_hg7_branchmap.patch /setup/arcanist_hg7_branchmap.patch
+COPY    arcanist_less_context.patch /setup/arcanist_less_context.patch
 COPY    updatebot-version.sh    /setup/updatebot-version.sh
 COPY    evolve-requirements.txt /setup/evolve-requirements.txt
 COPY    claude-code             /setup/claude-code
