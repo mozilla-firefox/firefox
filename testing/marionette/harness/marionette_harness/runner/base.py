@@ -1068,46 +1068,47 @@ class BaseMarionetteTestRunner:
         if self.shuffle:
             self.logger.info("Using shuffle seed: %d" % self.shuffle_seed)
 
-        self._log_skipped_tests()
-
         interrupted = None
         try:
-            repeat_index = 0
-            while repeat_index <= self.repeat:
-                if repeat_index > 0:
-                    self.logger.info(f"\nREPEAT {repeat_index}\n-------")
-                self.run_test_sets()
-                if self.run_until_failure and self.failed > 0:
-                    break
+            try:
+                self._log_skipped_tests()
 
-                repeat_index += 1
+                repeat_index = 0
+                while repeat_index <= self.repeat:
+                    if repeat_index > 0:
+                        self.logger.info(f"\nREPEAT {repeat_index}\n-------")
+                    self.run_test_sets()
+                    if self.run_until_failure and self.failed > 0:
+                        break
 
-        except KeyboardInterrupt:
-            # in case of KeyboardInterrupt during the test execution
-            # we want to display current test results.
-            # so we keep the exception to raise it later.
-            interrupted = sys.exc_info()
-        except Exception:
-            # For any other exception we return immediately and have to
-            # cleanup running processes
-            self.cleanup()
-            raise
+                    repeat_index += 1
 
-        try:
-            self._print_summary(tests)
-            self.record_crash()
-            self.elapsedtime = time.time() - start_time
+            except KeyboardInterrupt:
+                # in case of KeyboardInterrupt during the test execution
+                # we want to display current test results.
+                # so we keep the exception to raise it later.
+                interrupted = sys.exc_info()
 
-            for run_tests in self.mixin_run_tests:
-                run_tests(tests)
+            try:
+                self._print_summary(tests)
+                self.record_crash()
+                self.elapsedtime = time.time() - start_time
 
-            self.logger.suite_end()
-        except Exception:
-            # raise only the exception if we were not interrupted
-            if not interrupted:
-                raise
+                for run_tests in self.mixin_run_tests:
+                    run_tests(tests)
+            except Exception:
+                # raise only the exception if we were not interrupted
+                if not interrupted:
+                    raise
         finally:
-            self.cleanup()
+            try:
+                self.logger.suite_end()
+            except Exception:
+                # raise only the exception if we were not interrupted
+                if not interrupted:
+                    raise
+            finally:
+                self.cleanup()
 
             # reraise previous interruption now
             if interrupted:
@@ -1285,8 +1286,8 @@ class BaseMarionetteTestRunner:
                     break
         finally:
             self.marionette.test_group = None
-        if current_group is not None:
-            self.logger.group_end(name=current_group)
+            if current_group is not None:
+                self.logger.group_end(name=current_group)
 
     def run_test_sets(self):
         if len(self.tests) < 1:

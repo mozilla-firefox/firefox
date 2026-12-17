@@ -342,6 +342,59 @@ def test_run_test_set_resets_test_group_on_error(runner, mock_marionette):
     assert mock_marionette.test_group is None
 
 
+def test_run_test_set_ends_group_on_error(runner, mock_marionette):
+    runner.logger.reset_mock()
+    with patch.multiple(
+        runner, run_test=Mock(side_effect=Exception("boom")), marionette=mock_marionette
+    ):
+        with pytest.raises(Exception, match="boom"):
+            runner.run_test_set([
+                {"filepath": "a", "expected": "pass", "group": "manifest1.toml"}
+            ])
+
+    runner.logger.group_end.assert_called_once_with(name="manifest1.toml")
+
+
+@pytest.mark.parametrize(
+    "method,error",
+    [
+        ("run_test", Exception("boom")),
+        ("run_test", KeyboardInterrupt()),
+        ("_print_summary", Exception("boom")),
+    ],
+)
+def test_run_tests_ends_suite_on_error(mock_runner, method, error):
+    mock_runner.logger.reset_mock()
+    with patch.object(mock_runner, method, side_effect=error):
+        with pytest.raises(type(error)):
+            mock_runner.run_tests(["test_fake_thing.py"])
+
+    actions = [call[0] for call in mock_runner.logger.method_calls]
+    assert actions.count("suite_end") == 1
+    assert (
+        actions.index("suite_start")
+        < actions.index("group_start")
+        < actions.index("group_end")
+        < actions.index("suite_end")
+    )
+
+
+@pytest.mark.parametrize(
+    "interruption,raised",
+    [(None, Exception), (KeyboardInterrupt(), KeyboardInterrupt)],
+)
+def test_run_tests_cleans_up_when_suite_end_fails(mock_runner, interruption, raised):
+    with patch.object(mock_runner, "run_test", side_effect=interruption):
+        with patch.object(
+            mock_runner.logger, "suite_end", side_effect=Exception("boom")
+        ):
+            with pytest.raises(raised):
+                mock_runner.run_tests(["test_fake_thing.py"])
+
+    assert mock_runner.marionette is None
+    assert mock_runner.fixture_servers == {}
+
+
 @pytest.mark.parametrize("has_crashed", [True, False])
 def test_record_crash(runner, has_crashed, mock_marionette):
     with patch.object(runner, "marionette", mock_marionette):
