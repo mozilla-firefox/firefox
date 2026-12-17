@@ -352,6 +352,7 @@ export class NewTabContentPing {
         console.error(e);
       }
     }
+    // @ts-expect-error pings.yaml still declares reasons from before this ping was sent on a randomized delay.
     GleanPings.newtabContent.submit();
     this.#curInstanceEventsSent += events.length;
   }
