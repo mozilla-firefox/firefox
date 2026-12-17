@@ -8190,6 +8190,24 @@ MDefinition* MTimeClip::foldsTo(TempAllocator& alloc) {
 
 JSOp MBinaryCache::jsop() const { return JSOp(*resumePoint()->pc()); }
 
+#ifdef JS_JITSPEW
+static void AddEffectiveAddressExtras(ExtrasCollector* extras,
+                                      int32_t displacement, Scale scale) {
+  char buf[64];
+  SprintfLiteral(buf, "(disp=%d, scale=%s)", int(displacement),
+                 StringFromScale(scale));
+  extras->add(buf);
+}
+
+void MEffectiveAddress3::getExtras(ExtrasCollector* extras) const {
+  AddEffectiveAddressExtras(extras, displacement(), scale());
+}
+
+void MEffectiveAddress2::getExtras(ExtrasCollector* extras) const {
+  AddEffectiveAddressExtras(extras, displacement(), scale());
+}
+#endif
+
 #ifdef DEBUG
 void MTypeOfIs::assertValid() const {
   MOZ_ASSERT(input()->type() == MIRType::Object ||

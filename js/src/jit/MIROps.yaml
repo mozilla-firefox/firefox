@@ -2815,10 +2815,37 @@
   gen_boilerplate: false
 
 - name: EffectiveAddress3
-  gen_boilerplate: false
+  doc: |
+    Compute a 3-component "effective address":
+      base + index * scale + displacement
+  operands:
+    base: Int32
+    index: Int32
+  arguments:
+    scale: Scale
+    displacement: int32_t
+  type_policy: none
+  movable: true
+  result_type: Int32
+  alias_set: none
+  get_extras: custom
+  clone: true
 
 - name: EffectiveAddress2
-  gen_boilerplate: false
+  doc: |
+    Compute a 2-component "effective address":
+      index * scale + displacement
+  operands:
+    index: Int32
+  arguments:
+    scale: Scale
+    displacement: int32_t
+  type_policy: none
+  movable: true
+  result_type: Int32
+  alias_set: none
+  get_extras: custom
+  clone: true
 
 - name: ClampToUint8
   doc: Clamp input to range [0, 255] for Uint8ClampedArray.
