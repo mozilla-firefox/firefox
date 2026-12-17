@@ -726,6 +726,13 @@ skip script test262/language/statements/class/static-init-arguments-label.js
 # Bug 2096666 (The shell parses the deferred JSON module as JavaScript)
 fails script test262/language/import/import-defer/deferred-namespace-object/json-module.js
 
+# Bug 2065148 (Locale.prototype.getNumberingSystems may return >1 value)
+skip script test262/intl402/Locale/prototype/getNumberingSystems/selected-outputs.js
+
+# Bug 2097956 (Array.prototype.sort should delete holes in arrays containing only holes)
+skip script test262/built-ins/Array/prototype/sort/delete-holes.js
+
+
 ###########################################################
 # Tests disabled due to issues in test262 importer script #
 ###########################################################
@@ -733,6 +740,7 @@ fails script test262/language/import/import-defer/deferred-namespace-object/json
 # test262 importer merges all includes in a per directory shell.js file, breaking these harness test cases.
 skip script test262/harness/detachArrayBuffer.js
 skip script test262/harness/asyncHelpers-asyncTest-without-async-flag.js
+skip script test262/harness/asyncHelpers-asyncTest-without-async-flag-module.js
 
 # Likewise here -- shell.js defines an |AsyncFunction| global property for
 # various tests in this directory that have an include that defines it, but this
@@ -755,13 +763,7 @@ skip script test262/staging/sm/TypedArray/getter-name.js
 # Tests disabled due to invalid test expectations  #
 ####################################################
 
-# These tests seem incorrect, see https://github.com/tc39/test262/pull/3907
-skip script test262/language/statements/class/decorator/syntax/class-valid/decorator-member-expr-private-identifier.js
-skip script test262/language/expressions/class/decorator/syntax/class-valid/decorator-member-expr-private-identifier.js
 
-# This will be fixed in https://github.com/tc39/test262/pull/4975
-skip script test262/staging/sm/RegExp/unicode-disallow-extended.js
-skip script test262/built-ins/RegExp/unicode_restricted_identity_escape_alpha.js
 
 ##############################################
 # Enable Iterator Helpers tests in the shell #
