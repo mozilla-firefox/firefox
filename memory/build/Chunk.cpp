@@ -34,6 +34,7 @@
 // Note: MozTaggedAnonymousMmap() could call an LD_PRELOADed mmap
 // instead of the one defined here; use only MozTagAnonymousMemory().
 #include "mozilla/TaggedAnonymousMemory.h"
+#include "mozilla/UniquePtr.h"
 
 // For GetGeckoProcessType(), when it's used.
 #if defined(XP_WIN) && !defined(JS_STANDALONE)
@@ -625,6 +626,8 @@ bool arena_chunk_t::IsEmpty() {
 }
 
 #ifndef XP_WIN
+
+using UniqueBaseNode = mozilla::UniquePtr<RecycleNode>;
 
 bool ChunkCache::TryRecord(void* aChunk, size_t aSize, ChunkType aType) {
   size_t recycled_so_far = mRecycledSize;

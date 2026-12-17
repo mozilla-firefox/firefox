@@ -609,6 +609,37 @@ constinit static ArenaCollection gArenas;
 // Protects huge allocation-related data structures.
 static Mutex huge_mtx;
 
+struct HugeNode : public ExtentNodeBase<HugeNode> {
+  // Arena id for huge allocations. It's meant to match mArena->mId,
+  // which only holds true when the arena hasn't been disposed of.
+  arena_id_t mArenaId;
+
+  // A pointer to the associated arena, for huge allocations.
+  arena_t* mArena;
+};
+
+struct HugeNodeBoundsTrait : public ExtentTreeTrait<HugeNode> {
+  static inline Order CompareBounds(void* aKey, HugeNode* aNode) {
+    uintptr_t key_addr = reinterpret_cast<uintptr_t>(aKey);
+    uintptr_t node_addr = reinterpret_cast<uintptr_t>(aNode->mAddr);
+    size_t node_size = aNode->mSize;
+
+    // Is aKey within aNode?
+    if (node_addr <= key_addr && key_addr < node_addr + node_size) {
+      return Order::eEqual;
+    }
+
+    return CompareAddr(aKey, aNode->mAddr);
+  }
+
+  static inline Order Compare(HugeNode* aKey, HugeNode* aNode) {
+    return CompareBounds(aKey->mAddr, aNode);
+  }
+  static inline Order Compare(void* aKey, HugeNode* aNode) {
+    return CompareBounds(aKey, aNode);
+  }
+};
+
 // Tree of chunks that are stand-alone huge allocations.
 static RedBlackTree<HugeNode, ExtentTreeTrait<HugeNode>> huge
     MOZ_GUARDED_BY(huge_mtx);

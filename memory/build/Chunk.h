@@ -237,6 +237,36 @@ void pages_unmap(void* aAddr, size_t aSize);
 // don't cache well without splitting.
 #ifndef XP_WIN
 
+struct RecycleNode : public ExtentNodeBase<RecycleNode> {
+  // Linkage for the size/address-ordered tree for chunk recycling.
+  RedBlackTreeNode<RecycleNode> mLinkBySize;
+
+  // What type of chunk is there; used for chunk recycling.
+  ChunkType mChunkType;
+};
+
+struct RecycledNodeSizeTrait {
+  static RedBlackTreeNode<RecycleNode>& GetTreeNode(RecycleNode* aThis) {
+    return aThis->mLinkBySize;
+  }
+
+  static inline Order Compare(RecycleNode* aNode, RecycleNode* aOther) {
+    Order ret = CompareInt(aNode->mSize, aOther->mSize);
+    return (ret != Order::eEqual) ? ret
+                                  : CompareAddr(aNode->mAddr, aOther->mAddr);
+  }
+
+  using SearchKey = size_t;
+
+  // This comparison is used to lookup an extent of a size.  It will never
+  // return eEqual instead it'll choose the leftmost node in the tree with
+  // the given size.
+  static inline Order Compare(SearchKey aKey, RecycleNode* aOther) {
+    Order ret = CompareInt(aKey, aOther->mSize);
+    return (ret != Order::eEqual) ? ret : Order::eLess;
+  }
+};
+
 class ChunkCache {
  private:
   Mutex mMutex;
