@@ -137,6 +137,13 @@ class Settings(private val context: Context) : PreferencesHolder {
             false,
         )
 
+    /** Persists whether search suggestions are enabled. */
+    fun setShowSearchSuggestions(enabled: Boolean) {
+        preferences.edit {
+            putBoolean(getPreferenceKey(R.string.pref_key_show_search_suggestions), enabled)
+        }
+    }
+
     /** Checks if web fonts should be blocked for performance. Defaults to false. */
     fun shouldBlockWebFonts(): Boolean =
         preferences.getBoolean(

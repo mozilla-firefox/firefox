@@ -4,58 +4,84 @@
 
 package org.mozilla.focus.settings
 
-import android.content.SharedPreferences
 import android.os.Bundle
-import androidx.preference.Preference
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import mozilla.components.browser.state.state.SessionState
+import mozilla.components.browser.state.state.selectedOrDefaultSearchEngine
 import mozilla.telemetry.glean.private.NoExtras
 import org.mozilla.focus.GleanMetrics.SearchEngines
 import org.mozilla.focus.GleanMetrics.ShowSearchSuggestions
 import org.mozilla.focus.R
 import org.mozilla.focus.ext.requireComponents
-import org.mozilla.focus.ext.showToolbar
 import org.mozilla.focus.state.AppAction
 import org.mozilla.focus.state.Screen
+import org.mozilla.focus.utils.SupportUtils
 
 /** Settings fragment for search-related options. */
-class SearchSettingsFragment : BaseSettingsFragment(), SharedPreferences.OnSharedPreferenceChangeListener {
-    override fun onCreatePreferences(p0: Bundle?, p1: String?) {
-        addPreferencesFromResource(R.xml.search_settings)
+class SearchSettingsFragment : BaseComposeFragment() {
+    override val titleRes: Int = R.string.preference_category_search
+
+    private var uiState by mutableStateOf<SearchSettingsUiState?>(null)
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        uiState = readUiState()
     }
 
     override fun onResume() {
         super.onResume()
-
-        preferenceManager.sharedPreferences?.registerOnSharedPreferenceChangeListener(this)
-
-        showToolbar(getString(R.string.preference_category_search))
+        uiState = readUiState()
     }
 
-    override fun onPause() {
-        preferenceManager.sharedPreferences?.unregisterOnSharedPreferenceChangeListener(this)
-        super.onPause()
-    }
-
-    override fun onPreferenceTreeClick(preference: Preference): Boolean {
-        when (preference.key) {
-            resources.getString(R.string.pref_key_search_engine) ->
-                run {
-                    requireComponents.appStore.dispatch(AppAction.OpenSettings(page = Screen.Settings.Page.SearchList))
-                    SearchEngines.openSettings.record(NoExtras())
-                }
-            resources.getString(R.string.pref_key_screen_autocomplete) ->
+    @Composable
+    override fun Content() {
+        val state = uiState ?: return
+        SearchSettingsScreen(
+            state = state,
+            onSearchEngineClick = {
+                requireComponents.appStore.dispatch(AppAction.OpenSettings(page = Screen.Settings.Page.SearchList))
+                SearchEngines.openSettings.record(NoExtras())
+            },
+            onSearchSuggestionsChange = ::onSearchSuggestionsChange,
+            onSearchSuggestionsLearnMoreClick = ::openSearchSuggestionsLearnMore,
+            onAutocompleteClick = {
                 requireComponents.appStore.dispatch(
                     AppAction.OpenSettings(page = Screen.Settings.Page.SearchAutocomplete)
                 )
-        }
-        return super.onPreferenceTreeClick(preference)
+            },
+        )
     }
 
-    override fun onSharedPreferenceChanged(sharedPreferences: SharedPreferences, key: String?) {
-        when (key) {
-            resources.getString(R.string.pref_key_show_search_suggestions) ->
-                ShowSearchSuggestions.changedFromSettings.record(
-                    ShowSearchSuggestions.ChangedFromSettingsExtra(sharedPreferences.getBoolean(key, false))
-                )
-        }
+    private fun readUiState(): SearchSettingsUiState {
+        val settings = requireComponents.settings
+        return SearchSettingsUiState(
+            searchEngineName = requireComponents.store.state.search.selectedOrDefaultSearchEngine?.name.orEmpty(),
+            searchSuggestionsEnabled = settings.shouldShowSearchSuggestions(),
+            autocompleteEnabled =
+                settings.shouldAutocompleteFromShippedDomainList() || settings.shouldAutocompleteFromCustomDomainList(),
+        )
+    }
+
+    private fun onSearchSuggestionsChange(enabled: Boolean) {
+        requireComponents.settings.setShowSearchSuggestions(enabled)
+        uiState = uiState?.copy(searchSuggestionsEnabled = enabled)
+        ShowSearchSuggestions.changedFromSettings.record(ShowSearchSuggestions.ChangedFromSettingsExtra(enabled))
+    }
+
+    private fun openSearchSuggestionsLearnMore() {
+        val tabId =
+            requireComponents.tabsUseCases.addTab(
+                SupportUtils.getSumoURLForTopic(
+                    SupportUtils.getAppVersion(requireContext()),
+                    SupportUtils.SumoTopic.SEARCH_SUGGESTIONS,
+                ),
+                source = SessionState.Source.Internal.Menu,
+                selectTab = true,
+                private = true,
+            )
+        requireComponents.appStore.dispatch(AppAction.OpenTab(tabId))
     }
 }

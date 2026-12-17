@@ -24,23 +24,23 @@ import org.mozilla.focus.helpers.TestHelper.getTargetContext
 import org.mozilla.focus.helpers.TestHelper.mDevice
 import org.mozilla.focus.helpers.TestHelper.packageName
 import org.mozilla.focus.helpers.TestHelper.waitingTime
+import org.mozilla.focus.settings.SearchSettingsTestTags
 
 class SearchSettingsRobot {
 
     fun verifySearchSettingsItems() {
-        assertTrue(searchEngineSubMenu.exists())
-        assertTrue(searchEngineDefaultOption.exists())
-        assertTrue(searchSuggestionsHeading.exists())
-        assertTrue(searchSuggestionDescription.exists())
+        assertTrue("Default search engine not shown", searchEngineDefaultOption().waitForExists(waitingTime))
+        searchSuggestionDescription()
         verifySearchSuggestionsSwitchState()
-        assertTrue(searchSuggestionLearnMoreLink.exists())
-        assertTrue(urlAutocompleteSubMenu.exists())
-        assertTrue(urlAutocompleteDefaultOption.exists())
+        assertTrue(
+            "Search suggestions Learn more link not shown",
+            searchSuggestionLearnMoreLink().waitForExists(waitingTime),
+        )
+        assertTrue("URL autocomplete state not shown", urlAutocompleteDefaultOption().waitForExists(waitingTime))
     }
 
     fun openSearchEngineSubMenu() {
-        searchEngineSubMenu.waitForExists(waitingTime)
-        searchEngineSubMenu.click()
+        searchEngineSubMenu().click()
     }
 
     fun selectSearchEngine(engineName: String) {
@@ -49,21 +49,19 @@ class SearchSettingsRobot {
     }
 
     fun clickSearchSuggestionsSwitch() {
-        searchSuggestionsSwitch.waitForExists(waitingTime)
-        searchSuggestionsSwitch.click()
+        searchSuggestionsSwitch().click()
     }
 
     fun verifySearchSuggestionsSwitchState(enabled: Boolean = false) {
         if (enabled) {
-            assertTrue(searchSuggestionsSwitch.isChecked)
+            assertTrue(searchSuggestionsSwitch().isChecked)
         } else {
-            assertFalse(searchSuggestionsSwitch.isChecked)
+            assertFalse(searchSuggestionsSwitch().isChecked)
         }
     }
 
     fun openUrlAutocompleteSubMenu() {
-        urlAutocompleteSubMenu.waitForExists(waitingTime)
-        urlAutocompleteSubMenu.click()
+        urlAutocompleteSubMenu().click()
     }
 
     fun openManageSitesSubMenu() {
@@ -108,38 +106,36 @@ class SearchSettingsRobot {
     class Transition
 }
 
-private val searchEngineSubMenu =
-    UiScrollable(UiSelector().resourceId("$packageName:id/recycler_view"))
-        .getChild(UiSelector().text(getStringResource(R.string.preference_search_engine_label)))
+private fun searchEngineSubMenu() =
+    composeRow(SearchSettingsTestTags.SEARCH_ENGINE, getStringResource(R.string.preference_search_engine_label))
 
-private val searchEngineDefaultOption = mDevice.findObject(UiSelector().textContains("Google"))
+private fun searchEngineDefaultOption() = searchEngineSubMenu().getChild(UiSelector().textContains("Google"))
 
 private val searchEngineList =
     UiScrollable(UiSelector().resourceId("$packageName:id/search_engine_group").enabled(true))
 
-private val searchSuggestionsHeading: UiObject =
-    mDevice.findObject(UiSelector().textContains(getStringResource(R.string.preference_show_search_suggestions)))
-
-private val searchSuggestionDescription: UiObject =
-    mDevice.findObject(
-        UiSelector().textContains(getStringResource(R.string.preference_show_search_suggestions_summary))
+private fun searchSuggestionsHeading() =
+    composeRow(
+        SearchSettingsTestTags.SEARCH_SUGGESTIONS,
+        getStringResource(R.string.preference_show_search_suggestions),
     )
 
-private val searchSuggestionLearnMoreLink: UiObject =
-    mDevice.findObject(UiSelector().resourceId("$packageName:id/link"))
+private fun searchSuggestionDescription() =
+    composeRow(
+        SearchSettingsTestTags.SEARCH_SUGGESTIONS,
+        getStringResource(R.string.preference_show_search_suggestions_summary),
+    )
 
-private val searchSuggestionsSwitch: UiObject = mDevice.findObject(UiSelector().resourceId("android:id/switch_widget"))
+private fun searchSuggestionLearnMoreLink(): UiObject =
+    mDevice.findObject(UiSelector().resourceId(SearchSettingsTestTags.SEARCH_SUGGESTIONS_LEARN_MORE))
 
-private val urlAutocompleteSubMenu =
-    UiScrollable(UiSelector().resourceId("$packageName:id/recycler_view"))
-        .getChildByText(
-            UiSelector().text(getStringResource(R.string.preference_subitem_autocomplete)),
-            getStringResource(R.string.preference_subitem_autocomplete),
-            true,
-        )
+private fun searchSuggestionsSwitch() = searchSuggestionsHeading()
 
-private val urlAutocompleteDefaultOption =
-    mDevice.findObject(UiSelector().textContains(getStringResource(R.string.preference_state_on)))
+private fun urlAutocompleteSubMenu() =
+    composeRow(SearchSettingsTestTags.URL_AUTOCOMPLETE, getStringResource(R.string.preference_subitem_autocomplete))
+
+private fun urlAutocompleteDefaultOption() =
+    urlAutocompleteSubMenu().getChild(UiSelector().textContains(getStringResource(R.string.preference_state_on)))
 
 private fun topSitesAutocompleteSwitch() =
     composeRow(
