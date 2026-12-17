@@ -158,13 +158,9 @@ bool MozNewTabWallpaperProtocolHandler::ResolveSpecialCases(
   if (IsNeckoChild()) {
     // Child process: return placeholder file:// URI for
     // SubstitutingProtocolHandler. SubstituteChannel will replace with a remote
-    // channel that proxies the load to the parent process. The path stays
-    // escaped here, and a host-only "/" is left off so the string is unchanged.
+    // channel that proxies the load to the parent process.
     aResult.Assign("file://");
     aResult.Append(aHost);
-    if (!segments.IsEmpty()) {
-      aResult.Append(aPathname);
-    }
     return true;
   } else {
     // Parent process: resolve to profile/wallpaper/{host}/{path}.
