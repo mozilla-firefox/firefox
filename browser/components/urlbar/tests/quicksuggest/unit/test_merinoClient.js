@@ -105,8 +105,35 @@ add_task(async function noSuggestions() {
   MerinoTestUtils.server.response.body.suggestions = suggestions;
 });
 
+// Tests the country and locale search params.
+add_task(async function countryAndLocale() {
+  MerinoTestUtils.server.reset();
+
+  await QuickSuggestTestUtils.withRegionAndLocale({
+    region: "BE",
+    locale: "fr",
+    skipSuggestReset: true,
+    callback: async () => {
+      await fetchAndCheckSuggestions({
+        expected: EXPECTED_MERINO_SUGGESTIONS,
+      });
+      MerinoTestUtils.server.checkAndClearRequests([
+        {
+          params: {
+            [SEARCH_PARAMS.QUERY]: "search",
+            [SEARCH_PARAMS.SEQUENCE_NUMBER]: 0,
+            [SEARCH_PARAMS.COUNTRY]: "BE",
+            [SEARCH_PARAMS.LOCALE]: "fr",
+          },
+        },
+      ]);
+    },
+  });
+});
+
 // Tests `MerinoClient`'s simplistic caching mechanism.
 add_task(async function cache() {
+  MerinoTestUtils.server.reset();
   MerinoTestUtils.enableClientCache(true);
 
   // Stub `MerinoClient`'s `Date.now()` so we can artificially set the date.
@@ -195,6 +222,7 @@ add_task(async function cache() {
   ];
 
   // Do each fetch one after another.
+  let expectedSequenceNumber = 0;
   for (let i = 0; i < fetches.length; i++) {
     let fetch = fetches[i];
     info(`Fetch ${i} start: ` + JSON.stringify(fetch));
@@ -205,70 +233,31 @@ add_task(async function cache() {
     dateNowStub.returns(startDateMs + timeOffsetMs);
 
     // Do the fetch.
-    let callsByProvider = await doFetchAndGetCalls(client, {
+    await client.fetch({
       query,
       providers: [provider],
     });
-    info(`Fetch ${i} callsByProvider: ` + JSON.stringify(callsByProvider));
-
-    // Stringify each `URLSearchParams` in the `calls` array in each
-    // `[provider, calls]` for easier comparison.
-    let actualCalls = Object.entries(callsByProvider).map(([p, calls]) => [
-      p,
-      calls.map(params => {
-        params.delete(MerinoClient.SEARCH_PARAMS.SESSION_ID);
-        params.delete(MerinoClient.SEARCH_PARAMS.SEQUENCE_NUMBER);
-        return params.toString();
-      }),
-    ]);
 
     if (!shouldCallMerino) {
-      Assert.deepEqual(
-        actualCalls,
-        [],
-        `Fetch ${i} should not have called Merino`
-      );
+      MerinoTestUtils.server.checkAndClearRequests([]);
     } else {
-      // Build the expected params.
-      let expectedParams = new URLSearchParams();
-      expectedParams.set(MerinoClient.SEARCH_PARAMS.PROVIDERS, provider);
-      expectedParams.set(MerinoClient.SEARCH_PARAMS.QUERY, query);
-      expectedParams.sort();
-
-      Assert.deepEqual(
-        actualCalls,
-        [[provider, [expectedParams.toString()]]],
-        `Fetch ${i} should have called Merino`
-      );
+      MerinoTestUtils.server.checkAndClearRequests([
+        {
+          params: {
+            [MerinoClient.SEARCH_PARAMS.PROVIDERS]: provider,
+            [MerinoClient.SEARCH_PARAMS.QUERY]: query,
+            [MerinoClient.SEARCH_PARAMS.SEQUENCE_NUMBER]:
+              expectedSequenceNumber,
+          },
+        },
+      ]);
+      expectedSequenceNumber++;
     }
   }
 
   sandbox.restore();
   MerinoTestUtils.enableClientCache(false);
 });
-
-async function doFetchAndGetCalls(client, fetchArgs) {
-  let callsByProvider = {};
-
-  MerinoTestUtils.server.requestHandler = req => {
-    let params = new URLSearchParams(req.queryString);
-    params.sort();
-    let provider = params.get("providers");
-    callsByProvider[provider] ||= [];
-    callsByProvider[provider].push(params);
-    return {
-      body: {
-        request_id: "request_id",
-        suggestions: [{ foo: "bar" }],
-      },
-    };
-  };
-
-  await client.fetch(fetchArgs);
-
-  MerinoTestUtils.server.requestHandler = null;
-  return callsByProvider;
-}
 
 // Checks a 204 "No content" response.
 add_task(async function noContent() {
