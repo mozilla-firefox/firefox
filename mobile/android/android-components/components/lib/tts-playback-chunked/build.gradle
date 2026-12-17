@@ -1,0 +1,20 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+plugins {
+    id 'com.android.library'
+    alias(libs.plugins.dependency.analysis)
+}
+
+android {
+    namespace = 'mozilla.components.lib.ttsplayback.chunked'
+}
+
+dependencies {
+    api project(':components:concept-tts-playback')
+
+    testImplementation libs.androidx.test.junit
+}
+
+apply from: '../../../common-config.gradle'
