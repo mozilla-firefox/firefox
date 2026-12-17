@@ -8,6 +8,30 @@
 
 {
   'variables': {
+    'moz_have_arm_sve2%': '<(moz_have_arm_sve2)',
+    'moz_have_arm_i8mm_and_dot_prod%': '<(moz_have_arm_i8mm_and_dot_prod)',
+    'moz_neon_cflags_block_list': [
+            '-mfpu=vfp',
+            '-mfpu=vfpv3',
+            '-mfpu=vfpv3-d16',
+    ],
+    # Needs to be reflected in upstream gyp file.
+    'libyuv_sve_sources': [
+      # sources.
+      'source/rotate_sve.cc',
+      'source/row_sve.cc',
+    ],
+    'libyuv_neon_sources': [
+      # ARM Source Files
+      "source/compare_neon.cc",
+      "source/compare_neon64.cc",
+      "source/rotate_neon.cc",
+      "source/rotate_neon64.cc",
+      "source/row_neon.cc",
+      "source/row_neon64.cc",
+      "source/scale_neon.cc",
+      "source/scale_neon64.cc",
+    ],
     'libyuv_sources': [
       # includes.
       'include/libyuv.h',
@@ -41,8 +65,6 @@
       'source/compare_gcc.cc',
       'source/compare_hvx.cc',
       'source/compare_la.cc',
-      'source/compare_neon.cc',
-      'source/compare_neon64.cc',
       'source/compare_win.cc',
       'source/convert.cc',
       'source/convert_argb.cc',
@@ -62,8 +84,6 @@
       'source/rotate_gcc.cc',
       'source/rotate_hvx.cc',
       'source/rotate_la.cc',
-      'source/rotate_neon.cc',
-      'source/rotate_neon64.cc',
       'source/rotate_rvv.cc',
       'source/rotate_win.cc',
       'source/row_any.cc',
@@ -71,8 +91,6 @@
       'source/row_gcc.cc',
       'source/row_hvx.cc',
       'source/row_la.cc',
-      'source/row_neon.cc',
-      'source/row_neon64.cc',
       'source/row_rvv.cc',
       'source/row_win.cc',
       'source/scale.cc',
@@ -82,8 +100,6 @@
       'source/scale_gcc.cc',
       'source/scale_hvx.cc',
       'source/scale_la.cc',
-      'source/scale_neon.cc',
-      'source/scale_neon64.cc',
       'source/scale_rgb.cc',
       'source/scale_rvv.cc',
       'source/scale_uv.cc',
