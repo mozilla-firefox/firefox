@@ -5,21 +5,17 @@
 #include "gtest/gtest.h"
 
 #include "mozilla/UniquePtrExtensions.h"
-#ifdef XP_UNIX
+#ifdef _WIN32
+#  include "namedpipeapi.h"
+#else
 #  include "fcntl.h"
 #  include "unistd.h"
-#endif
-#ifdef XP_WIN
-#  include "namedpipeapi.h"
 #endif
 
 using namespace mozilla;
 
 static UniqueFileHandle CreateArbitraryFileHandle() {
-#ifdef XP_UNIX
-  return UniqueFileHandle(dup(0));
-#endif
-#ifdef XP_WIN
+#ifdef _WIN32
   UniqueFileHandle hnd0, hnd1;
   if (::CreatePipe(getter_Transfers(hnd0), getter_Transfers(hnd1),
                    /* lpPipeAttributes = */ nullptr,
@@ -27,6 +23,8 @@ static UniqueFileHandle CreateArbitraryFileHandle() {
     return hnd0;
   }
   return nullptr;
+#else
+  return UniqueFileHandle(dup(0));
 #endif
 }
 
@@ -50,7 +48,7 @@ TEST(MFBT_UniquePtrExtensions, UFH_DupBasic)
   EXPECT_NE(fd0.get(), fd1.get());
 }
 
-#ifdef XP_UNIX
+#ifndef _WIN32
 
 // Test that SetCloseOnExec works
 TEST(MFBT_UniquePtrExtensions, UFH_SetCloExec)
@@ -84,4 +82,4 @@ TEST(MFBT_UniquePtrExtensions, UFH_DupCloExec)
   EXPECT_TRUE(rv1 & FD_CLOEXEC);
 }
 
-#endif  // XP_UNIX
+#endif  // !_WIN32
