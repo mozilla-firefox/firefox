@@ -4043,6 +4043,8 @@ def test_package_configuration(
     if common_only:
         archives = set()
         gtest_in_build = False
+    if "web-platform" not in archives:
+        archives.discard("web-platform-test262")
 
     stage_targets = [
         "stage-config",
