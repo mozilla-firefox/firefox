@@ -623,7 +623,8 @@ parent:
      * canvas permission prompt.
      *
      * @param aInnerWindowId inner window id of the document requesting
-     *        access. The prompt is shown for that document's principal.
+     *        access. The canvas permission is delegated to its top-level
+     *        document, so the prompt is shown for that document's principal.
      */
     async ShowCanvasPermissionPrompt(uint64_t aInnerWindowId,
                                      bool aHideDoorHanger);

@@ -57,8 +57,15 @@ bool HasDrawWindowPrivilege(JSContext* aCx, JSObject* aObj);
 // Check if the context has permission to use OffscreenCanvas.
 bool IsOffscreenCanvasEnabled(JSContext* aCx, JSObject* aObj);
 
-// Check if the principal has "canvas" permission.
-uint32_t GetCanvasExtractDataPermission(nsIPrincipal* aPrincipal);
+// Returns the "canvas" permission governing extraction in aDocument. The
+// permission is delegated from the top-level document, so same-site frames
+// share the grant shown in the site identity panel. Main thread only.
+uint32_t GetCanvasExtractDataPermission(dom::Document* aDocument);
+
+// As above, for the document owning aOffscreenCanvas or the worker using it.
+// aPrincipal is only used for workers that have no owning window.
+uint32_t GetCanvasExtractDataPermission(dom::OffscreenCanvas* aOffscreenCanvas,
+                                        nsIPrincipal* aPrincipal);
 
 // Check site-specific permission and display prompt if appropriate.
 bool IsImageExtractionAllowed(dom::Document* aDocument, JSContext* aCx,
@@ -66,8 +73,6 @@ bool IsImageExtractionAllowed(dom::Document* aDocument, JSContext* aCx,
 
 bool IsImageExtractionAllowed(dom::OffscreenCanvas* aOffscreenCanvas,
                               JSContext* aCx, nsIPrincipal* aPrincipal);
-
-uint32_t GetCanvasExtractDataPermission(nsIPrincipal* aPrincipal);
 
 enum class ImageExtraction {
   Unrestricted,
