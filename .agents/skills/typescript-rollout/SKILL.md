@@ -175,13 +175,12 @@ file's state in `eslint-rollouts.config.mjs`, where a file a rollout block lists
 in `files` has the rule off and one in its `ignores` has it on, and where the
 jsdoc rules check only the comments a file has, not how many it lacks.
 
-**The `lazy` object is the second way errors go unreported, and the count does
-not show it.** A bare object plus `ChromeUtils.defineESModuleGetters(lazy, ...)`
-types every `lazy.*` as `any`, so a module can reach into a dozen others with
-none of it checked; `XPCOMUtils.declareLazy` resolves each entry to a real type.
-Grep the directory for both helpers before measuring. Without the conversion the
-count is an undercount and the set of modules that "already pass" is
-provisional.
+**The `lazy` object also hides errors, and the count does not show it.** A bare
+object plus `ChromeUtils.defineESModuleGetters(lazy, ...)` types every `lazy.*`
+as `any`, so a module can reach into a dozen others with none of it checked;
+`XPCOMUtils.declareLazy` resolves each entry to a real type. Grep the directory
+for both helpers before measuring. Without the conversion the count is an
+undercount and the set of modules that "already pass" is provisional.
 
 - **Convert every module that still uses `defineESModuleGetters`, a whole file
   at a time, in the working tree before you measure** (**Convert every lazy
@@ -220,14 +219,14 @@ Without the conversion, the CI lint job can also fail on someone else's commit:
 when upstream converts a module to `declareLazy`, modules that already passed
 can start failing.
 
-**The `[name: string]: any` member of `Window` is the third way errors go
-unreported, and an empty `exclude` list hides it longest.** That index signature
-lets any property name through. So every property that code adds to a window
-(e.g. `win.__exampleId`) and every browser-window global read off a window value
-(e.g. `win.gBrowser`) is `any`. So is any property read off a union with
-`Window` in it, even after an `instanceof` check meant to rule the window out.
-Measure it at the start of the rollout, not after you register the directory
-with the linter: delete the signature inside `interface Window extends` in
+**The `[name: string]: any` member of `Window` hides errors too, and an empty
+`exclude` list hides them longest.** That index signature lets any property name
+through. So every property that code adds to a window (e.g. `win.__exampleId`)
+and every browser-window global read off a window value (e.g. `win.gBrowser`) is
+`any`. So is any property read off a union with `Window` in it, even after an
+`instanceof` check meant to rule the window out. Measure it at the start of the
+rollout, not after you register the directory with the linter: delete the
+signature inside `interface Window extends` in
 `tools/@types/generated/lib.gecko.dom.d.ts` (the interface's last member,
 `[name: string]: any;`; the file has several identical lines, so take the one
 just before that interface's closing brace), run the project, restore the file,
@@ -245,6 +244,23 @@ expando is unchecked `any`** in
 `BrowserWindow`, and **A bag that also accepts a window cannot keep its nested
 `@param` rows** in `typescript-fix-errors/references/option-bags.md` for the
 bag.
+
+**Class fields that tsc infers as `any` hide errors too.** A field initialized
+to `null` or `undefined` types as `any`, one initialized to `[]`, `new Set()`,
+`new Map()` or `new WeakMap()` as a collection of `any`, and one the constructor
+assigns from an untyped parameter as `any`. Every read of such a field is
+unchecked, and a field holding the window or the document leaves every lookup
+made through it unchecked too. Type such fields with `@type` before you quote
+the module's count. To find them, probe each field: `types/zz-probe.ts` cannot
+reach a private one, so add a temporary method to the class that assigns each
+field to a `/** @type {number} */` local, read the type off each TS2322, take a
+line with no error as `any` unless the field holds a number, and delete the
+method afterwards.
+
+**So do `querySelectorAll` results.** The generated `lib.gecko.dom.d.ts` defines
+`NodeListOf<T>` as `any`, so a loop over a `querySelectorAll` result checks
+nothing, whatever the selector. Cast the result to `Iterable<ExampleElement>`
+where the loop needs a type.
 
 **Inventory how each module holds its state while you are there.** A module that
 exports an object literal with its state in `_`-prefixed properties, or a frozen

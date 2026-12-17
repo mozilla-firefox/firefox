@@ -175,6 +175,9 @@ Rules in
   `types/*.ts`, named.**
 - **A cast TS rejects outright (TS2352) is a missing overload as often as a bad
   cast.**
+- **Cast an `Element` to a union of element types, not to a mixin interface.**
+- **`createXULElement` types its result by tag alone, so an element created with
+  `is:` needs a cast.**
 - **For an HTML element, `document.createElement(tag)` is already typed by tag
   name; use it before writing a `createElementNS` wrapper.**
 - **`|undefined` is a no-op with `strictNullChecks` off, so it documents rather

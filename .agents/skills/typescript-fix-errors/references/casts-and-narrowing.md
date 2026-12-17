@@ -48,6 +48,16 @@
   `XULElementTagNameMap` beside it, so keying on the qualified name resolves
   nothing. Comment the declaration with what it maps, not with the assignability
   error that prompted it; that belongs in the commit message.
+- **Cast an `Element` to a union of element types, not to a mixin interface.**
+  `Element` and a mixin such as `HTMLOrSVGOrMathMLElement` each have members the
+  other lacks, so tsc rejects a cast between them with TS2352. `/** @type
+  {HTMLElement | XULElement} */` passes and keeps the mixin's members, e.g.
+  `focus()`.
+- **`createXULElement` types its result by tag alone, so an element created with
+  `is:` needs a cast.** `createXULElement("example-row", { is:
+  "example-special-row" })` comes back as whatever `XULElementTagNameMap` maps
+  the tag to, or `XULElement`; cast it to the `is:` class. Don't add the tag to
+  the map: the map is global and keyed by tag, while the class depends on `is:`.
 - **For an HTML element, `document.createElement(tag)` is already typed by tag
   name; use it before writing a `createElementNS` wrapper.** Gecko's `Document`
   declares `createElement<K extends keyof HTMLElementTagNameMap>`, so
