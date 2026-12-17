@@ -1110,21 +1110,15 @@ NS_IMETHODIMP
 nsLocalFile::InitWithPath(const nsAString& aFilePath) {
   MakeDirty();
 
-  nsAString::const_iterator begin, end;
-  aFilePath.BeginReading(begin);
-  aFilePath.EndReading(end);
-
-  // input string must not be empty
-  if (begin == end) {
-    return NS_ERROR_FAILURE;
+  // input string must have at least 2 characters:
+  // 'C:' for DOS paths, or '\\' for UNC paths
+  if (aFilePath.Length() < 2) {
+    return NS_ERROR_FILE_UNRECOGNIZED_PATH;
   }
 
-  char16_t firstChar = *begin;
-  char16_t secondChar = *(++begin);
-
   // just do a sanity check.  if it has any forward slashes, it is not a Native
-  // path on windows.  Also, it must have a colon at after the first char.
-  if (FindCharInReadable(L'/', begin, end)) {
+  // path on windows.
+  if (aFilePath.Contains(L'/')) {
     return NS_ERROR_FILE_UNRECOGNIZED_PATH;
   }
 
@@ -1132,17 +1126,16 @@ nsLocalFile::InitWithPath(const nsAString& aFilePath) {
     return NS_ERROR_FILE_ACCESS_DENIED;
   }
 
-  if (secondChar != L':' && (secondChar != L'\\' || firstChar != L'\\')) {
-    return NS_ERROR_FILE_UNRECOGNIZED_PATH;
-  }
-
-  if (secondChar == L':') {
+  // must either have a colon after the first char, or be a UNC path.
+  if (aFilePath.CharAt(1) == L':') {
     // Make sure we have a valid drive, later code assumes the drive letter
     // is a single char a-z or A-Z.
     if (MozPathGetDriveNumber<wchar_t>(PromiseFlatString(aFilePath).getW()) ==
         -1) {
       return NS_ERROR_FILE_UNRECOGNIZED_PATH;
     }
+  } else if (!StringBeginsWith(aFilePath, u"\\\\"_ns)) {
+    return NS_ERROR_FILE_UNRECOGNIZED_PATH;
   }
 
   if (IsSpecialNTFSPath(aFilePath)) {
