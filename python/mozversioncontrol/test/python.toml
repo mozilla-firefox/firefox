@@ -31,6 +31,8 @@ subsuite = "mozversioncontrol"
 
 ["test_jj_file_statuses.py"]
 
+["test_prepare_try_push.py"]
+
 ["test_push.py"]
 
 ["test_push_to_try.py"]
