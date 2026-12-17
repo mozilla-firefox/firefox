@@ -129,6 +129,25 @@ export class SQLiteStoreBase {
    */
   async beforeCloseConnection() {}
 
+  /**
+   * @returns {string|null} Observer topic notified with a record's id once
+   *   its save commits, or null to notify nothing.
+   */
+  get savedTopic() {
+    return null;
+  }
+
+  /**
+   * Notifies `savedTopic` observers that a record's save committed.
+   *
+   * @param {string} id
+   */
+  notifySaved(id) {
+    if (this.savedTopic) {
+      Services.obs.notifyObservers(null, this.savedTopic, id);
+    }
+  }
+
   // -- Public getters --
 
   /**

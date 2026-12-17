@@ -18,6 +18,12 @@ const { ChatStore, ChatConversation, ChatMessage } = ChromeUtils.importESModule(
 const { UserRoleOpts } = ChromeUtils.importESModule(
   "moz-src:///browser/components/aiwindow/ui/modules/ChatMessage.sys.mjs"
 );
+const { AIWINDOW_TOPIC } = ChromeUtils.importESModule(
+  "moz-src:///browser/components/aiwindow/ui/modules/AIWindowConstants.sys.mjs"
+);
+const { TestUtils } = ChromeUtils.importESModule(
+  "resource://testing-common/TestUtils.sys.mjs"
+);
 
 async function addBasicConvoTestData(date, title, updated = null) {
   const link = "https://www.firefox.com";
@@ -153,6 +159,25 @@ add_atomic_task(async function test_ChatStorage_updateConversation() {
   }
 
   Assert.ok(success, errorMessage);
+});
+
+add_atomic_task(async function test_ChatStorage_announcesSavedConversation() {
+  const conversation = new ChatConversation({});
+  conversation.addUserMessage("test content", "https://www.firefox.com", 0);
+  const announced = TestUtils.topicObserved(
+    AIWINDOW_TOPIC.CONVERSATION_SAVED,
+    (subject, id) => id === conversation.id
+  );
+
+  await gChatStore.updateConversation(conversation);
+  await announced;
+
+  const stored = await gChatStore.findConversationById(conversation.id);
+  Assert.equal(
+    stored?.id,
+    conversation.id,
+    "The announced conversation is stored"
+  );
 });
 
 add_atomic_task(async function test_ChatStorage_coalescesDatabaseSizeRecords() {

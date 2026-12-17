@@ -18,6 +18,10 @@ export const DB_FILE_NAME = "chat-store.sqlite";
  */
 export const PREF_BRANCH = "browser.smartwindow.chatHistory";
 
+export const AIWINDOW_TOPIC = Object.freeze({
+  CONVERSATION_SAVED: "smartwindow-conversation-saved",
+});
+
 export {
   CONVERSATION_STATUS,
   MESSAGE_ROLE,
