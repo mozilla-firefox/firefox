@@ -139,10 +139,6 @@ class HttpConnectionUDP final : public HttpConnectionBase,
   // signal for "was usable, now unusable".
   bool IsConnectedAndUnusable();
 
-  // False for the outer connection to a proxy, true for a connection to an
-  // origin tunneled through one.
-  bool IsInTunnel() const { return mIsInTunnel; }
-
  private:
   nsresult InitCommon(nsIUDPSocket* aSocket, const NetAddr& aPeerAddr,
                       nsIInterfaceRequestor* callbacks, uint32_t caps,

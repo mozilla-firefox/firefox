@@ -35,12 +35,6 @@ class HappyEyeballsConnMgrDelegate {
   virtual nsresult DispatchTransaction(ConnectionEntry* aEntry,
                                        nsHttpTransaction* aTrans,
                                        HttpConnectionBase* aConn) = 0;
-  // For a transaction that was never queued, such as a speculative one.
-  virtual nsresult DispatchAbstractTransaction(ConnectionEntry* aEntry,
-                                               nsAHttpTransaction* aTrans,
-                                               uint32_t aCaps,
-                                               HttpConnectionBase* aConn,
-                                               int32_t aPriority) = 0;
   virtual void AddTransaction(nsHttpTransaction* aTrans, int32_t aPriority) = 0;
   virtual void ReportSpdyConnection(HttpConnectionBase* aConn, bool aUsingSpdy,
                                     bool aDisallowHttp3,
@@ -93,11 +87,6 @@ class DefaultHappyEyeballsConnMgrDelegate final
   nsresult DispatchTransaction(ConnectionEntry* aEntry,
                                nsHttpTransaction* aTrans,
                                HttpConnectionBase* aConn) override;
-  nsresult DispatchAbstractTransaction(ConnectionEntry* aEntry,
-                                       nsAHttpTransaction* aTrans,
-                                       uint32_t aCaps,
-                                       HttpConnectionBase* aConn,
-                                       int32_t aPriority) override;
   void AddTransaction(nsHttpTransaction* aTrans, int32_t aPriority) override;
   void ReportSpdyConnection(HttpConnectionBase* aConn, bool aUsingSpdy,
                             bool aDisallowHttp3,
