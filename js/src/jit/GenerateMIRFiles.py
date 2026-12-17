@@ -250,6 +250,8 @@ def gen_mir_class(  # noqa: PLR0912, PLR0913, PLR0915
     can_consume_float32,
     wasm_ref_type,
     assert_valid,
+    base_class,
+    commutative,
 ):
     """Generates class definition for a single MIR opcode."""
 
@@ -294,16 +296,26 @@ def gen_mir_class(  # noqa: PLR0912, PLR0913, PLR0915
             mir_types.append(operands[oper_name])
             # Collecting named operands for defining accessors.
             named_operands.append(f"({current_oper_num}, {oper_name})")
-        type_policy = decide_type_policy(name, mir_types, op_type_policy)
+        if not base_class:
+            type_policy = decide_type_policy(name, mir_types, op_type_policy)
+        else:
+            assert all(t in type_policies for t in mir_types), (
+                f"{name}: invalid operand type for {base_class}"
+            )
 
     class_name = "M" + name
 
-    assert len(mir_operands) < 6
-    base_class = mir_base_class[len(mir_operands)]
-    assert base_class
-    if base_class != "MNullaryInstruction":
-        assert type_policy
-        type_policy = f", public {type_policy}::Data"
+    if base_class:
+        assert op_type_policy is None, (
+            f"{name}: the type policy is inherited from {base_class}"
+        )
+        type_policy = ""
+    else:
+        assert len(mir_operands) < 6
+        base_class = mir_base_class[len(mir_operands)]
+        if base_class != "MNullaryInstruction":
+            assert type_policy
+            type_policy = f", public {type_policy}::Data"
     code = f"class {class_name} : public {base_class}{type_policy} {{\n"
 
     # Arguments to class constructor that require accessors.
@@ -352,6 +364,9 @@ def gen_mir_class(  # noqa: PLR0912, PLR0913, PLR0915
                 or type_policies.get(mir_type) == "NoTypePolicy"
             ):
                 code += f"    MOZ_ASSERT({oper_name}->type() == MIRType::{mir_type});\n"
+    if commutative:
+        assert len(mir_operands) == 2, f"{name}: commutative requires two operands"
+        code += "    setCommutative();\n"
     if guard:
         code += "    setGuard();\n"
     if movable:
@@ -427,7 +442,11 @@ def gen_mir_class(  # noqa: PLR0912, PLR0913, PLR0915
                 f"can't request congruent_to = 'if_operands_equal' for {name} because the instruction has arguments"
             )
 
-            operands_and_args = ["congruentIfOperandsEqual(ins)"]
+            operands_and_args = [
+                "binaryCongruentTo(ins)"
+                if commutative
+                else "congruentIfOperandsEqual(ins)"
+            ]
             if arguments and congruent_to == "if_operands_and_arguments_equal":
                 for arg_name in arguments:
                     operands_and_args.append(
@@ -585,6 +604,14 @@ def gen_mir_ops(yaml_path):
             assert_valid = op.get("assert_valid", None)
             assert assert_valid in (None, "custom")
 
+            base_class = op.get("base_class", None)
+            assert base_class is None or (
+                isinstance(base_class, str) and base_class.isidentifier()
+            ), f"{name}: expected a base class name"
+
+            commutative = op.get("commutative", False)
+            assert isinstance(commutative, bool)
+
             code = gen_mir_class(
                 name,
                 operands,
@@ -605,14 +632,15 @@ def gen_mir_ops(yaml_path):
                 can_consume_float32,
                 wasm_ref_type,
                 assert_valid,
+                base_class,
+                commutative,
             )
             if doc is not None:
                 code = gen_doc_comment(doc) + code
             mir_op_classes.append(code)
 
             if arguments:
-                for argument in arguments:
-                    arg_type = arguments[argument]
+                for arg_type in arguments.values():
                     if arg_type not in gc_pointer_types:
                         seen_non_gc_pointer_argument_types.add(arg_type)
 

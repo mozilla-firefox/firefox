@@ -85,6 +85,13 @@
 # MIR types without a default policy (for example Int64) require an explicit
 # type_policy, usually none.
 #
+# base_class
+# ==========
+# Optional C++ base class for this instruction instead of inferring one from
+# the number of operands (MNullaryInstruction, MUnaryInstruction, etc.).
+# The base constructor receives the opcode and the operands. The base class
+# supplies the type policy, so omit type_policy and match its operand types.
+#
 # result_type
 # ===========
 # Defines the result type of the MIR opcode.
@@ -107,6 +114,13 @@
 #   - attribute not specified (default): no code generated
 #   - true: adds setMovable call in opcode constructor
 #
+# commutative
+# ===========
+# Only for binary instructions. Generated congruence checks accept either
+# operand order when this flag is set.
+#   - attribute not specified (default): no code generated
+#   - true: adds setCommutative() call in opcode constructor
+#
 # folds_to
 # ========
 # The foldsTo method is used for determining if an instruction can be folded into
@@ -126,9 +140,9 @@
 # Used by ValueNumbering to determine if two values are congruent.
 #   - attribute not specified (default): no code generated, congruentTo(foo) returns
 #     false
-#   - if_operands_equal: congruentTo(foo) will return congruentIfOperandsEqual(foo)
-#   - if_operands_equal_ignore_arguments: congruentTo(foo) will return congruentIfOperandsEqual(foo), but ignore any arguments
-#   - if_operands_and_arguments_equal: congruentTo(foo) will return congruentIfOperandsEqual(foo) and all arguments are equal
+#   - if_operands_equal: compares the operands of instructions with no stored arguments
+#   - if_operands_equal_ignore_arguments: compares only the operands
+#   - if_operands_and_arguments_equal: compares the operands and all stored arguments
 #   - custom: custom C++ implementation
 #
 # alias_set
@@ -1332,13 +1346,34 @@
   gen_boilerplate: false
 
 - name: BigIntAdd
-  gen_boilerplate: false
+  # Like MConcat, don't mark this as a guard even though an oversized
+  # result can throw JSMSG_BIGINT_TOO_LARGE.
+  base_class: MBigIntBinaryArithInstruction
+  operands:
+    left: BigInt
+    right: BigInt
+  commutative: true
+  can_recover: true
+  clone: true
 
 - name: BigIntSub
-  gen_boilerplate: false
+  # See BigIntAdd for why we don't mark this as a guard.
+  base_class: MBigIntBinaryArithInstruction
+  operands:
+    left: BigInt
+    right: BigInt
+  can_recover: true
+  clone: true
 
 - name: BigIntMul
-  gen_boilerplate: false
+  # See BigIntAdd for why we don't mark this as a guard.
+  base_class: MBigIntBinaryArithInstruction
+  operands:
+    left: BigInt
+    right: BigInt
+  commutative: true
+  can_recover: true
+  clone: true
 
 - name: BigIntDiv
   gen_boilerplate: false
@@ -1353,10 +1388,24 @@
   gen_boilerplate: false
 
 - name: BigIntBitAnd
-  gen_boilerplate: false
+  # Don't mark this as a guard because it can only fail on OOM.
+  base_class: MBigIntBinaryArithInstruction
+  operands:
+    left: BigInt
+    right: BigInt
+  commutative: true
+  can_recover: true
+  clone: true
 
 - name: BigIntBitOr
-  gen_boilerplate: false
+  # Don't mark this as a guard because it can only fail on OOM.
+  base_class: MBigIntBinaryArithInstruction
+  operands:
+    left: BigInt
+    right: BigInt
+  commutative: true
+  can_recover: true
+  clone: true
 
 - name: BigIntBitXor
   gen_boilerplate: false

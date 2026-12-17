@@ -1419,6 +1419,24 @@ enum class StringCase {
 
 enum class DOMObjectKind : uint8_t { Proxy, Native };
 
+class MBigIntBinaryArithInstruction : public MBinaryInstruction,
+                                      public BigIntArithPolicy::Data {
+ protected:
+  MBigIntBinaryArithInstruction(Opcode op, MDefinition* left,
+                                MDefinition* right)
+      : MBinaryInstruction(op, left, right) {
+    setResultType(MIRType::BigInt);
+    setMovable();
+  }
+
+ public:
+  bool congruentTo(const MDefinition* ins) const override {
+    return binaryCongruentTo(ins);
+  }
+
+  AliasSet getAliasSet() const override { return AliasSet::None(); }
+};
+
 #include "jit/MIROpClassesGenerated.h"
 
 // Truncation barrier. This is intended for protecting its input against
@@ -5217,81 +5235,6 @@ class MMod : public MBinaryArithInstruction {
   ALLOW_CLONE(MMod)
 };
 
-class MBigIntBinaryArithInstruction : public MBinaryInstruction,
-                                      public BigIntArithPolicy::Data {
- protected:
-  MBigIntBinaryArithInstruction(Opcode op, MDefinition* left,
-                                MDefinition* right)
-      : MBinaryInstruction(op, left, right) {
-    setResultType(MIRType::BigInt);
-    setMovable();
-  }
-
- public:
-  bool congruentTo(const MDefinition* ins) const override {
-    return binaryCongruentTo(ins);
-  }
-
-  AliasSet getAliasSet() const override { return AliasSet::None(); }
-};
-
-class MBigIntAdd : public MBigIntBinaryArithInstruction {
-  MBigIntAdd(MDefinition* left, MDefinition* right)
-      : MBigIntBinaryArithInstruction(classOpcode, left, right) {
-    setCommutative();
-
-    // Don't guard this instruction even though adding two BigInts can throw
-    // JSMSG_BIGINT_TOO_LARGE. This matches the behavior when adding too large
-    // strings in MConcat.
-  }
-
- public:
-  INSTRUCTION_HEADER(BigIntAdd)
-  TRIVIAL_NEW_WRAPPERS
-
-  [[nodiscard]] bool writeRecoverData(
-      CompactBufferWriter& writer) const override;
-  bool canRecoverOnBailout() const override { return true; }
-
-  ALLOW_CLONE(MBigIntAdd)
-};
-
-class MBigIntSub : public MBigIntBinaryArithInstruction {
-  MBigIntSub(MDefinition* left, MDefinition* right)
-      : MBigIntBinaryArithInstruction(classOpcode, left, right) {
-    // See MBigIntAdd for why we don't guard this instruction.
-  }
-
- public:
-  INSTRUCTION_HEADER(BigIntSub)
-  TRIVIAL_NEW_WRAPPERS
-
-  [[nodiscard]] bool writeRecoverData(
-      CompactBufferWriter& writer) const override;
-  bool canRecoverOnBailout() const override { return true; }
-
-  ALLOW_CLONE(MBigIntSub)
-};
-
-class MBigIntMul : public MBigIntBinaryArithInstruction {
-  MBigIntMul(MDefinition* left, MDefinition* right)
-      : MBigIntBinaryArithInstruction(classOpcode, left, right) {
-    setCommutative();
-
-    // See MBigIntAdd for why we don't guard this instruction.
-  }
-
- public:
-  INSTRUCTION_HEADER(BigIntMul)
-  TRIVIAL_NEW_WRAPPERS
-
-  [[nodiscard]] bool writeRecoverData(
-      CompactBufferWriter& writer) const override;
-  bool canRecoverOnBailout() const override { return true; }
-
-  ALLOW_CLONE(MBigIntMul)
-};
-
 class MBigIntDiv : public MBigIntBinaryArithInstruction {
   bool canBeDivideByZero_;
 
@@ -5456,44 +5399,6 @@ class MBigIntPow : public MBigIntBinaryArithInstruction {
   bool canRecoverOnBailout() const override { return !canBeNegativeExponent(); }
 
   ALLOW_CLONE(MBigIntPow)
-};
-
-class MBigIntBitAnd : public MBigIntBinaryArithInstruction {
-  MBigIntBitAnd(MDefinition* left, MDefinition* right)
-      : MBigIntBinaryArithInstruction(classOpcode, left, right) {
-    setCommutative();
-
-    // We don't need to guard this instruction because it can only fail on OOM.
-  }
-
- public:
-  INSTRUCTION_HEADER(BigIntBitAnd)
-  TRIVIAL_NEW_WRAPPERS
-
-  [[nodiscard]] bool writeRecoverData(
-      CompactBufferWriter& writer) const override;
-  bool canRecoverOnBailout() const override { return true; }
-
-  ALLOW_CLONE(MBigIntBitAnd)
-};
-
-class MBigIntBitOr : public MBigIntBinaryArithInstruction {
-  MBigIntBitOr(MDefinition* left, MDefinition* right)
-      : MBigIntBinaryArithInstruction(classOpcode, left, right) {
-    setCommutative();
-
-    // We don't need to guard this instruction because it can only fail on OOM.
-  }
-
- public:
-  INSTRUCTION_HEADER(BigIntBitOr)
-  TRIVIAL_NEW_WRAPPERS
-
-  [[nodiscard]] bool writeRecoverData(
-      CompactBufferWriter& writer) const override;
-  bool canRecoverOnBailout() const override { return true; }
-
-  ALLOW_CLONE(MBigIntBitOr)
 };
 
 class MBigIntBitXor : public MBigIntBinaryArithInstruction {
