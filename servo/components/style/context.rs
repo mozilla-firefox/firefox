@@ -451,8 +451,8 @@ pub enum SequentialTask<E: TElement> {
         /// The target element or pseudo-element.
         el: SendElement<E>,
         /// The before-change style for transitions. We use before-change style
-        /// as the initial value of its Keyframe. Required if |tasks| includes
-        /// CSSTransitions.
+        /// as the initial value of its Keyframe. May be None if |tasks| includes
+        /// CSSTransitions only to check whether to terminate for display:none.
         before_change_style: Option<Arc<ComputedValues>>,
         /// The tasks which are performed in this SequentialTask.
         tasks: UpdateAnimationsTasks,
