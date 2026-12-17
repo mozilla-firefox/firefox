@@ -6,11 +6,11 @@ import pytest
 from auto_fxui.browser_object import SmartWindow, SmartWindowChat
 from auto_fxui.classes.recording import Recording
 from auto_fxui.mock_server import MLPA_STAGE_URL, MockServer
-from modules.fxa_token import LOGIN_COMMAND, get_access_token
-from modules.taskcluster import get_tc_secret
 from pytest_httpserver import HTTPServer
 
-TAB_PAGES = Path("data", "smart_window_pages")
+DATA = Path(__file__).resolve().parents[2] / "data"
+TAB_PAGES = DATA / "smart_window_pages"
+TOKEN_HELP = "Set MOZ_FXA_BEARER_TOKEN to a prod FxA access token"
 
 
 @pytest.fixture()
@@ -66,17 +66,6 @@ def smart_window(driver):
 
 
 @pytest.fixture()
-def fxa_env():
-    # On Taskcluster, read the secret at the task's own level (PRs: 1, main/cron: 3)
-    level = environ.get("MOZ_SCM_LEVEL")
-    if level:
-        fxa_keys = get_tc_secret("ci_waf_token", level=int(level))
-        if fxa_keys and fxa_keys.get("stage"):
-            environ["CI_WAF_TOKEN"] = fxa_keys["stage"]
-    return "stage"
-
-
-@pytest.fixture()
 def active_smart_window(driver):
     """
     Provide the Smart Window BOM with the window already in the Smart Window
@@ -100,8 +89,8 @@ def mock_server_session():
 
 @pytest.fixture(scope="session")
 def mlpa_token():
-    """A prod FxA access token for stage MLPA, fetched once per worker."""
-    return get_access_token()
+    """A prod FxA access token for stage MLPA, from MOZ_FXA_BEARER_TOKEN."""
+    return environ.get("MOZ_FXA_BEARER_TOKEN")
 
 
 @pytest.fixture()
@@ -127,14 +116,13 @@ def mock_server(mock_server_session: MockServer, opt_mock_mode: str, request):
     else:
         token = request.getfixturevalue("mlpa_token")
         if not token:
-            pytest.fail(
-                f"--mock-mode={mode} needs a prod Mozilla account. Sign in "
-                f"once with: {LOGIN_COMMAND} (see SMART_WINDOW_MOCK_SERVER.md)"
-            )
+            pytest.fail(f"--mock-mode={mode} needs a prod FxA token. {TOKEN_HELP}.")
+        driver = request.getfixturevalue("driver")
         recording = Recording(
             meta={
                 "upstream": MLPA_STAGE_URL,
-                "firefox_version": request.getfixturevalue("version"),
+                # Same format as `firefox --version`, used by older recordings.
+                "firefox_version": f"Mozilla Firefox {driver.capabilities['browserVersion']}",
                 "recorded_at": datetime.date.today().isoformat(),
             }
         )
@@ -160,14 +148,13 @@ def mock_server(mock_server_session: MockServer, opt_mock_mode: str, request):
             else f"This test has no recording yet ({path} doesn't exist)"
         )
         pytest.fail(
-            f"{problem}. Record it, after signing in once with {LOGIN_COMMAND} "
-            "(see SMART_WINDOW_MOCK_SERVER.md):\n"
+            f"{problem}. {TOKEN_HELP}, then record it with:\n"
             f'  pytest "{request.node.nodeid}" --mock-mode=record'
         )
     if upstream_errors:
         pytest.fail(
             f"MLPA returned errors: {upstream_errors}. A 401 means MLPA "
-            f"rejected the FxA token; sign in again with: {LOGIN_COMMAND}"
+            f"rejected the FxA token. {TOKEN_HELP}."
         )
 
 
@@ -201,7 +188,7 @@ def recording_path(node: pytest.Item) -> Path:
     data/recordings/<suite>/<test file name>/<parameter id>.json for each case
     of a parametrized test, since its cases send different requests.
     """
-    folder = Path("data", "recordings", node.path.parent.name)
+    folder = DATA / "recordings" / node.path.parent.name
     callspec = getattr(node, "callspec", None)
     if callspec:
         return folder / node.path.stem / f"{callspec.id}.json"
