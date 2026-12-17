@@ -528,11 +528,13 @@ class CustomizeMenuMiddlewareTest {
     }
 
     @Test
-    fun `WHEN the screen is shown THEN the items of the tools section can be edited`() = runTest {
+    fun `WHEN the screen is shown THEN the items of the tools and new tab sections can be edited`() = runTest {
         createStore(customization = MutableStateFlow(defaultMenuInfo))
         runCurrent()
 
-        captureActions.assertLastAction(Update::class) { assertEquals(setOf(TOOLS_GROUP_ID), it.editableGroupIds) }
+        captureActions.assertLastAction(Update::class) {
+            assertEquals(setOf(TOOLS_GROUP_ID, TABS_CONTROLS_GROUP_ID), it.editableGroupIds)
+        }
     }
 
     @Test

@@ -665,7 +665,7 @@ class BrowserMenuConfigurationTest {
     }
 
     @Test
-    fun `WHEN getting the default items of the sections THEN return only the tools items with the ids they are saved with`() {
+    fun `WHEN getting the default items of the sections THEN return the tools and new tab items with the ids they are saved with`() {
         assertEquals(
             mapOf(
                 TOOLS_GROUP_ID to
@@ -695,7 +695,13 @@ class BrowserMenuConfigurationTest {
                                 ),
                             ),
                         hiddenItems = emptyList(),
-                    )
+                    ),
+                TABS_CONTROLS_GROUP_ID to
+                    CustomizedSectionInfo(
+                        sectionId = TABS_CONTROLS_GROUP_ID,
+                        items = listOf(CustomizedItemInfo("new_tab"), CustomizedItemInfo("new_private_tab")),
+                        hiddenItems = emptyList(),
+                    ),
             ),
             BrowserMenuConfiguration.defaultSectionsInfo(),
         )
