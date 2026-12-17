@@ -15736,15 +15736,17 @@ pull_to_refresh_in_browser:
       - android-probes@mozilla.com
     expires: never
 
-app_icon:
+shortcuts_menu:
   new_private_tab_tapped:
     type: event
     description: |
       A user tapped to open new private tab in Firefox Android app shortcuts menu.
     bugs:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=1841153
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2100153
     data_reviews:
       - https://github.com/mozilla-mobile/firefox-android/pull/2725
+      - https://phabricator.services.mozilla.com/D353261
     data_sensitivity:
       - interaction
     notification_emails:
