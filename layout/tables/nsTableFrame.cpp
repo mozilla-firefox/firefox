@@ -209,9 +209,9 @@ void nsTableFrame::Destroy(DestroyContext& aContext) {
   nsContainerFrame::Destroy(aContext);
 }
 
-static bool IsRepeatedFrame(nsIFrame* kidFrame) {
-  return (kidFrame->IsTableRowFrame() || kidFrame->IsTableRowGroupFrame()) &&
-         kidFrame->HasAnyStateBits(NS_REPEATED_ROW_OR_ROWGROUP);
+bool nsTableFrame::IsRepeatedFrame(const nsIFrame* aFrame) {
+  return (aFrame->IsTableRowFrame() || aFrame->IsTableRowGroupFrame()) &&
+         aFrame->HasAnyStateBits(NS_REPEATED_ROW_OR_ROWGROUP);
 }
 
 bool nsTableFrame::PageBreakAfter(nsIFrame* aSourceFrame,

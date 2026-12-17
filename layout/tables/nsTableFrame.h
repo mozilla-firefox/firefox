@@ -187,6 +187,10 @@ class nsTableFrame : public nsContainerFrame {
 
   static bool PageBreakAfter(nsIFrame* aSourceFrame, nsIFrame* aNextFrame);
 
+  // Return true if aFrame is a repeated table header or footer row group, or
+  // one of its rows.
+  static bool IsRepeatedFrame(const nsIFrame* aFrame);
+
   // Register or deregister a positioned table part with its nsTableFrame.
   // These objects will be visited by FixupPositionedTableParts after reflow is
   // complete. (See that function for more explanation.) Should be called

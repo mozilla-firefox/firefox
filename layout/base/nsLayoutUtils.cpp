@@ -160,6 +160,7 @@
 #include "nsSubDocumentFrame.h"
 #include "nsTArray.h"
 #include "nsTHashMap.h"
+#include "nsTableFrame.h"
 #include "nsTableWrapperFrame.h"
 #include "nsTextFrame.h"
 #include "nsTransitionManager.h"
@@ -7701,6 +7702,12 @@ static bool IsInLetterFrame(nsIFrame* aFrame) {
 
 /* static */
 void nsLayoutUtils::AssertTreeOnlyEmptyNextInFlows(nsIFrame* aSubtreeRoot) {
+  // A repeated table header or footer is a first-in-flow copy of the original
+  // row group, so its subtree is not a continuation.
+  if (nsTableFrame::IsRepeatedFrame(aSubtreeRoot)) {
+    return;
+  }
+
   MOZ_ASSERT(aSubtreeRoot->GetPrevInFlow(),
              "frame tree not empty, but caller reported complete status");
 
