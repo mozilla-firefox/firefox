@@ -1,0 +1,18 @@
+{
+  "label": "proeletronic.com.br",
+  "bugs": {
+    "2060250": {
+      "issue": "broken-interactive-elements",
+      "matches": ["*://proeletronic.com.br/*", "*://*.proeletronic.com.br/*"]
+    }
+  },
+  "css": {
+    "fix_mega_menu_stacking": ".thrv-page-section.safari-ios-decoration-fix { transform: translate3d(0, 0, 0) !important; }"
+  },
+  "interventions": [
+    {
+      "platforms": ["desktop"],
+      "css": ["fix_mega_menu_stacking"]
+    }
+  ]
+}
