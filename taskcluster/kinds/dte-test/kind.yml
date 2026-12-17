@@ -35,7 +35,7 @@ task-defaults:
               name: public/dte_tests
         env:
             BRANCH: nightly
-            WORKFLOW_ID: nightly.yml
+            WORKFLOW_ID: smart-window.yml
             BUILD_TASK_ID: {task-reference: '<build>'}
             UPLOAD_DIR: /builds/worker/artifacts
         max-run-time: 4800
@@ -44,16 +44,16 @@ task-defaults:
 
     shipping-phase: promote
     shipping-product: firefox
-    run-on-releases: []
+    run-on-releases: [nightly]
     scopes:
         - secrets:get:project/desktop-test-ops/gha-pat
 
-    description: Start Desktop Test Eng tests via GHA dispatch API call
+    description: Start Desktop Test Eng SmartWin tests via GHA dispatch API call
 
     treeherder:
         kind: other
-        tier: 2
-        symbol: dte
+        tier: 3
+        symbol: dte-sw
 
     run:
         checkout: true
