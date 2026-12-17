@@ -38,6 +38,7 @@ support-files = [
   "test_keysize_ev/**",
   "test_missing_intermediate/**",
   "test_mldsa/**",
+  "test_mldsa87/**",
   "test_mldsa_verification/**",
   "test_name_constraints/**",
   "test_ocsp_url/**",
@@ -243,6 +244,8 @@ tags = "blocklist psm remote-settings"
 ["test_missing_intermediate.js"]
 
 ["test_mldsa.js"]
+
+["test_mldsa87.js"]
 
 ["test_mldsa_verification.js"]
 

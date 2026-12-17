@@ -9,8 +9,8 @@ Reads a specification from stdin or a file and outputs a PKCS12
 file with the desired properties.
 
 The input format currently consists of a pycert certificate
-specification (see pycert.py).
-Currently, keys other than the default key are not supported.
+specification (see pycert.py). The private key is the certificate's
+subject key.
 The password that is used to encrypt and authenticate the file
 is "password".
 """
@@ -23,7 +23,6 @@ import sys
 
 import mozinfo
 import pycert
-import pykey
 from mozfile import NamedTemporaryFile
 
 
@@ -68,7 +67,7 @@ class PKCS12:
 
     def __init__(self, paramStream):
         self.cert = pycert.Certificate(paramStream)
-        self.key = pykey.keyFromSpecification("default")
+        self.key = self.cert.subjectKey
 
     def toDER(self):
         with NamedTemporaryFile(mode="wt+") as certTmp, NamedTemporaryFile(
