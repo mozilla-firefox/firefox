@@ -125,3 +125,41 @@ add_task(async function test_same_site_subresource_is_not_classified() {
 
   BrowserTestUtils.removeTab(tab);
 });
+
+// check_channel_helper_time is only recorded once a channel comes back from
+// the classifier thread, so it tells whether a load was dispatched there.
+add_task(
+  async function test_first_party_subresources_skip_the_classifier_thread() {
+    let { client, records } = await setupTrackersEngine();
+    await syncAndWaitForLists(client, records);
+
+    let tab = await BrowserTestUtils.openNewForegroundTab(
+      gBrowser,
+      LISTED_TOP_PAGE
+    );
+    let browser = tab.linkedBrowser;
+    Services.fog.testResetFOG();
+
+    ok(
+      await loadThirdPartyImage(browser, LISTED_DOMAIN),
+      "Same-site image from a listed host loads"
+    );
+    is(
+      Glean.urlclassifier.checkChannelHelperTime.testGetValue(),
+      null,
+      "A same-site load isn't dispatched to the classifier thread"
+    );
+
+    ok(
+      await loadThirdPartyImage(browser, "https://example.org/"),
+      "Third-party image loads"
+    );
+    Assert.greater(
+      Glean.urlclassifier.checkChannelHelperTime.testGetValue()?.count,
+      0,
+      "A third-party load is dispatched to the classifier thread"
+    );
+
+    BrowserTestUtils.removeTab(tab);
+  }
+);

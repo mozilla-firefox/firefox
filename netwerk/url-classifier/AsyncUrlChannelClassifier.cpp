@@ -981,9 +981,25 @@ nsresult AntiTrackingChannelClassifierUtils::CheckChannelHelper(
     }
   }
 
+  // Pick the eligible engines here rather than on the worker, so that a
+  // channel no engine would look at doesn't wait for the thread hop.
   Maybe<ContentClassifierRequest> contentClassifierRequest;
+  ContentClassifierService::EngineList cancelEngines;
+  ContentClassifierService::EngineList annotateEngines;
   if (contentClassifier) {
     contentClassifierRequest.emplace(aChannel);
+    if (aPerformBlocking) {
+      cancelEngines = contentClassifier->GetEligibleEngines(
+          *contentClassifierRequest, ClassifyMode::Cancel);
+    }
+    if (aPerformAnnotations) {
+      annotateEngines = contentClassifier->GetEligibleEngines(
+          *contentClassifierRequest, ClassifyMode::Annotate);
+    }
+    if (cancelEngines.IsEmpty() && annotateEngines.IsEmpty()) {
+      contentClassifier = nullptr;
+      contentClassifierRequest.reset();
+    }
   }
 
   if (!task && !contentClassifier) {
@@ -1030,10 +1046,11 @@ nsresult AntiTrackingChannelClassifierUtils::CheckChannelHelper(
 
   nsCOMPtr<nsIRunnable> r = NS_NewRunnableFunction(
       "AntiTrackingChannelClassifierUtils::CheckChannelHelper",
-      [aPerformAnnotations, aPerformBlocking, task, workerClassifier,
-       eventPriority, outerStartTime,
+      [aPerformBlocking, task, workerClassifier, eventPriority, outerStartTime,
        contentClassifierRequest = std::move(contentClassifierRequest),
-       contentClassifier, callbackFromFeature = std::move(callbackFromFeature),
+       cancelEngines = std::move(cancelEngines),
+       annotateEngines = std::move(annotateEngines), contentClassifier,
+       callbackFromFeature = std::move(callbackFromFeature),
        channel = nsCOMPtr<nsIChannel>(aChannel)]() mutable -> void {
         MOZ_ASSERT(!NS_IsMainThread());
 
@@ -1049,15 +1066,15 @@ nsresult AntiTrackingChannelClassifierUtils::CheckChannelHelper(
         ContentClassifierResult cancelResult;
         ContentClassifierResult annotateResult;
 
-        if (contentClassifier && contentClassifier->IsInitialized() &&
-            contentClassifierRequest.isSome()) {
-          if (aPerformBlocking) {
-            cancelResult =
-                contentClassifier->ClassifyForCancel(*contentClassifierRequest);
+        if (contentClassifier) {
+          if (!cancelEngines.IsEmpty()) {
+            cancelResult = contentClassifier->ClassifyWithEngines(
+                cancelEngines, *contentClassifierRequest, ClassifyMode::Cancel);
           }
-          if (aPerformAnnotations) {
-            annotateResult = contentClassifier->ClassifyForAnnotate(
-                *contentClassifierRequest);
+          if (!annotateEngines.IsEmpty()) {
+            annotateResult = contentClassifier->ClassifyWithEngines(
+                annotateEngines, *contentClassifierRequest,
+                ClassifyMode::Annotate);
           }
         }
 
