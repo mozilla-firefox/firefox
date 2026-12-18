@@ -104,9 +104,9 @@ class nsFloatManager {
   static void Shutdown();
 
   /**
-   * Get float region stored on the frame. (Defaults to mRect if it's
-   * not there.) The float region is the area impacted by this float;
-   * the coordinates are relative to the containing block frame.
+   * Get float region stored on the frame. (Defaults to the frame's normal
+   * rect if it's not there.) The float region is the area impacted by this
+   * float; the coordinates are relative to the containing block frame.
    */
   static mozilla::LogicalRect GetRegionFor(mozilla::WritingMode aWM,
                                            nsIFrame* aFloatFrame,
@@ -123,8 +123,10 @@ class nsFloatManager {
       const mozilla::LogicalMargin& aMargin, const nsSize& aContainerSize);
   /**
    * Store the float region on the frame. The region is stored
-   * as a delta against the mRect, so repositioning the frame will
-   * also reposition the float region.
+   * as a delta against the frame's normal rect (i.e. its rect before relative
+   * or sticky positioning is applied), so repositioning the frame will also
+   * reposition the float region, but changing its relative or sticky offset
+   * won't.
    */
   static void StoreRegionFor(mozilla::WritingMode aWM, nsIFrame* aFloat,
                              const mozilla::LogicalRect& aRegion,
