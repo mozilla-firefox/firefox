@@ -1,0 +1,81 @@
+<!DOCTYPE HTML>
+<html>
+<head>
+  <title>Hit-testing on a `visibility: visible` element in a `visibility: hidden` ancestor</title>
+  <script src="apz_test_utils.js"></script>
+  <script src="apz_test_native_event_utils.js"></script>
+  <script src="/tests/SimpleTest/paint_listener.js"></script>
+  <meta name="viewport" content="width=device-width"/>
+<style>
+body {
+  margin: 0;
+}
+.box {
+  width: 200px;
+  height: 100px;
+}
+.child {
+  width: 100px;
+  height: 100px;
+}
+.no-touch {
+  touch-action: none;
+}
+.hidden {
+  visibility: hidden;
+}
+.visible {
+  visibility: visible;
+}
+#scroller {
+  overflow: scroll;
+  scrollbar-width: none;
+}
+</style>
+</head>
+<body>
+<div class="box no-touch"><div class="hidden"><div id="inherited" class="child visible"></div></div></div>
+<div class="box no-touch hidden"><div id="onHidden" class="child visible"></div></div>
+<div id="scroller" class="box no-touch hidden">
+  <div id="inScroller" class="child visible"></div>
+  <div style="height: 500px"></div>
+</div>
+<script>
+
+async function test() {
+  const config = getHitTestConfig();
+  const utils = config.utils;
+  const rootViewId = utils.getViewId(document.scrollingElement);
+  const layersId = utils.getLayersId();
+  const touchActionNone = APZHitResultFlags.VISIBLE |
+                          APZHitResultFlags.PAN_X_DISABLED |
+                          APZHitResultFlags.PAN_Y_DISABLED |
+                          APZHitResultFlags.PINCH_ZOOM_DISABLED |
+                          APZHitResultFlags.DOUBLE_TAP_ZOOM_DISABLED;
+
+  utils.setDisplayPortForElement(0, 0, 200, 600, scroller, 1);
+  await promiseApzFlushedRepaints();
+
+  checkHitResult(hitTest(centerOf(inherited)), touchActionNone, rootViewId,
+                 layersId, "touch-action on an ancestor of the hidden element");
+  checkHitResult(hitTest(centerOf(onHidden)), touchActionNone, rootViewId,
+                 layersId, "touch-action on the hidden element");
+  checkHitResult(hitTest(centerOf(inScroller)), touchActionNone,
+                 utils.getViewId(scroller), layersId,
+                 "touch-action on a hidden scroll container");
+
+  for (const element of [onHidden, inScroller]) {
+    const rect = element.getBoundingClientRect();
+    checkHitResult(hitTest({ x: rect.right + 50, y: rect.top + 50 }),
+                   APZHitResultFlags.VISIBLE, rootViewId, layersId,
+                   `the hidden area next to ${element.id} is not hit`);
+  }
+}
+
+waitUntilApzStable()
+.then(test)
+.then(subtestDone, subtestFailed);
+
+</script>
+</body>
+</html>

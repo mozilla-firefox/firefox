@@ -3045,7 +3045,7 @@ static void UpdateCurrentHitTestInfo(nsDisplayListBuilder* aBuilder,
   CheckForApzAwareEventHandlers(aBuilder, aFrame);
 
   const CompositorHitTestInfo info =
-      aFrame->GetCompositorHitTestInfoWithoutPointerEvents(aBuilder);
+      aFrame->GetCompositorHitTestInfoForDescendants(aBuilder);
   aBuilder->SetInheritedCompositorHitTestInfo(info);
 }
 
@@ -12573,19 +12573,20 @@ CompositorHitTestInfo nsIFrame::GetCompositorHitTestInfo(
 
 CompositorHitTestInfo nsIFrame::GetCompositorHitTestInfo(
     const CompositorHitTestContext& aContext) {
-  if (Style()->PointerEvents() == StylePointerEvents::None) {
+  if (Style()->PointerEvents() == StylePointerEvents::None ||
+      !StyleVisibility()->IsVisible()) {
     return CompositorHitTestInvisibleToHit;
   }
-  return GetCompositorHitTestInfoWithoutPointerEvents(aContext);
+  return GetCompositorHitTestInfoForDescendants(aContext);
 }
 
-CompositorHitTestInfo nsIFrame::GetCompositorHitTestInfoWithoutPointerEvents(
+CompositorHitTestInfo nsIFrame::GetCompositorHitTestInfoForDescendants(
     nsDisplayListBuilder* aBuilder) {
-  return GetCompositorHitTestInfoWithoutPointerEvents(
+  return GetCompositorHitTestInfoForDescendants(
       GetCompositorHitTestContext(aBuilder));
 }
 
-CompositorHitTestInfo nsIFrame::GetCompositorHitTestInfoWithoutPointerEvents(
+CompositorHitTestInfo nsIFrame::GetCompositorHitTestInfoForDescendants(
     const CompositorHitTestContext& aContext) {
   CompositorHitTestInfo result = CompositorHitTestInvisibleToHit;
 
@@ -12601,7 +12602,7 @@ CompositorHitTestInfo nsIFrame::GetCompositorHitTestInfoWithoutPointerEvents(
     // frames, are the event targets for any regions viewport frames may cover.
     return result;
   }
-  if (!StyleVisibility()->IsVisible()) {
+  if (!IsVisibleOrMayHaveVisibleDescendants()) {
     return result;
   }
 

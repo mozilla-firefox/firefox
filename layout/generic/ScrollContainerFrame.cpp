@@ -4178,13 +4178,12 @@ void ScrollContainerFrame::BuildDisplayList(nsDisplayListBuilder* aBuilder,
       // clipped to the displayport. This ensures that within the bounds
       // of the scroll frame, the scrolled content is always hit, even
       // if we are checkerboarding.
-      CompositorHitTestInfo info =
-          mScrolledFrame->GetCompositorHitTestInfoWithoutPointerEvents(
-              aBuilder);
-
-      if (mScrolledFrame->Style()->PointerEvents() !=
-              StylePointerEvents::None &&
-          info != CompositorHitTestInvisibleToHit) {
+      const CompositorHitTestInfo info =
+          mScrolledFrame->GetCompositorHitTestInfo(aBuilder);
+      if (info != CompositorHitTestInvisibleToHit) {
+        MOZ_ASSERT(
+            info ==
+            mScrolledFrame->GetCompositorHitTestInfoForDescendants(aBuilder));
         auto* hitInfo =
             MakeDisplayItemWithIndex<nsDisplayCompositorHitTestInfo>(
                 aBuilder, mScrolledFrame, 1);

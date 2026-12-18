@@ -5370,12 +5370,12 @@ class nsIFrame : public nsQueryFrame {
 
   /**
    * Similar to GetCompositorHitTestInfo but this function doesn't consider
-   * pointer-events style.
+   * pointer-events and visibility styles, since descendants can override them.
    * This function should be used only for
    * nsDisplayBuilder::SetInheritedCompositorHitTestInfo.
    */
-  mozilla::gfx::CompositorHitTestInfo
-  GetCompositorHitTestInfoWithoutPointerEvents(nsDisplayListBuilder* aBuilder);
+  mozilla::gfx::CompositorHitTestInfo GetCompositorHitTestInfoForDescendants(
+      nsDisplayListBuilder* aBuilder);
 
   /**
    * The display list builder state that GetCompositorHitTestInfo depends on.
@@ -5396,8 +5396,7 @@ class nsIFrame : public nsQueryFrame {
       nsDisplayListBuilder* aBuilder);
   mozilla::gfx::CompositorHitTestInfo GetCompositorHitTestInfo(
       const CompositorHitTestContext& aContext);
-  mozilla::gfx::CompositorHitTestInfo
-  GetCompositorHitTestInfoWithoutPointerEvents(
+  mozilla::gfx::CompositorHitTestInfo GetCompositorHitTestInfoForDescendants(
       const CompositorHitTestContext& aContext);
 
   /**
