@@ -51,10 +51,10 @@ import org.mozilla.fenix.theme.FirefoxTheme
 internal fun AutofillSettingsScreen(
     buildStore: (NavHostController) -> AutofillSettingsStore,
     accountManager: FxaAccountManager?,
-    isAddressSyncEnabled: Boolean,
 ) {
     val navController = rememberNavController()
     val store = buildStore(navController)
+    val state by store.stateFlow.collectAsState()
 
     DisposableEffect(Unit) {
         val authenticated = accountManager?.authenticatedAccount() != null
@@ -79,28 +79,33 @@ internal fun AutofillSettingsScreen(
 
     Scaffold(
         topBar = {
-            AutofillSettingsTopBar(store)
+            AutofillSettingsTopBar(store, state.isAddressFeatureEnabled)
         },
         contentWindowInsets = WindowInsets(0.dp),
     ) { paddingValues ->
         Column(modifier = Modifier.padding(paddingValues).fillMaxWidth().verticalScroll(rememberScrollState())) {
             Spacer(modifier = Modifier.height(FirefoxTheme.layout.space.static100))
 
-            AutofillSettingsAddressSection(store, isAddressSyncEnabled)
+            if (state.isAddressFeatureEnabled) {
+                AutofillSettingsAddressSection(store)
 
-            Spacer(modifier = Modifier.height(FirefoxTheme.layout.space.static200))
+                Spacer(modifier = Modifier.height(FirefoxTheme.layout.space.static200))
 
-            HorizontalDivider()
+                HorizontalDivider()
 
-            Spacer(modifier = Modifier.height(FirefoxTheme.layout.space.static300))
+                Spacer(modifier = Modifier.height(FirefoxTheme.layout.space.static300))
+            }
 
-            AutofillSettingsCreditCardSection(store)
+            AutofillSettingsCreditCardSection(store = store, showHeader = state.isAddressFeatureEnabled)
         }
     }
 }
 
 @Composable
-private fun AutofillSettingsTopBar(store: AutofillSettingsStore) {
+private fun AutofillSettingsTopBar(
+    store: AutofillSettingsStore,
+    isAddressFeatureEnabled: Boolean,
+) {
     TopAppBar(
         windowInsets =
             WindowInsets(
@@ -109,7 +114,12 @@ private fun AutofillSettingsTopBar(store: AutofillSettingsStore) {
             ),
         title = {
             Text(
-                text = stringResource(R.string.preferences_autofill),
+                text =
+                    if (isAddressFeatureEnabled) {
+                        stringResource(R.string.preferences_autofill)
+                    } else {
+                        stringResource(R.string.preferences_credit_cards_2)
+                    },
                 style = FirefoxTheme.typography.headline5,
             )
         },
@@ -129,10 +139,7 @@ private fun AutofillSettingsTopBar(store: AutofillSettingsStore) {
 }
 
 @Composable
-private fun AutofillSettingsAddressSection(
-    store: AutofillSettingsStore,
-    isAddressSyncEnabled: Boolean,
-) {
+private fun AutofillSettingsAddressSection(store: AutofillSettingsStore) {
     val state by store.stateFlow.collectAsState()
 
     SettingsSectionHeader(
@@ -153,7 +160,7 @@ private fun AutofillSettingsAddressSection(
 
     Spacer(modifier = Modifier.height(FirefoxTheme.layout.space.static200))
 
-    if (isAddressSyncEnabled) {
+    if (state.isAddressSyncEnabled) {
         if (state.accountAuthState == AccountAuthState.Authenticated) {
             SwitchListItem(
                 label = stringResource(id = R.string.preferences_addresses_sync_addresses),
@@ -187,15 +194,17 @@ private fun AutofillSettingsAddressSection(
 }
 
 @Composable
-private fun AutofillSettingsCreditCardSection(store: AutofillSettingsStore) {
+private fun AutofillSettingsCreditCardSection(store: AutofillSettingsStore, showHeader: Boolean) {
     val state by store.stateFlow.collectAsState()
 
-    SettingsSectionHeader(
-        text = stringResource(id = R.string.preferences_credit_cards_2),
-        modifier = Modifier.padding(horizontal = FirefoxTheme.layout.space.dynamic200),
-    )
+    if (showHeader) {
+        SettingsSectionHeader(
+            text = stringResource(id = R.string.preferences_credit_cards_2),
+            modifier = Modifier.padding(horizontal = FirefoxTheme.layout.space.dynamic200),
+        )
 
-    Spacer(modifier = Modifier.height(FirefoxTheme.layout.space.static200))
+        Spacer(modifier = Modifier.height(FirefoxTheme.layout.space.static200))
+    }
 
     SwitchListItem(
         label = stringResource(id = R.string.preferences_credit_cards_save_and_autofill_cards_2),
@@ -248,18 +257,25 @@ private data class AutofillSettingsScreenPreviewState(
     val addresses: List<Address> = emptyList(),
     val creditCards: List<CreditCard> = emptyList(),
     val accountAuthState: AccountAuthState = AccountAuthState.LoggedOut,
+    val isAddressFeatureEnabled: Boolean = true,
 )
 
 private class AutofillSettingsScreenPreviewProvider :
     ThemedValueProvider<AutofillSettingsScreenPreviewState>(
-        sequenceOf(
-            AutofillSettingsScreenPreviewState(),
-            AutofillSettingsScreenPreviewState(
-                addresses = listOf("en-CA".generateFakeAddressForLangTag().toAddress()),
-                creditCards = listOf(generateCreditCard().toCreditCard()),
+        baseValues =
+            sequenceOf(
+                AutofillSettingsScreenPreviewState(),
+                AutofillSettingsScreenPreviewState(
+                    addresses = listOf("en-CA".generateFakeAddressForLangTag().toAddress()),
+                    creditCards = listOf(generateCreditCard().toCreditCard()),
+                ),
+                AutofillSettingsScreenPreviewState(accountAuthState = AccountAuthState.Authenticated),
+                AutofillSettingsScreenPreviewState(
+                    creditCards = listOf(generateCreditCard().toCreditCard()),
+                    isAddressFeatureEnabled = false,
+                ),
             ),
-            AutofillSettingsScreenPreviewState(accountAuthState = AccountAuthState.Authenticated),
-        )
+        displayNames = listOf("No saved data", "Saved address and card", "Signed in", "Payment methods only"),
     )
 
 @Composable
@@ -275,6 +291,8 @@ private fun AutofillSettingsScreenPreview(
                     addresses = state.value.addresses,
                     creditCards = state.value.creditCards,
                     accountAuthState = state.value.accountAuthState,
+                    isAddressFeatureEnabled = state.value.isAddressFeatureEnabled,
+                    isAddressSyncEnabled = true,
                 )
         )
     }
@@ -282,7 +300,6 @@ private fun AutofillSettingsScreenPreview(
         AutofillSettingsScreen(
             buildStore = store,
             accountManager = null,
-            isAddressSyncEnabled = true,
         )
     }
 }

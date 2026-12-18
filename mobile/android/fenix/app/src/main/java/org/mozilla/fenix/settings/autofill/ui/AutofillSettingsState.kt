@@ -18,6 +18,8 @@ import mozilla.components.lib.state.State
  * @property accountAuthState The account authentication state.
  * @property syncAddresses True if the option of syncing addresses across devices is enabled.
  * @property syncCreditCards True if the option of syncing credit cards across devices is enabled.
+ * @property isAddressFeatureEnabled True if the addresses section is shown.
+ * @property isAddressSyncEnabled True if the option of syncing addresses is shown.
  */
 internal data class AutofillSettingsState(
     val addresses: List<Address>,
@@ -27,6 +29,8 @@ internal data class AutofillSettingsState(
     val accountAuthState: AccountAuthState,
     val syncAddresses: Boolean,
     val syncCreditCards: Boolean,
+    val isAddressFeatureEnabled: Boolean,
+    val isAddressSyncEnabled: Boolean,
 ) : State {
     companion object {
         val default: AutofillSettingsState =
@@ -38,6 +42,8 @@ internal data class AutofillSettingsState(
                 accountAuthState = AccountAuthState.LoggedOut,
                 syncAddresses = false,
                 syncCreditCards = false,
+                isAddressFeatureEnabled = false,
+                isAddressSyncEnabled = false,
             )
     }
 }
