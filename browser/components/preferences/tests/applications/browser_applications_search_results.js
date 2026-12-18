@@ -32,7 +32,7 @@ add_setup(async function () {
 add_task(async function testApplicationsLoadInSearchResults() {
   // Start on a pane other than "Downloads" to ensure that the application
   // handlers haven't been loaded already
-  await openPreferencesViaOpenPreferencesAPI("paneGeneral", {
+  await openPreferencesViaOpenPreferencesAPI("paneSync", {
     leaveOpen: true,
   });
 

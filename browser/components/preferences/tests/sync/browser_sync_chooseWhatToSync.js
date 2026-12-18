@@ -49,7 +49,7 @@ add_task(async function testDialogAccept() {
     set: [["identity.fxaccounts.enabled", true]],
   });
 
-  await openPreferencesViaOpenPreferencesAPI("paneGeneral", {
+  await openPreferencesViaOpenPreferencesAPI("paneSync", {
     leaveOpen: true,
   });
 
@@ -100,7 +100,7 @@ add_task(async function testDialogTitleForPerDeviceSync() {
     ],
   });
 
-  await openPreferencesViaOpenPreferencesAPI("paneGeneral", {
+  await openPreferencesViaOpenPreferencesAPI("paneSync", {
     leaveOpen: true,
   });
 
@@ -159,7 +159,7 @@ add_task(async function testDialogCancel() {
     set: [["identity.fxaccounts.enabled", true]],
   });
 
-  await openPreferencesViaOpenPreferencesAPI("paneGeneral", {
+  await openPreferencesViaOpenPreferencesAPI("paneSync", {
     leaveOpen: true,
   });
 
@@ -351,7 +351,7 @@ add_task(async function testTelemetrySentOnDialogAccept() {
     "services.sync.engine.creditcards": false,
   };
 
-  await openPreferencesViaOpenPreferencesAPI("paneGeneral", {
+  await openPreferencesViaOpenPreferencesAPI("paneSync", {
     leaveOpen: true,
   });
 

@@ -24,7 +24,7 @@ add_task(async function () {
     "main-content should be scrolled ~50 pixels"
   );
 
-  await gBrowser.contentWindow.gotoPref("paneGeneral");
+  await gBrowser.contentWindow.gotoPref("paneSync");
 
   is(
     mainContent.scrollTop,

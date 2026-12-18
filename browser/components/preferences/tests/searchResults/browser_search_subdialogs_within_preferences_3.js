@@ -6,7 +6,7 @@
  * Test for searching for the "Allowed Sites - Add-ons Installation" subdialog.
  */
 add_task(async function () {
-  await openPreferencesViaOpenPreferencesAPI("paneGeneral", {
+  await openPreferencesViaOpenPreferencesAPI("paneSync", {
     leaveOpen: true,
   });
   await evaluateSearchResults("allowed to install add-ons", "permissions");
@@ -17,7 +17,7 @@ add_task(async function () {
  * Test for searching for the "Certificate Manager" subdialog.
  */
 add_task(async function () {
-  await openPreferencesViaOpenPreferencesAPI("paneGeneral", {
+  await openPreferencesViaOpenPreferencesAPI("paneSync", {
     leaveOpen: true,
   });
   await evaluateSearchResults(

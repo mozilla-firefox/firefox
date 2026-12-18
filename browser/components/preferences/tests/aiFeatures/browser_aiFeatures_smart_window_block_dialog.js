@@ -38,7 +38,7 @@ describe("settings AI Controls - Smart Window block modal", () => {
         ["browser.ai.control.smartWindow", "default"],
       ],
     });
-    await openPreferencesViaOpenPreferencesAPI("general", { leaveOpen: true });
+    await openPreferencesViaOpenPreferencesAPI("sync", { leaveOpen: true });
     doc = gBrowser.selectedBrowser.contentDocument;
     win = doc.documentGlobal;
     await openAiFeaturePanel(doc, win);

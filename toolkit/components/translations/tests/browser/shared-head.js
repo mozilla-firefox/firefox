@@ -1046,7 +1046,8 @@ class TranslationsSettingsTestUtils {
     const paneShown = BrowserTestUtils.waitForEvent(
       this.document,
       "paneshown",
-      event => event.detail?.category === "paneGeneral"
+      false,
+      event => event.detail?.category === "paneLanguages"
     );
 
     await click(backButton, "Navigate back to main settings");

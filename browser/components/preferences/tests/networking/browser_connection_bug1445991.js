@@ -13,7 +13,7 @@ add_task(async function testAutoconfigReloadButton() {
     ],
   });
 
-  await openPreferencesViaOpenPreferencesAPI("general", { leaveOpen: true });
+  await openPreferencesViaOpenPreferencesAPI("sync", { leaveOpen: true });
   const connectionURL =
     "chrome://browser/content/preferences/dialogs/connection.xhtml";
   const dialog = await openAndLoadSubDialog(connectionURL);

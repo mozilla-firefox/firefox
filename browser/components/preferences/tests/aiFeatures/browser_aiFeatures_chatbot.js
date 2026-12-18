@@ -23,7 +23,7 @@ describe("settings ai features", () => {
     await SpecialPowers.pushPrefEnv({
       set: [["browser.preferences.aiControls", true]],
     });
-    await openPreferencesViaOpenPreferencesAPI("general", { leaveOpen: true });
+    await openPreferencesViaOpenPreferencesAPI("sync", { leaveOpen: true });
     doc = gBrowser.selectedBrowser.contentDocument;
     win = doc.documentGlobal;
   });

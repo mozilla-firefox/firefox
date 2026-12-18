@@ -20,7 +20,7 @@ describe("settings ai features", () => {
       set: [["browser.preferences.aiControls", true]],
     });
     let aiControlsLoaded = TestUtils.topicObserved("ai-pane-loaded");
-    await openPreferencesViaOpenPreferencesAPI("general", { leaveOpen: true });
+    await openPreferencesViaOpenPreferencesAPI("sync", { leaveOpen: true });
     await aiControlsLoaded;
     doc = gBrowser.selectedBrowser.contentDocument;
     win = doc.documentGlobal;

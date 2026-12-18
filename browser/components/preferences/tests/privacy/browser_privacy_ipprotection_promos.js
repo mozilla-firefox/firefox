@@ -291,10 +291,10 @@ add_task(async function test_promo_seen_waits_for_promo_on_screen() {
       await waitForVpnPromos(settingGroup, { vpn: false, setDefault: true });
 
       let paneShown = BrowserTestUtils.waitForEvent(doc, "paneshown");
-      win.gotoPref("paneGeneral");
+      win.gotoPref("paneSync");
       await paneShown;
 
-      // Firefox becomes the default outside Settings while General is shown.
+      // Firefox becomes the default outside Settings while Account and sync is shown.
       isDefault = true;
       await TestUtils.waitForCondition(
         () => poll.armed,

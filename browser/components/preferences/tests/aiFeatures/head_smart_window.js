@@ -32,7 +32,7 @@ async function modelFor(choiceId) {
 }
 
 async function openSmartWindowPreferencesPage() {
-  await openPreferencesViaOpenPreferencesAPI("general", { leaveOpen: true });
+  await openPreferencesViaOpenPreferencesAPI("sync", { leaveOpen: true });
   const doc = gBrowser.selectedBrowser.contentDocument;
   const win = doc.documentGlobal;
   return { doc, win };
