@@ -204,6 +204,23 @@ describe("Discovery Stream <ReportContent>", () => {
     );
   });
 
+  it("should enable the submit button only once a reason is selected", () => {
+    renderAdReport(NEW_REASONS_ON);
+
+    const submitButton = wrapper.container.querySelector(
+      "moz-button.submit-report-btn"
+    );
+    expect(submitButton.hasAttribute("disabled")).toBe(true);
+
+    const scamRadio = wrapper.container.querySelector(
+      'moz-radio[value="scam"]'
+    );
+    scamRadio.value = "scam";
+    fireEvent(scamRadio, new Event("change", { bubbles: true }));
+
+    expect(submitButton.hasAttribute("disabled")).toBe(false);
+  });
+
   it("should render content reporting options if card_type is organic", () => {
     const state = testState({ card_type: "organic" });
 
