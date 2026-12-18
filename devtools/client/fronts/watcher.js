@@ -159,7 +159,7 @@ class WatcherFront extends FrontClassWithSpec(watcherSpec) {
   async getWindowGlobalTarget(id) {
     // First scan the watcher children as the watcher manages all the targets
     for (const front of this.poolChildren()) {
-      if (front.browsingContextID == id) {
+      if (front.browsingContextID == id && front.targetType === TYPES.FRAME) {
         return front;
       }
     }
@@ -169,7 +169,10 @@ class WatcherFront extends FrontClassWithSpec(watcherSpec) {
     // This code could go away or be simplified if the Descriptor starts fetch all
     // the targets, including the top level one via the Watcher. i.e. drop Descriptor.getTarget().
     const topLevelTarget = await this.parentFront.getTarget();
-    if (topLevelTarget?.browsingContextID == id) {
+    if (
+      topLevelTarget?.browsingContextID == id &&
+      topLevelTarget?.targetType === TYPES.FRAME
+    ) {
       return topLevelTarget;
     }
 
@@ -202,7 +205,10 @@ class WatcherFront extends FrontClassWithSpec(watcherSpec) {
     // Here we care only about already existing resource and do not need to
     // wait for the next target to come.
     const topLevelTarget = this.parentFront.getCachedTarget();
-    if (topLevelTarget?.innerWindowId == innerWindowId) {
+    if (
+      topLevelTarget?.innerWindowId == innerWindowId &&
+      topLevelTarget?.targetType == TYPES.FRAME
+    ) {
       return topLevelTarget;
     }
     console.error("Unable to find target with innerWindowId:" + innerWindowId);
