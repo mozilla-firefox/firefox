@@ -14,6 +14,7 @@
 #include "nsAppDirectoryServiceDefs.h"
 #include "nsContentUtils.h"
 #include "nsICookieNotification.h"
+#include "nsMixedContentBlocker.h"
 
 using namespace mozilla::dom;
 using namespace mozilla::net;
@@ -325,6 +326,11 @@ CookieStoreSubscriptionService::Observe(nsISupports* aSubject,
     nsCOMPtr<nsIURI> principalURI;
     rv = NS_NewURI(getter_AddRefs(principalURI), principalInfo.spec());
     if (NS_WARN_IF(NS_FAILED(rv))) {
+      continue;
+    }
+
+    if (Cookie::Cast(cookie)->IsSecure() &&
+        !nsMixedContentBlocker::IsPotentiallyTrustworthyOrigin(principalURI)) {
       continue;
     }
 
