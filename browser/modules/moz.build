@@ -77,6 +77,9 @@ with Files("Sanitizer.sys.mjs"):
 with Files("SiteDataManager.sys.mjs"):
     BUG_COMPONENT = ("Firefox", "Settings UI")
 
+with Files("SitePermissionPanel.sys.mjs"):
+    BUG_COMPONENT = ("Firefox", "Site Permissions")
+
 with Files("SitePermissions.sys.mjs"):
     BUG_COMPONENT = ("Firefox", "Site Permissions")
 
@@ -159,6 +162,7 @@ MOZ_SRC_FILES += [
     "PermissionL10n.sys.mjs",
     "PrivateBrowsingUI.sys.mjs",
     "SerialDeviceSharingHelper.sys.mjs",
+    "SitePermissionPanel.sys.mjs",
     "UIDensityTelemetry.sys.mjs",
     "WindowLock.sys.mjs",
 ]

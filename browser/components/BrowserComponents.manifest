@@ -128,7 +128,7 @@ category browser-window-idle-tasks moz-src:///browser/components/profiles/Browse
 category browser-window-idle-tasks moz-src:///browser/components/downloads/DownloadsCommon.sys.mjs DownloadsCommon.initializeForWindow
 
 category browser-window-location-change chrome://browser/content/browser-places.js BookmarkingUI.onLocationChange
-category browser-window-location-change chrome://browser/content/browser-sitePermissionPanel.js gPermissionPanel.onLocationChange
+category browser-window-location-change moz-src:///browser/modules/SitePermissionPanel.sys.mjs SitePermissionPanel.onLocationChange
 category browser-window-location-change chrome://browser/content/browser-siteProtections.js gProtectionsHandler.onLocationChange
 category browser-window-location-change chrome://browser/content/browser-pageActions.js BrowserPageActions.onLocationChange
 category browser-window-location-change moz-src:///browser/components/urlbar/UrlbarProviderSearchTips.sys.mjs UrlbarProviderSearchTips.onLocationChange

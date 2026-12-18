@@ -99,7 +99,6 @@ export default [
       "browser/base/content/browser-places.js",
       "browser/base/content/browser-safebrowsing.js",
       "browser/base/content/browser-siteIdentity.js",
-      "browser/base/content/browser-sitePermissionPanel.js",
       "browser/base/content/browser-siteProtections.js",
       "browser/base/content/browser-sync.js",
       "browser/base/content/browser-toolbarKeyNav.js",

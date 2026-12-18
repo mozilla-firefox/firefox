@@ -202,11 +202,12 @@ XPCOMUtils.defineLazyScriptGetter(
   "gIdentityHandler",
   "chrome://browser/content/browser-siteIdentity.js"
 );
-XPCOMUtils.defineLazyScriptGetter(
-  this,
-  "gPermissionPanel",
-  "chrome://browser/content/browser-sitePermissionPanel.js"
-);
+ChromeUtils.defineLazyGetter(this, "gPermissionPanel", () => {
+  let { SitePermissionPanel } = ChromeUtils.importESModule(
+    "moz-src:///browser/modules/SitePermissionPanel.sys.mjs"
+  );
+  return new SitePermissionPanel(window);
+});
 XPCOMUtils.defineLazyScriptGetter(
   this,
   "SelectTranslationsPanel",

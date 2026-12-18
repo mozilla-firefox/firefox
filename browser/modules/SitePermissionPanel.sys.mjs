@@ -2,41 +2,95 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-ChromeUtils.defineESModuleGetters(this, {
-  PermissionUI: "resource:///modules/PermissionUI.sys.mjs",
+import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
+
+const lazy = {};
+
+ChromeUtils.defineESModuleGetters(lazy, {
+  PanelMultiView:
+    "moz-src:///browser/components/customizableui/PanelMultiView.sys.mjs",
   SerialDeviceSharingHelper:
     "moz-src:///browser/modules/SerialDeviceSharingHelper.sys.mjs",
+  SitePermissions: "resource:///modules/SitePermissions.sys.mjs",
+  webrtcUI: "resource:///modules/webrtcUI.sys.mjs",
 });
 
 XPCOMUtils.defineLazyServiceGetter(
-  this,
+  lazy,
+  "ContentPrefService2",
+  "@mozilla.org/content-pref/service;1",
+  Ci.nsIContentPrefService2
+);
+
+XPCOMUtils.defineLazyServiceGetter(
+  lazy,
   "SiteCategory",
   "@mozilla.org/site-category;1",
   Ci.nsISiteCategory
 );
 
+XPCOMUtils.defineLazyPreferenceGetter(
+  lazy,
+  "gumShowAlwaysAsk",
+  "permissions.media.show_always_ask.enabled",
+  false
+);
+
 /**
- * Utility object to handle manipulations of the identity permission indicators
- * in the UI.
+ * Handles the permission indicators in the identity block and the site
+ * permission panel of a browser window. Each browser window has its own
+ * instance, which the window exposes as gPermissionPanel.
  */
-var gPermissionPanel = {
-  _popupInitialized: false,
+export class SitePermissionPanel {
+  /**
+   * @param {Window} win
+   *   The browser window whose location changed.
+   */
+  static onLocationChange(win) {
+    win.gPermissionPanel.onLocationChange();
+  }
+
+  #window;
+  #nodes = {};
+  #l10n = null;
+
+  /**
+   * @param {Window} win
+   *   The browser window whose permission indicators this instance handles.
+   */
+  constructor(win) {
+    this.#window = win;
+  }
+
+  get _l10n() {
+    this.#l10n ??= new this.#window.DOMLocalization(
+      ["browser/sitePermissions.ftl"],
+      true
+    );
+    return this.#l10n;
+  }
+
+  _popupInitialized = false;
   _initializePopup() {
     if (!this._popupInitialized) {
-      let wrapper = document.getElementById("template-permission-popup");
+      let wrapper = this.#window.document.getElementById(
+        "template-permission-popup"
+      );
       wrapper.replaceWith(wrapper.content);
       this._popupInitialized = true;
-      MozXULElement.insertFTLIfNeeded("browser/sitePermissions.ftl");
+      this.#window.MozXULElement.insertFTLIfNeeded(
+        "browser/sitePermissions.ftl"
+      );
       this._permissionPopup.addEventListener("popupshown", this);
       this._permissionPopup.addEventListener("popuphidden", this);
     }
-  },
+  }
 
   hidePopup() {
     if (this._popupInitialized) {
-      PanelMultiView.hidePopup(this._permissionPopup);
+      lazy.PanelMultiView.hidePopup(this._permissionPopup);
     }
-  },
+  }
 
   /**
    * _popupAnchorNode will be set by setAnchor if an outside consumer
@@ -44,136 +98,128 @@ var gPermissionPanel = {
    * If there is no override, this remains null, and the _identityPermissionBox
    * will be used as the anchor.
    */
-  _popupAnchorNode: null,
-  _popupPosition: "bottomleft topleft",
+  _popupAnchorNode = null;
+  _popupPosition = "bottomleft topleft";
   setAnchor(anchorNode, popupPosition) {
     this._popupAnchorNode = anchorNode;
     this._popupPosition = popupPosition;
-  },
+  }
 
   // Return the current browser for which the permission panel applies.
   // Allows sidebar context by temporarily overriding.
-  _browserOverride: null,
+  _browserOverride = null;
   setBrowserOverride(browser) {
     this._browserOverride = browser;
-  },
+  }
   clearBrowserOverride() {
     this._browserOverride = null;
-  },
+  }
 
   get _activeBrowser() {
-    return this._browserOverride ?? gBrowser.selectedBrowser;
-  },
+    return this._browserOverride ?? this.#window.gBrowser.selectedBrowser;
+  }
   get browser() {
     return this._activeBrowser;
-  },
+  }
   // smart getters
   get _popupAnchor() {
     if (this._popupAnchorNode) {
       return this._popupAnchorNode;
     }
     return this._identityPermissionBox;
-  },
+  }
   get _identityPermissionBox() {
-    delete this._identityPermissionBox;
-    return (this._identityPermissionBox = document.getElementById(
-      "identity-permission-box"
-    ));
-  },
+    return (this.#nodes._identityPermissionBox ??=
+      this.#window.document.getElementById("identity-permission-box"));
+  }
   get _permissionGrantedIcon() {
-    delete this._permissionGrantedIcon;
-    return (this._permissionGrantedIcon = document.getElementById(
-      "permissions-granted-icon"
-    ));
-  },
+    return (this.#nodes._permissionGrantedIcon ??=
+      this.#window.document.getElementById("permissions-granted-icon"));
+  }
   get _permissionPopup() {
     if (!this._popupInitialized) {
       return null;
     }
-    delete this._permissionPopup;
-    return (this._permissionPopup =
-      document.getElementById("permission-popup"));
-  },
+    return (this.#nodes._permissionPopup ??=
+      this.#window.document.getElementById("permission-popup"));
+  }
   get _permissionPopupMainView() {
-    delete this._permissionPopupPopupMainView;
-    return (this._permissionPopupPopupMainView = document.getElementById(
-      "permission-popup-mainView"
-    ));
-  },
+    return (this.#nodes._permissionPopupMainView ??=
+      this.#window.document.getElementById("permission-popup-mainView"));
+  }
   get _permissionPopupMainViewHeaderLabel() {
-    delete this._permissionPopupMainViewHeaderLabel;
-    return (this._permissionPopupMainViewHeaderLabel = document.getElementById(
-      "permission-popup-mainView-panel-header-span"
-    ));
-  },
+    return (this.#nodes._permissionPopupMainViewHeaderLabel ??=
+      this.#window.document.getElementById(
+        "permission-popup-mainView-panel-header-span"
+      ));
+  }
   get _permissionList() {
-    delete this._permissionList;
-    return (this._permissionList = document.getElementById(
-      "permission-popup-permission-list"
-    ));
-  },
+    return (this.#nodes._permissionList ??=
+      this.#window.document.getElementById("permission-popup-permission-list"));
+  }
   get _defaultPermissionAnchor() {
-    delete this._defaultPermissionAnchor;
-    return (this._defaultPermissionAnchor = document.getElementById(
-      "permission-popup-permission-list-default-anchor"
-    ));
-  },
+    return (this.#nodes._defaultPermissionAnchor ??=
+      this.#window.document.getElementById(
+        "permission-popup-permission-list-default-anchor"
+      ));
+  }
   get _permissionReloadHint() {
-    delete this._permissionReloadHint;
-    return (this._permissionReloadHint = document.getElementById(
-      "permission-popup-permission-reload-hint"
-    ));
-  },
+    return (this.#nodes._permissionReloadHint ??=
+      this.#window.document.getElementById(
+        "permission-popup-permission-reload-hint"
+      ));
+  }
   get _permissionAnchors() {
-    delete this._permissionAnchors;
+    if (this.#nodes._permissionAnchors) {
+      return this.#nodes._permissionAnchors;
+    }
     let permissionAnchors = {};
-    for (let anchor of document.getElementById("blocked-permissions-container")
-      .children) {
+    for (let anchor of this.#window.document.getElementById(
+      "blocked-permissions-container"
+    ).children) {
       permissionAnchors[anchor.getAttribute("data-permission-id")] = anchor;
     }
-    return (this._permissionAnchors = permissionAnchors);
-  },
+    return (this.#nodes._permissionAnchors = permissionAnchors);
+  }
 
   get _geoSharingIcon() {
-    delete this._geoSharingIcon;
-    return (this._geoSharingIcon = document.getElementById("geo-sharing-icon"));
-  },
+    return (this.#nodes._geoSharingIcon ??=
+      this.#window.document.getElementById("geo-sharing-icon"));
+  }
 
   get _xrSharingIcon() {
-    delete this._xrSharingIcon;
-    return (this._xrSharingIcon = document.getElementById("xr-sharing-icon"));
-  },
+    return (this.#nodes._xrSharingIcon ??=
+      this.#window.document.getElementById("xr-sharing-icon"));
+  }
 
   get _serialSharingIcon() {
-    delete this._serialSharingIcon;
-    return (this._serialSharingIcon = document.getElementById(
-      "serial-sharing-icon"
-    ));
-  },
+    return (this.#nodes._serialSharingIcon ??=
+      this.#window.document.getElementById("serial-sharing-icon"));
+  }
 
   get _webRTCSharingIcon() {
-    delete this._webRTCSharingIcon;
-    return (this._webRTCSharingIcon = document.getElementById(
-      "webrtc-sharing-icon"
-    ));
-  },
+    return (this.#nodes._webRTCSharingIcon ??=
+      this.#window.document.getElementById("webrtc-sharing-icon"));
+  }
 
   /**
    * Refresh the contents of the permission popup. This includes the headline
    * and the list of permissions.
    */
   _refreshPermissionPopup() {
-    let host = gIdentityHandler.getHostForDisplay(
+    let host = this.#window.gIdentityHandler.getHostForDisplay(
       this._browserOverride?.currentURI
     );
 
     // Update header label
     this._permissionPopupMainViewHeaderLabel.textContent =
-      gNavigatorBundle.getFormattedString("permissions.header", [host]);
+      this.#window.gNavigatorBundle.getFormattedString("permissions.header", [
+        host,
+      ]);
 
     // Refresh the permission list
     this.updateSitePermissions();
-  },
+  }
 
   /**
    * Called by gIdentityHandler to hide permission icons for invalid proxy
@@ -181,7 +227,7 @@ var gPermissionPanel = {
    */
   hidePermissionIcons() {
     this._identityPermissionBox.removeAttribute("hasPermissions");
-  },
+  }
 
   /**
    * Updates the permissions icons in the identity block.
@@ -199,23 +245,24 @@ var gPermissionPanel = {
     let hasPermissions = false;
 
     // show permission icons
-    let permissions = SitePermissions.getAllForBrowser(
-      gBrowser.selectedBrowser
+    let permissions = lazy.SitePermissions.getAllForBrowser(
+      this.#window.gBrowser.selectedBrowser
     );
     for (let permission of permissions) {
       // Don't show persisted PROMPT permissions (unless a pref says to).
       // These would appear as "Always Ask ✖" which have utility, but might confuse
       if (
-        permission.state == SitePermissions.UNKNOWN ||
-        (permission.state == SitePermissions.PROMPT && !this._gumShowAlwaysAsk)
+        permission.state == lazy.SitePermissions.UNKNOWN ||
+        (permission.state == lazy.SitePermissions.PROMPT &&
+          !lazy.gumShowAlwaysAsk)
       ) {
         continue;
       }
       hasPermissions = true;
 
       if (
-        permission.state == SitePermissions.BLOCK ||
-        permission.state == SitePermissions.AUTOPLAY_BLOCKED_ALL
+        permission.state == lazy.SitePermissions.BLOCK ||
+        permission.state == lazy.SitePermissions.AUTOPLAY_BLOCKED_ALL
       ) {
         let icon = permissionAnchors[permission.id];
         if (icon) {
@@ -227,9 +274,10 @@ var gPermissionPanel = {
     // Show blocked popup icon in the identity-box if popups or a
     // third-party redirect is blocked irrespective of popup permission
     // capability value.
+    let { popupAndRedirectBlocker } = this.#window.gBrowser.selectedBrowser;
     if (
-      gBrowser.selectedBrowser.popupAndRedirectBlocker.getBlockedPopupCount() ||
-      gBrowser.selectedBrowser.popupAndRedirectBlocker.isRedirectBlocked()
+      popupAndRedirectBlocker.getBlockedPopupCount() ||
+      popupAndRedirectBlocker.isRedirectBlocked()
     ) {
       let icon = permissionAnchors.popup;
       icon.setAttribute("showing", "true");
@@ -240,7 +288,7 @@ var gPermissionPanel = {
       "hasPermissions",
       hasPermissions
     );
-  },
+  }
 
   /**
    * Shows the permission popup.
@@ -248,6 +296,7 @@ var gPermissionPanel = {
    * @param {Event} event - Event which caused the popup to show.
    */
   openPopup(event) {
+    let { document } = this.#window;
     // If we are in DOM fullscreen, exit it before showing the permission popup
     // (see bug 1557041)
     if (document.fullscreen) {
@@ -258,7 +307,7 @@ var gPermissionPanel = {
       this._exitedEventReceived = false;
       this._event = event;
       Services.obs.addObserver(this, "fullscreen-painted");
-      window.addEventListener(
+      this.#window.addEventListener(
         "MozDOMFullscreen:Exited",
         () => {
           this._exitedEventReceived = true;
@@ -279,15 +328,15 @@ var gPermissionPanel = {
     // Check the panel state of other panels. Hide them if needed.
     let openPanels = Array.from(document.querySelectorAll("panel[openpanel]"));
     for (let panel of openPanels) {
-      PanelMultiView.hidePopup(panel);
+      lazy.PanelMultiView.hidePopup(panel);
     }
 
     // Now open the popup, anchored off the primary chrome element
-    PanelMultiView.openPopup(this._permissionPopup, this._popupAnchor, {
+    lazy.PanelMultiView.openPopup(this._permissionPopup, this._popupAnchor, {
       position: this._popupPosition,
       triggerEvent: event,
     }).catch(console.error);
-  },
+  }
 
   /**
    * Update identity permission indicators based on the browser's sharing state.
@@ -295,7 +344,7 @@ var gPermissionPanel = {
    * for the selected tab's browser changes.
    */
   updateSharingIndicator() {
-    let browser = gBrowser.selectedBrowser;
+    let browser = this.#window.gBrowser.selectedBrowser;
     this._sharingState = browser.sharingState;
 
     this._webRTCSharingIcon.removeAttribute("paused");
@@ -321,7 +370,7 @@ var gPermissionPanel = {
         } else {
           // Reflect any active permission grace periods
           let { micGrace, camGrace } = hasMicCamGracePeriodsSolely(
-            gBrowser.selectedBrowser
+            this.#window.gBrowser.selectedBrowser
           );
           if (micGrace || camGrace) {
             // Reuse the "paused sharing" indicator to warn about grace periods
@@ -359,7 +408,7 @@ var gPermissionPanel = {
     if (this._popupInitialized && this._permissionPopup.state != "closed") {
       this.updateSitePermissions();
     }
-  },
+  }
 
   /**
    * Click handler for the permission-box element in primary chrome.
@@ -386,30 +435,30 @@ var gPermissionPanel = {
     // page is loaded underneath, so the permission popup is still meaningful.
     if (
       !this._sharingState &&
-      gURLBar.getAttribute("pageproxystate") != "valid" &&
-      !gURLBar.hasAttribute("persistsearchterms")
+      this.#window.gURLBar.getAttribute("pageproxystate") != "valid" &&
+      !this.#window.gURLBar.hasAttribute("persistsearchterms")
     ) {
       return;
     }
 
     this.openPopup(event);
-  },
+  }
 
   handleEvent(event) {
     switch (event.type) {
       case "popupshown":
         if (event.target == this._permissionPopup) {
-          window.addEventListener("focus", this, true);
+          this.#window.addEventListener("focus", this, true);
         }
         break;
       case "popuphidden":
         if (event.target == this._permissionPopup) {
-          window.removeEventListener("focus", this, true);
+          this.#window.removeEventListener("focus", this, true);
         }
         break;
       case "focus":
         {
-          let elem = document.activeElement;
+          let elem = this.#window.document.activeElement;
           let position = elem.compareDocumentPosition(this._permissionPopup);
 
           if (
@@ -423,17 +472,17 @@ var gPermissionPanel = {
             // Hide the panel when focusing an element that is
             // neither an ancestor nor descendant unless the panel has
             // @noautohide (e.g. for a tour).
-            PanelMultiView.hidePopup(this._permissionPopup);
+            lazy.PanelMultiView.hidePopup(this._permissionPopup);
           }
         }
         break;
     }
-  },
+  }
 
   observe(subject, topic) {
     switch (topic) {
       case "fullscreen-painted": {
-        if (subject != window || !this._exitedEventReceived) {
+        if (subject != this.#window || !this._exitedEventReceived) {
           return;
         }
         Services.obs.removeObserver(this, "fullscreen-painted");
@@ -442,13 +491,13 @@ var gPermissionPanel = {
         break;
       }
     }
-  },
+  }
 
   onLocationChange() {
     if (this._popupInitialized && this._permissionPopup.state != "closed") {
       this._permissionReloadHint.hidden = true;
     }
-  },
+  }
 
   /**
    * Updates the permission list in the permissions popup.
@@ -463,7 +512,7 @@ var gPermissionPanel = {
     // Used by _createPermissionItem to build unique IDs.
     this._permissionLabelIndex = 0;
 
-    let permissions = SitePermissions.getAllForBrowser(this.browser);
+    let permissions = lazy.SitePermissions.getAllForBrowser(this.browser);
 
     // Don't display origin-keyed 3rdPartyStorage permissions that are covered by
     // site-keyed 3rdPartyFrameStorage permissions.
@@ -471,7 +520,7 @@ var gPermissionPanel = {
       permissions
         .map(function (permission) {
           let [id, key] = permission.id.split(
-            SitePermissions.PERM_KEY_DELIMITER
+            lazy.SitePermissions.PERM_KEY_DELIMITER
           );
           if (id == "3rdPartyFrameStorage") {
             return key;
@@ -483,7 +532,9 @@ var gPermissionPanel = {
         })
     );
     permissions = permissions.filter(function (permission) {
-      let [id, key] = permission.id.split(SitePermissions.PERM_KEY_DELIMITER);
+      let [id, key] = permission.id.split(
+        lazy.SitePermissions.PERM_KEY_DELIMITER
+      );
       if (id != "3rdPartyStorage") {
         return true;
       }
@@ -505,8 +556,8 @@ var gPermissionPanel = {
       } else {
         permissions.push({
           id: "geo",
-          state: SitePermissions.ALLOW,
-          scope: SitePermissions.SCOPE_REQUEST,
+          state: lazy.SitePermissions.ALLOW,
+          scope: lazy.SitePermissions.SCOPE_REQUEST,
           sharingState: true,
         });
       }
@@ -519,8 +570,8 @@ var gPermissionPanel = {
       } else {
         permissions.push({
           id: "xr",
-          state: SitePermissions.ALLOW,
-          scope: SitePermissions.SCOPE_REQUEST,
+          state: lazy.SitePermissions.ALLOW,
+          scope: lazy.SitePermissions.SCOPE_REQUEST,
           sharingState: true,
         });
       }
@@ -533,8 +584,8 @@ var gPermissionPanel = {
       } else {
         permissions.push({
           id: "serial",
-          state: SitePermissions.ALLOW,
-          scope: SitePermissions.SCOPE_REQUEST,
+          state: lazy.SitePermissions.ALLOW,
+          scope: lazy.SitePermissions.SCOPE_REQUEST,
           sharingState: true,
         });
       }
@@ -549,9 +600,12 @@ var gPermissionPanel = {
           let found = false;
           for (let permission of permissions) {
             let [permId] = permission.id.split(
-              SitePermissions.PERM_KEY_DELIMITER
+              lazy.SitePermissions.PERM_KEY_DELIMITER
             );
-            if (permId != id || permission.state != SitePermissions.ALLOW) {
+            if (
+              permId != id ||
+              permission.state != lazy.SitePermissions.ALLOW
+            ) {
               continue;
             }
             found = true;
@@ -563,8 +617,8 @@ var gPermissionPanel = {
             // an item in the permissions array to reflect this.
             permissions.push({
               id,
-              state: SitePermissions.ALLOW,
-              scope: SitePermissions.SCOPE_REQUEST,
+              state: lazy.SitePermissions.ALLOW,
+              scope: lazy.SitePermissions.SCOPE_REQUEST,
               sharingState: webrtcState[id],
             });
           }
@@ -580,7 +634,9 @@ var gPermissionPanel = {
 
     let hasBlockedIndicator = false;
     for (let permission of permissions) {
-      let [id, key] = permission.id.split(SitePermissions.PERM_KEY_DELIMITER);
+      let [id, key] = permission.id.split(
+        lazy.SitePermissions.PERM_KEY_DELIMITER
+      );
 
       if (id == "storage-access") {
         // Ignore storage access permissions here, they are made visible inside
@@ -603,8 +659,8 @@ var gPermissionPanel = {
         }
       } else if (["camera", "screen", "microphone", "speaker"].includes(id)) {
         if (
-          permission.state == SitePermissions.PROMPT &&
-          !this._gumShowAlwaysAsk
+          permission.state == lazy.SitePermissions.PROMPT &&
+          !lazy.gumShowAlwaysAsk
         ) {
           continue;
         }
@@ -644,7 +700,10 @@ var gPermissionPanel = {
           isRedirectBlocked
         );
         hasBlockedIndicator = true;
-      } else if (id == "geo" && permission.state === SitePermissions.ALLOW) {
+      } else if (
+        id == "geo" &&
+        permission.state === lazy.SitePermissions.ALLOW
+      ) {
         this._createGeoLocationLastAccessIndicator();
       }
     }
@@ -652,8 +711,8 @@ var gPermissionPanel = {
     if (showBlockedIndicator && !hasBlockedIndicator) {
       let permission = {
         id: "popup",
-        state: SitePermissions.getDefault("popup"),
-        scope: SitePermissions.SCOPE_PERSISTENT,
+        state: lazy.SitePermissions.getDefault("popup"),
+        scope: lazy.SitePermissions.SCOPE_PERSISTENT,
       };
       let item = this._createPermissionItem({ permission });
       this._defaultPermissionAnchor.appendChild(item);
@@ -668,7 +727,7 @@ var gPermissionPanel = {
     if (labels.length) {
       this._l10n.translateElements(labels).catch(console.error);
     }
-  },
+  }
 
   /**
    * Creates a permission item based on the supplied options and returns it.
@@ -699,6 +758,7 @@ var gPermissionPanel = {
     nowrapLabel = false,
     clearCallback = () => {},
   }) {
+    let { document } = this.#window;
     let container = document.createXULElement("hbox");
     container.classList.add(
       "permission-popup-permission-item",
@@ -710,8 +770,8 @@ var gPermissionPanel = {
     let img = document.createXULElement("image");
     img.classList.add("permission-popup-permission-icon", idNoSuffix + "-icon");
     if (
-      permission.state == SitePermissions.BLOCK ||
-      permission.state == SitePermissions.AUTOPLAY_BLOCKED_ALL
+      permission.state == lazy.SitePermissions.BLOCK ||
+      permission.state == lazy.SitePermissions.AUTOPLAY_BLOCKED_ALL
     ) {
       img.classList.add("blocked-permission-icon");
     }
@@ -730,7 +790,9 @@ var gPermissionPanel = {
     nameLabel.setAttribute("flex", "1");
     nameLabel.setAttribute("class", "permission-popup-permission-label");
     if (nowrapLabel) {
-      let [, label] = permission.id.split(SitePermissions.PERM_KEY_DELIMITER);
+      let [, label] = permission.id.split(
+        lazy.SitePermissions.PERM_KEY_DELIMITER
+      );
       if (!label) {
         return null;
       }
@@ -738,7 +800,7 @@ var gPermissionPanel = {
       nameLabel.setAttribute("tooltiptext", label);
       nameLabel.setAttribute("crop", "end");
     } else {
-      let l10nId = SitePermissions.getPermissionL10nId(permission.id);
+      let l10nId = lazy.SitePermissions.getPermissionL10nId(permission.id);
       if (!l10nId) {
         return null;
       }
@@ -752,8 +814,8 @@ var gPermissionPanel = {
     nameLabel.setAttribute("id", nameLabelId);
 
     let isPolicyPermission = [
-      SitePermissions.SCOPE_POLICY,
-      SitePermissions.SCOPE_GLOBAL,
+      lazy.SitePermissions.SCOPE_POLICY,
+      lazy.SitePermissions.SCOPE_GLOBAL,
     ].includes(permission.scope);
 
     if (
@@ -775,11 +837,11 @@ var gPermissionPanel = {
         menulist.setAttribute("disabled", "true");
       }
 
-      for (let state of SitePermissions.getAvailableStates(idNoSuffix)) {
+      for (let state of lazy.SitePermissions.getAvailableStates(idNoSuffix)) {
         let menuitem = document.createXULElement("menuitem");
         // We need to correctly display the default/unknown state, which has its
         // own integer value (0) but represents one of the other states.
-        if (state == SitePermissions.getDefault(idNoSuffix)) {
+        if (state == lazy.SitePermissions.getDefault(idNoSuffix)) {
           menuitem.setAttribute("value", "0");
         } else {
           menuitem.setAttribute("value", state);
@@ -787,14 +849,14 @@ var gPermissionPanel = {
 
         document.l10n.setAttributes(
           menuitem,
-          SitePermissions.getMultichoiceStateL10nId(idNoSuffix, state)
+          lazy.SitePermissions.getMultichoiceStateL10nId(idNoSuffix, state)
         );
         menupopup.appendChild(menuitem);
       }
 
       menulist.appendChild(menupopup);
 
-      if (permission.state == SitePermissions.getDefault(idNoSuffix)) {
+      if (permission.state == lazy.SitePermissions.getDefault(idNoSuffix)) {
         menulist.value = "0";
       } else {
         menulist.value = permission.state;
@@ -802,8 +864,8 @@ var gPermissionPanel = {
 
       // Avoiding listening to the "select" event on purpose. See Bug 1404262.
       menulist.addEventListener("command", () => {
-        SitePermissions.setForPrincipal(
-          gBrowser.contentPrincipal,
+        lazy.SitePermissions.setForPrincipal(
+          this.#window.gBrowser.contentPrincipal,
           permission.id,
           menulist.selectedItem.value
         );
@@ -876,9 +938,10 @@ var gPermissionPanel = {
     }
 
     return container;
-  },
+  }
 
   _createStateLabel(aPermission, idNoSuffix) {
+    let { document } = this.#window;
     let label = document.createXULElement("label");
     label.setAttribute("class", "permission-popup-permission-state-label");
     let labelId = `permission-popup-permission-state-label-${idNoSuffix}-${this
@@ -887,26 +950,26 @@ var gPermissionPanel = {
     let { state, scope } = aPermission;
     // If the user did not permanently allow this device but it is currently
     // used, set the variables to display a "temporarily allowed" info.
-    if (state != SitePermissions.ALLOW && aPermission.sharingState) {
-      state = SitePermissions.ALLOW;
-      scope = SitePermissions.SCOPE_REQUEST;
+    if (state != lazy.SitePermissions.ALLOW && aPermission.sharingState) {
+      state = lazy.SitePermissions.ALLOW;
+      scope = lazy.SitePermissions.SCOPE_REQUEST;
     }
-    let l10nId = SitePermissions.getCurrentStateL10nId(state, scope);
+    let l10nId = lazy.SitePermissions.getCurrentStateL10nId(state, scope);
     if (l10nId) {
       document.l10n.setAttributes(label, l10nId);
     }
     return label;
-  },
+  }
 
   _removePermPersistentAllow(principal, id) {
-    let perm = SitePermissions.getForPrincipal(principal, id);
+    let perm = lazy.SitePermissions.getForPrincipal(principal, id);
     if (
-      perm.state == SitePermissions.ALLOW &&
-      perm.scope == SitePermissions.SCOPE_PERSISTENT
+      perm.state == lazy.SitePermissions.ALLOW &&
+      perm.scope == lazy.SitePermissions.SCOPE_PERSISTENT
     ) {
-      SitePermissions.removeFromPrincipal(principal, id);
+      lazy.SitePermissions.removeFromPrincipal(principal, id);
     }
-  },
+  }
 
   _createPermissionClearButton({
     permission,
@@ -914,9 +977,11 @@ var gPermissionPanel = {
     idNoSuffix = permission.id,
     clearCallback = () => {},
   }) {
-    let button = document.createXULElement("button");
+    let button = this.#window.document.createXULElement("button");
     button.setAttribute("class", "permission-popup-permission-remove-button");
-    let tooltiptext = gNavigatorBundle.getString("permissions.remove.tooltip");
+    let tooltiptext = this.#window.gNavigatorBundle.getString(
+      "permissions.remove.tooltip"
+    );
     button.setAttribute("tooltiptext", tooltiptext);
     button.addEventListener("command", () => {
       let browser = this.browser;
@@ -946,12 +1011,12 @@ var gPermissionPanel = {
       // the list if they both exist and use it to stand in for both.
       if (idNoSuffix == "3rdPartyFrameStorage") {
         let [, matchSite] = permission.id.split(
-          SitePermissions.PERM_KEY_DELIMITER
+          lazy.SitePermissions.PERM_KEY_DELIMITER
         );
-        let permissions = SitePermissions.getAllForBrowser(browser);
+        let permissions = lazy.SitePermissions.getAllForBrowser(browser);
         let removePermissions = permissions.filter(function (removePermission) {
           let [id, key] = removePermission.id.split(
-            SitePermissions.PERM_KEY_DELIMITER
+            lazy.SitePermissions.PERM_KEY_DELIMITER
           );
           if (id != "3rdPartyStorage") {
             return false;
@@ -965,7 +1030,7 @@ var gPermissionPanel = {
           }
         });
         for (let removePermission of removePermissions) {
-          SitePermissions.removeFromPrincipal(
+          lazy.SitePermissions.removeFromPrincipal(
             contentPrincipal,
             removePermission.id,
             browser
@@ -973,7 +1038,7 @@ var gPermissionPanel = {
         }
       }
 
-      SitePermissions.removeFromPrincipal(
+      lazy.SitePermissions.removeFromPrincipal(
         contentPrincipal,
         permission.id,
         browser
@@ -982,19 +1047,21 @@ var gPermissionPanel = {
       // Record telemetry for notification permission revocation via toolbar
       if (idNoSuffix === "desktop-notification") {
         Glean.webNotificationPermission.permissionRevokedToolbar.record({
-          site_category: SiteCategory.getCategory(gBrowser.contentPrincipal),
+          site_category: lazy.SiteCategory.getCategory(
+            this.#window.gBrowser.contentPrincipal
+          ),
         });
       }
 
       this._permissionReloadHint.hidden = false;
 
       if (idNoSuffix === "geo") {
-        gBrowser.updateBrowserSharing(browser, { geo: false });
+        this.#window.gBrowser.updateBrowserSharing(browser, { geo: false });
       } else if (idNoSuffix === "xr") {
-        gBrowser.updateBrowserSharing(browser, { xr: false });
+        this.#window.gBrowser.updateBrowserSharing(browser, { xr: false });
       } else if (idNoSuffix === "serial") {
-        SerialDeviceSharingHelper.resetBrowserCount(browser);
-        gBrowser.updateBrowserSharing(browser, { serial: false });
+        lazy.SerialDeviceSharingHelper.resetBrowserCount(browser);
+        this.#window.gBrowser.updateBrowserSharing(browser, { serial: false });
         Services.obs.notifyObservers(
           browser.browsingContext,
           "serial-permission-revoked"
@@ -1005,15 +1072,15 @@ var gPermissionPanel = {
     });
 
     return button;
-  },
+  }
 
   _getGeoLocationLastAccess() {
     return new Promise(resolve => {
       let lastAccess = null;
-      ContentPrefService2.getByDomainAndName(
-        gBrowser.currentURI.spec,
+      lazy.ContentPrefService2.getByDomainAndName(
+        this.#window.gBrowser.currentURI.spec,
         "permissions.geoLocation.lastAccess",
-        gBrowser.selectedBrowser.loadContext,
+        this.#window.gBrowser.selectedBrowser.loadContext,
         {
           handleResult(pref) {
             lastAccess = pref.value;
@@ -1024,9 +1091,10 @@ var gPermissionPanel = {
         }
       );
     });
-  },
+  }
 
   async _createGeoLocationLastAccessIndicator() {
+    let { document } = this.#window;
     let lastAccessStr = await this._getGeoLocationLastAccess();
     let geoContainer = document.getElementById(
       "permission-popup-geo-container"
@@ -1061,7 +1129,7 @@ var gPermissionPanel = {
     text.setAttribute("flex", "1");
     text.setAttribute("class", "permission-popup-permission-label");
 
-    text.textContent = gNavigatorBundle.getFormattedString(
+    text.textContent = this.#window.gNavigatorBundle.getFormattedString(
       "geolocationLastAccessIndicatorText",
       [timeFormat.formatBestUnit(lastAccess)]
     );
@@ -1069,7 +1137,7 @@ var gPermissionPanel = {
     indicator.appendChild(text);
 
     geoContainer.appendChild(indicator);
-  },
+  }
 
   /**
    * Create a permission item for a WebRTC permission. May return null if there
@@ -1088,12 +1156,12 @@ var gPermissionPanel = {
     // Only show WebRTC device-specific ALLOW permissions. Since we only show
     // one permission item per device type, we don't support showing mixed
     // states where one devices is allowed and another one blocked.
-    if (key && permission.state != SitePermissions.ALLOW) {
+    if (key && permission.state != lazy.SitePermissions.ALLOW) {
       return null;
     }
     // Check if there is already an item for this permission. Multiple
     // permissions with the same id can be set, but with different keys.
-    let item = document.querySelector(
+    let item = this.#window.document.querySelector(
       `.permission-popup-permission-item-${id}`
     );
 
@@ -1104,7 +1172,7 @@ var gPermissionPanel = {
         return null;
       }
     } else if (item) {
-      if (permission.state == SitePermissions.PROMPT) {
+      if (permission.state == lazy.SitePermissions.PROMPT) {
         return null;
       }
       // If we have a single-key (not device specific) webRTC permission
@@ -1117,12 +1185,13 @@ var gPermissionPanel = {
       permission,
       idNoSuffix: id,
       clearCallback: () => {
-        webrtcUI.clearPermissionsAndStopSharing([id], this.browser);
+        lazy.webrtcUI.clearPermissionsAndStopSharing([id], this.browser);
       },
     });
-  },
+  }
 
   _createProtocolHandlerPermissionItem(permission, key) {
+    let { document } = this.#window;
     let container = document.getElementById(
       "permission-popup-open-protocol-handler-container"
     );
@@ -1148,7 +1217,7 @@ var gPermissionPanel = {
     text.setAttribute("flex", "1");
     text.setAttribute("class", "permission-popup-permission-label-subitem");
 
-    text.textContent = gNavigatorBundle.getFormattedString(
+    text.textContent = this.#window.gNavigatorBundle.getFormattedString(
       "openProtocolHandlerPermissionEntryLabel",
       [key]
     );
@@ -1179,25 +1248,31 @@ var gPermissionPanel = {
 
     // If container already exists in permission list, don't return it again.
     return initialCall && container;
-  },
+  }
 
   _createBlockedRedirectText() {
-    let text = document.createXULElement("label", { is: "text-link" });
+    let { document } = this.#window;
+    let text = document.createXULElement("label", {
+      is: "text-link",
+    });
     text.setAttribute("class", "permission-popup-permission-label");
     text.addEventListener("click", () => {
-      gBrowser.selectedBrowser.popupAndRedirectBlocker.unblockFirstRedirect();
+      this.#window.gBrowser.selectedBrowser.popupAndRedirectBlocker.unblockFirstRedirect();
     });
 
     document.l10n.setAttributes(text, "site-permissions-unblock-redirect");
 
     return text;
-  },
+  }
 
   _createBlockedPopupText(aTotalBlockedPopups) {
-    let text = document.createXULElement("label", { is: "text-link" });
+    let { document } = this.#window;
+    let text = document.createXULElement("label", {
+      is: "text-link",
+    });
     text.setAttribute("class", "permission-popup-permission-label");
     text.addEventListener("click", () => {
-      gBrowser.selectedBrowser.popupAndRedirectBlocker.unblockAllPopups();
+      this.#window.gBrowser.selectedBrowser.popupAndRedirectBlocker.unblockAllPopups();
     });
 
     document.l10n.setAttributes(text, "site-permissions-open-blocked-popups", {
@@ -1205,9 +1280,10 @@ var gPermissionPanel = {
     });
 
     return text;
-  },
+  }
 
   _createBlockedPopupIndicator(aTotalBlockedPopups, aIsRedirectBlocked) {
+    let { document } = this.#window;
     let indicator = document.createXULElement("hbox");
     indicator.setAttribute("class", "permission-popup-permission-item");
     indicator.setAttribute("align", "center");
@@ -1224,14 +1300,8 @@ var gPermissionPanel = {
     document
       .getElementById("permission-popup-container")
       .appendChild(indicator);
-  },
-};
-
-ChromeUtils.defineLazyGetter(
-  gPermissionPanel,
-  "_l10n",
-  () => new DOMLocalization(["browser/sitePermissions.ftl"], true)
-);
+  }
+}
 
 /**
  * Returns an object containing two booleans: {camGrace, micGrace},
@@ -1241,18 +1311,19 @@ ChromeUtils.defineLazyGetter(
  * @param browser - Browser element to get permissions for.
  */
 function hasMicCamGracePeriodsSolely(browser) {
-  let perms = SitePermissions.getAllForBrowser(browser);
+  let perms = lazy.SitePermissions.getAllForBrowser(browser);
   let micGrace = false;
   let micGrant = false;
   let camGrace = false;
   let camGrant = false;
   for (const perm of perms) {
-    if (perm.state != SitePermissions.ALLOW) {
+    if (perm.state != lazy.SitePermissions.ALLOW) {
       continue;
     }
-    let [id, key] = perm.id.split(SitePermissions.PERM_KEY_DELIMITER);
-    let temporary = !!key && perm.scope == SitePermissions.SCOPE_TEMPORARY;
-    let persistent = !key && perm.scope == SitePermissions.SCOPE_PERSISTENT;
+    let [id, key] = perm.id.split(lazy.SitePermissions.PERM_KEY_DELIMITER);
+    let temporary = !!key && perm.scope == lazy.SitePermissions.SCOPE_TEMPORARY;
+    let persistent =
+      !key && perm.scope == lazy.SitePermissions.SCOPE_PERSISTENT;
 
     if (id == "microphone") {
       if (temporary) {
@@ -1274,10 +1345,3 @@ function hasMicCamGracePeriodsSolely(browser) {
   }
   return { micGrace: micGrace && !micGrant, camGrace: camGrace && !camGrant };
 }
-
-XPCOMUtils.defineLazyPreferenceGetter(
-  gPermissionPanel,
-  "_gumShowAlwaysAsk",
-  "permissions.media.show_always_ask.enabled",
-  false
-);
