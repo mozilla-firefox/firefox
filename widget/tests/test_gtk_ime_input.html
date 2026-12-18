@@ -535,5 +535,43 @@ add_task(function test_bug1712269() {
   ], "Commit without key events");
 });
 
+
+// If commit is received without a composition, it shouldn't reset the IME.
+// Otherwise FCITX preedit-disabled mode is broken since a key press may commit
+// the previous composition and immediately start a new one.
+add_task(function test_bug1742039() {
+  for (const contextID of ["fcitx", "fcitx5"]) {
+    input.value = "";
+    emulator.setContextID(contextID);
+    emulator.sendKeyPress("a", () => {
+      emulator.sendRetrieveSurroundingSignal();
+      return true;
+    });
+    emulator.sendKeyRelease("a", () => {
+      emulator.sendRetrieveSurroundingSignal();
+      return false;
+    });
+    emulator.sendKeyPress("b", () => {
+      emulator.sendRetrieveSurroundingSignal();
+      return true;
+    });
+    didResetIME = false;
+    emulator.sendCommitSignal("abc");
+    is(didResetIME, false, "Shouldn't reset IME due to commit.");
+    emulator.sendKeyRelease("b", () => {
+      emulator.sendRetrieveSurroundingSignal();
+      return false;
+    });
+    is(input.value, "abc", "Final value is correct.");
+    checkEvents([
+      // FIXME: There should be a Process keydown for the A key press.
+      {type:"keyup", key:"a"},
+      {type:"keydown", key:"Process"},
+      {type:"input", data:"abc"},
+      {type:"keyup", key:"b"},
+    ], `${contextID} with preedit disabled`);
+  }
+});
+
 </script>
 </body>
