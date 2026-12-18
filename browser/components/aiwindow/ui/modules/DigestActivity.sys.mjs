@@ -22,14 +22,15 @@ export const DigestActivity = {
   DIGEST_ENABLED,
 
   /**
-   * Loads the suggestions the "Create a digest" menu lists: suggested digests
-   * without an ai_tab_slug, since those get their own "Try this" prompt.
+   * Loads the suggestions the "Create a digest" menu lists: every suggested
+   * digest except the best one with a pregenerated report, which gets its own
+   * "Try this" prompt.
    *
-   * @returns {Promise<object[]>} Suggested digests, strongest first.
+   * @returns {Promise<object[]>} Suggested digests, in stored order.
    */
   async getCreateMenuSuggestions() {
-    const suggestions = await lazy.DigestManager.getSuggestedDigests();
-    return suggestions.filter(({ ai_tab_slug }) => !ai_tab_slug?.length);
+    const { other } = await lazy.DigestManager.getSuggestedDigests();
+    return other;
   },
 
   /**

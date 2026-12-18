@@ -89,10 +89,12 @@ describe("DigestStore", () => {
       const allSet = makeDigest({
         id: "all-set",
         ai_tab_slug: [
+          { slug: "lisbon-news-suggested", ran_at: null },
           { slug: "lisbon-news", ran_at: 1000 },
           { slug: "lisbon-news-2", ran_at: 2000 },
         ],
         length: DIGEST_LENGTH.SHORT,
+        best_suggestion: true,
         last_run_time: 2000,
         last_read_time: 2500,
         next_run_time: 3000,
@@ -106,7 +108,7 @@ describe("DigestStore", () => {
       Assert.deepEqual(
         await store.getDigests(),
         [allNull, allSet],
-        "ai_tab_slug, schedule, length, last_run_time, last_read_time, next_run_time, and enabled_at load unchanged whether empty, null, or set"
+        "ai_tab_slug, schedule, length, best_suggestion, last_run_time, last_read_time, next_run_time, and enabled_at load unchanged whether empty, null, or set"
       );
     });
 
@@ -163,6 +165,21 @@ describe("DigestStore", () => {
         await IOUtils.readJSON(path, { decompress: true }),
         { version: 1, digests: expected },
         "The next save writes the migrated enabled_at"
+      );
+    });
+
+    it("should load a digest saved before best_suggestion existed as not the best", async () => {
+      const withoutBest = makeDigest();
+      delete withoutBest.best_suggestion;
+      await IOUtils.writeJSON(
+        path,
+        { version: 1, digests: [withoutBest] },
+        { compress: true }
+      );
+      Assert.deepEqual(
+        await store.getDigests(),
+        [{ ...withoutBest, best_suggestion: false }],
+        "A digest without best_suggestion loads with best_suggestion false"
       );
     });
 
@@ -314,6 +331,7 @@ describe("DigestStore", () => {
           domains: [],
           schedule: null,
           length: null,
+          best_suggestion: false,
           last_run_time: null,
           last_read_time: null,
           next_run_time: null,
@@ -394,7 +412,6 @@ describe("DigestStore", () => {
         { ai_tab_slug: [{ slug: 42, ran_at: 1000 }] },
         { ai_tab_slug: [{ slug: "lisbon-news", ran_at: -1 }] },
         { ai_tab_slug: [{ slug: "lisbon-news", ran_at: 1.5 }] },
-        { ai_tab_slug: [{ slug: "lisbon-news", ran_at: null }] },
         { ai_tab_slug: [{ slug: "lisbon-news", ran_at: 1000, extra: true }] },
         {
           ai_tab_slug: [
@@ -411,6 +428,8 @@ describe("DigestStore", () => {
         { length: "long" },
         { length: "" },
         { length: undefined },
+        { best_suggestion: "true" },
+        { best_suggestion: null },
         { last_run_time: -1 },
         { last_run_time: 1.5 },
         { last_run_time: undefined },
@@ -749,6 +768,7 @@ describe("DigestStore", () => {
         { ai_tab_slug: null },
         { ai_tab_slug: "lisbon-news" },
         { ai_tab_slug: [{ slug: "", ran_at: 1000 }] },
+        { best_suggestion: 1 },
         { domains: ["   "] },
         { title: "   " },
         { last_read_time: 1.5 },
@@ -1512,7 +1532,7 @@ describe("DigestStore", () => {
 
     it("should drop digests missing required fields", async () => {
       const fields = Object.keys(makeDigest()).filter(
-        field => !["length", "enabled_at"].includes(field)
+        field => !["length", "best_suggestion", "enabled_at"].includes(field)
       );
       const invalidDigests = fields.map(field => {
         const digest = makeDigest({ id: `missing-${field}` });
@@ -1748,6 +1768,7 @@ function makeDigest(overrides = {}) {
       minute: 30,
     },
     length: DIGEST_LENGTH.STANDARD,
+    best_suggestion: false,
     last_run_time: null,
     last_read_time: null,
     next_run_time: 1000,

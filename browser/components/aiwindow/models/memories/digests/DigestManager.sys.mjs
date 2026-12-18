@@ -10,6 +10,8 @@ import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
 
 const lazy = XPCOMUtils.declareLazy({
   AITab: "moz-src:///browser/components/aiwindow/models/aitab/AITab.sys.mjs",
+  AITabStore:
+    "moz-src:///browser/components/aiwindow/ui/modules/AITabStore.sys.mjs",
   AuthProvider:
     "moz-src:///browser/components/aiwindow/models/AuthProvider.sys.mjs",
   buildConversation:
@@ -105,6 +107,34 @@ const EDITABLE_FIELDS = new Set([
   "domains",
   "length",
 ]);
+
+// Longest slug AITab.slugify returns, so a suggested slug passes through it
+// unchanged.
+const MAX_DIGEST_SLUG_LENGTH = 60;
+
+/**
+ * Create a slug for a digest's first AI tab page: its title's slug followed
+ * by the current UTC date and time, as `title-YYYYMMDD-HHMMSS`.
+ *
+ * The title part is shortened so the whole slug fits
+ * {@link MAX_DIGEST_SLUG_LENGTH}, and only hyphens join the parts, so
+ * AITab.slugify leaves the slug unchanged.
+ *
+ * @param {string} title - Digest title.
+ * @returns {Promise<string>} The reserved slug. The caller releases it with
+ *   AITabStore.releaseSlug.
+ */
+async function createDigestSlug(title) {
+  const time = new Date()
+    .toISOString()
+    .slice(0, 19)
+    .replace(/[-:]/g, "")
+    .replace("T", "-");
+  const base = lazy.AITab.slugify(title)
+    .slice(0, MAX_DIGEST_SLUG_LENGTH - time.length - 1)
+    .replace(/-+$/, "");
+  return lazy.AITabStore.reserveSlug(`${base}-${time}`);
+}
 
 /**
  * Return the host of an http(s) URL or bare domain, without a leading "www.".
@@ -215,13 +245,28 @@ export const DigestManager = {
   },
 
   /**
-   * Return all suggested-type digests.
+   * Return all suggested-type digests, split into the one suggestion
+   * generation picked as the highest confidence and the rest.
    *
-   * @returns {Promise<Digest[]>} Suggested digests, strongest backing memory
-   *   first; digests whose memory is missing come last.
+   * @returns {Promise<{best: Digest[], other: Digest[]}>} `best` holds at most
+   *   one digest; `other` holds the rest, in stored order.
    */
   async getSuggestedDigests() {
-    const digests = await lazy.DigestStore.getDigests({
+    const best = [];
+    const other = [];
+    for (const digest of await this._getAllSuggestedDigests()) {
+      (digest.best_suggestion ? best : other).push(digest);
+    }
+    return { best, other };
+  },
+
+  /**
+   * Return all suggested-type digests as a single list.
+   *
+   * @returns {Promise<Digest[]>} Suggested digests, in stored order.
+   */
+  async _getAllSuggestedDigests() {
+    return lazy.DigestStore.getDigests({
       attributeFilters: [
         {
           field: "status",
@@ -230,17 +275,6 @@ export const DigestManager = {
         },
       ],
     });
-    if (!digests.length) {
-      return digests;
-    }
-    const memories = await lazy.MemoriesManager.getMemoriesByID(
-      new Set(digests.map(digest => digest.memory_id))
-    );
-    const strengths = new Map(
-      memories.map(memory => [memory.id, memory.strength])
-    );
-    const strengthOf = digest => strengths.get(digest.memory_id) ?? -Infinity;
-    return digests.toSorted((a, b) => strengthOf(b) - strengthOf(a));
   },
 
   /**
@@ -421,8 +455,12 @@ export const DigestManager = {
     if (!digest) {
       return null;
     }
-    for (const { slug } of digest.ai_tab_slug) {
-      await lazy.AITab.deletePage(slug);
+    for (const { slug, ran_at } of digest.ai_tab_slug) {
+      // Suggested digests get their first slug pregenerated, but it does
+      // not map to an AITabStore entry until the first report is generated
+      if (ran_at !== null) {
+        await lazy.AITab.deletePage(slug);
+      }
     }
     return lazy.DigestStore.updateDigest(id, {
       status: lazy.DIGEST_STATUS.DISABLED,
@@ -648,6 +686,9 @@ export const DigestManager = {
    * are no longer candidates are deleted. The existing suggestions are kept
    * when there are no new candidates or the LLM call fails.
    *
+   * Unless the LLM call fails, the suggestion backing the strongest candidate
+   * memory is then marked as the best suggestion.
+   *
    * @param {object} [options]
    * @param {number} [options.maxAttempts] - Maximum LLM call attempts.
    * @param {number} [options.retryDelayMs] - Delay between retryable attempts.
@@ -668,7 +709,7 @@ export const DigestManager = {
     // When a selected memory already backs an existing suggestion, keep
     // its existing text attributes rather than regenerating
     const suggestedMemoryIds = new Set(
-      (await this.getSuggestedDigests()).map(digest => digest.memory_id)
+      (await this._getAllSuggestedDigests()).map(digest => digest.memory_id)
     );
     const newMemories = memories.filter(
       memory => !suggestedMemoryIds.has(memory.id)
@@ -677,6 +718,7 @@ export const DigestManager = {
       lazy.console.debug(
         "Every candidate memory already backs a digest suggestion"
       );
+      await this._markBestDigestSuggestion(memories);
       return [];
     }
 
@@ -758,7 +800,50 @@ export const DigestManager = {
         new Set(memories.map(memory => memory.id))
       );
     }
-    return saved;
+    await this._markBestDigestSuggestion(memories);
+    if (!saved.length) {
+      return saved;
+    }
+    // Re-read so the returned digests carry the best suggestion mark
+    return lazy.DigestStore.getDigests({
+      digestIds: new Set(saved.map(({ id }) => id)),
+    });
+  },
+
+  /**
+   * Mark the single best digest suggestion and make sure no other suggestions
+   * are marked.
+   *
+   * The suggestion backing the strongest one is the best.
+   *
+   * @param {Array<object>} memories - Candidate memories
+   */
+  async _markBestDigestSuggestion(memories) {
+    const suggestions = await this._getAllSuggestedDigests();
+
+    // Sort memories by strength, then take the top one as the best
+    const strengths = new Map(
+      memories.map(memory => [memory.id, memory.strength])
+    );
+    const best = suggestions
+      .filter(digest => strengths.has(digest.memory_id))
+      .reduce(
+        (top, digest) =>
+          !top || strengths.get(digest.memory_id) > strengths.get(top.memory_id)
+            ? digest
+            : top,
+        null
+      );
+
+    // Flag the digest suggestion with the strongest memory as the best suggestion
+    for (const digest of suggestions) {
+      const isBest = digest === best;
+      if (digest.best_suggestion !== isBest) {
+        await lazy.DigestStore.updateDigest(digest.id, {
+          best_suggestion: isBest,
+        });
+      }
+    }
   },
 
   /**
@@ -767,7 +852,7 @@ export const DigestManager = {
    * @param {Set<string>} memoryIds - Memories whose suggestions are kept.
    */
   async _removeDigestSuggestionsExcept(memoryIds) {
-    for (const digest of await this.getSuggestedDigests()) {
+    for (const digest of await this._getAllSuggestedDigests()) {
       if (!memoryIds.has(digest.memory_id)) {
         await this.deleteDigest(digest.id);
       }
@@ -809,6 +894,9 @@ export const DigestManager = {
    *
    * Only domains offered for that memory are kept, up to {@link MAX_NUM_DOMAINS_PER_DIGEST_SUGGESTION}.
    *
+   * Each digest's ai_tab_slug starts with a slug suggested for its first page
+   * by createDigestSlug, with a null ran_at.
+   *
    * @param {Array<{memory: object, domains?: string[]}>} memories - Memories
    *   and their candidate domains, in prompt order.
    * @param {object} output - Output of the LLM call.
@@ -822,30 +910,43 @@ export const DigestManager = {
     }
 
     const saved = [];
-    for (const [index, result] of lazy.indexInferenceResultsById(parsed)) {
-      const entry = memories[index];
-      if (!entry) {
-        continue;
+    // Slugs stay reserved until every digest is saved, so two suggestions with
+    // the same title don't get the same slug.
+    const reservedSlugs = [];
+    try {
+      for (const [index, result] of lazy.indexInferenceResultsById(parsed)) {
+        const entry = memories[index];
+        if (!entry) {
+          continue;
+        }
+        const candidateDomains = new Set(entry.domains ?? []);
+        const domains = [
+          ...new Set(
+            (Array.isArray(result.domains) ? result.domains : [])
+              .map(normalizeDomain)
+              .filter(domain => candidateDomains.has(domain))
+          ),
+        ].slice(0, MAX_NUM_DOMAINS_PER_DIGEST_SUGGESTION);
+        const title = result.title?.trim();
+        try {
+          const slug = await createDigestSlug(title);
+          reservedSlugs.push(slug);
+          saved.push(
+            await lazy.DigestStore.addDigest({
+              memory_id: entry.memory.id,
+              title,
+              description: result.description?.trim(),
+              domains,
+              ai_tab_slug: [{ slug, ran_at: null }],
+            })
+          );
+        } catch (error) {
+          lazy.console.warn("Rejected generated digest suggestion", error);
+        }
       }
-      const candidateDomains = new Set(entry.domains ?? []);
-      const domains = [
-        ...new Set(
-          (Array.isArray(result.domains) ? result.domains : [])
-            .map(normalizeDomain)
-            .filter(domain => candidateDomains.has(domain))
-        ),
-      ].slice(0, MAX_NUM_DOMAINS_PER_DIGEST_SUGGESTION);
-      try {
-        saved.push(
-          await this.createDigest({
-            memory_id: entry.memory.id,
-            title: result.title?.trim(),
-            description: result.description?.trim(),
-            domains,
-          })
-        );
-      } catch (error) {
-        lazy.console.warn("Rejected generated digest suggestion", error);
+    } finally {
+      for (const slug of reservedSlugs) {
+        lazy.AITabStore.releaseSlug(slug);
       }
     }
     return saved;

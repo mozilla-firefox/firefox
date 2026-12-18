@@ -151,53 +151,29 @@ add_task(async function test_get_digest_by_id() {
 });
 
 /**
- * Tests getSuggestedDigests returns only suggested digests, strongest backing
- * memory first
+ * Tests getSuggestedDigests returns only suggested digests, the best
+ * suggestion apart from the rest
  */
 add_task(async function test_get_suggested_digests() {
-  const weak = await MemoryStore.addMemory({
-    memory_summary: "Following Lisbon tram news",
-    strength: 1,
-  });
-  const strong = await MemoryStore.addMemory({
-    memory_summary: "Following FC Porto matches",
-    strength: 5,
-  });
-  const weakSuggested = await DigestManager.createDigest(
-    makeDigestPartial({ memory_id: weak.id })
-  );
-  const missingMemorySuggested = await DigestManager.createDigest(
-    makeDigestPartial({ memory_id: "mem.missing" })
-  );
-  await DigestManager.createDigest(
-    makeDigestPartial({ memory_id: strong.id }),
-    {
-      enableNow: true,
-    }
-  );
-  const disabled = await DigestManager.createDigest(
-    makeDigestPartial({ memory_id: strong.id })
-  );
+  const firstOther = await DigestManager.createDigest(makeDigestPartial());
+  await DigestManager.createDigest(makeDigestPartial(), { enableNow: true });
+  const disabled = await DigestManager.createDigest(makeDigestPartial());
   await DigestManager.disableDigest(disabled.id);
-  const strongSuggested = await DigestManager.createDigest(
-    makeDigestPartial({ memory_id: strong.id })
+  const best = await DigestStore.addDigest(
+    makeDigestPartial({ best_suggestion: true })
   );
+  const secondOther = await DigestManager.createDigest(makeDigestPartial());
 
-  try {
-    Assert.deepEqual(
-      await DigestManager.getSuggestedDigests(),
-      [strongSuggested, weakSuggested, missingMemorySuggested],
-      "Returns only suggested digests, by memory strength, missing memory last"
-    );
-  } finally {
-    await MemoryStore.hardDeleteMemory(weak.id);
-    await MemoryStore.hardDeleteMemory(strong.id);
-  }
+  Assert.deepEqual(
+    await DigestManager.getSuggestedDigests(),
+    { best: [best], other: [firstOther, secondOther] },
+    "Returns only suggested digests, the best apart from the rest in stored order"
+  );
 
   await resetStore();
   Assert.deepEqual(
     await DigestManager.getSuggestedDigests(),
-    [],
+    { best: [], other: [] },
     "No suggested digests in an empty store"
   );
 });
@@ -1234,6 +1210,31 @@ add_task(async function test_disable_digest_deletes_its_pages() {
       `The page ${page.slug} is removed from history`
     );
   }
+
+  await PlacesUtils.history.clear();
+  await resetStore();
+});
+
+/**
+ * Tests disableDigest leaves alone a page saved under the digest's suggested
+ * slug, which belongs to someone else
+ */
+add_task(async function test_disable_digest_keeps_page_at_suggested_slug() {
+  const { page, toolConvId } = await seedDigestPage("lisbon-suggested");
+  const created = await DigestStore.addDigest(
+    makeDigestPartial({ ai_tab_slug: [{ slug: page.slug, ran_at: null }] })
+  );
+
+  const disabled = await DigestManager.disableDigest(created.id);
+  Assert.deepEqual(disabled.ai_tab_slug, [], "The suggested slug is unlinked");
+  Assert.ok(
+    await AITabStore.getBySlug(page.slug),
+    "The page under the suggested slug is kept"
+  );
+  Assert.ok(
+    await ConversationStore.findConversationById(toolConvId),
+    "The page's conversation is kept"
+  );
 
   await PlacesUtils.history.clear();
   await resetStore();
