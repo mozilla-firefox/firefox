@@ -8,6 +8,7 @@
     <title data-l10n-id="autofill-add-card-title"></title>
     <meta http-equiv="Content-Security-Policy" content="default-src chrome:" />
     <link rel="localization" href="browser/preferences/formAutofill.ftl" />
+    <link rel="localization" href="preview/creditCardLabel.ftl" />
     <link
       rel="stylesheet"
       href="chrome://formautofill/content/skin/editDialog-shared.css"
@@ -60,6 +61,12 @@
         <moz-input-text
           id="cc-csc"
           iconsrc="chrome://browser/skin/payment-methods-16.svg"
+        ></moz-input-text>
+      </div>
+      <div id="cc-label-container" class="container">
+        <moz-input-text
+          id="cc-label"
+          data-l10n-id="autofill-card-label"
         ></moz-input-text>
       </div>
       <div
