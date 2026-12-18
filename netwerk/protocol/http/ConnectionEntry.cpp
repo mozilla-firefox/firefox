@@ -626,15 +626,21 @@ void ConnectionEntry::RemoveExtendedCONNECTConns(HttpConnectionBase* conn) {
 
 void ConnectionEntry::MakeAllDontReuseExcept(HttpConnectionBase* conn) {
   RefPtr<HttpConnectionUDP> connUDP = do_QueryObject(conn);
+  // An outer connection to a proxy is never replaced by a connection to an
+  // origin, nor the other way around: through an HTTP/3 proxy, the UDP
+  // connections of an entry can be proxy connections, and the TCP ones tunnels
+  // over them. Connections to an origin do replace each other, so a new inner
+  // HTTP/3 connection retires an older inner HTTP/2 one.
+  auto isOuterProxyConn = [](HttpConnectionUDP* aConn) {
+    return aConn && !aConn->IsInTunnel();
+  };
   for (uint32_t index = 0; index < mActiveConns.Length(); ++index) {
     HttpConnectionBase* otherConn = mActiveConns[index];
     if (otherConn != conn) {
-      // Through an HTTP/3 proxy, the UDP connections of this entry are proxy
-      // connections and the TCP ones are tunnels over them, so one kind
-      // doesn't replace the other.
       if (IsHttp3ProxyConnection()) {
         RefPtr<HttpConnectionUDP> otherUDP = do_QueryObject(otherConn);
-        if (!connUDP != !otherUDP) {
+        if (!connUDP != !otherUDP &&
+            (isOuterProxyConn(connUDP) || isOuterProxyConn(otherUDP))) {
           continue;
         }
       }

@@ -201,6 +201,13 @@ class nsHttpConnectionMgr final : public HttpConnectionMgrShell,
   already_AddRefed<PendingTransactionInfo> FindTransactionHelper(
       bool removeWhenFound, ConnectionEntry* aEnt, nsAHttpTransaction* aTrans);
 
+  // The established outer connection to the proxy of aCi, if any.
+  already_AddRefed<HttpConnectionBase> GetOuterConnection(
+      nsHttpConnectionInfo* aCi);
+  // Starts an inner connection for a speculative transaction, such as an
+  // Alt-Svc validation. The transaction is closed when that isn't possible.
+  void StartInnerConnectionSpeculatively(ConnectionEntry* aEnt,
+                                         SpeculativeTransaction* aTrans);
   // Starts an inner connection for a transaction pending on an
   // origin-through-CONNECT-proxy entry, tunnelling through the wildcard
   // entry's outer connection. NS_ERROR_NOT_AVAILABLE when it does not apply.
