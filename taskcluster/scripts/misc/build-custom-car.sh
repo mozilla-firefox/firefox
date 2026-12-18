@@ -103,7 +103,7 @@ fi
 if [[ $(uname -s) == "Darwin" ]]; then
   MACOS_SYSROOT=$(ls -d "$MOZ_FETCHES_DIR"/MacOSX*.sdk)
   export MACOS_SYSROOT
-  CONFIG=$(echo $CONFIG mac_sdk_path='"//out/Default/MacOSX.sdk"')
+  CONFIG=$(echo $CONFIG mac_sdk_path='"//out/Default/moz-sdk/MacOSX.sdk"')
 
   PGO_SUBSTR="chrome-mac-arm-main"
 
@@ -270,8 +270,9 @@ CONFIG=$(echo $CONFIG pgo_data_path='"'$PGO_FILE'"')
 # Set up then build chrome
 if [[ $(uname -s) == "Darwin" ]]; then
   # Bug 2045375/2066139: Chromium requires sdk_inputs to be inside root_build_dir.
-  mkdir -p out/Default
-  ln -s "$MACOS_SYSROOT" out/Default/MacOSX.sdk
+  # swiftc.py needs a nonempty parent directory for the relative SDK path.
+  mkdir -p out/Default/moz-sdk
+  ln -s "$MACOS_SYSROOT" out/Default/moz-sdk/MacOSX.sdk
 fi
 
 gn gen out/Default --args="$CONFIG"

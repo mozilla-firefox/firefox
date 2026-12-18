@@ -36,7 +36,7 @@ macosx64-aarch64-custom-car:
             use_clang_modules=false,
             v8_symbol_level=0,
             # metagen re-runs gn in a temp out dir, where the
-            # //out/Default/MacOSX.sdk path falls outside root_build_dir.
+            # //out/Default/moz-sdk/MacOSX.sdk path falls outside root_build_dir.
             v8_use_metagen=false
         ]
         toolchain-artifact: public/build/car_macosx_arm.tar.zst
