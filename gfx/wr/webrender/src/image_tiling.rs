@@ -65,6 +65,10 @@ impl Iterator for RepetitionIterator {
     }
 }
 
+/// Patterns that need more repetitions than this to cover their coverage rect
+/// are not drawn.
+const MAX_REPETITIONS: f32 = 65536.0;
+
 /// Enumerate the repetitions of a pattern that cover `coverage_rect`.
 pub fn repetitions(
     pattern_rect: &LayoutRect,
@@ -111,10 +115,11 @@ pub fn repetitions(
     let mut y_count = f32::ceil((y_most - y0) / stride.height).max(0.0);
 
     // Sanity-check that we don't have anything that may cause the iterator
-    // to run indefinitely.
+    // to run indefinitely or for an unreasonable amount of time.
     let valid = x_count.is_finite()
         & y_count.is_finite()
-        & stride.is_finite();
+        & stride.is_finite()
+        & (x_count * y_count <= MAX_REPETITIONS);
 
     if !valid {
         x_count = 0.0;
