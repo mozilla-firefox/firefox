@@ -4,7 +4,7 @@
 "use strict";
 
 const { MAX_TABS } = ChromeUtils.importESModule(
-  "moz-src:///browser/components/aiwindow/models/Tools.sys.mjs"
+  "moz-src:///browser/components/aiwindow/models/TabUtils.sys.mjs"
 );
 
 /**

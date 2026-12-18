@@ -53,6 +53,8 @@ firefox-appdir = "browser"
 
 ["test_SensitiveInfoDetector.js"]
 
+["test_TabUtils.js"]
+
 ["test_TelemetryManager.js"]
 
 ["test_TelemetryUtils.js"]
@@ -64,8 +66,6 @@ firefox-appdir = "browser"
 ["test_ToolDefinitions.js"]
 
 ["test_Tools_GetOpenTabs.js"]
-
-["test_Tools_GetTabList.js"]
 
 ["test_Tools_GetUserMemories.js"]
 

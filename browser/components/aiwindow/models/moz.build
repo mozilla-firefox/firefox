@@ -40,6 +40,7 @@ MOZ_SRC_FILES += [
     "SecurityProperties.sys.mjs",
     "SmartFormFillModel.sys.mjs",
     "SmartWindowLocation.sys.mjs",
+    "TabUtils.sys.mjs",
     "TelemetryManager.sys.mjs",
     "TelemetryQueue.sys.mjs",
     "TelemetryUtils.sys.mjs",

@@ -36,7 +36,7 @@ const lazy = XPCOMUtils.declareLazy({
   GetPageContentTool:
     "moz-src:///browser/components/aiwindow/models/tools/GetPageContentTool.sys.mjs",
   MAX_TAB_GROUP_MEMBERS:
-    "moz-src:///browser/components/aiwindow/models/Tools.sys.mjs",
+    "moz-src:///browser/components/aiwindow/models/TabUtils.sys.mjs",
   MODEL_FEATURES: "moz-src:///browser/components/aiwindow/models/Utils.sys.mjs",
   openAIEngine:
     "moz-src:///browser/components/aiwindow/models/openAIEngine.sys.mjs",

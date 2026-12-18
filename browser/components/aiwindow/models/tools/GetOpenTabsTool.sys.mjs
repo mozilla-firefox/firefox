@@ -3,7 +3,7 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 /**
- * @import { TabInfo } from "moz-src:///browser/components/aiwindow/models/Tools.sys.mjs"
+ * @import { TabInfo } from "moz-src:///browser/components/aiwindow/models/TabUtils.sys.mjs"
  * @import { ToolInvocation } from "moz-src:///browser/components/aiwindow/models/tools/Tool.sys.mjs"
  */
 
@@ -18,8 +18,8 @@ const lazy = XPCOMUtils.declareLazy({
   cosSim: "chrome://global/content/ml/NLPUtils.sys.mjs",
   embeddingsGeneratorFactory:
     "chrome://global/content/ml/EmbeddingsGenerator.sys.mjs",
-  getTabList: "moz-src:///browser/components/aiwindow/models/Tools.sys.mjs",
-  MAX_TABS: "moz-src:///browser/components/aiwindow/models/Tools.sys.mjs",
+  getTabList: "moz-src:///browser/components/aiwindow/models/TabUtils.sys.mjs",
+  MAX_TABS: "moz-src:///browser/components/aiwindow/models/TabUtils.sys.mjs",
   PrivateBrowsingUtils: "resource://gre/modules/PrivateBrowsingUtils.sys.mjs",
   SessionStore:
     "moz-src:///browser/components/sessionstore/SessionStore.sys.mjs",

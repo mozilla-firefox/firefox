@@ -8,7 +8,7 @@ const lazy = XPCOMUtils.declareLazy({
   clearTimeout: "resource://gre/modules/Timer.sys.mjs",
   MAX_SELECTED_TABS:
     "chrome://browser/content/aiwindow/modules/SmartFormFillConstants.mjs",
-  getTabList: "moz-src:///browser/components/aiwindow/models/Tools.sys.mjs",
+  getTabList: "moz-src:///browser/components/aiwindow/models/TabUtils.sys.mjs",
   FormAutofillUtils:
     "moz-src:///toolkit/components/formautofill/shared/FormAutofillUtils.sys.mjs",
   FormHistory: "resource://gre/modules/FormHistory.sys.mjs",
@@ -20,7 +20,7 @@ const lazy = XPCOMUtils.declareLazy({
   maxTabs: { pref: "browser.smartwindow.smartformfill.maxTabs" },
 });
 
-/** @typedef {import("moz-src:///browser/components/aiwindow/models/Tools.sys.mjs").TabInfo} TabInfo */
+/** @typedef {import("moz-src:///browser/components/aiwindow/models/TabUtils.sys.mjs").TabInfo} TabInfo */
 /** @typedef {import("moz-src:///browser/components/aiwindow/models/SmartFormFillModel.sys.mjs").Candidate} Candidate */
 /** @typedef {import("moz-src:///browser/components/aiwindow/models/SmartFormFillModel.sys.mjs").ClassificationResponse} ClassificationResponse */
 /** @typedef {import("moz-src:///browser/components/aiwindow/models/SmartFormFillModel.sys.mjs").ClassifyFieldsRequestBody} ClassifyFieldsRequestBody */

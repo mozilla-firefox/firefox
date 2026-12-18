@@ -21,6 +21,8 @@ const lazy = XPCOMUtils.declareLazy({
     "moz-src:///browser/components/aiwindow/models/PromptLoader.sys.mjs",
   clearTimeout: "resource://gre/modules/Timer.sys.mjs",
   GetPageContent: "moz-src:///browser/components/aiwindow/models/Tools.sys.mjs",
+  getTabWithURL:
+    "moz-src:///browser/components/aiwindow/models/TabUtils.sys.mjs",
   loadPrompt:
     "moz-src:///browser/components/aiwindow/models/PromptLoader.sys.mjs",
   MemoriesManager:
@@ -311,7 +313,7 @@ export const MonitorSetup = {
    * @returns {Promise<string>} The text of the pages that could be read, or ""
    */
   async _extractOpenPageText(urls, conversation) {
-    const openUrls = urls.filter(url => lazy.GetPageContent.getTabWithURL(url));
+    const openUrls = urls.filter(url => lazy.getTabWithURL(url));
     if (!openUrls.length) {
       return "";
     }

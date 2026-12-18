@@ -22,7 +22,8 @@ const lazy = XPCOMUtils.declareLazy({
   formAutofillStorage: "resource://autofill/FormAutofillStorage.sys.mjs",
   FormAutofillUtils:
     "moz-src:///toolkit/components/formautofill/shared/FormAutofillUtils.sys.mjs",
-  GetPageContent: "moz-src:///browser/components/aiwindow/models/Tools.sys.mjs",
+  getTabWithURL:
+    "moz-src:///browser/components/aiwindow/models/TabUtils.sys.mjs",
   MAX_SELECTED_TABS:
     "chrome://browser/content/aiwindow/modules/SmartFormFillConstants.mjs",
   SOURCE_EDITOR_RESULT:
@@ -323,7 +324,7 @@ export async function getSourceTexts(windowGlobal, tabs) {
   const [pageText] = await Promise.all([
     getPageText(windowGlobal, textCharLimit),
     ...tabs.map(async ({ id, url }) => {
-      const tab = lazy.GetPageContent.getTabWithURL(url);
+      const tab = lazy.getTabWithURL(url);
       const tabWindowGlobal =
         tab?.linkedBrowser.browsingContext?.currentWindowGlobal;
       if (tabWindowGlobal) {
