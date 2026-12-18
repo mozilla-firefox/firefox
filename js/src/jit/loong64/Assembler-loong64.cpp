@@ -3388,7 +3388,7 @@ BufferOffset AssemblerLOONG64::as_vldi(VRegister vd, int32_t imm13) {
 namespace {
 
 template <typename LanesT>
-static bool LanesAllEqual(const LanesT& lanes) {
+constexpr bool LanesAllEqual(const LanesT& lanes) {
   return std::all_of(std::begin(lanes), std::end(lanes),
                      [&](const auto& lane) { return lane == lanes[0]; });
 }
