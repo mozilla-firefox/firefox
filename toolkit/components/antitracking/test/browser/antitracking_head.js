@@ -1444,47 +1444,67 @@ this.AntiTracking = {
     });
   },
 
+  // Classifies thirdPartyDomainURI as a third-party resource of topPage, like
+  // the loads of the test, so that exception lists for topPage apply.
   async _isThirdPartyPageClassifiedAsTracker(topPage, thirdPartyDomainURI) {
-    let channel;
-    await new Promise((resolve, reject) => {
-      channel = NetUtil.newChannel({
-        uri: thirdPartyDomainURI,
-        loadingPrincipal: Services.scriptSecurityManager.createContentPrincipal(
-          thirdPartyDomainURI,
-          {}
-        ),
-        securityFlags:
-          Ci.nsILoadInfo.SEC_ALLOW_CROSS_ORIGIN_SEC_CONTEXT_IS_NULL,
-        contentPolicyType: Ci.nsIContentPolicy.TYPE_OTHER,
-      });
+    const CLASSIFIER_BLOCK_ERRORS = [
+      Cr.NS_ERROR_TRACKING_URI,
+      Cr.NS_ERROR_FINGERPRINTING_URI,
+      Cr.NS_ERROR_CRYPTOMINING_URI,
+      Cr.NS_ERROR_SOCIALTRACKING_URI,
+      Cr.NS_ERROR_EMAILTRACKING_URI,
+    ];
+    let topPageURI = Services.io.newURI(topPage);
+    let channel = NetUtil.newChannel({
+      uri: thirdPartyDomainURI,
+      loadingPrincipal: Services.scriptSecurityManager.createContentPrincipal(
+        thirdPartyDomainURI,
+        {}
+      ),
+      securityFlags: Ci.nsILoadInfo.SEC_ALLOW_CROSS_ORIGIN_SEC_CONTEXT_IS_NULL,
+      contentPolicyType: Ci.nsIContentPolicy.TYPE_OTHER,
+    });
 
-      channel
-        .QueryInterface(Ci.nsIHttpChannelInternal)
-        .setTopWindowURIIfUnknown(Services.io.newURI(topPage));
+    // Without a browsing context, the channel is third-party to the top-level
+    // window when it is third-party to the partition key.
+    channel.loadInfo.cookieJarSettings.initWithURI(topPageURI, false);
+    channel
+      .QueryInterface(Ci.nsIHttpChannelInternal)
+      .setTopWindowURIIfUnknown(topPageURI);
 
-      function Listener() {}
-      Listener.prototype = {
+    return new Promise((resolve, reject) => {
+      channel.asyncOpen({
         onStartRequest() {},
         onDataAvailable(request, stream, off, cnt) {
           // Consume the data to prevent hitting the assertion.
           NetUtil.readInputStreamToString(stream, cnt);
         },
-        onStopRequest(request) {
-          let status = request.QueryInterface(Ci.nsIHttpChannel).responseStatus;
-          if (status == 200) {
-            resolve();
-          } else {
-            reject();
+        onStopRequest(request, status) {
+          // A load blocked by tracking protection is classified.
+          if (CLASSIFIER_BLOCK_ERRORS.includes(status)) {
+            resolve(true);
+            return;
           }
+          if (
+            !Components.isSuccessCode(status) ||
+            request.QueryInterface(Ci.nsIHttpChannel).responseStatus != 200
+          ) {
+            reject(
+              new Error(
+                `Failed to load ${thirdPartyDomainURI.spec}: status 0x${status.toString(16)}`
+              )
+            );
+            return;
+          }
+          resolve(
+            !!(
+              request.QueryInterface(Ci.nsIClassifiedChannel)
+                .classificationFlags &
+              Ci.nsIClassifiedChannel.CLASSIFIED_ANY_BASIC_TRACKING
+            )
+          );
         },
-      };
-      let listener = new Listener();
-      channel.asyncOpen(listener);
+      });
     });
-
-    return !!(
-      channel.QueryInterface(Ci.nsIClassifiedChannel).classificationFlags &
-      Ci.nsIClassifiedChannel.CLASSIFIED_ANY_BASIC_TRACKING
-    );
   },
 };
