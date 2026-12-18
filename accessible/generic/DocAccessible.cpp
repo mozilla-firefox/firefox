@@ -2830,11 +2830,13 @@ void DocAccessible::DoARIAOwnsRelocation(LocalAccessible* aOwner) {
         child = GetAccService()->CreateAccessible(childEl, aOwner);
         if (child) {
           TreeMutation imut(aOwner);
+          // Flag the child before inserting it, so that the owner keeps it
+          // after its ordinal children.
+          child->SetRelocated(true);
           aOwner->InsertChildAt(insertIdx, child);
           imut.AfterInsertion(child);
           imut.Done();
 
-          child->SetRelocated(true);
           owned->InsertElementAt(idx, child);
           idx++;
 
@@ -2905,7 +2907,7 @@ void DocAccessible::DoARIAOwnsRelocation(LocalAccessible* aOwner) {
       }
     }
 
-    if (MoveChild(child, aOwner, insertIdx)) {
+    if (MoveChild(child, aOwner, insertIdx, true)) {
       child->SetRelocated(true);
       MOZ_ASSERT(owned == mARIAOwnsHash.Get(aOwner));
       owned = mARIAOwnsHash.GetOrInsertNew(aOwner);
@@ -3042,8 +3044,8 @@ void DocAccessible::TrackMovedAccessible(LocalAccessible* aAcc) {
 }
 
 bool DocAccessible::MoveChild(LocalAccessible* aChild,
-                              LocalAccessible* aNewParent,
-                              int32_t aIdxInParent) {
+                              LocalAccessible* aNewParent, int32_t aIdxInParent,
+                              bool aIsARIAOwned) {
   MOZ_ASSERT(aChild, "No child");
   MOZ_ASSERT(aChild->LocalParent(), "No parent");
   // We can't guarantee MoveChild works correctly for accessibilities storing
@@ -3104,6 +3106,9 @@ bool DocAccessible::MoveChild(LocalAccessible* aChild,
   }
 
   TreeMutation imut(aNewParent);
+  // Flag an aria-owned child before inserting it, so that the new parent knows
+  // it is being relocated.
+  aChild->SetRelocated(aIsARIAOwned);
   aNewParent->InsertChildAt(aIdxInParent, aChild);
   TrackMovedAccessible(aChild);
   imut.AfterInsertion(aChild);
