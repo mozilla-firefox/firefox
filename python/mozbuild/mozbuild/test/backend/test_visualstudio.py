@@ -4,8 +4,10 @@
 
 import os
 import unittest
+from unittest import mock
 from xml.dom.minidom import parse
 
+import mozpack.path as mozpath
 from mozunit import main
 
 from mozbuild.backend.visualstudio import VisualStudioBackend
@@ -57,6 +59,32 @@ class TestVisualStudioBackend(BackendTester):
         defines = els[0].firstChild.nodeValue.split(";")
         self.assertIn("DEFINEFOO", defines)
         self.assertIn("DEFINEBAR=bar", defines)
+
+    def test_project_headers(self):
+        env = self._get_environment("visual-studio")
+        backend = VisualStudioBackend(env)
+        headers = mozpath.join(env.topobjdir, "headers")
+        os.makedirs(mozpath.join(headers, "dir.h"))
+        for name in ("b.h", "a.h", ".hidden.h", "a.c"):
+            with open(mozpath.join(headers, name), "w"):
+                pass
+        path = mozpath.relpath(headers, env.topsrcdir)
+        with mock.patch.object(backend, "_write_vs_project") as write_vs_project:
+            backend._write_projects_for_sources(
+                {"present": path, "missing": mozpath.join(path, "missing")},
+                "library",
+                env.topobjdir,
+            )
+        self.assertEqual(
+            {c.args[2]: c.kwargs["headers"] for c in write_vs_project.call_args_list},
+            {
+                "missing": [],
+                "present": [
+                    os.path.normpath(mozpath.join("$(TopSrcDir)", path, name))
+                    for name in ("a.h", "b.h")
+                ],
+            },
+        )
 
 
 if __name__ == "__main__":
