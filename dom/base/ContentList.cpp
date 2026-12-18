@@ -276,7 +276,8 @@ ContentList::ContentList(nsINode* aRootNode, int32_t aMatchNameSpaceId,
   }
   // This is aLiveList instead of mIsLiveList to avoid Valgrind errors.
   if (aLiveList) {
-    SetEnabledCallbacks(nsIMutationObserver::kNodeWillBeDestroyed);
+    SetEnabledCallbacks(nsIMutationObserver::kNodeWillBeDestroyed |
+                        nsIMutationObserver::kResolvedReferenceTargetChanged);
     mRootNode->AddMutationObserver(this);
   }
 }
@@ -304,7 +305,8 @@ ContentList::ContentList(nsINode* aRootNode, nsContentListMatchFunc aFunc,
   NS_ASSERTION(mRootNode, "Must have root");
   // This is aLiveList instead of mIsLiveList to avoid Valgrind errors.
   if (aLiveList) {
-    SetEnabledCallbacks(nsIMutationObserver::kNodeWillBeDestroyed);
+    SetEnabledCallbacks(nsIMutationObserver::kNodeWillBeDestroyed |
+                        nsIMutationObserver::kResolvedReferenceTargetChanged);
     mRootNode->AddMutationObserver(this);
   }
 }
@@ -984,9 +986,6 @@ LabelsNodeList::LabelsNodeList(nsGenericHTMLElement* aLabeledElement,
                                nsContentListMatchFunc aMatchFunc,
                                nsContentListDestroyFunc aDestroyFunc)
     : ContentList(aSubtreeRoot, aMatchFunc, aDestroyFunc, aLabeledElement) {
-  if (auto* shadow = ShadowRoot::FromNodeOrNull(aSubtreeRoot)) {
-    shadow->Host()->AddReferenceTargetChangeObserver(ResetRootsCallback, this);
-  }
   mRoots.AppendElement(aSubtreeRoot);
   ResetRoots();
 }
@@ -994,11 +993,6 @@ LabelsNodeList::LabelsNodeList(nsGenericHTMLElement* aLabeledElement,
 LabelsNodeList::~LabelsNodeList() {
   for (nsINode* root : mRoots) {
     root->RemoveMutationObserver(this);
-    if (auto* shadow = ShadowRoot::FromNodeOrNull(root)) {
-      if (Element* host = shadow->GetHost()) {
-        host->RemoveReferenceTargetChangeObserver(ResetRootsCallback, this);
-      }
-    }
   }
 }
 
@@ -1085,11 +1079,32 @@ void LabelsNodeList::NodeWillBeDestroyed(nsINode* aNode) {
   mData = nullptr;
 }
 
-// static
-bool LabelsNodeList::ResetRootsCallback(void* aData) {
-  auto* list = (LabelsNodeList*)aData;
-  list->ResetRoots();
-  return true;
+void LabelsNodeList::ResolvedReferenceTargetChanged(ShadowRoot* aRoot) {
+  // If the resolved reference target changed for a host in mRoots then we may
+  // need to reset the roots. Notifications are propagated up to the top of the
+  // reference target chain, so we only need to consider the topmost roots.
+  if (mRoots.Contains(aRoot)) {
+    if (aRoot == mRootNode ||
+        aRoot->Host()->GetContainingShadow() == mRootNode ||
+        !aRoot->Host()->GetContainingShadow()) {
+      ResetRoots();
+    }
+    return;
+  }
+  if (mState == State::Dirty || !NodeIsInScope(aRoot->GetHost())) {
+    return;
+  }
+  // If the resolved reference target changes for a host descendant of a <label>
+  // without a `for` attribute, then its labelability, as well as the value
+  // returned by HTMLLabelElement::GetLabeledElementInternal(), may change too,
+  // possibly making that <label> be added or removed from this content list.
+  for (auto* label = aRoot->Host()->FirstAncestorOfType<HTMLLabelElement>();
+       label; label = label->FirstAncestorOfType<HTMLLabelElement>()) {
+    if (!label->HasAttr(nsGkAtoms::_for)) {
+      SetDirty();
+      break;
+    }
+  }
 }
 
 void LabelsNodeList::ResetRoots() {
@@ -1136,14 +1151,6 @@ void LabelsNodeList::ResetRoots() {
     if (!newRoots.Contains(root)) {
       root->RemoveMutationObserver(this);
     }
-
-    // Only the outermost shadow root should have this as a
-    // ReferenceTargetChangedObserver, to avoid duplicated notifications.
-    if (auto* shadow = ShadowRoot::FromNodeOrNull(root)) {
-      if (Element* host = shadow->GetHost()) {
-        host->RemoveReferenceTargetChangeObserver(ResetRootsCallback, this);
-      }
-    }
   }
   for (nsINode* root : newRoots) {
     if (!mRoots.Contains(root)) {
@@ -1153,14 +1160,6 @@ void LabelsNodeList::ResetRoots() {
 
   mRoots = std::move(newRoots);
   mRootNode = mRoots.LastElement();
-
-  if (labeledElementOrHostIsInShadowTree) {
-    auto* shadow = ShadowRoot::FromNodeOrNull(mRootNode);
-    MOZ_ASSERT(shadow);
-    shadow->Host()->AddReferenceTargetChangeObserver(ResetRootsCallback, this);
-  }
-  labeledElementOrHost->AddReferenceTargetChangeObserver(ResetRootsCallback,
-                                                         this);
 
   SetDirty();
 }
@@ -1228,11 +1227,6 @@ void LabelsNodeList::PopulateSelf(uint32_t aNeededLength) {
 void LabelsNodeList::DisconnectFromRoot() {
   for (nsINode* root : mRoots) {
     root->RemoveMutationObserver(this);
-    if (auto* shadow = ShadowRoot::FromNodeOrNull(root)) {
-      if (Element* host = shadow->GetHost()) {
-        host->RemoveReferenceTargetChangeObserver(ResetRootsCallback, this);
-      }
-    }
   }
   mRoots.Clear();
 

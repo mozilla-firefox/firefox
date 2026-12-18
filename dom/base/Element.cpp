@@ -2795,6 +2795,10 @@ void Element::RemoveReferenceTargetChangeObserver(
 }
 
 void Element::NotifyReferenceTargetChanged() {
+  if (auto* root = GetShadowRoot()) {
+    MutationObservers::NotifyResolvedReferenceTargetChanged(root);
+  }
+
   using ReferenceTargetChangeCallback =
       FragmentOrElement::nsExtendedDOMSlots::ReferenceTargetChangeCallback;
 
@@ -2806,8 +2810,7 @@ void Element::NotifyReferenceTargetChanged() {
   // TODO (bug 1983819): Adjust initial N for the increased number of callbacks
   // once accessibility code is listening for reference target changes.
   // At time of writing, 2 accounts for:
-  // - (Rarely) observer in ShadowRoot for nested shadow roots, and EITHER
-  //   - Observer in nsLabelsNodeList to update the .labels property, OR
+  // - (Rarely) observer in ShadowRoot for nested shadow roots, and
   //   - Observer added via AddAttrAssociatedElementObserver() call in
   //     nsGenericHTMLFormElement for form-associated elements using the form
   //     content attribute, to ensure the form's .elements list is updated.

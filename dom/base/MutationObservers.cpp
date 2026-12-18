@@ -257,6 +257,13 @@ void MutationObservers::NotifyContentWillBeRemoved(
   }
 }
 
+void MutationObservers::NotifyResolvedReferenceTargetChanged(
+    ShadowRoot* aRoot) {
+  Notify<NotifyPresShell::No>(
+      aRoot, NOTIFIER(ResolvedReferenceTargetChanged, aRoot),
+      nsIMutationObserver::kResolvedReferenceTargetChanged);
+}
+
 }  // namespace mozilla
 
 void MutationObservers::NotifyAnimationMutated(

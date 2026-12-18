@@ -342,7 +342,8 @@ class ContentList : public HTMLCollection, public nsStubMultiMutationObserver {
     mState = State::Dirty;
     InvalidateNamedItemsCache();
     Reset();
-    SetEnabledCallbacks(nsIMutationObserver::kNodeWillBeDestroyed);
+    SetEnabledCallbacks(nsIMutationObserver::kNodeWillBeDestroyed |
+                        nsIMutationObserver::kResolvedReferenceTargetChanged);
   }
 
   void LastRelease() override;
@@ -633,6 +634,7 @@ class LabelsNodeList final : public ContentList {
   NS_DECL_NSIMUTATIONOBSERVER_CONTENTINSERTED
   NS_DECL_NSIMUTATIONOBSERVER_CONTENTREMOVED
   NS_DECL_NSIMUTATIONOBSERVER_NODEWILLBEDESTROYED
+  NS_DECL_NSIMUTATIONOBSERVER_RESOLVEDREFERENCETARGETCHANGED
 
   JSObject* WrapObject(JSContext* cx,
                        JS::Handle<JSObject*> aGivenProto) override;
@@ -662,8 +664,6 @@ class LabelsNodeList final : public ContentList {
 
   bool NodeIsInScope(nsINode* aNode);
 
-  static bool ResetRootsCallback(void* aData);
-
   void WatchLabeledDescendantsOfNearestAncestorLabel(Element* labeledHost);
 
   /**
@@ -671,7 +671,7 @@ class LabelsNodeList final : public ContentList {
    *
    * A labeled element's labels may include nodes from multiple roots, since
    * each shadow root may have a reference target allowing labels to refer to an
-   * element within the shadow root, potentially recusively.
+   * element within the shadow root, potentially recursively.
    *
    * This structure is populated by walking up from the labeled element,
    * adding each subtree root in turn and walking out to the next one if the
@@ -680,7 +680,7 @@ class LabelsNodeList final : public ContentList {
    *
    * The last element in this array must always be the same as mRootNode.
    */
-  nsTArray<nsINode*> mRoots;
+  AutoTArray<nsINode*, 1> mRoots;
 };
 
 }  // namespace mozilla::dom

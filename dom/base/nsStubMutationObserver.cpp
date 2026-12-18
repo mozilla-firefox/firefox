@@ -112,6 +112,12 @@ class MutationObserverWrapper final : public nsIMutationObserver {
     mOwner->ParentChainChanged(aContent);
   }
 
+  void ResolvedReferenceTargetChanged(
+      mozilla::dom::ShadowRoot* aRoot) override {
+    MOZ_ASSERT(mOwner);
+    mOwner->ResolvedReferenceTargetChanged(aRoot);
+  }
+
   MozExternalRefCountType AddRefWrapper() {
     nsrefcnt count = ++mRefCnt;
     NS_LOG_ADDREF(this, count, "MutationObserverWrapper", sizeof(*this));
