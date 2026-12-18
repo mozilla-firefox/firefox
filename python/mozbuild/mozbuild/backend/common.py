@@ -5,6 +5,7 @@
 import itertools
 import json
 import os
+import pathlib
 from collections import defaultdict
 from operator import itemgetter
 
@@ -644,8 +645,7 @@ class CommonBackend(BuildBackend):
             manifest = build_l10n_manifest_from_substs(
                 self.environment.substs, self._l10n_manifest_data
             )
-            with self._write_file(mozpath.join(topobjdir, "l10n-manifest.json")) as fh:
-                write_l10n_manifest(manifest, fh)
+            write_l10n_manifest(manifest, pathlib.Path(topobjdir, "l10n-manifest.json"))
 
         test_crates = set()
         for path, command in self._rust_commands():

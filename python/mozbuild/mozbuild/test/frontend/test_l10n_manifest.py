@@ -79,8 +79,7 @@ class TestL10nManifestRoundTrip(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "l10n-manifest.json"
-            with path.open("w", encoding="utf-8", newline="\n") as fh:
-                write_l10n_manifest(manifest, fh)
+            write_l10n_manifest(manifest, path)
             loaded = load_l10n_manifest(path)
 
         self.assertEqual(loaded, manifest)
@@ -97,8 +96,7 @@ class TestL10nManifestRoundTrip(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "l10n-manifest.json"
-            with path.open("w", encoding="utf-8", newline="\n") as fh:
-                write_l10n_manifest(manifest, fh)
+            write_l10n_manifest(manifest, path)
             loaded = load_l10n_manifest(path)
 
         self.assertEqual(loaded, manifest)
