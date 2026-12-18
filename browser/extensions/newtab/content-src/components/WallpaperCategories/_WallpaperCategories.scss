@@ -12,12 +12,7 @@
   }
 
   .wallpaper-grid-row {
-    column-gap: var(--space-large);
-
-    // @nova-cleanup (remove .nova-enabled class and move this rule to the style above)
-    .nova-enabled & {
-      column-gap: var(--space-medium);
-    }
+    column-gap: var(--space-medium);
   }
 }
 
@@ -27,49 +22,12 @@
   grid-template-columns: 1fr 1fr 1fr;
 }
 
-.category-header {
-  display: flex;
-  justify-content: space-between;
-
-  .wallpapers-reset {
-    margin: unset;
-  }
-
-  // @nova-cleanup (remove .nova-enabled class and instead move up these .wallpaper-reset styles to above. Don't add the justify-content: unset rule, just remove the current justify-content in .category-header when nova lands)
-  .nova-enabled & {
-    justify-content: unset;
-
-    .wallpapers-reset {
-      margin-block-end: var(--space-medium);
-      margin-inline-start: auto;
-    }
-  }
-}
-
-button.arrow-button {
-  background: url("chrome://global/skin/icons/arrow-left.svg") no-repeat left center;
-
-  &:dir(rtl) {
-    background: url("chrome://global/skin/icons/arrow-right.svg") no-repeat right center;
-  }
-
-  border: none;
-  cursor: pointer;
-  margin-block-end: var(--space-xlarge);
-  padding-inline-start: var(--space-xlarge);
-  -moz-context-properties: fill;
-  fill: currentColor;
-  min-height: 1rem;
-  margin-inline-start: var(--space-xsmall);
-  margin-block-start: var(--space-xsmall);
-}
-
 .wallpaper-input {
   appearance: none;
   background-clip: content-box;
   background-repeat: no-repeat;
   background-size: cover;
-  border-radius: var(--border-radius-medium);
+  border-radius: var(--border-radius-small);
   border: none;
   box-shadow: $shadow-secondary;
   cursor: pointer;
@@ -134,11 +92,6 @@ button.arrow-button {
   &:focus-visible {
     outline-color: var(--focus-outline-color);
     outline-offset: var(--focus-outline-offset);
-  }
-
-  // @nova-cleanup (remove .nova-enabled class and move this rule to the style above)
-  .nova-enabled & {
-    border-radius: var(--border-radius-small);
   }
 }
 
@@ -396,25 +349,6 @@ button.arrow-button {
     overflow: hidden;
     position: absolute;
     pointer-events: none;
-  }
-}
-
-.wallpapers-reset {
-  background: none;
-  border: none;
-  text-decoration: underline;
-  margin-inline: auto;
-  display: block;
-  font-size: var(--font-size-small);
-  color: var(--newtab-text-primary-color);
-  cursor: pointer;
-
-  &:hover {
-    text-decoration: none;
-  }
-
-  &:focus-visible {
-    outline-offset: -2px;
   }
 }
 

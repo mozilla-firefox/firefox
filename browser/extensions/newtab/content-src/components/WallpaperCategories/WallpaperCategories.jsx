@@ -146,7 +146,6 @@ export class _WallpaperCategories extends React.PureComponent {
     this.handleColorInput = this.handleColorInput.bind(this);
     this.debouncedHandleChange = debounce(this.handleChange.bind(this), 999);
     this.handleChange = this.handleChange.bind(this);
-    this.handleReset = this.handleReset.bind(this);
     this.handleCategory = this.handleCategory.bind(this);
     this.focusCategory = this.focusCategory.bind(this);
     this.handleUpload = this.handleUpload.bind(this);
@@ -369,38 +368,7 @@ export class _WallpaperCategories extends React.PureComponent {
     });
   }
 
-  handleReset() {
-    const uploadedPreviously =
-      this.props.Prefs.values[PREF_WALLPAPER_UPLOADED_PREVIOUSLY];
-
-    const selectedWallpaper =
-      this.props.Prefs.values["newtabWallpapers.wallpaper"];
-
-    // With the library off there is nowhere to see or delete a saved image, so
-    // resetting still removes it, the way it did before the library existed.
-    if (selectedWallpaper === "custom" && !this.libraryEnabled) {
-      this.props.dispatch(
-        ac.OnlyToMain({
-          type: at.WALLPAPER_REMOVE_UPLOAD,
-        })
-      );
-    }
-
-    // Reset active wallpaper
-    this.props.setPref("newtabWallpapers.wallpaper", "");
-    this.props.setPref("newtabWallpapers.initialWallpaper", "");
-
-    // Fire WALLPAPER_CLICK telemetry event
-    this.handleUserEvent(at.WALLPAPER_CLICK, {
-      selected_wallpaper: "none",
-      had_previous_wallpaper: !!this.props.activeWallpaper,
-      had_uploaded_previously: !!uploadedPreviously,
-    });
-  }
-
   categoryFluentID(categoryId) {
-    // @nova-cleanup(remove-conditional): Nova is always on; delete this const and collapse every novaEnabled branch below.
-    const novaEnabled = true;
     switch (categoryId) {
       case WALLPAPER_CATEGORIES.Abstracts:
         return "newtab-wallpaper-category-title-abstract";
@@ -411,10 +379,7 @@ export class _WallpaperCategories extends React.PureComponent {
       case WALLPAPER_CATEGORIES.Photographs:
         return "newtab-wallpaper-category-title-photographs";
       case WALLPAPER_CATEGORIES.SolidColors:
-        // @nova-cleanup(remove-conditional): Remove novaEnabled conditional and always use newtab-wallpaper-colors
-        return novaEnabled
-          ? "newtab-wallpaper-colors"
-          : "newtab-wallpaper-category-title-colors";
+        return "newtab-wallpaper-colors";
       case WALLPAPER_CATEGORIES.Firefox:
         return "newtab-wallpaper-category-title-firefox";
       case WALLPAPER_CATEGORIES.CustomWallpaper:
@@ -1007,8 +972,6 @@ export class _WallpaperCategories extends React.PureComponent {
 
   render() {
     const prefs = this.props.Prefs.values;
-    // @nova-cleanup(remove-conditional): Remove novaEnabled once Nova ships
-    const novaEnabled = true;
     const { wallpaperList } = this.props.Wallpapers;
     const categories = this.visibleCategories;
     const { savedWallpapers } = this;
@@ -1018,12 +981,8 @@ export class _WallpaperCategories extends React.PureComponent {
     const showYourImagesFolder = hasSavedWallpapers && this.libraryEnabled;
     const { activeWallpaper, activeCategory, showPanel } = this.props;
     const activeCategoryFluentID = this.categoryFluentID(activeCategory);
-    // @nova-cleanup(remove-conditional): Remove novaEnabled check, keep arrowIconSrc computation
-    let arrowIconSrc;
-    if (novaEnabled) {
-      const isRTL = typeof document !== "undefined" && document.dir === "rtl";
-      arrowIconSrc = `chrome://global/skin/icons/shaft-arrow-${isRTL ? "right" : "left"}.svg`;
-    }
+    const isRTL = typeof document !== "undefined" && document.dir === "rtl";
+    const arrowIconSrc = `chrome://global/skin/icons/shaft-arrow-${isRTL ? "right" : "left"}.svg`;
     // Enable custom color select if pref'ed on
     const showColorPicker = this.colorPickerShown;
     const activeGroups = resolveWallpaperVisibilityGroups(prefs);
@@ -1144,13 +1103,9 @@ export class _WallpaperCategories extends React.PureComponent {
         showYourImagesFolder;
       let fluent_id;
       if (category === WALLPAPER_CATEGORIES.CustomWallpaper) {
-        // @nova-cleanup(remove-conditional): Remove novaEnabled conditional and always use newtab-wallpaper-add-an-image
-        const addImageFluentID = novaEnabled
-          ? "newtab-wallpaper-add-an-image"
-          : "newtab-wallpaper-upload-image";
         fluent_id = isYourImagesFolder
           ? "newtab-wallpaper-your-images"
-          : addImageFluentID;
+          : "newtab-wallpaper-add-an-image";
       } else {
         fluent_id = this.categoryFluentID(category);
       }
@@ -1338,24 +1293,7 @@ export class _WallpaperCategories extends React.PureComponent {
     }
 
     return (
-      // @nova-cleanup(remove-conditional): Remove nova-enabled class from root div
-      <div className={novaEnabled ? "nova-enabled" : undefined}>
-        <div className="category-header">
-          {
-            // @nova-cleanup(remove-conditional): Remove h2 once Nova ships — title moves to the wallpaper toggle
-            !novaEnabled && <h2 data-l10n-id="newtab-wallpaper-title"></h2>
-          }
-          {
-            // @nova-cleanup(remove-conditional): Remove reset button once Nova ships — toggle handles reset
-            !novaEnabled && (
-              <button
-                className="wallpapers-reset"
-                onClick={this.handleReset}
-                data-l10n-id="newtab-wallpaper-reset"
-              />
-            )
-          }
-        </div>
+      <div>
         <div>
           {/* Each row is its own three-column CSS grid and the container
               stacks the rows, so the layout matches the row/cell structure
@@ -1389,33 +1327,20 @@ export class _WallpaperCategories extends React.PureComponent {
             ref={this.wallpaperListRef}
             className="category wallpaper-list ignore-color-mode"
           >
-            {
-              // @nova-cleanup(remove-conditional): Remove novaEnabled check and the else branch, keep the nova branch
-              novaEnabled ? (
-                <div className="arrow-wrapper">
-                  <moz-button
-                    ref={this.arrowButtonRef}
-                    type="ghost"
-                    className="arrow-button"
-                    iconSrc={arrowIconSrc}
-                    data-l10n-id="newtab-customize-panel-back-button"
-                    onClick={this.handleBack}
-                  />
-                  <h2
-                    id="wallpaper-list-title"
-                    data-l10n-id={activeCategoryFluentID}
-                  ></h2>
-                </div>
-              ) : (
-                <button
-                  ref={this.arrowButtonRef}
-                  id="wallpaper-list-title"
-                  className="arrow-button"
-                  data-l10n-id={activeCategoryFluentID}
-                  onClick={this.handleBack}
-                />
-              )
-            }
+            <div className="arrow-wrapper">
+              <moz-button
+                ref={this.arrowButtonRef}
+                type="ghost"
+                className="arrow-button"
+                iconSrc={arrowIconSrc}
+                data-l10n-id="newtab-customize-panel-back-button"
+                onClick={this.handleBack}
+              />
+              <h2
+                id="wallpaper-list-title"
+                data-l10n-id={activeCategoryFluentID}
+              ></h2>
+            </div>
             {/* "Your images" keeps its own list. Every other category is a
                 layout grid like the category picker, named by the heading
                 above it. */}

@@ -88,22 +88,6 @@ describe("<WallpaperCategories>", () => {
     );
   });
 
-  it("should not render the reset button when Nova is enabled", () => {
-    const novaProps = {
-      ...DEFAULT_PROPS,
-      Prefs: {
-        values: {
-          ...DEFAULT_PROPS.Prefs.values,
-          "nova.enabled": true,
-        },
-      },
-    };
-    const { container } = render(<WallpaperCategories {...novaProps} />);
-    expect(
-      container.querySelector(".wallpapers-reset")
-    ).not.toBeInTheDocument();
-  });
-
   it("does not offer wallpapers with visible set to false", () => {
     const props = {
       ...DEFAULT_PROPS,
@@ -422,17 +406,14 @@ describe("<WallpaperCategories>", () => {
       ).toBe("partner");
     });
 
-    it("caps Nova at 6 by default, dropping the last category", () => {
-      expect(shownCategories(orderProps({ "nova.enabled": true }))).toEqual(
-        ALL.slice(0, 6)
-      );
+    it("caps the categories at 6 by default, dropping the last category", () => {
+      expect(shownCategories(orderProps())).toEqual(ALL.slice(0, 6));
     });
 
     it("lets a listed category replace one at the end", () => {
       expect(
         shownCategories(
           orderProps({
-            "nova.enabled": true,
             "newtabWallpapers.categoryOrder":
               "custom-wallpaper,firefox,abstracts,celestial,photographs,partner",
           })
@@ -451,7 +432,6 @@ describe("<WallpaperCategories>", () => {
       expect(
         shownCategories(
           orderProps({
-            "nova.enabled": true,
             "newtabWallpapers.maxCategories": 2,
             "newtabWallpapers.categoryOrder": "firefox,abstracts,celestial",
           })
@@ -463,7 +443,6 @@ describe("<WallpaperCategories>", () => {
       expect(
         shownCategories(
           orderProps({
-            "nova.enabled": true,
             "newtabWallpapers.maxCategories": 6,
             trainhopConfig: { wallpapers: { maxCategories: 3 } },
           })
@@ -476,7 +455,6 @@ describe("<WallpaperCategories>", () => {
         expect(
           shownCategories(
             orderProps({
-              "nova.enabled": true,
               "newtabWallpapers.maxCategories": 4,
               trainhopConfig: { wallpapers: { maxCategories } },
             })
@@ -485,7 +463,6 @@ describe("<WallpaperCategories>", () => {
         expect(
           shownCategories(
             orderProps({
-              "nova.enabled": true,
               "newtabWallpapers.maxCategories": maxCategories,
             })
           )
@@ -643,16 +620,7 @@ describe("<WallpaperCategories>", () => {
   });
 
   it("names the back button and keeps the category title as a heading", () => {
-    const novaProps = {
-      ...DEFAULT_PROPS,
-      Prefs: {
-        values: {
-          ...DEFAULT_PROPS.Prefs.values,
-          "nova.enabled": true,
-        },
-      },
-    };
-    const { container } = render(<Harness {...novaProps} />);
+    const { container } = render(<Harness {...DEFAULT_PROPS} />);
     fireEvent.click(container.querySelector("#celestial"));
 
     const wrapper = container.querySelector(
@@ -1533,7 +1501,6 @@ describe("<WallpaperCategories>", () => {
       Prefs: {
         values: {
           ...DEFAULT_PROPS.Prefs.values,
-          "nova.enabled": true,
           ...prefs,
         },
       },

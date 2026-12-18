@@ -27,6 +27,6 @@ describe("<WallpaperCategories>", () => {
         closePanel={jest.fn()}
       />
     );
-    expect(container.querySelector(".category-header")).toBeInTheDocument();
+    expect(container.querySelector(".category-list")).toBeInTheDocument();
   });
 });
