@@ -1,0 +1,20 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
+
+:root {
+  max-inline-size: var(--size-layout-xlarge);
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-medium);
+  margin: 0;
+  padding: var(--space-large);
+}
+
+h2,
+p {
+  margin: 0;
+}

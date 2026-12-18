@@ -288,3 +288,64 @@ async function hidePopupAndWait(menu) {
   menu.hidePopup();
   await hidden;
 }
+
+/**
+ * Waits for the delete confirmation to open in the tab of `browser`.
+ *
+ * @param {MozBrowser} browser - Browser showing the page.
+ * @returns {Promise<Window>} The dialog's window, once it is ready.
+ */
+async function waitForDeleteDialog(browser) {
+  const manager = browser.documentGlobal.gBrowser
+    .getTabDialogBox(browser)
+    .getContentDialogManager();
+  await TestUtils.waitForCondition(
+    () => manager._dialogs.length == 1,
+    "The delete confirmation opens"
+  );
+  const dialog = manager._dialogs[0];
+  await dialog._dialogReady;
+  const dialogWindow = dialog._frame.contentWindow;
+  await TestUtils.waitForCondition(
+    () => !dialogWindow.windowUtils.paintingSuppressed,
+    "The delete confirmation can be clicked"
+  );
+  return dialogWindow;
+}
+
+/**
+ * Answers the delete confirmation in the tab of `browser` and waits for it to
+ * close.
+ *
+ * @param {MozBrowser} browser - Browser showing the page.
+ * @param {object} options
+ * @param {boolean} options.confirm - Whether to click Delete or Cancel.
+ */
+async function answerDeleteDialog(browser, { confirm }) {
+  const dialogWindow = await waitForDeleteDialog(browser);
+  const button = dialogWindow.document.querySelector(
+    confirm ? ".aitab-delete-confirm" : ".aitab-delete-cancel"
+  );
+  EventUtils.synthesizeMouseAtCenter(button, {}, dialogWindow);
+  const manager = browser.documentGlobal.gBrowser
+    .getTabDialogBox(browser)
+    .getContentDialogManager();
+  await TestUtils.waitForCondition(
+    () => !manager._dialogs.length,
+    "The delete confirmation closes"
+  );
+}
+
+/**
+ * Asks the page's parent actor to delete the page.
+ *
+ * @param {MozBrowser} browser - Browser showing the page.
+ * @param {object} [data] - Message payload.
+ * @returns {Promise<object>} The actor's response.
+ */
+async function deletePageThroughActor(browser, data) {
+  const actor = browser.browsingContext.currentWindowGlobal.getActor("AITab");
+  const deleting = actor.receiveMessage({ name: "AITab:DeletePage", data });
+  await answerDeleteDialog(browser, { confirm: true });
+  return deleting;
+}

@@ -15,31 +15,3 @@
   display: flex;
   gap: var(--space-medium);
 }
-
-.aitab-delete-dialog {
-  border: none;
-  border-radius: var(--border-radius-medium);
-  padding: var(--space-large);
-  background-color: var(--background-color-box);
-
-  &::backdrop {
-    background-color: var(--background-color-overlay);
-  }
-}
-
-.aitab-delete-dialog-content {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-medium);
-
-  & h2,
-  & p {
-    margin: 0;
-  }
-}
-
-.aitab-delete-dialog-buttons {
-  display: flex;
-  justify-content: end;
-  gap: var(--space-small);
-}

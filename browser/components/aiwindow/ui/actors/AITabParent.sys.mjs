@@ -49,6 +49,9 @@ import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
  *   {success: false, error: string}} AITabPageLookupResponse
  */
 
+const DELETE_DIALOG_URL =
+  "chrome://browser/content/aiwindow/aitab-delete-dialog.html";
+
 const SMART_PAGE_ICON_URL =
   "chrome://browser/content/aiwindow/assets/smart-page-16.svg";
 
@@ -177,7 +180,7 @@ export class AITabParent extends JSWindowActorParent {
       case "AITab:GetHeadingFont":
         return { font: await this.#headingFontPromise };
       case "AITab:DeletePage":
-        return this.#handleDeletePage();
+        return this.#handleDeletePage(data);
       case "AITab:OpenLink":
         this.#handleOpenLink(data);
         return null;
@@ -482,19 +485,61 @@ export class AITabParent extends JSWindowActorParent {
   }
 
   /**
-   * Deletes the generated page this tab shows, along with the conversation
-   * that produced it and its history entries. See AITab.deletePage.
+   * Asks the user to confirm deleting the page.
    *
-   * @returns {Promise<object>}
+   * @param {object} options
+   * @param {boolean} options.focusVisible - Whether the button the dialog
+   *   focuses shows a focus ring.
+   * @returns {Promise<boolean>} Whether the user chose to delete. False when
+   *   the tab is closing or a confirmation is already showing.
    */
-  async #handleDeletePage() {
+  async #confirmDelete({ focusVisible }) {
+    const browser = this.browsingContext.top.embedderElement;
+    if (!browser) {
+      return false;
+    }
+    const dialogArguments = { confirmed: false, focusVisible };
+    const { closedPromise, dialog } = browser.documentGlobal.gBrowser
+      .getTabDialogBox(browser)
+      .open(
+        DELETE_DIALOG_URL,
+        {
+          features: "resizable=no",
+          allowDuplicateDialogs: false,
+          modalType: Ci.nsIPrompt.MODAL_TYPE_CONTENT,
+        },
+        dialogArguments
+      );
+    if (!dialog) {
+      return false;
+    }
+    await closedPromise;
+    return dialogArguments.confirmed;
+  }
+
+  /**
+   * Asks the user to confirm, then deletes the generated page this tab shows,
+   * along with the conversation that produced it and its history entries. See
+   * AITab.deletePage.
+   *
+   * @param {?object} data - Message payload from the page.
+   * @param {boolean} [data.byKeyboard] - Whether the user asked from the
+   *   keyboard.
+   * @returns {Promise<object>} `cancelled` is set when the user kept the page.
+   */
+  async #handleDeletePage(data) {
     const currentPage = this.#currentPage;
     if (!currentPage) {
       return { success: false, error: "Invalid page name" };
     }
     const { pageName, url } = currentPage;
+    const focusVisible = data?.byKeyboard === true;
 
     try {
+      if (!(await this.#confirmDelete({ focusVisible }))) {
+        return { success: true, cancelled: true };
+      }
+
       // Deleting something already gone is not an error, but the tab still
       // gets sent home: a second tab open on the same page would otherwise be
       // stranded on the unavailable state with nowhere to go.

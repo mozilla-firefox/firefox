@@ -222,21 +222,26 @@ describe("about:smartpage", () => {
         title: "Twice",
       });
 
-      // The tab has to be on the page being deleted: the parent reads the name
-      // from the tab URL rather than from the message.
-      const tab = await tabs.open("about:smartpage?page=twice_page");
-      const browser = tab.linkedBrowser;
+      // Each tab has to be on the page being deleted: the parent reads the
+      // name from the tab URL rather than from the message.
+      const firstTab = await tabs.open("about:smartpage?page=twice_page");
+      const secondTab = await tabs.open("about:smartpage?page=twice_page");
 
-      const actor =
-        browser.browsingContext.currentWindowGlobal.getActor("AITab");
-
-      const first = await actor.receiveMessage({ name: "AITab:DeletePage" });
+      await BrowserTestUtils.switchTab(
+        firstTab.documentGlobal.gBrowser,
+        firstTab
+      );
+      const first = await deletePageThroughActor(firstTab.linkedBrowser);
 
       Assert.ok(first.success, "The first delete succeeds");
 
-      // Deleting again is a no-op, not an error: the reader may retry, or
-      // two tabs may be open on the same page.
-      const second = await actor.receiveMessage({ name: "AITab:DeletePage" });
+      // Deleting again is a no-op, not an error: two tabs may be open on the
+      // same page.
+      await BrowserTestUtils.switchTab(
+        secondTab.documentGlobal.gBrowser,
+        secondTab
+      );
+      const second = await deletePageThroughActor(secondTab.linkedBrowser);
 
       Assert.ok(
         second.success,
@@ -338,9 +343,7 @@ describe("about:smartpage", () => {
           "The stored icon is the smart page icon"
         );
 
-        const actor =
-          browser.browsingContext.currentWindowGlobal.getActor("AITab");
-        await actor.receiveMessage({ name: "AITab:DeletePage" });
+        await deletePageThroughActor(browser);
 
         await TestUtils.waitForCondition(
           async () => !(await getStoredFavicon(url)),

@@ -48,6 +48,7 @@ const DELETE_PAGE_EVENT = "AITab:DeletePage";
  */
 export class AITabPage extends MozLitElement {
   #renderers;
+  #deleting = false;
 
   static properties = {
     page: { type: Object },
@@ -234,18 +235,38 @@ export class AITabPage extends MozLitElement {
   }
 
   /**
-   * Deletes this page, and with it the conversation that produced it. The
-   * page stays open showing the unavailable state rather than closing the
-   * tab, so the deletion is visible.
+   * Deletes this page, and with it the conversation that produced it, once
+   * the user confirms in the parent's dialog. The parent then sends the tab to
+   * the Smart Window home page.
+   *
+   * A press while a delete is pending is ignored: replies are matched by
+   * name, so the parent's answer to a second request would settle the first.
+   *
+   * @param {object} options
+   * @param {boolean} options.byKeyboard - Whether the trash button was pressed
+   *   from the keyboard.
    */
-  async #deletePage() {
-    const response = await this.#request(DELETE_PAGE_EVENT);
-    if (!response?.success) {
-      throw new Error(response?.error ?? "No response from the parent process");
+  async #deletePage({ byKeyboard }) {
+    if (this.#deleting) {
+      return;
     }
+    this.#deleting = true;
+    try {
+      const response = await this.#request(DELETE_PAGE_EVENT, { byKeyboard });
+      if (!response?.success) {
+        throw new Error(
+          response?.error ?? "No response from the parent process"
+        );
+      }
+      if (response.cancelled) {
+        return;
+      }
 
-    this.page = null;
-    this.status = "unavailable";
+      this.page = null;
+      this.status = "unavailable";
+    } finally {
+      this.#deleting = false;
+    }
   }
 
   /**
@@ -290,8 +311,8 @@ export class AITabPage extends MozLitElement {
         .editable=${this.page?.editable ?? true}
         .title=${header.title ?? ""}
         .references=${header.references?.items ?? []}
-        @aitab-page-actions:delete=${() => {
-          this.#deletePage().catch(error => {
+        @aitab-page-actions:delete=${event => {
+          this.#deletePage(event.detail).catch(error => {
             console.error("Failed to delete AI Tab page:", error);
             this.status = "error";
           });

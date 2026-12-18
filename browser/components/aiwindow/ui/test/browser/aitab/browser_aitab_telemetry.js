@@ -221,22 +221,29 @@ describe("AI Tab telemetry", () => {
     });
 
     it("records one delete", async () => {
-      await BrowserTestUtils.withNewTab(
-        `about:smartpage?page=${READY_SLUG}`,
-        async browser => {
-          await waitForReadyPage(browser);
-          const actor =
-            browser.browsingContext.currentWindowGlobal.getActor("AITab");
+      const url = `about:smartpage?page=${READY_SLUG}`;
+      await BrowserTestUtils.withNewTab(url, async first => {
+        await waitForReadyPage(first);
+        await BrowserTestUtils.withNewTab(url, async second => {
+          await waitForReadyPage(second);
           Services.fog.testResetFOG();
-          await actor.receiveMessage({ name: "AITab:DeletePage" });
-          await actor.receiveMessage({ name: "AITab:DeletePage" });
+          await BrowserTestUtils.switchTab(
+            gBrowser,
+            gBrowser.getTabForBrowser(first)
+          );
+          await deletePageThroughActor(first);
+          await BrowserTestUtils.switchTab(
+            gBrowser,
+            gBrowser.getTabForBrowser(second)
+          );
+          await deletePageThroughActor(second);
           Assert.equal(
             Glean.smartWindow.aitabDelete.testGetValue().length,
             1,
             "Only a delete that removes a stored page is recorded"
           );
-        }
-      );
+        });
+      });
     });
   });
 });

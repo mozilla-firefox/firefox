@@ -1,0 +1,51 @@
+<!-- This Source Code Form is subject to the terms of the Mozilla Public
+   - License, v. 2.0. If a copy of the MPL was not distributed with this
+   - file, You can obtain one at https://mozilla.org/MPL/2.0/. -->
+
+<!doctype html>
+<html aria-describedby="aitab-delete-message">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src chrome:; object-src 'none';"
+    />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="color-scheme" content="light dark" />
+    <title data-l10n-id="aitab-page-delete-dialog-title"></title>
+
+    <link rel="stylesheet" href="chrome://global/skin/global.css" />
+    <link
+      rel="stylesheet"
+      href="chrome://browser/content/aiwindow/aitab-delete-dialog.css"
+    />
+    <link rel="localization" href="preview/aiWindow.ftl" />
+    <script
+      type="module"
+      src="chrome://browser/content/aiwindow/aitab-delete-dialog.mjs"
+    ></script>
+  </head>
+
+  <body>
+    <h2
+      class="heading-medium"
+      data-l10n-id="aitab-page-delete-dialog-title"
+    ></h2>
+    <p
+      id="aitab-delete-message"
+      data-l10n-id="aitab-page-delete-dialog-message"
+    ></p>
+    <moz-button-group>
+      <moz-button
+        class="aitab-delete-cancel"
+        type="ghost"
+        data-l10n-id="aitab-page-delete-dialog-cancel"
+      ></moz-button>
+      <moz-button
+        class="aitab-delete-confirm"
+        type="destructive"
+        data-l10n-id="aitab-page-delete-dialog-confirm"
+      ></moz-button>
+    </moz-button-group>
+  </body>
+</html>

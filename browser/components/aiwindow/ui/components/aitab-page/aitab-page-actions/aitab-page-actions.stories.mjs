@@ -23,12 +23,6 @@ aitab-page-refreshing-sources =
 aitab-page-delete =
     .aria-label = Delete page
     .title = Delete page
-aitab-page-delete-dialog-title = Delete this [Smart Page]?
-aitab-page-delete-dialog-message = This generated page will be removed. The sources it was built from aren't affected.
-aitab-page-delete-dialog-cancel =
-    .label = Cancel
-aitab-page-delete-dialog-confirm =
-    .label = Delete
     `,
   },
 };
