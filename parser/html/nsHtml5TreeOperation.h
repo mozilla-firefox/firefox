@@ -411,14 +411,6 @@ struct opDoneAddingChildren {
   };
 };
 
-struct opDoneCreatingElement {
-  nsIContent** mElement;
-
-  explicit opDoneCreatingElement(nsIContentHandle* aElement) {
-    mElement = static_cast<nsIContent**>(aElement);
-  };
-};
-
 struct opUpdateCharsetSource {
   nsCharsetSource mCharsetSource;
 
@@ -606,9 +598,9 @@ typedef mozilla::Variant<
     // Gecko-specific on-pop ops
     opMarkAsBroken, opRunScriptThatMayDocumentWriteOrBlock,
     opRunScriptThatCannotDocumentWriteOrBlock, opPreventScriptExecution,
-    opDoneAddingChildren, opDoneCreatingElement, opUpdateCharsetSource,
-    opCharsetSwitchTo, opUpdateStyleSheet, opProcessOfflineManifest,
-    opMarkMalformedIfScript, opStreamEnded, opSetStyleLineNumber,
+    opDoneAddingChildren, opUpdateCharsetSource, opCharsetSwitchTo,
+    opUpdateStyleSheet, opProcessOfflineManifest, opMarkMalformedIfScript,
+    opStreamEnded, opSetStyleLineNumber,
     opSetScriptLineAndColumnNumberAndFreeze, opSvgLoad,
     opMaybeComplainAboutCharset, opMaybeComplainAboutDeepTree, opAddClass,
     opAddViewSourceHref, opAddViewSourceBase, opAddErrorType, opAddLineNumberId,
@@ -786,8 +778,6 @@ class nsHtml5TreeOperation final {
   static void PreventScriptExecution(nsIContent* aNode);
 
   static void DoneAddingChildren(nsIContent* aNode);
-
-  static void DoneCreatingElement(nsIContent* aNode);
 
   static void SvgLoad(nsIContent* aNode);
 

@@ -244,9 +244,7 @@ nsresult txMozillaXMLOutput::endElement() MOZ_CAN_RUN_SCRIPT_BOUNDARY {
     }
 
     // Handle elements that are different when parser-created
-    if (nsIContent::RequiresDoneCreatingElement(
-            element->NodeInfo()->NamespaceID(),
-            element->NodeInfo()->NameAtom())) {
+    if (nsIContent::RequiresDoneCreatingElement(element->NodeInfo())) {
       element->DoneCreatingElement();
     } else if (element->IsSVGElement(nsGkAtoms::script) ||
                element->IsHTMLElement(nsGkAtoms::script)) {

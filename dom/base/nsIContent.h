@@ -471,6 +471,13 @@ class nsIContent : public nsINode {
     return false;
   }
 
+  /** Same as above, but takes a NodeInfo. */
+  static inline bool RequiresDoneCreatingElement(
+      const mozilla::dom::NodeInfo* aInfo) {
+    return nsIContent::RequiresDoneCreatingElement(aInfo->NamespaceID(),
+                                                   aInfo->NameAtom());
+  }
+
   /**
    * Returns true if an element needs its DoneAddingChildren method to be
    * called after all of its children have been added.
