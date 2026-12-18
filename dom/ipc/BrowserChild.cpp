@@ -3503,16 +3503,16 @@ BrowserChild* BrowserChild::GetFrom(layers::LayersId aLayersId) {
   return sBrowserChildren->Get(uint64_t(aLayersId));
 }
 
-void BrowserChild::DidComposite(mozilla::layers::TransactionId aTransactionId,
-                                const TimeStamp& aCompositeStart,
-                                const TimeStamp& aCompositeEnd) {
+void BrowserChild::DidComposite(
+    mozilla::layers::TransactionId aTransactionId,
+    const mozilla::layers::CompositeTimings& aTimings) {
   MOZ_ASSERT(mPuppetWidget);
   RefPtr<WebRenderLayerManager> lm =
       mPuppetWidget->GetWindowRenderer()->AsWebRender();
   MOZ_ASSERT(lm);
 
   if (lm) {
-    lm->DidComposite(aTransactionId, aCompositeStart, aCompositeEnd);
+    lm->DidComposite(aTransactionId, aTimings);
   }
 }
 

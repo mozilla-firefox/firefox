@@ -38,6 +38,7 @@ using mozilla::wr::RenderReasons from "mozilla/webrender/webrender_ffi.h";
 using GeckoChildID from "mozilla/ProcessType.h";
 using mozilla::wr::MaybeExternalImageId from "mozilla/webrender/WebRenderTypes.h";
 using mozilla::layers::TransactionId from "mozilla/layers/LayersTypes.h";
+using struct mozilla::layers::CompositeTimings from "mozilla/layers/LayersTypes.h";
 
 namespace mozilla {
 namespace layers {
@@ -101,8 +102,7 @@ child:
   // if there was no transaction since the last composite.
   [Priority=control] async DidComposite(LayersId id,
                                         TransactionId[] transactionId,
-                                        TimeStamp compositeStart,
-                                        TimeStamp compositeEnd);
+                                        CompositeTimings timings);
 
   async NotifyFrameStats(FrameStats[] aFrameStats);
 

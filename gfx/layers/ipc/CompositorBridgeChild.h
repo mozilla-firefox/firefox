@@ -81,7 +81,7 @@ class CompositorBridgeChild final : public PCompositorBridgeChild,
 
   mozilla::ipc::IPCResult RecvDidComposite(
       const LayersId& aId, const nsTArray<TransactionId>& aTransactionIds,
-      const TimeStamp& aCompositeStart, const TimeStamp& aCompositeEnd);
+      const CompositeTimings& aTimings);
 
   mozilla::ipc::IPCResult RecvNotifyFrameStats(
       nsTArray<FrameStats>&& aFrameStats);

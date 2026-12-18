@@ -597,9 +597,8 @@ void WebRenderLayerManager::DiscardLocalImages() {
   mStateManager.DiscardLocalImages();
 }
 
-void WebRenderLayerManager::DidComposite(
-    TransactionId aTransactionId, const mozilla::TimeStamp& aCompositeStart,
-    const mozilla::TimeStamp& aCompositeEnd) {
+void WebRenderLayerManager::DidComposite(TransactionId aTransactionId,
+                                         const CompositeTimings& aTimings) {
   if (IsDestroyed()) {
     return;
   }
@@ -617,13 +616,11 @@ void WebRenderLayerManager::DidComposite(
   if (aTransactionId.IsValid()) {
     nsIWidgetListener* listener = mWidget->GetWidgetListener();
     if (listener) {
-      listener->DidCompositeWindow(aTransactionId, aCompositeStart,
-                                   aCompositeEnd);
+      listener->DidCompositeWindow(aTransactionId, aTimings);
     }
     listener = mWidget->GetAttachedWidgetListener();
     if (listener) {
-      listener->DidCompositeWindow(aTransactionId, aCompositeStart,
-                                   aCompositeEnd);
+      listener->DidCompositeWindow(aTransactionId, aTimings);
     }
     if (mTransactionIdAllocator) {
       mTransactionIdAllocator->NotifyTransactionCompleted(aTransactionId);

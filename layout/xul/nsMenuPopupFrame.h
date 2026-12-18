@@ -208,9 +208,9 @@ class nsMenuPopupFrame final : public nsBlockFrame, public nsIWidgetListener {
   nsEventStatus HandleEvent(mozilla::WidgetGUIEvent* aEvent) override;
   MOZ_CAN_RUN_SCRIPT_BOUNDARY
   void PaintWindow(nsIWidget* aWidget) override;
-  void DidCompositeWindow(mozilla::layers::TransactionId aTransactionId,
-                          const mozilla::TimeStamp& aCompositeStart,
-                          const mozilla::TimeStamp& aCompositeEnd) override;
+  void DidCompositeWindow(
+      mozilla::layers::TransactionId aTransactionId,
+      const mozilla::layers::CompositeTimings& aTimings) override;
   bool ShouldNotBeVisible() override { return !IsOpen(); }
   using nsIFrame::HandleEvent;  // Needed to silence warning.
 

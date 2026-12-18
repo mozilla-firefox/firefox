@@ -513,8 +513,7 @@ class BrowserChild final : public nsMessageManagerScriptExecutor,
   Maybe<bool> IsLayersConnected() { return mLayersConnected; }
 
   void DidComposite(mozilla::layers::TransactionId aTransactionId,
-                    const TimeStamp& aCompositeStart,
-                    const TimeStamp& aCompositeEnd);
+                    const mozilla::layers::CompositeTimings& aTimings);
 
   void ClearCachedResources();
   void SchedulePaint();

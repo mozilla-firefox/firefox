@@ -110,9 +110,9 @@ class nsIWidgetListener {
   MOZ_CAN_RUN_SCRIPT_BOUNDARY
   virtual void PaintWindow(nsIWidget* aWidget) {}
 
-  virtual void DidCompositeWindow(mozilla::layers::TransactionId aTransactionId,
-                                  const mozilla::TimeStamp& aCompositeStart,
-                                  const mozilla::TimeStamp& aCompositeEnd) {}
+  virtual void DidCompositeWindow(
+      mozilla::layers::TransactionId aTransactionId,
+      const mozilla::layers::CompositeTimings& aTimings) {}
 
   /**
    * Returns true if this is a popup that should not be visible. If this

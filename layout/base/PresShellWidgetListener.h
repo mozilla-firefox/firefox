@@ -63,9 +63,9 @@ class PresShellWidgetListener final : public nsIWidgetListener {
   void AndroidPipModeChanged(bool) override;
   MOZ_CAN_RUN_SCRIPT_BOUNDARY
   void PaintWindow(nsIWidget* aWidget) override;
-  void DidCompositeWindow(mozilla::layers::TransactionId aTransactionId,
-                          const mozilla::TimeStamp& aCompositeStart,
-                          const mozilla::TimeStamp& aCompositeEnd) override;
+  void DidCompositeWindow(
+      mozilla::layers::TransactionId aTransactionId,
+      const mozilla::layers::CompositeTimings& aTimings) override;
   MOZ_CAN_RUN_SCRIPT_BOUNDARY
   nsEventStatus HandleEvent(mozilla::WidgetGUIEvent*) override;
   void SafeAreaInsetsChanged(const mozilla::LayoutDeviceIntMargin&) override;

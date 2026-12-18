@@ -279,7 +279,7 @@ bool CompositorBridgeChild::CompositorIsInGPUProcess() {
 
 mozilla::ipc::IPCResult CompositorBridgeChild::RecvDidComposite(
     const LayersId& aId, const nsTArray<TransactionId>& aTransactionIds,
-    const TimeStamp& aCompositeStart, const TimeStamp& aCompositeEnd) {
+    const CompositeTimings& aTimings) {
   for (const auto& id : aTransactionIds) {
     if (mLayerManager) {
       MOZ_RELEASE_ASSERT(!aId.IsValid());
@@ -287,11 +287,11 @@ mozilla::ipc::IPCResult CompositorBridgeChild::RecvDidComposite(
                          LayersBackend::LAYERS_WR);
       // Hold a reference to keep LayerManager alive. See Bug 1242668.
       RefPtr<WebRenderLayerManager> m = mLayerManager;
-      m->DidComposite(id, aCompositeStart, aCompositeEnd);
+      m->DidComposite(id, aTimings);
     } else if (aId.IsValid()) {
       RefPtr<dom::BrowserChild> child = dom::BrowserChild::GetFrom(aId);
       if (child) {
-        child->DidComposite(id, aCompositeStart, aCompositeEnd);
+        child->DidComposite(id, aTimings);
       }
     }
   }

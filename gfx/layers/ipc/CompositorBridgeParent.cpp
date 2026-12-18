@@ -1777,8 +1777,8 @@ void CompositorBridgeParent::NotifyPipelineRendered(
   MaybeDeclareStable();
 
   LayersId layersId = isRoot ? LayersId{0} : wrBridge->GetLayersId();
-  (void)compBridge->SendDidComposite(layersId, transactions, aCompositeStart,
-                                     aCompositeEnd);
+  (void)compBridge->SendDidComposite(
+      layersId, transactions, CompositeTimings{aCompositeStart, aCompositeEnd});
 
   if (!stats.IsEmpty()) {
     (void)SendNotifyFrameStats(stats);

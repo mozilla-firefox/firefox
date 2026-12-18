@@ -221,7 +221,7 @@ void PresShellWidgetListener::PaintWindow(nsIWidget* aWidget) {
 
 void PresShellWidgetListener::DidCompositeWindow(
     mozilla::layers::TransactionId aTransactionId,
-    const TimeStamp& aCompositeStart, const TimeStamp& aCompositeEnd) {
+    const mozilla::layers::CompositeTimings& aTimings) {
   PresShell* presShell = GetPresShell();
   if (!presShell) {
     return;
@@ -232,13 +232,14 @@ void PresShellWidgetListener::DidCompositeWindow(
   nsPresContext* context = presShell->GetPresContext();
   nsRootPresContext* rootContext = context->GetRootPresContext();
   if (rootContext) {
-    rootContext->NotifyDidPaintForSubtree(aTransactionId, aCompositeEnd);
+    rootContext->NotifyDidPaintForSubtree(aTransactionId,
+                                          aTimings.mCompositeEnd);
     rootContext->NotifyPaintTimingPresentedForSubtree(aTransactionId,
                                                       TimeStamp());
   }
 
   mozilla::StartupTimeline::RecordOnce(mozilla::StartupTimeline::FIRST_PAINT2,
-                                       aCompositeEnd);
+                                       aTimings.mCompositeEnd);
 }
 
 nsEventStatus PresShellWidgetListener::HandleEvent(WidgetGUIEvent* aEvent) {

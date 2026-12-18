@@ -59,6 +59,9 @@ struct ParamTraits<mozilla::layers::BaseTransactionId<T>>
 
 DEFINE_IPC_SERIALIZER_WITH_FIELDS(mozilla::VsyncEvent, mId, mTime, mOutputTime);
 
+DEFINE_IPC_SERIALIZER_WITH_FIELDS(mozilla::layers::CompositeTimings,
+                                  mCompositeStart, mCompositeEnd);
+
 DEFINE_IPC_SERIALIZER_WITH_FIELDS(mozilla::layers::MatrixMessage, mMatrix,
                                   mTopLevelViewportVisibleRectInBrowserCoords,
                                   mLayersId);

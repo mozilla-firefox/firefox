@@ -2615,12 +2615,12 @@ void nsMenuPopupFrame::PaintWindow(nsIWidget* aWidget) {
 
 void nsMenuPopupFrame::DidCompositeWindow(
     mozilla::layers::TransactionId aTransactionId,
-    const TimeStamp& aCompositeStart, const TimeStamp& aCompositeEnd) {
+    const mozilla::layers::CompositeTimings& aTimings) {
   RefPtr rootPc = PresContext()->GetRootPresContext();
   if (!rootPc) {
     return;
   }
   nsAutoScriptBlocker scriptBlocker;
-  rootPc->NotifyDidPaintForSubtree(aTransactionId, aCompositeEnd);
+  rootPc->NotifyDidPaintForSubtree(aTransactionId, aTimings.mCompositeEnd);
   rootPc->NotifyPaintTimingPresentedForSubtree(aTransactionId, TimeStamp());
 }
