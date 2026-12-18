@@ -37,7 +37,14 @@ GLOBAL_EXCLUDES = [
     "artifacts",
 ]
 
-VALID_FORMATTERS = {"ruff-format", "clang-format", "eslint", "rustfmt", "stylelint"}
+VALID_FORMATTERS = {
+    "ruff-format",
+    "clang-format",
+    "eslint",
+    "rustfmt",
+    "stylelint",
+    "typescript-typelibs",
+}
 VALID_ANDROID_FORMATTERS = {"android-format"}
 
 

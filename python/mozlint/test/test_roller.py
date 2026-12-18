@@ -435,6 +435,14 @@ def test_support_files(lint, linters, filedir, monkeypatch, files):
     )
 
 
+def test_support_files_fix(lint, filedir):
+    lint.root = filedir
+    lint.lintargs["fix"] = True
+    linter = {"support-files": ["foobar.py"], "fix-on-support-files": True}
+    vcs_paths = {os.path.join(filedir, "foobar.py")}
+    assert lint.should_lint_entire_tree(vcs_paths, linter)
+
+
 @pytest.mark.parametrize(
     "find_dotfiles,expected",
     [

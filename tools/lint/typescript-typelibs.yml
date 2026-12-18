@@ -1,0 +1,51 @@
+---
+typescript-typelibs:
+    description: Check that the TypeScript typelibs are up to date
+    include:
+        - tools/@types/
+    include_third_party: true
+    extensions: ['json', 'mts', 'ts']
+    support-files:
+        - 'tools/lint/typescript-typelibs/**'
+        - '**/*metrics.yaml'
+        - '**/*pings.yaml'
+        - '**/tags.yaml'
+        - '**/*.idl'
+        - '**/*.html'
+        - '**/*.js'
+        - '**/*.mjs'
+        - '**/*.xhtml'
+        - '**/components.conf'
+        - 'dom/chrome-webidl/*.webidl'
+        - 'dom/webidl/*.webidl'
+        - 'js/xpconnect/src/xpc.msg'
+        - 'layout/style/GenerateCSSProperties.py'
+        - 'package.json'
+        - 'package-lock.json'
+        - 'parser/htmlparser/nsHTMLTagList.inc'
+        - 'python/mozbuild/mozbuild/action/file_generate.py'
+        - 'python/mozbuild/mozbuild/action/preprocessor.py'
+        - 'python/mozbuild/mozbuild/preprocessor.py'
+        - 'servo/components/style/properties/*.py'
+        - 'servo/components/style/properties/*.toml'
+        - 'third_party/python/glean_parser/**'
+        - 'third_party/python/jinja2/**'
+        - 'third_party/python/ply/**'
+        - 'toolkit/components/glean/build_scripts/glean_parser_ext/run_glean_parser.py'
+        - 'toolkit/components/glean/build_scripts/glean_parser_ext/templates/typescript.jinja2'
+        - 'toolkit/components/glean/build_scripts/glean_parser_ext/typescript.py'
+        - 'toolkit/components/glean/build_scripts/glean_parser_ext/util.py'
+        - 'toolkit/components/glean/metrics_index.py'
+        - 'toolkit/components/nimbus/FeatureManifest.yaml'
+        - 'toolkit/components/nimbus/generate/generate_feature_manifest.py'
+        - 'toolkit/components/promiseworker/worker/GeneratePromiseWorkerScript.py'
+        - 'toolkit/components/resistfingerprinting/RFPTargets*.inc'
+        - 'toolkit/components/resistfingerprinting/extract_rfp_targets.py'
+        - 'tools/ts/**'
+        - 'xpcom/base/ErrorList.py'
+        - 'xpcom/components/gen_static_components.py'
+        - 'xpcom/idl-parser/xpidl/**'
+    type: global
+    fix-on-support-files: true
+    payload: typescript-typelibs:lint
+    setup: typescript-typelibs:setup

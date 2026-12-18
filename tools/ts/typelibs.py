@@ -2,6 +2,7 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
+import filecmp
 import os
 import shutil
 import subprocess
@@ -198,6 +199,20 @@ def stage_typelibs(topsrcdir, python, inputs_dir, stage_dir, log):
         if rv := emit_subs(topsrcdir, inputs_dir, mozpath.join(stage_dir, "subs"), log):
             return rv
         return paths.result()
+
+
+def staged_differences(stage_dir, dest_dir):
+    """Return the sorted paths, relative to ``stage_dir``, of the staged files
+    whose copy in ``dest_dir`` is missing or differs."""
+    differences = []
+    for root, _, files in os.walk(stage_dir):
+        for name in files:
+            staged = mozpath.join(root, name)
+            path = mozpath.relpath(staged, stage_dir)
+            dest = mozpath.join(dest_dir, path)
+            if not os.path.isfile(dest) or not filecmp.cmp(staged, dest, shallow=False):
+                differences.append(path)
+    return sorted(differences)
 
 
 def node(topsrcdir, script, *args):

@@ -99,6 +99,8 @@ sequential = true
 
 ["test_trojan_source.py"]
 
+["test_typescript_typelibs.py"]
+
 ["test_updatebot.py"]
 
 ["test_uri_setspec.py"]

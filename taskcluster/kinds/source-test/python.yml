@@ -469,6 +469,8 @@ ts:
         subsuite: ts
     when:
         files-changed:
+            - 'taskcluster/kinds/source-test/mozlint.yml'
+            - 'tools/lint/typescript-typelibs.yml'
             - 'tools/ts/*.py'
             - 'tools/ts/test/python/**'
             - 'xpcom/components/gen_static_components.py'

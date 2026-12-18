@@ -4,17 +4,28 @@
 
 import os
 import sys
+import tempfile
 import unittest
 
 import buildconfig
 import mozunit
+import yaml
 
 sys.path.append(os.path.join(os.path.dirname(__file__), "..", ".."))
 import services_typelib
 import typelib_inputs
+import typelibs
 import xpidl_typelib
 
 DATA = "tools/ts/test/python/data"
+
+
+def write_files(topsrcdir, files):
+    for path, content in files.items():
+        fullpath = os.path.join(topsrcdir, path)
+        os.makedirs(os.path.dirname(fullpath), exist_ok=True)
+        with open(fullpath, "w", encoding="utf-8", newline="\n") as fh:
+            fh.write(content)
 
 
 class TestTypelibs(unittest.TestCase):
@@ -148,6 +159,49 @@ class TestTypelibs(unittest.TestCase):
             xpidl_typelib.xpidl_typelib(
                 buildconfig.topsrcdir, ["a/nsIFoo.idl", "b/nsIFoo.idl"]
             )
+
+    def test_staged_differences(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            stage = os.path.join(tmpdir, "stage")
+            dest = os.path.join(tmpdir, "dest")
+            write_files(
+                stage,
+                {
+                    "a/changed.ts": "one\ntwo\n",
+                    "a/new.ts": "new\n",
+                    "same.ts": "same\n",
+                },
+            )
+            write_files(dest, {"a/changed.ts": "one\n", "same.ts": "same\n"})
+
+            differences = typelibs.staged_differences(stage, dest)
+
+        self.assertEqual(differences, ["a/changed.ts", "a/new.ts"])
+
+    def test_inputs_lint_triggers(self):
+        with open(
+            os.path.join(buildconfig.topsrcdir, "tools/lint/typescript-typelibs.yml"),
+            encoding="utf-8",
+        ) as fh:
+            support_files = yaml.safe_load(fh)["typescript-typelibs"]["support-files"]
+        with open(
+            os.path.join(
+                buildconfig.topsrcdir, "taskcluster/kinds/source-test/mozlint.yml"
+            ),
+            encoding="utf-8",
+        ) as fh:
+            files_changed = yaml.safe_load(fh)["typescript-typelibs"]["when"][
+                "files-changed"
+            ]
+
+        def inputs(triggers):
+            return [
+                p
+                for p in triggers
+                if not p.startswith(("tools/@types/", "tools/lint/"))
+            ]
+
+        self.assertEqual(inputs(support_files), inputs(files_changed))
 
     def test_patterns_sorted(self):
         for table in (typelib_inputs.JS_PATTERNS, typelib_inputs.WEBIDL_PATTERNS):

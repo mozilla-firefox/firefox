@@ -20,6 +20,7 @@ vendored:third_party/python/mohawk
 vendored:third_party/python/mozilla_repo_urls
 vendored:third_party/python/multidict
 vendored:third_party/python/pathspec
+vendored:third_party/python/ply
 vendored:third_party/python/propcache
 vendored:third_party/python/python_dateutil
 vendored:third_party/python/pyyaml/lib/

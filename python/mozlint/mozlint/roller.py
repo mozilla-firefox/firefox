@@ -486,7 +486,7 @@ class LintRoller:
     def should_lint_entire_tree(self, vcs_paths: set[str], linter: dict) -> bool:
         """Return `True` if the linter should be run on the entire tree."""
         # Don't lint the entire tree when `--fix` is passed to linters.
-        if "fix" in self.lintargs and self.lintargs["fix"]:
+        if self.lintargs.get("fix") and not linter.get("fix-on-support-files"):
             return False
 
         if self.lintargs.get("stdin_filename"):
