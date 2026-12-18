@@ -865,8 +865,8 @@
     "forcedColors": "{Theme$button/background/color/ghost/hover}"
   },
   "urlbar/box/background/color/active": {
-    "light": "rgba(117, 102, 159, 0.6)",
-    "dark": "rgba(176, 163, 210, 0.6)",
+    "light": "color-mix(in srgb, currentColor 35%, transparent)",
+    "dark": "color-mix(in srgb, currentColor 37%, transparent)",
     "forcedColors": "{Theme$button/background/color/ghost/active}"
   },
   "urlbar/box/text/color": {
