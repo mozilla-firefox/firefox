@@ -4547,33 +4547,9 @@
 # Should we try to load origin information from the secondary cache?
 #
 # When enabled, a repository scan initializes an origin from its clean row in
-# the storage database instead of scanning its directory.
-#
-# For the L2 quota info cache to work effectively, the following pref must also
-# be enabled:
-#   dom.quotaManager.originInitialization.updateOriginMetadata
-#
-# That pref ensures that cached metadata is written back to disk after full
-# origin initialization. Without it, usable cached info may become outdated or
-# missing, and this pref alone will have limited effect.
-#
-# Expected behavior for various combinations of the two prefs:
-#
-#   update: false, load: false
-#     -> No L2 cache write or read. Full scan is always used.
-#
-#   update: true, load: false
-#     -> Metadata is updated, but not used. Sets up infrastructure without
-#        activating the performance optimization.
-#
-#   update: false, load: true
-#     -> Cache read is enabled, but metadata files are not continuously
-#        updated, reducing cache effectiveness. Useful only for incremental
-#        rollout and testing purposes.
-#
-#   update: true, load: true
-#     -> Full L2 quota info cache functionality is active. Metadata is
-#        maintained and used for optimized quota initialization.
+# the storage database instead of scanning its directory. The origin metadata
+# is always kept up to date after full origin initialization, so the cached
+# info stays usable.
 #
 # See bug 1953860 for background and additional details.
 - name: dom.quotaManager.loadQuotaFromSecondaryCache
@@ -4769,17 +4745,6 @@
 - name: dom.quotaManager.groupInitialization.pauseOnIOThreadMs
   type: RelaxedAtomicUint32
   value: 0
-  mirror: always
-
-# Should we update the origin metadata file after full origin initialization?
-# When enabled, the origin metadata file will be updated after origin
-# initialization to ensure it reflects the most recent state.
-# This feature is essential for the functionality of the L2 quota info cache.
-# The preference may be later removed after a successful full rollout of the
-# L2 cache to all users on all platforms in the release channel.
-- name: dom.quotaManager.originInitialization.updateOriginMetadata
-  type: RelaxedAtomicBool
-  value: true
   mirror: always
 
 # A pref that is used to slow down origin initialization for testing purposes.
