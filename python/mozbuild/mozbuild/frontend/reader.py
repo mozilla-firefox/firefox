@@ -22,11 +22,13 @@ import gc
 import inspect
 import logging
 import marshal
+import multiprocessing
 import os
 import pickle
 import re
 import sys
 import textwrap
+import threading
 import time
 import traceback
 import types
@@ -1091,6 +1093,7 @@ class BuildReader:
         # The directories of the moz.build files that a worker process
         # executed to read a subtree below them, by descent.
         self._split_parents = {}
+        self._pool_shutdown = None
 
     def summary(self):
         return ExecutionSummary(
@@ -1138,8 +1141,17 @@ class BuildReader:
                 yield gyp_context
             self._gyp_execution_time += g.execution_time
         self._gyp_file_count += len(all_gyp_paths)
-        with resource_marker("configure", "stop moz.build reader processes"):
-            self._gyp_worker_pool.shutdown()
+
+        def shutdown():
+            with resource_marker("configure", "stop moz.build reader processes"):
+                self._gyp_worker_pool.shutdown()
+
+        # config_status forks the backend workers where it can, which needs one thread.
+        if "fork" not in multiprocessing.get_all_start_methods():
+            self._pool_shutdown = threading.Thread(target=shutdown)
+            self._pool_shutdown.start()
+        else:
+            shutdown()
 
     def all_mozbuild_paths(self):
         """Iterator over all available moz.build files.
