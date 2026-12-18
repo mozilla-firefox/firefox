@@ -54,6 +54,15 @@ class SupportUtilsTest {
             "https://www.mozilla.org/firefox/android/notes",
             SupportUtils.WHATS_NEW_URL,
         )
+        assertEquals(
+            "https://support.mozilla.org/1/firefox/1.6/Android/en-US/how-sync-choices-work-across-your-devices",
+            SupportUtils.getSumoURLForTopic(
+                mockContext("1.6"),
+                SupportUtils.SumoTopic.SYNC_CHOICES_ACROSS_DEVICES,
+                Locale.US,
+                useMobilePage = false,
+            ),
+        )
     }
 
     @Test

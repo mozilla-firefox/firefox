@@ -175,6 +175,10 @@
     <string name="pref_key_sync_address" translatable="false">pref_key_sync_address</string>
     <!-- Key for engaging first time with signup -->
     <string name="pref_key_first_time_engage_with_signup" translatable="false">pref_key_first_time_engage_with_signup</string>
+    <!-- Key identifying the per-device Sync notice preference in the account settings screen. -->
+    <string name="pref_key_per_device_sync_notice" translatable="false">pref_key_per_device_sync_notice</string>
+    <!-- Key identifying the setting that stores whether the per-device Sync notice should still be shown, that is, it has not already been dismissed. -->
+    <string name="pref_key_show_per_device_sync_notice" translatable="false">pref_key_show_per_device_sync_notice</string>
 
     <!-- Search Settings -->
     <string name="pref_key_search_engine_list" translatable="false">pref_key_search_engine_list</string>

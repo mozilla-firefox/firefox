@@ -14,4 +14,7 @@ internal object AccountSettingsTestTag {
 
     // Sign In Promo Card
     const val SIGN_IN_PROMO_CARD = "$ACCOUNT_SETTINGS.SignInPromoCard"
+
+    // Per-device Sync notice
+    const val PER_DEVICE_SYNC_NOTICE = "$ACCOUNT_SETTINGS.PerDeviceSyncNotice"
 }
