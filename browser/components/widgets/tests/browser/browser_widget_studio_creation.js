@@ -1054,39 +1054,9 @@ add_task(async function test_edit_updates_widget_in_place() {
   );
   is(
     WebExtensionPolicy.getByID(id).extension.manifest.description,
-    `${STORED_PROMPT}\n\n${EDITED_PROMPT}`,
-    "Edit appended"
+    JSON.parse(WIDGET_FILES["manifest.json"]).description,
+    "Rewritten prompt stored"
   );
-  SidebarController.hide();
-});
-
-add_task(async function test_edit_trims_prompt_from_start() {
-  registerCleanupFunction(clearOrderPrefs);
-  let panel = await openWidgetsSidebar();
-  let id = await installGeneratedWidget({
-    name: "Widget G",
-    prompt: "a".repeat(2000),
-  });
-  await editWidget(panel, id);
-  await typePrompt(panel, EDITED_PROMPT);
-  let { description } = await finishCreation(await submitPrompt(panel));
-  is(description.length, 2000, "Prompt at the limit");
-  ok(description.endsWith(`a\n\n${EDITED_PROMPT}`), "Start trimmed");
-  SidebarController.hide();
-});
-
-add_task(async function test_edit_trim_keeps_surrogate_pairs() {
-  registerCleanupFunction(clearOrderPrefs);
-  let panel = await openWidgetsSidebar();
-  let id = await installGeneratedWidget({
-    name: "Widget H",
-    prompt: `${"🌧".repeat(999)}a`,
-  });
-  await editWidget(panel, id);
-  await typePrompt(panel, EDITED_PROMPT);
-  let { description } = await finishCreation(await submitPrompt(panel));
-  ok(description.isWellFormed(), "No lone surrogate");
-  ok(description.startsWith("🌧"), "Starts with a whole character");
   SidebarController.hide();
 });
 

@@ -39,6 +39,7 @@ const FILES = {
   "manifest.json": JSON.stringify({
     manifest_version: 3,
     name: "Test weather",
+    description: PROMPT,
   }),
   "widget.html": `<!doctype html>
 <script type="module" src="widget.js"></script>`,
@@ -1135,6 +1136,11 @@ add_task(async function test_an_incomplete_widget_fails_validation() {
       GENERATION_ERRORS.INVALID_MANIFEST,
       "Blank name",
     ],
+    [
+      { ...FILES, "manifest.json": JSON.stringify({ name: "Test weather" }) },
+      GENERATION_ERRORS.INVALID_MANIFEST,
+      "No description",
+    ],
     [unwritten, GENERATION_ERRORS.MISSING_PAGE, "Page not written"],
   ]) {
     await Assert.rejects(
@@ -1163,10 +1169,31 @@ add_task(async function test_a_long_prompt_is_rejected() {
   );
 });
 
+add_task(async function test_a_long_description_is_cut() {
+  for (let [description, expected, message] of [
+    ["x".repeat(2001), "x".repeat(2000), "Cut to the limit"],
+    [`${"x".repeat(1999)}🌧`, "x".repeat(1999), "Surrogate pair kept whole"],
+  ]) {
+    let files = {
+      ...FILES,
+      "manifest.json": JSON.stringify({ name: "Test weather", description }),
+    };
+    let path = await generate(
+      { prompt: PROMPT },
+      simulateWriteFileResponse(files),
+      "Done."
+    );
+    is(JSON.parse(readZip(path).get("widget.json")).prompt, expected, message);
+  }
+});
+
 add_task(async function test_a_long_name_is_packaged() {
   let files = {
     ...FILES,
-    "manifest.json": JSON.stringify({ name: "x".repeat(76) }),
+    "manifest.json": JSON.stringify({
+      name: "x".repeat(76),
+      description: PROMPT,
+    }),
   };
   let path = await generate(
     { prompt: PROMPT },

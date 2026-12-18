@@ -158,6 +158,7 @@ const WIDGET_FILES = {
   "manifest.json": JSON.stringify({
     manifest_version: 3,
     name: "Test weather",
+    description: "weather in Paris",
   }),
   "widget.html": "<!doctype html>",
 };
