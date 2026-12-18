@@ -442,9 +442,7 @@ nsresult nsPrintJob::DoCommonPrint(bool aIsPrintPreview,
   if (!mIsCreatingPrintPreview) {
     printData->OnStartPrinting();
   }
-  InitPrintDocConstruction(false);
-
-  return NS_OK;
+  return InitPrintDocConstruction(false);
 }
 
 //---------------------------------------------------------------------------------
@@ -1026,8 +1024,7 @@ nsresult nsPrintJob::InitPrintDocConstruction(bool aHandleError) {
     FirePrintPreviewUpdateEvent();
   }
 
-  MaybeResumePrintAfterResourcesLoaded(aHandleError);
-  return NS_OK;
+  return MaybeResumePrintAfterResourcesLoaded(aHandleError);
 }
 
 bool nsPrintJob::ShouldResumePrint() const {
