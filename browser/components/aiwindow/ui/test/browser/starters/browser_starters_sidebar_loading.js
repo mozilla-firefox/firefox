@@ -111,6 +111,46 @@ describe("sidebar conversation starter prompts", () => {
         "Starter prompts from tab 1 should not appear on tab 2"
       );
     });
+
+    it("should load prompts when switching back to a tab whose load was cut short", async () => {
+      await navigateTo("https://example.com", smartWindow.win);
+      const firstTab = smartWindow.win.gBrowser.selectedTab;
+      await TestUtils.waitForCondition(
+        () => getSidebarPromptButtons(smartWindow.win).includes("prompt 1"),
+        "First set of prompts should be rendered"
+      );
+
+      responseContent[0] = "prompt 3\nprompt 4";
+      const { promise: startersReleased, resolve: releaseStarters } =
+        Promise.withResolvers();
+      starters.released = startersReleased;
+      const requestCountBeforeNavigation = starters.requestCount;
+      await navigateTo("https://example.org", smartWindow.win);
+      await TestUtils.waitForCondition(
+        () => starters.requestCount > requestCountBeforeNavigation,
+        "Prompts for the new page should be requested"
+      );
+      const { conversation } = smartWindow.win.document
+        .getElementById("ai-window-browser")
+        .contentDocument.querySelector("ai-window");
+
+      await smartWindow.openTab("https://example.net");
+      starters.released = null;
+      releaseStarters();
+      await TestUtils.waitForCondition(
+        () => conversation.transientStarterUrl === null,
+        "The cut-short load should give up its page"
+      );
+
+      await BrowserTestUtils.switchTab(smartWindow.win.gBrowser, firstTab);
+      await TestUtils.waitForCondition(
+        () =>
+          conversation.transientStarters?.some(
+            ({ text }) => text === "prompt 3"
+          ) && getSidebarPromptButtons(smartWindow.win).includes("prompt 3"),
+        "Prompts for the page should load after switching back"
+      );
+    });
   });
 
   describe("when switching tabs while another tab's reply is pending", () => {
