@@ -2336,8 +2336,8 @@ UniquePtr<uint8_t[]> CanvasRenderingContext2D::GetImageBuffer(
         out_imageSize->width * out_imageSize->height * 4);
     if (aExtractionBehavior == CanvasUtils::ImageExtraction::Randomize) {
       nsRFPService::RandomizePixels(
-          GetCookieJarSettings(), ret.get(), out_imageSize->width,
-          out_imageSize->height,
+          GetCookieJarSettings(), PrincipalOrNull(), ret.get(),
+          out_imageSize->width, out_imageSize->height,
           out_imageSize->width * out_imageSize->height * 4,
           SurfaceFormat::A8R8G8B8_UINT32);
     }
@@ -6973,9 +6973,10 @@ nsresult CanvasRenderingContext2D::GetImageDataArray(
       // need to calculate random noises if we are going to use the place
       // holder.
 
-      nsRFPService::RandomizePixels(
-          GetCookieJarSettings(), rawData.mData, size.width, size.height,
-          size.height * size.width * 4, SurfaceFormat::A8R8G8B8_UINT32);
+      nsRFPService::RandomizePixels(GetCookieJarSettings(), PrincipalOrNull(),
+                                    rawData.mData, size.width, size.height,
+                                    size.height * size.width * 4,
+                                    SurfaceFormat::A8R8G8B8_UINT32);
     }
 
     JS::AutoCheckCannotGC nogc;

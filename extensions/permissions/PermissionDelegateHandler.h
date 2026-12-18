@@ -50,7 +50,7 @@ class PermissionDelegateHandler final : public nsIPermissionDelegateHandler {
   explicit PermissionDelegateHandler() = default;
   explicit PermissionDelegateHandler(mozilla::dom::Document* aDocument);
 
-  static constexpr size_t DELEGATED_PERMISSION_COUNT = 18;
+  static constexpr size_t DELEGATED_PERMISSION_COUNT = 17;
 
   typedef struct DelegatedPermissionList {
     Array<uint32_t, DELEGATED_PERMISSION_COUNT> mPermissions;
@@ -94,8 +94,7 @@ class PermissionDelegateHandler final : public nsIPermissionDelegateHandler {
 
   enum PermissionDelegatePolicy {
     /* Always delegate permission from top level to iframe and the iframe
-     * should use top level origin to get/set permission. Documents with an
-     * opaque origin, such as sandboxed iframes, are denied. */
+     * should use top level origin to get/set permission.*/
     eDelegateUseTopOrigin,
 
     /* Permission is delegated using Permissions Policy. Permission is denied by

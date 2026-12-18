@@ -622,11 +622,9 @@ parent:
      * This function is used to notify the parent that it should display a
      * canvas permission prompt.
      *
-     * @param aInnerWindowId inner window id of the document requesting
-     *        access. The canvas permission is delegated to its top-level
-     *        document, so the prompt is shown for that document's principal.
+     * @param aOrigin origin string of the document that is requesting access.
      */
-    async ShowCanvasPermissionPrompt(uint64_t aInnerWindowId,
+    async ShowCanvasPermissionPrompt(nsCString aOrigin,
                                      bool aHideDoorHanger);
 
     sync SetSystemFont(nsCString aFontName);
