@@ -753,7 +753,7 @@ void MacroAssembler::branchFloat(DoubleCondition cond, FloatRegister lhs,
   compareFloat(cond, lhs, rhs);
 
   if (cond == DoubleEqual) {
-    Label unordered;
+    NearLabel unordered;
     j(Parity, &unordered);
     j(Equal, label);
     bind(&unordered);
@@ -775,7 +775,7 @@ void MacroAssembler::branchDouble(DoubleCondition cond, FloatRegister lhs,
   compareDouble(cond, lhs, rhs);
 
   if (cond == DoubleEqual) {
-    Label unordered;
+    NearLabel unordered;
     j(Parity, &unordered);
     j(Equal, label);
     bind(&unordered);

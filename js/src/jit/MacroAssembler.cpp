@@ -1414,7 +1414,7 @@ void MacroAssembler::compareStringChars(JSOp op, Register stringChars,
 
     // Falls through if both strings are equal.
 
-    Label done;
+    NearLabel done;
     move32(Imm32(op == JSOp::Eq || op == JSOp::StrictEq), output);
     jump(&done);
 
@@ -1431,7 +1431,7 @@ void MacroAssembler::compareStrings(JSOp op, Register left, Register right,
   MOZ_ASSERT(right != result);
   MOZ_ASSERT(IsEqualityOp(op) || IsRelationalOp(op));
 
-  Label notPointerEqual;
+  NearLabel notPointerEqual;
   // If operands point to the same instance, the strings are trivially equal.
   branchPtr(Assembler::NotEqual, left, right,
             IsEqualityOp(op) ? &notPointerEqual : fail);
@@ -1445,8 +1445,8 @@ void MacroAssembler::compareStrings(JSOp op, Register left, Register right,
 
     bind(&notPointerEqual);
 
-    Label leftIsNotAtom;
-    Label setNotEqualResult;
+    NearLabel leftIsNotAtom;
+    NearLabel setNotEqualResult;
     // Atoms cannot be equal to each other if they point to different strings.
     Imm32 atomBit(StringFlags::ATOM_BIT);
     branchTest32(Assembler::Zero, Address(left, JSString::offsetOfFlags()),
@@ -3071,7 +3071,7 @@ void MacroAssembler::tryFastAtomize(Register str, Register scratch,
 }
 
 void MacroAssembler::loadAtomHash(Register id, Register outHash, Label* done) {
-  Label doneInner, fatInline;
+  NearLabel doneInner, fatInline;
   if (!done) {
     done = &doneInner;
   }
@@ -4974,7 +4974,7 @@ void MacroAssembler::alignJitStackBasedOnNArgs(Register nargs,
   Assembler::Condition condition =
       (staticArgs % 2) == 0 ? Assembler::NonZero : Assembler::Zero;
 
-  Label alignmentIsOffset, end;
+  NearLabel alignmentIsOffset, end;
   branchTestPtr(condition, nargs, Imm32(1), &alignmentIsOffset);
 
   // |argN| should be aligned to 16 bytes.
@@ -6234,7 +6234,7 @@ void MacroAssembler::branchTestObjShapeListImpl(
     Label* fail) {
   bool needSpectreMitigations = spectreScratch != InvalidReg;
 
-  Label done;
+  NearLabel done;
 
   // Load the object's shape pointer into shapeScratch, and prepare to compare
   // it with the shapes in the list. The shapes are stored as private values so
@@ -6862,7 +6862,7 @@ void MacroAssembler::wasmCallBuiltinInstanceMethod(
 CodeOffset MacroAssembler::wasmTrapOnFailedInstanceCall(
     Register resultRegister, wasm::FailureMode failureMode,
     wasm::Trap failureTrap, const wasm::TrapSiteDesc& trapSiteDesc) {
-  Label noTrap;
+  NearLabel noTrap;
   switch (failureMode) {
     case wasm::FailureMode::Infallible:
       MOZ_ASSERT(failureTrap == wasm::Trap::Limit);
@@ -6957,7 +6957,7 @@ FaultingCodeRange MacroAssembler::wasmCallIndirect(
   // slow path.
 
   Label fastCall;
-  Label done;
+  NearLabel done;
   const Register newInstanceTemp = WasmTableCallScratchReg1;
   loadPtr(Address(calleeScratch, offsetof(wasm::FunctionTableElem, instance)),
           newInstanceTemp);
@@ -7138,7 +7138,7 @@ void MacroAssembler::wasmCallRef(const wasm::CallSiteDesc& desc,
   // instruction to be source of a trap -- null pointer check.
 
   Label fastCall;
-  Label done;
+  NearLabel done;
   const Register newInstanceTemp = WasmCallRefCallScratchReg1;
   size_t instanceSlotOffset = FunctionExtended::offsetOfExtendedSlot(
       FunctionExtended::WASM_INSTANCE_SLOT);
@@ -7261,8 +7261,8 @@ void MacroAssembler::wasmReturnCallRef(
 FaultingCodeRange MacroAssembler::wasmBoundsCheckRange32(
     Register index, Register length, Register limit, Register tmp,
     const wasm::TrapSiteDesc& trapSiteDesc) {
-  Label ok;
-  Label fail;
+  NearLabel ok;
+  NearLabel fail;
 
   mov(index, tmp);
   branchAdd32(Assembler::CarrySet, length, tmp, &fail);
@@ -7680,7 +7680,7 @@ void MacroAssembler::branchWasmSTVIsSubtype(Register subSTV, Register superSTV,
   MOZ_ASSERT((destType->subTypingDepth() >= wasm::MinSuperTypeVectorLength) ==
              (scratch != Register::Invalid()));
 
-  Label fallthrough;
+  NearLabel fallthrough;
   Label* successLabel = onSuccess ? label : &fallthrough;
   Label* failLabel = onSuccess ? &fallthrough : label;
 
@@ -10034,7 +10034,7 @@ void MacroAssembler::maybeLoadIteratorFromShape(Register obj, Register dest,
     branchIfNativeIteratorNotReusable(nativeIterator, failure);
   }
 
-  Label skipIndices;
+  NearLabel skipIndices;
   load32(Address(nativeIterator, NativeIterator::offsetOfPropertyCount()),
          temp3);
   branchTest32(Assembler::Zero,
@@ -10101,7 +10101,7 @@ void MacroAssembler::maybeLoadIteratorFromShape(Register obj, Register dest,
 
 void MacroAssembler::iteratorMore(Register obj, ValueOperand output,
                                   Register temp) {
-  Label done;
+  NearLabel done;
   Register outputScratch = output.scratchReg();
   LoadNativeIterator(*this, obj, outputScratch);
 

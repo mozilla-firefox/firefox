@@ -1036,14 +1036,14 @@ void MacroAssembler::branchFloat32NotInUInt64Range(Address src, Register temp,
 // Canonicalization primitives.
 #ifndef JS_CODEGEN_RISCV64
 void MacroAssembler::canonicalizeFloatNaN(FloatRegister reg) {
-  Label notNaN;
+  NearLabel notNaN;
   branchFloat(DoubleOrdered, reg, reg, &notNaN);
   loadConstantFloat32(float(JS::GenericNaN()), reg);
   bind(&notNaN);
 }
 
 void MacroAssembler::canonicalizeDoubleNaN(FloatRegister reg) {
-  Label notNaN;
+  NearLabel notNaN;
   branchDouble(DoubleOrdered, reg, reg, &notNaN);
   loadConstantDouble(JS::GenericNaN(), reg);
   bind(&notNaN);
