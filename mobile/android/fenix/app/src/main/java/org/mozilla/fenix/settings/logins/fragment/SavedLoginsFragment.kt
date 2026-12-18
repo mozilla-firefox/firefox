@@ -81,6 +81,7 @@ class SavedLoginsFragment : SecureFragment(), SystemInsetsPaddedFragment {
                                 value = requireComponents.settings.loginsListSortOrder,
                                 default = LoginsSortOrder.Alphabetical,
                             ),
+                        isPerDeviceSyncCopyEnabled = requireComponents.settings.syncPerDeviceEnabled,
                     )
                 ) {
                     LoginsStore(

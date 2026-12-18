@@ -17,4 +17,9 @@ class TabsTrayConfigTest {
     fun `WHEN config is created THEN tab groups onboarding flag defaults to false`() {
         assertFalse(TabsTrayState.TabsTrayConfig().tabGroupsOnboardingEnabled)
     }
+
+    @Test
+    fun `WHEN config is created THEN per-device Sync copy flag defaults to false`() {
+        assertFalse(TabsTrayState.TabsTrayConfig().isPerDeviceSyncCopyEnabled)
+    }
 }

@@ -6,6 +6,7 @@ package org.mozilla.fenix.settings.account
 
 import android.annotation.SuppressLint
 import android.os.Bundle
+import android.os.Looper
 import android.view.View
 import android.widget.FrameLayout
 import androidx.appcompat.app.AppCompatActivity
@@ -24,8 +25,10 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.spyk
 import io.mockk.verify
+import java.time.Duration
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -53,6 +56,7 @@ import org.mozilla.fenix.components.appstate.AppState
 import org.mozilla.fenix.ext.components
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.util.ReflectionHelpers
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -104,6 +108,9 @@ class AccountSettingsFragmentTest {
     fun tearDown() {
         lifecycle.currentState = Lifecycle.State.DESTROYED
         Dispatchers.resetMain()
+        // Run pending Compose dispatches before Robolectric resets the Looper; a dropped one leaves
+        // AndroidUiDispatcher stuck for later tests in the same JVM.
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(1))
     }
 
     @Test
@@ -319,4 +326,49 @@ class AccountSettingsFragmentTest {
             assertFalse(deviceSync.isEnabled)
             assertFalse((deviceSync as SwitchPreferenceCompat).isChecked)
         }
+
+    @Test
+    fun `GIVEN per-device Sync is enabled WHEN preferences are created THEN the sync category has the per-device title`() {
+        every { testContext.components.settings.syncPerDeviceEnabled } returns true
+
+        val fragment = createFragmentWithPreferences()
+        val category = fragment.syncCategory()
+
+        assertNotNull(category)
+        assertEquals(testContext.getString(R.string.preferences_category_sync_2), category.title)
+    }
+
+    @Test
+    fun `GIVEN per-device Sync is disabled WHEN preferences are created THEN the sync category has the old title`() {
+        every { testContext.components.settings.syncPerDeviceEnabled } returns false
+
+        val fragment = createFragmentWithPreferences()
+        val category = fragment.syncCategory()
+
+        assertNotNull(category)
+        assertEquals(testContext.getString(R.string.preferences_category_sync), category.title)
+    }
+
+    private fun createFragmentWithPreferences(): AccountSettingsFragment {
+        val components = testContext.components
+        every { components.settings.syncDecouplingEnabled } returns true
+        every { components.backgroundServices.accountManager.accountNeedsReauth() } returns false
+        val account = mockk<OAuthAccount>()
+        every { account.hasScope(SCOPE_SYNC) } returns true
+        every { components.backgroundServices.accountManager.authenticatedAccount() } returns account
+        every { components.backgroundServices.accountManager.syncConnectionState } returns
+            MutableStateFlow(SyncConnectionState.Connected)
+        every { components.backgroundServices.syncStore.state } returns SyncState()
+
+        val settingsFragment = AccountSettingsFragment()
+        val controller = Robolectric.buildActivity(FragmentActivity::class.java)
+        controller.get().setTheme(R.style.NormalTheme)
+        val activity = controller.create().get()
+        activity.supportFragmentManager.beginTransaction().add(settingsFragment, null).commitNow()
+
+        return settingsFragment
+    }
+
+    private fun AccountSettingsFragment.syncCategory() =
+        findPreference<PreferenceCategory>(testContext.getString(R.string.preferences_sync_category))
 }

@@ -42,14 +42,17 @@ sealed class AddressStructureState {
  *
  * @property guidToUpdate guid of the address we are editing.
  * @property address updatable properties of the address.
- * @property structureState the address structure used render the address edtior.
+ * @property structureState the address structure used render the address editor.
  * @property deleteDialog state for the dialog that is presented when deleting an address.
+ * @property isPerDeviceSyncCopyEnabled Whether the deletion dialog explains that deleting an address also removes it
+ *   from all synced devices.
  */
 data class AddressState(
     val guidToUpdate: String?,
     val address: UpdatableAddressFields,
     val structureState: AddressStructureState = AddressStructureState.Inert,
     val deleteDialog: DialogState = DialogState.Inert,
+    val isPerDeviceSyncCopyEnabled: Boolean = false,
 ) : State {
     /** Static functions for [AddressState] */
     companion object {
@@ -58,10 +61,13 @@ data class AddressState(
          *
          * @param region The current [RegionState] of a user.
          * @param address [Address] for creating the [UpdatableAddressFields].
+         * @param isPerDeviceSyncCopyEnabled Whether the deletion dialog explains that deleting an address also removes
+         *   it from all synced devices.
          */
         fun initial(
             region: RegionState? = null,
             address: Address? = null,
+            isPerDeviceSyncCopyEnabled: Boolean = false,
         ): AddressState {
             // We want to use the country unless it is empty, we fall back to the users region unless
             // it hasn't loaded yet meaning that we will have the Default value of XX falling back to
@@ -86,6 +92,7 @@ data class AddressState(
                         tel = address?.tel ?: "",
                         email = address?.email ?: "",
                     ),
+                isPerDeviceSyncCopyEnabled = isPerDeviceSyncCopyEnabled,
             )
         }
     }

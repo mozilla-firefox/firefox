@@ -44,6 +44,8 @@
     <string name="tab_manager_empty_synced_tabs_page_header">Grab tabs from any device</string>
     <!-- The supplementary text displayed on the synced tabs page when the user is not logged into an account.-->
     <string name="tab_manager_empty_synced_tabs_page_description">Sign in to manage synced tabs from all your devices.</string>
+    <!-- Message displayed on the synced tabs section, displayed when the view is empty because the user is not signed in. Signing in populates the section with the list of tabs open on the user's other devices. -->
+    <string name="tab_manager_empty_synced_tabs_page_description_2">Sign in to view open tabs from your devices.</string>
     <!-- The action text displayed on the synced tabs page when the user is not logged into an account, prompting the user to sign into their account. When clicked, it takes the user to the account sign-in flow. -->
     <string name="tab_manager_empty_synced_tabs_page_sign_in_cta">Sign in</string>
     <!-- Text for the button used to show all stories -->
@@ -131,6 +133,8 @@
     <string name="recent_tabs_show_all">Show all</string>
     <!-- Text for button in synced tab card that opens synced tabs tray -->
     <string name="recent_tabs_see_all_synced_tabs_button_text">See all synced tabs</string>
+    <!-- Text for the button in Synced tabs banner, displayed on the homepage. Tapping it opens the list of tabs open on the user's other devices. -->
+    <string name="recent_tabs_view_open_tabs_from_other_devices">View open tabs from other devices</string>
     <!-- Accessibility description for device icon used for recent synced tab -->
     <string name="recent_tabs_synced_device_icon_content_description">Synced device</string>
     <!-- Text for the dropdown menu to remove a recent synced tab from the homescreen -->
@@ -1121,6 +1125,8 @@
     <string name="preferences_sync_category">Choose what to sync</string>
     <!-- Preference category for sync controls -->
     <string name="preferences_category_sync">Synced data</string>
+    <!-- Title of the section in account settings that lists the types of data (bookmarks, history, passwords...) the user can choose to sync. These choices only apply to the current device. -->
+    <string name="preferences_category_sync_2">Manage what syncs on this device</string>
     <!-- Preference title for the toggle that allows user to turn sync on or off for the device they are on -->
     <string name="preferences_enable_sync_title">Sync this device</string>
     <!-- Preference summary for the toggle that turns sync on or off for the device, shown when sync is on. -->
@@ -2394,8 +2400,12 @@
 
     <!-- Title text of a delete browsing data dialog. -->
     <string name="delete_history_prompt_title">Time range to delete</string>
+    <!-- Title of the confirmation dialog shown when the user deletes history. The dialog lets users pick a time range to delete. -->
+    <string name="delete_history_prompt_title_2">Delete history?</string>
     <!-- Body text of a delete browsing data dialog. -->
     <string name="delete_history_prompt_body_2">Removes history (including history synced from other devices)</string>
+    <!-- Message of the confirmation dialog shown when the user deletes history. History is also deleted on the user's other synced devices. %s is the name of the app (for example "Firefox"). -->
+    <string name="delete_history_prompt_body_3">This deletes history from %s, including history synced with other devices.</string>
     <!-- Radio button in the delete browsing data dialog to delete history items for the last hour. -->
     <string name="delete_history_prompt_button_last_hour">Last hour</string>
     <!-- Radio button in the delete browsing data dialog to delete history items for today and yesterday. -->
@@ -2405,6 +2415,8 @@
 
     <!-- Dialog message to the user asking to delete browsing data. %s is the name of the app (for example "Firefox"). -->
     <string name="delete_browsing_data_prompt_message_3">%s will delete the selected browsing data.</string>
+    <!-- Message of the confirmation dialog shown when the user deletes the browsing data selected in the "Delete browsing data" settings. -->
+    <string name="delete_browsing_data_prompt_message_4">Delete selected browsing data?</string>
     <!-- Text for the cancel button for the data deletion dialog -->
     <string name="delete_browsing_data_prompt_cancel">Cancel</string>
     <!-- Text for the allow button for the data deletion dialog -->
@@ -2454,6 +2466,8 @@
     <string name="sign_out_dialog_title">Sign out of your account?</string>
     <!-- Body of the confirmation dialog shown when the user signs out of their account -->
     <string name="sign_out_dialog_message">Synced data stays saved in your account.</string>
+    <!-- Message of the confirmation dialog shown when the user signs out of their account. %s is the name of the app (for example "Firefox"). -->
+    <string name="sign_out_dialog_message_2">%s will stop syncing this device with your account. Your browsing data stays on this device.</string>
     <!-- Text for the primary action button of the confirmation dialog shown when the user signs out of their account -->
     <string name="sign_out_dialog_confirm_button">Sign out</string>
     <!-- Option to continue signing out of account shown in confirmation dialog to sign out of account -->
@@ -3045,6 +3059,8 @@
     <string name="credit_cards_delete_card_button">Delete card</string>
     <!-- The text for the confirmation message of "Delete card" dialog -->
     <string name="credit_cards_delete_dialog_confirmation_2">Delete card?</string>
+    <!-- Message of the confirmation dialog shown when the user deletes a saved payment card. This card is also deleted on the user's other synced devices. %s is the name of the app (for example "Firefox"). -->
+    <string name="credit_cards_delete_dialog_confirmation_3">Delete this card from %s on all of your synced devices?</string>
     <!-- The text for the positive button on "Delete card" dialog -->
     <string name="credit_cards_delete_dialog_button">Delete</string>
     <!-- The title for the "Save" menu item for saving a credit card -->
@@ -3159,6 +3175,8 @@
     <string name="addresses_cancel_button">Cancel</string>
     <!-- The title for the "Delete address" confirmation dialog -->
     <string name="addressess_confirm_dialog_message_2">Delete this address?</string>
+    <!-- Message of the confirmation dialog shown when the user deletes a saved address. The address is also deleted on the user's other synced devices. %s is the name of the app (for example "Firefox"). -->
+    <string name="addresses_confirm_dialog_message_3">Delete this address from %s on all of your synced devices?</string>
     <!-- The text for the positive button on "Delete address" dialog -->
     <string name="addressess_confirm_dialog_ok_button">Delete</string>
     <!-- The text for the negative button on "Delete address" dialog -->
@@ -3232,6 +3250,8 @@
     <string name="browser_menu_remove_from_shortcuts">Remove from shortcuts</string>
     <!-- Message in delete confirmation dialog for password -->
     <string name="login_deletion_confirmation_2">Are you sure you want to delete this password?</string>
+    <!-- Message of the confirmation dialog shown when the user deletes a saved password. The password is also deleted on the user's other synced devices. %s is the name of the app (for example "Firefox"). -->
+    <string name="login_deletion_confirmation_3">Delete this password from %s on all of your synced devices?</string>
     <!--  The page title for editing a saved password. -->
     <string name="edit_2">Edit password</string>
     <!--  The page title for adding new password. -->
@@ -3264,6 +3284,8 @@
     <string name="synced_tabs_reauth">Please re-authenticate.</string>
     <!-- Text displayed when user has disabled tab syncing in Firefox Sync Account -->
     <string name="synced_tabs_enable_tab_syncing">Please enable tab syncing.</string>
+    <!-- Message on the synced tabs page of the tabs tray, shown when the user has turned off tab syncing on this device. -->
+    <string name="synced_tabs_tab_syncing_off">Tab syncing is off.</string>
     <!-- Text displayed when user has no tabs that have been synced -->
     <string name="synced_tabs_no_tabs" tools:ignore="BrandUsage">You don’t have any tabs open in Firefox on your other devices.</string>
     <!-- Text displayed in the synced tabs screen when a user is not signed in to Firefox Sync describing Synced Tabs -->

@@ -56,6 +56,20 @@ class AddressStateTest {
 
         assertEquals(expected, actual)
     }
+
+    @Test
+    fun `GIVEN the per-device Sync copy is enabled WHEN an AddressState is constructed THEN the flag is set`() {
+        val actual = AddressState.initial(isPerDeviceSyncCopyEnabled = true)
+
+        val expected =
+            AddressState(
+                guidToUpdate = null,
+                address = emptyUpdatableAddress.copy(country = "US"),
+                isPerDeviceSyncCopyEnabled = true,
+            )
+
+        assertEquals(expected, actual)
+    }
 }
 
 private val emptyAddress = Address("", "", "", "", "", "", "", "", "", "", "")

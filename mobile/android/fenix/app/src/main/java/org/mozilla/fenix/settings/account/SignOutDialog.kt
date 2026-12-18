@@ -27,11 +27,13 @@ import org.mozilla.fenix.theme.FirefoxTheme
  *
  * @param onConfirmSignOut Callback invoked when the user confirms the logout.
  * @param onCancel Callback invoked when the user cancels the deletion.
+ * @param isPerDeviceSyncCopyEnabled Whether the button uses the per-device Sync copy.
  */
 @Composable
 internal fun SignOutDialog(
     onConfirmSignOut: () -> Unit,
     onCancel: () -> Unit,
+    isPerDeviceSyncCopyEnabled: Boolean = false,
 ) {
     AlertDialog(
         onDismissRequest = onCancel,
@@ -45,7 +47,12 @@ internal fun SignOutDialog(
         },
         text = {
             Text(
-                text = stringResource(R.string.sign_out_dialog_message),
+                text =
+                    if (isPerDeviceSyncCopyEnabled) {
+                        stringResource(R.string.sign_out_dialog_message_2, stringResource(R.string.app_name))
+                    } else {
+                        stringResource(R.string.sign_out_dialog_message)
+                    },
                 style = FirefoxTheme.typography.body2,
             )
         },
@@ -74,6 +81,21 @@ private fun SignOutDialogPreview(@PreviewParameter(PreviewThemeProvider::class) 
             SignOutDialog(
                 onConfirmSignOut = {},
                 onCancel = {},
+                isPerDeviceSyncCopyEnabled = false,
+            )
+        }
+    }
+}
+
+@FlexibleWindowPreview
+@Composable
+private fun SignOutDialogPerDeviceSyncCopyPreview(@PreviewParameter(PreviewThemeProvider::class) theme: Theme) {
+    FirefoxTheme(theme) {
+        Surface {
+            SignOutDialog(
+                onConfirmSignOut = {},
+                onCancel = {},
+                isPerDeviceSyncCopyEnabled = true,
             )
         }
     }

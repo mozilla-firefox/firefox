@@ -44,7 +44,15 @@ internal fun DeleteAddressDialog(store: AddressStore) {
         AlertDialog(
             text = {
                 Text(
-                    text = stringResource(R.string.addressess_confirm_dialog_message_2),
+                    text =
+                        if (store.state.isPerDeviceSyncCopyEnabled) {
+                            stringResource(
+                                R.string.addresses_confirm_dialog_message_3,
+                                stringResource(R.string.app_name),
+                            )
+                        } else {
+                            stringResource(R.string.addressess_confirm_dialog_message_2)
+                        },
                     style = FirefoxTheme.typography.body2,
                 )
             },
