@@ -507,6 +507,27 @@ add_task(function test_bug1516323() {
   ], "IBus synthesized event without IBUS_IGNORED_MASK");
 });
 
+// Test composition where last range has no formatting
+add_task(function test_bug1525867() {
+  setUpEditContextForTask();
+  emulator.sendPreeditStartSignal();
+  let formats;
+  editContext.addEventListener("textformatupdate", e => {
+    formats = e.getTextFormats();
+  }, {once: true});
+  emulator.sendPreeditChangedSignal("abc", 3, [
+    {start: 0, end: 1, underline: PANGO_UNDERLINE_SINGLE},
+    {start: 1, end: 3},
+  ]);
+  emulator.sendPreeditEndSignal();
+  is(editContext.text, "abc", "Final value is correct.");
+  ok(formats, "textformatupdate should be fired.");
+  // XXX This might change to using the default composition style (bug 2107447)
+  is(formats?.map(stringifyTextFormat).join(),
+      "0-1 solid thin,1-3 none none",
+      "Text formats should be correct.");
+});
+
 // We should expect asynchronous key handling if the IM name is "fcitx5".
 add_task(function test_bug1683027() {
   emulator.setContextID("fcitx5");
