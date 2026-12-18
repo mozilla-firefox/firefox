@@ -70,7 +70,21 @@ add_task(async function test_browserAction_openPopup_window_inactive() {
       // Open a new window, which puts the current window in the background.
       let foregroundWindowOrTab;
       if (browser.windows) {
+        // windows.create() resolves before the window manager activates the
+        // new window, which can take a while (e.g. on Wayland).
+        let lastFocusedWindowId;
+        let onFocusChanged;
+        const focusChangedListener = windowId => {
+          lastFocusedWindowId = windowId;
+          onFocusChanged?.();
+        };
+        browser.windows.onFocusChanged.addListener(focusChangedListener);
         foregroundWindowOrTab = await browser.windows.create({});
+        browser.test.log("Waiting for windows.onFocusChanged to report the new window");
+        while (lastFocusedWindowId !== foregroundWindowOrTab.id) {
+          await new Promise(resolve => (onFocusChanged = resolve));
+        }
+        browser.windows.onFocusChanged.removeListener(focusChangedListener);
       } else {
         // Android does not support browser.windows (bug 1817772).
         // Open a tab instead, which results in a new windowId because each tab
