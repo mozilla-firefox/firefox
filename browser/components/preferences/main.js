@@ -82,16 +82,6 @@ Preferences.addSetting({
   pref: "browser.privatebrowsing.autostart",
 });
 
-Preferences.addSetting({
-  id: "connectionSettings",
-  onUserClick: () => gMainPane.showConnections(),
-  controllingExtensionInfo: {
-    storeId: "proxy.settings",
-    l10nId: "extension-controlling-proxy-config-noicon",
-    allowControl: true,
-  },
-});
-
 /**
  * @param {string} id - ID of {@link SettingGroup} custom element.
  */

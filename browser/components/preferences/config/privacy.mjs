@@ -3276,6 +3276,19 @@ Preferences.addSetting({
 });
 
 Preferences.addSetting({
+  id: "connectionSettings",
+  onUserClick: () =>
+    gSubDialog.open(
+      "chrome://browser/content/preferences/dialogs/connection.xhtml"
+    ),
+  controllingExtensionInfo: {
+    storeId: "proxy.settings",
+    l10nId: "extension-controlling-proxy-config-noicon",
+    allowControl: true,
+  },
+});
+
+Preferences.addSetting({
   id: "certificateButtonGroup",
 });
 Preferences.addSetting({
