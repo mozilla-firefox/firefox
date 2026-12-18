@@ -6299,6 +6299,11 @@ void nsCocoaWindow::Show(bool aState) {
       // NSException.  These errors shouldn't be fatal.  So we need to wrap
       // calls to ...orderFront: in TRY blocks.  See bmo bug 470864.
       NS_OBJC_BEGIN_TRY_IGNORE_BLOCK;
+      if (static_cast<nsCocoaWindow*>(GetTopLevelWidget())
+              ->FloatsOverFullscreenApplications() &&
+          !ShouldShowAsNSPopover()) {
+        mWindow.styleMask |= NSWindowStyleMaskNonactivatingPanel;
+      }
       mWindow.contentView.needsDisplay = YES;
       if (!nativeParentWindow || mPopupLevel != PopupLevel::Parent) {
         [mWindow orderFront:nil];
@@ -9029,8 +9034,8 @@ static NSMutableSet* gSwizzledFrameViewClasses = nil;
 // gates that on the bit and on FullScreenAuxiliary, never on the class
 // (bug 1688932). Keep the bit and let AppKit validate the rest of the mask.
 // Only the player and windows that opted in with
-// SetFloatsOverFullscreenApplications() ever ask for it, so this is safe for
-// every BaseWindow.
+// SetFloatsOverFullscreenApplications(), and their popups, ever ask for it, so
+// this is safe for every BaseWindow.
 + (NSUInteger)_validateStyleMask:(NSUInteger)aStyleMask {
   if (![NSWindow respondsToSelector:@selector(_validateStyleMask:)]) {
     // A future macOS without this method: AppKit strips the bit again and the

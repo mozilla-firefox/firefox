@@ -10,6 +10,7 @@
 #include "mozilla/StaticPrefs_browser.h"
 #include "mozilla/StaticPrefs_widget.h"
 #include "nsCocoaWindow.h"
+#include "nsContentUtils.h"
 #include "nsMenuBarX.h"
 #include "nsMenuUtilsX.h"
 
@@ -45,6 +46,15 @@ void NativeMenuSupport::CreateNativeMenuBar(nsIWidget* aParent,
 
 already_AddRefed<NativeMenu> NativeMenuSupport::CreateNativePopupMenu(
     dom::Element* aPopup) {
+  // NSMenus don't show over another application's fullscreen Space.
+  nsIWidget* topLevel = nsContentUtils::GetTopLevelWidget(
+      nsContentUtils::WidgetForDocument(aPopup->OwnerDoc()));
+  if (topLevel && topLevel->IsNativeWidget() &&
+      static_cast<nsCocoaWindow*>(topLevel)
+          ->FloatsOverFullscreenApplications()) {
+    aPopup->SetBoolAttr(nsGkAtoms::nonnative, true);
+    return nullptr;
+  }
   return MakeAndAddRef<NativeMenuMac>(aPopup);
 }
 
