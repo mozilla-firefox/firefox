@@ -232,6 +232,10 @@ add_task(async function test_events_queuing_scenarios() {
   let page2 = await loadPage(WPT, 2);
 
   let results2 = page2.spawn([], requestAndCollect);
+  // Wait until WPTEventsParent has handled page2's addListener message, which
+  // is sent before the reply to this empty task. Otherwise the extension's
+  // first events would still go to page1.
+  await page2.spawn([], () => {});
 
   await runTestExt();
   checkEvents(await results2, "Newest listener received messages.");

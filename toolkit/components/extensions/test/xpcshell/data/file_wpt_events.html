@@ -17,6 +17,8 @@ let handlers = {
   onAssert: data => send({ event: "onAssert", data }),
 };
 
+let timeoutId;
+
 window.subscribe = () => {
   if (!window.browser) {
     send({ error: "Missing browser namespace." });
@@ -32,7 +34,8 @@ window.subscribe = () => {
   }
 
   // If other things don't resolve collection of events, explicit timeout.
-  setTimeout(() => send({ error: "timeout" }), 5_000);
+  clearTimeout(timeoutId);
+  timeoutId = setTimeout(() => send({ error: "timeout" }), 5_000);
 }
 
 window.unsubscribe = () => {
