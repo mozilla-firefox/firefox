@@ -481,10 +481,13 @@ impl ReportCrash {
         let Some(path) = self.config.extra_file() else {
             return Ok(());
         };
-        let f = std::fs::File::create(&path)
+        let mut f = std::fs::File::create(&path)
             .with_context(|| format!("failed to truncate {}", path.display().to_string()))?;
-        serde_json::to_writer(f, content)
-            .with_context(|| format!("failed to overwrite {}", path.display().to_string()))
+        serde_json::to_writer(&mut f, content)
+            .with_context(|| format!("failed to overwrite {}", path.display().to_string()))?;
+        // Best effort sync.
+        let _ = f.sync_all();
+        Ok(())
     }
 
     /// Start or stop a memtest if settings dictate it.

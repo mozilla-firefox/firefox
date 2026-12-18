@@ -543,6 +543,8 @@ fn write_extra_file(annotations: HashMap<u32, AnnotationData>, path: &Path) -> R
         file.seek(SeekFrom::Current(-1))?;
     }
     writeln!(&mut file, "}}")?;
+    // Best effort sync.
+    let _ = file.sync_all();
     Ok(())
 }
 
