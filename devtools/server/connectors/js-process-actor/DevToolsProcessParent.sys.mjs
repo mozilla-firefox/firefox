@@ -138,7 +138,55 @@ export class DevToolsProcessParent extends JSProcessActorParent {
         `Unexpected forwarding prefix: ${forwardingPrefix} (expected: ${expectedPrefix})`
       );
     }
-    this.#assertTargetActorForm(targetActorForm);
+
+    const { innerWindowId, browsingContextID, isTopLevelTarget, targetType } =
+      targetActorForm;
+
+    if (!targetType) {
+      throw new Error("Target actor is missing a targetType");
+    }
+
+    if (targetType == "frame" || targetType == "content_script") {
+      if (!innerWindowId) {
+        throw new Error(
+          `Missing innerWindowId attribute for a frame or content_script target`
+        );
+      }
+      const windowGlobal = WindowGlobalParent.getByInnerWindowId(innerWindowId);
+      if (!windowGlobal) {
+        throw new Error(
+          `Unable to find WindowGlobal in the parent process for ${innerWindowId}`
+        );
+      }
+      if (windowGlobal.domProcess != this.manager) {
+        throw new Error(
+          `The target's window global  ${innerWindowId}' ${windowGlobal.domProcess.osPid} doesn't relate to this process ${this.manager.osPid}`
+        );
+      }
+      if (isTopLevelTarget && windowGlobal.browsingContext.parent) {
+        throw new Error(
+          `The target's window global ${innerWindowId}' has a parent BrowsingContext whereas it is reported to be top level target`
+        );
+      }
+      // content script targets aren't providing the browsingContextID attribute
+      if (targetType == "frame") {
+        if (!("browsingContextID" in targetActorForm)) {
+          throw new Error(
+            `The frame target's is missing a browsing context ID`
+          );
+        }
+        if (browsingContextID != windowGlobal.browsingContext.id) {
+          throw new Error(
+            `The frame target's browsing context ID '${browsingContextID}' doesn't match its window global one '${windowGlobal.browsingContext.id}'`
+          );
+        }
+      }
+    }
+    if (isTopLevelTarget && targetType != "frame") {
+      throw new Error(
+        `Unexpected top level target with targetType different than frame ("${targetType}")`
+      );
+    }
 
     const connection = watcher.conn;
 
@@ -195,21 +243,14 @@ export class DevToolsProcessParent extends JSProcessActorParent {
       if (!watcher || watcher.isDestroyed()) {
         continue;
       }
-
+      watcher.notifyTargetDestroyed(targetActorForm, options);
       const watcherInfo = this.#watchers.get(watcher.watcherConnectionPrefix);
       if (watcherInfo) {
         const idx = watcherInfo.targetActorForms.findIndex(
           form => form.actor == targetActorForm.actor
         );
         if (idx != -1) {
-          const [form] = watcherInfo.targetActorForms.splice(idx, 1);
-          // Only notify about the target destruction if this target was already notified as "available",
-          // also ignore the form passed on destroy to only pass the form we had on "available".
-          watcher.notifyTargetDestroyed(form, options);
-        } else {
-          throw new Error(
-            `No target actor was registered with this actor ID: ${targetActorForm.actor}`
-          );
+          watcherInfo.targetActorForms.splice(idx, 1);
         }
         // Once the last active target is removed, disconnect the DevTools transport
         // and cleanup everything bound to this DOM Process. We will re-instantiate
@@ -218,64 +259,6 @@ export class DevToolsProcessParent extends JSProcessActorParent {
           this.#unregisterWatcher(watcherInfo.watcher, options);
         }
       }
-    }
-  }
-
-  /**
-   * Do various assertions against a target actor "form" sent by the content process.
-   * To ensure:
-   *  - it relates to the JSActor's content process and does not impersonate
-   * another one,
-   *  - it relates to the WindowGlobal it refers to.
-   */
-  #assertTargetActorForm(targetActorForm) {
-    const { innerWindowId, browsingContextID, isTopLevelTarget, targetType } =
-      targetActorForm;
-
-    if (!targetType) {
-      throw new Error("Target actor is missing a targetType");
-    }
-
-    if (targetType == "frame" || targetType == "content_script") {
-      if (!innerWindowId) {
-        throw new Error(
-          `Missing innerWindowId attribute for a frame or content_script target`
-        );
-      }
-      const windowGlobal = WindowGlobalParent.getByInnerWindowId(innerWindowId);
-      if (!windowGlobal) {
-        throw new Error(
-          `Unable to find WindowGlobal in the parent process for ${innerWindowId}`
-        );
-      }
-      if (windowGlobal.domProcess != this.manager) {
-        throw new Error(
-          `The target's window global  ${innerWindowId}' ${windowGlobal.domProcess.osPid} doesn't relate to this process ${this.manager.osPid}`
-        );
-      }
-      if (isTopLevelTarget && windowGlobal.browsingContext.parent) {
-        throw new Error(
-          `The target's window global ${innerWindowId}' has a parent BrowsingContext whereas it is reported to be top level target`
-        );
-      }
-      // content script targets aren't providing the browsingContextID attribute
-      if (targetType == "frame") {
-        if (!("browsingContextID" in targetActorForm)) {
-          throw new Error(
-            `The frame target's is missing a browsing context ID`
-          );
-        }
-        if (browsingContextID != windowGlobal.browsingContext.id) {
-          throw new Error(
-            `The frame target's browsing context ID '${browsingContextID}' doesn't match its window global one '${windowGlobal.browsingContext.id}'`
-          );
-        }
-      }
-    }
-    if (isTopLevelTarget && targetType != "frame") {
-      throw new Error(
-        `Unexpected top level target with targetType different than frame ("${targetType}")`
-      );
     }
   }
 
@@ -465,11 +448,6 @@ export class DevToolsProcessParent extends JSProcessActorParent {
         const browsingContext = BrowsingContext.get(
           message.data.browsingContextId
         );
-        if (browsingContext.currentWindowGlobal.domProcess != this.manager) {
-          throw new Error(
-            `The browsing context ID '${message.data.browsingContextId}' doesn't relate to this process ${this.manager.osPid}`
-          );
-        }
         for (const watcherActor of ParentProcessWatcherRegistry.getWatchersForBrowserId(
           browsingContext.browserId
         )) {
@@ -483,11 +461,6 @@ export class DevToolsProcessParent extends JSProcessActorParent {
         const browsingContext = BrowsingContext.get(
           message.data.browsingContextId
         );
-        if (browsingContext.currentWindowGlobal.domProcess != this.manager) {
-          throw new Error(
-            `The browsing context ID '${message.data.browsingContextId}' doesn't relate to this process ${this.manager.osPid}`
-          );
-        }
         for (const watcherActor of ParentProcessWatcherRegistry.getWatchersForBrowserId(
           browsingContext.browserId
         )) {
