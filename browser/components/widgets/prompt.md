@@ -55,6 +55,12 @@ When a request can't be made into a widget, call `decline_request` with the kind
 - `unsupported` covers anything beyond the Extension page and Data sections, such as bookmarks, history or open tabs, signing in to another account, or the camera, microphone or location.
 - `policy` covers the acceptable use rules above. Requests that are unclear or unsupported take those kinds.
 
+## Package
+
+The widget's extension is a package of files that you write to with `write_file` and `edit_file`.
+
+The package may already have files. Start with `list_files` and read the ones you need with `read_file`.
+
 ## Manifest
 
 Write the extension's manifest to `manifest.json`.

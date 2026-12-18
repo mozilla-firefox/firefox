@@ -80,6 +80,22 @@ export const READ_FILE_TOOL_CONFIG = {
   },
 };
 
+export const LIST_FILES = "list_files";
+
+export const LIST_FILES_TOOL_CONFIG = {
+  type: "function",
+  function: {
+    name: LIST_FILES,
+    description:
+      "Returns the paths of the widget's files from the package root, one per line.",
+    parameters: {
+      type: "object",
+      properties: {},
+      required: [],
+    },
+  },
+};
+
 export const DELETE_FILE = "delete_file";
 
 export const DELETE_FILE_TOOL_CONFIG = {
@@ -138,6 +154,7 @@ export const TOOLS = [
   WRITE_FILE_TOOL_CONFIG,
   EDIT_FILE_TOOL_CONFIG,
   READ_FILE_TOOL_CONFIG,
+  LIST_FILES_TOOL_CONFIG,
   DELETE_FILE_TOOL_CONFIG,
   DECLINE_REQUEST_TOOL_CONFIG,
 ];

@@ -6,6 +6,7 @@ import {
   DECLINE_REQUEST,
   DELETE_FILE,
   EDIT_FILE,
+  LIST_FILES,
   READ_FILE,
   TOOLS,
   WRITE_FILE,
@@ -114,6 +115,9 @@ export class Workspace {
         },
       };
     }
+    if (name === LIST_FILES) {
+      return { reply: this.#list() };
+    }
     // Strips any run of leading "./" or "/" to get the path to lookup.
     let path = args.file_path.replace(/^(\.?\/)+/, "");
     if (!path) {
@@ -189,6 +193,10 @@ export class Workspace {
       return `${path} is in META-INF, which is reserved for signatures.`;
     }
     return null;
+  }
+
+  #list() {
+    return [...this.files.keys()].sort().join("\n");
   }
 
   #write(path, content) {

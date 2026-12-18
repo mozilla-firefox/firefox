@@ -18,6 +18,8 @@ export const CREATION_ERRORS = Object.freeze({
   BUSY: "busy",
   /** The generated widget can't be installed. */
   INSTALL: "install",
+  /** The files of the widget being updated can't be read. */
+  READ: "read",
 });
 
 /**
@@ -135,6 +137,9 @@ class _WidgetCreator extends EventTarget {
   }
 
   /**
+   * Generates a widget and installs it. With a widgetId, generation starts
+   * from that widget's installed files and the result updates it.
+   *
    * @param {object} options
    * @param {string} options.prompt - The user's description of the widget.
    * @param {?string} options.widgetId - The id of the generated widget to
@@ -146,8 +151,11 @@ class _WidgetCreator extends EventTarget {
    *   from WidgetGenerator.generate().
    */
   async #create({ prompt, widgetId, signal }) {
+    let files = await this.#getFiles(widgetId);
+    signal.throwIfAborted();
     let { path, meta } = await lazy.WidgetGenerator.generate({
       prompt,
+      files,
       signal,
     });
     signal.throwIfAborted();
@@ -161,6 +169,26 @@ class _WidgetCreator extends EventTarget {
       throw new WidgetCreatorError(
         "The widget couldn't be installed",
         CREATION_ERRORS.INSTALL,
+        error
+      );
+    }
+  }
+
+  /**
+   * @param {?string} widgetId - The id of the generated widget to read.
+   * @returns {Promise<?Map<string, string>>} The widget's files by path, or
+   *   null without a widgetId.
+   */
+  async #getFiles(widgetId) {
+    if (!widgetId) {
+      return null;
+    }
+    try {
+      return await lazy.GeneratedWidgetsProvider.readFiles(widgetId);
+    } catch (error) {
+      throw new WidgetCreatorError(
+        "The widget's files couldn't be read",
+        CREATION_ERRORS.READ,
         error
       );
     }

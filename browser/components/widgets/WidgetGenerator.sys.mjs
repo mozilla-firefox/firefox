@@ -217,11 +217,13 @@ class _WidgetGenerator {
    *
    * @param {object} options
    * @param {string} options.prompt - what the user asks for
+   * @param {?Map<string, string>} [options.files] - the files of the widget
+   *   to update
    * @param {AbortSignal} [options.signal] - aborting it ends generation at the
    *   next step
    * @returns {Promise<GenerationResult>} the zip file and its generation metadata
    */
-  async generate({ prompt, signal }) {
+  async generate({ prompt, files = null, signal }) {
     let start = ChromeUtils.now();
     signal?.throwIfAborted();
     if (prompt.length > MAX_PROMPT_LENGTH) {
@@ -267,24 +269,25 @@ class _WidgetGenerator {
       engine,
       prompt,
     });
-    let { files, usage } = await this.#runConversation(conversation, {
+    let written = await this.#runConversation(conversation, {
+      files,
       token,
       signal,
     });
-    if (!files.size) {
+    if (!written.changed || !written.files.size) {
       throw new WidgetGeneratorError(
         "The model wrote no files",
         GENERATION_ERRORS.NO_FILES
       );
     }
-    let path = await this.#package({ files, signal });
+    let path = await this.#package({ files: written.files, signal });
     return {
       path,
       meta: {
         model: model ?? "",
         prompt_version: config.version ?? "",
         effort: config.parameters?.reasoning_effort ?? "",
-        ...usage,
+        ...written.usage,
         duration: Math.round(ChromeUtils.now() - start),
       },
     };
@@ -479,15 +482,18 @@ class _WidgetGenerator {
    *
    * @param {object} conversation - the conversation holding the request
    * @param {object} options
+   * @param {?Map<string, string>} options.files - the files the model starts
+   *   with, by path, or null for none
    * @param {?string} options.token - null when the custom endpoint pref is set
    * @param {AbortSignal} [options.signal] - aborting it ends the request in
    *   progress
-   * @returns {Promise<{files: Map<string, string>, usage: object}>} the files
-   *   the model wrote, by path, and the turns, prompt_tokens,
+   * @returns {Promise<{files: Map<string, string>, changed: boolean, usage: object}>}
+   *   the widget's files after the model's tool calls, by path, whether a
+   *   tool call wrote, edited or deleted a file, and the turns, prompt_tokens,
    *   completion_tokens and cached_tokens across its replies
    */
-  async #runConversation(conversation, { token, signal }) {
-    let workspace = new Workspace();
+  async #runConversation(conversation, { files, token, signal }) {
+    let workspace = new Workspace(files);
     let turns = [];
     let lastError;
     let maxTurns = Services.prefs.getIntPref(MAX_TURNS_PREF, 30);
@@ -512,6 +518,7 @@ class _WidgetGenerator {
         }
         return {
           files: workspace.files,
+          changed: workspace.changed,
           usage: {
             turns: turns.length,
             prompt_tokens: Math.sumPrecise(
