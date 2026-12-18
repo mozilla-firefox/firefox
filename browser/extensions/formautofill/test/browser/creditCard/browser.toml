@@ -54,6 +54,8 @@ skip-if = [
 
 ["browser_creditCard_doorhanger_sync.js"]
 
+["browser_creditCard_dropdown_label.js"]
+
 ["browser_creditCard_dropdown_layout.js"]
 skip-if = [
   "true",
