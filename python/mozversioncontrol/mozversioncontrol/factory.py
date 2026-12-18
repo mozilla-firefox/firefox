@@ -9,7 +9,7 @@ import re
 import subprocess
 from functools import cache
 from pathlib import Path
-from typing import Literal, Union, overload
+from typing import Literal, Optional, Union, overload
 
 from packaging.version import Version
 
@@ -126,6 +126,27 @@ def get_repository_object(path: Union[str, Path]):
     if (path / "config" / "milestone.txt").exists():
         return SrcRepository(path)
     raise InvalidRepoPath(f"Unknown VCS, or not a source checkout: {path}")
+
+
+def get_vcs_tracked_files(
+    path: Union[str, Path], patterns: list[str], *, untracked: bool = False
+) -> Optional[list[str]]:
+    """Return what `Repository.get_tracked_files` returns for the repository
+    at `path`, or None when `path` is a source checkout, is not a repository,
+    or its version control tool is missing, unsupported or fails."""
+    try:
+        repo = get_repository_object(path)
+        if repo.name == "src":
+            return None
+        return repo.get_tracked_files(patterns, untracked=untracked)
+    except (
+        InvalidRepoPath,
+        JjVersionError,
+        MissingVCSTool,
+        ValueError,
+        subprocess.CalledProcessError,
+    ):
+        return None
 
 
 def get_repository_from_build_config(config):

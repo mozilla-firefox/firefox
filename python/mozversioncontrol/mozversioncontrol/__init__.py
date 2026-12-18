@@ -7,6 +7,7 @@ from mozversioncontrol.factory import (  # noqa
     get_repository_from_build_config,
     get_repository_from_env,
     get_repository_object,
+    get_vcs_tracked_files,
 )
 from mozversioncontrol.repo.base import HG_TRY_URL, Repository  # noqa
 from mozversioncontrol.repo.git import GitRepository  # noqa

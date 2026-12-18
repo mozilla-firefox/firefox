@@ -281,9 +281,10 @@ class GitRepository(Repository):
         files = [p for p in self._run("ls-files", "-z").split("\0") if p]
         return FileListFinder(files)
 
-    def _get_tracked_files(self, patterns):
+    def _get_tracked_files(self, patterns, untracked):
         pathspecs = [f":(glob){pattern}" for pattern in patterns]
-        files = self._run("ls-files", "-z", "--", *pathspecs).split("\0")
+        args = ["--cached", "--others", "--exclude-standard"] if untracked else []
+        files = self._run("ls-files", "-z", *args, "--", *pathspecs).split("\0")
         deleted = self._run("ls-files", "-z", "--deleted", "--", *pathspecs)
         return sorted(set(files) - set(deleted.split("\0")) - {""})
 

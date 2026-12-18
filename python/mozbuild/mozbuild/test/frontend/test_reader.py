@@ -3,7 +3,9 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 import os
+import tempfile
 import unittest
+from unittest import mock
 
 import mozpack.path as mozpath
 from mozunit import main
@@ -380,6 +382,65 @@ class TestBuildReader(unittest.TestCase):
         # Ensure no duplicate paths.
         self.assertEqual(sorted(paths), sorted(set(paths)))
         self.assertEqual(len(paths), 10)
+
+    def _all_mozbuild_paths(self, dirs, tracked):
+        def get_vcs_tracked_files(path, patterns, untracked):
+            self.assertEqual(patterns, ["**/moz.build"])
+            self.assertTrue(untracked)
+            return tracked.get("comm" if mozpath.basename(path) == "comm" else "")
+
+        with tempfile.TemporaryDirectory() as topsrcdir:
+            for path in dirs:
+                os.makedirs(mozpath.join(topsrcdir, path), exist_ok=True)
+                with open(mozpath.join(topsrcdir, path, "moz.build"), "w"):
+                    pass
+
+            with mock.patch(
+                "mozbuild.frontend.reader.get_vcs_tracked_files",
+                get_vcs_tracked_files,
+            ):
+                reader = BuildReader(MockConfig(topsrcdir))
+                return list(reader.all_mozbuild_paths())
+
+    def test_all_mozbuild_paths_tracked(self):
+        self.assertEqual(
+            self._all_mozbuild_paths(
+                ("", "d1", "obj-x", "comm/mail"),
+                {
+                    "": [
+                        "d1/moz.build",
+                        "missing/moz.build",
+                        "moz.build",
+                        "obj-x/moz.build",
+                    ],
+                    "comm": ["mail/moz.build"],
+                },
+            ),
+            ["d1/moz.build", "moz.build", "comm/mail/moz.build"],
+        )
+
+    def test_all_mozbuild_paths_comm_absent(self):
+        self.assertEqual(
+            self._all_mozbuild_paths(("", "untracked"), {"": ["moz.build"]}),
+            ["moz.build"],
+        )
+
+    def test_all_mozbuild_paths_comm_untracked(self):
+        self.assertEqual(
+            sorted(
+                self._all_mozbuild_paths(
+                    ("", "comm/mail", "obj-x"), {"": ["moz.build"]}
+                )
+            ),
+            ["comm/mail/moz.build", "moz.build"],
+        )
+
+    def test_all_mozbuild_paths_untracked(self):
+        with mock.patch(
+            "mozbuild.frontend.reader.get_vcs_tracked_files", return_value=None
+        ):
+            reader = self.reader("reader-relevant-mozbuild")
+            self.assertEqual(len(list(reader.all_mozbuild_paths())), 10)
 
     def test_files_bad_bug_component(self):
         reader = self.reader("files-info")

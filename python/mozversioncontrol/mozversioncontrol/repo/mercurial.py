@@ -246,11 +246,13 @@ class HgRepository(Repository):
         )
         return FileListFinder(files)
 
-    def _get_tracked_files(self, patterns):
+    def _get_tracked_files(self, patterns, untracked):
         includes = [
             arg for pattern in patterns for arg in ("-I", f"rootglob:{pattern}")
         ]
         files = self._run("files", "-0", *includes, return_codes=[1]).split("\0")
+        if untracked:
+            files += self._run("status", "-0", "-u", "-n", *includes).split("\0")
         deleted = self._run("status", "-0", "-d", "-n", *includes).split("\0")
         return sorted(p.replace("\\", "/") for p in set(files) - set(deleted) if p)
 
