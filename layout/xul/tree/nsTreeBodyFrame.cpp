@@ -2466,9 +2466,7 @@ void nsTreeBodyFrame::BuildDisplayList(nsDisplayListBuilder* aBuilder,
   aLists.Content()->AppendToTop(item);
 }
 
-bool nsTreeBodyFrame::ShouldDisplayTreeBody() const {
-  return !!mView;
-}
+bool nsTreeBodyFrame::ShouldDisplayTreeBody() const { return !!mView; }
 
 ImgDrawResult nsTreeBodyFrame::PaintTreeBody(gfxContext& aRenderingContext,
                                              const nsRect& aDirtyRect,
