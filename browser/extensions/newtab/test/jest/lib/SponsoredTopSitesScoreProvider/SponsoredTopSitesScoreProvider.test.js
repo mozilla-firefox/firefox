@@ -439,7 +439,7 @@ describe("SponsoredTopSitesScoreProvider", () => {
       expect(prefStore[PREF_LAST_TIME]).toBe(Math.round(Date.now() / 1000));
     });
 
-    it("caps the privacy parameter at 1", async () => {
+    it("caps the privacy parameter at 3", async () => {
       getFlags.mockReturnValue({ [RECORD_ID]: true });
       rsClient.get.mockResolvedValue([{ ...config, privacy_parameter: 1000 }]);
       executePlacesQuery.mockResolvedValue([
@@ -451,9 +451,41 @@ describe("SponsoredTopSitesScoreProvider", () => {
 
       await provider._refreshScores();
 
-      // With an overlap of 1, the scale is sqrt(1) / (1 * 2 * 1) = 0.5. An
+      // With an overlap of 1, the scale is sqrt(1) / (1 * 2 * 3) = 1 / 6. An
       // uncapped privacy parameter of 10 would give 0.05.
-      expect(sampleLaplace).toHaveBeenCalledWith(0.5);
+      expect(sampleLaplace).toHaveBeenCalledWith(1 / 6);
+    });
+
+    it("scores and noises each target with its strategy", async () => {
+      getFlags.mockReturnValue({ [RECORD_ID]: true });
+      rsClient.get.mockResolvedValue([
+        {
+          ...config,
+          strategies: { long: { lookback_days: 4, privacy_parameter: 200 } },
+          target_strategies: { t2: "long" },
+        },
+      ]);
+      executePlacesQuery.mockResolvedValue([
+        { rev_host: "moc.elpmaxe.", day: TODAY - 2, visits: 1 },
+        { rev_host: "gro.elpmaxe.", day: TODAY - 2, visits: 1 },
+      ]);
+      const sampleLaplace = jest
+        .spyOn(provider, "_sampleLaplace")
+        .mockReturnValue(0);
+
+      await provider._refreshScores();
+
+      // The visits two days ago are outside t1's lookback of 2 days, and score
+      // (1/4 * 1/2) / (1 + 1/2 + 1/4 + 1/8) = 1/15 within t2's lookback of 4.
+      expect(executePlacesQuery.mock.calls[0][1].params.since_date).toBe(
+        (TODAY - 3) * 24 * 60 * 60 * 1000 * 1000
+      );
+      const { scores } = cacheStore.scoreHistory.at(-1);
+      expect(scores.t1).toBe(0);
+      expect(scores.t2).toBeCloseTo(1 / 15);
+      expect(scores.t3).toBe(0);
+      // t2's scale is sqrt(1) / (1 * 4 * 2) instead of sqrt(1) / (1 * 2 * 1).
+      expect(sampleLaplace.mock.calls).toEqual([[0.5], [1 / 8], [0.5]]);
     });
   });
 
@@ -517,16 +549,65 @@ describe("SponsoredTopSitesScoreProvider", () => {
   });
 
   describe("#_loadConfig", () => {
-    it("returns the record matching the enabled flag with hundredths converted", async () => {
+    // The default strategy of VALID_RECORD, with hundredths converted.
+    const DEFAULT_STRATEGY = {
+      lookback_days: 28,
+      recency_halflife_days: 7,
+      trend_days: 30,
+      privacy_parameter: 0.5,
+      repeat_visit_weight: 0.8,
+      normalization_cap: 1.5,
+    };
+
+    it("returns the record matching the enabled flag with the default strategy for each target", async () => {
       getFlags.mockReturnValue({ [RECORD_ID]: true });
       rsClient.get.mockResolvedValue([VALID_RECORD]);
 
       await expect(provider._loadConfig()).resolves.toEqual({
-        ...VALID_RECORD,
-        privacy_parameter: 0.5,
-        repeat_visit_weight: 0.8,
-        normalization_cap: 1.5,
+        targets: VALID_RECORD.targets,
+        allowed_targets: 2,
+        decimals: 1,
+        strategyByTarget: { t1: DEFAULT_STRATEGY },
       });
+    });
+
+    it("overrides the default strategy with a target's named strategy", async () => {
+      getFlags.mockReturnValue({ [RECORD_ID]: true });
+      rsClient.get.mockResolvedValue([
+        {
+          ...VALID_RECORD,
+          targets: { t1: ["example.com"], t2: ["example.org"] },
+          strategies: {
+            long: { lookback_days: 40, privacy_parameter: 200 },
+            unused: { trend_days: 5 },
+          },
+          target_strategies: { t2: "long" },
+        },
+      ]);
+
+      const config = await provider._loadConfig();
+
+      expect(config.strategyByTarget).toEqual({
+        t1: DEFAULT_STRATEGY,
+        t2: {
+          ...DEFAULT_STRATEGY,
+          lookback_days: 40,
+          recency_halflife_days: 10,
+          privacy_parameter: 2,
+        },
+      });
+    });
+
+    it("caps the lookback window and raises the half-life to a quarter of it", async () => {
+      getFlags.mockReturnValue({ [RECORD_ID]: true });
+      rsClient.get.mockResolvedValue([
+        { ...VALID_RECORD, lookback_days: 500, recency_halflife_days: 1 },
+      ]);
+
+      const { strategyByTarget } = await provider._loadConfig();
+
+      expect(strategyByTarget.t1.lookback_days).toBe(100);
+      expect(strategyByTarget.t1.recency_halflife_days).toBe(25);
     });
 
     it("does not modify the Remote Settings record", async () => {
@@ -539,7 +620,7 @@ describe("SponsoredTopSitesScoreProvider", () => {
       expect(record).toEqual(VALID_RECORD);
     });
 
-    it("caps the privacy parameter at 1", async () => {
+    it("caps the privacy parameter at 3", async () => {
       getFlags.mockReturnValue({ [RECORD_ID]: true });
       rsClient.get.mockResolvedValue([
         { ...VALID_RECORD, privacy_parameter: 500 },
@@ -547,7 +628,7 @@ describe("SponsoredTopSitesScoreProvider", () => {
 
       const config = await provider._loadConfig();
 
-      expect(config.privacy_parameter).toBe(1);
+      expect(config.strategyByTarget.t1.privacy_parameter).toBe(3);
     });
 
     it("returns null when the matching record is invalid", async () => {
@@ -611,12 +692,38 @@ describe("SponsoredTopSitesScoreProvider", () => {
         false
       );
     });
+
+    it("accepts strategies that override some fields", () => {
+      expect(
+        provider._isValidConfig({
+          ...VALID_RECORD,
+          strategies: { long: { lookback_days: 60 }, empty: {} },
+          target_strategies: { t1: "long" },
+        })
+      ).toBe(true);
+    });
+
+    it.each([
+      ["an invalid field", { long: { lookback_days: 0 } }, { t1: "long" }],
+      ["a field that is not an integer", { long: { trend_days: "5" } }, {}],
+      ["a strategy that is not an object", { long: 5 }, {}],
+      ["a missing strategy", { long: {} }, { t1: "short" }],
+      ["an inherited property name", {}, { t1: "constructor" }],
+    ])("rejects %s", (_, strategies, targetStrategies) => {
+      expect(
+        provider._isValidConfig({
+          ...VALID_RECORD,
+          strategies,
+          target_strategies: targetStrategies,
+        })
+      ).toBe(false);
+    });
   });
 
   describe("#_getDomainDayCounts", () => {
     const config = {
       targets: { t1: ["example.com", "sub.example.org"] },
-      lookback_days: 28,
+      strategyByTarget: { t1: { lookback_days: 28 } },
     };
 
     const TODAY = 20000;
@@ -661,7 +768,7 @@ describe("SponsoredTopSitesScoreProvider", () => {
 
       const domainDayCounts = await provider._getDomainDayCounts({
         targets: { t1: ["example.com", "sub.example.com"] },
-        lookback_days: 28,
+        strategyByTarget: { t1: { lookback_days: 28 } },
       });
 
       expect(domainDayCounts.get("sub.example.com")).toEqual(new Map([[0, 2]]));
@@ -671,27 +778,41 @@ describe("SponsoredTopSitesScoreProvider", () => {
     it("returns an empty result without querying when there are no target domains", async () => {
       const domainDayCounts = await provider._getDomainDayCounts({
         targets: {},
-        lookback_days: 28,
+        strategyByTarget: {},
       });
 
       expect(domainDayCounts.size).toBe(0);
       expect(executePlacesQuery).not.toHaveBeenCalled();
     });
+
+    it("queries the longest lookback window of the target strategies", async () => {
+      await provider._getDomainDayCounts({
+        targets: { t1: ["example.com"], t2: ["example.org"] },
+        strategyByTarget: {
+          t1: { lookback_days: 28 },
+          t2: { lookback_days: 60 },
+        },
+      });
+
+      expect(executePlacesQuery.mock.calls[0][1].params.since_date).toBe(
+        (TODAY - 59) * 24 * 60 * 60 * 1000 * 1000
+      );
+    });
   });
 
   describe("#_domainScore", () => {
-    const config = {
+    const strategy = {
       recency_halflife_days: 1,
       repeat_visit_weight: 0.5,
       lookback_days: 2,
     };
 
     it("returns 0 when there are no visits", () => {
-      expect(provider._domainScore(new Map(), config)).toBe(0);
+      expect(provider._domainScore(new Map(), strategy)).toBe(0);
     });
 
     it("repeat visits within a day", () => {
-      expect(provider._domainScore(new Map([[0, 2]]), config)).toBe(0.5);
+      expect(provider._domainScore(new Map([[0, 2]]), strategy)).toBe(0.5);
     });
 
     it("sums the contributions of each day", () => {
@@ -701,28 +822,47 @@ describe("SponsoredTopSitesScoreProvider", () => {
             [0, 2],
             [-1, 1],
           ]),
-          config
+          strategy
         )
       ).toBe(2 / 3);
     });
 
+    it("ignores visits outside the lookback window", () => {
+      expect(
+        provider._domainScore(
+          new Map([
+            [0, 2],
+            [-2, 5],
+          ]),
+          strategy
+        )
+      ).toBe(0.5);
+    });
+
     it("ignores repeat visits when the weight is 0", () => {
-      config.repeat_visit_weight = 0.0;
-      expect(provider._domainScore(new Map([[-1, 2]]), config)).toBe(1 / 3);
+      expect(
+        provider._domainScore(new Map([[-1, 2]]), {
+          ...strategy,
+          repeat_visit_weight: 0,
+        })
+      ).toBe(1 / 3);
     });
   });
 
   describe("#_sponsoredScores", () => {
-    // A single visit today scores 1 / 3 per domain with this config.
+    // A single visit today scores 1 / 3 per domain with this strategy.
+    const strategy = {
+      recency_halflife_days: 1,
+      repeat_visit_weight: 0.5,
+      lookback_days: 2,
+      normalization_cap: 2,
+    };
     const config = {
       targets: {
         t1: ["example.com", "Example.org"],
         t2: ["example.net"],
       },
-      recency_halflife_days: 1,
-      repeat_visit_weight: 0.5,
-      lookback_days: 2,
-      normalization_cap: 2,
+      strategyByTarget: { t1: strategy, t2: strategy },
     };
     const domainDayCounts = new Map([
       ["example.com", new Map([[0, 1]])],
@@ -737,13 +877,45 @@ describe("SponsoredTopSitesScoreProvider", () => {
     });
 
     it("caps the score at 1 when the sum exceeds the normalization cap", () => {
+      const cappedStrategy = { ...strategy, normalization_cap: 0.4 };
       const scores = provider._sponsoredScores(
-        { ...config, normalization_cap: 0.4 },
+        {
+          ...config,
+          strategyByTarget: { t1: cappedStrategy, t2: cappedStrategy },
+        },
         domainDayCounts
       );
 
       expect(scores.t1).toBe(1);
       expect(scores.t2).toBe(0);
+    });
+
+    it("scores each target with its own strategy", () => {
+      const scores = provider._sponsoredScores(
+        {
+          targets: { t1: ["example.com"], t2: ["example.com"] },
+          strategyByTarget: {
+            t1: strategy,
+            t2: { ...strategy, normalization_cap: 1 },
+          },
+        },
+        domainDayCounts
+      );
+
+      expect(scores.t1).toBeCloseTo(1 / 6);
+      expect(scores.t2).toBeCloseTo(1 / 3);
+    });
+
+    it("counts a domain listed twice in one target once", () => {
+      const scores = provider._sponsoredScores(
+        {
+          targets: { t1: ["example.com", "Example.com"] },
+          strategyByTarget: { t1: strategy },
+        },
+        domainDayCounts
+      );
+
+      expect(scores.t1).toBeCloseTo(1 / 6);
     });
 
     it("returns no scores when there are no targets", () => {
@@ -754,36 +926,46 @@ describe("SponsoredTopSitesScoreProvider", () => {
   });
 
   describe("#_getOverlap", () => {
-    it("returns the largest number of targets sharing one domain", () => {
+    it("returns the largest number of targets sharing one of each target's domains", () => {
       expect(
         provider._getOverlap({
           targets: {
             t1: ["example.com", "example.org"],
             t2: ["Example.com", "example.net"],
-            t3: ["example.com", "example.org"],
+            t3: ["example.org"],
+            t4: ["example.edu"],
           },
         })
-      ).toBe(3);
+      ).toEqual({ t1: 2, t2: 2, t3: 2, t4: 1 });
     });
 
-    it("returns 1 when no domain is shared between targets", () => {
+    it("counts a domain listed twice in one target once", () => {
       expect(
         provider._getOverlap({
           targets: {
-            t1: ["example.com"],
+            t1: ["example.com", "Example.com"],
             t2: ["example.org"],
           },
         })
-      ).toBe(1);
+      ).toEqual({ t1: 1, t2: 1 });
     });
 
-    it("returns 0 when there are no targets", () => {
-      expect(provider._getOverlap({ targets: {} })).toBe(0);
+    it("returns 1 for a target without domains", () => {
+      expect(provider._getOverlap({ targets: { t1: [] } })).toEqual({ t1: 1 });
+    });
+
+    it("returns no overlap when there are no targets", () => {
+      expect(provider._getOverlap({ targets: {} })).toEqual({});
     });
   });
 
   describe("#_differentiallyPrivateScores", () => {
     // Overlap is 4, so the scale is sqrt(4) / (0.5 * 10 * 0.5) = 0.8.
+    const strategy = {
+      normalization_cap: 0.5,
+      lookback_days: 10,
+      privacy_parameter: 0.5,
+    };
     const config = {
       targets: {
         t1: ["example.com"],
@@ -791,9 +973,12 @@ describe("SponsoredTopSitesScoreProvider", () => {
         t3: ["example.com"],
         t4: ["example.com", "example.org"],
       },
-      normalization_cap: 0.5,
-      lookback_days: 10,
-      privacy_parameter: 0.5,
+      strategyByTarget: {
+        t1: strategy,
+        t2: strategy,
+        t3: strategy,
+        t4: strategy,
+      },
     };
 
     it("adds Laplace noise with the configured scale to each score", () => {
@@ -811,6 +996,42 @@ describe("SponsoredTopSitesScoreProvider", () => {
       expect(sampleLaplace).toHaveBeenCalledWith(0.8);
       expect(scores.t1).toBeCloseTo(0.8);
       expect(scores.t2).toBeCloseTo(-0.15);
+    });
+
+    it("uses the scale of each target's strategy", () => {
+      const sampleLaplace = jest
+        .spyOn(provider, "_sampleLaplace")
+        .mockReturnValue(0);
+
+      provider._differentiallyPrivateScores(
+        { t1: 0.5, t2: 0.5 },
+        {
+          ...config,
+          strategyByTarget: {
+            ...config.strategyByTarget,
+            t2: { ...strategy, privacy_parameter: 2 },
+          },
+        }
+      );
+
+      expect(sampleLaplace.mock.calls).toEqual([[0.8], [0.2]]);
+    });
+
+    it("uses the overlap of each target", () => {
+      const sampleLaplace = jest
+        .spyOn(provider, "_sampleLaplace")
+        .mockReturnValue(0);
+
+      // t5 shares no domain, so its scale is sqrt(1) / (0.5 * 10 * 0.5) = 0.4.
+      provider._differentiallyPrivateScores(
+        { t1: 0.5, t5: 0.5 },
+        {
+          targets: { ...config.targets, t5: ["example.net"] },
+          strategyByTarget: { ...config.strategyByTarget, t5: strategy },
+        }
+      );
+
+      expect(sampleLaplace.mock.calls).toEqual([[0.8], [0.4]]);
     });
 
     it("returns no scores when there are no scores", () => {
@@ -903,13 +1124,14 @@ describe("SponsoredTopSitesScoreProvider", () => {
   });
 
   describe("#_trendFitting", () => {
+    const strategy = { trend_days: 5 };
     const config = {
       targets: {
         t1: ["example.com"],
         t2: ["example.org"],
         t3: ["example.net"],
       },
-      trend_days: 5,
+      strategyByTarget: { t1: strategy, t2: strategy, t3: strategy },
     };
 
     it("fits each target over the days within the trend window", () => {
@@ -928,6 +1150,23 @@ describe("SponsoredTopSitesScoreProvider", () => {
       expect(scores.t1).toBeCloseTo(0.5);
       expect(scores.t2).toBeCloseTo(0.4);
       expect(scores).not.toHaveProperty("t3");
+    });
+
+    it("fits each target over the trend window of its strategy", () => {
+      // t1 fits all three days, while t2's window of 1 day keeps only today.
+      const scoreHistory = new Map([
+        [-2, { t1: 0.8, t2: 0.8 }],
+        [-1, { t1: 0.2, t2: 0.2 }],
+        [0, { t1: 0.4, t2: 0.4 }],
+      ]);
+
+      const scores = provider._trendFitting(scoreHistory, {
+        ...config,
+        strategyByTarget: { ...config.strategyByTarget, t2: { trend_days: 1 } },
+      });
+
+      expect(scores.t1).toBeCloseTo(0.8 / 3);
+      expect(scores.t2).toBeCloseTo(0.4);
     });
 
     it("returns no scores when there is no history", () => {
@@ -963,7 +1202,9 @@ describe("SponsoredTopSitesScoreProvider", () => {
     function postProcess(scores, config) {
       return provider._postProcessScores(new Map([[0, scores]]), {
         targets: Object.fromEntries(Object.keys(scores).map(t => [t, []])),
-        trend_days: 1,
+        strategyByTarget: Object.fromEntries(
+          Object.keys(scores).map(t => [t, { trend_days: 1 }])
+        ),
         ...config,
       });
     }

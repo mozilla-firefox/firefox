@@ -35,8 +35,13 @@ const REMOTE_SETTINGS_COLLECTION = "newtab-sponsored-topsites-scoring";
 // The prefix for flags to check when attempting to load the remote settings record.
 const FLAG_PREFIX = "sponsored_top_site_scoring";
 
-// Upper bound on config.privacy_parameter to limit the total privacy loss
-const MAX_PRIVACY_PARAMETER = 1;
+// Loose bounds on the strategy parameters to limit the total privacy loss,
+// with recency_halflife_days at least
+// lookback_days / MAX_LOOKBACK_HALFLIFE_RATIO.
+const MAX_PRIVACY_PARAMETER = 3;
+const MAX_LOOKBACK_DAYS = 100;
+const MAX_LOOKBACK_HALFLIFE_RATIO = 4;
+
 const CACHE_KEY = "sponsored_topsites_scoring_cache";
 const SCORES_CACHE_KEY = "scores";
 const HISTORY_CACHE_KEY = "scoreHistory";
@@ -174,9 +179,8 @@ export class _SponsoredTopSitesScoreProvider {
 
   /**
    * Load the Remote Settings record with the matching id of the enabled flag.
-   * The privacy_parameter, repeat_visit_weight, and normalization_cap fields
-   * are stored as integer hundredths and are converted to their decimal
-   * values, with privacy_parameter capped at MAX_PRIVACY_PARAMETER.
+   * Each target uses its strategy from target_strategies, which overrides some
+   * of the record's top-level fields, or else the top-level fields.
    *
    * @returns {Promise<?object>} The matching config or null when not found or
    *  invalid.
@@ -196,14 +200,49 @@ export class _SponsoredTopSitesScoreProvider {
     }
     lazy.logConsole.debug(`Loaded config ${recordId}`);
 
+    const strategies = new Map(
+      Object.entries(record.strategies ?? {}).map(([strategyName, fields]) => [
+        strategyName,
+        this._resolveStrategy({ ...record, ...fields }),
+      ])
+    );
+    const defaultStrategy = this._resolveStrategy(record);
     return {
-      ...record,
+      targets: record.targets,
+      allowed_targets: record.allowed_targets,
+      decimals: record.decimals,
+      strategyByTarget: Object.fromEntries(
+        Object.keys(record.targets ?? {}).map(target => [
+          target,
+          strategies.get(record.target_strategies?.[target]) ?? defaultStrategy,
+        ])
+      ),
+    };
+  }
+
+  /**
+   * The privacy_parameter, repeat_visit_weight, and normalization_cap fields
+   * are stored as integer hundredths and are converted to their decimal
+   * values, and the fields that affect the total privacy loss are bounded.
+   *
+   * @param {object} fields The raw strategy fields.
+   * @returns {object} The strategy parameters.
+   */
+  _resolveStrategy(fields) {
+    const lookbackDays = Math.min(fields.lookback_days, MAX_LOOKBACK_DAYS);
+    return {
+      lookback_days: lookbackDays,
+      recency_halflife_days: Math.max(
+        fields.recency_halflife_days,
+        lookbackDays / MAX_LOOKBACK_HALFLIFE_RATIO
+      ),
+      trend_days: fields.trend_days,
       privacy_parameter: Math.min(
-        record.privacy_parameter / 100,
+        fields.privacy_parameter / 100,
         MAX_PRIVACY_PARAMETER
       ),
-      repeat_visit_weight: record.repeat_visit_weight / 100,
-      normalization_cap: record.normalization_cap / 100,
+      repeat_visit_weight: fields.repeat_visit_weight / 100,
+      normalization_cap: fields.normalization_cap / 100,
     };
   }
 
@@ -217,16 +256,34 @@ export class _SponsoredTopSitesScoreProvider {
   _isValidConfig(record) {
     const isIntegerInRange = (value, min, max = Infinity) =>
       Number.isInteger(value) && value >= min && value <= max;
+    const hasValidStrategyFields = (fields, isPartial) => {
+      const isValid = (field, min, max) =>
+        (isPartial && !(field in fields)) ||
+        isIntegerInRange(fields[field], min, max);
+      return (
+        isValid("lookback_days", 1) &&
+        isValid("recency_halflife_days", 1) &&
+        isValid("trend_days", 1) &&
+        isValid("privacy_parameter", 1) &&
+        isValid("normalization_cap", 1) &&
+        isValid("repeat_visit_weight", 0, 99)
+      );
+    };
+    const strategies = record.strategies ?? {};
 
     return (
-      isIntegerInRange(record.lookback_days, 1) &&
-      isIntegerInRange(record.recency_halflife_days, 1) &&
-      isIntegerInRange(record.trend_days, 1) &&
       isIntegerInRange(record.allowed_targets, 0) &&
       isIntegerInRange(record.decimals, 1, 4) &&
-      isIntegerInRange(record.privacy_parameter, 1) &&
-      isIntegerInRange(record.normalization_cap, 1) &&
-      isIntegerInRange(record.repeat_visit_weight, 0, 99)
+      hasValidStrategyFields(record, false) &&
+      Object.values(strategies).every(
+        fields =>
+          typeof fields === "object" &&
+          fields !== null &&
+          hasValidStrategyFields(fields, true)
+      ) &&
+      Object.values(record.target_strategies ?? {}).every(strategyName =>
+        Object.hasOwn(strategies, strategyName)
+      )
     );
   }
 
@@ -330,7 +387,7 @@ export class _SponsoredTopSitesScoreProvider {
    *
    * @param {object} config The active Remote Settings config.
    * @returns {Promise<Map<string, Map<number, number>>>} The visit count per
-   *  configured domain, keyed by day, in the lookback window.
+   *  configured domain, keyed by day, in the longest lookback window.
    */
   async _getDomainDayCounts(config) {
     const prefixMap = this._revHostPrefixMap(config);
@@ -339,7 +396,10 @@ export class _SponsoredTopSitesScoreProvider {
     }
 
     const todayDay = Math.floor((Date.now() * 1000) / US_PER_DAY);
-    const sinceDay = todayDay - (config.lookback_days - 1);
+    const lookbackDays = Math.max(
+      ...Object.values(config.strategyByTarget).map(s => s.lookback_days)
+    );
+    const sinceDay = todayDay - (lookbackDays - 1);
     const query = `
       SELECT
         p.rev_host AS rev_host,
@@ -385,20 +445,22 @@ export class _SponsoredTopSitesScoreProvider {
    *
    * @param {Map<number, number>} dayCounts Visit count keyed by day offset
    *  relative to today (0 is today, -1 is yesterday, ...).
-   * @param {object} config The active Remote Settings config.
+   * @param {object} strategy The strategy of the target being scored.
    * @returns {number} The domain score.
    */
-  _domainScore(dayCounts, config) {
-    const decay = Math.LN2 / config.recency_halflife_days;
+  _domainScore(dayCounts, strategy) {
+    const decay = Math.LN2 / strategy.recency_halflife_days;
 
     let score = 0;
     for (const [day, visits] of dayCounts) {
-      score +=
-        Math.exp(day * decay) * (1 - config.repeat_visit_weight ** visits);
+      if (day > -strategy.lookback_days) {
+        score +=
+          Math.exp(day * decay) * (1 - strategy.repeat_visit_weight ** visits);
+      }
     }
 
     let normalization = 0;
-    for (let j = 0; j < config.lookback_days; j++) {
+    for (let j = 0; j < strategy.lookback_days; j++) {
       normalization += Math.exp(-j * decay);
     }
 
@@ -407,7 +469,7 @@ export class _SponsoredTopSitesScoreProvider {
 
   /**
    * Score each sponsored target. Take the sum of scores of each domain and
-   * divide by config.normalization_cap to account for different sized
+   * divide by its normalization_cap to account for different sized
    * list of domains between targets.
    *
    * @param {object} config The active Remote Settings config.
@@ -418,40 +480,54 @@ export class _SponsoredTopSitesScoreProvider {
   _sponsoredScores(config, domainDayCounts) {
     const scores = {};
     for (const [target, domains] of Object.entries(config.targets ?? {})) {
+      const strategy = config.strategyByTarget[target];
       let sum = 0;
-      for (const domain of domains ?? []) {
-        const dayCounts = domainDayCounts.get(domain.toLowerCase());
+      for (const domain of new Set(domains?.map(d => d.toLowerCase()))) {
+        const dayCounts = domainDayCounts.get(domain);
         if (dayCounts) {
-          sum += this._domainScore(dayCounts, config);
+          sum += this._domainScore(dayCounts, strategy);
         }
       }
       scores[target] =
-        Math.min(sum, config.normalization_cap) / config.normalization_cap;
+        Math.min(sum, strategy.normalization_cap) / strategy.normalization_cap;
     }
     return scores;
   }
 
   /**
-   * Count the maximum number of sponsored targets associated to any single domain.
+   * For each target, count the maximum number of sponsored targets associated
+   * to any single one of its domains.
    *
    * @param {object} config The active Remote Settings config.
-   * @returns {number} The largest number of targets sharing one domain
+   * @returns {object} The largest number of targets sharing one of the
+   *   target's domains, keyed by target.
    */
   _getOverlap(config) {
+    const targetDomains = Object.entries(config.targets ?? {}).map(
+      ([target, domains]) => [
+        target,
+        new Set(domains?.map(d => d.toLowerCase())),
+      ]
+    );
     const targetCounts = new Map();
-    for (const domains of Object.values(config.targets ?? {})) {
-      for (const domain of new Set(domains?.map(d => d.toLowerCase()))) {
+    for (const [, domains] of targetDomains) {
+      for (const domain of domains) {
         targetCounts.set(domain, (targetCounts.get(domain) ?? 0) + 1);
       }
     }
-    return Math.max(0, ...targetCounts.values());
+    return Object.fromEntries(
+      targetDomains.map(([target, domains]) => [
+        target,
+        Math.max(1, ...[...domains].map(domain => targetCounts.get(domain))),
+      ])
+    );
   }
 
   /**
    * Add Laplace noise to each target score for differential privacy.
    * The total privacy composition over all scoring will be accounted for
    * with zCDP and applying some tight accounting tricks.
-   * TODO: add a link to the zCDP accounting once it is published.
+   * See docs/v2-system-addon/sponsored_top_sites_differential_privacy.md.
    *
    * These noised scores will not leave the client, and there will instead
    * be post-processing, clamping, and rounding to avoid floating point issues
@@ -462,14 +538,16 @@ export class _SponsoredTopSitesScoreProvider {
    * @returns {object} The noised score keyed by target.
    */
   _differentiallyPrivateScores(scores, config) {
-    const scale =
-      Math.sqrt(this._getOverlap(config)) /
-      (config.normalization_cap *
-        config.lookback_days *
-        config.privacy_parameter);
+    const overlap = this._getOverlap(config);
 
     const privateScores = {};
     for (const [target, score] of Object.entries(scores)) {
+      const strategy = config.strategyByTarget[target];
+      const scale =
+        Math.sqrt(overlap[target]) /
+        (strategy.normalization_cap *
+          strategy.lookback_days *
+          strategy.privacy_parameter);
       privateScores[target] = score + this._sampleLaplace(scale);
     }
     return privateScores;
@@ -522,7 +600,7 @@ export class _SponsoredTopSitesScoreProvider {
 
   /**
    * Fit today's score for each target to the trend from a least-squares linear
-   * fit of its private scores over the last config.trend_days.
+   * fit of its private scores over its last trend_days.
    *
    * @param {Map<number, object>} scoreHistory The private scores keyed by day
    *  offset, from _getScoreHistory.
@@ -532,10 +610,11 @@ export class _SponsoredTopSitesScoreProvider {
   _trendFitting(scoreHistory, config) {
     const trendScores = {};
     for (const target of Object.keys(config.targets ?? {})) {
+      const trendDays = config.strategyByTarget[target].trend_days;
       /** @type {Array<[number, number]>} */
       const points = [];
       for (const [day, scores] of scoreHistory) {
-        if (day > -config.trend_days && target in scores) {
+        if (day > -trendDays && target in scores) {
           points.push([day, scores[target]]);
         }
       }
