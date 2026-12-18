@@ -9,7 +9,7 @@ generate:
         # trees.json file.
         product: source
         job-name: doc-generate
-    use-python: "3.12"
+    use-python: "3.13"
     platform: doc/opt
     treeherder:
         symbol: doc(generate)
@@ -60,7 +60,7 @@ generate:
 
 upload:
     description: Generate and upload the Sphinx documentation
-    use-python: "3.12"
+    use-python: "3.13"
     platform: doc/opt
     attributes:
         code-review: true

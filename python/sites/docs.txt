@@ -1,4 +1,4 @@
-requires-python:>=3.12
+requires-python:>=3.13
 # The following are only required by autodoc
 pth:python/mozpack/test
 pth:tools/lint/eslint/
