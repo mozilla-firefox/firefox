@@ -23,13 +23,12 @@ from taskgraph.util.yaml import load_yaml
 
 from gecko_taskgraph import TEST_CONFIGS
 from gecko_taskgraph.util.bugbug import (
-    CT_LOW,
     SUPPORTED_PROJECTS,
     BugbugTimeoutException,
     get_confidence_threshold,
+    get_push_schedules,
+    get_selection_parameters,
     is_try_auto,
-    push_rev,
-    push_schedules,
 )
 
 logger = logging.getLogger(__name__)
@@ -554,9 +553,8 @@ class DefaultLoader(BaseManifestLoader):
 
 class BugbugLoader(DefaultLoader):
     """Load manifests using metadata from the TestResolver, and then
-    filter them based on a query to bugbug."""
-
-    CONFIDENCE_THRESHOLD = CT_LOW
+    filter them based on a query to bugbug, like the bugbug strategies selecting
+    manifests do."""
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -575,8 +573,9 @@ class BugbugLoader(DefaultLoader):
         ):
             return manifests
 
+        confidence_threshold, num_pushes = get_selection_parameters(self.params)
         try:
-            data = push_schedules(self.params["project"], push_rev(self.params))
+            data = get_push_schedules(self.params, num_pushes)
         except (BugbugTimeoutException, RetryError) as e:
             if is_try_auto(self.params):
                 raise BugbugTimeoutException(
@@ -584,11 +583,13 @@ class BugbugLoader(DefaultLoader):
                     "tests to run. Try again later, or use another selector."
                 ) from e
             traceback.print_exc()
-            logger.warning("Timed out waiting for bugbug, loading all test manifests.")
+            logger.warning(
+                "Failed to get the bugbug results, loading all test manifests."
+            )
             self.timedout = True
             return self.get_manifests(suite, mozinfo)
 
-        threshold = get_confidence_threshold(data, "groups", self.CONFIDENCE_THRESHOLD)
+        threshold = get_confidence_threshold(data, "groups", confidence_threshold)
         bugbug_manifests = {
             m for m, c in data.get("groups", {}).items() if c >= threshold
         }

@@ -275,6 +275,7 @@ def taskgraph_decision(command_context, **options):
     from gecko_taskgraph.decision import (
         build_decision_perfherder_data,
         get_decision_parameters,
+        prefetch_previous_push_schedules,
         shared_bugbug_query,
         taskgraph_decision,
     )
@@ -322,6 +323,7 @@ def taskgraph_decision(command_context, **options):
                 t_taskgraph_start = time.monotonic()
                 if monitor is not None:
                     monitor.begin_phase("taskgraph")
+                prefetch_previous_push_schedules(parameters)
                 ret = taskgraph_decision(
                     options, parameters, bugbug_result_path=bugbug_result_path
                 )
