@@ -292,7 +292,6 @@ typescript:
     worker-type: b-linux-docker-large-amd
     treeherder:
         symbol: js(TSC)
-        tier: 2
     run:
         using: run-task
         cwd: '{checkout}'
