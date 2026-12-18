@@ -1180,6 +1180,22 @@ set_config("MOZ_APP_VERSION_DISPLAY", milestone.app_version_display)
 set_config("MOZ_APP_MAXVERSION", moz_app_maxversion)
 
 
+@depends(build_environment, exposed_vcs_checkout_type, when=target_is_windows)
+@imports(_from="pathlib", _import="Path")
+@imports(_from="mozversioncontrol", _import="get_repository_object")
+def milestone_commit_time(build_env, vcs_checkout_type):
+    if not vcs_checkout_type:
+        return
+    repo = get_repository_object(build_env.topsrcdir)
+    modified = repo.get_last_modified_time_for_file(
+        Path(build_env.topsrcdir) / "config" / "milestone.txt"
+    )
+    return str(int(modified.timestamp()))
+
+
+set_config("MOZ_MILESTONE_COMMIT_TIME", milestone_commit_time)
+
+
 # The app update channel is 'default' when not supplied. The value is used in
 # the application's confvars.sh (and is made available to a project specific
 # moz.configure).
