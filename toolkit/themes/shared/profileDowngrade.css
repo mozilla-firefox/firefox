@@ -8,6 +8,6 @@ dialog::part(button-spacer) {
 
 #info {
   list-style-image: url("chrome://global/skin/icons/info.svg");
-  width: 32px;
-  height: 32px;
+  width: var(--icon-size-xlarge);
+  height: var(--icon-size-xlarge);
 }

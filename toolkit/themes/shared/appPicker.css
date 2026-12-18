@@ -3,6 +3,7 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 #app-picker {
+  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens -- No matching size design token */
   min-width: 320px;
 }
 
@@ -11,6 +12,7 @@
 }
 
 #app-picker-listbox {
+  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens -- No matching size design token */
   height: 212px;
 }
 
@@ -21,8 +23,8 @@
 #content-icon,
 #app-picker-listbox > richlistitem > image {
   margin: 5px;
-  width: 32px;
-  height: 32px;
+  width: var(--icon-size-xlarge);
+  height: var(--icon-size-xlarge);
 }
 
 #app-picker-listbox > richlistitem > label {
