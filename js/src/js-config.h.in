@@ -56,6 +56,9 @@
 /* Define to 1 if SpiderMonkey is in PUNBOX64 mode. */
 #undef JS_PUNBOX64
 
+/* Define to 1 for experimental support for GC concurrent marking. */
+#undef JS_GC_CONCURRENT_MARKING
+
 /* Experimental WASM features */
 #undef ENABLE_WASM_BRANCH_HINTING
 #undef ENABLE_WASM_COMPACT_IMPORTS
