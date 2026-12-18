@@ -76,7 +76,7 @@ class TabsTrayTelemetryMiddlewareTest {
         )
         assertNotNull(TabsTray.hasInactiveTabs.testGetValue())
         assertNotNull(Metrics.inactiveTabsCount.testGetValue())
-        assertEquals(2L, Metrics.inactiveTabsCount.testGetValue())
+        assertEquals(2u, Metrics.inactiveTabsCount.testGetValue())
     }
 
     @Test
@@ -165,7 +165,7 @@ class TabsTrayTelemetryMiddlewareTest {
         val snapshot = TabsTray.bookmarkSelectedTabs.testGetValue()!!
         assertEquals(1, snapshot.size)
         assertEquals("1", snapshot.single().extra?.getValue("tab_count"))
-        assertEquals(1, Metrics.bookmarksAdd["tabs_tray"].testGetValue())
+        assertEquals(1u, Metrics.bookmarksAdd["tabs_tray"].testGetValue())
 
         eventStore.assertRecorded("bookmark_added")
     }
@@ -180,7 +180,7 @@ class TabsTrayTelemetryMiddlewareTest {
         val snapshot = TabsTray.bookmarkSelectedTabs.testGetValue()!!
         assertEquals(1, snapshot.size)
         assertEquals("2", snapshot.single().extra?.getValue("tab_count"))
-        assertEquals(2, Metrics.bookmarksAdd["tabs_tray"].testGetValue())
+        assertEquals(2u, Metrics.bookmarksAdd["tabs_tray"].testGetValue())
 
         eventStore.assertRecorded("bookmark_added", "bookmark_added")
     }
@@ -530,7 +530,7 @@ class TabsTrayTelemetryMiddlewareTest {
 
         store.dispatch(TabGroupAction.AddToNewTabGroup)
 
-        assertEquals(1, Metrics.tabGroupCreationMode["menu"].testGetValue())
+        assertEquals(1u, Metrics.tabGroupCreationMode["menu"].testGetValue())
     }
 
     @Test
@@ -539,7 +539,7 @@ class TabsTrayTelemetryMiddlewareTest {
 
         store.dispatch(TabGroupAction.NewTabGroupFabClicked)
 
-        assertEquals(1, Metrics.tabGroupCreationMode["fab"].testGetValue())
+        assertEquals(1u, Metrics.tabGroupCreationMode["fab"].testGetValue())
     }
 
     @Test
@@ -548,7 +548,7 @@ class TabsTrayTelemetryMiddlewareTest {
 
         store.dispatch(TabGroupAction.NewTabGroupMenuClicked)
 
-        assertEquals(1, Metrics.tabGroupCreationMode["menu"].testGetValue())
+        assertEquals(1u, Metrics.tabGroupCreationMode["menu"].testGetValue())
     }
 
     @Test
@@ -568,7 +568,7 @@ class TabsTrayTelemetryMiddlewareTest {
 
         store.dispatch(TabGroupAction.DragAndDropInitiated(sourceId = "source_id", destinationId = "target_id"))
 
-        assertEquals(1, Metrics.tabGroupCreationMode["drag_and_drop"].testGetValue())
+        assertEquals(1u, Metrics.tabGroupCreationMode["drag_and_drop"].testGetValue())
     }
 
     @Test

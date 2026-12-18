@@ -345,7 +345,7 @@ def test_get_type(metric_type):
     if metric_type == "boolean":
         return "bool"
     elif metric_type == "counter":
-        return "i32"
+        return "u32"
     elif metric_type in {
         "custom_distribution",
         "memory_distribution",
@@ -355,7 +355,7 @@ def test_get_type(metric_type):
     elif metric_type == "string":
         return "String"
     elif metric_type == "quantity":
-        return "i64"
+        return "u64"
     else:
         return "UNSUPPORTED"
 

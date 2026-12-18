@@ -77,7 +77,7 @@ class TabsTrayTelemetryMiddleware(private val nimbusEventStore: NimbusEventStore
                     TabsTray.hasInactiveTabs.record(
                         TabsTray.HasInactiveTabsExtra(action.tabStorageUpdate.inactiveTabs.size)
                     )
-                    Metrics.inactiveTabsCount.set(action.tabStorageUpdate.inactiveTabs.size.toLong())
+                    Metrics.inactiveTabsCount.set(action.tabStorageUpdate.inactiveTabs.size.toULong())
                 }
             }
 

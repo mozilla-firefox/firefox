@@ -44,7 +44,7 @@ class ListenThermalMiddlewareTest {
 
         store.dispatch(ListenAction.User.Session.StopRequested())
 
-        assertEquals(1, ListenToPage.sessionMaxThermalStatus["severe"].testGetValue())
+        assertEquals(1u, ListenToPage.sessionMaxThermalStatus["severe"].testGetValue())
         assertNull(ListenToPage.sessionMaxThermalStatus["light"].testGetValue())
     }
 
@@ -54,7 +54,7 @@ class ListenThermalMiddlewareTest {
 
         store.dispatch(ListenAction.User.Session.StopRequested())
 
-        assertEquals(1, ListenToPage.sessionMaxThermalStatus["none"].testGetValue())
+        assertEquals(1u, ListenToPage.sessionMaxThermalStatus["none"].testGetValue())
         assertNull(ListenToPage.thermalThrottlingEntered.testGetValue())
     }
 
@@ -68,7 +68,7 @@ class ListenThermalMiddlewareTest {
 
         store.dispatch(ListenAction.User.Session.StopRequested())
 
-        assertEquals(2, ListenToPage.thermalThrottlingEntered.testGetValue())
+        assertEquals(2u, ListenToPage.thermalThrottlingEntered.testGetValue())
     }
 
     @Test
@@ -79,7 +79,7 @@ class ListenThermalMiddlewareTest {
 
         store.dispatch(ListenAction.User.Session.StopRequested())
 
-        assertEquals(1, ListenToPage.sessionMaxThermalStatus["moderate"].testGetValue())
+        assertEquals(1u, ListenToPage.sessionMaxThermalStatus["moderate"].testGetValue())
         assertNull(ListenToPage.thermalThrottlingEntered.testGetValue())
     }
 
@@ -116,8 +116,8 @@ class ListenThermalMiddlewareTest {
 
         store.dispatch(ListenAction.User.Session.StopRequested())
 
-        assertEquals(1, ListenToPage.sessionMaxThermalStatus["moderate"].testGetValue())
-        assertEquals(1, ListenToPage.thermalThrottlingEntered.testGetValue())
+        assertEquals(1u, ListenToPage.sessionMaxThermalStatus["moderate"].testGetValue())
+        assertEquals(1u, ListenToPage.thermalThrottlingEntered.testGetValue())
     }
 
     @Test
@@ -167,7 +167,7 @@ class ListenThermalMiddlewareTest {
 
         store.dispatch(ListenAction.User.Session.ListenRequested(tabId = "other", url = "https://example.org"))
 
-        assertEquals(1, ListenToPage.sessionMaxThermalStatus["severe"].testGetValue())
+        assertEquals(1u, ListenToPage.sessionMaxThermalStatus["severe"].testGetValue())
     }
 
     @Test
@@ -177,7 +177,7 @@ class ListenThermalMiddlewareTest {
 
         store.dispatch(ListenAction.System.Playback.PlaybackEnded)
 
-        assertEquals(1, ListenToPage.sessionMaxThermalStatus["severe"].testGetValue())
+        assertEquals(1u, ListenToPage.sessionMaxThermalStatus["severe"].testGetValue())
         assertFalse(monitor.observing)
     }
 
@@ -188,7 +188,7 @@ class ListenThermalMiddlewareTest {
 
         store.dispatch(ListenAction.System.Playback.PlaybackFailed)
 
-        assertEquals(1, ListenToPage.sessionMaxThermalStatus["severe"].testGetValue())
+        assertEquals(1u, ListenToPage.sessionMaxThermalStatus["severe"].testGetValue())
         assertFalse(monitor.observing)
     }
 
@@ -204,7 +204,7 @@ class ListenThermalMiddlewareTest {
         assertTrue(monitor.observing)
         store.dispatch(ListenAction.User.Session.StopRequested())
 
-        assertEquals(1, ListenToPage.sessionMaxThermalStatus["none"].testGetValue())
+        assertEquals(1u, ListenToPage.sessionMaxThermalStatus["none"].testGetValue())
         assertNull(ListenToPage.sessionMaxThermalStatus["severe"].testGetValue())
         assertNull(ListenToPage.thermalThrottlingEntered.testGetValue())
     }
@@ -218,7 +218,7 @@ class ListenThermalMiddlewareTest {
         assertTrue(monitor.observing)
         store.dispatch(ListenAction.User.Session.StopRequested())
 
-        assertEquals(2, ListenToPage.sessionMaxThermalStatus["none"].testGetValue())
+        assertEquals(2u, ListenToPage.sessionMaxThermalStatus["none"].testGetValue())
     }
 
     private fun startReading() {

@@ -21,7 +21,7 @@ class CounterStandalone {
    *
    * @param aAmount The amount to increase by. Should be positive.
    */
-  void Add(int32_t aAmount = 1) const;
+  void Add(uint32_t aAmount = 1) const;
 
  protected:
   const uint32_t mId;

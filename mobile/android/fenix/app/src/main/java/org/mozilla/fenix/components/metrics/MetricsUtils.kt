@@ -111,7 +111,7 @@ object MetricsUtils {
         nimbusEventStore: NimbusEventStore,
         count: Int = 1,
     ) {
-        Metrics.bookmarksAdd[source.label()].add(count)
+        Metrics.bookmarksAdd[source.label()].add(count.toUInt())
 
         nimbusEventStore.recordEvent(
             count = count.toLong(),

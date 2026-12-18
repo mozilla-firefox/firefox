@@ -18,7 +18,7 @@ class QuantityStandalone {
    *
    * @param aValue the value to set.
    */
-  void Set(int64_t aValue) const;
+  void Set(uint64_t aValue) const;
 
  protected:
   const uint32_t mId;

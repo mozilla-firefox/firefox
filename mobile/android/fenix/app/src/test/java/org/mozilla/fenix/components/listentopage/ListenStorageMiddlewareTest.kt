@@ -44,10 +44,10 @@ class ListenStorageMiddlewareTest {
         store.dispatch(LISTEN_REQUESTED)
 
         // Glean keeps memory in bytes whatever unit it was given in.
-        assertEquals(130 * MEGABYTE, ListenToPage.cacheQuota.testGetValue()?.sum)
-        assertEquals(48 * MEGABYTE, ListenToPage.cacheFreeSpace.testGetValue()?.sum)
-        assertEquals(5_400 * MEGABYTE, ListenToPage.cacheAllocatableSpace.testGetValue()?.sum)
-        assertEquals(54_000 * MEGABYTE, ListenToPage.appCacheSize.testGetValue()?.sum)
+        assertEquals(130uL * MEGABYTE.toULong(), ListenToPage.cacheQuota.testGetValue()?.sum)
+        assertEquals(48uL * MEGABYTE.toULong(), ListenToPage.cacheFreeSpace.testGetValue()?.sum)
+        assertEquals(5_400uL * MEGABYTE.toULong(), ListenToPage.cacheAllocatableSpace.testGetValue()?.sum)
+        assertEquals(54_000uL * MEGABYTE.toULong(), ListenToPage.appCacheSize.testGetValue()?.sum)
     }
 
     @Test
@@ -64,7 +64,7 @@ class ListenStorageMiddlewareTest {
 
         store.dispatch(LISTEN_REQUESTED)
 
-        assertEquals(1L, ListenToPage.cacheQuota.testGetValue()?.count)
+        assertEquals(1uL, ListenToPage.cacheQuota.testGetValue()?.count)
         assertNull(ListenToPage.appCacheSize.testGetValue())
     }
 

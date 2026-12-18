@@ -46,7 +46,7 @@ class LockObserver(
 
     /** Records the count of private tabs when the app goes to the background. */
     private fun recordTabCount() {
-        val tabCount = browserStore.state.privateTabs.size.toLong()
+        val tabCount = browserStore.state.privateTabs.size.toULong()
         TabCount.appBackgrounded.accumulateSamples(listOf(tabCount))
     }
 

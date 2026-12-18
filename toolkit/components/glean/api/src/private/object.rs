@@ -138,7 +138,9 @@ impl<K: ObjectSerialize + Clone> ObjectMetric<K> {
                 inner.set(value);
             }
             ObjectMetric::Child => {
-                log::error!("Unable to set object metric in non-main process. This operation will be ignored.");
+                log::error!(
+                    "Unable to set object metric in non-main process. This operation will be ignored."
+                );
                 // TODO: Record an error.
             }
         };
@@ -160,7 +162,9 @@ impl<K: ObjectSerialize + Clone> ObjectMetric<K> {
                 inner.set_string(value);
             }
             ObjectMetric::Child => {
-                log::error!("Unable to set object metric in non-main process. This operation will be ignored.");
+                log::error!(
+                    "Unable to set object metric in non-main process. This operation will be ignored."
+                );
                 // TODO: Record an error.
             }
         };
@@ -171,7 +175,7 @@ impl<K: ObjectSerialize + Clone> ObjectMetric<K> {
             .map(|val| serde_json::to_string(&val).unwrap())
     }
 
-    pub fn test_get_num_recorded_errors(&self, error: glean::ErrorType) -> i32 {
+    pub fn test_get_num_recorded_errors(&self, error: glean::ErrorType) -> u32 {
         match self {
             ObjectMetric::Parent { inner, .. } => inner.test_get_num_recorded_errors(error),
             ObjectMetric::Child => {

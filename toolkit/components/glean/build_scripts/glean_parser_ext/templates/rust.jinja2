@@ -466,7 +466,7 @@ pub(crate) mod __glean_metric_maps {
     /// # Panics
     ///
     /// Panics if no labeled_{{ typ.base }} by the given metric ID could be found.
-    pub(crate) fn labeled_{{ typ.base }}_test_get_num_recorded_errors(metric_id: u32, error_type: glean::ErrorType) -> i32 {
+    pub(crate) fn labeled_{{ typ.base }}_test_get_num_recorded_errors(metric_id: u32, error_type: glean::ErrorType) -> u32 {
         <{{ typ.rust }}>::lookup(metric_id).test_get_num_recorded_errors(error_type)
     }
 {% endfor %}

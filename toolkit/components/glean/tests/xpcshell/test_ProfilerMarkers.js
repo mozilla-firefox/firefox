@@ -1134,8 +1134,8 @@ add_task(async function test_fog_custom_distribution() {
     Glean.testOnlyIpc.aCustomDist.accumulateSingleSample(120);
     Glean.testOnlyIpc.aCustomDist.accumulateSamples([7, 268435458]);
 
-    // Negative values will not be recorded, instead an error is recorded.
-    // However, we still expect to see a marker!
+    // Negative values will be recorded as large values, no error is recorded.
+    // We will see a marker!
     Glean.testOnlyIpc.aCustomDist.accumulateSamples([-7]);
 
     // Labeled custom distribution submetrics
@@ -1167,7 +1167,7 @@ add_task(async function test_fog_custom_distribution() {
       type: "DistMetric",
       cat: "test_only.ipc",
       id: "a_custom_dist",
-      samples: "[-7]",
+      samples: "[18446744073709551609]",
     },
     {
       type: "DistMetric",
@@ -1213,8 +1213,8 @@ add_task(async function test_jog_custom_distribution_markers() {
   let markers = await runWithProfilerAndGetMarkers("DistMetric", () => {
     Glean.jogCat.jogCustomDist.accumulateSamples([7, 268435458]);
 
-    // Negative values will not be recorded, instead an error is recorded.
-    // We still record a marker.
+    // Negative values will be recorded as large values, no error is recorded.
+    // We will see a marker!
     Glean.jogCat.jogCustomDist.accumulateSamples([-7]);
   });
 
@@ -1229,7 +1229,7 @@ add_task(async function test_jog_custom_distribution_markers() {
       type: "DistMetric",
       cat: "jog_cat",
       id: "jog_custom_dist",
-      samples: "[-7]",
+      samples: "[18446744073709551609]",
     },
   ]);
 });

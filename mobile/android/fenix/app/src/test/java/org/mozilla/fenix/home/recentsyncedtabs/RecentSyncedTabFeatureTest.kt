@@ -228,7 +228,7 @@ class RecentSyncedTabFeatureTest {
             testDispatcher.scheduler.advanceUntilIdle()
 
             assertEquals(
-                0,
+                0u,
                 RecentSyncedTabs.recentSyncedTabTimeToLoad.testGetNumRecordedErrors(ErrorType.INVALID_STATE),
             )
         }
@@ -385,7 +385,7 @@ class RecentSyncedTabFeatureTest {
             syncStore.setState(status = SyncStatus.Idle)
             testDispatcher.scheduler.advanceUntilIdle()
 
-            assertEquals(1, RecentSyncedTabs.recentSyncedTabShown["desktop"].testGetValue())
+            assertEquals(1u, RecentSyncedTabs.recentSyncedTabShown["desktop"].testGetValue())
         }
 
     @Test
@@ -429,7 +429,7 @@ class RecentSyncedTabFeatureTest {
             syncStore.setState(status = SyncStatus.Idle)
             testDispatcher.scheduler.advanceUntilIdle()
 
-            assertEquals(1, RecentSyncedTabs.latestSyncedTabIsStale.testGetValue())
+            assertEquals(1u, RecentSyncedTabs.latestSyncedTabIsStale.testGetValue())
         }
 
     @Test

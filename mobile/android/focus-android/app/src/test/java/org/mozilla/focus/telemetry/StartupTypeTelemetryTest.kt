@@ -87,7 +87,7 @@ class StartupTypeTelemetryTest {
             validTelemetryLabels.forEach { label ->
                 // Path == NOT_SET gets bucketed with Path == UNKNOWN so we'll increment twice for those.
                 val expected = if (label.endsWith("unknown")) 2 else 1
-                assertEquals("label: $label", expected, PerfStartup.startupType[label].testGetValue())
+                assertEquals("label: $label", expected.toUInt(), PerfStartup.startupType[label].testGetValue())
             }
 
             // All invalid labels go to a single bucket: let's verify it has no value.
@@ -103,7 +103,7 @@ class StartupTypeTelemetryTest {
             telemetry.recordStartupTelemetry()
             testScheduler.advanceUntilIdle()
 
-            assertEquals(1, PerfStartup.startupType["cold_main"].testGetValue())
+            assertEquals(1u, PerfStartup.startupType["cold_main"].testGetValue())
         }
 
     @Test
@@ -111,7 +111,7 @@ class StartupTypeTelemetryTest {
         runTest(testDispatcher) {
             launchApp()
             testScheduler.advanceUntilIdle() // Ensure coroutine from onResume completes
-            assertEquals(1, PerfStartup.startupType["cold_main"].testGetValue())
+            assertEquals(1u, PerfStartup.startupType["cold_main"].testGetValue())
         }
 
     @Test
@@ -120,13 +120,13 @@ class StartupTypeTelemetryTest {
             // This part of the test duplicates another test but it's needed to initialize the state of this test.
             launchApp()
             testScheduler.advanceUntilIdle() // Ensure coroutine from initial onResume completes
-            assertEquals(1, PerfStartup.startupType["cold_main"].testGetValue())
+            assertEquals(1u, PerfStartup.startupType["cold_main"].testGetValue())
 
             callbacks.onPause(mock())
             callbacks.onResume(mock()) // This onResume will not record due to hasRecordedOnce flag
             testScheduler.advanceUntilIdle() // Ensure any potential coroutine from second onResume completes
 
-            assertEquals(1, PerfStartup.startupType["cold_main"].testGetValue())
+            assertEquals(1u, PerfStartup.startupType["cold_main"].testGetValue())
         }
 
     @Test
@@ -135,7 +135,7 @@ class StartupTypeTelemetryTest {
             // This part of the test duplicates another test but it's needed to initialize the state of this test.
             launchApp()
             testScheduler.advanceUntilIdle() // Ensure coroutine from initial onResume completes
-            assertEquals(1, PerfStartup.startupType["cold_main"].testGetValue())
+            assertEquals(1u, PerfStartup.startupType["cold_main"].testGetValue())
 
             callbacks.onPause(mock())
             callbacks.onStop(mock()) // This resets hasRecordedOnce
@@ -143,7 +143,7 @@ class StartupTypeTelemetryTest {
             callbacks.onResume(mock()) // This onResume will record again
             testScheduler.advanceUntilIdle() // Ensure coroutine from second onResume completes
 
-            assertEquals(2, PerfStartup.startupType["cold_main"].testGetValue())
+            assertEquals(2u, PerfStartup.startupType["cold_main"].testGetValue())
         }
 
     private fun launchApp() {

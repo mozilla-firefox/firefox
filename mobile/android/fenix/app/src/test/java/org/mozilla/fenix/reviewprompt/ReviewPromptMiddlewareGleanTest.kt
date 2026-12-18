@@ -96,7 +96,7 @@ class ReviewPromptMiddlewareGleanTest {
 
         store.dispatch(ReviewPromptAction.ReviewPromptShown)
 
-        assertEquals(1, counter.testGetValue())
+        assertEquals(1u, counter.testGetValue())
     }
 
     @Test
@@ -107,7 +107,7 @@ class ReviewPromptMiddlewareGleanTest {
 
         store.dispatch(ReviewPromptAction.ReviewPromptShown)
 
-        assertEquals(1, counter.testGetValue())
+        assertEquals(1u, counter.testGetValue())
     }
 
     @Test
@@ -118,7 +118,7 @@ class ReviewPromptMiddlewareGleanTest {
 
         store.dispatch(ReviewPromptAction.ReviewPromptShown)
 
-        assertEquals(1, counter.testGetValue())
+        assertEquals(1u, counter.testGetValue())
     }
 
     private fun assertEventRecorded(type: EventMetricType<*>, expectedResult: String) {

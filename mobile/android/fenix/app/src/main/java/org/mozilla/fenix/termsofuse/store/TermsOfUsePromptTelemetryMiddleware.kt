@@ -25,7 +25,7 @@ internal class TermsOfUsePromptTelemetryMiddleware : Middleware<TermsOfUsePrompt
                         touVersion = TOU_VERSION,
                     )
                 )
-                TermsOfUse.version.set(TOU_VERSION.toLong())
+                TermsOfUse.version.set(TOU_VERSION.toULong())
                 TermsOfUse.date.set()
             }
 

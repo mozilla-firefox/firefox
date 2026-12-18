@@ -280,7 +280,7 @@ class DefaultSessionControlController(
             RecentTabs.sectionVisible.set(true)
         }
 
-        HomeBookmarks.bookmarksCount.set(state.bookmarks.size.toLong())
+        HomeBookmarks.bookmarksCount.set(state.bookmarks.size.toULong())
     }
 
     override fun onChecklistItemClicked(item: ChecklistItem) {

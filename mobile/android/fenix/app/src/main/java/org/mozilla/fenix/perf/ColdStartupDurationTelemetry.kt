@@ -69,7 +69,7 @@ class ColdStartupDurationTelemetry {
 
         val startNanos = StartupTimeline.frameworkStartMeasurement.applicationInitNanos
         val durationMillis = TimeUnit.NANOSECONDS.toMillis(firstFrameNanos - startNanos)
-        metric.accumulateSamples(listOf(durationMillis))
+        metric.accumulateSamples(listOf(durationMillis.toULong()))
         logger.info("COLD $typeForLog Application.<init> to first frame: $durationMillis ms")
     }
 }

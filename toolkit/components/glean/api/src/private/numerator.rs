@@ -65,7 +65,7 @@ impl NumeratorMetric {
 
 #[inherent]
 impl Numerator for NumeratorMetric {
-    pub fn add_to_numerator(&self, amount: i32) {
+    pub fn add_to_numerator(&self, amount: u32) {
         #[allow(unused)]
         let id = match self {
             NumeratorMetric::Parent { id, inner } => {
@@ -90,7 +90,7 @@ impl Numerator for NumeratorMetric {
                 "Rate::addToNumerator",
                 super::profiler_utils::TelemetryProfilerCategory,
                 Default::default(),
-                super::profiler_utils::IntLikeMetricMarker::<NumeratorMetric, i32>::new(
+                super::profiler_utils::IntLikeMetricMarker::<NumeratorMetric, u32>::new(
                     id.into(),
                     None,
                     amount,
@@ -99,7 +99,7 @@ impl Numerator for NumeratorMetric {
         }
     }
 
-    pub fn test_get_num_recorded_errors(&self, error: glean::ErrorType) -> i32 {
+    pub fn test_get_num_recorded_errors(&self, error: glean::ErrorType) -> u32 {
         match self {
             NumeratorMetric::Parent { inner, .. } => inner.test_get_num_recorded_errors(error),
             NumeratorMetric::Child(meta) => {

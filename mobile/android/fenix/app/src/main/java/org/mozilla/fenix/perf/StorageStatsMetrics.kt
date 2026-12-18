@@ -81,9 +81,9 @@ object StorageStatsMetrics {
             // dataBytes includes the cache so we subtract it.
             val justDataDirBytes = storageStats.dataBytes - storageStats.cacheBytes
 
-            Metrics.dataDirBytes.accumulate(justDataDirBytes)
-            Metrics.appBytes.accumulate(storageStats.appBytes)
-            Metrics.cacheBytes.accumulate(storageStats.cacheBytes)
+            Metrics.dataDirBytes.accumulate(justDataDirBytes.toULong())
+            Metrics.appBytes.accumulate(storageStats.appBytes.toULong())
+            Metrics.cacheBytes.accumulate(storageStats.cacheBytes.toULong())
         }
     }
 }

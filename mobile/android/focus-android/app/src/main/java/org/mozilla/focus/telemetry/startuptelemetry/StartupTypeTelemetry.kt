@@ -98,7 +98,7 @@ class StartupTypeTelemetry(
         val label = getStartupTelemetryLabel()
 
         applicationScope.launch(ioDispatcher) {
-            PerfStartup.startupType[label].add(1)
+            PerfStartup.startupType[label].add(1u)
             logger.info("Recorded start up: $label")
         }
     }

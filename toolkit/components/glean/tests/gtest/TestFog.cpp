@@ -46,11 +46,11 @@ TEST_F(FOGFixture, BuiltinPingsRegistered) {
 TEST_F(FOGFixture, TestCppCounterWorks) {
   mozilla::glean::test_only::bad_code.Add(42);
 
-  ASSERT_EQ(42, mozilla::glean::test_only::bad_code.TestGetValue("test-ping"_ns)
+  ASSERT_EQ(42u, mozilla::glean::test_only::bad_code.TestGetValue("test-ping"_ns)
                     .unwrap()
                     .value());
   // And test that the ping name's optional, while you're at it:
-  ASSERT_EQ(42, test_only::bad_code.TestGetValue().unwrap().value());
+  ASSERT_EQ(42u, test_only::bad_code.TestGetValue().unwrap().value());
 }
 
 TEST_F(FOGFixture, TestCppStringWorks) {
@@ -390,11 +390,11 @@ TEST_F(FOGFixture, TestLabeledCounterWorks) {
                 .unwrap());
   test_only::mabels_kitchen_counters.Get("marble"_ns).Add(1);
   test_only::mabels_kitchen_counters.Get("laminate"_ns).Add(2);
-  ASSERT_EQ(1, test_only::mabels_kitchen_counters.Get("marble"_ns)
+  ASSERT_EQ(1u, test_only::mabels_kitchen_counters.Get("marble"_ns)
                    .TestGetValue()
                    .unwrap()
                    .ref());
-  ASSERT_EQ(2, test_only::mabels_kitchen_counters.Get("laminate"_ns)
+  ASSERT_EQ(2u, test_only::mabels_kitchen_counters.Get("laminate"_ns)
                    .TestGetValue()
                    .unwrap()
                    .ref());
@@ -417,17 +417,17 @@ TEST_F(FOGFixture, TestLabeledCounterWithLabelsWorks) {
       .EnumGet(test_only::MabelsLabeledCountersLabel::e1stCounter)
       .Add(3);
   ASSERT_EQ(
-      1, test_only::mabels_labeled_counters
+      1u, test_only::mabels_labeled_counters
              .EnumGet(test_only::MabelsLabeledCountersLabel::eNextToTheFridge)
              .TestGetValue()
              .unwrap()
              .ref());
-  ASSERT_EQ(2, test_only::mabels_labeled_counters
+  ASSERT_EQ(2u, test_only::mabels_labeled_counters
                    .EnumGet(test_only::MabelsLabeledCountersLabel::eClean)
                    .TestGetValue()
                    .unwrap()
                    .ref());
-  ASSERT_EQ(3, test_only::mabels_labeled_counters
+  ASSERT_EQ(3u, test_only::mabels_labeled_counters
                    .EnumGet(test_only::MabelsLabeledCountersLabel::e1stCounter)
                    .TestGetValue()
                    .unwrap()
@@ -437,7 +437,7 @@ TEST_F(FOGFixture, TestLabeledCounterWithLabelsWorks) {
 TEST_F(FOGFixture, TestLabeledCounterProcessGetWorks) {
   test_only::mabels_kitchen_counters.ProcessGet().Add(5);
 
-  ASSERT_EQ(5, test_only::mabels_kitchen_counters.Get("default"_ns)
+  ASSERT_EQ(5u, test_only::mabels_kitchen_counters.Get("default"_ns)
                    .TestGetValue()
                    .unwrap()
                    .ref());
@@ -506,8 +506,8 @@ TEST_F(FOGFixture, TestCppQuantityWorks) {
 
 TEST_F(FOGFixture, TestCppRateWorks) {
   // 1) Standard rate with internal denominator
-  const int32_t kNum = 22;
-  const int32_t kDen = 7;  // because I like pi, even just approximately.
+  const uint32_t kNum = 22;
+  const uint32_t kDen = 7;  // because I like pi, even just approximately.
 
   test_only_ipc::irate.AddToNumerator(kNum);
   test_only_ipc::irate.AddToDenominator(kDen);
@@ -672,9 +672,9 @@ TEST_F(FOGFixture, TestLabeledQuantityWorks) {
   test_only::button_jars.Get("shirt"_ns).Set(42);
   test_only::button_jars.Get("push"_ns).Set(0);
   ASSERT_EQ(
-      42, test_only::button_jars.Get("shirt"_ns).TestGetValue().unwrap().ref());
+      42u, test_only::button_jars.Get("shirt"_ns).TestGetValue().unwrap().ref());
   ASSERT_EQ(
-      0, test_only::button_jars.Get("push"_ns).TestGetValue().unwrap().ref());
+      0u, test_only::button_jars.Get("push"_ns).TestGetValue().unwrap().ref());
 }
 
 TEST_F(FOGFixture, TestObjectWorks) {
@@ -741,10 +741,10 @@ TEST_F(FOGFixture, TestLabeledTestGetValue) {
   test_only::mabels_labeled_counters.Get("next_to_the_fridge"_ns).Add(5);
   test_only::mabels_labeled_counters.Get("clean"_ns).Add(10);
 
-  nsTHashMap<nsCString, int32_t> value;
+  nsTHashMap<nsCString, uint32_t> value;
   value = test_only::mabels_labeled_counters.TestGetValue().unwrap().value();
-  ASSERT_EQ(5, value.Get("next_to_the_fridge"_ns));
-  ASSERT_EQ(10, value.Get("clean"_ns));
+  ASSERT_EQ(5u, value.Get("next_to_the_fridge"_ns));
+  ASSERT_EQ(10u, value.Get("clean"_ns));
 }
 
 TEST_F(FOGFixture, TestLabeledTestGetValueReturnsNothingIfEmpty) {
@@ -753,9 +753,15 @@ TEST_F(FOGFixture, TestLabeledTestGetValueReturnsNothingIfEmpty) {
 }
 
 TEST_F(FOGFixture, TestLabeledTestGetValueWithError) {
-  test_only::mabels_labeled_counters.Get("clean"_ns).Add(-1);
+  auto kValue =
+    "And the beast shall come forth surrounded by a roiling cloud of vengeance. The house of the unbelievers shall be razed and they shall be scorched to the earth."
+    "Their tags shall blink until the end of days. And the beast shall be made legion. Its numbers shall be increased a thousand thousand fold."_ns;
+  // Maximum value of a string in Glean
+  ASSERT_GT(kValue.Length(), 255ul);
+
+  test_only::mabels_balloon_strings.Get("clean"_ns).Set(kValue);
 
   nsCString error;
-  error = test_only::mabels_labeled_counters.TestGetValue().unwrapErr();
-  ASSERT_EQ("Metric had 1 error(s) of type invalid_value!"_ns, error);
+  error = test_only::mabels_balloon_strings.TestGetValue().unwrapErr();
+  ASSERT_EQ("Metric had 1 error(s) of type invalid_overflow!"_ns, error);
 }

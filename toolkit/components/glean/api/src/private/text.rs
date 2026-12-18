@@ -101,10 +101,15 @@ impl glean::traits::Text for TextMetric {
                 inner.set(value);
             }
             TextMetric::Child(_) => {
-                log::error!("Unable to set text metric in non-main process. This operation will be ignored.");
+                log::error!(
+                    "Unable to set text metric in non-main process. This operation will be ignored."
+                );
                 // If we're in automation we can panic so the instrumentor knows they've gone wrong.
                 // This is a deliberate violation of Glean's "metric APIs must not throw" design.
-                assert!(!crate::ipc::is_in_automation(), "Attempted to set text metric in non-main process, which is forbidden. This panics in automation.");
+                assert!(
+                    !crate::ipc::is_in_automation(),
+                    "Attempted to set text metric in non-main process, which is forbidden. This panics in automation."
+                );
             }
         }
     }
@@ -122,7 +127,7 @@ impl glean::traits::Text for TextMetric {
     /// # Returns
     ///
     /// The number of errors reported.
-    pub fn test_get_num_recorded_errors(&self, error: glean::ErrorType) -> i32 {
+    pub fn test_get_num_recorded_errors(&self, error: glean::ErrorType) -> u32 {
         match self {
             TextMetric::Parent { inner, .. } => inner.test_get_num_recorded_errors(error),
             TextMetric::Child(_) => panic!(

@@ -20,14 +20,6 @@ class CustomDistributionStandalone {
    */
   void AccumulateSingleSample(uint64_t aSample) const;
 
-  /**
-   * Accumulates the provided sample in the metric.
-   *
-   * @param aSamples The signed integer sample to be recorded by the
-   *                 metric.
-   */
-  void AccumulateSingleSampleSigned(int64_t aSample) const;
-
  protected:
   const uint32_t mId;
 };

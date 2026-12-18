@@ -48,9 +48,9 @@ class StorageStatsMetricsTest {
 
         StorageStatsMetrics.reportSync(mockContext)
 
-        assertEquals(100, Metrics.appBytes.testGetValue()!!.sum)
-        assertEquals(200, Metrics.cacheBytes.testGetValue()!!.sum)
-        assertEquals(800, Metrics.dataDirBytes.testGetValue()!!.sum)
+        assertEquals(100uL, Metrics.appBytes.testGetValue()!!.sum)
+        assertEquals(200uL, Metrics.cacheBytes.testGetValue()!!.sum)
+        assertEquals(800uL, Metrics.dataDirBytes.testGetValue()!!.sum)
     }
 
     @Test

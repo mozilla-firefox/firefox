@@ -400,10 +400,9 @@ TEST_F(TelemetryTestFixture, GleanLabeledGifft) {
 
   const char* kScalarName = "telemetry.test.another_mirror_for_labeled_counter";
   const uint32_t kExpectedUint = 1172017;
-  const int32_t kExpectedInt = (int32_t)1172017;
 
-  test_only_ipc::a_labeled_counter.Get("hot_air"_ns).Add(kExpectedInt);
-  ASSERT_EQ(kExpectedInt, test_only_ipc::a_labeled_counter.Get("hot_air"_ns)
+  test_only_ipc::a_labeled_counter.Get("hot_air"_ns).Add(kExpectedUint);
+  ASSERT_EQ(kExpectedUint, test_only_ipc::a_labeled_counter.Get("hot_air"_ns)
                               .TestGetValue()
                               .unwrap()
                               .ref());

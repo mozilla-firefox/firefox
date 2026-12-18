@@ -1795,7 +1795,7 @@ open class HomeActivity : LocaleAwareAppCompatActivity(), NavHostActivity, Crash
                 // application restart. Combined with the behaviour of the metric type itself (a growing counter),
                 // it's important that this metric is only set once per application's lifetime.
                 // Otherwise, we're going to over-count.
-                Metrics.recentlyUsedPwaCount.add(recentlyUsedPwaCount)
+                Metrics.recentlyUsedPwaCount.add(recentlyUsedPwaCount.toUInt())
             }
         }
     }

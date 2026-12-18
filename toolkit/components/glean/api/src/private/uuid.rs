@@ -77,10 +77,15 @@ impl glean::traits::Uuid for UuidMetric {
                 inner.set(value)
             }
             UuidMetric::Child(_c) => {
-                log::error!("Unable to set the uuid metric in non-main process. This operation will be ignored.");
+                log::error!(
+                    "Unable to set the uuid metric in non-main process. This operation will be ignored."
+                );
                 // If we're in automation we can panic so the instrumentor knows they've gone wrong.
                 // This is a deliberate violation of Glean's "metric APIs must not throw" design.
-                assert!(!crate::ipc::is_in_automation(), "Attempted to set uuid metric in non-main process, which is forbidden. This panics in automation.");
+                assert!(
+                    !crate::ipc::is_in_automation(),
+                    "Attempted to set uuid metric in non-main process, which is forbidden. This panics in automation."
+                );
                 // TODO: Record an error.
             }
         };
@@ -109,10 +114,15 @@ impl glean::traits::Uuid for UuidMetric {
                 Uuid::parse_str(&uuid).unwrap()
             }
             UuidMetric::Child(_c) => {
-                log::error!("Unable to set the uuid metric in non-main process. This operation will be ignored.");
+                log::error!(
+                    "Unable to set the uuid metric in non-main process. This operation will be ignored."
+                );
                 // If we're in automation we can panic so the instrumentor knows they've gone wrong.
                 // This is a deliberate violation of Glean's "metric APIs must not throw" design.
-                assert!(!crate::ipc::is_in_automation(), "Attempted to set uuid metric in non-main process, which is forbidden. This panics in automation.");
+                assert!(
+                    !crate::ipc::is_in_automation(),
+                    "Attempted to set uuid metric in non-main process, which is forbidden. This panics in automation."
+                );
                 // TODO: Record an error.
                 Uuid::nil()
             }
@@ -132,7 +142,7 @@ impl glean::traits::Uuid for UuidMetric {
     /// # Returns
     ///
     /// The number of errors reported.
-    pub fn test_get_num_recorded_errors(&self, error: glean::ErrorType) -> i32 {
+    pub fn test_get_num_recorded_errors(&self, error: glean::ErrorType) -> u32 {
         match self {
             UuidMetric::Parent { inner, .. } => inner.test_get_num_recorded_errors(error),
             UuidMetric::Child(_c) => {

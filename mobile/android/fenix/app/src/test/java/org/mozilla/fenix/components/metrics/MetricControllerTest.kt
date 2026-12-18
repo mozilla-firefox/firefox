@@ -1324,7 +1324,7 @@ class MetricControllerTest {
             addClickedInSearchFact.process()
         }
         assertNotNull(BrowserSearch.adClicks["provider"].testGetValue())
-        assertEquals(1, BrowserSearch.adClicks["provider"].testGetValue())
+        assertEquals(1u, BrowserSearch.adClicks["provider"].testGetValue())
 
         // the user opened a Search Engine Result Page of one of our search providers which contains ads
         val searchWithAdsOpenedFact =
@@ -1342,7 +1342,7 @@ class MetricControllerTest {
         }
 
         assertNotNull(BrowserSearch.withAds["provider"].testGetValue())
-        assertEquals(1, BrowserSearch.withAds["provider"].testGetValue())
+        assertEquals(1u, BrowserSearch.withAds["provider"].testGetValue())
 
         // the user performed a search
         val inContentSearchFact =
@@ -1360,14 +1360,14 @@ class MetricControllerTest {
         }
 
         assertNotNull(BrowserSearch.inContent["provider"].testGetValue())
-        assertEquals(1, BrowserSearch.inContent["provider"].testGetValue())
+        assertEquals(1u, BrowserSearch.inContent["provider"].testGetValue())
 
         // the user performed another search
         controller.run {
             inContentSearchFact.process()
         }
 
-        assertEquals(2, BrowserSearch.inContent["provider"].testGetValue())
+        assertEquals(2u, BrowserSearch.inContent["provider"].testGetValue())
     }
 
     @Test
@@ -1459,7 +1459,7 @@ class MetricControllerTest {
                         .process()
                 }
 
-                assertEquals(1, BrowserThumbnails.captureAttempted[trigger].testGetValue())
+                assertEquals(1u, BrowserThumbnails.captureAttempted[trigger].testGetValue())
             }
     }
 
@@ -1510,7 +1510,7 @@ class MetricControllerTest {
                         .process()
                 }
 
-                assertEquals(1, BrowserThumbnails.captureResult[result].testGetValue())
+                assertEquals(1u, BrowserThumbnails.captureResult[result].testGetValue())
             }
     }
 
@@ -1556,7 +1556,7 @@ class MetricControllerTest {
 
         val distribution = BrowserThumbnails.captureDuration.testGetValue()
         assertNotNull(distribution)
-        assertEquals(1L, distribution.count)
+        assertEquals(1uL, distribution.count)
     }
 
     @Test
@@ -1638,9 +1638,9 @@ class MetricControllerTest {
                 .process()
         }
 
-        assertEquals(1L, SessionStorage.saveDuration.testGetValue()?.count)
-        assertEquals(900L, SessionStorage.saveFileSize.testGetValue()?.sum)
-        assertEquals(300L, SessionStorage.saveBytesPerTab.testGetValue()?.sum)
+        assertEquals(1uL, SessionStorage.saveDuration.testGetValue()?.count)
+        assertEquals(900uL, SessionStorage.saveFileSize.testGetValue()?.sum)
+        assertEquals(300uL, SessionStorage.saveBytesPerTab.testGetValue()?.sum)
     }
 
     @Test
@@ -1680,9 +1680,9 @@ class MetricControllerTest {
                 .process()
         }
 
-        assertEquals(2048L, SessionStorage.engineStateLength.testGetValue()?.sum)
-        assertEquals(1L, SessionStorage.historyEntries.testGetValue()?.count)
-        assertEquals(12L, SessionStorage.historyEntries.testGetValue()?.sum)
+        assertEquals(2048uL, SessionStorage.engineStateLength.testGetValue()?.sum)
+        assertEquals(1uL, SessionStorage.historyEntries.testGetValue()?.count)
+        assertEquals(12uL, SessionStorage.historyEntries.testGetValue()?.sum)
     }
 
     @Test
@@ -1703,7 +1703,7 @@ class MetricControllerTest {
 
         val distribution = BrowserThumbnails.diskWriteDuration.testGetValue()
         assertNotNull(distribution)
-        assertEquals(1L, distribution.count)
+        assertEquals(1uL, distribution.count)
     }
 
     @Test

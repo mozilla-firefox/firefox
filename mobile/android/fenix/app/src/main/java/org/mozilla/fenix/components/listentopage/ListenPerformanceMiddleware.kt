@@ -77,7 +77,9 @@ class ListenPerformanceMiddleware(
                 cancelAll(action)
                 start(
                     markerName = TIME_TO_FIRST_AUDIO,
-                    onEnd = { durationMs -> ListenToPage.timeToFirstAudio.accumulateSamples(listOf(durationMs)) },
+                    onEnd = { durationMs ->
+                        ListenToPage.timeToFirstAudio.accumulateSamples(listOf(durationMs.toULong()))
+                    },
                 )
                 startPhase(EXTRACTION, ListenToPage.extractionDuration)
             }
@@ -149,7 +151,7 @@ class ListenPerformanceMiddleware(
                 markerName = CHUNK_GAP,
                 text = "cause=${cause.name.lowercase()}",
                 onEnd = { durationMs ->
-                    ListenToPage.chunkGapDuration.accumulateSamples(listOf(durationMs))
+                    ListenToPage.chunkGapDuration.accumulateSamples(listOf(durationMs.toULong()))
                     summary?.addGap(durationMs)
                 },
             )
@@ -182,7 +184,7 @@ class ListenPerformanceMiddleware(
                 markerName = SEEK_LATENCY,
                 onEnd = { durationMs ->
                     val metric = if (seekRemade) ListenToPage.seekLatency else ListenToPage.seekLatencyQueued
-                    metric.accumulateSamples(listOf(durationMs))
+                    metric.accumulateSamples(listOf(durationMs.toULong()))
                 },
             )
         }
@@ -213,7 +215,7 @@ class ListenPerformanceMiddleware(
         start(
             markerName,
             onEnd = { durationMs ->
-                metric.accumulateSamples(listOf(durationMs))
+                metric.accumulateSamples(listOf(durationMs.toULong()))
                 phaseDurationsMs = phaseDurationsMs + (markerName to durationMs)
             },
         )
@@ -301,7 +303,9 @@ class ListenPerformanceMiddleware(
             }
 
             ListenToPageFacts.Items.AUDIO_CACHE_SIZE ->
-                fact.value?.toLongOrNull()?.let { ListenToPage.audioCacheSize.accumulate(it / BYTES_PER_KILOBYTE) }
+                fact.value?.toLongOrNull()?.let {
+                    ListenToPage.audioCacheSize.accumulate((it / BYTES_PER_KILOBYTE).toULong())
+                }
         }
     }
 
@@ -320,12 +324,12 @@ class ListenPerformanceMiddleware(
 
         // The opening is a single sentence and has its own measurement, so it is kept out of the other chunks' samples.
         if (chunk.index != 0) {
-            ListenToPage.chunkSynthesisDuration.accumulateSamples(listOf(chunk.synthesisMs))
+            ListenToPage.chunkSynthesisDuration.accumulateSamples(listOf(chunk.synthesisMs.toULong()))
             summary?.addChunk(chunk)
         }
         chunk.fileKilobytes?.let { kilobytes ->
             val size = if (chunk.index == 0) ListenToPage.openingChunkAudioSize else ListenToPage.chunkAudioSize
-            size.accumulate(kilobytes)
+            size.accumulate(kilobytes.toULong())
         }
 
         val endTime = profiler.getProfilerTime() ?: return

@@ -544,42 +544,36 @@ add_task(function test_gifft_numeric_limits() {
   Services.telemetry.getSnapshotForKeyedScalars("main", true /* aClearStore */);
 
   // 1) Counter: i32 (saturates), mirrored to uint Scalar: u32 (overflows)
-  // 1.1) Negative parameters refused.
-  Glean.testOnlyIpc.aCounter.add(-20);
-  // Unfortunately we can't check what the error was, due to API design.
-  // (chutten blames chutten for his shortsightedness)
-  Assert.throws(
-    () => Glean.testOnlyIpc.aCounter.testGetValue(),
-    /DataError/,
-    "Can't get the value when you're error'd"
+  // 1.1) Negative parameters wrap.
+  Glean.testOnlyIpc.aCounter.add(-1);
+  Assert.equal(
+    Math.pow(2, 32) - 1,
+    scalarValue("telemetry.test.mirror_for_counter")
   );
-  Assert.equal(undefined, scalarValue("telemetry.test.mirror_for_counter"));
   // Clear the error state
   Services.fog.testResetFOG();
 
   // 1.2) Values that sum larger than u32::max saturate (counter) and overflow (Scalar)
-  // Sums to 2^32 + 1
+  // Sums to 2^32 + 2
   Glean.testOnlyIpc.aCounter.add(Math.pow(2, 31) - 1);
-  Glean.testOnlyIpc.aCounter.add(1);
+  Glean.testOnlyIpc.aCounter.add(2);
   Glean.testOnlyIpc.aCounter.add(Math.pow(2, 31) - 1);
   Glean.testOnlyIpc.aCounter.add(2);
   // Glean doesn't actually throw on saturation (bug 1751469),
   // so we can just check the saturation value.
-  Assert.equal(Math.pow(2, 31) - 1, Glean.testOnlyIpc.aCounter.testGetValue());
+  Assert.equal(Math.pow(2, 32) - 1, Glean.testOnlyIpc.aCounter.testGetValue());
   // Telemetry will have wrapped around to 1
   Assert.equal(1, scalarValue("telemetry.test.mirror_for_counter"));
 
   // 2) Quantity: i64 (saturates), mirrored to uint Scalar: u32 (overflows)
   // 2.1) Negative parameters refused.
   Glean.testOnly.meaningOfLife.set(-42);
-  // Glean will error on this.
-  Assert.throws(
-    () => Glean.testOnly.meaningOfLife.testGetValue(),
-    /DataError/,
-    "Can't get the value when you're error'd"
+  // FOG will not error on this.
+  // GIFFT passes the underflowing value on to Telemetry.
+  Assert.equal(
+    Math.pow(2, 32) - 1,
+    scalarValue("telemetry.test.mirror_for_quantity")
   );
-  // GIFFT doesn't tell Telemetry about the weird value at all.
-  Assert.equal(undefined, scalarValue("telemetry.test.mirror_for_quantity"));
   // Clear the error state
   Services.fog.testResetFOG();
 
@@ -593,16 +587,11 @@ add_task(function test_gifft_numeric_limits() {
   );
 
   // 3) Rate: two i32 (saturates), mirrored to keyed uint Scalar: u32s (overflow)
-  // 3.1) Negative parameters refused.
-  Glean.testOnlyIpc.irate.addToNumerator(-22);
+  // 3.1) Negative parameters wrap.
+  Glean.testOnlyIpc.irate.addToNumerator(-1);
   Glean.testOnlyIpc.irate.addToDenominator(7);
-  Assert.throws(
-    () => Glean.testOnlyIpc.irate.testGetValue(),
-    /DataError/,
-    "Can't get the value when you're error'd"
-  );
   Assert.deepEqual(
-    { denominator: 7 },
+    { numerator: Math.pow(2, 32) - 1, denominator: 7 },
     keyedScalarValue("telemetry.test.mirror_for_rate")
   );
   // Clear the error state
@@ -612,14 +601,9 @@ add_task(function test_gifft_numeric_limits() {
 
   // Now the denominator:
   Glean.testOnlyIpc.irate.addToNumerator(22);
-  Glean.testOnlyIpc.irate.addToDenominator(-7);
-  Assert.throws(
-    () => Glean.testOnlyIpc.irate.testGetValue(),
-    /DataError/,
-    "Can't get the value when you're error'd"
-  );
+  Glean.testOnlyIpc.irate.addToDenominator(-1);
   Assert.deepEqual(
-    { numerator: 22 },
+    { numerator: 22, denominator: Math.pow(2, 32) - 1 },
     keyedScalarValue("telemetry.test.mirror_for_rate")
   );
 

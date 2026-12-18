@@ -131,7 +131,7 @@ class ListenThermalMiddleware(private val monitor: ThermalStatusMonitor) : Middl
         if (!ended.isPaused) monitor.stopObserving()
         ListenToPage.sessionMaxThermalStatus[ended.maxStatus.label].add()
         if (ended.throttlingEntries > 0) {
-            ListenToPage.thermalThrottlingEntered.add(ended.throttlingEntries)
+            ListenToPage.thermalThrottlingEntered.add(ended.throttlingEntries.toUInt())
         }
         logger.debug("Thermal max was ${ended.maxStatus.label}, throttling entered ${ended.throttlingEntries} times")
     }

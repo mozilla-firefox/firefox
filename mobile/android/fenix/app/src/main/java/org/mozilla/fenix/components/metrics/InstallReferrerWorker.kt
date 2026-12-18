@@ -169,7 +169,7 @@ class InstallReferrerWorker(
             object : InstallReferrerStateListener {
                 override fun onInstallReferrerSetupFinished(responseCode: Int) {
                     PlayStoreAttribution.attributionTime.accumulateSingleSample(
-                        SystemClock.uptimeMillis() - startMillis
+                        (SystemClock.uptimeMillis() - startMillis).toULong()
                     )
                     if (!continuation.isActive) {
                         safelyEndConnection(referrerClient)

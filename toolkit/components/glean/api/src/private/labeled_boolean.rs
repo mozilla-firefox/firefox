@@ -51,10 +51,15 @@ impl Boolean for LabeledBooleanMetric {
         match self {
             LabeledBooleanMetric::Parent(p) => p.set(value),
             LabeledBooleanMetric::Child => {
-                log::error!("Unable to set boolean metric in non-main process. This operation will be ignored.");
+                log::error!(
+                    "Unable to set boolean metric in non-main process. This operation will be ignored."
+                );
                 // If we're in automation we can panic so the instrumentor knows they've gone wrong.
                 // This is a deliberate violation of Glean's "metric APIs must not throw" design.
-                assert!(!crate::ipc::is_in_automation(), "Attempted to set boolean metric in non-main process, which is forbidden. This panics in automation.");
+                assert!(
+                    !crate::ipc::is_in_automation(),
+                    "Attempted to set boolean metric in non-main process, which is forbidden. This panics in automation."
+                );
                 // TODO: Record an error.
             }
             LabeledBooleanMetric::UnorderedChild { id, label } => {
@@ -86,7 +91,7 @@ impl Boolean for LabeledBooleanMetric {
         }
     }
 
-    pub fn test_get_num_recorded_errors(&self, error: glean::ErrorType) -> i32 {
+    pub fn test_get_num_recorded_errors(&self, error: glean::ErrorType) -> u32 {
         match self {
             LabeledBooleanMetric::Parent(p) => p.test_get_num_recorded_errors(error),
             _ => panic!(

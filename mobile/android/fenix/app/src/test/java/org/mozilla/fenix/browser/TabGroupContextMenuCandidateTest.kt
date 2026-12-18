@@ -208,7 +208,7 @@ class TabGroupContextMenuCandidateTest {
 
             val event = TabsTray.tabGroupCreated.testGetValue()!!.single()
             assertEquals("contextual_menu", event.extra?.get("access_point"))
-            assertEquals(1, Metrics.tabGroupCreationMode["contextual_menu"].testGetValue())
+            assertEquals(1u, Metrics.tabGroupCreationMode["contextual_menu"].testGetValue())
             assertNull(Metrics.tabGroupCreationMode["__other__"].testGetValue())
         }
 

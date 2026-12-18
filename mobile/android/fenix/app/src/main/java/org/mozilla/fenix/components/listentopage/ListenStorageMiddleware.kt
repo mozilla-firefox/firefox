@@ -71,10 +71,10 @@ data class CacheStorage(
      * that matters, and too coarse where it is plentiful to tell devices apart.
      */
     internal fun record() {
-        ListenToPage.cacheQuota.accumulate(quotaBytes.toMegabytesToTwoSignificantFigures())
-        ListenToPage.cacheFreeSpace.accumulate(freeBytes.toMegabytesToTwoSignificantFigures())
-        ListenToPage.cacheAllocatableSpace.accumulate(allocatableBytes.toMegabytesToTwoSignificantFigures())
-        appCacheBytes?.let { ListenToPage.appCacheSize.accumulate(it.toMegabytesToTwoSignificantFigures()) }
+        ListenToPage.cacheQuota.accumulate(quotaBytes.toMegabytesToTwoSignificantFigures().toULong())
+        ListenToPage.cacheFreeSpace.accumulate(freeBytes.toMegabytesToTwoSignificantFigures().toULong())
+        ListenToPage.cacheAllocatableSpace.accumulate(allocatableBytes.toMegabytesToTwoSignificantFigures().toULong())
+        appCacheBytes?.let { ListenToPage.appCacheSize.accumulate(it.toMegabytesToTwoSignificantFigures().toULong()) }
     }
 
     companion object {

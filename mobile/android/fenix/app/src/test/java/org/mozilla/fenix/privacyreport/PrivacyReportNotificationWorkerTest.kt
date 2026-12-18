@@ -422,19 +422,19 @@ class PrivacyReportNotificationWorkerTest {
     @Test
     fun `GIVEN the notification is not sent WHEN doWork runs THEN the ping is submitted with the run`() = runTest {
         settings.shouldUseTrackingProtection = false
-        TrackingProtection.privacyReportNotificationWorkerRunCount.add(4)
+        TrackingProtection.privacyReportNotificationWorkerRunCount.add(4u)
         val job =
             Pings.privacyReportNotification.testBeforeNextSubmit { reason ->
                 assertEquals(Pings.privacyReportNotificationReasonCodes.workerRun, reason)
                 assertNotNull(TrackingProtection.privacyReportNotificationWorkerRan.testGetValue())
                 assertNotNull(TrackingProtection.privacyReportNotificationNotSent.testGetValue())
-                assertEquals(5, TrackingProtection.privacyReportNotificationWorkerRunCount.testGetValue())
+                assertEquals(5u, TrackingProtection.privacyReportNotificationWorkerRunCount.testGetValue())
             }
 
         buildWorker().doWork()
 
         job.join()
-        assertEquals(5, TrackingProtection.privacyReportNotificationWorkerRunCount.testGetValue())
+        assertEquals(5u, TrackingProtection.privacyReportNotificationWorkerRunCount.testGetValue())
     }
 
     @Test

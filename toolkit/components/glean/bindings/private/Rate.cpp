@@ -17,33 +17,33 @@ namespace mozilla::glean {
 
 namespace impl {
 
-void RateStandalone::AddToNumerator(int32_t aAmount) const {
+void RateStandalone::AddToNumerator(uint32_t aAmount) const {
   auto scalarId = ScalarIdForMetric(mId);
-  if (scalarId && aAmount >= 0) {
+  if (scalarId) {
     TelemetryScalar::Add(scalarId.extract(), u"numerator"_ns, aAmount);
   }
   fog_rate_add_to_numerator(mId, aAmount);
 }
 
-void RateStandalone::AddToDenominator(int32_t aAmount) const {
+void RateStandalone::AddToDenominator(uint32_t aAmount) const {
   auto scalarId = ScalarIdForMetric(mId);
-  if (scalarId && aAmount >= 0) {
+  if (scalarId) {
     TelemetryScalar::Add(scalarId.extract(), u"denominator"_ns, aAmount);
   }
   fog_rate_add_to_denominator(mId, aAmount);
 }
 
-Result<Maybe<std::pair<int32_t, int32_t>>, nsCString> RateMetric::TestGetValue(
-    const nsACString& aPingName) const {
+Result<Maybe<std::pair<uint32_t, uint32_t>>, nsCString>
+RateMetric::TestGetValue(const nsACString& aPingName) const {
   nsCString err;
   if (fog_rate_test_get_error(mId, &err)) {
     return Err(err);
   }
   if (!fog_rate_test_has_value(mId, &aPingName)) {
-    return Maybe<std::pair<int32_t, int32_t>>();
+    return Maybe<std::pair<uint32_t, uint32_t>>();
   }
-  int32_t num = 0;
-  int32_t den = 0;
+  uint32_t num = 0;
+  uint32_t den = 0;
   fog_rate_test_get_value(mId, &aPingName, &num, &den);
   return Some(std::make_pair(num, den));
 }
@@ -56,11 +56,11 @@ JSObject* GleanRate::WrapObject(JSContext* aCx,
   return dom::GleanRate_Binding::Wrap(aCx, this, aGivenProto);
 }
 
-void GleanRate::AddToNumerator(int32_t aAmount) {
+void GleanRate::AddToNumerator(uint32_t aAmount) {
   mRate.AddToNumerator(aAmount);
 }
 
-void GleanRate::AddToDenominator(int32_t aAmount) {
+void GleanRate::AddToDenominator(uint32_t aAmount) {
   mRate.AddToDenominator(aAmount);
 }
 

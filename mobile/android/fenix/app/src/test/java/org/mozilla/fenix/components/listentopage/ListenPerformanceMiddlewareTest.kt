@@ -55,7 +55,7 @@ class ListenPerformanceMiddlewareTest {
             listOf(Marker(TIME_TO_FIRST_AUDIO, startTime = 0.0, endTime = 250.0, text = null)),
             profiler.markers,
         )
-        assertEquals(1L, ListenToPage.timeToFirstAudio.testGetValue()?.count)
+        assertEquals(1uL, ListenToPage.timeToFirstAudio.testGetValue()?.count)
     }
 
     @Test
@@ -90,7 +90,7 @@ class ListenPerformanceMiddlewareTest {
         store.dispatch(ListenAction.System.Playback.PlaybackStarted(ChunkState(index = 1), positionMs = 0))
 
         assertEquals(1, profiler.markers.size)
-        assertEquals(1L, ListenToPage.timeToFirstAudio.testGetValue()?.count)
+        assertEquals(1uL, ListenToPage.timeToFirstAudio.testGetValue()?.count)
     }
 
     @Test
@@ -145,7 +145,7 @@ class ListenPerformanceMiddlewareTest {
         store.dispatch(ListenAction.System.Playback.PlaybackStarted(ChunkState(index = 0), positionMs = 0))
 
         assertTrue(profiler.markers.isEmpty())
-        assertEquals(1L, ListenToPage.timeToFirstAudio.testGetValue()?.count)
+        assertEquals(1uL, ListenToPage.timeToFirstAudio.testGetValue()?.count)
     }
 
     @Test
@@ -160,7 +160,7 @@ class ListenPerformanceMiddlewareTest {
             listOf(Marker(CHUNK_GAP, startTime = 0.0, endTime = 800.0, text = "cause=waiting")),
             profiler.markers,
         )
-        assertEquals(1L, ListenToPage.chunkGapDuration.testGetValue()?.count)
+        assertEquals(1uL, ListenToPage.chunkGapDuration.testGetValue()?.count)
     }
 
     @Test
@@ -311,7 +311,7 @@ class ListenPerformanceMiddlewareTest {
             listOf(Marker(SEEK_LATENCY, startTime = 0.0, endTime = 40.0, text = "path=queued")),
             profiler.markers,
         )
-        assertEquals(1L, ListenToPage.seekLatencyQueued.testGetValue()?.count)
+        assertEquals(1uL, ListenToPage.seekLatencyQueued.testGetValue()?.count)
         assertNull(ListenToPage.seekLatency.testGetValue())
     }
 
@@ -328,7 +328,7 @@ class ListenPerformanceMiddlewareTest {
             listOf(Marker(SEEK_LATENCY, startTime = 0.0, endTime = 900.0, text = "path=remade")),
             profiler.markers,
         )
-        assertEquals(1L, ListenToPage.seekLatency.testGetValue()?.count)
+        assertEquals(1uL, ListenToPage.seekLatency.testGetValue()?.count)
         assertNull(ListenToPage.seekLatencyQueued.testGetValue())
     }
 
@@ -359,7 +359,7 @@ class ListenPerformanceMiddlewareTest {
             listOf(Marker(SEEK_LATENCY, startTime = 100.0, endTime = 300.0, text = "path=queued")),
             profiler.markers,
         )
-        assertEquals(1L, ListenToPage.seekLatencyQueued.testGetValue()?.count)
+        assertEquals(1uL, ListenToPage.seekLatencyQueued.testGetValue()?.count)
     }
 
     @Test
@@ -421,7 +421,7 @@ class ListenPerformanceMiddlewareTest {
 
         store.dispatch(ListenAction.System.Playback.PlaybackWaiting)
 
-        assertEquals(1, ListenToPage.audioRanOut.testGetValue())
+        assertEquals(1u, ListenToPage.audioRanOut.testGetValue())
     }
 
     @Test
@@ -431,7 +431,7 @@ class ListenPerformanceMiddlewareTest {
         store.dispatch(ListenAction.System.Playback.PlaybackWaiting)
         store.dispatch(ListenAction.System.Playback.PlaybackWaiting)
 
-        assertEquals(1, ListenToPage.audioRanOut.testGetValue())
+        assertEquals(1u, ListenToPage.audioRanOut.testGetValue())
     }
 
     @Test
@@ -442,7 +442,7 @@ class ListenPerformanceMiddlewareTest {
         store.dispatch(ListenAction.System.Playback.PlaybackStarted(ChunkState(index = 3), positionMs = 0))
         store.dispatch(ListenAction.System.Playback.PlaybackWaiting)
 
-        assertEquals(2, ListenToPage.audioRanOut.testGetValue())
+        assertEquals(2u, ListenToPage.audioRanOut.testGetValue())
     }
 
     @Test
@@ -500,10 +500,10 @@ class ListenPerformanceMiddlewareTest {
             ),
             phaseMarkers(),
         )
-        assertEquals(1L, ListenToPage.extractionDuration.testGetValue()?.count)
-        assertEquals(1L, ListenToPage.preparationDuration.testGetValue()?.count)
-        assertEquals(1L, ListenToPage.openingSynthesisDuration.testGetValue()?.count)
-        assertEquals(1L, ListenToPage.playbackStartDuration.testGetValue()?.count)
+        assertEquals(1uL, ListenToPage.extractionDuration.testGetValue()?.count)
+        assertEquals(1uL, ListenToPage.preparationDuration.testGetValue()?.count)
+        assertEquals(1uL, ListenToPage.openingSynthesisDuration.testGetValue()?.count)
+        assertEquals(1uL, ListenToPage.playbackStartDuration.testGetValue()?.count)
     }
 
     @Test
@@ -733,9 +733,9 @@ class ListenPerformanceMiddlewareTest {
             )
         )
 
-        assertEquals(1L, ListenToPage.audioCacheSize.testGetValue()?.count)
+        assertEquals(1uL, ListenToPage.audioCacheSize.testGetValue()?.count)
         // Glean keeps memory in bytes whatever unit it was given in.
-        assertEquals(3L * 1024 * 1024, ListenToPage.audioCacheSize.testGetValue()?.sum)
+        assertEquals(3uL * 1024uL * 1024uL, ListenToPage.audioCacheSize.testGetValue()?.sum)
     }
 
     @Test
@@ -743,7 +743,7 @@ class ListenPerformanceMiddlewareTest {
         processFact(audioReclaimedFact())
         processFact(audioReclaimedFact())
 
-        assertEquals(2, ListenToPage.chunkAudioReclaimed.testGetValue())
+        assertEquals(2u, ListenToPage.chunkAudioReclaimed.testGetValue())
     }
 
     @Test
@@ -803,7 +803,7 @@ class ListenPerformanceMiddlewareTest {
     fun `WHEN a chunk is synthesized THEN its duration is recorded`() {
         processFact(chunkSynthesizedFact(ListenToPageFacts.ChunkSynthesis(2, 600, 400, 60_000, null)))
 
-        assertEquals(1L, ListenToPage.chunkSynthesisDuration.testGetValue()?.count)
+        assertEquals(1uL, ListenToPage.chunkSynthesisDuration.testGetValue()?.count)
     }
 
     @Test
@@ -832,7 +832,7 @@ class ListenPerformanceMiddlewareTest {
         processFact(chunkSynthesizedFact(ListenToPageFacts.ChunkSynthesis(2, 600, 400, null, null)))
 
         assertTrue(profiler.markers.isEmpty())
-        assertEquals(1L, ListenToPage.chunkSynthesisDuration.testGetValue()?.count)
+        assertEquals(1uL, ListenToPage.chunkSynthesisDuration.testGetValue()?.count)
     }
 
     @Test
@@ -883,9 +883,9 @@ class ListenPerformanceMiddlewareTest {
     fun `WHEN the opening chunk is synthesized THEN its size is recorded apart from later chunks`() {
         processFact(chunkSynthesizedFact(ListenToPageFacts.ChunkSynthesis(0, 25, 100, 2_500, 117)))
 
-        assertEquals(1L, ListenToPage.openingChunkAudioSize.testGetValue()?.count)
+        assertEquals(1uL, ListenToPage.openingChunkAudioSize.testGetValue()?.count)
         // Glean keeps memory in bytes whatever unit it was given in.
-        assertEquals(117L * 1024, ListenToPage.openingChunkAudioSize.testGetValue()?.sum)
+        assertEquals(117uL * 1024uL, ListenToPage.openingChunkAudioSize.testGetValue()?.sum)
         assertNull(ListenToPage.chunkAudioSize.testGetValue())
     }
 
@@ -893,7 +893,7 @@ class ListenPerformanceMiddlewareTest {
     fun `WHEN a later chunk is synthesized THEN its size is recorded apart from the opening`() {
         processFact(chunkSynthesizedFact(ListenToPageFacts.ChunkSynthesis(3, 600, 400, 60_000, 2_813)))
 
-        assertEquals(2_813L * 1024, ListenToPage.chunkAudioSize.testGetValue()?.sum)
+        assertEquals(2_813uL * 1024uL, ListenToPage.chunkAudioSize.testGetValue()?.sum)
         assertNull(ListenToPage.openingChunkAudioSize.testGetValue())
     }
 
@@ -912,7 +912,7 @@ class ListenPerformanceMiddlewareTest {
         processFact(chunkSynthesizedFact(ListenToPageFacts.ChunkSynthesis(3, 600, 400, 60_000, null)))
 
         assertNull(ListenToPage.chunkAudioSize.testGetValue())
-        assertEquals(1L, ListenToPage.chunkSynthesisDuration.testGetValue()?.count)
+        assertEquals(1uL, ListenToPage.chunkSynthesisDuration.testGetValue()?.count)
     }
 
     private val factMiddleware by lazy {

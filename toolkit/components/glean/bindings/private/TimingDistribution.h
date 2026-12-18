@@ -64,8 +64,8 @@ class GleanTimingDistribution final : public GleanMetric {
   uint64_t Start();
   void StopAndAccumulate(uint64_t aId);
   void Cancel(uint64_t aId);
-  void AccumulateSamples(const nsTArray<int64_t>& aSamples);
-  void AccumulateSingleSample(int64_t aSample);
+  void AccumulateSamples(const nsTArray<uint64_t>& aSamples);
+  void AccumulateSingleSample(uint64_t aSample);
 
   void TestGetValue(const nsACString& aPingName,
                     dom::Nullable<dom::GleanDistributionData>& aRetval,

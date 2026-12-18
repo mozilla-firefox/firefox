@@ -19,9 +19,9 @@ struct ExtraMetricArgs {
     time_unit: Option<TimeUnit>,
     memory_unit: Option<MemoryUnit>,
     allowed_extra_keys: Option<Vec<String>>,
-    range_min: Option<i64>,
-    range_max: Option<i64>,
-    bucket_count: Option<i64>,
+    range_min: Option<u64>,
+    range_max: Option<u64>,
+    bucket_count: Option<u64>,
     histogram_type: Option<HistogramType>,
     numerators: Option<Vec<CommonMetricData>>,
     ordered_labels: Option<Vec<Cow<'static, str>>>,
@@ -51,8 +51,17 @@ pub extern "C" fn jog_test_register_metric(
     in_session: bool,
     extra_args: &nsACString,
 ) -> u32 {
-    log::warn!("Type: {:?}, Category: {:?}, Name: {:?}, SendInPings: {:?}, Lifetime: {:?}, Disabled: {}, InSession: {}, ExtraArgs: {}",
-      metric_type, category, name, send_in_pings, lifetime, disabled, in_session, extra_args);
+    log::warn!(
+        "Type: {:?}, Category: {:?}, Name: {:?}, SendInPings: {:?}, Lifetime: {:?}, Disabled: {}, InSession: {}, ExtraArgs: {}",
+        metric_type,
+        category,
+        name,
+        send_in_pings,
+        lifetime,
+        disabled,
+        in_session,
+        extra_args
+    );
     let metric_type = &metric_type.to_utf8();
     let category = category.to_string();
     let name = name.to_string();

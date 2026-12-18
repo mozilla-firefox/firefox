@@ -67,7 +67,7 @@ class InstallationWorkerTest {
         runTest {
             val job =
                 Pings.installation.testBeforeNextSubmit {
-                    assertEquals(1L, Installation.installCounter.testGetValue())
+                    assertEquals(1uL, Installation.installCounter.testGetValue())
                     assertNull(Installation.lastSeenDate.testGetValue())
                 }
 
@@ -82,7 +82,7 @@ class InstallationWorkerTest {
         runTest {
             val job =
                 Pings.installation.testBeforeNextSubmit {
-                    assertEquals(3L, Installation.installCounter.testGetValue())
+                    assertEquals(3uL, Installation.installCounter.testGetValue())
                     assertEquals("2026-09-01", format(Installation.lastSeenDate.testGetValue()!!))
                 }
 

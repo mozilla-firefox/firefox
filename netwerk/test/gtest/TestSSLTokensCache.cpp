@@ -239,7 +239,7 @@ TEST(TestTokensCache, EvictionCountsOnlyValidTokens)
   };
 
   PRTime now = PR_Now();
-  int32_t before = evictionCount();
+  uint32_t before = evictionCount();
 
   // Step 1: expired token fits; no eviction yet.
   putTokenWithExpiry("anon:evict-expired.com:443"_ns, 2000,
@@ -256,7 +256,7 @@ TEST(TestTokensCache, EvictionCountsOnlyValidTokens)
                      now + PRTime(4000) * PR_USEC_PER_SEC);
 
   // One expired eviction (not counted) + one valid eviction (counted) = 1.
-  ASSERT_EQ(evictionCount() - before, 1);
+  ASSERT_EQ(evictionCount() - before, 1u);
 }
 
 static nsCString GetTempCachePath(const char* aName) {

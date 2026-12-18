@@ -74,7 +74,7 @@ class LoginsTelemetryMiddlewareTest {
         assertNotNull(Logins.saved.testGetValue())
 
         val snapshotSaveAddTapped = Logins.saved.testGetValue()!!
-        assertTrue(snapshotSaveAddTapped == 1)
+        assertTrue(snapshotSaveAddTapped == 1u)
     }
 
     @Test
@@ -196,7 +196,7 @@ class LoginsTelemetryMiddlewareTest {
 
         assertNotNull(Logins.deleted.testGetValue())
         val snapshotDeletedLogin = Logins.deleted.testGetValue()!!
-        assertEquals(1, snapshotDeletedLogin)
+        assertEquals(1u, snapshotDeletedLogin)
     }
 
     @Test

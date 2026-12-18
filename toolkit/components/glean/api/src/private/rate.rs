@@ -64,7 +64,7 @@ impl RateMetric {
 
 #[inherent]
 impl Rate for RateMetric {
-    pub fn add_to_numerator(&self, amount: i32) {
+    pub fn add_to_numerator(&self, amount: u32) {
         #[allow(unused)]
         let id = match self {
             RateMetric::Parent { id, inner } => {
@@ -89,7 +89,7 @@ impl Rate for RateMetric {
                 "Rate::addToNumerator",
                 super::profiler_utils::TelemetryProfilerCategory,
                 Default::default(),
-                super::profiler_utils::IntLikeMetricMarker::<RateMetric, i32>::new(
+                super::profiler_utils::IntLikeMetricMarker::<RateMetric, u32>::new(
                     id.into(),
                     None,
                     amount,
@@ -98,7 +98,7 @@ impl Rate for RateMetric {
         }
     }
 
-    pub fn add_to_denominator(&self, amount: i32) {
+    pub fn add_to_denominator(&self, amount: u32) {
         #[allow(unused)]
         let id = match self {
             RateMetric::Parent { id, inner } => {
@@ -123,7 +123,7 @@ impl Rate for RateMetric {
                 "Rate::addToDenominator",
                 super::profiler_utils::TelemetryProfilerCategory,
                 Default::default(),
-                super::profiler_utils::IntLikeMetricMarker::<RateMetric, i32>::new(
+                super::profiler_utils::IntLikeMetricMarker::<RateMetric, u32>::new(
                     id.into(),
                     None,
                     amount,
@@ -132,7 +132,7 @@ impl Rate for RateMetric {
         }
     }
 
-    pub fn test_get_num_recorded_errors(&self, error: glean::ErrorType) -> i32 {
+    pub fn test_get_num_recorded_errors(&self, error: glean::ErrorType) -> u32 {
         match self {
             RateMetric::Parent { inner, .. } => inner.test_get_num_recorded_errors(error),
             RateMetric::Child(meta) => {

@@ -666,7 +666,7 @@ class MenuTelemetryMiddlewareTest {
 
     private fun assertTelemetryRecorded(event: CounterMetricType) {
         assertNotNull(event.testGetValue())
-        assertEquals(1, event.testGetValue()!!)
+        assertEquals(1u, event.testGetValue()!!)
     }
 
     private fun createStore(accessPoint: MenuAccessPoint = MenuAccessPoint.Browser) =

@@ -80,57 +80,55 @@ namespace impl {
 
 template <>
 void CounterStandalone<CounterType::eBaseOrLabeled>::Add(
-    int32_t aAmount) const {
+    uint32_t aAmount) const {
   auto scalarId = ScalarIdForMetric(mId);
-  if (aAmount >= 0) {
-    if (scalarId) {
-      TelemetryScalar::Add(scalarId.extract(), aAmount);
-    } else if (IsSubmetricId(mId)) {
-      bool mirrorsToKeyedScalar = false;
-      GetLabeledMirrorLock().apply([&](const auto& lock) {
+  if (scalarId) {
+    TelemetryScalar::Add(scalarId.extract(), aAmount);
+  } else if (IsSubmetricId(mId)) {
+    bool mirrorsToKeyedScalar = false;
+    GetLabeledMirrorLock().apply([&](const auto& lock) {
+      auto tuple = lock.ref()->MaybeGet(mId);
+      mirrorsToKeyedScalar = !!tuple;
+      if (tuple && aAmount > 0) {
+        TelemetryScalar::Add(std::get<0>(tuple.ref()),
+                             std::get<1>(tuple.ref()), (uint32_t)aAmount);
+      }
+    });
+    if (!mirrorsToKeyedScalar) {
+      GetLabeledDistributionMirrorLock().apply([&](const auto& lock) {
         auto tuple = lock.ref()->MaybeGet(mId);
-        mirrorsToKeyedScalar = !!tuple;
-        if (tuple && aAmount > 0) {
-          TelemetryScalar::Add(std::get<0>(tuple.ref()),
-                               std::get<1>(tuple.ref()), (uint32_t)aAmount);
+        if (tuple) {
+          HistogramID hId = std::get<0>(tuple.ref());
+          switch (TelemetryHistogram::GetHistogramType(hId)) {
+            case nsITelemetry::HISTOGRAM_BOOLEAN:
+              accumulateToBoolean(hId, std::get<1>(tuple.ref()), aAmount);
+              break;
+            case nsITelemetry::HISTOGRAM_COUNT:
+              accumulateToKeyedCount(hId, std::get<1>(tuple.ref()), aAmount);
+              break;
+            case nsITelemetry::HISTOGRAM_CATEGORICAL:
+              accumulateToCategorical(hId, std::get<1>(tuple.ref()), aAmount);
+              break;
+            default:
+              MOZ_ASSERT_UNREACHABLE(
+                  "Asked to mirror labeled_counter to unsupported histogram "
+                  "type.");
+              break;
+          }
         }
       });
-      if (!mirrorsToKeyedScalar) {
-        GetLabeledDistributionMirrorLock().apply([&](const auto& lock) {
-          auto tuple = lock.ref()->MaybeGet(mId);
-          if (tuple) {
-            HistogramID hId = std::get<0>(tuple.ref());
-            switch (TelemetryHistogram::GetHistogramType(hId)) {
-              case nsITelemetry::HISTOGRAM_BOOLEAN:
-                accumulateToBoolean(hId, std::get<1>(tuple.ref()), aAmount);
-                break;
-              case nsITelemetry::HISTOGRAM_COUNT:
-                accumulateToKeyedCount(hId, std::get<1>(tuple.ref()), aAmount);
-                break;
-              case nsITelemetry::HISTOGRAM_CATEGORICAL:
-                accumulateToCategorical(hId, std::get<1>(tuple.ref()), aAmount);
-                break;
-              default:
-                MOZ_ASSERT_UNREACHABLE(
-                    "Asked to mirror labeled_counter to unsupported histogram "
-                    "type.");
-                break;
-            }
-          }
-        });
-      }
-    } else {
-      auto hgramId = HistogramIdForMetric(mId);
-      if (hgramId) {
-        TelemetryHistogram::Accumulate(hgramId.extract(), aAmount);
-      }
+    }
+  } else {
+    auto hgramId = HistogramIdForMetric(mId);
+    if (hgramId) {
+      TelemetryHistogram::Accumulate(hgramId.extract(), aAmount);
     }
   }
   fog_counter_add(mId, aAmount);
 }
 
 template <>
-void CounterStandalone<CounterType::eDualLabeled>::Add(int32_t aAmount) const {
+void CounterStandalone<CounterType::eDualLabeled>::Add(uint32_t aAmount) const {
   if (IsSubmetricId(mId)) {
     GetDualLabeledDistributionMirrorLock().apply([&](const auto& lock) {
       auto tuple = lock.ref()->MaybeGet(mId);
@@ -158,7 +156,7 @@ void CounterStandalone<CounterType::eDualLabeled>::Add(int32_t aAmount) const {
 }
 
 template <>
-Result<Maybe<int32_t>, nsCString>
+Result<Maybe<uint32_t>, nsCString>
 CounterMetric<CounterType::eBaseOrLabeled>::TestGetValue(
     const nsACString& aPingName) const {
   nsCString err;
@@ -166,13 +164,13 @@ CounterMetric<CounterType::eBaseOrLabeled>::TestGetValue(
     return Err(err);
   }
   if (!fog_counter_test_has_value(mId, &aPingName)) {
-    return Maybe<int32_t>();  // can't use Nothing() or templates will fail.
+    return Maybe<uint32_t>();  // can't use Nothing() or templates will fail.
   }
   return Some(fog_counter_test_get_value(mId, &aPingName));
 }
 
 template <>
-Result<Maybe<int32_t>, nsCString>
+Result<Maybe<uint32_t>, nsCString>
 CounterMetric<CounterType::eDualLabeled>::TestGetValue(
     const nsACString& aPingName) const {
   nsCString err;
@@ -180,7 +178,7 @@ CounterMetric<CounterType::eDualLabeled>::TestGetValue(
     return Err(err);
   }
   if (!fog_dual_labeled_counter_test_has_value(mId, &aPingName)) {
-    return Maybe<int32_t>();  // can't use Nothing() or templates will fail.
+    return Maybe<uint32_t>();  // can't use Nothing() or templates will fail.
   }
   return Some(fog_dual_labeled_counter_test_get_value(mId, &aPingName));
 }
@@ -193,7 +191,7 @@ JSObject* GleanCounter::WrapObject(JSContext* aCx,
   return dom::GleanCounter_Binding::Wrap(aCx, this, aGivenProto);
 }
 
-void GleanCounter::Add(int32_t aAmount) {
+void GleanCounter::Add(uint32_t aAmount) {
   switch (mType) {
     case impl::CounterType::eBaseOrLabeled:
       impl::CounterMetric<impl::CounterType::eBaseOrLabeled>(mId).Add(aAmount);
@@ -206,10 +204,10 @@ void GleanCounter::Add(int32_t aAmount) {
   }
 }
 
-dom::Nullable<int32_t> GleanCounter::TestGetValue(const nsACString& aPingName,
-                                                  ErrorResult& aRv) {
-  dom::Nullable<int32_t> ret;
-  Result<Maybe<int32_t>, nsCString> result(Err(VoidCString()));
+dom::Nullable<uint32_t> GleanCounter::TestGetValue(const nsACString& aPingName,
+                                                   ErrorResult& aRv) {
+  dom::Nullable<uint32_t> ret;
+  Result<Maybe<uint32_t>, nsCString> result(Err(VoidCString()));
   switch (mType) {
     case impl::CounterType::eBaseOrLabeled:
       result = impl::CounterMetric<impl::CounterType::eBaseOrLabeled>(mId)

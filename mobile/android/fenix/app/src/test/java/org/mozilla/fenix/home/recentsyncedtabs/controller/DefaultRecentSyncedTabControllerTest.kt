@@ -208,7 +208,7 @@ class DefaultRecentSyncedTabControllerTest {
 
         controller.handleRecentSyncedTabClick(tab)
 
-        assertEquals(1, RecentSyncedTabs.recentSyncedTabOpened["desktop"].testGetValue())
+        assertEquals(1u, RecentSyncedTabs.recentSyncedTabOpened["desktop"].testGetValue())
     }
 
     @Test
@@ -217,7 +217,7 @@ class DefaultRecentSyncedTabControllerTest {
 
         controller.handleSyncedTabShowAllClicked()
 
-        assertEquals(1, RecentSyncedTabs.showAllSyncedTabsClicked.testGetValue())
+        assertEquals(1u, RecentSyncedTabs.showAllSyncedTabsClicked.testGetValue())
     }
 
     @Test

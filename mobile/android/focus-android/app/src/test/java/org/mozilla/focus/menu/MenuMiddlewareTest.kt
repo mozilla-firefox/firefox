@@ -225,7 +225,7 @@ class MenuMiddlewareTest {
         assertEquals(0, globalClicks)
         assertEquals(1, tabClicks)
         assertEquals(1, dismissCount)
-        assertEquals(1, Browser.reportSiteIssueCounter.testGetValue())
+        assertEquals(1u, Browser.reportSiteIssueCounter.testGetValue())
     }
 
     @Test
@@ -300,7 +300,7 @@ class MenuMiddlewareTest {
         verify(topSitesStorage).addTopSite("Mozilla", tab.content.url, false)
         assertEquals(listOf("shortcut"), handled)
         assertEquals(1, dismissCount)
-        assertEquals(1, Shortcuts.shortcutAddedCounter.testGetValue())
+        assertEquals(1u, Shortcuts.shortcutAddedCounter.testGetValue())
     }
 
     @Test
@@ -312,7 +312,7 @@ class MenuMiddlewareTest {
 
         verify(topSitesStorage).removeTopSite(shortcut)
         assertEquals(1, dismissCount)
-        assertEquals(1, Shortcuts.shortcutRemovedCounter["removed_from_browser_menu"].testGetValue())
+        assertEquals(1u, Shortcuts.shortcutRemovedCounter["removed_from_browser_menu"].testGetValue())
     }
 
     private fun TestScope.menuStore(

@@ -25,18 +25,18 @@ type EventRecord = (u64, HashMap<String, String>);
 pub struct IPCPayload {
     pub booleans: HashMap<BaseMetricId, bool>,
     pub labeled_booleans: HashMap<BaseMetricId, HashMap<String, bool>>,
-    pub counters: HashMap<BaseMetricId, i32>,
-    pub custom_samples: HashMap<BaseMetricId, Vec<i64>>,
-    pub labeled_custom_samples: HashMap<BaseMetricId, HashMap<String, Vec<i64>>>,
-    pub denominators: HashMap<BaseMetricId, i32>,
+    pub counters: HashMap<BaseMetricId, u32>,
+    pub custom_samples: HashMap<BaseMetricId, Vec<u64>>,
+    pub labeled_custom_samples: HashMap<BaseMetricId, HashMap<String, Vec<u64>>>,
+    pub denominators: HashMap<BaseMetricId, u32>,
     pub events: HashMap<BaseMetricId, Vec<EventRecord>>,
-    pub labeled_counters: HashMap<BaseMetricId, HashMap<String, i32>>,
-    pub dual_labeled_counters: HashMap<BaseMetricId, HashMap<(String, String), i32>>,
+    pub labeled_counters: HashMap<BaseMetricId, HashMap<String, u32>>,
+    pub dual_labeled_counters: HashMap<BaseMetricId, HashMap<(String, String), u32>>,
     pub memory_samples: HashMap<BaseMetricId, Vec<u64>>,
     pub labeled_memory_samples: HashMap<BaseMetricId, HashMap<String, Vec<u64>>>,
-    pub numerators: HashMap<BaseMetricId, i32>,
-    pub quantities: HashMap<BaseMetricId, i64>,
-    pub rates: HashMap<BaseMetricId, (i32, i32)>,
+    pub numerators: HashMap<BaseMetricId, u32>,
+    pub quantities: HashMap<BaseMetricId, u64>,
+    pub rates: HashMap<BaseMetricId, (u32, u32)>,
     pub string_lists: HashMap<BaseMetricId, Vec<String>>,
     pub timing_samples: HashMap<BaseMetricId, Vec<u64>>,
     pub labeled_timing_samples: HashMap<BaseMetricId, HashMap<String, Vec<u64>>>,
@@ -140,7 +140,10 @@ fn register_process_shutdown(process_type: u32) {
         }
         _ => {
             // We don't yet support other process types.
-            log::error!("Process type {} tried to use FOG, but isn't supported! (Process type constants are in nsIXULRuntime.rs)", process_type);
+            log::error!(
+                "Process type {} tried to use FOG, but isn't supported! (Process type constants are in nsIXULRuntime.rs)",
+                process_type
+            );
         }
     }
 }
@@ -275,10 +278,10 @@ pub fn replay_from_buf(buf: &[u8]) -> Result<(), ()> {
                 .read()
                 .expect("Read lock for dynamic custom distribution map was poisoned");
             if let Some(metric) = map.get(&id) {
-                metric.accumulate_samples_signed(samples);
+                metric.accumulate_samples(samples);
             }
         } else if let Some(metric) = __glean_metric_maps::CUSTOM_DISTRIBUTION_MAP.get(&id) {
-            metric.accumulate_samples_signed(samples);
+            metric.accumulate_samples(samples);
         }
     }
     for (id, labeled_custom_samples) in ipc_payload.labeled_custom_samples.into_iter() {
@@ -288,13 +291,13 @@ pub fn replay_from_buf(buf: &[u8]) -> Result<(), ()> {
                 .expect("Read lock for dynamic labeled custom distribution map was poisoned");
             if let Some(metric) = map.get(&id) {
                 for (label, samples) in labeled_custom_samples.into_iter() {
-                    metric.get(&label).accumulate_samples_signed(samples);
+                    metric.get(&label).accumulate_samples(samples);
                 }
             }
         } else {
             for (label, samples) in labeled_custom_samples.into_iter() {
                 __glean_metric_maps::labeled_custom_distribution_get(*id, &label)
-                    .accumulate_samples_signed(samples);
+                    .accumulate_samples(samples);
             }
         }
     }

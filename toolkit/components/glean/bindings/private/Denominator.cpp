@@ -16,22 +16,22 @@ namespace mozilla::glean {
 
 namespace impl {
 
-void DenominatorStandalone::Add(int32_t aAmount) const {
+void DenominatorStandalone::Add(uint32_t aAmount) const {
   auto scalarId = ScalarIdForMetric(mId);
-  if (scalarId && aAmount >= 0) {
+  if (scalarId) {
     TelemetryScalar::Add(scalarId.extract(), aAmount);
   }
   fog_denominator_add(mId, aAmount);
 }
 
-Result<Maybe<int32_t>, nsCString> DenominatorMetric::TestGetValue(
+Result<Maybe<uint32_t>, nsCString> DenominatorMetric::TestGetValue(
     const nsACString& aPingName) const {
   nsCString err;
   if (fog_denominator_test_get_error(mId, &err)) {
     return Err(err);
   }
   if (!fog_denominator_test_has_value(mId, &aPingName)) {
-    return Maybe<int32_t>();
+    return Maybe<uint32_t>();
   }
   return Some(fog_denominator_test_get_value(mId, &aPingName));
 }
@@ -44,11 +44,11 @@ JSObject* GleanDenominator::WrapObject(JSContext* aCx,
   return dom::GleanDenominator_Binding::Wrap(aCx, this, aGivenProto);
 }
 
-void GleanDenominator::Add(int32_t aAmount) { mDenominator.Add(aAmount); }
+void GleanDenominator::Add(uint32_t aAmount) { mDenominator.Add(aAmount); }
 
-dom::Nullable<int32_t> GleanDenominator::TestGetValue(
+dom::Nullable<uint32_t> GleanDenominator::TestGetValue(
     const nsACString& aPingName, ErrorResult& aRv) {
-  dom::Nullable<int32_t> ret;
+  dom::Nullable<uint32_t> ret;
   auto result = mDenominator.TestGetValue(aPingName);
   if (result.isErr()) {
     aRv.ThrowDataError(result.unwrapErr());

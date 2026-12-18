@@ -43,28 +43,12 @@ pub extern "C" fn fog_custom_distribution_test_get_value(
 
 #[no_mangle]
 pub extern "C" fn fog_custom_distribution_accumulate_samples(id: u32, samples: &ThinVec<u64>) {
-    // N.B.: Avoid reallocation here by making the underlying type take a slice.
-    let samples = samples.into_iter().map(|&i| i as i64).collect();
-    with_metric!(
-        CUSTOM_DISTRIBUTION_MAP,
-        id,
-        metric,
-        metric.accumulate_samples_signed(samples)
-    );
-}
-
-#[no_mangle]
-pub extern "C" fn fog_custom_distribution_accumulate_samples_signed(
-    id: u32,
-    samples: &ThinVec<i64>,
-) {
-    // N.B.: Avoid reallocation here by making the underlying type take a slice.
     let samples = samples.to_vec();
     with_metric!(
         CUSTOM_DISTRIBUTION_MAP,
         id,
         metric,
-        metric.accumulate_samples_signed(samples)
+        metric.accumulate_samples(samples)
     );
 }
 
@@ -74,17 +58,7 @@ pub extern "C" fn fog_custom_distribution_accumulate_single_sample(id: u32, samp
         CUSTOM_DISTRIBUTION_MAP,
         id,
         metric,
-        metric.accumulate_single_sample_signed(sample as i64)
-    );
-}
-
-#[no_mangle]
-pub extern "C" fn fog_custom_distribution_accumulate_single_sample_signed(id: u32, sample: i64) {
-    with_metric!(
-        CUSTOM_DISTRIBUTION_MAP,
-        id,
-        metric,
-        metric.accumulate_single_sample_signed(sample)
+        metric.accumulate_single_sample(sample)
     );
 }
 

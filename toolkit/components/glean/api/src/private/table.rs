@@ -75,9 +75,9 @@ pub struct MetricDef {
     pub unordered_ipc: bool,
     pub time_unit: TimeUnit,
     pub memory_unit: MemoryUnit,
-    pub range_min: i64,
-    pub range_max: i64,
-    pub bucket_count: i64,
+    pub range_min: u64,
+    pub range_max: u64,
+    pub bucket_count: u64,
     pub histogram_type: HistogramType,
     pub allowed_extra_keys: StrRef,
     /// Static labels of a labeled metric; empty means dynamic labels.
@@ -256,7 +256,7 @@ pub trait AnyObjectMetric: Sync {
     fn id(&self) -> BaseMetricId;
     fn set_string(&self, value: String);
     fn test_get_value_as_str(&self, ping_name: Option<String>) -> Option<String>;
-    fn test_get_num_recorded_errors(&self, error: glean::ErrorType) -> i32;
+    fn test_get_num_recorded_errors(&self, error: glean::ErrorType) -> u32;
 }
 
 impl<K> AnyObjectMetric for TableMetric<ObjectMetric<K>>
@@ -275,7 +275,7 @@ where
         (**self).test_get_value_as_str(ping_name)
     }
 
-    fn test_get_num_recorded_errors(&self, error: glean::ErrorType) -> i32 {
+    fn test_get_num_recorded_errors(&self, error: glean::ErrorType) -> u32 {
         (**self).test_get_num_recorded_errors(error)
     }
 }

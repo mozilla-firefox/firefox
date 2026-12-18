@@ -220,13 +220,6 @@ add_task(async function test_fog_custom_distribution_works() {
       `Only two buckets have a sample ${bucket} ${count}`
     );
   }
-
-  // Negative values will not be recorded, instead an error is recorded.
-  Glean.testOnlyIpc.aCustomDist.accumulateSamples([-7]);
-  Assert.throws(
-    () => Glean.testOnlyIpc.aCustomDist.testGetValue(),
-    /DataError/
-  );
 });
 
 add_task(function test_fog_custom_pings() {

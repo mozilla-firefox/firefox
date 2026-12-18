@@ -117,14 +117,14 @@ impl MemoryDistribution for LabeledMemoryDistributionMetric {
         }
     }
 
-    pub fn accumulate_samples(&self, samples: Vec<i64>) {
+    pub fn accumulate_samples(&self, samples: Vec<u64>) {
         self.accumulate_samples_unsigned(samples.into_iter().map(|s| s as _).collect());
     }
 
-    pub fn test_get_num_recorded_errors(&self, error: glean::ErrorType) -> i32 {
+    pub fn test_get_num_recorded_errors(&self, error: glean::ErrorType) -> u32 {
         match self {
             LabeledMemoryDistributionMetric::Parent(p) => p.test_get_num_recorded_errors(error),
-            LabeledMemoryDistributionMetric::Child {id, .. } => panic!(
+            LabeledMemoryDistributionMetric::Child { id, .. } => panic!(
                 "Cannot get the number of recorded errors for labeled_memory_distribution {:?} in non-parent process!",
                 id
             ),
@@ -140,7 +140,10 @@ impl glean::TestGetValue for LabeledMemoryDistributionMetric {
         match self {
             LabeledMemoryDistributionMetric::Parent(p) => p.test_get_value(ping_name),
             LabeledMemoryDistributionMetric::Child { id, .. } => {
-                panic!("Cannot get test value for labeled_memory_distribution {:?} in non-parent process!", id)
+                panic!(
+                    "Cannot get test value for labeled_memory_distribution {:?} in non-parent process!",
+                    id
+                )
             }
         }
     }

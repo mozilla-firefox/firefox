@@ -7,12 +7,12 @@
 use nsstring::nsACString;
 
 #[no_mangle]
-pub unsafe extern "C" fn fog_rate_add_to_numerator(id: u32, amount: i32) {
+pub unsafe extern "C" fn fog_rate_add_to_numerator(id: u32, amount: u32) {
     with_metric!(RATE_MAP, id, metric, metric.add_to_numerator(amount));
 }
 
 #[no_mangle]
-pub unsafe extern "C" fn fog_rate_add_to_denominator(id: u32, amount: i32) {
+pub unsafe extern "C" fn fog_rate_add_to_denominator(id: u32, amount: u32) {
     with_metric!(RATE_MAP, id, metric, metric.add_to_denominator(amount));
 }
 
@@ -25,8 +25,8 @@ pub unsafe extern "C" fn fog_rate_test_has_value(id: u32, ping_name: &nsACString
 pub unsafe extern "C" fn fog_rate_test_get_value(
     id: u32,
     ping_name: &nsACString,
-    num: &mut i32,
-    den: &mut i32,
+    num: &mut u32,
+    den: &mut u32,
 ) {
     let rate = with_metric!(RATE_MAP, id, metric, test_get!(metric, ping_name));
     *num = rate.numerator;

@@ -41,7 +41,7 @@ class RateMetric : public RateStandalone {
    *
    * @return value of the stored metric, or Nothing() if there is no value.
    */
-  Result<Maybe<std::pair<int32_t, int32_t>>, nsCString> TestGetValue(
+  Result<Maybe<std::pair<uint32_t, uint32_t>>, nsCString> TestGetValue(
       const nsACString& aPingName = nsCString()) const;
 };
 }  // namespace impl
@@ -54,8 +54,8 @@ class GleanRate final : public GleanMetric {
   virtual JSObject* WrapObject(
       JSContext* aCx, JS::Handle<JSObject*> aGivenProto) override final;
 
-  void AddToNumerator(int32_t aAmount);
-  void AddToDenominator(int32_t aAmount);
+  void AddToNumerator(uint32_t aAmount);
+  void AddToDenominator(uint32_t aAmount);
 
   void TestGetValue(const nsACString& aPingName,
                     dom::Nullable<dom::GleanRateData>& aResult,

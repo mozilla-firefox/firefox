@@ -34,7 +34,7 @@ class TermsOfUsePromptTelemetryMiddlewareTest {
         assertNotNull(TermsOfUse.accepted.testGetValue())
         assertEventExtraData(TermsOfUse.accepted.testGetValue()!!.last().extra!!)
         assertNotNull(TermsOfUse.version.testGetValue())
-        assertEquals(5L, TermsOfUse.version.testGetValue())
+        assertEquals(5uL, TermsOfUse.version.testGetValue())
         // Glean SDK generates the date value so we can't compare date value directly.
         assertNotNull(TermsOfUse.date.testGetValue())
     }
@@ -47,7 +47,7 @@ class TermsOfUsePromptTelemetryMiddlewareTest {
         invokeMiddlewareWith(TermsOfUsePromptAction.OnRemindMeLaterClicked(Surface.HOMEPAGE_NEW_TAB))
 
         assertNotNull(TermsOfUse.remindMeLaterCount.testGetValue())
-        assertEquals(1, TermsOfUse.remindMeLaterCount.testGetValue())
+        assertEquals(1u, TermsOfUse.remindMeLaterCount.testGetValue())
         assertNotNull(TermsOfUse.remindMeLaterClick.testGetValue())
         assertEventExtraData(TermsOfUse.remindMeLaterClick.testGetValue()!!.last().extra!!)
     }
@@ -60,7 +60,7 @@ class TermsOfUsePromptTelemetryMiddlewareTest {
         invokeMiddlewareWith(TermsOfUsePromptAction.OnPromptManuallyDismissed(Surface.HOMEPAGE_NEW_TAB))
 
         assertNotNull(TermsOfUse.dismissCount.testGetValue())
-        assertEquals(1, TermsOfUse.dismissCount.testGetValue())
+        assertEquals(1u, TermsOfUse.dismissCount.testGetValue())
         assertNotNull(TermsOfUse.dismiss.testGetValue())
         assertEventExtraData(TermsOfUse.dismiss.testGetValue()!!.last().extra!!)
     }
@@ -73,7 +73,7 @@ class TermsOfUsePromptTelemetryMiddlewareTest {
         invokeMiddlewareWith(TermsOfUsePromptAction.OnImpression(Surface.HOMEPAGE_NEW_TAB))
 
         assertNotNull(TermsOfUse.impressionCount.testGetValue())
-        assertEquals(1, TermsOfUse.impressionCount.testGetValue())
+        assertEquals(1u, TermsOfUse.impressionCount.testGetValue())
         assertNotNull(TermsOfUse.impression.testGetValue())
         assertEventExtraData(TermsOfUse.impression.testGetValue()!!.last().extra!!)
     }

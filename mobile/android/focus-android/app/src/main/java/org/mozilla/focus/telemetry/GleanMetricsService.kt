@@ -180,7 +180,7 @@ class GleanMetricsService(
                         frecencyConfig = null,
                     )
                     .size
-            Shortcuts.shortcutsOnHomeNumber.set(shortcutsOnHomeNumber.toLong())
+            Shortcuts.shortcutsOnHomeNumber.set(shortcutsOnHomeNumber.toULong())
 
             val installSourcePackage =
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {

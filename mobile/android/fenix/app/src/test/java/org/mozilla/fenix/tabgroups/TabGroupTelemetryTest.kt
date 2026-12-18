@@ -185,7 +185,7 @@ class TabGroupTelemetryTest {
     private fun assertCreationModeLabel(label: String) {
         TabGroupTelemetry.CreationMode.entries.forEach { entry ->
             if (entry.telemetryId == label) {
-                assertEquals(1, Metrics.tabGroupCreationMode[entry.telemetryId].testGetValue())
+                assertEquals(1u, Metrics.tabGroupCreationMode[entry.telemetryId].testGetValue())
             } else {
                 assertNull(Metrics.tabGroupCreationMode[entry.telemetryId].testGetValue())
             }

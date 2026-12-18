@@ -131,7 +131,7 @@ impl Counter for CounterMetric {
     /// ## Notes
     ///
     /// Logs an error if the `amount` is 0 or negative.
-    pub fn add(&self, amount: i32) {
+    pub fn add(&self, amount: u32) {
         #[allow(unused)]
         let id = match self {
             CounterMetric::Parent { id, inner, .. } => {
@@ -156,7 +156,7 @@ impl Counter for CounterMetric {
                 "Counter::add",
                 super::profiler_utils::TelemetryProfilerCategory,
                 Default::default(),
-                super::profiler_utils::IntLikeMetricMarker::<CounterMetric, i32>::new(
+                super::profiler_utils::IntLikeMetricMarker::<CounterMetric, u32>::new(
                     id, None, amount,
                 ),
             );
@@ -176,7 +176,7 @@ impl Counter for CounterMetric {
     /// # Returns
     ///
     /// The number of errors reported.
-    pub fn test_get_num_recorded_errors(&self, error: glean::ErrorType) -> i32 {
+    pub fn test_get_num_recorded_errors(&self, error: glean::ErrorType) -> u32 {
         match self {
             CounterMetric::Parent { inner, .. } => inner.test_get_num_recorded_errors(error),
             CounterMetric::Child(meta) => panic!(
@@ -189,7 +189,7 @@ impl Counter for CounterMetric {
 
 #[inherent]
 impl glean::TestGetValue for CounterMetric {
-    type Output = i32;
+    type Output = u32;
 
     /// **Test-only API.**
     ///
@@ -203,7 +203,7 @@ impl glean::TestGetValue for CounterMetric {
     /// ## Return value
     ///
     /// Returns the stored value or `None` if nothing stored.
-    pub fn test_get_value(&self, ping_name: Option<String>) -> Option<i32> {
+    pub fn test_get_value(&self, ping_name: Option<String>) -> Option<u32> {
         match self {
             CounterMetric::Parent { inner, .. } => inner.test_get_value(ping_name),
             CounterMetric::Child(meta) => {

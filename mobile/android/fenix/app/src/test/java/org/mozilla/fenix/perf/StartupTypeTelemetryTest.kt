@@ -86,7 +86,7 @@ class StartupTypeTelemetryTest {
 
             validTelemetryLabels.forEach { label ->
                 // Path == NOT_SET gets bucketed with Path == UNKNOWN so we'll increment twice for those.
-                val expected = if (label.endsWith("unknown")) 2 else 1
+                val expected = if (label.endsWith("unknown")) 2u else 1u
                 assertEquals("label: $label", expected, PerfStartup.startupType[label].testGetValue())
             }
 
@@ -103,7 +103,7 @@ class StartupTypeTelemetryTest {
             telemetry.record(dispatcher = testDispatcher)
             testDispatcher.scheduler.advanceUntilIdle()
 
-            assertEquals(1, PerfStartup.startupType["cold_main"].testGetValue())
+            assertEquals(1u, PerfStartup.startupType["cold_main"].testGetValue())
         }
 
     @Test

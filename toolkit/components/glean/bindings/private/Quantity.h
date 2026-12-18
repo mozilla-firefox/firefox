@@ -36,7 +36,7 @@ class QuantityMetric : public QuantityStandalone {
    *
    * @return value of the stored metric.
    */
-  Result<Maybe<int64_t>, nsCString> TestGetValue(
+  Result<Maybe<uint64_t>, nsCString> TestGetValue(
       const nsACString& aPingName = nsCString()) const;
 };
 
@@ -50,10 +50,10 @@ class GleanQuantity final : public GleanMetric {
   virtual JSObject* WrapObject(
       JSContext* aCx, JS::Handle<JSObject*> aGivenProto) override final;
 
-  void Set(int64_t aValue);
+  void Set(uint64_t aValue);
 
-  dom::Nullable<int64_t> TestGetValue(const nsACString& aPingName,
-                                      ErrorResult& aRv);
+  dom::Nullable<uint64_t> TestGetValue(const nsACString& aPingName,
+                                       ErrorResult& aRv);
 
  private:
   virtual ~GleanQuantity() = default;

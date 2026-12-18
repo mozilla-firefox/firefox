@@ -284,7 +284,7 @@ open class FenixApplication : Application(), Provider, ThemeProvider, LegacyTabS
             // glean will queue this if the backend is still starting up.
             val stop = SystemClock.elapsedRealtimeNanos()
             val durationMillis = TimeUnit.NANOSECONDS.toMillis(stop - start)
-            PerfStartup.applicationOnCreate.accumulateSamples(listOf(durationMillis))
+            PerfStartup.applicationOnCreate.accumulateSamples(listOf(durationMillis.toULong()))
         }
     }
 
@@ -1014,18 +1014,18 @@ open class FenixApplication : Application(), Provider, ThemeProvider, LegacyTabS
             val openTabsCount = settings.openTabsCount
             hasOpenTabs.set(openTabsCount > 0)
             if (openTabsCount > 0) {
-                tabsOpenCount.add(openTabsCount)
+                tabsOpenCount.add(openTabsCount.toUInt())
             }
 
             val openPrivateTabsCount = settings.openPrivateTabsCount
             if (openPrivateTabsCount > 0) {
-                privateTabsOpenCount.add(openPrivateTabsCount)
+                privateTabsOpenCount.add(openPrivateTabsCount.toUInt())
             }
 
             val topSitesSize = settings.topSitesSize
             hasTopSites.set(topSitesSize > 0)
             if (topSitesSize > 0) {
-                topSitesCount.add(topSitesSize)
+                topSitesCount.add(topSitesSize.toUInt())
             }
 
             val installedAddonSize = settings.installedAddonsCount
@@ -1043,13 +1043,13 @@ open class FenixApplication : Application(), Provider, ThemeProvider, LegacyTabS
             val desktopBookmarksSize = settings.desktopBookmarksSize
             hasDesktopBookmarks.set(desktopBookmarksSize > 0)
             if (desktopBookmarksSize > 0) {
-                desktopBookmarksCount.add(desktopBookmarksSize)
+                desktopBookmarksCount.add(desktopBookmarksSize.toUInt())
             }
 
             val mobileBookmarksSize = settings.mobileBookmarksSize
             hasMobileBookmarks.set(mobileBookmarksSize > 0)
             if (mobileBookmarksSize > 0) {
-                mobileBookmarksCount.add(mobileBookmarksSize)
+                mobileBookmarksCount.add(mobileBookmarksSize.toUInt())
             }
 
             tabViewSetting.set(settings.getTabViewPingString())
@@ -1066,7 +1066,7 @@ open class FenixApplication : Application(), Provider, ThemeProvider, LegacyTabS
             )
 
             ramMoreThanThreshold.set(isDeviceRamAboveThreshold)
-            deviceTotalRam.set(deviceTotalRAM)
+            deviceTotalRam.set(deviceTotalRAM.toULong())
 
             isLargeDevice.set(isLargeScreenSize())
             isAndroidAutomotive.set(isAutomotiveDevice)
@@ -1144,7 +1144,7 @@ open class FenixApplication : Application(), Provider, ThemeProvider, LegacyTabS
     }
 
     private fun setTermsOfUseStartUpMetrics(settings: Settings) {
-        TermsOfUse.version.set(settings.termsOfUseAcceptedVersion.toLong())
+        TermsOfUse.version.set(settings.termsOfUseAcceptedVersion.toULong())
         TermsOfUse.date.set(Date(settings.termsOfUseAcceptedTimeInMillis))
     }
 
@@ -1269,15 +1269,15 @@ open class FenixApplication : Application(), Provider, ThemeProvider, LegacyTabS
         applicationScope.launch(IO) {
             try {
                 val autoFillStorage = applicationContext.components.core.autofillStorage
-                Addresses.savedAll.set(autoFillStorage.countAllAddresses())
-                CreditCards.savedAll.set(autoFillStorage.countAllCreditCards())
+                Addresses.savedAll.set(autoFillStorage.countAllAddresses().toULong())
+                CreditCards.savedAll.set(autoFillStorage.countAllCreditCards().toULong())
             } catch (e: AutofillApiException) {
                 logger.error("Failed to fetch autofill data", e)
             }
 
             try {
                 val passwordsStorage = applicationContext.components.core.passwordsStorage
-                Logins.savedAll.set(passwordsStorage.count())
+                Logins.savedAll.set(passwordsStorage.count().toULong())
             } catch (e: LoginsApiException) {
                 logger.error("Failed to fetch list of logins", e)
             }

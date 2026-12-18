@@ -7,7 +7,7 @@
 use nsstring::nsACString;
 
 #[no_mangle]
-pub extern "C" fn fog_quantity_set(id: u32, value: i64) {
+pub extern "C" fn fog_quantity_set(id: u32, value: u64) {
     with_metric!(QUANTITY_MAP, id, metric, metric.set(value));
 }
 
@@ -17,7 +17,7 @@ pub extern "C" fn fog_quantity_test_has_value(id: u32, ping_name: &nsACString) -
 }
 
 #[no_mangle]
-pub extern "C" fn fog_quantity_test_get_value(id: u32, ping_name: &nsACString) -> i64 {
+pub extern "C" fn fog_quantity_test_get_value(id: u32, ping_name: &nsACString) -> u64 {
     with_metric!(QUANTITY_MAP, id, metric, test_get!(metric, ping_name))
 }
 

@@ -49,15 +49,15 @@ impl LabeledCustomDistributionMetric {
 
 #[inherent]
 impl CustomDistribution for LabeledCustomDistributionMetric {
-    pub fn accumulate_samples_signed(&self, samples: Vec<i64>) {
+    pub fn accumulate_samples(&self, samples: Vec<u64>) {
         match self {
-            LabeledCustomDistributionMetric::Parent(p) => p.accumulate_samples_signed(samples),
+            LabeledCustomDistributionMetric::Parent(p) => p.accumulate_samples(samples),
             LabeledCustomDistributionMetric::Child { id, label } => {
                 #[cfg(feature = "with_gecko")]
                 gecko_profiler::lazy_add_marker!(
                     "CustomDistribution::accumulate",
                     TelemetryProfilerCategory,
-                    DistributionMetricMarker::<LabeledCustomDistributionMetric, i64>::new(
+                    DistributionMetricMarker::<LabeledCustomDistributionMetric, u64>::new(
                         (*id).into(),
                         Some(label.clone()),
                         DistributionValues::Samples(truncate_vector_for_marker(&samples)),
@@ -81,15 +81,15 @@ impl CustomDistribution for LabeledCustomDistributionMetric {
         }
     }
 
-    pub fn accumulate_single_sample_signed(&self, sample: i64) {
+    pub fn accumulate_single_sample(&self, sample: u64) {
         match self {
-            LabeledCustomDistributionMetric::Parent(p) => p.accumulate_single_sample_signed(sample),
+            LabeledCustomDistributionMetric::Parent(p) => p.accumulate_single_sample(sample),
             LabeledCustomDistributionMetric::Child { id, label } => {
                 #[cfg(feature = "with_gecko")]
                 gecko_profiler::lazy_add_marker!(
                     "CustomDistribution::accumulate",
                     TelemetryProfilerCategory,
-                    DistributionMetricMarker::<LabeledCustomDistributionMetric, i64>::new(
+                    DistributionMetricMarker::<LabeledCustomDistributionMetric, u64>::new(
                         (*id).into(),
                         Some(label.clone()),
                         DistributionValues::Sample(sample),
@@ -113,7 +113,7 @@ impl CustomDistribution for LabeledCustomDistributionMetric {
         }
     }
 
-    pub fn test_get_num_recorded_errors(&self, error: glean::ErrorType) -> i32 {
+    pub fn test_get_num_recorded_errors(&self, error: glean::ErrorType) -> u32 {
         match self {
             LabeledCustomDistributionMetric::Parent(p) => p.test_get_num_recorded_errors(error),
             LabeledCustomDistributionMetric::Child { id, .. } => panic!(
@@ -132,7 +132,10 @@ impl glean::TestGetValue for LabeledCustomDistributionMetric {
         match self {
             LabeledCustomDistributionMetric::Parent(p) => p.test_get_value(ping_name),
             LabeledCustomDistributionMetric::Child { id, .. } => {
-                panic!("Cannot get test value for labeled_custom_distribution {:?} in non-parent process!", id)
+                panic!(
+                    "Cannot get test value for labeled_custom_distribution {:?} in non-parent process!",
+                    id
+                )
             }
         }
     }
@@ -161,7 +164,7 @@ mod test {
         let _lock = lock_test();
 
         let metric = &metrics::test_only::mabels_custom_label_lengths;
-        metric.get("a_label").accumulate_single_sample_signed(1);
+        metric.get("a_label").accumulate_single_sample(1);
 
         assert_eq!(1, metric.get("a_label").test_get_value(None).unwrap().sum);
     }
@@ -173,7 +176,7 @@ mod test {
         let label = "some_label";
 
         let parent_metric = &metrics::test_only::mabels_custom_label_lengths;
-        parent_metric.get(label).accumulate_single_sample_signed(3);
+        parent_metric.get(label).accumulate_single_sample(3);
 
         {
             // scope for need_ipc RAII
@@ -196,7 +199,7 @@ mod test {
                 .base_metric_id()
                 .expect("Cannot perform IPC calls without a BaseMetricId");
 
-            child_metric.accumulate_single_sample_signed(42);
+            child_metric.accumulate_single_sample(42);
 
             ipc::with_ipc_payload(move |payload| {
                 assert_eq!(

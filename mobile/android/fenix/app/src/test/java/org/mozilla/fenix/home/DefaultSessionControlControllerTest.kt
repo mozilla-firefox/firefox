@@ -477,7 +477,7 @@ class DefaultSessionControlControllerTest {
         createController().handleReportSessionMetrics(appState)
 
         assertNotNull(HomeBookmarks.bookmarksCount.testGetValue())
-        assertEquals(0L, HomeBookmarks.bookmarksCount.testGetValue())
+        assertEquals(0uL, HomeBookmarks.bookmarksCount.testGetValue())
     }
 
     @Test
@@ -490,7 +490,7 @@ class DefaultSessionControlControllerTest {
         createController().handleReportSessionMetrics(appState)
 
         assertNotNull(HomeBookmarks.bookmarksCount.testGetValue())
-        assertEquals(1L, HomeBookmarks.bookmarksCount.testGetValue())
+        assertEquals(1uL, HomeBookmarks.bookmarksCount.testGetValue())
     }
 
     @Test

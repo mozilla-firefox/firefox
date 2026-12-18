@@ -25,7 +25,7 @@ class GleanUsageReporting : GleanUsageReportingApi {
 
     override fun setDuration(durationMillis: Long) {
         val duration = durationMillis.toDuration(DurationUnit.MILLISECONDS)
-        Usage.duration.setRawNanos(duration.inWholeNanoseconds)
+        Usage.duration.setRawNanos(duration.inWholeNanoseconds.toULong())
     }
 
     override fun setUsageReason(usageReason: GleanUsageReportingApi.UsageReason) {

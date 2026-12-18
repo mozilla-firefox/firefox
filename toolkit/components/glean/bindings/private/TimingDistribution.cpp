@@ -435,11 +435,11 @@ void GleanTimingDistribution::Cancel(uint64_t aId) {
 }
 
 void GleanTimingDistribution::AccumulateSamples(
-    const nsTArray<int64_t>& aSamples) {
+    const nsTArray<uint64_t>& aSamples) {
   impl::fog_timing_distribution_accumulate_samples(mTimingDist.mId, &aSamples);
 }
 
-void GleanTimingDistribution::AccumulateSingleSample(int64_t aSample) {
+void GleanTimingDistribution::AccumulateSingleSample(uint64_t aSample) {
   impl::fog_timing_distribution_accumulate_single_sample(mTimingDist.mId,
                                                          aSample);
 }

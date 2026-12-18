@@ -112,13 +112,16 @@ impl glean::traits::Url for UrlMetric {
                 );
                 // If we're in automation we can panic so the instrumentor knows they've gone wrong.
                 // This is a deliberate violation of Glean's "metric APIs must not throw" design.
-                assert!(!crate::ipc::is_in_automation(), "Attempted to set URL metric in non-main process, which is forbidden. This panics in automation.");
+                assert!(
+                    !crate::ipc::is_in_automation(),
+                    "Attempted to set URL metric in non-main process, which is forbidden. This panics in automation."
+                );
                 // TODO: Record an error.
             }
         };
     }
 
-    pub fn test_get_num_recorded_errors(&self, error: glean::ErrorType) -> i32 {
+    pub fn test_get_num_recorded_errors(&self, error: glean::ErrorType) -> u32 {
         match self {
             UrlMetric::Parent { inner, .. } => inner.test_get_num_recorded_errors(error),
             UrlMetric::Child(_) => panic!(

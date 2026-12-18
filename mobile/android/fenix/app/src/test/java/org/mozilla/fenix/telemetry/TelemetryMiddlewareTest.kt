@@ -317,7 +317,7 @@ class TelemetryMiddlewareTest {
 
         store.dispatch(ContentAction.UpdateLoadingStateAction(tab.id, false))
         val count = Events.normalAndPrivateUriCount.testGetValue()!!
-        assertEquals(1, count)
+        assertEquals(1u, count)
     }
 
     @Test
@@ -331,7 +331,7 @@ class TelemetryMiddlewareTest {
 
         store.dispatch(ContentAction.UpdateLoadingStateAction(tab.id, false))
         val count = Events.normalAndPrivateUriCount.testGetValue()!!
-        assertEquals(1, count)
+        assertEquals(1u, count)
     }
 
     @Test
@@ -823,7 +823,7 @@ class TelemetryMiddlewareTest {
 
         store.dispatch(ExtensionsProcessAction.EnabledAction)
 
-        assertEquals(1, Addons.extensionsProcessUiRetry.testGetValue())
+        assertEquals(1u, Addons.extensionsProcessUiRetry.testGetValue())
         assertNull(Addons.extensionsProcessUiDisable.testGetValue())
     }
 
@@ -834,7 +834,7 @@ class TelemetryMiddlewareTest {
 
         store.dispatch(ExtensionsProcessAction.DisabledAction)
 
-        assertEquals(1, Addons.extensionsProcessUiDisable.testGetValue())
+        assertEquals(1u, Addons.extensionsProcessUiDisable.testGetValue())
         assertNull(Addons.extensionsProcessUiRetry.testGetValue())
     }
 

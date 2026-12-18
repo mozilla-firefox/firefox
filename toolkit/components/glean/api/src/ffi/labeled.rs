@@ -108,7 +108,7 @@ pub extern "C" fn fog_labeled_counter_test_get_value(
     ping_name: &nsACString,
     count: &mut u64,
     keys: &mut ThinVec<nsCString>,
-    values: &mut ThinVec<i32>,
+    values: &mut ThinVec<u32>,
 ) {
     let val;
     if is_jog_id(id) {
@@ -168,10 +168,10 @@ pub extern "C" fn fog_labeled_custom_distribution_enum_get(id: u32, label: u16) 
 /// FFI-compatible representation of recorded distribution data.
 #[repr(C)]
 pub struct FfiDistributionData {
-    keys: ThinVec<i64>,
-    values: ThinVec<i64>,
-    sum: i64,
-    count: i64,
+    keys: ThinVec<u64>,
+    values: ThinVec<u64>,
+    sum: u64,
+    count: u64,
 }
 
 impl From<glean::DistributionData> for FfiDistributionData {
@@ -470,7 +470,7 @@ pub extern "C" fn fog_labeled_quantity_test_get_value(
     ping_name: &nsACString,
     count: &mut u64,
     keys: &mut ThinVec<nsCString>,
-    values: &mut ThinVec<i64>,
+    values: &mut ThinVec<u64>,
 ) {
     let val;
     if is_jog_id(id) {

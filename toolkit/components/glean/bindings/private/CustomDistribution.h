@@ -35,17 +35,6 @@ class CustomDistributionMetric : public CustomDistributionStandalone {
   void AccumulateSamples(const nsTArray<uint64_t>& aSamples) const;
 
   /**
-   * Accumulates the provided samples in the metric.
-   *
-   * @param aSamples The vector holding the samples to be recorded by the
-   *                 metric.
-   *
-   * Notes: Discards any negative value in `samples`
-   * and reports an `InvalidValue` error for each of them.
-   */
-  void AccumulateSamplesSigned(const nsTArray<int64_t>& aSamples) const;
-
-  /**
    * **Test-only API**
    *
    * Gets the currently stored value as a DistributionData.
@@ -75,9 +64,9 @@ class GleanCustomDistribution final : public GleanMetric {
   virtual JSObject* WrapObject(
       JSContext* aCx, JS::Handle<JSObject*> aGivenProto) override final;
 
-  void AccumulateSamples(const dom::Sequence<int64_t>& aSamples);
+  void AccumulateSamples(const dom::Sequence<uint64_t>& aSamples);
 
-  void AccumulateSingleSample(const int64_t aSample);
+  void AccumulateSingleSample(const uint64_t aSample);
 
   void TestGetValue(const nsACString& aPingName,
                     dom::Nullable<dom::GleanDistributionData>& aRetval,

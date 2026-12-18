@@ -190,10 +190,15 @@ impl DatetimeMetric {
                 }
             }
             DatetimeMetric::Child(_) => {
-                log::error!("Unable to set datetime metric in non-main process. This operation will be ignored.");
+                log::error!(
+                    "Unable to set datetime metric in non-main process. This operation will be ignored."
+                );
                 // If we're in automation we can panic so the instrumentor knows they've gone wrong.
                 // This is a deliberate violation of Glean's "metric APIs must not throw" design.
-                assert!(!crate::ipc::is_in_automation(), "Attempted to set datetime in non-main process, which is forbidden. This panics in automation.");
+                assert!(
+                    !crate::ipc::is_in_automation(),
+                    "Attempted to set datetime in non-main process, which is forbidden. This panics in automation."
+                );
                 // TODO: Record an error.
             }
         }
@@ -255,7 +260,10 @@ impl Datetime for DatetimeMetric {
                 );
                 // If we're in automation we can panic so the instrumentor knows they've gone wrong.
                 // This is a deliberate violation of Glean's "metric APIs must not throw" design.
-                assert!(!crate::ipc::is_in_automation(), "Attempted to set datetime metric in non-main process, which is forbidden. This panics in automation.");
+                assert!(
+                    !crate::ipc::is_in_automation(),
+                    "Attempted to set datetime metric in non-main process, which is forbidden. This panics in automation."
+                );
                 // TODO: Record an error.
             }
         }
@@ -274,7 +282,7 @@ impl Datetime for DatetimeMetric {
     /// # Returns
     ///
     /// The number of errors reported.
-    pub fn test_get_num_recorded_errors(&self, error: glean::ErrorType) -> i32 {
+    pub fn test_get_num_recorded_errors(&self, error: glean::ErrorType) -> u32 {
         match self {
             DatetimeMetric::Parent { inner, .. } => inner.test_get_num_recorded_errors(error),
             DatetimeMetric::Child(_) => panic!(

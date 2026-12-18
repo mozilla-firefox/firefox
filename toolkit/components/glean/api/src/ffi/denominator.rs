@@ -7,7 +7,7 @@
 use nsstring::nsACString;
 
 #[no_mangle]
-pub unsafe extern "C" fn fog_denominator_add(id: u32, amount: i32) {
+pub unsafe extern "C" fn fog_denominator_add(id: u32, amount: u32) {
     with_metric!(DENOMINATOR_MAP, id, metric, metric.add(amount));
 }
 
@@ -17,7 +17,7 @@ pub unsafe extern "C" fn fog_denominator_test_has_value(id: u32, ping_name: &nsA
 }
 
 #[no_mangle]
-pub unsafe extern "C" fn fog_denominator_test_get_value(id: u32, ping_name: &nsACString) -> i32 {
+pub unsafe extern "C" fn fog_denominator_test_get_value(id: u32, ping_name: &nsACString) -> u32 {
     with_metric!(DENOMINATOR_MAP, id, metric, test_get!(metric, ping_name))
 }
 

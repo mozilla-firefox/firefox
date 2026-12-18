@@ -69,7 +69,7 @@ impl DenominatorMetric {
 
 #[inherent]
 impl Counter for DenominatorMetric {
-    pub fn add(&self, amount: i32) {
+    pub fn add(&self, amount: u32) {
         #[allow(unused)]
         let id = match self {
             DenominatorMetric::Parent { id, inner } => {
@@ -94,7 +94,7 @@ impl Counter for DenominatorMetric {
                 "Counter::add",
                 super::profiler_utils::TelemetryProfilerCategory,
                 Default::default(),
-                super::profiler_utils::IntLikeMetricMarker::<DenominatorMetric, i32>::new(
+                super::profiler_utils::IntLikeMetricMarker::<DenominatorMetric, u32>::new(
                     id.into(),
                     None,
                     amount,
@@ -103,7 +103,7 @@ impl Counter for DenominatorMetric {
         }
     }
 
-    pub fn test_get_num_recorded_errors(&self, error: glean::ErrorType) -> i32 {
+    pub fn test_get_num_recorded_errors(&self, error: glean::ErrorType) -> u32 {
         match self {
             DenominatorMetric::Parent { inner, .. } => inner.test_get_num_recorded_errors(error),
             DenominatorMetric::Child(meta) => {
@@ -118,9 +118,9 @@ impl Counter for DenominatorMetric {
 
 #[inherent]
 impl glean::TestGetValue for DenominatorMetric {
-    type Output = i32;
+    type Output = u32;
 
-    pub fn test_get_value(&self, ping_name: Option<String>) -> Option<i32> {
+    pub fn test_get_value(&self, ping_name: Option<String>) -> Option<u32> {
         match self {
             DenominatorMetric::Parent { inner, .. } => inner.test_get_value(ping_name),
             DenominatorMetric::Child(meta) => {

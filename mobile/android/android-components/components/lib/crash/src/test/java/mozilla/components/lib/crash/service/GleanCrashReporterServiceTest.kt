@@ -100,7 +100,7 @@ class GleanCrashReporterServiceTest {
                 try {
                     CrashMetrics.crashCount[type].testGetValue()!!
                 } catch (e: NullPointerException) {
-                    0
+                    0u
                 }
 
             run {
@@ -129,7 +129,7 @@ class GleanCrashReporterServiceTest {
 
                 assertEquals(
                     "Glean must record correct value",
-                    1,
+                    1u,
                     CrashMetrics.crashCount[type].testGetValue()!! - initialValue,
                 )
             }
@@ -142,13 +142,13 @@ class GleanCrashReporterServiceTest {
             try {
                 CrashMetrics.crashCount[GleanCrashReporterService.UNCAUGHT_EXCEPTION_KEY].testGetValue()!!
             } catch (e: NullPointerException) {
-                0
+                0u
             }
         val initialMainProcessNativeCrashValue =
             try {
                 CrashMetrics.crashCount[GleanCrashReporterService.MAIN_PROCESS_NATIVE_CODE_CRASH_KEY].testGetValue()!!
             } catch (e: NullPointerException) {
-                0
+                0u
             }
 
         val initialForegroundChildProcessNativeCrashValue =
@@ -156,7 +156,7 @@ class GleanCrashReporterServiceTest {
                 CrashMetrics.crashCount[GleanCrashReporterService.FOREGROUND_CHILD_PROCESS_NATIVE_CODE_CRASH_KEY]
                     .testGetValue()!!
             } catch (e: NullPointerException) {
-                0
+                0u
             }
 
         val initialBackgroundChildProcessNativeCrashValue =
@@ -164,7 +164,7 @@ class GleanCrashReporterServiceTest {
                 CrashMetrics.crashCount[GleanCrashReporterService.BACKGROUND_CHILD_PROCESS_NATIVE_CODE_CRASH_KEY]
                     .testGetValue()!!
             } catch (e: NullPointerException) {
-                0
+                0u
             }
 
         run {
@@ -266,25 +266,25 @@ class GleanCrashReporterServiceTest {
 
             assertEquals(
                 "Glean must record correct value",
-                2,
+                2u,
                 CrashMetrics.crashCount[GleanCrashReporterService.UNCAUGHT_EXCEPTION_KEY].testGetValue()!! -
                     initialExceptionValue,
             )
             assertEquals(
                 "Glean must record correct value",
-                1,
+                1u,
                 CrashMetrics.crashCount[GleanCrashReporterService.MAIN_PROCESS_NATIVE_CODE_CRASH_KEY].testGetValue()!! -
                     initialMainProcessNativeCrashValue,
             )
             assertEquals(
                 "Glean must record correct value",
-                1,
+                1u,
                 CrashMetrics.crashCount[GleanCrashReporterService.FOREGROUND_CHILD_PROCESS_NATIVE_CODE_CRASH_KEY]
                     .testGetValue()!! - initialForegroundChildProcessNativeCrashValue,
             )
             assertEquals(
                 "Glean must record correct value",
-                2,
+                2u,
                 CrashMetrics.crashCount[GleanCrashReporterService.BACKGROUND_CHILD_PROCESS_NATIVE_CODE_CRASH_KEY]
                     .testGetValue()!! - initialBackgroundChildProcessNativeCrashValue,
             )
@@ -316,7 +316,7 @@ class GleanCrashReporterServiceTest {
             try {
                 CrashMetrics.crashCount[GleanCrashReporterService.UNCAUGHT_EXCEPTION_KEY].testGetValue()!!
             } catch (e: NullPointerException) {
-                0
+                0u
             }
 
         run {
@@ -351,7 +351,7 @@ class GleanCrashReporterServiceTest {
 
             assertEquals(
                 "Glean must record correct value",
-                1,
+                1u,
                 CrashMetrics.crashCount[GleanCrashReporterService.UNCAUGHT_EXCEPTION_KEY].testGetValue()!! -
                     initialValue,
             )

@@ -276,7 +276,7 @@ class SummarizationTelemetryMiddleware(
 
     private fun recordSummarizationCompleted(success: Boolean = true, error: Throwable? = null) {
         durationStartMillis?.let {
-            AiSummarize.duration.accumulateSingleSample(SystemClock.uptimeMillis() - it)
+            AiSummarize.duration.accumulateSingleSample((SystemClock.uptimeMillis() - it).toULong())
             durationStartMillis = null
         }
 

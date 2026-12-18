@@ -110,11 +110,11 @@ impl Metrics {
             return;
         };
         let now = Instant::now();
-        let elapsed_ms = now.duration_since(info.start).as_millis() as i64;
+        let elapsed_ms = now.duration_since(info.start).as_millis() as u64;
         let label = dns_record_type_label(info.record_type);
         glean::happy_eyeballs_dns_resolution_time
             .get(label)
-            .accumulate_single_sample_signed(elapsed_ms);
+            .accumulate_single_sample(elapsed_ms);
 
         if positive {
             self.first_positive.get_or_insert(now);
@@ -163,8 +163,8 @@ impl Metrics {
 
         if !self.first_attempt_dispatched {
             self.first_attempt_dispatched = true;
-            let elapsed_ms = self.start.elapsed().as_millis() as i64;
-            glean::happy_eyeballs_time_to_first_attempt.accumulate_single_sample_signed(elapsed_ms);
+            let elapsed_ms = self.start.elapsed().as_millis() as u64;
+            glean::happy_eyeballs_time_to_first_attempt.accumulate_single_sample(elapsed_ms);
             self.record_last_answer_to_attempt();
         }
 
@@ -184,7 +184,7 @@ impl Metrics {
         let Some(last) = self.last_positive_before_first_attempt else {
             return;
         };
-        let wait_ms = last.elapsed().as_millis() as i64;
+        let wait_ms = last.elapsed().as_millis() as u64;
         let label = match (
             self.preferred_answered,
             self.https_answered,
@@ -208,7 +208,7 @@ impl Metrics {
         };
         glean::happy_eyeballs_last_answer_to_attempt
             .get(label)
-            .accumulate_single_sample_signed(wait_ms);
+            .accumulate_single_sample(wait_ms);
     }
 
     pub(crate) fn connection_cancelled(&mut self, id: happy_eyeballs::Id) {
@@ -252,7 +252,7 @@ impl Drop for Metrics {
         {
             let spread = last.duration_since(first);
             glean::happy_eyeballs_dns_answer_spread
-                .accumulate_single_sample_signed(spread.as_millis() as i64);
+                .accumulate_single_sample(spread.as_millis() as u64);
             glean::happy_eyeballs_dns_answer_spread_v2
                 .get("until_first_attempt")
                 .accumulate_raw_duration(spread);
@@ -263,24 +263,25 @@ impl Drop for Metrics {
                 .accumulate_raw_duration(last.duration_since(first));
         }
 
-        let elapsed_ms = elapsed.as_millis() as i64;
+        let elapsed_ms = elapsed.as_millis() as u64;
         match outcome {
-            Outcome::Succeeded { .. } => glean::happy_eyeballs_end_to_end_time_succeeded
-                .accumulate_single_sample_signed(elapsed_ms),
-            Outcome::Failed { .. } => glean::happy_eyeballs_end_to_end_time_failed
-                .accumulate_single_sample_signed(elapsed_ms),
+            Outcome::Succeeded { .. } => {
+                glean::happy_eyeballs_end_to_end_time_succeeded.accumulate_single_sample(elapsed_ms)
+            }
+            Outcome::Failed { .. } => {
+                glean::happy_eyeballs_end_to_end_time_failed.accumulate_single_sample(elapsed_ms)
+            }
         }
 
         glean::happy_eyeballs_connection_attempt_count
             .get(outcome_label)
-            .accumulate_single_sample_signed(self.attempt_count.into());
+            .accumulate_single_sample(self.attempt_count.into());
 
         glean::happy_eyeballs_cancelled_attempt_count
-            .accumulate_single_sample_signed(self.cancelled_count.into());
+            .accumulate_single_sample(self.cancelled_count.into());
 
         if let Outcome::Succeeded { info, .. } = outcome {
-            glean::happy_eyeballs_winning_attempt_index
-                .accumulate_single_sample_signed(info.index.into());
+            glean::happy_eyeballs_winning_attempt_index.accumulate_single_sample(info.index.into());
         }
 
         let h3_discovery_label = match (self.alt_svc_h3, self.https_rr_h3) {

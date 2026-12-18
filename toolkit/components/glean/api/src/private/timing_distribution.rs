@@ -32,18 +32,14 @@ use std::marker::PhantomData;
 #[derive(serde::Serialize, serde::Deserialize, Debug)]
 pub(crate) enum TDMPayload {
     Duration(std::time::Duration),
-    Sample(i64),
-    Samples(Vec<i64>),
-    SamplesNS(Vec<u64>),
+    Sample(u64),
+    Samples(Vec<u64>),
 }
 
 #[cfg(feature = "with_gecko")]
 impl TDMPayload {
-    pub fn from_samples_signed(samples: &Vec<i64>) -> TDMPayload {
+    pub fn from_samples(samples: &Vec<u64>) -> TDMPayload {
         TDMPayload::Samples(truncate_vector_for_marker(samples))
-    }
-    pub fn from_samples_unsigned(samples: &Vec<u64>) -> TDMPayload {
-        TDMPayload::SamplesNS(truncate_vector_for_marker(samples))
     }
 }
 
@@ -130,16 +126,6 @@ impl<MetricT: MetricMetadataGetter + MetricNamer + 'static> gecko_profiler::Prof
                     TDMPayload::Samples(s) => {
                         let s = format!(
                             "[{}]",
-                            s.iter()
-                                .map(|v| v.to_string())
-                                .collect::<Vec<_>>()
-                                .join(",")
-                        );
-                        json_writer.string_property("samples", s.as_str());
-                    }
-                    TDMPayload::SamplesNS(s) => {
-                        let s = format!(
-                            "(ns) [{}]",
                             s.iter()
                                 .map(|v| v.to_string())
                                 .collect::<Vec<_>>()
@@ -295,7 +281,9 @@ impl TimingDistributionMetric {
                     match sample {
                         Some(Ok(sample)) => Some(sample),
                         Some(Err(_)) => {
-                            log::warn!("Elapsed time larger than fits into 64-bytes. Saturating at u64::MAX.");
+                            log::warn!(
+                                "Elapsed time larger than fits into 64-bytes. Saturating at u64::MAX."
+                            );
                             Some(u64::MAX)
                         }
                         None => {
@@ -354,7 +342,7 @@ impl TimingDistributionMetric {
     }
 
     /// Accumulates the samples without notifying GIFFT.
-    pub(crate) fn inner_accumulate_samples(&self, samples: Vec<i64>) {
+    pub(crate) fn inner_accumulate_samples(&self, samples: Vec<u64>) {
         match self {
             #[allow(unused)]
             TimingDistributionMetric::Parent {
@@ -374,7 +362,7 @@ impl TimingDistributionMetric {
                         *id,
                         None,
                         None,
-                        Some(TDMPayload::from_samples_signed(&samples)),
+                        Some(TDMPayload::from_samples(&samples)),
                     )
                 );
                 inner.accumulate_samples(samples)
@@ -388,7 +376,7 @@ impl TimingDistributionMetric {
     }
 
     /// Accumulates the single sample without notifying GIFFT.
-    pub(crate) fn inner_accumulate_single_sample(&self, sample: i64) {
+    pub(crate) fn inner_accumulate_single_sample(&self, sample: u64) {
         match self {
             #[allow(unused)]
             TimingDistributionMetric::Parent {
@@ -599,12 +587,11 @@ impl TimingDistribution for TimingDistributionMetric {
     /// Discards any negative value in `samples` and report an [`ErrorType::InvalidValue`]
     /// for each of them. Reports an [`ErrorType::InvalidOverflow`] error for samples that
     /// are longer than `MAX_SAMPLE_TIME`.
-    pub fn accumulate_samples(&self, samples: Vec<i64>) {
+    pub fn accumulate_samples(&self, samples: Vec<u64>) {
         #[cfg(feature = "with_gecko")]
         {
             let gifft_samples = samples
                 .iter()
-                .filter(|&&i| i >= 0)
                 .map(|&i| {
                     i.try_into().unwrap_or_else(|_| {
                         // TODO: Instrument this error
@@ -663,7 +650,7 @@ impl TimingDistribution for TimingDistributionMetric {
                         *id,
                         None,
                         None,
-                        Some(TDMPayload::from_samples_unsigned(&samples)),
+                        Some(TDMPayload::from_samples(&samples)),
                     )
                 );
                 inner.accumulate_raw_samples_nanos(samples)
@@ -678,7 +665,7 @@ impl TimingDistribution for TimingDistributionMetric {
         }
     }
 
-    pub fn accumulate_single_sample(&self, sample: i64) {
+    pub fn accumulate_single_sample(&self, sample: u64) {
         self.inner_accumulate_single_sample(sample);
         #[cfg(feature = "with_gecko")]
         {
@@ -774,7 +761,7 @@ impl TimingDistribution for TimingDistributionMetric {
     /// # Returns
     ///
     /// The number of errors recorded.
-    pub fn test_get_num_recorded_errors(&self, error: ErrorType) -> i32 {
+    pub fn test_get_num_recorded_errors(&self, error: ErrorType) -> u32 {
         match self {
             TimingDistributionMetric::Parent { inner, .. } => {
                 inner.test_get_num_recorded_errors(error)

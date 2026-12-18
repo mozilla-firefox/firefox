@@ -18,14 +18,14 @@ class RateStandalone {
    *
    * @param aAmount The amount to increase by. Should be positive.
    */
-  void AddToNumerator(int32_t aAmount = 1) const;
+  void AddToNumerator(uint32_t aAmount = 1) const;
 
   /*
    * Increases the denominator by `amount`.
    *
    * @param aAmount The amount to increase by. Should be positive.
    */
-  void AddToDenominator(int32_t aAmount = 1) const;
+  void AddToDenominator(uint32_t aAmount = 1) const;
 
  protected:
   const uint32_t mId;

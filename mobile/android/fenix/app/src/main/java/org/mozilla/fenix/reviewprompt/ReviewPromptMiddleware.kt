@@ -138,7 +138,7 @@ class ReviewPromptMiddleware(
     /** Send telemetry for a result of [NimbusEventStore.recordEventOrThrow]. */
     private fun recordResult(result: String) {
         CustomReviewPrompt.nimbusEventRecorded.record(CustomReviewPrompt.NimbusEventRecordedExtra(result))
-        CustomReviewPrompt.recordNimbusEventAttempts[result].add(1)
+        CustomReviewPrompt.recordNimbusEventAttempts[result].add(1u)
     }
 }
 

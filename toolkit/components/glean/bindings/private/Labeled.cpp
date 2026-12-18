@@ -113,7 +113,7 @@ void GleanLabeled::TestGetValue(
       el->mValue.SetAsBoolean() = values[i];
     }
   } else if (type == MetricTypeId::LABELED_COUNTER) {
-    nsTArray<int32_t> values;
+    nsTArray<uint32_t> values;
     impl::fog_labeled_counter_test_get_value(mId, &aPingName, &count, &keys,
                                              &values);
     for (uint64_t i = 0; i < count; i++) {
@@ -131,7 +131,7 @@ void GleanLabeled::TestGetValue(
       el->mValue.SetAsUTF8String() = values[i];
     }
   } else if (type == MetricTypeId::LABELED_QUANTITY) {
-    nsTArray<int64_t> values;
+    nsTArray<uint64_t> values;
     impl::fog_labeled_quantity_test_get_value(mId, &aPingName, &count, &keys,
                                               &values);
     for (uint64_t i = 0; i < count; i++) {

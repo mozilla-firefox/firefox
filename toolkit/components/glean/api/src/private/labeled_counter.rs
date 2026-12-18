@@ -65,7 +65,7 @@ impl Counter for LabeledCounterMetric {
     /// ## Notes
     ///
     /// Logs an error if the `amount` is 0 or negative.
-    pub fn add(&self, amount: i32) {
+    pub fn add(&self, amount: u32) {
         match self {
             LabeledCounterMetric::Parent(p) => p.add(amount),
             LabeledCounterMetric::Child { id, label } => {
@@ -75,7 +75,7 @@ impl Counter for LabeledCounterMetric {
                         "LabeledCounter::add",
                         super::profiler_utils::TelemetryProfilerCategory,
                         Default::default(),
-                        super::profiler_utils::IntLikeMetricMarker::<LabeledCounterMetric, i32>::new(
+                        super::profiler_utils::IntLikeMetricMarker::<LabeledCounterMetric, u32>::new(
                             (*id).into(),
                             Some(label.clone()),
                             amount,
@@ -112,7 +112,7 @@ impl Counter for LabeledCounterMetric {
     /// # Returns
     ///
     /// The number of errors reported.
-    pub fn test_get_num_recorded_errors(&self, error: glean::ErrorType) -> i32 {
+    pub fn test_get_num_recorded_errors(&self, error: glean::ErrorType) -> u32 {
         match self {
             LabeledCounterMetric::Parent(p) => p.test_get_num_recorded_errors(error),
             LabeledCounterMetric::Child { id, .. } => panic!(
@@ -125,7 +125,7 @@ impl Counter for LabeledCounterMetric {
 
 #[inherent]
 impl glean::TestGetValue for LabeledCounterMetric {
-    type Output = i32;
+    type Output = u32;
 
     /// **Test-only API.**
     ///
@@ -139,7 +139,7 @@ impl glean::TestGetValue for LabeledCounterMetric {
     /// ## Return value
     ///
     /// Returns the stored value or `None` if nothing stored.
-    pub fn test_get_value(&self, ping_name: Option<String>) -> Option<i32> {
+    pub fn test_get_value(&self, ping_name: Option<String>) -> Option<u32> {
         match self {
             LabeledCounterMetric::Parent(p) => p.test_get_value(ping_name),
             LabeledCounterMetric::Child { id, .. } => {

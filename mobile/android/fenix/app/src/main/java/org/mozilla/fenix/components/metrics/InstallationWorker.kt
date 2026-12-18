@@ -39,7 +39,7 @@ constructor(
                 .fold(
                     onSuccess = { installState ->
                         installState?.let {
-                            Installation.installCounter.set(it.installCount.toLong())
+                            Installation.installCounter.set(it.installCount.toULong())
                             it.previousLastSeenDate?.let { date -> Installation.lastSeenDate.set(date) }
                             Pings.installation.submit()
                         }

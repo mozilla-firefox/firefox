@@ -119,7 +119,9 @@ impl MemoryDistributionMetric {
             MemoryDistributionMetric::Child(_) => {
                 // TODO(bug 1920957): Buffering not implemented for child processes yet. We don't
                 // want to panic though.
-                log::warn!("Can't get a local memory distribution from a child metric. No data will be recorded.");
+                log::warn!(
+                    "Can't get a local memory distribution from a child metric. No data will be recorded."
+                );
                 LocalMemoryDistribution::Child
             }
         }
@@ -167,7 +169,7 @@ impl MemoryDistribution for MemoryDistributionMetric {
                     log::warn!(
                         "Memory size too large to fit into into 64-bytes. Saturating at i64::MAX."
                     );
-                    i64::MAX
+                    u64::MAX
                 });
                 inner.accumulate(sample);
                 *id
@@ -195,7 +197,7 @@ impl MemoryDistribution for MemoryDistributionMetric {
         );
     }
 
-    pub fn accumulate_samples(&self, samples: Vec<i64>) {
+    pub fn accumulate_samples(&self, samples: Vec<u64>) {
         self.accumulate_samples_unsigned(samples.into_iter().map(|s| s as _).collect());
     }
 
@@ -212,7 +214,7 @@ impl MemoryDistribution for MemoryDistributionMetric {
     /// # Returns
     ///
     /// The number of errors recorded.
-    pub fn test_get_num_recorded_errors(&self, error: glean::ErrorType) -> i32 {
+    pub fn test_get_num_recorded_errors(&self, error: glean::ErrorType) -> u32 {
         match self {
             MemoryDistributionMetric::Parent { inner, .. } => {
                 inner.test_get_num_recorded_errors(error)
