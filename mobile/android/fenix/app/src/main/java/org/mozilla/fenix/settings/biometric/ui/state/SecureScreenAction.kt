@@ -44,4 +44,13 @@ sealed interface SecureScreenAction : Action {
         /** Dispatched when the user taps the "Leave" or exit button. */
         data object LeaveTapped : UnlockScreenAction
     }
+
+    /** Represents actions related to the authentication grace period. */
+    sealed interface GracePeriodAction : SecureScreenAction {
+        /** Sets the grace period, before reauthentication is requested. */
+        data object SetGracePeriod : GracePeriodAction
+
+        /** Defaults the grace period to zero. */
+        data object ResetGracePeriod : GracePeriodAction
+    }
 }
