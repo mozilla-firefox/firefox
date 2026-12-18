@@ -9,6 +9,7 @@
 #include "nsContainerFrame.h"
 
 namespace mozilla {
+enum class PaintBorderFlags : uint8_t;
 class ScrollContainerFrame;
 }  // namespace mozilla
 
@@ -45,7 +46,7 @@ class nsFieldSetFrame final : public nsContainerFrame {
   void BuildDisplayList(nsDisplayListBuilder* aBuilder,
                         const nsDisplayListSet& aLists) override;
 
-  ImgDrawResult PaintBorder(nsDisplayListBuilder* aBuilder,
+  ImgDrawResult PaintBorder(mozilla::PaintBorderFlags aFlags,
                             gfxContext& aRenderingContext, nsPoint aPt,
                             const nsRect& aDirtyRect);
 

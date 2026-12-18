@@ -41,6 +41,12 @@ class nsContainerFrame : public nsSplittableFrame {
   NS_DECL_QUERYFRAME_TARGET(nsContainerFrame)
   NS_DECL_QUERYFRAME
 
+  /**
+   * The colors of this frame's selection overlays, from bottom to top.
+   */
+  AutoTArray<mozilla::gfx::DeviceColor, 1> GetSelectionOverlayColors(
+      uint16_t aContentType);
+
   // nsIFrame overrides
   nsContainerFrame* GetContentInsertionFrame() override { return this; }
 

@@ -8,6 +8,7 @@
 #include "mozilla/ScrollContainerFrame.h"
 
 class nsComboboxControlFrame;
+class nsCSSBorderRenderer;
 class nsPresContext;
 
 namespace mozilla {
@@ -73,6 +74,11 @@ class nsListControlFrame final : public mozilla::ScrollContainerFrame {
 
   // Helper
   bool IsFocused() const;
+
+  // The border renderer of the focus ring of the current option, with the
+  // list box at aOffset.
+  mozilla::Maybe<nsCSSBorderRenderer> ListFocusRenderer(
+      mozilla::gfx::DrawTarget* aDt, const nsPoint& aOffset);
 
   /**
    * Must be called every time the focused option changes.

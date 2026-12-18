@@ -174,8 +174,7 @@ static bool LineHasVisibleInlineText(nsLineBox* aLine) {
  * and return an empty rect.
  * The resulting nsRect is offset relative to the parent of aFrame.
  */
-static nsRect GetFrameTextArea(nsIFrame* aFrame,
-                               nsDisplayListBuilder* aBuilder) {
+static nsRect GetFrameTextArea(nsIFrame* aFrame) {
   nsRect textArea;
   if (const nsTextFrame* textFrame = do_QueryFrame(aFrame)) {
     if (!textFrame->IsEntirelyWhitespace()) {
@@ -183,7 +182,7 @@ static nsRect GetFrameTextArea(nsIFrame* aFrame,
     }
   } else if (aFrame->IsLineParticipant()) {
     for (nsIFrame* kid : aFrame->PrincipalChildList()) {
-      nsRect kidTextArea = GetFrameTextArea(kid, aBuilder);
+      nsRect kidTextArea = GetFrameTextArea(kid);
       textArea.OrWith(kidTextArea);
     }
   }
@@ -199,11 +198,10 @@ static nsRect GetFrameTextArea(nsIFrame* aFrame,
  * The nsRect returned from GetLineTextArea is offset
  * relative to the given line.
  */
-static nsRect GetLineTextArea(nsLineBox* aLine,
-                              nsDisplayListBuilder* aBuilder) {
+static nsRect GetLineTextArea(nsLineBox* aLine) {
   nsRect textArea;
   for (nsIFrame* kid : aLine->ChildFrames()) {
-    nsRect kidTextArea = GetFrameTextArea(kid, aBuilder);
+    nsRect kidTextArea = GetFrameTextArea(kid);
     textArea.OrWith(kidTextArea);
   }
 
@@ -8976,6 +8974,25 @@ static void DisplayAbsoluteDescendantsInInlineFrame(
   }
 }
 
+Maybe<nscolor> nsBlockFrame::GetBackplateColorIfNeeded() {
+  // We'll try to draw an accessibility backplate behind text (to ensure it's
+  // readable over any possible background-images), if all of the following
+  // hold:
+  //    (A) we are not honoring the document colors
+  //    (B) the backplate feature is preffed on
+  //    (C) the force color adjust property is set to auto
+  if (PresContext()->ForcingColors() &&
+      StaticPrefs::browser_display_permit_backplate() &&
+      StyleText()->mForcedColorAdjust != StyleForcedColorAdjust::None) {
+    return Some(GetBackplateColor(this));
+  }
+  return Nothing();
+}
+
+nsRect nsBlockFrame::GetLineBackplateArea(nsLineBox* aLine) {
+  return LineHasVisibleInlineText(aLine) ? GetLineTextArea(aLine) : nsRect();
+}
+
 void nsBlockFrame::BuildDisplayList(nsDisplayListBuilder* aBuilder,
                                     const nsDisplayListSet& aLists) {
   int32_t drawnLines;  // Will only be used if set (gLamePaintMetrics).
@@ -9052,19 +9069,7 @@ void nsBlockFrame::BuildDisplayList(nsDisplayListBuilder* aBuilder,
             aLineArea.Intersects(aBuilder->GetVisibleRect()));
   };
 
-  Maybe<nscolor> backplateColor;
-
-  // We'll try to draw an accessibility backplate behind text (to ensure it's
-  // readable over any possible background-images), if all of the following
-  // hold:
-  //    (A) we are not honoring the document colors
-  //    (B) the backplate feature is preffed on
-  //    (C) the force color adjust property is set to auto
-  if (PresContext()->ForcingColors() &&
-      StaticPrefs::browser_display_permit_backplate() &&
-      StyleText()->mForcedColorAdjust != StyleForcedColorAdjust::None) {
-    backplateColor.emplace(GetBackplateColor(this));
-  }
+  const Maybe<nscolor> backplateColor = GetBackplateColorIfNeeded();
 
   const bool canUseCursor = [&] {
     if (hasDescendantPlaceHolders) {
@@ -9182,13 +9187,15 @@ void nsBlockFrame::BuildDisplayList(nsDisplayListBuilder* aBuilder,
           }
           lastY = lineArea.y;
           lastYMost = lineArea.YMost();
-          if (lineInLine && backplateColor && LineHasVisibleInlineText(line)) {
-            nsRect lineBackplate = GetLineTextArea(line, aBuilder) +
-                                   aBuilder->ToReferenceFrame(this);
-            if (curBackplateArea.IsEmpty()) {
-              curBackplateArea = lineBackplate;
-            } else {
-              curBackplateArea.OrWith(lineBackplate);
+          if (lineInLine && backplateColor) {
+            nsRect lineBackplate = GetLineBackplateArea(line);
+            if (!lineBackplate.IsEmpty()) {
+              lineBackplate += aBuilder->ToReferenceFrame(this);
+              if (curBackplateArea.IsEmpty()) {
+                curBackplateArea = lineBackplate;
+              } else {
+                curBackplateArea.OrWith(lineBackplate);
+              }
             }
           }
         }

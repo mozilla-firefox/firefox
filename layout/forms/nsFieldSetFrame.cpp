@@ -125,7 +125,9 @@ class nsDisplayFieldSetBorder final : public nsPaintedDisplayItem {
 void nsDisplayFieldSetBorder::Paint(nsDisplayListBuilder* aBuilder,
                                     gfxContext* aCtx) {
   (void)static_cast<nsFieldSetFrame*>(mFrame)->PaintBorder(
-      aBuilder, *aCtx, ToReferenceFrame(), GetPaintRect(aBuilder, aCtx));
+      aBuilder->ShouldSyncDecodeImages() ? PaintBorderFlags::SyncDecodeImages
+                                         : PaintBorderFlags(),
+      *aCtx, ToReferenceFrame(), GetPaintRect(aBuilder, aCtx));
 }
 
 nsRect nsDisplayFieldSetBorder::GetBounds(nsDisplayListBuilder* aBuilder,
@@ -261,7 +263,7 @@ void nsFieldSetFrame::BuildDisplayList(nsDisplayListBuilder* aBuilder,
   contentDisplayItems.MoveTo(aLists);
 }
 
-ImgDrawResult nsFieldSetFrame::PaintBorder(nsDisplayListBuilder* aBuilder,
+ImgDrawResult nsFieldSetFrame::PaintBorder(PaintBorderFlags aFlags,
                                            gfxContext& aRenderingContext,
                                            nsPoint aPt,
                                            const nsRect& aDirtyRect) {
@@ -274,9 +276,6 @@ ImgDrawResult nsFieldSetFrame::PaintBorder(nsDisplayListBuilder* aBuilder,
   nsPresContext* presContext = PresContext();
 
   const auto skipSides = GetSkipSides();
-  PaintBorderFlags borderFlags = aBuilder->ShouldSyncDecodeImages()
-                                     ? PaintBorderFlags::SyncDecodeImages
-                                     : PaintBorderFlags();
 
   ImgDrawResult result = ImgDrawResult::SUCCESS;
 
@@ -323,12 +322,12 @@ ImgDrawResult nsFieldSetFrame::PaintBorder(nsDisplayListBuilder* aBuilder,
     aRenderingContext.Clip(clipPath);
     result &= nsCSSRendering::PaintBorder(presContext, aRenderingContext, this,
                                           aDirtyRect, rect, mComputedStyle,
-                                          borderFlags, skipSides);
+                                          aFlags, skipSides);
     aRenderingContext.Restore();
   } else {
-    result &= nsCSSRendering::PaintBorder(
-        presContext, aRenderingContext, this, aDirtyRect,
-        nsRect(aPt, mRect.Size()), mComputedStyle, borderFlags, skipSides);
+    result &= nsCSSRendering::PaintBorder(presContext, aRenderingContext, this,
+                                          aDirtyRect, nsRect(aPt, mRect.Size()),
+                                          mComputedStyle, aFlags, skipSides);
   }
 
   return result;

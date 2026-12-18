@@ -452,20 +452,30 @@ WebRenderCommandsResult nsDisplaySelectionOverlay::CreateWebRenderCommands(
 void nsContainerFrame::DisplaySelectionOverlay(nsDisplayListBuilder* aBuilder,
                                                nsDisplayList* aList,
                                                uint16_t aContentType) {
+  uint16_t index = 0;
+  for (const DeviceColor& color : GetSelectionOverlayColors(aContentType)) {
+    aList->AppendNewToTopWithIndex<nsDisplaySelectionOverlay>(aBuilder, this,
+                                                              index++, color);
+  }
+}
+
+AutoTArray<DeviceColor, 1> nsContainerFrame::GetSelectionOverlayColors(
+    uint16_t aContentType) {
+  AutoTArray<DeviceColor, 1> colors;
   if (!IsSelected() || !IsVisibleForPainting()) {
-    return;
+    return colors;
   }
 
   int16_t displaySelection = PresShell()->GetSelectionFlags();
   if (!(displaySelection & aContentType)) {
-    return;
+    return colors;
   }
 
   const nsFrameSelection* frameSelection = GetConstFrameSelection();
   int16_t selectionValue = frameSelection->GetDisplaySelection();
 
   if (selectionValue <= nsISelectionController::SELECTION_HIDDEN) {
-    return;  // selection is hidden or off
+    return colors;  // selection is hidden or off
   }
 
   nsIContent* newContent = mContent->GetParent();
@@ -482,7 +492,7 @@ void nsContainerFrame::DisplaySelectionOverlay(nsDisplayListBuilder* aBuilder,
           ? nsFrameSelection::IgnoreNormalSelection::No
           : nsFrameSelection::IgnoreNormalSelection::Yes);
   if (!details) {
-    return;
+    return colors;
   }
 
   bool normal = false;
@@ -499,7 +509,7 @@ void nsContainerFrame::DisplaySelectionOverlay(nsDisplayListBuilder* aBuilder,
       highlights.IsEmpty()) {
     // Don't overlay an image if it's not in the primary or a custom highlight
     // selection.
-    return;
+    return colors;
   }
 
   // Custom highlights paint below ::selection per spec. Sort them by priority
@@ -511,12 +521,10 @@ void nsContainerFrame::DisplaySelectionOverlay(nsDisplayListBuilder* aBuilder,
         return (pa > pb) - (pa < pb);
       });
 
-  uint16_t index = 0;
   for (const auto* sd : highlights) {
     if (RefPtr<ComputedStyle> style =
             ComputeHighlightSelectionStyle(sd->mHighlightData.mHighlightName)) {
-      aList->AppendNewToTopWithIndex<nsDisplaySelectionOverlay>(
-          aBuilder, this, index++,
+      colors.AppendElement(
           nsDisplaySelectionOverlay::ComputeColorFromSelectionStyle(*style));
     }
   }
@@ -539,9 +547,9 @@ void nsContainerFrame::DisplaySelectionOverlay(nsDisplayListBuilder* aBuilder,
       color = nsDisplaySelectionOverlay::ApplyTransparencyIfNecessary(
           LookAndFeel::Color(colorID, this, NS_RGB(255, 255, 255)));
     }
-    aList->AppendNewToTopWithIndex<nsDisplaySelectionOverlay>(aBuilder, this,
-                                                              index++, color);
+    colors.AppendElement(color);
   }
+  return colors;
 }
 
 /* virtual */

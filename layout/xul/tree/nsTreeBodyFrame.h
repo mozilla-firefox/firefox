@@ -174,9 +174,12 @@ class nsTreeBodyFrame final : public mozilla::SimpleXULLeafFrame,
     RefPtr<mozilla::dom::Element> mVScrollbarContent;
   };
 
+  // Whether the tree body is painted.
+  bool ShouldDisplayTreeBody() const;
+
   ImgDrawResult PaintTreeBody(gfxContext& aRenderingContext,
                               const nsRect& aDirtyRect, nsPoint aPt,
-                              nsDisplayListBuilder* aBuilder);
+                              bool aHighQualityScaling);
 
   // Get the base element, <tree>
   mozilla::dom::XULTreeElement* GetBaseElement();
@@ -203,7 +206,7 @@ class nsTreeBodyFrame final : public mozilla::SimpleXULLeafFrame,
                          nsPresContext* aPresContext,
                          gfxContext& aRenderingContext,
                          const nsRect& aDirtyRect, nsPoint aPt,
-                         nsDisplayListBuilder* aBuilder);
+                         bool aHighQualityScaling);
 
   // This method paints a single separator in the tree.
   ImgDrawResult PaintSeparator(int32_t aRowIndex, const nsRect& aSeparatorRect,
@@ -216,7 +219,7 @@ class nsTreeBodyFrame final : public mozilla::SimpleXULLeafFrame,
                           const nsRect& aCellRect, nsPresContext* aPresContext,
                           gfxContext& aRenderingContext,
                           const nsRect& aDirtyRect, nscoord& aCurrX,
-                          nsPoint aPt, nsDisplayListBuilder* aBuilder);
+                          nsPoint aPt, bool aHighQualityScaling);
 
   // This method paints the twisty inside a cell in the primary column of an
   // tree.
@@ -233,7 +236,7 @@ class nsTreeBodyFrame final : public mozilla::SimpleXULLeafFrame,
                            nsPresContext* aPresContext,
                            gfxContext& aRenderingContext,
                            const nsRect& aDirtyRect, nscoord& aRemainingWidth,
-                           nscoord& aCurrX, nsDisplayListBuilder* aBuilder);
+                           nscoord& aCurrX, bool aHighQualityScaling);
 
   // This method paints the text string inside a particular cell of the tree.
   ImgDrawResult PaintText(int32_t aRowIndex, nsTreeColumn* aColumn,
