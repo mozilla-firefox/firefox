@@ -567,12 +567,11 @@ extern JS_PUBLIC_API bool ExecuteInFrameScriptEnvironment(
 
 extern JS_PUBLIC_API bool IsSavedFrame(JSObject* obj);
 
-// Matches the condition in js/src/jit/ProcessExecutableMemory.cpp
-#if defined(XP_WIN)
 // Parameters use void* types to avoid #including windows.h. The return value of
 // this function is returned from the exception handler.
-using JitExceptionHandler = long (*)(void* exceptionRecord,  // PEXECTION_RECORD
-                                     void* context);         // PCONTEXT
+using Win64JitExceptionHandler =
+    long (*)(void* exceptionRecord,  // PEXCEPTION_RECORD
+             void* context);         // PCONTEXT
 
 /**
  * Windows uses "structured exception handling" to handle faults. When a fault
@@ -590,11 +589,13 @@ using JitExceptionHandler = long (*)(void* exceptionRecord,  // PEXECTION_RECORD
  * This would be wrong if there was an outer __try block that expected to handle
  * the fault, but this is not generally allowed.
  *
- * Gecko must call SetJitExceptionFilter before any JIT code is compiled and
- * only once per process.
+ * Gecko must call SetWin64JitExceptionHandler before any JIT code is compiled
+ * and only once per process.
+ *
+ * This is a no-op except on 64-bit Windows builds.
  */
-extern JS_PUBLIC_API void SetJitExceptionHandler(JitExceptionHandler handler);
-#endif
+extern JS_PUBLIC_API void SetWin64JitExceptionHandler(
+    Win64JitExceptionHandler handler);
 
 extern JS_PUBLIC_API bool ReportIsNotFunction(JSContext* cx, JS::HandleValue v);
 

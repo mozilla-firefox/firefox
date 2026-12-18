@@ -329,7 +329,7 @@ static long JitExceptionHandler(void* exceptionRecord, void* context) {
 static void SetJitExceptionHandler() {
   sUnhandledExceptionFilter = GetUnhandledExceptionFilter();
   if (sUnhandledExceptionFilter)
-    js::SetJitExceptionHandler(JitExceptionHandler);
+    js::SetWin64JitExceptionHandler(JitExceptionHandler);
 }
 #  endif
 #endif  // defined(XP_WIN)

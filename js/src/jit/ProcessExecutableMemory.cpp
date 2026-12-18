@@ -84,18 +84,9 @@ static void* ComputeRandomAllocationAddress() {
 }
 
 #  ifdef NEED_JIT_UNWIND_HANDLING
-static js::JitExceptionHandler sJitExceptionHandler;
+static js::Win64JitExceptionHandler sJitExceptionHandler;
 static bool sHasInstalledFunctionTable = false;
 #  endif
-
-JS_PUBLIC_API void js::SetJitExceptionHandler(JitExceptionHandler handler) {
-#  ifdef NEED_JIT_UNWIND_HANDLING
-  MOZ_ASSERT(!sJitExceptionHandler);
-  sJitExceptionHandler = handler;
-#  else
-  // Just do nothing if unwind handling is disabled.
-#  endif
-}
 
 #  ifdef NEED_JIT_UNWIND_HANDLING
 #    if defined(_M_ARM64)
@@ -200,7 +191,7 @@ extern "C" NTSYSAPI DWORD NTAPI RtlAddGrowableFunctionTable(
     DWORD MaximumEntryCount, ULONG_PTR RangeBase, ULONG_PTR RangeEnd);
 
 // For an explanation of the problem being solved here, see
-// SetJitExceptionFilter in jsfriendapi.h.
+// SetWin64JitExceptionHandler in jsfriendapi.h.
 static bool RegisterExecutableMemory(void* p, size_t bytes, size_t pageSize) {
   if (!VirtualAlloc(p, pageSize, MEM_COMMIT, PAGE_READWRITE)) {
     MOZ_CRASH();
@@ -609,6 +600,16 @@ static void DecommitPages(void* addr, size_t bytes) {
 #  endif
 }
 #endif
+
+JS_PUBLIC_API void js::SetWin64JitExceptionHandler(
+    js::Win64JitExceptionHandler handler) {
+#ifdef NEED_JIT_UNWIND_HANDLING
+  MOZ_ASSERT(!sJitExceptionHandler);
+  sJitExceptionHandler = handler;
+#else
+  // Just do nothing if unwind handling is disabled.
+#endif
+}
 
 template <size_t NumBits>
 class PageBitSet {
