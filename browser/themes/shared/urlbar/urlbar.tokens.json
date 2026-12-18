@@ -41,7 +41,8 @@
               "comment": "color-mix with currentColor cannot be expressed in Figma",
               "value": {
                 "nativeTheme": "color-mix(in srgb, currentColor 22%, transparent)",
-                "default": "{urlbarview.background.color.selected}",
+                "light": "color-mix(in srgb, currentColor 27%, transparent)",
+                "dark": "color-mix(in srgb, currentColor 32%, transparent)",
                 "forcedColors": "{button.background.color.ghost.hover}"
               }
             }

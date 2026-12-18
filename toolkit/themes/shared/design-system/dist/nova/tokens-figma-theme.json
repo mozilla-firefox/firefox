@@ -860,8 +860,8 @@
     "forcedColors": "{Theme$button/background/color/ghost}"
   },
   "urlbar/box/background/color/hover": {
-    "light": "{Theme$urlbarview/background/color/selected}",
-    "dark": "{Theme$urlbarview/background/color/selected}",
+    "light": "color-mix(in srgb, currentColor 27%, transparent)",
+    "dark": "color-mix(in srgb, currentColor 32%, transparent)",
     "forcedColors": "{Theme$button/background/color/ghost/hover}"
   },
   "urlbar/box/background/color/active": {
