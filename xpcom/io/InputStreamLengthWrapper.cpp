@@ -152,7 +152,11 @@ NS_IMETHODIMP
 InputStreamLengthWrapper::ReadSegments(nsWriteSegmentFun aWriter,
                                        void* aClosure, uint32_t aCount,
                                        uint32_t* aResult) {
-  return NS_ERROR_NOT_IMPLEMENTED;
+  NS_ENSURE_STATE(mInputStream);
+  nsWriteSegmentThunk thunk{static_cast<nsIAsyncInputStream*>(this), aWriter,
+                            aClosure};
+  return mInputStream->ReadSegments(NS_WriteSegmentThunk, &thunk, aCount,
+                                    aResult);
 }
 
 NS_IMETHODIMP
