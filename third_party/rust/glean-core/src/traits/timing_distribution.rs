@@ -66,7 +66,7 @@ pub trait TimingDistribution: TestGetValue<Output = DistributionData> {
     /// Discards any negative value in `samples` and report an [`ErrorType::InvalidValue`]
     /// for each of them. Reports an [`ErrorType::InvalidOverflow`] error for samples that
     /// are longer than `MAX_SAMPLE_TIME`.
-    fn accumulate_samples(&self, samples: Vec<i64>);
+    fn accumulate_samples(&self, samples: Vec<u64>);
 
     /// Accumulates precisely one signed sample in the metric.
     ///
@@ -91,7 +91,7 @@ pub trait TimingDistribution: TestGetValue<Output = DistributionData> {
     /// Discards any negative value and reports an [`ErrorType::InvalidValue`].
     /// Reports an [`ErrorType::InvalidOverflow`] error if the sample is longer than
     /// `MAX_SAMPLE_TIME`.
-    fn accumulate_single_sample(&self, sample: i64);
+    fn accumulate_single_sample(&self, sample: u64);
 
     /// Accumulates the provided samples in the metric.
     ///
@@ -139,5 +139,5 @@ pub trait TimingDistribution: TestGetValue<Output = DistributionData> {
     /// # Returns
     ///
     /// The number of errors recorded.
-    fn test_get_num_recorded_errors(&self, error: ErrorType) -> i32;
+    fn test_get_num_recorded_errors(&self, error: ErrorType) -> u32;
 }

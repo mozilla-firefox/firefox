@@ -168,7 +168,7 @@ mod linear {
         );
 
         // Accumulate the samples.
-        metric.accumulate_samples_sync(&glean, &[-1, 1, 2, 3]);
+        metric.accumulate_samples_sync(&glean, &[1, 2, 3]);
 
         let snapshot = metric
             .get_value(&glean, "store1")
@@ -183,12 +183,6 @@ mod linear {
         assert_eq!(1, snapshot.values[&1]);
         assert_eq!(1, snapshot.values[&2]);
         assert_eq!(1, snapshot.values[&3]);
-
-        // 1 error should be reported.
-        assert_eq!(
-            Ok(1),
-            test_get_num_recorded_errors(&glean, metric.meta(), ErrorType::InvalidValue)
-        );
     }
 
     #[test]
@@ -370,7 +364,7 @@ mod exponential {
         );
 
         // Accumulate the samples.
-        metric.accumulate_samples_sync(&glean, &[-1, 1, 2, 3]);
+        metric.accumulate_samples_sync(&glean, &[1, 2, 3]);
 
         let snapshot = metric
             .get_value(&glean, "store1")
@@ -385,12 +379,6 @@ mod exponential {
         assert_eq!(1, snapshot.values[&1]);
         assert_eq!(1, snapshot.values[&2]);
         assert_eq!(1, snapshot.values[&3]);
-
-        // 1 error should be reported.
-        assert_eq!(
-            Ok(1),
-            test_get_num_recorded_errors(&glean, metric.meta(), ErrorType::InvalidValue)
-        );
     }
 
     #[test]

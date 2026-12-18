@@ -12,7 +12,7 @@
 [package]
 edition = "2024"
 name = "glean-sym"
-version = "71.0.0"
+version = "72.0.0"
 authors = ["The Glean Team <glean-team@mozilla.com>"]
 build = false
 autolib = false
@@ -27,7 +27,7 @@ repository = "https://github.com/mozilla/glean"
 resolver = "2"
 
 [features]
-active = []
+active = ["dep:libloading"]
 
 [lib]
 name = "glean_sym"
@@ -39,6 +39,7 @@ path = "tests/parser.rs"
 
 [dependencies.libloading]
 version = "0.8.0"
+optional = true
 
 [dependencies.once_cell]
 version = "1.21.3"

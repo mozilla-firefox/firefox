@@ -17,7 +17,7 @@ pub trait Rate: TestGetValue<Output = crate::Rate> {
     /// ## Notes
     ///
     /// Logs an error if the `amount` is negative.
-    fn add_to_numerator(&self, amount: i32);
+    fn add_to_numerator(&self, amount: u32);
 
     /// Increases the denominator by `amount`.
     ///
@@ -28,7 +28,7 @@ pub trait Rate: TestGetValue<Output = crate::Rate> {
     /// ## Notes
     ///
     /// Logs an error if the `amount` is negative.
-    fn add_to_denominator(&self, amount: i32);
+    fn add_to_denominator(&self, amount: u32);
 
     /// **Exported for test purposes.**
     ///
@@ -41,5 +41,5 @@ pub trait Rate: TestGetValue<Output = crate::Rate> {
     /// # Returns
     ///
     /// The number of errors reported.
-    fn test_get_num_recorded_errors(&self, error: ErrorType) -> i32;
+    fn test_get_num_recorded_errors(&self, error: ErrorType) -> u32;
 }

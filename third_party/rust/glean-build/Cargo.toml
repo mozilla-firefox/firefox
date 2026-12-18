@@ -13,7 +13,7 @@
 edition = "2021"
 rust-version = "1.90"
 name = "glean-build"
-version = "22.0.1"
+version = "22.1.2"
 build = false
 include = [
     "/README.md",

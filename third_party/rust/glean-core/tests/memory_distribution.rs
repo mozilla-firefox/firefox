@@ -166,7 +166,7 @@ fn the_accumulate_samples_api_correctly_handles_negative_values() {
     );
 
     // Accumulate the samples.
-    metric.accumulate_samples_sync(&glean, [-1, 1, 2, 3].to_vec());
+    metric.accumulate_samples_sync(&glean, [1, 2, 3].to_vec());
 
     let snapshot = metric
         .get_value(&glean, "store1")
@@ -183,10 +183,4 @@ fn the_accumulate_samples_api_correctly_handles_negative_values() {
     assert_eq!(1, snapshot.values[&1023]);
     assert_eq!(1, snapshot.values[&2047]);
     assert_eq!(1, snapshot.values[&3024]);
-
-    // 1 error should be reported.
-    assert_eq!(
-        Ok(1),
-        test_get_num_recorded_errors(&glean, metric.meta(), ErrorType::InvalidValue)
-    );
 }

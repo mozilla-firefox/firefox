@@ -93,7 +93,7 @@ fn set_value_properly_sets_the_value_in_all_stores() {
 // Completely redundant with other tests.
 
 #[test]
-fn counters_must_not_increment_when_passed_zero_or_negative() {
+fn counters_must_not_increment_when_passed_zero() {
     let (glean, _t) = new_glean(None);
 
     let metric = CounterMetric::new(CommonMetricData {
@@ -110,11 +110,6 @@ fn counters_must_not_increment_when_passed_zero_or_negative() {
     // Check that nothing was recorded
     assert!(metric.get_value(&glean, Some("store1")).is_none());
 
-    // Attempt to increment the counter with negative
-    metric.add_sync(&glean, -1);
-    // Check that nothing was recorded
-    assert!(metric.get_value(&glean, Some("store1")).is_none());
-
     // Attempt increment counter properly
     metric.add_sync(&glean, 1);
     // Check that nothing was recorded
@@ -122,7 +117,7 @@ fn counters_must_not_increment_when_passed_zero_or_negative() {
 
     // Make sure that the error has been recorded
     assert_eq!(
-        Ok(1),
+        Err("No error recorded for telemetry.counter_metric in 'metrics' store".to_string()),
         test_get_num_recorded_errors(&glean, metric.meta(), ErrorType::InvalidValue)
     );
 }
@@ -168,7 +163,7 @@ fn saturates_at_boundary() {
     });
 
     counter.add_sync(&glean, 2);
-    counter.add_sync(&glean, i32::MAX);
+    counter.add_sync(&glean, u32::MAX);
 
-    assert_eq!(i32::MAX, counter.get_value(&glean, Some("store1")).unwrap());
+    assert_eq!(u32::MAX, counter.get_value(&glean, Some("store1")).unwrap());
 }

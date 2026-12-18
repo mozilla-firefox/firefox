@@ -25,7 +25,7 @@ pub trait CustomDistribution: TestGetValue<Output = DistributionData> {
     ///
     /// Discards any negative value in `samples` and report an
     /// [`ErrorType::InvalidValue`] for each of them.
-    fn accumulate_samples_signed(&self, samples: Vec<i64>);
+    fn accumulate_samples(&self, samples: Vec<u64>);
 
     /// Accumulates precisely one signed sample in the metric.
     ///
@@ -41,7 +41,7 @@ pub trait CustomDistribution: TestGetValue<Output = DistributionData> {
     ///
     /// Discards any negative value of `sample` and reports an
     /// [`ErrorType::InvalidValue`].
-    fn accumulate_single_sample_signed(&self, sample: i64);
+    fn accumulate_single_sample(&self, sample: u64);
 
     /// **Exported for test purposes.**
     ///
@@ -54,5 +54,5 @@ pub trait CustomDistribution: TestGetValue<Output = DistributionData> {
     /// # Returns
     ///
     /// The number of errors recorded.
-    fn test_get_num_recorded_errors(&self, error: ErrorType) -> i32;
+    fn test_get_num_recorded_errors(&self, error: ErrorType) -> u32;
 }

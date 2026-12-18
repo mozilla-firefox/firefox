@@ -237,6 +237,140 @@ fn test_experimentation_id_recording() {
 }
 
 #[test]
+fn flow_ends_are_readable_in_tests() {
+    let _lock = lock_test();
+    let dir = tempfile::tempdir().unwrap();
+    let tmpname = dir.path().to_path_buf();
+
+    let flow = FlowDefinition {
+        name: "onboarding".into(),
+        events: [
+            ("onboarding.started".to_string(), FlowRole::Start),
+            ("onboarding.dismissed".to_string(), FlowRole::End),
+        ]
+        .into_iter()
+        .collect(),
+        auto_close_timeout_ms: None,
+        disabled: false,
+    };
+    test_reset_glean(
+        ConfigurationBuilder::new(true, tmpname, GLOBAL_APPLICATION_ID)
+            .with_server_endpoint("invalid-test-host")
+            .with_session_mode(SessionMode::Manual)
+            .with_flows(vec![flow])
+            .build(),
+        ClientInfoMetrics::unknown(),
+        true,
+    );
+
+    let event = |name: &str| -> EventMetric<traits::NoExtraKeys> {
+        private::EventMetric::new(CommonMetricData {
+            name: name.into(),
+            category: "onboarding".into(),
+            send_in_pings: vec!["events".into()],
+            lifetime: Lifetime::Ping,
+            in_session: true,
+            ..Default::default()
+        })
+    };
+
+    assert!(test_get_flow_ends().is_none());
+
+    session_start();
+    event("started").record(None);
+    event("dismissed").record(None);
+
+    let ended = test_get_flow_ends().expect("the instance must have ended");
+    assert_eq!(1, ended.len());
+    assert_eq!("glean", ended[0].category);
+    assert_eq!("flow_end", ended[0].name);
+    let extra = ended[0].extra.as_ref().unwrap();
+    assert_eq!("onboarding", extra["flow_name"]);
+    assert_eq!("0", extra["flow_seq"]);
+    assert_eq!("exit", extra["reason"]);
+    assert_eq!("onboarding.dismissed", extra["terminating_event"]);
+    assert!(!extra.contains_key("glean_timestamp"));
+}
+
+/// Smoke test for the `flows_enabled` Server Knob, end to end through the public
+/// API: a flow shipped `disabled: true` (as Fenix's `sync_auth` is) does nothing
+/// until the knob's JSON, as Nimbus delivers it, switches it on.
+#[test]
+fn flows_enabled_server_knob_switches_a_disabled_flow_on_and_off() {
+    let _lock = lock_test();
+    let dir = tempfile::tempdir().unwrap();
+    let tmpname = dir.path().to_path_buf();
+
+    // Mirrors the definition glean_parser generates from Fenix's `sync_flows.yaml`.
+    let flow = FlowDefinition {
+        name: "sync_auth".into(),
+        events: [
+            ("sync_auth.opened".to_string(), FlowRole::Start),
+            ("sync_auth.sign_in".to_string(), FlowRole::End),
+            ("sync_auth.use_email".to_string(), FlowRole::Member),
+        ]
+        .into_iter()
+        .collect(),
+        auto_close_timeout_ms: Some(30 * 60 * 1000),
+        disabled: true,
+    };
+    test_reset_glean(
+        ConfigurationBuilder::new(true, tmpname, GLOBAL_APPLICATION_ID)
+            .with_server_endpoint("invalid-test-host")
+            .with_session_mode(SessionMode::Manual)
+            .with_flows(vec![flow])
+            .build(),
+        ClientInfoMetrics::unknown(),
+        true,
+    );
+
+    let event = |name: &str| -> EventMetric<traits::NoExtraKeys> {
+        private::EventMetric::new(CommonMetricData {
+            name: name.into(),
+            category: "sync_auth".into(),
+            send_in_pings: vec!["events".into()],
+            lifetime: Lifetime::Ping,
+            in_session: true,
+            ..Default::default()
+        })
+    };
+    let flow_ends = || test_get_flow_ends().map_or(0, |ends| ends.len());
+
+    session_start();
+
+    // 1. No knob: the default is off. Nothing opens and nothing ends.
+    event("opened").record(None);
+    event("sign_in").record(None);
+    assert_eq!(0, flow_ends(), "a flow shipped disabled must not run");
+
+    // 2. The knob switches it on: the next entry event opens an instance.
+    glean_apply_server_knobs_config(r#"{"flows_enabled": {"sync_auth": true}}"#.to_string());
+    event("opened").record(None);
+    event("use_email").record(None);
+    event("sign_in").record(None);
+    assert_eq!(1, flow_ends(), "the knob must switch the flow on");
+    let ends = test_get_flow_ends().unwrap();
+    let extra = ends[0].extra.as_ref().unwrap();
+    assert_eq!("sync_auth", extra["flow_name"]);
+    assert_eq!("0", extra["flow_seq"]);
+    assert_eq!("exit", extra["reason"]);
+    assert_eq!("sync_auth.sign_in", extra["terminating_event"]);
+
+    // 3. Switched off mid-flow: the open instance still runs to its end...
+    event("opened").record(None);
+    glean_apply_server_knobs_config(r#"{"flows_enabled": {"sync_auth": false}}"#.to_string());
+    event("sign_in").record(None);
+    assert_eq!(2, flow_ends(), "an open instance must still end");
+    let ends = test_get_flow_ends().unwrap();
+    assert_eq!("1", ends[1].extra.as_ref().unwrap()["flow_seq"]);
+
+    // ...but the next entry event opens nothing.
+    event("opened").record(None);
+    event("sign_in").record(None);
+    assert_eq!(2, flow_ends(), "a switched-off flow must not reopen");
+}
+
+#[test]
 fn sending_of_foreground_background_pings() {
     let _lock = lock_test();
 
@@ -1732,6 +1866,7 @@ fn different_http_error_codes_are_handled() {
             sender: s,
             next_result: next_result_rx,
         })
+        .with_max_recoverable_failures(u32::MAX)
         .build();
 
     glean_core::glean_set_test_mode(true);

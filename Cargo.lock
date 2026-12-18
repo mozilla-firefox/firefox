@@ -3183,9 +3183,9 @@ dependencies = [
 
 [[package]]
 name = "glean"
-version = "71.2.0"
+version = "72.0.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "48c4b1cab330eebec2dcd6f2d6cb0ba8d89dbda1db43aa28c65d7b003062dbef"
+checksum = "b45b18497f30110f5afd78271436f9f77be38d105c2ba58d53d682eff53af221"
 dependencies = [
  "crossbeam-channel",
  "glean-core",
@@ -3198,17 +3198,17 @@ dependencies = [
 
 [[package]]
 name = "glean-build"
-version = "22.0.1"
-source = "git+https://github.com/mozilla/glean?tag=v71.0.0#c7f1204c8945030f1b5c8b524de5753c0e0d7f2c"
+version = "22.1.2"
+source = "git+https://github.com/mozilla/glean?tag=v72.0.0#5644bf80bb3be49e99398094b06c489bea4701ad"
 dependencies = [
  "xshell-venv",
 ]
 
 [[package]]
 name = "glean-core"
-version = "71.2.0"
+version = "72.0.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e85b5328a454940adb48f72876c421863633c3f9ff8110afebdd1375539b33cd"
+checksum = "19ef839fd2057719efab98c4201234d52ca9c6a24fe27a169a15c312bf92eff4"
 dependencies = [
  "android_logger",
  "bincode",
@@ -3232,9 +3232,9 @@ dependencies = [
 
 [[package]]
 name = "glean-sym"
-version = "71.0.0"
+version = "72.0.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5ff241536985fa2d000a619a61486978fb2382773b804d11201b6f2882f29f7d"
+checksum = "3292a9a9b4783fc9d72ab3092ea7cff3e2c3134ad752dfc8f71e17ec050ab4b8"
 dependencies = [
  "libloading",
  "once_cell",
@@ -5720,7 +5720,7 @@ checksum = "e4a24736216ec316047a1fc4252e27dabb04218aa4a3f37c6e7ddbf1f9782b54"
 
 [[package]]
 name = "nimbus-fml"
-version = "0.7.0"
+version = "0.8.0"
 dependencies = [
  "anyhow",
  "askama",
@@ -7047,9 +7047,8 @@ dependencies = [
  "error-support",
  "expect-test",
  "firefox-versioning",
- "glean-build",
- "glean-sym",
  "jexl-eval",
+ "metrics-support",
  "mockall",
  "mockito",
  "nss-as",

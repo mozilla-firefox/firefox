@@ -399,7 +399,7 @@ impl PingUploadManager {
                 if let ErrorKind::PingBodyOverflow(s) = e.kind() {
                     self.upload_metrics
                         .discarded_exceeding_pings_size
-                        .accumulate_sync(glean, *s as i64 / 1024);
+                        .accumulate_sync(glean, *s as u64 / 1024);
                 }
 
                 None
@@ -544,7 +544,7 @@ impl PingUploadManager {
             cached_pings.pending_pings.reverse();
             self.upload_metrics
                 .pending_pings_directory_size
-                .accumulate_sync(glean, pending_pings_directory_size as i64 / 1024);
+                .accumulate_sync(glean, pending_pings_directory_size / 1024);
 
             // Enqueue the remaining pending pings and
             // enqueue all deletion-request pings.
@@ -584,6 +584,18 @@ impl PingUploadManager {
 
     pub(crate) fn set_max_pending_pings_directory_size(&mut self, n: u64) {
         self.policy.set_max_pending_pings_directory_size(Some(n));
+    }
+
+    pub(crate) fn set_max_recoverable_failures(&mut self, n: u32) {
+        self.policy.set_max_recoverable_failures(Some(n));
+    }
+
+    pub(crate) fn set_max_wait_attempts(&mut self, n: u32) {
+        self.policy.set_max_wait_attempts(Some(n));
+    }
+
+    pub(crate) fn set_max_ping_body_size(&mut self, n: u64) {
+        self.policy.set_max_ping_body_size(Some(n));
     }
 
     /// Reads a ping file, creates a `PingRequest` and adds it to the queue.
@@ -714,7 +726,7 @@ impl PingUploadManager {
     ///
     /// # Returns
     ///
-    /// The next [`PingUploadTask`](enum.PingUploadTask.html).
+    /// The next [`PingUploadTask`].
     pub fn get_upload_task(&self, glean: &Glean, log_ping: bool) -> PingUploadTask {
         let task = self.get_upload_task_internal(glean, log_ping);
 
@@ -1733,7 +1745,7 @@ mod test {
 
         // Verify that the correct number of deleted pings was recorded
         assert_eq!(
-            (n - count_quota) as i32,
+            (n - count_quota) as u32,
             upload_manager
                 .upload_metrics
                 .deleted_pings_after_quota_hit
@@ -1741,7 +1753,7 @@ mod test {
                 .unwrap()
         );
         assert_eq!(
-            n as i32,
+            n as u32,
             upload_manager
                 .upload_metrics
                 .pending_pings
@@ -1818,7 +1830,7 @@ mod test {
 
         // Verify that the correct number of deleted pings was recorded
         assert_eq!(
-            (n - expected_number_of_pings) as i32,
+            (n - expected_number_of_pings) as u32,
             upload_manager
                 .upload_metrics
                 .deleted_pings_after_quota_hit
@@ -1826,7 +1838,7 @@ mod test {
                 .unwrap()
         );
         assert_eq!(
-            n as i32,
+            n as u32,
             upload_manager
                 .upload_metrics
                 .pending_pings
@@ -1835,7 +1847,7 @@ mod test {
         );
         // Verify the labeled deletion counter attributes deletions to size_quota
         assert_eq!(
-            (n - expected_number_of_pings) as i32,
+            (n - expected_number_of_pings) as u32,
             upload_manager
                 .upload_metrics
                 .pending_pings_deleted
@@ -1918,7 +1930,7 @@ mod test {
 
         // Verify that the correct number of deleted pings was recorded
         assert_eq!(
-            (n - expected_number_of_pings) as i32,
+            (n - expected_number_of_pings) as u32,
             upload_manager
                 .upload_metrics
                 .deleted_pings_after_quota_hit
@@ -1926,7 +1938,7 @@ mod test {
                 .unwrap()
         );
         assert_eq!(
-            n as i32,
+            n as u32,
             upload_manager
                 .upload_metrics
                 .pending_pings
@@ -1935,7 +1947,7 @@ mod test {
         );
         // Verify the labeled deletion counter attributes deletions to count_quota
         assert_eq!(
-            (n - expected_number_of_pings) as i32,
+            (n - expected_number_of_pings) as u32,
             upload_manager
                 .upload_metrics
                 .pending_pings_deleted
@@ -2018,12 +2030,12 @@ mod test {
     }
 
     #[test]
-    fn maximum_wait_attemps_is_enforced() {
+    fn maximum_wait_attempts_is_enforced() {
         let (glean, dir) = new_glean(None);
 
         let mut upload_manager = PingUploadManager::no_policy(dir.path());
 
-        // Define a max_wait_attemps policy, this is disabled for tests by default.
+        // Define a max_wait_attempts policy, this is disabled for tests by default.
         let max_wait_attempts = 3;
         upload_manager
             .policy

@@ -84,13 +84,9 @@ pub(crate) fn snapshot(hist: &Histogram<Functional>) -> DistributionData {
     DistributionData {
         // **Caution**: This cannot use `Histogram::snapshot_values` and needs to use the more
         // specialized snapshot function.
-        values: hist
-            .snapshot()
-            .iter()
-            .map(|(&k, &v)| (k as i64, v as i64))
-            .collect(),
-        sum: hist.sum() as i64,
-        count: hist.count() as i64,
+        values: hist.snapshot().clone(),
+        sum: hist.sum(),
+        count: hist.count(),
     }
 }
 
@@ -309,9 +305,7 @@ impl TimingDistributionMetric {
     /// Accumulates the provided signed samples in the metric.
     ///
     /// This is required so that the platform-specific code can provide us with
-    /// 64 bit signed integers if no `u64` comparable type is available. This
-    /// will take care of filtering and reporting errors for any provided negative
-    /// sample.
+    /// 64 bit signed integers if no `u64` comparable type is available.
     ///
     /// Please note that this assumes that the provided samples are already in
     /// the "unit" declared by the instance of the metric type (e.g. if the
@@ -324,10 +318,9 @@ impl TimingDistributionMetric {
     ///
     /// ## Notes
     ///
-    /// Discards any negative value in `samples` and report an [`ErrorType::InvalidValue`]
-    /// for each of them. Reports an [`ErrorType::InvalidOverflow`] error for samples that
+    /// Reports an [`ErrorType::InvalidOverflow`] error for samples that
     /// are longer than `MAX_SAMPLE_TIME`.
-    pub fn accumulate_samples(&self, samples: Vec<i64>) {
+    pub fn accumulate_samples(&self, samples: Vec<u64>) {
         let metric = self.clone();
         crate::launch_with_glean(move |glean| metric.accumulate_samples_sync(glean, &samples))
     }
@@ -337,9 +330,7 @@ impl TimingDistributionMetric {
     /// Precludes the need for a collection in the most common use case.
     ///
     /// Sign is required so that the platform-specific code can provide us with
-    /// a 64 bit signed integer if no `u64` comparable type is available. This
-    /// will take care of filtering and reporting errors for any provided negative
-    /// sample.
+    /// a 64 bit signed integer if no `u64` comparable type is available.
     ///
     /// Please note that this assumes that the provided sample is already in
     /// the "unit" declared by the instance of the metric type (e.g. if the
@@ -352,10 +343,9 @@ impl TimingDistributionMetric {
     ///
     /// ## Notes
     ///
-    /// Discards any negative value and reports an [`ErrorType::InvalidValue`].
     /// Reports an [`ErrorType::InvalidOverflow`] error if the sample is longer than
     /// `MAX_SAMPLE_TIME`.
-    pub fn accumulate_single_sample(&self, sample: i64) {
+    pub fn accumulate_single_sample(&self, sample: u64) {
         let metric = self.clone();
         crate::launch_with_glean(move |glean| metric.accumulate_samples_sync(glean, &[sample]))
     }
@@ -365,12 +355,11 @@ impl TimingDistributionMetric {
     ///
     /// Use [`accumulate_samples`](Self::accumulate_samples)
     #[doc(hidden)]
-    pub fn accumulate_samples_sync(&self, glean: &Glean, samples: &[i64]) {
+    pub fn accumulate_samples_sync(&self, glean: &Glean, samples: &[u64]) {
         if !self.should_record(glean) {
             return;
         }
 
-        let mut num_negative_samples = 0;
         let mut num_too_long_samples = 0;
         let max_sample_time = self.time_unit.as_nanos(MAX_SAMPLE_TIME);
 
@@ -381,40 +370,25 @@ impl TimingDistributionMetric {
             };
 
             for &sample in samples.iter() {
-                if sample < 0 {
-                    num_negative_samples += 1;
-                } else {
-                    let mut sample = sample as u64;
+                let mut sample = sample;
 
-                    // Check the range prior to converting the incoming unit to
-                    // nanoseconds, so we can compare against the constant
-                    // MAX_SAMPLE_TIME.
-                    if sample == 0 {
-                        sample = 1;
-                    } else if sample > MAX_SAMPLE_TIME {
-                        num_too_long_samples += 1;
-                        sample = MAX_SAMPLE_TIME;
-                    }
-
-                    sample = self.time_unit.as_nanos(sample);
-
-                    hist.accumulate(sample);
+                // Check the range prior to converting the incoming unit to
+                // nanoseconds, so we can compare against the constant
+                // MAX_SAMPLE_TIME.
+                if sample == 0 {
+                    sample = 1;
+                } else if sample > MAX_SAMPLE_TIME {
+                    num_too_long_samples += 1;
+                    sample = MAX_SAMPLE_TIME;
                 }
+
+                sample = self.time_unit.as_nanos(sample);
+
+                hist.accumulate(sample);
             }
 
             Metric::TimingDistribution(hist)
         });
-
-        if num_negative_samples > 0 {
-            let msg = format!("Accumulated {} negative samples", num_negative_samples);
-            record_error(
-                glean,
-                &self.meta,
-                ErrorType::InvalidValue,
-                msg,
-                num_negative_samples,
-            );
-        }
 
         if num_too_long_samples > 0 {
             let msg = format!(
@@ -563,7 +537,7 @@ impl TimingDistributionMetric {
     /// # Returns
     ///
     /// The number of errors reported.
-    pub fn test_get_num_recorded_errors(&self, error: ErrorType) -> i32 {
+    pub fn test_get_num_recorded_errors(&self, error: ErrorType) -> u32 {
         crate::block_on_dispatcher();
 
         crate::core::with_glean(|glean| {
@@ -593,7 +567,7 @@ impl TimingDistributionMetric {
                     &metric.meta,
                     ErrorType::InvalidValue,
                     msg,
-                    Some(errors as i32),
+                    Some(errors as u32),
                 );
             }
 

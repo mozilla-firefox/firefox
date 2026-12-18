@@ -71,11 +71,15 @@ pub fn new_glean_with_upload(
         ping_lifetime_max_time: 0,
         max_pending_pings_count: None,
         max_pending_pings_directory_size: None,
+        max_recoverable_failures: None,
+        max_wait_attempts: None,
+        max_ping_body_size: None,
         session_mode: glean_core::SessionMode::Auto,
         session_sample_rate: 1.0,
         session_inactivity_timeout_ms: 1_800_000,
         events_ping_acceleration_factor: None,
         enable_store_submitted_pings: false,
+        flows: vec![],
     };
     let mut glean = Glean::new(cfg, None).unwrap();
 
@@ -109,11 +113,15 @@ pub fn new_glean_delayed_io() -> (Glean, tempfile::TempDir) {
         ping_lifetime_max_time: 0,
         max_pending_pings_count: None,
         max_pending_pings_directory_size: None,
+        max_recoverable_failures: None,
+        max_wait_attempts: None,
+        max_ping_body_size: None,
         session_mode: glean_core::SessionMode::Auto,
         session_sample_rate: 1.0,
         session_inactivity_timeout_ms: 1_800_000,
         events_ping_acceleration_factor: None,
         enable_store_submitted_pings: false,
+        flows: vec![],
     };
     let mut glean = Glean::new(cfg, None).unwrap();
     _ = new_test_ping(&mut glean, "store1");

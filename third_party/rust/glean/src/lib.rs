@@ -40,8 +40,8 @@ pub use glean_core::{
         TestGetValue, TimeUnit, TimerId,
     },
     traits, AttributionMetrics, CommonMetricData, DistributionMetrics, Error, ErrorType,
-    ExternalBackup, Glean, HistogramType, LabeledMetricData, Lifetime, PingRateLimit,
-    RecordedExperiment, Result, SessionMode, SubmittedPing,
+    ExternalBackup, FlowDefinition, FlowRole, Glean, HistogramType, LabeledMetricData, Lifetime,
+    PingRateLimit, RecordedExperiment, Result, SessionMode, SubmittedPing,
 };
 
 mod configuration;
@@ -139,13 +139,17 @@ fn initialize_internal(
         ping_schedule: cfg.ping_schedule,
         ping_lifetime_threshold: cfg.ping_lifetime_threshold as u64,
         ping_lifetime_max_time: cfg.ping_lifetime_max_time.as_millis() as u64,
-        max_pending_pings_count: None,
-        max_pending_pings_directory_size: None,
+        max_pending_pings_count: cfg.max_pending_pings_count,
+        max_pending_pings_directory_size: cfg.max_pending_pings_directory_size,
+        max_recoverable_failures: cfg.max_recoverable_failures,
+        max_wait_attempts: cfg.max_wait_attempts,
+        max_ping_body_size: cfg.max_ping_body_size,
         session_mode: cfg.session_mode,
         session_sample_rate: cfg.session_sample_rate,
         session_inactivity_timeout_ms: cfg.session_inactivity_timeout.as_millis() as u64,
         events_ping_acceleration_factor: cfg.events_ping_acceleration_factor.map(|x| x as u32),
         enable_store_submitted_pings: cfg.enable_store_submitted_pings,
+        flows: cfg.flows,
     };
 
     glean_core::glean_initialize(core_cfg, client_info.into(), callbacks, backup);
@@ -258,6 +262,18 @@ pub fn set_experimentation_id(experimentation_id: String) {
 /// Gets stored experimentation id.
 pub fn test_get_experimentation_id() -> Option<String> {
     glean_core::glean_test_get_experimentation_id()
+}
+
+/// TEST ONLY FUNCTION.
+/// Gets the `glean.flow_end` events stored for the next "events" ping, oldest first.
+///
+/// `glean.flow_end` is recorded by Glean itself, so there is no generated metric to call
+/// `test_get_value` on. Each event's extras give the `flow_name`, `flow_seq`, and `reason`, and
+/// for an exit, the `terminating_event`.
+///
+/// Returns `None` if no flow instance has ended since the last "events" ping.
+pub fn test_get_flow_ends() -> Option<Vec<RecordedEvent>> {
+    glean_core::glean_test_get_flow_ends()
 }
 
 /// Set the remote configuration values for the metrics' disabled property

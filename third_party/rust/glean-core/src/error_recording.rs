@@ -134,7 +134,7 @@ fn get_error_metric_for_metric(meta: &CommonMetricDataInternal, error: ErrorType
 /// * `message` - The message to log. This message is not sent with the ping.
 ///             It does not need to include the metric id, as that is automatically prepended to the message.
 /// * `num_errors` - The number of errors of the same type to report.
-pub fn record_error<O: Into<Option<i32>>>(
+pub fn record_error<O: Into<Option<u32>>>(
     glean: &Glean,
     meta: &CommonMetricDataInternal,
     error: ErrorType,
@@ -156,11 +156,10 @@ pub fn record_error_sqlite(
     metric_name: &str,
     send_in_pings: &[String],
     error: ErrorType,
-    num_errors: i32,
+    num_errors: u32,
 ) {
-    debug_assert!(num_errors > 0);
-    if num_errors <= 0 {
-        log::warn!("Trying to record {num_errors} errors for {metric_name:?} (<= 0). Bailing out.");
+    if num_errors == 0 {
+        log::warn!("Trying to record {num_errors} errors for {metric_name:?} (== 0). Bailing out.");
         return;
     }
 
@@ -217,7 +216,7 @@ pub fn test_get_num_recorded_errors(
     glean: &Glean,
     meta: &CommonMetricDataInternal,
     error: ErrorType,
-) -> Result<i32, String> {
+) -> Result<u32, String> {
     let metric = get_error_metric_for_metric(meta, error);
 
     metric.get_value(glean, Some("metrics")).ok_or_else(|| {
@@ -259,8 +258,8 @@ mod test {
             ..Default::default()
         });
 
-        let expected_invalid_values_errors: i32 = 1;
-        let expected_invalid_labels_errors: i32 = 2;
+        let expected_invalid_values_errors: u32 = 1;
+        let expected_invalid_labels_errors: u32 = 2;
 
         record_error(
             &glean,

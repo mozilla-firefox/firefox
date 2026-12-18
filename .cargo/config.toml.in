@@ -80,9 +80,9 @@ git = "https://github.com/mozilla/cubeb-pulse-rs"
 rev = "2d9188726b7abeff324f94b659e5abc1051be537"
 replace-with = "vendored-sources"
 
-[source."git+https://github.com/mozilla/glean?tag=v71.0.0"]
+[source."git+https://github.com/mozilla/glean?tag=v72.0.0"]
 git = "https://github.com/mozilla/glean"
-tag = "v71.0.0"
+tag = "v72.0.0"
 replace-with = "vendored-sources"
 
 [source."git+https://github.com/mozilla/happy-eyeballs?tag=v2.0.0"]

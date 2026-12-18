@@ -8,7 +8,7 @@ use crate::{ErrorType, TestGetValue};
 ///
 /// When changing this trait, make sure all the operations are
 /// implemented in the related type in `../metrics/`.
-pub trait Quantity: TestGetValue<Output = i64> {
+pub trait Quantity: TestGetValue<Output = u64> {
     /// Sets the value. Must be non-negative.
     ///
     /// # Arguments
@@ -18,7 +18,7 @@ pub trait Quantity: TestGetValue<Output = i64> {
     /// ## Notes
     ///
     /// Logs an error if the `value` is negative.
-    fn set(&self, value: i64);
+    fn set(&self, value: u64);
 
     /// **Exported for test purposes.**
     ///
@@ -31,5 +31,5 @@ pub trait Quantity: TestGetValue<Output = i64> {
     /// # Returns
     ///
     /// The number of errors reported.
-    fn test_get_num_recorded_errors(&self, error: ErrorType) -> i32;
+    fn test_get_num_recorded_errors(&self, error: ErrorType) -> u32;
 }

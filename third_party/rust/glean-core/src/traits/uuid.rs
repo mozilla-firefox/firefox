@@ -30,5 +30,5 @@ pub trait Uuid: TestGetValue<Output = uuid::Uuid> {
     /// # Returns
     ///
     /// The number of errors reported.
-    fn test_get_num_recorded_errors(&self, error: ErrorType) -> i32;
+    fn test_get_num_recorded_errors(&self, error: ErrorType) -> u32;
 }

@@ -78,6 +78,7 @@ unsafe impl FfiConverter<crate::UniFfiTag> for types::CowString {
 forward_ffi_converter!(Option<String>);
 forward_ffi_converter!(Vec<String>);
 forward_ffi_converter!(Vec<i64>);
+forward_ffi_converter!(Vec<u64>);
 forward_ffi_converter!(Vec<types::CommonMetricData>);
 forward_ffi_converter!(Option<types::DistributionData>);
 forward_ffi_converter!(Option<types::Datetime>);
@@ -86,10 +87,12 @@ forward_ffi_converter!(Option<Vec<types::RecordedEvent>>);
 forward_ffi_converter!(Option<types::Rate>);
 forward_ffi_converter!(Option<Vec<types::CowString>>);
 forward_ffi_converter!(HashMap<String, String>);
-forward_ffi_converter!(Option<HashMap<String, HashMap<String, i32>>>);
+forward_ffi_converter!(Option<HashMap<String, HashMap<String, u32>>>);
 forward_ffi_converter!(Option<i8>);
 forward_ffi_converter!(Option<i32>);
 forward_ffi_converter!(Option<i64>);
+forward_ffi_converter!(Option<u32>);
+forward_ffi_converter!(Option<u64>);
 forward_ffi_converter!(Option<bool>);
 uniffi::derive_ffi_traits!(local types::CowString);
 
@@ -113,6 +116,12 @@ pub trait LocalTryLift: Sized {
     type FfiType;
 
     fn try_lift(v: Self::FfiType) -> Result<Self, uniffi::deps::anyhow::Error>;
+}
+
+pub trait LiftFromHandle {
+    fn lift_from_handle(handle: u64) -> Result<Self, uniffi::deps::anyhow::Error>
+    where
+        Self: Sized;
 }
 
 macro_rules! impl_clone_ffi_arg_primitive {
@@ -139,7 +148,7 @@ macro_rules! impl_clone_ffi_arg_primitive {
     }
 }
 
-impl_clone_ffi_arg_primitive!(i8, i32, i64);
+impl_clone_ffi_arg_primitive!(i8, i32, i64, u32, u64);
 
 impl CloneFfiArg<RustBuffer> for RustBuffer {
     fn clone_for_ffi(&self) -> RustBuffer {
@@ -223,5 +232,11 @@ where
     fn try_lift(v: Self::FfiType) -> Result<Self, uniffi::deps::anyhow::Error> {
         let v = v.consume();
         uniffi::FfiConverter::<crate::UniFfiTag>::try_lift(v)
+    }
+}
+
+impl LiftFromHandle for crate::metrics::CounterMetric {
+    fn lift_from_handle(handle: u64) -> Result<Self, uniffi::deps::anyhow::Error> {
+        Ok(crate::metrics::CounterMetric { handle })
     }
 }

@@ -30,7 +30,7 @@ pub struct ClientInfoMetrics {
     /// The Android specific SDK version of the software running on this hardware device (e.g. "23").
     pub android_sdk_version: Option<String>,
     /// The Windows specific OS build version (e.g. 19043)
-    pub windows_build_number: Option<i64>,
+    pub windows_build_number: Option<u64>,
     /// The manufacturer of the device the application is running on.
     /// Not set if the device manufacturer can't be determined (e.g. on Desktop).
     pub device_manufacturer: Option<String>,

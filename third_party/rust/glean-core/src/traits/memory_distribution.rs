@@ -47,7 +47,7 @@ pub trait MemoryDistribution: TestGetValue<Output = DistributionData> {
     ///
     /// Values bigger than 1 Terabyte (2<sup>40</sup> bytes) are truncated
     /// and an [`ErrorType::InvalidValue`] error is recorded.
-    fn accumulate_samples(&self, samples: Vec<i64>);
+    fn accumulate_samples(&self, samples: Vec<u64>);
 
     /// **Exported for test purposes.**
     ///
@@ -60,5 +60,5 @@ pub trait MemoryDistribution: TestGetValue<Output = DistributionData> {
     /// # Returns
     ///
     /// The number of errors recorded.
-    fn test_get_num_recorded_errors(&self, error: ErrorType) -> i32;
+    fn test_get_num_recorded_errors(&self, error: ErrorType) -> u32;
 }

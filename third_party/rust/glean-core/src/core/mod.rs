@@ -21,6 +21,7 @@ use crate::database::Database;
 use crate::debug::DebugOptions;
 use crate::error::ClientIdFileError;
 use crate::event_database::EventDatabase;
+use crate::flows::{self, FlowRegistry, FlowState};
 use crate::internal_metrics::{
     AdditionalMetrics, CoreMetrics, DatabaseMetrics, ExceptionState, HealthMetrics,
 };
@@ -151,6 +152,7 @@ where
 ///     session_inactivity_timeout_ms: 1_800_000,
 ///     events_ping_acceleration_factor: None,
 ///     enable_store_submitted_pings: false,
+///     flows: vec![],
 /// };
 /// let mut glean = Glean::new(cfg, None).unwrap();
 /// let ping = PingType::new("sample", true, false, true, true, true, vec![], vec![], true, vec![]);
@@ -198,6 +200,9 @@ pub struct Glean {
     pub(crate) remote_settings_config: Arc<Mutex<RemoteSettingsConfig>>,
     pub(crate) with_timestamps: bool,
     pub(crate) ping_schedule: HashMap<String, Vec<String>>,
+    pub(crate) flow_registry: FlowRegistry,
+    #[ignore_malloc_size_of = "TODO: Expose flow state memory allocations (bug 1960592)"]
+    pub(crate) flow_state: Mutex<FlowState>,
     #[ignore_malloc_size_of = "TODO: Expose session memory allocations (bug 2043355)"]
     pub(crate) session_manager: SessionManager,
     events_ping_acceleration_factor: Option<usize>,
@@ -237,12 +242,25 @@ impl Glean {
         if let Some(n) = cfg.max_pending_pings_directory_size {
             upload_manager.set_max_pending_pings_directory_size(n);
         }
+        if let Some(n) = cfg.max_recoverable_failures {
+            upload_manager.set_max_recoverable_failures(n);
+        }
+        if let Some(n) = cfg.max_wait_attempts {
+            upload_manager.set_max_wait_attempts(n);
+        }
+        if let Some(n) = cfg.max_ping_body_size {
+            upload_manager.set_max_ping_body_size(n);
+        }
 
         // We only scan the pending ping directories when calling this from a subprocess,
         // when calling this from ::new we need to scan the directories after dealing with the upload state.
         if scan_directories {
             let _scanning_thread = upload_manager.scan_pending_pings_directories(false);
         }
+
+        // Built before the metrics, since the registered flow names are the
+        // static label set of `glean.flows_not_started`.
+        let flow_registry = FlowRegistry::new(&cfg.flows);
 
         let start_time = local_now_with_offset();
         let mut this = Self {
@@ -252,7 +270,7 @@ impl Glean {
             data_store: None,
             event_data_store,
             core_metrics: CoreMetrics::new(),
-            additional_metrics: AdditionalMetrics::new(),
+            additional_metrics: AdditionalMetrics::new(flow_registry.names()),
             database_metrics: DatabaseMetrics::new(),
             health_metrics: HealthMetrics::new(),
             internal_pings: InternalPings::new(cfg.enable_internal_pings),
@@ -271,6 +289,11 @@ impl Glean {
             remote_settings_config: Arc::new(Mutex::new(RemoteSettingsConfig::new())),
             with_timestamps: cfg.enable_event_timestamps,
             ping_schedule: cfg.ping_schedule.clone(),
+            // Built here, rather than applied after init like pre-init ping
+            // registration, because `Glean::new()` restores persisted session
+            // state (and with it, flow instances) before it returns.
+            flow_registry,
+            flow_state: Mutex::new(FlowState::default()),
             // The SessionManager is deliberately left in its default (hollow)
             // state for subprocesses. `restore_session_state_from_storage()`
             // is only called in `Glean::new()`, not here, so the subprocess
@@ -714,11 +737,15 @@ impl Glean {
             ping_lifetime_max_time: 0,
             max_pending_pings_count: None,
             max_pending_pings_directory_size: None,
+            max_recoverable_failures: None,
+            max_wait_attempts: None,
+            max_ping_body_size: None,
             session_mode: SessionMode::Auto,
             session_sample_rate: 1.0,
             session_inactivity_timeout_ms: 1_800_000,
             events_ping_acceleration_factor: None,
             enable_store_submitted_pings: false,
+            flows: vec![],
         };
 
         let mut glean = Self::new(cfg, None).unwrap();
@@ -854,9 +881,7 @@ impl Glean {
             .and_then(|database| database.file_size())
         {
             log::trace!("Database file size: {}", size.get());
-            self.database_metrics
-                .size
-                .accumulate_sync(self, size.get() as i64)
+            self.database_metrics.size.accumulate_sync(self, size.get())
         }
 
         #[cfg(feature = "sqlite")]
@@ -1131,6 +1156,10 @@ impl Glean {
             self.session_manager.inactivity_timeout,
         );
 
+        // Persisted flow state was cleared with internal storage above. Reset the
+        // in-memory state to match, recording no `flow_end`.
+        *self.flow_state.lock().unwrap() = FlowState::default();
+
         // This does not clear the experiments store (which isn't managed by the
         // StorageEngineManager), since doing so would mean we would have to have the
         // application tell us again which experiments are active if telemetry is
@@ -1375,6 +1404,18 @@ impl Glean {
     ///
     /// * `cfg` - The stringified JSON representation of a `RemoteSettingsConfig` object
     pub fn apply_server_knobs_config(&self, cfg: RemoteSettingsConfig) {
+        // Disabling a flow's entry or exit event leaves the flow unable to open
+        // or to record `exit`, which reads as abandonment with nothing erroring.
+        for (event, flows) in
+            flows::boundary_events_disabled(&self.flow_registry, &cfg.metrics_enabled)
+        {
+            log::warn!(
+                "Server Knobs disable `{event}`, an entry or exit event of flow(s) {}. \
+                 Those flows can no longer open or end conclusively.",
+                flows.join(", ")
+            );
+        }
+
         let config_value = {
             // Hold the lock while merging config and serializing, then release
             // before performing IO in set_sync.
@@ -1389,6 +1430,12 @@ impl Glean {
             remote_settings_config
                 .pings_enabled
                 .extend(cfg.pings_enabled);
+
+            // Merge the existing flow configuration with the supplied one.
+            // Takes effect the next time an entry event would open an instance.
+            remote_settings_config
+                .flows_enabled
+                .extend(cfg.flows_enabled);
 
             remote_settings_config.event_threshold = cfg.event_threshold;
 
@@ -1640,6 +1687,9 @@ impl Glean {
         // persisted session, emit a synthetic session_end("abandoned") and
         // clear all persisted session state so it doesn't leak across builds.
         if self.session_manager.mode != SessionMode::Auto {
+            // The abandoned session's flow instances end with it, before its
+            // `session_end`, as on a crash.
+            flows::recover_abnormal(self);
             if let Some(id_str) = session::read_session_id(self) {
                 log::info!(
                     "Orphaned session {} found from a previous Auto-mode build; \
@@ -1681,8 +1731,43 @@ impl Glean {
                         .event_seq
                         .store(session::read_session_event_seq(self), Ordering::Relaxed);
                     self.session_manager.state = SessionState::Inactive;
+                    self.restore_flow_state(&id_str);
+                    return;
                 }
             }
+        }
+
+        // No session was resumed, so no persisted flow instance can be either.
+        // After a crash, `recover_session_on_dirty_flag()` still needs them.
+        if !self.is_dirty_flag_set() {
+            flows::discard_persisted(self);
+        }
+    }
+
+    /// Restores the resumed session's flow instances, closing any that expired
+    /// while the app was not running.
+    ///
+    /// Skipped after a crash, where `recover_session_on_dirty_flag()` closes
+    /// them with `reason: abnormal` instead.
+    fn restore_flow_state(&mut self, session_id: &str) {
+        if self.is_dirty_flag_set() {
+            return;
+        }
+        flows::restore(self, session_id);
+
+        // Close expired instances now, in the session that owns them. As in the
+        // timeout path of `session_transition_to_active()`, the session is marked
+        // active just long enough to record in it.
+        let event_seq_before = self.session_manager.event_seq.load(Ordering::Relaxed);
+        self.session_manager.state = SessionState::Active;
+        flows::close_all_expired(self);
+        self.session_manager.state = SessionState::Inactive;
+
+        // Persist any `event_seq` consumed by a `flow_end`, so a crash before the
+        // next inactive transition doesn't reuse it.
+        let event_seq = self.session_manager.event_seq.load(Ordering::Relaxed);
+        if event_seq != event_seq_before {
+            session::store_session_event_seq(self, event_seq);
         }
     }
 
@@ -1690,7 +1775,10 @@ impl Glean {
     ///
     /// Uses the wall clock, matching `EventMetric::record`. The event's main
     /// `timestamp` stays on the monotonic clock.
-    fn maybe_inject_glean_timestamp(&self, extra: &mut std::collections::HashMap<String, String>) {
+    pub(crate) fn maybe_inject_glean_timestamp(
+        &self,
+        extra: &mut std::collections::HashMap<String, String>,
+    ) {
         if self.with_timestamps {
             let precise_timestamp = Utc::now().timestamp_millis() as u64;
             extra.insert("glean_timestamp".to_string(), precise_timestamp.to_string());
@@ -1728,6 +1816,7 @@ impl Glean {
             timestamp,
             Some(extra),
             EventSessionContext::OutOfSession,
+            Vec::new(),
         );
     }
 
@@ -1754,6 +1843,7 @@ impl Glean {
             timestamp,
             Some(extra),
             EventSessionContext::OutOfSession,
+            Vec::new(),
         );
     }
 
@@ -1803,6 +1893,7 @@ impl Glean {
         self.session_manager.sampled_in = sampled_in;
         self.session_manager.state = SessionState::Active;
         self.session_manager.inactive_since = None;
+        flows::reset_for_new_session(self);
 
         // 4. Persist to storage.
         session::store_session_seq(self, new_seq);
@@ -1826,6 +1917,12 @@ impl Glean {
         }
 
         let session_id = self.session_manager.session_id?;
+
+        // Close every active flow instance first, while this session is still
+        // current, so each `glean.flow_end` is recorded in-session and takes a
+        // `session.event_seq` from the session that owns the instance.
+        flows::close_all_at_session_end(self);
+
         let seq = self.session_manager.session_seq;
         let event_seq = self.session_manager.event_seq.load(Ordering::Relaxed);
         let sample_rate = self.session_manager.sample_rate;
@@ -1922,6 +2019,10 @@ impl Glean {
     /// If the dirty flag was set and a session ID is persisted, emits a synthetic
     /// `session_end` event with reason "abnormal" and clears session state.
     pub(crate) fn recover_session_on_dirty_flag(&mut self) {
+        // Close the crashed session's flow instances first, so their
+        // `flow_end`s precede its synthetic `session_end`.
+        flows::recover_abnormal(self);
+
         let persisted_id = match session::read_session_id(self) {
             Some(id) => id,
             None => return, // No previous session to recover.
@@ -1987,6 +2088,10 @@ impl Glean {
             }
         }
 
+        // Check flow timeouts now that any resumed session is active again. A
+        // session that timed out has already closed its instances.
+        flows::close_all_expired(self);
+
         if !self
             .internal_pings
             .baseline
@@ -2003,6 +2108,10 @@ impl Glean {
     /// This functions generates a baseline and an events ping with reason
     /// `inactive` and then clears the dirty bit.
     pub fn handle_client_inactive(&mut self) {
+        // Check flow timeouts while the session is still active, so any
+        // `flow_end` is recorded in-session and sent in this events ping.
+        flows::close_all_expired(self);
+
         match self.session_manager.mode {
             SessionMode::Auto => {
                 // In AUTO mode, don't end the session immediately. Instead record

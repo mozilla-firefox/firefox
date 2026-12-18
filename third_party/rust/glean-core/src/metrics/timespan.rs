@@ -185,8 +185,8 @@ impl TimespanMetric {
     /// # Arguments
     ///
     /// * `elapsed_nanos` - The elapsed time to record, in nanoseconds.
-    pub fn set_raw_nanos(&self, elapsed_nanos: i64) {
-        let elapsed = Duration::from_nanos(elapsed_nanos.try_into().unwrap_or(0));
+    pub fn set_raw_nanos(&self, elapsed_nanos: u64) {
+        let elapsed = Duration::from_nanos(elapsed_nanos);
         self.set_raw(elapsed)
     }
 
@@ -275,7 +275,7 @@ impl TimespanMetric {
     /// # Returns
     ///
     /// The number of errors reported.
-    pub fn test_get_num_recorded_errors(&self, error: ErrorType) -> i32 {
+    pub fn test_get_num_recorded_errors(&self, error: ErrorType) -> u32 {
         crate::block_on_dispatcher();
 
         crate::core::with_glean(|glean| {
@@ -285,7 +285,7 @@ impl TimespanMetric {
 }
 
 impl TestGetValue for TimespanMetric {
-    type Output = i64;
+    type Output = u64;
     /// **Test-only API (exported for FFI purposes).**
     ///
     /// Gets the currently stored value as an integer.
@@ -300,13 +300,8 @@ impl TestGetValue for TimespanMetric {
     /// # Returns
     ///
     /// The stored value or `None` if nothing stored.
-    fn test_get_value(&self, ping_name: Option<String>) -> Option<i64> {
+    fn test_get_value(&self, ping_name: Option<String>) -> Option<Self::Output> {
         crate::block_on_dispatcher();
-        crate::core::with_glean(|glean| {
-            self.get_value(glean, ping_name.as_deref()).map(|val| {
-                val.try_into()
-                    .expect("Timespan can't be represented as i64")
-            })
-        })
+        crate::core::with_glean(|glean| self.get_value(glean, ping_name.as_deref()))
     }
 }

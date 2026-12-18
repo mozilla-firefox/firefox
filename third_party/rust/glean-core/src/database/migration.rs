@@ -113,7 +113,7 @@ impl RkvDatabase {
     /// # Returns
     ///
     /// The number of metrics that failed to deserialize from the stored data.
-    pub fn iter_store<F>(&self, lifetime: Lifetime, mut transaction_fn: F) -> i32
+    pub fn iter_store<F>(&self, lifetime: Lifetime, mut transaction_fn: F) -> u32
     where
         F: FnMut(String, &Metric),
     {
@@ -202,12 +202,12 @@ fn split_key(key: &str) -> Option<MetricKey<'_>> {
 #[derive(Debug, Default)]
 pub struct MigrationState {
     /// The number of metrics migrated from Rkv storage to SQLite storage
-    pub migrated_metrics: i32,
+    pub migrated_metrics: u32,
     /// Number of metrics that failed to deserialize from storage
     /// while iterating the Rkv database for migration.
-    pub failed_metrics: i32,
+    pub failed_metrics: u32,
     /// The number of metrics stored in SQLite after a migration run
-    pub metrics_in_sql: i32,
+    pub metrics_in_sql: u32,
     /// The duration for one full migration run at startup
     pub duration: Duration,
 }
@@ -228,7 +228,7 @@ fn migrate(rkv: &RkvDatabase, sql_db: &sqlite::Database, tx: &mut Transaction) -
         state.migrated_metrics += 1;
     };
 
-    let mut failed_metrics = 0;
+    let mut failed_metrics: u32 = 0;
 
     let migration_start = Instant::now();
     let snapshotter_user =

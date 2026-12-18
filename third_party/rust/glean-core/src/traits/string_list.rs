@@ -44,5 +44,5 @@ pub trait StringList: TestGetValue<Output = Vec<String>> {
     /// # Returns
     ///
     /// The number of errors recorded.
-    fn test_get_num_recorded_errors(&self, error: ErrorType) -> i32;
+    fn test_get_num_recorded_errors(&self, error: ErrorType) -> u32;
 }

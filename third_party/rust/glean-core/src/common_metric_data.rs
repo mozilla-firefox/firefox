@@ -178,7 +178,7 @@ pub enum LabelCheck {
     Label(String),
     /// Label check errored, the provided replacement label should be used.
     /// Errors can be recorded using [`LabelCheck::record_error`].
-    Error(String, i32),
+    Error(String, u32),
 }
 
 #[cfg(feature = "sqlite")]

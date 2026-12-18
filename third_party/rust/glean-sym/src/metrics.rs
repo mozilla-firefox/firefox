@@ -19,7 +19,7 @@ use crate::util::*;
 #[derive(uniffi::Record)]
 #[cfg_attr(not(feature = "active"), derive(Default))]
 pub(crate) struct PingType {
-    handle: u64,
+    pub(crate) handle: u64,
 }
 impl PingType {
     unsafe fn clone_handle(&self) -> u64 {
@@ -140,7 +140,7 @@ impl PingType {
 #[derive(uniffi::Record)]
 #[cfg_attr(not(feature = "active"), derive(Default))]
 pub struct CounterMetric {
-    handle: u64,
+    pub(crate) handle: u64,
 }
 impl CounterMetric {
     unsafe fn clone_handle(&self) -> u64 {
@@ -169,7 +169,7 @@ impl CounterMetric {
         }
         #[cfg(not(feature = "active"))] Self { handle: 0 }
     }
-    pub fn add(&self, amount: i32) -> () {
+    pub fn add(&self, amount: u32) -> () {
         #[cfg(feature = "active")]
         unsafe {
             let this = self.clone_handle();
@@ -186,7 +186,7 @@ impl CounterMetric {
         }
         #[cfg(not(feature = "active"))] Default::default()
     }
-    pub fn test_get_value(&self, ping_name: Option<String>) -> Option<i32> {
+    pub fn test_get_value(&self, ping_name: Option<String>) -> Option<u32> {
         #[cfg(feature = "active")]
         unsafe {
             let this = self.clone_handle();
@@ -203,7 +203,7 @@ impl CounterMetric {
         }
         #[cfg(not(feature = "active"))] Default::default()
     }
-    pub fn test_get_num_recorded_errors(&self, error: ErrorType) -> i32 {
+    pub fn test_get_num_recorded_errors(&self, error: ErrorType) -> u32 {
         #[cfg(feature = "active")]
         unsafe {
             let this = self.clone_handle();
@@ -224,7 +224,7 @@ impl CounterMetric {
 #[derive(uniffi::Record)]
 #[cfg_attr(not(feature = "active"), derive(Default))]
 pub struct TimespanMetric {
-    handle: u64,
+    pub(crate) handle: u64,
 }
 impl TimespanMetric {
     unsafe fn clone_handle(&self) -> u64 {
@@ -301,7 +301,7 @@ impl TimespanMetric {
         }
         #[cfg(not(feature = "active"))] Default::default()
     }
-    pub fn set_raw_nanos(&self, elapsed: i64) -> () {
+    pub fn set_raw_nanos(&self, elapsed: u64) -> () {
         #[cfg(feature = "active")]
         unsafe {
             let this = self.clone_handle();
@@ -318,7 +318,7 @@ impl TimespanMetric {
         }
         #[cfg(not(feature = "active"))] Default::default()
     }
-    pub fn test_get_value(&self, ping_name: Option<String>) -> Option<i64> {
+    pub fn test_get_value(&self, ping_name: Option<String>) -> Option<u64> {
         #[cfg(feature = "active")]
         unsafe {
             let this = self.clone_handle();
@@ -335,7 +335,7 @@ impl TimespanMetric {
         }
         #[cfg(not(feature = "active"))] Default::default()
     }
-    pub fn test_get_num_recorded_errors(&self, error: ErrorType) -> i32 {
+    pub fn test_get_num_recorded_errors(&self, error: ErrorType) -> u32 {
         #[cfg(feature = "active")]
         unsafe {
             let this = self.clone_handle();
@@ -356,7 +356,7 @@ impl TimespanMetric {
 #[derive(uniffi::Record)]
 #[cfg_attr(not(feature = "active"), derive(Default))]
 pub struct BooleanMetric {
-    handle: u64,
+    pub(crate) handle: u64,
 }
 impl BooleanMetric {
     unsafe fn clone_handle(&self) -> u64 {
@@ -419,7 +419,7 @@ impl BooleanMetric {
         }
         #[cfg(not(feature = "active"))] Default::default()
     }
-    pub fn test_get_num_recorded_errors(&self, error: ErrorType) -> i32 {
+    pub fn test_get_num_recorded_errors(&self, error: ErrorType) -> u32 {
         #[cfg(feature = "active")]
         unsafe {
             let this = self.clone_handle();
@@ -440,7 +440,7 @@ impl BooleanMetric {
 #[derive(uniffi::Record)]
 #[cfg_attr(not(feature = "active"), derive(Default))]
 pub struct StringMetric {
-    handle: u64,
+    pub(crate) handle: u64,
 }
 impl StringMetric {
     unsafe fn clone_handle(&self) -> u64 {
@@ -503,7 +503,7 @@ impl StringMetric {
         }
         #[cfg(not(feature = "active"))] Default::default()
     }
-    pub fn test_get_num_recorded_errors(&self, error: ErrorType) -> i32 {
+    pub fn test_get_num_recorded_errors(&self, error: ErrorType) -> u32 {
         #[cfg(feature = "active")]
         unsafe {
             let this = self.clone_handle();
@@ -524,7 +524,7 @@ impl StringMetric {
 #[derive(uniffi::Record)]
 #[cfg_attr(not(feature = "active"), derive(Default))]
 pub struct StringListMetric {
-    handle: u64,
+    pub(crate) handle: u64,
 }
 impl StringListMetric {
     unsafe fn clone_handle(&self) -> u64 {
@@ -607,7 +607,7 @@ impl StringListMetric {
         }
         #[cfg(not(feature = "active"))] Default::default()
     }
-    pub fn test_get_num_recorded_errors(&self, error: ErrorType) -> i32 {
+    pub fn test_get_num_recorded_errors(&self, error: ErrorType) -> u32 {
         #[cfg(feature = "active")]
         unsafe {
             let this = self.clone_handle();
@@ -628,7 +628,7 @@ impl StringListMetric {
 #[derive(uniffi::Record)]
 #[cfg_attr(not(feature = "active"), derive(Default))]
 pub struct UrlMetric {
-    handle: u64,
+    pub(crate) handle: u64,
 }
 impl UrlMetric {
     unsafe fn clone_handle(&self) -> u64 {
@@ -691,7 +691,7 @@ impl UrlMetric {
         }
         #[cfg(not(feature = "active"))] Default::default()
     }
-    pub fn test_get_num_recorded_errors(&self, error: ErrorType) -> i32 {
+    pub fn test_get_num_recorded_errors(&self, error: ErrorType) -> u32 {
         #[cfg(feature = "active")]
         unsafe {
             let this = self.clone_handle();
@@ -712,7 +712,7 @@ impl UrlMetric {
 #[derive(uniffi::Record)]
 #[cfg_attr(not(feature = "active"), derive(Default))]
 pub struct UuidMetric {
-    handle: u64,
+    pub(crate) handle: u64,
 }
 impl UuidMetric {
     unsafe fn clone_handle(&self) -> u64 {
@@ -789,7 +789,7 @@ impl UuidMetric {
         }
         #[cfg(not(feature = "active"))] Default::default()
     }
-    pub fn test_get_num_recorded_errors(&self, error: ErrorType) -> i32 {
+    pub fn test_get_num_recorded_errors(&self, error: ErrorType) -> u32 {
         #[cfg(feature = "active")]
         unsafe {
             let this = self.clone_handle();
@@ -810,7 +810,7 @@ impl UuidMetric {
 #[derive(uniffi::Record)]
 #[cfg_attr(not(feature = "active"), derive(Default))]
 pub struct QuantityMetric {
-    handle: u64,
+    pub(crate) handle: u64,
 }
 impl QuantityMetric {
     unsafe fn clone_handle(&self) -> u64 {
@@ -842,7 +842,7 @@ impl QuantityMetric {
         }
         #[cfg(not(feature = "active"))] Self { handle: 0 }
     }
-    pub fn set(&self, value: i64) -> () {
+    pub fn set(&self, value: u64) -> () {
         #[cfg(feature = "active")]
         unsafe {
             let this = self.clone_handle();
@@ -859,7 +859,7 @@ impl QuantityMetric {
         }
         #[cfg(not(feature = "active"))] Default::default()
     }
-    pub fn test_get_value(&self, ping_name: Option<String>) -> Option<i64> {
+    pub fn test_get_value(&self, ping_name: Option<String>) -> Option<u64> {
         #[cfg(feature = "active")]
         unsafe {
             let this = self.clone_handle();
@@ -876,7 +876,7 @@ impl QuantityMetric {
         }
         #[cfg(not(feature = "active"))] Default::default()
     }
-    pub fn test_get_num_recorded_errors(&self, error: ErrorType) -> i32 {
+    pub fn test_get_num_recorded_errors(&self, error: ErrorType) -> u32 {
         #[cfg(feature = "active")]
         unsafe {
             let this = self.clone_handle();
@@ -897,7 +897,7 @@ impl QuantityMetric {
 #[derive(uniffi::Record)]
 #[cfg_attr(not(feature = "active"), derive(Default))]
 pub struct TimingDistributionMetric {
-    handle: u64,
+    pub(crate) handle: u64,
 }
 impl TimingDistributionMetric {
     unsafe fn clone_handle(&self) -> u64 {
@@ -980,7 +980,7 @@ impl TimingDistributionMetric {
         }
         #[cfg(not(feature = "active"))] Default::default()
     }
-    pub fn accumulate_samples(&self, samples: Vec<i64>) -> () {
+    pub fn accumulate_samples(&self, samples: Vec<u64>) -> () {
         #[cfg(feature = "active")]
         unsafe {
             let this = self.clone_handle();
@@ -997,7 +997,7 @@ impl TimingDistributionMetric {
         }
         #[cfg(not(feature = "active"))] Default::default()
     }
-    pub fn accumulate_single_sample(&self, sample: i64) -> () {
+    pub fn accumulate_single_sample(&self, sample: u64) -> () {
         #[cfg(feature = "active")]
         unsafe {
             let this = self.clone_handle();
@@ -1031,7 +1031,7 @@ impl TimingDistributionMetric {
         }
         #[cfg(not(feature = "active"))] Default::default()
     }
-    pub fn test_get_num_recorded_errors(&self, error: ErrorType) -> i32 {
+    pub fn test_get_num_recorded_errors(&self, error: ErrorType) -> u32 {
         #[cfg(feature = "active")]
         unsafe {
             let this = self.clone_handle();
@@ -1052,7 +1052,7 @@ impl TimingDistributionMetric {
 #[derive(uniffi::Record)]
 #[cfg_attr(not(feature = "active"), derive(Default))]
 pub struct MemoryDistributionMetric {
-    handle: u64,
+    pub(crate) handle: u64,
 }
 impl MemoryDistributionMetric {
     unsafe fn clone_handle(&self) -> u64 {
@@ -1089,7 +1089,7 @@ impl MemoryDistributionMetric {
         }
         #[cfg(not(feature = "active"))] Self { handle: 0 }
     }
-    pub fn accumulate(&self, sample: i64) -> () {
+    pub fn accumulate(&self, sample: u64) -> () {
         #[cfg(feature = "active")]
         unsafe {
             let this = self.clone_handle();
@@ -1106,7 +1106,7 @@ impl MemoryDistributionMetric {
         }
         #[cfg(not(feature = "active"))] Default::default()
     }
-    pub fn accumulate_samples(&self, samples: Vec<i64>) -> () {
+    pub fn accumulate_samples(&self, samples: Vec<u64>) -> () {
         #[cfg(feature = "active")]
         unsafe {
             let this = self.clone_handle();
@@ -1140,7 +1140,7 @@ impl MemoryDistributionMetric {
         }
         #[cfg(not(feature = "active"))] Default::default()
     }
-    pub fn test_get_num_recorded_errors(&self, error: ErrorType) -> i32 {
+    pub fn test_get_num_recorded_errors(&self, error: ErrorType) -> u32 {
         #[cfg(feature = "active")]
         unsafe {
             let this = self.clone_handle();
@@ -1161,7 +1161,7 @@ impl MemoryDistributionMetric {
 #[derive(uniffi::Record)]
 #[cfg_attr(not(feature = "active"), derive(Default))]
 pub struct CustomDistributionMetric {
-    handle: u64,
+    pub(crate) handle: u64,
 }
 impl CustomDistributionMetric {
     unsafe fn clone_handle(&self) -> u64 {
@@ -1180,9 +1180,9 @@ impl CustomDistributionMetric {
 impl CustomDistributionMetric {
     pub fn new(
         meta: CommonMetricData,
-        range_min: i64,
-        range_max: i64,
-        bucket_count: i64,
+        range_min: u64,
+        range_max: u64,
+        bucket_count: u64,
         histogram_type: HistogramType,
     ) -> Self {
         #[cfg(feature = "active")]
@@ -1215,7 +1215,7 @@ impl CustomDistributionMetric {
         }
         #[cfg(not(feature = "active"))] Self { handle: 0 }
     }
-    pub fn accumulate_samples(&self, samples: Vec<i64>) -> () {
+    pub fn accumulate_samples(&self, samples: Vec<u64>) -> () {
         #[cfg(feature = "active")]
         unsafe {
             let this = self.clone_handle();
@@ -1232,7 +1232,7 @@ impl CustomDistributionMetric {
         }
         #[cfg(not(feature = "active"))] Default::default()
     }
-    pub fn accumulate_single_sample(&self, sample: i64) -> () {
+    pub fn accumulate_single_sample(&self, sample: u64) -> () {
         #[cfg(feature = "active")]
         unsafe {
             let this = self.clone_handle();
@@ -1266,7 +1266,7 @@ impl CustomDistributionMetric {
         }
         #[cfg(not(feature = "active"))] Default::default()
     }
-    pub fn test_get_num_recorded_errors(&self, error: ErrorType) -> i32 {
+    pub fn test_get_num_recorded_errors(&self, error: ErrorType) -> u32 {
         #[cfg(feature = "active")]
         unsafe {
             let this = self.clone_handle();
@@ -1287,7 +1287,7 @@ impl CustomDistributionMetric {
 #[derive(uniffi::Record)]
 #[cfg_attr(not(feature = "active"), derive(Default))]
 pub struct DatetimeMetric {
-    handle: u64,
+    pub(crate) handle: u64,
 }
 impl DatetimeMetric {
     unsafe fn clone_handle(&self) -> u64 {
@@ -1373,7 +1373,7 @@ impl DatetimeMetric {
         }
         #[cfg(not(feature = "active"))] Default::default()
     }
-    pub fn test_get_num_recorded_errors(&self, error: ErrorType) -> i32 {
+    pub fn test_get_num_recorded_errors(&self, error: ErrorType) -> u32 {
         #[cfg(feature = "active")]
         unsafe {
             let this = self.clone_handle();
@@ -1394,7 +1394,7 @@ impl DatetimeMetric {
 #[derive(uniffi::Record)]
 #[cfg_attr(not(feature = "active"), derive(Default))]
 pub(crate) struct EventMetric {
-    handle: u64,
+    pub(crate) handle: u64,
 }
 impl EventMetric {
     unsafe fn clone_handle(&self) -> u64 {
@@ -1465,7 +1465,7 @@ impl EventMetric {
         }
         #[cfg(not(feature = "active"))] Default::default()
     }
-    pub fn test_get_num_recorded_errors(&self, error: ErrorType) -> i32 {
+    pub fn test_get_num_recorded_errors(&self, error: ErrorType) -> u32 {
         #[cfg(feature = "active")]
         unsafe {
             let this = self.clone_handle();
@@ -1486,7 +1486,7 @@ impl EventMetric {
 #[derive(uniffi::Record)]
 #[cfg_attr(not(feature = "active"), derive(Default))]
 pub struct RateMetric {
-    handle: u64,
+    pub(crate) handle: u64,
 }
 impl RateMetric {
     unsafe fn clone_handle(&self) -> u64 {
@@ -1515,7 +1515,7 @@ impl RateMetric {
         }
         #[cfg(not(feature = "active"))] Self { handle: 0 }
     }
-    pub fn add_to_numerator(&self, amount: i32) -> () {
+    pub fn add_to_numerator(&self, amount: u32) -> () {
         #[cfg(feature = "active")]
         unsafe {
             let this = self.clone_handle();
@@ -1532,7 +1532,7 @@ impl RateMetric {
         }
         #[cfg(not(feature = "active"))] Default::default()
     }
-    pub fn add_to_denominator(&self, amount: i32) -> () {
+    pub fn add_to_denominator(&self, amount: u32) -> () {
         #[cfg(feature = "active")]
         unsafe {
             let this = self.clone_handle();
@@ -1566,7 +1566,7 @@ impl RateMetric {
         }
         #[cfg(not(feature = "active"))] Default::default()
     }
-    pub fn test_get_num_recorded_errors(&self, error: ErrorType) -> i32 {
+    pub fn test_get_num_recorded_errors(&self, error: ErrorType) -> u32 {
         #[cfg(feature = "active")]
         unsafe {
             let this = self.clone_handle();
@@ -1587,7 +1587,7 @@ impl RateMetric {
 #[derive(uniffi::Record)]
 #[cfg_attr(not(feature = "active"), derive(Default))]
 pub struct DenominatorMetric {
-    handle: u64,
+    pub(crate) handle: u64,
 }
 impl DenominatorMetric {
     unsafe fn clone_handle(&self) -> u64 {
@@ -1622,7 +1622,7 @@ impl DenominatorMetric {
         }
         #[cfg(not(feature = "active"))] Self { handle: 0 }
     }
-    pub fn add(&self, amount: i32) -> () {
+    pub fn add(&self, amount: u32) -> () {
         #[cfg(feature = "active")]
         unsafe {
             let this = self.clone_handle();
@@ -1639,7 +1639,7 @@ impl DenominatorMetric {
         }
         #[cfg(not(feature = "active"))] Default::default()
     }
-    pub fn test_get_value(&self, ping_name: Option<String>) -> Option<i32> {
+    pub fn test_get_value(&self, ping_name: Option<String>) -> Option<u32> {
         #[cfg(feature = "active")]
         unsafe {
             let this = self.clone_handle();
@@ -1656,7 +1656,7 @@ impl DenominatorMetric {
         }
         #[cfg(not(feature = "active"))] Default::default()
     }
-    pub fn test_get_num_recorded_errors(&self, error: ErrorType) -> i32 {
+    pub fn test_get_num_recorded_errors(&self, error: ErrorType) -> u32 {
         #[cfg(feature = "active")]
         unsafe {
             let this = self.clone_handle();
@@ -1677,7 +1677,7 @@ impl DenominatorMetric {
 #[derive(uniffi::Record)]
 #[cfg_attr(not(feature = "active"), derive(Default))]
 pub struct NumeratorMetric {
-    handle: u64,
+    pub(crate) handle: u64,
 }
 impl NumeratorMetric {
     unsafe fn clone_handle(&self) -> u64 {
@@ -1709,7 +1709,7 @@ impl NumeratorMetric {
         }
         #[cfg(not(feature = "active"))] Self { handle: 0 }
     }
-    pub fn add_to_numerator(&self, amount: i32) -> () {
+    pub fn add_to_numerator(&self, amount: u32) -> () {
         #[cfg(feature = "active")]
         unsafe {
             let this = self.clone_handle();
@@ -1743,7 +1743,7 @@ impl NumeratorMetric {
         }
         #[cfg(not(feature = "active"))] Default::default()
     }
-    pub fn test_get_num_recorded_errors(&self, error: ErrorType) -> i32 {
+    pub fn test_get_num_recorded_errors(&self, error: ErrorType) -> u32 {
         #[cfg(feature = "active")]
         unsafe {
             let this = self.clone_handle();
@@ -1764,7 +1764,7 @@ impl NumeratorMetric {
 #[derive(uniffi::Record)]
 #[cfg_attr(not(feature = "active"), derive(Default))]
 pub struct TextMetric {
-    handle: u64,
+    pub(crate) handle: u64,
 }
 impl TextMetric {
     unsafe fn clone_handle(&self) -> u64 {
@@ -1827,7 +1827,7 @@ impl TextMetric {
         }
         #[cfg(not(feature = "active"))] Default::default()
     }
-    pub fn test_get_num_recorded_errors(&self, error: ErrorType) -> i32 {
+    pub fn test_get_num_recorded_errors(&self, error: ErrorType) -> u32 {
         #[cfg(feature = "active")]
         unsafe {
             let this = self.clone_handle();
@@ -1848,7 +1848,7 @@ impl TextMetric {
 #[derive(uniffi::Record)]
 #[cfg_attr(not(feature = "active"), derive(Default))]
 pub struct ObjectMetric {
-    handle: u64,
+    pub(crate) handle: u64,
 }
 impl ObjectMetric {
     unsafe fn clone_handle(&self) -> u64 {
@@ -1911,7 +1911,7 @@ impl ObjectMetric {
         }
         #[cfg(not(feature = "active"))] Default::default()
     }
-    pub fn test_get_num_recorded_errors(&self, error: ErrorType) -> i32 {
+    pub fn test_get_num_recorded_errors(&self, error: ErrorType) -> u32 {
         #[cfg(feature = "active")]
         unsafe {
             let this = self.clone_handle();
@@ -1946,7 +1946,7 @@ impl ObjectMetric {
 #[derive(uniffi::Record)]
 #[cfg_attr(not(feature = "active"), derive(Default))]
 pub struct DualLabeledCounterMetric {
-    handle: u64,
+    pub(crate) handle: u64,
 }
 impl DualLabeledCounterMetric {
     unsafe fn clone_handle(&self) -> u64 {
@@ -2004,7 +2004,7 @@ impl DualLabeledCounterMetric {
             );
             category.destroy();
             key.destroy();
-            crate::util::LocalTryLift::try_lift(res).unwrap()
+            crate::util::LiftFromHandle::lift_from_handle(res).unwrap()
         }
         #[cfg(not(feature = "active"))] Default::default()
     }
@@ -2012,7 +2012,7 @@ impl DualLabeledCounterMetric {
         &self,
         ping_name: Option<String>,
     ) -> Option<
-        ::std::collections::HashMap<String, ::std::collections::HashMap<String, i32>>,
+        ::std::collections::HashMap<String, ::std::collections::HashMap<String, u32>>,
     > {
         #[cfg(feature = "active")]
         unsafe {
@@ -2030,7 +2030,7 @@ impl DualLabeledCounterMetric {
         }
         #[cfg(not(feature = "active"))] Default::default()
     }
-    pub fn test_get_num_recorded_errors(&self, error: ErrorType) -> i32 {
+    pub fn test_get_num_recorded_errors(&self, error: ErrorType) -> u32 {
         #[cfg(feature = "active")]
         unsafe {
             let this = self.clone_handle();
@@ -2070,13 +2070,13 @@ library_binding! {
     ::uniffi::RustCallStatus) -> u64; fn
     uniffi_glean_core_fn_constructor_countermetric_new(meta : uniffi::RustBuffer,
     call_status : & mut ::uniffi::RustCallStatus) -> u64; fn
-    uniffi_glean_core_fn_method_countermetric_add(handle : u64, amount : i32, call_status
+    uniffi_glean_core_fn_method_countermetric_add(handle : u64, amount : u32, call_status
     : & mut ::uniffi::RustCallStatus) -> (); fn
     uniffi_glean_core_fn_method_countermetric_test_get_value(handle : u64, ping_name :
     uniffi::RustBuffer, call_status : & mut ::uniffi::RustCallStatus) ->
     uniffi::RustBuffer; fn
     uniffi_glean_core_fn_method_countermetric_test_get_num_recorded_errors(handle : u64,
-    error : uniffi::RustBuffer, call_status : & mut ::uniffi::RustCallStatus) -> i32; fn
+    error : uniffi::RustBuffer, call_status : & mut ::uniffi::RustCallStatus) -> u32; fn
     uniffi_glean_core_fn_clone_timespanmetric(handle : u64, call_status : & mut
     ::uniffi::RustCallStatus) -> u64; fn
     uniffi_glean_core_fn_constructor_timespanmetric_new(meta : uniffi::RustBuffer,
@@ -2087,13 +2087,13 @@ library_binding! {
     ::uniffi::RustCallStatus) -> (); fn
     uniffi_glean_core_fn_method_timespanmetric_cancel(handle : u64, call_status : & mut
     ::uniffi::RustCallStatus) -> (); fn
-    uniffi_glean_core_fn_method_timespanmetric_set_raw_nanos(handle : u64, elapsed : i64,
+    uniffi_glean_core_fn_method_timespanmetric_set_raw_nanos(handle : u64, elapsed : u64,
     call_status : & mut ::uniffi::RustCallStatus) -> (); fn
     uniffi_glean_core_fn_method_timespanmetric_test_get_value(handle : u64, ping_name :
     uniffi::RustBuffer, call_status : & mut ::uniffi::RustCallStatus) ->
     uniffi::RustBuffer; fn
     uniffi_glean_core_fn_method_timespanmetric_test_get_num_recorded_errors(handle : u64,
-    error : uniffi::RustBuffer, call_status : & mut ::uniffi::RustCallStatus) -> i32; fn
+    error : uniffi::RustBuffer, call_status : & mut ::uniffi::RustCallStatus) -> u32; fn
     uniffi_glean_core_fn_clone_booleanmetric(handle : u64, call_status : & mut
     ::uniffi::RustCallStatus) -> u64; fn
     uniffi_glean_core_fn_constructor_booleanmetric_new(meta : uniffi::RustBuffer,
@@ -2104,7 +2104,7 @@ library_binding! {
     uniffi::RustBuffer, call_status : & mut ::uniffi::RustCallStatus) ->
     uniffi::RustBuffer; fn
     uniffi_glean_core_fn_method_booleanmetric_test_get_num_recorded_errors(handle : u64,
-    error : uniffi::RustBuffer, call_status : & mut ::uniffi::RustCallStatus) -> i32; fn
+    error : uniffi::RustBuffer, call_status : & mut ::uniffi::RustCallStatus) -> u32; fn
     uniffi_glean_core_fn_clone_stringmetric(handle : u64, call_status : & mut
     ::uniffi::RustCallStatus) -> u64; fn
     uniffi_glean_core_fn_constructor_stringmetric_new(meta : uniffi::RustBuffer,
@@ -2115,7 +2115,7 @@ library_binding! {
     uniffi::RustBuffer, call_status : & mut ::uniffi::RustCallStatus) ->
     uniffi::RustBuffer; fn
     uniffi_glean_core_fn_method_stringmetric_test_get_num_recorded_errors(handle : u64,
-    error : uniffi::RustBuffer, call_status : & mut ::uniffi::RustCallStatus) -> i32; fn
+    error : uniffi::RustBuffer, call_status : & mut ::uniffi::RustCallStatus) -> u32; fn
     uniffi_glean_core_fn_clone_stringlistmetric(handle : u64, call_status : & mut
     ::uniffi::RustCallStatus) -> u64; fn
     uniffi_glean_core_fn_constructor_stringlistmetric_new(meta : uniffi::RustBuffer,
@@ -2129,7 +2129,7 @@ library_binding! {
     uniffi::RustBuffer; fn
     uniffi_glean_core_fn_method_stringlistmetric_test_get_num_recorded_errors(handle :
     u64, error : uniffi::RustBuffer, call_status : & mut ::uniffi::RustCallStatus) ->
-    i32; fn uniffi_glean_core_fn_clone_urlmetric(handle : u64, call_status : & mut
+    u32; fn uniffi_glean_core_fn_clone_urlmetric(handle : u64, call_status : & mut
     ::uniffi::RustCallStatus) -> u64; fn
     uniffi_glean_core_fn_constructor_urlmetric_new(meta : uniffi::RustBuffer, call_status
     : & mut ::uniffi::RustCallStatus) -> u64; fn
@@ -2139,7 +2139,7 @@ library_binding! {
     uniffi::RustBuffer, call_status : & mut ::uniffi::RustCallStatus) ->
     uniffi::RustBuffer; fn
     uniffi_glean_core_fn_method_urlmetric_test_get_num_recorded_errors(handle : u64,
-    error : uniffi::RustBuffer, call_status : & mut ::uniffi::RustCallStatus) -> i32; fn
+    error : uniffi::RustBuffer, call_status : & mut ::uniffi::RustCallStatus) -> u32; fn
     uniffi_glean_core_fn_clone_uuidmetric(handle : u64, call_status : & mut
     ::uniffi::RustCallStatus) -> u64; fn
     uniffi_glean_core_fn_constructor_uuidmetric_new(meta : uniffi::RustBuffer,
@@ -2152,18 +2152,18 @@ library_binding! {
     uniffi::RustBuffer, call_status : & mut ::uniffi::RustCallStatus) ->
     uniffi::RustBuffer; fn
     uniffi_glean_core_fn_method_uuidmetric_test_get_num_recorded_errors(handle : u64,
-    error : uniffi::RustBuffer, call_status : & mut ::uniffi::RustCallStatus) -> i32; fn
+    error : uniffi::RustBuffer, call_status : & mut ::uniffi::RustCallStatus) -> u32; fn
     uniffi_glean_core_fn_clone_quantitymetric(handle : u64, call_status : & mut
     ::uniffi::RustCallStatus) -> u64; fn
     uniffi_glean_core_fn_constructor_quantitymetric_new(meta : uniffi::RustBuffer,
     call_status : & mut ::uniffi::RustCallStatus) -> u64; fn
-    uniffi_glean_core_fn_method_quantitymetric_set(handle : u64, value : i64, call_status
+    uniffi_glean_core_fn_method_quantitymetric_set(handle : u64, value : u64, call_status
     : & mut ::uniffi::RustCallStatus) -> (); fn
     uniffi_glean_core_fn_method_quantitymetric_test_get_value(handle : u64, ping_name :
     uniffi::RustBuffer, call_status : & mut ::uniffi::RustCallStatus) ->
     uniffi::RustBuffer; fn
     uniffi_glean_core_fn_method_quantitymetric_test_get_num_recorded_errors(handle : u64,
-    error : uniffi::RustBuffer, call_status : & mut ::uniffi::RustCallStatus) -> i32; fn
+    error : uniffi::RustBuffer, call_status : & mut ::uniffi::RustCallStatus) -> u32; fn
     uniffi_glean_core_fn_clone_timingdistributionmetric(handle : u64, call_status : & mut
     ::uniffi::RustCallStatus) -> u64; fn
     uniffi_glean_core_fn_constructor_timingdistributionmetric_new(meta :
@@ -2179,19 +2179,19 @@ library_binding! {
     u64, samples : uniffi::RustBuffer, call_status : & mut ::uniffi::RustCallStatus) ->
     (); fn
     uniffi_glean_core_fn_method_timingdistributionmetric_accumulate_single_sample(handle
-    : u64, sample : i64, call_status : & mut ::uniffi::RustCallStatus) -> (); fn
+    : u64, sample : u64, call_status : & mut ::uniffi::RustCallStatus) -> (); fn
     uniffi_glean_core_fn_method_timingdistributionmetric_test_get_value(handle : u64,
     ping_name : uniffi::RustBuffer, call_status : & mut ::uniffi::RustCallStatus) ->
     uniffi::RustBuffer; fn
     uniffi_glean_core_fn_method_timingdistributionmetric_test_get_num_recorded_errors(handle
     : u64, error : uniffi::RustBuffer, call_status : & mut ::uniffi::RustCallStatus) ->
-    i32; fn uniffi_glean_core_fn_clone_memorydistributionmetric(handle : u64, call_status
+    u32; fn uniffi_glean_core_fn_clone_memorydistributionmetric(handle : u64, call_status
     : & mut ::uniffi::RustCallStatus) -> u64; fn
     uniffi_glean_core_fn_constructor_memorydistributionmetric_new(meta :
     uniffi::RustBuffer, memory_unit : uniffi::RustBuffer, call_status : & mut
     ::uniffi::RustCallStatus) -> u64; fn
     uniffi_glean_core_fn_method_memorydistributionmetric_accumulate(handle : u64, sample
-    : i64, call_status : & mut ::uniffi::RustCallStatus) -> (); fn
+    : u64, call_status : & mut ::uniffi::RustCallStatus) -> (); fn
     uniffi_glean_core_fn_method_memorydistributionmetric_accumulate_samples(handle : u64,
     samples : uniffi::RustBuffer, call_status : & mut ::uniffi::RustCallStatus) -> (); fn
     uniffi_glean_core_fn_method_memorydistributionmetric_test_get_value(handle : u64,
@@ -2199,22 +2199,22 @@ library_binding! {
     uniffi::RustBuffer; fn
     uniffi_glean_core_fn_method_memorydistributionmetric_test_get_num_recorded_errors(handle
     : u64, error : uniffi::RustBuffer, call_status : & mut ::uniffi::RustCallStatus) ->
-    i32; fn uniffi_glean_core_fn_clone_customdistributionmetric(handle : u64, call_status
+    u32; fn uniffi_glean_core_fn_clone_customdistributionmetric(handle : u64, call_status
     : & mut ::uniffi::RustCallStatus) -> u64; fn
     uniffi_glean_core_fn_constructor_customdistributionmetric_new(meta :
-    uniffi::RustBuffer, range_min : i64, range_max : i64, bucket_count : i64,
+    uniffi::RustBuffer, range_min : u64, range_max : u64, bucket_count : u64,
     histogram_type : uniffi::RustBuffer, call_status : & mut ::uniffi::RustCallStatus) ->
     u64; fn
     uniffi_glean_core_fn_method_customdistributionmetric_accumulate_samples(handle : u64,
     samples : uniffi::RustBuffer, call_status : & mut ::uniffi::RustCallStatus) -> (); fn
     uniffi_glean_core_fn_method_customdistributionmetric_accumulate_single_sample(handle
-    : u64, sample : i64, call_status : & mut ::uniffi::RustCallStatus) -> (); fn
+    : u64, sample : u64, call_status : & mut ::uniffi::RustCallStatus) -> (); fn
     uniffi_glean_core_fn_method_customdistributionmetric_test_get_value(handle : u64,
     ping_name : uniffi::RustBuffer, call_status : & mut ::uniffi::RustCallStatus) ->
     uniffi::RustBuffer; fn
     uniffi_glean_core_fn_method_customdistributionmetric_test_get_num_recorded_errors(handle
     : u64, error : uniffi::RustBuffer, call_status : & mut ::uniffi::RustCallStatus) ->
-    i32; fn uniffi_glean_core_fn_clone_datetimemetric(handle : u64, call_status : & mut
+    u32; fn uniffi_glean_core_fn_clone_datetimemetric(handle : u64, call_status : & mut
     ::uniffi::RustCallStatus) -> u64; fn
     uniffi_glean_core_fn_constructor_datetimemetric_new(meta : uniffi::RustBuffer,
     time_unit : uniffi::RustBuffer, call_status : & mut ::uniffi::RustCallStatus) -> u64;
@@ -2227,7 +2227,7 @@ library_binding! {
     ping_name : uniffi::RustBuffer, call_status : & mut ::uniffi::RustCallStatus) ->
     uniffi::RustBuffer; fn
     uniffi_glean_core_fn_method_datetimemetric_test_get_num_recorded_errors(handle : u64,
-    error : uniffi::RustBuffer, call_status : & mut ::uniffi::RustCallStatus) -> i32; fn
+    error : uniffi::RustBuffer, call_status : & mut ::uniffi::RustCallStatus) -> u32; fn
     uniffi_glean_core_fn_clone_eventmetric(handle : u64, call_status : & mut
     ::uniffi::RustCallStatus) -> u64; fn
     uniffi_glean_core_fn_constructor_eventmetric_new(meta : uniffi::RustBuffer,
@@ -2239,43 +2239,43 @@ library_binding! {
     uniffi::RustBuffer, call_status : & mut ::uniffi::RustCallStatus) ->
     uniffi::RustBuffer; fn
     uniffi_glean_core_fn_method_eventmetric_test_get_num_recorded_errors(handle : u64,
-    error : uniffi::RustBuffer, call_status : & mut ::uniffi::RustCallStatus) -> i32; fn
+    error : uniffi::RustBuffer, call_status : & mut ::uniffi::RustCallStatus) -> u32; fn
     uniffi_glean_core_fn_clone_ratemetric(handle : u64, call_status : & mut
     ::uniffi::RustCallStatus) -> u64; fn
     uniffi_glean_core_fn_constructor_ratemetric_new(meta : uniffi::RustBuffer,
     call_status : & mut ::uniffi::RustCallStatus) -> u64; fn
-    uniffi_glean_core_fn_method_ratemetric_add_to_numerator(handle : u64, amount : i32,
+    uniffi_glean_core_fn_method_ratemetric_add_to_numerator(handle : u64, amount : u32,
     call_status : & mut ::uniffi::RustCallStatus) -> (); fn
-    uniffi_glean_core_fn_method_ratemetric_add_to_denominator(handle : u64, amount : i32,
+    uniffi_glean_core_fn_method_ratemetric_add_to_denominator(handle : u64, amount : u32,
     call_status : & mut ::uniffi::RustCallStatus) -> (); fn
     uniffi_glean_core_fn_method_ratemetric_test_get_value(handle : u64, ping_name :
     uniffi::RustBuffer, call_status : & mut ::uniffi::RustCallStatus) ->
     uniffi::RustBuffer; fn
     uniffi_glean_core_fn_method_ratemetric_test_get_num_recorded_errors(handle : u64,
-    error : uniffi::RustBuffer, call_status : & mut ::uniffi::RustCallStatus) -> i32; fn
+    error : uniffi::RustBuffer, call_status : & mut ::uniffi::RustCallStatus) -> u32; fn
     uniffi_glean_core_fn_clone_denominatormetric(handle : u64, call_status : & mut
     ::uniffi::RustCallStatus) -> u64; fn
     uniffi_glean_core_fn_constructor_denominatormetric_new(meta : uniffi::RustBuffer,
     numerators : uniffi::RustBuffer, call_status : & mut ::uniffi::RustCallStatus) ->
-    u64; fn uniffi_glean_core_fn_method_denominatormetric_add(handle : u64, amount : i32,
+    u64; fn uniffi_glean_core_fn_method_denominatormetric_add(handle : u64, amount : u32,
     call_status : & mut ::uniffi::RustCallStatus) -> (); fn
     uniffi_glean_core_fn_method_denominatormetric_test_get_value(handle : u64, ping_name
     : uniffi::RustBuffer, call_status : & mut ::uniffi::RustCallStatus) ->
     uniffi::RustBuffer; fn
     uniffi_glean_core_fn_method_denominatormetric_test_get_num_recorded_errors(handle :
     u64, error : uniffi::RustBuffer, call_status : & mut ::uniffi::RustCallStatus) ->
-    i32; fn uniffi_glean_core_fn_clone_numeratormetric(handle : u64, call_status : & mut
+    u32; fn uniffi_glean_core_fn_clone_numeratormetric(handle : u64, call_status : & mut
     ::uniffi::RustCallStatus) -> u64; fn
     uniffi_glean_core_fn_constructor_numeratormetric_new(meta : uniffi::RustBuffer,
     call_status : & mut ::uniffi::RustCallStatus) -> u64; fn
     uniffi_glean_core_fn_method_numeratormetric_add_to_numerator(handle : u64, amount :
-    i32, call_status : & mut ::uniffi::RustCallStatus) -> (); fn
+    u32, call_status : & mut ::uniffi::RustCallStatus) -> (); fn
     uniffi_glean_core_fn_method_numeratormetric_test_get_value(handle : u64, ping_name :
     uniffi::RustBuffer, call_status : & mut ::uniffi::RustCallStatus) ->
     uniffi::RustBuffer; fn
     uniffi_glean_core_fn_method_numeratormetric_test_get_num_recorded_errors(handle :
     u64, error : uniffi::RustBuffer, call_status : & mut ::uniffi::RustCallStatus) ->
-    i32; fn uniffi_glean_core_fn_clone_textmetric(handle : u64, call_status : & mut
+    u32; fn uniffi_glean_core_fn_clone_textmetric(handle : u64, call_status : & mut
     ::uniffi::RustCallStatus) -> u64; fn
     uniffi_glean_core_fn_constructor_textmetric_new(meta : uniffi::RustBuffer,
     call_status : & mut ::uniffi::RustCallStatus) -> u64; fn
@@ -2285,7 +2285,7 @@ library_binding! {
     uniffi::RustBuffer, call_status : & mut ::uniffi::RustCallStatus) ->
     uniffi::RustBuffer; fn
     uniffi_glean_core_fn_method_textmetric_test_get_num_recorded_errors(handle : u64,
-    error : uniffi::RustBuffer, call_status : & mut ::uniffi::RustCallStatus) -> i32; fn
+    error : uniffi::RustBuffer, call_status : & mut ::uniffi::RustCallStatus) -> u32; fn
     uniffi_glean_core_fn_clone_objectmetric(handle : u64, call_status : & mut
     ::uniffi::RustCallStatus) -> u64; fn
     uniffi_glean_core_fn_constructor_objectmetric_new(meta : uniffi::RustBuffer,
@@ -2296,7 +2296,7 @@ library_binding! {
     uniffi::RustBuffer, call_status : & mut ::uniffi::RustCallStatus) ->
     uniffi::RustBuffer; fn
     uniffi_glean_core_fn_method_objectmetric_test_get_num_recorded_errors(handle : u64,
-    error : uniffi::RustBuffer, call_status : & mut ::uniffi::RustCallStatus) -> i32; fn
+    error : uniffi::RustBuffer, call_status : & mut ::uniffi::RustCallStatus) -> u32; fn
     uniffi_glean_core_fn_method_objectmetric_record_schema_error(handle : u64,
     call_status : & mut ::uniffi::RustCallStatus) -> (); fn
     uniffi_glean_core_fn_clone_duallabeledcountermetric(handle : u64, call_status : & mut
@@ -2306,12 +2306,12 @@ library_binding! {
     call_status : & mut ::uniffi::RustCallStatus) -> u64; fn
     uniffi_glean_core_fn_method_duallabeledcountermetric_get(handle : u64, key :
     uniffi::RustBuffer, category : uniffi::RustBuffer, call_status : & mut
-    ::uniffi::RustCallStatus) -> uniffi::RustBuffer; fn
+    ::uniffi::RustCallStatus) -> u64; fn
     uniffi_glean_core_fn_method_duallabeledcountermetric_test_get_value(handle : u64,
     ping_name : uniffi::RustBuffer, call_status : & mut ::uniffi::RustCallStatus) ->
     uniffi::RustBuffer; fn
     uniffi_glean_core_fn_method_duallabeledcountermetric_test_get_num_recorded_errors(handle
     : u64, error : uniffi::RustBuffer, call_status : & mut ::uniffi::RustCallStatus) ->
-    i32;
+    u32;
 }
 
