@@ -299,7 +299,7 @@ aboutpreferences:
         type: string
       pane:
         description: >
-          Identifier for the page (paneGeneral, paneSearchResults, etc).
+          Identifier for the page (paneSync, paneSearchResults, etc).
         type: string
 
   close:

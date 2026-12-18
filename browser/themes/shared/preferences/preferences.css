@@ -110,8 +110,7 @@
   width: 100%;
 }
 
-html|div[data-category],
-setting-group[data-category] {
+html|div[data-category] {
   margin: 0 0 var(--space-xlarge);
 }
 
@@ -121,14 +120,6 @@ html|h1 {
 
 html|h2 {
   margin: var(--space-small) 0 var(--space-xxsmall) 0;
-}
-
-description.indent,
-.indent:not(#browserPrivateEngineSelection) > description {
-  color: var(--text-color-deemphasized);
-
-  /* Ensures margin on checkboxes, radios, and description don't create a big gap between the input and indented description */
-  margin-block-start: calc(var(--space-xsmall) * -1);
 }
 
 button,
@@ -148,10 +139,6 @@ button[flex] {
 }
 
 description,
-label {
-  margin: var(--space-xxsmall) 0;
-}
-
 label {
   margin: var(--space-xxsmall) 0;
 }
@@ -214,20 +201,12 @@ radio {
   display: flex;
 }
 
-/* General Pane */
-
 #isNotDefaultPane,
 #isDefaultPane {
   /* 64px for the kit image + border. This may be slightly too large due to
    * pixel-snapping. Defining it helps avoid layout changes once the kit
    * image is loaded. */
   min-height: calc(var(--size-image-large) + 2 * var(--border-width));
-}
-
-@media not -moz-pref("browser.migrate.preferences-entrypoint.enabled") {
-  #dataMigrationGroup {
-    display: none;
-  }
 }
 
 #colors {
@@ -268,10 +247,6 @@ radio {
 }
 
 /** SRD Search Pane END **/
-
-#tabsElement {
-  margin-inline-end: var(--space-xsmall); /* add the end-margin of other elements */
-}
 
 .text-link {
   margin-block-end: 0;
@@ -605,10 +580,6 @@ menulist[indicator="true"] > menupopup menuitem[indicator="true"]:not([image]) >
   margin: 0; /* Align with the margin of xul:label.menu-text */
 }
 
-#no-results-message > label {
-  margin: var(--space-xxsmall) 0;
-}
-
 /* Proxy port input */
 
 .proxy-port-input {
@@ -656,10 +627,6 @@ richlistitem .text-link:hover {
 
 .featureGateDescription {
   white-space: pre-wrap;
-}
-
-#webAppearanceGroup .description-deemphasized {
-  margin-block-end: var(--space-large);
 }
 
 /** SRD setting-chooser control START **/
@@ -844,19 +811,6 @@ setting-group[groupid="aiStatesDescription"] {
     /* override the Linux only toolkit rule */
     appearance: none;
   }
-}
-
-.section-heading,
-.section-description {
-  margin: 0 0 var(--space-small);
-}
-
-.subsection-heading {
-  margin-block-end: var(--space-small);
-}
-
-.section-header-last {
-  margin: 0 0 var(--space-large);
 }
 
 setting-pane[onsearchpane] {

@@ -30,7 +30,7 @@ XPCOMUtils.defineLazyScriptGetter(
  * SelectBookmarkDialog controls the user interface for the "Use Bookmark for
  * Home Page" dialog.
  *
- * The caller (gMainPane.setHomePageToBookmark in main.js) invokes this dialog
+ * The caller (the custom homepage settings in home-startup.mjs) invokes this dialog
  * with a single argument - a reference to an object with a .urls property and
  * a .names property.  This dialog is responsible for updating the contents of
  * the .urls property with an array of URLs to use as home pages and for

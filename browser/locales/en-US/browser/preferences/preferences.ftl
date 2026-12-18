@@ -55,8 +55,6 @@ tls-key-logging-notice-nav =
 category-list =
     .aria-label = Categories
 
-pane-general-title = General
-
 pane-home-startup-title2 = Home and startup
   .title = Home and startup
 
@@ -161,7 +159,7 @@ search-results-empty-message2 =
 
 search-results-help-link = Need help? Visit <a data-l10n-name="url">{ -brand-short-name } Support</a>
 
-## General Section
+## Home page - Startup
 
 startup-group =
     .label = Startup
@@ -183,8 +181,12 @@ windows-launch-on-login-open-new-tab =
     .label = Also open a new tab
     .accesskey = n
 
+## Extension-controlled settings
+
 disable-extension =
     .label = Disable Extension
+
+## Account and sync page - Import browser data and profiles
 
 preferences-data-migration-group =
     .label = Import browser data
@@ -218,6 +220,8 @@ preferences-profile-to-copy =
 # to make a copy of that profile.
 preferences-copy-profile-select = Select profile
 preferences-copy-profile-button = Copy
+
+## Tabs and browsing page
 
 tabs-browsing-section =
   .heading = Tabs and browsing
@@ -362,9 +366,7 @@ browser-layout-vertical-tabs2 =
 page-navigation-group =
     .label = Page navigation
 
-## General Section - Language & Appearance
-
-language-and-appearance-header = Language and Appearance
+## Appearance page - Website appearance
 
 appearance-group2 =
   .label = Website appearance
@@ -384,6 +386,8 @@ preferences-web-appearance-choice-dark2 =
 # system colors.
 preferences-web-appearance-override-warning3 =
     .message = Your contrast control settings are overriding website appearance.
+
+## Accessibility page - Contrast, fonts and zoom
 
 preferences-contrast-control-group =
     .label = Website contrast
@@ -425,6 +429,8 @@ preferences-zoom-text-only =
 
 preferences-text-zoom-override-warning2 =
     .message = If “Zoom text only” is on and your default zoom isn’t 100%, some sites might not display content correctly.
+
+## Languages page
 
 website-language-heading =
   .label = Website language
@@ -662,9 +668,6 @@ applications-ask-before-handling2 =
     .label = Ask to open or save files
     .accesskey = A
 
-drm-group =
-  .label = Digital Rights Management (DRM) Content
-
 play-drm-content =
     .label = Play DRM-controlled content
     .accesskey = P
@@ -760,7 +763,7 @@ newsletter-settings-heading =
 newsletter-sign-up-link =
     .label = Sign up
 
-## General Section - Performance
+## Tabs and browsing page - Performance
 
 performance-group =
   .label = Performance
@@ -774,10 +777,7 @@ performance-allow-hw-accel =
     .label = Use hardware acceleration when available
     .accesskey = r
 
-## General Section - Browsing
-
-browsing-group =
-  .label = Browsing
+## Accessibility and Tabs and browsing pages - Browsing, keyboard and media
 
 browsing-use-smooth-scrolling =
     .label = Use smooth scrolling
@@ -843,7 +843,7 @@ browsing-cfr-features =
     .label = Recommend features as you browse
     .accesskey = f
 
-## General Section - Proxy
+## Connection security subpage - Proxy
 
 network-proxy-group2 =
   .label = Proxy settings

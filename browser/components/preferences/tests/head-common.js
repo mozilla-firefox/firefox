@@ -320,10 +320,6 @@ async function evaluateSearchResults(
       continue;
     }
     if (child.localName == "setting-group") {
-      // Skip migrated setting-groups to avoid interference with legacy tests
-      if (child.hasAttribute("data-srd-migrated")) {
-        continue;
-      }
       if (searchResults.includes(child.groupId)) {
         is_element_visible(
           child,
@@ -526,7 +522,7 @@ async function waitForPaneChange(
 /**
  * Navigate an already-open preferences window to the named pane via
  * `location.hash`. No-op if the pane is already the current pane (e.g.
- * legacy chrome already on paneGeneral).
+ * already on the default pane).
  *
  * @param {string} paneName - Unprefixed pane name (e.g. "tabsBrowsing")
  * @param {Window} [win] - Window to navigate (defaults to selected tab)

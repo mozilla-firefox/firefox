@@ -32,7 +32,6 @@ if (Cc["@mozilla.org/gio-service;1"]) {
 function canPoll() {
   return (
     (location.hash == "" ||
-      location.hash == "#general" ||
       location.hash == "#home" ||
       location.hash == "#sync" ||
       location.hash == "#browserIcon" ||

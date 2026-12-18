@@ -84,11 +84,6 @@ add_task(async function testUpdateAutoPrefUI() {
     "about:preferences#about"
   );
 
-  // Hack: make the test run faster:
-  await SpecialPowers.spawn(tab.linkedBrowser, [], () => {
-    content.gMainPane._minUpdatePrefDisableTime = 10;
-  });
-
   info("Enable automatic updates and check that works.");
   await changeAndVerifyPref(tab, true);
   ok(

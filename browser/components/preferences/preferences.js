@@ -327,11 +327,6 @@ const CONFIG_PANES = Object.freeze({
     groupIds: ["firefoxLabsFeatures"],
     module: "chrome://browser/content/preferences/config/firefoxLabs.mjs",
   },
-  general: {
-    l10nId: "pane-general-title",
-    groupIds: [],
-    visible: () => !srdSectionPrefs.all,
-  },
   history: {
     parent: "privacy",
     l10nId: "history-header2",
@@ -389,7 +384,7 @@ const CONFIG_PANES = Object.freeze({
       "chrome://browser/content/preferences/config/passwords-autofill.mjs",
   },
   profiles: {
-    parent: srdSectionEnabled("sync") ? "sync" : "general",
+    parent: "sync",
     l10nId: "preferences-profiles-group-header",
     groupIds: ["profilePane"],
   },
@@ -520,7 +515,7 @@ const CONFIG_PANES = Object.freeze({
     groupIds: ["vpnSiteRules", "vpnBrowserRules"],
   },
   containers: {
-    parent: srdSectionEnabled("tabsBrowsing") ? "tabsBrowsing" : "general",
+    parent: "tabsBrowsing",
     l10nId: "containers-section-header2",
     groupIds: ["containers", "siteContainers"],
     module: "chrome://browser/content/preferences/config/containers.mjs",
@@ -542,18 +537,6 @@ function register_module(categoryName, categoryObject) {
         return;
       }
       this._initted = true;
-      let template = document.getElementById("template-" + categoryName);
-      if (template && !srdSectionPrefs.all) {
-        // Replace the template element with the nodes inside of it.
-        template.replaceWith(template.content);
-
-        // We've inserted elements that rely on 'preference' attributes.
-        // So we need to update those by reading from the prefs.
-        // The bindings will do this using idle dispatch and avoid
-        // repeated runs if called multiple times before the task runs.
-        Preferences.queueUpdateOfAllElements();
-      }
-
       categoryObject.init();
       ChromeUtils.addProfilerMarker(
         "Preferences",
@@ -578,12 +561,6 @@ function init_all() {
   );
 
   let redesignEnabled = srdSectionPrefs.all;
-
-  if (!redesignEnabled) {
-    register_module("paneGeneral", gMainPane);
-    document.getElementById("category-general").hidden = false;
-    document.getElementById("nav-separator").hidden = true;
-  }
 
   // Restore the cached Firefox Labs nav button visibility so it shows
   // immediately when recipes are expected to be available, before
@@ -715,7 +692,7 @@ function recordSettingChangeTelemetry(id) {
 }
 
 /**
- * @param {string} [aCategory] The pane to show, defaults to the hash of URL or general
+ * @param {string} [aCategory] The pane to show, defaults to the hash of URL or sync
  * @param {"Click"|"Initial"|"Hash"} [aShowReason]
  *   What triggered the navigation. Defaults to "Click" if aCategory is provided,
  *   otherwise "Initial".
@@ -724,12 +701,9 @@ async function gotoPref(
   aCategory,
   aShowReason = aCategory ? "Click" : "Initial"
 ) {
-  let redesignEnabled = srdSectionPrefs.all;
   let categories = document.getElementById("categories");
-  const kDefaultCategoryInternalName = redesignEnabled
-    ? "paneSync"
-    : "paneGeneral";
-  const kDefaultCategory = redesignEnabled ? "sync" : "general";
+  const kDefaultCategoryInternalName = "paneSync";
+  const kDefaultCategory = "sync";
   let hash = document.location.hash;
   let category = aCategory || hash.substring(1) || kDefaultCategoryInternalName;
 
@@ -758,7 +732,7 @@ async function gotoPref(
     gSearchResultsPane.removeAllSearchIndicators(window, true);
   } else if (!gSearchResultsPane.searchInput.value) {
     // Something tried to send us to the search results pane without
-    // a query string. Default to the General pane instead.
+    // a query string. Default to the Account and sync pane instead.
     category = kDefaultCategoryInternalName;
     document.location.hash = kDefaultCategory;
     gSearchResultsPane.query = null;

@@ -153,7 +153,6 @@ const PREFERENCES_PANES = [
   "paneContainers",
   "paneDownloads",
   "paneExperimental",
-  "paneGeneral",
   "paneHome",
   "paneLanguages",
   "paneMoreFromMozilla",

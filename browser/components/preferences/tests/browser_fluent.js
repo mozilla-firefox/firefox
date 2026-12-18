@@ -1,13 +1,3 @@
-function whenMainPaneLoadedFinished() {
-  return new Promise(function (resolve) {
-    const topic = "main-pane-loaded";
-    Services.obs.addObserver(function observer() {
-      Services.obs.removeObserver(observer, topic);
-      resolve();
-    }, topic);
-  });
-}
-
 // Temporary test for an experimental new localization API.
 // See bug 1402069 for details.
 add_task(async function () {
@@ -22,10 +12,10 @@ add_task(async function () {
   doc = tab.linkedBrowser.contentDocument;
   await doc.l10n.ready;
 
-  let [msg] = await doc.l10n.formatMessages([{ id: "pane-general-title" }]);
+  let [msg] = await doc.l10n.formatMessages([{ id: "settings-page-title" }]);
 
-  ok(msg.value, "pane-general-title message has a value");
-  Assert.equal(msg.attributes, null, "pane-general-title has no attributes");
+  ok(msg.value, "settings-page-title message has a value");
+  Assert.equal(msg.attributes, null, "settings-page-title has no attributes");
 
   BrowserTestUtils.removeTab(gBrowser.selectedTab);
 });
