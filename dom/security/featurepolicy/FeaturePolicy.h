@@ -68,6 +68,8 @@ struct FeaturePolicyInfo final {
   nsCOMPtr<nsIPrincipal> mDefaultOrigin;
   nsCOMPtr<nsIPrincipal> mSelfOrigin;
   nsCOMPtr<nsIPrincipal> mSrcOrigin;
+  CopyableTArray<nsString> mEmbedderInheritedDeniedFeatureNames;
+  nsString mEmbedderDeclaredString;
 };
 
 using MaybeFeaturePolicyInfo = Maybe<FeaturePolicyInfo>;
@@ -215,6 +217,9 @@ class FeaturePolicy final : public nsISupports, public nsWrapperCache {
   nsCOMPtr<nsIPrincipal> mDefaultOrigin;
   nsCOMPtr<nsIPrincipal> mSelfOrigin;
   nsCOMPtr<nsIPrincipal> mSrcOrigin;
+
+  nsTArray<nsString> mEmbedderInheritedDeniedFeatureNames;
+  nsString mEmbedderDeclaredString;
 };
 
 }  // namespace mozilla::dom

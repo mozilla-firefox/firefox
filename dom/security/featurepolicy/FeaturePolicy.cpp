@@ -37,6 +37,29 @@ void FeaturePolicy::InheritPolicy(FeaturePolicy* aParentPolicy) {
 
   RefPtr<FeaturePolicy> dest = this;
   RefPtr<FeaturePolicy> src = aParentPolicy;
+  RefPtr<FeaturePolicy> parentPolicy = aParentPolicy;
+
+  const bool parentIsDocument = aParentPolicy->mPolicyOwnerNode &&
+                                aParentPolicy->mPolicyOwnerNode->IsDocument();
+
+  if (parentIsDocument) {
+    //  Stage 1: parent document -> iframe policy
+    dest->mEmbedderInheritedDeniedFeatureNames =
+        src->mInheritedDeniedFeatureNames.Clone();
+    dest->mEmbedderDeclaredString = src->mDeclaredString;
+    dest->mSelfOrigin = src->mDefaultOrigin;
+  } else {
+    //  Stage 2: iframe policy -> iframe document
+    MOZ_ASSERT(aParentPolicy->mSelfOrigin);
+    src = new FeaturePolicy(nullptr);
+    src->SetDefaultOrigin(aParentPolicy->mSelfOrigin);
+    src->SetInheritedDeniedFeatureNames(
+        aParentPolicy->mEmbedderInheritedDeniedFeatureNames);
+    if (!aParentPolicy->mEmbedderDeclaredString.IsEmpty()) {
+      src->SetDeclaredPolicy(nullptr, aParentPolicy->mEmbedderDeclaredString,
+                             aParentPolicy->mSelfOrigin, nullptr);
+    }
+  }
 
   // Inherit origins which explicitly declared policy in chain
   for (const Feature& featureInChain :
@@ -44,66 +67,60 @@ void FeaturePolicy::InheritPolicy(FeaturePolicy* aParentPolicy) {
     dest->AppendToDeclaredAllowInAncestorChain(featureInChain);
   }
 
-  FeaturePolicyUtils::ForEachFeature([dest, src](const char* aFeatureName) {
-    nsString featureName;
-    featureName.AppendASCII(aFeatureName);
-    // Store unsafe allows all (allow=*)
-    if (src->HasFeatureUnsafeAllowsAll(featureName)) {
-      dest->mParentAllowedAllFeatures.AppendElement(featureName);
-    }
-
-    // for iframes we only inherit policy and bail out early, documents are
-    // handled below
-    if (!src->mPolicyOwnerNode || !src->mPolicyOwnerNode->IsDocument()) {
-      // we want to carry denied features to child document
-      if (!src->AllowsFeatureInternal(featureName, dest->mDefaultOrigin)) {
-        dest->SetInheritedDeniedFeature(featureName);
-      }
-      return;
-    }
-
-    // 9.7.2: The parent policy must allow the parent's own origin.
-    if (!src->GetFeatureValueForOrigin(featureName, src->mDefaultOrigin)) {
-      dest->SetInheritedDeniedFeature(featureName);
-      return;
-    }
-
-    // 9.7.3: The parent policy must also allow the child origin.
-    if (!src->GetFeatureValueForOrigin(featureName, dest->mDefaultOrigin)) {
-      dest->SetInheritedDeniedFeature(featureName);
-      return;
-    }
-
-    // 9.7.4: Container attributes have already been parsed into mFeatures
-
-    // 9.7.5: An explicit container declaration determines whether to allow.
-    for (const Feature& feature : dest->mFeatures) {
-      if (feature.Name().Equals(featureName)) {
-        if (!feature.Allows(dest->mDefaultOrigin)) {
-          dest->SetInheritedDeniedFeature(featureName);
+  FeaturePolicyUtils::ForEachFeature(
+      [dest, src, parentPolicy, parentIsDocument](const char* aFeatureName) {
+        nsString featureName;
+        featureName.AppendASCII(aFeatureName);
+        // Store unsafe allows all (allow=*)
+        if (parentPolicy->HasFeatureUnsafeAllowsAll(featureName)) {
+          dest->mParentAllowedAllFeatures.AppendElement(featureName);
         }
-        return;
-      }
-    }
 
-    const auto defaultAllowList =
-        FeaturePolicyUtils::DefaultAllowListFeature(featureName);
-    // 9.7.6: Default '*' allows every origin.
-    if (defaultAllowList == FeaturePolicyUtils::FeaturePolicyValue::eAll) {
-      return;
-    }
+        // 9.7.2: The parent policy must allow the parent's own origin.
+        if (!src->GetFeatureValueForOrigin(featureName, src->mDefaultOrigin)) {
+          dest->SetInheritedDeniedFeature(featureName);
+          return;
+        }
 
-    // 9.7.7: Default 'self' allows only a same-origin child.
-    bool isSameOrigin = false;
-    dest->mDefaultOrigin->Equals(src->mDefaultOrigin, &isSameOrigin);
-    if (defaultAllowList == FeaturePolicyUtils::FeaturePolicyValue::eSelf &&
-        isSameOrigin) {
-      return;
-    }
+        // 9.7.3: The parent policy must also allow the child origin.
+        if (!src->GetFeatureValueForOrigin(featureName, dest->mDefaultOrigin)) {
+          dest->SetInheritedDeniedFeature(featureName);
+          return;
+        }
 
-    // 9.7.8: Otherwise, deny inheritance.
-    dest->SetInheritedDeniedFeature(featureName);
-  });
+        // 9.7.4: Container attributes have already been parsed into mFeatures
+
+        // 9.7.5: An explicit container declaration determines whether to allow.
+        const nsTArray<Feature>& allowAttributeFeatures =
+            parentIsDocument ? dest->mFeatures : parentPolicy->mFeatures;
+
+        for (const Feature& feature : allowAttributeFeatures) {
+          if (feature.Name().Equals(featureName)) {
+            if (!feature.Allows(dest->mDefaultOrigin)) {
+              dest->SetInheritedDeniedFeature(featureName);
+            }
+            return;
+          }
+        }
+
+        const auto defaultAllowList =
+            FeaturePolicyUtils::DefaultAllowListFeature(featureName);
+        // 9.7.6: Default '*' allows every origin.
+        if (defaultAllowList == FeaturePolicyUtils::FeaturePolicyValue::eAll) {
+          return;
+        }
+
+        // 9.7.7: Default 'self' allows only a same-origin child.
+        bool isSameOrigin = false;
+        dest->mDefaultOrigin->Equals(src->mDefaultOrigin, &isSameOrigin);
+        if (defaultAllowList == FeaturePolicyUtils::FeaturePolicyValue::eSelf &&
+            isSameOrigin) {
+          return;
+        }
+
+        // 9.7.8: Otherwise, deny inheritance.
+        dest->SetInheritedDeniedFeature(featureName);
+      });
 }
 
 void FeaturePolicy::InheritPolicy(
@@ -114,6 +131,10 @@ void FeaturePolicy::InheritPolicy(
   featurePolicy->SetDefaultOrigin(aContainerFeaturePolicyInfo.mDefaultOrigin);
   featurePolicy->SetInheritedDeniedFeatureNames(
       aContainerFeaturePolicyInfo.mInheritedDeniedFeatureNames);
+  featurePolicy->mEmbedderInheritedDeniedFeatureNames =
+      aContainerFeaturePolicyInfo.mEmbedderInheritedDeniedFeatureNames.Clone();
+  featurePolicy->mEmbedderDeclaredString =
+      aContainerFeaturePolicyInfo.mEmbedderDeclaredString;
 
   const auto& declaredString = aContainerFeaturePolicyInfo.mDeclaredString;
   if (aContainerFeaturePolicyInfo.mSelfOrigin && !declaredString.IsEmpty()) {
@@ -121,6 +142,7 @@ void FeaturePolicy::InheritPolicy(
                                      aContainerFeaturePolicyInfo.mSelfOrigin,
                                      aContainerFeaturePolicyInfo.mSrcOrigin);
   }
+  featurePolicy->mSelfOrigin = aContainerFeaturePolicyInfo.mSelfOrigin;
 
   for (const auto& featureName :
        aContainerFeaturePolicyInfo.mAttributeEnabledFeatureNames) {
@@ -221,7 +243,6 @@ void FeaturePolicy::SetDeclaredPolicy(Document* aDocument,
   ResetDeclaredPolicy();
 
   mDeclaredString = aPolicyString;
-  mSelfOrigin = aSelfOrigin;
   mSrcOrigin = aSrcOrigin;
 
   (void)NS_WARN_IF(!FeaturePolicyParser::ParseString(
@@ -419,7 +440,9 @@ FeaturePolicyInfo FeaturePolicy::ToFeaturePolicyInfo() const {
           mDeclaredString,
           mDefaultOrigin,
           mSelfOrigin,
-          mSrcOrigin};
+          mSrcOrigin,
+          mEmbedderInheritedDeniedFeatureNames.Clone(),
+          mEmbedderDeclaredString};
 }
 
 }  // namespace mozilla::dom

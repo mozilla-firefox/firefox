@@ -259,6 +259,8 @@ void ParamTraits<mozilla::dom::FeaturePolicyInfo>::Write(
   WriteParam(aWriter, aParam.mDefaultOrigin);
   WriteParam(aWriter, aParam.mSelfOrigin);
   WriteParam(aWriter, aParam.mSrcOrigin);
+  WriteParam(aWriter, aParam.mEmbedderInheritedDeniedFeatureNames);
+  WriteParam(aWriter, aParam.mEmbedderDeclaredString);
 }
 
 bool ParamTraits<mozilla::dom::FeaturePolicyInfo>::Read(
@@ -268,7 +270,9 @@ bool ParamTraits<mozilla::dom::FeaturePolicyInfo>::Read(
          ReadParam(aReader, &aResult->mDeclaredString) &&
          ReadParam(aReader, &aResult->mDefaultOrigin) &&
          ReadParam(aReader, &aResult->mSelfOrigin) &&
-         ReadParam(aReader, &aResult->mSrcOrigin);
+         ReadParam(aReader, &aResult->mSrcOrigin) &&
+         ReadParam(aReader, &aResult->mEmbedderInheritedDeniedFeatureNames) &&
+         ReadParam(aReader, &aResult->mEmbedderDeclaredString);
 }
 
 }  // namespace IPC
