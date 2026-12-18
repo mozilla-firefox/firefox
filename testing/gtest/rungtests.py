@@ -195,10 +195,13 @@ class GTests:
 
         return result
 
-    def build_core_environment(self, env={}):
+    def build_core_environment(self, env=None):
         """
         Add environment variables likely to be used across all platforms, including remote systems.
         """
+        if env is None:
+            env = {}
+
         env["MOZ_XRE_DIR"] = self.xre_path
         env["MOZ_GMP_PATH"] = os.pathsep.join(
             os.path.join(self.xre_path, p, "1.0")
