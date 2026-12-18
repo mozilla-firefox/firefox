@@ -59,7 +59,13 @@
   `lib.gecko.tweaks.d.ts` for a browser window, `CanonicalBrowsingContext` in
   the parent, `MozBrowser` for `<browser>`, the element's own class (e.g.
   `MozExampleItem`) from the declarations of the component that defines it.
-  Expect a reviewer to ask "could this be `Element`?" about anything wider.
+  Expect a reviewer to ask "could this be `Element`?" about anything wider. A
+  value the code only compares by identity or uses as a `WeakMap` key has no
+  members to name: type it `WeakKey`, a real `object | symbol` that rejects
+  primitives and property access, not JSDoc `object`. Where the value goes
+  into a collection keyed by a narrower type, such as `WeakSet<Element>`, use
+  that type instead, since `symbol` is not assignable to it. `{}` rejects
+  property access too but accepts primitives.
 - **A `@template` that only passes its argument's type through to the return
   adds nothing unless a checked caller reads the narrower return type.** It
   makes every reader track a type parameter, so replace it with the constraint
