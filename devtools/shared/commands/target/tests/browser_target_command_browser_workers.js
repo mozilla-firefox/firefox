@@ -36,11 +36,15 @@ add_task(async function () {
   await targetCommand.startListening();
 
   // Bug 1918267 - startListening may not collect all worker if any process is slow to respond (on tsan for example)
-  // So that we have to wait for the worker to be received by the TargetCommand
-  await waitFor(() =>
-    targetCommand
-      .getAllTargets([TYPES.SHARED_WORKER])
-      .some(target => target.url == CHROME_WORKER_URL + "#shared-worker")
+  // So that we have to wait for the workers to be received by the TargetCommand.
+  // Each worker target is reported on its own, so wait for each of them.
+  const hasTarget = (type, url) =>
+    targetCommand.getAllTargets([type]).some(target => target.url == url);
+  await waitFor(
+    () =>
+      hasTarget(TYPES.WORKER, CHROME_WORKER_URL + "#simple-worker") &&
+      hasTarget(TYPES.SHARED_WORKER, CHROME_WORKER_URL + "#shared-worker") &&
+      hasTarget(TYPES.SERVICE_WORKER, SERVICE_WORKER_URL)
   );
 
   // Very naive sanity check against getAllTargets([workerType])
