@@ -20,7 +20,7 @@ import org.mozilla.geckoview.IPProtectionController.IPProxyException
 /**
  * Localized snackbar messages dispatched by [IPProtectionSnackbarMiddleware].
  *
- * @property connectionError Message shown when activation fails with a connection error.
+ * @property connectionError Message shown when activation fails for a reason other than the data limit.
  * @property locationUnavailable Message shown when switching location fails because no server was found for it.
  */
 data class IPProtectionSnackbarMessages(val connectionError: String, val locationUnavailable: String)
@@ -43,7 +43,11 @@ class IPProtectionSnackbarMiddleware(
         next(action)
         when (action) {
             is IPProtectionAction.ActivationAction.ToggleFailed ->
-                lazyAppStore.value.dispatch(IPProtectionSnackbarAction.ShowSnackbar(title = messages.connectionError))
+                if (action.error?.errorCode != IPProxyException.ERROR_QUOTA_EXHAUSTED) {
+                    lazyAppStore.value.dispatch(
+                        IPProtectionSnackbarAction.ShowSnackbar(title = messages.connectionError)
+                    )
+                }
 
             is IPProtectionAction.LocationAction.LocationReset ->
                 lazyAppStore.value.dispatch(

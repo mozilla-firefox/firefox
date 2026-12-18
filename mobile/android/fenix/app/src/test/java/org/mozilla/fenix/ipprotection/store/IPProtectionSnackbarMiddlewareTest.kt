@@ -66,6 +66,38 @@ class IPProtectionSnackbarMiddlewareTest {
     }
 
     @Test
+    fun `GIVEN activation failed with an error other than the data limit WHEN ToggleFailed is dispatched THEN ShowSnackbar action is dispatched`() {
+        ipProtectionStore.dispatch(
+            IPProtectionAction.ActivationAction.ToggleFailed(
+                ActivationOperation.Activate,
+                IPProtectionHandler.RequestError(
+                    errorCode = IPProxyException.ERROR_NETWORK,
+                    cause = IPProxyException.fromErrorString("network-error"),
+                ),
+            )
+        )
+
+        captureMiddleware.assertLastAction(AppAction.IPProtectionSnackbarAction.ShowSnackbar::class) { action ->
+            assertEquals(connectionError, action.title)
+        }
+    }
+
+    @Test
+    fun `GIVEN activation failed because the data limit is reached WHEN ToggleFailed is dispatched THEN no snackbar action is dispatched`() {
+        ipProtectionStore.dispatch(
+            IPProtectionAction.ActivationAction.ToggleFailed(
+                ActivationOperation.Activate,
+                IPProtectionHandler.RequestError(
+                    errorCode = IPProxyException.ERROR_QUOTA_EXHAUSTED,
+                    cause = IPProxyException.fromErrorString("quota-exhausted"),
+                ),
+            )
+        )
+
+        captureMiddleware.assertNotDispatched(AppAction.IPProtectionSnackbarAction.ShowSnackbar::class)
+    }
+
+    @Test
     fun `WHEN LocationReset is dispatched THEN ShowActionSettingsSnackbar action is dispatched`() {
         ipProtectionStore.dispatch(
             IPProtectionAction.LocationAction.LocationReset(countryCode = "JP", status = CachedLocationStatus.Missing)
