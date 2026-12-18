@@ -174,8 +174,8 @@ topic.
 : How confident bugbug must be that a test manifest is relevant to the push for
   it to be selected: `very_low`, `low`, `medium`, `high` or `very_high`. The
   lower the threshold, the more manifests are selected. It is used by
-  the `bugbug` manifest loader, and by the bugbug optimization strategies
-  selecting manifests that don't have a fixed threshold.
+  the `bugbug` manifest loader and the bugbug optimization strategies
+  selecting manifests.
 
 `bugbug_num_pushes`
 
