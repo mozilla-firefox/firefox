@@ -1237,6 +1237,10 @@ arena_run_t* arena_t::AllocRun(size_t aSize, bool aLarge, bool aZero) {
     if (!SplitAndAllocRun(run, aSize, aLarge, aZero)) {
       // On failure rather than put the chunk back in mSpares, release it
       // altogether.  Since we're obviously running low on memory anyway.
+      if (chunk->mNumDirty) {
+        MOZ_ASSERT(mChunksDirty.ElementProbablyInList(chunk));
+        mChunksDirty.remove(chunk);
+      }
       RemoveChunk(chunk);
       arena_chunk_dealloc(mChunkAllocator, (void*)chunk, kChunkSize);
       return nullptr;
