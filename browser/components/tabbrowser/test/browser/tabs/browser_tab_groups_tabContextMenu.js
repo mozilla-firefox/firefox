@@ -398,15 +398,9 @@ add_task(async function test_tabGroupContextMenuMoveTabToGroupBasics() {
       );
       Assert.ok(
         group2Item.style
-          .getPropertyValue("--tab-group-color")
+          .getPropertyValue("--tab-group-background-color")
           .includes("--tab-group-blue"),
         "group2 menu item chicklet has correct color"
-      );
-      Assert.ok(
-        group2Item.style
-          .getPropertyValue("--tab-group-color-invert")
-          .includes("--tab-group-blue-invert"),
-        "group2 menu item chicklet has correct inverted color"
       );
 
       const group1Item = submenu[3];
@@ -422,15 +416,9 @@ add_task(async function test_tabGroupContextMenuMoveTabToGroupBasics() {
       );
       Assert.ok(
         group1Item.style
-          .getPropertyValue("--tab-group-color")
+          .getPropertyValue("--tab-group-background-color")
           .includes("--tab-group-red"),
         "group1 menu item chicklet has correct color"
-      );
-      Assert.ok(
-        group1Item.style
-          .getPropertyValue("--tab-group-color-invert")
-          .includes("--tab-group-red-invert"),
-        "group1 menu item chicklet has correct inverted color"
       );
 
       Assert.equal(
@@ -885,15 +873,9 @@ add_task(async function test_tabGroupContextMenuSavedGroupsAndNoOpenGroups() {
     );
     Assert.ok(
       savedGroupMenuItem.style
-        .getPropertyValue("--tab-group-color")
+        .getPropertyValue("--tab-group-background-color")
         .includes("--tab-group-blue"),
       "Saved group icon has correct color"
-    );
-    Assert.ok(
-      savedGroupMenuItem.style
-        .getPropertyValue("--tab-group-color-invert")
-        .includes("--tab-group-blue-invert"),
-      "Saved group icon has correct inverted color"
     );
   });
 

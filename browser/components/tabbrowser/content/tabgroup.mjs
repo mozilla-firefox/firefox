@@ -327,15 +327,6 @@ export class MozTabbrowserTabGroup extends MozXULElement {
   set color(code) {
     let diff = code !== this.#colorCode;
     this.#colorCode = code;
-    this.style.setProperty("--tab-group-color", `var(--tab-group-${code})`);
-    this.style.setProperty(
-      "--tab-group-color-invert",
-      `var(--tab-group-${code}-invert)`
-    );
-    this.style.setProperty(
-      "--tab-group-color-pale",
-      `var(--tab-group-${code}-pale)`
-    );
     this.style.setProperty(
       "--tab-group-background-color",
       `var(--tab-group-${code})`
@@ -351,6 +342,10 @@ export class MozTabbrowserTabGroup extends MozXULElement {
     this.style.setProperty(
       "--tab-group-background-color-hover",
       `var(--tab-group-${code}-hover)`
+    );
+    this.style.setProperty(
+      "--tab-group-background-color-invert",
+      `var(--tab-group-${code}-invert)`
     );
     if (diff) {
       this.dispatchEvent(new CustomEvent("TabGroupUpdate", { bubbles: true }));

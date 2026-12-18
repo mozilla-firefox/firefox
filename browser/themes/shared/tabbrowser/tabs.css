@@ -40,8 +40,6 @@
   --tabstrip-min-height: calc(var(--tab-min-height) + 2 * var(--tab-margin-block));
   --tab-group-label-height: max(1.5em, var(--tab-min-height) - 14px);
   --tab-group-label-padding: 8px;
-  --tab-group-label-highlight-thickness: 3px;
-  --tab-group-label-animation-duration: 150ms;
   --tab-group-line-thickness: 2px;
   --tab-group-line-toolbar-border-distance: 1px;
   /* Collapsed tabs should be square, so set width to match the min height */
@@ -78,38 +76,6 @@
     --tab-context-line-short-length: 16px;
     --tab-context-line-outer-offset: calc(-1 * (var(--tab-context-line-gap) + var(--tab-context-line-thickness)));
   }
-
-  @media not -moz-pref("browser.nova.enabled") {
-    --tab-group-blue: light-dark(var(--color-blue-70), var(--color-blue-20));
-    --tab-group-blue-invert: light-dark(var(--color-blue-0), var(--color-blue-70));
-    --tab-group-blue-pale: var(--color-blue-0);
-    --tab-group-purple: light-dark(var(--color-purple-70), var(--color-purple-20));
-    --tab-group-purple-invert: light-dark(var(--color-purple-0), var(--color-purple-70));
-    --tab-group-purple-pale: var(--color-purple-0);
-    --tab-group-cyan: light-dark(var(--color-cyan-70), var(--color-cyan-20));
-    --tab-group-cyan-invert: light-dark(var(--color-cyan-0), var(--color-cyan-70));
-    --tab-group-cyan-pale: var(--color-cyan-0);
-    --tab-group-orange: light-dark(var(--color-orange-70), var(--color-orange-20));
-    --tab-group-orange-invert: light-dark(var(--color-orange-0), var(--color-orange-70));
-    --tab-group-orange-pale: var(--color-orange-0);
-    --tab-group-yellow: light-dark(var(--color-yellow-70), var(--color-yellow-20));
-    --tab-group-yellow-invert: light-dark(var(--color-yellow-0), var(--color-yellow-70));
-    --tab-group-yellow-pale: var(--color-yellow-0);
-    --tab-group-pink: light-dark(var(--color-pink-70), var(--color-pink-20));
-    --tab-group-pink-invert: light-dark(var(--color-pink-0), var(--color-pink-70));
-    --tab-group-pink-pale: var(--color-pink-0);
-    --tab-group-green: light-dark(var(--color-green-70), var(--color-green-20));
-    --tab-group-green-invert: light-dark(var(--color-green-0), var(--color-green-70));
-    --tab-group-green-pale: var(--color-green-0);
-    --tab-group-red: light-dark(var(--color-red-70), var(--color-red-20));
-    --tab-group-red-invert: light-dark(var(--color-red-0), var(--color-red-70));
-    --tab-group-red-pale: var(--color-red-0);
-    --tab-group-gray: light-dark(#5e6a77, #99a6b4);
-    --tab-group-gray-invert: light-dark(#f2f9ff, #5e6a77);
-    --tab-group-gray-pale: #f2f9ff;
-  }
-
-  --tab-group-label-text-dark: var(--color-gray-100);
 
   @media -moz-pref("sidebar.verticalTabs") {
     --tab-min-height: max(32px, calc(var(--tab-label-line-height) * 1em));
@@ -1117,24 +1083,10 @@ tab-split-view-wrapper[dragtarget] {
 
   #tabbrowser-tabs[movingtab-group] & {
     &[dragover-groupTarget] {
-      background-color: light-dark(var(--dragover-tab-group-color-pale), var(--dragover-tab-group-color));
-      color: light-dark(var(--dragover-tab-group-color), var(--dragover-tab-group-color-pale));
-      outline-color: light-dark(var(--dragover-tab-group-color), var(--dragover-tab-group-color-pale));
-
-      @media -moz-pref("browser.nova.enabled") {
-        background-color: var(--dragover-tab-group-color-invert);
-        color: currentColor;
-        outline-color: var(--dragover-tab-group-color);
-        outline-width: 2px;
-      }
-    }
-
-    &:is([selected], [multiselected]) {
-      @media not -moz-pref("browser.nova.enabled") {
-        outline-color: var(--dragover-tab-group-color);
-        outline-width: 2px;
-        outline-offset: -2px;
-      }
+      background-color: var(--dragover-tab-group-color-invert);
+      color: currentColor;
+      outline-color: var(--dragover-tab-group-color);
+      outline-width: 2px;
     }
   }
 }
@@ -1576,16 +1528,10 @@ tab-group > tab-split-view-wrapper {
 
   /* show outline when split view wrapper is about to be grouped */
   #tabbrowser-tabs[movingtab-group] &[dragover-groupTarget] {
-    background-color: light-dark(var(--dragover-tab-group-color-pale), var(--dragover-tab-group-color));
-    color: light-dark(var(--dragover-tab-group-color), var(--dragover-tab-group-color-pale));
-    outline-color: light-dark(var(--dragover-tab-group-color), var(--dragover-tab-group-color-pale));
-
-    @media -moz-pref("browser.nova.enabled") {
-      background-color: var(--dragover-tab-group-color-invert);
-      color: currentColor;
-      outline-color: var(--dragover-tab-group-color);
-      outline-width: 2px;
-    }
+    background-color: var(--dragover-tab-group-color-invert);
+    color: currentColor;
+    outline-color: var(--dragover-tab-group-color);
+    outline-width: 2px;
   }
 
   .tabbrowser-tab {
@@ -2004,10 +1950,7 @@ tab-group {
     --tab-group-collapse-duration: var(--tab-group-motion-duration-partial-collapse);
   }
 
-  --tab-group-line-color: var(--tab-group-color);
-  @media -moz-pref("browser.nova.enabled") {
-    --tab-group-line-color: var(--tab-group-background-color);
-  }
+  --tab-group-line-color: var(--tab-group-background-color);
 
   #tabbrowser-tabs[orient="horizontal"] &[movingtabgroup][collapsed] > .tabbrowser-tab[visuallyselected],
   #tabbrowser-tabs[orient="horizontal"] &[collapsed] > .tabbrowser-tab:not([visuallyselected], [multiselected]) {
@@ -2025,9 +1968,6 @@ tab-group {
   }
 
   &[collapsed] {
-    @media not -moz-pref("browser.nova.enabled") {
-      --tab-group-line-color: light-dark(var(--tab-group-color), var(--tab-group-color-pale));
-    }
     /* Override xul.css, we're using the collapsed attribute for our own purposes */
     visibility: inherit;
   }
@@ -2344,9 +2284,12 @@ tab-group {
   min-width: var(--tab-group-label-height);
   max-width: 10em;
   padding-inline: var(--tab-group-label-padding);
-  color: light-dark(var(--tab-group-color-pale), var(--tab-group-label-text-dark));
-  background-color: var(--tab-group-color);
+  color: var(--tab-group-text-color);
+  background-color: var(--tab-group-background-color);
   margin: auto 0;
+  &:hover {
+    background-color: var(--tab-group-background-color-hover);
+  }
 
   /* Extend the click target across the label container (Fitts's law) */
   &::before {
@@ -2375,44 +2318,19 @@ tab-group {
   @media -moz-pref("browser.nova.enabled") {
     line-height: var(--tab-group-label-size);
     min-width: var(--tab-group-label-size);
-    color: var(--tab-group-text-color);
-    background-color: var(--tab-group-background-color);
     border-radius: calc(var(--tab-group-label-size) / 2);
     border-end-start-radius: calc(var(--tab-group-label-size) / 8);
-
-    &:hover {
-      background-color: var(--tab-group-background-color-hover);
-    }
-  }
-
-  /* Animations for hovering a tab(s) over a collapsed tab group. Indicates to
-   * the user that they can drop the tab(s) into the tab group.
-   */
-  transition: box-shadow var(--tab-group-label-animation-duration);
-
-  &[dragover-groupTarget] {
-    box-shadow: color-mix(in oklab, var(--tab-group-color) 30%, transparent) 0 0 0 var(--tab-group-label-highlight-thickness);
-    @media -moz-pref("browser.nova.enabled") {
-      box-shadow: none;
-    }
   }
 
   tab-group[collapsed] > .tab-group-label-container & {
-    background-color: var(--tab-group-color-invert);
-    color: light-dark(var(--tab-group-color), var(--tab-group-color-pale));
-    outline: 1px solid light-dark(var(--tab-group-color), var(--tab-group-color-pale));
-    outline-offset: -1px;
-    @media -moz-pref("browser.nova.enabled") {
-      color: var(--tab-group-text-color);
-      background-color: var(--tab-group-background-color);
-      outline: none;
+    color: var(--tab-group-text-color);
+    background-color: var(--tab-group-background-color);
 
-      &[dragover-groupTarget] {
-        box-shadow: none;
-        color: var(--tab-group-text-color-invert);
-        background-color: var(--tab-group-color-invert);
-        outline: 2px solid var(--tab-group-background-color);
-      }
+    &[dragover-groupTarget] {
+      color: var(--tab-group-text-color-invert);
+      background-color: var(--tab-group-background-color-invert);
+      outline: 2px solid var(--tab-group-background-color);
+      outline-offset: -1px;
     }
   }
 
@@ -3533,33 +3451,16 @@ toolbar:not(#TabsToolbar) #firefox-view-button {
 .tab-group-icon.tab-group-icon {
   list-style-image: url("chrome://browser/skin/tabbrowser/tab-group-chicklet.svg");
   --menuitem-icon: url("chrome://browser/skin/tabbrowser/tab-group-chicklet.svg");
-  --menuitem-icon-fill: light-dark(var(--tab-group-color), var(--tab-group-color-invert));
   -moz-context-properties: fill, stroke;
-  stroke: light-dark(var(--tab-group-color), var(--tab-group-color-invert));
-  @media -moz-pref("browser.nova.enabled") {
-    --menuitem-icon-fill: var(--tab-group-background-color);
-    stroke: var(--tab-group-background-color);
-  }
+  --menuitem-icon-fill: var(--tab-group-background-color);
+  stroke: var(--tab-group-background-color);
 
   > .toolbarbutton-icon {
     fill: var(--menuitem-icon-fill);
   }
 
-  &.tab-group-icon-collapsed {
-    --menuitem-icon-fill: light-dark(var(--tab-group-color-pale), var(--tab-group-color));
-    stroke: light-dark(var(--tab-group-color), var(--tab-group-color-pale));
-    @media -moz-pref("browser.nova.enabled") {
-      --menuitem-icon-fill: var(--tab-group-background-color);
-      stroke: var(--tab-group-background-color);
-    }
-  }
-
   &.tab-group-icon-closed {
     --menuitem-icon-fill: transparent;
-    stroke: light-dark(var(--tab-group-color), var(--tab-group-color-invert));
-    @media -moz-pref("browser.nova.enabled") {
-      stroke: var(--tab-group-background-color);
-    }
   }
 }
 

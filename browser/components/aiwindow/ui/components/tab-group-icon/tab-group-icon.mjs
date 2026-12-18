@@ -33,7 +33,10 @@ export class TabGroupIcon extends MozLitElement {
     // On this element, since a custom property substitutes where it is
     // declared rather than where it is used.
     const color = this.color || "gray";
-    this.style.setProperty("--tab-group-color", `var(--tab-group-${color})`);
+    this.style.setProperty(
+      "--tab-group-background-color",
+      `var(--tab-group-${color})`
+    );
     this.style.setProperty(
       "--tab-group-text-color",
       `var(--tab-group-${color}-text)`

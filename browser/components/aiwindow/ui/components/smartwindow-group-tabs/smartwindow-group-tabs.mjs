@@ -177,8 +177,6 @@ export class SmartwindowGroupTabsCard extends MozLitElement {
         src=${GROUP_ICON_URL}
         alt=""
         style=${styleMap({
-          "--tab-group-color": `var(--tab-group-${entry.color})`,
-          "--tab-group-color-invert": `var(--tab-group-${entry.color}-invert)`,
           "--tab-group-background-color": `var(--tab-group-${entry.color})`,
         })}
       />
