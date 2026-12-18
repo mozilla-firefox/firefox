@@ -1138,6 +1138,10 @@ void PresShell::Destroy() {
     // We need to notify the destroying the nsPresContext to ESM for
     // suppressing to use from ESM.
     mPresContext->EventStateManager()->NotifyDestroyPresContext(mPresContext);
+
+    // No composite will report the pending paint-timed entries anymore.
+    mPresContext->NotifyPaintTimingPresentedForSubtree(TransactionId{},
+                                                       TimeStamp());
   }
 
   if (nsStyleSheetService* ss = nsStyleSheetService::GetInstance()) {

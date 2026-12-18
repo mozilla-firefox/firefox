@@ -3044,6 +3044,13 @@
   value: false
   mirror: always
 
+# How long paint-timed entries wait for presentation feedback before they are
+# queued without a presentation time, in milliseconds.
+- name: dom.performance.presentation_time.feedback_timeout_ms
+  type: uint32_t
+  value: 1000
+  mirror: always
+
 # Whether performance.GetEntries* will contain an entry for the active document
 - name: dom.enable_performance_navigation_timing
   type: bool

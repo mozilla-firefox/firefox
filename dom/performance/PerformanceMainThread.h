@@ -307,6 +307,7 @@ class PerformanceMainThread final : public Performance,
   struct PendingPaintTimedEntries {
     // The transaction that composites the paint.
     layers::TransactionId mTransactionId;
+    TimeStamp mCreationTime;
     nsTArray<RefPtr<PerformanceEntry>> mEntries;
     // Set once presentation feedback has been handled. The entries are queued
     // once this time has passed and every earlier group has been queued.
@@ -316,6 +317,10 @@ class PerformanceMainThread final : public Performance,
   // Runs flushPaintTimings for aEntry: queues it with its type-specific side
   // effects.
   void FlushPaintTimedEntry(PerformanceEntry* aEntry);
+  // Applies presentation feedback, possibly null, to aGroup and sets its
+  // flush time.
+  void ResolvePaintTimedEntries(PendingPaintTimedEntries& aGroup,
+                                const TimeStamp& aPresentationTime);
   void FlushReadyPaintTimedEntries();
   void SchedulePaintTimedEntriesFlush();
   static void PaintTimedEntriesFlushTimerCallback(nsITimer* aTimer,
