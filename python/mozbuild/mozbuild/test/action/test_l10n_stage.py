@@ -24,6 +24,11 @@ from mozbuild.frontend.l10n_manifest import (
 )
 
 
+def _write_manifest(manifest, path):
+    with path.open("w", encoding="utf-8", newline="\n") as fh:
+        write_l10n_manifest(manifest, fh)
+
+
 def _necko_manifest():
     return L10nManifest(
         version=MANIFEST_VERSION,
@@ -149,7 +154,7 @@ class TestCommLocaleRelsrcdir(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             manifest_path = root / "l10n-manifest.json"
-            write_l10n_manifest(_comm_manifest(), manifest_path)
+            _write_manifest(_comm_manifest(), manifest_path)
             src = root / "merge-dir" / "de" / "mail" / "chrome" / "messenger"
             src.mkdir(parents=True)
             (src / "messenger.dtd").write_text("<!-- de -->\n", encoding="utf-8")
@@ -172,7 +177,7 @@ class TestCommLocaleRelsrcdir(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             manifest_path = root / "l10n-manifest.json"
-            write_l10n_manifest(_comm_manifest(), manifest_path)
+            _write_manifest(_comm_manifest(), manifest_path)
             src = (
                 root
                 / "src"
@@ -205,7 +210,7 @@ class TestChromeManifestOrdering(unittest.TestCase):
     def _stage(self, tmp, mode="langpack"):
         root = Path(tmp)
         manifest_path = root / "l10n-manifest.json"
-        write_l10n_manifest(_two_section_manifest(), manifest_path)
+        _write_manifest(_two_section_manifest(), manifest_path)
         merge_tree = root / "merge-dir" / "de" / "app"
         merge_tree.mkdir(parents=True, exist_ok=True)
         for name in ("zulu.properties", "one.properties"):
@@ -278,7 +283,7 @@ class TestMissingJarSource(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             manifest_path = root / "l10n-manifest.json"
-            write_l10n_manifest(_necko_manifest(), manifest_path)
+            _write_manifest(_necko_manifest(), manifest_path)
             merge_tree = root / "merge-dir" / "de"
             merge_tree.mkdir(parents=True)
             stage_locale(
