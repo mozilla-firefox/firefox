@@ -5,6 +5,8 @@ support-files = [
   "../head-common.js",
   "test_smartformfill.html",
   "test_smartformfill_autocomplete.html",
+  "test_smartformfill_credit_card.html",
+  "test_smartformfill_field_heuristics.html",
   "test_smartformfill_formless_fields.html",
   "test_smartformfill_multiple_forms.html",
   "test_smartformfill_populated_fields.html",
@@ -21,5 +23,11 @@ support-files = [
 ["browser_smartformfill_tab_selector.js"]
 
 ["browser_smartwindow_smartformfill_autocomplete.js"]
+
+["browser_smartwindow_smartformfill_autocomplete_credit_card.js"]
+
+["browser_smartwindow_smartformfill_autocomplete_password.js"]
+
+["browser_smartwindow_smartformfill_autocomplete_reclassification.js"]
 
 ["browser_smartwindow_smartformfill_metadata_lifecycle.js"]

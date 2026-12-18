@@ -14,8 +14,13 @@ const lazy = XPCOMUtils.declareLazy({
     });
   },
   FormLikeFactory: "resource://gre/modules/FormLikeFactory.sys.mjs",
+  FormAutofill: "resource://autofill/FormAutofill.sys.mjs",
+  FormAutofillCreditCardSection:
+    "moz-src:///toolkit/components/formautofill/shared/FormAutofillSection.sys.mjs",
   FormAutofillHeuristics:
     "moz-src:///toolkit/components/formautofill/shared/FormAutofillHeuristics.sys.mjs",
+  FormAutofillSection:
+    "moz-src:///toolkit/components/formautofill/shared/FormAutofillSection.sys.mjs",
   FormAutofillUtils:
     "moz-src:///toolkit/components/formautofill/shared/FormAutofillUtils.sys.mjs",
   SmartFormFillUtils:
@@ -24,6 +29,15 @@ const lazy = XPCOMUtils.declareLazy({
 });
 
 const INPUTS_SELECTOR = "input, textarea";
+
+const PASSWORD_AUTOCOMPLETE_FIELD_NAMES = [
+  "current-password",
+  "new-password",
+  "one-time-code",
+];
+
+// Placeholder is left out, since some sites change it on focus.
+const CLASSIFIED_ATTRIBUTES = ["id", "name", "type", "maxlength", "aria-label"];
 
 const MUTATION_OBSERVER_OPTIONS = {
   attributes: true,
@@ -72,7 +86,16 @@ const MUTATION_OBSERVER_OPTIONS = {
  *  formLike: FormLike,
  *  fields: Array<SmartFormFillField>,
  *  fieldDetailsList?: Array<FieldDetail>,
+ *  classifiedAttributes?: Map<SmartFormFillField, ClassifiedAttributes>,
+ *  creditCardFields?: Set<SmartFormFillField>,
  * }} FormGroup
+ */
+
+/**
+ * @typedef {{
+ *   attributes: string,
+ *   autocomplete: string,
+ * }} ClassifiedAttributes The field attributes a form group was classified with
  */
 
 /**
@@ -406,32 +429,28 @@ export class SmartFormFillDocument {
 
     const rootElement = lazy.FormLikeFactory.findRootForField(field);
     const group = this.#formRoots.get(rootElement);
-    if (
-      !group?.formId ||
-      !group.fields.includes(field) ||
-      !this.#hasEnoughEditableFields(group)
-    ) {
+    if (!group?.formId || !group.fields.includes(field)) {
+      return null;
+    }
+
+    const formFields = this.#getFormFields(group);
+    if (!formFields.length || !this.#hasEnoughEditableFields(group)) {
       return null;
     }
 
     const emptyFieldIds = new Set(
-      group.fields
+      formFields
         .filter(
-          formField =>
-            this.#isSupportedField(formField) &&
-            this.#isFillableField(formField)
+          ({ field: formField }) =>
+            this.#isFillableField(formField) &&
+            !this.#isExcludedField(group, formField)
         )
-        .map(formField => this.#getFieldId(formField))
+        .map(({ fieldId }) => fieldId)
     );
 
-    const formData = this.getFormData().find(({ id }) => id === group.formId);
-    if (!formData) {
-      return null;
-    }
-
     return {
-      id: formData.id,
-      fields: formData.fields,
+      id: group.formId,
+      fields: formFields.map(formField => this.#getFieldData(formField)),
       emptyFieldIds,
       focusedFieldId: this.#getFieldId(field),
     };
@@ -467,6 +486,7 @@ export class SmartFormFillDocument {
     Services.obs.notifyObservers(null, "autofill-fill-starting");
 
     try {
+      this.#refreshStaleClassification(group);
       const formFields = new Set(group.fields);
 
       for (const { id: fieldId, value } of fields) {
@@ -486,7 +506,8 @@ export class SmartFormFillDocument {
                 lazy.FormLikeFactory.findRootForField(field) ===
                   group.formLike.rootElement &&
                 this.#isSupportedField(field) &&
-                this.#isFillableField(field);
+                this.#isFillableField(field) &&
+                !this.#isExcludedField(group, field);
             } catch (error) {
               // Validation errors intentionally skip the field without making
               // the overall fill operation fail.
@@ -723,9 +744,10 @@ export class SmartFormFillDocument {
   }
 
   /**
-   * Whether Smart Form Fill should offer to fill a field. Three things have to
-   * hold: the field is of a supported type, it is still empty, and it belongs
-   * to a form group Smart Form Fill handles.
+   * Whether Smart Form Fill should offer to fill a field. Four things have to
+   * hold: the field is of a supported type, it is still empty, it is not a
+   * field Smart Form Fill must not fill, and it belongs to a form group Smart
+   * Form Fill handles.
    *
    * @param {HTMLElement} field
    *
@@ -743,7 +765,16 @@ export class SmartFormFillDocument {
       return false;
     }
 
-    return !!group?.formId && this.#hasEnoughEditableFields(group);
+    if (!group?.formId) {
+      return false;
+    }
+
+    this.#refreshStaleClassification(group);
+
+    return (
+      !this.#isExcludedField(group, field) &&
+      this.#hasEnoughEditableFields(group)
+    );
   }
 
   /**
@@ -846,16 +877,7 @@ export class SmartFormFillDocument {
     const forms = [];
 
     for (const [formId, formGroup] of this.#forms.entries()) {
-      const { fields, fieldDetailsList = [] } = formGroup;
-      const fieldMap = this.#toFieldMap(fieldDetailsList);
-
-      const formFields = fields
-        .filter(field => this.#isSupportedField(field))
-        .map(field => {
-          const fieldId = this.#getFieldId(field);
-          const details = fieldMap.get(field) ?? null;
-          return { fieldId, field, details };
-        });
+      const formFields = this.#getFormFields(formGroup);
 
       if (formFields.length) {
         forms.push({ formId, formFields });
@@ -863,6 +885,29 @@ export class SmartFormFillDocument {
     }
 
     return forms;
+  }
+
+  /**
+   * Gets a form group's supported fields and their field details, classifying
+   * the group again first if it is stale.
+   *
+   * @param {FormGroup} group
+   *
+   * @returns {Array<SffFormField>}
+   *
+   * @private
+   */
+  #getFormFields(group) {
+    this.#refreshStaleClassification(group);
+    const fieldMap = this.#toFieldMap(group.fieldDetailsList ?? []);
+
+    return group.fields
+      .filter(field => this.#isSupportedField(field))
+      .map(field => {
+        const fieldId = this.#getFieldId(field);
+        const details = fieldMap.get(field) ?? null;
+        return { fieldId, field, details };
+      });
   }
 
   /**
@@ -900,6 +945,7 @@ export class SmartFormFillDocument {
     return (
       HTMLTextAreaElement.isInstance(element) ||
       (HTMLInputElement.isInstance(element) &&
+        !element.hasBeenTypePassword &&
         SUPPORTED_INPUT_TYPES.includes(element.type))
     );
   }
@@ -949,6 +995,134 @@ export class SmartFormFillDocument {
    */
   #isFillableField(field) {
     return field.value === "" && this.#isEditableField(field);
+  }
+
+  /**
+   * Whether Smart Form Fill must not fill a field of a supported type. A field
+   * with an unrecognized autocomplete is excluded because it could hide a
+   * credit card field. Checked on demand, since autocomplete changes without a
+   * mutation to observe.
+   *
+   * @param {FormGroup} group The field's form group, classified and not stale.
+   * @param {SmartFormFillField} field
+   *
+   * @returns {boolean}
+   *
+   * @private
+   */
+  #isExcludedField(group, field) {
+    const autocompleteInfo = field.getAutocompleteInfo();
+    const fieldName = autocompleteInfo?.fieldName;
+
+    const isInCreditCardSection = !!group.creditCardFields?.has(field);
+    const isCreditCardAutocomplete =
+      lazy.FormAutofillUtils.isCreditCardField(fieldName);
+    const isPasswordAutocomplete =
+      PASSWORD_AUTOCOMPLETE_FIELD_NAMES.includes(fieldName);
+    const isUnrecognizedAutocomplete =
+      lazy.FormAutofill.suppressUnrecognizedAutocomplete &&
+      lazy.FormAutofillUtils.hasUnrecognizedAutocomplete(
+        field,
+        autocompleteInfo
+      );
+
+    return (
+      isInCreditCardSection ||
+      isCreditCardAutocomplete ||
+      isPasswordAutocomplete ||
+      isUnrecognizedAutocomplete
+    );
+  }
+
+  /**
+   * Runs FormAutofill's field classification for a form group, including the
+   * passes that FormAutofill runs in the parent process, and records the
+   * attributes it was based on.
+   *
+   * @param {FormGroup} group
+   *
+   * @private
+   */
+  #classifyGroup(group) {
+    const fieldDetailsList = lazy.FormAutofillHeuristics.getFormInfo(
+      group.formLike,
+      false
+    );
+    lazy.FormAutofillHeuristics.parseAndUpdateFieldNamesParent(
+      fieldDetailsList
+    );
+
+    group.fieldDetailsList = fieldDetailsList;
+    group.creditCardFields = new Set(
+      lazy.FormAutofillSection.classifySections(fieldDetailsList)
+        .filter(
+          section =>
+            section instanceof lazy.FormAutofillCreditCardSection &&
+            section.isValidSection()
+        )
+        .flatMap(section => section.fieldDetails.map(({ element }) => element))
+    );
+    group.classifiedAttributes = new Map(
+      group.fields.map(field => [field, this.#getClassifiedAttributes(field)])
+    );
+  }
+
+  /**
+   * Gets the attributes of a field that its classification depends on.
+   *
+   * @param {SmartFormFillField} field
+   *
+   * @returns {ClassifiedAttributes}
+   *
+   * @private
+   */
+  #getClassifiedAttributes(field) {
+    const info = field.getAutocompleteInfo();
+
+    return {
+      attributes: JSON.stringify(
+        CLASSIFIED_ATTRIBUTES.map(name => field.getAttribute(name))
+      ),
+      autocomplete: JSON.stringify([
+        info?.section,
+        info?.addressType,
+        info?.contactType,
+        info?.fieldName,
+        lazy.FormAutofillUtils.hasUnrecognizedAutocomplete(field, info),
+      ]),
+    };
+  }
+
+  /**
+   * Classifies a form group again if the attributes of a field changed since
+   * it was classified. The attributes aren't observed, since sites that change
+   * them on focus would otherwise classify on every focus change. Label and
+   * nearby text changes aren't tracked. A switch to an autocomplete of "on" or
+   * "off" is ignored, since it says nothing about the field's type and some
+   * sites switch to "off" on focus.
+   *
+   * @param {FormGroup} group
+   *
+   * @private
+   */
+  #refreshStaleClassification(group) {
+    const isStale = group.fields.some(field => {
+      const classified = group.classifiedAttributes?.get(field);
+      const current = this.#getClassifiedAttributes(field);
+      const hasAutocompleteType = !["on", "off"].includes(
+        field.getAutocompleteInfo()?.fieldName
+      );
+
+      return (
+        current.attributes !== classified?.attributes ||
+        (hasAutocompleteType &&
+          current.autocomplete !== classified?.autocomplete)
+      );
+    });
+
+    if (isStale) {
+      this.#classifyGroup(group);
+    }
   }
 
   /**
@@ -1111,10 +1285,11 @@ export class SmartFormFillDocument {
 
   /**
    * Check if a form group still has the minimum number of fields the user can
-   * edit right now. Answered on demand rather than cached, because the CSS
-   * that hides a field changes without a mutation to observe.
+   * edit right now, not counting fields it must not fill. Answered on demand
+   * rather than cached, because the CSS that hides a field changes without a
+   * mutation to observe.
    *
-   * @param {FormGroup} group
+   * @param {FormGroup} group Classified and not stale.
    *
    * @returns {boolean}
    *
@@ -1122,7 +1297,11 @@ export class SmartFormFillDocument {
    */
   #hasEnoughEditableFields(group) {
     const editableFieldCount = group.fields.reduce((count, field) => {
-      if (this.#isSupportedField(field) && this.#isEditableField(field)) {
+      if (
+        this.#isSupportedField(field) &&
+        this.#isEditableField(field) &&
+        !this.#isExcludedField(group, field)
+      ) {
         count += 1;
       }
 
@@ -1156,11 +1335,6 @@ export class SmartFormFillDocument {
         continue;
       }
 
-      const fieldDetailsList = lazy.FormAutofillHeuristics.getFormInfo(
-        affectedGroup.formLike,
-        false
-      );
-
       if (!affectedGroup.formId) {
         const formId = `form_${++this.#formCounter}`;
         affectedGroup.formId = formId;
@@ -1168,7 +1342,7 @@ export class SmartFormFillDocument {
         this.#forms.set(formId, affectedGroup);
       }
 
-      affectedGroup.fieldDetailsList = fieldDetailsList;
+      this.#classifyGroup(affectedGroup);
     }
   }
 

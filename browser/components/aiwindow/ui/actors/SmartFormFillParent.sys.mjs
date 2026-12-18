@@ -43,6 +43,7 @@ const lazy = XPCOMUtils.declareLazy({
 /** @typedef {import("moz-src:///browser/components/aiwindow/ui/modules/SmartFormFillController.sys.mjs").SelectedTab} SelectedTab */
 /** @typedef {import("moz-src:///browser/components/aiwindow/ui/modules/SmartFormFillDocument.sys.mjs").FormData} FormData */
 /** @typedef {import("moz-src:///browser/components/aiwindow/ui/modules/SmartFormFillDocument.sys.mjs").FocusedForm} FocusedForm  */
+/** @typedef {import("moz-src:///browser/components/aiwindow/models/SmartFormFillModel.sys.mjs").FieldData} FieldData */
 /** @typedef {import("moz-src:///browser/components/aiwindow/models/SmartFormFillModel.sys.mjs").PageInfo} PageInfo */
 /** @typedef {import("moz-src:///browser/components/aiwindow/ui/modules/SmartFormFillAutocomplete.sys.mjs").SmartFormFillAutocompleteSource} SmartFormFillAutocompleteSource */
 /** @typedef {import("chrome://browser/content/aiwindow/modules/SmartFormFillConstants.mjs").FormReviewField} FormReviewField */
@@ -460,7 +461,7 @@ export class SmartFormFillParent extends JSWindowActorParent {
       };
       this.#formMetadataById.set(focusedForm.id, metadata);
       this.#telemetry.startFlow(focusedForm.id);
-    } else if (this.#hasFormStructureChanged(metadata.formData, formData)) {
+    } else if (this.#hasFormChanged(metadata.formData, formData)) {
       this.#invalidateFormMetadata(metadata, formData);
     }
 
@@ -468,25 +469,54 @@ export class SmartFormFillParent extends JSWindowActorParent {
   }
 
   /**
-   * Checks whether fields were added to or removed from a form.
+   * Checks whether fields were added to or removed from a form, or whether any
+   * of its fields changed in a way that changes what the model is told about
+   * it. Labels and nearby text are left out, since validation messages change
+   * them.
    *
    * @param {FormData} previousFormData Previously cached form data.
    * @param {FormData} formData Current form data.
-   * @returns {boolean} Whether the form field collection changed.
+   * @returns {boolean} Whether the form fields or their classification changed.
    */
-  #hasFormStructureChanged(previousFormData, formData) {
+  #hasFormChanged(previousFormData, formData) {
     if (previousFormData.fields.length !== formData.fields.length) {
       return true;
     }
 
-    const previousFieldIds = new Set(
-      previousFormData.fields.map(({ id }) => id)
+    const previousFieldsById = new Map(
+      previousFormData.fields.map(field => [field.id, field])
     );
-    return formData.fields.some(({ id }) => !previousFieldIds.has(id));
+    return formData.fields.some(field => {
+      const previousField = previousFieldsById.get(field.id);
+      return !previousField || this.#hasFieldChanged(previousField, field);
+    });
   }
 
   /**
-   * Invalidates cached model metadata after a form structure change.
+   * Checks whether a field changed in a way that changes what the model is
+   * told about it. An autocomplete of "on" or "off" says nothing about the
+   * field's type, so switching to one is ignored, to keep sites that switch to
+   * "off" on focus from invalidating on every focus change.
+   *
+   * @param {FieldData} previousField
+   * @param {FieldData} field
+   * @returns {boolean}
+   */
+  #hasFieldChanged(previousField, field) {
+    const isAutocompleteChanged =
+      previousField.autocomplete !== field.autocomplete &&
+      !["on", "off"].includes(field.autocomplete);
+
+    return (
+      isAutocompleteChanged ||
+      ["localGuess", "name", "inputType", "maxlength"].some(
+        key => previousField[key] !== field[key]
+      )
+    );
+  }
+
+  /**
+   * Invalidates cached model metadata after a form change.
    *
    * @param {FormMetadataState} metadata Metadata to invalidate.
    * @param {FormData} formData Updated form data.
@@ -1006,7 +1036,7 @@ export class SmartFormFillParent extends JSWindowActorParent {
         continue;
       }
 
-      if (this.#hasFormStructureChanged(metadata.formData, formData)) {
+      if (this.#hasFormChanged(metadata.formData, formData)) {
         this.#invalidateFormMetadata(metadata, formData);
       }
     }

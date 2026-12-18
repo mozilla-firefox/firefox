@@ -1,0 +1,52 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Smart Form Fill field heuristics test forms</title>
+  </head>
+  <body>
+    <form id="profile">
+      <label>
+        Name
+        <input id="name" name="name" />
+      </label>
+      <label>
+        Email
+        <input id="email" name="email" type="email" />
+      </label>
+      <label>
+        Graduation year
+        <input id="graduation-year" name="graduation-year" />
+      </label>
+      <label>
+        Postal code
+        <input id="postal-code" name="zip" autocomplete="shopify checkout" />
+      </label>
+      <label>
+        Verification code
+        <input id="code" name="code" autocomplete="one-time-code" />
+      </label>
+    </form>
+    <form id="payment">
+      <label>
+        Email
+        <input id="billing-email" name="billing-email" type="email" />
+      </label>
+      <label>
+        Card number
+        <input id="card-number" name="card-number" autocomplete="cc-number" />
+      </label>
+      <label>
+        Name
+        <input
+          id="full-name"
+          name="full-name"
+          list="full-names"
+        />
+      </label>
+      <datalist id="full-names">
+        <option value="Test Name"></option>
+      </datalist>
+    </form>
+  </body>
+</html>

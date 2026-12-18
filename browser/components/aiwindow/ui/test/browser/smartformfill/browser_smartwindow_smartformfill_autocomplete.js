@@ -382,5 +382,33 @@ describe("Smart Form Fill autocomplete row item menu", () => {
       await hoverRow(win, popup, addressItem);
       await assertPreviewedFields(browser, true);
     });
+
+    it("picks a saved address using a field's autocomplete set after detection", async () => {
+      await formAutofillStorage.addresses.add(TEST_ADDRESS);
+      const tabUpdated = waitForTabChange("TabAttrModified");
+      await promiseNavigateAndLoad(
+        win.gBrowser.selectedBrowser,
+        CREDIT_CARD_FORM_URL
+      );
+      await tabUpdated;
+      const browser = win.gBrowser.selectedBrowser;
+      await waitForSmartFormFillProvider(browser, "#reference");
+      await SpecialPowers.spawn(browser, [], () => {
+        const doc = content.document;
+        doc.querySelector("#email").value = "typed@example.com";
+        doc.querySelector("#reference").setAttribute("autocomplete", "email");
+      });
+
+      const { row } = await openAutocomplete(win, "#reference", engine);
+
+      Assert.equal(
+        row.sourcesPillsLabel,
+        await lazy.l10n.formatValue(
+          "ai-smart-form-fill-autocomplete-source-count",
+          { count: 1 }
+        ),
+        "The saved address counts as a source for the field's new autocomplete"
+      );
+    });
   });
 });

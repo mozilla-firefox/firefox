@@ -145,6 +145,39 @@ describe("Smart Form Fill form review filling", () => {
     await dialogClosed;
   });
 
+  it("skips a field that becomes a credit card field before filling", async () => {
+    const { dialog, reviewBrowser } = await openGeneratedFormReview(context);
+
+    await SpecialPowers.spawn(context.win.gBrowser.selectedBrowser, [], () => {
+      content.document
+        .querySelector("#email")
+        .setAttribute("autocomplete", "cc-number");
+    });
+    await activateFormReviewButton(
+      reviewBrowser,
+      "ai-smart-form-fill-fill-form-button"
+    );
+    await waitForFormReviewState(reviewBrowser, FORM_REVIEW_STATES.FINAL);
+
+    Assert.equal(
+      await getFormFieldValue(context.win.gBrowser.selectedBrowser, "#email"),
+      "",
+      "Filling should leave a credit card field empty"
+    );
+    Assert.equal(
+      (await getFormReviewSnapshot(reviewBrowser)).filledFieldCount,
+      0,
+      "No fields should have been filled"
+    );
+
+    const dialogClosed = waitForFormReviewClose(context.win, dialog);
+    await activateFormReviewButton(
+      reviewBrowser,
+      "ai-smart-form-fill-close-review-button"
+    );
+    await dialogClosed;
+  });
+
   describe("when filling the form fails", () => {
     let dialog, reviewBrowser, formBrowser, fillStub;
 

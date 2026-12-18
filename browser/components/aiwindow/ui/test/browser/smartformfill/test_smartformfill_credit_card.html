@@ -1,0 +1,39 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Smart Form Fill credit card test form</title>
+  </head>
+  <body>
+    <form>
+      <label>
+        Email
+        <input id="email" name="email" type="email" />
+      </label>
+      <label>
+        Reference
+        <input id="reference" name="reference" />
+      </label>
+      <label>
+        Name on card
+        <input id="cc-name" name="cc-name" autocomplete="cc-name" />
+      </label>
+      <label>
+        Card number
+        <input
+          id="cc-number"
+          name="cc-number"
+          autocomplete="cc-number"
+          list="card-numbers"
+        />
+      </label>
+      <datalist id="card-numbers">
+        <option value="4111111111111111"></option>
+      </datalist>
+      <label>
+        Expiration
+        <input id="cc-exp" name="cc-exp" autocomplete="cc-exp" />
+      </label>
+    </form>
+  </body>
+</html>
