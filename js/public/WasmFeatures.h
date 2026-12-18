@@ -36,6 +36,7 @@
 //    this feature.
 // 6. [fuzzing] Add the feature to gluesmith/src/lib.rs, if wasm-smith has
 //    support for it.
+// 7. Add the feature to js-config.h.in, under "Experimental WASM features".
 
 #ifdef ENABLE_WASM_RELAXED_SIMD
 #  define WASM_RELAXED_SIMD_ENABLED 1
