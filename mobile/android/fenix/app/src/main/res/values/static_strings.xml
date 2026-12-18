@@ -217,6 +217,8 @@
 
     <string name="preferences_debug_settings_enable_sync_per_device" translatable="false">Enable per-device sync semantics (requires restart, cannot be undone)</string>
 
+    <string name="preferences_debug_settings_enable_per_device_sync_notice" translatable="false">Show per-device Sync notice (requires per-device sync)</string>
+
     <!-- Label for using the open links in video sharing sites preference in secret settings. -->
     <string name="preferences_debug_settings_open_links_in_video_sharing" translatable="false">Open links in video sharing sites preference</string>
 
