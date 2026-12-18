@@ -3500,15 +3500,14 @@ class VldiModeBroadcastBitExpandedU8To64
     }
     const uint64_t dword = static_cast<uint64_t>(lanes[0]);
     bool expandable = true;
-    uint32_t data = 0;
+    uint16_t data = 0;
     for (uint8_t i = 0; i < 8 && expandable; i++) {
       const uint8_t byte = ByteAt(dword, i);
       const bool set = byte == 0xFF;
       expandable &= (set || byte == 0);
-      data |= (static_cast<uint32_t>(set) << i);
+      data |= (static_cast<uint16_t>(set) << i);
     }
-    return expandable ? std::make_optional(static_cast<uint16_t>(data))
-                      : std::nullopt;
+    return expandable ? std::make_optional(data) : std::nullopt;
   }
 };
 
