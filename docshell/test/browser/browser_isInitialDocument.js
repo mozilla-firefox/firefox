@@ -3,6 +3,10 @@
 
 "use strict";
 
+// Web progress only holds weak references to its listeners, so this keeps
+// them alive until they are removed.
+const gProgressListeners = new Set();
+
 // Tag every new WindowGlobalParent with an expando indicating whether or not
 // they were an initial document when they were created for the duration of this
 // test.
@@ -304,9 +308,11 @@ add_task(async function windowless_browser() {
           wpl,
           Ci.nsIWebProgress.NOTIFY_ALL
         );
+        gProgressListeners.delete(wpl);
         resolve();
       },
     };
+    gProgressListeners.add(wpl);
     browsingContext.webProgress.addProgressListener(
       wpl,
       Ci.nsIWebProgress.NOTIFY_ALL
