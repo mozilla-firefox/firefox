@@ -8219,8 +8219,7 @@ nsresult nsDocShell::HandleSameDocumentNavigation(
       MaybeFireTraverseHistory(aLoadState);
     }
 
-    if (mIsBeingDestroyed) {
-      // navigate handler destroyed this docshell.
+    if (mIsBeingDestroyed || GetExtantDocument() != doc) {
       return NS_ERROR_NOT_AVAILABLE;
     }
   }
@@ -11157,7 +11156,8 @@ nsresult nsDocShell::AddState(JS::Handle<JS::Value> aData,
     NS_ENSURE_SUCCESS(rv, rv);
 
     RefPtr<Document> newDocument = GetDocument();
-    if (!newDocument) {
+    // document is known to be not-null
+    if (newDocument != document) {
       return NS_ERROR_DOM_SECURITY_ERR;
     }
     nsCOMPtr<nsIPrincipal> newPrincipal = newDocument->NodePrincipal();
@@ -11240,7 +11240,7 @@ nsresult nsDocShell::AddState(JS::Handle<JS::Value> aData,
           /* aNavigationAPIState */ nullptr, scContainer);
 
       // Step 9
-      if (!shouldContinue) {
+      if (!shouldContinue || GetExtantDocument() != document) {
         return NS_OK;
       }
     }
