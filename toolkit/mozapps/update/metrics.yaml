@@ -1861,6 +1861,8 @@ update.settings:
     send_in_pings:
       - metrics
       - update
+    no_lint:
+      - UNKNOWN_PING_REFERENCED  # Bug 2107570
 
   auto_download:
     type: boolean
