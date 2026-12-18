@@ -3783,6 +3783,9 @@ pref("devtools.popup.disable_autohide", false);
 // Enable the in-progress devtools settings redesign/rewrite
 pref("devtools.settings.redesign-enabled", false);
 
+// Set to true to bypass the onboarding page shown when manually loading about:devtools-toolbox URLs
+pref("devtools.allow-about-toolbox-url", false);
+
 // FirstStartup service time-out in ms
 pref("first-startup.timeout", 30000);
 pref("first-startup.category-tasks-enabled", true);

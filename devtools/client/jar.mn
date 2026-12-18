@@ -367,6 +367,7 @@ devtools.jar:
     content/framework/browser-toolbox/window.js (framework/browser-toolbox/window.js)
     content/framework/components/DebugTargetErrorPage.css (framework/components/DebugTargetErrorPage.css)
     content/framework/components/ChromeDebugToolbar.css (framework/components/ChromeDebugToolbar.css)
+    content/framework/components/OnboardingPage.css (framework/components/OnboardingPage.css)
 
     # DOM
     content/dom/index.html (dom/index.html)

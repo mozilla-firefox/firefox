@@ -1,0 +1,81 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+.onboarding-page {
+  /* from about:config */
+  --color-accent-primary: light-dark(var(--color-violet-50), var(--color-violet-30));
+  --button-background-color-primary: var(--color-accent-primary);
+  --button-text-color-primary: light-dark(var(--color-white), var(--color-gray-70));
+  --font-size-root: 15px;
+  --font-size-xxxlarge: 3rem;
+  --space-xlarge: 2rem;
+  --background-color-canvas: light-dark(var(--color-gray-05), var(--color-gray-85));
+  --focus-outline-color: var(--color-accent-primary);
+
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  min-height: 100vh;
+  padding: 48px;
+  align-items: center;
+  justify-content: center;
+
+  font: message-box;
+  font-size: var(--font-size-root);
+  background-color: var(--background-color-canvas);
+
+  .onboarding-container {
+    background-image: url("chrome://global/skin/icons/warning.svg");
+    fill: #fcd100;
+    -moz-context-properties: fill;
+    background-position: left 1.5em;
+    background-repeat: no-repeat;
+    background-size: 3.5em;
+    padding-inline-start: 4.5em;
+
+    @media (max-width: 800px) {
+      padding-inline-start: 0;
+      padding-block-start: 3em;
+      background-position: left 0;
+    }
+
+    &:-moz-locale-dir(rtl) {
+      background-position-x: right;
+    }
+
+    h1 {
+      font-size: var(--font-size-xxxlarge);
+      padding-bottom: var(--space-medium);
+    }
+
+    input[type="checkbox"] {
+      accent-color: var(--color-accent-primary);
+      margin-inline: 0 var(--checkbox-margin-inline);
+      border: var(--button-border);
+      border-radius: var(--button-border-radius);
+      outline: var(--focus-outline-width) solid transparent;
+
+      &:focus-visible {
+        outline-color: var(--focus-outline-color);
+      }
+    }
+
+    button {
+      background-color: var(--button-background-color-primary);
+      color: var(--button-text-color-primary);
+      accent-color: var(--color-accent-primary);
+      padding: 0 var(--space-xlarge);
+      border: var(--button-border);
+      border-radius: var(--button-border-radius);
+      font-size: 1em;
+      min-height: 2.1em;
+      font-weight: var(--button-font-weight);
+
+      &:focus-visible {
+        outline: var(--focus-outline-width) solid var(--focus-outline-color);
+        outline-offset: var(--focus-outline-offset);
+      }
+    }
+  }
+}

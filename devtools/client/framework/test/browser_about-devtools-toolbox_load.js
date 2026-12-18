@@ -8,6 +8,9 @@
  * paramters
  */
 add_task(async function () {
+  // Ensure always allowing tab debugging to display the error and bypass the onboarding page
+  await pushPref("devtools.aboutdebugging.local-tab-debugging", true);
+
   // test that error is shown when missing `type` param
   let { document, tab } = await openAboutToolbox({ invalid: "invalid" });
   await assertErrorIsShown(document);

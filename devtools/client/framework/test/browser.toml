@@ -62,6 +62,8 @@ skip-if = [
 
 ["browser_about-devtools-toolbox_load.js"]
 
+["browser_about-devtools-toolbox_onboarding.js"]
+
 ["browser_about-devtools-toolbox_reload.js"]
 
 ["browser_commands_from_url.js"]

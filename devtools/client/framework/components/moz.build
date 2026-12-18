@@ -8,6 +8,7 @@ DevToolsModules(
     "DebugTargetErrorPage.js",
     "DebugTargetInfo.js",
     "MeatballMenu.js",
+    "OnboardingPage.js",
     "ToolboxController.js",
     "ToolboxTab.js",
     "ToolboxTabs.js",
