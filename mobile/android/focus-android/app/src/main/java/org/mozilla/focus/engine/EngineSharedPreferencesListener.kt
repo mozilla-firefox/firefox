@@ -5,31 +5,12 @@
 package org.mozilla.focus.engine
 
 import android.content.Context
-import androidx.preference.Preference
 import org.mozilla.focus.GleanMetrics.TrackingProtection
-import org.mozilla.focus.R
 import org.mozilla.focus.components.EngineProvider
 import org.mozilla.focus.ext.components
 
-/** SharedPreference listener that will update the engine whenever the user changes settings. */
-class EngineSharedPreferencesListener(private val context: Context) : Preference.OnPreferenceChangeListener {
-
-    override fun onPreferenceChange(preference: Preference, newValue: Any?): Boolean {
-        when (preference.key) {
-            context.getString(R.string.pref_key_performance_enable_cookies) ->
-                updateTrackingProtectionPolicy(newCookieValue = newValue as String)
-
-            context.getString(R.string.pref_key_safe_browsing) -> updateSafeBrowsingPolicy(newValue as Boolean)
-
-            context.getString(R.string.pref_key_performance_block_javascript) ->
-                updateJavaScriptSetting(newValue as Boolean)
-
-            context.getString(R.string.pref_key_performance_block_webfonts) ->
-                updateWebFontsBlocking(newValue as Boolean)
-        }
-
-        return true
-    }
+/** Updates the engine whenever the user changes settings. */
+class EngineSharedPreferencesListener(private val context: Context) {
 
     internal fun updateTrackingProtectionPolicy(
         source: String? = null,
@@ -55,12 +36,12 @@ class EngineSharedPreferencesListener(private val context: Context) : Preference
         components.sessionUseCases.reload()
     }
 
-    private fun updateSafeBrowsingPolicy(newValue: Boolean) {
+    internal fun updateSafeBrowsingPolicy(newValue: Boolean) {
         EngineProvider.setupSafeBrowsing(context.components.engine, newValue)
         context.components.sessionUseCases.reload()
     }
 
-    private fun updateJavaScriptSetting(newValue: Boolean) {
+    internal fun updateJavaScriptSetting(newValue: Boolean) {
         val components = context.components
 
         components.engineDefaultSettings.javascriptEnabled = !newValue
@@ -68,7 +49,7 @@ class EngineSharedPreferencesListener(private val context: Context) : Preference
         components.sessionUseCases.reload()
     }
 
-    private fun updateWebFontsBlocking(newValue: Boolean) {
+    internal fun updateWebFontsBlocking(newValue: Boolean) {
         val components = context.components
 
         components.engineDefaultSettings.webFontsEnabled = !newValue

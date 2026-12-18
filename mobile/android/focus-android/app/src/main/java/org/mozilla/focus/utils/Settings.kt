@@ -151,12 +151,22 @@ class Settings(private val context: Context) : PreferencesHolder {
             false,
         )
 
+    /** Persists whether web fonts should be blocked. */
+    fun setBlockWebFonts(enabled: Boolean) {
+        preferences.edit { putBoolean(getPreferenceKey(R.string.pref_key_performance_block_webfonts), enabled) }
+    }
+
     /** Checks if JavaScript should be blocked. Defaults to false. */
     fun shouldBlockJavaScript(): Boolean =
         preferences.getBoolean(
             getPreferenceKey(R.string.pref_key_performance_block_javascript),
             false,
         )
+
+    /** Persists whether JavaScript should be blocked. */
+    fun setBlockJavaScript(enabled: Boolean) {
+        preferences.edit { putBoolean(getPreferenceKey(R.string.pref_key_performance_block_javascript), enabled) }
+    }
 
     /**
      * Gets or sets the raw string value for the cookie blocking preference. It is recommended to use a typed version of
@@ -182,11 +192,21 @@ class Settings(private val context: Context) : PreferencesHolder {
      */
     fun shouldUseBiometrics(): Boolean = preferences.getBoolean(getPreferenceKey(R.string.pref_key_biometric), false)
 
+    /** Persists whether the app should be secured using biometric authentication. */
+    fun setUseBiometrics(enabled: Boolean) {
+        preferences.edit { putBoolean(getPreferenceKey(R.string.pref_key_biometric), enabled) }
+    }
+
     /**
      * Checks if the app should be in "secure mode", preventing screenshots and hiding content in the recent apps
      * switcher. Defaults to false.
      */
     fun shouldUseSecureMode(): Boolean = preferences.getBoolean(getPreferenceKey(R.string.pref_key_secure), false)
+
+    /** Persists whether the app should be in "secure mode". */
+    fun setUseSecureMode(enabled: Boolean) {
+        preferences.edit { putBoolean(getPreferenceKey(R.string.pref_key_secure), enabled) }
+    }
 
     /** Persists the name of the default search engine. */
     fun setDefaultSearchEngineByName(name: String) {
@@ -230,12 +250,22 @@ class Settings(private val context: Context) : PreferencesHolder {
             true,
         )
 
+    /** Persists whether ad trackers should be blocked. */
+    fun setBlockAdTrackers(enabled: Boolean) {
+        preferences.edit { putBoolean(getPreferenceKey(R.string.pref_key_privacy_block_ads), enabled) }
+    }
+
     /** Determines whether safe browsing should be enabled based on the user's preference. Defaults to true. */
     fun shouldUseSafeBrowsing() =
         preferences.getBoolean(
             getPreferenceKey(R.string.pref_key_safe_browsing),
             true,
         )
+
+    /** Persists whether safe browsing should be enabled. */
+    fun setUseSafeBrowsing(enabled: Boolean) {
+        preferences.edit { putBoolean(getPreferenceKey(R.string.pref_key_safe_browsing), enabled) }
+    }
 
     /** Checks if analytic trackers should be blocked. Defaults to true. */
     fun shouldBlockAnalyticTrackers() =
@@ -244,6 +274,11 @@ class Settings(private val context: Context) : PreferencesHolder {
             true,
         )
 
+    /** Persists whether analytic trackers should be blocked. */
+    fun setBlockAnalyticTrackers(enabled: Boolean) {
+        preferences.edit { putBoolean(getPreferenceKey(R.string.pref_key_privacy_block_analytics), enabled) }
+    }
+
     /** Checks if social media trackers should be blocked. Defaults to true. */
     fun shouldBlockSocialTrackers() =
         preferences.getBoolean(
@@ -251,12 +286,22 @@ class Settings(private val context: Context) : PreferencesHolder {
             true,
         )
 
+    /** Persists whether social media trackers should be blocked. */
+    fun setBlockSocialTrackers(enabled: Boolean) {
+        preferences.edit { putBoolean(getPreferenceKey(R.string.pref_key_privacy_block_social), enabled) }
+    }
+
     /** Checks if "other" trackers (e.g., content trackers) should be blocked. Defaults to false. */
     fun shouldBlockOtherTrackers() =
         preferences.getBoolean(
             getPreferenceKey(R.string.pref_key_privacy_block_other3),
             false,
         )
+
+    /** Persists whether "other" trackers should be blocked. */
+    fun setBlockOtherTrackers(enabled: Boolean) {
+        preferences.edit { putBoolean(getPreferenceKey(R.string.pref_key_privacy_block_other3), enabled) }
+    }
 
     /** Checks if the user has ever manually toggled the search suggestions setting. */
     fun userHasToggledSearchSuggestions(): Boolean =
@@ -373,6 +418,11 @@ class Settings(private val context: Context) : PreferencesHolder {
         } else {
             Engine.HttpsOnlyMode.DISABLED
         }
+    }
+
+    /** Persists whether HTTPS-Only Mode is enabled. */
+    fun setHttpsOnlyModeEnabled(enabled: Boolean) {
+        preferences.edit { putBoolean(getPreferenceKey(R.string.pref_key_https_only), enabled) }
     }
 
     /** Determines whether the daily usage ping for telemetry is enabled. */

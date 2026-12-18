@@ -4,8 +4,6 @@
 
 package org.mozilla.focus.settings.privacy
 
-import android.content.Context
-import android.util.AttributeSet
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -31,32 +29,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.preference.Preference
-import androidx.preference.PreferenceViewHolder
 import mozilla.components.compose.base.button.IconButton
 import org.mozilla.focus.R
-import org.mozilla.focus.databinding.FocusPreferenceComposeLayoutBinding
-import org.mozilla.focus.ext.settings
 import org.mozilla.focus.ui.theme.FocusTheme
 import org.mozilla.focus.ui.theme.focusColors
 import org.mozilla.focus.ui.theme.focusDimensions
-
-/** A custom [Preference] that displays a tooltip using Compose. */
-class PreferenceToolTipCompose(context: Context, attrs: AttributeSet?) : Preference(context, attrs) {
-
-    override fun onBindViewHolder(holder: PreferenceViewHolder) {
-        super.onBindViewHolder(holder)
-        val binding = FocusPreferenceComposeLayoutBinding.bind(holder.itemView)
-        binding.toolTipContent.setContent {
-            ToolTipContent(
-                onDismissButton = {
-                    context.settings.shouldShowPrivacySecuritySettingsToolTip = false
-                    preferenceManager.preferenceScreen.removePreference(this)
-                }
-            )
-        }
-    }
-}
 
 @Composable
 @Preview

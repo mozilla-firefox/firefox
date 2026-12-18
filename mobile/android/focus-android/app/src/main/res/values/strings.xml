@@ -292,13 +292,9 @@
     <string name="preference_default_browser2">Make %1$s default browser</string>
 
     <string name="preference_category_mozilla" tools:ignore="BrandUsage">Mozilla</string>
-    <string name="preference_mozilla_telemetry2">Send usage data</string>
 
     <!-- A link to SUMO at the end of the summary (preference_mozilla_telemetry_summary2) of the "Send anonymous usage data" setting. -->
     <string name="preference_mozilla_telemetry_summary">Learn more</string>
-
-    <!-- %1$s will be replaced with the name of the app (e.g. Firefox Focus) -->
-    <string name="preference_mozilla_telemetry_summary2" tools:ignore="BrandUsage">Mozilla strives to collect only what we need to provide and improve %1$s for everyone.</string>
 
     <!-- Preference switch for daily usage ping data collection -->
     <string name="preference_daily_usage_ping_title">Daily usage ping</string>

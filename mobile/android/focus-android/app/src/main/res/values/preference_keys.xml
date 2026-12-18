@@ -20,8 +20,6 @@
     <string name="pref_key_privacy_block_other3" translatable="false"><xliff:g id="preference_key">pref_privacy_block_other3</xliff:g></string>
     <string name="pref_key_privacy_total_trackers_blocked_count" translatable="false"><xliff:g id="preference_key">pref_key_privacy_total_trackers_blocked_count</xliff:g></string>
 
-    <string name="pref_key_tool_tip" translatable="false"><xliff:g id="preference_key">pref_key_tool_tip</xliff:g></string>
-
     <string name="pref_key_performance_block_webfonts" translatable="false"><xliff:g id="preference_key">pref_performance_block_webfonts</xliff:g></string>
     <string name="pref_key_performance_block_javascript" translatable="false"><xliff:g id="preference_key">pref_performance_block_javascript</xliff:g></string>
     <string name="pref_key_performance_enable_cookies" translatable="false"><xliff:g id="preference_key">pref_performance_enable_cookies</xliff:g></string>
@@ -58,12 +56,9 @@
 
     <string name="app_launch_count" translatable="false"><xliff:g id="preference_key">app_launch_count</xliff:g></string>
 
-    <string name="pref_key_category_security" translatable="false"><xliff:g id="preference_key">security_category</xliff:g></string>
-
     <string name="pref_key_search_widget_installed" translatable="false"><xliff:g id="preference_key">pref_key_search_widget_installed</xliff:g></string>
     <string name="pref_key_clear_browsing_sessions" translatable="false"><xliff:g id="preference_key">pref_key_clear_browsing_sessions</xliff:g></string>
 
-    <string name="pref_key_screen_exceptions" translatable="false"><xliff:g id="preference_key">pref_screen_exceptions</xliff:g></string>
     <string name="pref_cfr_visibility_for_tracking_protection" translatable="false"><xliff:g id="preference_key">pref_cfr_visibility_for_tracking_protection</xliff:g></string>
     <string name="pref_cfr_visibility_for_start_browsing" translatable="false"><xliff:g id="preference_key">pref_cfr_visibility_for_start_browsing</xliff:g></string>
 
@@ -81,7 +76,6 @@
     <string name="pref_key_blocked" translatable="false"><xliff:g id="preference_key">pref_key_blocked</xliff:g></string>
     <string name="pref_key_allowed" translatable="false"><xliff:g id="preference_key">pref_key_allowed</xliff:g></string>
 
-    <string name="pref_key_site_permissions" translatable="false"><xliff:g id="preference_key">pref_key_privacy_site_permissions</xliff:g></string>
     <string name="pref_key_autoplay" translatable="false"><xliff:g id="preference_key">pref_key_autoplay</xliff:g></string>
     <string name="pref_key_browser_feature_media_key_system_access" translatable="false"><xliff:g id="preference_key">pref_key_browser_feature_media_key_system_access</xliff:g></string>
     <string name="pref_key_phone_feature_camera" translatable="false"><xliff:g id="preference_key">pref_key_phone_feature_camera</xliff:g></string>
