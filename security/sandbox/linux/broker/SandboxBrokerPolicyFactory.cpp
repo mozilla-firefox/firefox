@@ -434,12 +434,31 @@ static void AddGLDependencies(SandboxBroker::Policy* policy) {
     policy->AddTree(rdonly, snapDesktopShare.get());
   }
 
-  // Introduced by Snap's core24 changes there is a gpu-2404 dependency and
-  // it is recommended to allow access to all of it?
+  // Snap's GPU content interface mounts Mesa under $SNAP/gpu-<base>
+  // (gpu-2404 on core24, gpu-2604 on core26), and Mesa and glvnd read
+  // their data files (egl_vendor.d, drirc.d) from there.  Allow all of
+  // $SNAP rather than one directory per base: it holds only read-only
+  // squashfs images and bind mounts of them, and content processes
+  // already get it (bug 1732580).
   if (const char* snapRoot = PR_GetEnv("SNAP")) {
-    nsAutoCString snapRootString(snapRoot);
-    snapRootString.AppendLiteral("/gpu-2404");
-    policy->AddTree(rdonly, snapRootString.get());
+    policy->AddTree(rdonly, snapRoot);
+  }
+
+  // Allow the EGL vendor directories glvnd is told to read.
+  //
+  // libglvnd's libEGL finds vendor libraries through the JSON files in these
+  // directories, and launchers that relocate GPU drivers point it outside
+  // /usr/share: the snap GPU wrapper lists the host NVIDIA driver's
+  // /var/lib/snapd/lib/glvnd/egl_vendor.d, which is not under $SNAP.
+  if (const char* eglVendorDirs = PR_GetEnv("__EGL_VENDOR_LIBRARY_DIRS")) {
+    nsAutoCString dirs(eglVendorDirs);
+    for (const nsACString& dir : dirs.Split(':')) {
+      char* resolvedDir = realpath(PromiseFlatCString(dir).get(), nullptr);
+      if (resolvedDir) {
+        policy->AddTree(rdonly, resolvedDir);
+        free(resolvedDir);
+      }
+    }
   }
 
   // Note: This function doesn't do anything about Mesa's shader
