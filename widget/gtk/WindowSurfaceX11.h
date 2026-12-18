@@ -21,10 +21,10 @@ class WindowSurfaceX11 : public WindowSurface {
   WindowSurfaceX11(Display* aDisplay, Window aWindow, Visual* aVisual,
                    unsigned int aDepth);
 
- protected:
   static gfx::SurfaceFormat GetVisualFormat(const Visual* aVisual,
                                             unsigned int aDepth);
 
+ protected:
   Display* const mDisplay;
   const Window mWindow;
   Visual* const mVisual;

@@ -5,11 +5,14 @@
 
 #include "WindowSurfaceX11Image.h"
 
-#include <cairo-xlib.h>
-#include <cairo.h>
+#include <X11/Xutil.h>
 
+#include <bit>
+
+#include "X11UndefineNone.h"
 #include "gfxPlatform.h"
 #include "mozilla/gfx/2D.h"
+#include "mozilla/gfx/Logging.h"
 
 namespace mozilla::widget {
 
@@ -20,44 +23,37 @@ WindowSurfaceX11Image::WindowSurfaceX11Image(Display* aDisplay, Window aWindow,
                                              unsigned int aDepth)
     : WindowSurfaceX11(aDisplay, aWindow, aVisual, aDepth) {}
 
-WindowSurfaceX11Image::~WindowSurfaceX11Image() = default;
-
-static cairo_format_t ToCairoFormat(SurfaceFormat aFormat) {
-  switch (aFormat) {
-    case SurfaceFormat::B8G8R8A8:
-      return CAIRO_FORMAT_ARGB32;
-    case SurfaceFormat::B8G8R8X8:
-      return CAIRO_FORMAT_RGB24;
-    case SurfaceFormat::R5G6B5_UINT16:
-      return CAIRO_FORMAT_RGB16_565;
-    default:
-      MOZ_ASSERT_UNREACHABLE("Unexpected window surface format");
-      return CAIRO_FORMAT_ARGB32;
+WindowSurfaceX11Image::~WindowSurfaceX11Image() {
+  if (mGC) {
+    XFreeGC(mDisplay, mGC);
   }
 }
 
 already_AddRefed<gfx::DrawTarget> WindowSurfaceX11Image::Lock(
     const LayoutDeviceIntRegion& aRegion) {
+  if (mFormat == SurfaceFormat::UNKNOWN) {
+    gfxCriticalNoteOnce << "Unsupported X11 visual, depth " << mDepth;
+    return nullptr;
+  }
+
   gfx::IntRect bounds = aRegion.GetBounds().ToUnknownRect();
   gfx::IntSize size(bounds.XMost(), bounds.YMost());
 
   if (!mImageSurface || !(size <= mImageSurface->GetSize())) {
-    SurfaceFormat format = mFormat;
-    if (format == SurfaceFormat::UNKNOWN) {
-      format = mDepth == 32 ? SurfaceFormat::B8G8R8A8 : SurfaceFormat::B8G8R8X8;
-    }
     mImageSurface =
-        Factory::CreateDataSourceSurface(size, format, /* aZero = */ true);
+        Factory::CreateDataSourceSurface(size, mFormat, /* aZero = */ true);
     if (!mImageSurface) {
       return nullptr;
     }
   }
 
-  // Report BGRX as BGRA to the draw target. The alpha channel will be
-  // discarded when we put the image.
+  // Report BGRX / RGBX as BGRA / RGBA to the draw target. The alpha channel
+  // will be discarded when we put the image.
   SurfaceFormat format = mImageSurface->GetFormat();
   if (format == SurfaceFormat::B8G8R8X8) {
     format = SurfaceFormat::B8G8R8A8;
+  } else if (format == SurfaceFormat::R8G8B8X8) {
+    format = SurfaceFormat::R8G8B8A8;
   }
 
   return gfxPlatform::CreateDrawTargetForData(mImageSurface->GetData(),
@@ -67,37 +63,44 @@ already_AddRefed<gfx::DrawTarget> WindowSurfaceX11Image::Lock(
 
 void WindowSurfaceX11Image::Commit(
     const LayoutDeviceIntRegion& aInvalidRegion) {
-  if (!mImageSurface) {
+  if (!mImageSurface || aInvalidRegion.IsEmpty()) {
     return;
   }
 
-  gfx::IntRect bounds = aInvalidRegion.GetBounds().ToUnknownRect();
-  if (bounds.IsEmpty()) {
-    return;
-  }
-
-  gfx::IntSize size = mImageSurface->GetSize();
-  cairo_surface_t* source = cairo_image_surface_create_for_data(
-      mImageSurface->GetData(), ToCairoFormat(mImageSurface->GetFormat()),
-      size.width, size.height, mImageSurface->Stride());
-  cairo_surface_t* target = cairo_xlib_surface_create(
-      mDisplay, mWindow, mVisual, bounds.XMost(), bounds.YMost());
-  if (cairo_surface_status(source) == CAIRO_STATUS_SUCCESS &&
-      cairo_surface_status(target) == CAIRO_STATUS_SUCCESS) {
-    cairo_t* cr = cairo_create(target);
-    cairo_set_source_surface(cr, source, 0, 0);
-    cairo_set_operator(cr, CAIRO_OPERATOR_SOURCE);
-    cairo_set_antialias(cr, CAIRO_ANTIALIAS_NONE);
-    for (auto iter = aInvalidRegion.RectIter(); !iter.Done(); iter.Next()) {
-      const auto& r = iter.Get();
-      cairo_rectangle(cr, r.x, r.y, r.width, r.height);
+  if (!mGC) {
+    mGC = XCreateGC(mDisplay, mWindow, 0, nullptr);
+    if (!mGC) {
+      return;
     }
-    cairo_fill(cr);
-    cairo_destroy(cr);
-    cairo_surface_flush(target);
   }
-  cairo_surface_destroy(target);
-  cairo_surface_destroy(source);
+
+  IntRect surfaceRect(IntPoint(), mImageSurface->GetSize());
+  XImage* image = XCreateImage(
+      mDisplay, mVisual, mDepth, ZPixmap, 0,
+      reinterpret_cast<char*>(mImageSurface->GetData()), surfaceRect.width,
+      surfaceRect.height, 32, mImageSurface->Stride());
+  if (!image) {
+    return;
+  }
+  // The 8888 formats have a fixed in-memory byte order, while the packed
+  // _UINT16 / _UINT32 formats are stored in native endianness.
+  const bool nativeByteOrder = mFormat == SurfaceFormat::R5G6B5_UINT16 ||
+                               mFormat == SurfaceFormat::R10G10B10A2_UINT32 ||
+                               mFormat == SurfaceFormat::R10G10B10X2_UINT32;
+  image->byte_order = nativeByteOrder && std::endian::native == std::endian::big
+                          ? MSBFirst
+                          : LSBFirst;
+  for (auto iter = aInvalidRegion.RectIter(); !iter.Done(); iter.Next()) {
+    IntRect r = iter.Get().ToUnknownRect().Intersect(surfaceRect);
+    if (!r.IsEmpty()) {
+      XPutImage(mDisplay, mWindow, mGC, image, r.x, r.y, r.x, r.y, r.width,
+                r.height);
+    }
+  }
+  // The pixel data is owned by mImageSurface.
+  image->data = nullptr;
+  XDestroyImage(image);
+  XFlush(mDisplay);
 }
 
 }  // namespace mozilla::widget

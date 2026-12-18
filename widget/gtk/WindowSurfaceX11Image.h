@@ -29,6 +29,7 @@ class WindowSurfaceX11Image : public WindowSurfaceX11 {
 
  private:
   RefPtr<gfx::DataSourceSurface> mImageSurface;
+  GC mGC = nullptr;
 };
 
 }  // namespace widget
