@@ -17,6 +17,23 @@ class TestSkeletonUI(MarionetteTestCase):
                 f"Expected showedPreXULSkeletonUI to be {expected}, got {showed}",
             )
 
+    def restart_with_args(self, extra_args=None):
+        # Quit in-app rather than killing the process, so that pending window
+        # persistence (which writes the skeleton UI registry values) is
+        # flushed. Quitting also lets us control the command line of the next
+        # process.
+        self.marionette.quit()
+        self.marionette.instance.app_args = self.orig_args + (extra_args or [])
+        self.marionette.start_session()
+
+    def setUp(self):
+        super().setUp()
+        self.orig_args = list(self.marionette.instance.app_args)
+
+    def tearDown(self):
+        self.marionette.instance.app_args = self.orig_args
+        super().tearDown()
+
     def test_skeleton_ui(self):
         # Trigger a resize so that the persistence save writes the skeleton
         # UI window dimensions to the registry. On a fresh profile the
@@ -25,17 +42,12 @@ class TestSkeletonUI(MarionetteTestCase):
         rect = self.marionette.window_rect
         self.marionette.set_window_rect(width=rect["width"] + 1, height=rect["height"])
 
-        self.marionette.restart(in_app=False)
-        self.check_skeleton_ui_shown(True)
-
-        self.marionette.instance.app_args.append("--test-skeleton-not-shown")
         try:
-            # in_app=False so Marionette controls the command line and
-            # --test-skeleton-not-shown is passed to the new process.
-            self.marionette.restart(in_app=False)
+            self.restart_with_args()
+            self.check_skeleton_ui_shown(True)
+
+            self.restart_with_args(["--test-skeleton-not-shown"])
             self.check_skeleton_ui_shown(False)
         finally:
-            self.marionette.instance.app_args.remove("--test-skeleton-not-shown")
             self.marionette.set_window_rect(width=rect["width"], height=rect["height"])
-            # Restore the instance to its original state.
-            self.marionette.restart(in_app=False)
+            self.restart_with_args()
