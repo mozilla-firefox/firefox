@@ -169,20 +169,6 @@ topic.
 
 : The test manifest loader to use as defined in `taskgraph.util.chunking.manifest_loaders`.
 
-`bugbug_confidence_threshold`
-
-: How confident bugbug must be that a test manifest is relevant to the push for
-  it to be selected: `very_low`, `low`, `medium`, `high` or `very_high`. The
-  lower the threshold, the more manifests are selected. It is used by
-  the `bugbug` manifest loader and the bugbug optimization strategies
-  selecting manifests.
-
-`bugbug_num_pushes`
-
-: The number of pushes, ending with the current one, whose bugbug results are
-  combined: e.g. with `10`, the manifests bugbug selects for any of the last 10
-  pushes are selected. It is used along with `bugbug_confidence_threshold`.
-
 ## Target Set
 
 The "target set" is the set of task labels which must be included in a task

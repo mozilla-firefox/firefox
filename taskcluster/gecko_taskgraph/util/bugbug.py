@@ -5,28 +5,25 @@
 
 import functools
 import hashlib
-import logging
 import os
 import pathlib
 import subprocess
 import sys
 import time
-from concurrent.futures import ThreadPoolExecutor
 
 import requests
 from mozsystemmonitor.resourcemonitor import FORWARD_ENV, SystemResourceMonitor
 from taskgraph import create
 from taskgraph.util import json
-from taskgraph.util.taskcluster import get_index_url, requests_retry_session
-from taskgraph.util.taskcluster import get_session as get_taskcluster_session
+from taskgraph.util.taskcluster import requests_retry_session
+
+from gecko_taskgraph.util.hg import get_push_data
 
 try:
     # TODO(py3): use time.monotonic()
     from time import monotonic
 except ImportError:
     from time import time as monotonic
-
-logger = logging.getLogger(__name__)
 
 BUGBUG_BASE_URL = "https://bugbug.moz.tools"
 RETRY_TIMEOUT = 9 * 60  # seconds
@@ -69,18 +66,6 @@ def translate_group(group):
             return group.replace(prefix, value)
 
     return group
-
-
-def get_selection_parameters(params):
-    """Return the confidence threshold and number of pushes, as a tuple, with which
-    the manifest loader and the strategies selecting manifests use bugbug's results,
-    from the `bugbug_confidence_threshold` and `bugbug_num_pushes` parameters."""
-    confidence_threshold = next(
-        ct
-        for ct, level in CT_LEVELS.items()
-        if level == params["bugbug_confidence_threshold"]
-    )
-    return confidence_threshold, params["bugbug_num_pushes"]
 
 
 def get_confidence_threshold(data, kind, confidence_threshold):
@@ -444,7 +429,7 @@ def merge_bugbug_replies(data, new_data):
                 continue
 
             dict_value = next(iter(value.values()))
-            if isinstance(dict_value, (list, set)):
+            if isinstance(dict_value, list):
                 for name, configs in value.items():
                     if name not in data[key]:
                         data[key][name] = set()
@@ -454,100 +439,47 @@ def merge_bugbug_replies(data, new_data):
                 for name, confidence in value.items():
                     if name not in data[key] or data[key][name] < confidence:
                         data[key][name] = confidence
-        elif isinstance(value, (list, set)):
+        elif isinstance(value, list):
             if key not in data:
                 data[key] = set()
 
             data[key].update(value)
 
 
-# The decision task of each push stores bugbug's reply for it in this artifact,
-# and is indexed by the push ID.
-DECISION_INDEX_PATH = "gecko.v2.{project}.pushlog-id.{push_id}.decision"
-PUSH_SCHEDULES_ARTIFACT = "public/bugbug-push-schedules.json"
-# Roughly how long to wait for the decision tasks of the previous pushes to
-# finish: requests that started before it may still be retried past it.
-PREVIOUS_DECISION_TIMEOUT = 5 * 60  # seconds
-PREVIOUS_DECISION_RETRY_INTERVAL = 30  # seconds
-PREVIOUS_DECISION_REQUEST_TIMEOUT = 30  # seconds
-
-
-def _fetch_decision_push_schedules(project, push_id, deadline):
-    """Return bugbug's reply for a push stored by its decision task, or None if
-    it didn't store one, or didn't finish before `deadline`."""
-    index_path = DECISION_INDEX_PATH.format(project=project, push_id=push_id)
-    url = f"{get_index_url(index_path)}/artifacts/{PUSH_SCHEDULES_ARTIFACT}"
-    while True:
-        response = get_taskcluster_session().get(
-            url, timeout=PREVIOUS_DECISION_REQUEST_TIMEOUT
-        )
-        if response.status_code != 404:
-            response.raise_for_status()
-            return response.json()
-
-        # The decision task is only indexed once it finished, after which the
-        # index redirects to its artifact: if it didn't, it may still be running.
-        remaining = deadline - monotonic()
-        if response.history or remaining <= 0:
-            return None
-        time.sleep(min(PREVIOUS_DECISION_RETRY_INTERVAL, remaining))
-
-
-@functools.cache
-def previous_push_schedules(project, push_id, num_pushes):
-    """Return bugbug's replies for the `num_pushes - 1` pushes before `push_id`,
-    merged, from the artifacts of their decision tasks. The pushes whose artifact
-    couldn't be retrieved, because their decision task didn't store one (e.g.
-    bugbug timed out), didn't finish within PREVIOUS_DECISION_TIMEOUT, or the
-    request failed, are skipped, as if bugbug selected nothing for them.
-
-    The result is cached, so that it can be fetched before forking the processes
-    that load the kinds, which then share it.
-    """
-    push_ids = range(push_id - num_pushes + 1, push_id)
-    if not push_ids:
-        return {}
-    deadline = monotonic() + PREVIOUS_DECISION_TIMEOUT
-
-    def fetch(previous_push_id):
-        try:
-            return _fetch_decision_push_schedules(project, previous_push_id, deadline)
-        except requests.RequestException:
-            logger.warning(
-                f"Failed to get bugbug's results for push {previous_push_id}",
-                exc_info=True,
-            )
-            return None
-
-    with ThreadPoolExecutor(max_workers=len(push_ids)) as executor:
-        replies = list(executor.map(fetch, push_ids))
-
-    data = {}
-    for previous_push_id, reply in zip(push_ids, replies):
-        if reply is None:
-            logger.warning(
-                f"No bugbug results for push {previous_push_id}, skipping it"
-            )
-            continue
-        merge_bugbug_replies(data, reply)
-    return data
+class PushDataUnavailable(Exception):
+    """The pushlog entries of the pushes before the current one couldn't be
+    retrieved."""
 
 
 def get_push_schedules(params, num_pushes=1):
     """Return bugbug's reply for the push in `params`, merged with the replies for
     the `num_pushes - 1` pushes before it.
+
+    Raises PushDataUnavailable if the pushes before it couldn't be retrieved.
     """
-    data = {}
+    current_push_id = int(params["pushlog_id"])
+    start_push_id = current_push_id - num_pushes + 1
     if num_pushes != 1:
-        merge_bugbug_replies(
-            data,
-            previous_push_schedules(
-                params["project"],
-                int(params["pushlog_id"]),
-                num_pushes,
-            ),
+        push_data = get_push_data(
+            params["head_repository"],
+            params["project"],
+            start_push_id,
+            current_push_id - 1,
         )
-    merge_bugbug_replies(data, push_schedules(params["project"], push_rev(params)))
+        if push_data is None:
+            raise PushDataUnavailable(
+                f"Failed to retrieve pushes {start_push_id}-{current_push_id - 1}"
+            )
+
+    data = {}
+    for push_id in range(start_push_id, current_push_id + 1):
+        if push_id == current_push_id:
+            rev = push_rev(params)
+        else:
+            rev = push_data[push_id]["changesets"][-1]
+
+        merge_bugbug_replies(data, push_schedules(params["project"], rev))
+
     return data
 
 

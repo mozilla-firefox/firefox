@@ -9,7 +9,6 @@ from datetime import datetime
 from time import mktime
 
 import pytest
-import requests
 from mozunit import main
 from taskgraph.graph import Graph
 from taskgraph.optimize.base import OptimizationStrategy, registry
@@ -20,7 +19,6 @@ from taskgraph.util.python_path import find_object
 from taskgraph.util.yaml import load_yaml
 
 from gecko_taskgraph import GECKO
-from gecko_taskgraph.optimize import bugbug as bugbug_strategies
 from gecko_taskgraph.optimize import experimental, perf_batching, project, tryselect
 from gecko_taskgraph.optimize.backstop import SkipUnlessBackstop, SkipUnlessPushInterval
 from gecko_taskgraph.optimize.bugbug import (
@@ -48,8 +46,8 @@ from gecko_taskgraph.util.bugbug import (
     CT_VERY_HIGH,
     CT_VERY_LOW,
     BugbugTimeoutException,
+    PushDataUnavailable,
     merge_bugbug_replies,
-    previous_push_schedules,
     push_schedules,
 )
 
@@ -57,15 +55,12 @@ from gecko_taskgraph.util.bugbug import (
 @pytest.fixture(autouse=True)
 def clear_push_schedules_memoize():
     push_schedules.cache_clear()
-    previous_push_schedules.cache_clear()
 
 
 @pytest.fixture
 def params():
     return {
         "branch": "autoland",
-        "bugbug_confidence_threshold": "low",
-        "bugbug_num_pushes": 1,
         "head_repository": "https://hg.mozilla.org/integration/autoland",
         "head_rev": "abcdef",
         "project": "autoland",
@@ -802,15 +797,19 @@ def test_bugbug_select_configs_fallback_cost():
     ]
 
 
-def test_bugbug_multiple_pushes(monkeypatch, responses, params):
-    monkeypatch.setenv("TASKCLUSTER_ROOT_URL", "https://tc.example.com")
-    monkeypatch.delenv("TASKCLUSTER_PROXY_URL", raising=False)
+def test_bugbug_multiple_pushes(responses, params):
+    pushes = {str(pid): {"changesets": [f"c{pid}"]} for pid in range(8, 10)}
 
-    # The results for the previous push come from its decision task.
     responses.add(
         responses.GET,
-        "https://tc.example.com/api/index/v1/task/gecko.v2.{}.pushlog-id.9.decision"
-        "/artifacts/public/bugbug-push-schedules.json".format(params["project"]),
+        "https://hg.mozilla.org/integration/autoland/json-pushes/?version=2&startID=8&endID=9",
+        json={"pushes": pushes},
+        status=200,
+    )
+
+    responses.add(
+        responses.GET,
+        BUGBUG_BASE_URL + "/push/{}/c9/schedules".format(params["branch"]),
         json={
             "tasks": {"task-2-label": 0.2, "task-4-label": 0.5},
             "groups": {"foo/test.ini": 0.2, "bar/test.ini": 0.25},
@@ -897,45 +896,6 @@ def test_merge_bugbug_replies_confidence_thresholds():
     merge_bugbug_replies(data, {"tasks": {}, "confidence_thresholds": {}})
     assert data["tasks"] == {"a": 0.5}
     assert data["confidence_thresholds"] == {"tasks": {"low": 0.2}}
-
-
-def test_merge_bugbug_replies_sets():
-    """Merged replies, which hold sets, merge like the replies of bugbug, without
-    sharing their sets."""
-    previous = {}
-    merge_bugbug_replies(
-        previous,
-        {"known_tasks": ["a"], "config_groups": {"foo.toml": ["test-linux*"]}},
-    )
-    data = {}
-    merge_bugbug_replies(data, previous)
-    merge_bugbug_replies(
-        data, {"known_tasks": ["b"], "config_groups": {"foo.toml": ["test-mac*"]}}
-    )
-    assert data["known_tasks"] == {"a", "b"}
-    assert data["config_groups"] == {"foo.toml": {"test-linux*", "test-mac*"}}
-    assert previous["config_groups"] == {"foo.toml": {"test-linux*"}}
-
-
-def test_bugbug_previous_push_known_tasks(monkeypatch, params):
-    """A task bugbug only knows from a previous push is removed if its confidence
-    is below the threshold."""
-    replies = {
-        "rev9": {"tasks": {"task-0-label": 0.1}, "known_tasks": ["task-0-label"]},
-        params["head_rev"]: {"tasks": {}, "known_tasks": ["task-1-label"]},
-    }
-    monkeypatch.setattr(
-        bugbug,
-        "_fetch_decision_push_schedules",
-        lambda _, push_id, deadline: replies["rev9"],
-    )
-    monkeypatch.setattr(bugbug, "push_schedules", lambda _, rev: replies[rev])
-    params.update({"pushlog_id": 10, "bugbug_num_pushes": 2})
-
-    tasks = list(generate_tasks({}, {}, {}))
-    opt = BugBugPushSchedules(None)
-    scheduled = {t.label for t in tasks if not opt.should_remove_task(t, params, {})}
-    assert scheduled == {"task-2-label"}
 
 
 def test_bugbug_timeout(monkeypatch, responses, params):
@@ -1045,139 +1005,23 @@ def test_expanded(params):
     assert scheduled == all_labels
 
 
-def test_bugbug_manifest_strategies_use_parameters():
-    """The strategies selecting manifests select them like the manifest loader."""
-    for name, strategy in registry.items():
-        if isinstance(strategy, BugBugPushSchedules) and not strategy.tasks_only:
-            assert strategy.confidence_threshold is None, name
-
-
-@pytest.mark.parametrize(
-    "threshold,num_pushes,expected",
-    [
-        pytest.param("low", 1, {"task-0-label", "task-1-label"}, id="low"),
-        pytest.param("medium", 1, {"task-0-label"}, id="medium"),
-        pytest.param(
-            "very_low",
-            10,
-            {"task-0-label", "task-1-label", "task-2-label"},
-            id="expanded",
-        ),
-    ],
-)
-def test_bugbug_selection_parameters(
-    monkeypatch, params, threshold, num_pushes, expected
-):
-    def fake_get_push_schedules(params, num_pushes):
-        groups = {"foo.toml": 0.9, "bar.toml": 0.75, "baz.toml": 0.35}
-        if num_pushes == 1:
-            del groups["baz.toml"]
-        return {"groups": groups}
-
-    monkeypatch.setattr(
-        bugbug_strategies, "get_push_schedules", fake_get_push_schedules
-    )
-    params.update({
-        "bugbug_confidence_threshold": threshold,
-        "bugbug_num_pushes": num_pushes,
-    })
-    tasks = list(
-        generate_tasks(
-            {"attributes": {"test_manifests": ["foo.toml"]}},
-            {"attributes": {"test_manifests": ["bar.toml"]}},
-            {"attributes": {"test_manifests": ["baz.toml"]}},
-        )
-    )
-    opt = registry["bugbug"]
-    scheduled = {t.label for t in tasks if not opt.should_remove_task(t, params, {})}
-    assert scheduled == expected
-
-
-def test_project_autoland_test_very_low_manifests(monkeypatch, params):
-    """On expanded pushes, the manifests selected below the low threshold run on
-    some configuration."""
-    monkeypatch.setattr(SkipUnlessSchedules, "should_remove_task", lambda *args: False)
-    monkeypatch.setattr(
-        bugbug_strategies,
-        "get_push_schedules",
-        lambda params, num_pushes: {"groups": {"high.toml": 0.95, "low.toml": 0.35}},
-    )
-    disperse = registry["platform-disperse"]
-    monkeypatch.setattr(disperse, "count", defaultdict(int))
-    monkeypatch.setattr(disperse, "seen_configurations", set())
-    params.update({
-        "backstop": False,
-        "bugbug_confidence_threshold": "very_low",
-        "bugbug_num_pushes": 10,
-        "pushlog_id": 10,
-    })
-
-    tasks = list(
-        generate_tasks(
-            {"attributes": {"test_manifests": ["high.toml"], "test_platform": "a"}},
-            {"attributes": {"test_manifests": ["low.toml"], "test_platform": "a"}},
-        )
-    )
-    opt = project.autoland["test"]
-    scheduled = {t.label for t in tasks if not opt.should_remove_task(t, params, {})}
-    assert scheduled == {"task-0-label", "task-1-label"}
-
-
-def test_bugbug_config_selection_at_threshold(monkeypatch, params):
-    """A manifest at the threshold, which the manifest loader keeps, selects its
-    configurations, and one without recommended configurations selects none."""
-    monkeypatch.setattr(
-        bugbug_strategies,
-        "get_push_schedules",
-        lambda params, num_pushes: {
-            "groups": {"foo.toml": CT_LOW, "bar.toml": CT_LOW},
-            "config_groups": {"foo.toml": ["test-linux/opt-*"]},
-        },
-    )
-    tasks = list(
-        generate_tasks(
-            {
-                "label": "test-linux/opt-mochitest-1",
-                "attributes": {"test_manifests": ["foo.toml"]},
-            },
-            {
-                "label": "test-windows/opt-mochitest-1",
-                "attributes": {"test_manifests": ["foo.toml"]},
-            },
-            {
-                "label": "test-linux/opt-mochitest-2",
-                "attributes": {"test_manifests": ["bar.toml"]},
-            },
-        )
-    )
-    opt = registry["bugbug-reduced-manifests-config-selection"]
-    scheduled = {t.label for t in tasks if not opt.should_remove_task(t, params, {})}
-    assert scheduled == {"test-linux/opt-mochitest-1"}
-
-
-def test_bugbug_previous_pushes_unavailable(monkeypatch, params):
-    """The previous pushes whose results can't be retrieved are skipped, rather
-    than using the fallback."""
+def test_bugbug_push_data_unavailable(monkeypatch, params):
+    """The fallback is used when the previous pushes can't be retrieved."""
     params["pushlog_id"] = 10
-
-    def raise_connection_error(*args):
-        raise requests.ConnectionError("refused")
-
+    monkeypatch.setattr(bugbug, "get_push_data", lambda *args: None)
     monkeypatch.setattr(
-        bugbug, "_fetch_decision_push_schedules", raise_connection_error
-    )
-    monkeypatch.setattr(
-        bugbug,
-        "push_schedules",
-        lambda *args: {"groups": {"foo/test.ini": 0.9}},
-    )
-    monkeypatch.setattr(
-        registry[FALLBACK], "should_remove_task", lambda task, params, _: False
+        registry[FALLBACK],
+        "should_remove_task",
+        lambda task, params, _: task.label == default_tasks[0].label,
     )
 
-    opt = BugBugPushSchedules(CT_VERY_LOW, False, False, FALLBACK, 10)
-    assert not opt.should_remove_task(default_tasks[0], params, {})
-    assert opt.should_remove_task(default_tasks[1], params, {})
+    opt = BugBugPushSchedules(CT_VERY_LOW, False, True, FALLBACK, 10)
+    assert opt.should_remove_task(default_tasks[0], params, {})
+    assert not opt.should_remove_task(default_tasks[1], params, {})
+
+    opt = BugBugPushSchedules(CT_VERY_LOW, False, True, None, 10)
+    with pytest.raises(PushDataUnavailable):
+        opt.should_remove_task(default_tasks[0], params, {})
 
 
 @pytest.mark.parametrize(
@@ -1203,7 +1047,7 @@ def test_tryselect_backstop_expanded(responses, params, strategy):
     )
 
     tasks = list(generate_tasks({}, {}, {}))
-    opt = tryselect.bugbug_reduced_manifests_config_selection[strategy]
+    opt = tryselect.bugbug_reduced_manifests_config_selection_medium[strategy]
     scheduled = {t.label for t in tasks if not opt.should_remove_task(t, params, None)}
     assert scheduled == {"task-0-label"}
 
@@ -1226,7 +1070,9 @@ def test_tryselect_changed(responses, params):
     )
 
     tasks = list(generate_tasks({}, {}, {}))
-    opt = tryselect.bugbug_reduced_manifests_config_selection["skip-unless-changed"]
+    opt = tryselect.bugbug_reduced_manifests_config_selection_medium[
+        "skip-unless-changed"
+    ]
     patterns = {
         "task-0-label": ["js/src/**"],
         "task-1-label": ["dom/**"],
@@ -1250,7 +1096,7 @@ def test_project_autoland_test(monkeypatch, responses, params):
     monkeypatch.setattr(DisperseGroups, "should_remove_task", lambda *args: False)
 
     def fake_bugbug_should_remove_task(self, task, params, importance):
-        if params["bugbug_num_pushes"] > 1:
+        if self.num_pushes > 1:
             return task.label == "task-4-label"
         return task.label in ("task-2-label", "task-3-label", "task-4-label")
 
@@ -1270,8 +1116,6 @@ def test_project_autoland_test(monkeypatch, responses, params):
     # On expanded pushes, some things are optimized.
     params["backstop"] = False
     params["pushlog_id"] = 10
-    params["bugbug_confidence_threshold"] = "very_low"
-    params["bugbug_num_pushes"] = 10
     scheduled = {
         t.label for t in default_tasks if not opt.should_remove_task(t, params, {})
     }
@@ -1279,8 +1123,6 @@ def test_project_autoland_test(monkeypatch, responses, params):
 
     # On regular pushes, more things are optimized.
     params["pushlog_id"] = 11
-    params["bugbug_confidence_threshold"] = "low"
-    params["bugbug_num_pushes"] = 1
     scheduled = {
         t.label for t in default_tasks if not opt.should_remove_task(t, params, {})
     }
@@ -1732,19 +1574,6 @@ def test_shadow_scheduler_strategies_resolve():
         overrides = find_object(strategy_path)
         assert isinstance(overrides, dict), name
         assert overrides, name
-
-
-def test_shadow_scheduler_bugbug_parameters():
-    """Every shadow scheduler sets the bugbug parameters, rather than using the
-    ones the decision task sets on expanded pushes."""
-    tasks = load_yaml(
-        GECKO, "taskcluster", "kinds", "source-test", "shadow-scheduler.yml"
-    )
-    defaults = tasks.pop("task-defaults")
-    for name, task in tasks.items():
-        command = task.get("run", {}).get("command", defaults["run"]["command"])
-        assert "--set bugbug_confidence_threshold=" in command, name
-        assert "--set bugbug_num_pushes=" in command, name
 
 
 @pytest.mark.parametrize(

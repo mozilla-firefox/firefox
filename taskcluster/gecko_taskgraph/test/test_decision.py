@@ -203,51 +203,6 @@ def test_decision_parameters_try_auto_unsupported_project(
             assert params["filters"] == ["try_auto"]
 
 
-@patch("gecko_taskgraph.decision.is_backstop")
-@patch("gecko_taskgraph.decision.get_hg_revision_metadata")
-@patch("gecko_taskgraph.decision.get_repository")
-@patch("gecko_taskgraph.decision.get_changed_files")
-@pytest.mark.parametrize(
-    "project,pushlog_id,backstop,expected",
-    (
-        pytest.param(
-            "autoland", "140", False, ("very_low", 10), id="autoland-expanded"
-        ),
-        pytest.param("autoland", "143", False, ("low", 1), id="autoland-regular"),
-        pytest.param("autoland", "140", True, ("low", 1), id="autoland-backstop"),
-        pytest.param("mozilla-central", "140", False, ("low", 1), id="mozilla-central"),
-    ),
-)
-def test_decision_parameters_bugbug_manifest_selection(
-    mock_get_changed_files,
-    mock_get_repository,
-    mock_get_hg_revision_metadata,
-    mock_is_backstop,
-    options,
-    project,
-    pushlog_id,
-    backstop,
-    expected,
-):
-    mock_is_backstop.return_value = backstop
-    mock_get_hg_revision_metadata.return_value = _hg_metadata("commit message")
-    mock_get_repository.return_value = MagicMock(default_branch="baseref")
-    mock_get_changed_files.return_value = []
-
-    options = dict(
-        options,
-        project=project,
-        pushlog_id=pushlog_id,
-        allow_parameter_override=False,
-    )
-    params = decision.get_decision_parameters(FAKE_GRAPH_CONFIG, options)
-
-    assert (
-        params["bugbug_confidence_threshold"],
-        params["bugbug_num_pushes"],
-    ) == expected
-
-
 def _note_mock_repo(mock_get_repository, mock_get_hg_revision_metadata, note):
     mock_get_hg_revision_metadata.return_value = _hg_metadata("commit message")
     mock_repo = MagicMock()
@@ -567,34 +522,6 @@ def test_uses_bugbug(project, override, ttc, expected):
     options = {"project": project, "allow_parameter_override": override}
     with MockedOpen({TTC_FILE: json.dumps(ttc) if ttc is not None else None}):
         assert decision.uses_bugbug(options) == expected
-
-
-@pytest.mark.parametrize(
-    "overrides,expected",
-    (
-        pytest.param({}, [("autoland", 140, 10)], id="expanded"),
-        pytest.param({"bugbug_num_pushes": 1}, [], id="regular"),
-        pytest.param({"bugbug_num_pushes": 0}, [], id="no-pushes"),
-        pytest.param({"test_manifest_loader": "default"}, [], id="default-loader"),
-        pytest.param({"backstop": True}, [], id="backstop"),
-        pytest.param({"project": "unsupported"}, [], id="unsupported-project"),
-    ),
-)
-def test_prefetch_previous_push_schedules(monkeypatch, overrides, expected):
-    monkeypatch.setattr(decision.create, "testing", False)
-    calls = []
-    monkeypatch.setattr(
-        decision, "previous_push_schedules", lambda *args: calls.append(args)
-    )
-    decision.prefetch_previous_push_schedules({
-        "backstop": False,
-        "bugbug_num_pushes": 10,
-        "project": "autoland",
-        "pushlog_id": "140",
-        "test_manifest_loader": "bugbug",
-        **overrides,
-    })
-    assert calls == expected
 
 
 def test_shared_bugbug_query(monkeypatch):

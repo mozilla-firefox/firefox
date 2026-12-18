@@ -22,10 +22,6 @@ task-defaults:
             DECISION_TASK_ID: {task-reference: <decision>}
             MOZ_PERFHERDER_UPLOAD: /builds/worker/artifacts/perf/perfherder-data-bugbug.json
             SHADOW_SCHEDULER_STATE_PATH: /builds/worker/shadow-scheduler-state/state.json
-            # The confidence threshold and number of pushes of the bugbug strategies
-            # selecting manifests, and of the manifest loader.
-            BUGBUG_CONFIDENCE_THRESHOLD: low
-            BUGBUG_NUM_PUSHES: "1"
     treeherder:
         kind: other
         tier: 3
@@ -33,13 +29,7 @@ task-defaults:
     run:
         using: run-task
         cwd: '{checkout}'
-        command: >-
-            ./mach python --virtualenv taskgraph taskcluster/scripts/misc/shadow-scheduler-parameters.py
-            --decision-task-id $DECISION_TASK_ID
-            --set bugbug_confidence_threshold=$BUGBUG_CONFIDENCE_THRESHOLD
-            --set bugbug_num_pushes=$BUGBUG_NUM_PUSHES
-            /builds/worker/parameters.yml &&
-            ./mach taskgraph optimized -v --json -p /builds/worker/parameters.yml --output-file /builds/worker/optimized-tasks.json
+        command: ./mach taskgraph optimized -v --json -p task-id=$DECISION_TASK_ID --output-file /builds/worker/optimized-tasks.json
         sparse-profile: taskgraph
 
 relevant_tests:
@@ -87,7 +77,7 @@ bugbug_debug_disperse:
             TASKGRAPH_OPTIMIZE_STRATEGIES: gecko_taskgraph.optimize:experimental.bugbug_debug_disperse
 
 bugbug_disperse_low:
-    description: Runs the bugbug_disperse optimization strategy with a low confidence threshold instead of the default.
+    description: Runs the bugbug_disperse_low optimization strategy instead of the default.
     treeherder:
         symbol: SS(bugbug_disperse_low)
     index:
@@ -95,11 +85,10 @@ bugbug_disperse_low:
         job-name: shadow-scheduler-bugbug_disperse_low
     worker:
         env:
-            TASKGRAPH_OPTIMIZE_STRATEGIES: gecko_taskgraph.optimize:experimental.bugbug_disperse
-            BUGBUG_CONFIDENCE_THRESHOLD: low
+            TASKGRAPH_OPTIMIZE_STRATEGIES: gecko_taskgraph.optimize:experimental.bugbug_disperse_low
 
 bugbug_disperse_medium:
-    description: Runs the bugbug_disperse optimization strategy with a medium confidence threshold instead of the default.
+    description: Runs the bugbug_disperse_medium optimization strategy instead of the default.
     treeherder:
         symbol: SS(bugbug_disperse_med)
     index:
@@ -107,11 +96,10 @@ bugbug_disperse_medium:
         job-name: shadow-scheduler-bugbug_disperse_medium
     worker:
         env:
-            TASKGRAPH_OPTIMIZE_STRATEGIES: gecko_taskgraph.optimize:experimental.bugbug_disperse
-            BUGBUG_CONFIDENCE_THRESHOLD: medium
+            TASKGRAPH_OPTIMIZE_STRATEGIES: gecko_taskgraph.optimize:experimental.bugbug_disperse_medium
 
 bugbug_disperse_reduced_medium:
-    description: Runs the bugbug_disperse_reduced optimization strategy with a medium confidence threshold instead of the default.
+    description: Runs the bugbug_disperse_reduced_medium optimization strategy instead of the default.
     treeherder:
         symbol: SS(bugbug_di_r_med_noun)
     index:
@@ -119,11 +107,10 @@ bugbug_disperse_reduced_medium:
         job-name: shadow-scheduler-bugbug_disperse_reduced_medium
     worker:
         env:
-            TASKGRAPH_OPTIMIZE_STRATEGIES: gecko_taskgraph.optimize:experimental.bugbug_disperse_reduced
-            BUGBUG_CONFIDENCE_THRESHOLD: medium
+            TASKGRAPH_OPTIMIZE_STRATEGIES: gecko_taskgraph.optimize:experimental.bugbug_disperse_reduced_medium
 
 bugbug_reduced_manifests_config_selection_low:
-    description: Runs the bugbug_reduced_manifests_config_selection optimization strategy with a low confidence threshold instead of the default.
+    description: Runs the bugbug_reduced_manifests_config_selection_low optimization strategy instead of the default.
     treeherder:
         symbol: SS(bugbug_r_c_s_low)
     index:
@@ -131,11 +118,10 @@ bugbug_reduced_manifests_config_selection_low:
         job-name: shadow-scheduler-bugbug_reduced_manifests_config_selection_low
     worker:
         env:
-            TASKGRAPH_OPTIMIZE_STRATEGIES: gecko_taskgraph.optimize:experimental.bugbug_reduced_manifests_config_selection
-            BUGBUG_CONFIDENCE_THRESHOLD: low
+            TASKGRAPH_OPTIMIZE_STRATEGIES: gecko_taskgraph.optimize:experimental.bugbug_reduced_manifests_config_selection_low
 
 bugbug_reduced_manifests_config_selection_medium:
-    description: Runs the bugbug_reduced_manifests_config_selection optimization strategy with a medium confidence threshold instead of the default.
+    description: Runs the bugbug_reduced_manifests_config_selection_medium optimization strategy instead of the default.
     treeherder:
         symbol: SS(bugbug_r_c_s_med)
     index:
@@ -143,11 +129,10 @@ bugbug_reduced_manifests_config_selection_medium:
         job-name: shadow-scheduler-bugbug_reduced_manifests_config_selection_medium
     worker:
         env:
-            TASKGRAPH_OPTIMIZE_STRATEGIES: gecko_taskgraph.optimize:experimental.bugbug_reduced_manifests_config_selection
-            BUGBUG_CONFIDENCE_THRESHOLD: medium
+            TASKGRAPH_OPTIMIZE_STRATEGIES: gecko_taskgraph.optimize:experimental.bugbug_reduced_manifests_config_selection_medium
 
 bugbug_reduced_manifests_config_selection_very_high_max_10:
-    description: Runs the bugbug_reduced_manifests_config_selection_max_10 optimization strategy with a very high confidence threshold instead of the default.
+    description: Runs the bugbug_reduced_manifests_config_selection_very_high_max_10 optimization strategy instead of the default.
     treeherder:
         symbol: SS(bugbug_r_c_s_vh_max10)
     index:
@@ -155,11 +140,10 @@ bugbug_reduced_manifests_config_selection_very_high_max_10:
         job-name: shadow-scheduler-bugbug_reduced_manifests_config_selection_very_high_max_10
     worker:
         env:
-            TASKGRAPH_OPTIMIZE_STRATEGIES: gecko_taskgraph.optimize:experimental.bugbug_reduced_manifests_config_selection_max_10
-            BUGBUG_CONFIDENCE_THRESHOLD: very_high
+            TASKGRAPH_OPTIMIZE_STRATEGIES: gecko_taskgraph.optimize:experimental.bugbug_reduced_manifests_config_selection_very_high_max_10
 
 bugbug_disperse_medium_no_unseen:
-    description: Runs the bugbug_disperse_no_unseen optimization strategy with a medium confidence threshold instead of the default.
+    description: Runs the bugbug_disperse_medium_no_unseen optimization strategy instead of the default.
     treeherder:
         symbol: SS(bugbug_disp_med_noun)
     index:
@@ -167,11 +151,10 @@ bugbug_disperse_medium_no_unseen:
         job-name: shadow-scheduler-bugbug_disperse_medium_no_unseen
     worker:
         env:
-            TASKGRAPH_OPTIMIZE_STRATEGIES: gecko_taskgraph.optimize:experimental.bugbug_disperse_no_unseen
-            BUGBUG_CONFIDENCE_THRESHOLD: medium
+            TASKGRAPH_OPTIMIZE_STRATEGIES: gecko_taskgraph.optimize:experimental.bugbug_disperse_medium_no_unseen
 
 bugbug_disperse_medium_only_one:
-    description: Runs the bugbug_disperse_only_one optimization strategy with a medium confidence threshold instead of the default.
+    description: Runs the bugbug_disperse_medium_only_one optimization strategy instead of the default.
     treeherder:
         symbol: SS(bugbug_disp_med_one)
     index:
@@ -179,11 +162,10 @@ bugbug_disperse_medium_only_one:
         job-name: shadow-scheduler-bugbug_disperse_medium_only_one
     worker:
         env:
-            TASKGRAPH_OPTIMIZE_STRATEGIES: gecko_taskgraph.optimize:experimental.bugbug_disperse_only_one
-            BUGBUG_CONFIDENCE_THRESHOLD: medium
+            TASKGRAPH_OPTIMIZE_STRATEGIES: gecko_taskgraph.optimize:experimental.bugbug_disperse_medium_only_one
 
 bugbug_disperse_high:
-    description: Runs the bugbug_disperse optimization strategy with a high confidence threshold instead of the default.
+    description: Runs the bugbug_disperse_high optimization strategy instead of the default.
     treeherder:
         symbol: SS(bugbug_disperse_high)
     index:
@@ -191,8 +173,7 @@ bugbug_disperse_high:
         job-name: shadow-scheduler-bugbug_disperse_high
     worker:
         env:
-            TASKGRAPH_OPTIMIZE_STRATEGIES: gecko_taskgraph.optimize:experimental.bugbug_disperse
-            BUGBUG_CONFIDENCE_THRESHOLD: high
+            TASKGRAPH_OPTIMIZE_STRATEGIES: gecko_taskgraph.optimize:experimental.bugbug_disperse_high
 
 bugbug_reduced:
     description: Runs the bugbug_reduced optimization strategy instead of the default.
@@ -234,16 +215,11 @@ perf_fixed_batch:
         # Re-run the decision task's scheduling with a target method that
         # targets every push-based perf task on every push (autoland only
         # targets those against shippable builds on backstop pushes), so the
-        # strategy under evaluation gets to judge all of them. Performance tasks
-        # don't use bugbug, so it isn't queried for the previous pushes on
-        # expanded pushes, where the other test tasks then differ from
-        # autoland's.
+        # strategy under evaluation gets to judge all of them.
         command: &perf-shadow-scheduler-command >-
             ./mach python --virtualenv taskgraph taskcluster/scripts/misc/shadow-scheduler-parameters.py
             --decision-task-id $DECISION_TASK_ID
             --target-tasks-method autoland_perf_shadow_scheduler_tasks
-            --set bugbug_confidence_threshold=$BUGBUG_CONFIDENCE_THRESHOLD
-            --set bugbug_num_pushes=$BUGBUG_NUM_PUSHES
             /builds/worker/parameters.yml &&
             ./mach taskgraph optimized -v --json -p /builds/worker/parameters.yml --output-file /builds/worker/optimized-tasks.json
 
