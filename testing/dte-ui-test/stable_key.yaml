@@ -111,7 +111,6 @@ bookmarks_and_history:
   test_add_bookmark_via_toolbar_not_saving_realtime:
     result: pass
     splits:
-      - diagnostic
       - tree-stable
       - functional1
     tier: 2
@@ -124,6 +123,7 @@ bookmarks_and_history:
   test_opened_website_in_new_tab_present_in_hamburger_history_menu:
     result: pass
     splits:
+      - diagnostic
       - tree-stable
       - functional1
     tier: 2
