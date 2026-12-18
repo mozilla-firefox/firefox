@@ -152,6 +152,8 @@ support-files = [
 
 ["browser_net_post-data-raw-payloads.js"]
 
+["browser_net_post-data-streaming-upload.js"]
+
 ["browser_net_post-data.js"]
 
 ["browser_net_prefs-and-l10n.js"]
