@@ -3,7 +3,6 @@
    - You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 // Import globals from the files imported by the .xul files.
-/* import-globals-from main.js */
 /* import-globals-from findInPage.js */
 /* import-globals-from /browser/base/content/utilityOverlay.js */
 /* import-globals-from /toolkit/content/preferencesBindings.js */
@@ -527,6 +526,32 @@ const gXULDOMParser = new DOMParser();
 var gCategoryModules = new Map();
 var gCategoryInits = new Map();
 
+/**
+ * @param {string} id - ID of {@link SettingGroup} custom element.
+ */
+function initSettingGroup(id) {
+  /** @type {SettingGroup[]} */
+  let groups = document.querySelectorAll(`setting-group[groupid=${id}]`);
+  let config;
+  try {
+    config = SettingGroupManager.get(id);
+  } catch (e) {
+    // Downstream browsers (e.g. Tor) may exclude extensions that
+    // register some setting groups. Treat missing as no-op, not error.
+    config = null;
+  }
+  for (let group of groups) {
+    if (group && config) {
+      if (config.inProgress && !srdSectionEnabled(id)) {
+        group.remove();
+      }
+      group.config = config;
+      group.getSetting = Preferences.getSetting.bind(Preferences);
+      group.srdEnabled = srdSectionPrefs.all;
+    }
+  }
+}
+
 function register_module(categoryName, categoryObject) {
   gCategoryModules.set(categoryName, categoryObject);
   gCategoryInits.set(categoryName, {
@@ -546,6 +571,10 @@ function register_module(categoryName, categoryObject) {
     },
   });
 }
+
+// Some settings, like the Home ones, read the store synchronously, so start
+// loading it while the page is still parsing, before any pane is initialized.
+ExtensionSettingsStore.initialize();
 
 document.addEventListener("DOMContentLoaded", init_all, { once: true });
 

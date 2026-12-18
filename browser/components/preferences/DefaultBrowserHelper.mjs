@@ -10,11 +10,9 @@ const { XPCOMUtils } = ChromeUtils.importESModule(
 );
 
 // This module touches the preferences window directly (window timers,
-// location.hash, document.visibilityState), so it must be imported with
-// { global: "current" } from main.js so those globals resolve to the
-// preferences window. ES module setting configs (e.g. browser-icon.mjs) are
-// already loaded in that global and import it statically, sharing this single
-// instance and its polling timer.
+// location.hash, document.visibilityState), so it must be imported by
+// modules loaded in the preferences window's global, such as the setting
+// configs, which share this single instance and its polling timer.
 
 const lazy = {};
 

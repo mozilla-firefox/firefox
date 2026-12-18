@@ -409,6 +409,9 @@
       "chrome://browser/content/preferences/settings/permissions.mjs": [
         "../../../browser/components/preferences/settings/permissions.mjs"
       ],
+      "chrome://browser/content/preferences/settings/privateBrowsing.mjs": [
+        "../../../browser/components/preferences/settings/privateBrowsing.mjs"
+      ],
       "chrome://browser/content/preferences/widgets/extension-message.mjs": [
         "../../../browser/components/preferences/widgets/extension-message/extension-message.mjs"
       ],

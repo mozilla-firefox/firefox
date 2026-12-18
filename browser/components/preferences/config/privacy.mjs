@@ -6,6 +6,7 @@
 
 import { ADDITIONAL_LOCATIONS_AVAILABLE } from "chrome://browser/content/ipprotection/ipprotection-constants.mjs";
 import { DefaultBrowserHelper } from "chrome://browser/content/preferences/DefaultBrowserHelper.mjs";
+import { PRIVATE_BROWSING_AUTO_START_PREF } from "chrome://browser/content/preferences/settings/privateBrowsing.mjs";
 import { DEFAULT_BROWSER_SETTING_ID } from "chrome://browser/content/preferences/settings/default-browser-state.mjs";
 import { SettingGroupManager } from "chrome://browser/content/preferences/config/SettingGroupManager.mjs";
 import { SAVE_PASSWORDS } from "chrome://browser/content/preferences/settings/passwords.mjs";
@@ -2775,6 +2776,26 @@ Preferences.addSetting(
   })
 );
 
+// Registered before the settings that depend on it, since some of them resolve
+// their deps as soon as they are created.
+Preferences.addSetting({
+  id: "privateBrowsingAutoStart",
+  pref: PRIVATE_BROWSING_AUTO_START_PREF,
+  deps: ["historyMode"],
+  onUserChange(value, _, setting) {
+    onChangePrivateBrowsingAutoStart(value, () => {
+      // User cancelled the action, revert the setting.
+      setting.value = !value;
+    });
+  },
+  visible({ historyMode }) {
+    return PrivateBrowsingUtils.enabled && historyMode.value == "custom";
+  },
+  disabled({ historyMode }) {
+    return historyMode.disabled;
+  },
+});
+
 Preferences.addSetting({
   id: "deleteOnCloseInfo",
   deps: ["privateBrowsingAutoStart"],
@@ -3171,23 +3192,6 @@ Preferences.addSetting({
   },
 });
 
-Preferences.addSetting({
-  id: "privateBrowsingAutoStart",
-  pref: "browser.privatebrowsing.autostart",
-  deps: ["historyMode"],
-  onUserChange(value, _, setting) {
-    onChangePrivateBrowsingAutoStart(value, () => {
-      // User cancelled the action, revert the setting.
-      setting.value = !value;
-    });
-  },
-  visible({ historyMode }) {
-    return PrivateBrowsingUtils.enabled && historyMode.value == "custom";
-  },
-  disabled({ historyMode }) {
-    return historyMode.disabled;
-  },
-});
 Preferences.addSetting({
   id: "rememberHistory",
   pref: "places.history.enabled",

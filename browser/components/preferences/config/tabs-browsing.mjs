@@ -10,6 +10,7 @@ import {
   AI_CONTROL_SIDEBAR_CHATBOT,
   AI_CONTROL_SMART_TAB_GROUPS,
   CHATBOT_PROVIDER,
+  canShowAiFeature,
 } from "chrome://browser/content/preferences/settings/aiFeatures.mjs";
 
 const XPCOMUtils = ChromeUtils.importESModule(
@@ -283,7 +284,7 @@ Preferences.addSetting({
     aiControlSmartTabGroups,
   }) => {
     return (
-      window.canShowAiFeature(aiControlSmartTabGroups, aiControlDefault) &&
+      canShowAiFeature(aiControlSmartTabGroups, aiControlDefault) &&
       !!tabGroups.value &&
       !!smartTabGroups.value &&
       Services.locale.appLocale.startsWith("en")
@@ -472,7 +473,7 @@ Preferences.addSetting({
   deps: [AI_CONTROL_DEFAULT, AI_CONTROL_LINK_PREVIEWS],
   visible: ({ aiControlDefault, aiControlLinkPreviews }) => {
     return (
-      window.canShowAiFeature(aiControlLinkPreviews, aiControlDefault) &&
+      canShowAiFeature(aiControlLinkPreviews, aiControlDefault) &&
       // LinkPreview.canShowKeyPoints depends on the global genai pref.
       // @ts-ignore bug 1996860
       lazy.LinkPreview.canShowKeyPoints
@@ -545,7 +546,7 @@ Preferences.addSetting({
   pref: "browser.ml.chat.shortcuts",
   deps: [AI_CONTROL_DEFAULT, AI_CONTROL_SIDEBAR_CHATBOT, CHATBOT_PROVIDER],
   visible: ({ aiControlDefault, aiControlSidebarChatbot }) =>
-    window.canShowAiFeature(aiControlSidebarChatbot, aiControlDefault) &&
+    canShowAiFeature(aiControlSidebarChatbot, aiControlDefault) &&
     lazy.GenAI.canOfferChatbot,
   onUserChange(checked) {
     recordHighlightToSearchToggle("ai", checked);

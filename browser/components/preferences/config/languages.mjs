@@ -7,6 +7,7 @@ import { SettingGroupManager } from "chrome://browser/content/preferences/config
 import {
   AI_CONTROL_DEFAULT,
   AI_CONTROL_TRANSLATIONS,
+  canShowAiFeature,
 } from "chrome://browser/content/preferences/settings/aiFeatures.mjs";
 import { webContentLocales } from "moz-src:///intl/locale/webContentLocales.mjs";
 
@@ -14,7 +15,6 @@ const {
   LangPackMatcher, // preferences.js
   TAB_SESSION_ID, // preferences.js
   gotoPref, // preferences.js
-  canShowAiFeature, // main.js
 } = window;
 
 Preferences.addAll([

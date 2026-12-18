@@ -6,7 +6,11 @@
 
 "use strict";
 
-/* import-globals-from main.js */
+/* import-globals-from preferences.js */
+
+ChromeUtils.defineESModuleGetters(this, {
+  TranslationsParent: "resource://gre/actors/TranslationsParent.sys.mjs",
+});
 
 /**
  * @import {

@@ -2,6 +2,8 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this file,
  * You can obtain one at http://mozilla.org/MPL/2.0/. */
 
+/** @import { Setting } from "chrome://global/content/preferences/Setting.mjs" */
+
 import { Preferences } from "chrome://global/content/preferences/Preferences.mjs";
 
 Preferences.addAll([
@@ -26,6 +28,17 @@ export const AI_CONTROL_LINK_PREVIEWS = "aiControlLinkPreviews";
 export const AI_CONTROL_SIDEBAR_CHATBOT = "aiControlSidebarChatbot";
 export const AI_CONTROL_SMART_WINDOW = "aiControlSmartWindow";
 export const CHATBOT_PROVIDER = "chatbotProvider";
+
+/**
+ * @param {Setting} featureSetting
+ * @param {Setting} defaultSetting
+ */
+export function canShowAiFeature(featureSetting, defaultSetting) {
+  return (
+    featureSetting.value != "blocked" &&
+    !(featureSetting.value == "default" && defaultSetting.value == "blocked")
+  );
+}
 
 // AI Control pref settings
 Preferences.addSetting({

@@ -141,7 +141,8 @@ export var DefaultBrowserCheck = {
 
     // We should never check if running under flatpak
     // as flatpak can't allow default to be set.
-    // See browser/components/preferences/main.js:canCheck()
+    // See DefaultBrowserHelper.canCheck in
+    // browser/components/preferences/DefaultBrowserHelper.mjs
     let runningUnderFlatpak = false;
     if (Cc["@mozilla.org/gio-service;1"]) {
       let gIOSvc = Cc["@mozilla.org/gio-service;1"].getService(

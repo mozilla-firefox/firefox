@@ -12,6 +12,7 @@
 import { SettingGroupManager } from "chrome://browser/content/preferences/config/SettingGroupManager.mjs";
 import { Preferences } from "chrome://global/content/preferences/Preferences.mjs";
 import { createDefaultBrowserConfig } from "chrome://browser/content/preferences/config/default-browser.mjs";
+import { PRIVATE_BROWSING_AUTO_START } from "chrome://browser/content/preferences/settings/privateBrowsing.mjs";
 
 const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
@@ -872,7 +873,7 @@ Preferences.addSetting({
    */
   id: "browserRestoreSession",
   pref: "browser.startup.page",
-  deps: ["privateBrowsingAutoStart"],
+  deps: [PRIVATE_BROWSING_AUTO_START],
   get:
     /**
      * Returns the value of the "Open previous windows and tabs" option based
@@ -908,7 +909,7 @@ Preferences.addSetting({
     return newValue;
   },
   disabled: deps => {
-    return deps.privateBrowsingAutoStart.value;
+    return deps[PRIVATE_BROWSING_AUTO_START].value;
   },
 });
 

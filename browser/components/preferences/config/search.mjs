@@ -4,6 +4,7 @@
 
 import { Preferences } from "chrome://global/content/preferences/Preferences.mjs";
 import { SettingGroupManager } from "chrome://browser/content/preferences/config/SettingGroupManager.mjs";
+import { PRIVATE_BROWSING_AUTO_START } from "chrome://browser/content/preferences/settings/privateBrowsing.mjs";
 
 const { XPCOMUtils } = ChromeUtils.importESModule(
   "resource://gre/modules/XPCOMUtils.sys.mjs"
@@ -272,11 +273,6 @@ Preferences.addSetting({
 });
 
 Preferences.addSetting({
-  id: "permanentPBEnabledPref",
-  pref: "browser.privatebrowsing.autostart",
-});
-
-Preferences.addSetting({
   id: "urlbarSuggestionsEnabledPref",
   pref: "browser.urlbar.suggest.searches",
 });
@@ -321,7 +317,7 @@ Preferences.addSetting({
     "urlbarSuggestionsEnabledPref",
     "suggestionsInSearchFieldsCheckbox",
     "searchSuggestionsEnabledPref",
-    "permanentPBEnabledPref",
+    PRIVATE_BROWSING_AUTO_START,
   ],
   get: (_, deps) => {
     let searchBarVisible =
@@ -365,7 +361,7 @@ Preferences.addSetting({
   disabled: deps => {
     return (
       !deps.searchSuggestionsEnabledPref.value ||
-      deps.permanentPBEnabledPref.value
+      deps[PRIVATE_BROWSING_AUTO_START].value
     );
   },
   visible: () => {
@@ -382,7 +378,7 @@ Preferences.addSetting({
     "suggestionsInSearchFieldsCheckbox",
     "urlbarSuggestionsEnabledPref",
     "searchSuggestionsEnabledPref",
-    "permanentPBEnabledPref",
+    PRIVATE_BROWSING_AUTO_START,
   ],
   get: (newCheckedValue, deps) => {
     if (!deps.searchSuggestionsEnabledPref.value) {
@@ -394,7 +390,7 @@ Preferences.addSetting({
     return (
       !deps.suggestionsInSearchFieldsCheckbox.value ||
       !deps.urlbarSuggestionsEnabledPref.value ||
-      deps.permanentPBEnabledPref.value
+      deps[PRIVATE_BROWSING_AUTO_START].value
     );
   },
 });
@@ -413,7 +409,7 @@ Preferences.addSetting({
   pref: "browser.urlbar.suggest.trending",
   deps: [
     "searchSuggestionsEnabledPref",
-    "permanentPBEnabledPref",
+    PRIVATE_BROWSING_AUTO_START,
     // Required to dynamically update the disabled state when the default engine is changed.
     "defaultEngineNormal",
     "trendingFeaturegatePref",
@@ -426,7 +422,7 @@ Preferences.addSetting({
       );
     return (
       !deps.searchSuggestionsEnabledPref.value ||
-      deps.permanentPBEnabledPref.value ||
+      deps[PRIVATE_BROWSING_AUTO_START].value ||
       !trendingSupported
     );
   },
@@ -434,10 +430,11 @@ Preferences.addSetting({
 
 Preferences.addSetting({
   id: "urlBarSuggestionPermanentPBMessage",
-  deps: ["urlBarSuggestionCheckbox", "permanentPBEnabledPref"],
+  deps: ["urlBarSuggestionCheckbox", PRIVATE_BROWSING_AUTO_START],
   visible: deps => {
     return (
-      deps.urlBarSuggestionCheckbox.visible && deps.permanentPBEnabledPref.value
+      deps.urlBarSuggestionCheckbox.visible &&
+      deps[PRIVATE_BROWSING_AUTO_START].value
     );
   },
 });
