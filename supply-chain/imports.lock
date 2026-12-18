@@ -316,9 +316,23 @@ user-id = 48
 user-login = "badboy"
 user-name = "Jan-Erik Rediger"
 
+[[publisher.glean]]
+version = "72.0.0"
+when = "2026-12-09"
+user-id = 48
+user-login = "badboy"
+user-name = "Jan-Erik Rediger"
+
 [[publisher.glean-core]]
 version = "71.2.0"
 when = "2026-11-25"
+user-id = 48
+user-login = "badboy"
+user-name = "Jan-Erik Rediger"
+
+[[publisher.glean-core]]
+version = "72.0.0"
+when = "2026-12-09"
 user-id = 48
 user-login = "badboy"
 user-name = "Jan-Erik Rediger"

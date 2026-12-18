@@ -10,7 +10,7 @@ resolver = "2"
 
 [workspace.dependencies]
 gleam = "0.16"
-glean = "=71.2.0"
+glean = "=72.0.0"
 
 [profile.release]
 debug = true
