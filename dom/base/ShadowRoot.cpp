@@ -722,11 +722,19 @@ ShadowRoot::SlotInsertionPoint ShadowRoot::SlotInsertionPointFor(
   // Find the appropriate position in the assigned node list for the newly
   // assigned content.
   if (SlotAssignment() == SlotAssignmentMode::Manual) {
-    const nsTArray<nsINode*>& manuallyAssignedNodes =
-        slot->ManuallyAssignedNodes();
-    auto index = manuallyAssignedNodes.IndexOf(&aContent);
-    if (index != manuallyAssignedNodes.NoIndex) {
-      return {slot, Some(index)};
+    // The assigned nodes are the manually assigned nodes which are children of
+    // the host, in the same order. Thus, the index of aContent is the number of
+    // assigned nodes before it in the manually assigned nodes.
+    // See step 5.1 of https://dom.spec.whatwg.org/#find-slotables
+    size_t index = 0;
+    for (nsINode* node : slot->ManuallyAssignedNodes()) {
+      if (node == &aContent) {
+        return {slot, Some(index)};
+      }
+      MOZ_ASSERT(node->IsContent());
+      if (node->AsContent()->GetAssignedSlot() == slot) {
+        ++index;
+      }
     }
     return {slot, Nothing()};
   }
