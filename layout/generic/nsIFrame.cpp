@@ -64,6 +64,7 @@
 #include "mozilla/dom/Selection.h"
 #include "mozilla/dom/Text.h"
 #include "mozilla/gfx/2D.h"
+#include "mozilla/gfx/Logging.h"
 #include "mozilla/gfx/PathHelpers.h"
 #include "mozilla/intl/BidiEmbeddingLevel.h"
 #include "nsAnimationManager.h"
@@ -4103,6 +4104,27 @@ static nsDisplayItem* WrapInWrapList(nsDisplayListBuilder* aBuilder,
   // to/from a wrap list without invalidating correctly.
   bool needsWrapList =
       aList->Length() > 1 || item->Frame() != aFrame || item->GetChildren();
+
+#ifdef MOZ_DIAGNOSTIC_ASSERT_ENABLED
+  // If we used a wrap list last time, nothing here removes it, so it would
+  // stay in the retained display list alongside the explicit container item.
+  // A partial build that has already failed is thrown away, so it doesn't
+  // matter there (blend containers rely on that). When reusing stacking context
+  // items the explicit container item can itself be an nsDisplayContainer.
+  if (aBuiltContainerItem && aBuilder->IsPartialUpdate() &&
+      !aBuilder->PartialBuildFailed() && !aBuilder->InInvalidSubtree() &&
+      !(aBuilder->IsReusingStackingContextItems() &&
+        item->GetType() == DisplayItemType::TYPE_CONTAINER) &&
+      aFrame->HasDisplayItem(uint32_t(DisplayItemType::TYPE_CONTAINER))) {
+    gfxCriticalNoteOnce
+        << "Explicit container item replaced a wrap list without "
+           "invalidation, frame type "
+        << int(aFrame->Type()) << " position "
+        << int(aFrame->StyleDisplay()->mPosition) << " container type "
+        << int(item->GetType()) << " root content doc "
+        << aFrame->PresContext()->IsRootContentDocumentCrossProcess();
+  }
+#endif
 
   // If we have an explicit container item (that can't change without an
   // invalidation) or we're doing a full build and don't need a wrap list, then
