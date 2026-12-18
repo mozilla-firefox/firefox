@@ -31,6 +31,7 @@ import mozilla.components.concept.engine.EngineView
 import mozilla.components.concept.engine.permission.SitePermissions
 import mozilla.components.feature.contextmenu.ContextMenuCandidate
 import mozilla.components.feature.prompts.PromptFeature
+import mozilla.components.feature.prompts.creditcard.CreditCardSelectBar
 import mozilla.components.service.nimbus.messaging.Message
 import mozilla.components.service.nimbus.messaging.MessageData
 import mozilla.components.service.nimbus.messaging.StyleData
@@ -97,6 +98,28 @@ class BaseBrowserFragmentTest {
         every { swipeRefreshLayout.layoutParams } returns mockk<CoordinatorLayout.LayoutParams>(relaxed = true)
         every { fragment.binding } returns mockk(relaxed = true)
         every { fragment.viewLifecycleOwner } returns mockk(relaxed = true)
+    }
+
+    @Test
+    fun `GIVEN saving security codes is turned off WHEN binding the credit card select bar THEN still show saved security codes`() {
+        every { settings.isCreditCardSecurityCodeEnabled } returns true
+        every { settings.shouldSaveCreditCardSecurityCode } returns false
+        val creditCardSelectBar: CreditCardSelectBar = mockk(relaxed = true)
+
+        fragment.bindCreditCardSelectBar(creditCardSelectBar)
+
+        verify { creditCardSelectBar.shouldShowSavedSecurityCode = true }
+    }
+
+    @Test
+    fun `GIVEN the security code feature is disabled WHEN binding the credit card select bar THEN hide saved security codes`() {
+        every { settings.isCreditCardSecurityCodeEnabled } returns false
+        every { settings.shouldSaveCreditCardSecurityCode } returns true
+        val creditCardSelectBar: CreditCardSelectBar = mockk(relaxed = true)
+
+        fragment.bindCreditCardSelectBar(creditCardSelectBar)
+
+        verify { creditCardSelectBar.shouldShowSavedSecurityCode = false }
     }
 
     @Test

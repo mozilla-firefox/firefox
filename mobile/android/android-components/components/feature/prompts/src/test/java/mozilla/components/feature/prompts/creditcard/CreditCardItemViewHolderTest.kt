@@ -8,6 +8,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.widget.ImageView
 import android.widget.TextView
+import androidx.core.view.isVisible
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlin.test.assertNotNull
 import mozilla.components.concept.storage.CreditCardEntry
@@ -16,6 +17,8 @@ import mozilla.components.support.test.mock
 import mozilla.components.support.test.robolectric.testContext
 import mozilla.components.support.utils.CreditCardNetworkType
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -27,6 +30,7 @@ class CreditCardItemViewHolderTest {
     private lateinit var cardLogoView: ImageView
     private lateinit var cardNumberView: TextView
     private lateinit var expirationDateView: TextView
+    private lateinit var securityCodeSavedView: TextView
     private lateinit var onCreditCardSelected: (CreditCardEntry) -> Unit
 
     private val creditCard =
@@ -46,6 +50,7 @@ class CreditCardItemViewHolderTest {
         cardLogoView = view.findViewById(R.id.credit_card_logo)
         cardNumberView = view.findViewById(R.id.credit_card_number)
         expirationDateView = view.findViewById(R.id.credit_card_expiration_date)
+        securityCodeSavedView = view.findViewById(R.id.credit_card_security_code_saved)
         onCreditCardSelected = mock()
     }
 
@@ -69,5 +74,26 @@ class CreditCardItemViewHolderTest {
         view.performClick()
 
         assertEquals(creditCard, onCreditCardSelectedCalled)
+    }
+
+    @Test
+    fun `GIVEN the security code feature is enabled and the card has a saved CVV WHEN bind is called THEN CVV saved is shown`() {
+        CreditCardItemViewHolder(view, onCreditCardSelected) { true }.bind(creditCard.copy(cardCvv = "123"))
+
+        assertTrue(securityCodeSavedView.isVisible)
+    }
+
+    @Test
+    fun `GIVEN the security code feature is enabled and the card has no CVV WHEN bind is called THEN CVV saved is hidden`() {
+        CreditCardItemViewHolder(view, onCreditCardSelected) { true }.bind(creditCard)
+
+        assertFalse(securityCodeSavedView.isVisible)
+    }
+
+    @Test
+    fun `GIVEN the security code feature is disabled and the card has a saved CVV WHEN bind is called THEN CVV saved is hidden`() {
+        CreditCardItemViewHolder(view, onCreditCardSelected) { false }.bind(creditCard.copy(cardCvv = "123"))
+
+        assertFalse(securityCodeSavedView.isVisible)
     }
 }

@@ -1037,8 +1037,9 @@ abstract class BaseBrowserFragment :
         creditCardSelectBar =
             FenixAutocompletePrompt(
                 viewProvider = {
-                    view.findViewById(R.id.creditCardSelectBar)
-                        ?: binding.creditCardSelectBarStub.inflate() as CreditCardSelectBar
+                    (view.findViewById(R.id.creditCardSelectBar)
+                            ?: binding.creditCardSelectBarStub.inflate() as CreditCardSelectBar)
+                        .also { bindCreditCardSelectBar(it) }
                 },
                 toolbarPositionProvider = {
                     requireComponents.settings.toolbarPosition
@@ -1884,6 +1885,12 @@ abstract class BaseBrowserFragment :
             },
             operation = {},
         )
+    }
+
+    /** Shows which cards have a saved security code when the security code feature is enabled. */
+    @VisibleForTesting
+    internal fun bindCreditCardSelectBar(creditCardSelectBar: CreditCardSelectBar) {
+        creditCardSelectBar.shouldShowSavedSecurityCode = requireComponents.settings.isCreditCardSecurityCodeEnabled
     }
 
     private fun onAutocompleteBarShow() {

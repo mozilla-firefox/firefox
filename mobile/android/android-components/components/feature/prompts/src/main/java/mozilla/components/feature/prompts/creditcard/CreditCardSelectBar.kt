@@ -49,12 +49,25 @@ constructor(
 
     private var isExpanded: Boolean = false
 
-    private val listAdapter = CreditCardsAdapter { creditCard ->
-        selectablePromptListener?.apply {
-            onOptionSelect(creditCard)
-            emitSuccessfulCreditCardAutofillSuccessFact(cardHasCvv = creditCard.hasSecurityCode)
+    /** Whether to show which cards have a saved security code. */
+    var shouldShowSavedSecurityCode: Boolean = false
+        set(value) {
+            if (field != value) {
+                field = value
+                listAdapter.notifyItemRangeChanged(0, listAdapter.itemCount)
+            }
         }
-    }
+
+    private val listAdapter =
+        CreditCardsAdapter(
+            onCreditCardSelected = { creditCard ->
+                selectablePromptListener?.apply {
+                    onOptionSelect(creditCard)
+                    emitSuccessfulCreditCardAutofillSuccessFact(cardHasCvv = creditCard.hasSecurityCode)
+                }
+            },
+            shouldShowSavedSecurityCode = { shouldShowSavedSecurityCode },
+        )
 
     override var toggleablePromptListener: ToggleablePrompt.Listener? = null
     override var selectablePromptListener: SelectablePromptView.Listener<CreditCardEntry>? = null

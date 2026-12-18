@@ -51,9 +51,28 @@
         android:importantForAutofill="no"
         android:textAppearance="?android:attr/textAppearanceListItemSecondary"
         android:textIsSelectable="false"
-        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintBottom_toTopOf="@id/credit_card_security_code_saved"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toEndOf="@id/credit_card_logo"
         app:layout_constraintTop_toBottomOf="@id/credit_card_number"
         tools:text="01/2022" />
+
+    <TextView
+        android:id="@+id/credit_card_security_code_saved"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="16dp"
+        android:layout_marginEnd="48dp"
+        android:clickable="false"
+        android:focusable="false"
+        android:importantForAutofill="no"
+        android:text="@string/mozac_feature_prompts_credit_card_security_code_saved"
+        android:textAppearance="?android:attr/textAppearanceListItemSecondary"
+        android:textIsSelectable="false"
+        android:visibility="gone"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toEndOf="@id/credit_card_logo"
+        app:layout_constraintTop_toBottomOf="@id/credit_card_expiration_date"
+        tools:visibility="visible" />
 </androidx.constraintlayout.widget.ConstraintLayout>
