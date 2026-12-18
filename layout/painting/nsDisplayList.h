@@ -2266,14 +2266,30 @@ class nsDisplayItem {
     mOldListIndex = aIndex;
   }
 
-  bool GetOldListIndex(nsDisplayList* aList, uint32_t aListKey,
+  bool GetOldListIndex(nsDisplayList* aList, nsDisplayItem* aOuterItem,
                        OldListIndex* aOutIndex) {
-    if (mOldList != reinterpret_cast<uintptr_t>(aList)) {
+    if (mOldList != reinterpret_cast<uintptr_t>(aList)) [[unlikely]] {
 #ifdef MOZ_DIAGNOSTIC_ASSERT_ENABLED
-      MOZ_CRASH_UNSAFE_PRINTF(
+      uint32_t sameKeyItems = 0;
+      for (nsDisplayItem* i : mFrame->DisplayItems()) {
+        if (i->Frame() == mFrame && i->GetPerFrameKey() == GetPerFrameKey()) {
+          sameKeyItems++;
+        }
+      }
+      nsIFrame* outerFrame = aOuterItem ? aOuterItem->Frame() : nullptr;
+      nsPrintfCString reason(
           "Item found was in the wrong list! type %d "
-          "(outer type was %d at depth %d, now is %d)",
-          GetPerFrameKey(), mOldListKey, mOldNestingDepth, aListKey);
+          "(outer type was %d at depth %d, now is %d) "
+          "frame type %d position %d modified %d same key items %u "
+          "outer frame type %d outer is frame %d outer modified %d "
+          "root content doc %d",
+          GetPerFrameKey(), mOldListKey, mOldNestingDepth,
+          aOuterItem ? aOuterItem->GetPerFrameKey() : 0, int(mFrame->Type()),
+          int(mFrame->StyleDisplay()->mPosition), mFrame->IsFrameModified(),
+          sameKeyItems, outerFrame ? int(outerFrame->Type()) : -1,
+          outerFrame == mFrame, outerFrame && outerFrame->IsFrameModified(),
+          mFrame->PresContext()->IsRootContentDocumentCrossProcess());
+      MOZ_CRASH_UNSAFE(reason.get());
 #endif
       return false;
     }

@@ -626,12 +626,11 @@ class MergeState {
   bool HasMatchingItemInOldList(nsDisplayItem* aItem, OldListIndex* aOutIndex) {
     // Look for an item that matches aItem's frame and per-frame-key, but isn't
     // the same item.
-    uint32_t outerKey = mOuterItem ? mOuterItem->GetPerFrameKey() : 0;
     nsIFrame* frame = aItem->Frame();
     for (nsDisplayItem* i : frame->DisplayItems()) {
       if (i != aItem && i->Frame() == frame &&
           i->GetPerFrameKey() == aItem->GetPerFrameKey()) {
-        if (i->GetOldListIndex(mOldList, outerKey, aOutIndex)) {
+        if (i->GetOldListIndex(mOldList, mOuterItem, aOutIndex)) {
           return true;
         }
       }
