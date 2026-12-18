@@ -5989,7 +5989,16 @@ static nscoord ContentContribution(const GridItemInfo& aGridItem,
       // Below, we try to resolve the child's grid-area size in its inline-axis
       // to use as the CB/Available size in the MeasuringReflow that follows.
       if (child->GetParent() != aGridRI.mFrame) {
-        // This item is a child of a subgrid descendant.
+        // This item is a child of a subgrid descendant. Its inline-axis is our
+        // other axis. If we haven't sized that axis yet, its size must be
+        // estimated rather than resolved (step 1 of
+        // https://drafts.csswg.org/css-grid-2/#algo-grid-sizing), and resolving
+        // the subgrid's tracks in it can recurse back into sizing this axis.
+        // Like for our direct children, we treat it as indefinite, which
+        // ignores rows with a definite max track sizing function.
+        const bool canResolveOtherAxis =
+            aGridRI.TracksFor(GetOrthogonalAxis(aAxis))
+                .mCanResolveLineRangeSize;
         auto* subgridFrame =
             static_cast<nsGridContainerFrame*>(child->GetParent());
         MOZ_ASSERT(subgridFrame->IsGridContainerFrame());
@@ -5998,7 +6007,9 @@ static nscoord ContentContribution(const GridItemInfo& aGridItem,
         // The grid-item's inline-axis as expressed in the subgrid's WM.
         const auto subgridAxis = childWM.ConvertAxisTo(
             LogicalAxis::Inline, subgridFrame->GetWritingMode());
-        uts->ResolveTrackSizesForAxis(subgridFrame, subgridAxis, *rc);
+        if (canResolveOtherAxis) {
+          uts->ResolveTrackSizesForAxis(subgridFrame, subgridAxis, *rc);
+        }
         if (uts->mCanResolveLineRangeSize[subgridAxis]) {
           auto* subgrid =
               subgridFrame->GetProperty(nsGridContainerFrame::Subgrid::Prop());
