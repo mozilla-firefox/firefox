@@ -96,15 +96,15 @@ def _fifo(jobs):
 def _server(version):
     if sys.platform == "win32":
         return _semaphore
-    if version >= (4, 4):
+    if version is None or version >= (4, 4):
         return _fifo
     return _pipe
 
 
 @contextmanager
-def jobserver(jobs, make):
+def jobserver(jobs, make=None):
     inherited = os.environ.get("MAKEFLAGS", "")
-    version = make_version(make) or (0,)
+    version = (make_version(make) or (0,)) if make else None
     flags, sep, assignments = f" {inherited}".partition(" -- ")
     _, flags = split_job_flags(flags.split())
     flags = [
@@ -114,7 +114,7 @@ def jobserver(jobs, make):
     ]
     flags.append(f"-j{jobs}")
     with ExitStack() as stack:
-        if jobs >= 2 and version >= (4, 2):
+        if jobs >= 2 and (version is None or version >= (4, 2)):
             try:
                 auth = stack.enter_context(_server(version)(jobs))
                 flags.append(f"--jobserver-auth={auth}")
