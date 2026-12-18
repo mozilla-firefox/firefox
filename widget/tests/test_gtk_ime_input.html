@@ -573,5 +573,35 @@ add_task(function test_bug1742039() {
   }
 });
 
+// In some cases, IBus handles key presses asynchronously without
+// resynthesizing the key press.
+add_task(function test_bug1810406() {
+  emulator.setContextID("ibus");
+  emulator.sendKeyPress("a", true);
+  emulator.sendPreeditStartSignal();
+  emulator.sendPreeditChangedSignal("abc", 0);
+  emulator.sendKeyRelease("a", true);
+  emulator.sendKeyRelease({keyval: "a", state: IBUS_IGNORED_MASK}, false);
+  emulator.sendKeyPress(" ", true);
+  emulator.sendCommitSignal("def");
+  emulator.sendPreeditEndSignal();
+  emulator.sendKeyRelease(" ", true);
+  emulator.sendKeyRelease({keyval: " ", state: IBUS_IGNORED_MASK}, false);
+  is(input.value, "def", "Final value is correct.");
+  checkEvents([
+    {type:"keydown", key:"Process"},
+    {type:"compositionstart", data:""},
+    {type:"compositionupdate", data:"abc"},
+    {type:"input", data:"abc"},
+    {type:"keyup", key:"a"},
+    {type:"keydown", key:"Process"},
+    {type:"compositionupdate", data:"def"},
+    {type:"input", data:"def"},
+    {type:"compositionend", data:"def"},
+    {type:"input", data:"def"},
+    {type:"keyup", key:" "},
+  ], "IBus handling key press without resynthesizing the event");
+});
+
 </script>
 </body>
