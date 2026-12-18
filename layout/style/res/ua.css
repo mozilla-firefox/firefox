@@ -302,7 +302,6 @@
    * currently applied to ::-moz-block-inside-inline-wrapper should not
    * apply here. */
   display: block;
-  column-span: all;
 }
 
 *|*::-moz-anonymous-item {

@@ -2224,8 +2224,7 @@ void ReflowInput::InitConstraints(
         }
         if (cb->Style()->GetPseudoType() ==
             PseudoStyleType::MozColumnSpanWrapper) {
-          MOZ_ASSERT(mFrame->StyleColumn()->mColumnSpan !=
-                     StyleColumnSpan::None);
+          MOZ_ASSERT(mFrame->IsColumnSpan());
           // Note(dshin, bug 2013429): `:-moz-column-span-wrapper` is a
           // non-inheriting anon box, so it doesn't inherit writing-mode either.
           auto* p = cb->GetParent();

@@ -4940,7 +4940,8 @@ class nsIFrame : public nsQueryFrame {
   inline bool IsAbsolutelyPositioned() const;
   inline bool IsTrueOverflowContainer() const;
 
-  // Does this frame have "column-span: all" style.
+  // Does this frame have "column-span: all" style, or is it a
+  // ::-moz-column-span-wrapper.
   //
   // Note this only checks computed style, but not testing whether the
   // containing block formatting context was established by a multicol. Callers

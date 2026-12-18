@@ -5071,9 +5071,12 @@ void nsBlockFrame::ReflowBlockFrame(BlockReflowState& aState,
 
   // See if we should apply the block-start margin. If the block frame being
   // reflowed is a continuation, then we don't apply its block-start margin
-  // because it's not significant. Otherwise, dig deeper.
+  // because it's not significant. Otherwise, dig deeper. Column sets after a
+  // spanner are continuations of the previous column set, but they don't follow
+  // a fragmentation break.
   bool applyBStartMargin =
-      !frame->GetPrevContinuation() && ShouldApplyBStartMargin(aState, aLine);
+      (!frame->GetPrevContinuation() || frame->IsColumnSetFrame()) &&
+      ShouldApplyBStartMargin(aState, aLine);
   if (applyBStartMargin) {
     // The HasClearance setting is only valid if ShouldApplyBStartMargin
     // returned false (in which case the block-start margin-root set our
@@ -7823,7 +7826,7 @@ static bool EstablishesBFC(const nsBlockFrame* aFrame) {
     }
   }
 
-  if (aFrame->IsColumnSpan()) {
+  if (aFrame->StyleColumn()->IsColumnSpanStyle()) {
     return true;
   }
 
@@ -9700,8 +9703,10 @@ void nsBlockFrame::IsMarginRoot(bool* aBStartMarginRoot,
     // The first column is a start margin root and the last column is an end
     // margin root.  (If the column-set is split by a column-span:all box then
     // the first and last column in each column-set fragment are margin roots.)
-    *aBStartMarginRoot = GetPrevInFlow() == nullptr;
-    *aBEndMarginRoot = GetNextInFlow() == nullptr;
+    *aBStartMarginRoot =
+        !GetPrevInFlow() || GetPrevInFlow()->GetParent() != parent;
+    *aBEndMarginRoot =
+        !GetNextInFlow() || GetNextInFlow()->GetParent() != parent;
     return;
   }
 

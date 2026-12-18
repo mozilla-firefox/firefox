@@ -106,7 +106,10 @@ bool nsIFrame::IsInlineOutside() const {
 }
 
 bool nsIFrame::IsColumnSpan() const {
-  return IsBlockOutside() && StyleColumn()->IsColumnSpanStyle();
+  return IsBlockOutside() &&
+         (StyleColumn()->IsColumnSpanStyle() ||
+          Style()->GetPseudoType() ==
+              mozilla::PseudoStyleType::MozColumnSpanWrapper);
 }
 
 bool nsIFrame::IsColumnSpanInMulticolSubtree() const {
