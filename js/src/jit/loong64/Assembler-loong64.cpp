@@ -3597,8 +3597,8 @@ class VldiModeBroadcastS10To32
   }
 };
 
-// BroadcastU8Shl24To32: This mode unpacks words with only 1 non-zero aligned
-// byte, i.e. patterned /0x(00)(00)(00)(..)/, then broadcasts.
+// BroadcastU8Shl24To32: This mode unpacks words patterned /0x(..)(00)(00)(00)/,
+// then broadcasts.
 class VldiModeBroadcastU8Shl24To32
     : public VldiMode<0b10011, VldiModeBroadcastU8Shl24To32> {
   friend class VldiMode<0b10011, VldiModeBroadcastU8Shl24To32>;
@@ -3617,8 +3617,8 @@ class VldiModeBroadcastU8Shl24To32
   }
 };
 
-// BroadcastU8Shl16To32: This mode unpacks words with only 1 non-zero aligned
-// byte, i.e. patterned /0x(00)(00)(..)(00)/, then broadcasts.
+// BroadcastU8Shl16To32: This mode unpacks words patterned /0x(00)(..)(00)(00)/,
+// then broadcasts.
 class VldiModeBroadcastU8Shl16To32
     : public VldiMode<0b10010, VldiModeBroadcastU8Shl16To32> {
   friend class VldiMode<0b10010, VldiModeBroadcastU8Shl16To32>;
@@ -3637,8 +3637,8 @@ class VldiModeBroadcastU8Shl16To32
   }
 };
 
-// BroadcastU8Shl8To32: This mode unpacks words with only 1 non-zero aligned
-// byte, i.e. patterned /0x(00)(..)(00)(00)/, then broadcasts.
+// BroadcastU8Shl8To32: This mode unpacks words patterned /0x(00)(00)(..)(00)/,
+// then broadcasts.
 class VldiModeBroadcastU8Shl8To32
     : public VldiMode<0b10001, VldiModeBroadcastU8Shl8To32> {
   friend class VldiMode<0b10001, VldiModeBroadcastU8Shl8To32>;
@@ -3730,7 +3730,7 @@ class VldiModeBroadcastS10To16
   }
 };
 
-// BroadcastU8Shl8To16: This mode unpacks and broadcasts half-words like
+// BroadcastU8Shl8To16: This mode unpacks and broadcasts half-words patterned
 // /0x(..)(00)/.
 class VldiModeBroadcastU8Shl8To16
     : public VldiMode<0b10101, VldiModeBroadcastU8Shl8To16> {
@@ -3750,7 +3750,7 @@ class VldiModeBroadcastU8Shl8To16
   }
 };
 
-// BroadcastU8To16: This mode unpacks and broadcasts half-words like
+// BroadcastU8To16: This mode unpacks and broadcasts half-words patterned
 // /0x(00)(..)/.
 class VldiModeBroadcastU8To16
     : public VldiMode<0b10100, VldiModeBroadcastU8To16> {
