@@ -124,6 +124,5 @@ marionette-integration:
             default: 1
     mozharness:
         extra-options:
-            - --marionette-address=localhost:0
             - --subsuite=marionette-integration
             - --test-manifest=integration-tests.toml
