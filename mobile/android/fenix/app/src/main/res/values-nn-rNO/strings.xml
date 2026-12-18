@@ -349,6 +349,8 @@
   <string name="browser_menu_default_banner_subtitle_2">Raskt, privat og laga for deg.</string>
   <!-- Button in the banner prompting the user to set Firefox as their default browser (tapping it sets the app as default browser on the device) -->
   <string name="browser_menu_default_banner_button">Bruk som standard</string>
+  <!-- Title text in a banner displayed within the menu to promote the customize menu feature. -->
+  <string name="browser_menu_customize_banner_title">Ein meny som passar for deg</string>
   <!-- Label of the button in a banner within the menu to promote the customize menu feature. Tapping it opens the screen where the user can customize the menu. -->
   <string name="browser_menu_customize_banner_button">Tilpass meny</string>
   <!--

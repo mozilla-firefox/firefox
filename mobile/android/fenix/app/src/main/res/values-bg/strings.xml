@@ -1211,6 +1211,12 @@
   <string name="preferences_enable_sync_summary_sync_enabled">Вашите данни са архивирани и достъпни на синхронизираните устройства.</string>
   <!-- Preference summary for the toggle that turns sync on or off for the device, shown when sync is off. It explains where synced data comes from. -->
   <string name="preferences_enable_sync_summary_sync_disabled_2">Използване на запазените данни.</string>
+  <!-- Title of the confirmation dialog for turning sync off on the current device. -->
+  <string name="preferences_turn_off_sync_dialog_title">Изключване на синхронизирането на това устройство?</string>
+  <!-- Message shown before turning sync off on the current device. -->
+  <string name="preferences_turn_off_sync_dialog_message">Данните на това устройство ще спрат да се синхронизират с профила ви. Няма да бъдат изтривани данни.</string>
+  <!-- Button that confirms turning sync off on the current device. -->
+  <string name="preferences_turn_off_sync_dialog_confirm">Изключване на синхронизирането</string>
   <!-- Summary for the sync preference category. -->
   <string name="preferences_sync_category_summary">Управлявайте какво се синхронизира на всички свързани устройства</string>
   <!-- Summary for the sync preference category, when user has disabled all synchronisation items. -->

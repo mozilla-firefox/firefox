@@ -629,6 +629,7 @@
   <string name="preference_downloads_folder_permission_lost" tools:ignore="UnusedResources">نمے دا فولڈر اے استعمال کننگ نا اجازت اف. پین اس گچین کننگ کن ہربو.</string>
   <!-- Message shown when no app is available to let the user pick a download folder. -->
   <string name="preferences_downloads_no_folder_picker_available">دا ڈیوائس ٹی فولڈر گچین کروک ملنگ متو۔</string>
+  <string name="preferences_downloads_remove_from_download_history_description">فائل نما ڈاونلوڈ نا تاریخچہ ان کشنگا، ولے داسکان نما ڈیوائس ٹی خوندی اے</string>
   <!-- Preference for extensions -->
   <string name="preferences_extensions">ودنگاک</string>
   <!-- Preference for notifications -->
@@ -1818,10 +1819,24 @@
   <string name="addresses_country_only" tools:ignore="UnusedResources">ملک</string>
   <!-- The text for the "Cancel" button for cancelling adding, updating or deleting an address -->
   <string name="addresses_cancel_button">کینسل</string>
+  <!-- The title for the "Delete address" confirmation dialog -->
+  <string name="addressess_confirm_dialog_message_2">دا ڈس اے مٹائفیرے؟</string>
+  <!-- The text for the positive button on "Delete address" dialog -->
+  <string name="addressess_confirm_dialog_ok_button">مٹائف</string>
   <!-- The text for the negative button on "Delete address" dialog -->
   <string name="addressess_confirm_dialog_cancel_button">کینسل</string>
+  <!-- The text for the "Save address" menu item for saving an address -->
+  <string name="address_menu_save_address">ڈس اک خوندی مریر</string>
+  <!-- The text for the "Delete address" menu item for deleting an address -->
+  <string name="address_menu_delete_address">ڈس مٹائفبو</string>
+  <!-- Title of the Add search engine screen -->
+  <string name="search_engine_add_custom_search_engine_title">پٹنگ نا انجن اوار کبو</string>
   <!-- Label for the TextField in which user enters custom search engine name -->
   <string name="search_add_custom_engine_name_label">پن</string>
+  <!-- Placeholder text shown in the Search Engine Name text field before a user enters text -->
+  <string name="search_add_custom_engine_name_hint_2">پٹ و پول نا اینجن نا پن</string>
+  <!-- Heading for the instructions to allow a permission -->
+  <string name="phone_feature_blocked_intro">اجازت تننگ کن:</string>
   <!-- Label to clear site data -->
   <string name="clear_site_data">کوکیز و ویبڈس نا ڈیٹا اے مٹائفبو</string>
   <!-- Browser menu button that adds a shortcut to the home fragment -->
@@ -2071,6 +2086,8 @@
   <string name="certificate_warning_homepage_card_update_now_button" tools:ignore="UnusedResources">داسہ اپڈیٹ کبو</string>
   <!-- Push notification title about old Firefox version. Note: The word "Firefox" should NOT be translated. -->
   <string name="certificate_warning_push_notification_pnw2_title" tools:ignore="BrandUsage,UnusedResources">نم Firefox نا متکنو ورژن اسیٹی ارے</string>
+  <!-- Title for the setup checklist feature when the state is 'completed' -->
+  <string name="setup_checklist_title_state_completed">مبارک مرے!</string>
   <!-- Subtitle for a setup checklist with 3 steps when the first task is completed. -->
   <string name="setup_checklist_subtitle_3_steps_first_step">جوان شروع! نم 3 قدم ان 1 اس پورہ کرینورے.</string>
   <!-- Subtitle for a setup checklist with 3 steps completed state. %1$s is the name of the app (for example "Firefox"). -->
@@ -2091,6 +2108,8 @@
   <string name="setup_checklist_task_account_sync">تینا اکاونٹ ٹی سائن ان کبو</string>
   <!-- Accessibility description for the task icon -->
   <string name="a11y_task_icon_description">کاریم نا نشان</string>
+  <!-- Negative button text for the contextual feature recommendation (CFR) dismissing the screen lock suggestion -->
+  <string name="private_tab_cfr_negative">آخا منت واری</string>
   <!--
     Review prompt
 
@@ -2113,10 +2132,14 @@
   <string name="settings_search_no_results_title">ہچ اس بتو</string>
   <!-- Sub-message displayed when the search field is not empty but search results is empty. -->
   <string name="settings_search_no_results_message">پین او پٹنگ اس مرے؟</string>
+  <!-- Terms of use link in the pop up prompt message that links to the terms of use -->
+  <string name="terms_of_use_prompt_link_terms_of_use">استعمال نا شرطاک</string>
   <!-- Privacy notice link in the pop up prompt message that links to the privacy notice -->
   <string name="terms_of_use_prompt_link_privacy_notice">رازداری نا نوٹس</string>
   <!-- Learn more link in the pop up prompt message that links to a site with more information about the terms of use -->
   <string name="terms_of_use_prompt_link_learn_more">پین ہیل کبو</string>
+  <!-- A title for the popup prompt. -->
+  <string name="terms_of_use_prompt_title_option_a" tools:ignore="UnusedResources">استعمال نا شرطاک</string>
   <!--
     Copy for the Terms of Use popup prompt body line two.
     %1$s is the string terms_of_use_prompt_body_line_two_alternative_link ("here") that is a link to the Terms of Use
@@ -2124,6 +2147,8 @@
   <string name="terms_of_use_prompt_body_line_two_alternative" tools:ignore="UnusedResources">نم %1$s پین ہیل کننگ کیررے.</string>
   <!-- Link text for terms_of_use_prompt_body_line_two_alternative that links to a site with more information about the Terms of Use -->
   <string name="terms_of_use_prompt_body_line_two_alternative_link" tools:ignore="UnusedResources">داڑے</string>
+  <!-- Label shown on the sports widget scoreboard when a match is currently being played live. -->
+  <string name="wrex_widget_match_live">لائیو</string>
   <!-- Sports widget menu item to view the team's match results. -->
   <string name="wrex_widget_results">نتیجہ غاک</string>
   <!--

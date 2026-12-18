@@ -297,6 +297,10 @@
   <string name="browser_menu_passwords">Κωδικοί πρόσβασης</string>
   <!-- Content description (not visible, for screen readers etc.) for the handle used to drag the main menu at the bottom of the screen. -->
   <string name="browser_close_main_menu_handlebar_content_description">Κλείσιμο μενού</string>
+  <!-- Content description (not visible, for screen readers etc.) for the handle that can be dragged or double-tapped to close the custom menu preview panel. -->
+  <string name="browser_close_custom_menu_preview_handlebar_content_description">Κλείσιμο προεπισκόπησης προσαρμοσμένου μενού</string>
+  <!-- Content description (not visible, for screen readers etc.) for the handle that can be dragged or double-tapped to close the browser options panel. This options panel is displayed in simplified versions of the browser only (known as "custom tabs") and is equivalent to the main menu in the regular browser. -->
+  <string name="browser_custom_tab_menu_handlebar_content_description_2">Κλείσιμο επιλογών προγράμματος περιήγησης</string>
   <!-- Content description (not visible, for screen readers etc.) for bottom sheet handlebar custom tab menu. -->
   <string name="browser_custom_tab_menu_handlebar_content_description">Κλείσιμο φύλλου μενού προσαρμοσμένων καρτελών</string>
   <!-- URL bar indicator shown on a cached version of the website, when the tab is reloading, but the content is not live yet -->
@@ -1193,6 +1197,8 @@
   <string name="preferences_enable_sync_title">Συγχρονισμός συσκευής</string>
   <!-- Preference summary for the toggle that turns sync on or off for the device, shown when sync is on. -->
   <string name="preferences_enable_sync_summary_sync_enabled">Έχει δημιουργηθεί αντίγραφο ασφαλείας των δεδομένων σας και είναι διαθέσιμα στις συγχρονισμένες συσκευές.</string>
+  <!-- Button that confirms turning sync off on the current device. -->
+  <string name="preferences_turn_off_sync_dialog_confirm">Απενεργοποίηση συγχρονισμού</string>
   <!-- Summary for the sync preference category. -->
   <string name="preferences_sync_category_summary">Διαχείριση δεδομένων προς συγχρονισμό με όλες τις συνδεδεμένες συσκευές</string>
   <!-- Summary for the sync preference category, when user has disabled all synchronisation items. -->

@@ -1211,6 +1211,12 @@
   <string name="preferences_enable_sync_summary_sync_enabled">داده یل ایسا لادراری گرؽڌه وابین وو من دسگایل هوم گوم وابیڌه من دسرس هڌ.</string>
   <!-- Preference summary for the toggle that turns sync on or off for the device, shown when sync is off. It explains where synced data comes from. -->
   <string name="preferences_enable_sync_summary_sync_disabled_2">هونی داده یل زفت وابیڌه من هساو ایسا ن و کار اگره.</string>
+  <!-- Title of the confirmation dialog for turning sync off on the current device. -->
+  <string name="preferences_turn_off_sync_dialog_title">هوم گوم کردن من ای دسگا قیر فعال بۊ؟</string>
+  <!-- Message shown before turning sync off on the current device. -->
+  <string name="preferences_turn_off_sync_dialog_message">داده یل ای دسگا وا هساو ایسا هوم گوم نؽبۊوه. هیچ داده‌ای پاک نؽبۊوه.</string>
+  <!-- Button that confirms turning sync off on the current device. -->
+  <string name="preferences_turn_off_sync_dialog_confirm">کۊر کردن هوم گوم کردن</string>
   <!-- Summary for the sync preference category. -->
   <string name="preferences_sync_category_summary">دؽوۉداری هوم گوم کردنا من پوی دسگایل منپیز وابیڌه ایسا</string>
   <!-- Summary for the sync preference category, when user has disabled all synchronisation items. -->

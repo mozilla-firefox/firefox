@@ -1211,6 +1211,12 @@
   <string name="preferences_enable_sync_summary_sync_enabled">Os seus dados são guardados e estão disponíveis em dispositivos sincronizados.</string>
   <!-- Preference summary for the toggle that turns sync on or off for the device, shown when sync is off. It explains where synced data comes from. -->
   <string name="preferences_enable_sync_summary_sync_disabled_2">A usar dados guardados na sua conta.</string>
+  <!-- Title of the confirmation dialog for turning sync off on the current device. -->
+  <string name="preferences_turn_off_sync_dialog_title">Desativar a sincronização neste dispositivo?</string>
+  <!-- Message shown before turning sync off on the current device. -->
+  <string name="preferences_turn_off_sync_dialog_message">Os dados neste dispositivo irão parar a sincronização com a sua conta. Nenhum dado será apagado.</string>
+  <!-- Button that confirms turning sync off on the current device. -->
+  <string name="preferences_turn_off_sync_dialog_confirm">Desativar a sincronização</string>
   <!-- Summary for the sync preference category. -->
   <string name="preferences_sync_category_summary">Faça a gestão do que é sincronizado em todos os seus dispositivos associados</string>
   <!-- Summary for the sync preference category, when user has disabled all synchronisation items. -->

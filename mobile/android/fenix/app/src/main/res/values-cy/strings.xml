@@ -1215,6 +1215,12 @@
   <string name="preferences_enable_sync_summary_sync_enabled">Mae copi wrth gefn o\'ch data ac ar gael ar ddyfeisiau wedi\'u cydweddu.</string>
   <!-- Preference summary for the toggle that turns sync on or off for the device, shown when sync is off. It explains where synced data comes from. -->
   <string name="preferences_enable_sync_summary_sync_disabled_2">Defnyddio data sydd wedi\'u cadw yn eich cyfrif.</string>
+  <!-- Title of the confirmation dialog for turning sync off on the current device. -->
+  <string name="preferences_turn_off_sync_dialog_title">Diffodd cysoni ar y ddyfais hon?</string>
+  <!-- Message shown before turning sync off on the current device. -->
+  <string name="preferences_turn_off_sync_dialog_message">Ni fydd data ar y ddyfais hon yn cysoni â\'ch cyfrif mwyach. Ni fydd unrhyw ddata yn cael ei ddileu.</string>
+  <!-- Button that confirms turning sync off on the current device. -->
+  <string name="preferences_turn_off_sync_dialog_confirm">Trowch cysoni i ffwrdd</string>
   <!-- Summary for the sync preference category. -->
   <string name="preferences_sync_category_summary">Rheoli\'r hyn sy\'n cydweddu ar eich holl ddyfeisiau cysylltiedig</string>
   <!-- Summary for the sync preference category, when user has disabled all synchronisation items. -->

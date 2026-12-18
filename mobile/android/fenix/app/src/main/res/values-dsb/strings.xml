@@ -1213,6 +1213,12 @@
   <string name="preferences_enable_sync_summary_sync_enabled">Waše daty su se zawěsćili a su na synchronizěrowanych rědach k dispoziciji.</string>
   <!-- Preference summary for the toggle that turns sync on or off for the device, shown when sync is off. It explains where synced data comes from. -->
   <string name="preferences_enable_sync_summary_sync_disabled_2">Skłaźone daty se we wašom konśe wužywaju.</string>
+  <!-- Title of the confirmation dialog for turning sync off on the current device. -->
+  <string name="preferences_turn_off_sync_dialog_title">Synchronizaciju na toś tom rěźe znjemóžniś?</string>
+  <!-- Message shown before turning sync off on the current device. -->
+  <string name="preferences_turn_off_sync_dialog_message">Daty na toś tom rěźe njebudu se wěcej z wašym kontom synchronizěrowaś. Daty se njewulašuju.</string>
+  <!-- Button that confirms turning sync off on the current device. -->
+  <string name="preferences_turn_off_sync_dialog_confirm">Synchronizaciju znjemóžniś</string>
   <!-- Summary for the sync preference category. -->
   <string name="preferences_sync_category_summary">Zastojśo daty synchronizacijow na wšych wašych zwězanych rědach</string>
   <!-- Summary for the sync preference category, when user has disabled all synchronisation items. -->

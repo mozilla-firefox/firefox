@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<!--
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at http://mozilla.org/MPL/2.0/.
+-->
+
+<resources>
+  <!-- Sample text for accessibility font size -->
+  <string name="accessibility_text_size_sample_text_1">यह सैंपल टेक्स्ट है। यह दर्शाता है कि जब आप इस सेटिंग के ज़रिए साइज़ बढ़ाते या घटाते हैं, तो टेक्स्ट कैसा दिखाई देता है।</string>
+  <!-- Summary for Accessibility Text Size Scaling Preference -->
+  <string name="preference_accessibility_text_size_summary">वेबसाइट पर टेक्स्ट को बड़ा या छोटा करें</string>
+  <!-- Title for Accessibility Text Size Scaling Preference -->
+  <string name="preference_accessibility_font_size_title">फ़ॉन्ट का आकार</string>
+  <!-- Title for the preference that makes the font size of websites follow the Android settings. -->
+  <string name="preference_accessibility_auto_size">फ़ॉन्ट का आकार अपने-आप बदलें</string>
+  <!-- Summary for the preference that makes the font size of websites follow the Android settings. -->
+  <string name="preference_accessibility_auto_size_summary">फ़ॉन्ट का आकार आपकी Android सेटिंग के अनुसार होगा। फ़ॉन्ट का आकार यहां बदलने के लिए इसे बंद करें।</string>
+  <!-- Title for Accessibility Force Enable Zoom Preference -->
+  <string name="preference_accessibility_force_enable_zoom">सभी वेबसाइटों को ज़ूम करें</string>
+  <!-- Summary for Accessibility Force Enable Zoom Preference -->
+  <string name="preference_accessibility_force_enable_zoom_summary">इसे चालू करने पर उन वेबसाइटों पर भी पिंच करके ज़ूम किया जा सकेगा जो इसकी अनुमति नहीं देतीं।</string>
+</resources>
