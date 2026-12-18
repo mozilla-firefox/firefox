@@ -889,7 +889,7 @@ add_task(async function test_tab_groups() {
   );
   Assert.equal(
     unnamedGroup.dataset.l10nId,
-    "sidebar-syncedtabs-tab-group-unnamed",
+    "sidebar-tab-group-unnamed",
     "An unnamed group gets a default label."
   );
   await TestUtils.waitForCondition(

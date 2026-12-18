@@ -464,9 +464,7 @@ class SyncedTabsInSidebar extends SidebarPage {
       .syncedTabGroup=${group}
       .syncedTabItems=${tabItems}
       label=${group.name || nothing}
-      data-l10n-id=${group.name
-        ? nothing
-        : "sidebar-syncedtabs-tab-group-unnamed"}
+      data-l10n-id=${group.name ? nothing : "sidebar-tab-group-unnamed"}
       color=${group.color}
       .expanded=${expanded}
       @keydown=${this.keydownHandler}

@@ -288,12 +288,27 @@ export class SidebarOpenTabs extends SidebarPage {
     `;
   }
 
+  /**
+   * While searching, groups are shown expanded so that their matching tabs are
+   * visible, and toggling a group does not change it in the tab strip. Starting
+   * or clearing a search renders new group elements, so each group then takes
+   * its state from the tab strip again.
+   *
+   * @param {object} group
+   * @param {Array} tabItems
+   * @param {boolean} isCurrent
+   * @returns {TemplateResult}
+   */
   #tabGroupTemplate(group, tabItems, isCurrent) {
     return html`<sidebar-tab-group
       label=${group.name || nothing}
+      data-l10n-id=${group.name ? nothing : "sidebar-tab-group-unnamed"}
       color=${group.color}
-      .expanded=${!group.collapsed}
+      .expanded=${!!this.searchQuery || !group.collapsed}
       @toggle=${e => {
+        if (this.searchQuery) {
+          return;
+        }
         group.tabElement.collapsed = !e.target.expanded;
         this.requestUpdate();
       }}

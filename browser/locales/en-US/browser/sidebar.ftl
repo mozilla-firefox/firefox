@@ -24,6 +24,11 @@ sidebar-options-menu-button =
 sidebar-resize-splitter =
   .aria-label = Resize sidebar
 
+# Label for a tab group that has no name, in the open tabs and synced tabs
+# panels.
+sidebar-tab-group-unnamed =
+  .label = Unnamed group
+
 ## Labels for sidebar history panel
 
 # Variables:
@@ -335,10 +340,6 @@ sidebar-opentabs-window-header =
   .heading = Window { $winID }
 
 ## Labels for the synced tabs panel
-
-# Label for a tab group from another device that has no name.
-sidebar-syncedtabs-tab-group-unnamed =
-  .label = Unnamed group
 
 # Context menu item that opens a copy of a tab group from another device in
 # this window, as a new tab group.

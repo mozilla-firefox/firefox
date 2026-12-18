@@ -230,3 +230,129 @@ add_task(async function test_tab_groups_react_to_tab_strip() {
 
   await cleanUp(tabs);
 });
+
+add_task(async function test_unnamed_tab_group_has_default_label() {
+  const tabs = await openTabs(["A1"]);
+  const [a1] = tabs;
+  const tabGroup = gBrowser.addTabGroup([a1], { label: "", insertBefore: a1 });
+
+  const component = await showOpenTabsPanel();
+  const groupEl = await TestUtils.waitForCondition(
+    () => getWindowCard(component)?.querySelector(":scope > sidebar-tab-group"),
+    "The group is rendered."
+  );
+  Assert.equal(
+    groupEl.dataset.l10nId,
+    "sidebar-tab-group-unnamed",
+    "An unnamed group gets a default label."
+  );
+  await TestUtils.waitForCondition(
+    () => groupEl.label,
+    "The default label is localized."
+  );
+  await groupEl.updateComplete;
+  Assert.equal(
+    groupEl.summaryEl.textContent.trim(),
+    groupEl.label,
+    "The default label is shown."
+  );
+  Assert.equal(
+    groupEl.summaryEl.title,
+    groupEl.label,
+    "The default label is the title."
+  );
+
+  tabGroup.label = "Named";
+  await TestUtils.waitForCondition(
+    () => groupEl.label == "Named",
+    "Naming the group replaces the default label."
+  );
+  Assert.ok(
+    !groupEl.hasAttribute("data-l10n-id"),
+    "A named group has no default label."
+  );
+
+  await cleanUp(tabs);
+});
+
+add_task(async function test_search_expands_collapsed_tab_groups() {
+  const tabs = await openTabs(["Apple", "Banana", "Cherry"]);
+  const [apple, banana] = tabs;
+  const tabGroup = gBrowser.addTabGroup([apple, banana], {
+    label: "Fruit",
+    insertBefore: apple,
+  });
+  tabGroup.collapsed = true;
+
+  const component = await showOpenTabsPanel();
+  await TestUtils.waitForCondition(
+    () => getTabGroupEl(component, "Fruit")?.expanded === false,
+    "The group starts collapsed, as in the tab strip."
+  );
+
+  const searchBox = component.shadowRoot.querySelector("moz-input-search");
+  searchBox.dispatchEvent(
+    new CustomEvent("MozInputSearch:search", { detail: { query: "Apple" } })
+  );
+  await BrowserTestUtils.waitForMutationCondition(
+    component.shadowRoot,
+    { childList: true, subtree: true },
+    () =>
+      component.shadowRoot.querySelector(
+        "[data-l10n-id='sidebar-search-results-header']"
+      )
+  );
+  await TestUtils.waitForCondition(
+    () => getTabGroupEl(component, "Fruit")?.expanded,
+    "Searching expands the group."
+  );
+  const groupEl = getTabGroupEl(component, "Fruit");
+  await assertSections(
+    component,
+    [{ group: "Fruit", tabs: ["Apple"] }],
+    "Only the matching tab in the group is listed."
+  );
+  const [row] = groupEl.querySelector("sidebar-tab-list").rowEls;
+  Assert.ok(
+    BrowserTestUtils.isVisible(row),
+    "The matching tab in the group is visible."
+  );
+  Assert.ok(tabGroup.collapsed, "The group stays collapsed in the tab strip.");
+
+  EventUtils.synthesizeMouseAtCenter(
+    groupEl.summaryEl,
+    {},
+    SidebarController.browser.contentWindow
+  );
+  await TestUtils.waitForCondition(
+    () => !groupEl.expanded,
+    "The group can be collapsed while searching."
+  );
+  EventUtils.synthesizeMouseAtCenter(
+    groupEl.summaryEl,
+    {},
+    SidebarController.browser.contentWindow
+  );
+  await TestUtils.waitForCondition(
+    () => groupEl.expanded,
+    "The group can be expanded while searching."
+  );
+  Assert.ok(
+    tabGroup.collapsed,
+    "Toggling the group while searching leaves the tab strip alone."
+  );
+
+  searchBox.dispatchEvent(
+    new CustomEvent("MozInputSearch:search", { detail: { query: "" } })
+  );
+  await TestUtils.waitForCondition(
+    () => getTabGroupEl(component, "Fruit")?.expanded === false,
+    "Clearing the search restores the group's collapsed state."
+  );
+  Assert.ok(
+    tabGroup.collapsed,
+    "The group is still collapsed in the tab strip."
+  );
+
+  await cleanUp(tabs);
+});
