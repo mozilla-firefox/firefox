@@ -683,8 +683,6 @@ macosx64-devedition/opt:
               dest: x64/xpcshell
             - artifact: target.web-platform.tests.tar.zst
               dest: x64/web-platform
-            - artifact: target.web-platform-test262.tests.tar.zst
-              dest: x64/web-platform-test262
             - artifact: target.updater-dep.tests.tar.zst
               dest: x64/updater-dep
             - artifact: target.crashreporter-symbols.zip
@@ -743,8 +741,6 @@ macosx64-devedition/opt:
               dest: aarch64/xpcshell
             - artifact: target.web-platform.tests.tar.zst
               dest: aarch64/web-platform
-            - artifact: target.web-platform-test262.tests.tar.zst
-              dest: aarch64/web-platform-test262
             - artifact: target.updater-dep.tests.tar.zst
               dest: aarch64/updater-dep
             - artifact: target.crashreporter-symbols.zip
@@ -1163,8 +1159,6 @@ macosx64-shippable/opt:
               dest: x64/xpcshell
             - artifact: target.web-platform.tests.tar.zst
               dest: x64/web-platform
-            - artifact: target.web-platform-test262.tests.tar.zst
-              dest: x64/web-platform-test262
             - artifact: target.updater-dep.tests.tar.zst
               dest: x64/updater-dep
             - artifact: target.crashreporter-symbols.zip
@@ -1223,8 +1217,6 @@ macosx64-shippable/opt:
               dest: aarch64/xpcshell
             - artifact: target.web-platform.tests.tar.zst
               dest: aarch64/web-platform
-            - artifact: target.web-platform-test262.tests.tar.zst
-              dest: aarch64/web-platform-test262
             - artifact: target.updater-dep.tests.tar.zst
               dest: aarch64/updater-dep
             - artifact: target.crashreporter-symbols.zip
