@@ -690,28 +690,35 @@ void nsIFrame::Init(nsIContent* aContent, nsContainerFrame* aParent,
     PresContext()->ConstructedFrame();
   }
 
-  if (GetParent()) {
-    if (MOZ_UNLIKELY(mContent == PresContext()->Document()->GetRootElement() &&
-                     mContent == GetParent()->GetContent())) {
-      // Our content is the root element and we have the same content as our
-      // parent. That is, we are the internal anonymous frame of the root
-      // element. Copy the used mWritingMode from our parent because
-      // mDocElementContainingBlock gets its mWritingMode from <body>.
-      mWritingMode = GetParent()->GetWritingMode();
+  if (auto* parent = GetParent()) {
+    const bool inheritWritingMode = [&] {
+      if (mContent && mContent->IsRootElement() &&
+          mContent == parent->GetContent()) [[unlikely]] {
+        // Our content is the root element and we have the same content as our
+        // parent. That is, we are the internal anonymous frame of the root
+        // element. Copy the used mWritingMode from our parent because
+        // mDocElementContainingBlock gets its mWritingMode from <body>.
+        return true;
+      }
+      if (Style()->GetPseudoType() == PseudoStyleType::MozColumnSpanWrapper) {
+        // column-span wrappers are non-inheriting anon boxes, but we still want
+        // to keep the writing-mode of our parent.
+        return true;
+      }
+      return false;
+    }();
+
+    if (inheritWritingMode) {
+      mWritingMode = parent->GetWritingMode();
     }
 
     // Copy some state bits from our parent (the bits that should apply
     // recursively throughout a subtree). The bits are sorted according to their
     // order in nsFrameStateBits.h.
-
-    // clang-format off
-    AddStateBits(GetParent()->GetStateBits() &
-                 (NS_FRAME_GENERATED_CONTENT |
-                  NS_FRAME_IS_SVG_TEXT |
-                  NS_FRAME_IN_POPUP |
-                  NS_FRAME_IS_NONDISPLAY));
-    // clang-format on
-
+    constexpr auto kBitsToInherit = NS_FRAME_GENERATED_CONTENT |
+                                    NS_FRAME_IS_SVG_TEXT | NS_FRAME_IN_POPUP |
+                                    NS_FRAME_IS_NONDISPLAY;
+    AddStateBits(parent->GetStateBits() & kBitsToInherit);
     if (HasAnyStateBits(NS_FRAME_IN_POPUP) && TrackingVisibility()) {
       // Assume all frames in popups are visible.
       IncApproximateVisibleCount();
