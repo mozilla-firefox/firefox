@@ -2,33 +2,16 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this file,
  * You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-import React, { useEffect, useRef } from "react";
+import React from "react";
 
 function HideWidgetsToast({ onDismissClick, onAnimationEnd }) {
-  const mozMessageBarRef = useRef(null);
-
-  useEffect(() => {
-    const { current: mozMessageBarElement } = mozMessageBarRef;
-    mozMessageBarElement.addEventListener(
-      "message-bar:user-dismissed",
-      onDismissClick,
-      { once: true }
-    );
-    return () => {
-      mozMessageBarElement.removeEventListener(
-        "message-bar:user-dismissed",
-        onDismissClick
-      );
-    };
-  }, [onDismissClick]);
-
   return (
     <moz-message-bar
       type="info"
       class="notification-feed-item"
       dismissable={true}
       data-l10n-id="newtab-toast-widgets-hidden"
-      ref={mozMessageBarRef}
+      {...{ "onmessage-bar:user-dismissed": onDismissClick }}
       onAnimationEnd={onAnimationEnd}
     ></moz-message-bar>
   );

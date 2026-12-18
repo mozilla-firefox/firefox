@@ -1,4 +1,4 @@
-import { render } from "@testing-library/react";
+import { fireEvent, render } from "@testing-library/react";
 import { HideWidgetsToast } from "content-src/components/Notifications/Toasts/HideWidgetsToast";
 
 describe("<HideWidgetsToast>", () => {
@@ -9,5 +9,20 @@ describe("<HideWidgetsToast>", () => {
     expect(
       container.querySelector(".notification-feed-item")
     ).toBeInTheDocument();
+  });
+
+  it("should call onDismissClick when the message bar is dismissed", () => {
+    const onDismissClick = jest.fn();
+    const { container } = render(
+      <HideWidgetsToast
+        onDismissClick={onDismissClick}
+        onAnimationEnd={jest.fn()}
+      />
+    );
+    fireEvent(
+      container.querySelector("moz-message-bar"),
+      new CustomEvent("message-bar:user-dismissed", { bubbles: true })
+    );
+    expect(onDismissClick).toHaveBeenCalledTimes(1);
   });
 });
