@@ -528,6 +528,15 @@ extra_metric_args = [
     "numerators",
 ]
 
+# Some extra args require special handling for their literals.
+# This allows us to know the type of them,
+# so the template can do the right thing for its language.
+extra_metric_args_types = {
+    "range_min": "u64",
+    "range_max": "u64",
+    "bucket_count": "u64",
+}
+
 
 # This includes only things that the language bindings care about, not things
 # that are metadata-only or are resolved into other parameters at parse time.

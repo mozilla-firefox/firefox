@@ -19,6 +19,11 @@ from . import metrics
 from . import pings
 from . import util
 
+TYPE_SUFFIX = {
+    "u64": "uL",
+    "u32": "u",
+}
+
 
 def kotlin_datatypes_filter(value: util.JSONType) -> str:
     """
@@ -82,6 +87,15 @@ def kotlin_datatypes_filter(value: util.JSONType) -> str:
                 yield from super().iterencode(value)
 
     return "".join(KotlinEncoder().iterencode(value))
+
+
+def kotlin_type_literal(metric: metrics.Metric, arg: str) -> str:
+    value = kotlin_datatypes_filter(getattr(metric, arg))
+    typ = util.extra_metric_args_types.get(arg)
+    if typ:
+        value = f"{value}{TYPE_SUFFIX[typ]}"
+
+    return value
 
 
 def type_name(obj: Union[metrics.Metric, pings.Ping]) -> str:
@@ -252,6 +266,7 @@ def output_kotlin(
         "kotlin.jinja2",
         filters=(
             ("kotlin", kotlin_datatypes_filter),
+            ("kotlin_type_literal", kotlin_type_literal),
             ("type_name", type_name),
             ("extra_type_name", extra_type_name),
             ("class_name", class_name),

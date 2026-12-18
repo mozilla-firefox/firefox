@@ -27,7 +27,7 @@ Jinja2 template is not. Please file bugs! #}
             {{ arg_name|camelize }} = {{ obj[arg_name]|kotlin }}{{ "," if not loop.last }}
             {% endfor %}
         ){%- for arg_name in extra_metric_args if obj[arg_name] is defined -%}
-        , {{ arg_name|camelize }} = {{ obj[arg_name]|kotlin }}
+        , {{ arg_name|camelize }} = {{ obj|kotlin_type_literal(arg_name) }}
         {%- endfor -%}
     )
 {% endif %}
