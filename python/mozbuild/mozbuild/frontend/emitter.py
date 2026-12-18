@@ -193,7 +193,6 @@ class TreeMetadataEmitter(LoggingMixin):
         self._compile_flags = dict()
         self._compile_as_flags = dict()
         self._linkage = []
-        self._rust_tests = []
         self._static_linking_shared = set()
         self._idls = defaultdict(set)
         # The relsrcdir of the context whose test manifests install each
@@ -289,9 +288,6 @@ class TreeMetadataEmitter(LoggingMixin):
             for o in emit_objs(objs):
                 yield o
 
-        for o in emit_objs(self._rust_tests):
-            yield o
-
         # Yield one L10nManifestContext per moz.build directory with
         # locale-aware content. Runs unconditionally (artifact builds
         # do l10n too).
@@ -323,9 +319,8 @@ class TreeMetadataEmitter(LoggingMixin):
         if variable:
             self._linkage.append((context, lib, variable))
 
-    def _add_rust_tests(self, context, obj):
-        self._linkage.append((context, obj, "USE_LIBS"))
-        self._rust_tests.append(obj)
+    def _add_linkage(self, context, obj, variable):
+        self._linkage.append((context, obj, variable))
 
     def _add_compile_flags(self, objdir, flags, as_flags):
         if flags is not None:
@@ -2027,8 +2022,9 @@ class TreeMetadataEmitter(LoggingMixin):
             rust_tests_obj = RustTests(context, rust_tests, features)
             # Add to linkage so USE_LIBS gets processed for build order.
             yield _SharedStateUpdate(
-                TreeMetadataEmitter._add_rust_tests, context, rust_tests_obj
+                TreeMetadataEmitter._add_linkage, context, rust_tests_obj, "USE_LIBS"
             )
+            yield rust_tests_obj
 
         for obj in self._process_test_manifests(context):
             yield obj
