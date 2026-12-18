@@ -19,12 +19,11 @@ from gecko_taskgraph.util.bugbug import (
     CT_LOW,
     CT_MEDIUM,
     CT_VERY_HIGH,
-    CT_VERY_LOW,
     SUPPORTED_PROJECTS,
     BugbugTimeoutException,
-    PushDataUnavailable,
     get_confidence_threshold,
     get_push_schedules,
+    get_selection_parameters,
 )
 from gecko_taskgraph.util.workertypes import HARDWARE_PROVISIONERS
 
@@ -92,22 +91,19 @@ def cap_by_confidence(confidences, n):
     args=(CT_VERY_HIGH, False, True, None, 1, True),
     kwargs={"max_groups": 10, "max_tasks": 10},
 )
+# Uses the confidence threshold and number of pushes in the taskgraph parameters,
+# like the manifest loader, so that the manifests it selects are in the tasks.
 @register_strategy(
-    "bugbug-reduced-manifests-fallback-low", args=(CT_LOW, False, True, FALLBACK)
-)
-@register_strategy(
-    "bugbug-reduced-manifests-fallback", args=(CT_MEDIUM, False, True, FALLBACK)
-)
-@register_strategy(
-    "bugbug-reduced-manifests-fallback-last-10-pushes",
-    args=(CT_VERY_LOW, False, True, FALLBACK, 10),
+    "bugbug-reduced-manifests-fallback", args=(None, False, True, FALLBACK)
 )
 class BugBugPushSchedules(OptimizationStrategy):
     """Query the 'bugbug' service to retrieve relevant tasks and manifests.
 
     Args:
         confidence_threshold (float): The minimum confidence threshold (in
-            range [0, 1]) needed for a task to be scheduled.
+            range [0, 1]) needed for a task to be scheduled, or None to use the
+            ones of the `bugbug_confidence_threshold` and `bugbug_num_pushes`
+            taskgraph parameters (instead of `num_pushes`).
         tasks_only (bool): Whether or not to only use tasks and no groups
             (default: False)
         use_reduced_tasks (bool): Whether or not to use the reduced set of tasks
@@ -147,16 +143,23 @@ class BugBugPushSchedules(OptimizationStrategy):
         self.max_tasks = max_tasks
         self.timedout = False
 
+    def _get_selection_parameters(self, params):
+        """Return the confidence threshold and number of pushes to use."""
+        if self.confidence_threshold is None:
+            return get_selection_parameters(params)
+        return self.confidence_threshold, self.num_pushes
+
     def _get_data(self, params):
         """Return the merged bugbug replies for the pushes to consider."""
-        return get_push_schedules(params, self.num_pushes)
+        _, num_pushes = self._get_selection_parameters(params)
+        return get_push_schedules(params, num_pushes)
 
-    def _get_selectable_groups(self, data):
+    def _get_selectable_groups(self, data, confidence_threshold):
         """Return the groups that can be selected, with their confidence, and
         the groups confidence threshold."""
         groups = data.get("groups", {})
         groups_threshold = get_confidence_threshold(
-            data, "groups", self.confidence_threshold
+            data, "groups", confidence_threshold
         )
         if self.max_groups is None:
             return groups, groups_threshold
@@ -184,12 +187,14 @@ class BugBugPushSchedules(OptimizationStrategy):
         return any(fnmatch(label_without_chunk_number, config) for config in configs)
 
     @staticmethod
-    def _store_importance(data, test_manifests, importance):
-        """Store group importance so future optimizers can access it."""
+    def _store_importance(data, test_manifests, importance, confidence_threshold):
+        """Store group importance so future optimizers can access it. Manifests
+        selected at a threshold lower than the low one are at least of low
+        importance, so that they run on some configuration."""
         groups = data.get("groups", {})
         ct_high, ct_medium, ct_low = (
             get_confidence_threshold(data, "groups", ct)
-            for ct in (CT_HIGH, CT_MEDIUM, CT_LOW)
+            for ct in (CT_HIGH, CT_MEDIUM, min(CT_LOW, confidence_threshold))
         )
         for manifest in test_manifests:
             if manifest not in groups:
@@ -214,17 +219,16 @@ class BugBugPushSchedules(OptimizationStrategy):
 
         try:
             data = self._get_data(params)
-        except (BugbugTimeoutException, RetryError, PushDataUnavailable):
+        except (BugbugTimeoutException, RetryError):
             if not self.fallback:
                 raise
 
             self.timedout = True
             return self.should_remove_task(task, params, importance)
 
+        confidence_threshold, _ = self._get_selection_parameters(params)
         key = "reduced_tasks" if self.use_reduced_tasks else "tasks"
-        tasks_threshold = get_confidence_threshold(
-            data, "tasks", self.confidence_threshold
-        )
+        tasks_threshold = get_confidence_threshold(data, "tasks", confidence_threshold)
         tasks = {
             task: confidence
             for task, confidence in data.get(key, {}).items()
@@ -247,7 +251,9 @@ class BugBugPushSchedules(OptimizationStrategy):
             return False
 
         # If a task contains more than one group, use the max confidence.
-        selectable_groups, groups_threshold = self._get_selectable_groups(data)
+        selectable_groups, groups_threshold = self._get_selectable_groups(
+            data, confidence_threshold
+        )
         confidences = [c for g, c in selectable_groups.items() if g in test_manifests]
         if not confidences or max(confidences) < groups_threshold:
             return True
@@ -265,7 +271,7 @@ class BugBugPushSchedules(OptimizationStrategy):
             if not self._matches_configs(task.label, configs):
                 return True
 
-        self._store_importance(data, test_manifests, importance)
+        self._store_importance(data, test_manifests, importance, confidence_threshold)
 
         return False
 
@@ -291,9 +297,13 @@ class BugBugPushSchedules(OptimizationStrategy):
             )
             return removed
 
+        confidence_threshold, _ = self._get_selection_parameters(params)
         for label in kept:
             self._store_importance(
-                data, graph.tasks[label].attributes["test_manifests"], args[label]
+                data,
+                graph.tasks[label].attributes["test_manifests"],
+                args[label],
+                confidence_threshold,
             )
 
         return removed - kept
@@ -315,7 +325,10 @@ class BugBugPushSchedules(OptimizationStrategy):
         that metadata is ignored: a task containing a group with modified
         web-platform-tests is considered to run them.
         """
-        selectable_groups, groups_threshold = self._get_selectable_groups(data)
+        confidence_threshold, _ = self._get_selection_parameters(params)
+        selectable_groups, groups_threshold = self._get_selectable_groups(
+            data, confidence_threshold
+        )
         selected_groups = {
             g for g, c in selectable_groups.items() if c > groups_threshold
         }
