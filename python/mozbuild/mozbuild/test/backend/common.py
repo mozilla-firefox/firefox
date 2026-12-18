@@ -537,13 +537,12 @@ class BackendTester(unittest.TestCase):
 
         return env, emitter.emit(reader.read_topsrcdir())
 
-    def _consume(self, name, cls, env=None, dry_run=False):
+    def _consume(self, name, cls, env=None):
         env, objs = self._emit(name, env=env)
         backend = cls(env)
         for b in getattr(backend, "_backends", [backend]):
             if isinstance(b, RecursiveMakeBackend):
                 b._directory_files_writer_count = 1
-        backend.dry_run = dry_run
         backend.consume(objs)
 
         return env

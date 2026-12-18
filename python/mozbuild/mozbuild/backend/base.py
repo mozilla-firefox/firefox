@@ -379,16 +379,6 @@ def HybridBackend(*backends):
             self._backends = [b(environment) for b in backends]
             super().__init__(environment)
 
-        @property
-        def dry_run(self):
-            return self._dry_run
-
-        @dry_run.setter
-        def dry_run(self, value):
-            self._dry_run = value
-            for b in self._backends:
-                b.dry_run = value
-
         def consume_object(self, obj):
             return any(b.consume_object(obj) for b in self._backends)
 

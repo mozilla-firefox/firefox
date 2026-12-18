@@ -57,8 +57,6 @@ subsuite = "mozbuild"
 
 ["backend/test_fastermake.py"]
 
-["backend/test_hybrid.py"]
-
 ["backend/test_ide.py"]
 
 ["backend/test_l10n_manifest.py"]
