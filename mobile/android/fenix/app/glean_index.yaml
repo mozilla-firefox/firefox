@@ -11,3 +11,5 @@ tag_files:
   - mobile/android/fenix/app/tags.yaml
 metrics_files:
   - mobile/android/fenix/app/metrics.yaml
+flow_files:
+  - mobile/android/fenix/app/src/main/java/org/mozilla/fenix/settings/account/sync_flows.yaml

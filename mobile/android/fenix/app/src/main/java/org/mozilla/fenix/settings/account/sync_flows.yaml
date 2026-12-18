@@ -1,0 +1,42 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+# This file defines the flows of Fenix's sync sign-in code. It is listed under
+# `flow_files` in `mobile/android/fenix/app/glean_index.yaml`, and the Glean
+# Gradle plugin converts it to Kotlin code (`GleanFlows`) at build time using
+# `glean_parser`. The events it names are defined in `app/metrics.yaml`.
+
+---
+$schema: moz://mozilla.org/schemas/glean/flows/1-0-0
+
+sync_auth:
+  description: |
+    The Turn on Sync screen, from opening it to signing in, signing up, pairing,
+    or closing it.
+  bugs:
+    - https://bugzilla.mozilla.org/show_bug.cgi?id=2077152
+  # Placeholder: whether a flow definition needs its own data review, beyond the
+  # review of the events it names, is being decided by the data stewards.
+  data_reviews:
+    - https://bugzilla.mozilla.org/show_bug.cgi?id=2077152
+  # The Glean team is included while the pilot is being validated.
+  notification_emails:
+    - sync-team@mozilla.com
+    - glean-team@mozilla.com
+  starts_on:
+    - sync_auth.opened
+  ends_on:
+    - sync_auth.sign_in
+    - sync_auth.sign_up
+    - sync_auth.paired
+    - sync_auth.other_external
+    - sync_auth.closed
+  includes:
+    - sync_auth.scan_pairing
+    - sync_auth.pairing_scanner_closed
+    - sync_auth.use_email
+  auto_close_timeout: 30m
+  # Pilot (Bug 2077152): ship off, and switch on per channel with the
+  # `flows_enabled` Server Knob.
+  disabled: true

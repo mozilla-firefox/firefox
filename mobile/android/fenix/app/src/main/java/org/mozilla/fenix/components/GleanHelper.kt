@@ -14,6 +14,7 @@ import org.mozilla.experiments.nimbus.Nimbus.Pings as NimbusPings
 import org.mozilla.fenix.BuildConfig
 import org.mozilla.fenix.Config
 import org.mozilla.fenix.GleanMetrics.GleanBuildInfo
+import org.mozilla.fenix.GleanMetrics.GleanFlows
 import org.mozilla.fenix.GleanMetrics.Pings
 import org.mozilla.fenix.debugsettings.gleandebugtools.DefaultGleanDebugToolsStorage
 import org.mozilla.fenix.ext.components
@@ -52,6 +53,7 @@ fun initializeGlean(applicationContext: Context, logger: Logger, isTelemetryUplo
             delayPingLifetimeIo = FxNimbus.features.glean.value().delayPingLifetimeIo,
             pingLifetimeThreshold = FxNimbus.features.glean.value().pingLifetimeThreshold,
             pingLifetimeMaxTime = FxNimbus.features.glean.value().pingLifetimeMaxTime,
+            flows = GleanFlows.definitions,
         )
 
     // Since Glean v63.0.0, custom pings need to be registered prior to Glean init

@@ -15,6 +15,7 @@ data class GleanIndex(
     val metrics_files: List<String>,
     val ping_files: List<String>,
     val tag_files: List<String>,
+    val flow_files: List<String> = emptyList(),
 ) {
     companion object {
         @JvmStatic
@@ -27,7 +28,7 @@ data class GleanIndex(
                 .asText
                 .map { text ->
                     val index = Yaml.default.decodeFromString(serializer(), text)
-                    (index.metrics_files + index.ping_files + index.tag_files)
+                    (index.metrics_files + index.ping_files + index.tag_files + index.flow_files)
                         .map { File(topsrcdir, it) }
                         .filter { file -> childDirs.none { file.startsWith(it) } }
                         .map { it.path }
