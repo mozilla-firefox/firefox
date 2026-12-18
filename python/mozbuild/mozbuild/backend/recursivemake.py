@@ -8,7 +8,7 @@ import os
 import re
 import sys
 from collections import defaultdict, namedtuple
-from concurrent.futures import ProcessPoolExecutor
+from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 from functools import reduce
 from io import StringIO
 from itertools import chain, repeat
@@ -482,6 +482,7 @@ class RecursiveMakeBackend(MakeBackend):
         # Started with the first object, so that the worker processes are
         # ready when consume_finished needs them.
         self._directory_files_writer = None
+        self._directory_files_writer_starter = None
         # More workers didn't make it faster on a 64 core machine.
         self._directory_files_writer_count = min(cpu_count(), 16)
         self._idl_dirs = set()
@@ -571,6 +572,14 @@ class RecursiveMakeBackend(MakeBackend):
             )
         return self._backend_files[objdir]
 
+    def _start_directory_files_writers(self, started=None):
+        try:
+            for _ in range(self._directory_files_writer_count):
+                self._directory_files_writer.submit(_start_worker)
+        finally:
+            if started:
+                started.set()
+
     def consume_object(self, obj):  # noqa: PLR0912, PLR0915
         """Write out build files necessary to build with recursive make."""
 
@@ -581,16 +590,26 @@ class RecursiveMakeBackend(MakeBackend):
             self._directory_files_writer is None
             and self._directory_files_writer_count > 1
         ):
-            mp_context = None
+            mp_context = multiprocessing.get_context()
             if sys.platform.startswith("linux"):
                 mp_context = multiprocessing.get_context("forkserver")
                 mp_context.set_forkserver_preload([__name__])
+            started = None
+            if mp_context.get_start_method() == "spawn":
+                started = mp_context.Event()
             self._directory_files_writer = ProcessPoolExecutor(
                 max_workers=self._directory_files_writer_count,
                 mp_context=mp_context,
+                initializer=started.wait if started else None,
             )
-            for _ in range(self._directory_files_writer_count):
-                self._directory_files_writer.submit(_start_worker)
+            if started:
+                starter = ThreadPoolExecutor(max_workers=1)
+                self._directory_files_writer_starter = starter.submit(
+                    self._start_directory_files_writers, started
+                )
+                starter.shutdown(wait=False)
+            else:
+                self._start_directory_files_writers()
 
         backend_file = self._get_backend_file_for(obj)
 
@@ -1359,6 +1378,8 @@ class RecursiveMakeBackend(MakeBackend):
                 directories[i : i + size] for i in range(0, len(directories), size)
             ]
             with self._directory_files_writer as executor:
+                if self._directory_files_writer_starter:
+                    self._directory_files_writer_starter.result()
                 results = list(
                     chain.from_iterable(
                         executor.map(
