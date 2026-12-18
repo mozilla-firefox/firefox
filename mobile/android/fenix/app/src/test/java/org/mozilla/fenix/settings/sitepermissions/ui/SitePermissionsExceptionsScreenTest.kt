@@ -16,7 +16,7 @@ import androidx.paging.LoadStates
 import androidx.paging.PagingData
 import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.MutableStateFlow
 import mozilla.components.concept.engine.permission.SitePermissions
 import mozilla.components.support.test.robolectric.testContext
 import org.junit.Assert.assertEquals
@@ -99,7 +99,8 @@ class SitePermissionsExceptionsScreenTest {
         composeTestRule.setContent {
             SitePermissionsExceptionsScreen(
                 exceptions =
-                    flowOf(PagingData.from(exceptions, sourceLoadStates = loadStates)).collectAsLazyPagingItems(),
+                    MutableStateFlow(PagingData.from(exceptions, sourceLoadStates = loadStates))
+                        .collectAsLazyPagingItems(),
                 onExceptionClick = { clicked.add(it) },
                 onClearAllClick = { clearAllClicks++ },
             )
