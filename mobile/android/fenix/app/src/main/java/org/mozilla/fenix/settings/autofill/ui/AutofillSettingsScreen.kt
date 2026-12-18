@@ -181,7 +181,7 @@ private fun AutofillSettingsAddressSection(
     } else {
         TextListItem(
             label = stringResource(id = R.string.preferences_addresses_manage_addresses),
-            onClick = { store.dispatch(AddAddressClicked) },
+            onClick = { store.dispatch(ManageAddressesClicked) },
         )
     }
 }
