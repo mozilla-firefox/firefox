@@ -669,24 +669,28 @@ BrowserGlue.prototype = {
       .QueryInterface(Ci.nsIInterfaceRequestor)
       .getInterface(Ci.nsIAppWindow);
 
-    // The sizemode="maximized" attribute needs to be set before first paint.
-    let sizemode = getValue("sizemode");
+    // The persisted size is the outer size, except on GTK where it is the inner
+    // size (see PersistClientBounds()) and the differences below are 0.
+    // The size set here is the inner size.
     let width = getValue("width") || 500;
     let height = getValue("height") || 500;
+    width -= appWin.outerToInnerWidthDifferenceInCSSPixels;
+    height -= appWin.outerToInnerHeightDifferenceInCSSPixels;
+
+    // The sizemode="maximized" attribute needs to be set before first paint.
+    let sizemode = getValue("sizemode");
     if (sizemode == "maximized") {
       docElt.setAttribute("sizemode", sizemode);
 
       // Set the size to use when the user leaves the maximized mode.
-      // The persisted size is the outer size, but the height/width
-      // attributes set the inner size.
-      height -= appWin.outerToInnerHeightDifferenceInCSSPixels;
-      width -= appWin.outerToInnerWidthDifferenceInCSSPixels;
       docElt.setAttribute("height", height);
       docElt.setAttribute("width", width);
     } else {
-      // Setting the size of the window in the features string instead of here
-      // causes the window to grow by the size of the titlebar.
-      win.resizeTo(width, height);
+      let scale = win.devicePixelRatio;
+      appWin.setRootShellSize(
+        Math.round(width * scale),
+        Math.round(height * scale)
+      );
     }
 
     // Set this before showing the window so that graphics code can use it to
