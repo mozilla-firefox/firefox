@@ -31,8 +31,8 @@ static constexpr size_t LargestAllowedLoop = 100;
 // successors, it won't be LICM'd.
 static constexpr size_t LargestAllowedTableSwitch = 25;
 
-// Test whether any instruction in the loop possiblyCalls().
-static bool LoopContainsPossibleCall(MIRGraph& graph, MBasicBlock* header,
+// Test whether any instruction in the loop probablyCalls().
+static bool LoopContainsProbableCall(MIRGraph& graph, MBasicBlock* header,
                                      MBasicBlock* backedge) {
   for (auto i(graph.rpoBegin(header));; ++i) {
     MOZ_ASSERT(i != graph.rpoEnd(),
@@ -43,9 +43,9 @@ static bool LoopContainsPossibleCall(MIRGraph& graph, MBasicBlock* header,
     }
 
     for (auto ins : *block) {
-      if (ins->possiblyCalls()) {
+      if (ins->probablyCalls()) {
 #ifdef JS_JITSPEW
-        JitSpew(JitSpew_LICM, "    Possible call found at %s%u", ins->opName(),
+        JitSpew(JitSpew_LICM, "    Probable call found at %s%u", ins->opName(),
                 ins->id());
 #endif
         return true;
@@ -256,7 +256,7 @@ static void VisitLoop(MIRGraph& graph, MBasicBlock* header) {
   // clobber most or all floating-point registers. In such loops,
   // floating-point constants should not be hoisted unless it enables further
   // hoisting.
-  bool hasCalls = LoopContainsPossibleCall(graph, header, backedge);
+  bool hasCalls = LoopContainsProbableCall(graph, header, backedge);
 
   for (auto i(graph.rpoBegin(header));; ++i) {
     MOZ_ASSERT(i != graph.rpoEnd(),

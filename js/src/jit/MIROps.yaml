@@ -169,11 +169,15 @@
 #           - ObjectFields
 #           - Element
 #
-# possibly_calls
+# probably_calls
 # ==============
-# Defines if a opcode can possibly call.
-#   - attribute not specified (default): no code generated, opcode does not call
-#   - true: possiblyCalls returns true
+# Defines if an opcode is likely to generate a call on the fast path. This has minor
+# effects on LICM.  When generate_lir is true, this also sets the 'isCall' flag on
+# the LIR op, which implies that it will clobber all registers. The register
+# allocator will save and restore all live registers around the op. If an opcode
+# only generates a call on a rare fallback path, this should be omitted.
+#   - attribute not specified (default): no code generated
+#   - true: probablyCalls returns true
 #   - custom: custom C++ implementation
 #
 # compute_range
@@ -358,7 +362,7 @@
     value: Value
   alias_set:
     store: ExceptionState
-  possibly_calls: true
+  probably_calls: true
   generate_lir: true
 
 - name: ThrowWithStack
@@ -367,7 +371,7 @@
     stack: Value
   alias_set:
     store: ExceptionState
-  possibly_calls: true
+  probably_calls: true
   generate_lir: true
 
 - name: NewArray
@@ -402,7 +406,7 @@
   # Throws if length is negative.
   alias_set:
     store: ExceptionState
-  possibly_calls: true
+  probably_calls: true
   generate_lir: true
   lir_temps: 3
 
@@ -416,7 +420,7 @@
     initialHeap: gc::Heap
   result_type: Object
   guard: true
-  possibly_calls: true
+  probably_calls: true
   generate_lir: true
 
 - name: NewTypedArrayFromArrayBuffer
@@ -431,20 +435,20 @@
     initialHeap: gc::Heap
   result_type: Object
   guard: true
-  possibly_calls: true
+  probably_calls: true
   generate_lir: true
 
 - name: NewMapObject
   arguments:
     templateObject: JSObject*
   result_type: Object
-  possibly_calls: true
+  probably_calls: true
 
 - name: NewSetObject
   arguments:
     templateObject: JSObject*
   result_type: Object
-  possibly_calls: true
+  probably_calls: true
 
 - name: NewMapObjectFromIterable
   operands:
@@ -452,7 +456,7 @@
   arguments:
     templateObject: JSObject*
   result_type: Object
-  possibly_calls: true
+  probably_calls: true
   generate_lir: true
   lir_temps: 2
 
@@ -462,7 +466,7 @@
   arguments:
     templateObject: JSObject*
   result_type: Object
-  possibly_calls: true
+  probably_calls: true
   generate_lir: true
   lir_temps: 2
 
@@ -520,7 +524,7 @@
     object: Object
     value: Value
   result_type: None
-  possibly_calls: true
+  probably_calls: true
   generate_lir: true
 
 - name: InitPropGetterSetter
@@ -529,7 +533,7 @@
     value: Object
   arguments:
     name: PropertyName*
-  possibly_calls: true
+  probably_calls: true
   generate_lir: true
 
 - name: InitElemGetterSetter
@@ -537,7 +541,7 @@
     object: Object
     id: Value
     value: Object
-  possibly_calls: true
+  probably_calls: true
   generate_lir: true
 
 - name: Call
@@ -736,7 +740,7 @@
   # with an own |.prototype| property.
   alias_set:
     load: Any
-  possibly_calls: true
+  probably_calls: true
   generate_lir: true
 
 - name: CreateArgumentsObject
@@ -748,7 +752,7 @@
     templateObject: ArgumentsObject*
   result_type: Object
   alias_set: none
-  possibly_calls: true
+  probably_calls: true
   can_recover: true
   generate_lir: true
   lir_temps: 3
@@ -865,7 +869,7 @@
   arguments:
     shape: Shape*
   result_type: Object
-  possibly_calls: true
+  probably_calls: true
   generate_lir: true
 
 - name: GuardArgumentsObjectFlags
@@ -1283,7 +1287,7 @@
     iterator: Object
     nextMethod: Value
   result_type: Object
-  possibly_calls: true
+  probably_calls: true
   generate_lir: true
 
 - name: CloneObject
@@ -1292,7 +1296,7 @@
   arguments:
     propertyCount: uint32_t
   result_type: Object
-  possibly_calls: true
+  probably_calls: true
   generate_lir: true
 
 - name: ToPropertyKeyCache
@@ -1362,7 +1366,7 @@
   movable: true
   congruent_to: if_operands_equal
   alias_set: none
-  possibly_calls: true
+  probably_calls: true
   can_recover: true
   clone: true
 
@@ -1731,7 +1735,7 @@
   movable: true
   congruent_to: if_operands_equal
   alias_set: none
-  possibly_calls: true
+  probably_calls: true
   generate_lir: true
   lir_temps: 1
 
@@ -1945,7 +1949,7 @@
   movable: true
   congruent_to: if_operands_equal
   alias_set: none
-  possibly_calls: true
+  probably_calls: true
   generate_lir: true
 
 - name: StringIndexOf
@@ -1958,7 +1962,7 @@
   movable: true
   congruent_to: if_operands_equal
   alias_set: none
-  possibly_calls: true
+  probably_calls: true
   generate_lir: true
 
 - name: StringLastIndexOf
@@ -1971,7 +1975,7 @@
   movable: true
   congruent_to: if_operands_equal
   alias_set: none
-  possibly_calls: true
+  probably_calls: true
   generate_lir: true
 
 - name: StringStartsWith
@@ -1984,7 +1988,7 @@
   movable: true
   congruent_to: if_operands_equal
   alias_set: none
-  possibly_calls: true
+  probably_calls: true
   generate_lir: true
 
 - name: StringEndsWith
@@ -1997,7 +2001,7 @@
   movable: true
   congruent_to: if_operands_equal
   alias_set: none
-  possibly_calls: true
+  probably_calls: true
   generate_lir: true
 
 - name: StringConvertCase
@@ -2007,7 +2011,7 @@
     stringCase: StringCase
   result_type: String
   movable: true
-  possibly_calls: true
+  probably_calls: true
   alias_set: none
   congruent_to: if_operands_and_arguments_equal
   folds_to: custom
@@ -2031,7 +2035,7 @@
   movable: true
   congruent_to: if_operands_equal
   alias_set: none
-  possibly_calls: true
+  probably_calls: true
   generate_lir: true
 
 - name: StringTrimEndIndex
@@ -2044,7 +2048,7 @@
   movable: true
   congruent_to: if_operands_equal
   alias_set: none
-  possibly_calls: true
+  probably_calls: true
   generate_lir: true
 
 - name: StringSplit
@@ -2052,7 +2056,7 @@
     string: String
     separator: String
   result_type: Object
-  possibly_calls: true
+  probably_calls: true
   # Although this instruction returns a new array, we don't have to mark
   # it as store instruction, see also MNewArray.
   alias_set: none
@@ -2066,7 +2070,7 @@
     globalThis: JSObject*
   result_type: Object
   folds_to: custom
-  possibly_calls: true
+  probably_calls: true
   # This instruction can allocate a new object for wrapped primitives, but
   # has no effect on existing objects.
   alias_set: none
@@ -2157,7 +2161,7 @@
   guard: true
   alias_set:
     store: ExceptionState
-  possibly_calls: true
+  probably_calls: true
   generate_lir: true
 
 - name: ThrowMsg
@@ -2169,7 +2173,7 @@
   guard: true
   alias_set:
     store: ExceptionState
-  possibly_calls: true
+  probably_calls: true
   generate_lir: true
 
 - name: GlobalDeclInstantiation
@@ -2184,7 +2188,7 @@
     source: RegExpObject*
     hasShared: bool
   result_type: Object
-  possibly_calls: true
+  probably_calls: true
   alias_set: none
 
 - name: RegExpMatcher
@@ -2193,7 +2197,7 @@
     string: String
     lastIndex: Int32
   result_type: Value
-  possibly_calls: true
+  probably_calls: true
   generate_lir: true
 
 - name: RegExpSearcher
@@ -2205,7 +2209,7 @@
     string: String
     lastIndex: Int32
   result_type: Int32
-  possibly_calls: true
+  probably_calls: true
   generate_lir: true
 
 - name: RegExpSearcherLastLimit
@@ -2222,7 +2226,7 @@
     regexp: Object
     string: String
   result_type: Value
-  possibly_calls: true
+  probably_calls: true
   generate_lir: true
 
 - name: RegExpExecTest
@@ -2230,7 +2234,7 @@
     regexp: Object
     string: String
   result_type: Boolean
-  possibly_calls: true
+  probably_calls: true
   generate_lir: true
 
 - name: RegExpHasCaptureGroups
@@ -2238,7 +2242,7 @@
     regexp: Object
     input: String
   result_type: Boolean
-  possibly_calls: true
+  probably_calls: true
 
 - name: GetFirstDollarIndex
   doc: Returns the index of the first '$' in str, or -1 if str contains no '$'.
@@ -2271,7 +2275,7 @@
   arguments:
     module: JSObject*
   result_type: Object
-  possibly_calls: true
+  probably_calls: true
   generate_lir: true
 
 - name: DynamicImport
@@ -2281,7 +2285,7 @@
   arguments:
     phase: ImportPhase
   result_type: Object
-  possibly_calls: true
+  probably_calls: true
   generate_lir: true
 
 - name: Lambda
@@ -2297,7 +2301,7 @@
   arguments:
     prefixKind: uint8_t
   result_type: None
-  possibly_calls: true
+  probably_calls: true
   generate_lir: true
 
 - name: Slots
@@ -2617,7 +2621,7 @@
       - UnboxedElement
     store:
       - UnboxedElement
-  possibly_calls: true
+  probably_calls: true
   generate_lir: true
 
 - name: TypedArraySetFromSubarray
@@ -2638,7 +2642,7 @@
       - UnboxedElement
     store:
       - UnboxedElement
-  possibly_calls: true
+  probably_calls: true
   generate_lir: true
 
 - name: GuardTypedArraySetOffset
@@ -2777,7 +2781,7 @@
     templateObj: JSObject*
     initialHeap: gc::Heap
   result_type: Object
-  possibly_calls: true
+  probably_calls: true
   generate_lir: true
   lir_temps: 2
 
@@ -2792,7 +2796,7 @@
     templateObj: JSObject*
     initialHeap: gc::Heap
   result_type: Object
-  possibly_calls: true
+  probably_calls: true
   generate_lir: true
   lir_temps: 2
 
@@ -2807,7 +2811,7 @@
     initialHeap: gc::Heap
   result_type: Object
   alias_set: none
-  possibly_calls: true
+  probably_calls: true
 
 # Array.prototype.slice on an inlined arguments object.
 - name: InlineArgumentsSlice
@@ -2833,7 +2837,7 @@
     array: Object
     separator: String
   result_type: String
-  possibly_calls: true
+  probably_calls: true
   folds_to: custom
   generate_lir: true
   lir_temps: 1
@@ -2849,7 +2853,7 @@
   arguments:
     resultShape: Shape*
   result_type: Object
-  possibly_calls: true
+  probably_calls: true
   generate_lir: true
 
 - name: ObjectKeysFromIterator
@@ -3198,7 +3202,7 @@
   arguments:
     id: jsid
   result_type: Value
-  possibly_calls: true
+  probably_calls: true
   generate_lir: true
   lir_temps: 1
 
@@ -3207,7 +3211,7 @@
     proxy: Object
     idVal: Value
   result_type: Value
-  possibly_calls: true
+  probably_calls: true
   generate_lir: true
 
 - name: ProxyHasProp
@@ -3217,7 +3221,7 @@
   arguments:
     hasOwn: bool
   result_type: Boolean
-  possibly_calls: true
+  probably_calls: true
 
 - name: ProxySet
   operands:
@@ -3226,7 +3230,7 @@
   arguments:
     id: jsid
     strict: bool
-  possibly_calls: true
+  probably_calls: true
   generate_lir: true
   lir_temps: 1
 
@@ -3237,7 +3241,7 @@
     rhs: Value
   arguments:
     strict: bool
-  possibly_calls: true
+  probably_calls: true
   generate_lir: true
 
 - name: CallSetArrayLength
@@ -3246,7 +3250,7 @@
     rhs: Value
   arguments:
     strict: bool
-  possibly_calls: true
+  probably_calls: true
   generate_lir: true
 
 - name: MegamorphicLoadSlot
@@ -3258,7 +3262,7 @@
   # Bails when non-native or accessor properties are encountered, so we can't
   # DCE this instruction.
   guard: true
-  possibly_calls: true
+  probably_calls: true
   congruent_to: if_operands_and_arguments_equal
   alias_set:
     load:
@@ -3275,7 +3279,7 @@
     name: PropertyKey
   result_type: Value
   guard: true
-  possibly_calls: true
+  probably_calls: true
   generate_lir: true
   lir_temps: 4
 
@@ -3294,7 +3298,7 @@
       - ObjectFields
       - FixedSlot
       - DynamicSlot
-  possibly_calls: true
+  probably_calls: true
   generate_lir: true
   lir_temps: 3
 
@@ -3305,7 +3309,7 @@
   result_type: Value
   guard: true
   folds_to: custom
-  possibly_calls: true
+  probably_calls: true
   generate_lir: true
 #ifdef JS_CODEGEN_X86
   lir_temps: 3
@@ -3320,7 +3324,7 @@
   arguments:
     name: PropertyKey
     strict: bool
-  possibly_calls: true
+  probably_calls: true
   generate_lir: true
 #ifdef JS_CODEGEN_X86
   lir_temps: 1
@@ -3344,7 +3348,7 @@
       - ObjectFields
       - FixedSlot
       - DynamicSlot
-  possibly_calls: true
+  probably_calls: true
   generate_lir: true
   lir_temps: 3
 
@@ -3750,7 +3754,7 @@
     shape: Shape*
     numNewSlots: uint32_t
     preserveWrapper: bool
-  possibly_calls: true
+  probably_calls: true
   alias_set:
     store:
       - ObjectFields
@@ -3774,7 +3778,7 @@
   arguments:
     name: PropertyName*
   result_type: Value
-  possibly_calls: true
+  probably_calls: true
   generate_lir: true
 
 - name: CallGetWasmMutableGlobal
@@ -3783,7 +3787,7 @@
     slot: uint32_t
     name: PropertyName*
   result_type: Value
-  possibly_calls: true
+  probably_calls: true
   generate_lir: true
 
 - name: DeleteProperty
@@ -3793,7 +3797,7 @@
     name: PropertyName*
     strict: bool
   result_type: Boolean
-  possibly_calls: true
+  probably_calls: true
   generate_lir: true
 
 - name: DeleteElement
@@ -3803,7 +3807,7 @@
   arguments:
     strict: bool
   result_type: Boolean
-  possibly_calls: true
+  probably_calls: true
   generate_lir: true
 
 - name: SetPropertyCache
@@ -3816,7 +3820,7 @@
     value: Value
   arguments:
     strict: bool
-  possibly_calls: true
+  probably_calls: true
 
 - name: SetDOMProperty
   operands:
@@ -3826,7 +3830,7 @@
     fun: JSJitSetterOp
     objectKind: DOMObjectKind
     setterRealm: Realm*
-  possibly_calls: true
+  probably_calls: true
 
 - name: GetDOMProperty
   gen_boilerplate: false
@@ -3855,7 +3859,7 @@
   operands:
     value: Value
   result_type: Object
-  possibly_calls: true
+  probably_calls: true
   generate_lir: true
 
 - name: IteratorHasIndices
@@ -4067,7 +4071,7 @@
     iter: Object
   arguments:
     completionKind: uint8_t
-  possibly_calls: true
+  probably_calls: true
 
 - name: OptimizeGetIteratorCache
   operands:
@@ -4104,7 +4108,7 @@
   arguments:
     name: JSOffThreadAtom*
   result_type: Symbol
-  possibly_calls: true
+  probably_calls: true
   generate_lir: true
 
 - name: CheckPrivateFieldCache
@@ -4195,7 +4199,7 @@
     numFormals: unsigned
     shape: Shape*
   result_type: Object
-  possibly_calls: true
+  probably_calls: true
   alias_set: none
   can_recover: true
   generate_lir: true
@@ -4368,7 +4372,7 @@
   guard: true
   movable: true
   congruent_to: if_operands_equal
-  possibly_calls: true
+  probably_calls: true
   # Tests @@toStringTag is neither present on this object nor on any object
   # of the prototype chain.
   alias_set:
@@ -4406,7 +4410,7 @@
     generator: Object
     value: Value
   result_type: Object
-  possibly_calls: true
+  probably_calls: true
   generate_lir: true
 
 - name: AsyncAwait
@@ -4414,7 +4418,7 @@
     value: Value
     generator: Object
   result_type: Object
-  possibly_calls: true
+  probably_calls: true
   generate_lir: true
 
 - name: GeneratorResume
@@ -4424,7 +4428,7 @@
   arguments:
     resumeKind: int32_t
   result_type: Value
-  possibly_calls: true
+  probably_calls: true
   generate_lir: true
   lir_temps: 2
 
@@ -4479,7 +4483,7 @@
     environmentChain: Object
     argsObject: Value
   result_type: Object
-  possibly_calls: true
+  probably_calls: true
   generate_lir: true
 
 - name: ModuleGenerator
@@ -4487,14 +4491,14 @@
     module: Object
     environmentChain: Object
   result_type: Object
-  possibly_calls: true
+  probably_calls: true
   generate_lir: true
 
 - name: CanSkipAwait
   operands:
     value: Value
   result_type: Boolean
-  possibly_calls: true
+  probably_calls: true
   generate_lir: true
   lir_temps: 1
 
@@ -4578,7 +4582,7 @@
     checkValue: Value
   result_type: Value
   guard: true
-  possibly_calls: true
+  probably_calls: true
   generate_lir: true
   lir_result_type: none
 
@@ -4630,7 +4634,7 @@
   result_type: Object
   # May throw if prototype is neither an object nor null.
   guard: true
-  possibly_calls: true
+  probably_calls: true
   generate_lir: true
 
 - name: CloneObjectCopyInto
@@ -4638,7 +4642,7 @@
     target: Object
     source: Value
   result_type: Object
-  possibly_calls: true
+  probably_calls: true
   generate_lir: true
 
 - name: ObjectStaticProto
@@ -4664,7 +4668,7 @@
   arguments:
     builtinObjectKind: BuiltinObjectKind
   result_type: Object
-  possibly_calls: true
+  probably_calls: true
   generate_lir: true
 
 - name: SuperFunction
@@ -4768,7 +4772,7 @@
   result_type: Object
   guard: true
   movable: true
-  possibly_calls: true
+  probably_calls: true
   congruent_to: if_operands_and_arguments_equal
   alias_set:
     load: ObjectFields
@@ -4875,7 +4879,7 @@
     value: Value
   arguments:
     strict: bool
-  possibly_calls: true
+  probably_calls: true
   generate_lir: true
 
 - name: CallGetSparseElement
@@ -4886,7 +4890,7 @@
     object: Object
     index: Int32
   result_type: Value
-  possibly_calls: true
+  probably_calls: true
   generate_lir: true
 
 - name: CallNativeGetElement
@@ -4894,7 +4898,7 @@
     object: Object
     index: Int32
   result_type: Value
-  possibly_calls: true
+  probably_calls: true
   generate_lir: true
 
 - name: CallNativeGetElementSuper
@@ -4903,7 +4907,7 @@
     index: Int32
     receiver: Value
   result_type: Value
-  possibly_calls: true
+  probably_calls: true
   generate_lir: true
 
 - name: CallObjectHasSparseElement
@@ -4915,7 +4919,7 @@
   result_type: Boolean
   guard: true
   congruent_to: if_operands_equal
-  possibly_calls: true
+  probably_calls: true
   alias_set:
     load:
       - Element
@@ -4932,7 +4936,7 @@
   result_type: BigInt
   movable: true
   congruent_to: if_operands_equal
-  possibly_calls: true
+  probably_calls: true
   folds_to: custom
   alias_set: none
   can_recover: true
@@ -4946,7 +4950,7 @@
   result_type: BigInt
   movable: true
   congruent_to: if_operands_equal
-  possibly_calls: true
+  probably_calls: true
   folds_to: custom
   alias_set: none
   can_recover: true
@@ -5104,7 +5108,7 @@
   congruent_to: if_operands_equal
   alias_set:
     load: MapOrSetHashTable
-  possibly_calls: true
+  probably_calls: true
   generate_lir: true
 
 - name: SetObjectDelete
@@ -5112,14 +5116,14 @@
     setObject: Object
     key: Value
   result_type: Boolean
-  possibly_calls: true
+  probably_calls: true
   generate_lir: true
 
 - name: SetObjectAdd
   operands:
     setObject: Object
     key: Value
-  possibly_calls: true
+  probably_calls: true
   generate_lir: true
 
 - name: SetObjectSize
@@ -5180,7 +5184,7 @@
   congruent_to: if_operands_equal
   alias_set:
     load: MapOrSetHashTable
-  possibly_calls: true
+  probably_calls: true
   generate_lir: true
 
 - name: MapObjectGetNonBigInt
@@ -5231,7 +5235,7 @@
   congruent_to: if_operands_equal
   alias_set:
     load: MapOrSetHashTable
-  possibly_calls: true
+  probably_calls: true
   generate_lir: true
 
 - name: MapObjectDelete
@@ -5239,7 +5243,7 @@
     mapObject: Object
     key: Value
   result_type: Boolean
-  possibly_calls: true
+  probably_calls: true
   generate_lir: true
 
 - name: MapObjectSet
@@ -5247,7 +5251,7 @@
     mapObject: Object
     key: Value
     value: Value
-  possibly_calls: true
+  probably_calls: true
   generate_lir: true
 
 - name: MapObjectSize
@@ -5273,7 +5277,7 @@
   movable: false
   generate_lir: true
 #ifdef JS_CODEGEN_X86
-  possibly_calls: true
+  probably_calls: true
   lir_temps: 1
 #else
   lir_temps: 7
@@ -5289,7 +5293,7 @@
   movable: false
   generate_lir: true
 #ifdef JS_CODEGEN_X86
-  possibly_calls: true
+  probably_calls: true
 #else
   lir_temps: 7
 #endif
@@ -5302,7 +5306,7 @@
   alias_set:
     load: MapOrSetHashTable
   movable: false
-  possibly_calls: true
+  probably_calls: true
   generate_lir: true
 
 - name: DateFillLocalTimeSlots
@@ -5349,7 +5353,7 @@
 - name: DateNow
   result_type: Double
   alias_set: none
-  possibly_calls: true
+  probably_calls: true
   generate_lir: true
   lir_temps: 1
 
@@ -5363,7 +5367,7 @@
   # instruction can neither be marked as movable nor implement congruentTo.
   alias_set: none
   folds_to: custom
-  possibly_calls: true
+  probably_calls: true
   generate_lir: true
   lir_temps: 1
 
@@ -5384,7 +5388,7 @@
   type_policy: none
   # Neither movable nor implements congruentTo, see DateParse.
   alias_set: none
-  possibly_calls: true
+  probably_calls: true
   generate_lir: true
   lir_temps: 1
 
@@ -5394,7 +5398,7 @@
   result_type: Value
   # Neither movable nor implements congruentTo, see DateParse.
   alias_set: none
-  possibly_calls: true
+  probably_calls: true
   generate_lir: true
   lir_temps: 2
 
@@ -5404,7 +5408,7 @@
   result_type: Value
   # Neither movable nor implements congruentTo, see DateParse.
   alias_set: none
-  possibly_calls: true
+  probably_calls: true
   generate_lir: true
   lir_temps: 2
 
@@ -5414,7 +5418,7 @@
   result_type: Value
   # Neither movable nor implements congruentTo, see DateParse.
   alias_set: none
-  possibly_calls: true
+  probably_calls: true
   generate_lir: true
   lir_temps: 2
 
@@ -5767,7 +5771,7 @@
   arguments:
     callSiteDesc: wasm::CallSiteDesc
   type_policy: none
-  possibly_calls: true
+  probably_calls: true
   alias_set: custom
 
 - name: WasmResumeBarrier
@@ -6083,7 +6087,7 @@
     needsClosure: Boolean
   arguments:
     hint: uint8_t
-  possibly_calls: true
+  probably_calls: true
   generate_lir: true
 
 - name: TakeDisposeCapability

@@ -631,11 +631,11 @@ class MDefinition : public MNode {
   virtual void getExtras(ExtrasCollector* extras) const {}
 #endif
 
-  // Also for LICM. Test whether this definition is likely to be a call, which
+  // Used for LICM. Test whether this definition is likely to be a call, which
   // would clobber all or many of the floating-point registers, such that
   // hoisting floating-point constants out of containing loops isn't likely to
   // be worthwhile.
-  virtual bool possiblyCalls() const { return false; }
+  virtual bool probablyCalls() const { return false; }
 
   MBasicBlock* block() const { return definitionBlock(); }
 
@@ -2565,7 +2565,7 @@ class MCall : public MCallBase {
   // Does not include |this|.
   uint32_t numActualArgs() const { return numActualArgs_; }
 
-  bool possiblyCalls() const override { return true; }
+  bool probablyCalls() const override { return true; }
 
   virtual bool isCallDOMNative() const { return false; }
 
@@ -2663,7 +2663,7 @@ class MCallClassHook : public MCallBase {
   bool ignoresReturnValue() const { return ignoresReturnValue_; }
   void setIgnoresReturnValue() { ignoresReturnValue_ = true; }
 
-  bool possiblyCalls() const override { return true; }
+  bool probablyCalls() const override { return true; }
 };
 
 // fun.apply(self, arguments)
@@ -2703,7 +2703,7 @@ class MApplyArgs : public MTernaryInstruction,
 
   bool isConstructing() const { return false; }
 
-  bool possiblyCalls() const override { return true; }
+  bool probablyCalls() const override { return true; }
 };
 
 class MApplyArgsObj
@@ -2736,7 +2736,7 @@ class MApplyArgsObj
 
   bool isConstructing() const { return false; }
 
-  bool possiblyCalls() const override { return true; }
+  bool probablyCalls() const override { return true; }
 };
 
 // fun.apply(fn, array)
@@ -2769,7 +2769,7 @@ class MApplyArray : public MTernaryInstruction,
 
   bool isConstructing() const { return false; }
 
-  bool possiblyCalls() const override { return true; }
+  bool probablyCalls() const override { return true; }
 };
 
 // |new F(...arguments)| and |super(...arguments)|.
@@ -2808,7 +2808,7 @@ class MConstructArgs : public MQuaternaryInstruction,
   bool ignoresReturnValue() const { return false; }
   bool isConstructing() const { return true; }
 
-  bool possiblyCalls() const override { return true; }
+  bool probablyCalls() const override { return true; }
 };
 
 // |new F(...args)| and |super(...args)|.
@@ -2847,7 +2847,7 @@ class MConstructArray
   bool ignoresReturnValue() const { return false; }
   bool isConstructing() const { return true; }
 
-  bool possiblyCalls() const override { return true; }
+  bool probablyCalls() const override { return true; }
 };
 
 class MBail : public MNullaryInstruction {
@@ -3239,7 +3239,7 @@ class MCreateInlinedArgumentsObject : public MVariadicInstruction,
 
   AliasSet getAliasSet() const override { return AliasSet::None(); }
 
-  bool possiblyCalls() const override { return true; }
+  bool probablyCalls() const override { return true; }
 
   [[nodiscard]] bool writeRecoverData(
       CompactBufferWriter& writer) const override;
@@ -3340,7 +3340,7 @@ class MInlineArgumentsSlice
 
   AliasSet getAliasSet() const override { return AliasSet::None(); }
 
-  bool possiblyCalls() const override { return true; }
+  bool probablyCalls() const override { return true; }
 };
 
 // Allocates a new BoundFunctionObject and calls
@@ -3377,7 +3377,7 @@ class MBindFunction
     return numOperands() - NumNonArgumentOperands;
   }
 
-  bool possiblyCalls() const override { return true; }
+  bool probablyCalls() const override { return true; }
 };
 
 class MToFPInstruction : public MUnaryInstruction, public ToDoublePolicy::Data {
@@ -4567,7 +4567,7 @@ class MHypot : public MVariadicInstruction, public AllDoublePolicy::Data {
 
   AliasSet getAliasSet() const override { return AliasSet::None(); }
 
-  bool possiblyCalls() const override { return true; }
+  bool probablyCalls() const override { return true; }
 
   [[nodiscard]] bool writeRecoverData(
       CompactBufferWriter& writer) const override;
@@ -4627,7 +4627,7 @@ class MPow : public MBinaryInstruction, public PowPolicy::Data {
     return congruentIfOperandsEqual(ins);
   }
   AliasSet getAliasSet() const override { return AliasSet::None(); }
-  bool possiblyCalls() const override { return type() != MIRType::Int32; }
+  bool probablyCalls() const override { return type() != MIRType::Int32; }
   [[nodiscard]] bool writeRecoverData(
       CompactBufferWriter& writer) const override;
   bool canRecoverOnBailout() const override { return true; }
@@ -4738,7 +4738,7 @@ class MMathFunction : public MUnaryInstruction,
 
   AliasSet getAliasSet() const override { return AliasSet::None(); }
 
-  bool possiblyCalls() const override { return true; }
+  bool probablyCalls() const override { return true; }
 
   MDefinition* foldsTo(TempAllocator& alloc) override;
 
@@ -5147,7 +5147,7 @@ class MMod : public MBinaryArithInstruction {
            unsigned_ == ins->toMod()->isUnsigned();
   }
 
-  bool possiblyCalls() const override { return type() == MIRType::Double; }
+  bool probablyCalls() const override { return type() == MIRType::Double; }
 
   ALLOW_CLONE(MMod)
 };
@@ -5271,7 +5271,7 @@ class MBigIntMulMod : public MTernaryInstruction, public NoTypePolicy::Data {
     return AliasSet::None();
   }
 
-  bool possiblyCalls() const override { return true; }
+  bool probablyCalls() const override { return true; }
 
   [[nodiscard]] bool writeRecoverData(
       CompactBufferWriter& writer) const override;
@@ -5843,7 +5843,7 @@ class MStringReplace : public MTernaryInstruction,
     return false;
   }
 
-  bool possiblyCalls() const override { return true; }
+  bool probablyCalls() const override { return true; }
 };
 
 class MLambda : public MBinaryInstruction, public SingleObjectPolicy::Data {
@@ -5896,7 +5896,7 @@ class MFunctionWithProto : public MTernaryInstruction,
       CompactBufferWriter& writer) const override;
   bool canRecoverOnBailout() const override { return true; }
 
-  bool possiblyCalls() const override { return true; }
+  bool probablyCalls() const override { return true; }
 };
 
 class MGetNextEntryForIterator
@@ -6725,7 +6725,7 @@ class MTypedArrayFill : public MQuaternaryInstruction,
   }
 #endif
 
-  bool possiblyCalls() const override { return true; }
+  bool probablyCalls() const override { return true; }
 
   ALLOW_CLONE(MTypedArrayFill)
 };
@@ -6765,7 +6765,7 @@ class MTypedArraySubarray : public MTernaryInstruction,
     return AliasSet::Store(AliasSet::ObjectFields);
   }
 
-  bool possiblyCalls() const override { return true; }
+  bool probablyCalls() const override { return true; }
 
   [[nodiscard]] bool writeRecoverData(
       CompactBufferWriter& writer) const override;
@@ -7127,7 +7127,7 @@ class MAddAndStoreSlot
   Shape* shape() const { return shape_; }
   bool preserveWrapper() const { return preserveWrapper_; }
 
-  bool possiblyCalls() const override { return preserveWrapper_; }
+  bool probablyCalls() const override { return preserveWrapper_; }
 
   AliasSet getAliasSet() const override {
     return AliasSet::Store(AliasSet::ObjectFields |
@@ -7337,7 +7337,7 @@ class MGetDOMProperty : public MGetDOMPropertyBase {
     return baseCongruentTo(ins->toGetDOMProperty());
   }
 
-  bool possiblyCalls() const override { return true; }
+  bool probablyCalls() const override { return true; }
 };
 
 class MGetDOMMember : public MGetDOMPropertyBase {
@@ -7359,7 +7359,7 @@ class MGetDOMMember : public MGetDOMPropertyBase {
     return res;
   }
 
-  bool possiblyCalls() const override { return false; }
+  bool probablyCalls() const override { return false; }
 
   bool congruentTo(const MDefinition* ins) const override {
     if (!ins->isGetDOMMember()) {

@@ -561,7 +561,7 @@ def gen_lir_ops(yaml_path, mir_yaml_path):
             num_temp_boxes = op.get("lir_temp_boxes", 0)
             assert isinstance(num_temps64, int)
 
-            call_instruction = op.get("possibly_calls", None)
+            call_instruction = op.get("probably_calls", None)
             assert isinstance(call_instruction, (type(None), bool))
 
             mir_op = True

@@ -113,7 +113,9 @@
 #
 # call_instruction
 # ================
-# Used to define call instructions.
+# Used to define call instructions. Call instructions are assumed to clobber
+# all registers. The register allocator will save and restore live registers.
+# This should be used if the call is on the hot path for the op.
 #   - attribute not specified (default): no code generated
 #   - true: generates a call to setIsCall in the op's constructor
 #

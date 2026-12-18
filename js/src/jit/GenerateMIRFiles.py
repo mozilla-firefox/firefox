@@ -244,7 +244,7 @@ def gen_mir_class(  # noqa: PLR0912, PLR0913, PLR0915
     congruent_to,
     alias_set,
     might_alias,
-    possibly_calls,
+    probably_calls,
     compute_range,
     can_recover,
     clone,
@@ -461,11 +461,11 @@ def gen_mir_class(  # noqa: PLR0912, PLR0913, PLR0915
     if value_hash:
         assert value_hash == "custom"
         code += "  HashNumber valueHash() const override;\n"
-    if possibly_calls:
-        if possibly_calls == "custom":
-            code += "  bool possiblyCalls() const override;\n"
+    if probably_calls:
+        if probably_calls == "custom":
+            code += "  bool probablyCalls() const override;\n"
         else:
-            code += "  bool possiblyCalls() const override { return true; }\n"
+            code += "  bool probablyCalls() const override { return true; }\n"
     if compute_range:
         code += "  void computeRange(TempAllocator& alloc) override;\n"
     if can_recover:
@@ -602,8 +602,8 @@ def gen_mir_ops(yaml_path):
             might_alias = op.get("might_alias", None)
             assert might_alias in (None, "custom")
 
-            possibly_calls = op.get("possibly_calls", None)
-            assert possibly_calls in (None, True, "custom")
+            probably_calls = op.get("probably_calls", None)
+            assert probably_calls in (None, True, "custom")
 
             compute_range = op.get("compute_range", None)
             assert compute_range in (None, "custom")
@@ -665,7 +665,7 @@ def gen_mir_ops(yaml_path):
                 congruent_to,
                 alias_set,
                 might_alias,
-                possibly_calls,
+                probably_calls,
                 compute_range,
                 can_recover,
                 clone,

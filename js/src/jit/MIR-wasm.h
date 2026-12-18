@@ -1635,7 +1635,7 @@ class MWasmCallCatchable final : public MVariadicControlInstruction<2>,
       uint32_t stackArgAreaSizeUnaligned, uint32_t tryNoteIndex,
       MBasicBlock* fallthroughBlock, MBasicBlock* prePadBlock);
 
-  bool possiblyCalls() const override { return true; }
+  bool probablyCalls() const override { return true; }
   AliasSet getAliasSet() const override { return wasmCallAliasSet(); }
 
   static const size_t FallthroughBranchIndex = 0;
@@ -1669,7 +1669,7 @@ class MWasmCallUncatchable final : public MVariadicInstruction,
       wasm::Trap failureTrap, const ABIArg& instanceArg, const Args& args,
       uint32_t stackArgAreaSizeUnaligned);
 
-  bool possiblyCalls() const override { return true; }
+  bool probablyCalls() const override { return true; }
   AliasSet getAliasSet() const override { return wasmCallAliasSet(); }
 };
 
@@ -1691,7 +1691,7 @@ class MWasmReturnCall final : public MVariadicControlInstruction<0>,
                               uint32_t stackArgAreaSizeUnaligned,
                               MDefinition* tableAddressOrRef = nullptr);
 
-  bool possiblyCalls() const override { return true; }
+  bool probablyCalls() const override { return true; }
 };
 
 #ifdef ENABLE_WASM_JSPI
@@ -1794,7 +1794,7 @@ class MWasmResume final : public MControlInstruction,
     return getOperand(ContResultsAreaIndex)->toWasmStackResultArea();
   }
 
-  bool possiblyCalls() const final { return true; }
+  bool probablyCalls() const final { return true; }
   AliasSet getAliasSet() const final {
     return MWasmCallBase::wasmCallAliasSet();
   }
@@ -2219,7 +2219,7 @@ class MIonToWasmCall final : public MVariadicInstruction,
   WasmInstanceObject* instanceObject() const { return instanceObj_; }
   wasm::Instance* instance() const { return &instanceObj_->instance(); }
   const wasm::FuncExport& funcExport() const { return funcExport_; }
-  bool possiblyCalls() const override { return true; }
+  bool probablyCalls() const override { return true; }
 #ifdef DEBUG
   bool isConsistentFloat32Use(MUse* use) const override;
 #endif
