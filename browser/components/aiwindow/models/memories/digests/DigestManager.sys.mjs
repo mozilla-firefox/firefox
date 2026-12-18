@@ -10,12 +10,16 @@ import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
 
 const lazy = XPCOMUtils.declareLazy({
   AITab: "moz-src:///browser/components/aiwindow/models/aitab/AITab.sys.mjs",
+  AITAB_PAGE_TYPES:
+    "moz-src:///browser/components/aiwindow/ui/modules/AITabPageTypes.sys.mjs",
   AITabStore:
     "moz-src:///browser/components/aiwindow/ui/modules/AITabStore.sys.mjs",
   AuthProvider:
     "moz-src:///browser/components/aiwindow/models/AuthProvider.sys.mjs",
   buildConversation:
     "moz-src:///browser/components/aiwindow/models/PromptLoader.sys.mjs",
+  ChatConversation:
+    "moz-src:///browser/components/aiwindow/ui/modules/ChatConversation.sys.mjs",
   DIGEST_EXCLUDED_DOMAINS:
     "moz-src:///browser/components/aiwindow/models/memories/digests/DigestConstants.sys.mjs",
   DIGEST_LOOKBACK_MS:
@@ -94,6 +98,8 @@ const MAX_NUM_SEARCH_RESULTS_PER_DIGEST = 10;
 const MAX_NUM_DOMAIN_RESULTS_PER_DIGEST = 6;
 // Max number of domain results from one site placed before open web results.
 const MAX_NUM_DOMAIN_RESULTS_PER_SITE = 3;
+// Max number of report pages kept per digest; older pages are deleted.
+const MAX_NUM_REPORTS_PER_DIGEST = 30;
 
 // Digest failed LLM call retry params
 const DIGEST_SUGGESTION_MAX_ATTEMPTS = 3;
@@ -113,18 +119,19 @@ const EDITABLE_FIELDS = new Set([
 const MAX_DIGEST_SLUG_LENGTH = 60;
 
 /**
- * Create a slug for a digest's first AI tab page: its title's slug followed
- * by the current UTC date and time, as `title-YYYYMMDD-HHMMSS`.
+ * Create an AITab slug candidate for a digest.
+ *
+ * A slug contains its title's slug followed by the current
+ * UTC date and time, as `title-YYYYMMDD-HHMMSS`.
  *
  * The title part is shortened so the whole slug fits
  * {@link MAX_DIGEST_SLUG_LENGTH}, and only hyphens join the parts, so
  * AITab.slugify leaves the slug unchanged.
  *
  * @param {string} title - Digest title.
- * @returns {Promise<string>} The reserved slug. The caller releases it with
- *   AITabStore.releaseSlug.
+ * @returns {string}
  */
-async function createDigestSlug(title) {
+function digestSlugCandidate(title) {
   const time = new Date()
     .toISOString()
     .slice(0, 19)
@@ -133,7 +140,19 @@ async function createDigestSlug(title) {
   const base = lazy.AITab.slugify(title)
     .slice(0, MAX_DIGEST_SLUG_LENGTH - time.length - 1)
     .replace(/-+$/, "");
-  return lazy.AITabStore.reserveSlug(`${base}-${time}`);
+  return `${base}-${time}`;
+}
+
+/**
+ * Create and reserve a slug for a digest's first AI tab page, derived from
+ * {@link digestSlugCandidate}.
+ *
+ * @param {string} title - Digest title.
+ * @returns {Promise<string>} The reserved slug. The caller releases it with
+ *   AITabStore.releaseSlug.
+ */
+function createDigestSlug(title) {
+  return lazy.AITabStore.reserveSlug(digestSlugCandidate(title));
 }
 
 /**
@@ -196,6 +215,13 @@ function isSameSchedule(scheduleA, scheduleB) {
  * Public API for digests used by external callers.
  */
 export const DigestManager = {
+  /**
+   * Reports being generated, by digest ID.
+   *
+   * @type {Map<string, {controller: AbortController, promise: Promise<object|null>}>}
+   */
+  _reportRuns: new Map(),
+
   /**
    * Get all digests, optionally filtered.
    *
@@ -369,7 +395,8 @@ export const DigestManager = {
   /**
    * Edit a digest's content and schedule. Use the other helpers to change its
    * status or read state. Edits are validated together, so a rejected edit
-   * changes nothing.
+   * changes nothing. A report being generated for the digest is canceled and
+   * generated again from the edited digest.
    *
    * @param {string} id - Digest ID
    * @param {object} edits - Any of title, description, schedule, domains, and
@@ -392,16 +419,25 @@ export const DigestManager = {
     ) {
       updates.next_run_time = this.computeNextRunTime(edits.schedule);
     }
-    return lazy.DigestStore.updateDigest(id, updates);
+    const editPromise = lazy.DigestStore.updateDigest(id, updates);
+    // Check if a run is already inflight for this digest.
+    // If it is, cancel it and restart with the edits in place.
+    if (this._cancelDigestReport(id)) {
+      this._startDigestReportRun(id, editPromise);
+    }
+    return editPromise;
   },
 
   /**
-   * Delete a digest by ID.
+   * Delete a digest by ID
+   *
+   * If a generation is inflight, it's canceled before the digest is deleted.
    *
    * @param {string} id - Digest ID
    * @returns {Promise<boolean>} True if a digest was removed.
    */
   async deleteDigest(id) {
+    this._cancelDigestReport(id);
     return lazy.DigestStore.deleteDigest(id);
   },
 
@@ -438,8 +474,8 @@ export const DigestManager = {
   },
 
   /**
-   * Disable a digest, clear its next run and enabled_at, and delete its AI tab
-   * pages.
+   * Disable a digest, clear its next run and enabled_at, cancel a report being
+   * generated for it, and delete its AI tab pages.
    *
    * The digest record is kept so its memory isn't suggested again. The pages
    * are deleted first, so a failed delete leaves the digest unchanged rather
@@ -451,6 +487,7 @@ export const DigestManager = {
    *   has that id.
    */
   async disableDigest(id) {
+    this._cancelDigestReport(id);
     const digest = await this.getDigestById(id);
     if (!digest) {
       return null;
@@ -675,6 +712,230 @@ export const DigestManager = {
       `Recent content for a report about: ${digest.title.trim()}`,
       `Scope of the report, which decides what content to find: ${digest.description.trim()}`,
     ].join("\n");
+  },
+
+  /**
+   * Pull new content for a digest and generate its report.
+   *
+   * A pull with no content still counts as a run, so the digest is not run
+   * again before its next scheduled time. Each report's page is added to the
+   * digest's ai_tab_slug, replacing the slug suggested for the first page if
+   * there is one. ai_tab_slug keeps the {@link MAX_NUM_REPORTS_PER_DIGEST}
+   * newest; older pages are deleted.
+   *
+   * Reports for the same digest cannot run concurrently. If a generation run
+   * is already in progress for the requested digest, we wait for it to finish.
+   * If the digest is edited while the run is in progress, the inflight request
+   * is canceled and this returns the edited report instead. If the digest is
+   * disabled or deleted while the generation run is inflight, it's canceled.
+   *
+   * @param {string} id - Digest ID
+   * @returns {Promise<object|null>} The stored page (see AITab.persistPage),
+   *   or null if no digest has that id, no content was found, the report
+   *   could not be generated, or it was canceled.
+   * @throws {Error} Errors from {@link DigestManager._fetchDigestContent}.
+   */
+  async generateDigestReport(id) {
+    // Retrieve an existing run promise if the digest already has one in
+    // progress, or start a new one
+    let run = this._reportRuns.get(id) ?? this._startDigestReportRun(id);
+
+    // Wait for the run to finish, regardless of result
+    let page = await run.promise;
+
+    // If the run was canceled, but a new run started in its place (i.e.
+    // an edit), catch and wait for it to finish
+    while (run.controller.signal.aborted && this._reportRuns.has(id)) {
+      run = this._reportRuns.get(id);
+      page = await run.promise;
+    }
+    return run.controller.signal.aborted ? null : page;
+  },
+
+  /**
+   * Start generating a digest's report, tracked in
+   * {@link DigestManager._reportRuns} until it settles.
+   *
+   * @param {string} id - Digest ID
+   * @param {Promise} [after] - Settles before the digest is read, such as an
+   *   edit being saved.
+   * @returns {{controller: AbortController, promise: Promise<object|null>}}
+   *   The run. Its promise resolves to null once canceled, and rejects as
+   *   {@link DigestManager._generateDigestReport} does otherwise.
+   */
+  _startDigestReportRun(id, after) {
+    const controller = new AbortController();
+    const run = { controller };
+    run.promise = Promise.resolve(after)
+      .catch(() => {})
+      .then(() => this._generateDigestReport(id, controller.signal))
+      .catch(error => {
+        if (controller.signal.aborted) {
+          return null;
+        }
+        throw error;
+      })
+      .finally(() => {
+        if (this._reportRuns.get(id) === run) {
+          this._reportRuns.delete(id);
+        }
+      });
+    this._reportRuns.set(id, run);
+    return run;
+  },
+
+  /**
+   * Cancel the report being generated for a digest if there is one.
+   *
+   * @param {string} id - Digest ID
+   * @returns {boolean} True if a report was being generated.
+   */
+  _cancelDigestReport(id) {
+    const run = this._reportRuns.get(id);
+    if (!run) {
+      return false;
+    }
+    this._reportRuns.delete(id);
+    run.controller.abort();
+    return true;
+  },
+
+  /**
+   * The body of {@link DigestManager.generateDigestReport}.
+   *
+   * @param {string} id - Digest ID
+   * @param {AbortSignal} signal - Cancels the report. Nothing is written to
+   *   the digest once it is aborted, and a page already stored is deleted.
+   * @returns {Promise<object|null>}
+   * @throws {Error} Errors from {@link DigestManager._fetchDigestContent}.
+   */
+  async _generateDigestReport(id, signal) {
+    const digest = await this.getDigestById(id);
+    if (!digest || signal.aborted) {
+      return null;
+    }
+
+    // Taken before the search, so the next run's search covers anything
+    // published while this one ran
+    const lastRunTime = Date.now();
+    const runUpdates = {
+      last_run_time: lastRunTime,
+      next_run_time:
+        digest.status === lazy.DIGEST_STATUS.ENABLED && digest.schedule
+          ? this.computeNextRunTime(digest.schedule, lastRunTime)
+          : null,
+    };
+    const results = await this._fetchDigestContent(digest);
+    // Check if something aborted the generation while waiting for the Exa
+    // search to return, and stop the run
+    if (signal.aborted) {
+      return null;
+    }
+    if (!results.length) {
+      lazy.console.debug(`No new content for digest report with id ${id}`);
+      await lazy.DigestStore.updateDigest(id, runUpdates);
+      return null;
+    }
+
+    const page = await this._createDigestReportAITab(digest, results, signal);
+    if (!page) {
+      return null;
+    }
+    // If this run was aborted during page generation, delete the page just created
+    // and return null
+    if (signal.aborted) {
+      await this._deleteDigestReportPage(page.slug);
+      return null;
+    }
+
+    // If a slug suggestion exists, the new page replaces its entry in the ai_tab_slug array.
+    const aiTabSlugs = [
+      ...digest.ai_tab_slug.filter(({ ran_at }) => ran_at !== null),
+      { slug: page.slug, ran_at: lastRunTime },
+    ];
+    const keptAITabSlugs = aiTabSlugs.slice(-MAX_NUM_REPORTS_PER_DIGEST);
+    await lazy.DigestStore.updateDigest(id, {
+      ...runUpdates,
+      ai_tab_slug: keptAITabSlugs,
+      unread: true,
+    });
+
+    for (const { slug } of aiTabSlugs.slice(0, -MAX_NUM_REPORTS_PER_DIGEST)) {
+      await this._deleteDigestReportPage(slug);
+    }
+    return page;
+  },
+
+  /**
+   * Delete a digest report's page, logging rather than throwing on failure.
+   *
+   * @param {string} slug
+   */
+  async _deleteDigestReportPage(slug) {
+    try {
+      await lazy.AITab.deletePage(slug);
+    } catch (error) {
+      lazy.console.error("Could not delete a digest report", error);
+    }
+  },
+
+  /**
+   * Generate a digest report from search results and store it as an AI tab
+   * page.
+   *
+   * Use the suggested slug if one exists (ran_at === null), otherwise create a new one with {@link digestSlugCandidate}.
+   *
+   * @param {Digest} digest
+   * @param {SearchResult[]} results - From
+   *   {@link DigestManager._fetchDigestContent}.
+   * @param {AbortSignal} [signal] - Cancels the generation.
+   * @returns {Promise<object|null>} The stored page, or null if generation
+   *   failed or was canceled.
+   */
+  async _createDigestReportAITab(digest, results, signal) {
+    const conversation = new lazy.ChatConversation({});
+
+    // Add source content URLs to the appropriate conversation ledgers
+    const urls = results.map(result => result.url);
+    conversation.addSeenUrls(urls);
+    conversation.addSerpUrlsForAnonymousFetch(urls);
+
+    // The digest description is derived from memories, which are private, and
+    // the results are untrusted web content
+    conversation.securityProperties.setPrivateData();
+    conversation.securityProperties.setUntrustedInput();
+    conversation.securityProperties.commit();
+
+    // Generate the AI Tab
+    // Note, the Digest page type uses the Digest system prompt instructions addendum.
+    // This does not use vanilla AI Tab prompts.
+    const result = await lazy.AITab.generateAITab(
+      {
+        rawContent: results
+          .map(({ title, url, snippet }) => `${title}\n${url}\n${snippet}`)
+          .join("\n\n"),
+        focus: digest.description,
+        pageType: lazy.AITAB_PAGE_TYPES.DIGEST,
+        howInitiated: "digest",
+        signal,
+        slugSuggestion:
+          digest.ai_tab_slug.find(({ ran_at }) => ran_at === null)?.slug ??
+          digestSlugCandidate(digest.title),
+      },
+      conversation
+    );
+    if (result.error) {
+      if (!signal?.aborted) {
+        lazy.console.error(
+          "Digest report generation failed",
+          result.code,
+          result.error
+        );
+      }
+      return null;
+    }
+
+    return result.stored;
   },
 
   /**

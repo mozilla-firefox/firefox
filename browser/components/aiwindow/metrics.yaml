@@ -4366,10 +4366,12 @@ smart_window:
     type: event
     description: |
       Recorded when generation of a new AI Tab page starts.
-    bugs: &aitab_bugs
+    bugs:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2069132
-    data_reviews: &aitab_data_reviews
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2085182
+    data_reviews:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2069132
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2085182
     data_sensitivity:
       - interaction
     notification_emails: *emails
@@ -4385,7 +4387,7 @@ smart_window:
         type: string
         description: >
           How the generation was requested: tab_list, tab_group, fxms,
-          toolbar, chat, or chat_followup
+          toolbar, chat, chat_followup, or digest
       raw_content_len: &aitab_raw_content_len
         type: quantity
         unit: characters
@@ -4402,8 +4404,10 @@ smart_window:
     type: event
     description: |
       Recorded when a modification of an existing AI Tab page starts.
-    bugs: *aitab_bugs
-    data_reviews: *aitab_data_reviews
+    bugs:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2069132
+    data_reviews:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2069132
     data_sensitivity:
       - interaction
     notification_emails: *emails

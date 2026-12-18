@@ -347,8 +347,8 @@ export class AITab {
    * @param {number} [options.pageType] - One of AITAB_PAGE_TYPES, for a new
    *   page. A revision keeps the type of the page it revises.
    * @param {string} [options.howInitiated] - How the generation was requested,
-   *   for telemetry: tab_list, tab_group, fxms, chat, chat_followup or
-   *   refresh.
+   *   for telemetry: tab_list, tab_group, fxms, chat, chat_followup,
+   *   digest or refresh.
    * @param {AbortSignal} [options.signal] - Cancels the generation. Checked at
    *   every await boundary here and in #generateStructuredSurface, and passed to
    *   the page extractions so they can be torn down early.
