@@ -115,6 +115,7 @@ export class A2UI {
 
     this.#getHeader(root, page);
     this.#getChildren(root, page);
+    this.#removeRepeatedTextBlockImages(page);
 
     return page;
   }
@@ -145,6 +146,25 @@ export class A2UI {
         [collection]: child[collection].map(useThumbnail),
       });
     });
+  }
+
+  /**
+   * Keeps each image only on the first TextBlock that shows it.
+   *
+   * @param {HydratedAITabData} page - Updated in place.
+   */
+  #removeRepeatedTextBlockImages(page) {
+    const seen = new Set();
+    for (const child of page.children) {
+      if (child.component != "TextBlock" || !child.image) {
+        continue;
+      }
+      if (seen.has(child.image.src)) {
+        delete child.image;
+      } else {
+        seen.add(child.image.src);
+      }
+    }
   }
 
   #hydrateList(component, dataModel = undefined) {
@@ -307,7 +327,7 @@ export class A2UI {
           continue;
         }
 
-        const component = this.#components.get(child);
+        const component = structuredClone(this.#components.get(child));
         this.#pushChild(page, component);
       }
 
