@@ -774,7 +774,6 @@ class WasmFlags(TargetCompileFlags):
         self._context = context
 
         self.flag_variables = (
-            ("LIBRARY_DEFINES", None, ("WASM_CXXFLAGS", "WASM_CFLAGS")),
             (
                 "BASE_INCLUDES",
                 ["-I%s" % main_src_dir, "-I%s" % context.objdir],
@@ -798,8 +797,6 @@ class WasmFlags(TargetCompileFlags):
                 self._warnings_as_errors(),
                 ("WASM_CXXFLAGS", "WASM_CFLAGS"),
             ),
-            ("MOZBUILD_CFLAGS", None, ("WASM_CFLAGS",)),
-            ("MOZBUILD_CXXFLAGS", None, ("WASM_CXXFLAGS",)),
             ("WASM_CFLAGS", context.config.substs.get("WASM_CFLAGS"), ("WASM_CFLAGS",)),
             (
                 "WASM_CXXFLAGS",
