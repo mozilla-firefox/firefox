@@ -90,8 +90,8 @@ void CounterStandalone<CounterType::eBaseOrLabeled>::Add(
       auto tuple = lock.ref()->MaybeGet(mId);
       mirrorsToKeyedScalar = !!tuple;
       if (tuple && aAmount > 0) {
-        TelemetryScalar::Add(std::get<0>(tuple.ref()),
-                             std::get<1>(tuple.ref()), (uint32_t)aAmount);
+        TelemetryScalar::Add(std::get<0>(tuple.ref()), std::get<1>(tuple.ref()),
+                             (uint32_t)aAmount);
       }
     });
     if (!mirrorsToKeyedScalar) {

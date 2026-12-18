@@ -403,9 +403,9 @@ TEST_F(TelemetryTestFixture, GleanLabeledGifft) {
 
   test_only_ipc::a_labeled_counter.Get("hot_air"_ns).Add(kExpectedUint);
   ASSERT_EQ(kExpectedUint, test_only_ipc::a_labeled_counter.Get("hot_air"_ns)
-                              .TestGetValue()
-                              .unwrap()
-                              .ref());
+                               .TestGetValue()
+                               .unwrap()
+                               .ref());
 
   JS::Rooted<JS::Value> scalarsSnapshot(cx.GetJSContext());
   GetScalarsSnapshot(true, cx.GetJSContext(), &scalarsSnapshot);

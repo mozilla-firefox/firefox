@@ -46,9 +46,10 @@ TEST_F(FOGFixture, BuiltinPingsRegistered) {
 TEST_F(FOGFixture, TestCppCounterWorks) {
   mozilla::glean::test_only::bad_code.Add(42);
 
-  ASSERT_EQ(42u, mozilla::glean::test_only::bad_code.TestGetValue("test-ping"_ns)
-                    .unwrap()
-                    .value());
+  ASSERT_EQ(42u,
+            mozilla::glean::test_only::bad_code.TestGetValue("test-ping"_ns)
+                .unwrap()
+                .value());
   // And test that the ping name's optional, while you're at it:
   ASSERT_EQ(42u, test_only::bad_code.TestGetValue().unwrap().value());
 }
@@ -391,13 +392,13 @@ TEST_F(FOGFixture, TestLabeledCounterWorks) {
   test_only::mabels_kitchen_counters.Get("marble"_ns).Add(1);
   test_only::mabels_kitchen_counters.Get("laminate"_ns).Add(2);
   ASSERT_EQ(1u, test_only::mabels_kitchen_counters.Get("marble"_ns)
-                   .TestGetValue()
-                   .unwrap()
-                   .ref());
+                    .TestGetValue()
+                    .unwrap()
+                    .ref());
   ASSERT_EQ(2u, test_only::mabels_kitchen_counters.Get("laminate"_ns)
-                   .TestGetValue()
-                   .unwrap()
-                   .ref());
+                    .TestGetValue()
+                    .unwrap()
+                    .ref());
 }
 
 TEST_F(FOGFixture, TestLabeledCounterWithLabelsWorks) {
@@ -418,29 +419,29 @@ TEST_F(FOGFixture, TestLabeledCounterWithLabelsWorks) {
       .Add(3);
   ASSERT_EQ(
       1u, test_only::mabels_labeled_counters
-             .EnumGet(test_only::MabelsLabeledCountersLabel::eNextToTheFridge)
-             .TestGetValue()
-             .unwrap()
-             .ref());
+              .EnumGet(test_only::MabelsLabeledCountersLabel::eNextToTheFridge)
+              .TestGetValue()
+              .unwrap()
+              .ref());
   ASSERT_EQ(2u, test_only::mabels_labeled_counters
-                   .EnumGet(test_only::MabelsLabeledCountersLabel::eClean)
-                   .TestGetValue()
-                   .unwrap()
-                   .ref());
+                    .EnumGet(test_only::MabelsLabeledCountersLabel::eClean)
+                    .TestGetValue()
+                    .unwrap()
+                    .ref());
   ASSERT_EQ(3u, test_only::mabels_labeled_counters
-                   .EnumGet(test_only::MabelsLabeledCountersLabel::e1stCounter)
-                   .TestGetValue()
-                   .unwrap()
-                   .ref());
+                    .EnumGet(test_only::MabelsLabeledCountersLabel::e1stCounter)
+                    .TestGetValue()
+                    .unwrap()
+                    .ref());
 }
 
 TEST_F(FOGFixture, TestLabeledCounterProcessGetWorks) {
   test_only::mabels_kitchen_counters.ProcessGet().Add(5);
 
   ASSERT_EQ(5u, test_only::mabels_kitchen_counters.Get("default"_ns)
-                   .TestGetValue()
-                   .unwrap()
-                   .ref());
+                    .TestGetValue()
+                    .unwrap()
+                    .ref());
 }
 
 TEST_F(FOGFixture, TestLabeledStringWorks) {
@@ -672,7 +673,8 @@ TEST_F(FOGFixture, TestLabeledQuantityWorks) {
   test_only::button_jars.Get("shirt"_ns).Set(42);
   test_only::button_jars.Get("push"_ns).Set(0);
   ASSERT_EQ(
-      42u, test_only::button_jars.Get("shirt"_ns).TestGetValue().unwrap().ref());
+      42u,
+      test_only::button_jars.Get("shirt"_ns).TestGetValue().unwrap().ref());
   ASSERT_EQ(
       0u, test_only::button_jars.Get("push"_ns).TestGetValue().unwrap().ref());
 }
@@ -754,8 +756,10 @@ TEST_F(FOGFixture, TestLabeledTestGetValueReturnsNothingIfEmpty) {
 
 TEST_F(FOGFixture, TestLabeledTestGetValueWithError) {
   auto kValue =
-    "And the beast shall come forth surrounded by a roiling cloud of vengeance. The house of the unbelievers shall be razed and they shall be scorched to the earth."
-    "Their tags shall blink until the end of days. And the beast shall be made legion. Its numbers shall be increased a thousand thousand fold."_ns;
+      "And the beast shall come forth surrounded by a roiling cloud of "
+      "vengeance. The house of the unbelievers shall be razed and they shall "
+      "be scorched to the earth."
+      "Their tags shall blink until the end of days. And the beast shall be made legion. Its numbers shall be increased a thousand thousand fold."_ns;
   // Maximum value of a string in Glean
   ASSERT_GT(kValue.Length(), 255ul);
 

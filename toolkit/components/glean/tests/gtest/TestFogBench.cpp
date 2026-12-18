@@ -38,9 +38,9 @@ MOZ_GTEST_BENCH_F(FOGBench, RecordLabeledCounter, [] {
   // On CI this function is run multiple times without a reset. For validation
   // we check the before/after values.
   uint32_t oldValue = test_only::mabels_kitchen_counters.Get("marble"_ns)
-                     .TestGetValue()
-                     .unwrap()
-                     .valueOr(0);
+                          .TestGetValue()
+                          .unwrap()
+                          .valueOr(0);
 
   for (uint32_t i = 0; i < gBenchIterations; i++) {
     test_only::mabels_kitchen_counters.Get("marble"_ns).Add(1);

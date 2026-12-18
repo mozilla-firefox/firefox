@@ -26,12 +26,12 @@ void QuantityStandalone::Set(uint64_t aValue) const {
     TelemetryScalar::Set(scalarId.extract(), theValue);
   } else if (IsSubmetricId(mId)) {
     GetLabeledMirrorLock().apply([&](const auto& lock) {
-        auto tuple = lock.ref()->MaybeGet(mId);
-        if (tuple) {
-        TelemetryScalar::Set(std::get<0>(tuple.ref()),
-            std::get<1>(tuple.ref()), theValue);
-        }
-        });
+      auto tuple = lock.ref()->MaybeGet(mId);
+      if (tuple) {
+        TelemetryScalar::Set(std::get<0>(tuple.ref()), std::get<1>(tuple.ref()),
+                             theValue);
+      }
+    });
   }
   fog_quantity_set(mId, aValue);
 }
