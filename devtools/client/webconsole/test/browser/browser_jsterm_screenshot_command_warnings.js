@@ -39,12 +39,16 @@ const TEST_URI_VERTICAL = `data:text/html;charset=utf8,<!DOCTYPE html>
     .big-dim-vert { width:10px; height:${MAX_CAPTURE_DIMENSION + 1}px; }
    </style>
   <div class="big-dim-vert"></div>`;
+// At --dpr 1000 the snapshot of the .small element is too large to be created,
+// but at the fallback DPR of 1 it is small and fast to encode.
 const TEST_URI_AREA = `data:text/html;charset=utf8,<!DOCTYPE html>
    <style>
      body { margin:0; }
     .big-area { width:${squareDimensionTooLarge}px; height:${squareDimensionTooLarge}px; }
+    .small { width:100px; height:100px; }
    </style>
-  <div class="big-area"></div>`;
+  <div class="big-area"></div>
+  <div class="small"></div>`;
 
 add_setup(async function () {
   // The screenshots are saved as downloads, which would otherwise leave the
@@ -189,7 +193,7 @@ add_task(async function test_dpr_warning() {
     ],
   });
   const onDownload = waitUntilDownload();
-  execute(hud, ":screenshot --selector .big-area --dpr 1000");
+  execute(hud, ":screenshot --selector .small --dpr 1000");
   const filePath = await onDownload;
   const messages = await onMessages;
   is(messages.length, 1, "Received one DPR warning");
