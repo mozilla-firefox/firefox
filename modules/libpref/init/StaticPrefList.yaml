@@ -3041,7 +3041,7 @@
 # has been composited.
 - name: dom.performance.presentation_time.enabled
   type: bool
-  value: false
+  value: @IS_NIGHTLY_BUILD@
   mirror: always
 
 # How long paint-timed entries wait for presentation feedback before they are
