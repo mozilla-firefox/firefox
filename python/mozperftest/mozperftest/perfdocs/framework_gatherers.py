@@ -11,7 +11,7 @@ from manifestparser import TestManifest
 from mozperftest.perfdocs.doc_helpers import TableBuilder
 from mozperftest.perfdocs.hardware import HardwareDocs
 from mozperftest.perfdocs.logger import PerfDocLogger
-from mozperftest.perfdocs.utils import read_yaml
+from mozperftest.perfdocs.utils import find_files, read_yaml
 from mozperftest.script import ScriptInfo
 
 logger = PerfDocLogger()
@@ -575,12 +575,7 @@ class MozperftestGatherer(FrameworkGatherer):
                 },
             }
         """
-        claude_dir = pathlib.Path(self.workspace_dir, ".claude")
-        for path in list(pathlib.Path(self.workspace_dir).rglob("perftest.toml")):
-            if "obj-" in str(path) or "objdir-" in str(path):
-                continue
-            if claude_dir in path.parents:
-                continue
+        for path in find_files(self.workspace_dir, "**/perftest.toml"):
             suite_name = str(path.parent).replace(str(self.workspace_dir), "")
 
             # If the workspace dir doesn't end with a forward-slash,

@@ -429,9 +429,7 @@ def test_raptor_build_test_description_desktop_skips_android_tasks(
         assert "my_test-android" not in text
 
 
-@mock.patch("mozperftest.perfdocs.framework_gatherers.TestManifest")
-@mock.patch("mozperftest.perfdocs.framework_gatherers.ScriptInfo")
-def test_mozperftest_get_test_list_skips_objdir(MockSI, MockTM, structured_logger):
+def _mozperftest_test_list(MockSI, MockTM, structured_logger, tracked):
     with tempfile.TemporaryDirectory() as tmpdir:
         top_dir = pathlib.Path(tmpdir)
         _setup_fg_logger(MagicMock(), structured_logger, top_dir)
@@ -440,9 +438,10 @@ def test_mozperftest_get_test_list_skips_objdir(MockSI, MockTM, structured_logge
         suite_dir.mkdir()
         (suite_dir / "perftest.toml").write_text('["test.js"]')
 
-        obj_dir = top_dir / "obj-debug" / "suite"
-        obj_dir.mkdir(parents=True)
-        (obj_dir / "perftest.toml").write_text('["test.js"]')
+        obj_dir = top_dir / "build-debug"
+        (obj_dir / "suite").mkdir(parents=True)
+        (obj_dir / "suite" / "perftest.toml").write_text('["test.js"]')
+        (obj_dir / "config.status").touch()
 
         mock_si = MagicMock()
         mock_si.__getitem__ = MagicMock(return_value="test.js")
@@ -455,11 +454,37 @@ def test_mozperftest_get_test_list_skips_objdir(MockSI, MockTM, structured_logge
         from mozperftest.perfdocs.framework_gatherers import MozperftestGatherer
 
         g = MozperftestGatherer(top_dir / "config.yml", top_dir)
-        result = g.get_test_list()
+        with mock.patch(
+            "mozperftest.perfdocs.utils.get_vcs_tracked_files",
+            return_value=tracked,
+        ):
+            result = g.get_test_list()
 
-        processed_paths = [str(c[0][0]) for c in MockTM.call_args_list]
-        assert all("obj-debug" not in p for p in processed_paths)
         assert len(result) > 0
+        return [c[0][0] for c in MockTM.call_args_list], suite_dir
+
+
+@mock.patch("mozperftest.perfdocs.framework_gatherers.TestManifest")
+@mock.patch("mozperftest.perfdocs.framework_gatherers.ScriptInfo")
+def test_mozperftest_get_test_list_skips_objdir(MockSI, MockTM, structured_logger):
+    processed_paths, suite_dir = _mozperftest_test_list(
+        MockSI,
+        MockTM,
+        structured_logger,
+        ["missing/perftest.toml", "suite/perftest.toml"],
+    )
+    assert processed_paths == [[str(suite_dir / "perftest.toml")]]
+
+
+@mock.patch("mozperftest.perfdocs.framework_gatherers.TestManifest")
+@mock.patch("mozperftest.perfdocs.framework_gatherers.ScriptInfo")
+def test_mozperftest_get_test_list_skips_objdir_untracked(
+    MockSI, MockTM, structured_logger
+):
+    processed_paths, suite_dir = _mozperftest_test_list(
+        MockSI, MockTM, structured_logger, None
+    )
+    assert processed_paths == [[str(suite_dir / "perftest.toml")]]
 
 
 @mock.patch("mozperftest.perfdocs.framework_gatherers.TestManifest")
