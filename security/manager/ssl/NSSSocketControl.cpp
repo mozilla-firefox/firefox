@@ -806,7 +806,7 @@ void NSSSocketControl::MaybeSelectClientAuthCertificate() {
             ("[%p] selecting client auth certificate", (void*)mFd));
     ClientAuthCertificateRequest request(
         mClientAuthCertificateRequest.extract());
-    DoSelectClientAuthCertificate(this, std::move(request.mServerCertificate),
+    DoSelectClientAuthCertificate(this, std::move(request.mPeerCertChain),
                                   std::move(request.mCANames));
   }
 }

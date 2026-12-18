@@ -100,8 +100,8 @@ NSSCertDBTrustDomain::NSSCertDBTrustDomain(
       mBuiltInRootsModule(SECMOD_FindModule(kRootModuleName.get())),
       mOCSPFetchStatus(OCSPFetchStatus::NotFetched) {}
 
-static void FindCertsWithSubject(SECMODModule* module, SECItem subject,
-                                 /*out*/ nsTArray<nsTArray<uint8_t>>& certs) {
+void FindCertsWithSubject(SECMODModule* module, SECItem subject,
+                          /*out*/ nsTArray<nsTArray<uint8_t>>& certs) {
   MOZ_ASSERT(module);
   AutoSECMODListReadLock lock;
   for (int slotIndex = 0; slotIndex < module->slotCount; slotIndex++) {

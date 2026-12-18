@@ -20,23 +20,7 @@ var gPrompt = {
 var gWindowWatcher = installWindowWatcherForProtectedAuth(gPrompt);
 
 // Replace the UI dialog that prompts the user to pick a client certificate.
-const gClientAuthDialogService = {
-  set certificateNameToUse(name) {
-    this._certificateNameToUse = name;
-  },
-
-  chooseCertificate(hostname, certArray, loadContext, caNames, callback) {
-    for (let cert of certArray) {
-      if (cert.subjectName == this._certificateNameToUse) {
-        callback.certificateChosen(cert, false);
-        return;
-      }
-    }
-    callback.certificateChosen(null, false);
-  },
-
-  QueryInterface: ChromeUtils.generateQI([Ci.nsIClientAuthDialogService]),
-};
+const gClientAuthDialogService = new MockClientAuthDialogService();
 
 MockRegistrar.register(
   "@mozilla.org/security/ClientAuthDialogService;1",

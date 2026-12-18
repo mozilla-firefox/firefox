@@ -1597,3 +1597,22 @@ async function findCertByCommonName(commonName) {
 async function findCertByEmailAddress(emailAddress) {
   return commonFindCertBy("emailAddress", emailAddress);
 }
+
+class MockClientAuthDialogService {
+  QueryInterface = ChromeUtils.generateQI([Ci.nsIClientAuthDialogService]);
+  #certificateNameToUse;
+
+  set certificateNameToUse(name) {
+    this.#certificateNameToUse = name;
+  }
+
+  chooseCertificate(hostname, certArray, loadContext, caNames, callback) {
+    for (let cert of certArray) {
+      if (cert.subjectName == this.#certificateNameToUse) {
+        callback.certificateChosen(cert, false);
+        return;
+      }
+    }
+    callback.certificateChosen(null, false);
+  }
+}

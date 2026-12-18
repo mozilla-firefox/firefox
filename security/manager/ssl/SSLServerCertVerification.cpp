@@ -838,7 +838,7 @@ PRErrorCode AuthCertificateParseResults(
   return aCertVerificationError;
 }
 
-static nsTArray<nsTArray<uint8_t>> CreateCertBytesArray(
+nsTArray<nsTArray<uint8_t>> CreateCertBytesArray(
     const UniqueSECItemArray& aCertChain) {
   nsTArray<nsTArray<uint8_t>> certsBytes;
   for (size_t i = 0; i < aCertChain->len; i++) {

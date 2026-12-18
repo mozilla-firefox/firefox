@@ -137,6 +137,9 @@ class SSLServerCertVerificationJob : public Runnable {
   RefPtr<SSLServerCertVerificationResult> mResultTask;
 };
 
+nsTArray<nsTArray<uint8_t>> CreateCertBytesArray(
+    const UniqueSECItemArray& aCertChain);
+
 }  // namespace psm
 }  // namespace mozilla
 

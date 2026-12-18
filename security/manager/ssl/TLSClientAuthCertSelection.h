@@ -24,7 +24,7 @@ SECStatus SSLGetClientAuthDataHook(void* arg, PRFileDesc* socket,
 // Does the actual work of selecting a client authentication certificate for a
 // particular NSSSocketControl.
 void DoSelectClientAuthCertificate(NSSSocketControl* info,
-                                   mozilla::UniqueCERTCertificate&& serverCert,
+                                   nsTArray<nsTArray<uint8_t>>&& peerCertChain,
                                    nsTArray<nsTArray<uint8_t>>&& caNames);
 
 // Continues the operation of selecting a client authentication certificate.
@@ -84,14 +84,13 @@ class ClientAuthInfo final {
 class SelectClientAuthCertificate : public mozilla::Runnable {
  public:
   SelectClientAuthCertificate(
-      ClientAuthInfo&& info, mozilla::UniqueCERTCertificate&& serverCert,
+      ClientAuthInfo&& info,
       mozilla::UniqueCERTCertList&& potentialClientCertificates,
       nsTArray<nsTArray<nsTArray<uint8_t>>>&& potentialClientCertificateChains,
       nsTArray<nsTArray<uint8_t>>&& caNames,
       ClientAuthCertificateSelected* continuation, uint64_t browserId)
       : Runnable("SelectClientAuthCertificate"),
         mInfo(std::move(info)),
-        mServerCert(std::move(serverCert)),
         mPotentialClientCertificates(std::move(potentialClientCertificates)),
         mPotentialClientCertificateChains(
             std::move(potentialClientCertificateChains)),
@@ -106,7 +105,6 @@ class SelectClientAuthCertificate : public mozilla::Runnable {
 
  private:
   ClientAuthInfo mInfo;
-  mozilla::UniqueCERTCertificate mServerCert;
   mozilla::UniqueCERTCertList mPotentialClientCertificates;
   nsTArray<nsTArray<nsTArray<uint8_t>>> mPotentialClientCertificateChains;
   nsTArray<nsTArray<uint8_t>> mCANames;

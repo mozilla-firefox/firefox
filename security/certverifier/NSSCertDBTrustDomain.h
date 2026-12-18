@@ -33,6 +33,12 @@ enum class OCSPFetchStatus : uint16_t {
   Fetched = 1,
 };
 
+// Helper function to search for certificates with the given subject name in
+// the given PKCS#11 module. NB: `certs` is appended to without clearing it
+// first.
+void FindCertsWithSubject(SECMODModule* module, SECItem subject,
+                          /*out*/ nsTArray<nsTArray<uint8_t>>& certs);
+
 // Helper struct to associate the DER bytes of a potential issuer certificate
 // with its source (i.e. where it came from).
 struct IssuerCandidateWithSource {
