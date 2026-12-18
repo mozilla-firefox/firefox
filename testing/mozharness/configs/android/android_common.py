@@ -233,7 +233,7 @@ config = {
                 "../../bin/js",
                 "--remote",
                 "-j",
-                "1",
+                "4",
                 "--localLib=../../bin",
                 "--no-slow",
                 "--no-progress",
