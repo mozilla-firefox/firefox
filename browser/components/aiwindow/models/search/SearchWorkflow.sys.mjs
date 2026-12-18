@@ -34,7 +34,7 @@ import {
 import { sanitizeUntrustedContent } from "moz-src:///browser/components/aiwindow/models/ChatUtils.sys.mjs";
 import { AuthProvider } from "moz-src:///browser/components/aiwindow/models/AuthProvider.sys.mjs";
 import { ExaSearchProvider } from "moz-src:///browser/components/aiwindow/models/search/SearchProviders.sys.mjs";
-import { GetPageContent } from "moz-src:///browser/components/aiwindow/models/Tools.sys.mjs";
+import { GetPageContent } from "moz-src:///browser/components/aiwindow/models/PageContent.sys.mjs";
 import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
 
 const lazy = XPCOMUtils.declareLazy({

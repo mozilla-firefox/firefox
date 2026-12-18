@@ -77,7 +77,7 @@ function serveHTML(html) {
  */
 async function setupGetPageContentTests(html) {
   const { GetPageContent } = ChromeUtils.importESModule(
-    "moz-src:///browser/components/aiwindow/models/Tools.sys.mjs"
+    "moz-src:///browser/components/aiwindow/models/PageContent.sys.mjs"
   );
 
   const { url, server } = serveHTML(html);

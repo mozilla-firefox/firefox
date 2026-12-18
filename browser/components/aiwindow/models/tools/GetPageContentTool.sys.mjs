@@ -10,7 +10,8 @@ import { Tool } from "moz-src:///browser/components/aiwindow/models/tools/Tool.s
 import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
 
 const lazy = XPCOMUtils.declareLazy({
-  GetPageContent: "moz-src:///browser/components/aiwindow/models/Tools.sys.mjs",
+  GetPageContent:
+    "moz-src:///browser/components/aiwindow/models/PageContent.sys.mjs",
 });
 
 const NAME = "get_page_content";

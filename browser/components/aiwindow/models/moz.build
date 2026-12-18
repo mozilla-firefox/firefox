@@ -32,6 +32,7 @@ MOZ_SRC_FILES += [
     "ManageTabs.sys.mjs",
     "Message.sys.mjs",
     "openAIEngine.sys.mjs",
+    "PageContent.sys.mjs",
     "PreferencesNavMap.sys.mjs",
     "PromptLoader.sys.mjs",
     "PromptOptimizer.sys.mjs",
@@ -46,7 +47,6 @@ MOZ_SRC_FILES += [
     "TelemetryUtils.sys.mjs",
     "TitleGeneration.sys.mjs",
     "TokenStreamParser.sys.mjs",
-    "Tools.sys.mjs",
     "Utils.sys.mjs",
 ]
 

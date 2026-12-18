@@ -14,7 +14,7 @@ const {
 );
 
 const { GetPageContent } = ChromeUtils.importESModule(
-  "moz-src:///browser/components/aiwindow/models/Tools.sys.mjs"
+  "moz-src:///browser/components/aiwindow/models/PageContent.sys.mjs"
 );
 const { RunSearch } = ChromeUtils.importESModule(
   "moz-src:///browser/components/aiwindow/models/search/RunSearch.sys.mjs"

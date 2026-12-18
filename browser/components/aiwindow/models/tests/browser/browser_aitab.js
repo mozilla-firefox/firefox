@@ -23,7 +23,8 @@ ChromeUtils.defineESModuleGetters(lazy, {
     "moz-src:///browser/components/aiwindow/models/tools/GeneratePageTool.sys.mjs",
   GetOpenTabsTool:
     "moz-src:///browser/components/aiwindow/models/tools/GetOpenTabsTool.sys.mjs",
-  GetPageContent: "moz-src:///browser/components/aiwindow/models/Tools.sys.mjs",
+  GetPageContent:
+    "moz-src:///browser/components/aiwindow/models/PageContent.sys.mjs",
   UrlTokenizer:
     "moz-src:///browser/components/aiwindow/ui/modules/UrlTokenizer.sys.mjs",
   UserRoleOpts:

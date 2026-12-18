@@ -18,7 +18,8 @@ const lazy = XPCOMUtils.declareLazy({
     "moz-src:///browser/components/aiwindow/ui/modules/AITabStore.sys.mjs",
   ConversationStore:
     "moz-src:///browser/components/aiwindow/ui/modules/ConversationStore.sys.mjs",
-  GetPageContent: "moz-src:///browser/components/aiwindow/models/Tools.sys.mjs",
+  GetPageContent:
+    "moz-src:///browser/components/aiwindow/models/PageContent.sys.mjs",
   getTabWithURL:
     "moz-src:///browser/components/aiwindow/models/TabUtils.sys.mjs",
   PlacesUtils: "resource://gre/modules/PlacesUtils.sys.mjs",

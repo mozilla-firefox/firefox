@@ -24,7 +24,8 @@ const lazy = XPCOMUtils.declareLazy({
   loadPrompt:
     "moz-src:///browser/components/aiwindow/models/PromptLoader.sys.mjs",
   clearTimeout: "resource://gre/modules/Timer.sys.mjs",
-  GetPageContent: "moz-src:///browser/components/aiwindow/models/Tools.sys.mjs",
+  GetPageContent:
+    "moz-src:///browser/components/aiwindow/models/PageContent.sys.mjs",
   MonitorAgent:
     "moz-src:///browser/components/aiwindow/models/agents/MonitorAgent.sys.mjs",
   ScheduledTask: "resource://gre/modules/ScheduledTask.sys.mjs",

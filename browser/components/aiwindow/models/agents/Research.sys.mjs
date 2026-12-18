@@ -22,7 +22,8 @@ const lazy = XPCOMUtils.declareLazy({
     "moz-src:///browser/components/aiwindow/models/PromptLoader.sys.mjs",
   ExaSearchProvider:
     "moz-src:///browser/components/aiwindow/models/search/SearchProviders.sys.mjs",
-  GetPageContent: "moz-src:///browser/components/aiwindow/models/Tools.sys.mjs",
+  GetPageContent:
+    "moz-src:///browser/components/aiwindow/models/PageContent.sys.mjs",
   log: () =>
     console.createInstance({
       logModule: "ResearchAgent",
