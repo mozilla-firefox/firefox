@@ -40,7 +40,7 @@ function secondPageLoaded() {
 
     // Now have three tabs, two with the test page, one blank. Tab 1 is selected
     // Zoom tab 1
-    FullZoom.enlarge(gBrowser.selectedBrowser);
+    await FullZoom.enlarge(gBrowser.selectedBrowser);
     gLevel = ZoomManager.getZoomForBrowser(gBrowser.getBrowserForTab(gTab1));
 
     Assert.greater(gLevel, 1, "New zoom for tab 1 should be greater than 1");
