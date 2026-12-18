@@ -592,7 +592,8 @@ def clobber(command_context, what, full=False):
     ".pyc", "__pycache__", etc).
 
     The `gradle` target will remove the "gradle" subdirectory of the object
-    directory and all ".gradle" cache directories in the source tree.
+    directory and the ".gradle" cache directory next to each Gradle build file
+    in the source tree.
 
     The `artifacts` target will remove cached artifact files from
     ~/.mozbuild/package-frontend or $MOZBUILD_STATE_PATH/package-frontend.
@@ -702,11 +703,20 @@ def clobber(command_context, what, full=False):
                 shutil.rmtree(specific_venv, ignore_errors=True)
 
     if "gradle" in what:
+        from mozversioncontrol import get_vcs_tracked_files
+
         shutil.rmtree(
             mozpath.join(command_context.topobjdir, "gradle"), ignore_errors=True
         )
         topsrcdir = Path(command_context.topsrcdir)
-        for gradle_cache in topsrcdir.rglob(".gradle"):
+        gradle_files = get_vcs_tracked_files(
+            topsrcdir, ["**/*.gradle", "**/*.gradle.kts"]
+        )
+        if gradle_files is None:
+            gradle_caches = topsrcdir.rglob(".gradle")
+        else:
+            gradle_caches = {(topsrcdir / p).parent / ".gradle" for p in gradle_files}
+        for gradle_cache in gradle_caches:
             if gradle_cache.is_dir():
                 shutil.rmtree(gradle_cache, ignore_errors=True)
 
