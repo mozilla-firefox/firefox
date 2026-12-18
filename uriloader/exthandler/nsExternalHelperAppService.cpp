@@ -488,6 +488,7 @@ static const nsDefaultMimeTypeEntry defaultMimeEntries[] = {
     {IMAGE_SVG_XML, "svg"},
     {TEXT_HTML, "html"},
     {TEXT_HTML, "htm"},
+    {TEXT_HTML, "shtml"},
     {IMAGE_GIF, "gif"},
     {IMAGE_WEBP, "webp"},
     {APPLICATION_XPINSTALL, "xpi"},

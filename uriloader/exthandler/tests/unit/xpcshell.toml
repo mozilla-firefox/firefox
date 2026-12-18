@@ -42,6 +42,9 @@ run-if = [
 
 ["test_getTypeFromExtension_ext_to_type_mapping.js"]
 
+["test_getTypeFromExtension_gio_shtml.js"]
+run-if = ["os == 'linux'"]
+
 ["test_getTypeFromExtension_with_empty_Content_Type.js"]
 run-if = [
   "os == 'win'", # Windows only test
