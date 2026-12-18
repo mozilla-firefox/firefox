@@ -15,6 +15,15 @@ To use:
 mach try auto
 ```
 
+To run more or fewer of the tests relevant to your push, use `--test-load`,
+from `quick` (only those most likely to fail) through `light`, `normal` (the
+default) and `heavy`, to `heaviest` (also those least likely to fail). Running
+more tests costs more, but makes it less likely to miss a failure:
+
+```bash
+mach try auto --test-load heavy
+```
+
 Unlike other try selectors, tasks are not chosen locally. Rather they will be
 computed by the decision task.
 
