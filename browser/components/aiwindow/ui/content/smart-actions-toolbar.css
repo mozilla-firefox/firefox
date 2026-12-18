@@ -2,14 +2,47 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
+/* Sized like the bookmarks toolbar and its items. */
 #smart-actions-toolbar {
   --button-font-weight: var(--font-weight);
+  --toolbarbutton-padding-inner: 4px;
+  --toolbarbutton-padding-outer: 2px;
 
   align-items: center;
   overflow: hidden;
   padding-inline: var(--space-small);
 
+  :root[uidensity="compact"] & {
+    --toolbarbutton-padding-outer: 1px;
+
+    padding-inline: var(--space-xxsmall);
+  }
+
+  > #smart-actions-toolbar-options {
+    list-style-image: url("chrome://global/skin/icons/more.svg");
+    margin-inline-start: auto;
+
+    > .toolbarbutton-icon {
+      height: auto;
+      /* As tall as the bookmark items. */
+      /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
+      padding-block: var(--bookmark-block-padding);
+    }
+
+    /* Only the icon, without an empty label taking the hover. */
+    > .toolbarbutton-text {
+      display: none;
+    }
+  }
+
   > moz-button {
+    --button-min-height-small: calc(16px + 2 * var(--bookmark-block-padding));
+    --button-outer-padding-block: 2px;
+    --button-outer-padding-inline: var(--toolbarbutton-padding-outer);
+    /* The border bookmark items don't have comes out of the padding. */
+    --button-padding-block-small: calc(var(--bookmark-block-padding) - var(--border-width));
+    --button-padding-inline-small: calc(4px - var(--border-width));
+
     min-width: 0;
 
     &::part(moz-button-label) {

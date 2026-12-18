@@ -24,9 +24,14 @@ import { readStructuredMetadata } from "moz-src:///browser/components/aiwindow/u
 
 /**
  * @typedef {object} SuggestionRequest
+ * @property {?string} [answer] - The model's answer as it came, with any
+ *   suggestions that were dropped.
+ * @property {number} [durationMs] - How long reading the page and asking
+ *   took.
  * @property {string} [error] - Why the request failed.
  * @property {boolean} loading - Whether it's still waiting to be sent or for
  *   the answer.
+ * @property {?string} [model] - The model asked.
  * @property {Suggestion[]} [suggestions] - The answer.
  */
 
@@ -273,6 +278,8 @@ const PROMPT_VALUES = {
  * @param {?PageInfo} [options.pageInfo] - What the page declares it is.
  * @param {string} options.prompt - The template, with placeholders PROMPT_VALUES
  *   reads.
+ * @param {SuggestionRequest} options.request - Gets the model asked and its whole
+ *   answer.
  * @param {AbortSignal} options.signal
  * @param {Set<string>} options.skipped - Placeholders to leave empty.
  * @param {string[]} options.types - Types the model can suggest.
@@ -280,7 +287,17 @@ const PROMPT_VALUES = {
  */
 export async function generateFromPrompt(
   tab,
-  { count, getLocalLabels, metadata, pageInfo, prompt, signal, skipped, types }
+  {
+    count,
+    getLocalLabels,
+    metadata,
+    pageInfo,
+    prompt,
+    request,
+    signal,
+    skipped,
+    types,
+  }
 ) {
   // Limit of each placeholder the prompt uses, if it has one.
   const used = new Map();
@@ -313,6 +330,9 @@ export async function generateFromPrompt(
   const allowed = types.filter(
     type => type != "jump" || values.page_anchors || values.page_text
   );
+  if (!allowed.length) {
+    return [];
+  }
   if (used.has("local_actions")) {
     const labels = skipped.has("local_actions") ? [] : await getLocalLabels();
     values.local_actions = labels
@@ -325,6 +345,7 @@ export async function generateFromPrompt(
   signal.throwIfAborted();
   // TODO: Bug 2092649 - proper prompt feature instead of pref and chat model
   const conversation = await lazy.buildConversation(lazy.MODEL_FEATURES.CHAT);
+  request.model = conversation.engine.model;
   conversation.addUserMessage(lazy.renderPrompt(template, values));
   const result = await conversation.run({
     inferenceParams: {
@@ -348,6 +369,7 @@ export async function generateFromPrompt(
     signal,
     token: await lazy.AuthProvider.getToken(),
   });
+  request.answer = result?.finalOutput ?? null;
   const actions = lazy.parseAndExtractJSON(result, {})?.actions;
   return Array.isArray(actions)
     ? actions.filter(

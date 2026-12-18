@@ -98,6 +98,7 @@ MOZ_SRC_FILES += [
     "modules/SmartActionsCatalog.sys.mjs",
     "modules/SmartActionsKinds.sys.mjs",
     "modules/SmartActionsLocal.sys.mjs",
+    "modules/SmartActionsMenu.sys.mjs",
     "modules/SmartActionsPageInfo.sys.mjs",
     "modules/SmartActionsSuggestions.sys.mjs",
     "modules/SmartActionsToolbar.sys.mjs",

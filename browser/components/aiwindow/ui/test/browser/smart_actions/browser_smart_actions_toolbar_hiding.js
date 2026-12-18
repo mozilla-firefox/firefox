@@ -18,7 +18,7 @@ describe("Smart actions toolbar hiding", () => {
     await waitForSuggestButton(page.win);
   });
 
-  it("shows Page Suggestions below the bookmarks toolbar", () => {
+  it("shows the suggestions toolbar below the bookmarks toolbar", () => {
     const doc = page.win.document;
     const bookmarks = doc.getElementById("PersonalToolbar");
     const bar = doc.getElementById(TOOLBAR_ID);
@@ -27,7 +27,7 @@ describe("Smart actions toolbar hiding", () => {
     Assert.greaterOrEqual(
       bar.getBoundingClientRect().top,
       bookmarks.getBoundingClientRect().bottom,
-      "Page Suggestions follows the bookmarks toolbar"
+      "The suggestions toolbar follows the bookmarks toolbar"
     );
   });
 

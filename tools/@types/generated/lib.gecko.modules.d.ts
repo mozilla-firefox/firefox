@@ -366,6 +366,7 @@ export interface Modules {
   "moz-src:///browser/components/aiwindow/ui/modules/SmartActionsCatalog.sys.mjs": typeof import("moz-src:///browser/components/aiwindow/ui/modules/SmartActionsCatalog.sys.mjs"),
   "moz-src:///browser/components/aiwindow/ui/modules/SmartActionsKinds.sys.mjs": typeof import("moz-src:///browser/components/aiwindow/ui/modules/SmartActionsKinds.sys.mjs"),
   "moz-src:///browser/components/aiwindow/ui/modules/SmartActionsLocal.sys.mjs": typeof import("moz-src:///browser/components/aiwindow/ui/modules/SmartActionsLocal.sys.mjs"),
+  "moz-src:///browser/components/aiwindow/ui/modules/SmartActionsMenu.sys.mjs": typeof import("moz-src:///browser/components/aiwindow/ui/modules/SmartActionsMenu.sys.mjs"),
   "moz-src:///browser/components/aiwindow/ui/modules/SmartActionsPageInfo.sys.mjs": typeof import("moz-src:///browser/components/aiwindow/ui/modules/SmartActionsPageInfo.sys.mjs"),
   "moz-src:///browser/components/aiwindow/ui/modules/SmartActionsSuggestions.sys.mjs": typeof import("moz-src:///browser/components/aiwindow/ui/modules/SmartActionsSuggestions.sys.mjs"),
   "moz-src:///browser/components/aiwindow/ui/modules/SmartActionsToolbar.sys.mjs": typeof import("moz-src:///browser/components/aiwindow/ui/modules/SmartActionsToolbar.sys.mjs"),

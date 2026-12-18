@@ -1,0 +1,204 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
+
+/**
+ * Builds the suggestions toolbar's menu items, including experimental
+ * controls for trying suggestions and sharing the model's answer.
+ */
+
+import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
+
+/**
+ * @import { ToolbarAction } from "moz-src:///browser/components/aiwindow/ui/modules/SmartActionsCatalog.sys.mjs"
+ */
+
+const PREFS = {
+  autoSuggest: "browser.smartwindow.actionsToolbar.autoSuggest",
+  continueChat: "browser.smartwindow.actionsToolbar.continueChat",
+  disabledActions: "browser.smartwindow.actionsToolbar.disabledActions",
+  // TODO: Bug 2104010 - off by default before the toolbar is offered to users
+  experimental: "browser.smartwindow.actionsToolbar.experimental",
+  localActions: "browser.smartwindow.actionsToolbar.localActions",
+  openSearchInTab: "browser.smartwindow.actionsToolbar.openSearchInTab",
+  skipPlaceholders: "browser.smartwindow.actionsToolbar.skipPlaceholders",
+};
+
+const prefValues = XPCOMUtils.declareLazy(
+  Object.fromEntries(
+    Object.entries(PREFS).map(([name, pref]) => [name, { pref }])
+  )
+);
+
+const lazy = XPCOMUtils.declareLazy({
+  ClipboardHelper: {
+    service: "@mozilla.org/widget/clipboardhelper;1",
+    iid: Ci.nsIClipboardHelper,
+  },
+  parsePrefList:
+    "moz-src:///browser/components/aiwindow/ui/modules/SmartActionsSuggestions.sys.mjs",
+  SmartActionsToolbar:
+    "moz-src:///browser/components/aiwindow/ui/modules/SmartActionsToolbar.sys.mjs",
+});
+
+const OPTIONS_MARKUP = `
+  <menuitem data-command="suggestAgain" data-l10n-id="smart-actions-refresh"/>
+  <menu data-l10n-id="smart-actions-customize">
+    <menupopup>
+      <menuitem data-action="chat" data-l10n-id="smart-actions-customize-chat"
+                type="checkbox"/>
+      <menuitem data-action="search" data-l10n-id="smart-actions-customize-search"
+                type="checkbox"/>
+      <menuitem data-action="jump" data-l10n-id="smart-actions-customize-jump"
+                type="checkbox"/>
+      <menuitem data-action="watch" data-l10n-id="smart-actions-customize-watch"
+                type="checkbox"/>
+      <menuitem data-action="smart_page" data-l10n-id="smart-actions-customize-smart-page"
+                type="checkbox"/>
+      <menuitem data-action="group" data-l10n-id="smart-actions-customize-group"
+                type="checkbox"/>
+      <menuitem data-action="back_to_results" data-l10n-id="smart-actions-customize-back"
+                type="checkbox"/>
+    </menupopup>
+  </menu>
+  <menuitem data-l10n-id="smart-actions-experimental" data-pref="experimental"
+            type="checkbox"/>`;
+
+/**
+ * Items with data-for show only for a button whose action has that source, or
+ * any source for "action". Customize Suggestions controls action types.
+ * The prompt submenu controls which inputs the model gets.
+ */
+const EXPERIMENTAL_MARKUP = `
+  <menuitem data-for="local" data-l10n-id="smart-actions-menu-from-local" disabled="true"
+            role="note"/>
+  <menuitem data-for="model" data-l10n-id="smart-actions-menu-from-model" disabled="true"
+            role="note"/>
+  <menuitem data-command="copyAction" data-for="action"
+            data-l10n-id="smart-actions-menu-copy-action"/>
+  <menuseparator data-for="action"/>
+  <menuitem data-l10n-id="smart-actions-menu-auto-suggest" data-pref="autoSuggest"
+            type="checkbox"/>
+  <menuitem data-l10n-id="smart-actions-menu-local-actions" data-pref="localActions"
+            type="checkbox"/>
+  <menuitem data-l10n-id="smart-actions-menu-search-in-tab" data-pref="openSearchInTab"
+            type="checkbox"/>
+  <menuitem data-l10n-id="smart-actions-menu-continue-chat" data-pref="continueChat"
+            type="checkbox"/>
+  <menu data-l10n-id="smart-actions-menu-prompt" hidden="true">
+    <menupopup data-prompts=""/>
+  </menu>
+  <menuseparator/>
+  <menuitem data-command="copyDetails"
+            data-l10n-id="smart-actions-menu-copy-details"/>`;
+
+/**
+ * @param {object} value
+ */
+function copyJSON(value) {
+  lazy.ClipboardHelper.copyString(JSON.stringify(value, null, 2));
+}
+
+const COMMANDS = {
+  copyAction: (_win, { action, label }) =>
+    copyJSON({
+      source: action.source,
+      ...(action.suggestion ?? { label, type: action.type }),
+    }),
+  copyDetails: win => copyJSON(lazy.SmartActionsToolbar.debugDetails(win)),
+  suggestAgain: win => lazy.SmartActionsToolbar.suggestAgain(win),
+};
+
+/**
+ * Adds a checkbox for each optional input in the prompt.
+ *
+ * @param {XULPopupElement} popup - The prompt submenu.
+ */
+function fillPromptMenu(popup) {
+  const { prompt } = lazy.SmartActionsToolbar;
+  const skipped = lazy.parsePrefList(prefValues.skipPlaceholders);
+  const keys = [
+    ...new Set(Array.from(prompt.matchAll(/\{#(\w+)\}/g), ([, key]) => key)),
+  ]
+    .filter(key => !key.startsWith("can_"))
+    .sort();
+  for (const key of keys) {
+    const item = popup.ownerDocument.createXULElement("menuitem");
+    item.setAttribute("type", "checkbox");
+    // The placeholder's name, as the prompt has it, so not translated.
+    item.setAttribute("label", `{${key}}`);
+    item.dataset.placeholder = key;
+    item.toggleAttribute("checked", !skipped.has(key));
+    popup.append(item);
+  }
+  popup.parentNode.hidden = !keys.length;
+}
+
+/**
+ * @param {ChromeWindow} win
+ * @param {XULElement} item - The chosen item.
+ * @param {?{ action: ToolbarAction, label: string }} shown - What the button
+ *   the menu opened on showed then.
+ */
+function onCommand(win, item, shown) {
+  const { action, command, pref, placeholder } = item.dataset;
+  if (pref) {
+    Services.prefs.setBoolPref(PREFS[pref], item.hasAttribute("checked"));
+  } else if (action || placeholder) {
+    const name = action ? "disabledActions" : "skipPlaceholders";
+    const skipped = lazy.parsePrefList(prefValues[name]);
+    const key = action ?? placeholder;
+    if (item.hasAttribute("checked")) {
+      skipped.delete(key);
+    } else {
+      skipped.add(key);
+    }
+    Services.prefs.setStringPref(PREFS[name], [...skipped].join(","));
+  } else if (command) {
+    COMMANDS[command](win, shown);
+  }
+}
+
+export const SmartActionsMenu = {
+  /**
+   * Builds the bar's options and any experimental items.
+   *
+   * @param {XULPopupElement} popup - The bar's menu, opened on the bar.
+   * @returns {DocumentFragment} The menu items.
+   */
+  createOptionsItems(popup) {
+    const win = popup.documentGlobal;
+    const items = win.MozXULElement.parseXULToFragment(OPTIONS_MARKUP);
+    if (prefValues.experimental) {
+      items.append(
+        popup.ownerDocument.createXULElement("menuseparator"),
+        win.MozXULElement.parseXULToFragment(EXPERIMENTAL_MARKUP)
+      );
+    }
+    const button = popup.triggerNode?.closest("moz-button");
+    // Read now, since the button's action can change while the menu is open.
+    const shown = button && { action: button.smartAction, label: button.label };
+    const source = shown?.action.source;
+    for (const item of items.querySelectorAll("[data-for]")) {
+      const { for: shownFor } = item.dataset;
+      item.hidden = !source || (shownFor != "action" && shownFor != source);
+    }
+    for (const item of items.querySelectorAll("[data-pref]")) {
+      item.toggleAttribute("checked", prefValues[item.dataset.pref]);
+    }
+    const disabled = lazy.parsePrefList(prefValues.disabledActions);
+    for (const item of items.querySelectorAll("[data-action]")) {
+      item.toggleAttribute("checked", !disabled.has(item.dataset.action));
+    }
+    const prompts = items.querySelector("[data-prompts]");
+    if (prompts) {
+      fillPromptMenu(prompts);
+    }
+    for (const item of items.children) {
+      item.addEventListener("command", event =>
+        onCommand(win, event.target, shown)
+      );
+    }
+    return items;
+  },
+};
