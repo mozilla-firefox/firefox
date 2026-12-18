@@ -7144,7 +7144,8 @@ void nsGridContainerFrame::Tracks::ResolveIntrinsicSize(
     const TrackSize::StateBits state = StateBitsForRange(lineRange);
     // Set flex sizing flag as soon as possible to ensure
     // MinContributionDependsOnAutoMinSize will function properly.
-    if (state & TrackSize::eFlexMaxSizing) {
+    // A subgrid is empty in its subgridded axis; its items contribute instead.
+    if ((state & TrackSize::eFlexMaxSizing) && !gridItem.IsSubgrid(mAxis)) {
       gridItem.mState[mAxis] |= ItemState::eIsFlexing;
     }
 
