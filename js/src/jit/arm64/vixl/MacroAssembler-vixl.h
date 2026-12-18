@@ -1610,9 +1610,9 @@ class MacroAssembler : public js::jit::Assembler {
     umsubl(rd, rn, rm, ra);
   }
 
-  void Unreachable() {
+  void Udf(int code) {
     SingleEmissionCheckScope guard(this);
-    Emit(UNDEFINED_INST_PATTERN);
+    udf(code);
   }
 
   void Uxtb(const Register& rd, const Register& rn) {

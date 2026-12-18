@@ -564,7 +564,7 @@ void MacroAssemblerCompat::crash() {
 #ifdef DEBUG
   resumableBreakpoint();
 #endif
-  Unreachable();
+  Udf(vixl::kCrashUdfCode);
 }
 
 void MacroAssemblerCompat::minMax32(Register lhs, Register rhs, Register dest,
@@ -2266,7 +2266,7 @@ FaultingCodeRange MacroAssembler::wasmTrapInstruction() {
   AutoForbidPoolsAndNops afp(this,
                              /* max number of instructions in scope = */ 1);
   FaultingCodeRange fcr = FaultingCodeRange(currentOffset());
-  Unreachable();
+  Udf(vixl::kWasmTrapUdfCode);
   return fcr;
 }
 

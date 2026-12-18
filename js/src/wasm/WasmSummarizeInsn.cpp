@@ -1079,7 +1079,9 @@ static SummarizeResult SummarizeTrapInstruction(const InstructionBytes& insn) {
     ((insnBits >> (_minIx)) & ((uint32_t(1) << ((_maxIx) - (_minIx) + 1)) - 1))
 
   // MacroAssembler::wasmTrapInstruction uses this to create SIGILL.
-  if (insnBits == 0xD4A00000) {
+  // udf #0xbad
+  static_assert(vixl::kWasmTrapUdfCode == 0xbad);
+  if (insnBits == 0x00000BAD) {
     static_assert(WasmTrapInstructionLength == 4);
     return SummarizeResult(TrapMachineInsn::OfficialUD, 4);
   }

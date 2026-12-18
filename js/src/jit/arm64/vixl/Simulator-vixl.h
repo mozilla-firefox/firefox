@@ -1096,7 +1096,6 @@ class Simulator : public DecoderVisitor {
   void PrintVRegisterFPHelper(unsigned code, unsigned lane_size_in_bytes,
                               int lane_count = 1, int rightmost_lane = 0);
 
-  void DoUnreachable(const Instruction* instr);
   void DoTrace(const Instruction* instr);
   void DoLog(const Instruction* instr);
 
