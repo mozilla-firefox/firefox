@@ -115,10 +115,6 @@ skip-if = [
 ["browser_tab_commands_factory.js"]
 
 ["browser_tab_descriptor_fission.js"]
-skip-if = [
-  "os == 'linux' && os_version == '24.04' && arch == 'x86_64' && display == 'x11' && asan", # Bug 1966872
-  "os == 'linux' && os_version == '24.04' && arch == 'x86_64' && display == 'x11' && tsan", # Bug 1966872
-]
 
 ["browser_target_cached-front.js"]
 
