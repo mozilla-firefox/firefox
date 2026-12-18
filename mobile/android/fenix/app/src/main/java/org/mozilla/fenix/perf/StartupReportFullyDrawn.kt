@@ -4,18 +4,16 @@
 
 package org.mozilla.fenix.perf
 
-import android.app.Activity
 import android.view.View
+import androidx.activity.ComponentActivity
 import androidx.core.view.doOnPreDraw
-import mozilla.components.support.ktx.android.view.reportFullyDrawnSafe
 import org.mozilla.fenix.R
 import org.mozilla.fenix.perf.StartupTimelineStateMachine.StartupDestination.APP_LINK
 import org.mozilla.fenix.perf.StartupTimelineStateMachine.StartupDestination.HOMESCREEN
 import org.mozilla.fenix.perf.StartupTimelineStateMachine.StartupState
 
 /**
- * Instruments the Android framework method [Activity.reportFullyDrawn], which prints time to visual completeness to
- * logcat.
+ * Instruments [ComponentActivity.reportFullyDrawn], which prints time to visual completeness to logcat.
  *
  * At the time of writing (2020-02-26), this functionality is tightly coupled to FNPRMS, our internal startup
  * measurement system. However, these values may also appear in the Google Play Vitals dashboards.
@@ -26,7 +24,7 @@ class StartupReportFullyDrawn {
     private var isInstrumented = false
 
     /** Instruments "visually complete" cold startup time for app link for use with FNPRMS. */
-    fun onActivityCreateEndHome(state: StartupState, activity: Activity) {
+    fun onActivityCreateEndHome(state: StartupState, activity: ComponentActivity) {
         if (!isInstrumented && state is StartupState.Cold && state.destination == APP_LINK) {
             // Instrumenting the first frame drawn should be good enough for app link for now.
             isInstrumented = true
@@ -42,24 +40,20 @@ class StartupReportFullyDrawn {
      * Our focus for visually complete is usability. There are no tabs available in our FNPRMS tests so they are ignored
      * for this instrumentation.
      */
-    fun onTopSitesItemBound(state: StartupState, activity: Activity) {
+    fun onTopSitesItemBound(state: StartupState, activity: ComponentActivity) {
         if (!isInstrumented && state is StartupState.Cold && state.destination == HOMESCREEN) {
             isInstrumented = true
 
-            attachReportFullyDrawn(activity)
+            activity.reportFullyDrawn()
         }
     }
 
-    private fun attachReportFullyDrawn(activity: Activity, view: View) {
+    private fun attachReportFullyDrawn(activity: ComponentActivity, view: View) {
         // For greater accuracy, we could add an onDrawListener instead of a preDrawListener but:
         // - single use onDrawListeners are not built-in and it's non-trivial to write one
         // - the difference in timing is minimal (< 7ms on Pixel 2)
         // - if we compare against another app using a preDrawListener, as we are with Fennec, it
         // should be comparable
-        view.doOnPreDraw { activity.reportFullyDrawnSafe(PerformanceLogger.logger) }
-    }
-
-    private fun attachReportFullyDrawn(activity: Activity) {
-        activity.reportFullyDrawnSafe(PerformanceLogger.logger)
+        view.doOnPreDraw { activity.reportFullyDrawn() }
     }
 }

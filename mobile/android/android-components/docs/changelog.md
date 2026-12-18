@@ -5,6 +5,8 @@ permalink: /changelog/
 ---
 
 # 164.0 (In Development)
+* **support-ktx**
+  * ⚠️ **Breaking change**: Removed `Activity.reportFullyDrawnSafe`. Since AndroidX Activity 1.13.1, `ComponentActivity.reportFullyDrawn()` catches the `SecurityException` it worked around; call `reportFullyDrawn()` on a `ComponentActivity` instead. [Bug 2107569](https://bugzilla.mozilla.org/show_bug.cgi?id=2107569)
 * **ui-icons**
   * ⚠️ **Breaking change**: Removed the error page illustrations `mozac_error_asleep`, `mozac_error_confused`, `mozac_error_eye_roll`, `mozac_error_hourglass`, `mozac_error_inspect`, `mozac_error_lock`, `mozac_error_no_internet`, `mozac_error_no_internet_connection`, `mozac_error_question_file`, `mozac_error_shred_file`, `mozac_error_surprised` and `mozac_error_unplugged`, both their string resources and their SVG assets. A custom `ErrorStringsProvider` using them should switch to the new illustrations. [Bug 2067810](https://bugzilla.mozilla.org/show_bug.cgi?id=2067810)
   * 🆕 Added the Kit error page illustrations `mozac_error_kit_head_tilt`, `mozac_error_kit_peek` and `mozac_error_kit_plug`, as string resources naming their SVG assets. [Bug 2067810](https://bugzilla.mozilla.org/show_bug.cgi?id=2067810)

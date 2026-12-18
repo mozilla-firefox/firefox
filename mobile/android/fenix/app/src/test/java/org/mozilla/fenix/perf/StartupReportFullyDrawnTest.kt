@@ -67,6 +67,20 @@ class StartupReportFullyDrawnTest {
         verify { activity.reportFullyDrawn() }
     }
 
+    @Test
+    fun testOnTopSitesItemBound() {
+        every { activity.reportFullyDrawn() } just Runs
+
+        // Only HOMESCREEN destination
+        fullyDrawn.onTopSitesItemBound(StartupState.Cold(StartupDestination.APP_LINK), activity)
+        verify { activity wasNot Called }
+
+        // Only run once
+        fullyDrawn.onTopSitesItemBound(StartupState.Cold(StartupDestination.HOMESCREEN), activity)
+        fullyDrawn.onTopSitesItemBound(StartupState.Cold(StartupDestination.HOMESCREEN), activity)
+        verify(exactly = 1) { activity.reportFullyDrawn() }
+    }
+
     private fun triggerPreDraw() {
         val listener = slot<ViewTreeObserver.OnPreDrawListener>()
         verify { viewTreeObserver.addOnPreDrawListener(capture(listener)) }
