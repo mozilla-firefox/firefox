@@ -30,6 +30,8 @@
   <string name="mozac_browser_errorpages_generic_message"><![CDATA[<p>دا مسئلہ یا خطا نا باروٹ داسکان پین معلومات اف۔</p>]]></string>
   <!-- The document title and heading of the error page shown when a website sends back unusual and incorrect credentials for an SSL certificate. -->
   <string name="mozac_browser_errorpages_security_ssl_title">محفوظ کنیکشن ناکام مس</string>
+  <!-- The error message shown when a website sends back unusual and incorrect credentials for an SSL certificate. -->
+  <string name="mozac_browser_errorpages_security_ssl_message"><![CDATA[<ul>\n<li>ہرا صفحہ اے نم ہرنگ خوارے او نشان مننگ کپک انتئے کہ رسینگوک ڈیٹا نا اصلیت نا تصدیق مننگ متو.</li>\n<li>بشخنداری دا مسئلہ نا خبر کن ویبڈس نا خواجہ غاتے تون رابطہ کبو.</li>\n</ul>]]></string>
   <!-- The document title and heading of the error page shown when a website sends has an invalid or expired SSL certificate. -->
   <string name="mozac_browser_errorpages_security_bad_cert_title">محفوظ کنیکشن ناکام مس</string>
   <!-- The error message shown when a website sends has an invalid or expired SSL certificate. -->

@@ -456,6 +456,12 @@
   <string name="preferences_enable_sync_summary_sync_enabled">Dati ir dublēti un pieejami vienādotajās ierīcēs.</string>
   <!-- Preference summary for the toggle that turns sync on or off for the device, shown when sync is off. It explains where synced data comes from. -->
   <string name="preferences_enable_sync_summary_sync_disabled_2">Izmanto kontā saglabātos datus.</string>
+  <!-- Title of the confirmation dialog for turning sync off on the current device. -->
+  <string name="preferences_turn_off_sync_dialog_title">Izslēgt vienādošanu šajā ierīcē?</string>
+  <!-- Message shown before turning sync off on the current device. -->
+  <string name="preferences_turn_off_sync_dialog_message">Dati šajā ierīcē vairs netiks vienādoti ar Tavu kontu. Nekādi dati netiks izdzēsti.</string>
+  <!-- Button that confirms turning sync off on the current device. -->
+  <string name="preferences_turn_off_sync_dialog_confirm">Izslēgt vienādošanu</string>
   <!-- Summary for the sync preference category. -->
   <string name="preferences_sync_category_summary">Pārvaldīt, kas tiek vienādots visās savienotājās ierīcēs</string>
   <!-- Summary for the sync preference category, when user has disabled all synchronisation items. -->
@@ -914,7 +920,7 @@
   <!-- Secondary button of the dialog shown on Android Automotive OS (in cars). Tapping closes the dialogue and cancels the action that triggered the dialogue. -->
   <string name="automotive_authentication_setup_dialog_cancel">Atcelt</string>
   <!-- Title of the authentication prompt shown on Android Automotive OS (in cars) before allowing users to sign in to their account, which syncs their saved passwords and payment methods to the car -->
-  <string name="automotive_authentication_sign_in_prompt_title">Atslēdziet, lai pieteiktos</string>
+  <string name="automotive_authentication_sign_in_prompt_title">Atslēgt, lai pieteiktos</string>
   <!-- Title of the "Add address" screen -->
   <string name="addresses_add_address">Pievienot adresi</string>
   <!-- Title of the "Edit address" screen -->
@@ -1097,12 +1103,12 @@
     Title of the sports widget, displayed when the user is being onboarded to the wrexham widget.
     %1$s is the team name (for example, "Wrexham AFC")..
   -->
-  <string name="wrex_widget_onboarding_title">Sekojiet %1$s jaunumiem</string>
+  <string name="wrex_widget_onboarding_title">Seko %1$s jaunumiem</string>
   <!--
     Body of the sports widget, displayed when the user is being onboarded to the Wrexham widget.
     Includes results, live scores for the Wrexham AFC club.
   -->
-  <string name="wrex_widget_onboarding_description">Saņemiet spēļu rezultātus un citu informāciju tiešsaistē.</string>
+  <string name="wrex_widget_onboarding_description">Saņem atjauninājumus par spēlēm un citu informāciju!</string>
   <!-- Label for the button in the Wrexham sports widget. -->
   <string name="wrex_widget_get_started">Sāksim</string>
   <!--
@@ -1110,12 +1116,12 @@
     "until next time" used at the end of a show, it uses playful language and the match "kick-off" reference to convey that the widget will be
     back with matches and standings when the next season starts.
   -->
-  <string name="wrex_widget_offboarding_title">Līdz nākamajam mača sākumam</string>
+  <string name="wrex_widget_offboarding_title">Līdz nākamajam sezonas sākumam</string>
   <!--
     Body of the sports widget, displayed when the current season is over and there are no upcoming matches. Conveys the user should come back
     later for match information (when the next season starts).
   -->
-  <string name="wrex_widget_offboarding_description">Pārbaudiet vēlāk, lai uzzinātu nākamo spēli</string>
+  <string name="wrex_widget_offboarding_description">Ieskaties vēlāk, lai uzzinātu par nākamo spēli</string>
   <!-- Label shown on the sports widget scoreboard when a match is currently being played live. -->
   <string name="wrex_widget_match_live">TIEŠRAIDE</string>
   <!-- Label shown on the sports widget match status badge when the start of a match has been delayed. -->
