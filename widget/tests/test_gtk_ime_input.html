@@ -525,5 +525,15 @@ add_task(function test_bug1683027() {
   ], "Direct input with Fcitx5");
 });
 
+// No composition events should be fired if commit signal
+// is received without native key or composition signals.
+add_task(function test_bug1712269() {
+  emulator.sendCommitSignal("abc");
+  is(input.value, "abc", "Final value is correct.");
+  checkEvents([
+    {type:"input", data:"abc", inputType:"insertText"},
+  ], "Commit without key events");
+});
+
 </script>
 </body>
