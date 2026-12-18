@@ -18,6 +18,7 @@
 #  include "mozilla/StaticPrefs_dom.h"
 #  include "mozilla/StaticPrefs_layers.h"
 #  include "mozilla/StaticPrefs_media.h"
+#  include "mozilla/StaticPrefs_security.h"
 #endif
 #ifdef MOZ_WIDGET_COCOA
 #  include <bsm/libbsm.h>
@@ -121,6 +122,21 @@ using mozilla::StaticMutexAutoLock;
 static bool ShouldHaveDirectoryService() {
   return GeckoProcessType_Default == XRE_GetProcessType();
 }
+
+#ifdef XP_MACOSX
+extern "C" pid_t responsibility_get_pid_responsible_for_pid(pid_t pid);
+
+// Returns false when this process inherited its TCC responsibility from
+// another process, for example, when the browser is launched from a terminal
+// instead of through launchd.
+static bool CurrentProcessIsSelfResponsible() {
+  pid_t pid = getpid();
+  pid_t responsible = responsibility_get_pid_responsible_for_pid(pid);
+  // A failed lookup returns -1, which is treated as not self-responsible so
+  // that the child process is disclaimed.
+  return responsible == pid;
+}
+#endif
 
 #ifdef XP_IOS
 // Hack to ensure environment variables are copied into child processes on iOS.
@@ -1453,6 +1469,17 @@ Result<Ok, LaunchError> PosixProcessLauncher::DoSetup() {
   MOZ_ASSERT(mProcessType != GeckoProcessType_ForkServer ||
                  mChildArgs.mFiles.size() == 2,
              "wrong number of FDs for the fork server");
+#  endif
+
+#  ifdef XP_MACOSX
+  bool disclaimTCC =
+      (mProcessType == GeckoProcessType_GPU &&
+       StaticPrefs::security_sandbox_gpu_disclaim_inherited_tcc()) ||
+      (mProcessType == GeckoProcessType_GMPlugin &&
+       StaticPrefs::security_sandbox_gmp_disclaim_inherited_tcc());
+  if (disclaimTCC && !CurrentProcessIsSelfResponsible()) {
+    mLaunchOptions->disclaim = true;
+  }
 #  endif
 
 #  if !defined(MOZ_WIDGET_ANDROID)
