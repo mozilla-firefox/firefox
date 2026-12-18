@@ -1736,7 +1736,7 @@ void CompositorBridgeParent::NotifyPipelineRendered(
     const wr::PipelineId& aPipelineId, const wr::Epoch& aEpoch,
     const VsyncId& aCompositeStartId, TimeStamp& aCompositeStart,
     TimeStamp& aRenderStart, TimeStamp& aCompositeEnd,
-    wr::RendererStats* aStats) {
+    const TimeStamp& aPresentationTime, wr::RendererStats* aStats) {
   if (!mWrBridge || !mAsyncImageManager) {
     return;
   }
@@ -1778,7 +1778,8 @@ void CompositorBridgeParent::NotifyPipelineRendered(
 
   LayersId layersId = isRoot ? LayersId{0} : wrBridge->GetLayersId();
   (void)compBridge->SendDidComposite(
-      layersId, transactions, CompositeTimings{aCompositeStart, aCompositeEnd});
+      layersId, transactions,
+      CompositeTimings{aCompositeStart, aCompositeEnd, aPresentationTime});
 
   if (!stats.IsEmpty()) {
     (void)SendNotifyFrameStats(stats);

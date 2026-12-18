@@ -106,6 +106,9 @@ typedef BaseTransactionId<TransactionIdType> TransactionId;
 struct CompositeTimings {
   TimeStamp mCompositeStart;
   TimeStamp mCompositeEnd;
+  // An estimate of when the frame reaches the screen, or null when no frame
+  // was rendered.
+  TimeStamp mPresentationTime;
 };
 
 // CompositionOpportunityId is a counter that goes up every time we have an

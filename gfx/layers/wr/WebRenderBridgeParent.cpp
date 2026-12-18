@@ -2974,8 +2974,14 @@ void WebRenderBridgeParent::MaybeGenerateFrame(VsyncId aId,
   const bool present = true;
   const bool tracked = true;
   fastTxn.GenerateFrame(aId, present, tracked, aReasons);
-  wr::RenderThread::Get()->IncPendingFrameCount(mLateInit->mApi->GetId(), aId,
-                                                start);
+  // The scheduler may advance to another vsync before rendering finishes.
+  const auto& scheduler = mLateInit->mCompositorScheduler;
+  const TimeStamp outputTime =
+      aId.IsValid() && aId == scheduler->GetLastVsyncId()
+          ? scheduler->GetLastVsyncOutputTime()
+          : TimeStamp();
+  wr::RenderThread::Get()->IncPendingFrameCount(
+      mLateInit->mApi->GetId(), {start, aId, outputTime, GetVsyncInterval()});
 
   NoteRenderActivity();
 

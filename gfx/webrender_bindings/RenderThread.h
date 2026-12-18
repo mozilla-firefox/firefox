@@ -208,9 +208,15 @@ class RenderThread final {
   /// Can only be called from the render thread.
   void SetFramePublishId(wr::WindowId aWindowId, FramePublishId aPublishId);
 
+  struct PendingFrameInfo {
+    TimeStamp mStartTime;
+    VsyncId mStartId;
+    TimeStamp mOutputTime;
+    TimeDuration mVsyncInterval;
+  };
+
   /// Can only be called from the render thread.
-  void UpdateAndRender(wr::WindowId aWindowId, const VsyncId& aStartId,
-                       const TimeStamp& aStartTime,
+  void UpdateAndRender(wr::WindowId aWindowId, const PendingFrameInfo& aFrame,
                        const wr::FrameReadyParams& aParams,
                        const Maybe<gfx::IntSize>& aReadbackSize,
                        const Maybe<wr::ImageFormat>& aReadbackFormat,
@@ -272,8 +278,8 @@ class RenderThread final {
   ///
   /// Should always be paired with a call to `WebRenderAPI::GenerateFrame` that
   /// has `tracked` set to true.
-  void IncPendingFrameCount(wr::WindowId aWindowId, const VsyncId& aStartId,
-                            const TimeStamp& aStartTime);
+  void IncPendingFrameCount(wr::WindowId aWindowId,
+                            const PendingFrameInfo& aFrame);
   /// Can be called from any thread.
   void DecPendingFrameBuildCount(wr::WindowId aWindowId);
   void DecPendingFrameCount(wr::WindowId aWindowId);
@@ -530,11 +536,6 @@ class RenderThread final {
   std::map<wr::WindowId, UniquePtr<RendererOGL>> mRenderers;
 
   DataMutex<Maybe<hal::BatteryInformation>> mBatteryInfo;
-
-  struct PendingFrameInfo {
-    TimeStamp mStartTime;
-    VsyncId mStartId;
-  };
 
   struct WindowInfo {
     int64_t PendingCount() { return mPendingFrames.size(); }

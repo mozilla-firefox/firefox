@@ -2622,5 +2622,6 @@ void nsMenuPopupFrame::DidCompositeWindow(
   }
   nsAutoScriptBlocker scriptBlocker;
   rootPc->NotifyDidPaintForSubtree(aTransactionId, aTimings.mCompositeEnd);
-  rootPc->NotifyPaintTimingPresentedForSubtree(aTransactionId, TimeStamp());
+  rootPc->NotifyPaintTimingPresentedForSubtree(aTransactionId,
+                                               aTimings.mPresentationTime);
 }

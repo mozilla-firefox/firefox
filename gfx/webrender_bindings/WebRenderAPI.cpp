@@ -725,10 +725,10 @@ void WebRenderAPI::Readback(const TimeStamp& aStartTime, gfx::IntSize size,
           .scrolled = false,
           .tracked = false,
       };
-      aRenderThread.UpdateAndRender(aWindowId, VsyncId(), mStartTime, params,
-                                    Some(mSize),
-                                    wr::SurfaceFormatToImageFormat(mFormat),
-                                    Some(mBuffer), &stats, mNeedsYFlip);
+      aRenderThread.UpdateAndRender(
+          aWindowId, {mStartTime, VsyncId(), TimeStamp(), TimeDuration()},
+          params, Some(mSize), wr::SurfaceFormatToImageFormat(mFormat),
+          Some(mBuffer), &stats, mNeedsYFlip);
       layers::AutoCompleteTask complete(mTask);
     }
 

@@ -357,6 +357,7 @@ class CompositorBridgeParent final : public CompositorBridgeParentBase {
                               const VsyncId& aCompositeStartId,
                               TimeStamp& aCompositeStart,
                               TimeStamp& aRenderStart, TimeStamp& aCompositeEnd,
+                              const TimeStamp& aPresentationTime = TimeStamp(),
                               wr::RendererStats* aStats = nullptr);
   void ScheduleFrameAfterSceneBuild(
       RefPtr<const wr::WebRenderPipelineInfo> aInfo);
