@@ -378,25 +378,21 @@ function testPopupMovement()
   var marginLeft = parseFloat(getComputedStyle(popup).marginLeft);
   var marginTop = parseFloat(getComputedStyle(popup).marginTop);
 
-  var panelIsTop = !SpecialPowers.getBoolPref("ui.panel.default_level_parent");
-  var overlapOSChrome = canOverlapOSChrome() && (!isPanelTest || panelIsTop);
   popup.moveTo(1, 1);
   [screenX, screenY] = getScreenXY(popup);
 
   var expectedx = 1, expectedy = 1;
-  if (!overlapOSChrome) {
-    if (screen.availLeft >= 1) {
-      expectedx = screen.availLeft + marginLeft;
-    }
-    if (screen.availTop >= 1) {
-      expectedy = screen.availTop + marginTop;
-    }
+  if (screen.availLeft >= 1) {
+    expectedx = screen.availLeft + marginLeft;
+  }
+  if (screen.availTop >= 1) {
+    expectedy = screen.availTop + marginTop;
   }
   is(screenX, expectedx, gTests[gTestIndex] + " (1, 1) x");
   is(screenY, expectedy, gTests[gTestIndex] + " (1, 1) y");
 
   popup.moveTo(100, 8000);
-  expectedy = (overlapOSChrome ? screen.height + screen.top : screen.availHeight + screen.availTop) -
+  expectedy = screen.availHeight + screen.availTop -
               Math.round(rect.height) - marginBottom;
   [screenX, screenY] = getScreenXY(popup);
   is(screenX, 100, gTests[gTestIndex] + " (100, 8000) x");
@@ -404,7 +400,7 @@ function testPopupMovement()
 
   popup.moveTo(6000, 100);
 
-  expectedx = (overlapOSChrome ? screen.width + screen.left : screen.availWidth + screen.availLeft) -
+  expectedx = screen.availWidth + screen.availLeft -
                 Math.round(rect.width) - marginLeft;
   [screenX, screenY] = getScreenXY(popup);
   is(screenX, expectedx, gTests[gTestIndex] + " (6000, 100) x");
@@ -429,8 +425,8 @@ function testPopupMovement()
   popup.moveTo(-1 + marginLeft, -1 + marginTop);
   [screenX, screenY] = getScreenXY(popup);
 
-  expectedx = (overlapOSChrome ? screen.left : screen.availLeft) + marginLeft;
-  expectedy = (overlapOSChrome ? screen.top : screen.availTop) + marginTop;
+  expectedx = screen.availLeft + marginLeft;
+  expectedy = screen.availTop + marginTop;
 
   is(screenX, expectedx, gTests[gTestIndex] + " move after set left and top x to -1");
   is(screenY, expectedy, gTests[gTestIndex] + " move after set left and top y to -1");
@@ -443,12 +439,6 @@ function testPopupMovement()
 function platformIsMac()
 {
   return navigator.platform.indexOf("Mac") > -1;
-}
-
-function canOverlapOSChrome()
-{
-  // Bug 1251981: no platform allows popups to overlap OS chrome anymore
-  return false;
 }
 
 window.arguments[0].SimpleTest.waitForFocus(runTests, window);
