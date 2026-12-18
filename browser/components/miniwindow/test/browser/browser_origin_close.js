@@ -2,6 +2,10 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
+const { sinon } = ChromeUtils.importESModule(
+  "resource://testing-common/Sinon.sys.mjs"
+);
+
 const EXAMPLE_URL = "https://example.com/";
 
 add_task(async function test_origin_window_close_tears_down_popup() {
@@ -26,9 +30,15 @@ add_task(async function test_origin_window_close_tears_down_popup() {
   // Closing the origin window routes through the manager's SSWindowClosing
   // handler (returnToOriginWin), which tears the popup down rather than
   // leaking a chromeless always-on-top window.
-  let popupClosed = BrowserTestUtils.domWindowClosed(miniWin);
-  await BrowserTestUtils.closeWindow(originWin);
-  await popupClosed;
+  let getAttention = sinon.stub(window, "getAttention");
+  try {
+    let popupClosed = BrowserTestUtils.domWindowClosed(miniWin);
+    await BrowserTestUtils.closeWindow(originWin);
+    await popupClosed;
+  } finally {
+    getAttention.restore();
+  }
 
+  Assert.ok(getAttention.notCalled, "no attention request on origin close");
   assertNoMiniWindowsOpen();
 });

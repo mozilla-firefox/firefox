@@ -1039,11 +1039,14 @@ export class MiniWindow {
     this.uninit();
     // Focus wherever the tab actually landed (originWin, or the fallback
     // window if originWin already closed).
-    if (focus && adopted && targetWin && !targetWin.closed) {
-      targetWin.focus();
-      // The page might've navigated without a user gesture - make sure the
-      // user is aware where it went.
-      targetWin.getAttention();
+    if (adopted && targetWin && !targetWin.closed) {
+      if (focus) {
+        targetWin.focus();
+      } else if (method === "navigated_away") {
+        // The page navigated while the user was elsewhere, so we don't steal
+        // focus - but make sure they're aware where it went.
+        targetWin.getAttention();
+      }
     }
   }
 

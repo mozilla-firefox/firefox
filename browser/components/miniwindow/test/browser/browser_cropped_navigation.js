@@ -7,6 +7,10 @@
 // mini windows keep normal in-window navigation, and same-document
 // housekeeping (replaceState) never ejects.
 
+const { sinon } = ChromeUtils.importESModule(
+  "resource://testing-common/Sinon.sys.mjs"
+);
+
 const EXAMPLE_URL = "https://example.com/";
 const NEXT_URL = REDIRECT_URL + "?abracadabra=1";
 
@@ -74,14 +78,28 @@ async function navigateFromPage({ miniWindowActive }) {
 }
 
 add_task(async function test_page_navigation_returns_tab_quietly() {
-  let returned = await navigateFromPage({ miniWindowActive: false });
+  let getAttention = sinon.stub(window, "getAttention");
+  let returned;
+  try {
+    returned = await navigateFromPage({ miniWindowActive: false });
+  } finally {
+    getAttention.restore();
+  }
   Assert.notEqual(gBrowser.selectedTab, returned, "the tab isn't selected");
+  Assert.ok(getAttention.calledOnce, "the origin window asked for attention");
   removeTestTabs(EXAMPLE_URL);
 });
 
 add_task(async function test_page_navigation_in_active_mini_window_focuses() {
-  let returned = await navigateFromPage({ miniWindowActive: true });
+  let getAttention = sinon.stub(window, "getAttention");
+  let returned;
+  try {
+    returned = await navigateFromPage({ miniWindowActive: true });
+  } finally {
+    getAttention.restore();
+  }
   Assert.equal(gBrowser.selectedTab, returned, "the tab is selected");
+  Assert.ok(getAttention.notCalled, "focusing needs no attention request");
   removeTestTabs(EXAMPLE_URL);
 });
 
