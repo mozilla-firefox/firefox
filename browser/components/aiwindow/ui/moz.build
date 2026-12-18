@@ -112,6 +112,7 @@ MOZ_SRC_FILES += [
     "modules/SmartWindowAvailability.sys.mjs",
     "modules/SmartWindowTelemetry.sys.mjs",
     "modules/SQLiteStoreBase.sys.mjs",
+    "modules/StarterSlots.sys.mjs",
     "modules/TabManagementService.sys.mjs",
     "modules/ToolActionLog.sys.mjs",
     "modules/ToolTabActions.sys.mjs",
