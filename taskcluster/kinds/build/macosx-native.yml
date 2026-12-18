@@ -51,7 +51,6 @@ macosx64-plain/opt:
         toolchain:
             - macosx64-clang
             - macosx64-cbindgen
-            - macosx64-mozmake
             - macosx64-nasm
             - macosx64-node
             - macosx64-rust
@@ -87,7 +86,6 @@ macosx64-plain/debug:
         toolchain:
             - macosx64-clang
             - macosx64-cbindgen
-            - macosx64-mozmake
             - macosx64-nasm
             - macosx64-node
             - macosx64-rust
@@ -124,7 +122,6 @@ macosx64-rusttests/opt:
             - macosx64-clang
             - macosx64-rust
             - macosx64-cbindgen
-            - macosx64-mozmake
             - macosx64-nasm
             - macosx64-node
             - macosx64-sdk
@@ -158,7 +155,6 @@ macosx64-rusttests/debug:
             - macosx64-clang
             - macosx64-rust
             - macosx64-cbindgen
-            - macosx64-mozmake
             - macosx64-nasm
             - macosx64-node
             - macosx64-sdk

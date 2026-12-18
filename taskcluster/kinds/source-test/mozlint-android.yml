@@ -79,7 +79,6 @@ task-defaults:
             - linux64-embedded-uniffi-bindgen
             - linux64-nimbus-fml
             - linux64-jdk-repack
-            - linux64-mozmake
             - linux64-node
 
 

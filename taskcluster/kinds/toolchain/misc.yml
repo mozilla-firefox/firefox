@@ -176,7 +176,6 @@ linux64-mar-tools:
     fetches:
         toolchain:
             - linux64-clang-toolchain
-            - linux64-mozmake
             - sysroot-x86_64-linux-gnu
     run:
         script: build-mar-tools.sh
@@ -198,7 +197,6 @@ linux64-zucchini-bin:
     fetches:
         toolchain:
             - linux64-clang-toolchain
-            - linux64-mozmake
             - sysroot-x86_64-linux-gnu
     run:
         script: build-zucchini.sh
@@ -393,7 +391,6 @@ eslint-plugin-mozilla:
         toolchain-artifact: public/build/eslint-plugin-mozilla.tar.zst
     fetches:
         toolchain:
-            - linux64-mozmake
             - linux64-node
 
 stylelint-plugin-mozilla:
@@ -409,7 +406,6 @@ stylelint-plugin-mozilla:
         toolchain-artifact: public/build/stylelint-plugin-mozilla.tar.zst
     fetches:
         toolchain:
-            - linux64-mozmake
             - linux64-node
 
 terser:
@@ -425,7 +421,6 @@ terser:
         toolchain-artifact: public/build/terser.tar.zst
     fetches:
         toolchain:
-            - linux64-mozmake
             - linux64-node
 
 newtab-node-modules:
@@ -591,74 +586,6 @@ win64-aarch64-mozmake:
         toolchain:
             - linux64-clang-toolchain
             - vs-toolchain
-
-linux64-mozmake:
-    description: "GNU Make for Linux"
-    attributes:
-        local-toolchain: true
-    treeherder:
-        symbol: TL(mozmake)
-    run:
-        script: build-gnumake.sh
-        arguments: ['x86_64-unknown-linux-gnu']
-        toolchain-artifact: public/build/mozmake.tar.zst
-    fetches:
-        fetch:
-            - gnumake
-        toolchain:
-            - linux64-clang-toolchain
-            - sysroot-x86_64-linux-gnu
-
-linux64-aarch64-mozmake:
-    description: "GNU Make for Linux"
-    attributes:
-        local-toolchain: true
-    treeherder:
-        symbol: TLA64(mozmake)
-    run:
-        script: build-gnumake.sh
-        arguments: ['aarch64-unknown-linux-gnu']
-        toolchain-artifact: public/build/mozmake.tar.zst
-    fetches:
-        fetch:
-            - gnumake
-        toolchain:
-            - linux64-clang-toolchain
-            - sysroot-aarch64-linux-gnu
-
-macosx64-mozmake:
-    description: "GNU Make for macOS"
-    attributes:
-        local-toolchain: true
-    treeherder:
-        symbol: TM(mozmake)
-    run:
-        script: build-gnumake.sh
-        arguments: ['x86_64-apple-darwin']
-        toolchain-artifact: public/build/mozmake.tar.zst
-    fetches:
-        fetch:
-            - gnumake
-        toolchain:
-            - linux64-clang-toolchain
-            - macosx64-sdk-toolchain
-
-macosx64-aarch64-mozmake:
-    description: "GNU Make for macOS"
-    attributes:
-        local-toolchain: true
-    treeherder:
-        symbol: TMA64(mozmake)
-    run:
-        script: build-gnumake.sh
-        arguments: ['aarch64-apple-darwin']
-        toolchain-artifact: public/build/mozmake.tar.zst
-    fetches:
-        fetch:
-            - gnumake
-        toolchain:
-            - linux64-clang-toolchain
-            - macosx64-sdk-toolchain
 
 nsis:
     description: "NSIS for Linux and Windows"

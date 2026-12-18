@@ -68,7 +68,6 @@ tasks:
                 - linux64-rust
                 - linux64-rust-analyzer
                 - linux64-cbindgen
-                - linux64-mozmake
                 - linux64-dump_syms
                 - linux64-pkgconf
                 - sysroot-x86_64-linux-gnu
@@ -102,7 +101,6 @@ tasks:
                 - linux64-rust
                 - linux64-rust-analyzer
                 - linux64-cbindgen
-                - linux64-mozmake
                 - linux64-dump_syms
                 - linux64-pkgconf
                 - sysroot-x86_64-linux-gnu
@@ -137,7 +135,6 @@ tasks:
                 - linux64-rust-cross
                 - linux64-rust-analyzer
                 - linux64-cbindgen
-                - linux64-mozmake
                 - linux64-dump_syms
                 - linux64-darling
                 - macosx64-metal
@@ -174,7 +171,6 @@ tasks:
                 - linux64-rust-cross
                 - linux64-rust-analyzer
                 - linux64-cbindgen
-                - linux64-mozmake
                 - linux64-dump_syms
                 - linux64-darling
                 - macosx64-metal
@@ -212,7 +208,6 @@ tasks:
                 - linux64-rust-cross
                 - linux64-rust-analyzer
                 - linux64-cbindgen
-                - linux64-mozmake
                 - linux64-dump_syms
                 - linux64-darling
                 - macosx64-metal
@@ -252,7 +247,6 @@ tasks:
                 - linux64-rust-ios
                 - linux64-rust-analyzer
                 - linux64-cbindgen
-                - linux64-mozmake
                 - linux64-dump_syms
                 - ios-sdk
                 - sysroot-x86_64-linux-gnu
@@ -281,7 +275,6 @@ tasks:
             toolchain:
                 - linux64-7zz
                 - linux64-cbindgen
-                - linux64-mozmake
                 - linux64-clang
                 - linux64-dump_syms
                 - linux64-nasm
@@ -325,7 +318,6 @@ tasks:
             toolchain:
                 - linux64-7zz
                 - linux64-cbindgen
-                - linux64-mozmake
                 - linux64-clang
                 - linux64-dump_syms
                 - linux64-nasm
@@ -380,7 +372,6 @@ tasks:
                 - linux64-rust-analyzer
                 - linux64-rust-size
                 - linux64-cbindgen
-                - linux64-mozmake
                 - linux64-dump_syms
                 - linux64-nasm
                 - linux64-node

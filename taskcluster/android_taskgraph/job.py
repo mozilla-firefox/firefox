@@ -94,9 +94,6 @@ def configure_gradlew(config, job, taskdesc):
         "MOZ_BUILD_DATE": config.params["moz_build_date"],
     })
     add_gradle(config, job, taskdesc, "offline")
-    taskdesc.setdefault("fetches", {}).setdefault("toolchain", []).append(
-        "linux64-mozmake"
-    )
     geckoview = config.kind_dependencies_tasks.get(
         taskdesc["dependencies"].get("geckoview")
     )
@@ -146,9 +143,6 @@ def configure_mach_gradle(config, job, taskdesc):
         "MOZ_BUILD_DATE": config.params["moz_build_date"],
     })
     add_gradle(config, job, taskdesc, "offline")
-    taskdesc.setdefault("fetches", {}).setdefault("toolchain", []).append(
-        "linux64-mozmake"
-    )
     worker["env"].setdefault(
         "MOZCONFIG",
         path.join(

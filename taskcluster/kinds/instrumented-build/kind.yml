@@ -65,7 +65,6 @@ tasks:
                 - linux64-rust
                 - linux64-rust-size
                 - linux64-cbindgen
-                - linux64-mozmake
                 - linux64-dump_syms
                 - linux64-nasm
                 - linux64-node
@@ -95,7 +94,6 @@ tasks:
                 - linux64-rust
                 - linux64-rust-size
                 - linux64-cbindgen
-                - linux64-mozmake
                 - linux64-dump_syms
                 - linux64-nasm
                 - linux64-node
@@ -126,7 +124,6 @@ tasks:
                 - linux64-rust
                 - linux64-rust-size
                 - linux64-cbindgen
-                - linux64-mozmake
                 - linux64-dump_syms
                 - linux64-nasm
                 - linux64-node
@@ -177,7 +174,6 @@ tasks:
                 - linux64-rust-macos
                 - linux64-rust-size
                 - linux64-cbindgen
-                - linux64-mozmake
                 - linux64-dump_syms
                 - linux64-nasm
                 - linux64-node
@@ -230,7 +226,6 @@ tasks:
                 - linux64-rust-macos
                 - linux64-rust-size
                 - linux64-cbindgen
-                - linux64-mozmake
                 - linux64-dump_syms
                 - linux64-nasm
                 - linux64-node
@@ -283,7 +278,6 @@ tasks:
                 - linux64-rust-macos
                 - linux64-rust-size
                 - linux64-cbindgen
-                - linux64-mozmake
                 - linux64-dump_syms
                 - linux64-nasm
                 - linux64-node
@@ -345,7 +339,6 @@ tasks:
                 - linux64-rust-android
                 - linux64-rust-size
                 - linux64-cbindgen
-                - linux64-mozmake
                 - linux64-dump_syms
                 - linux64-nasm
                 - linux64-node
@@ -404,7 +397,6 @@ tasks:
                 - linux64-rust-android
                 - linux64-rust-size
                 - linux64-cbindgen
-                - linux64-mozmake
                 - linux64-dump_syms
                 - linux64-nasm
                 - linux64-node
@@ -463,7 +455,6 @@ tasks:
                 - linux64-rust-android
                 - linux64-rust-size
                 - linux64-cbindgen
-                - linux64-mozmake
                 - linux64-dump_syms
                 - linux64-nasm
                 - linux64-node
@@ -522,7 +513,6 @@ tasks:
                 - linux64-rust-android
                 - linux64-rust-size
                 - linux64-cbindgen
-                - linux64-mozmake
                 - linux64-dump_syms
                 - linux64-nasm
                 - linux64-node
@@ -555,7 +545,6 @@ tasks:
                 - linux64-nasm
                 - linux64-node
                 - linux64-cbindgen
-                - linux64-mozmake
                 - linux64-dump_syms
                 - linux64-upx
                 - linux64-winchecksec
@@ -594,7 +583,6 @@ tasks:
                 - linux64-nasm
                 - linux64-node
                 - linux64-cbindgen
-                - linux64-mozmake
                 - linux64-dump_syms
                 - linux64-upx
                 - linux64-winchecksec
@@ -634,7 +622,6 @@ tasks:
                 - linux64-nasm
                 - linux64-node
                 - linux64-cbindgen
-                - linux64-mozmake
                 - linux64-dump_syms
                 - linux64-upx
                 - linux64-winchecksec
@@ -674,7 +661,6 @@ tasks:
                 - linux64-nasm
                 - linux64-node
                 - linux64-cbindgen
-                - linux64-mozmake
                 - linux64-dump_syms
                 - linux64-winchecksec
                 - linux64-wine

@@ -43,7 +43,6 @@ linux64/opt:
             - linux64-rust
             - linux64-rust-size
             - linux64-cbindgen
-            - linux64-mozmake
             - linux64-dump_syms
             - linux64-sccache
             - linux64-nasm
@@ -97,7 +96,6 @@ linux64-enterprise/opt:
             - linux64-rust
             - linux64-rust-size
             - linux64-cbindgen
-            - linux64-mozmake
             - linux64-dump_syms
             - linux64-sccache
             - linux64-nasm
@@ -140,7 +138,6 @@ linux64-appservices/opt:
             - linux64-rust
             - linux64-rust-size
             - linux64-cbindgen
-            - linux64-mozmake
             - linux64-dump_syms
             - linux64-sccache
             - linux64-nasm
@@ -179,7 +176,6 @@ linux64-x11/opt:
             - linux64-rust
             - linux64-rust-size
             - linux64-cbindgen
-            - linux64-mozmake
             - linux64-dump_syms
             - linux64-sccache
             - linux64-nasm
@@ -222,7 +218,6 @@ linux64-plain/opt:
             - linux64-nasm
             - linux64-node
             - linux64-cbindgen
-            - linux64-mozmake
             - linux64-dump_syms
             - linux64-pkgconf
             - sysroot-x86_64-linux-gnu
@@ -268,7 +263,6 @@ linux64-non-unified/plain:
             - linux64-nasm
             - linux64-node
             - linux64-cbindgen
-            - linux64-mozmake
             - linux64-sccache
             - linux64-dump_syms
             - linux64-pkgconf
@@ -314,7 +308,6 @@ linux64-gcc/opt:
             - linux64-rust
             - linux64-rust-size
             - linux64-cbindgen
-            - linux64-mozmake
             - linux64-dump_syms
             - linux64-sccache
             - linux64-nasm
@@ -405,7 +398,6 @@ linux64-plain-clang-trunk/opt:
             - linux64-nasm
             - linux64-node
             - linux64-cbindgen
-            - linux64-mozmake
             - linux64-dump_syms
             - linux64-toolchain-sysroot
             - linux64-pkgconf
@@ -448,7 +440,6 @@ linux64-fuzzing/debug:
         toolchain:
             - linux64-clang
             - linux64-cbindgen
-            - linux64-mozmake
             - linux64-dump_syms
             - linux64-llvm-symbolizer
             - linux64-sccache
@@ -496,7 +487,6 @@ linux64-fuzzing-noopt/debug:
         toolchain:
             - linux64-clang
             - linux64-cbindgen
-            - linux64-mozmake
             - linux64-dump_syms
             - linux64-llvm-symbolizer
             - linux64-sccache
@@ -548,7 +538,6 @@ linux64/debug:
         toolchain:
             - linux64-clang
             - linux64-cbindgen
-            - linux64-mozmake
             - linux64-dump_syms
             - linux64-sccache
             - linux64-rust
@@ -601,7 +590,6 @@ linux64-enterprise/debug:
         toolchain:
             - linux64-clang
             - linux64-cbindgen
-            - linux64-mozmake
             - linux64-dump_syms
             - linux64-sccache
             - linux64-rust
@@ -646,7 +634,6 @@ linux64-mold/debug:
             - linux64-clang
             - linux64-mold
             - linux64-cbindgen
-            - linux64-mozmake
             - linux64-dump_syms
             - linux64-sccache
             - linux64-rust
@@ -695,7 +682,6 @@ linux64-non-unified/debug:
             - linux64-nasm
             - linux64-node
             - linux64-cbindgen
-            - linux64-mozmake
             - linux64-sccache
             - linux64-dump_syms
             - linux64-pkgconf
@@ -736,7 +722,6 @@ linux64-plain/debug:
             - linux64-nasm
             - linux64-node
             - linux64-cbindgen
-            - linux64-mozmake
             - linux64-dump_syms
             - linux64-pkgconf
             - sysroot-x86_64-linux-gnu
@@ -792,7 +777,6 @@ linux64-devedition/opt:
             - linux64-rust
             - linux64-rust-size
             - linux64-cbindgen
-            - linux64-mozmake
             - linux64-dump_syms
             - linux64-nasm
             - linux64-node
@@ -836,7 +820,6 @@ linux64-asan/opt:
             - linux64-rust-dev
             - linux64-rust-size
             - linux64-cbindgen
-            - linux64-mozmake
             - linux64-dump_syms
             - linux64-llvm-symbolizer
             - linux64-sccache
@@ -882,7 +865,6 @@ linux64-tsan/opt:
             - linux64-rust-dev
             - linux64-rust-size
             - linux64-cbindgen
-            - linux64-mozmake
             - linux64-dump_syms
             - linux64-llvm-symbolizer
             - linux64-sccache
@@ -928,7 +910,6 @@ linux64-tsan-fuzzing/opt:
             - linux64-rust-dev
             - linux64-rust-size
             - linux64-cbindgen
-            - linux64-mozmake
             - linux64-dump_syms
             - linux64-llvm-symbolizer
             - linux64-sccache
@@ -976,7 +957,6 @@ linux64-asan-fuzzing/noopt:
             - linux64-rust-dev
             - linux64-rust-size
             - linux64-cbindgen
-            - linux64-mozmake
             - linux64-dump_syms
             - linux64-llvm-symbolizer
             - linux64-sccache
@@ -1025,7 +1005,6 @@ linux64-asan-fuzzing-afl/opt:
             - linux64-rust-dev
             - linux64-rust-size
             - linux64-cbindgen
-            - linux64-mozmake
             - linux64-dump_syms
             - linux64-llvm-symbolizer
             - linux64-sccache
@@ -1074,7 +1053,6 @@ linux64-fuzzing-afl/debug:
             - linux64-rust-dev
             - linux64-rust-size
             - linux64-cbindgen
-            - linux64-mozmake
             - linux64-dump_syms
             - linux64-llvm-symbolizer
             - linux64-sccache
@@ -1123,7 +1101,6 @@ linux64-fuzzing-afl-ccov/opt:
             - linux64-rust-dev
             - linux64-rust-size
             - linux64-cbindgen
-            - linux64-mozmake
             - linux64-dump_syms
             - linux64-llvm-symbolizer
             - linux64-sccache
@@ -1172,7 +1149,6 @@ linux64-asan-fuzzing-nyx/opt:
             - linux64-rust-dev
             - linux64-rust-size
             - linux64-cbindgen
-            - linux64-mozmake
             - linux64-dump_syms
             - linux64-llvm-symbolizer
             - linux64-sccache
@@ -1222,7 +1198,6 @@ linux64-asan-fuzzing-nyx-ccov/opt:
             - linux64-rust-dev
             - linux64-rust-size
             - linux64-cbindgen
-            - linux64-mozmake
             - linux64-dump_syms
             - linux64-llvm-symbolizer
             - linux64-sccache
@@ -1271,7 +1246,6 @@ linux64-asan-fuzzing/opt:
             - linux64-rust-dev
             - linux64-rust-size
             - linux64-cbindgen
-            - linux64-mozmake
             - linux64-dump_syms
             - linux64-llvm-symbolizer
             - linux64-sccache
@@ -1319,7 +1293,6 @@ linux64-asan-fuzzing-ccov/opt:
             - linux64-rust-dev
             - linux64-rust-size
             - linux64-cbindgen
-            - linux64-mozmake
             - linux64-dump_syms
             - linux64-llvm-symbolizer
             - linux64-sccache
@@ -1360,7 +1333,6 @@ linux64-fuzzing-ccov/opt:
         toolchain:
             - linux64-clang
             - linux64-cbindgen
-            - linux64-mozmake
             - linux64-dump_syms
             - linux64-llvm-symbolizer
             - linux64-rust-dev
@@ -1406,7 +1378,6 @@ linux64-asan/debug:
             - linux64-rust-dev
             - linux64-rust-size
             - linux64-cbindgen
-            - linux64-mozmake
             - linux64-dump_syms
             - linux64-llvm-symbolizer
             - linux64-sccache
@@ -1465,7 +1436,6 @@ linux64-shippable/opt:
             - linux64-rust
             - linux64-rust-size
             - linux64-cbindgen
-            - linux64-mozmake
             - linux64-dump_syms
             - linux64-nasm
             - linux64-node
@@ -1516,7 +1486,6 @@ linux64-nightlyasrelease/opt:
             - linux64-rust
             - linux64-rust-size
             - linux64-cbindgen
-            - linux64-mozmake
             - linux64-dump_syms
             - linux64-nasm
             - linux64-node
@@ -1559,7 +1528,6 @@ linux64-noopt/debug:
             - linux64-rust
             - linux64-rust-size
             - linux64-cbindgen
-            - linux64-mozmake
             - linux64-dump_syms
             - linux64-sccache
             - linux64-nasm
@@ -1603,7 +1571,6 @@ linux64-rusttests/opt:
             - linux64-clang
             - linux64-rust
             - linux64-cbindgen
-            - linux64-mozmake
             - linux64-dump_syms
             - linux64-sccache
             - linux64-nasm
@@ -1647,7 +1614,6 @@ linux64-rusttests/debug:
             - linux64-clang
             - linux64-rust
             - linux64-cbindgen
-            - linux64-mozmake
             - linux64-dump_syms
             - linux64-sccache
             - linux64-nasm
@@ -1694,7 +1660,6 @@ linux64-ccov/opt:
             - linux64-clang
             - linux64-rust-dev
             - linux64-cbindgen
-            - linux64-mozmake
             - linux64-dump_syms
             - linux64-sccache
             - linux64-nasm
@@ -1737,7 +1702,6 @@ linux64-ccov/debug:
             - linux64-clang
             - linux64-rust-dev
             - linux64-cbindgen
-            - linux64-mozmake
             - linux64-dump_syms
             - linux64-sccache
             - linux64-nasm
@@ -1779,7 +1743,6 @@ linux64-add-on-devel/opt:
             - linux64-rust
             - linux64-rust-size
             - linux64-cbindgen
-            - linux64-mozmake
             - linux64-dump_syms
             - linux64-sccache
             - linux64-nasm
@@ -1821,7 +1784,6 @@ linux64-aarch64/opt:
             - linux64-rust
             - linux64-rust-size
             - linux64-cbindgen
-            - linux64-mozmake
             - linux64-dump_syms
             - linux64-sccache
             - linux64-node
@@ -1869,7 +1831,6 @@ linux64-aarch64-enterprise/opt:
             - linux64-rust
             - linux64-rust-size
             - linux64-cbindgen
-            - linux64-mozmake
             - linux64-dump_syms
             - linux64-sccache
             - linux64-node
@@ -1915,7 +1876,6 @@ linux64-aarch64/debug:
             - linux64-rust
             - linux64-rust-size
             - linux64-cbindgen
-            - linux64-mozmake
             - linux64-dump_syms
             - linux64-sccache
             - linux64-node
@@ -1963,7 +1923,6 @@ linux64-aarch64-enterprise/debug:
             - linux64-rust
             - linux64-rust-size
             - linux64-cbindgen
-            - linux64-mozmake
             - linux64-dump_syms
             - linux64-sccache
             - linux64-node
@@ -2020,7 +1979,6 @@ linux64-aarch64-shippable/opt:
             - linux64-rust
             - linux64-rust-size
             - linux64-cbindgen
-            - linux64-mozmake
             - linux64-dump_syms
             - linux64-node
             - linux64-pkgconf
@@ -2078,7 +2036,6 @@ linux64-aarch64-devedition/opt:
             - linux64-rust
             - linux64-rust-size
             - linux64-cbindgen
-            - linux64-mozmake
             - linux64-dump_syms
             - linux64-node
             - linux64-pkgconf

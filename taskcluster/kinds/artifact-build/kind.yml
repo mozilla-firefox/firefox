@@ -46,7 +46,6 @@ task-defaults:
     use-python: default
     fetches:
         toolchain:
-            - linux64-mozmake
             - terser
 
 tasks:

@@ -33,7 +33,6 @@ task-defaults:
             - linux64-rust-macos
             - linux64-rust-size
             - linux64-cbindgen
-            - linux64-mozmake
             - linux64-nasm
             - linux64-node
             - linux64-darling

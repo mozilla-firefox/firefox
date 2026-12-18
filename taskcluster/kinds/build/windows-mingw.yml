@@ -36,7 +36,6 @@ task-defaults:
             - linux64-wine
             - linux64-sccache
             - linux64-cbindgen
-            - linux64-mozmake
             - linux64-nasm
             - linux64-node
             - linux64-mingw32-nsis
