@@ -5451,6 +5451,9 @@ class nsDisplayOwnLayer : public nsDisplayWrapList {
   bool IsScrollbarContainer() const;
   bool IsRootScrollbarContainer() const;
   bool IsScrollbarLayerForRoot() const;
+  static LayerIntRect ScrollThumbVisibleRect(nsIFrame* aFrame,
+                                             const nsRect& aBounds,
+                                             ViewID aTargetViewId);
   bool IsZoomingLayer() const;
   bool IsFixedPositionLayer() const;
   bool IsStickyPositionLayer() const;
@@ -5461,6 +5464,8 @@ class nsDisplayOwnLayer : public nsDisplayWrapList {
   bool CreatesStackingContextHelper() override { return true; }
 
  protected:
+  static bool IsScrollbarLayerForRoot(nsIFrame* aFrame, ViewID aTargetViewId);
+
   nsDisplayOwnLayerFlags mFlags;
 
   /**
@@ -5584,16 +5589,19 @@ class nsDisplayStickyPosition final : public nsDisplayOwnLayer {
   static bool ShouldGetStickyAnimationId(nsIFrame* aStickyFrame);
   bool ShouldGetStickyAnimationId() const;
 
+  static StickyScrollContainer* GetStickyScrollContainer(nsIFrame* aFrame);
+
+  static void SetStickyScrollData(nsIFrame* aFrame,
+                                  StickyScrollContainer* aStickyScrollContainer,
+                                  layers::WebRenderLayerScrollData* aLayerData);
+
  private:
   NS_DISPLAY_ALLOW_CLONING()
 
-  void CalculateLayerScrollRanges(StickyScrollContainer* aStickyScrollContainer,
-                                  float aAppUnitsPerDevPixel, float aScaleX,
-                                  float aScaleY,
-                                  LayerRectAbsolute& aStickyOuter,
-                                  LayerRectAbsolute& aStickyInner);
-
-  StickyScrollContainer* GetStickyScrollContainer();
+  static void CalculateLayerScrollRanges(
+      nsIFrame* aFrame, StickyScrollContainer* aStickyScrollContainer,
+      float aAppUnitsPerDevPixel, float aScaleX, float aScaleY,
+      LayerRectAbsolute& aStickyOuter, LayerRectAbsolute& aStickyInner);
 
   // This stores the ASR that this sticky container item would have assuming it
   // has no fixed descendants. This may be the same as the ASR returned by
@@ -5738,6 +5746,8 @@ class nsDisplayFixedPosition : public nsDisplayOwnLayer {
   bool UpdateScrollData(layers::WebRenderScrollData* aData,
                         layers::WebRenderLayerScrollData* aLayerData) override;
   bool ShouldGetFixedAnimationId() override;
+  static bool ShouldGetFixedAnimationId(nsIFrame* aFrame,
+                                        ViewID aScrollTargetId);
   void WriteDebugInfo(std::stringstream& aStream) override;
 
  protected:

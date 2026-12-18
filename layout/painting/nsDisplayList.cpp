@@ -5496,9 +5496,30 @@ bool nsDisplayOwnLayer::IsRootScrollbarContainer() const {
 }
 
 bool nsDisplayOwnLayer::IsScrollbarLayerForRoot() const {
-  return mFrame->PresContext()->IsRootContentDocumentCrossProcess() &&
-         mScrollbarData.mTargetViewId ==
-             nsLayoutUtils::ScrollIdForRootScrollFrame(mFrame->PresContext());
+  return IsScrollbarLayerForRoot(mFrame, mScrollbarData.mTargetViewId);
+}
+
+/* static */
+bool nsDisplayOwnLayer::IsScrollbarLayerForRoot(nsIFrame* aFrame,
+                                                ViewID aTargetViewId) {
+  return aFrame->PresContext()->IsRootContentDocumentCrossProcess() &&
+         aTargetViewId ==
+             nsLayoutUtils::ScrollIdForRootScrollFrame(aFrame->PresContext());
+}
+
+/* static */
+LayerIntRect nsDisplayOwnLayer::ScrollThumbVisibleRect(nsIFrame* aFrame,
+                                                       const nsRect& aBounds,
+                                                       ViewID aTargetViewId) {
+  LayoutDeviceRect bounds = LayoutDeviceIntRect::FromAppUnits(
+      aBounds, aFrame->PresContext()->AppUnitsPerDevPixel());
+  // Subframe scrollbars are subject to the pinch-zoom scale,
+  // but root scrollbars are not because they are outside of the
+  // region that is zoomed.
+  const float resolution = IsScrollbarLayerForRoot(aFrame, aTargetViewId)
+                               ? 1.0f
+                               : aFrame->PresShell()->GetCumulativeResolution();
+  return RoundedOut(bounds * LayoutDeviceToLayerScale(resolution));
 }
 
 bool nsDisplayOwnLayer::IsZoomingLayer() const {
@@ -5616,18 +5637,8 @@ bool nsDisplayOwnLayer::UpdateScrollData(WebRenderScrollData* aData,
 
   if (IsScrollThumbLayer()) {
     aLayerData->SetScrollbarAnimationId(mWrAnimationId);
-    LayoutDeviceRect bounds = LayoutDeviceIntRect::FromAppUnits(
-        mBounds, mFrame->PresContext()->AppUnitsPerDevPixel());
-    // Subframe scrollbars are subject to the pinch-zoom scale,
-    // but root scrollbars are not because they are outside of the
-    // region that is zoomed.
-    const float resolution =
-        IsScrollbarLayerForRoot()
-            ? 1.0f
-            : mFrame->PresShell()->GetCumulativeResolution();
-    LayerIntRect layerBounds =
-        RoundedOut(bounds * LayoutDeviceToLayerScale(resolution));
-    aLayerData->SetVisibleRect(layerBounds);
+    aLayerData->SetVisibleRect(
+        ScrollThumbVisibleRect(mFrame, mBounds, mScrollbarData.mTargetViewId));
   }
   return true;
 }
@@ -5916,14 +5927,20 @@ bool nsDisplayFixedPosition::UpdateScrollData(
 }
 
 bool nsDisplayFixedPosition::ShouldGetFixedAnimationId() {
+  return ShouldGetFixedAnimationId(mFrame, GetScrollTargetId());
+}
+
+/* static */
+bool nsDisplayFixedPosition::ShouldGetFixedAnimationId(nsIFrame* aFrame,
+                                                       ViewID aScrollTargetId) {
 #if defined(MOZ_WIDGET_ANDROID)
-  return mFrame->PresContext()->IsRootContentDocumentCrossProcess() &&
-         nsLayoutUtils::ScrollIdForRootScrollFrame(mFrame->PresContext()) ==
-             GetScrollTargetId();
+  return aFrame->PresContext()->IsRootContentDocumentCrossProcess() &&
+         nsLayoutUtils::ScrollIdForRootScrollFrame(aFrame->PresContext()) ==
+             aScrollTargetId;
 #else
-  return HasDynamicToolbar() &&
-         (nsLayoutUtils::ScrollIdForRootScrollFrame(mFrame->PresContext()) ==
-          GetScrollTargetId());
+  return HasDynamicToolbar(aFrame) &&
+         (nsLayoutUtils::ScrollIdForRootScrollFrame(aFrame->PresContext()) ==
+          aScrollTargetId);
 #endif
 }
 
@@ -5992,8 +6009,10 @@ nsDisplayStickyPosition::nsDisplayStickyPosition(
   MOZ_COUNT_CTOR(nsDisplayStickyPosition);
 }
 
-StickyScrollContainer* nsDisplayStickyPosition::GetStickyScrollContainer() {
-  auto* ssc = StickyScrollContainer::GetOrCreateForFrame(mFrame);
+/* static */
+StickyScrollContainer* nsDisplayStickyPosition::GetStickyScrollContainer(
+    nsIFrame* aFrame) {
+  auto* ssc = StickyScrollContainer::GetOrCreateForFrame(aFrame);
   if (!ssc) {
     return nullptr;
   }
@@ -6019,7 +6038,8 @@ WebRenderCommandsResult nsDisplayStickyPosition::CreateWebRenderCommands(
     wr::DisplayListBuilder& aBuilder, wr::IpcResourceUpdateQueue& aResources,
     const StackingContextHelper& aSc, RenderRootStateManager* aManager,
     nsDisplayListBuilder* aDisplayListBuilder) {
-  StickyScrollContainer* stickyScrollContainer = GetStickyScrollContainer();
+  StickyScrollContainer* stickyScrollContainer =
+      GetStickyScrollContainer(mFrame);
 
   Maybe<wr::SpaceAndClipChainHelper> saccHelper;
 
@@ -6041,13 +6061,14 @@ WebRenderCommandsResult nsDisplayStickyPosition::CreateWebRenderCommands(
       aBuilder, aResources, sc, aManager, aDisplayListBuilder);
 }
 
+/* static */
 void nsDisplayStickyPosition::CalculateLayerScrollRanges(
-    StickyScrollContainer* aStickyScrollContainer, float aAppUnitsPerDevPixel,
-    float aScaleX, float aScaleY, LayerRectAbsolute& aStickyOuter,
-    LayerRectAbsolute& aStickyInner) {
+    nsIFrame* aFrame, StickyScrollContainer* aStickyScrollContainer,
+    float aAppUnitsPerDevPixel, float aScaleX, float aScaleY,
+    LayerRectAbsolute& aStickyOuter, LayerRectAbsolute& aStickyInner) {
   nsRectAbsolute outer;
   nsRectAbsolute inner;
-  aStickyScrollContainer->GetScrollRanges(mFrame, &outer, &inner);
+  aStickyScrollContainer->GetScrollRanges(aFrame, &outer, &inner);
   aStickyOuter.SetBox(
       NSAppUnitsToFloatPixels(outer.X(), aAppUnitsPerDevPixel) * aScaleX,
       NSAppUnitsToFloatPixels(outer.Y(), aAppUnitsPerDevPixel) * aScaleY,
@@ -6060,32 +6081,38 @@ void nsDisplayStickyPosition::CalculateLayerScrollRanges(
       NSAppUnitsToFloatPixels(inner.YMost(), aAppUnitsPerDevPixel) * aScaleY);
 }
 
+/* static */
+void nsDisplayStickyPosition::SetStickyScrollData(
+    nsIFrame* aFrame, StickyScrollContainer* aStickyScrollContainer,
+    WebRenderLayerScrollData* aLayerData) {
+  float auPerDevPixel = aFrame->PresContext()->AppUnitsPerDevPixel();
+  float cumulativeResolution = aFrame->PresShell()->GetCumulativeResolution();
+  LayerRectAbsolute stickyOuter;
+  LayerRectAbsolute stickyInner;
+  CalculateLayerScrollRanges(aFrame, aStickyScrollContainer, auPerDevPixel,
+                             cumulativeResolution, cumulativeResolution,
+                             stickyOuter, stickyInner);
+  aLayerData->SetStickyScrollRangeOuter(stickyOuter);
+  aLayerData->SetStickyScrollRangeInner(stickyInner);
+
+  SideBits sides = nsLayoutUtils::GetSideBitsForFixedPositionContent(aFrame);
+  aLayerData->SetFixedPositionSides(sides);
+
+  ScrollableLayerGuid::ViewID scrollId =
+      nsLayoutUtils::FindOrCreateIDFor(aStickyScrollContainer->ScrollContainer()
+                                           ->GetScrolledFrame()
+                                           ->GetContent());
+  aLayerData->SetStickyPositionScrollContainerId(scrollId);
+}
+
 bool nsDisplayStickyPosition::UpdateScrollData(
     WebRenderScrollData* aData, WebRenderLayerScrollData* aLayerData) {
   bool hasDynamicToolbar = HasDynamicToolbar();
   if (aLayerData && hasDynamicToolbar) {
-    StickyScrollContainer* stickyScrollContainer = GetStickyScrollContainer();
+    StickyScrollContainer* stickyScrollContainer =
+        GetStickyScrollContainer(mFrame);
     if (stickyScrollContainer) {
-      float auPerDevPixel = mFrame->PresContext()->AppUnitsPerDevPixel();
-      float cumulativeResolution =
-          mFrame->PresShell()->GetCumulativeResolution();
-      LayerRectAbsolute stickyOuter;
-      LayerRectAbsolute stickyInner;
-      CalculateLayerScrollRanges(stickyScrollContainer, auPerDevPixel,
-                                 cumulativeResolution, cumulativeResolution,
-                                 stickyOuter, stickyInner);
-      aLayerData->SetStickyScrollRangeOuter(stickyOuter);
-      aLayerData->SetStickyScrollRangeInner(stickyInner);
-
-      SideBits sides =
-          nsLayoutUtils::GetSideBitsForFixedPositionContent(mFrame);
-      aLayerData->SetFixedPositionSides(sides);
-
-      ScrollableLayerGuid::ViewID scrollId = nsLayoutUtils::FindOrCreateIDFor(
-          stickyScrollContainer->ScrollContainer()
-              ->GetScrolledFrame()
-              ->GetContent());
-      aLayerData->SetStickyPositionScrollContainerId(scrollId);
+      SetStickyScrollData(mFrame, stickyScrollContainer, aLayerData);
     }
 
     if (ShouldGetStickyAnimationId()) {

@@ -229,6 +229,12 @@ class nsDisplayRemote final : public nsPaintedDisplayItem {
   bool UpdateScrollData(
       mozilla::layers::WebRenderScrollData* aData,
       mozilla::layers::WebRenderLayerScrollData* aLayerData) override;
+  static void UpdateScrollData(
+      nsSubDocumentFrame* aFrame,
+      const nsSubDocumentFrame::RemoteFramePaintData& aPaintData,
+      const mozilla::LayoutDevicePoint& aOffset,
+      EventRegionsOverride aEventRegionsOverride,
+      mozilla::layers::WebRenderLayerScrollData* aLayerData);
 
   NS_DISPLAY_DECL_NAME("Remote", TYPE_REMOTE)
 

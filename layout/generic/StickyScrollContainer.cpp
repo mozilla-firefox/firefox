@@ -93,6 +93,22 @@ bool StickyScrollContainer::CanBeStickyPositioned(const nsIFrame* aFrame) {
   return !aFrame->HasAnyStateBits(NS_FRAME_IS_NONDISPLAY | NS_FRAME_SVG_LAYOUT);
 }
 
+bool StickyScrollContainer::UpdateShouldFlatten(bool aInViewTransitionCapture) {
+  const bool shouldFlatten =
+      aInViewTransitionCapture ||
+      !ScrollContainer()->IsMaybeAsynchronouslyScrolled();
+  // The flattening decision stored on the StickyScrollContainer is shared
+  // by every sticky frame that it scrolls, so only store decisions which
+  // apply to all of them. Being inside a view transition capture flattens
+  // just the captured frame (which gets no display item at all), so
+  // storing that decision would incorrectly flatten the container's other
+  // sticky frames as well.
+  if (!aInViewTransitionCapture) {
+    mShouldFlatten = shouldFlatten;
+  }
+  return shouldFlatten;
+}
+
 void StickyScrollContainer::AddFrame(nsIFrame* aFrame) {
   MOZ_ASSERT(aFrame->IsStickyPositioned() && CanBeStickyPositioned(aFrame),
              "Sticky positioning doesn't apply to this frame, so it shouldn't "

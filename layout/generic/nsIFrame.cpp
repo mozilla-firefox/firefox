@@ -3453,20 +3453,8 @@ void nsIFrame::BuildDisplayListForStackingContext(
     StickyScrollContainer* stickyScrollContainer =
         StickyScrollContainer::GetOrCreateForFrame(this);
     if (stickyScrollContainer && aBuilder->IsPaintingToWindow()) {
-      if (!aBuilder->IsInViewTransitionCapture() &&
-          stickyScrollContainer->ScrollContainer()
-              ->IsMaybeAsynchronouslyScrolled()) {
-        shouldFlattenStickyItem = false;
-      }
-      // The flattening decision stored on the StickyScrollContainer is shared
-      // by every sticky frame that it scrolls, so only store decisions which
-      // apply to all of them. Being inside a view transition capture flattens
-      // just the captured frame (which gets no display item at all), so
-      // storing that decision would incorrectly flatten the container's other
-      // sticky frames as well.
-      if (!aBuilder->IsInViewTransitionCapture()) {
-        stickyScrollContainer->SetShouldFlatten(shouldFlattenStickyItem);
-      }
+      shouldFlattenStickyItem = stickyScrollContainer->UpdateShouldFlatten(
+          aBuilder->IsInViewTransitionCapture());
     }
 
     if (shouldFlattenStickyItem) {

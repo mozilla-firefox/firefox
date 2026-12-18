@@ -170,10 +170,9 @@ class StickyScrollContainer final {
    */
   void MarkFramesForReflow();
 
-  void SetShouldFlatten(bool aShouldFlatten) {
-    mShouldFlatten = aShouldFlatten;
-  }
   bool ShouldFlattenAway() const { return mShouldFlatten; }
+
+  bool UpdateShouldFlatten(bool aInViewTransitionCapture);
 
   explicit StickyScrollContainer(ScrollContainerFrame* aScrollContainerFrame);
 
