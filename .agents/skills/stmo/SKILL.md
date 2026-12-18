@@ -24,23 +24,9 @@ reference generated from the installed version. If `guide` is not a recognized c
 (older builds bundled elsewhere), run `stmo-cli --help` instead. Treat that output as the
 source of truth for commands, flags, file formats, SQL style, and workflows.
 
-If stmo-cli prints a newer-version notice, tell the user and recommend upgrading before deploying: `stmo-cli update` (0.4.0 and later), or `./mach bootstrap` on older builds that lack `update`.
-
-## Prerequisites
-
-Before running any stmo-cli command (except `init` and `update`), verify `REDASH_API_KEY` is set. If missing, every command fails immediately with:
-
-```
-Error: REDASH_API_KEY environment variable not set
-```
-
-To get the key, go to `https://sql.telemetry.mozilla.org/users/me` (API Key section), copy the key, and export it:
-
-```bash
-export REDASH_API_KEY=your_key_here
-```
-
 If `stmo-cli` is not available, install it via `./mach bootstrap`.
+
+If stmo-cli prints a newer-version notice, tell the user and recommend upgrading before deploying: `stmo-cli update` (0.4.0 and later), or `./mach bootstrap` on older builds that lack `update`.
 
 ## Working directory
 

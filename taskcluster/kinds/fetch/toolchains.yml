@@ -871,12 +871,12 @@ socorro-cli:
         add-prefix: socorro-cli/
 
 stmo-cli:
-    description: stmo-cli 0.17.0 source code
+    description: stmo-cli 0.18.0 source code
     fetch:
         type: static-url
-        url: https://crates.io/api/v1/crates/stmo-cli/0.17.0/download
-        sha256: b944b1d48e717b02a426d58598435cae1438a6c72984c0ef1ef4bafb5e4fdd71
-        size: 122169
+        url: https://crates.io/api/v1/crates/stmo-cli/0.18.0/download
+        sha256: 544d95f83b47bc9e7f581965549b5868100c8b28f3839cf07d358e0e48a5825d
+        size: 126443
         artifact-name: stmo-cli.tar.zst
         strip-components: 1
         add-prefix: stmo-cli/
