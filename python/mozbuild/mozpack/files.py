@@ -8,10 +8,10 @@ import functools
 import inspect
 import json
 import os
-import platform
 import shutil
 import stat
 import subprocess
+import sys
 import tempfile
 import uuid
 from io import BytesIO
@@ -37,7 +37,7 @@ except ImportError:
 
 # For clean builds, copying files on win32 using CopyFile through ctypes is
 # ~2x as fast as using shutil.copyfile.
-if platform.system() != "Windows":
+if sys.platform != "win32":
     _copyfile = shutil.copyfile
 else:
     import ctypes
@@ -277,7 +277,7 @@ class File(BaseFile):
         """
         Return the file's unix mode, as returned by os.stat().st_mode.
         """
-        if platform.system() == "Windows":
+        if sys.platform == "win32":
             return None
         assert self.path is not None
         mode = os.stat(self.path).st_mode

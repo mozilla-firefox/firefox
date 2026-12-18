@@ -4,10 +4,10 @@
 import atexit
 import json
 import os
-import platform
 import shutil
 import signal
 import subprocess
+import sys
 import tempfile
 import time
 import zipfile
@@ -154,7 +154,7 @@ def symbolicate_profile_file(
         )
 
     profiler_edit_path = Path(base_path, "profiler-node-tools", "profiler-edit.js")
-    if platform.system() == "Windows":
+    if sys.platform == "win32":
         samply_path = Path(base_path, "samply", "samply.exe")
         node_path = Path(base_path, "node", "node.exe")
     else:
@@ -252,7 +252,7 @@ def symbolicate_profile_file(
                     for line in profiler_edit_process.stdout:
                         LOG.info(f"profiler-edit {line.strip()}")
         finally:
-            if platform.system() == "Windows":
+            if sys.platform == "win32":
                 samply_process.terminate()
             else:
                 samply_process.send_signal(signal.SIGINT)  # ctrl-c shutdown
