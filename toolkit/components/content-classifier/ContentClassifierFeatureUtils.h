@@ -21,8 +21,8 @@ class ContentClassifierFeatureUtils final {
  public:
   // Request filter for the ETP features and their exception lists. Returns
   // whether |aRequest| should be classified in |aMode|:
-  // - Annotate: every request, including first-party ones, which get the
-  //   first-party tracking flag.
+  // - Annotate: third-party requests and documents, which get the first-party
+  //   tracking flag when they are first-party.
   // - Cancel: third-party requests only, except those the loading extension
   //   has explicit host permission for (see
   //   UrlClassifierCommon::AddonMayLoad).

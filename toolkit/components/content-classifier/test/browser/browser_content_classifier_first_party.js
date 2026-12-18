@@ -1,11 +1,11 @@
 "use strict";
 
-// Bug 2074019: A first-party load of a listed host must receive first-party
-// classification flags without a content blocking event, and must never be
-// cancelled. The antitracking redirect, navigation and popup heuristics read
-// these flags off the top-level document channel, so this mirrors
-// url-classifier, whose annotation features run on every channel while its
-// blocking features only consider third-party ones.
+// Bug 2074019: A first-party document load of a listed host must receive
+// first-party classification flags without a content blocking event, and must
+// never be cancelled. The antitracking navigation and popup heuristics read
+// these flags off the top-level document channel. First-party subresources,
+// i.e. same-site with the top-level window, aren't classified at all. This
+// mirrors url-classifier.
 
 const LISTED_DOMAIN = "https://example.com/";
 const LISTED_TOP_PAGE = LISTED_DOMAIN + TEST_PATH + "page.html";
@@ -97,7 +97,7 @@ add_task(async function test_top_level_document_gets_first_party_flags() {
   BrowserTestUtils.removeTab(tab);
 });
 
-add_task(async function test_same_site_subresource_gets_first_party_flags() {
+add_task(async function test_same_site_subresource_is_not_classified() {
   let { client, records } = await setupTrackersEngine();
   await syncAndWaitForLists(client, records);
 
@@ -112,9 +112,10 @@ add_task(async function test_same_site_subresource_gets_first_party_flags() {
   ok(loaded, "Same-site image from a listed host loads");
 
   let classification = await classified;
-  ok(
-    classification.firstParty & Ci.nsIClassifiedChannel.CLASSIFIED_TRACKING,
-    "Same-site image channel carries the first-party tracking flag"
+  is(
+    classification.firstParty,
+    0,
+    "Same-site image channel carries no first-party flags"
   );
   is(
     classification.thirdParty,
