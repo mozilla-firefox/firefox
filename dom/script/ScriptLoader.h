@@ -617,13 +617,13 @@ class ScriptLoader final : public JS::loader::ScriptLoaderInterface {
                              nsSecurityFlags securityFlags);
 
   /**
-   * Register a <link rel=modulepreload> request that opened no channel with the
-   * PreloadService, so that the element with the same URL coalesces onto it and
-   * gets its load/error event dispatched. A request that did open a channel is
-   * registered by StartLoadInternal instead, and its event is fired by
-   * ScriptLoadHandler once that channel stops.
+   * Register a <link rel=modulepreload> or <link rel=preload as=script> request
+   * that opened no channel with the PreloadService, so that the element with
+   * the same URL coalesces onto it and gets its load/error event dispatched. A
+   * request that did open a channel is registered by StartLoadInternal instead,
+   * and its event is fired by ScriptLoadHandler once that channel stops.
    */
-  void NotifyPreloadCoalescing(ModuleLoadRequest* aRequest);
+  void NotifyPreloadCoalescing(ScriptLoadRequest* aRequest);
 
   /**
    * Abort the current stream, and re-start with a new load request from scratch

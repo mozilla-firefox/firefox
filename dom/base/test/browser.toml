@@ -319,6 +319,12 @@ support-files = [
   "file_js_cache_small.js",
 ]
 
+["browser_script_loader_js_cache_preload.js"]
+support-files = [
+  "empty.html",
+  "file_js_cache_small.js",
+]
+
 ["browser_script_loader_js_cache_nonce.js"]
 support-files = [
   "empty.html",
