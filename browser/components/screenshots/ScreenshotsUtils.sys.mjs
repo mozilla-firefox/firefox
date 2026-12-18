@@ -1366,7 +1366,11 @@ export var ScreenshotsUtils = {
     context.fillStyle = "rgb(255,255,255)";
     context.fillRect(0, 0, canvas.width, canvas.height);
 
-    const snapshotSize = Math.floor(MAX_SNAPSHOT_DIMENSION * devicePixelRatio);
+    // Snapshot sizes are truncated to whole device pixels, and tiles are
+    // placed at floored device pixel offsets, so each tile can come up to two
+    // device pixels short of where the next one starts (or of the canvas
+    // edge). Overdraw each tile by that much, and let the next tile cover it.
+    const overlap = Math.ceil(2 / devicePixelRatio);
 
     for (
       let startLeft = region.left;
@@ -1386,7 +1390,12 @@ export var ScreenshotsUtils = {
           startLeft + MAX_SNAPSHOT_DIMENSION > region.right
             ? region.right - startLeft
             : MAX_SNAPSHOT_DIMENSION;
-        let rect = new DOMRect(startLeft, startTop, width, height);
+        let rect = new DOMRect(
+          startLeft,
+          startTop,
+          width + overlap,
+          height + overlap
+        );
 
         let snapshot = await browsingContext.currentWindowGlobal.drawSnapshot(
           rect,
@@ -1394,20 +1403,10 @@ export var ScreenshotsUtils = {
           "rgb(255,255,255)"
         );
 
-        // The `left` and `top` need to be a multiple of the `snapshotSize` to
-        // prevent gaps/lines from appearing in the screenshot.
-        // If devicePixelRatio is 0.3, snapshotSize would be 307 after flooring
-        // from 307.2. Therefore every fifth snapshot would have a start of
-        // 307.2 * 5 or 1536 which is not a multiple of 307 and would cause a
-        // gap/line in the snapshot.
-        let left = Math.floor((startLeft - region.left) * devicePixelRatio);
-        let top = Math.floor((startTop - region.top) * devicePixelRatio);
         context.drawImage(
           snapshot,
-          left - (left % snapshotSize),
-          top - (top % snapshotSize),
-          Math.floor(width * devicePixelRatio),
-          Math.floor(height * devicePixelRatio)
+          Math.floor((startLeft - region.left) * devicePixelRatio),
+          Math.floor((startTop - region.top) * devicePixelRatio)
         );
 
         snapshot.close();
