@@ -3,10 +3,12 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 import re
+import subprocess
 from datetime import datetime
 from pathlib import Path
 
 import mozunit
+import pytest
 
 from mozversioncontrol import get_repository_object
 
@@ -153,6 +155,41 @@ def test_commit_include_unstaged(repo):
     vcs.commit(message="Modify foo and bar", include_unstaged=True)
 
     assert vcs.working_directory_clean()
+
+
+def test_last_modified_time_non_colocated(repo):
+    if repo.vcs != "jj":
+        pytest.skip("only jj has a non colocated layout")
+
+    repo_dir = Path(repo.dir).parent / "non-colocated"
+    repo_dir.mkdir()
+
+    def jj(*args):
+        subprocess.check_call(["jj", *args], cwd=repo_dir)
+
+    jj("git", "init", "--no-colocate")
+    jj("config", "set", "--repo", "user.name", "Testing McTesterson")
+    jj("config", "set", "--repo", "user.email", "test@example.org")
+    vcs = get_repository_object(repo_dir)
+
+    date_string = "2017-07-14 02:40:00 +0000"
+    (repo_dir / "bar").write_text("bar\n")
+    vcs.commit(
+        message="Add bar",
+        author="Testing McTesterson <test@example.org>",
+        date=date_string,
+        paths=["bar"],
+    )
+    jj("bookmark", "create", "main", "-r", "@-")
+
+    jj("new", "root()")
+    (repo_dir / "bar").write_text("other\n")
+    jj("commit", "-m", "Add bar on another branch")
+    jj("new", "main")
+
+    assert vcs.get_last_modified_time_for_file(repo_dir / "bar") == datetime.strptime(
+        date_string, "%Y-%m-%d %H:%M:%S %z"
+    )
 
 
 if __name__ == "__main__":
