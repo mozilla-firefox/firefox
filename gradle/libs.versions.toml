@@ -66,7 +66,7 @@ play-services-ads-id = "18.3.0"
 play-services-auth-blockstore = "16.4.0"
 play-services-base = "18.11.1"
 play-services-fido = "21.3.1"
-protobuf = "4.36.1"
+protobuf = "4.37.0"
 
 # Gradle plugins
 dependency-analysis = "3.21.0"

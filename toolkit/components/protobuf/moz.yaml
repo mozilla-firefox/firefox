@@ -9,8 +9,8 @@ origin:
   name: protobuf
   description: Protocol Buffers - Google's data interchange format
   url: https://protobuf.dev/
-  release: v36.0 (2026-08-20T02:32:56-07:00).
-  revision: v36.0
+  release: v37.0 (2026-12-09T02:37:53-08:00).
+  revision: v37.0
   license: BSD-3-Clause
 
 vendoring:

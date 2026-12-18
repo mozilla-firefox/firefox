@@ -45,6 +45,7 @@ EXPORTS.google.protobuf += [
     "src/google/protobuf/port.h",
     "src/google/protobuf/port_def.inc",
     "src/google/protobuf/port_undef.inc",
+    "src/google/protobuf/private_access.h",
     "src/google/protobuf/raw_ptr.h",
     "src/google/protobuf/reflection_mode.h",
     "src/google/protobuf/repeated_field.h",
@@ -103,6 +104,7 @@ SOURCES += [
     "src/google/protobuf/micro_string.cc",
     "src/google/protobuf/parse_context.cc",  # port_def conflicts
     "src/google/protobuf/port.cc",
+    "src/google/protobuf/private_access.cc",
     "src/google/protobuf/raw_ptr.cc",
     "src/google/protobuf/reflection_mode.cc",
     "src/google/protobuf/repeated_field.cc",  # port_def conflicts
