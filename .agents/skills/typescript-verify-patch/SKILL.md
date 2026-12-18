@@ -200,16 +200,17 @@ nullability. Run it from the tree's root:
 
 It names the covering entry, the pages with a directive for the file, any
 comment jsdoc drops whole over a type it cannot parse, any type expression jsdoc
-still rejects (one the plugin missed, which renders as an empty row), and any
-doclet jsdoc cannot name, which aborts `./mach doc`. When it reports a hit, run
-it at the base too and compare the hits without their line numbers, which shift
-with every line the patch adds or removes above: only a hit the base lacks is
-the patch's. Only a patch that adds or removes a directive, or edits
-`js_source_paths` itself, needs a real `./mach doc`. For that, and for a page
-that comes out wrong, use the `documentation` skill and its
-`references/js-api-references.md`. To choose which type spellings to change, see
-**The same comments feed tsc, eslint's jsdoc rules and … sphinx-js, and they
-disagree about type syntax** in
+still rejects (one the plugin missed, which renders as an empty row), any doclet
+jsdoc cannot name, and any two documented doclets that share a name, such as a
+documented getter and setter for one property. Either of the last two aborts
+`./mach doc`. When it reports a hit, run it at the base too and compare the hits
+without their line numbers, which shift with every line the patch adds or
+removes above: only a hit the base lacks is the patch's. Only a patch that adds
+or removes a directive, or edits `js_source_paths` itself, needs a real
+`./mach doc`. For that, and for a page that comes out wrong, use the
+`documentation` skill and its `references/js-api-references.md`. To choose which
+type spellings to change, see **The same comments feed tsc, eslint's jsdoc rules
+and … sphinx-js, and they disagree about type syntax** in
 `typescript-fix-errors/references/jsdoc-audiences.md`.
 
 **A local lint run doesn't see an `include` entry that points outside your

@@ -7,14 +7,15 @@ to the rendered page. Run from anywhere in a mozilla-central checkout.
 
     ./mach python <this script> <path>...
 
-For each path, four things:
+For each path, it reports whether `docs/config.yml`'s `js_source_paths` covers
+the file, as an entry itself or as a file directly inside an entry's directory
+(jsdoc does not recurse), and which pages carry a `js:autoclass` /
+`js:autofunction` directive, in MyST or rST form, for a symbol it defines. A
+file it does not cover cannot reach a page.
 
-- Whether `docs/config.yml`'s `js_source_paths` covers it, as an entry itself
-  or as a file directly inside an entry's directory (jsdoc does not recurse),
-  and which pages carry a `js:autoclass` / `js:autofunction` directive, in
-  MyST or rST form, for a symbol it defines. A file it does not cover cannot
-  reach a page, which is most of them: about a tenth of the tracked `.mjs`
-  files are covered.
+For a covered file, it also reports each problem it finds in the file's JSDoc,
+under one of these labels:
+
 - `DROPPED`: a comment jsdoc discarded whole over a type it could not parse
   (seen on `@extends`). The symbol loses its documentation silently.
 - `UNPARSEABLE`: a type expression jsdoc rejects. `accept-typescript-types.mjs`
@@ -25,11 +26,17 @@ For each path, four things:
   own doclet in sphinx_js's lookup and aborts `./mach doc` with "More than one
   object matches the path suffix". `docs/jsdoc-plugins/skip-private-members.mjs`
   suppresses the shapes it knows, so this fires only on another.
+- `DUPLICATE`: two documented doclets with one longname, which take the same
+  path in sphinx_js's lookup and abort `./mach doc` with `PathsTaken`, e.g. a
+  documented getter and setter for one property, or `this.x` documented in two
+  methods. `docs/jsdoc-plugins/skip-anonymous-locals.mjs` and
+  `skip-type-casts.mjs` suppress the shapes nobody documents on purpose, so
+  this fires only on another.
 
 Costs well under a second against one file, where a docs build costs minutes and
-reports the first three nowhere. Exits 2 when a path is missing or outside a
-checkout. A per-file jsdoc run is not the tree-wide
-analysis sphinx_js performs, so treat a clean result as evidence, not proof.
+reports only the two problems that abort it. Exits 2 when a path is missing or
+outside a checkout. A per-file jsdoc run is not the tree-wide analysis sphinx_js
+performs, so treat a clean result as evidence, not proof.
 """
 
 import json
@@ -249,6 +256,7 @@ def main():
             continue
 
         top = set()
+        lines_by_name = {}
         for d in found:
             if d.get("undocumented"):
                 continue
@@ -261,6 +269,10 @@ def main():
                     f" at line {where} -- aborts ./mach doc"
                 )
             else:
+                if d.get("comment"):
+                    lines_by_name.setdefault(longname, []).append(
+                        d.get("meta", {}).get("lineno")
+                    )
                 # A directive names the root of a longname. jsdoc gives a
                 # documented class a `memberof` of itself, so the root is not
                 # simply the doclets that have no `memberof`. Every file has
@@ -269,6 +281,13 @@ def main():
                 root_name = re.split(r"[.#~]", longname)[0]
                 if root_name != "<anonymous>":
                     top.add(root_name)
+
+        for longname, lines in lines_by_name.items():
+            if len(lines) > 1:
+                print(
+                    f"  DUPLICATE {longname} at lines"
+                    f" {', '.join(map(str, lines))} -- aborts ./mach doc"
+                )
 
         for page, count in sorted(directives(root, rel, top).items()):
             print(f"  {count} directive{'s' if count > 1 else ''} in {page}")
