@@ -4,6 +4,8 @@ head = "head.js"
 firefox-appdir = "browser"
 support-files = ""
 
+["test_fetch_streaming_upload.js"]
+
 ["test_network_helper.js"]
 
 ["test_network_timings_restart.js"]
