@@ -964,6 +964,29 @@ add_task(async function test_a_rejected_request_has_its_service_code() {
   }
 });
 
+add_task(async function test_a_failed_stream_chunk_has_its_service_code() {
+  for (let [status, mlpaCode, code] of [
+    [undefined, 1, GENERATION_ERRORS.BUDGET],
+    [429, 1, GENERATION_ERRORS.BUDGET],
+    [429, undefined, GENERATION_ERRORS.RATE_LIMIT],
+  ]) {
+    let generating = WidgetGenerator.generate({ prompt: PROMPT });
+    let { reject } = await mockEngine.captureRequest({
+      purpose: PURPOSES.WIDGET_GENERATION,
+    });
+    reject({
+      ok: false,
+      metadata: { errorMessage: mlpaCode },
+      ...(status && { status }),
+    });
+    await Assert.rejects(
+      generating,
+      error => error.code == code,
+      `${status} ${mlpaCode ?? ""}`
+    );
+  }
+});
+
 add_task(async function test_an_aborted_signal_ends_generation() {
   let { createEngine, getToken } = mockEngine;
   createEngine.resetHistory();

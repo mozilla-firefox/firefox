@@ -166,18 +166,23 @@ const REQUEST_ERRORS = new Map([
 ]);
 
 /**
- * @param {Error} error - the error of a failed model request
+ * @param {Error|object} error - the error of a failed model request, or the
+ *   failed progress chunk of a streamed one
+ * @param {number} [error.status] - its HTTP status
+ * @param {number} [error.error] - its MLPA error code
+ * @param {object} [error.metadata] - the progress chunk's metadata, which
+ *   holds its MLPA error code in errorMessage
  * @returns {string} OFFLINE when it got no response while the device has no
  *   connection, or else the GENERATION_ERRORS code for its MLPA error code or
  *   its HTTP status
  */
-function requestErrorCode(error) {
-  if (!error?.status && (Services.io.offline || !Services.io.connectivity)) {
+function requestErrorCode({ status, error, metadata }) {
+  if (!status && (Services.io.offline || !Services.io.connectivity)) {
     return GENERATION_ERRORS.OFFLINE;
   }
   return (
-    MLPA_REQUEST_ERRORS.get(error?.error) ??
-    REQUEST_ERRORS.get(error?.status) ??
+    MLPA_REQUEST_ERRORS.get(error ?? metadata?.errorMessage) ??
+    REQUEST_ERRORS.get(status) ??
     GENERATION_ERRORS.SERVICE
   );
 }
