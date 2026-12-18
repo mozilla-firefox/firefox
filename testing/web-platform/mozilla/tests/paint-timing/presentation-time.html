@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>Paint-timed entries expose a coarsened presentation time</title>
+<script src="/resources/testharness.js"></script>
+<script src="/resources/testharnessreport.js"></script>
+<script src="/resources/testdriver.js"></script>
+<script src="/resources/testdriver-vendor.js"></script>
+<body>
+<script>
+function observeEntry(type, filter = () => true) {
+  return new Promise(resolve => {
+    new PerformanceObserver((list, observer) => {
+      for (const entry of list.getEntries()) {
+        if (filter(entry)) {
+          observer.disconnect();
+          resolve({ entry, deliveredAt: performance.now() });
+          return;
+        }
+      }
+    }).observe({ type, buffered: true });
+  });
+}
+
+function assertPresentationTime({ entry, deliveredAt }) {
+  assert_not_equals(entry.presentationTime, null, "presentationTime is set");
+  assert_greater_than(entry.presentationTime, entry.paintTime,
+                      "presentationTime is after paintTime");
+  // Delivery must wait for the rounded-up presentation time, too.
+  assert_less_than_equal(entry.presentationTime, deliveredAt,
+                         "presentationTime is not in the future on delivery");
+  const remainder = entry.presentationTime % 4;
+  assert_less_than(remainder, 0.01,
+                   "presentationTime is coarsened to a multiple of 4ms when " +
+                   "not cross-origin isolated");
+  assert_equals(entry.startTime, entry.presentationTime,
+                "startTime is the presentation time");
+}
+
+const fcp = observeEntry("paint", e => e.name == "first-contentful-paint");
+const lcp = observeEntry("largest-contentful-paint");
+const container = observeEntry("container");
+
+const div = document.createElement("div");
+div.setAttribute("containertiming", "test");
+div.textContent = "Some contentful text";
+document.body.append(div);
+
+promise_test(async () => {
+  assertPresentationTime(await fcp);
+}, "first-contentful-paint has a presentation time");
+
+promise_test(async () => {
+  const result = await lcp;
+  assertPresentationTime(result);
+  assert_equals(result.entry.renderTime, result.entry.presentationTime,
+                "renderTime is the presentation time");
+}, "largest-contentful-paint has a presentation time");
+
+promise_test(async () => {
+  const result = await container;
+  assertPresentationTime(result);
+  assert_less_than_equal(result.entry.firstRenderTime, result.entry.startTime,
+                         "firstRenderTime is not after startTime");
+}, "container has a presentation time");
+
+promise_test(async () => {
+  const [fcpResult, lcpResult] = await Promise.all([fcp, lcp]);
+  assert_equals(fcpResult.entry.paintTime, lcpResult.entry.paintTime,
+                "FCP and LCP of the same paint share paintTime");
+  assert_equals(fcpResult.entry.presentationTime,
+                lcpResult.entry.presentationTime,
+                "FCP and LCP of the same paint share presentationTime");
+}, "Entries produced by the same paint share their paint timing info");
+
+promise_test(async () => {
+  // Drop the original timing record so the first container painted after
+  // input has to get a fresh paint time even with no existing records.
+  div.removeAttribute("containertiming");
+  const firstInput = observeEntry("first-input");
+  await test_driver.click(div);
+  await firstInput;
+  const lateEntry = observeEntry("container", e => e.identifier === "late");
+  const lateRoot = document.createElement("div");
+  lateRoot.setAttribute("containertiming", "late");
+  lateRoot.textContent = "Content painted after input";
+  const beforePaint = performance.now();
+  document.body.append(lateRoot);
+
+  const result = await lateEntry;
+  assert_greater_than_equal(result.entry.paintTime, beforePaint,
+                            "paintTime belongs to the new container");
+  assertPresentationTime(result);
+  assert_equals(result.entry.firstRenderTime, result.entry.presentationTime,
+                "the first paint uses the new container's presentation time");
+}, "A container added after input gets fresh paint and presentation times");
+</script>
+</body>

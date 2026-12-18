@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>Paint-timed entries are delivered when the pres shell is destroyed before presentation</title>
+<script src="/resources/testharness.js"></script>
+<script src="/resources/testharnessreport.js"></script>
+<body>
+<script>
+// The iframe's first contentful paint happens in a test-controlled refresh,
+// and the iframe is hidden, destroying its pres shell, in the same task. The
+// composite of that paint can therefore only be reported afterwards, so the
+// FCP entry must be delivered by the teardown, without a presentation time.
+// The presentation feedback timeout is raised by the test's metadata so that
+// it cannot be what delivers the entry.
+promise_test(async t => {
+  const iframe = document.createElement("iframe");
+  iframe.srcdoc = "<body></body>";
+  const loaded = new Promise(resolve => iframe.onload = resolve);
+  document.body.append(iframe);
+  await loaded;
+  // Let the iframe's paint suppression end before taking control of refreshes.
+  await new Promise(resolve =>
+    requestAnimationFrame(() => requestAnimationFrame(resolve)));
+
+  const win = iframe.contentWindow;
+  const entryPromise = new Promise(resolve => {
+    new win.PerformanceObserver(list => {
+      for (const e of list.getEntries()) {
+        if (e.name == "first-contentful-paint") {
+          resolve(e);
+        }
+      }
+    }).observe({ type: "paint" });
+  });
+
+  const utils = SpecialPowers.getDOMWindowUtils(window);
+  utils.advanceTimeAndRefresh(0);
+  t.add_cleanup(() => utils.restoreNormalRefresh());
+
+  win.document.body.append("Some contentful text");
+  utils.advanceTimeAndRefresh(16);
+  assert_equals(win.performance.getEntriesByName("first-contentful-paint").length,
+                0, "the entry is pending presentation feedback");
+  iframe.style.display = "none";
+  document.documentElement.getBoundingClientRect();
+  utils.restoreNormalRefresh();
+
+  const entry = await entryPromise;
+  assert_greater_than(entry.paintTime, 0, "paintTime is set");
+  assert_equals(entry.presentationTime, null, "presentationTime is null");
+  assert_equals(entry.startTime, entry.paintTime,
+                "startTime falls back to paintTime");
+}, "first-contentful-paint is delivered after the pres shell is destroyed");
+</script>
+</body>
