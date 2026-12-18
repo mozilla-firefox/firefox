@@ -813,13 +813,13 @@ describe("<TopSiteAddButton>", () => {
     const { container } = render(
       <TopSiteAddButton
         inGrid={true}
-        className="hide-for-small"
+        className="hide-for-s"
         index={3}
         dispatch={jest.fn()}
       />
     );
     expect(
-      container.querySelector("li.add-button-tile.hide-for-small")
+      container.querySelector("li.add-button-tile.hide-for-s")
     ).toBeInTheDocument();
   });
 
@@ -856,13 +856,12 @@ describe("<TopSiteList> Add button rendering", () => {
   it("renders the in-grid add button and wraps when 2 rows are enabled and 6 shortcuts fill a narrow row", () => {
     const { container } = renderList(buildTopSitesList(makeRows(6), 2, 8), {
       TopSitesRows: 2,
-      Prefs: { values: { "nova.enabled": true } },
     });
     const addTile = container.querySelector(
       ".top-sites-list > li.add-button-tile"
     );
     expect(addTile).toBeInTheDocument();
-    expect(addTile).not.toHaveClass("nova-hide-for-xs");
+    expect(addTile).not.toHaveClass("hide-for-xs");
     expect(
       container.querySelector(".add-button-hidden")
     ).not.toBeInTheDocument();
@@ -1045,7 +1044,7 @@ describe("<TopSiteList>", () => {
     );
     expect(container.querySelectorAll(".placeholder")).toHaveLength(3);
   });
-  it("should add a className nova-hide-for-xs to sites after 6/row", () => {
+  it("should add a className hide-for-xs to sites after 6/row", () => {
     const rows = [];
     for (let i = 0; i < TOP_SITES_MAX_SITES_PER_ROW; i++) {
       rows.push({ url: `https://foo${i}.com` });
@@ -1061,7 +1060,7 @@ describe("<TopSiteList>", () => {
         />
       </WrapWithProvider>
     );
-    expect(container.querySelectorAll("li.nova-hide-for-xs")).toHaveLength(2);
+    expect(container.querySelectorAll("li.hide-for-xs")).toHaveLength(2);
   });
 
   describe("Keyboard navigation", () => {

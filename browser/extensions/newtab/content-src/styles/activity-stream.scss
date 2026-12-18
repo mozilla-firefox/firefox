@@ -230,9 +230,8 @@ panel-list:not(:defined) {
 @import "../components/MessageWrapper/MessageWrapper";
 
 // Nova Component Styles
-// @nova-cleanup(merge-styles): Fold TopSites, CardSections and DSCard into their
-// component SCSS and drop those three imports.
-@import "./nova/TopSites";
+// @nova-cleanup(merge-styles): Fold CardSections and DSCard into their
+// component SCSS and drop those two imports.
 @import "./nova/CardSections";
 @import "./nova/DSCard";
 

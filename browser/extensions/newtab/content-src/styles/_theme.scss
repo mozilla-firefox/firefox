@@ -43,13 +43,8 @@ $shadow-image-inset: inset 0 0 0 0.5px $black-15;
   --newtab-element-hover-color: color-mix(in srgb, var(--newtab-background-color) 90%, #{$black});
   --newtab-element-active-color: color-mix(in srgb, var(--newtab-background-color) 80%, #{$black});
 
-  // --newtab-button-*-color is used on all new page card/top site options buttons
-  --newtab-button-background: var(--button-background-color);
-  --newtab-button-focus-background: var(--newtab-button-background);
   --newtab-button-focus-border: var(--focus-outline-color);
-  --newtab-button-hover-background: var(--button-background-color-hover);
   --newtab-button-active-background: var(--button-background-color-active);
-  --newtab-button-text: var(--button-text-color);
 
   // --newtab-button-static*-color is used on pocket cards and require a
   // static color unit due to transparency issues with `color-mix`
