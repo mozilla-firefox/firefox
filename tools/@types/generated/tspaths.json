@@ -145,6 +145,12 @@
       "chrome://browser/content/aiwindow/components/monitors-display.mjs": [
         "../../../browser/components/aiwindow/ui/components/monitors-display/monitors-display.mjs"
       ],
+      "chrome://browser/content/aiwindow/components/research-display.mjs": [
+        "../../../browser/components/aiwindow/ui/components/research-display/research-display.mjs"
+      ],
+      "chrome://browser/content/aiwindow/components/research-report-item.mjs": [
+        "../../../browser/components/aiwindow/ui/components/research-report-item/research-report-item.mjs"
+      ],
       "chrome://browser/content/aiwindow/components/smartwindow-chip.mjs": [
         "../../../browser/components/aiwindow/ui/components/smartwindow-chip/smartwindow-chip.mjs"
       ],

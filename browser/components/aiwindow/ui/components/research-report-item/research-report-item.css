@@ -1,0 +1,97 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+:host {
+  display: block;
+}
+
+.card {
+  background-color: var(--background-color-box);
+  border: var(--border-width) solid var(--border-color-deemphasized);
+  border-radius: var(--border-radius-large);
+  padding: var(--space-large);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-medium);
+  cursor: pointer;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-small);
+}
+
+.title {
+  flex: 1;
+  min-width: 0;
+  font-weight: var(--font-weight-semibold);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chev {
+  flex: none;
+  width: var(--icon-size);
+  height: var(--icon-size);
+  padding: 0;
+  border: none;
+  background-color: transparent;
+  background-image: url("chrome://global/skin/icons/arrow-down-12.svg");
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: contain;
+  -moz-context-properties: fill;
+  fill: var(--icon-color);
+
+  @media (prefers-reduced-motion: no-preference) {
+    transition: transform 150ms var(--motion-easing-standard);
+  }
+
+  &[aria-expanded="true"] {
+    transform: rotate(180deg);
+  }
+}
+
+.details {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-medium);
+  cursor: auto;
+}
+
+.topic {
+  margin: 0;
+  color: var(--text-color-deemphasized);
+  overflow-wrap: anywhere;
+}
+
+.sources {
+  display: flex;
+  align-items: center;
+  gap: var(--space-small);
+  color: var(--text-color-deemphasized);
+}
+
+.source-icons {
+  display: flex;
+}
+
+.source-icon {
+  width: var(--icon-size);
+  height: var(--icon-size);
+  border-radius: var(--border-radius-circle);
+  background-color: var(--background-color-box);
+
+  &:not(:first-child) {
+    margin-inline-start: calc(-1 * var(--space-xsmall));
+  }
+}
+
+.actions {
+  display: flex;
+  gap: var(--space-small);
+}

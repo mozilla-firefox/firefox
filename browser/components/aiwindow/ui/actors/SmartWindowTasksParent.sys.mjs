@@ -32,10 +32,13 @@ const lazy = XPCOMUtils.declareLazy({
  * @property {string} id - The report id
  * @property {string} title - The generated report title, or the topic until
  *   there is one
+ * @property {string} shortTitle - Short title derived from the topic
+ * @property {string} topic - What the user asked to research
  * @property {string} status - One of RESEARCH_STATUS
  * @property {number} startedAt - Epoch ms when the report started
  * @property {?number} finishedAt - Epoch ms when it ended, or null
- * @property {number} pagesRead - Pages the report read
+ * @property {Array<{url: string, fromTab: boolean}>} sources - Pages the
+ *   report read, and whether each was one of the user's tabs
  * @property {boolean} hasReport - Whether there is a finished report to open
  */
 
@@ -47,10 +50,17 @@ function toResearchReportItem(report) {
   return {
     id: report.reportId,
     title: report.reportTitle || report.topic,
+    shortTitle: report.shortTitle || report.topic,
+    topic: report.topic,
     status: report.status,
     startedAt: report.startedAt,
     finishedAt: report.finishedAt,
-    pagesRead: report.pagesRead,
+    sources: report.sources
+      .filter(source => source.extracted)
+      .map(source => ({
+        url: source.url,
+        fromTab: source.id.startsWith("tab_"),
+      })),
     hasReport: report.status === lazy.RESEARCH_STATUS.READY && !!report.slug,
   };
 }

@@ -101,6 +101,37 @@ smartwindow-research-card-tabs-log =
 # address; keep it and the element (with its name) unchanged.
 smartwindow-research-card-tasks-note = This chat can’t change the report once it starts. To check on it, go to <a data-l10n-name="tasks">about:smartwindowtasks</a>.
 
+## Research on the Tasks page
+## The group of research reports on about:smartwindowtasks.
+
+# Heading for the group of research reports on the Tasks page.
+smartwindow-tasks-page-group-research = Research
+
+# Under an expanded research report, next to the icons of the pages it read.
+# This counts pages the research read, which can differ from the sources
+# listed in the finished report.
+# Variables:
+#   $count (number) - The number of pages the report read
+smartwindow-research-item-sources =
+    { $count ->
+        [one] { $count } page read
+       *[other] { $count } pages read
+    }
+
+# Same as smartwindow-research-item-sources, when some of the pages read were
+# the user's open tabs.
+# Variables:
+#   $count (number) - The number of pages the report read
+#   $tabCount (number) - How many of those pages were the user's tabs
+smartwindow-research-item-sources-with-tabs =
+    { $count ->
+        [one] { $count } page read · { $tabCount } from your tabs
+       *[other] { $count } pages read · { $tabCount } from your tabs
+    }
+
+# Button that opens a finished research report.
+smartwindow-research-item-open-report = Open report
+
 ## Smart Page generated pages
 
 # Shown above the title of a generated page that was created today.

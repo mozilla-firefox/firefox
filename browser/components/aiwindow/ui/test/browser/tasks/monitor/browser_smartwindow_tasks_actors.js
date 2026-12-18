@@ -14,19 +14,27 @@ const READY_REPORT = {
   id: "report-ready",
   reportId: "report-ready",
   topic: "compare cat food",
+  shortTitle: "Cat food",
   reportTitle: "Comparing Cat Food Options",
   status: "ready",
   startedAt: 1000,
   finishedAt: 2000,
-  pagesRead: 9,
+  pagesRead: 4,
   slug: "comparing-cat-food-options",
   convId: "conv-1",
-  sources: [{ id: "tab_1", url: "https://example.com/" }],
+  sources: [
+    { id: "tab_1", url: "https://example.com/", extracted: true },
+    { id: "result_1", url: "https://example.org/a", extracted: true },
+    { id: "result_2", url: "https://example.org/b", extracted: false },
+    { id: "result_3", url: "https://example.net/c", extracted: true },
+    { id: "result_4", url: "https://example.net/d", extracted: true },
+  ],
 };
 const RUNNING_REPORT = {
   id: "report-running",
   reportId: "report-running",
   topic: "what are rugrats?",
+  shortTitle: "",
   reportTitle: "",
   status: "running",
   startedAt: 3000,
@@ -487,23 +495,32 @@ describe("the Smart Window tasks page", () => {
               {
                 id: "report-running",
                 title: "what are rugrats?",
+                shortTitle: "what are rugrats?",
+                topic: "what are rugrats?",
                 status: "running",
                 startedAt: 3000,
                 finishedAt: null,
-                pagesRead: 1,
+                sources: [],
                 hasReport: false,
               },
               {
                 id: "report-ready",
                 title: "Comparing Cat Food Options",
+                shortTitle: "Cat food",
+                topic: "compare cat food",
                 status: "ready",
                 startedAt: 1000,
                 finishedAt: 2000,
-                pagesRead: 9,
+                sources: [
+                  { url: "https://example.com/", fromTab: true },
+                  { url: "https://example.org/a", fromTab: false },
+                  { url: "https://example.net/c", fromTab: false },
+                  { url: "https://example.net/d", fromTab: false },
+                ],
                 hasReport: true,
               },
             ],
-            "Each report is listed in order with its title, status, dates and pages read, and nothing else"
+            "Each report is listed in order with its titles, status, dates and only the pages it read"
           );
         });
 

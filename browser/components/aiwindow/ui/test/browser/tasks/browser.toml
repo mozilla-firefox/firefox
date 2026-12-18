@@ -29,3 +29,5 @@ support-files = [
 ]
 
 ["browser_tasks_monitor_panel_rows.js"]
+
+["browser_tasks_research_section.js"]
