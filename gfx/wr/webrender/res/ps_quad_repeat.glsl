@@ -101,11 +101,12 @@ vec4 pattern_fragment(vec4 color) {
     // This takes care of the bottom and right inflated parts.
     // We do it after the modulo because the latter wraps around the values exactly on
     // the right and bottom edges, which we do not want.
+    // Use the sample bounds so that filtering does not read outside of the image.
     if (local_uv.x >= v_repetitions.x) {
-        repeated_uv.x = v_uv_bounds.z;
+        repeated_uv.x = v_uv_sample_bounds.z;
     }
     if (local_uv.y >= v_repetitions.y) {
-        repeated_uv.y = v_uv_bounds.w;
+        repeated_uv.y = v_uv_sample_bounds.w;
     }
 
     vec4 texel = TEX_SAMPLE(sColor0, repeated_uv);
