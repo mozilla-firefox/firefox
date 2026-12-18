@@ -143,22 +143,16 @@
   }
 
   &[orient="horizontal"] {
-    --tab-group-label-highlight-radius: 2px;
     --tab-group-label-margin-flow-start: 3px;
   }
 
   &[orient="vertical"] {
-    --tab-group-label-highlight-radius: 4px;
-    --tab-group-label-margin-flow-start: var(--space-small);
+    --tab-group-label-margin-flow-start: calc(var(--tab-margin-block) + var(--tab-padding-block-start));
     /* The hover highlight fills a full tab-height row and the tab group
      * label is inset within it. */
     --tab-group-label-hover-inset: 2px;
     --tab-group-label-container-size: var(--tab-min-height);
     --tab-group-label-size: calc(var(--tab-group-label-container-size) - 2 * var(--tab-group-label-hover-inset));
-
-    @media -moz-pref("browser.nova.enabled") {
-      --tab-group-label-margin-flow-start: calc(var(--tab-margin-block) + var(--tab-padding-block-start));
-    }
   }
 }
 
@@ -1884,12 +1878,9 @@ tab-group > tab-split-view-wrapper {
 
     tab-group:not([collapsed]) > .tabbrowser-tab:last-of-type > .tab-stack > .tab-background > &,
     tab-group[collapsed]:not([hasmultipletabs]) & {
-      inset-inline-end: calc(var(--tab-border-radius) / 2);
+      inset-inline-end: calc(-1 * var(--tab-margin-overflow-clip));
       border-start-end-radius: calc(var(--tab-group-line-thickness) / 2);
       border-end-end-radius: calc(var(--tab-group-line-thickness) / 2);
-      @media -moz-pref("browser.nova.enabled") {
-        inset-inline-end: calc(-1 * var(--tab-margin-overflow-clip));
-      }
     }
   }
 
@@ -2056,11 +2047,9 @@ tab-group {
       padding-block-end: var(--space-small);
     }
 
-    @media -moz-pref("browser.nova.enabled") {
-      tab-group[collapsed]:not([hasactivetab]) > & {
-        --tab-group-label-margin-flow-end: calc(var(--tab-margin-block) + var(--tab-padding-block-end));
-        margin-block-end: var(--tab-group-label-margin-flow-end);
-      }
+    tab-group[collapsed]:not([hasactivetab]) > & {
+      --tab-group-label-margin-flow-end: calc(var(--tab-margin-block) + var(--tab-padding-block-end));
+      margin-block-end: var(--tab-group-label-margin-flow-end);
     }
   }
 
@@ -2132,12 +2121,9 @@ tab-group {
    * correctly relative to the group line.
    */
   #tabbrowser-tabs[orient="horizontal"] & {
+    padding-inline-start: var(--space-xsmall);
     padding-inline-end: 3px;
     margin-inline-end: 3px;
-
-    @media -moz-pref("browser.nova.enabled") {
-      padding-inline-start: var(--space-xsmall);
-    }
   }
 
   #tabbrowser-tabs[orient="vertical"] & {
@@ -2166,56 +2152,30 @@ tab-group {
 }
 
 .tab-group-overflow-count {
-  color: var(--tab-group-line-color);
+  text-align: center;
+  color: var(--tab-group-background-color);
   margin: 0;
-  padding: var(--space-small);
+  padding: var(--space-xsmall);
+  background-color: color-mix(in srgb, var(--tab-group-background-color) 10%, transparent);
+  height: var(--tab-group-counter-size);
+  min-width: var(--tab-group-counter-size);
+  border-radius: var(--border-radius-circle);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  line-height: calc(var(--tab-group-counter-size) - 2 * var(--space-xsmall));
 
   #tabbrowser-tabs[orient="vertical"] & {
     margin-inline-start: var(--tab-margin-inline-inner);
-    width: var(--tab-group-counter-size);
+    width: fit-content;
   }
 
   #tabbrowser-tabs[orient="vertical"]:not([expanded]) & {
     margin-inline-start: calc(var(--tab-margin-inline-inner) + (var(--tab-min-height) - var(--tab-group-counter-size)) / 2);
-  }
-
-  @media -moz-pref("browser.nova.enabled") {
-    text-align: center;
-    color: var(--tab-group-background-color);
-    padding: var(--space-xsmall);
-    background-color: color-mix(in srgb, var(--tab-group-background-color) 10%, transparent);
-    height: var(--tab-group-counter-size);
-    min-width: var(--tab-group-counter-size);
-    border-radius: var(--border-radius-circle);
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    line-height: calc(var(--tab-group-counter-size) - 2 * var(--space-xsmall));
-
-    #tabbrowser-tabs[orient="vertical"] & {
-      width: fit-content;
-    }
-
-    #tabbrowser-tabs[orient="vertical"]:not([expanded]) & {
-      padding-inline: 0;
-    }
+    padding-inline: 0;
   }
 }
 
 .tab-group-label-hover-highlight {
-  tab-group[collapsed] & {
-    /* Since effective border radius is the sum of border-radius and box-shadow
-     * spread radius, make sure that these values vary together in order to add
-     * up to --tab-border-radius.
-     */
-    @media not -moz-pref("browser.nova.enabled") {
-      border-radius: calc(var(--tab-border-radius) - var(--tab-group-label-highlight-radius));
-
-      #tabbrowser-tabs[orient="horizontal"] & {
-        padding-block: 4px;
-      }
-    }
-  }
-
   #tabbrowser-tabs[orient="vertical"][expanded] & {
     margin-inline-end: var(--space-medium);
   }
@@ -2223,45 +2183,25 @@ tab-group {
   /* Echo the shape of .tab-group-label, including its sharper bottom start
    * corner.
    */
-  @media -moz-pref("browser.nova.enabled") {
-    #tabbrowser-tabs[orient="vertical"] & {
-      block-size: var(--tab-group-label-container-size);
-      padding-inline: var(--tab-group-label-hover-inset);
-      border-radius: calc(var(--tab-group-label-container-size) / 2);
-      border-end-start-radius: calc(var(--tab-group-label-size) / 8 + var(--tab-group-label-hover-inset));
-    }
+  #tabbrowser-tabs[orient="vertical"] & {
+    block-size: var(--tab-group-label-container-size);
+    padding-inline: var(--tab-group-label-hover-inset);
+    border-radius: calc(var(--tab-group-label-container-size) / 2);
+    border-end-start-radius: calc(var(--tab-group-label-size) / 8 + var(--tab-group-label-hover-inset));
   }
 
   #tabbrowser-tabs[orient="vertical"]:not([expanded]) & {
-    /*
-     * Keep tab group label square in collapsed sidebar centered without
-     * margin: auto, similar to how tabs' .tab-background use margin in order
-     * to stay centered in the collapsed sidebar. This helps prevent the tab
-     * group label from jumping around during the sidebar collapsed-to-expanded
-     * transition.
-     */
-    margin-inline: calc(var(--tab-margin-inline-inner) + (var(--tab-collapsed-background-width) - var(--tab-group-label-size)) / 2);
-
-    @media -moz-pref("browser.nova.enabled") {
-      margin-inline: var(--tab-margin-inline-inner);
-    }
+    margin-inline: var(--tab-margin-inline-inner);
   }
 
   tab-group[collapsed]:not([movingtabgroup]) &:hover,
   tab-group[previewpanelactive] & {
-    @media not -moz-pref("browser.nova.enabled") {
+    #tabbrowser-tabs[orient="vertical"][expanded] & {
       background-color: var(--tab-background-color-hover);
-      box-shadow: 0 0 0 var(--tab-group-label-highlight-radius) var(--tab-background-color-hover);
     }
 
-    @media -moz-pref("browser.nova.enabled") {
-      #tabbrowser-tabs[orient="vertical"][expanded] & {
-        background-color: var(--tab-background-color-hover);
-      }
-
-      .tab-group-label {
-        background-color: var(--tab-group-background-color-hover);
-      }
+    .tab-group-label {
+      background-color: var(--tab-group-background-color-hover);
     }
   }
 }
@@ -2274,14 +2214,11 @@ tab-group {
   white-space: nowrap;
   overflow: hidden;
   text-shadow: none;
-  /* .tab-group-label-hover-highlight shadow surrounds the .tab-group-label; keep
-   * the border radius of the inside element 2px smaller so that these two elements
-   * look good when hovering over a collapsed tab group label.
-   */
-  border-radius: calc(var(--tab-border-radius) - 2px);
-  line-height: calc(var(--tab-group-label-height) - var(--tab-group-line-thickness));
+  border-radius: calc(var(--tab-group-label-size) / 2);
+  border-end-start-radius: calc(var(--tab-group-label-size) / 8);
+  line-height: var(--tab-group-label-size);
   min-height: var(--tab-group-label-height);
-  min-width: var(--tab-group-label-height);
+  min-width: var(--tab-group-label-size);
   max-width: 10em;
   padding-inline: var(--tab-group-label-padding);
   color: var(--tab-group-text-color);
@@ -2315,13 +2252,6 @@ tab-group {
     content: none;
   }
 
-  @media -moz-pref("browser.nova.enabled") {
-    line-height: var(--tab-group-label-size);
-    min-width: var(--tab-group-label-size);
-    border-radius: calc(var(--tab-group-label-size) / 2);
-    border-end-start-radius: calc(var(--tab-group-label-size) / 8);
-  }
-
   tab-group[collapsed] > .tab-group-label-container & {
     color: var(--tab-group-text-color);
     background-color: var(--tab-group-background-color);
@@ -2342,8 +2272,6 @@ tab-group {
   #tabbrowser-tabs[orient="vertical"] & {
     height: var(--tab-group-label-size);
     min-height: auto;
-    line-height: var(--tab-group-label-size);
-    min-width: var(--tab-group-label-size);
 
     #tabbrowser-tabs:not([expanded]) & {
       width: var(--tab-group-label-size);
