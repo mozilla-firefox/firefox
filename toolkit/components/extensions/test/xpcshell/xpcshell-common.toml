@@ -876,6 +876,8 @@ skip-if = [
   "os == 'android'", # bug 1683159
 ]
 
+["test_ext_webRequest_streaming_upload.js"]
+
 ["test_ext_webRequest_style_cache.js"]
 
 ["test_ext_webRequest_suspend.js"]
