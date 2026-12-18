@@ -10362,11 +10362,35 @@ nscoord nsGridContainerFrame::ComputeIntrinsicISize(
           ? aInput.mPercentageBasisForChildren->BSize(gridRI.mWM)
           : NS_UNCONSTRAINEDSIZE;
 
-  if (IsRowSubgrid() && contentBoxBSize == NS_UNCONSTRAINEDSIZE) {
-    // Our rows are the parent grid's rows, and IntrinsicISize() gave us their
-    // size as our percentage basis. If it's indefinite, the parent hasn't
-    // resolved them yet: we're being measured as part of its column sizing,
-    // and resolving the rows here would recurse back into it.
+  const bool needToComputeRowSizes = [&] {
+    if (IsRowSubgrid() && contentBoxBSize == NS_UNCONSTRAINEDSIZE) {
+      // Our rows are the parent grid's rows, and IntrinsicISize() gave us their
+      // size as our percentage basis. If it's indefinite, the parent hasn't
+      // resolved them yet: we're being measured as part of its column sizing,
+      // and resolving the rows here would recurse back into it.
+      return false;
+    }
+    if (HasAnyStateBits(NS_FRAME_DESCENDANT_INTRINSIC_ISIZE_DEPENDS_ON_BSIZE)) {
+      // We have an intrinsic size descendant depending on our bSize.
+      return true;
+    }
+    // If we have any subgrid, orthogonal item, or aspect ratio items that can
+    // transfer a block size into the inline axis, we do need to do row sizing.
+    for (const GridItemInfo& item : gridRI.mGridItems) {
+      if (item.IsSubgrid()) {
+        return true;
+      }
+      auto* f = item.mFrame;
+      if (f->GetWritingMode().IsOrthogonalTo(gridRI.mWM) ||
+          f->GetAspectRatio()) {
+        return true;
+      }
+    }
+    // We could prove that none of our descendant sizes depend on the row sizes.
+    return false;
+  }();
+
+  if (!needToComputeRowSizes) {
     return gridRI.mCols.TotalTrackSizeWithoutAlignment(this);
   }
 
