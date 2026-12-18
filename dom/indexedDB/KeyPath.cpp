@@ -350,7 +350,7 @@ nsresult KeyPath::ExtractKey(JSContext* aCx, const JS::Value& aValue,
     if (result.isErr()) {
       NS_ASSERTION(aKey.IsUnset(), "Encoding error should unset");
       if (result.inspectErr().Is(SpecialValues::Exception)) {
-        result.unwrapErr().AsException().SuppressException();
+        return result.unwrapErr().AsException().StealNSResult();
       }
       return NS_ERROR_DOM_INDEXEDDB_DATA_ERR;
     }

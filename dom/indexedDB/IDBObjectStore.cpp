@@ -451,12 +451,12 @@ void IDBObjectStore::AppendIndexUpdateInfo(
     *aRv = aKeyPath.ExtractKey(aCx, aVal, key);
 
     // If an index's keyPath doesn't match an object, we ignore that object.
-    if (aRv->ErrorCodeIs(NS_ERROR_DOM_INDEXEDDB_DATA_ERR) || key.IsUnset()) {
+    if (aRv->ErrorCodeIs(NS_ERROR_DOM_INDEXEDDB_DATA_ERR)) {
       aRv->SuppressException();
       return;
     }
 
-    if (aRv->Failed()) {
+    if (aRv->Failed() || key.IsUnset()) {
       return;
     }
 
@@ -469,7 +469,13 @@ void IDBObjectStore::AppendIndexUpdateInfo(
   }
 
   JS::Rooted<JS::Value> val(aCx);
-  if (NS_FAILED(aKeyPath.ExtractKeyAsJSVal(aCx, aVal, val.address()))) {
+  *aRv = aKeyPath.ExtractKeyAsJSVal(aCx, aVal, val.address());
+  if (aRv->ErrorCodeIs(NS_ERROR_DOM_INDEXEDDB_DATA_ERR)) {
+    aRv->SuppressException();
+    return;
+  }
+
+  if (aRv->Failed()) {
     return;
   }
 
@@ -521,7 +527,11 @@ void IDBObjectStore::AppendIndexUpdateInfo(
         // Not a value we can do anything with, ignore it.
         if (result.isErr() &&
             result.inspectErr().Is(SpecialValues::Exception)) {
-          result.unwrapErr().AsException().SuppressException();
+          *aRv = std::move(result.unwrapErr().AsException());
+          if (!aRv->ErrorCodeIs(NS_ERROR_DOM_INDEXEDDB_DATA_ERR)) {
+            return;
+          }
+          aRv->SuppressException();
         }
         continue;
       }
@@ -538,7 +548,10 @@ void IDBObjectStore::AppendIndexUpdateInfo(
     if (result.isErr() || value.IsUnset()) {
       // Not a value we can do anything with, ignore it.
       if (result.isErr() && result.inspectErr().Is(SpecialValues::Exception)) {
-        result.unwrapErr().AsException().SuppressException();
+        *aRv = std::move(result.unwrapErr().AsException());
+        if (aRv->ErrorCodeIs(NS_ERROR_DOM_INDEXEDDB_DATA_ERR)) {
+          aRv->SuppressException();
+        }
       }
       return;
     }
