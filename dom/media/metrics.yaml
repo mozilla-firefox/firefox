@@ -617,7 +617,7 @@ media:
     notification_emails:
       - media-alerts@mozilla.com
       - jbillman@mozilla.com
-    expires: 166
+    expires: 171
 
   element_in_page_count:
     type: counter
