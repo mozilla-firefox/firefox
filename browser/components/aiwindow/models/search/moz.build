@@ -6,6 +6,7 @@ with Files("**"):
     BUG_COMPONENT = ("Core", "Machine Learning: General")
 
 MOZ_SRC_FILES += [
+    "RunSearch.sys.mjs",
     "SearchProviders.sys.mjs",
     "SearchWorkflow.sys.mjs",
 ]

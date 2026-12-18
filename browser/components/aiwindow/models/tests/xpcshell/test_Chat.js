@@ -12,8 +12,11 @@ const { SYSTEM_PROMPT_TYPE, MESSAGE_ROLE } = ChromeUtils.importESModule(
 const { Chat } = ChromeUtils.importESModule(
   "moz-src:///browser/components/aiwindow/models/Chat.sys.mjs"
 );
-const { RunSearch, GetPageContent } = ChromeUtils.importESModule(
+const { GetPageContent } = ChromeUtils.importESModule(
   "moz-src:///browser/components/aiwindow/models/Tools.sys.mjs"
+);
+const { RunSearch } = ChromeUtils.importESModule(
+  "moz-src:///browser/components/aiwindow/models/search/RunSearch.sys.mjs"
 );
 const { ToolBroker } = ChromeUtils.importESModule(
   "moz-src:///browser/components/aiwindow/models/tools/ToolBroker.sys.mjs"

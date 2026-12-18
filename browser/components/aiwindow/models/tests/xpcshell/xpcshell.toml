@@ -43,6 +43,8 @@ firefox-appdir = "browser"
 
 ["test_PromptOptimizer.js"]
 
+["test_RunSearch.js"]
+
 ["test_SearchBrowsingHistory.js"]
 
 ["test_SearchBrowsingHistoryDomainBoost.js"]
@@ -68,8 +70,6 @@ firefox-appdir = "browser"
 ["test_Tools_GetUserMemories.js"]
 
 ["test_Tools_ManageTabs.js"]
-
-["test_Tools_RunSearch.js"]
 
 ["test_Tools_SearchBrowsingHistory.js"]
 

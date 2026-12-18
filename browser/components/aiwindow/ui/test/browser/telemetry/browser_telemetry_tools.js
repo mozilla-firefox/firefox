@@ -3,10 +3,15 @@
 
 "use strict";
 
-const { GetPageContent, RunSearch, SEARCH_QUERY_ENDPOINT_PREF } =
-  ChromeUtils.importESModule(
-    "moz-src:///browser/components/aiwindow/models/Tools.sys.mjs"
-  );
+const { GetPageContent } = ChromeUtils.importESModule(
+  "moz-src:///browser/components/aiwindow/models/Tools.sys.mjs"
+);
+const { RunSearch } = ChromeUtils.importESModule(
+  "moz-src:///browser/components/aiwindow/models/search/RunSearch.sys.mjs"
+);
+const { SEARCH_QUERY_ENDPOINT_PREF } = ChromeUtils.importESModule(
+  "moz-src:///browser/components/aiwindow/models/search/SearchProviders.sys.mjs"
+);
 const { buildEngineForFeature } = ChromeUtils.importESModule(
   "moz-src:///browser/components/aiwindow/models/PromptLoader.sys.mjs"
 );

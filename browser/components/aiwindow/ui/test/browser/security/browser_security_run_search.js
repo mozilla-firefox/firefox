@@ -13,7 +13,7 @@ const { SearchService } = ChromeUtils.importESModule(
 );
 
 const { SEARCH_QUERY_ENDPOINT_PREF } = ChromeUtils.importESModule(
-  "moz-src:///browser/components/aiwindow/models/Tools.sys.mjs"
+  "moz-src:///browser/components/aiwindow/models/search/SearchProviders.sys.mjs"
 );
 
 const { SearchTheWebTool } = ChromeUtils.importESModule(

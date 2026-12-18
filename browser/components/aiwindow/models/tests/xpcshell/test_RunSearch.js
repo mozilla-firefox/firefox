@@ -5,7 +5,7 @@
 do_get_profile();
 
 const { RunSearch } = ChromeUtils.importESModule(
-  "moz-src:///browser/components/aiwindow/models/Tools.sys.mjs"
+  "moz-src:///browser/components/aiwindow/models/search/RunSearch.sys.mjs"
 );
 
 add_task(async function test_run_search_is_callable() {

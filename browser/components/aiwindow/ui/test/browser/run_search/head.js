@@ -9,13 +9,15 @@ Services.scriptloader.loadSubScript(
   this
 );
 
-const {
-  RunSearch,
-  SEARCH_QUERY_ENDPOINT_PREF,
-  SEARCH_QUERY_APIKEY_PREF,
-  SEARCH_THE_WEB_FAST_PREF,
-} = ChromeUtils.importESModule(
-  "moz-src:///browser/components/aiwindow/models/Tools.sys.mjs"
+const { RunSearch } = ChromeUtils.importESModule(
+  "moz-src:///browser/components/aiwindow/models/search/RunSearch.sys.mjs"
+);
+const { SEARCH_QUERY_ENDPOINT_PREF, SEARCH_QUERY_APIKEY_PREF } =
+  ChromeUtils.importESModule(
+    "moz-src:///browser/components/aiwindow/models/search/SearchProviders.sys.mjs"
+  );
+const { SEARCH_THE_WEB_FAST_PREF } = ChromeUtils.importESModule(
+  "moz-src:///browser/components/aiwindow/models/search/SearchWorkflow.sys.mjs"
 );
 
 const { MockSearchManager } = ChromeUtils.importESModule(

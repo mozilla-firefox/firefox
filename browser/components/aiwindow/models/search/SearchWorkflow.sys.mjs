@@ -34,11 +34,7 @@ import {
 import { sanitizeUntrustedContent } from "moz-src:///browser/components/aiwindow/models/ChatUtils.sys.mjs";
 import { AuthProvider } from "moz-src:///browser/components/aiwindow/models/AuthProvider.sys.mjs";
 import { ExaSearchProvider } from "moz-src:///browser/components/aiwindow/models/search/SearchProviders.sys.mjs";
-import {
-  GetPageContent,
-  SEARCH_THE_WEB_PATH,
-  selectSearchTheWebPath,
-} from "moz-src:///browser/components/aiwindow/models/Tools.sys.mjs";
+import { GetPageContent } from "moz-src:///browser/components/aiwindow/models/Tools.sys.mjs";
 import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
 
 const lazy = XPCOMUtils.declareLazy({
@@ -55,6 +51,35 @@ const lazy = XPCOMUtils.declareLazy({
   clearTimeout: "resource://gre/modules/Timer.sys.mjs",
   JsonSchema: "resource://gre/modules/JsonSchema.sys.mjs",
 });
+
+// When true, search_the_web returns Exa snippets straight to the main
+// assistant. When false, it runs the answer-generation flow with page reads.
+// The two paths return different shapes and so need different tool configs.
+export const SEARCH_THE_WEB_FAST_PREF = "browser.smartwindow.searchTheWebFast";
+
+/**
+ * The paths search_the_web can take. Each returns a different shape, so the
+ * tool config offered to the model has to match the one that will run.
+ *
+ * @enum {string}
+ */
+export const SEARCH_THE_WEB_PATH = Object.freeze({
+  FAST: "fast",
+  GROUNDED: "grounded",
+});
+
+/**
+ * Which path search_the_web takes for the current profile. The single source of
+ * truth for the selection: SearchWorkflow dispatches on it and SearchTheWebTool
+ * picks the matching definition from it, so the two cannot drift apart.
+ *
+ * @returns {SEARCH_THE_WEB_PATH}
+ */
+export function selectSearchTheWebPath() {
+  return Services.prefs.getBoolPref(SEARCH_THE_WEB_FAST_PREF, true)
+    ? SEARCH_THE_WEB_PATH.FAST
+    : SEARCH_THE_WEB_PATH.GROUNDED;
+}
 
 // How many times search_the_web may reach the search provider while the
 // assistant writes one response.

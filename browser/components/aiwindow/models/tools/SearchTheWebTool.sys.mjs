@@ -8,14 +8,15 @@ import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
 const lazy = XPCOMUtils.declareLazy({
   hasReachedSearchLimit:
     "moz-src:///browser/components/aiwindow/models/search/SearchWorkflow.sys.mjs",
-  RunSearch: "moz-src:///browser/components/aiwindow/models/Tools.sys.mjs",
+  RunSearch:
+    "moz-src:///browser/components/aiwindow/models/search/RunSearch.sys.mjs",
   runSearchTheWeb:
     "moz-src:///browser/components/aiwindow/models/search/SearchWorkflow.sys.mjs",
   SEARCH_THE_WEB_PATH:
-    "moz-src:///browser/components/aiwindow/models/Tools.sys.mjs",
+    "moz-src:///browser/components/aiwindow/models/search/SearchWorkflow.sys.mjs",
   SearchService: "moz-src:///toolkit/components/search/SearchService.sys.mjs",
   selectSearchTheWebPath:
-    "moz-src:///browser/components/aiwindow/models/Tools.sys.mjs",
+    "moz-src:///browser/components/aiwindow/models/search/SearchWorkflow.sys.mjs",
 });
 
 const NAME = "search_the_web";

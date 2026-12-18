@@ -28,7 +28,7 @@ const { MockEngineManager, MockSearchManager } = ChromeUtils.importESModule(
 );
 const { SEARCH_QUERY_APIKEY_PREF, SEARCH_QUERY_ENDPOINT_PREF } =
   ChromeUtils.importESModule(
-    "moz-src:///browser/components/aiwindow/models/Tools.sys.mjs"
+    "moz-src:///browser/components/aiwindow/models/search/SearchProviders.sys.mjs"
   );
 const { AITab } = ChromeUtils.importESModule(
   "moz-src:///browser/components/aiwindow/models/aitab/AITab.sys.mjs"

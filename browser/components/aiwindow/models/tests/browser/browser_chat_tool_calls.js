@@ -31,10 +31,15 @@ const { ToolUI, UI_TYPES, UI_UPDATE_TYPES } = ChromeUtils.importESModule(
 const { MODEL_FEATURES, SERVICE_TYPES, PURPOSES } = ChromeUtils.importESModule(
   "moz-src:///browser/components/aiwindow/models/Utils.sys.mjs"
 );
-const { GetPageContent, RunSearch, SEARCH_THE_WEB_FAST_PREF } =
-  ChromeUtils.importESModule(
-    "moz-src:///browser/components/aiwindow/models/Tools.sys.mjs"
-  );
+const { GetPageContent } = ChromeUtils.importESModule(
+  "moz-src:///browser/components/aiwindow/models/Tools.sys.mjs"
+);
+const { RunSearch } = ChromeUtils.importESModule(
+  "moz-src:///browser/components/aiwindow/models/search/RunSearch.sys.mjs"
+);
+const { SEARCH_THE_WEB_FAST_PREF } = ChromeUtils.importESModule(
+  "moz-src:///browser/components/aiwindow/models/search/SearchWorkflow.sys.mjs"
+);
 const { SearchTheWebTool } = ChromeUtils.importESModule(
   "moz-src:///browser/components/aiwindow/models/tools/SearchTheWebTool.sys.mjs"
 );

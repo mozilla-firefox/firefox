@@ -2,7 +2,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-import { RUN_SEARCH } from "moz-src:///browser/components/aiwindow/models/Tools.sys.mjs";
+import { RUN_SEARCH } from "moz-src:///browser/components/aiwindow/models/search/RunSearch.sys.mjs";
 import { SearchTheWebTool } from "moz-src:///browser/components/aiwindow/models/tools/SearchTheWebTool.sys.mjs";
 import { ToolBroker } from "moz-src:///browser/components/aiwindow/models/tools/ToolBroker.sys.mjs";
 
