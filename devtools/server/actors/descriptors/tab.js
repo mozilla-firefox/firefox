@@ -67,6 +67,8 @@ class TabDescriptorActor extends Actor {
   constructor(connection, browser) {
     super(connection, tabDescriptorSpec);
     this._browser = browser;
+    // Pending navigateTo listeners; web progress only holds them weakly.
+    this._navigationListeners = new Set();
   }
 
   form() {
@@ -322,17 +324,23 @@ class TabDescriptorActor extends Actor {
       listener,
       Ci.nsIWebProgress.NOTIFY_STATE_WINDOW
     );
-    this._browser.browsingContext.loadURI(validURL, {
-      triggeringPrincipal: Services.scriptSecurityManager.getSystemPrincipal(),
-    });
+    this._navigationListeners.add(listener);
+    try {
+      this._browser.browsingContext.loadURI(validURL, {
+        triggeringPrincipal:
+          Services.scriptSecurityManager.getSystemPrincipal(),
+      });
 
-    await deferred.promise;
+      await deferred.promise;
 
-    logger.debug(`navigateTo completed (${navigationInfo})`);
-    this._browser.removeProgressListener(
-      listener,
-      Ci.nsIWebProgress.NOTIFY_STATE_WINDOW
-    );
+      logger.debug(`navigateTo completed (${navigationInfo})`);
+    } finally {
+      this._navigationListeners.delete(listener);
+      this._browser.removeProgressListener(
+        listener,
+        Ci.nsIWebProgress.NOTIFY_STATE_WINDOW
+      );
+    }
   }
 
   goBack() {
@@ -374,6 +382,7 @@ class TabDescriptorActor extends Actor {
   destroy() {
     this.emit("descriptor-destroyed");
     this._browser = null;
+    this._navigationListeners.clear();
 
     super.destroy();
   }
