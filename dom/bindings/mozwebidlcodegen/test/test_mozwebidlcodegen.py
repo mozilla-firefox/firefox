@@ -80,6 +80,12 @@ class TestWebIDLCodegenManager(unittest.TestCase):
     def _get_manager(self):
         return WebIDLCodegenManager(**self._get_manager_args())
 
+    def test_global_define_files_sorted(self):
+        self.assertEqual(
+            list(WebIDLCodegenManager.GLOBAL_DEFINE_FILES),
+            sorted(WebIDLCodegenManager.GLOBAL_DEFINE_FILES),
+        )
+
     def test_unknown_state_version(self):
         """Loading a state file with a too new version resets state."""
         args = self._get_manager_args()

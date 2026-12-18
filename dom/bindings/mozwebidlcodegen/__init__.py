@@ -255,17 +255,17 @@ class WebIDLCodegenManager(LoggingMixin):
     }
 
     # Global parser derived definition files.
-    GLOBAL_DEFINE_FILES = {
+    GLOBAL_DEFINE_FILES = (
         "BindingNames.cpp",
+        "PrototypeList.cpp",
         "RegisterBindings.cpp",
         "RegisterWorkerBindings.cpp",
         "RegisterWorkerDebuggerBindings.cpp",
         "RegisterWorkletBindings.cpp",
         "UnionTypes.cpp",
-        "PrototypeList.cpp",
         "WebIDLPrefs.cpp",
         "WebIDLSerializable.cpp",
-    }
+    )
 
     def __init__(
         self,

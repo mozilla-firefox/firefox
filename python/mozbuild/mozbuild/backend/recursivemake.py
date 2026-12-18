@@ -2644,7 +2644,7 @@ class RecursiveMakeBackend(MakeBackend):
             mk.dump(fh, removal_guard=False)
 
         backend_file = self._get_backend_file_for(webidls)
-        for f in sorted(global_define_files):
+        for f in global_define_files:
             backend_file.write(f"CPPSRCS += {f}\n")
         backend_file.write("CPPSRCS += $(unified_binding_cpp_files)\n")
 

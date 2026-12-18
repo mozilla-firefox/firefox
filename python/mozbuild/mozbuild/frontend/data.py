@@ -332,7 +332,7 @@ class WebIDLCollection(ContextDerived):
     def all_source_files(self):
         from mozwebidlcodegen import WebIDLCodegenManager
 
-        return sorted(list(WebIDLCodegenManager.GLOBAL_DEFINE_FILES)) + sorted(
+        return list(WebIDLCodegenManager.GLOBAL_DEFINE_FILES) + sorted(
             set(p for p, _ in self.unified_source_mapping)
         )
 
