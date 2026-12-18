@@ -7,6 +7,8 @@
 #ifndef vm_CommonPropertyNames_h
 #define vm_CommonPropertyNames_h
 
+#include "frontend/TokenKind.h"  // IF_DECORATORS
+
 // The following common atoms are reserved by the js::StaticStrigs /
 // js::frontend::WellKnownParserAtoms{,_ROM} mechanisms. We still use a named
 // reference for the parser and VM to use.

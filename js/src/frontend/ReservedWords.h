@@ -7,6 +7,8 @@
 #ifndef vm_ReservedWords_h
 #define vm_ReservedWords_h
 
+#include "frontend/TokenKind.h"  // IF_DECORATORS
+
 #define FOR_EACH_JAVASCRIPT_RESERVED_WORD(MACRO)                \
   MACRO(false, false_, TokenKind::False)                        \
   MACRO(true, true_, TokenKind::True)                           \

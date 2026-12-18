@@ -124,10 +124,4 @@ using MutableHandleVector = MutableHandle<StackGCVector<T>>;
 
 using jsid = JS::PropertyKey;
 
-#ifdef ENABLE_DECORATORS
-#  define IF_DECORATORS(x, ...) x
-#else
-#  define IF_DECORATORS(x, ...) __VA_ARGS__
-#endif
-
 #endif /* js_TypeDecls_h */
