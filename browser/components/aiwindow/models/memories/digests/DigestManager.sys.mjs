@@ -20,6 +20,8 @@ const lazy = XPCOMUtils.declareLazy({
     "moz-src:///browser/components/aiwindow/models/PromptLoader.sys.mjs",
   ChatConversation:
     "moz-src:///browser/components/aiwindow/ui/modules/ChatConversation.sys.mjs",
+  DEFAULT_DIGEST_SCHEDULE:
+    "moz-src:///browser/components/aiwindow/models/memories/digests/DigestConstants.sys.mjs",
   DIGEST_EXCLUDED_DOMAINS:
     "moz-src:///browser/components/aiwindow/models/memories/digests/DigestConstants.sys.mjs",
   DIGEST_LOOKBACK_MS:
@@ -104,6 +106,8 @@ const MAX_NUM_REPORTS_PER_DIGEST = 30;
 // Digest failed LLM call retry params
 const DIGEST_SUGGESTION_MAX_ATTEMPTS = 3;
 const DIGEST_SUGGESTION_RETRY_DELAY_MS = 12_000;
+// A best suggestion's pregenerated report is kept this long before it is replaced.
+const PREGENERATED_REPORT_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 
 // Digest fields that can be directly edited in the configuration modal.
 const EDITABLE_FIELDS = new Set([
@@ -274,6 +278,9 @@ export const DigestManager = {
    * Return all suggested-type digests, split into the one suggestion
    * generation picked as the highest confidence and the rest.
    *
+   * The best suggestion is only returned as `best` once its report is
+   * pregenerated. Until then, as when pregeneration failed, it is in `other`.
+   *
    * @returns {Promise<{best: Digest[], other: Digest[]}>} `best` holds at most
    *   one digest; `other` holds the rest, in stored order.
    */
@@ -281,7 +288,10 @@ export const DigestManager = {
     const best = [];
     const other = [];
     for (const digest of await this._getAllSuggestedDigests()) {
-      (digest.best_suggestion ? best : other).push(digest);
+      const hasReport = digest.ai_tab_slug.some(
+        ({ ran_at }) => ran_at !== null
+      );
+      (digest.best_suggestion && hasReport ? best : other).push(digest);
     }
     return { best, other };
   },
@@ -429,15 +439,24 @@ export const DigestManager = {
   },
 
   /**
-   * Delete a digest by ID
+   * Delete a digest by ID, along with its AI tab pages.
    *
-   * If a generation is inflight, it's canceled before the digest is deleted.
+   * If a generation is inflight, it's canceled first.
+   * Then, the digest's pages are deleted first, so a
+   * failed delete leaves the digest in place rather
+   * than its pages orphaned. The digest, itself, is
+   * deleted last.
    *
    * @param {string} id - Digest ID
    * @returns {Promise<boolean>} True if a digest was removed.
    */
   async deleteDigest(id) {
     this._cancelDigestReport(id);
+    const digest = await this.getDigestById(id);
+    if (!digest) {
+      return false;
+    }
+    await this._deleteDigestReports(digest);
     return lazy.DigestStore.deleteDigest(id);
   },
 
@@ -492,6 +511,25 @@ export const DigestManager = {
     if (!digest) {
       return null;
     }
+    await this._deleteDigestReports(digest);
+    return lazy.DigestStore.updateDigest(id, {
+      status: lazy.DIGEST_STATUS.DISABLED,
+      next_run_time: null,
+      enabled_at: null,
+      ai_tab_slug: [],
+    });
+  },
+
+  /**
+   * Delete the AI tab pages, and their conversations, of every report a
+   * digest has generated. The digest itself is not changed, so the caller
+   * clears its ai_tab_slug.
+   *
+   * @param {Digest} digest
+   * @throws {Error} The first error from AITab.deletePage; pages before it
+   *   are already deleted.
+   */
+  async _deleteDigestReports(digest) {
     for (const { slug, ran_at } of digest.ai_tab_slug) {
       // Suggested digests get their first slug pregenerated, but it does
       // not map to an AITabStore entry until the first report is generated
@@ -499,12 +537,6 @@ export const DigestManager = {
         await lazy.AITab.deletePage(slug);
       }
     }
-    return lazy.DigestStore.updateDigest(id, {
-      status: lazy.DIGEST_STATUS.DISABLED,
-      next_run_time: null,
-      enabled_at: null,
-      ai_tab_slug: [],
-    });
   },
 
   /**
@@ -721,7 +753,8 @@ export const DigestManager = {
    * again before its next scheduled time. Each report's page is added to the
    * digest's ai_tab_slug, replacing the slug suggested for the first page if
    * there is one. ai_tab_slug keeps the {@link MAX_NUM_REPORTS_PER_DIGEST}
-   * newest; older pages are deleted.
+   * newest; older pages are deleted. Only an enabled digest is marked unread,
+   * so a suggestion's pregenerated report doesn't make it unread once enabled.
    *
    * Reports for the same digest cannot run concurrently. If a generation run
    * is already in progress for the requested digest, we wait for it to finish.
@@ -857,7 +890,7 @@ export const DigestManager = {
     await lazy.DigestStore.updateDigest(id, {
       ...runUpdates,
       ai_tab_slug: keptAITabSlugs,
-      unread: true,
+      ...(digest.status === lazy.DIGEST_STATUS.ENABLED && { unread: true }),
     });
 
     for (const { slug } of aiTabSlugs.slice(0, -MAX_NUM_REPORTS_PER_DIGEST)) {
@@ -948,7 +981,8 @@ export const DigestManager = {
    * when there are no new candidates or the LLM call fails.
    *
    * Unless the LLM call fails, the suggestion backing the strongest candidate
-   * memory is then marked as the best suggestion.
+   * memory is then marked as the best suggestion, and its report is
+   * pregenerated by {@link DigestManager._pregenerateBestDigestReport}.
    *
    * @param {object} [options]
    * @param {number} [options.maxAttempts] - Maximum LLM call attempts.
@@ -979,7 +1013,9 @@ export const DigestManager = {
       lazy.console.debug(
         "Every candidate memory already backs a digest suggestion"
       );
-      await this._markBestDigestSuggestion(memories);
+      await this._pregenerateBestDigestReport(
+        await this._markBestDigestSuggestion(memories)
+      );
       return [];
     }
 
@@ -1061,11 +1097,14 @@ export const DigestManager = {
         new Set(memories.map(memory => memory.id))
       );
     }
-    await this._markBestDigestSuggestion(memories);
+    await this._pregenerateBestDigestReport(
+      await this._markBestDigestSuggestion(memories)
+    );
     if (!saved.length) {
       return saved;
     }
-    // Re-read so the returned digests carry the best suggestion mark
+    // Re-read so the returned digests carry the best suggestion mark and the
+    // pregenerated report
     return lazy.DigestStore.getDigests({
       digestIds: new Set(saved.map(({ id }) => id)),
     });
@@ -1075,9 +1114,14 @@ export const DigestManager = {
    * Mark the single best digest suggestion and make sure no other suggestions
    * are marked.
    *
-   * The suggestion backing the strongest one is the best.
+   * The suggestion backing the strongest one is the best. The best gets
+   * {@link DEFAULT_DIGEST_SCHEDULE} if it has no schedule. A suggestion that
+   * loses the mark goes back to having no schedule, and its pregenerated
+   * report is deleted with {@link DigestManager._resetDigestSuggestionReports}.
    *
    * @param {Array<object>} memories - Candidate memories
+   * @returns {Promise<Digest|null>} The best suggestion, or null if no
+   *   suggestion backs a candidate memory.
    */
   async _markBestDigestSuggestion(memories) {
     const suggestions = await this._getAllSuggestedDigests();
@@ -1097,25 +1141,185 @@ export const DigestManager = {
       );
 
     // Flag the digest suggestion with the strongest memory as the best suggestion
+    let markedBest = best;
     for (const digest of suggestions) {
       const isBest = digest === best;
+      let updates = {};
       if (digest.best_suggestion !== isBest) {
-        await lazy.DigestStore.updateDigest(digest.id, {
-          best_suggestion: isBest,
-        });
+        updates.best_suggestion = isBest;
+
+        // Remove the schedule and pregenerated report from a suggestion
+        // This happens if a suggestion was the best option in a prior run
+        if (!isBest) {
+          updates = {
+            ...updates,
+            ...(await this._resetDigestSuggestionReports(digest)),
+            schedule: null,
+          };
+        }
       }
+      // Make sure the best suggestion has the default schedule
+      if (isBest && !digest.schedule) {
+        updates.schedule = lazy.DEFAULT_DIGEST_SCHEDULE;
+      }
+      if (Object.keys(updates).length) {
+        const updated = await lazy.DigestStore.updateDigest(digest.id, updates);
+        if (isBest) {
+          markedBest = updated;
+        }
+      }
+    }
+    return markedBest;
+  },
+
+  /**
+   * Delete a suggestion's report pages and return the updates that take it
+   * back to never having run.
+   *
+   * Its newest page's slug becomes its suggested slug again, with a null
+   * ran_at, and its last_run_time is cleared.
+   *
+   * A failed page delete is logged, and the suggestion keeps its pages and
+   * last_run_time so a later delete can find them.
+   *
+   * A report being generated for the suggestion is canceled first, so it
+   * can't write its stale ai_tab_slug over the reset.
+   *
+   * @param {Digest} digest - A suggested digest.
+   * @returns {Promise<object>} Updates for DigestStore.updateDigest; empty if
+   *   there is nothing to reset.
+   */
+  async _resetDigestSuggestionReports(digest) {
+    this._cancelDigestReport(digest.id);
+    const updates = {};
+    if (digest.ai_tab_slug.some(({ ran_at }) => ran_at !== null)) {
+      try {
+        await this._deleteDigestReports(digest);
+      } catch (error) {
+        lazy.console.error(
+          "Could not delete a digest suggestion's reports",
+          error
+        );
+        return updates;
+      }
+      updates.ai_tab_slug = [
+        { slug: digest.ai_tab_slug.at(-1).slug, ran_at: null },
+      ];
+    }
+    if (digest.last_run_time !== null) {
+      updates.last_run_time = null;
+    }
+    return updates;
+  },
+
+  /**
+   * Pregenerate the best suggestion's report, replacing any report an earlier
+   * run pregenerated. The new report searches like a first run.
+   *
+   * The existing report is kept if it was generated less than a day ago. A
+   * suggestion that just became the best has had its reports reset, so it never
+   * has a report to keep.
+   *
+   * The earlier report's page is only deleted once the new report is saved.
+   *
+   * Errors are logged rather than thrown, so a failed report doesn't fail
+   * suggestion generation or make its scheduler back off.
+   *
+   * @param {Digest|null} best - From
+   *   {@link DigestManager._markBestDigestSuggestion}.
+   * @returns {Promise<object|null>} The stored page, or null if there is no
+   *   best suggestion or no report was generated, including when its existing
+   *   report is still fresh.
+   */
+  async _pregenerateBestDigestReport(best) {
+    if (!best) {
+      return null;
+    }
+
+    // Don't pregenerate if a report was created less than a day ago
+    const hasReports = best.ai_tab_slug.some(({ ran_at }) => ran_at !== null);
+    if (
+      hasReports &&
+      best.last_run_time !== null &&
+      Date.now() - best.last_run_time < PREGENERATED_REPORT_MAX_AGE_MS
+    ) {
+      return null;
+    }
+
+    let page = null;
+    try {
+      // Set last_run_time to null to force a full Exa lookback
+      if (best.last_run_time !== null) {
+        await lazy.DigestStore.updateDigest(best.id, { last_run_time: null });
+      }
+      page = await this.generateDigestReport(best.id);
+      // Only delete old reports if the new one was successfully generated
+      if (page && hasReports) {
+        await this._deleteReplacedDigestReports(best.id, page.slug);
+      }
+    } catch (error) {
+      lazy.console.error("Could not pregenerate a digest report", error);
+    }
+    if (!page && best.last_run_time !== null) {
+      try {
+        await lazy.DigestStore.updateDigest(best.id, {
+          last_run_time: best.last_run_time,
+        });
+      } catch (error) {
+        lazy.console.error("Could not restore a digest's last run", error);
+      }
+    }
+    return page;
+  },
+
+  /**
+   * Delete a digest's report pages other than the one just generated.
+   *
+   * A page that can't be deleted is logged and stays in ai_tab_slug so a
+   * later delete can find it.
+   *
+   * @param {string} id - Digest ID
+   * @param {string} keepSlug - Slug of the new report's page.
+   */
+  async _deleteReplacedDigestReports(id, keepSlug) {
+    const digest = await this.getDigestById(id);
+    if (!digest) {
+      return;
+    }
+    const remaining = [];
+    for (const entry of digest.ai_tab_slug) {
+      if (entry.slug === keepSlug) {
+        remaining.push(entry);
+        continue;
+      }
+      try {
+        await lazy.AITab.deletePage(entry.slug);
+      } catch (error) {
+        lazy.console.error("Could not delete a replaced digest report", error);
+        remaining.push(entry);
+      }
+    }
+    if (remaining.length !== digest.ai_tab_slug.length) {
+      await lazy.DigestStore.updateDigest(id, { ai_tab_slug: remaining });
     }
   },
 
   /**
    * Delete suggested digests whose memory is not in `memoryIds`.
    *
+   * A suggestion whose pages can't be deleted is logged and kept, so a failure
+   * doesn't make the suggestion scheduler back off.
+   *
    * @param {Set<string>} memoryIds - Memories whose suggestions are kept.
    */
   async _removeDigestSuggestionsExcept(memoryIds) {
     for (const digest of await this._getAllSuggestedDigests()) {
       if (!memoryIds.has(digest.memory_id)) {
-        await this.deleteDigest(digest.id);
+        try {
+          await this.deleteDigest(digest.id);
+        } catch (error) {
+          lazy.console.error("Could not delete a digest suggestion", error);
+        }
       }
     }
   },

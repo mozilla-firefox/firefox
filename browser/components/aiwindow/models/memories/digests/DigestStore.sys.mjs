@@ -58,7 +58,7 @@ const DIGEST_STORE_VERSION = 1;
  * @property {string} title - Title of the digest.
  * @property {string} description - Description of the digest.
  * @property {string[]} domains - Domains the digest draws from; empty if none.
- * @property {DigestSchedule|null} schedule - When the digest should run, or null if no schedule has been chosen yet, as for a new suggestion.
+ * @property {DigestSchedule|null} schedule - When the digest should run, or null if no schedule has been chosen yet. Suggestion generation gives only the best suggestion {@link DEFAULT_DIGEST_SCHEDULE}.
  * @property {string|null} length - One of {@link DIGEST_LENGTH}, or null if no length has been chosen yet.
  * @property {boolean} best_suggestion - Whether suggestion generation picked this as the highest confidence suggestion.
  * @property {number|null} last_run_time - When the digest last ran, in milliseconds since Unix epoch or null if it has never run.

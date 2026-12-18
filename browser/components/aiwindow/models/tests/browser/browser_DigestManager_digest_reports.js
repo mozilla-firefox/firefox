@@ -1002,7 +1002,11 @@ add_task(async function test_generate_digest_report() {
         [{ slug: page.slug, ran_at: updated.last_run_time }],
         "The digest links the page, ran at its last_run_time"
       );
-      Assert.ok(updated.unread, "The digest is unread");
+      Assert.equal(
+        updated.unread,
+        digest.status === DIGEST_STATUS.ENABLED,
+        "Only an enabled digest is unread"
+      );
       Assert.greaterOrEqual(
         updated.last_run_time,
         before,
