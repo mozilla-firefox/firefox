@@ -127,15 +127,12 @@ export class EditCreditCard extends EditAutofillForm {
       securityCode: this._elements.form.querySelector("#cc-csc"),
       securityCodeContainer:
         this._elements.form.querySelector("#cc-csc-container"),
-      label: this._elements.form.querySelector("#cc-label"),
-      labelContainer: this._elements.form.querySelector("#cc-label-container"),
       billingAddress: this._elements.form.querySelector("#billingAddressGUID"),
       billingAddressRow:
         this._elements.form.querySelector(".billingAddressRow"),
     });
 
     this.#setupSecurityCodeField();
-    this.#setupLabelField();
     this.attachEventListeners();
     this.loadRecord(record, addresses);
   }
@@ -162,33 +159,6 @@ export class EditCreditCard extends EditAutofillForm {
       securityCode.inputEl.maxLength = 4;
     });
     this.#updateSecurityCodeLabel();
-  }
-
-  /**
-   * The label field is only offered while labels are available. Take it
-   * out of the form otherwise.
-   */
-  #setupLabelField() {
-    if (!lazy.FormAutofill.isCreditCardLabelAvailable) {
-      this._elements.labelContainer.remove();
-      this._elements.label = null;
-    }
-  }
-
-  /**
-   * The form's record. While the label field is not offered, the label the
-   * card was loaded with is carried over: saving replaces the stored record,
-   * and would otherwise remove it.
-   *
-   * @returns {object}
-   */
-  buildFormObject() {
-    const record = super.buildFormObject();
-    const storedLabel = this._record?.["cc-label"];
-    if (!this._elements.label && storedLabel) {
-      record["cc-label"] = storedLabel;
-    }
-    return record;
   }
 
   /**

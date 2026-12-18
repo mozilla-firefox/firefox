@@ -54,8 +54,6 @@ skip-if = [
 
 ["browser_creditCard_doorhanger_sync.js"]
 
-["browser_creditCard_dropdown_label.js"]
-
 ["browser_creditCard_dropdown_layout.js"]
 skip-if = [
   "true",
@@ -111,8 +109,6 @@ skip-if = [
 
 ["browser_editCreditCardDialog_cvv.js"]
 
-["browser_editCreditCardDialog_label.js"]
-
 ["browser_insecure_form.js"]
 skip-if = [
   "true", # perma-fail see Bug 1456284
@@ -126,5 +122,3 @@ skip-if = [
 ["browser_manageCreditCardsDialog_cvv.js"]
 
 ["browser_paymentsList_cvv.js"]
-
-["browser_paymentsList_label.js"]
