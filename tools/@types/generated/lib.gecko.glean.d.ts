@@ -3986,6 +3986,8 @@ interface GleanImpl {
     onmozmousepixelscroll: GleanCounter;
     percentageStrokeWidthInSvg: GleanCounter;
     percentageStrokeWidthInSvgtext: GleanCounter;
+    permissionsPolicyHeader: GleanCounter;
+    permissionsPolicyNonEmptyAllowAttribute: GleanCounter;
     privateBrowsingCachesDelete: GleanCounter;
     privateBrowsingCachesHas: GleanCounter;
     privateBrowsingCachesKeys: GleanCounter;
@@ -4436,6 +4438,8 @@ interface GleanImpl {
     onmozmousepixelscroll: GleanCounter;
     percentageStrokeWidthInSvg: GleanCounter;
     percentageStrokeWidthInSvgtext: GleanCounter;
+    permissionsPolicyHeader: GleanCounter;
+    permissionsPolicyNonEmptyAllowAttribute: GleanCounter;
     privateBrowsingCachesDelete: GleanCounter;
     privateBrowsingCachesHas: GleanCounter;
     privateBrowsingCachesKeys: GleanCounter;

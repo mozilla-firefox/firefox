@@ -23779,7 +23779,7 @@ namespace nsIGtkIMContextEmulator {
 /** <!-- binding_to(idl, interface_name, XPIDL_nsIGtkIMContextEmulator) --> */
 interface nsIGtkIMContextEmulator extends nsISupports, Enums<typeof nsIGtkIMContextEmulator_InputPurpose & typeof nsIGtkIMContextEmulator_InputHints> {
   /** <!-- binding_to(idl, method, XPIDL_nsIGtkIMContextEmulator_onGetPreeditString) --> */
-  onGetPreeditString(str: OutParam<string>, cursorPos: OutParam<i32>): void;
+  onGetPreeditString(str: OutParam<string>, cursorPos: OutParam<i32>, attrs: OutParam<any>): void;
   /** <!-- binding_to(idl, method, XPIDL_nsIGtkIMContextEmulator_onSetCursorLocation) --> */
   onSetCursorLocation(x: i32, y: i32, width: i32, height: i32): void;
   /** <!-- binding_to(idl, method, XPIDL_nsIGtkIMContextEmulator_onReset) --> */

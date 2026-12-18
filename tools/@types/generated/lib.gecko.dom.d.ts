@@ -4383,6 +4383,11 @@ interface PerformanceMeasureOptions {
     start?: string | DOMHighResTimeStamp;
 }
 
+interface PerformanceObserverCallbackOptions {
+    /** <!-- binding_to(idl, attribute, WEBIDL_PerformanceObserverCallbackOptions_droppedEntriesCount) --> */
+    droppedEntriesCount?: number;
+}
+
 interface PerformanceObserverInit {
     /** <!-- binding_to(idl, attribute, WEBIDL_PerformanceObserverInit_buffered) --> */
     buffered?: boolean;
@@ -16260,6 +16265,8 @@ interface FileSystemFileHandle extends FileSystemHandle {
     createWritable(options?: FileSystemCreateWritableOptions): Promise<FileSystemWritableFileStream>;
     /** <!-- binding_to(idl, method, WEBIDL_FileSystemFileHandle_getFile) --> */
     getFile(): Promise<File>;
+    /** <!-- binding_to(idl, method, WEBIDL_FileSystemFileHandle_getLiveFile) --> */
+    getLiveFile(): Promise<File>;
 }
 
 declare var FileSystemFileHandle: {
@@ -17233,9 +17240,9 @@ interface GPUQueue extends GPUObjectBase {
     /** <!-- binding_to(idl, method, WEBIDL_GPUQueue_submit) --> */
     submit(buffers: GPUCommandBuffer[]): void;
     /** <!-- binding_to(idl, method, WEBIDL_GPUQueue_writeBuffer) --> */
-    writeBuffer(buffer: GPUBuffer, bufferOffset: GPUSize64, data: AllowSharedBufferSource, dataOffset?: GPUSize64, size?: GPUSize64): void;
+    writeBuffer(buffer: GPUBuffer, bufferOffset: GPUSize64, data: LargeAllowSharedBufferSource, dataOffset?: GPUSize64, size?: GPUSize64): void;
     /** <!-- binding_to(idl, method, WEBIDL_GPUQueue_writeTexture) --> */
-    writeTexture(destination: GPUTexelCopyTextureInfo, data: AllowSharedBufferSource, dataLayout: GPUTexelCopyBufferLayout, size: GPUExtent3D): void;
+    writeTexture(destination: GPUTexelCopyTextureInfo, data: LargeAllowSharedBufferSource, dataLayout: GPUTexelCopyBufferLayout, size: GPUExtent3D): void;
 }
 
 declare var GPUQueue: {
@@ -34810,7 +34817,7 @@ declare var TextClause: {
 /** <!-- binding_to(idl, class, WEBIDL_TextDecoder) --> */
 interface TextDecoder extends TextDecoderCommon {
     /** <!-- binding_to(idl, method, WEBIDL_TextDecoder_decode) --> */
-    decode(input?: BufferSource, options?: TextDecodeOptions): string;
+    decode(input?: AllowSharedBufferSource, options?: TextDecodeOptions): string;
 }
 
 declare var TextDecoder: {
@@ -43857,7 +43864,7 @@ interface OnErrorEventHandlerNonNull {
 
 interface PerformanceObserverCallback {
     /** <!-- binding_to(idl, method, WEBIDL_PerformanceObserverCallback) --> */
-    (entries: PerformanceObserverEntryList, observer: PerformanceObserver): void;
+    (entries: PerformanceObserverEntryList, observer: PerformanceObserver, options?: PerformanceObserverCallbackOptions): void;
 }
 
 interface PlacesEventCallback {
@@ -44989,6 +44996,8 @@ type L10nArgs = Record<string, string | number | null>;
 type L10nKey = string | L10nIdArgs;
 /** <!-- binding_to(idl, class, WEBIDL_L10nResourceId) --> */
 type L10nResourceId = string | ResourceId;
+/** <!-- binding_to(idl, class, WEBIDL_LargeAllowSharedBufferSource) --> */
+type LargeAllowSharedBufferSource = ArrayBuffer | ArrayBufferView;
 /** <!-- binding_to(idl, class, WEBIDL_LoadContext) --> */
 type LoadContext = nsILoadContext;
 /** <!-- binding_to(idl, class, WEBIDL_LoadInfo) --> */
@@ -45570,7 +45579,7 @@ interface GPUQueue {
     /** <!-- binding_to(idl, method, WEBIDL_GPUQueue_submit) --> */
     submit(buffers: Iterable<GPUCommandBuffer>): void;
     /** <!-- binding_to(idl, method, WEBIDL_GPUQueue_writeTexture) --> */
-    writeTexture(destination: GPUTexelCopyTextureInfo, data: AllowSharedBufferSource, dataLayout: GPUTexelCopyBufferLayout, size: Iterable<GPUIntegerCoordinate>): void;
+    writeTexture(destination: GPUTexelCopyTextureInfo, data: LargeAllowSharedBufferSource, dataLayout: GPUTexelCopyBufferLayout, size: Iterable<GPUIntegerCoordinate>): void;
 }
 
 interface GPURenderPassEncoder {
