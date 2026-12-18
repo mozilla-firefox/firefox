@@ -1645,6 +1645,9 @@ class Assembler : public MozBaseAssembler {
   void svc(int code);
   static void svc(Instruction* at, int code);
 
+  // Generate undefined instruction exception.
+  void udf(int code);
+
   // Move register to register.
   void mov(const Register& rd, const Register& rn);
 
@@ -3742,6 +3745,11 @@ class Assembler : public MozBaseAssembler {
   static Instr ImmException(int imm16) {
     VIXL_ASSERT(IsUint16(imm16));
     return imm16 << ImmException_offset;
+  }
+
+  static Instr ImmUdf(int imm16) {
+    VIXL_ASSERT(IsUint16(imm16));
+    return imm16 << ImmUdf_offset;
   }
 
   static Instr ImmSystemRegister(int imm15) {

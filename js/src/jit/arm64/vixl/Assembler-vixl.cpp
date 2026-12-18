@@ -4088,6 +4088,11 @@ void Assembler::brk(int code) {
 }
 
 
+void Assembler::udf(int code) {
+  Emit(UDF | ImmUdf(code));
+}
+
+
 void Assembler::svc(int code) {
   Emit(SVC | ImmException(code));
 }

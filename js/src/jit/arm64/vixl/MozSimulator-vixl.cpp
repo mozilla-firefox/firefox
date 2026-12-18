@@ -442,6 +442,14 @@ void* Simulator::RedirectNativeFunction(void* nativeFunction, ABIFunctionType ty
   return redirection->addressOfSvcInstruction();
 }
 
+void Simulator::VisitReserved(const Instruction* instr) {
+  VIXL_ASSERT(instr->Mask(ReservedMask) == UDF);
+
+  printf("UDF (permanently undefined) instruction at %p: 0x%08" PRIx32 "\n",
+         reinterpret_cast<const void*>(instr), instr->InstructionBits());
+  VIXL_ABORT_WITH_MSG("UNDEFINED (UDF)");
+}
+
 void Simulator::VisitException(const Instruction* instr) {
   if (instr->InstructionBits() == UNDEFINED_INST_PATTERN) {
     uint8_t* newPC;

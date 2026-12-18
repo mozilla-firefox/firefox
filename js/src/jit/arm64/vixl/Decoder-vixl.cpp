@@ -35,7 +35,11 @@ namespace vixl {
 
 void Decoder::DecodeInstruction(const Instruction *instr) {
   if (instr->Bits(28, 27) == 0) {
-    VisitUnallocated(instr);
+    if (instr->Mask(ReservedMask) == UDF) {
+      VisitReserved(instr);
+    } else {
+      VisitUnallocated(instr);
+    }
   } else {
     switch (instr->Bits(27, 24)) {
       // 0:   PC relative addressing.
