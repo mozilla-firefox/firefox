@@ -1975,7 +1975,6 @@ export default [
       "toolkit/components/url-classifier/tests/mochitest/test_reporturl.html",
       "toolkit/components/url-classifier/tests/mochitest/test_socialtracking.html",
       "toolkit/components/url-classifier/tests/mochitest/test_threathit_report.html",
-      "toolkit/components/url-classifier/tests/mochitest/test_trackingprotection_bug1312515.html",
       "toolkit/components/url-classifier/tests/mochitest/test_trackingprotection_bug1580416.html",
       "toolkit/components/url-classifier/tests/mochitest/test_trackingprotection_whitelist.html",
       "toolkit/components/viewsource/test/browser/browser_contextmenu.js",

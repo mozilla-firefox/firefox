@@ -4905,21 +4905,6 @@ void Document::NoteScriptTrackingStatus(const nsACString& aURL,
   // MOZ_ASSERT_IF(!aIsTracking, !mTrackingScripts.Contains(aURL));
 }
 
-bool Document::IsScriptTracking(JSContext* aCx) const {
-  JS::AutoFilename filename;
-  if (!JS::DescribeScriptedCaller(&filename, aCx)) {
-    return false;
-  }
-
-  auto entry = mTrackingScripts.Lookup(nsDependentCString(filename.get()));
-  if (!entry) {
-    return false;
-  }
-
-  return net::ChannelClassifierUtils::IsTrackingClassificationFlag(
-      entry.Data().thirdPartyFlags, IsInPrivateBrowsing());
-}
-
 net::ClassificationFlags Document::GetScriptTrackingFlags() const {
   if (auto loc = JSCallingLocation::Get()) {
     if (auto entry = mTrackingScripts.Lookup(loc.FileName())) {

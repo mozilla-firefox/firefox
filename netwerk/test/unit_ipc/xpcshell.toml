@@ -36,7 +36,6 @@ support-files = [
   "!/netwerk/test/unit/test_reply_without_content_type.js",
   "!/netwerk/test/unit/test_resumable_channel.js",
   "!/netwerk/test/unit/test_simple.js",
-  "!/netwerk/test/unit/test_trackingProtection_annotateChannels.js",
   "!/netwerk/test/unit/test_xmlhttprequest.js",
   "!/netwerk/test/unit/head_channels.js",
   "!/netwerk/test/unit/head_trr.js",
@@ -258,12 +257,6 @@ prefs = ["network.allow_raw_sockets_in_content_processes=true"]
 support-files = [
   "child_stale-while-revalidate_redirect.js",
 ]
-
-["test_trackingProtection_annotateChannels_wrap1.js"]
-prefs = ["network.allow_raw_sockets_in_content_processes=true"]
-
-["test_trackingProtection_annotateChannels_wrap2.js"]
-prefs = ["network.allow_raw_sockets_in_content_processes=true"]
 
 ["test_trr_httpssvc_wrap.js"]
 

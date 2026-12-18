@@ -12,7 +12,6 @@
 #include "mozilla/ContentBlockingAllowList.h"
 #include "mozilla/ContentBlockingNotifier.h"
 #include "mozilla/StaticPrefs_channelclassifier.h"
-#include "mozilla/StaticPrefs_network.h"
 #include "mozilla/StaticPrefs_privacy.h"
 #include "mozilla/dom/Document.h"
 #include "mozilla/net/ChannelClassifierLog.h"
@@ -244,50 +243,6 @@ nsresult ChannelClassifierUtils::SetBlockedContent(
   return NS_OK;
 }
 
-namespace {
-
-void LowerPriorityHelper(nsIChannel* aChannel) {
-  MOZ_ASSERT(aChannel);
-
-  bool isBlockingResource = false;
-
-  nsCOMPtr<nsIClassOfService> cos(do_QueryInterface(aChannel));
-  if (cos) {
-    if (StaticPrefs::network_http_tailing_enabled()) {
-      uint32_t cosFlags = 0;
-      cos->GetClassFlags(&cosFlags);
-      isBlockingResource =
-          cosFlags & (nsIClassOfService::UrgentStart |
-                      nsIClassOfService::Leader | nsIClassOfService::Unblocked);
-
-      // Requests not allowed to be tailed are usually those with higher
-      // prioritization.  That overweights being a tracker: don't throttle
-      // them when not in background.
-      if (!(cosFlags & nsIClassOfService::TailForbidden)) {
-        cos->AddClassFlags(nsIClassOfService::Throttleable);
-      }
-    } else {
-      // Yes, we even don't want to evaluate the isBlockingResource when tailing
-      // is off see bug 1395525.
-
-      cos->AddClassFlags(nsIClassOfService::Throttleable);
-    }
-  }
-
-  if (!isBlockingResource) {
-    nsCOMPtr<nsISupportsPriority> p = do_QueryInterface(aChannel);
-    if (p) {
-      UC_LOG(
-          ("ChannelClassifierUtils::LowerPriorityHelper - "
-           "setting PRIORITY_LOWEST for channel %p",
-           aChannel));
-      p->SetPriority(nsISupportsPriority::PRIORITY_LOWEST);
-    }
-  }
-}
-
-}  // namespace
-
 // static
 void ChannelClassifierUtils::SetClassificationFlagsHelper(
     nsIChannel* aChannel, uint32_t aClassificationFlags, bool aIsThirdParty) {
@@ -339,11 +294,6 @@ void ChannelClassifierUtils::AnnotateChannel(nsIChannel* aChannel,
   if (validClassificationFlags && isThirdPartyWithTopLevelWinURI) {
     ContentBlockingNotifier::OnEvent(aChannel, aLoadingState);
   }
-
-  if (isThirdPartyWithTopLevelWinURI &&
-      StaticPrefs::privacy_trackingprotection_lower_network_priority()) {
-    LowerPriorityHelper(aChannel);
-  }
 }
 
 // static
@@ -364,11 +314,6 @@ void ChannelClassifierUtils::AnnotateChannelWithoutNotifying(
 
   SetClassificationFlagsHelper(aChannel, aClassificationFlags,
                                isThirdPartyWithTopLevelWinURI);
-
-  if (isThirdPartyWithTopLevelWinURI &&
-      StaticPrefs::privacy_trackingprotection_lower_network_priority()) {
-    LowerPriorityHelper(aChannel);
-  }
 }
 
 /* static */

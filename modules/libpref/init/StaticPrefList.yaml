@@ -19095,15 +19095,6 @@
   value: false
   mirror: always
 
-# Lower the priority of network loads for resources on the tracking protection
-# list.  Note that this requires the
-# privacy.trackingprotection.annotate_channels pref to be on in order to have
-# any effect.
-- name: privacy.trackingprotection.lower_network_priority
-  type: bool
-  value: false
-  mirror: always
-
 # A subset of Resist Fingerprinting protections focused specifically on timers.
 # This affects the Animation API, the performance APIs, Date.getTime,
 # Event.timestamp, File.lastModified, audioContext.currentTime,

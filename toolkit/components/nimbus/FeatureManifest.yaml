@@ -4035,12 +4035,6 @@ networkPrioritization:
       setPref:
         branch: default
         pref: "network.fetchpriority.adjustments.images.auto"
-    lowerTrackersPriority:
-      description: Whether to lower priority of resources on the tracking protection list
-      type: boolean
-      setPref:
-        branch: default
-        pref: "privacy.trackingprotection.lower_network_priority"
     enableHttpTailing:
       description: Whether certain requests, mainly trackers, are put to the "tail", behind other requests
       type: boolean

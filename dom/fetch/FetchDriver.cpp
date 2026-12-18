@@ -889,10 +889,7 @@ nsresult FetchDriver::HttpFetch(
   }
 
   if (nsCOMPtr<nsISupportsPriority> p = do_QueryInterface(chan)) {
-    if (mIsTrackingFetch &&
-        StaticPrefs::privacy_trackingprotection_lower_network_priority()) {
-      p->SetPriority(nsISupportsPriority::PRIORITY_LOWEST);
-    } else if (StaticPrefs::network_fetchpriority_enabled()) {
+    if (StaticPrefs::network_fetchpriority_enabled()) {
       // According to step 15 of https://fetch.spec.whatwg.org/#concept-fetch
       // request’s priority, initiator, destination, and render-blocking are
       // used in an implementation-defined manner to set the internal priority.

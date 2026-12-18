@@ -10,7 +10,6 @@ support-files = [
   "allowlistAnnotatedFrame.html",
   "classifiedAnnotatedFrame.html",
   "classifiedAnnotatedPBFrame.html",
-  "trackingRequest.html",
   "bug_1281083.html",
   "bug_1580416.html",
   "report.sjs",
@@ -31,8 +30,6 @@ support-files = [
   "!/toolkit/components/url-classifier/tests/mochitest/import.css",
   "!/toolkit/components/url-classifier/tests/mochitest/raptor.jpg",
   "!/toolkit/components/url-classifier/tests/mochitest/track.html",
-  "!/toolkit/components/url-classifier/tests/mochitest/trackingRequest.js",
-  "!/toolkit/components/url-classifier/tests/mochitest/trackingRequest.js^headers^",
   "!/toolkit/components/url-classifier/tests/mochitest/unwanted.worker.js",
   "!/toolkit/components/url-classifier/tests/mochitest/vp9.webm",
   "!/toolkit/components/url-classifier/tests/mochitest/whitelistFrame.html",
@@ -75,8 +72,6 @@ tags = "trackingprotection"
 
 ["test_trackingprotection_bug1157081.html"]
 tags = "trackingprotection"
-
-["test_trackingprotection_bug1312515.html"]
 
 ["test_trackingprotection_bug1580416.html"]
 tags = "trackingprotection"
