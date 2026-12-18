@@ -50,6 +50,8 @@ skip-if = [
 
 ["test_profileDataUpgrade_separatePrivateDefault.js"]
 
+["test_profileDataUpgrade_sidebarOpenTabs.js"]
+
 ["test_profileDataUpgrade_smartwindow.js"]
 
 ["test_profileDataUpgrade_smartwindow_semanticHistory.js"]

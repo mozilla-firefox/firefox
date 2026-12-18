@@ -71,8 +71,8 @@ add_task(async function test_customize_sidebar_actions() {
   );
   is(
     customizeComponent.toolInputs.length,
-    5,
-    "Five default tools are shown in the customize menu"
+    6,
+    "Six tools are shown in the customize menu"
   );
 
   for (const toolInput of customizeComponent.toolInputs) {
@@ -487,7 +487,7 @@ add_task(async function test_open_tabs_hover_preview_setting() {
   // synthesized clicks land on the checkbox.
   await SpecialPowers.pushPrefEnv({
     set: [
-      ["sidebar.openTabsPanel.enabled", true],
+      ["sidebar.main.tools", "opentabs,bookmarks,history"],
       [VERTICAL_TABS_PREF, false],
       [SIDEBAR_VISIBILITY_PREF, "always-show"],
       [POSITION_SETTING_PREF, true],

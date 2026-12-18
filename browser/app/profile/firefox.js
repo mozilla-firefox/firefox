@@ -2422,7 +2422,7 @@ pref("sidebar.updatedBookmarks.enabled", true);
 #else
 pref("sidebar.updatedBookmarks.enabled", false);
 #endif
-pref("sidebar.openTabsPanel.enabled", false);
+pref("sidebar.openTabsPanel.enabled", true);
 pref("sidebar.openTabsPanel.collapsedWindows", "{}");
 pref("sidebar.openTabsPanel.sortOption", "tabStripOrder");
 pref("sidebar.openTabsPanel.hoverPreview.enabled", true);
