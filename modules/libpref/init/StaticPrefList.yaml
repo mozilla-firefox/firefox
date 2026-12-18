@@ -19483,6 +19483,13 @@
   value: false
   mirror: always
 
+# If true, loads of URIs whose protocol handler has URI_IS_LOCAL_RESOURCE
+# (e.g. file:) are exempt from CSP content policy checks.
+- name: security.csp.exempt_local_resources
+  type: RelaxedAtomicBool
+  value: true
+  mirror: always
+
 #ifdef DEBUG
 # Crash on CSP violations on internal pages (i.e. chrome:)
 - name: security.csp.testing.allow_internal_csp_violation

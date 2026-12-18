@@ -12,6 +12,14 @@ support-files = [
   "file_test_browser_bookmarklets.html^headers^",
 ]
 
+["browser_csp_local_resource.js"]
+support-files = [
+  "file_csp_local_resource.css",
+  "file_csp_local_resource.html",
+  "file_csp_local_resource.js",
+  "file_dummy_pixel.png",
+]
+
 ["browser_manifest-src-override-default-src.js"]
 
 ["browser_pdfjs_not_subject_to_csp.js"]
