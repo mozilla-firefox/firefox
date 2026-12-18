@@ -171,7 +171,7 @@ bool shell::InitOptionParser() {
       !gOptions.addIntOption(
           '\0', "regexp-warmup-threshold", "COUNT",
           "Wait for COUNT invocations before compiling regexps to native code "
-          "(default 10)",
+          "(default 0)",
           -1) ||
       !gOptions.addBoolOption('\0', "trace-regexp-parser",
                               "Trace regexp parsing") ||

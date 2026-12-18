@@ -247,7 +247,7 @@ DefaultJitOptions::DefaultJitOptions() {
 
   // How many invocations are needed before regexps are compiled to
   // native code.
-  SET_DEFAULT(regexpWarmUpThreshold, 10);
+  SET_DEFAULT(regexpWarmUpThreshold, 0);
 
   // Number of exception bailouts (resuming into catch/finally block) before
   // we invalidate and forbid Ion compilation.
