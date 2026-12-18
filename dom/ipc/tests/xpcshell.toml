@@ -10,6 +10,8 @@
 
 ["test_headless_content_process.js"]
 
+["test_inprocess_actor_shutdown.js"]
+
 ["test_sharedMap.js"]
 skip-if = [
   "os == 'android' && os_version == '14' && arch == 'x86_64' && debug",
