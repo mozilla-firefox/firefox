@@ -3,38 +3,57 @@
 
 "use strict";
 
+const FROZEN_PAGE_HTML = `<script>onmessage = () => { while (true) {} };</script>`;
+
 add_task(async function () {
+  // Report the frozen tab's script as hung after about a second, so that the
+  // test knows when it is frozen and can terminate it through the hang report.
+  await SpecialPowers.pushPrefEnv({
+    set: [
+      ["dom.max_script_run_time", 1],
+      ["dom.max_script_run_time.require_critical_input", false],
+    ],
+  });
+
   const initialTab = BrowserTestUtils.addTab(
     gBrowser,
     "https://example.com/document-builder.sjs?html=test-devtools-hang"
   );
-  gBrowser.selectedTab = BrowserTestUtils.addTab(
+  const frozenTab = BrowserTestUtils.addTab(
     gBrowser,
-    "https://example.net/document-builder.sjs?html=test-devtools-hang"
+    "https://example.net/document-builder.sjs?html=" +
+      encodeURIComponent(FROZEN_PAGE_HTML)
   );
+  gBrowser.selectedTab = frozenTab;
+  await BrowserTestUtils.browserLoaded(frozenTab.linkedBrowser);
   isnot(
     initialTab.linkedBrowser.browsingContext.currentWindowGlobal.osPid,
-    gBrowser.selectedBrowser.browsingContext.currentWindowGlobal.osPid,
+    frozenTab.linkedBrowser.browsingContext.currentWindowGlobal.osPid,
     "The two tabs are loaded in distinct processes"
   );
 
-  // Freeze the second tab
-  const slowScriptDone = SpecialPowers.spawn(
-    gBrowser.selectedBrowser,
-    [],
-    function () {
-      const start = Date.now();
-      while (Date.now() < start + 4000) {
-        // block the tab for 4 seconds
-      }
-    }
+  const isFrozenTabReport = report =>
+    report.QueryInterface(Ci.nsIHangReport).scriptBrowser ==
+    frozenTab.linkedBrowser;
+  const onHangReport = TestUtils.topicObserved(
+    "process-hang-report",
+    isFrozenTabReport
   );
   let resumed = false;
-  slowScriptDone.then(() => {
+  const onHangCleared = TestUtils.topicObserved(
+    "clear-hang-report",
+    isFrozenTabReport
+  ).then(() => {
     resumed = true;
   });
 
-  // Select the first tab while the second is freezing
+  // Freeze the second tab with a page script that loops until it is terminated
+  await SpecialPowers.spawn(frozenTab.linkedBrowser, [], () => {
+    content.postMessage("freeze", "*");
+  });
+  const [hangReport] = await onHangReport;
+
+  // Select the first tab while the second is frozen
   gBrowser.selectedTab = initialTab;
 
   // Try opening on the first tab, which isn't freezing
@@ -47,7 +66,8 @@ add_task(async function () {
     false,
     "The background tab is still frozen after opening devtools"
   );
-  await slowScriptDone;
+  hangReport.terminateScript();
+  await onHangCleared;
   is(resumed, true, "The background tab resumed its executions");
   await toolbox.closeToolbox();
 });
