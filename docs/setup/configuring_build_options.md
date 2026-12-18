@@ -136,12 +136,6 @@ mk_add_options MOZ_PARALLEL_BUILD=4
 
 If your machine is overheating, you might want to try a lower value.
 
-Builds that run at the same time share one pool of job slots kept in the
-mozbuild state directory, so together they run about as many jobs as the
-machine has CPUs. A build that asks for more jobs than the machine has
-CPUs can use that many slots, and the other builds then get fewer. Set
-`MOZ_SHARED_JOBSERVER=0` in the environment to opt out.
-
 ## Choose a project
 
 The `--enable-project=project` flag is used to select a project to
