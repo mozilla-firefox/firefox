@@ -40,12 +40,15 @@ tasks:
         fetches:
             toolchain:
                 by-build-platform:
-                    default: []
+                    default:
+                        - linux64-mozmake
                     macosx64.*:
                         - linux64-libdmg
                         - linux64-hfsplus
+                        - linux64-mozmake
                     win.*:
                         - linux64-7zz
+                        - linux64-mozmake
                         - linux64-upx
                         - linux64-wine
                         - nsis

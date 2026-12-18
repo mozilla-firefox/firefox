@@ -16,6 +16,7 @@ task-defaults:
     worker-type: b-linux
     fetches:
         toolchain:
+            - linux64-mozmake
             - linux64-node
     optimization:
         skip-unless-expanded: null

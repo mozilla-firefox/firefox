@@ -51,6 +51,7 @@ tasks:
                 - linux64-gcc-11-sixgill
                 - linux64-rust
                 - linux64-cbindgen
+                - linux64-mozmake
                 - linux64-node
                 - linux64-pkgconf
                 - sysroot-x86_64-linux-gnu
@@ -75,6 +76,7 @@ tasks:
                 - linux64-gcc-11-sixgill
                 - linux64-rust
                 - linux64-cbindgen
+                - linux64-mozmake
                 - linux64-nasm
                 - linux64-node
                 - linux64-pkgconf
