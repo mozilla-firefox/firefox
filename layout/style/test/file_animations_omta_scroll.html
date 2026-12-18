@@ -197,6 +197,7 @@ addAsyncAnimTest(async function() {
   // the compositor's own sampling of the animation range.
   let utils = SpecialPowers.wrap(window).windowUtils;
   utils.setAsyncScrollOffset(scroller, 0, -25);
+  await promiseOnlyApzControllerFlushed();
 
   let compositorStr =
     SpecialPowers.DOMWindowUtils.getOMTAStyle(gDiv, "transform");
@@ -349,6 +350,7 @@ addAsyncAnimTest(async function() {
   // sure Bug 1776077 is reproducible.
   let utils = SpecialPowers.wrap(window).windowUtils;
   utils.setAsyncScrollOffset(scroller, 0, -50);
+  await promiseOnlyApzControllerFlushed();
 
   // NOTE: setAsyncScrollOffset() doesn't update main thread, so we check the
   // OMTA style directly.
@@ -403,6 +405,7 @@ addAsyncAnimTest(async function() {
   // sure Bug 1776077 is reproducible.
   let utils = SpecialPowers.wrap(window).windowUtils;
   utils.setAsyncScrollOffset(scroller, 0, -50);
+  await promiseOnlyApzControllerFlushed();
 
   // NOTE: setAsyncScrollOffset() doesn't update main thread, so we check the
   // OMTA style directly.
@@ -443,6 +446,7 @@ addAsyncAnimTest(async function no_base_style_crash() {
   // having had a chance to do so.
   let utils = SpecialPowers.wrap(window).windowUtils;
   utils.setAsyncScrollOffset(scroller, 0, -75);
+  await promiseOnlyApzControllerFlushed();
 
   // We have no base style, so we keep the previously sampled value until the
   // main thread catches up.
@@ -490,6 +494,7 @@ addAsyncAnimTest(async function() {
 
   let utils = SpecialPowers.wrap(window).windowUtils;
   utils.setAsyncScrollOffset(scroller, 0, -50);
+  await promiseOnlyApzControllerFlushed();
   utils.advanceTimeAndRefresh(16);
   utils.restoreNormalRefresh();
   await waitForPaints();
