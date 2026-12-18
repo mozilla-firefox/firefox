@@ -11,11 +11,16 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import androidx.appcompat.app.AppCompatDialogFragment
+import androidx.compose.runtime.getValue
 import androidx.fragment.compose.content
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import com.google.android.material.R as materialR
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import mozilla.components.service.fxa.manager.FxaAccountManager
 import org.mozilla.fenix.R
@@ -32,6 +37,8 @@ class SignOutFragment : AppCompatDialogFragment() {
         get() = _binding!!
 
     private val useNewDialog by lazy { requireComponents.settings.accountSettingsNewUi }
+
+    private val isSigningOut = MutableStateFlow(false)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -63,8 +70,10 @@ class SignOutFragment : AppCompatDialogFragment() {
 
         return if (useNewDialog) {
             content {
+                val signingOut by isSigningOut.collectAsStateWithLifecycle()
                 FirefoxTheme {
                     SignOutDialog(
+                        isSigningOut = signingOut,
                         onConfirmSignOut = ::signOut,
                         onCancel = ::dismiss,
                         isPerDeviceSyncCopyEnabled = requireComponents.settings.syncPerDeviceEnabled,
@@ -87,6 +96,13 @@ class SignOutFragment : AppCompatDialogFragment() {
         super.onViewCreated(view, savedInstanceState)
 
         if (!useNewDialog) {
+            viewLifecycleOwner.lifecycleScope.launch {
+                viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                    isSigningOut.collect {
+                        binding.signOutDisconnect.isEnabled = !it
+                    }
+                }
+            }
             binding.signOutDisconnect.setOnClickListener {
                 signOut()
             }
@@ -98,9 +114,16 @@ class SignOutFragment : AppCompatDialogFragment() {
     }
 
     private fun signOut() {
+        if (isSigningOut.value) {
+            return
+        }
+        isSigningOut.value = true
+
         lifecycleScope
             .launch {
-                requireComponents.backgroundServices.accountAbnormalities.userRequestedLogout()
+                val backgroundServices = requireComponents.backgroundServices
+                backgroundServices.accountManagerAvailableQueue.awaitReady()
+                backgroundServices.accountAbnormalities.userRequestedLogout()
                 accountManager.logout()
             }
             .invokeOnCompletion {

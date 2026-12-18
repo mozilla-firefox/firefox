@@ -5,6 +5,8 @@
 package org.mozilla.fenix.settings.account
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -71,13 +73,41 @@ class SignOutDialogTest {
         composeTestRule.onNodeWithText(testContext.getString(R.string.sign_out_dialog_message)).assertIsDisplayed()
     }
 
+    @Test
+    fun `GIVEN no sign out is in progress WHEN the dialog is displayed THEN the sign out button is enabled`() {
+        composeTestRule.setContent {
+            SignOutDialog(
+                isSigningOut = false,
+                onConfirmSignOut = {},
+                onCancel = {},
+            )
+        }
+
+        composeTestRule.onNodeWithTag(AccountSettingsTestTag.SIGN_OUT_DIALOG_CONFIRM_BUTTON).assertIsEnabled()
+    }
+
+    @Test
+    fun `GIVEN a sign out is in progress WHEN the dialog is displayed THEN the sign out button is disabled`() {
+        composeTestRule.setContent {
+            SignOutDialog(
+                isSigningOut = true,
+                onConfirmSignOut = {},
+                onCancel = {},
+            )
+        }
+
+        composeTestRule.onNodeWithTag(AccountSettingsTestTag.SIGN_OUT_DIALOG_CONFIRM_BUTTON).assertIsNotEnabled()
+    }
+
     private fun setContent(
+        isSigningOut: Boolean = false,
         onConfirmSignOut: () -> Unit = {},
         onCancel: () -> Unit = {},
         isPerDeviceSyncCopyEnabled: Boolean = false,
     ) {
         composeTestRule.setContent {
             SignOutDialog(
+                isSigningOut = isSigningOut,
                 onConfirmSignOut = onConfirmSignOut,
                 onCancel = onCancel,
                 isPerDeviceSyncCopyEnabled = isPerDeviceSyncCopyEnabled,
