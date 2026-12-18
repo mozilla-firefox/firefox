@@ -250,6 +250,8 @@ class CodeGeneratorShared : public LElementVisitor {
   OutOfLineCode* oolTruncateDouble(
       FloatRegister src, Register dest, MInstruction* mir,
       wasm::BytecodeOffset callOffset = wasm::BytecodeOffset());
+  OutOfLineCode* oolTruncateDouble(FloatRegister src, Register dest,
+                                   LInstruction* lir);
   void emitTruncateDouble(FloatRegister src, Register dest, MInstruction* mir);
   void emitTruncateFloat32(FloatRegister src, Register dest, MInstruction* mir);
 
@@ -353,6 +355,16 @@ class CodeGeneratorShared : public LElementVisitor {
   inline LiveRegisterSet liveVolatileRegs(LInstruction* ins);
   inline void saveLiveVolatile(LInstruction* ins);
   inline void restoreLiveVolatile(LInstruction* ins);
+
+  // The safepoint of a non-call instruction records its temps as live. This
+  // leaves them out, for code that no longer needs them.
+  inline LiveRegisterSet liveVolatileRegsWithoutTemps(LInstruction* ins);
+
+  // Like saveVolatile(output) and restoreVolatile(output), but only for the
+  // registers live across |ins|. The temps of |ins| are not preserved.
+  inline void saveLiveVolatileWithoutTemps(LInstruction* ins, Register output);
+  inline void restoreLiveVolatileWithoutTemps(LInstruction* ins,
+                                              Register output);
 
  public:
   template <typename T>

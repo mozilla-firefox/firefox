@@ -108,16 +108,18 @@ class CodeGenerator final : public CodeGeneratorSpecific {
   void emitTypeOfCheck(JSValueType type, Register tag, Register output,
                        Label* done, Label* oolObject);
   void emitTypeOfJSType(JSValueType type, Register output);
-  void emitTypeOfObject(Register obj, Register output, Label* done);
+  void emitTypeOfObject(LInstruction* lir, Register obj, Register output,
+                        Label* done);
   void emitTypeOfIsObject(MTypeOfIs* mir, Register obj, Register output,
                           Label* success, Label* fail, Label* slowCheck);
-  void emitTypeOfIsObjectOOL(MTypeOfIs* mir, Register obj, Register output);
+  void emitTypeOfIsObjectOOL(LInstruction* lir, MTypeOfIs* mir, Register obj,
+                             Register output);
 
   template <typename Fn, Fn fn, class ArgSeq, class StoreOutputTo>
   void visitOutOfLineCallVM(
       OutOfLineCallVM<Fn, fn, ArgSeq, StoreOutputTo>* ool);
 
-  void emitIsCallableOOL(Register object, Register output);
+  void emitIsCallableOOL(LInstruction* lir, Register object, Register output);
 
   void emitResumableWasmTrapOOL(LInstruction* lir, size_t framePushed,
                                 const wasm::TrapSiteDesc& trapSiteDesc,
@@ -162,11 +164,9 @@ class CodeGenerator final : public CodeGeneratorSpecific {
                                           Register indexScratch,
                                           Register kindScratch,
                                           ValueOperand result);
-  void visitStoreSlotByIteratorIndexCommon(const MInstruction* mir,
-                                           Register object,
-                                           Register indexScratch,
-                                           Register kindScratch,
-                                           ValueOperand value);
+  void visitStoreSlotByIteratorIndexCommon(
+      LInstruction* lir, const MInstruction* mir, Register object,
+      Register indexScratch, Register kindScratch, ValueOperand value);
 
   void emitCallInvokeFunction(LInstruction* call, Register callereg,
                               bool isConstructing, bool ignoresReturnValue,
@@ -298,7 +298,8 @@ class CodeGenerator final : public CodeGeneratorSpecific {
 
   template <class TableObject>
   void emitLoadIteratorValues(const MInstruction* mir, Register result,
-                              Register temp, Register front);
+                              Register temp, Register front,
+                              const LiveRegisterSet& barrierRegs);
 
   void emitStringToInt64(LInstruction* lir, Register input, Register64 output);
 

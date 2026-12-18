@@ -1031,7 +1031,7 @@ void CodeGenerator::visitValueTruncateToInt32(LValueTruncateToInt32* lir) {
   FloatRegister temp = ToFloatRegister(lir->temp0());
   Register stringReg = ToRegister(lir->temp1());
 
-  auto* oolDouble = oolTruncateDouble(temp, output, lir->mir());
+  auto* oolDouble = oolTruncateDouble(temp, output, lir);
 
   using Fn = bool (*)(JSContext*, JSString*, double*);
   auto* oolString = oolCallVM<Fn, StringToNumber>(lir, ArgList(stringReg),
@@ -3923,9 +3923,13 @@ void CodeGenerator::visitLambda(LLambda* lir) {
     Label skipBarrier;
     masm.branchPtrInNurseryChunk(Assembler::NotEqual, envChain, tempReg,
                                  &skipBarrier);
-    saveVolatile(tempReg);
+    LiveRegisterSet regs = liveVolatileRegsWithoutTemps(lir);
+    if (output.volatile_()) {
+      regs.addUnchecked(output);
+    }
+    masm.PushRegsInMask(regs);
     emitPostWriteBarrier(output);
-    restoreVolatile(tempReg);
+    masm.PopRegsInMask(regs);
     masm.bind(&skipBarrier);
   }
 
@@ -10631,10 +10635,9 @@ static void TableIteratorFinish(MacroAssembler& masm, Register iter,
 }
 
 template <>
-void CodeGenerator::emitLoadIteratorValues<MapObject>(const MInstruction* mir,
-                                                      Register result,
-                                                      Register temp,
-                                                      Register front) {
+void CodeGenerator::emitLoadIteratorValues<MapObject>(
+    const MInstruction* mir, Register result, Register temp, Register front,
+    const LiveRegisterSet& barrierRegs) {
   size_t elementsOffset = NativeObject::offsetOfFixedElements();
 
   Address keyAddress(front, MapObject::Table::Entry::offsetOfKey());
@@ -10652,18 +10655,17 @@ void CodeGenerator::emitLoadIteratorValues<MapObject>(const MInstruction* mir,
                                 &skipBarrier);
   {
     masm.bind(&emitBarrier);
-    saveVolatile(temp);
+    masm.PushRegsInMask(barrierRegs);
     emitPostWriteBarrier(result);
-    restoreVolatile(temp);
+    masm.PopRegsInMask(barrierRegs);
   }
   masm.bind(&skipBarrier);
 }
 
 template <>
-void CodeGenerator::emitLoadIteratorValues<SetObject>(const MInstruction* mir,
-                                                      Register result,
-                                                      Register temp,
-                                                      Register front) {
+void CodeGenerator::emitLoadIteratorValues<SetObject>(
+    const MInstruction* mir, Register result, Register temp, Register front,
+    const LiveRegisterSet& barrierRegs) {
   size_t elementsOffset = NativeObject::offsetOfFixedElements();
 
   Address keyAddress(front, SetObject::Table::offsetOfEntryKey());
@@ -10675,9 +10677,9 @@ void CodeGenerator::emitLoadIteratorValues<SetObject>(const MInstruction* mir,
   masm.branchValueIsNurseryCell(Assembler::NotEqual, keyAddress, temp,
                                 &skipBarrier);
   {
-    saveVolatile(temp);
+    masm.PushRegsInMask(barrierRegs);
     emitPostWriteBarrier(result);
-    restoreVolatile(temp);
+    masm.PopRegsInMask(barrierRegs);
   }
   masm.bind(&skipBarrier);
 }
@@ -10720,7 +10722,12 @@ void CodeGenerator::emitGetNextEntryForIterator(LGetNextEntryForIterator* lir) {
   {
     TableIteratorLoadEntry<TableObject>(masm, iter, temp, front);
 
-    emitLoadIteratorValues<TableObject>(lir->mir(), result, temp, front);
+    // The safepoint records the temps as live, which keeps |dataLength| and
+    // |front|.
+    LiveRegisterSet barrierRegs = liveVolatileRegs(lir);
+    barrierRegs.takeUnchecked(temp);
+    emitLoadIteratorValues<TableObject>(lir->mir(), result, temp, front,
+                                        barrierRegs);
 
     TableIteratorAdvance<TableObject>(masm, iter, front, dataLength, temp);
 
@@ -19230,11 +19237,9 @@ void CodeGenerator::visitLoadSlotByIteratorIndexIndexed(
   visitLoadSlotByIteratorIndexCommon(object, indexScratch, kindScratch, result);
 }
 
-void CodeGenerator::visitStoreSlotByIteratorIndexCommon(const MInstruction* mir,
-                                                        Register object,
-                                                        Register indexScratch,
-                                                        Register kindScratch,
-                                                        ValueOperand value) {
+void CodeGenerator::visitStoreSlotByIteratorIndexCommon(
+    LInstruction* lir, const MInstruction* mir, Register object,
+    Register indexScratch, Register kindScratch, ValueOperand value) {
   Label notDynamicSlot, notFixedSlot, done, doStore;
   masm.branch32(Assembler::NotEqual, kindScratch,
                 Imm32(uint32_t(PropertyIndex::Kind::DynamicSlot)),
@@ -19280,9 +19285,9 @@ void CodeGenerator::visitStoreSlotByIteratorIndexCommon(const MInstruction* mir,
   masm.branchValueIsNurseryCell(Assembler::NotEqual, value, kindScratch, &done);
   masm.branchPtrInNurseryChunk(Assembler::Equal, object, kindScratch, &done);
 
-  saveVolatile(kindScratch);
+  saveLiveVolatileWithoutTemps(lir, kindScratch);
   emitPostWriteBarrier(object);
-  restoreVolatile(kindScratch);
+  restoreLiveVolatileWithoutTemps(lir, kindScratch);
 
   masm.bind(&done);
 }
@@ -19298,7 +19303,7 @@ void CodeGenerator::visitStoreSlotByIteratorIndex(
   masm.extractCurrentIndexAndKindFromIterator(iterator, indexScratch,
                                               kindScratch);
 
-  visitStoreSlotByIteratorIndexCommon(lir->mir(), object, indexScratch,
+  visitStoreSlotByIteratorIndexCommon(lir, lir->mir(), object, indexScratch,
                                       kindScratch, value);
 }
 
@@ -19314,7 +19319,7 @@ void CodeGenerator::visitStoreSlotByIteratorIndexIndexed(
   masm.extractIndexAndKindFromIteratorByIterIndex(iterator, index, kindScratch,
                                                   indexScratch);
 
-  visitStoreSlotByIteratorIndexCommon(lir->mir(), object, indexScratch,
+  visitStoreSlotByIteratorIndexCommon(lir, lir->mir(), object, indexScratch,
                                       kindScratch, value);
 }
 
@@ -19416,7 +19421,7 @@ void CodeGenerator::visitTypeOfV(LTypeOfV* lir) {
     Register output = ToRegister(lir->output());
 
     Register obj = masm.extractObject(input, temp);
-    emitTypeOfObject(obj, output, ool.rejoin());
+    emitTypeOfObject(lir, obj, output, ool.rejoin());
     masm.jump(ool.rejoin());
   });
   addOutOfLineCode(ool, lir->mir());
@@ -19469,8 +19474,8 @@ void CodeGenerator::visitTypeOfV(LTypeOfV* lir) {
   masm.bind(ool->rejoin());
 }
 
-void CodeGenerator::emitTypeOfObject(Register obj, Register output,
-                                     Label* done) {
+void CodeGenerator::emitTypeOfObject(LInstruction* lir, Register obj,
+                                     Register output, Label* done) {
   Label slowCheck, isObject, isCallable, isUndefined;
   masm.typeOfObject(obj, output, &slowCheck, &isObject, &isCallable,
                     &isUndefined);
@@ -19489,13 +19494,13 @@ void CodeGenerator::emitTypeOfObject(Register obj, Register output,
 
   masm.bind(&slowCheck);
 
-  saveVolatile(output);
+  saveLiveVolatileWithoutTemps(lir, output);
   using Fn = JSType (*)(JSObject*);
   masm.setupAlignedABICall();
   masm.passABIArg(obj);
   masm.callWithABI<Fn, js::TypeOfObject>();
   masm.storeCallInt32Result(output);
-  restoreVolatile(output);
+  restoreLiveVolatileWithoutTemps(lir, output);
 }
 
 void CodeGenerator::visitTypeOfO(LTypeOfO* lir) {
@@ -19503,7 +19508,7 @@ void CodeGenerator::visitTypeOfO(LTypeOfO* lir) {
   Register output = ToRegister(lir->output());
 
   Label done;
-  emitTypeOfObject(obj, output, &done);
+  emitTypeOfObject(lir, obj, output, &done);
   masm.bind(&done);
 }
 
@@ -19524,15 +19529,15 @@ void CodeGenerator::visitTypeOfName(LTypeOfName* lir) {
   masm.loadPtr(BaseIndex(output, input, ScalePointer), output);
 }
 
-void CodeGenerator::emitTypeOfIsObjectOOL(MTypeOfIs* mir, Register obj,
-                                          Register output) {
-  saveVolatile(output);
+void CodeGenerator::emitTypeOfIsObjectOOL(LInstruction* lir, MTypeOfIs* mir,
+                                          Register obj, Register output) {
+  saveLiveVolatileWithoutTemps(lir, output);
   using Fn = JSType (*)(JSObject*);
   masm.setupAlignedABICall();
   masm.passABIArg(obj);
   masm.callWithABI<Fn, js::TypeOfObject>();
   masm.storeCallInt32Result(output);
-  restoreVolatile(output);
+  restoreLiveVolatileWithoutTemps(lir, output);
 
   auto cond = JSOpToCondition(mir->jsop(), /* isSigned = */ false);
   masm.cmp32Set(cond, output, Imm32(mir->jstype()), output);
@@ -19594,7 +19599,7 @@ void CodeGenerator::visitTypeOfIsNonPrimitiveV(LTypeOfIsNonPrimitiveV* lir) {
 
     Register obj = masm.extractObject(input, temp);
 
-    emitTypeOfIsObjectOOL(lir->mir(), obj, output);
+    emitTypeOfIsObjectOOL(lir, lir->mir(), obj, output);
 
     masm.jump(ool.rejoin());
   });
@@ -19652,7 +19657,7 @@ void CodeGenerator::visitTypeOfIsNonPrimitiveO(LTypeOfIsNonPrimitiveO* lir) {
     Register input = ToRegister(lir->input());
     Register output = ToRegister(lir->output());
 
-    emitTypeOfIsObjectOOL(lir->mir(), input, output);
+    emitTypeOfIsObjectOOL(lir, lir->mir(), input, output);
 
     masm.jump(ool.rejoin());
   });
@@ -20900,14 +20905,15 @@ void CodeGenerator::visitGuardDOMExpandoMissingOrGuardShape(
   masm.bind(&done);
 }
 
-void CodeGenerator::emitIsCallableOOL(Register object, Register output) {
-  saveVolatile(output);
+void CodeGenerator::emitIsCallableOOL(LInstruction* lir, Register object,
+                                      Register output) {
+  saveLiveVolatileWithoutTemps(lir, output);
   using Fn = bool (*)(JSObject* obj);
   masm.setupAlignedABICall();
   masm.passABIArg(object);
   masm.callWithABI<Fn, ObjectIsCallable>();
   masm.storeCallBoolResult(output);
-  restoreVolatile(output);
+  restoreLiveVolatileWithoutTemps(lir, output);
 }
 
 void CodeGenerator::visitIsCallableO(LIsCallableO* ins) {
@@ -20915,7 +20921,7 @@ void CodeGenerator::visitIsCallableO(LIsCallableO* ins) {
   Register output = ToRegister(ins->output());
 
   auto* ool = new (alloc()) LambdaOutOfLineCode([=, this](OutOfLineCode& ool) {
-    emitIsCallableOOL(object, output);
+    emitIsCallableOOL(ins, object, output);
     masm.jump(ool.rejoin());
   });
   addOutOfLineCode(ool, ins->mir());
@@ -20934,7 +20940,7 @@ void CodeGenerator::visitIsCallableV(LIsCallableV* ins) {
   masm.fallibleUnboxObject(val, temp, &notObject);
 
   auto* ool = new (alloc()) LambdaOutOfLineCode([=, this](OutOfLineCode& ool) {
-    emitIsCallableOOL(temp, output);
+    emitIsCallableOOL(ins, temp, output);
     masm.jump(ool.rejoin());
   });
   addOutOfLineCode(ool, ins->mir());
@@ -20953,13 +20959,13 @@ void CodeGenerator::visitIsConstructor(LIsConstructor* ins) {
   Register output = ToRegister(ins->output());
 
   auto* ool = new (alloc()) LambdaOutOfLineCode([=, this](OutOfLineCode& ool) {
-    saveVolatile(output);
+    saveLiveVolatileWithoutTemps(ins, output);
     using Fn = bool (*)(JSObject* obj);
     masm.setupAlignedABICall();
     masm.passABIArg(object);
     masm.callWithABI<Fn, ObjectIsConstructor>();
     masm.storeCallBoolResult(output);
-    restoreVolatile(output);
+    restoreLiveVolatileWithoutTemps(ins, output);
     masm.jump(ool.rejoin());
   });
   addOutOfLineCode(ool, ins->mir());

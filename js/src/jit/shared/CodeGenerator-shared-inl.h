@@ -366,6 +366,34 @@ void CodeGeneratorShared::restoreLiveVolatile(LInstruction* ins) {
   masm.PopRegsInMask(regs);
 }
 
+LiveRegisterSet CodeGeneratorShared::liveVolatileRegsWithoutTemps(
+    LInstruction* ins) {
+  LiveRegisterSet regs = liveVolatileRegs(ins);
+  for (size_t i = 0; i < ins->numTemps(); i++) {
+    const LAllocation* temp = ins->getTemp(i)->output();
+    if (temp->isGeneralReg()) {
+      regs.takeUnchecked(ToRegister(temp));
+    } else if (temp->isFloatReg()) {
+      regs.takeUnchecked(ToFloatRegister(temp));
+    }
+  }
+  return regs;
+}
+
+void CodeGeneratorShared::saveLiveVolatileWithoutTemps(LInstruction* ins,
+                                                       Register output) {
+  LiveRegisterSet regs = liveVolatileRegsWithoutTemps(ins);
+  regs.takeUnchecked(output);
+  masm.PushRegsInMask(regs);
+}
+
+void CodeGeneratorShared::restoreLiveVolatileWithoutTemps(LInstruction* ins,
+                                                          Register output) {
+  LiveRegisterSet regs = liveVolatileRegsWithoutTemps(ins);
+  regs.takeUnchecked(output);
+  masm.PopRegsInMask(regs);
+}
+
 inline bool CodeGeneratorShared::isGlobalObject(JSObject* object) {
   // Calling object->is<GlobalObject>() is racy because it reads object->shape
   // and that can change while we are compiling off the main thread. Note that

@@ -1734,6 +1734,7 @@ void LIRGenerator::visitTypeOf(MTypeOf* ins) {
   if (opd->type() == MIRType::Object) {
     auto* lir = new (alloc()) LTypeOfO(useRegister(opd));
     define(lir, ins);
+    assignSafepointForLiveRegs(lir);
     return;
   }
 
@@ -1741,6 +1742,7 @@ void LIRGenerator::visitTypeOf(MTypeOf* ins) {
 
   LTypeOfV* lir = new (alloc()) LTypeOfV(useBox(opd), tempToUnbox());
   define(lir, ins);
+  assignSafepointForLiveRegs(lir);
 }
 
 void LIRGenerator::visitTypeOfName(MTypeOfName* ins) {
@@ -1764,10 +1766,12 @@ void LIRGenerator::visitTypeOfIs(MTypeOfIs* ins) {
       if (input->type() == MIRType::Object) {
         auto* lir = new (alloc()) LTypeOfIsNonPrimitiveO(useRegister(input));
         define(lir, ins);
+        assignSafepointForLiveRegs(lir);
       } else {
         auto* lir =
             new (alloc()) LTypeOfIsNonPrimitiveV(useBox(input), tempToUnbox());
         define(lir, ins);
+        assignSafepointForLiveRegs(lir);
       }
       return;
     }
@@ -4646,6 +4650,7 @@ void LIRGenerator::visitGetNextEntryForIterator(MGetNextEntryForIterator* ins) {
                                                     useRegister(ins->result()),
                                                     temp(), temp(), temp());
   define(lir, ins);
+  assignSafepointForLiveRegs(lir);
 }
 
 void LIRGenerator::visitArrayBufferByteLength(MArrayBufferByteLength* ins) {
@@ -6499,6 +6504,7 @@ void LIRGenerator::visitStoreSlotByIteratorIndex(
       useRegister(ins->object()), useRegister(ins->iterator()),
       useBox(ins->value()), temp(), temp());
   add(lir, ins);
+  assignSafepointForLiveRegs(lir);
 }
 
 void LIRGenerator::visitLoadSlotByIteratorIndexIndexed(
@@ -6515,6 +6521,7 @@ void LIRGenerator::visitStoreSlotByIteratorIndexIndexed(
       useRegister(ins->object()), useRegister(ins->iterator()),
       useRegister(ins->index()), useBox(ins->value()), temp(), temp());
   add(lir, ins);
+  assignSafepointForLiveRegs(lir);
 }
 
 void LIRGenerator::visitIteratorHasIndices(MIteratorHasIndices* ins) {
@@ -6832,17 +6839,23 @@ void LIRGenerator::visitIsCallable(MIsCallable* ins) {
   MOZ_ASSERT(ins->type() == MIRType::Boolean);
 
   if (ins->object()->type() == MIRType::Object) {
-    define(new (alloc()) LIsCallableO(useRegister(ins->object())), ins);
+    auto* lir = new (alloc()) LIsCallableO(useRegister(ins->object()));
+    define(lir, ins);
+    assignSafepointForLiveRegs(lir);
   } else {
     MOZ_ASSERT(ins->object()->type() == MIRType::Value);
-    define(new (alloc()) LIsCallableV(useBox(ins->object()), temp()), ins);
+    auto* lir = new (alloc()) LIsCallableV(useBox(ins->object()), temp());
+    define(lir, ins);
+    assignSafepointForLiveRegs(lir);
   }
 }
 
 void LIRGenerator::visitIsConstructor(MIsConstructor* ins) {
   MOZ_ASSERT(ins->object()->type() == MIRType::Object);
   MOZ_ASSERT(ins->type() == MIRType::Boolean);
-  define(new (alloc()) LIsConstructor(useRegister(ins->object())), ins);
+  auto* lir = new (alloc()) LIsConstructor(useRegister(ins->object()));
+  define(lir, ins);
+  assignSafepointForLiveRegs(lir);
 }
 
 void LIRGenerator::visitIsCrossRealmArrayConstructor(
