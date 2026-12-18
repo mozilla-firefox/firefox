@@ -6465,6 +6465,22 @@ export const FeatureManifest: {
                 fallbackPref: string;
                 description: string;
             };
+            windowCaptureWgc: {
+                type: string;
+                setPref: {
+                    branch: string;
+                    pref: string;
+                };
+                description: string;
+            };
+            screenCaptureWgc: {
+                type: string;
+                setPref: {
+                    branch: string;
+                    pref: string;
+                };
+                description: string;
+            };
         };
     };
     "jpeg-xl": {

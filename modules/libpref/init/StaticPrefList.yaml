@@ -14682,12 +14682,12 @@
 
 - name: media.webrtc.capture.screen.allow-wgc
   type: RelaxedAtomicBool
-  value: false
+  value: @IS_NIGHTLY_BUILD@
   mirror: always
 
 - name: media.webrtc.capture.window.allow-wgc
   type: RelaxedAtomicBool
-  value: false
+  value: @IS_NIGHTLY_BUILD@
   mirror: always
 
 - name: media.webrtc.capture.wgc.allow-zero-hertz

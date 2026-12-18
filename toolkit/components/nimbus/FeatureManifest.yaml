@@ -6073,6 +6073,24 @@ screenSharing:
       type: boolean
       fallbackPref: browser.screensharing-revamp.enabled
       description: Whether the revamped screen sharing UX is enabled.
+    windowCaptureWgc:
+      type: boolean
+      setPref:
+        branch: default
+        pref: media.webrtc.capture.window.allow-wgc
+      description: >-
+        Capture shared windows on Windows via Windows Graphics Capture, which
+        makes Windows draw a border around the shared window. Set together
+        with `enabled`.
+    screenCaptureWgc:
+      type: boolean
+      setPref:
+        branch: default
+        pref: media.webrtc.capture.screen.allow-wgc
+      description: >-
+        Capture shared screens on Windows via Windows Graphics Capture, which
+        makes Windows draw a border around the shared screen. Set together
+        with `enabled`.
 
 jpeg-xl:
   description: "JPEG-XL"
