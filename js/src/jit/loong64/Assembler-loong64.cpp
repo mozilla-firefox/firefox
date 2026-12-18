@@ -3394,33 +3394,33 @@ static bool LanesAllEqual(const LanesT& lanes) {
 }
 
 constexpr uint32_t Data10Mask = (1 << 10) - 1;
-constexpr uint32_t Data32Bits = 32;
-constexpr uint32_t Imm6Mask = (1 << 6) - 1;
-constexpr uint32_t Imm9Mask = (1 << 9) - 1;
-constexpr uint32_t Imm6Shift = 6;
-constexpr uint32_t Imm7Shift = 7;
-constexpr uint32_t SignBit32Shift = 31;
-constexpr uint32_t SignBit64Shift = 63;
+constexpr uint32_t Lsb6Mask = (1 << 6) - 1;
+constexpr uint32_t Lsb9Mask = (1 << 9) - 1;
 
 // Minifloat is a small-magnitude, 8-bit FP format that can be packed into the
 // vldi immediate. It has 1 sign bit, 3 exponent bits (bias=2), and 4 mantissa
 // bits. Zeros are not supported. The following constants are for determining
 // if a "normal" IEEE 754 binary32 or binary64 can be represented as a
 // Minifloat.
-constexpr uint32_t MinifloatF32ExponentShift = 25;
+constexpr uint32_t MinifloatF32ExponentHighBitsShift = 25;
 constexpr uint32_t MinifloatF32MantissaShift = 19;
 constexpr uint32_t MinifloatF32TrailingMask =
-    (1 << MinifloatF32MantissaShift) - 1;
-constexpr uint32_t MinifloatF32ExponentImm6Clear = 0b100000;
-constexpr uint32_t MinifloatF32ExponentImm6Set = 0b011111;
-constexpr uint32_t MinifloatF64ExponentShift = 54;
+    (UINT32_C(1) << MinifloatF32MantissaShift) - 1;
+constexpr uint32_t MinifloatF32ExponentHighBitsClear = 0b100000;
+constexpr uint32_t MinifloatF32ExponentHighBitsSet = 0b011111;
+constexpr uint32_t MinifloatF64ExponentHighBitsShift = 54;
 constexpr uint32_t MinifloatF64MantissaShift = 48;
 constexpr uint64_t MinifloatF64TrailingMask =
     (UINT64_C(1) << MinifloatF64MantissaShift) - 1;
-constexpr uint32_t MinifloatF64ExponentImm6Clear = 0b100000000;
-constexpr uint32_t MinifloatF64ExponentImm6Set = 0b011111111;
+constexpr uint32_t MinifloatF64ExponentHighBitsClear = 0b100000000;
+constexpr uint32_t MinifloatF64ExponentHighBitsSet = 0b011111111;
+constexpr uint32_t F32SignBitShift = 31;
+constexpr uint32_t F64SignBitShift = 63;
+constexpr uint32_t MinifloatBit6Shift = 6;
+constexpr uint32_t MinifloatSignBitShift = 7;
 // BroadcastVldiMinifloatToEvenF32 repeats (payload, 0) f32 pairs, so its high
 // word must be zero, and the f32 minifloat pattern sits in the low word.
+constexpr uint32_t Data32Bits = 32;
 constexpr uint64_t EvenF32HighWordMask = ((UINT64_C(1) << Data32Bits) - 1)
                                          << Data32Bits;
 
@@ -3431,17 +3431,47 @@ constexpr uint8_t ByteAt(T value, uint8_t index) {
   return static_cast<uint8_t>((value >> (8 * index)) & 0xFF);
 }
 
+// A binary32 must match the following patterns to fit a Minifloat:
+//    s 011111ee mmmm0000000000000000000
+//      ... is packed into Minifloat s1eemmmm
+//    s 100000ee mmmm0000000000000000000
+//      ... is packed into Minifloat s0eemmmm
 constexpr std::optional<uint16_t> MinifloatF32Data(uint32_t word) {
-  const uint32_t exponent = (word >> MinifloatF32ExponentShift) & Imm6Mask;
+  const uint32_t exp_high_bits =
+      (word >> MinifloatF32ExponentHighBitsShift) & Lsb6Mask;
   if ((word & MinifloatF32TrailingMask) != 0 ||
-      (exponent != MinifloatF32ExponentImm6Clear &&
-       exponent != MinifloatF32ExponentImm6Set)) {
+      (exp_high_bits != MinifloatF32ExponentHighBitsClear &&
+       exp_high_bits != MinifloatF32ExponentHighBitsSet)) {
     return std::nullopt;
   }
-  const uint32_t imm6 = exponent == MinifloatF32ExponentImm6Set ? 1 : 0;
+  const uint32_t bit6 =
+      exp_high_bits == MinifloatF32ExponentHighBitsSet ? 1 : 0;
   return static_cast<uint16_t>(
-      ((word >> SignBit32Shift) << Imm7Shift) | (imm6 << Imm6Shift) |
-      ((word >> MinifloatF32MantissaShift) & Imm6Mask));
+      ((word >> F32SignBitShift) << MinifloatSignBitShift) |
+      (bit6 << MinifloatBit6Shift) |
+      ((word >> MinifloatF32MantissaShift) & Lsb6Mask));
+}
+
+// A binary64 must match the following patterns to fit a Minifloat:
+//    s 011111111ee mmmm000000000000000000000000000000000000000000000000
+//      ... is packed into Minifloat s1eemmmm
+//    s 100000000ee mmmm000000000000000000000000000000000000000000000000
+//      ... is packed into Minifloat s0eemmmm
+constexpr std::optional<uint16_t> MinifloatF64Data(uint64_t dword) {
+  const uint64_t exp_high_bits =
+      (dword >> MinifloatF64ExponentHighBitsShift) & Lsb9Mask;
+  if ((dword & MinifloatF64TrailingMask) != 0 ||
+      (exp_high_bits != MinifloatF64ExponentHighBitsClear &&
+       exp_high_bits != MinifloatF64ExponentHighBitsSet)) {
+    return std::nullopt;
+  }
+  const uint32_t bit6 =
+      exp_high_bits == MinifloatF64ExponentHighBitsSet ? 1 : 0;
+  return static_cast<uint16_t>(
+      (static_cast<uint32_t>(dword >> F64SignBitShift)
+       << MinifloatSignBitShift) |
+      (bit6 << MinifloatBit6Shift) |
+      static_cast<uint32_t>((dword >> MinifloatF64MantissaShift) & Lsb6Mask));
 }
 
 template <uint8_t ModeImm, typename Derived>
@@ -3527,18 +3557,7 @@ class VldiModeBroadcastVldiMinifloatToF64
     if (!LanesAllEqual(lanes)) {
       return std::nullopt;
     }
-    const uint64_t dword = static_cast<uint64_t>(lanes[0]);
-    const uint64_t exponent = (dword >> MinifloatF64ExponentShift) & Imm9Mask;
-    if ((dword & MinifloatF64TrailingMask) != 0 ||
-        (exponent != MinifloatF64ExponentImm6Clear &&
-         exponent != MinifloatF64ExponentImm6Set)) {
-      return std::nullopt;
-    }
-    const uint32_t imm6 = exponent == MinifloatF64ExponentImm6Set ? 1 : 0;
-    return static_cast<uint16_t>(
-        (static_cast<uint32_t>(dword >> SignBit64Shift) << Imm7Shift) |
-        (imm6 << Imm6Shift) |
-        static_cast<uint32_t>((dword >> MinifloatF64MantissaShift) & Imm6Mask));
+    return MinifloatF64Data(static_cast<uint64_t>(lanes[0]));
   }
 };
 
