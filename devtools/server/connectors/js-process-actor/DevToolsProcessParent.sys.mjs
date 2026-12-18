@@ -140,17 +140,6 @@ export class DevToolsProcessParent extends JSProcessActorParent {
     }
     this.#assertTargetActorForm(targetActorForm);
 
-    for (const name in targetActorForm) {
-      if (name === "actor" || name.endsWith("Actor")) {
-        const actorID = targetActorForm[name];
-        if (!actorID.startsWith(expectedPrefix)) {
-          throw new Error(
-            `Unexpected actor ID on target. ${name}=${actorID} prefix:${expectedPrefix}`
-          );
-        }
-      }
-    }
-
     const connection = watcher.conn;
 
     // If this is the first target actor for this watcher,
@@ -282,10 +271,6 @@ export class DevToolsProcessParent extends JSProcessActorParent {
           );
         }
       }
-    } else if (innerWindowId || browsingContextID) {
-      throw new Error(
-        `Only frame target can specify a innerWindowId or browsingContextID attribute`
-      );
     }
     if (isTopLevelTarget && targetType != "frame") {
       throw new Error(
