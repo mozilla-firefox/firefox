@@ -83,6 +83,38 @@ class SettingsSearchTest : BaseTest() {
             .mozVerifyOptionSwitchIsChecked(SettingsSearchSelectors.AUTOCOMPLETE_URLS_OPTION)
     }
 
+    // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/3351400
+    @Critical
+    @Test
+    fun verifyTheHomeScreenWidgetOptionTest() {
+        val launcher = searchWidgetLauncher()
+
+        on.settingsSearch
+            .navigateToPage()
+            .mozSwipeTo(SettingsSearchSelectors.HOME_SCREEN_WIDGET_OPTION, direction = SwipeDirection.UP)
+            .mozVerify(SettingsSearchSelectors.HOME_SCREEN_WIDGET_OPTION)
+            .mozClick(SettingsSearchSelectors.HOME_SCREEN_WIDGET_OPTION)
+
+        // Cancel the prompt: no widget is added.
+        launcher.verifyAddWidgetPromptShown().cancelAddWidgetPrompt().verifySearchWidgetAbsent()
+
+        // Re-open the prompt and confirm: the widget is added.
+        on.settingsSearch
+            .mozSwipeTo(SettingsSearchSelectors.HOME_SCREEN_WIDGET_OPTION, direction = SwipeDirection.UP)
+            .mozClick(SettingsSearchSelectors.HOME_SCREEN_WIDGET_OPTION)
+
+        launcher
+            .verifyAddWidgetPromptShown()
+            .confirmAddSearchWidgetToHomeScreen()
+            .verifySearchWidgetOnHomeScreen()
+            .openSearchFromWidget()
+
+        // Tapping the widget opens search (edit mode + keyboard, no crash).
+        on.searchBar.mozVerify(SearchBarSelectors.TOOLBAR_IN_EDIT_MODE).mozVerifyKeyboardVisible()
+
+        launcher.removeSearchWidget().verifySearchWidgetAbsent()
+    }
+
     // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/2203308
     @SmokeTest
     @Test

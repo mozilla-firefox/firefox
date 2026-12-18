@@ -32,6 +32,7 @@ import org.mozilla.fenix.ui.efficiency.logging.TestStatus
 import org.mozilla.fenix.ui.efficiency.logging.TimedReporter
 import org.mozilla.fenix.ui.efficiency.navigation.LaunchConfig
 import org.mozilla.fenix.ui.efficiency.navigation.PageCatalog
+import org.mozilla.fenix.ui.efficiency.pageObjects.LauncherPage
 
 /**
  * What every efficiency test starts with, and who provides it.
@@ -271,6 +272,15 @@ abstract class BaseTest(
 
                                     attemptFinalization.beginCleanup()
                                     val cleanupFailures = mutableListOf<Throwable>()
+                                    // Test-registered teardown, drained LIFO while the activity is still up. A
+                                    // failure is recorded like the harness cleaners' and never masks the test failure.
+                                    while (cleanups.isNotEmpty()) {
+                                        val (name, action) = cleanups.removeAt(cleanups.lastIndex)
+                                        runCatching(action).exceptionOrNull()?.let {
+                                            attemptFinalization.recordCleanupFailure(name)
+                                            cleanupFailures += it
+                                        }
+                                    }
                                     runCatching {
                                         RuntimeStateCleaner.restore("after", description.displayName)
                                         composeRule.waitForIdle()
@@ -356,6 +366,30 @@ abstract class BaseTest(
     // page object and re-registering the navigation graph on every `on` access.
     protected val on: PageContext
         get() = _pageContext ?: PageContext(composeRule).also { _pageContext = it }
+
+    // Per-test teardown, drained in composeRuleWithCleanup after failure capture. A fresh JUnit instance
+    // per method means this starts empty for every test.
+    private val cleanups = mutableListOf<Pair<String, () -> Unit>>()
+
+    /**
+     * Registers [action] to run during cleanup, after failure capture and before the activity is torn down, whether or
+     * not the test body passed. Lets a test undo device state (a pinned widget, a changed setting) without a
+     * try/finally.
+     */
+    protected fun registerCleanup(name: String, action: () -> Unit) {
+        cleanups.add(name to action)
+    }
+
+    /** A [LauncherPage] that asserts no search widget is pinned at the start and registers harness-owned removal. */
+    protected fun searchWidgetLauncher(): LauncherPage =
+        LauncherPage(composeRule).apply {
+            check(pinnedSearchWidgetCount() == 0) { "A search widget was already pinned before the test started" }
+            registerCleanup("searchWidget") {
+                if (pinnedSearchWidgetCount() > 0) {
+                    removeSearchWidget().verifySearchWidgetAbsent()
+                }
+            }
+        }
 
     /**
      * Reporter lifecycle:

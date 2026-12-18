@@ -27,4 +27,35 @@ object LauncherSelectors : SelectorContainer {
             value = getStringResource(R.string.home_screen_shortcut_open_new_tab_2),
             description = "New tab app shortcut in the launcher popup",
         )
+
+    // Pinned search widget, matched on the widget root's content description "Open a new <app> tab"
+    // (search_widget_content_description_2) — NOT widget_picket_description, which is only the picker label.
+    val SEARCH_WIDGET =
+        Selector(
+            strategy = SelectorStrategy.UIAUTOMATOR2_BY_DESCRIPTION_CONTAINS,
+            value = getStringResource(R.string.search_widget_content_description_2, appName),
+            description = "Firefox search widget on the device home screen",
+        )
+
+    // System "pin widget" confirm button (Android S+); pre-S launchers use the "Add automatically" fallback below.
+    val SYSTEM_PROMPT_ADD_WIDGET_BUTTON =
+        Selector(
+            strategy = SelectorStrategy.UIAUTOMATOR2_BY_TEXT_CONTAINS,
+            value = "Add to home screen",
+            description = "System add-widget-to-home-screen confirmation button",
+        )
+
+    val SYSTEM_PROMPT_ADD_WIDGET_BUTTON_LEGACY =
+        Selector(
+            strategy = SelectorStrategy.UIAUTOMATOR2_BY_TEXT_CONTAINS,
+            value = "Add automatically",
+            description = "System add-widget-to-home-screen confirmation button (pre-S launchers)",
+        )
+
+    val SYSTEM_PROMPT_CANCEL_BUTTON =
+        Selector(
+            strategy = SelectorStrategy.UIAUTOMATOR2_BY_TEXT,
+            value = "Cancel",
+            description = "System add-widget-to-home-screen prompt cancel button",
+        )
 }

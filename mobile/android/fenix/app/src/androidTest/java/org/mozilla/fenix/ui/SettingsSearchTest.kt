@@ -9,6 +9,8 @@ import androidx.test.espresso.Espresso.pressBack
 import java.util.Locale
 import org.junit.Rule
 import org.junit.Test
+import org.mozilla.fenix.customannotations.Converted
+import org.mozilla.fenix.customannotations.Critical
 import org.mozilla.fenix.customannotations.SkipLeaks
 import org.mozilla.fenix.helpers.AppAndSystemHelper.clickSystemHomeScreenShortcutAddButton
 import org.mozilla.fenix.helpers.AppAndSystemHelper.runWithAppLocaleChanged
@@ -501,7 +503,17 @@ class SettingsSearchTest {
     }
 
     // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/3351400
+    @Converted(
+        replacedBy = ["org.mozilla.fenix.ui.efficiency.tests.SettingsSearchTest#verifyTheHomeScreenWidgetOptionTest"],
+        bug = 2106272,
+        since = "2026-12",
+        notes =
+            "The voice-search button tap + voice-dialog dismissal was not carried over (no assertion, drives the " +
+                "external Google app). The replacement instead clicks the widget to open the search fragment, and " +
+                "adds the cancel-then-re-add path and the widget removal that the legacy automation omitted.",
+    )
     @SkipLeaks(reasons = ["https://bugzilla.mozilla.org/show_bug.cgi?id=2040236"])
+    @Critical
     @Test
     fun verifyTheHomeScreenWidgetOptionTest() {
         homeScreen(composeTestRule) {}
