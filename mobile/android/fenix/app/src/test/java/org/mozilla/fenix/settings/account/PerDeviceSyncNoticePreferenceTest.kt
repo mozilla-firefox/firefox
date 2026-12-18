@@ -4,12 +4,14 @@
 
 package org.mozilla.fenix.settings.account
 
+import android.view.LayoutInflater
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.preference.PreferenceViewHolder
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlin.test.assertEquals
 import mozilla.components.support.test.robolectric.testContext
@@ -70,6 +72,23 @@ class PerDeviceSyncNoticePreferenceTest {
 
         assertEquals(1, dismissClicks)
         assertEquals(0, learnMoreClicks)
+    }
+
+    @Test
+    fun `GIVEN a per-device sync notice preference WHEN it is bound multiple times THEN onShown is invoked once`() {
+        var shownCount = 0
+        val preference =
+            PerDeviceSyncNoticePreference(testContext).apply {
+                onShown = { shownCount++ }
+            }
+
+        val view = LayoutInflater.from(testContext).inflate(R.layout.compose_preference, null)
+        val holder = PreferenceViewHolder.createInstanceForTests(view)
+
+        preference.onBindViewHolder(holder)
+        preference.onBindViewHolder(holder)
+
+        assertEquals(1, shownCount)
     }
 
     private fun setContent() {
