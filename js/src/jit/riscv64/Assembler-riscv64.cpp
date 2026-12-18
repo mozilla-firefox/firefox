@@ -126,6 +126,7 @@ void Assembler::WritePoolGuard(BufferOffset branch, Instruction* inst,
   int32_t offset = dest.getOffset() - branch.getOffset();
 
   inst->SetJFormat(RO_JAL, zero_reg.code(), offset);
+  (inst + kInstrSize)->SetNop();
 
   DEBUG_PRINTF("%p(%x): ", inst, branch.getOffset());
 #ifdef JS_DISASM_RISCV64

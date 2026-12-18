@@ -116,8 +116,8 @@ using Buffer = js::jit::AssemblerBufferWithConstantPools<
     Instruction, Assembler,
     js::jit::AssemblerBufferSettings{
         .instSize = kInstrSize,
-        // Guard around veneer branches uses a single 'jal' instruction.
-        .guardSize = 1,
+        // Guard around veneer branches uses 'jal + nop'.
+        .guardSize = 2,
         // Constant pools not used, so no header needed.
         .headerSize = 0,
         // Veneer branches use an 'auipc + jalr' instruction pair.
