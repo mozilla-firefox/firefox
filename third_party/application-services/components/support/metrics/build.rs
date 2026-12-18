@@ -7,6 +7,7 @@
 const METRICS_FILES: &[&str] = &[
     "components/logins/metrics.yaml",
     "components/places/metrics.yaml",
+    "components/remote_settings/metrics.yaml",
     "components/support/error/metrics.yaml",
     "components/support/error/pings.yaml",
 ];

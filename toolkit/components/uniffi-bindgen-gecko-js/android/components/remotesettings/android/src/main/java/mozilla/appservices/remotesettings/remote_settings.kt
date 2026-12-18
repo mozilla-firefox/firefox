@@ -1794,7 +1794,7 @@ public interface RemoteSettingsServiceInterface {
     
     /**
      * Set the telemetry implementation used to record Glean metrics (eg. Kotlin, Swift).
-     * If `glean-sym` is enabled, this is not necessary and will be ignored.
+     * If `telemetry-rust` is enabled, this is not necessary and will be ignored.
      */
     fun `setTelemetry`(`telemetry`: RemoteSettingsTelemetry)
     
@@ -1984,7 +1984,7 @@ open class RemoteSettingsService: Disposable, AutoCloseable, RemoteSettingsServi
     
     /**
      * Set the telemetry implementation used to record Glean metrics (eg. Kotlin, Swift).
-     * If `glean-sym` is enabled, this is not necessary and will be ignored.
+     * If `telemetry-rust` is enabled, this is not necessary and will be ignored.
      */override fun `setTelemetry`(`telemetry`: RemoteSettingsTelemetry)
         = 
     callWithHandle {

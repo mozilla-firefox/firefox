@@ -7,8 +7,8 @@
 use crate::{
     config::{Application, ReleaseChannel, TeamConfig},
     schema::{
-        CustomVariable, Dashboard, DashboardBuilder, LogPanel, Panel, QueryVariable,
-        TeamDashboardsBuilder, TextBoxVariable, TextPanel, TimeSeriesPanel, VariableSortOrder,
+        CustomVariable, Dashboard, DashboardBuilder, Panel, QueryVariable, TeamDashboardsBuilder,
+        TextVariable, VariableSortOrder,
     },
     sql::{Query, Union},
     util::UrlBuilder,
@@ -71,7 +71,7 @@ fn count_panel(
 ) -> Panel {
     if application == Application::Ios && channel == ReleaseChannel::Nightly {
         // iOs doesn't have a nightly
-        return TextPanel::new("## N/A").into();
+        return Panel::new_text("## N/A");
     }
 
     let mut query = Query {
@@ -97,7 +97,7 @@ fn count_panel(
     };
     query.add_count_per_day_column("COUNT(*)", "error_count");
 
-    TimeSeriesPanel::new_grouped(
+    Panel::new_grouped_timeseries(
         application.display_name(channel),
         query.sql(),
         "error_count",
@@ -113,7 +113,6 @@ fn count_panel(
             .with_param("var-error_type", "${__data.fields[\"error_type\"]}")
             .build(),
     )
-    .into()
 }
 
 fn extra_dashboard(config: &TeamConfig) -> Result<Dashboard> {
@@ -141,7 +140,7 @@ fn extra_dashboard(config: &TeamConfig) -> Result<Dashboard> {
     builder.add_variable(filter_variable("Locale", "locale", "locale"));
     builder.add_variable(filter_variable("OS", "os", "os"));
     builder.add_variable(filter_variable("OS Version", "os_version", "os_version"));
-    builder.add_variable(TextBoxVariable::new("Search", "search"));
+    builder.add_variable(TextVariable::new("Search", "search"));
 
     builder.add_panel_full(error_list_count_panel());
     builder.add_panel_full(error_list_log_panel());
@@ -178,8 +177,7 @@ FROM (
     ORDER BY 1 DESC
 )");
 
-    QueryVariable::new("Version", "version", query)
-        .with_sort(VariableSortOrder::AlphabeticalDescending)
+    QueryVariable::new("Version", "version", query).with_sort(VariableSortOrder::AlphabeticalDesc)
 }
 
 pub fn build_date_variable() -> QueryVariable {
@@ -198,7 +196,7 @@ FROM (
     );
 
     QueryVariable::new("Group by build date", "build_date", query)
-        .with_sort(VariableSortOrder::AlphabeticalDescending)
+        .with_sort(VariableSortOrder::AlphabeticalDesc)
 }
 
 fn filter_variable(label: &str, filter_name: &str, column_name: &str) -> QueryVariable {
@@ -217,7 +215,7 @@ FROM (
     );
 
     QueryVariable::new(label, filter_name, query)
-        .with_sort(VariableSortOrder::AlphabeticalCaseInsensitiveAscending)
+        .with_sort(VariableSortOrder::AlphabeticalCaseInsensitiveAsc)
         .with_include_all()
         .with_all_option()
 }
@@ -253,9 +251,7 @@ fn error_list_count_panel() -> Panel {
     };
     query.add_count_per_day_column("COUNT(*)", "error_count");
 
-    TimeSeriesPanel::new_with_timeseries_query("", query.sql())
-        .with_axis_label("errors / day")
-        .into()
+    Panel::new_timeseries_from_timeseries_query("", query.sql()).with_axis_label("errors / day")
 }
 
 fn error_list_log_panel() -> Panel {
@@ -299,9 +295,7 @@ fn error_list_log_panel() -> Panel {
         ..Query::default()
     };
 
-    LogPanel::new("Error list", query.sql())
-        .with_details()
-        .into()
+    Panel::new_log("Error list", query.sql()).with_details()
 }
 
 // Select everything from `rust_component_errors_error_type`, but "flatten" the column names.

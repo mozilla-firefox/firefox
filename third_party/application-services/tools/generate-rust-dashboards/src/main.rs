@@ -44,10 +44,9 @@ fn main() -> Result<()> {
     println!("Generating Dashboards:");
     let dashboards = std::iter::once(dashboards.main).chain(dashboards.extra);
     for dashboard in dashboards {
-        let mut value = serde_json::to_value(&dashboard)?;
-        value.sort_all_objects();
+        let value = dashboard.to_value()?;
         let content = serde_json::to_string_pretty(&value)?;
-        let path = cli.output_dir.join(format!("{}.json", dashboard.uid));
+        let path = cli.output_dir.join(format!("{}.json", dashboard.uid()));
         fs::write(&path, content)?;
         println!("{path}");
     }

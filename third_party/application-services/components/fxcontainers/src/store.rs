@@ -48,6 +48,11 @@ impl ContainersStore {
     /// when `bytes` is `None`. If a migration ran, the document is persisted
     /// before this returns.
     ///
+    /// `callback` may be `None` for an embedder that does not persist, or
+    /// cannot yet: the store then works in memory only, as after
+    /// `unset_callback`, and the embedder reads the document through
+    /// `serialize` when it wants it.
+    ///
     /// `default_identities` replaces the shipped public identities, for
     /// embedders that let enterprise policy define them. They are consulted
     /// whether or not there is a stored document: the label of a default
@@ -58,7 +63,7 @@ impl ContainersStore {
     pub fn new(
         bytes: Option<Vec<u8>>,
         default_identities: Option<Vec<DefaultIdentity>>,
-        callback: Box<dyn ContainersCallback>,
+        callback: Option<Box<dyn ContainersCallback>>,
     ) -> Result<Self, InitError> {
         let default_identities = default_identities.unwrap_or_else(defaults::shipped_defaults);
 
@@ -70,7 +75,7 @@ impl ContainersStore {
         let store = Self {
             data: Mutex::new(data),
             default_identities,
-            callback: RwLock::new(callback),
+            callback: RwLock::new(callback.unwrap_or_else(|| Box::new(NoopCallback))),
         };
 
         if migrated {

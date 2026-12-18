@@ -3,19 +3,21 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 use crate::error::*;
+use crate::packaged::{PackagedAttachments, PackagedEntry};
 use indicatif::{MultiProgress, ProgressBar, ProgressStyle};
 use remote_settings::RemoteSettingsServer;
 use serde::de::Error;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use sha2::{Digest, Sha256};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::{path::PathBuf, sync::Arc};
 use url::Url;
 use viaduct::{Request, Response};
 use walkdir::WalkDir;
 
 const DUMPS_DIR: &str = "dumps";
+const CLIENT_SOURCE: &str = "src/client.rs";
 
 pub struct CollectionDownloader {
     multi_progress: Arc<MultiProgress>,
@@ -23,10 +25,17 @@ pub struct CollectionDownloader {
     url: Url,
 }
 
-#[derive(Clone)]
 pub struct CollectionUpdate {
     collection_key: String,
     attachments_updated: usize,
+    attachments_removed: usize,
+    list_changed: bool,
+}
+
+impl CollectionUpdate {
+    fn attachments_changed(&self) -> bool {
+        self.attachments_updated > 0 || self.attachments_removed > 0 || self.list_changed
+    }
 }
 
 #[derive(Deserialize, Serialize)]
@@ -36,7 +45,7 @@ pub struct CollectionData {
 }
 
 pub struct UpdateResult {
-    updated: Vec<String>,
+    updated: Vec<CollectionUpdate>,
     up_to_date: Vec<String>,
     not_found: Vec<String>,
 }
@@ -106,8 +115,14 @@ impl CollectionDownloader {
         println!("\nExecution summary:");
         if !result.updated.is_empty() {
             println!("Updated collections:");
-            for collection in &result.updated {
-                println!("  - {}", collection);
+            for update in &result.updated {
+                println!("  - {}", update.collection_key);
+                if update.attachments_updated > 0 || update.attachments_removed > 0 {
+                    println!(
+                        "    {} attachments updated, {} attachment files removed",
+                        update.attachments_updated, update.attachments_removed
+                    );
+                }
             }
         }
 
@@ -169,14 +184,17 @@ impl CollectionDownloader {
     }
 
     fn fetch_timestamps(&self) -> Result<HashMap<String, u64>> {
-        let monitor_url = format!("{}/buckets/monitor/collections/changes/records", self.url);
+        let monitor_url = format!(
+            "{}/buckets/monitor/collections/changes/changeset?_expected=0",
+            self.url
+        );
         let monitor_response: Value = self.get(&monitor_url)?.json()?;
 
-        Ok(monitor_response["data"]
+        Ok(monitor_response["changes"]
             .as_array()
             .ok_or_else(|| {
                 RemoteSettingsError::Json(serde_json::Error::custom(
-                    "No data array in monitor response",
+                    "No changes array in monitor response",
                 ))
             })?
             .iter()
@@ -393,13 +411,28 @@ impl CollectionDownloader {
         Ok(())
     }
 
+    /// Syncs the collection's attachments according to its entry in
+    /// `packaged_attachments!`, then writes the collection dump if
+    /// `write_dump` is set.
+    ///
+    /// The steps are ordered so that remote_settings still builds if any of
+    /// them fail, and so that the next run retries: new attachments are
+    /// downloaded before they are added to the list in client.rs, files are
+    /// only deleted once they are no longer listed, and the dump (with its
+    /// timestamp) is written last.
+    ///
+    /// Collections without an entry have their attachments directory removed.
+    ///
+    /// `add_attachments` are record ids to add to a listed (not `all`) entry.
     fn process_collection_update(
         &self,
         collection: String,
         data: &mut CollectionData,
+        packaged: &mut PackagedAttachments,
         dry_run: bool,
+        write_dump: bool,
+        add_attachments: &[String],
     ) -> Result<CollectionUpdate> {
-        let mut attachments_updated = 0;
         let parts: Vec<&str> = collection.split('/').collect();
 
         if parts.len() != 2 {
@@ -407,14 +440,127 @@ impl CollectionDownloader {
         }
 
         let (bucket, name) = (parts[0], parts[1]);
+        let mut update = CollectionUpdate {
+            collection_key: collection.clone(),
+            attachments_updated: 0,
+            attachments_removed: 0,
+            list_changed: false,
+        };
 
-        if !dry_run {
+        // Work out which attachments to package before writing anything, as
+        // this fails if a listed attachment no longer exists.
+        let plan = packaged
+            .get(&collection)
+            .map(|entry| -> Result<_> {
+                let mut target = entry.clone();
+                for id in add_attachments {
+                    if entry.all {
+                        return Err(RemoteSettingsError::Attachment(format!(
+                            "{} packages every attachment (`all`), so --attachment isn't needed",
+                            collection
+                        ))
+                        .into());
+                    }
+                    let exists = data.data.iter().any(|r| {
+                        r["id"].as_str() == Some(id.as_str())
+                            && r.get("attachment").is_some_and(|a| !a.is_null())
+                    });
+                    if !exists {
+                        return Err(RemoteSettingsError::Attachment(format!(
+                            "{} has no record {} with an attachment",
+                            collection, id
+                        ))
+                        .into());
+                    }
+                    if !target.filenames.contains(id) {
+                        target.filenames.push(id.clone());
+                    }
+                }
+                let wanted = packaged_attachments_for(&target, &data.data, packaged.path())?;
+                let wanted_ids: Vec<String> = wanted.iter().map(|(id, _)| id.clone()).collect();
+                let list_changed = entry.filenames != wanted_ids;
+                Ok((wanted, wanted_ids, list_changed, entry.all))
+            })
+            .transpose()?;
+
+        match plan {
+            None => {
+                // Nothing is packaged, so nothing should be in the attachments directory.
+                let stale = self.stale_attachment_files(bucket, name, &[])?;
+                update.attachments_removed = stale.len();
+                if dry_run {
+                    if !stale.is_empty() {
+                        println!(
+                            "Collection {}: would remove its attachments directory ({} files)",
+                            collection,
+                            stale.len()
+                        );
+                    }
+                } else {
+                    let dir = self.get_attachments_dir(bucket, name);
+                    if dir.exists() {
+                        std::fs::remove_dir_all(dir)?;
+                    }
+                }
+            }
+            Some((wanted, wanted_ids, list_changed, all)) => {
+                let mut outdated = Vec::new();
+                for (record_id, attachment) in wanted {
+                    if !self.is_attachment_up_to_date(bucket, name, &record_id, &attachment)? {
+                        outdated.push((record_id, attachment));
+                    }
+                }
+                update.attachments_updated = outdated.len();
+                update.list_changed = list_changed;
+
+                if dry_run {
+                    let stale = self.stale_attachment_files(bucket, name, &wanted_ids)?;
+                    update.attachments_removed = stale.len();
+                    if update.attachments_changed() {
+                        println!(
+                            "Collection {}: would download {} attachments and remove {} files{}",
+                            collection,
+                            outdated.len(),
+                            stale.len(),
+                            if list_changed {
+                                ", and update packaged_attachments!"
+                            } else {
+                                ""
+                            }
+                        );
+                    }
+                } else {
+                    if !outdated.is_empty() {
+                        let pb = Arc::new(self.multi_progress.add(ProgressBar::new(100)));
+                        pb.set_style(
+                            ProgressStyle::default_bar()
+                                .template("[{elapsed_precise}] {bar:40.cyan/blue} {msg}")
+                                .unwrap(),
+                        );
+
+                        self.process_attachments(bucket, name, outdated, all, &pb)?;
+                    }
+
+                    if list_changed {
+                        packaged.set_filenames(&collection, wanted_ids.clone());
+                        packaged.save()?;
+                        println!("Updated packaged_attachments! for {}", collection);
+                    }
+
+                    // Remove anything that is no longer packaged, including any extra
+                    // files extracted from the attachments bundle.
+                    let stale = self.stale_attachment_files(bucket, name, &wanted_ids)?;
+                    for path in &stale {
+                        std::fs::remove_file(path)?;
+                    }
+                    update.attachments_removed = stale.len();
+                }
+            }
+        }
+
+        if write_dump && !dry_run {
             // Write collection data
-            let dumps_path = self
-                .output_dir
-                .join(DUMPS_DIR)
-                .join(bucket)
-                .join(format!("{}.json", name));
+            let dumps_path = self.get_dump_path(bucket, name);
 
             std::fs::create_dir_all(dumps_path.parent().unwrap())?;
             // We sort both the keys and the records in search-config-v2/3 to make it
@@ -435,38 +581,55 @@ impl CollectionDownloader {
             // Write timestamp file for fast timestamp checking without JSON parsing
             let timestamp_path = dumps_path.with_extension("timestamp");
             std::fs::write(&timestamp_path, data.timestamp.to_string())?;
-
-            // Count attachments needing updates
-            for record in &data.data {
-                if let Some(attachment) = record.get("attachment") {
-                    let record_id = record["id"].as_str().ok_or_else(|| {
-                        RemoteSettingsError::Json(serde_json::Error::custom("No record id"))
-                    })?;
-
-                    let attachment: AttachmentMetadata =
-                        serde_json::from_value(attachment.clone())?;
-                    if !self.is_attachment_up_to_date(bucket, name, record_id, &attachment)? {
-                        attachments_updated += 1;
-                    }
-                }
-            }
-
-            if attachments_updated > 0 {
-                let pb = Arc::new(self.multi_progress.add(ProgressBar::new(100)));
-                pb.set_style(
-                    ProgressStyle::default_bar()
-                        .template("[{elapsed_precise}] {bar:40.cyan/blue} {msg}")
-                        .unwrap(),
-                );
-
-                self.process_attachments(bucket, name, &data.data, &pb)?;
-            }
         }
 
-        Ok(CollectionUpdate {
-            collection_key: collection,
-            attachments_updated,
-        })
+        Ok(update)
+    }
+
+    fn get_dump_path(&self, bucket: &str, collection: &str) -> PathBuf {
+        self.output_dir
+            .join(DUMPS_DIR)
+            .join(bucket)
+            .join(format!("{}.json", collection))
+    }
+
+    fn get_attachments_dir(&self, bucket: &str, collection: &str) -> PathBuf {
+        self.output_dir
+            .join(DUMPS_DIR)
+            .join(bucket)
+            .join("attachments")
+            .join(collection)
+    }
+
+    /// Returns the files in the collection's attachments directory that are
+    /// not for one of `wanted_ids`.
+    fn stale_attachment_files(
+        &self,
+        bucket: &str,
+        collection: &str,
+        wanted_ids: &[String],
+    ) -> Result<Vec<PathBuf>> {
+        let dir = self.get_attachments_dir(bucket, collection);
+        if !dir.is_dir() {
+            return Ok(Vec::new());
+        }
+        let wanted: HashSet<&str> = wanted_ids.iter().map(String::as_str).collect();
+        let mut stale = Vec::new();
+        for entry in std::fs::read_dir(&dir)? {
+            let path = entry?.path();
+            if !path.is_file() {
+                continue;
+            }
+            let Some(filename) = path.file_name().and_then(|n| n.to_str()) else {
+                continue;
+            };
+            let id = filename.strip_suffix(".meta.json").unwrap_or(filename);
+            if !wanted.contains(id) {
+                stale.push(path);
+            }
+        }
+        stale.sort();
+        Ok(stale)
     }
 
     pub fn download_all(&self, dry_run: bool) -> Result<UpdateResult> {
@@ -486,6 +649,7 @@ impl CollectionDownloader {
         }
 
         let remote_timestamps = self.fetch_timestamps()?;
+        let mut packaged = PackagedAttachments::load(&self.output_dir.join(CLIENT_SOURCE))?;
         let mut updates_needed = Vec::new();
         let mut up_to_date = Vec::new();
         let mut not_found = Vec::new();
@@ -511,18 +675,39 @@ impl CollectionDownloader {
             updates_needed.push((collection_key, remote_timestamp));
         }
 
-        // If it's a dry run, return early with what would be updated
-        if dry_run {
-            return Ok(UpdateResult {
-                updated: updates_needed.into_iter().map(|(key, _)| key).collect(),
-                up_to_date,
-                not_found,
-            });
-        }
-
-        // Actually perform the updates
-        let mut updates = Vec::new();
         let mut updated = Vec::new();
+
+        // Collections that are up to date may still need their attachments
+        // synced, e.g. if packaged_attachments! was edited, or a previous run
+        // failed. Use the local dump for these.
+        let mut still_up_to_date = Vec::new();
+        for collection_key in up_to_date {
+            let Some((bucket, name)) = collection_key.split_once('/') else {
+                continue;
+            };
+            if packaged.get(&collection_key).is_none()
+                && !self.get_attachments_dir(bucket, name).exists()
+            {
+                still_up_to_date.push(collection_key);
+                continue;
+            }
+            let content = std::fs::read_to_string(self.get_dump_path(bucket, name))?;
+            let mut data: CollectionData = serde_json::from_str(&content)?;
+            let update = self.process_collection_update(
+                collection_key.clone(),
+                &mut data,
+                &mut packaged,
+                dry_run,
+                false,
+                &[],
+            )?;
+            if update.attachments_changed() {
+                updated.push(update);
+            } else {
+                still_up_to_date.push(collection_key);
+            }
+        }
+        let up_to_date = still_up_to_date;
 
         for (collection_key, remote_timestamp) in updates_needed {
             let pb = Arc::new(self.multi_progress.add(ProgressBar::new(100)));
@@ -535,9 +720,15 @@ impl CollectionDownloader {
             let pb_clone = Arc::clone(&pb);
             let (collection, mut data) =
                 self.fetch_collection(collection_key, remote_timestamp, pb_clone)?;
-            let update = self.process_collection_update(collection, &mut data, dry_run)?;
-            updates.push(update.clone());
-            updated.push(update.collection_key.clone());
+            let update = self.process_collection_update(
+                collection,
+                &mut data,
+                &mut packaged,
+                dry_run,
+                true,
+                &[],
+            )?;
+            updated.push(update);
         }
 
         Ok(UpdateResult {
@@ -547,10 +738,30 @@ impl CollectionDownloader {
         })
     }
 
-    pub fn download_single(&self, bucket: &str, collection_name: &str) -> Result<()> {
+    /// Downloads a single collection. `add_attachments` are record ids to
+    /// download and add to the collection's listed entry in
+    /// `packaged_attachments!`.
+    pub fn download_single(
+        &self,
+        bucket: &str,
+        collection_name: &str,
+        add_attachments: &[String],
+    ) -> Result<()> {
         std::fs::create_dir_all(self.output_dir.join(DUMPS_DIR))?;
 
         let collection_key = format!("{}/{}", bucket, collection_name);
+        let mut packaged = PackagedAttachments::load(&self.output_dir.join(CLIENT_SOURCE))?;
+        if !add_attachments.is_empty() && packaged.get(&collection_key).is_none() {
+            return Err(RemoteSettingsError::Attachment(format!(
+                "To package attachments for {}, first add `(\"{}\", \"{}\") => [],` to \
+                 packaged_attachments! in {}",
+                collection_key,
+                bucket,
+                collection_name,
+                packaged.path().display()
+            ))
+            .into());
+        }
         let pb = Arc::new(self.multi_progress.add(ProgressBar::new(100)));
         pb.set_style(
             ProgressStyle::default_bar()
@@ -559,7 +770,14 @@ impl CollectionDownloader {
         );
 
         let (collection, mut data) = self.fetch_collection(collection_key.clone(), 0, pb)?;
-        let update = self.process_collection_update(collection, &mut data, false)?;
+        let update = self.process_collection_update(
+            collection,
+            &mut data,
+            &mut packaged,
+            false,
+            true,
+            add_attachments,
+        )?;
 
         println!(
             "Successfully downloaded collection to {:?}/dumps/{}/{}.json",
@@ -569,6 +787,9 @@ impl CollectionDownloader {
         if update.attachments_updated > 0 {
             println!("Updated {} attachments", update.attachments_updated);
         }
+        if update.attachments_removed > 0 {
+            println!("Removed {} attachment files", update.attachments_removed);
+        }
 
         Ok(())
     }
@@ -577,52 +798,27 @@ impl CollectionDownloader {
         &self,
         bucket: &str,
         collection: &str,
-        records: &[Value],
+        mut outdated_attachments: Vec<(String, AttachmentMetadata)>,
+        use_bundle: bool,
         pb: &Arc<ProgressBar>,
     ) -> Result<()> {
         let base_url = self.get_attachments_base_url()?;
-        let mut outdated_attachments = Vec::new();
 
-        // First pass: check which attachments need updating
-        for record in records {
-            if let Some(attachment) = record.get("attachment") {
-                let record_id = record["id"].as_str().ok_or_else(|| {
-                    RemoteSettingsError::Json(serde_json::Error::custom("No record id"))
-                })?;
-
-                let attachment: AttachmentMetadata = serde_json::from_value(attachment.clone())?;
-
-                if !self.is_attachment_up_to_date(bucket, collection, record_id, &attachment)? {
-                    outdated_attachments.push((record_id.to_string(), attachment));
+        // Try the bundle first. It contains every attachment in the collection,
+        // so it's only worth it when we package them all.
+        if use_bundle
+            && self
+                .download_attachments_bundle(bucket, collection, pb)
+                .is_ok()
+        {
+            // Bundle downloaded successfully, verify all attachments now
+            let mut still_outdated = Vec::new();
+            for (record_id, attachment) in outdated_attachments {
+                if !self.is_attachment_up_to_date(bucket, collection, &record_id, &attachment)? {
+                    still_outdated.push((record_id, attachment));
                 }
             }
-        }
-
-        if outdated_attachments.is_empty() {
-            pb.finish_with_message(format!(
-                "All attachments up to date for {}/{}",
-                bucket, collection
-            ));
-            return Ok(());
-        }
-
-        // Try bundle first if we have outdated attachments
-        if !outdated_attachments.is_empty() {
-            if let Ok(()) = self.download_attachments_bundle(bucket, collection, pb) {
-                // Bundle downloaded successfully, verify all attachments now
-                let mut still_outdated = Vec::new();
-                for (record_id, attachment) in outdated_attachments {
-                    if !self.is_attachment_up_to_date(
-                        bucket,
-                        collection,
-                        &record_id,
-                        &attachment,
-                    )? {
-                        still_outdated.push((record_id, attachment));
-                    }
-                }
-                outdated_attachments = still_outdated;
-            }
+            outdated_attachments = still_outdated;
         }
 
         // Download remaining outdated attachments individually
@@ -643,6 +839,54 @@ impl CollectionDownloader {
 
     fn get(&self, url: &str) -> Result<Response> {
         let url = Url::parse(url)?;
-        Ok(Request::get(url).send()?)
+        Ok(Request::get(url).send()?.require_success()?)
     }
+}
+
+/// Returns the (record id, attachment) pairs that should be packaged for a
+/// collection, given its `packaged_attachments!` entry and its records.
+///
+/// For `all` entries this is every attachment, sorted by id. Otherwise it is
+/// the listed attachments, and it is an error if any of them no longer exist.
+fn packaged_attachments_for(
+    entry: &PackagedEntry,
+    records: &[Value],
+    source: &std::path::Path,
+) -> Result<Vec<(String, AttachmentMetadata)>> {
+    let mut attachments = HashMap::new();
+    for record in records {
+        if let Some(attachment) = record.get("attachment") {
+            let record_id = record["id"].as_str().ok_or_else(|| {
+                RemoteSettingsError::Json(serde_json::Error::custom("No record id"))
+            })?;
+            let attachment: AttachmentMetadata = serde_json::from_value(attachment.clone())?;
+            attachments.insert(record_id.to_string(), attachment);
+        }
+    }
+
+    if entry.all {
+        let mut wanted: Vec<_> = attachments.into_iter().collect();
+        wanted.sort_by(|a, b| a.0.cmp(&b.0));
+        return Ok(wanted);
+    }
+
+    entry
+        .filenames
+        .iter()
+        .map(|id| {
+            attachments
+                .remove(id)
+                .map(|attachment| (id.clone(), attachment))
+                .ok_or_else(|| {
+                    RemoteSettingsError::Attachment(format!(
+                        "{} lists attachment {} for {}, but the collection no longer has it. \
+                         Update packaged_attachments! to package a different attachment.",
+                        source.display(),
+                        id,
+                        entry.key()
+                    ))
+                    .into()
+                })
+        })
+        .collect()
 }

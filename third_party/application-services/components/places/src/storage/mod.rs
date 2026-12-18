@@ -248,7 +248,7 @@ pub fn run_maintenance_prune(conn: &PlacesDb, db_size_limit: u32, prune_limit: u
         history::prune_older_visits(conn, prune_limit)?;
     }
     glean_metrics::places_manager::db_size_after_maintenance
-        .accumulate((conn.get_db_size()? / 1024) as i64);
+        .accumulate((conn.get_db_size()? / 1024) as u64);
     Ok(())
 }
 

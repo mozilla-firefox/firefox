@@ -17,7 +17,7 @@ signatures = ["dep:canonical_json", "dep:rc_crypto"]
 telemetry-submission = []
 # Record metrics directly from Rust with the Glean SDK of the host application.
 # (takes precedence on `telemetry-submission` if both enabled)
-glean-sym = ["dep:glean-sym"]
+telemetry-rust = []
 
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
 
@@ -28,6 +28,7 @@ serde = { version = "1", features=["derive"] }
 serde_json = "1"
 parking_lot = "0.12"
 error-support = { path = "../support/error" }
+metrics-support = { path = "../support/metrics" }
 sql-support = { path = "../support/sql" }
 viaduct = { path = "../viaduct" }
 url = "2"
@@ -40,11 +41,9 @@ firefox-versioning = { path = "../support/firefox-versioning" }
 sha2 = "^0.10"
 canonical_json = { version = "0.7", optional = true }
 rc_crypto = { path = "../support/rc_crypto", optional = true }
-glean-sym = { version = "71", optional = true }
 
 [build-dependencies]
 uniffi = { version = "0.32", features = ["build"] }
-glean-build = { git = "https://github.com/mozilla/glean", tag = "v71.0.0" }
 
 [dev-dependencies]
 expect-test = "1.4"

@@ -19,7 +19,7 @@ autofill = { path = "../../components/autofill" }
 push = { path = "../../components/push" }
 tabs = { path = "../../components/tabs" }
 places = { path = "../../components/places" }
-remote_settings = { path = "../../components/remote_settings", features=["telemetry-submission"] }
+remote_settings = { path = "../../components/remote_settings", features=["telemetry-submission", "telemetry-rust"] }
 suggest = { path = "../../components/suggest" }
 sync15 = { path = "../../components/sync15" }
 db-crypto = { path = "../../components/support/db-crypto" }
@@ -33,12 +33,12 @@ merino = { path = "../../components/merino" }
 context_id = { path = "../../components/context_id" }
 relay = { path = "../../components/relay" }
 ads-client = { path = "../../components/ads-client" }
-glean-sym = { version = "71" }
+glean-sym = { version = "72" }
 mozilla-central-workspace-hack = { version = "0.1", features = ["megazord_ios"], optional = true }
 rc_crypto = { path = "../../components/support/rc_crypto" }
 
 [target.'cfg(target_os = "ios")'.dependencies]
-glean-sym = { version = "71", features = ["active"] }
+glean-sym = { version = "72", features = ["active"] }
 
 [target.'cfg(target_vendor = "apple")'.dependencies]
 viaduct-backend-rust = { path = "../../components/support/viaduct-backend-rust" }

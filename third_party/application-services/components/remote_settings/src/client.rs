@@ -3,7 +3,7 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 use crate::config::BaseUrl;
-use crate::error::{breadcrumb, debug, trace, Error, Result};
+use crate::error::{breadcrumb, debug, trace, warn, Error, Result};
 use crate::jexl_filter::JexlFilter;
 #[cfg(feature = "signatures")]
 use crate::signatures;
@@ -65,6 +65,17 @@ struct CollectionData {
     timestamp: u64,
 }
 
+/// Outcome of a successful [RemoteSettingsClient::sync].
+///
+/// This is `#[must_use]` so that callers that ignore the verification error do so explicitly.
+// TODO(RMST-534): Remove `verification_error` once verification errors are returned as `Err`.
+#[must_use]
+#[derive(Debug)]
+pub struct SyncOutcome {
+    /// Set when the content signature verification failed. The synced data was kept anyway.
+    pub verification_error: Option<Error>,
+}
+
 /// Internal Remote settings client API
 ///
 /// This stores an ApiClient implementation.  In the real-world, this is always ViaductApiClient,
@@ -90,16 +101,18 @@ struct RemoteSettingsClientConfig {
     context: Option<RemoteSettingsContext>,
 }
 
-// To initially download the dump (and attachments, if any), run:
+// To initially download the dump, run:
 //   $ cargo remote-settings dump-get --bucket main --collection-name <collection name>
 //
 // Then add the entry here.
 //
-// For subsequent updates, run the command above again.
+// Collections are updated approximately weekly, see the "Update Remote Settings Dumps"
+// workflow, but can be updated manually with `cargo remote-settings dump-sync`.
+//
+// For attachments, see below.
 impl<C: ApiClient> RemoteSettingsClient<C> {
     // One line per bucket + collection
     packaged_collections! {
-        ("main", "regions"),
         ("main", "search-config-icons"),
         ("main", "search-config-v2"),
         ("main", "search-config-v3"),
@@ -109,22 +122,32 @@ impl<C: ApiClient> RemoteSettingsClient<C> {
         ("main", "translations-wasm"),
     }
 
-    // You have to specify
-    // - bucket + collection_name: ("main", "regions")
-    // - One line per file you want to add (e.g. "world")
+    // A list of which collections to package attachments for, and the attachments to package.
+    // The collection must also be listed in `packaged_collections!` above.
     //
-    // This will automatically also include the NAME.meta.json file
-    // for internal validation against hash and size
+    // dump-sync will respect the `all` label on attachments:
     //
-    // The entries line up with the `Attachment::filename` field,
-    // and check for the folder + name in
-    // `remote_settings/dumps/{bucket}/attachments/{collection}/{filename}
+    // - `("main", "search-config-icons") => all [...]` is expected to always package every attachment in the collection, and
+    //   dump-sync will maintain that list.
+    // - `("main", "translations-wasm") => [...]` will package only the listed attachment. dump-sync will only keep
+    //   them up to date. It will not add new attachments. It will fail if an old one is removed from the server but not
+    //   from the list.
+    //
+    // To start packaging attachments for a collection:
+    //
+    // - When packaging every attachment, add `("main", "<collection name>") => all []`, then run
+    //   `cargo remote-settings dump-sync` (or `dump-get`), which will fill in the list.
+    // - When packaging specific attachments, add `("main", "<collection name>") => []`, then run:
+    //     $ cargo remote-settings dump-get --bucket main --collection-name <collection name> --attachment <record id>
+    //   `--attachment` can be repeated. It downloads the attachment, then adds it to the list.
+    //   Don't add record ids to the list by hand: the build fails until their files exist, and
+    //   then the command to download them can't be built.
+    //
+    // Each entry is a record id. This includes both the attachment and its
+    // `{id}.meta.json` file (used to validate the hash and size) from
+    // `remote_settings/dumps/{bucket}/attachments/{collection}/`.
     packaged_attachments! {
-        ("main", "regions") => [
-            "world",
-            "world-buffered",
-        ],
-        ("main", "search-config-icons") => [
+        ("main", "search-config-icons") => all [
             "001500a9-1a6c-3f5a-ba15-a5f5a075d256",
             "06cf7432-efd7-f244-927b-5e423005e1ea",
             "0a57b0cf-34f0-4d09-96e4-dbd6e3355410",
@@ -344,7 +367,8 @@ impl<C: ApiClient> RemoteSettingsClient<C> {
                 // `sync()` takes the lock, release it first.
                 drop(inner);
                 // Sync and verify content signatures.
-                self.sync()?;
+                // TODO(RMST-637): Report verification errors from direct syncs.
+                let _ = self.sync()?;
                 // Return what was just stored.
                 let mut inner = self.lock_inner()?;
                 Ok(inner
@@ -386,27 +410,35 @@ impl<C: ApiClient> RemoteSettingsClient<C> {
         )
     }
 
-    pub fn sync(&self) -> Result<()> {
-        // First attempt
+    /// Sync the collection, then verify its content signature.
+    ///
+    /// Signature verification is fail-safe for now (signatures will be enforced with RMST-534):
+    ///
+    /// - `Err(e)`: fetching or storing the changeset failed.
+    /// - `Ok` with `verification_error: None`: the changeset was stored and the signature is valid
+    ///   (or verification was skipped because the `signatures` feature is disabled).
+    /// - `Ok` with `verification_error: Some(e)`: the changeset was stored but verification
+    ///   failed. This includes any error during verification, such as failing to fetch the
+    ///   certificate chain, not just an invalid signature. The synced data is kept and a warning
+    ///   is logged, but this doesn't fail the sync.
+    ///
+    /// The verification error is meant to be handled by `RemoteSettingsService::sync()`, which
+    /// reports it in uptake telemetry. Clients should be synced through the service, but some
+    /// consumers still sync them directly through the public `RemoteSettingsClient::sync()`, which
+    /// drops the error (RMST-637).
+    pub fn sync(&self) -> Result<SyncOutcome> {
         self.perform_sync_operation()?;
         // Verify that inserted data has valid signature
-        if self.verify_signature().is_err() {
-            debug!(
-                "{0}: signature verification failed. Reset and retry.",
+        let verification_error = self.verify_signature().err();
+        // TODO(RMST-534): Reset to the packaged data and return the error instead.
+        if let Some(e) = &verification_error {
+            warn!(
+                "{0}: signature verification failed: {e}. Keeping synced data anyway.",
                 self.collection_name
             );
-            // Retry with packaged dataset as base
-            self.reset_storage()?;
-            self.perform_sync_operation()?;
-            // Verify signature again
-            self.verify_signature().inspect_err(|_| {
-                // And reset with packaged data if it fails again.
-                self.reset_storage()
-                    .expect("Failed to reset storage after verification failure");
-            })?;
         }
         trace!("{0}: sync done.", self.collection_name);
-        Ok(())
+        Ok(SyncOutcome { verification_error })
     }
 
     pub fn run_maintenance(&self) -> Result<()> {
@@ -986,6 +1018,82 @@ mod test_new_client {
 }
 
 #[cfg(test)]
+mod test_packaged_attachments {
+    use super::*;
+    use std::collections::HashMap;
+
+    type Client = RemoteSettingsClient<ViaductApiClient>;
+
+    /// Checks that each attachment in `packaged_attachments!` matches a record
+    /// in the packaged collection, and that `all` entries list every
+    /// attachment in the collection.
+    #[test]
+    fn test_packaged_attachments_match_dumps() {
+        for (collection, mode, filenames) in Client::PACKAGED_ATTACHMENT_LISTS {
+            assert!(
+                matches!(*mode, "" | "all"),
+                "{collection}: unknown keyword `{mode}` in packaged_attachments!"
+            );
+            let data = Client::get_packaged_data(collection).unwrap_or_else(|| {
+                panic!(
+                    "{collection} is in packaged_attachments!, so must be in packaged_collections!"
+                )
+            });
+            let data: CollectionData = serde_json::from_str(data).unwrap();
+            let attachments: HashMap<&str, &Attachment> = data
+                .data
+                .iter()
+                .filter_map(|r| Some((r.id.as_str(), r.attachment.as_ref()?)))
+                .collect();
+
+            for filename in *filenames {
+                let attachment = attachments.get(filename).unwrap_or_else(|| {
+                    panic!("{collection}: no record {filename} with an attachment")
+                });
+                let (bytes, manifest) = Client::get_packaged_attachment(collection, filename)
+                    .expect("listed attachments are packaged");
+                let manifest: serde_json::Value = serde_json::from_str(manifest).unwrap();
+                assert_eq!(
+                    manifest["hash"], attachment.hash,
+                    "{collection}/{filename}: meta.json hash"
+                );
+                assert_eq!(
+                    manifest["size"], attachment.size,
+                    "{collection}/{filename}: meta.json size"
+                );
+                assert_eq!(
+                    bytes.len() as u64,
+                    attachment.size,
+                    "{collection}/{filename}: size"
+                );
+                assert_eq!(
+                    format!("{:x}", Sha256::digest(bytes)),
+                    attachment.hash,
+                    "{collection}/{filename}: hash"
+                );
+            }
+
+            if *mode == "all" {
+                let missing: Vec<&&str> = attachments
+                    .keys()
+                    .filter(|id| !filenames.contains(id))
+                    .collect();
+                let extra: Vec<&&str> = filenames
+                    .iter()
+                    .filter(|f| !attachments.contains_key(*f))
+                    .collect();
+                assert!(
+                    missing.is_empty() && extra.is_empty(),
+                    "{collection}: the packaged attachments don't match the collection \
+                     (missing: {missing:?}, extra: {extra:?}). \
+                     Run `cargo remote-settings dump-sync` to update them."
+                );
+            }
+        }
+    }
+}
+
+#[cfg(test)]
 mod viaduct_client_tests {
     use super::*;
 
@@ -1501,6 +1609,8 @@ fyGY40uwWk6uOMVvXwMHwlNBC0UHP8fAH99++PczbxdDzaRBkOAus8rl35g3
         )
     }
 
+    // TODO(RMST-534): Verification errors will be returned as `Err`, and unverified data won't be
+    // kept in storage.
     fn run_client_sync(
         diff_records: &[RemoteSettingsRecord],
         full_records: &[RemoteSettingsRecord],
@@ -1508,22 +1618,26 @@ fyGY40uwWk6uOMVvXwMHwlNBC0UHP8fAH99++PczbxdDzaRBkOAus8rl35g3
         signatures: &[CollectionSignature],
         epoch_secs: u64,
         bucket: &str,
-    ) -> Result<()> {
-        build_client(
+    ) -> Result<(Option<Error>, Option<Vec<RemoteSettingsRecord>>)> {
+        let rs_client = build_client(
             diff_records,
             full_records,
             certificate,
             signatures,
             epoch_secs,
             bucket,
-        )
-        .sync()
+        );
+        let verification_error = rs_client.sync()?.verification_error;
+        let mut inner = rs_client.lock_inner()?;
+        let collection_url = inner.api_client.collection_url();
+        let stored_records = inner.storage.get_records(&collection_url)?;
+        Ok((verification_error, stored_records))
     }
 
     #[test]
     fn test_valid_signature() -> Result<()> {
         ensure_initialized();
-        run_client_sync(
+        let (err, _) = run_client_sync(
             &[],
             &[],
             VALID_CERTIFICATE,
@@ -1534,15 +1648,15 @@ fyGY40uwWk6uOMVvXwMHwlNBC0UHP8fAH99++PczbxdDzaRBkOAus8rl35g3
             }],
             VALID_CERT_EPOCH_SECONDS,
             "main",
-        )
-        .expect("Valid signature");
+        )?;
+        assert!(err.is_none(), "{err:?}");
         Ok(())
     }
 
     #[test]
     fn test_second_signature_is_valid() -> Result<()> {
         ensure_initialized();
-        run_client_sync(
+        let (err, _) = run_client_sync(
             &[],
             &[],
             VALID_CERTIFICATE,
@@ -1560,15 +1674,15 @@ fyGY40uwWk6uOMVvXwMHwlNBC0UHP8fAH99++PczbxdDzaRBkOAus8rl35g3
             ],
             VALID_CERT_EPOCH_SECONDS,
             "main",
-        )
-        .expect("Valid signature");
+        )?;
+        assert!(err.is_none(), "{err:?}");
         Ok(())
     }
 
     #[test]
     fn test_first_signature_has_unknown_type() -> Result<()> {
         ensure_initialized();
-        run_client_sync(
+        let (err, _) = run_client_sync(
             &[],
             &[],
             VALID_CERTIFICATE,
@@ -1587,8 +1701,8 @@ fyGY40uwWk6uOMVvXwMHwlNBC0UHP8fAH99++PczbxdDzaRBkOAus8rl35g3
             ],
             VALID_CERT_EPOCH_SECONDS,
             "main",
-        )
-        .expect("Valid signature");
+        )?;
+        assert!(err.is_none(), "{err:?}");
         Ok(())
     }
 
@@ -1597,7 +1711,7 @@ fyGY40uwWk6uOMVvXwMHwlNBC0UHP8fAH99++PczbxdDzaRBkOAus8rl35g3
         // This is what the server sends: the legacy signature first (for older clients),
         // and the signature of the payload that includes the collection second.
         ensure_initialized();
-        run_client_sync(
+        let (err, _) = run_client_sync(
             &[],
             &[],
             VALID_CERTIFICATE,
@@ -1615,15 +1729,15 @@ fyGY40uwWk6uOMVvXwMHwlNBC0UHP8fAH99++PczbxdDzaRBkOAus8rl35g3
             ],
             VALID_CERT_EPOCH_SECONDS,
             "main",
-        )
-        .expect("Valid signature");
+        )?;
+        assert!(err.is_none(), "{err:?}");
         Ok(())
     }
 
     #[test]
     fn test_legacy_signature_is_invalid() -> Result<()> {
         ensure_initialized();
-        let err = run_client_sync(
+        let (err, _) = run_client_sync(
             &[],
             &[],
             VALID_CERTIFICATE,
@@ -1634,8 +1748,8 @@ fyGY40uwWk6uOMVvXwMHwlNBC0UHP8fAH99++PczbxdDzaRBkOAus8rl35g3
             }],
             VALID_CERT_EPOCH_SECONDS,
             "main",
-        )
-        .unwrap_err();
+        )?;
+        let err = err.expect("Signature verification error");
         assert!(matches!(err, Error::SignatureError(_)));
         Ok(())
     }
@@ -1644,7 +1758,7 @@ fyGY40uwWk6uOMVvXwMHwlNBC0UHP8fAH99++PczbxdDzaRBkOAus8rl35g3
     fn test_signature_from_another_collection_is_invalid() -> Result<()> {
         ensure_initialized();
         // The signature was computed for `main/pioneer-study-addons`.
-        let err = run_client_sync(
+        let (err, _) = run_client_sync(
             &[],
             &[],
             VALID_CERTIFICATE,
@@ -1655,41 +1769,16 @@ fyGY40uwWk6uOMVvXwMHwlNBC0UHP8fAH99++PczbxdDzaRBkOAus8rl35g3
             }],
             VALID_CERT_EPOCH_SECONDS,
             "main-preview",
-        )
-        .unwrap_err();
+        )?;
+        let err = err.expect("Signature verification error");
         assert!(matches!(err, Error::SignatureError(_)));
-        Ok(())
-    }
-
-    #[test]
-    fn test_valid_signature_after_retry() -> Result<()> {
-        ensure_initialized();
-        run_client_sync(
-            &[RemoteSettingsRecord {
-                id: "bad-record".to_string(),
-                last_modified: 9999,
-                deleted: true,
-                attachment: None,
-                fields: serde_json::Map::new(),
-            }],
-            &[],
-            VALID_CERTIFICATE,
-            &[CollectionSignature {
-                signature: VALID_SIGNATURE.to_string(),
-                x5u: "http://mocked".into(),
-                mode: "p384ecdsa".into(),
-            }],
-            VALID_CERT_EPOCH_SECONDS,
-            "main",
-        )
-        .expect("Valid signature");
         Ok(())
     }
 
     #[test]
     fn test_invalid_signature_value() -> Result<()> {
         ensure_initialized();
-        let err = run_client_sync(
+        let (err, stored_records) = run_client_sync(
             &[],
             &[],
             VALID_CERTIFICATE,
@@ -1700,10 +1789,11 @@ fyGY40uwWk6uOMVvXwMHwlNBC0UHP8fAH99++PczbxdDzaRBkOAus8rl35g3
             }],
             VALID_CERT_EPOCH_SECONDS,
             "main",
-        )
-        .unwrap_err();
+        )?;
+        let err = err.expect("Signature verification error");
         assert!(matches!(err, Error::SignatureError(_)));
         assert_eq!(format!("{}", err), "Signature could not be verified: Signature content error: Encoded text cannot have a 6-bit remainder.");
+        assert_eq!(stored_records, Some(vec![]));
 
         Ok(())
     }
@@ -1711,7 +1801,7 @@ fyGY40uwWk6uOMVvXwMHwlNBC0UHP8fAH99++PczbxdDzaRBkOAus8rl35g3
     #[test]
     fn test_invalid_certificate_value() -> Result<()> {
         ensure_initialized();
-        let err = run_client_sync(
+        let (err, stored_records) = run_client_sync(
             &[],
             &[],
             "some bad PEM content",
@@ -1722,14 +1812,15 @@ fyGY40uwWk6uOMVvXwMHwlNBC0UHP8fAH99++PczbxdDzaRBkOAus8rl35g3
             }],
             VALID_CERT_EPOCH_SECONDS,
             "main",
-        )
-        .unwrap_err();
+        )?;
+        let err = err.expect("Signature verification error");
 
         assert!(matches!(err, Error::SignatureError(_)));
         assert_eq!(
             format!("{}", err),
             "Signature could not be verified: PEM content format error: Missing PEM data"
         );
+        assert_eq!(stored_records, Some(vec![]));
 
         Ok(())
     }
@@ -1739,7 +1830,7 @@ fyGY40uwWk6uOMVvXwMHwlNBC0UHP8fAH99++PczbxdDzaRBkOAus8rl35g3
         ensure_initialized();
         let december_20_2024 = 1734651582;
 
-        let err = run_client_sync(
+        let (err, stored_records) = run_client_sync(
             &[],
             &[],
             VALID_CERTIFICATE,
@@ -1750,14 +1841,15 @@ fyGY40uwWk6uOMVvXwMHwlNBC0UHP8fAH99++PczbxdDzaRBkOAus8rl35g3
             }],
             december_20_2024,
             "main",
-        )
-        .unwrap_err();
+        )?;
+        let err = err.expect("Signature verification error");
 
         assert!(matches!(err, Error::SignatureError(_)));
         assert_eq!(
             format!("{}", err),
             "Signature could not be verified: Certificate not yet valid or expired"
         );
+        assert_eq!(stored_records, Some(vec![]));
 
         Ok(())
     }
@@ -1773,7 +1865,7 @@ fyGY40uwWk6uOMVvXwMHwlNBC0UHP8fAH99++PczbxdDzaRBkOAus8rl35g3
             attachment: None,
             fields: serde_json::Map::new(),
         }];
-        let err = run_client_sync(
+        let (err, stored_records) = run_client_sync(
             &records,
             &records,
             VALID_CERTIFICATE,
@@ -1784,11 +1876,12 @@ fyGY40uwWk6uOMVvXwMHwlNBC0UHP8fAH99++PczbxdDzaRBkOAus8rl35g3
             }],
             VALID_CERT_EPOCH_SECONDS,
             "main",
-        )
-        .unwrap_err();
+        )?;
+        let err = err.expect("Signature verification error");
 
         assert!(matches!(err, Error::SignatureError(_)));
         assert_eq!(format!("{}", err), "Signature could not be verified: Content signature mismatch error: NSS error: NSS error: -8182 ");
+        assert_eq!(stored_records, Some(records));
 
         Ok(())
     }
@@ -1796,7 +1889,7 @@ fyGY40uwWk6uOMVvXwMHwlNBC0UHP8fAH99++PczbxdDzaRBkOAus8rl35g3
     #[test]
     fn test_invalid_signature_invalid_signer_name() -> Result<()> {
         ensure_initialized();
-        let err = run_client_sync(
+        let (err, stored_records) = run_client_sync(
             &[],
             &[],
             VALID_CERTIFICATE,
@@ -1807,19 +1900,22 @@ fyGY40uwWk6uOMVvXwMHwlNBC0UHP8fAH99++PczbxdDzaRBkOAus8rl35g3
             }],
             VALID_CERT_EPOCH_SECONDS,
             "security-state",
-        )
-        .unwrap_err();
+        )?;
+        let err = err.expect("Signature verification error");
         assert!(matches!(err, Error::SignatureError(_)));
         assert_eq!(
             format!("{}", err),
             "Signature could not be verified: Certificate subject mismatch"
         );
+        assert_eq!(stored_records, Some(vec![]));
 
         Ok(())
     }
 
+    // TODO(RMST-534): Expected to fail until signatures are enforced, then remove `should_panic`.
     #[test]
-    fn test_get_records_sync_if_empty_verifies_signature() -> Result<()> {
+    #[should_panic(expected = "called `Result::unwrap_err()` on an `Ok` value")]
+    fn test_get_records_sync_if_empty_verifies_signature() {
         ensure_initialized();
         let rs_client = build_client(
             &[],
@@ -1840,11 +1936,9 @@ fyGY40uwWk6uOMVvXwMHwlNBC0UHP8fAH99++PczbxdDzaRBkOAus8rl35g3
         assert_eq!(format!("{}", err), "Signature could not be verified: Signature content error: Encoded text cannot have a 6-bit remainder.");
 
         // Unverified data was not kept in storage.
-        let mut inner = rs_client.lock_inner()?;
+        let mut inner = rs_client.lock_inner().unwrap();
         let collection_url = inner.api_client.collection_url();
-        assert_eq!(inner.storage.get_records(&collection_url)?, None);
-
-        Ok(())
+        assert_eq!(inner.storage.get_records(&collection_url).unwrap(), None);
     }
 
     #[test]
@@ -1942,7 +2036,7 @@ mod test_reset_storage {
 
     #[test]
     fn test_reset_storage_reverts_to_packaged_data() {
-        let collection_url = "http://rs.example.com/v2/buckets/main/collections/regions";
+        let collection_url = "http://rs.example.com/v2/buckets/main/collections/search-config-v2";
 
         let mut api_client = MockApiClient::new();
         api_client
@@ -1977,7 +2071,7 @@ mod test_reset_storage {
         assert_eq!(records_before[0].id, "custom-synced-record");
 
         let rs_client = RemoteSettingsClient::new_from_parts(
-            "regions".into(),
+            "search-config-v2".into(),
             storage,
             JexlFilter::new(None),
             api_client,
@@ -1994,7 +2088,7 @@ mod test_reset_storage {
         let records = records.unwrap();
         assert!(
             !records.is_empty(),
-            "Packaged regions data should not be empty"
+            "Packaged search-config-v2 data should not be empty"
         );
         assert!(
             !records.iter().any(|r| r.id == "custom-synced-record"),

@@ -30,7 +30,7 @@ fn clear_test_dbs(test_db_locations: &[&'static str]) {
 #[test]
 #[ignore = "integration test: run manually with -- --ignored"]
 fn test_bad_path_opens_memory_db() {
-    clear_test_dbs(&["good_path.db"]);
+    clear_test_dbs(&["good_path_adsstore.db"]);
 
     let good_path = AdsStore::new("good_path_adsstore.db", ByteSize::mib(1))
         .expect("Should be able to build a bad path");
@@ -51,5 +51,5 @@ fn test_bad_path_opens_memory_db() {
     assert!(
         memory.is_memory().unwrap(),
         "`:memory:` should result in a memory-based sqlite database"
-    )
+    );
 }

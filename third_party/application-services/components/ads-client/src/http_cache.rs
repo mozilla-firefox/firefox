@@ -35,7 +35,7 @@ use std::time::Duration;
 
 pub type HttpCacheSendResult = Result<(Response, Vec<CacheOutcome>), viaduct::ViaductError>;
 
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub enum CachePolicy {
     CacheFirst { ttl: Option<Duration> },
     NetworkFirst { ttl: Option<Duration> },
@@ -129,6 +129,7 @@ impl HttpCache {
 
         // Clean up expired entries before applying the policy
         if let Err(e) = self.store.delete_expired_entries(self.clock.now()) {
+            error_support::report_error!("ads-client-cache-cleanup", "{e}");
             outcomes.push(CacheOutcome::CleanupFailed(e));
         }
 
@@ -157,6 +158,7 @@ impl HttpCache {
             .any(|o| matches!(o, CacheOutcome::MissStored))
         {
             if let Err(e) = self.store.trim_to_max_size(self.max_size) {
+                error_support::report_error!("ads-client-cache-trim", "{e}");
                 outcomes.push(CacheOutcome::TrimFailed(e));
             }
         }
@@ -182,7 +184,10 @@ fn open_db(db_path: &Path) -> Result<LazyDb<HttpCacheConnectionInitializer>, Htt
     if db_path != memory {
         match open_connection(db_path) {
             Ok(db) => return Ok(db),
-            Err(e) => telemetry::record_build_cache_error(&HttpCacheError::from(e)),
+            Err(e) => {
+                error_support::report_error!("ads-client-open-cache-file", "{e}");
+                telemetry::record_build_cache_error(&HttpCacheError::from(e));
+            }
         }
     }
 

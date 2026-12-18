@@ -20,9 +20,9 @@ pub mod telemetry;
 pub(crate) mod jexl_filter;
 mod macros;
 
-#[cfg(feature = "glean-sym")]
+#[cfg(feature = "telemetry-rust")]
 mod glean_metrics {
-    include!(concat!(env!("OUT_DIR"), "/glean_metrics.rs"));
+    pub use metrics_support::remote_settings;
 }
 
 pub use client::{Attachment, RemoteSettingsRecord, RsJsonObject};
@@ -103,11 +103,11 @@ impl RemoteSettingsService {
 #[cfg_attr(feature = "telemetry-submission", uniffi::export)]
 impl RemoteSettingsService {
     /// Set the telemetry implementation used to record Glean metrics (eg. Kotlin, Swift).
-    /// If `glean-sym` is enabled, this is not necessary and will be ignored.
+    /// If `telemetry-rust` is enabled, this is not necessary and will be ignored.
     pub fn set_telemetry(&self, telemetry: Arc<dyn RemoteSettingsTelemetry>) {
-        if cfg!(feature = "glean-sym") {
-            // This will be the case until we have `glean-sym` everywhere.
-            warn!("set_telemetry() ignored: metrics are recorded directly with glean-sym");
+        if cfg!(feature = "telemetry-rust") {
+            // This will be the case until we record from Rust everywhere.
+            warn!("set_telemetry() ignored: metrics are recorded directly from Rust");
             return;
         }
         self.internal
@@ -199,7 +199,10 @@ impl RemoteSettingsClient {
 
     #[handle_error(Error)]
     pub fn sync(&self) -> ApiResult<()> {
-        self.internal.sync()
+        // TODO(RMST-534): Signature verification errors don't fail the sync, they are only logged.
+        // TODO(RMST-637): Report verification errors from direct syncs.
+        let _ = self.internal.sync()?;
+        Ok(())
     }
 
     #[handle_error(Error)]

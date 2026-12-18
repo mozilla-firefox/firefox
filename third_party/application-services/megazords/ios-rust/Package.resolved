@@ -5,8 +5,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/mozilla/glean-swift",
       "state" : {
-        "revision" : "69cfeb8513a17d86c560e6df6dfefd97aa5cc700",
-        "version" : "71.0.0"
+        "revision" : "806129d397da5ecd917e899462f2a3c61c62dfa0",
+        "version" : "72.0.0"
       }
     }
   ],

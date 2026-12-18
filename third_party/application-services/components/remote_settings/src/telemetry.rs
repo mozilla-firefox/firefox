@@ -89,19 +89,19 @@ pub trait RemoteSettingsTelemetry: Send + Sync {
     fn report_uptake(&self, extras: UptakeEventExtras);
 }
 
-#[cfg(not(feature = "glean-sym"))]
+#[cfg(not(feature = "telemetry-rust"))]
 struct NoopRemoteSettingsTelemetry;
 
-#[cfg(not(feature = "glean-sym"))]
+#[cfg(not(feature = "telemetry-rust"))]
 impl RemoteSettingsTelemetry for NoopRemoteSettingsTelemetry {
     fn report_uptake(&self, _extras: UptakeEventExtras) {}
 }
 
-#[cfg(feature = "glean-sym")]
-struct GleanSymTelemetry;
+#[cfg(feature = "telemetry-rust")]
+struct RustTelemetry;
 
-#[cfg(feature = "glean-sym")]
-impl RemoteSettingsTelemetry for GleanSymTelemetry {
+#[cfg(feature = "telemetry-rust")]
+impl RemoteSettingsTelemetry for RustTelemetry {
     fn report_uptake(&self, extras: UptakeEventExtras) {
         use crate::glean_metrics::remote_settings::{
             uptake_remotesettings, UptakeRemotesettingsExtra,
@@ -128,11 +128,11 @@ impl Default for RemoteSettingsTelemetryWrapper {
     fn default() -> Self {
         // Record telemetry directly from Rust.
         // [crate::RemoteSettingsService::set_telemetry] will be ignored.
-        #[cfg(feature = "glean-sym")]
-        let inner = Arc::new(GleanSymTelemetry);
+        #[cfg(feature = "telemetry-rust")]
+        let inner = Arc::new(RustTelemetry);
         // Otherwise, set to no-op untils the application calls
         // [crate::RemoteSettingsService::set_telemetry].
-        #[cfg(not(feature = "glean-sym"))]
+        #[cfg(not(feature = "telemetry-rust"))]
         let inner = Arc::new(NoopRemoteSettingsTelemetry);
         Self::new(inner)
     }

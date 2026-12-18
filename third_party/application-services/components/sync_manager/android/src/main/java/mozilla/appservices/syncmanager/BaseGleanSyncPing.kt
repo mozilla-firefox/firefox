@@ -15,12 +15,12 @@ internal data class BaseGleanSyncPing(
     val uid: String,
     val startedAt: Date,
     val finishedAt: Date,
-    val applied: Int,
-    val failedToApply: Int,
-    val reconciled: Int,
-    val uploaded: Int,
-    val failedToUpload: Int,
-    val outgoingBatches: Int,
+    val applied: UInt,
+    val failedToApply: UInt,
+    val reconciled: UInt,
+    val uploaded: UInt,
+    val failedToUpload: UInt,
+    val outgoingBatches: UInt,
     val failureReason: FailureReason?,
 ) {
     companion object {
@@ -44,12 +44,12 @@ internal data class BaseGleanSyncPing(
                 // The Sync ping records both `at` _and_ `took`, so this doesn't
                 // leak additional info.
                 finishedAt = Date(info.at * MILLIS_PER_SEC + info.took),
-                applied = info.incoming?.applied ?: 0,
-                failedToApply = failedToApply,
-                reconciled = info.incoming?.reconciled ?: 0,
-                uploaded = uploaded,
-                failedToUpload = failedToUpload,
-                outgoingBatches = info.outgoing.size,
+                applied = info.incoming?.applied?.toUInt() ?: 0U,
+                failedToApply = failedToApply.toUInt(),
+                reconciled = info.incoming?.reconciled?.toUInt() ?: 0U,
+                uploaded = uploaded.toUInt(),
+                failedToUpload = failedToUpload.toUInt(),
+                outgoingBatches = info.outgoing.size.toUInt(),
                 failureReason = info.failureReason,
             )
         }

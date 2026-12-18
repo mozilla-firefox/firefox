@@ -6,12 +6,12 @@ mod cli;
 mod cmd;
 mod config;
 mod feature_utils;
+mod os;
 mod output;
 mod protocol;
 mod sources;
 mod updater;
 mod value_utils;
-mod version_utils;
 
 use std::ffi::OsString;
 use std::path::PathBuf;
@@ -21,6 +21,7 @@ use clap::Parser;
 
 use crate::cli::{Cli, CliCommand, ExperimentArgs, OpenArgs};
 use crate::config::App;
+use crate::protocol::LaunchableApp;
 use crate::sources::{ExperimentListSource, ExperimentSource, ManifestSource};
 
 pub(crate) static USER_AGENT: &str =
@@ -75,18 +76,6 @@ where
     commands.push(main_command);
 
     Ok(commands)
-}
-
-#[derive(Clone, Debug, PartialEq)]
-enum LaunchableApp {
-    Android {
-        package_name: String,
-        device_id: Option<String>,
-    },
-    Ios {
-        device_id: String,
-        app_id: String,
-    },
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -503,6 +492,7 @@ mod unit_tests {
 
     use super::config::Channel;
     use super::*;
+    use crate::protocol::{AndroidApp, IosApp, LaunchableApp};
 
     #[test]
     fn test_launchable_app() -> Result<()> {
@@ -515,16 +505,13 @@ mod unit_tests {
             }
         }
         fn android(package: &str) -> LaunchableApp {
-            LaunchableApp::Android {
-                package_name: package.to_string(),
+            LaunchableApp::Android(AndroidApp {
                 device_id: None,
-            }
+                package_name: package.to_string(),
+            })
         }
         fn ios(id: &str) -> LaunchableApp {
-            LaunchableApp::Ios {
-                app_id: id.to_string(),
-                device_id: "booted".to_string(),
-            }
+            LaunchableApp::Ios(IosApp::new("booted".into(), id.into()))
         }
 
         // Firefox for Android, a.k.a. fenix
@@ -563,17 +550,17 @@ mod unit_tests {
     }
 
     fn fenix() -> LaunchableApp {
-        LaunchableApp::Android {
+        LaunchableApp::Android(AndroidApp {
             package_name: "org.mozilla.fenix.debug".into(),
             device_id: None,
-        }
+        })
     }
 
     fn firefox_ios() -> LaunchableApp {
-        LaunchableApp::Ios {
-            app_id: "org.mozilla.ios.Fennec".into(),
-            device_id: "foobar".into(),
-        }
+        LaunchableApp::Ios(IosApp::new(
+            "foobar".into(),
+            "org.mozilla.ios.Fennec".into(),
+        ))
     }
 
     fn fenix_params() -> NimbusApp {
@@ -582,15 +569,6 @@ mod unit_tests {
 
     fn firefox_ios_params() -> NimbusApp {
         NimbusApp::new("firefox_ios", "developer")
-    }
-
-    fn fenix_old_manifest_with_ref(ref_: &str) -> ManifestSource {
-        ManifestSource::FromGithub {
-            channel: "developer".into(),
-            github_repo: "mozilla-mobile/firefox-android".into(),
-            ref_: ref_.into(),
-            manifest_file: "@mozilla-mobile/firefox-android/fenix/app/nimbus.fml.yaml".into(),
-        }
     }
 
     fn fenix_manifest() -> ManifestSource {
@@ -870,27 +848,20 @@ mod unit_tests {
         assert_eq!(expected, observed);
 
         // With a specific version of the manifest.
-        let observed = get_commands_from_cli([
-            "nimbus-cli",
-            "--app",
-            "fenix",
-            "--channel",
-            "developer",
-            "validate",
-            "my-experiment",
-            "--version",
-            "114",
-        ])?;
-
-        let expected = vec![
-            AppCommand::ValidateExperiment {
-                params: fenix_params(),
-                manifest: fenix_old_manifest_with_ref("releases_v114"),
-                experiment: experiment("my-experiment"),
-            },
-            AppCommand::NoOp,
-        ];
-        assert_eq!(expected, observed);
+        assert!(matches!(
+            get_commands_from_cli([
+                "nimbus-cli",
+                "--app",
+                "fenix",
+                "--channel",
+                "developer",
+                "validate",
+                "my-experiment",
+                "--version",
+                "114",
+            ]),
+            Err(e) if e.to_string() == "mozilla-firefox does not have tagged versions, use --ref instead"
+        ));
 
         // With a specific version of the manifest, via a ref.
         let observed = get_commands_from_cli([
@@ -983,45 +954,22 @@ mod unit_tests {
         assert_eq!(expected, observed);
 
         // With a specific version of the manifest.
-        let observed = get_commands_from_cli([
-            "nimbus-cli",
-            "--app",
-            "fenix",
-            "--channel",
-            "developer",
-            "test-feature",
-            "my-feature",
-            "./my-branch.json",
-            "./my-treatment.json",
-            "--version",
-            "114",
-        ])?;
-
-        let expected = vec![
-            AppCommand::ValidateExperiment {
-                params: fenix_params(),
-                manifest: fenix_old_manifest_with_ref("releases_v114"),
-                experiment: feature_experiment(
-                    "my-feature",
-                    &["./my-branch.json", "./my-treatment.json"],
-                ),
-            },
-            AppCommand::Enroll {
-                app: fenix(),
-                params: fenix_params(),
-                experiment: feature_experiment(
-                    "my-feature",
-                    &["./my-branch.json", "./my-treatment.json"],
-                ),
-                rollouts: Default::default(),
-                branch: "my-branch".to_string(),
-                preserve_targeting: false,
-                preserve_bucketing: false,
-                preserve_nimbus_db: false,
-                open: Default::default(),
-            },
-        ];
-        assert_eq!(expected, observed);
+        assert!(matches!(
+            get_commands_from_cli([
+                "nimbus-cli",
+                "--app",
+                "fenix",
+                "--channel",
+                "developer",
+                "test-feature",
+                "my-feature",
+                "./my-branch.json",
+                "./my-treatment.json",
+                "--version",
+                "114",
+            ]),
+            Err(e) if e.to_string() == "mozilla-firefox does not have tagged versions, use --ref instead"
+        ));
 
         // With a specific version of the manifest, via a ref.
         let observed = get_commands_from_cli([

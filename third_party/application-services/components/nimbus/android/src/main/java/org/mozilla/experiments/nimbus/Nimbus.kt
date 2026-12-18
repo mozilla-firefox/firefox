@@ -362,7 +362,7 @@ open class Nimbus(
                 val time = measureTimeMillis {
                     enrollmentChangeEvents = nimbusClient.applyPendingExperiments()
                 }
-                NimbusHealth.applyPendingExperimentsTime.accumulateSingleSample(time)
+                NimbusHealth.applyPendingExperimentsTime.accumulateSingleSample(time.toULong())
 
                 // SAFETY: events is only null at declaration time and is
                 // immediately assigned a non-null value inside the

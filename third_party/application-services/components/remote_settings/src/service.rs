@@ -15,9 +15,13 @@ use url::Url;
 use viaduct::{Client, ClientSettings, Request};
 
 use crate::{
-    client::RemoteState, config::BaseUrl, error::Error, storage::Storage,
-    telemetry::RemoteSettingsTelemetryWrapper, RemoteSettingsClient, RemoteSettingsConfig,
-    RemoteSettingsContext, RemoteSettingsServer, Result,
+    client::{RemoteState, SyncOutcome},
+    config::BaseUrl,
+    error::Error,
+    storage::Storage,
+    telemetry::RemoteSettingsTelemetryWrapper,
+    RemoteSettingsClient, RemoteSettingsConfig, RemoteSettingsContext, RemoteSettingsServer,
+    Result,
 };
 
 /// Internal Remote settings service API
@@ -149,10 +153,17 @@ impl RemoteSettingsService {
                 let sync_result = client.sync();
                 let duration: u64 = start_time.elapsed().as_millis().try_into().unwrap_or(0);
                 match &sync_result {
-                    Ok(()) => telemetry.report_uptake_success(&cid, Some(duration)),
-                    Err(e) => telemetry.report_uptake_error(e, &cid),
+                    Ok(SyncOutcome {
+                        verification_error: None,
+                    }) => telemetry.report_uptake_success(&cid, Some(duration)),
+                    // TODO(RMST-534): Signature verification errors will be returned as `Err`.
+                    Ok(SyncOutcome {
+                        verification_error: Some(e),
+                    })
+                    | Err(e) => telemetry.report_uptake_error(e, &cid),
                 }
-                sync_result?;
+                // The verification error, if any, was reported above.
+                let _ = sync_result?;
             }
         }
 
@@ -515,7 +526,8 @@ mod test {
 
         let (service, telemetry) = make_service(&mockito::server_url());
         let _client = service.make_client(collection.into());
-        let _ = service.sync();
+        // TODO(RMST-534): The sync will fail once signatures are enforced.
+        service.sync().expect("sync should succeed");
 
         let events = telemetry.events.lock().unwrap();
         assert_eq!(events.len(), 2);
@@ -554,7 +566,8 @@ mod test {
 
         let (service, telemetry) = make_service(&mockito::server_url());
         let _client = service.make_client(collection.into());
-        let _ = service.sync();
+        // TODO(RMST-534): The sync will fail once signatures are enforced.
+        service.sync().expect("sync should succeed");
 
         let events = telemetry.events.lock().unwrap();
         assert_eq!(events.len(), 2);

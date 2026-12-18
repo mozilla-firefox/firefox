@@ -30,7 +30,10 @@ impl CacheFirst {
         let mut outcomes = vec![];
         match store.lookup(&self.hash) {
             Ok(Some(response)) => return Ok((response, vec![CacheOutcome::Hit])),
-            Err(e) => outcomes.push(CacheOutcome::LookupFailed(e)),
+            Err(e) => {
+                error_support::report_error!("ads-client-cache-lookup", "{e}");
+                outcomes.push(CacheOutcome::LookupFailed(e));
+            }
             Ok(None) => {}
         }
 
@@ -76,7 +79,10 @@ impl NetworkFirst {
             }
             match store.store_with_ttl(&self.hash, &response, ttl, now) {
                 Ok(()) => CacheOutcome::MissStored,
-                Err(e) => CacheOutcome::StoreFailed(e),
+                Err(e) => {
+                    error_support::report_error!("ads-client-cache-store", "{e}");
+                    CacheOutcome::StoreFailed(e)
+                }
             }
         } else {
             CacheOutcome::MissNotCacheable

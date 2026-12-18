@@ -243,24 +243,26 @@ Each request method takes an optional `MozAdsRequestOptions`:
 | `ohttp`       | Send this request through OHTTP. Defaults to `false`. See [Keep requests private](#4-keep-requests-private-with-ohttp).         |
 | `cachePolicy` | How this request uses the cache. See [Cache responses](#5-cache-responses).                                                     |
 
+These values can also be set with `set_request_options`, meaning that these default values can be changed. For example, setting `ohttp` to true will mean that any future `ohttp: None` passed will fall back to `true`.
+
 <details>
 <summary><code>MozAdsRequestOptions</code></summary>
 
 ```kotlin
 data class MozAdsRequestOptions(
     val cachePolicy: MozAdsRequestCachePolicy?,
-    val flags: Map<String, Boolean> = emptyMap(),
-    val ohttp: Boolean = false,
-    val relevance: Map<String, Double> = emptyMap()
+    val flags: Map<String, Boolean>?,
+    val ohttp: Boolean?,
+    val relevance: Map<String, Double>?
 )
 ```
 
 ```swift
 struct MozAdsRequestOptions {
     let cachePolicy: MozAdsRequestCachePolicy?
-    let flags: [String: Bool]        // default: [:]
-    let ohttp: Bool                  // default: false
-    let relevance: [String: Double]  // default: [:]
+    let flags: [String: Bool]?
+    let ohttp: Bool?
+    let relevance: [String: Double]?
 }
 ```
 
@@ -268,9 +270,9 @@ struct MozAdsRequestOptions {
 /**
  * @typedef {Object} MozAdsRequestOptions
  * @property {MozAdsRequestCachePolicy|null} cachePolicy
- * @property {Object.<string, boolean>} flags       - default: {}
- * @property {boolean} ohttp                        - default: false
- * @property {Object.<string, number>} relevance    - default: {}
+ * @property {Object.<string, boolean>|null} flags
+ * @property {boolean|null} ohttp
+ * @property {Object.<string, number>|null} relevance
  */
 ```
 

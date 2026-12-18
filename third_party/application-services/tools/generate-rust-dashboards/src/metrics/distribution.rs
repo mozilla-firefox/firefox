@@ -4,7 +4,7 @@
 
 use crate::{
     config::{Application, Unit},
-    schema::{DashboardBuilder, Panel, TimeSeriesPanel},
+    schema::{DashboardBuilder, Panel},
     sql::Query,
     util::UrlBuilder,
     Result,
@@ -88,7 +88,7 @@ fn count_panel(
         ..Query::default()
     };
 
-    let mut p = TimeSeriesPanel::new_grouped(
+    let mut p = Panel::new_grouped_timeseries(
         format!("{application} ({quantile_label})"),
         query.sql(),
         "amount",
@@ -108,5 +108,5 @@ fn count_panel(
     if let Some(unit) = unit {
         p = p.with_unit(unit)
     }
-    p.into()
+    p
 }

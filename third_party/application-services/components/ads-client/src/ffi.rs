@@ -10,12 +10,10 @@ use crate::ads::{
 };
 use crate::bytesize::ByteSize;
 use crate::client::builder::AdsClientBuilder;
+use crate::client::AdsRequestOptionOverride;
 use crate::http_cache::CachePolicy;
-use crate::mars::ad_request::{
-    AdContentCategory, AdPlacementRequest, AdRequestFlags, IABContentTaxonomy,
-};
-use crate::mars::Environment;
-use crate::mars::ReportReason;
+use crate::mars::ad_request::{AdContentCategory, AdPlacementRequest, IABContentTaxonomy};
+use crate::mars::{Environment, ReportReason};
 use crate::AdsClientUrl;
 use crate::MozAdsClient;
 use parking_lot::Mutex;
@@ -32,15 +30,30 @@ pub use telemetry::MozAdsTelemetry;
 #[derive(Default, uniffi::Record)]
 pub struct MozAdsRequestOptions {
     #[uniffi(default)]
-    pub blocks: Vec<String>,
+    pub blocks: Option<Vec<String>>,
     #[uniffi(default)]
     pub cache_policy: Option<MozAdsCachePolicy>,
     #[uniffi(default)]
-    pub flags: HashMap<String, bool>,
-    #[uniffi(default = false)]
-    pub ohttp: bool,
+    pub flags: Option<HashMap<String, bool>>,
     #[uniffi(default)]
-    pub relevance: HashMap<String, f64>, // tiles only
+    pub ohttp: Option<bool>,
+    #[uniffi(default)]
+    pub relevance: Option<HashMap<String, f64>>, // tiles only
+    #[uniffi(default)]
+    pub supports_redirect_ads: Option<bool>,
+}
+
+impl From<MozAdsRequestOptions> for AdsRequestOptionOverride {
+    fn from(opt: MozAdsRequestOptions) -> Self {
+        AdsRequestOptionOverride {
+            flags: opt.flags,
+            cache_policy: opt.cache_policy.map(|policy| policy.into()),
+            ohttp: opt.ohttp,
+            blocks: opt.blocks,
+            relevance: opt.relevance,
+            supports_redirect_ads: opt.supports_redirect_ads,
+        }
+    }
 }
 
 /// Options for a callback request (click, impression or report).
@@ -135,6 +148,17 @@ impl MozAdsClientBuilder {
                     .map(Duration::from_secs),
             )
             .cache_max_size(cache_config.max_size_mib.map(ByteSize::mib));
+        self
+    }
+
+    /// Sets defaults for request-level options (OHTTP, etc.). These are overridable on a per-request basis.
+    /// Each new request is another patch (eg: calling this repeatedly for each individual setting, or
+    /// calling it once with all of them, should result in the same behavior).
+    pub fn request_options(self: Arc<Self>, request_options: MozAdsRequestOptions) -> Arc<Self> {
+        self.0
+            .lock()
+            .builder
+            .request_options(request_options.into());
         self
     }
 
@@ -236,7 +260,7 @@ pub struct MozAdsCachePolicy {
 }
 
 /// Why the user reported an ad.
-#[derive(Clone, Copy, Debug, uniffi::Enum)]
+#[derive(Clone, Debug, uniffi::Enum)]
 pub enum MozAdsReportReason {
     Inappropriate,
     NotInterested,
@@ -244,6 +268,7 @@ pub enum MozAdsReportReason {
     Scam,
     Misleading,
     Offensive,
+    Other(String),
 }
 
 impl From<MozAdsReportReason> for ReportReason {
@@ -255,6 +280,7 @@ impl From<MozAdsReportReason> for ReportReason {
             MozAdsReportReason::Offensive => ReportReason::Offensive,
             MozAdsReportReason::Scam => ReportReason::Scam,
             MozAdsReportReason::SeenTooManyTimes => ReportReason::SeenTooManyTimes,
+            MozAdsReportReason::Other(msg) => ReportReason::Other(msg),
         }
     }
 }
@@ -488,12 +514,6 @@ impl From<&MozAdsIABContent> for AdContentCategory {
     }
 }
 
-impl From<&MozAdsRequestOptions> for AdRequestFlags {
-    fn from(options: &MozAdsRequestOptions) -> Self {
-        options.flags.clone()
-    }
-}
-
 impl From<MozAdsRequestOptions> for CachePolicy {
     fn from(options: MozAdsRequestOptions) -> Self {
         options.cache_policy.map(Into::into).unwrap_or_default()
@@ -523,7 +543,8 @@ impl From<&MozAdsPlacementRequestWithCount> for AdPlacementRequest {
 #[cfg(test)]
 mod tests {
     use crate::{
-        telemetry, test_utils::NoopMozAdsTelemetry, MozAdsCacheConfig, MozAdsClientBuilder,
+        client::AdsRequestOptions, telemetry, test_utils::NoopMozAdsTelemetry, MozAdsCacheConfig,
+        MozAdsClientBuilder, MozAdsRequestOptions,
     };
     use std::sync::Arc;
 
@@ -613,5 +634,33 @@ mod tests {
         client.shutdown().unwrap();
         client.shutdown().unwrap();
         assert_eq!(weak_reference.strong_count(), 0);
+    }
+
+    #[test]
+    fn test_request_options_override() {
+        let builder = Arc::new(MozAdsClientBuilder::new());
+
+        // Builder starts with expected `AdsRequestOptions`
+        let mut expected = AdsRequestOptions::default();
+        assert_eq!(builder.0.lock().builder.request_options, expected);
+
+        // Options can be changed.
+        expected.blocks = vec!["test_block_0".to_string()];
+        expected.ohttp = true;
+        let builder = builder.request_options(MozAdsRequestOptions {
+            blocks: Some(vec!["test_block_0".to_string()]),
+            ohttp: Some(true),
+            ..Default::default()
+        });
+        assert_eq!(builder.0.lock().builder.request_options, expected);
+
+        // Options can be changed on a per-field basis. Unchanged options don't reset.
+        expected.blocks = vec!["test_block_1".to_string()];
+        expected.ohttp = true;
+        let builder = builder.request_options(MozAdsRequestOptions {
+            blocks: Some(vec!["test_block_1".to_string()]),
+            ..Default::default()
+        });
+        assert_eq!(builder.0.lock().builder.request_options, expected);
     }
 }

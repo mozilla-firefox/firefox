@@ -6,14 +6,15 @@ pub mod connection_initializer;
 pub mod store;
 
 use crate::{
-    ads::PlacementId,
+    ads::{Ad, PlacementId},
     ads_store::{connection_initializer::AdsStoreConnectionInitializer, store::AdsStoreHolder},
     bytesize::ByteSize,
+    mars::error::FetchAdsError,
     telemetry, IN_MEMORY_DB_PATH,
 };
 use rusqlite::OpenFlags;
 use sql_support::{open_database, LazyDb};
-use std::path::Path;
+use std::{collections::HashMap, path::Path};
 
 #[derive(Debug, thiserror::Error)]
 pub enum AdsStoreError {
@@ -57,6 +58,15 @@ impl AdsStore {
         Ok(())
     }
 
+    pub fn lookup(&self, placement_id: &PlacementId) -> Result<Option<Vec<Ad>>, FetchAdsError> {
+        self.holder.lookup(placement_id)
+    }
+
+    pub fn store_ads(&self, ads: HashMap<PlacementId, Vec<Ad>>) -> Result<(), FetchAdsError> {
+        self.holder.store_batch_ads(&ads)?;
+        Ok(())
+    }
+
     pub fn is_memory(&self) -> Result<bool, open_database::Error> {
         self.holder.is_memory()
     }
@@ -72,7 +82,10 @@ fn open_db(db_path: &Path) -> Result<LazyDb<AdsStoreConnectionInitializer>, AdsS
     if db_path != memory {
         match open_connection(db_path) {
             Ok(db) => return Ok(db),
-            Err(e) => telemetry::record_ads_store_error(&AdsStoreError::from(e)),
+            Err(e) => {
+                error_support::report_error!("ads-client-open-ads-store-file", "{e}");
+                telemetry::record_ads_store_error(&AdsStoreError::from(e));
+            }
         }
     }
 

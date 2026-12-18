@@ -18,7 +18,7 @@ sync_manager = { path = "../../components/sync_manager/" }
 # webext-storage = { path = "../../components/webext-storage/" }
 places = { path = "../../components/places" }
 push = { path = "../../components/push" }
-remote_settings = { path = "../../components/remote_settings", features=["telemetry-submission"] }
+remote_settings = { path = "../../components/remote_settings", features=["telemetry-submission", "telemetry-rust"] }
 rust-log-forwarder = { path = "../../components/support/rust-log-forwarder" }
 viaduct = { path = "../../components/viaduct", features = ["ohttp"] }
 nimbus-sdk = { path = "../../components/nimbus" }
@@ -36,7 +36,7 @@ merino = { path = "../../components/merino" }
 relay = { path = "../../components/relay" }
 ads-client = { path = "../../components/ads-client" }
 mozilla-central-workspace-hack = { version = "0.1", features = ["megazord"], optional = true }
-glean-sym = { version = "71" }
+glean-sym = { version = "72" }
 uniffi = { version = "0.32" }
 
 # Direct dep so this crate can forward the mozbuild-rustlib feature down the
@@ -51,7 +51,7 @@ context_id = { path = "../../components/context_id" }
 #
 # Other targets are used for unit tests where we don't have access to libxul.
 # Metrics reporting will fail with a linker error.
-glean-sym = { version = "71", features = ["active"] }
+glean-sym = { version = "72", features = ["active"] }
 
 [features]
 mozbuild-rustlib = ["rc_crypto/mozbuild-rustlib", "viaduct/mozbuild-rustlib"]

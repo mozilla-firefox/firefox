@@ -4,11 +4,12 @@
 
 //! Grafana JSON schemas
 //!
-//! This is an incomplete representation of Grafana's JSON model.
+//! This is an incomplete representation of Grafana's v2 dashboard schema
+//! (`dashboard.grafana.app/v2`).
 //! It was created by looking at the "JSON Model" settings tab and finding the settings there.
 //! Feel free to add new fields/structs if you need additional functionality.
 
-use std::{cmp::max, fmt::Display};
+use std::{cmp::max, collections::BTreeMap, fmt::Display, mem};
 
 use anyhow::{bail, Result};
 use serde::{Serialize, Serializer};
@@ -19,56 +20,157 @@ use crate::{
 };
 
 #[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
+#[serde(tag = "kind", rename_all = "camelCase")]
 pub struct Dashboard {
+    pub annotations: Vec<()>,
+    pub cursor_sync: String,
     pub editable: bool,
-    pub panels: Vec<Panel>,
-    pub refresh: String,
-    pub schema_version: u32,
-    pub style: String,
-    pub templating: Templating,
-    pub time: Timespan,
-    pub timezone: String,
+    pub elements: BTreeMap<String, Panel>,
+    pub layout: RowsLayout,
+    pub links: Vec<()>,
+    pub live_now: bool,
+    pub preload: bool,
+    pub tags: Vec<String>,
+    pub time_settings: TimeSettings,
     pub title: String,
-    pub uid: String,
+    pub variables: Vec<Variable>,
+    pub api_version: String,
+    pub metadata: Metadata,
 }
 
 #[derive(Serialize)]
-#[serde(tag = "type")]
-#[serde(rename_all = "lowercase")]
-pub enum Panel {
-    Row(PanelRow),
-    Text(TextPanel),
-    Logs(LogPanel),
-    TimeSeries(TimeSeriesPanel),
-    PieChart(PieChartPanel),
+pub struct Metadata {
+    /// Dashboard UID
+    pub name: String,
 }
 
-#[derive(Default, Serialize)]
+#[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-pub struct PanelRow {
+pub struct TimeSettings {
+    pub auto_refresh: String,
+    pub auto_refresh_intervals: Vec<String>,
+    pub fiscal_year_start_month: u32,
+    pub from: String,
+    pub hide_timepicker: bool,
+    pub timezone: String,
+    pub to: String,
+}
+
+#[derive(Serialize)]
+#[serde(tag = "kind")]
+pub struct RowsLayout {
+    pub rows: Vec<RowsLayoutRow>,
+}
+
+#[derive(Serialize)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+pub struct RowsLayoutRow {
     pub title: String,
-    pub collapsed: bool,
-    pub grid_pos: GridPos,
+    pub collapse: bool,
+    pub hide_header: bool,
+    pub layout: GridLayout,
 }
 
 #[derive(Default, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct TextPanel {
+#[serde(tag = "kind")]
+pub struct GridLayout {
+    pub items: Vec<GridLayoutItem>,
+}
+
+#[derive(Serialize)]
+#[serde(tag = "kind")]
+pub struct GridLayoutItem {
+    pub x: u32,
+    pub y: u32,
+    pub width: u32,
+    pub height: u32,
+    pub element: ElementReference,
+}
+
+#[derive(Serialize)]
+pub struct ElementReference {
+    pub kind: &'static str,
+    pub name: String,
+}
+
+/// Panel that can be added to a dashboard
+#[derive(Serialize)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+pub struct Panel {
+    pub id: usize,
+    pub title: String,
+    pub description: String,
+    pub links: Vec<DataLink>,
+    pub data: QueryGroup,
+    pub viz_config: VizConfig,
+    // Used internally for layout calculations, but not part of the JSON output
+    #[serde(skip)]
+    pub height: u32,
+}
+
+#[derive(Serialize)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+pub struct QueryGroup {
+    pub queries: Vec<PanelQuery>,
+    pub query_options: QueryOptions,
+    pub transformations: Vec<Transformation>,
+}
+
+#[derive(Default, Serialize)]
+pub struct QueryOptions {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub interval: Option<String>,
+}
+
+#[derive(Serialize)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+pub struct PanelQuery {
+    pub hidden: bool,
+    pub query: DataQuery,
+    pub ref_id: String,
+}
+
+#[derive(Default, Serialize)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+pub struct DataQuery {
+    // Plugin ID and version
+    pub group: &'static str,
+    pub version: &'static str,
+    pub format: TargetFormat,
+    pub editor_mode: EditorMode,
+    pub raw_query: bool,
+    pub raw_sql: String,
+}
+
+#[derive(Serialize)]
+pub struct DatasourceRef {
+    /// Datasource UID
+    pub name: String,
+}
+
+#[derive(Serialize)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+pub struct VizConfig {
+    /// Visualization plugin ID
+    pub group: &'static str,
+    pub version: String,
+    pub options: VizOptions,
+    pub field_config: FieldConfig,
+}
+
+#[derive(Serialize)]
+#[serde(untagged)]
+pub enum VizOptions {
+    Text(TextOptions),
+    Logs(LogOptions),
+    TimeSeries(TimeseriesOptions),
+    PieChart(PieChartOptions),
+}
+
+#[derive(Serialize)]
+pub struct TextOptions {
     pub content: String,
     pub mode: String,
-    pub grid_pos: GridPos,
-}
-
-#[derive(Default, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct LogPanel {
-    pub title: String,
-    pub options: LogOptions,
-    pub datasource: Datasource,
-    pub grid_pos: GridPos,
-    pub targets: Vec<Target>,
-    pub transformations: Vec<Transformation>,
 }
 
 #[derive(Serialize)]
@@ -93,22 +195,8 @@ pub enum SortOrder {
 
 #[derive(Default, Serialize)]
 #[serde(rename_all = "camelCase")]
-pub struct TimeSeriesPanel {
-    pub title: String,
-    pub datasource: Datasource,
-    pub field_config: FieldConfig,
-    pub grid_pos: GridPos,
-    pub interval: String,
-    pub options: TimeseriesOptions,
-    pub targets: Vec<Target>,
-    pub transformations: Vec<Transformation>,
-}
-
-#[derive(Default, Serialize)]
-#[serde(rename_all = "camelCase")]
 pub struct FieldConfig {
     pub defaults: FieldConfigDefaults,
-    #[serde(default)]
     pub overrides: Vec<FieldConfigOverride>,
 }
 
@@ -117,7 +205,8 @@ pub struct FieldConfig {
 pub struct FieldConfigDefaults {
     // Grafana defines lots more, but this is all we need so far
     pub links: Vec<DataLink>,
-    pub custom: FieldConfigCustom,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub custom: Option<FieldConfigCustom>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub unit: Option<Unit>,
 }
@@ -212,26 +301,6 @@ pub struct Legend {
     pub show_legend: bool,
 }
 
-#[derive(Default, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct Datasource {
-    #[serde(rename = "type")]
-    pub type_: Option<String>,
-    pub uid: Option<String>,
-}
-
-#[derive(Default, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct PieChartPanel {
-    pub title: String,
-    pub datasource: Datasource,
-    pub grid_pos: GridPos,
-    pub interval: String,
-    pub options: PieChartOptions,
-    pub targets: Vec<Target>,
-    pub transformations: Vec<Transformation>,
-}
-
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PieChartOptions {
@@ -250,15 +319,6 @@ pub struct PieChartReduceOptions {
     pub values: bool,
 }
 
-#[derive(Default, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct Target {
-    pub datasource: Datasource,
-    pub format: TargetFormat,
-    pub raw_query: bool,
-    pub raw_sql: String,
-}
-
 #[derive(Default)]
 pub enum TargetFormat {
     #[default]
@@ -266,10 +326,26 @@ pub enum TargetFormat {
     Table,
 }
 
+#[derive(Serialize, Default)]
+#[serde(rename_all = "lowercase")]
+pub enum EditorMode {
+    #[default]
+    Code,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Transformation {
+    // Kind matches the transformation ID, i.e. the TransformationKind variant name.
+    // Yes, this feels out of place in relation to the rest of the code, but that's how it works.
+    kind: String,
+    spec: TransformationKind,
+}
+
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 #[serde(tag = "id", content = "options")]
-pub enum Transformation {
+pub enum TransformationKind {
     #[serde(rename_all = "camelCase")]
     PartitionByValues {
         fields: Vec<String>,
@@ -305,37 +381,13 @@ pub struct WindowFunctionWindow {
     pub window_size: f32,
 }
 
-#[derive(Default, Serialize, Clone, Copy)]
-#[serde(rename_all = "camelCase")]
-pub struct GridPos {
-    pub x: u32,
-    pub y: u32,
-    pub w: u32,
-    pub h: u32,
-}
-
 #[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct Timespan {
-    pub from: String,
-    pub to: String,
-}
-
-#[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct Templating {
-    pub enable: bool,
-    pub list: Vec<Variable>,
-}
-
-#[derive(Serialize)]
-#[serde(tag = "type")]
-#[serde(rename_all = "lowercase")]
+#[serde(tag = "kind", content = "spec")]
 pub enum Variable {
-    Custom(CustomVariable),
-    Query(QueryVariable),
-    TextBox(TextBoxVariable),
-    AdHoc(AdHocFiltersVariable),
+    CustomVariable(CustomVariable),
+    QueryVariable(QueryVariable),
+    TextVariable(TextVariable),
+    AdhocVariable(AdhocVariable),
 }
 
 #[derive(Default, Serialize)]
@@ -348,41 +400,43 @@ pub struct CustomVariable {
     pub query: String,
     pub allow_custom_value: bool,
     pub current: CustomVariableSelection,
+    /// Grafana generates these from `query`
+    pub options: Vec<()>,
     pub hide: VariableHide,
-}
-
-#[derive(Default, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct QueryVariable {
-    pub datasource: Datasource,
-    pub name: String,
-    pub label: String,
-    pub multi: bool,
-    pub allow_custom_value: bool,
-    pub query: QueryVariableQuery,
-    pub sort: Option<VariableSortOrder>,
-    pub hide: VariableHide,
-    pub include_all: bool,
-    pub all_value: String,
+    pub skip_url_sync: bool,
 }
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-pub struct QueryVariableQuery {
-    pub editor_mode: String,
-    pub format: TargetFormat,
-    pub raw_query: bool,
-    pub raw_sql: String,
+#[derive(Default)]
+pub struct QueryVariable {
+    pub name: String,
+    pub label: String,
+    pub multi: bool,
+    pub allow_custom_value: bool,
+    pub query: DataQuery,
     pub regex: String,
+    pub sort: VariableSortOrder,
+    pub refresh: VariableRefresh,
+    pub current: CustomVariableSelection,
+    /// Grafana generates these from `query`
+    pub options: Vec<()>,
+    pub hide: VariableHide,
+    pub include_all: bool,
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub all_value: String,
+    pub skip_url_sync: bool,
 }
 
 #[derive(Default, Serialize)]
 #[serde(rename_all = "camelCase")]
-pub struct TextBoxVariable {
+pub struct TextVariable {
     pub name: String,
     pub label: String,
+    pub query: String,
     pub current: TextBoxSelection,
     pub hide: VariableHide,
+    pub skip_url_sync: bool,
 }
 
 #[derive(Default, Serialize)]
@@ -394,60 +448,133 @@ pub struct TextBoxSelection {
 
 #[derive(Default, Serialize)]
 #[serde(rename_all = "camelCase")]
-pub struct AdHocFiltersVariable {
-    pub base_filters: Vec<String>,
-    pub datasource: Datasource,
+pub struct AdhocVariable {
+    pub base_filters: Vec<AdHocFilter>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub datasource: Option<DatasourceRef>,
+    pub default_keys: Vec<()>,
     pub name: String,
     pub filters: Vec<AdHocFilter>,
+    pub hide: VariableHide,
+    pub skip_url_sync: bool,
 }
 
 #[derive(Default, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AdHocFilter {
     pub key: String,
-    pub operation: String,
+    pub operator: String,
     pub value: String,
 }
 
-#[derive(Default)]
+#[derive(Default, Serialize)]
 pub enum VariableHide {
     #[default]
+    #[serde(rename = "dontHide")]
     Nothing,
+    #[serde(rename = "hideLabel")]
     Label,
+    #[serde(rename = "hideVariable")]
     Variable,
 }
 
-#[derive(Serialize)]
-#[serde(untagged)]
+#[derive(Default, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum VariableRefresh {
+    #[default]
+    OnDashboardLoad,
+    OnTimeRangeChanged,
+}
+
+/// Current selection for a variable
 pub enum CustomVariableSelection {
     Single(String),
     Multiple { value: Vec<String> },
 }
 
+#[derive(Default, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub enum VariableSortOrder {
-    AlphabeticalAscending,
-    AlphabeticalDescending,
-    NumericalAscending,
-    NumericalDescending,
-    AlphabeticalCaseInsensitiveAscending,
-    AlphabeticalCaseInsensitiveDescending,
-    NaturalAscending,
-    NaturalDescending,
+    #[default]
+    Disabled,
+    AlphabeticalAsc,
+    AlphabeticalDesc,
+    NumericalAsc,
+    NumericalDesc,
+    AlphabeticalCaseInsensitiveAsc,
+    AlphabeticalCaseInsensitiveDesc,
+    NaturalAsc,
+    NaturalDesc,
 }
 
-impl Default for Dashboard {
+impl Dashboard {
+    pub fn new(uid: impl Into<String>, title: impl Into<String>) -> Self {
+        Self {
+            api_version: "dashboard.grafana.app/v2".into(),
+            metadata: Metadata { name: uid.into() },
+            annotations: vec![],
+            cursor_sync: "Off".into(),
+            editable: false,
+            elements: BTreeMap::new(),
+            // Start with a hidden row for panels that come before the first title
+            layout: RowsLayout {
+                rows: vec![RowsLayoutRow::hidden()],
+            },
+            links: vec![],
+            live_now: false,
+            preload: false,
+            tags: vec![],
+            time_settings: TimeSettings::default(),
+            title: title.into(),
+            variables: vec![],
+        }
+    }
+
+    pub fn uid(&self) -> &str {
+        &self.metadata.name
+    }
+}
+
+impl RowsLayoutRow {
+    fn new(title: impl Into<String>) -> Self {
+        Self {
+            title: title.into(),
+            collapse: false,
+            hide_header: false,
+            layout: GridLayout::default(),
+        }
+    }
+
+    // TODO delete?
+    fn hidden() -> Self {
+        Self {
+            hide_header: true,
+            ..Self::new("")
+        }
+    }
+}
+
+impl Default for TimeSettings {
     fn default() -> Self {
         Self {
-            editable: false,
-            panels: vec![],
-            refresh: "1h".into(),
-            schema_version: 36,
-            style: "dark".into(),
-            templating: Templating::default(),
-            time: Timespan::default(),
+            auto_refresh: "1h".into(),
+            auto_refresh_intervals: vec![
+                "5s".into(),
+                "10s".into(),
+                "30s".into(),
+                "1m".into(),
+                "5m".into(),
+                "15m".into(),
+                "30m".into(),
+                "1h".into(),
+                "2h".into(),
+                "1d".into(),
+            ],
+            fiscal_year_start_month: 0,
+            from: "now-2w".into(),
+            hide_timepicker: false,
             timezone: "browser".into(),
-            title: "".into(),
-            uid: "".into(),
+            to: "now".into(),
         }
     }
 }
@@ -485,24 +612,6 @@ impl Default for Legend {
     }
 }
 
-impl Default for Timespan {
-    fn default() -> Self {
-        Timespan {
-            from: "now-2w".into(),
-            to: "now".into(),
-        }
-    }
-}
-
-impl Default for Templating {
-    fn default() -> Self {
-        Self {
-            enable: true,
-            list: vec![],
-        }
-    }
-}
-
 impl Default for LogOptions {
     fn default() -> Self {
         Self {
@@ -529,87 +638,47 @@ impl Default for ScaleDistribution {
     }
 }
 
-impl Default for QueryVariableQuery {
-    fn default() -> Self {
-        Self {
-            editor_mode: "code".into(),
-            format: TargetFormat::Table,
-            raw_query: true,
-            raw_sql: String::default(),
-            regex: String::default(),
-        }
-    }
-}
-
 impl Default for CustomVariableSelection {
     fn default() -> Self {
         Self::single("")
     }
 }
 
-impl Panel {
-    fn grid_pos_mut(&mut self) -> &mut GridPos {
-        match self {
-            Self::Row(p) => &mut p.grid_pos,
-            Self::Text(p) => &mut p.grid_pos,
-            Self::Logs(p) => &mut p.grid_pos,
-            Self::TimeSeries(p) => &mut p.grid_pos,
-            Self::PieChart(p) => &mut p.grid_pos,
-        }
+impl From<TextVariable> for Variable {
+    fn from(v: TextVariable) -> Self {
+        Self::TextVariable(v)
     }
 }
 
-impl From<PanelRow> for Panel {
-    fn from(p: PanelRow) -> Self {
-        Self::Row(p)
-    }
-}
-
-impl From<TextPanel> for Panel {
-    fn from(p: TextPanel) -> Self {
-        Self::Text(p)
-    }
-}
-
-impl From<LogPanel> for Panel {
-    fn from(p: LogPanel) -> Self {
-        Self::Logs(p)
-    }
-}
-
-impl From<TimeSeriesPanel> for Panel {
-    fn from(p: TimeSeriesPanel) -> Self {
-        Self::TimeSeries(p)
-    }
-}
-
-impl From<PieChartPanel> for Panel {
-    fn from(p: PieChartPanel) -> Self {
-        Self::PieChart(p)
-    }
-}
-
-impl From<TextBoxVariable> for Variable {
-    fn from(v: TextBoxVariable) -> Self {
-        Self::TextBox(v)
-    }
-}
-
-impl From<AdHocFiltersVariable> for Variable {
-    fn from(v: AdHocFiltersVariable) -> Self {
-        Self::AdHoc(v)
+impl From<AdhocVariable> for Variable {
+    fn from(v: AdhocVariable) -> Self {
+        Self::AdhocVariable(v)
     }
 }
 
 impl From<CustomVariable> for Variable {
     fn from(v: CustomVariable) -> Self {
-        Self::Custom(v)
+        Self::CustomVariable(v)
     }
 }
 
 impl From<QueryVariable> for Variable {
     fn from(v: QueryVariable) -> Self {
-        Self::Query(v)
+        Self::QueryVariable(v)
+    }
+}
+
+impl From<TransformationKind> for Transformation {
+    fn from(t: TransformationKind) -> Self {
+        let kind = match &t {
+            TransformationKind::PartitionByValues { .. } => "partitionByValues",
+            TransformationKind::RenameByRegex { .. } => "renameByRegex",
+            TransformationKind::CalculateField(_) => "calculateField",
+        };
+        Self {
+            kind: kind.into(),
+            spec: t,
+        }
     }
 }
 
@@ -621,19 +690,6 @@ impl Serialize for TargetFormat {
         match self {
             Self::Timeseries => serializer.serialize_i32(0),
             Self::Table => serializer.serialize_i32(1),
-        }
-    }
-}
-
-impl Serialize for VariableHide {
-    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
-    where
-        S: Serializer,
-    {
-        match self {
-            Self::Nothing => serializer.serialize_i32(0),
-            Self::Label => serializer.serialize_i32(1),
-            Self::Variable => serializer.serialize_i32(2),
         }
     }
 }
@@ -650,32 +706,20 @@ impl Serialize for SortOrder {
     }
 }
 
-impl Serialize for VariableSortOrder {
+impl Serialize for CustomVariableSelection {
     fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
     where
         S: Serializer,
     {
-        match self {
-            Self::AlphabeticalAscending => serializer.serialize_u32(1),
-            Self::AlphabeticalDescending => serializer.serialize_u32(2),
-            Self::NumericalAscending => serializer.serialize_u32(3),
-            Self::NumericalDescending => serializer.serialize_u32(4),
-            Self::AlphabeticalCaseInsensitiveAscending => serializer.serialize_u32(5),
-            Self::AlphabeticalCaseInsensitiveDescending => serializer.serialize_u32(6),
-            Self::NaturalAscending => serializer.serialize_u32(7),
-            Self::NaturalDescending => serializer.serialize_u32(8),
+        #[derive(Serialize)]
+        struct Current<'a, T> {
+            text: &'a T,
+            value: &'a T,
         }
-    }
-}
 
-impl GridPos {
-    /// Create a GridPos from a height only
-    ///
-    /// Use this with `DashboardPacker`, which will automatically set all other fields
-    pub fn height(h: u32) -> Self {
-        Self {
-            h,
-            ..Self::default()
+        match self {
+            Self::Single(s) => Current { text: s, value: s }.serialize(serializer),
+            Self::Multiple { value } => Current { text: value, value }.serialize(serializer),
         }
     }
 }
@@ -726,18 +770,14 @@ impl QueryVariable {
         Self {
             label: label.into(),
             name: name.into(),
-            datasource: Datasource::bigquery(),
-            query: QueryVariableQuery::from_sql(sql),
+            query: DataQuery::table(sql),
             ..Self::default()
         }
     }
 
     #[must_use]
     pub fn with_sort(self, sort: VariableSortOrder) -> Self {
-        Self {
-            sort: Some(sort),
-            ..self
-        }
+        Self { sort, ..self }
     }
 
     #[must_use]
@@ -757,7 +797,7 @@ impl QueryVariable {
     }
 }
 
-impl TextBoxVariable {
+impl TextVariable {
     pub fn new(label: impl Into<String>, name: impl Into<String>) -> Self {
         Self {
             label: label.into(),
@@ -779,30 +819,13 @@ impl CustomVariableSelection {
     }
 }
 
-impl QueryVariableQuery {
-    pub fn from_sql(raw_sql: impl Into<String>) -> Self {
-        Self {
-            raw_query: true,
-            raw_sql: raw_sql.into(),
-            ..QueryVariableQuery::default()
-        }
-    }
-}
-
-impl Datasource {
-    pub fn bigquery() -> Self {
-        Self {
-            type_: Some("grafana-bigquery-datasource".into()),
-            uid: None,
-        }
-    }
-}
-
-impl Target {
+impl DataQuery {
     pub fn timeseries(sql: impl Into<String>) -> Self {
         Self {
-            datasource: Datasource::bigquery(),
+            group: "grafana-bigquery-datasource",
+            version: "v0",
             format: TargetFormat::Timeseries,
+            editor_mode: EditorMode::default(),
             raw_query: true,
             raw_sql: sql.into(),
         }
@@ -810,11 +833,250 @@ impl Target {
 
     pub fn table(sql: impl Into<String>) -> Self {
         Self {
-            datasource: Datasource::bigquery(),
+            group: "grafana-bigquery-datasource",
+            version: "v0",
             format: TargetFormat::Table,
+            editor_mode: EditorMode::default(),
             raw_query: true,
             raw_sql: sql.into(),
         }
+    }
+}
+
+impl Panel {
+    fn new(
+        title: impl Into<String>,
+        viz_group: &'static str,
+        options: VizOptions,
+        height: u32,
+    ) -> Self {
+        Self {
+            // The id is set when the panel is added to a dashboard
+            id: 0,
+            title: title.into(),
+            description: String::default(),
+            links: vec![],
+            data: QueryGroup {
+                queries: vec![],
+                query_options: QueryOptions::default(),
+                transformations: vec![],
+            },
+            viz_config: VizConfig {
+                group: viz_group,
+                // Grafana fills this in
+                version: String::default(),
+                options,
+                field_config: FieldConfig::default(),
+            },
+            height,
+        }
+    }
+
+    fn new_with_query(title: impl Into<String>, query: DataQuery) -> Self {
+        let mut panel = Self::new(
+            title,
+            "timeseries",
+            VizOptions::TimeSeries(TimeseriesOptions::default()),
+            8,
+        );
+        panel.data.queries.push(PanelQuery {
+            hidden: false,
+            ref_id: "A".into(),
+            query,
+        });
+        panel.data.query_options.interval = Some("1d".into());
+        panel
+    }
+
+    /// Create a new time series panel
+    pub fn new_timeseries(title: impl Into<String>, sql: String) -> Self {
+        Self::new_with_query(title, DataQuery::table(sql))
+    }
+
+    /// Create a new time series panel from query in timeseries format
+    ///
+    /// This will create a timeseries panel using the following logic
+    ///
+    /// * There must be a time column that's in the GROUP BY list.
+    ///   This typically comes from the grafana `$__timeGroup` function.
+    /// * Other GROUP BY columns are used to group the values.
+    /// * The non-GROUP BY columns define values.
+    /// * The total number of lines is `distinct_group_by_values * num_non_group_by_columns`
+    ///
+    /// For example:
+    /// ```text
+    /// -----------------------------------------------------------
+    /// | time       | make | model    | units sold | test drives |
+    /// -----------------------------------------------------------
+    /// | 2026-01-01 | Honda | Civic   | 10         | 100         |
+    /// | 2026-01-01 | Chevy | Blazer  | 20         | 140         |
+    /// | 2026-01-01 | Chevy | Equinox | 15         | 200         |
+    /// | ...        | ...   | ...     | ...        | ..          |
+    /// -----------------------------------------------------------
+    /// ```
+    ///
+    /// Will create 6 lines:
+    ///   * Honda Civic units sold
+    ///   * Chevy Blazer units sold
+    ///   * Chevy Equinox units sold
+    ///   * Honda Civic test drives
+    ///   * Chevy Blazer test drives
+    ///   * Chevy Equinox test drives
+    pub fn new_timeseries_from_timeseries_query(title: impl Into<String>, sql: String) -> Self {
+        Self::new_with_query(title, DataQuery::timeseries(sql))
+    }
+
+    /// Create a new time series panel, grouped using one column value
+    pub fn new_grouped_timeseries(
+        title: impl Into<String>,
+        sql: String,
+        value_column: impl Into<String>,
+        group_column: impl Into<String>,
+    ) -> Self {
+        let value_column = value_column.into();
+        let mut panel = Self::new_timeseries(title, sql);
+        panel.data.transformations = vec![
+            TransformationKind::PartitionByValues {
+                fields: vec![group_column.into()],
+                keep_fields: true,
+            }
+            .into(),
+            // Fixup the field names for better legend labels
+            TransformationKind::RenameByRegex {
+                regex: format!("{value_column} (.*)"),
+                rename_pattern: "$1".into(),
+            }
+            .into(),
+        ];
+        panel
+    }
+
+    pub fn new_piechart(title: impl Into<String>, sql: String) -> Self {
+        let mut panel = Self::new(
+            title,
+            "piechart",
+            VizOptions::PieChart(PieChartOptions::default()),
+            8,
+        );
+        panel.data.queries.push(PanelQuery {
+            hidden: false,
+            ref_id: "A".into(),
+            query: DataQuery::table(sql),
+        });
+        panel.data.query_options.interval = Some("1d".into());
+        panel
+    }
+
+    pub fn new_log(title: impl Into<String>, sql: String) -> Self {
+        let mut panel = Self::new(title, "logs", VizOptions::Logs(LogOptions::default()), 20);
+        panel.data.queries.push(PanelQuery {
+            hidden: false,
+            ref_id: "A".into(),
+            query: DataQuery::table(sql),
+        });
+        panel
+    }
+
+    pub fn new_text(content: impl Into<String>) -> Self {
+        Self::new(
+            "",
+            "text",
+            VizOptions::Text(TextOptions {
+                content: content.into(),
+                mode: "markdown".into(),
+            }),
+            8,
+        )
+    }
+
+    fn field_config(&mut self) -> &mut FieldConfigDefaults {
+        &mut self.viz_config.field_config.defaults
+    }
+
+    fn custom(&mut self) -> &mut FieldConfigCustom {
+        self.field_config()
+            .custom
+            .get_or_insert_with(Default::default)
+    }
+
+    #[must_use]
+    pub fn with_height(mut self, height: u32) -> Self {
+        self.height = height;
+        self
+    }
+
+    #[must_use]
+    pub fn with_interval(mut self, interval: impl Into<String>) -> Self {
+        self.data.query_options.interval = Some(interval.into());
+        self
+    }
+
+    #[must_use]
+    pub fn with_axis_label(mut self, label: impl Into<String>) -> Self {
+        self.custom().axis_label = label.into();
+        self
+    }
+
+    #[must_use]
+    pub fn with_unit(mut self, unit: Unit) -> Self {
+        self.field_config().unit = Some(unit);
+        self
+    }
+
+    #[must_use]
+    pub fn with_log_distribution(mut self, base: u32) -> Self {
+        self.custom().scale_distribution = ScaleDistribution {
+            type_: "log".into(),
+            log: Some(base),
+        };
+        self
+    }
+
+    #[must_use]
+    pub fn with_link(mut self, title: impl Into<String>, url: impl Into<String>) -> Self {
+        self.field_config().links.push(DataLink {
+            url: url.into(),
+            target_blank: true,
+            one_click: true,
+            title: title.into(),
+        });
+        self
+    }
+
+    #[must_use]
+    pub fn with_label_color(
+        mut self,
+        label: impl Into<String>,
+        i: usize,
+        for_unique_users: bool,
+    ) -> Self {
+        self.viz_config
+            .field_config
+            .overrides
+            .push(FieldConfigOverride {
+                matcher: FieldConfigOverrideMatcher {
+                    id: "byName".into(),
+                    options: label.into(),
+                },
+                properties: vec![dashboard_count_color(i, for_unique_users)],
+            });
+        self
+    }
+
+    #[must_use]
+    pub fn with_soft_limits(mut self, min: u32, max: u32) -> Self {
+        let custom = self.custom();
+        custom.axis_soft_min = min;
+        custom.axis_soft_max = max;
+        self
+    }
+
+    #[must_use]
+    pub fn with_details(mut self) -> Self {
+        if let VizOptions::Logs(options) = &mut self.viz_config.options {
+            options.enable_log_details = true;
+        }
+        self
     }
 }
 
@@ -854,9 +1116,9 @@ impl TeamDashboardsBuilder {
     pub fn extra_dashboard_uid(&self, dashboard_slug: &str) -> Result<String> {
         let prefix = format!("{}-", slug(self.team_name));
         for d in self.extra.iter() {
-            match d.uid.strip_prefix(&prefix) {
+            match d.uid().strip_prefix(&prefix) {
                 Some(remaining) if remaining == dashboard_slug => {
-                    return Ok(d.uid.clone());
+                    return Ok(d.uid().to_string());
                 }
                 _ => (),
             }
@@ -876,6 +1138,7 @@ impl TeamDashboardsBuilder {
 /// Helper to build a single dashboard
 pub struct DashboardBuilder {
     pub dashboard: Dashboard,
+    // Position in the current row layout
     col: u32,
     row: u32,
     current_row_height: u32,
@@ -891,11 +1154,7 @@ impl DashboardBuilder {
         let title = format!("{} - {title}", config.team_name);
 
         Self {
-            dashboard: Dashboard {
-                title,
-                uid,
-                ..Dashboard::default()
-            },
+            dashboard: Dashboard::new(uid, title),
             col: 0,
             row: 0,
             current_row_height: 0,
@@ -907,7 +1166,7 @@ impl DashboardBuilder {
     }
 
     pub fn add_variable(&mut self, v: impl Into<Variable>) {
-        self.dashboard.templating.list.push(v.into());
+        self.dashboard.variables.push(v.into());
     }
 
     /// Add an `application` variable that the user can select
@@ -937,39 +1196,39 @@ impl DashboardBuilder {
         });
     }
 
+    /// Start a new titled row.  Following panels will be added to it.
     pub fn add_panel_title(&mut self, title: impl Into<String>) {
-        self.add_panel_full(PanelRow {
-            title: title.into(),
-            collapsed: false,
-            grid_pos: GridPos::height(1),
-        })
+        let title = title.into();
+        let rows = &mut self.dashboard.layout.rows;
+        match rows.last_mut() {
+            // Reuse the initial hidden row if nothing has been added to it
+            Some(row) if row.hide_header && row.layout.items.is_empty() => {
+                row.title = title;
+                row.hide_header = false;
+            }
+            _ => rows.push(RowsLayoutRow::new(title)),
+        }
+        self.col = 0;
+        self.row = 0;
+        self.current_row_height = 0;
     }
 
     pub fn add_panel_third(&mut self, p: impl Into<Panel>) {
         if self.col > 16 {
             self.start_new_row();
         }
-        let mut p = p.into();
-        let pos = p.grid_pos_mut();
-        pos.x = self.col;
-        pos.y = self.row;
-        pos.w = 8;
-        self.current_row_height = max(self.current_row_height, pos.h);
+        let p = p.into();
+        self.current_row_height = max(self.current_row_height, p.height);
+        self.push_panel(p, self.col, self.row, 8);
         self.col += 8;
-
-        self.dashboard.panels.push(p);
     }
 
     pub fn add_panel_full(&mut self, p: impl Into<Panel>) {
         self.start_new_row();
-        let mut p = p.into();
-        let pos = p.grid_pos_mut();
-        pos.x = self.col;
-        pos.y = self.row;
-        pos.w = 24;
-        self.row += pos.h;
-
-        self.dashboard.panels.push(p);
+        let p = p.into();
+        let height = p.height;
+        self.push_panel(p, self.col, self.row, 24);
+        self.row += height;
     }
 
     pub fn start_new_row(&mut self) {
@@ -977,184 +1236,111 @@ impl DashboardBuilder {
         self.current_row_height = 0;
         self.col = 0;
     }
-}
 
-impl TimeSeriesPanel {
-    /// Create a new time series panel
-    pub fn new(title: impl Into<String>, sql: String) -> Self {
-        Self {
-            title: title.into(),
-            grid_pos: GridPos::height(8),
-            datasource: Datasource::bigquery(),
-            interval: "1d".into(),
-            targets: vec![Target::table(sql)],
-            ..Self::default()
-        }
-    }
+    /// Add a panel to the current row layout
+    fn push_panel(&mut self, mut p: Panel, x: u32, y: u32, width: u32) {
+        let id = self.dashboard.elements.len() + 1;
+        let name = format!("panel-{id}");
+        p.id = id;
+        let height = p.height;
+        self.dashboard.elements.insert(name.clone(), p);
 
-    /// Create a new time series panel from query in timeseries format
-    ///
-    /// This will create a timeseries panel using the following logic
-    ///
-    /// * There must be a time column that's in the GROUP BY list.
-    ///   This typically comes from the grafana `$__timeGroup` function.
-    /// * Other GROUP BY columns are used to group the values.
-    /// * The non-GROUP BY columns define values.
-    /// * The total number of lines is `distinct_group_by_values * num_non_group_by_columns`
-    ///
-    /// For example:
-    /// ```text
-    /// -----------------------------------------------------------
-    /// | time       | make | model    | units sold | test drives |
-    /// -----------------------------------------------------------
-    /// | 2026-01-01 | Honda | Civic   | 10         | 100         |
-    /// | 2026-01-01 | Chevy | Blazer  | 20         | 140         |
-    /// | 2026-01-01 | Chevy | Equinox | 15         | 200         |
-    /// | ...        | ...   | ...     | ...        | ..          |
-    /// -----------------------------------------------------------
-    /// ```
-    ///
-    /// Will create 6 lines:
-    ///   * Honda Civic units sold
-    ///   * Chevy Blazer units sold
-    ///   * Chevy Equinox units sold
-    ///   * Honda Civic test drives
-    ///   * Chevy Blazer test drives
-    ///   * Chevy Equinox test drives
-    pub fn new_with_timeseries_query(title: impl Into<String>, sql: String) -> Self {
-        Self {
-            title: title.into(),
-            grid_pos: GridPos::height(8),
-            datasource: Datasource::bigquery(),
-            interval: "1d".into(),
-            targets: vec![Target::timeseries(sql)],
-            ..Self::default()
-        }
-    }
-
-    /// Create a new time series panel, grouped using one column value
-    #[must_use]
-    pub fn new_grouped(
-        title: impl Into<String>,
-        sql: String,
-        value_column: impl Into<String>,
-        group_column: impl Into<String>,
-    ) -> Self {
-        let value_column = value_column.into();
-        Self {
-            transformations: vec![
-                Transformation::PartitionByValues {
-                    fields: vec![group_column.into()],
-                    keep_fields: true,
-                },
-                // Fixup the field names for better legend labels
-                Transformation::RenameByRegex {
-                    regex: format!("{value_column} (.*)"),
-                    rename_pattern: "$1".into(),
-                },
-            ],
-            ..Self::new(title, sql)
-        }
-    }
-
-    #[must_use]
-    pub fn with_height(self, height: u32) -> Self {
-        Self {
-            grid_pos: GridPos::height(height),
-            ..self
-        }
-    }
-
-    #[must_use]
-    pub fn with_interval(self, interval: impl Into<String>) -> Self {
-        Self {
-            interval: interval.into(),
-            ..self
-        }
-    }
-
-    #[must_use]
-    pub fn with_axis_label(mut self, label: impl Into<String>) -> Self {
-        self.field_config.defaults.custom.axis_label = label.into();
-        self
-    }
-
-    #[must_use]
-    pub fn with_unit(mut self, unit: Unit) -> Self {
-        self.field_config.defaults.unit = Some(unit);
-        self
-    }
-
-    #[must_use]
-    pub fn with_log_distribution(mut self, base: u32) -> Self {
-        self.field_config.defaults.custom.scale_distribution = ScaleDistribution {
-            type_: "log".into(),
-            log: Some(base),
-        };
-        self
-    }
-
-    #[must_use]
-    pub fn with_link(mut self, title: impl Into<String>, url: impl Into<String>) -> Self {
-        self.field_config.defaults.links.push(DataLink {
-            url: url.into(),
-            target_blank: true,
-            one_click: true,
-            title: title.into(),
-        });
-        self
-    }
-
-    #[must_use]
-    pub fn with_label_color(
-        mut self,
-        label: impl Into<String>,
-        i: usize,
-        for_unique_users: bool,
-    ) -> Self {
-        self.field_config.overrides.push(FieldConfigOverride {
-            matcher: FieldConfigOverrideMatcher {
-                id: "byName".into(),
-                options: label.into(),
+        let row = self
+            .dashboard
+            .layout
+            .rows
+            .last_mut()
+            .expect("dashboards always have a row");
+        row.layout.items.push(GridLayoutItem {
+            x,
+            y,
+            width,
+            height,
+            element: ElementReference {
+                kind: "ElementReference",
+                name,
             },
-            properties: vec![dashboard_count_color(i, for_unique_users)],
         });
-        self
-    }
-
-    #[must_use]
-    pub fn with_soft_limits(mut self, min: u32, max: u32) -> Self {
-        self.field_config.defaults.custom.axis_soft_min = min;
-        self.field_config.defaults.custom.axis_soft_max = max;
-        self
     }
 }
 
-impl LogPanel {
-    pub fn new(title: impl Into<String>, sql: String) -> Self {
-        Self {
-            title: title.into(),
-            grid_pos: GridPos::height(20),
-            targets: vec![Target::table(sql)],
-            datasource: Datasource::bigquery(),
-            options: LogOptions::default(),
-            ..LogPanel::default()
-        }
-    }
-
-    #[must_use]
-    pub fn with_details(mut self) -> Self {
-        self.options.enable_log_details = true;
-        self
+impl Dashboard {
+    /// Construct a JSON value from this dashboard
+    pub fn to_value(&self) -> Result<serde_json::Value> {
+        let mut json = serde_json::to_value(self)?;
+        fixup_json(&mut json);
+        // Sort objects keys for consistency
+        json.sort_all_objects();
+        Ok(json)
     }
 }
 
-impl TextPanel {
-    pub fn new(content: impl Into<String>) -> Self {
-        TextPanel {
-            content: content.into(),
-            mode: "markdown".into(),
-            grid_pos: GridPos::height(8),
+/// Fixup JSON values to match the format that Grafana expects
+///
+/// This is needed because Grafana uses a Kubernetes-style schema where all objects get a `kind`
+/// field and the data is stored in the `spec` field. This is true even for fields that can only
+/// store one kind of data, i.e. a struct instead of an enum.
+///
+/// `serde` can help us a bit by generating the `kind` field using `#[serde(tag="kind")]`.
+/// This function does the rest, by moving the other data into a new object in the `spec` field.
+///
+/// One last wrinkle is that some data stays in the outer struct, next to `kind` and `spec`.
+/// This is mainly `group` and `version` which are used to identify plugins.
+fn fixup_json(value: &mut serde_json::Value) {
+    match value {
+        serde_json::Value::Array(values) => {
+            for v in values.iter_mut() {
+                fixup_json(v);
+            }
         }
+        serde_json::Value::Object(inner) => {
+            // fixup inner values
+            for v in inner.values_mut() {
+                fixup_json(v);
+            }
+
+            // Don't do anything if the `spec` field is already present.
+            // This indicates that the object already has the correct format.
+            if inner.contains_key("spec") {
+                return;
+            }
+            // Also don't do anything for ElementReference, which has a unique format
+            if inner
+                .get("kind")
+                .is_some_and(|key| key == "ElementReference")
+            {
+                return;
+            }
+
+            if let Some((kind_key, kind)) = inner.remove_entry("kind") {
+                let mut outer = serde_json::Map::new();
+
+                // Move `group` and `version` fields, if present to the outer struct.
+                move_field(inner, &mut outer, "group");
+                move_field(inner, &mut outer, "version");
+
+                if kind == "Dashboard" {
+                    // The top-level Dashboard object has a couple more fields that live in the
+                    // outer struct.
+                    move_field(inner, &mut outer, "apiVersion");
+                    move_field(inner, &mut outer, "metadata");
+                }
+
+                outer.insert(kind_key, kind);
+                outer.insert("spec".into(), mem::take(value));
+                *value = serde_json::Value::Object(outer);
+            }
+        }
+        _ => (),
+    }
+}
+
+fn move_field(
+    from: &mut serde_json::Map<String, serde_json::Value>,
+    to: &mut serde_json::Map<String, serde_json::Value>,
+    key: &str,
+) {
+    if let Some((key, value)) = from.remove_entry(key) {
+        to.insert(key, value);
     }
 }

@@ -211,25 +211,25 @@ object SyncTelemetry {
             uid.set(base.uid)
             startedAt.set(base.startedAt)
             finishedAt.set(base.finishedAt)
-            if (base.applied > 0) {
+            if (base.applied > 0U) {
                 // Since all Sync ping counters have `lifetime: ping`, and
                 // we send the ping immediately after, we don't need to
                 // reset the counters before calling `add`.
                 incoming["applied"].add(base.applied)
             }
-            if (base.failedToApply > 0) {
+            if (base.failedToApply > 0U) {
                 incoming["failed_to_apply"].add(base.failedToApply)
             }
-            if (base.reconciled > 0) {
+            if (base.reconciled > 0U) {
                 incoming["reconciled"].add(base.reconciled)
             }
-            if (base.uploaded > 0) {
+            if (base.uploaded > 0U) {
                 outgoing["uploaded"].add(base.uploaded)
             }
-            if (base.failedToUpload > 0) {
+            if (base.failedToUpload > 0U) {
                 outgoing["failed_to_upload"].add(base.failedToUpload)
             }
-            if (base.outgoingBatches > 0) {
+            if (base.outgoingBatches > 0U) {
                 outgoingBatches.add(base.outgoingBatches)
             }
             base.failureReason?.let {
@@ -247,22 +247,22 @@ object SyncTelemetry {
             uid.set(base.uid)
             startedAt.set(base.startedAt)
             finishedAt.set(base.finishedAt)
-            if (base.applied > 0) {
+            if (base.applied > 0U) {
                 incoming["applied"].add(base.applied)
             }
-            if (base.failedToApply > 0) {
+            if (base.failedToApply > 0U) {
                 incoming["failed_to_apply"].add(base.failedToApply)
             }
-            if (base.reconciled > 0) {
+            if (base.reconciled > 0U) {
                 incoming["reconciled"].add(base.reconciled)
             }
-            if (base.uploaded > 0) {
+            if (base.uploaded > 0U) {
                 outgoing["uploaded"].add(base.uploaded)
             }
-            if (base.failedToUpload > 0) {
+            if (base.failedToUpload > 0U) {
                 outgoing["failed_to_upload"].add(base.failedToUpload)
             }
-            if (base.outgoingBatches > 0) {
+            if (base.outgoingBatches > 0U) {
                 outgoingBatches.add(base.outgoingBatches)
             }
             base.failureReason?.let {
@@ -270,7 +270,7 @@ object SyncTelemetry {
             }
             engineInfo.validation?.let {
                 it.problems.forEach { problemInfo ->
-                    remoteTreeProblems[problemInfo.name].add(problemInfo.count)
+                    remoteTreeProblems[problemInfo.name].add(problemInfo.count.toUInt())
                 }
             }
         }
@@ -285,25 +285,25 @@ object SyncTelemetry {
             uid.set(base.uid)
             startedAt.set(base.startedAt)
             finishedAt.set(base.finishedAt)
-            if (base.applied > 0) {
+            if (base.applied > 0U) {
                 // Since all Sync ping counters have `lifetime: ping`, and
                 // we send the ping immediately after, we don't need to
                 // reset the counters before calling `add`.
                 incoming["applied"].add(base.applied)
             }
-            if (base.failedToApply > 0) {
+            if (base.failedToApply > 0U) {
                 incoming["failed_to_apply"].add(base.failedToApply)
             }
-            if (base.reconciled > 0) {
+            if (base.reconciled > 0U) {
                 incoming["reconciled"].add(base.reconciled)
             }
-            if (base.uploaded > 0) {
+            if (base.uploaded > 0U) {
                 outgoing["uploaded"].add(base.uploaded)
             }
-            if (base.failedToUpload > 0) {
+            if (base.failedToUpload > 0U) {
                 outgoing["failed_to_upload"].add(base.failedToUpload)
             }
-            if (base.outgoingBatches > 0) {
+            if (base.outgoingBatches > 0U) {
                 outgoingBatches.add(base.outgoingBatches)
             }
             base.failureReason?.let {
@@ -321,25 +321,25 @@ object SyncTelemetry {
             uid.set(base.uid)
             startedAt.set(base.startedAt)
             finishedAt.set(base.finishedAt)
-            if (base.applied > 0) {
+            if (base.applied > 0U) {
                 // Since all Sync ping counters have `lifetime: ping`, and
                 // we send the ping immediately after, we don't need to
                 // reset the counters before calling `add`.
                 incoming["applied"].add(base.applied)
             }
-            if (base.failedToApply > 0) {
+            if (base.failedToApply > 0U) {
                 incoming["failed_to_apply"].add(base.failedToApply)
             }
-            if (base.reconciled > 0) {
+            if (base.reconciled > 0U) {
                 incoming["reconciled"].add(base.reconciled)
             }
-            if (base.uploaded > 0) {
+            if (base.uploaded > 0U) {
                 outgoing["uploaded"].add(base.uploaded)
             }
-            if (base.failedToUpload > 0) {
+            if (base.failedToUpload > 0U) {
                 outgoing["failed_to_upload"].add(base.failedToUpload)
             }
-            if (base.outgoingBatches > 0) {
+            if (base.outgoingBatches > 0U) {
                 outgoingBatches.add(base.outgoingBatches)
             }
             base.failureReason?.let {
@@ -357,25 +357,25 @@ object SyncTelemetry {
             uid.set(base.uid)
             startedAt.set(base.startedAt)
             finishedAt.set(base.finishedAt)
-            if (base.applied > 0) {
+            if (base.applied > 0U) {
                 // Since all Sync ping counters have `lifetime: ping`, and
                 // we send the ping immediately after, we don't need to
                 // reset the counters before calling `add`.
                 incoming["applied"].add(base.applied)
             }
-            if (base.failedToApply > 0) {
+            if (base.failedToApply > 0U) {
                 incoming["failed_to_apply"].add(base.failedToApply)
             }
-            if (base.reconciled > 0) {
+            if (base.reconciled > 0U) {
                 incoming["reconciled"].add(base.reconciled)
             }
-            if (base.uploaded > 0) {
+            if (base.uploaded > 0U) {
                 outgoing["uploaded"].add(base.uploaded)
             }
-            if (base.failedToUpload > 0) {
+            if (base.failedToUpload > 0U) {
                 outgoing["failed_to_upload"].add(base.failedToUpload)
             }
-            if (base.outgoingBatches > 0) {
+            if (base.outgoingBatches > 0U) {
                 outgoingBatches.add(base.outgoingBatches)
             }
             base.failureReason?.let {
@@ -393,25 +393,25 @@ object SyncTelemetry {
             uid.set(base.uid)
             startedAt.set(base.startedAt)
             finishedAt.set(base.finishedAt)
-            if (base.applied > 0) {
+            if (base.applied > 0U) {
                 // Since all Sync ping counters have `lifetime: ping`, and
                 // we send the ping immediately after, we don't need to
                 // reset the counters before calling `add`.
                 incoming["applied"].add(base.applied)
             }
-            if (base.failedToApply > 0) {
+            if (base.failedToApply > 0U) {
                 incoming["failed_to_apply"].add(base.failedToApply)
             }
-            if (base.reconciled > 0) {
+            if (base.reconciled > 0U) {
                 incoming["reconciled"].add(base.reconciled)
             }
-            if (base.uploaded > 0) {
+            if (base.uploaded > 0U) {
                 outgoing["uploaded"].add(base.uploaded)
             }
-            if (base.failedToUpload > 0) {
+            if (base.failedToUpload > 0U) {
                 outgoing["failed_to_upload"].add(base.failedToUpload)
             }
-            if (base.outgoingBatches > 0) {
+            if (base.outgoingBatches > 0U) {
                 outgoingBatches.add(base.outgoingBatches)
             }
             base.failureReason?.let {

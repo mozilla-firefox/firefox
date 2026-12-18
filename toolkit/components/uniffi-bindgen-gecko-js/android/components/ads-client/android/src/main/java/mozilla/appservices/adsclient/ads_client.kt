@@ -736,6 +736,8 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_ads_client_checksum_method_mozadsclient_request_tile_ads(
     ): Int
+    external fun uniffi_ads_client_checksum_method_mozadsclient_set_request_options(
+    ): Int
     external fun uniffi_ads_client_checksum_method_mozadsclient_shutdown(
     ): Int
     external fun uniffi_ads_client_checksum_method_mozadsclientbuilder_build(
@@ -743,6 +745,8 @@ internal object IntegrityCheckingUniffiLib {
     external fun uniffi_ads_client_checksum_method_mozadsclientbuilder_cache_config(
     ): Int
     external fun uniffi_ads_client_checksum_method_mozadsclientbuilder_environment(
+    ): Int
+    external fun uniffi_ads_client_checksum_method_mozadsclientbuilder_request_options(
     ): Int
     external fun uniffi_ads_client_checksum_method_mozadsclientbuilder_telemetry(
     ): Int
@@ -801,6 +805,8 @@ internal object UniffiLib {
     ): RustBuffer.ByValue
     external fun uniffi_ads_client_fn_method_mozadsclient_request_tile_ads(`ptr`: Long,`mozAdRequests`: RustBuffer.ByValue,`options`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
+    external fun uniffi_ads_client_fn_method_mozadsclient_set_request_options(`ptr`: Long,`newOptions`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
     external fun uniffi_ads_client_fn_method_mozadsclient_shutdown(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
     ): Unit
     external fun uniffi_ads_client_fn_clone_mozadsclientbuilder(`handle`: Long,uniffi_out_err: UniffiRustCallStatus, 
@@ -814,6 +820,8 @@ internal object UniffiLib {
     external fun uniffi_ads_client_fn_method_mozadsclientbuilder_cache_config(`ptr`: Long,`cacheConfig`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
     ): Long
     external fun uniffi_ads_client_fn_method_mozadsclientbuilder_environment(`ptr`: Long,`environment`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): Long
+    external fun uniffi_ads_client_fn_method_mozadsclientbuilder_request_options(`ptr`: Long,`requestOptions`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
     ): Long
     external fun uniffi_ads_client_fn_method_mozadsclientbuilder_telemetry(`ptr`: Long,`telemetry`: Long,uniffi_out_err: UniffiRustCallStatus, 
     ): Long
@@ -1422,6 +1430,13 @@ public interface MozAdsClientInterface {
     fun `requestTileAds`(`mozAdRequests`: List<MozAdsPlacementRequest>, `options`: MozAdsRequestOptions? = null): Map<kotlin.String, MozAdsTile>
     
     /**
+     * Sets defaults for request-level options (OHTTP, etc.). These are overridable on a per-request basis.
+     * Each flag is individually overridable- if None is passed in `new_options`, that field will remain unchanged.
+     * (If request options were never set, it would remain as the default).
+     */
+    fun `setRequestOptions`(`newOptions`: MozAdsRequestOptions)
+    
+    /**
      * Allows the ads-client to unload some references and prepare for a safe shutdown.
      * Other methods should not be called after this one.
      * Currently, we shutdown (with no expected errors).
@@ -1691,6 +1706,25 @@ open class MozAdsClient: Disposable, AutoCloseable, MozAdsClientInterface
 
     
     /**
+     * Sets defaults for request-level options (OHTTP, etc.). These are overridable on a per-request basis.
+     * Each flag is individually overridable- if None is passed in `new_options`, that field will remain unchanged.
+     * (If request options were never set, it would remain as the default).
+     */
+    @Throws(MozAdsClientApiException::class)override fun `setRequestOptions`(`newOptions`: MozAdsRequestOptions)
+        = 
+    callWithHandle {
+    uniffiRustCallWithError(MozAdsClientApiException) { _status ->
+    UniffiLib.uniffi_ads_client_fn_method_mozadsclient_set_request_options(
+        it,
+        
+        FfiConverterTypeMozAdsRequestOptions.lower(`newOptions`),_status)
+}
+    }
+    
+    
+
+    
+    /**
      * Allows the ads-client to unload some references and prepare for a safe shutdown.
      * Other methods should not be called after this one.
      * Currently, we shutdown (with no expected errors).
@@ -1862,6 +1896,13 @@ public interface MozAdsClientBuilderInterface {
      * The MARS environment to send requests to. Defaults to production.
      */
     fun `environment`(`environment`: MozAdsEnvironment): MozAdsClientBuilder
+    
+    /**
+     * Sets defaults for request-level options (OHTTP, etc.). These are overridable on a per-request basis.
+     * Each new request is another patch (eg: calling this repeatedly for each individual setting, or
+     * calling it once with all of them, should result in the same behavior).
+     */
+    fun `requestOptions`(`requestOptions`: MozAdsRequestOptions): MozAdsClientBuilder
     
     /**
      * Where the client records its metrics. Telemetry is process-wide: see
@@ -2039,6 +2080,25 @@ open class MozAdsClientBuilder: Disposable, AutoCloseable, MozAdsClientBuilderIn
         it,
         
         FfiConverterTypeMozAdsEnvironment.lower(`environment`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Sets defaults for request-level options (OHTTP, etc.). These are overridable on a per-request basis.
+     * Each new request is another patch (eg: calling this repeatedly for each individual setting, or
+     * calling it once with all of them, should result in the same behavior).
+     */override fun `requestOptions`(`requestOptions`: MozAdsRequestOptions): MozAdsClientBuilder {
+            return FfiConverterTypeMozAdsClientBuilder.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_ads_client_fn_method_mozadsclientbuilder_request_options(
+        it,
+        
+        FfiConverterTypeMozAdsRequestOptions.lower(`requestOptions`),_status)
 }
     }
     )
@@ -2529,15 +2589,17 @@ public object FfiConverterTypeMozAdsPlacementRequestWithCount: FfiConverterRustB
  * Options for one ad request. Every field has a default.
  */
 data class MozAdsRequestOptions (
-    var `blocks`: List<kotlin.String> = listOf() 
+    var `blocks`: List<kotlin.String>? = null 
     , 
     var `cachePolicy`: MozAdsCachePolicy? = null 
     , 
-    var `flags`: Map<kotlin.String, kotlin.Boolean> = mapOf() 
+    var `flags`: Map<kotlin.String, kotlin.Boolean>? = null 
     , 
-    var `ohttp`: kotlin.Boolean = false 
+    var `ohttp`: kotlin.Boolean? = null 
     , 
-    var `relevance`: Map<kotlin.String, kotlin.Double> = mapOf() 
+    var `relevance`: Map<kotlin.String, kotlin.Double>? = null 
+    , 
+    var `supportsRedirectAds`: kotlin.Boolean? = null 
     
 ){
     
@@ -2554,28 +2616,31 @@ data class MozAdsRequestOptions (
 public object FfiConverterTypeMozAdsRequestOptions: FfiConverterRustBuffer<MozAdsRequestOptions> {
     override fun read(buf: ByteBuffer): MozAdsRequestOptions {
         return MozAdsRequestOptions(
-            FfiConverterSequenceString.read(buf),
+            FfiConverterOptionalSequenceString.read(buf),
             FfiConverterOptionalTypeMozAdsCachePolicy.read(buf),
-            FfiConverterMapStringBoolean.read(buf),
-            FfiConverterBoolean.read(buf),
-            FfiConverterMapStringDouble.read(buf),
+            FfiConverterOptionalMapStringBoolean.read(buf),
+            FfiConverterOptionalBoolean.read(buf),
+            FfiConverterOptionalMapStringDouble.read(buf),
+            FfiConverterOptionalBoolean.read(buf),
         )
     }
 
     override fun allocationSize(value: MozAdsRequestOptions) = (
-            FfiConverterSequenceString.allocationSize(value.`blocks`) +
+            FfiConverterOptionalSequenceString.allocationSize(value.`blocks`) +
             FfiConverterOptionalTypeMozAdsCachePolicy.allocationSize(value.`cachePolicy`) +
-            FfiConverterMapStringBoolean.allocationSize(value.`flags`) +
-            FfiConverterBoolean.allocationSize(value.`ohttp`) +
-            FfiConverterMapStringDouble.allocationSize(value.`relevance`)
+            FfiConverterOptionalMapStringBoolean.allocationSize(value.`flags`) +
+            FfiConverterOptionalBoolean.allocationSize(value.`ohttp`) +
+            FfiConverterOptionalMapStringDouble.allocationSize(value.`relevance`) +
+            FfiConverterOptionalBoolean.allocationSize(value.`supportsRedirectAds`)
     )
 
     override fun write(value: MozAdsRequestOptions, buf: ByteBuffer) {
-            FfiConverterSequenceString.write(value.`blocks`, buf)
+            FfiConverterOptionalSequenceString.write(value.`blocks`, buf)
             FfiConverterOptionalTypeMozAdsCachePolicy.write(value.`cachePolicy`, buf)
-            FfiConverterMapStringBoolean.write(value.`flags`, buf)
-            FfiConverterBoolean.write(value.`ohttp`, buf)
-            FfiConverterMapStringDouble.write(value.`relevance`, buf)
+            FfiConverterOptionalMapStringBoolean.write(value.`flags`, buf)
+            FfiConverterOptionalBoolean.write(value.`ohttp`, buf)
+            FfiConverterOptionalMapStringDouble.write(value.`relevance`, buf)
+            FfiConverterOptionalBoolean.write(value.`supportsRedirectAds`, buf)
     }
 }
 
@@ -3180,37 +3245,142 @@ public object FfiConverterTypeMozAdsImageOrSpoc : FfiConverterRustBuffer<MozAdsI
 /**
  * Why the user reported an ad.
  */
-
-enum class MozAdsReportReason {
+sealed class MozAdsReportReason {
     
-    INAPPROPRIATE,
-    NOT_INTERESTED,
-    SEEN_TOO_MANY_TIMES,
-    SCAM,
-    MISLEADING,
-    OFFENSIVE;
+    object Inappropriate : MozAdsReportReason()
+    
+    
+    object NotInterested : MozAdsReportReason()
+    
+    
+    object SeenTooManyTimes : MozAdsReportReason()
+    
+    
+    object Scam : MozAdsReportReason()
+    
+    
+    object Misleading : MozAdsReportReason()
+    
+    
+    object Offensive : MozAdsReportReason()
+    
+    
+    data class Other(
+        val v1: kotlin.String) : MozAdsReportReason()
+        
+    {
+        
 
+        companion object
+    }
+    
+
+    
+
+    
     
 
 
     companion object
 }
 
-
 /**
  * @suppress
  */
-public object FfiConverterTypeMozAdsReportReason: FfiConverterRustBuffer<MozAdsReportReason> {
-    override fun read(buf: ByteBuffer) = try {
-        MozAdsReportReason.values()[buf.getInt() - 1]
-    } catch (e: IndexOutOfBoundsException) {
-        throw RuntimeException("invalid enum value, something is very wrong!!", e)
+public object FfiConverterTypeMozAdsReportReason : FfiConverterRustBuffer<MozAdsReportReason>{
+    override fun read(buf: ByteBuffer): MozAdsReportReason {
+        return when(buf.getInt()) {
+            1 -> MozAdsReportReason.Inappropriate
+            2 -> MozAdsReportReason.NotInterested
+            3 -> MozAdsReportReason.SeenTooManyTimes
+            4 -> MozAdsReportReason.Scam
+            5 -> MozAdsReportReason.Misleading
+            6 -> MozAdsReportReason.Offensive
+            7 -> MozAdsReportReason.Other(
+                FfiConverterString.read(buf),
+                )
+            else -> throw RuntimeException("invalid enum value, something is very wrong!!")
+        }
     }
 
-    override fun allocationSize(value: MozAdsReportReason) = 4UL
+    override fun allocationSize(value: MozAdsReportReason): ULong = when(value) {
+        is MozAdsReportReason.Inappropriate -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+            )
+        }
+        is MozAdsReportReason.NotInterested -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+            )
+        }
+        is MozAdsReportReason.SeenTooManyTimes -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+            )
+        }
+        is MozAdsReportReason.Scam -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+            )
+        }
+        is MozAdsReportReason.Misleading -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+            )
+        }
+        is MozAdsReportReason.Offensive -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+            )
+        }
+        is MozAdsReportReason.Other -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterString.allocationSize(value.v1)
+            )
+        }
+    }
 
     override fun write(value: MozAdsReportReason, buf: ByteBuffer) {
-        buf.putInt(value.ordinal + 1)
+        when(value) {
+            is MozAdsReportReason.Inappropriate -> {
+                buf.putInt(1)
+                Unit
+            }
+            is MozAdsReportReason.NotInterested -> {
+                buf.putInt(2)
+                Unit
+            }
+            is MozAdsReportReason.SeenTooManyTimes -> {
+                buf.putInt(3)
+                Unit
+            }
+            is MozAdsReportReason.Scam -> {
+                buf.putInt(4)
+                Unit
+            }
+            is MozAdsReportReason.Misleading -> {
+                buf.putInt(5)
+                Unit
+            }
+            is MozAdsReportReason.Offensive -> {
+                buf.putInt(6)
+                Unit
+            }
+            is MozAdsReportReason.Other -> {
+                buf.putInt(7)
+                FfiConverterString.write(value.v1, buf)
+                Unit
+            }
+        }.let { /* this makes the `when` an expression, which ensures it is exhaustive */ }
     }
 }
 
@@ -3397,6 +3567,38 @@ public object FfiConverterOptionalULong: FfiConverterRustBuffer<kotlin.ULong?> {
 /**
  * @suppress
  */
+public object FfiConverterOptionalBoolean: FfiConverterRustBuffer<kotlin.Boolean?> {
+    override fun read(buf: ByteBuffer): kotlin.Boolean? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterBoolean.read(buf)
+    }
+
+    override fun allocationSize(value: kotlin.Boolean?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterBoolean.allocationSize(value)
+        }
+    }
+
+    override fun write(value: kotlin.Boolean?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterBoolean.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterOptionalString: FfiConverterRustBuffer<kotlin.String?> {
     override fun read(buf: ByteBuffer): kotlin.String? {
         if (buf.get().toInt() == 0) {
@@ -3547,6 +3749,102 @@ public object FfiConverterOptionalTypeMozAdsRequestOptions: FfiConverterRustBuff
         } else {
             buf.put(1)
             FfiConverterTypeMozAdsRequestOptions.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterOptionalSequenceString: FfiConverterRustBuffer<List<kotlin.String>?> {
+    override fun read(buf: ByteBuffer): List<kotlin.String>? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterSequenceString.read(buf)
+    }
+
+    override fun allocationSize(value: List<kotlin.String>?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterSequenceString.allocationSize(value)
+        }
+    }
+
+    override fun write(value: List<kotlin.String>?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterSequenceString.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterOptionalMapStringDouble: FfiConverterRustBuffer<Map<kotlin.String, kotlin.Double>?> {
+    override fun read(buf: ByteBuffer): Map<kotlin.String, kotlin.Double>? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterMapStringDouble.read(buf)
+    }
+
+    override fun allocationSize(value: Map<kotlin.String, kotlin.Double>?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterMapStringDouble.allocationSize(value)
+        }
+    }
+
+    override fun write(value: Map<kotlin.String, kotlin.Double>?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterMapStringDouble.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterOptionalMapStringBoolean: FfiConverterRustBuffer<Map<kotlin.String, kotlin.Boolean>?> {
+    override fun read(buf: ByteBuffer): Map<kotlin.String, kotlin.Boolean>? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterMapStringBoolean.read(buf)
+    }
+
+    override fun allocationSize(value: Map<kotlin.String, kotlin.Boolean>?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterMapStringBoolean.allocationSize(value)
+        }
+    }
+
+    override fun write(value: Map<kotlin.String, kotlin.Boolean>?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterMapStringBoolean.write(value, buf)
         }
     }
 }

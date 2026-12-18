@@ -32,7 +32,7 @@ sync-guid = { path = "../support/guid", features = ["rusqlite_support", "random"
 thiserror = "2"
 anyhow = "1.0"
 uniffi = { version = "0.32" }
-glean = { version = "71", optional = true }
+glean = { version = "72", optional = true }
 
 [dev-dependencies]
 error-support = { path = "../support/error", features = ["testing"] }

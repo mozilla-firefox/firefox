@@ -6,10 +6,7 @@ use std::fmt;
 
 use crate::{
     config::{Application, ReleaseChannel, TeamConfig, Unit},
-    schema::{
-        CustomVariable, Dashboard, DashboardBuilder, LogPanel, Panel, TeamDashboardsBuilder,
-        TextPanel, TimeSeriesPanel,
-    },
+    schema::{CustomVariable, Dashboard, DashboardBuilder, Panel, TeamDashboardsBuilder},
     sql::Query,
     util::{Join, UrlBuilder},
     Result,
@@ -110,7 +107,7 @@ impl SyncMetric {
         matches!(self, SyncMetric::TotalCounts | SyncMetric::AverageTime)
     }
 
-    fn update_panel(&self, panel: TimeSeriesPanel) -> TimeSeriesPanel {
+    fn update_panel(&self, panel: Panel) -> Panel {
         match self {
             SyncMetric::SuccessRate => panel
                 .with_soft_limits(99, 100)
@@ -184,7 +181,7 @@ fn overview_panel(
 ) -> Panel {
     if application == Application::Ios && channel == ReleaseChannel::Nightly {
         // iOs doesn't have a nightly
-        return TextPanel::new("## N/A").into();
+        return Panel::new_text("## N/A");
     }
 
     let column_name = metric.column_name();
@@ -213,7 +210,7 @@ fn overview_panel(
         ..Query::default()
     };
 
-    let mut p = TimeSeriesPanel::new_grouped(
+    let mut p = Panel::new_grouped_timeseries(
         application.display_name(channel),
         query.sql(),
         column_name,
@@ -232,8 +229,8 @@ fn overview_panel(
     for engine in sync_engines.iter() {
         p = p.with_label_color(engine.to_string(), engine.discriminant(), false);
     }
-    let p = metric.update_panel(p);
-    p.into()
+
+    metric.update_panel(p)
 }
 
 fn details_dash_count_panel(title: &str, metric: SyncMetric) -> Panel {
@@ -258,9 +255,9 @@ fn details_dash_count_panel(title: &str, metric: SyncMetric) -> Panel {
         ..Query::default()
     };
 
-    let mut p = TimeSeriesPanel::new(title, query.sql());
+    let mut p = Panel::new_timeseries(title, query.sql());
     p = metric.update_panel(p);
-    p.into()
+    p
 }
 
 fn details_dash_error_count_panel(sync_engines: &[SyncEngine]) -> Panel {
@@ -282,7 +279,7 @@ fn details_dash_error_count_panel(sync_engines: &[SyncEngine]) -> Panel {
         ..Query::default()
     };
 
-    TimeSeriesPanel::new_grouped("Error counts by type", query.sql(), "count", "error").into()
+    Panel::new_grouped_timeseries("Error counts by type", query.sql(), "count", "error")
 }
 
 fn details_dash_error_log_panel(sync_engines: &[SyncEngine]) -> Panel {
@@ -303,7 +300,7 @@ fn details_dash_error_log_panel(sync_engines: &[SyncEngine]) -> Panel {
         ..Query::default()
     };
 
-    LogPanel::new("Error list", query.sql()).into()
+    Panel::new_log("Error list", query.sql())
 }
 
 // Subquery that combines errors from both the legacy and glean sync tables
@@ -384,7 +381,7 @@ fn sync_legacy_dashboard_panel() -> Panel {
 * [Mobile Logins Verification Usage](https://sql.telemetry.mozilla.org/dashboard/mobile-logins-verification-usage?p_channel=org_mozilla_ios_firefox)
 * [iOS FxA Keychain Rollout Enrollment](https://sql.telemetry.mozilla.org/dashboard/ios-credit-cards-key-regeneration-metrics)
 ";
-    TextPanel::new(content).into()
+    Panel::new_text(content)
 }
 
 /// Subquery that combines the desktop and mobile ETL tables
@@ -408,7 +405,7 @@ SELECT
     application,
     engine_name,
     success_rate,
-    0 as avg_sync_time, -- TODO: make this work on Mobile
+    avg_sync_time,
     count_total
 FROM
     moz-fx-data-shared-prod.sync_derived.mobile_v1

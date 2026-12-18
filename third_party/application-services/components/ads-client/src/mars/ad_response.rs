@@ -30,6 +30,9 @@ impl<'de> Deserialize<'de> for AdResponse {
                     .filter_map(|item| {
                         serde_json::from_value(item)
                             .inspect_err(telemetry::record_invalid_ad_item)
+                            .inspect_err(|e| {
+                                error_support::report_error!("ads-client-invalid-ad-item", "{e}");
+                            })
                             .ok()
                     })
                     .collect();
@@ -94,6 +97,12 @@ impl AdResponse {
                     .filter_map(|ad| {
                         A::try_from(ad)
                             .inspect_err(telemetry::record_invalid_ad_item)
+                            .inspect_err(|e| {
+                                error_support::report_error!(
+                                    "ads-client-unexpected-ad-kind",
+                                    "{e}"
+                                );
+                            })
                             .ok()
                     })
                     .collect();

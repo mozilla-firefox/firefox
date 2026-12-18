@@ -4,7 +4,7 @@
 
 use crate::{
     config::{Application, ReleaseChannel},
-    schema::{DashboardBuilder, Panel, TimeSeriesPanel},
+    schema::{DashboardBuilder, Panel},
     sql::Query,
     Result,
 };
@@ -72,7 +72,6 @@ fn count_panel(application: Application, channel: ReleaseChannel, metric: &Count
         ..Query::default()
     };
 
-    TimeSeriesPanel::new(application.display_name(channel), query.sql())
+    Panel::new_timeseries(application.display_name(channel), query.sql())
         .with_axis_label("count / day")
-        .into()
 }

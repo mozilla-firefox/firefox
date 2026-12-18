@@ -75,6 +75,7 @@ rust_component_errors:
       key:
         description: Component where the failure occurred
         labels:
+          - ads-client
           - autofill
           - fxa-client
           - logins

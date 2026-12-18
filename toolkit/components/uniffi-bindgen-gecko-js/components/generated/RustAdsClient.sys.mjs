@@ -1369,6 +1369,42 @@ export class FfiConverterTypeMozAdsPlacementRequestWithCount extends FfiConverte
     }
 }
 // Export the FFIConverter object to make external types work.
+export class FfiConverterOptionalSequenceString extends FfiConverterArrayBuffer {
+    static checkType(value) {
+        if (value !== undefined && value !== null) {
+            FfiConverterSequenceString.checkType(value)
+        }
+    }
+
+    static read(dataStream) {
+        const code = dataStream.readUint8(0);
+        switch (code) {
+            case 0:
+                return null
+            case 1:
+                return FfiConverterSequenceString.read(dataStream)
+            default:
+                throw new UniFFIError(`Unexpected code: ${code}`);
+        }
+    }
+
+    static write(dataStream, value) {
+        if (value === null || value === undefined) {
+            dataStream.writeUint8(0);
+            return;
+        }
+        dataStream.writeUint8(1);
+        FfiConverterSequenceString.write(dataStream, value)
+    }
+
+    static computeSize(value) {
+        if (value === null || value === undefined) {
+            return 1;
+        }
+        return 1 + FfiConverterSequenceString.computeSize(value)
+    }
+}
+// Export the FFIConverter object to make external types work.
 export class FfiConverterOptionalTypeMozAdsCachePolicy extends FfiConverterArrayBuffer {
     static checkType(value) {
         if (value !== undefined && value !== null) {
@@ -1458,6 +1494,78 @@ export class FfiConverterMapStringBoolean extends FfiConverterArrayBuffer {
         }
     }
 }
+// Export the FFIConverter object to make external types work.
+export class FfiConverterOptionalMapStringBoolean extends FfiConverterArrayBuffer {
+    static checkType(value) {
+        if (value !== undefined && value !== null) {
+            FfiConverterMapStringBoolean.checkType(value)
+        }
+    }
+
+    static read(dataStream) {
+        const code = dataStream.readUint8(0);
+        switch (code) {
+            case 0:
+                return null
+            case 1:
+                return FfiConverterMapStringBoolean.read(dataStream)
+            default:
+                throw new UniFFIError(`Unexpected code: ${code}`);
+        }
+    }
+
+    static write(dataStream, value) {
+        if (value === null || value === undefined) {
+            dataStream.writeUint8(0);
+            return;
+        }
+        dataStream.writeUint8(1);
+        FfiConverterMapStringBoolean.write(dataStream, value)
+    }
+
+    static computeSize(value) {
+        if (value === null || value === undefined) {
+            return 1;
+        }
+        return 1 + FfiConverterMapStringBoolean.computeSize(value)
+    }
+}
+// Export the FFIConverter object to make external types work.
+export class FfiConverterOptionalBoolean extends FfiConverterArrayBuffer {
+    static checkType(value) {
+        if (value !== undefined && value !== null) {
+            FfiConverterBoolean.checkType(value)
+        }
+    }
+
+    static read(dataStream) {
+        const code = dataStream.readUint8(0);
+        switch (code) {
+            case 0:
+                return null
+            case 1:
+                return FfiConverterBoolean.read(dataStream)
+            default:
+                throw new UniFFIError(`Unexpected code: ${code}`);
+        }
+    }
+
+    static write(dataStream, value) {
+        if (value === null || value === undefined) {
+            dataStream.writeUint8(0);
+            return;
+        }
+        dataStream.writeUint8(1);
+        FfiConverterBoolean.write(dataStream, value)
+    }
+
+    static computeSize(value) {
+        if (value === null || value === undefined) {
+            return 1;
+        }
+        return 1 + FfiConverterBoolean.computeSize(value)
+    }
+}
 
 
 // Export the FFIConverter object to make external types work.
@@ -1514,27 +1622,65 @@ export class FfiConverterMapStringFloat64 extends FfiConverterArrayBuffer {
         }
     }
 }
+// Export the FFIConverter object to make external types work.
+export class FfiConverterOptionalMapStringFloat64 extends FfiConverterArrayBuffer {
+    static checkType(value) {
+        if (value !== undefined && value !== null) {
+            FfiConverterMapStringFloat64.checkType(value)
+        }
+    }
+
+    static read(dataStream) {
+        const code = dataStream.readUint8(0);
+        switch (code) {
+            case 0:
+                return null
+            case 1:
+                return FfiConverterMapStringFloat64.read(dataStream)
+            default:
+                throw new UniFFIError(`Unexpected code: ${code}`);
+        }
+    }
+
+    static write(dataStream, value) {
+        if (value === null || value === undefined) {
+            dataStream.writeUint8(0);
+            return;
+        }
+        dataStream.writeUint8(1);
+        FfiConverterMapStringFloat64.write(dataStream, value)
+    }
+
+    static computeSize(value) {
+        if (value === null || value === undefined) {
+            return 1;
+        }
+        return 1 + FfiConverterMapStringFloat64.computeSize(value)
+    }
+}
 /**
  * Options for one ad request. Every field has a default.
  */
 export class MozAdsRequestOptions {
     constructor(
         {
-            blocks= [], 
+            blocks= null, 
             cachePolicy= null, 
-            flags= new Map(), 
-            ohttp= false, 
-            relevance= new Map()
+            flags= null, 
+            ohttp= null, 
+            relevance= null, 
+            supportsRedirectAds= null
         } = {
             blocks: undefined, 
             cachePolicy: undefined, 
             flags: undefined, 
             ohttp: undefined, 
-            relevance: undefined
+            relevance: undefined, 
+            supportsRedirectAds: undefined
         }
     ) {
         try {
-            FfiConverterSequenceString.checkType(blocks)
+            FfiConverterOptionalSequenceString.checkType(blocks)
         } catch (e) {
             if (e instanceof UniFFITypeError) {
                 e.addItemDescriptionPart("blocks");
@@ -1550,7 +1696,7 @@ export class MozAdsRequestOptions {
             throw e;
         }
         try {
-            FfiConverterMapStringBoolean.checkType(flags)
+            FfiConverterOptionalMapStringBoolean.checkType(flags)
         } catch (e) {
             if (e instanceof UniFFITypeError) {
                 e.addItemDescriptionPart("flags");
@@ -1558,7 +1704,7 @@ export class MozAdsRequestOptions {
             throw e;
         }
         try {
-            FfiConverterBoolean.checkType(ohttp)
+            FfiConverterOptionalBoolean.checkType(ohttp)
         } catch (e) {
             if (e instanceof UniFFITypeError) {
                 e.addItemDescriptionPart("ohttp");
@@ -1566,15 +1712,23 @@ export class MozAdsRequestOptions {
             throw e;
         }
         try {
-            FfiConverterMapStringFloat64.checkType(relevance)
+            FfiConverterOptionalMapStringFloat64.checkType(relevance)
         } catch (e) {
             if (e instanceof UniFFITypeError) {
                 e.addItemDescriptionPart("relevance");
             }
             throw e;
         }
+        try {
+            FfiConverterOptionalBoolean.checkType(supportsRedirectAds)
+        } catch (e) {
+            if (e instanceof UniFFITypeError) {
+                e.addItemDescriptionPart("supportsRedirectAds");
+            }
+            throw e;
+        }
         /**
-         * @type {Array.<string>}
+         * @type {?Array.<string>}
          */
         this.blocks = blocks;
         /**
@@ -1582,17 +1736,21 @@ export class MozAdsRequestOptions {
          */
         this.cachePolicy = cachePolicy;
         /**
-         * @type {Map}
+         * @type {?Map}
          */
         this.flags = flags;
         /**
-         * @type {boolean}
+         * @type {?boolean}
          */
         this.ohttp = ohttp;
         /**
-         * @type {Map}
+         * @type {?Map}
          */
         this.relevance = relevance;
+        /**
+         * @type {?boolean}
+         */
+        this.supportsRedirectAds = supportsRedirectAds;
     }
 
     equals(other) {
@@ -1602,6 +1760,7 @@ export class MozAdsRequestOptions {
             && this.flags == other.flags
             && this.ohttp == other.ohttp
             && this.relevance == other.relevance
+            && this.supportsRedirectAds == other.supportsRedirectAds
         )
     }
 }
@@ -1610,28 +1769,31 @@ export class MozAdsRequestOptions {
 export class FfiConverterTypeMozAdsRequestOptions extends FfiConverterArrayBuffer {
     static read(dataStream) {
         return new MozAdsRequestOptions({
-            blocks: FfiConverterSequenceString.read(dataStream),
+            blocks: FfiConverterOptionalSequenceString.read(dataStream),
             cachePolicy: FfiConverterOptionalTypeMozAdsCachePolicy.read(dataStream),
-            flags: FfiConverterMapStringBoolean.read(dataStream),
-            ohttp: FfiConverterBoolean.read(dataStream),
-            relevance: FfiConverterMapStringFloat64.read(dataStream),
+            flags: FfiConverterOptionalMapStringBoolean.read(dataStream),
+            ohttp: FfiConverterOptionalBoolean.read(dataStream),
+            relevance: FfiConverterOptionalMapStringFloat64.read(dataStream),
+            supportsRedirectAds: FfiConverterOptionalBoolean.read(dataStream),
         });
     }
     static write(dataStream, value) {
-        FfiConverterSequenceString.write(dataStream, value.blocks);
+        FfiConverterOptionalSequenceString.write(dataStream, value.blocks);
         FfiConverterOptionalTypeMozAdsCachePolicy.write(dataStream, value.cachePolicy);
-        FfiConverterMapStringBoolean.write(dataStream, value.flags);
-        FfiConverterBoolean.write(dataStream, value.ohttp);
-        FfiConverterMapStringFloat64.write(dataStream, value.relevance);
+        FfiConverterOptionalMapStringBoolean.write(dataStream, value.flags);
+        FfiConverterOptionalBoolean.write(dataStream, value.ohttp);
+        FfiConverterOptionalMapStringFloat64.write(dataStream, value.relevance);
+        FfiConverterOptionalBoolean.write(dataStream, value.supportsRedirectAds);
     }
 
     static computeSize(value) {
         let totalSize = 0;
-        totalSize += FfiConverterSequenceString.computeSize(value.blocks);
+        totalSize += FfiConverterOptionalSequenceString.computeSize(value.blocks);
         totalSize += FfiConverterOptionalTypeMozAdsCachePolicy.computeSize(value.cachePolicy);
-        totalSize += FfiConverterMapStringBoolean.computeSize(value.flags);
-        totalSize += FfiConverterBoolean.computeSize(value.ohttp);
-        totalSize += FfiConverterMapStringFloat64.computeSize(value.relevance);
+        totalSize += FfiConverterOptionalMapStringBoolean.computeSize(value.flags);
+        totalSize += FfiConverterOptionalBoolean.computeSize(value.ohttp);
+        totalSize += FfiConverterOptionalMapStringFloat64.computeSize(value.relevance);
+        totalSize += FfiConverterOptionalBoolean.computeSize(value.supportsRedirectAds);
         return totalSize
     }
 
@@ -1641,7 +1803,7 @@ export class FfiConverterTypeMozAdsRequestOptions extends FfiConverterArrayBuffe
             throw new UniFFITypeError(`Expected 'MozAdsRequestOptions', found '${typeof value}'`);
         }
         try {
-            FfiConverterSequenceString.checkType(value.blocks);
+            FfiConverterOptionalSequenceString.checkType(value.blocks);
         } catch (e) {
             if (e instanceof UniFFITypeError) {
                 e.addItemDescriptionPart(".blocks");
@@ -1657,7 +1819,7 @@ export class FfiConverterTypeMozAdsRequestOptions extends FfiConverterArrayBuffe
             throw e;
         }
         try {
-            FfiConverterMapStringBoolean.checkType(value.flags);
+            FfiConverterOptionalMapStringBoolean.checkType(value.flags);
         } catch (e) {
             if (e instanceof UniFFITypeError) {
                 e.addItemDescriptionPart(".flags");
@@ -1665,7 +1827,7 @@ export class FfiConverterTypeMozAdsRequestOptions extends FfiConverterArrayBuffe
             throw e;
         }
         try {
-            FfiConverterBoolean.checkType(value.ohttp);
+            FfiConverterOptionalBoolean.checkType(value.ohttp);
         } catch (e) {
             if (e instanceof UniFFITypeError) {
                 e.addItemDescriptionPart(".ohttp");
@@ -1673,10 +1835,18 @@ export class FfiConverterTypeMozAdsRequestOptions extends FfiConverterArrayBuffe
             throw e;
         }
         try {
-            FfiConverterMapStringFloat64.checkType(value.relevance);
+            FfiConverterOptionalMapStringFloat64.checkType(value.relevance);
         } catch (e) {
             if (e instanceof UniFFITypeError) {
                 e.addItemDescriptionPart(".relevance");
+            }
+            throw e;
+        }
+        try {
+            FfiConverterOptionalBoolean.checkType(value.supportsRedirectAds);
+        } catch (e) {
+            if (e instanceof UniFFITypeError) {
+                e.addItemDescriptionPart(".supportsRedirectAds");
             }
             throw e;
         }
@@ -2804,52 +2974,94 @@ export class FfiConverterTypeMozAdsImageOrSpoc extends FfiConverterArrayBuffer {
 /**
  * Why the user reported an ad.
  */
-export const MozAdsReportReason = Object.freeze(/** @lends MozAdsReportReason */ {
-    /**
-     * INAPPROPRIATE
-     */
-    INAPPROPRIATE: 0,
-    /**
-     * NOT_INTERESTED
-     */
-    NOT_INTERESTED: 1,
-    /**
-     * SEEN_TOO_MANY_TIMES
-     */
-    SEEN_TOO_MANY_TIMES: 2,
-    /**
-     * SCAM
-     */
-    SCAM: 3,
-    /**
-     * MISLEADING
-     */
-    MISLEADING: 4,
-    /**
-     * OFFENSIVE
-     */
-    OFFENSIVE: 5,
-});
+export class MozAdsReportReason {}
+/**
+ * Inappropriate
+ */
+MozAdsReportReason.Inappropriate = class extends MozAdsReportReason{
+   constructor() {
+            super();
+    }
+}
+/**
+ * NotInterested
+ */
+MozAdsReportReason.NotInterested = class extends MozAdsReportReason{
+   constructor() {
+            super();
+    }
+}
+/**
+ * SeenTooManyTimes
+ */
+MozAdsReportReason.SeenTooManyTimes = class extends MozAdsReportReason{
+   constructor() {
+            super();
+    }
+}
+/**
+ * Scam
+ */
+MozAdsReportReason.Scam = class extends MozAdsReportReason{
+   constructor() {
+            super();
+    }
+}
+/**
+ * Misleading
+ */
+MozAdsReportReason.Misleading = class extends MozAdsReportReason{
+   constructor() {
+            super();
+    }
+}
+/**
+ * Offensive
+ */
+MozAdsReportReason.Offensive = class extends MozAdsReportReason{
+   constructor() {
+            super();
+    }
+}
+/**
+ * Other
+ */
+MozAdsReportReason.Other = class extends MozAdsReportReason{
+   constructor({v0 = undefined } = {}) {
+                super();
+            try {
+                FfiConverterString.checkType(v0);
+            } catch (e) {
+                if (e instanceof UniFFITypeError) {
+                    e.addItemDescriptionPart("v0");
+                }
+                throw e;
+            }
+            this.v0 = v0;
+    }
+}
 
 // Export the FFIConverter object to make external types work.
 export class FfiConverterTypeMozAdsReportReason extends FfiConverterArrayBuffer {
-    static #validValues = Object.values(MozAdsReportReason)
-
     static read(dataStream) {
         // Use sequential indices (1-based) for the wire format to match the Rust scaffolding
         switch (dataStream.readInt32()) {
             case 1:
-                return MozAdsReportReason.INAPPROPRIATE
+                return new MozAdsReportReason.Inappropriate();
             case 2:
-                return MozAdsReportReason.NOT_INTERESTED
+                return new MozAdsReportReason.NotInterested();
             case 3:
-                return MozAdsReportReason.SEEN_TOO_MANY_TIMES
+                return new MozAdsReportReason.SeenTooManyTimes();
             case 4:
-                return MozAdsReportReason.SCAM
+                return new MozAdsReportReason.Scam();
             case 5:
-                return MozAdsReportReason.MISLEADING
+                return new MozAdsReportReason.Misleading();
             case 6:
-                return MozAdsReportReason.OFFENSIVE
+                return new MozAdsReportReason.Offensive();
+            case 7:
+                return new MozAdsReportReason.Other({
+                    v0: FfiConverterString.read(dataStream)
+                });
             default:
                 throw new UniFFITypeError("Unknown MozAdsReportReason variant");
         }
@@ -2857,41 +3069,69 @@ export class FfiConverterTypeMozAdsReportReason extends FfiConverterArrayBuffer 
 
     static write(dataStream, value) {
         // Use sequential indices (1-based) for the wire format to match the Rust scaffolding
-        if (value === MozAdsReportReason.INAPPROPRIATE) {
+        if (value instanceof MozAdsReportReason.Inappropriate) {
             dataStream.writeInt32(1);
             return;
         }
-        if (value === MozAdsReportReason.NOT_INTERESTED) {
+        if (value instanceof MozAdsReportReason.NotInterested) {
             dataStream.writeInt32(2);
             return;
         }
-        if (value === MozAdsReportReason.SEEN_TOO_MANY_TIMES) {
+        if (value instanceof MozAdsReportReason.SeenTooManyTimes) {
             dataStream.writeInt32(3);
             return;
         }
-        if (value === MozAdsReportReason.SCAM) {
+        if (value instanceof MozAdsReportReason.Scam) {
             dataStream.writeInt32(4);
             return;
         }
-        if (value === MozAdsReportReason.MISLEADING) {
+        if (value instanceof MozAdsReportReason.Misleading) {
             dataStream.writeInt32(5);
             return;
         }
-        if (value === MozAdsReportReason.OFFENSIVE) {
+        if (value instanceof MozAdsReportReason.Offensive) {
             dataStream.writeInt32(6);
+            return;
+        }
+        if (value instanceof MozAdsReportReason.Other) {
+            dataStream.writeInt32(7);
+            FfiConverterString.write(dataStream, value.v0);
             return;
         }
         throw new UniFFITypeError("Unknown MozAdsReportReason variant");
     }
 
     static computeSize(value) {
-        return 4;
+        // Size of the Int indicating the variant
+        let totalSize = 4;
+        if (value instanceof MozAdsReportReason.Inappropriate) {
+            return totalSize;
+        }
+        if (value instanceof MozAdsReportReason.NotInterested) {
+            return totalSize;
+        }
+        if (value instanceof MozAdsReportReason.SeenTooManyTimes) {
+            return totalSize;
+        }
+        if (value instanceof MozAdsReportReason.Scam) {
+            return totalSize;
+        }
+        if (value instanceof MozAdsReportReason.Misleading) {
+            return totalSize;
+        }
+        if (value instanceof MozAdsReportReason.Offensive) {
+            return totalSize;
+        }
+        if (value instanceof MozAdsReportReason.Other) {
+            totalSize += FfiConverterString.computeSize(value.v0);
+            return totalSize;
+        }
+        throw new UniFFITypeError("Unknown MozAdsReportReason variant");
     }
 
     static checkType(value) {
-      // Check that the value is a valid enum variant
-      if (!this.#validValues.includes(value)) {
-          throw new UniFFITypeError(`${value} is not a valid value for MozAdsReportReason`);
+      if (!(value instanceof MozAdsReportReason)) {
+        throw new UniFFITypeError(`${value} is not a subclass instance of MozAdsReportReason`);
       }
     }
 }
@@ -3449,6 +3689,16 @@ export class MozAdsClientInterface {
       throw Error("requestTileAds not implemented");
     }
     /**
+     * Sets defaults for request-level options (OHTTP, etc.). These are overridable on a per-request basis.
+     * Each flag is individually overridable- if None is passed in `new_options`, that field will remain unchanged.
+     * (If request options were never set, it would remain as the default).
+     * @param {MozAdsRequestOptions} newOptions
+     */
+    async setRequestOptions(
+        newOptions) {
+      throw Error("setRequestOptions not implemented");
+    }
+    /**
      * Allows the ads-client to unload some references and prepare for a safe shutdown.
      * Other methods should not be called after this one.
      * Currently, we shutdown (with no expected errors).
@@ -3485,7 +3735,7 @@ export class MozAdsClient extends MozAdsClientInterface {
     async clearCache() {
        
         const result = await UniFFIScaffolding.callAsyncWrapper(
-            84, // uniffi_ads_client_fn_method_mozadsclient_clear_cache
+            85, // uniffi_ads_client_fn_method_mozadsclient_clear_cache
             FfiConverterTypeMozAdsClient.lowerReceiver(this),
         )
         return handleRustResult(
@@ -3507,7 +3757,7 @@ export class MozAdsClient extends MozAdsClientInterface {
         FfiConverterString.checkType(clickUrl);
         FfiConverterOptionalTypeMozAdsCallbackOptions.checkType(options);
         const result = await UniFFIScaffolding.callAsyncWrapper(
-            85, // uniffi_ads_client_fn_method_mozadsclient_record_click
+            86, // uniffi_ads_client_fn_method_mozadsclient_record_click
             FfiConverterTypeMozAdsClient.lowerReceiver(this),
             FfiConverterString.lower(clickUrl),
             FfiConverterOptionalTypeMozAdsCallbackOptions.lower(options),
@@ -3531,7 +3781,7 @@ export class MozAdsClient extends MozAdsClientInterface {
         FfiConverterString.checkType(impressionUrl);
         FfiConverterOptionalTypeMozAdsCallbackOptions.checkType(options);
         const result = await UniFFIScaffolding.callAsyncWrapper(
-            86, // uniffi_ads_client_fn_method_mozadsclient_record_impression
+            87, // uniffi_ads_client_fn_method_mozadsclient_record_impression
             FfiConverterTypeMozAdsClient.lowerReceiver(this),
             FfiConverterString.lower(impressionUrl),
             FfiConverterOptionalTypeMozAdsCallbackOptions.lower(options),
@@ -3558,7 +3808,7 @@ export class MozAdsClient extends MozAdsClientInterface {
         FfiConverterTypeMozAdsReportReason.checkType(reason);
         FfiConverterOptionalTypeMozAdsCallbackOptions.checkType(options);
         const result = await UniFFIScaffolding.callAsyncWrapper(
-            87, // uniffi_ads_client_fn_method_mozadsclient_report_ad
+            88, // uniffi_ads_client_fn_method_mozadsclient_report_ad
             FfiConverterTypeMozAdsClient.lowerReceiver(this),
             FfiConverterString.lower(reportUrl),
             FfiConverterTypeMozAdsReportReason.lower(reason),
@@ -3585,7 +3835,7 @@ export class MozAdsClient extends MozAdsClientInterface {
         FfiConverterSequenceTypeMozAdsPlacementRequest.checkType(mozAdRequests);
         FfiConverterOptionalTypeMozAdsRequestOptions.checkType(options);
         const result = await UniFFIScaffolding.callAsyncWrapper(
-            88, // uniffi_ads_client_fn_method_mozadsclient_request_image_ads
+            89, // uniffi_ads_client_fn_method_mozadsclient_request_image_ads
             FfiConverterTypeMozAdsClient.lowerReceiver(this),
             FfiConverterSequenceTypeMozAdsPlacementRequest.lower(mozAdRequests),
             FfiConverterOptionalTypeMozAdsRequestOptions.lower(options),
@@ -3611,7 +3861,7 @@ export class MozAdsClient extends MozAdsClientInterface {
         FfiConverterSequenceTypeMozAdsPlacementRequestWithCount.checkType(mozAdRequests);
         FfiConverterOptionalTypeMozAdsRequestOptions.checkType(options);
         const result = await UniFFIScaffolding.callAsyncWrapper(
-            89, // uniffi_ads_client_fn_method_mozadsclient_request_spoc_ads
+            90, // uniffi_ads_client_fn_method_mozadsclient_request_spoc_ads
             FfiConverterTypeMozAdsClient.lowerReceiver(this),
             FfiConverterSequenceTypeMozAdsPlacementRequestWithCount.lower(mozAdRequests),
             FfiConverterOptionalTypeMozAdsRequestOptions.lower(options),
@@ -3638,7 +3888,7 @@ export class MozAdsClient extends MozAdsClientInterface {
         FfiConverterSequenceTypeMozAdsPlacementRequestWithCount.checkType(mozAdRequests);
         FfiConverterOptionalTypeMozAdsRequestOptions.checkType(options);
         const result = await UniFFIScaffolding.callAsyncWrapper(
-            90, // uniffi_ads_client_fn_method_mozadsclient_request_spoc_or_image_ads
+            91, // uniffi_ads_client_fn_method_mozadsclient_request_spoc_or_image_ads
             FfiConverterTypeMozAdsClient.lowerReceiver(this),
             FfiConverterSequenceTypeMozAdsPlacementRequestWithCount.lower(mozAdRequests),
             FfiConverterOptionalTypeMozAdsRequestOptions.lower(options),
@@ -3664,7 +3914,7 @@ export class MozAdsClient extends MozAdsClientInterface {
         FfiConverterSequenceTypeMozAdsPlacementRequest.checkType(mozAdRequests);
         FfiConverterOptionalTypeMozAdsRequestOptions.checkType(options);
         const result = await UniFFIScaffolding.callAsyncWrapper(
-            91, // uniffi_ads_client_fn_method_mozadsclient_request_tile_ads
+            92, // uniffi_ads_client_fn_method_mozadsclient_request_tile_ads
             FfiConverterTypeMozAdsClient.lowerReceiver(this),
             FfiConverterSequenceTypeMozAdsPlacementRequest.lower(mozAdRequests),
             FfiConverterOptionalTypeMozAdsRequestOptions.lower(options),
@@ -3672,6 +3922,28 @@ export class MozAdsClient extends MozAdsClientInterface {
         return handleRustResult(
             result,
             FfiConverterMapStringTypeMozAdsTile.lift.bind(FfiConverterMapStringTypeMozAdsTile),
+            FfiConverterTypeMozAdsClientApiError.lift.bind(FfiConverterTypeMozAdsClientApiError),
+        )
+    }
+
+    /**
+     * Sets defaults for request-level options (OHTTP, etc.). These are overridable on a per-request basis.
+     * Each flag is individually overridable- if None is passed in `new_options`, that field will remain unchanged.
+     * (If request options were never set, it would remain as the default).
+     * @param {MozAdsRequestOptions} newOptions
+     */
+    async setRequestOptions(
+        newOptions) {
+       
+        FfiConverterTypeMozAdsRequestOptions.checkType(newOptions);
+        const result = await UniFFIScaffolding.callAsyncWrapper(
+            93, // uniffi_ads_client_fn_method_mozadsclient_set_request_options
+            FfiConverterTypeMozAdsClient.lowerReceiver(this),
+            FfiConverterTypeMozAdsRequestOptions.lower(newOptions),
+        )
+        return handleRustResult(
+            result,
+            (result) => undefined,
             FfiConverterTypeMozAdsClientApiError.lift.bind(FfiConverterTypeMozAdsClientApiError),
         )
     }
@@ -3685,7 +3957,7 @@ export class MozAdsClient extends MozAdsClientInterface {
     async shutdown() {
        
         const result = await UniFFIScaffolding.callAsyncWrapper(
-            92, // uniffi_ads_client_fn_method_mozadsclient_shutdown
+            94, // uniffi_ads_client_fn_method_mozadsclient_shutdown
             FfiConverterTypeMozAdsClient.lowerReceiver(this),
         )
         return handleRustResult(
@@ -3907,6 +4179,17 @@ export class MozAdsClientBuilderInterface {
       throw Error("environment not implemented");
     }
     /**
+     * Sets defaults for request-level options (OHTTP, etc.). These are overridable on a per-request basis.
+     * Each new request is another patch (eg: calling this repeatedly for each individual setting, or
+     * calling it once with all of them, should result in the same behavior).
+     * @param {MozAdsRequestOptions} requestOptions
+     * @returns {MozAdsClientBuilder}
+     */
+    requestOptions(
+        requestOptions) {
+      throw Error("requestOptions not implemented");
+    }
+    /**
      * Where the client records its metrics. Telemetry is process-wide: see
      * [`MozAdsTelemetry`].
      * @param {MozAdsTelemetry} telemetry
@@ -3954,7 +4237,7 @@ export class MozAdsClientBuilder extends MozAdsClientBuilderInterface {
     static init() {
        
         const result = UniFFIScaffolding.callSync(
-            93, // uniffi_ads_client_fn_constructor_mozadsclientbuilder_new
+            95, // uniffi_ads_client_fn_constructor_mozadsclientbuilder_new
         )
         return handleRustResult(
             result,
@@ -3971,7 +4254,7 @@ export class MozAdsClientBuilder extends MozAdsClientBuilderInterface {
     build() {
        
         const result = UniFFIScaffolding.callSync(
-            94, // uniffi_ads_client_fn_method_mozadsclientbuilder_build
+            96, // uniffi_ads_client_fn_method_mozadsclientbuilder_build
             FfiConverterTypeMozAdsClientBuilder.lowerReceiver(this),
         )
         return handleRustResult(
@@ -3991,7 +4274,7 @@ export class MozAdsClientBuilder extends MozAdsClientBuilderInterface {
        
         FfiConverterTypeMozAdsCacheConfig.checkType(cacheConfig);
         const result = UniFFIScaffolding.callSync(
-            95, // uniffi_ads_client_fn_method_mozadsclientbuilder_cache_config
+            97, // uniffi_ads_client_fn_method_mozadsclientbuilder_cache_config
             FfiConverterTypeMozAdsClientBuilder.lowerReceiver(this),
             FfiConverterTypeMozAdsCacheConfig.lower(cacheConfig),
         )
@@ -4012,9 +4295,32 @@ export class MozAdsClientBuilder extends MozAdsClientBuilderInterface {
        
         FfiConverterTypeMozAdsEnvironment.checkType(environment);
         const result = UniFFIScaffolding.callSync(
-            96, // uniffi_ads_client_fn_method_mozadsclientbuilder_environment
+            98, // uniffi_ads_client_fn_method_mozadsclientbuilder_environment
             FfiConverterTypeMozAdsClientBuilder.lowerReceiver(this),
             FfiConverterTypeMozAdsEnvironment.lower(environment),
+        )
+        return handleRustResult(
+            result,
+            FfiConverterTypeMozAdsClientBuilder.lift.bind(FfiConverterTypeMozAdsClientBuilder),
+            null,
+        )
+    }
+
+    /**
+     * Sets defaults for request-level options (OHTTP, etc.). These are overridable on a per-request basis.
+     * Each new request is another patch (eg: calling this repeatedly for each individual setting, or
+     * calling it once with all of them, should result in the same behavior).
+     * @param {MozAdsRequestOptions} requestOptions
+     * @returns {MozAdsClientBuilder}
+     */
+    requestOptions(
+        requestOptions) {
+       
+        FfiConverterTypeMozAdsRequestOptions.checkType(requestOptions);
+        const result = UniFFIScaffolding.callSync(
+            99, // uniffi_ads_client_fn_method_mozadsclientbuilder_request_options
+            FfiConverterTypeMozAdsClientBuilder.lowerReceiver(this),
+            FfiConverterTypeMozAdsRequestOptions.lower(requestOptions),
         )
         return handleRustResult(
             result,
@@ -4034,7 +4340,7 @@ export class MozAdsClientBuilder extends MozAdsClientBuilderInterface {
        
         FfiConverterTypeMozAdsTelemetry.checkType(telemetry);
         const result = UniFFIScaffolding.callSync(
-            97, // uniffi_ads_client_fn_method_mozadsclientbuilder_telemetry
+            100, // uniffi_ads_client_fn_method_mozadsclientbuilder_telemetry
             FfiConverterTypeMozAdsClientBuilder.lowerReceiver(this),
             FfiConverterTypeMozAdsTelemetry.lower(telemetry),
         )
@@ -4056,7 +4362,7 @@ export class MozAdsClientBuilder extends MozAdsClientBuilderInterface {
        
         FfiConverterString.checkType(userAgent);
         const result = UniFFIScaffolding.callSync(
-            98, // uniffi_ads_client_fn_method_mozadsclientbuilder_user_agent
+            101, // uniffi_ads_client_fn_method_mozadsclientbuilder_user_agent
             FfiConverterTypeMozAdsClientBuilder.lowerReceiver(this),
             FfiConverterString.lower(userAgent),
         )

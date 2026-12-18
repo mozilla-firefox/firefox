@@ -1125,8 +1125,8 @@ impl LoginDb {
         })?;
 
         tx.commit()?;
-        glean_metrics::logins_store::local_undecryptable_deleted.add(local_deleted as i32);
-        glean_metrics::logins_store::mirror_undecryptable_deleted.add(mirror_deleted as i32);
+        glean_metrics::logins_store::local_undecryptable_deleted.add(local_deleted as u32);
+        glean_metrics::logins_store::mirror_undecryptable_deleted.add(mirror_deleted as u32);
         Ok(())
     }
 

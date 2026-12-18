@@ -7,11 +7,11 @@ autotests = false
 
 [dependencies]
 anyhow = "1"
-glean = { version = "71", optional = true }
-glean-sym = { version = "71" }
+glean = { version = "72", optional = true }
+glean-sym = { version = "72" }
 
 [build-dependencies]
-glean-build = { git = "https://github.com/mozilla/glean", tag = "v71.0.0" }
+glean-build = { git = "https://github.com/mozilla/glean", tag = "v72.0.0" }
 
 [features]
 # Use Firefox-on-Glean to publish metrics (Desktop)

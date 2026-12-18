@@ -6,9 +6,9 @@
 # component.  Changes to these metrics require data review.
 #
 # Metrics are recorded in one of two ways:
-#   - With the `glean-sym` feature, they are recorded directly from Rust.
-#     `build.rs` generates the Rust bindings from this file, and `glean-sym`
-#     does the magic at runtime.
+#   - With the `telemetry-rust` feature, they are recorded directly from Rust.
+#     The `metrics-support` crate generates the Rust bindings from this file,
+#     and `glean-sym` (or FOG on Desktop) does the magic at runtime.
 #   - Otherwise, the consuming application (Kotlin, Swift) implements the `RemoteSettingsTelemetry`
 #     trait with its own Glean-generated bindings, and wires it with `set_telemetry()`.
 

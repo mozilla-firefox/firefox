@@ -4,7 +4,7 @@
 
 use crate::{
     config::{Application, ReleaseChannel},
-    schema::{DashboardBuilder, Panel, TimeSeriesPanel},
+    schema::{DashboardBuilder, Panel},
     sql::{Query, Union},
     Result,
 };
@@ -99,7 +99,7 @@ fn count_panel(
         });
     }
 
-    let mut p = TimeSeriesPanel::new_grouped(
+    let mut p = Panel::new_grouped_timeseries(
         application.display_name(channel),
         union.sql(),
         "count",
@@ -112,5 +112,5 @@ fn count_panel(
             p = p.with_label_color(label, i, false);
         }
     }
-    p.into()
+    p
 }

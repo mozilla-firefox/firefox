@@ -10,6 +10,7 @@ use super::AdsClient;
 #[cfg(feature = "stateful")]
 use crate::ads_store::{AdsStore, AdsStoreError};
 use crate::bytesize::ByteSize;
+use crate::client::{AdsRequestOptionOverride, AdsRequestOptions};
 use crate::http_cache::{HttpCache, HttpCacheError};
 use crate::mars::{Environment, MARSClient};
 use crate::non_empty_string::NonEmptyString;
@@ -37,6 +38,7 @@ pub(crate) struct AdsClientBuilder {
     #[cfg(feature = "stateful")]
     store_db_path: Option<String>,
     user_agent: Option<NonEmptyString>,
+    pub(crate) request_options: AdsRequestOptions,
 }
 
 impl AdsClientBuilder {
@@ -48,17 +50,24 @@ impl AdsClientBuilder {
         let (db_path, default_ttl, max_size) = self.http_cache_settings();
         let http_cache = HttpCache::new(db_path, default_ttl, max_size)
             .inspect_err(telemetry::record_build_cache_error)
+            .inspect_err(|e| {
+                error_support::report_error!("ads-client-build-cache", "{e}");
+            })
             .ok();
 
         #[cfg(feature = "stateful")]
         let ads_store = AdsStore::new(self.ads_store_db_path(), DEFAULT_STORE_MAX_SIZE)
             .inspect_err(telemetry::record_ads_store_error)
+            .inspect_err(|e| {
+                error_support::report_error!("ads-client-build-ads-store", "{e}");
+            })
             .ok();
 
         let client = MARSClient::new(
             self.environment.clone().unwrap_or_default(),
             http_cache,
             self.user_agent.clone(),
+            self.request_options.clone(),
         );
         AdsClient::new(
             client,
@@ -95,6 +104,11 @@ impl AdsClientBuilder {
 
     pub(crate) fn user_agent(&mut self, user_agent: String) -> &mut Self {
         self.user_agent = NonEmptyString::new(user_agent);
+        self
+    }
+
+    pub(crate) fn request_options(&mut self, options: AdsRequestOptionOverride) -> &mut Self {
+        self.request_options.apply(options);
         self
     }
 

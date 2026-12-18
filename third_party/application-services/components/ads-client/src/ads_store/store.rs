@@ -112,7 +112,7 @@ impl AdsStoreHolder {
     }
 
     /// Upsert multiple ads for many placements, replacing any ads already stored for it.
-    pub fn store_batch_ads<'a, K: AsRef<str>, V: AsRef<[Ad]>>(
+    pub fn store_batch_ads<K: AsRef<str>, V: AsRef<[Ad]>>(
         &self,
         ads_map: impl IntoIterator<Item = (K, V)>,
     ) -> Result<(), FetchAdsError> {
