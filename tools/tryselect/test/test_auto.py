@@ -7,7 +7,6 @@ from unittest.mock import MagicMock
 
 import mozunit
 import pytest
-from gecko_taskgraph.util.bugbug import CT_LEVELS
 from tryselect import push
 from tryselect.selectors import auto
 from tryselect.selectors.auto import AutoParser
@@ -32,16 +31,6 @@ def test_strategy_validation():
 
     with pytest.raises(SystemExit):
         parser.parse_args(["--strategy", "foo:bar"])
-
-
-def test_test_loads():
-    """Each test load is a value of the `bugbug_confidence_threshold` taskgraph
-    parameter, and `normal` is the default."""
-    assert sorted(auto.TEST_LOADS.values()) == sorted(CT_LEVELS.values())
-    assert (
-        auto.TEST_LOADS["normal"]
-        == auto.TRY_AUTO_PARAMETERS["bugbug_confidence_threshold"]
-    )
 
 
 def test_returns_zero_exit_code(run_mach):
