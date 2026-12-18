@@ -427,23 +427,17 @@ already_AddRefed<PushManager> PushManager::Create(JSContext* aCx,
   // (See also similar step in getSubscription())
   // However, we keep store the scope URL in the push manager
   // instead of the service worker registration, so we get the scope URL here.
-  nsIURI* documentURI = aWindow->GetDocumentURI();
-  if (NS_WARN_IF(!documentURI)) {
-    aRv.Throw(NS_ERROR_FAILURE);
-    return nullptr;
-  }
-  nsCOMPtr<nsIURI> scopeURI;
-  nsresult rv = NS_NewURI(getter_AddRefs(scopeURI), "/", documentURI);
-  if (NS_FAILED(rv)) {
-    aRv.Throw(rv);
-    return nullptr;
-  }
   nsAutoCString scopeURL;
-  rv = scopeURI->GetSpec(scopeURL);
-  if (NS_FAILED(rv)) {
-    aRv.Throw(rv);
-    return nullptr;
+  if (nsIURI* documentURI = aWindow->GetDocumentURI()) {
+    nsCOMPtr<nsIURI> scopeURI;
+    // Resolving the URI may fail, for example if window.pushManager is
+    // accessed from an about:srcdoc iframe. However, we should only fail
+    // when subscribe() is called, not when pushManager is accessed.
+    if (NS_SUCCEEDED(NS_NewURI(getter_AddRefs(scopeURI), "/", documentURI))) {
+      scopeURI->GetSpec(scopeURL);
+    }
   }
+
   GlobalObject global(aCx, aWindow->GetGlobalJSObject());
   return Create(global, NS_ConvertUTF8toUTF16(scopeURL), aRv);
 }

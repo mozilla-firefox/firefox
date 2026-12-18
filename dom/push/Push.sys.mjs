@@ -116,6 +116,16 @@ export class Push {
 
   subscribe(options) {
     lazy.console.debug("subscribe()", this._scope);
+    // _scope is the empty string if e.g. window.pushManager is accessed from an
+    // about:blank iframe. In these cases, we shouldn't allow subscriptions.
+    if (!this._scope) {
+      return this._window.Promise.reject(
+        new this._window.DOMException(
+          "Permission to create push subscription is denied.",
+          "NotAllowedError"
+        )
+      );
+    }
 
     return this.askPermission().then(
       () =>
@@ -171,6 +181,11 @@ export class Push {
 
   getSubscription() {
     lazy.console.debug("getSubscription()", this._scope);
+    // _scope is the empty string if e.g. window.pushManager is accessed from an
+    // about:blank iframe. In these cases, it's never possible to subscribe.
+    if (!this._scope) {
+      return this._window.Promise.resolve(null);
+    }
 
     return new this._window.Promise((resolve, reject) => {
       let callback = new PushSubscriptionCallback(this, resolve, reject);
