@@ -1159,24 +1159,6 @@ export let ProfileDataUpgrader = {
       Services.prefs.clearUserPref("browser.ipProtection.l10nGateVersion");
     }
 
-    if (
-      existingDataVersion < 187 &&
-      !Services.prefs.prefHasUserValue("sidebar.openTabsPanel.enabled")
-    ) {
-      // Open tabs was a default launcher tool behind a disabled pref. Now that
-      // the panel is enabled, keep it opt-in for users who never turned it on
-      // themselves.
-      let tools = Services.prefs
-        .getCharPref("sidebar.main.tools", "")
-        .split(",");
-      if (tools.includes("opentabs")) {
-        Services.prefs.setCharPref(
-          "sidebar.main.tools",
-          tools.filter(t => t != "opentabs").join(",")
-        );
-      }
-    }
-
     // Update the migration version.
     Services.prefs.setIntPref("browser.migration.version", newVersion);
   },

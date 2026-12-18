@@ -24,9 +24,10 @@ const DEFAULT_VERTICAL_VISIBILITY = "always-show";
 const DEFAULT_HORIZONTAL_VISIBILITY = "hide-on-close";
 
 // New panels that are ready to be introduced to new sidebar users should be added to this list;
-// ensure your feature flag is enabled at the same time you do this and that the tool ID is the
-// same value you added to toolsNameMap in browser-sidebar.js.
-const DEFAULT_LAUNCHER_TOOLS = "bookmarks,aichat,history,syncedtabs,passwords";
+// ensure your feature flag is enabled at the same time you do this and that its the same value as
+// what you added to .
+const DEFAULT_LAUNCHER_TOOLS =
+  "opentabs,bookmarks,aichat,history,syncedtabs,passwords";
 const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
   BrowserWindowTracker: "resource:///modules/BrowserWindowTracker.sys.mjs",

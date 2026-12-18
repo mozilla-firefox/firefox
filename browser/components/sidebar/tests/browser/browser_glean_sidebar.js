@@ -1070,6 +1070,9 @@ add_task(async function test_bookmarks_link_glean_probe() {
 });
 
 add_task(async function test_open_tabs_link_glean_probe() {
+  await SpecialPowers.pushPrefEnv({
+    set: [["sidebar.openTabsPanel.enabled", true]],
+  });
   await SidebarController.waitUntilStable();
   Services.fog.testResetFOG();
 
@@ -1118,5 +1121,6 @@ add_task(async function test_open_tabs_link_glean_probe() {
   BrowserTestUtils.removeTab(tab);
   SidebarController.hide();
   cleanUpExtraTabs();
+  await SpecialPowers.popPrefEnv();
   await SidebarController.waitUntilStable();
 });

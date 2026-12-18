@@ -3,6 +3,12 @@
 
 "use strict";
 
+add_setup(async () => {
+  await SpecialPowers.pushPrefEnv({
+    set: [["sidebar.openTabsPanel.enabled", true]],
+  });
+});
+
 async function showOpenTabsPanel() {
   await SidebarTestUtils.showPanel(window, "viewOpenTabsSidebar");
   const { contentDocument } = SidebarController.browser;
