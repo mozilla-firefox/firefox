@@ -98,7 +98,9 @@ public:
                                  const SkIRect& b,
                                  float tol=0.f);
     static bool QuadContainsRect(const SkM44& m, const SkRect& a, const SkRect& b, float tol=0.f);
-    // Like QuadContainsRect() but returns the edge test masks ordered T, R, B, L.
+    // Like QuadContainsRect() but returns the edge test masks ordered T, R, B, L. Per-edge masks
+    // are only meaningful when all four corners of inset 'b' map in front of the projection plane
+    // (preimage w' > 0); otherwise all lanes return false (0).
     static skvx::int4 QuadContainsRectMask(const SkM44& m, const SkRect& a, const SkRect& b,
                                            float tol=0.f);
 

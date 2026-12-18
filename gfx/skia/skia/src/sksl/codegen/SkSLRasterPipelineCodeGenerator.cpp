@@ -491,6 +491,13 @@ public:
 private:
     const raw_ref<const SkSL::Program> fProgram;
     SkSL::Context fContext;
+    // Owns rewritten indexed-swizzle expressions for the lifetime of the Generator (declared before
+    // fProgramSlots so it outlives cached keys) so cloned FunctionCall nodes cannot be freed and
+    // reused as stale keys in fProgramSlots. Keyed by the IndexExpression (rather than stored in a
+    // flat array) because Generator re-walks non-inlined function bodies at each call site;
+    // deduplicating avoids retaining duplicate clones and allocating redundant function result
+    // slots when the same helper is called multiple times.
+    THashMap<const IndexExpression*, std::unique_ptr<const Expression>> fRewrittenSwizzles;
     Builder fBuilder;
     raw_ptr<DebugTracePriv> fDebugTrace = nullptr;
     bool fWriteTraceOps = false;
@@ -722,11 +729,6 @@ public:
                                      SlotRange fixedOffset,
                                      AutoStack* dynamicOffset,
                                      SkSpan<const int8_t> swizzle) = 0;
-    /**
-     * Some lvalues refer to a temporary expression; these temps can be held in the
-     * scratch-expression field to ensure that they exist for the lifetime of the lvalue.
-     */
-    std::unique_ptr<Expression> fScratchExpression;
 };
 
 class ScratchLValue final : public LValue {
@@ -1302,17 +1304,20 @@ std::unique_ptr<LValue> Generator::makeLValue(const Expression& e, bool allowScr
         const IndexExpression& indexExpr = e.as<IndexExpression>();
 
         // If the index base is swizzled (`vec.zyx[idx]`), rewrite it into an equivalent
-        // non-swizzled form (`vec[uint3(2,1,0)[idx]]`).
-        if (std::unique_ptr<Expression> rewritten = Transform::RewriteIndexedSwizzle(fContext,
-                                                                                     indexExpr)) {
-            // Convert the rewritten expression into an lvalue.
-            std::unique_ptr<LValue> lvalue = this->makeLValue(*rewritten, allowScratch);
-            if (!lvalue) {
-                return nullptr;
+        // non-swizzled form (`vec[uint3(2,1,0)[idx]]`). Cache the rewritten tree on the Generator
+        // so cloned subexpressions stay alive for the full lifetime of fProgramSlots.
+        if (indexExpr.base()->is<Swizzle>()) {
+            const Expression* rewrittenPtr = nullptr;
+            if (std::unique_ptr<const Expression>* cached = fRewrittenSwizzles.find(&indexExpr)) {
+                rewrittenPtr = cached->get();
+            } else if (std::unique_ptr<Expression> rewritten =
+                               Transform::RewriteIndexedSwizzle(fContext, indexExpr)) {
+                rewrittenPtr = rewritten.get();
+                fRewrittenSwizzles.set(&indexExpr, std::move(rewritten));
             }
-            // We need to hold onto the rewritten expression for the lifetime of the lvalue.
-            lvalue->fScratchExpression = std::move(rewritten);
-            return lvalue;
+            if (rewrittenPtr) {
+                return this->makeLValue(*rewrittenPtr, allowScratch);
+            }
         }
         if (std::unique_ptr<LValue> base = this->makeLValue(*indexExpr.base(),
                                                             allowScratch)) {

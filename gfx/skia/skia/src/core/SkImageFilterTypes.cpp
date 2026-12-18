@@ -61,8 +61,8 @@ static constexpr float kRoundEpsilon = 1e-3f;
 //
 //  - The CPU analysis in analyzeBounds() needs integer dst edges to convert to float exactly, so
 //    that QuadContainsRectMask()'s recentering on the dst's center is also exact. That holds up to
-//    2^24. The 1/2px sample inset and kRoundEpsilon are applied (via 'tol') after recentering, to
-//    small values, so they don't require a tighter bound.
+//    2^24. The 1/2px pixel-center inset is applied (via 'tol') after recentering, to small values,
+//    so it doesn't require a tighter bound.
 //  - The GPU computes sample coordinates in float as well, and depending on the backend, may
 //    evaluate them at layer-space magnitudes (e.g. local coords derived from the inverse of an
 //    AutoSurface's origin translation before the image's translation is removed). In
@@ -72,6 +72,88 @@ static constexpr float kRoundEpsilon = 1e-3f;
 bool is_within_safe_float_range(const SkRect& r) {
     static constexpr float kMaxSafeCoord = 4194304.f; // 2^22
     return all(abs(skvx::float4::Load(&r.fLeft)) < kMaxSafeCoord);
+}
+
+// Estimates the worst-case image-space error (in texels) when the GPU evaluates
+// dstToImage * fragCoord (where dstToImage = inv(imageToDst)) in float32 over 'dstBounds', and
+// insets 'safeImageBounds' by that amount. Under strong minification or large offsets, dstToImage
+// can have large entries whose float32 ULP exceeds sub-texel margins even when both 'dstBounds'
+// and mapped 'safeImageBounds' are well within (-2^22, 2^22). Returns false if 'imageToDst' cannot
+// be inverted or the inverse evaluation is degenerate/non-finite (e.g. crossing w == 0).
+bool inset_for_gpu_inverse_error(const SkMatrix& imageToDst,
+                                 const SkRect& dstBounds,
+                                 float halfPixel,
+                                 SkRect* safeImageBounds) {
+    SkASSERT(safeImageBounds);
+
+    SkMatrix dstToImage;
+    if (!imageToDst.invert(&dstToImage)) {
+        return false;
+    }
+
+    // Exact per-axis integer translations within (-2^22, 2^22) are exact in float32 and need no
+    // extra inset along that axis (e.g. a 1D rescale that keeps one axis 1:1).
+    const bool exactIntX = imageToDst.isScaleTranslate() &&
+                           imageToDst.getScaleX() == 1.f &&
+                           SkScalarIsInt(imageToDst.getTranslateX());
+    const bool exactIntY = imageToDst.isScaleTranslate() &&
+                           imageToDst.getScaleY() == 1.f &&
+                           SkScalarIsInt(imageToDst.getTranslateY());
+    if (exactIntX && exactIntY) {
+        return true;
+    }
+
+    const float maxX = std::max(std::abs(dstBounds.fLeft), std::abs(dstBounds.fRight));
+    const float maxY = std::max(std::abs(dstBounds.fTop), std::abs(dstBounds.fBottom));
+    const float termU = std::abs(dstToImage.rc(0, 0)) * maxX +
+                        std::abs(dstToImage.rc(0, 1)) * maxY +
+                        std::abs(dstToImage.rc(0, 2));
+    const float termV = std::abs(dstToImage.rc(1, 0)) * maxX +
+                        std::abs(dstToImage.rc(1, 1)) * maxY +
+                        std::abs(dstToImage.rc(1, 2));
+
+    // Each float32 rounding contributes up to 0.5 * eps relative error (unit roundoff = 2^-24).
+    // Evaluating m00*x + m01*y + m02 on the GPU combines: (1) narrowing dstToImage from double to
+    // float in invert() (~0.5*eps), (2) 2 multiplies and 2 adds (~1.5*eps), and (3) GPU varying
+    // interpolation / perspective division slack (~2*eps) -> 4*eps total conservative bound.
+    static constexpr float kFltErrorScale = 4.f * std::numeric_limits<float>::epsilon();
+    float errU;
+    float errV;
+    if (dstToImage.hasPerspective()) {
+        const skvx::float4 px{dstBounds.fLeft  + halfPixel,
+                              dstBounds.fRight - halfPixel,
+                              dstBounds.fRight - halfPixel,
+                              dstBounds.fLeft  + halfPixel};
+        const skvx::float4 py{dstBounds.fTop    + halfPixel,
+                              dstBounds.fTop    + halfPixel,
+                              dstBounds.fBottom - halfPixel,
+                              dstBounds.fBottom - halfPixel};
+        const skvx::float4 w = dstToImage.rc(2, 0) * px +
+                               dstToImage.rc(2, 1) * py +
+                               dstToImage.rc(2, 2);
+        // dstToImage is the true algebraic inverse M^-1, so w = 1 / W_fwd; any corner with w <= 0
+        // maps onto or behind the projection plane and cannot lie inside the projected image.
+        if (!all(w > 0.f)) {
+            return false;
+        }
+        const float minW = skvx::min(w);
+        const float termW = std::abs(dstToImage.rc(2, 0)) * maxX +
+                            std::abs(dstToImage.rc(2, 1)) * maxY +
+                            std::abs(dstToImage.rc(2, 2));
+        const float maxImg = skvx::max(abs(skvx::float4::Load(&safeImageBounds->fLeft)));
+        errU = kFltErrorScale * (termU + maxImg * termW) / minW;
+        errV = kFltErrorScale * (termV + maxImg * termW) / minW;
+    } else {
+        errU = exactIntX ? 0.f : kFltErrorScale * termU;
+        errV = exactIntY ? 0.f : kFltErrorScale * termV;
+    }
+
+    if (!std::isfinite(errU) || !std::isfinite(errV)) {
+        return false;
+    }
+
+    safeImageBounds->inset(errU, errV);
+    return true;
 }
 
 std::pair<bool, bool> are_axes_nearly_integer_aligned(const LayerSpace<SkMatrix>& m,
@@ -867,22 +949,33 @@ SkEnumBitMask<FilterResult::BoundsAnalysis> FilterResult::analyzeBounds(
     //  - The kCanDrawDirectly early-outs above are geometry-limited and safe at any magnitude, and
     //    draw() asserts kRequiresShaderTiling is not set when using the transparent padding.
     if (!is_within_safe_float_range(pixelCenterBounds) ||
-        !is_within_safe_float_range(SkMatrix(netTransform).mapRect(safeImageBounds))) {
+        !is_within_safe_float_range(SkMatrixPriv::MapRect(netM44, safeImageBounds))) {
         analysis |= BoundsAnalysis::kRequiresShaderTiling;
         return analysis;
     }
 
     // QuadContainsRectMask() evaluates the test relative to an integer origin near the dst, which
     // keeps it precise at large (but exactly representable) coordinates. The 1/2px inset that
-    // represents where shader sampling is evaluated is passed as part of 'tol' so that it is also
-    // applied after that recentering.
+    // represents where shader sampling is evaluated is passed as 'tol' so that it is also applied
+    // after that recentering. Do not add kRoundEpsilon here: Step 3 is a subset-clamping safety
+    // gate on exact fragment centers, and any extra device-space inset shrinks the tested rect
+    // inward by kRoundEpsilon / scale texels, allowing minified draws to sample outside the image
+    // subset without shader clamping (b/584291467). Any linear-filtering safety margin is already
+    // applied in image space to 'safeImageBounds' above, and inset_for_gpu_inverse_error() adds
+    // an image-space margin for float32 GPU evaluation of inv(imageToDst).
     //
     // True if all pixel centers of 'pixelCenterBounds' are on the inside of each edge of
     // 'safeImageBounds', ordered T,R,B,L.
-    skvx::int4 edgeMask = SkRectPriv::QuadContainsRectMask(netM44,
-                                                           safeImageBounds,
-                                                           pixelCenterBounds,
-                                                           kHalfPixel + kRoundEpsilon);
+    skvx::int4 edgeMask{0};
+    if (inset_for_gpu_inverse_error(static_cast<const SkMatrix&>(netTransform),
+                                    pixelCenterBounds,
+                                    kHalfPixel,
+                                    &safeImageBounds)) {
+        edgeMask = SkRectPriv::QuadContainsRectMask(netM44,
+                                                    safeImageBounds,
+                                                    pixelCenterBounds,
+                                                    kHalfPixel);
+    }
     if (!all(edgeMask)) {
         // Sampling outside the image subset occurs, but if the edges that are exceeded are HW
         // edges, then we can avoid using shader-based tiling.
