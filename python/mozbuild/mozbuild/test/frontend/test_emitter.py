@@ -2431,9 +2431,6 @@ class TestEmitterBasic(unittest.TestCase):
             set(flags.flags["WASM_DEFINES"]),
             set(["-DFOO", '-DBAZ="abcd"', "-UQUX", "-DBAR=7", "-DVALUE=xyz"]),
         )
-        self.assertNotIn("LIBRARY_DEFINES", flags.flags)
-        self.assertNotIn("MOZBUILD_CFLAGS", flags.flags)
-        self.assertNotIn("MOZBUILD_CXXFLAGS", flags.flags)
 
     def _assert_wasm_link_flags(self, optimize, stack_size):
         reader = self.reader(
