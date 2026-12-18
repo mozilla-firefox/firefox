@@ -257,6 +257,119 @@ add_task(async function test_https_same_origin_redirect() {
   is(assertion.id, cred.id, "same-origin https: redirect: asserted the created credential");
 });
 
+add_task(async function test_ascii_encoding() {
+  await setWellKnownState("ascii_encoding");
+  let cred = await navigator.credentials.create(makeCredOptions());
+  ok(cred !== null, "ASCII encoding: credential created");
+  let assertion = await navigator.credentials.get(makeGetOptions(cred.rawId));
+  ok(assertion !== null, "ASCII encoding: assertion succeeds");
+  is(assertion.id, cred.id, "ASCII encoding: asserted the created credential");
+});
+
+add_task(async function test_emoji() {
+  await setWellKnownState("emoji");
+  let cred = await navigator.credentials.create(makeCredOptions());
+  ok(cred !== null, "emoji: credential created");
+  let assertion = await navigator.credentials.get(makeGetOptions(cred.rawId));
+  ok(assertion !== null, "emoji: assertion succeeds");
+  is(assertion.id, cred.id, "emoji: asserted the created credential");
+});
+
+add_task(async function test_ascii_emoji() {
+  await setWellKnownState("ascii_emoji");
+  let cred = await navigator.credentials.create(makeCredOptions());
+  ok(cred !== null, "ASCII emoji: credential created");
+  let assertion = await navigator.credentials.get(makeGetOptions(cred.rawId));
+  ok(assertion !== null, "ASCII emoji: assertion succeeds");
+  is(assertion.id, cred.id, "ASCII emoji: asserted the created credential");
+});
+
+add_task(async function test_empty_content_type() {
+  await setWellKnownState("empty_content_type");
+  let createErr = await navigator.credentials.create(makeCredOptions()).catch(e => e);
+  is(createErr.name, "SecurityError", "empty content-type: create gives SecurityError");
+  let getErr = await navigator.credentials.get(makeGetOptions()).catch(e => e);
+  is(getErr.name, "SecurityError", "empty content-type: get gives SecurityError");
+});
+
+add_task(async function test_latin1_encoding() {
+  await setWellKnownState("latin1_encoding");
+  let cred = await navigator.credentials.create(makeCredOptions());
+  ok(cred !== null, "Latin-1 encoding: credential created");
+  let assertion = await navigator.credentials.get(makeGetOptions(cred.rawId));
+  ok(assertion !== null, "Latin-1 encoding: assertion succeeds");
+  is(assertion.id, cred.id, "Latin-1 encoding: asserted the created credential");
+});
+
+add_task(async function test_no_content_type() {
+  await setWellKnownState("no_content_type");
+  let createErr = await navigator.credentials.create(makeCredOptions()).catch(e => e);
+  is(createErr.name, "SecurityError", "no content-type: create gives SecurityError");
+  let getErr = await navigator.credentials.get(makeGetOptions()).catch(e => e);
+  is(getErr.name, "SecurityError", "no content-type: get gives SecurityError");
+});
+
+add_task(async function test_silly_content_type() {
+  await setWellKnownState("silly_content_type");
+  let createErr = await navigator.credentials.create(makeCredOptions()).catch(e => e);
+  is(createErr.name, "SecurityError", "silly content-type: create gives SecurityError");
+  let getErr = await navigator.credentials.get(makeGetOptions()).catch(e => e);
+  is(getErr.name, "SecurityError", "silly content-type: get gives SecurityError");
+});
+
+add_task(async function test_utf8_encoding() {
+  await setWellKnownState("utf8_encoding");
+  let cred = await navigator.credentials.create(makeCredOptions());
+  ok(cred !== null, "UTF-8 encoding: credential created");
+  let assertion = await navigator.credentials.get(makeGetOptions(cred.rawId));
+  ok(assertion !== null, "UTF-8 encoding: assertion succeeds");
+  is(assertion.id, cred.id, "UTF-8 encoding: asserted the created credential");
+});
+
+add_task(async function test_utf8_emoji() {
+  await setWellKnownState("utf8_emoji");
+  let cred = await navigator.credentials.create(makeCredOptions());
+  ok(cred !== null, "emoji: credential created");
+  let assertion = await navigator.credentials.get(makeGetOptions(cred.rawId));
+  ok(assertion !== null, "emoji: assertion succeeds");
+  is(assertion.id, cred.id, "emoji: asserted the created credential");
+});
+
+add_task(async function test_utf16be_encoding() {
+  await setWellKnownState("utf16be_encoding");
+  let cred = await navigator.credentials.create(makeCredOptions());
+  ok(cred !== null, "UTF-16BE encoding: credential created");
+  let assertion = await navigator.credentials.get(makeGetOptions(cred.rawId));
+  ok(assertion !== null, "UTF-16BE encoding: assertion succeeds");
+  is(assertion.id, cred.id, "UTF-16BE encoding: asserted the created credential");
+});
+
+add_task(async function test_utf16be_encoding_undeclared() {
+  await setWellKnownState("utf16be_encoding_undeclared");
+  let createErr = await navigator.credentials.create(makeCredOptions()).catch(e => e);
+  is(createErr.name, "SecurityError", "UTF-16BE encoding undeclared: create gives SecurityError");
+  let getErr = await navigator.credentials.get(makeGetOptions()).catch(e => e);
+  is(getErr.name, "SecurityError", "UTF-16BE encoding undeclared: get gives SecurityError");
+});
+
+add_task(async function test_utf16le_encoding() {
+  await setWellKnownState("utf16le_encoding");
+  let cred = await navigator.credentials.create(makeCredOptions());
+  ok(cred !== null, "UTF-16LE encoding: credential created");
+  let assertion = await navigator.credentials.get(makeGetOptions(cred.rawId));
+  ok(assertion !== null, "UTF-16LE encoding: assertion succeeds");
+  is(assertion.id, cred.id, "UTF-16LE encoding: asserted the created credential");
+});
+
+add_task(async function test_utf16_encoding() {
+  await setWellKnownState("utf16_encoding");
+  let cred = await navigator.credentials.create(makeCredOptions());
+  ok(cred !== null, "UTF-16 encoding: credential created");
+  let assertion = await navigator.credentials.get(makeGetOptions(cred.rawId));
+  ok(assertion !== null, "UTF-16 encoding: assertion succeeds");
+  is(assertion.id, cred.id, "UTF-16 encoding: asserted the created credential");
+});
+
 add_task(async function test_wrong_content_type() {
   await setWellKnownState("wrong_content_type");
   let createErr = await navigator.credentials.create(makeCredOptions()).catch(e => e);

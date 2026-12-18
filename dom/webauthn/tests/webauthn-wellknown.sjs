@@ -6,6 +6,51 @@
 // The response content is controlled by the shared state key "webauthn-related-origin-state",
 // which is set by well-known-webauthn-state.sjs.
 
+/**
+ * Set the content type of the response for the current state.
+ *
+ * @param {string} state The current state of the response content
+ * @param {nsIHttpResponse} response HTTP response object
+ */
+function setContentType(state, response) {
+  switch (state) {
+    case "ascii_encoding":
+    case "ascii_emoji":
+      response.setHeader("Content-Type", "application/json;charset=US-ASCII");
+      break;
+    case "empty_content_type":
+      response.setHeader("Content-Type", "");
+      break;
+    case "latin1_encoding":
+      response.setHeader("Content-Type", "application/json;charset=ISO-8859-1");
+      break;
+    case "no_content_type":
+      break;
+    case "silly_content_type":
+      response.setHeader("Content-Type", "text/plain;charset=application/json");
+      break;
+    case "utf8_encoding":
+    case "utf8_emoji":
+      response.setHeader("Content-Type", "application/json;charset=UTF-8");
+      break;
+    case "utf16be_encoding":
+      response.setHeader("Content-Type", "application/json;charset=UTF-16BE");
+      return;
+    case "utf16le_encoding":
+      response.setHeader("Content-Type", "application/json;charset=UTF-16LE");
+      return;
+    case "utf16_encoding":
+      response.setHeader("Content-Type", "application/json;charset=UTF-16");
+      return;
+    case "wrong_content_type":
+      response.setHeader("Content-Type", "text/plain");
+      break;
+    default:
+      response.setHeader("Content-Type", "application/json");
+      break;
+  }
+}
+
 function handleRequest(request, response) {
   // When accessed directly as a redirect target (not via ^headers^), return a
   // valid well-known response without consulting shared state.
@@ -37,6 +82,20 @@ function handleRequest(request, response) {
 
   if (state === "not_found") {
     response.setStatusLine(request.httpVersion, 404, "Not Found");
+    // Blob storage services sometimes send error messages as JSON. Also make
+    // it look like a valid well-known response.
+    response.setHeader("Content-Type", "application/json");
+    response.write(
+      JSON.stringify({
+        error: {
+          code: "NotFound",
+          message: "Not found",
+          requestId: "1234",
+          hostId: "4",
+        },
+        origins: ["https://example.com"],
+      })
+    );
     return;
   }
 
@@ -92,16 +151,44 @@ function handleRequest(request, response) {
   }
 
   response.setStatusLine(request.httpVersion, 200, "OK");
-
-  if (state === "wrong_content_type") {
-    response.setHeader("Content-Type", "text/plain");
-    response.write(JSON.stringify({ origins: ["https://example.com"] }));
-    return;
-  }
-
-  response.setHeader("Content-Type", "application/json");
+  setContentType(state, response);
 
   switch (state) {
+    case "ascii_emoji":
+    case "utf8_emoji":
+    case "emoji":
+      // JS strings are UCS-2 or UTF-16, but nsIHttpResponse is only
+      // "guaranteed to work with ASCII data", and strips the high byte. So we
+      // need to encode this as UTF-8-in-UTF-16 for 😢 to make the other side
+      // without being turned into `U+003D U+0022` (`="`), which would be a
+      // JSON syntax error.
+      //
+      // Sending emoji encoded as UTF-8 to something expecting 8-bit ASCII is
+      // fine, as it will still be valid JSON (but mojibake).
+      response.write(
+        String.fromCharCode(
+          ...new TextEncoder().encode(
+            '{"origins":["https://example.com"],"😢":"🥸"}'
+          )
+        )
+      );
+      break;
+    case "utf16be_encoding":
+    case "utf16be_encoding_undeclared":
+      // Encoded as UTF-16BE-in-UTF-16 (per above). Includes an emoji with a
+      // surrogate pair low byte of " that will trigger a syntax JSON error if
+      // the high byte is discarded.
+      response.write(
+        '\0{\0"\0o\0r\0i\0g\0i\0n\0s\0"\0:\0[\0"\0h\0t\0t\0p\0s\0:\0/\0/\0e\0x\0a\0m\0p\0l\0e\0.\0c\0o\0m\0"\0]\0,\0"\0t\0e\0s\0t\0"\0:\0"\xd8=\xde"\0"\0}'
+      );
+      return;
+    case "utf16_encoding":
+    case "utf16le_encoding":
+      // Same as above, but encoded as UTF-16LE-in-UTF-16.
+      response.write(
+        '{\0"\0o\0r\0i\0g\0i\0n\0s\0"\0:\0[\0"\0h\0t\0t\0p\0s\0:\0/\0/\0e\0x\0a\0m\0p\0l\0e\0.\0c\0o\0m\0"\0]\0,\0"\0t\0e\0s\0t\0"\0:\0"\0=\xd8"\xde"\0}\0'
+      );
+      return;
     case "invalid_json":
       response.write("not valid json");
       break;

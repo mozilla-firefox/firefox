@@ -133,8 +133,10 @@ async function fetchAndValidateRelatedOrigin(aRpId, aCallerOrigin, aSignal) {
   if (req.status !== 200) {
     return false;
   }
-  const contentType = req.getResponseHeader("content-type") ?? "";
-  if (!contentType.includes("application/json")) {
+  const contentType = (req.getResponseHeader("content-type") ?? "").split(
+    ";"
+  )[0];
+  if (contentType != "application/json") {
     return false;
   }
 
