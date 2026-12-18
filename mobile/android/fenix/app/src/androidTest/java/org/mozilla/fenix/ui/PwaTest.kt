@@ -8,6 +8,8 @@ import androidx.compose.ui.test.junit4.v2.AndroidComposeTestRule as AndroidCompo
 import androidx.core.net.toUri
 import org.junit.Rule
 import org.junit.Test
+import org.mozilla.fenix.customannotations.Converted
+import org.mozilla.fenix.customannotations.Critical
 import org.mozilla.fenix.helpers.AppAndSystemHelper.clickSystemHomeScreenShortcutAddButton
 import org.mozilla.fenix.helpers.FenixTestRule
 import org.mozilla.fenix.helpers.HomeActivityTestRule
@@ -57,6 +59,12 @@ class PwaTest {
     }
 
     // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/845694
+    @Converted(
+        replacedBy = ["org.mozilla.fenix.ui.efficiency.tests.PWATest#appLikeExperiencePWATest"],
+        bug = 2105346,
+        since = "2026-12",
+    )
+    @Critical
     @Test
     fun appLikeExperiencePWATest() {
         navigationToolbar(composeTestRule) {}

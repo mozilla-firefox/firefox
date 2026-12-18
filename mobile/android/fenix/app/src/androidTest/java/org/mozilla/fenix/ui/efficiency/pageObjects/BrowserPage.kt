@@ -28,6 +28,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.mozilla.fenix.Config
 import org.mozilla.fenix.ext.components
+import org.mozilla.fenix.helpers.AppAndSystemHelper.isExternalAppBrowserActivityInCurrentTask
 import org.mozilla.fenix.helpers.DataGenerationHelper.getStringResource
 import org.mozilla.fenix.helpers.HomeActivityIntentTestRule
 import org.mozilla.fenix.helpers.TestAssetHelper.waitingTime
@@ -690,6 +691,20 @@ class BrowserPage(composeRule: AndroidComposeTestRule<HomeActivityIntentTestRule
     fun openMainMenu(): BrowserPage {
         mozClick(BrowserPageSelectors.MAIN_MENU_BUTTON)
 
+        return this
+    }
+
+    /**
+     * Assert the PWA opened in its own task as a standalone app: the current task's top activity is
+     * ExternalAppBrowserActivity (mirrors legacy PwaRobot.verifyPwaActivityInCurrentTask). The app-like window chrome
+     * (title, icon, custom color) cannot be read via UIAutomator, so the standalone-task check is the verifiable part
+     * of "opened as an installed app".
+     */
+    fun verifyPwaOpenedInStandaloneTask(): BrowserPage {
+        assertTrue(
+            "The PWA did not open in its own task as a standalone app",
+            isExternalAppBrowserActivityInCurrentTask(),
+        )
         return this
     }
 
