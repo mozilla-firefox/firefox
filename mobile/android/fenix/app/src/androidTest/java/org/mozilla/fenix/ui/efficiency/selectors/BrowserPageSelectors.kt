@@ -191,6 +191,17 @@ object BrowserPageSelectors : SelectorContainer {
             description = "Page content '$text' long-press target",
         )
 
+    // PAGE_CONTENT for a tap. A GeckoView tap can report UiObject.click() == false while the page's handlers are still
+    // being wired (the "Failed to click UiObject" flake), even though the tap lands. UiObject2.click() just injects the
+    // gesture. Same reasoning as PAGE_CONTENT_LONG_PRESS_TARGET.
+    @Suppress("FunctionName")
+    fun PAGE_CONTENT_TAP_TARGET(text: String = "") =
+        Selector(
+            strategy = SelectorStrategy.UIAUTOMATOR2_BY_TEXT_CONTAINS,
+            value = text,
+            description = "Page content '$text' tap target",
+        )
+
     // Exact-text long-press target. A CONTAINS match on a bare word can also resolve to a linked image whose
     // accessible name contains that word -- in pdfForm.pdf the painting is a Wikipedia hyperlink -- and long-pressing
     // the image raises the link context menu instead of the text-selection bar. Matching the full text run exactly

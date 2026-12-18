@@ -19,6 +19,7 @@ import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.Until
+import kotlin.test.assertNotNull
 import mozilla.components.browser.state.selector.selectedTab
 import mozilla.components.compose.browser.toolbar.concept.BrowserToolbarTestTags.ADDRESSBAR_URL
 import mozilla.components.compose.browser.toolbar.concept.BrowserToolbarTestTags.ADDRESSBAR_URL_BOX
@@ -168,6 +169,21 @@ class BrowserPage(composeRule: AndroidComposeTestRule<HomeActivityIntentTestRule
             waitingTime,
         )
         assertTrue(mDevice.wait(Until.findObject(By.textContains(text)), waitingTimeLong) != null)
+        return this
+    }
+
+    /**
+     * Verify [text] is rendered inside the web content (under the engineView), not device-wide like [verifyPageContent]
+     * — the URL bar and the HTTPS-Only interstitial both show the hostname, so only a scoped match proves the page body
+     * loaded.
+     */
+    fun verifyWebContent(text: String): BrowserPage {
+        val engineView = mDevice.wait(Until.findObject(By.res("$packageName:id/engineView")), waitingTime)
+        assertNotNull(engineView, "engineView not found")
+        assertNotNull(
+            engineView.wait(Until.findObject(By.textContains(text)), waitingTimeLong),
+            "Web content did not render text containing '$text'",
+        )
         return this
     }
 
@@ -446,12 +462,24 @@ class BrowserPage(composeRule: AndroidComposeTestRule<HomeActivityIntentTestRule
         return this
     }
 
+    /**
+     * Dismiss the HTTPS-Only interstitial by tapping "Continue to HTTP Site". The button going away only means the
+     * interstitial is gone, not that the right page loaded, so callers must assert the result with [verifyWebContent].
+     */
     fun continueToHttpSite(): BrowserPage {
-        // The HTTPS-Only error page renders its buttons only once the HTTP->HTTPS upgrade has failed,
-        // which lands after navigateToPage() has already returned on engineView. mozClick does a single
-        // non-polling lookup, so wait for the button to render first, otherwise the click races it.
+        // Tap via the UiObject2 backend (see PAGE_CONTENT_TAP_TARGET); UiObject.click() can spuriously report failure.
         verifyPageContent(HTTPS_ERROR_CONTINUE)
-        return clickPageContent(HTTPS_ERROR_CONTINUE)
+        mozClick(BrowserPageSelectors.PAGE_CONTENT_TAP_TARGET(HTTPS_ERROR_CONTINUE), WaitPolicy.Poll(waitingTime))
+        mozWaitUntilAbsent(BrowserPageSelectors.PAGE_CONTENT(HTTPS_ERROR_CONTINUE), timeout = waitingTime)
+        return this
+    }
+
+    /** Assert the HTTPS-Only interstitial does not reappear, i.e. the session's HTTP exception still applies. */
+    fun verifyHttpsOnlyInterstitialAbsent(): BrowserPage {
+        // Full waitingTime: a regressed exception repaints the interstitial only after the HTTPS upgrade fails, which
+        // can land well after navigateToPage returns and slip past a short window.
+        mozVerifyElementStaysAbsent(BrowserPageSelectors.PAGE_CONTENT(HTTPS_ERROR_CONTINUE), timeout = waitingTime)
+        return this
     }
 
     fun verifyOpenLinkInAppPrompt(appName: String): BrowserPage {
