@@ -861,6 +861,16 @@ impl AuthrsService {
 
         let mut relying_party_name = nsString::new();
         unsafe { args.GetRpName(&mut *relying_party_name) }.to_result()?;
+        let relying_party_name = if relying_party_name.is_empty() {
+            // https://bugzilla.mozilla.org/show_bug.cgi?id=2105575
+            // rp.name is OPTIONAL in CTAP2. Some authenticators incorrectly REQUIRE this because
+            // it is REQUIRED (but DEPRECATED) in WebAuthn-3. If the relying party name is empty,
+            // use the RP ID as a fall-back, so we always have something.
+            // https://www.w3.org/TR/webauthn-3/#dom-publickeycredentialentity-name:~:text=Relying%20Parties%20MAY%2C%20as%20a%20safe%20default%2C%20set%20this%20equal%20to%20the%20RP%20ID%2E
+            relying_party_id.to_string()
+        } else {
+            relying_party_name.to_string()
+        };
 
         let mut user_id = ThinVec::new();
         unsafe { args.GetUserId(&mut user_id) }.to_result()?;
@@ -982,7 +992,7 @@ impl AuthrsService {
             client_data_hash: client_data_hash_arr,
             relying_party: RelyingParty {
                 id: relying_party_id.to_string(),
-                name: None,
+                name: Some(relying_party_name),
             },
             origin: origin.clone(),
             user: PublicKeyCredentialUserEntity {

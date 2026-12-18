@@ -76,7 +76,12 @@ add_task(async function test_logging_make_credential() {
   let text = log.textContent;
   ok(text.includes("--> [CTAP2] MakeCredentials {"), "Request was logged");
   ok(text.includes('id: "example.com"'), "RP id was logged");
+  ok(text.includes('name: Some("relying party name")'), "RP name was logged");
   ok(text.includes('name: Some("Fox \\"Q\\"")'), "User name is intact");
+  ok(
+    text.includes('display_name: Some("user display name")'),
+    "User display name was logged"
+  );
 
   await BrowserTestUtils.removeTab(tab);
 });
