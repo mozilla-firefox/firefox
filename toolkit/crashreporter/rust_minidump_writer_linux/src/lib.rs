@@ -267,7 +267,7 @@ pub extern "C" fn minidump_writer_set_remote_unix_stream(
 /// `extra_data` must be either a valid pointer or null.
 #[no_mangle]
 pub unsafe extern "C" fn minidump_writer_dump(
-    mut context: Box<MinidumpWriterContext>,
+    context: Box<MinidumpWriterContext>,
     mut extra_data: Option<&mut ExtraCrashData>,
 ) -> bool {
     if let Some(ref mut extra_data) = extra_data {
@@ -285,13 +285,22 @@ pub unsafe extern "C" fn minidump_writer_dump(
             });
         }
     }
-    err_to_error_msg(extra_data, || {
-        context
-            .writer_config
-            .write(&mut context.dump_file)
+    let MinidumpWriterContext {
+        writer_config,
+        mut dump_file,
+        ..
+    } = *context;
+    let res = err_to_error_msg(extra_data, || {
+        writer_config
+            .write(&mut dump_file)
             .context("failed to write dump file")
     })
-    .is_some()
+    .is_some();
+    if res {
+        // The sync is best effort.
+        let _ = dump_file.sync_all();
+    }
+    res
 }
 
 /// Free the extra crash data created by [`minidump_writer_create()`].
