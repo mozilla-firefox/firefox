@@ -64,6 +64,11 @@
     }
   }
 
+  /* Updated to match window corner radius in Windows 11. */
+  @media (-moz-windows-11) {
+    --content-area-start-radius: var(--border-radius-small);
+  }
+
   outline: none;
   box-shadow: none;
   border-block-start: var(--border-width) solid var(--chrome-content-separator-color);
