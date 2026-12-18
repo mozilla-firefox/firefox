@@ -293,6 +293,12 @@ fn test_parse_attribute_fingerprint() {
              BC:EB:0B:23",
     );
 
+    let fingerprint = check_parse(
+        "fingerprint:SHA-256 CD:34:D1:62:16:95:7B:B7:EB:74:E2:39:27:97:EB:0B:23:73:AC:BC:\
+             27:97:EB:0B:23:73:AC:BC:CD:34:D1:62",
+    );
+    assert!(fingerprint.hash_algorithm == SdpAttributeFingerprintHashType::Sha256);
+
     assert!(parse_attribute("fingerprint:sha-1").is_err());
     assert!(parse_attribute(
         "fingerprint:unsupported CD:34:D1:62:16:95:7B:B7:EB:74:E1:39:27:97:EB:0B:23:73:AC:BC"

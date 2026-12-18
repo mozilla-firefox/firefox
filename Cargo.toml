@@ -289,6 +289,10 @@ icu_collections = { path = "third_party/rust/icu_collections" }
 icu_properties = { path = "third_party/rust/icu_properties" }
 icu_properties_data = { path = "third_party/rust/icu_properties_data" }
 
+# Locally patch webrtc-sdp to parse fingerprint hash names case-insensitively
+# (bug 2106541).
+webrtc-sdp = { path = "third_party/rust/webrtc-sdp" }
+
 # Patch autocfg to hide rustc output. Workaround for https://github.com/cuviper/autocfg/issues/30
 autocfg = { path = "third_party/rust/autocfg" }
 
