@@ -16,8 +16,7 @@ async function checkURLBarValueStays() {
           aFlags & Ci.nsIWebProgressListener.LOCATION_CHANGE_SAME_DOCUMENT,
           "Should only get a same document location change"
         );
-        gBrowser.selectedBrowser.removeProgressListener(filter);
-        filter = null;
+        gBrowser.removeProgressListener(listener);
         // Wait an extra tick before resolving.  We want to make sure that other
         // web progress listeners queued after this one are called before we
         // continue the test, in case the remainder of the test depends on those
@@ -27,11 +26,7 @@ async function checkURLBarValueStays() {
         executeSoon(resolve);
       },
     };
-    let filter = Cc[
-      "@mozilla.org/appshell/component/browser-status-filter;1"
-    ].createInstance(Ci.nsIWebProgress);
-    filter.addProgressListener(listener, Ci.nsIWebProgress.NOTIFY_ALL);
-    gBrowser.selectedBrowser.addProgressListener(filter);
+    gBrowser.addProgressListener(listener);
   });
   is(
     gURLBar.value,
