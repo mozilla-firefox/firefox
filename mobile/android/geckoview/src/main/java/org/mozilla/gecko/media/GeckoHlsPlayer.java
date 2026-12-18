@@ -22,7 +22,6 @@ import androidx.media3.common.TrackGroup;
 import androidx.media3.common.Tracks;
 import androidx.media3.common.util.UnstableApi;
 import androidx.media3.common.util.Util;
-import androidx.media3.datasource.DefaultDataSource;
 import androidx.media3.exoplayer.DefaultLoadControl;
 import androidx.media3.exoplayer.ExoPlayer;
 import androidx.media3.exoplayer.RendererCapabilities;
@@ -321,12 +320,9 @@ public class GeckoHlsPlayer
     }
   }
 
-  private HlsMediaSource.Factory buildDataSourceFactory(final Context ctx) {
+  private HlsMediaSource.Factory buildDataSourceFactory() {
     return new HlsMediaSource.Factory(
-        new DefaultDataSource.Factory(
-            ctx,
-            new HttpChannelDataSource.Factory(this)
-                .setUserAgent(GeckoSession.getDefaultUserAgent())));
+        new HttpChannelDataSource.Factory(this).setUserAgent(GeckoSession.getDefaultUserAgent()));
   }
 
   private long getDuration() {
@@ -774,7 +770,7 @@ public class GeckoHlsPlayer
 
     final Uri uri = Uri.parse(url);
     final MediaSource mediaSource =
-        buildDataSourceFactory(ctx).createMediaSource(MediaItem.fromUri(uri));
+        buildDataSourceFactory().createMediaSource(MediaItem.fromUri(uri));
     if (DEBUG) {
       Log.d(LOGTAG, "Uri is " + uri + ", ContentType is " + Util.inferContentType(uri));
     }
