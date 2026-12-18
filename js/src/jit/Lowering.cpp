@@ -3935,27 +3935,6 @@ void LIRGenerator::visitAdjustDataViewLength(MAdjustDataViewLength* ins) {
   defineReuseInput(lir, ins, 0);
 }
 
-void LIRGenerator::visitToBigInt(MToBigInt* ins) {
-  MDefinition* opd = ins->input();
-
-  switch (opd->type()) {
-    case MIRType::Value: {
-      auto* lir = new (alloc()) LValueToBigInt(useBox(opd));
-      assignSnapshot(lir, ins->bailoutKind());
-      define(lir, ins);
-      assignSafepoint(lir, ins);
-      break;
-    }
-
-    case MIRType::BigInt:
-      redefine(ins, opd);
-      break;
-
-    default:
-      MOZ_CRASH("unexpected type");
-  }
-}
-
 void LIRGenerator::visitToInt64(MToInt64* ins) {
   MDefinition* opd = ins->input();
 

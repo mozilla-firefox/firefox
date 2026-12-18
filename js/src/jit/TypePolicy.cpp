@@ -138,19 +138,6 @@ bool ArithPolicy::adjustInputs(TempAllocator& alloc, MInstruction* ins) const {
   return true;
 }
 
-bool BigIntArithPolicy::adjustInputs(TempAllocator& alloc,
-                                     MInstruction* ins) const {
-  MOZ_ASSERT(ins->type() == MIRType::BigInt);
-
-  for (size_t i = 0, e = ins->numOperands(); i < e; i++) {
-    if (!ConvertOperand<MToBigInt>(alloc, ins, i, MIRType::BigInt)) {
-      return false;
-    }
-  }
-
-  return true;
-}
-
 bool AllDoublePolicy::staticAdjustInputs(TempAllocator& alloc,
                                          MInstruction* ins) {
   for (size_t i = 0, e = ins->numOperands(); i < e; i++) {
@@ -727,26 +714,6 @@ bool ToInt32Policy::staticAdjustInputs(TempAllocator& alloc,
   return true;
 }
 
-bool ToBigIntPolicy::staticAdjustInputs(TempAllocator& alloc,
-                                        MInstruction* ins) {
-  MOZ_ASSERT(ins->isToBigInt());
-
-  MDefinition* in = ins->getOperand(0);
-  switch (in->type()) {
-    case MIRType::BigInt:
-    case MIRType::Value:
-      // No need for boxing for these types.
-      return true;
-    default:
-      // Any other types need to be boxed.
-      break;
-  }
-
-  in = BoxAt(alloc, ins, in);
-  ins->replaceOperand(0, in);
-  return true;
-}
-
 bool ToStringPolicy::staticAdjustInputs(TempAllocator& alloc,
                                         MInstruction* ins) {
   MOZ_ASSERT(ins->isToString());
@@ -1016,7 +983,6 @@ bool ClampPolicy::adjustInputs(TempAllocator& alloc, MInstruction* ins) const {
 #define TYPE_POLICY_LIST(_)     \
   _(AllDoublePolicy)            \
   _(ArithPolicy)                \
-  _(BigIntArithPolicy)          \
   _(BitwisePolicy)              \
   _(BoxInputsPolicy)            \
   _(CallPolicy)                 \
@@ -1030,7 +996,6 @@ bool ClampPolicy::adjustInputs(TempAllocator& alloc, MInstruction* ins) const {
   _(TestPolicy)                 \
   _(ToDoublePolicy)             \
   _(ToInt32Policy)              \
-  _(ToBigIntPolicy)             \
   _(ToStringPolicy)             \
   _(ToInt64Policy)              \
   _(TypedArrayFillPolicy)

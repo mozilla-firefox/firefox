@@ -84,14 +84,6 @@ class ArithPolicy final : public TypePolicy {
                                   MInstruction* def) const override;
 };
 
-class BigIntArithPolicy final : public TypePolicy {
- public:
-  constexpr BigIntArithPolicy() = default;
-  EMPTY_DATA_;
-  [[nodiscard]] bool adjustInputs(TempAllocator& alloc,
-                                  MInstruction* def) const override;
-};
-
 class AllDoublePolicy final : public TypePolicy {
  public:
   constexpr AllDoublePolicy() = default;
@@ -384,19 +376,6 @@ class ToDoublePolicy final : public TypePolicy {
 class ToInt32Policy final : public TypePolicy {
  public:
   constexpr ToInt32Policy() = default;
-  EMPTY_DATA_;
-  [[nodiscard]] static bool staticAdjustInputs(TempAllocator& alloc,
-                                               MInstruction* def);
-  [[nodiscard]] bool adjustInputs(TempAllocator& alloc,
-                                  MInstruction* def) const override {
-    return staticAdjustInputs(alloc, def);
-  }
-};
-
-// Box any non-BigInts as input to a ToBigInt instruction.
-class ToBigIntPolicy final : public TypePolicy {
- public:
-  constexpr ToBigIntPolicy() = default;
   EMPTY_DATA_;
   [[nodiscard]] static bool staticAdjustInputs(TempAllocator& alloc,
                                                MInstruction* def);

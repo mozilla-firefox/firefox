@@ -1183,9 +1183,6 @@
 - name: WasmBuiltinTruncateToInt32
   gen_boilerplate: false
 
-- name: ToBigInt
-  gen_boilerplate: false
-
 - name: ToInt64
   gen_boilerplate: false
 

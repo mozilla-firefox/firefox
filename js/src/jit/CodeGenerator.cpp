@@ -1081,32 +1081,6 @@ void CodeGenerator::visitValueToFloat16(LValueToFloat16* lir) {
   bailoutFrom(&fail, lir->snapshot());
 }
 
-void CodeGenerator::visitValueToBigInt(LValueToBigInt* lir) {
-  ValueOperand operand = ToValue(lir->input());
-  Register output = ToRegister(lir->output());
-
-  using Fn = BigInt* (*)(JSContext*, HandleValue);
-  auto* ool =
-      oolCallVM<Fn, ToBigInt>(lir, ArgList(operand), StoreRegisterTo(output));
-
-  Register tag = masm.extractTag(operand, output);
-
-  Label notBigInt, done;
-  masm.branchTestBigInt(Assembler::NotEqual, tag, &notBigInt);
-  masm.unboxBigInt(operand, output);
-  masm.jump(&done);
-  masm.bind(&notBigInt);
-
-  masm.branchTestBoolean(Assembler::Equal, tag, ool->entry());
-  masm.branchTestString(Assembler::Equal, tag, ool->entry());
-
-  // ToBigInt(object) can have side-effects; all other types throw a TypeError.
-  bailout(lir->snapshot());
-
-  masm.bind(ool->rejoin());
-  masm.bind(&done);
-}
-
 void CodeGenerator::visitInt32ToDouble(LInt32ToDouble* lir) {
   masm.convertInt32ToDouble(ToRegister(lir->input()),
                             ToFloatRegister(lir->output()));

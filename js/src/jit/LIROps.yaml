@@ -1813,14 +1813,6 @@
   num_temps: 2
   mir_op: TruncateToInt32
 
-- name: ValueToBigInt
-  doc: |
-    Convert a value to a BigInt.
-  result_type: WordSized
-  operands:
-    input: BoxedValue
-  mir_op: ToBigInt
-
 - name: DoubleToInt32
   doc: |
     Convert a double to an int32.
