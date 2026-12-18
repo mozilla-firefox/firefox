@@ -15348,7 +15348,7 @@
 # visible again if this pref is turned off.
 - name: network.cookie.blockFileScheme
   type: RelaxedAtomicBool
-  value: @IS_NIGHTLY_BUILD@
+  value: true
   mirror: always
 
 # Whether to support CHIPS(Cookies Having Independent Partitioned State).
