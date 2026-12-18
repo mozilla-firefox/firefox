@@ -11569,7 +11569,7 @@
 # FIXME: Enable once bug 2075214 is solved.
 - name: layout.css.grid-intrinsic-sizing.measure-bsize
   type: bool
-  value: false
+  value: true
   mirror: always
 
 # Should we propagate baseline alignment information from a parent grid into
