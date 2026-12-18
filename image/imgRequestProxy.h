@@ -11,6 +11,7 @@
 #include "mozilla/PreloaderBase.h"
 #include "mozilla/TimeStamp.h"
 #include "mozilla/UniquePtr.h"
+#include "mozilla/dom/PaintTimingInfo.h"
 #include "mozilla/gfx/Rect.h"
 #include "nsCOMPtr.h"
 #include "nsIPrincipal.h"
@@ -127,20 +128,20 @@ class imgRequestProxy : public mozilla::PreloaderBase,
   imgRequest* GetOwner() const;
 
   struct LCPTimings {
-    bool AreSet() const { return mLoadTime.isSome() && mRenderTime.isSome(); }
+    bool AreSet() const { return mLoadTime.isSome() && mPaintTimingInfo; }
 
     void Reset() {
       mLoadTime = mozilla::Nothing();
-      mRenderTime = mozilla::Nothing();
+      mPaintTimingInfo = nullptr;
     }
 
     mozilla::Maybe<mozilla::TimeStamp> mLoadTime;
-    mozilla::Maybe<mozilla::TimeStamp> mRenderTime;
+    RefPtr<mozilla::dom::PaintTimingInfo> mPaintTimingInfo;
 
     void Set(const mozilla::TimeStamp& aLoadTime,
-             const mozilla::TimeStamp& aRenderTime) {
+             mozilla::dom::PaintTimingInfo* aPaintTimingInfo) {
       mLoadTime = Some(aLoadTime);
-      mRenderTime = Some(aRenderTime);
+      mPaintTimingInfo = aPaintTimingInfo;
     }
   };
 

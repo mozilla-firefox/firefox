@@ -2837,7 +2837,7 @@ void nsPresContext::NotifyContentfulPaint() {
                  "Most recent refresh timestamp should exist since we are in "
                  "a refresh driver tick");
       auto paintTiming = MakeRefPtr<PerformancePaintTiming>(
-          perf, u"first-contentful-paint"_ns, nowTime);
+          perf, u"first-contentful-paint"_ns, mPaintTimingInfo);
       perf->SetFCPTimingEntry(paintTiming);
 
       if (profiler_thread_is_being_profiled_for_markers()) {

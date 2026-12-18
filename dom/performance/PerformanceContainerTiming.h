@@ -9,6 +9,7 @@
 
 #include "mozilla/dom/DOMRect.h"
 #include "mozilla/dom/Element.h"
+#include "mozilla/dom/PaintTimingInfo.h"
 #include "mozilla/dom/PerformanceContainerTimingBinding.h"
 #include "mozilla/dom/PerformanceEntry.h"
 #include "nsCycleCollectionParticipant.h"
@@ -48,8 +49,8 @@ class PerformanceContainerTiming final : public PerformanceEntry {
                              Element* aContainerRoot,
                              const nsAString& aIdentifier,
                              const nsRect& aIntersectionRect, uint64_t aSize,
-                             const TimeStamp& aFirstRenderTime,
-                             const TimeStamp& aPaintTime,
+                             PaintTimingInfo* aFirstPaintTimingInfo,
+                             PaintTimingInfo* aPaintTimingInfo,
                              Element* aLastPaintedElement);
 
   JSObject* WrapObject(JSContext* aCx,
@@ -67,8 +68,10 @@ class PerformanceContainerTiming final : public PerformanceEntry {
 
   DOMHighResTimeStamp StartTime() const override;
 
-  DOMHighResTimeStamp PaintTime() const { return StartTime(); }
-  Nullable<DOMHighResTimeStamp> GetPresentationTime() const { return nullptr; }
+  DOMHighResTimeStamp PaintTime() const;
+  Nullable<DOMHighResTimeStamp> GetPresentationTime() const;
+
+  PaintTimingInfo* GetPaintTimingInfo() const { return mPaintTimingInfo; }
 
   Element* GetLastPaintedElement() const;
 
@@ -89,8 +92,8 @@ class PerformanceContainerTiming final : public PerformanceEntry {
   mutable RefPtr<DOMRectReadOnly> mIntersectionRectObject;
   uint64_t mSize;
 
-  TimeStamp mFirstRenderTime;
-  TimeStamp mPaintTime;
+  const RefPtr<PaintTimingInfo> mFirstPaintTimingInfo;
+  const RefPtr<PaintTimingInfo> mPaintTimingInfo;
 };
 
 }  // namespace mozilla::dom

@@ -8,9 +8,13 @@
 #define mozilla_dom_PaintTimingInfo_h
 
 #include "mozilla/TimeStamp.h"
+#include "mozilla/dom/Nullable.h"
+#include "nsDOMNavigationTiming.h"
 #include "nsISupportsImpl.h"
 
 namespace mozilla::dom {
+
+class Performance;
 
 // https://w3c.github.io/paint-timing/#paint-timing-info
 // One instance is created per paint and shared by every entry that paint
@@ -27,10 +31,28 @@ class PaintTimingInfo final {
     return mRenderingUpdateEndTime;
   }
 
+  // Null when no presentation time is known.
+  const TimeStamp& PresentationTime() const { return mPresentationTime; }
+
+  // https://w3c.github.io/paint-timing/#default-paint-timestamp
+  const TimeStamp& RawDefaultPaintTimestamp() const {
+    return mPresentationTime.IsNull() ? mRenderingUpdateEndTime
+                                      : mPresentationTime;
+  }
+
+  // Web-exposed values, with aPerformance's time precision reduction applied.
+  // https://w3c.github.io/paint-timing/#dom-painttimingmixin-painttime
+  DOMHighResTimeStamp PaintTime(Performance* aPerformance) const;
+  // https://w3c.github.io/paint-timing/#dom-painttimingmixin-presentationtime
+  Nullable<DOMHighResTimeStamp> GetPresentationTime(
+      Performance* aPerformance) const;
+  DOMHighResTimeStamp DefaultPaintTimestamp(Performance* aPerformance) const;
+
  private:
   ~PaintTimingInfo() = default;
 
   const TimeStamp mRenderingUpdateEndTime;
+  TimeStamp mPresentationTime;
 };
 
 }  // namespace mozilla::dom

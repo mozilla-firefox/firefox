@@ -36,6 +36,7 @@ EXPORTS.mozilla.dom += [
 UNIFIED_SOURCES += [
     "EventCounts.cpp",
     "LargestContentfulPaint.cpp",
+    "PaintTimingInfo.cpp",
     "Performance.cpp",
     "PerformanceContainerTiming.cpp",
     "PerformanceEntry.cpp",

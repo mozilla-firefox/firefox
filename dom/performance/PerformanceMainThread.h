@@ -6,6 +6,7 @@
 #define mozilla_dom_PerformanceMainThread_h
 
 #include "LargestContentfulPaint.h"
+#include "PaintTimingInfo.h"
 #include "Performance.h"
 #include "PerformanceInteractionMetrics.h"
 #include "PerformanceStorage.h"
@@ -31,7 +32,7 @@ struct ContainerTimingRecord {
   nsRegion mPaintedRegion;
   uint64_t mPaintedRegionArea = 0;
   nsString mIdentifier;
-  TimeStamp mFirstRenderTime;
+  RefPtr<PaintTimingInfo> mFirstPaintTimingInfo;
   RefPtr<Element> mLastNewPaintedAreaElement;
   uint64_t mLastNewPaintedAreaSize = 0;
   bool mHasPendingChanges = false;

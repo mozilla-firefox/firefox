@@ -379,7 +379,6 @@ void PerformanceMainThread::FinalizeContainerTimingEntries() {
   if (!paintTimingInfo) {
     return;
   }
-  const TimeStamp& paintTime = paintTimingInfo->RenderingUpdateEndTime();
 
   // https://wicg.github.io/container-timing/#emit-container-timing-entries
   for (auto iter = mContainerTimingRecords.Iter(); !iter.Done(); iter.Next()) {
@@ -396,8 +395,8 @@ void PerformanceMainThread::FinalizeContainerTimingEntries() {
       continue;
     }
 
-    if (record.mFirstRenderTime.IsNull()) {
-      record.mFirstRenderTime = paintTime;
+    if (!record.mFirstPaintTimingInfo) {
+      record.mFirstPaintTimingInfo = paintTimingInfo;
     }
 
     // The intersectionRect is the bounding box of the painted region; size is
@@ -407,14 +406,14 @@ void PerformanceMainThread::FinalizeContainerTimingEntries() {
         static_cast<uint64_t>(AppUnitsPerCSSPixel()) * AppUnitsPerCSSPixel();
     uint64_t sizeInPixels = record.mPaintedRegionArea / appUnitsPerPixelSquared;
 
-    // We emit once per frame from the paint pipeline, so mFirstRenderTime
+    // We emit once per frame from the paint pipeline, so mFirstPaintTimingInfo
     // stands in for the spec's per-record paintTimingInfo and the emit-frame
-    // paintTime stands in for lastNewPaintedAreaPaintTimingInfo.
+    // paintTimingInfo stands in for lastNewPaintedAreaPaintTimingInfo.
     RefPtr<PerformanceContainerTiming> containerEntry =
-        new PerformanceContainerTiming(this, containerRoot, record.mIdentifier,
-                                       intersectionRect, sizeInPixels,
-                                       record.mFirstRenderTime, paintTime,
-                                       record.mLastNewPaintedAreaElement);
+        new PerformanceContainerTiming(
+            this, containerRoot, record.mIdentifier, intersectionRect,
+            sizeInPixels, record.mFirstPaintTimingInfo, paintTimingInfo,
+            record.mLastNewPaintedAreaElement);
     QueueContainerTimingEntry(containerEntry);
 
     record.ClearPendingChanges();
@@ -903,7 +902,6 @@ void PerformanceMainThread::ProcessElementTiming() {
   // TODO(sefeng): Check the timestamp after this issue is resolved.
   PaintTimingInfo* paintTimingInfo = presContext->GetPaintTimingInfo();
   MOZ_ASSERT(paintTimingInfo);
-  TimeStamp rawNowTime = paintTimingInfo->RenderingUpdateEndTime();
 
   MOZ_ASSERT(GetRelevantGlobal());
   Document* document = GetRelevantGlobal()->GetAsInnerWindow()->GetExtantDoc();
@@ -920,11 +918,12 @@ void PerformanceMainThread::ProcessElementTiming() {
       continue;
     }
 
-    MOZ_ASSERT(imagePendingRendering.mLoadTime <= rawNowTime);
+    MOZ_ASSERT(imagePendingRendering.mLoadTime <=
+               paintTimingInfo->RenderingUpdateEndTime());
     if (imgRequestProxy* requestProxy =
             imagePendingRendering.GetImgRequestProxy()) {
       requestProxy->GetLCPTimings().Set(imagePendingRendering.mLoadTime,
-                                        rawNowTime);
+                                        paintTimingInfo);
     }
   }
 
@@ -954,8 +953,8 @@ void PerformanceMainThread::FinalizeLCPEntriesForText() {
   if (canFinalize) {
     for (const auto& textFrameUnion : textFrameUnion) {
       LCPHelpers::FinalizeLCPEntryForText(
-          this, paintTimingInfo->RenderingUpdateEndTime(),
-          textFrameUnion.GetKey(), textFrameUnion.GetData(), presContext);
+          this, paintTimingInfo, textFrameUnion.GetKey(),
+          textFrameUnion.GetData(), presContext);
     }
   }
   MOZ_ASSERT(GetTextFrameUnions().IsEmpty());

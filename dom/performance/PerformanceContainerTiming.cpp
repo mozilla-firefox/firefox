@@ -35,17 +35,19 @@ NS_IMPL_RELEASE_INHERITED(PerformanceContainerTiming, PerformanceEntry)
 PerformanceContainerTiming::PerformanceContainerTiming(
     PerformanceMainThread* aPerformance, Element* aContainerRoot,
     const nsAString& aIdentifier, const nsRect& aIntersectionRect,
-    uint64_t aSize, const TimeStamp& aFirstRenderTime,
-    const TimeStamp& aPaintTime, Element* aLastPaintedElement)
+    uint64_t aSize, PaintTimingInfo* aFirstPaintTimingInfo,
+    PaintTimingInfo* aPaintTimingInfo, Element* aLastPaintedElement)
     : PerformanceEntry(aPerformance->GetParentObject(), u""_ns,
                        nsGkAtoms::container),
       mPerformance(aPerformance),
       mIdentifier(aIdentifier),
       mIntersectionRect(aIntersectionRect),
       mSize(aSize),
-      mFirstRenderTime(aFirstRenderTime),
-      mPaintTime(aPaintTime) {
+      mFirstPaintTimingInfo(aFirstPaintTimingInfo),
+      mPaintTimingInfo(aPaintTimingInfo) {
   MOZ_ASSERT(mPerformance);
+  MOZ_ASSERT(mFirstPaintTimingInfo);
+  MOZ_ASSERT(mPaintTimingInfo);
   MOZ_ASSERT(aContainerRoot);
   MOZ_ASSERT(!aContainerRoot->ChromeOnlyAccess());
   mContainerElement = do_GetWeakReference(aContainerRoot);
@@ -98,11 +100,20 @@ already_AddRefed<DOMRectReadOnly> PerformanceContainerTiming::IntersectionRect()
 }
 
 DOMHighResTimeStamp PerformanceContainerTiming::FirstRenderTime() const {
-  return mPerformance->GetReducedTimePrecisionDOMHighRes(mFirstRenderTime);
+  return mFirstPaintTimingInfo->DefaultPaintTimestamp(mPerformance);
 }
 
 DOMHighResTimeStamp PerformanceContainerTiming::StartTime() const {
-  return mPerformance->GetReducedTimePrecisionDOMHighRes(mPaintTime);
+  return mPaintTimingInfo->DefaultPaintTimestamp(mPerformance);
+}
+
+DOMHighResTimeStamp PerformanceContainerTiming::PaintTime() const {
+  return mPaintTimingInfo->PaintTime(mPerformance);
+}
+
+Nullable<DOMHighResTimeStamp> PerformanceContainerTiming::GetPresentationTime()
+    const {
+  return mPaintTimingInfo->GetPresentationTime(mPerformance);
 }
 
 // ContainerTimingHelpers implementation
