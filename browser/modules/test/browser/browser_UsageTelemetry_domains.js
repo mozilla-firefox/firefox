@@ -8,46 +8,6 @@ const TELEMETRY_SUBSESSION_TOPIC = "internal-telemetry-after-subsession-split";
 // Reset internal URI counter in case URIs were opened by other tests.
 Services.obs.notifyObservers(null, TELEMETRY_SUBSESSION_TOPIC);
 
-/**
- * Waits for the web progress listener associated with this tab to fire an
- * onLocationChange for a non-error page.
- *
- * @param {xul:browser} browser
- *        A xul:browser.
- *
- * @returns {Promise<void>}
- *   Resolves when a non-error page has been navigated to.
- */
-function browserLocationChanged(browser) {
-  return new Promise(resolve => {
-    let wpl = {
-      onStateChange() {},
-      onSecurityChange() {},
-      onStatusChange() {},
-      onContentBlockingEvent() {},
-      onLocationChange(aWebProgress, aRequest, aURI, aFlags) {
-        if (!(aFlags & Ci.nsIWebProgressListener.LOCATION_CHANGE_ERROR_PAGE)) {
-          browser.webProgress.removeProgressListener(filter);
-          filter.removeProgressListener(wpl);
-          resolve();
-        }
-      },
-      QueryInterface: ChromeUtils.generateQI([
-        "nsIWebProgressListener",
-        "nsIWebProgressListener2",
-      ]),
-    };
-    const filter = Cc[
-      "@mozilla.org/appshell/component/browser-status-filter;1"
-    ].createInstance(Ci.nsIWebProgress);
-    filter.addProgressListener(wpl, Ci.nsIWebProgress.NOTIFY_ALL);
-    browser.webProgress.addProgressListener(
-      filter,
-      Ci.nsIWebProgress.NOTIFY_ALL
-    );
-  });
-}
-
 add_task(async function test_URIAndDomainCounts() {
   // Let's reset the counts.
   Services.telemetry.clearScalars();
@@ -136,7 +96,10 @@ add_task(async function test_URIAndDomainCounts() {
   checkCounts({ totalURIs: 2, domainCount: 1, totalUnfilteredURIs: 2 });
 
   // Check that we're counting page fragments.
-  let loadingStopped = browserLocationChanged(newWin.gBrowser.selectedBrowser);
+  let loadingStopped = BrowserTestUtils.waitForLocationChange(
+    newWin.gBrowser,
+    "http://example.com/#2"
+  );
   BrowserTestUtils.startLoadingURIString(
     newWin.gBrowser.selectedBrowser,
     "http://example.com/#2"
