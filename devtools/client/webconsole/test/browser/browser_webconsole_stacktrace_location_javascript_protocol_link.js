@@ -11,7 +11,9 @@ add_task(async function testJavascriptProtocolUrlInTrace() {
     gBrowser.tabContainer,
     "TabSelect"
   );
-  const tracedMsg = await executeAndWaitForMessageByType(
+  // The console only renders messages while its tab is visible, so select the
+  // tab back before waiting for the message logged from the popup.
+  const onTracedMsg = executeAndWaitForMessageByType(
     hud,
     `open("javascript:opener.console.trace('traced')")`,
     "traced",
@@ -19,6 +21,7 @@ add_task(async function testJavascriptProtocolUrlInTrace() {
   );
   await onPopupTabSelected;
   gBrowser.selectedTab = tab;
+  const tracedMsg = await onTracedMsg;
 
   const framesNode = await waitFor(() =>
     tracedMsg.node.querySelector(".frames")
