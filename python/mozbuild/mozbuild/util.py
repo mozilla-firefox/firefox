@@ -29,11 +29,6 @@ except ImportError:
 
 from mozbuild.dirutils import ensureParentDir
 
-try:
-    import psutil
-except Exception:
-    psutil = None
-
 MOZBUILD_METRICS_PATH = os.path.abspath(
     os.path.join(__file__, "..", "..", "metrics.yaml")
 )
@@ -1371,6 +1366,10 @@ def cpu_count():
         return len(os.sched_getaffinity(0))
     except (AttributeError, OSError):
         pass
+    try:
+        import psutil
+    except Exception:
+        psutil = None
     if psutil:
         try:
             return len(psutil.Process().cpu_affinity())
