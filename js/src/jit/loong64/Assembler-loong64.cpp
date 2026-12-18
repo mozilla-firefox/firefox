@@ -12,6 +12,7 @@
 #include <algorithm>
 #include <cstdint>
 #include <iterator>
+#include <type_traits>
 
 #include "gc/Marking.h"
 #include "jit/AutoWritableJitCode.h"
@@ -3423,7 +3424,10 @@ constexpr uint32_t MinifloatF64ExponentImm6Set = 0b011111111;
 constexpr uint64_t EvenF32HighWordMask = ((UINT64_C(1) << Data32Bits) - 1)
                                          << Data32Bits;
 
-constexpr uint8_t ByteAt(uint64_t value, uint32_t index) {
+template <typename T>
+constexpr uint8_t ByteAt(T value, uint8_t index) {
+  static_assert(std::is_same_v<T, uint16_t> || std::is_same_v<T, uint32_t> ||
+                std::is_same_v<T, uint64_t>);
   return static_cast<uint8_t>((value >> (8 * index)) & 0xFF);
 }
 
@@ -3720,10 +3724,10 @@ class VldiModeBroadcastU8Shl8To16
       return std::nullopt;
     }
     const uint16_t half = static_cast<uint16_t>(lanes[0]);
-    if ((half & 0xFF) != 0) {
+    if (ByteAt(half, 0) != 0) {
       return std::nullopt;
     }
-    return half >> 8;
+    return ByteAt(half, 1);
   }
 };
 
@@ -3740,7 +3744,10 @@ class VldiModeBroadcastU8To16
       return std::nullopt;
     }
     const uint16_t half = static_cast<uint16_t>(lanes[0]);
-    return half <= 0xFF ? std::make_optional(half) : std::nullopt;
+    if (ByteAt(half, 1) != 0) {
+      return std::nullopt;
+    }
+    return ByteAt(half, 0);
   }
 };
 
