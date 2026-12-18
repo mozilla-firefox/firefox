@@ -133,6 +133,32 @@ site-rules-inclusion-prompt =
 ipprotection-settings-link =
   .label = Settings
 
+## Auto-on at browser launch in-panel promo
+
+ip-protection-auto-on-promo =
+  .heading = Turn on VPN automatically?
+  .message = VPN will turn on each time you start up { -brand-short-name }.
+ip-protection-auto-on-promo-button = Use this setting
+ip-protection-auto-on-promo-success =
+  .heading = Saved. VPN will turn on whenever you start { -brand-short-name }
+  .message = Change this anytime in settings.
+
+## Auto-on at browser launch in about:settings
+
+ip-protection-site-rules-button-2 =
+  .label = Manage VPN rules
+  .description = Set rules to turn VPN on or off automatically.
+
+ip-protection-browser-rules-section =
+  .label = Browser rules
+  .description = Set rules for how VPN works across { -brand-short-name }. Your website rules always apply first.
+ip-protection-auto-on-toggle =
+  .label = Always turn on VPN when I start { -brand-short-name }
+
+## Auto-on confirmation hint displayed when browser is launched with autostart enabled
+
+ip-protection-auto-on-confirmation-hint = VPN is on
+
 ## Status card
 
 ipprotection-connection-status-connected-1 = VPN is on
