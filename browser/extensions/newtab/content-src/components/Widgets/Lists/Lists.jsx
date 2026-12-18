@@ -190,7 +190,6 @@ function Lists({
   const isMediumSize = widgetSize === "medium";
 
   const inputRef = useRef(null);
-  const reorderListRef = useRef(null);
   const widgetRef = useRef(null);
   const switcherButtonRef = useRef(null);
   const focusSwitcherAfterEditRef = useRef(false);
@@ -303,20 +302,13 @@ function Lists({
     [selectedList, reorderLists]
   );
 
-  useEffect(() => {
-    const reorderNode = reorderListRef.current;
-
-    function handleReorder(e) {
+  const handleReorder = useCallback(
+    e => {
       const { draggedElement, targetElement, position } = e.detail;
       reorderLists(draggedElement, targetElement, position === -1);
-    }
-
-    reorderNode?.addEventListener("reorder", handleReorder);
-
-    return () => {
-      reorderNode?.removeEventListener("reorder", handleReorder);
-    };
-  }, [reorderLists]);
+    },
+    [reorderLists]
+  );
 
   useEffect(() => {
     if (isAddingTask) {
@@ -932,7 +924,7 @@ function Lists({
           </div>
         ) : (
           <moz-reorderable-list
-            ref={reorderListRef}
+            onreorder={handleReorder}
             itemSelector="fieldset .task-type-tasks"
             dragSelector=".checkbox-wrapper:has(.task-label)"
           >
