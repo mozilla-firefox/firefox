@@ -7,6 +7,7 @@
 #include <memory>
 
 #include "LargestContentfulPaint.h"
+#include "PaintTimingInfo.h"
 #include "PerformanceContainerTiming.h"
 #include "PerformanceEventTiming.h"
 #include "PerformanceInteractionMetrics.h"
@@ -374,10 +375,11 @@ void PerformanceMainThread::FinalizeContainerTimingEntries() {
 
   // In case we paint outside a tick, this is null. That's okay and per the
   // spec we report it on the next paint.
-  TimeStamp paintTime = presContext->GetMarkPaintTimingStart();
-  if (paintTime.IsNull()) {
+  PaintTimingInfo* paintTimingInfo = presContext->GetPaintTimingInfo();
+  if (!paintTimingInfo) {
     return;
   }
+  const TimeStamp& paintTime = paintTimingInfo->RenderingUpdateEndTime();
 
   // https://wicg.github.io/container-timing/#emit-container-timing-entries
   for (auto iter = mContainerTimingRecords.Iter(); !iter.Done(); iter.Next()) {
@@ -899,7 +901,9 @@ void PerformanceMainThread::ProcessElementTiming() {
   // as to what https://w3c.github.io/paint-timing/#mark-paint-timing step 2
   // defines.
   // TODO(sefeng): Check the timestamp after this issue is resolved.
-  TimeStamp rawNowTime = presContext->GetMarkPaintTimingStart();
+  PaintTimingInfo* paintTimingInfo = presContext->GetPaintTimingInfo();
+  MOZ_ASSERT(paintTimingInfo);
+  TimeStamp rawNowTime = paintTimingInfo->RenderingUpdateEndTime();
 
   MOZ_ASSERT(GetRelevantGlobal());
   Document* document = GetRelevantGlobal()->GetAsInnerWindow()->GetExtantDoc();
@@ -931,6 +935,18 @@ void PerformanceMainThread::FinalizeLCPEntriesForText() {
   nsPresContext* presContext = GetPresShell()->GetPresContext();
   MOZ_ASSERT(presContext);
 
+  // https://w3c.github.io/paint-timing/#mark-paint-timing only runs as part of
+  // a rendering update. A contentful paint outside of a refresh tick is only
+  // reported at the next tick, so the paint timing info is null until a
+  // contentful paint has been reported inside one. Keep the unions until then,
+  // as FinalizeContainerTimingEntries does, so that their entries get the
+  // timing of the rendering update that reports them rather than a zero render
+  // time.
+  PaintTimingInfo* paintTimingInfo = presContext->GetPaintTimingInfo();
+  if (!paintTimingInfo) {
+    return;
+  }
+
   bool canFinalize = StaticPrefs::dom_enable_largest_contentful_paint() &&
                      !presContext->HasStoppedGeneratingLCP();
   nsTHashMap<nsRefPtrHashKey<Element>, nsRect> textFrameUnion =
@@ -938,8 +954,8 @@ void PerformanceMainThread::FinalizeLCPEntriesForText() {
   if (canFinalize) {
     for (const auto& textFrameUnion : textFrameUnion) {
       LCPHelpers::FinalizeLCPEntryForText(
-          this, presContext->GetMarkPaintTimingStart(), textFrameUnion.GetKey(),
-          textFrameUnion.GetData(), presContext);
+          this, paintTimingInfo->RenderingUpdateEndTime(),
+          textFrameUnion.GetKey(), textFrameUnion.GetData(), presContext);
     }
   }
   MOZ_ASSERT(GetTextFrameUnions().IsEmpty());

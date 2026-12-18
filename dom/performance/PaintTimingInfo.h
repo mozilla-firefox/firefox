@@ -1,0 +1,38 @@
+/* -*- Mode: C++; tab-width: 8; indent-tabs-mode: nil; c-basic-offset: 2 -*- */
+/* vim: set ts=8 sts=2 et sw=2 tw=80: */
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+#ifndef mozilla_dom_PaintTimingInfo_h
+#define mozilla_dom_PaintTimingInfo_h
+
+#include "mozilla/TimeStamp.h"
+#include "nsISupportsImpl.h"
+
+namespace mozilla::dom {
+
+// https://w3c.github.io/paint-timing/#paint-timing-info
+// One instance is created per paint and shared by every entry that paint
+// produces. It holds no references to DOM objects, so it does not participate
+// in cycle collection.
+class PaintTimingInfo final {
+ public:
+  NS_INLINE_DECL_REFCOUNTING(PaintTimingInfo)
+
+  explicit PaintTimingInfo(const TimeStamp& aRenderingUpdateEndTime)
+      : mRenderingUpdateEndTime(aRenderingUpdateEndTime) {}
+
+  const TimeStamp& RenderingUpdateEndTime() const {
+    return mRenderingUpdateEndTime;
+  }
+
+ private:
+  ~PaintTimingInfo() = default;
+
+  const TimeStamp mRenderingUpdateEndTime;
+};
+
+}  // namespace mozilla::dom
+
+#endif  // mozilla_dom_PaintTimingInfo_h

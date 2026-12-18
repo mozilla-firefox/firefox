@@ -1458,10 +1458,7 @@ void nsDisplayListBuilder::LeavePresShell(const nsIFrame* aReferenceFrame,
       }
     }
     nsRootPresContext* rootPresContext = pc->GetRootPresContext();
-    // NotifyContentfulPaint is responsible for dropping LCP entries that
-    // arrive after scroll.
-    if (rootPresContext &&
-        (!pc->HadFirstContentfulPaint() || !pc->HasStoppedGeneratingLCP())) {
+    if (rootPresContext && pc->ShouldNotifyContentfulPaint()) {
       if (!CurrentPresShellState()->mIsBackgroundOnly) {
         if (pc->HasEverBuiltInvisibleText() ||
             DisplayListIsContentful(this, aPaintedContents)) {

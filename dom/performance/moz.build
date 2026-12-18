@@ -9,6 +9,7 @@ EXPORTS.mozilla.dom += [
     "CacheablePerformanceTimingData.h",
     "EventCounts.h",
     "LargestContentfulPaint.h",
+    "PaintTimingInfo.h",
     "Performance.h",
     "PerformanceContainerTiming.h",
     "PerformanceEntry.h",
