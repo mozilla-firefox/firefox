@@ -19,8 +19,11 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import uuid
 from contextlib import ExitStack, contextmanager
+
+from mozfile import json
 
 from ..base import split_job_flags
 
@@ -91,6 +94,138 @@ def _fifo(jobs):
             yield f"fifo:{path}"
     finally:
         shutil.rmtree(tmpdir)
+
+
+if sys.platform == "win32":
+    import msvcrt
+
+    def _try_lock(fd):
+        os.lseek(fd, 0, os.SEEK_SET)
+        try:
+            msvcrt.locking(fd, msvcrt.LK_NBLCK, 1)
+        except OSError:
+            return False
+        return True
+
+    def _lock(fd):
+        while not _try_lock(fd):
+            time.sleep(0.005)
+
+    def _unlock(fd):
+        os.lseek(fd, 0, os.SEEK_SET)
+        msvcrt.locking(fd, msvcrt.LK_UNLCK, 1)
+
+else:
+    import fcntl
+
+    def _try_lock(fd):
+        try:
+            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            return False
+        return True
+
+    def _lock(fd):
+        fcntl.flock(fd, fcntl.LOCK_EX)
+
+    def _unlock(fd):
+        fcntl.flock(fd, fcntl.LOCK_UN)
+
+
+class SharedPool:
+    """Job tokens shared by the builds that use the same directory.
+
+    `ledger.json` records how many tokens each build holds. Each build locks its
+    own file in `holders` for as long as it runs. The operating system drops
+    that lock when the process exits, so the next ledger update returns the
+    tokens of a build that died.
+    """
+
+    def __init__(self, path, size):
+        self.path = path
+        self.size = size
+        self.id = f"{os.getpid()}-{uuid.uuid4().hex}"
+        self._holders = os.path.join(path, "holders")
+        self._fd = None
+
+    def __enter__(self):
+        os.makedirs(self._holders, exist_ok=True)
+        with self._ledger():
+            self._fd = os.open(
+                os.path.join(self._holders, self.id), os.O_RDWR | os.O_CREAT, 0o600
+            )
+            if not _try_lock(self._fd):
+                os.close(self._fd)
+                raise OSError(f"could not lock jobserver holder {self.id}")
+        return self
+
+    def __exit__(self, *exc_info):
+        with self._ledger() as held:
+            held.pop(self.id, None)
+            _unlock(self._fd)
+            os.close(self._fd)
+            os.remove(os.path.join(self._holders, self.id))
+
+    def acquire(self):
+        with self._ledger() as held:
+            if sum(held.values()) >= self.size:
+                return False
+            held[self.id] = held.get(self.id, 0) + 1
+            return True
+
+    def release(self):
+        with self._ledger() as held:
+            if held.get(self.id, 0) > 1:
+                held[self.id] -= 1
+            else:
+                held.pop(self.id, None)
+
+    def holdings(self):
+        with self._ledger() as held:
+            return dict(held)
+
+    def _alive(self, holder):
+        if holder == self.id:
+            return True
+        path = os.path.join(self._holders, holder)
+        try:
+            fd = os.open(path, os.O_RDWR)
+        except FileNotFoundError:
+            return False
+        try:
+            if not _try_lock(fd):
+                return True
+            _unlock(fd)
+        finally:
+            os.close(fd)
+        os.remove(path)
+        return False
+
+    @contextmanager
+    def _ledger(self):
+        fd = os.open(
+            os.path.join(self.path, "ledger.lock"), os.O_RDWR | os.O_CREAT, 0o600
+        )
+        try:
+            _lock(fd)
+            try:
+                ledger = os.path.join(self.path, "ledger.json")
+                try:
+                    with open(ledger, encoding="utf-8") as fh:
+                        loaded = json.load(fh)
+                except (FileNotFoundError, ValueError):
+                    loaded = {}
+                alive = {h for h in os.listdir(self._holders) if self._alive(h)}
+                held = {h: n for h, n in loaded.items() if h in alive}
+                yield held
+                if held != loaded:
+                    with open(f"{ledger}.tmp", "w", encoding="utf-8") as fh:
+                        json.dump(held, fh)
+                    os.replace(f"{ledger}.tmp", ledger)
+            finally:
+                _unlock(fd)
+        finally:
+            os.close(fd)
 
 
 def _server(version):
