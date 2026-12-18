@@ -3036,6 +3036,14 @@
   value: true
   mirror: always
 
+# Whether paint-timed entries (first-contentful-paint, largest-contentful-paint,
+# container) record a presentation time and are only queued once their frame
+# has been composited.
+- name: dom.performance.presentation_time.enabled
+  type: bool
+  value: false
+  mirror: always
+
 # Whether performance.GetEntries* will contain an entry for the active document
 - name: dom.enable_performance_navigation_timing
   type: bool

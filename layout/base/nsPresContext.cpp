@@ -80,6 +80,7 @@
 #include "nsFontFaceLoader.h"
 #include "nsFontFaceUtils.h"
 #include "nsFrameLoader.h"
+#include "nsGlobalWindowInner.h"
 #include "nsHTMLDocument.h"
 #include "nsIConsoleService.h"
 #include "nsIContent.h"
@@ -2548,6 +2549,30 @@ void nsPresContext::NotifyDidPaintForSubtree(
       });
 }
 
+void nsPresContext::NotifyPaintTimingPresentedForSubtree(
+    TransactionId aTransactionId, const mozilla::TimeStamp& aPresentationTime) {
+  if (!StaticPrefs::dom_performance_presentation_time_enabled()) {
+    return;
+  }
+
+  if (nsGlobalWindowInner* window =
+          nsGlobalWindowInner::Cast(mDocument->GetInnerWindow())) {
+    if (auto* perf = static_cast<PerformanceMainThread*>(
+            window->GetPerformanceIfExists())) {
+      perf->NotifyPaintTimedEntriesPresented(aTransactionId, aPresentationTime);
+    }
+  }
+
+  mDocument->EnumerateSubDocuments(
+      [&aTransactionId, &aPresentationTime](dom::Document& aSubDoc) {
+        if (nsPresContext* pc = aSubDoc.GetPresContext()) {
+          pc->NotifyPaintTimingPresentedForSubtree(aTransactionId,
+                                                   aPresentationTime);
+        }
+        return CallState::Continue;
+      });
+}
+
 already_AddRefed<nsITimer> nsPresContext::CreateTimer(
     nsTimerCallbackFunc aCallback, const nsACString& aName, uint32_t aDelay) {
   nsCOMPtr<nsITimer> timer;
@@ -2827,7 +2852,9 @@ void nsPresContext::NotifyContentfulPaint() {
     // A contentful paint outside of a refresh tick is only reported at the
     // start of the next tick, so the time is sampled there, before that
     // tick's style and layout flushes.
-    mPaintTimingInfo = MakeRefPtr<PaintTimingInfo>(TimeStamp::Now());
+    mPaintTimingInfo = MakeRefPtr<PaintTimingInfo>(
+        TimeStamp::Now(),
+        rootPresContext->RefreshDriver()->LastTransactionId().Next());
     MOZ_ASSERT(rootPresContext->RefreshDriver()->IsInRefresh(),
                "We should only notify contentful paint during refresh "
                "driver ticks");

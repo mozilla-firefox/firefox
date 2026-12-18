@@ -233,6 +233,8 @@ void PresShellWidgetListener::DidCompositeWindow(
   nsRootPresContext* rootContext = context->GetRootPresContext();
   if (rootContext) {
     rootContext->NotifyDidPaintForSubtree(aTransactionId, aCompositeEnd);
+    rootContext->NotifyPaintTimingPresentedForSubtree(aTransactionId,
+                                                      TimeStamp());
   }
 
   mozilla::StartupTimeline::RecordOnce(mozilla::StartupTimeline::FIRST_PAINT2,

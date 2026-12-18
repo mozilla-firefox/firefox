@@ -965,6 +965,14 @@ class nsPresContext : public nsISupports,
       const mozilla::TimeStamp& aTimeStamp = mozilla::TimeStamp());
   void NotifyRevokingDidPaint(TransactionId aTransactionId);
 
+  // Lets the paint-timed performance entries of this subtree that were painted
+  // in aTransactionId, or an earlier transaction, be queued.
+  // aPresentationTime is null when it is unknown. An invalid aTransactionId
+  // covers everything painted so far.
+  void NotifyPaintTimingPresentedForSubtree(
+      TransactionId aTransactionId,
+      const mozilla::TimeStamp& aPresentationTime);
+
   // Tells the parent to stop painting the previous document of this browser.
   // Deferred for an inbound view transition, see Document::Reveal.
   void SendReadyToReplaceRetainedPaint();

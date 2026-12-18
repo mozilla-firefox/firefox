@@ -9,6 +9,7 @@
 
 #include "mozilla/TimeStamp.h"
 #include "mozilla/dom/Nullable.h"
+#include "mozilla/layers/LayersTypes.h"
 #include "nsDOMNavigationTiming.h"
 #include "nsISupportsImpl.h"
 
@@ -24,12 +25,17 @@ class PaintTimingInfo final {
  public:
   NS_INLINE_DECL_REFCOUNTING(PaintTimingInfo)
 
-  explicit PaintTimingInfo(const TimeStamp& aRenderingUpdateEndTime)
-      : mRenderingUpdateEndTime(aRenderingUpdateEndTime) {}
+  // aTransactionId is the transaction that will composite this paint.
+  PaintTimingInfo(const TimeStamp& aRenderingUpdateEndTime,
+                  layers::TransactionId aTransactionId)
+      : mRenderingUpdateEndTime(aRenderingUpdateEndTime),
+        mTransactionId(aTransactionId) {}
 
   const TimeStamp& RenderingUpdateEndTime() const {
     return mRenderingUpdateEndTime;
   }
+
+  layers::TransactionId TransactionId() const { return mTransactionId; }
 
   // Null when no presentation time is known.
   const TimeStamp& PresentationTime() const { return mPresentationTime; }
@@ -52,6 +58,7 @@ class PaintTimingInfo final {
   ~PaintTimingInfo() = default;
 
   const TimeStamp mRenderingUpdateEndTime;
+  const layers::TransactionId mTransactionId;
   TimeStamp mPresentationTime;
 };
 

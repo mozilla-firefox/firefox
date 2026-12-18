@@ -71,7 +71,9 @@ class PerformanceContainerTiming final : public PerformanceEntry {
   DOMHighResTimeStamp PaintTime() const;
   Nullable<DOMHighResTimeStamp> GetPresentationTime() const;
 
-  PaintTimingInfo* GetPaintTimingInfo() const { return mPaintTimingInfo; }
+  PaintTimingInfo* GetPaintTimingInfo() const override {
+    return mPaintTimingInfo;
+  }
 
   Element* GetLastPaintedElement() const;
 

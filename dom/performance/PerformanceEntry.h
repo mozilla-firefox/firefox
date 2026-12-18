@@ -14,6 +14,7 @@
 class nsISupports;
 
 namespace mozilla::dom {
+class PaintTimingInfo;
 class PerformanceResourceTiming;
 
 // http://www.w3.org/TR/performance-timeline/#performanceentry
@@ -63,6 +64,9 @@ class PerformanceEntry : public nsISupports, public nsWrapperCache {
   virtual const PerformanceResourceTiming* ToResourceTiming() const {
     return nullptr;
   }
+
+  // Non-null for entries including PaintTimingMixin.
+  virtual PaintTimingInfo* GetPaintTimingInfo() const { return nullptr; }
 
   virtual bool ShouldAddEntryToObserverBuffer(
       PerformanceObserverInit& aOption) const;

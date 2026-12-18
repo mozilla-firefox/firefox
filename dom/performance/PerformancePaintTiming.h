@@ -39,7 +39,9 @@ class PerformancePaintTiming final : public PerformanceEntry {
     return mPaintTimingInfo->GetPresentationTime(mPerformance);
   }
 
-  PaintTimingInfo* GetPaintTimingInfo() const { return mPaintTimingInfo; }
+  PaintTimingInfo* GetPaintTimingInfo() const override {
+    return mPaintTimingInfo;
+  }
 
   size_t SizeOfIncludingThis(
       mozilla::MallocSizeOf aMallocSizeOf) const override;

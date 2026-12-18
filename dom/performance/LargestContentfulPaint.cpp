@@ -333,8 +333,6 @@ Element* LargestContentfulPaint::GetContainingBlockForTextFrame(
 void LargestContentfulPaint::QueueEntry() {
   LOG("QueueEntry entry=%p", this);
   mPerformance->QueueLargestContentfulPaintEntry(this);
-
-  ReportLCPToNavigationTimings();
 }
 
 void LargestContentfulPaint::GetUrl(nsAString& aUrl) {

@@ -91,7 +91,9 @@ class LargestContentfulPaint final : public PerformanceEntry {
   DOMHighResTimeStamp PaintTime() const;
   Nullable<DOMHighResTimeStamp> GetPresentationTime() const;
 
-  PaintTimingInfo* GetPaintTimingInfo() const { return mPaintTimingInfo; }
+  PaintTimingInfo* GetPaintTimingInfo() const override {
+    return mPaintTimingInfo;
+  }
 
   unsigned long Size() const { return mSize; }
   void GetId(nsAString& aId) const {
@@ -116,10 +118,10 @@ class LargestContentfulPaint final : public PerformanceEntry {
 
   void QueueEntry();
 
+  void ReportLCPToNavigationTimings();
+
  private:
   ~LargestContentfulPaint() = default;
-
-  void ReportLCPToNavigationTimings();
 
   RefPtr<PerformanceMainThread> mPerformance;
 
