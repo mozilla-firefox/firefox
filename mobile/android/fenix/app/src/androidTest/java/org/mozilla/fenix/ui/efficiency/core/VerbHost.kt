@@ -21,8 +21,12 @@ interface VerbHost {
     /** Null when the selector's strategy cannot match more than one element. */
     fun locateAll(selector: Selector): SemanticsNodeInteractionCollection?
 
-    /** True if a blocking overlay was found and a dismiss attempted, so the caller re-probes. */
-    fun dismissOverlays(): Boolean
+    /**
+     * True if a blocking overlay was found and a dismiss attempted, so the caller re-probes. Overlays whose presence
+     * selector names the same element as one in [excluding] are left alone: that is the page the caller is arriving at,
+     * not something covering it, so dismissing it would destroy the very target being awaited.
+     */
+    fun dismissOverlays(excluding: Set<Selector> = emptySet()): Boolean
 
     fun dumpFailure(label: String)
 

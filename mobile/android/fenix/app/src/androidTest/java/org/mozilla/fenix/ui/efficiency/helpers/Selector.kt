@@ -18,6 +18,15 @@ data class Selector(
     val appearsAfter: Set<SelectorId> = emptySet(),
     val id: SelectorId? = null,
 ) {
+    /**
+     * Whether this and [other] resolve to the same element, i.e. share a locator (strategy plus both values). The human
+     * [description] is deliberately ignored: the same control is named one thing as a page anchor and another as a
+     * registered overlay (the Add to Home screen dialog's cancel button is "dialog cancel button" in one catalog and
+     * "prompt cancel button" in the other).
+     */
+    fun namesSameElementAs(other: Selector): Boolean =
+        strategy == other.strategy && value == other.value && secondaryValue == other.secondaryValue
+
     fun toResourceId(): Int {
         return try {
             val rClass = R.id::class.java

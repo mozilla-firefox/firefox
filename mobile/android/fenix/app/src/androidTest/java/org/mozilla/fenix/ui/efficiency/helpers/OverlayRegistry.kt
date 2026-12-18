@@ -65,9 +65,14 @@ object OverlayRegistry {
      * "Add to Home screen" prompt: the menu "Add app to home screen" dialog (AddToHomeScreenDialog). It covers the
      * engine view, breaking navigation in tests that never asked to install anything (hit converting LoginsTest) — so
      * it is dismissed here. Dismiss is the cancel button, which is side-effect-free (it does NOT pin a shortcut); never
-     * dismiss via the add button. A test that legitimately drives this prompt (e.g.
-     * verifyTheAddToHomeScreenSubMenuOptionTest) locates its control successfully, so this fallback — which only fires
-     * on a locate miss — never engages.
+     * dismiss via the add button.
+     *
+     * This dialog is also a navigation destination (AddToHomeScreenComponent), so a test that legitimately drives it
+     * (e.g. verifyTheAddToHomeScreenSubMenuOptionTest) would be ambushed if this fallback fired during the dialog's own
+     * arrival: its readiness poll needs both buttons, and a pass landing mid-entrance — cancel up, add not yet — is
+     * unsatisfied and runs overlay dismissal, which would see the lone cancel button and cancel the dialog. The arrival
+     * check guards against this by excluding the page's own anchors from dismissal (see [BasePage.dismissOverlays]), so
+     * this entry only ever clears the prompt when it is genuinely an unwanted popup over some other screen.
      */
     val ADD_TO_HOME_SCREEN_PROMPT =
         BlockingOverlay(

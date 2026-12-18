@@ -621,6 +621,12 @@ fun VerbHost.pageReady(
     val profile = context.profile.name.lowercase()
     val label = "${context.page}_$profile"
     val cmd = cmd("page_readiness", label, "Checking '$label'...")
+    // The page we are arriving at can also be a registered blocking overlay (the Add to Home screen dialog is both).
+    // Its
+    // own anchors must be spared from overlay dismissal, or a poll landing mid-entrance would cancel the dialog it
+    // waits
+    // for. Other overlays genuinely covering the page are still cleared.
+    val arrivalAnchors = contract.declaredSelectors(context.profile)
     fun evaluate(): ReadinessObservation {
         var lastRetryableProblem: Pair<Selector, LookupProblem>? = null
         val evaluation =
@@ -648,7 +654,7 @@ fun VerbHost.pageReady(
             terminal = {
                 !it.evaluation.hasContract || it.retryableProblem?.second?.retryable == false
             },
-            recover = { _, _ -> dismissOverlays() },
+            recover = { _, _ -> dismissOverlays(excluding = arrivalAnchors) },
         )
     val evaluation = wait.lastObservation.evaluation
     if (!evaluation.satisfied && (policy is WaitPolicy.Poll || wait.terminal)) {

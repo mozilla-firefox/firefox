@@ -277,7 +277,7 @@ class VerbContractTest {
 
         override fun locateAll(selector: Selector): SemanticsNodeInteractionCollection? = null
 
-        override fun dismissOverlays(): Boolean {
+        override fun dismissOverlays(excluding: Set<Selector>): Boolean {
             dismissOverlayCalls += 1
             return dismissesOverlay
         }
