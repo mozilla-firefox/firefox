@@ -5,3 +5,7 @@
 browser.jar:
    content/browser/webrtc/webrtc-preview.mjs (content/webrtc-preview/webrtc-preview.mjs)
    content/browser/webrtc/webrtc-preview.css (content/webrtc-preview/webrtc-preview.css)
+   content/browser/webrtc/screen-share-picker.mjs (content/screen-share-picker/screen-share-picker.mjs)
+   content/browser/webrtc/screen-share-picker.css (content/screen-share-picker/screen-share-picker.css)
+   content/browser/webrtc/tab-share-dialog.html (content/tab-share-dialog.html)
+   content/browser/webrtc/tab-share-dialog.mjs (content/tab-share-dialog.mjs)

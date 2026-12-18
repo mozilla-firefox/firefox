@@ -1,0 +1,29 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+:host {
+  display: block;
+  position: relative;
+  /* The design's 40px padding; there is no --space-xxxlarge token. */
+  padding: calc(var(--space-xxlarge) + var(--space-small));
+}
+
+header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-large);
+  padding-inline: var(--space-xxlarge);
+  text-align: center;
+}
+
+.close-button {
+  position: absolute;
+  inset-block-start: var(--space-large);
+  inset-inline-end: var(--space-large);
+}
+
+h2,
+p {
+  margin: 0;
+}
