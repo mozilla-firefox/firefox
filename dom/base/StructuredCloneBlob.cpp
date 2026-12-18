@@ -34,7 +34,9 @@ StructuredCloneBlob::StructuredCloneBlob() {
 }
 
 StructuredCloneBlob::~StructuredCloneBlob() {
-  UnregisterWeakMemoryReporter(this);
+  if (NS_IsMainThread()) {
+    UnregisterWeakMemoryReporter(this);
+  }
 }
 
 /* static */
