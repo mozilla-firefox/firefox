@@ -3943,11 +3943,28 @@ bool MBigIntPtrBinaryArithInstruction::isMaybeNegative(MDefinition* ins) {
   return true;
 }
 
-MDefinition* MBigIntPtrBinaryArithInstruction::foldsTo(TempAllocator& alloc) {
-  if (auto* folded = EvaluateIntPtrConstantOperands(alloc, this)) {
+static MDefinition* FoldBigIntPtrConstantOperands(TempAllocator& alloc,
+                                                  MBinaryInstruction* ins) {
+  if (auto* folded = EvaluateIntPtrConstantOperands(alloc, ins)) {
     return folded;
   }
-  return this;
+  return ins;
+}
+
+MDefinition* MBigIntPtrBinaryArithInstruction::foldsTo(TempAllocator& alloc) {
+  return FoldBigIntPtrConstantOperands(alloc, this);
+}
+
+MDefinition* MBigIntPtrAdd::foldsTo(TempAllocator& alloc) {
+  return FoldBigIntPtrConstantOperands(alloc, this);
+}
+
+MDefinition* MBigIntPtrSub::foldsTo(TempAllocator& alloc) {
+  return FoldBigIntPtrConstantOperands(alloc, this);
+}
+
+MDefinition* MBigIntPtrMul::foldsTo(TempAllocator& alloc) {
+  return FoldBigIntPtrConstantOperands(alloc, this);
 }
 
 MDefinition* MBigIntPtrPow::foldsTo(TempAllocator& alloc) {
@@ -4004,10 +4021,19 @@ MDefinition* MBigIntPtrPow::foldsTo(TempAllocator& alloc) {
 }
 
 MDefinition* MBigIntPtrBinaryBitwiseInstruction::foldsTo(TempAllocator& alloc) {
-  if (auto* folded = EvaluateIntPtrConstantOperands(alloc, this)) {
-    return folded;
-  }
-  return this;
+  return FoldBigIntPtrConstantOperands(alloc, this);
+}
+
+MDefinition* MBigIntPtrBitAnd::foldsTo(TempAllocator& alloc) {
+  return FoldBigIntPtrConstantOperands(alloc, this);
+}
+
+MDefinition* MBigIntPtrBitOr::foldsTo(TempAllocator& alloc) {
+  return FoldBigIntPtrConstantOperands(alloc, this);
+}
+
+MDefinition* MBigIntPtrBitXor::foldsTo(TempAllocator& alloc) {
+  return FoldBigIntPtrConstantOperands(alloc, this);
 }
 
 MDefinition* MBigIntPtrBitNot::foldsTo(TempAllocator& alloc) {

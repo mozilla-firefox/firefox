@@ -85,13 +85,6 @@
 # MIR types without a default policy (for example Int64) require an explicit
 # type_policy, usually none.
 #
-# base_class
-# ==========
-# Optional C++ base class for this instruction instead of inferring one from
-# the number of operands (MNullaryInstruction, MUnaryInstruction, etc.).
-# The base constructor receives the opcode and the operands. The base class
-# supplies the type policy, so omit type_policy and match its operand types.
-#
 # result_type
 # ===========
 # Defines the result type of the MIR opcode.
@@ -1429,30 +1422,39 @@
 - name: BigIntAdd
   # Like MConcat, don't mark this as a guard even though an oversized
   # result can throw JSMSG_BIGINT_TOO_LARGE.
-  base_class: MBigIntBinaryArithInstruction
   operands:
     left: BigInt
     right: BigInt
+  result_type: BigInt
+  movable: true
   commutative: true
+  congruent_to: if_operands_equal
+  alias_set: none
   can_recover: true
   clone: true
 
 - name: BigIntSub
   # See BigIntAdd for why we don't mark this as a guard.
-  base_class: MBigIntBinaryArithInstruction
   operands:
     left: BigInt
     right: BigInt
+  result_type: BigInt
+  movable: true
+  congruent_to: if_operands_equal
+  alias_set: none
   can_recover: true
   clone: true
 
 - name: BigIntMul
   # See BigIntAdd for why we don't mark this as a guard.
-  base_class: MBigIntBinaryArithInstruction
   operands:
     left: BigInt
     right: BigInt
+  result_type: BigInt
+  movable: true
   commutative: true
+  congruent_to: if_operands_equal
+  alias_set: none
   can_recover: true
   clone: true
 
@@ -1470,81 +1472,108 @@
 
 - name: BigIntBitAnd
   # Don't mark this as a guard because it can only fail on OOM.
-  base_class: MBigIntBinaryArithInstruction
   operands:
     left: BigInt
     right: BigInt
+  result_type: BigInt
+  movable: true
   commutative: true
+  congruent_to: if_operands_equal
+  alias_set: none
   can_recover: true
   clone: true
 
 - name: BigIntBitOr
   # Don't mark this as a guard because it can only fail on OOM.
-  base_class: MBigIntBinaryArithInstruction
   operands:
     left: BigInt
     right: BigInt
+  result_type: BigInt
+  movable: true
   commutative: true
+  congruent_to: if_operands_equal
+  alias_set: none
   can_recover: true
   clone: true
 
 - name: BigIntBitXor
   # Don't mark this as a guard because it can only fail on OOM.
-  base_class: MBigIntBinaryArithInstruction
   operands:
     left: BigInt
     right: BigInt
+  result_type: BigInt
+  movable: true
   commutative: true
+  congruent_to: if_operands_equal
+  alias_set: none
   can_recover: true
   clone: true
 
 - name: BigIntLsh
   # See BigIntAdd for why we don't mark this as a guard.
-  base_class: MBigIntBinaryArithInstruction
   operands:
     left: BigInt
     right: BigInt
+  result_type: BigInt
+  movable: true
+  congruent_to: if_operands_equal
+  alias_set: none
   can_recover: true
   clone: true
 
 - name: BigIntRsh
   # See BigIntAdd for why we don't mark this as a guard.
-  base_class: MBigIntBinaryArithInstruction
   operands:
     left: BigInt
     right: BigInt
+  result_type: BigInt
+  movable: true
+  congruent_to: if_operands_equal
+  alias_set: none
   can_recover: true
   clone: true
 
 - name: BigIntIncrement
   # See BigIntAdd for why we don't mark this as a guard.
-  base_class: MBigIntUnaryArithInstruction
   operands:
     input: BigInt
+  result_type: BigInt
+  movable: true
+  congruent_to: if_operands_equal
+  alias_set: none
   can_recover: true
   clone: true
 
 - name: BigIntDecrement
   # See BigIntAdd for why we don't mark this as a guard.
-  base_class: MBigIntUnaryArithInstruction
   operands:
     input: BigInt
+  result_type: BigInt
+  movable: true
+  congruent_to: if_operands_equal
+  alias_set: none
   can_recover: true
   clone: true
 
 - name: BigIntNegate
   # Don't mark this as a guard because it can only fail on OOM.
-  base_class: MBigIntUnaryArithInstruction
   operands:
     input: BigInt
+  result_type: BigInt
+  movable: true
+  congruent_to: if_operands_equal
+  alias_set: none
   can_recover: true
   clone: true
 
 - name: BigIntBitNot
   # See BigIntAdd for why we don't mark this as a guard.
-  base_class: MBigIntUnaryArithInstruction
   operands:
     input: BigInt
+  result_type: BigInt
+  movable: true
+  congruent_to: if_operands_equal
+  alias_set: none
   can_recover: true
   clone: true
 
@@ -1574,28 +1603,43 @@
   lir_temps: 1
 
 - name: BigIntPtrAdd
-  base_class: MBigIntPtrBinaryArithInstruction
   operands:
     left: IntPtr
     right: IntPtr
+  result_type: IntPtr
+  type_policy: none
+  movable: true
   commutative: true
+  congruent_to: if_operands_equal
+  alias_set: none
+  folds_to: custom
   can_recover: true
   clone: true
 
 - name: BigIntPtrSub
-  base_class: MBigIntPtrBinaryArithInstruction
   operands:
     left: IntPtr
     right: IntPtr
+  result_type: IntPtr
+  type_policy: none
+  movable: true
+  congruent_to: if_operands_equal
+  alias_set: none
+  folds_to: custom
   can_recover: true
   clone: true
 
 - name: BigIntPtrMul
-  base_class: MBigIntPtrBinaryArithInstruction
   operands:
     left: IntPtr
     right: IntPtr
+  result_type: IntPtr
+  type_policy: none
+  movable: true
   commutative: true
+  congruent_to: if_operands_equal
+  alias_set: none
+  folds_to: custom
   can_recover: true
   clone: true
 
@@ -1609,29 +1653,44 @@
   gen_boilerplate: false
 
 - name: BigIntPtrBitAnd
-  base_class: MBigIntPtrBinaryBitwiseInstruction
   operands:
     left: IntPtr
     right: IntPtr
+  result_type: IntPtr
+  type_policy: none
+  movable: true
   commutative: true
+  congruent_to: if_operands_equal
+  alias_set: none
+  folds_to: custom
   can_recover: true
   clone: true
 
 - name: BigIntPtrBitOr
-  base_class: MBigIntPtrBinaryBitwiseInstruction
   operands:
     left: IntPtr
     right: IntPtr
+  result_type: IntPtr
+  type_policy: none
+  movable: true
   commutative: true
+  congruent_to: if_operands_equal
+  alias_set: none
+  folds_to: custom
   can_recover: true
   clone: true
 
 - name: BigIntPtrBitXor
-  base_class: MBigIntPtrBinaryBitwiseInstruction
   operands:
     left: IntPtr
     right: IntPtr
+  result_type: IntPtr
+  type_policy: none
+  movable: true
   commutative: true
+  congruent_to: if_operands_equal
+  alias_set: none
+  folds_to: custom
   can_recover: true
   clone: true
 

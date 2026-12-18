@@ -251,7 +251,6 @@ def gen_mir_class(  # noqa: PLR0912, PLR0913, PLR0915
     can_consume_float32,
     wasm_ref_type,
     assert_valid,
-    base_class,
     commutative,
     recovered_on_bailout,
     bailout_kind,
@@ -304,26 +303,15 @@ def gen_mir_class(  # noqa: PLR0912, PLR0913, PLR0915
             mir_types.append(operands[oper_name])
             # Collecting named operands for defining accessors.
             named_operands.append(f"({current_oper_num}, {oper_name})")
-        if not base_class:
-            type_policy = decide_type_policy(name, mir_types, op_type_policy)
-        else:
-            assert all(t in type_policies for t in mir_types), (
-                f"{name}: invalid operand type for {base_class}"
-            )
+        type_policy = decide_type_policy(name, mir_types, op_type_policy)
 
     class_name = "M" + name
 
-    if base_class:
-        assert op_type_policy is None, (
-            f"{name}: the type policy is inherited from {base_class}"
-        )
-        type_policy = ""
-    else:
-        assert len(mir_operands) < 6
-        base_class = mir_base_class[len(mir_operands)]
-        if base_class != "MNullaryInstruction":
-            assert type_policy
-            type_policy = f", public {type_policy}::Data"
+    assert len(mir_operands) < 6
+    base_class = mir_base_class[len(mir_operands)]
+    if base_class != "MNullaryInstruction":
+        assert type_policy
+        type_policy = f", public {type_policy}::Data"
     code = f"class {class_name} : public {base_class}{type_policy} {{\n"
 
     # Arguments to class constructor that require accessors.
@@ -635,11 +623,6 @@ def gen_mir_ops(yaml_path):
             assert_valid = op.get("assert_valid", None)
             assert assert_valid in (None, "custom")
 
-            base_class = op.get("base_class", None)
-            assert base_class is None or (
-                isinstance(base_class, str) and base_class.isidentifier()
-            ), f"{name}: expected a base class name"
-
             commutative = op.get("commutative", False)
             assert isinstance(commutative, bool)
 
@@ -689,7 +672,6 @@ def gen_mir_ops(yaml_path):
                 can_consume_float32,
                 wasm_ref_type,
                 assert_valid,
-                base_class,
                 commutative,
                 recovered_on_bailout,
                 bailout_kind,

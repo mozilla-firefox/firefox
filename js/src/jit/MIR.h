@@ -1437,23 +1437,6 @@ class MBigIntBinaryArithInstruction : public MBinaryInstruction,
   AliasSet getAliasSet() const override { return AliasSet::None(); }
 };
 
-class MBigIntUnaryArithInstruction : public MUnaryInstruction,
-                                     public BigIntArithPolicy::Data {
- protected:
-  MBigIntUnaryArithInstruction(Opcode op, MDefinition* input)
-      : MUnaryInstruction(op, input) {
-    setResultType(MIRType::BigInt);
-    setMovable();
-  }
-
- public:
-  bool congruentTo(const MDefinition* ins) const override {
-    return congruentIfOperandsEqual(ins);
-  }
-
-  AliasSet getAliasSet() const override { return AliasSet::None(); }
-};
-
 class MBigIntPtrBinaryArithInstruction : public MBinaryInstruction,
                                          public NoTypePolicy::Data {
  protected:
