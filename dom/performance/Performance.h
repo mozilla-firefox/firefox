@@ -137,6 +137,9 @@ class Performance : public DOMEventTargetHelper {
   // LargestContentfulPaint and PerformanceContainerTiming.
   DOMHighResTimeStamp GetReducedTimePrecisionDOMHighRes(
       const TimeStamp& aTimeStamp);
+  // Applies the same time precision reduction to aTime, a time relative to
+  // the time origin.
+  DOMHighResTimeStamp ReduceTimePrecision(DOMHighResTimeStamp aTime);
 
   virtual uint64_t GetRandomTimelineSeed() = 0;
 

@@ -7,6 +7,7 @@
 #ifndef mozilla_dom_PaintTimingInfo_h
 #define mozilla_dom_PaintTimingInfo_h
 
+#include "mozilla/Maybe.h"
 #include "mozilla/TimeStamp.h"
 #include "mozilla/dom/Nullable.h"
 #include "mozilla/layers/LayersTypes.h"
@@ -37,13 +38,17 @@ class PaintTimingInfo final {
 
   layers::TransactionId TransactionId() const { return mTransactionId; }
 
-  // Null when no presentation time is known.
-  const TimeStamp& PresentationTime() const { return mPresentationTime; }
+  bool HasPresentationFeedback() const { return mHasPresentationFeedback; }
 
-  // https://w3c.github.io/paint-timing/#default-paint-timestamp
-  const TimeStamp& RawDefaultPaintTimestamp() const {
-    return mPresentationTime.IsNull() ? mRenderingUpdateEndTime
-                                      : mPresentationTime;
+  // Records the outcome of presentation feedback for this paint, where
+  // aPresentationTime can be null. Only the first call has an effect, so
+  // entries that have already been queued never change.
+  void SetPresentationFeedback(const TimeStamp& aPresentationTime) {
+    if (mHasPresentationFeedback) {
+      return;
+    }
+    mHasPresentationFeedback = true;
+    mPresentationTime = aPresentationTime;
   }
 
   // Web-exposed values, with aPerformance's time precision reduction applied.
@@ -52,7 +57,14 @@ class PaintTimingInfo final {
   // https://w3c.github.io/paint-timing/#dom-painttimingmixin-presentationtime
   Nullable<DOMHighResTimeStamp> GetPresentationTime(
       Performance* aPerformance) const;
+  // https://w3c.github.io/paint-timing/#default-paint-timestamp
   DOMHighResTimeStamp DefaultPaintTimestamp(Performance* aPerformance) const;
+
+  // The presentation time relative to aPerformance's time origin, coarsened as
+  // the spec requires but without aPerformance's time precision reduction.
+  // Nothing when no presentation time is known.
+  Maybe<DOMHighResTimeStamp> CoarsenedPresentationTime(
+      Performance* aPerformance) const;
 
  private:
   ~PaintTimingInfo() = default;
@@ -60,6 +72,7 @@ class PaintTimingInfo final {
   const TimeStamp mRenderingUpdateEndTime;
   const layers::TransactionId mTransactionId;
   TimeStamp mPresentationTime;
+  bool mHasPresentationFeedback = false;
 };
 
 }  // namespace mozilla::dom

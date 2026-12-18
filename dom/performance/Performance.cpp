@@ -136,10 +136,13 @@ DOMHighResTimeStamp Performance::TimeStampToDOMHighResForRendering(
 
 DOMHighResTimeStamp Performance::GetReducedTimePrecisionDOMHighRes(
     const TimeStamp& aTimeStamp) {
-  DOMHighResTimeStamp rawValue =
-      GetDOMTiming()->TimeStampToDOMHighRes(aTimeStamp);
+  return ReduceTimePrecision(GetDOMTiming()->TimeStampToDOMHighRes(aTimeStamp));
+}
+
+DOMHighResTimeStamp Performance::ReduceTimePrecision(
+    DOMHighResTimeStamp aTime) {
   return nsRFPService::ReduceTimePrecisionAsMSecs(
-      rawValue, GetRandomTimelineSeed(), GetRTPCallerType());
+      aTime, GetRandomTimelineSeed(), GetRTPCallerType());
 }
 
 DOMHighResTimeStamp Performance::Now() {

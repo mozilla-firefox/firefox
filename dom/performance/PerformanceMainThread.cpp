@@ -309,13 +309,52 @@ void PerformanceMainThread::NotifyPaintTimedEntriesPresented(
   // 21. Run the following steps in parallel:
   //   1. Wait until an implementation-defined time when the current frame has
   //      been presented to the user.
-  const TimeStamp now = TimeStamp::Now();
+  //   2. Set paintTimingInfo's implementation-defined presentation time to the
+  //      current high resolution time given window.
+  //
+  // window is the painted document's relevant global, i.e. the one this
+  // Performance belongs to. The time is stored as a TimeStamp and only made
+  // relative to window's time origin when it is exposed, see
+  // PaintTimingInfo::GetPresentationTime.
+  //
+  // Instead of the current time when this notification arrives, the time the
+  // compositor estimated for the frame is used. Earlier transactions that were
+  // superseded before being rendered get the same estimate, as their content
+  // is first shown by this frame, unless a later transaction removed it.
+  //
+  //   3. If document's cross-origin isolated capability is false, then:
+  //     1. Coarsen paintTimingInfo's implementation-defined presentation time
+  //        to the next multiple of 4 milliseconds, or coarser.
+  //
+  // This is done whenever the time is read, see
+  // PaintTimingInfo::CoarsenedPresentationTime.
   for (PendingPaintTimedEntries& group : mPendingPaintTimedEntries) {
     if (group.mFlushTime ||
         (aTransactionId.IsValid() && group.mTransactionId > aTransactionId)) {
       continue;
     }
-    group.mFlushTime = Some(now);
+
+    //     2. Wait until the current high resolution time is paintTimingInfo's
+    //        implementation-defined presentation time.
+    //
+    // This wait also applies when cross-origin isolated, since the estimate
+    // can be in the future. Comparing against the current time before time
+    // precision reduction is enough for presentationTime not to exceed
+    // performance.now() once the entry is observable, as that reduction never
+    // reorders times.
+    DOMHighResTimeStamp latestPresentationTime = 0;
+    for (PerformanceEntry* entry : group.mEntries) {
+      PaintTimingInfo* info = entry->GetPaintTimingInfo();
+      info->SetPresentationFeedback(aPresentationTime);
+      if (Maybe<DOMHighResTimeStamp> presentationTime =
+              info->CoarsenedPresentationTime(this)) {
+        latestPresentationTime =
+            std::max(latestPresentationTime, *presentationTime);
+      }
+    }
+    const TimeDuration offset =
+        TimeDuration::FromMilliseconds(latestPresentationTime);
+    group.mFlushTime = Some(CreationTimeStamp() + offset);
   }
 
   SchedulePaintTimedEntriesFlush();
