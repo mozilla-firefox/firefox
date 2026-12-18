@@ -139,7 +139,6 @@ interface MozVisualPickerItem extends HTMLElement {
 // toolkit/content/widgets/arrowscrollbox.js, which tsc cannot see. Declares
 // only the members tabbrowser uses.
 interface MozArrowScrollbox extends XULElement {
-  readonly scrollbox: Element;
   readonly overflowing: boolean;
   smoothScroll: boolean;
   readonly scrollClientRect: DOMRect;

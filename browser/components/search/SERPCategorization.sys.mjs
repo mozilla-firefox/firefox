@@ -1352,7 +1352,7 @@ export class DomainToCategoriesStore {
    * it will attempt to drop existing data to ensure callers aren't accessing
    * a partially filled store.
    *
-   * @param {ArrayBufferLike[]} fileContents
+   * @param {ArrayBuffer[]} fileContents
    *   Contents to convert.
    * @param {number} version
    *   The version for the store.
@@ -1393,9 +1393,9 @@ export class DomainToCategoriesStore {
     if (!Cu.isInAutomation || !this.#init) {
       return false;
     }
-    let buffer = new TextEncoder().encode(
-      JSON.stringify(domainToCategoriesMap)
-    ).buffer;
+    let buffer = /** @type {ArrayBuffer} */ (
+      new TextEncoder().encode(JSON.stringify(domainToCategoriesMap)).buffer
+    );
     await this.insertFileContents([buffer], version, isDefault);
     return true;
   }
@@ -1652,7 +1652,7 @@ export class DomainToCategoriesStore {
   /**
    * Inserts into the store.
    *
-   * @param {ArrayBufferLike[]} fileContents
+   * @param {ArrayBuffer[]} fileContents
    *   The data that should be converted and inserted into the store.
    * @param {number} version
    *   The version number that should be inserted into the store.
