@@ -1646,6 +1646,10 @@ types:
           description: A map of ping names to booleans representing the state of the 'enabled' flag for that ping.
           type: Map<String, Boolean>
           default: {}
+        flows_enabled:
+          description: A map of flow names to booleans representing the state of the 'enabled' flag for that flow.
+          type: Map<String, Boolean>
+          default: {}
         event_threshold:
           description: The threshold of events that will be buffered before an events ping is collected and submitted.
           type: Option<Int>
