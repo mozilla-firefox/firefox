@@ -9150,7 +9150,8 @@ bool CodeGenerator::generateBlock(LBlock* current, size_t blockNumber,
     }
 
 #ifdef CHECK_OSIPOINT_REGISTERS
-    if (iter->safepoint() && !compilingWasm) {
+    if (iter->safepoint() && iter->safepoint()->hasOsiPoint() &&
+        !compilingWasm) {
       resetOsiPointRegs(iter->safepoint());
     }
 #endif
@@ -17785,7 +17786,7 @@ bool CodeGenerator::generate(const WarpSnapshot* snapshot) {
   if (!safepointIndices_.reserve(maxSafepointIndices)) {
     return false;
   }
-  if (!osiIndices_.reserve(graph.numSafepoints())) {
+  if (!osiIndices_.reserve(graph.numOsiPoints())) {
     return false;
   }
 
@@ -17872,9 +17873,10 @@ bool CodeGenerator::generate(const WarpSnapshot* snapshot) {
   // execute.
   MOZ_ASSERT(safepointIndices_.length() <= maxSafepointIndices);
 
-  // For each instruction with a safepoint, we have an OSI point inserted after
-  // which handles bailouts in case of invalidation of the code.
-  MOZ_ASSERT(osiIndices_.length() == graph.numSafepoints());
+  // For each instruction with a safepoint, other than those assigned by
+  // assignSafepointForLiveRegs, we have an OSI point inserted after which
+  // handles bailouts in case of invalidation of the code.
+  MOZ_ASSERT(osiIndices_.length() == graph.numOsiPoints());
 
   return !masm.oom();
 }

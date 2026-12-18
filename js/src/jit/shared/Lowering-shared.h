@@ -368,6 +368,11 @@ class LIRGeneratorShared {
   // Marks this instruction as needing a wasm safepoint.
   void assignWasmSafepoint(LInstruction* ins);
 
+  // Marks this instruction as needing a safepoint only to record the registers
+  // live across it, for use by out-of-line ABI calls that can neither GC nor
+  // invalidate. Unlike assignSafepoint, this adds no OsiPoint.
+  void assignSafepointForLiveRegs(LInstruction* ins);
+
   inline void lowerConstantDouble(double d, MInstruction* mir);
   inline void lowerConstantFloat32(float f, MInstruction* mir);
 

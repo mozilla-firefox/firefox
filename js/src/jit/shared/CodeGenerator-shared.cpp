@@ -1006,6 +1006,8 @@ void CodeGeneratorShared::markSafepointAt(uint32_t offset, LInstruction* ins) {
   // this is a localized early tripwire that fires at the offending call if new
   // JS Ion code ever breaks the invariant.
   if (LSafepoint* sp = ins->safepoint()) {
+    MOZ_ASSERT(gen->compilingWasm() || sp->hasOsiPoint(),
+               "Safepoint from assignSafepointForLiveRegs used for a call");
     MOZ_ASSERT_IF(sp->recordedInSafepointIndices(),
                   gen->compilingWasm() || graph.extraSafepointUses() > 0);
     sp->setRecordedInSafepointIndices();
