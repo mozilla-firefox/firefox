@@ -111,6 +111,15 @@ object CustomTabsSelectors : SelectorContainer {
             groups = setOf(Group.CUSTOM_TAB_MAIN_MENU_ITEMS),
         )
 
+    // Not in CUSTOM_TAB_MAIN_MENU_ITEMS: it's conditional (needs the feature flag and async engine support), so it
+    // isn't always shown.
+    val MENU_TRANSLATE =
+        Selector(
+            strategy = SelectorStrategy.UIAUTOMATOR_WITH_TEXT_CONTAINS,
+            value = getStringResource(R.string.browser_menu_translate_page_2),
+            description = "Custom tab menu: Translate page",
+        )
+
     val MENU_POWERED_BY =
         Selector(
             strategy = SelectorStrategy.UIAUTOMATOR_WITH_TEXT_CONTAINS,
