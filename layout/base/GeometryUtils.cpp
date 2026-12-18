@@ -16,6 +16,8 @@
 #include "mozilla/dom/Element.h"
 #include "mozilla/dom/GeometryUtilsBinding.h"
 #include "mozilla/dom/Text.h"
+#include "mozilla/dom/WindowContext.h"
+#include "mozilla/dom/WindowGlobalChild.h"
 #include "nsCSSFrameConstructor.h"
 #include "nsContainerFrame.h"
 #include "nsContentUtils.h"
@@ -66,38 +68,58 @@ static nsIFrame* GetFrameForNode(nsINode* aNode, GeometryNodeType aType,
   }
 }
 
-static nsIFrame* GetFrameForGeometryNode(
-    const Optional<OwningGeometryNode>& aGeometryNode, nsINode* aDefaultNode,
-    const GeometryUtilsOptions& aOptions) {
-  if (!aGeometryNode.WasPassed()) {
-    return GetFrameForNode(aDefaultNode->OwnerDoc(), GEOMETRY_NODE_DOCUMENT,
-                           aOptions);
+static nsINode* GetNode(const OwningGeometryNode& aNode) {
+  if (aNode.IsElement()) {
+    return aNode.GetAsElement();
   }
-
-  const OwningGeometryNode& value = aGeometryNode.Value();
-  if (value.IsElement()) {
-    return GetFrameForNode(value.GetAsElement(), GEOMETRY_NODE_ELEMENT,
-                           aOptions);
+  if (aNode.IsDocument()) {
+    return aNode.GetAsDocument();
   }
-  if (value.IsDocument()) {
-    return GetFrameForNode(value.GetAsDocument(), GEOMETRY_NODE_DOCUMENT,
-                           aOptions);
-  }
-  return GetFrameForNode(value.GetAsText(), GEOMETRY_NODE_TEXT, aOptions);
+  return aNode.GetAsText();
 }
 
-static nsIFrame* GetFrameForGeometryNode(const GeometryNode& aGeometryNode,
-                                         const GeometryUtilsOptions& aOptions) {
-  if (aGeometryNode.IsElement()) {
-    return GetFrameForNode(&aGeometryNode.GetAsElement(), GEOMETRY_NODE_ELEMENT,
-                           aOptions);
+static nsINode* GetNode(const GeometryNode& aNode) {
+  if (aNode.IsElement()) {
+    return &aNode.GetAsElement();
   }
-  if (aGeometryNode.IsDocument()) {
-    return GetFrameForNode(&aGeometryNode.GetAsDocument(),
-                           GEOMETRY_NODE_DOCUMENT, aOptions);
+  if (aNode.IsDocument()) {
+    return &aNode.GetAsDocument();
   }
-  return GetFrameForNode(&aGeometryNode.GetAsText(), GEOMETRY_NODE_TEXT,
-                         aOptions);
+  return &aNode.GetAsText();
+}
+
+// https://drafts.csswg.org/cssom-view/#check-the-documents-for-coordinate-conversion
+static bool CanConvertCoordinates(Document* aDoc, Document* aOther,
+                                  CallerType aCallerType) {
+  if (aDoc == aOther || aCallerType == CallerType::System) {
+    return true;
+  }
+  // CSSOM View requires strict same-origin checks even after document.domain.
+  if (!aDoc->NodePrincipal()->Equals(aOther->NodePrincipal())) {
+    return false;
+  }
+
+  WindowContext* first = aDoc->GetWindowContext();
+  WindowContext* second = aOther->GetWindowContext();
+  if (!first || !second) {
+    return true;
+  }
+
+  auto sameOriginRoot = [](WindowContext* aWindow) {
+    auto* global = aWindow->GetWindowGlobalChild();
+    while (WindowContext* parent = aWindow->GetParentWindowContext()) {
+      if (!global || !global->IsSameOriginWith(parent)) {
+        break;
+      }
+      aWindow = parent;
+    }
+    return aWindow;
+  };
+  first = sameOriginRoot(first);
+  second = sameOriginRoot(second);
+  // With no common ancestor, CSSOM View only checks the endpoints.
+  return first == second ||
+         first->TopWindowContext() != second->TopWindowContext();
 }
 
 static nsIFrame* GetFrameForNode(nsINode* aNode,
@@ -110,23 +132,6 @@ static nsIFrame* GetFrameForNode(nsINode* aNode,
   }
   NS_ASSERTION(aNode->IsText(), "Unknown node type");
   return GetFrameForNode(aNode, GEOMETRY_NODE_TEXT, aOptions);
-}
-
-static nsIFrame* GetFirstNonAnonymousFrameForGeometryNode(
-    const Optional<OwningGeometryNode>& aNode, nsINode* aDefaultNode,
-    const GeometryUtilsOptions& aOptions) {
-  if (nsIFrame* f = GetFrameForGeometryNode(aNode, aDefaultNode, aOptions)) {
-    return nsLayoutUtils::GetFirstNonAnonymousFrame(f);
-  }
-  return nullptr;
-}
-
-static nsIFrame* GetFirstNonAnonymousFrameForGeometryNode(
-    const GeometryNode& aNode, const GeometryUtilsOptions& aOptions) {
-  if (nsIFrame* f = GetFrameForGeometryNode(aNode, aOptions)) {
-    return nsLayoutUtils::GetFirstNonAnonymousFrame(f);
-  }
-  return nullptr;
 }
 
 static nsIFrame* GetFirstNonAnonymousFrameForNode(
@@ -266,6 +271,15 @@ static bool CheckFramesInSameTopLevelBrowsingContext(nsIFrame* aFrame1,
 void GetBoxQuads(nsINode* aNode, const dom::BoxQuadOptions& aOptions,
                  nsTArray<RefPtr<DOMQuad>>& aResult, CallerType aCallerType,
                  ErrorResult& aRv) {
+  nsINode* relativeTo = aOptions.mRelativeTo.WasPassed()
+                            ? GetNode(aOptions.mRelativeTo.Value())
+                            : nullptr;
+  if (relativeTo &&
+      !CanConvertCoordinates(aNode->OwnerDoc(), relativeTo->OwnerDoc(),
+                             aCallerType)) {
+    return aRv.ThrowSecurityError("Cross-origin geometry conversion");
+  }
+
   nsIFrame* frame = GetFrameForNode(aNode, aOptions);
   if (!frame) {
     // No boxes to return
@@ -273,8 +287,8 @@ void GetBoxQuads(nsINode* aNode, const dom::BoxQuadOptions& aOptions,
   }
   AutoWeakFrame weakFrame(frame);
   Document* ownerDoc = aNode->OwnerDoc();
-  nsIFrame* relativeToFrame = GetFirstNonAnonymousFrameForGeometryNode(
-      aOptions.mRelativeTo, ownerDoc, aOptions);
+  nsIFrame* relativeToFrame = GetFirstNonAnonymousFrameForNode(
+      relativeTo ? relativeTo : ownerDoc, aOptions);
   AutoWeakFrame weakRelativeToFrame(relativeToFrame);
   // The first frame might be destroyed now if the above call led to an
   // EnsureFrameForTextNode call. We need to get the first frame again
@@ -401,8 +415,12 @@ static void TransformPoints(nsINode* aTo, const GeometryNode& aFrom,
                             uint32_t aPointCount, CSSPoint* aPoints,
                             const ConvertCoordinateOptions& aOptions,
                             CallerType aCallerType, ErrorResult& aRv) {
-  nsIFrame* fromFrame =
-      GetFirstNonAnonymousFrameForGeometryNode(aFrom, aOptions);
+  nsINode* from = GetNode(aFrom);
+  if (!CanConvertCoordinates(aTo->OwnerDoc(), from->OwnerDoc(), aCallerType)) {
+    return aRv.ThrowSecurityError("Cross-origin geometry conversion");
+  }
+
+  nsIFrame* fromFrame = GetFirstNonAnonymousFrameForNode(from, aOptions);
   AutoWeakFrame weakFrame(fromFrame);
   nsIFrame* toFrame = GetFirstNonAnonymousFrameForNode(aTo, aOptions);
   AutoWeakFrame weakToFrame(toFrame);
@@ -410,7 +428,7 @@ static void TransformPoints(nsINode* aTo, const GeometryNode& aFrom,
   // EnsureFrameForTextNode call.  We need to get the first frame again
   // when that happens.
   if (fromFrame && !weakFrame.IsAlive()) {
-    fromFrame = GetFirstNonAnonymousFrameForGeometryNode(aFrom, aOptions);
+    fromFrame = GetFirstNonAnonymousFrameForNode(from, aOptions);
     // The retry flush above can destroy toFrame's PresShell; treat this the
     // same as the null case below rather than retrying a second time.
     if (!weakToFrame.IsAlive()) {
