@@ -5204,32 +5204,64 @@ void ClientWebGLContext::GetVertexAttrib(JSContext* cx, GLuint index,
   }
 }
 
-void ClientWebGLContext::UniformData(const GLenum funcElemType,
-                                     const WebGLUniformLocationJS* const loc,
-                                     bool transpose,
-                                     const mozilla::Range<const uint8_t>& bytes,
-                                     JS::AutoCheckCannotGC&& nogc,
-                                     GLuint elemOffset,
-                                     GLuint elemCountOverride) const {
-  // FuncScope::~FuncScope() can GC in a failure case, so all `return`
-  // statements need to `nogc.reset()` up until the `nogc` is consumed by
-  // `RunWithGCData`.
-  const FuncScope funcScope(*this, "uniform setter");
+Maybe<uint32_t> ClientWebGLContext::ValidateUniformTarget(
+    const GLenum funcElemType, const WebGLUniformLocationJS* const loc) const {
   RefPtr<webgl::NotLostData> notLost(mNotLost);
   if (!notLost) {
-    nogc.reset();
-    return;
+    return {};
   }
 
   const auto& activeLinkResult = GetActiveLinkResult();
   if (!activeLinkResult) {
-    nogc.reset();
     EnqueueError(LOCAL_GL_INVALID_OPERATION, "No active linked Program.");
-    return;
+    return {};
   }
 
   // -
 
+  uint32_t locId = -1;
+  if (loc) [[likely]] {
+    locId = loc->mLocation;
+    if (!loc->ValidateUsable(*this, "location")) {
+      return {};
+    }
+
+    // -
+    if (loc->mParent != activeLinkResult) {
+      EnqueueError(LOCAL_GL_INVALID_OPERATION,
+                   "UniformLocation is not from the current active Program.");
+      return {};
+    }
+
+    // -
+
+    bool funcMatchesLocation = false;
+    for (const auto allowed : loc->mValidUploadElemTypes) {
+      funcMatchesLocation |= (funcElemType == allowed);
+    }
+    if (!funcMatchesLocation) [[unlikely]] {
+      std::string validSetters;
+      for (const auto allowed : loc->mValidUploadElemTypes) {
+        validSetters += EnumString(allowed);
+        validSetters += '/';
+      }
+      validSetters.pop_back();  // Cheekily discard the extra trailing '/'.
+
+      EnqueueError(LOCAL_GL_INVALID_OPERATION,
+                   "Uniform's `type` requires uniform setter of type %s.",
+                   validSetters.c_str());
+      return {};
+    }
+  }
+  return Some(locId);
+}
+
+void ClientWebGLContext::UniformBytes(
+    const GLenum funcElemType, const uint32_t locId, bool transpose,
+    const mozilla::Range<const uint8_t>& bytes, JS::AutoCheckCannotGC&& nogc,
+    GLuint elemOffset, GLuint elemCountOverride) const {
+  // Error handling can GC, so all `return` statements need to `nogc.reset()`
+  // up until the `nogc` is consumed by `RunWithGCData`.
   auto availCount = bytes.length() / sizeof(float);
   if (elemOffset > availCount) {
     nogc.reset();
@@ -5257,46 +5289,6 @@ void ClientWebGLContext::UniformData(const GLenum funcElemType,
                  "integer multiple of size of %s.",
                  availCount, EnumString(funcElemType).c_str());
     return;
-  }
-
-  // -
-
-  uint32_t locId = -1;
-  if (loc) [[likely]] {
-    locId = loc->mLocation;
-    if (!loc->ValidateUsable(*this, "location")) {
-      nogc.reset();
-      return;
-    }
-
-    // -
-    if (loc->mParent != activeLinkResult) {
-      nogc.reset();
-      EnqueueError(LOCAL_GL_INVALID_OPERATION,
-                   "UniformLocation is not from the current active Program.");
-      return;
-    }
-
-    // -
-
-    bool funcMatchesLocation = false;
-    for (const auto allowed : loc->mValidUploadElemTypes) {
-      funcMatchesLocation |= (funcElemType == allowed);
-    }
-    if (!funcMatchesLocation) [[unlikely]] {
-      std::string validSetters;
-      for (const auto allowed : loc->mValidUploadElemTypes) {
-        validSetters += EnumString(allowed);
-        validSetters += '/';
-      }
-      validSetters.pop_back();  // Cheekily discard the extra trailing '/'.
-
-      nogc.reset();
-      EnqueueError(LOCAL_GL_INVALID_OPERATION,
-                   "Uniform's `type` requires uniform setter of type %s.",
-                   validSetters.c_str());
-      return;
-    }
   }
 
   // -
