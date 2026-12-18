@@ -67,25 +67,9 @@ static const char kDigiCert_Trusted_Root_G4Fingerprint[] =
 static const char kEnd_Entity_Test_CertFingerprint[] =
   "VCIlmPM9NkgFQtrs4Oa5TeFcDu6MWRTKSNdePEhOgD8=";
 
-/* GOOGLE_PIN_AE1_GoogleTrustServices */
-static const char kGOOGLE_PIN_AE1_GoogleTrustServicesFingerprint[] =
-  "IGnQeIPjbxiR+JteR7AkUXl7pV+19BT4x3o15saZBNE=";
-
 /* GOOGLE_PIN_WE1_GoogleTrustServices */
 static const char kGOOGLE_PIN_WE1_GoogleTrustServicesFingerprint[] =
   "kIdp6NNEd8wsugYyyIYFsi1ylMCED3hZbSR8ZFsa/A4=";
-
-/* GOOGLE_PIN_WE2_GoogleTrustServices */
-static const char kGOOGLE_PIN_WE2_GoogleTrustServicesFingerprint[] =
-  "vh78KSg1Ry4NaqGDV10w/cTb9VH3BQUZoCWNa93W/EY=";
-
-/* GOOGLE_PIN_WE3_GoogleTrustServices */
-static const char kGOOGLE_PIN_WE3_GoogleTrustServicesFingerprint[] =
-  "daBIAnKdRIX3bqM85I6We7wBUh0DPycNFBMvYkXGX2Q=";
-
-/* GOOGLE_PIN_WE4_GoogleTrustServices */
-static const char kGOOGLE_PIN_WE4_GoogleTrustServicesFingerprint[] =
-  "O5TQDB/wa4SkRjBrQL2Aq9CG317H9MDDgpTVcrpJDa4=";
 
 /* GOOGLE_PIN_WR1_GoogleTrustServices */
 static const char kGOOGLE_PIN_WR1_GoogleTrustServicesFingerprint[] =
@@ -248,23 +232,31 @@ static const StaticFingerprints kPinset_test = {
 };
 
 static const char* const kPinset_google_Data[] = {
-  kGlobalSign_ECC_Root_CA___R4Fingerprint,
-  kGOOGLE_PIN_AE1_GoogleTrustServicesFingerprint,
   kGoogleBackup2048Fingerprint,
-  kGOOGLE_PIN_WE4_GoogleTrustServicesFingerprint,
   kGOOGLE_PIN_WR3_GoogleTrustServicesFingerprint,
   kGOOGLE_PIN_WR2_GoogleTrustServicesFingerprint,
-  kGOOGLE_PIN_WE3_GoogleTrustServicesFingerprint,
   kGOOGLE_PIN_WR4_GoogleTrustServicesFingerprint,
   kGTS_Root_R1Fingerprint,
-  kGOOGLE_PIN_WE1_GoogleTrustServicesFingerprint,
   kGTS_Root_R4Fingerprint,
-  kGOOGLE_PIN_WE2_GoogleTrustServicesFingerprint,
   kGOOGLE_PIN_WR1_GoogleTrustServicesFingerprint,
 };
 static const StaticFingerprints kPinset_google = {
   sizeof(kPinset_google_Data) / sizeof(const char*),
   kPinset_google_Data
+};
+
+static const char* const kPinset_google_external_Data[] = {
+  kGOOGLE_PIN_WR3_GoogleTrustServicesFingerprint,
+  kGOOGLE_PIN_WR2_GoogleTrustServicesFingerprint,
+  kGOOGLE_PIN_WR4_GoogleTrustServicesFingerprint,
+  kGTS_Root_R1Fingerprint,
+  kGOOGLE_PIN_WE1_GoogleTrustServicesFingerprint,
+  kGTS_Root_R4Fingerprint,
+  kGOOGLE_PIN_WR1_GoogleTrustServicesFingerprint,
+};
+static const StaticFingerprints kPinset_google_external = {
+  sizeof(kPinset_google_external_Data) / sizeof(const char*),
+  kPinset_google_external_Data
 };
 
 /* Domainlist */
@@ -312,6 +304,8 @@ static const TransportSecurityPreload kPublicKeyPinningPreloadList[] = {
   { "exclude-subdomains.pinning.example.com", false, false, false, -1, &kPinset_mozilla_test },
   { "firebaseio.com", true, false, false, -1, &kPinset_google_root_pems },
   { "firefox.com", true, true, true, 15, &kPinset_mozilla_services },
+  { "fitbit-enterprise.withgoogle.com", false, true, false, -1, &kPinset_google_external },
+  { "fitbitenterprise-content.withgoogle.com", false, true, false, -1, &kPinset_google_external },
   { "g.co", false, false, false, -1, &kPinset_google_root_pems },
   { "g4w.co", true, false, false, -1, &kPinset_google_root_pems },
   { "ggpht.com", true, false, false, -1, &kPinset_google_root_pems },
@@ -552,6 +546,8 @@ static const TransportSecurityPreload kPublicKeyPinningPreloadList[] = {
   { "googlecode.com", true, false, false, -1, &kPinset_google_root_pems },
   { "googlecommerce.com", true, false, false, -1, &kPinset_google_root_pems },
   { "googlegroups.com", true, false, false, -1, &kPinset_google_root_pems },
+  { "googlehealthenterprise-content.withgoogle.com", false, true, false, -1, &kPinset_google_external },
+  { "googlehealthenterprise.withgoogle.com", false, true, false, -1, &kPinset_google_external },
   { "googlemail.com", false, false, false, -1, &kPinset_google_root_pems },
   { "googleplex.com", true, false, false, -1, &kPinset_google_root_pems },
   { "googlesource.com", true, false, false, -1, &kPinset_google_root_pems },
@@ -571,6 +567,8 @@ static const TransportSecurityPreload kPublicKeyPinningPreloadList[] = {
   { "mfg-inspector.com", true, false, false, -1, &kPinset_google_root_pems },
   { "pinning-test.badssl.com", true, false, false, -1, &kPinset_test },
   { "pinningtest.appspot.com", true, false, false, -1, &kPinset_test },
+  { "pixel-for-business.withgoogle.com", false, true, false, -1, &kPinset_google_external },
+  { "pixelforbusiness-content.withgoogle.com", false, true, false, -1, &kPinset_google_external },
   { "services.mozilla.com", true, false, true, 6, &kPinset_mozilla_services },
   { "static.googleadsserving.cn", true, false, false, -1, &kPinset_google_root_pems },
   { "sync.services.mozilla.com", true, false, true, 13, &kPinset_mozilla_services },
@@ -581,6 +579,7 @@ static const TransportSecurityPreload kPublicKeyPinningPreloadList[] = {
   { "tunnel.googlezip.net", true, false, false, -1, &kPinset_google_root_pems },
   { "ua5v.com", true, false, false, -1, &kPinset_google_root_pems },
   { "urchin.com", true, false, false, -1, &kPinset_google_root_pems },
+  { "url3699.jigsaw.google", false, true, false, -1, &kPinset_google_external },
   { "withgoogle.com", true, false, false, -1, &kPinset_google_root_pems },
   { "withyoutube.com", true, false, false, -1, &kPinset_google_root_pems },
   { "www.g.co", false, false, false, -1, &kPinset_google_root_pems },
@@ -596,8 +595,8 @@ static const TransportSecurityPreload kPublicKeyPinningPreloadList[] = {
   { "ytimg.com", true, false, false, -1, &kPinset_google_root_pems },
 };
 
-// Pinning Preload List Length = 314;
+// Pinning Preload List Length = 321;
 
 static const int32_t kUnknownId = -1;
 
-static const PRTime kPreloadPKPinsExpirationTime = INT64_C(1805477018628000);
+static const PRTime kPreloadPKPinsExpirationTime = INT64_C(1806081934010000);
