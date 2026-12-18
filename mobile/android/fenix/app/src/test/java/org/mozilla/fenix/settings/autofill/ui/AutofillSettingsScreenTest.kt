@@ -5,7 +5,10 @@
 package org.mozilla.fenix.settings.autofill.ui
 
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
@@ -16,6 +19,7 @@ import io.mockk.mockk
 import mozilla.components.concept.storage.Address
 import mozilla.components.support.test.robolectric.testContext
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -85,9 +89,53 @@ class AutofillSettingsScreenTest {
             .assertIsDisplayed()
     }
 
+    @Test
+    fun `GIVEN saving security codes is not enabled WHEN the screen is displayed THEN the save security codes switch is hidden`() {
+        setContent(isCreditCardSecurityCodeEnabled = false)
+
+        composeTestRule.onNodeWithText(saveSecurityCodesLabel).assertDoesNotExist()
+    }
+
+    @Test
+    fun `GIVEN save security codes and fill cards are on WHEN save security codes is clicked THEN the switch is turned off`() {
+        setContent(
+            AutofillSettingsState.default.copy(
+                shouldAutofillCreditCardDetails = true,
+                shouldSaveCreditCardSecurityCode = true,
+            ),
+            isCreditCardSecurityCodeEnabled = true,
+        )
+
+        composeTestRule.onNodeWithText(saveSecurityCodesLabel).performScrollTo().assertIsSelected().performClick()
+
+        assertTrue(dispatchedActions.contains(ChangeSaveSecurityCodesPreference(false)))
+        composeTestRule.onNodeWithText(saveSecurityCodesLabel).assertIsNotSelected()
+    }
+
+    @Test
+    fun `GIVEN save fill cards is off WHEN the screen is displayed THEN the save security codes switch is off and cannot be clicked`() {
+        setContent(
+            AutofillSettingsState.default.copy(
+                shouldAutofillCreditCardDetails = false,
+                shouldSaveCreditCardSecurityCode = true,
+            ),
+            isCreditCardSecurityCodeEnabled = true,
+        )
+
+        composeTestRule
+            .onNodeWithText(saveSecurityCodesLabel)
+            .performScrollTo()
+            .assertIsNotSelected()
+            .assertHasNoClickAction()
+    }
+
+    private val saveSecurityCodesLabel: String
+        get() = testContext.getString(R.string.preferences_credit_cards_save_security_codes)
+
     private fun setContent(
         initialState: AutofillSettingsState = AutofillSettingsState.default,
         isAddressFeatureEnabled: Boolean = true,
+        isCreditCardSecurityCodeEnabled: Boolean = false,
     ) {
         val store =
             AutofillSettingsStore(
@@ -95,6 +143,7 @@ class AutofillSettingsScreenTest {
                     initialState.copy(
                         isAddressFeatureEnabled = isAddressFeatureEnabled,
                         isAddressSyncEnabled = true,
+                        isCreditCardSecurityCodeEnabled = isCreditCardSecurityCodeEnabled,
                     ),
                 middleware =
                     listOf { _, next, action ->

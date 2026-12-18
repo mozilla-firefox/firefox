@@ -13,6 +13,7 @@ import mozilla.components.concept.storage.Address
 import mozilla.components.concept.storage.CreditCard
 import mozilla.components.service.fxa.manager.FxaAccountManager
 import mozilla.components.service.sync.autofill.AutofillCreditCardsAddressesStorage
+import mozilla.components.support.test.robolectric.testContext
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -20,13 +21,14 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mozilla.fenix.settings.autofill.AutofillScreenDestination
+import org.mozilla.fenix.utils.Settings
 
 @RunWith(AndroidJUnit4::class)
 class AutofillSettingsMiddlewareTest {
 
     private lateinit var autofillSettingsStorage: AutofillCreditCardsAddressesStorage
     private lateinit var accountManager: FxaAccountManager
-    private lateinit var updateSaveFillStatus: (String, Boolean) -> Unit
+    private lateinit var settings: Settings
     private lateinit var updateSyncStatusAcrossDevices: (String, Boolean) -> Unit
     private lateinit var goToScreen: (String) -> Unit
     private lateinit var exitAutofillSettings: () -> Unit
@@ -42,7 +44,7 @@ class AutofillSettingsMiddlewareTest {
             coEvery { getAllCreditCards() } returns listOf(creditCard)
         }
         accountManager = mockk(relaxUnitFun = true)
-        updateSaveFillStatus = { _, _ -> }
+        settings = Settings(testContext)
         updateSyncStatusAcrossDevices = { _, _ -> }
         goToScreen = {}
         exitAutofillSettings = {}
@@ -85,29 +87,35 @@ class AutofillSettingsMiddlewareTest {
     @Test
     fun `GIVEN an autofill settings store WHEN save fill addresses option is changed THEN save the new value`() =
         runTest(testDispatcher) {
-            var newSaveFillAddressesOption = false
-            updateSaveFillStatus = { _, newOption ->
-                newSaveFillAddressesOption = newOption
-            }
+            settings.shouldAutofillAddressDetails = false
             val middleware = buildMiddleware()
             val store = middleware.makeStore()
             store.dispatch(ChangeAddressSaveFillPreference(true))
             testDispatcher.scheduler.advanceUntilIdle()
-            assertTrue(newSaveFillAddressesOption)
+            assertTrue(settings.shouldAutofillAddressDetails)
         }
 
     @Test
     fun `GIVEN an autofill settings store WHEN save fill credit cards option is changed THEN save the new value`() =
         runTest(testDispatcher) {
-            var newSaveFillCreditCardsOption = true
-            updateSaveFillStatus = { _, newOption ->
-                newSaveFillCreditCardsOption = newOption
-            }
+            settings.shouldAutofillCreditCardDetails = true
             val middleware = buildMiddleware()
             val store = middleware.makeStore()
             store.dispatch(ChangeCardSaveFillPreference(false))
             testDispatcher.scheduler.advanceUntilIdle()
-            assertFalse(newSaveFillCreditCardsOption)
+            assertFalse(settings.shouldAutofillCreditCardDetails)
+        }
+
+    @Test
+    fun `WHEN save security codes option is changed THEN save the new value`() =
+        runTest(testDispatcher) {
+            settings.shouldSaveCreditCardSecurityCode = true
+            val store = buildMiddleware().makeStore()
+
+            store.dispatch(ChangeSaveSecurityCodesPreference(false))
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            assertFalse(settings.shouldSaveCreditCardSecurityCode)
         }
 
     @Test
@@ -155,7 +163,7 @@ class AutofillSettingsMiddlewareTest {
         AutofillSettingsMiddleware(
             autofillSettingsStorage = autofillSettingsStorage,
             accountManager = accountManager,
-            updateSaveFillStatus = updateSaveFillStatus,
+            settings = settings,
             updateSyncStatusAcrossDevices = updateSyncStatusAcrossDevices,
             goToScreen = goToScreen,
             exitAutofillSettings = exitAutofillSettings,

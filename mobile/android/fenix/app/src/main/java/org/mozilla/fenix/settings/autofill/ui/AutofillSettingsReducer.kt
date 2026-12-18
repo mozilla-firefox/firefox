@@ -23,11 +23,14 @@ internal fun autofillSettingsReducer(state: AutofillSettingsState, action: Autof
         }
 
         is ChangeAddressSaveFillPreference -> {
-            state.copy(saveFillAddresses = action.isChecked)
+            state.copy(shouldAutofillAddressDetails = action.isChecked)
         }
 
         is ChangeCardSaveFillPreference -> {
-            state.copy(saveFillCards = action.isChecked)
+            state.copy(shouldAutofillCreditCardDetails = action.isChecked)
+        }
+        is ChangeSaveSecurityCodesPreference -> {
+            state.copy(shouldSaveCreditCardSecurityCode = action.isChecked)
         }
 
         is AccountAuthenticationAction.Authenticated -> {

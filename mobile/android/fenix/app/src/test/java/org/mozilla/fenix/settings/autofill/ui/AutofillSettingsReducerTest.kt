@@ -137,22 +137,30 @@ class AutofillSettingsReducerTest {
 
     @Test
     fun `WHEN save and fill addresses option is changed THEN this is reflected in the state`() {
-        val state = AutofillSettingsState.default.copy(saveFillAddresses = true)
+        val state = AutofillSettingsState.default.copy(shouldAutofillAddressDetails = true)
         val result = autofillSettingsReducer(state, ChangeAddressSaveFillPreference(false))
 
-        val expectedResult = state.copy(saveFillAddresses = false)
+        val expectedResult = state.copy(shouldAutofillAddressDetails = false)
 
         assertEquals(result, expectedResult)
     }
 
     @Test
     fun `WHEN save and fill credit cards option is changed THEN this is reflected in the state`() {
-        val state = AutofillSettingsState.default.copy(saveFillAddresses = false)
+        val state = AutofillSettingsState.default.copy(shouldAutofillAddressDetails = false)
         val result = autofillSettingsReducer(state, ChangeAddressSaveFillPreference(true))
 
-        val expectedResult = state.copy(saveFillAddresses = true)
+        val expectedResult = state.copy(shouldAutofillAddressDetails = true)
 
         assertEquals(result, expectedResult)
+    }
+
+    @Test
+    fun `WHEN save security codes option is changed THEN this is reflected in the state`() {
+        val state = AutofillSettingsState.default.copy(shouldSaveCreditCardSecurityCode = true)
+        val result = autofillSettingsReducer(state, ChangeSaveSecurityCodesPreference(false))
+
+        assertEquals(state.copy(shouldSaveCreditCardSecurityCode = false), result)
     }
 
     @Test

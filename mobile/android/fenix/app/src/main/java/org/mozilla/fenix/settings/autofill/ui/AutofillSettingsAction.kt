@@ -31,6 +31,8 @@ internal data object SyncCardsAcrossDevicesClicked : AutofillSettingsAction
 
 internal data class ChangeCardSaveFillPreference(val isChecked: Boolean) : AutofillSettingsAction
 
+internal data class ChangeSaveSecurityCodesPreference(val isChecked: Boolean) : AutofillSettingsAction
+
 internal data object ManageAddressesClicked : AutofillSettingsAction
 
 internal data object ManageCreditCardsClicked : AutofillSettingsAction
