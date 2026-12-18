@@ -439,6 +439,10 @@ audit-as-crates-io = false
 [policy.webrender_build]
 audit-as-crates-io = false
 
+[policy.webrtc-sdp]
+audit-as-crates-io = true
+notes = "Patched version of upstream"
+
 [policy.wgpu-core]
 audit-as-crates-io = true
 notes = "Upstream project which we pin."
