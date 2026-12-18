@@ -18,7 +18,6 @@ from gecko_taskgraph.util.bugbug import (
     CT_HIGH,
     CT_LOW,
     CT_MEDIUM,
-    CT_VERY_HIGH,
     SUPPORTED_PROJECTS,
     BugbugTimeoutException,
     get_confidence_threshold,
@@ -65,34 +64,26 @@ def cap_by_confidence(confidences, n):
     return forced | set(others[:n])
 
 
-@register_strategy("bugbug-low", args=(CT_LOW,))
-@register_strategy("bugbug-medium", args=(CT_MEDIUM,))
-@register_strategy("bugbug-high", args=(CT_HIGH,))
+# The strategies selecting manifests use the confidence threshold and number of
+# pushes in the taskgraph parameters, like the manifest loader, so that the
+# manifests they select are in the tasks.
+@register_strategy("bugbug", args=(None,))
 @register_strategy("bugbug-tasks-medium", args=(CT_MEDIUM, True))
 @register_strategy("bugbug-tasks-high", args=(CT_HIGH, True))
 @register_strategy("bugbug-reduced", args=(CT_MEDIUM, True, True))
 @register_strategy("bugbug-reduced-fallback", args=(CT_MEDIUM, True, True, FALLBACK))
 @register_strategy("bugbug-reduced-high", args=(CT_HIGH, True, True))
-@register_strategy("bugbug-reduced-manifests", args=(CT_MEDIUM, False, True))
-@register_strategy(
-    "bugbug-reduced-manifests-config-selection-low",
-    args=(CT_LOW, False, True, None, 1, True),
-)
+@register_strategy("bugbug-reduced-manifests", args=(None, False, True))
 @register_strategy(
     "bugbug-reduced-manifests-config-selection",
-    args=(CT_MEDIUM, False, True, None, 1, True),
+    args=(None, False, True),
+    kwargs={"select_configs": True},
 )
 @register_strategy(
-    "bugbug-reduced-manifests-config-selection-high",
-    args=(CT_HIGH, False, True, None, 1, True),
+    "bugbug-reduced-manifests-config-selection-max-10",
+    args=(None, False, True),
+    kwargs={"select_configs": True, "max_groups": 10, "max_tasks": 10},
 )
-@register_strategy(
-    "bugbug-reduced-manifests-config-selection-very-high-max-10",
-    args=(CT_VERY_HIGH, False, True, None, 1, True),
-    kwargs={"max_groups": 10, "max_tasks": 10},
-)
-# Uses the confidence threshold and number of pushes in the taskgraph parameters,
-# like the manifest loader, so that the manifests it selects are in the tasks.
 @register_strategy(
     "bugbug-reduced-manifests-fallback", args=(None, False, True, FALLBACK)
 )
@@ -265,7 +256,7 @@ class BugBugPushSchedules(OptimizationStrategy):
             configs = [
                 config
                 for g, c in selectable_groups.items()
-                if g in test_manifests and c > groups_threshold
+                if g in test_manifests and c >= groups_threshold
                 for config in config_groups.get(g, [])
             ]
             if not self._matches_configs(task.label, configs):
@@ -330,7 +321,7 @@ class BugBugPushSchedules(OptimizationStrategy):
             data, confidence_threshold
         )
         selected_groups = {
-            g for g, c in selectable_groups.items() if c > groups_threshold
+            g for g, c in selectable_groups.items() if c >= groups_threshold
         }
 
         changed = set(params.get("files_changed", []))
