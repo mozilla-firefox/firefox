@@ -1503,3 +1503,385 @@ add_task(async function test_generate_digest_report_canceled_after_page() {
     }
   );
 });
+
+/**
+ * Runs a task with DigestManager.generateDigestReport stubbed, then resets the
+ * store.
+ *
+ * @param {Function} task - Called with the generateDigestReport stub.
+ */
+async function withGenerateReportStub(task) {
+  const generateReport = sinon.stub(DigestManager, "generateDigestReport");
+  try {
+    await task(generateReport);
+  } finally {
+    generateReport.restore();
+    await resetStore();
+  }
+}
+
+/**
+ * Makes a generateDigestReport fake that links a new page, as a real run does.
+ *
+ * @param {string} slug - Slug of the new page.
+ * @returns {Function}
+ */
+function fakeGenerateReport(slug) {
+  return async id => {
+    const digest = await DigestManager.getDigestById(id);
+    const ranAt = Date.now();
+    await DigestStore.updateDigest(id, {
+      last_run_time: ranAt,
+      ai_tab_slug: [
+        ...digest.ai_tab_slug.filter(({ ran_at }) => ran_at !== null),
+        { slug, ran_at: ranAt },
+      ],
+    });
+    return { slug };
+  };
+}
+
+/**
+ * Tests that getDigestReport returns null for an unknown digest
+ */
+add_task(async function test_get_digest_report_unknown_id() {
+  await withGenerateReportStub(async generateReport => {
+    Assert.strictEqual(
+      await DigestManager.getDigestReport("unknown"),
+      null,
+      "Returns null for an unknown id"
+    );
+    Assert.ok(generateReport.notCalled, "No report is generated");
+  });
+});
+
+/**
+ * Tests that a scheduled digest returns its latest report without generating
+ * one, whatever its status
+ */
+add_task(async function test_get_digest_report_scheduled() {
+  await withGenerateReportStub(async generateReport => {
+    for (const [overrides, expected, description] of [
+      [
+        {
+          status: DIGEST_STATUS.ENABLED,
+          ai_tab_slug: [
+            { slug: "first-report", ran_at: 1000 },
+            { slug: "second-report", ran_at: 2000 },
+          ],
+          last_run_time: 2000,
+        },
+        "second-report",
+        "An enabled digest returns its newest report",
+      ],
+      [
+        {
+          ai_tab_slug: [{ slug: "try-it-report", ran_at: 1000 }],
+          last_run_time: 1000,
+        },
+        "try-it-report",
+        "A suggested digest returns its pregenerated report",
+      ],
+      [
+        { ai_tab_slug: [SUGGESTED_SLUG] },
+        null,
+        "A suggested slug without a page is not returned",
+      ],
+      [{}, null, "A digest without reports returns null"],
+    ]) {
+      const digest = await DigestStore.addDigest(makeDigestPartial(overrides));
+      Assert.strictEqual(
+        await DigestManager.getDigestReport(digest.id),
+        expected,
+        description
+      );
+    }
+    Assert.ok(generateReport.notCalled, "No report is generated");
+  });
+});
+
+/**
+ * Tests that an enabled on-demand digest generates a new report whether or not
+ * it has run before
+ */
+add_task(async function test_get_digest_report_on_demand() {
+  await withGenerateReportStub(async generateReport => {
+    const previousReport = { slug: "previous-report", ran_at: 1000 };
+    for (const [lastRunAgo, description] of [
+      [null, "A digest that never ran"],
+      [60_000, "A digest that ran a minute ago"],
+      [10_000, "A digest that ran seconds ago"],
+    ]) {
+      generateReport.resetHistory();
+      generateReport.callsFake(fakeGenerateReport("new-report"));
+      const lastRunTime = lastRunAgo === null ? null : Date.now() - lastRunAgo;
+      const digest = await DigestStore.addDigest(
+        makeDigestPartial({
+          status: DIGEST_STATUS.ENABLED,
+          schedule: { type: DIGEST_SCHEDULE_TYPE.ON_DEMAND },
+          ai_tab_slug: lastRunTime === null ? [] : [previousReport],
+          last_run_time: lastRunTime,
+        })
+      );
+
+      Assert.strictEqual(
+        await DigestManager.getDigestReport(digest.id),
+        "new-report",
+        `${description} returns its new report`
+      );
+      Assert.deepEqual(
+        generateReport.args,
+        [[digest.id]],
+        `${description} generates a report`
+      );
+    }
+  });
+});
+
+/**
+ * Tests that skipRefresh returns an on-demand digest's latest report without
+ * generating one
+ */
+add_task(async function test_get_digest_report_on_demand_skip_refresh() {
+  await withGenerateReportStub(async generateReport => {
+    for (const [slugs, expected, description] of [
+      [
+        [{ slug: "previous-report", ran_at: 1000 }],
+        "previous-report",
+        "A digest with a report returns its previous report",
+      ],
+      [[], null, "A digest that never ran returns null"],
+    ]) {
+      const digest = await DigestStore.addDigest(
+        makeDigestPartial({
+          status: DIGEST_STATUS.ENABLED,
+          schedule: { type: DIGEST_SCHEDULE_TYPE.ON_DEMAND },
+          ai_tab_slug: slugs,
+          last_run_time: slugs.length ? 1000 : null,
+        })
+      );
+      Assert.strictEqual(
+        await DigestManager.getDigestReport(digest.id, { skipRefresh: true }),
+        expected,
+        description
+      );
+    }
+    Assert.ok(generateReport.notCalled, "No report is generated");
+  });
+});
+
+/**
+ * Tests that skipRefresh returns the pregenerated report of the best on-demand
+ * suggestion without generating one, and that a suggestion whose pregeneration
+ * failed returns null
+ */
+add_task(async function test_get_digest_report_best_suggestion_skip_refresh() {
+  await withGenerateReportStub(async generateReport => {
+    for (const [slugs, lastRunTime, expected, description] of [
+      [
+        [{ slug: "try-it-report", ran_at: 1000 }],
+        1000,
+        "try-it-report",
+        "The best suggestion returns its pregenerated report",
+      ],
+      [
+        [SUGGESTED_SLUG],
+        null,
+        null,
+        "A best suggestion whose pregeneration failed returns null",
+      ],
+    ]) {
+      const digest = await DigestStore.addDigest(
+        makeDigestPartial({
+          status: DIGEST_STATUS.SUGGESTED,
+          best_suggestion: true,
+          schedule: { type: DIGEST_SCHEDULE_TYPE.ON_DEMAND },
+          ai_tab_slug: slugs,
+          last_run_time: lastRunTime,
+        })
+      );
+      Assert.strictEqual(
+        await DigestManager.getDigestReport(digest.id, { skipRefresh: true }),
+        expected,
+        description
+      );
+    }
+    Assert.ok(generateReport.notCalled, "No report is generated");
+  });
+});
+
+/**
+ * Tests that a disabled or suggested on-demand digest never generates a report
+ */
+add_task(async function test_get_digest_report_on_demand_not_enabled() {
+  await withGenerateReportStub(async generateReport => {
+    for (const status of [DIGEST_STATUS.DISABLED, DIGEST_STATUS.SUGGESTED]) {
+      const digest = await DigestStore.addDigest(
+        makeDigestPartial({
+          status,
+          schedule: { type: DIGEST_SCHEDULE_TYPE.ON_DEMAND },
+          ai_tab_slug: [],
+          last_run_time: null,
+        })
+      );
+      Assert.strictEqual(
+        await DigestManager.getDigestReport(digest.id),
+        null,
+        `A ${status} on-demand digest returns null`
+      );
+    }
+    Assert.ok(generateReport.notCalled, "No report is generated");
+  });
+});
+
+/**
+ * Tests that an on-demand digest whose refresh fails or finds nothing returns
+ * its previous report
+ */
+add_task(async function test_get_digest_report_on_demand_refresh_failure() {
+  await withGenerateReportStub(async generateReport => {
+    for (const [setUpStub, description] of [
+      [() => generateReport.rejects(new Error("Search failed")), "rejects"],
+      [() => generateReport.resolves(null), "finds nothing"],
+    ]) {
+      generateReport.reset();
+      setUpStub();
+      const digest = await DigestStore.addDigest(
+        makeDigestPartial({
+          status: DIGEST_STATUS.ENABLED,
+          schedule: { type: DIGEST_SCHEDULE_TYPE.ON_DEMAND },
+          ai_tab_slug: [{ slug: "previous-report", ran_at: 1000 }],
+          last_run_time: 1000,
+        })
+      );
+      Assert.strictEqual(
+        await DigestManager.getDigestReport(digest.id),
+        "previous-report",
+        `A refresh that ${description} returns the previous report`
+      );
+      Assert.ok(generateReport.calledOnce, "A refresh was attempted");
+    }
+  });
+});
+
+/**
+ * Tests that refreshDigestReport generates a report regardless of schedule
+ */
+add_task(async function test_refresh_digest_report() {
+  await withGenerateReportStub(async generateReport => {
+    for (const schedule of [
+      { type: DIGEST_SCHEDULE_TYPE.DAILY, hour: 9, minute: 30 },
+      { type: DIGEST_SCHEDULE_TYPE.ON_DEMAND },
+    ]) {
+      generateReport.resetHistory();
+      generateReport.callsFake(fakeGenerateReport("new-report"));
+      const digest = await DigestStore.addDigest(
+        makeDigestPartial({
+          status: DIGEST_STATUS.ENABLED,
+          schedule,
+          ai_tab_slug: [{ slug: "previous-report", ran_at: Date.now() }],
+          last_run_time: Date.now(),
+        })
+      );
+      Assert.equal(
+        await DigestManager.refreshDigestReport(digest.id),
+        "new-report",
+        `A ${schedule.type} digest that just ran returns its new report`
+      );
+      Assert.deepEqual(
+        generateReport.args,
+        [[digest.id]],
+        "A report is generated"
+      );
+    }
+  });
+});
+
+/**
+ * Tests that refreshDigestReport applies edits before generating the report
+ */
+add_task(async function test_refresh_digest_report_with_edits() {
+  await withGenerateReportStub(async generateReport => {
+    const edits = {
+      title: "Restaurant news in Lisbon",
+      description: "Give me new restaurant openings in Lisbon.",
+      domains: ["food.example.com"],
+    };
+    let digestAtGeneration;
+    generateReport.callsFake(async id => {
+      digestAtGeneration = await DigestManager.getDigestById(id);
+      return fakeGenerateReport("new-report")(id);
+    });
+    const digest = await DigestStore.addDigest(
+      makeDigestPartial({ status: DIGEST_STATUS.ENABLED })
+    );
+
+    Assert.equal(
+      await DigestManager.refreshDigestReport(digest.id, edits),
+      "new-report",
+      "Returns the new report"
+    );
+    Assert.deepEqual(
+      {
+        title: digestAtGeneration.title,
+        description: digestAtGeneration.description,
+        domains: digestAtGeneration.domains,
+      },
+      edits,
+      "The report is generated from the edited digest"
+    );
+  });
+});
+
+/**
+ * Tests that refreshDigestReport rejects invalid edits without generating a
+ * report or changing the digest
+ */
+add_task(async function test_refresh_digest_report_invalid_edits() {
+  await withGenerateReportStub(async generateReport => {
+    const digest = await DigestStore.addDigest(makeDigestPartial());
+    for (const edits of [{ status: DIGEST_STATUS.ENABLED }, { title: "" }]) {
+      await Assert.rejects(
+        DigestManager.refreshDigestReport(digest.id, edits),
+        /TypeError/,
+        `Rejects ${JSON.stringify(edits)}`
+      );
+    }
+    Assert.ok(generateReport.notCalled, "No report is generated");
+    Assert.deepEqual(
+      await DigestManager.getDigestById(digest.id),
+      digest,
+      "The digest is unchanged"
+    );
+  });
+});
+
+/**
+ * Tests that refreshDigestReport returns null when no report is generated, and
+ * passes on generation errors
+ */
+add_task(async function test_refresh_digest_report_without_report() {
+  await withGenerateReportStub(async generateReport => {
+    Assert.strictEqual(
+      await DigestManager.refreshDigestReport("unknown", { title: "Title" }),
+      null,
+      "Returns null for an unknown id"
+    );
+
+    const digest = await DigestStore.addDigest(makeDigestPartial());
+    generateReport.resolves(null);
+    Assert.strictEqual(
+      await DigestManager.refreshDigestReport(digest.id),
+      null,
+      "Returns null when no report is generated"
+    );
+
+    const error = new Error("Search failed");
+    generateReport.rejects(error);
+    await Assert.rejects(
+      DigestManager.refreshDigestReport(digest.id),
+      e => e === error,
+      "Rejects with the generation error"
+    );
+  });
+});

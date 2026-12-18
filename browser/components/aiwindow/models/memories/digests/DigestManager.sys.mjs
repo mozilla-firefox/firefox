@@ -747,6 +747,62 @@ export const DigestManager = {
   },
 
   /**
+   * Return the slug of a digest's latest report.
+   *
+   * Daily and weekly schedule reports return immediately.
+   *
+   * An enabled on-demand digest first generates a new report and returns that
+   * slug.
+   *
+   * @param {string} id - Digest ID
+   * @param {object} [options]
+   * @param {boolean} [options.skipRefresh=false] - Return the latest existing
+   *   report without refreshing, even for an on-demand digest.
+   * @returns {Promise<string|null>} The latest report's slug, or null if no
+   *   digest has that id or it has no report.
+   */
+  async getDigestReport(id, { skipRefresh = false } = {}) {
+    let digest = await this.getDigestById(id);
+    if (
+      !skipRefresh &&
+      digest?.status === lazy.DIGEST_STATUS.ENABLED &&
+      digest.schedule?.type === lazy.DIGEST_SCHEDULE_TYPE.ON_DEMAND
+    ) {
+      try {
+        await this.generateDigestReport(id);
+      } catch (error) {
+        lazy.console.error("Could not refresh an on-demand digest", error);
+      }
+      digest = await this.getDigestById(id);
+    }
+    return (
+      digest?.ai_tab_slug.findLast(({ ran_at }) => ran_at !== null)?.slug ??
+      null
+    );
+  },
+
+  /**
+   * Generate a new, refreshed digest report regardless of schedule, optionally
+   * applying edits if provided.
+   *
+   * @param {string} id - Digest ID
+   * @param {object} [edits] - Edits for {@link DigestManager.editDigest}.
+   * @returns {Promise<string|null>} The new report's slug, or null if no
+   *   digest has that id, no content was found, or the report could not be
+   *   generated.
+   * @throws {TypeError} Rejects edits that editDigest rejects, without
+   *   generating a report.
+   * @throws {Error} Errors from {@link DigestManager.generateDigestReport}.
+   */
+  async refreshDigestReport(id, edits) {
+    if (edits) {
+      await this.editDigest(id, edits);
+    }
+    const page = await this.generateDigestReport(id);
+    return page?.slug ?? null;
+  },
+
+  /**
    * Pull new content for a digest and generate its report.
    *
    * A pull with no content still counts as a run, so the digest is not run
