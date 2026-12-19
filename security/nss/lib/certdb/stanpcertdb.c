@@ -355,7 +355,11 @@ __CERT_AddTempCertToPerm(CERTCertificate *cert, char *nickname,
     nssCertificate_AddRef(c);
     NSSCertificate *cInCache = nssTrustDomain_AddCertToCache(STAN_GetDefaultTrustDomain(), c);
     if (!cInCache) {
-        CERT_MapStanError();
+        if (NSS_GetError() == NSS_ERROR_INVALID_CERTIFICATE) {
+            PORT_SetError(SEC_ERROR_REUSED_ISSUER_AND_SERIAL);
+        } else {
+            CERT_MapStanError();
+        }
         return SECFailure;
     }
     c = cInCache;

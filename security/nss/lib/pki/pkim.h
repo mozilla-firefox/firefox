@@ -431,29 +431,29 @@ nssTrustDomain_UpdateCachedTokenCerts(
 /*
  * Find all cached certs with this nickname (label).
  */
-NSS_EXTERN NSSCertificate **
+NSS_EXTERN void
 nssTrustDomain_GetCertsForNicknameFromCache(
     NSSTrustDomain *td,
     const NSSUTF8 *nickname,
-    nssList *certListOpt);
+    nssList *certList);
 
 /*
  * Find all cached certs with this email address.
  */
-NSS_EXTERN NSSCertificate **
+NSS_EXTERN void
 nssTrustDomain_GetCertsForEmailAddressFromCache(
     NSSTrustDomain *td,
     NSSASCII7 *email,
-    nssList *certListOpt);
+    nssList *certList);
 
 /*
  * Find all cached certs with this subject.
  */
-NSS_EXTERN NSSCertificate **
+NSS_EXTERN void
 nssTrustDomain_GetCertsForSubjectFromCache(
     NSSTrustDomain *td,
     NSSDER *subject,
-    nssList *certListOpt);
+    nssList *certList);
 
 /*
  * Look for a specific cert in the cache.
@@ -479,7 +479,7 @@ nssTrustDomain_DumpCacheInfo(
     void (*cert_dump_iter)(const void *, void *, void *),
     void *arg);
 
-NSS_EXTERN void
+NSS_EXTERN PRStatus
 nssCertificateList_AddReferences(
     nssList *certList);
 

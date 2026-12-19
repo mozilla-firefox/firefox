@@ -1148,7 +1148,7 @@ secmod_HandleWaitForSlotEvent(SECMODModule *mod, unsigned long flags,
             removableSlotsFound = PR_TRUE;
             /* simulate the PKCS #11 module flags. are the flags different
              * from the last time we called? */
-            series = slot->series;
+            series = PK11_GetSlotSeries(slot);
             present = PK11_IsPresent(slot);
             if ((slot->flagSeries != series) || (slot->flagState != present)) {
                 slot->flagState = present;

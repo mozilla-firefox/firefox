@@ -625,6 +625,8 @@ merge_object_instances(
     return rv;
 }
 
+extern const NSSError NSS_ERROR_INVALID_CERTIFICATE;
+
 NSS_IMPLEMENT NSSCertificate *
 nssTrustDomain_AddCertToCache(
     NSSTrustDomain *td,
@@ -651,6 +653,13 @@ nssTrustDomain_AddCertToCache(
     /* If it exists in the issuer/serial hash, it's already in all */
     ce = (cache_entry *)nssHash_Lookup(td->cache->issuerAndSN, cert);
     if (ce) {
+        if (!nssItem_Equal(&ce->entry.cert->encoding, &cert->encoding, NULL)) {
+            PR_Unlock(td->cache->lock);
+            nss_ZFreeIf(certNickname);
+            nssCertificate_Destroy(cert); // consume the owned reference to cert
+            nss_SetError(NSS_ERROR_INVALID_CERTIFICATE);
+            return NULL;
+        }
         ce->hits++;
         ce->lastHit = PR_Now();
         rvCert = nssCertificate_AddRef(ce->entry.cert);
@@ -742,92 +751,74 @@ loser:
     return NULL;
 }
 
-static NSSCertificate **
-collect_subject_certs(
-    nssList *subjectList,
-    nssList *rvCertListOpt)
+static void
+CopySubjectCerts(nssList *subjectList, nssList *rvCertList)
 {
     NSSCertificate *c;
-    NSSCertificate **rvArray = NULL;
-    PRUint32 count;
-    nssCertificateList_AddReferences(subjectList);
-    if (rvCertListOpt) {
-        nssListIterator *iter = nssList_CreateIterator(subjectList);
-        if (!iter) {
-            return (NSSCertificate **)NULL;
-        }
-        for (c = (NSSCertificate *)nssListIterator_Start(iter);
-             c != (NSSCertificate *)NULL;
-             c = (NSSCertificate *)nssListIterator_Next(iter)) {
-            nssList_Add(rvCertListOpt, c);
-        }
-        nssListIterator_Finish(iter);
-        nssListIterator_Destroy(iter);
-    } else {
-        count = nssList_Count(subjectList);
-        rvArray = nss_ZNEWARRAY(NULL, NSSCertificate *, count + 1);
-        if (!rvArray) {
-            return (NSSCertificate **)NULL;
-        }
-        nssList_GetArray(subjectList, (void **)rvArray, count);
+    nssListIterator *iter = nssList_CreateIterator(subjectList);
+    if (!iter) {
+        return;
     }
-    return rvArray;
+    for (c = (NSSCertificate *)nssListIterator_Start(iter);
+         c != (NSSCertificate *)NULL;
+         c = (NSSCertificate *)nssListIterator_Next(iter)) {
+        if (nssList_Add(rvCertList, c) == PR_SUCCESS) {
+            (void)nssCertificate_AddRef(c);
+        }
+    }
+    nssListIterator_Finish(iter);
+    nssListIterator_Destroy(iter);
 }
 
 /*
  * Find all cached certs with this subject.
  */
-NSS_IMPLEMENT NSSCertificate **
+NSS_IMPLEMENT void
 nssTrustDomain_GetCertsForSubjectFromCache(
     NSSTrustDomain *td,
     NSSDER *subject,
-    nssList *certListOpt)
+    nssList *certList)
 {
-    NSSCertificate **rvArray = NULL;
     cache_entry *ce;
     PR_Lock(td->cache->lock);
     ce = (cache_entry *)nssHash_Lookup(td->cache->subject, subject);
     if (ce) {
         ce->hits++;
         ce->lastHit = PR_Now();
-        rvArray = collect_subject_certs(ce->entry.list, certListOpt);
+        CopySubjectCerts(ce->entry.list, certList);
     }
     PR_Unlock(td->cache->lock);
-    return rvArray;
 }
 
 /*
  * Find all cached certs with this label.
  */
-NSS_IMPLEMENT NSSCertificate **
+NSS_IMPLEMENT void
 nssTrustDomain_GetCertsForNicknameFromCache(
     NSSTrustDomain *td,
     const NSSUTF8 *nickname,
-    nssList *certListOpt)
+    nssList *certList)
 {
-    NSSCertificate **rvArray = NULL;
     cache_entry *ce;
     PR_Lock(td->cache->lock);
     ce = (cache_entry *)nssHash_Lookup(td->cache->nickname, nickname);
     if (ce) {
         ce->hits++;
         ce->lastHit = PR_Now();
-        rvArray = collect_subject_certs(ce->entry.list, certListOpt);
+        CopySubjectCerts(ce->entry.list, certList);
     }
     PR_Unlock(td->cache->lock);
-    return rvArray;
 }
 
 /*
  * Find all cached certs with this email address.
  */
-NSS_IMPLEMENT NSSCertificate **
+NSS_IMPLEMENT void
 nssTrustDomain_GetCertsForEmailAddressFromCache(
     NSSTrustDomain *td,
     NSSASCII7 *email,
-    nssList *certListOpt)
+    nssList *certList)
 {
-    NSSCertificate **rvArray = NULL;
     cache_entry *ce;
     nssList *collectList = NULL;
     nssListIterator *iter = NULL;
@@ -838,41 +829,21 @@ nssTrustDomain_GetCertsForEmailAddressFromCache(
         ce->hits++;
         ce->lastHit = PR_Now();
         /* loop over subject lists and get refs for certs */
-        if (certListOpt) {
-            collectList = certListOpt;
-        } else {
-            collectList = nssList_Create(NULL, PR_FALSE);
-            if (!collectList) {
-                PR_Unlock(td->cache->lock);
-                return NULL;
-            }
-        }
+        collectList = certList;
         iter = nssList_CreateIterator(ce->entry.list);
         if (!iter) {
             PR_Unlock(td->cache->lock);
-            if (!certListOpt) {
-                nssList_Destroy(collectList);
-            }
-            return NULL;
+            return;
         }
         for (subjectList = (nssList *)nssListIterator_Start(iter);
              subjectList != (nssList *)NULL;
              subjectList = (nssList *)nssListIterator_Next(iter)) {
-            (void)collect_subject_certs(subjectList, collectList);
+            CopySubjectCerts(subjectList, collectList);
         }
         nssListIterator_Finish(iter);
         nssListIterator_Destroy(iter);
     }
     PR_Unlock(td->cache->lock);
-    if (!certListOpt && collectList) {
-        PRUint32 count = nssList_Count(collectList);
-        rvArray = nss_ZNEWARRAY(NULL, NSSCertificate *, count);
-        if (rvArray) {
-            nssList_GetArray(collectList, (void **)rvArray, count);
-        }
-        nssList_Destroy(collectList);
-    }
-    return rvArray;
 }
 
 /*
@@ -907,7 +878,9 @@ cert_iter(const void *k, void *v, void *a)
 {
     nssList *certList = (nssList *)a;
     NSSCertificate *c = (NSSCertificate *)k;
-    nssList_Add(certList, nssCertificate_AddRef(c));
+    if (nssList_Add(certList, c) == PR_SUCCESS) {
+        (void)nssCertificate_AddRef(c);
+    }
 }
 
 NSS_EXTERN NSSCertificate **

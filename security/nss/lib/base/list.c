@@ -209,9 +209,9 @@ NSS_IMPLEMENT PRStatus
 nssList_Add(nssList *list, void *data)
 {
     NSSLIST_LOCK_IF(list);
-    (void)nsslist_add_element(list, data);
+    PRStatus nssrv = nsslist_add_element(list, data);
     NSSLIST_UNLOCK_IF(list);
-    return PR_SUCCESS;
+    return nssrv;
 }
 
 NSS_IMPLEMENT PRStatus
@@ -294,7 +294,11 @@ nssList_Clone(nssList *list)
     if (list->count > 0) {
         node = list->head;
         while (PR_TRUE) {
-            nssList_Add(rvList, node->data);
+            if (nssList_Add(rvList, node->data) != PR_SUCCESS) {
+                NSSLIST_UNLOCK_IF(list);
+                nssList_Destroy(rvList);
+                return NULL;
+            }
             node = (nssListElement *)PR_NEXT_LINK(&node->link);
             if (node == list->head) {
                 break;

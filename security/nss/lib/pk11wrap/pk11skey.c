@@ -78,7 +78,7 @@ pk11_getKeyFromList(PK11SlotInfo *slot, PRBool needSession)
         /* if we are getting an owner key, make sure we have a valid session.
          * session could be invalid if the token has been removed or because
          * we got it from the non-owner free list */
-        if ((symKey->series != slot->series) ||
+        if ((symKey->series != PK11_GetSlotSeries(slot)) ||
             (symKey->session == CK_INVALID_HANDLE)) {
             symKey->session = pk11_GetNewSession(slot, &symKey->sessionOwner);
         }
@@ -168,7 +168,7 @@ pk11_CreateSymKey(PK11SlotInfo *slot, CK_MECHANISM_TYPE type,
     symKey->owner = owner;
     symKey->objectID = CK_INVALID_HANDLE;
     symKey->slot = slot;
-    symKey->series = slot->series;
+    symKey->series = PK11_GetSlotSeries(slot);
     symKey->cx = wincx;
     symKey->size = 0;
     symKey->refCount = 1;
@@ -391,7 +391,7 @@ PK11_GetWrapKey(PK11SlotInfo *slot, int wrap, CK_MECHANISM_TYPE type,
     /* refKeys is a fixed-size array; bounds-check wrap to match
      * PK11_SetWrapKey. */
     if (wrap < 0 || (size_t)wrap >= PR_ARRAY_SIZE(slot->refKeys) ||
-        slot->series != series ||
+        PK11_GetSlotSeries(slot) != series ||
         slot->refKeys[wrap] == CK_INVALID_HANDLE) {
         PK11_ExitSlotMonitor(slot);
         return NULL;
@@ -451,7 +451,7 @@ PK11_VerifyKeyOK(PK11SymKey *key)
     if (!PK11_IsPresent(key->slot)) {
         return PR_FALSE;
     }
-    return (PRBool)(key->series == key->slot->series);
+    return (PRBool)(key->series == PK11_GetSlotSeries(key->slot));
 }
 
 static PK11SymKey *

@@ -340,7 +340,7 @@ const SEC_ASN1Template NSSCMSRecipientKeyIdentifierTemplate[] = {
     { SEC_ASN1_OPTIONAL | SEC_ASN1_POINTER | SEC_ASN1_XTRN,
       offsetof(NSSCMSRecipientKeyIdentifier, date),
       SEC_ASN1_SUB(SEC_GeneralizedTimeTemplate) },
-    { SEC_ASN1_OPTIONAL | SEC_ASN1_POINTER | SEC_ASN1_XTRN,
+    { SEC_ASN1_OPTIONAL | SEC_ASN1_POINTER,
       offsetof(NSSCMSRecipientKeyIdentifier, other),
       NSSCMSOtherKeyAttributeTemplate },
     { 0 }
@@ -406,7 +406,7 @@ static const SEC_ASN1Template NSSCMSKEKIdentifierTemplate[] = {
     { SEC_ASN1_OPTIONAL | SEC_ASN1_POINTER | SEC_ASN1_XTRN,
       offsetof(NSSCMSKEKIdentifier, date),
       SEC_ASN1_SUB(SEC_GeneralizedTimeTemplate) },
-    { SEC_ASN1_OPTIONAL | SEC_ASN1_POINTER | SEC_ASN1_XTRN,
+    { SEC_ASN1_OPTIONAL | SEC_ASN1_POINTER,
       offsetof(NSSCMSKEKIdentifier, other),
       NSSCMSOtherKeyAttributeTemplate },
     { 0 }
