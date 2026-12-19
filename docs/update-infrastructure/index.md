@@ -38,3 +38,4 @@ Below is a list of desupports and moves to `esr` that we've done on the Firefox 
 * <77.0: [Moved Darwin 13, 14, and 15](https://bugzilla.mozilla.org/show_bug.cgi?id=1639199) (macOS 10.9, 10.10, and 10.11) to esr78
 * <116.0: [Moved Darwin 16, 17, and 18](https://bugzilla.mozilla.org/show_bug.cgi?id=1836375) (macOS 10.12, 10.13, and 10.14) to esr115
 * <116.0: [Moved Windows 7, 8, and 8.1](https://bugzilla.mozilla.org/show_bug.cgi?id=1594270) to esr115
+* <145.0: [Desupported 32-bit x86 Linux](https://bugzilla.mozilla.org/show_bug.cgi?id=1987132)
