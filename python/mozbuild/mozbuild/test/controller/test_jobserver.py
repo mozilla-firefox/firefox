@@ -7,6 +7,8 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import textwrap
+import time
 import unittest
 from unittest import mock
 
@@ -180,6 +182,71 @@ class TestJobserver(unittest.TestCase):
             self.assertRegex(flags, r"^s -j4 --jobserver-auth=\S+$")
             self.assertNotIn("3,4", flags)
             self.assertEqual(tokens, 3)
+
+
+class TestSharedPool(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.path = tmp.name
+
+    def test_shared_pool_size(self):
+        with jobserver.SharedPool(self.path, 2) as a, jobserver.SharedPool(
+            self.path, 2
+        ) as b:
+            self.assertEqual(
+                [a.acquire(), b.acquire(), a.acquire()], [True, True, False]
+            )
+            b.release()
+            self.assertTrue(a.acquire())
+            self.assertEqual(a.holdings(), {a.id: 2})
+
+    def test_shared_pool_exit(self):
+        with jobserver.SharedPool(self.path, 2) as a:
+            a.acquire()
+            a.acquire()
+        with jobserver.SharedPool(self.path, 2) as b:
+            self.assertEqual([b.acquire(), b.acquire()], [True, True])
+        self.assertEqual(os.listdir(os.path.join(self.path, "holders")), [])
+
+    def test_shared_pool_unchanged_ledger(self):
+        with jobserver.SharedPool(self.path, 1) as pool:
+            pool.acquire()
+            ledger = os.path.join(self.path, "ledger.json")
+            before = os.stat(ledger).st_ino
+            self.assertFalse(pool.acquire())
+            self.assertEqual(pool.holdings(), {pool.id: 1})
+            self.assertEqual(os.stat(ledger).st_ino, before)
+
+    def test_shared_pool_killed_holder(self):
+        script = textwrap.dedent(
+            """
+            import sys
+            import time
+            from mozbuild.controller.jobserver import SharedPool
+            pool = SharedPool(sys.argv[1], 2).__enter__()
+            pool.acquire()
+            pool.acquire()
+            print("ready", flush=True)
+            time.sleep(60)
+            """
+        )
+        holder = subprocess.Popen(
+            [sys.executable, "-c", script, self.path], stdout=subprocess.PIPE, text=True
+        )
+        self.addCleanup(holder.kill)
+        self.assertEqual(holder.stdout.readline(), "ready\n")
+        with jobserver.SharedPool(self.path, 2) as pool:
+            self.assertFalse(pool.acquire())
+        holder.kill()
+        holder.wait()
+        holder.stdout.close()
+        with jobserver.SharedPool(self.path, 2) as pool:
+            deadline = time.monotonic() + 10
+            while pool.holdings() and time.monotonic() < deadline:
+                time.sleep(0.05)
+            self.assertEqual([pool.acquire(), pool.acquire()], [True, True])
+            self.assertEqual(os.listdir(os.path.join(self.path, "holders")), [pool.id])
 
 
 class TestRunClientMk(unittest.TestCase):
