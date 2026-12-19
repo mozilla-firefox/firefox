@@ -1663,6 +1663,9 @@ UrlbarUtils.RESULT_PAYLOAD_SCHEMA = {
         type: "string",
       },
       descriptionL10n: L10N_SCHEMA,
+      subtitle: {
+        type: "string",
+      },
       engine: {
         type: "string",
       },

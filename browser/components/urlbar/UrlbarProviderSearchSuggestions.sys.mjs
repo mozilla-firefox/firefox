@@ -536,6 +536,11 @@ export class UrlbarProviderSearchSuggestions extends UrlbarProvider {
           title = query;
         }
 
+        let descriptionKey = lazy.UrlbarPrefs.get(
+          "uiImprovements2098337.featureGate"
+        )
+          ? "subtitle"
+          : "description";
         results.push(
           new lazy.UrlbarResult({
             type: lazy.UrlbarShared.RESULT_TYPE.SEARCH,
@@ -554,7 +559,7 @@ export class UrlbarProviderSearchSuggestions extends UrlbarProvider {
               tailOffsetIndex: tail ? entry.tailOffsetIndex : undefined,
               keyword: alias || undefined,
               trending: entry.trending,
-              description: entry.description || undefined,
+              [descriptionKey]: entry.description || undefined,
               query,
               icon: !entry.value
                 ? await UrlbarUtils.getEngineIconUrl(engine, controller)

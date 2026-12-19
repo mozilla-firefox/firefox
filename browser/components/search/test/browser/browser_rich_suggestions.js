@@ -94,7 +94,10 @@ async function check_results({ featureEnabled = false }) {
     Assert.equal(result.payload.engine, "basic");
     Assert.equal(result.isRichSuggestion, featureEnabled);
     if (featureEnabled) {
-      Assert.equal(typeof result.payload.description, "string");
+      let key = UrlbarPrefs.get("uiImprovements2098337.featureGate")
+        ? "subtitle"
+        : "description";
+      Assert.equal(typeof result.payload[key], "string");
       Assert.ok(result.payload.icon.startsWith("moz-remote-image:"));
     }
   }

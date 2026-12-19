@@ -287,7 +287,7 @@
      but not too short, since wrapping in that case would cause fewer rows to be
      shown. Wrap the URL under the title and other no-wrap elements. */
   .urlbarView-results[wrap]
-    > .urlbarView-row:is([has-url], [has-reason]):not([type="switchtab"], [type="remotetab"], [sponsored], [restyled-search])
+    > .urlbarView-row:is([has-url], [has-reason], [type="rich-search"]):not([type="switchtab"], [type="remotetab"], [sponsored], [restyled-search])
     > .urlbarView-row-inner
     > .urlbarView-row-body
     > .urlbarView-row-body-top {
@@ -303,14 +303,34 @@
       /* The title has dir="auto", so stretching it across the row would push an
          LTR title to the left edge in an RTL locale. */
       justify-self: start;
-
-      > .urlbarView-title-separator {
-        display: none;
-      }
     }
 
     > .urlbarView-row-body-top-secondary {
       grid-area: secondary;
+    }
+  }
+
+  .urlbarView-results[wrap]
+    > .urlbarView-row:is([has-url], [has-reason]):not([type="switchtab"], [type="remotetab"], [sponsored], [restyled-search])
+    > .urlbarView-row-inner
+    > .urlbarView-row-body
+    > .urlbarView-row-body-top
+    > .urlbarView-row-body-top-no-wrap
+    > .urlbarView-title-separator {
+    display: none;
+  }
+
+  @media not -moz-pref("browser.urlbar.uiImprovements2098337.featureGate") {
+    .urlbarView-results[wrap]
+      > .urlbarView-row[type="rich-search"]:not([type="switchtab"], [type="remotetab"], [sponsored], [restyled-search])
+      > .urlbarView-row-inner
+      > .urlbarView-row-body
+      > .urlbarView-row-body-top {
+      display: flex;
+
+      > .urlbarView-row-body-top-no-wrap {
+        max-width: max-content;
+      }
     }
   }
 }
@@ -699,6 +719,14 @@
 
 .urlbarView-subtitle {
   flex: 1 1 0;
+
+  .urlbarView-row[type="rich-search"] & {
+    font-size: var(--urlbarview-small-font-size);
+  }
+
+  .urlbarView-row[type="rich-search"]:not([selected]) & {
+    color: var(--urlbarview-text-color-secondary);
+  }
 }
 
 /* Tail suggestions */

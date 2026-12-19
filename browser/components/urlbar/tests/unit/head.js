@@ -918,7 +918,11 @@ function makeSearchResult(
       url: "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==",
       size: UrlbarProviderSearchSuggestions.RICH_ICON_SIZE,
     });
-    payload.description = "description";
+    if (UrlbarPrefs.get("uiImprovements2098337.featureGate")) {
+      payload.subtitle = "description";
+    } else {
+      payload.description = "description";
+    }
   }
 
   return new UrlbarResult({
