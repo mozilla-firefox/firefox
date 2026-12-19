@@ -158,8 +158,6 @@ nsHtml5TreeOperation::~nsHtml5TreeOperation() {
 
     void operator()(const opDoneAddingChildren& aOperation) {}
 
-    void operator()(const opDoneCreatingElement& aOperation) {}
-
     void operator()(const opUpdateCharsetSource& aOperation) {}
 
     void operator()(const opCharsetSwitchTo& aOperation) {}
@@ -287,12 +285,18 @@ nsresult nsHtml5TreeOperation::Append(nsIContent* aNode, nsIContent* aParent,
   Document* ownerDoc = aParent->OwnerDoc();
   nsHtml5OtherDocUpdate update(ownerDoc, aBuilder->GetDocument());
   aParent->AppendChildTo(aNode, false, rv);
-  if (!rv.Failed() && !ownerDoc->DOMNotificationsSuspended()) {
+  if (rv.Failed()) {
+    return rv.StealNSResult();
+  }
+  if (nsIContent::RequiresDoneCreatingElement(aNode->NodeInfo())) {
+    aNode->DoneCreatingElement();
+  }
+  if (!ownerDoc->DOMNotificationsSuspended()) {
     aNode->SetParserHasNotified();
     MutationObservers::NotifyContentAppended(
         aParent, aNode, {MutationEffectOnScript::KeepTrustWorthiness});
   }
-  return rv.StealNSResult();
+  return NS_OK;
 }
 
 nsresult nsHtml5TreeOperation::Append(nsIContent* aNode, nsIContent* aParent,
@@ -466,6 +470,9 @@ nsresult nsHtml5TreeOperation::FosterParent(nsIContent* aNode,
     if (rv.Failed()) {
       AbortNodeInsertion(aNode);
       return rv.StealNSResult();
+    }
+    if (nsIContent::RequiresDoneCreatingElement(aNode->NodeInfo())) {
+      aNode->DoneCreatingElement();
     }
 
     MutationObservers::NotifyContentInserted(
@@ -940,10 +947,6 @@ void nsHtml5TreeOperation::DoneAddingChildren(nsIContent* aNode) {
   aNode->DoneAddingChildren(aNode->HasParserNotified());
 }
 
-void nsHtml5TreeOperation::DoneCreatingElement(nsIContent* aNode) {
-  aNode->DoneCreatingElement();
-}
-
 void nsHtml5TreeOperation::SvgLoad(nsIContent* aNode) {
   nsCOMPtr<nsIRunnable> event = new nsHtml5SVGLoadDispatcher(aNode);
   if (NS_FAILED(aNode->OwnerDoc()->Dispatch(event.forget()))) {
@@ -1214,11 +1217,6 @@ nsresult nsHtml5TreeOperation::Perform(nsHtml5TreeOpExecutor* aBuilder,
     nsresult operator()(const opDoneAddingChildren& aOperation) {
       nsIContent* node = *(aOperation.mElement);
       node->DoneAddingChildren(node->HasParserNotified());
-      return NS_OK;
-    }
-
-    nsresult operator()(const opDoneCreatingElement& aOperation) {
-      DoneCreatingElement(*(aOperation.mElement));
       return NS_OK;
     }
 

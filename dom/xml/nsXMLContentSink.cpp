@@ -1007,8 +1007,7 @@ nsresult nsXMLContentSink::HandleStartElement(
 
   // Some HTML nodes need DoneCreatingElement() called to initialize
   // properly (eg form state restoration).
-  if (nsIContent::RequiresDoneCreatingElement(nodeInfo->NamespaceID(),
-                                              nodeInfo->NameAtom())) {
+  if (nsIContent::RequiresDoneCreatingElement(nodeInfo)) {
     content->DoneCreatingElement();
   }
 

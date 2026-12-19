@@ -537,9 +537,7 @@ nsresult PrototypeDocumentContentSink::ResumeWalkInternal() {
             return error.StealNSResult();
           }
 
-          if (nsIContent::RequiresDoneCreatingElement(
-                  protoele->mNodeInfo->NamespaceID(),
-                  protoele->mNodeInfo->NameAtom())) {
+          if (nsIContent::RequiresDoneCreatingElement(protoele->mNodeInfo)) {
             child->DoneCreatingElement();
           }
 
