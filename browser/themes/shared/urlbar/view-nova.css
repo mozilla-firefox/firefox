@@ -94,6 +94,7 @@
   --urlbarview-labeled-row-margin-top: calc(1.46em + 4px);
   --urlbarview-labeled-row-label-top: calc(-1.27em - 2px);
   --urlbarview-labeled-tip-margin-top-extra: 8px;
+  --urlbarview-labeled-row-label-color: var(--text-color-deemphasized);
 
   --urlbarview-tail150-overlay-background: var(--color-violet-90);
   --urlbarview-tail150-overlay-color: var(--color-gray-0);
@@ -723,13 +724,32 @@
        measured from the row's padding box, hence the gutter. */
     top: calc(var(--urlbarview-row-gutter) + var(--urlbarview-labeled-row-label-top));
     margin-inline-start: var(--urlbarview-row-padding-inline);
+    anchor-name: --urlbarview-row-label;
     font-size: 0.8em;
-    /* The color and opacity of labels is the same as the "This time, search with"
-       text in the search shortcuts. See `.search-panel-header > label` in
-       searchbar.css. */
-    color: var(--toolbar-field-text-color-focus);
-    opacity: 0.6;
+    color: var(--urlbarview-labeled-row-label-color);
     pointer-events: none;
+  }
+
+  &:not([feedback-acknowledgment])::after {
+    content: "";
+    position: absolute;
+    position-anchor: --urlbarview-row-label;
+    inset-inline-start: calc(anchor(end) + var(--space-small));
+    inset-inline-end: calc(var(--urlbarview-row-gutter) + var(--urlbarview-row-padding-inline));
+    /* anchor(center) aligns this element's top edge with the anchor's centre,
+       so subtracting half of the line's height would centre the line on the
+       label's line box. Add 1px to that so it reads as centred on the text,
+       which sits lower in the line box. */
+    inset-block-start: calc(anchor(center) + 0.5px);
+    height: 1px;
+    background-color: var(--urlbarview-separator-color);
+    pointer-events: none;
+  }
+
+  @media not -moz-pref("browser.urlbar.uiImprovements2098337.featureGate") {
+    &:not([feedback-acknowledgment])::after {
+      display: none;
+    }
   }
 
   /* For tips with row labels, the entire row is moved down by an additional
@@ -743,8 +763,7 @@
   }
 
   :root[lwt-toolbar-field-focus="dark"] &::before {
-    /* Same as `.search-panel-header > label` in searchbar.css */
-    opacity: 1;
+    color: inherit;
   }
 }
 
