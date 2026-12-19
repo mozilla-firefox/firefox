@@ -39,8 +39,6 @@ if (gradle.ext.mozconfig.substs.MOZ_APPSERVICES_IN_TREE && gradle.ext.mozconfig.
     apply from: file("${topsrcdir}/third_party/application-services/settings.gradle")
 }
 
-apply from: file('../shared-settings.gradle')
-
 buildCache {
     local {
         directory = new File(rootDir, '.build-cache')

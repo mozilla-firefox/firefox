@@ -61,7 +61,6 @@ android-geckoview-docs/opt:
             - "gradle/**"
             - "gradlew"
             - "gradlew.bat"
-            - "mobile/android/shared-settings.gradle"
             - "mobile/android/version.txt"
             - "mobile/android/gradle/**"
             - "mobile/android/annotations/build.gradle"

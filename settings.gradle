@@ -32,8 +32,6 @@ plugins {
 // is launched from within IntelliJ.
 ext.topsrcdir = rootProject.projectDir.absolutePath
 
-apply from: "${topsrcdir}/mobile/android/shared-settings.gradle"
-
 if (gradle.ext.mozconfig.substs.MOZ_APPSERVICES_IN_TREE) {
     apply from: "${topsrcdir}/third_party/application-services/settings.gradle"
 }

@@ -15,7 +15,6 @@ android-javadoc:
         - 'gradle/**'
         - 'gradlew'
         - 'gradlew.bat'
-        - 'mobile/android/shared-settings.gradle'
         - 'mobile/android/version.txt'
         - 'mobile/android/gradle/**'
         - 'mobile/android/android-components/.buildconfig.yml'

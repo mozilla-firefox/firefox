@@ -15,7 +15,6 @@ android-ac:
         - 'gradle/**'
         - 'gradlew'
         - 'gradlew.bat'
-        - 'mobile/android/shared-settings.gradle'
         - 'mobile/android/version.txt'
         - 'mobile/android/lint.xml'
         - 'mobile/android/gradle/**'
