@@ -169,11 +169,15 @@ _ContextualIdentityService.prototype = {
     }
 
     const service = this;
-    const callback = new (class extends lazy.ContainersCallback {
-      persist() {
-        service.saveSoon();
-      }
-    })();
+    const callback = Services.startup.isInOrBeyondShutdownPhase(
+      Ci.nsIAppStartup.SHUTDOWN_PHASE_APPSHUTDOWNTEARDOWN
+    )
+      ? null
+      : new (class extends lazy.ContainersCallback {
+          persist() {
+            service.saveSoon();
+          }
+        })();
 
     const policyIdentities =
       Services.policies?.getActivePolicies()?.Containers?.Default;
@@ -188,15 +192,6 @@ _ContextualIdentityService.prototype = {
 
     try {
       this._store = lazy.ContainersStore.init(bytes, seed, callback);
-      // The teardown blocker may already have run. ContainersStore does not
-      // accept a null callback yet (bug 2103825), so release it right away.
-      if (
-        Services.startup.isInOrBeyondShutdownPhase(
-          Ci.nsIAppStartup.SHUTDOWN_PHASE_APPSHUTDOWNTEARDOWN
-        )
-      ) {
-        this._store.unsetCallback();
-      }
       return;
     } catch (error) {
       if (!bytes) {
