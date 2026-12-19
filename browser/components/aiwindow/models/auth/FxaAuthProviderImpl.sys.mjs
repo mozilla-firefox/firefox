@@ -9,6 +9,8 @@ import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
 
 const lazy = XPCOMUtils.declareLazy({
   FxAccounts: "resource://gre/modules/FxAccounts.sys.mjs",
+  FxaSignedInWatcher:
+    "moz-src:///browser/components/aiwindow/models/auth/FxaSignedInWatcher.sys.mjs",
   getFxAccountsSingleton: "resource://gre/modules/FxAccounts.sys.mjs",
   OAUTH_CLIENT_ID: "resource://gre/modules/FxAccountsCommon.sys.mjs",
   ONLOGOUT_NOTIFICATION: "resource://gre/modules/FxAccountsCommon.sys.mjs",
@@ -38,6 +40,10 @@ export class FxaAuthProviderImpl extends AuthProviderImpl {
 
   get providerName() {
     return "fxa";
+  }
+
+  get signedIn() {
+    return lazy.FxaSignedInWatcher.signedIn;
   }
 
   async getToken() {

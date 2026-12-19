@@ -41,6 +41,8 @@ const lazy = XPCOMUtils.declareLazy({
     "moz-src:///browser/components/aiwindow/ui/modules/AIWindowMenu.sys.mjs",
   AIWindowToolbarButtons:
     "moz-src:///browser/components/aiwindow/ui/modules/AIWindowToolbarButtons.sys.mjs",
+  AccessService:
+    "moz-src:///browser/components/aiwindow/models/AccessService.sys.mjs",
   AuthImplSelector:
     "moz-src:///browser/components/aiwindow/models/auth/AuthImplSelector.sys.mjs",
   AuthProvider:
@@ -156,6 +158,7 @@ export const AIWindow = {
       this.onAuthProviderLogout
     );
     lazy.SmartWindowTelemetry.init();
+    lazy.AccessService.init();
     lazy.getAllModelsData(); // loads model data into cache for about:preferences
     lazy.NimbusFeatures.smartWindow.onUpdate(this.onNimbusUpdate);
     this._initialized = true;
@@ -205,6 +208,7 @@ export const AIWindow = {
     );
 
     lazy.NimbusFeatures.smartWindow.offUpdate(this.onNimbusUpdate);
+    lazy.AccessService.uninit();
 
     this._initialized = false;
   },

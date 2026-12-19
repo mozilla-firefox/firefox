@@ -64,6 +64,16 @@ export class AuthProviderImpl extends EventTarget {
   }
 
   /**
+   * Whether the user is signed in, from state known without waiting, for
+   * callers that cannot await isSignedIn.
+   *
+   * @type {boolean}
+   */
+  get signedIn() {
+    return false;
+  }
+
+  /**
    * @returns {Promise<boolean>} Whether the sign-in flow can be shown at all
    */
   async canSignIn() {

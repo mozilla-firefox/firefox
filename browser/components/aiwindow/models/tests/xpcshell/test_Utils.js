@@ -496,3 +496,94 @@ add_task(async function test_runWithGenerator_ends_on_abort_while_waiting() {
     sb.restore();
   }
 });
+
+/**
+ * Starts AccessService for a signed-in user who accepted the Terms of Use, so
+ * only the limits it is told about decide its state.
+ *
+ * @param {object} sb A sinon sandbox, restored by the caller
+ * @returns {object} The AccessService module
+ */
+function startAccessService(sb) {
+  const module = ChromeUtils.importESModule(
+    "moz-src:///browser/components/aiwindow/models/AccessService.sys.mjs"
+  );
+  const { AuthProvider } = ChromeUtils.importESModule(
+    "moz-src:///browser/components/aiwindow/models/AuthProvider.sys.mjs"
+  );
+  sb.stub(AuthProvider, "signedIn").get(() => true);
+  sb.stub(AuthProvider, "currentProviderName").get(() => "fxa");
+  Services.prefs.setIntPref("browser.smartwindow.tos.consentTime", 1735689600);
+  Services.prefs.setBoolPref("browser.smartwindow.enabled", true);
+  module.AccessService.init();
+  module.AccessService.reportSuccess();
+  return module;
+}
+
+/**
+ * Undoes startAccessService.
+ *
+ * @param {object} AccessService
+ */
+function stopAccessService(AccessService) {
+  AccessService.reportSuccess();
+  AccessService.uninit();
+  Services.prefs.clearUserPref("browser.smartwindow.enabled");
+  Services.prefs.clearUserPref("browser.smartwindow.tos.consentTime");
+  Services.prefs.clearUserPref("browser.smartwindow.access.lastState");
+}
+
+add_task(async function test_engine_reports_to_AccessService() {
+  const sb = sinon.createSandbox();
+  const { AccessService } = startAccessService(sb);
+  try {
+    const guestPool = Object.assign(new Error("429 status code"), {
+      status: 429,
+      error: 11,
+    });
+    const fakeEngine = {
+      run: sb.stub().rejects(guestPool),
+      async *runWithGenerator() {
+        yield { text: "ok" };
+      },
+    };
+    sb.stub(openAIEngine, "_createEngine").resolves(fakeEngine);
+    const engine = await openAIEngine.build({
+      model: MODEL,
+      serviceType: SERVICE_TYPES.AI,
+      purpose: PURPOSES.CHAT,
+      flowId: null,
+      feature: MODEL_FEATURES.CHAT,
+    });
+
+    await Assert.rejects(engine.run({}), /429/);
+    Assert.equal(
+      AccessService.reason,
+      "guest_pool_hourly_budget",
+      "A refused request is reported"
+    );
+
+    const chunks = [];
+    for await (const chunk of engine.runWithGenerator({})) {
+      chunks.push(chunk);
+    }
+    Assert.deepEqual(chunks, [{ text: "ok" }], "The stream yields its chunks");
+    Assert.equal(
+      AccessService.reason,
+      null,
+      "A completed stream is reported as a success"
+    );
+
+    fakeEngine.run = sb.stub().resolves({ finalOutput: "ok" });
+    AccessService.reportError(guestPool);
+    await engine.run({});
+    Assert.equal(
+      AccessService.reason,
+      null,
+      "A successful request is reported"
+    );
+  } finally {
+    stopAccessService(AccessService);
+    sb.restore();
+  }
+});

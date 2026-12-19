@@ -3,6 +3,9 @@
 
 "use strict";
 
+const { AccessService } = ChromeUtils.importESModule(
+  "moz-src:///browser/components/aiwindow/models/AccessService.sys.mjs"
+);
 const { GuestAuthProviderImpl } = ChromeUtils.importESModule(
   "moz-src:///browser/components/aiwindow/models/auth/GuestAuthProviderImpl.sys.mjs"
 );
@@ -24,6 +27,7 @@ const PREF_MODE = "browser.smartwindow.auth.guest.mode";
 const PREF_AUTH_IMPL = "browser.smartwindow.auth.impl";
 const PREF_FIRSTRUN_COMPLETED = "browser.smartwindow.firstrun.hasCompleted";
 const PREF_TOU_CONSENT_TIME = "browser.smartwindow.tos.consentTime";
+const PREF_REFUSAL = "browser.smartwindow.auth.guest.refusal";
 const SUCCESS_PATH = "/verify/v1/guest/success";
 const REFRESH_PATH = "/verify/v1/guest/refresh";
 
@@ -144,6 +148,7 @@ add_setup(async function () {
   await SpecialPowers.pushPrefEnv({
     set: [[PREF_TOU_CONSENT_TIME, 1735689600]],
   });
+  registerCleanupFunction(() => GuestAuthProviderImpl.clearRefusal());
 });
 
 add_task(async function test_signIn_fetch_stores_token() {
@@ -153,11 +158,17 @@ add_task(async function test_signIn_fetch_stores_token() {
     async () => {
       const impl = new GuestAuthProviderImpl();
       const tabCount = gBrowser.tabs.length;
+      Services.prefs.setStringPref(PREF_REFUSAL, "max_guests");
 
       Assert.ok(await impl.signIn(gBrowser.selectedBrowser), "signIn");
       Assert.equal(await impl.getToken(), "guest-token", "getToken");
       Assert.ok(await impl.isSignedIn(), "Signed in after signIn");
       Assert.equal(gBrowser.tabs.length, tabCount, "No tab is opened");
+      Assert.equal(
+        AuthProvider.guestRefusal,
+        null,
+        "A new guest token clears the refusal"
+      );
     }
   );
 });
@@ -228,6 +239,7 @@ add_task(async function test_signIn_fetch_guests_disabled() {
         const showUnavailable = sb
           .stub(ToUSpotlight, "showUnavailable")
           .resolves(true);
+        const reportError = sb.spy(AccessService, "reportError");
         try {
           const impl = new GuestAuthProviderImpl();
           let fallbacks = 0;
@@ -245,8 +257,15 @@ add_task(async function test_signIn_fetch_guests_disabled() {
             showUnavailable.calledOnce,
             "The unavailable Spotlight is shown"
           );
+          Assert.ok(reportError.calledOnce, "The error is reported");
+          Assert.equal(
+            AuthProvider.guestRefusal,
+            "guests_disabled",
+            "The refusal is recorded"
+          );
         } finally {
           sb.restore();
+          GuestAuthProviderImpl.clearRefusal();
         }
       }
     );
@@ -607,6 +626,12 @@ add_task(async function test_handleTokenRejection_refresh_rejected() {
       );
       Assert.equal(await impl.getToken(), null, "The cached token is cleared");
       Assert.equal(fallbacks, 1, "A fallback is requested");
+      Assert.equal(
+        AuthProvider.guestRefusal,
+        { 12: "max_guests", 15: "guests_disabled" }[result.body?.error] ?? null,
+        "Only a refusal of guest access is recorded"
+      );
+      GuestAuthProviderImpl.clearRefusal();
     });
   }
 });
@@ -705,6 +730,12 @@ add_task(async function test_handleTokenRejection_falls_back_without_refresh() {
         Assert.equal(refreshRequests, 0, "No refresh request is sent");
         Assert.equal(await impl.getToken(), null, "The token is cleared");
         Assert.equal(fallbacks, 1, "A fallback is requested");
+        Assert.equal(
+          AuthProvider.guestRefusal,
+          error === 12 ? "max_guests" : "guests_disabled",
+          "The refusal is recorded"
+        );
+        GuestAuthProviderImpl.clearRefusal();
       }
     );
   }

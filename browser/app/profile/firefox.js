@@ -2513,6 +2513,7 @@ pref("browser.smartwindow.endpoint", "https://mlpa-prod-prod-mozilla.freetls.fas
 pref("browser.smartwindow.auth.impl", "fxa");
 pref("browser.smartwindow.auth.guest.mode", "fetch");
 pref("browser.smartwindow.auth.guest.token", "");
+pref("browser.smartwindow.auth.guest.refusal", "");
 pref("browser.smartwindow.tos.consentTime", 0);
 pref("browser.smartwindow.apiKey", "");
 pref("browser.smartwindow.model", "");

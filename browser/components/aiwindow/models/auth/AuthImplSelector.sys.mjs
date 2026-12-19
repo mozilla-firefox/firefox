@@ -99,6 +99,14 @@ export class AuthImplSelector extends EventTarget {
   }
 
   /**
+   * @returns {AuthProviderImpl|null} The current impl, or null if none has
+   *   been chosen yet. Does not trigger the selection.
+   */
+  get currentImpl() {
+    return this.#impl;
+  }
+
+  /**
    * Overrides the chosen impl until the selection changes.
    *
    * @param {AuthProviderImpl} impl

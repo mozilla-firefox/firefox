@@ -7,6 +7,10 @@ firefox-appdir = "browser"
 
 ["test_AITask.js"]
 
+["test_AccessService.js"]
+
+["test_AccessService_startup.js"]
+
 ["test_AuthImplSelector.js"]
 
 ["test_Chat.js"]

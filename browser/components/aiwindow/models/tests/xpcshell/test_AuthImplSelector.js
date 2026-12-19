@@ -392,3 +392,14 @@ add_task(async function test_nimbus_guestMode() {
     "Unenrolling restores the guest mode pref"
   );
 });
+
+add_task(function test_guestRefusal() {
+  Assert.equal(AuthProvider.guestRefusal, null, "No refusal by default");
+  Services.prefs.setStringPref(
+    "browser.smartwindow.auth.guest.refusal",
+    "guests_disabled"
+  );
+  Assert.equal(AuthProvider.guestRefusal, "guests_disabled");
+  GuestAuthProviderImpl.clearRefusal();
+  Assert.equal(AuthProvider.guestRefusal, null);
+});
