@@ -1511,6 +1511,17 @@ add_task(async function test_constructConversationToResumeJourney() {
         originatingId,
         "Should generate a new id when no originating id is passed"
       );
+      const conversationFromPage =
+        await JourneyManager.constructConversationToResumeJourney(
+          journeySuggestion,
+          originatingId,
+          new URL("https://example.com/test")
+        );
+      Assert.equal(
+        conversationFromPage.messages.at(-1).content.contextPageUrl,
+        "https://example.com/test",
+        "The page URL becomes the page context"
+      );
     } finally {
       await mockEngineManager.cleanupMocks();
     }

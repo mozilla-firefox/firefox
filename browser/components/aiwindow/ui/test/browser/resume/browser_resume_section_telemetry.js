@@ -169,22 +169,22 @@ describe("Resume section telemetry", () => {
     });
   });
 
-  describe("with every card dismissed", () => {
+  describe("with every journey dismissed", () => {
     let aiWindow;
 
     beforeEach(async () => {
       stubs = await stubResumeActivityGeneration(sandbox);
-      ResumeActivity.dismissMemory(stubs.memories[0].id);
+      await JourneyManager.dismiss({ memory: stubs.memories[0] });
       aiWindow = await openOnlyAIWindowTab(win);
     });
 
-    it("records the all-dismissed empty state", async () => {
+    it("records the empty state", async () => {
       const [event] = await waitForDisplayed(aiWindow);
 
       Assert.equal(
         event.extra.state,
-        "empty_all_dismissed",
-        "The all-dismissed empty state is recorded"
+        "empty_no_suggestions",
+        "A tab opened after every journey was dismissed has nothing to suggest"
       );
       Assert.equal(event.extra.cards, "0", "No cards are visible");
     });

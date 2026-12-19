@@ -19,6 +19,7 @@ BROWSER_CHROME_MANIFESTS += [
     "test/browser/memories/browser.toml",
     "test/browser/organize_tabs/browser.toml",
     "test/browser/resume/browser.toml",
+    "test/browser/resume/sidebar/browser.toml",
     "test/browser/run_search/browser.toml",
     "test/browser/security/browser.toml",
     "test/browser/sidebar/browser.toml",

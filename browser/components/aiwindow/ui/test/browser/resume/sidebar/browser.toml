@@ -1,0 +1,11 @@
+# Smart Window sidebar journey starter tests.
+[DEFAULT]
+support-files = [
+  "head.js",
+  "../../head-common.js",
+  "!/browser/components/aiwindow/ui/test/browser/resume/head.js",
+]
+
+["browser_resume_sidebar.js"]
+
+["browser_resume_sidebar_actions.js"]

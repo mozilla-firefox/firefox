@@ -58,29 +58,3 @@ async function navigateTo(url, window) {
   BrowserTestUtils.startLoadingURIString(parentBrowser, url);
   await loaded;
 }
-
-/**
- * Answers every sidebar starter request with responseContent[0] as it reaches
- * the model, waiting for `released` first while that is set.
- *
- * @param {MockEngineManager} engine
- * @param {string[]} responseContent
- * @returns {{requestCount: number, released: ?Promise}}
- */
-function answerStarterRequests(engine, responseContent) {
-  const starters = {
-    requestCount: 0,
-    released: null,
-  };
-  (async () => {
-    for (;;) {
-      const { respond } = await engine.captureRequest({
-        purpose: "convo-starters-sidebar",
-      });
-      starters.requestCount++;
-      await starters.released;
-      respond(responseContent[0]);
-    }
-  })().catch(() => {});
-  return starters;
-}

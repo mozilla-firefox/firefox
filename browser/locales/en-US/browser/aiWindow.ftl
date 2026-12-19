@@ -416,13 +416,6 @@ aiwindow-starter-scroll-end =
     .tooltiptext = Scroll forward
     .aria-label = Scroll forward
 
-# Dismisses a "pick up where you left off" resume-activity suggestion pill.
-# Variables:
-#   $text (String) - The suggestion headline being dismissed
-aiwindow-starter-dismiss =
-    .title = Dismiss { $text }
-    .aria-label = Dismiss { $text }
-
 ## Single-page onboarding
 
 # The line break is intentional and is preserved when displayed.

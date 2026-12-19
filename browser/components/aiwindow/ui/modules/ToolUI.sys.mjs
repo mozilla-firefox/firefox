@@ -405,6 +405,7 @@ export class ToolUI {
       window,
       label: tabGroupLabel,
       originTab,
+      journeyId: context.message.toolUIData.journeyId,
     });
     this.clearTabKeys(toolCallId);
     if (!result?.success) {
