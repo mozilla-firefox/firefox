@@ -193,7 +193,6 @@ export class AmpSuggestions extends SuggestProvider {
       url: normalized.url,
       originalUrl: normalized.rawUrl,
       title: normalized.fullKeyword,
-      subtitle: normalized.title,
       requestId: normalized.requestId,
       suggestionId: normalized.suggestionId,
       urlTimestampIndex: normalized.urlTimestampIndex,
@@ -206,7 +205,13 @@ export class AmpSuggestions extends SuggestProvider {
 
     if (lazy.UrlbarPrefs.get("uiImprovements2098337.featureGate")) {
       payload.reasonL10n = { id: "urlbar-result-action-sponsored" };
+      if (bestMatchType == lazy.UrlbarShared.BEST_MATCH_TYPE.LARGE) {
+        payload.description = normalized.title;
+      } else {
+        payload.subtitle = normalized.title;
+      }
     } else {
+      payload.subtitle = normalized.title;
       payload.bottomTextL10n = { id: "urlbar-result-action-sponsored" };
       resultProperties.isBottomUrlSuggestion = true;
       resultProperties.richSuggestionIconSize = richSuggestionIconSize;

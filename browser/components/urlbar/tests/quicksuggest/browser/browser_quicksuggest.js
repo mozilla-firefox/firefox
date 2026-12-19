@@ -292,6 +292,145 @@ add_task(async function ampReason() {
   await SpecialPowers.popPrefEnv();
 });
 
+// Tests a sponsored AMP top pick with a large icon: the reason follows the title on the first
+// line and the ad text is on the second line.
+add_task(async function ampTopPickReason() {
+  await SpecialPowers.pushPrefEnv({
+    set: [["browser.urlbar.uiImprovements2098337.featureGate", true]],
+  });
+  const cleanUpNimbus = await UrlbarTestUtils.initNimbusFeature({
+    quickSuggestAmpTopPickCharThreshold: 3,
+    quickSuggestAmpTopPickScoreForLargeIcon: "1.0",
+  });
+
+  await UrlbarTestUtils.promiseAutocompleteResultPopup({
+    window,
+    value: "1.0",
+  });
+  let { element: resultElement } =
+    await QuickSuggestTestUtils.assertIsQuickSuggest({
+      window,
+      index: 1,
+      isSponsored: true,
+      isBestMatch: true,
+      bestMatchType: UrlbarShared.BEST_MATCH_TYPE.LARGE,
+      url: "https://example.com/amp/1.0",
+    });
+  let { row } = resultElement;
+
+  let title = row.querySelector(".urlbarView-title");
+  let reason = row.querySelector(".urlbarView-reason");
+  let description = row.querySelector(".urlbarView-row-body-description");
+  Assert.ok(
+    !row.querySelector(".urlbarView-subtitle").textContent,
+    "The subtitle should be empty"
+  );
+  Assert.equal(
+    description.textContent,
+    "Amp Suggestion",
+    "The ad text should be in the description"
+  );
+  Assert.less(
+    reason.getBoundingClientRect().top,
+    title.getBoundingClientRect().bottom,
+    "The reason should be on the first line"
+  );
+  Assert.greaterOrEqual(
+    description.getBoundingClientRect().top,
+    title.getBoundingClientRect().bottom,
+    "The ad text should be on the second line"
+  );
+  Assert.equal(
+    window.getComputedStyle(description).whiteSpace,
+    "nowrap",
+    "The ad text should not wrap"
+  );
+  for (let element of [
+    row.querySelector(".urlbarView-row-body-top"),
+    description,
+  ]) {
+    Assert.notEqual(
+      window.getComputedStyle(element).maskImage,
+      "none",
+      "The line should fade out at its end"
+    );
+  }
+  Assert.equal(
+    window.getComputedStyle(title).fontSize,
+    window.getComputedStyle(description).fontSize,
+    "The title and the ad text should have the same font size"
+  );
+
+  let results = gURLBar.view.panel.querySelector(".urlbarView-results");
+  results.toggleAttribute("wrap", true);
+  Assert.less(
+    reason.getBoundingClientRect().top,
+    title.getBoundingClientRect().bottom,
+    "The reason should stay on the first line when the row wraps"
+  );
+  results.removeAttribute("wrap");
+
+  info("Narrow the row so that the first line overflows");
+  let bodyTop = row.querySelector(".urlbarView-row-body-top");
+  row.style.maxWidth = "150px";
+  Assert.greater(
+    reason.getBoundingClientRect().right,
+    bodyTop.getBoundingClientRect().right,
+    "The reason should be clipped with the end of the first line"
+  );
+  row.style.maxWidth = "";
+
+  await UrlbarTestUtils.promisePopupClose(window);
+  await cleanUpNimbus();
+  await SpecialPowers.popPrefEnv();
+});
+
+// Tests that a large sponsored AMP top pick keeps the previous layout when the
+// feature gate is off.
+add_task(async function ampTopPickLegacyLayout() {
+  await SpecialPowers.pushPrefEnv({
+    set: [["browser.urlbar.uiImprovements2098337.featureGate", false]],
+  });
+  const cleanUpNimbus = await UrlbarTestUtils.initNimbusFeature({
+    quickSuggestAmpTopPickCharThreshold: 3,
+    quickSuggestAmpTopPickScoreForLargeIcon: "1.0",
+  });
+
+  await UrlbarTestUtils.promiseAutocompleteResultPopup({
+    window,
+    value: "1.0",
+  });
+  let { element } = await QuickSuggestTestUtils.assertIsQuickSuggest({
+    window,
+    index: 1,
+    isSponsored: true,
+    isBestMatch: true,
+    bestMatchType: UrlbarShared.BEST_MATCH_TYPE.LARGE,
+    url: "https://example.com/amp/1.0",
+  });
+  let { row } = element;
+
+  for (let selector of [
+    ".urlbarView-row-body-top",
+    ".urlbarView-row-body-description",
+  ]) {
+    let style = window.getComputedStyle(row.querySelector(selector));
+    Assert.equal(style.maskImage, "none", `${selector} should not fade out`);
+    Assert.equal(style.overflow, "visible", `${selector} should not clip`);
+  }
+  Assert.equal(
+    window.getComputedStyle(
+      row.querySelector(".urlbarView-row-body-description")
+    ).whiteSpace,
+    "normal",
+    "The description should wrap"
+  );
+
+  await UrlbarTestUtils.promisePopupClose(window);
+  await cleanUpNimbus();
+  await SpecialPowers.popPrefEnv();
+});
+
 // Tests sponsored priority feature.
 add_task(async function sponsoredPriority() {
   const cleanUpNimbus = await UrlbarTestUtils.initNimbusFeature({

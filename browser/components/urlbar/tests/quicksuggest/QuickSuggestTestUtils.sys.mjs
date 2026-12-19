@@ -485,7 +485,6 @@ class _QuickSuggestTestUtils {
       heuristic: false,
       payload: {
         title: fullKeyword,
-        subtitle: title,
         url,
         originalUrl,
         requestId,
@@ -504,7 +503,13 @@ class _QuickSuggestTestUtils {
 
     if (lazy.UrlbarPrefs.get("uiImprovements2098337.featureGate")) {
       result.payload.reasonL10n = { id: "urlbar-result-action-sponsored" };
+      if (bestMatchType == lazy.UrlbarShared.BEST_MATCH_TYPE.LARGE) {
+        result.payload.description = title;
+      } else {
+        result.payload.subtitle = title;
+      }
     } else {
+      result.payload.subtitle = title;
       result.payload.bottomTextL10n = { id: "urlbar-result-action-sponsored" };
     }
 

@@ -280,6 +280,61 @@
   }
 }
 
+.urlbarView-row[type$="_adm_sponsored"][top-pick-type="large"] > .urlbarView-row-inner > .urlbarView-row-body {
+  > .urlbarView-row-body-top {
+    white-space: nowrap;
+
+    > :is(.urlbarView-row-body-top-no-wrap, .urlbarView-row-body-top-secondary) {
+      flex: none;
+      max-width: none;
+    }
+  }
+
+  > :is(.urlbarView-row-body-top, .urlbarView-row-body-description) {
+    overflow: hidden;
+    mask-image: linear-gradient(to left, transparent, black 2em);
+
+    .urlbarView:dir(rtl) & {
+      mask-image: linear-gradient(to right, transparent, black 2em);
+    }
+  }
+
+  > .urlbarView-row-body-top > .urlbarView-row-body-top-no-wrap > .urlbarView-title {
+    font-weight: var(--font-weight-semibold);
+  }
+
+  > .urlbarView-row-body-description {
+    font-size: inherit;
+    white-space: nowrap;
+  }
+
+  @media not -moz-pref("browser.urlbar.uiImprovements2098337.featureGate") {
+    > .urlbarView-row-body-top {
+      white-space: unset;
+
+      > .urlbarView-row-body-top-no-wrap {
+        flex: 1 1 calc(100% - var(--urlbarview-url-flex-basis));
+        max-width: max-content;
+      }
+
+      > .urlbarView-row-body-top-secondary {
+        flex: 1 1 var(--urlbarview-url-flex-basis);
+        max-width: none;
+      }
+    }
+
+    > :is(.urlbarView-row-body-top, .urlbarView-row-body-description) {
+      overflow: visible;
+      mask-image: none;
+    }
+
+    > .urlbarView-row-body-description {
+      font-size: var(--urlbarview-small-font-size);
+      white-space: normal;
+    }
+  }
+}
+
 /* For rows that show a URL: Row width and wrapping */
 
 @media screen and (min-height: 600px) {
@@ -287,7 +342,13 @@
      but not too short, since wrapping in that case would cause fewer rows to be
      shown. Wrap the URL under the title and other no-wrap elements. */
   .urlbarView-results[wrap]
-    > .urlbarView-row:is([has-url], [has-reason], [type="rich-search"]):not([type="switchtab"], [type="remotetab"], [sponsored], [restyled-search])
+    > .urlbarView-row:is([has-url], [has-reason], [type="rich-search"]):not(
+      [type="switchtab"],
+      [type="remotetab"],
+      [sponsored],
+      [restyled-search],
+      :where([type$="_adm_sponsored"][top-pick-type="large"])
+    )
     > .urlbarView-row-inner
     > .urlbarView-row-body
     > .urlbarView-row-body-top {
@@ -311,7 +372,13 @@
   }
 
   .urlbarView-results[wrap]
-    > .urlbarView-row:is([has-url], [has-reason]):not([type="switchtab"], [type="remotetab"], [sponsored], [restyled-search])
+    > .urlbarView-row:is([has-url], [has-reason]):not(
+      [type="switchtab"],
+      [type="remotetab"],
+      [sponsored],
+      [restyled-search],
+      :where([type$="_adm_sponsored"][top-pick-type="large"])
+    )
     > .urlbarView-row-inner
     > .urlbarView-row-body
     > .urlbarView-row-body-top
