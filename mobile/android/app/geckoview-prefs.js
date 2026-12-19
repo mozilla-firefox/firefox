@@ -329,11 +329,6 @@ pref("network.protocol-handler.warn-external.sms", false);
 // Do not warn when opening YouTube (bug 630364)
 pref("network.protocol-handler.warn-external.vnd.youtube", false);
 
-// Transmit UDP busy-work to the LAN when anticipating low latency
-// network reads and on wifi to mitigate 802.11 Power Save Polling delays
-// (bug 888268)
-pref("network.tickle-wifi.enabled", true);
-
 // Controls OHTTP config URL
 pref("network.ohttp.configURL", "https://prod.ohttp-gateway.prod.webservices.mozgcp.net/ohttp-configs");
 

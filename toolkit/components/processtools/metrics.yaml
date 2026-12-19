@@ -316,7 +316,6 @@ power.wakeups_per_thread:
       - wincompositor
       - windowsvsyncthread
       - winwindowocclusioncalc
-      - wifi_tickler
       - worker_launcher
       - wrrenderbackend
       - wrscenebuilder

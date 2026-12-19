@@ -134,5 +134,4 @@ Worker Launcher
 speechd init
 thread
 thread shutdown
-wifi tickler
 WMFCDMThread

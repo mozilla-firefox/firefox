@@ -13,7 +13,6 @@
 #include "LoadContextInfo.h"
 #include "SerializedLoadContext.h"
 #include "TRRServiceChannel.h"
-#include "Tickler.h"
 #include "mozilla/AppShutdown.h"
 #include "mozilla/Base64.h"
 #include "mozilla/BasePrincipal.h"
@@ -34,9 +33,7 @@
 #include "mozilla/StoragePrincipalHelper.h"
 #include "mozilla/SyncRunnable.h"
 #include "mozilla/dom/ContentParent.h"
-#include "mozilla/dom/Navigator.h"
 #include "mozilla/dom/Promise.h"
-#include "mozilla/dom/network/Connection.h"
 #include "mozilla/glean/GleanPings.h"
 #include "mozilla/glean/NetwerkProtocolHttpMetrics.h"
 #include "mozilla/intl/LocaleService.h"
@@ -76,7 +73,6 @@
 #include "nsNSSComponent.h"
 #include "nsNetCID.h"
 #include "nsNetUtil.h"
-#include "nsPIDOMWindow.h"
 #include "nsPrintfCString.h"
 #include "nsRFPService.h"
 #include "nsServiceManagerUtils.h"
@@ -535,11 +531,6 @@ nsresult nsHttpHandler::Init() {
   }
 
   MakeNewRequestTokenBucket();
-  mWifiTickler = new Tickler();
-  if (NS_FAILED(mWifiTickler->Init())) {
-    mWifiTickler = nullptr;
-  }
-
   UpdateParentalControlsEnabled(false /* wait for completion */);
   return NS_OK;
 }
@@ -2270,7 +2261,6 @@ nsHttpHandler::Observe(nsISupports* subject, const char* topic,
     // clear cache of all authentication credentials.
     mAuthCache->ClearAll();
     mPrivateAuthCache->ClearAll();
-    if (mWifiTickler) mWifiTickler->Cancel();
 
     // Inform nsIOService that network is tearing down.
     gIOService->SetHttpHandlerAlreadyShutingDown();
@@ -2578,31 +2568,6 @@ nsHttpHandler::SpeculativeConnectWithOriginAttributesNative(
   originAttributes.emplace(aOriginAttributes);
   (void)SpeculativeConnectInternal(aURI, nullptr, std::move(originAttributes),
                                    aCallbacks, aAnonymous);
-}
-
-void nsHttpHandler::TickleWifi(nsIInterfaceRequestor* cb) {
-  if (!cb || !mWifiTickler) return;
-
-  // If B2G requires a similar mechanism nsINetworkManager, currently only avail
-  // on B2G, contains the necessary information on wifi and gateway
-
-  nsCOMPtr<nsIDOMWindow> domWindow = do_GetInterface(cb);
-  nsCOMPtr<nsPIDOMWindowOuter> piWindow = do_QueryInterface(domWindow);
-  if (!piWindow) return;
-
-  RefPtr<dom::Navigator> navigator = piWindow->GetNavigator();
-  if (!navigator) return;
-
-  RefPtr<dom::network::Connection> networkProperties =
-      navigator->GetConnection(IgnoreErrors());
-  if (!networkProperties) return;
-
-  uint32_t gwAddress = networkProperties->GetDhcpGateway();
-  bool isWifi = networkProperties->GetIsWifi();
-  if (!gwAddress || !isWifi) return;
-
-  mWifiTickler->SetIPV4Address(gwAddress);
-  mWifiTickler->Tickle();
 }
 
 //-----------------------------------------------------------------------------
