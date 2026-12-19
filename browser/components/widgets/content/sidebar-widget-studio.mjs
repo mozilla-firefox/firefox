@@ -846,6 +846,10 @@ export class SidebarWidgetStudio extends SidebarPage {
         ></a>
         ${this.#signInButtonTemplate()}
       </div>
+      <p
+        id="sign-in-example-heading"
+        data-l10n-id="widget-studio-sign-in-example-heading"
+      ></p>
       <div id="sign-in-example-prompt" aria-hidden="true">
         <img
           src="chrome://browser/content/aiwindow/assets/new-chat.svg"

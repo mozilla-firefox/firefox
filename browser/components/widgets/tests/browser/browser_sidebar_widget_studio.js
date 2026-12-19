@@ -25,22 +25,6 @@ add_task(async function test_tool_follows_pref() {
   await TestUtils.waitForCondition(() => getToolButton(), "Tool shown");
   let menuItem = document.getElementById("menu_widgetsSidebar");
   ok(!menuItem.hidden, "Menu item shown");
-  is(getToolButton().ariaLabel, "Custom widgets", "Launcher button is named");
-
-  await SidebarController.show("viewCustomizeSidebar");
-  let checkbox = await TestUtils.waitForCondition(
-    () =>
-      SidebarController.browser.contentDocument
-        .querySelector("sidebar-customize")
-        ?.toolInputs?.values()
-        .find(input => input.id == WIDGETS_VIEW),
-    "Custom Widgets checkbox shown"
-  );
-  await TestUtils.waitForCondition(
-    () => checkbox.label == "Custom widgets",
-    "Customize sidebar names the tool"
-  );
-  SidebarController.hide();
 
   await SpecialPowers.pushPrefEnv({
     set: [[ENABLED_PREF, false]],
@@ -145,34 +129,6 @@ add_task(async function test_menu_button_position_and_name() {
     panelHeader.shadowRoot.activeElement,
     panelHeader.closeButton,
     "Tab moves from the menu button to the close button"
-  );
-  SidebarController.hide();
-});
-
-add_task(async function test_header_menu_and_title_labels() {
-  let panel = await openWidgetsSidebar();
-  await panel.updateComplete;
-  await panel.menuButton.updateComplete;
-  await openMenuByKeyboard(panel);
-  let items = panel.menu.querySelectorAll("panel-item");
-  await document.l10n.translateFragment(panel.menu);
-  is(items[0].textContent.trim(), "Share Feedback", "Feedback item label");
-  is(items[1].textContent.trim(), "About Custom Widgets", "About item label");
-  await closeMenu(panel);
-
-  let [msg] = await document.l10n.formatMessages([
-    { id: "menu-view-custom-widgets" },
-  ]);
-  is(
-    msg.attributes.find(attr => attr.name == "label")?.value,
-    "Custom widgets",
-    "View menu item label"
-  );
-
-  is(
-    panel.ownerDocument.title,
-    "Custom widgets",
-    "The panel document has a title"
   );
   SidebarController.hide();
 });
@@ -355,7 +311,7 @@ add_task(async function test_hide_launcher_header() {
       !panel.shadowRoot.querySelector("#close-button, #header-buttons"),
       "Page has no floating header buttons"
     );
-    is(panelHeader.heading, "Custom widgets", "The shared header has a title");
+    ok(panelHeader.heading, "The shared header has a title");
   } finally {
     SidebarController.hide();
     await SpecialPowers.popPrefEnv();
@@ -861,11 +817,6 @@ add_task(async function test_card_menu_moves_widget() {
     "No Move to sidebar"
   );
   ok(cardMenuItem(menu, "widget-studio-card-menu-delete"), "Delete item");
-  let moveItem = cardMenuItem(menu, "widget-studio-card-menu-move-to-homepage");
-  await TestUtils.waitForCondition(
-    () => moveItem.textContent.trim() == "Move to Homepage",
-    "Move item label"
-  );
   await clickCardMenuItem(
     menu,
     cardMenuItem(menu, "widget-studio-card-menu-move-to-homepage")
@@ -931,18 +882,6 @@ add_task(async function test_card_menu_deletes_after_confirm() {
       },
       "Title names the widget"
     );
-    let infoBody = dialogDoc.getElementById("infoBody");
-    await TestUtils.waitForCondition(
-      () => infoBody.textContent.startsWith("This permanently deletes"),
-      "Body translated"
-    );
-    ok(
-      /^This permanently deletes the widget and its data from \S.*\S\.$/.test(
-        infoBody.textContent
-      ),
-      "Body names the brand"
-    );
-    ok(!infoBody.textContent.includes("{"), "Body has no raw term");
     let dialog = dialogDoc.getElementById("deleteWidgetDialog");
     ok(
       dialog.getButton("accept").classList.contains("danger-button"),

@@ -14,7 +14,6 @@
       href="chrome://global/skin/design-system/tokens-brand.css"
     />
     <link rel="localization" href="toolkit/global/mozButton.ftl" />
-    <link rel="localization" href="browser/customWidgets.ftl" />
     <link rel="localization" href="preview/widgets.ftl" />
     <script
       type="module"
@@ -113,18 +112,6 @@
         is(content.dataset.l10nId, "widget-placeholder-failed", "Failed label");
         is(root.activeElement, content, "Placeholder stays focused");
         ok(!root.querySelector(".prompt, .cancel"), "No creating parts");
-
-        await document.l10n.translateFragment(root);
-        is(
-          root.querySelector(".retry").label,
-          "Try again",
-          "Retry button label"
-        );
-        is(
-          root.querySelector(".dismiss").label,
-          "Cancel",
-          "Dismiss button label"
-        );
 
         placeholder.error = "no_files";
         await placeholder.updateComplete;

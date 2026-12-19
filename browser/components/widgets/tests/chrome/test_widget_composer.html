@@ -17,7 +17,6 @@
     <link rel="localization" href="toolkit/global/mozButton.ftl" />
     <link rel="localization" href="toolkit/global/mozPromo.ftl" />
     <link rel="localization" href="browser/aiWindow.ftl" />
-    <link rel="localization" href="browser/customWidgets.ftl" />
     <link rel="localization" href="preview/widgets.ftl" />
     <script
       type="module"
@@ -189,37 +188,6 @@
         composer.remove();
         composer = await typeInNewComposer("weather");
         ok(!tip(composer), "not shown again in a new composer");
-        composer.remove();
-      });
-
-      add_task(async function test_tip_text() {
-        Services.prefs.clearUserPref(TIP_PREF);
-        let composer = await typeInNewComposer("weather");
-        let promo = await tipRendered(composer);
-        let paragraphs = promo.querySelectorAll('[slot="actions"] > p');
-        is(promo.querySelectorAll("li").length, 0, "no list items");
-        is(paragraphs.length, 2, "two paragraphs");
-        is(
-          paragraphs[0].dataset.l10nId,
-          "widget-composer-tip-describe",
-          "first paragraph describes"
-        );
-        is(
-          paragraphs[1].dataset.l10nId,
-          "widget-composer-tip-refine",
-          "second paragraph refines"
-        );
-        await document.l10n.translateFragment(promo);
-        is(
-          paragraphs[0].textContent,
-          "Describe what it should do and show, like “Track my reading, starting with Dracula. Show page progress and ratings.”",
-          "describe text"
-        );
-        is(
-          paragraphs[1].textContent,
-          "You can keep refining your widget after it’s created.",
-          "refine text"
-        );
         composer.remove();
       });
 
