@@ -138,5 +138,5 @@ Affix file Copyright:
   OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF
   SUCH DAMAGE.
 
-Build Date: Mon May 18 10:48:06 CEST 2026
+Build Date: Sat Dec 19 08:02:02 CET 2026
 With Input Command: ../mk-list -v1 --accents=both en_US 60
