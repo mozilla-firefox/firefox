@@ -335,6 +335,13 @@ smart-actions-experimental =
     .label = Experimental items
     .accesskey = x
 
+## Checkbox in Smart Window settings for showing suggestions above the
+## webpage.
+
+smart-actions-setting =
+    .label = Show suggestions
+    .description = See suggestions tailored to each page.
+
 ## Page actions that start a task watching the page for changes. Each
 ## -condition message fills in what the task's form watches for.
 ## Variables:
