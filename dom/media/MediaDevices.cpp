@@ -539,8 +539,11 @@ already_AddRefed<Promise> MediaDevices::GetDisplayMedia(
     p->MaybeRejectWithTypeError("video is required");
     return p.forget();
   }
+  MediaStreamConstraints c;
+  auto& vc = c.mVideo.SetAsMediaTrackConstraints();
+
   if (aConstraints.mVideo.IsMediaTrackConstraints()) {
-    const auto& vc = aConstraints.mVideo.GetAsMediaTrackConstraints();
+    vc = aConstraints.mVideo.GetAsMediaTrackConstraints();
     /* If CS contains a member named advanced, return a promise rejected with
      * a newly created TypeError. */
     if (vc.mAdvanced.WasPassed()) {
@@ -613,9 +616,20 @@ already_AddRefed<Promise> MediaDevices::GetDisplayMedia(
   if (aCallerType != CallerType::System) {
     wc->ConsumeTransientUserGestureActivation();
   }
+  // We ask for "screen" sharing.
+  //
+  // If this is a privileged call or permission is disabled, this gives us full
+  // screen sharing by default, which is useful for internal testing.
+  //
+  // If this is a non-priviliged call, GetUserMedia() will change it to "window"
+  // for us.
+  vc.mMediaSource.Reset();
+  vc.mMediaSource.Construct().AssignASCII(
+      dom::GetEnumString(MediaSourceEnum::Screen));
+
   RefPtr<MediaDevices> self(this);
   MediaManager::Get()
-      ->GetDisplayMedia(owner, aConstraints, aCallerType)
+      ->GetUserMedia(owner, c, aCallerType)
       ->Then(
           GetCurrentSerialEventTarget(), __func__,
           [this, self, p, aCallerType](RefPtr<DOMMediaStream>&& aStream) {

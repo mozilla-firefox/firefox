@@ -293,14 +293,10 @@ function prompt(
   // MediaStreamConstraints defines video as 'boolean or MediaTrackConstraints'.
   let video = aConstraints.video || aConstraints.picture;
   let audio = aConstraints.audio;
-  aDevices = aDevices.map(device => device.QueryInterface(Ci.nsIMediaDevice));
-  // MediaManager lists only the requested source type of each kind.
-  let sharingScreen = aDevices.some(
-    device => device.type == "videoinput" && device.mediaSource != "camera"
-  );
-  let sharingAudio = aDevices.some(
-    device => device.type == "audioinput" && device.mediaSource != "microphone"
-  );
+  let sharingScreen =
+    video && typeof video != "boolean" && video.mediaSource != "camera";
+  let sharingAudio =
+    audio && typeof audio != "boolean" && audio.mediaSource != "microphone";
 
   const hasInherentConstraints = ({ facingMode, groupId, deviceId }) => {
     const id = [deviceId].flat()[0];
@@ -316,6 +312,7 @@ function prompt(
     [video, ...(video.advanced || [])].some(hasInherentConstraints);
 
   for (let device of aDevices) {
+    device = device.QueryInterface(Ci.nsIMediaDevice);
     let deviceObject = {
       name: device.rawName, // unfiltered device name to show to the user
       deviceIndex: devices.length,
@@ -326,13 +323,18 @@ function prompt(
     };
     switch (device.type) {
       case "audioinput":
-        if (audio) {
+        // Check that if we got a microphone, we have not requested an audio
+        // capture, and if we have requested an audio capture, we are not
+        // getting a microphone instead.
+        if (audio && (device.mediaSource == "microphone") != sharingAudio) {
           audioInputDevices.push(deviceObject);
           devices.push(device);
         }
         break;
       case "videoinput":
-        if (video) {
+        // Verify that if we got a camera, we haven't requested a screen share,
+        // or that if we requested a screen share we aren't getting a camera.
+        if (video && (device.mediaSource == "camera") != sharingScreen) {
           if (device.scary) {
             deviceObject.scary = true;
           }

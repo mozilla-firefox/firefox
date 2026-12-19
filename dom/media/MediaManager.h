@@ -296,10 +296,6 @@ class MediaManager final : public nsIMediaManagerService,
       nsPIDOMWindowInner* aWindow,
       const dom::MediaStreamConstraints& aConstraints,
       dom::CallerType aCallerType);
-  RefPtr<StreamPromise> GetDisplayMedia(
-      nsPIDOMWindowInner* aWindow,
-      const dom::DisplayMediaStreamConstraints& aConstraints,
-      dom::CallerType aCallerType);
 
   RefPtr<LocalDevicePromise> SelectAudioOutput(
       nsPIDOMWindowInner* aWindow, const dom::AudioOutputOptions& aOptions,
@@ -347,12 +343,6 @@ class MediaManager final : public nsIMediaManagerService,
     ChromeCaller,
   };
   using EnumerationFlags = EnumSet<EnumerationFlag>;
-
-  enum class IsDisplayMedia : bool { No, Yes };
-  RefPtr<StreamPromise> GetUserMediaImpl(
-      nsPIDOMWindowInner* aWindow,
-      const dom::MediaStreamConstraints& aConstraints,
-      dom::CallerType aCallerType, IsDisplayMedia aIsDisplayMedia);
 
   enum class DeviceType { Real, Fake };
 
