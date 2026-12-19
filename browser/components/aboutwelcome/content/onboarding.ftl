@@ -19,10 +19,20 @@ browser-aboutwelcome-button =
 
 ## Smart Window Terms of Use Spotlight for signed-out users
 
-smartwindow-guest-tou-title = { -smart-window-brand-name } Terms of Use
+smartwindow-guest-tou-title = Before you start
+smartwindow-guest-tou-intro = { -smart-window-brand-name } uses AI to answer your questions and, if you choose, it can learn from your browsing and chats for a more tailored experience. Your data is never used to train AI models.
+smartwindow-guest-tou-body = By continuing, you agree to its <a data-l10n-name="terms_of_use">Terms of Use</a> and <a data-l10n-name="privacy_notice">Privacy Notice</a>.
+smartwindow-guest-tou-accept = Agree and continue
+smartwindow-guest-tou-not-now = Not now
 
 ## Shown when signing in as a guest fails, for example because the server is down
 
-smartwindow-guest-unavailable-title = { -smart-window-brand-name } is temporarily unavailable
-smartwindow-guest-unavailable-body = Please try again later or <a data-l10n-name="sign_in">sign in</a> to use { -smart-window-brand-name }.
-smartwindow-guest-unavailable-ok = OK
+smartwindow-unavailable-title = AI features are temporarily unavailable
+smartwindow-unavailable-body = Sign in with a { -mozilla-account-brand-name(capitalization: "sentence") } to keep using { -smart-window-brand-name }.
+
+## Shown when signing in as a guest fails because the service has as many guests as it allows
+
+smartwindow-guest-cap-title = Sign in to use { -smart-window-brand-name }
+smartwindow-guest-cap-body = { -smart-window-brand-name } is at capacity for people without an account. Sign in or create a { -mozilla-account-brand-name(capitalization: "sentence") } to start using it.
+smartwindow-access-error-sign-in = Sign in
+smartwindow-access-error-not-now = Not now

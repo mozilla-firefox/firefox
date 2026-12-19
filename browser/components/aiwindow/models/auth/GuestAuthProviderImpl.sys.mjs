@@ -34,8 +34,8 @@ const lazy = XPCOMUtils.declareLazy({
     "moz-src:///browser/components/aiwindow/models/AuthProvider.sys.mjs",
   openAIEngine:
     "moz-src:///browser/components/aiwindow/models/openAIEngine.sys.mjs",
-  ToUSpotlight:
-    "moz-src:///browser/components/aiwindow/ui/modules/ToUSpotlight.sys.mjs",
+  AccessSpotlight:
+    "moz-src:///browser/components/aiwindow/ui/modules/AccessSpotlight.sys.mjs",
   token: {
     pref: PREF_TOKEN,
     onUpdate: () => lazy.AccessService.recomputeState(),
@@ -252,7 +252,7 @@ export class GuestAuthProviderImpl extends AuthProviderImpl {
   async signIn(browser) {
     if (
       !lazy.AuthProvider.hasToUConsent &&
-      !(await lazy.ToUSpotlight.show(browser))
+      !(await lazy.AccessSpotlight.showTermsOfUse(browser))
     ) {
       return false;
     }
@@ -267,9 +267,10 @@ export class GuestAuthProviderImpl extends AuthProviderImpl {
     try {
       return await this.#signInWithFetch(url);
     } catch (error) {
-      await lazy.ToUSpotlight.showUnavailable(browser).catch(e =>
-        console.error("Error showing unavailable modal:", e)
-      );
+      await lazy.AccessSpotlight.showAccessError(
+        browser,
+        error.refusal ?? null
+      ).catch(e => console.error("Error showing access error modal:", e));
       throw error;
     }
   }
@@ -284,7 +285,10 @@ export class GuestAuthProviderImpl extends AuthProviderImpl {
       if (response.status === 404 && errorCode === MLPAErrors.GUESTS_DISABLED) {
         this.#fallBack("other");
       }
-      throw new Error(`Guest token request failed: ${response.status}`);
+      throw Object.assign(
+        new Error(`Guest token request failed: ${response.status}`),
+        { refusal: REFUSAL_CODES.get(errorCode) ?? null }
+      );
     }
 
     const token = GuestAuthProviderImpl.#parseTokenResponse(

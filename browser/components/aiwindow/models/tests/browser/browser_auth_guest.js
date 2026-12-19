@@ -15,8 +15,11 @@ const { FxaAuthProviderImpl } = ChromeUtils.importESModule(
 const { FxaSignedInWatcher } = ChromeUtils.importESModule(
   "moz-src:///browser/components/aiwindow/models/auth/FxaSignedInWatcher.sys.mjs"
 );
-const { ToUSpotlight } = ChromeUtils.importESModule(
-  "moz-src:///browser/components/aiwindow/ui/modules/ToUSpotlight.sys.mjs"
+const { AccessSpotlight } = ChromeUtils.importESModule(
+  "moz-src:///browser/components/aiwindow/ui/modules/AccessSpotlight.sys.mjs"
+);
+const { SpecialMessageActions } = ChromeUtils.importESModule(
+  "resource://messaging-system/lib/SpecialMessageActions.sys.mjs"
 );
 const { Spotlight } = ChromeUtils.importESModule(
   "resource:///modules/asrouter/Spotlight.sys.mjs"
@@ -179,8 +182,8 @@ add_task(async function test_signIn_fetch_invalid_response() {
     () => ({ token_type: "Bearer" }),
     async () => {
       const sb = sinon.createSandbox();
-      const showUnavailable = sb
-        .stub(ToUSpotlight, "showUnavailable")
+      const showAccessError = sb
+        .stub(AccessSpotlight, "showAccessError")
         .resolves(true);
       try {
         const impl = new GuestAuthProviderImpl();
@@ -191,8 +194,8 @@ add_task(async function test_signIn_fetch_invalid_response() {
         );
         Assert.equal(await impl.getToken(), null, "No token is cached");
         Assert.ok(
-          showUnavailable.calledOnce,
-          "The unavailable Spotlight is shown"
+          showAccessError.calledOnceWith(gBrowser.selectedBrowser, null),
+          "The Spotlight for a failure that is not a limit is shown"
         );
       } finally {
         sb.restore();
@@ -207,8 +210,8 @@ add_task(async function test_signIn_fetch_http_error() {
     () => 500,
     async () => {
       const sb = sinon.createSandbox();
-      const showUnavailable = sb
-        .stub(ToUSpotlight, "showUnavailable")
+      const showAccessError = sb
+        .stub(AccessSpotlight, "showAccessError")
         .resolves(true);
       try {
         const impl = new GuestAuthProviderImpl();
@@ -219,8 +222,8 @@ add_task(async function test_signIn_fetch_http_error() {
         );
         Assert.equal(await impl.getToken(), null, "No token is cached");
         Assert.ok(
-          showUnavailable.calledOnce,
-          "The unavailable Spotlight is shown"
+          showAccessError.calledOnceWith(gBrowser.selectedBrowser, null),
+          "The Spotlight for a failure that is not a limit is shown"
         );
       } finally {
         sb.restore();
@@ -236,8 +239,8 @@ add_task(async function test_signIn_fetch_guests_disabled() {
       () => ({ httpStatus: 404, body }),
       async () => {
         const sb = sinon.createSandbox();
-        const showUnavailable = sb
-          .stub(ToUSpotlight, "showUnavailable")
+        const showAccessError = sb
+          .stub(AccessSpotlight, "showAccessError")
           .resolves(true);
         const reportError = sb.spy(AccessService, "reportError");
         try {
@@ -254,8 +257,11 @@ add_task(async function test_signIn_fetch_guests_disabled() {
           );
           Assert.equal(fallbacks, 1, "A fallback is requested");
           Assert.ok(
-            showUnavailable.calledOnce,
-            "The unavailable Spotlight is shown"
+            showAccessError.calledOnceWith(
+              gBrowser.selectedBrowser,
+              "guests_disabled"
+            ),
+            "The refusal is passed to the Spotlight"
           );
           Assert.ok(reportError.calledOnce, "The error is reported");
           Assert.equal(
@@ -272,13 +278,50 @@ add_task(async function test_signIn_fetch_guests_disabled() {
   }
 });
 
+add_task(async function test_signIn_fetch_guest_cap() {
+  await withMockMLPA(
+    "fetch",
+    () => ({ httpStatus: 403, body: { error: 12 } }),
+    async () => {
+      const sb = sinon.createSandbox();
+      const showAccessError = sb
+        .stub(AccessSpotlight, "showAccessError")
+        .resolves(true);
+      try {
+        const impl = new GuestAuthProviderImpl();
+        let fallbacks = 0;
+        impl.addEventListener(
+          "AuthProviderImpl:FallbackNeeded",
+          () => fallbacks++
+        );
+        await Assert.rejects(
+          impl.signIn(gBrowser.selectedBrowser),
+          /Guest token request failed: 403/,
+          "signIn rejects when the guest cap is reached"
+        );
+        Assert.equal(fallbacks, 0, "No fallback is requested");
+        Assert.ok(
+          showAccessError.calledOnceWith(
+            gBrowser.selectedBrowser,
+            "max_guests"
+          ),
+          "The guest cap Spotlight is shown"
+        );
+      } finally {
+        sb.restore();
+        GuestAuthProviderImpl.clearRefusal();
+      }
+    }
+  );
+});
+
 add_task(async function test_signIn_fetch_404_without_code() {
   await withMockMLPA(
     "fetch",
     () => 404,
     async () => {
       const sb = sinon.createSandbox();
-      sb.stub(ToUSpotlight, "showUnavailable").resolves(true);
+      sb.stub(AccessSpotlight, "showAccessError").resolves(true);
       try {
         const impl = new GuestAuthProviderImpl();
         let fallbacks = 0;
@@ -305,8 +348,8 @@ add_task(async function test_signIn_fetch_unavailable_rejects() {
     () => 500,
     async () => {
       const sb = sinon.createSandbox();
-      const showUnavailable = sb
-        .stub(ToUSpotlight, "showUnavailable")
+      const showAccessError = sb
+        .stub(AccessSpotlight, "showAccessError")
         .rejects(new Error("Spotlight failure"));
       try {
         const impl = new GuestAuthProviderImpl();
@@ -316,8 +359,8 @@ add_task(async function test_signIn_fetch_unavailable_rejects() {
           "signIn rejects with the original error"
         );
         Assert.ok(
-          showUnavailable.calledOnce,
-          "The unavailable Spotlight is attempted"
+          showAccessError.calledOnce,
+          "The access error Spotlight is attempted"
         );
       } finally {
         sb.restore();
@@ -328,7 +371,7 @@ add_task(async function test_signIn_fetch_unavailable_rejects() {
 
 add_task(async function test_signIn_fetch_success_no_unavailable() {
   const sb = sinon.createSandbox();
-  const showUnavailable = sb.stub(ToUSpotlight, "showUnavailable");
+  const showAccessError = sb.stub(AccessSpotlight, "showAccessError");
   try {
     await withMockMLPA(
       "fetch",
@@ -337,8 +380,8 @@ add_task(async function test_signIn_fetch_success_no_unavailable() {
         const impl = new GuestAuthProviderImpl();
         Assert.ok(await impl.signIn(gBrowser.selectedBrowser), "signIn");
         Assert.ok(
-          showUnavailable.notCalled,
-          "The unavailable Spotlight is not shown"
+          showAccessError.notCalled,
+          "No access error Spotlight is shown"
         );
       }
     );
@@ -922,7 +965,7 @@ add_task(async function test_rejected_token_with_guest_disabled() {
 add_task(async function test_signIn_declined_tou() {
   await SpecialPowers.pushPrefEnv({ set: [[PREF_TOU_CONSENT_TIME, 0]] });
   const sb = sinon.createSandbox();
-  const show = sb.stub(ToUSpotlight, "show").resolves(false);
+  const show = sb.stub(AccessSpotlight, "showTermsOfUse").resolves(false);
   let verifyRequests = 0;
 
   try {
@@ -963,7 +1006,7 @@ add_task(async function test_signIn_accepted_tou() {
   });
   AuthProvider.setImpl(new GuestAuthProviderImpl());
   const sb = sinon.createSandbox();
-  const show = sb.stub(ToUSpotlight, "show").resolves(true);
+  const show = sb.stub(AccessSpotlight, "showTermsOfUse").resolves(true);
 
   try {
     await withMockMLPA(
@@ -991,7 +1034,7 @@ add_task(async function test_signIn_accepted_tou() {
 
 add_task(async function test_signIn_skips_tou_with_consent() {
   const sb = sinon.createSandbox();
-  const show = sb.stub(ToUSpotlight, "show").resolves(false);
+  const show = sb.stub(AccessSpotlight, "showTermsOfUse").resolves(false);
 
   try {
     await withMockMLPA(
@@ -1009,24 +1052,29 @@ add_task(async function test_signIn_skips_tou_with_consent() {
 });
 
 /**
- * Runs ToUSpotlight.show with the Spotlight dialog stubbed out.
+ * Runs AccessSpotlight.showTermsOfUse with the Spotlight dialog stubbed out.
  *
  * @param {boolean} accept Whether the stubbed dialog accepts the ToU.
  * @returns {Promise<object>} The result of show and the Spotlight stub.
  */
-async function runToUSpotlight(accept) {
+async function runTermsOfUseSpotlight(accept) {
   const sb = sinon.createSandbox();
   const showSpotlightDialog = sb
     .stub(Spotlight, "showSpotlightDialog")
-    .callsFake(async () => {
+    .callsFake(async (browser, message) => {
       if (accept) {
-        Services.obs.notifyObservers(null, "smartwindow-tou-accepted");
+        await SpecialMessageActions.handleAction(
+          message.content.screens[0].content.additional_button.action,
+          browser
+        );
       }
       return true;
     });
 
   try {
-    const accepted = await ToUSpotlight.show(gBrowser.selectedBrowser);
+    const accepted = await AccessSpotlight.showTermsOfUse(
+      gBrowser.selectedBrowser
+    );
     return { accepted, showSpotlightDialog };
   } finally {
     sb.restore();
@@ -1034,18 +1082,41 @@ async function runToUSpotlight(accept) {
 }
 
 add_task(async function test_tou_spotlight_accepted() {
-  const { accepted, showSpotlightDialog } = await runToUSpotlight(true);
+  const { accepted, showSpotlightDialog } = await runTermsOfUseSpotlight(true);
   Assert.ok(accepted, "show resolves to true");
   Assert.ok(showSpotlightDialog.calledOnce, "The Spotlight is shown");
+  const message = showSpotlightDialog.firstCall.args[1];
   Assert.equal(
-    showSpotlightDialog.firstCall.args[1].id,
+    message.id,
     "AI_WINDOW_TOU_GUEST_MODAL",
     "The guest ToU message is shown"
+  );
+  const screen = message.content.screens[0].content;
+  Assert.equal(
+    screen.logo.imageURL,
+    "chrome://browser/content/aiwindow/assets/kit-walk-screen.svg",
+    "The modal shows the Kit illustration"
+  );
+  Assert.deepEqual(
+    screen.above_button_content[0].link_keys,
+    ["terms_of_use", "privacy_notice"],
+    "The body links to the Terms of Use and the Privacy Notice"
+  );
+  Assert.equal(
+    screen.additional_button.action.type,
+    "ACCEPT_SMARTWINDOW_TOU",
+    "Agree and continue accepts the Terms of Use"
+  );
+  Assert.ok(screen.primary_button.action.dismiss, "Not now dismisses");
+  Assert.ok(screen.dismiss_button.action.dismiss, "The close button dismisses");
+  Assert.ok(
+    !message.content.requireAction && !message.content.disableEscClose,
+    "The modal can be closed without choosing"
   );
 });
 
 add_task(async function test_tou_spotlight_declined() {
-  const { accepted, showSpotlightDialog } = await runToUSpotlight(false);
+  const { accepted, showSpotlightDialog } = await runTermsOfUseSpotlight(false);
   Assert.ok(!accepted, "show resolves to false");
   Assert.ok(showSpotlightDialog.calledOnce, "The Spotlight is shown");
 });
@@ -1058,8 +1129,8 @@ add_task(async function test_unavailable_spotlight() {
 
   try {
     Assert.ok(
-      await ToUSpotlight.showUnavailable(gBrowser.selectedBrowser),
-      "showUnavailable resolves to true"
+      await AccessSpotlight.showAccessError(gBrowser.selectedBrowser, null),
+      "showAccessError resolves to true"
     );
     Assert.ok(showSpotlightDialog.calledOnce, "The Spotlight is shown");
     Assert.equal(
@@ -1069,24 +1140,71 @@ add_task(async function test_unavailable_spotlight() {
     );
     const screen =
       showSpotlightDialog.firstCall.args[1].content.screens[0].content;
-    Assert.deepEqual(
-      screen.above_button_content[0].link_keys,
-      ["sign_in"],
-      "The body has a sign in link"
+    Assert.equal(
+      screen.logo.imageURL,
+      "chrome://browser/content/aiwindow/assets/kit-sleep-inactive.svg",
+      "The modal shows the sleeping illustration"
     );
-    const { orderedExecution, actions } = screen.sign_in.action.data;
+    const { orderedExecution, actions } = screen.additional_button.action.data;
     Assert.ok(orderedExecution, "The sign in actions run in order");
     Assert.deepEqual(
       actions.map(a => a.type),
       ["FXA_SIGNIN_FLOW", "FXA_AIWINDOW_SIGNIN_FLOW"],
-      "The sign in link signs in to FxA, then launches Smart Window"
+      "Sign in signs in to FxA, then launches Smart Window"
     );
     Assert.ok(
       actions[1].requiresPrevious,
       "Smart Window is only launched after a successful FxA sign-in"
     );
-    Assert.ok(screen.sign_in.action.dismiss, "The sign in link dismisses");
+    Assert.ok(screen.additional_button.action.dismiss, "Sign in dismisses");
+    Assert.ok(screen.primary_button.action.dismiss, "Not now dismisses");
   } finally {
     sb.restore();
+  }
+});
+
+/**
+ * Runs AccessSpotlight.showAccessError with the Spotlight dialog stubbed out.
+ *
+ * @param {?string} refusal
+ * @returns {Promise<object>} The Spotlight message that was shown.
+ */
+async function showAccessErrorFor(refusal) {
+  const sb = sinon.createSandbox();
+  const showSpotlightDialog = sb
+    .stub(Spotlight, "showSpotlightDialog")
+    .resolves(true);
+  try {
+    Assert.ok(
+      await AccessSpotlight.showAccessError(gBrowser.selectedBrowser, refusal),
+      "showAccessError resolves to true"
+    );
+    Assert.ok(showSpotlightDialog.calledOnce, "The Spotlight is shown");
+    return showSpotlightDialog.firstCall.args[1];
+  } finally {
+    sb.restore();
+  }
+}
+
+add_task(async function test_guest_cap_spotlight() {
+  const message = await showAccessErrorFor("max_guests");
+  Assert.equal(message.id, "AI_WINDOW_GUEST_CAP_MODAL");
+  const screen = message.content.screens[0].content;
+  Assert.deepEqual(
+    screen.additional_button.action.data.actions.map(a => a.type),
+    ["FXA_SIGNIN_FLOW", "FXA_AIWINDOW_SIGNIN_FLOW"],
+    "Sign in signs in to FxA, then launches Smart Window"
+  );
+  Assert.ok(screen.primary_button.action.dismiss, "Not now dismisses");
+});
+
+add_task(async function test_access_error_spotlight_unavailable() {
+  for (const refusal of [null, "guests_disabled"]) {
+    const message = await showAccessErrorFor(refusal);
+    Assert.equal(
+      message.id,
+      "AI_WINDOW_GUEST_UNAVAILABLE_MODAL",
+      `${refusal} shows the unavailable modal`
+    );
   }
 });

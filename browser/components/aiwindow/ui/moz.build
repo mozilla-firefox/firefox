@@ -60,6 +60,7 @@ MOZ_SRC_FILES += [
     "actors/SmartWindowTasksChild.sys.mjs",
     "actors/SmartWindowTasksParent.sys.mjs",
     "modules/A2UI.sys.mjs",
+    "modules/AccessSpotlight.sys.mjs",
     "modules/AgentPageDetector.sys.mjs",
     "modules/AgentUI.sys.mjs",
     "modules/AITabConstants.sys.mjs",
@@ -118,7 +119,6 @@ MOZ_SRC_FILES += [
     "modules/ToolTabActions.sys.mjs",
     "modules/ToolUI.sys.mjs",
     "modules/ToolUITelemetry.sys.mjs",
-    "modules/ToUSpotlight.sys.mjs",
     "modules/UrlTokenizer.sys.mjs",
 ]
 
