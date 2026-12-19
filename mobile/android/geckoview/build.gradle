@@ -428,14 +428,14 @@ afterEvaluate {
             }
 
             scm {
-                if (gradle.mozconfig.substs.MOZ_INCLUDE_SOURCE_INFO) {
+                if (project.mozconfig.substs.MOZ_INCLUDE_SOURCE_INFO) {
                     // URL is like "https://hg.mozilla.org/mozilla-central/rev/1e64b8a0c546a49459d404aaf930d5b1f621246a"
                     // or "https://github.com/mozilla-firefox/firefox/commit/1e64b8a0c546a49459d404aaf930d5b1f621246a".
-                    def sourceRepo = gradle.mozconfig.source_repo.MOZ_SOURCE_REPO
+                    def sourceRepo = project.mozconfig.source_repo.MOZ_SOURCE_REPO
                     def scmProvider = sourceRepo?.contains('hg.mozilla.org') ? 'hg' : 'git'
                     connection = "scm:${scmProvider}:${sourceRepo}"
-                    url = gradle.mozconfig.source_repo.MOZ_SOURCE_URL
-                    tag = gradle.mozconfig.source_repo.MOZ_SOURCE_STAMP
+                    url = project.mozconfig.source_repo.MOZ_SOURCE_URL
+                    tag = project.mozconfig.source_repo.MOZ_SOURCE_STAMP
                 } else {
                     // Default to the main Firefox repository.
                     connection = 'scm:git:https://github.com/mozilla-firefox/firefox/'

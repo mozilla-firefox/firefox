@@ -10,8 +10,8 @@ plugins {
 android {
     defaultConfig {
         def appServicesVersion = ApplicationServicesConfig.version
-        if (gradle.hasProperty("localProperties.branchBuild.application-services.version")) {
-            appServicesVersion = gradle["localProperties.branchBuild.application-services.version"]
+        if (project.hasProperty("localProperties.branchBuild.application-services.version")) {
+            appServicesVersion = project.property("localProperties.branchBuild.application-services.version")
         }
 
         buildConfigField("String", "LIBRARY_VERSION", "\"" + config.componentsVersion + "\"")
@@ -19,8 +19,8 @@ android {
         // This uses the version catalog entry, which could differ from the version
         // Gradle actually resolves if a range or `+` were used in the catalog.
         buildConfigField("String", "GLEAN_SDK_VERSION", "\"" + libs.versions.glean.get() + "\"")
-        if (gradle.mozconfig.substs.MOZ_INCLUDE_SOURCE_INFO) {
-            buildConfigField("String", "VCS_HASH", "\"" + gradle.mozconfig.source_repo.MOZ_SOURCE_STAMP + "\"")
+        if (project.mozconfig.substs.MOZ_INCLUDE_SOURCE_INFO) {
+            buildConfigField("String", "VCS_HASH", "\"" + project.mozconfig.source_repo.MOZ_SOURCE_STAMP + "\"")
         } else {
             buildConfigField("String", "VCS_HASH", "\"\"")
         }

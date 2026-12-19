@@ -25,7 +25,7 @@ plugins {
 
 // The OSS-licenses plugin is only needed for shipping builds, so skip it during
 // `mach lint` (which always passes `-Pandroid-lint`) to avoid unnecessary overhead.
-if (gradle.mozconfig.substs.MOZILLA_OFFICIAL && !project.hasProperty('android-lint')) {
+if (project.mozconfig.substs.MOZILLA_OFFICIAL && !project.hasProperty('android-lint')) {
     apply plugin: 'com.google.android.gms.oss-licenses-plugin'
 }
 
@@ -90,19 +90,19 @@ android {
         matchingFallbacks = ['release'] // Use on the "release" build type in dependencies (AARs)
 
         // Present in release builds.
-        if (gradle.mozconfig.substs.MOZ_INCLUDE_SOURCE_INFO) {
-            buildConfigField("String", "VCS_HASH", "\"" + gradle.mozconfig.source_repo.MOZ_SOURCE_STAMP + "\"")
+        if (project.mozconfig.substs.MOZ_INCLUDE_SOURCE_INFO) {
+            buildConfigField("String", "VCS_HASH", "\"" + project.mozconfig.source_repo.MOZ_SOURCE_STAMP + "\"")
         }
 
 	    // If building locally, just use debug signing. In official automation builds, the
 	    // files are signed using a separate service and not within gradle.
 	    // Also skip during buildconfig linting, and skip if the `disableDebugSigning` Gradle property is set.
-        if (!project.hasProperty("disableDebugSigning") && !gradle.hasProperty("localProperties.disableDebugSigning") && !gradle.mozconfig.substs.MOZ_AUTOMATION && System.getenv("MOZ_BUILD_CONFIG_LINT") != "1") {
+        if (!project.hasProperty("disableDebugSigning") && !project.hasProperty("localProperties.disableDebugSigning") && !project.mozconfig.substs.MOZ_AUTOMATION && System.getenv("MOZ_BUILD_CONFIG_LINT") != "1") {
             signingConfig = signingConfigs.debug
         }
 
-        if (gradle.hasProperty("localProperties.debuggable") ||
-            gradle.mozconfig.substs.MOZ_ANDROID_DEBUGGABLE) {
+        if (project.hasProperty("localProperties.debuggable") ||
+            project.mozconfig.substs.MOZ_ANDROID_DEBUGGABLE) {
             debuggable true
         }
     }
@@ -248,7 +248,7 @@ android {
                 include "arm64-v8a"
             } else {
                 include "armeabi-v7a", "arm64-v8a", "x86_64"
-                if (gradle.mozconfig.substs.MOZILLA_OFFICIAL || System.getenv("MOZ_BUILD_CONFIG_LINT") == "1") {
+                if (project.mozconfig.substs.MOZILLA_OFFICIAL || System.getenv("MOZ_BUILD_CONFIG_LINT") == "1") {
                     universalApk true
                 }
             }
@@ -311,8 +311,8 @@ androidComponents {
                 output.versionName.set(versionName)
                 output.versionCode.set(versionCodeOverride)
             }
-        } else if (gradle.hasProperty("localProperties.branchBuild.fenix.version")) {
-            def versionName = gradle.getProperty("localProperties.branchBuild.fenix.version")
+        } else if (project.hasProperty("localProperties.branchBuild.fenix.version")) {
+            def versionName = project.property("localProperties.branchBuild.fenix.version")
             project.logger.debug("versionName override: $versionName")
             variant.outputs.each { output ->
                 output.versionName.set(versionName)
@@ -352,7 +352,7 @@ android.defaultConfig.with {
 
     // Setting buildDate with every build ID changes the generated BuildConfig and slows down the
     // build, so debug builds (overridden below) use a fixed string instead.
-    def buildDate = LocalDateTime.parse(getBuildId(gradle.mozconfig.topobjdir, providers.environmentVariable("MOZ_BUILD_DATE").getOrNull()), DateTimeFormatter.ofPattern("yyyyMMddHHmmss")).toString()
+    def buildDate = LocalDateTime.parse(getBuildId(project.mozconfig.topobjdir, providers.environmentVariable("MOZ_BUILD_DATE").getOrNull()), DateTimeFormatter.ofPattern("yyyyMMddHHmmss")).toString()
     buildConfigField 'String', 'BUILD_DATE', '"' + buildDate + '"'
 
     try {
@@ -386,14 +386,14 @@ android.defaultConfig.with {
         buildConfigField 'String', 'GPS_INTEGRITY_TOKEN', '""'
     }
 
-    if (gradle.hasProperty("localProperties.glean.custom.server.url")) {
-        def url = gradle.getProperty("localProperties.glean.custom.server.url")
+    if (project.hasProperty("localProperties.glean.custom.server.url")) {
+        def url = project.property("localProperties.glean.custom.server.url")
         buildConfigField 'String', 'GLEAN_CUSTOM_URL', url
     } else {
         buildConfigField 'String', 'GLEAN_CUSTOM_URL', 'null'
     }
 
-    if (project.hasProperty("official") || gradle.hasProperty("localProperties.official")) {
+    if (project.hasProperty("official") || project.hasProperty("localProperties.official")) {
         buildConfigField 'Boolean', 'MOZILLA_OFFICIAL', 'true'
     } else {
         buildConfigField 'Boolean', 'MOZILLA_OFFICIAL', 'false'
@@ -415,14 +415,14 @@ android.buildTypes.debug.with {
     buildConfigField 'String', 'SENTRY_TOKEN', 'null'
     buildConfigField 'String', 'ADJUST_TOKEN', 'null'
 
-    if (gradle.hasProperty("localProperties.nimbus.remote-settings.url")) {
-        def url = gradle.getProperty("localProperties.nimbus.remote-settings.url")
+    if (project.hasProperty("localProperties.nimbus.remote-settings.url")) {
+        def url = project.property("localProperties.nimbus.remote-settings.url")
         buildConfigField 'String', 'NIMBUS_ENDPOINT', '"' + url + '"'
     } else {
         buildConfigField 'String', 'NIMBUS_ENDPOINT', 'null'
     }
 
-    if (project.hasProperty("disableLeakCanary") || gradle.hasProperty("localProperties.disableLeakCanary")) {
+    if (project.hasProperty("disableLeakCanary") || project.hasProperty("localProperties.disableLeakCanary")) {
         buildConfigField "boolean", "LEAKCANARY", "false"
     } else {
         buildConfigField "boolean", "LEAKCANARY", "true"
@@ -430,7 +430,7 @@ android.buildTypes.debug.with {
 
     // Read `secretSettings.*` entries from local.properties and pass them to the app.
     def secretSettingsPrefix = "localProperties.secretSettings."
-    def secretSettingsOverrides = gradle.ext.properties
+    def secretSettingsOverrides = project.ext.properties
             .findAll { it.key.startsWith(secretSettingsPrefix) }
             .collect { it.key.substring(secretSettingsPrefix.length()) + "=" + it.value.toString().trim().toLowerCase() }
             .join(";")

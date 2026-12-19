@@ -71,15 +71,15 @@ ext.configurePublish(config.componentsGroupId, project.name, project.ext.descrip
 // Non-official versions are like "61.0a1", where "a1" is the milestone.
 // This simply strips that off, leaving "61.0" in this example.
 def getAppVersionWithoutMilestone() {
-    return gradle.mozconfig.substs.MOZ_APP_VERSION.replaceFirst(/a[0-9]/, "")
+    return project.mozconfig.substs.MOZ_APP_VERSION.replaceFirst(/a[0-9]/, "")
 }
 
 def getVersionNumber() {
     def appVersion = getAppVersionWithoutMilestone()
     def parts = appVersion.split('\\.')
-    def version = parts[0] + "." + parts[1] + "." + getBuildId(gradle.mozconfig.topobjdir, providers.environmentVariable("MOZ_BUILD_DATE").getOrNull())
+    def version = parts[0] + "." + parts[1] + "." + getBuildId(project.mozconfig.topobjdir, providers.environmentVariable("MOZ_BUILD_DATE").getOrNull())
 
-    if (!gradle.mozconfig.substs.MOZILLA_OFFICIAL && !gradle.mozconfig.substs.MOZ_ANDROID_FAT_AAR_ARCHITECTURES) {
+    if (!project.mozconfig.substs.MOZILLA_OFFICIAL && !project.mozconfig.substs.MOZ_ANDROID_FAT_AAR_ARCHITECTURES) {
         // Use -SNAPSHOT versions locally to enable the local GeckoView substitution flow.
         version += "-SNAPSHOT"
     }
@@ -91,8 +91,8 @@ def getArtifactSuffix() {
     def suffix = ""
 
     // Release artifacts don't specify the channel, for the sake of simplicity.
-    if (gradle.mozconfig.substs.MOZ_UPDATE_CHANNEL != 'release') {
-        suffix += "-${gradle.mozconfig.substs.MOZ_UPDATE_CHANNEL}"
+    if (project.mozconfig.substs.MOZ_UPDATE_CHANNEL != 'release') {
+        suffix += "-${project.mozconfig.substs.MOZ_UPDATE_CHANNEL}"
     }
 
     return suffix
@@ -101,18 +101,18 @@ def getArtifactSuffix() {
 def computeArtifactId() {
     def id = "geckoview" + getArtifactSuffix()
 
-    if (!gradle.mozconfig.substs.MOZ_ANDROID_GECKOVIEW_LITE) {
+    if (!project.mozconfig.substs.MOZ_ANDROID_GECKOVIEW_LITE) {
         id += "-omni"
     }
 
-    if (gradle.mozconfig.substs.MOZILLA_OFFICIAL && !gradle.mozconfig.substs.MOZ_ANDROID_FAT_AAR_ARCHITECTURES) {
+    if (project.mozconfig.substs.MOZILLA_OFFICIAL && !project.mozconfig.substs.MOZ_ANDROID_FAT_AAR_ARCHITECTURES) {
         // In automation, per-architecture artifacts identify
         // the architecture; multi-architecture artifacts don't.
         // When building locally, we produce a "skinny AAR" with
         // one target architecture masquerading as a "fat AAR"
         // to enable Gradle composite builds to substitute this
         // project into consumers easily.
-        id += "-${gradle.mozconfig.substs.ANDROID_CPU_ARCH}"
+        id += "-${project.mozconfig.substs.ANDROID_CPU_ARCH}"
     }
 
     return id

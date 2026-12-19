@@ -70,16 +70,29 @@ class ProjectPlugin : Plugin<Project> {
         mozilla.detektAutoCorrect.convention(true)
         mozilla.detektReports.convention(emptyMap())
 
-        val extraProperties = project.gradle.extensions.extraProperties
+        val extraProperties = project.extensions.extraProperties
         val mozconfig = extraProperties["mozconfig"] as Map<*, *>
         val topsrcdir = mozconfig["topsrcdir"] as String
         val topobjdir = mozconfig["topobjdir"] as String
         val substs = mozconfig["substs"] as Map<*, *>
-        val configureMavenRepositories = extraProperties["configureMavenRepositories"] as groovy.lang.Closure<*>
-        val formatters = project.extensions.extraProperties["formatters"] as Formatters
+        val formatters = extraProperties["formatters"] as Formatters
 
+        // Keep in sync with `configureMavenRepositories` in mobile/android/gradle/mozconfig.gradle.
         project.repositories.apply {
-            configureMavenRepositories.call(this)
+            (substs["GRADLE_MAVEN_REPOSITORIES"] as List<*>).forEach { repository ->
+                maven {
+                    setUrl(repository as String)
+                    if (substs["ALLOW_INSECURE_GRADLE_REPOSITORIES"].isTruthy()) {
+                        isAllowInsecureProtocol = true
+                    }
+                    if (Regex("maven\\.mozilla\\.org|/mozilla/?$").containsMatchIn(repository)) {
+                        content {
+                            includeGroupAndSubgroups("org.mozilla")
+                            includeGroupAndSubgroups("com.github.mozsearch")
+                        }
+                    }
+                }
+            }
             maven { setUrl("${topobjdir}/gradle/maven") }
         }
         val isTopLevelBuild = File(topsrcdir).canonicalFile == project.rootDir.canonicalFile

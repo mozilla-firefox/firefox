@@ -16,7 +16,7 @@ android {
 }
 
 publicSuffixList {
-    sourceFile = file("${gradle.mozconfig.topsrcdir}/netwerk/dns/effective_tld_names.dat")
+    sourceFile = file("${project.mozconfig.topsrcdir}/netwerk/dns/effective_tld_names.dat")
 }
 
 dependencies {

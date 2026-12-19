@@ -62,7 +62,7 @@ abstract class InstallManifestDataValueSource : ValueSource<InstallManifestData,
  */
 class MachTasksPlugin : Plugin<Project> {
     override fun apply(project: Project) {
-        val mozconfig = project.gradle.extensions.extraProperties["mozconfig"] as Map<*, *>
+        val mozconfig = project.extensions.extraProperties["mozconfig"] as Map<*, *>
         val topsrcdir = mozconfig["topsrcdir"] as String
         val topobjdir = mozconfig["topobjdir"] as String
         val substs = mozconfig["substs"] as Map<*, *>

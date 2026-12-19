@@ -46,7 +46,7 @@ object Config {
 
     @JvmStatic
     fun readVersionFromFile(project: Project): String {
-        var mozconfig = project.gradle.extensions.extraProperties.get("mozconfig") as Map<*, *>;
+        var mozconfig = project.extensions.extraProperties.get("mozconfig") as Map<*, *>;
         var topsrcdir = mozconfig.get("topsrcdir") as String;
         var versionPath = Paths.get(topsrcdir, "mobile/android/version.txt");
         return project.file(versionPath).useLines { it.firstOrNull() ?: "" }

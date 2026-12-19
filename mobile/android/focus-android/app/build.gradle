@@ -9,7 +9,7 @@ plugins {
     alias(libs.plugins.kotlin.parcelize)
 }
 
-if (gradle.mozconfig.substs.MOZILLA_OFFICIAL) {
+if (project.mozconfig.substs.MOZILLA_OFFICIAL) {
     apply plugin: 'com.google.android.gms.oss-licenses-plugin'
 }
 
@@ -42,8 +42,8 @@ android {
         versionName Config.generateDebugVersionName()
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         testInstrumentationRunnerArguments clearPackageData: 'true'
-        if (gradle.mozconfig.substs.MOZ_INCLUDE_SOURCE_INFO) {
-            buildConfigField("String", "VCS_HASH", "\"" + gradle.mozconfig.source_repo.MOZ_SOURCE_STAMP + "\"")
+        if (project.mozconfig.substs.MOZ_INCLUDE_SOURCE_INFO) {
+            buildConfigField("String", "VCS_HASH", "\"" + project.mozconfig.source_repo.MOZ_SOURCE_STAMP + "\"")
         } else {
             buildConfigField("String", "VCS_HASH", "\"\"")
         }
@@ -75,12 +75,12 @@ android {
             // If building locally, just use debug signing. In official automation builds, the
             // files are signed using a separate service and not within gradle.
             // Also skip during buildconfig linting, and skip if the `disableDebugSigning` Gradle property is set.
-            if (!project.hasProperty("disableDebugSigning") && !gradle.hasProperty("localProperties.disableDebugSigning") && !gradle.mozconfig.substs.MOZ_AUTOMATION && System.getenv("MOZ_BUILD_CONFIG_LINT") != "1") {
+            if (!project.hasProperty("disableDebugSigning") && !project.hasProperty("localProperties.disableDebugSigning") && !project.mozconfig.substs.MOZ_AUTOMATION && System.getenv("MOZ_BUILD_CONFIG_LINT") != "1") {
                 signingConfig = signingConfigs.debug
             }
 
-            if (gradle.hasProperty("localProperties.debuggable") ||
-                gradle.mozconfig.substs.MOZ_ANDROID_DEBUGGABLE) {
+            if (project.hasProperty("localProperties.debuggable") ||
+                project.mozconfig.substs.MOZ_ANDROID_DEBUGGABLE) {
                 println ("All builds will be debuggable")
                 debuggable true
             }
@@ -521,8 +521,8 @@ android.defaultConfig.with {
 }
 
 android.buildTypes.debug.with {
-    if (gradle.hasProperty("localProperties.nimbus.remote-settings.url")) {
-        def url = gradle.getProperty("localProperties.nimbus.remote-settings.url")
+    if (project.hasProperty("localProperties.nimbus.remote-settings.url")) {
+        def url = project.property("localProperties.nimbus.remote-settings.url")
         buildConfigField 'String', 'NIMBUS_ENDPOINT', '"' + url + '"'
     } else {
         buildConfigField 'String', 'NIMBUS_ENDPOINT', 'null'

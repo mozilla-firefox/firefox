@@ -55,7 +55,7 @@ class NimbusPlugin : Plugin<Project> {
         // We need to locate our nimbus-fml tool: with application-services in tree, `./mach build`
         // builds it; otherwise it comes from the application-services archive, resolved like any
         // other dependency.
-        val mozconfig = project.gradle.extensions.extraProperties["mozconfig"] as Map<*, *>
+        val mozconfig = project.extensions.extraProperties["mozconfig"] as Map<*, *>
         val topsrcdir = mozconfig["topsrcdir"] as String
         val mozconfigSubsts = mozconfig["substs"] as Map<*, *>
 
@@ -92,7 +92,7 @@ class NimbusPlugin : Plugin<Project> {
                 val generateTask = project.tasks.register("nimbusFeatures$taskSuffix", NimbusFeaturesTask::class.java) {
                     description = "Generate Kotlin data classes for Nimbus enabled features"
                     group = "Nimbus"
-                    applicationServicesDir.set(project.gradle.extensions.extraProperties.properties["localProperties.autoPublish.application-services.dir"] as? String)
+                    applicationServicesDir.set(project.extensions.extraProperties.properties["localProperties.autoPublish.application-services.dir"] as? String)
                     if (applicationServicesDir.isPresent) {
                         doNotTrackState("nimbus-fml is built from an application-services checkout Gradle doesn't track")
                     } else {
@@ -138,7 +138,7 @@ class NimbusPlugin : Plugin<Project> {
     }
 
     private fun fmlVersion(project: Project, topsrcdir: String): String {
-        (project.gradle.extensions.extraProperties.properties["localProperties.branchBuild.application-services.version"] as? String)?.let { return it }
+        (project.extensions.extraProperties.properties["localProperties.branchBuild.application-services.version"] as? String)?.let { return it }
         val appServicesFile = File(topsrcdir, "mobile/android/android-components/plugins/dependencies/src/main/java/ApplicationServices.kt")
         if (!appServicesFile.isFile) {
             throw GradleException("Could not determine application-services version: $appServicesFile does not exist")

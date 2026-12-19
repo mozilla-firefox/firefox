@@ -58,7 +58,7 @@ fun getManifestVersionString(componentsVersion: String, topobjdir: String, mozBu
 // in local development or for releases. In both cases, we want to make sure the latest version
 // of all extensions (including their latest changes) are installed on first start-up.
 fun updateExtensionVersion(task: Copy, extDir: String, componentsVersion: String) {
-    val mozconfig = task.project.gradle.extensions.extraProperties["mozconfig"] as Map<*, *>
+    val mozconfig = task.project.extensions.extraProperties["mozconfig"] as Map<*, *>
     val topobjdir = mozconfig["topobjdir"] as String
     val mozBuildDate = task.project.providers.environmentVariable("MOZ_BUILD_DATE").orNull
 

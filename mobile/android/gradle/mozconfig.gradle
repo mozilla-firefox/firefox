@@ -309,6 +309,7 @@ if (sourceRepoFile.canRead()) {
 // In Groovy, pass `delegate` from within a `repositories { }` closure, since
 // `delegate` refers to the RepositoryHandler that receives method calls.
 // In Kotlin, pass `this`.
+// Keep in sync with the project repositories in `ProjectPlugin`.
 gradle.ext.configureMavenRepositories = { handler ->
     gradle.mozconfig.substs.GRADLE_MAVEN_REPOSITORIES.each { repository ->
         handler.maven {

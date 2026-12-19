@@ -89,7 +89,7 @@ abstract class ScipKotlinAnalysisTask : DefaultTask() {
 
 class MozsearchPlugin : Plugin<Project> {
     override fun apply(project: Project) {
-        val mozconfig = project.gradle.extensions.extraProperties["mozconfig"] as Map<*, *>
+        val mozconfig = project.extensions.extraProperties["mozconfig"] as Map<*, *>
         val substs = mozconfig["substs"] as Map<*, *>
 
         if (!substs["ENABLE_MOZSEARCH_PLUGIN"].isTruthy() && !substs["DOWNLOAD_ALL_GRADLE_DEPENDENCIES"].isTruthy()) {

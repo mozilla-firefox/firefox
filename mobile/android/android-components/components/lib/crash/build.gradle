@@ -24,7 +24,7 @@ android {
         debug {
             // We use this in androidTest to disable tests which will fail without the crashreporter
             // enabled (since they rely on the crashtools binary).
-            buildConfigField 'boolean', 'MOZ_CRASHREPORTER', gradle.mozconfig.substs.MOZ_CRASHREPORTER ? 'true' : 'false';
+            buildConfigField 'boolean', 'MOZ_CRASHREPORTER', project.mozconfig.substs.MOZ_CRASHREPORTER ? 'true' : 'false';
         }
     }
 
@@ -45,7 +45,7 @@ androidComponents {
         // CrashReport.kt and friends are generated into the objdir by the build system (not a
         // Gradle task), so register the directory as a static source.
         variant.sources.java.addStaticSourceDirectory(
-            "${gradle.mozconfig.topobjdir}/mobile/android/android-components/components/lib/crash/src/main/java".toString()
+            "${project.mozconfig.topobjdir}/mobile/android/android-components/components/lib/crash/src/main/java".toString()
         )
     }
 }

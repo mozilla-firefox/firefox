@@ -3,10 +3,10 @@ import org.mozilla.conventions.VerifyGleanVersionTask
 
 buildscript {
     repositories {
-        gradle.mozconfig.substs.GRADLE_MAVEN_REPOSITORIES.each { repository ->
+        project.mozconfig.substs.GRADLE_MAVEN_REPOSITORIES.each { repository ->
             maven {
                 url = repository
-                if (gradle.mozconfig.substs.ALLOW_INSECURE_GRADLE_REPOSITORIES) {
+                if (project.mozconfig.substs.ALLOW_INSECURE_GRADLE_REPOSITORIES) {
                     allowInsecureProtocol = true
                 }
             }
@@ -77,7 +77,7 @@ tasks.register("lint-a-c") {
     dependsOn ":android-components:lint"
 }
 
-if (gradle.mozconfig.substs.MOZ_APPSERVICES_IN_TREE) {
+if (project.mozconfig.substs.MOZ_APPSERVICES_IN_TREE) {
     def appServicesDir = file("third_party/application-services").toPath()
     def appServicesProjects = subprojects.findAll { it.projectDir.toPath().startsWith(appServicesDir) }
     if (appServicesProjects.isEmpty()) {

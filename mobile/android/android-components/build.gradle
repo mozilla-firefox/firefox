@@ -30,7 +30,7 @@ mozilla {
 }
 
 allprojects {
-    if (gradle.mozconfig.substs.DOWNLOAD_ALL_GRADLE_DEPENDENCIES) {
+    if (project.mozconfig.substs.DOWNLOAD_ALL_GRADLE_DEPENDENCIES) {
         // Work around https://github.com/google/ksp/issues/1964 by explicitly
         // declaring dependencies that are dynamically added during Gradle task
         // execution.
@@ -116,7 +116,7 @@ subprojects {
                             // Enable test coverage when fetching dependencies: it's an easy way to
                             // ensure we fetch the Jacoco agent dependency `org.jacoco.agent`, which
                             // resolves to `org.jacoco.agent-$VERSION-runtime.jar`.
-                            testCoverageEnabled = project.hasProperty("coverage") || gradle.mozconfig.substs.DOWNLOAD_ALL_GRADLE_DEPENDENCIES
+                            testCoverageEnabled = project.hasProperty("coverage") || project.mozconfig.substs.DOWNLOAD_ALL_GRADLE_DEPENDENCIES
                         }
                     }
                 }

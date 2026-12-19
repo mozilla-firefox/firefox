@@ -20,7 +20,7 @@ data class GleanIndex(
     companion object {
         @JvmStatic
         fun getGleanYamlFiles(project: Project): Provider<List<String>> {
-            val mozconfig = project.gradle.extensions.extraProperties["mozconfig"] as Map<*, *>
+            val mozconfig = project.extensions.extraProperties["mozconfig"] as Map<*, *>
             val topsrcdir = mozconfig["topsrcdir"] as String
             val childDirs = project.childProjects.values.map { it.projectDir }
             return project.providers
