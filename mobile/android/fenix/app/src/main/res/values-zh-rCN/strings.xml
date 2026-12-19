@@ -3188,7 +3188,7 @@
   <!-- Description for an unavailable VPN location in the location list. -->
   <string name="ip_protection_location_unavailable_description">不可用</string>
   <!-- Error message shown when the selected browser VPN location is unavailable. -->
-  <string name="ip_protection_location_unavailable" tools:ignore="UnusedResources">此位置不可用，请选择其他位置。</string>
+  <string name="ip_protection_location_unavailable">此位置不可用，请选择其他位置。</string>
   <!-- Snackbar (in-app pop-up notification) text shown when the previously selected browser VPN location is unavailable and the recommended location was used instead. -->
   <string name="ip_protection_location_unavailable_recommended_snackbar" tools:ignore="UnusedResources">所选 VPN 位置不可用，已连接至推荐位置。</string>
   <!-- Title for the card shown to the user when we are unable to fetch server locations -->

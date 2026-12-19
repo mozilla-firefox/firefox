@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<!--
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this file,
+  You can obtain one at http://mozilla.org/MPL/2.0/.
+-->
+
+<resources>
+  <!-- Title of the crash reporter dialog. %1$s will be replaced with the name of the app (e.g. Firefox Focus). -->
+  <string name="mozac_lib_crash_dialog_title">Atvainojiet. %1$s radās problēma un avarēja.</string>
+  <!-- Label of the checkbox for sending crash reports in the crash reporter dialog. %1$s is the name of the organization (for example "Mozilla"). -->
+  <string name="mozac_lib_crash_dialog_checkbox">Sūtīt avārijas ziņojumu uz %1$s</string>
+  <!-- Label of the button closing the crash reporter dialog. -->
+  <string name="mozac_lib_crash_dialog_button_close">Aizvērt</string>
+  <!-- Label of the button closing the crash reporter dialog and restarting the app. %1$s is the name of the app (for example "Firefox"). -->
+  <string name="mozac_lib_crash_dialog_button_restart">Restartēt %1$s</string>
+  <!-- Name of the "notification channel" used for displaying a notification when the app crashed and we can't show a prompt. See https://developer.android.com/training/notify-user/channels -->
+  <string name="mozac_lib_crash_channel">Avārijas</string>
+  <!-- Title of the crash reporter notification for background process crashes. %1$s is the name of the app (for example "Firefox"). -->
+  <string name="mozac_lib_crash_background_process_notification_title">Atvainojiet. Radās problēma pakalpojumā %1$s.</string>
+</resources>

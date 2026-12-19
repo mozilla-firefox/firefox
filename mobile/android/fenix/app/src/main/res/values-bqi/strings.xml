@@ -3300,7 +3300,7 @@
   <!-- Description for an unavailable VPN location in the location list. -->
   <string name="ip_protection_location_unavailable_description">مووجۊد نؽ</string>
   <!-- Error message shown when the selected browser VPN location is unavailable. -->
-  <string name="ip_protection_location_unavailable" tools:ignore="UnusedResources">جاگه من دسرس نؽ. جاگه دیری ن پسند کۊنین.</string>
+  <string name="ip_protection_location_unavailable">جاگه من دسرس نؽ. جاگه دیری ن پسند کۊنین.</string>
   <!-- Snackbar (in-app pop-up notification) text shown when the previously selected browser VPN location is unavailable and the recommended location was used instead. -->
   <string name="ip_protection_location_unavailable_recommended_snackbar" tools:ignore="UnusedResources">VPN پسند وابیڌه من دسرس نؽ. و جاگه پؽشنهاڌی منپیز وابیم.</string>
   <!-- Title for the card shown to the user when we are unable to fetch server locations -->

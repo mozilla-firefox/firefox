@@ -143,6 +143,8 @@
   <string name="home_screen_shortcut_open_new_private_tab_2">새 사생활 보호 탭</string>
   <!-- Shortcut action to open Passwords screen -->
   <string name="home_screen_shortcut_passwords">비밀번호</string>
+  <!-- Shortcut action to open the app icon selection screen -->
+  <string name="home_screen_shortcut_app_icon">앱 아이콘</string>
   <!-- Shortcut action to open uninstall survey -->
   <string name="home_screen_shortcut_uninstall_survey">제거 이유?</string>
   <!--
@@ -192,6 +194,8 @@
   <string name="edit_menu_items_extensions_cannot_be_moved_into_more">확장 기능을 \"더보기\"로 이동할 수 없음</string>
   <!-- Alert message shown in the "Edit menu items" screen when the user tries to hide the last item shown in a menu section, which would leave the section empty. -->
   <string name="edit_menu_items_section_cannot_be_empty">섹션은 비워 둘 수 없습니다</string>
+  <!-- Alert message shown in the "Edit menu items" screen when the user tries to hide an item of the browser menu which cannot be hidden. -->
+  <string name="edit_menu_items_item_cannot_be_hidden">이 메뉴 버튼은 숨길 수 없음</string>
   <!-- Customize menu screen - Accessibility description - name of the menu section that groups the Back, Forward, Share and Refresh buttons. Read aloud after "Section", followed by the button names ("Section “Page controls”: Back, Forward, Share, Refresh"). -->
   <string name="browser_menu_section_page_controls">페이지 제어</string>
   <!-- Customize menu screen - Accessibility description - name of the menu section that groups the page tools (Bookmark page, Find in page, Desktop site, Extensions, etc.). Read aloud after "Section", followed by the tool names ("Section “Tools”: Bookmark page, Find in page…"). -->
@@ -1630,6 +1634,8 @@
   <string name="create_tab_group_content_description">탭 그룹 만들기</string>
   <!-- Text for the tab search bar placeholder -->
   <string name="tab_manager_search_bar_placeholder">탭 검색</string>
+  <!-- Text for the tab search bar placeholder when searching open private tabs -->
+  <string name="tab_manager_search_bar_placeholder_private">사생활 보호 탭 검색</string>
   <!-- Text shown in the menu to view recently closed tabs -->
   <string name="tab_tray_menu_recently_closed">최근에 닫은 탭</string>
   <!-- Text shown in the menu to select all tabs. -->
@@ -1724,6 +1730,8 @@
   <string name="create_tab_group_form_default_name">%d 그룹</string>
   <!-- Label for the tab group name field in the bottom sheet to create or edit a tab group. -->
   <string name="create_tab_group_name_label">이름</string>
+  <!-- Create or edit tab group: Accessibility label for the set of color options that the user can pick from to assign to the tab group. -->
+  <string name="create_tab_group_color_label">색상</string>
   <!-- Title for adding more tabs to a tab group. -->
   <string name="add_to_tab_group_title">추가</string>
   <!-- Content Description for closing the "Add to Tab Group" panel. -->
@@ -3293,7 +3301,7 @@
   <!-- Description for an unavailable VPN location in the location list. -->
   <string name="ip_protection_location_unavailable_description">사용할 수 없음</string>
   <!-- Error message shown when the selected browser VPN location is unavailable. -->
-  <string name="ip_protection_location_unavailable" tools:ignore="UnusedResources">위치를 사용할 수 없습니다. 다른 위치를 선택해 주세요.</string>
+  <string name="ip_protection_location_unavailable">위치를 사용할 수 없습니다. 다른 위치를 선택해 주세요.</string>
   <!-- Snackbar (in-app pop-up notification) text shown when the previously selected browser VPN location is unavailable and the recommended location was used instead. -->
   <string name="ip_protection_location_unavailable_recommended_snackbar" tools:ignore="UnusedResources">선택한 VPN 위치를 사용할 수 없어, 추천 위치로 연결되었습니다.</string>
   <!-- Title for the card shown to the user when we are unable to fetch server locations -->

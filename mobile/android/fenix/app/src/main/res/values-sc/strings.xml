@@ -2543,7 +2543,7 @@
   <!-- Description for what it means to use the Recommended setting and let the app automatically pick the best server location. -->
   <string name="ip_protection_location_fastest_description" tools:ignore="BrandUsage">Firefox sèberat sa positzione prus lestra</string>
   <!-- Error message shown when the selected browser VPN location is unavailable. -->
-  <string name="ip_protection_location_unavailable" tools:ignore="UnusedResources">Custa positzione no est a disponimentu. Sèbera·nde un’àtera.</string>
+  <string name="ip_protection_location_unavailable">Custa positzione no est a disponimentu. Sèbera·nde un’àtera.</string>
   <!-- Snackbar (in-app pop-up notification) text shown when the previously selected browser VPN location is unavailable and the recommended location was used instead. -->
   <string name="ip_protection_location_unavailable_recommended_snackbar" tools:ignore="UnusedResources">Sa positzione VPN seletzionada no est a disponimentu. Connessione istabilida cun sa positzione cussigiada.</string>
   <!-- Title for the card shown to the user when we are unable to fetch server locations -->

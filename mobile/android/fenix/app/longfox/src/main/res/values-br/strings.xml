@@ -7,6 +7,13 @@
 -->
 
 <resources>
+  <!-- %1$d is a placeholder for the score value. -->
+  <string name="score">Poentoù: %1$d</string>
+  <!--
+    Longfox is the name of an easter egg game available through
+    secret settings. Since that's not localized, keep the name unchanged.
+  -->
+  <string name="longfox">LONGFOX</string>
   <!-- Back button -->
   <string name="back">distreiñ</string>
 </resources>

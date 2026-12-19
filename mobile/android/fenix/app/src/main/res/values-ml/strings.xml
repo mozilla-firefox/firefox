@@ -2769,7 +2769,7 @@
   <!-- Description for an unavailable VPN location in the location list. -->
   <string name="ip_protection_location_unavailable_description">ലഭ്യമല്ല</string>
   <!-- Error message shown when the selected browser VPN location is unavailable. -->
-  <string name="ip_protection_location_unavailable" tools:ignore="UnusedResources">ഇടം ലഭ്യമല്ല. മറ്റൊരു ഇടം തിരഞ്ഞെടുക്കുക.</string>
+  <string name="ip_protection_location_unavailable">ഇടം ലഭ്യമല്ല. മറ്റൊരു ഇടം തിരഞ്ഞെടുക്കുക.</string>
   <!-- Title for the card shown to the user when we are unable to fetch server locations -->
   <string name="ip_protection_locations_unavailable_title">ഇടങ്ങൾ ലഭ്യമല്ല</string>
   <!--
