@@ -1007,14 +1007,20 @@ class nsOverflowContinuationTracker {
    * This function should be called for each child that isn't reflowed. It
    * sets the overflow-incomplete reflow status if the child has an overflow
    * container continuation, so that our next-in-flow doesn't get prematurely
-   * deleted.
+   * deleted. If that overflow container continuation is dirty, it also sets
+   * NextInFlowNeedsReflow so that our next-in-flow gets reflowed and reaches
+   * that continuation.
    */
   void Skip(nsIFrame* aChild, nsReflowStatus& aReflowStatus) {
     MOZ_ASSERT(aChild, "null ptr");
     nsIFrame* nif = aChild->GetNextInFlow();
-    if (nif && nif->HasAnyStateBits(NS_FRAME_IS_OVERFLOW_CONTAINER) &&
-        aReflowStatus.IsComplete()) {
-      aReflowStatus.SetOverflowIncomplete();
+    if (nif && nif->HasAnyStateBits(NS_FRAME_IS_OVERFLOW_CONTAINER)) {
+      if (aReflowStatus.IsComplete()) {
+        aReflowStatus.SetOverflowIncomplete();
+      }
+      if (nif->IsSubtreeDirty()) {
+        aReflowStatus.SetNextInFlowNeedsReflow();
+      }
     }
   }
 
