@@ -254,11 +254,12 @@ if (!machEnvFile.exists()) {
 }
 
 def slurper = new JsonSlurper()
+def machEnvContents = readFileContents(machEnvFile)
 def json
 try {
-    json = slurper.parse(machEnvFile)
+    json = slurper.parseText(machEnvContents)
 } catch (Exception e) {
-    logger.error("mozconfig.gradle> Failed to parse: ${machEnvFile.text}")
+    logger.error("mozconfig.gradle> Failed to parse: ${machEnvContents}")
     throw new GradleException("Failed to parse ${machEnvFile.absolutePath}: ${e.message}")
 }
 
