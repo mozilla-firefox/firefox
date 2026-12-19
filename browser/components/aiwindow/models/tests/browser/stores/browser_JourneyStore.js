@@ -535,4 +535,25 @@ describe("JourneyStore", () => {
       "Loading keeps valid follow-ups, allows records without them, and drops records with invalid ones"
     );
   });
+
+  it("should read a loaded record synchronously", async () => {
+    await store.addOrUpdateJourney({
+      memoryId: "memory-1",
+      headline: "Learn about Firefox",
+      status: "Read about Firefox features.",
+    });
+    Assert.deepEqual(
+      store.getIfLoaded("memory-1"),
+      await store.get("memory-1"),
+      "Reads a loaded record synchronously"
+    );
+    Assert.strictEqual(store.getIfLoaded("unknown"), null);
+
+    store = await stores.restart();
+    Assert.strictEqual(
+      store.getIfLoaded("memory-1"),
+      null,
+      "Nothing before the data loads"
+    );
+  });
 });

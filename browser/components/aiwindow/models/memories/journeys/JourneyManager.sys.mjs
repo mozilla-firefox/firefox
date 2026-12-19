@@ -24,6 +24,9 @@ export const MAX_NUM_FOLLOWUPS_PER_JOURNEY = 12;
 // Max number of messages to include per conversation in journey prompts.
 export const MAX_MESSAGES_PER_CONVERSATION_FOR_JOURNEY_PROMPT = 3;
 
+// Preview tabs by memory ID as last shown on New Tab.
+const _previewTabsCache = new Map();
+
 let _savedLoadPromptDescriptor = null;
 let _savedGetConversationsByIdDescriptor = null;
 
@@ -77,12 +80,28 @@ const lazy = XPCOMUtils.declareLazy({
     "moz-src:///browser/components/aiwindow/ui/modules/ChatEnums.sys.mjs",
   JourneyStore:
     "moz-src:///browser/components/aiwindow/models/memories/journeys/JourneyStore.sys.mjs",
+  isAllowedURLProtocol:
+    "moz-src:///browser/components/aiwindow/models/SecurityProperties.sys.mjs",
+  PlacesUtils: "resource://gre/modules/PlacesUtils.sys.mjs",
   console: () =>
     console.createInstance({
       logModule: "JourneyManager",
       maxLogLevelPref: "browser.smartwindow.memories.logLevel",
     }),
 });
+
+/**
+ * @param {Array<{memory: object, urls: Array<object>}>} entries - Memories
+ *   with their preview tabs.
+ */
+function cachePreviewTabs(entries) {
+  for (const { memory, urls } of entries) {
+    _previewTabsCache.set(
+      memory.id,
+      urls.map(({ url, title }) => ({ url, title }))
+    );
+  }
+}
 
 /** Provides suggestions and conversations for resuming journeys. */
 export const JourneyManager = {
@@ -129,6 +148,15 @@ export const JourneyManager = {
       metadata.dismissed ||
       (metadata.dismissed_until !== null && metadata.dismissed_until > now)
     );
+  },
+
+  /**
+   * @param {string} memoryId
+   * @returns {boolean} Whether the stored journey is suppressed.
+   */
+  isStoredJourneySuppressed(memoryId) {
+    const journey = lazy.JourneyStore.getIfLoaded(memoryId);
+    return !!journey && this.isJourneySuppressed(journey);
   },
 
   /**
@@ -239,6 +267,9 @@ export const JourneyManager = {
           if (journey.followups?.length) {
             stats.journeys_with_followups++;
           }
+          cachePreviewTabs(
+            inputs.filter(({ memory }) => memory.id === journey.memoryId)
+          );
         } else {
           lastSaveError = error;
         }
@@ -338,31 +369,16 @@ export const JourneyManager = {
     excludeIds = new Set(),
     limit = MAX_NUM_JOURNEY_SUGGESTIONS,
   } = {}) {
-    if (!this._isJourneyLocaleSupported()) {
-      return [];
-    }
-
     try {
+      const stored = await this._getStoredJourneys(excludeIds, limit * 2);
       const journeysByMemoryId = new Map(
-        (await lazy.JourneyStore.getAll())
-          .filter(journey => !this.isJourneySuppressed(journey))
-          .map(journey => [journey.memory_id, journey])
+        stored.map(({ memory, journey }) => [memory.id, journey])
       );
-      if (!journeysByMemoryId.size) {
-        return [];
-      }
-
-      const memories = this._selectTopJourneyMemories(
-        this._getJourneyTypeMemories(
-          await lazy.MemoriesManager.getAllMemories({
-            includeSoftDeleted: false,
-          }),
-          excludeIds
-        ).filter(memory => journeysByMemoryId.has(memory.id)),
-        limit * 2
+      const entries = await this._attachUrlsToMemories(
+        stored.map(({ memory }) => memory)
       );
-
-      return (await this._attachUrlsToMemories(memories))
+      cachePreviewTabs(entries);
+      return entries
         .filter(({ urls }) => !!urls.length)
         .map(({ memory, urls }) => {
           const { headline, status, followups } = journeysByMemoryId.get(
@@ -390,6 +406,80 @@ export const JourneyManager = {
       lazy.console.warn("Journey suggestions failed:", e);
       return [];
     }
+  },
+
+  /**
+   * @param {Array<string>} urls
+   * @param {object} [options]
+   * @param {Set<string>} [options.excludeIds] - Journey IDs to exclude.
+   * @returns {Promise<object|null>} The newest journey with one of the pages
+   *   as a preview tab.
+   */
+  async matchJourneyForUrls(urls, { excludeIds = new Set() } = {}) {
+    const specs = new Set(
+      urls
+        .filter(url => lazy.isAllowedURLProtocol(url))
+        .map(url => Services.io.newURI(url).specIgnoringRef)
+    );
+    if (!specs.size) {
+      return null;
+    }
+    const isPage = ({ url }) =>
+      specs.has(Services.io.newURI(url).specIgnoringRef);
+    const stored = await this._getStoredJourneys(excludeIds);
+    for (const { memory, journey } of stored) {
+      const tabs = _previewTabsCache.get(memory.id);
+      if (!tabs?.some(isPage)) {
+        continue;
+      }
+      const places = await Promise.all(
+        tabs.map(({ url }) => lazy.PlacesUtils.history.fetch(url))
+      );
+      const previewTabs = tabs.filter((_tab, index) => places[index]);
+      if (previewTabs.some(isPage)) {
+        const { headline, status, followups } = journey;
+        return {
+          memory,
+          content: {
+            headline,
+            status,
+            previewTabs,
+            followups: followups ?? [],
+          },
+        };
+      }
+    }
+    return null;
+  },
+
+  /**
+   * @param {Set<string>} [excludeIds] - Journey IDs to exclude
+   * @param {number} [count] - Most recent journeys to keep, all by default.
+   * @returns {Promise<Array<{memory: object, journey: JourneyMetadata}>>}
+   *   Eligible stored journeys, most recent first.
+   */
+  async _getStoredJourneys(excludeIds = new Set(), count = Infinity) {
+    if (!this._isJourneyLocaleSupported()) {
+      return [];
+    }
+
+    const journeysByMemoryId = new Map(
+      (await lazy.JourneyStore.getAll())
+        .filter(journey => !this.isJourneySuppressed(journey))
+        .map(journey => [journey.memory_id, journey])
+    );
+    if (!journeysByMemoryId.size) {
+      return [];
+    }
+
+    const memories = this._getJourneyTypeMemories(
+      await lazy.MemoriesManager.getAllMemories({ includeSoftDeleted: false }),
+      excludeIds
+    ).filter(memory => journeysByMemoryId.has(memory.id));
+    return this._selectTopJourneyMemories(memories, count).map(memory => ({
+      memory,
+      journey: journeysByMemoryId.get(memory.id),
+    }));
   },
 
   /**
