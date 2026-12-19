@@ -5,28 +5,21 @@
 package org.mozilla.fenix.library.recentlyclosed.ui
 
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
-import mozilla.components.compose.base.annotation.FlexibleWindowPreview
-import mozilla.components.compose.base.button.IconButton
 import mozilla.components.compose.base.menu.DropdownMenu
 import mozilla.components.compose.base.menu.MenuItem
 import mozilla.components.compose.base.text.Text as MenuText
 import mozilla.components.compose.base.theme.ThemedValue
 import mozilla.components.compose.base.theme.ThemedValueProvider
+import mozilla.components.compose.base.topappbar.TopAppBar
+import mozilla.components.compose.base.topappbar.TopAppBarIconButton
 import mozilla.components.ui.icons.R as iconsR
 import org.mozilla.fenix.R
 import org.mozilla.fenix.theme.FirefoxTheme
@@ -53,80 +46,38 @@ internal fun RecentlyClosedTopAppBar(
     onDelete: () -> Unit,
 ) {
     val isInSelectionMode = selectedTabCount > 0
-    val containerColor: Color
-    val contentColor: Color
-    val title: String
-
-    if (isInSelectionMode) {
-        containerColor = MaterialTheme.colorScheme.primary
-        contentColor = MaterialTheme.colorScheme.onPrimary
-        title = stringResource(R.string.history_multi_select_title, selectedTabCount)
-    } else {
-        containerColor = MaterialTheme.colorScheme.surface
-        contentColor = MaterialTheme.colorScheme.onSurface
-        title = stringResource(R.string.library_recently_closed_tabs)
-    }
 
     TopAppBar(
-        title = {
-            Text(
-                text = title,
-                color = contentColor,
-                style = FirefoxTheme.typography.headline5,
-            )
-        },
-        navigationIcon = {
-            IconButton(
-                onClick = onNavigateUp,
-                contentDescription = stringResource(R.string.action_bar_up_description),
-            ) {
-                Icon(
-                    painter = painterResource(iconsR.drawable.mozac_ic_back_24),
-                    contentDescription = null,
-                    tint = contentColor,
-                )
-            }
-        },
-        actions = {
+        title = stringResource(R.string.library_recently_closed_tabs),
+        onNavigateUp = onNavigateUp,
+        selectionTitle = stringResource(R.string.history_multi_select_title, selectedTabCount),
+        isInSelectionMode = isInSelectionMode,
+        trailingActions = {
             if (isInSelectionMode) {
-                IconButton(
-                    onClick = onShare,
+                TopAppBarIconButton(
+                    iconRes = iconsR.drawable.mozac_ic_share_android_24,
                     contentDescription = stringResource(R.string.browser_menu_share),
-                ) {
-                    Icon(
-                        painter = painterResource(iconsR.drawable.mozac_ic_share_android_24),
-                        contentDescription = null,
-                        tint = contentColor,
-                    )
-                }
+                    onClick = onShare,
+                )
 
                 MultiSelectMenu(
-                    iconColor = contentColor,
                     onOpenInNewTab = onOpenInNewTab,
                     onOpenInPrivateTab = onOpenInPrivateTab,
                     onDelete = onDelete,
                 )
             } else {
-                IconButton(
-                    onClick = onClose,
+                TopAppBarIconButton(
+                    iconRes = iconsR.drawable.mozac_ic_cross_24,
                     contentDescription = stringResource(R.string.content_description_close_button),
-                ) {
-                    Icon(
-                        painter = painterResource(iconsR.drawable.mozac_ic_cross_24),
-                        contentDescription = null,
-                        tint = contentColor,
-                    )
-                }
+                    onClick = onClose,
+                )
             }
         },
-        windowInsets = WindowInsets(),
-        colors = TopAppBarDefaults.topAppBarColors(containerColor = containerColor),
     )
 }
 
 @Composable
 private fun MultiSelectMenu(
-    iconColor: Color,
     onOpenInNewTab: () -> Unit,
     onOpenInPrivateTab: () -> Unit,
     onDelete: () -> Unit,
@@ -134,16 +85,11 @@ private fun MultiSelectMenu(
     Box {
         var showMenu by remember { mutableStateOf(false) }
 
-        IconButton(
-            onClick = { showMenu = true },
+        TopAppBarIconButton(
+            iconRes = iconsR.drawable.mozac_ic_more_vertical_round_24,
             contentDescription = stringResource(R.string.content_description_menu),
-        ) {
-            Icon(
-                painter = painterResource(iconsR.drawable.mozac_ic_more_vertical_round_24),
-                contentDescription = null,
-                tint = iconColor,
-            )
-        }
+            onClick = { showMenu = true },
+        )
 
         DropdownMenu(
             expanded = showMenu,
@@ -174,7 +120,7 @@ private class RecentlyClosedTopAppBarPreviewParameterProvider :
         displayNames = listOf("Default", "Tabs selected"),
     )
 
-@FlexibleWindowPreview
+@Preview
 @Composable
 private fun RecentlyClosedTopAppBarPreview(
     @PreviewParameter(RecentlyClosedTopAppBarPreviewParameterProvider::class) selectedTabCount: ThemedValue<Int>
