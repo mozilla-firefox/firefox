@@ -2504,6 +2504,7 @@ pref("browser.smartwindow.actionsToolbar.prompt", "You suggest next steps for so
 pref("browser.smartwindow.actionsToolbar.refreshDelayMs", 400);
 pref("browser.smartwindow.actionsToolbar.skipPlaceholders", "page_text,page_anchors");
 pref("browser.smartwindow.actionsToolbar.suggestionCache", 50);
+pref("browser.smartwindow.actionsToolbar.visible", true);
 pref("browser.smartwindow.pageMetadata.enabled", false);
 // Default endpoint for preset models
 pref("browser.smartwindow.endpoint", "https://mlpa-prod-prod-mozilla.freetls.fastly.net/v1");

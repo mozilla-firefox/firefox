@@ -118,6 +118,11 @@ const lazy = XPCOMUtils.declareLazy({
     pref: "browser.toolbars.keyboard_navigation",
     onUpdate: () => SmartActionsToolbar.updateAll(),
   },
+  // Off hides the toolbar and stops toolbar-initiated requests.
+  visible: {
+    pref: "browser.smartwindow.actionsToolbar.visible",
+    onUpdate: () => SmartActionsToolbar.updateAll(),
+  },
 });
 
 /**
@@ -288,7 +293,7 @@ function canShow(win) {
  * @returns {boolean} Whether the toolbar follows navigation in this window.
  */
 function isActive(win) {
-  return canShow(win);
+  return lazy.visible && canShow(win);
 }
 
 /**
@@ -708,11 +713,20 @@ export const SmartActionsToolbar = {
    * Adds the suggestions toolbar's entries when available. The menu removes
    * items tagged with toolbarId before rebuilding.
    *
-   * @param {XULPopupElement} _popup - The toolbar menu, or another menu
+   * @param {XULPopupElement} popup - The toolbar menu, or another menu
    *   listing the toolbars.
-   * @param {Element} _before - The item the toolbars' items go before.
+   * @param {Element} before - The item the toolbars' items go before.
    */
-  fillToolbarMenu(_popup, _before) {},
+  fillToolbarMenu(popup, before) {
+    const win = popup.documentGlobal;
+    // Not before consent, which the toolbar needs to show.
+    if (canShow(win) && lazy.AIWindow.isEnabled) {
+      const menu = lazy.SmartActionsMenu.createVisibilityMenu(win);
+      menu.id = `toggle_${TOOLBAR_ID}`;
+      menu.setAttribute("toolbarId", TOOLBAR_ID);
+      popup.insertBefore(menu, before);
+    }
+  },
 
   updateAll() {
     for (const win of ChromeUtils.nondeterministicGetWeakMapKeys(

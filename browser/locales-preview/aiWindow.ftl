@@ -283,6 +283,18 @@ ai-clarifying-question-close =
 smart-actions-toolbar =
     .aria-label = Suggestions
 
+## Whether suggestions show above the webpage, chosen from their options
+## menu, the toolbar context menu and View > Toolbars.
+
+smart-actions-visibility =
+    .label = Show Suggestions
+    .accesskey = u
+smart-actions-always-show =
+    .label = When Available
+    .accesskey = A
+smart-actions-never-show =
+    .label = Never Show
+    .accesskey = N
 # The button after the suggestions above the webpage that opens their
 # options menu. It shows only an icon.
 smart-actions-options =

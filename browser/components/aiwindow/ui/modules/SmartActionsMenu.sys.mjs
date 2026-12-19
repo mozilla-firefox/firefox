@@ -22,6 +22,7 @@ const PREFS = {
   localActions: "browser.smartwindow.actionsToolbar.localActions",
   openSearchInTab: "browser.smartwindow.actionsToolbar.openSearchInTab",
   skipPlaceholders: "browser.smartwindow.actionsToolbar.skipPlaceholders",
+  visible: "browser.smartwindow.actionsToolbar.visible",
 };
 
 const prefValues = XPCOMUtils.declareLazy(
@@ -41,8 +42,18 @@ const lazy = XPCOMUtils.declareLazy({
     "moz-src:///browser/components/aiwindow/ui/modules/SmartActionsToolbar.sys.mjs",
 });
 
+const VISIBILITY_MARKUP = `
+  <menu data-l10n-id="smart-actions-visibility">
+    <menupopup>
+      <menuitem data-l10n-id="smart-actions-always-show" data-visible="true" type="radio"/>
+      <menuitem data-l10n-id="smart-actions-never-show" data-visible="false" type="radio"/>
+    </menupopup>
+  </menu>`;
+
 const OPTIONS_MARKUP = `
   <menuitem data-command="suggestAgain" data-l10n-id="smart-actions-refresh"/>
+  <menuseparator/>
+  ${VISIBILITY_MARKUP}
   <menu data-l10n-id="smart-actions-customize">
     <menupopup>
       <menuitem data-action="chat" data-l10n-id="smart-actions-customize-chat"
@@ -162,7 +173,30 @@ function onCommand(win, item, shown) {
   }
 }
 
+/**
+ * @param {DocumentFragment} items - Includes the Show Suggestions submenu.
+ */
+function setupVisibility(items) {
+  for (const item of items.querySelectorAll("[data-visible]")) {
+    const visible = item.dataset.visible == "true";
+    item.toggleAttribute("checked", prefValues.visible == visible);
+    item.addEventListener("command", () =>
+      Services.prefs.setBoolPref(PREFS.visible, visible)
+    );
+  }
+}
+
 export const SmartActionsMenu = {
+  /**
+   * @param {ChromeWindow} win
+   * @returns {XULElement} The visibility submenu for the toolbar context menu.
+   */
+  createVisibilityMenu(win) {
+    const items = win.MozXULElement.parseXULToFragment(VISIBILITY_MARKUP);
+    setupVisibility(items);
+    return items.firstElementChild;
+  },
+
   /**
    * Builds the bar's options and any experimental items.
    *
@@ -172,6 +206,7 @@ export const SmartActionsMenu = {
   createOptionsItems(popup) {
     const win = popup.documentGlobal;
     const items = win.MozXULElement.parseXULToFragment(OPTIONS_MARKUP);
+    setupVisibility(items);
     if (prefValues.experimental) {
       items.append(
         popup.ownerDocument.createXULElement("menuseparator"),

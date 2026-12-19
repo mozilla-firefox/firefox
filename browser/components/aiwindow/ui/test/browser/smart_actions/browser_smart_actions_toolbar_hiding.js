@@ -7,6 +7,8 @@ const { SmartActionsToolbar } = ChromeUtils.importESModule(
   "moz-src:///browser/components/aiwindow/ui/modules/SmartActionsToolbar.sys.mjs"
 );
 
+const VISIBLE_PREF = "browser.smartwindow.actionsToolbar.visible";
+
 useFilePrefs([["browser.toolbars.bookmarks.visibility", "always"]]);
 
 describe("Smart actions toolbar hiding", () => {
@@ -83,6 +85,23 @@ describe("Smart actions toolbar hiding", () => {
     const update = sandbox.spy(SmartActionsToolbar, "update");
     await loadInTab(page.tab, OTHER_URL);
     Assert.ok(update.notCalled, "Doesn't follow navigation while off");
+    await SpecialPowers.popPrefEnv();
+    await waitForSuggestButton(page.win);
+  });
+
+  it("hides in every window while set to never show", async () => {
+    const other = await openAIWindow();
+    onTestFinished(() => BrowserTestUtils.closeWindow(other));
+    await loadInTab(other.gBrowser.selectedTab, newPageUrl());
+    await waitForSuggestButton(other);
+
+    await SpecialPowers.pushPrefEnv({ set: [[VISIBLE_PREF, false]] });
+    Assert.ok(!isToolbarShown(page.win), "Hidden in this window");
+    Assert.ok(!isToolbarShown(other), "Hidden in the other window");
+    const update = sandbox.spy(SmartActionsToolbar, "update");
+    await loadInTab(page.tab, OTHER_URL);
+    Assert.ok(update.notCalled, "Doesn't follow navigation while hidden");
+
     await SpecialPowers.popPrefEnv();
     await waitForSuggestButton(page.win);
   });

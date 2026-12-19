@@ -30,3 +30,5 @@ support-files = ["smart_actions_page.sjs"]
 
 ["browser_smart_actions_toolbar_prompt.js"]
 support-files = ["test_smart_actions_toolbar_page.html"]
+
+["browser_smart_actions_toolbar_visibility.js"]
