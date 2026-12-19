@@ -8,34 +8,34 @@
 
 <resources xmlns:tools="http://schemas.android.com/tools">
   <!-- Description for giving an add-on access to users's data on one site. %1$s  will be replaced by the DNS host name for which a web extension is requesting access (e.g., www.mozilla.org). -->
-  <string name="mozac_feature_addons_permissions_one_site_description">Piekļūstiet saviem datiem šim nolūkam: %1$s</string>
+  <string name="mozac_feature_addons_permissions_one_site_description">Piekļūt Taviem %1$s datiem</string>
   <!-- Description for giving an add-on access to users's data in multiple sites in the domain %1$s. %1$s will be replaced by the DNS domain for which a web extension is requesting access (e.g., mozilla.org). -->
   <string name="mozac_feature_addons_permissions_sites_in_domain_description">Piekļūt jūsu datiem vietnēs domēnā %1$s</string>
   <!--
     When an add-on requires access to more than 4 sites, for example the add-on requires access for 5 sites. We will show the first 4 sites in individual entries, as in mozac_feature_addons_permissions_one_site_description,
     then we will show another collapsed entry saying "Access your data on another site".
   -->
-  <string name="mozac_feature_addons_permissions_one_extra_site_description_2">Piekļūstiet saviem datiem citā vietnē</string>
+  <string name="mozac_feature_addons_permissions_one_extra_site_description_2">Piekļūt Taviem datiem citā vietnē</string>
   <!--
     When an add-on requires access to more than 4 sites, for example the add-on requires access for 6 sites. We will show the first 4 sites in individual entries, as in mozac_feature_addons_permissions_one_site_description,
     then we will show another collapsed entry saying "Access your data on other sites".
   -->
-  <string name="mozac_feature_addons_permissions_extra_sites_description_2">Piekļūstiet saviem datiem citās vietnēs</string>
+  <string name="mozac_feature_addons_permissions_extra_sites_description_2">Piekļūt Taviem datiem citās vietnēs</string>
   <!--
     When an add-on requires access to more than 4 domains, for example the add-on requires access for 5 domains. We will show the first 4 domains in individual entries, as in mozac_feature_addons_permissions_sites_in_domain_description,
     then we will show another collapsed entry saying "Access your data on another domain.
   -->
-  <string name="mozac_feature_addons_permissions_one_extra_domain_description_2">Piekļūstiet saviem datiem citā domēnā</string>
+  <string name="mozac_feature_addons_permissions_one_extra_domain_description_2">Piekļūt Taviem datiem citā domēnā</string>
   <!--
     When an add-on requires access to more than 4 domains, for example the add-on requires access for 6 domains. We will show the first 4 domains in individual entries, as in mozac_feature_addons_permissions_sites_in_domain_description,
     then we will show another collapsed entry saying "Access your data on other domains".
   -->
-  <string name="mozac_feature_addons_permissions_extra_domains_description_plural_2">Piekļūstiet saviem datiem citos domēnos</string>
+  <string name="mozac_feature_addons_permissions_extra_domains_description_plural_2">Piekļūt Taviem datiem citos domēnos</string>
   <plurals name="mozac_feature_addons_permissions_all_domain_count_description_2">
     <!-- When an add-on requires access to domains, this entry is used to describe the total number of domains. Underneath it will be the list of all the domains. %1$d is the number of all the domains that will be shown to the user as required. -->
-    <item quantity="zero">Piekļūstiet saviem datiem vietnēs %1$d domēnos</item>
-    <item quantity="one">Piekļūstiet saviem datiem vietnēs %1$d domēnā</item>
-    <item quantity="other">Piekļūstiet saviem datiem vietnēs %1$d domēnos</item>
+    <item quantity="zero">Piekļūt Taviem datiem vietnēs %1$d domēnos</item>
+    <item quantity="one">Piekļūt Taviem datiem vietnēs %1$d domēnā</item>
+    <item quantity="other">Piekļūt Taviem datiem vietnēs %1$d domēnos</item>
   </plurals>
   <!-- Content description for a permission item, for an installed add-on details page. %1$s will be replaced with the permission text name, %2$d will be replaced with the permission position in the list and %3$d will be replaced with the total number of permissions in the list.Taking as an example "Read and modify privacy settings" the whole text will read Read and modify privacy settings, 2 of 6. -->
   <string name="mozac_feature_addons_permissions_content_description_item">%1$s, %2$d no %3$d</string>
