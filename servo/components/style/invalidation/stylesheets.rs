@@ -510,7 +510,7 @@ impl StylesheetInvalidationSet {
             is_generic_change,
             &mut pending_ancestor,
         );
-        if self.style_fully_invalid {
+        if self.style_fully_invalid || change_kind == RuleChangeKind::StyleRuleDeclarations {
             return;
         }
 
