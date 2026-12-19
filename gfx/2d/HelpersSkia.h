@@ -34,6 +34,10 @@ static inline SkColorType GfxFormatToSkiaColorType(SurfaceFormat format) {
     case SurfaceFormat::R8G8B8A8:
     case SurfaceFormat::R8G8B8X8:
       return kRGBA_8888_SkColorType;
+    case SurfaceFormat::R10G10B10A2_UINT32:
+      return kBGRA_1010102_SkColorType;
+    case SurfaceFormat::R10G10B10X2_UINT32:
+      return kBGR_101010x_SkColorType;
     case SurfaceFormat::A8R8G8B8:
     case SurfaceFormat::X8R8G8B8:
 #ifndef FUZZING
@@ -59,6 +63,15 @@ static inline SurfaceFormat SkiaColorTypeToGfxFormat(
     case kBGRA_8888_SkColorType:
       return aAlphaType == kOpaque_SkAlphaType ? SurfaceFormat::B8G8R8X8
                                                : SurfaceFormat::B8G8R8A8;
+    case kRGBA_8888_SkColorType:
+      return aAlphaType == kOpaque_SkAlphaType ? SurfaceFormat::R8G8B8X8
+                                               : SurfaceFormat::R8G8B8A8;
+    case kBGRA_1010102_SkColorType:
+      return aAlphaType == kOpaque_SkAlphaType
+                 ? SurfaceFormat::R10G10B10X2_UINT32
+                 : SurfaceFormat::R10G10B10A2_UINT32;
+    case kBGR_101010x_SkColorType:
+      return SurfaceFormat::R10G10B10X2_UINT32;
     case kRGB_565_SkColorType:
       return SurfaceFormat::R5G6B5_UINT16;
     case kAlpha_8_SkColorType:
