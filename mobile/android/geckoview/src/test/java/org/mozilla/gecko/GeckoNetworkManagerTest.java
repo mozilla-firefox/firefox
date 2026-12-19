@@ -16,23 +16,18 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.robolectric.Shadows.shadowOf;
 
-import android.Manifest;
 import android.content.Context;
 import android.content.ContextWrapper;
 import android.content.Intent;
 import android.net.ConnectivityManager;
-import android.net.DhcpInfo;
 import android.net.LinkProperties;
 import android.net.Network;
 import android.net.NetworkCapabilities;
 import android.net.NetworkInfo;
-import android.net.RouteInfo;
-import android.net.wifi.WifiManager;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import java.lang.reflect.Method;
-import java.net.InetAddress;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -163,56 +158,21 @@ public class GeckoNetworkManagerTest {
     return calls;
   }
 
-  private static LinkProperties defaultRouteVia(final String gateway) throws Exception {
-    final RouteInfo route = mock(RouteInfo.class);
-    when(route.isDefaultRoute()).thenReturn(true);
-    when(route.getGateway()).thenReturn(InetAddress.getByName(gateway));
-    final LinkProperties linkProperties = mock(LinkProperties.class);
-    when(linkProperties.getRoutes()).thenReturn(Collections.singletonList(route));
-    return linkProperties;
-  }
-
   @Test
   @Config(sdk = {Build.VERSION_CODES.Q, Config.NEWEST_SDK})
-  public void defaultRouteGatewayNeedsWifiStatePermission() throws Exception {
+  public void currentConnectionTypeFollowsDefaultNetwork() {
     final ConnectivityManager connectivityManager = mockConnectivityManager();
-    final Network network =
-        setActiveNetwork(connectivityManager, NetworkCapabilities.TRANSPORT_WIFI);
-    final LinkProperties linkProperties = defaultRouteVia("192.168.1.1");
-    when(connectivityManager.getLinkProperties(network)).thenReturn(linkProperties);
-    GeckoAppShell.setApplicationContext(mContext);
-
+    setActiveNetwork(connectivityManager, NetworkCapabilities.TRANSPORT_WIFI);
     start();
+    assertEquals(3, GeckoNetworkManager.getInstance().getCurrentConnectionType());
 
-    assertEquals(0, (int) GeckoNetworkManager.getInstance().getCurrentInformation()[2]);
-  }
-
-  @Test
-  @Config(sdk = {Build.VERSION_CODES.Q, Config.NEWEST_SDK})
-  public void onlyWifiReportsDefaultRouteGateway() throws Exception {
-    shadowOf(RuntimeEnvironment.getApplication())
-        .grantPermissions(Manifest.permission.ACCESS_WIFI_STATE);
-    final ConnectivityManager connectivityManager = mockConnectivityManager();
-    final Network network =
-        setActiveNetwork(connectivityManager, NetworkCapabilities.TRANSPORT_WIFI);
-    final LinkProperties linkProperties = defaultRouteVia("192.168.1.1");
-    when(connectivityManager.getLinkProperties(network)).thenReturn(linkProperties);
-    GeckoAppShell.setApplicationContext(mContext);
-
-    start();
-    assertEquals(0x0101a8c0, (int) GeckoNetworkManager.getInstance().getCurrentInformation()[2]);
     final Network cellular =
         setActiveNetwork(connectivityManager, NetworkCapabilities.TRANSPORT_CELLULAR);
-    when(connectivityManager.getLinkProperties(cellular)).thenReturn(linkProperties);
     registeredCallback(connectivityManager)
         .onCapabilitiesChanged(cellular, connectivityManager.getNetworkCapabilities(cellular));
     shadowOf(Looper.getMainLooper()).idle();
 
-    assertEquals(
-        Arrays.asList(
-            Arrays.<Object>asList(3, "wifi", true, 0x0101a8c0),
-            Arrays.<Object>asList(0, "mobile", false, 0)),
-        queuedCalls("onConnectionChanged"));
+    assertEquals(0, GeckoNetworkManager.getInstance().getCurrentConnectionType());
   }
 
   @Test
@@ -306,9 +266,7 @@ public class GeckoNetworkManagerTest {
 
     assertEquals(statuses("up", "changed"), queuedCalls("onStatusChanged"));
     assertEquals(
-        Arrays.asList(
-            Arrays.<Object>asList(3, "wifi", true, 0),
-            Arrays.<Object>asList(0, "mobile", false, 0)),
+        Arrays.asList(Arrays.<Object>asList(3, "wifi"), Arrays.<Object>asList(0, "mobile")),
         queuedCalls("onConnectionChanged"));
   }
 
@@ -373,9 +331,7 @@ public class GeckoNetworkManagerTest {
 
     assertEquals(statuses("up", "down"), queuedCalls("onStatusChanged"));
     assertEquals(
-        Arrays.asList(
-            Arrays.<Object>asList(3, "wifi", true, 0),
-            Arrays.<Object>asList(5, "unknown", false, 0)),
+        Arrays.asList(Arrays.<Object>asList(3, "wifi"), Arrays.<Object>asList(5, "unknown")),
         queuedCalls("onConnectionChanged"));
   }
 
@@ -481,9 +437,6 @@ public class GeckoNetworkManagerTest {
   @Test
   @Config(sdk = 28)
   public void connectivityActionReportsBeforeApi29() {
-    final DhcpInfo dhcpInfo = new DhcpInfo();
-    dhcpInfo.gateway = 0x0101a8c0;
-    shadowOf(mContext.getSystemService(WifiManager.class)).setDhcpInfo(dhcpInfo);
     final ConnectivityManager connectivityManager = mockConnectivityManager();
     stubConnectedWifi(connectivityManager);
     start();
@@ -495,7 +448,7 @@ public class GeckoNetworkManagerTest {
     sendConnectivityAction();
     assertEquals(statuses("up"), queuedCalls("onStatusChanged"));
     assertEquals(
-        Collections.singletonList(Arrays.<Object>asList(3, "wifi", true, 0x0101a8c0)),
+        Collections.singletonList(Arrays.<Object>asList(3, "wifi")),
         queuedCalls("onConnectionChanged"));
   }
 }

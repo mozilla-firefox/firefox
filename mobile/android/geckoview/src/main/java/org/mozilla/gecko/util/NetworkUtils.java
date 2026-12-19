@@ -5,17 +5,11 @@
 package org.mozilla.gecko.util;
 
 import android.net.ConnectivityManager;
-import android.net.LinkProperties;
 import android.net.Network;
 import android.net.NetworkCapabilities;
 import android.net.NetworkInfo;
-import android.net.RouteInfo;
 import android.os.Build;
 import androidx.annotation.Nullable;
-import java.net.Inet4Address;
-import java.net.InetAddress;
-import java.nio.ByteBuffer;
-import java.nio.ByteOrder;
 
 public class NetworkUtils {
   /*
@@ -205,33 +199,5 @@ public class NetworkUtils {
       return NetworkStatus.UP;
     }
     return NetworkStatus.DOWN;
-  }
-
-  // The IPv4 gateway of the active network's default route, packed the way DhcpInfo packs addresses
-  // (first octet in the lowest byte, which is network byte order on Android's little-endian ABIs),
-  // or 0 if there is none.
-  public static int getDefaultIpv4Gateway(@Nullable final ConnectivityManager connectivityManager) {
-    if (connectivityManager == null) {
-      return 0;
-    }
-    final LinkProperties linkProperties;
-    try {
-      final Network network = connectivityManager.getActiveNetwork();
-      linkProperties = network == null ? null : connectivityManager.getLinkProperties(network);
-    } catch (final SecurityException e) {
-      return 0;
-    }
-    if (linkProperties == null) {
-      return 0;
-    }
-    for (final RouteInfo route : linkProperties.getRoutes()) {
-      final InetAddress gateway = route.getGateway();
-      if (route.isDefaultRoute()
-          && gateway instanceof Inet4Address
-          && !gateway.isAnyLocalAddress()) {
-        return ByteBuffer.wrap(gateway.getAddress()).order(ByteOrder.LITTLE_ENDIAN).getInt();
-      }
-    }
-    return 0;
   }
 }

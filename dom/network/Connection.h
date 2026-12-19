@@ -44,25 +44,13 @@ class Connection : public DOMEventTargetHelper {
                : mType;
   }
 
-  bool GetIsWifi() const {
-    NS_ASSERT_OWNINGTHREAD(Connection);
-
-    return mIsWifi;
-  }
-  uint32_t GetDhcpGateway() const {
-    NS_ASSERT_OWNINGTHREAD(Connection);
-
-    return mDHCPGateway;
-  }
-
   IMPL_EVENT_HANDLER(typechange)
 
  protected:
   Connection(nsPIDOMWindowInner* aWindow, bool aShouldResistFingerprinting);
   virtual ~Connection();
 
-  void Update(ConnectionType aType, bool aIsWifi, uint32_t aDHCPGateway,
-              bool aNotify);
+  void Update(ConnectionType aType, bool aNotify);
 
   virtual void ShutdownInternal() = 0;
 
@@ -76,16 +64,6 @@ class Connection : public DOMEventTargetHelper {
    * The type of current connection.
    */
   ConnectionType mType;
-
-  /**
-   * If the connection is WIFI
-   */
-  bool mIsWifi;
-
-  /**
-   * DHCP Gateway information for IPV4, in network byte order. 0 if unassigned.
-   */
-  uint32_t mDHCPGateway;
 
   bool mBeenShutDown;
 };

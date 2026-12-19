@@ -37,10 +37,10 @@ class ConnectionProxy final : public hal::NetworkObserver {
 
   void Shutdown();
 
-  void Update(ConnectionType aType, bool aIsWifi, uint32_t aDHCPGateway) {
+  void Update(ConnectionType aType) {
     MOZ_ASSERT(mConnection);
     MOZ_ASSERT(IsCurrentThreadRunningWorker());
-    mConnection->Update(aType, aIsWifi, aDHCPGateway, true);
+    mConnection->Update(aType, true);
   }
 
  private:
@@ -112,24 +112,20 @@ class NotifyRunnable final : public WorkerThreadRunnable {
   RefPtr<ConnectionProxy> mProxy;
 
   const ConnectionType mConnectionType;
-  const bool mIsWifi;
-  const uint32_t mDHCPGateway;
 
  public:
   NotifyRunnable(WorkerPrivate* aWorkerPrivate, ConnectionProxy* aProxy,
-                 ConnectionType aType, bool aIsWifi, uint32_t aDHCPGateway)
+                 ConnectionType aType)
       : WorkerThreadRunnable("NotifyRunnable"),
         mProxy(aProxy),
-        mConnectionType(aType),
-        mIsWifi(aIsWifi),
-        mDHCPGateway(aDHCPGateway) {
+        mConnectionType(aType) {
     MOZ_ASSERT(aProxy);
     MOZ_ASSERT(NS_IsMainThread());
   }
 
   bool WorkerRun(JSContext* aCx, WorkerPrivate* aWorkerPrivate) override {
     aWorkerPrivate->AssertIsOnWorkerThread();
-    mProxy->Update(mConnectionType, mIsWifi, mDHCPGateway);
+    mProxy->Update(mConnectionType);
     return true;
   }
 };
@@ -157,8 +153,7 @@ already_AddRefed<ConnectionWorker> ConnectionWorker::Create(
     return nullptr;
   }
 
-  c->Update(static_cast<ConnectionType>(networkInfo.type()),
-            networkInfo.isWifi(), networkInfo.dhcpGateway(), false);
+  c->Update(static_cast<ConnectionType>(networkInfo.type()), false);
   return c.forget();
 }
 
@@ -179,8 +174,7 @@ void ConnectionProxy::Notify(const hal::NetworkInformation& aNetworkInfo) {
 
   RefPtr<NotifyRunnable> runnable =
       new NotifyRunnable(mWorkerRef->Private(), this,
-                         static_cast<ConnectionType>(aNetworkInfo.type()),
-                         aNetworkInfo.isWifi(), aNetworkInfo.dhcpGateway());
+                         static_cast<ConnectionType>(aNetworkInfo.type()));
   runnable->Dispatch(mWorkerRef->Private());
 }
 

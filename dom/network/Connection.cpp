@@ -26,8 +26,6 @@ Connection::Connection(nsPIDOMWindowInner* aWindow,
     : DOMEventTargetHelper(aWindow),
       mShouldResistFingerprinting(aShouldResistFingerprinting),
       mType(static_cast<ConnectionType>(kDefaultType)),
-      mIsWifi(kDefaultIsWifi),
-      mDHCPGateway(kDefaultDHCPGateway),
       mBeenShutDown(false) {}
 
 Connection::~Connection() {
@@ -51,15 +49,12 @@ JSObject* Connection::WrapObject(JSContext* aCx,
   return NetworkInformation_Binding::Wrap(aCx, this, aGivenProto);
 }
 
-void Connection::Update(ConnectionType aType, bool aIsWifi,
-                        uint32_t aDHCPGateway, bool aNotify) {
+void Connection::Update(ConnectionType aType, bool aNotify) {
   NS_ASSERT_OWNINGTHREAD(Connection);
 
   ConnectionType previousType = mType;
 
   mType = aType;
-  mIsWifi = aIsWifi;
-  mDHCPGateway = aDHCPGateway;
 
   if (aNotify && previousType != aType && !mShouldResistFingerprinting) {
     DispatchTrustedEvent(CHANGE_EVENT_NAME);

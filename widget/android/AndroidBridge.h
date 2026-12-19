@@ -45,8 +45,6 @@ class AndroidBridge final {
 
   void GetCurrentBatteryInformation(hal::BatteryInformation* aBatteryInfo);
 
-  void GetCurrentNetworkInformation(hal::NetworkInformation* aNetworkInfo);
-
   nsresult GetProxyForURI(const nsACString& aSpec, const nsACString& aScheme,
                           const nsACString& aHost, const int32_t aPort,
                           nsACString& aResult);

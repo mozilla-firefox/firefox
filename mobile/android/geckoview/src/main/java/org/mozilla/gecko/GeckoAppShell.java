@@ -1065,8 +1065,8 @@ public class GeckoAppShell {
   }
 
   @WrapForJNI(calledFrom = "gecko")
-  private static double[] getCurrentNetworkInformation() {
-    return GeckoNetworkManager.getInstance().getCurrentInformation();
+  private static int getCurrentConnectionType() {
+    return GeckoNetworkManager.getInstance().getCurrentConnectionType();
   }
 
   @WrapForJNI(calledFrom = "gecko")

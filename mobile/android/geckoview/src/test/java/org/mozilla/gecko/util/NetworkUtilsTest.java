@@ -11,15 +11,10 @@ import static org.mockito.Mockito.when;
 import static org.robolectric.Shadows.shadowOf;
 
 import android.net.ConnectivityManager;
-import android.net.LinkProperties;
 import android.net.Network;
 import android.net.NetworkCapabilities;
 import android.net.NetworkInfo;
-import android.net.RouteInfo;
 import android.os.Build;
-import java.net.InetAddress;
-import java.util.Arrays;
-import java.util.List;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -56,13 +51,6 @@ public class NetworkUtilsTest {
 
   private void setActiveNetwork(final int... transports) {
     setActiveNetwork(false, transports);
-  }
-
-  private static RouteInfo route(final boolean isDefault, final String gateway) throws Exception {
-    final RouteInfo route = mock(RouteInfo.class);
-    when(route.isDefaultRoute()).thenReturn(isDefault);
-    when(route.getGateway()).thenReturn(InetAddress.getByName(gateway));
-    return route;
   }
 
   @Test
@@ -204,34 +192,5 @@ public class NetworkUtilsTest {
 
     setActiveNetwork(NetworkCapabilities.TRANSPORT_CELLULAR);
     assertEquals(NetworkStatus.UP, NetworkUtils.getNetworkStatus(connectivityManager));
-  }
-
-  @Test
-  public void testGetDefaultIpv4Gateway() throws Exception {
-    assertEquals(0, NetworkUtils.getDefaultIpv4Gateway(null));
-    assertEquals(0, NetworkUtils.getDefaultIpv4Gateway(connectivityManager));
-
-    when(connectivityManager.getActiveNetwork()).thenReturn(network);
-    assertEquals(0, NetworkUtils.getDefaultIpv4Gateway(connectivityManager));
-
-    final LinkProperties linkProperties = mock(LinkProperties.class);
-    when(connectivityManager.getLinkProperties(network)).thenReturn(linkProperties);
-    final List<RouteInfo> routes =
-        Arrays.asList(
-            route(true, "fe80::1"),
-            route(true, "0.0.0.0"),
-            route(false, "10.0.0.1"),
-            route(true, "192.168.1.1"));
-    when(linkProperties.getRoutes()).thenReturn(routes);
-    // DhcpInfo packing: 192.168.1.1 is c0 a8 01 01, first octet in the lowest byte.
-    assertEquals(0x0101a8c0, NetworkUtils.getDefaultIpv4Gateway(connectivityManager));
-
-    final List<RouteInfo> notDefault = Arrays.asList(route(false, "10.0.0.1"));
-    when(linkProperties.getRoutes()).thenReturn(notDefault);
-    assertEquals(0, NetworkUtils.getDefaultIpv4Gateway(connectivityManager));
-
-    when(connectivityManager.getLinkProperties(network))
-        .thenThrow(new SecurityException("Package android does not belong to 10123"));
-    assertEquals(0, NetworkUtils.getDefaultIpv4Gateway(connectivityManager));
   }
 }

@@ -4,21 +4,17 @@
 
 package org.mozilla.gecko;
 
-import android.Manifest;
 import android.annotation.SuppressLint;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
-import android.content.pm.PackageManager;
 import android.net.ConnectivityManager;
-import android.net.DhcpInfo;
 import android.net.LinkProperties;
 import android.net.Network;
 import android.net.NetworkCapabilities;
 import android.net.Proxy;
 import android.net.ProxyInfo;
-import android.net.wifi.WifiManager;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
@@ -115,14 +111,8 @@ public class GeckoNetworkManager extends BroadcastReceiver {
     return instance;
   }
 
-  public double[] getCurrentInformation() {
-    final Context applicationContext = GeckoAppShell.getApplicationContext();
-    final ConnectionType connectionType = mCurrentConnectionType;
-    return new double[] {
-      connectionType.value,
-      connectionType == ConnectionType.WIFI ? 1.0 : 0.0,
-      connectionType == ConnectionType.WIFI ? defaultGatewayAddress(applicationContext) : 0.0
-    };
+  public int getCurrentConnectionType() {
+    return mCurrentConnectionType.value;
   }
 
   @Override
@@ -323,7 +313,7 @@ public class GeckoNetworkManager extends BroadcastReceiver {
    */
   private void performActionsForStateEvent(
       final Context context, final ManagerState currentState, final ManagerEvent event) {
-    // NB: network state might be queried via getCurrentInformation at any time; pre-rewrite
+    // NB: network state might be queried via getCurrentConnectionType at any time; pre-rewrite
     // behaviour was
     // that network state was updated whenever enableNotifications was called. To avoid deviating
     // from previous behaviour and causing weird side-effects, we call
@@ -342,7 +332,7 @@ public class GeckoNetworkManager extends BroadcastReceiver {
       case OnNoListeners:
         if (event == ManagerEvent.receivedUpdate) {
           updateNetworkStateAndConnectionType(context);
-          sendNetworkStateToListeners(context);
+          sendNetworkStateToListeners();
         }
         if (event == ManagerEvent.enableNotifications) {
           updateNetworkStateAndConnectionType(context);
@@ -355,7 +345,7 @@ public class GeckoNetworkManager extends BroadcastReceiver {
       case OnWithListeners:
         if (event == ManagerEvent.receivedUpdate) {
           updateNetworkStateAndConnectionType(context);
-          sendNetworkStateToListeners(context);
+          sendNetworkStateToListeners();
         }
         if (event == ManagerEvent.stop) {
           unregisterBroadcastReceiver(context, this);
@@ -397,8 +387,7 @@ public class GeckoNetworkManager extends BroadcastReceiver {
   }
 
   @WrapForJNI(dispatchTo = "gecko")
-  private static native void onConnectionChanged(
-      int type, String linkType, boolean isWifi, int gateway);
+  private static native void onConnectionChanged(int type, String linkType);
 
   @WrapForJNI(dispatchTo = "gecko")
   private static native void onStatusChanged(String status);
@@ -418,26 +407,20 @@ public class GeckoNetworkManager extends BroadcastReceiver {
   }
 
   /** Send current network state and connection type to whomever is listening. */
-  private void sendNetworkStateToListeners(final Context context) {
+  private void sendNetworkStateToListeners() {
     final boolean connectionTypeChanged = mCurrentConnectionType != mPreviousConnectionType;
     if (connectionTypeChanged) {
       mPreviousConnectionType = mCurrentConnectionType;
 
-      final boolean isWifi = mCurrentConnectionType == ConnectionType.WIFI;
-      final int gateway = !isWifi ? 0 : defaultGatewayAddress(context);
-
       if (GeckoThread.isRunning()) {
-        onConnectionChanged(
-            mCurrentConnectionType.value, mCurrentConnectionType.linkType, isWifi, gateway);
+        onConnectionChanged(mCurrentConnectionType.value, mCurrentConnectionType.linkType);
       } else {
         GeckoThread.queueNativeCall(
             GeckoNetworkManager.class,
             "onConnectionChanged",
             mCurrentConnectionType.value,
             String.class,
-            mCurrentConnectionType.linkType,
-            isWifi,
-            gateway);
+            mCurrentConnectionType.linkType);
       }
     }
 
@@ -597,48 +580,6 @@ public class GeckoNetworkManager extends BroadcastReceiver {
     } else {
       GeckoThread.queueNativeCall(
           GeckoNetworkManager.class, "onStatusChanged", String.class, LINK_DATA_CHANGED);
-    }
-  }
-
-  private static int defaultGatewayAddress(final Context context) {
-    if (context == null) {
-      return 0;
-    }
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
-      return wifiDhcpGatewayAddress(context);
-    }
-    // getDhcpInfo() needs ACCESS_WIFI_STATE but LinkProperties doesn't. Keep reporting no gateway
-    // without it, so nsHttpHandler::TickleWifi stays off in apps that never had it.
-    if (context.checkSelfPermission(Manifest.permission.ACCESS_WIFI_STATE)
-        != PackageManager.PERMISSION_GRANTED) {
-      return 0;
-    }
-    return NetworkUtils.getDefaultIpv4Gateway(
-        (ConnectivityManager) context.getSystemService(Context.CONNECTIVITY_SERVICE));
-  }
-
-  // The gateway source before Android 10, like NetworkInfo for the rest of the network state.
-  private static int wifiDhcpGatewayAddress(final Context context) {
-    try {
-      final WifiManager mgr =
-          (WifiManager) context.getApplicationContext().getSystemService(Context.WIFI_SERVICE);
-      if (mgr == null) {
-        return 0;
-      }
-
-      @SuppressWarnings("deprecation")
-      final DhcpInfo d = mgr.getDhcpInfo();
-      if (d == null) {
-        return 0;
-      }
-
-      return d.gateway;
-
-    } catch (final Exception ex) {
-      // getDhcpInfo() is not documented to require any permissions, but on some devices
-      // requires android.permission.ACCESS_WIFI_STATE. Just catch the generic exception
-      // here and returning 0. Not logging because this could be noisy.
-      return 0;
     }
   }
 }

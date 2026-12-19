@@ -242,30 +242,6 @@ void AndroidBridge::GetCurrentBatteryInformation(
   env->ReleaseDoubleArrayElements(arr.Get(), info, 0);
 }
 
-void AndroidBridge::GetCurrentNetworkInformation(
-    hal::NetworkInformation* aNetworkInfo) {
-  ALOG_BRIDGE("AndroidBridge::GetCurrentNetworkInformation");
-
-  // To prevent calling too many methods through JNI, the Java method returns
-  // an array of double even if we actually want an integer, a boolean, and an
-  // integer.
-
-  auto arr = java::GeckoAppShell::GetCurrentNetworkInformation();
-
-  JNIEnv* const env = arr.Env();
-  if (!arr || env->GetArrayLength(arr.Get()) != 3) {
-    return;
-  }
-
-  jdouble* info = env->GetDoubleArrayElements(arr.Get(), 0);
-
-  aNetworkInfo->type() = info[0];
-  aNetworkInfo->isWifi() = info[1] == 1.0f;
-  aNetworkInfo->dhcpGateway() = info[2];
-
-  env->ReleaseDoubleArrayElements(arr.Get(), info, 0);
-}
-
 /* Implementation file */
 NS_IMPL_ISUPPORTS(nsAndroidBridge, nsIGeckoViewEventDispatcher,
                   nsIGeckoViewBridge)

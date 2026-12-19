@@ -27,8 +27,7 @@ void ConnectionMainThread::ShutdownInternal() {
 
 void ConnectionMainThread::UpdateFromNetworkInfo(
     const hal::NetworkInformation& aNetworkInfo, bool aNotify) {
-  Update(static_cast<ConnectionType>(aNetworkInfo.type()),
-         aNetworkInfo.isWifi(), aNetworkInfo.dhcpGateway(), aNotify);
+  Update(static_cast<ConnectionType>(aNetworkInfo.type()), aNotify);
 }
 
 void ConnectionMainThread::Notify(const hal::NetworkInformation& aNetworkInfo) {
