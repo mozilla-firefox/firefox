@@ -35,3 +35,10 @@ dependencyResolutionManagement {
         }
     }
 }
+
+run {
+    val topobjdir = (gradle.extra["mozconfig"] as Map<*, *>)["topobjdir"] as String
+    gradle.lifecycle.beforeProject {
+        extra["topobjdir"] = topobjdir
+    }
+}

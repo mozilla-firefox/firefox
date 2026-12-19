@@ -28,3 +28,8 @@ dependencyResolutionManagement {
         }
     }
 }
+
+def topobjdir = gradle.mozconfig.topobjdir
+gradle.lifecycle.beforeProject { project ->
+    project.ext.topobjdir = topobjdir
+}
