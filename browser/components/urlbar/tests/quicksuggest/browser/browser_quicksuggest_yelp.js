@@ -72,7 +72,7 @@ add_task(async function basic() {
     Assert.equal(icon.src, "chrome://global/skin/icons/defaultFavicon.svg");
     const title = row.querySelector(".urlbarView-title");
     Assert.equal(title.textContent, "Top results for RaMeN iN Tokyo, Tokyo-to");
-    const subtitle = row.querySelector(".urlbarView-subtitle");
+    const subtitle = row.querySelector(".urlbarView-bottom-url-subtitle");
     Assert.equal(subtitle.textContent, "Yelp");
     const description = row.querySelector(".urlbarView-row-body-description");
     Assert.equal(description.textContent, "");

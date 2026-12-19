@@ -658,6 +658,9 @@ const PREF_URLBAR_DEFAULTS = /** @type {PreferenceDefinition[]} */ ([
   // Yelp realtime suggestions are turned on.
   ["suggest.yelpRealtime", true],
 
+  // Temporary feature gate pref for urlbar UI changes in bug 2098337.
+  ["uiImprovements2098337.featureGate", false],
+
   // Whether history results with the same title and URL excluding the ref
   // will be deduplicated.
   ["deduplication.enabled", true],

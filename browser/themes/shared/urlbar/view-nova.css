@@ -292,17 +292,13 @@
     > .urlbarView-row-body
     > .urlbarView-row-body-top {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 0;
+    grid-template-columns: minmax(0, 1fr);
     grid-template-areas:
-      "title title"
-      "url   explanation";
-
-    @container (width >= 450px) {
-      grid-template-columns: minmax(0, 1fr) minmax(0, max-content);
-    }
+      "primary"
+      "secondary";
 
     > .urlbarView-row-body-top-no-wrap {
-      grid-area: title;
+      grid-area: primary;
       max-width: 100%;
       /* The title has dir="auto", so stretching it across the row would push an
          LTR title to the left edge in an RTL locale. */
@@ -313,12 +309,8 @@
       }
     }
 
-    > .urlbarView-url {
-      grid-area: url;
-    }
-
-    > .urlbarView-explanation {
-      grid-area: explanation;
+    > .urlbarView-row-body-top-secondary {
+      grid-area: secondary;
     }
   }
 }
@@ -698,7 +690,15 @@
   /* Explicitly set line-height to avoid excessively tall rows if the title triggers use of
      fallback fonts with extreme metrics. */
   line-height: 1.4;
-  flex: 1;
+  flex: 0 1 auto;
+
+  @media not -moz-pref("browser.urlbar.uiImprovements2098337.featureGate") {
+    flex: 1;
+  }
+}
+
+.urlbarView-subtitle {
+  flex: 1 1 0;
 }
 
 /* Tail suggestions */
@@ -723,17 +723,19 @@
 
 /* Title separator */
 
-.urlbarView-title-separator {
-  &::before {
-    content: var(--urlbarview-separator-char);
-    margin: 0 var(--urlbarview-separator-margin-inline);
-    opacity: 0.6;
-  }
+.urlbarView-title-separator::before,
+.urlbarView-subtitle:not(:empty)::before,
+.urlbarView-row[has-url]:is([selected], :hover, [menu-trigger], :not([show-url-on-hover])) .urlbarView-reason:not(:empty)::after {
+  content: var(--urlbarview-separator-char);
+  margin: 0 var(--urlbarview-separator-margin-inline);
+  opacity: 0.6;
+}
 
+.urlbarView-title-separator {
   .urlbarView-row:not([has-url], [has-action], [restyled-search], [show-action-text]) &,
   .urlbarView:not([action-override]) .urlbarView-row[type="switchtab"] &,
   .urlbarView-row[type="clipboard"] &,
-  .urlbarView-title:empty + .urlbarView-tags:empty + & {
+  .urlbarView-title:empty + .urlbarView-tags:empty + .urlbarView-subtitle:empty + & {
     &::before {
       content: var(--urlbarview-separator-char-hidden);
       margin: 0;
@@ -850,6 +852,7 @@
 /* URLs and result explanations */
 
 .urlbarView-url,
+.urlbarView-reason,
 .urlbarView-explanation {
   font-size: var(--urlbarview-small-font-size);
   /* Increase line-height to avoid cutting overhanging glyphs due to masking on
@@ -870,7 +873,8 @@
 
   .urlbarView-row:not([has-url]) &,
   .urlbarView:not([action-override]) .urlbarView-row[type="switchtab"] &,
-  .urlbarView-row[restyled-search] & {
+  .urlbarView-row[restyled-search] &,
+  .urlbarView-row[show-url-on-hover]:not([selected], :hover, [menu-trigger]) & {
     visibility: collapse;
   }
 }
@@ -993,7 +997,7 @@
       }
     }
 
-    > .urlbarView-row-body > .urlbarView-row-body-top > .urlbarView-url {
+    > .urlbarView-row-body > .urlbarView-row-body-top > .urlbarView-row-body-top-secondary > .urlbarView-url {
       display: none;
     }
 
@@ -1932,6 +1936,23 @@
   fill-opacity: var(--urlbar-icon-fill-opacity);
 }
 
+.urlbarView-row-body-top-secondary {
+  display: flex;
+  align-items: baseline;
+  flex: 1 1 var(--urlbarview-url-flex-basis);
+  min-width: 0;
+}
+
+.urlbarView-reason {
+  .urlbarView-row:not([selected]) & {
+    color: var(--urlbarview-text-color-secondary);
+
+    &::after {
+      color: var(--toolbar-field-text-color-focus);
+    }
+  }
+}
+
 /* Rows with the URL at the bottom */
 
 .urlbarView-row.with-bottom-url {
@@ -2090,8 +2111,10 @@
        the element size */
     visibility: hidden;
 
-    .urlbarView-row:not([dynamicType^="realtime-"]) > .urlbarView-row-buttons > & {
-      display: none;
+    @media not -moz-pref("browser.urlbar.uiImprovements2098337.featureGate") {
+      .urlbarView-row:not([dynamicType^="realtime-"]) > .urlbarView-row-buttons > & {
+        display: none;
+      }
     }
   }
 

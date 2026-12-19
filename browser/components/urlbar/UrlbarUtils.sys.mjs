@@ -1790,6 +1790,7 @@ UrlbarUtils.RESULT_PAYLOAD_SCHEMA = {
       provider: {
         type: "string",
       },
+      reasonL10n: L10N_SCHEMA,
       requestId: {
         type: "string",
       },

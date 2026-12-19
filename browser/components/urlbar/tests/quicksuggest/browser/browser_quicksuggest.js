@@ -105,6 +105,129 @@ add_task(async function nonSponsored() {
   await UrlbarTestUtils.promisePopupClose(window);
 });
 
+// Tests a Wikipedia suggestion with the reason and the URL.
+add_task(async function wikipediaReason() {
+  await SpecialPowers.pushPrefEnv({
+    set: [["browser.urlbar.uiImprovements2098337.featureGate", true]],
+  });
+
+  await EventUtils.promiseNativeMouseEvent({
+    type: "mousemove",
+    target: gURLBar.inputField,
+    offsetX: 0,
+    offsetY: 0,
+  });
+
+  await UrlbarTestUtils.promiseAutocompleteResultPopup({
+    window,
+    value: "wikipedia",
+  });
+  let { element } = await QuickSuggestTestUtils.assertIsQuickSuggest({
+    window,
+    index: 1,
+    isSponsored: false,
+    url: "https://example.com/wikipedia",
+  });
+  let { row } = element;
+
+  let results = gURLBar.view.panel.querySelector(".urlbarView-results");
+  Assert.ok(
+    !results.hasAttribute("wrap"),
+    "The results should not wrap initially"
+  );
+
+  let title = row.querySelector(".urlbarView-title");
+  Assert.equal(title.textContent, "wikipedia");
+
+  let subtitle = row.querySelector(".urlbarView-subtitle");
+  Assert.equal(subtitle.textContent, "Wikipedia Suggestion");
+
+  let reason = row.querySelector(".urlbarView-reason");
+  Assert.deepEqual(
+    document.l10n.getAttributes(reason),
+    { id: "urlbar-result-suggestion-recommended", args: null },
+    "The reason should have the expected l10n"
+  );
+  Assert.ok(
+    BrowserTestUtils.isVisible(reason),
+    "The reason should be visible when the row is not selected"
+  );
+
+  let url = row.querySelector(".urlbarView-url");
+  Assert.equal(url.textContent, "example.com/wikipedia");
+  Assert.ok(
+    BrowserTestUtils.isHidden(url),
+    "The URL should be hidden when the row is not selected"
+  );
+
+  let body = row.querySelector(".urlbarView-row-body");
+  let bodyWidth = body.getBoundingClientRect().width;
+
+  EventUtils.synthesizeKey("KEY_ArrowDown");
+  Assert.equal(UrlbarTestUtils.getSelectedRowIndex(window), 1);
+  Assert.equal(
+    body.getBoundingClientRect().width,
+    bodyWidth,
+    "The row body width should not change when the row is selected"
+  );
+  Assert.ok(
+    BrowserTestUtils.isVisible(url),
+    "The URL should be visible when the row is selected"
+  );
+  Assert.ok(
+    BrowserTestUtils.isVisible(reason),
+    "The reason should be visible when the row is selected"
+  );
+  Assert.greaterOrEqual(
+    Math.round(url.getBoundingClientRect().left),
+    Math.round(reason.getBoundingClientRect().right),
+    "The URL should follow the reason"
+  );
+
+  UrlbarTestUtils.setSelectedRowIndex(window, 0);
+  results.toggleAttribute("wrap", true);
+
+  let rowHeight = row.getBoundingClientRect().height;
+  let reasonRect = reason.getBoundingClientRect();
+  Assert.greaterOrEqual(
+    reasonRect.top,
+    title.getBoundingClientRect().bottom,
+    "The reason should be on the second line when the row wraps"
+  );
+  Assert.ok(
+    BrowserTestUtils.isVisible(reason),
+    "The reason should be visible when the wrapped row is not selected"
+  );
+  Assert.ok(
+    BrowserTestUtils.isHidden(url),
+    "The URL should be hidden when the wrapped row is not selected"
+  );
+
+  UrlbarTestUtils.setSelectedRowIndex(window, 1);
+  Assert.ok(
+    BrowserTestUtils.isVisible(url),
+    "The URL should be visible when the wrapped row is selected"
+  );
+  Assert.ok(
+    BrowserTestUtils.isVisible(reason),
+    "The reason should be visible when the wrapped row is selected"
+  );
+  Assert.equal(
+    url.getBoundingClientRect().top,
+    reasonRect.top,
+    "The URL should be on the same line as the reason"
+  );
+  Assert.equal(
+    row.getBoundingClientRect().height,
+    rowHeight,
+    "The row height should not change when the wrapped row is selected"
+  );
+
+  results.removeAttribute("wrap");
+  await UrlbarTestUtils.promisePopupClose(window);
+  await SpecialPowers.popPrefEnv();
+});
+
 // Tests sponsored priority feature.
 add_task(async function sponsoredPriority() {
   const cleanUpNimbus = await UrlbarTestUtils.initNimbusFeature({

@@ -1224,6 +1224,7 @@ async function check_results({
     exposureTelemetry: { optional: true },
     isRichSuggestion: { optional: true },
     richSuggestionIconVariation: { optional: true },
+    showUrlOnHover: { optional: true },
     bestMatchType: {
       validate(resultIndex, actualResult, key) {
         let expectedValue;

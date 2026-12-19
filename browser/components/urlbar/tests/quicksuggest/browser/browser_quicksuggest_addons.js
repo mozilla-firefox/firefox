@@ -116,7 +116,7 @@ add_task(async function basic() {
         row.querySelector(".urlbarView-subtitle-separator")
       )
     );
-    const subtitle = row.querySelector(".urlbarView-subtitle");
+    const subtitle = row.querySelector(".urlbarView-bottom-url-subtitle");
     Assert.equal(subtitle.textContent, "Firefox extension");
 
     const description = row.querySelector(".urlbarView-row-body-description");

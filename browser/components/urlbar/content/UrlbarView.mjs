@@ -2068,6 +2068,13 @@ export class UrlbarView {
     noWrap.appendChild(tagsContainer);
     item._elements.set("tagsContainer", tagsContainer);
 
+    if (UrlbarPrefs.get("uiImprovements2098337.featureGate")) {
+      let subtitle = document.createElement("span");
+      subtitle.classList.add("urlbarView-subtitle", "urlbarView-overflowable");
+      noWrap.appendChild(subtitle);
+      item._elements.set("subtitle", subtitle);
+    }
+
     let titleSeparator = document.createElement("span");
     titleSeparator.className = "urlbarView-title-separator";
     noWrap.appendChild(titleSeparator);
@@ -2108,10 +2115,24 @@ export class UrlbarView {
 
     let url = document.createElement("span");
     url.className = "urlbarView-url";
-    bodyTop.appendChild(url);
     item._elements.set("url", url);
 
-    this.#createExplanation(bodyTop, item);
+    if (UrlbarPrefs.get("uiImprovements2098337.featureGate")) {
+      let secondary = document.createElement("span");
+      secondary.className = "urlbarView-row-body-top-secondary";
+      bodyTop.appendChild(secondary);
+
+      let reason = document.createElement("span");
+      reason.className = "urlbarView-reason";
+      secondary.appendChild(reason);
+      item._elements.set("reason", reason);
+
+      secondary.appendChild(url);
+      this.#createExplanation(secondary, item);
+    } else {
+      bodyTop.appendChild(url);
+      this.#createExplanation(bodyTop, item);
+    }
 
     let description = document.createElement("div");
     description.classList.add("urlbarView-row-body-description");
@@ -2166,7 +2187,7 @@ export class UrlbarView {
     item._elements.set("subtitleSeparator", subtitleSeparator);
 
     let subtitle = document.createElement("span");
-    subtitle.className = "urlbarView-subtitle";
+    subtitle.className = "urlbarView-bottom-url-subtitle";
     noWrap.appendChild(subtitle);
     item._elements.set("subtitle", subtitle);
 
@@ -2696,6 +2717,20 @@ export class UrlbarView {
       }
     }
 
+    let subtitle = item._elements.get("subtitle");
+    if (subtitle) {
+      subtitle.textContent = result.payload.subtitle ?? "";
+    }
+
+    let reason = item._elements.get("reason");
+    if (reason) {
+      if (result.payload.reasonL10n) {
+        this.#l10nCache.setElementL10n(reason, result.payload.reasonL10n);
+      } else {
+        this.#l10nCache.removeElementL10n(reason);
+      }
+    }
+
     let action = item._elements.get("action");
     let actionSetter = null;
     let isVisitAction = false;
@@ -2811,7 +2846,8 @@ export class UrlbarView {
           isVisitAction = true;
         } else if (
           (result.providerName != "UrlbarProviderQuickSuggest" ||
-            result.payload.shouldShowUrl) &&
+            result.payload.shouldShowUrl ||
+            result.showUrlOnHover) &&
           !result.payload.providesSearchMode
         ) {
           setURL = true;
@@ -2846,6 +2882,7 @@ export class UrlbarView {
     }
 
     item.toggleAttribute("has-url", setURL);
+    item.toggleAttribute("show-url-on-hover", result.showUrlOnHover);
     let url = item._elements.get("url");
     if (setURL) {
       let { value: displayedUrl, highlights } =

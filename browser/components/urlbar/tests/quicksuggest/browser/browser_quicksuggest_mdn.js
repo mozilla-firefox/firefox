@@ -56,7 +56,7 @@ add_task(async function basic() {
     Assert.equal(icon.src, "chrome://global/skin/icons/mdn.svg");
     const title = row.querySelector(".urlbarView-title");
     Assert.equal(title.textContent, suggestion.title);
-    const subtitle = row.querySelector(".urlbarView-subtitle");
+    const subtitle = row.querySelector(".urlbarView-bottom-url-subtitle");
     Assert.equal(subtitle.textContent, "MDN Web Docs");
     const description = row.querySelector(".urlbarView-row-body-description");
     Assert.equal(description.textContent, suggestion.description);
