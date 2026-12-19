@@ -8,13 +8,13 @@ import com.diffplug.gradle.spotless.SpotlessExtension
 import com.diffplug.gradle.spotless.SpotlessTask
 import com.diffplug.spotless.LineEnding
 import org.gradle.api.Project
-import org.gradle.api.artifacts.VersionCatalogsExtension
 import org.gradle.api.file.FileTree
+import org.mozilla.conventions.Library
 import org.mozilla.conventions.ProjectExtension
 
 private const val MAX_LINE_LENGTH = 120
 
-internal fun configureKtfmt(project: Project, mozilla: ProjectExtension) {
+internal fun configureKtfmt(project: Project, mozilla: ProjectExtension, ktfmtLibrary: Library) {
     val sourcePaths = mozilla.ktfmtSourcePaths
 
     // Resolve the include/exclude globs (with leading "!" meaning exclude)
@@ -38,24 +38,17 @@ internal fun configureKtfmt(project: Project, mozilla: ProjectExtension) {
         }
     }
 
-    // The settings allprojects hook applies this plugin while the project is still
-    // being instantiated, before Gradle attaches VersionCatalogsExtension to it.
-    // beforeEvaluate runs once the project is furnished but before its build script,
-    // which is late enough for the catalog.
-    project.beforeEvaluate {
-        val libs = extensions.getByType(VersionCatalogsExtension::class.java).named("libs")
-        val ktfmtVersion = libs.findVersion("ktfmt").get().requiredVersion
-
+    project.run {
         pluginManager.apply("com.diffplug.spotless")
 
         configurations.register("ktfmt")
-        dependencies.add("ktfmt", libs.findLibrary("ktfmt").get().get())
+        dependencies.add("ktfmt", "${ktfmtLibrary.module}:${ktfmtLibrary.version}")
 
         extensions.configure(SpotlessExtension::class.java) {
             lineEndings = LineEnding.UNIX
             kotlin {
                 target(project.files(project.provider { ktfmtSourceTree() }))
-                ktfmt(ktfmtVersion).kotlinlangStyle().configure {
+                ktfmt(ktfmtLibrary.version).kotlinlangStyle().configure {
                     it.setMaxWidth(MAX_LINE_LENGTH)
                 }
             }

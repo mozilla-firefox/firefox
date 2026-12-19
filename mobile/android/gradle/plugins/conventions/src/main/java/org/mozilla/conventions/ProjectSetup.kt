@@ -11,6 +11,8 @@ import org.gradle.api.GradleException
 import org.gradle.api.IsolatedAction
 import org.gradle.api.Project
 import org.gradle.api.initialization.Settings
+import org.tomlj.Toml
+import org.tomlj.TomlParseResult
 import java.io.File
 
 // Synchronized library configuration for all modules
@@ -27,12 +29,17 @@ data class ComponentsConfig(
     val ndkVersion: String,
 )
 
+data class Library(val module: String, val version: String)
+
+data class Formatters(val ktfmt: Library)
+
 data class ProjectSnapshot(
     val mozconfig: Map<String, Any?>,
     val localProperties: Map<String, String>,
     val config: ComponentsConfig,
     val buildConfig: BuildConfig,
     val rootBuildExtras: Map<String, Any?>,
+    val formatters: Formatters,
 )
 
 class ProjectSetupAction(private val snapshot: ProjectSnapshot) : IsolatedAction<Project> {
@@ -44,6 +51,7 @@ class ProjectSetupAction(private val snapshot: ProjectSnapshot) : IsolatedAction
         // "config.<value>", and it'll function properly
         extra["config"] = snapshot.config
         extra["buildConfig"] = snapshot.buildConfig
+        extra["formatters"] = snapshot.formatters
         snapshot.rootBuildExtras.forEach { (key, value) -> extra[key] = value }
         snapshot.buildConfig.projects[project.path.removePrefix(":")]?.description?.let {
             extra["description"] = it
@@ -78,6 +86,10 @@ internal fun projectSnapshot(settings: Settings, buildConfig: BuildConfig): Proj
         .filterKeys { it.startsWith("localProperties.") }
         .mapValues { it.value.toString() }
     val isTopLevelBuild = File(topsrcdir).canonicalFile == settings.rootDir.canonicalFile
+    val catalog = Toml.parse(File(topsrcdir, "gradle/libs.versions.toml").readText())
+    if (catalog.hasErrors()) {
+        throw GradleException("Failed to parse gradle/libs.versions.toml: ${catalog.errors().joinToString()}")
+    }
 
     return ProjectSnapshot(
         mozconfig,
@@ -85,7 +97,14 @@ internal fun projectSnapshot(settings: Settings, buildConfig: BuildConfig): Proj
         componentsConfig(settings, mozconfig, localProperties),
         buildConfig,
         if (isTopLevelBuild) rootBuildExtras(mozconfig) else emptyMap(),
+        Formatters(ktfmt = catalogLibrary(catalog, "ktfmt")),
     )
+}
+
+private fun catalogLibrary(catalog: TomlParseResult, name: String): Library {
+    fun get(key: String) = catalog.getString(key)
+        ?: throw GradleException("gradle/libs.versions.toml has no `$key`")
+    return Library(get("libraries.$name.module"), get("versions.${get("libraries.$name.version.ref")}"))
 }
 
 private fun tryInt(value: Any?): Any? = (value as? String)?.toIntOrNull() ?: value

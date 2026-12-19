@@ -75,6 +75,7 @@ class ProjectPlugin : Plugin<Project> {
         val topobjdir = mozconfig["topobjdir"] as String
         val substs = mozconfig["substs"] as Map<*, *>
         val configureMavenRepositories = extraProperties["configureMavenRepositories"] as groovy.lang.Closure<*>
+        val formatters = project.extensions.extraProperties["formatters"] as Formatters
 
         project.repositories.apply {
             configureMavenRepositories.call(this)
@@ -92,7 +93,7 @@ class ProjectPlugin : Plugin<Project> {
         configureGleanSubstitution(project, extraProperties)
         configureGleanPythonEnvDir(project, substs)
         configureGleanVersionResolution(project)
-        configureKtfmt(project, mozilla)
+        configureKtfmt(project, mozilla, formatters.ktfmt)
         configureDetekt(project, mozilla)
         configureAndroidLint(project)
         configureRoomImplementationCheck(project)
