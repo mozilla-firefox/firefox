@@ -2,9 +2,6 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-// The JNI wrapper generation tasks depend on the JAR creation task of the :annotations project.
-evaluationDependsOn(':annotations')
-
 // Whether to include compiled artifacts: `lib/**/*.so` and `assets/omni.ja`.
 // Multi-locale packaging wants to include compiled artifacts but *not* rebuild
 // them: see also the `rootProject.machStagePackage` task and `MachExec.geckoBinariesOnlyIf`.
@@ -36,8 +33,6 @@ ext.configureLibraryVariantWithJNIWrappers = { variantName, javacClasspath, modu
     def jarTask = tasks.named("bundleLibRuntimeToJar${variantName.capitalize()}")
     def bundleJar = jarTask.map { it.outputs.files.find({ f -> f.name == 'classes.jar' }) }
 
-    def annotationProcessorsJarTask = project(':annotations').jar
-
     def wrapperTask
     if (System.env.IS_LANGUAGE_REPACK == '1') {
         // Single-locale l10n repacks set `IS_LANGUAGE_REPACK=1` and don't
@@ -45,7 +40,9 @@ ext.configureLibraryVariantWithJNIWrappers = { variantName, javacClasspath, modu
         wrapperTask = tasks.register("generateJNIWrappersFor${module}${variantName.capitalize()}")
     } else {
         wrapperTask = tasks.register("generateJNIWrappersFor${module}${variantName.capitalize()}", JavaExec) {
-            classpath annotationProcessorsJarTask.archiveFile
+            classpath configurations.geckoAnnotationProcessors.incoming.artifactView {
+                componentFilter { it instanceof ProjectComponentIdentifier }
+            }.files
 
             // Configure the classpath at evaluation-time, not at
             // configuration-time: see above comment.
@@ -60,13 +57,11 @@ ext.configureLibraryVariantWithJNIWrappers = { variantName, javacClasspath, modu
             workingDir "${topobjdir}/widget/android"
 
             inputs.file(bundleJar)
-            inputs.file(annotationProcessorsJarTask.archiveFile)
             inputs.property("module", module)
 
             outputs.dir("${topobjdir}/widget/android/GeneratedJNI")
 
             dependsOn jarTask
-            dependsOn annotationProcessorsJarTask
             dependsOn ":verifyGleanVersion"
         }
     }

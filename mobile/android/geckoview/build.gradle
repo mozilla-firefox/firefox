@@ -8,9 +8,19 @@ plugins {
 import groovy.json.JsonOutput
 import org.mozilla.conventions.WriteRuntimeDependencies
 
-// The SDK binding generation tasks depend on the JAR creation task of the
-// :annotations project.
-evaluationDependsOn(':annotations')
+configurations {
+    geckoAnnotationProcessors {
+        canBeConsumed = false
+        canBeResolved = true
+        attributes {
+            attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage, Usage.JAVA_RUNTIME))
+        }
+    }
+}
+
+dependencies {
+    geckoAnnotationProcessors project(':annotations')
+}
 
 android {
     buildToolsVersion = project.ext.buildToolsVersion
@@ -487,9 +497,7 @@ def generateSdkBindingsArgsProvider = project.provider { project.hasProperty('ge
 // be somewhere where the Android plugin is available so that we can fish the
 // path to "android.jar".
 tasks.register("generateSDKBindings", JavaExec) {
-    classpath project(':annotations').jar.archiveFile
-    classpath project(':annotations').compileJava.classpath
-    classpath project(':annotations').sourceSets.main.runtimeClasspath
+    classpath configurations.geckoAnnotationProcessors
 
     mainClass = 'org.mozilla.gecko.annotationProcessors.SDKProcessor'
 
@@ -522,7 +530,6 @@ tasks.register("generateSDKBindings", JavaExec) {
 
     outputs.dir("${topobjdir}/widget/android/bindings")
 
-    dependsOn project(':annotations').jar
     dependsOn ":verifyGleanVersion"
 }
 
