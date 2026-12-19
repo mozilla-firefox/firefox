@@ -2644,6 +2644,10 @@ pref("browser.smartwindow.llmTelemetry.maxRateLimitAttempts", 3);
 pref("browser.smartwindow.llmTelemetry.rateLimitBackoffMs", 60000);
 pref("browser.smartwindow.llmTelemetry.rateLimitCooldownUntil", 0);
 
+// Prevents requesting conversation starters from MLPA until Retry-After has
+// passed.
+pref("browser.smartwindow.conversationStarters.blockedUntil", 0);
+
 // Smart Window Logging
 pref("browser.smartwindow.agentUI.logLevel", "Error");
 pref("browser.smartwindow.aiTabHistory.logLevel", "Error");
