@@ -35,6 +35,9 @@ task-defaults:
             - builds/releng_sub_linux_configs/64_source.py
         options: []
         tooltool-downloads: public
+    fetches:
+        toolchain:
+            - linux64-mozmake
     run-on-projects: []
     optimization: null
 

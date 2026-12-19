@@ -63,6 +63,7 @@ tasks:
                 - linux64-clang
                 - linux64-rust
                 - linux64-cbindgen
+                - linux64-mozmake
                 - linux64-dump_syms
                 - linux64-sccache
                 - linux64-nasm

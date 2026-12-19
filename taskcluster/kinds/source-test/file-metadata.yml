@@ -50,6 +50,7 @@ test-info-xorigin:
             - linux64-clang-tidy
             - linux64-rust
             - linux64-cbindgen
+            - linux64-mozmake
             - linux64-nasm
             - linux64-node
             - linux64-pkgconf
@@ -80,6 +81,7 @@ test-info-disabled-by-os:
             - linux64-clang-tidy
             - linux64-rust
             - linux64-cbindgen
+            - linux64-mozmake
             - linux64-nasm
             - linux64-node
             - linux64-pkgconf
@@ -113,6 +115,7 @@ test-info-all:
             - linux64-clang-tidy
             - linux64-rust
             - linux64-cbindgen
+            - linux64-mozmake
             - linux64-nasm
             - linux64-node
             - linux64-pkgconf

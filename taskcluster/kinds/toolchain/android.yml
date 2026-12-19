@@ -295,6 +295,7 @@ linux64-android-gradle-dependencies:
             # Aliases aren't allowed for toolchains depending on toolchains.
             - linux64-android-sdk-linux-repack
             - linux64-jdk-repack
+            - linux64-mozmake
             - linux64-node
             - terser
 
@@ -343,6 +344,7 @@ linux64-android-gradle-dependencies-appservices:
             # Aliases aren't allowed for toolchains depending on toolchains.
             - linux64-android-sdk-linux-repack
             - linux64-jdk-repack
+            - linux64-mozmake
             - linux64-node
             - terser
 

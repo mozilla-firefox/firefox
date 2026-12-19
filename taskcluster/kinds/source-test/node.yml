@@ -207,6 +207,7 @@ eslint-plugin-mozilla:
             - 'tools/lint/eslint/eslint-plugin-mozilla/**'
     fetches:
         toolchain:
+            - linux64-mozmake
             - linux64-node
             - node-modules
             - eslint-plugin-mozilla
@@ -232,6 +233,7 @@ stylelint-plugin-mozilla:
             - docs/code-quality/lint/linters/stylelint-plugin-mozilla/rules/use-design-tokens/checked-properties.md
     fetches:
         toolchain:
+            - linux64-mozmake
             - linux64-node
             - stylelint-plugin-mozilla
 
