@@ -28,6 +28,7 @@
 #include "VisualViewport.h"
 #include "WindowRenderer.h"
 #include "gfxPlatform.h"
+#include "mozilla/AbsoluteContainingBlock.h"
 #include "mozilla/Attributes.h"
 #include "mozilla/ContentEvents.h"
 #include "mozilla/DisplayPortUtils.h"
@@ -6450,6 +6451,21 @@ void ScrollContainerFrame::UpdateMinimumScaleSize(
   mIsUsingMinimumScaleSize = true;
 }
 
+static bool HasFixedPosChildPaintedWithoutFixedPosItem(nsIFrame* aViewport) {
+  if (!aViewport->IsAbsoluteContainer()) {
+    return false;
+  }
+  for (nsIFrame* child :
+       aViewport->GetAbsoluteContainingBlock()->GetChildList()) {
+    if (child->HasDisplayItems() &&
+        !child->HasDisplayItem(
+            uint32_t(DisplayItemType::TYPE_FIXED_POSITION))) {
+      return true;
+    }
+  }
+  return false;
+}
+
 bool ScrollContainerFrame::ReflowFinished() {
   mPostedReflowCallback = false;
 
@@ -6567,12 +6583,16 @@ bool ScrollContainerFrame::ReflowFinished() {
   // becoming non-zero and hence will be activated on the next paint so that we
   // can mark it modified so that all of its children will get their display
   // list rebuilt so their ASR is updated to this new parent ASR that is
-  // inserted by the activation. We use as many conditions as possible to try to
-  // limit potential performance decreases caused by HasDisplayPort,
-  // WantAsyncScroll, and MarkNeedsDisplayItemRebuild (the rebuild it triggers).
-  if (mScrollPortOrScrolledAreaBoundsChanged &&
-      mInactiveWithActiveDescendantScrollFrames && !IsFrameModified() &&
-      !DisplayPortUtils::HasDisplayPort(GetContent()) && WantAsyncScroll()) {
+  // inserted by the activation. A root scroll frame needs the same if a
+  // position:fixed child of the viewport was painted without an
+  // nsDisplayFixedPosition, which it gets once the root scroll frame has a
+  // displayport. We use as many conditions as possible to try to limit
+  // potential performance decreases caused by HasDisplayPort, WantAsyncScroll,
+  // and MarkNeedsDisplayItemRebuild (the rebuild it triggers).
+  if (mScrollPortOrScrolledAreaBoundsChanged && !IsFrameModified() &&
+      !DisplayPortUtils::HasDisplayPort(GetContent()) && WantAsyncScroll() &&
+      (mInactiveWithActiveDescendantScrollFrames ||
+       (mIsRoot && HasFixedPosChildPaintedWithoutFixedPosItem(GetParent())))) {
     MarkNeedsDisplayItemRebuild();
   }
 
