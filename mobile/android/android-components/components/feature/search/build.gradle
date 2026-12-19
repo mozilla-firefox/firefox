@@ -56,11 +56,11 @@ dependencies {
 }
 
 tasks.register("updateAdsExtensionVersion", Copy) { task ->
-    updateExtensionVersion(task, 'src/main/assets/extensions/ads', rootProject.ext.config.componentsVersion)
+    updateExtensionVersion(task, 'src/main/assets/extensions/ads', config.componentsVersion)
 }
 
 tasks.register("updateCookiesExtensionVersion", Copy) { task ->
-    updateExtensionVersion(task, 'src/main/assets/extensions/search', rootProject.ext.config.componentsVersion)
+    updateExtensionVersion(task, 'src/main/assets/extensions/search', config.componentsVersion)
 }
 
 // Make sure DAGP asset-source exploding happens after ExtensionVersion tasks

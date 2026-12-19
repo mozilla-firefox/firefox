@@ -14,7 +14,7 @@ android {
 }
 
 tasks.register("updateBuiltInExtensionVersion", Copy) { task ->
-    updateExtensionVersion(task, 'src/main/assets/extensions/readerview', rootProject.ext.config.componentsVersion)
+    updateExtensionVersion(task, 'src/main/assets/extensions/readerview', config.componentsVersion)
 }
 
 // Make sure DAGP asset-source exploding happens after ExtensionVersion tasks
