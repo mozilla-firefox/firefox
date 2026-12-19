@@ -18,7 +18,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.displayCutoutPadding
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
@@ -769,48 +771,52 @@ class HomeFragment : Fragment(), UserInteractionHandler, OnLongPressedListener {
                             )
                         }
 
-                        Scaffold(
-                            modifier =
-                                Modifier.fillMaxSize()
-                                    .systemBarsPadding()
-                                    .displayCutoutPadding()
-                                    .imePadding()
-                                    .nestedScroll(collapsingTopBarState.nestedScrollConnection),
-                            topBar = {
-                                HomeTopBar(
+                        Row(modifier = Modifier.fillMaxSize().systemBarsPadding().displayCutoutPadding().imePadding()) {
+                            if (settings.shouldShowTabStripAtSide) {
+                                TabStrip()
+                            }
+
+                            Scaffold(
+                                modifier =
+                                    Modifier.weight(1f)
+                                        .fillMaxHeight()
+                                        .nestedScroll(collapsingTopBarState.nestedScrollConnection),
+                                topBar = {
+                                    HomeTopBar(
+                                        settings = settings,
+                                        isToolbarAtTop = isToolbarAtTop,
+                                        captureToolbarBounds = captureToolbarBounds,
+                                        modifier =
+                                            Modifier.onSizeChanged { topBarHeight = it.height }
+                                                .thenConditional(Modifier.collapsingTopBar(collapsingTopBarState)) {
+                                                    settings.isHomepageMiddleSearchEnabled
+                                                },
+                                    )
+                                },
+                                bottomBar = {
+                                    HomeBottomBar(
+                                        settings = settings,
+                                        isToolbarAtTop = isToolbarAtTop,
+                                        isPrivateMode = isPrivateMode,
+                                        captureToolbarBounds = captureToolbarBounds,
+                                        modifier = Modifier.onSizeChanged { bottomBarHeight = it.height },
+                                    )
+                                },
+                                containerColor = Color.Transparent,
+                            ) { innerPadding ->
+                                HomeContent(
+                                    appState = appState.value,
+                                    privacyNoticeBannerState = privacyNoticeBannerState.value,
+                                    collectionsMigrationCardState = collectionsMigrationCardState.value,
+                                    middleSearchPinState = middleSearchPinState,
                                     settings = settings,
-                                    isToolbarAtTop = isToolbarAtTop,
-                                    captureToolbarBounds = captureToolbarBounds,
-                                    modifier =
-                                        Modifier.onSizeChanged { topBarHeight = it.height }
-                                            .thenConditional(Modifier.collapsingTopBar(collapsingTopBarState)) {
-                                                settings.isHomepageMiddleSearchEnabled
-                                            },
+                                    innerPadding = innerPadding,
+                                    fadeContentEdges = fadeContentEdges,
+                                    microsurveyVisible = microsurveyVisible,
+                                    microsurvey = microsurveyUIData,
+                                    microsurveyMessageController = microsurveyMessageController,
                                 )
-                            },
-                            bottomBar = {
-                                HomeBottomBar(
-                                    settings = settings,
-                                    isToolbarAtTop = isToolbarAtTop,
-                                    isPrivateMode = isPrivateMode,
-                                    captureToolbarBounds = captureToolbarBounds,
-                                    modifier = Modifier.onSizeChanged { bottomBarHeight = it.height },
-                                )
-                            },
-                            containerColor = Color.Transparent,
-                        ) { innerPadding ->
-                            HomeContent(
-                                appState = appState.value,
-                                privacyNoticeBannerState = privacyNoticeBannerState.value,
-                                collectionsMigrationCardState = collectionsMigrationCardState.value,
-                                middleSearchPinState = middleSearchPinState,
-                                settings = settings,
-                                innerPadding = innerPadding,
-                                fadeContentEdges = fadeContentEdges,
-                                microsurveyVisible = microsurveyVisible,
-                                microsurvey = microsurveyUIData,
-                                microsurveyMessageController = microsurveyMessageController,
-                            )
+                            }
                         }
                     }
                 }
@@ -1148,6 +1154,7 @@ class HomeFragment : Fragment(), UserInteractionHandler, OnLongPressedListener {
         FirefoxTheme {
             TabStrip(
                 isSelectDisabled = isSelectDisabled,
+                isVertical = requireComponents.settings.shouldShowTabStripAtSide,
                 showTabCounterButton = false,
                 tabStripColors = TabStripColors.build(isOverEdgeToEdgeWallpaper = isOverEdgeToEdgeWallpaper),
                 hideWhenKeyboardShown = requireComponents.settings.shouldUseBottomTabStrip,

@@ -1695,11 +1695,26 @@ class Settings(
                 ToolbarPosition.TOP
             }
 
+    var shouldUseSideTabStrip by
+        booleanPreference(
+            key = appContext.getPreferenceKey(R.string.pref_key_tab_bar_side),
+            default = false,
+        )
+
+    var isSideTabStripCollapsed by
+        booleanPreference(
+            key = appContext.getPreferenceKey(R.string.pref_key_tab_bar_side_collapsed),
+            default = false,
+        )
+
     val shouldShowTabStripAtTop: Boolean
-        get() = isTabStripEnabled && tabStripPosition == ToolbarPosition.TOP
+        get() = isTabStripEnabled && !shouldUseSideTabStrip && tabStripPosition == ToolbarPosition.TOP
 
     val shouldShowTabStripAtBottom: Boolean
-        get() = isTabStripEnabled && tabStripPosition == ToolbarPosition.BOTTOM
+        get() = isTabStripEnabled && !shouldUseSideTabStrip && tabStripPosition == ToolbarPosition.BOTTOM
+
+    val shouldShowTabStripAtSide: Boolean
+        get() = isTabStripEnabled && shouldUseSideTabStrip
 
     /**
      * Check each active accessibility service to see if it can perform gestures, if any can, then it is *likely* a
