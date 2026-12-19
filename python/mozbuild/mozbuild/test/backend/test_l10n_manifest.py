@@ -53,6 +53,23 @@ class TestL10nManifestBackendIntegration(BackendTester):
         )
         self.assertNotEqual(contexts["shared/locales"]["jar_sections"], [])
 
+    def test_manifest_backend_output(self):
+        env, objs = self._emit("l10n-manifest-roots")
+        backend = RecursiveMakeBackend(env)
+        backend.consume(objs)
+
+        self.assertIn("l10n-manifest.json", backend._backend_output_files)
+
+    def test_manifest_dry_run(self):
+        env, objs = self._emit("l10n-manifest-roots")
+        backend = RecursiveMakeBackend(env)
+        backend.dry_run = True
+        backend.consume(objs)
+
+        self.assertFalse(
+            os.path.exists(mozpath.join(env.topobjdir, "l10n-manifest.json"))
+        )
+
     def test_manifest_roots_keep_localized_fluent_outside_the_roots(self):
         env, manifest_path = self._roots_manifest("l10n-manifest-roots")
         root = Path(env.topobjdir)

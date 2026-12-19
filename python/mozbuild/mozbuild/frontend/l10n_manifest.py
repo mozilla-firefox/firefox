@@ -21,7 +21,7 @@ import json
 from collections.abc import Iterator
 from dataclasses import asdict, dataclass, field, replace
 from pathlib import Path
-from typing import Optional
+from typing import Optional, TextIO
 
 import mozpack.path as mozpath
 
@@ -99,10 +99,8 @@ class L10nManifest:
     contexts: list[L10nManifestContextData] = field(default_factory=list)
 
 
-def write_l10n_manifest(manifest: L10nManifest, path: Path) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("w", encoding="utf-8", newline="\n") as f:
-        json.dump(_manifest_to_dict(manifest), f, indent=2, sort_keys=True)
+def write_l10n_manifest(manifest: L10nManifest, fh: TextIO) -> None:
+    json.dump(_manifest_to_dict(manifest), fh, indent=2, sort_keys=True)
 
 
 def _manifest_to_dict(manifest: L10nManifest) -> dict:
