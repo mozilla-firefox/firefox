@@ -308,6 +308,7 @@ button.month-year.active {
 }
 
 #time-picker,
+.time-picker-component,
 .month-year-view {
   display: flex;
   justify-content: center;
@@ -401,6 +402,16 @@ button.month-year.active {
 }
 
 #date-picker,
-#time-picker {
+#time-picker,
+.time-picker-component {
   min-width: 0;
+}
+
+#time-picker-time {
+  /* Force the direction to be "ltr", so that the elements are not
+     reversed per the format specified in the locale. By using "embed",
+     the text inside the element is still displayed based on its
+     directionality. */
+  direction: ltr;
+  unicode-bidi: embed;
 }

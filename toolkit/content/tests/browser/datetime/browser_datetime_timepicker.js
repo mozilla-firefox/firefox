@@ -14,12 +14,6 @@ add_setup(async function setPrefsReducedMotion() {
     matchMedia("(prefers-reduced-motion: reduce)").matches,
     "The reduce motion mode is active"
   );
-
-  // TODO: Remove pref setting when the time picker is enabled (bug 1726107)
-  // Set "dom.forms.datetime.timepicker" in config to "true"
-  await SpecialPowers.pushPrefEnv({
-    set: [["dom.forms.datetime.timepicker", true]],
-  });
 });
 
 /**
@@ -331,7 +325,10 @@ add_task(async function test_timepicker_locale_format_12hr() {
     `data:text/html, <input type='time' value="${inputValue}">`
   );
 
-  const pickerChildren = helper.getChildren(DIALOG_TIME_PICKER);
+  const pickerChildren = [
+    ...helper.getChildren(TIME_PICKER_TIME),
+    ...helper.getChildren(TIME_PICKER_DAYPERIOD),
+  ];
   let hourSpinner, minSpinner, timeSpinner;
 
   Assert.equal(
@@ -430,7 +427,10 @@ add_task(async function test_timepicker_locale_format_24hr() {
     `data:text/html, <input type='time' value="${inputValue}">`
   );
 
-  const pickerChildren = helper.getChildren(DIALOG_TIME_PICKER);
+  const pickerChildren = [
+    ...helper.getChildren(TIME_PICKER_TIME),
+    ...helper.getChildren(TIME_PICKER_DAYPERIOD),
+  ];
   let hourSpinner, minSpinner;
 
   Assert.equal(
@@ -485,4 +485,53 @@ add_task(async function test_timepicker_locale_format_24hr() {
   Services.locale.requestedLocales = oldRequestedLocales;
 
   await helper.tearDown();
+});
+
+/**
+ * Test that the time picker displays the day period and time in the correct order using 12-hour time for LTR and RTL locales
+ */
+add_task(async function test_timepicker_locale_12hr_order() {
+  info(
+    "Test that the time picker displays the day period and time in the correct order using 12-hour time for LTR and RTL locales"
+  );
+  const inputValue = "00:00";
+  const locales = ["en-US", "ar"];
+
+  const oldAvailableLocales = Services.locale.availableLocales;
+  const oldRequestedLocales = Services.locale.requestedLocales;
+
+  // Set the locale to test
+  Services.locale.availableLocales = locales;
+
+  async function testLocale(locale) {
+    Services.locale.requestedLocales = [locale];
+
+    const isRTL = Services.locale.isAppLocaleRTL;
+
+    await helper.openPicker(
+      `data:text/html, <input type='time' value="${inputValue}">`
+    );
+
+    const dayPeriodElement = helper.getElement(TIME_PICKER_DAYPERIOD);
+    const timeElement = helper.getElement(TIME_PICKER_TIME);
+
+    const dayPeriodRect = dayPeriodElement.getBoundingClientRect();
+    const timeRect = timeElement.getBoundingClientRect();
+
+    Assert.equal(
+      dayPeriodRect.left < timeRect.left,
+      isRTL,
+      `${locale}: day period should be ${isRTL ? "left" : "right"} of time`
+    );
+
+    await helper.tearDown();
+  }
+
+  for (const locale of locales) {
+    await testLocale(locale);
+  }
+
+  // Restore original locales
+  Services.locale.availableLocales = oldAvailableLocales;
+  Services.locale.requestedLocales = oldRequestedLocales;
 });
