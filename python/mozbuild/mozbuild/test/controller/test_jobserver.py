@@ -159,6 +159,16 @@ class TestJobserver(unittest.TestCase):
         self.assertIn(flags.split(" ")[1], result.stdout)
         self.assertEqual(result.stderr, "")
 
+    def test_jobserver_without_make(self):
+        with mock.patch.object(jobserver, "make_version") as make_version:
+            with mock.patch.dict(os.environ, {"MAKEFLAGS": ""}):
+                with jobserver.jobserver(4) as flags:
+                    tokens = self._tokens(flags)
+        make_version.assert_not_called()
+        self.assertEqual(tokens, 3)
+        if sys.platform != "win32":
+            self.assertTrue(flags.startswith("-j4 --jobserver-auth=fifo:"))
+
     def test_jobserver_inherited(self):
         for makeflags in (
             "s -j8 --jobserver-auth=3,4",
