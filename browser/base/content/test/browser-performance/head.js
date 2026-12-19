@@ -304,6 +304,19 @@ async function ensureSearchIconVisible() {
         UrlbarTestUtils.getSearchModeSwitcherIcon(window) !=
         UrlbarShared.ICON.SEARCH_GLASS
     );
+    // The icon <img> loads asynchronously and must be painted before recording.
+    // Until it has loaded, decode() would resolve for the previous image, and
+    // rAF isn't enough: ticks skip painting while the compositor is busy.
+    let switcher = gURLBar.querySelector(".searchmode-switcher");
+    await switcher.updateComplete;
+    let img = switcher.shadowRoot.querySelector("img");
+    if (!img.complete) {
+      await BrowserTestUtils.waitForEvent(img, "load");
+    }
+    await img.decode();
+    while (window.windowUtils.isMozAfterPaintPending) {
+      await BrowserTestUtils.waitForEvent(window, "MozAfterPaint");
+    }
   }
 }
 
