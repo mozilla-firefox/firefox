@@ -37,6 +37,8 @@ import { readStructuredMetadata } from "moz-src:///browser/components/aiwindow/u
  * @property {?("rate_limited"|"sensitive")} [skipped] - Why the model wasn't
  *   asked.
  * @property {Suggestion[]} [suggestions] - The answer.
+ * @property {string[]} [types] - The action types the model could suggest
+ *   when asked.
  */
 
 /**
@@ -614,6 +616,15 @@ export class SuggestionRequests {
     this.#entries.delete(page);
     entry.controller?.abort();
     entry.resolve();
+  }
+
+  /**
+   * Drops a page's request, so the page asks again.
+   *
+   * @param {string} page
+   */
+  forget(page) {
+    this.#delete(page);
   }
 
   /**

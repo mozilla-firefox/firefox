@@ -16,7 +16,10 @@ import {
   watchSuggestion,
 } from "moz-src:///browser/components/aiwindow/ui/modules/SmartActionsCatalog.sys.mjs";
 import { KINDS } from "moz-src:///browser/components/aiwindow/ui/modules/SmartActionsKinds.sys.mjs";
-import { pageInfo } from "moz-src:///browser/components/aiwindow/ui/modules/SmartActionsPageInfo.sys.mjs";
+import {
+  pageDocumentKey,
+  pageInfo,
+} from "moz-src:///browser/components/aiwindow/ui/modules/SmartActionsPageInfo.sys.mjs";
 
 /**
  * @import { PageInfo } from "moz-src:///browser/components/aiwindow/ui/modules/SmartActionsPageInfo.sys.mjs"
@@ -27,18 +30,123 @@ const lazy = XPCOMUtils.declareLazy({
   AITab: "moz-src:///browser/components/aiwindow/models/aitab/AITab.sys.mjs",
   AIWindow:
     "moz-src:///browser/components/aiwindow/ui/modules/AIWindow.sys.mjs",
+  AIWindowUI:
+    "moz-src:///browser/components/aiwindow/ui/modules/AIWindowUI.sys.mjs",
   AutoTabGroupingSuggestions:
     "moz-src:///browser/components/aiwindow/ui/modules/AutoTabGroupingSuggestions.sys.mjs",
   BrowserUtils: "resource://gre/modules/BrowserUtils.sys.mjs",
+  JourneyManager:
+    "moz-src:///browser/components/aiwindow/models/memories/journeys/JourneyManager.sys.mjs",
+  parsePrefList:
+    "moz-src:///browser/components/aiwindow/ui/modules/SmartActionsSuggestions.sys.mjs",
+  ResumeActivity:
+    "moz-src:///browser/components/aiwindow/ui/modules/ResumeActivity.sys.mjs",
   SearchService: "moz-src:///toolkit/components/search/SearchService.sys.mjs",
   SmartWindowAvailability:
     "moz-src:///browser/components/aiwindow/ui/modules/SmartWindowAvailability.sys.mjs",
   tabManagementService:
     "moz-src:///browser/components/aiwindow/ui/modules/TabManagementService.sys.mjs",
+  console: () =>
+    console.createInstance({
+      logModule: "SmartActionsLocal",
+      maxLogLevelPref: "browser.smartwindow.actionsToolbar.logLevel",
+    }),
+  // Page kinds a rollout turned off, whose pages get no actions of their kind.
+  blockedKinds: {
+    pref: "browser.smartwindow.actionsToolbar.blockedKinds",
+    transform: value => lazy.parsePrefList(value),
+  },
+  memoriesFromConversation: {
+    pref: "browser.smartwindow.memories.generateFromConversation",
+  },
+  memoriesFromHistory: {
+    pref: "browser.smartwindow.memories.generateFromHistory",
+  },
   minTabsPerGroup: {
     pref: "browser.smartwindow.autoTabGrouping.minTabsPerGroup",
   },
 });
+
+/**
+ * The journey matching each browser's page, by the document it matched for.
+ *
+ * @type {WeakMap<MozBrowser, {
+ *   key: string, journey: ?object,
+ *   previewIcons?: Array<{iconSrc: string}>
+ * }>}
+ */
+const pageJourneys = new WeakMap();
+
+/**
+ * @param {MozBrowser} browser
+ * @param {(browser: MozBrowser) => void} onChange - As for localActions.
+ * @returns {PageInfo} What the page declares, or nothing for a turned-off kind.
+ */
+function kindInfo(browser, onChange) {
+  const info = pageInfo(browser, onChange);
+  return lazy.blockedKinds.has(info.kind) ? {} : info;
+}
+
+/**
+ * @returns {boolean} Whether the toolbar offers to pick up a journey matching
+ *   the page, which needs memories and the resume activity feature.
+ */
+export function offersJourneys() {
+  return (
+    (lazy.memoriesFromConversation || lazy.memoriesFromHistory) &&
+    lazy.ResumeActivity.enabled
+  );
+}
+
+/**
+ * @param {MozBrowser} browser
+ * @param {(browser: MozBrowser) => void} onChange - Called once a journey
+ *   matches the page, which takes a history lookup.
+ * @returns {?ToolbarAction} Picks up the journey the page belongs to, in the
+ *   sidebar.
+ */
+function journeyAction(browser, onChange) {
+  if (!offersJourneys()) {
+    return null;
+  }
+  const win = browser.documentGlobal;
+  const tab = win.gBrowser.getTabForBrowser(browser);
+  const key = pageDocumentKey(browser);
+  let entry = pageJourneys.get(browser);
+  if (entry?.key !== key) {
+    entry = { journey: null, key };
+    pageJourneys.set(browser, entry);
+    lazy.JourneyManager.matchJourneyForUrls(
+      [browser.currentURI.specIgnoringRef],
+      { excludeIds: lazy.ResumeActivity.getJourneysResumedIn(tab) }
+    )
+      .then(journey => {
+        if (journey && pageJourneys.get(browser) === entry) {
+          entry.journey = journey;
+          entry.previewIcons =
+            lazy.ResumeActivity.journeyStarter(journey).previewIcons;
+          onChange(browser);
+        }
+      })
+      .catch(error => lazy.console.error("Failed to match a journey:", error));
+  }
+  const { journey } = entry;
+  if (!journey || lazy.ResumeActivity.isJourneyHidden(journey.memory.id, tab)) {
+    return null;
+  }
+  return {
+    iconSrc: "chrome://browser/skin/history.svg",
+    l10nArgs: {
+      count: journey.content.previewTabs.length,
+      headline: journey.content.headline,
+    },
+    l10nId: "smart-actions-resume-journey",
+    label: journey.content.headline,
+    previewIcons: entry.previewIcons,
+    run: () => lazy.AIWindowUI.resumeJourneyInSidebar(win, journey),
+    type: "resume",
+  };
+}
 
 /**
  * @param {MozBrowser} browser
@@ -256,7 +364,7 @@ function backToResultsAction(browser) {
  * @returns {ToolbarAction[]} The page's local actions.
  */
 export function localActions(browser, onChange, disabled) {
-  const info = pageInfo(browser, onChange);
+  const info = kindInfo(browser, onChange);
   const win = browser.documentGlobal;
   const smartPage = ACTION_TYPES.smart_page.available(win);
   const group = lazy.SmartWindowAvailability.isAvailable("autoTabGrouping");
@@ -266,6 +374,8 @@ export function localActions(browser, onChange, disabled) {
   const others = pages?.size > 1;
   return [
     backToResultsAction(browser),
+    // Not looked up when turned off.
+    !disabled.has("resume") && journeyAction(browser, onChange),
     smartPage && smartPageAction(browser, info),
     watchAction(browser, info),
     info.steps &&
@@ -288,5 +398,5 @@ export function localActions(browser, onChange, disabled) {
  *   tabs, as comparing the open pages of its kind does.
  */
 export function dependsOnOtherTabs(browser, onChange) {
-  return !!KINDS[pageInfo(browser, onChange).kind]?.group;
+  return !!KINDS[kindInfo(browser, onChange).kind]?.group;
 }

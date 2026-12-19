@@ -20,6 +20,8 @@ import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
  * @property {string} [l10nId] - Fluent id for the button's text or tooltip.
  * @property {string} [label] - Text supplied by the action.
  * @property {string} [popup] - What kind of popup the button opens.
+ * @property {Array<{iconSrc: string}>} [previewIcons] - Favicons to show with
+ *   a journey headline.
  * @property {(event?: MouseEvent) => ?Promise<void>} run - Runs the action and
  *   defers another activation until a returned promise settles.
  * @property {"local" | "model"} [source] - Whether the browser found it on
@@ -28,6 +30,8 @@ import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
  * @property {Suggestion} [suggestion] - What the model answered, for a model's
  *   action.
  * @property {boolean} [supportsMiddleClick] - Whether middle click runs it.
+ * @property {string} [tooltipId] - Fluent id for a model's action, whose
+ *   tooltip says what kind of action it is.
  * @property {string} [type] - The feature the action offers.
  */
 
@@ -41,10 +45,18 @@ const lazy = XPCOMUtils.declareLazy({
     "moz-src:///browser/components/aiwindow/ui/modules/AIWindowToolbarButtons.sys.mjs",
   MonitorPanel:
     "moz-src:///browser/components/aiwindow/ui/modules/MonitorPanel.sys.mjs",
+  parsePrefList:
+    "moz-src:///browser/components/aiwindow/ui/modules/SmartActionsSuggestions.sys.mjs",
   aitabEnabled: { pref: "browser.smartwindow.aitab.enabled" },
   // Whether a chat continues the sidebar's chat, or starts a new one each
   // time.
   continueChat: { pref: "browser.smartwindow.actionsToolbar.continueChat" },
+  // Lets the model suggest every type, for trying them out.
+  experimental: { pref: "browser.smartwindow.actionsToolbar.experimental" },
+  modelTypes: {
+    pref: "browser.smartwindow.actionsToolbar.modelTypes",
+    transform: value => lazy.parsePrefList(value),
+  },
   // Whether a search opens in a new tab without a modifier key, rather than in
   // the current one.
   openSearchInTab: {
@@ -53,8 +65,10 @@ const lazy = XPCOMUtils.declareLazy({
 });
 
 /**
- * Each type of action: how to build it, and whether the Smart Window feature
- * it offers is available in the window. Types that can run their label
+ * Each type of action: how to build it, whether the Smart Window feature it
+ * offers is available in the window, and the Fluent id for a model's
+ * suggestion of it, whose tooltip says what kind of action it is, which only
+ * its icon shows. Types that can run their label
  * ignore the detail, so a generated detail can't make a button do something
  * other than what it says.
  *
@@ -67,22 +81,25 @@ const lazy = XPCOMUtils.declareLazy({
  *       detail: string
  *     ) => ToolbarAction,
  *     available?: (win: ChromeWindow) => boolean,
+ *     tooltipId: string,
  *   }
  * >}
  */
 export const ACTION_TYPES = {
-  chat: { build: chatAction },
-  jump: { build: jumpAction },
-  search: { build: searchAction },
+  chat: { build: chatAction, tooltipId: "smart-actions-model-chat" },
+  jump: { build: jumpAction, tooltipId: "smart-actions-model-jump" },
+  search: { build: searchAction, tooltipId: "smart-actions-model-search" },
   smart_page: {
     available: () => lazy.aitabEnabled,
     build: (win, label) => smartPageSuggestion(win, { label }),
+    tooltipId: "smart-actions-model-smart-page",
   },
   watch: {
     // Monitors open from the Tasks button, so there is none without it.
     available: win => !!win.document.getElementById(lazy.MONITOR_WIDGET_ID),
     build: (win, label, condition) =>
       watchSuggestion(win, { condition, label }),
+    tooltipId: "smart-actions-model-watch",
   },
 };
 
@@ -170,11 +187,15 @@ function searchAction(win, label) {
 /**
  * @param {ChromeWindow} win
  * @param {Set<string>} disabled - Action types the user turned off.
- * @returns {string[]} Available action types the model can suggest.
+ * @returns {string[]} Available action types the model can suggest: those
+ *   in modelTypes, or any while experimental.
  */
 export function suggestionTypes(win, disabled) {
   return Object.keys(ACTION_TYPES).filter(
-    type => !disabled.has(type) && (ACTION_TYPES[type].available?.(win) ?? true)
+    type =>
+      (lazy.experimental || lazy.modelTypes.has(type)) &&
+      !disabled.has(type) &&
+      (ACTION_TYPES[type].available?.(win) ?? true)
   );
 }
 

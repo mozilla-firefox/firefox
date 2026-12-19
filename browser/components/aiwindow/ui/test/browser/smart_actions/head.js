@@ -44,6 +44,9 @@ useFilePrefs([
   // Toolbar tests request suggestions explicitly by default.
   [AUTO_SUGGEST_PREF, false],
   ["browser.smartwindow.actionsToolbar.actionCount", 3],
+  // Every action type and menu item, which tests without them turn off.
+  ["browser.smartwindow.actionsToolbar.experimental", true],
+  ["browser.smartwindow.actionsToolbar.experimentalMenu", true],
   [CONSENT_PREF, 1],
   // Short, so tests read only what they’re about.
   customPrompt("Suggest for {url}"),
@@ -170,14 +173,15 @@ async function askForSuggestions({ win, engine }) {
 
 /**
  * @param {ChromeWindow} win
- * @returns {MozButton[]} The buttons showing a suggestion. A button that
- *   Fluent labels can still hold the last suggestion's label until Fluent
- *   translates it, so it doesn't count.
+ * @returns {MozButton[]} The buttons showing a model's suggestion, whose
+ *   Fluent tooltips take the label they already show. A button that Fluent
+ *   labels can still hold the last suggestion's label until Fluent translates
+ *   it, so it doesn't count.
  */
 function suggestionButtons(win) {
   return [
     ...win.document.querySelectorAll(
-      `#${TOOLBAR_ID} moz-button:not([data-l10n-id])`
+      `#${TOOLBAR_ID} moz-button:is(:not([data-l10n-id]), [data-l10n-id^="smart-actions-model-"])`
     ),
   ];
 }

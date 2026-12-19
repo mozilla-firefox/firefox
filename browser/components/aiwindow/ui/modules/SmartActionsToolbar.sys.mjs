@@ -14,12 +14,14 @@ import {
 import {
   dependsOnOtherTabs,
   localActions,
+  offersJourneys,
 } from "moz-src:///browser/components/aiwindow/ui/modules/SmartActionsLocal.sys.mjs";
 import {
   pageInfo,
   pageInfoRead,
   waitingForPageInfo,
 } from "moz-src:///browser/components/aiwindow/ui/modules/SmartActionsPageInfo.sys.mjs";
+import { createPreviewFavicons } from "chrome://browser/content/aiwindow/preview-favicons.mjs";
 
 /**
  * @import { Suggestion, SuggestionRequest, SuggestionRequests } from "moz-src:///browser/components/aiwindow/ui/modules/SmartActionsSuggestions.sys.mjs"
@@ -81,18 +83,29 @@ const lazy = XPCOMUtils.declareLazy({
   actionCount: { pref: "browser.smartwindow.actionsToolbar.actionCount" },
   // Whether the toolbar asks automatically on eligible new pages.
   autoSuggest: { pref: "browser.smartwindow.actionsToolbar.autoSuggest" },
+  // Action types a rollout turned off, which the user can't turn back on.
+  blockedActions: {
+    pref: "browser.smartwindow.actionsToolbar.blockedActions",
+    transform: value => lazy.parsePrefList(value),
+    onUpdate: () => refreshBarsAndSidebars(),
+  },
+  blockedKinds: {
+    pref: "browser.smartwindow.actionsToolbar.blockedKinds",
+    onUpdate: () => refreshBarsAndSidebars(),
+  },
   disabledActions: {
     pref: "browser.smartwindow.actionsToolbar.disabledActions",
     transform: value => lazy.parsePrefList(value),
-    // Answers lack the types turned back on, so those pages ask again.
-    onUpdate: (_pref, previous, latest) =>
-      previous.isSubsetOf(latest)
-        ? refreshBarsAndSidebars()
-        : forgetSuggestions(),
+    onUpdate: () => refreshBarsAndSidebars(),
   },
   enabled: {
     pref: "browser.smartwindow.actionsToolbar.enabled",
     onUpdate: () => SmartActionsToolbar.updateAll(),
+  },
+  modelTypes: {
+    pref: "browser.smartwindow.actionsToolbar.modelTypes",
+    transform: value => lazy.parsePrefList(value),
+    onUpdate: () => refreshBarsAndSidebars(),
   },
   // Whether a sidebar showing its starters takes the bar's chats, or the bar
   // keeps its suggestions and the sidebar shows the ones after them.
@@ -329,6 +342,13 @@ function forgetSuggestions() {
 }
 
 /**
+ * @returns {Set<string>} The action types the user or a rollout turned off.
+ */
+function turnedOffTypes() {
+  return lazy.disabledActions.union(lazy.blockedActions);
+}
+
+/**
  * Track each tab's running actions across redraws, which replace the action
  * objects, so another click can't start the same action twice.
  *
@@ -353,9 +373,26 @@ function redrawWindow(browser) {
  *   they're turned off.
  */
 function shownLocalActions(browser) {
-  return lazy.showLocalActions
-    ? localActions(browser, redrawWindow, lazy.disabledActions)
-    : [];
+  if (!lazy.showLocalActions) {
+    return [];
+  }
+  const turnedOff = turnedOffTypes();
+  // The sidebar matches the page's journey itself while the bar is hidden.
+  if (!lazy.visible) {
+    turnedOff.add("resume");
+  }
+  return localActions(browser, redrawWindow, turnedOff);
+}
+
+/**
+ * @param {ChromeWindow} win
+ * @returns {boolean} Whether it's an active Smart Window, where the bar shows
+ *   when enabled.
+ */
+function isSmartWindow(win) {
+  return (
+    lazy.AIWindow.isAIWindowEnabled() && lazy.AIWindow.isAIWindowActive(win)
+  );
 }
 
 /**
@@ -364,11 +401,7 @@ function shownLocalActions(browser) {
  *   checked per page, since granting it doesn't call update.
  */
 function canShow(win) {
-  return (
-    lazy.enabled &&
-    lazy.AIWindow.isAIWindowEnabled() &&
-    lazy.AIWindow.isAIWindowActive(win)
-  );
+  return lazy.enabled && isSmartWindow(win);
 }
 
 /**
@@ -399,16 +432,28 @@ function runAction(browser, action, event) {
 function addOptions(doc) {
   const popup = doc.createXULElement("menupopup");
   popup.id = OPTIONS_MENU_ID;
+  const button = doc.createXULElement("toolbarbutton");
+  // Only the button's menu, not the one a right-click opens.
+  const setOpen = open => {
+    button.setAttribute("aria-expanded", open);
+    button.toggleAttribute("open", open);
+  };
   popup.addEventListener("popupshowing", event => {
     if (event.target == popup) {
       popup.replaceChildren(lazy.SmartActionsMenu.createOptionsItems(popup));
+      setOpen(popup.anchorNode == button);
+    }
+  });
+  popup.addEventListener("popuphidden", event => {
+    if (event.target == popup) {
+      setOpen(false);
     }
   });
   doc.getElementById("mainPopupSet").append(popup);
-  const button = doc.createXULElement("toolbarbutton");
   button.id = OPTIONS_BUTTON_ID;
   button.className = "toolbarbutton-1";
   button.setAttribute("aria-haspopup", "menu");
+  button.setAttribute("aria-expanded", "false");
   doc.l10n.setAttributes(button, "smart-actions-options");
   button.addEventListener("command", () =>
     popup.openPopup(button, "after_end")
@@ -491,8 +536,21 @@ function askableTypes(win) {
   const skipped = lazy.parsePrefList(lazy.skipPlaceholders);
   // A jump needs a section link or the page text to say where it goes.
   const canJump = !skipped.has("page_anchors") || !skipped.has("page_text");
-  return suggestionTypes(win, lazy.disabledActions).filter(
+  return suggestionTypes(win, turnedOffTypes()).filter(
     type => type != "jump" || canJump
+  );
+}
+
+/**
+ * @param {ChromeWindow} win
+ * @param {?SuggestionRequest} request
+ * @returns {boolean} Whether the request's answer lacks a type the model can
+ *   suggest now, as after one is turned on, so the page asks again.
+ */
+function lacksTypes(win, request) {
+  return (
+    !!request?.types &&
+    askableTypes(win).some(type => !request.types.includes(type))
   );
 }
 
@@ -528,7 +586,7 @@ function chatsFirst(actions) {
 function allocateSuggestions(browser, request) {
   const win = browser.documentGlobal;
   const local = shownLocalActions(browser);
-  const types = suggestionTypes(win, lazy.disabledActions);
+  const types = suggestionTypes(win, turnedOffTypes());
   const suggestions =
     request?.suggestions?.filter(({ type }) => types.includes(type)) ?? [];
   if (!lazy.visible) {
@@ -591,6 +649,7 @@ function suggest(
     contextKey(tab.linkedBrowser),
     tab,
     async (signal, request) => {
+      request.types = askableTypes(win);
       request.skipped = lazy.skipReason(tab.linkedBrowser, automatic);
       if (request.skipped) {
         lazy.console.debug("Not asking the model:", request.skipped);
@@ -629,6 +688,7 @@ function modelActions(win, suggestions) {
     ),
     source: "model",
     suggestion,
+    tooltipId: ACTION_TYPES[suggestion.type].tooltipId,
   }));
 }
 
@@ -650,8 +710,9 @@ function requestAction(state, request) {
         Math.min(pauseDelay, 0x7fffffff)
       );
     }
+    // Busy rather than disabled, so keyboard users can still reach it.
     return {
-      disabled: true,
+      busy: true,
       iconSrc: "chrome://browser/skin/smart-window-simplified.svg",
       l10nId: "smart-actions-suggest-paused",
       run: () => {},
@@ -710,8 +771,73 @@ function createButton(doc) {
  * @param {MozButton[]} buttons - In focus order.
  */
 function focusAvailableAction(win, buttons) {
-  const available = buttons.find(button => !button.disabled);
-  (available ?? win.gBrowser.selectedBrowser).focus();
+  (
+    buttons.find(button => !button.disabled) ??
+    win.document.getElementById(OPTIONS_BUTTON_ID)
+  ).focus();
+}
+
+/**
+ * @param {MozButton} button
+ * @param {ToolbarAction} action
+ */
+function updateJourneyPreview(button, action) {
+  if (button.smartAction?.previewIcons === action.previewIcons) {
+    return;
+  }
+  if (!action.previewIcons) {
+    button.replaceChildren();
+    return;
+  }
+
+  const doc = button.ownerDocument;
+  const preview = doc.createElement("span");
+  preview.className = "smart-actions-journey-preview";
+  const favicons = createPreviewFavicons(doc, action.previewIcons);
+  if (favicons) {
+    preview.append(favicons);
+  }
+  const title = doc.createElement("span");
+  title.className = "smart-actions-journey-title";
+  title.textContent = action.label;
+  preview.append(title);
+  button.label = undefined;
+  button.replaceChildren(preview);
+}
+
+/**
+ * @param {Document} doc
+ * @param {ToolbarAction[]} actions
+ * @returns {Promise<Array<{label: ?string, tooltip: string}>>} Each action's
+ *   label and tooltip, translated before drawing, so a reused button never
+ *   shows the last action's while Fluent catches up.
+ */
+async function actionTexts(doc, actions) {
+  const requests = actions.map(action => {
+    if (action.l10nId) {
+      return { args: action.l10nArgs, id: action.l10nId };
+    }
+    return (
+      action.tooltipId && {
+        args: { label: action.label },
+        id: action.tooltipId,
+      }
+    );
+  });
+  const messages = await doc.l10n.formatMessages(requests.filter(Boolean));
+  let next = 0;
+  return actions.map((action, index) => {
+    if (!requests[index]) {
+      return { label: action.label, tooltip: action.label };
+    }
+    const attributes = Object.fromEntries(
+      messages[next++].attributes.map(({ name, value }) => [name, value])
+    );
+    return {
+      label: action.label ?? attributes.label,
+      tooltip: attributes.tooltiptext ?? action.label,
+    };
+  });
 }
 
 /** @type {WeakMap<Element, number>} How often each toolbar was drawn. */
@@ -723,9 +849,9 @@ const draws = new WeakMap();
  *
  * @param {ChromeWindow} win
  * @param {ToolbarAction[]} [actions] - Omitted to hide.
- * @returns {boolean} Whether this draw was applied.
+ * @returns {Promise<boolean>} Whether this draw was applied.
  */
-function render(win, actions) {
+async function render(win, actions) {
   const doc = win.document;
   const toolbar = doc.getElementById(TOOLBAR_ID);
   const draw = (draws.get(toolbar) ?? 0) + 1;
@@ -737,6 +863,10 @@ function render(win, actions) {
       win.gBrowser.selectedBrowser.focus();
     }
     return draws.get(toolbar) === draw;
+  }
+  const texts = await actionTexts(doc, actions);
+  if (draws.get(toolbar) !== draw) {
+    return false;
   }
   const buttons = [...toolbar.querySelectorAll(":scope > moz-button")];
   const keyOf = action => action.l10nId ?? action.label;
@@ -753,15 +883,22 @@ function render(win, actions) {
   if (draws.get(toolbar) !== draw) {
     return false;
   }
-  doc.getElementById(OPTIONS_BUTTON_ID).before(...created);
+  const options = doc.getElementById(OPTIONS_BUTTON_ID);
+  options.before(...created);
   buttons.push(...created);
   toolbar.hidden = !actions.length;
+  // Like the actions, so focus can fall back to it.
+  options.tabIndex = lazy.toolbarKeyNav ? -1 : 0;
+  if (toolbar.hidden && toolbar.contains(doc.activeElement)) {
+    win.gBrowser.selectedBrowser.focus();
+  }
 
   const focused = buttons.find(button => button.contains(doc.activeElement));
   const focusedKey = focused && keyOf(focused.smartAction);
   actions.forEach((action, index) => {
     const button = buttons[index];
     button.tabIndex = lazy.toolbarKeyNav ? -1 : 0;
+    updateJourneyPreview(button, action);
     const key = keyOf(action);
     if (button.smartAction && keyOf(button.smartAction) != key) {
       button.entranceAnimation?.cancel();
@@ -785,18 +922,27 @@ function render(win, actions) {
       );
     }
     button.smartAction = action;
-    button.iconSrc = action.iconSrc;
+    button.iconSrc = action.previewIcons?.length ? undefined : action.iconSrc;
     button.ariaHasPopup = action.popup ?? null;
     button.ariaDisabled = action.busy ? "true" : null;
     button.disabled = !!action.disabled;
+    // Set before Fluent translates, so a reused button never shows the last
+    // action's meanwhile. Fluent still applies every attribute the message
+    // has, and translates again when the language changes. The journey's
+    // preview shows its title instead of a label.
+    if (!action.previewIcons) {
+      button.label = texts[index].label;
+    }
+    // The whole label, when it doesn't fit.
+    button.setAttribute("tooltiptext", texts[index].tooltip);
     if (action.l10nId) {
       doc.l10n.setAttributes(button, action.l10nId, action.l10nArgs);
+    } else if (action.tooltipId) {
+      doc.l10n.setAttributes(button, action.tooltipId, {
+        label: action.label,
+      });
     } else {
       button.removeAttribute("data-l10n-id");
-      button.label = action.label;
-      // The whole label, when it doesn't fit. An attribute, so that Fluent
-      // replaces it when the button gets a Fluent label.
-      button.setAttribute("tooltiptext", action.label);
     }
   });
   const removed = buttons.slice(actions.length);
@@ -811,9 +957,17 @@ function render(win, actions) {
   } else if (focused && keyOf(focused.smartAction) != focusedKey) {
     // An action showing up before the focused one, like one from metadata
     // read late, moves it to the next button, and the focus follows it.
-    [...toolbar.querySelectorAll(":scope > moz-button")]
-      .find(button => keyOf(button.smartAction) == focusedKey)
-      ?.focus();
+    const replacement = [
+      ...toolbar.querySelectorAll(":scope > moz-button"),
+    ].find(button => keyOf(button.smartAction) == focusedKey);
+    replacement?.updateComplete.then(() => {
+      if (
+        doc.activeElement === focused &&
+        keyOf(replacement.smartAction) === focusedKey
+      ) {
+        replacement.focus();
+      }
+    });
   }
   return draws.get(toolbar) === draw;
 }
@@ -834,6 +988,9 @@ export const SmartActionsToolbar = {
    * @param {ChromeWindow} win
    */
   init(win) {
+    // Read for their onUpdate, which observes each pref once read.
+    lazy.blockedKinds;
+    lazy.modelTypes;
     windowStates.set(win, new ToolbarWindow(win));
     addOptions(win.document);
     this.update(win);
@@ -882,7 +1039,7 @@ export const SmartActionsToolbar = {
    *
    * @param {ChromeWindow} win
    */
-  update(win) {
+  async update(win) {
     const state = windowStates.get(win);
     if (!state) {
       return;
@@ -905,7 +1062,11 @@ export const SmartActionsToolbar = {
       );
     }
     const page = listen ? contextKey(browser) : null;
-    const dropped = listen && state.requests.dropStale().has(page);
+    const lacking = listen && lacksTypes(win, state.requests.get(page));
+    if (lacking) {
+      state.requests.forget(page);
+    }
+    const dropped = listen && (state.requests.dropStale().has(page) || lacking);
     const enteredPage = page !== state.page || dropped;
     if (enteredPage) {
       state.page = page;
@@ -947,7 +1108,7 @@ export const SmartActionsToolbar = {
     if (!bar.length && !sidebar.length && askableTypes(win).length) {
       actions.push(requestAction(state, request));
     }
-    if (!render(win, actions)) {
+    if (!(await render(win, actions))) {
       return;
     }
     if (request?.suggestions && !request.skipped && !request.error) {
@@ -987,6 +1148,17 @@ export const SmartActionsToolbar = {
   },
 
   /**
+   * @returns {boolean} Whether the bar can take the sidebar's journey slot.
+   */
+  get offersJourneys() {
+    return (
+      lazy.showLocalActions &&
+      !turnedOffTypes().has("resume") &&
+      offersJourneys()
+    );
+  },
+
+  /**
    * @param {ChromeWindow} win
    * @param {MozTabbrowserTab} tab
    * @returns {Promise<object[]>} The sidebar starters for the page, with the
@@ -1001,6 +1173,9 @@ export const SmartActionsToolbar = {
     }
     const windowId = browser.innerWindowID;
     state.requests.dropStale();
+    if (lacksTypes(win, state.requests.get(page))) {
+      state.requests.forget(page);
+    }
     const request = state.requests.get(page);
     if (request?.loading) {
       await state.requests.settled(page);
@@ -1019,9 +1194,13 @@ export const SmartActionsToolbar = {
       state.requests.get(page)
     );
     const model = modelActions(win, sidebar);
+    // The sidebar renders its own journey starter.
     const actions = lazy.visible
       ? model
-      : chatsFirst([...local, ...model]).slice(0, lazy.MAX_SIDEBAR_STARTERS);
+      : chatsFirst([
+          ...local.filter(({ type }) => type != "resume"),
+          ...model,
+        ]).slice(0, lazy.MAX_SIDEBAR_STARTERS);
     // Only chats, which look like the sidebar's own starters without icons.
     const allChats = actions.every(isChat);
     const { document } = win;
@@ -1062,7 +1241,7 @@ export const SmartActionsToolbar = {
     return {
       actions: [...toolbar.querySelectorAll(":scope > moz-button")].map(
         button => ({
-          label: button.label,
+          label: button.label ?? button.smartAction.label,
           source: button.smartAction.source,
           type: button.smartAction.suggestion?.type ?? button.smartAction.type,
         })
@@ -1072,6 +1251,7 @@ export const SmartActionsToolbar = {
       prefs: {
         actionCount: lazy.actionCount,
         autoSuggest: lazy.autoSuggest,
+        blockedActions: [...lazy.blockedActions],
         disabledActions: [...lazy.disabledActions],
         localActions: lazy.showLocalActions,
         prompt:
@@ -1091,33 +1271,38 @@ export const SmartActionsToolbar = {
 
   /**
    * @param {ChromeWindow} win
-   * @returns {{requests: object[], template: ?string}} What the window's
-   *   kept requests sent the model, page content included, and what came
-   *   back, least recently shown first, for asking again with a changed
-   *   prompt. Changing the prompt drops the requests, so they share one
-   *   template.
+   * @returns {{build: object, requests: object[], template: ?string}} What
+   *   the window's finished requests sent the model, page content included,
+   *   and what came back, least recently shown first, for asking again with
+   *   a changed prompt, with the build that filled them in and the latest
+   *   request's template.
    */
   sentPrompts(win) {
     const requests = [];
     let template = null;
     for (const [page, request] of windowStates.get(win)?.requests.entries() ??
       []) {
-      const { answer, durationMs, error, model, sent } = request;
-      if (sent) {
-        const { parameters, prompt, values } = sent;
+      if (request.sent && !request.loading) {
         requests.push({
-          answer,
-          durationMs,
-          error,
-          model,
+          ...request,
+          ...request.sent,
+          loading: undefined,
           page,
-          parameters,
-          prompt,
-          values,
+          sent: undefined,
+          // The answer has them.
+          suggestions: undefined,
+          template: undefined,
         });
-        template = sent.template;
+        template = request.sent.template;
       }
     }
-    return { requests, template };
+    return {
+      build: {
+        buildID: Services.appinfo.appBuildID,
+        version: Services.appinfo.version,
+      },
+      requests,
+      template,
+    };
   },
 };

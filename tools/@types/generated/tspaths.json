@@ -244,6 +244,9 @@
       "chrome://browser/content/aiwindow/modules/TrustedInternalURLs.mjs": [
         "../../../browser/components/aiwindow/ui/content/modules/TrustedInternalURLs.mjs"
       ],
+      "chrome://browser/content/aiwindow/preview-favicons.mjs": [
+        "../../../browser/components/aiwindow/ui/content/preview-favicons.mjs"
+      ],
       "chrome://browser/content/asrouter/components/menu-message.mjs": [
         "../../../browser/components/asrouter/content/components/menu-message/menu-message.mjs"
       ],

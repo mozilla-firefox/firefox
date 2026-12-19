@@ -140,11 +140,15 @@ describe("Smart actions toolbar pauses", () => {
       "smart-actions-suggest-paused"
     );
     Assert.equal(paused, ask, "The Ask button shows Paused after the 429");
-    Assert.ok(paused.disabled, "The paused button can't be clicked");
+    Assert.equal(
+      paused.ariaDisabled,
+      "true",
+      "The paused button reads as unavailable"
+    );
     Assert.equal(
       win.document.activeElement,
-      page.tab.linkedBrowser,
-      "Focus moves back to the page when Ask is the only action"
+      paused,
+      "The paused button keeps the focus"
     );
 
     Services.prefs.setIntPref(BLOCKED_UNTIL_PREF, secondsFromNow(1000));
@@ -158,7 +162,11 @@ describe("Smart actions toolbar pauses", () => {
       paused,
       "The same button recovers when Retry-After ends"
     );
-    Assert.ok(!retry.disabled, "Retry is enabled again on the same page");
+    Assert.equal(
+      retry.ariaDisabled,
+      null,
+      "Retry is enabled again on the same page"
+    );
     retry.click();
     const { respond } = await page.engine.captureRequest({ purpose: "chat" });
     respond(chatActions(SUGGESTION));
@@ -184,7 +192,11 @@ describe("Smart actions toolbar pauses", () => {
       win,
       "smart-actions-suggest-paused"
     );
-    Assert.ok(paused.disabled, "The new page shows Paused without an Ask");
+    Assert.equal(
+      paused.ariaDisabled,
+      "true",
+      "The new page shows Paused without an Ask"
+    );
 
     await loadInTab(page.tab, url);
 

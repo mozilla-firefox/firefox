@@ -15,10 +15,12 @@ import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
 
 const PREFS = {
   autoSuggest: "browser.smartwindow.actionsToolbar.autoSuggest",
+  blockedActions: "browser.smartwindow.actionsToolbar.blockedActions",
   continueChat: "browser.smartwindow.actionsToolbar.continueChat",
   disabledActions: "browser.smartwindow.actionsToolbar.disabledActions",
   // TODO: Bug 2104010 - off by default before the toolbar is offered to users
   experimental: "browser.smartwindow.actionsToolbar.experimental",
+  experimentalMenu: "browser.smartwindow.actionsToolbar.experimentalMenu",
   localActions: "browser.smartwindow.actionsToolbar.localActions",
   moveChatsToSidebar: "browser.smartwindow.actionsToolbar.moveChatsToSidebar",
   openSearchInTab: "browser.smartwindow.actionsToolbar.openSearchInTab",
@@ -72,6 +74,8 @@ const OPTIONS_MARKUP = `
                 type="checkbox"/>
       <menuitem data-action="back_to_results" data-l10n-id="smart-actions-customize-back"
                 type="checkbox"/>
+      <menuitem data-action="resume" data-l10n-id="smart-actions-customize-resume"
+                type="checkbox"/>
     </menupopup>
   </menu>
   <menuitem data-l10n-id="smart-actions-experimental" data-pref="experimental"
@@ -109,7 +113,10 @@ const EXPERIMENTAL_MARKUP = `
   <menuitem data-command="copyDetails"
             data-l10n-id="smart-actions-menu-copy-details"/>
   <menuitem data-command="copyPrompts"
-            data-l10n-id="smart-actions-menu-copy-prompts"/>`;
+            data-l10n-id="smart-actions-menu-copy-prompts"/>
+  <menuseparator/>
+  <menuitem data-command="hideExperimental"
+            data-l10n-id="smart-actions-menu-hide-experimental"/>`;
 
 /**
  * @param {object} value
@@ -126,6 +133,8 @@ const COMMANDS = {
     }),
   copyDetails: win => copyJSON(lazy.SmartActionsToolbar.debugDetails(win)),
   copyPrompts: win => copyJSON(lazy.SmartActionsToolbar.sentPrompts(win)),
+  hideExperimental: () =>
+    Services.prefs.setBoolPref(PREFS.experimentalMenu, false),
   suggestAgain: win => lazy.SmartActionsToolbar.suggestAgain(win),
 };
 
@@ -213,7 +222,9 @@ export const SmartActionsMenu = {
     const win = popup.documentGlobal;
     const items = win.MozXULElement.parseXULToFragment(OPTIONS_MARKUP);
     setupVisibility(items);
-    if (prefValues.experimental) {
+    items.querySelector("[data-pref=experimental]").hidden =
+      !prefValues.experimentalMenu;
+    if (prefValues.experimental && prefValues.experimentalMenu) {
       items.append(
         popup.ownerDocument.createXULElement("menuseparator"),
         win.MozXULElement.parseXULToFragment(EXPERIMENTAL_MARKUP)
@@ -221,7 +232,10 @@ export const SmartActionsMenu = {
     }
     const button = popup.triggerNode?.closest("moz-button");
     // Read now, since the button's action can change while the menu is open.
-    const shown = button && { action: button.smartAction, label: button.label };
+    const shown = button && {
+      action: button.smartAction,
+      label: button.label ?? button.smartAction.label,
+    };
     const source = shown?.action.source;
     for (const item of items.querySelectorAll("[data-for]")) {
       const { for: shownFor } = item.dataset;
@@ -231,9 +245,15 @@ export const SmartActionsMenu = {
       item.toggleAttribute("checked", prefValues[item.dataset.pref]);
     }
     const disabled = lazy.parsePrefList(prefValues.disabledActions);
+    const blocked = lazy.parsePrefList(prefValues.blockedActions);
     for (const item of items.querySelectorAll("[data-action]")) {
       item.toggleAttribute("checked", !disabled.has(item.dataset.action));
+      item.hidden = blocked.has(item.dataset.action);
     }
+    const customize = items.querySelector(
+      '[data-l10n-id="smart-actions-customize"]'
+    );
+    customize.hidden = !customize.querySelector("[data-action]:not([hidden])");
     const prompts = items.querySelector("[data-prompts]");
     if (prompts) {
       fillPromptMenu(prompts);

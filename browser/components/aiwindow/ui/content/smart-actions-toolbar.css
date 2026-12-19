@@ -2,6 +2,8 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
+@import url("chrome://browser/content/aiwindow/preview-favicons.css");
+
 /* Sized like the bookmarks toolbar and its items. */
 #smart-actions-toolbar {
   --button-font-weight: var(--font-weight);
@@ -50,5 +52,23 @@
       text-overflow: ellipsis;
       white-space: nowrap;
     }
+  }
+
+  .smart-actions-journey-preview {
+    align-items: center;
+    display: flex;
+
+    > .sw-prompt-favicons {
+      flex: none;
+
+      @media not (forced-colors) {
+        --sw-prompt-favicon-ring-color: var(--toolbar-background-color);
+      }
+    }
+  }
+
+  .smart-actions-journey-title {
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 }

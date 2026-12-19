@@ -20,6 +20,8 @@ support-files = ["smart_actions_page.sjs"]
 
 ["browser_smart_actions_toolbar_hiding.js"]
 
+["browser_smart_actions_toolbar_journeys.js"]
+
 ["browser_smart_actions_toolbar_kinds.js"]
 support-files = ["smart_actions_page.sjs"]
 

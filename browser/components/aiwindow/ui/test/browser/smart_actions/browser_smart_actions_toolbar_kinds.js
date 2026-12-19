@@ -488,6 +488,20 @@ describe("Smart actions toolbar local actions", () => {
       "The first draw has the recipe's actions"
     );
   });
+
+  describe("with a page kind turned off remotely", () => {
+    usePrefs([["browser.smartwindow.actionsToolbar.blockedKinds", "live"]]);
+
+    it("offers none of its actions", async () => {
+      await loadInTab(page.tab, kindUrl("live"));
+      await waitForSuggestButton(page.win);
+
+      Assert.ok(
+        !hasLocalAction(page.win, "smart-actions-watch-live"),
+        "Doesn't offer to watch the live coverage"
+      );
+    });
+  });
 });
 
 /**

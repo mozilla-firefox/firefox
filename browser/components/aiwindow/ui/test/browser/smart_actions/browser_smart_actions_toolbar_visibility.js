@@ -117,6 +117,70 @@ describe("Smart actions toolbar in the toolbar menu", () => {
     await hidden;
   });
 
+  it("says the options menu is open only while its button opened it", async () => {
+    const { win } = page;
+    await waitForSuggestButton(win);
+    const options = win.document.getElementById(
+      "smart-actions-toolbar-options"
+    );
+    Assert.equal(options.getAttribute("aria-expanded"), "false", "Collapsed");
+
+    const menu = await openOptions(win, options);
+    Assert.equal(options.getAttribute("aria-expanded"), "true", "Expanded");
+    Assert.ok(options.hasAttribute("open"), "Looks open");
+    let hidden = BrowserTestUtils.waitForPopupEvent(menu, "hidden");
+    menu.hidePopup();
+    await hidden;
+    Assert.equal(options.getAttribute("aria-expanded"), "false", "Collapsed");
+    Assert.ok(!options.hasAttribute("open"), "Looks closed");
+
+    const shown = BrowserTestUtils.waitForPopupEvent(menu, "shown");
+    EventUtils.synthesizeMouseAtCenter(
+      await waitForSuggestButton(win),
+      { type: "contextmenu" },
+      win
+    );
+    await shown;
+    Assert.equal(
+      options.getAttribute("aria-expanded"),
+      "false",
+      "A right-click on the bar doesn't expand the options button"
+    );
+    hidden = BrowserTestUtils.waitForPopupEvent(menu, "hidden");
+    menu.hidePopup();
+    await hidden;
+  });
+
+  it("moves the focus to the page when the bar hides around it", async () => {
+    const { win } = page;
+    await waitForSuggestButton(win);
+    const options = win.document.getElementById(
+      "smart-actions-toolbar-options"
+    );
+    await SimpleTest.promiseFocus(win);
+    options.focus();
+
+    await SpecialPowers.pushPrefEnv({
+      set: [
+        [
+          "browser.smartwindow.actionsToolbar.disabledActions",
+          "chat,jump,search,smart_page,watch",
+        ],
+      ],
+    });
+    onTestFinished(() => SpecialPowers.popPrefEnv());
+    await waitForToolbar(
+      win,
+      () => !isToolbarShown(win),
+      "The bar hides without anything to offer"
+    );
+    Assert.equal(
+      win.document.activeElement,
+      page.tab.linkedBrowser,
+      "The page takes the focus"
+    );
+  });
+
   describe("without Terms of Use consent", () => {
     usePrefs({ clear: [[CONSENT_PREF]] });
 

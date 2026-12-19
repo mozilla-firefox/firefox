@@ -365,10 +365,10 @@ describe("Smart actions toolbar prompt", () => {
         suggestionButtons(page.win).find(candidate => candidate.label == label),
       "Waiting for the suggestion"
     );
-    Assert.equal(
-      button.tooltipText,
-      label,
-      "The tooltip shows the whole suggestion"
+    // The reused button keeps its last tooltip until Fluent translates this one.
+    await TestUtils.waitForCondition(
+      () => button.tooltipText == `Ask Smart Window: ${label}`,
+      "Waiting for the tooltip to show the whole suggestion"
     );
   });
 

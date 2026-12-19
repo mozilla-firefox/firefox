@@ -323,16 +323,20 @@ smart-actions-customize-group =
 smart-actions-customize-jump =
     .label = Jump to section
     .accesskey = J
+smart-actions-customize-resume =
+    .label = Related past journeys
+    .accesskey = R
 smart-actions-customize-search =
     .label = Search suggestion
     .accesskey = S
 smart-actions-customize-watch =
     .label = Watch pages
     .accesskey = W
-# Checked, the suggestions options menu also shows experimental items for
-# trying them out.
+# Checked, Smart Window tries features still in development, like more kinds
+# of suggestions, and the suggestions options menu shows items for trying
+# them out.
 smart-actions-experimental =
-    .label = Experimental items
+    .label = Experimental features
     .accesskey = x
 
 ## Checkbox in Smart Window settings for showing suggestions above the
@@ -544,6 +548,42 @@ smart-actions-jump-steps =
 smart-actions-back-to-results =
     .label = Back to results
     .tooltiptext = Go back to the search results this page came from
+# Offered on a page that belongs to a journey, the pages someone browsed for
+# one goal that Smart Window remembers, to reopen them and pick it up again.
+# Variables:
+#   $headline (String) - The journey's title as Smart Window's model wrote
+#     it, like "Pick up your trip planning". It's shown as written, so keep
+#     the variable as it is.
+#   $count (Number) - How many of the journey's pages it reopens.
+smart-actions-resume-journey =
+    .tooltiptext =
+        { $count ->
+            [one] { $headline } ({ $count } page)
+           *[other] { $headline } ({ $count } pages)
+        }
+
+## The page's suggested next steps from Smart Window's model. Their tooltips
+## say what each does, which otherwise only its icon shows, and also describe
+## it to screen readers.
+## Variables:
+##   $label (String) - The suggestion as Smart Window's model wrote it, shown
+##     as written.
+
+smart-actions-model-chat =
+    .label = { $label }
+    .tooltiptext = Ask { -smart-window-brand-name }: { $label }
+smart-actions-model-jump =
+    .label = { $label }
+    .tooltiptext = Go to this part of the page: { $label }
+smart-actions-model-search =
+    .label = { $label }
+    .tooltiptext = Search the web for “{ $label }”
+smart-actions-model-smart-page =
+    .label = { $label }
+    .tooltiptext = Make a Smart Page: { $label }
+smart-actions-model-watch =
+    .label = { $label }
+    .tooltiptext = Watch for a change: { $label }
 
 ## Labels and tooltips for the button asking for page suggestions, which
 ## changes in place as the request state changes.
@@ -567,7 +607,7 @@ smart-actions-suggest-empty =
 smart-actions-suggest-sensitive =
     .label = Ask about this page when you’re ready
     .tooltiptext = This page might be private, so { -smart-window-brand-name } doesn’t look at it until you click
-# The button is disabled while the service asks the browser to wait.
+# The button shows unavailable while the service asks the browser to wait.
 smart-actions-suggest-paused =
     .label = Suggestions paused for now
     .tooltiptext = { -smart-window-brand-name } will suggest next steps again soon
@@ -629,6 +669,11 @@ smart-actions-menu-copy-details =
 smart-actions-menu-copy-prompts =
     .label = Copy prompts for evaluation
     .accesskey = p
+# Leaves these experimental items and their checkbox out of the menu, while
+# what they turned on, like more kinds of suggestions, keeps working.
+smart-actions-menu-hide-experimental =
+    .label = Hide experimental items
+    .accesskey = e
 
 ## Smart Window digest create menu
 ## A button in the starter row that opens a menu of digests suggested from the

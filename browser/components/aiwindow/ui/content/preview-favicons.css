@@ -1,0 +1,70 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+.sw-prompt-favicons {
+  --sw-prompt-favicon-ring-color: var(--button-background-color);
+
+  align-items: center;
+  display: inline-flex;
+  margin-inline-end: var(--space-xsmall);
+  vertical-align: middle;
+}
+
+.sw-prompt-favicon,
+.sw-prompt-favicon-overflow {
+  /* stylelint-disable stylelint-plugin-mozilla/use-design-tokens */
+  block-size: 14px;
+  border: 1.5px solid var(--sw-prompt-favicon-ring-color);
+  border-radius: var(--border-radius-xsmall);
+  /* stylelint-enable stylelint-plugin-mozilla/use-design-tokens */
+  margin-inline-end: calc(-1 * var(--space-xsmall));
+
+  /* The ring can't follow the button's hover state, so the icons sit apart. */
+  @media (forced-colors) {
+    border-color: transparent;
+    margin-inline-end: 0;
+  }
+}
+
+.sw-prompt-favicons > :last-child {
+  margin-inline-end: 0;
+}
+
+.sw-prompt-favicon {
+  background-color: var(--sw-prompt-favicon-ring-color);
+  color: var(--button-text-color);
+  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
+  inline-size: 14px;
+  -moz-context-properties: fill;
+  fill: currentColor;
+  object-fit: contain;
+
+  /* Follows the button's hover and active colors. */
+  @media (forced-colors) {
+    background-color: transparent;
+    color: inherit;
+  }
+}
+
+.sw-prompt-favicon-overflow {
+  --sw-prompt-favicon-overflow-background-color: light-dark(var(--color-gray-20), var(--color-gray-70));
+
+  align-items: center;
+  background-color: var(--sw-prompt-favicon-overflow-background-color);
+  color: var(--text-color);
+  display: inline-flex;
+  font-size: var(--font-size-small);
+  justify-content: center;
+  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
+  min-inline-size: 14px;
+  padding-inline: var(--space-xxsmall);
+
+  /* Follows the button's hover and active colors, as the favicons do. */
+  @media (forced-colors) {
+    --sw-prompt-favicon-overflow-background-color: transparent;
+
+    border-color: currentColor;
+    color: inherit;
+  }
+}

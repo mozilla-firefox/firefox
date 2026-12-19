@@ -2,6 +2,8 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
+@import url("chrome://browser/content/aiwindow/preview-favicons.css");
+
 .sw-prompts-container {
   display: flex;
   padding-block: var(--space-xlarge);
@@ -253,42 +255,6 @@
   width: var(--size-item-xsmall);
 }
 
-.sw-prompt-favicons {
-  align-items: center;
-  display: inline-flex;
-  margin-inline-end: var(--space-xsmall);
-  vertical-align: middle;
-}
-
-.sw-prompt-favicon,
-.sw-prompt-favicon-overflow {
-  border-radius: var(--border-radius-xsmall);
-  height: var(--size-item-small);
-  margin-inline-end: calc(-1 * var(--space-xxsmall));
-  width: var(--size-item-small);
-}
-
-/* Themes the context-fill default-favicon fallback; real favicons ignore this. */
-.sw-prompt-favicon {
-  -moz-context-properties: fill;
-  fill: var(--icon-color);
-}
-
-.sw-prompt-favicons > :last-child {
-  margin-inline-end: 0;
-}
-
-.sw-prompt-favicon-overflow {
-  --sw-prompt-favicon-overflow-background-color: light-dark(var(--color-gray-20), var(--color-gray-70));
-
-  align-items: center;
-  background-color: var(--sw-prompt-favicon-overflow-background-color);
-  color: var(--text-color);
-  display: inline-flex;
-  font-size: var(--font-size-small);
-  justify-content: center;
-}
-
 /* A non-interactive placeholder pill shown while a starter's real
  * content is still loading. */
 .sw-prompt-skeleton {
@@ -425,34 +391,4 @@
 .sw-prompt-button::part(button)::after {
   background-image: linear-gradient(365deg, var(--sw-prompt-gradient-violet) 50%, var(--sw-prompt-gradient-pink) 80%, var(--sw-prompt-gradient-orange) 100%);
   opacity: 0;
-}
-
-/* Styles below apply only to the `resume` pill variant. :has() avoids a
-   * dedicated class since only these pills render a favicon cluster. The
-   * border/hover treatment is otherwise identical to a regular pill;
-   * only the favicon cluster differs. */
-/* stylelint-disable-next-line stylelint-plugin-mozilla/no-has-selector */
-.sw-prompt-button:has(.sw-prompt-favicons) {
-  --sw-prompt-fill-color: var(--prompt-button-background-color);
-}
-
-.sw-prompt-favicon,
-.sw-prompt-favicon-overflow {
-  border: 1.5px solid var(--sw-prompt-fill-color);
-  border-radius: var(--border-radius-xsmall);
-  height: 14px;
-  margin-inline-end: -4px;
-  width: 14px;
-}
-
-/* contain avoids stretching non-square favicons; the matching
-   * background fills any letterboxed/transparent edges. fill/
-   * context-properties only affect the defaultFavicon.svg fallback (real
-   * site favicons don't use context-fill), giving it correct contrast in
-   * dark theme instead of rendering with the wrong color. */
-.sw-prompt-favicon {
-  background-color: var(--sw-prompt-fill-color);
-  object-fit: contain;
-  -moz-context-properties: fill;
-  fill: var(--icon-color);
 }

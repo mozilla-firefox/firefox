@@ -796,6 +796,19 @@ export const AIWindowUI = {
   },
 
   /**
+   * Opens the sidebar on a new chat and picks up a journey there, as its
+   * journey starter does.
+   *
+   * @param {Window} win
+   * @param {{memory: object, content: object}} journey - The journey matching
+   *   the page, from JourneyManager.matchJourneyForUrls.
+   */
+  async resumeJourneyInSidebar(win, journey) {
+    await this.openSidebar(win);
+    await this._getSidebarAiWindow(win)?.resumeJourney(journey);
+  },
+
+  /**
    * Asks in the sidebar's chat, or reveals a question it already has from
    * the same page. With continueChat off, asks in a new chat.
    *
