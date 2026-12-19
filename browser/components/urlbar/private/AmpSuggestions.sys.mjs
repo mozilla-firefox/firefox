@@ -184,30 +184,35 @@ export class AmpSuggestions extends SuggestProvider {
       }
     }
 
-    return new lazy.UrlbarResult({
+    let resultProperties = {
       type: lazy.UrlbarShared.RESULT_TYPE.URL,
       source: lazy.UrlbarShared.RESULT_SOURCE.SEARCH,
-      isBottomUrlSuggestion: true,
       bestMatchType,
-      richSuggestionIconSize,
-      payload: {
-        url: normalized.url,
-        originalUrl: normalized.rawUrl,
-        title: normalized.fullKeyword,
-        subtitle: normalized.title,
-        bottomTextL10n: {
-          id: "urlbar-result-action-sponsored",
-        },
-        requestId: normalized.requestId,
-        suggestionId: normalized.suggestionId,
-        urlTimestampIndex: normalized.urlTimestampIndex,
-        sponsoredImpressionUrl: normalized.impressionUrl,
-        sponsoredClickUrl: normalized.clickUrl,
-        sponsoredBlockId: normalized.blockId,
-        sponsoredAdvertiser: normalized.advertiser,
-        sponsoredIabCategory: normalized.iabCategory,
-      },
-    });
+    };
+    let payload = {
+      url: normalized.url,
+      originalUrl: normalized.rawUrl,
+      title: normalized.fullKeyword,
+      subtitle: normalized.title,
+      requestId: normalized.requestId,
+      suggestionId: normalized.suggestionId,
+      urlTimestampIndex: normalized.urlTimestampIndex,
+      sponsoredImpressionUrl: normalized.impressionUrl,
+      sponsoredClickUrl: normalized.clickUrl,
+      sponsoredBlockId: normalized.blockId,
+      sponsoredAdvertiser: normalized.advertiser,
+      sponsoredIabCategory: normalized.iabCategory,
+    };
+
+    if (lazy.UrlbarPrefs.get("uiImprovements2098337.featureGate")) {
+      payload.reasonL10n = { id: "urlbar-result-action-sponsored" };
+    } else {
+      payload.bottomTextL10n = { id: "urlbar-result-action-sponsored" };
+      resultProperties.isBottomUrlSuggestion = true;
+      resultProperties.richSuggestionIconSize = richSuggestionIconSize;
+    }
+
+    return new lazy.UrlbarResult({ ...resultProperties, payload });
   }
 
   getResultCommands() {

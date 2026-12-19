@@ -2719,7 +2719,12 @@ export class UrlbarView {
 
     let subtitle = item._elements.get("subtitle");
     if (subtitle) {
-      subtitle.textContent = result.payload.subtitle ?? "";
+      if (result.payload.subtitleL10n) {
+        this.#l10nCache.setElementL10n(subtitle, result.payload.subtitleL10n);
+      } else {
+        this.#l10nCache.removeElementL10n(subtitle);
+        subtitle.textContent = result.payload.subtitle ?? "";
+      }
     }
 
     let reason = item._elements.get("reason");
@@ -2883,6 +2888,7 @@ export class UrlbarView {
 
     item.toggleAttribute("has-url", setURL);
     item.toggleAttribute("show-url-on-hover", result.showUrlOnHover);
+    item.toggleAttribute("has-reason", !!result.payload.reasonL10n);
     let url = item._elements.get("url");
     if (setURL) {
       let { value: displayedUrl, highlights } =

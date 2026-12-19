@@ -41,7 +41,10 @@ add_task(async function basic() {
   for (let topPick of [true, false]) {
     info("Setting yelpPriority: " + topPick);
     await SpecialPowers.pushPrefEnv({
-      set: [["browser.urlbar.quicksuggest.yelpPriority", topPick]],
+      set: [
+        ["browser.urlbar.quicksuggest.yelpPriority", topPick],
+        ["browser.urlbar.uiImprovements2098337.featureGate", false],
+      ],
     });
 
     await UrlbarTestUtils.promiseAutocompleteResultPopup({
@@ -87,6 +90,66 @@ add_task(async function basic() {
     await UrlbarTestUtils.promisePopupClose(window);
     await SpecialPowers.popPrefEnv();
   }
+});
+
+add_task(async function sponsoredReason() {
+  await SpecialPowers.pushPrefEnv({
+    set: [["browser.urlbar.uiImprovements2098337.featureGate", true]],
+  });
+
+  await UrlbarTestUtils.promiseAutocompleteResultPopup({
+    window,
+    value: "RaMeN iN tOkYo",
+  });
+  Assert.equal(UrlbarTestUtils.getResultCount(window), 2);
+
+  let { element } = await UrlbarTestUtils.getDetailsOfResultAt(window, 1);
+  let { row } = element;
+  Assert.equal(
+    row.querySelector(".urlbarView-title").textContent,
+    "Top results for RaMeN iN Tokyo, Tokyo-to"
+  );
+  Assert.equal(row.querySelector(".urlbarView-subtitle").textContent, "Yelp");
+
+  Assert.ok(row.hasAttribute("has-reason"), "The row should have a reason");
+  Assert.ok(!row.hasAttribute("has-url"), "The row should not show a URL");
+
+  let results = gURLBar.view.panel.querySelector(".urlbarView-results");
+  let title = row.querySelector(".urlbarView-title");
+  let reason = row.querySelector(".urlbarView-reason");
+  let separator = row.querySelector(".urlbarView-title-separator");
+  Assert.deepEqual(
+    document.l10n.getAttributes(reason),
+    { id: "urlbar-result-action-sponsored", args: null },
+    "The reason should have the expected l10n"
+  );
+  Assert.ok(BrowserTestUtils.isVisible(reason), "The reason should be visible");
+  Assert.notEqual(
+    window.getComputedStyle(separator, "::before").marginInlineStart,
+    "0px",
+    "The separator should precede the reason when the row is not wrapped"
+  );
+  Assert.less(
+    reason.getBoundingClientRect().top,
+    title.getBoundingClientRect().bottom,
+    "The reason should be on the first line when the row is not wrapped"
+  );
+
+  results.toggleAttribute("wrap", true);
+  Assert.greaterOrEqual(
+    reason.getBoundingClientRect().top,
+    title.getBoundingClientRect().bottom,
+    "The reason should be on the second line when the row wraps"
+  );
+  Assert.equal(
+    window.getComputedStyle(separator).display,
+    "none",
+    "The separator should be hidden when the reason is on the second line"
+  );
+  results.removeAttribute("wrap");
+
+  await UrlbarTestUtils.promisePopupClose(window);
+  await SpecialPowers.popPrefEnv();
 });
 
 add_task(async function businessSubject() {

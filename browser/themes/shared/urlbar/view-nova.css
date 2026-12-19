@@ -287,7 +287,7 @@
      but not too short, since wrapping in that case would cause fewer rows to be
      shown. Wrap the URL under the title and other no-wrap elements. */
   .urlbarView-results[wrap]
-    > .urlbarView-row[has-url]:not([type="switchtab"], [type="remotetab"], [sponsored], [restyled-search])
+    > .urlbarView-row:is([has-url], [has-reason]):not([type="switchtab"], [type="remotetab"], [sponsored], [restyled-search])
     > .urlbarView-row-inner
     > .urlbarView-row-body
     > .urlbarView-row-body-top {
@@ -732,7 +732,7 @@
 }
 
 .urlbarView-title-separator {
-  .urlbarView-row:not([has-url], [has-action], [restyled-search], [show-action-text]) &,
+  .urlbarView-row:not([has-url], [has-reason], [has-action], [restyled-search], [show-action-text]) &,
   .urlbarView:not([action-override]) .urlbarView-row[type="switchtab"] &,
   .urlbarView-row[type="clipboard"] &,
   .urlbarView-title:empty + .urlbarView-tags:empty + .urlbarView-subtitle:empty + & {

@@ -486,7 +486,6 @@ class _QuickSuggestTestUtils {
       payload: {
         title: fullKeyword,
         subtitle: title,
-        bottomTextL10n: { id: "urlbar-result-action-sponsored" },
         url,
         originalUrl,
         requestId,
@@ -502,6 +501,12 @@ class _QuickSuggestTestUtils {
         telemetryType: "adm_sponsored",
       },
     };
+
+    if (lazy.UrlbarPrefs.get("uiImprovements2098337.featureGate")) {
+      result.payload.reasonL10n = { id: "urlbar-result-action-sponsored" };
+    } else {
+      result.payload.bottomTextL10n = { id: "urlbar-result-action-sponsored" };
+    }
 
     if (result.payload.source == "rust") {
       result.payload.iconBlob = iconBlob;
@@ -1070,9 +1075,6 @@ class _QuickSuggestTestUtils {
         source,
         provider,
         telemetryType: "yelp",
-        bottomTextL10n: {
-          id: "urlbar-result-action-sponsored",
-        },
         url,
         originalUrl,
         title,
@@ -1082,6 +1084,12 @@ class _QuickSuggestTestUtils {
         subtitleL10n: { id: "urlbar-result-yelp-subtitle" },
       },
     };
+
+    if (lazy.UrlbarPrefs.get("uiImprovements2098337.featureGate")) {
+      result.payload.reasonL10n = { id: "urlbar-result-action-sponsored" };
+    } else {
+      result.payload.bottomTextL10n = { id: "urlbar-result-action-sponsored" };
+    }
 
     if (source == "rust") {
       result.payload.suggestionObject = new lazy.Suggestion.Yelp({

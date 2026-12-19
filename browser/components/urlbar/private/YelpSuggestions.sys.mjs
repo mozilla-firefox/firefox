@@ -184,7 +184,6 @@ export class YelpSuggestions extends SuggestProvider {
     let resultProperties = {
       type: lazy.UrlbarShared.RESULT_TYPE.URL,
       source: lazy.UrlbarShared.RESULT_SOURCE.SEARCH,
-      isBottomUrlSuggestion: true,
       isBestMatch: lazy.UrlbarPrefs.get("yelpSuggestPriority"),
     };
 
@@ -200,9 +199,6 @@ export class YelpSuggestions extends SuggestProvider {
       url: url.toString(),
       originalUrl: suggestion.url,
       subtitleL10n: { id: "urlbar-result-yelp-subtitle" },
-      bottomTextL10n: {
-        id: "urlbar-result-action-sponsored",
-      },
       iconBlob: suggestion.icon_blob,
     };
 
@@ -220,10 +216,14 @@ export class YelpSuggestions extends SuggestProvider {
       payload.title = title;
     }
 
-    return new lazy.UrlbarResult({
-      ...resultProperties,
-      payload,
-    });
+    if (lazy.UrlbarPrefs.get("uiImprovements2098337.featureGate")) {
+      payload.reasonL10n = { id: "urlbar-result-action-sponsored" };
+    } else {
+      payload.bottomTextL10n = { id: "urlbar-result-action-sponsored" };
+      resultProperties.isBottomUrlSuggestion = true;
+    }
+
+    return new lazy.UrlbarResult({ ...resultProperties, payload });
   }
 
   /**

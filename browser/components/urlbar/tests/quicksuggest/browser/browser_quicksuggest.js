@@ -228,6 +228,70 @@ add_task(async function wikipediaReason() {
   await SpecialPowers.popPrefEnv();
 });
 
+// Tests an AMP suggestion shown on one line with the sponsored reason.
+add_task(async function ampReason() {
+  await SpecialPowers.pushPrefEnv({
+    set: [["browser.urlbar.uiImprovements2098337.featureGate", true]],
+  });
+
+  await UrlbarTestUtils.promiseAutocompleteResultPopup({
+    window,
+    value: "fra",
+  });
+  let { element } = await QuickSuggestTestUtils.assertIsQuickSuggest({
+    window,
+    index: 1,
+    isSponsored: true,
+    url: "https://example.com/amp",
+  });
+  let { row } = element;
+  Assert.equal(row.querySelector(".urlbarView-title").textContent, "frab");
+  Assert.equal(
+    row.querySelector(".urlbarView-subtitle").textContent,
+    "Amp Suggestion"
+  );
+
+  Assert.ok(row.hasAttribute("has-reason"), "The row should have a reason");
+  Assert.ok(!row.hasAttribute("has-url"), "The row should not show a URL");
+
+  let results = gURLBar.view.panel.querySelector(".urlbarView-results");
+  let title = row.querySelector(".urlbarView-title");
+  let reason = row.querySelector(".urlbarView-reason");
+  let separator = row.querySelector(".urlbarView-title-separator");
+  Assert.deepEqual(
+    document.l10n.getAttributes(reason),
+    { id: "urlbar-result-action-sponsored", args: null },
+    "The reason should have the expected l10n"
+  );
+  Assert.ok(BrowserTestUtils.isVisible(reason), "The reason should be visible");
+  Assert.notEqual(
+    window.getComputedStyle(separator, "::before").marginInlineStart,
+    "0px",
+    "The separator should precede the reason when the row is not wrapped"
+  );
+  Assert.less(
+    reason.getBoundingClientRect().top,
+    title.getBoundingClientRect().bottom,
+    "The reason should be on the first line when the row is not wrapped"
+  );
+
+  results.toggleAttribute("wrap", true);
+  Assert.greaterOrEqual(
+    reason.getBoundingClientRect().top,
+    title.getBoundingClientRect().bottom,
+    "The reason should be on the second line when the row wraps"
+  );
+  Assert.equal(
+    window.getComputedStyle(separator).display,
+    "none",
+    "The separator should be hidden when the reason is on the second line"
+  );
+  results.removeAttribute("wrap");
+
+  await UrlbarTestUtils.promisePopupClose(window);
+  await SpecialPowers.popPrefEnv();
+});
+
 // Tests sponsored priority feature.
 add_task(async function sponsoredPriority() {
   const cleanUpNimbus = await UrlbarTestUtils.initNimbusFeature({
@@ -248,7 +312,9 @@ add_task(async function sponsoredPriority() {
   });
 
   let row = await UrlbarTestUtils.waitForAutocompleteResultAt(window, 1);
-  Assert.ok(row.hasAttribute("sponsored"));
+  if (!UrlbarPrefs.get("uiImprovements2098337.featureGate")) {
+    Assert.ok(row.hasAttribute("sponsored"));
+  }
 
   // Group label.
   let before = window.getComputedStyle(row, "::before");
