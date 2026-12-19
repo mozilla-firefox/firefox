@@ -31,7 +31,7 @@ data class ComponentsConfig(
 
 data class Library(val module: String, val version: String)
 
-data class Formatters(val ktfmt: Library)
+data class Formatters(val ktfmt: Library, val googleJavaFormat: Library)
 
 data class ProjectSnapshot(
     val mozconfig: Map<String, Any?>,
@@ -97,7 +97,10 @@ internal fun projectSnapshot(settings: Settings, buildConfig: BuildConfig): Proj
         componentsConfig(settings, mozconfig, localProperties),
         buildConfig,
         if (isTopLevelBuild) rootBuildExtras(mozconfig) else emptyMap(),
-        Formatters(ktfmt = catalogLibrary(catalog, "ktfmt")),
+        Formatters(
+            ktfmt = catalogLibrary(catalog, "ktfmt"),
+            googleJavaFormat = catalogLibrary(catalog, "google-java-format"),
+        ),
     )
 }
 

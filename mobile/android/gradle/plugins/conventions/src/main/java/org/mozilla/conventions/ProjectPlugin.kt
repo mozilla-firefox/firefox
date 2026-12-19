@@ -9,6 +9,7 @@ import com.android.build.api.dsl.ApplicationExtension
 import com.android.build.api.dsl.CommonExtension
 import com.android.build.api.variant.ApplicationAndroidComponentsExtension
 import com.android.build.api.variant.FilterConfiguration
+import com.diffplug.gradle.spotless.SpotlessExtension
 import org.gradle.api.Action
 import org.gradle.api.GradleException
 import org.gradle.api.JavaVersion
@@ -81,6 +82,7 @@ class ProjectPlugin : Plugin<Project> {
             configureMavenRepositories.call(this)
             maven { setUrl("${topobjdir}/gradle/maven") }
         }
+        val isTopLevelBuild = File(topsrcdir).canonicalFile == project.rootDir.canonicalFile
 
         configureBuildDirectory(project, topsrcdir, topobjdir)
         configureJniKeepDebugSymbols(project)
@@ -94,10 +96,14 @@ class ProjectPlugin : Plugin<Project> {
         configureGleanPythonEnvDir(project, substs)
         configureGleanVersionResolution(project)
         configureKtfmt(project, mozilla, formatters.ktfmt)
+        configureGeckoViewSpotless(project, mozilla, formatters.googleJavaFormat)
         configureDetekt(project, mozilla)
         configureAndroidLint(project)
+        if (isTopLevelBuild) {
+            configureLintChecks(project)
+        }
         configureRoomImplementationCheck(project)
-        configureUnitTests(project)
+        configureUnitTests(project, isTopLevelBuild)
         configurePackagingResourcesExcludes(project)
         configureBuildMetadata(project)
         registerPrintVariantsTask(project)
@@ -631,7 +637,44 @@ class ProjectPlugin : Plugin<Project> {
         }
     }
 
-    private fun configureUnitTests(project: Project) {
+    // Perform spotless lint in GeckoView projects only.
+    // Sync with spotless_projects in mobile/android/gradle.configure.
+    private fun configureGeckoViewSpotless(project: Project, mozilla: ProjectExtension, googleJavaFormatLibrary: Library) {
+        val name = project.name
+        if (project.path == ":" ||
+            !(name.startsWith("geckoview") || name in setOf("annotations", "messaging_example", "port_messaging_example", "test_runner"))
+        ) {
+            return
+        }
+        mozilla.ktfmtSourcePaths.set(listOf("**/*.kt", "!**/thirdparty/**"))
+
+        project.extensions.configure(SpotlessExtension::class.java) {
+            java {
+                target(project.fileTree(project.projectDir) {
+                    include("**/*.java")
+                    exclude("**/thirdparty/**")
+                })
+                googleJavaFormat(googleJavaFormatLibrary.version)
+            }
+        }
+
+        // Work around https://github.com/diffplug/spotless/issues/1958 by
+        // explicitly depending on Spotless plugin dependencies.
+        project.configurations.register("googleJavaFormat")
+        project.dependencies.add("googleJavaFormat", "${googleJavaFormatLibrary.module}:${googleJavaFormatLibrary.version}")
+    }
+
+    private fun configureLintChecks(project: Project) {
+        val projectDir = project.projectDir.absolutePath
+        if (!(projectDir.contains("android-components") || project.name == "fenix" || project.name == "focus-android")) {
+            return
+        }
+        project.pluginManager.withPlugin("com.android.base") {
+            project.dependencies.add("lintChecks", project.dependencies.project(mapOf("path" to ":components:tooling-lint")))
+        }
+    }
+
+    private fun configureUnitTests(project: Project, isTopLevelBuild: Boolean) {
         val automation = project.providers.environmentVariable("MOZ_AUTOMATION").isPresent
         val fetches = project.providers.environmentVariable("MOZ_FETCHES_DIR")
         val mockitoAgent = project.configurations.register("mockitoAgent") {
@@ -655,6 +698,9 @@ class ProjectPlugin : Plugin<Project> {
             })
         }
         project.pluginManager.withPlugin("com.android.base") {
+            if (isTopLevelBuild) {
+                project.extensions.getByType<CommonExtension>().testOptions.unitTests.isIncludeAndroidResources = true
+            }
             project.tasks.withType(Test::class.java).configureEach {
                 systemProperty("robolectric.logging", "stdout")
                 systemProperty("logging.test-mode", "true")

@@ -48,69 +48,6 @@ tasks.register("verifyGleanVersion", VerifyGleanVersionTask) {
     outputFile.convention(layout.buildDirectory.file("glean/verifyGleanVersion.marker"))
 }
 
-allprojects {
-    afterEvaluate {
-        if (it.hasProperty('android')) {
-            android {
-                buildToolsVersion gradle.mozconfig.substs.ANDROID_BUILD_TOOLS_VERSION
-                testOptions {
-                    unitTests.includeAndroidResources = true
-                }
-            }
-        }
-    }
-}
-
-subprojects { project ->
-    // Perform spotless lint in GeckoView projects only.
-    // Sync with spotless_projects in mobile/android/gradle.configure.
-    def projectName = project.getName()
-    if (projectName.startsWith('geckoview')
-            || projectName == 'annotations'
-            || projectName == 'messaging_example'
-            || projectName == 'port_messaging_example'
-            || projectName == 'test_runner'
-    ) {
-        apply plugin: "com.diffplug.spotless"
-        mozilla {
-            ktfmtSourcePaths = ["**/*.kt", "!**/thirdparty/**"]
-        }
-
-        spotless {
-            lineEndings = com.diffplug.spotless.LineEnding.UNIX
-            java {
-                target project.fileTree(project.projectDir) {
-                    include '**/*.java'
-                    exclude '**/thirdparty/**'
-                }
-                googleJavaFormat(libs.versions.google.java.format.get())
-            }
-        }
-
-        // Work around https://github.com/diffplug/spotless/issues/1958 by
-        // explicitly depending on Spotless plugin dependencies.
-        project.configurations {
-            googleJavaFormat
-        }
-
-        project.dependencies {
-            googleJavaFormat libs.google.java.format
-        }
-    }
-
-    afterEvaluate {
-        if (it.hasProperty('android')
-                && (project.projectDir.absolutePath.contains("android-components")
-                || projectName == "fenix"
-                || projectName == "focus-android")
-        ) {
-            dependencies {
-                lintChecks project.project(':components:tooling-lint')
-            }
-        }
-    }
-}
-
 // These are convenience helpers to run lints over all the subprojects
 def mobileProjects = [":fenix", ":focus-android", ":android-components"]
 tasks.register("lint") {
