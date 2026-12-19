@@ -1804,16 +1804,6 @@ void nsHtml5TreeBuilder::elementPushed(int32_t aNamespace, nsAtom* aName,
     treeOp->Init(mozilla::AsVariant(opStartLayout()));
     return;
   }
-  if (nsIContent::RequiresDoneCreatingElement(kNameSpaceID_XHTML, aName)) {
-    if (mBuilder) {
-      nsHtml5TreeOperation::DoneCreatingElement(
-          static_cast<nsIContent*>(aElement));
-    } else {
-      opDoneCreatingElement operation(aElement);
-      mOpQueue.AppendElement()->Init(mozilla::AsVariant(operation));
-    }
-    return;
-  }
   if (mGenerateSpeculativeLoads && aName == nsGkAtoms::picture) {
     // See comments in nsHtml5SpeculativeLoad.h about <picture> preloading
     mSpeculativeLoadQueue.AppendElement()->InitOpenPicture();
