@@ -20,7 +20,6 @@
 #include "nss.h"
 #include "p12.h"
 #include "plarena.h"
-#include "prerror.h"
 #include "scoped_ptrs_smime.h"
 #include "secasn1.h"
 #include "secerr.h"
@@ -989,64 +988,6 @@ TEST_F(SMimeTest, DigestsFollowDigestAlgorithmsWhenSorted) {
       &digest384, NSS_CMSSignedData_GetDigestValue(sigd, SEC_OID_SHA384)));
   EXPECT_TRUE(SECITEM_ItemsAreEqual(
       &digest512, NSS_CMSSignedData_GetDigestValue(sigd, SEC_OID_SHA512)));
-}
-
-static Bytes MakeEnvelopedData(const Bytes& recipient_info) {
-  Bytes enc_alg =
-      Seq(Cat({NssOid(SEC_OID_AES_128_CBC), OctetStr(Bytes(16, 0x00))}));
-  Bytes enc_content = Seq(Cat(
-      {NssOid(SEC_OID_PKCS7_DATA), enc_alg, DerTagged(0x80, Bytes(16, 0x00))}));
-  Bytes envd = Seq(Cat(
-      {Bytes{0x02, 0x01, 0x02}, DerTagged(0x31, recipient_info), enc_content}));
-  return Seq(Cat({NssOid(SEC_OID_PKCS7_ENVELOPED_DATA), Ctx0(envd)}));
-}
-
-// date GeneralizedTime OPTIONAL, other OtherKeyAttribute OPTIONAL
-static Bytes MakeDateAndOtherKeyAttribute(bool with_date) {
-  static const uint8_t kAttrId[] = {0x2a, 0x03, 0x04};
-  static const std::string kDate = "20240314000000Z";
-  Bytes other = Seq(Cat({OidVal(kAttrId, sizeof(kAttrId)), OctetStr({0x78})}));
-  if (!with_date) {
-    return other;
-  }
-  return Cat({DerTagged(0x18, Bytes(kDate.begin(), kDate.end())), other});
-}
-
-static void ExpectCmsDecodeError(Bytes der, PRErrorCode expected) {
-  SECItem item = {siBuffer, der.data(), static_cast<unsigned int>(der.size())};
-  PORT_SetError(0);
-  ScopedNSSCMSMessage msg(NSS_CMSMessage_CreateFromDER(
-      &item, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr));
-  EXPECT_EQ(nullptr, msg.get());
-  EXPECT_EQ(expected, PORT_GetError());
-}
-
-TEST_F(SMimeTest, KeyAgreeRecipientKeyIdWithOtherKeyAttribute) {
-  for (bool with_date : {false, true}) {
-    Bytes rkeyid = Ctx0(Cat(
-        {OctetStr(Bytes(20, 0x11)), MakeDateAndOtherKeyAttribute(with_date)}));
-    Bytes originator_key =
-        DerTagged(0xa1, Cat({Seq(NssOid(SEC_OID_ANSIX962_EC_PUBLIC_KEY)),
-                             DerTagged(0x03, Bytes(66, 0x00))}));
-    Bytes key_enc_alg =
-        Seq(Cat({NssOid(SEC_OID_DHSINGLEPASS_STDDH_SHA256KDF_SCHEME),
-                 Seq(NssOid(SEC_OID_AES_128_KEY_WRAP))}));
-    Bytes kari = DerTagged(
-        0xa1, Cat({Bytes{0x02, 0x01, 0x03}, Ctx0(originator_key), key_enc_alg,
-                   Seq(Seq(Cat({rkeyid, OctetStr(Bytes(24, 0x00))})))}));
-    ExpectCmsDecodeError(MakeEnvelopedData(kari), SEC_ERROR_NOT_A_RECIPIENT);
-  }
-}
-
-TEST_F(SMimeTest, KEKIdentifierWithOtherKeyAttribute) {
-  for (bool with_date : {false, true}) {
-    Bytes kekid = Seq(Cat(
-        {OctetStr(Bytes(8, 0x11)), MakeDateAndOtherKeyAttribute(with_date)}));
-    Bytes kekri = DerTagged(0xa2, Cat({Bytes{0x02, 0x01, 0x04}, kekid,
-                                       Seq(NssOid(SEC_OID_AES_128_KEY_WRAP)),
-                                       OctetStr(Bytes(24, 0x00))}));
-    ExpectCmsDecodeError(MakeEnvelopedData(kekri), SEC_ERROR_BAD_DATA);
-  }
 }
 
 }  // namespace nss_test

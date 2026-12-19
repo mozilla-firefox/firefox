@@ -573,9 +573,12 @@ loser:
     return (nssSMIMEProfile *)NULL;
 }
 
-NSS_IMPLEMENT PRStatus
-nssCertificateList_AddReferences(
-    nssList *certList)
+/* execute a callback function on all members of a cert list */
+NSS_EXTERN PRStatus
+nssCertificateList_DoCallback(
+    nssList *certList,
+    PRStatus (*callback)(NSSCertificate *c, void *arg),
+    void *arg)
 {
     nssListIterator *certs;
     NSSCertificate *cert;
@@ -586,11 +589,25 @@ nssCertificateList_AddReferences(
     for (cert = (NSSCertificate *)nssListIterator_Start(certs);
          cert != (NSSCertificate *)NULL;
          cert = (NSSCertificate *)nssListIterator_Next(certs)) {
-        (void)nssCertificate_AddRef(cert);
+        (void)(*callback)(cert, arg);
     }
     nssListIterator_Finish(certs);
     nssListIterator_Destroy(certs);
     return PR_SUCCESS;
+}
+
+static PRStatus
+add_ref_callback(NSSCertificate *c, void *a)
+{
+    nssCertificate_AddRef(c);
+    return PR_SUCCESS;
+}
+
+NSS_IMPLEMENT void
+nssCertificateList_AddReferences(
+    nssList *certList)
+{
+    (void)nssCertificateList_DoCallback(certList, add_ref_callback, NULL);
 }
 
 /* verify that hash and mechanism matches certifcate. This function

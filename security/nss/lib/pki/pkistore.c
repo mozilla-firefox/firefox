@@ -363,10 +363,9 @@ nssCertificateStore_FindCertificatesBySubject(
     PR_Lock(store->lock);
     subjectList = (nssList *)nssHash_Lookup(store->subject, subject);
     if (subjectList) {
-        if (nssCertificateList_AddReferences(subjectList) == PR_SUCCESS) {
-            rvArray = get_array_from_list(subjectList,
-                                          rvOpt, maximumOpt, arenaOpt);
-        }
+        nssCertificateList_AddReferences(subjectList);
+        rvArray = get_array_from_list(subjectList,
+                                      rvOpt, maximumOpt, arenaOpt);
     }
     PR_Unlock(store->lock);
     return rvArray;
@@ -423,10 +422,9 @@ nssCertificateStore_FindCertificatesByNickname(
     PR_Lock(store->lock);
     nssHash_Iterate(store->subject, match_nickname, &nt);
     if (nt.subjectList) {
-        if (nssCertificateList_AddReferences(nt.subjectList) == PR_SUCCESS) {
-            rvArray = get_array_from_list(nt.subjectList,
-                                          rvOpt, maximumOpt, arenaOpt);
-        }
+        nssCertificateList_AddReferences(nt.subjectList);
+        rvArray = get_array_from_list(nt.subjectList,
+                                      rvOpt, maximumOpt, arenaOpt);
     }
     PR_Unlock(store->lock);
     return rvArray;
@@ -440,24 +438,23 @@ struct email_template_str {
 static void
 match_email(const void *k, void *v, void *a)
 {
-    NSSCertificate *c = NULL;
+    PRStatus nssrv;
+    NSSCertificate *c;
     nssList *subjectList = (nssList *)v;
     struct email_template_str *et = (struct email_template_str *)a;
-    (void)nssList_GetArray(subjectList, (void **)&c, 1);
-    if (c && nssUTF8_Equal(c->email, et->email, NULL)) {
+    nssrv = nssList_GetArray(subjectList, (void **)&c, 1);
+    if (nssrv == PR_SUCCESS &&
+        nssUTF8_Equal(c->email, et->email, &nssrv)) {
         nssListIterator *iter = nssList_CreateIterator(subjectList);
-        if (!iter) {
-            return;
-        }
-        for (c = (NSSCertificate *)nssListIterator_Start(iter);
-             c != (NSSCertificate *)NULL;
-             c = (NSSCertificate *)nssListIterator_Next(iter)) {
-            if (nssList_Add(et->emailList, c) == PR_SUCCESS) {
-                (void)nssCertificate_AddRef(c);
+        if (iter) {
+            for (c = (NSSCertificate *)nssListIterator_Start(iter);
+                 c != (NSSCertificate *)NULL;
+                 c = (NSSCertificate *)nssListIterator_Next(iter)) {
+                nssList_Add(et->emailList, c);
             }
+            nssListIterator_Finish(iter);
+            nssListIterator_Destroy(iter);
         }
-        nssListIterator_Finish(iter);
-        nssListIterator_Destroy(iter);
     }
 }
 
@@ -481,9 +478,16 @@ nssCertificateStore_FindCertificatesByEmail(
     }
     PR_Lock(store->lock);
     nssHash_Iterate(store->subject, match_email, &et);
+    if (et.emailList) {
+        /* get references before leaving the store's lock protection */
+        nssCertificateList_AddReferences(et.emailList);
+    }
     PR_Unlock(store->lock);
-    rvArray = get_array_from_list(et.emailList, rvOpt, maximumOpt, arenaOpt);
-    nssList_Destroy(et.emailList);
+    if (et.emailList) {
+        rvArray = get_array_from_list(et.emailList,
+                                      rvOpt, maximumOpt, arenaOpt);
+        nssList_Destroy(et.emailList);
+    }
     return rvArray;
 }
 

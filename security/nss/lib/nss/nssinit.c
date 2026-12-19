@@ -278,9 +278,6 @@ nss_FindExternalRootPaths(const char *dbpath,
     char *path, *oldpath = NULL, *lastsep;
     int len, path_len, secmod_len, dll_len;
 
-    if (!dbpath || !*dbpath) {
-        return;
-    }
     path_len = PORT_Strlen(dbpath);
     secmod_len = secmodprefix ? PORT_Strlen(secmodprefix) : 0;
     dll_len = PORT_Strlen(dllname);
@@ -752,7 +749,7 @@ nss_Init(const char *configdir, const char *certPrefix, const char *keyPrefix,
                      * path. Skip it */
                     dbpath = NULL;
                 }
-                if (dbpath && *dbpath) {
+                if (dbpath) {
                     nss_FindExternalRoot(dbpath, secmodName);
                 }
             }

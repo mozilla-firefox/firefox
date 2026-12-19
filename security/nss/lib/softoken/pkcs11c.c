@@ -8109,23 +8109,18 @@ NSC_UnwrapKey(CK_SESSION_HANDLE hSession,
         return crv;
     }
 
-    /* allocate the buffer to decrypt into
-     * this assumes the unwrapped key is never larger than the
-     * wrapped key. For all the mechanisms we support this is true */
-    buf = (unsigned char *)PORT_Alloc(ulWrappedKeyLen);
-    if (buf == NULL) {
-        sftk_FreeObject(key);
-        return CKR_HOST_MEMORY;
-    }
-    bsize = ulWrappedKeyLen;
-
     crv = sftk_CryptInit(hSession, pMechanism, hUnwrappingKey, CKA_UNWRAP,
                          CKA_UNWRAP, SFTK_DECRYPT, PR_FALSE);
     if (crv != CKR_OK) {
         sftk_FreeObject(key);
-        PORT_Free(buf);
         return sftk_mapWrap(crv);
     }
+
+    /* allocate the buffer to decrypt into
+     * this assumes the unwrapped key is never larger than the
+     * wrapped key. For all the mechanisms we support this is true */
+    buf = (unsigned char *)PORT_Alloc(ulWrappedKeyLen);
+    bsize = ulWrappedKeyLen;
 
     crv = NSC_Decrypt(hSession, pWrappedKey, ulWrappedKeyLen, buf, &bsize);
     if (crv != CKR_OK) {

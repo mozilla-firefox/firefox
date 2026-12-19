@@ -315,9 +315,6 @@ pk11_fastCert(PK11SlotInfo *slot, CK_OBJECT_HANDLE certID,
     // on the heap).
     c = nssTrustDomain_AddCertToCache(td, c);
     if (!c) {
-        if (NSS_GetError() == NSS_ERROR_INVALID_CERTIFICATE) {
-            PORT_SetError(SEC_ERROR_REUSED_ISSUER_AND_SERIAL);
-        }
         return NULL;
     }
     return STAN_GetCERTCertificateOrRelease(c);
@@ -361,7 +358,7 @@ PK11_MakeCertFromHandle(PK11SlotInfo *slot, CK_OBJECT_HANDLE certID,
         cert->slot = PK11_ReferenceSlot(slot);
         cert->pkcs11ID = certID;
         cert->ownSlot = PR_TRUE;
-        cert->series = PK11_GetSlotSeries(slot);
+        cert->series = slot->series;
     }
 
     trust = (CERTCertTrust *)PORT_ArenaAlloc(cert->arena, sizeof(CERTCertTrust));
@@ -759,9 +756,9 @@ find_certs_from_uri(const char *uriString, void *wincx)
 
     label = PK11URI_GetPathAttribute(uri, PK11URI_PATTR_OBJECT);
     if (label) {
-        nssTrustDomain_GetCertsForNicknameFromCache(defaultTD,
-                                                    label,
-                                                    certList);
+        (void)nssTrustDomain_GetCertsForNicknameFromCache(defaultTD,
+                                                          label,
+                                                          certList);
     } else {
         (void)nssTrustDomain_GetCertsFromCache(defaultTD, certList);
     }
@@ -948,9 +945,9 @@ find_certs_from_nickname(const char *nickname, void *wincx)
             nssPKIObjectCollection_Destroy(collection);
             goto loser;
         }
-        nssTrustDomain_GetCertsForNicknameFromCache(defaultTD,
-                                                    nickname,
-                                                    certList);
+        (void)nssTrustDomain_GetCertsForNicknameFromCache(defaultTD,
+                                                          nickname,
+                                                          certList);
         transfer_token_certs_to_collection(certList, token, collection);
         nssList_Clear(certList, cert_destructor);
         instances = nssToken_FindCertificatesByNickname(token,
@@ -966,9 +963,9 @@ find_certs_from_nickname(const char *nickname, void *wincx)
             PORT_Strchr(nickname, '@') != NULL) {
             char *lowercaseName = CERT_FixupEmailAddr(nickname);
             if (lowercaseName) {
-                nssTrustDomain_GetCertsForEmailAddressFromCache(defaultTD,
-                                                                lowercaseName,
-                                                                certList);
+                (void)nssTrustDomain_GetCertsForEmailAddressFromCache(defaultTD,
+                                                                      lowercaseName,
+                                                                      certList);
                 transfer_token_certs_to_collection(certList, token, collection);
                 nssList_Clear(certList, cert_destructor);
                 instances = nssToken_FindCertificatesByEmail(token,
@@ -1609,9 +1606,6 @@ PK11_FindCertByIssuerAndSNOnToken(PK11SlotInfo *slot,
     // 'cert'.
     cert = nssTrustDomain_AddCertToCache(td, cert);
     if (!cert) {
-        if (NSS_GetError() == NSS_ERROR_INVALID_CERTIFICATE) {
-            PORT_SetError(SEC_ERROR_REUSED_ISSUER_AND_SERIAL);
-        }
         goto loser;
     }
     /* on failure, cert is freed below */
@@ -1688,8 +1682,8 @@ pk11_keyIDHash_populate(void *wincx)
                    sizeof(CK_SLOT_ID));
             memcpy(&slotid->data[sizeof(CK_SLOT_ID)], &mlp->module->moduleID,
                    sizeof(SECMODModuleID));
-            cert_UpdateSubjectKeyIDSlotCheck(
-                slotid, PK11_GetSlotSeries(mlp->module->slots[i]));
+            cert_UpdateSubjectKeyIDSlotCheck(slotid,
+                                             mlp->module->slots[i]->series);
         }
     }
     SECMOD_ReleaseReadLock(moduleLock);
@@ -2113,7 +2107,7 @@ PK11_FindObjectForCert(CERTCertificate *cert, void *wincx, PK11SlotInfo **pSlot)
             cert->slot = PK11_ReferenceSlot(*pSlot);
             cert->pkcs11ID = certHandle;
             cert->ownSlot = PR_TRUE;
-            cert->series = PK11_GetSlotSeries(cert->slot);
+            cert->series = cert->slot->series;
         }
     }
 
@@ -2214,7 +2208,8 @@ PK11_TraverseCertsForSubjectInSlot(CERTCertificate *cert, PK11SlotInfo *slot,
         (void)nssToken_Destroy(token);
         return SECFailure;
     }
-    nssTrustDomain_GetCertsForSubjectFromCache(td, &subject, subjectList);
+    (void)nssTrustDomain_GetCertsForSubjectFromCache(td, &subject,
+                                                     subjectList);
     transfer_token_certs_to_collection(subjectList, token, collection);
     nssList_Clear(subjectList, cert_destructor);
     instances = nssToken_FindCertificatesBySubject(token, NULL,
@@ -2289,7 +2284,7 @@ PK11_TraverseCertsForNicknameInSlot(SECItem *nickname, PK11SlotInfo *slot,
     if (!nameList) {
         goto loser;
     }
-    nssTrustDomain_GetCertsForNicknameFromCache(td, nick, nameList);
+    (void)nssTrustDomain_GetCertsForNicknameFromCache(td, nick, nameList);
     transfer_token_certs_to_collection(nameList, token, collection);
     nssList_Clear(nameList, cert_destructor);
     instances = nssToken_FindCertificatesByNickname(token, NULL,
@@ -2645,12 +2640,12 @@ PK11_FindCertInSlot(PK11SlotInfo *slot, CERTCertificate *cert, void *wincx)
     CK_OBJECT_HANDLE certh;
 
     if (cert->slot == slot) {
-        int series = PK11_GetSlotSeries(slot);
         certh = cert->pkcs11ID;
-        if ((certh == CK_INVALID_HANDLE) || (cert->series != series)) {
+        if ((certh == CK_INVALID_HANDLE) ||
+            (cert->series != slot->series)) {
             certh = PK11_FindEncodedCertInSlot(slot, &cert->derCert, wincx);
             cert->pkcs11ID = certh;
-            cert->series = series;
+            cert->series = slot->series;
         }
     } else {
         certh = PK11_FindEncodedCertInSlot(slot, &cert->derCert, wincx);

@@ -252,7 +252,7 @@ nssTrustDomain_FindCertificatesBySubject(
     if (!subjectList) {
         return NULL;
     }
-    nssTrustDomain_GetCertsForSubjectFromCache(td, subject, subjectList);
+    (void)nssTrustDomain_GetCertsForSubjectFromCache(td, subject, subjectList);
     rvCerts = get_certs_from_list(subjectList);
     collection = nssCertificateCollection_Create(td, rvCerts);
     nssCertificateArray_Destroy(rvCerts);

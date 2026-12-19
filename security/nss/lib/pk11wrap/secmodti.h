@@ -68,6 +68,9 @@ struct PK11SlotInfoStr {
     PRTime authTime;     /* when were we last authenticated */
     int minPassword;     /* smallest legal password */
     int maxPassword;     /* largest legal password */
+    PRUint16 series;     /* break up the slot info into various groups of
+                          * inserted tokens so that keys and certs can be
+                          * invalidated */
     PRUint16 flagSeries; /* record the last series for the last event
                           * returned for this slot */
     PRBool flagState;    /* record the state of the last event returned for this
@@ -95,14 +98,11 @@ struct PK11SlotInfoStr {
     PRBool isActiveCard;
     unsigned int lastState;
 
-    /* nssTokenLock protects nssToken, lastLoginCheck, tokenInfo, and series */
+    /* nssTokenLock protects nssToken, lastLoginCheck, and tokenInfo */
     PRLock *nssTokenLock;
     NSSToken *nssToken;
     PRIntervalTime lastLoginCheck;
     CK_TOKEN_INFO tokenInfo;
-    PRUint16 series; /* break up the slot info into various groups of
-                      * inserted tokens so that keys and certs can be
-                      * invalidated */
 
     /* fast mechanism lookup */
     char mechanismBits[256];

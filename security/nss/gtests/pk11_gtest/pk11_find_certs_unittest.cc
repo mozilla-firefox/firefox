@@ -13,7 +13,6 @@
 #include "secmod.h"
 
 #include "gtest/gtest.h"
-#include "der_cert.h"
 #include "nss_scoped_ptrs.h"
 #include "util.h"
 #include "pk11_import.h"
@@ -135,30 +134,28 @@ class PK11FindCertsTestBase : public ::testing::Test {
       : m_slot(nullptr), test_cert_db_dir_("PK11FindCertsTestBase-") {}
 
   virtual void SetUp() {
-    OpenTestDB(test_cert_db_dir_,
-               ::testing::UnitTest::GetInstance()->current_test_info()->name(),
-               &m_slot);
-  }
-
-  virtual void TearDown() { CloseTestDB(test_cert_db_dir_, m_slot); }
-
-  void OpenTestDB(ScopedUniqueDirectory& dir, const std::string& description,
-                  PK11SlotInfo** slot) {
-    std::string mod_spec = "configDir='sql:" + dir.GetPath() +
-                           "' tokenDescription='" + description + "'";
-    *slot = SECMOD_OpenUserDB(mod_spec.c_str());
-    ASSERT_NE(nullptr, *slot);
+    std::string test_cert_db_path(test_cert_db_dir_.GetPath());
+    const char* test_name =
+        ::testing::UnitTest::GetInstance()->current_test_info()->name();
+    std::string mod_spec = "configDir='sql:";
+    mod_spec.append(test_cert_db_path);
+    mod_spec.append("' tokenDescription='");
+    mod_spec.append(test_name);
+    mod_spec.append("'");
+    m_slot = SECMOD_OpenUserDB(mod_spec.c_str());
+    ASSERT_NE(nullptr, m_slot);
     // A FIPS token needs a PIN before it will hold private keys.
-    if (PK11_IsFIPS() && PK11_NeedUserInit(*slot)) {
-      ASSERT_EQ(SECSuccess, PK11_InitPin(*slot, nullptr, ""));
+    if (PK11_IsFIPS() && PK11_NeedUserInit(m_slot)) {
+      ASSERT_EQ(SECSuccess, PK11_InitPin(m_slot, nullptr, ""));
     }
   }
 
-  void CloseTestDB(ScopedUniqueDirectory& dir, PK11SlotInfo* slot) {
-    ASSERT_EQ(SECSuccess, SECMOD_CloseUserDB(slot));
-    PK11_FreeSlot(slot);
-    ASSERT_EQ(0, unlink((dir.GetPath() + "/cert9.db").c_str()));
-    ASSERT_EQ(0, unlink((dir.GetPath() + "/key4.db").c_str()));
+  virtual void TearDown() {
+    ASSERT_EQ(SECSuccess, SECMOD_CloseUserDB(m_slot));
+    PK11_FreeSlot(m_slot);
+    std::string test_cert_db_path(test_cert_db_dir_.GetPath());
+    ASSERT_EQ(0, unlink((test_cert_db_path + "/cert9.db").c_str()));
+    ASSERT_EQ(0, unlink((test_cert_db_path + "/key4.db").c_str()));
   }
 
   PK11SlotInfo* m_slot;
@@ -711,101 +708,6 @@ TEST_F(PK11FindCertsByEmailTest, EmailCacheCleanupAfterSameSubjectCerts) {
   ScopedCERTCertList result(
       PK11_FindCertsFromNickname("a@example.com", nullptr));
   EXPECT_TRUE(!result || CERT_LIST_EMPTY(result.get()));
-}
-
-class PK11SameIssuerSerialTest : public PK11FindCertsTestBase {
- protected:
-  PK11SameIssuerSerialTest()
-      : m_slot2(nullptr), test_cert_db_dir2_("PK11SameIssuerSerialTest-") {}
-
-  void SetUp() override {
-    PK11FindCertsTestBase::SetUp();
-    OpenTestDB(test_cert_db_dir2_, "second", &m_slot2);
-  }
-
-  void TearDown() override {
-    CloseTestDB(test_cert_db_dir2_, m_slot2);
-    PK11FindCertsTestBase::TearDown();
-  }
-
-  PK11SlotInfo* m_slot2;
-  ScopedUniqueDirectory test_cert_db_dir2_;
-};
-
-TEST_F(PK11SameIssuerSerialTest, DistinctEncodingsOnTwoTokens) {
-  Bytes derA = MakeTestCert("same issuer and serial", 1, {1});
-  Bytes derB = MakeTestCert("same issuer and serial", 1, {2});
-  SECItem itemA = {siBuffer, derA.data(), (unsigned int)derA.size()};
-  SECItem itemB = {siBuffer, derB.data(), (unsigned int)derB.size()};
-
-  ScopedCERTCertificate certA(CERT_NewTempCertificate(
-      CERT_GetDefaultCertDB(), &itemA, nullptr, false, true));
-  ASSERT_NE(nullptr, certA);
-  ASSERT_EQ(SECSuccess, PK11_ImportCert(m_slot, certA.get(), CK_INVALID_HANDLE,
-                                        "certA", false));
-
-  // B has to be created with C_CreateObject, since PK11_ImportCert would
-  // reject it for colliding with A.
-  Bytes serial = DerTagged(0x02, {1});
-  static const char kLabelB[] = "certB";
-  CK_OBJECT_CLASS cls = CKO_CERTIFICATE;
-  CK_CERTIFICATE_TYPE type = CKC_X_509;
-  CK_BBOOL ck_true = CK_TRUE;
-  CK_ATTRIBUTE tmpl[] = {
-      {CKA_CLASS, &cls, sizeof(cls)},
-      {CKA_CERTIFICATE_TYPE, &type, sizeof(type)},
-      {CKA_TOKEN, &ck_true, sizeof(ck_true)},
-      {CKA_LABEL, const_cast<char*>(kLabelB),
-       static_cast<CK_ULONG>(strlen(kLabelB))},
-      {CKA_VALUE, derB.data(), static_cast<CK_ULONG>(derB.size())},
-      {CKA_ISSUER, certA->derIssuer.data, certA->derIssuer.len},
-      {CKA_SUBJECT, certA->derSubject.data, certA->derSubject.len},
-      {CKA_SERIAL_NUMBER, serial.data(), static_cast<CK_ULONG>(serial.size())},
-  };
-  ScopedPK11GenericObject objB(
-      PK11_CreateGenericObject(m_slot2, tmpl, PR_ARRAY_SIZE(tmpl), PR_TRUE));
-  ASSERT_NE(nullptr, objB);
-
-  ScopedCERTCertificate certB(
-      PK11_FindCertFromDERCertItem(m_slot2, &itemB, nullptr));
-  EXPECT_EQ(nullptr, certB);
-  EXPECT_EQ(SEC_ERROR_REUSED_ISSUER_AND_SERIAL, PORT_GetError());
-
-  ScopedCERTCertList inSlot2(PK11_ListCertsInSlot(m_slot2));
-  ASSERT_NE(nullptr, inSlot2);
-  size_t count = 0;
-  for (CERTCertListNode* node = CERT_LIST_HEAD(inSlot2);
-       !CERT_LIST_END(node, inSlot2); node = CERT_LIST_NEXT(node)) {
-    EXPECT_TRUE(SECITEM_ItemsAreEqual(&node->cert->derCert, &itemB));
-    count++;
-  }
-  EXPECT_EQ(1U, count);
-
-  bool sawA = false, sawB = false;
-  ScopedCERTCertList all(PK11_ListCerts(PK11CertListAll, nullptr));
-  ASSERT_NE(nullptr, all);
-  for (CERTCertListNode* node = CERT_LIST_HEAD(all); !CERT_LIST_END(node, all);
-       node = CERT_LIST_NEXT(node)) {
-    const char* nick = static_cast<const char*>(node->appData);
-    if (SECITEM_ItemsAreEqual(&node->cert->derCert, &itemA)) {
-      sawA = true;
-      ASSERT_NE(nullptr, nick);
-      EXPECT_EQ(nullptr, strstr(nick, "certB"));
-    } else if (SECITEM_ItemsAreEqual(&node->cert->derCert, &itemB)) {
-      sawB = true;
-      ASSERT_NE(nullptr, nick);
-      EXPECT_EQ(nullptr, strstr(nick, "certA"));
-    }
-  }
-  EXPECT_TRUE(sawA);
-  EXPECT_TRUE(sawB);
-
-  ScopedPK11SlotList slotsForA(PK11_GetAllSlotsForCert(certA.get(), nullptr));
-  ASSERT_NE(nullptr, slotsForA);
-  for (PK11SlotListElement* le = PK11_GetFirstSafe(slotsForA.get()); le;
-       le = PK11_GetNextSafe(slotsForA.get(), le, PR_FALSE)) {
-    EXPECT_NE(m_slot2, le->slot);
-  }
 }
 
 class PK11FindRawPrivateKeys : public PK11FindCertsTestBase {
