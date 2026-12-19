@@ -83,12 +83,10 @@ async function startChat(browser, aiWindow, mockEngineManager) {
 async function getChatHeaderMenuRoot(aiWindow) {
   await TestUtils.waitForCondition(
     () =>
-      aiWindow.shadowRoot?.querySelector("smartwindow-history-menu")
-        ?.shadowRoot,
+      aiWindow.shadowRoot?.querySelector("smartwindow-more-menu")?.shadowRoot,
     "Wait for the chat header menu to render"
   );
-  return aiWindow.shadowRoot.querySelector("smartwindow-history-menu")
-    .shadowRoot;
+  return aiWindow.shadowRoot.querySelector("smartwindow-more-menu").shadowRoot;
 }
 
 /**

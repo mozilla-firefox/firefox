@@ -184,8 +184,8 @@
       "chrome://browser/content/aiwindow/components/smartwindow-group-tabs.mjs": [
         "../../../browser/components/aiwindow/ui/components/smartwindow-group-tabs/smartwindow-group-tabs.mjs"
       ],
-      "chrome://browser/content/aiwindow/components/smartwindow-history-menu.mjs": [
-        "../../../browser/components/aiwindow/ui/components/smartwindow-history-menu/smartwindow-history-menu.mjs"
+      "chrome://browser/content/aiwindow/components/smartwindow-more-menu.mjs": [
+        "../../../browser/components/aiwindow/ui/components/smartwindow-more-menu/smartwindow-more-menu.mjs"
       ],
       "chrome://browser/content/aiwindow/components/smartwindow-onboarding.mjs": [
         "../../../browser/components/aiwindow/ui/components/smartwindow-onboarding/smartwindow-onboarding.mjs"

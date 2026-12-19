@@ -4,11 +4,11 @@
 
 import { html } from "chrome://global/content/vendor/lit.all.mjs";
 // eslint-disable-next-line import-x/no-unassigned-import
-import "chrome://browser/content/aiwindow/components/smartwindow-history-menu.mjs";
+import "chrome://browser/content/aiwindow/components/smartwindow-more-menu.mjs";
 
 export default {
-  title: "Domain-specific UI Widgets/AI Window/Smartwindow History Menu",
-  component: "smartwindow-history-menu",
+  title: "Domain-specific UI Widgets/AI Window/Smartwindow More Menu",
+  component: "smartwindow-more-menu",
   argTypes: {
     mode: {
       options: ["sidebar", "fullpage"],
@@ -41,10 +41,10 @@ aiwindow-fullpage-more =
 
 const Template = ({ mode, recentChats }) => html`
   <div style="padding: 40px; position: relative;">
-    <smartwindow-history-menu
+    <smartwindow-more-menu
       mode=${mode}
       .recentChats=${recentChats}
-    ></smartwindow-history-menu>
+    ></smartwindow-more-menu>
   </div>
 `;
 

@@ -342,6 +342,13 @@ smart-actions-setting =
     .label = Show suggestions
     .description = See suggestions tailored to each page.
 
+## The Show Suggestions submenu in the Smart Window sidebar’s menu, for
+## choosing where suggestions show.
+
+smart-actions-placement = Show Suggestions
+smart-actions-placement-toolbar = Above Webpage and in Sidebar
+smart-actions-placement-sidebar = Only in Sidebar
+
 ## Page actions that start a task watching the page for changes. Each
 ## -condition message fills in what the task's form watches for.
 ## Variables:
@@ -596,6 +603,18 @@ smart-actions-menu-search-in-tab =
 smart-actions-menu-continue-chat =
     .label = Continue the sidebar conversation
     .accesskey = s
+# Checked, opening the sidebar while suggestions show above the webpage
+# moves their suggested questions into the sidebar’s conversation starters.
+# Unchecked, they stay above the webpage and the sidebar shows them too.
+smart-actions-menu-chats-to-sidebar =
+    .label = Move chats to the sidebar
+    .accesskey = v
+# Checked, the Smart Window sidebar’s menu offers Show Suggestions, for
+# choosing whether suggestions show above the webpage or only in the
+# sidebar.
+smart-actions-menu-sidebar-menu =
+    .label = Suggestions in sidebar menu
+    .accesskey = m
 # Prompt settings for suggestions. Checkboxes use the untranslated
 # placeholder name, such as {page_text}.
 smart-actions-menu-prompt =

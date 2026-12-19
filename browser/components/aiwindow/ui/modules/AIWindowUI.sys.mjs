@@ -746,6 +746,15 @@ export const AIWindowUI = {
   },
 
   /**
+   * @param {Window} win
+   * @returns {boolean} Whether the open sidebar shows its conversation
+   *   starters, which it doesn't once its chat has started.
+   */
+  sidebarShowsStarters(win) {
+    return !!this._getSidebarAiWindow(win)?.showStarters;
+  },
+
+  /**
    * Gets the sidebar instance of the ai-window component
    *
    * @param {Window} win

@@ -18,22 +18,27 @@ const FULLPAGE_MORE_MENU_ID = "fullpage-more-menu";
  */
 
 /**
- * The Smart Window chat history entry point: a "..." menu in the sidebar, and a
- * labeled New chat / Chat history / More row in fullpage.
+ * The Smart Window "..." menu in the sidebar, for chat history, where page
+ * suggestions show and settings, and a labeled New chat / Chat history / More
+ * row in fullpage.
  *
  * Presentational only. Recent chats arrive via `recentChats`; actions are
- * dispatched as `smartwindow-history-menu:*` events for the host to handle:
+ * dispatched as `smartwindow-more-menu:*` events for the host to handle:
  * new-chat, open-chat (detail `{ conversationId }`), view-all-chats,
  * open-settings, and request-recent-chats (asks the host to refresh
  * `recentChats`).
  *
  * @property {"sidebar"|"fullpage"} mode - Layout to render.
  * @property {RecentChat[]} recentChats - Recent conversations to list.
+ * @property {?("toolbar"|"sidebar")} suggestionsMode - Where the
+ *   page's suggestions show, offered as a submenu in the sidebar, or null to
+ *   leave it out. Choosing one dispatches set-suggestions (detail `{ mode }`).
  */
-export class SmartwindowHistoryMenu extends MozLitElement {
+export class SmartwindowMoreMenu extends MozLitElement {
   static properties = {
     mode: { type: String, reflect: true },
     recentChats: { type: Array },
+    suggestionsMode: { type: String },
     view: { type: String, state: true },
   };
 
@@ -46,7 +51,7 @@ export class SmartwindowHistoryMenu extends MozLitElement {
 
   #dispatch(type, detail) {
     this.dispatchEvent(
-      new CustomEvent(`smartwindow-history-menu:${type}`, {
+      new CustomEvent(`smartwindow-more-menu:${type}`, {
         detail,
         bubbles: true,
         composed: true,
@@ -82,6 +87,11 @@ export class SmartwindowHistoryMenu extends MozLitElement {
   #onBackClick(event) {
     event.stopPropagation();
     this.view = "main";
+  }
+
+  #onSuggestionsNavClick(event) {
+    event.stopPropagation();
+    this.view = "suggestions";
   }
 
   /**
@@ -124,6 +134,13 @@ export class SmartwindowHistoryMenu extends MozLitElement {
         data-l10n-id="aiwindow-history-menu-chat-history"
         @click=${this.#onChatHistoryNavClick}
       ></panel-item>
+      ${this.suggestionsMode
+        ? html`<panel-item
+            class="history-menu-nav"
+            @click=${this.#onSuggestionsNavClick}
+            data-l10n-id="smart-actions-placement"
+          ></panel-item>`
+        : ""}
       <panel-item
         data-l10n-id="aiwindow-history-menu-settings"
         @click=${this.#onOpenSettings}
@@ -131,7 +148,29 @@ export class SmartwindowHistoryMenu extends MozLitElement {
     `;
   }
 
-  #chatHistoryViewTemplate() {
+  #suggestionsViewTemplate() {
+    return html`
+      ${this.#subviewHeaderTemplate("smart-actions-placement")}
+      <hr />
+      ${[
+        ["toolbar", "smart-actions-placement-toolbar"],
+        ["sidebar", "smart-actions-placement-sidebar"],
+      ].map(
+        ([mode, l10nId]) =>
+          html`<panel-item
+            ?checked=${this.suggestionsMode === mode}
+            @click=${() => this.#dispatch("set-suggestions", { mode })}
+            data-l10n-id=${l10nId}
+            type="checkbox"
+          ></panel-item>`
+      )}
+    `;
+  }
+
+  /**
+   * @param {string} titleL10nId
+   */
+  #subviewHeaderTemplate(titleL10nId) {
     return html`
       <div class="history-menu-header">
         <moz-button
@@ -144,9 +183,15 @@ export class SmartwindowHistoryMenu extends MozLitElement {
         ></moz-button>
         <span
           class="history-menu-header-title"
-          data-l10n-id="aiwindow-history-menu-chat-history"
+          data-l10n-id=${titleL10nId}
         ></span>
       </div>
+    `;
+  }
+
+  #chatHistoryViewTemplate() {
+    return html`
+      ${this.#subviewHeaderTemplate("aiwindow-history-menu-chat-history")}
       <hr />
       ${this.#recentChatsListTemplate()}
     `;
@@ -167,9 +212,10 @@ export class SmartwindowHistoryMenu extends MozLitElement {
         class="history-menu"
         @shown=${this.#onSidebarMenuShown}
       >
-        ${this.view === "chats"
-          ? this.#chatHistoryViewTemplate()
-          : this.#mainViewTemplate()}
+        ${{
+          chats: () => this.#chatHistoryViewTemplate(),
+          suggestions: () => this.#suggestionsViewTemplate(),
+        }[this.view]?.() ?? this.#mainViewTemplate()}
       </panel-list>
     `;
   }
@@ -217,7 +263,7 @@ export class SmartwindowHistoryMenu extends MozLitElement {
     return html`
       <link
         rel="stylesheet"
-        href="chrome://browser/content/aiwindow/components/smartwindow-history-menu.css"
+        href="chrome://browser/content/aiwindow/components/smartwindow-more-menu.css"
       />
       ${this.mode === "fullpage"
         ? this.#fullpageTemplate()
@@ -226,4 +272,4 @@ export class SmartwindowHistoryMenu extends MozLitElement {
   }
 }
 
-customElements.define("smartwindow-history-menu", SmartwindowHistoryMenu);
+customElements.define("smartwindow-more-menu", SmartwindowMoreMenu);

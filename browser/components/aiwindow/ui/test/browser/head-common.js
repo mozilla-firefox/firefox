@@ -505,7 +505,9 @@ async function waitForSidebarClosed(win) {
  * Waits for the sidebar slide animation to settle into its open state. During an
  * open slide the box is uncollapsed up-front while the splitter stays hidden, so
  * the splitter becoming visible (in AIWindowUI._commitSidebarCollapsed) is the
- * signal that the slide has fully committed.
+ * signal that the slide has fully committed. A loaded sidebar that isn't laid
+ * out yet resizes once it is, which closes a panel opening meanwhile, so this
+ * also waits for that first resize.
  *
  * @param {Window} win - Window reference
  * @returns {Promise<Element>} - The sidebar box element
@@ -518,6 +520,14 @@ async function waitForSidebarOpen(win) {
       !box.collapsed && !splitter.collapsed && AIWindowUI.isSidebarOpen(win),
     "Wait for AI sidebar slide-open to finish"
   );
+  const sidebarWin =
+    win.document.getElementById("ai-window-browser")?.contentWindow;
+  if (
+    sidebarWin?.document.querySelector("ai-window") &&
+    !sidebarWin.innerWidth
+  ) {
+    await BrowserTestUtils.waitForEvent(sidebarWin, "resize");
+  }
   return box;
 }
 

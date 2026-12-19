@@ -596,6 +596,15 @@ export class SuggestionRequests {
 
   /**
    * @param {?string} page
+   * @returns {Promise<void>} Resolves once the page's request settles or is
+   *   dropped.
+   */
+  settled(page) {
+    return this.#entries.get(page)?.settled ?? Promise.resolve();
+  }
+
+  /**
+   * @param {?string} page
    * @param {?RequestEntry} [entry] - The request to cancel and drop.
    */
   #delete(page, entry = this.#entries.get(page)) {
@@ -655,9 +664,15 @@ export class SuggestionRequests {
     );
   }
 
-  clear() {
-    for (const page of [...this.#entries.keys()]) {
-      this.#delete(page);
+  /**
+   * @param {object} [options]
+   * @param {boolean} [options.keepAnswers] - Cancel only unfinished requests.
+   */
+  clear({ keepAnswers = false } = {}) {
+    for (const [page, entry] of this.#entries) {
+      if (!keepAnswers || entry.controller) {
+        this.#delete(page, entry);
+      }
     }
   }
 }

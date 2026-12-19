@@ -47,7 +47,7 @@ describe("New chat button", () => {
 
   it("is in the full page history menu", async () => {
     const historyMenu = await TestUtils.waitForCondition(() => {
-      const el = aiWindow.shadowRoot?.querySelector("smartwindow-history-menu");
+      const el = aiWindow.shadowRoot?.querySelector("smartwindow-more-menu");
       return el?.shadowRoot && el;
     }, "Wait for AI Window and history menu to render");
 
@@ -57,7 +57,7 @@ describe("New chat button", () => {
       "AI Window should be in fullpage mode"
     );
     // In fullpage the New chat button lives inside the
-    // <smartwindow-history-menu> top-actions row.
+    // <smartwindow-more-menu> top-actions row.
     Assert.ok(
       historyMenu.shadowRoot.querySelector(
         "[data-l10n-id='aiwindow-fullpage-new-chat']"

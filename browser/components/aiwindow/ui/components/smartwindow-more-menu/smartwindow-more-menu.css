@@ -160,6 +160,22 @@ moz-button.history-menu-button {
   background-position-x: right var(--panel-item-padding);
 }
 
+/* Checkable rows keep room for the checkmark, which only the checked one
+   shows, so their labels line up. */
+.history-menu panel-item[type="checkbox"]::part(button) {
+  background-position: var(--panel-item-padding) center;
+  background-repeat: no-repeat;
+  background-size: var(--panel-item-icon-size);
+  -moz-context-properties: fill;
+  fill: currentColor;
+  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
+  padding-inline-start: var(--panel-item-icon-inset);
+}
+
+.history-menu panel-item[type="checkbox"]::part(button):dir(rtl) {
+  background-position-x: right var(--panel-item-padding);
+}
+
 /* Main-view "Chat history" row: trailing chevron, no leading icon. */
 .history-menu .history-menu-nav::part(button) {
   background-image: url("chrome://global/skin/icons/arrow-right.svg");

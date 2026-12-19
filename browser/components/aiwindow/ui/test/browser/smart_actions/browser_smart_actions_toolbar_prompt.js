@@ -424,7 +424,7 @@ describe("Smart actions toolbar prompt", () => {
     Assert.stringMatches(
       content,
       new RegExp(
-        `^Suggest 3 for ${RegExp.escape(RECIPE_URL)} at ${getLocalIsoTime().slice(0, 10)}T\\d{2}:\\d{2}:\\d{2} ${RegExp.escape(Intl.DateTimeFormat().resolvedOptions().timeZone)}$`
+        `^Suggest 6 for ${RegExp.escape(RECIPE_URL)} at ${getLocalIsoTime().slice(0, 10)}T\\d{2}:\\d{2}:\\d{2} ${RegExp.escape(Intl.DateTimeFormat().resolvedOptions().timeZone)}$`
       ),
       "Has the local time and its timezone, and drops the empty open tabs section"
     );

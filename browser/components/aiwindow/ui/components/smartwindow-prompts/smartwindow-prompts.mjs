@@ -3,9 +3,10 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 import {
-  html,
-  nothing,
   classMap,
+  html,
+  ifDefined,
+  nothing,
 } from "chrome://global/content/vendor/lit.all.mjs";
 import { MozLitElement } from "chrome://global/content/lit-utils.mjs";
 // eslint-disable-next-line import-x/no-unassigned-import
@@ -28,7 +29,7 @@ function promptKey(swPrompt) {
  * A component for displaying conversation starter prompts.
  * Renders a list of prompt buttons that can be clicked to start a conversation.
  *
- * @property {Array<{text: string, type: string, previewIcons?: Array<{iconSrc: string}>, memory?: object, content?: object, id?: string, highlightExpiresAt?: number}>} prompts
+ * @property {Array<{text: string, type: string, iconSrc?: string, popup?: string, previewIcons?: Array<{iconSrc: string}>, memory?: object, content?: object, id?: string, highlightExpiresAt?: number}>} prompts
  *   - Array of prompt objects to display. "digest" prompts render as
  *   smartwindow-digest-prompt, and a "digest-create" prompt renders as
  *   smartwindow-digest-create-menu with its `suggestions`.
@@ -151,15 +152,17 @@ export class SmartWindowPrompts extends MozLitElement {
 
   #promptSelected(swPrompt) {
     const { text, type } = swPrompt;
-    const detail =
-      type === "resume"
-        ? {
-            text,
-            type,
-            memory: swPrompt.memory,
-            content: swPrompt.content,
-          }
-        : { text, type };
+    let detail = { text, type };
+    if (type === "resume") {
+      detail = {
+        text,
+        type,
+        memory: swPrompt.memory,
+        content: swPrompt.content,
+      };
+    } else if (type === "action") {
+      detail = { text, type, run: swPrompt.run };
+    }
 
     const event = new CustomEvent("SmartWindowPrompt:prompt-selected", {
       detail,
@@ -280,11 +283,13 @@ export class SmartWindowPrompts extends MozLitElement {
   #renderPrompt(swPrompt) {
     const pillButton = html`
       <moz-button
+        aria-label=${swPrompt.text}
+        .ariaHasPopup=${swPrompt.popup ?? null}
         class="sw-prompt-button"
         @click=${() => this.#promptSelected(swPrompt)}
-        @mouseenter=${this.#hasInteracted}
         @focusin=${this.#hasInteracted}
-        aria-label=${swPrompt.text}
+        iconsrc=${ifDefined(swPrompt.iconSrc)}
+        @mouseenter=${this.#hasInteracted}
       >
         ${this.#renderFavicons(swPrompt.previewIcons)}${swPrompt.text}
       </moz-button>

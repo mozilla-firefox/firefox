@@ -194,7 +194,11 @@ describe("Smart actions toolbar suggested features", () => {
         { type: "chat", label: "Can I freeze it?" },
       ]);
 
-      Assert.equal(content, "Suggest 1", "Asks for the one action left");
+      Assert.equal(
+        content,
+        "Suggest 4",
+        "Asks for the one action left and the sidebar's 3"
+      );
       Assert.deepEqual(
         suggestionLabels(page.win),
         ["Make it vegan"],

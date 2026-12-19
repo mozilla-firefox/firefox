@@ -6,12 +6,15 @@
 const { SmartActionsToolbar } = ChromeUtils.importESModule(
   "moz-src:///browser/components/aiwindow/ui/modules/SmartActionsToolbar.sys.mjs"
 );
+const CHATS_TO_SIDEBAR_PREF =
+  "browser.smartwindow.actionsToolbar.moveChatsToSidebar";
 const CONTINUE_CHAT_PREF = "browser.smartwindow.actionsToolbar.continueChat";
 const DISABLED_PREF = "browser.smartwindow.actionsToolbar.disabledActions";
 const EXPERIMENTAL_PREF = "browser.smartwindow.actionsToolbar.experimental";
 const LOCAL_ACTIONS_PREF = "browser.smartwindow.actionsToolbar.localActions";
 const RECIPE_URL = kindUrl("recipe");
 const SEARCH_IN_TAB_PREF = "browser.smartwindow.actionsToolbar.openSearchInTab";
+const SIDEBAR_MENU_PREF = "browser.smartwindow.actionsToolbar.sidebarMenu";
 const SKIP_PREF = "browser.smartwindow.actionsToolbar.skipPlaceholders";
 
 useFilePrefs([["browser.smartwindow.aitab.enabled", true]]);
@@ -22,11 +25,13 @@ describe("Smart actions toolbar menu", () => {
   usePrefs({
     set: [
       [AUTO_SUGGEST_PREF, false],
+      [CHATS_TO_SIDEBAR_PREF, true],
       [CONTINUE_CHAT_PREF, true],
       customPrompt("Suggest for {url}"),
       [EXPERIMENTAL_PREF, true],
       [LOCAL_ACTIONS_PREF, true],
       [SEARCH_IN_TAB_PREF, true],
+      [SIDEBAR_MENU_PREF, true],
       [TOOLBAR_PREF, true],
     ],
     clear: [[DISABLED_PREF], [SKIP_PREF]],
@@ -89,6 +94,8 @@ describe("Smart actions toolbar menu", () => {
         "smart-actions-menu-local-actions",
         "smart-actions-menu-search-in-tab",
         "smart-actions-menu-continue-chat",
+        "smart-actions-menu-chats-to-sidebar",
+        "smart-actions-menu-sidebar-menu",
         "smart-actions-menu-copy-details",
         "smart-actions-menu-copy-prompts",
       ],
@@ -240,6 +247,38 @@ describe("Smart actions toolbar menu", () => {
     Assert.ok(
       !Services.prefs.getBoolPref(SEARCH_IN_TAB_PREF),
       "Searches open in the current tab"
+    );
+  });
+
+  it("turns moving chats to the sidebar off", async () => {
+    const menu = await openMenu(page.win, await waitForSuggestButton(page.win));
+    Assert.ok(
+      menu
+        .querySelector("[data-pref=moveChatsToSidebar]")
+        .hasAttribute("checked"),
+      "Starts checked"
+    );
+
+    await chooseItem(menu, "smart-actions-menu-chats-to-sidebar");
+
+    Assert.ok(
+      !Services.prefs.getBoolPref(CHATS_TO_SIDEBAR_PREF),
+      "The bar keeps its chats"
+    );
+  });
+
+  it("takes Show Suggestions out of the sidebar menu", async () => {
+    const menu = await openMenu(page.win, await waitForSuggestButton(page.win));
+    Assert.ok(
+      menu.querySelector("[data-pref=sidebarMenu]").hasAttribute("checked"),
+      "Starts checked"
+    );
+
+    await chooseItem(menu, "smart-actions-menu-sidebar-menu");
+
+    Assert.ok(
+      !Services.prefs.getBoolPref(SIDEBAR_MENU_PREF),
+      "The sidebar menu leaves it out"
     );
   });
 

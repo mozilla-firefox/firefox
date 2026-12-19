@@ -23,7 +23,7 @@ import { RESUME_SECTION_EMPTY_REASON } from "chrome://browser/content/aiwindow/c
 // eslint-disable-next-line import-x/no-unassigned-import
 import "chrome://browser/content/aiwindow/components/kit-mention.mjs";
 // eslint-disable-next-line import-x/no-unassigned-import
-import "chrome://browser/content/aiwindow/components/smartwindow-history-menu.mjs";
+import "chrome://browser/content/aiwindow/components/smartwindow-more-menu.mjs";
 
 const { XPCOMUtils } = ChromeUtils.importESModule(
   "resource://gre/modules/XPCOMUtils.sys.mjs"
@@ -121,6 +121,8 @@ const lazy = XPCOMUtils.declareLazy({
     "moz-src:///browser/components/aiwindow/ui/modules/SmartWindowTelemetry.sys.mjs",
   ResumeActivity:
     "moz-src:///browser/components/aiwindow/ui/modules/ResumeActivity.sys.mjs",
+  SmartActionsToolbar:
+    "moz-src:///browser/components/aiwindow/ui/modules/SmartActionsToolbar.sys.mjs",
   NimbusFeatures: "resource://nimbus/ExperimentAPI.sys.mjs",
   isTabGroupMember: "chrome://browser/content/urlbar/SmartbarMentionUtils.mjs",
   tabManagementService:
@@ -231,13 +233,14 @@ const NIMBUS_VARIABLE_RESUME_ACTIVITY = "resumeActivity";
 const MAX_INTERACTION_COUNT = 1000;
 const HISTORY_MENU_MAX_RECENT_CHATS = 6;
 
-// Events dispatched by <smartwindow-history-menu> and handled here.
-const HISTORY_MENU_EVENTS = [
-  "smartwindow-history-menu:new-chat",
-  "smartwindow-history-menu:open-chat",
-  "smartwindow-history-menu:view-all-chats",
-  "smartwindow-history-menu:open-settings",
-  "smartwindow-history-menu:request-recent-chats",
+// Events dispatched by <smartwindow-more-menu> and handled here.
+const MORE_MENU_EVENTS = [
+  "smartwindow-more-menu:new-chat",
+  "smartwindow-more-menu:open-chat",
+  "smartwindow-more-menu:open-settings",
+  "smartwindow-more-menu:request-recent-chats",
+  "smartwindow-more-menu:set-suggestions",
+  "smartwindow-more-menu:view-all-chats",
 ];
 const MAX_SIDEBAR_STARTER_CACHE_KEYS = 20;
 const MAX_TOP_SITES = 8;
@@ -313,6 +316,7 @@ export class AIWindow extends MozLitElement {
     resumeSectionHidden: { type: Boolean, state: true },
     startersResolved: { type: Boolean, state: true },
     recentChats: { type: Array, state: true },
+    suggestionsMode: { type: String, state: true },
     smartPageType: { type: Object, state: true },
   };
 
@@ -764,8 +768,8 @@ export class AIWindow extends MozLitElement {
       "aiwindow-input-model-select:open-settings",
       this.#handleOpenModelSettings
     );
-    for (const eventName of HISTORY_MENU_EVENTS) {
-      this.ownerDocument.addEventListener(eventName, this.#onHistoryMenuEvent);
+    for (const eventName of MORE_MENU_EVENTS) {
+      this.ownerDocument.addEventListener(eventName, this.#onMoreMenuEvent);
     }
     this.ownerDocument.addEventListener("showing", this.#onPanelShowing);
 
@@ -797,6 +801,10 @@ export class AIWindow extends MozLitElement {
     Services.obs.addObserver(
       this.#onDigestEnabled,
       lazy.DigestActivity.DIGEST_ENABLED
+    );
+    Services.obs.addObserver(
+      this.#onToolbarActionsChanged,
+      "smartwindow-actions-changed"
     );
 
     this.#removeClientErrorListeners = installClientErrorListeners(
@@ -1068,6 +1076,10 @@ export class AIWindow extends MozLitElement {
       this.#onDigestEnabled,
       lazy.DigestActivity.DIGEST_ENABLED
     );
+    Services.obs.removeObserver(
+      this.#onToolbarActionsChanged,
+      "smartwindow-actions-changed"
+    );
 
     // Clean up Top Sites store observer
     if (this.#topSitesObserver) {
@@ -1102,11 +1114,8 @@ export class AIWindow extends MozLitElement {
       "aiwindow-input-model-select:open-settings",
       this.#handleOpenModelSettings
     );
-    for (const eventName of HISTORY_MENU_EVENTS) {
-      this.ownerDocument.removeEventListener(
-        eventName,
-        this.#onHistoryMenuEvent
-      );
+    for (const eventName of MORE_MENU_EVENTS) {
+      this.ownerDocument.removeEventListener(eventName, this.#onMoreMenuEvent);
     }
     this.ownerDocument.removeEventListener("showing", this.#onPanelShowing);
     this.#openPanel = null;
@@ -1501,6 +1510,11 @@ export class AIWindow extends MozLitElement {
     const abortController = new AbortController();
     this.#starterPromptsAbortController = abortController;
 
+    const toolbarWin = this.#topChromeWindow;
+    const suggestionsMode =
+      this.mode === MODE.SIDEBAR
+        ? lazy.SmartActionsToolbar.suggestionsMode(toolbarWin)
+        : null;
     if (clear) {
       this.#renderStarterPrompts([], false);
     }
@@ -1517,6 +1531,12 @@ export class AIWindow extends MozLitElement {
 
       const newTabStarterIds =
         await lazy.NewTabStarterGenerator.getPrompts(tabCount);
+      if (
+        abortController.signal.aborted ||
+        selectedTab !== this.#getCurrentTab()
+      ) {
+        return;
+      }
 
       // Kick off the sidebar generation concurrently so its request is issued
       // before the l10n await can be interrupted by a re-entrant call.
@@ -1524,37 +1544,53 @@ export class AIWindow extends MozLitElement {
       let startersKey = null;
       let sidebarStarters = null;
       if (this.mode === MODE.SIDEBAR && gBrowser) {
-        const { contextWebsites } = this.#smartbar.getCurrentContextData();
-        const contextTabs = contextWebsites.map(contextWebsite => ({
-          title: contextWebsite.label,
-          url: contextWebsite.url,
-        }));
+        if (suggestionsMode && !lazy.AIWindowUI.isSidebarOpen(toolbarWin)) {
+          // A closed sidebar doesn't ask for the bar's actions, and loads them
+          // when it opens.
+          if (this.#conversation) {
+            this.#conversation.transientStarterUrl = null;
+          }
+          sidebarStarters = [];
+        } else if (suggestionsMode) {
+          // Static starters fill in when the bar has none to spare.
+          sidebarStartersPromise = lazy.SmartActionsToolbar.startersForSidebar(
+            toolbarWin,
+            selectedTab
+          ).catch(error => {
+            lazy.log.error(
+              "[Prompts] Failed to get the suggestions toolbar's actions:",
+              error
+            );
+            return [];
+          });
+        } else {
+          const { contextWebsites } = this.#smartbar.getCurrentContextData();
+          const contextTabs = contextWebsites.map(contextWebsite => ({
+            title: contextWebsite.label,
+            url: contextWebsite.url,
+          }));
+          const memoriesEnabled =
+            this.#memoriesToggled ?? this.#memoriesIconShown;
+          startersKey = JSON.stringify({ contextTabs, memoriesEnabled });
+          sidebarStarters = this.#sidebarStarterCache.get(startersKey);
 
-        // Get memories setting from user preferences
-        const memoriesEnabled =
-          this.#memoriesToggled ?? this.#memoriesIconShown;
-        startersKey = JSON.stringify({
-          contextTabs,
-          memoriesEnabled,
-        });
-        sidebarStarters = this.#sidebarStarterCache.get(startersKey);
-
-        if (!sidebarStarters) {
-          sidebarStartersPromise = lazy
-            .generateConversationStartersSidebar(
-              contextTabs,
-              2,
-              memoriesEnabled,
-              this.conversationId,
-              abortController.signal
-            )
-            .catch(e => {
-              lazy.log.error(
-                "[Prompts] Failed to generate sidebar starters:",
-                e
-              );
-              return [];
-            });
+          if (!sidebarStarters) {
+            sidebarStartersPromise = lazy
+              .generateConversationStartersSidebar(
+                contextTabs,
+                2,
+                memoriesEnabled,
+                this.conversationId,
+                abortController.signal
+              )
+              .catch(e => {
+                lazy.log.error(
+                  "[Prompts] Failed to generate sidebar starters:",
+                  e
+                );
+                return [];
+              });
+          }
         }
       }
 
@@ -1573,7 +1609,7 @@ export class AIWindow extends MozLitElement {
         if (sidebarStartersPromise) {
           sidebarStarters = await sidebarStartersPromise;
 
-          if (sidebarStarters?.length) {
+          if (sidebarStarters?.length && startersKey !== null) {
             this.#sidebarStarterCache.delete(startersKey);
             if (
               this.#sidebarStarterCache.size >= MAX_SIDEBAR_STARTER_CACHE_KEYS
@@ -2587,6 +2623,10 @@ export class AIWindow extends MozLitElement {
    * @private
    */
   #handlePromptSelected = event => {
+    if (event.detail.type === "action") {
+      event.detail.run();
+      return;
+    }
     if (event.detail.type === "resume") {
       this.#handleResumePromptSelected(event.detail);
       return;
@@ -2723,6 +2763,31 @@ export class AIWindow extends MozLitElement {
     const starters = [...digestStarters, ...otherStarters];
     this.#conversation.transientStarters = starters;
     this.#renderStarterPrompts(starters, true, false);
+  };
+
+  /**
+   * Shows the bar's share of the page's suggestions again when
+   * they arrive or the bar shows or hides, while the sidebar's chat is still
+   * empty: right away when the sidebar is open, or when it opens again.
+   *
+   * @param {ChromeWindow} win - The window whose bar changed.
+   */
+  #onToolbarActionsChanged = win => {
+    const conversation = this.#conversation;
+    if (
+      this.mode !== MODE.SIDEBAR ||
+      win !== this.#topChromeWindow ||
+      conversation?.messageCount
+    ) {
+      return;
+    }
+    if (conversation) {
+      // Otherwise it would keep the starters it loaded for this page.
+      conversation.transientStarterUrl = null;
+    }
+    if (lazy.AIWindowUI.isSidebarOpen(win)) {
+      this.loadStarterPrompts(false, this.#getCurrentTab());
+    }
   };
 
   /**
@@ -3358,6 +3423,13 @@ export class AIWindow extends MozLitElement {
       }
       this.#getAIChatContentActor()?.setGeneratingOnChatContent(
         this.isGenerating
+      );
+    }
+    if (changedProps.has("showStarters") && this.mode === MODE.SIDEBAR) {
+      // The toolbar keeps the chats while the sidebar shows no starters.
+      Services.obs.notifyObservers(
+        this.#topChromeWindow,
+        "smartwindow-sidebar-starters-changed"
       );
     }
     if (changedProps.has("availableModels")) {
@@ -4081,23 +4153,30 @@ export class AIWindow extends MozLitElement {
     this.#topChromeWindow?.openPreferences("personalizeSmartWindow");
   }
 
-  // Handles action events from <smartwindow-history-menu>.
-  #onHistoryMenuEvent = event => {
+  // Handles action events from <smartwindow-more-menu>.
+  #onMoreMenuEvent = event => {
     switch (event.type) {
-      case "smartwindow-history-menu:new-chat":
+      case "smartwindow-more-menu:new-chat":
         this.onCreateNewChatClick();
         break;
-      case "smartwindow-history-menu:open-chat":
+      case "smartwindow-more-menu:open-chat":
         this.#onRecentChatSelected(event.detail.conversationId);
         break;
-      case "smartwindow-history-menu:view-all-chats":
+      case "smartwindow-more-menu:view-all-chats":
         this.#onViewAllChatsSelected();
         break;
-      case "smartwindow-history-menu:open-settings":
+      case "smartwindow-more-menu:open-settings":
         this.#onSmartWindowSettingsSelected();
         break;
-      case "smartwindow-history-menu:request-recent-chats":
+      case "smartwindow-more-menu:request-recent-chats":
         this.#refreshRecentChats();
+        this.suggestionsMode =
+          this.mode === MODE.SIDEBAR
+            ? lazy.SmartActionsToolbar.sidebarMenuMode(this.#topChromeWindow)
+            : null;
+        break;
+      case "smartwindow-more-menu:set-suggestions":
+        lazy.SmartActionsToolbar.setSuggestionsMode(event.detail.mode);
         break;
     }
   };
@@ -4117,12 +4196,13 @@ export class AIWindow extends MozLitElement {
     this.#openPanel = panel;
   };
 
-  // Renders the <smartwindow-history-menu> for the given mode.
+  // Renders the <smartwindow-more-menu> for the given mode.
   #historyMenu(mode) {
-    return html`<smartwindow-history-menu
+    return html`<smartwindow-more-menu
       mode=${mode}
       .recentChats=${this.recentChats}
-    ></smartwindow-history-menu>`;
+      .suggestionsMode=${this.suggestionsMode}
+    ></smartwindow-more-menu>`;
   }
 
   showSearchingIndicator(isSearching, searchQuery) {
