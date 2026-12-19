@@ -523,7 +523,7 @@ tasks.register("generateSDKBindings", JavaExec) {
     outputs.dir("${topobjdir}/widget/android/bindings")
 
     dependsOn project(':annotations').jar
-    dependsOn rootProject.verifyGleanVersion
+    dependsOn ":verifyGleanVersion"
 }
 
 // The published variant is the one the AAR brings into an application.

@@ -4,8 +4,8 @@
 
 import groovy.transform.Memoized
 
-def libLicense = properties.libLicense
-def libLicenseUrl = properties.libLicenseUrl
+def libLicense = findProperty('libLicense')
+def libLicenseUrl = findProperty('libLicenseUrl')
 
 static def getLocalPublicationTimestamp() {
     def date = new Date()

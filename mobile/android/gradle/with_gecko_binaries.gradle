@@ -24,7 +24,7 @@ ext.configureVariantWithGeckoBinaries = { variantName ->
         // `onVariants` runs before AGP creates these tasks, so defer the wiring with `configureEach`.
         ["generate${variantName.capitalize()}Assets", "merge${variantName.capitalize()}JniLibFolders"].each { taskName ->
             tasks.matching { it.name == taskName }.configureEach {
-                dependsOn rootProject.machStagePackage
+                dependsOn ":machStagePackage"
             }
         }
     }
@@ -67,7 +67,7 @@ ext.configureLibraryVariantWithJNIWrappers = { variantName, javacClasspath, modu
 
             dependsOn jarTask
             dependsOn annotationProcessorsJarTask
-            dependsOn rootProject.verifyGleanVersion
+            dependsOn ":verifyGleanVersion"
         }
     }
 }
