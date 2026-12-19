@@ -286,9 +286,8 @@ void GetBoxQuads(nsINode* aNode, const dom::BoxQuadOptions& aOptions,
     return;
   }
   AutoWeakFrame weakFrame(frame);
-  Document* ownerDoc = aNode->OwnerDoc();
   nsIFrame* relativeToFrame = GetFirstNonAnonymousFrameForNode(
-      relativeTo ? relativeTo : ownerDoc, aOptions);
+      relativeTo ? relativeTo : aNode->OwnerDoc(), aOptions);
   AutoWeakFrame weakRelativeToFrame(relativeToFrame);
   // The first frame might be destroyed now if the above call led to an
   // EnsureFrameForTextNode call. We need to get the first frame again
@@ -320,8 +319,8 @@ void GetBoxQuads(nsINode* aNode, const dom::BoxQuadOptions& aOptions,
   // GetBoxRectForFrame can modify relativeToFrame so call it first.
   nsPoint relativeToTopLeft =
       GetBoxRectForFrame(&relativeToFrame, CSSBoxType::Border).TopLeft();
-  AccumulateQuadCallback callback(ownerDoc, aResult, relativeToFrame,
-                                  relativeToTopLeft, aOptions);
+  AccumulateQuadCallback callback(frame->PresContext()->Document(), aResult,
+                                  relativeToFrame, relativeToTopLeft, aOptions);
 
   // Bug 1624653: Refactor this to get boxes in layer pixels, which we will
   // then convert into CSS units.
