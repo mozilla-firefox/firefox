@@ -64,7 +64,6 @@ import java.util.zip.ZipFile
 class ProjectPlugin : Plugin<Project> {
     override fun apply(project: Project) {
         val mozilla = project.extensions.create("mozilla", ProjectExtension::class.java)
-        mozilla.androidComponentsProject.convention(false)
         mozilla.ktfmtSourcePaths.convention(emptyList())
         mozilla.detektSourcePaths.convention(emptyList())
         mozilla.detektAutoCorrect.convention(true)

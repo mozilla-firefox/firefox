@@ -11,6 +11,7 @@ import org.gradle.api.GradleException
 import org.gradle.api.IsolatedAction
 import org.gradle.api.Project
 import org.gradle.api.initialization.Settings
+import org.gradle.api.tasks.testing.Test
 import org.tomlj.Toml
 import org.tomlj.TomlParseResult
 import java.io.File
@@ -40,6 +41,7 @@ data class ProjectSnapshot(
     val buildConfig: BuildConfig,
     val rootBuildExtras: Map<String, Any?>,
     val formatters: Formatters,
+    val disableAndroidComponentsTasks: Boolean,
 )
 
 class ProjectSetupAction(private val snapshot: ProjectSnapshot) : IsolatedAction<Project> {
@@ -59,10 +61,15 @@ class ProjectSetupAction(private val snapshot: ProjectSnapshot) : IsolatedAction
 
         project.pluginManager.apply(MozsearchPlugin::class.java)
         project.pluginManager.apply(ProjectPlugin::class.java)
-        project.extensions.configure(ProjectExtension::class.java) {
-            androidComponentsProject.set(
-                project.projectDir.absolutePath.replace('\\', '/').contains("/android-components/")
-            )
+        if (snapshot.disableAndroidComponentsTasks &&
+            project.projectDir.absolutePath.replace('\\', '/').contains("/android-components/")
+        ) {
+            project.tasks.configureEach {
+                if (this is Test || name.contains("lint")) {
+                    logger.debug("Disabling task $path")
+                    enabled = false
+                }
+            }
         }
         if (project.path == ":") {
             project.pluginManager.apply(BuildConfigPlugin::class.java)
@@ -76,7 +83,11 @@ private fun plainCopy(value: Any?): Any? = when (value) {
     else -> value
 }
 
-internal fun projectSnapshot(settings: Settings, buildConfig: BuildConfig): ProjectSnapshot {
+internal fun projectSnapshot(
+    settings: Settings,
+    buildConfig: BuildConfig,
+    disableAndroidComponentsTasks: Boolean,
+): ProjectSnapshot {
     val extra = settings.gradle.extensions.extraProperties
     @Suppress("UNCHECKED_CAST")
     val mozconfig = plainCopy(extra["mozconfig"]) as Map<String, Any?>
@@ -101,6 +112,7 @@ internal fun projectSnapshot(settings: Settings, buildConfig: BuildConfig): Proj
             ktfmt = catalogLibrary(catalog, "ktfmt"),
             googleJavaFormat = catalogLibrary(catalog, "google-java-format"),
         ),
+        disableAndroidComponentsTasks,
     )
 }
 
