@@ -1388,6 +1388,19 @@ add_task(async function test_an_installed_widget_loads_on_new_tab() {
         ),
       "Waiting for the card"
     );
+    let aboutItem = () =>
+      content.document.querySelector(
+        `moz-widget[widget-id="${widgetId}"] panel-item[data-l10n-id="newtab-widget-about-menu-item"]`
+      );
+    await ContentTaskUtils.waitForCondition(
+      () => aboutItem()?.textContent,
+      "Waiting for the About item to translate"
+    );
+    Assert.equal(
+      aboutItem().textContent,
+      "About This Widget",
+      "The About item is translated"
+    );
   });
   let frame = await TestUtils.waitForCondition(
     () =>

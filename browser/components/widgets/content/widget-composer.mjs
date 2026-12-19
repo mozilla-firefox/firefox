@@ -262,11 +262,10 @@ export class WidgetComposer extends MozLitElement {
                 src="chrome://global/skin/icons/lightbulb.svg"
                 alt=""
               />
-              <ul slot="actions" class="tip-body">
-                <li data-l10n-id="widget-composer-tip-do"></li>
-                <li data-l10n-id="widget-composer-tip-show"></li>
-                <li data-l10n-id="widget-composer-tip-edit"></li>
-              </ul>
+              <div slot="actions" class="tip-body">
+                <p data-l10n-id="widget-composer-tip-describe"></p>
+                <p data-l10n-id="widget-composer-tip-refine"></p>
+              </div>
             </moz-promo>`
           : nothing}
       </div>

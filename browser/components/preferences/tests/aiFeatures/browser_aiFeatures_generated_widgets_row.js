@@ -127,6 +127,34 @@ describe("settings ai features", () => {
         Assert.equal(fieldset.getAttribute("label"), "Custom widgets");
       });
 
+      it("resolves the Labs entry strings in Settings", async () => {
+        let [label] = await paneDoc.l10n.formatMessages([
+          { id: "experimental-features-custom-widgets" },
+        ]);
+        Assert.ok(label, "The Labs entry label message exists");
+        Assert.equal(
+          label.attributes.find(a => a.name == "label").value,
+          "Custom widgets"
+        );
+
+        let [description] = await paneDoc.l10n.formatMessages([
+          { id: "experimental-features-custom-widgets-description" },
+        ]);
+        Assert.ok(description, "The Labs entry description message exists");
+        Assert.ok(
+          description.value.startsWith(
+            "Build widgets for your homepage or sidebar"
+          ),
+          "The description starts as expected"
+        );
+        for (let name of ["learn-more", "connect"]) {
+          Assert.ok(
+            description.value.includes(`data-l10n-name="${name}"`),
+            `The description has the ${name} link`
+          );
+        }
+      });
+
       it("links to the custom widgets support page", async () => {
         const doc = paneDoc;
         await enrolInLabsAndWait(doc);

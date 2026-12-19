@@ -197,12 +197,6 @@ widget-composer {
   text-decoration: underline;
 }
 
-#sign-in-example-heading {
-  margin-block-start: calc(var(--space-small) + var(--space-xxsmall));
-  padding-block-start: var(--space-large);
-  border-block-start: var(--border-width) solid color-mix(in srgb, currentColor 18%, transparent);
-}
-
 #sign-in-example-prompt {
   display: flex;
   align-items: center;
