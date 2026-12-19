@@ -2,7 +2,6 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-import groovy.lang.GroovyObject
 import org.gradle.api.Plugin
 import org.gradle.api.flow.FlowAction
 import org.gradle.api.flow.FlowParameters
@@ -88,12 +87,10 @@ abstract class DependenciesPlugin : Plugin<Settings> {
         val onTry = settings.providers.environmentVariable("MOZ_SOURCE_REPO")
             .orNull == "https://hg.mozilla.org/try"
 
-        // `mobile/android/shared-settings.gradle` sets `config` in `projectsLoaded`, which is
-        // after this plugin is applied, so resolve the version lazily.
-        @Suppress("GradleProjectIsolation")
+        // `org.mozilla.conventions.settings` sets `componentsVersion` once the settings are
+        // evaluated, which is after this plugin is applied, so resolve the version lazily.
         val componentsVersion = lazy {
-            val config = settings.gradle.rootProject.extensions.extraProperties["config"] as GroovyObject
-            config.getProperty("componentsVersion") as String
+            settings.gradle.extensions.extraProperties["componentsVersion"] as String
         }
 
         ComponentsDependencies.initialize(appservicesInTree, onTry, componentsVersion)

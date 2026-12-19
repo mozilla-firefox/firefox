@@ -14,6 +14,8 @@ inline fun Any?.isTruthy(): Boolean {
         false -> false
         0 -> false
         "" -> false
+        is Collection<*> -> isNotEmpty()
+        is Map<*, *> -> isNotEmpty()
         else -> true
     }
 }

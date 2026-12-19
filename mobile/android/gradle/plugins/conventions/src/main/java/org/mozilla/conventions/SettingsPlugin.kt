@@ -47,31 +47,21 @@ abstract class SettingsPlugin : Plugin<Settings> {
             settings.startParameter.projectProperties["disableAndroidComponentsTasks"]?.toBoolean() ?: false
         )
 
-        loadBuildConfig(settings)
+        val buildConfig = loadBuildConfig(settings)
 
         settings.gradle.settingsEvaluated {
             configureAutoPublish(settings)
-        }
 
-        settings.gradle.allprojects {
-            pluginManager.apply(MozsearchPlugin::class.java)
-            pluginManager.apply(ProjectPlugin::class.java)
-            extensions.configure(ProjectExtension::class.java) {
-                androidComponentsProject.set(
-                    projectDir.absolutePath.replace('\\', '/').contains("/android-components/")
-                )
-            }
-        }
-
-        settings.gradle.rootProject {
-            pluginManager.apply(BuildConfigPlugin::class.java)
+            val snapshot = projectSnapshot(settings, buildConfig)
+            settings.gradle.extensions.extraProperties["componentsVersion"] = snapshot.config.componentsVersion
+            settings.gradle.lifecycle.beforeProject(ProjectSetupAction(snapshot))
         }
 
         configureAcTestAndLintDisabling(settings, extension)
         initializeBuildMetrics(settings, configStartMs)
     }
 
-    private fun loadBuildConfig(settings: Settings) {
+    private fun loadBuildConfig(settings: Settings): BuildConfig {
         val mozconfig = settings.gradle.extensions.extraProperties["mozconfig"] as Map<*, *>
         val topsrcdir = mozconfig["topsrcdir"] as String
         val rootDir = settings.rootDir.absolutePath
@@ -89,6 +79,7 @@ abstract class SettingsPlugin : Plugin<Settings> {
         }
 
         includeProjects(settings, buildConfig, baseDir, shouldIncludeProject)
+        return buildConfig
     }
 
     // Configures automatic publication of local Application Services and/or Glean

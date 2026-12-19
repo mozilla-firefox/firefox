@@ -378,7 +378,7 @@ afterEvaluate {
     }
 }
 
-version = getVersionNumber()
+version = versionNumber
 println("GeckoView version = " + version)
 group = 'org.mozilla.geckoview'
 
