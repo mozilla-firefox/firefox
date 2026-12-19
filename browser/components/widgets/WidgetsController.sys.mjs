@@ -21,7 +21,7 @@ ChromeUtils.defineESModuleGetters(lazy, {
 ChromeUtils.defineLazyGetter(
   lazy,
   "l10n",
-  () => new Localization(["preview/widgets.ftl"])
+  () => new Localization(["browser/customWidgets.ftl"])
 );
 
 const AlertNotification = Components.Constructor(
@@ -94,15 +94,18 @@ async function openSidebar() {
  * opens that sidebar.
  *
  * @param {string} l10nId - One of NOTIFICATIONS.
+ * @param {object} [args] - Fluent arguments for the message.
  * @returns {Promise<void>} Resolves once the notification is shown or skipped.
  */
-async function notify(l10nId) {
+async function notify(l10nId, args) {
   try {
     if (isSidebarShowing()) {
       return;
     }
 
-    let [{ attributes }] = await lazy.l10n.formatMessages([{ id: l10nId }]);
+    let [{ attributes }] = await lazy.l10n.formatMessages([
+      { id: l10nId, args },
+    ]);
     let title = attributes.find(attribute => attribute.name == "title").value;
     let body = attributes.find(attribute => attribute.name == "body").value;
     let alertsService = Cc["@mozilla.org/alerts-service;1"].getService(
@@ -272,7 +275,7 @@ export class WidgetsController {
     WidgetsController.lastFailure.clear();
     try {
       let addon = await lazy.WidgetCreator.create({ prompt, widgetId });
-      notify(NOTIFICATIONS.CREATED);
+      notify(NOTIFICATIONS.CREATED, { name: addon.name });
       return addon.id;
     } catch (error) {
       if (error.name == "AbortError") {

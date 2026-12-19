@@ -119,3 +119,8 @@ experimental-features-resource-monitor-description = See estimated memory and CP
 experimental-features-copy-clean-link =
     .label = Set ‘Copy Clean Link’ as the default copy option
 experimental-features-copy-clean-link-description = Automatically scrub clutter and trackers from your links as you copy them, making the Copy Clean Link feature the default copy.
+
+# Custom widgets are widgets that people create by describing them to AI.
+experimental-features-custom-widgets =
+    .label = Custom widgets
+experimental-features-custom-widgets-description = Build widgets for your homepage or sidebar by simply describing what you want, like a habit tracker or word counter. For your privacy, Mozilla can’t access your widgets.<br/><a data-l10n-name="learn-more">Learn more</a><br/><a data-l10n-name="connect">Share feedback</a>

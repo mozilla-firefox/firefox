@@ -1751,6 +1751,50 @@ newtab-widget-wrexhamafc-view-fixtures = Fixtures
 # Menu item opening the New Tab customize panel, where wallpapers are chosen.
 newtab-widget-wrexhamafc-menu-wallpapers = Wallpapers
 
+## Custom widgets, which people create by describing them in the Custom
+## Widgets sidebar.
+
+# Shown at the end of the “Manage widgets” subpanel of the Customize panel
+# until someone has a custom widget, next to a button that opens the Custom
+# Widgets sidebar, where people describe a widget and Firefox builds it.
+newtab-widget-manage-first-widget-message = Build your first custom widget
+# Button that opens the Custom Widgets sidebar.
+newtab-widget-manage-first-widget-button =
+    .label = Create a widget
+
+# Heading of the section at the end of the “Manage widgets” subpanel of the
+# Customize panel once someone has a custom widget.
+newtab-widget-manage-custom-widgets-title = Custom widgets
+# Button that opens the Custom Widgets sidebar.
+newtab-widget-manage-custom-widgets-button =
+    .label = Manage custom widgets
+
+# Button next to the Widgets section heading on New Tab, shown whenever the
+# Custom Widgets feature is available, whether or not the user has created any
+# custom widgets. Opens the Custom Widgets sidebar.
+newtab-widget-section-create-widget-button =
+    .label = Create a widget
+
+## “About” dialog showing information on a custom widget.
+
+# Context menu item that opens the About dialog for a custom widget.
+newtab-widget-about-menu-item = About This Widget
+
+newtab-widget-about-title = About this custom widget
+newtab-widget-about-description-label = How you described this widget
+# Followed, on a new line, by the widget’s creation date
+newtab-widget-about-created-label = Created
+# Variables:
+#   $date (number) - when the widget was created.
+newtab-widget-about-created-date = { DATETIME($date, month: "short", day: "numeric", year: "numeric") }
+# Followed, on a new line, by the widget’s last update date
+newtab-widget-about-updated-label = Updated
+# Variables:
+#   $date (number) - when the widget was last updated.
+newtab-widget-about-updated-date = { DATETIME($date, month: "short", day: "numeric", year: "numeric") }
+newtab-widget-about-ai-note = AI can make mistakes. Check that your widget works as expected.
+newtab-widget-about-close-button = Close
+
 ## Strings for the navigable panels that new tab content area can be
 ## split into.
 

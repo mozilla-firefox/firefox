@@ -26,7 +26,6 @@ add_task(async function test_signed_out_shows_prompt() {
   const button = prompt.querySelector("#sign-in-button");
   const learnMore = prompt.querySelector("#sign-in-learn-more");
   const description = prompt.querySelector("#sign-in-description");
-  const exampleHeading = prompt.querySelector("#sign-in-example-heading");
   const kit = prompt.querySelector("#sign-in-kit");
   await TestUtils.waitForCondition(
     () => kit.complete && kit.naturalWidth > 0,
@@ -43,10 +42,14 @@ add_task(async function test_signed_out_shows_prompt() {
     "Build helpful tools for your homepage or sidebar.",
     "The description is translated"
   );
+  ok(
+    !prompt.querySelector("#sign-in-example-heading"),
+    "There is no heading above the example prompt"
+  );
   is(
-    exampleHeading.textContent,
-    "Describe your widget. Watch it appear.",
-    "The example heading is translated"
+    prompt.querySelector("#sign-in-example-prompt").textContent.trim(),
+    "A habit tracker with a calendar",
+    "The example prompt is translated"
   );
   is(
     prompt.querySelector("#sign-in-calendar strong").textContent,

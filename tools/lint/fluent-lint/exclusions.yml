@@ -207,9 +207,10 @@ CO01:
         - add-engine-name-placeholder
         # browser/appmenu.ftl
         - appmenu-other-protection-header2
-        # browser/locales-preview/widgets.ftl
-        - experimental-features-custom-widgets-description
+        # browser/aiFeatures.ftl
         - preferences-ai-controls-custom-widgets-group
+        # toolkit/firefoxlabs/features.ftl
+        - experimental-features-custom-widgets-description
     files:
         - browser/locales/en-US/browser/profile/default-bookmarks.ftl
         - toolkit/locales/en-US/toolkit/about/aboutMozilla.ftl

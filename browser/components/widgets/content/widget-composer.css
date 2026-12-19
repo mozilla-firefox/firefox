@@ -50,8 +50,12 @@
 }
 
 .tip-body {
-  margin-block: 0;
-  padding-inline-start: var(--space-large);
+  display: grid;
+  gap: var(--space-large);
+}
+
+.tip-body > p {
+  margin: 0;
 }
 
 .examples {

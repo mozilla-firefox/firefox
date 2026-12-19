@@ -35,7 +35,7 @@ add_setup(async function () {
   let cid = MockRegistrar.register("@mozilla.org/alerts-service;1", service);
   registerCleanupFunction(() => MockRegistrar.unregister(cid));
 
-  gL10n = new Localization(["preview/widgets.ftl"]);
+  gL10n = new Localization(["browser/customWidgets.ftl"]);
   controller = new WidgetsController({ addController() {} });
 
   registerCleanupFunction(() => {
@@ -69,15 +69,19 @@ async function fail(c) {
   return await c.done;
 }
 
-async function title(id) {
-  let [{ attributes }] = await gL10n.formatMessages([{ id }]);
-  return attributes.find(attribute => attribute.name == "title").value;
+async function format(id, args) {
+  let [{ attributes }] = await gL10n.formatMessages([{ id, args }]);
+  return Object.fromEntries(attributes.map(({ name, value }) => [name, value]));
 }
 
-async function waitForAlert(id) {
-  let expected = await title(id);
+async function waitForAlert(id, args) {
+  let expected = await format(id, args);
   await TestUtils.waitForCondition(
-    () => gShown.some(({ alert }) => alert.title == expected),
+    () =>
+      gShown.some(
+        ({ alert }) =>
+          alert.title == expected.title && alert.text == expected.body
+      ),
     `Notification shown for ${id}`
   );
 }
@@ -97,7 +101,10 @@ add_task(async function test_notifies_only_success_with_sidebar_closed() {
   SidebarController.hide();
 
   ok(await succeed(await startCreation()), "Widget created");
-  await waitForAlert("custom-widgets-notification-created");
+  await waitForAlert("custom-widgets-notification-created", {
+    name: "Test weather",
+  });
+  ok(gShown[0].alert.text.includes("Test weather"), "Body names the widget");
   is(gShown.length, 1, "Only the success with the sidebar closed notified");
   ok(gShown[0].alert.textClickable, "Clickable");
 });
