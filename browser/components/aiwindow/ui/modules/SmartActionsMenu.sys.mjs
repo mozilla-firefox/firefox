@@ -90,7 +90,9 @@ const EXPERIMENTAL_MARKUP = `
   </menu>
   <menuseparator/>
   <menuitem data-command="copyDetails"
-            data-l10n-id="smart-actions-menu-copy-details"/>`;
+            data-l10n-id="smart-actions-menu-copy-details"/>
+  <menuitem data-command="copyPrompts"
+            data-l10n-id="smart-actions-menu-copy-prompts"/>`;
 
 /**
  * @param {object} value
@@ -106,6 +108,7 @@ const COMMANDS = {
       ...(action.suggestion ?? { label, type: action.type }),
     }),
   copyDetails: win => copyJSON(lazy.SmartActionsToolbar.debugDetails(win)),
+  copyPrompts: win => copyJSON(lazy.SmartActionsToolbar.sentPrompts(win)),
   suggestAgain: win => lazy.SmartActionsToolbar.suggestAgain(win),
 };
 

@@ -533,6 +533,18 @@ smart-actions-suggest-error =
 smart-actions-suggest-empty =
     .label = No suggestions for this page
     .tooltiptext = Ask { -smart-window-brand-name } again
+# Shown instead of suggestions on a page that might be private: its title or
+# web address mentions something sensitive, like a health condition, money, a
+# legal matter, politics or religion, or has personal details, like an email
+# address or a phone or card number. Smart Window asks about such a page only
+# when this is clicked.
+smart-actions-suggest-sensitive =
+    .label = Ask about this page when you’re ready
+    .tooltiptext = This page might be private, so { -smart-window-brand-name } doesn’t look at it until you click
+# The button is disabled while the service asks the browser to wait.
+smart-actions-suggest-paused =
+    .label = Suggestions paused for now
+    .tooltiptext = { -smart-window-brand-name } will suggest next steps again soon
 
 ## Experimental items in the suggestions options menu, for trying out
 ## suggestions and sharing what the assistant answered. They show only
@@ -573,6 +585,12 @@ smart-actions-menu-prompt =
 smart-actions-menu-copy-details =
     .label = Copy debugging details
     .accesskey = d
+# Copies exactly what was sent to the assistant for each recent page in this
+# window, including the page details it read, and what it answered, so the
+# same requests can be tried again with different instructions.
+smart-actions-menu-copy-prompts =
+    .label = Copy prompts for evaluation
+    .accesskey = p
 
 ## Smart Window digest create menu
 ## A button in the starter row that opens a menu of digests suggested from the

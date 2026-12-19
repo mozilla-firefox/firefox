@@ -90,6 +90,7 @@ describe("Smart actions toolbar menu", () => {
         "smart-actions-menu-search-in-tab",
         "smart-actions-menu-continue-chat",
         "smart-actions-menu-copy-details",
+        "smart-actions-menu-copy-prompts",
       ],
       "The button's items come first"
     );
@@ -150,6 +151,49 @@ describe("Smart actions toolbar menu", () => {
       "number",
       "Says how long it took"
     );
+    Assert.equal(
+      details.request.sent,
+      undefined,
+      "Leaves out what the prompt read from the page"
+    );
+  });
+
+  it("copies the prompts it sent with what filled them in", async () => {
+    await suggest(page, [{ type: "chat", label: "Make it vegan" }]);
+    const first = page.win.gBrowser.currentURI.specIgnoringRef;
+    await loadInTab(page.tab, newPageUrl());
+    const button = await suggest(page, [{ type: "chat", label: "Double it" }]);
+    const second = page.win.gBrowser.currentURI.specIgnoringRef;
+
+    let copied;
+    await SimpleTest.promiseClipboardChange(
+      data => {
+        copied = JSON.parse(data);
+        return true;
+      },
+      async () =>
+        chooseItem(
+          await openMenu(page.win, button),
+          "smart-actions-menu-copy-prompts"
+        )
+    );
+
+    // The shared window can keep earlier tests' pages before these.
+    Assert.deepEqual(
+      copied.requests.slice(-2).map(request => request.page),
+      [first, second],
+      "Has each page's request, in the order they were shown"
+    );
+    const record = copied.requests.at(-1);
+    Assert.equal(copied.template, "Suggest for {url}", "Has the template once");
+    Assert.equal(record.values.url, second, "Has what filled it in");
+    Assert.equal(record.prompt, `Suggest for ${second}`, "Has what was sent");
+    Assert.equal(
+      record.parameters.response_format.json_schema.name,
+      "SmartActions",
+      "Has the answer's schema"
+    );
+    Assert.ok(record.answer.includes("Double it"), "Has the answer");
   });
 
   it("refreshes the suggestions", async () => {
