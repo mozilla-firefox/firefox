@@ -97,13 +97,13 @@ project(':port_messaging_example').projectDir = new File('mobile/android/example
 // "configuration cache friendly"; task actions (`doFirst`, `doLast`, etc) are
 // not.
 
-def now() {
-    Instant now = Instant.now();
-    return BigDecimal.valueOf(now.getNano(), 9).add(now.getEpochSecond());
-}
-
 abstract class BuildStatusListener implements BuildService<BuildStatusListener.Params>, OperationCompletionListener {
     interface Params extends BuildServiceParameters {
+    }
+
+    static BigDecimal now() {
+        Instant now = Instant.now();
+        return BigDecimal.valueOf(now.getNano(), 9).add(now.getEpochSecond());
     }
 
     void onFinish(FinishEvent event) {
@@ -120,15 +120,10 @@ if (shouldPrintBuildStatus) {
             gradle.sharedServices.registerIfAbsent("buildStatus", BuildStatusListener.class) {}
     )
 
-    gradle.addProjectEvaluationListener(new ProjectEvaluationListener() {
-        @Override
-        void beforeEvaluate(Project p) {
-            println("BUILDSTATUS ${now()} START_gradle:evaluate-project ${p.name}")
-        }
-
-        @Override
-        void afterEvaluate(Project p, ProjectState projectState) {
-            println("BUILDSTATUS ${now()} END_gradle:evaluate-project ${p.name}")
-        }
-    })
+    gradle.lifecycle.beforeProject { p ->
+        println("BUILDSTATUS ${BuildStatusListener.now()} START_gradle:evaluate-project ${p.name}")
+    }
+    gradle.lifecycle.afterProject { p ->
+        println("BUILDSTATUS ${BuildStatusListener.now()} END_gradle:evaluate-project ${p.name}")
+    }
 }
