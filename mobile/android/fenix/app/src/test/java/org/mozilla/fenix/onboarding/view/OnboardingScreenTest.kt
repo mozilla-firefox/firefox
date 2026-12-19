@@ -49,45 +49,45 @@ class OnboardingScreenTest {
     }
 
     @Test
-    fun `GIVEN signed in on the sign in sync page WHEN scrollToNextCardFromSignIn is called THEN it returns true`() {
+    fun `GIVEN signed in on the sign in sync page WHEN shouldScrollToNextCardFromSignIn is called THEN it returns true`() {
         val pages = listOf(termsOfServicePageUiData, syncPageUiData)
 
-        assertTrue(scrollToNextCardFromSignIn(pages, currentPageIndex = 1, isSignedIn = true))
+        assertTrue(shouldScrollToNextCardFromSignIn(pages, currentPageIndex = 1, isSignedIn = true))
     }
 
     @Test
-    fun `GIVEN signed in on the pairing sync page WHEN scrollToNextCardFromSignIn is called THEN it returns true`() {
+    fun `GIVEN signed in on the pairing sync page WHEN shouldScrollToNextCardFromSignIn is called THEN it returns true`() {
         val pages = listOf(termsOfServicePageUiData, syncPairingPageUiData)
 
-        assertTrue(scrollToNextCardFromSignIn(pages, currentPageIndex = 1, isSignedIn = true))
+        assertTrue(shouldScrollToNextCardFromSignIn(pages, currentPageIndex = 1, isSignedIn = true))
     }
 
     @Test
-    fun `GIVEN not signed in on the sign in sync page WHEN scrollToNextCardFromSignIn is called THEN it returns false`() {
+    fun `GIVEN not signed in on the sign in sync page WHEN shouldScrollToNextCardFromSignIn is called THEN it returns false`() {
         val pages = listOf(termsOfServicePageUiData, syncPageUiData)
 
-        assertFalse(scrollToNextCardFromSignIn(pages, currentPageIndex = 1, isSignedIn = false))
+        assertFalse(shouldScrollToNextCardFromSignIn(pages, currentPageIndex = 1, isSignedIn = false))
     }
 
     @Test
-    fun `GIVEN not signed in on the pairing sync page WHEN scrollToNextCardFromSignIn is called THEN it returns false`() {
+    fun `GIVEN not signed in on the pairing sync page WHEN shouldScrollToNextCardFromSignIn is called THEN it returns false`() {
         val pages = listOf(termsOfServicePageUiData, syncPairingPageUiData)
 
-        assertFalse(scrollToNextCardFromSignIn(pages, currentPageIndex = 1, isSignedIn = false))
+        assertFalse(shouldScrollToNextCardFromSignIn(pages, currentPageIndex = 1, isSignedIn = false))
     }
 
     @Test
-    fun `GIVEN signed in on a page that is not a sync page WHEN scrollToNextCardFromSignIn is called THEN it returns false`() {
+    fun `GIVEN signed in on a page that is not a sync page WHEN shouldScrollToNextCardFromSignIn is called THEN it returns false`() {
         val pages = listOf(termsOfServicePageUiData, syncPairingPageUiData)
 
-        assertFalse(scrollToNextCardFromSignIn(pages, currentPageIndex = 0, isSignedIn = true))
+        assertFalse(shouldScrollToNextCardFromSignIn(pages, currentPageIndex = 0, isSignedIn = true))
     }
 
     @Test
-    fun `GIVEN signed in on the second sync page WHEN scrollToNextCardFromSignIn is called THEN it returns true`() {
+    fun `GIVEN signed in on the second sync page WHEN shouldScrollToNextCardFromSignIn is called THEN it returns true`() {
         val pages = listOf(syncPageUiData, syncPairingPageUiData)
 
-        assertTrue(scrollToNextCardFromSignIn(pages, currentPageIndex = 1, isSignedIn = true))
+        assertTrue(shouldScrollToNextCardFromSignIn(pages, currentPageIndex = 1, isSignedIn = true))
     }
 
     @Test
