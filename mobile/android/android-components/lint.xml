@@ -9,6 +9,7 @@
     <issue id="LintBaseline" severity="ignore" />
     <issue id="MissingQuantity" severity="ignore" />
     <issue id="ImpliedQuantity" severity="ignore" />
+    <issue id="PluralsCandidate" severity="ignore" />
     <issue id="Untranslatable" severity="ignore" />
     <issue id="BrandUsage" severity="error">
         <ignore path="**/values-*/strings.xml" />
