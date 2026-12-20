@@ -13,4 +13,12 @@
   <string name="preference_accessibility_text_size_summary">Aumenta o reduce el tamaño del texto en los sitios web</string>
   <!-- Title for Accessibility Text Size Scaling Preference -->
   <string name="preference_accessibility_font_size_title">Tamaño de fuente</string>
+  <!-- Title for the preference that makes the font size of websites follow the Android settings. -->
+  <string name="preference_accessibility_auto_size">Tamaño de fuente automático</string>
+  <!-- Summary for the preference that makes the font size of websites follow the Android settings. -->
+  <string name="preference_accessibility_auto_size_summary">El tamaño de fuente coincidirá con la configuración de Android. Desactiva esta opción para ajustar el tamaño de fuente aquí.</string>
+  <!-- Title for Accessibility Force Enable Zoom Preference -->
+  <string name="preference_accessibility_force_enable_zoom">Zoom en todos los sitios web</string>
+  <!-- Summary for Accessibility Force Enable Zoom Preference -->
+  <string name="preference_accessibility_force_enable_zoom_summary">Habilita esta opción para permitir el zoom con dos dedos, incluso en sitios web que impiden este gesto.</string>
 </resources>

@@ -153,6 +153,33 @@
     Header text on the homescreen for continuing to browse the most recent browser tab
   -->
   <string name="recent_tabs_header_2">Turpināt</string>
+  <!-- Button text for showing all the tabs in the tabs tray -->
+  <string name="recent_tabs_show_all">Rādīt visu</string>
+  <!-- Text for button in synced tab card that opens synced tabs tray -->
+  <string name="recent_tabs_see_all_synced_tabs_button_text">Skatīt visas sinhronizētās cilnes</string>
+  <!-- Accessibility description for device icon used for recent synced tab -->
+  <string name="recent_tabs_synced_device_icon_content_description">Sinhronizēta ierīce</string>
+  <!-- Text for the dropdown menu to remove a recent synced tab from the homescreen -->
+  <string name="recent_synced_tab_menu_item_remove">Noņemt</string>
+  <!--
+    Text for the menu button to remove a grouped highlight from the user's browsing history
+    in the Recently visited section
+  -->
+  <string name="recent_tab_menu_item_remove">Noņemt</string>
+  <!--
+    History Metadata
+
+    Header text for a section on the home screen that displays grouped highlights from the
+    user's browsing history, such as topics they have researched or explored on the web
+  -->
+  <string name="history_metadata_header_2">Nesen apmeklēts</string>
+  <!--
+    Text for the menu button to remove a grouped highlight from the user's browsing history
+    in the Recently visited section
+  -->
+  <string name="recently_visited_menu_item_remove">Noņemt</string>
+  <!-- Content description for the button which navigates the user to show all of their history. -->
+  <string name="past_explorations_show_all_content_description_2">Rādīt visus iepriekšējos pētījumus</string>
   <!--
     Browser Fragment
 
@@ -187,19 +214,57 @@
   <string name="menu_customize_reset_dialog_reset">Atiestatīt</string>
   <!-- Secondary button on the menu reset dialog. Tapping it cancels the reset process and preserves all user-made customizations. -->
   <string name="menu_customize_reset_dialog_cancel">Atcelt</string>
+  <!-- Content description (not visible, for screen readers etc.): Navigate backward (browsing history) -->
+  <string name="browser_menu_back">Atpakaļ</string>
+  <!-- Content description (not visible, for screen readers etc.): Navigate forward (browsing history) -->
+  <string name="browser_menu_forward">Uz priekšu</string>
+  <!-- Content description (not visible, for screen readers etc.): Refresh current website -->
+  <string name="browser_menu_refresh">Atsvaidzināt</string>
+  <!-- Content description (not visible, for screen readers etc.): Stop loading current website -->
+  <string name="browser_menu_stop">Apstāties</string>
+  <!-- Browser menu button that opens the extensions manager -->
+  <string name="browser_menu_extensions">Paplašinājumi</string>
+  <!-- Browser menu button that opens the extensions manager -->
+  <string name="browser_menu_manage_extensions">Pārvaldīt paplašinājumus</string>
+  <!-- Browser menu group that contains additional settings in collapsed state -->
+  <string name="browser_menu_more_settings">Vairāk</string>
   <!--
     Content description (not visible, for screen readers etc.): Label for plus icon used to add extension.
     %1$s is the name of the extension (for example: ClearURLs).
   -->
   <string name="browser_menu_extension_plus_icon_content_description_2">Pievienot %1$s</string>
+  <!-- Browser menu button that opens AMO in a tab -->
+  <string name="browser_menu_discover_more_extensions">Atklājiet vairāk paplašinājumu</string>
+  <!-- Browser menu description that is shown when one or more extensions are disabled due to extension errors -->
+  <string name="browser_menu_extensions_disabled_description">Pagaidu atspējots</string>
+  <!-- The description of the browser menu appears when the user hasn't installed any extensions. -->
+  <string name="browser_menu_no_extensions_installed_description">Nav iespējotu paplašinājumu</string>
+  <!-- The description of the browser menu appears when the user hasn't installed any extensions and there are recommended extensions. -->
+  <string name="browser_menu_try_a_recommended_extension_description">Izmēģiniet ieteicamo paplašinājumu</string>
   <!-- In the browser menu: Message under the Extensions menu item, displayed when one or more extensions have updates that require approving changes to their permission settings. %1$s is a comma-separated list of one or more extension names. -->
   <string name="browser_menu_extensions_review_update_description">Izskatīt %1$s atjauninājumu</string>
   <!-- In the browser menu: Message under an extension name, displayed when the update requires approving changes to extension settings. -->
   <string name="browser_menu_extension_review_update_description">Izskatīt iestatījumus, lai atjauninātu</string>
+  <!-- Browser menu button that opens account settings -->
+  <string name="browser_menu_account_settings">Konta informācija</string>
+  <!-- Browser menu button that opens the settings menu -->
+  <string name="browser_menu_settings">Iestatījumi</string>
+  <!-- Browser menu button that opens a user's library -->
+  <string name="browser_menu_library">Bibliotēka</string>
+  <!-- Browser menu toggle that requests a desktop site -->
+  <string name="browser_menu_desktop_site">Vietne datoram</string>
   <!-- Browser menu toggle that adds a shortcut to the site on the device home screen. -->
   <string name="browser_menu_add_to_homescreen">Pievienot sākuma ekrānam</string>
   <!-- Browser menu toggle that adds a PWA of the site on the device home screen. -->
   <string name="browser_menu_add_app_to_homescreen">Pievienot lietotni sākuma ekrānam</string>
+  <!-- Text for notifying users that Xiaomi devices require additional permissions to add to home screen -->
+  <string name="browser_menu_add_to_homescreen_xiaomi">Xiaomi ierīcēm var būt nepieciešamas papildu atļaujas, lai sākuma ekrānam pievienotu saīsnes. Lūdzu, pārbaudiet iestatījumus.</string>
+  <!-- Content description (not visible, for screen readers etc.) for the Resync tabs button -->
+  <string name="resync_button_content_description">Vienādot vēlreiz</string>
+  <!-- Browser menu button that opens the find in page menu -->
+  <string name="browser_menu_find_in_page">Meklēt lapā</string>
+  <!-- Browser menu button that saves the current tab to a collection -->
+  <string name="browser_menu_save_to_collection_2">Saglabāt kolekcijā</string>
   <!-- Browser menu button that open a share menu to share the current site -->
   <string name="browser_menu_share">Kopīgot</string>
   <!-- Browser menu button that goes to the homepage screen -->
@@ -404,23 +469,83 @@
   <string name="search_suggestions_onboarding_text">%s kopīgos visu adreses joslā ievadīto ar noklusējuma meklētāju.</string>
   <!-- Search engine suggestion title text. %s is the name of the suggested engine. -->
   <string name="search_engine_suggestions_title">Meklēt %s</string>
+  <!-- Search engine suggestion description text -->
+  <string name="search_engine_suggestions_description">Meklēt tieši no adreses joslas</string>
   <!-- Menu option in the search selector menu to open the search settings -->
   <string name="search_settings_menu_item">Meklēšanas iestatījumi</string>
+  <!-- Header text for the search selector menu -->
+  <string name="search_header_menu_item_2">Šoreiz meklēt:</string>
   <!--
     Content description (not visible, for screen readers etc.): Search engine icon.
     %s is the search engine name (for example: DuckDuckGo).
   -->
   <string name="search_engine_icon_content_description_1">Meklētājs: %s</string>
+  <!--
+    Content description (not visible, for screen readers etc.) of the search engine selector from the search toolbar.
+    %s is the search engine name (for example: DuckDuckGo).
+    The colon character (in "%s:") is intended to have the screen reader make a small pause between the search engine name and the description of the button.
+  -->
+  <string name="search_engine_selector_content_description">%s: meklētājprogrammas atlasītājs</string>
+  <!-- Text for the snackbar shown to confirm the deletion of a single browsing history item. %1$s is the shortened URL of the deleted history entry or the the actual deleted search term. Only one such item is deleted at a time. -->
+  <string name="search_suggestions_delete_history_item_snackbar">Izdzēsts %1$s no vēstures</string>
+  <!-- Content description (not visible, for screen readers etc.): Button shown near a history search result allowing to delete it from browsing history. -->
+  <string name="mozac_browser_awesomebar_remove_suggestion" tools:ignore="UnusedResources">Dzēst šo vēstures ierakstu</string>
+  <!-- Button in the app links prompt that keeps the user in the browser instead of opening the external app. %1$s is the name of the app (for example "Firefox"). -->
+  <string name="applinks_prompt_negative_button">Palieciet %1$s</string>
+  <!--
+    Home onboarding
+
+    Content description (not visible, for screen readers etc.): Close button for the home onboarding dialog
+  -->
+  <string name="onboarding_home_content_description_close_button">Aizvērt</string>
   <!-- Title for the privacy preferences dialog shown during onboarding. Note: The word "Firefox" should NOT be translated. -->
   <string name="onboarding_preferences_dialog_title" tools:ignore="BrandUsage">Palīdziet mums uzlabot Firefox</string>
+  <!-- Title for the crash reporting option in the privacy preferences dialog shown during onboarding. -->
+  <string name="onboarding_preferences_dialog_crash_reporting_title">Automātiski sūtīt avāriju pārskatus</string>
+  <!-- Description for the crash reporting option in the privacy preferences dialog shown during onboarding. -->
+  <string name="onboarding_preferences_dialog_crash_reporting_description">Avāriju pārskati ļauj mums diagnosticēt un novērst problēmas ar pārlūkprogrammu. Pārskatos var būt iekļauti personas vai sensitīvi dati.</string>
   <!-- Learn more link for the crash reporting option in the privacy preferences dialog shown during onboarding. -->
   <string name="onboarding_preferences_dialog_crash_reporting_learn_more_2">Uzzināt vairāk</string>
+  <!-- Title for the startup crash page. %s is the name of the app (for example "Firefox") -->
+  <string name="startup_crash_title">%s ir jārestartē</string>
   <!-- Body text for the startup crash page. %s is the name of the app (for example "Firefox") -->
   <string name="startup_crash_body">Atverot %s, radās problēma.\n\nAvārijas ziņojuma nosūtīšana palīdz mums diagnosticēt un novērst problēmas ar pārlūkprogrammu. Ziņojumos var būt ietverti personas vai sensitīvi dati.</string>
+  <!-- Button text to submit a startup crash report -->
+  <string name="startup_crash_positive">Sūtīt avārijas ziņojumu</string>
+  <!-- Button text to continue and not send a startup crash report -->
+  <string name="startup_crash_negative">Nē, paldies</string>
+  <!-- Button text to reopen firefox after the crash is processed %s is the name of the app (for example "Firefox") -->
+  <string name="startup_crash_restart">Atkārtoti atvērt %s</string>
+  <!-- Title for the usage data option in the privacy preferences dialog shown during onboarding. Note: The word "Mozilla" should NOT be translated. -->
+  <string name="onboarding_preferences_dialog_usage_data_title" tools:ignore="BrandUsage">Nosūtīt tehniskos un mijiedarbības datus Mozillai</string>
   <string name="onboarding_preferences_dialog_usage_data_description_2" tools:ignore="BrandUsage">Dati par jūsu ierīci, aparatūras konfigurāciju un to, kā jūs izmantojat Firefox, palīdz uzlabot funkcijas, veiktspēju un stabilitāti ikvienam.</string>
   <string name="onboarding_preferences_dialog_usage_data_learn_more_2">Uzzināt vairāk</string>
+  <!-- Positive button label for the privacy preferences dialog shown during onboarding. -->
+  <string name="onboarding_preferences_dialog_positive_button">Pabeigts</string>
+  <!-- Terms of service onboarding title card label. 'Firefox' intentionally hardcoded here -->
+  <string name="onboarding_welcome_to_firefox" tools:ignore="BrandUsage">Laipni lūdzam Firefox</string>
+  <!-- Terms of use (ToU) onboarding redesign title. -->
+  <string name="onboarding_redesign_tou_title" tools:ignore="UnusedResources">Sāciet lietot izcilāko Android pārlūku</string>
+  <!-- Terms of use (ToU) first subheader. -->
+  <string name="onboarding_redesign_tou_subheader_one" tools:ignore="UnusedResources">Vietnes ielādējas zibenīgi ātri</string>
   <!-- Terms of use (ToU) second subheader. -->
   <string name="onboarding_redesign_tou_subheader_two" tools:ignore="UnusedResources">Automātiska aizsardzība pret izsekošanu</string>
+  <!-- Terms of use (ToU) third subheader. -->
+  <string name="onboarding_redesign_tou_subheader_three" tools:ignore="UnusedResources">Tūkstošiem pielāgojumu</string>
+  <!--
+    Terms of use (ToU) first body text. %1$s is replaced by an active link,
+    using onboarding_redesign_tou_body_one_link_text as text (“Firefox Terms of Use”).
+  -->
+  <string name="onboarding_redesign_tou_body_one" tools:ignore="UnusedResources">Turpinot, jūs piekrītat %1$s.</string>
+  <!-- Used as text for the link in onboarding_redesign_tou_body_one. -->
+  <string name="onboarding_redesign_tou_body_one_link_text" tools:ignore="BrandUsage,UnusedResources">Firefox lietošanas noteikumi</string>
+  <!--
+    Terms of use (ToU) second body text. 'Firefox' is intentionally hardcoded.
+    %1$s is replaced by an active link, using onboarding_redesign_tou_body_two_link_text as text (“Privacy Notice”).
+  -->
+  <string name="onboarding_redesign_tou_body_two" tools:ignore="BrandUsage,UnusedResources">Firefox rūpējas par jūsu privātumu. Uzziniet vairāk mūsu %1$s sadaļā.</string>
+  <!-- Used as text for the link in onboarding_redesign_tou_body_two. -->
+  <string name="onboarding_redesign_tou_body_two_link_text" tools:ignore="UnusedResources">Paziņojums par konfidencialitāti</string>
   <!--
     Terms of use (ToU) third body text. 'Firefox' and 'Mozilla' are intentionally hardcoded.
     %1$s is replaced by an active link using onboarding_redesign_tou_body_three_link_text as text (“Manage Settings”).
@@ -430,20 +555,62 @@
   <string name="onboarding_redesign_tou_body_three_link_text" tools:ignore="UnusedResources">Pārvaldīt iestatījumus</string>
   <!-- Terms of use (ToU) onboarding page continue button label. -->
   <string name="onboarding_redesign_tou_agree_and_continue_button_label" tools:ignore="UnusedResources">Turpināt</string>
+  <!-- Onboarding header for the toolbar selection card. -->
+  <string name="onboarding_redesign_customize_toolbar_title" tools:ignore="UnusedResources">Kur vēlaties novietot savu adreses joslu?</string>
   <!-- Onboarding label for 'Continue' button. -->
   <string name="onboarding_redesign_continue_button" tools:ignore="UnusedResources">Turpināt</string>
   <!-- Marketing onboarding page title. 'Firefox' is intentionally hardcoded. -->
   <string name="onboarding_marketing_redesign_title" tools:ignore="BrandUsage">Palīdziet mums attīstīt Firefox</string>
+  <!-- Marketing onboarding page opt-out checkbox. Unchecking the box does not increase data collection. Our data practices remain the same. 'Mozilla' is intentionally hardcoded. -->
+  <string name="onboarding_marketing_redesign_opt_out_checkbox" tools:ignore="BrandUsage,UnusedResources">Pastāstiet Mozilla mārketinga partneriem, kā atklājāt Firefox un ka to lietojat. Šie dati nekad netiek pārdoti.</string>
+  <!-- Marketing onboarding page clickable link text to "learn more" on how data is used. -->
+  <string name="onboarding_marketing_redesign_learn_more" tools:ignore="UnusedResources">Kā mēs izmantojam datus</string>
+  <!-- Marketing onboarding page button label. Button to confirm choice and start browsing. -->
+  <string name="onboarding_marketing_redesign_positive_button" tools:ignore="UnusedResources">Apstiprināt</string>
   <!-- Set to default browser onboarding redesign title. -->
   <string name="onboarding_redesign_set_default_browser_title" tools:ignore="UnusedResources">Iegūsti automātisku aizsardzību pret izsekošanu pēc noklusējuma</string>
   <!-- Set to default browser onboarding redesign body. -->
   <string name="onboarding_redesign_set_default_browser_body" tools:ignore="UnusedResources">Viens pieskāriens palīdz apturēt uzņēmumus no jūsu klikšķu izspiegošanas.</string>
+  <!-- Sync onboarding redesign title. 'Firefox' is intentionally hardcoded. -->
+  <string name="onboarding_redesign_sync_title" tools:ignore="BrandUsage,UnusedResources">Sinhronizēt visur, kur izmantojat Firefox</string>
+  <!-- Sync onboarding redesign body. -->
+  <string name="onboarding_redesign_sync_body" tools:ignore="UnusedResources">Iegūstiet grāmatzīmes, cilnes un paroles jebkurā ierīcē. Viss ir aizsargāts ar šifrēšanu.</string>
+  <!-- Sync onboarding redesign positive button text. -->
+  <string name="onboarding_redesign_sync_positive_button" tools:ignore="UnusedResources">Sākt sinhronizāciju</string>
+  <!-- Sync onboarding redesign negative button text. -->
+  <string name="onboarding_redesign_sync_negative_button" tools:ignore="UnusedResources">Ne tagad</string>
+  <!-- Marketing onboarding page title variant. “One last thing” refers to the final step or action in the onboarding process that we’re asking users to take before they can start using the browser. -->
+  <string name="onboarding_marketing_title_1" tools:ignore="UnusedResources">Vēl viena lieta</string>
+  <!-- Marketing onboarding page body variant. 'Firefox' is intentionally hardcoded. -->
+  <string name="onboarding_marketing_body_1" tools:ignore="BrandUsage,UnusedResources">Pastāstiet Mozilla mārketinga partneriem, kā atklājāt Firefox un ka to lietojat. Šie dati nekad netiek pārdoti.</string>
+  <!-- Marketing onboarding page button label variant. Button to confirm choice and start browsing. -->
+  <string name="onboarding_marketing_positive_button_1" tools:ignore="UnusedResources">Piekrītu un sāciet pārlūkošanu</string>
   <!-- "Continue" onboarding button. -->
   <string name="nova_onboarding_continue_button">Turpināt</string>
   <!-- "Continue browsing" onboarding button. -->
   <string name="nova_onboarding_continue_browsing_button" tools:ignore="UnusedResources">Turpināt pārlūkošanu</string>
+  <!-- "Not now" onboarding button. -->
+  <string name="nova_onboarding_negative_button">Ne tagad</string>
   <!-- "Skip" onboarding button. -->
   <string name="nova_onboarding_skip_button">Izlaist</string>
+  <!-- Terms of use (ToU) onboarding title. -->
+  <string name="nova_onboarding_tou_title" tools:ignore="UnusedResources">Gatavojieties brīvam sākumam</string>
+  <!-- Terms of use (ToU) onboarding subtitle. -->
+  <string name="nova_onboarding_tou_subtitle">Ātri, droši un nepārdos jūs.\nPārlūkošana tikko kļuvusi labāka.</string>
+  <!--
+    Terms of use (ToU) onboarding body line one.
+    %1$s is replaced by an active link, using nova_onboarding_tou_body_line_1_link_text as text (“Firefox Terms of Use”).
+  -->
+  <string name="nova_onboarding_tou_body_line_1">Turpinot, jūs piekrītat %1$s.</string>
+  <!-- Terms of use (ToU) onboarding body line one link text for nova_onboarding_tou_body_line_1. 'Firefox' is intentionally hardcoded. -->
+  <string name="nova_onboarding_tou_body_line_1_link_text" tools:ignore="BrandUsage">Firefox lietošanas noteikumi</string>
+  <!--
+    Terms of use (ToU) onboarding body line two. 'Firefox' is intentionally hardcoded.
+    %1$s is replaced by an active link, using nova_onboarding_tou_body_line_2_link_text as text (“Privacy Notice”).
+  -->
+  <string name="nova_onboarding_tou_body_line_2" tools:ignore="BrandUsage">Firefox rūpējas par jūsu privātumu. Uzziniet vairāk mūsu %1$s sadaļā.</string>
+  <!-- Terms of use (ToU) onboarding body line two link text for nova_onboarding_tou_body_line_2. -->
+  <string name="nova_onboarding_tou_body_line_2_link_text">Paziņojums par konfidencialitāti</string>
   <!--
     Terms of use (ToU) onboarding body line three. 'Firefox' and 'Mozilla' are intentionally hardcoded.
     %1$s is replaced by an active link, using nova_onboarding_tou_body_line_3_link_text as text (“Manage Settings”).
@@ -452,9 +619,19 @@
   <!-- Terms of use (ToU) onboarding body line three link text for nova_onboarding_tou_body_line_3. -->
   <string name="nova_onboarding_tou_body_line_3_link_text">Pārvaldīt iestatījumus</string>
   <!-- "Set to default" onboarding title. -->
+  <string name="nova_onboarding_set_to_default_title" tools:ignore="UnusedResources">Atvadieties no rāpojošajiem izsekotājiem</string>
+  <!-- "Set to default" onboarding title. -->
   <string name="nova_onboarding_set_to_default_title_2">Atveriet visas savas saites ar iebūvēto privātumu</string>
+  <!-- "Set to default" onboarding subtitle. -->
+  <string name="nova_onboarding_set_to_default_subtitle">Mēs aizsargājam jūsu datus un automātiski bloķējam uzņēmumus no jūsu klikšķu izspiegošanas.</string>
   <!-- "Set to default" onboarding button. -->
   <string name="nova_onboarding_set_to_default_button">Iestatīt kā noklusējuma pārlūku</string>
+  <!-- Sync onboarding title. -->
+  <string name="nova_onboarding_sync_title">Uzreiz turpiniet darbu no vietas, kur pārtraucāt</string>
+  <!-- Sync onboarding subtitle. -->
+  <string name="nova_onboarding_sync_subtitle">Vienā mirklī iegūstiet grāmatzīmes, paroles un citus datus jebkurā ierīcē. Jūsu personas dati ir drošībā, pateicoties šifrēšanai.</string>
+  <!-- Sync onboarding button. -->
+  <string name="nova_onboarding_sync_button">Sākt vienādošanu</string>
   <!-- Title of onboarding pairing card. Displayed when installing Firefox for Android by using a pairing link from Firefox for Desktop. "Scan" refers to scanning the QR code displayed on the computer. -->
   <string name="nova_onboarding_sync_pairing_title">Jānolasa, lai pabeigtu savienošanu pārī ar datoru</string>
   <!-- Body of the onboarding pairing card. Provides troubleshooting instructions when the QR code is not being displayed on the pairing computer. The "firefox.com/pair" URL should not be translated or edited. Bold tags should be preserved. -->
@@ -465,8 +642,25 @@
   <string name="nova_onboarding_sync_pairing_email_button">Pieteikties ar e-pasta adresi</string>
   <!-- Marketing onboarding title. -->
   <string name="nova_onboarding_marketing_title">Palīdziet mums veidot labāku internetu</string>
+  <!--
+    Marketing onboarding body. 'Firefox' and 'Mozilla' are intentionally hardcoded.
+    %1$s is replaced by an active link, using nova_onboarding_marketing_body_link_text as text (“How we use the data”).
+  -->
+  <string name="nova_onboarding_marketing_body" tools:ignore="BrandUsage,UnusedResources">Pastāstiet Mozilla mārketinga partneriem, kā atklājāt Firefox un ka to lietojat. Šie dati nekad netiek pārdoti. %1$s</string>
+  <!-- Marketing onboarding body. 'Firefox' and 'Mozilla' are intentionally hardcoded. -->
+  <string name="nova_onboarding_marketing_body_2" tools:ignore="BrandUsage,UnusedResources">Pastāstiet Mozilla mārketinga partneriem, kā atklājāt Firefox un ka to lietojat. Šie dati nekad netiek pārdoti.</string>
   <!-- Marketing onboarding body. 'Firefox' and 'Mozilla' are intentionally hardcoded. -->
   <string name="nova_onboarding_marketing_body_3" tools:ignore="BrandUsage,UnusedResources">Jūs varat palīdzēt mums sasniegt vairāk cilvēku, ļaujot Mozilla informēt kanālus, kuros mēs reklamējam Firefox, ka esat Firefox lietotājs.</string>
+  <!--
+    Marketing onboarding body. 'Firefox' and 'Mozilla' are intentionally hardcoded.
+    “Platform you came from” refers to the external app, website, store, campaign, or other source that directed the user to Firefox.
+  -->
+  <string name="nova_onboarding_marketing_body_4" tools:ignore="BrandUsage,UnusedResources">Jūs varat palīdzēt mums sasniegt vairāk cilvēku, ļaujot Mozilla informēt kanālus, kuros mēs reklamējam Firefox, ka esat Firefox lietotājs.</string>
+  <!--
+    Marketing onboarding body. 'Firefox' and 'Mozilla' are intentionally hardcoded.
+    “Platform you came from” refers to the external app, website, store, campaign, or other source that directed the user to Firefox.
+  -->
+  <string name="nova_onboarding_marketing_body_5" tools:ignore="BrandUsage,UnusedResources">Palīdziet mums sasniegt vairāk cilvēku, ļaujot Mozilla informēt platformu, no kuras jūs nākat, ka izmantojat Firefox.</string>
   <!--
     Marketing onboarding body. 'Firefox' and 'Mozilla' are intentionally hardcoded.
     “Platform you came from” refers to the external app, website, store, campaign, or other source that directed the user to Firefox.
@@ -562,6 +756,16 @@
   <string name="preferences_category_select_default_search_engine_2">Parastās pārlūkošanas noklusējuma meklētājprogramma</string>
   <!-- Preference category for settings related to changing the private browsing search engine -->
   <string name="preferences_category_select_private_search_engine">Privātās pārlūkošanas noklusējuma meklētājprogramma</string>
+  <!-- Option to set the private browsing mode to use the normal default search engine -->
+  <string name="search_engine_use_default">Izmantojiet to pašu meklētājprogrammu kā parastajā pārlūkošanā</string>
+  <!-- Preference for settings related to managing search shortcuts for the quick search menu -->
+  <string name="preferences_manage_search_shortcuts_2">Pārvaldiet alternatīvas meklētājprogrammas</string>
+  <!-- Summary for preference for settings related to managing search shortcuts for the quick search menu -->
+  <string name="preferences_manage_search_shortcuts_summary">Rediģēt meklēšanas izvēlnē redzamās programmas</string>
+  <!-- Preference category for settings related to managing search shortcuts for the quick search menu -->
+  <string name="preferences_category_engines_in_search_menu">Meklēšanas izvēlnē redzamie dzinēji</string>
+  <!-- Preference for settings related to changing the default search engine -->
+  <string name="preferences_default_search_engine">Noklusējuma meklētājprogramma</string>
   <!-- Preference for settings related to Search -->
   <string name="preferences_search">Meklēt</string>
   <!-- Preference for settings related to Search engines -->
@@ -570,59 +774,189 @@
   <string name="preferences_search_widget_in_home_screen">Pievienot sākuma skatam meklēšanas logrīku</string>
   <!-- Preference for settings related to Search engines suggestions -->
   <string name="preferences_search_engines_suggestions">Ieteikumi no meklētājiem</string>
+  <!-- Preference Category for settings related to Search address bar -->
+  <string name="preferences_settings_address_bar">Adrešu joslas preferences</string>
+  <!-- Preference Category for settings to Firefox Suggest -->
+  <string name="preference_search_address_bar_fx_suggest" tools:ignore="BrandUsage">Adrešu josla — Firefox Suggest</string>
+  <!-- Preference link to Learn more about Firefox Suggest -->
+  <string name="preference_search_learn_about_fx_suggest" tools:ignore="BrandUsage">Uzziniet vairāk par Firefox Suggest</string>
+  <!-- Preference link to rating Fenix on the Play Store -->
+  <string name="preferences_rate">Vērtēt pakalpojumā Google Play</string>
+  <!--
+    Preference linking to about page for Fenix
+    %1$s is the name of the app (for example "Firefox").
+  -->
+  <string name="preferences_about">Par %1$s</string>
   <!-- Preference for settings related to changing the default browser -->
   <string name="preferences_set_as_default_browser">Iestatīt kā noklusējuma pārlūku</string>
+  <!-- Preference category for advanced settings -->
+  <string name="preferences_category_advanced">Papildu</string>
+  <!-- Preference category for privacy and security settings -->
+  <string name="preferences_category_privacy_security">Privātums un drošība</string>
+  <!-- Preference for advanced site settings -->
+  <string name="preferences_site_settings">Lapu iestatījumus</string>
+  <!-- Preference for private browsing options -->
+  <string name="preferences_private_browsing_options">Privātā pārlūkošana</string>
+  <!-- Preference for opening links in a private tab -->
+  <string name="preferences_open_links_in_a_private_tab">Atvērt saites privātā cilnē</string>
+  <!-- Preference for allowing screenshots to be taken while in a private tab -->
+  <string name="preferences_allow_screenshots_in_private_mode">Atļaut ekrānuzņēmumus privātajā pārlūkošanā</string>
+  <!-- Will inform the user of the risk of activating Allow screenshots in private browsing option -->
+  <string name="preferences_screenshots_in_private_mode_disclaimer">Ja atļauts, privātās cilnes būs redzamas arī tad, ja būs atvērtas vairākas lietotnes</string>
   <!-- Preference for adding private browsing shortcut -->
   <string name="preferences_add_private_browsing_shortcut">Pievienot privātās pārlūkošanas īsceļu</string>
+  <!-- Preference for enabling "HTTPS-Only" mode -->
+  <string name="preferences_https_only_title">Tikai HTTPS režīms</string>
+  <!-- Preference title for using the screen lock to hide tabs in private browsing -->
+  <string name="preferences_pbm_lock_screen_title">Izmantojiet ekrāna bloķēšanu, lai paslēptu cilnes privātajā pārlūkošanā</string>
+  <!-- Informs the user how to access the tabs when "Use screen lock to hide tabs in private browsing" is enabled -->
+  <string name="preferences_pbm_lock_screen_summary_3">Skatiet cilnes, izmantojot pirkstu nospiedumu, PIN kodu vai sejas atpazīšanu. Ieslēdzot šo funkciju, tiek novērsta arī ekrāna uzņemšana un kopīgošana.</string>
+  <!-- Description of the preference to enable "HTTPS-Only" mode. -->
+  <string name="preferences_https_only_summary">Automātiski mēģina izveidot savienojumu ar vietnēm, izmantojot HTTPS šifrēšanas protokolu, lai palielinātu drošību.</string>
+  <!-- Summary of https only preference if https only is set to off -->
+  <string name="preferences_https_only_off">Izslēgts</string>
+  <!-- Summary of https only preference if https only is set to on in all tabs -->
+  <string name="preferences_https_only_on_all">Ieslēgts visās cilnēs</string>
+  <!-- Summary of https only preference if https only is set to on in private tabs only -->
+  <string name="preferences_https_only_on_private">Ieslēgts privātajās cilnēs</string>
   <!-- Text displayed that links to website containing documentation about "HTTPS-Only" mode -->
   <string name="preferences_http_only_learn_more">Uzzināt vairāk</string>
   <!-- Option for the https only setting -->
   <string name="preferences_https_only_in_all_tabs">Iespējot visās cilnēs</string>
   <!-- Option for the https only setting -->
   <string name="preferences_https_only_in_private_tabs">Iespējot tikai privātās cilnēs</string>
+  <!-- Title shown in the error page for when trying to access a http website while https only mode is enabled. -->
+  <string name="errorpage_httpsonly_title">Droša vietne nav pieejama</string>
+  <!-- Message shown in the error page for when trying to access a http website while https only mode is enabled. The message has two paragraphs. This is the first. -->
+  <string name="errorpage_httpsonly_message_title">Visticamāk, vietne vienkārši neatbalsta HTTPS.</string>
   <!-- Message shown in the error page for when trying to access a http website while https only mode is enabled. The message has two paragraphs. This is the second. -->
   <string name="errorpage_httpsonly_message_summary">Tomēr ir arī iespējams, ka ir iesaistīts uzbrucējs. Ja apmeklēsi tīmekļvietni, nevajadzētu ievadīt jebkādu jūtīgu informāciju. Ja turpināsi, vietnei īslaicīgi tiks izslēgts tikai HTTPS režīms.</string>
   <!-- Preference for accessibility -->
   <string name="preferences_accessibility">Piekļūstamība</string>
+  <!-- Preference to override the Mozilla account server -->
+  <string name="preferences_override_account_server" tools:ignore="BrandUsage">Pielāgots Mozilla konta serveris</string>
+  <!-- Preference to override the Sync token server -->
+  <string name="preferences_override_sync_tokenserver">Pielāgots vienādošanas serveris</string>
+  <!-- Preference category for account information -->
+  <string name="preferences_category_account">Konts</string>
   <!-- Preference category for sync controls. Sync can be translated, it's just short for ”Synchronization” in English. -->
   <string name="preferences_category_sync_controls">Vienādošana</string>
   <!-- Preference for changing where the AddressBar is positioned -->
   <string name="preferences_toolbar_2">Adrešu joslas atrašanās vieta</string>
+  <!-- Preference for changing toolbar layout -->
+  <string name="preferences_toolbar_layout">Rīkjoslas izkārtojums</string>
+  <!-- Preference for changing default theme to dark or light mode -->
+  <string name="preferences_theme">Motīvs</string>
   <!-- Preference for customizing the home screen -->
   <string name="preferences_home_2">Sākumlapa</string>
+  <!-- Preference for customizing the app icon -->
+  <string name="preferences_app_icon">Lietotnes ikona</string>
+  <!-- Preference for showing the tab strip -->
+  <string name="preferences_tab_strip">Cilņu joslas attēlojums</string>
+  <!-- Preference for gestures based actions -->
+  <string name="preferences_toolbar_shortcut">Rīkjoslas saīsne</string>
+  <!-- Preference for gestures based actions -->
+  <string name="preferences_toolbar_select_shortcut">Atlasiet saīsni</string>
   <!-- Title of a menu option allowing to change the shortcut button shown in the toolbar -->
   <string name="toolbar_shortcut_menu_edit_option">Labot īsceļu</string>
   <!-- Preference category for menu customization -->
   <string name="preferences_menu">Izvēlne</string>
+  <!-- Preference for gestures based actions -->
+  <string name="preferences_gestures">Žesti</string>
   <!-- Preference for settings related to visual options -->
   <string name="preferences_customize">Pielāgot</string>
+  <!-- Preference description shown in the banner prompting the user to sign in for sync features -->
+  <string name="preferences_sign_in_description">Vienādojiet cilnes, grāmatzīmes, paroles un citus datus.</string>
+  <!-- Preference shown instead of account display name while account profile information isn't available yet. -->
+  <string name="preferences_account_default_name_2" tools:ignore="BrandUsage">Mozilla konts</string>
+  <!-- Preference text for account title when there was an error syncing FxA -->
+  <string name="preferences_account_sync_error">Savienojiet kontu vēlreiz, lai atsāktu vienādošanu</string>
+  <!-- Preference for language -->
+  <string name="preferences_language">Valoda</string>
+  <!-- Preference for translations -->
+  <string name="preferences_translations">Tulkojumi</string>
+  <!-- Preference for data collection -->
+  <string name="preferences_data_collection">Datu vākšana</string>
+  <!-- Preference for developers -->
+  <string name="preferences_remote_debugging">Attālā atkļūdošana, izmantojot USB</string>
+  <!-- Preference title for switch preference to show search suggestions -->
+  <string name="preferences_show_search_suggestions">Rādīt meklēšanas ieteikumus</string>
+  <!-- Preference title for switch preference to show voice search button -->
+  <string name="preferences_show_voice_search">Rādīt balss meklēšanu</string>
+  <!-- Preference title for switch preference to show search suggestions also in private mode -->
+  <string name="preferences_show_search_suggestions_in_private">Rādīt privātajās sesijās</string>
+  <!-- Preference title for switch preference to show trending search suggestions -->
+  <string name="preferences_show_trending_search_suggestions">Rādīt populārus ieteikumus</string>
+  <!-- Preference title for switch preference to show recent search suggestions -->
+  <string name="preferences_show_recent_search_suggestions">Rādīt nesen meklētos datus</string>
+  <!-- Preference title for switch preference to show a clipboard suggestion when searching -->
+  <string name="preferences_show_clipboard_suggestions">Rādīt starpliktuves ieteikumus</string>
   <!-- Preference title for switch preference to suggest browsing history when searching -->
   <string name="preferences_search_browsing_history">Meklēt pārlūkošanas vēsturē</string>
   <!-- Preference title for switch preference to suggest bookmarks when searching -->
   <string name="preferences_search_bookmarks">Meklēt grāmatzīmes</string>
   <!-- Preference title for switch preference to suggest synced tabs when searching -->
   <string name="preferences_search_synced_tabs">Meklēt vienādotajās cilnēs</string>
+  <!-- Preference for account settings -->
+  <string name="preferences_account_settings">Konta iestatījumi</string>
   <!-- Preference for account and sync settings -->
   <string name="preferences_account_and_sync_settings">Konts un vienādošana</string>
+  <!-- Preference for enabling url autocomplete -->
+  <string name="preferences_enable_autocomplete_urls">Automātiskās pabeigšanas URL</string>
+  <!-- Preference title for switch preference to show sponsored Firefox Suggest search suggestions -->
+  <string name="preferences_show_sponsored_suggestions">Sponsoru ieteikumi</string>
   <!--
     Summary for preference to show sponsored Firefox Suggest search suggestions.
     %1$s is the name of the app (for example "Firefox").
   -->
   <string name="preferences_show_sponsored_suggestions_summary">Atbalsti %1$s ar apmaksātiem ieteikumiem, kas parādās laiku pa laikam</string>
+  <!--
+    Preference title for switch preference to show Firefox Suggest search suggestions for web content.
+    %1$s is the name of the app (for example "Firefox").
+  -->
+  <string name="preferences_show_nonsponsored_suggestions">Ieteikumi no %1$s</string>
+  <!-- Summary for preference to show Firefox Suggest search suggestions for web content -->
+  <string name="preferences_show_nonsponsored_suggestions_summary">Saņemiet no tīmekļa ieteikumus, kas saistīti ar jūsu meklēšanu</string>
+  <!-- Preference title for switch preference to show search optimization cards -->
+  <string name="preferences_show_search_optimization_cards" tools:ignore="BrandUsage">Iegūt ieteikumus no Mozilla, kamēr rakstāt</string>
+  <!-- Preference for link sharing -->
+  <string name="preferences_link_sharing">Saites kopīgošana</string>
+  <!-- Title for the link sharing toggle. %1$s is replaced by the brand name (e.g. Firefox). -->
+  <string name="link_sharing_toggle_title">Iekļaut %1$s lejupielādes saiti WhatsApp kopīgojumos</string>
+  <!-- Body for the link sharing toggle.  %1$s is replaced by the brand name (e.g. Firefox). -->
+  <string name="link_sharing_toggle_body">Uzaiciniet draugus izmēģināt ātrāku un drošāku pārlūkošanu, izmantojot %1$s katru reizi, kad kopīgojat saiti lietotnē WhatsApp.</string>
+  <!-- Snackbar message shown when user shares a link -->
+  <string name="link_shared_snackbar_message">Saite kopīgota</string>
   <!-- Snackbar action label shown when user shares a link -->
   <string name="link_shared_snackbar_action">Pārvaldīt iestatījumus</string>
+  <!-- Preference for open links in third party apps -->
+  <string name="preferences_open_links_in_apps">Atvērt saites lietotnēs</string>
   <!-- Preference for open links in third party apps always open in apps option -->
   <string name="preferences_open_links_in_apps_always">Vienmēr</string>
+  <!-- Preference for open links in third party apps ask before opening option -->
+  <string name="preferences_open_links_in_apps_ask">Jautājiet pirms atvēršanas</string>
+  <!-- Preference for open links in third party apps never open in apps option -->
+  <string name="preferences_open_links_in_apps_never">Nekad</string>
   <!-- Preference category header for media related open links in apps settings -->
   <string name="preferences_media_category">Informācijas nesēji</string>
   <!-- Preference label for choosing whether links open in the YouTube app -->
   <string name="preferences_open_links_in_youtube">Atvērt saites YouTube lietotnē</string>
+  <!-- Preference category for file storage. -->
+  <string name="preferences_category_file_storage">Datņu glabāšana</string>
+  <!-- Preference title for downloads default location. -->
+  <string name="preferences_downloads_default_location_title">Noklusējuma lejupielādes vieta</string>
+  <!--
+    Message shown as the summary of the download location preference when the
+    app has lost the permission to access a previously selected custom folder.
+  -->
+  <string name="preference_downloads_folder_permission_lost" tools:ignore="UnusedResources">Jums nav atļaujas izmantot šo mapi. Mēģiniet izvēlēties citu.</string>
   <!-- Preference title for choosing an app to handle downloads -->
   <string name="preferences_choose_app_for_downloads">Pārvaldīt lejupielādes ar citu lietotni</string>
   <!-- Message shown when no app is available to let the user pick a download folder. -->
   <string name="preferences_downloads_no_folder_picker_available">Šajā ierīcē nav iespējams atvērt mapju atlasītāju.</string>
   <!-- Preference category for deleting or removing downloads -->
   <string name="preferences_category_delete_or_remove_downloads">Izdzēst vai noņemt lejupielādes</string>
+  <string name="preferences_downloads_delete_from_device">Dzēst no ierīces</string>
   <!-- Preference for enabling gecko engine logs -->
   <string name="preferences_enable_gecko_logs">Iespējot Gecko žurnālus</string>
   <!--

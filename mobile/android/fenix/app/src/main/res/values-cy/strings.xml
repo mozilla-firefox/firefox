@@ -4705,7 +4705,7 @@
     Title of the sports widget, displayed when the user is being onboarded to the wrexham widget.
     %1$s is the team name (for example, "Wrexham AFC")..
   -->
-  <string name="wrex_widget_onboarding_title">Cadw tabiau ar %1$s</string>
+  <string name="wrex_widget_onboarding_title">Cadw golwg ar %1$s</string>
   <!--
     Body of the sports widget, displayed when the user is being onboarded to the Wrexham widget.
     Includes results, live scores for the Wrexham AFC club.
@@ -4737,7 +4737,7 @@
   <!-- Sports widget action label to refresh match data after an error. -->
   <string name="wrex_widget_error_refresh">Adnewyddu</string>
   <!-- Sports widget menu item that opens the team's matches and results page. -->
-  <string name="wrex_widget_matches_and_results">Cyfatebiaethau a Chanlyniadau</string>
+  <string name="wrex_widget_matches_and_results">Gemau a Chanlyniadau</string>
   <!-- Sports widget menu item to view the team's match results. -->
   <string name="wrex_widget_results">Canlyniadau</string>
   <!-- Sports widget menu item to view the league standings table. -->
