@@ -199,6 +199,10 @@ window or tab closed before sign-in could be completed.
     // "current" loads it in the current tab. Ignored once onboarding is
     // complete.
     where?: "current" | "tab";
+    // Set to true only when the message displays the Smart Window Terms of Use
+    // inline and choosing the button accepts them. Records consent and skips
+    // the Terms of Use modal. Defaults to false.
+    touAccepted?: boolean;
   }
 }
 ```

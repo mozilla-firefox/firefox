@@ -2519,6 +2519,7 @@ pref("browser.smartwindow.auth.guest.mode", "fetch");
 pref("browser.smartwindow.auth.guest.token", "");
 pref("browser.smartwindow.auth.guest.refusal", "");
 pref("browser.smartwindow.tos.consentTime", 0);
+pref("browser.smartwindow.tos.consentSource", "");
 pref("browser.smartwindow.apiKey", "");
 pref("browser.smartwindow.model", "");
 pref("browser.smartwindow.memories.dailyDigest.enabled", false);

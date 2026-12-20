@@ -32,8 +32,7 @@ describe("launching from the switcher after first run completes", () => {
     const launched = await AIWindow.launchWindow(
       gBrowser.selectedBrowser,
       false,
-      "switch",
-      { where: "tab" }
+      "switch"
     );
 
     Assert.ok(launched, "launchWindow resolves to true");
@@ -115,7 +114,33 @@ describe("Before first run completes", () => {
       );
     });
 
-    it("shows first run from the switcher", async () => {
+    it("declining sign-in from the switcher leaves the window classic", async () => {
+      AuthProvider.maybeSignIn.resolves(false);
+      await promiseNavigateAndLoad(tab.linkedBrowser, "https://example.com/");
+      const tabCount = gBrowser.tabs.length;
+
+      const launched = await AIWindow.launchWindow(
+        gBrowser.selectedBrowser,
+        false,
+        "switch"
+      );
+
+      Assert.ok(!launched, "launchWindow resolves to false");
+      Assert.ok(
+        !document.documentElement.hasAttribute("ai-window"),
+        "The window stays classic"
+      );
+      Assert.equal(gBrowser.tabs.length, tabCount, "No tab is added");
+      Assert.equal(
+        tab.linkedBrowser.currentURI.spec,
+        "https://example.com/",
+        "The current page is untouched"
+      );
+    });
+
+    it("shows first run from the switcher in a new tab", async () => {
+      await promiseNavigateAndLoad(tab.linkedBrowser, "https://example.com/");
+      const tabCount = gBrowser.tabs.length;
       const button = document.getElementById("ai-window-toggle");
       const view = PanelMultiView.getViewNode(
         document,
@@ -141,6 +166,17 @@ describe("Before first run completes", () => {
         gBrowser.selectedBrowser.currentURI.spec,
         FIRSTRUN_URL,
         "Switcher should load firstrun.html when firstrun not completed"
+      );
+      Assert.equal(
+        gBrowser.tabs.length,
+        tabCount + 1,
+        "First run opens in a new tab"
+      );
+      Assert.notEqual(gBrowser.selectedTab, tab, "The new tab is selected");
+      Assert.equal(
+        tab.linkedBrowser.currentURI.spec,
+        "https://example.com/",
+        "The original page is preserved"
       );
       await TestUtils.waitForCondition(
         () => PanelUI.panel.state === "closed",

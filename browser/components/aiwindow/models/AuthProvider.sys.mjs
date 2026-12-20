@@ -9,6 +9,7 @@ import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
 
 // "tos" is legacy naming: the consent is for the Firefox Terms of Use (ToU).
 const PREF_TOU_CONSENT_TIME = "browser.smartwindow.tos.consentTime";
+const PREF_TOU_CONSENT_SOURCE = "browser.smartwindow.tos.consentSource";
 // Written by GuestAuthProviderImpl.
 const PREF_GUEST_REFUSAL = "browser.smartwindow.auth.guest.refusal";
 
@@ -95,15 +96,23 @@ class AuthProviderSingleton extends EventTarget {
     return !!lazy.hasAIWindowToUConsent;
   }
 
-  recordToUConsent() {
+  /**
+   * @param {string} [source] - The surface where the user accepted the Terms
+   *   of Use. Left unchanged when omitted.
+   */
+  recordToUConsent(source) {
     Services.prefs.setIntPref(
       PREF_TOU_CONSENT_TIME,
       Math.floor(Date.now() / 1000)
     );
+    if (source) {
+      Services.prefs.setStringPref(PREF_TOU_CONSENT_SOURCE, source);
+    }
   }
 
   clearToUConsent() {
     Services.prefs.clearUserPref(PREF_TOU_CONSENT_TIME);
+    Services.prefs.clearUserPref(PREF_TOU_CONSENT_SOURCE);
   }
 
   /**

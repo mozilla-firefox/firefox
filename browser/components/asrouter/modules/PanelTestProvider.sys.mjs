@@ -3704,6 +3704,82 @@ const MESSAGES = () => [
     },
     targeting: "true",
   },
+  {
+    id: "SMARTWINDOW_INLINE_TOU_CALLOUT_TEST",
+    template: "feature_callout",
+    groups: [],
+    content: {
+      id: "SMARTWINDOW_INLINE_TOU_CALLOUT_TEST",
+      template: "multistage",
+      backdrop: "transparent",
+      transitions: false,
+      screens: [
+        {
+          id: "SMARTWINDOW_INLINE_TOU_CALLOUT_TEST",
+          anchors: [
+            {
+              selector: "#ai-window-toggle .toolbarbutton-icon",
+              panel_position: {
+                anchor_attachment: "bottomcenter",
+                callout_attachment: "topright",
+              },
+            },
+          ],
+          content: {
+            position: "callout",
+            title: { raw: "Smart Window is ready when you are" },
+            above_button_content: [
+              {
+                type: "text",
+                textAlign: "start",
+                whiteSpace: "pre-line",
+                marginBlock: "0",
+                text: [
+                  "Summarize pages, compare options, or pick up where you left off. Your tabs stay open when you switch.\nBy continuing, you agree to the ",
+                  {
+                    raw: "Terms of Use",
+                    href: "https://www.mozilla.org/about/legal/terms/smart-window/",
+                    where: "tabshifted",
+                  },
+                  " and acknowledge the ",
+                  {
+                    raw: "Privacy Notice",
+                    href: "https://www.mozilla.org/privacy/smart-window/",
+                    where: "tabshifted",
+                  },
+                  ".",
+                ],
+              },
+            ],
+            primary_button: {
+              label: { raw: "Switch to Smart Window" },
+              action: {
+                type: "FXA_AIWINDOW_SIGNIN_FLOW",
+                data: { source: "callout", touAccepted: true },
+                dismiss: true,
+              },
+            },
+            secondary_button: {
+              label: { raw: "Dismiss" },
+              action: { dismiss: true },
+            },
+            submenu_button: {
+              attached_to: "secondary_button",
+              submenu: [
+                {
+                  id: "remind_me_later",
+                  type: "action",
+                  label: { raw: "Remind me later" },
+                  action: { dismiss: true },
+                },
+              ],
+            },
+            dismiss_button: { action: { dismiss: true } },
+          },
+        },
+      ],
+    },
+  },
   // For manually testing the splitViewUsed trigger. See the "trigger" field.
   {
     id: "SPLIT_VIEW_SMART_WINDOW_CALLOUT",
