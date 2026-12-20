@@ -146,7 +146,11 @@ private fun TabContent(
                         ),
                     clickedItem = tab,
                 )
-                .padding(start = 16.dp, top = 8.dp, bottom = 8.dp)
+                .padding(
+                    start = FirefoxTheme.layout.space.static200,
+                    top = FirefoxTheme.layout.space.static100,
+                    bottom = FirefoxTheme.layout.space.static100,
+                )
                 .testTag(TabsTrayTestTag.TAB_ITEM_ROOT)
                 .semantics {
                     selected = selectionState.isFocused
@@ -155,7 +159,7 @@ private fun TabContent(
     ) {
         Thumbnail(tab = tab)
 
-        Column(modifier = Modifier.padding(start = 16.dp).weight(weight = 1f)) {
+        Column(modifier = Modifier.padding(start = FirefoxTheme.layout.space.static200).weight(weight = 1f)) {
             Text(
                 text = tab.title.take(MAX_URI_LENGTH),
                 color = MaterialTheme.colorScheme.onSurface,

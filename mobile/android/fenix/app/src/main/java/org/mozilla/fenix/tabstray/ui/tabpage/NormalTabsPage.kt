@@ -229,7 +229,7 @@ private fun EmptyNormalTabsPage(
                     modifier = Modifier.size(72.dp),
                 )
 
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(FirefoxTheme.layout.space.static100))
 
                 Text(
                     text = stringResource(id = R.string.tab_manager_empty_normal_tabs_page_header),
@@ -244,7 +244,7 @@ private fun EmptyNormalTabsPage(
                 trackersBlockedCount = trackersBlockedCount,
                 onPrivacyReportTapped = onPrivacyReportTapped,
             )
-            Spacer(modifier = Modifier.height(bottomBarHeight + 32.dp))
+            Spacer(modifier = Modifier.height(bottomBarHeight + FirefoxTheme.layout.space.static400))
         }
     }
 }

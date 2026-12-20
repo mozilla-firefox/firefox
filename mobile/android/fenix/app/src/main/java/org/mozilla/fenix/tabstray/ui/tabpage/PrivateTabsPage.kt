@@ -116,7 +116,7 @@ private fun EmptyPrivateTabsPage(modifier: Modifier = Modifier) {
                 style = FirefoxTheme.typography.headline7,
             )
 
-            Spacer(modifier = Modifier.height(4.dp))
+            Spacer(modifier = Modifier.height(FirefoxTheme.layout.space.static50))
 
             Text(
                 text =

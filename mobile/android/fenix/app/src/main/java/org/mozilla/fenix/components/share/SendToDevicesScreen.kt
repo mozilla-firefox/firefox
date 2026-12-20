@@ -77,7 +77,9 @@ internal fun SendToDevicesContent(
                     onRequestDismiss = onDismiss,
                     contentDescription =
                         stringResource(R.string.send_to_devices_bottom_sheet_close_content_description),
-                    modifier = Modifier.padding(vertical = 16.dp).align(Alignment.CenterHorizontally),
+                    modifier =
+                        Modifier.padding(vertical = FirefoxTheme.layout.space.static200)
+                            .align(Alignment.CenterHorizontally),
                 )
 
                 Text(
@@ -88,10 +90,10 @@ internal fun SendToDevicesContent(
                     modifier =
                         Modifier.fillMaxWidth()
                             .padding(
-                                bottom = 16.dp,
-                                top = 8.dp,
-                                start = 16.dp,
-                                end = 16.dp,
+                                bottom = FirefoxTheme.layout.space.static200,
+                                top = FirefoxTheme.layout.space.static100,
+                                start = FirefoxTheme.layout.space.static200,
+                                end = FirefoxTheme.layout.space.static200,
                             ),
                 )
             }
@@ -218,7 +220,7 @@ private fun NoDevicesAvailableScreen(onLearnMoreClicked: () -> Unit) {
             modifier = Modifier.width(210.dp).align(Alignment.CenterHorizontally),
         )
 
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(FirefoxTheme.layout.space.static100)) {
             Text(
                 text = stringResource(id = R.string.sync_send_tab_empty_state_title),
                 style = FirefoxTheme.typography.headline6,
@@ -311,7 +313,7 @@ private fun NoInternetConnectionScreen(onRetryClicked: () -> Unit) {
             modifier = Modifier.width(176.dp).align(Alignment.CenterHorizontally),
         )
         Column(
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(FirefoxTheme.layout.space.static100),
             modifier = Modifier.width(284.dp).align(Alignment.CenterHorizontally),
         ) {
             Text(

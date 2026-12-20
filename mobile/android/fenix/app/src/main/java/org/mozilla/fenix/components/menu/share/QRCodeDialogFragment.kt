@@ -110,7 +110,7 @@ fun QRCodeDisplayScreen(
     onClose: () -> Unit,
 ) {
     Column(
-        modifier = Modifier.fillMaxSize().padding(16.dp),
+        modifier = Modifier.fillMaxSize().padding(FirefoxTheme.layout.space.static200),
         verticalArrangement = Arrangement.SpaceBetween,
     ) {
         TopAppBar(
@@ -118,7 +118,7 @@ fun QRCodeDisplayScreen(
                 Text(
                     style = FirefoxTheme.typography.headline5,
                     text = stringResource(R.string.qr_code_display_title),
-                    modifier = Modifier.padding(8.dp).weight(1f),
+                    modifier = Modifier.padding(FirefoxTheme.layout.space.static100).weight(1f),
                 )
             },
             navigationIcon = {
@@ -134,7 +134,7 @@ fun QRCodeDisplayScreen(
             },
         )
         Column(
-            modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
+            modifier = Modifier.fillMaxSize().padding(horizontal = FirefoxTheme.layout.space.static200),
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
@@ -143,14 +143,18 @@ fun QRCodeDisplayScreen(
                 style = FirefoxTheme.typography.headline6,
                 color = MaterialTheme.colorScheme.onSurface,
                 textAlign = TextAlign.Center,
-                modifier = Modifier.padding(bottom = 8.dp, start = 48.dp, end = 48.dp),
+                modifier =
+                    Modifier.padding(horizontal = FirefoxTheme.layout.space.static600)
+                        .padding(bottom = FirefoxTheme.layout.space.static100),
             )
             Text(
                 text = stringResource(R.string.qr_code_display_instructions),
                 style = FirefoxTheme.typography.body2,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
-                modifier = Modifier.padding(bottom = 32.dp, start = 48.dp, end = 48.dp),
+                modifier =
+                    Modifier.padding(horizontal = FirefoxTheme.layout.space.static600)
+                        .padding(bottom = FirefoxTheme.layout.space.static400),
             )
             AndroidView(
                 factory = { context ->

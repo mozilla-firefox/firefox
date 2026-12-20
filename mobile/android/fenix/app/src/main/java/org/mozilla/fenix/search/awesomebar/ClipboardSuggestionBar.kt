@@ -54,7 +54,8 @@ fun ClipboardSuggestionBar(
     ) {
         Box(modifier = modifier) {
             Row(
-                modifier = Modifier.clickable(onClick = onClick).padding(8.dp).height(32.dp),
+                modifier =
+                    Modifier.clickable(onClick = onClick).padding(FirefoxTheme.layout.space.static100).height(32.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Icon(
@@ -63,7 +64,7 @@ fun ClipboardSuggestionBar(
                     modifier = Modifier.size(20.dp),
                 )
 
-                Spacer(modifier = Modifier.width(8.dp))
+                Spacer(modifier = Modifier.width(FirefoxTheme.layout.space.static100))
 
                 Text(
                     text = stringResource(R.string.awesomebar_clipboard_title),

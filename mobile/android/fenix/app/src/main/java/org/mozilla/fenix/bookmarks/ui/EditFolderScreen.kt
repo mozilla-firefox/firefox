@@ -95,20 +95,20 @@ internal fun EditFolderScreen(
                                 testTag = EDIT_BOOKMARK_FOLDER_TITLE_TEXT_FIELD
                             }
                             .padding(
-                                start = 16.dp,
-                                end = 16.dp,
-                                top = 32.dp,
+                                start = FirefoxTheme.layout.space.static200,
+                                end = FirefoxTheme.layout.space.static200,
+                                top = FirefoxTheme.layout.space.static400,
                             ),
                     label = stringResource(R.string.bookmark_name_label_normal_case),
                 )
 
-                Spacer(modifier = Modifier.height(24.dp))
+                Spacer(modifier = Modifier.height(FirefoxTheme.layout.space.static300))
 
                 Text(
                     stringResource(R.string.bookmark_save_in_label),
                     color = MaterialTheme.colorScheme.onSurface,
                     style = FirefoxTheme.typography.body2,
-                    modifier = Modifier.padding(start = 16.dp),
+                    modifier = Modifier.padding(start = FirefoxTheme.layout.space.static200),
                 )
 
                 IconListItem(

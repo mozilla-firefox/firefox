@@ -124,7 +124,7 @@ internal fun IPProtectionMenuItem(
                 modifier =
                     Modifier.fillMaxHeight()
                         .clickable(role = Role.Button, onClick = onNavigate)
-                        .padding(horizontal = 12.dp),
+                        .padding(horizontal = FirefoxTheme.layout.space.static150),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(

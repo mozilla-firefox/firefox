@@ -67,7 +67,11 @@ internal fun createDownloadAppDialog(
                             onAppSelected(selectedApp)
                             dialog.dismiss()
                         },
-                        modifier = Modifier.padding(top = 16.dp, bottom = 8.dp),
+                        modifier =
+                            Modifier.padding(
+                                top = FirefoxTheme.layout.space.static200,
+                                bottom = FirefoxTheme.layout.space.static100,
+                            ),
                     )
                 }
             }
@@ -110,7 +114,11 @@ private fun DownloaderAppItem(
     modifier: Modifier = Modifier,
 ) {
     Row(
-        modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp).clickable { onAppSelected() },
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .padding(horizontal = FirefoxTheme.layout.space.static200, vertical = 6.dp)
+                .clickable { onAppSelected() },
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Image(
@@ -119,7 +127,7 @@ private fun DownloaderAppItem(
             modifier = Modifier.size(40.dp),
         )
 
-        Spacer(Modifier.width(16.dp))
+        Spacer(Modifier.width(FirefoxTheme.layout.space.static200))
 
         Text(
             text = appName,

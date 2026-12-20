@@ -52,7 +52,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.PreviewParameter
-import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import mozilla.components.compose.base.annotation.FlexibleWindowLightDarkPreview
@@ -668,14 +667,14 @@ private fun DeleteOptionRow(
                     onClick = onClick,
                     role = Role.RadioButton,
                 )
-                .padding(vertical = 12.dp),
+                .padding(vertical = FirefoxTheme.layout.space.static150),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         RadioButton(
             selected = selected,
             onClick = onClick,
         )
-        Spacer(modifier = Modifier.width(16.dp))
+        Spacer(modifier = Modifier.width(FirefoxTheme.layout.space.static200))
         Column {
             Text(
                 text = title,

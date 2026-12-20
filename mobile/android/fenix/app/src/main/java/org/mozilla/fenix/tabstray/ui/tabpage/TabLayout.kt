@@ -896,7 +896,7 @@ private fun LazyGridScope.tabGridFooter(
                     trackersBlockedCount = trackersBlockedCount,
                     onPrivacyReportTapped = onPrivacyReportTapped,
                 )
-                Spacer(modifier = Modifier.height(bottomBarHeight + 16.dp))
+                Spacer(modifier = Modifier.height(bottomBarHeight + FirefoxTheme.layout.space.static200))
             } else {
                 Spacer(modifier = Modifier.height(tabGridBottomPadding))
             }

@@ -269,7 +269,7 @@ private fun AfterListItemAction(
         }
     }
 
-    Spacer(modifier = Modifier.width(24.dp))
+    Spacer(modifier = Modifier.width(FirefoxTheme.layout.space.static300))
 
     IconButton(
         onClick = { menuExpanded = true },

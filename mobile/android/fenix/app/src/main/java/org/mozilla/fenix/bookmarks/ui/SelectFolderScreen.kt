@@ -128,7 +128,8 @@ internal fun SelectFolderScreen(
             return@Scaffold
         }
         LazyColumn(
-            modifier = Modifier.padding(paddingValues).padding(vertical = 16.dp).fillMaxWidth(),
+            modifier =
+                Modifier.padding(paddingValues).padding(vertical = FirefoxTheme.layout.space.static200).fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             items(
@@ -230,7 +231,8 @@ private fun FolderListItem(
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 when (folder.expansionState) {
-                    is SelectFolderExpansionState.None -> Spacer(modifier = Modifier.size(width = 48.dp, height = 0.dp))
+                    is SelectFolderExpansionState.None ->
+                        Spacer(modifier = Modifier.size(width = FirefoxTheme.layout.size.static600, height = 0.dp))
                     is SelectFolderExpansionState.Open -> {
                         IconButton(
                             onClick = onChevronClick,

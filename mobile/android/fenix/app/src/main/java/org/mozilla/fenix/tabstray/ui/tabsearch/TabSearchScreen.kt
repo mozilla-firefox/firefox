@@ -71,7 +71,6 @@ import org.mozilla.fenix.tabstray.ui.tabpage.EmptyTabPage
 import org.mozilla.fenix.theme.FirefoxTheme
 
 private val SearchResultsCornerRadius = 12.dp
-private val SearchResultsPadding = 16.dp
 
 /**
  * The top-level Composable for the Tab Search feature within the Tab Manager.
@@ -97,7 +96,8 @@ fun TabSearchScreen(
         topBar = {
             TopSearchBar(
                 state = searchBarState,
-                modifier = Modifier.focusRequester(focusRequester).padding(horizontal = 8.dp),
+                modifier =
+                    Modifier.focusRequester(focusRequester).padding(horizontal = FirefoxTheme.layout.space.static100),
                 query = state.query,
                 onQueryChange = { onAction(TabSearchAction.SearchQueryChanged(it)) },
                 onSearch = { submitted ->
@@ -150,7 +150,7 @@ fun TabSearchScreen(
                 TabSearchResults(
                     searchResults = state.searchResults,
                     query = state.query,
-                    modifier = Modifier.padding(horizontal = SearchResultsPadding),
+                    modifier = Modifier.padding(horizontal = FirefoxTheme.layout.space.static200),
                     onSearchResultClicked = { onAction(TabSearchAction.SearchResultClicked(it)) },
                 )
             }
@@ -186,7 +186,7 @@ private fun TabSearchResults(
     LazyColumn(
         state = listState,
         modifier = modifier.fillMaxWidth(),
-        contentPadding = PaddingValues(vertical = SearchResultsPadding),
+        contentPadding = PaddingValues(vertical = FirefoxTheme.layout.space.static200),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         itemsIndexed(
@@ -262,7 +262,7 @@ private fun EmptyTabSearchResults(modifier: Modifier = Modifier) {
     EmptyTabPage(modifier = modifier) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(FirefoxTheme.layout.space.static100),
         ) {
             Image(
                 modifier = Modifier.size(77.dp),

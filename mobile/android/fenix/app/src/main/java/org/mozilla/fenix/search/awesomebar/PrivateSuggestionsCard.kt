@@ -65,7 +65,7 @@ internal fun PrivateSuggestionsCard(
                     contentDescription = null,
                 )
 
-                Spacer(modifier = Modifier.width(8.dp))
+                Spacer(modifier = Modifier.width(FirefoxTheme.layout.space.static100))
 
                 Column {
                     Text(
@@ -74,7 +74,7 @@ internal fun PrivateSuggestionsCard(
                         maxLines = 2,
                     )
 
-                    Spacer(modifier = Modifier.height(12.dp))
+                    Spacer(modifier = Modifier.height(FirefoxTheme.layout.space.static150))
 
                     Text(
                         text =
@@ -100,7 +100,7 @@ internal fun PrivateSuggestionsCard(
                         linkTextColor = MaterialTheme.colorScheme.tertiary,
                     )
 
-                    Spacer(modifier = Modifier.height(12.dp))
+                    Spacer(modifier = Modifier.height(FirefoxTheme.layout.space.static150))
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),

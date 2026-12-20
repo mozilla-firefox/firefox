@@ -144,7 +144,7 @@ fun InactiveTabsList(
                 }
             }
 
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(FirefoxTheme.layout.space.static100))
         }
     }
 }
@@ -180,7 +180,7 @@ private fun InactiveTabsHeader(
         headerTextStyle = FirefoxTheme.typography.body1,
         headerTextColor = MaterialTheme.colorScheme.secondary,
         iconTint = MaterialTheme.colorScheme.secondary,
-        contentPadding = PaddingValues(all = 16.dp),
+        contentPadding = PaddingValues(all = FirefoxTheme.layout.space.static200),
         expanded = expanded,
         expandActionContentDescription = stringResource(R.string.inactive_tabs_expand_content_description),
         collapseActionContentDescription = stringResource(R.string.inactive_tabs_collapse_content_description),
@@ -238,7 +238,9 @@ private fun InactiveTabsSubHeader(
 ) {
     Row(
         modifier =
-            Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainerHigh).padding(start = 16.dp),
+            Modifier.fillMaxWidth()
+                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                .padding(start = FirefoxTheme.layout.space.static200),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
@@ -275,7 +277,11 @@ private fun InactiveTabsAutoClosePrompt(
     onEnableAutoCloseClick: () -> Unit,
 ) {
     Card(
-        modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+        modifier =
+            Modifier.padding(
+                horizontal = FirefoxTheme.layout.space.static200,
+                vertical = FirefoxTheme.layout.space.static150,
+            ),
         shape = MaterialTheme.shapes.medium,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
         border =
@@ -285,10 +291,10 @@ private fun InactiveTabsAutoClosePrompt(
             ),
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = 12.dp),
+            modifier = Modifier.padding(horizontal = FirefoxTheme.layout.space.static150),
             horizontalAlignment = Alignment.End,
         ) {
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(FirefoxTheme.layout.space.static150))
 
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(

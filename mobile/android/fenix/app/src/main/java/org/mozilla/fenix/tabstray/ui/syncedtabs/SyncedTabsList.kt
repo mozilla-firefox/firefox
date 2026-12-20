@@ -56,8 +56,6 @@ import org.mozilla.fenix.tabstray.ui.tabitems.TabListLastItemShape
 import org.mozilla.fenix.tabstray.ui.tabitems.TabListSingleItemShape
 import org.mozilla.fenix.theme.FirefoxTheme
 
-private val SyncedTabVerticalPadding = 8.dp
-
 /** A lambda invoked when the user clicks on a synced tab in the [SyncedTabsList]. */
 typealias OnTabClick = (tab: SyncTab) -> Unit
 
@@ -108,7 +106,7 @@ fun SyncedTabsList(
                             }
                         }
 
-                        item { Spacer(modifier = Modifier.height(SyncedTabVerticalPadding)) }
+                        item { Spacer(modifier = Modifier.height(FirefoxTheme.layout.space.static100)) }
 
                         if (sectionExpanded) {
                             syncedTabsSectionContent(
@@ -120,7 +118,7 @@ fun SyncedTabsList(
                             )
                         }
 
-                        item { Spacer(modifier = Modifier.height(SyncedTabVerticalPadding)) }
+                        item { Spacer(modifier = Modifier.height(FirefoxTheme.layout.space.static100)) }
                     }
 
                     is SyncedTabsListItem.Error -> {
@@ -131,7 +129,7 @@ fun SyncedTabsList(
                             )
                         }
 
-                        item { Spacer(modifier = Modifier.height(SyncedTabVerticalPadding)) }
+                        item { Spacer(modifier = Modifier.height(FirefoxTheme.layout.space.static100)) }
                     }
 
                     else -> {
@@ -183,7 +181,7 @@ private fun syncedTabsSectionContent(
                         else -> TabListBorderMiddleItemShape
                     }
                 val itemModifier =
-                    Modifier.padding(horizontal = 16.dp)
+                    Modifier.padding(horizontal = FirefoxTheme.layout.space.static200)
                         .clip(shape = itemShape)
                         .background(color = MaterialTheme.colorScheme.surfaceBright)
                         .fillMaxWidth()
@@ -253,7 +251,7 @@ private fun SyncedTabsSectionHeader(
     expanded: Boolean? = null,
     onClick: () -> Unit = {},
 ) {
-    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = FirefoxTheme.layout.space.static200)) {
         ExpandableListHeader(
             headerText = headerText,
             headerTextStyle = MaterialTheme.typography.bodyMedium,
@@ -278,7 +276,7 @@ private fun SyncedTabsErrorItem(
     errorButton: SyncedTabsListItem.ErrorButton? = null,
 ) {
     Box(
-        Modifier.padding(all = 8.dp)
+        Modifier.padding(all = FirefoxTheme.layout.space.static100)
             .height(IntrinsicSize.Min)
             .dashedBorder(
                 color = MaterialTheme.colorScheme.outlineVariant,
@@ -287,7 +285,7 @@ private fun SyncedTabsErrorItem(
                 dashWidth = 4.dp,
             )
     ) {
-        Column(Modifier.padding(all = 16.dp).fillMaxWidth()) {
+        Column(Modifier.padding(all = FirefoxTheme.layout.space.static200).fillMaxWidth()) {
             Text(
                 text = errorText,
                 color = MaterialTheme.colorScheme.onErrorContainer,
@@ -296,7 +294,7 @@ private fun SyncedTabsErrorItem(
             )
 
             errorButton?.let {
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(FirefoxTheme.layout.space.static150))
 
                 FilledButton(
                     text = it.buttonText,
@@ -313,7 +311,7 @@ private fun SyncedTabsErrorItem(
 @Composable
 private fun SyncedTabsNoTabsItem() {
     Card(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = FirefoxTheme.layout.space.static200),
         shape = MaterialTheme.shapes.medium,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceBright),
     ) {
@@ -321,7 +319,7 @@ private fun SyncedTabsNoTabsItem() {
             text = stringResource(R.string.synced_tabs_no_open_tabs),
             color = MaterialTheme.colorScheme.secondary,
             style = FirefoxTheme.typography.body1,
-            modifier = Modifier.padding(all = 16.dp).fillMaxWidth(),
+            modifier = Modifier.padding(all = FirefoxTheme.layout.space.static200).fillMaxWidth(),
         )
     }
 }

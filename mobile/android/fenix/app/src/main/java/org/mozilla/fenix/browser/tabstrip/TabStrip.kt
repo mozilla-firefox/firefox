@@ -95,8 +95,6 @@ private const val TAB_STRIP_VISIBILITY_ANIMATION_MS = 150
 private val minTabStripItemWidth = 130.dp
 private val maxTabStripItemWidth = 280.dp
 private val tabItemHeight = 40.dp
-private val spaceBetweenTabs = 4.dp
-private val tabStripListContentStartPadding = 8.dp
 private val titleFadeWidth = 16.dp
 
 private val tabStripIconSize
@@ -329,7 +327,7 @@ private fun TabsList(
                     )
                     .selectableGroup(),
             state = listState,
-            contentPadding = PaddingValues(start = tabStripListContentStartPadding),
+            contentPadding = PaddingValues(start = FirefoxTheme.layout.space.static100),
         ) {
             itemsIndexed(
                 items = state.tabs,
@@ -346,7 +344,7 @@ private fun TabsList(
                         onSelectedTabClick = onSelectedTabClick,
                         colors = colors,
                         modifier =
-                            Modifier.padding(end = spaceBetweenTabs)
+                            Modifier.padding(end = FirefoxTheme.layout.space.static50)
                                 .animateItem()
                                 .width(tabWidth)
                                 .thenConditional(
@@ -392,8 +390,8 @@ private fun TabsList(
  */
 @Composable
 private fun BoxWithConstraintsScope.calculateTabWidth(tabCount: Int): Dp {
-    val availableWidth = maxWidth - tabStripListContentStartPadding
-    return ((availableWidth / tabCount) - spaceBetweenTabs).coerceIn(
+    val availableWidth = maxWidth - FirefoxTheme.layout.space.static100
+    return ((availableWidth / tabCount) - FirefoxTheme.layout.space.static50).coerceIn(
         minimumValue = minTabStripItemWidth,
         maximumValue = maxTabStripItemWidth,
     )
@@ -452,14 +450,14 @@ private fun TabItem(
                         BidiFormatter.getInstance().isRtl(state.title)
                     }
 
-                Spacer(modifier = Modifier.size(8.dp))
+                Spacer(modifier = Modifier.size(FirefoxTheme.layout.space.static100))
 
                 TabStripIcon(
                     url = state.url,
                     icon = state.icon,
                 )
 
-                Spacer(modifier = Modifier.size(8.dp))
+                Spacer(modifier = Modifier.size(FirefoxTheme.layout.space.static100))
 
                 HorizontalFadingEdgeBox(
                     modifier = Modifier.weight(1f).fillMaxHeight(),
@@ -496,7 +494,7 @@ private fun TabItem(
                     )
                 }
             } else {
-                Spacer(modifier = Modifier.size(8.dp))
+                Spacer(modifier = Modifier.size(FirefoxTheme.layout.space.static100))
             }
         }
     }

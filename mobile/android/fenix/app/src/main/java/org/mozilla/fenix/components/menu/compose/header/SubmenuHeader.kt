@@ -64,7 +64,7 @@ internal fun SubmenuHeader(
                 )
             }
 
-            Spacer(modifier = Modifier.width(4.dp))
+            Spacer(modifier = Modifier.width(FirefoxTheme.layout.space.static50))
 
             Column {
                 Text(

@@ -117,10 +117,7 @@
     <ID>ForbiddenSuppress:TrustPanelNavigationMiddleware.kt$TrustPanelNavigationMiddleware$@Suppress("CyclomaticComplexMethod")</ID>
     <ID>ForbiddenSuppress:WallpaperSettings.kt$@Suppress("CognitiveComplexMethod")</ID>
     <ID>ForbiddenSuppress:WallpaperSettings.kt$@Suppress("MagicNumber")</ID>
-    <ID>HardcodedPaddingUsage:AddFolderScreen.kt$( start = 16.dp, end = 16.dp, top = 32.dp, )</ID>
-    <ID>HardcodedPaddingUsage:AddFolderScreen.kt$(start = 16.dp)</ID>
-    <ID>HardcodedPaddingUsage:AddToTabGroup.kt$(bottom = 12.dp)</ID>
-    <ID>HardcodedPaddingUsage:AddToTabGroup.kt$(vertical = 8.dp, horizontal = 27.dp)</ID>
+    <ID>HardcodedPaddingUsage:AddToTabGroup.kt$(vertical = FirefoxTheme.layout.space.static100, horizontal = 27.dp)</ID>
     <ID>HardcodedPaddingUsage:AddonPermissionsScreen.kt$(16.dp)</ID>
     <ID>HardcodedPaddingUsage:AddonPermissionsScreen.kt$(horizontal = 16.dp, vertical = 6.dp)</ID>
     <ID>HardcodedPaddingUsage:AddonPermissionsScreen.kt$(horizontal = 16.dp, vertical = 8.dp)</ID>
@@ -128,18 +125,9 @@
     <ID>HardcodedPaddingUsage:AddonsDebugToolsScreen.kt$(16.dp)</ID>
     <ID>HardcodedPaddingUsage:AddressList.kt$(start = 56.dp)</ID>
     <ID>HardcodedPaddingUsage:AddressesTools.kt$(all = 16.dp)</ID>
-    <ID>HardcodedPaddingUsage:AppLinksPromptFragment.kt$( horizontal = 16.dp, vertical = 8.dp, )</ID>
-    <ID>HardcodedPaddingUsage:AppLinksPromptFragment.kt$( start = 16.dp, top = 8.dp, end = 16.dp, bottom = 16.dp, )</ID>
-    <ID>HardcodedPaddingUsage:AppLinksPromptFragment.kt$(horizontal = 12.dp, vertical = 8.dp)</ID>
-    <ID>HardcodedPaddingUsage:AppLinksPromptFragment.kt$(horizontal = 16.dp, vertical = 14.dp)</ID>
-    <ID>HardcodedPaddingUsage:AppLinksPromptFragment.kt$(horizontal = 16.dp, vertical = 8.dp)</ID>
-    <ID>HardcodedPaddingUsage:AppLinksPromptFragment.kt$(top = 8.dp)</ID>
+    <ID>HardcodedPaddingUsage:AppLinksPromptFragment.kt$(horizontal = FirefoxTheme.layout.space.static200, vertical = 14.dp)</ID>
     <ID>HardcodedPaddingUsage:AutomaticTranslationPreference.kt$(start = 56.dp)</ID>
     <ID>HardcodedPaddingUsage:AutomaticTranslationPreference.kt$(start = 72.dp, end = 16.dp, bottom = 16.dp, top = 16.dp)</ID>
-    <ID>HardcodedPaddingUsage:BookmarksScreen.kt$(all = 16.dp)</ID>
-    <ID>HardcodedPaddingUsage:BookmarksScreen.kt$(horizontal = 32.dp)</ID>
-    <ID>HardcodedPaddingUsage:BookmarksScreen.kt$(vertical = 16.dp)</ID>
-    <ID>HardcodedPaddingUsage:ClipboardSuggestionBar.kt$(8.dp)</ID>
     <ID>HardcodedPaddingUsage:CrashTools.kt$(all = 16.dp)</ID>
     <ID>HardcodedPaddingUsage:CustomReviewPrompt.kt$(16.dp)</ID>
     <ID>HardcodedPaddingUsage:CustomReviewPrompt.kt$(bottom = 16.dp)</ID>
@@ -150,8 +138,7 @@
     <ID>HardcodedPaddingUsage:DebugOverlay.kt$(start = 16.dp)</ID>
     <ID>HardcodedPaddingUsage:DohSettingsScreen.kt$( start = 72.dp, top = 6.dp, end = FirefoxTheme.layout.space.static200, bottom = 6.dp, )</ID>
     <ID>HardcodedPaddingUsage:DohSettingsScreen.kt$(vertical = 6.dp, horizontal = FirefoxTheme.layout.space.static200)</ID>
-    <ID>HardcodedPaddingUsage:DownloadAppDialog.kt$(horizontal = 16.dp, vertical = 6.dp)</ID>
-    <ID>HardcodedPaddingUsage:DownloadAppDialog.kt$(top = 16.dp, bottom = 8.dp)</ID>
+    <ID>HardcodedPaddingUsage:DownloadAppDialog.kt$(horizontal = FirefoxTheme.layout.space.static200, vertical = 6.dp)</ID>
     <ID>HardcodedPaddingUsage:DownloadIndicator.kt$(horizontal = 16.dp, vertical = 12.dp)</ID>
     <ID>HardcodedPaddingUsage:DownloadLanguageFileDialog.kt$(16.dp)</ID>
     <ID>HardcodedPaddingUsage:DownloadLanguageFileDialog.kt$(top = 16.dp)</ID>
@@ -162,21 +149,9 @@
     <ID>HardcodedPaddingUsage:DownloadLanguagesPreference.kt$(start = 56.dp)</ID>
     <ID>HardcodedPaddingUsage:DownloadLanguagesPreference.kt$(start = 72.dp, end = 16.dp)</ID>
     <ID>HardcodedPaddingUsage:DownloadLanguagesPreference.kt$(top = 8.dp, bottom = 8.dp)</ID>
-    <ID>HardcodedPaddingUsage:DownloadSearchField.kt$(horizontal = 8.dp, vertical = 8.dp)</ID>
-    <ID>HardcodedPaddingUsage:DownloadsScreen.kt$(vertical = 12.dp)</ID>
-    <ID>HardcodedPaddingUsage:EditFolderScreen.kt$( start = 16.dp, end = 16.dp, top = 32.dp, )</ID>
-    <ID>HardcodedPaddingUsage:EditFolderScreen.kt$(start = 16.dp)</ID>
-    <ID>HardcodedPaddingUsage:EditTabGroup.kt$(all = 16.dp)</ID>
-    <ID>HardcodedPaddingUsage:EditTabGroup.kt$(horizontal = 24.dp, vertical = 16.dp)</ID>
-    <ID>HardcodedPaddingUsage:EditTabGroup.kt$(start = 24.dp)</ID>
     <ID>HardcodedPaddingUsage:IPProtectionBottomSheet.kt$(8.dp)</ID>
     <ID>HardcodedPaddingUsage:IPProtectionBottomSheet.kt$(bottom = 16.dp, start = 16.dp, end = 16.dp)</ID>
     <ID>HardcodedPaddingUsage:IPProtectionBottomSheet.kt$(horizontal = 8.dp, vertical = 4.dp)</ID>
-    <ID>HardcodedPaddingUsage:IPProtectionMenuItem.kt$(horizontal = 12.dp)</ID>
-    <ID>HardcodedPaddingUsage:InactiveTabs.kt$(all = 16.dp)</ID>
-    <ID>HardcodedPaddingUsage:InactiveTabs.kt$(horizontal = 12.dp)</ID>
-    <ID>HardcodedPaddingUsage:InactiveTabs.kt$(horizontal = 16.dp, vertical = 12.dp)</ID>
-    <ID>HardcodedPaddingUsage:InactiveTabs.kt$(start = 16.dp)</ID>
     <ID>HardcodedPaddingUsage:InfoScreen.kt$( start = 72.dp, top = 6.dp, end = FirefoxTheme.layout.space.static200, bottom = 6.dp, )</ID>
     <ID>HardcodedPaddingUsage:LoginsTools.kt$(16.dp)</ID>
     <ID>HardcodedPaddingUsage:NeverTranslateSitesPreference.kt$(start = 56.dp)</ID>
@@ -189,33 +164,16 @@
     <ID>HardcodedPaddingUsage:ProfilerReusableComposable.kt$(bottom = 16.dp)</ID>
     <ID>HardcodedPaddingUsage:ProfilerStartDialogFragment.kt$ProfilerStartDialogFragment$(bottom = 8.dp)</ID>
     <ID>HardcodedPaddingUsage:ProtectionPanelHeader.kt$(horizontal = FirefoxTheme.layout.space.static200, vertical = 6.dp)</ID>
-    <ID>HardcodedPaddingUsage:QRCodeDialogFragment.kt$(16.dp)</ID>
-    <ID>HardcodedPaddingUsage:QRCodeDialogFragment.kt$(8.dp)</ID>
-    <ID>HardcodedPaddingUsage:QRCodeDialogFragment.kt$(bottom = 32.dp, start = 48.dp, end = 48.dp)</ID>
-    <ID>HardcodedPaddingUsage:QRCodeDialogFragment.kt$(bottom = 8.dp, start = 48.dp, end = 48.dp)</ID>
-    <ID>HardcodedPaddingUsage:QRCodeDialogFragment.kt$(horizontal = 16.dp)</ID>
     <ID>HardcodedPaddingUsage:RegionTools.kt$(4.dp)</ID>
     <ID>HardcodedPaddingUsage:RegionTools.kt$(all = 16.dp)</ID>
     <ID>HardcodedPaddingUsage:ResearchSurfaceSurvey.kt$(horizontal = 16.dp)</ID>
     <ID>HardcodedPaddingUsage:SelectFolderScreen.kt$(start = if (!showPadding) folder.startPadding else 0.dp)</ID>
-    <ID>HardcodedPaddingUsage:SelectFolderScreen.kt$(vertical = 16.dp)</ID>
-    <ID>HardcodedPaddingUsage:SendToDevicesScreen.kt$( bottom = 16.dp, top = 8.dp, start = 16.dp, end = 16.dp, )</ID>
-    <ID>HardcodedPaddingUsage:SendToDevicesScreen.kt$(vertical = 16.dp)</ID>
     <ID>HardcodedPaddingUsage:SettingsSearchScreen.kt$( start = FirefoxTheme.layout.space.static200, top = FirefoxTheme.layout.space.static150, bottom = 6.dp, )</ID>
-    <ID>HardcodedPaddingUsage:SyncedTabsList.kt$(all = 16.dp)</ID>
-    <ID>HardcodedPaddingUsage:SyncedTabsList.kt$(all = 8.dp)</ID>
-    <ID>HardcodedPaddingUsage:SyncedTabsList.kt$(horizontal = 16.dp)</ID>
-    <ID>HardcodedPaddingUsage:SyncedTabsList.kt$(horizontal = 16.dp, vertical = 8.dp)</ID>
     <ID>HardcodedPaddingUsage:TabGroupColors.kt$(16.dp)</ID>
-    <ID>HardcodedPaddingUsage:TabListTabItem.kt$(start = 16.dp)</ID>
-    <ID>HardcodedPaddingUsage:TabListTabItem.kt$(start = 16.dp, top = 8.dp, bottom = 8.dp)</ID>
-    <ID>HardcodedPaddingUsage:TabManagerFloatingToolbar.kt$(all = 16.dp)</ID>
     <ID>HardcodedPaddingUsage:TabProcessTools.kt$(all = 16.dp)</ID>
     <ID>HardcodedPaddingUsage:TabProcessTools.kt$(top = 12.dp, bottom = 4.dp)</ID>
     <ID>HardcodedPaddingUsage:TabProcessTools.kt$(vertical = 8.dp)</ID>
     <ID>HardcodedPaddingUsage:TabProcessTools.kt$(vertical = 8.dp, horizontal = 8.dp)</ID>
-    <ID>HardcodedPaddingUsage:TabSearchScreen.kt$(horizontal = 8.dp)</ID>
-    <ID>HardcodedPaddingUsage:TabStripCard.kt$(8.dp)</ID>
     <ID>HardcodedPaddingUsage:TabTools.kt$(all = 16.dp)</ID>
     <ID>HardcodedPaddingUsage:TabTools.kt$(start = 16.dp)</ID>
     <ID>HardcodedPaddingUsage:TermsOfUseBottomSheet.kt$(start = 36.dp, end = 36.dp, bottom = 32.dp)</ID>
@@ -240,21 +198,13 @@
     <ID>HardcodedPaddingUsage:WallpaperOnboarding.kt$(horizontal = 32.dp, vertical = 16.dp)</ID>
     <ID>HardcodedPaddingUsage:WebCompatReporter.kt$(vertical = 6.dp)</ID>
     <ID>HardcodedPaddingUsage:WebCompatReporterPreviewSheet.kt$(top = 72.dp)</ID>
-    <ID>HardcodedSpacingUsage:AddFolderScreen.kt$height(24.dp)</ID>
     <ID>HardcodedSpacingUsage:AddShortcutItem.kt$height(6.dp)</ID>
     <ID>HardcodedSpacingUsage:AddressesTools.kt$height(16.dp)</ID>
     <ID>HardcodedSpacingUsage:AddressesTools.kt$height(8.dp)</ID>
     <ID>HardcodedSpacingUsage:AppIconPreference.kt$width(16.dp)</ID>
     <ID>HardcodedSpacingUsage:AppIconSelection.kt$width(16.dp)</ID>
-    <ID>HardcodedSpacingUsage:AppLinksPromptFragment.kt$size(8.dp)</ID>
-    <ID>HardcodedSpacingUsage:AppLinksPromptFragment.kt$spacedBy(16.dp)</ID>
-    <ID>HardcodedSpacingUsage:BookmarksScreen.kt$height(16.dp)</ID>
-    <ID>HardcodedSpacingUsage:BookmarksScreen.kt$height(24.dp)</ID>
-    <ID>HardcodedSpacingUsage:BookmarksScreen.kt$spacedBy(16.dp)</ID>
-    <ID>HardcodedSpacingUsage:BookmarksScreen.kt$spacedBy(8.dp)</ID>
     <ID>HardcodedSpacingUsage:BrowserSimpleToolbar.kt$height(64.dp)</ID>
     <ID>HardcodedSpacingUsage:ChecklistView.kt$size(56.dp)</ID>
-    <ID>HardcodedSpacingUsage:ClipboardSuggestionBar.kt$width(8.dp)</ID>
     <ID>HardcodedSpacingUsage:CollectionItem.kt$height(10.dp)</ID>
     <ID>HardcodedSpacingUsage:ContinuousOnboardingScreen.kt$height(36.dp)</ID>
     <ID>HardcodedSpacingUsage:ContinuousOnboardingScreen.kt$spacedBy(36.dp)</ID>
@@ -265,14 +215,10 @@
     <ID>HardcodedSpacingUsage:CustomReviewPrompt.kt$width(20.dp)</ID>
     <ID>HardcodedSpacingUsage:DataChoicesScreen.kt$spacedBy(6.dp)</ID>
     <ID>HardcodedSpacingUsage:DismissibleItemBackground.kt$height(10.dp)</ID>
-    <ID>HardcodedSpacingUsage:DownloadAppDialog.kt$width(16.dp)</ID>
     <ID>HardcodedSpacingUsage:DownloadLanguageFileDialog.kt$width(20.dp)</ID>
     <ID>HardcodedSpacingUsage:DownloadLanguagesPreference.kt$size(8.dp)</ID>
-    <ID>HardcodedSpacingUsage:DownloadsScreen.kt$width(16.dp)</ID>
     <ID>HardcodedSpacingUsage:EditAddressScreen.kt$spacedBy(10.dp)</ID>
-    <ID>HardcodedSpacingUsage:EditFolderScreen.kt$height(24.dp)</ID>
     <ID>HardcodedSpacingUsage:FileListItem.kt$height(6.dp)</ID>
-    <ID>HardcodedSpacingUsage:FileListItem.kt$width(24.dp)</ID>
     <ID>HardcodedSpacingUsage:FirefoxLabsScreen.kt$height(20.dp)</ID>
     <ID>HardcodedSpacingUsage:Homepage.kt$height(10.dp)</ID>
     <ID>HardcodedSpacingUsage:Homepage.kt$height(56.dp)</ID>
@@ -281,56 +227,31 @@
     <ID>HardcodedSpacingUsage:IPProtectionBottomSheet.kt$height(32.dp)</ID>
     <ID>HardcodedSpacingUsage:IPProtectionBottomSheet.kt$width(8.dp)</ID>
     <ID>HardcodedSpacingUsage:IPProtectionScreen.kt$height(20.dp)</ID>
-    <ID>HardcodedSpacingUsage:InactiveTabs.kt$height(12.dp)</ID>
-    <ID>HardcodedSpacingUsage:InactiveTabs.kt$height(8.dp)</ID>
     <ID>HardcodedSpacingUsage:LoginsTools.kt$height(16.dp)</ID>
     <ID>HardcodedSpacingUsage:MarketingDataOnboardingPage.kt$spacedBy(36.dp)</ID>
     <ID>HardcodedSpacingUsage:MicrosurveyCompleted.kt$height(50.dp)</ID>
     <ID>HardcodedSpacingUsage:MicrosurveyCompleted.kt$height(60.dp)</ID>
-    <ID>HardcodedSpacingUsage:NormalTabsPage.kt$height(8.dp)</ID>
-    <ID>HardcodedSpacingUsage:NormalTabsPage.kt$height(bottomBarHeight + 32.dp)</ID>
     <ID>HardcodedSpacingUsage:OnboardingPage.kt$spacedBy(36.dp)</ID>
-    <ID>HardcodedSpacingUsage:PrintItem.kt$width(16.dp)</ID>
-    <ID>HardcodedSpacingUsage:PrintItem.kt$width(32.dp)</ID>
-    <ID>HardcodedSpacingUsage:PrivateSuggestionsCard.kt$height(12.dp)</ID>
-    <ID>HardcodedSpacingUsage:PrivateSuggestionsCard.kt$width(8.dp)</ID>
-    <ID>HardcodedSpacingUsage:PrivateTabsPage.kt$height(4.dp)</ID>
     <ID>HardcodedSpacingUsage:ProfilerReusableComposable.kt$height(16.dp)</ID>
     <ID>HardcodedSpacingUsage:ProfilerReusableComposable.kt$width(8.dp)</ID>
     <ID>HardcodedSpacingUsage:ProfilerStartDialogFragment.kt$ProfilerStartDialogFragment$height(8.dp)</ID>
     <ID>HardcodedSpacingUsage:RegionTools.kt$height(16.dp)</ID>
     <ID>HardcodedSpacingUsage:ResearchSurfaceSurvey.kt$height(16.dp)</ID>
     <ID>HardcodedSpacingUsage:ResearchSurfaceSurvey.kt$height(8.dp)</ID>
-    <ID>HardcodedSpacingUsage:SaveToPDFItem.kt$width(16.dp)</ID>
-    <ID>HardcodedSpacingUsage:SaveToPDFItem.kt$width(32.dp)</ID>
     <ID>HardcodedSpacingUsage:SearchBarWidgets.kt$width(10.dp)</ID>
     <ID>HardcodedSpacingUsage:SearchEngineShortcuts.kt$width(20.dp)</ID>
     <ID>HardcodedSpacingUsage:SearchEngineShortcuts.kt$width(68.dp)</ID>
-    <ID>HardcodedSpacingUsage:SelectFolderScreen.kt$size(width = 48.dp, height = 0.dp)</ID>
     <ID>HardcodedSpacingUsage:SelectFolderScreen.kt$width(56.dp)</ID>
     <ID>HardcodedSpacingUsage:SendToDevicesScreen.kt$height(20.dp)</ID>
     <ID>HardcodedSpacingUsage:SendToDevicesScreen.kt$size(20.dp)</ID>
     <ID>HardcodedSpacingUsage:SendToDevicesScreen.kt$spacedBy(20.dp)</ID>
-    <ID>HardcodedSpacingUsage:SendToDevicesScreen.kt$spacedBy(8.dp)</ID>
     <ID>HardcodedSpacingUsage:SetupChecklist.kt$spacedBy(10.dp, Alignment.CenterHorizontally)</ID>
     <ID>HardcodedSpacingUsage:SetupChecklist.kt$spacedBy(10.dp, Alignment.CenterVertically)</ID>
-    <ID>HardcodedSpacingUsage:SubmenuHeader.kt$width(4.dp)</ID>
-    <ID>HardcodedSpacingUsage:SyncedTabsList.kt$height(12.dp)</ID>
-    <ID>HardcodedSpacingUsage:SyncedTabsList.kt$height(16.dp)</ID>
     <ID>HardcodedSpacingUsage:SyncedTabsList.kt$height(240.dp)</ID>
-    <ID>HardcodedSpacingUsage:SyncedTabsPage.kt$height(4.dp)</ID>
-    <ID>HardcodedSpacingUsage:SyncedTabsPage.kt$height(8.dp)</ID>
     <ID>HardcodedSpacingUsage:TabGroupCard.kt$spacedBy(6.dp)</ID>
     <ID>HardcodedSpacingUsage:TabGroupColors.kt$height(24.dp)</ID>
     <ID>HardcodedSpacingUsage:TabGroupColors.kt$spacedBy(4.dp)</ID>
-    <ID>HardcodedSpacingUsage:TabGroupRow.kt$height(8.dp)</ID>
-    <ID>HardcodedSpacingUsage:TabGroupRow.kt$width(4.dp)</ID>
-    <ID>HardcodedSpacingUsage:TabGroupsPage.kt$height(4.dp)</ID>
-    <ID>HardcodedSpacingUsage:TabGroupsPage.kt$height(8.dp)</ID>
-    <ID>HardcodedSpacingUsage:TabLayout.kt$height(bottomBarHeight + 16.dp)</ID>
     <ID>HardcodedSpacingUsage:TabProcessTools.kt$width(8.dp)</ID>
-    <ID>HardcodedSpacingUsage:TabSearchScreen.kt$spacedBy(8.dp)</ID>
-    <ID>HardcodedSpacingUsage:TabStrip.kt$size(8.dp)</ID>
     <ID>HardcodedSpacingUsage:TabTools.kt$height(16.dp)</ID>
     <ID>HardcodedSpacingUsage:TabTools.kt$height(8.dp)</ID>
     <ID>HardcodedSpacingUsage:TabTools.kt$spacedBy(16.dp)</ID>

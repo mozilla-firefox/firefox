@@ -95,7 +95,7 @@ private fun AddToTabGroupContent(
 
         LazyColumn(
             modifier = Modifier.fillMaxWidth(),
-            contentPadding = PaddingValues(bottom = 12.dp),
+            contentPadding = PaddingValues(bottom = FirefoxTheme.layout.space.static150),
             verticalArrangement = Arrangement.spacedBy(FirefoxTheme.layout.space.static200),
         ) {
             item {
@@ -151,7 +151,7 @@ private fun NewTabGroupContent(
             Icon(
                 painter = painterResource(iconsR.drawable.mozac_ic_plus_24),
                 contentDescription = null,
-                modifier = Modifier.padding(vertical = 8.dp, horizontal = 27.dp),
+                modifier = Modifier.padding(vertical = FirefoxTheme.layout.space.static100, horizontal = 27.dp),
                 tint = MaterialTheme.colorScheme.secondary,
             )
         }

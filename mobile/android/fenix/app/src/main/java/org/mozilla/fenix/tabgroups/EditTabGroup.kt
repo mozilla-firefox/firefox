@@ -142,7 +142,7 @@ fun EditTabGroup(
         ) {
             Text(
                 text = title,
-                modifier = Modifier.weight(1f).padding(start = 24.dp),
+                modifier = Modifier.weight(1f).padding(start = FirefoxTheme.layout.space.static300),
                 style = FirefoxTheme.typography.headline7,
             )
 
@@ -167,7 +167,10 @@ fun EditTabGroup(
                 modifier =
                     Modifier.fillMaxWidth()
                         .testTag(TabsTrayTestTag.GROUP_NAME)
-                        .padding(horizontal = 24.dp, vertical = 16.dp),
+                        .padding(
+                            horizontal = FirefoxTheme.layout.space.static300,
+                            vertical = FirefoxTheme.layout.space.static200,
+                        ),
             )
         }
 
@@ -459,7 +462,7 @@ private fun EditTabGroupBottomSheetPreview(@PreviewParameter(PreviewThemeProvide
                     BottomSheetHandle(
                         onRequestDismiss = {},
                         contentDescription = "",
-                        modifier = Modifier.padding(all = 16.dp),
+                        modifier = Modifier.padding(all = FirefoxTheme.layout.space.static200),
                     )
                 },
                 onDismissRequest = {},
