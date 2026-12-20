@@ -54,9 +54,6 @@ private const val VISITS_PER_COLUMN = 3
 
 private val recentlyVisitedItemMaxWidth = 320.dp
 
-private val horizontalArrangementSpacing = 32.dp
-private val contentPadding = 16.dp
-
 /**
  * A list of recently visited items.
  *
@@ -84,8 +81,8 @@ fun RecentlyVisited(
                     predicate = { !isSingleColumn },
                 )
                 .padding(
-                    horizontal = contentPadding,
-                    vertical = 8.dp,
+                    horizontal = FirefoxTheme.layout.space.static200,
+                    vertical = FirefoxTheme.layout.space.static100,
                 )
     ) {
         HomepageCard(
@@ -95,7 +92,7 @@ fun RecentlyVisited(
             FlowColumn(
                 modifier = Modifier.fillMaxWidth(),
                 maxItemsInEachColumn = VISITS_PER_COLUMN,
-                horizontalArrangement = Arrangement.spacedBy(horizontalArrangementSpacing),
+                horizontalArrangement = Arrangement.spacedBy(FirefoxTheme.layout.space.static400),
             ) {
                 recentVisits.forEachIndexed { index, recentVisit ->
                     // Don't display the divider when its the last item in a column or the last item
@@ -134,7 +131,9 @@ fun RecentlyVisited(
 
                         if (showDivider) {
                             HorizontalDivider(
-                                modifier = Modifier.align(Alignment.BottomCenter).padding(horizontal = contentPadding)
+                                modifier =
+                                    Modifier.align(Alignment.BottomCenter)
+                                        .padding(horizontal = FirefoxTheme.layout.space.static200)
                             )
                         }
                     }

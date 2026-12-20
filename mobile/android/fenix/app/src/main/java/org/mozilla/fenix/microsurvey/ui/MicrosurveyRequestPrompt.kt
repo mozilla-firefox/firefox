@@ -75,7 +75,7 @@ fun MicrosurveyRequestPrompt(
             ) {
                 Column(
                     modifier =
-                        Modifier.padding(all = 16.dp)
+                        Modifier.padding(all = FirefoxTheme.layout.space.static200)
                             .fillMaxWidth(
                                 if (FirefoxTheme.windowSize.isNotSmall()) {
                                     TABLET_WIDTH_FRACTION
@@ -86,7 +86,7 @@ fun MicrosurveyRequestPrompt(
                 ) {
                     Header(microsurvey.promptTitle) { onCloseButtonClicked() }
 
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(FirefoxTheme.layout.space.static100))
 
                     FilledButton(
                         text = stringResource(id = R.string.micro_survey_continue_button_label),
@@ -112,7 +112,7 @@ private fun Header(
             modifier = Modifier.size(24.dp),
         )
 
-        Spacer(modifier = Modifier.width(8.dp))
+        Spacer(modifier = Modifier.width(FirefoxTheme.layout.space.static100))
 
         Text(
             text = title,

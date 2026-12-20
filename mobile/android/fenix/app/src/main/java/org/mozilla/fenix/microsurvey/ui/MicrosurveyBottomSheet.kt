@@ -80,7 +80,7 @@ fun MicrosurveyBottomSheet(
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     modifier =
-                        Modifier.padding(top = 8.dp)
+                        Modifier.padding(top = FirefoxTheme.layout.space.static100)
                             .nestedScroll(rememberNestedScrollInteropConnection())
                             .verticalScroll(rememberScrollState()),
                 ) {
@@ -99,7 +99,7 @@ fun MicrosurveyBottomSheet(
                 }
             },
             bottomBar = {
-                Column(modifier = Modifier.padding(bottom = 8.dp)) {
+                Column(modifier = Modifier.padding(bottom = FirefoxTheme.layout.space.static100)) {
                     Spacer(Modifier.height(FirefoxTheme.layout.space.static300))
 
                     MicrosurveyFooter(
@@ -114,7 +114,7 @@ fun MicrosurveyBottomSheet(
                         },
                     )
 
-                    Spacer(modifier = Modifier.height(24.dp))
+                    Spacer(modifier = Modifier.height(FirefoxTheme.layout.space.static300))
                 }
             },
         ) { innerPadding ->

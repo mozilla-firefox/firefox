@@ -79,7 +79,7 @@ private fun Task(
             Icon(
                 painter = painterResource(id = iconsR.drawable.mozac_ic_checkmark_24),
                 contentDescription = stringResource(R.string.a11y_completed_task_description),
-                modifier = Modifier.padding(16.dp),
+                modifier = Modifier.padding(FirefoxTheme.layout.space.static200),
             )
         } else {
             Spacer(Modifier.size(56.dp))
@@ -94,7 +94,7 @@ private fun Task(
         Icon(
             painter = painterResource(task.icon),
             contentDescription = stringResource(R.string.a11y_task_icon_description),
-            modifier = Modifier.padding(16.dp),
+            modifier = Modifier.padding(FirefoxTheme.layout.space.static200),
         )
     }
 }
@@ -128,7 +128,7 @@ private fun Group(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(
-            modifier = Modifier.weight(1f).padding(start = 16.dp),
+            modifier = Modifier.weight(1f).padding(start = FirefoxTheme.layout.space.static200),
             horizontalAlignment = Alignment.Start,
         ) {
             Text(
@@ -147,7 +147,8 @@ private fun Group(
         Icon(
             painter = painterResource(id = iconsR.drawable.mozac_ic_chevron_down_24),
             contentDescription = "",
-            modifier = Modifier.padding(16.dp).rotate(if (group.isExpanded) ROTATE_180 else 0f),
+            modifier =
+                Modifier.padding(FirefoxTheme.layout.space.static200).rotate(if (group.isExpanded) ROTATE_180 else 0f),
         )
     }
 }

@@ -432,7 +432,9 @@ internal fun OnboardingContent(
             if (!layout.isSmall) {
                 PagerIndicator(
                     pagerState = pagerState,
-                    modifier = Modifier.align(Alignment.CenterHorizontally).padding(bottom = 16.dp),
+                    modifier =
+                        Modifier.align(Alignment.CenterHorizontally)
+                            .padding(bottom = FirefoxTheme.layout.space.static200),
                     activeColor = MaterialTheme.colorScheme.primary,
                     inactiveColor = MaterialTheme.colorScheme.outlineVariant,
                     leaveTrail = false,

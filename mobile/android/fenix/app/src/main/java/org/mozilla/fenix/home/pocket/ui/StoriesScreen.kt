@@ -139,9 +139,9 @@ private fun Stories(
 
     val verticalPadding =
         if (windowSizeClass != AcornWindowSize.Small) {
-            16.dp
+            FirefoxTheme.layout.space.static200
         } else {
-            12.dp
+            FirefoxTheme.layout.space.static150
         }
 
     LazyVerticalGrid(
@@ -149,7 +149,7 @@ private fun Stories(
         verticalArrangement = Arrangement.spacedBy(verticalPadding),
         horizontalArrangement =
             Arrangement.spacedBy(
-                16.dp,
+                FirefoxTheme.layout.space.static200,
                 alignment = Alignment.CenterHorizontally,
             ),
     ) {

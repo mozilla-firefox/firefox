@@ -276,7 +276,7 @@ internal fun Homepage(
                                 TrackersBlockedCard(
                                     trackersBlockedCount = trackersBlockedCount,
                                     onPrivacyReportTapped = interactor::onPrivacyReportTapped,
-                                    modifier = Modifier.padding(top = 16.dp),
+                                    modifier = Modifier.padding(top = FirefoxTheme.layout.space.static200),
                                 )
                             }
 
@@ -497,21 +497,21 @@ private fun BannerCardSection(
     messageCardInteractor: MessageCardInteractor,
 ) {
     if (shouldShowPrivacyNoticeBanner) {
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(modifier = Modifier.height(FirefoxTheme.layout.space.static150))
 
         PrivacyNoticeBanner(
-            modifier = Modifier.padding(horizontal = 16.dp),
+            modifier = Modifier.padding(horizontal = FirefoxTheme.layout.space.static200),
             interactor = privacyNoticeBannerInteractor,
         )
     }
     nimbusMessage?.apply {
         LaunchedEffect(messageId) { messageCardInteractor.onMessageDisplayed(messageId) }
 
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(modifier = Modifier.height(FirefoxTheme.layout.space.static150))
 
         MessageCard(
             messageCardState = cardState,
-            modifier = Modifier.padding(horizontal = 16.dp),
+            modifier = Modifier.padding(horizontal = FirefoxTheme.layout.space.static200),
             onClick = {
                 messageCardInteractor.onMessageClicked(
                     messageId,
@@ -546,12 +546,12 @@ private fun RecentTabsSection(
     interactor: RecentTabInteractor,
     recentTabs: List<RecentTab>,
 ) {
-    Spacer(modifier = Modifier.height(40.dp))
+    Spacer(modifier = Modifier.height(FirefoxTheme.layout.space.static500))
 
     Column(modifier = Modifier.padding(horizontal = horizontalMargin)) {
         HomeSectionHeader(headerText = stringResource(R.string.recent_tabs_header_2))
 
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(FirefoxTheme.layout.space.static200))
 
         RecentTabs(
             recentTabs = recentTabs,
@@ -576,7 +576,7 @@ private fun BookmarksSection(
         HomeBookmarks.shown.record(NoExtras())
     }
 
-    Spacer(modifier = Modifier.height(40.dp))
+    Spacer(modifier = Modifier.height(FirefoxTheme.layout.space.static500))
 
     HomeSectionHeader(
         headerText = stringResource(R.string.home_bookmarks_title),
@@ -585,7 +585,7 @@ private fun BookmarksSection(
         onButtonClick = interactor::onShowAllBookmarksClicked,
     )
 
-    Spacer(Modifier.height(16.dp))
+    Spacer(Modifier.height(FirefoxTheme.layout.space.static200))
 
     Bookmarks(
         bookmarks = bookmarks,
@@ -605,7 +605,7 @@ private fun RecentlyVisitedSection(
     recentVisits: List<RecentlyVisitedItem>,
     interactor: RecentVisitsInteractor,
 ) {
-    Spacer(modifier = Modifier.height(40.dp))
+    Spacer(modifier = Modifier.height(FirefoxTheme.layout.space.static500))
 
     Box(modifier = Modifier.padding(horizontal = horizontalMargin)) {
         HomeSectionHeader(
@@ -615,7 +615,7 @@ private fun RecentlyVisitedSection(
         )
     }
 
-    Spacer(Modifier.height(16.dp))
+    Spacer(Modifier.height(FirefoxTheme.layout.space.static200))
 
     RecentlyVisited(
         recentVisits = recentVisits,

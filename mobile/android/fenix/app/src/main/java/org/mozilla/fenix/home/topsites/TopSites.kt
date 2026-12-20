@@ -453,7 +453,7 @@ internal fun TopSiteItemText(
                 Modifier.semantics {
                         testTagsAsResourceId = true
                     }
-                    .padding(horizontal = 4.dp)
+                    .padding(horizontal = FirefoxTheme.layout.space.static50)
                     .testTag(TopSitesTestTag.TOP_SITE_TITLE),
             text = title,
             color = topSiteColors.titleTextColor,

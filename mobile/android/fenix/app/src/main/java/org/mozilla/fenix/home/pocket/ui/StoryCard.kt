@@ -82,8 +82,8 @@ internal fun StoryCard(
             )
 
             Column(
-                modifier = Modifier.padding(all = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.padding(all = FirefoxTheme.layout.space.static100),
+                verticalArrangement = Arrangement.spacedBy(FirefoxTheme.layout.space.static100),
             ) {
                 Text(
                     text = story.title,
@@ -113,7 +113,7 @@ internal fun StoryCard(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Favicon(url = story.url, size = 16.dp)
 
-                        Spacer(modifier = Modifier.width(8.dp))
+                        Spacer(modifier = Modifier.width(FirefoxTheme.layout.space.static100))
 
                         Text(
                             text = subtitle,
@@ -137,7 +137,7 @@ private fun Placeholder() {
 @Composable
 private fun StoryCardPreview() {
     FirefoxTheme {
-        Column(modifier = Modifier.padding(16.dp)) {
+        Column(modifier = Modifier.padding(FirefoxTheme.layout.space.static200)) {
             StoryCard(
                 story = FakeHomepagePreview.stories(limit = 1).first(),
                 onClick = { _, _ -> },

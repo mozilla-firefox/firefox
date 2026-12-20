@@ -51,7 +51,8 @@ fun ExpandableListHeader(
     headerTextStyle: TextStyle = FirefoxTheme.typography.headline8,
     headerTextColor: Color = MaterialTheme.colorScheme.onPrimaryContainer,
     iconTint: Color = MaterialTheme.colorScheme.onPrimaryContainer,
-    contentPadding: PaddingValues = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+    contentPadding: PaddingValues =
+        PaddingValues(horizontal = FirefoxTheme.layout.space.static200, vertical = FirefoxTheme.layout.space.static100),
     expanded: Boolean? = null,
     expandActionContentDescription: String? = null,
     collapseActionContentDescription: String? = null,
@@ -84,7 +85,7 @@ fun ExpandableListHeader(
             }
 
             expanded?.let {
-                Spacer(modifier = Modifier.width(8.dp))
+                Spacer(modifier = Modifier.width(FirefoxTheme.layout.space.static100))
 
                 Icon(
                     painter =
@@ -147,7 +148,10 @@ private fun HeaderWithClickableIconPreview() {
                 Box(
                     modifier =
                         Modifier.clickable(onClick = { println("delete clicked") })
-                            .padding(horizontal = 16.dp, vertical = 8.dp)
+                            .padding(
+                                horizontal = FirefoxTheme.layout.space.static200,
+                                vertical = FirefoxTheme.layout.space.static100,
+                            )
                 ) {
                     Icon(
                         painter = painterResource(iconsR.drawable.mozac_ic_delete_24),
@@ -173,7 +177,10 @@ private fun CollapsibleHeaderWithClickableIconPreview() {
                 Box(
                     modifier =
                         Modifier.clickable(onClick = { println("delete clicked") })
-                            .padding(horizontal = 16.dp, vertical = 8.dp)
+                            .padding(
+                                horizontal = FirefoxTheme.layout.space.static200,
+                                vertical = FirefoxTheme.layout.space.static100,
+                            )
                 ) {
                     Icon(
                         painter = painterResource(iconsR.drawable.mozac_ic_delete_24),

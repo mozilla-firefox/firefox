@@ -16,7 +16,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.PreviewLightDark
-import androidx.compose.ui.unit.dp
 import mozilla.components.compose.base.menu.MenuItem
 import mozilla.components.compose.base.text.Text
 import mozilla.components.feature.tab.collections.Tab
@@ -43,7 +42,7 @@ fun Collections(
 ) {
     Column(modifier = modifier) {
         for (collection in collections) {
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(FirefoxTheme.layout.space.static150))
 
             Collection(
                 collection = collection,
@@ -115,7 +114,7 @@ private fun CollectionsPreview() {
     FirefoxTheme {
         Surface {
             Collections(
-                modifier = Modifier.padding(8.dp),
+                modifier = Modifier.padding(FirefoxTheme.layout.space.static100),
                 collections =
                     listOf(
                         FakeHomepagePreview.collection(

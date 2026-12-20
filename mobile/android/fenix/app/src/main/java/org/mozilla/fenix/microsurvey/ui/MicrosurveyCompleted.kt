@@ -44,12 +44,13 @@ fun MicrosurveyCompleted(backgroundColor: Color = MaterialTheme.colorScheme.surf
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         shape = MaterialTheme.shapes.small,
         colors = CardDefaults.cardColors(containerColor = backgroundColor),
-        modifier = Modifier.wrapContentHeight().fillMaxWidth().padding(horizontal = 16.dp),
+        modifier =
+            Modifier.wrapContentHeight().fillMaxWidth().padding(horizontal = FirefoxTheme.layout.space.static200),
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.SpaceEvenly,
-            modifier = Modifier.fillMaxWidth().padding(16.dp),
+            modifier = Modifier.fillMaxWidth().padding(FirefoxTheme.layout.space.static200),
         ) {
             Spacer(modifier = Modifier.height(50.dp))
 
@@ -59,7 +60,7 @@ fun MicrosurveyCompleted(backgroundColor: Color = MaterialTheme.colorScheme.surf
                 contentScale = ContentScale.None,
             )
 
-            Spacer(modifier = Modifier.height(40.dp))
+            Spacer(modifier = Modifier.height(FirefoxTheme.layout.space.static500))
 
             Text(
                 text = stringResource(id = R.string.micro_survey_feedback_confirmation),

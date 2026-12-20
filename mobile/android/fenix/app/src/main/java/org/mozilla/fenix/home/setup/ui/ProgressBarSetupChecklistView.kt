@@ -111,7 +111,7 @@ private fun ProgressBarSegmentation(numberOfTasks: Int) {
 private fun PreviewProgressIndicatorSetupChecklist() {
     FirefoxTheme {
         Surface {
-            Box(modifier = Modifier.padding(16.dp)) {
+            Box(modifier = Modifier.padding(FirefoxTheme.layout.space.static200)) {
                 ProgressBarSetupChecklistView(
                     numberOfTasks = 6,
                     numberOfTasksCompleted = 3,

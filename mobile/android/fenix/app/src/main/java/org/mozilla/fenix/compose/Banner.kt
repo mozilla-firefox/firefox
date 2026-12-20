@@ -18,7 +18,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.PreviewLightDark
-import androidx.compose.ui.unit.dp
 import mozilla.components.compose.base.button.TextButton
 import mozilla.components.compose.base.theme.surfaceDimVariant
 import org.mozilla.fenix.theme.FirefoxTheme
@@ -41,7 +40,10 @@ fun Banner(
     onButton2Click: () -> Unit,
 ) {
     Column(
-        modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceDimVariant).padding(all = 16.dp)
+        modifier =
+            Modifier.fillMaxWidth()
+                .background(MaterialTheme.colorScheme.surfaceDimVariant)
+                .padding(all = FirefoxTheme.layout.space.static200)
     ) {
         Text(
             text = message,
@@ -49,7 +51,7 @@ fun Banner(
             style = FirefoxTheme.typography.body2,
         )
 
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(modifier = Modifier.height(FirefoxTheme.layout.space.static150))
 
         Row(modifier = Modifier.align(Alignment.End)) {
             TextButton(
@@ -57,7 +59,7 @@ fun Banner(
                 onClick = onButton1Click,
             )
 
-            Spacer(modifier = Modifier.width(12.dp))
+            Spacer(modifier = Modifier.width(FirefoxTheme.layout.space.static150))
 
             TextButton(
                 text = button2Text,

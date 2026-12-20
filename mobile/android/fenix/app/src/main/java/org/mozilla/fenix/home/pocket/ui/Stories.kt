@@ -184,7 +184,7 @@ fun Stories(
                     testTagsAsResourceId = true
                     testTag = POCKET_STORIES
                 },
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(FirefoxTheme.layout.space.static100),
     ) {
         stories.forEachIndexed { columnIndex, story ->
             val rowIndex = 0

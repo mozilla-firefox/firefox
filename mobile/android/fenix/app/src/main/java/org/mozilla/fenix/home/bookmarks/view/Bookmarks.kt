@@ -82,8 +82,8 @@ fun Bookmarks(
                 testTagsAsResourceId = true
                 testTag = "bookmarks"
             },
-        contentPadding = PaddingValues(horizontal = 16.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        contentPadding = PaddingValues(horizontal = FirefoxTheme.layout.space.static200),
+        horizontalArrangement = Arrangement.spacedBy(FirefoxTheme.layout.space.static100),
     ) {
         items(bookmarks) { bookmark ->
             BookmarkItem(
@@ -135,7 +135,7 @@ private fun BookmarkItem(
         ) {
             BookmarkImage(bookmark)
 
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(FirefoxTheme.layout.space.static100))
 
             Text(
                 text = bookmark.title ?: bookmark.url?.let(UrlStringUtils::toLosslessDisplayUrl) ?: "",

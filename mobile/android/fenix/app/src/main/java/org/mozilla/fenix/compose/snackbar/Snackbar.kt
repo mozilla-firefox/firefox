@@ -27,7 +27,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
-import androidx.compose.ui.unit.dp
 import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.coordinatorlayout.widget.CoordinatorLayout
 import androidx.core.view.setPadding
@@ -229,7 +228,7 @@ private fun SnackbarHostPreview() {
 
     FirefoxTheme {
         Surface {
-            Box(modifier = Modifier.fillMaxSize().padding(all = 16.dp)) {
+            Box(modifier = Modifier.fillMaxSize().padding(all = FirefoxTheme.layout.space.static200)) {
                 Column {
                     FilledButton(
                         text = "Show snackbar",
@@ -248,11 +247,11 @@ private fun SnackbarHostPreview() {
                         }
                     }
 
-                    Spacer(modifier = Modifier.height(16.dp))
+                    Spacer(modifier = Modifier.height(FirefoxTheme.layout.space.static200))
 
                     Text(text = "Snackbar action clicks: $snackbarClicks")
 
-                    Spacer(modifier = Modifier.height(16.dp))
+                    Spacer(modifier = Modifier.height(FirefoxTheme.layout.space.static200))
                 }
 
                 SnackbarHost(

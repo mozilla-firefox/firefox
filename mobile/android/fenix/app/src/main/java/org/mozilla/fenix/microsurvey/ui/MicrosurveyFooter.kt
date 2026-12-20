@@ -16,7 +16,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextDecoration
-import androidx.compose.ui.unit.dp
 import mozilla.components.compose.base.LinkText
 import mozilla.components.compose.base.LinkTextState
 import mozilla.components.compose.base.annotation.FlexibleWindowLightDarkPreview
@@ -41,7 +40,7 @@ fun MicrosurveyFooter(
 ) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = FirefoxTheme.layout.space.static200),
     ) {
         if (!isSubmitted) {
             FilledButton(
@@ -52,7 +51,7 @@ fun MicrosurveyFooter(
             )
         }
 
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(modifier = Modifier.height(FirefoxTheme.layout.space.static150))
 
         LinkText(
             text = stringResource(id = R.string.micro_survey_privacy_notice_2),
@@ -76,8 +75,8 @@ private fun MicrosurveyFooterPreview() {
     FirefoxTheme {
         Surface {
             Column(
-                modifier = Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
+                modifier = Modifier.padding(FirefoxTheme.layout.space.static200),
+                verticalArrangement = Arrangement.spacedBy(FirefoxTheme.layout.space.static200),
             ) {
                 MicrosurveyFooter(
                     isSubmitted = false,

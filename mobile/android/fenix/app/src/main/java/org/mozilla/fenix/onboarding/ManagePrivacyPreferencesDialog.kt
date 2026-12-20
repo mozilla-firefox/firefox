@@ -67,14 +67,14 @@ fun ManagePrivacyPreferencesDialog(
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
             shape = MaterialTheme.shapes.small,
         ) {
-            Column(Modifier.padding(16.dp).verticalScroll(rememberScrollState())) {
+            Column(Modifier.padding(FirefoxTheme.layout.space.static200).verticalScroll(rememberScrollState())) {
                 Title()
 
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(FirefoxTheme.layout.space.static200))
 
                 UsageDataPreference(store, state.usageDataEnabled, onUsageDataLinkClick)
 
-                Spacer(modifier = Modifier.height(24.dp))
+                Spacer(modifier = Modifier.height(FirefoxTheme.layout.space.static300))
 
                 CrashReportingPreference(
                     store,
@@ -82,7 +82,7 @@ fun ManagePrivacyPreferencesDialog(
                     onCrashReportingLinkClick,
                 )
 
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(FirefoxTheme.layout.space.static200))
 
                 PositiveButton(onDismissRequest)
             }
@@ -114,14 +114,14 @@ private fun CrashReportingPreference(
         labelStyle = FirefoxTheme.typography.body2,
     )
 
-    Spacer(modifier = Modifier.height(8.dp))
+    Spacer(modifier = Modifier.height(FirefoxTheme.layout.space.static100))
 
     Text(
         text = stringResource(R.string.onboarding_preferences_dialog_crash_reporting_description),
         style = FirefoxTheme.typography.caption,
     )
 
-    Spacer(modifier = Modifier.height(16.dp))
+    Spacer(modifier = Modifier.height(FirefoxTheme.layout.space.static200))
 
     LinkText(
         text = stringResource(R.string.onboarding_preferences_dialog_crash_reporting_learn_more_2),
@@ -153,14 +153,14 @@ private fun UsageDataPreference(
         labelStyle = FirefoxTheme.typography.body2,
     )
 
-    Spacer(modifier = Modifier.height(8.dp))
+    Spacer(modifier = Modifier.height(FirefoxTheme.layout.space.static100))
 
     Text(
         text = stringResource(R.string.onboarding_preferences_dialog_usage_data_description_2),
         style = FirefoxTheme.typography.caption,
     )
 
-    Spacer(modifier = Modifier.height(16.dp))
+    Spacer(modifier = Modifier.height(FirefoxTheme.layout.space.static200))
 
     LinkText(
         text = stringResource(R.string.onboarding_preferences_dialog_usage_data_learn_more_2),
@@ -210,7 +210,7 @@ private fun SwitchWithLabel(
                     onValueChange = onCheckedChangeWithHaptic,
                 )
                 .then(modifier),
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        horizontalArrangement = Arrangement.spacedBy(FirefoxTheme.layout.space.static200),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(modifier = Modifier.weight(1f)) {

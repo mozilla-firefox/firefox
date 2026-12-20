@@ -97,7 +97,7 @@ fun MarketingDataOnboardingPage(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             if (state.isSmallDevice) {
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(FirefoxTheme.layout.space.static200))
             } else {
                 Spacer(modifier = Modifier.weight(TITLE_TOP_SPACER_WEIGHT))
             }
@@ -159,7 +159,7 @@ fun MarketingDataOnboardingPage(
                 )
             }
 
-            Spacer(Modifier.height(32.dp))
+            Spacer(Modifier.height(FirefoxTheme.layout.space.static400))
 
             if (state.secondaryButton != null) {
                 Row(
@@ -388,7 +388,7 @@ private fun TreatmentCContent(
         textAlign = TextAlign.Start,
     )
 
-    Spacer(Modifier.height(16.dp))
+    Spacer(Modifier.height(FirefoxTheme.layout.space.static200))
 
     val lineTwo = marketingData.bodyTwoText
     val lineThree = marketingData.bodyThreeText

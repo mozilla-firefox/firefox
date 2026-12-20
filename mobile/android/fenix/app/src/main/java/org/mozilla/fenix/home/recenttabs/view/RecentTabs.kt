@@ -86,7 +86,7 @@ fun RecentTabs(
                 testTagsAsResourceId = true
                 testTag = "recent.tabs"
             },
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(FirefoxTheme.layout.space.static100),
     ) {
         recentTabs.forEach { tab ->
             when (tab) {
@@ -179,7 +179,7 @@ private fun RecentTabItem(
                         icon = tab.state.content.icon,
                     )
 
-                    Spacer(modifier = Modifier.width(8.dp))
+                    Spacer(modifier = Modifier.width(FirefoxTheme.layout.space.static100))
 
                     Text(
                         text = displayUrl,

@@ -67,7 +67,7 @@ internal fun AddShortcutItem(
                     .width(itemLayout.itemWidth),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Spacer(modifier = Modifier.height(4.dp))
+            Spacer(modifier = Modifier.height(FirefoxTheme.layout.space.static50))
 
             Card(
                 modifier = Modifier.size(itemLayout.faviconCardSize),

@@ -15,7 +15,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.scene.OverlayScene
 import androidx.navigation3.scene.Scene
@@ -84,7 +83,7 @@ internal class BottomSheetScene<T : Any>(
                 BottomSheetHandle(
                     onRequestDismiss = onBack,
                     contentDescription = handleContentDescription,
-                    modifier = Modifier.align(Alignment.Center).padding(all = 16.dp),
+                    modifier = Modifier.align(Alignment.Center).padding(all = FirefoxTheme.layout.space.static200),
                 )
             }
 

@@ -50,7 +50,7 @@ private val elevation = AcornElevation.level4
 @Composable
 fun SetupChecklist(setupChecklistState: SetupChecklistState, interactor: SetupChecklistInteractor) {
     Card(
-        modifier = Modifier.padding(16.dp),
+        modifier = Modifier.padding(FirefoxTheme.layout.space.static200),
         shape = MaterialTheme.shapes.small,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceBright),
         elevation = CardDefaults.cardElevation(defaultElevation = elevation),
@@ -80,8 +80,12 @@ fun SetupChecklist(setupChecklistState: SetupChecklistState, interactor: SetupCh
 private fun Header(state: SetupChecklistState) {
     val context = LocalContext.current
     Column(
-        modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.Top),
+        modifier =
+            Modifier.padding(
+                horizontal = FirefoxTheme.layout.space.static200,
+                vertical = FirefoxTheme.layout.space.static150,
+            ),
+        verticalArrangement = Arrangement.spacedBy(FirefoxTheme.layout.space.static150, Alignment.Top),
         horizontalAlignment = Alignment.Start,
     ) {
         val progress = state.progress
@@ -116,7 +120,7 @@ private fun Header(state: SetupChecklistState) {
 @Composable
 private fun RemoveChecklistButton(interactor: SetupChecklistInteractor) {
     Column(
-        modifier = Modifier.padding(24.dp),
+        modifier = Modifier.padding(FirefoxTheme.layout.space.static300),
         verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterVertically),
     ) {
         Row(
