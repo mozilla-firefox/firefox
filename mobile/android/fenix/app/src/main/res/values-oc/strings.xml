@@ -168,6 +168,12 @@
   <string name="recently_visited_menu_item_remove">Suprimir</string>
   <!-- Content description for the button which navigates the user to show all of their history. -->
   <string name="past_explorations_show_all_content_description_2">Afichar totas las navegacions passadas</string>
+  <!--
+    Browser Fragment
+
+    Label for popup button that appears when long-pressing the main menu. Tapping it allows the user to customize the main menu layout.
+  -->
+  <string name="customize_menu">Personalizar lo menú</string>
   <!-- Content description (not visible, for screen readers etc.): Navigate backward (browsing history) -->
   <string name="browser_menu_back">Tornar</string>
   <!-- Content description (not visible, for screen readers etc.): Navigate forward (browsing history) -->
@@ -283,6 +289,8 @@
   <string name="browser_menu_default_banner_title">Definir %1$s coma navegador per defaut</string>
   <!-- Label text within the set as default banner -->
   <string name="browser_menu_default_banner_subtitle_2">Rapid, privat e a fach per vos.</string>
+  <!-- Label of the button in a banner within the menu to promote the customize menu feature. Tapping it opens the screen where the user can customize the menu. -->
+  <string name="browser_menu_customize_banner_button">Personalizar lo menú</string>
   <!--
     Extensions management fragment
 
@@ -469,6 +477,8 @@
   <string name="nova_onboarding_notifications_subtitle" tools:ignore="BrandUsage,UnusedResources">Descobrissètz las darrièras foncionalitats de confidencialitat de Firefox per èsser totjorn al fial de las mesuras per vos protegir.</string>
   <!-- Notifications onboarding button. -->
   <string name="nova_onboarding_notifications_button">Activar las notificacions</string>
+  <!-- Customize prompt onboarding positive button. -->
+  <string name="nova_onboarding_customize_prompt_positive_button" tools:ignore="UnusedResources">Començar la personalizacion</string>
   <!-- App icon onboarding title. -->
   <string name="nova_onboarding_app_icon_prompt_title" tools:ignore="UnusedResources">Causissètz una icòna d’aplicacion personalizada</string>
   <!--
@@ -748,6 +758,8 @@
   <string name="customize_toggle_pocket_sponsored">Istòrias pairinejadas</string>
   <!-- Title for the opening wallpaper settings screen -->
   <string name="customize_wallpapers">Fonzes</string>
+  <!-- Label for the menu item that opens the customize homepage settings screen. -->
+  <string name="browser_menu_customize_homepage">Personalizar l’acuèlh</string>
   <!-- Title for the customize home screen section with sponsored shortcuts. -->
   <string name="customize_toggle_contile">Acorchis pairinejats</string>
   <!--
@@ -1275,6 +1287,8 @@
   <string name="tab_group_onboarding_grid_item_description">Fasètz lisar un onglet sus un autre per crear un grop.</string>
   <!-- Description for tab groups onboarding shown in the tab manager when in list view. -->
   <string name="tab_group_onboarding_list_item_description">Seleccionatz mantun onglet per crear un grop.</string>
+  <!-- The header text displayed on the tab groups page when no tab groups are open -->
+  <string name="tab_manager_empty_tab_groups_page_header">Ensajatz los grops d’onglets per mens de defilament e mai d’eficacitat</string>
   <!-- The description displayed on the tab groups page when no tab groups are open -->
   <string name="tab_manager_empty_tab_groups_page_description">Seleccionatz d\'onglets per crear un grop. Son enregistrats aquí, prèstes a èsser utilizats quand o volètz.</string>
   <!--

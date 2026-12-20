@@ -70,9 +70,9 @@
   <!-- Leave button of the dialog shown when a user is leaving a website and there is still data not saved yet, this indicates that the user wants to leave in the website. -->
   <string name="mozac_feature_prompts_before_unload_leave">Verlassen</string>
   <!-- Message shown when a site wants to create a passkey for a related domain. %1$s is the requesting site, %2$s is the related domain the passkey is for. -->
-  <string name="webauthn_related_origin_create_message">%1$s will einen Zugangsschlüssel für %2$s erstellen.</string>
+  <string name="webauthn_related_origin_create_message">%1$s möchte einen Passkey für %2$s erstellen.</string>
   <!-- Message shown when a site wants to use a passkey from a related domain. %1$s is the requesting site, %2$s is the related domain the passkey is for. -->
-  <string name="webauthn_related_origin_use_message">%1$s will einen Zugangsschlüssel für %2$s verwenden.</string>
+  <string name="webauthn_related_origin_use_message">%1$s möchte einen Passkey für %2$s verwenden.</string>
   <!-- Continue button label for WebAuthn related origin prompt. -->
   <string name="webauthn_continue">Weiter</string>
   <!-- Title of the month chooser dialog. -->

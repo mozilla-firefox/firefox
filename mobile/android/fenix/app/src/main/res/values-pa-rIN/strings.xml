@@ -143,6 +143,8 @@
   <string name="home_screen_shortcut_open_new_private_tab_2">ਨਵੀਂ ਪ੍ਰਾਈਵੇਟ ਟੈਬ</string>
   <!-- Shortcut action to open Passwords screen -->
   <string name="home_screen_shortcut_passwords">ਪਾਸਵਰਡ</string>
+  <!-- Shortcut action to open the app icon selection screen -->
+  <string name="home_screen_shortcut_app_icon">ਐਪ ਆਈਕਾਨ</string>
   <!-- Shortcut action to open uninstall survey -->
   <string name="home_screen_shortcut_uninstall_survey">ਅਣ-ਇੰਸਟਾਲ, ਕਿਓ?</string>
   <!--
@@ -1211,6 +1213,10 @@
   <string name="preferences_enable_sync_summary_sync_enabled">ਤੁਹਾਡੇ ਡਾਟੇ ਦਾ ਬੈਕਅੱਪ ਲਿਆ ਗਿਆ ਹੈ ਅਤੇ ਸਿੰਕ ਕੀਤੇ ਡਿਵਾਈਸਾਂ ਲਈ ਮੌਜੂਦ ਹੈ।</string>
   <!-- Preference summary for the toggle that turns sync on or off for the device, shown when sync is off. It explains where synced data comes from. -->
   <string name="preferences_enable_sync_summary_sync_disabled_2">ਤੁਹਾਡੇ ਖਾਤੇ ਵਿੱਚ ਸੰਭਾਲੇ ਹੋਏ ਡਾਟੇ ਨੂੰ ਵਰਤ ਕੇ।</string>
+  <!-- Title of the confirmation dialog for turning sync off on the current device. -->
+  <string name="preferences_turn_off_sync_dialog_title">ਇਸ ਡਿਵਾਈਸ ਉੱਤੇ ਸਿੰਕ ਨੂੰ ਬੰਦ ਕਰਨਾ ਹੈ?</string>
+  <!-- Button that confirms turning sync off on the current device. -->
+  <string name="preferences_turn_off_sync_dialog_confirm">ਸਿੰਕ ਨੂੰ ਬੰਦ ਕਰੋ</string>
   <!-- Summary for the sync preference category. -->
   <string name="preferences_sync_category_summary">ਆਪਣੇ ਸਾਰੇ ਡਿਵਾਈਸਾਂ ਵਿਚਾਲੇ ਹੋਣ ਵਾਲੇ ਸਿੰਕ ਦਾ ਇੰਤਜ਼ਾਮ ਕਰੋ</string>
   <!-- Summary for the sync preference category, when user has disabled all synchronisation items. -->
@@ -1626,6 +1632,8 @@
   <string name="create_tab_group_content_description">ਟੈਬ ਗਰੁੱਪ ਬਣਾਓ</string>
   <!-- Text for the tab search bar placeholder -->
   <string name="tab_manager_search_bar_placeholder">ਆਪਣੀਆਂ ਟੈਬਾਂ ਨੂੰ ਲੱਭੋ</string>
+  <!-- Text for the tab search bar placeholder when searching open private tabs -->
+  <string name="tab_manager_search_bar_placeholder_private">ਆਪਣੀਆਂ ਪ੍ਰਾਈਵੇਟ ਟੈਬਾਂ ਨੂੰ ਲੱਭੋ</string>
   <!-- Text shown in the menu to view recently closed tabs -->
   <string name="tab_tray_menu_recently_closed">ਤਾਜ਼ਾ ਬੰਦ ਕੀਤੀਆਂ ਟੈਬਾਂ</string>
   <!-- Text shown in the menu to select all tabs. -->
@@ -1720,6 +1728,8 @@
   <string name="create_tab_group_form_default_name">ਗਰੁੱਪ %d</string>
   <!-- Label for the tab group name field in the bottom sheet to create or edit a tab group. -->
   <string name="create_tab_group_name_label">ਨਾਂ</string>
+  <!-- Create or edit tab group: Accessibility label for the set of color options that the user can pick from to assign to the tab group. -->
+  <string name="create_tab_group_color_label">ਰੰਗ</string>
   <!-- Title for adding more tabs to a tab group. -->
   <string name="add_to_tab_group_title">ਇਸ ਵਿੱਚ ਜੋੜੋ</string>
   <!-- Content Description for closing the "Add to Tab Group" panel. -->
@@ -3294,7 +3304,7 @@
   <!-- Description for an unavailable VPN location in the location list. -->
   <string name="ip_protection_location_unavailable_description">ਨਾ-ਮੌਜੂਦ</string>
   <!-- Error message shown when the selected browser VPN location is unavailable. -->
-  <string name="ip_protection_location_unavailable" tools:ignore="UnusedResources">ਟਿਕਾਣਾ ਮੌਜੂਦ ਨਹੀਂ ਹੈ। ਹੋਰ ਟਿਕਾਣੇ ਨੂੰ ਚੁਣੋ।</string>
+  <string name="ip_protection_location_unavailable">ਟਿਕਾਣਾ ਮੌਜੂਦ ਨਹੀਂ ਹੈ। ਹੋਰ ਟਿਕਾਣੇ ਨੂੰ ਚੁਣੋ।</string>
   <!-- Snackbar (in-app pop-up notification) text shown when the previously selected browser VPN location is unavailable and the recommended location was used instead. -->
   <string name="ip_protection_location_unavailable_recommended_snackbar" tools:ignore="UnusedResources">ਚੁਣਿਆ ਗਿਆ VPN ਟਿਕਾਣੇ ਮੌਜੂਦ ਨਹੀਂ ਹੈ। ਸਿਫ਼ਾਰਸ਼ ਕੀਤੇ ਟਿਕਾਣੇ ਨਾਲ ਕਨੈਕਟ ਹੈ।</string>
   <!-- Title for the card shown to the user when we are unable to fetch server locations -->
@@ -3405,6 +3415,8 @@
   <string name="automotive_authentication_setup_dialog_set_up_now">ਹੁਣੇ ਸੈਟ ਅੱਪ ਕਰੋ</string>
   <!-- Secondary button of the dialog shown on Android Automotive OS (in cars). Tapping closes the dialogue and cancels the action that triggered the dialogue. -->
   <string name="automotive_authentication_setup_dialog_cancel">ਰੱਦ ਕਰੋ</string>
+  <!-- Title of the authentication prompt shown on Android Automotive OS (in cars) before allowing users to sign in to their account, which syncs their saved passwords and payment methods to the car -->
+  <string name="automotive_authentication_sign_in_prompt_title">ਸਾਈਨ ਇਨ ਕਰਨ ਲਈ ਅਣ-ਲਾਕ ਕਰੋ</string>
   <!-- Title of PIN verification dialog to direct users to re-enter their device credentials to access their credit cards -->
   <string name="credit_cards_biometric_prompt_message_pin">ਆਪਣਾ ਡਿਵਾਇਸ ਅਣ-ਲਾਕ ਕਰੋ</string>
   <!-- Message displayed in biometric prompt for authentication, before allowing users to use their stored payment method information -->
@@ -4625,6 +4637,18 @@
     Name of the football club shown in the Wrexham widget header, the Wrexham wallpapers section title and the title of shared match pages. Wrexham AFC is a football club from Wrexham, Wales. “Wrexham AFC” is the club’s name. Use the name the club is known by in your language, if it has one: in Welsh, “CPD Wrecsam”.
   -->
   <string name="wrexham_afc_team_name">ਰੈਕਸਹੈਮ AFC</string>
+  <!--
+    Title of the sports widget, displayed when the user is being onboarded to the wrexham widget.
+    %1$s is the team name (for example, "Wrexham AFC")..
+  -->
+  <string name="wrex_widget_onboarding_title">%1$s ਉੱਤੇ ਟੈਬਾਂ ਰੱਖੋ</string>
+  <!--
+    Body of the sports widget, displayed when the user is being onboarded to the Wrexham widget.
+    Includes results, live scores for the Wrexham AFC club.
+  -->
+  <string name="wrex_widget_onboarding_description">ਲਾਈਵ ਮੈਚ ਅੱਪਡੇਟ ਅਤੇ ਹੋਰ ਲਵੋ।</string>
+  <!-- Label for the button in the Wrexham sports widget. -->
+  <string name="wrex_widget_get_started">ਸ਼ੁਰੂ ਕਰੀਏ</string>
   <!-- Label shown on the sports widget scoreboard when a match is currently being played live. -->
   <string name="wrex_widget_match_live">ਲਾਈਵ</string>
   <!-- Label shown on the sports widget match status badge when the start of a match has been delayed. -->

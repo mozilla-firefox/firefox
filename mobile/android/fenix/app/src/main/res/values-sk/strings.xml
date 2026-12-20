@@ -143,6 +143,8 @@
   <string name="home_screen_shortcut_open_new_private_tab_2">Nová súkromná karta</string>
   <!-- Shortcut action to open Passwords screen -->
   <string name="home_screen_shortcut_passwords">Heslá</string>
+  <!-- Shortcut action to open the app icon selection screen -->
+  <string name="home_screen_shortcut_app_icon">Ikona aplikácie</string>
   <!-- Shortcut action to open uninstall survey -->
   <string name="home_screen_shortcut_uninstall_survey">Odinštalovať, prečo?</string>
   <!--
@@ -192,6 +194,8 @@
   <string name="edit_menu_items_extensions_cannot_be_moved_into_more">Rozšírenia nemožno presunúť do sekcie “Ďalšie”</string>
   <!-- Alert message shown in the "Edit menu items" screen when the user tries to hide the last item shown in a menu section, which would leave the section empty. -->
   <string name="edit_menu_items_section_cannot_be_empty">V sekcii musí zostať aspoň jedna položka</string>
+  <!-- Alert message shown in the "Edit menu items" screen when the user tries to hide an item of the browser menu which cannot be hidden. -->
+  <string name="edit_menu_items_item_cannot_be_hidden">Toto tlačidlo ponuky sa nedá skryť</string>
   <!-- Customize menu screen - Accessibility description - name of the menu section that groups the Back, Forward, Share and Refresh buttons. Read aloud after "Section", followed by the button names ("Section “Page controls”: Back, Forward, Share, Refresh"). -->
   <string name="browser_menu_section_page_controls">Ovládacie prvky stránky</string>
   <!-- Customize menu screen - Accessibility description - name of the menu section that groups the page tools (Bookmark page, Find in page, Desktop site, Extensions, etc.). Read aloud after "Section", followed by the tool names ("Section “Tools”: Bookmark page, Find in page…"). -->
@@ -1212,6 +1216,12 @@
   <string name="preferences_enable_sync_summary_sync_enabled">Vaše údaje sú zálohované a dostupné v synchronizovaných zariadeniach.</string>
   <!-- Preference summary for the toggle that turns sync on or off for the device, shown when sync is off. It explains where synced data comes from. -->
   <string name="preferences_enable_sync_summary_sync_disabled_2">Používajú sa údaje uložené vo vašom účte.</string>
+  <!-- Title of the confirmation dialog for turning sync off on the current device. -->
+  <string name="preferences_turn_off_sync_dialog_title">Vypnúť synchronizáciu v tomto zariadení?</string>
+  <!-- Message shown before turning sync off on the current device. -->
+  <string name="preferences_turn_off_sync_dialog_message">Údaje v tomto zariadení sa už nebudú synchronizovať s vaším účtom. Žiadne údaje sa neodstránia.</string>
+  <!-- Button that confirms turning sync off on the current device. -->
+  <string name="preferences_turn_off_sync_dialog_confirm">Vypnúť synchronizáciu</string>
   <!-- Summary for the sync preference category. -->
   <string name="preferences_sync_category_summary">Spravujte, čo sa synchronizuje na všetkých vašich pripojených zariadeniach</string>
   <!-- Summary for the sync preference category, when user has disabled all synchronisation items. -->
@@ -1628,6 +1638,8 @@
   <string name="create_tab_group_content_description">Vytvoriť skupinu kariet</string>
   <!-- Text for the tab search bar placeholder -->
   <string name="tab_manager_search_bar_placeholder">Vyhľadávanie v kartách</string>
+  <!-- Text for the tab search bar placeholder when searching open private tabs -->
+  <string name="tab_manager_search_bar_placeholder_private">Hľadať v súkromných kartách</string>
   <!-- Text shown in the menu to view recently closed tabs -->
   <string name="tab_tray_menu_recently_closed">Nedávno zatvorené karty</string>
   <!-- Text shown in the menu to select all tabs. -->
@@ -1722,6 +1734,8 @@
   <string name="create_tab_group_form_default_name">Skupina %d</string>
   <!-- Label for the tab group name field in the bottom sheet to create or edit a tab group. -->
   <string name="create_tab_group_name_label">Názov</string>
+  <!-- Create or edit tab group: Accessibility label for the set of color options that the user can pick from to assign to the tab group. -->
+  <string name="create_tab_group_color_label">Farba</string>
   <!-- Title for adding more tabs to a tab group. -->
   <string name="add_to_tab_group_title">Pridať do</string>
   <!-- Content Description for closing the "Add to Tab Group" panel. -->
@@ -3301,7 +3315,7 @@
   <!-- Description for an unavailable VPN location in the location list. -->
   <string name="ip_protection_location_unavailable_description">Nedostupná</string>
   <!-- Error message shown when the selected browser VPN location is unavailable. -->
-  <string name="ip_protection_location_unavailable" tools:ignore="UnusedResources">Lokalita nie je k dispozícii. Vyberte inú lokalitu.</string>
+  <string name="ip_protection_location_unavailable">Lokalita nie je k dispozícii. Vyberte inú lokalitu.</string>
   <!-- Snackbar (in-app pop-up notification) text shown when the previously selected browser VPN location is unavailable and the recommended location was used instead. -->
   <string name="ip_protection_location_unavailable_recommended_snackbar" tools:ignore="UnusedResources">Vybraná lokalita VPN nie je k dispozícii. Pripojené k odporúčanej lokalite.</string>
   <!-- Title for the card shown to the user when we are unable to fetch server locations -->

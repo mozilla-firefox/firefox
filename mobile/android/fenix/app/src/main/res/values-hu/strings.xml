@@ -3300,7 +3300,7 @@
   <!-- Description for an unavailable VPN location in the location list. -->
   <string name="ip_protection_location_unavailable_description">Nem érhető el</string>
   <!-- Error message shown when the selected browser VPN location is unavailable. -->
-  <string name="ip_protection_location_unavailable" tools:ignore="UnusedResources">A hely nem érhető el. Válasszon másik helyet.</string>
+  <string name="ip_protection_location_unavailable">A hely nem érhető el. Válasszon másik helyet.</string>
   <!-- Snackbar (in-app pop-up notification) text shown when the previously selected browser VPN location is unavailable and the recommended location was used instead. -->
   <string name="ip_protection_location_unavailable_recommended_snackbar" tools:ignore="UnusedResources">A kiválasztott VPN-hely nem érhető el. Kapcsolódva az ajánlott helyre.</string>
   <!-- Title for the card shown to the user when we are unable to fetch server locations -->

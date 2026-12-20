@@ -3294,7 +3294,7 @@
   <!-- Description for an unavailable VPN location in the location list. -->
   <string name="ip_protection_location_unavailable_description">Kullanılamıyor</string>
   <!-- Error message shown when the selected browser VPN location is unavailable. -->
-  <string name="ip_protection_location_unavailable" tools:ignore="UnusedResources">Bu konum kullanılamıyor. Başka bir konum seçin.</string>
+  <string name="ip_protection_location_unavailable">Bu konum kullanılamıyor. Başka bir konum seçin.</string>
   <!-- Snackbar (in-app pop-up notification) text shown when the previously selected browser VPN location is unavailable and the recommended location was used instead. -->
   <string name="ip_protection_location_unavailable_recommended_snackbar" tools:ignore="UnusedResources">Seçilen VPN konumu kullanılamıyor. Önerilen konuma bağlanıldı.</string>
   <!-- Title for the card shown to the user when we are unable to fetch server locations -->

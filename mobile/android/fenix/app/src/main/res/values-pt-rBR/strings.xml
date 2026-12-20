@@ -1211,6 +1211,12 @@
   <string name="preferences_enable_sync_summary_sync_enabled">Seus dados são salvos e estão disponíveis nos dispositivos sincronizados.</string>
   <!-- Preference summary for the toggle that turns sync on or off for the device, shown when sync is off. It explains where synced data comes from. -->
   <string name="preferences_enable_sync_summary_sync_disabled_2">Usando dados salvos na sua conta.</string>
+  <!-- Title of the confirmation dialog for turning sync off on the current device. -->
+  <string name="preferences_turn_off_sync_dialog_title">Desativar a sincronização neste dispositivo?</string>
+  <!-- Message shown before turning sync off on the current device. -->
+  <string name="preferences_turn_off_sync_dialog_message">Os dados deste dispositivo não serão mais sincronizados com sua conta. Nenhum dado será excluído.</string>
+  <!-- Button that confirms turning sync off on the current device. -->
+  <string name="preferences_turn_off_sync_dialog_confirm">Desativar sincronização</string>
   <!-- Summary for the sync preference category. -->
   <string name="preferences_sync_category_summary">Gerencie o que é sincronizado em todos os seus dispositivos conectados</string>
   <!-- Summary for the sync preference category, when user has disabled all synchronisation items. -->
@@ -3294,7 +3300,7 @@
   <!-- Description for an unavailable VPN location in the location list. -->
   <string name="ip_protection_location_unavailable_description">Não disponível</string>
   <!-- Error message shown when the selected browser VPN location is unavailable. -->
-  <string name="ip_protection_location_unavailable" tools:ignore="UnusedResources">Local não disponível. Escolha outro local.</string>
+  <string name="ip_protection_location_unavailable">Local não disponível. Escolha outro local.</string>
   <!-- Snackbar (in-app pop-up notification) text shown when the previously selected browser VPN location is unavailable and the recommended location was used instead. -->
   <string name="ip_protection_location_unavailable_recommended_snackbar" tools:ignore="UnusedResources">Local de VPN selecionado não disponível. Conectado ao local recomendado.</string>
   <!-- Title for the card shown to the user when we are unable to fetch server locations -->
