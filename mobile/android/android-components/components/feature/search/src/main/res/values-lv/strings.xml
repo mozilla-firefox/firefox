@@ -7,8 +7,16 @@
 -->
 
 <resources>
+  <!--
+    Search Widget
+
+    Content description for searching with a widget. %1$s is the name of the app (for example "Firefox").
+  -->
+  <string name="search_widget_content_description">Atvērt jaunu cilni %1$s</string>
   <!-- Text preview for smaller sized widgets. -->
   <string name="search_widget_text_short">Meklēt</string>
   <!-- Text preview for larger sized widgets. -->
   <string name="search_widget_text_long">Meklēt tīmeklī</string>
+  <!-- Content description (not visible, for screen readers etc.): Voice search. -->
+  <string name="search_widget_voice">Balss meklēšana</string>
 </resources>

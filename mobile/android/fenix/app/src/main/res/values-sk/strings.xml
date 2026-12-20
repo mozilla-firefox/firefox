@@ -143,6 +143,8 @@
   <string name="home_screen_shortcut_open_new_private_tab_2">Nová súkromná karta</string>
   <!-- Shortcut action to open Passwords screen -->
   <string name="home_screen_shortcut_passwords">Heslá</string>
+  <!-- Shortcut action to open the app icon selection screen -->
+  <string name="home_screen_shortcut_app_icon">Ikona aplikácie</string>
   <!-- Shortcut action to open uninstall survey -->
   <string name="home_screen_shortcut_uninstall_survey">Odinštalovať, prečo?</string>
   <!--
@@ -192,6 +194,8 @@
   <string name="edit_menu_items_extensions_cannot_be_moved_into_more">Rozšírenia nemožno presunúť do sekcie “Ďalšie”</string>
   <!-- Alert message shown in the "Edit menu items" screen when the user tries to hide the last item shown in a menu section, which would leave the section empty. -->
   <string name="edit_menu_items_section_cannot_be_empty">V sekcii musí zostať aspoň jedna položka</string>
+  <!-- Alert message shown in the "Edit menu items" screen when the user tries to hide an item of the browser menu which cannot be hidden. -->
+  <string name="edit_menu_items_item_cannot_be_hidden">Toto tlačidlo ponuky sa nedá skryť</string>
   <!-- Customize menu screen - Accessibility description - name of the menu section that groups the Back, Forward, Share and Refresh buttons. Read aloud after "Section", followed by the button names ("Section “Page controls”: Back, Forward, Share, Refresh"). -->
   <string name="browser_menu_section_page_controls">Ovládacie prvky stránky</string>
   <!-- Customize menu screen - Accessibility description - name of the menu section that groups the page tools (Bookmark page, Find in page, Desktop site, Extensions, etc.). Read aloud after "Section", followed by the tool names ("Section “Tools”: Bookmark page, Find in page…"). -->
@@ -802,7 +806,7 @@
   <!-- Preference for adding private browsing shortcut -->
   <string name="preferences_add_private_browsing_shortcut">Pridať odkaz na súkromné prehliadanie</string>
   <!-- Preference for enabling "HTTPS-Only" mode -->
-  <string name="preferences_https_only_title">Režim \"Len HTTPS\"</string>
+  <string name="preferences_https_only_title">Režim “Len HTTPS”</string>
   <!-- Preference title for using the screen lock to hide tabs in private browsing -->
   <string name="preferences_pbm_lock_screen_title">Používať zámok obrazovky na skrytie kariet v súkromnom prehliadaní</string>
   <!-- Informs the user how to access the tabs when "Use screen lock to hide tabs in private browsing" is enabled -->
@@ -1212,6 +1216,12 @@
   <string name="preferences_enable_sync_summary_sync_enabled">Vaše údaje sú zálohované a dostupné v synchronizovaných zariadeniach.</string>
   <!-- Preference summary for the toggle that turns sync on or off for the device, shown when sync is off. It explains where synced data comes from. -->
   <string name="preferences_enable_sync_summary_sync_disabled_2">Používajú sa údaje uložené vo vašom účte.</string>
+  <!-- Title of the confirmation dialog for turning sync off on the current device. -->
+  <string name="preferences_turn_off_sync_dialog_title">Vypnúť synchronizáciu v tomto zariadení?</string>
+  <!-- Message shown before turning sync off on the current device. -->
+  <string name="preferences_turn_off_sync_dialog_message">Údaje v tomto zariadení sa už nebudú synchronizovať s vaším účtom. Žiadne údaje sa neodstránia.</string>
+  <!-- Button that confirms turning sync off on the current device. -->
+  <string name="preferences_turn_off_sync_dialog_confirm">Vypnúť synchronizáciu</string>
   <!-- Summary for the sync preference category. -->
   <string name="preferences_sync_category_summary">Spravujte, čo sa synchronizuje na všetkých vašich pripojených zariadeniach</string>
   <!-- Summary for the sync preference category, when user has disabled all synchronisation items. -->
@@ -1628,6 +1638,8 @@
   <string name="create_tab_group_content_description">Vytvoriť skupinu kariet</string>
   <!-- Text for the tab search bar placeholder -->
   <string name="tab_manager_search_bar_placeholder">Vyhľadávanie v kartách</string>
+  <!-- Text for the tab search bar placeholder when searching open private tabs -->
+  <string name="tab_manager_search_bar_placeholder_private">Hľadať v súkromných kartách</string>
   <!-- Text shown in the menu to view recently closed tabs -->
   <string name="tab_tray_menu_recently_closed">Nedávno zatvorené karty</string>
   <!-- Text shown in the menu to select all tabs. -->
@@ -1722,6 +1734,8 @@
   <string name="create_tab_group_form_default_name">Skupina %d</string>
   <!-- Label for the tab group name field in the bottom sheet to create or edit a tab group. -->
   <string name="create_tab_group_name_label">Názov</string>
+  <!-- Create or edit tab group: Accessibility label for the set of color options that the user can pick from to assign to the tab group. -->
+  <string name="create_tab_group_color_label">Farba</string>
   <!-- Title for adding more tabs to a tab group. -->
   <string name="add_to_tab_group_title">Pridať do</string>
   <!-- Content Description for closing the "Add to Tab Group" panel. -->
@@ -1757,7 +1771,7 @@
       Accessibility description for the header of an expanded tab group.
       %1$s is the group name, %2$d is the number of tabs, %3$s is the color name.
     -->
-    <item quantity="one">Skupina kariet %1$s obsahujúca %2$d karta, farba %3$s</item>
+    <item quantity="one">Skupina kariet %1$s obsahujúca %2$d kartu, farba %3$s</item>
     <item quantity="few">Skupina kariet %1$s obsahujúca %2$d karty, farba %3$s</item>
     <item quantity="other">Skupina kariet %1$s obsahujúca %2$d kariet, farba %3$s</item>
   </plurals>
@@ -2274,7 +2288,7 @@
   <!-- Content description for select folder screen search action button ("search" is a verb) -->
   <string name="select_bookmark_search_button_content_description">Hľadať v priečinkoch</string>
   <!-- Content description for the overflow menu for a bookmark item. %s is a folder name or bookmark title. -->
-  <string name="bookmark_item_menu_button_content_description">Položka ponuky pre %s</string>
+  <string name="bookmark_item_menu_button_content_description">Ponuka položky %s</string>
   <!-- Content description for the chevron that will open a folder on the select folder screen and display its children. %s is the title of the folder that will be opened -->
   <string name="bookmark_select_folder_expand_folder_content_description">Rozbaliť priečinok: %s</string>
   <!-- Content description for the chevron that will close a folder on the select folder screen so that its children are no longer visible. %s is the title of the folder that will be closed -->
@@ -3301,7 +3315,7 @@
   <!-- Description for an unavailable VPN location in the location list. -->
   <string name="ip_protection_location_unavailable_description">Nedostupná</string>
   <!-- Error message shown when the selected browser VPN location is unavailable. -->
-  <string name="ip_protection_location_unavailable" tools:ignore="UnusedResources">Lokalita nie je k dispozícii. Vyberte inú lokalitu.</string>
+  <string name="ip_protection_location_unavailable">Lokalita nie je k dispozícii. Vyberte inú lokalitu.</string>
   <!-- Snackbar (in-app pop-up notification) text shown when the previously selected browser VPN location is unavailable and the recommended location was used instead. -->
   <string name="ip_protection_location_unavailable_recommended_snackbar" tools:ignore="UnusedResources">Vybraná lokalita VPN nie je k dispozícii. Pripojené k odporúčanej lokalite.</string>
   <!-- Title for the card shown to the user when we are unable to fetch server locations -->
@@ -3412,6 +3426,8 @@
   <string name="automotive_authentication_setup_dialog_set_up_now">Nastaviť teraz</string>
   <!-- Secondary button of the dialog shown on Android Automotive OS (in cars). Tapping closes the dialogue and cancels the action that triggered the dialogue. -->
   <string name="automotive_authentication_setup_dialog_cancel">Zrušiť</string>
+  <!-- Title of the authentication prompt shown on Android Automotive OS (in cars) before allowing users to sign in to their account, which syncs their saved passwords and payment methods to the car -->
+  <string name="automotive_authentication_sign_in_prompt_title">Odomknite a prihláste sa</string>
   <!-- Title of PIN verification dialog to direct users to re-enter their device credentials to access their credit cards -->
   <string name="credit_cards_biometric_prompt_message_pin">Odomknite svoje zariadenie</string>
   <!-- Message displayed in biometric prompt for authentication, before allowing users to use their stored payment method information -->
@@ -3575,7 +3591,7 @@
   <!-- This is the hint text that is shown inline on the hostname field of the create new login page. 'https://www.example.com' intentionally hardcoded here -->
   <string name="add_login_hostname_hint_text">https://www.example.com</string>
   <!-- This is an error message shown below the hostname field of the add login page when a hostname does not contain http or https. -->
-  <string name="add_login_hostname_invalid_text_3">Webová adresa musí obsahovať \"https://\" alebo \"http://\"</string>
+  <string name="add_login_hostname_invalid_text_3">Webová adresa musí obsahovať “https://” alebo “http://”</string>
   <!-- This is an error message shown below the hostname field of the add login page when a hostname is invalid. -->
   <string name="add_login_hostname_invalid_text_2">Vyžaduje sa platný názov hostiteľa</string>
   <!--
@@ -4640,6 +4656,29 @@
     Name of the football club shown in the Wrexham widget header, the Wrexham wallpapers section title and the title of shared match pages. Wrexham AFC is a football club from Wrexham, Wales. “Wrexham AFC” is the club’s name. Use the name the club is known by in your language, if it has one: in Welsh, “CPD Wrecsam”.
   -->
   <string name="wrexham_afc_team_name">Wrexham AFC</string>
+  <!--
+    Title of the sports widget, displayed when the user is being onboarded to the wrexham widget.
+    %1$s is the team name (for example, "Wrexham AFC")..
+  -->
+  <string name="wrex_widget_onboarding_title">Majte prehľad o tíme %1$s</string>
+  <!--
+    Body of the sports widget, displayed when the user is being onboarded to the Wrexham widget.
+    Includes results, live scores for the Wrexham AFC club.
+  -->
+  <string name="wrex_widget_onboarding_description">Sledujte zápasy naživo a získajte ďalšie informácie.</string>
+  <!-- Label for the button in the Wrexham sports widget. -->
+  <string name="wrex_widget_get_started">Poďme na to</string>
+  <!--
+    Title of the sports widget, displayed when the current season is over and there are no upcoming matches. Similar to the expression
+    "until next time" used at the end of a show, it uses playful language and the match "kick-off" reference to convey that the widget will be
+    back with matches and standings when the next season starts.
+  -->
+  <string name="wrex_widget_offboarding_title">Do ďalšieho výkopu</string>
+  <!--
+    Body of the sports widget, displayed when the current season is over and there are no upcoming matches. Conveys the user should come back
+    later for match information (when the next season starts).
+  -->
+  <string name="wrex_widget_offboarding_description">Informácie o ďalšom zápase nájdete neskôr</string>
   <!-- Label shown on the sports widget scoreboard when a match is currently being played live. -->
   <string name="wrex_widget_match_live">NAŽIVO</string>
   <!-- Label shown on the sports widget match status badge when the start of a match has been delayed. -->

@@ -442,7 +442,7 @@
   <!-- Label for the organization, locality and country the website's certificate was issued to -->
   <string name="certificate_details_issued_to_label">Certifikát bol vydaný pre:</string>
   <!-- Label for the name of the certificate authority that verified and issued the website's certificate -->
-  <string name="certificate_details_verified_by_label">Overil ju:</string>
+  <string name="certificate_details_verified_by_label">Overil:</string>
   <!-- Content description (not visible, for screen readers etc.) for the EU trust mark logo, shown when the website's certificate is a Qualified Website Authentication Certificate (QWAC) as specified in EU Regulation 2024/1183 -->
   <string name="certificate_details_eu_trust_mark_content_description">Značka dôvery EÚ</string>
   <string name="preference_autocomplete_duplicate_url_error">URL adresa už existuje</string>
@@ -528,7 +528,7 @@
   <!-- Preference summary for safe browsing which when enabled, blocks dangerous or deceptive webpages that may include phishing or malware -->
   <string name="preference_safe_browsing_summary">Blokovať nahlásené podvodné a útočné stránky, stránky s malvérom a nevyžiadaným softvérom.</string>
   <!-- Title of the preference to enable "HTTPS-Only" mode -->
-  <string name="preference_https_only_title">Režim \"Len HTTPS\"</string>
+  <string name="preference_https_only_title">Režim “Len HTTPS”</string>
   <!-- Description of the preference to enable "HTTPS-Only" mode. -->
   <string name="preference_https_only_summary3">Automaticky sa pokúša pripojiť k stránkam pomocou šifrovacieho protokolu HTTPS na zvýšenie bezpečnosti.</string>
   <!-- Preference for exceptions tracking protection -->

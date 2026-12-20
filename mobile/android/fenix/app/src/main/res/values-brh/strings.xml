@@ -60,7 +60,7 @@
 
     Title for the home screen section with bookmarks.
   -->
-  <string name="home_bookmarks_title">بک مارکاک</string>
+  <string name="home_bookmarks_title">نشانیک</string>
   <!-- Content description for the button which navigates the user to show all of their bookmarks. -->
   <string name="home_bookmarks_show_all_content_description">نشانی تے نشان ایتبو</string>
   <!-- Text for the menu button to remove a recently saved bookmark from the user's home screen -->
@@ -629,6 +629,7 @@
   <string name="preference_downloads_folder_permission_lost" tools:ignore="UnusedResources">نمے دا فولڈر اے استعمال کننگ نا اجازت اف. پین اس گچین کننگ کن ہربو.</string>
   <!-- Message shown when no app is available to let the user pick a download folder. -->
   <string name="preferences_downloads_no_folder_picker_available">دا ڈیوائس ٹی فولڈر گچین کروک ملنگ متو۔</string>
+  <string name="preferences_downloads_remove_from_download_history_description">فائل نما ڈاونلوڈ نا تاریخچہ ان کشنگا، ولے داسکان نما ڈیوائس ٹی خوندی اے</string>
   <!-- Preference for extensions -->
   <string name="preferences_extensions">ودنگاک</string>
   <!-- Preference for notifications -->
@@ -664,7 +665,7 @@
   <!-- Title for a customize home screen section. Continue is a section that displays the most recent browser tab, so users can continue browsing where they left off. -->
   <string name="customize_toggle_continue">برجا</string>
   <!-- Title for the customize home screen section with bookmarks. -->
-  <string name="customize_toggle_bookmarks">بک مارکاک</string>
+  <string name="customize_toggle_bookmarks">نشانیک</string>
   <!--
     Title for the customize home screen section with recently visited. Recently visited is
     a section where users see a list of tabs that they have visited in the past few days
@@ -751,7 +752,7 @@
   <!-- Preference for syncing history -->
   <string name="preferences_sync_history">تاریخچہ</string>
   <!-- Preference for syncing bookmarks -->
-  <string name="preferences_sync_bookmarks">بک مارکاک</string>
+  <string name="preferences_sync_bookmarks">نشانیک</string>
   <!-- Preference for syncing passwords -->
   <string name="preferences_sync_logins_2">کلیت لوزاک</string>
   <!-- Preference for syncing tabs -->
@@ -1055,6 +1056,7 @@
   <string name="tab_manager_empty_tab_groups_page_header">ٹیب مچی تے کم سکرول کننگ، زیات کاریم کن ہربو</string>
   <!-- The description displayed on the tab groups page when no tab groups are open -->
   <string name="tab_manager_empty_tab_groups_page_description">مچی اس جوڑ کننگ کن ٹیب گچین کبو. داڑے خوندی مریرہ، ہراوخت ہم کہ خوارے.</string>
+  <string name="create_tab_group_save_button">خوندی کبو</string>
   <!-- Label for the tab group name field in the bottom sheet to create or edit a tab group. -->
   <string name="create_tab_group_name_label">پن</string>
   <!-- Title for adding more tabs to a tab group. -->
@@ -1121,6 +1123,8 @@
   <string name="download_delete_single_item_snackbar_2">“%1$s” مٹائفنگا</string>
   <!-- Text for the snackbar to confirm that downloads are in progress. -->
   <string name="download_in_progress_snackbar">ڈاونلوڈ برجا اے…</string>
+  <!-- Text for the snackbar action button to view in progress download details. -->
+  <string name="download_in_progress_snackbar_action_details">تفصیلاک</string>
   <!-- Text for the snackbar to confirm that a download has completed. -->
   <string name="download_completed_snackbar">ڈاونلوڈ پورہ مس</string>
   <!-- Text for the snackbar action button to open a completed download. -->
@@ -1129,6 +1133,8 @@
   <string name="download_undo_delete_snackbar_action">ناکروک</string>
   <!-- Text shown when no download exists -->
   <string name="download_empty_message_2">داسکان ہچو ڈاونلوڈ اف</string>
+  <!-- Text description shown when no download exists -->
+  <string name="download_empty_description">نما ڈاونلوڈ کروکا فائلاک داڑے خننگرہ.</string>
   <!--
     History multi select title in app bar
     %1$d is the number of downloads selected
@@ -1136,6 +1142,11 @@
   <string name="download_multi_select_title">%1$d گچین مروک</string>
   <!-- Title for the dialog that is shown when there is not enough storage space to download a file. -->
   <string name="download_file_has_not_enough_storage_dialog_title">داخس جاگہ اف</string>
+  <!--
+    Message for the dialog that is shown when there is not enough storage space to download a file.
+    %s is the name of the file to download.
+  -->
+  <string name="download_file_has_not_enough_storage_dialog_message"><![CDATA[دا ڈیوائس ٹی <b>%s</b> اے ڈاونلوڈ کننگ کن کافی جاگہ اف.]]></string>
   <!--
     Text for the confirm button in the dialog that is shown when there is not enough storage space to download a file.
     This button will navigate the user to the device's storage management settings.
@@ -1168,11 +1179,21 @@
   <string name="download_delete_dialog_cancel">کینسل</string>
   <!-- Label for the name field in the alert dialog confirmation before renaming a download item. -->
   <string name="download_rename_dialog_label">پن</string>
+  <string name="download_rename_dialog_confirm_button">خوندی کبو</string>
   <string name="download_rename_dialog_cancel_button">کینسل</string>
   <!-- Error message shown when a user tries to rename a downloaded file but only changes the casing (e.g., "file.txt" to "File.txt"). -->
   <string name="download_rename_error_case_only_error">نما لکھوکا پن صرف مستر یا چنکا حرف اتے بدل کیک. فائل نا پین پن اس ہربو.</string>
+  <string name="download_rename_error_dismiss_button">جوان</string>
+  <!--
+    Title for the alert dialog to change file extension.
+    %s is the file type to change to.
+  -->
+  <string name="change_file_extension_title">فایل نا قسم اے %s ٹی بدل کیرے؟</string>
   <string name="change_file_extension_description">دا فائل اے پین ایپ اسیٹی ملنگ کیک و نما ڈیوائس کن خطرناک مننگ کیک.</string>
   <string name="change_file_extension_cancel_button">کینسل</string>
+  <string name="change_file_extension_confirm_button">ہان، بدل مرے</string>
+  <!-- Text for the header of in progress downloads -->
+  <string name="download_header_in_progress">مُستی اننگ اے</string>
   <!--
     Time period headers for downloads
 
@@ -1187,13 +1208,43 @@
   <string name="download_time_period_last_30_days">گدرینگو کا 30 دے</string>
   <!-- Text for the header that groups the downloads older than other groups -->
   <string name="download_time_period_older">متکن</string>
+  <!-- Description of an in progress download item, displayed in the downloads list when the download has just started. -->
+  <string name="download_item_in_progress_description_preparing">ڈاونلوڈ کن تیار مرسہ اے…</string>
+  <!--
+    Description of an in progress download item, displayed in the downloads list when the download time remaining is known.
+    %1$s is the current file size that has been downloaded.
+    %2$s is the total size of the downloaded file.
+    %3$s is the amount of time remaining to complete the download.
+  -->
+  <string name="download_item_in_progress_description_2">%1$s / %2$s • %3$s ٹی.</string>
+  <!--
+    Description of an in progress download item, displayed in the downloads list when the estimated download time remaining is still being calculated.
+    %1$s is the current file size that has been downloaded.
+    %2$s is the total size of the downloaded file.
+  -->
+  <string name="download_item_in_progress_description_pending">%1$s /%2$s • انتظار ٹی</string>
   <!--
     Description of an in progress download item, displayed in the downloads list when the total download size is unknown. This results in the estimated download time remaining to be unknown also.
     %1$s is the current file size that has been downloaded.
   -->
   <string name="download_item_in_progress_description_unknown_total_size">%1$s • ناچاہوک وخت</string>
+  <!--
+    Description of a paused download item, displayed in the downloads list.
+    %1$s is the current file size that has been downloaded.
+    %2$s is the total size of the downloaded file.
+  -->
+  <string name="download_item_paused_description">%1$s / %2$s • سلوک</string>
+  <!--
+    Description of a paused download item, displayed in the downloads list when the total download size is unknown.
+    %1$s is the current file size that has been downloaded.
+  -->
+  <string name="download_item_paused_description_unknown_total_size">%1$s • سلوک</string>
   <!-- Text to indicate that a download has failed to download. -->
   <string name="download_item_status_failed">ڈاونلوڈ متو</string>
+  <!-- Text for the snackbar action button to view failed download details. -->
+  <string name="download_failed_snackbar_action_details">تفصیلاک</string>
+  <!-- Placeholder text to indicate that users can use the search bar to search for a download. -->
+  <string name="download_search_placeholder">ڈاونلوڈ ۱تے ٹی پٹبو</string>
   <!-- Text to indicate that no downloads match the search query. -->
   <string name="download_search_no_results_found">ہچو نتیجہ ملےتو</string>
   <!-- Text for the "Select all" button, which selects all downloaded items in the downloads list. -->
@@ -1208,6 +1259,10 @@
   <string name="download_content_type_filter_image">تصویراک</string>
   <!-- Text for the filter button to show only video files in the downloads list -->
   <string name="download_content_type_filter_video">ویڈیوک</string>
+  <!-- Text for the filter button to show only documents in the downloads list -->
+  <string name="download_content_type_filter_document">ڈاکومینٹاک</string>
+  <!-- Text for the filter button to show all other file types in the downloads list -->
+  <string name="download_content_type_filter_other_1">ایلوفک</string>
   <!-- The description of the Web Compat Reporter feature, which has a "learn more" button text for navigating to a SUMO link to learn more about reporting a broken site. %1$s is the name of the app (for example "Firefox") and %2$s is the learn more button. -->
   <string name="webcompat_reporter_description_3">نما رپورٹ %1$s نا ویل اتے سرپند مننگ و جوڑ کننگ ٹی ننے کمک کیک تاکہ کل کن جوان مرے. %2$s</string>
   <!-- The button text for navigating to the SUMO link to learn more about reporting a broken site. -->
@@ -1216,6 +1271,8 @@
   <string name="webcompat_reporter_send_report">رپورٹ رای کبو</string>
   <!-- Text for a snackbar to confirm the successful submission of a WebCompat report. -->
   <string name="webcompat_reporter_success_snackbar_text_2">رپورٹ رائ مس</string>
+  <!-- Text shown on the save button for the Edit URL confirmation dialog in the WebCompatReporter. -->
+  <string name="webcompat_reporter_edit_url_dialog_save">خوندی کبو</string>
   <!-- Text shown on the dismiss button for the Edit URL confirmation dialog in the WebCompatReporter. -->
   <string name="webcompat_reporter_edit_url_dialog_dismiss">خلاس</string>
   <!--
@@ -1409,17 +1466,38 @@
   <string name="create_collection_name_collection">مچی نا پن</string>
   <!-- Button to select all tabs in the "select tabs" step of the collection creator -->
   <string name="create_collection_select_all">کل ٹیب اتے گچین کبو</string>
+  <!-- Text to prompt users to select the tabs to save in the "select tabs" step of the collection creator -->
+  <string name="create_collection_save_to_collection_empty">خوندی کننگ کن ٹیب گچین کبو</string>
   <!--
     Text to show users how many tabs they have selected in the "select tabs" step of the collection creator.
     %d is a placeholder for the number of tabs selected.
   -->
   <string name="create_collection_save_to_collection_tabs_selected">%d ٹیب گچین مروک</string>
+  <!-- Text shown in snackbar when one or multiple tabs have been saved in a new collection -->
+  <string name="create_collection_tabs_saved_new_collection_2">مچی خوندی مس</string>
+  <!-- Text shown in snackbar when one tab has been saved in a collection -->
+  <string name="create_collection_tab_saved_2">ٹیب خوندی مس</string>
   <!-- Content description (not visible, for screen readers etc.): button to close the collection creator -->
   <string name="create_collection_close">بند</string>
+  <!-- Button to save currently selected tabs in the "select tabs" step of the collection creator -->
+  <string name="create_collection_save">خوندی کبو</string>
   <!-- Snackbar action to view the collection the user just created or updated -->
   <string name="create_collection_view">ہربو</string>
   <!-- Text for the cancel button from collection dialogs -->
   <string name="create_collection_negative">کینسل</string>
+  <!--
+    Share
+
+    Share screen header
+  -->
+  <string name="share_header_2">بشخبو</string>
+  <!--
+    Content description (not visible, for screen readers etc.):
+    "Share" button. Opens the share menu when pressed.
+  -->
+  <string name="share_button_content_description">بشخبو</string>
+  <!-- Text for the Save to PDF feature in the share menu -->
+  <string name="share_save_to_pdf">بطور PDF خوندی کبو</string>
   <!-- Text for error message when generating a PDF file Text. -->
   <string name="unable_to_save_to_pdf_error">PDF جوڑ کننگ متو</string>
   <!-- Text for standard error snackbar dismiss button. -->
@@ -1430,6 +1508,8 @@
   <string name="menu_print">چاپ</string>
   <!-- Sub-header in the dialog to share a link to another sync device -->
   <string name="share_device_subheader">ڈیوائس اے رائ کبو</string>
+  <!-- Content description for the drag handle that dismisses the Send to Device bottom sheet -->
+  <string name="send_to_devices_bottom_sheet_close_content_description">ڈیوائس اے رائ کننگ اے بند کبو</string>
   <!-- Text for the QR code action in the native share sheet -->
   <string name="share_qr_code">QR کوڈ</string>
   <!-- Title shown in the QR code display screen -->
@@ -1446,6 +1526,8 @@
   <string name="qr_code_download_success">QR کوڈ ڈاونلوڈاتے ٹی خوندی مس</string>
   <!-- Toast shown when saving the QR code to Downloads fails -->
   <string name="qr_code_download_failure">QR کوڈ خوندی مننگ ناکام مس</string>
+  <!-- Sub-header in the dialog to share a link to an app from the full list -->
+  <string name="share_link_all_apps_subheader">کل کاریماک</string>
   <!-- Sub-header in the dialog to share a link to an app from the most-recent sorted list -->
   <string name="share_link_recent_apps_subheader">زوتیاٹ دو بروک</string>
   <!-- Text for the copy link action in the share screen. -->
@@ -1595,6 +1677,8 @@
   <string name="preference_doh_provider_custom_dialog_cancel">کینسل</string>
   <!-- Add button text for provider textfield under "DNS over HTTPS" -->
   <string name="preference_doh_provider_custom_dialog_add">شاغبو</string>
+  <!-- Text displayed on the button within the input field for adding exceptions to "DNS over HTTPS" -->
+  <string name="preference_doh_exceptions_add_save">خوندی کبو</string>
   <!-- About page link text to list of past crashes (like about:crashes on desktop) -->
   <string name="about_crashes">پننگاک</string>
   <!-- About page link text to open privacy notice link -->
@@ -1629,6 +1713,14 @@
   <string name="add_to_homescreen_text_placeholder">شارٹ کٹ نا پن</string>
   <!-- Preference for managing the settings for logins and passwords in Fenix -->
   <string name="preferences_passwords_logins_and_passwords_2">کلیت لوزاک</string>
+  <!-- Preference for managing the saving of logins and passwords in Fenix -->
+  <string name="preferences_passwords_save_logins_2">کلیت لوزاتے خوندی کبو</string>
+  <!-- Preference option for asking to save passwords in Fenix -->
+  <string name="preferences_passwords_save_logins_ask_to_save">خوندی کننگ ان مست ارفنگے</string>
+  <!-- Preference option for never saving passwords in Fenix -->
+  <string name="preferences_passwords_save_logins_never_save">ہچ خوندی مف</string>
+  <!-- Description for the preference for autofilling saved logins in Firefox (in web content), %1$s will be replaced with the app name -->
+  <string name="preferences_passwords_autofill_description">دا %1$s اے استعمال کننگ نا وخت ویبڈس اتیٹی باسک پن و کلیت لوزاتے پُر کبو و خوندی کبو.</string>
   <!-- Preference option for adding a password -->
   <string name="preferences_logins_add_login_2">کلیت لوز شاغبو</string>
   <!-- Preference for syncing saved passwords in Fenix -->
@@ -1637,6 +1729,8 @@
   <string name="preferences_passwords_sync_logins_across_devices_2">کلیت لوزاتے ڈیوائس اتیٹی ہمگام کبو</string>
   <!-- Preference to access list of saved passwords -->
   <string name="preferences_passwords_saved_logins_2">خوندی آ کلیت لوزاک</string>
+  <!-- Description of empty list of saved passwords. %s is the name of the app (for example "Firefox"). -->
+  <string name="preferences_passwords_saved_logins_description_empty_text_2">ہرا کلیت لوزاتے نم %s ٹی خوندی یا ہمگام کیرے اوفک داڑے نشان ایتنگرہ.نما کل خوندی آ کلیت لوزاک انکریپٹ مریرہ.</string>
   <!-- Clickable text for opening an external link for more information about Sync. -->
   <string name="preferences_passwords_saved_logins_description_empty_learn_more_link_2">ہمگام نا بارہ ٹی پین ہیل کبو</string>
   <!-- Preference to access list of login exceptions that we never save logins for -->
@@ -1659,12 +1753,16 @@
   <string name="saved_login_hide_password">کلیت لوز اے ڈک</string>
   <!-- Message displayed in biometric prompt displayed for authentication before allowing users to view their passwords -->
   <string name="logins_biometric_prompt_message_2">تینا خوندی کلیت لوز اتے ہننگ کن قلف اے ملبو</string>
+  <!-- Message displayed in the authentication prompt shown, asking the user to unlock the device in order to use autofill with saved passwords. -->
+  <string name="logins_biometric_prompt_autofill_message">تینا خوندی کلیت لوز اتے استعمال کننگ کن قلف اے ملبو</string>
   <!-- Button for unlocking logins on the biometric lock screen -->
   <string name="logins_biometric_unlock_button">قلف اے ملبو</string>
   <!-- Button for leaving logins on the biometric lock screen -->
   <string name="logins_biometric_leave_button">الےبو</string>
   <!-- Title of warning dialog if users have no device authentication set up -->
   <string name="logins_warning_dialog_title_2">تینا خوندی کلیت لوزاتے محفوظ کبو</string>
+  <!-- Message of warning dialog if users have no device authentication set up -->
+  <string name="logins_warning_dialog_message_2">ڈیوائس نا قلف نا پیٹرن، PIN، یا کلیت لوز اس سیٹ کبو تاکہ اگہ نما ڈیوائس پین کس اسے نا دو ٹی تمے تو نما خوندی آ کلیت لوزاک محفوظ سلیر.</string>
   <!-- Negative button to ignore warning dialog if users have no device authentication set up -->
   <string name="logins_warning_dialog_later">پین وخت اس</string>
   <!-- Title for Accessibility Force Enable Zoom Preference -->
@@ -1713,18 +1811,38 @@
   <string name="ip_protection_location_title" tools:ignore="UnusedResources">ڈس</string>
   <!-- Title for the card shown to the user when we are unable to fetch server locations -->
   <string name="ip_protection_locations_unavailable_title">ناموجود ڈس اک</string>
+  <!-- Preference for saving and autofilling credit cards -->
+  <string name="preferences_credit_cards_save_and_autofill_cards_2">پیسہ تننگ نا وڑاک خوندی و پُر مریر</string>
+  <!-- Preference summary for saving and autofilling payment method data. %s is the name of the app (for example "Firefox"). -->
+  <string name="preferences_credit_cards_save_and_autofill_cards_summary_2">دا %s نما خوندی کروکا کل پیسہ تننگ نا وڑاتے انکریپٹ کیک</string>
+  <!-- Preference for saving the security codes of credit cards. -->
+  <string name="preferences_credit_cards_save_security_codes">حفاظتی کوڈ اک خوندی مریر</string>
   <!-- Preference option for managing saved cards -->
   <string name="preferences_credit_cards_manage_saved_cards_2">کارڈ اتے نظم کبو</string>
   <!-- Preference option for managing saved addresses -->
   <string name="preferences_addresses_manage_addresses">ڈس اتے نظم کبو</string>
+  <!-- Preference for saving and filling addresses -->
+  <string name="preferences_addresses_save_and_autofill_addresses_2">ڈس اک خوندی و پر مریر</string>
+  <!-- The title for the "Save" menu item for saving a credit card -->
+  <string name="credit_cards_menu_save">خوندی کبو</string>
+  <!-- The text for the "Save" button for saving a credit card -->
+  <string name="credit_cards_save_button">خوندی کبو</string>
   <!-- The text for the "Cancel" button for cancelling adding, updating or deleting a credit card -->
   <string name="credit_cards_cancel_button">کینسل</string>
+  <!-- Title of the "Saved cards" screen -->
+  <string name="credit_cards_saved_cards">خوندی مروکا کارڈ اک</string>
+  <!-- Text in the saved cards list that indicates the security code for a credit card is being stored -->
+  <string name="credit_cards_cvv_saved">خوندی \u0020CVV</string>
   <!-- Message displayed in biometric prompt displayed for authentication before allowing users to view their saved credit cards -->
   <string name="credit_cards_biometric_prompt_message">تینا خوندی کارڈ اتے ہننگ کن قلف اے ملبو</string>
+  <!-- Title of warning dialog if users have no device authentication set up -->
+  <string name="credit_cards_warning_dialog_title_2">تینا خوندی آ پیسہ تننگ نا وڑاتے محفوظ کبو</string>
   <!-- Secondary button of the dialog shown on Android Automotive OS (in cars). Tapping closes the dialogue and cancels the action that triggered the dialogue. -->
   <string name="automotive_authentication_setup_dialog_cancel">کینسل</string>
   <!-- Title of the "Manage addresses" screen -->
   <string name="addresses_manage_addresses">ڈس اتے نظم کبو</string>
+  <!-- The header for the name of an address. Name represents a person's full name, typically made up of a first, middle and last name, e.g. John Joe Doe. -->
+  <string name="addresses_name">پن</string>
   <!-- The header for the city of an address -->
   <string name="addresses_city">شار</string>
   <!-- The header for the subregion of an address when "state" should be used -->
@@ -1735,16 +1853,36 @@
   <string name="addresses_country">ملک یا علاقہ</string>
   <!-- The header for the phone number of an address -->
   <string name="addresses_phone">فون</string>
+  <!-- The header for the email of an address -->
+  <string name="addresses_email">ای میل</string>
   <!-- Label for an address field (e.g. mailing address) used as part of the form autofill feature. The Village or Township field, specific to Malaysia is crucial for addresses in rural areas. -->
   <string name="addresses_village_township" tools:ignore="UnusedResources">خلق یا ٹاونشپ</string>
+  <!-- Label for an address field (e.g. mailing address) used as part of the form autofill feature. The Island field, used in places like the Cayman Islands and the Bahamas if an address is located on a specific island. -->
+  <string name="addresses_island" tools:ignore="UnusedResources">جزیرہ</string>
   <!-- Label for an address field (e.g. mailing address) used as part of the form autofill feature. This specific field is used as secondary address information (below the country level, e.g. county) in Honk Kong, Sudan, Syria, Türkiye, and as sublocality (civil entity below a locality, e.g. district) in Korea. -->
   <string name="addresses_district" tools:ignore="UnusedResources">ضلع</string>
   <!-- Label for an address field (e.g. mailing address) used as part of the form autofill feature. Used in cases we want to only display the word "Country" over "Country or Region". -->
   <string name="addresses_country_only" tools:ignore="UnusedResources">ملک</string>
   <!-- The text for the "Cancel" button for cancelling adding, updating or deleting an address -->
   <string name="addresses_cancel_button">کینسل</string>
+  <!-- The title for the "Delete address" confirmation dialog -->
+  <string name="addressess_confirm_dialog_message_2">دا ڈس اے مٹائفیرے؟</string>
+  <!-- The text for the positive button on "Delete address" dialog -->
+  <string name="addressess_confirm_dialog_ok_button">مٹائف</string>
   <!-- The text for the negative button on "Delete address" dialog -->
   <string name="addressess_confirm_dialog_cancel_button">کینسل</string>
+  <!-- The text for the "Save address" menu item for saving an address -->
+  <string name="address_menu_save_address">ڈس اک خوندی مریر</string>
+  <!-- The text for the "Delete address" menu item for deleting an address -->
+  <string name="address_menu_delete_address">ڈس مٹائفبو</string>
+  <!-- Title of the Add search engine screen -->
+  <string name="search_engine_add_custom_search_engine_title">پٹنگ نا انجن اوار کبو</string>
+  <!-- Label for the TextField in which user enters custom search engine name -->
+  <string name="search_add_custom_engine_name_label">پن</string>
+  <!-- Placeholder text shown in the Search Engine Name text field before a user enters text -->
+  <string name="search_add_custom_engine_name_hint_2">پٹ و پول نا اینجن نا پن</string>
+  <!-- Heading for the instructions to allow a permission -->
+  <string name="phone_feature_blocked_intro">اجازت تننگ کن:</string>
   <!-- Label to clear site data -->
   <string name="clear_site_data">کوکیز و ویبڈس نا ڈیٹا اے مٹائفبو</string>
   <!-- Browser menu button that adds a shortcut to the home fragment -->
@@ -1994,6 +2132,8 @@
   <string name="certificate_warning_homepage_card_update_now_button" tools:ignore="UnusedResources">داسہ اپڈیٹ کبو</string>
   <!-- Push notification title about old Firefox version. Note: The word "Firefox" should NOT be translated. -->
   <string name="certificate_warning_push_notification_pnw2_title" tools:ignore="BrandUsage,UnusedResources">نم Firefox نا متکنو ورژن اسیٹی ارے</string>
+  <!-- Title for the setup checklist feature when the state is 'completed' -->
+  <string name="setup_checklist_title_state_completed">مبارک مرے!</string>
   <!-- Subtitle for a setup checklist with 3 steps when the first task is completed. -->
   <string name="setup_checklist_subtitle_3_steps_first_step">جوان شروع! نم 3 قدم ان 1 اس پورہ کرینورے.</string>
   <!-- Subtitle for a setup checklist with 3 steps completed state. %1$s is the name of the app (for example "Firefox"). -->
@@ -2014,6 +2154,8 @@
   <string name="setup_checklist_task_account_sync">تینا اکاونٹ ٹی سائن ان کبو</string>
   <!-- Accessibility description for the task icon -->
   <string name="a11y_task_icon_description">کاریم نا نشان</string>
+  <!-- Negative button text for the contextual feature recommendation (CFR) dismissing the screen lock suggestion -->
+  <string name="private_tab_cfr_negative">آخا منت واری</string>
   <!--
     Review prompt
 
@@ -2036,10 +2178,14 @@
   <string name="settings_search_no_results_title">ہچ اس بتو</string>
   <!-- Sub-message displayed when the search field is not empty but search results is empty. -->
   <string name="settings_search_no_results_message">پین او پٹنگ اس مرے؟</string>
+  <!-- Terms of use link in the pop up prompt message that links to the terms of use -->
+  <string name="terms_of_use_prompt_link_terms_of_use">استعمال نا شرطاک</string>
   <!-- Privacy notice link in the pop up prompt message that links to the privacy notice -->
   <string name="terms_of_use_prompt_link_privacy_notice">رازداری نا نوٹس</string>
   <!-- Learn more link in the pop up prompt message that links to a site with more information about the terms of use -->
   <string name="terms_of_use_prompt_link_learn_more">پین ہیل کبو</string>
+  <!-- A title for the popup prompt. -->
+  <string name="terms_of_use_prompt_title_option_a" tools:ignore="UnusedResources">استعمال نا شرطاک</string>
   <!--
     Copy for the Terms of Use popup prompt body line two.
     %1$s is the string terms_of_use_prompt_body_line_two_alternative_link ("here") that is a link to the Terms of Use
@@ -2047,6 +2193,8 @@
   <string name="terms_of_use_prompt_body_line_two_alternative" tools:ignore="UnusedResources">نم %1$s پین ہیل کننگ کیررے.</string>
   <!-- Link text for terms_of_use_prompt_body_line_two_alternative that links to a site with more information about the Terms of Use -->
   <string name="terms_of_use_prompt_body_line_two_alternative_link" tools:ignore="UnusedResources">داڑے</string>
+  <!-- Label shown on the sports widget scoreboard when a match is currently being played live. -->
+  <string name="wrex_widget_match_live">لائیو</string>
   <!-- Sports widget menu item to view the team's match results. -->
   <string name="wrex_widget_results">نتیجہ غاک</string>
   <!--
@@ -2079,12 +2227,43 @@
   <string name="lens_camera_qr_no_code_found">تصویر ٹی ہچو QR کوڈ ملےتو</string>
   <!-- Button shown under an image picked from the gallery or taken with the camera while it is being sent to Google Lens. Tapping it stops the search and returns to the camera. -->
   <string name="lens_camera_loading_cancel_button">کینسل</string>
+  <!-- Snackbar message shown when an image picked from the gallery or taken with the camera could not be opened or read, so it was never sent to Google Lens. Shown after returning to the camera. -->
+  <string name="lens_camera_image_load_failed_v2">دا تصویر لوڈ مننگ متو.</string>
+  <!-- Action in the snackbar shown when an image picked from the gallery or taken with the camera could not be searched with Google Lens. Tapping it searches the same image again. -->
+  <string name="lens_camera_upload_failed_retry_button">پدا واراس خلبو</string>
   <!-- Title of the bottom sheet shown the first time the user opens the Google Lens camera screen -->
   <string name="lens_opt_out_title">پٹبو Google Lens تون</string>
+  <!-- Description of the bottom sheet shown the first time the user opens the Google Lens camera screen -->
+  <string name="lens_opt_out_description">دا Google Lens تون نتیجہ الینگ کن تصویر اس گچین کبو یا تینا کیمرہ اے ملبو.</string>
+  <!-- Text of the link in the first-run Google Lens bottom sheet that opens the Search settings page -->
+  <string name="lens_opt_out_settings_link">Google Lens نا سیٹنگاک</string>
+  <!-- Button in the Google Lens panel (first run). Tapping it dismisses the Google Lens panel and opens the QR code scanner instead. -->
+  <string name="lens_opt_out_scan_qr_code_button">QR کوڈ اسکین کر</string>
+  <!-- Button in the first-run Google Lens bottom sheet that dismisses it and starts the camera -->
+  <string name="lens_opt_out_try_it_now_button">داسہ ہربو</string>
   <!-- Button in the first-run Google Lens bottom sheet that leaves Google Lens without using it -->
   <string name="lens_opt_out_not_now_button">داسہ نہ</string>
+  <!-- Banner title text on the Firefox Labs screen. -->
+  <string name="firefox_labs_banner_title_2">ننا تجرباتی خاصیت اتے ہربو!</string>
+  <!--
+    Banner description text on the Firefox Labs screen. Provides information on what Firefox Labs does. %s is the name of the app (for example "Firefox Nightly").
+    Text will appear under the Firefox Labs banner title.
+  -->
+  <string name="firefox_labs_experimental_description">دافک داسکان جوڑ مرسہ و بدل مرسہ او، ہرا %s نا کاریم اتے اثر کننگ کیرہ.</string>
+  <!-- The link text shown when a feedback URL for a Firefox Labs feature is available. The feedback URL page will allow users to provide opinions and suggestions. -->
+  <string name="firefox_labs_share_feedback">رائے اے بشخبو</string>
+  <!-- Content description for the share feedback link on a Firefox Labs feature. This text will be used by screen readers to provide more context on the feedback link. %s is the name of the Firefox Labs feature. -->
+  <string name="firefox_labs_share_feedback_content_description">%s کن رائے بشخبو.</string>
   <!-- The text on the dialog on the Firefox Labs screen for the negative button when toggling "on" and "off" experimental features. This is used to cancel the action and return to the previous screen. -->
   <string name="firefox_labs_dialog_cancel_button">کینسل</string>
+  <!-- Content description for accessibility (used by screen readers): Description of the button that downloads the PDF displayed on the screen to the user's device. -->
+  <string name="pdf_tools_download_content_description">PDF ڈاونلوڈ کبو</string>
+  <!-- Content description for accessibility (used by screen readers): Description for the button that opens the printing dialogue window for the PDF displayed on the screen. -->
+  <string name="pdf_tools_print_content_description">PDF چاپ کبو</string>
+  <!-- Content description for accessibility (used by screen readers): Description for the button that opens the sharing options for the PDF being displayed on the screen. -->
+  <string name="pdf_tools_share_content_description">PDF بشخبو</string>
+  <!-- The text for the button that erases the text the user entered in the "add a signature" field. -->
+  <string name="pdf_tools_signature_clear_button">صفا</string>
   <!-- The text for the button that adds the signature the user has typed to the PDF. -->
   <string name="pdf_tools_signature_add_button">شاغبو</string>
   <!-- Content description for the button in the reader view panel that turns on the Listen to Page feature (playback of content begins when button is pressed) -->

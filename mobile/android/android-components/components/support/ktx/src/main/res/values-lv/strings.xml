@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<!--
+  ~ This Source Code Form is subject to the terms of the Mozilla Public
+  ~  License, v. 2.0. If a copy of the MPL was not distributed with this
+  ~  file, You can obtain one at http://mozilla.org/MPL/2.0/.
+-->
+
+<resources>
+  <!-- Text displayed when choosing which app to email with after selecting an email address -->
+  <string name="mozac_support_ktx_menu_email_with">E-pasta ziņojums ar…</string>
+  <string name="mozac_support_ktx_menu_share_with">Kopīgot ar…</string>
+  <string name="mozac_support_ktx_share_dialog_title">Kopīgot ar</string>
+</resources>

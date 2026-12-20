@@ -293,6 +293,10 @@
   <string name="browser_menu_syncing_paused_caption">დასინქრონება შეჩერებულია</string>
   <!-- Browser menu caption label for an authenticated user -->
   <string name="browser_menu_signed_in_caption">მართეთ, რას ამარქაფებთ და ასინქრონებთ</string>
+  <!-- Browser menu: status label for an authenticated user who has turned on sync on this device -->
+  <string name="browser_menu_sync_on_caption">დასინქ. ჩართულია</string>
+  <!-- Browser menu: status label for an authenticated user who has turned off sync on this device -->
+  <string name="browser_menu_sync_off_caption">დასინქ. გამორთულია</string>
   <!-- Browser menu label that navigates to the Password screen -->
   <string name="browser_menu_passwords">პაროლები</string>
   <!-- Content description (not visible, for screen readers etc.) for the handle used to drag the main menu at the bottom of the screen. -->
@@ -1207,6 +1211,12 @@
   <string name="preferences_enable_sync_summary_sync_enabled">თქვენი მონაცემები დამარქაფებულია და ხელმისაწვდომია დასინქრონებულ მოწყობილობებზე.</string>
   <!-- Preference summary for the toggle that turns sync on or off for the device, shown when sync is off. It explains where synced data comes from. -->
   <string name="preferences_enable_sync_summary_sync_disabled_2">გამოიყენება შენახული მონაცემები ანგარიშიდან.</string>
+  <!-- Title of the confirmation dialog for turning sync off on the current device. -->
+  <string name="preferences_turn_off_sync_dialog_title">გამოირთოს დასინქრონება ამ მოწყობილობაზე?</string>
+  <!-- Message shown before turning sync off on the current device. -->
+  <string name="preferences_turn_off_sync_dialog_message">მონაცემები ამ მოწყობილობიდან აღარ დასინქრონდება თქვენს ანგარიშზე. არცერთი მონაცემი არ წაიშლება.</string>
+  <!-- Button that confirms turning sync off on the current device. -->
+  <string name="preferences_turn_off_sync_dialog_confirm">გამოირთოს დასინქ.</string>
   <!-- Summary for the sync preference category. -->
   <string name="preferences_sync_category_summary">მართეთ, რა დასინქრონირდეს ყველა თქვენს მოწყობილობაზე</string>
   <!-- Summary for the sync preference category, when user has disabled all synchronisation items. -->
@@ -1783,6 +1793,8 @@
     when tapped, tabs are displayed in an expanded grid or list view, taking up the full screen.
   -->
   <string name="tab_groups_strip_expand_group_content_description">გაშლა ჩანართების სრულ ეკრანზე გამოსაჩენად</string>
+  <!-- Content description (not visible, for screen readers etc.) for a tab's icon in the tab bar (which lists all the open tabs in the group). Tapping it switches to the corresponding tab. %1$s is the page title, or its URL when the page has no title (e.g. for the homepage, it would read "Homepage tab"). -->
+  <string name="tab_groups_strip_tab_content_description">%1$s ჩანართი</string>
   <!-- Text shown on the edit button for a tab group on the three dot menu -->
   <string name="tab_group_three_dot_menu_edit">ჩასწორება</string>
   <!-- Text shown on the ungroup button for a tab group on the three dot menu -->
@@ -3288,7 +3300,7 @@
   <!-- Description for an unavailable VPN location in the location list. -->
   <string name="ip_protection_location_unavailable_description">მიუწვდომელია</string>
   <!-- Error message shown when the selected browser VPN location is unavailable. -->
-  <string name="ip_protection_location_unavailable" tools:ignore="UnusedResources">ეს მდებარეობა მიუწვდომელია. აირჩიეთ სხვა.</string>
+  <string name="ip_protection_location_unavailable">ეს მდებარეობა მიუწვდომელია. აირჩიეთ სხვა.</string>
   <!-- Snackbar (in-app pop-up notification) text shown when the previously selected browser VPN location is unavailable and the recommended location was used instead. -->
   <string name="ip_protection_location_unavailable_recommended_snackbar" tools:ignore="UnusedResources">შერჩეული VPN-მდებარეობა მიუწვდომელია. დაკავშირებულია სხვა სასურველ მდებარეობასთან.</string>
   <!-- Title for the card shown to the user when we are unable to fetch server locations -->
@@ -3399,6 +3411,8 @@
   <string name="automotive_authentication_setup_dialog_set_up_now">დაყენება ახლავე</string>
   <!-- Secondary button of the dialog shown on Android Automotive OS (in cars). Tapping closes the dialogue and cancels the action that triggered the dialogue. -->
   <string name="automotive_authentication_setup_dialog_cancel">გაუქმება</string>
+  <!-- Title of the authentication prompt shown on Android Automotive OS (in cars) before allowing users to sign in to their account, which syncs their saved passwords and payment methods to the car -->
+  <string name="automotive_authentication_sign_in_prompt_title">გახსნა შესასვლელად</string>
   <!-- Title of PIN verification dialog to direct users to re-enter their device credentials to access their credit cards -->
   <string name="credit_cards_biometric_prompt_message_pin">გახსენით მოწყობილობა</string>
   <!-- Message displayed in biometric prompt for authentication, before allowing users to use their stored payment method information -->
@@ -4619,6 +4633,29 @@
     Name of the football club shown in the Wrexham widget header, the Wrexham wallpapers section title and the title of shared match pages. Wrexham AFC is a football club from Wrexham, Wales. “Wrexham AFC” is the club’s name. Use the name the club is known by in your language, if it has one: in Welsh, “CPD Wrecsam”.
   -->
   <string name="wrexham_afc_team_name">რექსჰემი</string>
+  <!--
+    Title of the sports widget, displayed when the user is being onboarded to the wrexham widget.
+    %1$s is the team name (for example, "Wrexham AFC")..
+  -->
+  <string name="wrex_widget_onboarding_title">დატოვეთ ჩანართით %1$s</string>
+  <!--
+    Body of the sports widget, displayed when the user is being onboarded to the Wrexham widget.
+    Includes results, live scores for the Wrexham AFC club.
+  -->
+  <string name="wrex_widget_onboarding_description">მიმდინარე შეხვედრების სიახლეები და სხვ.</string>
+  <!-- Label for the button in the Wrexham sports widget. -->
+  <string name="wrex_widget_get_started">დაიწყეთ</string>
+  <!--
+    Title of the sports widget, displayed when the current season is over and there are no upcoming matches. Similar to the expression
+    "until next time" used at the end of a show, it uses playful language and the match "kick-off" reference to convey that the widget will be
+    back with matches and standings when the next season starts.
+  -->
+  <string name="wrex_widget_offboarding_title">შემდეგ თამაშამდე</string>
+  <!--
+    Body of the sports widget, displayed when the current season is over and there are no upcoming matches. Conveys the user should come back
+    later for match information (when the next season starts).
+  -->
+  <string name="wrex_widget_offboarding_description">დაუბრუნდით მომდევნო შეხვედრისთვის</string>
   <!-- Label shown on the sports widget scoreboard when a match is currently being played live. -->
   <string name="wrex_widget_match_live">ᲞᲘᲠᲓ.</string>
   <!-- Label shown on the sports widget match status badge when the start of a match has been delayed. -->

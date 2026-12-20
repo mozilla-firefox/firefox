@@ -8,34 +8,34 @@
 
 <resources xmlns:tools="http://schemas.android.com/tools">
   <!-- Description for giving an add-on access to users's data on one site. %1$s  will be replaced by the DNS host name for which a web extension is requesting access (e.g., www.mozilla.org). -->
-  <string name="mozac_feature_addons_permissions_one_site_description">Piekļūstiet saviem datiem šim nolūkam: %1$s</string>
+  <string name="mozac_feature_addons_permissions_one_site_description">Piekļūt Taviem %1$s datiem</string>
   <!-- Description for giving an add-on access to users's data in multiple sites in the domain %1$s. %1$s will be replaced by the DNS domain for which a web extension is requesting access (e.g., mozilla.org). -->
   <string name="mozac_feature_addons_permissions_sites_in_domain_description">Piekļūt jūsu datiem vietnēs domēnā %1$s</string>
   <!--
     When an add-on requires access to more than 4 sites, for example the add-on requires access for 5 sites. We will show the first 4 sites in individual entries, as in mozac_feature_addons_permissions_one_site_description,
     then we will show another collapsed entry saying "Access your data on another site".
   -->
-  <string name="mozac_feature_addons_permissions_one_extra_site_description_2">Piekļūstiet saviem datiem citā vietnē</string>
+  <string name="mozac_feature_addons_permissions_one_extra_site_description_2">Piekļūt Taviem datiem citā vietnē</string>
   <!--
     When an add-on requires access to more than 4 sites, for example the add-on requires access for 6 sites. We will show the first 4 sites in individual entries, as in mozac_feature_addons_permissions_one_site_description,
     then we will show another collapsed entry saying "Access your data on other sites".
   -->
-  <string name="mozac_feature_addons_permissions_extra_sites_description_2">Piekļūstiet saviem datiem citās vietnēs</string>
+  <string name="mozac_feature_addons_permissions_extra_sites_description_2">Piekļūt Taviem datiem citās vietnēs</string>
   <!--
     When an add-on requires access to more than 4 domains, for example the add-on requires access for 5 domains. We will show the first 4 domains in individual entries, as in mozac_feature_addons_permissions_sites_in_domain_description,
     then we will show another collapsed entry saying "Access your data on another domain.
   -->
-  <string name="mozac_feature_addons_permissions_one_extra_domain_description_2">Piekļūstiet saviem datiem citā domēnā</string>
+  <string name="mozac_feature_addons_permissions_one_extra_domain_description_2">Piekļūt Taviem datiem citā domēnā</string>
   <!--
     When an add-on requires access to more than 4 domains, for example the add-on requires access for 6 domains. We will show the first 4 domains in individual entries, as in mozac_feature_addons_permissions_sites_in_domain_description,
     then we will show another collapsed entry saying "Access your data on other domains".
   -->
-  <string name="mozac_feature_addons_permissions_extra_domains_description_plural_2">Piekļūstiet saviem datiem citos domēnos</string>
+  <string name="mozac_feature_addons_permissions_extra_domains_description_plural_2">Piekļūt Taviem datiem citos domēnos</string>
   <plurals name="mozac_feature_addons_permissions_all_domain_count_description_2">
     <!-- When an add-on requires access to domains, this entry is used to describe the total number of domains. Underneath it will be the list of all the domains. %1$d is the number of all the domains that will be shown to the user as required. -->
-    <item quantity="zero">Piekļūstiet saviem datiem vietnēs %1$d domēnos</item>
-    <item quantity="one">Piekļūstiet saviem datiem vietnēs %1$d domēnā</item>
-    <item quantity="other">Piekļūstiet saviem datiem vietnēs %1$d domēnos</item>
+    <item quantity="zero">Piekļūt Taviem datiem vietnēs %1$d domēnos</item>
+    <item quantity="one">Piekļūt Taviem datiem vietnēs %1$d domēnā</item>
+    <item quantity="other">Piekļūt Taviem datiem vietnēs %1$d domēnos</item>
   </plurals>
   <!-- Content description for a permission item, for an installed add-on details page. %1$s will be replaced with the permission text name, %2$d will be replaced with the permission position in the list and %3$d will be replaced with the total number of permissions in the list.Taking as an example "Read and modify privacy settings" the whole text will read Read and modify privacy settings, 2 of 6. -->
   <string name="mozac_feature_addons_permissions_content_description_item">%1$s, %2$d no %3$d</string>
@@ -80,7 +80,7 @@
   <!-- Description for the "pkcs11" WebExtensions API permission. -->
   <string name="mozac_feature_addons_permissions_pkcs11_description">Nodrošināt kriptogrāfiskās autentifikācijas pakalpojumus</string>
   <!-- Description for the "proxy" WebExtensions API permission. -->
-  <string name="mozac_feature_addons_permissions_proxy_description">Pārvaldiet pārlūka starpniekservera iestatījumus</string>
+  <string name="mozac_feature_addons_permissions_proxy_description">Pārvaldi pārlūka starpniekservera iestatījumus</string>
   <!-- Description for the "sessions" WebExtensions API permission. -->
   <string name="mozac_feature_addons_permissions_sessions_description">Piekļūt nesen aizvērtajām cilnēm</string>
   <!-- Description for the "tabHide" WebExtensions API permission. -->
@@ -188,9 +188,9 @@
   <!-- This is displayed in a page where the user can see the installed and recommended(not installed yet) add-ons, this string indicates the not yet available section. -->
   <string name="mozac_feature_addons_unavailable_section">Pagaidām nav pieejams</string>
   <!-- This is displayed in a page where the user can see the installed and recommended(not installed yet) add-ons, this string indicates the disabled section. -->
-  <string name="mozac_feature_addons_disabled_section">Deaktivēts</string>
+  <string name="mozac_feature_addons_disabled_section">Atspējots</string>
   <!-- Displays a page with all the details of an add-on. -->
-  <string name="mozac_feature_addons_details">Sīkāka informācija</string>
+  <string name="mozac_feature_addons_details">Informācija</string>
   <!-- Displays a page with all the permissions of an add-on. -->
   <string name="mozac_feature_addons_permissions">Atļaujas</string>
   <!-- This is a button to remove (i.e. uninstall) an add-on. -->
@@ -291,12 +291,66 @@
   <string name="mozac_feature_addons_extension_failed_to_install_network_error">Šo paplašinājumu nevarēja lejupielādēt savienojuma kļūmes dēļ.</string>
   <!-- Text shown when attempting to install an extension and the downloaded file is corrupted. -->
   <string name="mozac_feature_addons_extension_failed_to_install_corrupt_error">Šo paplašinājumu nevarēja uzlikt, jo tas, šķiet, ir bojāts.</string>
+  <!-- Text shown when attempting to install an add-on and an error occurred because the extension was not signed. -->
+  <string name="mozac_feature_addons_extension_failed_to_install_not_signed_error">Šo paplašinājumu nevarēja uzstādīt, jo tas nav verificēts.</string>
+  <!-- Text shown when attempting to install an add-on and an error occurred because the extension was incompatible. %1$s is the add-on name, %2$s is the app name and %3$s is the app version. -->
+  <string name="mozac_feature_addons_failed_to_install_incompatible_error">%1$s nevarēja uzstādīt, jo tas nav saderīgs ar %2$s %3$s.</string>
+  <!-- Text shown when attempting to install a (hard) blocked add-on. %1$s is the add-on name. %2$s is the app name. -->
+  <string name="mozac_feature_addons_blocklisted_2" tools:ignore="BrandUsage">%1$s pārkāpj Mozilla politikas un to nevar uzstādīt ierīcē %2$s.</string>
   <!-- Text shown when attempting to install an add-on that can only be install via Enterprise Policies, which is not supported on Android.  %1$s is the add-on name. -->
   <string name="mozac_feature_addons_admin_install_only">%1$s nevarēja instalēt, jo to var instalēt tikai organizācija, kas izmanto uzņēmuma nostājas, kas šajā platformā netiek atbalstītas.</string>
+  <!-- Text shown when attempting to install an add-on that is soft-blocked. %1$s is the add-on name. %2$s is the app name. -->
+  <string name="mozac_feature_addons_soft_blocked_2">%1$s lietošana ir ierobežota, tāpēc to nevar uzstādīt lietotnē %2$s.</string>
+  <!-- Text shown after failed to enable an add-on. %1$s is the add-on name. -->
+  <string name="mozac_feature_addons_failed_to_enable">Neizdevās iespējot %1$s</string>
+  <!-- Text shown after failed to disable an add-on. %1$s is the add-on name. -->
+  <string name="mozac_feature_addons_failed_to_disable">Neizdevās atspējot %1$s</string>
+  <!-- Text shown after failed to uninstall an add-on. %1$s is the add-on name. -->
+  <string name="mozac_feature_addons_failed_to_uninstall">Neizdevās noņemt %1$s</string>
+  <!-- Text shown after successfully removed an add-on. %1$s is the add-on name. -->
+  <string name="mozac_feature_addons_successfully_removed" tools:ignore="UnusedResources">Veiksmīgi noņemts %1$s</string>
+  <!-- Text shown after failed to remove an add-on. %1$s is the add-on name. -->
+  <string name="mozac_feature_addons_failed_to_remove" tools:ignore="UnusedResources">Neizdevās noņemt %1$s</string>
+  <!-- Label shown to indicate that the add-on was migrated from a previous version of the app. %1$s is the app name most of the case it will be Firefox. -->
+  <string name="mozac_feature_addons_migrated_from_a_previous_version_label" tools:ignore="UnusedResources">Šis papildinājums tika migrēts no iepriekšējās %1$s versijas</string>
+  <!-- Text shown in not yet supported add-ons section. -->
+  <string name="mozac_feature_addons_unsupported_caption_2">1 paplašinājums</string>
+  <!-- Text shown in not yet supported add-ons section - plural. %1$s is the number of unsupported extensions. -->
+  <string name="mozac_feature_addons_unsupported_caption_plural_2">%1$s paplašinājumi</string>
   <!-- Text link to a sumo page for learning more about unsupported add-ons. -->
   <string name="mozac_feature_addons_unsupported_learn_more">Uzzināt vairāk</string>
+  <!-- Displayed in the "Status" field for the updater when an add-on has been correctly updated. -->
+  <string name="mozac_feature_addons_updater_status_successfully_updated">Veiksmīgi atjaunināts</string>
+  <!-- Displayed in the "Status" field for the updater when an add-on has no updates available. -->
+  <string name="mozac_feature_addons_updater_status_no_update_available">Nav pieejams atjauninājums</string>
   <!-- Displayed in the "Status" field for the updater when there was an error during the add-on update. -->
   <string name="mozac_feature_addons_updater_status_error">Kļūda</string>
+  <!-- Text shown in a dialog that displays information about the last attempt to update an add-on. This is the title of the dialog. -->
+  <string name="mozac_feature_addons_updater_dialog_title">Atjauninātāja informācija</string>
+  <!-- Label in the dialog displaying information for the last attempt to update add-ons. It's followed by the date of the last attempt. -->
+  <string name="mozac_feature_addons_updater_dialog_last_attempt">Pēdējais mēģinājums:</string>
+  <!-- Displayed in the "Status" field for the updater when an add-on has been correctly updated -->
+  <string name="mozac_feature_addons_updater_dialog_status">Stāvoklis:</string>
+  <!-- Text shown in the dialog when add-on installation is completed. %1$s is the add-on name. -->
+  <string name="mozac_feature_addons_installed_dialog_title_2">%1$s tika pievienots</string>
+  <!-- Used as text for the link in the description of the post-installation dialog. -->
+  <string name="mozac_feature_addons_installed_dialog_description_link_text">paplašinājuma iestatījumi</string>
+  <!-- Text shown in the dialog when add-on installation is completed. %1$s is replaced by an active link, using mozac_feature_addons_installed_dialog_description_link_text as text ("extension settings"). -->
+  <string name="mozac_feature_addons_installed_dialog_description_3">Jebkurā laikā atjauniniet atļaujas un datu preferences sadaļā %1$s.</string>
+  <!-- Confirmation button text for the dialog when add-on installation is completed. -->
+  <string name="mozac_feature_addons_installed_dialog_okay_button_2">Labi</string>
   <!-- "Learn more" link displayed below an add-on status message. -->
   <string name="mozac_feature_addons_status_learn_more">Uzzināt vairāk</string>
+  <!-- "See details" link displayed below an add-on status message. -->
+  <string name="mozac_feature_addons_status_see_details">Apskatīt informāciju</string>
+  <!-- Status message below an add-on in the add-ons manager when this add-on has been blocklisted. %1$s is the add-on name. -->
+  <string name="mozac_feature_addons_status_blocklisted_1" tools:ignore="BrandUsage">Šis paplašinājums ir bloķēts Mozilla nostājas pārkāpuma dēļ un ir atspējots.</string>
+  <!-- Status message below an add-on in the add-ons manager when this add-on has been soft-blocked. -->
+  <string name="mozac_feature_addons_status_softblocked_2">Šis paplašinājums ir ierobežots un ir atspējots. Varat to iespējot, taču tas var būt riskanti.</string>
+  <!-- Status message below an add-on in the add-ons manager when this add-on has been soft-blocked but the user re-enabled it. -->
+  <string name="mozac_feature_addons_status_softblocked_re_enabled_2">Šis paplašinājums ir ierobežots. Tā lietošana var būt riskanta.</string>
+  <!-- Status message below an add-on in the add-ons manager when this add-on hasn't been signed correctly. %1$s is the add-on name. -->
+  <string name="mozac_feature_addons_status_unsigned">Neizdevās apstiprināt, ka %1$s ir drošs, tāpēc tas tika atspējots.</string>
+  <!-- Status message below an add-on in the add-ons manager when this add-on isn't compatible with the application version. %1$s is the add-on name, %2$s is the app name and %3$s is the app version. -->
+  <string name="mozac_feature_addons_status_incompatible">%1$s nav saderīgs ar jūsu %2$s versiju (versija %3$s).</string>
 </resources>

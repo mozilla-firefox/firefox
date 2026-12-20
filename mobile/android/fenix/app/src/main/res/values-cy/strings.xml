@@ -143,6 +143,8 @@
   <string name="home_screen_shortcut_open_new_private_tab_2">Tab preifat newydd</string>
   <!-- Shortcut action to open Passwords screen -->
   <string name="home_screen_shortcut_passwords">Cyfrineiriau</string>
+  <!-- Shortcut action to open the app icon selection screen -->
+  <string name="home_screen_shortcut_app_icon">Eicon ap</string>
   <!-- Shortcut action to open uninstall survey -->
   <string name="home_screen_shortcut_uninstall_survey">Dadosod, pam?</string>
   <!--
@@ -192,6 +194,8 @@
   <string name="edit_menu_items_extensions_cannot_be_moved_into_more">Does dim modd symud estyniadau i “Mwy”</string>
   <!-- Alert message shown in the "Edit menu items" screen when the user tries to hide the last item shown in a menu section, which would leave the section empty. -->
   <string name="edit_menu_items_section_cannot_be_empty">Gall yr adran ddim bod yn wag</string>
+  <!-- Alert message shown in the "Edit menu items" screen when the user tries to hide an item of the browser menu which cannot be hidden. -->
+  <string name="edit_menu_items_item_cannot_be_hidden">Methu cuddio\'r botwm dewislen hwn</string>
   <!-- Customize menu screen - Accessibility description - name of the menu section that groups the Back, Forward, Share and Refresh buttons. Read aloud after "Section", followed by the button names ("Section “Page controls”: Back, Forward, Share, Refresh"). -->
   <string name="browser_menu_section_page_controls">Rheoli tudalen</string>
   <!-- Customize menu screen - Accessibility description - name of the menu section that groups the page tools (Bookmark page, Find in page, Desktop site, Extensions, etc.). Read aloud after "Section", followed by the tool names ("Section “Tools”: Bookmark page, Find in page…"). -->
@@ -294,9 +298,9 @@
   <!-- Browser menu caption label for an authenticated user -->
   <string name="browser_menu_signed_in_caption">Rheoli\'r hyn rydych yn ei gadw wrth gefn a\'i gydweddu</string>
   <!-- Browser menu: status label for an authenticated user who has turned on sync on this device -->
-  <string name="browser_menu_sync_on_caption">Mae Sync ymlaen</string>
+  <string name="browser_menu_sync_on_caption">Mae Cydweddu ymlaen</string>
   <!-- Browser menu: status label for an authenticated user who has turned off sync on this device -->
-  <string name="browser_menu_sync_off_caption">Mae Sync i ffwrdd</string>
+  <string name="browser_menu_sync_off_caption">Mae Cydweddu i ffwrdd</string>
   <!-- Browser menu label that navigates to the Password screen -->
   <string name="browser_menu_passwords">Cyfrineiriau</string>
   <!-- Content description (not visible, for screen readers etc.) for the handle used to drag the main menu at the bottom of the screen. -->
@@ -1215,6 +1219,12 @@
   <string name="preferences_enable_sync_summary_sync_enabled">Mae copi wrth gefn o\'ch data ac ar gael ar ddyfeisiau wedi\'u cydweddu.</string>
   <!-- Preference summary for the toggle that turns sync on or off for the device, shown when sync is off. It explains where synced data comes from. -->
   <string name="preferences_enable_sync_summary_sync_disabled_2">Defnyddio data sydd wedi\'u cadw yn eich cyfrif.</string>
+  <!-- Title of the confirmation dialog for turning sync off on the current device. -->
+  <string name="preferences_turn_off_sync_dialog_title">Diffodd cydweddu ar y ddyfais hon?</string>
+  <!-- Message shown before turning sync off on the current device. -->
+  <string name="preferences_turn_off_sync_dialog_message">Fydd data ar y ddyfais hon ddim yn cydweddu â\'ch cyfrif mwyach. Bydd dim data yn cael ei ddileu.</string>
+  <!-- Button that confirms turning sync off on the current device. -->
+  <string name="preferences_turn_off_sync_dialog_confirm">Troi cydweddu i ffwrdd</string>
   <!-- Summary for the sync preference category. -->
   <string name="preferences_sync_category_summary">Rheoli\'r hyn sy\'n cydweddu ar eich holl ddyfeisiau cysylltiedig</string>
   <!-- Summary for the sync preference category, when user has disabled all synchronisation items. -->
@@ -1634,6 +1644,8 @@
   <string name="create_tab_group_content_description">Creu grŵp tabiau</string>
   <!-- Text for the tab search bar placeholder -->
   <string name="tab_manager_search_bar_placeholder">Chwilio eich tabiau</string>
+  <!-- Text for the tab search bar placeholder when searching open private tabs -->
+  <string name="tab_manager_search_bar_placeholder_private">Chwilio\'ch tabiau preifat</string>
   <!-- Text shown in the menu to view recently closed tabs -->
   <string name="tab_tray_menu_recently_closed">Tabiau wedi’u cau’n ddiweddar</string>
   <!-- Text shown in the menu to select all tabs. -->
@@ -1728,6 +1740,8 @@
   <string name="create_tab_group_form_default_name">Grŵp %d</string>
   <!-- Label for the tab group name field in the bottom sheet to create or edit a tab group. -->
   <string name="create_tab_group_name_label">Enw</string>
+  <!-- Create or edit tab group: Accessibility label for the set of color options that the user can pick from to assign to the tab group. -->
+  <string name="create_tab_group_color_label">Lliw</string>
   <!-- Title for adding more tabs to a tab group. -->
   <string name="add_to_tab_group_title">Ychwanegu at</string>
   <!-- Content Description for closing the "Add to Tab Group" panel. -->
@@ -3322,7 +3336,7 @@
   <!-- Description for an unavailable VPN location in the location list. -->
   <string name="ip_protection_location_unavailable_description">Ddim ar Gael</string>
   <!-- Error message shown when the selected browser VPN location is unavailable. -->
-  <string name="ip_protection_location_unavailable" tools:ignore="UnusedResources">Dyw\'r lleoliad ddim ar gael. Dewiswch leoliad arall.</string>
+  <string name="ip_protection_location_unavailable">Dyw\'r lleoliad ddim ar gael. Dewiswch leoliad arall.</string>
   <!-- Snackbar (in-app pop-up notification) text shown when the previously selected browser VPN location is unavailable and the recommended location was used instead. -->
   <string name="ip_protection_location_unavailable_recommended_snackbar" tools:ignore="UnusedResources">Dyw\'r lleoliad VPN dewiswyd ddim ar gael. Wedi\'i gysylltu â\'r lleoliad cywir.</string>
   <!-- Title for the card shown to the user when we are unable to fetch server locations -->
@@ -3433,6 +3447,8 @@
   <string name="automotive_authentication_setup_dialog_set_up_now">Gosod nawr</string>
   <!-- Secondary button of the dialog shown on Android Automotive OS (in cars). Tapping closes the dialogue and cancels the action that triggered the dialogue. -->
   <string name="automotive_authentication_setup_dialog_cancel">Diddymu</string>
+  <!-- Title of the authentication prompt shown on Android Automotive OS (in cars) before allowing users to sign in to their account, which syncs their saved passwords and payment methods to the car -->
+  <string name="automotive_authentication_sign_in_prompt_title">Datglowch i fewngofnodi</string>
   <!-- Title of PIN verification dialog to direct users to re-enter their device credentials to access their credit cards -->
   <string name="credit_cards_biometric_prompt_message_pin">Datgloi’ch dyfais</string>
   <!-- Message displayed in biometric prompt for authentication, before allowing users to use their stored payment method information -->
@@ -4685,6 +4701,29 @@
     Name of the football club shown in the Wrexham widget header, the Wrexham wallpapers section title and the title of shared match pages. Wrexham AFC is a football club from Wrexham, Wales. “Wrexham AFC” is the club’s name. Use the name the club is known by in your language, if it has one: in Welsh, “CPD Wrecsam”.
   -->
   <string name="wrexham_afc_team_name">Clwb Pêl-droed Wrecsam</string>
+  <!--
+    Title of the sports widget, displayed when the user is being onboarded to the wrexham widget.
+    %1$s is the team name (for example, "Wrexham AFC")..
+  -->
+  <string name="wrex_widget_onboarding_title">Cadw tabiau ar %1$s</string>
+  <!--
+    Body of the sports widget, displayed when the user is being onboarded to the Wrexham widget.
+    Includes results, live scores for the Wrexham AFC club.
+  -->
+  <string name="wrex_widget_onboarding_description">Cael diweddariadau gemau byw a mwy.</string>
+  <!-- Label for the button in the Wrexham sports widget. -->
+  <string name="wrex_widget_get_started">Cychwyn arni</string>
+  <!--
+    Title of the sports widget, displayed when the current season is over and there are no upcoming matches. Similar to the expression
+    "until next time" used at the end of a show, it uses playful language and the match "kick-off" reference to convey that the widget will be
+    back with matches and standings when the next season starts.
+  -->
+  <string name="wrex_widget_offboarding_title">Tan y gic gyntaf nesaf</string>
+  <!--
+    Body of the sports widget, displayed when the current season is over and there are no upcoming matches. Conveys the user should come back
+    later for match information (when the next season starts).
+  -->
+  <string name="wrex_widget_offboarding_description">Dewch nôl am y gêm nesaf</string>
   <!-- Label shown on the sports widget scoreboard when a match is currently being played live. -->
   <string name="wrex_widget_match_live">BYW</string>
   <!-- Label shown on the sports widget match status badge when the start of a match has been delayed. -->

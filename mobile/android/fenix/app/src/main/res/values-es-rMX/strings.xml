@@ -499,7 +499,7 @@
   <!-- Body text for the startup crash page. %s is the name of the app (for example "Firefox") -->
   <string name="startup_crash_body">Hubo un problema al abrir %s.\n\nEnviar un informe de error nos ayuda a diagnosticar y solucionar fallas en el navegador. Los informes podrían incluir datos personales o confidenciales.</string>
   <!-- Button text to submit a startup crash report -->
-  <string name="startup_crash_positive">Enviar reporte de fallo</string>
+  <string name="startup_crash_positive">Enviar informe de fallo</string>
   <!-- Button text to continue and not send a startup crash report -->
   <string name="startup_crash_negative">No, gracias</string>
   <!-- Button text to reopen firefox after the crash is processed %s is the name of the app (for example "Firefox") -->
@@ -1290,9 +1290,9 @@
   <!-- Title for the crash reporting option in the privacy preferences dialog shown during onboarding. -->
   <string name="crash_reporting_snack_bar_message">Reporte enviado</string>
   <!-- Text for sumo link to learn more about crash reports in data collection screen -->
-  <string name="preferences_crashes_learn_more">Más información sobre los reportes de fallas</string>
+  <string name="preferences_crashes_learn_more">Más información sobre los informes de fallos</string>
   <!-- Title Headers for data collection settings screen -->
-  <string name="crash_reports_data_category">Reportes de fallas</string>
+  <string name="crash_reports_data_category">Informes de fallos</string>
   <string name="usage_data_category">Uso de datos</string>
   <string name="studies_data_category">Estudios</string>
   <string name="technical_data_category">Datos técnicos</string>
@@ -2055,7 +2055,7 @@
   -->
   <string name="webcompat_reporter_screen_title">Informar de un sitio no funcional</string>
   <!-- The description of the Web Compat Reporter feature, which has a "learn more" button text for navigating to a SUMO link to learn more about reporting a broken site. %1$s is the name of the app (for example "Firefox") and %2$s is the learn more button. -->
-  <string name="webcompat_reporter_description_3">Tu reporte nos ayuda a entender y corregir fallas en %1$s para mejorar la experiencia de toda la comunidad. %2$s</string>
+  <string name="webcompat_reporter_description_3">Tu informe nos ayuda a entender y corregir fallos en %1$s para mejorar la experiencia de toda la comunidad. %2$s</string>
   <!-- The button text for navigating to the SUMO link to learn more about reporting a broken site. -->
   <string name="webcompat_reporter_learn_more">Saber más</string>
   <!-- The text field label of the URL text field. This is displayed above the user-inputted URL. -->
@@ -2145,9 +2145,9 @@
   <!-- Unsubmitted crash dialog positive button to submit crash report -->
   <string name="unsubmitted_crash_dialog_positive_button_2">ENVIAR</string>
   <!-- Unsubmitted crash dialog positive button to submit crash report -->
-  <string name="unsubmitted_crash_dialog_positive_button">Enviar reporte de fallo</string>
+  <string name="unsubmitted_crash_dialog_positive_button">Enviar informe de fallo</string>
   <!-- Unsubmitted crash dialog positive button to submit crash report, displayed in all capital letters. -->
-  <string name="unsubmitted_crash_dialog_positive_button_3">ENVIAR REPORTE DE FALLO</string>
+  <string name="unsubmitted_crash_dialog_positive_button_3">ENVIAR INFORME DE FALLO</string>
   <!-- Body text for crash report dialog. %s is the link text in the annotated string (ie. "Learn More") -->
   <string name="unsubmitted_crash_dialog_body">Los informes de errores ayudan a diagnosticar y solucionar problemas del navegador. Los informes podrían incluir datos personales o sensibles. %s</string>
   <string name="unsubmitted_crash_dialog_learn_more">Saber más</string>
@@ -2606,9 +2606,9 @@
   <!-- QR code scanner prompt dialog positive option when there is an error -->
   <string name="qr_scanner_dialog_invalid_ok">Aceptar</string>
   <!-- Sample text for accessibility font size -->
-  <string name="accessibility_text_size_sample_text_1">Este es un texto de ejemplo. Está aquí para mostrar cómo va a aparecer el texto cuando aumentes o disminuyas el tamaño con esta configuración.</string>
+  <string name="accessibility_text_size_sample_text_1">Este es un texto de ejemplo. Sirve para mostrar cómo se verá el texto al aumentar o reducir su tamaño con esta configuración.</string>
   <!-- Summary for Accessibility Text Size Scaling Preference -->
-  <string name="preference_accessibility_text_size_summary">Aumentar o disminuir el tamaño del texto en sitios web</string>
+  <string name="preference_accessibility_text_size_summary">Aumenta o reduce el tamaño del texto en los sitios web</string>
   <!-- Title for Accessibility Text Size Scaling Preference -->
   <string name="preference_accessibility_font_size_title">Tamaño de la fuente</string>
   <!-- Title for Accessibility Text Automatic Size Scaling Preference -->
@@ -3280,7 +3280,7 @@
   <!-- Description for an unavailable VPN location in the location list. -->
   <string name="ip_protection_location_unavailable_description">No disponible</string>
   <!-- Error message shown when the selected browser VPN location is unavailable. -->
-  <string name="ip_protection_location_unavailable" tools:ignore="UnusedResources">Ubicación no disponible. Elige otra ubicación.</string>
+  <string name="ip_protection_location_unavailable">Ubicación no disponible. Elige otra ubicación.</string>
   <!-- Snackbar (in-app pop-up notification) text shown when the previously selected browser VPN location is unavailable and the recommended location was used instead. -->
   <string name="ip_protection_location_unavailable_recommended_snackbar" tools:ignore="UnusedResources">La ubicación de VPN seleccionada no está disponible. Conectado a la ubicación recomendada.</string>
   <!-- Title for the card shown to the user when we are unable to fetch server locations -->
@@ -3391,6 +3391,8 @@
   <string name="automotive_authentication_setup_dialog_set_up_now">Configurar ahora</string>
   <!-- Secondary button of the dialog shown on Android Automotive OS (in cars). Tapping closes the dialogue and cancels the action that triggered the dialogue. -->
   <string name="automotive_authentication_setup_dialog_cancel">Cancelar</string>
+  <!-- Title of the authentication prompt shown on Android Automotive OS (in cars) before allowing users to sign in to their account, which syncs their saved passwords and payment methods to the car -->
+  <string name="automotive_authentication_sign_in_prompt_title">Desbloquea para iniciar sesión</string>
   <!-- Title of PIN verification dialog to direct users to re-enter their device credentials to access their credit cards -->
   <string name="credit_cards_biometric_prompt_message_pin">Desbloquear tu dispositivo</string>
   <!-- Message displayed in biometric prompt for authentication, before allowing users to use their stored payment method information -->
@@ -4605,6 +4607,29 @@
   <string name="terms_of_use_prompt_body_line_two_alternative" tools:ignore="UnusedResources">Puedes obtener más información %1$s.</string>
   <!-- Link text for terms_of_use_prompt_body_line_two_alternative that links to a site with more information about the Terms of Use -->
   <string name="terms_of_use_prompt_body_line_two_alternative_link" tools:ignore="UnusedResources">aquí</string>
+  <!--
+    Title of the sports widget, displayed when the user is being onboarded to the wrexham widget.
+    %1$s is the team name (for example, "Wrexham AFC")..
+  -->
+  <string name="wrex_widget_onboarding_title">Mantente al tanto de %1$s</string>
+  <!--
+    Body of the sports widget, displayed when the user is being onboarded to the Wrexham widget.
+    Includes results, live scores for the Wrexham AFC club.
+  -->
+  <string name="wrex_widget_onboarding_description">Recibe actualizaciones de los partidos en tiempo real y mucho más.</string>
+  <!-- Label for the button in the Wrexham sports widget. -->
+  <string name="wrex_widget_get_started">Comenzar</string>
+  <!--
+    Title of the sports widget, displayed when the current season is over and there are no upcoming matches. Similar to the expression
+    "until next time" used at the end of a show, it uses playful language and the match "kick-off" reference to convey that the widget will be
+    back with matches and standings when the next season starts.
+  -->
+  <string name="wrex_widget_offboarding_title">Hasta el próximo partido</string>
+  <!--
+    Body of the sports widget, displayed when the current season is over and there are no upcoming matches. Conveys the user should come back
+    later for match information (when the next season starts).
+  -->
+  <string name="wrex_widget_offboarding_description">Regresa pronto para conocer los detalles del próximo partido</string>
   <!-- Label shown on the sports widget scoreboard when a match is currently being played live. -->
   <string name="wrex_widget_match_live">EN VIVO</string>
   <!-- Label shown on the sports widget match status badge when the start of a match has been delayed. -->

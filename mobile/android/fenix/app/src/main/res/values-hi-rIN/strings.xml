@@ -186,6 +186,12 @@
   <string name="customize_menu">मेन्यू कस्टमाइज़ करें</string>
   <!-- Alert message shown in the "Customize menu" screen when the user tries to hide a menu section which cannot be hidden. -->
   <string name="customize_menu_cannot_hide_section">इस सेक्शन को छिपाया नहीं जा सकता</string>
+  <!-- Title of the screen where the user chooses which items of a menu section are shown in the menu and in which order. -->
+  <string name="edit_menu_items">मेन्यू आइटम एडिट करें</string>
+  <!-- Alert message shown in the "Edit menu items" screen when the user tries to move the Extensions item inside the "More" section, which is not supported. For "Extensions" use the term in browser_menu_extensions and for "More" use the term in browser_menu_more_settings, for consistency. -->
+  <string name="edit_menu_items_extensions_cannot_be_moved_into_more">एक्सटेंशन को “और” में नहीं ले जाया जा सकता</string>
+  <!-- Alert message shown in the "Edit menu items" screen when the user tries to hide the last item shown in a menu section, which would leave the section empty. -->
+  <string name="edit_menu_items_section_cannot_be_empty">सेक्शन खाली नहीं हो सकता</string>
   <!-- Customize menu screen - Accessibility description - name of the menu section that groups the Back, Forward, Share and Refresh buttons. Read aloud after "Section", followed by the button names ("Section “Page controls”: Back, Forward, Share, Refresh"). -->
   <string name="browser_menu_section_page_controls">पेज कंट्रोल</string>
   <!-- Customize menu screen - Accessibility description - name of the menu section that groups the page tools (Bookmark page, Find in page, Desktop site, Extensions, etc.). Read aloud after "Section", followed by the tool names ("Section “Tools”: Bookmark page, Find in page…"). -->
@@ -287,12 +293,20 @@
   <string name="browser_menu_syncing_paused_caption">सिंक करना पॉज़ किया</string>
   <!-- Browser menu caption label for an authenticated user -->
   <string name="browser_menu_signed_in_caption">बैकअप और सिंक की जा रही चीज़ें मैनेज करें</string>
+  <!-- Browser menu: status label for an authenticated user who has turned on sync on this device -->
+  <string name="browser_menu_sync_on_caption">सिंक ऑन है</string>
+  <!-- Browser menu: status label for an authenticated user who has turned off sync on this device -->
+  <string name="browser_menu_sync_off_caption">सिंक ऑफ़ है</string>
   <!-- Browser menu label that navigates to the Password screen -->
   <string name="browser_menu_passwords">पासवर्ड</string>
   <!-- Content description (not visible, for screen readers etc.) for the handle used to drag the main menu at the bottom of the screen. -->
   <string name="browser_close_main_menu_handlebar_content_description">मेन्यू बंद करें</string>
   <!-- Content description (not visible, used by screen readers, etc.) for the heading of the menu opened from the customize menu screen to preview pending changes. It is read before the menu items. The items are shown for preview only and do nothing when tapped. -->
   <string name="browser_menu_preview_heading_content_description">मेन्यू का प्रीव्यू। यहां आइटम चालू नहीं किए जा सकते।</string>
+  <!-- Content description (not visible, for screen readers etc.) for the handle that can be dragged or double-tapped to close the custom menu preview panel. -->
+  <string name="browser_close_custom_menu_preview_handlebar_content_description">कस्टम मेन्यू का प्रीव्यू बंद करें</string>
+  <!-- Content description (not visible, for screen readers etc.) for the handle that can be dragged or double-tapped to close the browser options panel. This options panel is displayed in simplified versions of the browser only (known as "custom tabs") and is equivalent to the main menu in the regular browser. -->
+  <string name="browser_custom_tab_menu_handlebar_content_description_2">ब्राउज़र के विकल्प बंद करें</string>
   <!-- Content description (not visible, for screen readers etc.) for bottom sheet handlebar custom tab menu. -->
   <string name="browser_custom_tab_menu_handlebar_content_description">कस्टम टैब मेन्यू शीट को बंद करें</string>
   <!-- URL bar indicator shown on a cached version of the website, when the tab is reloading, but the content is not live yet -->
@@ -333,6 +347,14 @@
   <string name="browser_menu_default_banner_title">%1$s को अपना डिफ़ॉल्ट बनाएं</string>
   <!-- Label text within the set as default banner -->
   <string name="browser_menu_default_banner_subtitle_2">तेज़, प्राइवेट और खास आपके लिए बनाया गया।</string>
+  <!-- Button in the banner prompting the user to set Firefox as their default browser (tapping it sets the app as default browser on the device) -->
+  <string name="browser_menu_default_banner_button">डिफ़ॉल्ट बनाएं</string>
+  <!-- Title text in a banner displayed within the menu to promote the customize menu feature. -->
+  <string name="browser_menu_customize_banner_title">आपके हिसाब से बना मेन्यू</string>
+  <!-- Subtext in a banner within the menu to promote the customize menu feature. -->
+  <string name="browser_menu_customize_banner_subtitle">क्रम बदलें या जो चीज़ें आप इस्तेमाल नहीं करते, उन्हें छिपाएं।</string>
+  <!-- Label of the button in a banner within the menu to promote the customize menu feature. Tapping it opens the screen where the user can customize the menu. -->
+  <string name="browser_menu_customize_banner_button">मेन्यू कस्टमाइज़ करें</string>
   <!--
     Extensions management fragment
 
@@ -1031,6 +1053,8 @@
   <string name="browser_menu_customize_homepage">होमपेज कस्टमाइज़ करें</string>
   <!-- Title for the customize home screen section with sponsored shortcuts. -->
   <string name="customize_toggle_contile">स्पॉन्सर किए गए शॉर्टकट</string>
+  <!-- Label for the Customize Home preference toggle that shows or hides the Wrexham widget on the homepage. The widget shows matches and scores for the Wrexham AFC football club, which is a football club from Wrexham, Wales. “Wrexham AFC” is the club’s name. Use the name the club is known by in your language, if it has one: in Welsh, “CPD Wrecsam”. -->
+  <string name="customize_toggle_wrexham_widget">Wrexham विजेट</string>
   <!--
     Wallpapers
 
@@ -1167,6 +1191,16 @@
   <string name="preferences_manage_account_summary">अपना पासवर्ड बदलें, डेटा इकट्ठा करने को मैनेज करें या अपना अकाउंट डिलीट करें</string>
   <!-- Preference for triggering sync -->
   <string name="preferences_sync_now">अभी सिंक करें</string>
+  <!-- Sync preferences - Title of the error message displayed if syncing fails -->
+  <string name="account_sync_error_title">आपका डेटा सिंक नहीं हो सका</string>
+  <!-- Sync preferences - Title of the error message displayed if syncing fails because the user needs to re-authenticate -->
+  <string name="account_error_title">अकाउंट एरर। सिंक फिर से शुरू करने के लिए कृपया दोबारा साइन इन करें।</string>
+  <!-- Sync preferences - Body of the sync error message. %1$s is the date of the last successful sync. -->
+  <string name="account_error_last_sync">पिछला सिंक: %1$s</string>
+  <!-- Sync preferences - Body of the sync error message. Displayed after "Last sync:" (account_error_last_sync) instead of a date, when the account has never successfully synced in the past. -->
+  <string name="account_error_never_synced">कभी नहीं</string>
+  <!-- Sync preferences - Link button in the sync error message. Clicking it retries syncing. -->
+  <string name="account_sync_error_retry">फिर कोशिश करें</string>
   <!-- Preference category for sync -->
   <string name="preferences_sync_category">चुनें क्या सिंक करना है</string>
   <!-- Preference category for sync controls -->
@@ -1177,6 +1211,12 @@
   <string name="preferences_enable_sync_summary_sync_enabled">आपके डेटा का बैकअप लिया गया है और यह सिंक किए गए डिवाइसों पर उपलब्ध है।</string>
   <!-- Preference summary for the toggle that turns sync on or off for the device, shown when sync is off. It explains where synced data comes from. -->
   <string name="preferences_enable_sync_summary_sync_disabled_2">आपके अकाउंट में सेव किया गया डेटा इस्तेमाल किया जा रहा है।</string>
+  <!-- Title of the confirmation dialog for turning sync off on the current device. -->
+  <string name="preferences_turn_off_sync_dialog_title">इस डिवाइस पर सिंक बंद करना है?</string>
+  <!-- Message shown before turning sync off on the current device. -->
+  <string name="preferences_turn_off_sync_dialog_message">इस डिवाइस का डेटा आपके अकाउंट के साथ सिंक होना बंद हो जाएगा। कोई भी डेटा डिलीट नहीं किया जाएगा।</string>
+  <!-- Button that confirms turning sync off on the current device. -->
+  <string name="preferences_turn_off_sync_dialog_confirm">सिंक बंद करें</string>
   <!-- Summary for the sync preference category. -->
   <string name="preferences_sync_category_summary">अपने सभी कनेक्ट किए गए डिवाइसों पर सिंक होने वाली चीज़ें मैनेज करें</string>
   <!-- Summary for the sync preference category, when user has disabled all synchronisation items. -->
@@ -1738,6 +1778,14 @@
   <string name="close_tab_and_delete_group_confirmation_dialog_confirm">ग्रुप डिलीट करें</string>
   <!-- Text shown on the cancel button in the Close last tab and delete tab group confirmation dialog. -->
   <string name="close_tab_and_delete_group_confirmation_dialog_cancel">कैंसिल करें</string>
+  <!-- Title of the confirmation dialog shown when moving the last tab out of a group will delete the group. %s is the group name, which defaults to a value such as "Group 1" but can be edited by the user to contain arbitrary text. -->
+  <string name="move_last_tab_and_delete_group_confirmation_dialog_title">%s से आखिरी टैब बाहर ले जाना है?</string>
+  <!-- Body of the confirmation dialog shown when moving the last tab out of a group will delete the group. %1$s is the destination group name. %2$s is the source group name that will be deleted. Both names default to values such as "Group 1" but can be edited by the user to contain arbitrary text. -->
+  <string name="move_last_tab_and_delete_group_confirmation_dialog_body">यह टैब %1$s में चला जाएगा। %2$s खाली हो जाएगा, इसलिए उसे डिलीट कर दिया जाएगा।</string>
+  <!-- Text shown on the confirm button for the confirmation dialog shown when moving the last tab out of a group will delete the group. -->
+  <string name="move_last_tab_and_delete_group_confirmation_dialog_confirm">टैब ले जाएं</string>
+  <!-- Text shown on the cancel button for the confirmation dialog shown when moving the last tab out of a group will delete the group. -->
+  <string name="move_last_tab_and_delete_group_confirmation_dialog_cancel">कैंसिल करें</string>
   <!-- Content description for the three dot button next to a tab group" -->
   <string name="tab_group_three_dot_button_content_description">और विकल्प</string>
   <!--
@@ -1745,6 +1793,8 @@
     when tapped, tabs are displayed in an expanded grid or list view, taking up the full screen.
   -->
   <string name="tab_groups_strip_expand_group_content_description">टैब को फ़ुल स्क्रीन में दिखाने के लिए बड़ा करें</string>
+  <!-- Content description (not visible, for screen readers etc.) for a tab's icon in the tab bar (which lists all the open tabs in the group). Tapping it switches to the corresponding tab. %1$s is the page title, or its URL when the page has no title (e.g. for the homepage, it would read "Homepage tab"). -->
+  <string name="tab_groups_strip_tab_content_description">%1$s टैब</string>
   <!-- Text shown on the edit button for a tab group on the three dot menu -->
   <string name="tab_group_three_dot_menu_edit">एडिट करें</string>
   <!-- Text shown on the ungroup button for a tab group on the three dot menu -->
@@ -3050,6 +3100,8 @@
   <string name="saved_login_hide_password">पासवर्ड छिपाएं</string>
   <!-- Message displayed in biometric prompt displayed for authentication before allowing users to view their passwords -->
   <string name="logins_biometric_prompt_message_2">आपके सेव किए गए पासवर्ड देखने के लिए अनलॉक करें</string>
+  <!-- Message displayed in the authentication prompt shown, asking the user to unlock the device in order to use autofill with saved passwords. -->
+  <string name="logins_biometric_prompt_autofill_message">सेव किए गए पासवर्ड इस्तेमाल करने के लिए अनलॉक करें</string>
   <!-- Button for unlocking logins on the biometric lock screen -->
   <string name="logins_biometric_unlock_button">अनलॉक करें</string>
   <!-- Button for leaving logins on the biometric lock screen -->
@@ -3117,6 +3169,28 @@
   <!-- Label for the monthly data allowance section on the browser VPN settings screen -->
   <string name="ip_protection_data_limit_label">मासिक डेटा लिमिट</string>
   <!--
+    Title for the VPN data reset upsell card that is shown when a user is using VPN without a Firefox account and their data gets refreshed.
+    %1$s is the data limit in gigabytes that they are allowed to use without an account (e.g 50)
+  -->
+  <string name="ip_protection_settings_message_gpi_reset_upsell_title">VPN का %1$s GB डेटा रीफ़्रेश हो गया है और इस्तेमाल के लिए तैयार है</string>
+  <!-- Message for the VPN data reset upsell card that is shown when a user is using VPN without a Firefox account, and their data gets refreshed. -->
+  <string name="ip_protection_settings_message_gpi_reset_upsell_message">अतिरिक्त प्राइवेसी के लिए VPN ऑन करें, हर महीने मुफ़्त।</string>
+  <!-- Accessibility description for the button that closes promotional banners or messages on the VPN settings screen (without triggering any effect) -->
+  <string name="ip_protection_settings_message_dismiss">खारिज करें</string>
+  <!--
+    Title for the VPN sign-in upsell message.
+    %1$s is the VPN data limit in gigabytes after signing in (for example, 50).
+  -->
+  <string name="ip_protection_settings_message_gpi_upsell_title">अपनी VPN डेटा लिमिट बढ़ाकर %1$s GB करें</string>
+  <!-- Action label for the VPN sign-in upsell message. -->
+  <string name="ip_protection_settings_message_gpi_upsell_action">साइन इन करें</string>
+  <!--
+    Data usage shown on the browser VPN settings screen.
+    %1$.1f is the data remaining in GB (for example "8.3"). The remaining amount and its unit are shown in bold; keep the <b> and </b> tags around them
+    %2$.1f is the total monthly allowance in GB (for example "50.0").
+  -->
+  <string name="ip_protection_data_limit_value_styled"><![CDATA[%2$.1f GB में से <b>%1$.1f GB</b> बाकी]]></string>
+  <!--
     Data usage shown on the browser VPN settings screen.
     %1$.1f is the data remaining in GB (for example "8.3").
     %2$.1f is the total monthly allowance in GB (for example "50.0").
@@ -3141,6 +3215,8 @@
   <string name="ip_protection_menu_paused">पॉज़ किया</string>
   <!-- Badge label shown in the menu item when the browser VPN has an error -->
   <string name="ip_protection_menu_error">एरर</string>
+  <!-- Badge label shown in the VPN menu item when the user is eligible for the feature but needs to authenticate / authorize to enable it. Tapping the badge opens the VPN settings screen. -->
+  <string name="ip_protection_menu_try_vpn_cta_2">आज़माएं</string>
   <!-- Badge label shown in the VPN menu item when the user is eligible for the feature but needs to authenticate / authorize to enable it -->
   <string name="ip_protection_menu_try_vpn_cta">मुफ़्त में आज़माएं</string>
   <!-- Content description for the chevron button that opens the browser VPN settings screen -->
@@ -3183,6 +3259,13 @@
     %2$s is a link using ip_protection_onboarding_body_link_promo (“Learn more”) as text. It links to a support article about VPN on Firefox.
   -->
   <string name="ip_protection_onboarding_body_promo">अपनी ब्राउज़िंग को और प्राइवेट बनाने और इसे ट्रेस करना और कठिन बनाने के लिए, इसे ऑन करें। %1$s तक अनलिमिटेड बैंडविड्थ पाने के लिए, इसे अभी आज़माएं। %2$s</string>
+  <!--
+    The body of the VPN onboarding card when the user qualifies for using VPN without signing in to a Mozilla account
+    %1$d is the amount of free data in GB available without signing in (for example "5").
+    %2$d is the amount of data in GB available after signing in (for example "50").
+    %3$s is a link using ip_protection_onboarding_body_link_promo (“Learn more”) as text. It links to a support article about VPN on Firefox.
+  -->
+  <string name="ip_protection_onboarding_body_no_fxa">अपनी ब्राउज़िंग को और प्राइवेट बनाने और इसे ट्रेस करना और कठिन बनाने के लिए, इसे ऑन करें। %1$d GB मुफ़्त बैंडविड्थ के साथ इसे आज़माएं या %2$d GB पाने के लिए साइन इन करें। %3$s</string>
   <!-- Used as text for a link in ip_protection_onboarding_body. Make sure to adapt capitalization if the link is in the middle of the sentence. -->
   <string name="ip_protection_onboarding_body_link_promo">और जानें</string>
   <!-- Label for the dismiss button on the onboarding bottom sheet. -->
@@ -3217,7 +3300,7 @@
   <!-- Description for an unavailable VPN location in the location list. -->
   <string name="ip_protection_location_unavailable_description">उपलब्ध नहीं</string>
   <!-- Error message shown when the selected browser VPN location is unavailable. -->
-  <string name="ip_protection_location_unavailable" tools:ignore="UnusedResources">लोकेशन उपलब्ध नहीं है। कृपया कोई दूसरी लोकेशन चुनें।</string>
+  <string name="ip_protection_location_unavailable">लोकेशन उपलब्ध नहीं है। कृपया कोई दूसरी लोकेशन चुनें।</string>
   <!-- Snackbar (in-app pop-up notification) text shown when the previously selected browser VPN location is unavailable and the recommended location was used instead. -->
   <string name="ip_protection_location_unavailable_recommended_snackbar" tools:ignore="UnusedResources">मैं इसका इस्तेमाल नहीं करता/करती</string>
   <!-- Title for the card shown to the user when we are unable to fetch server locations -->
@@ -3328,6 +3411,8 @@
   <string name="automotive_authentication_setup_dialog_set_up_now">अभी सेट करें</string>
   <!-- Secondary button of the dialog shown on Android Automotive OS (in cars). Tapping closes the dialogue and cancels the action that triggered the dialogue. -->
   <string name="automotive_authentication_setup_dialog_cancel">कैंसिल करें</string>
+  <!-- Title of the authentication prompt shown on Android Automotive OS (in cars) before allowing users to sign in to their account, which syncs their saved passwords and payment methods to the car -->
+  <string name="automotive_authentication_sign_in_prompt_title">साइन इन करने के लिए अनलॉक करें</string>
   <!-- Title of PIN verification dialog to direct users to re-enter their device credentials to access their credit cards -->
   <string name="credit_cards_biometric_prompt_message_pin">अपना डिवाइस अनलॉक करें</string>
   <!-- Message displayed in biometric prompt for authentication, before allowing users to use their stored payment method information -->
@@ -3549,6 +3634,8 @@
   <string name="homepage_shortcuts_popular_sites">लोकप्रिय साइटें</string>
   <!-- Label for the preference to show the shortcuts for the most visited top sites on the homepage -->
   <string name="top_sites_toggle_top_recent_sites_4">शॉर्टकट</string>
+  <!-- Label for the preference to show frequently visited sites as shortcuts on the browser homepage -->
+  <string name="top_sites_toggle_frequently_visited_sites">अक्सर देखी जाने वाली साइटें</string>
   <!-- Title text displayed in the rename top site dialog. -->
   <string name="top_sites_rename_dialog_title">नाम</string>
   <!-- Hint for renaming title of a shortcut -->
@@ -4540,6 +4627,35 @@
   <string name="terms_of_use_prompt_body_line_two_alternative" tools:ignore="UnusedResources">आप %1$s के बारे में और जान सकते हैं।</string>
   <!-- Link text for terms_of_use_prompt_body_line_two_alternative that links to a site with more information about the Terms of Use -->
   <string name="terms_of_use_prompt_body_line_two_alternative_link" tools:ignore="UnusedResources">यहां</string>
+  <!--
+    Sports widget
+
+    Name of the football club shown in the Wrexham widget header, the Wrexham wallpapers section title and the title of shared match pages. Wrexham AFC is a football club from Wrexham, Wales. “Wrexham AFC” is the club’s name. Use the name the club is known by in your language, if it has one: in Welsh, “CPD Wrecsam”.
+  -->
+  <string name="wrexham_afc_team_name">Wrexham AFC</string>
+  <!--
+    Title of the sports widget, displayed when the user is being onboarded to the wrexham widget.
+    %1$s is the team name (for example, "Wrexham AFC")..
+  -->
+  <string name="wrex_widget_onboarding_title">%1$s पर नज़र रखें</string>
+  <!--
+    Body of the sports widget, displayed when the user is being onboarded to the Wrexham widget.
+    Includes results, live scores for the Wrexham AFC club.
+  -->
+  <string name="wrex_widget_onboarding_description">लाइव मैच अपडेट और भी बहुत कुछ पाएं।</string>
+  <!-- Label for the button in the Wrexham sports widget. -->
+  <string name="wrex_widget_get_started">शुरू करें</string>
+  <!--
+    Title of the sports widget, displayed when the current season is over and there are no upcoming matches. Similar to the expression
+    "until next time" used at the end of a show, it uses playful language and the match "kick-off" reference to convey that the widget will be
+    back with matches and standings when the next season starts.
+  -->
+  <string name="wrex_widget_offboarding_title">अगले किक-ऑफ़ तक</string>
+  <!--
+    Body of the sports widget, displayed when the current season is over and there are no upcoming matches. Conveys the user should come back
+    later for match information (when the next season starts).
+  -->
+  <string name="wrex_widget_offboarding_description">अगले मैच के लिए बाद में फिर देखें</string>
   <!-- Label shown on the sports widget scoreboard when a match is currently being played live. -->
   <string name="wrex_widget_match_live">लाइव</string>
   <!-- Label shown on the sports widget match status badge when the start of a match has been delayed. -->
@@ -4552,6 +4668,8 @@
   <string name="wrex_widget_match_canceled">रद्द</string>
   <!-- Sports widget action label to refresh match data after an error. -->
   <string name="wrex_widget_error_refresh">रीफ़्रेश करें</string>
+  <!-- Sports widget menu item that opens the team's matches and results page. -->
+  <string name="wrex_widget_matches_and_results">मैच और नतीजे</string>
   <!-- Sports widget menu item to view the team's match results. -->
   <string name="wrex_widget_results">नतीजे</string>
   <!-- Sports widget menu item to view the league standings table. -->
@@ -4560,8 +4678,16 @@
   <string name="wrex_widget_wallpapers">वॉलपेपर</string>
   <!-- Sports widget menu item to remove the widget from the homepage. -->
   <string name="wrex_widget_remove_widget">विजेट हटाएं</string>
+  <!-- Label shown on sports widget button to open the full calendar on the league webpage. -->
+  <string name="wrex_widget_full_calendar">पूरा कैलेंडर</string>
+  <!-- Title used when sharing the team's matches page from the sports widget. %1$s is the app name (for example, "Firefox") and %2$s is the team name (for example, "Wrexham AFC"). -->
+  <string name="wrex_widget_share_title">%1$s - %2$s</string>
+  <!-- Sports widget match status label shown at full-time (abbreviated) - indicates the match has ended, after regulation and extra time have been played -->
+  <string name="wrex_widget_match_full_time_short">FT</string>
   <!-- Sports widget match status label shown during half-time of a match. -->
   <string name="wrex_widget_match_half_time">हाफ़-टाइम</string>
+  <!-- Sports widget match status label shown during extra time of a match (abbreviated) -->
+  <string name="wrex_widget_match_extra_time_short">ET</string>
   <!-- Sports widget match status label shown during penalties of a match. -->
   <string name="wrex_widget_match_penalties">पेनल्टी</string>
   <!-- Content description (for accessibility, not displayed) for the overflow (more options) menu button on the sports widget card. -->
@@ -4679,6 +4805,12 @@
   <string name="lens_opt_out_description">Google Lens से नतीजे हासिल करने के लिए, कोई इमेज चुनें या अपना कैमरा इस्तेमाल करें।</string>
   <!-- Text of the link in the first-run Google Lens bottom sheet that opens the Search settings page -->
   <string name="lens_opt_out_settings_link">Google Lens सेटिंग</string>
+  <!-- Button in Google Lens panel (first run). Tapping it confirms the user wants to proceed with Google Lens, which closes the panel and opens the camera app on the device. -->
+  <string name="lens_opt_out_try_google_lens_button">Google Lens आज़माएं</string>
+  <!-- Button in the Google Lens panel (first run). Tapping it dismisses the Google Lens panel and opens the QR code scanner instead. -->
+  <string name="lens_opt_out_scan_qr_code_button">QR कोड स्कैन करें</string>
+  <!-- Button in Google Lens panel (first run). Indicates the user wants to access the QR code scanner as the default option, instead of Google Lens. Tapping it dismisses the panel, turns Google Lens off for the user, and opens the QR code scanner (the QR scanner will open by default in future runs). -->
+  <string name="lens_opt_out_always_use_qr_scanner_button">हमेशा QR कोड स्कैनर इस्तेमाल करें</string>
   <!-- Button in the first-run Google Lens bottom sheet that dismisses it and starts the camera -->
   <string name="lens_opt_out_try_it_now_button">अभी आज़माएं</string>
   <!-- Button in the first-run Google Lens bottom sheet that leaves Google Lens without using it -->

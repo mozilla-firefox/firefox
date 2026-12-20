@@ -28,9 +28,9 @@
   <!-- Label of notification showing that the telemetry service is gathering the crash data. -->
   <string name="mozac_lib_gathering_crash_telemetry_in_progress">Recopilación de datos de telemetría de fallos</string>
   <!-- Title of the activity that shows the list of past crashes (similar to about:crashes) -->
-  <string name="mozac_lib_crash_activity_title">Reportes de fallo</string>
+  <string name="mozac_lib_crash_activity_title">Informes de fallos</string>
   <!-- Text shown instead of crash list if no crashes have been submitted yet -->
-  <string name="mozac_lib_crash_no_crashes">No se han enviado reportes de fallo.</string>
+  <string name="mozac_lib_crash_no_crashes">No se han enviado informes de fallos.</string>
   <!-- Text link that will show an app chooser to share a crash report with a third-party app (e.g. gmail) -->
   <string name="mozac_lib_crash_share">Compartir</string>
   <!-- String for Ask before sending crash reports radio button in Data Collection Screen -->

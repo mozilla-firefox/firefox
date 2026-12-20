@@ -6,17 +6,160 @@
   file, You can obtain one at http://mozilla.org/MPL/2.0/.
 -->
 
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
+  <!-- Text for confirmation for a positive action in dialog -->
+  <string name="mozac_feature_prompts_ok">Labi</string>
+  <!-- Text for confirmation for a negative action in dialog. -->
+  <string name="mozac_feature_prompts_cancel">Atcelt</string>
+  <!-- When a page shows many dialogs, this checkbox will appear for letting the user choose to prevent showing more dialogs. -->
+  <string name="mozac_feature_prompts_no_more_dialogs">Neļaut šai lapai veidot papildu dialogus</string>
+  <!-- Text for a positive button, when an user selects a date in date/time picker. -->
+  <string name="mozac_feature_prompts_set_date">Iestatīt</string>
+  <!-- Text for a button that clears the selected input in the date/time picker. -->
+  <string name="mozac_feature_prompts_clear">Notīrīt</string>
   <!-- Text for the title of an authentication dialog. -->
   <string name="mozac_feature_prompt_sign_in">Pieteikties</string>
+  <!-- Text for username field in an authentication dialog. -->
+  <string name="mozac_feature_prompt_username_hint">Lietotājvārds</string>
+  <!-- Text for password field in an authentication dialog. -->
+  <string name="mozac_feature_prompt_password_hint">Parole</string>
+  <!-- Negative confirmation that we should not save the new or updated login -->
+  <string name="mozac_feature_prompt_dont_save_2">Ne tagad</string>
+  <!-- Negative confirmation that we should never save a login for this site -->
+  <string name="mozac_feature_prompt_never_save">Nekad nesaglabāt</string>
+  <!-- Negative confirmation that we should not save a credit card for this site -->
+  <string name="mozac_feature_prompt_not_now">Ne tagad</string>
+  <!-- Positive confirmation that we should save the new or updated login -->
+  <string name="mozac_feature_prompt_save_confirmation">Saglabāt</string>
+  <!-- Negative confirmation that we should not save the updated login -->
+  <string name="mozac_feature_prompt_dont_update_2">Ne tagad</string>
+  <!-- Positive confirmation that we should save the updated login -->
+  <string name="mozac_feature_prompt_update_confirmation">Atjaunināt</string>
+  <!-- Error text displayed underneath the password field when it is in an error case -->
+  <string name="mozac_feature_prompt_error_empty_password_2">Ievadiet paroli</string>
+  <!-- Error text displayed underneath the password field when it is in an error case -->
+  <string name="mozac_feature_prompt_error_unknown_cause_2">Nevar saglabāt paroli</string>
+  <!-- Prompt message displayed when app detects a user has entered a new username and password and user decides if app should save the new password. -->
+  <string name="mozac_feature_prompt_login_save_headline_2">Saglabāt paroli?</string>
+  <!-- Prompt message displayed when app detects a user has entered a new password for an existing login and user decides if app should update the password. -->
+  <string name="mozac_feature_prompt_login_update_headline_2">Atjaunināt paroli?</string>
+  <!-- Prompt message displayed when app detects a user has entered a username for an existing login without a username and user decides if app should update the login. -->
+  <string name="mozac_feature_prompt_login_add_username_headline_2">Atjaunināt lietotājvārdu?</string>
+  <!--
+    Text for a label for the field when prompt requesting a text is shown.
+
+    For more info take a look here https://developer.mozilla.org/en-US/docs/Web/API/Window/prompt
+  -->
+  <string name="mozac_feature_prompts_content_description_input_label">Teksta ievades lauka apzīmējums</string>
+  <!-- Title of a color picker dialog, this text is shown above a color picker. -->
+  <string name="mozac_feature_prompts_choose_a_color">Izvēlieties krāsu</string>
   <!-- Text of a confirm button in dialog requesting to open a new window. -->
   <string name="mozac_feature_prompts_allow">Atļaut</string>
+  <!-- Text of a negative button in dialog requesting to open a new window. -->
+  <string name="mozac_feature_prompts_deny">Neatļaut</string>
+  <!-- Text of the title of a dialog when a page is requesting to open a new window. -->
+  <string name="mozac_feature_prompts_popup_dialog_title">Vai atļaut atvērt šo vietni?</string>
+  <!-- Text of the title of a dialog when a third-party redirect is blocked. -->
+  <string name="mozac_feature_prompts_redirect_dialog_title">Vai atļaut novirzīšanu uz šo vietni?</string>
   <!-- Title of the dialog shown when a user is leaving a website and there is still data not saved yet. -->
   <string name="mozac_feature_prompt_before_unload_dialog_title">Vai tiešām?</string>
+  <!-- Body text of the dialog shown when a user is leaving a website and there is still data not saved yet. -->
+  <string name="mozac_feature_prompt_before_unload_dialog_body">Vai vēlaties pamest šo vietni? Jūsu ievadītie dati, iespējams, netiks saglabāti</string>
+  <!-- Stay button of the dialog shown when a user is leaving a website and there is still data not saved yet, this indicates that the user wants to stay in the website. -->
+  <string name="mozac_feature_prompts_before_unload_stay">Palikt</string>
+  <!-- Leave button of the dialog shown when a user is leaving a website and there is still data not saved yet, this indicates that the user wants to leave in the website. -->
+  <string name="mozac_feature_prompts_before_unload_leave">Atstāt</string>
+  <!-- Message shown when a site wants to create a passkey for a related domain. %1$s is the requesting site, %2$s is the related domain the passkey is for. -->
+  <string name="webauthn_related_origin_create_message">%1$s vēlas izveidot piekļuves atslēgu lietotājam %2$s.</string>
+  <!-- Message shown when a site wants to use a passkey from a related domain. %1$s is the requesting site, %2$s is the related domain the passkey is for. -->
+  <string name="webauthn_related_origin_use_message">%1$s vēlas izmantot piekļuves atslēgu priekš %2$s.</string>
   <!-- Continue button label for WebAuthn related origin prompt. -->
   <string name="webauthn_continue">Turpināt</string>
+  <!-- Title of the month chooser dialog. -->
+  <string name="mozac_feature_prompts_set_month">Izvēlieties mēnesi</string>
+  <!-- January (short description), used on the month chooser dialog. -->
+  <string name="mozac_feature_prompts_jan">Jan</string>
+  <!-- February month of the year (short description), used on the month chooser dialog. -->
+  <string name="mozac_feature_prompts_feb">Feb</string>
+  <!-- March month of the year (short description), used on the month chooser dialog. -->
+  <string name="mozac_feature_prompts_mar">Mar</string>
+  <!-- April month of the year (short description), used on the month chooser dialog. -->
+  <string name="mozac_feature_prompts_apr">Apr</string>
+  <!-- May month of the year (short description), used on the month chooser dialog. -->
+  <string name="mozac_feature_prompts_may">Mai</string>
+  <!-- June month of the year (short description), used on the month chooser dialog. -->
+  <string name="mozac_feature_prompts_jun">Jūn</string>
+  <!-- July month of the year (short description), used on the month chooser dialog. -->
+  <string name="mozac_feature_prompts_jul">Jūl</string>
+  <!-- August month of the year (short description), used on the month chooser dialog. -->
+  <string name="mozac_feature_prompts_aug">Aug</string>
+  <!-- September month of the year (short description), used on the month chooser dialog. -->
+  <string name="mozac_feature_prompts_sep">Sep</string>
+  <!-- October month of the year (short description), used on the month chooser dialog. -->
+  <string name="mozac_feature_prompts_oct">Okt</string>
+  <!-- November month of the year (short description), used on the month chooser dialog. -->
+  <string name="mozac_feature_prompts_nov">Nov</string>
+  <!-- December month of the year (short description), used on the month chooser dialog. -->
+  <string name="mozac_feature_prompts_dec">Dec</string>
+  <!-- Title of the time picker dialog. -->
+  <string name="mozac_feature_prompts_set_time">Iestatīt laiku</string>
   <!-- Option in expanded select password prompt that links to password settings -->
   <string name="mozac_feature_prompts_manage_logins_2">Pārvaldīt paroles</string>
+  <!-- Content description for expanding the saved passwords options in the select password prompt -->
+  <string name="mozac_feature_prompts_expand_logins_content_description_2">Izvērst saglabātās paroles</string>
+  <!-- Content description for collapsing the saved passwords options in the select password prompt -->
+  <string name="mozac_feature_prompts_collapse_logins_content_description_2">Sakļaut saglabātās paroles</string>
+  <!-- Header for the select password prompt to allow users to fill a form with a saved password -->
+  <string name="mozac_feature_prompts_saved_logins_2">Saglabātās paroles</string>
+  <!-- Content description for the suggest strong password prompt to allow users to fill a form with a suggested strong password -->
+  <string name="mozac_feature_prompts_suggest_strong_password_content_description">Ieteikt spēcīgu paroli</string>
+  <!-- Header for the suggest strong password prompt to allow users to fill a form with a suggested strong password -->
+  <string name="mozac_feature_prompts_suggest_strong_password_2">Izmantojiet spēcīgu paroli</string>
+  <!-- Title for using the suggest strong password confirmation dialog. %1$s will be replaced with the generated password -->
+  <string name="mozac_feature_prompts_suggest_strong_password_message">Izmantojiet spēcīgu paroli: %1$s</string>
+  <!-- Title for using the suggest strong password confirmation dialog -->
+  <string name="mozac_feature_prompts_suggest_strong_password_title">Izmantot spēcīgu paroli?</string>
+  <!-- Content description for the suggest strong password confirmation dialog -->
+  <string name="mozac_feature_prompts_suggest_strong_password_description_3">Aizsargājiet savu kontu, izmantojot spēcīgu, nejauši ģenerētu paroli. Tā tiks saglabāta jūsu kontā turpmākai lietošanai.</string>
+  <!-- Pressing this will use the suggested strong password -->
+  <string name="mozac_feature_prompts_suggest_strong_password_use_password">Izmantot paroli</string>
+  <!-- Pressing this will dismiss the suggested strong password dialog -->
+  <string name="mozac_feature_prompts_suggest_strong_password_dismiss">Ne tagad</string>
+  <!-- Title for showing the suggest strong password updated confirmation snackbar -->
+  <string name="mozac_feature_prompts_suggest_strong_password_updated_snackbar_title">Parole atjaunināta</string>
+  <!-- Strings shown in a dialog that appear when users try to refresh a certain kind of webpages -->
+  <string name="mozac_feature_prompt_repost_title">Vai atkārtoti nosūtīt datus uz šo vietni?</string>
+  <string name="mozac_feature_prompt_repost_message">Atsvaidzinot šo lapu, var tikt dublētas nesenās darbības, piemēram, maksājuma nosūtīšana vai komentāra publicēšana divas reizes.</string>
+  <!-- Pressing this will dismiss the dialog and reload the page sending again the previous data -->
+  <string name="mozac_feature_prompt_repost_positive_button_text">Atkārtoti nosūtīt datus</string>
+  <!-- Pressing this will dismiss the dialog and not refresh the webpage -->
+  <string name="mozac_feature_prompt_repost_negative_button_text">Atcelt</string>
+  <!-- Strings show in a dialog that appear when user confirm folder upload -->
+  <string name="mozac_feature_prompt_folder_upload_confirm_title">Augšupielādēt failus?</string>
+  <!-- Prompt message displayed when user selects a specific folder. %1$s is a folder / directory name. -->
+  <string name="mozac_feature_prompt_folder_upload_confirm_message">Pirms augšupielādes no “%1$s” pārliecinieties, vai šī vietne ir uzticama.</string>
+  <!-- Pressing this will dismiss the dialog and allow to upload folder -->
+  <string name="mozac_feature_prompt_folder_upload_confirm_positive_button_text">Augšupielādēt</string>
+  <!-- Pressing this will dismiss the dialog and disallow to upload folder -->
+  <string name="mozac_feature_prompt_folder_upload_confirm_negative_button_text">Atcelt</string>
+  <!--
+    Credit Card Autofill
+
+    Header for the select card prompt to allow users to fill a form with a saved card.
+  -->
+  <string name="mozac_feature_prompts_select_credit_card_2">Izmantot saglabāto karti</string>
+  <!-- Content description for expanding the saved card options in the select card prompt. -->
+  <string name="mozac_feature_prompts_expand_credit_cards_content_description_2">Izvērst saglabātās kartītes</string>
+  <!-- Content description for collapsing the saved card options in the select prompt. -->
+  <string name="mozac_feature_prompts_collapse_credit_cards_content_description_2">Sakļaut saglabātās kartītes</string>
+  <!-- Option in the expanded select card prompt that links to cards settings. -->
+  <string name="mozac_feature_prompts_manage_credit_cards_2">Pārvaldīt kartes</string>
+  <!-- Text for the title of a save credit card dialog. -->
+  <string name="mozac_feature_prompts_save_credit_card_prompt_title">Vai droši saglabāt šo karti?</string>
+  <!-- Text for the title of an update credit card dialog. -->
+  <string name="mozac_feature_prompts_update_credit_card_prompt_title">Vai atjaunināt kartes derīguma termiņu?</string>
+  <!-- Subtitle text displayed under the title of the saved card dialog. %s is the name of the app (for example "Firefox"). -->
+  <string name="mozac_feature_prompts_save_credit_card_prompt_body_2">%s šifrē jūsu kartes numuru. Jūsu drošības kods netiks saglabāts.</string>
   <!-- Title of dialog to store credit card information in the user's account -->
   <string name="mozac_feature_prompts_save_payment_method_prompt_title">Saglabāt šo maksājumu veidu?</string>
   <!-- Title of dialog to update stored credit card information in the user's account -->
@@ -57,8 +200,46 @@
   <string name="mozac_feature_prompts_edit_credit_card_security_code_error">Jāievada 3 vai 4 ciparu drošības kods</string>
   <!-- Edit credit card screen - Accessibility description of the button that clears the security code field -->
   <string name="mozac_feature_prompts_edit_credit_card_security_code_clear">Notīrīt drošības kodu</string>
+  <!--
+    Address Autofill
+
+    Header for the select address prompt to allow users to fill a form with a saved address.
+  -->
+  <string name="mozac_feature_prompts_select_address_2">Izvēlieties adresi</string>
+  <!-- Content description for expanding the saved addresses options in the select address prompt. -->
+  <string name="mozac_feature_prompts_expand_address_content_description_2">Izvērst saglabātās adreses</string>
+  <!-- Content description for collapsing the saved address options in the select address prompt. -->
+  <string name="mozac_feature_prompts_collapse_address_content_description_2">Sakļaut saglabātās adreses</string>
+  <!-- Text for the manage addresses button. -->
+  <string name="mozac_feature_prompts_manage_address">Pārvaldīt adreses</string>
+  <!-- Text for the title of a save address dialog. -->
+  <string name="mozac_feature_prompts_save_address_prompt_title">Saglabāt adresi?</string>
+  <!-- Text for the title of an update address dialog, shown when the address adds information to an already saved address. -->
+  <string name="mozac_feature_prompts_update_address_prompt_title">Atjaunināt adresi?</string>
+  <!--
+    Federated Credential Management prompts
+
+    Content description for the Account picture in the Select Account FedCM prompt
+  -->
+  <string name="mozac_feature_prompts_account_picture">Konta attēls</string>
+  <!-- Title of the Identity Credential provider dialog chooser. -->
+  <string name="mozac_feature_prompts_identity_credentials_choose_provider">Izvēlieties pieteikšanās pakalpojumu sniedzēju</string>
   <!-- Title of an account picker dialog for identity credentials. The %1$s will be replaced with the name of the provider -->
   <string name="mozac_feature_prompts_identity_credentials_choose_account_for_provider">Pieteikties ar %1$s kontu</string>
+  <!-- Title of the Identity Credential privacy policy dialog title. The %1$s will be replaced with the name of the provider. -->
+  <string name="mozac_feature_prompts_identity_credentials_privacy_policy_title">Izmantot %1$s kā pieteikšanās pakalpojumu sniedzēju</string>
+  <!-- Title of the Identity Credential privacy policy dialog description. The %1$s will be replaced with the name of the provider, %2$s will be replaced with the account, %3$s will be replaced with the privacy policy url and  %4$s will be replaced with the terms of service. -->
+  <string name="mozac_feature_prompts_identity_credentials_privacy_policy_description" tools:ignore="IncorrectStraightDoubleQuote"><![CDATA[Pieteikšanās pakalpojumā %1$s ar %2$s kontu ir pakļauta viņu <a href=\"%3$s\">konfidencialitātes politikai</a> un <a href=\"%4$s\">pakalpojumu sniegšanas noteikumiem</a>]]></string>
   <!-- Text for the positive button of the Identity Credential dialogs. -->
   <string name="mozac_feature_prompts_identity_credentials_continue">Turpināt</string>
+  <!-- Text for the cancel button of the Identity Credential dialogs. -->
+  <string name="mozac_feature_prompts_identity_credentials_cancel">Atcelt</string>
+  <!--
+    Email Mask Autofill
+
+    Text for the email mask prompt to allow users to fill an email input field in a sign up form with an email mask.
+  -->
+  <string name="mozac_feature_relay_chip_text">Izmantojiet e-pasta masku</string>
+  <!-- Informational text for the contextual feature recommendation (CFR) enabling the email mask aliases. The %s is the name of the service, "Firefox Relay". -->
+  <string name="mozac_feature_relay_email_masks_cfr">Jaunums! %s e-pasta maskas tagad ir pieejamas mobilajās ierīcēs.</string>
 </resources>

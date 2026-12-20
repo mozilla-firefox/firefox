@@ -184,6 +184,8 @@
     Label for popup button that appears when long-pressing the main menu. Tapping it allows the user to customize the main menu layout.
   -->
   <string name="customize_menu">مینیو اپنی مرضی دا بݨاؤ</string>
+  <!-- Customize menu screen - Accessibility description - name of the menu section that groups the page tools (Bookmark page, Find in page, Desktop site, Extensions, etc.). Read aloud after "Section", followed by the tool names ("Section “Tools”: Bookmark page, Find in page…"). -->
+  <string name="browser_menu_section_tools">اوزار</string>
   <!-- Content description (not visible, for screen readers etc.): Navigate backward (browsing history) -->
   <string name="browser_menu_back">پچھوں</string>
   <!-- Content description (not visible, for screen readers etc.): Navigate forward (browsing history) -->
@@ -1103,6 +1105,10 @@
   <string name="preferences_manage_account_summary">آپݨاں پاس ورڈ بدلو، ڈیٹا کٹّھا کرݨ دا انتظام کرو، یا آپݨاں اکاؤنٹ حذف کرو</string>
   <!-- Preference for triggering sync -->
   <string name="preferences_sync_now">ہݨ ہم وقت کرو</string>
+  <!-- Sync preferences - Body of the sync error message. Displayed after "Last sync:" (account_error_last_sync) instead of a date, when the account has never successfully synced in the past. -->
+  <string name="account_error_never_synced">کݙاہیں نہ</string>
+  <!-- Sync preferences - Link button in the sync error message. Clicking it retries syncing. -->
+  <string name="account_sync_error_retry">ولا کوشش کرو</string>
   <!-- Preference category for sync -->
   <string name="preferences_sync_category">چݨو جو کیا ہم وقت کرݨے</string>
   <!-- Preference category for sync controls -->
@@ -1652,6 +1658,8 @@
   <string name="close_tab_and_delete_group_confirmation_dialog_confirm">گروپ مٹاؤ</string>
   <!-- Text shown on the cancel button in the Close last tab and delete tab group confirmation dialog. -->
   <string name="close_tab_and_delete_group_confirmation_dialog_cancel">منسوخ</string>
+  <!-- Text shown on the cancel button for the confirmation dialog shown when moving the last tab out of a group will delete the group. -->
+  <string name="move_last_tab_and_delete_group_confirmation_dialog_cancel">منسوخ</string>
   <!-- Content description for the three dot button next to a tab group" -->
   <string name="tab_group_three_dot_button_content_description">ٻیاں آپشناں</string>
   <!--
@@ -3117,7 +3125,7 @@
   <!-- Description for an unavailable VPN location in the location list. -->
   <string name="ip_protection_location_unavailable_description">غیر دستیاب</string>
   <!-- Error message shown when the selected browser VPN location is unavailable. -->
-  <string name="ip_protection_location_unavailable" tools:ignore="UnusedResources">مقام دستیاب نئیں ہے۔ بیا مقام چُݨو۔</string>
+  <string name="ip_protection_location_unavailable">مقام دستیاب نئیں ہے۔ بیا مقام چُݨو۔</string>
   <!-- Snackbar (in-app pop-up notification) text shown when the previously selected browser VPN location is unavailable and the recommended location was used instead. -->
   <string name="ip_protection_location_unavailable_recommended_snackbar" tools:ignore="UnusedResources">چُݨا ہوئیا VPN مقام دستیاب نئیں ہے۔ تجویز کردہ مقام نال ڄڑ ڳئے ہن۔</string>
   <!-- Title for the card shown to the user when we are unable to fetch server locations -->

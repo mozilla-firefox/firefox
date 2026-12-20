@@ -3236,7 +3236,7 @@
   <!-- Description for an unavailable VPN location in the location list. -->
   <string name="ip_protection_location_unavailable_description">ئىشلەتكىلى بولمايدۇ</string>
   <!-- Error message shown when the selected browser VPN location is unavailable. -->
-  <string name="ip_protection_location_unavailable" tools:ignore="UnusedResources">ئورۇننى ئىشلەتكىلى بولمايدۇ. باشقا ئورۇننى تاللاڭ.</string>
+  <string name="ip_protection_location_unavailable">ئورۇننى ئىشلەتكىلى بولمايدۇ. باشقا ئورۇننى تاللاڭ.</string>
   <!-- Snackbar (in-app pop-up notification) text shown when the previously selected browser VPN location is unavailable and the recommended location was used instead. -->
   <string name="ip_protection_location_unavailable_recommended_snackbar" tools:ignore="UnusedResources">تاللىغان VPN نى ئىشلەتكىلى بولمايدۇ. تەۋسىيە قىلىنغان ئورۇنغا باغلاندى.</string>
   <!-- Title for the card shown to the user when we are unable to fetch server locations -->
