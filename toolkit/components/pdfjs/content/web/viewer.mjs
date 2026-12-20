@@ -20,8 +20,8 @@
  */
 
 /**
- * pdfjsVersion = 7.0.463
- * pdfjsBuild = 79cabe365
+ * pdfjsVersion = 7.0.484
+ * pdfjsBuild = 89c957dbc
  */
 
 ;// ./web/ui_utils.js
@@ -906,7 +906,7 @@ const {
 } = globalThis.pdfjsLib;
 
 ;// ./web/internal_evt.js
-const INTERNAL_EVT = "5d815c2b-72e6-436a-92bd-539b1575a434";
+const INTERNAL_EVT = "775fcd45-5eb0-4d88-992c-8ffe9e94654a";
 const internalOpt = Object.freeze({
   internal: INTERNAL_EVT
 });
@@ -11414,7 +11414,7 @@ class BasePDFPageView extends RenderableView {
     this.pageColors = options.pageColors || null;
     this.renderingQueue = options.renderingQueue;
     this.enableOptimizedPartialRendering = options.enableOptimizedPartialRendering ?? false;
-    this.enableSelectionRendering = options.enableSelectionRendering !== false && FeatureTest.isBackdropFilterSupported;
+    this.enableSelectionRendering = options.enableSelectionRendering !== false;
     this.imagesRightClickMinSize = options.imagesRightClickMinSize ?? -1;
   }
   get renderingState() {
@@ -11549,7 +11549,7 @@ class BasePDFPageView extends RenderableView {
     };
     renderTask.onError = error => {
       if (error instanceof RenderingCancelledException) {
-        onCancel();
+        onCancel(error);
         this.#renderError = null;
       }
     };
@@ -11565,7 +11565,7 @@ class BasePDFPageView extends RenderableView {
       if (hasCanvasPixels) {
         this.#showCanvas?.(true);
       } else {
-        onCancel();
+        onCancel(e);
       }
     } finally {
       this.#renderError = error;
@@ -11643,6 +11643,9 @@ class DrawLayerBuilder {
   setParent(parent) {
     this.#drawLayer?.setParent(parent);
   }
+  refreshSelection(updatedCanvas) {
+    this.#drawLayer?.refreshSelection(updatedCanvas);
+  }
   getDrawLayer() {
     return this.#drawLayer;
   }
@@ -11675,6 +11678,10 @@ class PDFPageDetailView extends BasePDFPageView {
   set renderingState(state) {
     this.renderingCancelled = false;
     super.renderingState = state;
+  }
+  _resetCanvas() {
+    super._resetCanvas();
+    this.pageView.drawLayer?.refreshSelection();
   }
   reset({
     keepCanvas = false
@@ -11850,6 +11857,7 @@ class PDFPageDetailView extends BasePDFPageView {
       this._resetCanvas();
       this.canvas = prevCanvas;
     }, () => {
+      this.pageView.drawLayer?.refreshSelection(this.canvas);
       this.pageView._refreshAnnotationLayer();
       this.dispatchPageRendered(false, true);
     });
@@ -13089,6 +13097,9 @@ class PDFPageView extends BasePDFPageView {
     });
   }
   async #renderAnnotationLayer(textLayerPromise = null) {
+    if (this.renderingState !== RenderingStates.FINISHED) {
+      return;
+    }
     const {
       annotationLayer,
       textLayer
@@ -13117,6 +13128,9 @@ class PDFPageView extends BasePDFPageView {
     }
   }
   async #renderAnnotationEditorLayer() {
+    if (this.renderingState !== RenderingStates.FINISHED) {
+      return;
+    }
     let error = null;
     try {
       await this.annotationEditorLayer.render({
@@ -13131,6 +13145,9 @@ class PDFPageView extends BasePDFPageView {
     }
   }
   async #renderDrawLayer() {
+    if (this.renderingState !== RenderingStates.FINISHED) {
+      return;
+    }
     try {
       await this.drawLayer.render({
         intent: "display"
@@ -13162,6 +13179,9 @@ class PDFPageView extends BasePDFPageView {
     }
   }
   async #renderTextLayer() {
+    if (this.renderingState !== RenderingStates.FINISHED) {
+      return false;
+    }
     let error = null;
     try {
       await this.textLayer.render({
@@ -13217,6 +13237,7 @@ class PDFPageView extends BasePDFPageView {
   _resetCanvas() {
     super._resetCanvas();
     this.#originalViewport = null;
+    this.drawLayer?.refreshSelection();
   }
   reset({
     keepAnnotationLayer = false,
@@ -13630,7 +13651,9 @@ class PDFPageView extends BasePDFPageView {
     const transform = sx !== 1 || sy !== 1 ? [sx, 0, 0, sy, 0, 0] : null;
     const recordBBoxes = this.enableOptimizedPartialRendering && this.#hasRestrictedScaling && !this.recordedBBoxes;
     const recordImages = this.imagesRightClickMinSize !== -1 && !this.imageCoordinates;
-    const resultPromise = this._drawCanvas(this._getRenderingContext(canvas, transform, recordBBoxes, recordImages), () => {
+    let isCancelled = false;
+    const resultPromise = this._drawCanvas(this._getRenderingContext(canvas, transform, recordBBoxes, recordImages), error => {
+      isCancelled = error instanceof RenderingCancelledException;
       if (prevCanvas) {
         prevCanvas.remove();
         prevCanvas.width = prevCanvas.height = 0;
@@ -13638,15 +13661,22 @@ class PDFPageView extends BasePDFPageView {
       this._resetCanvas();
     }, renderTask => {
       this.#useThumbnailCanvas.regularAnnotations = !renderTask.separateAnnots;
+      this.drawLayer?.refreshSelection(this.canvas);
       this.dispatchPageRendered(false, false);
     }).then(async () => {
-      if (this.renderingState !== RenderingStates.FINISHED) {
+      if (this.renderingState !== RenderingStates.FINISHED || isCancelled) {
         return;
       }
       this.structTreeLayer ||= new StructTreeLayerBuilder(pdfPage, viewport.rawDims);
       const textLayerPromise = this.textLayer ? this.#renderTextLayer() : null;
       if (this.annotationLayer) {
+        const {
+          annotationLayer
+        } = this;
         await this.#renderAnnotationLayer(textLayerPromise);
+        if (this.renderingState !== RenderingStates.FINISHED || this.annotationLayer !== annotationLayer) {
+          return;
+        }
       }
       this.drawLayer ||= new DrawLayerBuilder({
         pageIndex: this.id,
@@ -13654,7 +13684,13 @@ class PDFPageView extends BasePDFPageView {
         filterFactory: this.pdfPage?.filterFactory,
         pageColors: this.pageColors
       });
+      const {
+        drawLayer
+      } = this;
       await this.#renderDrawLayer();
+      if (this.renderingState !== RenderingStates.FINISHED || this.drawLayer !== drawLayer) {
+        return;
+      }
       this.drawLayer.setParent(canvasWrapper);
       const {
         annotationEditorUIManager
@@ -13822,7 +13858,7 @@ class PDFViewer {
   #savedPageViews = null;
   #deletedPageNumbers = null;
   constructor(options) {
-    const viewerVersion = "7.0.463";
+    const viewerVersion = "7.0.484";
     if (version !== viewerVersion) {
       throw new Error(`The API version "${version}" does not match the Viewer version "${viewerVersion}".`);
     }

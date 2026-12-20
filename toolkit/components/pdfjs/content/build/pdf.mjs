@@ -20,8 +20,8 @@
  */
 
 /**
- * pdfjsVersion = 7.0.463
- * pdfjsBuild = 79cabe365
+ * pdfjsVersion = 7.0.484
+ * pdfjsBuild = 89c957dbc
  */
 
 ;// ./src/shared/util.js
@@ -535,9 +535,6 @@ class FeatureTest {
     input.setAttribute("alpha", "");
     input.value = "#ff000080";
     return shadow(this, "isAlphaColorInputSupported", input.value !== "#ff0000");
-  }
-  static get isBackdropFilterSupported() {
-    return shadow(this, "isBackdropFilterSupported", typeof CSS !== "undefined" && CSS.supports("backdrop-filter", "blur(1px)"));
   }
 }
 class Util {
@@ -2040,7 +2037,7 @@ class FloatingToolbar {
 }
 ;
 ;// ./src/shared/internal_evt.js
-const INTERNAL_EVT = "5d815c2b-72e6-436a-92bd-539b1575a434";
+const INTERNAL_EVT = "775fcd45-5eb0-4d88-992c-8ffe9e94654a";
 const internalOpt = Object.freeze({
   internal: INTERNAL_EVT
 });
@@ -12384,8 +12381,8 @@ class BaseFilterFactory {
   addSelectionFilter() {
     return "none";
   }
-  createSelectionStyle(pageColors = null) {
-    return null;
+  getSelectionFilter(pageColors = null) {
+    return "none";
   }
   destroy(keepHCM = false) {}
 }
@@ -12544,15 +12541,11 @@ class DOMFilterFactory extends BaseFilterFactory {
   addSelectionFilter() {
     return this.addHighlightHCMFilter("selection_default", "black", "white", "HighlightText", "Highlight");
   }
-  createSelectionStyle(pageColors = null) {
-    const filter = pageColors ? this.addSelectionHCMFilter(pageColors.foreground, pageColors.background) : this.addSelectionFilter();
-    if (filter === "none" || !FeatureTest.platform.isFirefox) {
-      return null;
+  getSelectionFilter(pageColors = null) {
+    if (!FeatureTest.platform.isFirefox || !FeatureTest.isCanvasFilterSupported) {
+      return "none";
     }
-    return {
-      "backdrop-filter": filter,
-      "background-color": "transparent"
-    };
+    return pageColors ? this.addSelectionHCMFilter(pageColors.foreground, pageColors.background) : this.addSelectionFilter();
   }
   addAlphaFilter(map) {
     let value = this.#cache.get(map);
@@ -14863,7 +14856,7 @@ class RendererWorker {
         terminateEarly("TypedArray transfer test failed.");
         return;
       }
-      const apiVersion = "7.0.463";
+      const apiVersion = "7.0.484";
       if (apiVersion !== data.workerVersion) {
         terminateEarly(`The API version "${apiVersion}" does not match the Worker version "${data.workerVersion}".`);
         return;
@@ -15596,7 +15589,7 @@ function getDocument(src = {}) {
   }
   const docParams = {
     docId,
-    apiVersion: "7.0.463",
+    apiVersion: "7.0.484",
     data,
     password,
     disableAutoFetch,
@@ -17308,8 +17301,8 @@ class InternalRenderTask {
     }
   }
 }
-const version = "7.0.463";
-const build = "79cabe365";
+const version = "7.0.484";
+const build = "89c957dbc";
 
 ;// ./src/display/editor/color_picker.js
 
@@ -27825,6 +27818,7 @@ class AnnotationEditorLayer {
 ;// ./src/display/draw_layer.js
 
 
+const SELECTION_TILE_SIZE = 256;
 function compareTextLayers(a, b) {
   if (a === b) {
     return 0;
@@ -27879,14 +27873,15 @@ class DrawLayer {
   #filterFactory = null;
   #pageColors = null;
   #textLayerObserver = null;
+  #selection = null;
   #toUpdate = new Map();
   static #id = 0;
   static #selectionId = 0;
   static #selectionChangeAC = null;
   static #selections = new Set();
+  static #selectionObserver = null;
   static #isSelecting = false;
-  static #textLayerSet = new Set();
-  static #textLayers = new WeakMap();
+  static #textLayers = new Map();
   constructor({
     filterFactory = null,
     pageColors = null,
@@ -27897,15 +27892,8 @@ class DrawLayer {
     this.#filterFactory = filterFactory;
     this.#pageColors = pageColors;
     if (textLayer) {
-      const previousData = DrawLayer.#textLayers.get(textLayer);
-      if (previousData?.selectionDiv) {
-        previousData.selectionDiv.remove();
-        DrawLayer.#selections.delete(previousData.selectionDiv);
-      }
-      DrawLayer.#textLayers.set(textLayer, {
-        drawLayer: this
-      });
-      DrawLayer.#textLayerSet.add(textLayer);
+      DrawLayer.#textLayers.get(textLayer)?.#clearSelection();
+      DrawLayer.#textLayers.set(textLayer, this);
       this.#textLayer = textLayer;
       this.#textLayerObserver = new MutationObserver(records => {
         if (!this.#parent || !this.#textLayer?.isConnected || !DrawLayer.#hasSelection()) {
@@ -27952,47 +27940,69 @@ class DrawLayer {
     }
   }
   setParent(parent) {
-    if (!this.#parent) {
-      this.#parent = parent;
-      if (this.#textLayer?.isConnected && DrawLayer.#hasSelection()) {
-        DrawLayer.#selectionChange();
-      }
+    const previousParent = this.#parent;
+    if (previousParent === parent) {
       return;
     }
-    if (this.#parent !== parent) {
-      if (this.#mapping.size > 0) {
-        for (const root of this.#mapping.values()) {
-          root.remove();
-          parent.append(root);
-        }
-      }
-      this.#parent = parent;
+    this.#parent = parent;
+    for (const root of this.#mapping.values()) {
+      parent.append(root);
+    }
+    if (previousParent) {
+      this.refreshSelection();
+    } else if (this.#textLayer?.isConnected && DrawLayer.#hasSelection()) {
+      DrawLayer.#selectionChange();
     }
   }
-  static #cleanupTextLayerSelection(textLayer) {
-    const textLayerData = this.#textLayers.get(textLayer);
-    if (!textLayerData?.selectionDiv) {
+  #clearSelection() {
+    if (!this.#selection) {
       return;
     }
-    textLayerData.selectionDiv.remove();
-    this.#selections.delete(textLayerData.selectionDiv);
-    textLayerData.selectionDiv = null;
-    textLayerData.path = null;
+    const {
+      div,
+      copies
+    } = this.#selection;
+    div.remove();
+    DrawLayer.#selectionObserver?.unobserve(div);
+    DrawLayer.#releaseCopies(copies);
+    this.#selection = null;
+    DrawLayer.#selections.delete(this);
+  }
+  static #releaseCopies(copies) {
+    for (const {
+      canvas
+    } of copies?.values() ?? []) {
+      canvas.remove();
+      canvas.width = canvas.height = 0;
+    }
+  }
+  static #onSelectionVisibility(entries) {
+    const visibility = new Map(entries.map(({
+      target,
+      isIntersecting
+    }) => [target, isIntersecting]));
+    for (const drawLayer of this.#selections) {
+      const selection = drawLayer.#selection;
+      const visible = visibility.get(selection.div) ?? selection.visible;
+      if (visible !== selection.visible) {
+        selection.visible = visible;
+        drawLayer.refreshSelection();
+      }
+    }
   }
   static #hasSelection() {
     const selection = document.getSelection();
     return !!selection && !selection.isCollapsed;
   }
   static #getOrderedTextLayers() {
-    return this.#textLayerSet.keys().filter(textLayer => textLayer.isConnected).toArray().sort(compareTextLayers);
+    return this.#textLayers.keys().filter(textLayer => textLayer.isConnected).toArray().sort(compareTextLayers);
   }
   static #selectionChange() {
     const selection = document.getSelection();
     if (!selection || selection.isCollapsed) {
-      for (const root of this.#selections) {
-        root.remove();
+      for (const drawLayer of this.#selections) {
+        drawLayer.#clearSelection();
       }
-      this.#selections.clear();
       return;
     }
     const rotators = new WeakMap();
@@ -28124,14 +28134,14 @@ class DrawLayer {
       }
     }
     const selectedTextLayers = new Set(ranges.map(range => range[1]));
-    for (const textLayer of this.#textLayerSet) {
-      if (!selectedTextLayers.has(textLayer)) {
-        this.#cleanupTextLayerSelection(textLayer);
+    for (const drawLayer of this.#selections) {
+      if (!selectedTextLayers.has(drawLayer.#textLayer)) {
+        drawLayer.#clearSelection();
       }
     }
     for (const [range, textLayer] of ranges) {
-      const textLayerData = DrawLayer.#textLayers.get(textLayer);
-      if (!textLayerData) {
+      const drawLayer = this.#textLayers.get(textLayer);
+      if (!drawLayer?.#parent) {
         continue;
       }
       let rotator = rotators.get(textLayer);
@@ -28164,45 +28174,189 @@ class DrawLayer {
         if (width === 1 && height === 1) {
           continue;
         }
-        boxes.push(`M${x} ${y} h${width} v${height} h-${width} Z`);
+        boxes.push({
+          x,
+          y,
+          width,
+          height
+        });
       }
       if (boxes.length === 0) {
         continue;
       }
-      const drawLayer = textLayerData.drawLayer;
-      let div = textLayerData.selectionDiv;
-      let path = textLayerData.path;
-      if (!div) {
+      let overlay = drawLayer.#selection;
+      if (!overlay) {
         const clipPathId = `clip_selection_${DrawLayer.#selectionId++}`;
-        div = document.createElement("div");
+        const div = document.createElement("div");
         div.className = "selection";
         div.style.clipPath = `url(#${clipPathId})`;
-        const selectionStyle = drawLayer.#filterFactory?.createSelectionStyle(drawLayer.#pageColors);
-        if (selectionStyle) {
-          for (const [name, value] of Object.entries(selectionStyle)) {
-            div.style.setProperty(name, value);
-          }
-        }
+        div.ariaHidden = true;
         const svg = DrawLayer._svgFactory.create(1, 1, true);
-        svg.setAttribute("aria-hidden", "true");
         svg.setAttribute("width", "100%");
         svg.setAttribute("height", "100%");
         const clipPath = DrawLayer._svgFactory.createElement("clipPath");
         clipPath.setAttribute("id", clipPathId);
         clipPath.setAttribute("clipPathUnits", "objectBoundingBox");
-        path = DrawLayer._svgFactory.createElement("path");
+        const path = DrawLayer._svgFactory.createElement("path");
         clipPath.append(path);
         svg.append(clipPath);
         div.append(svg);
-        textLayerData.path = path;
-        textLayerData.selectionDiv = div;
+        const filter = drawLayer.#filterFactory?.getSelectionFilter(drawLayer.#pageColors) ?? "none";
+        const copies = filter === "none" ? null : new Map();
+        const {
+          top,
+          right,
+          bottom,
+          left
+        } = textLayer.getBoundingClientRect();
+        const visible = bottom > 0 && right > 0 && top < window.innerHeight && left < window.innerWidth;
+        overlay = drawLayer.#selection = {
+          div,
+          path,
+          boxes,
+          filter,
+          copies,
+          visible
+        };
+        this.#selections.add(drawLayer);
+        if (copies) {
+          this.#selectionObserver ||= new IntersectionObserver(this.#onSelectionVisibility.bind(this));
+          this.#selectionObserver.observe(div);
+        }
+        drawLayer.refreshSelection();
+      } else {
+        overlay.boxes = boxes;
+        drawLayer.#filterSelectedTiles();
       }
-      if (drawLayer.#parent && div.parentNode !== drawLayer.#parent) {
-        drawLayer.#parent.append(div);
-        this.#selections.add(div);
-      }
-      path.setAttribute("d", boxes.join(" "));
+      overlay.path.setAttribute("d", boxes.map(({
+        x,
+        y,
+        width,
+        height
+      }) => `M${x} ${y} h${width} v${height} h-${width} Z`).join(" "));
     }
+  }
+  refreshSelection(updatedCanvas = null) {
+    const selection = this.#selection;
+    if (!selection) {
+      return;
+    }
+    const parent = this.#parent;
+    const {
+      div,
+      copies: oldCopies
+    } = selection;
+    if (div.parentNode !== parent) {
+      parent.insertBefore(div, parent.querySelector(":scope > :not(canvas)"));
+    }
+    if (!oldCopies) {
+      return;
+    }
+    const copies = selection.copies = new Map();
+    if (selection.visible) {
+      const parentRect = parent.getBoundingClientRect();
+      for (const source of parent.querySelectorAll(":scope > canvas")) {
+        const {
+          width,
+          height
+        } = source;
+        let copy = oldCopies.get(source);
+        if (copy?.canvas.width === width && copy.canvas.height === height) {
+          oldCopies.delete(source);
+          if (source === updatedCanvas) {
+            copy.drawn = null;
+          }
+        } else {
+          const canvas = document.createElement("canvas");
+          canvas.width = width;
+          canvas.height = height;
+          copy = {
+            canvas,
+            drawn: null
+          };
+        }
+        copy.area = DrawLayer.#getCanvasArea(source, parentRect);
+        copies.set(source, copy);
+        const {
+          canvas
+        } = copy;
+        canvas.className = source.className;
+        canvas.style.cssText = source.style.cssText;
+        div.append(canvas);
+      }
+    }
+    DrawLayer.#releaseCopies(oldCopies);
+    div.style.backgroundColor = copies.size ? "transparent" : "";
+    this.#filterSelectedTiles();
+  }
+  #filterSelectedTiles() {
+    const {
+      boxes,
+      copies,
+      filter
+    } = this.#selection;
+    for (const [source, copy] of copies ?? []) {
+      const {
+        canvas,
+        area
+      } = copy;
+      const {
+        width,
+        height
+      } = canvas;
+      const columns = Math.ceil(width / SELECTION_TILE_SIZE);
+      const rows = Math.ceil(height / SELECTION_TILE_SIZE);
+      const drawn = copy.drawn ??= new Uint8Array(columns * rows);
+      const rects = area ? boxes.map(({
+        x,
+        y,
+        width: w,
+        height: h
+      }) => [(x - area.x) * width / area.width - 1, (y - area.y) * height / area.height - 1, (x + w - area.x) * width / area.width + 1, (y + h - area.y) * height / area.height + 1]) : [[0, 0, width, height]];
+      let ctx = null;
+      for (const [x0, y0, x1, y1] of rects) {
+        const tx0 = Math.max(0, Math.floor(x0 / SELECTION_TILE_SIZE));
+        const ty0 = Math.max(0, Math.floor(y0 / SELECTION_TILE_SIZE));
+        const tx1 = Math.min(columns - 1, Math.floor(x1 / SELECTION_TILE_SIZE));
+        const ty1 = Math.min(rows - 1, Math.floor(y1 / SELECTION_TILE_SIZE));
+        for (let ty = ty0; ty <= ty1; ty++) {
+          for (let tx = tx0; tx <= tx1; tx++) {
+            const index = ty * columns + tx;
+            if (drawn[index]) {
+              continue;
+            }
+            drawn[index] = 1;
+            if (!ctx) {
+              ctx = canvas.getContext("2d");
+              ctx.filter = filter;
+            }
+            const x = tx * SELECTION_TILE_SIZE;
+            const y = ty * SELECTION_TILE_SIZE;
+            const w = Math.min(SELECTION_TILE_SIZE, width - x);
+            const h = Math.min(SELECTION_TILE_SIZE, height - y);
+            ctx.clearRect(x, y, w, h);
+            ctx.drawImage(source, x, y, w, h, x, y, w, h);
+          }
+        }
+      }
+    }
+  }
+  static #getCanvasArea(canvas, parentRect) {
+    if (getComputedStyle(canvas).transform !== "none") {
+      return null;
+    }
+    const {
+      x,
+      y,
+      width,
+      height
+    } = canvas.getBoundingClientRect();
+    return {
+      x: (x - parentRect.x) / parentRect.width,
+      y: (y - parentRect.y) / parentRect.height,
+      width: width / parentRect.width,
+      height: height / parentRect.height
+    };
   }
   static get _svgFactory() {
     return shadow(this, "_svgFactory", new DOMSVGFactory());
@@ -28379,14 +28533,14 @@ class DrawLayer {
     this.#textLayerObserver?.disconnect();
     this.#textLayerObserver = null;
     if (this.#textLayer) {
-      const data = DrawLayer.#textLayers.get(this.#textLayer);
-      if (data?.drawLayer === this) {
-        DrawLayer.#cleanupTextLayerSelection(this.#textLayer);
+      if (DrawLayer.#textLayers.get(this.#textLayer) === this) {
+        this.#clearSelection();
         DrawLayer.#textLayers.delete(this.#textLayer);
-        DrawLayer.#textLayerSet.delete(this.#textLayer);
-        if (DrawLayer.#textLayerSet.size === 0) {
+        if (DrawLayer.#textLayers.size === 0) {
           DrawLayer.#selectionChangeAC?.abort();
           DrawLayer.#selectionChangeAC = null;
+          DrawLayer.#selectionObserver?.disconnect();
+          DrawLayer.#selectionObserver = null;
           DrawLayer.#isSelecting = false;
         }
       }

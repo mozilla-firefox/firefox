@@ -20,11 +20,11 @@
  */
 
 /**
- * pdfjsVersion = 7.0.463
- * pdfjsBuild = 79cabe365
+ * pdfjsVersion = 7.0.484
+ * pdfjsBuild = 89c957dbc
  */
-export const __webpack_esm_ids__ = ["qcms"];
-export const __webpack_esm_modules__ = {
+export const __webpack_esm_ids__ = ["qcms"],
+__webpack_esm_modules__ = {
 
 /***/ 2762
 (__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
@@ -105,7 +105,7 @@ function __wbg_get_imports() {
       throw new Error(getStringFromWasm0(arg0, arg1));
     },
     __wbg_copy_result_0d15f3bf9d9012ae: function (arg0, arg1) {
-      (0,_qcms_utils_js__WEBPACK_IMPORTED_MODULE_0__.copy_result)(arg0 >>> 0, arg1 >>> 0);
+      ;(0,_qcms_utils_js__WEBPACK_IMPORTED_MODULE_0__.copy_result)(arg0 >>> 0, arg1 >>> 0);
     },
     __wbindgen_init_externref_table: function () {
       const table = wasm.__wbindgen_externrefs;

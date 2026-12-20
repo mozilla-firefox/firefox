@@ -84,12 +84,6 @@ addSourceTextTest("testInput", `<input value="fish">`, ["fish"]);
 
 // The source text of a masked password must not be exposed. The mask
 // characters are substituted in pdfTest.ttf, so the password would be
-// visible if its source text were provided.
-addSourceTextTest(
-  "testPassword",
-  `<input type="password" value="muffin">`,
-  texts => {
-    is(texts.length, 1, "Got password text");
-    ok(!/[a-z]/.test(texts[0]), "Password not exposed");
-  }
-);
+// visible if its source text were provided. The mask glyph has no cmap entry
+// or glyph name, so pdf.js can't extract any text for it.
+addSourceTextTest("testPassword", `<input type="password" value="muffin">`, []);
