@@ -87,7 +87,7 @@ fun ProfilerLabeledRadioButton(
 fun WaitForProfilerDialog(@StringRes message: Int) {
     ProfilerDialogueCard {
         Column(
-            modifier = Modifier.padding(8.dp),
+            modifier = Modifier.padding(FirefoxTheme.layout.space.static100),
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
@@ -96,7 +96,7 @@ fun WaitForProfilerDialog(@StringRes message: Int) {
                 fontWeight = FontWeight.Bold,
                 fontSize = 15.sp,
                 textAlign = TextAlign.Center,
-                modifier = Modifier.padding(8.dp),
+                modifier = Modifier.padding(FirefoxTheme.layout.space.static100),
             )
 
             Spacer(modifier = Modifier.height(2.dp))
@@ -128,17 +128,17 @@ fun BaseProfilerDialogContent(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     ProfilerDialogueCard {
-        Column(modifier = modifier.padding(16.dp)) {
+        Column(modifier = modifier.padding(FirefoxTheme.layout.space.static200)) {
             Text(
                 text = titleText,
                 fontWeight = FontWeight.ExtraBold,
                 fontSize = 20.sp,
-                modifier = Modifier.padding(bottom = 16.dp),
+                modifier = Modifier.padding(bottom = FirefoxTheme.layout.space.static200),
             )
 
             content() // Unique content slot
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(FirefoxTheme.layout.space.static200))
 
             Row(
                 horizontalArrangement = Arrangement.End,
@@ -149,7 +149,7 @@ fun BaseProfilerDialogContent(
                     onClick = onNegativeAction,
                 )
 
-                Spacer(modifier = Modifier.width(8.dp))
+                Spacer(modifier = Modifier.width(FirefoxTheme.layout.space.static100))
 
                 TextButton(
                     text = positiveActionText,
@@ -175,7 +175,7 @@ fun ProfilerErrorDialog(
 ) {
     ProfilerDialogueCard {
         Column(
-            modifier = Modifier.padding(16.dp),
+            modifier = Modifier.padding(FirefoxTheme.layout.space.static200),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(
@@ -183,7 +183,7 @@ fun ProfilerErrorDialog(
                 fontWeight = FontWeight.Bold,
                 fontSize = 16.sp,
                 textAlign = TextAlign.Center,
-                modifier = Modifier.padding(bottom = 16.dp),
+                modifier = Modifier.padding(bottom = FirefoxTheme.layout.space.static200),
             )
 
             TextButton(

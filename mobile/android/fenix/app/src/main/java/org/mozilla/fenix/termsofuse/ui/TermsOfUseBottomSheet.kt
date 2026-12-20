@@ -146,9 +146,13 @@ private fun BottomSheetContent(
     val coroutineScope = rememberCoroutineScope()
     val scrollState = rememberScrollState()
 
-    Column(modifier = Modifier.verticalScroll(scrollState).padding(start = 36.dp, end = 36.dp, bottom = 32.dp)) {
+    Column(
+        modifier =
+            Modifier.verticalScroll(scrollState)
+                .padding(start = 36.dp, end = 36.dp, bottom = FirefoxTheme.layout.space.static400)
+    ) {
         if (!showDragHandle) {
-            Spacer(Modifier.size(16.dp))
+            Spacer(Modifier.size(FirefoxTheme.layout.space.static200))
         }
 
         Image(

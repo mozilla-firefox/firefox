@@ -59,7 +59,7 @@ fun TranslationToolbar(
         contentColor = MaterialTheme.colorScheme.onSurface,
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 2.dp),
+            modifier = Modifier.fillMaxWidth().padding(start = FirefoxTheme.layout.space.static200, end = 2.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
@@ -70,7 +70,7 @@ fun TranslationToolbar(
 
             Text(
                 text = label,
-                modifier = Modifier.padding(start = 8.dp).weight(1f),
+                modifier = Modifier.padding(start = FirefoxTheme.layout.space.static100).weight(1f),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 style = FirefoxTheme.typography.body2,

@@ -17,7 +17,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import mozilla.components.compose.base.annotation.FlexibleWindowPreview
 import mozilla.components.compose.base.button.FilledButton
 import mozilla.components.compose.base.theme.Theme
@@ -50,7 +49,14 @@ internal fun UnlockPrivateTabsTrayScreen(
         modifier = modifier,
         bottomBar = {
             Row(
-                modifier = Modifier.fillMaxWidth().padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 32.dp),
+                modifier =
+                    Modifier.fillMaxWidth()
+                        .padding(
+                            start = FirefoxTheme.layout.space.static200,
+                            top = FirefoxTheme.layout.space.static200,
+                            end = FirefoxTheme.layout.space.static200,
+                            bottom = FirefoxTheme.layout.space.static400,
+                        ),
                 horizontalArrangement = Arrangement.Center,
             ) {
                 FilledButton(

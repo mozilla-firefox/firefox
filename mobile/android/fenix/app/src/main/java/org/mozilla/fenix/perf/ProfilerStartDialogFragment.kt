@@ -30,7 +30,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.PreviewLightDark
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.fragment.app.activityViewModels
@@ -136,10 +135,10 @@ class ProfilerStartDialogFragment : AppCompatDialogFragment() {
                 text = stringResource(R.string.profiler_settings_title),
                 fontWeight = FontWeight.Bold,
                 fontSize = 16.sp,
-                modifier = Modifier.padding(bottom = 8.dp),
+                modifier = Modifier.padding(bottom = FirefoxTheme.layout.space.static100),
             )
 
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(FirefoxTheme.layout.space.static100))
             Column(modifier = Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
                 ProfilerSettings.entries.forEach { setting ->
                     val settingName =
@@ -168,7 +167,7 @@ class ProfilerStartDialogFragment : AppCompatDialogFragment() {
                         onClick = { selectedSetting = setting },
                     )
                 }
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(FirefoxTheme.layout.space.static100))
             }
         }
     }

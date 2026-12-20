@@ -35,7 +35,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewParameter
-import androidx.compose.ui.unit.dp
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -95,7 +94,9 @@ internal fun TabProcessTools(
         }
 
     Surface {
-        Column(modifier = Modifier.padding(all = 16.dp).verticalScroll(rememberScrollState())) {
+        Column(
+            modifier = Modifier.padding(all = FirefoxTheme.layout.space.static200).verticalScroll(rememberScrollState())
+        ) {
             when {
                 Build.VERSION.SDK_INT < Build.VERSION_CODES.R ->
                     Text(
@@ -139,7 +140,7 @@ private fun ProcessExitsContent(
             selectedTypes = selectedTypes,
             onTypeToggled = onTypeToggled,
         )
-        HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+        HorizontalDivider(modifier = Modifier.padding(vertical = FirefoxTheme.layout.space.static100))
     }
     if (filteredExits.isEmpty()) {
         Text(
@@ -189,7 +190,7 @@ private fun ProcessTypeFilter(
                                 checked = type in selectedTypes,
                                 onCheckedChange = null,
                             )
-                            Spacer(modifier = Modifier.width(8.dp))
+                            Spacer(modifier = Modifier.width(FirefoxTheme.layout.space.static100))
                             Text(text = type, style = FirefoxTheme.typography.body2)
                         }
                     },
@@ -238,7 +239,8 @@ private fun exitReasonBackgroundColor(reason: String): Color =
 private fun ProcessExitSectionHeader(title: String) {
     Text(
         text = title,
-        modifier = Modifier.padding(top = 12.dp, bottom = 4.dp),
+        modifier =
+            Modifier.padding(top = FirefoxTheme.layout.space.static150, bottom = FirefoxTheme.layout.space.static50),
         style = FirefoxTheme.typography.headline7,
     )
 }
@@ -252,7 +254,10 @@ private fun ProcessExitItem(exit: ProcessExitRecord) {
         modifier =
             Modifier.fillMaxWidth()
                 .background(exitReasonBackgroundColor(exit.reason))
-                .padding(vertical = 8.dp, horizontal = 8.dp)
+                .padding(
+                    vertical = FirefoxTheme.layout.space.static100,
+                    horizontal = FirefoxTheme.layout.space.static100,
+                )
     ) {
         Text(
             text = exit.date.takeLast(TIME_SUFFIX_LENGTH),

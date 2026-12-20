@@ -58,8 +58,11 @@ fun TrackersBlockedCard(
                     Modifier.clickable { onPrivacyReportTapped?.invoke() },
                     { onPrivacyReportTapped != null },
                 )
-                .padding(horizontal = 16.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                .padding(
+                    horizontal = FirefoxTheme.layout.space.static200,
+                    vertical = FirefoxTheme.layout.space.static100,
+                ),
+        horizontalArrangement = Arrangement.spacedBy(FirefoxTheme.layout.space.static100),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(

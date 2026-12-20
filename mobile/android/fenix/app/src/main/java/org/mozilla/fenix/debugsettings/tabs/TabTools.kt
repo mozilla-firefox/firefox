@@ -34,7 +34,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
-import androidx.compose.ui.unit.dp
 import androidx.core.text.isDigitsOnly
 import kotlinx.coroutines.flow.map
 import mozilla.components.browser.state.action.TabListAction
@@ -125,8 +124,11 @@ private fun TabToolsContent(
     onCreateTabsClick: ((quantity: Int, isInactive: Boolean, isPrivate: Boolean) -> Unit),
 ) {
     Column(
-        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(all = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        modifier =
+            Modifier.fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(all = FirefoxTheme.layout.space.static200),
+        verticalArrangement = Arrangement.spacedBy(FirefoxTheme.layout.space.static200),
     ) {
         TabCounter(
             activeTabCount = activeTabCount,
@@ -157,7 +159,7 @@ private fun TabCounter(
             style = FirefoxTheme.typography.headline5,
         )
 
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(FirefoxTheme.layout.space.static200))
 
         TabCountRow(
             tabType = stringResource(R.string.debug_drawer_tab_tools_tab_count_active),
@@ -176,11 +178,11 @@ private fun TabCounter(
             count = privateTabCount,
         )
 
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(FirefoxTheme.layout.space.static100))
 
         HorizontalDivider()
 
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(FirefoxTheme.layout.space.static100))
 
         TabCountRow(
             tabType = stringResource(R.string.debug_drawer_tab_tools_tab_count_total),
@@ -195,7 +197,7 @@ private fun TabCountRow(
     count: Int,
 ) {
     Row(
-        modifier = Modifier.fillMaxWidth().padding(start = 16.dp),
+        modifier = Modifier.fillMaxWidth().padding(start = FirefoxTheme.layout.space.static200),
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
         Text(
@@ -231,7 +233,7 @@ private fun TabCreationTool(
             style = FirefoxTheme.typography.headline5,
         )
 
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(FirefoxTheme.layout.space.static100))
 
         TextField(
             value = tabQuantityToCreate,
@@ -265,7 +267,7 @@ private fun TabCreationTool(
                 ),
         )
 
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(FirefoxTheme.layout.space.static100))
 
         FilledButton(
             text = stringResource(id = R.string.debug_drawer_tab_tools_tab_creation_tool_button_text_active),
@@ -276,7 +278,7 @@ private fun TabCreationTool(
             },
         )
 
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(FirefoxTheme.layout.space.static100))
 
         if (inactiveTabsEnabled) {
             FilledButton(
@@ -288,7 +290,7 @@ private fun TabCreationTool(
                 },
             )
 
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(FirefoxTheme.layout.space.static100))
         }
 
         FilledButton(

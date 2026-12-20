@@ -26,7 +26,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
-import androidx.compose.ui.unit.dp
 import java.util.UUID
 import kotlinx.coroutines.launch
 import mozilla.components.browser.state.selector.findTab
@@ -110,7 +109,7 @@ private fun LoginsContent(
     onAddFakeLogin: () -> Unit,
     onDeleteLogin: (Login) -> Unit,
 ) {
-    Column(modifier = Modifier.padding(16.dp)) {
+    Column(modifier = Modifier.padding(FirefoxTheme.layout.space.static200)) {
         Text(
             text = stringResource(R.string.debug_drawer_logins_title),
             style = FirefoxTheme.typography.headline5,
@@ -125,7 +124,7 @@ private fun LoginsContent(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
 
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(FirefoxTheme.layout.space.static200))
 
         FilledButton(
             text = stringResource(R.string.debug_drawer_logins_add_login_button),

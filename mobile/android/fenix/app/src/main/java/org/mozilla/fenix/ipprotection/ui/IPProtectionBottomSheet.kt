@@ -140,12 +140,19 @@ private fun BottomSheetContent(
     val coroutineScope = rememberCoroutineScope()
     val scrollState = rememberScrollState()
 
-    Column(modifier = Modifier.padding(bottom = 16.dp, start = 16.dp, end = 16.dp)) {
+    Column(
+        modifier =
+            Modifier.padding(
+                bottom = FirefoxTheme.layout.space.static200,
+                start = FirefoxTheme.layout.space.static200,
+                end = FirefoxTheme.layout.space.static200,
+            )
+    ) {
         Box(modifier = Modifier.weight(1f, fill = false)) {
             Column(modifier = Modifier.verticalScroll(state = scrollState, reverseScrolling = true)) {
                 PromoBannerCard()
 
-                Spacer(Modifier.height(32.dp))
+                Spacer(Modifier.height(FirefoxTheme.layout.space.static400))
 
                 Text(
                     text =
@@ -156,7 +163,7 @@ private fun BottomSheetContent(
                     style = MaterialTheme.typography.bodyLarge,
                 )
 
-                Spacer(Modifier.height(16.dp))
+                Spacer(Modifier.height(FirefoxTheme.layout.space.static200))
 
                 when (details) {
                     is PromptDetails.UnlimitedDataPromo ->
@@ -179,7 +186,7 @@ private fun BottomSheetContent(
             }
         }
 
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(FirefoxTheme.layout.space.static200))
 
         IPProtectionButtons(
             onNotNowClicked = {
@@ -298,7 +305,7 @@ private fun IPProtectionButtons(
             onClick = onNotNowClicked,
         )
 
-        Spacer(Modifier.width(8.dp))
+        Spacer(Modifier.width(FirefoxTheme.layout.space.static100))
         FilledButton(
             text = stringResource(R.string.ip_protection_get_started),
             onClick = onGetStartedClicked,
@@ -332,7 +339,7 @@ private fun PromoBannerCard() {
 
 @Composable
 private fun BetaBadge() {
-    Box(modifier = Modifier.padding(8.dp)) {
+    Box(modifier = Modifier.padding(FirefoxTheme.layout.space.static100)) {
         Surface(
             shape = CircleShape,
             color = Color.Transparent,
@@ -340,7 +347,11 @@ private fun BetaBadge() {
         ) {
             Text(
                 text = stringResource(R.string.preferences_ip_protection_beta_badge_label),
-                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                modifier =
+                    Modifier.padding(
+                        horizontal = FirefoxTheme.layout.space.static100,
+                        vertical = FirefoxTheme.layout.space.static50,
+                    ),
                 color = MaterialTheme.colorScheme.tertiary,
                 style = FirefoxTheme.typography.body2,
             )

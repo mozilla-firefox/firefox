@@ -25,7 +25,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewParameter
-import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import mozilla.components.compose.base.annotation.FlexibleWindowPreview
 import mozilla.components.compose.base.button.FilledButton
@@ -57,7 +56,11 @@ internal fun CrashTools(
     }
 
     Surface {
-        Column(modifier = Modifier.padding(all = 16.dp).verticalScroll(state = rememberScrollState())) {
+        Column(
+            modifier =
+                Modifier.padding(all = FirefoxTheme.layout.space.static200)
+                    .verticalScroll(state = rememberScrollState())
+        ) {
             Text(
                 text =
                     stringResource(

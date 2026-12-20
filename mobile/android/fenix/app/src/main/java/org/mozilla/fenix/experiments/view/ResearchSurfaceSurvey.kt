@@ -108,7 +108,7 @@ fun ResearchSurfaceSurvey(
                     Spacer(Modifier)
 
                     Column(
-                        modifier = Modifier.padding(horizontal = 16.dp),
+                        modifier = Modifier.padding(horizontal = FirefoxTheme.layout.space.static200),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         Image(
@@ -117,7 +117,7 @@ fun ResearchSurfaceSurvey(
                             modifier = Modifier.height(112.dp).width(108.dp),
                         )
 
-                        Spacer(modifier = Modifier.height(16.dp))
+                        Spacer(modifier = Modifier.height(FirefoxTheme.layout.space.static200))
 
                         Text(
                             text = messageText,
@@ -136,7 +136,7 @@ fun ResearchSurfaceSurvey(
                             onClick = onAccept,
                         )
 
-                        Spacer(modifier = Modifier.height(8.dp))
+                        Spacer(modifier = Modifier.height(FirefoxTheme.layout.space.static100))
 
                         OutlinedButton(
                             text = onDismissButtonText,

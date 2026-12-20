@@ -25,7 +25,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
-import androidx.compose.ui.unit.dp
 import androidx.core.content.edit
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -63,39 +62,43 @@ fun RegionTools(browserStore: BrowserStore) {
     val currentRegion = viewModel.currentRegion
 
     Surface {
-        Column(modifier = Modifier.padding(all = 16.dp).verticalScroll(state = rememberScrollState())) {
+        Column(
+            modifier =
+                Modifier.padding(all = FirefoxTheme.layout.space.static200)
+                    .verticalScroll(state = rememberScrollState())
+        ) {
             Text(
                 text = stringResource(R.string.debug_drawer_regin_tools_description),
                 style = FirefoxTheme.typography.headline8,
             )
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(FirefoxTheme.layout.space.static200))
 
             Text(
                 text = stringResource(R.string.debug_drawer_home_region_label),
                 style = FirefoxTheme.typography.caption,
-                modifier = Modifier.padding(4.dp),
+                modifier = Modifier.padding(FirefoxTheme.layout.space.static50),
             )
 
             Text(
                 text = region.home,
-                modifier = Modifier.padding(4.dp),
+                modifier = Modifier.padding(FirefoxTheme.layout.space.static50),
                 style = FirefoxTheme.typography.body1,
             )
 
             Text(
                 text = stringResource(R.string.debug_drawer_current_region_label),
                 style = FirefoxTheme.typography.caption,
-                modifier = Modifier.padding(4.dp),
+                modifier = Modifier.padding(FirefoxTheme.layout.space.static50),
             )
 
             Text(
                 text = region.current,
-                modifier = Modifier.padding(4.dp),
+                modifier = Modifier.padding(FirefoxTheme.layout.space.static50),
                 style = FirefoxTheme.typography.body1,
             )
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(FirefoxTheme.layout.space.static200))
 
             TextField(
                 value = viewModel.homeRegion,
@@ -106,7 +109,7 @@ fun RegionTools(browserStore: BrowserStore) {
                 },
                 placeholder = "",
                 errorText = "",
-                modifier = Modifier.fillMaxWidth().padding(4.dp),
+                modifier = Modifier.fillMaxWidth().padding(FirefoxTheme.layout.space.static50),
                 label = stringResource(R.string.debug_drawer_override_home_region_label),
             )
 
@@ -119,11 +122,11 @@ fun RegionTools(browserStore: BrowserStore) {
                 },
                 placeholder = "",
                 errorText = "",
-                modifier = Modifier.fillMaxWidth().padding(4.dp),
+                modifier = Modifier.fillMaxWidth().padding(FirefoxTheme.layout.space.static50),
                 label = stringResource(R.string.debug_drawer_override_current_region_label),
             )
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(FirefoxTheme.layout.space.static200))
 
             FilledButton(
                 text = stringResource(R.string.debug_drawer_override_region),

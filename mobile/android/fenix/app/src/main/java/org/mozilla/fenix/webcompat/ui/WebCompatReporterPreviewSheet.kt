@@ -162,7 +162,7 @@ private fun PreviewReporterItemRow(
                             shape = MaterialTheme.shapes.large,
                         )
                         .padding(all = 2.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(FirefoxTheme.layout.space.static100),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Icon(

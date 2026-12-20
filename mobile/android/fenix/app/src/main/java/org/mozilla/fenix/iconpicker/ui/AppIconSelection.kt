@@ -250,7 +250,7 @@ private fun AppIconOption(
 
             AppIcon(appIcon)
 
-            Spacer(modifier = Modifier.width(16.dp))
+            Spacer(modifier = Modifier.width(FirefoxTheme.layout.space.static200))
 
             Column {
                 Text(

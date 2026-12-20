@@ -100,7 +100,7 @@ fun TranslationSettings(
             } else {
                 if (showHeader) {
                     item {
-                        Spacer(modifier = Modifier.size(32.dp))
+                        Spacer(modifier = Modifier.size(FirefoxTheme.layout.space.static400))
                         Text(
                             text = stringResource(id = R.string.translation_settings_translation_preference),
                             modifier =
@@ -201,7 +201,12 @@ private fun resolveTranslationsSumoUrl(): String {
 private fun TranslationPageSettingsErrorWarning() {
     val modifier =
         Modifier.fillMaxWidth()
-            .padding(start = 72.dp, end = 16.dp, bottom = 16.dp, top = 16.dp)
+            .padding(
+                start = 72.dp,
+                end = FirefoxTheme.layout.space.static200,
+                bottom = FirefoxTheme.layout.space.static200,
+                top = FirefoxTheme.layout.space.static200,
+            )
             .defaultMinSize(minHeight = 56.dp)
             .wrapContentHeight()
 

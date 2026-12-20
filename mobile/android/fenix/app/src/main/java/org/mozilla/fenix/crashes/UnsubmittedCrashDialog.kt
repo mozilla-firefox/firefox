@@ -179,8 +179,15 @@ private fun CrashDialog(
     var checkboxChecked by remember { mutableStateOf(false) }
 
     Column(
-        modifier = Modifier.width(280.dp).padding(top = 16.dp, start = 16.dp, end = 16.dp, bottom = 0.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        modifier =
+            Modifier.width(280.dp)
+                .padding(
+                    top = FirefoxTheme.layout.space.static200,
+                    start = FirefoxTheme.layout.space.static200,
+                    end = FirefoxTheme.layout.space.static200,
+                    bottom = 0.dp,
+                ),
+        verticalArrangement = Arrangement.spacedBy(FirefoxTheme.layout.space.static200),
     ) {
         Text(
             text = msg,
@@ -209,7 +216,7 @@ private fun CrashDialog(
         Row(
             horizontalArrangement =
                 Arrangement.spacedBy(
-                    space = 8.dp,
+                    space = FirefoxTheme.layout.space.static100,
                     alignment = Alignment.End,
                 ),
             modifier = Modifier.fillMaxWidth(),
@@ -279,14 +286,14 @@ private fun CrashPullDialog(
     dispatcher: (action: CrashAction) -> Unit,
     crashIDs: List<String>,
 ) {
-    Column(modifier = Modifier.padding(16.dp)) {
+    Column(modifier = Modifier.padding(FirefoxTheme.layout.space.static200)) {
         Text(
             text = msg,
             modifier = Modifier.semantics { heading() },
             style = FirefoxTheme.typography.headline5,
         )
 
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(FirefoxTheme.layout.space.static200))
 
         Row(
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -320,7 +327,7 @@ private fun CrashPullDialog(
             )
         }
 
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(FirefoxTheme.layout.space.static200))
 
         Row(
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -371,7 +378,7 @@ private fun UnsubmittedCrashDialogPreview(
     @PreviewParameter(CrashDialogPreviewProvider::class) state: CrashDialogState
 ) {
     FirefoxTheme {
-        Column(modifier = Modifier.padding(all = 16.dp)) {
+        Column(modifier = Modifier.padding(all = FirefoxTheme.layout.space.static200)) {
             CrashCard(
                 dismiss = {},
                 dispatcher = {},

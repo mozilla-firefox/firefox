@@ -117,7 +117,7 @@ private fun BottomSheet(
         containerColor = MaterialTheme.colorScheme.surface,
         dragHandle = { BottomSheetDefaults.DragHandle(color = MaterialTheme.colorScheme.outline) },
     ) {
-        Box(modifier = Modifier.padding(horizontal = 20.dp).padding(bottom = 16.dp)) {
+        Box(modifier = Modifier.padding(horizontal = 20.dp).padding(bottom = FirefoxTheme.layout.space.static200)) {
             when (customReviewPromptState) {
                 PrePrompt ->
                     PrePrompt(
@@ -202,7 +202,7 @@ private fun FoxEmojiButton(
 
 @Composable
 private fun RateStep(onRateButtonClick: () -> Unit, modifier: Modifier = Modifier) {
-    Column(modifier.padding(vertical = 16.dp)) {
+    Column(modifier.padding(vertical = FirefoxTheme.layout.space.static200)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Image(
                 painter = painterResource(R.drawable.review_prompt_positive_button),
@@ -237,7 +237,7 @@ private fun RateStep(onRateButtonClick: () -> Unit, modifier: Modifier = Modifie
 
 @Composable
 private fun FeedbackStep(onLeaveFeedbackButtonClick: () -> Unit, modifier: Modifier = Modifier) {
-    Column(modifier.padding(vertical = 16.dp)) {
+    Column(modifier.padding(vertical = FirefoxTheme.layout.space.static200)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Image(
                 painter = painterResource(R.drawable.review_prompt_negative_button),
@@ -353,7 +353,7 @@ private fun FoxEmojiButtonPreview(@PreviewParameter(FoxEmojiButtonLabelProvider:
                 emoji = painterResource(R.drawable.review_prompt_positive_button),
                 label = params.value,
                 onClick = {},
-                modifier = Modifier.padding(16.dp).width(176.dp),
+                modifier = Modifier.padding(FirefoxTheme.layout.space.static200).width(176.dp),
             )
         }
     }

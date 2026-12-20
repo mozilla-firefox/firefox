@@ -78,7 +78,7 @@ fun TranslationsDialogBottomSheet(
     onFromDropdownSelected: (Language) -> Unit,
     onToDropdownSelected: (Language) -> Unit,
 ) {
-    Column(modifier = Modifier.padding(16.dp)) {
+    Column(modifier = Modifier.padding(FirefoxTheme.layout.space.static200)) {
         TranslationsDialogHeader(
             title =
                 if (translationsDialogState.isTranslated && translationsDialogState.translatedPageTitle != null) {
@@ -91,7 +91,7 @@ fun TranslationsDialogBottomSheet(
         )
 
         if (showFirstTimeFlow) {
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(FirefoxTheme.layout.space.static100))
 
             TranslationsDialogInfoMessage(
                 learnMoreUrl = learnMoreUrl,
@@ -146,7 +146,7 @@ private fun DialogContentBaseOnTranslationState(
             initialTo = translationsDialogState.initialTo,
         )
     } else {
-        Spacer(modifier = Modifier.height(24.dp))
+        Spacer(modifier = Modifier.height(FirefoxTheme.layout.space.static300))
 
         TranslationsDialogContent(
             translateFromLanguages = translationsDialogState.fromLanguages,
@@ -157,7 +157,7 @@ private fun DialogContentBaseOnTranslationState(
             onToDropdownSelected = onToDropdownSelected,
         )
 
-        Spacer(modifier = Modifier.height(24.dp))
+        Spacer(modifier = Modifier.height(FirefoxTheme.layout.space.static300))
 
         TranslationsDialogActionButtons(
             positiveButtonText = stringResource(id = R.string.translations_bottom_sheet_positive_button),
@@ -190,7 +190,7 @@ private fun DialogContentTranslated(
     positiveButtonType: PositiveButtonType? = null,
     initialTo: Language? = null,
 ) {
-    Spacer(modifier = Modifier.height(24.dp))
+    Spacer(modifier = Modifier.height(FirefoxTheme.layout.space.static300))
 
     TranslationsDialogContent(
         translateToLanguages = translateToLanguages,
@@ -199,7 +199,7 @@ private fun DialogContentTranslated(
         onToDropdownSelected = onToDropdownSelected,
     )
 
-    Spacer(modifier = Modifier.height(24.dp))
+    Spacer(modifier = Modifier.height(FirefoxTheme.layout.space.static300))
 
     TranslationsDialogActionButtons(
         positiveButtonText = stringResource(id = R.string.translations_bottom_sheet_positive_button),
@@ -234,7 +234,7 @@ private fun DialogContentAnErrorOccurred(
             documentLangDisplayName = translationsDialogState.documentLangDisplayName,
         )
 
-        Spacer(modifier = Modifier.height(24.dp))
+        Spacer(modifier = Modifier.height(FirefoxTheme.layout.space.static300))
 
         if (translationError !is TranslationError.CouldNotLoadLanguagesError) {
             TranslationsDialogContent(
@@ -269,7 +269,7 @@ private fun DialogContentAnErrorOccurred(
                 translationsDialogState.positiveButtonType
             }
 
-        Spacer(modifier = Modifier.height(24.dp))
+        Spacer(modifier = Modifier.height(FirefoxTheme.layout.space.static300))
 
         TranslationsDialogActionButtons(
             positiveButtonText = positiveButtonTitle,
@@ -352,7 +352,7 @@ private fun TranslationsDialogContentInPortraitMode(
                 modifier = Modifier.fillMaxWidth(),
             )
 
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(FirefoxTheme.layout.space.static300))
         }
 
         if (translationError !is TranslationError.LanguageNotSupportedError) {
@@ -410,7 +410,7 @@ private fun TranslationsDialogContentInLandscapeMode(
                     modifier = Modifier.weight(1f),
                 )
 
-                Spacer(modifier = Modifier.width(24.dp))
+                Spacer(modifier = Modifier.width(FirefoxTheme.layout.space.static300))
             }
 
             if (translationError !is TranslationError.LanguageNotSupportedError) {
@@ -469,7 +469,7 @@ private fun TranslationErrorWarning(
     translationError: TranslationError,
     documentLangDisplayName: String? = null,
 ) {
-    val modifier = Modifier.padding(top = 12.dp).fillMaxWidth()
+    val modifier = Modifier.padding(top = FirefoxTheme.layout.space.static150).fillMaxWidth()
 
     when (translationError) {
         is TranslationError.CouldNotTranslateError -> {
@@ -606,7 +606,7 @@ private fun TranslationsDialogActionButtons(
             }
         }
 
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(FirefoxTheme.layout.space.static200))
 
         OutlinedButton(
             text = negativeButtonText,

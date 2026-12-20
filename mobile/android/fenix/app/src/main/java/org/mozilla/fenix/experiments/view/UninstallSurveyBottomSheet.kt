@@ -95,7 +95,7 @@ fun UninstallSurveyBottomSheet(
         },
         bottomBar = {
             Column(modifier = Modifier.padding(bottom = FirefoxTheme.layout.space.static100)) {
-                Spacer(modifier = Modifier.height(24.dp))
+                Spacer(modifier = Modifier.height(FirefoxTheme.layout.space.static300))
 
                 UninstallSurveyFooter(
                     buttonLabel = buttonLabel,

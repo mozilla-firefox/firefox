@@ -27,6 +27,7 @@ import mozilla.components.concept.engine.translate.Language
 import mozilla.components.concept.engine.translate.TranslationError
 import mozilla.components.concept.engine.translate.TranslationPageSettings
 import org.mozilla.fenix.R
+import org.mozilla.fenix.theme.FirefoxTheme
 
 private const val BOTTOM_SHEET_HANDLE_WIDTH_PERCENT = 0.1f
 
@@ -48,7 +49,7 @@ internal fun TranslationDialogBottomSheet(
                 onRequestDismiss = onRequestDismiss,
                 contentDescription = stringResource(R.string.translation_option_bottom_sheet_close_content_description),
                 modifier =
-                    Modifier.padding(top = 16.dp)
+                    Modifier.padding(top = FirefoxTheme.layout.space.static200)
                         .fillMaxWidth(BOTTOM_SHEET_HANDLE_WIDTH_PERCENT)
                         .align(Alignment.CenterHorizontally)
                         .semantics { traversalIndex = -1f },

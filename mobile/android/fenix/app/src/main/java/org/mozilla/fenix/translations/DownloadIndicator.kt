@@ -157,7 +157,11 @@ private fun DownloadIndicatorPreview(@PreviewParameter(PreviewThemeProvider::cla
     FirefoxTheme(theme) {
         Surface {
             DownloadIndicator(
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                modifier =
+                    Modifier.padding(
+                        horizontal = FirefoxTheme.layout.space.static200,
+                        vertical = FirefoxTheme.layout.space.static150,
+                    ),
                 text = stringResource(id = R.string.translations_bottom_sheet_translating_in_progress),
                 contentDescription =
                     stringResource(id = R.string.translations_bottom_sheet_translating_in_progress_content_description),
