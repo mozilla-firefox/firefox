@@ -811,6 +811,8 @@ acorn-detekt-rules:
   active: true
   HardcodedPaddingUsage:
     active: true
+  HardcodedSpacingUsage:
+    active: true
   AcornThemeUsage:
     active: false
   MaterialButtonUsage:

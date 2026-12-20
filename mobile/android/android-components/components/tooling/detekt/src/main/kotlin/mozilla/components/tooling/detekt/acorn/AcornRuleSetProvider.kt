@@ -20,6 +20,7 @@ class AcornRuleSetProvider : RuleSetProvider {
                 listOf(
                     AcornDisplayedTextCasingRule(config),
                     AcornPaddingRule(config),
+                    AcornSpacingRule(config),
                     AcornThemeUsageRule(config),
                     MaterialButtonUsageRule(config),
                     MaterialOutlinedButtonUsageRule(config),

@@ -18,8 +18,6 @@ import org.jetbrains.kotlin.psi.psiUtil.getParentOfType
 
 /** Verifies that padding uses Acorn design system spacing tokens. */
 class AcornPaddingRule(config: Config = Config.empty) : Rule(config) {
-    private val namedParameterRegex = "^[a-zA-Z0-9]+ =".toRegex()
-    private val dpRegex = ".[d,D]p$".toRegex()
     override val issue: Issue
         get() =
             Issue(
@@ -33,7 +31,7 @@ class AcornPaddingRule(config: Config = Config.empty) : Rule(config) {
         get() =
             valueOrDefault(
                 "allowedValues",
-                listOf("0", "0f", "1", "1f", "2", "2f"),
+                defaultAllowedDpValues,
             )
 
     /**
@@ -51,19 +49,17 @@ class AcornPaddingRule(config: Config = Config.empty) : Rule(config) {
         if (list.getParentOfType<KtImportDirective>(false) != null) return
 
         // Find a hardcoded Dp padding argument
-        list.arguments
-            .filter { it.text.contains(".Dp", ignoreCase = true) }
-            .forEach {
-                val value = it.text.replaceFirst(namedParameterRegex, "").replaceFirst(dpRegex, "").trim()
-                if (it.isPaddingArgument() && value !in allowedValues) {
-                    report(
-                        CodeSmell(
-                            issue = issue,
-                            entity = Entity.Companion.from(list),
-                            message = "Hardcoded padding '$value.dp' detected",
-                        )
+        list.arguments.forEach {
+            val value = it.hardcodedDpValue() ?: return@forEach
+            if (it.isPaddingArgument() && value !in allowedValues) {
+                report(
+                    CodeSmell(
+                        issue = issue,
+                        entity = Entity.Companion.from(list),
+                        message = "Hardcoded padding '$value.dp' detected",
                     )
-                }
+                )
             }
+        }
     }
 }

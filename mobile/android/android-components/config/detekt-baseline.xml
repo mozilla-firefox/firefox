@@ -217,6 +217,57 @@
     <ID>HardcodedPaddingUsage:TabCounterButton.kt$(16.dp)</ID>
     <ID>HardcodedPaddingUsage:TextField.kt$(8.dp)</ID>
     <ID>HardcodedPaddingUsage:TrailingIconScope.kt$(8.dp)</ID>
+    <ID>HardcodedSpacingUsage:AcornColorGrid.kt$height(16.dp)</ID>
+    <ID>HardcodedSpacingUsage:AcornColorGrid.kt$height(4.dp)</ID>
+    <ID>HardcodedSpacingUsage:AcornColorGrid.kt$spacedBy(12.dp)</ID>
+    <ID>HardcodedSpacingUsage:AcornColorGrid.kt$spacedBy(CONTAINER_GUTTER.dp)</ID>
+    <ID>HardcodedSpacingUsage:AcornColorGrid.kt$width(16.dp)</ID>
+    <ID>HardcodedSpacingUsage:AcornElevation.kt$spacedBy(space = 16.dp)</ID>
+    <ID>HardcodedSpacingUsage:AcornShapes.kt$width(16.dp)</ID>
+    <ID>HardcodedSpacingUsage:AcornTypography.kt$height(4.dp)</ID>
+    <ID>HardcodedSpacingUsage:AcornTypography.kt$size(8.dp)</ID>
+    <ID>HardcodedSpacingUsage:AddressSaveDialogContent.kt$height(20.dp)</ID>
+    <ID>HardcodedSpacingUsage:AddressSaveDialogContent.kt$spacedBy(4.dp)</ID>
+    <ID>HardcodedSpacingUsage:AddressSaveDialogContent.kt$width(12.dp)</ID>
+    <ID>HardcodedSpacingUsage:AddressSaveDialogContent.kt$width(8.dp)</ID>
+    <ID>HardcodedSpacingUsage:AnimatedPillButton.kt$width(4.dp)</ID>
+    <ID>HardcodedSpacingUsage:BadgedIcon.kt$spacedBy(16.dp)</ID>
+    <ID>HardcodedSpacingUsage:BannerScreen.kt$spacedBy(16.dp)</ID>
+    <ID>HardcodedSpacingUsage:Button.kt$spacedBy(16.dp)</ID>
+    <ID>HardcodedSpacingUsage:ButtonsScreen.kt$spacedBy(16.dp)</ID>
+    <ID>HardcodedSpacingUsage:CFRPopupContent.kt$height(8.dp)</ID>
+    <ID>HardcodedSpacingUsage:CFRTooltip.kt$size(8.dp)</ID>
+    <ID>HardcodedSpacingUsage:ColorsScreen.kt$spacedBy(16.dp)</ID>
+    <ID>HardcodedSpacingUsage:ColorsScreen.kt$spacedBy(8.dp)</ID>
+    <ID>HardcodedSpacingUsage:DropdownMenu.kt$size(24.dp)</ID>
+    <ID>HardcodedSpacingUsage:EmailMaskPrompt.kt$size(8.dp)</ID>
+    <ID>HardcodedSpacingUsage:FloatingActionButton.kt$width(12.dp)</ID>
+    <ID>HardcodedSpacingUsage:FontSizeSlider.kt$height(12.dp)</ID>
+    <ID>HardcodedSpacingUsage:IconButton.kt$spacedBy(4.dp)</ID>
+    <ID>HardcodedSpacingUsage:IconsScreen.kt$spacedBy(12.dp)</ID>
+    <ID>HardcodedSpacingUsage:IconsScreen.kt$spacedBy(8.dp)</ID>
+    <ID>HardcodedSpacingUsage:IdentityCredentialItem.kt$size(24.dp)</ID>
+    <ID>HardcodedSpacingUsage:InfoCard.kt$height(16.dp)</ID>
+    <ID>HardcodedSpacingUsage:InfoCardContainer.kt$height(16.dp)</ID>
+    <ID>HardcodedSpacingUsage:LoginPickerView.kt$width(24.dp)</ID>
+    <ID>HardcodedSpacingUsage:PagerIndicator.kt$height(16.dp)</ID>
+    <ID>HardcodedSpacingUsage:PagerIndicator.kt$height(8.dp)</ID>
+    <ID>HardcodedSpacingUsage:PasswordGeneratorDialogBottomSheet.kt$spacedBy(4.dp)</ID>
+    <ID>HardcodedSpacingUsage:PasswordGeneratorDialogBottomSheet.kt$spacedBy(4.dp, Alignment.End)</ID>
+    <ID>HardcodedSpacingUsage:PasswordGeneratorPrompt.kt$width(24.dp)</ID>
+    <ID>HardcodedSpacingUsage:PopupToMenuItemsMapper.kt$width(20.dp)</ID>
+    <ID>HardcodedSpacingUsage:RichText.kt$spacedBy(8.dp)</ID>
+    <ID>HardcodedSpacingUsage:RightClickable.kt$size(20.dp)</ID>
+    <ID>HardcodedSpacingUsage:SearchSelector.kt$width(4.dp)</ID>
+    <ID>HardcodedSpacingUsage:SelectAccountDialog.kt$height(16.dp)</ID>
+    <ID>HardcodedSpacingUsage:SelectAccountDialog.kt$width(4.dp)</ID>
+    <ID>HardcodedSpacingUsage:SelectProviderDialog.kt$height(16.dp)</ID>
+    <ID>HardcodedSpacingUsage:SnackbarScreen.kt$spacedBy(16.dp)</ID>
+    <ID>HardcodedSpacingUsage:SummarizingContent.kt$spacedBy(10.dp)</ID>
+    <ID>HardcodedSpacingUsage:SummaryContentLoaded.kt$width(8.dp)</ID>
+    <ID>HardcodedSpacingUsage:TabCounter.kt$spacedBy(4.dp)</ID>
+    <ID>HardcodedSpacingUsage:TabCounterButton.kt$spacedBy(8.dp)</ID>
+    <ID>HardcodedSpacingUsage:TextFieldDecorations.kt$width(12.dp)</ID>
     <ID>LongMethod:DefaultErrorStringsProvider.kt$DefaultErrorStringsProvider$override fun errorStringsFor(context: Context, errorType: ErrorType, uri: String?): ErrorStrings</ID>
     <ID>LongMethod:ExternalAppBrowserFragment.kt$ExternalAppBrowserFragment$override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View</ID>
     <ID>LongMethod:SitePermissionsDialogFragment.kt$SitePermissionsDialogFragment$@SuppressLint("InflateParams") private fun createContainer(): View</ID>
