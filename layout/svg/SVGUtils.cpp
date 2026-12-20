@@ -1024,41 +1024,41 @@ CSSPoint SVGUtils::FrameSpaceInCSSPxToUserSpaceOffset(const nsIFrame* aFrame) {
   return {};
 }
 
-static gfxRect GetBoundingBoxRelativeRect(const SVGAnimatedLength* aXYWH,
+static gfxRect GetBoundingBoxRelativeRect(const SVGAnimatedLengthRect& aRect,
                                           const SVGElement* aElement,
                                           const gfxRect& aBBox) {
   SVGElementMetrics metrics(aElement);
-  return gfxRect(aBBox.x + SVGUtils::ObjectSpace(aBBox, metrics, &aXYWH[0]),
-                 aBBox.y + SVGUtils::ObjectSpace(aBBox, metrics, &aXYWH[1]),
-                 SVGUtils::ObjectSpace(aBBox, metrics, &aXYWH[2]),
-                 SVGUtils::ObjectSpace(aBBox, metrics, &aXYWH[3]));
+  return gfxRect(aBBox.x + SVGUtils::ObjectSpace(aBBox, metrics, aRect.mX),
+                 aBBox.y + SVGUtils::ObjectSpace(aBBox, metrics, aRect.mY),
+                 SVGUtils::ObjectSpace(aBBox, metrics, aRect.mWidth),
+                 SVGUtils::ObjectSpace(aBBox, metrics, aRect.mHeight));
 }
 
 gfxRect SVGUtils::GetRelativeRect(uint16_t aUnits,
-                                  const SVGAnimatedLength* aXYWH,
+                                  const SVGAnimatedLengthRect& aRect,
                                   const gfxRect& aBBox,
                                   const SVGElement* aElement,
                                   const UserSpaceMetrics& aMetrics) {
   if (aUnits == SVG_UNIT_TYPE_OBJECTBOUNDINGBOX) {
-    return GetBoundingBoxRelativeRect(aXYWH, aElement, aBBox);
+    return GetBoundingBoxRelativeRect(aRect, aElement, aBBox);
   }
-  return gfxRect(UserSpace(aMetrics, &aXYWH[0]), UserSpace(aMetrics, &aXYWH[1]),
-                 UserSpace(aMetrics, &aXYWH[2]),
-                 UserSpace(aMetrics, &aXYWH[3]));
+  return gfxRect(UserSpace(aMetrics, aRect.mX), UserSpace(aMetrics, aRect.mY),
+                 UserSpace(aMetrics, aRect.mWidth),
+                 UserSpace(aMetrics, aRect.mHeight));
 }
 
 gfxRect SVGUtils::GetRelativeRect(uint16_t aUnits,
-                                  const SVGAnimatedLength* aXYWH,
+                                  const SVGAnimatedLengthRect& aRect,
                                   const gfxRect& aBBox, nsIFrame* aFrame) {
   auto* svgElement = SVGElement::FromNode(aFrame->GetContent());
   if (aUnits == SVG_UNIT_TYPE_OBJECTBOUNDINGBOX) {
-    return GetBoundingBoxRelativeRect(aXYWH, svgElement, aBBox);
+    return GetBoundingBoxRelativeRect(aRect, svgElement, aBBox);
   }
   if (svgElement) {
-    return GetRelativeRect(aUnits, aXYWH, aBBox, svgElement,
+    return GetRelativeRect(aUnits, aRect, aBBox, svgElement,
                            SVGElementMetrics(svgElement));
   }
-  return GetRelativeRect(aUnits, aXYWH, aBBox, svgElement,
+  return GetRelativeRect(aUnits, aRect, aBBox, svgElement,
                          NonSVGFrameUserSpaceMetrics(aFrame));
 }
 

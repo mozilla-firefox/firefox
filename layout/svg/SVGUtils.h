@@ -62,6 +62,19 @@ namespace mozilla {
 enum class SVGHitTestFlag { Fill, Stroke };
 using SVGHitTestFlags = EnumSet<SVGHitTestFlag>;
 
+struct SVGAnimatedLengthRect {
+  SVGAnimatedLengthRect(const SVGAnimatedLength* aX,
+                        const SVGAnimatedLength* aY,
+                        const SVGAnimatedLength* aWidth,
+                        const SVGAnimatedLength* aHeight)
+      : mX(aX), mY(aY), mWidth(aWidth), mHeight(aHeight) {}
+
+  const SVGAnimatedLength* mX;
+  const SVGAnimatedLength* mY;
+  const SVGAnimatedLength* mWidth;
+  const SVGAnimatedLength* mHeight;
+};
+
 /**
  * Sometimes we need to distinguish between an empty box and a box
  * that contains an element that has no size e.g. a point at the origin.
@@ -349,19 +362,19 @@ class SVGUtils final {
    * using four SVGAnimatedLength values into a user unit rectangle in user
    * space.
    *
-   * @param aXYWH pointer to 4 consecutive SVGAnimatedLength objects containing
-   * the x, y, width and height values in that order
+   * @param aRect a struct containing pointers to 4 SVGAnimatedLength objects
+   * with the x, y, width and height values
    * @param aBBox the bounding box of the object the rect is relative to;
    * may be null if aUnits is not SVG_UNIT_TYPE_OBJECTBOUNDINGBOX
    * @param aFrame the object in which to interpret user-space units;
    * may be null if aUnits is SVG_UNIT_TYPE_OBJECTBOUNDINGBOX
    */
   static gfxRect GetRelativeRect(uint16_t aUnits,
-                                 const SVGAnimatedLength* aXYWH,
+                                 const SVGAnimatedLengthRect& aRect,
                                  const gfxRect& aBBox, nsIFrame* aFrame);
 
   static gfxRect GetRelativeRect(uint16_t aUnits,
-                                 const SVGAnimatedLength* aXYWH,
+                                 const SVGAnimatedLengthRect& aRect,
                                  const gfxRect& aBBox,
                                  const SVGElement* aElement,
                                  const dom::UserSpaceMetrics& aMetrics);

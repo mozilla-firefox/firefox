@@ -128,7 +128,7 @@ static float MaxExpansion(const Matrix& aMatrix) {
   double f = (a * a + b * b + c * c + d * d) / 2;
   double g = (a * a + b * b - c * c - d * d) / 2;
   double h = a * c + b * d;
-  return sqrt(f + sqrt(g * g + h * h));
+  return std::sqrt(f + std::sqrt(g * g + h * h));
 }
 
 // The SVG specification says that the 'patternContentUnits' attribute "has no
@@ -569,34 +569,23 @@ gfxRect SVGPatternFrame::GetPatternRect(uint16_t aPatternUnits,
                                         const gfxRect& aTargetBBox,
                                         const Matrix& aTargetCTM,
                                         nsIFrame* aTarget) {
-  // We need to initialize our box
-  float x, y, width, height;
-
-  // Get the pattern x,y,width, and height
-  const SVGAnimatedLength *tmpX, *tmpY, *tmpHeight, *tmpWidth;
-  tmpX = GetLengthValue(SVGPatternElement::ATTR_X);
-  tmpY = GetLengthValue(SVGPatternElement::ATTR_Y);
-  tmpHeight = GetLengthValue(SVGPatternElement::ATTR_HEIGHT);
-  tmpWidth = GetLengthValue(SVGPatternElement::ATTR_WIDTH);
+  SVGAnimatedLengthRect rect(GetLengthValue(SVGPatternElement::ATTR_X),
+                             GetLengthValue(SVGPatternElement::ATTR_Y),
+                             GetLengthValue(SVGPatternElement::ATTR_WIDTH),
+                             GetLengthValue(SVGPatternElement::ATTR_HEIGHT));
 
   if (aPatternUnits == SVG_UNIT_TYPE_OBJECTBOUNDINGBOX) {
-    SVGElementMetrics metrics(SVGElement::FromNode(GetContent()));
-    x = SVGUtils::ObjectSpace(aTargetBBox, metrics, tmpX);
-    y = SVGUtils::ObjectSpace(aTargetBBox, metrics, tmpY);
-    width = SVGUtils::ObjectSpace(aTargetBBox, metrics, tmpWidth);
-    height = SVGUtils::ObjectSpace(aTargetBBox, metrics, tmpHeight);
-  } else {
-    if (aTarget->IsTextFrame()) {
-      aTarget = aTarget->GetParent();
-    }
-    float scale = MaxExpansion(aTargetCTM);
-    x = SVGUtils::UserSpace(aTarget, tmpX) * scale;
-    y = SVGUtils::UserSpace(aTarget, tmpY) * scale;
-    width = SVGUtils::UserSpace(aTarget, tmpWidth) * scale;
-    height = SVGUtils::UserSpace(aTarget, tmpHeight) * scale;
+    gfxRect bboxSize({}, aTargetBBox.Size());
+    return SVGUtils::GetRelativeRect(aPatternUnits, rect, bboxSize, this);
   }
-
-  return gfxRect(x, y, width, height);
+  if (aTarget->IsTextFrame()) {
+    aTarget = aTarget->GetParent();
+  }
+  gfxRect r =
+      SVGUtils::GetRelativeRect(aPatternUnits, rect, aTargetBBox, aTarget);
+  r.Scale(MaxExpansion(aTargetCTM));
+  r.NudgeToIntegers();
+  return r;
 }
 
 gfxMatrix SVGPatternFrame::ConstructCTM(const SVGAnimatedViewBox& aViewBox,
