@@ -8,7 +8,8 @@ import { DefaultBrowserHelper } from "chrome://browser/content/preferences/Defau
 /**
  * The id of the setting with the OS default-browser state, shared by the
  * Preferences panes that show it. Add it to a setting's deps to update that
- * setting when the state changes.
+ * setting when the state changes. Its value is null until the first check
+ * finishes.
  */
 export const DEFAULT_BROWSER_SETTING_ID = "isDefaultBrowser";
 
@@ -27,7 +28,7 @@ Preferences.addSetting({
     DefaultBrowserHelper.pollForDefaultChanges(value => {
       isDefault = value;
       emitChange();
-    }, controller.signal);
+    }, controller.signal).catch(console.error);
     return () => controller.abort();
   },
   get: () => isDefault,

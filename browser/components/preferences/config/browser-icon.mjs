@@ -41,7 +41,8 @@ const PREF_ICON_ID = "browser.shell.customIcon.id";
 // The default-browser and taskbar-pin state, resolved asynchronously. The Bonus
 // icons are unlocked only when both are true; until then they stay disabled and
 // the header promo offers a button for each missing action.
-let gIsDefault = false;
+/** @type {boolean | null} */
+let gIsDefault = null;
 let gIsPinned = false;
 let gIconsUnlocked = false;
 
@@ -59,10 +60,8 @@ const defaultBrowserSetting = Preferences.getSetting(
  * notify every dependent element to re-render.
  */
 async function refreshUnlockState() {
-  let isDefault = false;
-  let isPinned = false;
+  let isPinned;
   try {
-    isDefault = defaultBrowserSetting.value;
     // Reach the shell service through getShellService() (rather than the raw
     // XPCOM component) so tests can substitute it. Call the native pin check on
     // .shellService directly: ShellService is a Proxy that would forward the
@@ -70,11 +69,12 @@ async function refreshUnlockState() {
     isPinned = await window
       .getShellService()
       .shellService.isCurrentAppPinnedToTaskbar(lazy.WinTaskbar.defaultGroupId);
-  } catch (ex) {
-    isDefault = false;
+  } catch {
     isPinned = false;
   }
-  let unlocked = isDefault && isPinned;
+  // Use the shared result even if the pin check was slow or failed.
+  const isDefault = defaultBrowserSetting.value;
+  const unlocked = isDefault === true && isPinned;
   if (
     isDefault !== gIsDefault ||
     isPinned !== gIsPinned ||
@@ -294,7 +294,7 @@ Preferences.addSetting({
 Preferences.addSetting({
   id: "browserIconSetDefaultButton",
   setup: watchUnlockState,
-  visible: () => !gIsDefault,
+  visible: () => gIsDefault === false,
   onUserClick: () =>
     refreshAfterAction(() => DefaultBrowserHelper.setDefaultBrowser()),
 });

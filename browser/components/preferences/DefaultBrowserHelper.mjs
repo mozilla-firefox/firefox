@@ -51,7 +51,7 @@ export const DefaultBrowserHelper = {
   /**
    * The current setting's refresh function, cleared on teardown.
    *
-   * @type {(() => void) | null}
+   * @type {(() => Promise<void>) | null}
    */
   _refresh: null,
 
@@ -82,18 +82,42 @@ export const DefaultBrowserHelper = {
    * @param {(isDefault: boolean) => void} onChange Called with the new state
    *   when it changes, starting with the first check.
    * @param {AbortSignal} signal Aborted when the setting is torn down.
+   * @returns {Promise<void>} Resolves after the initial check and timer setup.
    */
-  pollForDefaultChanges(onChange, signal) {
+  async pollForDefaultChanges(onChange, signal) {
     if (signal.aborted) {
       return;
     }
     /** @type {boolean | null} */
     let lastIsDefault = null;
-    const refresh = () => {
-      const isDefault = this.isBrowserDefault;
-      if (isDefault !== lastIsDefault) {
-        lastIsDefault = isDefault;
-        onChange(isDefault);
+    const read = async () => {
+      try {
+        const isDefault = this.canCheck
+          ? !!(await this.shellSvc?.isDefaultBrowserAsync(false, true))
+          : false;
+        if (!signal.aborted && isDefault !== lastIsDefault) {
+          lastIsDefault = isDefault;
+          onChange(isDefault);
+        }
+      } catch (error) {
+        // If the OS check failed, keep the last result and retry on the next poll.
+        console.error(error);
+      }
+    };
+
+    /** @type {Promise<void> | null} */
+    let pending = null;
+    const refresh = async () => {
+      // An older read may have sampled the OS before a set-default action.
+      // Callers waiting for the same read can share the next sample.
+      if (pending) {
+        await pending;
+      }
+      if (!signal.aborted) {
+        pending ??= read().finally(() => {
+          pending = null;
+        });
+        await pending;
       }
     };
     this._refresh = refresh;
@@ -109,13 +133,13 @@ export const DefaultBrowserHelper = {
         window.requestIdleCallback(pollForDefaultBrowser);
       }, delay);
     };
-    const pollForDefaultBrowser = () => {
+    const pollForDefaultBrowser = async () => {
       // The timeout may already have queued this idle callback before teardown.
       if (signal.aborted) {
         return;
       }
       if (canPoll()) {
-        refresh();
+        await refresh();
       }
 
       // Notifying the setting may have stopped this poll.
@@ -152,21 +176,10 @@ export const DefaultBrowserHelper = {
     for (const type of ["paneshown", "visibilitychange"]) {
       document.addEventListener(type, onPaneOrVisibilityChange, { signal });
     }
-    refresh();
-    // Notifying the setting may have stopped this poll.
+    await refresh();
     if (!signal.aborted) {
       schedule(backoffTimes[this._backoffIndex]);
     }
-  },
-
-  /**
-   *  Checks if the browser is default through the shell service.
-   */
-  get isBrowserDefault() {
-    if (!this.canCheck) {
-      return false;
-    }
-    return this.shellSvc?.isDefaultBrowser(false, true);
   },
 
   /**
@@ -185,7 +198,7 @@ export const DefaultBrowserHelper = {
       console.error(e);
     }
     // The OS may have opened a chooser without changing the default.
-    this.refreshDefaultBrowser();
+    await this.refreshDefaultBrowser();
   },
 
   /**

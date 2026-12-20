@@ -36,7 +36,7 @@ async function setupInitialBrowserDefaultSetting(options) {
 
   const mockShellService = {
     _isDefault: isDefault,
-    isDefaultBrowser() {
+    async isDefaultBrowserAsync() {
       return this._isDefault;
     },
     async setDefaultBrowser() {

@@ -22,7 +22,9 @@ Preferences.addSetting({
   deps: [DEFAULT_BROWSER_SETTING_ID],
   visible: () => DefaultBrowserHelper.canCheck,
   disabled: ({ isDefaultBrowser }, setting) =>
-    !DefaultBrowserHelper.canCheck || setting.locked || isDefaultBrowser.value,
+    !DefaultBrowserHelper.canCheck ||
+    setting.locked ||
+    isDefaultBrowser.value !== false,
 });
 
 Preferences.addSetting({
@@ -30,7 +32,7 @@ Preferences.addSetting({
   deps: [DEFAULT_BROWSER_SETTING_ID],
   visible: ({ isDefaultBrowser }) =>
     DefaultBrowserHelper.canCheck &&
-    isDefaultBrowser.value &&
+    isDefaultBrowser.value === true &&
     Services.policies.isAllowed("setDefaultBrowser") &&
     !Services.prefs.prefIsLocked("pref.general.disable_button.default_browser"),
 });
@@ -40,7 +42,7 @@ Preferences.addSetting({
   deps: [DEFAULT_BROWSER_SETTING_ID, "alwaysCheckDefault"],
   visible: ({ isDefaultBrowser }) =>
     DefaultBrowserHelper.canCheck &&
-    !isDefaultBrowser.value &&
+    isDefaultBrowser.value === false &&
     Services.policies.isAllowed("setDefaultBrowser") &&
     !Services.prefs.prefIsLocked("pref.general.disable_button.default_browser"),
   onUserClick: (e, { alwaysCheckDefault }) => {
