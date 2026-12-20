@@ -1790,7 +1790,7 @@ smart_window:
         description: >
           The entry point that requested the launch. One of: switch, menu,
           keyboard_shortcut, startup, settings, bedrock, asrouter, or other.
-          Messaging surfaces may supply their own value instead of asrouter
+          Messaging surfaces append their own value as asrouter-<source>
       fxa:
         type: boolean
         description: >
@@ -1929,7 +1929,7 @@ smart_window:
       trigger:
         type: string
         description: >
-          The reason the Smart Window was opened. One of: switch, menu, new_window, open_browser, undo_close, keyboard_shortcut, settings, bedrock, asrouter, or other. Messaging surfaces may supply their own value instead of asrouter
+          The reason the Smart Window was opened. One of: switch, menu, new_window, open_browser, undo_close, keyboard_shortcut, settings, bedrock, asrouter, or other. Messaging surfaces append their own value as asrouter-<source>
       fxa:
         type: boolean
         description: >

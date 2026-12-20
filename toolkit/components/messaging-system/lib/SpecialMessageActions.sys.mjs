@@ -1144,7 +1144,8 @@ export const SpecialMessageActions = {
         return lazy.AIWindow.launchWindow(
           browser,
           false,
-          action.data?.source ?? "asrouter"
+          action.data?.source ? `asrouter-${action.data.source}` : "asrouter",
+          { where: action.data?.where ?? "tab" }
         );
       case "OPEN_SMARTWINDOW_MONITOR_CREATE":
         lazy.AIWindowUI.showMonitorCreateForm(window);

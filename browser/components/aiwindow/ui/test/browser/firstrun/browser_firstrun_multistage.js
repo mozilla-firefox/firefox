@@ -627,7 +627,9 @@ describe("Multi-stage onboarding", () => {
           false,
           FIRSTRUN_URL
         );
-        await AIWindow.launchWindow(tab.linkedBrowser);
+        await AIWindow.launchWindow(tab.linkedBrowser, false, "other", {
+          where: "current",
+        });
         await firstrunLoaded;
 
         const browser = tab.linkedBrowser;

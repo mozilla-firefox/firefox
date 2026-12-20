@@ -391,7 +391,9 @@ function getSinglePageOnboardingDefaults(tab) {
  * @param {MozTabbrowserTab} tab
  */
 async function launchFirstrun(tab) {
-  await AIWindow.launchWindow(tab.linkedBrowser);
+  await AIWindow.launchWindow(tab.linkedBrowser, false, "other", {
+    where: "current",
+  });
   await TestUtils.waitForCondition(
     () => tab.linkedBrowser.currentURI.spec === FIRSTRUN_URL,
     "Navigated to firstrun.html"

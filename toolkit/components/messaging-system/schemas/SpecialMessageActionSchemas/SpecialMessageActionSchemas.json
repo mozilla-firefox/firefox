@@ -1163,7 +1163,12 @@
               "properties": {
                 "source": {
                   "type": "string",
-                  "description": "Identifies the surface that requested the launch, recorded as the `trigger` extra key on Smart Window telemetry. Defaults to \"asrouter\"."
+                  "description": "Identifies the surface that requested the launch, recorded as the `trigger` extra key on Smart Window telemetry, prefixed with \"asrouter-\". Defaults to \"asrouter\"."
+                },
+                "where": {
+                  "type": "string",
+                  "enum": ["current", "tab"],
+                  "description": "Where onboarding opens when the user has not completed it yet. \"tab\" (default) opens it in a new tab, keeping the current page. \"current\" loads it in the current tab. Ignored once onboarding is complete."
                 }
               },
               "additionalProperties": false

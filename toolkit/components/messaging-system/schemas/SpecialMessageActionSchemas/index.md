@@ -191,8 +191,14 @@ window or tab closed before sign-in could be completed.
 {
   data?: {
     // Identifies the surface that requested the launch, recorded as the
-    // `trigger` extra key on Smart Window telemetry. Defaults to "asrouter".
+    // `trigger` extra key on Smart Window telemetry, prefixed with
+    // "asrouter-". Defaults to "asrouter".
     source?: string;
+    // Where onboarding opens when the user has not completed it yet.
+    // "tab" (default) opens it in a new tab, keeping the current page.
+    // "current" loads it in the current tab. Ignored once onboarding is
+    // complete.
+    where?: "current" | "tab";
   }
 }
 ```
