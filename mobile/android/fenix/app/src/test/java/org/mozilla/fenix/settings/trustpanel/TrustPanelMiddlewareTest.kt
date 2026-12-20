@@ -5,6 +5,7 @@
 package org.mozilla.fenix.settings.trustpanel
 
 import androidx.activity.result.ActivityResultLauncher
+import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.mockk.Called
 import io.mockk.coVerify
 import io.mockk.every
@@ -34,6 +35,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
+import org.junit.runner.RunWith
 import org.mozilla.fenix.components.AppStore
 import org.mozilla.fenix.components.PermissionStorage
 import org.mozilla.fenix.settings.PhoneFeature
@@ -48,6 +50,7 @@ import org.mozilla.fenix.settings.trustpanel.store.WebsitePermission
 import org.mozilla.fenix.trackingprotection.TrackerBuckets
 import org.mozilla.fenix.utils.Settings
 
+@RunWith(AndroidJUnit4::class)
 class TrustPanelMiddlewareTest {
     private lateinit var appStore: AppStore
     private lateinit var engine: Engine

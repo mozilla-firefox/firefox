@@ -107,6 +107,7 @@ class ProjectPlugin : Plugin<Project> {
         configureGleanSubstitution(project, extraProperties)
         configureGleanPythonEnvDir(project, substs)
         configureGleanVersionResolution(project)
+        configureCoreKtxAlignment(project)
         configureKtfmt(project, mozilla, formatters.ktfmt)
         configureGeckoViewSpotless(project, mozilla, formatters.googleJavaFormat)
         configureDetekt(project, mozilla)
@@ -499,6 +500,19 @@ class ProjectPlugin : Plugin<Project> {
         }
         project.pluginManager.withPlugin("com.android.library", action)
         project.pluginManager.withPlugin("com.android.application", action)
+    }
+
+    // androidx.core constrains core-ktx to its own version only in its runtime variant, so compile classpaths
+    // otherwise resolve whatever core-ktx other AndroidX libraries request, whose copies of core's Kotlin
+    // extensions lack core's newer deprecations and can shadow them.
+    private fun configureCoreKtxAlignment(project: Project) {
+        project.pluginManager.withPlugin("com.android.base") {
+            val libs = project.extensions.getByType(VersionCatalogsExtension::class.java).named("libs")
+            val coreKtx = "androidx.core:core-ktx:${libs.findVersion("core").get().requiredVersion}"
+            project.configurations.matching { it.name == "implementation" }.configureEach {
+                project.dependencies.constraints.add(name, coreKtx)
+            }
+        }
     }
 
     companion object {
