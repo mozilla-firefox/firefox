@@ -5,8 +5,8 @@
 // Please pull this list from, and only from https://publicsuffix.org/list/public_suffix_list.dat,
 // rather than any other VCS sites. Pulling from any other URL is not guaranteed to be supported.
 
-// VERSION: 2026-12-17_07-21-38_UTC
-// COMMIT: d55ac0cfb7319178f9a0fa26a12a5d259a553226
+// VERSION: 2026-12-18_13-31-53_UTC
+// COMMIT: 12c041cdee5e0c1f58bbb79e9b5bb8866d556023
 
 // Instructions on pulling and using this list can be found at https://publicsuffix.org/list/.
 
@@ -13026,6 +13026,10 @@ ctfd.io
 // Submitted by Curia <psl@crbts.app>
 crbts.app
 
+// Cutvey LLC : https://cutveysites.com/
+// Submitted by Vipul Bindra <contact@cutvey.com>
+cutveysites.com
+
 // cyber_Folks S.A. : https://cyberfolks.pl
 // Submitted by Bartlomiej Kida <security@cyberfolks.pl>
 cfolks.pl
@@ -14860,9 +14864,17 @@ we.bs
 filegear-sg.me
 ggff.net
 
+// liveme : https://liveme.dev/
+// Submitted by liveme Security <security@liveme.page>
+liveme.page
+
 // Localcert : https://localcert.dev
 // Submitted by Lann Martin <security@localcert.dev>
 *.user.localcert.dev
+
+// localhost.cc : https://localhost.cc/
+// Submitted by localhost.cc Team <security@localhost.cc>
+localhost.cc
 
 // Localtonet : https://localtonet.com/
 // Submitted by Burak Isleyici <support@localtonet.com>
@@ -14995,6 +15007,10 @@ polyspace.com
 // May First - People Link : https://mayfirst.org/
 // Submitted by Jamie McClelland <info@mayfirst.org>
 mayfirst.info
+
+// Maze : https://maze.co/
+// Submitted by Karl Hepler <sre@maze.design>
+mazeusercontent.co
 
 // McHost : https://mchost.ru
 // Submitted by Evgeniy Subbotin <e.subbotin@mchost.ru>
@@ -15597,6 +15613,10 @@ simplesite.pl
 123paginaweb.pt
 123minsida.se
 
+// One9x : https://one9x.com
+// Submitted by Raman Kumar <security@one9x.com>
+one9x.app
+
 // ONID : https://get.onid.ca
 // Submitted by ONID Engineering Team <psl@onid.ca>
 onid.ca
@@ -15707,6 +15727,10 @@ pgfog.com
 gotpantheon.com
 pantheonsite.io
 
+// Path Systems : https://path.dev/
+// Submitted by Nagaraj <psl@path.dev>
+path.build
+
 // Paywhirl, Inc : https://paywhirl.com/
 // Submitted by Daniel Netzer <dan@paywhirl.com>
 *.paywhirl.com
@@ -15766,6 +15790,10 @@ playcode.site
 // Pley AB : https://www.pley.com/
 // Submitted by Henning Pohl <infra@pley.com>
 pley.games
+
+// Plurabase : https://plurabase.com/
+// Submitted by Plurabase Security <abuse@plurabase.com>
+plurabase.app
 
 // Popcan : https://popcan.app/
 // Submitted by Jonas Danila <security@cans.page>
@@ -16009,6 +16037,10 @@ devices.resinstaging.io
 // Retool : https://retool.com
 // Submitted by Andrew Guan <security@retool.com>
 retool.app
+
+// Rigaway : https://rigaway.com/
+// Submitted by Rigaway <security@rigaway.com>
+rigaway.app
 
 // Riseup Networks : https://riseup.net
 // Submitted by Micah Anderson <micah@riseup.net>
@@ -16782,6 +16814,10 @@ hk.org
 // UK Intis Telecom LTD : https://it.com
 // Submitted by ITComdomains <to@it.com>
 it.com
+
+// uk.app : https://uk.app
+// Submitted by adminukapp <hostmaster@uk.app>
+uk.app
 
 // Umso Software Inc. : https://www.umso.com
 // Submitted by Alexis Taylor <security@umso.com>
