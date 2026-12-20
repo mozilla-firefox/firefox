@@ -67,18 +67,6 @@ class OnDiskMessageMetadataStorageTest {
     }
 
     @Test
-    fun `WHEN calling clear THEN remove all metadata in memory and on disk`() = runTest {
-        storage.addMetadata(Message.Metadata("id"))
-        assertEquals(setOf("id"), storage.readFromDisk().keys)
-
-        storage.clear()
-
-        assertEquals(emptyMap<String, Message.Metadata>(), storage.metadataMap)
-        assertEquals(emptyMap<String, Message.Metadata>(), storage.readFromDisk())
-        assertEquals(emptyMap<String, Message.Metadata>(), storage.getMetadata())
-    }
-
-    @Test
     fun `WHEN calling updateMetadata THEN delegate to addMetadata`() = runTest {
         val spiedStorage = spy(storage)
         val metadata = Message.Metadata("id")

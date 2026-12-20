@@ -957,17 +957,6 @@
         </receiver>
 
         <receiver
-          android:name="org.mozilla.fenix.messaging.QAMessagingSystemReceiver"
-          android:exported="true"
-          android:enabled="true"
-          android:permission="android.permission.DUMP">
-          <intent-filter>
-            <action android:name="org.mozilla.fenix.MESSAGING_RESET_APP" />
-            <action android:name="org.mozilla.fenix.MESSAGING_LOG_STATE" />
-          </intent-filter>
-        </receiver>
-
-        <receiver
           android:name="org.mozilla.fenix.experiments.QANimbusToolingReceiver"
           android:exported="true"
           android:enabled="true"
