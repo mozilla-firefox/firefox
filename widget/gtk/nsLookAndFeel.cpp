@@ -198,6 +198,11 @@ bool nsLookAndFeel::RecomputeDBusAppearanceSetting(const nsACString& aKey,
     mDBusSettings.mPrefersContrast = g_variant_get_uint32(aValue) == 1;
     return mDBusSettings.mPrefersContrast != old;
   }
+  if (aKey.EqualsLiteral("reduced-motion")) {
+    const bool old = mDBusSettings.mPrefersReducedMotion;
+    mDBusSettings.mPrefersReducedMotion = g_variant_get_uint32(aValue) == 1;
+    return mDBusSettings.mPrefersReducedMotion != old;
+  }
   if (aKey.EqualsLiteral("color-scheme")) {
     const auto old = mDBusSettings.mColorScheme;
     mDBusSettings.mColorScheme = [&] {
@@ -1107,7 +1112,7 @@ nsresult nsLookAndFeel::NativeGetInt(IntID aID, int32_t& aResult) {
       break;
     case IntID::PrefersReducedMotion: {
       EnsureInit();
-      aResult = mPrefersReducedMotion;
+      aResult = mDBusSettings.mPrefersReducedMotion || mPrefersReducedMotion;
       break;
     }
     case IntID::SystemUsesDarkTheme: {

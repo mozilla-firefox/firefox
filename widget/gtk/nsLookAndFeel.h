@@ -219,6 +219,7 @@ class nsLookAndFeel final : public nsXPLookAndFeel {
   struct DBusSettings {
     mozilla::Maybe<ColorScheme> mColorScheme;
     bool mPrefersContrast = false;
+    bool mPrefersReducedMotion = false;
     // Transparent means no accent-color. Note that the real accent color cannot
     // have transparency.
     ColorPair mAccentColor{NS_TRANSPARENT, NS_TRANSPARENT};
