@@ -29,6 +29,8 @@ const IS_DEFAULT_WINDOW_PREF = "browser.smartwindow.isDefaultWindow";
 const MEMORIES_CHATS_CHECKBOX_ID = "memories-chats";
 const MEMORIES_BROWSING_CHECKBOX_ID = "memories-browsing";
 const SET_DEFAULT_CHECKBOX_ID = "set-default-window";
+// Set by the Smart Window about:welcome screen, which already welcomed the user.
+const SKIP_INTRO_PREF = "messaging-system-action.smartwindow.skipFirstRunIntro";
 // Screens that must always be shown during first run and cannot be hidden via
 // the hiddenOnboardingScreenIds Nimbus variable.
 const NON_REMOVABLE_SCREEN_IDS = new Set([
@@ -679,7 +681,12 @@ async function renderFirstRun() {
     if (loaded) {
       const modelData = await getAllModelsData();
       const onboarding = document.createElement("smartwindow-onboarding");
-      onboarding.autoAdvanceMS = autoAdvanceMS;
+      onboarding.autoAdvanceMS = Services.prefs.getBoolPref(
+        SKIP_INTRO_PREF,
+        false
+      )
+        ? 0
+        : autoAdvanceMS;
       onboarding.recommendedModelChoiceId =
         getPromotedChoiceId(modelData) ?? AUTO_MODEL_CHOICE_ID;
       onboarding.modelChoiceId = onboarding.recommendedModelChoiceId;
@@ -691,6 +698,14 @@ async function renderFirstRun() {
       onboarding.addEventListener(
         "smartwindow-onboarding:impression",
         recordSinglePageImpression
+      );
+      onboarding.addEventListener(
+        "smartwindow-onboarding:impression",
+        ({ detail }) => {
+          if (detail.screen === "setup") {
+            Services.prefs.clearUserPref(SKIP_INTRO_PREF);
+          }
+        }
       );
       onboarding.addEventListener(
         "smartwindow-onboarding:change",
