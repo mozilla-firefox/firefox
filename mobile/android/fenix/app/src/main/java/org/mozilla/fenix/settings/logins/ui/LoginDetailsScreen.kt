@@ -101,13 +101,13 @@ internal fun LoginDetailsScreen(store: LoginsStore) {
         ) {
             Spacer(modifier = Modifier.height(FirefoxTheme.layout.space.static200))
             LoginDetailsUrl(store = store, url = detailState.login.url)
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(FirefoxTheme.layout.space.static100))
             LoginDetailsUsername(
                 store = store,
                 snackbarHostState = snackbarHostState,
                 username = detailState.login.username,
             )
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(FirefoxTheme.layout.space.static100))
             LoginDetailsPassword(
                 store = store,
                 snackbarHostState = snackbarHostState,

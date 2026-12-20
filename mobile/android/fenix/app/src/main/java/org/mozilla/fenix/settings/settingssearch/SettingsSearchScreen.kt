@@ -159,7 +159,13 @@ private fun SearchResults(
             }
 
             item {
-                HorizontalDivider(modifier = Modifier.padding(top = 8.dp, bottom = 12.dp))
+                HorizontalDivider(
+                    modifier =
+                        Modifier.padding(
+                            top = FirefoxTheme.layout.space.static100,
+                            bottom = FirefoxTheme.layout.space.static150,
+                        )
+                )
             }
         }
     }
@@ -186,7 +192,14 @@ private fun RecentSearchesContent(
 
     Column(modifier = modifier) {
         Row(
-            modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp).padding(start = 16.dp, top = 12.dp, bottom = 6.dp),
+            modifier =
+                Modifier.fillMaxWidth()
+                    .heightIn(min = 50.dp)
+                    .padding(
+                        start = FirefoxTheme.layout.space.static200,
+                        top = FirefoxTheme.layout.space.static150,
+                        bottom = 6.dp,
+                    ),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -228,7 +241,7 @@ private fun EmptySearchResultsView(modifier: Modifier = Modifier) {
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(FirefoxTheme.layout.space.static100),
         ) {
             Image(
                 modifier = Modifier.size(77.dp),

@@ -68,9 +68,9 @@ internal fun EditLoginScreen(store: LoginsStore) {
         ) {
             Spacer(modifier = Modifier.height(FirefoxTheme.layout.space.static200))
             EditLoginUrl(url = editState.login.url)
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(FirefoxTheme.layout.space.static100))
             EditLoginUsername(store = store, user = editState.login.username)
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(FirefoxTheme.layout.space.static100))
             EditLoginPassword(store = store, pass = editState.login.password)
         }
     }

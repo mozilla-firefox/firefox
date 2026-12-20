@@ -231,7 +231,7 @@ class TrustPanelFragment : BottomSheetDialogFragment() {
                                 bottom = FirefoxTheme.layout.space.static200,
                             )
                         } else {
-                            Modifier.padding(top = 8.dp, bottom = 5.dp)
+                            Modifier.padding(top = FirefoxTheme.layout.space.static100, bottom = 5.dp)
                         }
                         .fillMaxWidth(0.1f),
                 onRequestDismiss = ::dismiss,

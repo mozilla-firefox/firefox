@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import androidx.fragment.app.Fragment
 import androidx.fragment.compose.content
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -77,7 +76,7 @@ class PageSummariesSettingsFragment : Fragment(), SystemInsetsPaddedFragment {
             FirefoxTheme {
                 SummarizeSettingsContent(
                     store = store,
-                    modifier = Modifier.padding(horizontal = 16.dp),
+                    modifier = Modifier.padding(horizontal = FirefoxTheme.layout.space.static200),
                 )
             }
         }

@@ -295,9 +295,10 @@ private fun EmptyList(
         contentAlignment = Alignment.TopCenter,
     ) {
         Column(
-            modifier = Modifier.padding(16.dp).width(FirefoxTheme.layout.size.containerMaxWidth),
+            modifier =
+                Modifier.padding(FirefoxTheme.layout.space.static200).width(FirefoxTheme.layout.size.containerMaxWidth),
             horizontalAlignment = Alignment.Start,
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+            verticalArrangement = Arrangement.spacedBy(FirefoxTheme.layout.space.static200),
         ) {
             Text(
                 text =

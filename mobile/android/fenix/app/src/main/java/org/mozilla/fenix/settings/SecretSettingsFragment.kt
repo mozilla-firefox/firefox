@@ -16,7 +16,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.core.content.edit
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.NavDirections
@@ -85,7 +84,12 @@ class SecretSettingsFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFra
                         FirefoxTheme {
                             FilledButton(
                                 text = stringResource(R.string.preferences_debug_settings_reset_defaults),
-                                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 24.dp),
+                                modifier =
+                                    Modifier.fillMaxWidth()
+                                        .padding(
+                                            horizontal = FirefoxTheme.layout.space.static200,
+                                            vertical = FirefoxTheme.layout.space.static300,
+                                        ),
                                 onClick = ::showResetConfirmationDialog,
                             )
                         }

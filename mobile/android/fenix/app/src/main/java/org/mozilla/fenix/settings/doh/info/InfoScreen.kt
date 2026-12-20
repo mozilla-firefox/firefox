@@ -88,7 +88,7 @@ private fun Title(title: String) {
             Modifier.padding(
                 start = 72.dp,
                 top = 6.dp,
-                end = 16.dp,
+                end = FirefoxTheme.layout.space.static200,
                 bottom = 6.dp,
             )
     ) {
@@ -114,14 +114,14 @@ private fun BulletTextWithOptionalLink(
             modifier.padding(
                 start = 72.dp,
                 top = 6.dp,
-                end = 16.dp,
+                end = FirefoxTheme.layout.space.static200,
                 bottom = 6.dp,
             )
     ) {
         CompositionLocalProvider(LocalContentColor provides color) {
             Text(
                 text = "•",
-                modifier = Modifier.padding(end = 8.dp),
+                modifier = Modifier.padding(end = FirefoxTheme.layout.space.static100),
                 style = style,
             )
 

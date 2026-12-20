@@ -152,7 +152,10 @@ private fun FirefoxLabsScreenContent(
                             modifier = Modifier.wrapContentWidth(Alignment.CenterHorizontally),
                             predicate = { isWideScreen },
                         )
-                        .padding(horizontal = 16.dp, vertical = 24.dp),
+                        .padding(
+                            horizontal = FirefoxTheme.layout.space.static200,
+                            vertical = FirefoxTheme.layout.space.static300,
+                        ),
                 enabled = labsItems.any { it.enrolled },
                 onClick = onRestoreDefaultsButtonClick,
             )

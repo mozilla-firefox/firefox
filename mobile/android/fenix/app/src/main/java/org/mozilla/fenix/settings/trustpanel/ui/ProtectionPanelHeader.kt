@@ -88,12 +88,12 @@ internal fun ProtectionPanelHeader(
     }
 
     Row(
-        modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
+        modifier = modifier.fillMaxWidth().padding(horizontal = FirefoxTheme.layout.space.static200, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         ProtectionPanelIcon(url = websiteInfoState.websiteUrl, icon = icon)
 
-        Spacer(modifier = Modifier.width(16.dp))
+        Spacer(modifier = Modifier.width(FirefoxTheme.layout.space.static200))
 
         Column(modifier = Modifier.weight(1f)) {
             Text(

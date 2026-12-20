@@ -19,7 +19,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
-import androidx.compose.ui.unit.dp
 import mozilla.components.compose.base.button.IconButton
 import mozilla.components.compose.base.text.Text
 import mozilla.components.compose.base.text.value
@@ -69,7 +68,7 @@ private fun EyePasswordIconButtonPreview(@PreviewParameter(PreviewThemeProvider:
                 state = rememberTextFieldState("password"),
                 placeholder = "",
                 errorText = "",
-                modifier = Modifier.fillMaxWidth().padding(8.dp),
+                modifier = Modifier.fillMaxWidth().padding(FirefoxTheme.layout.space.static100),
                 label = "",
                 trailingIcon = {
                     EyePasswordIconButton(

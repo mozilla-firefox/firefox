@@ -319,7 +319,14 @@ private fun WebsitePermissionsMenuGroup(
     onToggleablePermissionClick: (WebsitePermission.Toggleable) -> Unit,
 ) {
     Column {
-        Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+        Row(
+            modifier =
+                Modifier.fillMaxWidth()
+                    .padding(
+                        horizontal = FirefoxTheme.layout.space.static200,
+                        vertical = FirefoxTheme.layout.space.static100,
+                    )
+        ) {
             Text(
                 text = stringResource(id = R.string.protection_panel_permissions_title),
                 color = MaterialTheme.colorScheme.onSurface,
@@ -429,7 +436,7 @@ private fun AutoplayDropdownMenu(
                 style = FirefoxTheme.typography.body1,
             )
 
-            Spacer(modifier = Modifier.width(4.dp))
+            Spacer(modifier = Modifier.width(FirefoxTheme.layout.space.static50))
 
             Box {
                 Icon(

@@ -52,11 +52,11 @@ internal fun UnlockScreen(
 ) {
     Surface {
         Column(
-            modifier = Modifier.fillMaxSize().padding(bottom = 24.dp),
+            modifier = Modifier.fillMaxSize().padding(bottom = FirefoxTheme.layout.space.static300),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.SpaceBetween,
         ) {
-            Spacer(modifier = Modifier.height(32.dp))
+            Spacer(modifier = Modifier.height(FirefoxTheme.layout.space.static400))
 
             Header(title)
 
@@ -68,12 +68,12 @@ internal fun UnlockScreen(
 @Composable
 private fun Header(title: String) {
     Column(
-        modifier = Modifier.padding(horizontal = 16.dp),
+        modifier = Modifier.padding(horizontal = FirefoxTheme.layout.space.static200),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Logo()
 
-        Spacer(modifier = Modifier.height(24.dp))
+        Spacer(modifier = Modifier.height(FirefoxTheme.layout.space.static300))
 
         Text(
             text = title,
@@ -87,7 +87,7 @@ private fun Header(title: String) {
 @Composable
 private fun Logo() {
     Row(
-        modifier = Modifier.padding(32.dp).height(62.dp),
+        modifier = Modifier.padding(FirefoxTheme.layout.space.static400).height(62.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Image(
@@ -115,7 +115,7 @@ private fun Footer(onUnlockClicked: () -> Unit, onLeaveClicked: () -> Unit) {
 
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier.padding(horizontal = 16.dp).fillMaxWidth(fillWidthFraction),
+        modifier = Modifier.padding(horizontal = FirefoxTheme.layout.space.static200).fillMaxWidth(fillWidthFraction),
     ) {
         FilledButton(
             text = stringResource(id = R.string.logins_biometric_unlock_button),
@@ -123,7 +123,7 @@ private fun Footer(onUnlockClicked: () -> Unit, onLeaveClicked: () -> Unit) {
             onClick = onUnlockClicked,
         )
 
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(FirefoxTheme.layout.space.static100))
 
         TextButton(
             text = stringResource(R.string.logins_biometric_leave_button),

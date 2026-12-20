@@ -21,7 +21,6 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
-import androidx.compose.ui.unit.dp
 import mozilla.components.ui.icons.R as iconsR
 import org.mozilla.fenix.R
 import org.mozilla.fenix.components.menu.compose.MenuGroup
@@ -60,7 +59,7 @@ internal fun TrackersBlockedPanel(
     ) {
         Column {
             Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = FirefoxTheme.layout.space.static150),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
@@ -76,7 +75,7 @@ internal fun TrackersBlockedPanel(
                 )
             }
 
-            Spacer(modifier = Modifier.height(4.dp))
+            Spacer(modifier = Modifier.height(FirefoxTheme.layout.space.static50))
 
             MenuGroup {
                 TrackingProtectionCategory.entries

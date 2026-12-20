@@ -13,7 +13,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.PreviewLightDark
-import androidx.compose.ui.unit.dp
 import org.mozilla.fenix.theme.FirefoxTheme
 
 /**
@@ -23,7 +22,7 @@ import org.mozilla.fenix.theme.FirefoxTheme
  */
 @Composable
 fun SettingsSearchSectionHeader(title: String) {
-    Box(modifier = Modifier.fillMaxWidth().padding(all = 16.dp)) {
+    Box(modifier = Modifier.fillMaxWidth().padding(all = FirefoxTheme.layout.space.static200)) {
         Text(
             text = title,
             style = FirefoxTheme.typography.headline8,

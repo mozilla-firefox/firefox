@@ -188,7 +188,13 @@ internal fun DataChoicesUi(
                     )
             }
             if (section != items.last()) {
-                HorizontalDivider(modifier = Modifier.padding(top = 16.dp, bottom = 24.dp))
+                HorizontalDivider(
+                    modifier =
+                        Modifier.padding(
+                            top = FirefoxTheme.layout.space.static200,
+                            bottom = FirefoxTheme.layout.space.static300,
+                        )
+                )
             }
         }
     }
@@ -230,7 +236,7 @@ private fun CrashReportsSection(
             modifier = Modifier.padding(horizontal = FirefoxTheme.layout.space.dynamic200),
         )
 
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(FirefoxTheme.layout.space.static200))
 
         Text(
             text = stringResource(R.string.crash_reporting_description),
@@ -238,7 +244,7 @@ private fun CrashReportsSection(
             style = FirefoxTheme.typography.body2,
         )
 
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(FirefoxTheme.layout.space.static200))
 
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             CrashReportOption.entries.forEach { crashReportOption ->
@@ -257,7 +263,7 @@ private fun CrashReportsSection(
             }
         }
 
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(FirefoxTheme.layout.space.static200))
 
         LearnMoreLink(onLearnMoreClicked, learnMoreText)
     }
@@ -291,7 +297,7 @@ private fun TogglePreferenceSection(
             modifier = Modifier.padding(horizontal = FirefoxTheme.layout.space.dynamic200),
         )
 
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(FirefoxTheme.layout.space.static200))
 
         SwitchListItem(
             label = preferenceTitle,
@@ -308,7 +314,7 @@ private fun TogglePreferenceSection(
             onClick = { onToggleChanged() },
         )
 
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(FirefoxTheme.layout.space.static200))
 
         LearnMoreLink(onLearnMoreClicked, learnMoreText)
     }
@@ -331,7 +337,7 @@ private fun StudiesSection(
     onClick: () -> Unit,
 ) {
     Column(
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        verticalArrangement = Arrangement.spacedBy(FirefoxTheme.layout.space.static200),
         modifier = Modifier.fillMaxWidth(),
     ) {
         SettingsSectionHeader(

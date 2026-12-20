@@ -199,7 +199,7 @@ private fun FormButtons(store: AddressStore) {
             store.dispatch(CancelTapped)
         }
 
-        Spacer(Modifier.width(8.dp))
+        Spacer(Modifier.width(FirefoxTheme.layout.space.static100))
 
         FilledButton(
             text = stringResource(R.string.addresses_save_button),

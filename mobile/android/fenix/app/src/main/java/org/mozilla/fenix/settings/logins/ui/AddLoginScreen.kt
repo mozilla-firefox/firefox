@@ -64,9 +64,9 @@ internal fun AddLoginScreen(store: LoginsStore) {
         ) {
             Spacer(modifier = Modifier.height(FirefoxTheme.layout.space.static200))
             AddLoginHost(store = store)
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(FirefoxTheme.layout.space.static100))
             AddLoginUsername(store = store)
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(FirefoxTheme.layout.space.static100))
             AddLoginPassword(store = store)
         }
     }
@@ -166,7 +166,7 @@ private fun AddLoginHost(store: LoginsStore) {
     )
 
     if ((host.isEmpty() || isValidHost(host)) && !isHttpOrHttps(host)) {
-        Spacer(modifier = Modifier.height(4.dp))
+        Spacer(modifier = Modifier.height(FirefoxTheme.layout.space.static50))
 
         Text(
             text = stringResource(R.string.add_login_hostname_invalid_text_3),

@@ -16,7 +16,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
-import androidx.compose.ui.unit.dp
 import mozilla.components.support.ktx.kotlin.tryGetHostFromUrl
 import org.mozilla.fenix.R
 import org.mozilla.fenix.components.menu.compose.MenuScaffold
@@ -42,7 +41,7 @@ internal fun TrackerCategoryDetailsPanel(
             )
         }
     ) {
-        Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+        Column(modifier = Modifier.fillMaxWidth().padding(horizontal = FirefoxTheme.layout.space.static200)) {
             val trackerCategoryTitle: String
             val trackerCategoryDescription: String
 
@@ -63,7 +62,7 @@ internal fun TrackerCategoryDetailsPanel(
                 style = FirefoxTheme.typography.headline8,
             )
 
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(FirefoxTheme.layout.space.static100))
 
             Text(
                 text = trackerCategoryDescription,
@@ -71,7 +70,7 @@ internal fun TrackerCategoryDetailsPanel(
                 style = FirefoxTheme.typography.body2,
             )
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(FirefoxTheme.layout.space.static200))
 
             Text(
                 text = stringResource(id = R.string.enhanced_tracking_protection_blocked),
@@ -79,7 +78,7 @@ internal fun TrackerCategoryDetailsPanel(
                 style = FirefoxTheme.typography.headline8,
             )
 
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(FirefoxTheme.layout.space.static100))
 
             detailedTrackerCategory?.let {
                 bucketedTrackers.get(detailedTrackerCategory, true).forEach {

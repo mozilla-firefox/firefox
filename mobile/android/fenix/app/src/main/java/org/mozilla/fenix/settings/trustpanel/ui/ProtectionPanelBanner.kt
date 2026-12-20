@@ -176,7 +176,7 @@ private fun ProtectionPanelBannerRow(
 ) {
     Row(
         modifier = Modifier.padding(horizontal = FirefoxTheme.layout.space.static200),
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        horizontalArrangement = Arrangement.spacedBy(FirefoxTheme.layout.space.static200),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Image(
@@ -187,7 +187,7 @@ private fun ProtectionPanelBannerRow(
 
         Column(
             modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+            verticalArrangement = Arrangement.spacedBy(FirefoxTheme.layout.space.static50),
         ) {
             CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
                 BannerTexts(title = content.title, description = content.description)
@@ -225,12 +225,12 @@ private fun ProtectionPanelGradientBanner(
     ) {
         Row(
             modifier = Modifier.padding(horizontal = FirefoxTheme.layout.space.static200),
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            horizontalArrangement = Arrangement.spacedBy(FirefoxTheme.layout.space.static200),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(
                 modifier = Modifier.padding(vertical = FirefoxTheme.layout.space.static150).weight(1f),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
+                verticalArrangement = Arrangement.spacedBy(FirefoxTheme.layout.space.static50),
             ) {
                 BannerTexts(title = title, description = description)
             }
