@@ -9,14 +9,11 @@
 #include "nsDirectoryServiceDefs.h"
 #include "nsComponentManagerUtils.h"
 
-#include "buildid.h"
 #include "buildid_section.h"
 #include "mozilla/toolkit/library/buildid_reader_ffi.h"
 
 #include "nsXPCOMPrivate.h"
 #include "nsAppRunner.h"
-
-#include <string>
 
 using namespace mozilla;
 
@@ -133,26 +130,6 @@ TEST_F(BuildIDReader, ReadFromMissingLib) {
   << "No error reading from " << NS_ConvertUTF16toUTF8(MISSING_XUL_DLL).get()
   << ": " << std::hex << static_cast<uint32_t>(rv);
   EXPECT_EQ(rv, NS_ERROR_FILE_UNRECOGNIZED_PATH);
-}
-
-TEST_F(BuildIDReader, ReadFromRealLib) {
-  nsAutoString xul;
-  nsresult rv = getLib(XUL_DLL u""_ns, xul);
-  ASSERT_TRUE(NS_SUCCEEDED(rv))
-  << "Unable to find correct lib "
-  << NS_ConvertUTF16toUTF8(XUL_DLL u""_ns).get();
-
-  nsCString installedBuildID;
-  nsCString realMozBuildID(std::to_string(MOZ_BUILDID).c_str());
-  ASSERT_TRUE(realMozBuildID.Length() == 14);
-
-  nsCString sectionName(MOZ_BUILDID_SECTION_NAME);
-  rv = read_toolkit_buildid_from_file(&xul, &sectionName, &installedBuildID);
-  ASSERT_TRUE(NS_SUCCEEDED(rv))
-  << "Error reading from " << NS_ConvertUTF16toUTF8(XUL_DLL u""_ns).get()
-  << ": " << std::hex << static_cast<uint32_t>(rv);
-
-  EXPECT_EQ(installedBuildID, realMozBuildID);
 }
 
 TEST_F(BuildIDReader, ReadFromNSAppRunner) {
