@@ -152,7 +152,7 @@ const kPrefChangedTopic = "nsPref:changed";
 
 // Helper function to hash the network ID concatenated with telemetry client ID.
 // This prevents us from being able to tell if 2 clients are on the same network.
-function getHashedNetworkID() {
+async function getHashedNetworkID() {
   let currentNetworkID = lazy.gNetworkLinkService.networkID;
   if (!currentNetworkID) {
     return "";
@@ -164,7 +164,7 @@ function getHashedNetworkID() {
 
   hasher.init(Ci.nsICryptoHash.SHA256);
   // Concat the client ID with the network ID before hashing.
-  let clientNetworkID = lazy.ClientID.getClientID() + currentNetworkID;
+  let clientNetworkID = (await lazy.ClientID.getClientID()) + currentNetworkID;
   hasher.update(
     clientNetworkID.split("").map(c => c.charCodeAt(0)),
     clientNetworkID.length
@@ -519,6 +519,7 @@ export const DoHController = {
       lazy.Heuristics.Telemetry.incomplete
     );
     let results = await lazy.Heuristics.run();
+    let networkID = await getHashedNetworkID();
 
     if (
       !lazy.gNetworkLinkService.isLinkUp ||
@@ -565,7 +566,7 @@ export const DoHController = {
       // care about the startup case though - we want to look at whether the
       // heuristics result is consistent for networkIDs often seen at startup.
       // TODO: Use this data to implement cached results to use early at startup.
-      networkID: getHashedNetworkID(),
+      networkID,
     };
 
     const oHTTPexperiment = lazy.NimbusFeatures.dooh.getEnrollmentMetadata(

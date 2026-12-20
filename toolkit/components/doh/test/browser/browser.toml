@@ -19,6 +19,8 @@ run-if = [
 
 ["browser_extensionControl.js"]
 
+["browser_heuristics_networkID.js"]
+
 ["browser_platformDetection.js"]
 
 ["browser_policyOverride.js"]
