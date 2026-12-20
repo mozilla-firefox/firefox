@@ -20,7 +20,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewLightDark
-import androidx.compose.ui.unit.dp
 import mozilla.components.compose.base.button.OutlinedButton
 import mozilla.components.compose.base.theme.AcornTheme
 import mozilla.components.feature.summarize.DownloadInProgressAction
@@ -79,7 +78,7 @@ private fun DownloadProgressContent(
             text = stringResource(R.string.mozac_summarize_download_progress_caption, bytesDownloaded, bytesToDownload),
             style = AcornTheme.typography.caption,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.align(Alignment.Start).padding(8.dp),
+            modifier = Modifier.align(Alignment.Start).padding(AcornTheme.layout.space.static100),
         )
 
         Spacer(Modifier.height(AcornTheme.layout.space.static300))

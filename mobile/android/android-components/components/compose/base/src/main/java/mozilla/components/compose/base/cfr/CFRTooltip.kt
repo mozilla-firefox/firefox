@@ -245,7 +245,7 @@ private fun CFRContentLayout(
                     LocalTextStyle provides AcornTheme.typography.headline8,
                     content = it,
                 )
-                Spacer(modifier = Modifier.size(8.dp))
+                Spacer(modifier = Modifier.size(AcornTheme.layout.space.static100))
             }
 
             CompositionLocalProvider(

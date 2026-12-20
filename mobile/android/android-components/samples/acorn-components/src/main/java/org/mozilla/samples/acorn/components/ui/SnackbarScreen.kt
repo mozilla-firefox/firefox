@@ -21,7 +21,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import mozilla.components.compose.base.annotation.FlexibleWindowLightDarkPreview
@@ -69,7 +68,7 @@ fun SnackbarScreen(onNavigateUp: () -> Unit = {}) {
         },
     ) { innerPadding ->
         SnackbarContent(
-            modifier = Modifier.fillMaxSize().padding(innerPadding).padding(16.dp),
+            modifier = Modifier.fillMaxSize().padding(innerPadding).padding(AcornTheme.layout.space.static200),
             snackbarHostState = snackbarHostState,
             scope = scope,
         )
@@ -84,7 +83,7 @@ private fun SnackbarContent(
 ) {
     Column(
         modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        verticalArrangement = Arrangement.spacedBy(AcornTheme.layout.space.static200),
     ) {
         FilledButton(
             text = "Show Snackbar",

@@ -29,7 +29,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewLightDark
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -68,7 +67,7 @@ fun SelectAccountDialog(
     Column(modifier = modifier.fillMaxWidth()) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(16.dp),
+            modifier = Modifier.padding(AcornTheme.layout.space.static200),
         ) {
             if (icon != null) {
                 // The slot is held while the icon decodes, so the title does not shift once it lands.
@@ -81,7 +80,7 @@ fun SelectAccountDialog(
                     )
                 } ?: Spacer(Modifier.size(iconDp))
 
-                Spacer(Modifier.width(4.dp))
+                Spacer(Modifier.width(AcornTheme.layout.space.static50))
             }
 
             Text(
@@ -104,7 +103,7 @@ fun SelectAccountDialog(
             AccountItem(account = account, colors = colors, onClick = onAccountClick)
         }
 
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(AcornTheme.layout.space.static200))
     }
 }
 
@@ -134,9 +133,9 @@ private fun AccountItem(
                 bitmap = bitmap,
                 contentDescription = null,
                 contentScale = ContentScale.FillWidth,
-                modifier = Modifier.padding(horizontal = 16.dp).size(iconDp),
+                modifier = Modifier.padding(horizontal = AcornTheme.layout.space.static200).size(iconDp),
             )
-        } ?: Spacer(Modifier.padding(horizontal = 16.dp).size(iconDp))
+        } ?: Spacer(Modifier.padding(horizontal = AcornTheme.layout.space.static200).size(iconDp))
     }
 }
 

@@ -54,9 +54,9 @@ private fun ElevationSample(
     elevation: Dp,
 ) {
     Row(
-        modifier = Modifier.padding(all = 12.dp),
+        modifier = Modifier.padding(all = AcornTheme.layout.space.static150),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(space = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(space = AcornTheme.layout.space.static200),
     ) {
         Text(
             text = tokenName,
@@ -66,7 +66,10 @@ private fun ElevationSample(
                         color = MaterialTheme.colorScheme.surfaceContainerHighest,
                         shape = MaterialTheme.shapes.large,
                     )
-                    .padding(horizontal = 16.dp, vertical = 4.dp),
+                    .padding(
+                        horizontal = AcornTheme.layout.space.static200,
+                        vertical = AcornTheme.layout.space.static50,
+                    ),
         )
 
         Card(

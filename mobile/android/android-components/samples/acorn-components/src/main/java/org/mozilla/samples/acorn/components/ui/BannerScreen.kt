@@ -20,7 +20,6 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.unit.dp
 import mozilla.components.compose.base.Banner
 import mozilla.components.compose.base.annotation.FlexibleWindowLightDarkPreview
 import mozilla.components.compose.base.button.IconButton
@@ -59,8 +58,8 @@ fun BannerScreen(onNavigateUp: () -> Unit = {}) {
                 Modifier.fillMaxSize()
                     .padding(innerPadding)
                     .verticalScroll(rememberScrollState())
-                    .padding(vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+                    .padding(vertical = AcornTheme.layout.space.static200),
+            verticalArrangement = Arrangement.spacedBy(AcornTheme.layout.space.static200),
         ) {
             BasicBannerSection()
             HorizontalDivider()
@@ -74,8 +73,8 @@ fun BannerScreen(onNavigateUp: () -> Unit = {}) {
 @Composable
 private fun BasicBannerSection() {
     Column(
-        modifier = Modifier.padding(horizontal = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        modifier = Modifier.padding(horizontal = AcornTheme.layout.space.static200),
+        verticalArrangement = Arrangement.spacedBy(AcornTheme.layout.space.static200),
     ) {
         Text(text = "Basic Banner", style = AcornTheme.typography.subtitle1)
 
@@ -90,8 +89,8 @@ private fun BasicBannerSection() {
 @Composable
 private fun BannerWithTitleSection() {
     Column(
-        modifier = Modifier.padding(horizontal = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        modifier = Modifier.padding(horizontal = AcornTheme.layout.space.static200),
+        verticalArrangement = Arrangement.spacedBy(AcornTheme.layout.space.static200),
     ) {
         Text(text = "Banner with Title", style = AcornTheme.typography.subtitle1)
 
@@ -107,8 +106,8 @@ private fun BannerWithTitleSection() {
 @Composable
 private fun BannerWithActionsSection() {
     Column(
-        modifier = Modifier.padding(horizontal = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        modifier = Modifier.padding(horizontal = AcornTheme.layout.space.static200),
+        verticalArrangement = Arrangement.spacedBy(AcornTheme.layout.space.static200),
     ) {
         Text(text = "Banner with Actions", style = AcornTheme.typography.subtitle1)
 

@@ -125,7 +125,7 @@ internal fun AnimatedPillButton(
     Box(
         contentAlignment = Alignment.Center,
         modifier =
-            Modifier.padding(horizontal = 4.dp)
+            Modifier.padding(horizontal = AcornTheme.layout.space.static50)
                 .height(40.dp)
                 .then(if (animatedWidthDp != Dp.Unspecified) Modifier.width(animatedWidthDp) else Modifier)
                 .onSizeChanged { size ->
@@ -146,7 +146,7 @@ internal fun AnimatedPillButton(
                 },
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 8.dp),
+            modifier = Modifier.padding(horizontal = AcornTheme.layout.space.static100),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             LayeredIcon(
@@ -156,7 +156,7 @@ internal fun AnimatedPillButton(
                 isHighlighted = highlighted,
             )
 
-            Spacer(modifier = Modifier.width(4.dp))
+            Spacer(modifier = Modifier.width(AcornTheme.layout.space.static50))
 
             Text(
                 text = text,

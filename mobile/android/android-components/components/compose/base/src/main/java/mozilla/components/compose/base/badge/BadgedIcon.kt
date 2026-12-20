@@ -110,8 +110,9 @@ private fun BadgedIconPreview(@PreviewParameter(BadgeProvider::class) state: The
     val config = state.value
     AcornTheme(state.theme) {
         Column(
-            modifier = Modifier.background(MaterialTheme.colorScheme.background).padding(16.dp),
-            verticalArrangement = spacedBy(16.dp),
+            modifier =
+                Modifier.background(MaterialTheme.colorScheme.background).padding(AcornTheme.layout.space.static200),
+            verticalArrangement = spacedBy(AcornTheme.layout.space.static200),
         ) {
             BadgedIcon(
                 isHighlighted = config.isHighlighted,
@@ -127,7 +128,10 @@ private fun BadgedIconPreview(@PreviewParameter(BadgeProvider::class) state: The
 @PreviewNumericSystems
 private fun BadgedIconNumericSystemsPreview() {
     AcornTheme(Theme.Light) {
-        Column(modifier = Modifier.background(MaterialTheme.colorScheme.background).padding(16.dp)) {
+        Column(
+            modifier =
+                Modifier.background(MaterialTheme.colorScheme.background).padding(AcornTheme.layout.space.static200)
+        ) {
             BadgedIcon(
                 isHighlighted = true,
                 painter = painterResource(iconsR.drawable.mozac_ic_download_24),

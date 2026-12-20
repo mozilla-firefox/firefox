@@ -50,6 +50,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
 import kotlin.math.cos
 import kotlin.math.sin
+import mozilla.components.compose.base.theme.AcornTheme
 
 private object GradientDefaults {
     const val ANGLE_DEG = 96.74f
@@ -162,7 +163,8 @@ private fun SummaryLoadingGradientPreview() {
                     text =
                         "Lorem ipsum dolor sit amet, consectetur adipiscing elit. " +
                             "Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.",
-                    modifier = Modifier.fillMaxWidth().padding(16.dp).align(Alignment.Center),
+                    modifier =
+                        Modifier.fillMaxWidth().padding(AcornTheme.layout.space.static200).align(Alignment.Center),
                     textAlign = TextAlign.Center,
                     color = MaterialTheme.colorScheme.onSurface,
                     style = MaterialTheme.typography.bodyLarge,

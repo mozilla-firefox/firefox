@@ -43,6 +43,7 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.withStyledAttributes
+import mozilla.components.compose.base.theme.AcornTheme
 import mozilla.components.concept.storage.Login
 import mozilla.components.feature.prompts.R
 import mozilla.components.support.ktx.android.content.getColorFromAttr
@@ -103,9 +104,16 @@ private fun LoginListItem(
 ) {
     Column(
         modifier =
-            Modifier.fillMaxWidth().padding(start = 64.dp, top = 8.dp, end = 8.dp, bottom = 8.dp).clickable {
-                onListItemClicked()
-            }
+            Modifier.fillMaxWidth()
+                .padding(
+                    start = 64.dp,
+                    top = AcornTheme.layout.space.static100,
+                    end = AcornTheme.layout.space.static100,
+                    bottom = AcornTheme.layout.space.static100,
+                )
+                .clickable {
+                    onListItemClicked()
+                }
     ) {
         Text(
             text = login.origin,
@@ -156,7 +164,7 @@ private fun LoginPickerHeader(
                     contentDescription = headerContentDescription
                 }
                 .defaultMinSize(minHeight = 48.dp)
-                .padding(horizontal = 16.dp),
+                .padding(horizontal = AcornTheme.layout.space.static200),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
@@ -165,7 +173,7 @@ private fun LoginPickerHeader(
             tint = loginPickerColors.header,
         )
 
-        Spacer(Modifier.width(24.dp))
+        Spacer(Modifier.width(AcornTheme.layout.space.static300))
 
         Text(
             text = stringResource(id = R.string.mozac_feature_prompts_saved_logins_2),
@@ -195,7 +203,7 @@ private fun LoginPickerFooter(
     modifier: Modifier = Modifier,
 ) {
     Row(
-        modifier = modifier.padding(horizontal = 16.dp).height(48.dp),
+        modifier = modifier.padding(horizontal = AcornTheme.layout.space.static200).height(48.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
@@ -204,7 +212,7 @@ private fun LoginPickerFooter(
             contentDescription = null,
         )
 
-        Spacer(Modifier.width(24.dp))
+        Spacer(Modifier.width(AcornTheme.layout.space.static300))
 
         Text(
             text = stringResource(id = R.string.mozac_feature_prompts_manage_logins_2),
@@ -251,7 +259,12 @@ fun LoginPicker(
         )
 
         if (isExpanded) {
-            LazyColumn(modifier = Modifier.fillMaxWidth().align(Alignment.TopStart).padding(vertical = 48.dp)) {
+            LazyColumn(
+                modifier =
+                    Modifier.fillMaxWidth()
+                        .align(Alignment.TopStart)
+                        .padding(vertical = AcornTheme.layout.space.static600)
+            ) {
                 items(logins) { login ->
                     LoginListItem(
                         login = login,

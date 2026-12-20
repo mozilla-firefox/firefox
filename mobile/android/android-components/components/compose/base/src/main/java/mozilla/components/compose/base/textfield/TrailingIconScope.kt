@@ -21,7 +21,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
-import androidx.compose.ui.unit.dp
 import mozilla.components.compose.base.R
 import mozilla.components.compose.base.button.IconButton
 import mozilla.components.compose.base.text.Text
@@ -87,7 +86,7 @@ private fun EyeTextFieldButtonPreview(@PreviewParameter(PreviewThemeProvider::cl
                 state = rememberTextFieldState("password"),
                 placeholder = "",
                 errorText = "",
-                modifier = Modifier.fillMaxWidth().padding(8.dp),
+                modifier = Modifier.fillMaxWidth().padding(AcornTheme.layout.space.static100),
                 label = "Eye",
                 trailingIcon = { EyeTextFieldButton { isPasswordVisible = !isPasswordVisible } },
                 textObfuscationMode =
@@ -115,7 +114,7 @@ private fun CrossTextFieldButtonPreview(@PreviewParameter(PreviewThemeProvider::
                 },
                 placeholder = "",
                 errorText = "",
-                modifier = Modifier.fillMaxWidth().padding(8.dp),
+                modifier = Modifier.fillMaxWidth().padding(AcornTheme.layout.space.static100),
                 label = "Cross",
                 trailingIcon = { CrossTextFieldButton { textFieldInput = "" } },
             )

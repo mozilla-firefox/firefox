@@ -17,7 +17,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import mozilla.components.compose.base.annotation.FlexibleWindowLightDarkPreview
 import mozilla.components.compose.base.theme.AcornTheme
 import org.mozilla.samples.acorn.components.Destinations
@@ -52,7 +51,10 @@ fun ComponentListScreen(onNavigate: (String) -> Unit) {
                 Text(
                     text = title,
                     style = AcornTheme.typography.subtitle1,
-                    modifier = Modifier.fillMaxWidth().clickable { onNavigate(route) }.padding(all = 16.dp),
+                    modifier =
+                        Modifier.fillMaxWidth()
+                            .clickable { onNavigate(route) }
+                            .padding(all = AcornTheme.layout.space.static200),
                 )
             }
         }

@@ -87,7 +87,7 @@ fun EmailMaskPromptBar(
                     exit = slideOutVertically(targetOffsetY = { it }),
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 12.dp),
+                        modifier = Modifier.padding(horizontal = AcornTheme.layout.space.static150),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Cfr(
@@ -101,7 +101,7 @@ fun EmailMaskPromptBar(
                 }
 
                 Surface(color = MaterialTheme.colorScheme.surface) {
-                    Row(modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+                    Row(modifier = modifier.fillMaxWidth().padding(horizontal = AcornTheme.layout.space.static200)) {
                         MaskEmailChip(
                             onClick = {
                                 isDismissed = true
@@ -153,7 +153,11 @@ private fun MaskEmailChip(onClick: () -> Unit) {
         color = MaterialTheme.colorScheme.primaryContainer,
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+            modifier =
+                Modifier.padding(
+                    horizontal = AcornTheme.layout.space.static150,
+                    vertical = AcornTheme.layout.space.static100,
+                ),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
@@ -162,7 +166,7 @@ private fun MaskEmailChip(onClick: () -> Unit) {
                 modifier = Modifier.size(16.dp),
             )
 
-            Spacer(modifier = Modifier.size(8.dp))
+            Spacer(modifier = Modifier.size(AcornTheme.layout.space.static100))
 
             Text(
                 text = stringResource(id = R.string.mozac_feature_relay_chip_text),

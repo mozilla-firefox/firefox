@@ -102,7 +102,7 @@ fun IconsScreen(onNavigateUp: () -> Unit = {}) {
 
                 if (section != iconSizeSections.last()) {
                     item(key = "divider-${section.size}") {
-                        HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+                        HorizontalDivider(modifier = Modifier.padding(vertical = AcornTheme.layout.space.static100))
                     }
                 }
             }
@@ -129,7 +129,7 @@ private fun IconSizeHeader(size: Int) {
         modifier =
             Modifier.fillMaxWidth()
                 .background(MaterialTheme.colorScheme.surface)
-                .padding(horizontal = 16.dp, vertical = 12.dp),
+                .padding(horizontal = AcornTheme.layout.space.static200, vertical = AcornTheme.layout.space.static150),
     )
 }
 
@@ -141,7 +141,9 @@ private fun IconCategoryRow(
     onIconClick: (Int) -> Unit,
 ) {
     Row(
-        modifier = Modifier.height(IntrinsicSize.Min).padding(horizontal = 16.dp, vertical = 8.dp),
+        modifier =
+            Modifier.height(IntrinsicSize.Min)
+                .padding(horizontal = AcornTheme.layout.space.static200, vertical = AcornTheme.layout.space.static100),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
@@ -151,11 +153,11 @@ private fun IconCategoryRow(
             modifier = Modifier.width(CATEGORY_LABEL_WIDTH.dp),
         )
 
-        VerticalDivider(modifier = Modifier.padding(horizontal = 12.dp))
+        VerticalDivider(modifier = Modifier.padding(horizontal = AcornTheme.layout.space.static150))
 
         FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(AcornTheme.layout.space.static150),
+            verticalArrangement = Arrangement.spacedBy(AcornTheme.layout.space.static100),
         ) {
             icons.forEach { iconRes ->
                 Icon(

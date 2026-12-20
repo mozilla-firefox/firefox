@@ -88,7 +88,7 @@ private fun CheckmarkBadgePreview(@PreviewParameter(PreviewThemeProvider::class)
         Surface {
             CheckmarkBadge(
                 contentDescription = null,
-                modifier = Modifier.padding(8.dp),
+                modifier = Modifier.padding(AcornTheme.layout.space.static100),
             )
         }
     }

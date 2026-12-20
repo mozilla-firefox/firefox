@@ -317,7 +317,11 @@ private fun TopSearchBarPreview() {
                 items(filteredItems) { item ->
                     Text(
                         text = item,
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                        modifier =
+                            Modifier.padding(
+                                horizontal = AcornTheme.layout.space.static200,
+                                vertical = AcornTheme.layout.space.static100,
+                            ),
                     )
                 }
             }

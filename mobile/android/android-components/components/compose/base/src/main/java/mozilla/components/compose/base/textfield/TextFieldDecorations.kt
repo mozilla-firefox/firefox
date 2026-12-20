@@ -12,7 +12,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.unit.dp
 import mozilla.components.compose.base.theme.AcornTheme
 import mozilla.components.ui.icons.R
 
@@ -48,7 +47,7 @@ internal fun TextFieldTrailingIcon(
 ) {
     if (!isError && trailingIcon == null) return
 
-    Spacer(modifier = Modifier.width(12.dp))
+    Spacer(modifier = Modifier.width(AcornTheme.layout.space.static150))
 
     if (isError) {
         Icon(

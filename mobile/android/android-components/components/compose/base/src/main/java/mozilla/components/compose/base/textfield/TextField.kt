@@ -20,7 +20,6 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
-import androidx.compose.ui.unit.dp
 import mozilla.components.compose.base.theme.AcornTheme
 import mozilla.components.compose.base.theme.ThemedValue
 import mozilla.components.compose.base.theme.ThemedValueProvider
@@ -192,7 +191,7 @@ private fun TextFieldPreview(
     var text by remember { mutableStateOf(textFieldState.initialText) }
 
     AcornTheme(state.theme) {
-        Surface(modifier = Modifier.padding(8.dp)) {
+        Surface(modifier = Modifier.padding(AcornTheme.layout.space.static100)) {
             TextField(
                 value = text,
                 onValueChange = { text = it },

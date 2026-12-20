@@ -52,7 +52,7 @@ fun PagerIndicator(
     activeColor: Color = MaterialTheme.colorScheme.onSurface,
     inactiveColor: Color = MaterialTheme.colorScheme.inverseOnSurface,
     leaveTrail: Boolean = false,
-    spacing: Dp = 8.dp,
+    spacing: Dp = AcornTheme.layout.space.static100,
 ) {
     Row(
         modifier = modifier,
@@ -90,7 +90,7 @@ private fun PagerIndicatorPreview(@PreviewParameter(PreviewThemeProvider::class)
     AcornTheme(theme) {
         Surface {
             Column(
-                modifier = Modifier.padding(32.dp),
+                modifier = Modifier.padding(AcornTheme.layout.space.static400),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text(
@@ -98,7 +98,7 @@ private fun PagerIndicatorPreview(@PreviewParameter(PreviewThemeProvider::class)
                     style = AcornTheme.typography.caption,
                 )
 
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(AcornTheme.layout.space.static100))
 
                 PagerIndicator(
                     pagerState = rememberPagerState(1, pageCount = { 3 }),
@@ -106,14 +106,14 @@ private fun PagerIndicatorPreview(@PreviewParameter(PreviewThemeProvider::class)
                     inactiveColor = MaterialTheme.colorScheme.outlineVariant,
                 )
 
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(AcornTheme.layout.space.static200))
 
                 Text(
                     text = "With trail",
                     style = AcornTheme.typography.caption,
                 )
 
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(AcornTheme.layout.space.static100))
 
                 PagerIndicator(
                     pagerState = rememberPagerState(1, pageCount = { 3 }),
@@ -122,14 +122,14 @@ private fun PagerIndicatorPreview(@PreviewParameter(PreviewThemeProvider::class)
                     leaveTrail = true,
                 )
 
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(AcornTheme.layout.space.static100))
 
                 Text(
                     text = "Default colors",
                     style = AcornTheme.typography.caption,
                 )
 
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(AcornTheme.layout.space.static100))
 
                 PagerIndicator(
                     pagerState = rememberPagerState(1, pageCount = { 3 }),

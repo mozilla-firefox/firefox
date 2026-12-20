@@ -28,7 +28,6 @@ import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
-import androidx.compose.ui.unit.dp
 import mozilla.components.compose.base.modifier.animateRotation
 import mozilla.components.compose.base.theme.AcornTheme
 import mozilla.components.compose.base.theme.PreviewThemeProvider
@@ -100,13 +99,13 @@ fun FloatingActionButton(
         elevation = elevation,
     ) {
         Row(
-            modifier = Modifier.wrapContentSize().padding(16.dp).animateContentSize(),
+            modifier = Modifier.wrapContentSize().padding(AcornTheme.layout.space.static200).animateContentSize(),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             icon()
 
             if (!label.isNullOrBlank()) {
-                Spacer(Modifier.width(12.dp))
+                Spacer(Modifier.width(AcornTheme.layout.space.static150))
 
                 Text(
                     text = label,

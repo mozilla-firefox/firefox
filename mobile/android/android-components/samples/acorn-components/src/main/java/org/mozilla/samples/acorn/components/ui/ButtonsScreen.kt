@@ -23,7 +23,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.unit.dp
 import mozilla.components.compose.base.annotation.FlexibleWindowLightDarkPreview
 import mozilla.components.compose.base.button.DestructiveButton
 import mozilla.components.compose.base.button.FilledButton
@@ -69,8 +68,8 @@ fun ButtonsScreen(onNavigateUp: () -> Unit = {}) {
                 Modifier.fillMaxSize()
                     .padding(innerPadding)
                     .verticalScroll(rememberScrollState())
-                    .padding(vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+                    .padding(vertical = AcornTheme.layout.space.static200),
+            verticalArrangement = Arrangement.spacedBy(AcornTheme.layout.space.static200),
         ) {
             TextField(
                 value = buttonLabel,
@@ -78,7 +77,7 @@ fun ButtonsScreen(onNavigateUp: () -> Unit = {}) {
                 placeholder = "Enter button label",
                 errorText = "",
                 label = "Button Label",
-                modifier = Modifier.padding(horizontal = 16.dp),
+                modifier = Modifier.padding(horizontal = AcornTheme.layout.space.static200),
             )
             HorizontalDivider()
 
@@ -102,8 +101,8 @@ fun ButtonsScreen(onNavigateUp: () -> Unit = {}) {
 @Composable
 private fun FilledButtonSection(label: String) {
     Column(
-        modifier = Modifier.padding(horizontal = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        modifier = Modifier.padding(horizontal = AcornTheme.layout.space.static200),
+        verticalArrangement = Arrangement.spacedBy(AcornTheme.layout.space.static200),
     ) {
         Text(text = "Filled Button", style = AcornTheme.typography.subtitle1)
 
@@ -127,8 +126,8 @@ private fun FilledButtonSection(label: String) {
 @Composable
 private fun OutlinedButtonSection(label: String) {
     Column(
-        modifier = Modifier.padding(horizontal = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        modifier = Modifier.padding(horizontal = AcornTheme.layout.space.static200),
+        verticalArrangement = Arrangement.spacedBy(AcornTheme.layout.space.static200),
     ) {
         Text(text = "Outlined Button", style = AcornTheme.typography.subtitle1)
 
@@ -152,8 +151,8 @@ private fun OutlinedButtonSection(label: String) {
 @Composable
 private fun DestructiveButtonSection(label: String) {
     Column(
-        modifier = Modifier.padding(horizontal = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        modifier = Modifier.padding(horizontal = AcornTheme.layout.space.static200),
+        verticalArrangement = Arrangement.spacedBy(AcornTheme.layout.space.static200),
     ) {
         Text(text = "Destructive Button", style = AcornTheme.typography.subtitle1)
 
@@ -170,8 +169,8 @@ private fun DestructiveButtonSection(label: String) {
 @Composable
 private fun TextButtonSection(label: String) {
     Column(
-        modifier = Modifier.padding(horizontal = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        modifier = Modifier.padding(horizontal = AcornTheme.layout.space.static200),
+        verticalArrangement = Arrangement.spacedBy(AcornTheme.layout.space.static200),
     ) {
         Text(text = "Text Button", style = AcornTheme.typography.subtitle1)
 
@@ -184,8 +183,8 @@ private fun TextButtonSection(label: String) {
 @Composable
 private fun FloatingActionButtonSection(label: String) {
     Column(
-        modifier = Modifier.padding(horizontal = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        modifier = Modifier.padding(horizontal = AcornTheme.layout.space.static200),
+        verticalArrangement = Arrangement.spacedBy(AcornTheme.layout.space.static200),
     ) {
         Text(text = "Floating Action Button", style = AcornTheme.typography.subtitle1)
 

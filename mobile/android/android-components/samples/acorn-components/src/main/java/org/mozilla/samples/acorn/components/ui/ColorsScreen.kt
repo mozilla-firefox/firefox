@@ -60,7 +60,7 @@ private fun SwatchCell(swatch: ColorSwatch, modifier: Modifier = Modifier) {
 
     Box(
         contentAlignment = Alignment.Center,
-        modifier = modifier.width(120.dp).background(swatch.color).padding(16.dp),
+        modifier = modifier.width(120.dp).background(swatch.color).padding(AcornTheme.layout.space.static200),
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
@@ -83,8 +83,8 @@ private fun SwatchCell(swatch: ColorSwatch, modifier: Modifier = Modifier) {
 @Composable
 private fun ColorGroupSection(group: ColorGroup) {
     Column(
-        modifier = Modifier.padding(horizontal = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier.padding(horizontal = AcornTheme.layout.space.static200),
+        verticalArrangement = Arrangement.spacedBy(AcornTheme.layout.space.static100),
     ) {
         Text(text = group.name, style = AcornTheme.typography.subtitle1)
 
@@ -128,8 +128,8 @@ fun ColorsScreen(onNavigateUp: () -> Unit = {}) {
                 Modifier.fillMaxSize()
                     .padding(innerPadding)
                     .verticalScroll(rememberScrollState())
-                    .padding(vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+                    .padding(vertical = AcornTheme.layout.space.static200),
+            verticalArrangement = Arrangement.spacedBy(AcornTheme.layout.space.static200),
         ) {
             novaColorGroups.forEachIndexed { index, group ->
                 ColorGroupSection(group)

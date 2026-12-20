@@ -53,8 +53,9 @@ fun PasswordGeneratorBottomSheet(
     colors: PasswordGeneratorDialogColors = PasswordGeneratorDialogColors.default(),
 ) {
     Column(
-        modifier = Modifier.background(colors.background).padding(all = 8.dp).fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
+        modifier =
+            Modifier.background(colors.background).padding(all = AcornTheme.layout.space.static100).fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(AcornTheme.layout.space.static50),
     ) {
         StrongPasswordBottomSheetTitle(colors = colors)
 
@@ -85,7 +86,7 @@ private fun StrongPasswordBottomSheetTitle(colors: PasswordGeneratorDialogColors
         )
 
         Text(
-            modifier = Modifier.padding(16.dp),
+            modifier = Modifier.padding(AcornTheme.layout.space.static200),
             text = stringResource(id = R.string.mozac_feature_prompts_suggest_strong_password_title),
             style =
                 TextStyle(
@@ -105,7 +106,13 @@ private fun StrongPasswordBottomSheetDescription(
     colors: PasswordGeneratorDialogColors,
 ) {
     Text(
-        modifier = modifier.padding(start = 40.dp, top = 0.dp, end = 12.dp, bottom = 16.dp),
+        modifier =
+            modifier.padding(
+                start = AcornTheme.layout.space.static500,
+                top = 0.dp,
+                end = AcornTheme.layout.space.static150,
+                bottom = AcornTheme.layout.space.static200,
+            ),
         text = stringResource(id = R.string.mozac_feature_prompts_suggest_strong_password_description_3),
         style =
             TextStyle(
@@ -126,13 +133,18 @@ private fun StrongPasswordBottomSheetPasswordBox(
     Box(
         modifier =
             Modifier.fillMaxWidth()
-                .padding(start = 40.dp, top = 8.dp, end = 12.dp, bottom = 8.dp)
+                .padding(
+                    start = AcornTheme.layout.space.static500,
+                    top = AcornTheme.layout.space.static100,
+                    end = AcornTheme.layout.space.static150,
+                    bottom = AcornTheme.layout.space.static100,
+                )
                 .background(colors.passwordBox)
                 .border(1.dp, colors.boxBorder)
-                .padding(4.dp)
+                .padding(AcornTheme.layout.space.static50)
     ) {
         Text(
-            modifier = modifier.padding(8.dp),
+            modifier = modifier.padding(AcornTheme.layout.space.static100),
             text = generatedPassword,
             style =
                 TextStyle(
@@ -152,8 +164,10 @@ private fun StrongPasswordBottomSheetButtons(
     colors: PasswordGeneratorDialogColors,
 ) {
     Row(
-        horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.End),
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(AcornTheme.layout.space.static50, Alignment.End),
+        modifier =
+            Modifier.fillMaxWidth()
+                .padding(horizontal = AcornTheme.layout.space.static150, vertical = AcornTheme.layout.space.static200),
     ) {
         TextButton(
             text = stringResource(id = R.string.mozac_feature_prompt_not_now),

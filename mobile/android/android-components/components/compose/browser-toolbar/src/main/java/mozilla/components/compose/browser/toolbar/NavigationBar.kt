@@ -70,7 +70,10 @@ fun NavigationBar(
             ActionContainer(
                 actions = actions,
                 onInteraction = onInteraction,
-                modifier = Modifier.padding(horizontal = 12.dp).fillMaxWidth().align(Alignment.Center),
+                modifier =
+                    Modifier.padding(horizontal = AcornTheme.layout.space.static150)
+                        .fillMaxWidth()
+                        .align(Alignment.Center),
                 horizontalArrangement = Arrangement.SpaceBetween,
             )
 

@@ -18,7 +18,6 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import mozilla.components.browser.state.state.BrowserState
 import mozilla.components.browser.state.state.TabSessionState
@@ -97,8 +96,8 @@ private fun TabCounterButtonPreview() {
     AcornTheme {
         Surface {
             Row(
-                modifier = Modifier.padding(16.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.padding(AcornTheme.layout.space.static200),
+                horizontalArrangement = Arrangement.spacedBy(AcornTheme.layout.space.static100),
             ) {
                 PREVIEW_TAB_COUNTS.forEach { count ->
                     TabCounterButton(

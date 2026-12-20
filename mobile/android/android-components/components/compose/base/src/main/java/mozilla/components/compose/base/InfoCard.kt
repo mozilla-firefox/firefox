@@ -196,7 +196,7 @@ private class InfoTypeProvider :
 @Composable
 private fun InfoCardPreviewContent(type: InfoType) {
     Surface {
-        Column(modifier = Modifier.padding(all = 16.dp)) {
+        Column(modifier = Modifier.padding(all = AcornTheme.layout.space.static200)) {
             InfoCard(
                 description = "Description text",
                 type = type,
@@ -211,7 +211,7 @@ private fun InfoCardPreviewContent(type: InfoType) {
                         ),
             )
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(AcornTheme.layout.space.static200))
 
             InfoCard(
                 description = "Description-only variant without a title or link.",

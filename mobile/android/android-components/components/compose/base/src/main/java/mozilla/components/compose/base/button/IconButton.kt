@@ -102,8 +102,8 @@ private fun IconButtonPreview(@PreviewParameter(PreviewThemeProvider::class) the
     AcornTheme(theme) {
         Surface {
             Column(
-                modifier = Modifier.padding(all = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
+                modifier = Modifier.padding(all = AcornTheme.layout.space.static200),
+                verticalArrangement = Arrangement.spacedBy(AcornTheme.layout.space.static50),
             ) {
                 IconButton(
                     onClick = {},

@@ -306,7 +306,7 @@ private fun CheckableMenuItemContent(item: MenuItem.CheckableItem) {
             contentDescription = null,
         )
     } else {
-        Spacer(modifier = Modifier.size(24.dp))
+        Spacer(modifier = Modifier.size(AcornTheme.layout.size.static300))
     }
 
     MenuItemText(

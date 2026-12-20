@@ -95,7 +95,7 @@ fun BrowserEditToolbar(
             Row(
                 modifier =
                     Modifier.fillMaxWidth()
-                        .padding(all = 8.dp)
+                        .padding(all = AcornTheme.layout.space.static100)
                         .height(48.dp)
                         .clip(shape = CircleShape)
                         .background(color = MaterialTheme.colorScheme.surfaceContainerHighest),

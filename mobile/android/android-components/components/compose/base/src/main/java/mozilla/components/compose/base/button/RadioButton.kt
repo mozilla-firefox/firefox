@@ -22,7 +22,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
-import androidx.compose.ui.unit.dp
 import mozilla.components.compose.base.theme.AcornTheme
 import mozilla.components.compose.base.theme.PreviewThemeProvider
 import mozilla.components.compose.base.theme.Theme
@@ -69,7 +68,7 @@ private fun RadioButtonPreview(@PreviewParameter(PreviewThemeProvider::class) th
                     Row(
                         modifier =
                             Modifier.fillMaxWidth()
-                                .padding(horizontal = 16.dp)
+                                .padding(horizontal = AcornTheme.layout.space.static200)
                                 .selectable(
                                     selected = selected,
                                     onClick = { onOptionSelected(text) },
@@ -81,7 +80,7 @@ private fun RadioButtonPreview(@PreviewParameter(PreviewThemeProvider::class) th
                             onClick = { onOptionSelected(text) },
                         )
 
-                        Spacer(modifier = Modifier.padding(16.dp))
+                        Spacer(modifier = Modifier.padding(AcornTheme.layout.space.static200))
 
                         Text(text = text)
                     }
@@ -94,7 +93,7 @@ private fun RadioButtonPreview(@PreviewParameter(PreviewThemeProvider::class) th
                                 selected = false,
                                 onClick = {},
                             )
-                            .padding(horizontal = 16.dp),
+                            .padding(horizontal = AcornTheme.layout.space.static200),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     RadioButton(
@@ -103,7 +102,7 @@ private fun RadioButtonPreview(@PreviewParameter(PreviewThemeProvider::class) th
                         onClick = {},
                     )
 
-                    Spacer(modifier = Modifier.padding(16.dp))
+                    Spacer(modifier = Modifier.padding(AcornTheme.layout.space.static200))
 
                     Text(text = "Disabled")
                 }

@@ -93,7 +93,7 @@ fun FontSizePreference(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
 
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(modifier = Modifier.height(AcornTheme.layout.space.static150))
 
         FontSizeSlider(
             isEnabled = isEnabled,
@@ -102,7 +102,7 @@ fun FontSizePreference(
             onValueChangeFinished = onValueChangeFinished,
         )
 
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(modifier = Modifier.height(AcornTheme.layout.space.static150))
 
         SampleText(text = sampleText, fontSize = value)
     }
@@ -119,7 +119,7 @@ private fun SampleText(text: String, fontSize: Float) {
                     color = MaterialTheme.colorScheme.secondaryContainer,
                     shape = MaterialTheme.shapes.extraLarge,
                 )
-                .padding(16.dp)
+                .padding(AcornTheme.layout.space.static200)
     ) {
         Text(
             text = text,
@@ -174,7 +174,7 @@ private fun FontSizeSlider(
         Text(
             text = "${value.toInt()} %",
             modifier =
-                Modifier.padding(start = 8.dp).semantics {
+                Modifier.padding(start = AcornTheme.layout.space.static100).semantics {
                     testTagsAsResourceId = true
                     testTag = "fontSizeSliderValue"
                 },

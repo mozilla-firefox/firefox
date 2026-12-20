@@ -252,8 +252,8 @@ private fun Boolean.getBorderColor(borderOutline: Color): BorderStroke {
 private fun ButtonPreviewContent() {
     Surface {
         Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+            modifier = Modifier.padding(AcornTheme.layout.space.static200),
+            verticalArrangement = Arrangement.spacedBy(AcornTheme.layout.space.static200),
         ) {
             FilledButton(
                 text = "Label",

@@ -82,7 +82,7 @@ fun SearchSelector(
     Card(
         modifier =
             modifier
-                .padding(horizontal = 4.dp)
+                .padding(horizontal = AcornTheme.layout.space.static50)
                 .width(52.dp)
                 .height(40.dp)
                 .semantics(mergeDescendants = true) {
@@ -116,7 +116,7 @@ fun SearchSelector(
                     },
             )
 
-            Spacer(modifier = Modifier.width(4.dp))
+            Spacer(modifier = Modifier.width(AcornTheme.layout.space.static50))
 
             Icon(
                 painter = painterResource(R.drawable.mozac_compose_browser_toolbar_chevron_down_6),

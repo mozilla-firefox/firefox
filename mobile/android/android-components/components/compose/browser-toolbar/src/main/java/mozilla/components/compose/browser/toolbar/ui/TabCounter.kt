@@ -17,7 +17,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewLightDark
-import androidx.compose.ui.unit.dp
 import mozilla.components.compose.base.button.IconButton
 import mozilla.components.compose.base.button.LongPressIconButton
 import mozilla.components.compose.base.menu.CustomPlacementPopup
@@ -111,7 +110,7 @@ fun TabCounter(
 private fun TabCounterPreview() {
     AcornTheme {
         Surface {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(AcornTheme.layout.space.static50)) {
                 TabCounter(
                     count = 3,
                     showPrivacyMask = true,
@@ -140,7 +139,7 @@ private fun TabCounterPrivatePreview() {
         colorScheme = acornPrivateColorScheme(),
     ) {
         Surface {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(AcornTheme.layout.space.static50)) {
                 TabCounter(
                     count = 3,
                     showPrivacyMask = true,

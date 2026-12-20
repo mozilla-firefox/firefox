@@ -95,7 +95,7 @@ internal fun menuItemComposable(
                             }
                             .fillMaxWidth()
                             .minimumInteractiveComponentSize()
-                            .padding(horizontal = 16.dp),
+                            .padding(horizontal = AcornTheme.layout.space.static200),
                 ) {
                     when (source.icon) {
                         is DrawableIcon -> {
