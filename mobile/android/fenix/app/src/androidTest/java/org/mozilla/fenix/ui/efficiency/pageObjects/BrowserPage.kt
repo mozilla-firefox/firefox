@@ -19,10 +19,12 @@ import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.Until
+import java.util.concurrent.CountDownLatch
 import kotlin.test.assertNotNull
 import mozilla.components.browser.state.selector.selectedTab
 import mozilla.components.compose.browser.toolbar.concept.BrowserToolbarTestTags.ADDRESSBAR_URL
 import mozilla.components.compose.browser.toolbar.concept.BrowserToolbarTestTags.ADDRESSBAR_URL_BOX
+import mozilla.components.concept.engine.EngineSession
 import mozilla.components.concept.engine.mediasession.MediaSession
 import mozilla.components.feature.contextmenu.R as contextMenuR
 import org.junit.Assert.assertTrue
@@ -41,6 +43,7 @@ import org.mozilla.fenix.helpers.TestHelper.packageName
 import org.mozilla.fenix.helpers.ext.waitNotNull
 import org.mozilla.fenix.ui.efficiency.core.WaitPolicy
 import org.mozilla.fenix.ui.efficiency.core.driveUntil
+import org.mozilla.fenix.ui.efficiency.core.waitFor
 import org.mozilla.fenix.ui.efficiency.data.AddressDetails
 import org.mozilla.fenix.ui.efficiency.helpers.BasePage
 import org.mozilla.fenix.ui.efficiency.helpers.Selector
@@ -272,6 +275,68 @@ class BrowserPage(composeRule: AndroidComposeTestRule<HomeActivityIntentTestRule
 
     fun goBackFromHttpsError(): BrowserPage {
         return clickPageContent(HTTPS_ERROR_GO_BACK).clickPageContentIfPresent(HTTPS_ERROR_GO_BACK)
+    }
+
+    // --- Error pages ---
+
+    /**
+     * Assert the "Address Not Found" error page: its title (not part of
+     * [BrowserPageSelectors.Group.ARCHIVE_ERROR_PAGE]) plus the archive-eligible error-page controls — "Try Again",
+     * "Check Archived Version" and its description.
+     */
+    fun verifyAddressNotFoundErrorPage(): BrowserPage {
+        mozVerify(BrowserPageSelectors.ADDRESS_NOT_FOUND_ERROR_TITLE)
+        mozVerifyElementsByGroup(BrowserPageSelectors.Group.ARCHIVE_ERROR_PAGE)
+        return this
+    }
+
+    /**
+     * Tap "Try Again" and prove it actually reloads the page, rather than just re-checking an error page that looks
+     * identical before and after a reload (which would stay green even if the handler stopped reloading). A loading
+     * observer is registered on the selected tab before the first tap, and a new load start *followed by* a stop is
+     * required: the original error page is already idle, so a bare "loading == false" would match without any reload
+     * having happened.
+     *
+     * The tap is re-issued until a load actually begins: a UiObject2 gesture can land on the error page before Gecko
+     * has wired up the button's click handler, in which case the tap is a silent no-op and no reload ever starts.
+     * Waiting longer on the same idle page never recovers it (the button looks identical before and after), so each
+     * poll that has not yet seen a load start taps again; once one has started, it just waits for the stop.
+     */
+    fun retryFailedPageAndWaitForReload(): BrowserPage {
+        val session =
+            checkNotNull(appContext.components.core.store.state.selectedTab?.engineState?.engineSession) {
+                "Expected an active tab for Try Again"
+            }
+        val reloaded = CountDownLatch(1)
+        val observer =
+            object : EngineSession.Observer {
+                @Volatile var started = false
+
+                override fun onLoadingStateChange(loading: Boolean) {
+                    if (loading) {
+                        started = true
+                    } else if (started) {
+                        reloaded.countDown()
+                    }
+                }
+            }
+
+        session.register(observer)
+        try {
+            val outcome =
+                waitFor(
+                    policy = WaitPolicy.Poll(waitingTimeLong, TRY_AGAIN_TAP_INTERVAL, backoff = false),
+                    probe = {
+                        if (!observer.started) mozClick(BrowserPageSelectors.ERROR_TRY_AGAIN_BUTTON_FOR_CLICK)
+                        reloaded.count == 0L
+                    },
+                    satisfied = { it },
+                )
+            assertTrue("Try Again didn't produce a new load start and stop", outcome.satisfied)
+        } finally {
+            session.unregister(observer)
+        }
+        return this
     }
 
     fun clickPageContent(text: String): BrowserPage {
@@ -1066,5 +1131,6 @@ class BrowserPage(composeRule: AndroidComposeTestRule<HomeActivityIntentTestRule
         const val FONT_SIZE_MIN_VALUE = 50
         const val FONT_SIZE_DECIMAL_CONVERSION = 100f
         const val CONTEXT_MENU_RETRY_COUNT = 3
+        const val TRY_AGAIN_TAP_INTERVAL = 1_000L
     }
 }
