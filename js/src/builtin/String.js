@@ -14,8 +14,7 @@ function String_match(regexp) {
       IsOptimizableRegExpObject(regexp)) {
     var flags = UnsafeGetInt32FromReservedSlot(regexp, REGEXP_FLAGS_SLOT);
     if (flags & REGEXP_GLOBAL_FLAG) {
-      var fullUnicode = !!(flags & REGEXP_ANY_UNICODE_MASK);
-      return RegExpGlobalMatchOpt(regexp, this, fullUnicode);
+      return RegExpGlobalMatchOpt(regexp, this, flags);
     }
     return RegExpBuiltinExec(regexp, this);
   }

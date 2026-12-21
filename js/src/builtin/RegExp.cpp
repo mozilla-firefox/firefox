@@ -1720,10 +1720,11 @@ static bool RegExpSearcherImpl(JSContext* cx, HandleObject regexp,
  */
 bool js::RegExpSearcher(JSContext* cx, unsigned argc, Value* vp) {
   CallArgs args = CallArgsFromVp(argc, vp);
-  MOZ_ASSERT(args.length() == 3);
+  MOZ_ASSERT(args.length() == 3 || args.length() == 4);
   MOZ_ASSERT(IsRegExpObject(args[0]));
   MOZ_ASSERT(args[1].isString());
   MOZ_ASSERT(args[2].isNumber());
+  MOZ_ASSERT_IF(args.length() == 4, args[3].isBoolean());
 
   RootedObject regexp(cx, &args[0].toObject());
   RootedString string(cx, args[1].toString());
@@ -1731,15 +1732,58 @@ bool js::RegExpSearcher(JSContext* cx, unsigned argc, Value* vp) {
   int32_t lastIndex;
   MOZ_ALWAYS_TRUE(ToInt32(cx, args[2], &lastIndex));
 
+  bool useGlobalModeCache = args.length() == 4 ? args[3].toBoolean() : false;
+
   /* Steps 3, 9-25, except 12.a.i, 12.c.i.1, 15. */
   int32_t result = 0;
-  if (!RegExpSearcherImpl(cx, regexp, string, lastIndex, false, &result)) {
+  if (!RegExpSearcherImpl(cx, regexp, string, lastIndex, useGlobalModeCache,
+                          &result)) {
     return false;
   }
 
   args.rval().setInt32(result);
   return true;
 }
+
+#ifdef NIGHTLY_BUILD
+bool js::MaybeAcquireGlobalRegExpCache(JSContext* cx, unsigned argc,
+                                       Value* vp) {
+  CallArgs args = CallArgsFromVp(argc, vp);
+  MOZ_ASSERT(args.length() == 1);
+  MOZ_ASSERT(args[0].isInt32());
+
+  int32_t flags = args[0].toInt32();
+  MOZ_ASSERT(flags & REGEXP_GLOBAL_FLAG);
+
+  auto& cache = cx->regExpGlobalCacheData.ref();
+  // TODO: Support unicode regexps (see Bug 2102416)
+  bool useCache = JS::Prefs::experimental_regexp_global_mode_cache() &&
+                  !(flags & REGEXP_ANY_UNICODE_MASK) && !cache.inUse;
+  if (useCache) {
+    cache.inUse = true;
+    cache.reachedEnd = 0;
+    cache.currentMatch = 0;
+    cache.successfulMatches = 0;
+    cache.pairsPerMatch = 0;
+  }
+  args.rval().setBoolean(useCache);
+  return true;
+}
+
+bool js::RegExpReleaseGlobalCache(JSContext* cx, unsigned argc, Value* vp) {
+  CallArgs args = CallArgsFromVp(argc, vp);
+  MOZ_ASSERT(args.length() == 0);
+
+  auto& cache = cx->regExpGlobalCacheData.ref();
+  MOZ_ASSERT(cache.inUse);
+  cache.inUse = false;
+  cache.reachedEnd = 0;
+  cache.currentMatch = 0;
+  cache.successfulMatches = 0;
+  args.rval().setUndefined();
+  return true;
+}
+#endif
 
 /*
  * Separate interface for use by the JITs.
