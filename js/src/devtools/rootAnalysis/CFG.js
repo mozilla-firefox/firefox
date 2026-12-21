@@ -1221,6 +1221,21 @@ function synthesizeDestructorName(className) {
     return synthesized;
 }
 
+function holdsRefcountedPointer(ffg, type) {
+    while (type.Kind == "Pointer" || type.Kind == "Array") {
+        type = type.Type;
+    }
+    return type.Kind == "CSU" &&
+        (isRefcountedPointerType(type.Name) || (type.Name in ffg.typeInfo.RefcountHolders));
+}
+
+function isRefcountedSwap(ffg) {
+    if (!ffg.name.includes("std::swap") && !ffg.name.includes("mozilla::Swap")) {
+        return false;
+    }
+    return Boolean(ffg.mainBody().DefineVariable?.some(decl => holdsRefcountedPointer(ffg, decl.Type)));
+}
+
 function getCallEdgeProperties(ffg, body, edge, calleeName) {
     let attrs = 0;
     let extraCalls = [];
@@ -1229,17 +1244,19 @@ function getCallEdgeProperties(ffg, body, edge, calleeName) {
         return { attrs, extraCalls };
     }
 
-    const props = getCalleeProperties(calleeName);
-    if (props & PROP_REFCNT) {
-        // std::swap of two refcounted values thinks it can drop the
-        // ref count to zero. Or rather, it just calls operator=() in a context
-        // where the refcount will never drop to zero.
-        const blockId = blockIdentifier(body);
-        if (blockId.includes("std::swap") || blockId.includes("mozilla::Swap")) {
-            // Replace the refcnt release call with nothing. It's not going to happen.
-            attrs |= ATTR_REPLACED;
-        }
+    if (isRefcountedSwap(ffg)) {
+        // Swapping values only moves their refcounted pointers around, so
+        // assume that nothing called directly from the swap (the move
+        // constructor, operator=, the temporary's destructor) can drop a
+        // refcount to zero and GC. This does risk ignoring a GC for some other
+        // reason than a refcount dropping to zero, but (1) that seems unlikely
+        // in general and (2) we'll restrict the ignoring here to refcounted
+        // types so not all std::swap calls get a free pass.
+        attrs |= ATTR_GC_SUPPRESSED;
+        return { attrs, extraCalls };
     }
+
+    const props = getCalleeProperties(calleeName);
 
     if (props & PROP_SHARED_PTR_DTOR) {
         // Replace shared_ptr<T>::~shared_ptr() calls to T::~T() calls.

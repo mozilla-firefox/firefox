@@ -115,6 +115,12 @@ assert "Cell* refptr_test8()" in haz_functions
 assert "Cell* refptr_test9()" not in haz_functions
 assert "Cell* refptr_test10()" in haz_functions
 
+# Swaps of values holding refcounted pointers.
+swap_haz = [f for f in haz_functions if "std::swap" in f]
+assert not any("RefAndCell" in f for f in swap_haz)
+assert any("CellOnly" in f for f in swap_haz)
+assert "unsafe_refmove" in hazmap
+
 # aggr_init tests.
 
 assert "void aggr_init_safe()" not in haz_functions
