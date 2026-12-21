@@ -8,6 +8,7 @@
 #include <algorithm>
 #include <type_traits>
 
+#include "mozilla/BinarySearch.h"
 #include "nsPrintfCString.h"
 #include "nsString.h"
 #include "nsTArray.h"
@@ -334,25 +335,23 @@ class IntervalSet {
       return *this;
     }
 
-    ContainerType normalized;
+    // Merge in place: skip the intervals left of aInterval, then merge the run
+    // of intervals it touches into it.
     ElemType current(aInterval);
-    IndexType i = 0;
-    for (; i < mIntervals.Length(); i++) {
-      ElemType& interval = mIntervals[i];
-      if (current.Touches(interval)) {
-        current = current.Span(interval);
-      } else if (current.LeftOf(interval)) {
-        break;
-      } else {
-        normalized.AppendElement(std::move(interval));
-      }
+    // With non-negative fuzz, this is !current.Touches(interval) &&
+    // !current.LeftOf(interval), i.e. the interval is left of current.
+    const T leftLimit = current.mStart - current.mFuzz;
+    const IndexType firstIndex = LowerBound(
+        mIntervals, 0, mIntervals.Length(), [&](const ElemType& aElem) {
+          return aElem.mEnd + aElem.mFuzz < leftLimit ? 1 : -1;
+        });
+    IndexType endIndex = firstIndex;
+    while (endIndex < mIntervals.Length() &&
+           current.Touches(mIntervals[endIndex])) {
+      current = current.Span(mIntervals[endIndex]);
+      endIndex++;
     }
-    normalized.AppendElement(std::move(current));
-    for (; i < mIntervals.Length(); i++) {
-      normalized.AppendElement(std::move(mIntervals[i]));
-    }
-    mIntervals.Clear();
-    mIntervals.AppendElements(std::move(normalized));
+    mIntervals.ReplaceElementsAt(firstIndex, endIndex - firstIndex, current);
 
     return *this;
   }
@@ -392,34 +391,104 @@ class IntervalSet {
     if (aInterval.IsEmpty() || mIntervals.IsEmpty()) {
       return *this;
     }
-    if (mIntervals.Length() == 1 &&
-        mIntervals[0].TouchesOnRightStrict(aInterval)) {
-      // Fast path when we're removing from the front of a set with a
-      // single interval. This is common for the buffered time ranges
-      // we see on Twitch.
-      if (aInterval.mEnd >= mIntervals[0].mEnd) {
-        mIntervals.RemoveElementAt(0);
-      } else {
-        mIntervals[0].mStart = aInterval.mEnd;
-        mIntervals[0].mFuzz = std::max(mIntervals[0].mFuzz, aInterval.mFuzz);
-      }
+
+    // [firstIndex, lastEnd) are the intervals that aInterval overlaps.
+    const IndexType firstIndex = LowerBound(
+        mIntervals, 0, mIntervals.Length(), [&](const ElemType& aElem) {
+          return aElem.mEnd <= aInterval.mStart ? 1 : -1;
+        });
+    const IndexType lastEnd =
+        LowerBound(mIntervals, firstIndex, mIntervals.Length(),
+                   [&](const ElemType& aElem) {
+                     return aElem.mStart < aInterval.mEnd ? 1 : -1;
+                   });
+    if (firstIndex == lastEnd) {
       return *this;
     }
 
-    // General case performed by inverting aInterval within the bounds of
-    // mIntervals and then doing the intersection.
-    T firstEnd = std::max(mIntervals[0].mStart, aInterval.mStart);
-    T secondStart = std::min(mIntervals.LastElement().mEnd, aInterval.mEnd);
-    ElemType startInterval(mIntervals[0].mStart, firstEnd);
-    ElemType endInterval(secondStart, mIntervals.LastElement().mEnd);
-    SelfType intervals(std::move(startInterval));
-    intervals += std::move(endInterval);
-    return Intersection(intervals);
+    // The overlapped intervals are replaced by what remains of the first and
+    // the last of them.
+    const ElemType& first = mIntervals[firstIndex];
+    const ElemType& last = mIntervals[lastEnd - 1];
+    ElemType pieces[2];
+    IndexType pieceCount = 0;
+    if (first.mStart < aInterval.mStart) {
+      pieces[pieceCount++] =
+          ElemType(first.mStart, aInterval.mStart, first.mFuzz);
+    }
+    if (aInterval.mEnd < last.mEnd) {
+      pieces[pieceCount++] = ElemType(aInterval.mEnd, last.mEnd, last.mFuzz);
+    }
+    mIntervals.ReplaceElementsAt(firstIndex, lastEnd - firstIndex, pieces,
+                                 pieceCount);
+    return *this;
   }
 
   SelfType& operator-=(const SelfType& aIntervals) {
-    for (const auto& interval : aIntervals.mIntervals) {
-      *this -= interval;
+    const ContainerType& other = aIntervals.mIntervals;
+    if (other.Length() == 1) {
+      return *this -= other[0];
+    }
+    if (mIntervals.IsEmpty() || other.IsEmpty()) {
+      return *this;
+    }
+
+    // Only the intervals in [begin, end) can overlap aIntervals.
+    const IndexType length = mIntervals.Length();
+    const IndexType begin =
+        LowerBound(mIntervals, 0, length, [&](const ElemType& aElem) {
+          return aElem.mEnd <= other[0].mStart ? 1 : -1;
+        });
+    const IndexType end =
+        LowerBound(mIntervals, begin, length, [&](const ElemType& aElem) {
+          return aElem.mStart < other.LastElement().mEnd ? 1 : -1;
+        });
+    if (begin == end) {
+      return *this;
+    }
+
+    // The remaining pieces are written over mIntervals, until a split would
+    // overwrite an interval not yet read. From then on they go to a separate
+    // array.
+    ContainerType spilled;
+    IndexType write = begin;
+    auto emit = [&](IndexType aRead, ElemType&& aPiece) {
+      if (spilled.IsEmpty() && write <= aRead) {
+        mIntervals[write++] = std::move(aPiece);
+        return;
+      }
+      if (spilled.IsEmpty()) {
+        // Each interval of aIntervals can split at most one of our intervals.
+        spilled.SetCapacity(length + other.Length());
+        spilled.AppendElements(mIntervals.Elements(), write);
+      }
+      spilled.AppendElement(std::move(aPiece));
+    };
+
+    IndexType j = 0;
+    for (IndexType read = begin; read < end; read++) {
+      const ElemType interval = mIntervals[read];
+      while (j < other.Length() && other[j].mEnd <= interval.mStart) {
+        j++;
+      }
+      T start = interval.mStart;
+      for (IndexType k = j;
+           k < other.Length() && other[k].mStart < interval.mEnd; k++) {
+        if (start < other[k].mStart) {
+          emit(read, ElemType(start, other[k].mStart, interval.mFuzz));
+        }
+        start = std::max(start, other[k].mEnd);
+      }
+      if (start < interval.mEnd) {
+        emit(read, ElemType(start, interval.mEnd, interval.mFuzz));
+      }
+    }
+
+    if (spilled.IsEmpty()) {
+      mIntervals.RemoveElementsAt(write, end - write);
+    } else {
+      spilled.AppendElements(mIntervals.Elements() + end, length - end);
+      mIntervals = std::move(spilled);
     }
     return *this;
   }
