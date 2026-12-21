@@ -606,7 +606,7 @@ linux64-mozmake:
         fetch:
             - gnumake
         toolchain:
-            - linux64-clang-toolchain
+            - linux64-clang
             - sysroot-x86_64-linux-gnu
 
 linux64-aarch64-mozmake:
