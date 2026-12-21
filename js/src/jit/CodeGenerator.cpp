@@ -2394,6 +2394,8 @@ static bool PrepareAndExecuteRegExp(MacroAssembler& masm, Register regexp,
                          ioOffset + InputOutputData::offsetOfMatches());
   Address canResumeAddress(FramePointer,
                            ioOffset + InputOutputData::offsetOfCanResume());
+  Address pairsPerMatchAddress(
+      FramePointer, ioOffset + InputOutputData::offsetOfPairsPerMatch());
 
   Address matchPairsAddress(FramePointer, matchPairsOffset);
   Address pairCountAddress(FramePointer,
@@ -2549,6 +2551,9 @@ static bool PrepareAndExecuteRegExp(MacroAssembler& masm, Register regexp,
 
     // Fill in the pair count in the MatchPairs on the stack.
     masm.store32(temp2, pairCountAddress);
+    masm.store32(temp2, pairsPerMatchAddress);
+  } else {
+    masm.store32(Imm32(1), pairsPerMatchAddress);
   }
 
   // Load the code pointer for the input's encoding.

@@ -50,16 +50,16 @@ using js::jit::Registers;
 using js::jit::SimdConstant;
 using js::jit::StackMacroAssembler;
 
-SMRegExpMacroAssembler::SMRegExpMacroAssembler(JSContext* cx,
-                                               StackMacroAssembler& masm,
-                                               Zone* zone, Mode mode,
-                                               uint32_t num_capture_registers)
+SMRegExpMacroAssembler::SMRegExpMacroAssembler(
+    JSContext* cx, StackMacroAssembler& masm, Zone* zone, Mode mode,
+    uint32_t num_capture_registers, GlobalCacheMode global_cache_mode)
     : NativeRegExpMacroAssembler(cx->isolate.ref(), zone, mode),
       cx_(cx),
       masm_(masm),
       mode_(mode),
       num_registers_(num_capture_registers),
-      num_capture_registers_(num_capture_registers) {
+      num_capture_registers_(num_capture_registers),
+      globalCacheMode_(global_cache_mode) {
   // Each capture has a start and an end register
   MOZ_ASSERT(num_capture_registers_ % 2 == 0);
 
@@ -918,7 +918,9 @@ void SMRegExpMacroAssembler::CheckSpecialClassRanges(StandardCharacterSet type,
 }
 
 void SMRegExpMacroAssembler::Fail() {
-  masm_.movePtr(ImmWord(int32_t(js::RegExpRunStatus::NotFound())), temp0_);
+  if (globalCacheMode_ != GlobalCacheMode::Enabled) {
+    masm_.movePtr(ImmWord(int32_t(js::RegExpRunStatus::NotFound())), temp0_);
+  }
   masm_.jump(&exit_label_);
 }
 
@@ -1176,7 +1178,9 @@ Handle<HeapObject> SMRegExpMacroAssembler::GetCode(Handle<RegExpData> data,
  *         - inputStart
  *         - backtrack stack base
  *         - matches
- *         - numMatches
+ *         - pairsPerMatch
+ *         - successfulMatches
+ *         - matchesRemaining
  *       - Registers
  *         - Capture positions
  *         - Scratch registers
@@ -1264,19 +1268,31 @@ void SMRegExpMacroAssembler::initFrameAndRegs() {
 
   masm_.loadPtr(Address(matchesReg, MatchPairs::offsetOfPairs()), extraTemp);
   masm_.storePtr(extraTemp, matches());
-  masm_.load32(Address(matchesReg, MatchPairs::offsetOfPairCount()), extraTemp);
-  masm_.store32(extraTemp, numMatches());
+  masm_.load32(Address(ioDataReg, InputOutputData::offsetOfPairsPerMatch()),
+               extraTemp);
+  masm_.store32(extraTemp, pairsPerMatch());
 
 #ifdef DEBUG
-  // Bounds-check numMatches. Note that callers that won't look at the captures
-  // can always pass numMatches == 1.
-  js::jit::Label enoughRegisters;
-  masm_.branchPtr(Assembler::Equal, extraTemp, ImmWord(1), &enoughRegisters);
-  masm_.branchPtr(Assembler::GreaterThanOrEqual, extraTemp,
-                  ImmWord(num_capture_registers_ / 2), &enoughRegisters);
+  js::jit::Label validPairsPerMatch, enoughPairs;
+  masm_.branch32(Assembler::Equal, extraTemp, Imm32(1), &validPairsPerMatch);
+  masm_.branch32(Assembler::Equal, extraTemp, Imm32(num_capture_registers_ / 2),
+                 &validPairsPerMatch);
+  masm_.assumeUnreachable("Invalid number of output pairs per match");
+  masm_.bind(&validPairsPerMatch);
+  masm_.branch32(Assembler::AboveOrEqual,
+                 Address(matchesReg, MatchPairs::offsetOfPairCount()),
+                 extraTemp, &enoughPairs);
   masm_.assumeUnreachable("Not enough output pairs for RegExp");
-  masm_.bind(&enoughRegisters);
+  masm_.bind(&enoughPairs);
 #endif
+
+  if (globalCacheMode_ == GlobalCacheMode::Enabled) {
+    MOZ_ASSERT(global());
+    masm_.store32(Imm32(0), successfulMatches());
+    masm_.load32(Address(matchesReg, MatchPairs::offsetOfPairCount()),
+                 extraTemp);
+    masm_.store32(extraTemp, matchesRemaining());
+  }
 
   // Load input and store a copy in the FrameData.
   Register inputReg = temp1_;
@@ -1297,6 +1313,20 @@ void SMRegExpMacroAssembler::initFrameAndRegs() {
   // Store inputStart
   masm_.storePtr(current_position_, inputStart());
 
+  // Initialize backtrack stack data.
+  // Load the base of the stack and store it in the stack frame.
+  masm_.loadPtr(AbsoluteAddress(ExternalReference::TopOfRegexpStack(isolate())),
+                temp1_);
+  masm_.storePtr(temp1_, backtrackStackBase());
+  // Load the current top of the stack. This will usually be the same as the
+  // base, but may be different if we are executing one regexp while another is
+  // interrupted. Also load the stack limit into a register, if we have enough.
+  LoadBacktrackStackRegsFromMemory();
+  // Compute the difference between the two, and store it in the stack frame.
+  // This is usually 0.
+  masm_.subPtr(backtrack_stack_pointer_, temp1_);
+  masm_.storePtr(temp1_, initialBacktrackStackPointer());
+
   // Load start index
   Register startIndexReg = temp1_;
   masm_.loadPtr(Address(ioDataReg, InputOutputData::offsetOfStartIndex()),
@@ -1312,13 +1342,15 @@ void SMRegExpMacroAssembler::initFrameAndRegs() {
   // Initialize current_character_.
   // Load newline if index is at start, or previous character otherwise.
   js::jit::Label start_regexp;
-  js::jit::Label load_previous_character;
   masm_.branchPtr(Assembler::NotEqual, startIndexReg, ImmWord(0),
-                  &load_previous_character);
+                  &load_previous_character_label_);
   masm_.movePtr(ImmWord('\n'), current_character_);
   masm_.jump(&start_regexp);
 
-  masm_.bind(&load_previous_character);
+  // Global cache mode jumps back here for each subsequent search, reusing
+  // the previous-character load and capture initialization. The frame
+  // and backtrack stack setup above runs once per native regexp call.
+  masm_.bind(&load_previous_character_label_);
   LoadCurrentCharacterUnchecked(-1, 1);
   masm_.bind(&start_regexp);
 
@@ -1343,20 +1375,6 @@ void SMRegExpMacroAssembler::initFrameAndRegs() {
       masm_.storePtr(inputStartMinusOneReg, register_location(i));
     }
   }
-
-  // Initialize backtrack stack data.
-  // Load the base of the stack and store it in the stack frame.
-  masm_.loadPtr(AbsoluteAddress(ExternalReference::TopOfRegexpStack(isolate())),
-                temp1_);
-  masm_.storePtr(temp1_, backtrackStackBase());
-  // Load the current top of the stack. This will usually be the same as the
-  // base, but may be different if we are executing one regexp while another is
-  // interrupted. Also load the stack limit into a register, if we have enough.
-  LoadBacktrackStackRegsFromMemory();
-  // Compute the difference between the two, and store it in the stack frame.
-  // This is usually 0.
-  masm_.subPtr(backtrack_stack_pointer_, temp1_);
-  masm_.storePtr(temp1_, initialBacktrackStackPointer());
 }
 
 // Called when we find a match. May not be generated if we can
@@ -1403,12 +1421,19 @@ void SMRegExpMacroAssembler::successHandler() {
   copyRegister(0);
   copyRegister(1);
 
+  // Keep capture start in current_character_ for the zero-length check later.
+  if (globalCacheMode_ == GlobalCacheMode::Enabled &&
+      global_with_zero_length_check()) {
+    masm_.loadPtr(register_location(0), current_character_);
+  }
+
   if (num_capture_registers_ > 2) {
     // We always need the first match pair to update the `lastIndex` slot,
     // but we can skip copying the capture groups if we won't look at them.
     // This also allows our caller to avoid allocating space for unused results.
     js::jit::Label earlyExitForTest;
-    masm_.branch32(Assembler::Equal, numMatches(), Imm32(1), &earlyExitForTest);
+    masm_.branch32(Assembler::Equal, pairsPerMatch(), Imm32(1),
+                   &earlyExitForTest);
 
     for (int i = 2; i < num_capture_registers_; i++) {
       copyRegister(i);
@@ -1417,12 +1442,60 @@ void SMRegExpMacroAssembler::successHandler() {
     masm_.bind(&earlyExitForTest);
   }
 
-  masm_.movePtr(ImmWord(int32_t(js::RegExpRunStatus::Success())), temp0_);
+  if (globalCacheMode_ == GlobalCacheMode::Enabled) {
+    MOZ_ASSERT(global());
+    // Increment success counter
+    masm_.add32(Imm32(1), successfulMatches());
+
+    // Exit if there is no room left for another match.
+    masm_.load32(pairsPerMatch(), temp0_);
+    masm_.load32(matchesRemaining(), extraTemp);
+    masm_.sub32(temp0_, extraTemp);
+    masm_.store32(extraTemp, matchesRemaining());
+    masm_.branch32(Assembler::LessThan, extraTemp, temp0_, &exit_label_);
+
+    static_assert(sizeof(js::MatchPair) == 8);
+    masm_.computeEffectiveAddress(
+        BaseIndex(matchesReg, temp0_, js::jit::TimesEight), matchesReg);
+    masm_.storePtr(matchesReg, matches());
+
+    // Reset the backtrack stack to where it was on entry before searching for
+    // the next match.
+    ResetBacktrackStackPointer();
+
+    // Special case for zero-length matches
+    if (global_with_zero_length_check()) {
+      // The capture start index was loaded into current_character_ above.
+      masm_.branchPtr(Assembler::NotEqual, current_position_,
+                      current_character_, &load_previous_character_label_);
+
+      // current_position_ is zero if we already reached the end
+      masm_.branchTestPtr(Assembler::Zero, current_position_, current_position_,
+                          &exit_label_);
+
+      // Advance current position after a zero-length match.
+      masm_.addPtr(Imm32(char_size()), current_position_);
+    }
+
+    masm_.jump(&load_previous_character_label_);
+  } else {
+    // Success, we have one result
+    masm_.movePtr(ImmWord(1), temp0_);
+  }
+
   // This falls through to the exit handler.
 }
 
 void SMRegExpMacroAssembler::exitHandler() {
   masm_.bind(&exit_label_);
+
+  if (globalCacheMode_ == GlobalCacheMode::Enabled) {
+    MOZ_ASSERT(global());
+    // Success, return the number of successful matches
+    masm_.load32(successfulMatches(), temp0_);
+  }
+
+  masm_.bind(&abnormal_exit_label_);
 
   if (temp0_ != js::jit::ReturnReg) {
     masm_.movePtr(temp0_, js::jit::ReturnReg);
@@ -1430,11 +1503,8 @@ void SMRegExpMacroAssembler::exitHandler() {
 
   // Restore the RegExpStack's stack pointer in case we were interrupted
   // and modified it.
-  masm_.loadPtr(backtrackStackBase(), backtrack_stack_pointer_);
-  masm_.subPtr(initialBacktrackStackPointer(), backtrack_stack_pointer_);
-  masm_.storePtr(
-      backtrack_stack_pointer_,
-      AbsoluteAddress(ExternalReference::RegexpStackPointer(isolate())));
+  ResetBacktrackStackPointer();
+  StoreBacktrackStackToMemory();
 
   masm_.freeStack(frameSize_);
 
@@ -1469,7 +1539,7 @@ void SMRegExpMacroAssembler::exitHandler() {
 
     // Exit with an error result to signal thrown exception
     masm_.movePtr(ImmWord(int32_t(js::RegExpRunStatus::Error())), temp0_);
-    masm_.jump(&exit_label_);
+    masm_.jump(&abnormal_exit_label_);
   }
 
   if (overrecursed_label_.used()) {
@@ -1614,6 +1684,13 @@ void SMRegExpMacroAssembler::stackOverflowHandler() {
   // Resume execution in calling code.
   masm_.bind(&overflow_return);
   masm_.ret();
+}
+
+void SMRegExpMacroAssembler::ResetBacktrackStackPointer() {
+  // The stack may have been reallocated, so compute the position from the
+  // frame.
+  masm_.loadPtr(backtrackStackBase(), backtrack_stack_pointer_);
+  masm_.subPtr(initialBacktrackStackPointer(), backtrack_stack_pointer_);
 }
 
 void SMRegExpMacroAssembler::StoreBacktrackStackToMemory() {
