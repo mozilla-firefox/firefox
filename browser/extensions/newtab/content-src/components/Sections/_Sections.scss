@@ -5,30 +5,6 @@
     grid-template-columns: repeat(auto-fit, $card-width);
     margin: 0;
     padding: 0;
-
-    @media (max-width: $break-point-medium) {
-      @include context-menu-open-left;
-    }
-
-    @media (min-width: $break-point-medium) and (max-width: $break-point-large) {
-      :nth-child(2n) {
-        @include context-menu-open-left;
-      }
-    }
-
-    @media (min-width: $break-point-large) and (max-width: $break-point-large + 2 * $card-width) {
-      :nth-child(3n) {
-        @include context-menu-open-left;
-      }
-    }
-
-    @media (min-width: $break-point-widest) and (max-width: $break-point-widest + 2 * $card-width) {
-      // 3n for normal cards, 4n for compact cards
-      :nth-child(3n),
-      :nth-child(4n) {
-        @include context-menu-open-left;
-      }
-    }
   }
 
   .section-empty-state {

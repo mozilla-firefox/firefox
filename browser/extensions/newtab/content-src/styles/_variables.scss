@@ -21,7 +21,6 @@ $grey-30: #d7d7db;
 $grey-60: #4a4a4f;
 $grey-90: #0c0c0d;
 
-$grey-90-10: rgba($grey-90, 0.1);
 $grey-90-20: rgba($grey-90, 0.2);
 
 $blue-40-40: oklch(from var(--color-blue-40) / lch 40%);
@@ -32,7 +31,6 @@ $black-10: rgba($black, 0.1);
 $black-15: rgba($black, 0.15);
 $black-20: rgba($black, 0.2);
 $black-25: rgba($black, 0.25);
-$black-30: rgba($black, 0.3);
 $black-40: rgba($black, 0.4);
 
 // -------------------------------------------------------------------------- //
@@ -149,16 +147,6 @@ $card-height-large: 370px;
 $card-height-compact: 160px;
 
 $topic-margin-block-start: 12px;
-
-$context-menu-button-boxshadow: 0 2px $grey-90-10;
-$context-menu-shadow:
-  0 5px 10px $black-30,
-  0 0 0 1px $black-20;
-$context-menu-font-size: inherit;
-
-// $context-menu-border-radius: 5px;
-$context-menu-outer-padding: 5px;
-$context-menu-item-padding: 3px 12px;
 
 $image-path: "chrome://newtab/content/data/content/assets/";
 
