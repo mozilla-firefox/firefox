@@ -27,6 +27,7 @@ import android.view.inputmethod.ExtractedTextRequest;
 import android.view.inputmethod.InputConnection;
 import android.view.inputmethod.InputContentInfo;
 import androidx.annotation.NonNull;
+import androidx.annotation.UiThread;
 import java.io.ByteArrayOutputStream;
 import java.io.FileNotFoundException;
 import java.io.IOException;
@@ -485,6 +486,28 @@ import org.mozilla.gecko.util.ThreadUtils;
         });
   }
 
+  /**
+   * When web content isn't handled the key event, Gecko will call this method through
+   * OnDefaultKeyEvent handler,
+   */
+  @UiThread
+  /* package */ void performDefaultKeyAction(final KeyEvent event) {
+    ThreadUtils.assertOnUiThread();
+
+    if (isMediaKeyEvent(event)) {
+      performMediaKeyAction(event);
+      return;
+    }
+
+    if (mSession != null) {
+      final GeckoSession.UnhandledKeyEventDelegate delegate =
+          mSession.getUnhandledKeyEventDelegate();
+      if (delegate != null) {
+        delegate.onUnhandledKeyEvent(mSession, event);
+      }
+    }
+  }
+
   private static synchronized Handler getBackgroundHandler() {
     if (sBackgroundHandler != null) {
       return sBackgroundHandler;
@@ -791,12 +814,10 @@ import org.mozilla.gecko.util.ThreadUtils;
     }
   }
 
-  // Called by OnDefaultKeyEvent handler, up from Gecko
-  /* package */ void performDefaultKeyAction(final KeyEvent event) {
+  private void performMediaKeyAction(final KeyEvent event) {
     if (!isMediaKeyEvent(event)) {
       return;
     }
-
     // Forward media keypresses to the registered handler so headset controls work
     // Does the same thing as Chromium
     // https://chromium.googlesource.com/chromium/src/+/49.0.2623.67/chrome/android/java/src/org/chromium/chrome/browser/tab/TabWebContentsDelegateAndroid.java#445
