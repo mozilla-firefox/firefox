@@ -74,6 +74,38 @@ describe("Smart actions toolbar", () => {
     );
   });
 
+  it("gets native clicks rather than dragging the window", async () => {
+    const { win } = page;
+    await SimpleTest.promiseFocus(win);
+    const button = await waitForSuggestButton(win);
+    const toolbar = win.document.getElementById(TOOLBAR_ID);
+    let clicked = false;
+    // Stops the click before it runs the action.
+    const onClick = event => {
+      clicked = event.target == button;
+      event.stopPropagation();
+    };
+    toolbar.addEventListener("click", onClick, { capture: true });
+
+    await EventUtils.promiseNativeMouseEvent({
+      type: "click",
+      target: button,
+      atCenter: true,
+      win,
+    });
+    // Native events arrive in order, so the click has arrived by then.
+    await EventUtils.promiseNativeMouseEventAndWaitForEvent({
+      type: "mousemove",
+      target: win.gBrowser.selectedBrowser,
+      atCenter: true,
+      win,
+    });
+
+    toolbar.removeEventListener("click", onClick, { capture: true });
+
+    Assert.ok(clicked, "Windows sends the click to the button");
+  });
+
   it("groups suggestions under a single toolbar tab stop", async () => {
     const { win } = page;
     const doc = win.document;
