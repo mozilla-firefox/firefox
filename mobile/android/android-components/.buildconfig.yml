@@ -1256,6 +1256,28 @@ projects:
     - components:ui-icons
     - components:ui-tabcounter
     - components:ui-widgets
+  components:feature-keyboardshortcut:
+    description: Feature component to perform keyboard shortcut.
+    path: components/feature/keyboardshortcut
+    publish: true
+    upstream_dependencies:
+    - components:browser-state
+    - components:concept-awesomebar
+    - components:concept-base
+    - components:concept-engine
+    - components:concept-fetch
+    - components:concept-storage
+    - components:concept-storage-bookmarks
+    - components:concept-toolbar
+    - components:feature-session
+    - components:lib-publicsuffixlist
+    - components:lib-state
+    - components:support-base
+    - components:support-ktx
+    - components:support-test
+    - components:support-test-libstate
+    - components:support-utils
+    - components:tooling-lint
   components:feature-listentopage:
     description: A feature that handles listening to a page.
     path: components/feature/listentopage
@@ -2409,6 +2431,7 @@ projects:
     - components:feature-downloads
     - components:feature-findinpage
     - components:feature-intent
+    - components:feature-keyboardshortcut
     - components:feature-media
     - components:feature-privatemode
     - components:feature-prompts

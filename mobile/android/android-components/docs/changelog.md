@@ -56,6 +56,8 @@ permalink: /changelog/
   * 🆕 Added `detectDragAfterLongPress`, which consumes every event of the dragged pointer after a long press so scrollable containers cannot take over the gesture when the finger is held still on Compose 1.13. [Bug 2101144](https://bugzilla.mozilla.org/show_bug.cgi?id=2101144)
   * Draggable lists now keep their drag when the finger is held still on Compose 1.13. [Bug 2101144](https://bugzilla.mozilla.org/show_bug.cgi?id=2101144)
   * 🆕 Added `detectDrag`, and updated draggable grids to keep their drag when the finger is held still on Compose 1.13. [Bug 2101144](https://bugzilla.mozilla.org/show_bug.cgi?id=2101144)
+* **feature-keyboardshortcut**
+  * 🆕 Added `KeyboardShortcutFeature` to allow handling keyboard shortcuts in the browser. [Bug 1921161](https://bugzilla.mozilla.org/show_bug.cgi?id=1921161)
 
 # 163.0
 * **compose-base**
