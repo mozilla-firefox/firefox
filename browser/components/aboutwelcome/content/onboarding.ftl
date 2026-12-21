@@ -25,6 +25,15 @@ smartwindow-guest-tou-body = By continuing, you agree to its <a data-l10n-name="
 smartwindow-guest-tou-accept = Agree and continue
 smartwindow-guest-tou-not-now = Not now
 
+## Firefox Terms of Use Spotlight, shown before Smart Window when the user hasn't accepted the Firefox Terms of Use
+
+smartwindow-firefox-tou-title = Just one thing first
+smartwindow-firefox-tou-body-intro = To use { -smart-window-brand-name } you need to accept the:
+smartwindow-firefox-tou-body-firefox-links = <a data-l10n-name="firefox_terms_of_use">{ -brand-product-name } Terms of Use</a> and <a data-l10n-name="firefox_privacy_notice">{ -brand-product-name } Privacy Notice</a>
+# Shown when the user also has to accept the Smart Window Terms of Use.
+smartwindow-firefox-tou-body-smartwindow-links = <a data-l10n-name="terms_of_use">{ -smart-window-brand-name } Terms of Use</a> and <a data-l10n-name="privacy_notice">{ -smart-window-brand-name } Privacy Notice</a>
+smartwindow-firefox-tou-review = Please take a moment to review and accept. <a data-l10n-name="learn_more">Learn more</a>
+
 ## Shown when signing in as a guest fails, for example because the server is down
 
 smartwindow-unavailable-title = AI features are temporarily unavailable

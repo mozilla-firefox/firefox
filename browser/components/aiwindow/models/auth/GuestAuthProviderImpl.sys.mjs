@@ -267,7 +267,10 @@ export class GuestAuthProviderImpl extends AuthProviderImpl {
 
   async signIn(browser) {
     if (
-      !lazy.AuthProvider.hasToUConsent &&
+      !(
+        lazy.AuthProvider.hasToUConsent &&
+        lazy.AuthProvider.hasFirefoxToUConsent
+      ) &&
       !(await lazy.AccessSpotlight.showTermsOfUse(browser))
     ) {
       return false;
