@@ -2,6 +2,66 @@
   "data": [
     {
       "details": {
+        "bug": "https://bugzilla.mozilla.org/show_bug.cgi?id=2105439",
+        "created": "",
+        "name": "",
+        "who": "",
+        "why": ""
+      },
+      "enabled": false,
+      "id": "e67d0fec-fa35-48b0-9b34-45796207f2c9",
+      "issuerName": "MEsxCzAJBgNVBAYTAlNFMRkwFwYDVQQKDBBUZWxpYSBDb21wYW55IEFCMSEwHwYDVQQDDBhUZWxpYSBSU0EgVExTIFJvb3QgQ0EgdjM=",
+      "last_modified": 1797465540404,
+      "schema": 1797267648989,
+      "serialNumber": "AaEaSeg2gx+K/JEmMHSU"
+    },
+    {
+      "details": {
+        "bug": "https://bugzilla.mozilla.org/show_bug.cgi?id=2105439",
+        "created": "",
+        "name": "",
+        "who": "",
+        "why": ""
+      },
+      "enabled": false,
+      "id": "ef0a76f0-3f4e-4e9f-83b7-40bde7af9fbd",
+      "issuerName": "MFQxCzAJBgNVBAYTAklUMRcwFQYDVQQKDA5BY3RhbGlzIFMucC5BLjEsMCoGA1UEAwwjQWN0YWxpcyBUTFMgU2VydmVyIFJTQSBSb290IENBIDIwMjU=",
+      "last_modified": 1797465540400,
+      "schema": 1797267648909,
+      "serialNumber": "IYjQbjkfCtQxfgay4X6Oxw=="
+    },
+    {
+      "details": {
+        "bug": "https://bugzilla.mozilla.org/show_bug.cgi?id=2105439",
+        "created": "",
+        "name": "",
+        "who": "",
+        "why": ""
+      },
+      "enabled": false,
+      "id": "6ea85f35-471c-48e0-81e8-6834abd8fe4f",
+      "issuerName": "MFQxCzAJBgNVBAYTAklUMRcwFQYDVQQKDA5BY3RhbGlzIFMucC5BLjEsMCoGA1UEAwwjQWN0YWxpcyBUTFMgU2VydmVyIFJTQSBSb290IENBIDIwMjU=",
+      "last_modified": 1797465540394,
+      "schema": 1796664095565,
+      "serialNumber": "aePKp4uIAu1oam/+Y2yvJw=="
+    },
+    {
+      "details": {
+        "bug": "https://bugzilla.mozilla.org/show_bug.cgi?id=2105439",
+        "created": "",
+        "name": "",
+        "who": "",
+        "why": ""
+      },
+      "enabled": false,
+      "id": "3070de90-164c-4edc-b0be-0786ac316172",
+      "issuerName": "MFQxCzAJBgNVBAYTAklUMRcwFQYDVQQKDA5BY3RhbGlzIFMucC5BLjEsMCoGA1UEAwwjQWN0YWxpcyBUTFMgU2VydmVyIFJTQSBSb290IENBIDIwMjU=",
+      "last_modified": 1797465540387,
+      "schema": 1797267649073,
+      "serialNumber": "dBXmxWW1ztMuh9NrRxWnrw=="
+    },
+    {
+      "details": {
         "bug": "https://bugzilla.mozilla.org/show_bug.cgi?id=2100005",
         "created": "",
         "name": "",
@@ -14159,5 +14219,5 @@
       "serialNumber": "TXxtAQ=="
     }
   ],
-  "timestamp": 1796664095215
+  "timestamp": 1797465540404
 }

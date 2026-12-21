@@ -8,7 +8,7 @@
 /*****************************************************************************/
 
 #include <stdint.h>
-const PRTime gPreloadListExpirationTime = INT64_C(1808121457065000);
+const PRTime gPreloadListExpirationTime = INT64_C(1808726443676000);
 %%
 0-0.io, 1
 0-0.lt, 1
@@ -245,6 +245,7 @@ const PRTime gPreloadListExpirationTime = INT64_C(1808121457065000);
 0okmnbvcxzx.tk, 1
 0ooo0.xyz, 1
 0p.cl, 1
+0q0.eu, 1
 0r3.de, 1
 0rap.tk, 1
 0scar.nl, 1
@@ -361,6 +362,7 @@ const PRTime gPreloadListExpirationTime = INT64_C(1808121457065000);
 100bqg.com, 1
 100car.pl, 1
 100cgi.com, 1
+100contas.com, 1
 100friend.ru, 1
 100kmaintenance.com, 1
 100kraz.ga, 1
@@ -437,7 +439,6 @@ const PRTime gPreloadListExpirationTime = INT64_C(1808121457065000);
 108.dk, 1
 10840.net, 1
 10961096.xyz, 1
-109k8.com, 0
 10ecommercetrends.com, 1
 10er-friseur.de, 1
 10exam.com, 1
@@ -453,7 +454,6 @@ const PRTime gPreloadListExpirationTime = INT64_C(1808121457065000);
 10mijlvanijmuiden.tk, 1
 10milionu.cz, 1
 10milliondollarpage.com, 1
-10ml.com, 1
 10must.com, 1
 10news.com, 1
 10og.de, 1
@@ -482,7 +482,6 @@ const PRTime gPreloadListExpirationTime = INT64_C(1808121457065000);
 111365t.com, 1
 11168365.com, 1
 111814.com, 1
-11183.com, 1
 111bet86.com, 1
 111novosti.tk, 1
 111plus.design, 1
@@ -654,7 +653,6 @@ const PRTime gPreloadListExpirationTime = INT64_C(1808121457065000);
 121screening.co.uk, 1
 121screening.com, 1
 121tasman.com, 1
-121westtrade.com, 1
 1220321.com, 1
 1220322.com, 1
 1220327.com, 1
@@ -799,6 +797,7 @@ const PRTime gPreloadListExpirationTime = INT64_C(1808121457065000);
 14mj.com, 1
 14u15.com, 1
 14x3.de, 1
+14yd.com, 1
 15-montorgueil.com, 1
 150mpg.com, 1
 1511774230.rsc.cdn77.org, 1
@@ -873,6 +872,7 @@ const PRTime gPreloadListExpirationTime = INT64_C(1808121457065000);
 161.sh, 1
 161233.com, 0
 16164f.com, 1
+16195.com, 1
 1620301.com, 1
 1620302.com, 1
 1620303.com, 1
@@ -1036,7 +1036,6 @@ const PRTime gPreloadListExpirationTime = INT64_C(1808121457065000);
 175.pt, 1
 177milkstreet.com, 1
 17dbz.org, 1
-17ds.net, 1
 17experience.com.br, 1
 17kpw.com, 1
 17kzw.cc, 1
@@ -1045,7 +1044,6 @@ const PRTime gPreloadListExpirationTime = INT64_C(1808121457065000);
 17tzw.com, 1
 17u15.com, 1
 17xile.com, 1
-17zww.com, 1
 1800-mattress.net, 1
 1800.co, 1
 1800baskets.com, 1
@@ -1207,7 +1205,6 @@ const PRTime gPreloadListExpirationTime = INT64_C(1808121457065000);
 1f616emo.xyz, 1
 1fastcourse.com, 1
 1fc0.org, 1
-1fcinsurance.com, 1
 1firstbank.com, 1
 1g.gg, 1
 1gp.us, 1
@@ -1257,7 +1254,6 @@ const PRTime gPreloadListExpirationTime = INT64_C(1808121457065000);
 1p.cl, 1
 1panorama.ru, 1
 1password.ca, 1
-1password.com, 1
 1password.eu, 1
 1percentevo.com, 1
 1picture.hu, 1
@@ -1270,6 +1266,7 @@ const PRTime gPreloadListExpirationTime = INT64_C(1808121457065000);
 1point.kr, 1
 1q2w.nl, 1
 1q365a.com, 1
+1qd.net, 1
 1r.is, 1
 1rail.com.au, 0
 1rs.nl, 1
@@ -1623,7 +1620,6 @@ const PRTime gPreloadListExpirationTime = INT64_C(1808121457065000);
 22ndstatebank.com, 1
 22pagespdx.com, 1
 22ssbb.com, 1
-22times.com, 0
 22vetter.st, 1
 22yydd.com, 1
 22yyii.com, 1
@@ -1733,7 +1729,6 @@ const PRTime gPreloadListExpirationTime = INT64_C(1808121457065000);
 24hourlocksmithhoustontx.com, 1
 24hourlocksmithspring.com, 1
 24hrbrandbash.com, 1
-24images.com, 1
 24k.co.jp, 1
 24onlain.tk, 1
 24ora.com, 1
@@ -1782,7 +1777,7 @@ const PRTime gPreloadListExpirationTime = INT64_C(1808121457065000);
 27726.eu, 1
 27728522.com, 1
 277g.cc, 1
-279wx.cc, 1
+279wx.net, 1
 27lx.me, 1
 27mj.com, 1
 28-industries.com, 1
@@ -1800,7 +1795,6 @@ const PRTime gPreloadListExpirationTime = INT64_C(1808121457065000);
 28wo.com, 1
 291167.xyz, 1
 2948.ca, 1
-294wx.com, 1
 297computers.com, 1
 298.school, 1
 299zzz.com, 1
@@ -1848,7 +1842,6 @@ const PRTime gPreloadListExpirationTime = INT64_C(1808121457065000);
 2fm.ie, 1
 2fm.radio, 1
 2fraud.pro, 1
-2fusion.com, 1
 2g1s.net, 1
 2gen.com, 1
 2gether.fr, 1
@@ -1858,7 +1851,6 @@ const PRTime gPreloadListExpirationTime = INT64_C(1808121457065000);
 2hypeenterprises.com, 1
 2i2.link, 1
 2img.net, 1
-2impact.com, 1
 2k7.link, 1
 2kantxt.cc, 1
 2kgwf.fi, 1
@@ -1870,7 +1862,6 @@ const PRTime gPreloadListExpirationTime = INT64_C(1808121457065000);
 2link.ga, 1
 2logical.net, 1
 2manydots.nl, 1
-2mb.solutions, 1
 2milebridge.com, 1
 2mir.com, 1
 2mkz.eu, 1
@@ -1881,16 +1872,15 @@ const PRTime gPreloadListExpirationTime = INT64_C(1808121457065000);
 2nerds1bit.com, 1
 2of.me, 1
 2or3.tk, 1
+2percentadane.sk, 1
 2percentapreukrajinu.sk, 1
 2pi.finance, 1
 2rad-prumbaum.de, 1
 2re.direct, 1
 2rodeo.com, 1
 2sendai.net, 1
-2serious.com, 1
 2sestudio.cl, 1
 2stv.net, 0
-2target.com, 1
 2tausend19.de, 1
 2th.me, 1
 2think.org, 1
@@ -1908,12 +1898,13 @@ const PRTime gPreloadListExpirationTime = INT64_C(1808121457065000);
 2y.fi, 1
 2yar.tk, 1
 2yy.nl, 1
+3-mob.com, 1
 3.sb, 1
 30-v-minutu.ml, 1
 3007337.com, 0
-300ds.org, 1
 300jjjj.com, 1
 300m.com, 1
+300xsw.com, 1
 301.moe, 1
 301.one, 0
 301.technology, 1
@@ -1973,7 +1964,6 @@ const PRTime gPreloadListExpirationTime = INT64_C(1808121457065000);
 321tv.nl, 1
 321xs.net, 1
 321yd.com, 1
-322xs.com, 1
 323kkk.com, 1
 324533.com, 0
 325fss.marketing, 1
@@ -1995,6 +1985,7 @@ const PRTime gPreloadListExpirationTime = INT64_C(1808121457065000);
 333bqg.com, 1
 333capital.com, 1
 333capital.com.au, 1
+333txt.com, 1
 33445111.com, 1
 33445222.com, 1
 33445444.com, 1
@@ -2069,7 +2060,6 @@ const PRTime gPreloadListExpirationTime = INT64_C(1808121457065000);
 360hosting.com.au, 1
 360kuvia.fi, 1
 360learning.com, 1
-360organic.com, 1
 360primeview.ie, 1
 360prokuvat.fi, 1
 360propguide.com, 1
@@ -2190,7 +2180,6 @@ const PRTime gPreloadListExpirationTime = INT64_C(1808121457065000);
 37kss.cc, 1
 37kss.com, 1
 37ksw.cc, 1
-37ksw.net, 1
 37zw.com, 1
 3800.cf, 1
 380111000.com, 1
@@ -2203,7 +2192,6 @@ const PRTime gPreloadListExpirationTime = INT64_C(1808121457065000);
 385833.com, 1
 387538.com, 0
 3880p.com, 1
-38888msc.com, 0
 38irkutsk.tk, 1
 390trains.com, 1
 392365.com, 0
@@ -2277,10 +2265,8 @@ const PRTime gPreloadListExpirationTime = INT64_C(1808121457065000);
 3blazing.cf, 1
 3cbalance.pl, 1
 3cc365.com, 1
-3changtrai.com, 1
 3commas.io, 1
 3countiescastlehire.co.uk, 1
-3creation.com, 1
 3cs.ch, 0
 3ct.fr, 0
 3ct.group, 1
@@ -2318,9 +2304,7 @@ const PRTime gPreloadListExpirationTime = INT64_C(1808121457065000);
 3dprintsondemand.eu, 1
 3dranger.com, 1
 3dreal.tk, 1
-3dscenes.com, 1
 3dsites.tk, 1
-3dstandard.com, 1
 3dstoragellc.com, 1
 3dstore.dk, 1
 3dvisual.studio, 1
@@ -2331,7 +2315,6 @@ const PRTime gPreloadListExpirationTime = INT64_C(1808121457065000);
 3ee365.com, 1
 3einfrastructure.com, 1
 3em1.pt, 1
-3eyonetim.com, 1
 3ff365.com, 1
 3fragezeichen.de, 1
 3g-bandet.tk, 1
@@ -2538,7 +2521,6 @@ const PRTime gPreloadListExpirationTime = INT64_C(1808121457065000);
 43rddems.org, 1
 44.in.ua, 1
 44168365.com, 1
-442866.com, 1
 443.org, 1
 4444.com.tw, 1
 4447552.com, 1
@@ -2598,6 +2580,7 @@ const PRTime gPreloadListExpirationTime = INT64_C(1808121457065000);
 4666.eu.org, 1
 466666.xyz, 1
 467413.com, 1
+46du.com, 1
 476470.com, 1
 477333.xyz, 1
 47ds.com, 1
@@ -2641,9 +2624,8 @@ const PRTime gPreloadListExpirationTime = INT64_C(1808121457065000);
 4cloud.cf, 1
 4creative.net, 1
 4cut.tk, 1
-4daagse.nl, 1
+4daagse.nl, 0
 4dbuild.net, 1
-4dekk.no, 1
 4devs.com.br, 1
 4digital.it, 1
 4digitiq.nl, 1
@@ -2685,7 +2667,7 @@ const PRTime gPreloadListExpirationTime = INT64_C(1808121457065000);
 4logist.com, 1
 4lon3.com, 1
 4maniacos.tk, 1
-4marry.com, 1
+4mec.co.uk, 0
 4mlabs.io, 1
 4mm.org, 1
 4mori.eu, 1
@@ -2858,7 +2840,6 @@ const PRTime gPreloadListExpirationTime = INT64_C(1808121457065000);
 51gradcafe.de, 1
 51logo.com, 1
 51nullacht.de, 1
-51pic.com, 1
 51pig.com, 1
 51senluo.com, 1
 51space.com, 1
@@ -2914,6 +2895,7 @@ const PRTime gPreloadListExpirationTime = INT64_C(1808121457065000);
 52hentai.ml, 1
 52kb1.com, 1
 52kb365.com, 0
+52manpickup.com, 1
 52ncp.net, 1
 52pojie.cn, 1
 52share.com, 1
@@ -2923,12 +2905,12 @@ const PRTime gPreloadListExpirationTime = INT64_C(1808121457065000);
 52yahuan.com, 1
 52yanhao.com, 1
 530txt.cc, 1
-531k8.com, 0
 533sss.com, 1
 534365.com, 1
 5364d.com, 1
 5364jc.com, 1
 539124.xyz, 1
+53kzw.com, 1
 53ningen.com, 0
 53pluk.cz, 1
 5400xs.com, 1
@@ -3051,6 +3033,7 @@ const PRTime gPreloadListExpirationTime = INT64_C(1808121457065000);
 5am.is, 1
 5amat.com, 1
 5apps.com, 1
+5bdedektor.com, 1
 5bet86.com, 1
 5c1fd0f31022cbc40af9f785847baaf9.space, 1
 5ca.com, 1
@@ -3133,7 +3116,6 @@ const PRTime gPreloadListExpirationTime = INT64_C(1808121457065000);
 616798.com, 1
 616f88.com, 1
 616m.cc, 1
-616wx.net, 1
 616wxw.cc, 1
 616wxw.com, 1
 618zw.com, 1
@@ -3292,6 +3274,7 @@ const PRTime gPreloadListExpirationTime = INT64_C(1808121457065000);
 6688.ovh, 1
 668825.vip, 1
 668k8.net, 1
+669yd.com, 1
 66bet86.com, 1
 66bf.top, 1
 66bwf.com, 1
@@ -3380,6 +3363,8 @@ const PRTime gPreloadListExpirationTime = INT64_C(1808121457065000);
 67ks.org, 1
 67kss.cc, 1
 67mj.com, 1
+67xshu.cc, 1
+67zww.cc, 1
 68522c.com, 1
 68522k.com, 1
 68522m.com, 1
@@ -3524,8 +3509,6 @@ const PRTime gPreloadListExpirationTime = INT64_C(1808121457065000);
 725741.com, 1
 7261696e626f77.net, 1
 72dxs.com, 1
-72hrms.com, 1
-72hrms.in, 1
 72mj.com, 1
 730.no, 1
 737478.xyz, 1
@@ -3573,7 +3556,6 @@ const PRTime gPreloadListExpirationTime = INT64_C(1808121457065000);
 77-advokat.ru, 1
 77168365.com, 1
 77177.de, 1
-771xs.cc, 1
 7733445.com, 1
 775018.com, 0
 775933.com, 1
@@ -3596,6 +3578,7 @@ const PRTime gPreloadListExpirationTime = INT64_C(1808121457065000);
 779zw.com, 1
 77b58.com, 1
 77bet86.com, 1
+77biqu.cc, 1
 77dy.net, 1
 78.to, 1
 78365b.com, 0
@@ -3608,6 +3591,7 @@ const PRTime gPreloadListExpirationTime = INT64_C(1808121457065000);
 7891553.com, 1
 7891997.com, 0
 789365t.com, 1
+789txt.cc, 1
 793703.com, 1
 795sss.com, 1
 797715.com, 0
@@ -3624,6 +3608,7 @@ const PRTime gPreloadListExpirationTime = INT64_C(1808121457065000);
 7dies.net, 1
 7dnibezvojny.sk, 1
 7dots.com, 1
+7dzw.net, 1
 7eastgenetics.com, 1
 7emka.tk, 1
 7eo.mk, 1
@@ -3666,11 +3651,10 @@ const PRTime gPreloadListExpirationTime = INT64_C(1808121457065000);
 7x24servis.com, 1
 7x7.press, 1
 7x7cajalosandes.cl, 1
-7z-magic.com, 1
+7xsw.cc, 1
 7zet.ml, 1
 8.nf, 1
 8000.cx, 1
-8001d88.com, 0
 800801337.xyz, 1
 800999.xyz, 1
 800email.com, 1
@@ -3746,7 +3730,6 @@ const PRTime gPreloadListExpirationTime = INT64_C(1808121457065000);
 81klima.sk, 1
 81shu.net, 1
 81wx.org, 1
-81wxw.net, 1
 81wxw.org, 1
 81zwdu.cc, 1
 8207d88.com, 1
@@ -3870,6 +3853,7 @@ const PRTime gPreloadListExpirationTime = INT64_C(1808121457065000);
 853114.com, 1
 85zx.com, 1
 8602010.com, 1
+864321.cc, 1
 8649955.com, 1
 8649966.com, 1
 8649977.com, 1
@@ -3879,7 +3863,7 @@ const PRTime gPreloadListExpirationTime = INT64_C(1808121457065000);
 86872233.net, 0
 8688fc.com, 1
 8699bet.com, 1
-869yd.com, 1
+86bqg.com, 1
 86dd.eu, 1
 86kb88.com, 1
 86metro.ru, 1
@@ -3890,11 +3874,11 @@ const PRTime gPreloadListExpirationTime = INT64_C(1808121457065000);
 8722usa.com, 1
 876542.xyz, 1
 876dy.com, 1
+876yd.com, 1
 877027.com, 0
 877791.com, 0
 878365cn.com, 1
 8796.jp, 1
-87du.cc, 1
 87kb88.com, 1
 87x.net, 1
 8809d88.com, 1
@@ -3958,6 +3942,7 @@ const PRTime gPreloadListExpirationTime = INT64_C(1808121457065000);
 889vip10.com, 1
 889w889.com, 1
 889w889.net, 1
+889xs.com, 1
 88acesmaritime.com, 1
 88c6.cc, 1
 88cakescorner.com, 1
@@ -3990,7 +3975,6 @@ const PRTime gPreloadListExpirationTime = INT64_C(1808121457065000);
 898yd.com, 1
 898yy.cc, 1
 898yy.net, 1
-899ks.com, 1
 899yd.com, 1
 899yy.cc, 1
 89bqg.com, 1
@@ -4128,9 +4112,6 @@ const PRTime gPreloadListExpirationTime = INT64_C(1808121457065000);
 90daydiet.org, 0
 90daysales.com, 1
 90r.jp, 1
-91-av.com, 1
-91-short.com, 1
-91-ss.com, 1
 9100.cf, 1
 9100.ga, 1
 9100.gq, 1
@@ -4248,8 +4229,6 @@ const PRTime gPreloadListExpirationTime = INT64_C(1808121457065000);
 9197.cf, 1
 9198.cf, 1
 91bbr.com, 1
-91cg.com, 1
-91cg.xxx, 1
 91d52.com, 1
 91d72.com, 1
 91d81.com, 1
@@ -4261,10 +4240,7 @@ const PRTime gPreloadListExpirationTime = INT64_C(1808121457065000);
 91news.tk, 1
 91nic.cn, 1
 91quanji.com, 1
-91shaofu.com, 1
 91short.com, 1
-91short.org, 1
-91shushu.com, 1
 91tianmi.com, 0
 91ttsq.com, 1
 91tvg.com, 1
@@ -4557,7 +4533,6 @@ const PRTime gPreloadListExpirationTime = INT64_C(1808121457065000);
 9551.cf, 1
 95518.com, 1
 9552.cf, 1
-955266.com, 1
 9553.cf, 1
 9554.cf, 1
 95558.com, 1
@@ -4565,7 +4540,6 @@ const PRTime gPreloadListExpirationTime = INT64_C(1808121457065000);
 9556.cf, 1
 95566.com, 1
 9557.cf, 1
-95577.com, 1
 9558.cf, 1
 9559.cf, 1
 9560.cf, 1
@@ -4604,7 +4578,6 @@ const PRTime gPreloadListExpirationTime = INT64_C(1808121457065000);
 9596.cf, 1
 959606.com, 1
 9597.cf, 1
-95996.com, 1
 95mf.net, 1
 95mf.org, 1
 9600.cf, 1
@@ -4794,7 +4767,6 @@ const PRTime gPreloadListExpirationTime = INT64_C(1808121457065000);
 987kisscountry.com, 1
 987yd.com, 1
 988.gov, 1
-98877.com, 1
 988yy.cc, 1
 98944448.com, 1
 98944449.com, 1
@@ -4805,6 +4777,8 @@ const PRTime gPreloadListExpirationTime = INT64_C(1808121457065000);
 989yd.com, 1
 98bqg.com, 1
 98du.cc, 1
+98gua.com, 1
+98kxs.cc, 1
 98laba.com, 0
 98laba.net, 0
 98td.cc, 1
@@ -4933,6 +4907,7 @@ const PRTime gPreloadListExpirationTime = INT64_C(1808121457065000);
 99perf.com, 1
 99qp.org, 1
 99rst.org, 1
+99txt.net, 1
 99wxt.com, 1
 99yd.vip, 1
 99zxdy.com, 1
@@ -4945,7 +4920,6 @@ const PRTime gPreloadListExpirationTime = INT64_C(1808121457065000);
 9dev.de, 1
 9ection.com, 1
 9elements.com, 0
-9face.com, 1
 9fvip.net, 1
 9gag.com, 1
 9hosts.net, 1
@@ -4998,21 +4972,17 @@ const PRTime gPreloadListExpirationTime = INT64_C(1808121457065000);
 9k823.com, 1
 9k825.com, 1
 9k826.com, 1
-9k828.com, 0
-9k829.com, 0
 9k832.com, 1
 9k833.com, 1
 9k835.com, 1
 9k836.com, 1
 9k837.com, 1
 9k855.com, 1
-9k858.com, 0
 9k859.com, 1
 9k865.com, 1
 9k866.com, 1
 9k867.com, 1
 9k872.com, 1
-9k873.com, 0
 9k875.com, 1
 9k877.com, 1
 9k879.com, 1
@@ -5024,7 +4994,6 @@ const PRTime gPreloadListExpirationTime = INT64_C(1808121457065000);
 9k893.com, 1
 9k896.com, 1
 9k897.com, 1
-9k898.com, 0
 9k899.com, 1
 9l.com.au, 1
 9lab.jp, 1
@@ -5287,8 +5256,7 @@ aavetracker.com, 1
 aavienna.com, 1
 aayamresorts.com, 1
 aayan.com, 1
-aaystash.com, 1
-aayushgoenka.com, 1
+aayila.com, 1
 aaz-taxi.com, 1
 aazzoo.com, 1
 ab-design.tk, 1
@@ -5304,8 +5272,10 @@ ab91corp.com, 1
 abaca.bar, 1
 abaco.cr, 1
 abacoaggregate.net, 1
+abacoinnovacion.es, 1
 abaconappliancerepairs.co.za, 1
 abacross.com, 1
+abacube.se, 1
 abacus-marketing.uk, 1
 abacusbouncycastle.co.uk, 1
 abacusnt.es, 1
@@ -5314,6 +5284,7 @@ abacustech.co.jp, 1
 abacustech.jp, 1
 abacustech.net, 1
 abacustech.org, 1
+abadiin.id, 1
 abaev.uk, 1
 abaf.eus, 1
 abag.nu, 1
@@ -5357,7 +5328,6 @@ abbottscastles.co.uk, 1
 abbuc.de, 1
 abbwx.com, 1
 abbyairsoft.tk, 1
-abbyandtylerwedding.com, 1
 abbyvangrinsven.co.nz, 1
 abc-kinderbetreuung.at, 1
 abc-people.tk, 1
@@ -5397,6 +5367,7 @@ abcsystem.ml, 1
 abctaylor.com, 1
 abctwenty.xyz, 1
 abcum.com, 1
+abczw.cc, 1
 abdel.me, 1
 abdelali.tk, 1
 abdelalidev.ml, 1
@@ -5480,6 +5451,7 @@ abhishekkabdijain.tk, 1
 abhiyoheswaran.com, 1
 abhy.net, 1
 abi-2017.tk, 1
+abi-84.info, 1
 abi-fvs.de, 1
 abi.edu, 0
 abi91-walsrode.de, 1
@@ -5521,7 +5493,6 @@ abiturient-test.tk, 1
 abivert-piscines.fr, 1
 abkbusiness.com, 1
 abkhazianews.tk, 1
-able.today, 1
 ablebits.com, 1
 ablecha.tk, 1
 ablehorsehandlers.au, 1
@@ -5535,11 +5506,11 @@ ablehorsetransport.net.au, 1
 ableitungsrechner.net, 1
 ableprop.net, 1
 abler.io, 1
-ablespace.io, 1
 abli.at, 1
 abli.eu, 1
 abli.info, 1
 abli.li, 1
+abliterant.ai, 1
 ablmultiservice.nl, 1
 ablx.de, 1
 abmackenzie.com, 1
@@ -5625,7 +5596,6 @@ aboutsk.tk, 1
 abouttablewares.tk, 1
 abouttime.gq, 1
 abouttravel.gq, 1
-aboutvpn.com, 1
 aboutwealthcreation.tk, 1
 aboutwikipedia.org, 1
 aboutyou.at, 1
@@ -5680,7 +5650,6 @@ abrasivosmaverick.com.br, 1
 abraxan.pro, 1
 abraxas-apis.ch, 1
 abraxas-apps.ch, 1
-abre.cloud, 1
 abreactive.net, 1
 abreactive.org, 1
 abrec.cf, 1
@@ -5708,7 +5677,6 @@ absolab.xyz, 1
 absolem.cc, 1
 absoluav.com, 1
 absolunet.ca, 1
-absolutdrone.com.ar, 1
 absolute.digital, 1
 absoluteblack.cc, 1
 absolutebritney.com, 1
@@ -5757,6 +5725,7 @@ abuse.ch, 1
 abuse.fi, 1
 abuse.io, 1
 abusive-host.tk, 1
+abusix.com, 1
 abvero.de, 1
 abvlbasketviganello.ch, 0
 abvplumbing.com, 1
@@ -5833,7 +5802,6 @@ acasadavella.tk, 1
 acasadoprodutor.com.br, 1
 acasundayschool.org, 1
 acat.io, 1
-acatepec.com, 1
 acatiimi.fi, 1
 acb.com.vn, 1
 acbandt.com, 1
@@ -5850,6 +5818,7 @@ accedeainternet.gov, 1
 accedia-distribution.com, 1
 accedia.net, 1
 accelaway.com, 1
+accelcounseling.com, 1
 accelerate-ed.org, 1
 accelerateautorepair.com, 1
 acceleratedreading.cf, 1
@@ -5876,7 +5845,6 @@ access2mobility.com, 1
 accessacab.co.uk, 1
 accessauto-occasions.be, 0
 accessauto.co.uk, 1
-accessbankplc.com, 1
 accessfloorsystems.com, 1
 accesshelps.org, 1
 accessibility.gov, 1
@@ -5922,7 +5890,6 @@ accountancymanager.co.uk, 1
 accountancyrecruit.co.uk, 1
 accounting-factory.work, 1
 accountmover.io, 1
-accountryclub.com, 1
 accounts-processing.com, 1
 accounts.firefox.com, 1
 accounts.google.com, 1
@@ -5932,10 +5899,9 @@ accpacific.com, 1
 accpl.co, 1
 accreditamento.net, 1
 accreditedbuildingservices.com, 1
-accretiv.co, 1
+accredone.com, 1
 accretus.nl, 1
 accsaber.com, 1
-accslot.com, 1
 accstrading.com, 1
 accubitsdemo.ml, 1
 accudemia.net, 1
@@ -5998,7 +5964,6 @@ acer.org, 1
 acercapartners.com, 1
 acereporting.ca, 1
 acesaware.org, 1
-acesdenver.com, 0
 aceshop702.com, 1
 acessaagro.com.br, 1
 acetaiavaleri.it, 1
@@ -6015,6 +5980,7 @@ acgaudio.com, 1
 acgbbs.net, 1
 acgc.nl, 1
 acgpiano.club, 1
+acgportal.uk, 1
 acgqwq.gq, 1
 acgs.ai, 1
 acgtalktw.com, 1
@@ -6152,7 +6118,7 @@ acquario.genova.it, 1
 acquasuisse.tk, 1
 acquavivalive.it, 1
 acquirebpo.com, 1
-acquireoil.com, 0
+acquireoil.com, 1
 acquisition.gov, 1
 acquisitiongateway.gov, 1
 acquisitionstars.com, 1
@@ -6309,6 +6275,7 @@ actualinfinity.com, 1
 actualite-videos.com, 1
 actualizarapp.com, 0
 actuallykabouters.com, 1
+actualno.com, 1
 actualprogressivevotersguide.com, 1
 actualsizemusic.tk, 1
 actualtechnoshamanism.net, 1
@@ -6378,6 +6345,7 @@ ad24.direct, 1
 ada.agency, 1
 ada.eco, 1
 ada.gov, 1
+adaad.sa, 1
 adab-mans.tk, 1
 adabstars.com, 1
 adac-musikreisen.de, 1
@@ -6503,9 +6471,7 @@ adcmsp.net, 1
 adcomhitech.com, 1
 adcpressurewashing.co.uk, 1
 add-image.tk, 1
-add-in-express.com, 1
 add-ons.co.uk, 1
-add.pics, 1
 adda.io, 1
 addad.ch, 1
 addall.com, 1
@@ -6640,13 +6606,10 @@ adieu404.com, 1
 adigitalcafe.com, 1
 adigolifestyle.com, 1
 adiguezel-bau-gmbh.de, 1
-adihomes.com, 1
-adilelguennouni.com, 1
 adilsabri.tk, 1
 adilsuta.com, 1
 adimaja.com, 1
 adimo.com.pl, 1
-adimplere.com.br, 1
 adinaporter.com, 1
 adinfinitum.gq, 1
 adinovis.com, 1
@@ -6695,7 +6658,7 @@ admglass.co.uk, 1
 admicos.cf, 1
 admin-gator.com, 1
 admin-gator.net, 1
-admin-rbb-ugc.azurewebsites.net, 1
+admin-rbb-ugc-prod.azurewebsites.net, 1
 admin-serv.net, 1
 admin-wp.com, 1
 admin-wp.pl, 1
@@ -6748,7 +6711,6 @@ adney.land, 1
 adnolesh.com, 1
 adnscript.tk, 1
 adnseguros.es, 1
-adolesce.com, 1
 adoll.ml, 1
 adomani-italia.com, 1
 adomicilio.gt, 1
@@ -6757,6 +6719,7 @@ adondevamosmundo.com, 1
 adonis.hosting, 1
 adonisagora.com, 1
 adonisgrup.ro, 1
+adonismuskifrizer.com, 1
 adonizer.science, 1
 adonnante.com, 0
 adontenchambers.com, 1
@@ -6799,6 +6762,7 @@ adreaminsteel.tk, 1
 adreana.com, 1
 adregain.com, 1
 adregain.ru, 1
+adrem.fm, 1
 adrenajump.com.br, 1
 adrenalin.is, 1
 adrenalin.od.ua, 1
@@ -6859,6 +6823,7 @@ adsense-arbitrage.com, 1
 adsetiq.com, 1
 adseye.tk, 1
 adsforcash.ga, 1
+adsforjobs.com, 1
 adsintl.net, 1
 adsl2meg.fr, 1
 adsmarketing.tk, 1
@@ -6914,7 +6879,6 @@ aduxia.net, 1
 aduzoning.org, 1
 adv-geosci.net, 1
 adv-radio-sci.net, 1
-adv-stat-clim-meteorol-oceanogr.net, 1
 adv.cr, 0
 adva.de, 1
 advair-generic.ga, 1
@@ -7138,7 +7102,6 @@ aegee-academy.eu, 1
 aegee-academy.org, 1
 aegee.eu, 1
 aegee.org, 1
-aegentra.com.au, 1
 aeginity.de, 1
 aegis-bot.eu, 1
 aegis-cti.com, 1
@@ -7188,7 +7151,6 @@ aeonretail.com.my, 1
 aep-digital.com, 1
 aeperocovilha.pt, 1
 aeptic.org, 1
-aeqora.eu, 1
 aequometer.de, 1
 aera.markets, 1
 aerandir.fr, 1
@@ -7361,7 +7323,6 @@ affcreations.com, 1
 affect3d.com, 1
 affect3dstore.com, 1
 affectionate.tk, 1
-affectnet.com, 1
 affengine.com, 1
 affengine.net, 1
 afffmdlportal.com, 1
@@ -7516,7 +7477,6 @@ afternull.com, 1
 afteroblivion.tk, 1
 afterpartyme.com, 1
 afterpay.com, 1
-afterquery.com, 1
 afterschool.tk, 1
 afterskool.eu, 1
 afterstack.net, 1
@@ -7539,7 +7499,6 @@ ag158.cc, 0
 ag1604.com, 1
 ag1607.com, 1
 ag388.vip, 1
-ag4.app, 0
 ag6.pub, 1
 ag6.vc, 1
 ag6.vip, 1
@@ -7683,7 +7642,7 @@ agent-sync.sh, 1
 agent47.tk, 1
 agentabuseest.ga, 1
 agentdebureau.fr, 1
-agenteam5.com, 1
+agenteam5.com, 0
 agenter.cf, 1
 agenter.tk, 1
 agentesevillanocooper.tk, 1
@@ -7777,7 +7736,6 @@ agks63.com, 1
 agks70.com, 1
 agks71.com, 1
 agks79.com, 0
-agks83.com, 0
 agks87.com, 1
 agks888.com, 0
 agks92.com, 1
@@ -7961,6 +7919,7 @@ agycsapda.hu, 1
 agzy.tw, 1
 agzy.vip, 1
 agzyazilim.com, 1
+ah-live.de, 1
 aha.io, 1
 ahanet.tk, 1
 ahansen.is, 0
@@ -7995,7 +7954,6 @@ ahli-antenatv.tk, 1
 ahli.io, 1
 ahlibank.com.qa, 1
 ahlstrandsbegravning.se, 1
-ahlu.us, 1
 ahlz.sk, 1
 ahm.com.au, 1
 ahm4d.me, 1
@@ -8033,6 +7991,7 @@ ahornblatt.org, 1
 ahorrocoop.cl, 1
 ahorroenergeticoenhogares.es, 1
 ahosamuel.com, 1
+ahost.uz, 1
 ahosting.net, 1
 ahouansou.cz, 1
 ahrefs.com, 1
@@ -8236,6 +8195,7 @@ ainfographie.com, 1
 ainigma.se, 1
 ainions.com, 1
 ainkarim.co, 1
+ainna.bond, 1
 ainsa.tk, 1
 aintfeelingit.com, 1
 ainutrition.co.uk, 1
@@ -8384,7 +8344,6 @@ airedaleterrier.com.br, 1
 aireisagent.com, 1
 aireisagent.nl, 1
 airensmuseum.com, 1
-aireporting.org, 1
 aires-autoroute-areas.com, 1
 airethilien.tk, 1
 airetrac.com, 1
@@ -8422,7 +8381,6 @@ airhelp.com, 1
 airhorn.de, 1
 airi.ga, 1
 airicy.com, 1
-airiskaware.com, 1
 airit.co.uk, 1
 airjet.cf, 1
 airjordanpascher.tk, 1
@@ -8523,6 +8481,15 @@ airmap.com, 0
 airmaxinflatables.com, 1
 airmymd.com, 1
 airnet.tk, 1
+airnewzealand.lu, 1
+airnewzealand.mx, 1
+airnewzealand.net.nz, 1
+airnewzealand.org.nz, 1
+airnewzealand.pf, 1
+airnewzealand.pl, 1
+airnewzealand.pt, 1
+airnewzealand.tw, 1
+airnewzealandgasturbines.co.nz, 1
 airnode.ga, 1
 airnow.gov, 1
 airnzcode.com, 1
@@ -8590,6 +8557,10 @@ airsoftgrandeabc.com.br, 1
 airsofthub.fr, 1
 airsoftpark.cz, 1
 airsoftpinoso.tk, 1
+airsoftradar.at, 1
+airsoftradar.fr, 1
+airsoftradar.uk, 1
+airsoftradarusa.com, 1
 airspace.show, 1
 airstrike.tk, 1
 airsync.net, 1
@@ -8604,6 +8575,7 @@ airtrolinc.com, 1
 airtron.com, 1
 airventuri.com, 1
 airvida.sg, 1
+airvox.pro, 1
 airvpn.org, 1
 airwater-hprogram.jp, 1
 airwater-souen.jp, 1
@@ -8617,6 +8589,7 @@ aiscale.fr, 1
 aischools.academy, 1
 aisdent.com, 1
 aisdr.com, 1
+aisecure.org.uk, 1
 aisecurityblueprint.com, 1
 aisedomains.ga, 1
 aiseo.ro, 1
@@ -8638,7 +8611,6 @@ aistockcharts.com, 1
 aistrona.pl, 1
 aistsist.ga, 1
 aistsist.tk, 1
-aita.global, 1
 aitanaedu.org, 1
 aitf-rousai.org, 1
 aitheria.site, 1
@@ -8663,12 +8635,12 @@ aivd.lol, 1
 aivene.com, 1
 aivideogenerator.dk, 1
 aivsasociacion.org, 1
+aiwan.run, 1
 aiwebpageseo.com, 1
 aiwo.ai, 0
 aiwoz.fr, 1
 aiwriter.tools, 1
 aixco.ro, 1
-aixis.fr, 1
 aixlab.de, 1
 aixm.aero, 1
 aixploringprovence.com, 1
@@ -8758,6 +8730,7 @@ ak5taxi67.com, 1
 ak68.tk, 1
 ak85.tk, 1
 ak96.tk, 1
+ak987.cn, 1
 aka.ms, 1
 aka.pw, 1
 akabandokonlamierda.tk, 1
@@ -8844,6 +8817,7 @@ akhepcat.com, 1
 akhilindurti.com, 0
 akhilsudhakaran.com, 1
 akhirsaa.com, 1
+akhundmuzzammil.com, 1
 akhyar.id, 1
 akiakira-nsn.gov, 1
 akiba-server.info, 1
@@ -8868,6 +8842,7 @@ akita-stream.com, 1
 akitacyber.com, 1
 akiym.com, 1
 akj.io, 1
+akkariin.moe, 1
 akkerwinde.tk, 1
 akko.wtf, 1
 akkordeon-livemusik.de, 1
@@ -8911,6 +8886,7 @@ akronhousing.gov, 1
 akronohiorescue.gov, 1
 akropolis-ravensburg.de, 1
 akroslive.com, 1
+akrosstrategy.com, 1
 akrzon.com, 1
 aks24.ch, 1
 aksehir.bel.tr, 1
@@ -8926,6 +8902,7 @@ aksot.com, 1
 akssma.com, 1
 akt.health, 1
 aktaspompa.com, 1
+akte-mg.de, 1
 aktelectric.com.co, 1
 aktion-vielfalt.ch, 1
 aktiv-naturheilmittel.at, 1
@@ -8935,7 +8912,6 @@ aktiv.pl, 1
 aktivace.eu, 1
 aktivierungscenter.de, 1
 aktivitetatil.com, 1
-aktivrens.dk, 1
 aktmedurna.com, 1
 aktmedurna.se, 1
 aktransmission.com, 1
@@ -8961,6 +8937,7 @@ akvakm.eu, 1
 akvaristika.cf, 1
 akvilon.tk, 1
 akvorrat.at, 1
+akyola.com, 1
 akyprofessional.com.br, 1
 al-abdal.tk, 1
 al-amal-group.com, 1
@@ -9011,8 +8988,8 @@ alachuacountyflorida.gov, 1
 aladdin.ie, 1
 aladdinschools.appspot.com, 1
 aladintechnologies.tk, 1
+aladlat.com, 1
 aladlyhub.com, 1
-alafandigroup.com, 1
 alahlypharos.com, 1
 alaiabelize.com, 1
 alain-webcreator.cf, 1
@@ -9022,6 +8999,7 @@ alainodea.com, 1
 alainwolf.ch, 1
 alainwolf.net, 1
 alais.com.do, 1
+alakeel.sa, 1
 alalivre.cf, 1
 alalou.fr, 1
 alamad.cf, 1
@@ -9169,7 +9147,7 @@ albertparkpersonaltrainers.com, 1
 albertpedersen.com, 1
 alberts-blatt.de, 0
 albertspahiu.tk, 1
-alberttalkstech.com, 1
+alberttalkstech.com, 0
 alberttwpmi.gov, 1
 albertvillemn.gov, 1
 albeso.ml, 1
@@ -9265,7 +9243,6 @@ aldipresscentre.co.uk, 1
 aldo-saputra.ga, 1
 aldo-shop.tk, 1
 aldolafontana.be, 1
-aldomar.es, 1
 aldomedia.com, 1
 aldorlocal.gov, 1
 aldot.gov, 1
@@ -9477,6 +9454,8 @@ alexmedia.tk, 1
 alexmerkel.com, 1
 alexmerkel.me, 1
 alexmerkel.xyz, 1
+alexmilos.com, 1
+alexmilos.io, 1
 alexmol.tk, 1
 alexn.org, 1
 alexnedea.ro, 1
@@ -9506,6 +9485,7 @@ alexustinoff.cf, 1
 alexvdveen.nl, 1
 alexvetter.de, 0
 alexweber.tk, 1
+alexwg.id.au, 1
 alexwilliams.site, 1
 alexwiremesh.com, 1
 alexxxdaniii.com, 1
@@ -9571,6 +9551,7 @@ algbra.com, 1
 alge.xyz, 1
 algebra-quiz.com, 1
 algebraofthestars.com, 1
+algenfix-fassadenreinigung.de, 1
 algercounty.gov, 1
 algerianportal.tk, 1
 algeriaweb.tk, 1
@@ -9605,16 +9586,18 @@ algotech.org, 1
 algotest.in, 1
 algovisionhub.com, 1
 algrape.com, 1
+algunion.com, 1
 alhafeedinteriors.com, 1
 alhajerylifecare.com, 1
 alhamedeia.tk, 1
-alhidayahkg.com, 1
 alhomaidani.com, 0
 alhost.ml, 1
 alhs-archives.com, 1
 alhuqul-kh.com, 1
 ali-shariati.tk, 1
 alia-helianthi.tk, 1
+aliacorp.lat, 1
+aliaerp.lat, 1
 alialkurdy.tk, 1
 aliamakeup.com, 1
 alianet.org, 1
@@ -9667,6 +9650,15 @@ alienresidence.tk, 1
 alienslab.net, 1
 alienstat.com, 1
 alienstatsers.ga, 1
+alienstud.io, 1
+alienstudio.co, 1
+alienstudio.co.uk, 1
+alienstudio.com, 1
+alienstudio.io, 1
+alienstudio.ltd, 1
+alienstudio.org, 1
+alienstudio.pro, 1
+alienstudio.uk, 1
 aliexfantaisies.com, 1
 alif.mobi, 1
 alif.tj, 1
@@ -9676,11 +9668,13 @@ alifeinbinary.com, 1
 alight.ge, 1
 alightwell.com, 1
 align27.com, 1
+alignance-equilibre.fr, 1
 aligned.church, 1
 alignedchiro.org, 1
 aligneddc.com, 1
 alignext.io, 1
 alignminds.com, 1
+aligrade.com, 1
 alihashemrasheed.com, 1
 aliibrahimov.tk, 1
 aliim.gdn, 1
@@ -9697,6 +9691,7 @@ alimenty.tk, 1
 alimtyaz.estate, 1
 alimwilliams.tk, 1
 alinandrei.com, 1
+alinasha.si, 1
 alinatinen.cf, 1
 alinatinen.gq, 1
 alineas.fr, 0
@@ -9707,18 +9702,15 @@ alingroove.com, 1
 alinkbetweennets.de, 1
 alinneata.com, 1
 alio.lt, 1
-alioahmed.com, 1
 alionexagro.com, 1
 aliorange.com, 1
 aliosmanyuksel.com.tr, 1
-alipub.com, 1
 alireza2love.tk, 1
 alirezahesari.com, 1
 alis-asso.fr, 0
 alis-test.tk, 1
 alisblog.ml, 1
 alisceon.com, 1
-alisecure.com, 1
 alishanova.tk, 1
 alishapiro.com, 1
 alisoft.gq, 1
@@ -9747,13 +9739,14 @@ aliud.be, 1
 aliv.biz, 1
 alive4health.com, 1
 aliveinside.org, 1
-aliwuliu.com, 1
+aliwarisrao.com, 1
 alix-board.de, 1
 alixarmour.com, 1
 aliyasin.org, 1
 aliyuncs.life, 1
 alizeemedia.tk, 1
 alizerotrust.com, 1
+aljameeleg.com, 1
 aljaspod.ch, 1
 aljaspod.com, 1
 aljaspod.hu, 1
@@ -9771,6 +9764,7 @@ alkamitech.com, 1
 alkanbelgelendirme.com.tr, 1
 alkebulanread.com, 1
 alkel.info, 1
+alkemi-macro.com, 1
 alkemy.mx, 1
 alkesznevelde.hu, 1
 alkibiades-gc.de, 1
@@ -9812,6 +9806,7 @@ all4running.nl, 1
 all4uhosting.ca, 1
 all4web.tk, 1
 all878.com, 1
+alla-famiglia-p-otto.de, 1
 alla.tk, 1
 allaboutcovers.co.za, 1
 allabouteyesvet.com, 1
@@ -9944,7 +9939,7 @@ allenacampbell.tk, 1
 allenarchive.com, 1
 allencountyinvoters.gov, 1
 allencountykentucky.gov, 1
-allencrouch.com, 0
+allencrouch.com, 1
 allencrouchcfo.com, 1
 allendalecounty.gov, 1
 allenivory.com, 1
@@ -9958,6 +9953,7 @@ allenwillis.ga, 1
 allergento.shop, 1
 allergento.store, 0
 allergictoidiots.tk, 1
+allergy.tj, 1
 allergyweb.cf, 1
 allergyweb.ga, 1
 allerhand.design, 1
@@ -9991,7 +9987,6 @@ allforex.ml, 1
 allforhon.tk, 1
 allform.se, 1
 allfortips.com, 1
-allforziyu.com, 0
 allfreshtempca.com, 0
 allfundsconnect.com, 1
 allfur.love, 1
@@ -10194,7 +10189,7 @@ allsaints.church, 1
 allsaintsnz.com, 1
 allscammers.exposed, 1
 allscience.tk, 1
-allseniors.org, 1
+allseasonpestllc.com, 1
 allsepticinspections.com, 1
 allset.ml, 1
 allshapes.co.nz, 1
@@ -10337,7 +10332,6 @@ almostobjective.com, 1
 almouyasser.com, 1
 almtech.ca, 1
 almu.uk, 1
-almusaed.pro, 1
 almusbahperfume.com, 0
 almut-zielonka.de, 1
 almworks.com, 0
@@ -10374,6 +10368,7 @@ alonetone.com, 1
 along-the-coast.com, 1
 alonuocsuoi.com, 1
 aloo.ga, 1
+alopomerleau.com, 1
 alorimusic.es, 1
 aloris-controle.fr, 1
 alotennis.ir, 1
@@ -10410,7 +10405,6 @@ alpenhof-suedtirol.com, 1
 alpenjuice.com, 1
 alpenschmarrn.de, 1
 alpensternderl.de, 1
-alpenstock.com, 1
 alpentech.ai, 1
 alperenremziunal.me, 1
 alperozmen.kim, 1
@@ -10426,6 +10420,7 @@ alpha-centauri.tk, 1
 alpha-force.net, 0
 alpha-ink.de, 1
 alpha-kamera.de, 1
+alphabest-services.eu, 1
 alphabet-z.xyz, 1
 alphabetsigns.com, 1
 alphabit.gr, 1
@@ -10533,13 +10528,11 @@ alsgourmetsausages.com, 1
 alshabab.tk, 1
 alshamil.tk, 1
 alsharkest.net, 1
-also.cool, 1
 alsol.fr, 1
 alsonkaw.com, 1
 alsops.cf, 1
 alsteadnh.gov, 1
 alstertouch.de, 1
-alt-erp.com, 1
 alt-pannekow.de, 1
 alt-three.com, 0
 alt-til-windows.dk, 1
@@ -10768,7 +10761,6 @@ alvimedika.com.ua, 1
 alvinalvelino.com, 1
 alvinaonline.com, 1
 alvirzy.tk, 1
-alvitoo20.work, 1
 alvixinsurance.com, 0
 alvn.ga, 1
 alvordschools.org, 1
@@ -10796,6 +10788,7 @@ alyesa.com, 1
 alyosseroptical.com, 1
 alyssamilano.tk, 1
 alyusr.com.sa, 1
+alyx.net, 1
 alyx.sh, 1
 alza.at, 1
 alza.co.uk, 1
@@ -10818,8 +10811,6 @@ am-impact.nl, 1
 am-liaotian.com, 0
 am-pool.ru, 1
 am-schlossgarten.haus, 1
-am-sonnenblick.de, 0
-am-sonnengarten.de, 0
 am-yu.jp, 1
 am.am, 1
 am22i6xaf1m2a5m9k.xyz, 1
@@ -10845,6 +10836,7 @@ amagdic.com, 1
 amagical.net, 0
 amagraduates.tk, 1
 amagri.de, 1
+amagroupltd.com, 1
 amaiharajuku.com, 1
 amaisd.org, 1
 amaiz.com, 0
@@ -10991,6 +10983,7 @@ amboisenagy.freeboxos.fr, 1
 ambor.com, 1
 ambor.org, 1
 ambouncyhire.com, 1
+ambroise-it.fr, 1
 ambros.co.uk, 1
 ambrosia.cafe, 1
 ambrosiamosaicos.co, 1
@@ -11024,6 +11017,7 @@ amdm.ru, 1
 amdmachines.com, 1
 amdrumors.com, 1
 amdukis-bordercollies.tk, 1
+ameatech.co.za, 1
 amebavirtual.tk, 1
 amebolounge.tk, 1
 amechancez.work, 1
@@ -11142,7 +11136,6 @@ amexemp.com, 1
 amexguiden.dk, 1
 amexguiden.no, 1
 amexguiden.se, 1
-amextechnology.com, 1
 amf.rocks, 1
 amf.to, 1
 amfelt.dk, 1
@@ -11190,6 +11183,7 @@ amigaremix.com, 1
 amigatraktor.tk, 1
 amightyoakbedandbreakfast.com, 1
 amigodeltoro.tk, 1
+amigodivino.com.br, 1
 amigoenergy.com, 1
 amigosdelvalenciadeastorga.tk, 1
 amigosencanada.com, 1
@@ -11234,14 +11228,12 @@ amispaulfeller.fr, 1
 amispiling.co.uk, 1
 amissing.link, 1
 amitopia.tk, 1
-amitrana.tech, 1
 amitriptyline-hydrochloride.ga, 1
 amitriptyline25mg.cf, 1
 amitriptylineonline.tk, 1
 amitt.ga, 1
 amity.co.nz, 1
 amitydrinks.cz, 1
-amityogev.com, 1
 amityvillepdny.gov, 1
 amitywebsitedesign.com, 0
 amjaadabdullah.com, 1
@@ -11309,7 +11301,6 @@ amorfestival.com, 1
 amorgosrentandgo.gr, 1
 amorim.ca, 1
 amorimgeracoes.pt, 1
-amorlink.ai, 1
 amoroso-vivace.ch, 1
 amorphis.tk, 1
 amorszexshop.hu, 1
@@ -11362,12 +11353,9 @@ ampledesigners.com, 1
 ampleinfographics.com, 1
 ampleroads.com, 1
 amplifi-qx.com, 1
-amplifiedit.com, 1
 amplifier-technics.tk, 1
 amplifire.com, 1
-amplify.gov.au, 1
 ampmsupport.com.au, 1
-ampost.io, 1
 ampparit.com, 1
 ampproject.com, 1
 ampproject.org, 1
@@ -11609,7 +11597,6 @@ ancardukids.tk, 1
 anccg.ca, 1
 ancentury.com, 1
 ancestral.beer, 1
-ancestrapp.com, 1
 ancestry.ca, 1
 ancestry.co.uk, 1
 ancestry.com, 1
@@ -11757,7 +11744,6 @@ andrejbenz.com, 1
 andremaciel.pt, 1
 andremalraux.com, 0
 andrematosband.tk, 1
-andrenguyenvanchau.com, 1
 andreoliveira.io, 1
 andrepicard.de, 1
 andrerovira.com, 1
@@ -11849,6 +11835,7 @@ andrii.gd, 1
 andrii.ge, 1
 andrii.gl, 1
 andrii.gr, 1
+andrii.gt, 1
 andrii.gy, 1
 andrii.hk, 1
 andrii.hn, 1
@@ -11887,6 +11874,7 @@ andrii.tf, 1
 andrii.tr, 1
 andrii.tw, 1
 andrii.uk, 1
+andrii.uy, 1
 andrii.vc, 1
 andrii.vg, 1
 andrii.wf, 1
@@ -12056,7 +12044,6 @@ angelitomagno.es, 1
 angelo4ek.tk, 1
 angeloangioi.tk, 1
 angeloroelen.tk, 1
-angelpage.co.uk, 1
 angelremigene.com, 0
 angelsanctum.tk, 1
 angelsandairwaves.tk, 1
@@ -12090,6 +12077,7 @@ angleline.cn, 1
 anglersconservation.net, 1
 anglertanke.de, 1
 anglesey-holiday-lettings.com, 1
+anglesya.win, 1
 anglicimo.fr, 1
 anglictina-sojcak.cz, 1
 anglictinasojcak.cz, 1
@@ -12113,7 +12101,6 @@ angrymoulinex.tk, 1
 angryorchard.com, 0
 angrysnarl.com, 1
 angryteeth.net, 1
-angulaconsulting.com, 1
 angular-js.ga, 1
 angusandperthpgl.tk, 1
 angusbarn.com, 1
@@ -12141,12 +12128,13 @@ anihilated.tk, 1
 anikaras.ga, 1
 anikenji.live, 1
 anikschwall.com, 1
+anilingo.fun, 1
 anilom.tk, 1
 aniluv.com, 1
 anim.ee, 1
 anima.nz, 1
 animaalternative.it, 1
-animac.fr, 1
+animac.fr, 0
 animacionclub.tk, 1
 animade.eu, 1
 animadoc.cl, 1
@@ -12408,6 +12396,7 @@ anney-life.com, 1
 anni.se, 1
 annicascakes.nl, 1
 anniegagnonphotographie.com, 1
+anniehickman.com, 1
 anniekheffache.com, 0
 anniesdollhouse.com, 1
 annihilation-squad.tk, 1
@@ -12476,6 +12465,7 @@ anonybus.com, 1
 anonym-surfen.de, 0
 anonym-surfen.online, 1
 anonyme-spieler.at, 1
+anonymio.cz, 1
 anonymisator.fr, 1
 anonymous.com.pt, 1
 anonymousbitcoinexchange.org, 1
@@ -12512,6 +12502,7 @@ anpnet.org, 1
 anqr.link, 1
 anquankongjian.com, 1
 anquanssl.com, 1
+anrepay.com, 1
 ans-ge.ch, 0
 ans-solutions.com, 1
 ansacoatings.com, 1
@@ -12820,6 +12811,7 @@ anuncioscaracas.com.ve, 1
 anuntulmeu.tk, 1
 anunturitv.ro, 1
 anvilmetal.tk, 1
+anvilo.com, 1
 anvilsales.tk, 1
 anvilsecure.com, 1
 anvimall.vn, 1
@@ -12885,6 +12877,7 @@ anytimeoffices.ga, 1
 anytots.com, 1
 anyuta-mebel.tk, 1
 anyverse.co.il, 1
+anywaylab.co.kr, 1
 anywhereworks.com, 1
 anz.co.nz, 1
 anzappl.org, 1
@@ -12897,6 +12890,7 @@ ao-gp.org, 1
 ao2.it, 1
 ao27.net, 1
 ao6.works, 1
+aoa-academy.ru, 1
 aoa.gov, 1
 aoa2.ch, 1
 aoadatacommunity.us, 1
@@ -12997,7 +12991,6 @@ apcomputersciencetutoring.com, 1
 apcoworldwide.com, 1
 apcw.org, 1
 apdfawl.com, 0
-apdhq.com, 1
 apdigital.tech, 1
 apdportal.com, 1
 apdtalents.org.tw, 1
@@ -13014,6 +13007,7 @@ apeleg.com.ar, 1
 apeleg.no, 1
 apelsin.ml, 1
 apem.com, 1
+aperainst.com, 1
 apercloud.es, 1
 aperioadvice.ga, 1
 aperiomoney.ga, 1
@@ -13036,7 +13030,6 @@ apex-promotion.com, 1
 apex.ac, 1
 apex.aw, 1
 apexanglerpro.com, 1
-apexconsulting.io, 1
 apexcorp26.com, 1
 apexdigital-m5.com, 1
 apexes.co.jp, 1
@@ -13101,6 +13094,7 @@ apilicens.nu, 1
 apils.org, 1
 apimon.de, 1
 apimoveisorocaba.com.br, 1
+apinat.de, 1
 apinoa.com, 1
 apio.systems, 1
 apiora.ru, 1
@@ -13160,7 +13154,6 @@ apnanaudero.tk, 1
 apnee-sommeil.ml, 1
 apnic.int, 0
 apnisites.tk, 1
-apo-suite.com, 1
 apo2u.com, 1
 apobot.de, 1
 apocalipsisdot.tk, 1
@@ -13182,7 +13175,6 @@ apollocare.com, 1
 apollodiet.com, 1
 apollogames.cz, 1
 apollogroup.at, 1
-apollogroupiptv.com, 1
 apolloha.com, 1
 apolloheatingandair.com, 0
 apollointeractive.com, 1
@@ -13221,6 +13213,7 @@ apostasdepescada.com, 1
 apostasdesportivas.tv, 1
 apostasecasinos.pt, 1
 apostasolida.com, 1
+apostello.ai, 1
 apostillelondon.com, 1
 apothecarydouglasville.com, 1
 apotheek-ict.nl, 1
@@ -13266,7 +13259,6 @@ appartement-oostduinkerke.tk, 1
 appartementhaus-am-uke.de, 1
 appartementspanje.tk, 1
 appartementvlissingen.tk, 1
-appartenfrance.com, 1
 appbet43.com, 1
 appbot.co, 1
 appcoins.io, 1
@@ -13452,6 +13444,7 @@ appwardbeta.com, 1
 appworld.ga, 1
 appwrk.com, 1
 appypie.com, 1
+appzaza.com, 1
 appzoojoo.be, 1
 apqafrica-odoo.com, 1
 aprendadesign.com, 1
@@ -13459,10 +13452,10 @@ aprendaviaweb.com.br, 1
 aprende.com, 1
 aprendejainternet.tk, 1
 aprendele.com, 1
+aprendendo.de, 1
 aprenderalemanonline.com.ar, 1
 aprenderjuntos.cl, 1
 aprendiendoforexhoy.com, 1
-aprendizavi.com, 1
 apresski-pictures.tk, 1
 apresskistuntteam.tk, 1
 apretatuercas.es, 1
@@ -13480,7 +13473,7 @@ apriorit.com, 1
 aprobarya.com, 1
 aprofunda.art.br, 1
 apropoaalst.be, 1
-apropont.hu, 0
+apropont.hu, 1
 apropotv.ro, 0
 apropotv.tk, 1
 aprovatotal.com.br, 1
@@ -13490,10 +13483,10 @@ apsa.paris, 1
 apsb.cz, 1
 apsbbonds.com, 1
 apsbengdubi.org, 1
+apsc.jp, 1
 apse.ga, 1
 apsissolutions.com, 1
 apsistemas.info, 1
-apsl.sk, 0
 apspayroll.com, 1
 apsprofessions.gov.au, 0
 apsreform.gov.au, 0
@@ -13603,7 +13596,7 @@ aquarel-games.tk, 1
 aquarel.tk, 1
 aquarelleren.tk, 1
 aquarillon.fr, 1
-aquarium-architect.com, 0
+aquarium-architect.com, 1
 aquarium-supplement.net, 1
 aquariumassist.com, 1
 aquariumhobby.tk, 1
@@ -13698,7 +13691,6 @@ aramgroup.ae, 1
 aramido.de, 1
 aramleisure.com, 1
 aramyayinevi.com, 1
-aranbis.com, 1
 aranc.it, 1
 aranchhomes.com, 1
 arandadeduero.es, 1
@@ -13843,6 +13835,8 @@ architectphd.tk, 1
 architectryan.com, 1
 architects.pro, 1
 architecture-colleges.com, 1
+architecturearchive.de, 1
+architecturearchive.org, 1
 architectureblog.ml, 1
 architectus.ga, 1
 architekt-website.de, 1
@@ -13870,12 +13864,12 @@ archlinuxpower.org, 1
 archmacro.ga, 1
 archomemaintenance.com.au, 1
 archon.quest, 1
+archonaccords.org, 1
 archonhc.com, 1
 archsec.info, 1
 archstandard.org, 1
 archtekton.com.ve, 1
 arci-qc.ca, 1
-arci.bot, 1
 arcj.es, 1
 arckarbonguclendirme.com, 1
 arclenz.xyz, 1
@@ -13884,7 +13878,9 @@ arclookup.com, 1
 arcloud.com.tw, 1
 arcloudaccess.click, 1
 arcmarine.eu, 1
+arcmart.pk, 1
 arcnet.online, 1
+arcnode.com.au, 1
 arcobalabs.ca, 1
 arcogb.co, 1
 arcoidaho.gov, 1
@@ -14046,6 +14042,7 @@ argmin.co, 1
 argo-vision.com, 1
 argo-vision.it, 1
 argo.vision, 1
+argographene.com, 1
 argolacosmetique.com, 1
 argon18.com, 1
 argon2.online, 1
@@ -14091,6 +14088,7 @@ ariamag.com, 0
 ariaman.tk, 1
 arian.io, 1
 ariana.wtf, 1
+arianalearningcenter.com, 1
 arianesoaresarquitetura.com.br, 1
 ariashii.tk, 1
 ariaswithatwistreturns.com, 0
@@ -14206,7 +14204,6 @@ arkaic.dyndns.org, 1
 arkaitzmolinuevo.com, 1
 arkanpath.com, 1
 arkansastitlesearch.com, 0
-arkar.ai, 1
 arkazys.com, 1
 arkenstone.ml, 1
 arkentosh.com, 0
@@ -14241,6 +14238,7 @@ arkoris.net, 1
 arkosincorporadora.com.br, 1
 arks.cards, 1
 arkspedia.cloud, 1
+arkspedia.com, 1
 arktci.com, 1
 arktos.bzh, 1
 arktos.consulting, 1
@@ -14303,7 +14301,6 @@ armdirectoryest.ga, 1
 armenia.cf, 1
 armeniaweb.tk, 1
 armeria.roma.it, 1
-armeriatejeda.com, 1
 armfilm.co, 1
 armhistory.tk, 1
 armiantichesanmarino.eu, 1
@@ -14391,6 +14388,7 @@ aroma-therapy.tk, 1
 aroma24.ml, 1
 aromachat.eu, 1
 aromacos.ch, 1
+aromadistrict.com.ua, 1
 aromaduft.at, 1
 aromaecocandles.ca, 1
 aromaessentials.co.nz, 1
@@ -14454,7 +14452,6 @@ arrazane.com.br, 1
 arrazola.org, 1
 arrematearte.com.br, 1
 arrive.by, 0
-arriveausec.fr, 1
 arrivedconsulting.com, 1
 arriveguidelines.org, 1
 arrivehealth.com, 1
@@ -14504,6 +14501,7 @@ arsmedica.ch, 1
 arssalva.fr, 1
 arstechni.ca, 1
 arstudentloanhelp.com, 1
+arsvajrae.com, 1
 art-athens.com, 1
 art-auction.jp, 1
 art-boeden.ch, 1
@@ -14591,7 +14589,6 @@ artemiz.tk, 1
 artemoon.ml, 1
 artemweb.tk, 1
 arteonagency.pl, 1
-arteontools.com, 1
 artepinas.tk, 1
 arteproducciones.tk, 1
 arteq.ga, 1
@@ -14606,6 +14603,7 @@ artesaniascym.com.ar, 1
 artesaniastonalaytlaquepaque.com, 1
 arteshesorkh.tk, 1
 arteshow.ch, 0
+artesial.com, 1
 artesoft.gr, 1
 artestetica.tk, 1
 artetbalade.tk, 1
@@ -14617,6 +14615,8 @@ artexscreens.com, 1
 artfabrics.com, 1
 artformcollective.com.au, 1
 artfullyelegant.com, 1
+artfxweb.com, 1
+artfxweb.com.br, 1
 artgorod.tk, 1
 artgranit.tk, 1
 arthrise.com, 1
@@ -14624,13 +14624,14 @@ arthrosis.ml, 1
 arthubstudio.art, 1
 arthubstudio.ch, 1
 arthur-gougeon.com, 1
-arthurbr.me, 1
+arthurbr.me, 0
 arthurcox.com, 1
 arthurdejong.org, 1
 arthurdev.cf, 1
 arthurlaw.ca, 1
 arthurlewis.me, 1
 arthurrichard.fr, 1
+arthussystems.com, 1
 arti-group.ml, 1
 arti-islam.tk, 1
 artibirteknikbilisim.com, 0
@@ -14769,7 +14770,10 @@ artup.company, 1
 artup.gallery, 1
 arturana.com, 1
 arturana.es, 1
+arturbo.ro, 1
 arturgaweda.de, 1
+arturimages.com, 1
+arturimages.de, 1
 arturkraak.duckdns.org, 1
 arturoemilio.tk, 1
 arturojimenez.es, 1
@@ -14797,7 +14801,6 @@ aruanaseguradora.com.br, 1
 arul.io, 1
 aruna.de, 1
 arunchullikkal.tk, 1
-arunim.design, 1
 arunjoshua.com, 0
 arunmor.net, 1
 arunsunner.tk, 1
@@ -14823,7 +14826,6 @@ arweth.com, 1
 arx-libertatis.org, 1
 arx.vg, 1
 arxarios.tk, 1
-arxivai.com, 1
 arxiwise.com, 1
 arxqm.com, 1
 arya-continental.it, 1
@@ -14869,6 +14871,8 @@ as212024.net, 1
 as216318.net, 1
 as29.net, 1
 as3p.be, 1
+as402801.net, 1
+as403145.net, 1
 as41073.net, 1
 as41405.net, 1
 as54148.net, 1
@@ -14961,10 +14965,12 @@ asdchieti.tk, 1
 asdf.one, 1
 asdfqwerty.duckdns.org, 1
 asdwfwqd.com, 1
+ase-corp.com, 1
 asecla.com, 1
 asecus.ch, 1
 asegem.es, 1
 aseglobal.com, 0
+asegurados.com.ar, 1
 aseishika.com, 1
 aseith.com, 1
 aseityresearch.com, 1
@@ -14980,6 +14986,7 @@ asesinosdeltarot.tk, 1
 asesoresdelcaribe.com, 1
 asesoresvaro.com, 1
 asesorialigorred.es, 1
+asesoriavalledor.es, 1
 asesuisa.com, 1
 aset.fi, 1
 asexualitat.cat, 1
@@ -14999,7 +15006,7 @@ asgassociationbenefitplans.com, 1
 asgeirolafs.com, 1
 asgnqpc.com, 1
 asgtechnicalholdings.com, 1
-ashantiperu.org, 1
+ashantiperu.org, 0
 asharq.com, 1
 ashastalent.com, 0
 ashbee.buzz, 1
@@ -15019,6 +15026,7 @@ ashenc.gov, 1
 ashencroft.com, 1
 ashenm.ml, 1
 ashenrequiem.com, 1
+ashenrequiem.net, 1
 asher.dog, 1
 asherosborne.com, 1
 asheroto.com, 1
@@ -15042,6 +15050,7 @@ ashlandcountywi.gov, 1
 ashlandoregon.gov, 1
 ashlar.cc, 1
 ashlee-club.tk, 1
+ashleighb.gp, 1
 ashley.net.in, 1
 ashleyadum.com, 1
 ashleyanderson.co.uk, 1
@@ -15062,7 +15071,9 @@ ashtonid.gov, 1
 ashtonwealth.com, 1
 ashwainfo.in, 1
 ashwaubenon.gov, 1
+ashwingopalsamy.in, 1
 ashwoodscontracting.com, 1
+ashwright.net, 1
 asia-fhjt.com, 1
 asia4five.com, 1
 asiabio.link, 1
@@ -15080,6 +15091,7 @@ asian-sexfree.com, 1
 asian-sirens.net, 1
 asianbeautywholesale.com, 1
 asianbusinesscards.com, 1
+asiancammers.com, 1
 asiandubfoundation.tk, 1
 asianet.tk, 1
 asianetbroadband.in, 1
@@ -15107,6 +15119,7 @@ asicodevelopments.ae, 1
 asicxchange.com, 1
 asier.tk, 1
 asifinclusives.tk, 1
+asigurari-ssl.ro, 1
 asigurari.biz, 1
 asigurarioneste.com, 1
 asiimagineit.com, 1
@@ -15127,6 +15140,7 @@ asistentecx.com, 1
 asiyasia.tk, 1
 asjablonski.com, 1
 ask-datenschutz.de, 1
+ask-find-fix.com, 1
 ask.stg.fedoraproject.org, 1
 ask1.org, 1
 askapkmod.com, 1
@@ -15150,6 +15164,7 @@ askgamblers.com, 1
 askindia.tk, 1
 askiso.io, 1
 askkaren.gov, 1
+askkumar.com, 1
 asklea.ai, 1
 asklib.ai, 1
 askme-events.vip, 0
@@ -15162,6 +15177,7 @@ asko-nabytek.cz, 1
 asko-nabytok.sk, 1
 askollelectric.bg, 1
 askpam.ai, 1
+askprose.com, 1
 askpv.ai, 1
 askrose.nl, 1
 asktanzania.com, 1
@@ -15184,7 +15200,6 @@ asm.io, 1
 asm13.org, 1
 asm802.com, 1
 asm802.es, 1
-asmat.fr, 1
 asmbsurvey.com, 1
 asmdz.com, 1
 asmeets.nl, 1
@@ -15273,8 +15288,6 @@ asprobet.com, 1
 asproni.it, 1
 asps.biz, 1
 aspviress.gq, 1
-aspyros.com, 1
-asqnw.com, 1
 asr.cloud, 1
 asr.rocks, 1
 asr.solar, 1
@@ -15324,7 +15337,6 @@ asset-os.jp, 0
 assetbacked.capital, 0
 asseti.co, 1
 asseti.com, 1
-assetpay.gg, 1
 assets.schwarz, 1
 assetsec.io, 1
 assetsman-assetsvalue.com, 1
@@ -15348,7 +15360,6 @@ assiplan.it, 1
 assis.partners, 1
 assistance-personnes-agees.ch, 1
 assistancedocs.com, 1
-assistanceops.com, 1
 assistanceusa.com, 1
 assistantdemocraticleader.gov, 1
 assistel.com, 1
@@ -15453,6 +15464,7 @@ astmb117.com, 1
 astmg85.com, 1
 astolfo.cool, 1
 astonishing.tk, 1
+astonpeter.store, 1
 astore.co.uk, 1
 astoria.gov, 1
 astormueble.tk, 1
@@ -15495,6 +15507,7 @@ astrea.bg, 1
 astrello.com, 1
 astrid-hoerr-mann.de, 1
 astrid-stolz.de, 1
+astridart.ca, 1
 astridhood.com, 1
 astrill.com, 1
 astro-com.co.uk, 1
@@ -15504,8 +15517,6 @@ astro4u.tk, 1
 astroai.com, 1
 astroalloys.com.au, 0
 astrociencia.tk, 1
-astrocrafts.net, 1
-astrodites.com, 1
 astrogate.tk, 1
 astrogids.com, 1
 astrogift.cf, 1
@@ -15519,7 +15530,6 @@ astrolab.tk, 1
 astroloeches.tk, 1
 astrologerumesh.com, 1
 astrologic.cf, 1
-astrologics.in, 1
 astrologie12.tk, 1
 astrologify.com, 1
 astrology-for-beginners.com, 1
@@ -15624,6 +15634,7 @@ atalandportal.com, 1
 atalayprojehukuk.com, 1
 atalent.com, 1
 atalikuyumculuk.com, 1
+atalimakeup.com, 1
 atallo.es, 1
 atam-academy.com, 1
 atanet.it, 1
@@ -15666,13 +15677,13 @@ atelier-lebreton.fr, 1
 atelier-naruby.cz, 1
 atelier-rk.com, 1
 atelier-viennois-cannes.fr, 1
+atelier119.at, 1
 atelierbw.com, 1
 ateliercommerce.com, 0
 atelierdelachaine.fr, 0
 atelierdelacreation.com, 1
 atelierfelisea.nl, 1
 atelierhsn.com, 1
-atelierica.sk, 1
 atelierjs.com, 1
 atelierkuni.jp, 1
 ateliernaruby.cz, 1
@@ -15731,6 +15742,7 @@ athenasystems.net, 1
 athenetips.nl, 1
 atheneum-partners.cn, 1
 athensdrunktour.com, 1
+athenshelicopters.com, 1
 athensil.gov, 1
 athenslover.com, 1
 athenstn.gov, 1
@@ -15742,6 +15754,7 @@ atherosense.ga, 1
 athleteschoicemassage.ca, 1
 athleticstore.bg, 1
 athlin.de, 1
+athmira.com, 1
 athome-nextcloud.ddns.net, 1
 athomerealtyonline.com, 1
 athorcis.ovh, 1
@@ -15900,6 +15913,7 @@ atobtransfer.com, 1
 atocrailwarrants.org, 1
 atoctravelagents.org, 1
 atoka.io, 1
+atollrss.com, 1
 atolm.net, 1
 atom-editor.cc, 1
 atombase.org, 0
@@ -15953,6 +15967,7 @@ atribo.io, 1
 atrinik.org, 1
 atris-qa.media, 1
 atris.media, 1
+atrium.clinic, 1
 atriumhotels.gr, 1
 atriumschool.gr, 1
 atriumstdenis.ca, 1
@@ -15965,12 +15980,11 @@ atsol.com, 1
 atspeeds.com, 1
 attach.org, 1
 attainableresultsgroup.com, 1
-attainmap.com, 1
 attalos.life, 1
 attanasioluigi.tk, 1
-attatroll.de, 1
 attawauganfirect.gov, 1
 attcleaning.com, 1
+atte.fi, 1
 attechnical.co.uk, 1
 attekaleva.fi, 1
 attend.vip, 1
@@ -15995,6 +16009,7 @@ attinderdhillon.com, 1
 attireaccessories.com, 1
 attiremr.tk, 1
 attivazioneveloce.it, 1
+attma.bio, 1
 attoch.org, 1
 attogtech.com, 1
 attorneybiographies.ga, 1
@@ -16008,11 +16023,10 @@ attractiewinkel.nl, 1
 attractingaddictionnv.com, 1
 attuned.se, 1
 attwood.org, 1
-atuallemoveis.ind.br, 1
+atuallemoveis.ind.br, 0
 atuendomr.com, 1
 atugan.com, 0
 atuin.be, 1
-atulhost.com, 1
 atumfire.ru, 1
 atunel.tk, 1
 atv.com.tr, 1
@@ -16020,12 +16034,14 @@ atvdistribution.com, 1
 atvirtual.at, 1
 atvlifesaver.net, 1
 atvsafety.gov, 1
+atw.ltd, 1
 atwatermn.gov, 1
 atwellguy.com, 1
 atwey.fr, 1
 atwonline.org, 1
 atworktechnology.com.au, 0
 atx.is, 1
+atx7006.com, 1
 atxchirocoverage.com, 1
 atyourleisureculinary.com, 1
 atyourscreen.events, 1
@@ -16125,6 +16141,7 @@ audios.tk, 1
 audioscenic.co.uk, 1
 audioscenic.uk, 1
 audioschoolonline.com, 1
+audiosears.com, 1
 audiosite.net, 1
 audioslave.tk, 1
 audiotextpro.com, 1
@@ -16135,6 +16152,7 @@ audiovisualmurciano.tk, 1
 audisto.com, 1
 audit-careers.com, 1
 audit-jobs.co.uk, 1
+audit.domains, 1
 audit.one, 0
 audit.ovh, 1
 audit.tw, 1
@@ -16146,6 +16164,7 @@ auditingfirm.tk, 1
 audition-radio.tk, 1
 audition.com.br, 1
 auditiontapes.co.uk, 1
+auditor-it.ro, 1
 auditore-host.tk, 1
 auditorwashingtoncountyohio.gov, 1
 auditos.com, 1
@@ -16230,6 +16249,7 @@ aupapa.com, 1
 aupaysdesanes.com, 1
 auplidespages.fr, 1
 aura.moe, 1
+aura0x.com, 1
 aurabasketball.com, 1
 aurabasketball.fr, 1
 aurabestari.com, 1
@@ -16240,6 +16260,7 @@ aurahiemis.tk, 1
 aurahome.studio, 1
 aurainfosec.com, 0
 aurainfosec.com.au, 0
+aurainternet.com.br, 1
 aurak.ac.ae, 1
 aurakink.com, 1
 auralia.cloud, 1
@@ -16272,22 +16293,26 @@ auricblue.com, 1
 auricom.tk, 1
 auridigital.com, 1
 aurielle.com, 1
+auriforth.com, 1
 auriga.com, 1
 aurigadebtadvice.org.uk, 1
 aurigafuel.co.uk, 1
 aurigaservicesapp.co.uk, 1
 auriko-games.de, 1
 auristelasaavedra.tk, 1
+aurixrare.com, 1
 aurmine.com, 1
 aurnik.com, 1
 auroa.dk, 1
 aurobindodash.tk, 1
 aurora.net.au, 0
+aurora.vet.br, 1
 aurora403.com, 1
 aurora911.net, 1
 auroracg.ca, 1
 auroraenergy.com.au, 1
 auroraer.com, 1
+aurorahunter.com, 1
 auroramarionvillepd-mo.gov, 1
 auroramj.com, 1
 auroravtc.com, 1
@@ -16295,6 +16320,7 @@ aurory.io, 1
 auroso.games, 1
 auroz.video, 1
 aurtho.com, 1
+aurum.no, 1
 aurumkoins.tk, 1
 aururo.com, 1
 ausat.net, 1
@@ -16335,6 +16361,7 @@ ausmwoid.de, 1
 ausncp.gov.au, 1
 auspiceshirley.com, 1
 auspiceshirley.org, 1
+auspoapps.com, 1
 auspokies.net, 1
 ausschreibungen-suedtirol.it, 1
 ausset.me, 1
@@ -16363,7 +16390,7 @@ austinlaw.co.uk, 1
 austinnoll.com, 1
 austinonline.tk, 1
 austinosuide.com, 1
-austinoutline.com, 0
+austinoutline.com, 1
 austinrifleclub.org, 1
 austinsecondchanceapartments.com, 1
 austinsutphin.com, 1
@@ -16457,6 +16484,7 @@ autista.roma.it, 1
 autisti.it, 1
 autistici.org, 1
 autix.es, 1
+autmtn.com, 1
 auto-albrecht.de, 1
 auto-anleitung.de, 1
 auto-arsenal.tk, 1
@@ -16532,7 +16560,6 @@ autocrossteam-martens.tk, 1
 autocrossteam-monein.tk, 1
 autocrossteam.tk, 1
 autoctona.org, 1
-autodeal.com.ph, 1
 autodeal.my, 1
 autodefenders.org, 1
 autodemolizioni.roma.it, 1
@@ -16583,12 +16610,10 @@ autoknife.cf, 1
 autokontinent.ml, 1
 autokovrik-diskont.ru, 1
 autolatex.cf, 1
-autoledky.sk, 1
 autolet.tk, 1
 autoline.link, 1
 automa.biz, 1
 automaatic.com, 1
-automagia.pl, 1
 automagischeberegening.nl, 1
 automaq.com.py, 1
 automastercastlerock.com, 1
@@ -16815,7 +16840,6 @@ autos-mertens.com, 1
 autos-motos.fr, 1
 autosalesmachine.net, 1
 autosalone.roma.it, 1
-autosbest.com, 1
 autosbodyest.ga, 1
 autoschade-mosman.nl, 1
 autoschadevdberg.tk, 1
@@ -16826,6 +16850,7 @@ autoscuola.roma.it, 1
 autosdsg.ca, 1
 autosecurityfinance.com, 1
 autoset.rs, 1
+autosgiro.com.br, 1
 autoshiba.com.ua, 1
 autoshopsolutions.com, 0
 autosiero.nl, 0
@@ -16840,6 +16865,7 @@ autospurgo.co, 1
 autospurgo.com, 1
 autospurgo.it, 1
 autospurgo.milano.it, 1
+autospurgo.sicilia.it, 1
 autossl.ro, 1
 autostate.cc, 1
 autostationsest.ga, 1
@@ -16906,6 +16932,7 @@ aux-penelope.com, 1
 aux-scape.tk, 1
 auxbrinstresses.fr, 1
 auxilion.de, 1
+auxilium-shortrent.com, 1
 auxilius.be, 1
 auxion.net, 1
 auxis.eu, 1
@@ -16979,7 +17006,9 @@ avangardmobile.ru, 1
 avanguardia.tk, 1
 avangvpn.ga, 1
 avanse.com, 1
+avanserv.com, 1
 avansyourself.nl, 1
+avant-code.com, 1
 avantagespme.ca, 1
 avantcoequipment.com, 1
 avantcoice.com, 1
@@ -17006,6 +17035,7 @@ avci.org.tr, 1
 avci.tr, 1
 avdagic.net, 1
 avdy.top, 1
+ave.email, 1
 ave.zone, 1
 ave17.com, 0
 aveapps.com, 0
@@ -17065,6 +17095,7 @@ avestabegravningsbyra.se, 1
 avestagames.tk, 1
 avevad.com, 1
 avevo.se, 1
+avex.com.co, 1
 avexa.az, 1
 avexis.com, 1
 avexon.com, 1
@@ -17119,6 +17150,7 @@ avif.tf, 1
 avilatinoamerica.com, 1
 avilauto.net, 1
 aviles.com.sv, 1
+avimize.com, 1
 avinade.com, 1
 avinguard.com, 1
 avinilo.com, 1
@@ -17126,7 +17158,7 @@ avinode.com, 1
 avinodegroup.com, 1
 avio.rest, 1
 aviodrome.nl, 0
-aviokarte.rs, 1
+aviokarte.rs, 0
 avionic.io, 1
 avionicbooks.tk, 1
 avions.ga, 1
@@ -17148,6 +17180,7 @@ avitahealth.org, 1
 avitamd.com, 1
 avitek.ru, 1
 aviv-group.at, 1
+avivagencodasi.com, 1
 avivanuestroscorazones.com, 1
 avivaplasticsurgery.com, 1
 aviweisfogelinfo.org, 1
@@ -17173,7 +17206,6 @@ avocadostore.de, 1
 avocat-bourgogne.fr, 1
 avocat-divort-constanta.ro, 1
 avocat-droit-du-travail.org, 1
-avocat-karsenti.fr, 1
 avocatcivil.net, 1
 avocatpenal.net, 1
 avocatro.net, 1
@@ -17198,6 +17230,7 @@ avonlearningcampus.com, 1
 avonture.be, 1
 avonturierszondergrenzen.nl, 1
 avontuurlijk-natuurlijk.be, 1
+avonuto.com, 1
 avonvets.co.uk, 1
 avoonix.com, 1
 avoraai.ch, 1
@@ -17212,11 +17245,12 @@ avrilshine.tk, 1
 avriro.com, 1
 avrora-nov.ru, 1
 avroramine.tk, 1
-avrotobijoy.com, 0
 avs-email.com, 1
 avs.be, 1
 avscongres.mu, 1
 avsd01.com, 1
+avselenaykurt.com.tr, 1
+avsourcing.in, 1
 avstack.io, 1
 avstekla.ru, 1
 avstudio.ai, 1
@@ -17242,6 +17276,7 @@ avtomaniya.ml, 1
 avtomaniya.tk, 1
 avtomarket.ru, 1
 avtomasla.bg, 1
+avtomobil.bg, 1
 avtoobzor.tk, 1
 avtostolica.tk, 1
 avtoucheba.tk, 1
@@ -17265,6 +17300,7 @@ avvocato.bologna.it, 1
 avvocatoinlinea.it, 1
 avvoka.com, 0
 avweb.tk, 1
+avyunusdemir.av.tr, 1
 aw.gov.pl, 0
 aw.net, 1
 awac.com, 1
@@ -17308,11 +17344,13 @@ awesomeindie.com, 1
 awesomejoydrive.com, 1
 awesomelifedeals.today, 1
 awesomeperfumes.com, 1
+awesomeprivatetours.com, 1
 awesomesheep48.ca, 1
 awesomesit.es, 0
 awet.info, 1
 awf0.xyz, 1
 awfulsport-news.tk, 1
+awg-fittings.com, 1
 awh.ink, 1
 awit.at, 1
 awknaust.me, 1
@@ -17343,7 +17381,9 @@ awsl.tech, 0
 awsnuke.com, 1
 awsome-books.co.uk, 1
 awsumchan.org, 1
+awtaadps.com, 1
 awtogid.com, 1
+awwwebstudio.pl, 1
 awxg.com, 1
 awxg.eu.org, 1
 ax-it.eu, 1
@@ -17359,7 +17399,6 @@ axbit.com, 1
 axbit.no, 1
 axcessezy.com.au, 1
 axchap.ir, 1
-axcient.com, 1
 axe.io, 1
 axegp.com, 1
 axel-faure.eu, 1
@@ -17436,6 +17475,7 @@ axismecca.com, 1
 axisortho.com.sg, 0
 axispointarchitects.com, 1
 axisunderwriting.com.au, 1
+axitech.be, 1
 axito.au, 1
 axito.com.au, 1
 axitoequities.au, 1
@@ -17501,7 +17541,6 @@ ayari-yassine.com, 1
 ayasec.ai, 1
 ayashev.kz, 1
 ayatacademy.net, 1
-ayatii.com, 1
 ayatolladeath.live, 1
 ayatollahdeath.com, 1
 ayatosuzuki.com, 1
@@ -17642,7 +17681,6 @@ ayvalikgezgini.com, 1
 ayvensbank.nl, 1
 ayyildizgrup.com, 1
 ayyz66.cc, 1
-ayzf.vip, 1
 az-ecosys.com, 1
 az-forum.ga, 1
 az-moga.bg, 1
@@ -17671,7 +17709,6 @@ azauditor.gov, 1
 azbuka-kharkov.com.ua, 1
 azcensus2020.gov, 1
 azcomposite.com, 1
-azdailysun.com, 1
 azdiveshop.com, 1
 aze.dk, 1
 azehosting.net, 1
@@ -17708,6 +17745,7 @@ azimuthint.com, 1
 azimutmedical.com, 1
 azinfoolad.com, 1
 azingostar.tk, 1
+azis.me, 1
 azithromycin.ga, 1
 azithromycinbuy.ga, 1
 azithromycine.gq, 1
@@ -17782,7 +17820,6 @@ azurpedia.cf, 1
 azuxul.fr, 1
 azvirtualschool.com, 0
 azvpn.tk, 1
-azyventureproperty.com, 1
 azzorti.com, 1
 azzurrapelletterie.it, 1
 b-12.ai, 1
@@ -17810,7 +17847,6 @@ b-swiss.com, 1
 b-ticket.ch, 1
 b-tje.nl, 1
 b-tree.be, 1
-b-utstore.com, 1
 b-wartburg.de, 1
 b.ee, 1
 b.ls, 1
@@ -17833,6 +17869,7 @@ b1nary0.com.ar, 1
 b1nzy-pinged.me, 1
 b1r0d4l0m.com, 1
 b1rd.tk, 1
+b2-moto.info, 1
 b24.pt, 1
 b2b-nestle.com.br, 1
 b2bazun.com, 1
@@ -17960,8 +17997,10 @@ b9999pp.com, 1
 b9999tt.com, 1
 b9999vv.com, 1
 b9999yy.com, 1
+b9ace.cc, 1
+b9ace.net, 1
+b9ace.org, 1
 b9winner.com, 1
-ba-ul.com, 1
 ba.sh, 1
 ba7jcm.top, 1
 ba7rain.tk, 1
@@ -18006,6 +18045,7 @@ babel-agency.com, 1
 babel.ua, 1
 babeleo.com, 1
 babelfish.money, 1
+babelquest.games, 1
 babes.com, 1
 babesnetwork.com, 1
 babespremium.com, 1
@@ -18015,7 +18055,6 @@ babevr.com, 1
 babia.to, 1
 babiarzreporting.com, 1
 babibonami.tk, 1
-babichsteriliser.com.au, 1
 babico.name.tr, 1
 babineaux.zone, 1
 babitaji.tk, 1
@@ -18120,7 +18159,6 @@ bachelorampel.de, 1
 bachelornation.com, 1
 baches-piscines.com, 1
 bachlongbeach.com, 1
-bachmannyachts.com, 1
 bachngocsach.com.vn, 1
 bachoodesign.com, 0
 bachphoto.com, 1
@@ -18135,6 +18173,7 @@ backabc.de, 1
 backbay.nl, 1
 backd00red.org, 1
 backedbycanadians.ca, 0
+backendstudio.com, 1
 backenmachtgluecklich.de, 1
 backgroundstories.com, 1
 backgroundz.net, 1
@@ -18216,6 +18255,7 @@ bad-influence.rocks, 1
 bad.horse, 1
 bad.pet, 1
 badaa.info, 1
+badabicisport.com, 1
 badaniebezdechu.pl, 1
 badanteinfamiglia.it, 1
 badaparda.com, 1
@@ -18297,6 +18337,7 @@ badwi.com, 1
 badwolf.tk, 1
 badwolfie.live, 1
 baecker-know-how.de, 1
+baeckerei-hoelscher.de, 1
 baeconhills.tk, 1
 baeder-luboss.de, 1
 baederlacke.eu, 1
@@ -18476,6 +18517,7 @@ baksclub.cf, 1
 baksclub.gq, 1
 bakshish.pl, 1
 baku-club.tk, 1
+baku.news, 1
 bakubest.tk, 1
 bakupka.de, 1
 bakuze.net, 1
@@ -18553,14 +18595,12 @@ balivacationhomes.com, 0
 balivakantiewoning.nl, 0
 baliwebsitedesign.info, 1
 balkan-observatory.net, 1
-balkangig.com, 1
 balkannightlife.ga, 1
 balkoni.gq, 1
 balkonien.org, 0
 balkonov.com.ua, 1
 ball-bizarr.com, 1
 ball3d.es, 1
-ballajuraafc.com, 1
 ballarin.cc, 1
 ballast.tk, 1
 ballblaster.co.nz, 1
@@ -18574,7 +18614,6 @@ ballevina.com, 1
 ballinw.com, 1
 ballisticbrass.tk, 1
 ballitolocksmith.com, 1
-ballleaguemanagement.top, 1
 ballmusikband.de, 1
 ballonnenopdakpannen.tk, 1
 balloon.gq, 1
@@ -18593,6 +18632,7 @@ baloncestoarqueros.tk, 1
 baloncestolliria.tk, 1
 balonsiparis.com, 1
 balopal.tk, 1
+bals.hamburg, 1
 balsamaiso.es, 1
 balski.com, 1
 balslev.io, 1
@@ -18608,6 +18648,7 @@ baltimorecitybnmd.gov, 1
 baltimorecitycouncil.gov, 1
 baltimorecitysheriff.gov, 1
 baltimorecolonrectal.com, 1
+baltimorepressurewashers.com, 1
 baltimoreroofingservices.com, 0
 baltimoreselassie.org, 1
 baltlex.de, 1
@@ -18644,7 +18685,6 @@ bampers.tk, 1
 bamprofits.com, 1
 ban-list.gq, 1
 ban-ton.go.th, 1
-ban100.com.co, 1
 banabarka.tk, 1
 banafsheh.net, 1
 banajanitorialservices.com, 1
@@ -18660,6 +18700,7 @@ bananes.top, 1
 banania.fr, 1
 bananice.moe, 1
 bananium.fr, 1
+banaszewski.pro, 1
 banatearab.tk, 1
 banbaog.com, 1
 bancainvestis.com, 1
@@ -18937,6 +18978,9 @@ barcicuvele.tk, 1
 barcitizen.eu, 1
 barclaybonitaranch.com, 0
 barclays.net, 1
+barcodedraw.com, 1
+barcodedraw.net, 1
+barcodedraw.org, 1
 barcodelookup.com, 1
 barcoder.tk, 1
 barcodesinc.com, 1
@@ -19044,12 +19088,12 @@ baron14.be, 1
 baronbunny.cn, 1
 baronet.cf, 1
 barongoldsteindesign.com, 1
+baronsbus.com, 1
 baronsphotography.com, 1
 baronspices.com, 1
 baroquemath.net, 1
 baroqueworksstudio.com, 1
 barpodsosnami.pl, 1
-barqo.co, 1
 barr.com.au, 1
 barrack.cf, 1
 barrack.ga, 1
@@ -19104,6 +19148,7 @@ bartg95.nl, 1
 bartgroeneveld.nl, 1
 barth.services, 1
 bartholf.nu, 1
+bartidea.com, 1
 bartlamboo.nl, 1
 bartlettil.gov, 1
 bartmagielski.com, 1
@@ -19207,6 +19252,7 @@ basics.net, 1
 basicskillstest.co.uk, 1
 basictools.tk, 1
 basicwallpapers.tk, 1
+basilcare.me, 1
 basilicadegijon.com, 1
 basilicaknights.org, 1
 basiliquenotredame.ca, 1
@@ -19346,7 +19392,6 @@ bati-consult.fr, 1
 batiim.co.il, 1
 batipresta.ch, 0
 batista.g12.br, 1
-batitrakya.org, 1
 batiweb.tv, 1
 batiwebgroup.com, 0
 batka-stealer.tk, 1
@@ -19365,7 +19410,6 @@ batstrading.com, 1
 batten-family.uk, 1
 batten.eu.org, 1
 batterie-au-top.com, 0
-batterman.ch, 0
 battery-center.fr, 1
 batteryboys.ca, 1
 batteryboys.com, 1
@@ -19508,6 +19552,7 @@ bayer-stefan.de, 1
 bayer-stefan.eu, 1
 bayer.earth, 1
 bayerhazard.de, 1
+bayernpool.de, 1
 bayernwaage.de, 1
 bayernwerte.de, 1
 bayerstefan.com, 1
@@ -19532,7 +19577,6 @@ bayscollisionrepairs.co.nz, 1
 baysidephotography.ga, 1
 bayt.com, 1
 baytobayaircon.com.au, 1
-baytv.it, 1
 bayvets.co.uk, 1
 bayvetsreferrals.co.uk, 1
 bayvotesfl.gov, 1
@@ -19566,13 +19610,13 @@ bazi.casa, 1
 bazinet.net, 1
 bazinga-events.nl, 1
 bazis-kazan.ru, 1
+baznek.com, 1
 bazomag.pl, 1
 bazooka.se, 1
 bazos.at, 1
 bazos.cz, 1
 bazos.pl, 1
 bazos.sk, 1
-bazrox.com, 1
 bazzo.pk, 1
 bb-aroundtheworld.se, 1
 bb-es.ca, 1
@@ -19660,6 +19704,7 @@ bc-bd.org, 0
 bc-news.ru, 1
 bc-scanner.com, 1
 bc-schweiz.ch, 1
+bca-service.de, 1
 bcaf.uk, 1
 bcalles.dk, 1
 bcalles.eu, 1
@@ -19764,7 +19809,6 @@ bdtc.com.bd, 1
 bdtd.nl, 1
 bdtechnews.tk, 1
 bdvg.org, 1
-bdxflow.com, 1
 bdxmedia.cloud, 1
 be-craft.de, 1
 be-free.gq, 1
@@ -19960,6 +20004,7 @@ beautycoiffures.com, 1
 beautycom.club, 1
 beautycon.ir, 1
 beautyedgectr.com, 1
+beautyevil.com, 1
 beautyeyewear.ga, 1
 beautyforce.bg, 1
 beautyforceacademy.bg, 1
@@ -19970,6 +20015,7 @@ beautylodge.ro, 1
 beautyoverture.com, 1
 beautypages.com.br, 1
 beautyshots-hamburg.de, 1
+beautyskin-kosmetik.de, 1
 beautyspot.tk, 1
 beautytechpro.ro, 1
 beautytherapies.gr, 1
@@ -20098,6 +20144,7 @@ become-lucky.com, 1
 become.education, 1
 become.me, 1
 becomewebdeveloper.tk, 1
+becomfortassociates.com, 1
 becomingabibby.com, 1
 beconnect.cf, 1
 becoolandhip.com, 1
@@ -20146,7 +20193,6 @@ bedrocklinux.org, 1
 bedrocksoftware.co.uk, 1
 bedrockstreaming.com, 1
 bedrukt.nl, 1
-bedskill.com, 1
 bedste-datingsites.dk, 1
 bedtco.com, 1
 bedtimeflirt.com, 1
@@ -20157,6 +20203,7 @@ bee-facility.at, 1
 bee-itsecurity.at, 1
 bee-line.org.uk, 1
 bee-removal-dublin.com, 1
+bee-sim.com, 1
 bee.tools, 1
 bee2beesales.com, 1
 beebeads.ga, 1
@@ -20185,9 +20232,7 @@ beekbier.nl, 1
 beekeeper.supply, 1
 beekeeper.tools, 1
 beekeepingfiji.com, 1
-beekeepit.com, 1
 beeksnetwork.nl, 1
-beeliarspirit.org, 1
 beeline.am, 1
 beelit.com, 0
 beelitz.de, 1
@@ -20245,6 +20290,7 @@ beesolve.com, 1
 beesparked.nl, 1
 beesquare.fr, 0
 beestation13.com, 1
+beestera.com, 1
 beesupport.co.uk, 1
 beeswarmrehoming.com.au, 1
 beesweethoney.co.za, 1
@@ -20258,7 +20304,6 @@ beeweighed.co.uk, 1
 beezkneezcastles.co.uk, 1
 beeznest.com, 1
 befantasy.tk, 1
-beffeet.com, 1
 befoodsafe.gov, 1
 before-and-after.ro, 1
 before.click, 1
@@ -20269,6 +20314,7 @@ beforeyoueatoc.com, 1
 befreewifi.info, 1
 befunddolmetscher.de, 1
 bega-dc.gov, 1
+begabungsfoerderung.info, 1
 begemoth.tk, 1
 begethost.cf, 1
 begin-motorcycling.co.uk, 1
@@ -20299,7 +20345,6 @@ begundal.tk, 1
 behaegel.fr, 1
 behamepresrdce.sk, 1
 behamzdarma.cz, 1
-behandelt.com, 1
 behappyonlinetanfolyam.hu, 1
 behar-selimi.tk, 1
 behatech.tk, 1
@@ -20318,7 +20363,7 @@ behind-the-mask.tk, 1
 behindertenagentur.de, 1
 behindmlm.com, 1
 behindthedesk.tk, 1
-behindthemars.de, 1
+behindthemars.de, 0
 behleem.tk, 1
 behoerden-online-dienste.de, 1
 behold.gq, 1
@@ -20328,11 +20373,11 @@ behoreal.cz, 1
 behotelmalta.com, 1
 behrer.se, 1
 beiersdorf-svz.ch, 1
-beigecheck.com, 1
 beihelsinki.de, 1
 beijing.bj, 1
 beijinglug.club, 1
 beijingwonderunion.com, 1
+beijingxlhj.com, 1
 beimchristoph.de, 1
 beinchrist.ca, 1
 beinghuman.tk, 1
@@ -20349,6 +20394,7 @@ beitmidrashrambam.com, 1
 beizsoft.co.uk, 1
 bejago.com, 1
 bejarano.io, 1
+bejazzled.ca, 1
 bejbi.net, 1
 bejbinek.cz, 1
 bejo.kz, 0
@@ -20384,7 +20430,6 @@ belarus.tk, 1
 belarusmemorials.com, 1
 belarustoday.tk, 1
 belarustravel.tk, 1
-belastingaangifte.ai, 1
 belastingdienst-in-beeld.nl, 0
 belastingmiddeling.nl, 1
 belayarus.tk, 1
@@ -20479,7 +20524,6 @@ bellamodinha.com.br, 1
 bellamy.cloud, 1
 bellanews.tk, 1
 bellaslokal.de, 1
-bellator-labs.com, 1
 bellcarrington.com, 1
 belle-bete.ca, 1
 belle-epoque-toys.com, 1
@@ -20494,6 +20538,7 @@ bellesetrebelles.tk, 1
 bellevilleboot.com, 1
 bellevue-gstaad.ch, 1
 bellevueduilawyers.com, 1
+bellevuenotary.net, 1
 bellezon-shop.com, 1
 bellezzasenzalimiti.it, 1
 bellflowerlactation.com, 1
@@ -20596,12 +20641,13 @@ benchmarkns.com, 1
 benchmarkstudio.net, 1
 benchy.studio, 1
 benchy.world, 1
+benchyusercontent.com, 1
 benclarkphotography.com.au, 1
 bencobuilders.co.uk, 1
 bencrump.com, 1
 bendahmane.fr, 1
 bendd.me, 1
-bende.com.au, 0
+bende.com.au, 1
 bendechrai.com, 0
 bender.ga, 1
 benderssportsandspirits.com, 0
@@ -20619,6 +20665,7 @@ benedictineravenstore.com, 1
 benedictoaguilar.tech, 1
 benedikto.tk, 1
 benedyktynki-sakramentki.org, 1
+benedyktynki.info, 1
 benee-awraham.nl, 1
 benefactgroup.com, 1
 benefeds.com, 1
@@ -20636,6 +20683,7 @@ benefitz.gq, 1
 benefitz.ml, 1
 benekill.tk, 1
 beneknihy.cz, 1
+beneluxmeeting.nl, 1
 benemortasia.eu, 1
 benemortasia.nl, 1
 benemortasia.us, 1
@@ -20681,18 +20729,31 @@ beninca.link, 1
 beninrevele.bj, 1
 benjamin-frohne.de, 1
 benjamin-horvath.com, 1
+benjamin-jurke.ch, 1
+benjamin-jurke.com, 1
+benjamin-jurke.de, 1
+benjamin-jurke.link, 1
+benjamin-jurke.me, 1
+benjamin-jurke.net, 1
 benjamin-suess.de, 1
 benjamin-thomsen.de, 1
 benjaminbedard.com, 1
 benjaminconde.net, 1
 benjamindietrich.de, 1
 benjaminfox.net, 1
+benjaminjurke.ch, 1
+benjaminjurke.com, 1
+benjaminjurke.de, 1
+benjaminjurke.link, 1
+benjaminjurke.me, 1
+benjaminjurke.net, 1
 benjaminleupold.com, 1
 benjaminmooremaui.com, 1
 benjaminpiquet.fr, 0
 benjaminprevot.fr, 1
 benjaminrancourt.ca, 1
 benjaminvasel.de, 1
+benjaminverster.co.za, 1
 benjamorphism.com, 0
 benjii.me, 1
 benjijaldoner.nl, 1
@@ -20758,7 +20819,6 @@ bentley.blog, 1
 bentley.link, 1
 bentleyks.gov, 1
 bento-kurumaya.co.jp, 1
-bentomesh.com, 1
 bentoml.com, 1
 bentoncountyia.gov, 1
 bentoncountyor.gov, 1
@@ -20861,6 +20921,7 @@ beritanow.tk, 1
 beritatopbanten.com, 0
 berjou.me, 1
 berk.tk, 1
+berkasin.com, 1
 berkat-luqs.ddns.net, 1
 berkayturk.com, 1
 berkeantar.com, 1
@@ -20868,7 +20929,7 @@ berkeleybeacon.com, 1
 berkeleyca.gov, 1
 berkeleypolitical.review, 1
 berkhills.com, 1
-berkhout.me, 0
+berkhout.me, 1
 berkhout.us, 0
 berkoc.com, 1
 berkscountycarpetcleaning.com, 1
@@ -21029,7 +21090,6 @@ bertr.am, 1
 bertrampovlsen.dk, 1
 bertrandkeller.info, 1
 bertsmithvwparts.com, 1
-bertuah.com, 1
 bertusengelbrecht.com, 1
 berufenavi.de, 1
 berufswahlpass.de, 1
@@ -21056,7 +21116,7 @@ besidemetal.tk, 1
 besikta.se, 1
 besinspain.es, 1
 beskar.pro, 1
-besmartautomation.com, 1
+besmartautomation.com, 0
 besnik.de, 0
 besnik.tk, 1
 besole.ch, 1
@@ -21087,6 +21147,7 @@ best-engineering-colleges.com, 1
 best-essay-service.com, 1
 best-games.cf, 1
 best-graduate-programs.com, 1
+best-hvac-company.com, 1
 best-hvac-schools.com, 1
 best-lutheran-colleges.com, 1
 best-management-schools.com, 1
@@ -21143,7 +21204,6 @@ bestclix.ml, 1
 bestcms.tk, 1
 bestcockalierpups.com, 1
 bestcockapoos.com, 1
-bestcreditcards.me, 1
 bestcreditcards.news, 1
 bestcreditcards.tv, 1
 bestdamcountryjam.com, 1
@@ -21393,6 +21453,7 @@ bestremote.io, 1
 bestrongandhomosexual.top, 1
 bestsatoshifaucet.ga, 1
 bestsavesnow.shop, 1
+bestschool.ae, 1
 bestsextoys.com, 1
 bestsheepadoodles.com, 1
 bestshirtdesigns.com, 1
@@ -21409,7 +21470,6 @@ besttrade.tk, 1
 besttrannytube.com, 1
 besttraveluk.ga, 1
 bestvape.ie, 1
-bestviolin.com, 1
 bestvpnrating.com, 1
 bestvu4u.com, 1
 bestwebcams.ga, 1
@@ -21540,6 +21600,7 @@ betaaldeseksdates.nl, 1
 betaams.net, 1
 betabar.dk, 1
 betabeat.com, 1
+betacellfoundation.org, 1
 betacommand.tk, 1
 betacs.pro, 1
 betadelivery.co.uk, 1
@@ -21668,6 +21729,7 @@ bettertechsoftware.com, 1
 bettertime.jetzt, 1
 bettertogetherphysiciancoaching.com, 1
 betterviewrentals.com, 1
+betterweb.pt, 1
 betterworlded.org, 1
 betterworldproducts.org, 1
 bettflaschen.ch, 1
@@ -21990,6 +22052,7 @@ biasmath.es, 1
 biaxin.cf, 1
 biaxin.ml, 1
 biba-shop.fr, 1
+bibashops.com, 1
 bibb-service.de, 1
 bibb.de, 1
 bibby.cloud, 1
@@ -22007,10 +22070,12 @@ bibl.net, 1
 bible-index.com, 1
 bible-index.net, 1
 bible-index.org, 1
+bible-jp.com, 1
 bible-lexicon.com, 1
 bible-lexicon.net, 1
 bible-lexicon.org, 1
 bible-maroc.com, 1
+bible.ca, 1
 bible4u.net, 1
 bibleanvil.com, 1
 biblear.org, 1
@@ -22060,9 +22125,11 @@ biboran.ga, 1
 biboumail.fr, 1
 bibox.schule, 1
 bibra.bid, 1
+bibu-crashkurse.de, 1
 bibun.gq, 1
 bicha.net, 1
 bichinger.de, 1
+bichjennings.com.au, 1
 bichl.de, 1
 bicholoterias.com.br, 1
 bichonfrise.com.br, 1
@@ -22095,7 +22162,7 @@ bie.edu, 1
 bieg.tk, 1
 biegal.ski, 1
 biegi.tk, 1
-biegner-technik.de, 1
+biegner-technik.de, 0
 biehletal.com, 1
 biehlsoft.info, 1
 bielefailed.de, 1
@@ -22128,7 +22195,6 @@ bierbringer.at, 1
 bierbrouwerijderoos.nl, 1
 bierclub-jessnitz.de, 1
 bierclub.net, 1
-bieren.com, 1
 bieresamanger.fr, 1
 biergartenjockel.de, 1
 bierlegal.com, 1
@@ -22181,7 +22247,6 @@ bigart.tk, 1
 bigassex.com, 1
 bigassmonster.com, 1
 bigasstubes.com, 1
-bigbadwallet.com, 1
 bigbadwolf.gay, 1
 bigbag.chat, 1
 bigbagmanagement.com, 1
@@ -22233,6 +22298,7 @@ bigeasygrille.com, 0
 bigelkconstruction.com, 1
 bigfamily24.de, 1
 bigfamilybigprizes.com.au, 1
+bigfatgames.com, 1
 bigfish.mx, 1
 bigfreebet.com, 1
 bigfreebielist.tk, 1
@@ -22250,9 +22316,11 @@ biggy.kiev.ua, 1
 bighams.co.uk, 0
 bighome.ml, 1
 bighorn.co.jp, 1
+bighousemedia.online, 1
 bighugbotanicals.com, 1
 bigid.com, 1
 bigio.com.br, 1
+bigkitten.net, 1
 bigleads.com, 1
 biglink.io, 1
 biglistofporn.com, 1
@@ -22260,7 +22328,6 @@ biglu.eu.org, 1
 bigmike.ch, 1
 bigmoney.nu, 1
 bigmonsters.tk, 1
-bigmore.com, 1
 bigmoth.gotdns.ch, 1
 bigmuff.duckdns.org, 1
 bignaturals.com, 1
@@ -22341,7 +22408,6 @@ bihada-shohousen.com, 1
 biharujala.com, 1
 bijlesbart.nl, 1
 bijlesportal.nl, 1
-bijlibachao.pk, 1
 bijou.be, 1
 bijoux-fantaisies.eu, 1
 bijoux.com.br, 1
@@ -22394,6 +22460,7 @@ bilar.tk, 1
 bilbao.tk, 1
 bilbayt.com, 1
 bilbud.tk, 1
+bildbeweis.com, 1
 bilder-designs.de, 1
 bilderload.com, 1
 bildermachr.de, 1
@@ -22426,10 +22493,10 @@ bilingualunit.tk, 1
 biliti.pl, 1
 bility.fr, 1
 biliwind.com, 1
+biljettmonster.se, 1
 bilke.org, 0
 bilkhidma.com, 1
 bilkovita.bg, 1
-bilkovitinkturi.bg, 1
 bill.do, 1
 billa.at, 1
 billa.bg, 1
@@ -22451,6 +22518,9 @@ billetto.dk, 1
 billetto.eu, 1
 billetto.it, 1
 billetto.se, 1
+billforms.com, 1
+billforms.net, 1
+billforms.org, 1
 billgatos.tk, 1
 billgoldstein.name, 1
 billgosling.com, 1
@@ -22511,7 +22581,6 @@ bimessages.com, 1
 bimilogo.it, 1
 bimmerlabs.com, 1
 bimoge.tk, 1
-bimon.it, 1
 bimsynergistics.com, 1
 bimtec.jp, 1
 bin-laden.org, 1
@@ -22544,7 +22613,6 @@ binbaz.org.sa, 1
 binbin9.com, 1
 binbo.cz, 1
 binbo.sk, 1
-binchamtalent.com, 1
 bind.ch, 1
 binday.ie, 1
 binderbud.com, 1
@@ -22562,6 +22630,7 @@ bing.com, 1
 bingcheung.com, 1
 bingchunmoli.com, 1
 bingebooks.com, 1
+bingeglot.com, 1
 bingesize.com, 1
 bingesized.com, 1
 binghamcountyid.gov, 1
@@ -22581,7 +22650,6 @@ bingospelen.tk, 1
 bingothemesers.ga, 1
 bingothemesest.ga, 1
 bingtxt.org, 1
-bingx.pro, 1
 binhdang.me, 1
 binhex.net, 1
 binhminhpc.com, 1
@@ -22593,6 +22661,7 @@ binnacle.mx, 1
 binnenmeer.de, 1
 binoculars.ga, 1
 binomial.network, 1
+binomiant.duckdns.org, 1
 binoqlo.com, 1
 binsec.no, 1
 binson-museum.tk, 1
@@ -22634,7 +22703,6 @@ biocomputingunit.es, 1
 bioconnect.com, 0
 biocrafting.net, 0
 biodaan.com, 1
-biodieselpumps.com, 1
 biodiversitygenomics.life, 1
 biodiversitygenomicsconference.org, 1
 biodobavki.tk, 1
@@ -22806,7 +22874,6 @@ birgitkratz.de, 1
 birinchishop.uz, 1
 birjandlocation.com, 1
 birjdid.tk, 1
-birjob.com, 1
 birkengarten.ch, 1
 birkenstab.de, 1
 birkhoff.me, 1
@@ -22960,6 +23027,7 @@ bitcoinbot.ga, 1
 bitcoinbot.tk, 1
 bitcoincore.org, 1
 bitcoineffect.ml, 1
+bitcoinfaucet.tech, 1
 bitcoinfax.net, 1
 bitcoinforthe.lol, 1
 bitcoinforthe.world, 1
@@ -23019,7 +23087,6 @@ bitig.tr, 1
 bititrain.com, 1
 bitix.tk, 1
 bitjunkiehosting.com, 1
-bitkikoruma.com, 1
 bitking-signals.com, 1
 bitkiselreyonum.com, 1
 bitkit.to, 1
@@ -23037,6 +23104,8 @@ bitmaincare.com.ua, 1
 bitmaincare.ru, 1
 bitmainwarranty.com.ua, 1
 bitmainwarranty.ru, 1
+bitmand.dk, 1
+bitmask.eu, 1
 bitmessage.ch, 1
 bitmexin.com, 1
 bitmidi.com, 1
@@ -23067,7 +23136,6 @@ bitsafe.com.my, 1
 bitscoper-computer-museum.site, 1
 bitscoper-nature.site, 1
 bitscoper-radio.site, 1
-bitscore.in, 1
 bitsellx.com, 1
 bitseo.ga, 1
 bitseo.tk, 1
@@ -23123,7 +23191,6 @@ bixbydevelopers.com, 1
 bixiazww.cc, 1
 bixilon.de, 1
 biyizhen.com, 1
-biyofoto.com, 1
 biysk.ml, 1
 biz-pak.ml, 1
 biz-secrety.cf, 1
@@ -23145,6 +23212,7 @@ bizdemevcut.com.tr, 1
 bizdir.tk, 1
 bizeau.ch, 1
 bizfavor.ml, 1
+bizglory.in, 1
 bizgo.nl, 1
 bizgyver.com, 1
 bizhub365.com, 1
@@ -23168,6 +23236,7 @@ bizniskatalog.mk, 1
 biznsbook.com, 1
 bizopia.com, 1
 bizor.tk, 1
+bizpalx.com, 1
 bizpay.su, 1
 bizprom.ga, 1
 bizsafer.com, 1
@@ -23184,7 +23253,6 @@ bizuteria-laoni.tk, 1
 bizuteria-naprezent-szczecin.ml, 1
 bizval.co, 1
 bizvibe.com, 1
-bizvocate.com, 1
 bizword.ru, 1
 bizzix.tk, 1
 bizzlink.lu, 1
@@ -23219,6 +23287,7 @@ bjs.gov, 1
 bjsbouncycastles.com, 1
 bjsms.de, 1
 bjugard.io, 1
+bjurke.com, 1
 bjut.photos, 1
 bjxx.com, 1
 bk-art.ru, 1
@@ -23226,6 +23295,7 @@ bk-info.lt, 1
 bk-installatietechniek.nl, 1
 bk-perlenschatz.de, 1
 bk-prom.ru, 1
+bk-vertriebsentwicklung.com, 1
 bk1x.mobi, 1
 bk1xbet.mobi, 1
 bk27.ru, 1
@@ -23393,7 +23463,6 @@ black-friday.org.il, 1
 black-ghost.tk, 1
 black-goldautokozmetika.hu, 1
 black-hair-extension.tk, 1
-black-magic-love-spells.com, 1
 black-mail.nl, 1
 black-market.ga, 1
 black-pool.net, 1
@@ -23511,6 +23580,7 @@ blackriverfalls.tk, 1
 blackriverfallswi.gov, 1
 blackrockvet.ie, 1
 blackroses.tk, 1
+blacksail.eu, 1
 blacksamantha.tk, 1
 blacksandforensic.ca, 1
 blacksandforensic.com, 1
@@ -23624,7 +23694,6 @@ blandisd.us, 1
 blanickymanifest.eu, 1
 blankersfamily.com, 1
 blanket.technology, 1
-blanketandpillow.ca, 1
 blanklabel.com, 1
 blankpage.link, 1
 blantik.net, 1
@@ -23674,7 +23743,6 @@ blayneallan.com, 1
 blaze-in.com, 1
 blazebit.com, 1
 blazed.cat, 1
-blazedlabz.com, 1
 blazefire.tk, 1
 blazejmrozinski.com, 1
 blazelock.com, 1
@@ -23820,6 +23888,7 @@ blm69.cc, 1
 blnc.gov, 1
 blo-melchiorshausen.de, 1
 bloat.cat, 1
+blobconseilformation.fr, 1
 blobemoji.com, 1
 blobfish.club, 1
 blobfolio.com, 1
@@ -23883,6 +23952,7 @@ blogcosmeticsurgeon.ga, 1
 blogcrimesnews.tk, 1
 blogcuaviet.com, 1
 blogdebruno.fr, 0
+blogdefarmacia.com, 1
 blogdelgloton.com, 1
 blogdelosjuguetes.com, 1
 blogdeyugioh.com, 1
@@ -23963,7 +24033,6 @@ bloomberg.com, 0
 bloomberglp.com, 0
 bloombergtv.mn, 1
 bloomfire.com, 1
-bloomfitness.com.br, 1
 bloomingmassage.com, 1
 bloomingrice.com, 1
 bloomingtonelectionsil.gov, 1
@@ -23973,6 +24042,7 @@ bloomnail.net, 1
 bloomnbeyond.pk, 1
 bloomppm.com, 1
 bloomscape.com, 1
+blooo.io, 1
 blooprintcreation.com, 1
 blopezabogado.es, 1
 blorbo.link, 1
@@ -24059,6 +24129,7 @@ bluelily.ga, 1
 bluelime.it, 1
 bluemail24.com, 0
 bluemango-studios.com, 1
+bluemarbleapps.com, 1
 bluemat.org, 1
 bluemax49ers.com, 1
 bluemoonrescue.org, 1
@@ -24101,6 +24172,7 @@ blueskiesmassage.com, 0
 blueskybrokerage.tk, 1
 blueskycoverage.com, 1
 blueskyinsure.com, 1
+blueskynetwork.com, 1
 blueskywebdesign.net, 1
 bluesmagazine.nl, 0
 bluesnews.tk, 1
@@ -24108,6 +24180,7 @@ bluespace.ng, 1
 bluespirit.com, 1
 bluespotmedia.ro, 1
 bluespringsbond.com, 1
+bluespringsbonds.com, 1
 bluestarbus.co.uk, 1
 bluestardiabetes.com, 1
 bluestarpromote.co.nz, 1
@@ -24141,6 +24214,7 @@ bluffai.is, 1
 bluffai.se, 1
 bluffcitytn.gov, 1
 bluffdale.gov, 1
+bluffking.ai, 1
 bluffplumber.co.za, 1
 bluffsbyowner.com, 1
 blui.co, 1
@@ -24148,6 +24222,8 @@ blui.ml, 0
 bluiandaj.ml, 1
 bluicraft.tk, 1
 bluinsights.aws, 1
+bluk.fr, 1
+blulab.pl, 1
 blumagine.de, 1
 blumeglobal.com, 1
 blumenbasteln.ml, 1
@@ -24216,6 +24292,7 @@ bmjphotography.tk, 1
 bmk-kramsach.at, 1
 bmlogistik.sk, 1
 bmm.com.co, 1
+bmo.io, 1
 bmoattachments.org, 1
 bmoe.eu.org, 1
 bmone.net, 1
@@ -24224,7 +24301,6 @@ bmr.ar, 1
 bmriv.com, 1
 bmros.com.ar, 1
 bms-cleaning.ro, 1
-bmskibaru.com, 1
 bmsupermercados.es, 1
 bmw-motorradclub-seefeld.de, 1
 bmwcolors.com, 1
@@ -24276,7 +24352,6 @@ bnpparibascardif.com.ar, 1
 bnrailstories.com, 1
 bnsenerjidogalgaz.com, 1
 bnstree.com, 0
-bntdeals.com, 1
 bnty.net, 1
 bnwrdil.gov, 1
 bnz.co.nz, 1
@@ -24333,6 +24408,7 @@ bobbylondon.co.uk, 1
 bobbylondon.uk, 1
 bobbyoriginal.tk, 1
 bobbyrobinson.tk, 1
+bobcat-dealerpro.com, 1
 bobcat-lead.com, 1
 bobcat.com, 1
 bobcoffee.com.br, 1
@@ -24374,6 +24450,7 @@ bochs.info, 1
 bocloud.eu, 1
 boctok.space, 1
 bocusedormauritius.com, 1
+bod.cool, 1
 bodacarlaydiego.com, 1
 bodaijumedini.my, 1
 bodas.com.mx, 1
@@ -24381,6 +24458,8 @@ bodas.net, 1
 bodascartagena.com, 1
 bodclansite.tk, 1
 bodedono.com.br, 1
+bodegabalance.com, 1
+bodegabalance.org, 1
 bodegagarces.tk, 1
 bodegastemporales.com.mx, 1
 bodemplaten4x4.nl, 1
@@ -24460,8 +24539,14 @@ bogtom.tk, 1
 bogusbasin.org, 1
 bogwitch.tk, 1
 bohaishibei.com, 1
+bohemia-timing.com, 1
+bohemia-timing.cz, 1
+bohemia-timing.eu, 1
 bohemiangrove.de, 1
 bohemiantooers.ga, 1
+bohemiatiming.com, 1
+bohemiatiming.cz, 1
+bohemiatiming.eu, 1
 bohramt.de, 1
 bohrenundderclubofgore.de, 1
 bohyn.cz, 1
@@ -24561,7 +24646,7 @@ bolonapps.com, 1
 bolos.tk, 1
 bolosbatiente.tk, 1
 bolsa.tk, 1
-bolsalab.org, 1
+bolsanic.com, 1
 bolsasbellagio.com.br, 1
 bolshevik.tk, 1
 bolshoi.tk, 1
@@ -24646,6 +24731,8 @@ bondlayer.com, 1
 bondlink-cdn.com, 1
 bondlink-cdn.org, 1
 bondlink.co, 1
+bondlink.com, 1
+bondlink.info, 1
 bondlinkbonds.com, 1
 bondmaster.tk, 1
 bondo.eu, 1
@@ -24686,7 +24773,6 @@ bonitaslecturas.ml, 1
 bonitasoft.com, 0
 bonitech.co.uk, 1
 bonito.pl, 1
-bonitrust.com, 1
 bonjour-ratp.fr, 1
 bonjourimmo.tv, 1
 bonjourmademoiselle.fr, 1
@@ -24731,7 +24817,6 @@ bonusup.tk, 1
 bonviveur.com, 1
 bonvorur.is, 1
 bonwari.com, 1
-bonzah.com, 1
 bonzig.io, 1
 boo, 1
 boobsgirls.com, 1
@@ -24749,6 +24834,7 @@ book-sites.cf, 1
 book.online, 1
 bookameeting.se, 1
 bookarental.online, 1
+bookatrix.com, 1
 bookbazar.co.in, 0
 bookcabaurangabad.com, 1
 bookcheapairline.com, 1
@@ -24815,8 +24901,8 @@ bookslibrarybooks.gq, 1
 booksoncamping.com, 1
 bookstores.gq, 1
 bookstrap.ga, 1
+bookstudionow.com, 1
 booksy.com, 1
-bookultra.com, 1
 bookvuz.tk, 1
 bookwhen.com, 1
 bookworld.gr, 1
@@ -24892,7 +24978,6 @@ boraarat.com, 0
 boraboraphotos.com, 1
 boracay.tk, 1
 borafalardeguito.com, 1
-borafronteira.com, 1
 borahan.net, 1
 boranco.tk, 1
 borasol.tk, 1
@@ -24910,7 +24995,6 @@ borderfever.cf, 1
 borderfever.ga, 1
 borderfever.ml, 1
 borderlens.com, 1
-borderless.inc, 1
 borderless360.com, 0
 bordersbuses.co.uk, 1
 borderzine.com, 1
@@ -24927,6 +25011,7 @@ borealisacademy.com, 1
 borealismark.com, 1
 borealisprotocol.ai, 1
 borealisterminal.com, 1
+boreallink.ca, 1
 boreally.org, 1
 bored.gr, 1
 boredhackers.com, 1
@@ -25031,7 +25116,6 @@ bosschespoorzone.nl, 1
 bosschestadsdelta.com, 1
 bosschestadsdelta.nl, 1
 bossefors.tk, 1
-bosseo.id, 1
 bossurl.tk, 1
 bostad.io, 1
 boston-medical-supply.com, 1
@@ -25064,6 +25148,7 @@ botanischer-garten-solingen.de, 1
 botanischkunstenaarsnederland.nl, 1
 botanymaxlanka.com, 1
 botarticle.ga, 1
+botashqiptarebiznesit.com, 1
 botbrother.ml, 1
 botebote.lt, 1
 botelegram.tk, 1
@@ -25078,6 +25163,7 @@ botmaker.tk, 1
 botmanager.pl, 1
 botmedia.cf, 1
 botnam.com, 1
+botohost.com, 1
 botoks.tk, 1
 botosani24.ro, 1
 botox.bz, 1
@@ -25135,7 +25221,6 @@ bouldersheriff.gov, 1
 boulderswap.com, 1
 boulderwagonroad.org, 1
 boulebar.duckdns.org, 1
-boulot.ai, 1
 boulstory.ru, 1
 boulzicourt.fr, 1
 bouma.social, 1
@@ -25156,7 +25241,6 @@ bounceawaycastles.com, 1
 bouncebackcastles.co.uk, 1
 bouncebookings.com.au, 1
 bouncecrazy.ie, 1
-bouncelab.fun, 1
 bouncemaniaevents.co.uk, 1
 bouncemaniainflatables.co.uk, 1
 bouncenortheast.co.uk, 1
@@ -25227,7 +25311,6 @@ bourbo.net, 1
 bourbonridgeretreat.com, 1
 bourestonmedia.com, 1
 bourgeoisdoor.com, 1
-bourhan.space, 1
 bourhis.info, 1
 bourne-ma.gov, 1
 bournefun.co.uk, 1
@@ -25237,6 +25320,7 @@ bourse-aux-jouets.org, 0
 bourse-aux-vetements.org, 0
 bourse-puericulture.org, 0
 bousai-stock.jp, 1
+boutdepapier.ca, 1
 boutiq.sn, 1
 boutique-box-internet.fr, 0
 boutique-opinioes.pt, 1
@@ -25322,12 +25406,14 @@ boxofficebengal.tk, 1
 boxofninjas.ca, 1
 boxoptions.com, 1
 boxpark.co.uk, 0
+boxscore961.com, 1
 boxsite.ga, 1
 boxtub.com, 1
 boxturtlesaspets.com, 1
 boxtv.ma, 0
 boxview.com, 1
 boy.gp, 1
+boy.sex, 0
 boyanov.com, 1
 boyard.tk, 1
 boyarscabinets.com, 1
@@ -25366,6 +25452,7 @@ bpa.gov, 1
 bpadvisors.eu, 1
 bparlay.com, 1
 bpastudies.org, 1
+bpcabonds.com, 1
 bpcoaching.com.au, 1
 bpconsulting.kz, 1
 bpd.nl, 1
@@ -25409,7 +25496,6 @@ bqp.io, 0
 bqtoolbox.com, 1
 bqurtas.com, 1
 bqw222.com, 1
-bqzww.cc, 1
 br-1xbet.com, 1
 br-hq.net, 1
 br-miyamoto.spdns.org, 1
@@ -25439,7 +25525,7 @@ bractwogothica.ml, 1
 brad.fi, 1
 bradeales.com, 1
 bradentonfl.gov, 1
-bradfield-designs.com, 0
+bradfield-designs.com, 1
 bradfordcountypa.gov, 1
 bradfordhottubhire.co.uk, 1
 bradfordwoods.gov, 1
@@ -25464,6 +25550,7 @@ braials.com, 1
 braiampeguero.xyz, 1
 braiderskaparty.cz, 1
 braidice.ga, 1
+braidswap.com, 1
 braillecreator.com, 1
 brailsford.xyz, 1
 brain-club.info, 1
@@ -25473,7 +25560,6 @@ brain.gov, 1
 brainatwork.it, 0
 brainball.fr, 0
 brainbashers.com, 1
-brainboard.co, 1
 brainboard.de, 1
 brainboxai.com, 1
 brainburger101.tk, 1
@@ -25486,12 +25572,12 @@ braineet.com, 0
 brainefive.com, 1
 brainerce.com, 1
 brainguru.co.in, 1
-brainguru.in, 1
 brainhealth.gov, 1
 brainhub.eu, 1
 brainit.at, 1
 brainjuice.tk, 1
 brainlatency.com, 1
+brainmachineh.com, 1
 brainmade.tk, 1
 brainobeat.com, 1
 brainpool.ai, 0
@@ -25541,7 +25627,6 @@ bran.pw, 1
 bran.soy, 1
 branaher.cz, 1
 branch.ga, 1
-branchchristianschool.org.uk, 1
 branchcounty.gov, 1
 branchenbuch-potsdam.com, 1
 branchingminds.com, 1
@@ -25551,7 +25636,6 @@ branchtobox.com, 1
 branchtrack.com, 1
 brandabaski.tk, 1
 brandbastion.com, 1
-brandbook.io, 1
 brandcited.ai, 1
 brandcodestyle.com, 0
 brande.ai, 1
@@ -25593,7 +25677,6 @@ brandonlui.ml, 1
 brandons.site, 1
 brandontaylor-black.com, 1
 brandonweeks.com, 1
-brandpilot.one, 1
 brandrocket.dk, 1
 brands-clothings.tk, 1
 brands-polo.cf, 1
@@ -25656,7 +25739,7 @@ brasimba.com, 1
 braskys.lt, 1
 braslet-bianshi.tk, 1
 braspetdf.com.br, 1
-brassallseafood.com.au, 1
+brassallseafood.com.au, 0
 brassbandwarmond.tk, 1
 brasshow.com.br, 1
 brasspipedreams.org, 1
@@ -25689,7 +25772,6 @@ brave.edu.np, 1
 bravebaby.com.au, 1
 bravebiz-news.tk, 1
 bravechristian.org, 1
-bravechurch.org, 1
 bravegk.com.ua, 1
 bravelions.org, 1
 bravelittlesquirrel.com, 1
@@ -25713,7 +25795,6 @@ bravovoucher.co.uk, 1
 bravurabusinessconsulting.com, 1
 bravurasolutions.com, 1
 brawin.cf, 1
-brawlvision.com, 1
 braxtoncountywv.gov, 1
 braxtonfair.com, 1
 braychappell.com, 0
@@ -25728,7 +25809,6 @@ brazilh2loja.com.br, 1
 brazilian-human-hair-extension.tk, 1
 brazilian.dating, 1
 brazilianembassy.se, 1
-brazilianguardian.com, 1
 braziliaskincare.com, 1
 brazillens.com, 1
 brazoriacountyclerktx.gov, 1
@@ -25749,7 +25829,6 @@ breachcandyhospital.org, 1
 breachlock.com, 1
 breachroad.com, 1
 breachrrsecurity.com, 1
-bread-head.org, 1
 bread.fish, 1
 breadelibreads.com, 1
 breadheads.net, 1
@@ -25817,6 +25896,7 @@ breezypointmn.gov, 1
 breffa.pl, 1
 brefy.com, 1
 brege.org, 1
+bregg.com, 1
 bregnedal.dk, 1
 bregroup.com, 1
 brehoni.cz, 1
@@ -25830,7 +25910,7 @@ breizhetho.com, 0
 breizhpuffy.org, 1
 breket.ml, 1
 breketi-sofia.com, 1
-brekstore.biz.id, 1
+brekstore.biz.id, 0
 brelin.tk, 1
 brellich.eu, 1
 bremen-restaurants.de, 1
@@ -25861,6 +25941,7 @@ brest-master.tk, 1
 brest-news.tk, 1
 brest-region.tk, 1
 brest24.tk, 1
+bresta.lt, 1
 brestnews.tk, 1
 brestradio.tk, 1
 brestshop.tk, 1
@@ -25889,6 +25970,7 @@ brewin.ml, 1
 brewrest.com, 1
 brex.pw, 1
 brexit.tk, 1
+breyer-cordistes.fr, 1
 breyerslakeshoreresort.com, 1
 breyerslakesideresort.com, 1
 breyersresort.com, 1
@@ -25897,6 +25979,7 @@ brf-tradgarden.se, 1
 brferramentas.com.br, 1
 brfvh24.se, 1
 brg.to, 1
+brgen.no, 1
 brggroup.vn, 1
 brghospitality.vn, 1
 brgins.com, 1
@@ -25926,6 +26009,7 @@ brianregan.com, 0
 brianroadifer.com, 1
 brianrobak.com, 1
 briansmith.org, 1
+brianterealtygroup.com, 1
 brianum.de, 1
 brianum.net, 1
 brianvalente.tk, 1
@@ -25983,6 +26067,7 @@ bridgemanualest.ga, 1
 bridgemei.com, 1
 bridgement.com, 1
 bridgeplasticsurgery.com, 1
+bridgeportbonds.com, 1
 bridgeportlaboratory.tk, 1
 bridgeportne.gov, 1
 bridgeportwv.gov, 1
@@ -26006,6 +26091,7 @@ briefassistant.com, 1
 briefbiz-news.tk, 1
 briefedmedia.com, 1
 briefingsdirect.com, 1
+briefkiln.com, 1
 briefly.ru, 1
 briefs.in.th, 1
 briefvorlagen-papierformat.de, 1
@@ -26059,7 +26145,6 @@ brigidaarie.com, 1
 brigittaseasons.com, 1
 brigittebutt.tk, 1
 brigittefontaine.tk, 1
-brikettalo.hu, 1
 briksai.com, 1
 brilalux.pe, 1
 brileytownshipmi.gov, 1
@@ -26076,6 +26161,7 @@ brillionwi.gov, 1
 brillionworks.com, 1
 brim.pk, 1
 brimfinancial.com, 1
+brimlen.com, 1
 brimspark.com, 1
 brinavkuhni.com, 1
 brinca.com, 1
@@ -26083,13 +26169,14 @@ brindabantheatre.tk, 1
 brindisireport.it, 1
 brindocorp.tk, 1
 bring-heaven.com, 1
+bringear.ru, 1
 bringfido.com, 1
 bringform.ml, 1
 bringitnc.gov, 1
 bringme.com, 1
 brinker.com, 1
 brinkhaven.gov, 1
-brinkhu.is, 1
+brinkhu.is, 0
 brinksurl.com, 1
 brinksurls.com, 1
 brinokidzonline.tk, 1
@@ -26164,6 +26251,7 @@ brk-t.com, 1
 brk-t.org, 1
 brk.dk, 1
 brk.st, 1
+brkastrength.com, 1
 brkt.cc, 1
 brkt.church, 1
 brktkiliseleri.com, 1
@@ -26205,6 +26293,7 @@ broadwayvets.co.uk, 1
 broansunited.tk, 1
 broca.dk, 1
 brocanteur-debarras-paris.fr, 1
+brocconnect.fr, 1
 brock.guide, 1
 brockenhurstguide.com, 1
 brockenhurstonline.com, 1
@@ -26312,7 +26401,6 @@ broomorchard.com, 0
 broomstickhub.com, 1
 brosay-legko.ml, 1
 brossmanit.com, 1
-brosso.nl, 1
 brother.com.hk, 1
 brothers.tw, 1
 brothersinbeetles.tk, 1
@@ -26339,10 +26427,10 @@ browncountytx.gov, 1
 browndeerwi.gov, 1
 brownforces.desi, 1
 brownforces.org, 1
-brownie.gg, 1
 brownie.plus, 1
 brownietoy.com, 1
 brownjones.com, 1
+brownmed.com, 1
 brownshotels.com, 1
 brownstownmi.gov, 1
 brownsville360.org, 1
@@ -26361,6 +26449,7 @@ browser.exposed, 1
 browser.style, 1
 browsercraft.com, 1
 browserleaks.com, 1
+browserspy.dk, 1
 brprohandyman.ca, 1
 brq.com, 1
 brr.fyi, 1
@@ -26375,7 +26464,7 @@ brubakerairconditioningrepair.com, 1
 brubankv1-staging.azurewebsites.net, 1
 bruce-hill.com, 1
 bruce-springsteen.tk, 1
-brucebenes.com, 0
+brucebenes.com, 1
 bruceguthrie.com, 1
 brucekovner.com, 1
 bruceleeitems.com, 1
@@ -26470,6 +26559,7 @@ bruyerre.eu, 1
 brw-shop.by, 1
 brwebsolutions.tk, 1
 brwn.loan, 1
+brwrks.com, 1
 bryanarmijomd.com, 1
 bryancastillo.site, 1
 bryancountyga.gov, 1
@@ -26565,6 +26655,7 @@ bsod.wtf, 1
 bsolut.com, 1
 bsolut.org, 1
 bspecialfx.nl, 0
+bsrn.de, 1
 bsrueti.ch, 1
 bss-solutions.net, 1
 bss-systems.net, 1
@@ -26717,7 +26808,6 @@ buckenmaier.xyz, 1
 bucket.tk, 1
 buckethead.tk, 1
 buckeye.com, 1
-buckeyebelle.com, 1
 buckfast-belegstellen.de, 1
 buckfast.tk, 1
 buckglobal.com, 1
@@ -26726,6 +26816,7 @@ buckmans.com, 1
 bucknellian.net, 1
 bucks-composites.com, 1
 buckscounty.gov, 1
+bucksfordlaw.com, 1
 bucksfund.com, 1
 buckthorn.ml, 1
 buda.com, 1
@@ -26744,7 +26835,6 @@ budapesttaxi.nl, 0
 budapesttaxi.uk, 1
 budatx.gov, 1
 budbringerne.tk, 1
-buddahead.org, 1
 buddeconsult.dk, 1
 buddenbrookhaus.de, 1
 buddhabodhis.com, 1
@@ -26864,6 +26954,7 @@ buggiano.com, 1
 buggybang.com, 1
 buggymaven.com, 1
 buggywonderland.tk, 1
+bugrasahinoglu.com, 1
 bugraseyhan.tk, 1
 bugrayildiz.av.tr, 1
 bugreader.com, 1
@@ -26922,7 +27013,10 @@ buildsimple.co.uk, 1
 buildtestrun.com, 1
 buildtestsolutions.com, 1
 buildux.com, 1
+buildwisetechnologies.com, 1
+buildwithblume.com, 1
 buileo.com, 1
+builtbyotte.com, 1
 builterra2.azurewebsites.net, 1
 builtforblack.com, 1
 builtforprod.com, 1
@@ -26980,6 +27074,7 @@ bulgakov.tk, 1
 bulgarcom-online.bg, 1
 bulgarcom.bg, 1
 bulgariablog.tk, 1
+bulgarian-transport.com, 1
 bulgarianhouse.tk, 1
 bulgarianmale.com, 1
 bulgarianproperties.com, 1
@@ -26992,6 +27087,7 @@ bulkcargoconveyor.com, 1
 bulkowespacerkowo.nl, 1
 bulktexterpro.com, 1
 bulkurlopener.com, 1
+bulkwholesaleingredients.com, 1
 bull-tires.com, 1
 bull.id.au, 0
 bulldog-buss.tk, 1
@@ -27011,6 +27107,7 @@ bullfitta.tk, 1
 bullfrogpooltilecleaning.com, 0
 bulli.tk, 1
 bullionexus.com, 1
+bullionpricecheck.com, 1
 bulliontradingllc.com, 1
 bullis.me, 1
 bullish.com, 1
@@ -27074,6 +27171,7 @@ bunicutu.com, 1
 bunix.de, 0
 bunker307.tk, 1
 bunker404.net, 1
+bunker7.com.br, 1
 bunkerhilltx.gov, 1
 bunko.pet, 1
 bunkyo-life.com, 1
@@ -27082,7 +27180,6 @@ bunnmi.com, 0
 bunny.tk, 1
 bunnybloythost.com, 1
 bunnycarenotes.com, 1
-bunnychart.com, 1
 bunnydiamond.de, 1
 bunnymaxim.com, 1
 bunnymud.com, 1
@@ -27144,14 +27241,12 @@ burgersgevenenergie.nl, 1
 burgesspetcare.com, 1
 burghardt-neumann.de, 0
 burghardt.pl, 1
-burghley-ai-services.co.uk, 1
 burghtstam.tk, 1
 burgos.tech, 1
 burgoslacrosse.tk, 1
 burgstaller-immobilien.de, 0
 burgstetten.de, 1
 burgueros.com.br, 0
-burgundy.travel, 1
 burhan-autosattlerei.de, 1
 burhanrb.com, 1
 burina.net, 1
@@ -27174,6 +27269,7 @@ burmeister-gmbh.de, 1
 burmesecatscare.com, 1
 burmesepythonpet.com, 1
 burn.to, 1
+burnabyarchers.com, 1
 burncorp.org, 1
 burndy.com, 1
 burnedyouers.ga, 1
@@ -27209,6 +27305,7 @@ burritodream.com, 1
 burritosalsa.com, 1
 burritosband.tk, 1
 burroughsid.com, 1
+burrows.tools, 1
 burrowsapps.com, 1
 bursagan.com.co, 1
 bursamusik.tk, 1
@@ -27222,6 +27319,7 @@ burstor.com, 1
 burstsocial.com, 1
 burstsocial.net, 1
 burstsocial.org, 1
+burszan.com, 1
 burtai.com, 1
 burtcheboyganmi.gov, 1
 burtcountyne.gov, 1
@@ -27288,7 +27386,6 @@ business-broadband.org.uk, 1
 business-creators.ru, 1
 business-events.org.uk, 1
 business-explosion-fortune.tk, 1
-business-institute.sk, 1
 business-mobile.co.uk, 1
 business-network.or.jp, 1
 business-secreti.cf, 1
@@ -27469,7 +27566,7 @@ businessmystical.ga, 1
 businessnames.ga, 1
 businessnations.ga, 1
 businessnatural.ga, 1
-businessnavigators.org, 0
+businessnavigators.org, 1
 businessnet.cf, 1
 businessnetworks.tk, 1
 businessnewsera.tk, 1
@@ -27487,6 +27584,7 @@ businessparis.tk, 1
 businesspart.ga, 1
 businesspartner.tk, 1
 businesspassport.ga, 1
+businesspasswordmanager.co.uk, 1
 businesspatch.ga, 1
 businesspeace.ga, 1
 businesspearl.ga, 1
@@ -27551,6 +27649,7 @@ businka.tk, 1
 busit.be, 1
 busitee.com, 1
 busiteyiengelle.com, 1
+busk.town, 1
 busmaster.com.ua, 1
 busmerch.com, 1
 busned.tk, 1
@@ -27571,10 +27670,12 @@ bussoclean.com.au, 1
 busstation.tk, 1
 bustaura.lt, 1
 bustayaga.online, 1
+buste.net, 1
 bustepaga.it, 1
 buster.me.uk, 1
 bustickets.ph, 1
 bustillodeloro.tk, 1
+bustimes.org, 1
 bustmold.com, 1
 bustmovesest.ga, 1
 bustyarchive.com, 1
@@ -27715,13 +27816,11 @@ buydeltasone.ml, 1
 buydiamox.cf, 1
 buydiflucan.ga, 1
 buydiflucan.ml, 1
-buydissertations.com, 1
 buyeba.xyz, 1
 buyebooks.tk, 1
 buyeffexor.tk, 1
 buyer.pro, 0
 buyessay.org, 1
-buyessays.net, 1
 buyessayscheap.com, 1
 buyfluoxetineonline.gq, 1
 buygit.com, 1
@@ -27742,7 +27841,6 @@ buymyvoip.com, 1
 buyneurontin.ml, 1
 buynothingyear.com, 1
 buyornot.tk, 1
-buypapercheap.net, 1
 buypersonalproxy.com, 1
 buyplore.com, 1
 buyplussize.shop, 1
@@ -27802,6 +27900,7 @@ buzzega.com, 1
 buzzenginegroup.com, 1
 buzzfeast.com, 1
 buzzhub.tk, 1
+buzzily.com, 1
 buzzkill.rocks, 1
 buzzman.ga, 1
 buzzpost.tk, 1
@@ -27846,6 +27945,7 @@ bw1970s.com, 1
 bwa.wroc.pl, 1
 bwanglab.com, 1
 bwashing.tk, 1
+bwatipodcast.com, 1
 bwd-oms.site, 1
 bwdstrategic.com, 0
 bwdtravelguides.com, 1
@@ -27885,6 +27985,7 @@ bwpfinancialplans.com, 1
 bws16.de, 1
 bwtr.ai, 1
 bx-n.de, 1
+bx13.net, 1
 bx49.cc, 1
 bxdj3.com, 1
 bxhero.co.uk, 1
@@ -27892,7 +27993,6 @@ bxhero.com, 1
 bxin.de, 1
 bxp40.at, 1
 bxzww.cc, 1
-bxzww.net, 1
 by-g.ch, 1
 by-robyn.nl, 1
 by-yesilbag.com, 1
@@ -27935,6 +28035,7 @@ bygonegames.com, 1
 bygoselink.nl, 1
 byhaberci.com, 1
 byhe.me, 1
+byhemechi.com, 1
 byhenryvera.com, 1
 byisha.com, 1
 byjamesrush.com, 1
@@ -28002,6 +28103,7 @@ bytemethod.ca, 1
 bytenest.ca, 1
 byteofdev.com, 1
 byteorbit.com, 1
+bytepanorama.com, 1
 bytepen.com, 1
 bytepoint-software.nl, 1
 bytepyr.com, 1
@@ -28011,7 +28113,6 @@ bytesec.net, 1
 byteshift.ca, 1
 bytesign.de, 1
 bytesizedalex.com, 1
-bytesizems.com, 1
 bytesofcode.de, 1
 bytesoftech.ml, 1
 bytespace.co.uk, 1
@@ -28054,6 +28155,7 @@ bztech.ru, 1
 bztraveler.com, 1
 bztraveler.net, 1
 bzv-fr.eu, 1
+bzyx.top, 1
 bzzplus.com, 1
 c-3po.fr, 1
 c-a-c.com.au, 1
@@ -28088,6 +28190,7 @@ c0mplicated.tk, 1
 c0nfigurati0n.com, 0
 c0ntroller.de, 1
 c0rn3j.com, 1
+c10y.cc, 1
 c16t.uk, 0
 c19colchicine.com, 1
 c19early.com, 1
@@ -28105,6 +28208,7 @@ c19vitamind.com, 1
 c21first.co.il, 1
 c2athletics.com, 1
 c2cdn.xyz, 1
+c2cporn.com, 1
 c2fo.com, 1
 c2lab.net, 1
 c2o2.xyz, 1
@@ -28122,6 +28226,7 @@ c3kidspace.de, 1
 c3soc.de, 1
 c3speak.com, 1
 c3speak.de, 1
+c3tactile.org, 1
 c3vo.de, 0
 c3w.at, 1
 c3wien.at, 1
@@ -28174,6 +28279,7 @@ cabalistic.tk, 1
 caballeroalba.cf, 1
 caballerosdeltablero.tk, 1
 cabanactf.com, 1
+cabanadindamb.ro, 1
 cabaniadelalto.com.ar, 1
 cabaretadanowskyfan.tk, 1
 cabbage.software, 0
@@ -28189,6 +28295,7 @@ cabina-photobooth.ro, 1
 cabinbaginfo.com, 1
 cabincrewcareercenter.com, 1
 cabinet-bedin.com, 0
+cabinet-energie.md, 1
 cabinet-life.fr, 0
 cabinet-offenbach.com, 1
 cabinet-voyance-orca.tk, 1
@@ -28196,6 +28303,7 @@ cabinetdecomptablesaguenay.com, 1
 cabinetlm.com, 1
 cabinetm.com, 1
 cabinetoumaima.tk, 1
+cabinetpros.ca, 1
 cabinetselect.com, 1
 cabinetvoyance.fr, 1
 cable-bg.com, 1
@@ -28268,6 +28376,7 @@ cadavr.net, 1
 cadavre-exquis-musical.tk, 1
 cadconcrete.ca, 1
 cadcrowd.com, 1
+caddebiorezonans.com.tr, 1
 caddemirates.com, 0
 caddo.gov, 1
 caddr.org, 1
@@ -28281,10 +28390,14 @@ cadenadereferidos.tk, 1
 cadencenet.com, 1
 cadencescience.com, 1
 cadenceslibres.com, 1
+cadensh.com, 1
 cadentiahealth.com, 1
 cadenzamusicacademy.com, 1
 cadervaulters.co.uk, 1
 cadetsge.ch, 0
+cadfileviewer.com, 1
+cadfileviewer.net, 1
+cadfileviewer.org, 1
 cadfl.com, 1
 cadgentic.com, 1
 cadiar.tk, 1
@@ -28304,6 +28417,7 @@ cadonau.net, 1
 cadonet.tk, 1
 cadovod.tk, 1
 cadre.com, 1
+cadreco.media, 1
 cadreok.com, 1
 cadsys.net, 1
 caduceuslane-digital.com, 1
@@ -28365,7 +28479,6 @@ cafequindio.sk, 1
 cafesangtao.com, 1
 cafesforonda.com, 1
 cafeterya.tk, 1
-cafetheplaza.com, 0
 cafethevibes.com, 0
 cafethrive.co.uk, 1
 cafevs.com, 1
@@ -28418,6 +28531,8 @@ caio.moe, 1
 caiodorosario.com, 1
 caipai.fm, 1
 caiqueparrot.com, 1
+cairn.services, 1
+cairneen.com, 1
 cairngormcustoms.co.uk, 1
 cairnspersonaltrainers.com, 1
 cairnterrier.com.br, 1
@@ -28431,6 +28546,7 @@ caissefrancaisedefinancementlocal.fr, 0
 caithness-business.co.uk, 1
 caivps.com, 1
 caiwenjian.xyz, 1
+caixa360.com, 1
 caixideal-serralharia.pt, 1
 caiyou.com, 1
 caj-eichstaett.de, 1
@@ -28481,7 +28597,6 @@ calagopus.com, 1
 calaix.click, 1
 calamai.nl, 1
 calamidad.tk, 1
-calamp.com, 1
 calandrahosting.tk, 1
 calantonieta.tk, 1
 calassist.ai, 1
@@ -28503,11 +28618,13 @@ calcinacci.roma.it, 1
 calcionews24.com, 1
 calcioragusa.tk, 1
 calcioweb.eu, 1
+calconova.com, 1
 calcoolator.pl, 1
 calcsoft.tk, 1
 calcstructcost.com, 1
 calcsub.net, 1
 calctrail.com, 1
+calcul-brut-en-net.fr, 1
 calculadora-de-derivadas.com, 1
 calculadora-de-integrales.com, 1
 calculadoraconversor.com, 1
@@ -28517,6 +28634,7 @@ calcularis.ch, 1
 calculate.co.kr, 1
 calculates.org, 1
 calculatetoday.com, 1
+calculateur-primes.ca, 1
 calculator-app.com, 1
 calculator.aws, 1
 calculator.com.ro, 1
@@ -28526,6 +28644,7 @@ calculatorspace.com, 1
 calculatortvers.ga, 1
 calculatortvest.ga, 1
 calculatrice-temps.fr, 1
+calculatrices-financieres.ca, 1
 calculatutasa.com, 1
 calculon.fr, 0
 calculstructure.fr, 1
@@ -28559,12 +28678,15 @@ calendarsnow.com, 1
 calendly.com, 1
 calendriergn.ch, 1
 calendriergratuit.be, 1
+calendriergratuit.ch, 1
 calendriergratuit.fr, 1
 calendriers10.com, 1
 caleo.id, 1
 caleos.fr, 1
 calert.net, 1
 caletka.cz, 1
+calforms.net, 1
+calgaryappliancerepairguys.ca, 1
 calgaryconstructionjobs.com, 0
 calgarydermatologisters.ga, 1
 calgraf.com, 0
@@ -28579,6 +28701,7 @@ calhounmi911.gov, 1
 calia.cc, 1
 calialabs.com, 1
 calibarber.com, 1
+calibezorgd.nl, 1
 calibrationrecall.com, 1
 calibreapp.com, 1
 calibresys.com, 1
@@ -28613,12 +28736,12 @@ caliph.one, 1
 calisteniaperu.ga, 1
 calistogaca.gov, 1
 calitateavietii-ardeal.ro, 1
-call-plumbers.com, 0
 call2counter.com, 0
 calla.pl, 1
 callactive.com, 1
 callactive.net, 1
 callahancountytx.gov, 1
+callaia.ai, 1
 callan.com, 1
 callanenglish.tk, 1
 callanjg.co.uk, 1
@@ -28632,6 +28755,7 @@ callcenterdeluxecalls.nl, 1
 callcentrehelper.com, 1
 callcriteria.com, 0
 callear.org, 1
+callerfacts.com, 1
 callerstrom.se, 1
 callfeatherfall.com, 1
 callflex.com.br, 1
@@ -28647,6 +28771,7 @@ callinangroup.net, 1
 calliotel.com, 1
 callipeg.com, 1
 calljacob.com, 1
+callmeoil.com, 1
 callmewatkins.com, 1
 callmewhatever.com, 1
 callmewhatever.de, 1
@@ -28672,6 +28797,7 @@ calmer-cloud.de, 1
 calminteractive.fr, 1
 calms.com, 1
 calomel.org, 1
+caloric.ro, 1
 calorie.one, 1
 calorioapp.com, 1
 calotte-academy.com, 1
@@ -28697,6 +28823,7 @@ calverttx.gov, 1
 calvin.my, 1
 calvinchimes.org, 1
 calvusconsultancy.nl, 1
+calwarden.com, 1
 calyxinstitute.org, 1
 calzadonline1.com, 1
 calzaturesira.it, 1
@@ -28732,6 +28859,7 @@ cambridgesecuritygroup.org, 1
 cambridgetutors.com, 1
 cambridgevaulting.com, 1
 cambuslangharriers.org, 0
+camcare-medicare.com, 1
 camconn.cc, 0
 camdenhistory.com, 1
 camdennj.gov, 1
@@ -28785,18 +28913,24 @@ camgirl.ga, 1
 camgo.org, 1
 camguide.net, 1
 camhavuz.com, 1
+camigrate.com, 1
 camilamoreno.tk, 1
 camilaporto.tk, 1
 camilat.tk, 1
 camileonline.tk, 1
 camilia.io, 0
+camillelolarousseau.com, 1
+camillerousseau.co.uk, 1
 camilleroux.com, 1
+camilleslovelyshop.com, 1
 camilosolutions.com, 1
 caminominimalista.com, 1
 caminoneocatecumenal.tk, 1
 caminreal.tk, 1
 camionerosdecoslada.tk, 1
 camipress.ga, 1
+camirousseau.co.uk, 1
+camirousseau.com, 1
 camis.ovh, 1
 camisado.tk, 1
 camisantiago.tk, 1
@@ -28819,16 +28953,19 @@ campaign.gov.uk, 1
 campaigner.gq, 1
 campaignwiki.org, 1
 campaignzee.com, 1
+campaina.com, 1
 campalhilal.org, 1
 campamentos.info, 1
 campanhamamypoko.com.br, 1
 campanita.org, 1
 campbaggage.com, 1
 campbellcountywy.gov, 1
+campbellsepticandsewer.com, 1
 campcambodia.org, 1
 campcosy.com.au, 1
 campcreekinn.com, 1
 campdetarragona.tk, 1
+campeadorsolutions.com, 1
 campeonatoalemao.com.br, 1
 campercollective.com, 1
 camperdirectoryers.ga, 1
@@ -28856,7 +28993,6 @@ campingpolidor.com, 1
 campingprofessionalsest.ga, 1
 campingwatchest.ga, 1
 campistry.net, 1
-campix.io, 1
 camplaza.tk, 1
 campmackinaw.com, 1
 campmanagement.com, 1
@@ -28878,6 +29014,7 @@ campuscom.jp, 1
 campusdrugprevention.gov, 1
 campusidzmx.com, 1
 campuskota.com, 1
+campuslan.no, 1
 campusmedop.es, 1
 campuspodsers.ga, 1
 campuspodsest.ga, 1
@@ -28896,6 +29033,12 @@ camslurp.org, 1
 camsparty.com, 1
 camsupplier.ml, 1
 camsupplierers.ga, 1
+camt028.com, 1
+camt029.com, 1
+camt052.com, 1
+camt053.com, 1
+camt054.com, 1
+camt056.com, 1
 camtor.ml, 1
 camu.us, 1
 camunaslab.org, 1
@@ -28918,10 +29061,11 @@ canadafrancais.com, 1
 canadaimmigration.services, 1
 canadalife.de, 1
 canadamails.tk, 1
-canadapeptidetesting.com, 1
 canadapet.club, 1
 canadapets.club, 1
 canadapost-postescanada.ca, 1
+canadareferralcodes.ca, 1
+canadatrippingpodcast.ca, 1
 canadianarcticproducers.com, 1
 canadianatheist.ca, 1
 canadianatheists.ca, 1
@@ -29024,6 +29168,7 @@ candlepro.cf, 1
 candlescope.de, 1
 candogiveguide.org, 1
 candt.gr, 1
+canduru.net, 1
 candy-pop.tk, 1
 candyalexa.net, 1
 candyboulevard.tk, 1
@@ -29072,6 +29217,7 @@ caninejournal.com, 1
 caninsulin.com, 1
 caniphish.com, 1
 canirunthat.com, 1
+caniusetheredcross.online, 1
 canjo.gov, 1
 canker.org, 1
 cankhon.tk, 1
@@ -29108,17 +29254,16 @@ cannagent.ai, 1
 cannamaca.com, 1
 cannaseedsonline.com, 1
 cannastra.com, 1
-cannature.eu, 1
 cannavistawellness.com, 1
 cannedcyberlabs.org, 1
 cannellecitron86-biomonde.fr, 1
-canningcityfc.org.au, 1
 canningpartners.com.au, 1
 cannoli.london, 1
 cannon.org.cn, 0
 cannoncountytn.gov, 1
 cannonriverwatershedmn.gov, 1
 cannonsforsale.com, 1
+cannonvoip.com, 1
 canntinas.com, 0
 canntropy.com, 1
 canny.io, 1
@@ -29158,6 +29303,7 @@ cantarella.tk, 1
 cantatio.ch, 0
 cantautores.tk, 1
 cantdecidename.com, 1
+canteraia.com, 1
 canterbury.ws, 1
 canterburycrest.org, 1
 canterburynh.gov, 1
@@ -29172,6 +29318,7 @@ cantonsymphony.org, 1
 cantor.cloud, 1
 cantosdisidentes.tk, 1
 cantstopart.com, 1
+canuckt.ai, 1
 canukseeds.com, 1
 canuluduz.tk, 1
 canv4s.com, 1
@@ -29289,6 +29436,7 @@ caplinbouncycastles.co.uk, 1
 capmaison.com, 1
 capmarquees.com, 1
 capmoney.org, 1
+capo.live, 1
 caponte.io, 1
 caponvalleybank.com, 1
 caporalmktdigital.com.br, 1
@@ -29296,7 +29444,6 @@ capota.tk, 1
 cappadociamap.com, 1
 cappediatrics.com, 1
 capper.de, 1
-cappp.cz, 1
 caprell.com, 1
 capretraite.fr, 1
 caprichosdevicky.com, 1
@@ -29343,7 +29490,9 @@ capturelead.tk, 1
 capuchinox.com, 1
 capucine.studio, 1
 caputo.com, 1
+capylite.co, 1
 capytoolkit.com, 1
+capywatcher.com, 1
 car-alarm.tk, 1
 car-clean-nord.de, 1
 car-diagnose.com, 1
@@ -29386,8 +29535,8 @@ carauctionsillinois.com, 1
 carauctionsnewyork.com, 0
 caraudiostore.tk, 1
 caravaca.tk, 1
+caravanonline.net, 1
 caravansciences.tk, 1
-caravanvlogger.co.uk, 0
 caravanwise.co.uk, 1
 caravelairclub.tk, 1
 caraz.tk, 1
@@ -29407,6 +29556,7 @@ carbon6plus.es, 1
 carbonadvantage.tk, 1
 carbonaphta.com, 1
 carbonating.com, 1
+carboncheats.lol, 1
 carboncountypa.gov, 1
 carboncountywy.gov, 1
 carbondaleil.gov, 1
@@ -29444,6 +29594,7 @@ cardanalysisers.ga, 1
 cardano.eco, 1
 cardano.org, 1
 cardboard.inc, 1
+cardboomasia.jp, 1
 cardbouns.tk, 1
 cardcaptorsakura.jp, 1
 cardcenter.cc, 1
@@ -29480,6 +29631,7 @@ cardmates.ru, 1
 cardmates.ua, 1
 cardmetricsers.ga, 1
 cardmetricsest.ga, 1
+cardomia.com, 1
 cardoni.net, 0
 cardozo.vargas.nom.br, 1
 cardozovargas.cloud, 1
@@ -29562,6 +29714,7 @@ carespottravelmedicine.mobi, 1
 caret.be, 1
 caretogether.coop, 1
 caretravelconsultant.com, 1
+careveya.co.uk, 1
 carevic.eu, 1
 carey.cl, 1
 careycustomhomes.com, 1
@@ -29578,6 +29731,8 @@ cargillsbank.com, 1
 cargo.build, 1
 cargobas.com, 1
 cargobay.net, 1
+cargobook.com, 1
+cargoloadify.com, 1
 cargorestraintsystems.com.au, 1
 cargosapiens.com.br, 1
 cargotariff.ml, 1
@@ -29634,11 +29789,11 @@ carlocksmithcarrollton.com, 1
 carlocksmithellicottcity.com, 1
 carlocksmithfallbrook.com, 1
 carlocksmithkey.com, 1
-carlocksmithlewisville.com, 1
 carlocksmithmesquite.com, 1
 carlocksmithsjohannesburg.co.za, 1
 carlocksmithtucson.com, 1
 carloelectrical.com, 1
+carloertola.com, 1
 carlolacana.tk, 1
 carlolander.se, 1
 carlons.cf, 1
@@ -29701,6 +29856,7 @@ carnationwa.gov, 1
 carnavaldeltoro.tk, 1
 carnavales.tk, 1
 carnavalinrothem.tk, 1
+carneddau.cymru, 1
 carnedelmercado.com, 1
 carni.tk, 1
 carnica-belegstellen.de, 1
@@ -29722,6 +29878,7 @@ caroffer.ch, 1
 carohq.com, 1
 caroinstitute.cf, 1
 carol-lambert.com, 1
+carolado.com, 1
 carolcestas.com, 1
 caroli.biz, 1
 caroli.com, 0
@@ -29773,7 +29930,6 @@ carpetcleaningtomball.com, 1
 carpetcobblers.ga, 1
 carpio.tk, 1
 carplus.net, 1
-carpolab.com, 1
 carportus.com, 1
 carprice.auction, 1
 carpticon.tk, 1
@@ -29821,6 +29977,7 @@ carrumhealth.com, 1
 carryvale.com, 1
 carryvanbruggen.tk, 1
 cars-data.com, 1
+cars.ie, 1
 cars45.com, 1
 cars4salecy.com, 1
 carsalestickers.com, 1
@@ -29876,7 +30033,8 @@ cartertonscouts.org.nz, 1
 cartes-voyance.fr, 1
 cartesdeparis.com, 1
 cartesfrance.fr, 1
-cartesian.ch, 1
+cartesian.ch, 0
+cartesiusit.nl, 1
 cartesy.de, 1
 cartevieuxmontreal.ca, 1
 cartfilm.tk, 1
@@ -29908,6 +30066,7 @@ cartridgereviewsest.ga, 1
 cartridgesave.co.uk, 1
 cartturbo.com, 1
 cartucce24.it, 1
+cartuchoarcade.com, 1
 cartunings.tk, 1
 carty.bg, 1
 carty.gr, 1
@@ -29923,7 +30082,6 @@ carw.sh, 1
 carwashkampen.nl, 1
 carwashlogin.com, 1
 carwashon5th.com, 1
-carwind.com, 1
 carwrapinfo.com, 1
 carwreckcowboy.com, 1
 caryl.fr, 1
@@ -29941,7 +30099,7 @@ casa-lunch-break.de, 1
 casa-lunchbreak.de, 1
 casa-mea-inteligenta.ro, 1
 casa-mitica.com, 1
-casa-presente.com, 0
+casa-presente.com, 1
 casa-prince.tk, 1
 casaasia.es, 1
 casabella.com.tw, 1
@@ -30019,17 +30177,16 @@ cascadewindows.com, 1
 cascadinglounge.tk, 1
 cascavelle.fr, 1
 cascavelle.nl, 1
-cascrow.com, 1
 casden.fr, 1
 case-la-rosu.ro, 1
 case-vacanza-salento.com, 1
 case-ware.info, 1
 case4you.bg, 1
 case4you.ro, 1
+caseandtale.com, 1
 casebookonline.net, 1
 casebydemani.com, 1
 casecurity.org, 1
-casedesk.co.uk, 1
 casefill.ai, 1
 caseflowmanager.com, 1
 caseforge.uk, 1
@@ -30064,6 +30221,7 @@ casewareinternationalinc.info, 1
 casewareonline.com.au, 1
 casewaresmsfaudit.com.au, 1
 caseworksonline.com, 1
+caseyagent.com, 1
 caseycapitalpartners.com, 1
 casgeo.com, 1
 casgp.com, 0
@@ -30243,6 +30401,7 @@ casinocity.vn, 1
 casinocity.vu, 1
 casinocity.web.za, 1
 casinocity.ws, 1
+casinocitypress.com, 1
 casinocitytimes.com, 1
 casinocrit.com, 1
 casinodebeaulieu.com, 1
@@ -30374,6 +30533,7 @@ castloop.de, 1
 castmagic.io, 0
 castor-it.com, 1
 castor-it.nl, 1
+castoria.it, 1
 castorio.tk, 1
 castorion.net, 1
 castravete.com, 1
@@ -30400,6 +30560,7 @@ cat.net, 1
 cat0.net, 1
 cataclysmal.org, 1
 catalase.ai, 1
+catallen.media, 1
 catalog-bookinist.tk, 1
 catalog-clothing.tk, 1
 catalog-lingerie.tk, 1
@@ -30440,7 +30601,6 @@ cataxmo.com, 1
 catb.on.ca, 1
 catbat.rocks, 1
 catbeautifulanimal.tk, 1
-catbop.com, 1
 catbox.moe, 1
 catbreeds.wiki, 1
 catbull.com, 1
@@ -30477,6 +30637,7 @@ catfoto.cf, 1
 catgarden.tk, 1
 catgirl.center, 0
 catgirl.cloud, 1
+catgirl.net, 1
 catharinalingeries.com.br, 1
 catharinaparkieten.tk, 1
 catharinaziekenhuis.nl, 1
@@ -30553,7 +30714,7 @@ catterydelmoria.tk, 1
 catterydumagasin.tk, 1
 cattlemansadvocate.com, 1
 cattleplay.gq, 1
-cattleraisersmuseum.org, 0
+cattleraisersmuseum.org, 1
 catto.win, 1
 cattsgym.co.uk, 1
 catu-bikes.se, 1
@@ -30573,6 +30734,7 @@ caulacbonuochoa.tk, 1
 caulong-ao.net, 1
 caumont-normandie.fr, 0
 cauquenes.tk, 1
+causality.dk, 1
 cautela.io, 1
 cautela.us, 1
 cautron.com, 1
@@ -30582,6 +30744,7 @@ cavalcanteimoveis.com, 1
 cavaleirocity.com.br, 1
 cavalier-reporting.com, 1
 cavaliernd.gov, 1
+cavaliersaas.com, 1
 cavallochiropractic.com, 1
 cavalryscout.com, 1
 cavapoos.com, 1
@@ -30592,6 +30755,7 @@ cave-reynard.ch, 1
 cave-vet-specialists.co.uk, 1
 caveat-capital.com, 1
 cavebaygetaway.com, 1
+cavecafe.party, 1
 cavecreekaz.gov, 1
 cavediverharry.com, 1
 cavekeep.com, 1
@@ -30677,12 +30841,15 @@ cbpf.br, 1
 cbpridecenter.org, 0
 cbr-xml-daily.ru, 1
 cbrbuildingrepairs.com.au, 1
-cbrobot.net, 1
+cbrreader.net, 1
+cbrreader.org, 1
 cbrsecurity.be, 1
 cbs-engineering.com, 1
 cbs3design.it, 1
 cbt-counselling.co.uk, 1
 cbxp.in, 1
+cbzreader.net, 1
+cbzreader.org, 1
 cc-customer.de, 1
 cc-med-anwendergruppe.de, 1
 cc.ag, 1
@@ -30935,6 +31102,7 @@ ceciledekock.tk, 1
 cecilga.gov, 1
 cecilia-online.nl, 1
 ceciliacolombara.com, 1
+ceciliobooks.com, 1
 cecilsheriffmd.gov, 1
 cecilstatesattorneymd.gov, 1
 cecimo.eu, 1
@@ -30974,7 +31142,6 @@ cefi.work, 1
 cefonline.com, 1
 cefta.int, 1
 cegelem.fr, 1
-cegotech.com, 1
 cegpalota.hu, 1
 cehjournal.org, 1
 ceiba.com.co, 1
@@ -31031,7 +31198,9 @@ celectro-pro.com, 1
 celendo.ga, 1
 celeraindustries.tk, 1
 celerinaodinada.com, 1
+celesbox.com, 1
 celesco.eu, 1
+celesstars.com, 1
 celestestorage.com, 1
 celestia.tk, 1
 celestial.ug, 1
@@ -31073,7 +31242,6 @@ cellulit.tk, 1
 celluliteremovaldiet.com, 1
 cellulitetreatment.tk, 1
 cellypso.com, 1
-celmedia.cl, 1
 celseven.com, 1
 celsoazevedo.com, 1
 celta.cl, 1
@@ -31117,18 +31285,19 @@ censurfridns.nu, 1
 census.money, 1
 census.name, 1
 centariuss.ga, 1
+centeem.com, 1
 centella.me, 1
 centella.tw, 1
 centenariodeuncampeon.tk, 1
 centenera.tk, 1
 centennialpainters.com, 1
 center-elite.ml, 1
+center-mts.ru, 0
 centeragro.com.br, 1
 centerami.org, 1
 centerforcreativeconsciousness.com, 1
 centerhancockin.gov, 1
 centerharbornh.gov, 1
-centerlineaviacao.com.br, 1
 centernur.kz, 1
 centeronhunger.org, 0
 centerpilot.com, 1
@@ -31146,6 +31315,7 @@ centillionss.com, 1
 centimark.com, 1
 centio.bg, 1
 centipedegraphics.com, 1
+centipeder.com, 1
 centolos.tk, 1
 centos.pub, 1
 centr.dn.ua, 1
@@ -31178,6 +31348,7 @@ centralpinesnc.gov, 1
 centralsite.tk, 1
 centralsoft.tk, 1
 centralspyers.ga, 1
+centralsquare.ai, 1
 centralsquareusercontent.com, 1
 centralstor.ga, 1
 centralvalleyharness.org, 1
@@ -31240,10 +31411,16 @@ centurion-consulting.net, 1
 centurion-consulting.tech, 1
 centurion-it.site, 1
 centurion-meet.site, 1
+centurion-transport.com.au, 1
+centurion.au, 1
 centurion.net.au, 1
 centurion.ovh, 1
+centuriondistribution.com.au, 1
+centuriondistribution.net.au, 1
 centurioninfosec.com, 0
 centurionlaboratories.com.ua, 1
+centuriontransport.com.au, 1
+centuriontransport.net.au, 1
 centurionunderground.com, 1
 century-properties.com, 1
 centurycarwashinglewood.com, 1
@@ -31270,6 +31447,7 @@ ceprenomnexistepas.ovh, 1
 cepxuo.tk, 1
 ceramfix.com.br, 1
 ceramic-glazes.com, 1
+ceramic-pro.com, 1
 ceramica.roma.it, 1
 ceramiche.roma.it, 1
 ceramirupe.com, 1
@@ -31309,7 +31487,6 @@ ceris.com, 1
 cerixhost.com, 1
 cernac.cz, 1
 cernakova.eu, 1
-cernis.systems, 1
 cernko.de, 1
 cernyn.com, 1
 ceroresiduo.com, 0
@@ -31371,9 +31548,11 @@ certifix.eu, 1
 certifmail.fr, 1
 certifycrm.com, 1
 certifylogin.com, 1
+certindex.io, 1
 certiquali.fr, 1
 certisyn.com, 1
 certivac.ch, 1
+certkin.com, 1
 certnazionale.it, 1
 certo-escrow.com, 1
 certos.com, 1
@@ -31397,6 +31576,7 @@ cerveny.ch, 1
 cervenyjezek.eu, 1
 ces-ltd.co.uk, 0
 ces-ltd.com, 1
+cesame.ca, 1
 cesar-hector.tk, 1
 cesarfotos.com.br, 1
 cesarr.fr, 1
@@ -31461,6 +31641,7 @@ ceynova.net, 1
 ceynovahq.com, 1
 cezannehr.com, 1
 cezdent.com, 1
+cezugran.com, 1
 cf-ide.de, 1
 cf-sillinsel.com, 1
 cf-tm.net, 1
@@ -31477,7 +31658,6 @@ cfda.gov, 1
 cfdata.lol, 1
 cfdcre5.org, 0
 cfdi-servicios.com, 1
-cfelicio.com, 1
 cfenns.ath.cx, 1
 cfent.xyz, 1
 cfgaston.org, 1
@@ -31491,7 +31671,7 @@ cfo-recruit.com, 1
 cfo.com.br, 1
 cfo.gov, 1
 cfoaonline.com, 1
-cforesources.group, 0
+cforesources.group, 1
 cfotech.asia, 1
 cfotech.ca, 1
 cfotech.co.nz, 1
@@ -31506,6 +31686,7 @@ cfpb.gov, 1
 cfpd-il.gov, 1
 cfportneuf.com, 1
 cfr-culturism.tk, 1
+cfready.it, 1
 cfrench.cc, 1
 cfs-australasia.com, 0
 cfse.biz, 1
@@ -31522,8 +31703,11 @@ cg-n.fr, 1
 cg-srv.com, 1
 cg-srv.net, 1
 cg.al, 1
-cg.icu, 1
 cg.search.yahoo.com, 0
+cg66.me, 1
+cg77.me, 1
+cg88.me, 1
+cg99.me, 1
 cgal.org, 1
 cgalvin.com, 1
 cgan.pw, 1
@@ -31541,6 +31725,7 @@ cgeventoseturismo.com.br, 1
 cggs.vic.edu.au, 1
 cggsaquatic.com.au, 1
 cgha.us, 1
+cgifurniture.com, 1
 cgionline.tk, 1
 cgknieuwpoort.nl, 1
 cglib.xyz, 1
@@ -31576,7 +31761,7 @@ ch.search.yahoo.com, 0
 ch225.com, 1
 ch3hoa.org, 1
 ch47f.com, 1
-ch881.org, 1
+ch881.org, 0
 cha-ta.com, 1
 chaacantik.tk, 1
 chaacker.tk, 1
@@ -31615,6 +31800,7 @@ chaingpt.org, 1
 chainpatrolstatus.com, 1
 chainsawprofessional.com, 1
 chainsolve.co.uk, 1
+chaintwin.com, 1
 chainwhy.com, 0
 chainz.tk, 1
 chaip.org, 1
@@ -31625,6 +31811,7 @@ chaisystems.net, 1
 chaitanyapandit.com, 1
 chaizhikang.com, 1
 chakanaherb.be, 1
+chakarin.pics, 1
 chakrakali.com, 1
 chalanbiltv.net, 1
 chalet-charmettes.fr, 1
@@ -31646,6 +31833,7 @@ chalons-agglo.fr, 1
 chalonsenchampagne.fr, 1
 chalov.ml, 1
 chama.gr, 0
+chamadasabertas.com.br, 1
 chamanga.store, 1
 chamartin.tk, 1
 chamath.co.uk, 1
@@ -31681,6 +31869,7 @@ champslearning.co.uk, 1
 chamudi.lk, 1
 chamudi.net, 1
 chamurliyski.com, 1
+chandanand.com, 1
 chanddriving.co.uk, 1
 chanderson.com.au, 1
 chandleraz.gov, 1
@@ -31754,6 +31943,7 @@ chaosme.su, 1
 chaospott.de, 1
 chaospress.org, 1
 chaosprocess.com, 1
+chaosthecat.net, 1
 chaoticevil.tk, 1
 chaoticgamers.net, 1
 chaotichive.com, 1
@@ -31777,9 +31967,11 @@ chapitas.org, 1
 chapiteauxduleman.fr, 1
 chapleau.ca, 1
 chapstick.life, 1
+chapterpad.com, 1
 chapterscout.com, 1
 chaqueteros.tk, 1
 char.press, 1
+charaly.com, 1
 charcoal-gray.com, 1
 charcoal.pro, 1
 chardik.tk, 1
@@ -31791,6 +31983,7 @@ chargeafter.com, 1
 chargebacks911.com, 1
 chargebull.de, 1
 chargedev.io, 0
+chargefairy.com, 1
 chargehound.com, 1
 chargeincluded.eu, 1
 chargeover.com, 0
@@ -31851,6 +32044,7 @@ charliejonas.co.uk, 1
 charliejonas.com, 1
 charliek.nl, 1
 charliekrug.com, 1
+charlieroffe.com, 1
 charlierogers.co.uk, 1
 charlierogers.com, 1
 charliescomputerservice.com, 1
@@ -31876,7 +32070,6 @@ charlubermensch.com, 1
 charlws.com, 1
 charlylou.de, 1
 charmander.me, 1
-charmandsoulph.com, 1
 charmanterelefant.at, 1
 charmcitytech.com, 1
 charming-powers.tk, 1
@@ -31888,6 +32081,7 @@ charnego.tk, 1
 charnwoodkitchens.co.uk, 1
 charon.tk, 1
 charpax.com, 1
+charpente.lu, 1
 charqawi.tk, 1
 charset.org, 1
 chartafzar.com, 1
@@ -31901,13 +32095,13 @@ chartkick.com, 1
 chartmogul.com, 1
 chartreuse.fr, 1
 chartsy.de, 1
-charuga.com.au, 1
 chasalin.nl, 1
 chascrazycreations.com, 1
 chase.co.nz, 1
 chaseandzoey.de, 1
 chasebenefits.com, 1
 chasecountyne.gov, 1
+chasejasperson.com, 1
 chasepmgt.com, 1
 chasera.events, 1
 chasetrails.co.uk, 1
@@ -31940,6 +32134,7 @@ chatbot.one, 1
 chatbotclic.com, 1
 chatbotclick.com, 1
 chatbots.email, 1
+chatbots.lv, 1
 chatcentral.tk, 1
 chatchatchat.chat, 1
 chatcontrol.se, 1
@@ -32116,7 +32311,9 @@ checadomi.com, 1
 checalaweb.com, 1
 chechencity.tk, 1
 chechnya-news.ru, 1
+check-point-harmony.co.uk, 1
 check-redirect.com, 1
+check-twice.com, 1
 check.gd, 1
 check.torproject.org, 0
 checka.co.nz, 1
@@ -32145,6 +32342,7 @@ checkmack.cf, 1
 checkmack.ga, 1
 checkmack.gq, 1
 checkmarket.com, 1
+checkmate.so, 1
 checkme.gq, 1
 checkme.ml, 1
 checkmedia.org, 1
@@ -32176,6 +32374,7 @@ checkui.com, 0
 checkwhois.info, 1
 checkyourmath.com, 1
 checkyourprivilege.org, 1
+checkyoutubeseo.com, 1
 checookies.com, 1
 checos.co.uk, 1
 cheddarpayments.com, 1
@@ -32183,7 +32382,6 @@ chedonna.it, 1
 cheekboss.com, 1
 cheekycharliessoftplay.co.uk, 1
 cheem.co.uk, 1
-cheerathaniketh.me, 1
 cheerfulmonk.com, 1
 cheese-storeroom.tk, 1
 cheeseemergency.co.uk, 1
@@ -32239,6 +32437,7 @@ cheltenhampa.gov, 1
 cheltik.ru, 1
 chelyaba.tk, 1
 chelyabinsk-news.net, 1
+chelyuk.ru, 1
 chema.ga, 1
 chemapool.bg, 1
 chemengzone.com, 1
@@ -32331,22 +32530,26 @@ cherryjimbo.sucks, 1
 cherrynova.live, 0
 cherryonit.com, 0
 cherrypop.com, 1
+cherryroofs.com, 1
 cherubicsoft.com, 1
 cheryboomcar.ro, 1
 cheryls.com, 1
 cheryltweedy.tk, 1
 cherysunzhang.com, 1
+chesapeakekiwanis.org, 1
 chesapeakeopticallab.com, 1
 chesapeakestormwater.org, 1
 chesapeakewv.gov, 1
 cheshirex.com, 0
 chesolar.cz, 1
 chess.katowice.pl, 1
+chessmanager.com, 1
 chessmates.in, 1
 chesspoint.ch, 1
 chesstide.com, 1
 chessustron.pl, 1
 chessveterinary.co.uk, 1
+chessvox.com, 1
 chesswiki.org, 1
 chesterbennington.tk, 1
 chestercountysc.gov, 1
@@ -32431,6 +32634,7 @@ chicurrichi.com, 1
 chief.tools, 1
 chieffamilyofficer.info, 1
 chiefofme.com, 1
+chiefozzy.com, 1
 chiefsluauhawaii.com, 1
 chiefworks.com, 1
 chielonline.tk, 1
@@ -32481,9 +32685,11 @@ childrenslaughterhouse.com, 1
 childrensmentalhealthcampaign.org, 1
 childrensrecipes.tk, 1
 childresstexas.gov, 1
+childsdaysmemory.com, 1
 childstats.gov, 1
 childswear.tk, 1
 childsweet.com, 1
+childsweet.com.cn, 1
 childtaxcredit.gov, 1
 childwasting.org, 1
 childwelfare.gov, 1
@@ -32501,7 +32707,7 @@ chill.bet, 1
 chillebever.nl, 1
 chillipadi.tk, 1
 chilliwackchurchofgod.com, 1
-chillplanet.nl, 1
+chillonsecurity.com, 1
 chillybin.co, 1
 chillybin.com.sg, 1
 chillywhite.com, 1
@@ -32530,7 +32736,6 @@ china-ru.ru, 1
 chinabank.ph, 1
 chinacdn.org, 1
 chinacheers.com, 1
-chinacolour.com, 1
 chinadream404.com, 1
 chinafree.online, 1
 chinafree.site, 1
@@ -32540,7 +32745,6 @@ chinahealthcareblog.cf, 1
 chinaicpower.org, 0
 chinaindexfund.cn, 1
 chinainluxury.com, 1
-chinamemo.com, 1
 chinamotorsarmenia.am, 1
 chinaoptionsfund.cn, 1
 chinasearch.tk, 1
@@ -32551,7 +32755,6 @@ chinati.org, 1
 chinavicharana-mole.uk, 0
 chinawhale.com, 1
 chinchillas.tk, 1
-chinees.restaurant, 1
 chinefrancophonie.fr, 1
 chinen-hs41.com, 1
 chinesebrides.ml, 1
@@ -32560,7 +32763,6 @@ chinesehomework.com, 1
 chinesepen.org, 1
 chinesephones.tk, 1
 chineseplease.moe, 1
-chinesewords.org, 1
 chinfolk.tk, 1
 chiniiki.com, 1
 chinohills.gov, 1
@@ -32579,11 +32781,11 @@ chipdig.com, 1
 chipiechouetteloulou.fr, 1
 chipindy.org, 1
 chipollinko.com.ua, 1
-chippewa.com, 1
 chippewacountywi.gov, 1
 chiprender.com, 1
 chips-scheduler.de, 1
 chips.gov, 1
+chipsandcheese.com, 1
 chipset.no, 1
 chiquian.tk, 1
 chir.rs, 1
@@ -32628,6 +32830,7 @@ chita.cf, 1
 chita.tk, 1
 chitaem.tk, 1
 chitashop.ml, 1
+chitexpress.com, 1
 chitinfo.tk, 1
 chitlar.ml, 1
 chitraltune.tk, 1
@@ -32646,8 +32849,11 @@ chlapidarium.cz, 1
 chliine.ch, 1
 chllly.de, 1
 chloehorler.com, 1
+chloerousseau.co.uk, 1
+chloerousseau.com, 1
 chloes.gr, 1
 chloescastles.co.uk, 1
+chloeslovelyshop.com, 1
 chloeting.com, 1
 chlopes.com, 1
 chlor-clean.com, 1
@@ -32728,6 +32934,8 @@ chopperforums.com, 1
 chopradionet.tk, 1
 choptheknife.com, 1
 chordiant.com, 1
+chordkit.net, 1
+chordkit.org, 1
 chordpage.com, 1
 chordu.com, 1
 choreographytogo.com, 1
@@ -32749,7 +32957,6 @@ chosunonline.com, 1
 chou-chinois.com, 1
 choudo-ii-shukan.com, 1
 choufei.com, 1
-choukou.com, 1
 choushe.com, 1
 chow-chow.org, 1
 chowtime.chat, 1
@@ -32814,7 +33021,7 @@ christengroei.tk, 1
 christensenplace.us, 1
 christerwaren.com, 1
 christerwaren.fi, 1
-christfortworth.com, 0
+christfortworth.com, 1
 christiaangoossens.nl, 1
 christian-folini.ch, 1
 christian-garo.com, 1
@@ -32829,7 +33036,6 @@ christianaknudsen.com, 1
 christianaudio.com, 1
 christianbecker.name, 1
 christianblog.ml, 1
-christianboss.ch, 1
 christianbro.gq, 1
 christiancafe.com, 1
 christianchat.ml, 1
@@ -32971,7 +33177,7 @@ chrome, 1
 chrome-devtools-frontend.appspot.com, 1
 chrome.com, 1
 chrome.google.com, 1
-chrome.pt, 0
+chrome.pt, 1
 chromebookchart.com, 1
 chromebookcompare.com, 1
 chromebooksforwork.com, 1
@@ -32996,7 +33202,6 @@ chronology.no, 1
 chronometre-en-ligne.com, 1
 chronoshop.cz, 0
 chronotech.fr, 1
-chronovote.com, 1
 chronus.com, 0
 chronusgov.com, 1
 chrony.tk, 1
@@ -33091,6 +33296,7 @@ churchwoodvalley.com, 1
 churnfree.com, 1
 churrascariacampogrande.com.br, 1
 chuskocity.tk, 1
+chute.so, 1
 chutingstar.com, 1
 chutisant.tk, 1
 chutoriaru.com, 1
@@ -33159,6 +33365,7 @@ cicerony.gov, 1
 ciceronypd.gov, 1
 cicery.com, 1
 cicgroup.ca, 1
+cichypoznan.pl, 1
 ciclimagni.it, 1
 ciclimattio.com, 1
 ciclismoyrendimiento.com, 0
@@ -33168,6 +33375,7 @@ cidcca.com, 1
 cidercms.org, 1
 cidersus.com.ec, 1
 cidikit.tk, 1
+cidint.in, 1
 cidones.tk, 1
 cie-theatre-montfaucon.ch, 0
 cie.nl, 1
@@ -33214,8 +33422,6 @@ ciluv.com, 1
 cim.se, 1
 cima-alfa.com, 1
 cima-idf.fr, 1
-cimarronesqro.com, 1
-cimarronesqueretarooficial.com, 1
 cimbalino.org, 1
 cimballa.com, 1
 cimerek.hu, 1
@@ -33248,8 +33454,10 @@ cinefilia.tk, 1
 cineforge.com, 1
 cinefun.net, 1
 cinegore.tk, 1
+cineklaus.com, 1
 cinelandia.tk, 1
 cinelova.com, 1
+cinelytic.com, 1
 cinema-rulem.tk, 1
 cinemaclub.co, 1
 cinemadistrict.it, 1
@@ -33300,7 +33508,6 @@ cins.rs, 1
 cinsels.com, 1
 cintamanilingerie.co.uk, 1
 cinthia.tk, 1
-cintr.net, 1
 cio-spirit.de, 1
 cio.gov, 1
 ciobusinessworld.com, 1
@@ -33358,6 +33565,10 @@ circlewelife.com, 1
 circoeia.com, 0
 circu.ml, 0
 circues.com, 1
+circuit-cases.com, 1
+circuit-cases.net, 1
+circuit-cases.org, 1
+circuit-weather.racing, 1
 circuitcityelectricaladelaide.com.au, 1
 circuitclerkmarioncountyms.gov, 1
 circuitvisie.nl, 1
@@ -33417,7 +33628,7 @@ cisowianki.tk, 1
 cisprague.org, 1
 ciss.ltd, 1
 cissofitness.com, 1
-cistarolaw.com, 0
+cistarolaw.com, 1
 cistenikoberculiberec.net, 1
 cistic.mx, 1
 cistit.tk, 1
@@ -33505,6 +33716,7 @@ citycreek.studio, 1
 citycreekdental.net, 1
 citycricket.tk, 1
 cityfinances.lv, 1
+cityflo.com, 1
 cityhide.tk, 1
 cityhotel.tk, 1
 cityjam.tk, 1
@@ -33645,7 +33857,6 @@ cityofsoledad.gov, 1
 cityofsourlake.gov, 1
 cityofspoonerwi.gov, 1
 cityofstonewoodwv.gov, 1
-cityofsydneyleisure.com.au, 1
 cityofthorp.gov, 1
 cityoftitans.com, 1
 cityoftulsa.gov, 1
@@ -33683,7 +33894,6 @@ citytaxiandtours.ga, 1
 citytel.ga, 1
 citytireservice.com, 1
 citytoday.it, 1
-citytower-kwt.com, 1
 citytrainerdenbosch.nl, 1
 cityuproject.com, 1
 cityutilities.com, 1
@@ -33893,6 +34103,7 @@ claraanalytics.com, 1
 clarabot.com, 1
 claracolor.ch, 1
 claramarie.art, 1
+claramed.clinic, 1
 clarasegura.tk, 1
 claremontca.gov, 1
 claremontmurdermystery.com, 1
@@ -33920,6 +34131,7 @@ claritin.gq, 1
 claritin.ml, 1
 clarity-c2ced.appspot.com, 1
 clarityhome.ca, 1
+claritype.com, 1
 claritypy.com, 1
 clarivio.es, 1
 clarivore.org, 1
@@ -33930,6 +34142,7 @@ clarkcountyar.gov, 1
 clarkcountynv.gov, 0
 clarkcountywi.gov, 1
 clarkdemo.com, 1
+clarkehillmotors.com, 1
 clarkfoodserviceequipment.biz, 1
 clarkhowell.com, 1
 clarkinc.biz, 1
@@ -33962,6 +34175,7 @@ clashoflights.ga, 1
 clashpost.com, 1
 class-zone.tk, 1
 class.com.au, 1
+class2class.org, 1
 class66.tk, 1
 classbasic.com, 0
 classdesignhome.com, 1
@@ -34011,7 +34225,6 @@ classlawgroup.com, 1
 classo.it, 1
 classpoint.cz, 1
 classroom.google.com, 1
-classroomconductor.com, 1
 classsitterers.ga, 1
 classsitterest.ga, 1
 classvast.com, 1
@@ -34019,7 +34232,6 @@ classx.tk, 1
 classy-websites.de, 1
 classyng.com, 1
 clatsopcounty.gov, 1
-claude-repo.com, 1
 claude.com, 1
 claude.me, 1
 claude.photo, 1
@@ -34047,12 +34259,13 @@ clauseriksen.net, 0
 clausezero.ai, 1
 clausezerolabs.com, 1
 claustrofobia.tk, 1
+clauzel.eu, 1
 clave.gob.es, 1
 clave2000.com.co, 1
 claveframework.org, 1
 clavit4.zone, 1
 clawedfrogs.tk, 1
-claxx.gg, 1
+claxx.gg, 0
 claycountyne.gov, 1
 clayelections.gov, 1
 clayem.com, 1
@@ -34116,6 +34329,7 @@ cleanslate.sh, 1
 cleanspeak.com, 1
 cleansquad.in, 1
 cleantec.show, 1
+cleantrade.ai, 1
 cleanview.cloud, 1
 cleanway.dk, 1
 clear-eyes.se, 1
@@ -34234,6 +34448,7 @@ clevon.com, 1
 clevon.us, 1
 clevoninvestors.com, 1
 clevora.me, 1
+clevoto.com, 1
 clevvi.com.au, 1
 clevyr.ai, 1
 clevyr.biz, 1
@@ -34267,7 +34482,6 @@ clflife.com, 1
 clgp.jp, 1
 clgraphix.com, 1
 cli.bot, 1
-clial.com, 1
 clic-music.com, 1
 clic-serenity.fr, 1
 clica.net, 1
@@ -34343,6 +34557,7 @@ clientside.financial, 1
 clientsidefinancial.co, 1
 clientsidefinancial.com, 1
 clientsidefinancial.org, 1
+clienttolawyer.com, 1
 cliff-rilly-website.tk, 1
 cliffburton.tk, 1
 clifford-hospital.cn, 1
@@ -34361,6 +34576,7 @@ climaencusco.com, 1
 climaenergyhub.it, 1
 climall.com, 1
 climarte.org, 1
+climate-mastersinc.com, 1
 climate-of-the-past.net, 1
 climate-quest.de, 1
 climatebrick.com, 0
@@ -34439,7 +34655,6 @@ clinicortinascali.com, 1
 clinicos.cl, 1
 clinigmaportal.com, 1
 cliniko.com, 1
-cliniq.es, 0
 clinique-ser.ca, 1
 cliniquecomplementaire.com, 1
 cliniquedacupuncturelajeunesse.com, 1
@@ -34448,8 +34663,6 @@ clinkbill.com, 1
 clinlife.de, 1
 clinlife.us, 1
 clinpharm.vn, 1
-clinsoftcsd.com, 1
-clinstatdevice.com, 1
 clintburnett.com, 1
 clinthorne.com, 1
 clintonairport.gov, 1
@@ -34483,6 +34696,7 @@ clisec.cl, 1
 clitheroeweather.co.uk, 1
 clive.io, 1
 cliveptr.cc, 1
+clixz.nl, 1
 clkbw.com, 1
 clkdmg.site, 1
 clmbr.ch, 0
@@ -34540,6 +34754,7 @@ closeli.com, 1
 closerev.com, 1
 closernow.tk, 1
 closetedsoul.com, 1
+closethecall.com, 1
 closets-cheap.tk, 1
 closient.co, 1
 closient.com, 1
@@ -34585,6 +34800,7 @@ cloudatabases.com, 1
 cloudatedge.com, 1
 cloudavy.com, 1
 cloudaware.eu, 1
+cloudbackupservices.co.uk, 1
 cloudbattle.net, 1
 cloudbees.ai, 1
 cloudbees.com, 1
@@ -34596,6 +34812,7 @@ cloudbloom.pt, 1
 cloudboard.fr, 1
 cloudbook.wiki, 1
 cloudbreaker.net, 1
+cloudbridgermm.com, 1
 cloudbrothers.info, 0
 cloudbytesconnect.com, 1
 cloudcaprice.net, 1
@@ -34608,7 +34825,6 @@ cloudcraftmc.de, 1
 clouddaten.de, 1
 clouddesk.co.uk, 1
 clouddigit.ai, 1
-clouddog.com, 1
 clouddomain.tk, 1
 cloudeasy-dl.com, 1
 cloudeezy.com, 1
@@ -34737,7 +34953,6 @@ clouvways.com, 1
 clouwways.com, 1
 clouz.de, 1
 clovay.com, 1
-clover-vtl.com, 1
 cloversonoma.com, 1
 clovertwo.com, 1
 clovisplumbingservices.com, 1
@@ -34866,7 +35081,7 @@ clubzul.com, 1
 cluecho.com, 1
 cluedosenvivo.com, 1
 cluefluest.ga, 1
-cluelaw.com, 0
+cluelaw.com, 1
 clueless.ga, 1
 clueless.tk, 1
 cluelesscraft.com, 1
@@ -34904,7 +35119,6 @@ cm91.de, 1
 cmadeangelis.it, 1
 cmagazine.org, 1
 cmalet-avocat.fr, 1
-cmatrixtech.com, 1
 cmbs.loans, 1
 cmc.pt, 1
 cmcjanuary.in, 1
@@ -34967,7 +35181,6 @@ cmsprofessional.com.au, 1
 cmsprofessionals.com.au, 1
 cmsua.ca, 1
 cmt-france.org, 1
-cmtedu.com, 1
 cmteknik.com.tr, 1
 cmtindia.com, 1
 cmtk.cloud, 1
@@ -34976,7 +35189,8 @@ cmv.gr, 1
 cmveraopersonalizados.com.br, 1
 cmwdsites.com, 1
 cmx-survey.com, 1
-cn-rocket.top, 1
+cmykcloud.com, 1
+cn-rocket.top, 0
 cn.fo, 1
 cn.search.yahoo.com, 0
 cn2euportugal.com, 1
@@ -35003,6 +35217,7 @@ cngf.com, 1
 cni-certing.it, 1
 cni.net.id, 1
 cnil.fr, 1
+cnionresin.com, 1
 cnj.edu.ar, 1
 cnlongtex.com, 1
 cnmi.gov, 1
@@ -35018,7 +35233,6 @@ cnpy.gdn, 1
 cnsbordercellatlas.org, 1
 cnslub.ru, 1
 cnss.gob.do, 1
-cnsy.link, 1
 cntiaozhuan.top, 1
 cntr.fr, 1
 cntras.com, 1
@@ -35064,6 +35278,7 @@ coachnow.io, 1
 coachoverzicht.nl, 1
 coachparts.com, 1
 coactive.ai, 0
+coactivewealthstrategists.com, 1
 coag.gov.au, 1
 coalcountyok.gov, 1
 coalesce.coach, 1
@@ -35103,8 +35318,8 @@ cobatab.edu.mx, 1
 cobb-ranch.com, 0
 cobbcountygeorgia.ml, 1
 coberturaplus.com, 1
+cobil.kr, 1
 cobiz.nl, 1
-cobolotobolo.com, 1
 coboo.nl, 1
 coboxviagens.com.br, 1
 cobracastles.co.uk, 1
@@ -35229,6 +35444,7 @@ codecnetworks.com, 1
 codecolliders.com, 1
 codecommunity.io, 1
 codecool.com, 0
+codecrafted.fr, 1
 codecreate.co.uk, 1
 codecrew.us, 1
 codecs.com, 1
@@ -35241,6 +35457,8 @@ codefaq.org, 1
 codefather.ml, 1
 codefive.co.uk, 1
 codefixcoffee.com, 1
+codefmt.net, 1
+codefmt.org, 1
 codefordus.de, 1
 codefordus.nrw, 1
 codefrontapps.com, 0
@@ -35260,6 +35478,7 @@ codeinput.com, 1
 codeit.guru, 1
 codeit.pro, 1
 codejumper.ml, 1
+codekeller.de, 1
 codekitchen.eu, 1
 codekk.com, 1
 codelinchpin.com, 1
@@ -35465,9 +35684,8 @@ cohere.io, 1
 coherenceenergylabs.com, 1
 cohlsen.dk, 1
 cohob.de, 1
-cohorly.com, 1
 cohort.fit, 1
-cohortcollab.com, 1
+cohortcollab.com, 0
 coicompass.com, 1
 coiffbot.fr, 1
 coiffeurdomicile40.fr, 1
@@ -35490,7 +35708,6 @@ coincity.ga, 1
 coinclickz.fun, 1
 coincoele.com.br, 1
 coincoin.eu.org, 1
-coinerstash.com, 1
 coinflip.now, 1
 coingate.com, 1
 coinhako.com, 1
@@ -35518,6 +35735,7 @@ cointrack.cz, 1
 coinwind.vip, 1
 coinx.pro, 1
 coiracom.net, 1
+coisitas.com, 1
 cojam.ru, 1
 cojo.eu, 1
 cokebar.info, 0
@@ -35542,12 +35760,16 @@ colbert.ml, 1
 colburnadamswi.gov, 1
 colcomm.com, 1
 coldboot.hu, 1
+coldbreakapp.com, 1
 coldcard.com, 1
 coldcardwallet.com, 1
 coldcaserecords.gov, 1
 coldecan.edu.co, 1
 colder.one, 1
 coldfff.com, 1
+coldfirefinance.com, 1
+coldfirehub.com, 1
+coldfireofficer.com, 1
 coldfusion.co.jp, 1
 coldhak.ca, 0
 coldice.tk, 1
@@ -35557,7 +35779,6 @@ coldpaste.com, 1
 coldraven.com, 1
 coldsky.net, 1
 coldspegll.gq, 1
-coldspringharborcesspools.com, 1
 coldspringsrancheria.gov, 1
 coldsteelsolutions.com, 1
 coldstreamcreekfarm.com, 1
@@ -35614,6 +35835,7 @@ collabora.uk, 0
 collaboracloudsuite.com, 0
 collaborafacile.it, 1
 collaboraoffice.co.uk, 1
+collaboraoffice.com, 1
 collaborativedrug.com, 1
 collabornation.net, 1
 collacott.org, 1
@@ -35684,6 +35906,7 @@ collin.us, 1
 collin.xyz, 1
 collinel-hossari.com, 1
 collinelhossari.com, 1
+collines.co, 1
 collinklippel.com, 0
 collinlove.ca, 1
 collinlove.ch, 1
@@ -35791,6 +36014,7 @@ colquittga.gov, 1
 colris.com, 1
 colson-occasions.be, 0
 coltellisurvival.com, 1
+coltensus.com, 1
 colterris.com, 1
 coltography.ca, 1
 coltonrb.com, 1
@@ -35821,6 +36045,7 @@ columbustelegram.com, 1
 columbustwpmi.gov, 1
 columbusunderground.com, 1
 columbuswi.gov, 1
+columuni.com, 1
 colur.ch, 1
 colwichks.gov, 1
 colwyn.me, 1
@@ -35881,6 +36106,7 @@ comemigliorare.com, 1
 comengpt.com, 1
 comeo.com, 1
 comeoneileen.tk, 1
+comercial-aliz.net.pe, 1
 comercialcolombia.tk, 1
 comercialmattos.com, 1
 comercialroxana.com, 1
@@ -35890,7 +36116,6 @@ comestoarra.com, 1
 comet-pct.com, 1
 comet-xray.com, 1
 comet.eu.org, 1
-comet3.jp, 1
 cometa.ro, 1
 cometbot.cf, 1
 comete-electricite.fr, 1
@@ -35919,6 +36144,7 @@ comfy-court.com, 1
 comfy.cafe, 0
 comfy.ddns.net, 1
 comfy.gay, 1
+comgo.click, 1
 comhack.com, 1
 comi-gmbh.de, 1
 comiagro.com, 1
@@ -35933,6 +36159,7 @@ comicspornos.com, 1
 comicspornoxxx.com, 1
 comicwhisper.com, 1
 comicwiki.dk, 1
+comidaplate.com, 1
 comidasaludablehoy.com, 1
 comidasperuanas.net, 0
 comidina.com, 1
@@ -35974,7 +36201,6 @@ comments.app, 1
 commentutiliser.com, 1
 commerce.gov, 1
 commercebankaz.com, 1
-commercecloudintegrations.com, 1
 commercega.gov, 1
 commercegurus.com, 1
 commercepartnerhub.com, 1
@@ -35989,14 +36215,12 @@ commercialzone.ga, 1
 commercialzone.ml, 1
 commeunprintemps.com, 1
 commfortchat.tk, 1
-commishstack.com, 1
 commissaris-vraagbaak.nl, 1
 commissionagenda.com, 1
 commissionaires.ca, 0
 commissioner.tk, 1
 commitcontrol.com, 1
 commitsandrebases.com, 1
-commitshift.fr, 1
 commloan.com, 1
 commodore64.ca, 1
 commodorecoveimprovementdistrict.gov, 1
@@ -36106,7 +36330,6 @@ comparativadetarifasenergeticas.es, 1
 compare-energie.fr, 1
 compareairfaredeals.com, 1
 compareleasedlines.co.uk, 1
-comparelocal.ca, 1
 comparemedicaltravelinsurance.co.uk, 1
 comparemymobile.com, 1
 compareo.au, 1
@@ -36125,6 +36348,7 @@ compassintladv.com, 1
 compassionate-biology.com, 1
 compasslos.com, 1
 compassregroup.com, 1
+compassstrategysolutions.com, 1
 compattatori.it, 1
 compdermcenter.com, 1
 compensadosbello.com.br, 1
@@ -36171,6 +36395,7 @@ compliancefox.io, 1
 complianceg.com, 1
 complianceinsight.ca, 1
 compliancessentials.com, 1
+complianceunpacked.co.uk, 1
 compliantclaw.com, 1
 compliantfirmware.com, 1
 complianz.io, 1
@@ -36208,7 +36433,6 @@ comprascuba.online, 1
 comprauncelular.com, 1
 compree.com, 1
 comprehensiveihc.com, 1
-comprendre-proteger.com, 1
 compress.cafe, 1
 compressor.io, 1
 comprising.de, 1
@@ -36254,10 +36478,8 @@ computerbase.de, 1
 computerforum.tk, 1
 computerhilfe-feucht.de, 1
 computerjet.ru, 1
-computermaus.com, 1
 computernetwerkwestland.nl, 1
 computernetwork.be, 1
-computerpackages.com, 0
 computerpoint.net, 0
 computerscience.guide, 1
 computerscom.ro, 1
@@ -36273,7 +36495,6 @@ computertips.tk, 1
 computerwerk.org, 1
 computexrio.com, 1
 computing.land, 1
-computingaustralia.com.au, 1
 computingessentials.tk, 1
 computingsociety.co.uk, 1
 computools.com, 1
@@ -36289,6 +36510,7 @@ comswp.com, 1
 comtex.com.au, 1
 comtois.hk, 1
 comtratur.ro, 1
+comuclic.com, 1
 comunal.co, 0
 comune.info, 1
 comunic.io, 1
@@ -36386,6 +36608,7 @@ conectens.com, 1
 conectumfinanse.pl, 1
 conejicos.tk, 1
 conesin.com, 1
+conever.io, 1
 conews.ml, 1
 conexaotecidos.com.br, 1
 conexion58.com, 1
@@ -36535,7 +36758,6 @@ connectthedoc.com, 0
 connectunion.ie, 1
 connectusa.com, 0
 connectwize.be, 1
-connelink.fr, 1
 connell.co.nz, 1
 conner.work, 1
 conneropticals.ga, 1
@@ -36561,6 +36783,7 @@ conoha.vip, 1
 conorbyrd.com, 1
 conorjwryan.com, 1
 conorte.mx, 1
+conory.com, 1
 conpins.nl, 1
 conplanjoacaba.com.br, 1
 conplant.com.au, 1
@@ -36569,7 +36792,6 @@ conpulpademanzana.es, 1
 conpunk.tk, 1
 conputant.co, 1
 conqi.net, 1
-conquerant-opticien.fr, 1
 conquestmuscleactivation.com, 0
 conquistar30dias.com.br, 1
 conrad-design.com, 1
@@ -36734,7 +36956,6 @@ consumr.ai, 1
 consuwijzer.nl, 1
 consyltec.de, 1
 contabilidadebhpampulha.com.br, 1
-contabilidadebrooklin.com.br, 1
 contabilidademassarelli.com.br, 1
 contabooks.md, 1
 contact-checker.tk, 1
@@ -36756,9 +36977,7 @@ contemplativeeducation.org, 1
 contemptevoke.com, 1
 contenedoresdereciclaje.online, 1
 contenedoresnewsteel.com, 1
-contentcaching.com, 1
 contentmachineai.online, 1
-contentmas.com, 1
 contentpass.io, 1
 contentpass.net, 1
 contents.ga, 1
@@ -36776,6 +36995,7 @@ continuousimprovementonline.com, 1
 continuousinksupplysystem.com.au, 1
 continuum.memorial, 0
 continuumdesign.net, 1
+continuwuity.rocks, 1
 contiprint.com.ec, 0
 contortion.tk, 1
 contos.cz, 1
@@ -36851,6 +37071,8 @@ conundrummedia.com, 1
 conv2pdf.com, 1
 convair.net.au, 1
 convecteurs.net, 1
+convegenius.com, 1
+convegenius.in, 1
 convenantencheck.nl, 1
 conveniate.com, 1
 convergence.fi, 1
@@ -36870,21 +37092,25 @@ convert.im, 1
 convert.io, 1
 convert2sql.com, 1
 converterkits.com, 1
+convertessa.com, 1
 convertfilesnow.com, 1
 convertiam.com, 1
 converting.click, 1
 convertire-documenti.it, 1
 convertr.io, 1
 convertreference.org, 1
+convexe.org, 1
 convexic.com, 1
 conveyinc.com, 1
 convicted-driver-insurance.com, 1
 convierteenabudancia.com, 1
+convini.com, 1
+convini.de, 1
+convini.se, 1
 convista.com, 1
 convocatoriafundacionpepsicomexico.org, 0
 convohub.cloud, 1
 convoluted.solutions, 1
-convos.ai, 1
 convoyin.com, 1
 conwayhumane.org, 1
 conwaymedicalcenter.com, 1
@@ -36902,13 +37128,13 @@ cooink.net, 0
 cook-maestro.com, 1
 cookcountyclerkil.gov, 1
 cookcountysheriffil.gov, 1
-cooked.com, 1
 cookescastles.co.uk, 1
 cookicons.co, 1
 cookie-directive.cf, 1
 cookie.heliohost.us, 1
 cookie4.com, 1
 cookieandkate.com, 0
+cookieconsenthq.com, 1
 cookiecrook.com, 1
 cookiefamily.org, 1
 cookielaw.org, 1
@@ -36936,7 +37162,6 @@ cool-tabs.com, 1
 cool-wallpapers.jp, 1
 cool110.tk, 1
 cool110.xyz, 1
-coolabaroo.com.au, 1
 coolagent-dokumenty.cz, 1
 coolattractions.co.uk, 1
 coolblockschool.org, 1
@@ -37032,7 +37257,6 @@ coproduzindo.com.br, 1
 coproflash.fr, 1
 coprotag.com, 1
 coprotag.fr, 1
-coprovia.fr, 1
 copurhoca.com, 1
 copvillanueva.com, 1
 copy-kait.com, 1
@@ -37104,6 +37328,8 @@ cordioea.net, 1
 cordivivo.com, 1
 cordlessdog.com, 1
 cordoba.es, 1
+cordova2028.com, 1
+cordovacourier.com, 1
 cordovapdak.gov, 1
 cordovarpd.gov, 1
 cordtape.co.uk, 1
@@ -37172,7 +37398,10 @@ corex.gg, 1
 corexpert.com, 1
 coreyjmahler.com, 1
 coreymark.com, 1
+coreymcdaniel.com, 1
+coreynorthcutt.com, 1
 corfuny.gov, 1
+corfutransfersandtours.com, 1
 corgi-chien.fr, 1
 corgiaspets.com, 1
 corgiclub.art, 1
@@ -37249,6 +37478,7 @@ coronersconnect.co.uk, 1
 cororocierodebelen.tk, 1
 corover.ai, 1
 corp.goog, 1
+corpcfo.com, 1
 corpdocs.com.au, 1
 corpfin.net, 1
 corpheuss.ga, 1
@@ -37382,6 +37612,7 @@ coshima.tk, 1
 coshine.com, 1
 cosine.sh, 1
 cosirex.com, 1
+coskun-nesco.fr, 1
 coskun.tk, 1
 cosmasiakraft.tk, 1
 cosmatic.it, 0
@@ -37485,7 +37716,6 @@ cotobajo.es, 1
 cotofoto.tk, 1
 coton.tk, 1
 cotonni.tk, 1
-cotool.ai, 1
 cotrugli.social, 1
 cotswoldgrangehotel.co.uk, 1
 cotsworth.com, 1
@@ -37495,6 +37725,7 @@ cottagelife.com, 0
 cottagessw.co.uk, 1
 cottier-angeli.swiss, 1
 cottonage.tk, 1
+cottonpage.com, 1
 cottonwoodcountymn.gov, 1
 cottonwoodimprovement.gov, 1
 cotwe-ge.ch, 0
@@ -37548,12 +37779,10 @@ country-muziek.nl, 0
 countryauto.ru, 1
 countryfresh.com, 1
 countryfunders.com, 1
-countrygrid.com, 1
 countryhearthbedandbreakfast.com, 1
 countrymountaininn.com, 1
 countrymusicchart.net, 1
 countryoutlaws.ca, 1
-countrypak.com, 1
 countrysaloon.tk, 1
 countryshopradio.tk, 1
 countrysidebar.tk, 1
@@ -37614,6 +37843,7 @@ court1tickets.com, 1
 court23taylormi.gov, 1
 courtesymasters.com, 1
 courtflow.ai, 1
+courtfoundry.com, 1
 courtlandtwpmi.gov, 1
 courtmix.net, 1
 courtonetickets.co.uk, 1
@@ -37661,6 +37891,7 @@ coventrycollege.ac.uk, 1
 coventryfdri.gov, 1
 coventryuk.tk, 1
 covepoconoresorts.com, 1
+covepowered.com, 1
 cover-fashion.de, 1
 coverage-db.org, 1
 coveragecareservices.co.uk, 1
@@ -37675,7 +37906,6 @@ covermytrip.com.au, 1
 covers.com, 1
 covershousing.nl, 1
 covert.sh, 1
-coverwrap.com, 1
 covery.ai, 1
 coveteur.com, 0
 covettrading.com, 1
@@ -37708,6 +37938,7 @@ covidtracker.fr, 1
 covisa.cl, 1
 covisian.com, 0
 covoiturage.fr, 1
+cowaygoodlife.kr, 1
 cowbird.org, 1
 cowcreek-nsn.gov, 1
 coweasy.com, 1
@@ -37743,6 +37974,7 @@ cozyfarms.in, 0
 cozynergy.com, 1
 cp-st-martin.be, 1
 cp.pt, 1
+cp121.com, 1
 cpa.rip, 1
 cpac.moe, 1
 cpac.nyc, 1
@@ -37785,12 +38017,10 @@ cpfs-group.com, 1
 cpfurni.com, 0
 cpg.de, 1
 cpgdgs.com, 1
-cpgiiaragon.es, 1
 cphollywoodproduct.ml, 1
 cphpvb.net, 1
 cpifilters.com, 0
 cpish.id.au, 0
-cplab.kr, 1
 cplogis.co.kr, 1
 cpm-steuerberater.de, 1
 cpm-steuerberater.pro, 1
@@ -37830,6 +38060,7 @@ cqqinhangtech.cn, 1
 cqradio.tk, 1
 cqre.business, 1
 cqswxx.com, 1
+cqthjx.com, 1
 cqu.moe, 1
 cqvradio.ddns.net, 0
 cr-altavalsugana.net, 1
@@ -37922,8 +38153,6 @@ craftist.de, 1
 craftmachinec.com, 1
 craftmeow.com, 1
 craftmeow.support, 1
-craftmyletter.com, 1
-craftnocode.com, 1
 craftops.de, 1
 craftshiponline.tk, 1
 craftsindia.com, 1
@@ -37985,14 +38214,15 @@ crashgambler.io, 1
 crashpaint.cf, 1
 crashparts.com, 1
 cratedb-dev.cloud, 1
-cratedb.cloud, 1
 cratedb.net, 1
 crates-io.cn, 1
 cratitadelicioasa.ro, 1
 cratss.co.uk, 1
+crava.net, 1
 cravingtoquit.com, 1
 cravio-icecream.com, 1
 cravnest.in, 1
+cravory.net, 1
 crawcial.de, 1
 crawdadrepublic.com, 1
 crawford.cloud, 1
@@ -38118,7 +38348,6 @@ creatiepartner.nl, 1
 creatieven.com, 1
 creationfox.gq, 1
 creations-edita.com, 1
-creationwave.com, 1
 creatisa.cz, 1
 creative-cinema.cloud, 1
 creative-cinema.de, 1
@@ -38133,7 +38362,6 @@ creativecityofmusic.be, 1
 creativecommonscatpictures.com, 1
 creativecommunityforpeace.com, 1
 creativecounsellingtasmania.com.au, 1
-creativecustom.com.br, 1
 creativedijital.com.tr, 1
 creativeedge.ch, 1
 creativeeducation.tk, 1
@@ -38179,6 +38407,7 @@ creattic.tk, 1
 creatuasociacion.es, 1
 creayes.com, 1
 creaza.nl, 1
+creazionicla.com, 1
 crebi.com.co, 1
 crebita.de, 1
 creche-noel.com, 1
@@ -38238,7 +38467,7 @@ creeks-coworking.com, 1
 creeksidebiblechurch.org, 1
 creeksidecentre.org.uk, 1
 creeksideduluth.com, 1
-creelfamilyphilanthropies.com, 0
+creelfamilyphilanthropies.com, 1
 creep.tk, 1
 creepycraft.nl, 1
 creepynuts.com, 1
@@ -38280,6 +38509,7 @@ crestpractice.com, 1
 crestresearch.ac.uk, 1
 crestron.com, 1
 crestviewky.gov, 1
+crestwire.com.au, 1
 crestwoodky.gov, 1
 crestwoodmowing.com.au, 1
 cretdupuy.com, 0
@@ -38290,8 +38520,9 @@ creus.jp, 1
 creusalp.ch, 0
 crevio.de, 1
 crew.moe, 1
-crewnetwork.com, 1
-crewnyx.com, 1
+crewchemistry.com, 1
+crewnetwork.com, 0
+crewnyx.com, 0
 crewplanner.com, 1
 crewresourcesinternational.group, 1
 crewsing.tk, 1
@@ -38343,6 +38574,7 @@ crimesolutions.gov, 1
 crimestoppersnt.com.au, 1
 crimethincx.tk, 1
 crimewatch.net, 0
+crimewatches.com, 1
 crimewatchfl.com, 1
 crimewatchpa.com, 1
 crimewatchus.com, 1
@@ -38375,7 +38607,6 @@ criptocert.com, 1
 criptoinvest.pt, 1
 criptomonedas365.com, 1
 criptomoneylite.tk, 1
-criptotendencias.com, 1
 criptozoologia.tk, 1
 cris.org.in, 1
 cris2006.com, 1
@@ -38399,7 +38630,6 @@ crisple.info, 1
 crispsheets.com, 1
 crispybacon.ml, 1
 crisscrossjazz.com, 1
-crisscrossnimble.in, 1
 crisssmanmix.tk, 1
 cristaissaomarcos.com.br, 1
 cristalgema.ga, 1
@@ -38412,7 +38642,6 @@ cristi.io, 1
 cristiaen.nl, 1
 cristian-alexander.tk, 1
 cristian-cebuc-gmbh.de, 1
-cristianajavi.com, 1
 cristianb.cz, 1
 cristiandumitru.tk, 1
 cristianhares.com, 1
@@ -38461,9 +38690,9 @@ crl-aus.com, 0
 crl-autos.com, 1
 crlna.com, 1
 crm-58market.cl, 0
-crm-arktos.com, 1
 crm-dialog.com, 1
 crm-gestion-relation-client.com, 1
+crm-software.uk, 1
 crm.onlime.ch, 0
 crm114d.com, 1
 crm4eshop.com, 1
@@ -38478,6 +38707,7 @@ crmphenm.com, 1
 crmplace.com, 1
 crmservice.fi, 1
 crmtaxi.ml, 1
+crmtrasporti.com, 1
 crnajobsite.com, 1
 crnalab.net, 1
 crnelson.co.nz, 1
@@ -38521,7 +38751,6 @@ cronicanet.com.br, 1
 cronicasjaponicas.com, 1
 cronix.cc, 1
 cronjob.de, 1
-cronkcompanies.com, 1
 cronobox.one, 1
 cronologie.de, 1
 cronometer.com, 1
@@ -38538,7 +38767,6 @@ croonix.tech, 1
 crop-alert.com, 1
 cropdiagnosis.com, 1
 crophub.io, 1
-croplife.org, 1
 cropme.net, 1
 cropwizarders.ga, 1
 croquementbon.fr, 1
@@ -38598,7 +38826,6 @@ crowdstack.com, 1
 crowdstack.io, 1
 crowdsupply.com, 1
 croweleaseaccountingexpress.com, 1
-croweserver.com, 1
 crowleytxlicensedelectrician.com, 1
 crown-beverage.com, 1
 crownaffairs.ch, 1
@@ -38621,6 +38848,7 @@ croydon-nh.gov, 1
 croydonapartments.com.au, 1
 croydonbouncycastles.co.uk, 1
 croydondrive.org.uk, 1
+crozax.com, 1
 crpcentroradiologico.com.br, 1
 crpos.ma, 1
 crrapi.cf, 1
@@ -38638,11 +38866,14 @@ crt2014-2024review.gov, 1
 crtech-solutions.com, 1
 crtevents.co.uk, 1
 crtified.me, 1
+crtup.com, 1
 crucibl.ai, 1
 crucible.io, 1
 crudly.ai, 1
 crudo.si, 1
+crudocrew.com, 1
 cruelcarbon.tk, 1
+cruelcodex.com, 1
 cruelgirls.tk, 1
 crufad.org, 0
 cruicky.co.uk, 1
@@ -38687,6 +38918,7 @@ cry-sys.de, 0
 cryb.me, 1
 cryocairns.com.au, 1
 cryoflesh.com, 1
+cryofox.nl, 1
 cryogeni.fr, 1
 cryosite.com, 1
 cryothanasia.com, 1
@@ -38723,7 +38955,6 @@ crypto-service.co, 1
 crypto-service.co.uk, 1
 crypto-service.pro, 1
 crypto-wiki.tk, 1
-crypto.bzh, 1
 crypto.gov, 1
 crypto.graphics, 1
 cryptoagility.cloud, 1
@@ -38796,7 +39027,6 @@ cryptopolitan.com, 1
 cryptops.fr, 1
 cryptoscamdb.org, 1
 cryptoscope.io, 1
-cryptosecurityadvisor.com, 1
 cryptoshot.pw, 1
 cryptosolicitations.com, 1
 cryptostamp.com, 1
@@ -38830,6 +39060,7 @@ crystalapp.ca, 1
 crystalcaves.tk, 1
 crystalcherryonline.tk, 1
 crystalcleaningservicing.com, 1
+crystalcry.org, 1
 crystalcube.tk, 1
 crystaldesign.tk, 1
 crystaldown.de, 0
@@ -39076,7 +39307,7 @@ ctrlcvz.tk, 1
 ctrlops.io, 1
 ctrn.eu, 1
 ctsd.de, 1
-ctsportsrecovery.com, 1
+ctsportsrecovery.com, 0
 ctsu.org, 1
 cttso.gov, 1
 ctul.net, 0
@@ -39183,7 +39414,7 @@ cuio.net, 1
 cuir-lipari.fr, 1
 cuisine-centrale17.fr, 1
 cuisineburst.com, 1
-cuisineforhealing.org, 0
+cuisineforhealing.org, 1
 cuitrau.tk, 1
 cujanovic.com, 1
 cukrarnalahoda.cz, 1
@@ -39217,6 +39448,7 @@ culturaldiversity.tk, 1
 culturalmaninhos.tk, 1
 culturalparadiso.tk, 1
 culturalsabotage.cf, 1
+culturaltours.al, 1
 culturama.tk, 1
 culture15.ai, 1
 culture15.co.uk, 1
@@ -39241,7 +39473,6 @@ cumberlandcountynj.gov, 1
 cumberlandcountypa.gov, 1
 cumberlanddairy.com, 1
 cumberlandrivertales.com, 1
-cumberlink.com, 1
 cumbiaperuana.tk, 1
 cumbreamazonica.tk, 1
 cumfiesta.com, 1
@@ -39279,6 +39510,7 @@ cupcao.gov, 1
 cupclub.com, 0
 cupdunarea.ro, 1
 cupertino.gov, 1
+cupiduser.shop, 1
 cupie.tk, 1
 cupoane-reducere.net, 1
 cupodzi.com, 1
@@ -39302,6 +39534,7 @@ curatd.africa, 1
 curatednews.xyz, 1
 curationist.org, 1
 curatiow.pl, 1
+curatorskiln.com, 1
 curb.social, 1
 curbhe.ro, 1
 curbsoftware.com, 1
@@ -39310,7 +39543,9 @@ curde.pt, 1
 cure53.de, 1
 cureatr.com, 1
 curebear.us, 1
+curedbyai.com, 1
 cureine.com, 1
+curepharm.org, 1
 curewiki.health, 1
 cureyou.com.tw, 1
 curieux.digital, 0
@@ -39351,7 +39586,6 @@ currencyroot.com, 1
 currenstock.com, 1
 current-ip.com, 1
 current.com, 0
-currentautomations.ca, 1
 currentchaos.tk, 1
 currenteurope.eu, 1
 currentlystreaming.com, 1
@@ -39504,6 +39738,9 @@ cvent.com, 1
 cvepedia.com, 1
 cvetpodokonnik.tk, 1
 cvetybaby.com, 1
+cvforms.com, 1
+cvforms.net, 1
+cvforms.org, 1
 cvgenius.com, 1
 cvglobal.cf, 1
 cvgt.com.au, 1
@@ -39649,7 +39886,6 @@ cyberbus.net, 1
 cybercard.cz, 1
 cybercareers.gov, 1
 cybercat-tver.tk, 1
-cybercatvpn.com, 1
 cyberce.fr, 1
 cybercerber.com, 1
 cybercerber.pl, 1
@@ -39675,9 +39911,11 @@ cyberdragon.tk, 1
 cyberduck.io, 1
 cyberdynelabs.org, 1
 cyberee.cz, 1
+cyberescue.fr, 1
 cyberex.es, 1
 cyberexchange.ai, 1
 cyberexplained.info, 1
+cyberfactors.tech, 1
 cyberfare.it, 1
 cyberfebrio.tk, 1
 cyberfitko.cz, 1
@@ -39804,6 +40042,8 @@ cybersoulz.com, 1
 cybersound.tk, 1
 cyberspect.io, 1
 cyberspot-ci.net, 1
+cyberstack.org, 1
+cyberstrategix.in, 1
 cyberstrike.se, 1
 cybersummitusa.com, 1
 cybersystem.io, 1
@@ -40083,7 +40323,6 @@ d884vip.com, 1
 d885vip.com, 1
 d886vip.com, 1
 d887vip.com, 1
-d88818.com, 0
 d8886.net, 1
 d88agent.com, 1
 d898.app, 1
@@ -40121,6 +40360,7 @@ dabrecords.co.uk, 0
 dabro.tk, 1
 dabstore.no, 1
 dabuzz.tk, 1
+dacadoo.com, 1
 dacautocentres.com, 1
 daceurope.co.uk, 1
 dacgroup.com, 1
@@ -40142,6 +40382,7 @@ dacubeking.com, 1
 dacxichain.com, 1
 dad, 1
 dad256.tk, 1
+dada-project.de, 1
 dadafterforty.be, 1
 daddarios.tk, 1
 daddyfinger.me, 1
@@ -40165,7 +40406,6 @@ dadoscorp.com.br, 1
 dadrian.io, 1
 dadsarmy.tk, 1
 dadshoes.net, 1
-dadtale.com, 1
 daduke.org, 1
 daedalusdesigns.co, 1
 daelpasonotecalles.com, 1
@@ -40187,7 +40427,7 @@ dafatir.info, 1
 dafdto.com, 1
 dafe2021.ee, 1
 dafengding.com, 1
-daffiq.net, 1
+daffiq.net, 0
 daffodilcenter.org, 1
 daffodilcenter.org.au, 1
 daffodilcentre.com.au, 1
@@ -40236,7 +40476,7 @@ dahoacuongductoan.vn, 1
 dahobo.tk, 1
 dahuangba.com, 1
 daidogei.com, 1
-daidothi.vn, 1
+daidothi.vn, 0
 daidr.me, 1
 daie-inc.com, 1
 daikonsystems.com, 0
@@ -40245,6 +40485,7 @@ daikoz.fr, 1
 daileydigitalsolutions.com, 1
 daileyeducationalservices.com, 1
 daili.eu, 1
+daily-dle.me, 1
 daily-fish.com, 1
 daily-mints.com, 1
 daily-puzzle.tk, 1
@@ -40259,7 +40500,6 @@ dailyblogged.com, 1
 dailybusiness.tk, 1
 dailycricnews.tk, 1
 dailydealika.com, 1
-dailydodge.com, 1
 dailydote.com, 1
 dailydoze.com, 1
 dailyeasternnews.com, 1
@@ -40275,7 +40515,6 @@ dailykosbeta.com, 1
 dailyletter.us, 1
 dailylime.kr, 1
 dailymedicalinfo.com, 1
-dailymotion.com, 1
 dailynewsclubs.ga, 1
 dailynewsfrommedjugorje.ml, 1
 dailynk.com, 1
@@ -40292,7 +40531,6 @@ dailyscopes.com, 1
 dailysomething.site, 1
 dailytrip.de, 1
 dailyusbusiness.tk, 1
-dailyvpn.com, 1
 dailywealth.com, 1
 dailywork.ga, 1
 daimenu.com, 1
@@ -40337,6 +40575,7 @@ dakota-spain.tk, 1
 dakota911mn.gov, 1
 dakotacharlesbaker.com, 1
 dakotacil.org, 1
+dakotacooks.com, 1
 dakotaplainscreditunion.com, 1
 dakotasanitation.com, 1
 dakotavalleyrecyclingmn.gov, 1
@@ -40354,6 +40593,19 @@ daldropsbb.com, 1
 daleanddollops.com, 1
 dalecountyal.gov, 1
 dalelionline.com, 1
+daletads.com, 1
+daletalert.com, 1
+daletbook.com, 1
+daletclaim.com, 1
+daletdrop.com, 1
+daletforge.com, 1
+daletmart.com, 1
+daletparse.com, 1
+daletpay.com, 1
+daletpipe.com, 1
+daletpost.com, 1
+daletscope.com, 1
+daletship.com, 1
 daleunavueltaalmundo.com, 1
 dalevuelta.tk, 1
 dalfsennet.nl, 1
@@ -40499,6 +40751,7 @@ danceworld.tk, 1
 dancingangels.tk, 1
 dancingcubs.co.uk, 1
 dancol.org, 1
+dandd.enterprises, 1
 danddy.eu, 1
 dandelion.eu, 1
 dandelionjunkqueens.tk, 1
@@ -40562,6 +40815,7 @@ danielbeilharz.com, 1
 danielbeilharz.de, 1
 danielberanek.cz, 1
 danielberea.com, 1
+danielboyd.me, 1
 danielcardoso.net, 0
 danielchristensen.no, 1
 danielcolquitt.com, 1
@@ -40631,6 +40885,7 @@ danielstiner.me, 1
 danielt.co.uk, 0
 danielthompson.info, 1
 danieltoth.tech, 1
+danieltourseducation.com, 1
 danielvaduva.tk, 1
 danielve.ga, 1
 danielverlaan.nl, 1
@@ -40650,6 +40905,7 @@ danish.cf, 1
 danish.events, 1
 danishiqbal.tk, 1
 danispage.tk, 1
+danisync.com, 1
 danituuu7.tk, 1
 daniweb.com, 1
 daniya.tk, 1
@@ -40986,7 +41242,6 @@ dashixys.com, 1
 dashlane.com, 1
 dashofmedia.com, 1
 dashofting.com, 1
-dashpages.io, 1
 dashti.se, 1
 dashwebconsulting.com, 1
 dasignsource.com, 1
@@ -41002,6 +41257,7 @@ dastihawkary.org, 1
 data-access-point.com, 1
 data-analysis.tokyo, 1
 data-bot.xyz, 1
+data-collect-platform.fr, 1
 data-detox.de, 1
 data-dock.top, 1
 data-dynamics.io, 1
@@ -41081,7 +41337,6 @@ datadus.at, 0
 datadyne.technology, 1
 dataebro.es, 1
 dataentry.top, 1
-datafactory.co.za, 1
 datafinland.com, 1
 datagir.ir, 0
 datagrail.io, 1
@@ -41104,6 +41359,9 @@ datalol.pro, 1
 dataloop.ai, 1
 datalysis.ch, 0
 dataman.ml, 1
+datamapkit.com, 1
+datamapkit.net, 1
+datamapkit.org, 1
 datamatics.com, 1
 datamish.com, 1
 datamotion.com, 1
@@ -41117,7 +41375,6 @@ dataproject.com, 1
 dataprowess.com.au, 1
 datapun.ch, 1
 datarails.com, 1
-dataregister.info, 1
 datarepositorytatr.in, 1
 datarobot.com, 1
 dataroom-online.org, 1
@@ -41130,7 +41387,7 @@ datascience-pm.com, 1
 datasciencedojo.com, 1
 datascope.io, 0
 datascripmall.id, 1
-datasharpacademy.com, 1
+datasharpacademy.com, 0
 datasite.com, 0
 dataskydd.net, 1
 datasmart.ca, 1
@@ -41149,6 +41406,7 @@ datasunrise.com, 1
 datasupporthub.com, 1
 dataswamp.org, 1
 datatips.cl, 1
+datatodesktop.com, 1
 datatold.com, 1
 datatrics.com, 0
 datatruckers.com, 1
@@ -41188,7 +41446,6 @@ datenretter.tk, 1
 datenrettung360.at, 1
 datenrettung360.de, 1
 datenschutz-berlin.de, 1
-datenschutz-consult.de, 1
 datenschutz-gruenwald.de, 1
 datenschutz-individuell.de, 1
 datenschutz-isny.de, 1
@@ -41332,7 +41589,6 @@ davidcrousehouse.com, 1
 daviddesberg.com, 1
 davidebaraglia.it, 1
 davidebasile.tk, 1
-davideimer.com, 1
 davidelstob.com, 1
 davidemasoni.com, 0
 davideonlain.tk, 1
@@ -41345,7 +41601,6 @@ davidgilroy.net, 1
 davidgreig.uk, 1
 davidgroup.co.id, 1
 davidgroup.org, 1
-davidgrudl.com, 1
 davidguggenheim.com, 1
 davidho.org, 1
 davidhowellstudio.com, 1
@@ -41417,7 +41672,6 @@ davidvilla.tk, 1
 davidweis.eu, 1
 davidzarza.tk, 1
 davidzeegers.nl, 1
-davidzelenka.cz, 1
 davidzimmerman3.com, 1
 davie3.com, 1
 daviesscountyin.gov, 1
@@ -41427,7 +41681,6 @@ davinamccall.tk, 1
 davinci.guide, 1
 davinciproject.art, 1
 davinciwaldorfschool.org, 1
-davirson.com, 1
 davisboroga.gov, 1
 daviscountyelectionsutah.gov, 1
 daviscountyiowa.gov, 1
@@ -41452,7 +41705,6 @@ davypropper.com, 1
 dawa-plus.com, 1
 dawaai.pk, 1
 daware.io, 1
-dawbets.com, 1
 dawg.eu, 1
 dawgs.ga, 1
 dawidpotocki.com, 1
@@ -41474,6 +41726,7 @@ dawson-floridavilla.co.uk, 1
 dawsoncountyga.gov, 1
 dawsoncountyne.gov, 1
 dawsonmt.gov, 1
+dawsons.net.nz, 1
 dawx.cc, 1
 dawx.org, 1
 dax-voirie.fr, 1
@@ -41495,6 +41748,8 @@ dayasgames.com, 1
 daybreaklearning.com.au, 1
 daybuy.tw, 1
 daybydaywithhay.com, 1
+daycalcs.net, 1
+daycalcs.org, 1
 daycomtech.com, 1
 daycontactlens.com, 1
 daycubrem.com, 1
@@ -41520,7 +41775,9 @@ dayslater.tk, 1
 daysnews.tk, 1
 daystandstudio.com, 1
 dayswithnostabbings.ca, 1
+daytility.com, 1
 daytonabeach.gov, 1
+daytonadpe.com, 1
 daytonahealthsolutions.com, 1
 daytonaparadise.tk, 1
 dayuse-hotels.it, 0
@@ -41575,7 +41832,6 @@ dbfopraga-pn.waw.pl, 0
 dbgames.info, 1
 dbhouse.tk, 1
 dbic.ro, 1
-dbildungscloud.de, 1
 dbinderbilling.com, 1
 dbjc.tk, 1
 dbjg.com, 1
@@ -41603,6 +41859,7 @@ dbrgn.ch, 1
 dbs.cl, 0
 dbsalon.beauty, 1
 dbsbeautystore.cl, 1
+dbsfortutors.com, 1
 dbsinergy.tk, 1
 dbsm.com, 1
 dbsql.ru, 1
@@ -41692,7 +41949,10 @@ dcyph.de, 1
 dcz.cc, 1
 dd-groupinc.com, 1
 dd.art.pl, 1
+dd.center, 1
 dd.team, 1
+dd.ventures, 1
+dd15.com.au, 1
 dd207d.com, 1
 dd214.gov, 1
 dd215d.com, 1
@@ -41818,6 +42078,7 @@ deal45.ga, 1
 dealandgo.co.il, 1
 dealarious.com, 1
 dealbanana.no, 1
+dealcentral.ng, 1
 dealchip.tk, 1
 dealcruiser.nl, 1
 dealectronic.com, 1
@@ -41884,6 +42145,7 @@ deathbychilisauce.com, 1
 deathclub.eu, 1
 deathlords.tk, 1
 deathmarch.tk, 1
+deathmon.com, 1
 deathnotice.irish, 1
 deathofspring.com, 0
 deathrockstar.tk, 1
@@ -41994,6 +42256,7 @@ dechat.nl, 1
 decherdtn.gov, 1
 dechetor.fr, 1
 dechow.ddns.net, 1
+decibel360cloud.com, 1
 decide.hopto.org, 1
 decidetreatment.org, 1
 decima.bg, 1
@@ -42061,6 +42324,9 @@ decrousaz-ceramique.ch, 0
 decrypt.co, 1
 decs.es, 1
 decstasy.de, 1
+dedalo-finance.com, 1
+dedalomanagement.com, 1
+dedalopartners.com, 1
 dedanskevasaloebere.dk, 1
 deddehome.com.tr, 1
 deddie.gr, 0
@@ -42107,8 +42373,10 @@ deepbluecrafting.co.uk, 1
 deepblueemail.com, 1
 deepbox.swiss, 1
 deepchirp.com, 1
+deepcircuits.io, 1
 deepcloud.swiss, 1
 deepgame.tk, 1
+deepgen.in, 1
 deepgyre.com, 1
 deepharbor.hk, 1
 deepharbor.vc, 1
@@ -42165,6 +42433,7 @@ defendarm.com, 1
 defenddeschutes.org, 1
 defendric.com, 1
 defenestrazionedipra.ga, 1
+defensefrequency.com, 1
 defensegenerator.com, 1
 defenseorchestrator.com, 1
 defenseweapon.tk, 1
@@ -42175,6 +42444,7 @@ defensoresunidos.tk, 1
 defensoriacatamarca.com.ar, 1
 defero.io, 0
 defesaaereanaval.com.br, 1
+defiant.dedyn.io, 1
 defib.live, 1
 defifa.ga, 1
 defile.ml, 1
@@ -42199,6 +42469,7 @@ defkey.com, 1
 deflumeriker.com, 1
 defmarks.com, 1
 defme.eu, 1
+defnat.com, 1
 defont.nl, 1
 defoq.nl, 1
 defreitas.no, 1
@@ -42267,7 +42538,6 @@ dein-trueffel.de, 1
 dein.mx, 1
 deinballon.de, 1
 deindeal.ch, 0
-deindustry.com, 1
 deineagentur.de, 0
 deinelakaien.tk, 1
 deinestrainreviews.de, 1
@@ -42379,6 +42649,7 @@ deliciousmedia.co.uk, 1
 deliciousmedia.net, 1
 delicioustable.com, 1
 delicon.jp, 1
+delifer.io, 1
 delihealths.com.mx, 1
 delijan24.ir, 1
 delika.io, 1
@@ -42390,6 +42661,7 @@ delirio.tk, 1
 delishahk.com, 1
 delistudio.cf, 1
 delitefully.com, 1
+delitlazer.ru, 1
 delitto.top, 1
 deliuksta.lt, 1
 deliverability.guru, 1
@@ -42467,6 +42739,7 @@ deltarune.wiki, 1
 deltaserat.tk, 1
 deltaservers.com.br, 1
 deltasigmaxi1971.tk, 1
+deltastack.fr, 1
 deltasuprimentos.com.br, 1
 deltav.ml, 1
 deltava.org, 1
@@ -42543,7 +42816,6 @@ democracy-news.tk, 1
 democracy.cf, 1
 democracyfund.org, 1
 democracylive.com, 1
-democratherald.com, 1
 democratie.tk, 1
 democraziaineuropa.eu, 1
 demografia.tk, 1
@@ -42616,6 +42888,7 @@ dengivdolg.ml, 1
 dengivdolg.tk, 1
 dengivdom.tk, 1
 dengjunhui.cn, 1
+dengsden.com, 1
 dengyt.net, 1
 denhartogracing.com, 1
 denhelder.nl, 1
@@ -42702,6 +42975,7 @@ dental-cloud.eu, 1
 dental-colleges.com, 1
 dental.gq, 1
 dentalatelier.de, 1
+dentalbee.com.au, 1
 dentalcolleges.tk, 1
 dentalcors.com, 1
 dentalib.mx, 1
@@ -42942,7 +43216,6 @@ dermatologyandlasergroup.com, 1
 dermax.tk, 1
 dermedia.tk, 1
 dermediq.nl, 1
-dermia.com, 1
 dermko.cz, 0
 dermlytics.pl, 1
 dermnet.ai, 1
@@ -43059,7 +43332,7 @@ designdecoration.info, 1
 designdecorativ.ro, 1
 designdirective.ca, 1
 designed.online, 1
-designedbyanthony.com, 1
+designedbyanthony.com, 0
 designedbyanthony.online, 1
 designengineering.com, 1
 designer-drug.com, 1
@@ -43081,6 +43354,7 @@ designinghongkong.com, 1
 designliving.gr, 1
 designmodernideas.tk, 1
 designnprint.nl, 1
+designprints.pro, 1
 designpro.tk, 1
 designsbyjanith.com, 1
 designscapessa.com, 1
@@ -43090,6 +43364,8 @@ designsociety.tk, 1
 designstripe.com, 0
 designsystem.gov.scot, 1
 designtrc.com, 1
+designviewer.net, 1
+designviewer.org, 1
 desim.cc, 1
 desimpelaere.eu, 1
 desinfectantemanos.org, 1
@@ -43100,14 +43376,78 @@ desinsectisation.ma, 1
 desiplex.tk, 1
 desiraj.com, 1
 desire-host.tk, 1
+desireeburch.co.uk, 1
 desireeburch.com, 1
 desireeburch.net, 1
+desireeburch.org, 1
+desireeburch.org.uk, 1
+desireeburch.uk, 1
 desirefans.fr, 1
 desirememory.cf, 1
 desirenet.ro, 1
 desish.cf, 1
 desitales2.com, 1
 desivideos.tk, 1
+desjoyaux-aachen.de, 1
+desjoyaux-augsburg.de, 1
+desjoyaux-baden-baden.de, 1
+desjoyaux-bamberg.de, 1
+desjoyaux-basel.ch, 1
+desjoyaux-berlin.de, 1
+desjoyaux-bern.ch, 1
+desjoyaux-braunschweig.de, 1
+desjoyaux-bremen.de, 1
+desjoyaux-bremerhaven.de, 1
+desjoyaux-chiemgau.de, 1
+desjoyaux-dortmund.de, 1
+desjoyaux-dresden.de, 1
+desjoyaux-duesseldorf.de, 1
+desjoyaux-duisburg.de, 1
+desjoyaux-erfurt.de, 1
+desjoyaux-essen.de, 1
+desjoyaux-flensburg.de, 1
+desjoyaux-freiburg.de, 1
+desjoyaux-goettingen.de, 1
+desjoyaux-hamburg-sued.de, 1
+desjoyaux-hannover.de, 1
+desjoyaux-hegau.de, 1
+desjoyaux-kaernten.at, 1
+desjoyaux-kaiserslautern.de, 1
+desjoyaux-karlsruhe.de, 1
+desjoyaux-kassel.de, 1
+desjoyaux-koblenz.de, 1
+desjoyaux-koeln.de, 1
+desjoyaux-leipzig.de, 1
+desjoyaux-mannheim.de, 1
+desjoyaux-marburg.de, 1
+desjoyaux-muenchen.de, 1
+desjoyaux-muenster.de, 1
+desjoyaux-oldenburg.de, 1
+desjoyaux-osnabrueck.de, 1
+desjoyaux-plauen.de, 1
+desjoyaux-regensburg.de, 1
+desjoyaux-rostock.de, 1
+desjoyaux-roth.de, 1
+desjoyaux-saarland.de, 1
+desjoyaux-salzburgerland.at, 1
+desjoyaux-schwerin.de, 1
+desjoyaux-siegen.de, 1
+desjoyaux-sinsheim.de, 1
+desjoyaux-st-gallen.ch, 1
+desjoyaux-st-poelten.at, 1
+desjoyaux-stuttgart.de, 1
+desjoyaux-trier.de, 1
+desjoyaux-ulm.de, 1
+desjoyaux-wendland.de, 1
+desjoyaux-wetterau.de, 1
+desjoyaux-wetzikon.ch, 1
+desjoyaux-wien-sued.at, 1
+desjoyaux-wiesbaden.de, 1
+desjoyaux-winterthur.ch, 1
+desjoyaux-wuerzburg.de, 1
+desjoyaux-zuerichsee.ch, 1
+desjoyaux-zwickau.de, 1
+desjoyaux.ch, 1
 deskdesign.nl, 0
 deskeen.fr, 1
 desknas.com.br, 1
@@ -43181,6 +43521,7 @@ desyatnichenko.ml, 1
 desygner.com, 0
 desynced.rocks, 1
 det-blev-ingen-cd.se, 1
+det-libr32.ru, 1
 det-te.ch, 1
 detailedimage.com, 1
 detailgurus.com, 1
@@ -43253,6 +43594,7 @@ deuro.net, 1
 deurs.fr, 1
 deurwaardersveilingen.nl, 1
 deusarodrigues.com.br, 1
+deuskai.com, 1
 deustech-media.tk, 1
 deustech.tk, 1
 deutsche-finanzagentur.de, 1
@@ -43449,7 +43791,6 @@ devs-env.com, 1
 devs-from.asia, 1
 devsaran.com, 1
 devsectools.com, 1
-devsfield.com, 1
 devsigh.io, 1
 devskyport.com, 1
 devslash.net, 1
@@ -43539,7 +43880,6 @@ dffgpro.de, 1
 dfg.re, 1
 dfiik.com, 1
 dfkp.de, 0
-dfm.ae, 0
 dfmfactory.com, 1
 dfmn.berlin, 1
 dfmvf.org, 1
@@ -43709,6 +44049,7 @@ diai.gq, 1
 diai.ml, 1
 diai.tk, 1
 diaiai.com, 1
+diakoniacrm.com, 1
 diakonie-michaelshoven.de, 1
 dial.directory, 1
 dialadigger.net.au, 1
@@ -43782,6 +44123,7 @@ diapuls.ru, 0
 diare-na-miru.cz, 1
 diari.cloud, 1
 diario-egipto.com, 1
+diario-fit.com, 1
 diariodearaxa.com.br, 1
 diariodebalsas.com.br, 1
 diariodelistmo.com, 1
@@ -43798,7 +44140,6 @@ diasporan.gq, 1
 diasporan.ml, 1
 diaspordc.com, 1
 diaszporaprojekt.org, 1
-diat-app.com, 1
 diatr.us, 1
 diatrofi-ygeia.gr, 1
 diavolt.com, 1
@@ -43846,6 +44187,7 @@ diclofenactopical.tk, 1
 dico-charentais.tk, 1
 dicoado.org, 1
 dicoeste.com, 1
+dicomcore.com, 1
 dicomed.tk, 1
 dicomp.com.br, 1
 dicomsoftware.com, 1
@@ -44119,6 +44461,8 @@ digital-watchdog.com, 1
 digital.gob.es, 1
 digital.gov, 1
 digital.govt.nz, 1
+digital.one, 1
+digitaladept.io, 1
 digitaladl.au, 1
 digitalagencynetwork.com, 1
 digitalakatsuki.com, 1
@@ -44149,14 +44493,12 @@ digitalcheck.com, 1
 digitalchefs.nl, 1
 digitalchurch.ng, 1
 digitalcircusmerch.com, 0
-digitalcitizens.uk, 1
 digitalclaim.de, 1
 digitalcodes.info, 1
 digitalcoffeepodcast.com, 1
 digitalcolony.com, 1
 digitalcolposcopy.com, 1
 digitalcomponents.de, 1
-digitalcompudev.biz, 1
 digitalconcrete.co.uk, 1
 digitalconnect.cr, 1
 digitalcourage.de, 1
@@ -44241,6 +44583,7 @@ digitalnomadsunderground.com, 1
 digitalnovasphere.com, 1
 digitalo.cz, 1
 digitaloath.com, 1
+digitalpharmalab.com, 1
 digitalphone.tk, 1
 digitalpiloten.org, 1
 digitalpivot.it, 1
@@ -44293,6 +44636,7 @@ digitecno.com, 1
 digitese.pt, 1
 digithex.com, 1
 digithub.tk, 1
+digitilix.com, 1
 digitizemyvideo.com, 1
 digitizer.co.il, 1
 digitkon.com, 1
@@ -44373,7 +44717,7 @@ dillewijnzwapak.nl, 1
 dillonco.gov, 1
 dillonm.io, 1
 dillynbarber.com, 0
-dilmarames.com, 0
+dilmarames.com, 1
 dilolabs.fr, 1
 dim.rv.ua, 1
 dimade.org, 1
@@ -44401,6 +44745,7 @@ dimez.ru, 1
 dimfin.ru, 1
 dimiro.co.tz, 1
 dimism.eu, 1
+dimitarpetkovbakery.com, 1
 dimitri-davies.com, 1
 dimitri-papadimitriou.com, 1
 dimitri-papadimitriou.eu, 1
@@ -44422,6 +44767,7 @@ dimo.org, 1
 dimokratikiaristera.gr, 0
 dimoredimara.com, 1
 dimory.com, 1
+dimpulsion.be, 1
 dimseklubben.dk, 1
 dimtrade.rs, 1
 dina.wtf, 1
@@ -44506,7 +44852,6 @@ diplom-ru.tk, 1
 diplomatiegabon.ga, 1
 diplomaverify.com, 1
 diplomaverify.org, 1
-diplosint.com, 1
 dipocket.org, 0
 dipofa.de, 1
 dippydiva.com, 1
@@ -44568,6 +44913,7 @@ directorydisc.cf, 1
 directorydisc.ga, 1
 directoryworld.tk, 1
 directpaydayloansonline.ga, 1
+directprospecting.com, 1
 directstreet.tk, 1
 directsupplyinc.com, 1
 directtwo.solutions, 1
@@ -44589,6 +44935,7 @@ dirko.net, 0
 dirksencenter.org, 1
 dirkwolf.de, 0
 dirndl-tracht-tradition.de, 1
+dirobotas.lt, 1
 dirot7.co.il, 1
 dirsyncpro.org, 1
 dirt-street.tk, 1
@@ -44720,6 +45067,7 @@ discoverypublisher.com, 1
 discpersonalitytesting.com, 1
 discrede.tk, 1
 discreetpdf.com, 1
+discrema.com, 1
 discrypt.ca, 1
 discshop.co.nz, 1
 disctranulis.gq, 1
@@ -44729,7 +45077,6 @@ discuss-data.net, 1
 discuss.no, 1
 discussionner.com, 1
 discuzturkiye.tk, 1
-diseasewatch.co.uk, 1
 disengaged.tk, 1
 disenian.com, 1
 disenowebakus.net, 1
@@ -44787,6 +45134,7 @@ disinfestazioni.cagliari.it, 1
 disinfestazioni.caserta.it, 1
 disinfestazioni.catania.it, 1
 disinfestazioni.co, 1
+disinfestazioni.cosenza.it, 1
 disinfestazioni.firenze.it, 1
 disinfestazioni.genova.it, 1
 disinfestazioni.gorizia.it, 1
@@ -44799,10 +45147,13 @@ disinfestazioni.napoli.it, 1
 disinfestazioni.net, 1
 disinfestazioni.padova.it, 1
 disinfestazioni.pavia.it, 1
+disinfestazioni.pordenone.it, 1
 disinfestazioni.reggioemilia.it, 1
 disinfestazioni.rimini.it, 1
 disinfestazioni.roma.it, 1
+disinfestazioni.sondrio.it, 1
 disinfestazioni.torino.it, 1
+disinfestazioni.trapani.it, 1
 disinfestazioni.treviso.it, 1
 disinfestazioni.udine.it, 1
 disinfestazioni.varese.it, 1
@@ -44865,7 +45216,6 @@ disruptiveadvertising.com, 0
 dissectbuild.com, 1
 dissei.ai, 0
 dissention.biz, 1
-dissertationhelp.com, 1
 dissident.host, 1
 dissieux.com, 1
 dist.torproject.org, 0
@@ -44897,6 +45247,7 @@ distractors.tk, 1
 distress.ae, 1
 distri.com.ua, 1
 distribucionmayorista.online, 1
+distribucionstunel.es, 1
 distribuidora-online.com, 1
 distribuidoracristal.com.br, 1
 distribuidoradecierres.com, 1
@@ -44911,6 +45262,9 @@ distribution-iller.fr, 1
 distributordd.com, 1
 distributore.it, 1
 distributori.roma.it, 1
+district-cases.com, 1
+district-cases.net, 1
+district-cases.org, 1
 district08cnca.org, 1
 district09.gent, 1
 districtcourtislamabad.tk, 1
@@ -44943,6 +45297,7 @@ ditxse6.com, 1
 ditxse6.org, 1
 ditz-connect.de, 1
 div.energy, 1
+diva-app.de, 1
 divacresent.tk, 1
 divamengemudi.com, 1
 divas.joburg, 1
@@ -44953,7 +45308,6 @@ divegearexpress.com, 1
 divegearexpress.net, 1
 diveleasia.tk, 1
 divelement.ro, 1
-divelyon.fr, 1
 diveplan.org, 1
 diveprotocol.org, 1
 divergences.eu.org, 1
@@ -45019,6 +45373,8 @@ divort.org, 1
 divsea.com, 1
 divstack.io, 1
 divtag.nl, 1
+divvad.eu, 1
+divvad.pl, 1
 divviup.org, 1
 divvy.tk, 1
 divyahindi.com, 1
@@ -45052,7 +45408,6 @@ diyeventhire.co.nz, 1
 diyform.me, 1
 diymediahome.org, 1
 diysec.tk, 1
-diysolarbook.com, 1
 diyzealot.com, 1
 dizainkyhni.ml, 1
 dizalty-cloud.com, 1
@@ -45208,7 +45563,6 @@ djpiere.tk, 1
 djpippoalpar.tk, 1
 djprmf.com, 1
 djpromo.tk, 1
-djpump-diaphragmpump.com, 1
 djpyerr.tk, 1
 djquartz.ca, 1
 djramage.tk, 1
@@ -45266,7 +45620,6 @@ djwxw.cc, 1
 djyaman.tk, 1
 djyoungcruse.tk, 1
 djzeneyer.com, 1
-dk-kromeriz.cz, 1
 dk-squad.de, 1
 dk.search.yahoo.com, 0
 dk1818.cc, 1
@@ -45282,7 +45635,6 @@ dken.guru, 1
 dkern.eu, 1
 dkern.net, 1
 dkern.nl, 1
-dkern.org, 1
 dkgamers.tk, 1
 dkhf.ir, 1
 dki.de, 1
@@ -45318,13 +45670,6 @@ dlangbajn.com, 1
 dlangbajn.com.br, 1
 dlazmyslow.pl, 1
 dlbouncers.co.uk, 1
-dlcompare.co.uk, 1
-dlcompare.com, 1
-dlcompare.de, 1
-dlcompare.fr, 1
-dlcompare.it, 1
-dlcompare.pt, 1
-dlcompare.ru, 1
 dlcwilson.com, 1
 dlde.ru, 1
 dleet.com, 1
@@ -45378,7 +45723,6 @@ dm-drogeriemarkt.si, 1
 dm-drogeriemarkt.sk, 1
 dm-poepperl.de, 1
 dm-ppp.jp, 1
-dm-tools.co.uk, 1
 dm.at, 1
 dm.cw, 1
 dm.cz, 1
@@ -45399,6 +45743,7 @@ dmarc-analyse.de, 1
 dmarc-hd.org, 1
 dmarc.dk, 1
 dmarcexperts.com, 1
+dmarcmonitoring.co.uk, 1
 dmarcpal.com, 1
 dmarcsentry.com, 1
 dmarctester.com, 1
@@ -45457,7 +45802,7 @@ dmshynk.com, 1
 dmskaspr.com, 1
 dmslog.com, 1
 dmslog.com.br, 1
-dmsos.ai, 1
+dmsos.ai, 0
 dmstechnology.com, 0
 dmtcustoms.co.za, 1
 dmu.ac.ae, 1
@@ -45558,7 +45903,9 @@ dnscrawler.com, 1
 dnscrypt-blacklist.tk, 1
 dnscrypt.info, 1
 dnscrypt.nl, 1
+dnscubby.com, 1
 dnscurve.io, 1
+dnscurve.jp, 1
 dnsdns.today, 1
 dnsdoh.art, 1
 dnsecho.net, 1
@@ -45644,6 +45991,7 @@ doc8643.com, 1
 docabo.ch, 1
 docbb.de, 1
 docbox.ch, 1
+docbrisk.com, 1
 docbrown.dk, 1
 docbyte.com, 1
 doccafe.com, 1
@@ -45669,6 +46017,7 @@ docketsecure.com, 1
 dockflow.com, 1
 dockia.com.br, 1
 dockoontz.com, 1
+docksonerp.com, 1
 dockstarter.com, 1
 dockstore.org, 1
 dockysearch.com, 1
@@ -45681,6 +46030,7 @@ doconcall.ie, 1
 docortho.de, 1
 docplexus.com, 1
 docpost.ml, 1
+docq-mint.com, 1
 docquity.com, 1
 docracy.io, 1
 docrevolution.nl, 1
@@ -45691,6 +46041,7 @@ docs.tw, 1
 docsebikes.com, 1
 docsend.com, 1
 docserver1.co.uk, 1
+docshiftpro.com, 1
 docsity.com, 1
 docstoc.io, 1
 docsunited.net, 1
@@ -45788,6 +46139,7 @@ docwise.com, 1
 docwize.com, 1
 docwize.net, 1
 docxtemplater.com, 1
+docxviewer.net, 1
 doczlo.tk, 1
 doda.space, 1
 dodacommunity.tk, 1
@@ -45801,6 +46153,7 @@ doddy.tk, 1
 dodeal.fr, 1
 dodecaedro.tk, 1
 dodelf.com, 1
+dodeys.com, 1
 dodgecountymn.gov, 1
 dodgecountyne.gov, 1
 dodgevillewi.gov, 1
@@ -45859,12 +46212,12 @@ dogespeed.gq, 1
 dogespeed.ml, 1
 dogexsw.cc, 1
 dogfights.tk, 1
+dogforum.de, 1
 dogfriendly.co.uk, 1
 dogfriendlyplaces.eu, 1
 doggiespalace.nl, 1
 doggingclub.tk, 1
 doghandling.tk, 1
-doghome.com, 1
 doghousedigital.com, 1
 doghub.bg, 1
 doginaflat.com, 1
@@ -45936,6 +46289,8 @@ doku-gilde.de, 1
 dokuboard.com, 1
 dokuev.ga, 1
 dokument.tk, 1
+dokument24.dk, 1
+dokument24.se, 1
 dokuraum.de, 1
 dokz.net, 1
 dolandskeeterwar.com, 1
@@ -45985,6 +46340,7 @@ dollz.tk, 1
 dolmencleanroom.com, 1
 dolmeningenieria.com, 1
 dolmentree.tk, 1
+dolna.net, 1
 dolnolinevo.tk, 1
 dolo.tk, 1
 dolomiasdearagon.com, 1
@@ -46019,6 +46375,7 @@ domacizoo.cz, 1
 domadillo.com, 1
 domagination.com, 1
 domagovic.tk, 1
+domailit.com, 1
 domain-comparison.com, 1
 domain-privacy.org, 1
 domain-skachat.cf, 1
@@ -46094,10 +46451,12 @@ domenicods.tk, 1
 domeradzki.pl, 1
 domestiq.ro, 1
 domharmonia.bg, 1
+domharmonia2000.bg, 1
 domhos.tk, 1
 domialt.de, 1
 domian.cz, 1
 domiapp.ai, 1
+domiciliation-rapide.fr, 1
 domify.co.uk, 1
 dominanta-law.com, 1
 dominationgame.co.uk, 1
@@ -46176,19 +46535,14 @@ domus-global.cz, 1
 domus-rely.com, 1
 domushousing.com, 1
 domyassignments.com, 1
-domycasestudy.com, 1
 domycoding.com, 1
 domycoursework.com, 1
-domycreativewritings.com, 1
-domydissertations.com, 1
 domyessay.net, 1
 domyhomework123.com, 1
 domyiadaptacje.pl, 1
 domynetwork.com, 1
 domypapers.com, 1
 domyresearchpaper.com, 1
-domyreview.net, 1
-domyspeech.com, 1
 domythesis.net, 1
 domyzitrka.cz, 1
 domznak.ru, 1
@@ -46282,6 +46636,7 @@ donpietraos.tk, 1
 donplafon.ru, 1
 donpomodoro.com.co, 1
 donquix.nl, 1
+donrepublicanmovement.org, 1
 donsdoneriteautowash.com, 1
 donserdal.nl, 1
 donsgroupattire.com, 1
@@ -46335,6 +46690,7 @@ donwhen.nl, 1
 donwhen.org, 1
 dony.me, 1
 doo.is, 1
+dooball.co, 1
 dooby.fr, 1
 doodle.com, 1
 doodlegames.tk, 1
@@ -46367,7 +46723,6 @@ doornmore.com, 1
 doors-and-windows.tk, 1
 doorservice.ml, 1
 doorslite.ru, 1
-doorspector.com, 1
 doorsystemsweden.se, 1
 doortodoor.ml, 1
 doory.net, 1
@@ -46406,6 +46761,7 @@ dorams.one, 1
 dorbul.com, 1
 dorcelvision.com, 1
 dorco.be, 1
+doreltanase.com, 1
 doremy.be, 1
 dorfkultur.net, 1
 dorfzittig.de, 1
@@ -46425,7 +46781,6 @@ dormirmucho.com, 0
 dormitengernyikaland.hu, 1
 dormiu.com.br, 1
 dormkitty.com, 1
-dormmovein.com, 1
 dornesolutions.co.za, 1
 dorogaminina.tk, 1
 doroob.work, 1
@@ -46467,6 +46822,7 @@ doska.cf, 1
 doska.ru, 1
 doskapozora.tk, 1
 dosolutions.nl, 1
+dosomegood.ca, 1
 dosorbonne.com, 1
 dossierbaudet.nl, 1
 dossierprofacile.fr, 1
@@ -46481,6 +46837,7 @@ dosto.com.br, 1
 dosug.gq, 1
 dosug.so, 1
 dosugru.gq, 1
+dosya.at, 1
 dosyaa.tk, 1
 dosyakurtarma.com, 1
 dosyanet.cf, 1
@@ -46499,6 +46856,7 @@ dotcommawards.com, 1
 dotcompany.com.br, 1
 dotcomtest02-single.azurewebsites.net, 1
 dotconnor.com, 0
+dotdashtech.com, 1
 doterra.com, 1
 dotesports.com, 1
 dotfile.tk, 1
@@ -46624,6 +46982,7 @@ doveconviene.it, 1
 dovecotedental.co.uk, 1
 dovemoe.com, 1
 dovenzorgmalawi.nl, 1
+doveriex.com, 1
 doverma.gov, 1
 doverye.tk, 1
 doveskyger.site, 1
@@ -46798,7 +47157,6 @@ dr-nope.de, 0
 dr-nosrat.tk, 1
 dr-notemann.de, 1
 dr-ostapowicz.de, 1
-dr-perfume.com, 1
 dr-store.ru, 1
 dr-tsanova.com, 1
 dr-vlasak.cz, 1
@@ -46924,6 +47282,7 @@ drap.app.br, 0
 drapeauxdespays.fr, 1
 draper.wtf, 1
 draperutah.gov, 1
+drappel.app, 1
 drardiving.com, 1
 drarjunpai.com, 1
 dras.hu, 1
@@ -46933,6 +47292,7 @@ drastik.cz, 1
 drata.com, 1
 drathaisdentista.com.br, 1
 dratini0.hu, 1
+dratio.co.il, 1
 draugr.de, 1
 draup.com, 1
 draussen.tk, 1
@@ -46982,10 +47342,7 @@ drdeath.tk, 1
 drdeepikasclinic.com, 1
 drdinero.com, 1
 drdipilla.com, 1
-drdivyanshgupta.com, 1
-drdivyanshgupta.in, 1
 drdixitcosmeticdermatology.com, 1
-drdomain.com, 1
 drdripplumbingsydney.com.au, 1
 drduru.com, 1
 dreadbyte.com, 0
@@ -47063,7 +47420,6 @@ dreamy-flat-lyon.fr, 1
 dreamytheatre.com, 1
 dreatho.com, 1
 dreception.com, 1
-drechsel.xyz, 1
 drechsler-forum.de, 1
 dredes.es, 0
 dredwerkz.tk, 1
@@ -47278,7 +47634,6 @@ drmtransit.com, 1
 drmvl.org, 1
 drnatura.fr, 1
 drnicktung.com, 1
-drobina.top, 1
 drobny-app.work, 1
 drogaleste.com.br, 1
 drogariasnovafarma.com.br, 1
@@ -47297,6 +47652,7 @@ droitalecole.org, 1
 droitbail.fr, 1
 dromax.hu, 1
 dromotique.com, 1
+dron8.us, 1
 dronalti.fr, 1
 drone-it.net, 0
 drone-laws.com, 1
@@ -47329,6 +47685,7 @@ droomhuis-in-zuid-holland-kopen.nl, 1
 drooving.com, 1
 drop-zone.tk, 1
 dropaposty.com, 1
+droparix.com, 1
 dropbox.com, 1
 dropboxer.net, 1
 dropchat.cf, 1
@@ -47364,6 +47721,7 @@ drozd.biz, 1
 drozera.com, 1
 drpariafoulady.com, 1
 drpatyuen.com, 1
+drpeniq.com, 1
 drpetervoigt.ddns.net, 1
 drpetervoigt.de, 1
 drpico.com.au, 1
@@ -47389,7 +47747,6 @@ drsom.com, 1
 drsoul.band, 1
 drstephanieteotia.com, 1
 drsturgeonfreitas.com, 1
-drsurvey.com, 1
 drt.org.nz, 1
 drtchegorko.ru, 1
 drthalhammer.at, 1
@@ -47445,7 +47802,6 @@ druwe.net, 0
 druznek.rocks, 1
 druznek.xyz, 1
 druzya.store, 1
-drv.gov.ua, 1
 drvanessaphua.com, 1
 drvonschwarz.com, 1
 drwang.group, 0
@@ -47472,7 +47828,6 @@ dryskin.ga, 1
 dryskin.gq, 1
 dryskin.ml, 1
 dryskin.tk, 1
-drywall.com.co, 1
 drywallresponse.gov, 1
 dryzgov.tk, 1
 drzhnn.com, 1
@@ -47616,6 +47971,7 @@ dtnx.social, 1
 dtnxny.com, 1
 dtrifonov.cf, 1
 dts-arabia.com, 1
+dts9.com, 1
 dtslab.bg, 1
 dttlib.com, 1
 dtto.com, 1
@@ -47635,7 +47991,6 @@ dualuniverse.game, 1
 duama.top, 1
 duanre.tk, 1
 duanything.com, 1
-duanziwx.com, 1
 duarteeleiteconsultoria.com.br, 1
 duashpi.al, 1
 dubachinn.com, 1
@@ -47660,6 +48015,7 @@ dubboskills.com.au, 1
 dubcowa.tk, 1
 dubex.de, 1
 dubielconsulting.de, 1
+dubiznes.ae, 1
 dubl.tk, 1
 dublesepet.com, 1
 dublinguide.ie, 1
@@ -47758,6 +48114,7 @@ duhivip.ml, 1
 duhs.edu.pk, 1
 duhurensohn.de, 1
 duhy.sk, 1
+duiclassonlineaz.com, 1
 duiker101.tk, 1
 duitse-herders.tk, 1
 duizhangs.tk, 1
@@ -47797,7 +48154,6 @@ dumax.fr, 1
 dumb-laws.net.ru, 1
 dumbdrinker.com, 1
 dumbeartech.com, 1
-dumbphone.so, 1
 dumek.com, 1
 dumek.it, 1
 dumeng.org, 1
@@ -47808,6 +48164,7 @@ dumpper.ch, 1
 dumpper.com, 1
 dumspiro.ch, 1
 dunaev-tver.ru, 1
+dunaliellasalina.com, 1
 dunangel.com, 1
 dunassyn.com, 1
 dunatos.tk, 1
@@ -47913,7 +48270,6 @@ durianexpressdelivery.com.sg, 1
 duriantech.net, 1
 duriemas.com, 1
 durl.name, 1
-durodyne.com, 1
 duroterm.ro, 1
 durtk.com, 1
 durust.ai, 1
@@ -48041,16 +48397,15 @@ dvw1xx.net, 1
 dvx.cloud, 1
 dw-connect.org, 1
 dw-loewe.de, 1
-dw-software.de, 1
 dw6.cn, 1
 dw9.cn, 1
 dwaire.com, 0
 dwarf.com.tw, 1
-dwarkin.com, 1
 dweilorkest-frederikshaven.tk, 1
 dwgeneralcontractors.com, 1
 dwgf.xyz, 1
 dwgofficezip.com, 1
+dwhq.uk, 1
 dwienzek.de, 1
 dwightd.com, 1
 dwightgunning.com, 1
@@ -48075,6 +48430,7 @@ dwz-solutions.eu, 0
 dwz-solutions.net, 0
 dx-revision.com, 1
 dxa.io, 0
+dxb.io, 1
 dxcv.net, 1
 dxfootball.tk, 1
 dxgl.info, 1
@@ -48164,7 +48520,7 @@ dynamicengine.com, 1
 dynamicfireworks.co.uk, 1
 dynamicfriction.com, 1
 dynamicini.org, 1
-dynamicpl.us, 1
+dynamiclogodesigns.com, 1
 dynamicquantum.net, 1
 dynamicroofingconcepts.com, 0
 dynamicsandlearning.com, 1
@@ -48203,7 +48559,7 @@ dynx.pl, 1
 dyode.com, 1
 dyor.io, 1
 dypromed.com, 1
-dyremyhr.no, 0
+dyremyhr.no, 1
 dyrenesverden.no, 1
 dyrkar.se, 1
 dyrkshop.com, 1
@@ -48298,6 +48654,7 @@ dziecismoka.pl, 1
 dziekonski.com, 1
 dziennikpress.pl, 1
 dziscover.com, 1
+dziudziu.pl, 1
 dziura.email, 0
 dziurdzia.pl, 1
 dziv.net, 1
@@ -48511,7 +48868,7 @@ e2ee-meet.de, 1
 e2epartners.org, 1
 e2essentialelements.com, 1
 e2feed.com, 1
-e2i.com.sg, 1
+e2i.com.sg, 0
 e2net.social, 1
 e30.ee, 1
 e30gruppe.com, 1
@@ -48569,10 +48926,12 @@ eaglecrest.us, 1
 eagleequipment.ca, 1
 eagleeye.news, 1
 eagleeyeroof.com, 1
+eagleeyesolutions.us, 1
 eaglefireid.gov, 1
 eaglegrove.gov, 1
 eaglehaslended.com, 1
 eaglelakefl.gov, 1
+eaglemoe.com, 1
 eaglenusa.my.id, 1
 eaglepasstx.gov, 1
 eagler.tk, 1
@@ -48635,6 +48994,7 @@ earchi.org, 1
 earhealthsolutions.co.uk, 1
 earlsttech.ca, 1
 early-etudes.com, 1
+earlycheck.in, 1
 earlyeditiontoastmasters.com, 1
 earlyfro.st, 1
 earlyfrost.com, 1
@@ -48819,6 +49179,7 @@ easyhome.eu, 1
 easyhome.info, 1
 easyhome.org, 1
 easyhomebiz.tk, 1
+easyhq.tech, 1
 easyhtml.tk, 1
 easyimmo.ag, 1
 easyimmo.biz, 1
@@ -48840,10 +49201,11 @@ easylogics.tk, 1
 easymathss.site, 1
 easymeditation.tk, 1
 easymission.ch, 1
+easymortgagesbyhaig.com, 1
 easymotionskin-japan.jp, 1
-easymove.ca, 0
-easymove.com, 0
-easymovecontainers.com, 0
+easymove.ca, 1
+easymove.com, 1
+easymovecontainers.com, 1
 easynm.cn, 1
 easynotary.ch, 1
 easynotes4u.com, 1
@@ -48854,7 +49216,6 @@ easypassport.co, 1
 easypay.bg, 1
 easypayment.cf, 1
 easypayments.pro, 1
-easypds.com.au, 1
 easypets.fr, 0
 easyplans.co, 1
 easypost.com, 1
@@ -48885,7 +49246,6 @@ easytokill.tk, 1
 easytrackghana.com, 1
 easytube.ga, 1
 easytype.link, 1
-easyunion.com, 1
 easywebhosting.tk, 1
 easyweenies.com, 1
 easywin.ml, 1
@@ -48897,6 +49257,7 @@ eat-that.tk, 1
 eat-the-world.ch, 1
 eat24shoppingmall.com, 1
 eatandsleep.jp, 1
+eatara.pk, 1
 eatdrinktalk.net, 1
 eatechled.com, 1
 eatery.co.il, 1
@@ -48982,6 +49343,7 @@ ebdaa-business.com, 1
 ebdadvisory.com, 1
 eben18.net, 1
 ebenda.org, 1
+ebenica.sk, 1
 ebenvloedaanleggen.nl, 1
 eberls.com, 0
 eberspacher-rus.ru, 1
@@ -48993,7 +49355,6 @@ ebfx.net, 1
 ebics.cz, 1
 ebics.hu, 1
 ebics.sk, 1
-ebiene.com, 1
 ebike-connect.com, 1
 ebikemod.de, 1
 ebingwa.co.ke, 1
@@ -49014,6 +49375,7 @@ ebola-hosting.cz, 1
 ebolacharts.ga, 1
 ebolavirus.tk, 1
 ebony.social, 1
+ebonycammers.com, 1
 ebonyfantasies.com, 1
 ebonylog.com, 1
 ebonymgp.com, 1
@@ -49056,6 +49418,7 @@ ebsedu.org, 1
 ebuha.ga, 1
 ebuku.tk, 1
 eburg.ml, 1
+eburseal.me, 1
 ebury.com, 1
 ec-baran.de, 1
 ec-bayreuth.de, 1
@@ -49107,7 +49470,6 @@ echelonag.com, 1
 echeng.com, 1
 echi.pw, 1
 echidna.com.au, 1
-echidnalock.com.au, 1
 echinus.solutions, 1
 echiquier-electronique.fr, 1
 echo-bms.com, 1
@@ -49131,6 +49493,7 @@ echoit.net.au, 1
 echomail.org, 1
 echopaper.com, 1
 echorecovery.org, 1
+echorelay.fi, 1
 echosdg.com, 1
 echosearch.co, 1
 echoserver.org, 1
@@ -49144,6 +49507,7 @@ echotone.tk, 1
 echovectra.io, 1
 echowave.io, 1
 echowish.ai, 1
+echox.live, 1
 echs.top, 1
 echt.ga, 1
 echtcache.ga, 1
@@ -49236,6 +49600,7 @@ ecohaus-pinklao-salaya.com, 0
 ecoheatcool.co.uk, 1
 ecohimdv.tk, 1
 ecohostingservices.uk, 1
+ecoimprovements.co.uk, 1
 ecoindia.tk, 1
 ecojob.ga, 1
 ecolala.my, 1
@@ -49567,6 +49932,7 @@ editspace.tk, 1
 edituracrimca.ro, 1
 editus.it, 1
 edityeet.com, 1
+edive.co.kr, 1
 edjo.us, 1
 edl.com.ph, 1
 edlinger.mobi, 1
@@ -49656,7 +50022,7 @@ educationconnect.tk, 1
 educationdepartment.ml, 1
 educationet.tk, 1
 educationfirst.ml, 1
-educationforracialequity.com, 0
+educationforracialequity.com, 1
 educationgov.tk, 1
 educationhighquality.ml, 1
 educationism.tk, 1
@@ -49695,6 +50061,7 @@ edumanage.tk, 1
 edumaritime.net, 1
 edumedcourses.com, 1
 edumerson.com, 1
+edumetric.ai, 1
 edumint.lt, 1
 edumontclasses.com, 1
 edunaut.com.au, 1
@@ -49853,9 +50220,7 @@ effectory.com, 1
 effectpointphotography.cf, 1
 effectualness.co.za, 1
 effectualness.web.za, 1
-effeizy.sk, 1
 effer.me, 1
-efferenthq.com, 1
 effex.ru, 1
 effexorgeneric.ml, 1
 efficiencyvermont.com, 1
@@ -49918,7 +50283,6 @@ efxclipse.org, 1
 efxsports.com, 1
 eg-quaternary-sci-j.net, 1
 eg22.com, 1
-eg7.co.jp, 1
 egabroaventuras.tk, 1
 egais.ml, 1
 egal24.de, 1
@@ -49983,6 +50347,7 @@ eglinlife.net, 1
 eglise-crc.be, 1
 egly.se, 1
 egm-sakura.com, 1
+egm.llc, 1
 egoclan.tk, 1
 egold-keeper.com, 1
 egomania.tk, 1
@@ -50052,6 +50417,7 @@ ehlersdanlos.tk, 1
 ehliyetcrm.com, 1
 ehliyetsinavsorulari.org, 1
 ehne.de, 1
+ehoaa.com, 1
 ehome.im, 1
 ehorizon.jp, 1
 ehourapp.com, 1
@@ -50089,6 +50455,7 @@ eichinger-stelzl.de, 1
 eichler.work, 1
 eichplatzareal.de, 1
 eidelpes.info, 1
+eidren.ai, 1
 eifach.top, 1
 eifel-adventure.de, 1
 eifel.website, 1
@@ -50168,6 +50535,7 @@ eirik.eu, 1
 eiriksdottir.is, 1
 eirikyrolae.tk, 1
 eis.org.uk, 1
+eisa.club, 1
 eisaev.ru, 1
 eisblau.org, 1
 eisei-iinkai.com, 0
@@ -50194,6 +50562,7 @@ ej.gov, 1
 ej.uz, 1
 ejarellano.com, 1
 ejcabinets.com, 1
+ejchproyectos.cl, 1
 ejderrapgott.de, 1
 ejdv-anmeldung.de, 1
 eje.cz, 1
@@ -50301,6 +50670,7 @@ eksisozluk.com, 0
 eksperiments.lv, 1
 ekspert.tk, 1
 ekspertka.com.pl, 1
+ekssl.com, 1
 ekusoft.sk, 1
 ekwador.com, 1
 ekyu.moe, 1
@@ -50329,6 +50699,7 @@ elaheze.com, 0
 elahuehuete.art, 1
 elaine.is, 1
 elainerock.com, 1
+elaineworkspace.my.id, 1
 elakiri.cf, 1
 elalmibar.com, 1
 elamcy.com, 1
@@ -50337,6 +50708,7 @@ elanasport.com, 1
 elanis.eu, 1
 elaon.de, 0
 elar.tk, 1
+elara-cortex.com, 1
 elarcodenieves.es, 1
 elariannews.ml, 1
 elartedelaguerra.tk, 1
@@ -50354,7 +50726,6 @@ elb500ttl.nl, 1
 elba-elba.tk, 1
 elba-hotel.tk, 1
 elbaal.gov, 1
-elbaradei.com, 1
 elbarcorecords.com, 1
 elbattack-entruempelung.de, 1
 elbaufwaerts.de, 1
@@ -50389,7 +50760,6 @@ elcin.tk, 1
 elcoenergy.pl, 1
 elcofrecolecciones.com, 1
 elcoict.pl, 1
-elcom.au, 1
 elcom.com.au, 1
 elcom.net.au, 1
 elcomcms.au, 1
@@ -50422,8 +50792,6 @@ elderblade.com, 1
 elderblade.net, 1
 elderbladelegacy.com, 1
 elderbladelegacy.net, 1
-elderbladesaga.com, 1
-elderbladesaga.net, 1
 eldercare.gov, 1
 eldercare.net.au, 1
 eldercaring.ca, 0
@@ -50439,6 +50807,7 @@ elderscrolls.tk, 1
 elderscrollsforum.org, 1
 eldersindia.com, 1
 eldhestar.is, 1
+eldiarioestatico.com, 1
 eldiedesign.com, 1
 eldin.ba, 1
 eldinturkic.com, 1
@@ -50455,6 +50824,8 @@ elearning.taipei, 1
 elearningi.pl, 1
 elearningpilot.com, 1
 eleather.it, 1
+elecinfra.com, 1
+elecinfra.fr, 1
 electa-sourcing.com, 1
 electangelabirney.com, 1
 electerious.com, 1
@@ -50478,6 +50849,7 @@ electric-samara.tk, 1
 electric-vault.co.uk, 1
 electrical-schools.com, 1
 electricalandelectronicsengineerinformation.ga, 1
+electricalbyrichrico.com, 1
 electricalengineeringapp.com, 1
 electricalengineers.tk, 1
 electricalfencingedenvale.co.za, 1
@@ -50580,7 +50952,6 @@ elegantseagulls.com, 0
 eleganza.ga, 1
 elegientrenar.com, 1
 elejordemarketingconsultancy.com, 1
-elekcig.se, 1
 elekner.tk, 1
 eleks.ch, 1
 eleks.com, 1
@@ -50607,6 +50978,7 @@ elektro-liebeskind.de, 1
 elektro-mag.com, 1
 elektro-metz.de, 1
 elektro-pfeiffer.de, 1
+elektro-rechner.ch, 1
 elektro-reibsch.de, 1
 elektro-stock.de, 1
 elektro-wandelt.de, 1
@@ -50799,7 +51171,6 @@ elhombreinvierno.es, 1
 elhombrepez.tk, 1
 elhossari.com, 1
 elhuesero.com, 1
-eli.ad, 1
 eliaden.no, 1
 eliae.pro, 1
 eliamakingmemories.co.nz, 1
@@ -50834,7 +51205,6 @@ eligimed.com, 1
 eligrey.com, 1
 elihost.com, 1
 elijahbrown.tk, 1
-elijahfrost.com, 1
 elijahgrey.com, 1
 elijahtreefelling.com, 1
 elikers.ml, 1
@@ -50853,6 +51223,7 @@ elinux.co.in, 1
 eliodinino.com, 1
 eliolita.com, 1
 eliotchs.org, 1
+eliott.be, 1
 eliottlavier.com, 1
 elipsplastics.com, 1
 elis2go.com, 1
@@ -50915,7 +51286,6 @@ elitedns.org, 1
 elitegameservers.net, 1
 elitehouse.tk, 1
 eliteimsolutions.com, 1
-elitelearning.com, 1
 elitemud.tk, 1
 elitemuscleworx.com, 1
 elitenovice.tk, 1
@@ -50944,6 +51314,7 @@ elizabethtown-ny.gov, 1
 elizadc.me, 1
 elizafranklin.com, 1
 elizaminami.com.br, 1
+elizaorlins.com, 1
 eljef.me, 1
 elk-beauty.com, 1
 elka-piter.ga, 1
@@ -51020,7 +51391,6 @@ elloadingjr.ga, 1
 ellocursos.com.br, 1
 ellsaesser.net, 1
 ellty.com, 1
-ellwoodtechnology.ca, 1
 ellye.fr, 1
 ellyscakes.com, 1
 ellyson.io, 1
@@ -51057,6 +51427,7 @@ elo-rocket.com, 1
 eloapp.co.uk, 1
 elobservador.tk, 1
 elocals.me, 1
+elocent.com, 1
 elodees.com, 1
 elodieclerc.ch, 1
 elodrias.de, 1
@@ -51090,7 +51461,6 @@ elphnt.io, 0
 elpida.io, 1
 elpincho.tk, 1
 elpo.net, 1
-elportolaundry.com, 1
 elpradopaloalto.com, 1
 elpreciosostud.com, 1
 elpreco.ro, 1
@@ -51139,7 +51509,7 @@ eltec.es, 1
 eltern-kind-musik.ch, 1
 eltern-verein.ch, 1
 elternforen.com, 1
-elternkunst.ch, 1
+elternkunst.ch, 0
 elternverein-utzenstorf.ch, 1
 elternzimmer.de, 1
 eltexsoft.com, 1
@@ -51264,7 +51634,6 @@ emaps.tk, 1
 emarhotel.bg, 1
 emaride.ae, 0
 emarketingmatters.com, 1
-emarsoft.com, 1
 emas-beja.pt, 1
 emaspace.com, 1
 emate.cloud, 1
@@ -51275,6 +51644,7 @@ emazrin.tk, 1
 emba.au, 1
 embaleo.com, 1
 embaleo.es, 1
+emballagesleclair.com, 1
 embarcados.com.br, 0
 embark.studio, 1
 embarkcard.com, 1
@@ -51307,6 +51677,7 @@ embracecontext.com, 1
 embracethedarkness.co.uk, 1
 embracezine.tk, 1
 embrapolsul.com.br, 1
+embroidu.com, 1
 embryooptions.com, 1
 embuscadedividendo.com.br, 1
 emccr-ehtp.com, 1
@@ -51358,6 +51729,7 @@ emergencydispatch.org, 1
 emergencynewcastle.com.au, 1
 emergencyportal.tk, 1
 emergingindustryprofessionals.com, 1
+emergirseguros.com.br, 1
 emero.de, 0
 emersoncanada.ca, 1
 emersonreview.tk, 1
@@ -51367,6 +51739,7 @@ emetodebok.no, 1
 emex.ro, 1
 emf.org.au, 1
 emguidance.com, 1
+emhenriksson.com, 1
 emi.im, 1
 emielraaijmakers.nl, 1
 emigrantes.tk, 1
@@ -51418,6 +51791,7 @@ emiratesairline.co.uk, 0
 emirefek.net, 1
 emirfurkan.com, 1
 emirhan.fr, 1
+emirhanerdal.com, 1
 emirichardson.com, 1
 emisoralavozdedios.tk, 1
 emissionsgroup.com, 1
@@ -51468,6 +51842,7 @@ emo.care, 1
 emo.ie, 1
 emocionestlp.com, 1
 emocionypensamiento.com, 1
+emocop.com, 1
 emoforum.tk, 1
 emoji-meaning.org, 1
 emoji-symbols.org, 1
@@ -51518,11 +51893,14 @@ empirefinancialresearch.com, 1
 empirehotelnyc.com, 1
 empirelevel.eu, 1
 empireliverfoundation.org, 1
+empireprotection.global, 1
 empiricinfotech.com, 1
 empiriolabs.ai, 1
 emploi-international.net, 1
 emploi-saintefoytarentaise.fr, 1
+emplovia-whistleblowing.com, 1
 employeeexpress.gov, 1
+employeelawnewyork.com, 1
 employeemanual.com.au, 1
 employeemonitoringsoftware.co.uk, 1
 employeesupport.co.uk, 1
@@ -51551,7 +51929,6 @@ emporiumbeverages.com, 1
 empost.eu, 1
 empowerdb.com, 1
 empowerdxlab.com, 1
-empowered-decision.com.au, 1
 empoweredpatientradio.com, 1
 empoweren.com, 1
 empowergroup.global, 1
@@ -51577,7 +51954,6 @@ emprunterlivre.ci, 1
 empsi-sup.com, 1
 emptiness.cf, 1
 empty.host, 1
-empty.tokyo, 1
 emptybox.com, 1
 emptybox.org, 1
 emptysmile.tk, 1
@@ -51635,6 +52011,7 @@ en-save.com, 1
 en-wp.com, 1
 en-wp.org, 1
 en0.io, 1
+en0.sh, 1
 en4rab.co.uk, 1
 enable-javascript.com, 1
 enabling.ga, 1
@@ -51924,6 +52301,7 @@ enfilade.guide, 1
 enfinnit.com, 1
 enflow.nl, 1
 enfluentia.com, 1
+enfoa.com, 1
 enforcegate.com, 1
 enforcement-trends-dev.azurewebsites.net, 1
 enforcement-trends-test.azurewebsites.net, 1
@@ -51965,6 +52343,7 @@ engg.ca, 1
 enggar.tk, 1
 engie-energia.pe, 1
 engie-laadpalen.nl, 0
+engiflex.be, 1
 engima.nl, 1
 enginebase.nl, 1
 engineer-kobe.ga, 1
@@ -51982,6 +52361,7 @@ enginess.io, 1
 engins.fr, 1
 enginsight.com, 1
 enginytech.com, 1
+engitax.com.br, 1
 engitix.com, 1
 engivision.org, 1
 engl-amps.com, 1
@@ -52079,6 +52459,7 @@ enlacesgranotas.tk, 1
 enlacolonia.com, 1
 enlamochiladeadri.com, 1
 enlasnubes.tk, 1
+enlasterrenas.com, 1
 enlaztravel.com, 1
 enlightenspeech.com, 1
 enlightsec.se, 1
@@ -52219,6 +52600,7 @@ entheogens.com, 1
 entheor.com, 1
 enthrallinggumption.com, 1
 enticingai.com, 1
+entidalia.com, 1
 entire.com, 1
 entire.io, 1
 entitlementtrap.com, 1
@@ -52478,9 +52860,11 @@ epicmusicradio.ml, 1
 epicnpc.com, 1
 epicontech.com, 1
 epicpages.com, 1
+epicparty.gg, 1
 epicridesbahamas.com, 1
 epicsecure.de, 1
 epicserver.ru, 1
+epicservertf2.com, 1
 epicteam.tk, 1
 epicteller.com, 0
 epicvistas.com, 1
@@ -52493,7 +52877,6 @@ epikchat.com, 1
 epilazione.it, 1
 epilepsy-channelopathy.org, 1
 epilis.gr, 1
-epilogseries.com, 1
 epimystic.com, 1
 epin-store.ae, 1
 epionemedicine.dk, 1
@@ -52551,9 +52934,8 @@ eprisephoto.com, 1
 eprom.cf, 1
 epropertyplus.com, 1
 eprosto.cf, 1
-eprzybornik.pl, 1
 epsamsg.com, 1
-epsilogix.com, 0
+epsilogix.com, 1
 epsilon.photography, 1
 epsilontel.com, 1
 epsm-somme.fr, 1
@@ -52598,6 +52980,7 @@ equiac.com, 1
 equibudx.com, 1
 equicad.com, 1
 equidam.com, 1
+equidiary.com, 1
 equifaxid.com, 1
 equifaxobjection.com, 1
 equil.pl, 1
@@ -52804,7 +53187,6 @@ erli.pl, 1
 ermak.tk, 1
 erman.ga, 1
 ermanyaman.com.tr, 1
-ermaseedseg.com, 1
 ermeglio.com, 1
 ermitano.cf, 1
 ern.digital, 1
@@ -52836,7 +53218,6 @@ erosmowy.pl, 1
 erosofia.tk, 1
 erosvet.cz, 1
 eroticjuggs.com, 1
-eroticmassage.barcelona, 1
 eroticmassagevegas.com, 1
 eroticom.hr, 1
 eroticspice.com, 1
@@ -52863,6 +53244,8 @@ errekaweb.tk, 1
 errlytics.com, 1
 errolmarkland.com, 1
 erronort.com, 1
+error-codes.net, 1
+error-codes.org, 1
 error-production.de, 1
 error.fail, 1
 error.org, 1
@@ -52936,7 +53319,6 @@ esagente.com, 1
 esajokinen.net, 1
 esame-di-professione-cinestetica.ch, 1
 esamsur.tk, 1
-esan.ai, 1
 esannews.com, 1
 esasafe.com, 0
 esatn.gov, 1
@@ -53058,6 +53440,7 @@ esgr.in, 1
 esgrevents.mil, 1
 esh.ink, 1
 eshfc.com.au, 1
+eshnetwork.space, 1
 eshoeft.com, 1
 eshop-prices.com, 1
 eshopcore.dk, 1
@@ -53069,7 +53452,6 @@ esideshop.com, 1
 esiedu.com, 1
 esiga.mx, 1
 esign.sh, 1
-esignandpay.net, 1
 esignering.se, 1
 esike.hu, 1
 esiliati.org, 1
@@ -53218,7 +53600,6 @@ essaybrand.com, 1
 essaychat.com, 1
 essaycoupons.com, 1
 essaydirectory.com, 0
-essayforsale.net, 1
 essayforum.com, 1
 essayhave.com, 1
 essayjob.com, 1
@@ -53251,7 +53632,6 @@ essentta.com, 1
 essenttamarketplace-essenttamarketplaceqa.azurewebsites.net, 1
 essenzarj.com, 1
 esseriumani.com, 1
-essex.cc, 1
 essexcountyvermont.gov, 1
 essexhighways.org, 1
 essexregionalnj.gov, 1
@@ -53320,6 +53700,8 @@ estherstasiniewicz.com, 1
 esthesoleil.jp, 1
 estheticlabs.fr, 1
 estilopack-loja.com.br, 1
+estimo-ai.ca, 1
+estimo-ai.com, 1
 estintori.roma.it, 1
 estioffice.co.il, 1
 estiv-ales.fr, 1
@@ -53428,6 +53810,7 @@ eternal-dementia.tk, 1
 eternal-lm.com, 1
 eternal-warriors.de, 1
 eternalabyss.int.eu.org, 1
+eternalaugust.com, 1
 eternalflame.cn, 1
 eternalguild.tk, 1
 eternalmountains.tk, 1
@@ -53503,10 +53886,10 @@ ethicsburg.gov, 1
 ethicsfirst.org, 0
 ethicsready.com, 1
 ethicsready.com.au, 1
+ethictips.com, 1
 ethika.com, 1
 ethil-faer.fr, 1
 ethio-jobs.net.et, 1
-ethiowisdom.com, 1
 ethiqueadvisory.com, 1
 ethitter.com, 1
 ethniki-antistasi-dse.gr, 1
@@ -53531,7 +53914,6 @@ etincelle.tk, 1
 etindustries.com, 1
 etiqa.tk, 1
 etiquetaswithlove.com, 1
-etisupport.ca, 1
 etitlelien.net, 1
 etke.cc, 1
 etlab.in, 1
@@ -53553,6 +53935,7 @@ etre-belle.tk, 1
 etre-vivant.fr, 0
 etreatify.com, 1
 etrecosmeticderm.com, 1
+etrenank.com, 1
 etrialsolutions.ca, 1
 etrialsolutions.com, 1
 etrolleybizstore.com, 1
@@ -53564,7 +53947,6 @@ etsem.media, 1
 etsmarconi.be, 0
 etspuka.de, 1
 etsradio.org, 1
-etsu.edu, 1
 ettbattreinternet.se, 1
 ettebiz.ai, 1
 ettebiz.com, 1
@@ -53896,6 +54278,7 @@ evalarmarket.ru, 1
 evalcom.co, 1
 evalcorp.com, 1
 evalesc.com, 1
+evalia.mu, 1
 evalinux.com, 1
 evallory.com.br, 1
 evalopezzz.org, 1
@@ -53974,6 +54357,7 @@ event-setting.com, 1
 event-wunsch.de, 1
 event4fun.no, 1
 event64.ru, 1
+eventace.ai, 1
 eventact.com, 0
 eventario.co, 1
 eventaro.com, 1
@@ -54005,6 +54389,8 @@ eventdays.tk, 1
 eventdrop.at, 1
 eventex-rentals.com, 1
 eventfun.tk, 1
+eventheon.com, 1
+eventheon.it, 1
 eventide.space, 1
 eventinsurancesettlementqc.com, 1
 eventive.org, 0
@@ -54032,6 +54418,7 @@ eventplanner.lu, 1
 eventplanner.net, 1
 eventplanner.nl, 1
 eventprazdnik.ru, 1
+events.com.au, 1
 events1.co.il, 1
 eventsbytma.com, 1
 eventschedule.com, 1
@@ -54092,6 +54479,12 @@ evertry.co, 1
 evertz.com, 1
 evertz.io, 1
 everwaking.com, 0
+everward.be, 1
+everward.consulting, 1
+everward.no, 1
+everwardconsulting.be, 1
+everwardconsulting.com, 1
+everwardconsulting.no, 1
 everwelloh.com, 1
 everwind-servers.com, 1
 everwind.sk, 1
@@ -54115,6 +54508,7 @@ everydaycaitfitness.com, 1
 everydaygary.com, 1
 everydayhomecomfort.com, 1
 everydaylifeinsurance.com, 1
+everydaynews.online, 1
 everydaypower.com, 1
 everydaytherich.com, 1
 everydaywot.com, 1
@@ -54145,6 +54539,7 @@ everythingaccess.com, 1
 everythingcovid-19.com, 1
 everythingfree.tk, 1
 everythinginoneblog.gq, 1
+everythingsfine.io, 1
 everytruecrime.com, 1
 everytrycounts.gov, 1
 everyveterancountsohio.gov, 1
@@ -54193,7 +54588,6 @@ evisos.com, 1
 evisos.com.ar, 1
 evisos.com.mx, 1
 evitacion.com, 1
-evixlab.com, 1
 evkitdigital.com.br, 1
 evl.one, 1
 evlconsulting.com.au, 1
@@ -54203,6 +54597,7 @@ evmodssweden.se, 1
 evo-ai.com, 1
 evo.moe, 1
 evoco.vc, 0
+evodalink.co.uk, 1
 evodation.com, 1
 evodation.org, 1
 evoffer.com, 1
@@ -54258,6 +54653,7 @@ evronews.ga, 1
 evropaedu.ru, 1
 evropc.net, 1
 evrox.fr, 1
+evry-riders.fr, 1
 evscicats.com, 1
 evscstudentwifi.com, 1
 evsinemasistemleri.tk, 1
@@ -54306,6 +54702,7 @@ ewp.cx, 1
 ewp.homes, 1
 ewp.live, 1
 ewritingservice.com, 1
+ews.web.id, 1
 ewsfeed.com, 1
 ewtpro.com, 1
 ewuchuan.com, 1
@@ -54321,7 +54718,6 @@ exabeam.com, 1
 exabytes.my, 1
 exact-online-apps-by-invantive.com, 1
 exact.realty, 1
-exactgold.com, 1
 exactlyinfinite.com, 1
 exactphilosophy.net, 1
 exactrealty.no, 1
@@ -54487,9 +54883,11 @@ exhibitstoyou.com, 1
 exhibitstoyou.net, 1
 exhumationindia.tk, 1
 exiahost.com, 1
+exige.com.br, 1
 exiled.land, 1
 exiletattoo.net, 1
 exiletower.tk, 1
+exillium.com, 1
 eximius.ai, 1
 exip.ga, 1
 exiqo.ai, 1
@@ -54604,7 +55002,6 @@ expertcomics.ca, 1
 expertdentalgrp.com, 1
 experteasy.com.au, 1
 expertestate.org, 1
-experthiring.net, 1
 experthive.co.za, 1
 expertisevision.fr, 1
 expertittelco.com.au, 0
@@ -54622,7 +55019,7 @@ expertsoftware.pl, 1
 expertvagabond.com, 0
 expertviolinteacher.com, 1
 expertwebtools.com, 1
-expertyusa.com, 0
+expertyusa.com, 1
 expiations.sa.gov.au, 1
 expicare.com, 1
 expii.com, 0
@@ -54650,7 +55047,6 @@ explore-visions.com, 1
 explore.beer, 1
 explorea1a.com, 1
 explorecarpinteria.com, 1
-explorecostaricatoday.com, 1
 exploreeverydays.com, 1
 exploregulf.ga, 1
 exploreintel.com, 1
@@ -54759,6 +55155,7 @@ exstirpo.com, 1
 ext-code.com, 1
 extact.com, 1
 extc.io, 1
+extendahand.org, 1
 extendet.tk, 1
 extendresources.com, 0
 extendwings.com, 1
@@ -54905,10 +55302,12 @@ ezekia.com, 1
 ezequiel-garzon.net, 1
 ezercommerce.com, 1
 ezfinanz.com, 1
+ezgame.cc, 1
 ezgif.com, 1
 ezhub.de, 1
 ezik-ido.tk, 1
 ezinezone.tk, 1
+ezinip.com, 1
 ezitech.com, 1
 ezkeel.com, 1
 ezloans4realestate.com, 1
@@ -54924,6 +55323,7 @@ ezopus.com, 1
 ezorgportaal.nl, 1
 ezpanda.ca, 1
 ezpandashop.com, 1
+ezqmind.com, 1
 ezra-spinning-tops.com, 1
 ezrent.tk, 1
 ezsavers.ga, 1
@@ -54934,7 +55334,6 @@ ezscrapbooksest.ga, 1
 ezshopper.co.uk, 1
 eztempmail.com, 1
 ezvolt.com.br, 1
-ezy.pt, 1
 ezyaudit.ai, 1
 ezycourse.com, 1
 ezyentry.com.au, 0
@@ -54950,7 +55349,6 @@ f-almeida.group, 1
 f-centre.ru, 1
 f-droid.org, 1
 f-mall.jp, 1
-f-penguin.net, 1
 f-sato-jcp.jp, 1
 f-sulzmann.de, 1
 f-thie.de, 1
@@ -55095,7 +55493,7 @@ fabiooliveirapr.com.br, 0
 fabiosantos.tech, 1
 fablabchemnitz.de, 0
 fableforge.nl, 1
-fableheartmedia.com, 1
+fableheartmedia.com, 0
 fabpilot.com, 1
 fabriano.com, 1
 fabricacultural.org.br, 1
@@ -55144,8 +55542,10 @@ facanabota.com.br, 1
 facanacaveira.com, 0
 facarospauls.com, 1
 facchinaggio.it, 1
+facchinaggio.messina.it, 1
 facchinaggio.milano.it, 1
 facchinaggio.roma.it, 1
+facchinaggio.teramo.it, 1
 facchinetti.cloud, 1
 facchini-pu.it, 1
 facchino.it, 1
@@ -55218,7 +55618,6 @@ factcheck.org.nz, 1
 factdrop.party, 1
 facteurcheval.com, 1
 factfocus.com, 1
-factiii.com, 1
 factis.com, 1
 factlease.com, 1
 factlot.com, 1
@@ -55230,7 +55629,6 @@ factoriobin.com, 1
 factoriotools.com, 1
 factorit.fr, 1
 factorway.com, 1
-factorylabs.ai, 1
 factorypartsdirect.com, 1
 factozia.tk, 1
 facts-about-bees.ml, 1
@@ -55306,7 +55704,6 @@ fahnamporn.com, 1
 fahrenwal.de, 1
 fahrenwalde.de, 1
 fahrplanbesprechung.de, 1
-fahrradreisen-wanderreisen.de, 1
 fahrwerk.io, 1
 fahrzeug-talk.de, 1
 fahverk-msk.ru, 1
@@ -55361,6 +55758,9 @@ fairgaming.ml, 1
 fairgaming.tk, 1
 fairgolfteams.com, 1
 fairhavenvt.gov, 1
+fairhope-al.com, 1
+fairhope-hvac-repair.com, 1
+fairhope-hvac.com, 1
 fairleevt.gov, 1
 fairlingtonumc.org, 1
 fairmates.tk, 1
@@ -55482,6 +55882,7 @@ fallenangeldrinks.eu, 1
 fallenlondon.wiki, 1
 fallenmoons.nl, 1
 fallenspirits.co.uk, 1
+fallensynergy.moe, 1
 fallfishtenkara.com, 0
 fallingbrick.co.uk, 1
 fallingdevil.vip, 1
@@ -55551,6 +55952,7 @@ familiereimann.com, 0
 familieretshuset.dk, 1
 familieroumen.com, 1
 familieroumentruenas.nl, 1
+familiesbeyondwar.org, 1
 familietandarts.nl, 1
 familievisscher.tk, 1
 familiprix.com, 1
@@ -55562,6 +55964,7 @@ familleshilton.com, 1
 family-clinic.tk, 1
 family.com.tw, 1
 familyace.cz, 1
+familyaevum.com.br, 1
 familyandfriends-railcard.co.uk, 1
 familybusinessatlantic.ca, 1
 familycase.ai, 1
@@ -55570,6 +55973,7 @@ familyconventioners.ga, 1
 familyd-c.com, 1
 familyhookups.com, 1
 familylab.de, 1
+familypacket.io, 1
 familyparties.co.uk, 1
 familyrecipe.co.uk, 1
 familyshopperstores.co.uk, 1
@@ -55639,7 +56043,6 @@ fanjingbo.com, 1
 fanjiong.com, 1
 fanniemaeloans.tk, 1
 fanning.tk, 1
-fanny-labbe.fr, 1
 fannyips.tk, 1
 fanohus.dk, 1
 fanorama.tk, 1
@@ -55652,6 +56055,14 @@ fans-lily-allen.tk, 1
 fansale.de, 1
 fansdb.cc, 1
 fansdefoot.fr, 1
+fansgram.co, 1
+fansgram.fans, 1
+fansgram.io, 1
+fansgram.live, 1
+fansgram.me, 1
+fansgram.social, 1
+fansgram.tv, 1
+fansgram.vip, 1
 fansniper.com, 1
 fansop.com, 1
 fanspace.io, 1
@@ -55666,6 +56077,7 @@ fantasticcleanersbristol.co.uk, 1
 fantasticgrassers.ga, 1
 fantasticgrassest.ga, 1
 fantastichandymanmelbourne.com.au, 1
+fantastici.de, 1
 fantasticservicesgroup.com.au, 1
 fantastictricks.gq, 1
 fantastictricks.tk, 1
@@ -55688,7 +56100,6 @@ fantasyforever.tk, 1
 fantasypartyrental.com, 0
 fantasysports.tk, 1
 fantasysportsnews.org, 1
-fantasyteam.io, 1
 fantgames.com, 1
 fantinisfantasy.cf, 1
 fantinishop.com, 1
@@ -55724,7 +56135,6 @@ faradrive.ir, 1
 farafaratodonuevoleon.com, 1
 farahsolutions.ae, 1
 faraloda.tk, 1
-farangoo.com, 1
 faraonplay5.com, 1
 faraonplay7.com, 1
 faraonplay8.com, 1
@@ -55811,7 +56221,6 @@ farmus-spb.ru, 1
 farmvilleva.gov, 1
 farnboroughairport.com, 1
 faro-car-hire.co.uk, 1
-faro.com, 1
 farodistribuidora.com.br, 1
 faroes.org, 1
 faroit.tk, 1
@@ -55829,14 +56238,13 @@ farrelf.blog, 1
 farrelf.my.id, 1
 farrelly.nz, 1
 farringtonfoundation.org, 1
-farringtongurneyvillagehall.org, 1
+farringtongurneyvillagehall.org, 0
 farsifromscratch.com, 1
 farsil.eu, 1
 farsmohajer.com, 1
 fartoclose.tk, 1
 fartoon.cz, 1
 fartoons.cz, 1
-fartypants.com, 1
 farwestlive.com, 1
 faryaz.tk, 1
 fasab-portcenter.se, 1
@@ -55951,6 +56359,7 @@ fast-pro.co.jp, 1
 fast-silver.tk, 1
 fast.ly, 1
 fast4ever.tk, 1
+fasta.gg, 1
 fastable.net, 1
 fastamundi.com, 1
 fastandtuning.tk, 1
@@ -56006,6 +56415,7 @@ fastknighki.ga, 1
 fastknigi.ml, 1
 fastlane.express, 1
 fastlaneimportautorepair.com, 1
+fastledchecker.com, 1
 fastme.co, 1
 fastmeet.tk, 1
 fastmoldtesting.com, 1
@@ -56034,6 +56444,7 @@ fastweblab.com, 1
 fastweblab.pl, 1
 fastworx.com, 1
 faszima.ch, 1
+faszination-fankurve.de, 0
 fatal-beauty.tk, 1
 fatal.ga, 1
 fatalchat.tk, 1
@@ -56077,7 +56488,6 @@ faucet-pipeline.org, 1
 fauceton.cf, 1
 fauceton.tk, 1
 faucetslist.tk, 1
-faul.com, 1
 faulhaber.com, 1
 faulkner2020.com, 1
 faulknercountyar.gov, 1
@@ -56141,7 +56551,6 @@ fayettemopd.gov, 1
 fayettevilleflyer.com, 1
 fayettevillewv.gov, 1
 fayffersons.com, 1
-fayfilms.com, 1
 fazah-conseil.agency, 1
 fazet.tk, 1
 fazhion.tk, 1
@@ -56278,7 +56687,6 @@ featherfan.io, 1
 feathermc.com, 1
 feathersbtq.com, 0
 featherwallet.org, 1
-featureboost.com, 1
 featured.tk, 1
 featuredcarders.ga, 1
 featureddaily.com, 1
@@ -56361,6 +56769,9 @@ fedrigoni.com, 1
 fedrigopeinture.fr, 1
 fedrooms.gov, 1
 fedrtc.org, 1
+fedrules-index.com, 1
+fedrules-index.net, 1
+fedrules-index.org, 1
 fedsfeedfamilies.gov, 1
 fedshat.space, 1
 fedshirevets.gov, 1
@@ -56492,7 +56903,6 @@ feliratok.eu, 1
 felis.com.mx, 1
 feliscatus.tk, 1
 felix-amez.tk, 1
-felix-gebert-versicherung.de, 1
 felix-hirner.de, 1
 felixbarta.de, 1
 felixbrand.de, 1
@@ -56508,7 +56918,6 @@ felixkauer.de, 1
 felixklenner.de, 1
 felixkroecher.com, 1
 felixlatscha.ch, 1
-felixle.com, 1
 felixmendez.com, 1
 felixsanchez.tk, 1
 felixschuermeyer.de, 1
@@ -56569,7 +56978,6 @@ fencethisyard.com, 1
 fenciblelaw.co.nz, 1
 fencingmarters.ga, 1
 fencingmartest.ga, 1
-fendland.com, 1
 feng.si, 1
 feng18.vip, 0
 feng68.vip, 0
@@ -56583,7 +56991,6 @@ fengrui.me, 0
 fengyadi.com, 1
 fengyi.tel, 1
 fengying.co, 1
-fenh.fr, 1
 fenhl.net, 1
 fenichelar.com, 1
 feniksehitus.ee, 1
@@ -56854,7 +57261,6 @@ fff-du.de, 1
 fff-musique.fr, 1
 fffbhv.de, 1
 fffdm.com, 0
-ffhs.ch, 1
 ffi.lol, 1
 ffiec.gov, 1
 ffis.me, 0
@@ -56885,6 +57291,7 @@ fghrsh.net, 1
 fgidu.com, 1
 fgtsolutions.com, 0
 fgui.de, 1
+fguinez.cl, 1
 fh-erfurt.de, 1
 fh-mittelstand.de, 1
 fh-photographie.art, 1
@@ -56923,6 +57330,7 @@ fianoromano.news, 1
 fiasgo.dk, 1
 fiataldivat.hu, 1
 fibank.bg, 1
+fibercareky.com, 1
 fiberoptikz.tk, 1
 fiberxl.com, 1
 fibogroup.com, 1
@@ -56938,6 +57346,7 @@ fibune.com, 1
 fic.is, 1
 fichajes.com, 1
 ficharjmd.es, 1
+fiche-paie.fr, 1
 fichtefreunde.de, 1
 fickweiler.nl, 1
 ficlab.com, 1
@@ -56948,7 +57357,6 @@ fid-elite.ch, 0
 fidbank.co.uk, 1
 fiddle.to, 1
 fiddlesaw.com, 1
-fiddlestickstoys.com.au, 1
 fidele-g-hd.co.jp, 1
 fidelir.com, 1
 fidelis-it.ch, 1
@@ -56956,6 +57364,7 @@ fidelis-it.net, 0
 fidelity-services.com, 1
 fidelity.co.jp, 1
 fidelityhomestead.com, 1
+fidelitysound.es, 1
 fidelytics.io, 1
 fidenta.pl, 1
 fides.ch, 1
@@ -56980,7 +57389,6 @@ fieldeffect.com, 1
 fieldelectriconline.com, 1
 fieldgroupny.com, 1
 fieldsgynroboticsurgery.com, 1
-fieldwerk.ai, 1
 fieldworkbrewing.com, 1
 fieldworks.ne.jp, 1
 fiemmeimpianti.it, 0
@@ -57083,8 +57491,11 @@ filamentum.space, 1
 filapanel.com, 1
 filaretihairlove.gr, 1
 filassistance.fr, 1
+filavirtual.cl, 1
 filcosplay.tk, 1
 file-cloud.eu, 1
+file-formats.net, 1
+file-formats.org, 1
 file.doctor, 1
 file24.tk, 1
 file2file.cn, 1
@@ -57100,6 +57511,7 @@ filehash.de, 1
 filehippo.com, 1
 filejo.com, 1
 filek.ga, 1
+filemagic.ai, 1
 filepeek.io, 1
 fileplanet.com, 1
 fileport.io, 1
@@ -57245,6 +57657,7 @@ financetwenty.com, 1
 financewhile.com, 1
 financewithcromulent.com, 1
 financewizard.com, 1
+financial-calculators.ca, 1
 financial-law.tk, 1
 financial-standby.de, 1
 financialfreedomaus.com, 1
@@ -57261,6 +57674,7 @@ financniexperti.sk, 1
 finansesak.lv, 1
 finansh.in, 1
 finansinspektionen.se, 1
+finansmeydani.com, 1
 finansy.tk, 1
 finanz-planer.net, 1
 finanzasydinero.com, 1
@@ -57288,6 +57702,7 @@ finch.ga, 1
 finchleyhandyman.com, 1
 finchnest.co.uk, 1
 fincities.tk, 1
+find-a-hvac-company-near-me.com, 1
 findahelpline.com, 1
 findahero.com.au, 1
 findairconditioningers.ga, 1
@@ -57303,7 +57718,6 @@ findcanary.com, 1
 findcasinos.net, 1
 findcbdoilnearme.com, 1
 findcep.com, 0
-findcourt.com, 1
 finddecisionsest.ga, 1
 findedeinencoach.net, 1
 findete.tk, 1
@@ -57430,6 +57844,7 @@ finpomosh.gq, 1
 finprison.net, 1
 finqk.nl, 1
 finqueslaromanica.com, 1
+finreport.com.co, 0
 finroom.de, 1
 finroom.io, 1
 fins.money, 1
@@ -57437,6 +57852,7 @@ finscreen.ai, 1
 finsecurity.eu, 1
 finservisplus.cz, 1
 finsight.com, 1
+finsimp.com, 1
 finst.com, 1
 finstererlebnis.de, 1
 finsuba.com, 1
@@ -57446,7 +57862,6 @@ finteo.de, 1
 finteza.com, 1
 finticx.com, 1
 finturio.de, 1
-finuwell.com, 1
 finvantage.com, 1
 finvantive.com, 1
 finvantive.nl, 1
@@ -57469,7 +57884,6 @@ fiqus.eu, 1
 fir.ch, 0
 firanywitex.pl, 1
 firatcakir.com.tr, 1
-firatneziroglu.com, 1
 firatofm.tk, 1
 firaun.tk, 1
 firaw.com, 1
@@ -57479,7 +57893,9 @@ fire-places.tk, 1
 fire-schools.com, 1
 firealarms.gq, 1
 firearmsrecords.co.uk, 1
+fireballindustries.com, 1
 fireballsteven.tk, 1
+fireballz.ai, 1
 firebaseio.com, 1
 firebirdrangecookers.com, 1
 firebounty.com, 1
@@ -57516,11 +57932,11 @@ firemail.de, 1
 firemaker.tk, 1
 firemniakce-jiznicechy.cz, 1
 firemudfm.com, 1
+firenet.ro, 1
 firenews.cf, 1
 firenice.cc, 1
 firenzetoday.it, 1
 fireoakstrategies.com, 1
-firepins.com, 1
 fireplex.co.uk, 1
 fireportal.cz, 1
 fireportal.sk, 1
@@ -57602,7 +58018,6 @@ firstchoicebouncycastlehire.co.uk, 1
 firstchoicejunkservice.com, 1
 firstchoiceliquor.com.au, 1
 firstchurchmn.org, 1
-firstcitizensbank.com, 1
 firstclass.com.kh, 1
 firstclasscastles.com, 1
 firstclassleisure.co.uk, 1
@@ -57656,6 +58071,7 @@ firsttimer.tk, 1
 firsttimeround.tk, 1
 firsttimeshopperers.ga, 1
 firsttimeshopperest.ga, 1
+firsttobind.com, 1
 firstup.io, 1
 firstversionist.com, 1
 firstwebring.tk, 1
@@ -57709,7 +58125,6 @@ fishfive.top, 1
 fishgen.no, 1
 fishing-battery.com, 1
 fishingforsolitude.com, 1
-fishingspot.com, 1
 fishingworld.tk, 1
 fishingzone.bg, 1
 fishman.idv.tw, 1
@@ -57771,6 +58186,7 @@ fitikafo.com, 1
 fitinfo.pl, 1
 fitint.ro, 1
 fitkidsgym.nl, 1
+fitlb.com, 1
 fitleads.nl, 1
 fitlinewellnesscoach.com, 1
 fitmommyinheels.com, 1
@@ -57778,7 +58194,6 @@ fitmy.place, 1
 fitmyplace.com, 1
 fitness-uhr.net, 1
 fitness-world.ga, 1
-fitness.edu.au, 0
 fitness.gov, 1
 fitnessbenefit.com, 1
 fitnessbest.com, 1
@@ -57939,6 +58354,7 @@ flaeskeklubben.eu, 1
 flagcdn.com, 1
 flaggorvarlden.se, 1
 flaggrimsby.co.uk, 1
+flaghand.com, 1
 flagi-panstw.pl, 1
 flagipanstw.pl, 1
 flagistrany.ru, 1
@@ -57970,7 +58386,7 @@ flakevps.com, 1
 flam.lu, 1
 flam.studio, 1
 flaman-h7a.fr, 1
-flamanville.fr, 1
+flamanville.fr, 0
 flamby.ovh, 1
 flamehaze.tk, 1
 flamellugano.com, 1
@@ -58043,6 +58459,7 @@ flat.io, 1
 flat3fowey.co.uk, 1
 flatbellyreview.com, 1
 flatbook.one, 1
+flatbushventures.com, 1
 flatcast.tk, 1
 flatcoated.tk, 1
 flatdraw.com, 1
@@ -58058,6 +58475,7 @@ flatpak.org, 1
 flatplanet.tk, 1
 flatrate.com, 0
 flatrocktentpark.com.au, 1
+flatroofdublin.ie, 1
 flatrooms-chiemgau.de, 1
 flatsbratislava.com, 1
 flatsearchpro.com, 1
@@ -58161,7 +58579,6 @@ fletchto99.com, 1
 fletesymudanzasbaratas.com, 1
 fleur-escort.de, 1
 fleurdelune.it, 1
-fleuret.ai, 1
 fleuris.fr, 1
 fleuriste-cannes.fr, 1
 fleuromance.ga, 1
@@ -58178,6 +58595,7 @@ flex-port.net, 1
 flex1solutions.com, 1
 flexapplications.se, 0
 flexartsocial.com, 1
+flexbizloan.com, 1
 flexbpo.com.br, 1
 flexbuero.ch, 1
 flexdanmark.dk, 1
@@ -58335,7 +58753,6 @@ flokinet.is, 1
 flokinet.social, 1
 flokinet.to, 1
 flokkr.com, 0
-flokylab.com, 1
 floline.fr, 1
 flom.fi, 1
 flomaru.com, 1
@@ -58476,7 +58893,6 @@ flowauditor.com, 1
 flowbased.eu, 1
 flowbuk.me, 1
 flowcert.com.br, 1
-flowcount.xyz, 1
 flowcrypt.com, 1
 flowctory.com, 1
 flowdise.com, 1
@@ -58508,8 +58924,6 @@ flowinity.com, 1
 flowinity.eu.org, 1
 flowinity.host, 1
 flowinvoice.com, 1
-flowio.cz, 1
-flowly-ai.online, 1
 flowly.run, 1
 flowlytics.host, 1
 flowmann.com, 1
@@ -58686,6 +59100,7 @@ fmanuelsg.com, 1
 fmanuelsg.ddns.net, 1
 fmarchal.fr, 1
 fmartin.ch, 1
+fmatour.co.id, 1
 fmbfirefl.gov, 1
 fmbilder.se, 1
 fmbonline.com, 1
@@ -58728,7 +59143,6 @@ fncreameries.com, 1
 fnct.tn, 1
 fndairies.com, 1
 fndairies.com.my, 1
-fndout.com, 1
 fne-anjou.org, 1
 fneon.eu, 1
 fnerk.org, 1
@@ -58757,6 +59171,7 @@ fnrs.nl, 1
 fnscatania.tk, 1
 fnthai.com, 1
 fnthaidairies.com, 1
+fntmachinery.com, 1
 fnz.com, 1
 fo8.de, 1
 foair.me, 0
@@ -58782,7 +59197,6 @@ focusgroup.tk, 1
 focusministries1.org, 1
 focusneo.no, 1
 focusoptimization.com, 1
-focusos.pro, 1
 focusproductions.tk, 1
 focusreferrals.co.uk, 1
 focustec.tk, 1
@@ -58799,12 +59213,14 @@ foerderverein-rimsg.de, 1
 fof-clan.tk, 1
 fog.space, 1
 fogdogit.com, 1
+fogelvik.se, 1
 foggi.cf, 1
 foggi.ml, 1
 foggiatoday.it, 1
 fognini-depablo.eu, 1
 fogu.com, 1
 foguest.com.br, 1
+fogwall.studio, 1
 fogway.net, 1
 foi.gov.ph, 1
 foi.se, 1
@@ -58879,7 +59295,6 @@ fondationo2.ch, 0
 fondazione-menarini.com, 1
 fondbaikal.ml, 1
 fondsnieuws.nl, 1
-fondzee.cz, 1
 fonemisitme.com, 1
 foneria.com.tr, 0
 fonetica.ir, 1
@@ -58989,7 +59404,6 @@ foodiron.ga, 1
 foodiron.tk, 1
 foodjoker.ga, 1
 foodkayak.ga, 1
-foodkompass.org, 1
 foodlast.ga, 1
 foodless.ga, 1
 foodlicious.ml, 1
@@ -59141,14 +59555,14 @@ force-user-content.com, 1
 force.com, 1
 force4racing.co.uk, 1
 force4racing.com, 1
-forceconversion.com, 1
+forceconversion.com, 0
 forcelinkamerica.nl, 1
 forcemasonryinc.com, 1
 forcemat.fr, 0
-forcenet.gov.au, 1
 forces.army, 1
 forceusercontent.com, 1
 forchildren.tk, 1
+forcoda.com, 1
 ford-mustang.tk, 1
 ford-shop.by, 1
 forderly.de, 1
@@ -59212,6 +59626,7 @@ forever.gq, 1
 foreverbreak.com, 1
 forevercollage.com, 1
 foreverpontiac.com, 1
+foreverprofit.uz, 1
 foreverreem.com, 0
 forevertoday.nl, 1
 foreverydream.com, 1
@@ -59267,7 +59682,6 @@ forjaia.com.br, 1
 fork-portal.ml, 1
 fork.co.jp, 1
 forkfeeds.com, 1
-forkid.com, 1
 forkknifeswoon.com, 1
 forklabs.cc, 1
 forklift.name.tr, 1
@@ -59363,7 +59777,7 @@ forowarhammer.tk, 1
 forpet.bg, 1
 forrest79.net, 1
 forrestheller.com, 1
-forresttasebo.com, 1
+forresttasebo.com, 0
 forrestwalkbarbershop.com.au, 1
 forrettabarinn.is, 1
 forro.berlin, 1
@@ -59431,7 +59845,6 @@ fortisinc.com, 1
 fortisplanner.com, 1
 fortissimusbellator.pt, 1
 fortnanov.com, 1
-fortnet.online, 1
 fortnightlyofeugene.org, 1
 fortnitedb.com, 1
 fortnitemagic.ga, 1
@@ -59573,7 +59986,6 @@ fotobrinke.de, 1
 fotochip.tk, 1
 fotocopiatrici.roma.it, 1
 fotodrenalin.de, 1
-fotodrop.at, 1
 fotofaerie.net, 1
 fotofast.tk, 1
 fotoflits.net, 1
@@ -59609,7 +60021,6 @@ fotonbolivia.com.bo, 1
 fotonippon.com, 1
 fotontechnik.pl, 1
 fotonza.ru, 1
-fotoobraznaplatne.sk, 1
 fotopalacedigitalstudio.tk, 1
 fotopro.tk, 1
 fotorecull.tk, 1
@@ -59619,7 +60030,6 @@ fotostudio-schweiz.ch, 1
 fotostudio87.nl, 0
 fotostudiobasic.tk, 1
 fotosubmarina.tk, 1
-fotosyeventos.es, 0
 fototaniej.pl, 1
 fototjansterkalmar.se, 1
 fototutorial.tk, 1
@@ -59697,7 +60107,6 @@ foxbnc.uk, 1
 foxcav.es, 1
 foxcloud.tk, 1
 foxcon.tk, 1
-foxdeli.com, 0
 foxdemos.ml, 1
 foxdev.co, 1
 foxdirectory.tk, 1
@@ -60049,7 +60458,6 @@ frasesparaface.com.br, 1
 frasestop.com, 1
 frasestop.com.br, 1
 fraseteca.com.br, 1
-frasni-cybersecurity.fr, 1
 fratch.io, 1
 fratellisbt.it, 1
 fratelliscarrone.com, 1
@@ -60257,7 +60665,6 @@ freedomlab.io, 1
 freedomonline.bg, 1
 freedomonthenet.org, 1
 freedomravenswood.co.nz, 1
-freedomravewear.com, 1
 freedomreporting.com, 1
 freedomrepository.com, 1
 freedomsanctuary.co.uk, 1
@@ -60470,7 +60877,6 @@ fremontcountyid.gov, 1
 fremontfire.gov, 1
 fremonthills.gov, 1
 fremontmi.gov, 1
-fremonttribune.com, 1
 frences.tk, 1
 french-fly.me, 1
 french.tk, 1
@@ -60482,7 +60888,6 @@ frenchfromscratch.com, 1
 frenchmac.com, 1
 frenchtonpups.com, 1
 frenchtownmi.gov, 1
-frenchydigital.com, 1
 frendamos-roleplay.ml, 1
 frendle.tech, 1
 frenetic.lv, 1
@@ -60561,7 +60966,6 @@ fribourgviking.net, 1
 frickelboxx.de, 1
 frickelmeister.de, 1
 frickenate.com, 1
-frictionless.capital, 1
 frida.se, 1
 friday.zone, 1
 fridaybot.tk, 1
@@ -60628,8 +61032,6 @@ frieslandcollege.nl, 0
 friesvredesplatform.tk, 1
 friet.org, 1
 frietzombie.nl, 1
-friezy.ru, 1
-frigate-proxy.ru, 1
 frightmare.tk, 1
 frightnights.com.au, 1
 frigi.ch, 0
@@ -60744,7 +61146,6 @@ fronteiralivre.com.br, 0
 frontenddev.org, 1
 fronterasblog.tk, 1
 frontesa.io, 1
-frontieraisecurity.ai, 1
 frontierbrasil.tk, 1
 frontierclimate.com, 1
 frontiercraft.online, 1
@@ -60760,7 +61161,6 @@ frontmymail.com, 1
 frontofthehouse.com, 1
 frontrouge.fr, 1
 frontrowparis.fr, 1
-fronus.com, 1
 froogo.co.uk, 1
 frootsvilla.com, 1
 frosinonetoday.it, 1
@@ -60804,7 +61204,6 @@ frozenpennies.com, 0
 frp-roleplay.de, 1
 frpg.gov, 1
 frprn.es, 1
-frquick.com, 1
 frrfb.org.au, 1
 frsecure.com, 1
 frsnpwr.net, 1
@@ -60890,7 +61289,6 @@ fsk.fo, 0
 fsky.info, 1
 fsma.org.pl, 1
 fsma.pl, 1
-fsmi.in, 1
 fsnb.com, 1
 fspages.org, 1
 fspchile.org, 1
@@ -61016,7 +61414,6 @@ fuel.ventures, 1
 fuel2go.eu, 1
 fuelbyte.sg, 1
 fuelcycle.com, 1
-fueleconomy.gov, 1
 fuelgalicia.tk, 1
 fuelingfilms.com, 1
 fuelpumpu.com, 1
@@ -61106,7 +61503,6 @@ fullmouthdentalimplants.com.au, 1
 fullpaisa.com, 1
 fullsize.ml, 1
 fullsizefordclub.tk, 1
-fullsolar.com, 1
 fullstackaudit.com, 1
 fullstackliving.com, 1
 fulltextarchive.com, 1
@@ -61141,7 +61537,6 @@ funchal.ga, 1
 funchal.gq, 1
 funchal.pt, 1
 functionalmedicinetraining.com, 1
-functioninghq.com, 1
 functions-online.com, 1
 functori.com, 1
 fund-melden.de, 1
@@ -61179,6 +61574,7 @@ fundingoptions.com, 1
 fundingpartner.dk, 1
 fundingpartner.no, 1
 fundingpartner.se, 1
+fundiqi.com, 1
 fundky.com, 1
 fundkyapp.com, 1
 fundmatellc.com, 1
@@ -61344,12 +61740,10 @@ funwithbells.com, 1
 funy.eu.org, 1
 funzack.cf, 1
 funzoo.de, 1
-fuoriporta.com, 1
 fur-shop.tk, 1
 fur.mt, 1
 fur.red, 1
 furaffrate.net, 1
-furbago.com, 1
 furbooru.org, 1
 furca.ca, 1
 furcdn.net, 1
@@ -61390,7 +61784,6 @@ furnishedproperty.com.au, 1
 furnishmyhome.ca, 1
 furniture-for-home.tk, 1
 furnitureforlife.com, 1
-furniturehubdhangadhi.com, 1
 furnituremarketingpros.com, 1
 furnitureplustt.com, 1
 furnitureproduction.tk, 1
@@ -61402,7 +61795,6 @@ furosemide-lasix.tk, 1
 furosemide.gq, 1
 furrer.life, 1
 furrerhugi.ch, 1
-furries.fun, 1
 furries.id, 1
 furry.codes, 1
 furry.computer, 1
@@ -61681,7 +62073,6 @@ fyralabs.com, 1
 fyrebox.guru, 1
 fyrehost.net, 0
 fyroeo.fr, 0
-fysiken.nl, 1
 fysio-ict.nl, 1
 fysiotherapie-ict.nl, 1
 fysiotherapie.tk, 1
@@ -61739,6 +62130,7 @@ g3d.ro, 1
 g3hardcore.tk, 1
 g3homefoods.com, 1
 g3pl.com.au, 1
+g3ssllc.com, 1
 g47.web.id, 1
 g4w.co, 1
 g5.gov, 1
@@ -61747,6 +62139,7 @@ g5197.co, 1
 g5custommetalart.com, 1
 g6666g.tk, 1
 g6729.co, 1
+g68.ai, 1
 g6957.co, 1
 g6pddf.org, 1
 g72020.gov, 1
@@ -61766,7 +62159,6 @@ ga4wp.com, 1
 ga987.com.cn, 1
 gaaog.com, 1
 gaapo.com.br, 1
-gaavala.com, 1
 gab.gf, 1
 gabalakarvansarayhotel.az, 1
 gabaldon.eu, 1
@@ -61875,7 +62267,6 @@ gaeldst.dk, 1
 gaelico.tk, 1
 gaestehaus-leipzig.de, 1
 gaestehaus-monika.com, 0
-gaetan-moreau.fr, 1
 gaetanosonline.com, 0
 gafan.cf, 1
 gaff-rig.co.uk, 1
@@ -61994,7 +62385,7 @@ galgoingles.com.br, 1
 galgopersa.com.br, 1
 galhristova.com, 1
 galia.bg, 1
-galiaapartmani.com, 1
+galiaapartmani.com, 0
 galicialocker.com, 1
 galiciamaxica.eu, 0
 galiciasensual.tk, 1
@@ -62009,7 +62400,6 @@ galinkltd.com, 1
 galinos.gr, 1
 galio.lt, 1
 galiuzvejoti.org, 1
-galiv.ar, 1
 galive.ga, 1
 galix.com, 1
 galizae-sports.tk, 1
@@ -62254,7 +62644,6 @@ gamingo.news, 1
 gamingph.com, 1
 gamingregulation.com, 1
 gamingregulation.net, 1
-gamingreset.com, 1
 gamingtech.es, 1
 gamingterritory.com, 1
 gamingtilltheend.cf, 1
@@ -62427,8 +62816,6 @@ garotos.gq, 1
 garotos.tk, 1
 garp.de, 1
 garp.org, 1
-garr.bio, 1
-garr.link, 1
 garrafastermicas.net.br, 1
 garraje.com, 1
 garrardcountyky.gov, 1
@@ -62538,6 +62925,7 @@ gatestoaesgaard.tk, 1
 gatetoadventures.com, 1
 gatewayfurniture.com, 1
 gatewayku.id, 1
+gatewaylink.co.jp, 1
 gatewayplanning.org, 1
 gatewaytire.com, 1
 gathegi.ga, 1
@@ -62588,6 +62976,7 @@ gay.amsterdam, 1
 gay.systems, 1
 gayanalysing.co.uk, 1
 gayauthors.org, 1
+gaycammers.com, 1
 gaychatrooms.tk, 1
 gayfeedr.com, 1
 gayfish.org, 1
@@ -62798,7 +63187,6 @@ geco.com, 1
 gecosan.com, 1
 gedachtekaarsje.nl, 1
 gedc.wa.gov.au, 1
-gedcom.me, 1
 geder.at, 1
 gedichtensite.tk, 1
 gediga.net, 1
@@ -62923,7 +63311,6 @@ gelatobakersboutique.com, 1
 gelb-computer.de, 1
 gelcocktail.fr, 1
 geld-im-blick.de, 1
-geld-magazin.info, 1
 gelderlander.nl, 1
 geldmaat.nl, 1
 geldnavigator.de, 1
@@ -62953,7 +63340,6 @@ gelsey.com, 1
 geluidsstudio.com, 1
 geluidstechniek.tk, 1
 geluidstudio.com, 1
-geluleminceur.fr, 1
 gelvetika.cf, 1
 gem-forex.org, 1
 gem-forex.pro, 1
@@ -62962,12 +63348,10 @@ gemahui.su, 1
 gemails.eu, 1
 gemailt.net, 1
 gemaskeerd.nl, 1
-gematik.de, 1
 gemawardian.com, 1
 gemax-online.de, 1
 gembet99.com, 1
-gemcitycleaningcrew.com, 1
-gemdirt.com, 0
+gemdirt.com, 1
 gemeenschapsraaddeweere.nl, 1
 gemeente-s-hertogenbosch.nl, 1
 gemeentedevesting.nl, 1
@@ -63119,7 +63503,6 @@ genesisplay.tk, 1
 genesisprize.org, 1
 genesistoday.org, 1
 genestho.lt, 1
-genetargetsolutions.com.au, 1
 genetco.live, 1
 genetidyne.com, 1
 geneuse.ai, 1
@@ -63190,6 +63573,7 @@ genorma.com, 1
 genossen.ru, 1
 genossenwiese.ch, 1
 genovatoday.it, 1
+genoveve.de, 1
 genpathdiagnostics.com, 1
 gensenwedding.jp, 1
 gensi.pro, 1
@@ -63200,7 +63584,6 @@ gensokyo.cafe, 1
 gensokyo.re, 1
 gensolarenergy.com, 1
 gensonline.eu, 1
-genspector.com, 1
 gentagroup.com, 0
 gentapps.com, 1
 gentcdn.com, 1
@@ -63240,8 +63623,6 @@ gentryarkansaspd.gov, 1
 gentrydeng.cn, 1
 genuina.net, 1
 genuinekeys.in, 1
-genuinesend.com, 1
-genuinesender.com, 1
 genunlimited.ga, 1
 genunlimited.tk, 1
 genusbag.com, 1
@@ -63253,6 +63634,7 @@ genyo.com.br, 1
 genytwins.com, 1
 genz.co.nz, 1
 genzia.ga, 1
+genzserve.com, 1
 geo-bohr.de, 1
 geo-files.tk, 1
 geo-industrie.fr, 1
@@ -63269,7 +63651,6 @@ geocell.website, 1
 geocirco.fr, 1
 geocod.tk, 1
 geocoin2016.dk, 1
-geocoll.com, 1
 geocommunicator.gov, 1
 geocompass.at, 1
 geoconvention.ga, 1
@@ -63583,7 +63964,7 @@ getapexvoice.com, 1
 getappin.com, 1
 getar.tk, 1
 getaskoll.at, 1
-getautosome.com, 1
+getav.ws, 1
 getawaycab.tk, 1
 getawikipedia.com, 1
 getbacgroup.com, 1
@@ -63613,11 +63994,11 @@ getbuya.com, 1
 getcabal.com, 1
 getcalc.com, 1
 getcancer.net, 1
+getcapital.com.au, 1
 getcare.com, 1
 getcarina.com, 1
 getcaselaw.com, 1
-getcerta.com, 1
-getcheq.ai, 1
+getcerta.com, 0
 getchip.cc, 1
 getclarity.life, 0
 getcleanworx.co.uk, 1
@@ -63635,7 +64016,6 @@ getconx.com, 1
 getcookie.ml, 1
 getcooltricks.com, 1
 getculla.com, 1
-getcutsmith.com, 1
 getcyber.me, 1
 getdash.io, 1
 getdealtracker.com, 1
@@ -63656,18 +64036,15 @@ getescrowest.ga, 1
 getestudio.com, 0
 geteventnow.com, 1
 getevidenceers.ga, 1
-getezbill.com, 1
 getfaive.pt, 1
 getfedora.org, 1
 getfit.md, 1
 getfitbee.com, 1
-getfitwithkip.com, 1
 getflorence.co.uk, 0
 getfogproof.com, 1
 getfreeelectricity.tk, 1
 getfreeltc.ml, 1
 getfrontfoot.ai, 1
-getfundamento.com, 1
 getgaragehub.com, 1
 getgeek.dk, 1
 getgeek.ee, 1
@@ -63682,13 +64059,10 @@ getgivi.com, 1
 getgoinginsurance.com, 1
 getgoingtravelinsurance.co.uk, 1
 getgoingtravelinsurance.com, 1
-getgoomee.com, 1
 gethealthycalculators.com, 1
 gethere.gq, 1
 gethotspotshield.com, 1
-gethow.org, 1
 gethttpsforfree.com, 1
-gethyas.com, 1
 geti2p.com, 1
 getidee.de, 1
 getinfoleads.tk, 1
@@ -63731,15 +64105,13 @@ getmylink.ru, 1
 getmytranscript.com, 1
 getmytranscript.net, 1
 getmytranscript.org, 1
-getnamed.ai, 0
+getnamed.ai, 1
 getnetset.com, 1
 getnetworkvisibility.com, 1
 getnew.tk, 1
 getnextlan.fr, 1
 getnib.com, 1
 getnikola.com, 1
-getnovaplan.com, 1
-getnucleos.com, 1
 getomn.io, 1
 getontrackchallenge.com.au, 1
 getonwikipedia.com, 1
@@ -63767,7 +64139,6 @@ getready2dance.tk, 1
 getreadyforever.tk, 1
 getrealgifts.com, 1
 getrelish.com, 1
-getrentalsafe.com, 1
 getreppr.com, 1
 getresilience.org, 1
 getrestorationexperts.com, 1
@@ -63818,7 +64189,6 @@ getthinkworksafe.co.uk, 0
 getticker.com, 1
 gettingsmarteraboutthesmartgrid.org, 1
 gettingtvers.ga, 1
-gettoplisted.com, 1
 gettopquality.com, 1
 gettrack.us, 1
 getts.ro, 1
@@ -63831,7 +64201,6 @@ getupwakeclub.com, 1
 getvalidate.com, 1
 getvdownloader.com, 1
 getvendorhub.com, 1
-getvouchir.com, 1
 getwashed.net, 1
 getwatchy.com, 1
 getwemap.com, 1
@@ -63897,6 +64266,7 @@ gfcnieuws.com, 1
 gfcorp.jp, 1
 gfestival.fo, 1
 gfet.studio, 1
+gfeupdate.com, 1
 gfgmmarketing.com, 1
 gfiber.com, 1
 gficr.com, 1
@@ -63995,7 +64365,7 @@ ghn.vn, 1
 ghobcars.com, 1
 ghobot.ai, 1
 ghobusers.com, 1
-ghost-radar.tw, 0
+ghost-radar.tw, 1
 ghostarmy.tk, 1
 ghostautomation.es, 1
 ghostbusters.tk, 1
@@ -64016,12 +64386,12 @@ ghostkeys.eu, 0
 ghostless.ru, 1
 ghostlight.tk, 1
 ghostmail.no, 1
-ghostmarket.io, 1
+ghostmarket.io, 0
 ghostnight.ga, 1
 ghostpi.pro, 1
 ghostpin.ga, 1
 ghostplanet.tk, 1
-ghostradar.tw, 0
+ghostradar.tw, 1
 ghostrealms.tk, 1
 ghostridersclan.tk, 1
 ghosts-to-you.tk, 1
@@ -64041,7 +64411,6 @@ ghpastor.com, 1
 ghsix.com.br, 1
 ghtmi.gov, 1
 ghui.de, 1
-ghwconline.org, 0
 ghyvelde.fr, 1
 gi.de, 1
 giac.net, 1
@@ -64190,7 +64559,6 @@ gigiscloud.servebeer.com, 1
 giglink.club, 1
 gigloog.tk, 1
 gigodata.com, 1
-gigron.com, 1
 gigs.com, 1
 gigsremote.com, 1
 gigtakaful.bh, 1
@@ -64289,7 +64657,6 @@ giordano.com, 1
 giordanomultiservice.it, 1
 giorgi.us, 1
 giorgia.tk, 1
-giorgiogenaus.com, 1
 giorgiosite.tk, 1
 giormo.com, 1
 giornaledicardiologia.it, 1
@@ -64386,7 +64753,6 @@ gitaxis.com, 1
 gitcalver.com, 1
 gitcalver.org, 1
 gitch.xyz, 1
-gitdealflow.com, 1
 gite-ambleteuse.tk, 1
 gite-le-pascaud.fr, 1
 gitecolombedesbois.com, 1
@@ -64466,7 +64832,6 @@ gizmodata.com, 1
 gizmodata.com.br, 1
 gizmodo.com, 1
 gizmodo.in, 1
-gizmokitten.io, 1
 gj-bochum.de, 1
 gj-cham.tk, 1
 gjan.in, 1
@@ -64497,7 +64862,6 @@ gkmusicindia.tk, 1
 gknews.tk, 1
 gkoenig-innenausbau.de, 1
 gkr.sh, 1
-gkralik.eu, 1
 gkstyle.net, 0
 gku-winterling.de, 1
 gkv-gorinchem.nl, 1
@@ -64631,7 +64995,6 @@ glendivemt.gov, 1
 glendoracleantruckcheck.com, 1
 glendoracleantrucktesting.com, 1
 glenmarieproperties.com, 0
-glenmarkpharma.sk, 1
 glenmorewisconsin.gov, 1
 glennfitzpatrick.com, 1
 glennvillega.gov, 1
@@ -64660,7 +65023,6 @@ glit.sh, 1
 glitchcity.wiki, 1
 glitchcomic.tk, 1
 glitched.online, 1
-glitchframe.studio, 1
 glitchonline.com, 1
 glitchtip.com, 1
 glitchworks.ch, 1
@@ -64905,7 +65267,6 @@ glpreparation.com, 1
 glreit.com, 1
 glsauto.com, 1
 gltfonline.com, 1
-glucogaze.com, 1
 glue.tk, 1
 glue42.ai, 1
 gluechapter.ga, 1
@@ -64934,6 +65295,7 @@ glykofridis.nl, 1
 glyph.sh, 1
 glyph.ws, 1
 glyphobet.net, 1
+glyphosat.com, 1
 glyptodon.com, 1
 glyptoteket.com, 0
 glyve.ca, 1
@@ -65143,6 +65505,7 @@ godmusicapp.com, 1
 godnathistorie.dk, 0
 godns.ru, 1
 godofpest.com, 1
+godofporn.com, 1
 godollo.hu, 1
 godoter.cn, 1
 godoza.tk, 1
@@ -65196,6 +65559,7 @@ goettinger-katzenschutz.de, 1
 goetzinger-web.de, 1
 goexam.net, 0
 gofabcnc.com, 1
+gofeas.co.uk, 1
 goffertpraat.nl, 0
 gofigure.fr, 0
 gofile.io, 1
@@ -65206,7 +65570,6 @@ goflo.net, 1
 gofoiayourself.org, 1
 gofoodieonline.com, 1
 gofoodservice.com, 1
-goforcex.top, 0
 gofriends.cf, 1
 gofuel.ae, 1
 gofundhourly.tk, 1
@@ -65229,12 +65592,13 @@ gogolino.tk, 1
 gogomail.ga, 1
 gograbit.com, 1
 gogreece.dk, 1
-gogrepthat.com, 1
+gogrepthat.com, 0
 gogroopie.com, 1
 gogs.ca, 1
 gogsat.com, 1
 gogu.ma, 1
 gohanrecords.tk, 1
+gohelium.io, 1
 gohenryjvera.com, 1
 gohin.org, 1
 gohon.org, 1
@@ -65324,7 +65688,6 @@ goldenravengifts.com, 1
 goldenretrieverspets.com, 1
 goldenroast.com.au, 1
 goldenruleemail.com, 1
-goldenset.com.ua, 1
 goldenshiny.com, 1
 goldenstatetrailers.com, 1
 goldensunmfg.com, 1
@@ -65543,7 +65906,6 @@ goodmanwi.gov, 1
 goodmood.co.uk, 1
 goodmood.fr, 1
 goodmoodsocken.de, 1
-goodmushroom.in, 1
 goodold.se, 1
 goodopportunity.ga, 1
 goodpeople.tk, 1
@@ -65816,7 +66178,6 @@ gottfriedmedical.com, 1
 gottika.com, 1
 goturkmenistan.com, 1
 gotver.tk, 1
-gotz.ir, 1
 gotzg.de, 1
 gouda-rf.se, 1
 goudenharynck.be, 1
@@ -65882,10 +66243,8 @@ gowifmi.com, 1
 gowildrodeo.co.uk, 1
 gowin.ae, 1
 gowithflo.de, 1
-gowithqo.com, 1
 gowlingwlg.com, 1
 goworld.gq, 1
-gowpcare.com, 1
 gowv.com, 1
 goxyshuk.duckdns.org, 0
 goyahkles-spirit-to.tk, 1
@@ -66090,7 +66449,7 @@ granaturov.mk.ua, 1
 granby404.eu, 1
 grancanaria-socialclubs.com, 1
 grancargo.com.br, 0
-grancordobahoy.com.ar, 1
+grancordobahoy.com.ar, 0
 grand-assistance.co.jp, 1
 grand-books.cf, 1
 grand-certification.kz, 1
@@ -66180,7 +66539,6 @@ grannytubes.com, 1
 granool.ga, 1
 granotamaniacos.tk, 1
 granpoder-islacristina.tk, 1
-gransfors354.com, 1
 granstor.com, 0
 granstrom.tk, 1
 gransvilla.no, 1
@@ -66198,7 +66556,6 @@ grantseeker.io, 1
 grantsmasters.com, 1
 grantsolutions.gov, 1
 granttwpstclairmi.gov, 1
-grantverse.io, 1
 granulate.io, 1
 grape33.com, 1
 grapee.jp, 1
@@ -66345,6 +66702,7 @@ greataustralianrun.com.au, 1
 greatbarrierisland.nz, 1
 greatbarriers.com.au, 1
 greatbeginningsmi.com, 1
+greatcbdshop.com, 1
 greatdane.com, 1
 greatdanemowers.com, 1
 greatdayinamerica.com, 1
@@ -66436,6 +66794,7 @@ greenbuilding.services, 1
 greenburghny.gov, 1
 greencapital.gent, 1
 greencarbon.kr, 1
+greencarders.com, 1
 greencastlesoap.com, 1
 greencbd.com, 1
 greencocktail.ga, 1
@@ -66443,7 +66802,6 @@ greencoconutresort.cf, 1
 greencoconutresort.ga, 1
 greencoconutresort.gq, 1
 greencoconutresort.ml, 1
-greenconcern.com, 1
 greencross.cf, 1
 greencybersec.com, 1
 greendam.icu, 1
@@ -66508,7 +66866,6 @@ greenpartyofnewmilford.org, 1
 greenpeace.community, 0
 greenplanet.tk, 1
 greenplanetgardening.eu, 1
-greenplanetgrass.com.au, 1
 greenradi.us, 1
 greenridgemo.gov, 1
 greenroach.ru, 1
@@ -66617,10 +66974,9 @@ grenlan.com, 1
 grenoble-vtc.fr, 1
 grenoblepartners.com, 1
 grenti.eu, 1
-grenzach.com, 1
 grepable.com, 1
 grepsi-sec.com, 1
-grepthat.com, 1
+grepthat.com, 0
 grepular.com, 1
 gresak.io, 0
 greshamhistorical.org, 1
@@ -66654,7 +67010,6 @@ greystonesmovement.com, 1
 greystonesscouts.tk, 1
 greywalker.tk, 1
 greywolf.cz, 1
-grfinefoods.co.uk, 1
 grfnhousing.org, 1
 grh.am, 0
 grhhosting.com, 1
@@ -66664,7 +67019,6 @@ griassdi-reseller.de, 1
 gricargo.com, 1
 grid-sherpa.com, 1
 grid.is, 1
-gridale.org, 1
 gridbase.sh, 1
 gridcodestudio.com, 1
 gridcog.be, 1
@@ -66829,6 +67183,7 @@ groundzeroengine.com, 1
 group14.technology, 1
 groupama.hu, 1
 groupama.sk, 1
+groupamadirekt.hu, 1
 groupdcc.com, 0
 groupe-accedia.org, 1
 groupe-cassous.com, 1
@@ -66876,7 +67231,6 @@ grovecity.cf, 1
 grovecity.ga, 1
 grovecity.gq, 1
 grovecity.ml, 1
-grovefinancialgroup.com.au, 1
 groveland.place, 1
 grovelandfl.gov, 1
 grovelandflpd.gov, 1
@@ -66917,7 +67271,6 @@ grozdanov.tk, 1
 grozny-news.net, 1
 grozny-news.ru, 1
 grozter.se, 1
-grpc.pro, 1
 grpformations.cloud, 1
 grplusbd.cf, 1
 grpmail.jp, 1
@@ -67031,7 +67384,6 @@ gruppe-casablanca.tk, 1
 gruppe.schwarz, 1
 grupposanmarco.eu, 1
 grupposiciliaviola.tk, 1
-gruppotac.com, 1
 gruppouna.it, 1
 grupxaloc.cat, 0
 gruslic.org.mx, 1
@@ -67058,6 +67410,7 @@ gsa.gov, 1
 gsaadvantage.gov, 1
 gsaauctions.gov, 1
 gsafleet.gov, 1
+gsaig.gov, 1
 gsaj114.net, 1
 gsatest2.gov, 1
 gsaxcess.gov, 1
@@ -67139,8 +67492,6 @@ gtmcaddy.io, 1
 gtmetrix.com, 1
 gtmops.fr, 1
 gtmotive.com, 1
-gtn-pravda.ru, 1
-gtnel.com, 1
 gtonline.ml, 1
 gtopala.com, 1
 gtowizard.com, 1
@@ -67155,7 +67506,6 @@ gtsoftware.gr, 1
 gtupgrade.eu, 1
 gtw0.africa, 1
 gtw0.asia, 1
-gtw0.cl, 1
 gtw0.com, 1
 gtw0.cz, 1
 gtw0.eu, 1
@@ -67248,7 +67598,7 @@ guegan.de, 1
 gueite.com, 1
 guejarsierra.es, 1
 guejarsierra.tk, 1
-guell.email, 1
+guell.email, 0
 guelo.ch, 1
 guelphhydropool.com, 1
 guendra.dedyn.io, 1
@@ -67411,6 +67761,7 @@ gule.loan, 1
 gulenbase.no, 1
 gulfbreezefence.com, 1
 gulfcoastfirm.com, 1
+gulfcoastmesh.org, 1
 gulfcoastwaterauthoritytx.gov, 1
 gulffamilyclinic.com, 1
 gulfvestors.com, 1
@@ -67490,7 +67841,6 @@ guruarchive.com, 1
 gurugamer.com, 1
 gurumobile.tk, 1
 gurunanakdarvar.tk, 1
-gurunpa.com, 1
 gurushnow.com, 1
 guruworld.tk, 1
 gus-erp.com, 1
@@ -67511,7 +67861,6 @@ gusli.net, 1
 guso.gq, 1
 gussignature.com, 1
 gust.org.pl, 1
-gustache.ro, 1
 gustaff.de, 1
 gustarfsberg.cf, 1
 gustarfsberg.ga, 1
@@ -67721,7 +68070,6 @@ gz-bmw.com, 1
 gz514.top, 1
 gz99.top, 0
 gz999.top, 0
-gzdh.com, 1
 gzitech.net, 1
 gzitech.org, 1
 gzlivre.org, 1
@@ -67900,7 +68248,6 @@ hacked.com, 0
 hackedaf.com, 1
 hackendoz.com, 1
 hackengine.ga, 1
-hackenopenair.de, 1
 hackenturet.dk, 1
 hacker.holiday, 1
 hacker.one, 1
@@ -67938,13 +68285,11 @@ hackforgood.com, 1
 hackfwd.com, 1
 hackgunny.tk, 1
 hackhouse.sh, 1
-hackicker.com, 1
 hackimpott.de, 1
 hackingcult.de, 1
 hackingdh.com, 1
 hackingdumpdrive.org, 1
 hackingfever.tk, 1
-hackingondemand.com, 1
 hackingwithswift.com, 1
 hackintosh.eu, 1
 hackintosh.social, 1
@@ -68079,7 +68424,6 @@ hair-rituals.de, 0
 hairathome.cz, 1
 hairbrushes.tk, 1
 hairbyjai.com, 1
-hairbymeagan.com, 1
 haircareblog.tk, 1
 haircareology.com, 1
 hairconventioners.ga, 1
@@ -68103,6 +68447,7 @@ hairgrowth.rs, 1
 hairhardstyle.tk, 1
 hairhumanextensions.tk, 1
 hairlossadvice.tk, 1
+hairlossandscalpclinic.co.uk, 1
 hairmitage.pl, 1
 hairphoto.tk, 1
 hairpins.tk, 1
@@ -68151,7 +68496,7 @@ hakimova.tk, 1
 hakkarihaberi.tk, 1
 hakkarihaberleri.tk, 1
 hakkariradyo.tk, 1
-hakkasan.com, 1
+hakkasan.com, 0
 hakkasannightclub.com, 1
 hakon.lol, 1
 hakpartner.pl, 1
@@ -68189,10 +68534,7 @@ halfhosting.de, 1
 halfmba.com, 1
 halfords.com, 0
 halfords.ie, 0
-halfpagetechnologies.com, 1
-halfpintfarmtn.com, 1
 halfreal.tk, 1
-halftime.health, 1
 halgap.ga, 1
 haliava.tk, 1
 halic.tk, 1
@@ -68397,7 +68739,7 @@ handicappingsportsers.ga, 1
 handicappingsportsest.ga, 1
 handicapzero.org, 1
 handicraftsman.tk, 1
-handlemyfile.com, 1
+handigehannie.nl, 1
 handler.lv, 1
 handlerparts.fi, 1
 handlerparts.fr, 1
@@ -68555,7 +68897,6 @@ haoz.tk, 1
 haozi.me, 1
 hapekkarma.eu, 1
 hapfox.de, 1
-hapi.agency, 1
 hapijs.cn, 1
 hapissl.com, 1
 hapivm.com, 1
@@ -68576,7 +68917,6 @@ happy-family.tk, 1
 happy-finance.tk, 1
 happy-space.tk, 1
 happy-wans.com, 1
-happy.academy, 1
 happy2hub.eu, 1
 happyagain.se, 1
 happyandrelaxeddogs.com, 1
@@ -68791,9 +69131,7 @@ harmonypathway.com, 1
 harmonypianoschool.com, 1
 harmonyroomspa.com, 1
 harmreduction.org, 1
-harmreductionwa.org, 1
 harms.io, 1
-harmus.ro, 1
 harness.io, 1
 harnet.store, 1
 harnettcountync.gov, 1
@@ -68815,7 +69153,6 @@ harpia.tech, 1
 harplingemark.se, 1
 harpoonlarsen.tk, 1
 harputlugil.com, 1
-harpya.cloud, 1
 harrachovskyapartman.cz, 1
 harray.tk, 1
 harrcostl.com, 1
@@ -68962,7 +69299,6 @@ hasilocke.de, 1
 hasjob.co, 1
 haskellar.gov, 1
 haskellcountytx.gov, 1
-hasm.ae, 1
 hasmoralsers.ga, 1
 hasmoralsest.ga, 1
 hass-server.pp.ua, 1
@@ -69063,7 +69399,6 @@ hautbugey-tourisme.com, 1
 haute-sorne.ch, 1
 hautelumiere.life, 1
 hautemontagne.com, 1
-hauteoptique.ma, 1
 hauteprovenceinfo.com, 1
 hauteslatitudes.com, 0
 hautsache-friesoythe.de, 1
@@ -69160,7 +69495,6 @@ hayfit.id, 1
 hayfold.com, 1
 hayfordoleary.com, 1
 hayl.me.uk, 1
-haylcharge.com, 1
 hayleywestenra.tk, 1
 hayobethlehem.nl, 1
 hayonik.com, 1
@@ -69251,7 +69585,6 @@ hcdonbass.com, 1
 hcfeye.com.au, 1
 hcfl.gov, 1
 hcfoodpantry.org, 1
-hcg-injections.com, 1
 hcgallia.tk, 1
 hcie.pl, 0
 hclsw.at, 0
@@ -69537,7 +69870,6 @@ healthhuntsville.tk, 1
 healthhusky.ga, 1
 healthi.ch, 1
 healthierweight.co.uk, 1
-healthiestone.com, 1
 healthimagine.ga, 1
 healthinsights.pt, 1
 healthintergrity.ga, 1
@@ -69622,7 +69954,6 @@ healthprestige.ga, 1
 healthpriority.ml, 1
 healthquality.tk, 1
 healthquantum.ga, 1
-healthquest.com.au, 1
 healthrail.ga, 1
 healthrangely.tk, 1
 healthrapid.ga, 1
@@ -70123,7 +70454,6 @@ hellerarko.de, 1
 hellfreak.tk, 1
 hellhammer.tk, 1
 hellhavens.tk, 1
-hellio.tech, 1
 hellmann.com, 1
 hellmann.net, 1
 hello-aioi.com, 1
@@ -70167,7 +70497,6 @@ hellonews.ga, 1
 hellonora.io, 1
 helloo.com.br, 1
 hellopandaphoto.com, 1
-hellopepti.com, 1
 hellopowerserg.com, 1
 helloptimize.com, 1
 helloptimize.fr, 1
@@ -70235,7 +70564,6 @@ helpline.com.ua, 1
 helplisted.com, 1
 helpmainstreet.com, 1
 helpmij.cf, 1
-helpmyimg.com, 1
 helpout.us, 1
 helppc.com.ua, 1
 helprb.ru, 1
@@ -70265,7 +70593,6 @@ helsingfors.guide, 1
 helsinginlaakariyhdistys.fi, 0
 helsinki.tools, 1
 helst.org, 1
-helter.io, 1
 heluna.tk, 1
 helvegpovlsen.dk, 1
 helvia.ai, 1
@@ -70451,7 +70778,6 @@ herbweb.net, 1
 herbweb.org, 1
 herculesca.gov, 1
 herculex.fi, 1
-herd.fyi, 1
 herdenkingsportaal.nl, 1
 herderradio.ml, 1
 herdwilliam.ml, 1
@@ -70505,7 +70831,6 @@ hermann-wagener.de, 1
 hermanncomm.com, 1
 hermanns-it.com, 1
 hermanoscarrera.tk, 1
-hermanosru.com, 0
 hermanwallace.com, 1
 hermel.me, 1
 hermes-net.de, 1
@@ -70727,7 +71052,6 @@ hexxagon.com, 1
 hey-staging.com, 1
 hey.com, 1
 hey.pw, 1
-heyailu.com, 1
 heybilly.io, 1
 heybookmark.ga, 1
 heybookmark.gq, 1
@@ -70756,7 +71080,6 @@ heyora.in, 1
 heyplay.eu.org, 1
 heyprof.ai, 1
 heysora.net, 1
-heysquad.be, 1
 heytrade.com, 1
 heyuheyu.com, 1
 heyvilleers.ga, 1
@@ -70800,7 +71123,6 @@ hgpowerglue.nl, 1
 hgseo.me, 1
 hgseo.net, 1
 hgsss.org, 1
-hgtwa.com.au, 1
 hgvnet.de, 1
 hgwld.com, 1
 hgyo.me, 1
@@ -70962,7 +71284,7 @@ higherairspace.eu, 1
 higherpress.org, 1
 highftp.tk, 1
 highgateworks.co.uk, 1
-highgroundclinic.com, 1
+highgroundclinic.com, 0
 highheeltamia.com, 1
 highhippy.com, 1
 highintegrity.tk, 1
@@ -71186,7 +71508,6 @@ hiredtools.com, 1
 hirehackers.biz, 1
 hireinsight.io, 1
 hirel.gq, 1
-hirenika.com, 1
 hireright.com, 0
 hireshield.com, 1
 hiretoby.com, 1
@@ -71235,7 +71556,6 @@ hisregistries.net, 1
 hisregistries.org, 1
 hisscentralen.se, 1
 hissgruppen.com, 1
-hist-geo-space-sci.net, 1
 histalek.de, 0
 histhist.ru, 1
 histkringbreukelen.nl, 1
@@ -71376,7 +71696,6 @@ hjallboscoutkar.se, 1
 hjartajonkoping.se, 1
 hjartasmarta.se, 1
 hjbw-sterken.nl, 1
-hjcedu.com, 1
 hjdiaz.com, 1
 hjelpemiddeldatabasen.no, 1
 hjerpbakk.com, 1
@@ -71406,7 +71725,6 @@ hkgix.net, 1
 hkl-gruppe.de, 1
 hkm-webdesign.ca, 1
 hkmap.co, 1
-hkmap.com, 1
 hkmap.net, 1
 hknhuisartsen.nl, 1
 hknit.de, 1
@@ -71530,7 +71848,6 @@ hobbydo.ga, 1
 hobbydo.gq, 1
 hobbyhorseslovakia.com, 1
 hobbyland.eu, 1
-hobbystic.pl, 1
 hobbyweeklyers.ga, 1
 hobbyweeklyest.ga, 1
 hoberg.ch, 1
@@ -71822,7 +72139,6 @@ hombresg.net, 1
 home-co.com.au, 1
 home-design.bg, 1
 home-healers.com, 1
-home-hunts.com, 1
 home-insurance-quotes.tk, 1
 home-iq.at, 0
 home-iq.be, 0
@@ -72052,7 +72368,6 @@ homemadetips.ga, 1
 homemadetipsers.ga, 1
 homemadetipsest.ga, 1
 homemarks.ga, 1
-homemaster-chita.ru, 0
 homemediadb.org, 0
 homemember.ga, 1
 homemessenger.ga, 1
@@ -72134,7 +72449,6 @@ homesugar.ga, 1
 homesuite.tk, 1
 homesweethouse.tk, 1
 hometek.com, 1
-hometimehealth.com, 1
 hometown.ml, 1
 hometownpigglywiggly.net, 1
 hometownwebsites.ca, 1
@@ -72227,6 +72541,7 @@ honeycomb.io, 1
 honeycome-recruit.com, 0
 honeycreeper.com, 1
 honeycrypt.com, 1
+honeydolly.com, 1
 honeyfungus.com, 1
 honeygirl.tk, 1
 honeyspot.de, 1
@@ -72268,8 +72583,6 @@ hooddev.com, 1
 hoodiessouthafrica.com, 1
 hoodrivercounty.gov, 1
 hoodsite.com, 1
-hoodtrace.com, 1
-hoofcareunltd.com, 1
 hoofdredacteuren.nl, 1
 hoogdam.tk, 1
 hoogeveen.nl, 0
@@ -72282,7 +72595,6 @@ hookah-uae.com, 1
 hookahfoil.ru, 1
 hookdrills.com, 1
 hookedoncraftswaterford.ie, 1
-hookedupelectrictexas.com, 1
 hookercountyne.gov, 1
 hooknova.fr, 1
 hooli1.com, 1
@@ -72374,6 +72686,7 @@ horizon.com, 1
 horizon.ne.jp, 1
 horizondds.com, 1
 horizoneurope.ie, 1
+horizongaragerepairs.com, 1
 horizonhealth.com, 1
 horizonlawncare.tk, 1
 horizonmail.ga, 1
@@ -72419,7 +72732,6 @@ horrendous-servers.com, 1
 horror-forum.de, 1
 horrordor.tk, 1
 horrorfreaks.tk, 1
-horrormovies.gr, 1
 horrorserv.com, 1
 horrycountysc.gov, 1
 horsa.io, 1
@@ -72525,7 +72837,6 @@ hostel.brussels, 1
 hosteleriauno.es, 1
 hostelgeeks.com, 1
 hostelio.com, 0
-hostellagent.com, 1
 hostelxaxid.si, 1
 hosteons.com, 1
 hostesstrainingers.ga, 1
@@ -72535,13 +72846,13 @@ hostfi.com.br, 0
 hostfission.com, 1
 hostfree12.tk, 1
 hostgreet.com, 1
-hosthum.com, 1
 hostidn.com, 1
 hostido.net.pl, 1
 hostiko.com.de, 1
 hostiko.com.es, 1
 hostiko.com.pl, 1
 hostiko.com.ua, 1
+hostiko.cz, 1
 hostiko.dk, 1
 hostiko.eu, 1
 hostiko.hu, 1
@@ -72553,6 +72864,7 @@ hostiko.net, 1
 hostiko.network, 1
 hostiko.nl, 1
 hostiko.pt, 1
+hostiko.ro, 1
 hostiko.si, 1
 hostiko.sk, 1
 hostiko.tr, 1
@@ -72575,6 +72887,7 @@ hostinghelp.guru, 1
 hostinginnederland.nl, 1
 hostingopenclaw.com, 1
 hostingorservers.com, 1
+hostingphp.ch, 1
 hostingselector.com, 1
 hostingsolutions.cz, 1
 hostingsupremo.com, 1
@@ -72613,8 +72926,8 @@ hot-spa.ch, 0
 hot.v.ua, 1
 hot101fm.tk, 1
 hotaircoldlove.tk, 1
-hotam.io, 1
 hotaru.tk, 1
+hotarumi.com, 1
 hotbabe.ml, 1
 hotbabesplus.com, 1
 hotbeats.tk, 1
@@ -72656,7 +72969,7 @@ hotel-le-vaisseau.ch, 0
 hotel-leda.com, 1
 hotel-promyk.pl, 1
 hotel-rosskopf.it, 1
-hotel-vivendi.de, 1
+hotel-vivendi.de, 0
 hotel-zurrose.de, 1
 hotel3232nyc.com, 1
 hotel360.ci, 1
@@ -72759,6 +73072,7 @@ hotkv.com, 1
 hotlinenum.com, 1
 hotlinetohell.cf, 1
 hotlog.tk, 1
+hotloop.io, 1
 hotmail, 1
 hotmango.tk, 1
 hotmann.de, 1
@@ -72867,7 +73181,6 @@ housese.at, 1
 housesmartdecore.tk, 1
 housesumo.com, 1
 houseweimer.com, 1
-housia.cz, 1
 housing.com, 1
 housingauctions.net, 1
 housingcenter.com, 1
@@ -73066,7 +73379,6 @@ hr-4-me.ru, 1
 hr-automation.eu, 1
 hr-books.shop, 1
 hr-clan.tk, 1
-hr-kompis.no, 1
 hr-nielsen.tk, 1
 hr-praemien-santander.de, 1
 hr-recruit.com, 1
@@ -73231,7 +73543,7 @@ htbplc.uk.com, 1
 htcclan.tk, 1
 htdcomputer.vn, 1
 hte.ovh, 1
-hth-heimberg.ch, 1
+hth-heimberg.ch, 0
 hti.digital, 1
 htl-anmeldung.at, 1
 htlball.at, 1
@@ -73470,7 +73782,6 @@ huhu.cf, 1
 huhukan.com, 1
 hui-dun.com, 1
 huibenwx.com, 1
-huibrotladen.com, 1
 huiketang.com, 1
 huiles-et-olives.fr, 1
 huininga.com, 1
@@ -73491,6 +73802,7 @@ huissier-vosges.com, 1
 huit.re, 1
 huiyilu.org, 1
 huizeterloo.be, 1
+hujjatchi.uz, 1
 hukanw.com, 1
 hukanyy.com, 1
 hukkatavara.com, 1
@@ -73527,6 +73839,7 @@ humanconstanta.org, 1
 humanembryo.org, 1
 humanenrich.com, 1
 humanesdemadrid.tk, 1
+humaneva.com, 0
 humanewolf.com, 1
 humanhacker.ch, 1
 humanhairgo.tk, 1
@@ -73534,7 +73847,6 @@ humanholic.hr, 1
 humanidad.tk, 1
 humaninterest.com, 1
 humaninthelove.com, 1
-humaniofficial.com, 1
 humanistgruppen.tk, 1
 humanities.gov, 1
 humanitiesacademicpublishers.com, 1
@@ -73594,6 +73906,7 @@ humdruma-recordingz.tk, 1
 humeydi.tk, 1
 humi.ca, 1
 humidityupdates.com, 1
+humiliate.me, 1
 humio.com, 1
 humm90.com, 1
 hummand.com.br, 1
@@ -73634,7 +73947,7 @@ hundhausen.de, 1
 hundimiento.com, 1
 hundlee.tk, 1
 hundred100.net, 1
-hundredforhundred.com, 1
+hundredforhundred.com, 0
 hundskolorna.se, 1
 hundter.com, 1
 hundur.tk, 1
@@ -73675,7 +73988,6 @@ huntersridgecabins.com, 1
 huntertech.io, 1
 hunterwoodheatingandplumbing.co.uk, 1
 huntflow.ai, 1
-huntgrid.io, 1
 hunting.ml, 1
 huntingdonsmithfieldpa.gov, 1
 huntingtonestateproperties.com, 1
@@ -73702,7 +74014,6 @@ hurdaphysio.fi, 1
 hurinkazan2020.com, 1
 hurix.ai, 1
 hurling.net, 1
-hurodata.com, 1
 huron.tk, 1
 huronsd.gov, 1
 hurra-blog.tk, 1
@@ -73742,7 +74053,6 @@ huskysat.org, 1
 huskytaildigital.com, 1
 husqvarnamoped.se, 1
 hussein-shahrour.de, 1
-hustlealliance.com, 1
 hustlerstate.tk, 1
 hustlfinancial.com, 1
 hut-hashani.com, 1
@@ -73774,6 +74084,7 @@ hv-portal.de, 1
 hva.cl, 1
 hvac-distributing.com, 1
 hvac-distributing.xyz, 1
+hvac-mc.eu, 1
 hvanmeldung.de, 1
 hvanmeldung.online, 1
 hvboom.biz, 1
@@ -73787,7 +74098,6 @@ hvhdct.gov, 1
 hvhercules.tk, 1
 hvhindia.in, 1
 hvllucinvtion.tk, 1
-hvng.net, 1
 hvnn.nl, 1
 hvorschool.tk, 1
 hvr.co.il, 1
@@ -73802,6 +74112,7 @@ hwaddress.com, 1
 hwag-pb.de, 1
 hwasung.com.vn, 1
 hwchronicle.com, 1
+hwdesk.com, 1
 hwe.nz, 1
 hwehealthiertogether.nhs.uk, 1
 hwinfo.tk, 1
@@ -73814,8 +74125,6 @@ hwyingyuan.com, 1
 hx-sun.com, 1
 hx53.de, 1
 hx77.cc, 0
-hxbank.com, 1
-hxcrr.cn, 1
 hxh.best, 1
 hxit.cn, 1
 hxkvm.com, 1
@@ -73974,6 +74283,7 @@ hypixelhub.ro, 1
 hypnobb.com, 1
 hypnocura.ch, 1
 hypnos.hu, 1
+hypnose-emdr-brest.fr, 1
 hypnose-hennigsdorf.de, 1
 hypnose-nimes.fr, 1
 hypnose-victoriabatt.fr, 1
@@ -74145,7 +74455,6 @@ i6729.co, 1
 i6957.co, 1
 i7.io, 1
 i7sas.tk, 1
-i7shu.com, 1
 i88i.gq, 1
 i9297.co, 1
 i9728.co, 1
@@ -74405,7 +74714,6 @@ icd-diagnostica.com, 1
 icd360s.de, 0
 icddd.pl, 1
 icdgroup.net, 1
-icdisinfection.com.au, 1
 icdp.org.ua, 1
 ice-cream.com.sg, 1
 icebat.dyndns.org, 1
@@ -74446,7 +74754,6 @@ icemyworld.tk, 1
 icenter.ee, 1
 icentury.ca, 1
 icepickr.com, 1
-iceprotocol.tech, 1
 icerockproperties.com, 1
 icescream.monster, 1
 iceshadow.tk, 1
@@ -74488,7 +74795,6 @@ icieducation.ca, 1
 icieducation.co.uk, 1
 icieducation.ie, 1
 icims.ca, 1
-icims.com, 1
 icims.eu, 1
 icims.io, 1
 icims.us, 1
@@ -74625,10 +74931,8 @@ iddaatahminleri.com.tr, 1
 iddconnect.org, 1
 iddportugal.pt, 1
 ideaboxapp.com, 1
-ideacadecampus.com, 1
 ideacouture.com, 0
 ideadozz.hu, 1
-ideafe.org, 1
 ideageek.net, 1
 ideagenpentana.com, 1
 ideagenqpulse.com, 1
@@ -74974,7 +75278,6 @@ ignet.gov, 1
 ignicloud.co, 1
 ignicloud.com, 1
 ignicloud.org, 1
-ignite-cr.com, 1
 ignite-reading.com, 1
 igniteautomotive.co.uk, 1
 ignitedds.com, 1
@@ -75017,6 +75320,7 @@ igry-onlayn.ru, 1
 igryalawar.tk, 1
 igshop.ir, 1
 igsmgmt.com, 1
+igtoolbox.com, 1
 igtsolutions.com, 1
 igualdaton.org, 1
 iguana.bg, 1
@@ -75066,6 +75370,7 @@ ihorizon.jp, 1
 ihorvorotnov.com, 0
 ihost.md, 1
 ihostup.net, 1
+ihr-finanzcockpit.de, 1
 ihr-hausarzt-kleinmachnow.de, 1
 ihre-ernaehrung.de, 1
 ihre-pflege-sachsen.de, 1
@@ -75116,7 +75421,6 @@ iitcr.ca, 1
 iitcr.com, 1
 iitneetprep.com, 0
 iitranslation.com, 1
-ij-fysio.nl, 1
 ij.rs, 1
 ijceo.org, 1
 ijji.tv, 1
@@ -75146,7 +75450,6 @@ ikaros.tk, 1
 ikarus-itkurs.de, 1
 ikazumitsu.tk, 1
 ikbenjaap.com, 1
-ikbenrichie.nl, 0
 ikeacareers.co.uk, 1
 ikebuku.ro, 1
 ikedaquotes.org, 1
@@ -75215,7 +75518,6 @@ ilchaos.com, 1
 ilconiglioblu.it, 1
 ilcorrieredellacitta.com, 1
 ilcourthelp.gov, 1
-ilcsindex.com, 1
 ilctucson.com, 1
 ildan.ai, 1
 ildepu.tk, 1
@@ -75428,7 +75730,6 @@ imaginethefloor.tk, 1
 imaginethissound.com, 1
 imagingstudio.co.uk, 0
 imagisphe.re, 1
-imagiwalls.pl, 1
 imagynex.com, 1
 imajelektro.com, 1
 imajjeans.com, 1
@@ -75561,7 +75862,10 @@ immense.ly, 1
 immerfolg.de, 1
 immersionclub.tk, 1
 immersionwealth.com, 1
+immersive-hub.com, 1
 immersive-vision.io, 1
+immersiveonline.com, 1
+immersiveopa.com, 1
 immersivewebportal.com, 1
 immi.shop, 1
 immiboards.com, 1
@@ -75700,6 +76004,7 @@ imobiliariaprofit.com.br, 1
 imobiliariarealdream.com.br, 1
 imobilien.tk, 1
 imobpages.com.br, 1
+imocha.com.my, 1
 imocor.com, 1
 imocor.com.br, 1
 imoe.fun, 0
@@ -75707,9 +76012,8 @@ imol.ai, 1
 imola.com.ua, 1
 imolights.com, 1
 imolights.net, 1
-imolog.cl, 1
+imolog.cl, 0
 imoner.ga, 1
-imoneynet.com, 1
 imonq.am, 1
 imonter.ru, 1
 imorano.it, 1
@@ -75721,7 +76025,6 @@ imove-germany.de, 1
 imoveisavenda.rio.br, 1
 imoveisrenatamelo.com.br, 1
 imovelguide.com.br, 1
-imovnow.com.br, 1
 imp-iraq.com, 1
 impac-systems.com, 1
 impact-lyon.fr, 1
@@ -75856,7 +76159,6 @@ improvetalk.com, 1
 improvetoyourself.ga, 1
 improveyourvision.tk, 1
 improvingsleepnaturally.com, 1
-improyourself.com, 1
 improzinternetmarketing.com, 1
 imprumutdeurgenta.ro, 1
 impudence.tk, 1
@@ -75943,7 +76245,6 @@ inastia.fr, 1
 inavegas.com, 1
 inawe.life, 1
 inawisdom.com, 0
-inbati.ch, 1
 inbitcoin.it, 0
 inblank.tk, 1
 inbound.tk, 1
@@ -76131,7 +76432,6 @@ indiandramasonline.tk, 1
 indianengineer.tk, 1
 indianet.tk, 1
 indiangamingreport.com, 1
-indiangolf.com, 1
 indianhairextension.tk, 1
 indianhill.gov, 1
 indianhillclub.org, 1
@@ -76394,7 +76694,6 @@ inflationstation.net, 1
 inflexa.com, 1
 inflowave.io, 1
 influencemobile.services, 1
-influencersad.com, 1
 influencestaging.services, 1
 influencetechpr.com, 1
 influentsolutions.ch, 1
@@ -76444,7 +76743,6 @@ infocanada.tk, 1
 infocanicatti.tk, 1
 infocapsol.com, 1
 infocert.digital, 1
-infocert.it, 1
 infocoin.es, 1
 infocrypto.pl, 1
 infocus.company, 0
@@ -76509,7 +76807,6 @@ inforges.es, 1
 informace-zbozi.cz, 1
 informaciondeciclismo.com, 1
 informacionsexual.com, 1
-informadb.pt, 1
 informalflowers.com, 0
 informasidumay.gq, 1
 informassist10.fr, 1
@@ -76520,7 +76817,6 @@ informaticmousset.tk, 1
 informaticoalicante.tk, 1
 informaticolamancha.tk, 1
 informatiger.net, 1
-informatik-handwerk.de, 1
 informatika.fun, 1
 informationdoor.ga, 1
 informationdoorers.ga, 1
@@ -76656,6 +76952,7 @@ ingenesis.com, 1
 ingeniasas.com, 1
 ingenieure-website.de, 1
 ingenious-development.tk, 1
+ingenium-university.eu, 1
 ingenium.si, 1
 ingeniumsociety.tk, 1
 ingenius.ws, 1
@@ -76704,6 +77001,7 @@ ingvos.ru, 1
 ingwaz.org, 1
 inhabitgroup.com, 1
 inhale.it, 1
+inhalearmsup.com, 1
 inhere.cf, 1
 inherentgroup.com, 1
 inherfeet.ml, 1
@@ -76722,7 +77020,6 @@ inilahkendari.com, 1
 inima.org, 1
 inimicalpart.com, 1
 inin.gq, 1
-init.inc, 1
 init.ink, 1
 init3.cn, 1
 initiative-2mai.de, 1
@@ -76758,6 +77055,7 @@ inkhor.se, 1
 inkjets-inks.tk, 1
 inkjin.com, 0
 inkliners.tk, 1
+inklingsnews.com, 1
 inko-lang.org, 1
 inkognito.cf, 1
 inkognito.ga, 1
@@ -76777,7 +77075,6 @@ inkywanderer.com, 0
 inl.gov, 1
 inl.int, 1
 inlandwaterwaylistings.com, 1
-inleadrh.ca, 1
 inlimiters.ga, 1
 inlimitest.ga, 1
 inline-online.tk, 1
@@ -76819,7 +77116,6 @@ inmywords.chat, 1
 inn-skin.ru, 1
 inn.law, 1
 innaresting.net, 1
-innari.it, 1
 innatepotatoes.com, 1
 innatocol.com, 1
 innenstadtkirche.de, 1
@@ -76908,7 +77204,6 @@ inoio.de, 1
 inokolab.net, 1
 inomics.com, 1
 inondation.ch, 0
-inonohana.com, 1
 inopinatus.org, 1
 inoreader.com, 1
 inorigo.com, 1
@@ -77007,6 +77302,7 @@ insiderateest.ga, 1
 insiders.ga, 1
 insidersfeed.com, 1
 insidertradingabout.com, 1
+insiderwire.com, 1
 insiderx.com, 1
 insidethefirewall.tk, 1
 insidetheigloo.com, 1
@@ -77079,6 +77375,7 @@ inssb.asia, 1
 insside.net, 1
 insst.es, 1
 insta-viewer.ml, 1
+instabi.li, 1
 instabizmart.com, 1
 instacart.careers, 0
 instacart.com, 1
@@ -77094,7 +77391,6 @@ instagraph.cn, 1
 instahub.net, 0
 instalamosyreformamos.es, 1
 instalatii-pardoseala.ro, 1
-installateursportaal.nl, 1
 installation-hotte-cuisine.com, 1
 installation-of-xenon.tk, 1
 installationdehotte.com, 1
@@ -77126,7 +77422,6 @@ instantluxe.de, 1
 instantly.ai, 1
 instantmed.com.au, 1
 instantpage.tk, 1
-instantprint.co.uk, 1
 instantreceipts.com.au, 1
 instantreplay.tk, 1
 instantsiteaudit.com, 1
@@ -77283,7 +77578,6 @@ integritykrakow.pl, 1
 integritymedicalwaste.com, 1
 integrityresearch.co.uk, 1
 integrityultrasound.com, 1
-integromat.com, 1
 integroof.com, 0
 integsystem.com, 1
 inteka.lv, 1
@@ -77312,13 +77606,13 @@ intellektuaalomand.ee, 1
 intelliance.eu, 1
 intellibail.net, 1
 intellibill.io, 1
+intellicare.com.ph, 1
 intellicene.com, 1
 intellicore.cl, 1
 intellicus.com, 1
 intellicyb.com, 1
 intellify.me, 1
 intelligence-explosion.com, 1
-intelligency.nl, 1
 intelligentgo.org, 1
 intelligentit.io, 1
 intelligentnegotiator.com, 0
@@ -77665,7 +77959,6 @@ intrum-credit-information-ws.ch, 1
 intstyle.com.ua, 1
 intsurfing.com, 1
 intterminal.org, 1
-intuia.ai, 1
 intuitionlegal.com.au, 1
 intuitlearn.com, 1
 intuos.net.co, 1
@@ -77677,7 +77970,7 @@ inuki.org, 1
 inumcoeli.com.br, 1
 inusasha.de, 1
 inuyasha-petition.tk, 1
-inuyasi.com, 0
+inuyasi.com, 1
 invadecafe.tk, 1
 invaded.ga, 1
 invalida.ru, 1
@@ -77698,6 +77991,7 @@ invantive.nl, 1
 invantive.org, 1
 invariant.cn, 1
 invariax.com, 1
+invarstudio.com, 1
 invata-ma.ro, 1
 invenio.software, 1
 inveniofinancial.com, 1
@@ -77736,7 +78030,6 @@ invesmargroup.com, 1
 invespex.com, 1
 invest-like.com, 1
 invest-stroj.tk, 1
-invest-table.com, 1
 invest.gov, 1
 investactiv.tk, 1
 investarholding.nl, 1
@@ -77791,6 +78084,7 @@ investnext.com, 1
 investnorthernontario.com, 1
 investonline.cf, 1
 investor-academy.jp, 1
+investor.com.az, 1
 investor.gov, 1
 investorcom.com, 1
 investoren-beteiligung.de, 1
@@ -77810,6 +78104,7 @@ invicti.com, 1
 invictuscustodia.com, 1
 invidis.de, 1
 invincible-xi.com, 1
+invino.md, 1
 invisia.com.br, 1
 invisible-college.com, 1
 invisible.io, 1
@@ -77830,9 +78125,11 @@ invitationtrackerest.ga, 1
 invitebiz.tk, 1
 invitepeople.com, 1
 invito.tk, 1
+invo.mk, 1
 invoiced.com, 1
 invoicely.com, 1
 invoiceno.com, 1
+invoicexpress.com, 1
 invokana.com, 1
 invokingspirits.tk, 1
 involic.com, 1
@@ -77955,6 +78252,7 @@ iowamissingpersons.gov, 1
 iowarawmilk.net, 1
 iowaschoolofbeauty.com, 1
 iowasmokefreeair.gov, 1
+iowastatedaily.com, 1
 iowastem.gov, 1
 iowatitlesearch.com, 0
 iowaworks.gov, 1
@@ -77975,7 +78273,6 @@ ip.gs, 1
 ip.gt, 1
 ip.or.at, 1
 ip.sb, 1
-ip2whois.com, 1
 ip3.be, 1
 ip3office.com, 0
 ip4unlocked.tk, 1
@@ -78015,6 +78312,7 @@ ipelint.com, 1
 ipemcomodoro.com.ar, 1
 iperconnessi.it, 1
 iperon.net, 1
+iperon.org, 1
 iperon.ru, 1
 ipertensione-prevenzione.it, 1
 ipetitions.by, 1
@@ -78112,7 +78410,6 @@ iptechnology.tk, 1
 iptoasn.com, 1
 iptops.com, 1
 iptor.com, 1
-iptorian.ai, 1
 iptv-luxury.com, 1
 iptv.ge, 1
 iptv.team, 1
@@ -78148,7 +78445,9 @@ ipwho.site, 1
 ipwhoischeck.com, 1
 iq-robot.com, 1
 iqbeauty.pl, 1
+iqcybersolutions.com, 1
 iqhop.ai, 1
+iqkss.cc, 1
 iqmod.me, 1
 iqor.com, 1
 iqos.ml, 1
@@ -78358,8 +78657,10 @@ iroomz.co.uk, 1
 iroquoiscountyil.gov, 1
 irpadafrique.ml, 1
 irr59.ru, 1
+irrationalbakery.uk, 1
 irreviastudios.com, 1
 irri-smart.ma, 1
+irrigadorbucal.com, 1
 irrigation.zone, 1
 irritablebowelsyndrome.net, 1
 irscouponsers.ga, 1
@@ -78398,7 +78699,6 @@ isa4310.com, 1
 isa5417.com, 1
 isaa.cl, 1
 isaac.run, 1
-isaaccalvo.com, 1
 isaacgolding.com, 1
 isaackabel.cf, 1
 isaackabel.ga, 1
@@ -78452,7 +78752,6 @@ isc.training, 1
 isc2.org, 0
 isc2estoniachapter.ee, 1
 ischool.co.jp, 1
-ischoollabs.com, 1
 isci.si, 1
 iscode.id, 1
 iscontrol.com.mx, 1
@@ -78657,6 +78956,7 @@ ispartahaber.tk, 1
 ispc-synergies.org, 1
 ispecnaz.com, 1
 ispeia.org, 1
+ispfontela.com, 1
 ispfontela.es, 1
 ispkit.it, 1
 ispkit.net, 1
@@ -78665,7 +78965,6 @@ ispn.edu.ar, 1
 ispro-ng.com, 1
 ispro-ng.help, 1
 ispsoft.pro, 1
-isptbukavu.org, 1
 isputinstillpresident.com, 1
 ispymissions.ga, 1
 isqi.org, 1
@@ -78723,12 +79022,10 @@ istanbuleskort.tk, 1
 istanbulhaberleri.tk, 1
 istanbulhomes.com, 1
 istanbulmasajsalonu.tk, 1
-istanbulnlp.com.tr, 1
 istanbulrobotmuzesi.com, 1
 istanbultoursgroup.net, 1
 istarlit.com, 1
 istdas.lol, 1
-istebucw.com, 1
 istec.com.ua, 1
 istech.com.tr, 1
 istekparcam.com, 1
@@ -78781,7 +79078,6 @@ isystem.tk, 1
 isyu.xyz, 1
 iszy.cc, 1
 iszy.xyz, 1
-it-academy.sk, 1
 it-actual.ru, 1
 it-actually.work, 1
 it-altstadt.de, 1
@@ -78820,7 +79116,6 @@ it-volgograd.tk, 1
 it-wars.com, 1
 it-web-entwicklung.de, 1
 it-xperts.be, 1
-it-zt.at, 1
 it.search.yahoo.com, 0
 it1b.com, 1
 it4sure.nl, 1
@@ -79074,10 +79369,11 @@ itscalculator.com, 1
 itscc.kr, 1
 itsch-itsche.com, 1
 itsdcdn.com, 1
-itse.com, 1
+itsdho.com, 1
+itsdho.org, 1
 itsec.link, 1
 itsecblog.de, 1
-itsecboecker.de, 1
+itsecboecker.de, 0
 itsecrnd.com, 0
 itsecuritycoach.com, 1
 itseeze.com, 1
@@ -79088,7 +79384,6 @@ itsevident.com, 1
 itsfluxo.com, 1
 itsforu.de, 1
 itsgreener.com, 1
-itsgroup.co.nz, 1
 itshamradio.com, 1
 itshka.rv.ua, 1
 itsig-faq.de, 1
@@ -79126,7 +79421,6 @@ itsuka-world.com, 1
 itsundef.in, 0
 itsupport24.tk, 1
 itsureya.com, 1
-itswe.com, 1
 itswincer.com, 1
 itsynergy.co.uk, 0
 itt-shop.bg, 1
@@ -79135,6 +79429,7 @@ itt-us.com, 1
 ittgame.tk, 1
 ittreservations.com, 1
 ittuann.com, 1
+ittybit.co.uk, 1
 ittykins.com, 1
 itunesgiftcard.in.th, 1
 itunisoftgroup.uz, 1
@@ -79143,7 +79438,7 @@ itutor.eu, 1
 itvaatlik.ee, 0
 itvia.email, 1
 itvia.eu, 1
-itvia.net, 1
+itvia.net, 0
 itvia.org, 1
 itviec.com, 1
 itvirtual.tk, 1
@@ -79161,6 +79456,7 @@ itxartu.tk, 1
 itxn.cn, 0
 itxnorge.no, 1
 itxuc.com, 1
+ity.moe, 1
 ityco.com, 1
 itylos.com, 1
 ityrecare.com, 1
@@ -79224,7 +79520,7 @@ ivantedesco.tk, 1
 ivanwolf.ga, 1
 ivanya.tk, 1
 ivanzorin.cf, 1
-ivatlegal.com, 1
+ivazen.com, 1
 ivdda.com, 1
 ivdnt.org, 1
 ivelop.me, 0
@@ -79308,6 +79604,7 @@ iwatchcops.com, 1
 iwatchcops.org, 1
 iwate-shien-r5.com, 1
 iwch.tk, 1
+iwcplatform.com, 1
 iwd.gc.ca, 1
 iwebdna.com, 0
 iwebforyou.com, 1
@@ -79461,7 +79758,6 @@ j365.me, 1
 j36533.com, 1
 j3e.de, 1
 j4.lc, 1
-j4ke.io, 1
 j4m.xyz, 1
 j5197.co, 1
 j5lx.de, 1
@@ -79518,7 +79814,6 @@ jabberster.tk, 1
 jabboworld.tk, 1
 jaberg-rutschi.ch, 1
 jabergrutschi.ch, 1
-jablanac.com, 1
 jabodent.com, 1
 jabonariumshop.com, 1
 jabonesartesanalesibella.com, 1
@@ -79575,6 +79870,7 @@ jackrussel.tk, 1
 jackrusselterrier.com.br, 1
 jacksanalytics.com, 1
 jacksball.com, 1
+jacksewingmachines.co.uk, 1
 jacksfeestverhuur.nl, 0
 jackson-quon.com, 1
 jacksonbarreto.com, 1
@@ -79766,7 +80062,6 @@ jamally.co.za, 1
 jambapp.org, 1
 jambihackerlink.tk, 1
 jambox.pl, 1
-jamcrew.io, 1
 jamcyberinc.com, 1
 jamdro.id, 1
 jame-game.duckdns.org, 1
@@ -79817,7 +80112,6 @@ jamesrtyrrell.com, 1
 jamessliu.com, 1
 jamessmith.me.uk, 1
 jamestabor.com, 0
-jamestgh.com, 1
 jamestilburg.nl, 0
 jamestmart.in, 1
 jamestown.de, 0
@@ -79927,6 +80221,7 @@ jankamp.com, 1
 janker.me, 1
 janklokman.tk, 1
 jann.is, 1
+jannaresearch.com, 1
 jannehonkonen.tk, 1
 jannekekaasjager.nl, 0
 jannes-althoff.de, 1
@@ -79970,6 +80265,7 @@ janwillhaus.de, 1
 jao-collection.com, 1
 jaol-industry.com, 1
 jaot.info, 1
+japan-academy-prize.jp, 0
 japan-forum.nl, 1
 japan-xxxtube.com, 1
 japanactivationcapital.com, 1
@@ -80000,6 +80296,7 @@ japico.or.jp, 1
 japlin.io, 1
 japlin.tk, 1
 japonskonamiru.cz, 1
+japonyol.net, 1
 japornpics-video.com, 1
 japow.tw, 1
 japowater.com, 1
@@ -80076,7 +80373,6 @@ jaschaa.de, 1
 jasco.gov, 1
 jasekeke.co.kr, 1
 jaseng.ga, 1
-jasett.ca, 1
 jasewhite.com, 1
 jashinchan.cn, 1
 jasik.xyz, 0
@@ -80094,7 +80390,6 @@ jasonamorrow.com, 0
 jasonbruder.com, 1
 jasoncosper.com, 1
 jasoncs.eu.org, 1
-jasonf.com, 1
 jasonisclever.com, 1
 jasonm.us.kg, 1
 jasonmili.online, 1
@@ -80155,7 +80450,6 @@ javasaranamitrasejati.com, 1
 javascriptlab.fr, 1
 javaweb.site, 1
 javaxxz.com, 1
-javbaba.com, 0
 javedab.com, 1
 javedali.tk, 1
 javi-soleil.tk, 1
@@ -80175,10 +80469,10 @@ javorina.tk, 1
 javsin.top, 1
 jawaidkarim.com, 1
 jawairetreat.com, 0
+jawapos.com, 1
 jawbuddy.com, 1
 jawharati.tk, 1
 jaxfstk.com, 1
-jaxiof.org, 1
 jaxmore.com, 1
 jaxsjunk.com, 1
 jaxxnet.co.uk, 1
@@ -80200,6 +80494,7 @@ jayjardine.gq, 1
 jayjardine.ml, 1
 jaylewis.us, 1
 jaylineko.com, 1
+jaymatchmaker.com, 1
 jaymlebois.fr, 1
 jaypandit.me, 1
 jaypark.gq, 1
@@ -80254,7 +80549,6 @@ jboho.com, 1
 jbond.tk, 1
 jbootsma.com, 1
 jbot9000.com, 1
-jbpropertycare.ca, 1
 jbradaric.me, 1
 jbs-jardins.ch, 0
 jbshop.ie, 1
@@ -80367,7 +80661,6 @@ jdlt.co.uk, 1
 jdm.elk.pl, 1
 jdm.pl, 1
 jdmbuysell.com, 1
-jdmeinv.com, 1
 jdmicro.com, 1
 jdoi.pw, 1
 jdon.com, 1
@@ -80430,7 +80723,6 @@ jeanstastytreats.co.za, 1
 jeayalar.com, 1
 jebat.online, 1
 jebbari.com, 0
-jebinjs.com, 1
 jecho.cn, 1
 jecjacshop.com, 1
 jecnetwork.gq, 1
@@ -80451,11 +80743,13 @@ jedi-master.tk, 1
 jedi-online.tk, 1
 jedicouncil.tk, 1
 jedilukmas.tk, 1
+jedipedia.net, 1
 jednoduchopis.sk, 0
 jednostavno-knjigovodstvo.hr, 1
 jedora.com, 0
 jedrzej.com, 1
 jeeja.biz, 1
+jeejuh.com, 1
 jeek.jp, 0
 jeemain.org, 1
 jeenie.gr, 1
@@ -80521,7 +80815,6 @@ jeiskauda.lt, 1
 jej.cz, 1
 jej.sk, 1
 jejakdieng.com, 1
-jejakrekam.com, 1
 jekadvantage.com, 1
 jekhar.com, 1
 jel-tech.com, 1
@@ -80617,7 +80910,6 @@ jensenphoto.net, 1
 jenshartmannadvisory.com, 1
 jenshartmannphoto.com, 1
 jenskliewer.de, 1
-jenspenneman.com, 1
 jensrex.dk, 1
 jents.ro, 1
 jeoffrey-sanchez.ovh, 1
@@ -80632,7 +80924,7 @@ jepyso.com, 1
 jerak.eu.org, 1
 jerak.si, 1
 jeremiah.church, 1
-jeremiahbenes.com, 0
+jeremiahbenes.com, 1
 jeremiahlee.com, 1
 jeremiebt.com, 1
 jeremy-gautier.com, 1
@@ -80656,7 +80948,6 @@ jericoacoara.com, 1
 jerisandoval.tk, 1
 jeriss.be, 1
 jerkmotion.com, 1
-jerlander.se, 1
 jeroenbosch.nl, 1
 jeroendeneef.com, 1
 jeroened.be, 1
@@ -80668,6 +80959,7 @@ jeromecountyid.gov, 1
 jeromehandywash.com, 1
 jeromequezel.fr, 1
 jerometejano.tk, 1
+jeroyplastique.com, 1
 jerret.de, 1
 jerridoswell.tk, 1
 jerryabrams.com, 0
@@ -81068,6 +81360,7 @@ jirehlov.com, 1
 jiretvariedades.com, 1
 jiri-vincour.cz, 1
 jiriholy.cz, 1
+jirikrahula.cz, 1
 jirkanch-ayollar.ga, 1
 jirkanch-ayollar.ml, 1
 jirniy.com, 1
@@ -81081,6 +81374,7 @@ jitprod.com, 1
 jittruckparts.com, 1
 jiuchen.com, 1
 jivara.global, 1
+jivaro.net, 1
 jix.im, 1
 jix.net, 1
 jixing.one, 1
@@ -81151,7 +81445,6 @@ jkpg-kontoret.se, 0
 jkponnis.rs, 1
 jkrippen.com, 1
 jkroofing.com, 1
-jkstorm.cz, 1
 jkts.tk, 1
 jktu.cc, 1
 jkuu.org, 1
@@ -81201,6 +81494,7 @@ jmacmechanicalwa.com, 1
 jmango360.com, 0
 jmap.support, 1
 jmarciniak.it, 1
+jmarie.ru, 1
 jmarineau.com, 1
 jmb-brokers.com, 1
 jmb-jetshades.com, 1
@@ -81239,6 +81533,7 @@ jmonagas-portfolio.ml, 1
 jmorahan.net, 1
 jmp.chat, 1
 jmpb.hu, 1
+jmpires.com, 1
 jmrd.de, 1
 jmrp.io, 1
 jms8.net, 1
@@ -81375,7 +81670,6 @@ jock2go.eu, 1
 jockbusuttil.co.uk, 1
 jockbusuttil.com, 1
 jockbusuttil.uk, 1
-jocodev.id, 1
 jocomo.gov, 1
 jocomo911.gov, 1
 jocuri-noi.tk, 1
@@ -81458,7 +81752,6 @@ jogsales.com, 1
 jogwitz.de, 1
 johan-koffeman.tk, 1
 johan.nl, 1
-johanaskalova.cz, 1
 johanbollen.com, 1
 johand.io, 1
 johann.tk, 1
@@ -81488,7 +81781,6 @@ johnbeil.com, 1
 johnbelthoff.com, 1
 johnblackbourn.com, 0
 johnblotsky.tk, 1
-johnbratus.com, 1
 johncam.tk, 1
 johncook.co.uk, 1
 johncook.ltd.uk, 1
@@ -81500,6 +81792,7 @@ johndball.org, 1
 johndeisher.com, 1
 johndlr.com, 1
 johnex.se, 1
+johngreatwood.com, 1
 johnguant.com, 1
 johnhancockphotos.com, 1
 johnhenderson-god.com, 1
@@ -81595,7 +81888,6 @@ joinmobilizon.org, 1
 joinnjdoc.gov, 1
 joinpeertube.org, 1
 joinplena.com, 1
-joinquietcrowd.com, 1
 joinrai.com, 1
 joinratr.ru, 1
 joinsilex.com, 1
@@ -81612,6 +81904,8 @@ joinupguard.com, 1
 joinversus.co, 1
 joj.sk, 1
 jojo-pieism.tk, 1
+jojo.dev.br, 1
+jojobet151.com, 1
 jokedalderup.nl, 1
 jokerme.com, 1
 jokersro.tk, 1
@@ -81627,7 +81921,6 @@ joliet.gov, 1
 joline.me, 1
 jollausers.de, 1
 jolle.io, 1
-jolly.com, 1
 jollybees.com, 1
 jollyfun.tk, 1
 jollygoodspudz.ca, 1
@@ -81674,7 +81967,6 @@ jonaswitmer.ch, 1
 jonatan.gq, 1
 jonathan-apps.com, 1
 jonathanbalsiger.com, 1
-jonathancarter.org, 1
 jonathancorbin.io, 1
 jonathandowning.uk, 0
 jonathanisaac.com, 1
@@ -81781,12 +82073,14 @@ joostmaglev.nl, 1
 jootshop.ga, 1
 joox.com.br, 1
 jophson.tk, 1
+jopowell.co.uk, 1
+jopowell.net, 1
+jopowell.uk, 1
 joqi4.gq, 1
 jora.biz, 1
 joram.eu, 1
 joran.online, 1
 joran.org, 1
-jorcus.com, 1
 jordan-armstrong.tk, 1
 jordan-collector.tk, 1
 jordan-jungk.de, 1
@@ -81874,6 +82168,7 @@ josephkav.io, 1
 josephmarino.net, 1
 josephojo.com, 1
 josephowensoneill.com, 1
+josephpeguero.com, 1
 josephpinder.com, 1
 josephsniderman.com, 1
 josephsniderman.org, 1
@@ -81887,7 +82182,6 @@ josh.life, 1
 josh.ooo, 1
 joshanders.com, 1
 joshbuildingservices.com, 1
-joshbyrne.com.au, 1
 joshcaluette.com, 1
 joshdiamant.com, 1
 joshfoley.co.uk, 1
@@ -82094,7 +82388,6 @@ jriveja.com, 1
 jrjuristen.nl, 0
 jrkangsfootball.org, 1
 jrlopezoficial.com, 1
-jrmhotels.com, 1
 jrmora.com, 1
 jrock.tk, 1
 jrock.us, 1
@@ -82194,6 +82487,7 @@ jtl-url.de, 1
 jtm.su, 1
 jtmagen.com, 0
 jtopgame.top, 1
+jtorrent.net, 1
 jtownacademy.com, 1
 jtrojanowska.pl, 1
 jtroofs.com, 1
@@ -82227,7 +82521,6 @@ juanrodriguezofficial.tk, 1
 juansebastianveron.tk, 1
 juanxt.ddns.net, 1
 jub0bs.com, 1
-jubal.law, 1
 jubelmart.ga, 1
 jubilados-en-el-caribe.com.es, 1
 jubileegeneral.com.pk, 1
@@ -82397,6 +82690,7 @@ julijamostykanova.com, 1
 julio.jamil.nom.br, 1
 juliofreitas.com, 0
 juliohernandezgt.com, 1
+juliosecayan.com, 1
 juliusklein.tk, 1
 jullensgroningen.com, 1
 julm.de, 1
@@ -82481,7 +82775,7 @@ juniorsambo.tk, 1
 juniorsbook.com, 1
 juniper.es, 1
 juniper.net, 1
-junis.nl, 1
+junipy.com, 1
 junit.org, 1
 junix.systems, 1
 junjie.pro, 1
@@ -82552,6 +82846,7 @@ jurposluga.tk, 1
 jurquestion.tk, 1
 jurriaan.ninja, 1
 jurshare.ch, 1
+jurvansanomat.fi, 1
 jurysync.com, 1
 jusdocs.com, 1
 jusdos.cz, 1
@@ -82563,6 +82858,7 @@ juspago.com, 1
 jusquauxdents.tk, 1
 just-a-clanpage.de, 1
 just-auto.com, 1
+just-be-there.com, 1
 just-bees.de, 1
 just-db.com, 1
 just-db.net, 1
@@ -82609,7 +82905,6 @@ justgalak.org, 1
 justgamblers.com, 1
 justgardenoffices.co.uk, 1
 justgayvideo.com, 1
-justgetrid.com, 1
 justgiving.co.uk, 1
 justgiving.com, 1
 justgiving.events, 1
@@ -82640,6 +82935,7 @@ justinstandring.com, 1
 justinsurancesvcs.com, 1
 justixia.xyz, 1
 justjackstuff.com, 1
+justjanne.de, 1
 justknigi.gq, 1
 justlovecoffeefranchise.com, 0
 justmade.com.br, 1
@@ -82657,7 +82953,6 @@ justpinochle.com, 1
 justquoteme.ga, 1
 justsa.co.za, 1
 justsandro.tk, 1
-justschedule.co.il, 1
 justsfa.com, 1
 justsfa.net, 1
 justsfa.org, 1
@@ -82692,6 +82987,7 @@ juwelierstoopman.nl, 0
 juweliervanwillegen.nl, 1
 juyuanshe.com, 1
 juzz.io, 1
+juzznaturals.com, 1
 jv-projects.be, 0
 jvdh.tech, 1
 jvdhqr.tech, 1
@@ -82832,12 +83128,10 @@ k87126.com, 0
 k87131.com, 0
 k87133.com, 0
 k87136.com, 0
-k88127.com, 0
 k88256.com, 1
 k88257.com, 1
 k88259.com, 1
 k886.co, 1
-k88670.com, 0
 k88672.com, 0
 k8didi.com, 1
 k8gege.com, 0
@@ -82881,12 +83175,14 @@ kabal.tk, 1
 kabardinka.ga, 1
 kabardino-balkariya.ml, 1
 kabbalah-events.com, 1
+kabeen.io, 1
 kabel.cf, 1
 kabel.ga, 1
 kabel.gq, 1
 kabel.ml, 1
 kabelbeveiliging.nl, 1
 kabeldiertje.nl, 1
+kabelexpert24.ru, 1
 kabeuchi.com, 1
 kabide.net, 1
 kabinett.cz, 1
@@ -82928,6 +83224,7 @@ kad.com.ua, 1
 kada.lk, 1
 kaddex.xyz, 1
 kadeatwood.com, 1
+kadeclifton.com, 1
 kadenba.ch, 1
 kadence.tk, 1
 kadenlegion.com, 1
@@ -82936,7 +83233,6 @@ kader-platform.nl, 1
 kadestate.ru, 1
 kadett-c-club-limburg.tk, 1
 kadhal-kirukkan.tk, 1
-kadidak.com, 0
 kadifeli.com, 1
 kadinhaber.tk, 1
 kadinsaglikhaber.tk, 1
@@ -82945,6 +83241,7 @@ kadirari.com.tr, 1
 kadizadeinsaat.com.tr, 1
 kado-ya.jp, 1
 kadolis.com, 1
+kadomony.com, 1
 kadri.com.br, 1
 kadrika.art, 1
 kadro.com.pl, 1
@@ -83031,18 +83328,20 @@ kaiserskorpion.de, 1
 kaishi.pro, 1
 kaishi009.com, 1
 kaisla.ai, 1
+kaisummers.com, 1
 kaitol.click, 1
 kaitseministeerium.ee, 0
 kaiusaltd.com, 0
 kaiva.cl, 1
 kaiva.eu, 1
+kaiviqgroup.com, 1
 kaiwritings.com, 1
 kaiwu.xyz, 1
 kaiyi.co.tt, 1
 kaizai.io, 1
 kaizencraft.ga, 1
 kaizenjuku.org, 1
-kaizenreporting.com, 1
+kaizenreporting.com, 0
 kaizeronion.com, 1
 kaizoku-dmc.com, 1
 kajak.land, 1
@@ -83066,7 +83365,6 @@ kakaravaara.fi, 1
 kakdolgonline.cf, 1
 kakeru.cf, 1
 kakkerlakken.tk, 1
-kakkoii.shop, 1
 kakofotmitzaim.cf, 1
 kakofotmitzaim.ga, 1
 kakofotmitzaim.gq, 1
@@ -83148,12 +83446,14 @@ kaliocommerce.com, 1
 kalisch.eu, 1
 kalisiconstructionltd.co.uk, 1
 kalisilat.tk, 1
+kaljen.com, 1
 kalkaskavillagemi.gov, 1
 kalkkloof.co.za, 1
 kalkulacka-havarijni.cz, 1
 kalkulyator.com.ua, 1
 kall.de, 1
 kalleanka.tk, 1
+kalleeen.fi, 1
 kalligo.ga, 1
 kalligraf.tk, 1
 kallina.info, 1
@@ -83238,7 +83538,6 @@ kamin-71.ru, 1
 kamin-island.ru, 1
 kaminoke.info, 0
 kaminoyamasaigube.com, 1
-kamio.co.uk, 1
 kamistik.com, 1
 kamitech.ch, 1
 kamiyo.tk, 1
@@ -83257,7 +83556,6 @@ kampanyaradar.com, 1
 kampffische.tk, 1
 kampfsportschule-einherjar.de, 0
 kampkoetter.de, 1
-kampova.sk, 1
 kamppailusali.fi, 1
 kampungcyber.tk, 1
 kampunginggris-ue.com, 1
@@ -83335,12 +83633,13 @@ kangliortho.com, 1
 kangoeroeteam.tk, 1
 kangouroo.ch, 1
 kangzaber.com, 1
-kangzao.com, 1
 kania-galabau.de, 1
 kanigaranurseries.com, 0
 kaninchenartikel.de, 1
 kanis.ag, 1
-kank.io, 1
+kanji-index.com, 1
+kanji-index.net, 1
+kanji-index.org, 1
 kankaimataji.com, 1
 kankakeecountyclerk.gov, 1
 kankanwuys.com, 1
@@ -83389,6 +83688,7 @@ kanz.jp, 1
 kanzashi.com, 1
 kanzlei-schwaneberg.de, 1
 kanzleiplus.com, 1
+kao.run, 1
 kaodata.com, 0
 kaohongshu.blog, 1
 kaol.ai, 1
@@ -83396,6 +83696,8 @@ kaora.cz, 1
 kaosintesta.tk, 1
 kap-kirche.de, 1
 kap.pe, 1
+kap10.gr, 1
+kapadi.com, 0
 kapadia.org, 1
 kapageridis.com, 1
 kapakinig.org, 1
@@ -83549,7 +83851,6 @@ karmatrend.cf, 1
 karmelava.tk, 1
 karmil.tk, 1
 karneid.info, 1
-karneryazilim.com, 1
 karniz.ml, 1
 karo.pc.pl, 1
 karoche.ga, 1
@@ -83560,6 +83861,7 @@ karolaschinkel.de, 1
 karollech.com, 1
 karopc.pl, 1
 karorally.tk, 1
+karoserijaautomobila.com, 1
 karoverwaltung.de, 1
 karp.me.uk, 1
 karpanhellas.com, 0
@@ -83594,7 +83896,6 @@ kartar.net, 0
 kartawarta.com, 1
 kartek.com, 1
 kartel.org.uk, 1
-karten-tricks.de, 1
 kartenplanet.ch, 1
 karthikgohul.in, 1
 kartikmohta.com, 1
@@ -83714,7 +84015,6 @@ katedra.de, 1
 kateduggan.com, 1
 kateduggan.net, 1
 katekligys.com, 1
-katemihalikova.cz, 1
 katenka.tk, 1
 katerchrisman.com, 1
 katerman.cf, 1
@@ -83887,7 +84187,6 @@ kazigk.me, 1
 kazino5.tk, 1
 kazmatoneda.cz, 1
 kazna.ml, 1
-kaznice.art, 1
 kaznur.tk, 1
 kazoohr.com, 0
 kaztest.tk, 1
@@ -83928,6 +84227,7 @@ kbizoom.com, 1
 kbleventhire.co.uk, 1
 kbmhawaii.com, 1
 kbobath.com, 1
+kbsafeedge.com, 1
 kbsinflatablekingdom.co.uk, 1
 kbst.se, 0
 kbtairmont.com, 1
@@ -83943,6 +84243,7 @@ kc9.com, 1
 kc9.lol, 1
 kc9.vip, 1
 kcagsolutions.com, 1
+kcarness.com, 1
 kcc8.com, 1
 kcchung.com, 1
 kcci.com, 1
@@ -84032,9 +84333,11 @@ kedv.es, 1
 kee.fi, 1
 kee.pm, 1
 keeazy.it, 1
+keeb-vault.com, 1
 keeb.supplies, 1
 keeb.supply, 1
 keebs.gg, 1
+keebz.net, 1
 keechain.io, 1
 keeckee.ml, 1
 keeforcecloud.com, 1
@@ -84057,10 +84360,8 @@ keepa.com, 1
 keepagree.gq, 1
 keepass.cool, 1
 keepavalue.com, 1
-keepbasis.com, 1
 keeperapp.com, 1
 keeperhub.com, 1
-keeperqr.com, 0
 keepersecurity.ca, 1
 keepersecurity.com, 1
 keepersecurity.com.au, 1
@@ -84186,7 +84487,6 @@ kelp.agency, 1
 kelsa.io, 0
 kelsall39.com, 1
 kelsig.com, 1
-keltora.com, 1
 kelts.tk, 1
 kelvinchung.tk, 1
 kelvindecosta.com, 1
@@ -84265,6 +84565,7 @@ kenhhomestay.com, 1
 kenhv.com, 1
 keniff.gq, 1
 kenjidev.com, 1
+kennards.co.nz, 1
 kennebec.gov, 1
 kennebunksavings.com, 1
 kennedy.cf, 1
@@ -84285,6 +84586,7 @@ keno.im, 1
 keno.tk, 1
 kenockeetownshipmi.gov, 1
 kenokallinger.at, 1
+kenoodl.com, 1
 kenoschwalb.com, 1
 kenoshanews.com, 1
 kenpobolivia.tk, 1
@@ -84302,7 +84604,6 @@ kentdalevets.co.uk, 1
 kenteipay.jp, 1
 kenterlis.gr, 1
 kentlove.com, 1
-kento.nl, 1
 kentohonda.com, 1
 kentradioaeromodelers.com, 1
 kentuckyartisandistillery.com, 1
@@ -84409,6 +84710,7 @@ kessiapacheco.com.br, 1
 kesslerandsons.com, 1
 kesteren.org, 1
 kestrelconnect.co.uk, 1
+kestrra.com, 1
 kesyr.pl, 1
 ketamine.co.uk, 1
 ketchcdn.com, 1
@@ -84522,6 +84824,7 @@ keyhomechecker.com, 1
 keyi-zou.com, 1
 keyihao.cn, 1
 keyinfo.io, 1
+keykey.me, 1
 keylength.com, 1
 keyloop.com, 0
 keymaster.lookout.com, 0
@@ -84548,6 +84851,7 @@ keystonecyberadvisory.co, 1
 keystonekraftworks.com, 1
 keystonemasterworks.com, 1
 keystoneroofing.ie, 1
+keystoneroofingdublin.ie, 1
 keystore.eu.org, 1
 keysupport.net, 1
 keyth.com, 1
@@ -84566,7 +84870,6 @@ kezrenbeeming.com.au, 1
 kf2525.com, 1
 kf66888.com, 0
 kf688.com, 1
-kf7676.com, 0
 kf88666.com, 1
 kf8954.com, 0
 kf8955.com, 0
@@ -84647,7 +84950,6 @@ khaliinfo.tk, 1
 khaliqsyed.com, 1
 khalti.com, 1
 khanacademy.org, 1
-khanawada.com, 1
 khangzhie.io, 1
 khanh.id, 1
 khankandi.tk, 1
@@ -84763,7 +85065,9 @@ kicktipp.pt, 1
 kicnews.org, 1
 kicou.info, 1
 kiczela.eu, 1
+kidab.io, 1
 kidalt.tk, 1
+kidcentraltn.com, 1
 kidderminster.ac.uk, 1
 kiddies.tk, 1
 kiddieskingdom.tk, 1
@@ -84771,7 +85075,6 @@ kiddyland.co.jp, 1
 kidfitseries.com.au, 1
 kidify.co.uk, 1
 kidisov.tk, 1
-kidiu.com, 1
 kidm4k.com, 1
 kidney.ca, 0
 kidolori.com, 1
@@ -84831,7 +85134,6 @@ kieran-mcguire.uk, 1
 kieran.de, 1
 kieranpotts.com, 1
 kieranweightman.me, 1
-kierennewborn.com, 1
 kieronlimgastro.com.sg, 1
 kierowca.edu.pl, 1
 kierweb.co.uk, 1
@@ -84862,6 +85164,7 @@ kigopets.com, 1
 kihlberg.com, 1
 kiinanharjakoirat.tk, 1
 kiind.com.au, 1
+kiingo.com, 1
 kiiteyo.net, 1
 kik-computer.de, 1
 kik-info.com, 1
@@ -84884,8 +85187,8 @@ kiki.ee, 0
 kikki.io, 1
 kikoskia.com, 0
 kiku.pw, 1
-kiku.sh, 1
 kilberrybnb.co.uk, 1
+kildarestreet.com, 1
 kilian-sommer.de, 1
 kilian.gallery, 1
 kiliansommer.de, 1
@@ -85039,6 +85342,7 @@ kindredcode.org, 1
 kindredspirit.co.nz, 1
 kindredspirits.tk, 1
 kindspace.ca, 0
+kindstonesoftware.com, 1
 kinebamps.be, 1
 kinebioquimica.com, 1
 kinecenter.ec, 1
@@ -85058,9 +85362,9 @@ kinesportbruxelles-maghfour.com, 1
 kinetikbilisim.net, 1
 kinetikenerji.net, 1
 kinetikos.com.au, 1
-kinetiq.com, 1
 kinetixseo.com, 1
 kineval.net, 1
+kinflux.co, 1
 kinfule.tk, 1
 king-of-the-castles.com, 1
 kingandmcgaw.com, 1
@@ -85068,6 +85372,7 @@ kingant.net, 1
 kinganywhere.eu, 1
 kingbot.tk, 1
 kingchess.vip, 1
+kingcountyroofs.com, 1
 kingcourriel.fr, 1
 kingdomcincy.com, 1
 kingdomcitymo.gov, 1
@@ -85077,6 +85382,7 @@ kingdomofjesuschrist.global, 1
 kingdomrich.life, 1
 kingdomsail.com, 1
 kingedwardvii.co.uk, 1
+kingelectronics.pk, 1
 kingfast.cc, 1
 kingfast.eu.org, 1
 kingfin.com, 1
@@ -85108,6 +85414,7 @@ kingshelp.es, 1
 kingshome.gr, 1
 kingshousesportsground.co.uk, 1
 kingsicecream.com, 1
+kingsize.photo, 1
 kingsley.cc, 1
 kingsolomoncages.com, 1
 kingsound.tk, 1
@@ -85127,7 +85434,7 @@ kingyo-bowl.com, 1
 kingyoube.com, 1
 kinherit.co.uk, 1
 kini24.ru, 1
-kiniage.com, 1
+kinichi.com, 1
 kinison.com, 1
 kinjerboerebroelof.tk, 1
 kink.bio, 1
@@ -85149,6 +85456,7 @@ kinnettmemorial.org, 1
 kinneymn.gov, 1
 kinnikinnick.com, 1
 kinnita.com, 1
+kinnoli.com, 1
 kino-boom.tk, 1
 kino-dom.tk, 1
 kino-doma.tk, 1
@@ -85195,6 +85503,7 @@ kintanalodge.fr, 1
 kintawifi.com, 1
 kintell.com, 0
 kinter.media, 1
+kintexconsulting.com, 1
 kinto.pro, 1
 kinton.eu.org, 1
 kintone.com, 1
@@ -85233,7 +85542,6 @@ kirainmoe.com, 1
 kirakorosi.tk, 1
 kiralikjeneratorankara.tk, 1
 kirana.studio, 1
-kiranc.me, 1
 kiraricchu.com, 1
 kirarie-kusatsu.com, 1
 kiratime.hu, 1
@@ -85252,16 +85560,18 @@ kircp.com, 1
 kirei.se, 1
 kiret.tk, 1
 kirgistan.tk, 1
-kirgo.us, 1
 kirie-photos.tk, 1
 kirikira.moe, 1
 kiriliashop.es, 1
+kirill-tiukin.com, 1
+kirill.ws, 1
 kirillaristov.com, 1
 kirillpokrovsky.de, 1
 kirina.nl, 1
 kiripost.com, 1
 kirka.ga, 1
 kirkcompany.com, 1
+kirkenes.com, 1
 kirkforcongress.com, 1
 kirkforsenate.com, 1
 kirkintillochbc.co.uk, 1
@@ -85480,6 +85790,7 @@ kkcomcon.com, 1
 kkgn.nl, 1
 kki.org, 1
 kkiskra.tk, 1
+kkk.pet, 1
 kkk0011.com, 0
 kkk102.com, 0
 kkk106.com, 0
@@ -85509,7 +85820,6 @@ kladionice.tv, 1
 kladson.com, 1
 kladzdor.ga, 1
 kladzdor.tk, 1
-klair-ai.fr, 1
 klairkine.fr, 1
 klaksapp.com, 1
 klamath911.gov, 1
@@ -85518,6 +85828,7 @@ klamathtribalhealth.gov, 1
 klammerschraube.de, 1
 klanggut.at, 1
 klantakip.com, 1
+klapeyron.com, 1
 klapib.ee, 1
 klaps.space, 1
 klapsinakis.gr, 1
@@ -85529,8 +85840,8 @@ klarika.com, 1
 klarmobil-empfehlen.de, 1
 klaro.org, 1
 klart.se, 1
+klasblad.nl, 1
 klasicangejming.com, 1
-klaskompas.net, 1
 klaspas.be, 1
 klass-forklifts.ro, 1
 klass-hydrauliks.fr, 1
@@ -85568,7 +85879,6 @@ klee.st, 1
 kleebauerhof.com, 1
 kleen.tk, 1
 kleenkraftservices.com, 1
-kleerion.com, 1
 klef.ai, 1
 kleidertauschpartys.de, 1
 kleim.fr, 1
@@ -85589,6 +85899,7 @@ kleinhaneveld.tk, 1
 kleinhapl.com, 0
 kleinhelena.dynv6.net, 1
 kleinkind-welt.de, 1
+kleinlich.com, 1
 kleinmechaniek.nl, 1
 kleinreich.de, 1
 kleins-hutorok.de, 1
@@ -85612,6 +85923,7 @@ klempin.uk, 1
 klenc.eu, 1
 klenty.com, 1
 kleor.com, 1
+klepaczew39.pl, 1
 klervi.com, 1
 kleteckova.cz, 1
 kletsenenproeven.nl, 1
@@ -85697,7 +86009,6 @@ klocksnack.se, 0
 kloclabs.com, 1
 klodivo.com, 1
 klogeschichten.net, 1
-klok-zeiterfassung.de, 1
 klokkenluidersvg.nl, 1
 kloop.kg, 1
 klop.info, 1
@@ -85735,6 +86046,7 @@ klushnikova.tk, 1
 klustermedia.com, 1
 klutchcard.com, 1
 klute.spdns.de, 1
+kluumi.com, 1
 kluzza.nl, 1
 km8.co, 1
 km987.com.cn, 1
@@ -85827,7 +86139,6 @@ knigi-na-dom.cf, 1
 knigi-zdes.gq, 1
 knigifast.ga, 1
 knigiunass.tk, 1
-knihovnajablonne.cz, 1
 knilessew.nl, 1
 knipescohen.com, 1
 knirps.com, 0
@@ -85865,7 +86176,6 @@ knotme.pl, 1
 knottcountyky.gov, 1
 knotty.toys, 1
 knovos.com, 1
-knovous.com, 1
 know-howsystems.net, 1
 know.cf, 1
 know.domains, 1
@@ -85919,6 +86229,7 @@ knutselcreaties.nl, 1
 knutton.org, 1
 knuwiki.tk, 1
 knxstore.cz, 1
+knz.org.mt, 1
 knzb.nl, 1
 ko-private-diary.com, 1
 ko80.com, 1
@@ -86012,7 +86323,6 @@ kodkollen.se, 1
 kodomo-alliance.jp, 1
 kodomocorona.com, 1
 kody.exchange, 1
-koe.fm, 1
 koe.hn, 1
 koe40-performance.de, 1
 koe40.de, 1
@@ -86060,7 +86370,6 @@ kohlmajer.de, 1
 kohparadise.com, 1
 koifish.org, 1
 koilakos.com, 1
-koineonline.com, 1
 koing.de, 1
 koinpark.com, 1
 koirala.email, 1
@@ -86085,7 +86394,6 @@ kokomoresorts.com, 1
 kokona.ch, 1
 kokonetworks.com, 1
 kokoroheart.cf, 1
-kokos.pl, 1
 kokot.de, 1
 koksijde.be, 1
 kokteili.tk, 1
@@ -86098,7 +86406,6 @@ koladeogunleye.com, 1
 kolakamal.tk, 1
 kolania.com, 1
 kolania.net, 1
-kolatrading.com, 1
 kolbeck.tk, 1
 kolbeinsson.se, 1
 kolcsey.eu, 1
@@ -86139,7 +86446,6 @@ kolorwell.tk, 1
 kolotsainaskoto.tk, 1
 kolpingsfamilie-vechta-maria-frieden.de, 1
 kolrami.com, 1
-kolsltd.com, 1
 kolsto.no, 1
 kolue.com, 1
 koluke.co, 1
@@ -86156,12 +86462,12 @@ komatsu-dental.jp, 1
 komatsuforklift.com, 1
 kombikredit.de, 1
 kombiprevoz.net, 1
-kombiservisii.com, 1
 kombo.lt, 1
 komelin.com, 0
 komerza.com, 1
 komfort.kh.ua, 1
 komi-news.net, 1
+komiat.fi, 1
 komichcapital.com, 1
 komichi.pro, 1
 komicloud.com, 1
@@ -86259,7 +86565,6 @@ konetsu.tk, 1
 konf.ga, 1
 konfector.fr, 1
 konfekcjonowanie.com, 1
-konfhub.com, 1
 konfiskator.online, 1
 konflikthaus.de, 1
 konfliktklaerer.de, 1
@@ -86273,6 +86578,7 @@ konghai.me, 1
 kongjie.cf, 1
 kongjie.ml, 1
 konglei.com, 1
+kongono.com, 1
 kongressband.de, 1
 kongsist.com, 1
 koniag-gs.com, 1
@@ -86291,6 +86597,7 @@ konkanlng.in, 1
 konkasidiaris.com, 1
 konkurs.ba, 1
 konnect.am, 1
+konnek.de, 1
 konnektiv.de, 1
 konnex-it.de, 0
 kononenko.ml, 1
@@ -86422,11 +86729,10 @@ koracommand.com, 1
 korahq.com, 0
 korancode.tk, 1
 koraradar.com, 1
+korax.ar, 1
 koraykir.com, 1
-korbel-loziska.cz, 1
 korben.info, 1
 korcula-larus.com, 1
-kordamed.ee, 1
 kordamentha.com, 1
 kordamentha.com.au, 1
 kordut.tk, 1
@@ -86470,12 +86776,14 @@ korstanjebouw.nl, 1
 korstanjetimmerwerken.nl, 1
 kortarsmagyarfesto.tk, 1
 kortgebyr.dk, 1
+korttipeli.com, 1
 korund.tk, 1
 korvythbot.com, 1
 kos4all.com, 1
 kos9078.com, 1
 kosaki.moe, 1
 koshakovo.ga, 1
+koshaq.net, 1
 koshechka.tk, 1
 koshercutleryers.ga, 1
 koshercutleryest.ga, 1
@@ -86488,7 +86796,6 @@ koshkonongwi.gov, 1
 koshturada.by, 1
 koshvolt.com, 1
 kosinc.org, 1
-koskampopleidingen.nl, 1
 koskinen.co, 1
 kosmart.site, 1
 kosmetykifm.pl, 1
@@ -86526,6 +86833,7 @@ kostya.ws, 1
 kostyumi.tk, 1
 koszmetics.com, 1
 koszuleomega.pl, 1
+kot.ae, 1
 kotaartsklan.com, 1
 kotaev.tk, 1
 kotajakarta.info, 1
@@ -86563,6 +86871,7 @@ kotuwa.tk, 1
 kotydomowe.com, 1
 koubatz.com.br, 1
 kouberacing.com.br, 1
+koubo-finder.com, 1
 koubova.net, 1
 kouidri.fr, 1
 koujiao.ml, 1
@@ -86579,7 +86888,6 @@ kova-studio.fr, 0
 kovachica.tk, 1
 kovacia.com, 1
 koval-dev.org, 1
-kovalabs.co.uk, 1
 kovaldo.ru, 1
 kovelai.com, 1
 kovil.ai, 1
@@ -86619,7 +86927,7 @@ kozmetikus.tk, 1
 kozpure.com, 1
 kozuna.it, 1
 kozune.com, 1
-kp-opt.ru, 0
+kp-opt.ru, 1
 kp0808.cc, 1
 kp0809.com, 1
 kp1111.cc, 1
@@ -86649,6 +86957,7 @@ kprf-school74.tk, 1
 kproferm.com, 1
 kpumuk.info, 1
 kpx1.de, 1
+kq3y.com, 1
 kqh.me, 1
 kqrm.co.jp, 1
 kr-beratungscoach.de, 1
@@ -86676,6 +86985,7 @@ kraftdm.ru, 1
 kraftek.cf, 1
 kraftfahrtversicherungen24.de, 1
 kraftmaid.com, 1
+kraftware.be, 1
 kraftway.ru, 1
 kraftzeiten.de, 1
 krag.be, 1
@@ -86851,7 +87161,6 @@ krishhomesserviceapartments.com, 1
 krishin.tk, 1
 krishna.fi, 1
 krishnadenver.com, 1
-krishnendu.com, 1
 krishofer.com, 1
 kriskonaturopathic.com, 1
 kriskras99.nl, 1
@@ -86936,7 +87245,6 @@ kroon.email, 1
 kroonlocks.com, 1
 kropkait.pl, 1
 kroschke.de, 1
-krosno24.com, 1
 krosovki-nike.tk, 1
 kross1308.de, 1
 krossakorven.tk, 1
@@ -86982,7 +87290,6 @@ krusesec.com, 1
 krushbet.com, 1
 krusic22.com, 1
 krusil.com, 1
-krusovice.cz, 1
 krustyland.net, 1
 krutilka.ga, 1
 krutka.cz, 1
@@ -87021,7 +87328,6 @@ kryshodel.ml, 1
 krystal-framework.ml, 1
 krytykawszystkiego.com, 1
 krytykawszystkiego.pl, 1
-kryx.de, 1
 krzysiamrozinska.pl, 1
 krzysztofjakubowski.pl, 1
 krzysztofzaleski.com, 1
@@ -87156,9 +87462,11 @@ kszczot.pl, 1
 kt-events.de, 1
 kt-motors.com, 1
 kt.pl, 1
+kt2studio.pl, 1
 ktbuniversity.com, 1
 kteatras.tk, 1
 ktechproducts.com, 1
+ktheje.com, 1
 kthnxbai.xyz, 1
 ktk-pc.de, 1
 ktklub.com, 1
@@ -87186,7 +87494,6 @@ kuai-ssl.com, 1
 kuaibook.cc, 1
 kuaibys.com, 1
 kuaikanxiaoshuo.vip, 1
-kuaikanxsw.cc, 1
 kuaishou.cf, 1
 kuaitiyu.org, 1
 kuajingbase.com, 1
@@ -87220,7 +87527,6 @@ kubit.co, 1
 kubit.us, 1
 kublet.uz, 1
 kubmeta.com, 1
-kuboloko.pt, 1
 kubopro.com, 1
 kubota.co.nz, 1
 kubotapower.com.au, 1
@@ -87238,7 +87544,6 @@ kuchyneindeko.sk, 1
 kucnibudzet.com, 1
 kucukdunya.com, 1
 kucukkaymakli.tk, 1
-kuda.ru, 1
 kudelskisecurity.com, 1
 kudinilam.tk, 1
 kuditel.net, 1
@@ -87266,6 +87571,7 @@ kuhladvisorygroup.com, 1
 kuhlecloud.co.za, 1
 kuhn-alexander.net, 1
 kuhnerts.eu, 1
+kuimas.com, 1
 kuinin.tk, 1
 kuitunenguthrie.tk, 1
 kuixiaoran.cn, 1
@@ -87289,6 +87595,7 @@ kulapartners.com, 1
 kulatapohadka.cz, 1
 kulde.net, 1
 kuldeepg.tk, 1
+kulevioilterminal.com, 1
 kulikov.tk, 1
 kulima.fr, 1
 kulinarika.net, 1
@@ -87353,6 +87660,7 @@ kunstdrucke-textildruck.de, 1
 kunsten.be, 1
 kunstenaars.com, 1
 kunstenkracht1919.tk, 1
+kunstform.org, 1
 kunsthalle-st-annen.de, 1
 kunsthandel-augustus-rex.de, 1
 kunstler.net, 1
@@ -87392,6 +87700,7 @@ kuplukover.by, 1
 kupoholik.rs, 1
 kuponla.com, 1
 kuponmail.tk, 1
+kupoya.ar, 1
 kuppingercole.com, 1
 kupriy-coach.ru, 1
 kupschke.net, 1
@@ -87410,6 +87719,7 @@ kuraraynoritake.eu, 1
 kuraraynoritake.jp, 1
 kurashino-mall.com, 1
 kuratan.com, 1
+kurbos.ai, 1
 kurd-yogurt.tk, 1
 kurdigrafya.com, 1
 kurdinfo.tk, 1
@@ -87452,6 +87762,7 @@ kurswahl-online.de, 1
 kursy-sep.com.pl, 1
 kursy-zawodowe24.pl, 1
 kursyjezykowelublin.pl, 1
+kursypolska.pl, 1
 kurszielnull.de, 1
 kurt-und-herma-roemer-stiftung.de, 1
 kurtdeutscher.com, 1
@@ -87508,6 +87819,7 @@ kutyamacskashop.hu, 1
 kuudere.moe, 1
 kuukkanen.net, 1
 kuunlamaailm.ee, 1
+kuvento.com, 1
 kuvikloans.com, 1
 kuwago.io, 1
 kuwatsuru-dc.jp, 1
@@ -87517,7 +87829,6 @@ kuzh.me, 1
 kuzh.tk, 1
 kuzik.tk, 1
 kuzinea.tk, 1
-kuzniagrubego.pl, 1
 kuznica.tk, 1
 kuzov-plus.tk, 1
 kuzovkin.ml, 1
@@ -87561,11 +87872,11 @@ kvsoftware.com.br, 1
 kvspannum.tk, 1
 kvsplayer.com, 1
 kvsrot.cz, 1
+kvuzet.net, 1
 kw.gt, 1
 kwadraadtevredenheid.nl, 1
 kwai.tv, 1
 kwakkelglas.nl, 0
-kwalifikacje.gov.pl, 1
 kwamenamintanyarku.com, 0
 kwattz.ai, 1
 kwc.gov, 1
@@ -87579,6 +87890,7 @@ kwieben.com, 1
 kwikmed.eu, 0
 kwikmotion.com, 0
 kwin-city.com, 0
+kwizya.com, 1
 kwjx2.ga, 1
 kwl.com.au, 1
 kwm.group, 1
@@ -87619,6 +87931,7 @@ kybi.sk, 1
 kyblik.fun, 1
 kyc-systems.com, 1
 kycisrael.com, 1
+kyivindependent.com, 1
 kyivparts.com, 1
 kyj250.com, 1
 kyj322.com, 1
@@ -87660,6 +87973,7 @@ kylinseating.in, 1
 kylsgl.com, 1
 kyluma.com, 1
 kylvaja.fi, 1
+kyma.vn, 1
 kymecon.fi, 1
 kynaston.org.uk, 1
 kynastonwedding.co.uk, 1
@@ -87669,7 +87983,6 @@ kyne.cn, 1
 kyne.wang, 1
 kynect.gov, 1
 kynetixx.ai, 1
-kynexapp.com, 1
 kynsonszetau.com, 1
 kyo-tech.de, 1
 kyobostory-events.com, 1
@@ -87686,6 +87999,7 @@ kyoto-sake.net, 1
 kyoto-sowa.co.jp, 1
 kyoto-tomoshibi.jp, 1
 kyp.ai, 1
+kypsero.com, 1
 kyr.li, 1
 kyrainvestments.com, 1
 kyranis.net, 1
@@ -87697,6 +88011,7 @@ kyrosmaison.com, 1
 kyrtopoulos.com, 1
 kyrylych.tk, 1
 kysil.org, 1
+kytisvit.com.ua, 1
 kytkintienautomaalaamo.fi, 1
 kyujin-office.net, 1
 kyushu-ds.com, 1
@@ -87790,6 +88105,7 @@ lab-advancedservicesportal.com, 1
 lab-oborud.com, 1
 lab-recherche-environnement.org, 1
 lab-test.ru, 1
+lab0221.com, 1
 lab271.io, 1
 lab9pro.be, 0
 laba.com.tr, 1
@@ -87818,6 +88134,9 @@ label-evasion.fr, 1
 label-octopus.org, 1
 label-qualirepar.fr, 1
 labeled.vn, 1
+labelforms.com, 1
+labelforms.net, 1
+labelforms.org, 1
 labelix.com, 1
 labelixa.com, 1
 labellust.in, 1
@@ -87857,6 +88176,7 @@ laboratorium-stuttgart.de, 1
 laborbluesers.ga, 1
 laborbluesest.ga, 1
 labordude.com, 1
+laboreight.com, 1
 laborriquita.tk, 1
 labottegafinedistillates.it, 1
 labouncycastlehire.co.uk, 1
@@ -87960,7 +88280,6 @@ lacrosselocatorers.ga, 1
 lacrosselocatorest.ga, 1
 lacrossemortgageers.ga, 1
 lacrossemortgageest.ga, 1
-lacrossetribune.com, 1
 lacrossewi.gov, 1
 lacroy.com.br, 1
 lacuartaorden.tk, 1
@@ -88177,7 +88496,7 @@ lajnaserial.cz, 1
 lajusta.tk, 1
 lakabina.tk, 1
 lakanshu.net, 1
-lakashirdetes.com, 0
+lakashirdetes.com, 1
 lakashirdetesek.com, 1
 lakatnik.org, 1
 lakatos.tk, 1
@@ -88200,7 +88519,6 @@ lakefs.cloud, 1
 lakegenevanews.net, 1
 lakegenevapiercompany.com, 1
 lakehavasuhouserentals.com, 1
-lakehousemusicacademylms.com, 1
 lakelafayettemo.gov, 1
 lakemary-doctor.com, 1
 lakemillsiowa.gov, 1
@@ -88299,7 +88617,7 @@ lambdaof.xyz, 1
 lambeaucreditunion.com, 1
 lamberet-polska.pl, 1
 lambertvillehistoricalsociety.org, 1
-lambertvissot.com, 1
+lambertwater.co, 1
 lambertz.xyz, 1
 lamblogs.com, 1
 lamboo.be, 1
@@ -88353,7 +88671,6 @@ lampungrayanews.com, 1
 lamsa.com.mx, 0
 lamsa.tk, 1
 lamscommunity.org, 1
-lamtechnology.com, 1
 lamudi.ga, 1
 lamuebleriavirtual.co, 1
 lamuixeranga.tk, 1
@@ -88368,7 +88685,6 @@ lan.re, 1
 lanaengel.com, 1
 lanagiselle.net, 1
 lanahallen.com, 1
-lanaikitchens.com, 1
 lanailsupplies.com, 1
 lanausea.tk, 1
 lanbosarmory.com, 1
@@ -88410,6 +88726,7 @@ landeenne.org, 1
 landell.ml, 1
 landers.com.au, 1
 landeseiten-optimieren.de, 1
+landeyjahofn.com, 1
 landfire.gov, 1
 landflirt.de, 1
 landformlogic.com, 1
@@ -88484,6 +88801,7 @@ langleyok.gov, 1
 langleyporter.com, 1
 langleywa.gov, 1
 langlois-chateau.fr, 1
+langoria-academy.com, 1
 langthaler.cc, 1
 languageatplay.de, 1
 languagecourse.net, 1
@@ -88521,13 +88839,13 @@ lansingmurdermystery.com, 1
 lansingtwpmi.gov, 1
 lansingvotes.gov, 1
 lansleyhills.com, 1
+lansleyhills.net, 1
 lansociety.org, 1
 lansoftware.eu, 1
 lansweeper.com, 1
 lanternalauth.com, 1
 lanternharbor.co, 1
 lanternhealth.org, 1
-lanternprice.com, 0
 lanterntravel.net, 1
 lanthorn.com, 1
 lantian.pub, 1
@@ -88586,7 +88904,7 @@ lapinas.com, 1
 lapinator.net, 1
 lapinmalin.tk, 1
 lapismagico.com, 1
-laplaceai.co, 1
+laplaceai.co, 0
 lapland.shop, 1
 laplandtouristtroupers.se, 1
 laplanquedujoueur.com, 1
@@ -88886,6 +89204,7 @@ latidoapp.at, 1
 latiendawapa.com, 1
 latifitness.com, 1
 latimport.sk, 1
+latinacammers.com, 1
 latinalternative.com, 1
 latinapress.it, 1
 latinatoday.it, 1
@@ -88954,6 +89273,7 @@ launchpadder2.com, 1
 launchpadly.co, 1
 launchpadwebdesigns.com, 1
 launchstats.ru, 1
+launchwindow.io, 1
 launchzone.co, 1
 laundrydaddy.com, 1
 laundrylessonsers.ga, 1
@@ -88986,6 +89306,7 @@ laurenslatest.com, 1
 laurensvanderblom.nl, 1
 laurentfinance.com, 1
 laurentianlanes.com, 1
+laurentianote.ca, 1
 lauresta.lt, 1
 lauretamaliqi.com, 1
 lauretta.io, 0
@@ -89004,7 +89325,6 @@ lausannedentiste.ch, 0
 lausannelovers.ch, 0
 lausitz-digital.com, 1
 laut.digital, 1
-lautarolealdev.com, 1
 lautsprecherforum.eu, 1
 lauxincost.cf, 1
 lauyan.com, 1
@@ -89108,6 +89428,7 @@ lawnsearchest.ga, 1
 lawnuk.com, 1
 lawod.com, 1
 lawpay.com, 0
+lawqa.cloud, 1
 lawrenca.com, 1
 lawrence-institute.com, 1
 lawrence.one, 1
@@ -89155,6 +89476,7 @@ layazc.com, 1
 laycock.org.uk, 1
 laycockstreettheatre.com.au, 1
 layer.it, 1
+layerfox.de, 1
 layermesh.net, 1
 layernext.ai, 1
 layerqu.com, 1
@@ -89169,6 +89491,7 @@ layrd.design, 1
 layt.org, 1
 layxw.com, 1
 lazada.pk, 1
+lazardanic.com, 1
 lazarev.agency, 1
 lazarou.gr, 1
 lazarus.finance, 1
@@ -89181,7 +89504,6 @@ lazerinitiative.org, 1
 lazerus.net, 1
 lazerus.pw, 1
 lazibeach.tk, 1
-lazionews.eu, 0
 lazionews24.com, 1
 lazistance.com, 1
 lazo.futbol, 1
@@ -89193,7 +89515,6 @@ lazowik.pl, 1
 lazownik.pl, 1
 lazuardy.tech, 0
 lazyconman.com, 1
-lazyempire.site, 1
 lazyhelp.com, 1
 lazyhomer.pl, 1
 lazylizardai.com, 1
@@ -89220,9 +89541,9 @@ lbi-pg.fr, 1
 lbiarchpro-imagery.at, 1
 lbj.tw, 1
 lbjlibrary.gov, 1
+lbl.co.nz, 1
 lblaw.co.uk, 1
 lblok.pl, 1
-lbls.me, 0
 lbmtech.net, 1
 lbo.management, 1
 lbrlh.tk, 1
@@ -89290,6 +89611,7 @@ lcdf.education, 1
 lce-events.com, 1
 lcemsami.gov, 1
 lcfwasa.gov, 1
+lcg.nu, 1
 lcgaj.com, 1
 lch.co, 1
 lcht.ch, 1
@@ -89401,7 +89723,6 @@ leaderoftheresistance.com, 0
 leaderoftheresistance.net, 0
 leadersaudit.ga, 1
 leadershipconnect.io, 0
-leadershipconvention.ca, 0
 leadgenie.me, 1
 leadinforce.com, 1
 leadingagile.com, 1
@@ -89442,6 +89763,7 @@ leakedbabes.tv, 1
 leakedminecraft.net, 1
 leakey.uk, 1
 leakfix.nl, 1
+leakluna.com, 1
 leaknet.tk, 1
 leakyspigot.com, 0
 lean-consulting.cf, 1
@@ -89461,7 +89783,7 @@ leanovent.cloud, 1
 leanovent.de, 1
 leanrtech.com, 1
 leansixsigmadefinition.com, 1
-leanspace.io, 1
+leanspace.io, 0
 leanstartup.co, 1
 leantinebastiaans.nl, 1
 leantis.be, 1
@@ -89482,7 +89804,6 @@ learn-dock.org, 1
 learn-smart.uk, 1
 learn-space.top, 1
 learn-this.tk, 1
-learn-x.org, 1
 learn2fly.training, 1
 learn4life.org, 1
 learnai-pro.com, 1
@@ -89490,7 +89811,6 @@ learnalongwithme.com, 1
 learnamp.com, 1
 learnapp.com, 1
 learnatf.gov, 1
-learnattack.de, 1
 learnbin.net, 1
 learnbitcoin.com, 1
 learnchesswithdrwolf.com, 1
@@ -89522,6 +89842,7 @@ learnoutlive.com, 1
 learnphonics.co, 1
 learnpki.au, 1
 learnplayground.com, 1
+learnsar.com, 1
 learnspanishinandalusia.com, 1
 learntamil.tk, 1
 learnthetruth.tk, 1
@@ -89628,6 +89949,7 @@ lechompenchaine.fr, 1
 lechrismaran.com, 1
 lecken.tk, 1
 leclaire.com.br, 1
+leclairpackaging.com, 1
 leclapstore.com, 1
 leclercbrico.fr, 1
 lecofit.com, 1
@@ -89635,6 +89957,7 @@ lecoinchocolat.com, 1
 lecoindufeuhabitat.com, 1
 lecolehk.com, 1
 leconnecteur-biarritz.fr, 0
+leconseillerauto.ma, 1
 lecourriercauchois.fr, 1
 lecourrierdelamayenne.fr, 1
 lecrayondemarz.com, 0
@@ -89652,14 +89975,12 @@ ledeguisement.com, 1
 ledensite.com, 1
 lederjackekaufen.tk, 1
 lederpartner.nl, 1
-ledgable.co, 1
 ledgekar.com, 1
 ledgerai.software, 1
 ledgerly.be, 1
 ledgerofinfinitegates.com, 1
 ledgerofwonder.com, 1
 ledgerscope.net, 0
-ledgio.no, 1
 ledgius.com, 1
 ledgrapp.co, 1
 ledgy.com, 1
@@ -89880,6 +90201,7 @@ legalwaterfront.ga, 1
 legalwording.ru, 1
 legalyankee.ga, 1
 legamedamore.net, 1
+legarsdesstores.com, 1
 legato.marketing, 1
 legatofmrc.fr, 1
 legatrace.com, 1
@@ -89904,7 +90226,7 @@ leggings-grossesse.fr, 1
 legginsypolskie.pl, 1
 leggyeggy.ga, 1
 legiarmes.fr, 1
-legible.es, 1
+legible.es, 0
 legilimens.de, 1
 legioiedifrancy.com, 1
 legion.ge, 1
@@ -89914,6 +90236,7 @@ legionwood.tk, 1
 legiscontabilidade.com.br, 1
 legislationupdateservice.co.uk, 1
 legispress.com, 1
+legit-app.be, 1
 legit.nz, 1
 legitcorp.com, 1
 legitedelaguiole.com, 1
@@ -89953,6 +90276,7 @@ lehollandaisvolant.net, 1
 lehrer-online.de, 1
 lehrgang-eup.de, 1
 lehrgang-zum-brandschutzhelfer.de, 1
+lehu.in, 1
 lehvyn.org, 0
 leia.cc, 1
 leibniz-gymnasium-altdorf.de, 1
@@ -90054,7 +90378,7 @@ lemonadefashion.com, 1
 lemonardo.ga, 1
 lemonbrain.ch, 1
 lemoncloud.eu.org, 1
-lemoniax.com, 0
+lemoniax.com, 1
 lemonkitestudio.com, 1
 lemonpic.ga, 1
 lemonrotools.com, 1
@@ -90223,7 +90547,6 @@ leostore.in, 1
 leosty.com, 1
 leotrepp.org, 1
 leovanna.co.uk, 1
-leowatch.at, 1
 lep.gov, 1
 lepartiecomemoracoes.com.br, 1
 lepat.es, 1
@@ -90239,7 +90562,6 @@ leplus.org, 1
 leporem.com.br, 1
 leporia.es, 1
 leppis-it.de, 1
-leprechauntechnicalservices.com, 1
 leprekon.tk, 1
 lepressoir-info.org, 1
 lepsos.com, 0
@@ -90252,7 +90574,6 @@ lequest.dk, 1
 lequocthai.com, 1
 ler3.com, 1
 lerameau.fr, 1
-lerapporteur.com, 1
 lerhumatologue.fr, 1
 lerika.tk, 1
 lerisloisdesbaquets.fr, 1
@@ -90448,6 +90769,7 @@ letsencrypt-for-cpanel.com, 1
 letsfg.co, 1
 letsflyinto.space, 1
 letsgame.nl, 1
+letsgeko.com, 1
 letsgo.icu, 1
 letsgocasino.com, 1
 letsgocasino.net, 1
@@ -90558,7 +90880,9 @@ levna-knihovna.cz, 1
 levo.so, 1
 levolor.com, 1
 levonet.sk, 1
+levonier.com, 1
 levothyroxineonline.gq, 1
+levraq.com, 1
 levs.tk, 1
 levskibasket.com, 1
 levy.org, 1
@@ -90640,6 +90964,7 @@ lextilia.com, 1
 lexuspartsnow.com, 1
 lexvantage.com.br, 1
 lexway.pk, 1
+leyada.org, 1
 leyaonline.com, 1
 leybelsgarden.cf, 1
 leyendaluzrenacer.com, 1
@@ -90749,13 +91074,11 @@ lianawallet.com, 1
 liangbi.ml, 1
 liangfaner.com, 0
 liangshui.cc, 1
-liangxingai.com, 1
 lianhe-aigen.com, 1
 lianhe.art, 1
 lianka.eu, 1
 lianka.pl, 1
 lianka.uk, 1
-lianseng.com, 1
 lianwen.kim, 1
 liaozheqi.cn, 1
 liar.wiki, 1
@@ -90944,6 +91267,8 @@ lichtschatten.tk, 1
 lichtsturm.net, 1
 lichtval.tk, 1
 licia-music.com, 1
+liciflow.com.br, 1
+licitiva.cl, 1
 lickingcounty.gov, 1
 licloud.homeip.net, 1
 licx.ml, 1
@@ -91075,7 +91400,6 @@ liferay.com, 1
 liferetreat.org, 1
 lifesaverhindi.tk, 1
 lifesciencedynamics.com, 1
-lifescope.co.nz, 1
 lifescribe.co.za, 1
 lifeseatsers.ga, 1
 lifeseatsest.ga, 1
@@ -91141,6 +91465,7 @@ lightandvideo.com, 1
 lightbearer.tk, 1
 lightcraftmc.tk, 1
 lightdark.xyz, 1
+lighteningup.com.au, 1
 lightfoot.co.uk, 1
 lighthouseglobal.com, 1
 lighthouseguild.org, 0
@@ -91198,7 +91523,6 @@ lihi-home.co.il, 1
 lihj.me, 1
 lihuenjardin.com, 1
 liikluslab.ee, 1
-liinkfy.com, 1
 liip.ch, 1
 liisauusitaloarola.fi, 1
 liitu.ee, 1
@@ -91289,7 +91613,6 @@ lilyvet.com, 1
 lim-light.com, 1
 lim.gr, 1
 limaderma.com, 1
-limakaki.com, 1
 limamorastore.com.br, 1
 limanhaber.net, 1
 limaohio.gov, 1
@@ -91302,13 +91625,12 @@ limberg.me, 1
 limbo-online.tk, 1
 limbra.tk, 1
 limburg.nl, 1
+limbustrack.com, 1
 limc.me, 1
 lime-host.cf, 1
 lime-host.tk, 1
 limebulgaria.com, 1
-limechain.tech, 0
 limecho.net, 0
-limeeo.com, 1
 limehotel.tk, 1
 limelightnashville.cf, 1
 limelightnashville.ga, 1
@@ -91316,7 +91638,6 @@ limelightnashville.gq, 1
 limena.io, 1
 limenaria-beach.tk, 1
 limerockresources.com, 1
-limescapes.com.au, 1
 limesparrow.cf, 1
 limestonecleaningchicago.com, 1
 limestonecounty-al.gov, 1
@@ -91423,7 +91744,6 @@ lindoors.tk, 1
 lindows.tk, 1
 lindquistnet.us, 1
 lindsay-lohan.tk, 1
-lindsaylakeinspections.com, 1
 lindsborgks.gov, 1
 lindscatering.com, 1
 lindseyadelman.com, 1
@@ -91436,13 +91756,13 @@ lineaesse5.it, 1
 lineage2.es, 1
 lineageos.org, 1
 lineamortal.tk, 1
-linebook.ink, 1
 linebooks.cf, 1
 linedance.tk, 1
 lineengraver.com, 1
 lineinchina-enterprise.tw, 1
 lineinchina.com.ua, 1
 linelab.cz, 1
+lineome.com, 1
 lineru.com, 1
 lineshop.ml, 1
 linesor.com, 1
@@ -91462,6 +91782,7 @@ lingolia.com, 0
 lingos.pl, 1
 lingpy.org, 1
 lingro-events.net, 1
+lingro-network.net, 1
 lingros-test.tk, 1
 lingshan.tk, 1
 lingto.cc, 1
@@ -91531,6 +91852,7 @@ linkersconnect.com, 1
 linkeyo.com, 1
 linkgard.nl, 1
 linkie.vn, 1
+linkin.vet, 1
 linkinbooks.gq, 1
 linking.ml, 1
 linkinpark4ever.tk, 1
@@ -91762,6 +92084,7 @@ liquidlightimages.com, 1
 liquidradio.pro, 1
 liquidwarp.net, 1
 liquidweb.tk, 1
+liquipedia.net, 1
 liquiritia.tk, 1
 liquorama.com, 1
 liquorland.com.au, 1
@@ -91802,7 +92125,6 @@ lisbonwi.gov, 1
 lisburnhottubnbounce.co.uk, 1
 liscop.ch, 1
 liscr.com, 1
-lisenia.com, 1
 lishayut-prav.cf, 1
 lishayut-prav.ga, 1
 lishayut-prav.gq, 1
@@ -91893,7 +92215,6 @@ litecloud.ml, 1
 litehost24.tk, 1
 litemind.com, 0
 liteminer.cf, 1
-liteoss.com, 1
 litepay.ch, 1
 litepils.no, 1
 literacychannel.ga, 1
@@ -91927,7 +92248,6 @@ litportal.gq, 1
 litteraturkanonen.se, 1
 little-brother.eu, 1
 little-cake.com, 0
-little-johnny.io, 1
 little-luk.com, 1
 little-news.gq, 1
 little-shield.com, 1
@@ -91942,7 +92262,6 @@ littlebites.co.nz, 1
 littlebootshonduras.tk, 1
 littleboutiqueshop.com, 1
 littleboutiqueshop.uk, 1
-littlecash.com, 1
 littlecompton.gov, 1
 littlecourtcottages.com, 1
 littledev.nl, 0
@@ -92003,7 +92322,6 @@ litvideoserver.de, 0
 litvinenko.tech, 1
 litvinovdev.ru, 1
 litwinek.pl, 1
-litxclusive.com, 1
 litz.ca, 1
 litzenberger.ca, 1
 liubliu.co.uk, 1
@@ -92027,7 +92345,6 @@ liuqiaolovecaonali.ml, 1
 liushuyu.tk, 1
 liv.rent, 1
 livactive.com, 1
-livada.com, 1
 livadm.ml, 1
 livagency.ca, 1
 livdesign.com.tw, 1
@@ -92051,7 +92368,6 @@ live8899.net, 1
 live9922.com, 1
 liveachievers.tk, 1
 liveagent.com, 1
-livealarm.com, 1
 liveandalucia.es, 1
 liveanimations.org, 1
 livebandphotos.com, 1
@@ -92082,6 +92398,7 @@ liveint.org, 1
 liveitmerck.ca, 1
 livejh.tk, 1
 livekey.tk, 1
+livekit.com, 1
 livekort.com, 1
 livela.jp, 1
 livelexi.com, 1
@@ -92101,7 +92418,6 @@ liventocoin.com, 1
 livenutriwell.com, 1
 liveorbit.org, 1
 liveoutdoor.ga, 1
-livepainter.ca, 1
 livepaperhelp.com, 1
 liveperformersmeeting.net, 1
 livepix.gg, 1
@@ -92126,7 +92442,6 @@ livestrana.tk, 1
 livetagus.pt, 1
 liveteachers.in, 1
 livetec.show, 1
-livetilesglobal.com, 1
 livetopknigi.gq, 1
 livetoride.co.za, 1
 livetouring.org, 0
@@ -92134,8 +92449,6 @@ livetune.jp, 1
 liveutifree.com, 1
 livevacancies.co.uk, 1
 livewebtutor.com, 1
-liveweddingartist.ca, 0
-liveweddingpainter.ca, 1
 livewells.io, 1
 livewirecommunications.co.uk, 1
 liveyouridea.com, 1
@@ -92164,6 +92477,8 @@ livingtoxfree.com, 0
 livingwaygreensboro.org, 1
 livingwithchange.org, 1
 livinkitchen.tk, 1
+liviumunteanu.com, 1
+liviumunteanu.ro, 1
 livive.com, 1
 livli.cz, 1
 livli.pl, 1
@@ -92184,13 +92499,11 @@ lixi.today, 1
 lixiaoyu.live, 1
 lixinnovations.com, 1
 lixis.com, 1
-lixu.com, 1
 lixx.org, 1
 liyang.eu, 1
 liyao.cc, 1
 liyaozhen.com, 1
 liyin.date, 1
-liyong.com, 1
 liz-ate.com, 1
 liz.ee, 1
 liza-floristik.com, 1
@@ -92273,22 +92586,23 @@ llinternational.tk, 1
 llis.ch, 1
 llkterraplanagem.com.br, 1
 llmcartel.com, 1
+llmhorizon.com, 1
 llmkey.com, 1
+llmsaid.com, 1
 lloretparty.de, 1
 llorut.com, 1
 lloyd-day.me, 1
 lloydrogerspencer.com, 1
-llp.cz, 1
 llumar.com, 1
 llvm.us, 1
 llyncelyn.com, 1
 lm1628.com, 1
 lm228.cn, 1
 lm338.cn, 1
-lmarcade.com, 1
 lmb-cars.de, 1
 lmb-gruppe.de, 1
 lmbyrne.co.uk, 1
+lmghomeimprovements.co.uk, 1
 lmintlcx.com, 1
 lmmtfy.io, 1
 lmpbrskt.com, 1
@@ -92298,6 +92612,7 @@ lmrcouncil.gov, 1
 lmsal.com, 1
 lmsaura.com.br, 1
 lmscit.com, 1
+lmsmed.com, 1
 lmsowl.com, 1
 lmsvisao.com, 1
 lmsvisao.com.br, 1
@@ -92350,7 +92665,6 @@ loadhourly.tk, 1
 loading.express, 0
 loading.se, 1
 loadme.ml, 1
-loador.com, 1
 loadover.me, 1
 loadwallet.com, 1
 loafhead.me, 1
@@ -92413,6 +92727,7 @@ localhero.biz, 1
 localhorst.duckdns.org, 0
 localisedseo.uk, 1
 localiza.io, 1
+localization.md, 1
 localized.tk, 1
 localizejs.com, 1
 locall.cf, 1
@@ -92422,7 +92737,6 @@ locallhost.me, 1
 locallinkckw.ie, 1
 locallinkcork.ie, 1
 locallinkgalway.ie, 1
-locallures.com, 1
 localnetwork.nz, 1
 localnode.net, 1
 localpartner.fr, 1
@@ -92475,6 +92789,7 @@ locchat.com, 1
 loccor.com, 1
 lochlans.com, 1
 lochloco.tk, 1
+lochrandoherty.com.au, 1
 lochview.co.nz, 1
 loci.garden, 1
 locize.com, 1
@@ -92489,6 +92804,7 @@ lockerbiesquash.co.uk, 1
 lockerroomstories.com, 1
 locketurf.com, 1
 lockfib.com, 1
+lockhop.uk, 1
 lockings.uk, 1
 lockinpay.com, 1
 locklegal.com, 1
@@ -92534,11 +92850,11 @@ locksmiththewoodlands.com, 1
 locksport.org.nz, 1
 loco-concepts.nl, 1
 loco-creations.nl, 1
+locolust.com, 1
 locomasa.net, 1
 locomediagroep.nl, 0
 locomotiv.tk, 1
 locomotive.ca, 1
-locomotiveworks.co.uk, 1
 locorti.com, 1
 locoserver.net, 1
 locus-cell.com, 1
@@ -92584,7 +92900,7 @@ log4shell.org, 1
 logactiond.org, 1
 logal.media, 1
 loganandmaria.com, 1
-logancapital.com, 1
+logancapital.com, 0
 logancooper.jp, 1
 logancountyks.gov, 1
 logancountyky.gov, 1
@@ -92601,13 +92917,13 @@ logart.tk, 1
 logate.com, 1
 logbook.ch, 1
 logbrew.co, 1
-logcat.info, 0
 logdoc.tk, 1
 loge.fr, 1
 logement.tk, 1
 logevou-immobilier.tk, 1
 logfile.at, 1
 logfile.ch, 1
+logfireqr.com, 1
 logflylog.com, 1
 logfro.de, 1
 logfurnitureplace.com, 1
@@ -92780,7 +93096,6 @@ lojj.pt, 1
 lokafile.com, 1
 lokaltravel.com, 1
 lokan.id, 1
-lokanote.com, 1
 lokbox.ch, 1
 loket.nl, 1
 lokinet.org, 1
@@ -92854,10 +93169,10 @@ lolware.net, 1
 lolyoureallyscannedthisqrcodegeniusthatssketchy.de, 1
 loma.ml, 1
 lomaster.tk, 1
-lomat.com, 1
 lomayko.ml, 1
 lombard.co.uk, 1
 lombardicompanies.com, 1
+lombreai.com, 1
 lomex.tk, 1
 lomgo.cf, 1
 lomgo.ga, 1
@@ -92865,8 +93180,6 @@ lomgo.gq, 1
 lomiz.com, 1
 lommeregneren.dk, 1
 lommers.org, 1
-lomond.com.au, 1
-lompat.com, 1
 lomuarredi.com, 1
 lomza.tk, 1
 lon-so.com, 1
@@ -92961,7 +93274,6 @@ longislandsewerandwatermain.com, 0
 longislandtaxresolution.com, 1
 longisoft.com, 1
 longitudeinsurance.com.au, 1
-longjing.com, 1
 longlakeny.gov, 1
 longlanearchitects.co.uk, 1
 longlanepasture.org, 1
@@ -92978,7 +93290,6 @@ longstride.net, 1
 longtengxs.cc, 1
 longtermcare.gov, 1
 longtermrentalsportugal.com, 1
-longting.com, 1
 longtrails.org, 1
 longviewnc.gov, 1
 longwise.net, 1
@@ -93013,9 +93324,10 @@ looksmaxinglab.com, 1
 looksmith.ai, 1
 lookt.eu, 1
 lookup-dns.net, 1
+lookup.pk, 1
 looky.at, 1
 loom.com, 1
-loomallure.com, 1
+loomallure.com, 0
 loomi.tv, 1
 loomira.ai, 1
 loomis.center, 1
@@ -93049,6 +93361,7 @@ lopesguilherme.com.br, 1
 lophtalmo.cc, 1
 lopia.jp, 1
 loplovers.tk, 1
+loporail.com, 1
 loposchokk.com, 1
 lopp.net, 1
 loppi.io, 1
@@ -93217,12 +93530,12 @@ lostsandal.io, 1
 lostserial.cf, 1
 lostserver.com, 1
 losttv.tk, 1
+lostwallet.io, 1
 lostwithdan.com, 1
 lostwithiel.org.uk, 1
 lostwithielcommunitycentre.org.uk, 1
 lostwithieljazzcafe.org.uk, 1
 lostwithielu3a.org.uk, 1
-lostwood.com, 1
 lostwoods.tk, 1
 losuria.com, 1
 losuria.de, 1
@@ -93371,6 +93684,7 @@ lovecsnov.tk, 1
 lovedaleschool.tk, 1
 lovedicas.com.br, 1
 lovedictionary.net, 1
+lovedigitalworks.com, 1
 lovedutch.tk, 1
 lovefoodhatewaste.com, 1
 lovefrankie.co, 1
@@ -93470,7 +93784,6 @@ lowerpricefinder.com, 1
 lowerthetone.com, 1
 lowesprotect.com, 1
 lowlab.io, 1
-lowlandrp.com, 0
 lowlevelmusic.com, 1
 lowmagnitude.com, 1
 lowndes-al.gov, 1
@@ -93492,6 +93805,7 @@ loyverse.town, 1
 lozhka-mernaya.tk, 1
 lozoki.com, 1
 lp-support.nl, 0
+lpaulino.com, 1
 lpcd-lafla.gov, 1
 lpcdops-lafla.gov, 1
 lpchemicalsolution.tk, 1
@@ -93511,6 +93825,7 @@ lplbullets.com, 1
 lpm.london, 1
 lpmkonji.cf, 1
 lpnjobsite.com, 1
+lpr-sumperk.cz, 1
 lps.in.ua, 1
 lpsolutions.com, 1
 lpt-nebreziny.cz, 1
@@ -93611,7 +93926,6 @@ ltn-tom-morel.fr, 1
 ltn.pw, 1
 lto.ru, 1
 ltonews.com, 1
-ltpip.com, 1
 ltransferts.com, 1
 ltrickett.com, 1
 lty.best, 1
@@ -93634,8 +93948,8 @@ lubartow24.pl, 1
 lubchemspecialties.com, 0
 lubenergy.com.ar, 1
 lubosabo.tk, 1
+lubosmares.cz, 1
 lubot.net, 1
-lubrary.com, 1
 luc-nutrition.tk, 1
 luc-oberson.ch, 0
 luca-appeals.gov, 1
@@ -93727,7 +94041,6 @@ luckycastles.co.uk, 1
 luckycloud.de, 1
 luckydoglodge.net, 1
 luckyemail.ml, 1
-luckyfeel.com, 1
 luckyfrog.hk, 1
 luckyhours.xyz, 0
 luckymice.ml, 1
@@ -93771,7 +94084,6 @@ ludum-polus.xyz, 1
 ludum.pl, 1
 ludunwayoo.com, 1
 ludwig.im, 1
-ludwiggrill.de, 1
 ludwigjohnson.se, 1
 ludwigpro.net, 1
 luedeke-bremen.eu, 1
@@ -93845,12 +94157,12 @@ lukasfelder.tk, 1
 lukasgimberis.com, 1
 lukaskollmer.de, 1
 lukasldc.com, 1
+lukasmarquardt.com, 1
 lukasmatuska.cz, 0
 lukasrod.cz, 1
 lukasschauer.de, 1
 lukastautz.de, 1
 lukastesar.cz, 1
-lukasunger.cz, 1
 lukasunger.net, 1
 lukasw.tk, 1
 lukaswiden.com, 1
@@ -93874,6 +94186,7 @@ lukeplant.me.uk, 1
 luker.org, 1
 lukertech.net, 1
 lukesbouncycastlehire.com, 1
+lukesimmons.codes, 1
 lukestert.com, 0
 lukesutton.info, 1
 lukeswiki.eu, 1
@@ -93896,7 +94209,6 @@ luluemr.com, 1
 luluexchange.com, 1
 luluwoldtravel.com, 1
 lum-eco.fr, 0
-luma-training.com, 1
 luma.ly, 1
 lumaesthetic.co.uk, 1
 lumafestival.com, 1
@@ -93904,17 +94216,17 @@ lumalux.it, 1
 lumapartners.com, 1
 lumapr.com, 1
 lumasearch.com, 1
-lumavote.com, 1
+lumaworkplace.com, 1
 lumbardhi.tk, 1
 lumbercartel.ca, 1
 lumberjackman.tk, 1
 lumbre-encendedores.com, 1
 lumchan.tk, 1
-lumedent.de, 1
 lumenira.com, 1
 lumenore.com, 0
 lumenproduct.com, 1
 lumentell.us, 1
+lumeox.health, 1
 lumero.nl, 1
 lumi.com, 1
 lumi.pw, 1
@@ -93931,7 +94243,7 @@ luminaweather.com, 1
 lumindigital.com, 0
 lumineled.se, 1
 luminentis.net, 1
-luming.cool, 1
+luming.cool, 0
 lumingze.eu.org, 0
 luminia-informatique.fr, 1
 lumitop.com, 1
@@ -93979,6 +94291,7 @@ lunar6.ch, 0
 lunaract.space, 1
 lunararcana.com, 1
 lunarflake.com, 1
+lunarhabitact.com, 1
 lunarhost.cf, 1
 lunarian.uk, 1
 lunaribes.ch, 0
@@ -93990,11 +94303,11 @@ lunartail.nl, 1
 lunarum.tk, 1
 lunasqu.ee, 1
 lunastrail.com, 1
+lunazip.com, 1
 luncfreak.com, 1
 lunch-pilot.de, 1
 lund.se, 1
 lundaa.org, 1
-lundchoralfestival.org, 1
 lundia.se, 1
 lundinfra.eu, 1
 lundlist.net, 1
@@ -94051,6 +94364,7 @@ luongtuananh.com, 1
 luongvu.com, 0
 luoshifeng.com, 1
 luotianyi.online, 1
+luowu.cc, 1
 luoxianjun.com, 1
 luoxingyu.ml, 1
 lupa.cz, 1
@@ -94138,12 +94452,10 @@ luxest.az, 1
 luxfosdecoenterprise.com, 1
 luxhair.com.ua, 1
 luxhome.tk, 1
-luxin.sh, 1
 luxinfine.su, 1
 luxlms.com, 1
 luxmedprotez.com, 0
 luxmerchants.com, 1
-luxoestates.com, 1
 luxonengineering.com, 1
 luxonmx.com, 1
 luxosemimos.com.br, 1
@@ -94192,6 +94504,7 @@ luzi-type.ch, 1
 luzica.tk, 1
 luziekurth.com, 1
 luzsaude.pt, 1
+luzymauro.com, 1
 lv.com, 1
 lv.lk, 1
 lv.search.yahoo.com, 0
@@ -94284,7 +94597,6 @@ lyngvaer.no, 1
 lynho.com.br, 1
 lynk.hopto.org, 1
 lynkmi.com, 1
-lynkr.org, 1
 lynnejeancleaning.com, 1
 lynnesbian.space, 1
 lynnfieldma.gov, 1
@@ -94344,6 +94656,7 @@ lyx.dk, 1
 lyxel-staging.tk, 1
 lz.sb, 1
 lz233.ac.cn, 1
+lz987.cn, 1
 lzahir.com, 1
 lzahir.net, 1
 lzcreation.com, 1
@@ -94372,6 +94685,7 @@ m-generator.com, 1
 m-h-b.fr, 1
 m-hydravlika.com.ua, 1
 m-i.si, 1
+m-idav.ru, 1
 m-ini.me, 1
 m-jkelleystudio.com, 0
 m-mail.fr, 1
@@ -94385,7 +94699,6 @@ m-r-team.de, 1
 m-ses.fr, 1
 m-strana.com.ua, 1
 m-team.cc, 1
-m-time.com.ua, 1
 m-tower.nl, 1
 m-warrior.tk, 1
 m-wikipedia.org, 1
@@ -94480,7 +94793,6 @@ maatimpact.com, 1
 maatt.ch, 1
 maatwerkopruimcoaching.nl, 1
 maatwerkzorgcoaching.nl, 1
-maavaishnowsewatrust.com, 1
 maaya.jp, 1
 mab.com, 1
 maba.tk, 1
@@ -94488,6 +94800,8 @@ mabankonline.com, 1
 mabasketdesecurite.fr, 1
 mabeaufort.com, 1
 mabelmartinez.es, 1
+mabelsdad.com, 1
+mabelsmayhem.io, 1
 mableton.gov, 1
 mabnn.org, 1
 mabnn.ru, 1
@@ -94523,6 +94837,7 @@ macaw.nl, 1
 macawi.com, 1
 macbach.com, 1
 macbo.de, 1
+macca-mobile.com, 1
 maccfg.com, 1
 maccharlesindia.com, 1
 macconstruction.ai, 1
@@ -94581,7 +94896,6 @@ macleans.ca, 1
 maclemon.at, 1
 macleod.io, 1
 macley.nl, 1
-macmahon.com.au, 1
 macna.com.sa, 0
 macnemo.de, 1
 macnetwork.eu, 0
@@ -94607,11 +94921,9 @@ macreosolutions.com, 1
 macrobills.com, 1
 macroeng.tk, 1
 macrofab.com, 1
-macrofly.com, 1
 macrogamer.com, 1
 macrogrant.com, 1
 macropremia.com.ar, 1
-macros.co.jp, 1
 macrosec.tech, 1
 macroseo.tk, 1
 macrotech.tk, 1
@@ -94626,6 +94938,7 @@ macstore-shop.fr, 1
 mactep.eu, 1
 macthecadillac.casa, 1
 mad-eye.com, 0
+mad.es, 0
 mad4marketing.com, 1
 madadtrust.org, 1
 madae.nl, 1
@@ -94653,7 +94966,6 @@ madebyshore.com, 0
 madebythijmen.nl, 1
 madecenter.com.br, 1
 madechocolaterie.nl, 0
-madeforthefuture.com, 1
 madeglobal.com, 1
 madeinabyss-manga-new.com, 1
 madeinamerica.gov, 1
@@ -94861,6 +95173,7 @@ maggot.cf, 1
 magi-cake.com, 1
 magiamgiashopee.vn, 1
 magiamgiatot.tk, 1
+magiansystems.com, 1
 magic-3dprint.nl, 1
 magic-cakes.nl, 1
 magic-candles.nl, 1
@@ -94896,7 +95209,6 @@ magicocuoredimamma.it, 1
 magicolr.com, 1
 magicomotor.com, 1
 magicorn.co, 1
-magicpaper.net, 1
 magicpill.com.au, 1
 magicport.ai, 1
 magicshot.ai, 1
@@ -94972,7 +95284,6 @@ magnunbaterias.com.br, 1
 magnusfulton.com, 1
 magnusj.net, 1
 magnuspro.cz, 1
-magnuspro.sk, 1
 magnuz.tk, 1
 magodasredes.com.br, 1
 magonote-nk.com, 1
@@ -95051,6 +95362,7 @@ maidenliput.fi, 1
 maidens.se, 1
 maidenworld.tk, 1
 maidinaustralia.com, 1
+maidiniowa.com, 1
 maidofhonorhq.com, 1
 maidoty.net, 1
 maie.ro, 1
@@ -95156,7 +95468,6 @@ mailtelligent.com, 0
 mailtobiz.tk, 1
 mailtow.com, 1
 mailtracker.ml, 1
-mailum.org, 0
 mailwala.tk, 1
 mailway.net, 1
 mailxa.com, 1
@@ -95165,6 +95476,7 @@ maimaiyeuem.tk, 1
 maimemostatus.com, 1
 maimounayoussef.com, 1
 main1.host, 1
+mainboarder.de, 1
 maindrivekew.com.au, 1
 mainechiro.com, 1
 mainehousing.org, 0
@@ -95187,6 +95499,7 @@ mainstreetloancompany.com, 1
 maintainyourwebsite.help, 1
 maintenance-traceur-hp.fr, 1
 mainzer-allerlei.de, 1
+maiorerp.com, 1
 maioresemelhores.com, 1
 mair.best, 1
 mairacare.fr, 1
@@ -95218,6 +95531,7 @@ maisondepax.com, 1
 maisondidon.com, 1
 maisonkobe.fr, 1
 maisonmere.group, 1
+maisonmmcxl.com, 1
 maisonrouge-musee.fr, 1
 maisonsaintfort.fr, 1
 maisonsdenfrance-cls.fr, 1
@@ -95264,7 +95578,6 @@ majkosoft.sk, 1
 majkyto.cz, 1
 majlovesreg.one, 1
 majnooncomputer.net, 1
-majolka.com, 1
 majorcore.com, 1
 majorfeen.ie, 1
 majplast.pl, 1
@@ -95292,7 +95605,6 @@ makeaoffice.nl, 1
 makeartnotadmin.com, 1
 makechanges.com.au, 0
 makecheez.com, 1
-makecity.cz, 1
 makedin.net, 1
 makedonija.net.mk, 1
 makeevkanews.ru, 1
@@ -95304,7 +95616,6 @@ makeitrun.ai, 1
 makeitshort.ml, 1
 makeitsimple.pt, 0
 makejustice.work, 1
-makejusticework.org.uk, 0
 makeleap.io, 1
 makelindazi.com, 1
 makellos-kosmetik.de, 1
@@ -95373,6 +95684,7 @@ maksonshop.ga, 1
 maksoud-karim.net, 1
 maksport.ml, 1
 maksutov.tk, 1
+maktes.com.tr, 1
 maktoob.search.yahoo.com, 0
 makulatura.cf, 1
 makumuru.com, 1
@@ -95395,8 +95707,8 @@ malardalenvvs.se, 1
 malariaadvice.gq, 1
 malariabehaviorsurvey.org, 1
 malariacellatlas.org, 1
-malasedestinos.com.br, 1
 malash.me, 1
+malatyadayiz.com, 1
 malatyahaberleri.tk, 1
 malatyakuyumcu.com, 1
 malavida.tk, 1
@@ -95438,7 +95750,6 @@ maleprace.cz, 1
 malermeister-kessler.de, 1
 malerponge.de, 1
 malesci.it, 1
-malesedi.ai, 1
 malesnail.com, 1
 malesoowki.blog, 1
 malevus.com, 1
@@ -95477,6 +95788,7 @@ malipi.de, 1
 malisheva-blog.cf, 1
 malisheva-blog.ga, 1
 maliweb.ml, 1
+malja.ai, 1
 malkaso.com.ua, 1
 malkingroup.com.au, 1
 malkiteribki.com, 1
@@ -95504,6 +95816,7 @@ mallpass.ga, 1
 malltina.com, 0
 malmo.ro, 1
 malmyzh.tk, 1
+malolofft.com, 1
 malone.link, 0
 maloneyja.com, 1
 malorita.tk, 1
@@ -95519,6 +95832,7 @@ maltasite.tk, 1
 maltaultrastifo.tk, 1
 malte.gg, 1
 maltegegner.de, 0
+maltemindedal.com, 1
 malthe.cc, 1
 malu.style, 1
 malvinas-falklands.tk, 1
@@ -95602,6 +95916,7 @@ managedserver.it, 1
 managedservicesraleighnc.com, 1
 managedtreasures.com, 1
 managedwphosting.nl, 0
+managefc.com, 1
 managefile.tk, 1
 management-companie.ro, 1
 managementboek.nl, 1
@@ -95627,6 +95942,7 @@ manchestertechservices.co.uk, 1
 manchesterwi.gov, 1
 manchopancho.de, 1
 mandala-book.tk, 1
+mandalamaker.nl, 1
 mandanudes.ae, 1
 mandarinplay.tk, 1
 mandatier.com, 1
@@ -95641,6 +95957,7 @@ mandmphotographie.com, 1
 mandospersonalizados.es, 1
 mandourlaw.com, 1
 mandragot.fr, 1
+mandrake.wiki, 1
 mandraravnogor.com, 1
 mandraveselie.com, 1
 mandu.ch, 1
@@ -95740,6 +96057,7 @@ manimatter.ch, 1
 manimoonhaus.com, 1
 maniorpedi.com, 1
 manisahaberleri.tk, 1
+manisi.org, 1
 manitasavila.com, 1
 manitbd.com, 1
 maniththakur.com, 1
@@ -95767,6 +96085,7 @@ mannat-hallmumbra.com, 1
 manndfv.com, 1
 manneguiden.no, 1
 mannenzang.tk, 1
+mannerbund.ws, 1
 mannhaarkunst.com, 1
 mannheimbloggt.tk, 1
 mannigroup.com, 1
@@ -95794,7 +96113,6 @@ manowarus.com, 1
 manporn.xxx, 1
 manpro.systems, 1
 manprojects.co.uk, 1
-mansage.com, 1
 mansarda-life.net, 1
 mansdell.net, 1
 mansfeld.pl, 1
@@ -95817,7 +96135,6 @@ mantenimiento-zaragoza.com, 1
 mantenimientodeinstalacioneselectricas.es, 1
 mantenimientoimpresoras.com, 1
 mantenimientosenjardineriaypiscinasveracruz.com, 1
-mantes-assurances.fr, 1
 mantex.ml, 1
 manthrix.com, 1
 manti.by, 1
@@ -95854,7 +96171,6 @@ manuelraimo.cf, 1
 manuelrueger.de, 1
 manufacturing.gov, 1
 manulife.ca, 1
-manupgrade.com, 1
 manus.li, 1
 manuscript.com, 1
 manuscriptlink.com, 1
@@ -95868,7 +96184,6 @@ manuth.life, 1
 manutouch.com.cn, 1
 manwork.tk, 1
 manwv.gov, 1
-manycheap.com, 1
 manycolors.net, 1
 manyetikboya.com, 1
 manyflavors.org, 1
@@ -95934,6 +96249,7 @@ mapgear.nl, 0
 maphilosophie.com, 1
 mapillary.com, 1
 mapitcontrol.com, 1
+maple-manga.com, 1
 maplebgm.cc, 1
 maplegrove.cf, 1
 maplegrovetownshipmi.gov, 1
@@ -95951,6 +96267,7 @@ maplewood.tk, 1
 maplewoodnj.gov, 1
 mapmatix.com, 1
 mapotter.com, 1
+mappenfuchs.com, 1
 mappi.net, 1
 mappinandwebb.com, 1
 mappingspaceperu.com, 1
@@ -96013,6 +96330,7 @@ marbleceramiccorp.com.au, 1
 marbleme.jp, 1
 marblenexus.de, 1
 marblesupplier.co.uk, 1
+marbogardenlidkoping.se, 1
 marbree.eu, 1
 marbriers4.ch, 1
 marburg-frieden.de, 1
@@ -96109,6 +96427,7 @@ marcusberley.com, 1
 marcusbreda.com.br, 1
 marcusburghardt.tk, 1
 marcuscole.me, 1
+marcusds.ca, 1
 marcusporter.tk, 1
 marcusquinn.com, 1
 marcusstafford.com, 1
@@ -96161,6 +96480,7 @@ margots.biz, 1
 margots.tech, 1
 margriet.nl, 1
 margus.uk, 1
+marhala.ae, 1
 marhamat.cf, 1
 marhobateren.tk, 1
 maria-blanco.tk, 1
@@ -96262,7 +96582,7 @@ mario.com.ua, 1
 mario420.ga, 1
 marioabela.com, 1
 mariogarcia.tk, 1
-mariogasparini.com.br, 1
+mariogasparini.com.br, 0
 mariogeckler.de, 0
 mariohdz.com, 1
 mariojcr.com, 1
@@ -96307,7 +96627,6 @@ marjala.no, 0
 marjanne.tk, 1
 marjeta-gurtner.ch, 1
 marjon.photography, 1
-marjonruns.nl, 1
 marjoriebarretto.tk, 1
 mark-a-hydrant.com, 1
 mark-armstrong-gaming.com, 1
@@ -96382,6 +96701,7 @@ marketping.net, 1
 marketplace.tf, 1
 marketplacetue.nl, 1
 marketramp.de, 1
+marketsafe.co.za, 1
 marketsearch.ga, 1
 marketsnerd.com, 1
 marketsosyali.tk, 1
@@ -96495,7 +96815,6 @@ marmorariaembh.com, 1
 marmosoft.ch, 1
 marmotte.love, 1
 marny.eu, 1
-marnyroad.ai, 1
 marocmail.ma, 1
 marocnews.tk, 1
 marocweb.tk, 1
@@ -96534,7 +96853,6 @@ marriageaustralia.org, 1
 marriagecelebrantmelbourne.au, 1
 marriagemmatters.info, 1
 marrickvilleapartments.com.au, 1
-marronniergate.com, 0
 marropax.com, 1
 marrowtype.org, 1
 marryfox.net, 1
@@ -96588,6 +96906,7 @@ martelliyaqub.co.nz, 1
 martellosecurity.com, 1
 martenici-burgas.com, 1
 martesanamilano.com, 1
+martfoss.com, 1
 marthakenney.com, 1
 marthasseniorgourmet.com, 1
 marthasvillemo.gov, 1
@@ -96760,7 +97079,6 @@ mas.be, 1
 mas.bg, 1
 masaarchive.org, 1
 masacom.eu, 1
-masadahesap.com, 1
 masajfacialsibiu.ro, 1
 masajilanver.tk, 1
 masakanibu.ga, 1
@@ -96839,6 +97157,7 @@ masonkysheriff.gov, 1
 masontuckett.xyz, 1
 masotee.com, 1
 masqueradecostumes.tk, 1
+masquo.com, 1
 masrilanguage.tk, 1
 masrud.com, 1
 masrur.org, 1
@@ -96846,6 +97165,7 @@ mass-analytica.com, 1
 mass.pt, 1
 mass511.com, 1
 massachusettstitlesearch.com, 0
+massacremc.com, 1
 massada.nu, 1
 massaer.tk, 1
 massage-californien.tk, 1
@@ -96970,7 +97290,6 @@ mastodon.top, 1
 mastodon.uno, 1
 mastodont.tk, 1
 mastpartners.com, 1
-mastra.ai, 1
 masturflix.com, 1
 masuclub.jp, 1
 masumitsu.jp, 1
@@ -96979,7 +97298,9 @@ maswali.com, 1
 mat.co.th, 1
 mat.com.vn, 1
 mat.services, 1
+mat2s.com, 1
 mat99.dk, 1
+matabar.online, 1
 matacrylic.com, 1
 matador.ch, 1
 matafonov.tk, 1
@@ -97031,7 +97352,7 @@ mater.academy, 1
 materassi.roma.it, 1
 materassicatania.it, 1
 materiaischiquinho.com.br, 1
-material-ui.com, 0
+material-ui.com, 1
 material-world-fuyouhin.com, 1
 material.security, 1
 materialdeconstruccion.com.mx, 0
@@ -97063,6 +97384,7 @@ mathaidentaltaupo.co.nz, 1
 mathalexservice.info, 1
 mathandmovement.com, 1
 mathavuzteknolojileri.com.tr, 1
+mathcalcs.net, 1
 mathdf.com, 1
 matheball.de, 1
 mathebau.de, 1
@@ -97154,7 +97476,6 @@ matrix.org, 1
 matrix3dp.com, 1
 matrix40.com, 1
 matrixeditora.com.br, 1
-matrixengineered.com, 1
 matrixflows.site, 1
 matrixfm.tk, 1
 matrixinternet.ie, 1
@@ -97165,7 +97486,6 @@ matrixpro24.com, 1
 matrixreq.com, 0
 matroskin.ml, 1
 matrx.tw, 1
-matsluijten.nl, 1
 matsson.com, 1
 matstodin.is, 0
 matsu-semi.com, 1
@@ -97213,7 +97533,6 @@ mattg.ca, 1
 mattga.ca, 1
 mattgemmell.com, 1
 mattgoddardphotography.co.uk, 1
-mattheerema.com, 1
 matthew-carson.info, 1
 matthewaker.com, 1
 matthewbarnesmusic.com, 1
@@ -97267,7 +97586,6 @@ mattlaks.com, 1
 mattle.wtf, 1
 mattmarkelmedia.com, 1
 mattmatters.io, 1
-mattmcc.com, 1
 mattmccutchen.net, 1
 mattmcshane.com, 1
 mattmoorcroft.com, 1
@@ -97382,7 +97700,6 @@ mavericcontractors.com, 1
 mavericklabel.com, 1
 mavericklive.co.uk, 1
 maverickmobilemechanics.com, 1
-maveriko.com, 1
 maveris.com, 0
 mavgroup-eu.com, 1
 mavia.club, 1
@@ -97559,6 +97876,7 @@ maxwell-english.co.jp, 0
 maxwellcity.cf, 1
 maxwellcity.ga, 1
 maxwellcity.ml, 1
+maxxing.ad, 1
 maxxnet.ec, 1
 maxy.tools, 1
 may-online.com, 1
@@ -97587,6 +97905,7 @@ maybeshewill.xyz, 1
 maybeul.com, 1
 mayblossom.net, 1
 maycarivero.com, 1
+mayday.world, 1
 maydaymarchingband.org, 1
 maydaystrategies.com, 1
 maydex.info, 1
@@ -97595,7 +97914,7 @@ mayerbrownllz.com, 1
 mayersoncreative.com, 1
 mayfairlakes.org, 1
 mayfairlimo.eu, 1
-mayfairturkishkebabcuisine.com, 1
+mayfairturkishkebabcuisine.com, 0
 mayfairwecare.com, 1
 mayfieldheightsohio.gov, 1
 mayflowerbocawina.tk, 1
@@ -97624,7 +97943,7 @@ mayx.eu.org, 1
 mazapette.com, 1
 mazartdesign.tk, 1
 mazavto.ml, 1
-mazda-mps.de, 1
+mazbootfurniture.com, 1
 mazda-thermote.com, 1
 mazdabongocentre.co.uk, 1
 mazdel.tk, 1
@@ -97634,6 +97953,7 @@ mazeltovonline.co, 1
 mazeltovonline.com, 1
 mazeltovonline.info, 1
 mazeltovonline.net, 1
+mazeltovonline.org, 1
 mazeltovonline.pro, 1
 mazepa.ml, 1
 mazer.world, 1
@@ -97654,6 +97974,7 @@ mb-amenagements.be, 1
 mb-analytics.at, 1
 mb-demo.net, 1
 mb-is.info, 1
+mb-offroad.com, 1
 mb-server.de, 1
 mb-t.net, 1
 mb.estate, 1
@@ -97709,7 +98030,6 @@ mbw.org.au, 1
 mbwemmel-usedcars.be, 1
 mbwrcm.com, 1
 mc-auth.com, 1
-mc-connect.net, 1
 mc-jobs.net, 1
 mc-servers.com, 1
 mc-sin.ch, 1
@@ -97749,8 +98069,10 @@ mcconciergerie.com, 0
 mcconecountymt.gov, 1
 mccordscvs.com, 1
 mccreadylaw.com, 1
+mccrontab.com, 1
 mccsc.edu, 1
 mccsquantico.marketing, 1
+mccsv.com, 1
 mccu.coop, 1
 mcculloughjchris.com, 0
 mcculloughsgolf.com, 1
@@ -97780,12 +98102,14 @@ mceconferencecentre.eu, 1
 mceducation.com, 1
 mcelhanney.com, 1
 mcemyigit.com.tr, 1
+mcenahle.edu.pl, 1
 mcenhancement.com, 1
 mcescher.com, 1
 mceyedol.tk, 1
 mcfallout.ru, 0
 mcfarlow.sk, 1
 mcfenix87.com, 1
+mcfiles.net, 1
 mcfipvt.com, 1
 mcfreedom.eu, 1
 mcg4loans.com, 1
@@ -97832,7 +98156,9 @@ mckenzielandscaping.ca, 1
 mckinleytk.com, 1
 mckinneyisdtx.gov, 1
 mckleenz.com, 1
+mckube.com, 1
 mckuen.com, 1
+mckwh.com, 1
 mcky.space, 1
 mckycraft.xyz, 1
 mcl.de, 1
@@ -97878,8 +98204,10 @@ mcpe.computer, 0
 mcpepc.com, 1
 mcpepc.me, 0
 mcpizy.com, 1
+mcpku.com, 1
 mcplayman.de, 1
 mcpmediation.org, 1
+mcpriv.com, 1
 mcprocdn.com, 1
 mcptotal.net, 1
 mcr.pt, 1
@@ -97900,6 +98228,7 @@ mcsidan.tk, 1
 mcsmart.ru, 1
 mcsnovatamabayan.com, 1
 mcsoneca.tk, 1
+mcsql.com, 1
 mcsr.online, 1
 mcsr.top, 1
 mcsrvstat.us, 1
@@ -97930,7 +98259,6 @@ md-events.tk, 1
 md-progressistes.fr, 1
 md-service.net, 1
 md28.in, 1
-md5check.com, 1
 mda-rg.co.il, 1
 mda.gov.br, 1
 mdaemon.de, 1
@@ -97973,7 +98301,6 @@ mdosch.de, 1
 mdpharma.com, 1
 mdpp.com.br, 1
 mdpparish.com, 1
-mdqcodeai.com.ar, 1
 mdrsp.de, 1
 mdrthmcs.io, 1
 mds-paris.com, 1
@@ -97982,7 +98309,6 @@ mdtaxconnect.gov, 1
 mdtechengineering.com, 1
 mdtitlesearch.com, 0
 mdtorelli.it, 1
-mdv-pro.fr, 1
 mdwedding168.com, 1
 mdwellness.ca, 1
 mdx.no, 1
@@ -98047,7 +98373,6 @@ measureyourpenis.today, 1
 meat-berry.ru, 1
 meat-education.com, 1
 meatfreecarnivore.com, 1
-meazurelearning.com, 1
 mebel-dnr.ml, 1
 mebel-voronezh.cf, 1
 mebelconcept.tk, 1
@@ -98259,9 +98584,9 @@ medbiocompany.com, 1
 medbiocompany.ml, 1
 medbreaker-friends.at, 1
 medcartoon.com, 1
-medcentr.online, 1
 medcir.com.br, 1
 medclaimspanama.com, 1
+medclinics.com, 1
 medcorfu.gr, 1
 medcrowd.com, 1
 medct.com, 1
@@ -98282,12 +98607,10 @@ medelement.com, 1
 medellinencanciones.tk, 1
 medex.health, 1
 medfind.link, 1
-medflow.it, 1
 medfordoregon.gov, 1
 medfordwi.gov, 1
 medgenome.com, 1
 medgetech.com, 1
-medguide-bg.com, 1
 medgyd.lt, 1
 medhacooks.com, 1
 medhiwa.com, 1
@@ -98314,6 +98637,7 @@ media-weber.net, 1
 media-webs5.com, 1
 media24.world, 1
 media4u.tk, 1
+mediaarchitectu.re, 1
 mediaarea.net, 1
 mediaareplural.ca, 1
 mediabackoffice.co.jp, 1
@@ -98340,7 +98664,6 @@ mediamarket42.tk, 1
 mediamarkt.pl, 1
 mediamatic.net, 1
 mediamatic.nl, 1
-mediamed.nl, 1
 mediamora.nl, 1
 medianbases.ga, 1
 mediantechnologies.com, 1
@@ -98400,7 +98723,6 @@ medicaldispute.tk, 1
 medicalequipmentcarts.com, 1
 medicaleyetec.fr, 1
 medicalforms.co.uk, 1
-medicalguardian.com, 1
 medicallicensing.com, 1
 medicalonliner.tk, 1
 medicaloptica.es, 1
@@ -98563,7 +98885,6 @@ medycznyangielski.pl, 1
 medyha.com, 1
 medyotan.ga, 1
 medzinenews.com, 0
-meeco.kr, 1
 meefushop.xyz, 1
 meek.ml, 1
 meekhak.com, 1
@@ -98707,7 +99028,6 @@ megger.li, 1
 meggidesign.com, 1
 meggie.tk, 1
 megh.tv, 1
-meghroop.tech, 1
 megin.gq, 1
 megin.tk, 1
 meginajums1.space, 1
@@ -98777,10 +99097,11 @@ meimeistartup.com, 1
 meimeizw.com, 1
 mein-betriebsrat.digital, 1
 mein-callboy.com, 1
-mein-domizil.at, 1
 mein-es1.de, 1
 mein-gehalt.at, 1
 mein-gymnasium.de, 1
+mein-maler.at, 1
+mein-malermeister.at, 1
 mein-muehlhausen.bayern, 1
 mein-neuer-garten.de, 1
 mein-restaurant.digital, 1
@@ -98868,6 +99189,7 @@ mekatrotekno.com, 1
 mekawy.tk, 1
 mekegi.com, 1
 mekhaodee.com, 1
+mekiur.me, 1
 mekkaoui.cf, 1
 meklon.net, 1
 mekomit.co.il, 1
@@ -98887,6 +99209,7 @@ melaniefaucher.ca, 1
 melaniegowen.com, 0
 melaniegruber.de, 1
 melanieschweiger.com, 1
+melaniethemystic.com, 1
 melanin.cf, 1
 melanto.ro, 1
 melany.io, 1
@@ -98919,7 +99242,6 @@ melbourneapartments.website, 1
 melbournecabs13.com.au, 1
 melbournecbdpersonaltrainers.com, 1
 melbournecivilcelebrant.tk, 1
-melbournecopywriter.com.au, 1
 melbournecosmeticdentists.com, 1
 melbourneemergencydentists.com, 1
 melbournefrenectomyprocedures.com, 1
@@ -98927,7 +99249,6 @@ melbournehousesitters.com, 1
 melbournepersonalfitness.com.au, 1
 melcher.it, 1
 melchizedek-forum.de, 1
-melcom.co.za, 1
 melcomsmit.com, 1
 melda-agustin.tk, 1
 melda.ru, 1
@@ -98979,6 +99300,7 @@ mellika.ch, 1
 mellonexia.ml, 1
 mellonne.com, 1
 mellow.io, 1
+mellowfungi.com, 1
 mellumrat.de, 1
 melnessgroup.com, 1
 melo-verse.com, 1
@@ -99071,7 +99393,6 @@ memorizu.beauty, 1
 memoryex.net, 1
 memoryjoggerlibrary.com, 1
 memorykeep.online, 1
-memorylanes.io, 1
 memorylines.ml, 1
 memorymatch.ai, 1
 memoryofyou.eu, 1
@@ -99147,7 +99468,6 @@ mendrala.net, 1
 menelaostore.com, 1
 menerga.it, 0
 menfess.org, 1
-menghao.com, 1
 mengjianjiemeng.com, 1
 mengjiucai.com, 1
 mengliangyun.xyz, 1
@@ -99188,6 +99508,7 @@ menotag.com, 1
 menotifica.com.br, 1
 mens-qzin.jp, 1
 mens-watch.tk, 1
+mensageiro.ai, 1
 mensagemaniversario.com.br, 1
 mensagensdeconforto.com.br, 1
 mensagensperfeitas.com.br, 0
@@ -99203,7 +99524,6 @@ menselijkembryo.tk, 1
 menshaircuts.com, 1
 menshealthcollective.au, 1
 menspeak.ga, 1
-menswear.gallery, 1
 menswear.tk, 1
 mentaflex.nl, 1
 mental-check.jp, 1
@@ -99238,7 +99558,6 @@ mentor-fit.com, 1
 mentor.gov, 1
 mentor.ist, 1
 mentoringauchan.es, 1
-menucost.com, 1
 menudigitalepro.com, 1
 menuel.la, 1
 menuel.me, 1
@@ -99262,6 +99581,7 @@ meow.camera, 1
 meow.cloud, 0
 meow.enterprises, 1
 meow.plus, 1
+meowbox.dpdns.org, 1
 meowlu.com, 1
 meowmc.net, 1
 meowstodon.net, 1
@@ -99329,7 +99649,6 @@ mercadopago.com.uy, 1
 mercadopago.com.ve, 1
 mercadoshops.com, 1
 mercadoshops.com.ve, 1
-mercans.co, 1
 mercans.com, 1
 mercateer.com, 0
 mercatino-olomouc.cz, 0
@@ -99476,7 +99795,6 @@ mesec.cz, 1
 mesedi.ai, 1
 mesele.com.tr, 1
 mesh.gov, 1
-meshari.charity, 1
 meshboard.ai, 1
 meshcore.forum, 1
 meshcorepolska.org, 1
@@ -99608,7 +99926,6 @@ metalnight.tk, 1
 metalnivrati-iasenko.com, 1
 metalochimice.ro, 1
 metalocus.es, 0
-metalpackage.com, 1
 metalpesado.tk, 1
 metalrip.com, 1
 metalsoviet.tk, 1
@@ -99686,9 +100003,10 @@ meteoweb.eu, 1
 meteowiki.tk, 1
 meter.md, 1
 meterhost.com, 1
+metermade.cc, 1
 metformin365.tk, 1
 method-app.ru, 1
-method.com, 0
+method.com, 1
 method64.com, 1
 methoddemo.com, 0
 methode-bioscore.com, 1
@@ -99718,6 +100036,10 @@ metop.de, 1
 metprint.hu, 1
 metrahometheater.com, 1
 metranis.com, 1
+metribeacon.com, 1
+metriccalcs.com, 1
+metriccalcs.net, 1
+metriccalcs.org, 1
 metriclan.com, 1
 metricmutt.com, 1
 metrictower.com, 1
@@ -99836,7 +100158,6 @@ mexico.sh, 1
 mexicobeachfl.gov, 1
 mexicocsd.gov, 1
 mexicodental.co, 1
-mexicom.org, 1
 mexicoshores.com, 1
 mexicosrit.tk, 1
 mexior.nl, 1
@@ -99848,7 +100169,7 @@ meyer-horn.de, 1
 meyerbeer.com, 1
 meykey.site, 1
 meylou.org, 1
-meyner.com, 0
+meyner.com, 1
 meypidevs.com, 1
 meyrawinkel.nl, 0
 meys.io, 1
@@ -99870,7 +100191,6 @@ mf.org.pk, 1
 mfa-in-berlin.de, 1
 mfa-inc.com, 1
 mfactory.ca, 1
-mfamonitor.com, 1
 mfatravaux.fr, 1
 mfavis.com, 1
 mfcentral.com, 1
@@ -100000,7 +100320,6 @@ mi-beratung.de, 1
 mi-magia.com, 1
 mi-nacionalidad.es, 1
 mi-nie.es, 1
-mi-nutricionista.com, 1
 mi-padel.com, 1
 mi-ras.ru, 1
 mi-soul.com, 1
@@ -100116,7 +100435,7 @@ michaelhastrich.nl, 1
 michaelhayes.tk, 1
 michaelholidaybooks.com, 1
 michaeliannetta.tk, 1
-michaelizquierdo.com, 1
+michaelizquierdo.com, 0
 michaeljames.com.au, 1
 michaeljdennis.com, 0
 michaelkennedy.ie, 1
@@ -100139,17 +100458,19 @@ michaelpnaughton.com, 1
 michaelroemer.de, 1
 michaelschmidt.ch, 1
 michaelschubert.com, 0
-michaeltaboada.me, 1
+michaelstolarz.com, 1
 michaeltruskowski.com, 1
 michaelvician.me, 0
 michaelwermeester.com, 1
 michaelwillner.de, 1
 michaelworth.au, 1
+michai.li, 1
 michal-smahel.cz, 1
 michal-spacek.com, 1
 michal-spacek.cz, 1
 michalbarus.com, 1
 michalchomo.eu, 1
+michalevic.org, 1
 michalinastrzyz.xyz, 1
 michalis.xyz, 1
 michalkral.tk, 1
@@ -100169,6 +100490,7 @@ michel-kratochvil.tk, 1
 michel-pilaert.coach, 1
 micheladisavino.tk, 1
 michelangelo1978.com, 1
+michelbaudin.com, 1
 michelbenita.com, 1
 michelcoumes.com, 1
 michele.ga, 1
@@ -100193,6 +100515,7 @@ michielbijland.nl, 1
 michielskleding.be, 1
 michielvanfastenhout.nl, 1
 michielwalrave.tk, 1
+michifumi.de, 1
 michig.tk, 1
 michigangardener.com, 1
 michiganhealth.tk, 1
@@ -100239,6 +100562,7 @@ microbird.club, 1
 microbladingbysandramaria.de, 1
 microblink.com, 1
 microbot.uk, 1
+microcarcentrum.com, 1
 microcert.cn, 1
 microcomploja.com.br, 1
 microcosm.com, 1
@@ -100248,6 +100572,7 @@ microdon.org, 1
 microdot.fr, 1
 microdots.de, 1
 microdrive.pt, 1
+microdrop.hu, 1
 microferma.site, 1
 microgates.net, 1
 microgroove.jp, 1
@@ -100270,6 +100595,7 @@ microprofile.io, 1
 micropromote.io, 1
 microretailx.com, 1
 microsavvy.com.au, 1
+microschrott.org, 1
 microsoft, 1
 microsoftedgeinsider.com, 1
 microtel2notch.tk, 1
@@ -100383,6 +100709,7 @@ mieterbund.de, 1
 mieterschutzkartei.de, 1
 mietwohnungen-vermietung.com, 1
 mieuxgrandir.ch, 0
+mifarmaciaenbarcelona.com, 1
 mifemincode.bg, 1
 mifflincountypa.gov, 1
 miffy.me, 1
@@ -100605,6 +100932,7 @@ mikelundpainting.com, 1
 mikemcgeephotography.com, 1
 mikeowens.us, 1
 mikeprocopio.com, 1
+mikepultz.com, 1
 mikerichards.email, 1
 mikerichards.photography, 1
 mikerichardsphotography.com, 1
@@ -100709,7 +101037,6 @@ milay.pk, 1
 milcahsmusings.com, 1
 milchweg.com, 1
 milcrofton.gov, 1
-milda.studio, 1
 mildastudio.com, 1
 mildnode.com, 1
 mile6.com, 1
@@ -100788,13 +101115,16 @@ millburyma.gov, 1
 millcreekut.gov, 1
 millcreekwa.gov, 1
 milleniaaero.com, 1
+millenn.photos, 1
 millennialbella.net, 1
 millennium-thisiswhoweare.net, 1
 millenniumfalcon.org, 1
 millenniumsg.com, 1
 millenniumsg.com.au, 1
+milleporte.com, 1
 miller-fukuda.es, 1
 miller-fukuda.pl, 1
+miller-lavka.ru, 1
 miller-shop.cf, 1
 milleralarms.co.uk, 1
 millerandzois.com, 1
@@ -100807,10 +101137,10 @@ milleron.xyz, 1
 millersburgoregon.gov, 1
 millhill.org.uk, 0
 millhousen.tech, 1
-milliardaire-business.com, 0
 milliarden-liste.de, 1
 millibirlik.tk, 1
 millibitcoin.jp, 1
+millibyte.net, 1
 milliegrace.org, 1
 millikart.az, 0
 millionaireclub.tk, 1
@@ -100870,6 +101200,7 @@ mimgnj.com, 1
 mimi-app.com.br, 1
 mimikov.cz, 1
 mimille-flix.com, 1
+mimimoomade.com, 1
 miminek.cz, 1
 mimirblue.com, 1
 mimishopbeauty.fr, 1
@@ -100895,7 +101226,6 @@ min.kiwi, 0
 min2.ru, 1
 minacssas.com, 1
 minaio.tk, 1
-minakov.pro, 0
 minamo.io, 1
 minantavla.se, 0
 minapan.ro, 1
@@ -100903,7 +101233,6 @@ minapin.com, 1
 minasian.com, 1
 minato-home-care.jp, 1
 minato.network, 1
-minbrew.com, 1
 mincantos.com.br, 1
 minced.cf, 1
 minclaw.com, 1
@@ -100941,6 +101270,7 @@ minderrestdatkanbest.nl, 1
 mindfab.de, 1
 mindfactory.de, 1
 mindflowmarketing.com, 0
+mindfreedom.co.tz, 1
 mindfront.ai, 1
 mindfront.engineering, 1
 mindfully.com, 0
@@ -100973,6 +101303,7 @@ mindsight.com.br, 1
 mindsim.com, 1
 mindspliteffect.tk, 1
 mindstream.one, 1
+mindsweep.si, 1
 mindtapestry.com, 1
 mindthe5.com, 1
 mindthe5.org, 1
@@ -100987,6 +101318,7 @@ mine-craftlife.com, 1
 mine-pixl.de, 1
 mine-temoin.fr, 1
 mine260309.me, 0
+mineala.com, 1
 minebitcoin.tk, 1
 minecraft-asylum.de, 1
 minecraft-game.ga, 1
@@ -101127,7 +101459,6 @@ miningtronics.com, 0
 minintendo.tk, 1
 minionflo.net, 1
 minionmastersthegame.com, 1
-minipc.de, 1
 minipigscare.com, 1
 minipx.com, 1
 minirizhi.com, 0
@@ -101493,6 +101824,7 @@ misterkeltic.com, 1
 misterl.net, 1
 mistermojo.nl, 1
 misterpandaaatje.nl, 1
+mistersax.be, 1
 misterspex.at, 1
 misterspex.ch, 1
 misterspex.de, 1
@@ -101547,7 +101879,6 @@ mitfreespeech.org, 1
 mithaqgrc.com.sa, 1
 mithgol.tk, 1
 mithra.llc, 1
-mithra.sh, 1
 mithril.email, 1
 mithrilimagination.com, 1
 mithypnoseweiter.de, 1
@@ -101602,6 +101933,7 @@ mittelunsachlich.de, 1
 mittendorff.tk, 1
 mittenofficesystems.com, 1
 mitterbach.org, 1
+mitteschmiede.de, 0
 mittid.dk, 1
 mittilmeld.dk, 1
 mittvarsel.no, 0
@@ -101868,6 +102200,7 @@ mlshh.pp.ua, 1
 mlstav.sk, 1
 mlstverse.org, 1
 mltrade.ml, 1
+mlue.tech, 1
 mlv-psychosomatik.de, 1
 mlykarna.cz, 1
 mlytics.com, 1
@@ -101917,7 +102250,7 @@ mmostats.com, 1
 mmpi-ci.com, 1
 mmpiinternational.com, 1
 mmpiservices.fr, 1
-mmprojects.nl, 1
+mmprojects.nl, 0
 mms.is, 1
 mmsindustries.com, 1
 mmsl.cz, 1
@@ -101937,10 +102270,10 @@ mmxlab.ovh, 1
 mmxmor.ru, 1
 mmxx-distribution.com, 1
 mn-hootsuite.herokuapp.com, 1
+mn1122.top, 1
 mn987.com.cn, 1
 mnafth.com, 1
-mnai.com.au, 1
-mnai.tech, 1
+mnaraty.com, 1
 mnartgallery.com, 1
 mnatechnologies.com.au, 1
 mnbg.tk, 1
@@ -101955,8 +102288,6 @@ mne.moe, 1
 mnec.io, 1
 mneeb.de, 1
 mnemonic.ninja, 1
-mnemosyne-os.com, 1
-mnemosyne-os.io, 1
 mngfam.ddns.net, 1
 mnguyen.io, 1
 mnhc.gov, 1
@@ -102016,6 +102347,7 @@ mobi-katalog.tk, 1
 mobiclocks.com, 0
 mobidevices.com, 1
 mobidevtalk.com, 1
+mobiflip.de, 1
 mobigadget.tk, 1
 mobijo.tk, 1
 mobikasa.com, 1
@@ -102084,6 +102416,7 @@ mobilidadeurbana.ind.br, 1
 mobilificio.roma.it, 1
 mobilis.dz, 1
 mobilisation-generale.org, 0
+mobilisdefense.com, 1
 mobilise-me.com, 1
 mobility-events.ch, 1
 mobility-services.eu, 1
@@ -102148,6 +102481,9 @@ mockerel.com, 1
 mockers.tk, 1
 mockif.com, 1
 mocknen.net, 1
+mockupdraw.com, 1
+mockupdraw.net, 1
+mockupdraw.org, 1
 mocleirigh.ie, 1
 mocomoco.jp, 1
 moctezuma.ai, 1
@@ -102179,7 +102515,6 @@ modanacrho.tk, 1
 modanese.net, 1
 modanloftsortigashills.com, 1
 modasexy.it, 1
-modav.org, 1
 modax.ua, 1
 modbom.com.tw, 1
 modcover.com, 1
@@ -102340,6 +102675,7 @@ moewe.org, 1
 moexian.org, 1
 moeyy.tech, 1
 mof.gov.ws, 0
+mofamaps.ch, 1
 mofbinsurance.com, 1
 mofibo.dk, 1
 mofo.com, 1
@@ -102472,7 +102808,6 @@ moldsearchers.ga, 1
 moldsky.games, 1
 molecularbiosystems.org, 1
 molehill.it, 1
-molekulax.hu, 1
 molenaagtekerke.tk, 1
 molenaar-ricardo.tk, 1
 molendadevelopment.pl, 1
@@ -102511,8 +102846,6 @@ moma.co.uk, 1
 momentalno.tk, 1
 momentosfriko.com, 1
 moments-fotografie.com, 1
-momentsoflegends.co.uk, 1
-momentsoflegends.com, 1
 momentum-tech.ca, 1
 momentum.photos, 1
 momentumcoach.se, 1
@@ -102565,6 +102898,7 @@ mon-partage.fr, 1
 mon-sac-italien.fr, 1
 mon22.ch, 0
 mon47.com, 1
+mona-nutrition.de, 1
 monacannation.gov, 1
 monaco-info.tk, 1
 monacoexpress.tk, 1
@@ -102666,13 +103000,13 @@ moneytalks.com, 1
 moneytech.tk, 1
 moneytoday.se, 1
 moneywithai.net, 1
-moneyzap.co.za, 1
 moneza.lv, 1
 monfilm.tk, 1
 monforte.tk, 1
 monfric.fr, 1
 mongla168.net, 1
 mongla88.net, 1
+monglegallery.com, 1
 monglong.com, 1
 mongolbox.tk, 1
 mongolempire.us, 1
@@ -102751,7 +103085,6 @@ monolithon.net, 1
 mononacountyiowa.gov, 1
 monongaliasheriff.gov, 1
 monopoly.tk, 1
-monopolyjuegos.com, 1
 monorail.cf, 1
 monorail.ga, 1
 monorail.gq, 1
@@ -102786,6 +103119,7 @@ monshoppingcestcalais.fr, 1
 monsieursavon.ch, 0
 monsieurskin.fr, 1
 monsitemoncommerce.com, 1
+monsitools.com, 1
 monsouschef.ca, 1
 monsouschef.com, 1
 monster-ryot.com, 1
@@ -102841,6 +103175,7 @@ monterreygroup.eu, 1
 montessori-ksa.com, 1
 montessori-verein-kaltenweide.de, 1
 montessorianadeosasco.com.br, 1
+montessorikompassen.se, 1
 monteurzimmerfrei.de, 1
 monteurzimmerking.deals, 1
 montevista.co.nz, 1
@@ -102904,7 +103239,6 @@ moocat.me, 1
 mood.com.tr, 1
 moodboardmadeit.com, 1
 mooddie.pt, 1
-moodfactory.co.kr, 1
 moodfoods.com, 1
 moodgym.com.au, 1
 moodgym.de, 1
@@ -102927,6 +103261,7 @@ moom20101234567890.tk, 1
 moon.fish, 1
 moonagic.com, 1
 moonagic.io, 1
+moonai.kz, 1
 moonbench.xyz, 1
 moonboxi.tk, 1
 moonboys.de, 1
@@ -102961,7 +103296,6 @@ moonmoondomain.com, 1
 moononline.nl, 1
 moonpay.com, 0
 moonpay.io, 1
-moonproject.io, 1
 moonracer.ga, 1
 moonraptor.co.uk, 0
 moonraptor.com, 0
@@ -103062,7 +103396,7 @@ morecolab.pt, 1
 morecreativelife.com, 1
 morediets.net, 1
 moreeducation.tk, 1
-morelen.net, 1
+moreiracontabil.com.br, 1
 moremindsbetter.com, 1
 morenadacentral.tk, 1
 morenci.ch, 1
@@ -103072,6 +103406,7 @@ moreshop.pl, 1
 morespacestorage.co.uk, 1
 moresw.com, 1
 moretesting.tk, 1
+morethan.care, 1
 morethanabed.org, 1
 morethancareer.de, 1
 morethancode.be, 1
@@ -103092,7 +103427,6 @@ morganlaroche.com, 1
 morganton.com, 1
 morganwilder.com, 1
 morgen.so, 1
-morgengold.de, 1
 morghochak.com, 1
 morgner.com, 1
 mori-cdc.com, 1
@@ -103250,6 +103584,7 @@ moss.online, 1
 moss.website, 1
 mossai.online, 1
 mossan.net, 1
+mossbackgame.com, 1
 mosscomputing.com, 1
 mossfixesmoney.com, 1
 mosshi.be, 1
@@ -103339,7 +103674,6 @@ motocrosssite.tk, 1
 motodb.co.uk, 1
 motodb.net, 1
 motodb.uk, 1
-motodeal.com.ph, 1
 motof.tk, 1
 motoforce.lt, 1
 motofoto.tk, 1
@@ -103482,6 +103816,7 @@ movaci.com, 1
 movahedi.ca, 1
 movahoteis.com.br, 1
 moval.gov, 1
+movapass.net, 1
 movavi.id, 1
 movavi.ru, 1
 move-seo.ru, 1
@@ -103649,8 +103984,9 @@ mpneves.com, 1
 mpodraza.eu, 1
 mpodraza.pl, 1
 mpool.eu.org, 1
-mpool.live, 1
 mpornoindir.tk, 1
+mpowell.co.uk, 1
+mpowell.uk, 1
 mpowr.com, 1
 mpre.com.vn, 1
 mprep.info, 1
@@ -103725,6 +104061,7 @@ mrcoolfranchise.com, 0
 mrcoolfranchising.com, 0
 mrcooluniversal.ca, 1
 mrcooluniversal.com, 1
+mrcstudio.io, 1
 mrcyberpixel.tk, 1
 mrd-rc.com, 1
 mrd-v.com, 1
@@ -103743,7 +104080,6 @@ mrfreshtruck.com, 1
 mrg-srv.ru, 1
 mrg-team.ru, 1
 mrgeek.ru, 1
-mrglider.it, 1
 mrgstaticcdn.ru, 1
 mrgstaticcontent.ru, 1
 mrgsuite.com, 1
@@ -103771,6 +104107,7 @@ mrmanson.tk, 1
 mrmarcie.com, 1
 mrmatt.io, 1
 mrmave.work, 1
+mrme6.icu, 1
 mrmeeb.co.uk, 1
 mrmemory.co.uk, 1
 mrmeomeo.xyz, 1
@@ -103800,6 +104137,7 @@ mrretrocollectibles.com, 1
 mrrjva.gov, 1
 mrs-labo.jp, 1
 mrs-shop.com, 1
+mrsax.be, 1
 mrsejf.cz, 1
 mrshahin.cf, 1
 mrshang.tk, 1
@@ -103835,19 +104173,22 @@ mryayapapaya.com, 1
 mrzonk.cf, 1
 ms-australia.de, 1
 ms-ch.ch, 1
+ms-comptables.com, 1
 ms-wissenschaft.de, 0
 ms295.com, 0
 ms987.com.cn, 1
 msa-net.ru, 1
 msa.bank, 1
 msafa.org, 1
-msaintelligenthealthcare.org, 1
 msaludasuhogar.com, 1
 msar.eu, 1
 msbmb.com, 1
+msbytes.com, 1
 msc-fivem.shop, 1
 mscc.mu, 1
 mschwaerzler.com, 1
+mscompta.ca, 1
+mscompta.com, 1
 msda23.gov, 1
 msdprojectclearmo.gov, 1
 msebera.cz, 1
@@ -103875,11 +104216,10 @@ msi-zlin.cz, 1
 msi.com, 1
 msiegmund.com, 1
 msieursvp.fr, 1
-msifs.com, 0
+msifs.com, 1
 msig-thai.com, 1
 msinc.ru, 1
 msio.online, 1
-msisupplyinc.com, 1
 msjc.edu, 1
 msk-balkon.ru, 1
 msk-news.net, 1
@@ -103955,6 +104295,7 @@ msu.edu.tr, 1
 msuess.me, 1
 msuna.net, 1
 msv-limpezas.pt, 1
+mswahba.com, 1
 mswdtemplate.com, 1
 mswebx.com, 1
 mswww.pl, 1
@@ -104032,6 +104373,7 @@ mtltransport.com, 1
 mtm.tj, 1
 mtmedia.org, 1
 mtn-media.de, 1
+mtncms.com, 1
 mtncoi-coe.com, 1
 mtnmanager.com, 1
 mtnmanager.net, 1
@@ -104096,7 +104438,6 @@ muarstabyggmarknad.tk, 1
 mubacodebm.com, 1
 mubarak-card.com, 1
 mubase.dk, 1
-mubixlabs.studio, 1
 muble.tk, 1
 muc.space, 1
 muceniece.tk, 1
@@ -104107,7 +104448,6 @@ muchisimos.com, 1
 muchohentai.com, 1
 muchoruidoacademy.com, 1
 muchotrolley.tk, 1
-muchtv.com, 1
 muckingabout.eu, 1
 muckleshoot.gov, 1
 muckrack.com, 1
@@ -104141,6 +104481,7 @@ muell-weg.de, 1
 muellapp.com, 0
 mueller-starck.de, 1
 mueller5.eu, 1
+muellerimmigration.com, 1
 muellerplanstudio.ch, 1
 muelthaler.com, 1
 muenchberger.com, 0
@@ -104250,6 +104591,8 @@ multiconsumos.tk, 1
 multicore.cl, 1
 multicorpbra.com, 1
 multidron.es, 1
+multifactor.com, 1
+multifactor.surf, 1
 multifamily.loans, 1
 multigamecard.com, 1
 multigeist.de, 1
@@ -104322,6 +104665,7 @@ mumyeongja.com, 1
 mun-os.com, 1
 muna.de, 1
 munakata-cl.jp, 1
+munaqasatai.com, 1
 munch.me, 1
 muncyt.es, 1
 mund-interdisziplinaer.com, 1
@@ -104364,7 +104708,7 @@ munera.ca, 1
 munfordtn.gov, 1
 munialajuela.go.cr, 1
 munibilling.com, 1
-munich-eventlocations.de, 1
+munich-eventlocations.de, 0
 municipality.ch, 1
 municipioseducadores.es, 1
 munihei.de, 1
@@ -104374,7 +104718,6 @@ muniplus.com.ar, 1
 munique.net, 1
 munire.de, 1
 munisiacs.com, 1
-munkeeboi.com, 1
 munki.org, 1
 munnezza.tk, 1
 munroads.com, 1
@@ -104655,6 +104998,7 @@ muv.ac, 1
 muv.co.uk, 1
 muvy.tube, 1
 muwi.tk, 1
+muxfeldt.email, 1
 muxicloudy.de, 1
 muxup.com, 1
 muy.ooo, 1
@@ -104677,7 +105021,7 @@ muziekschatten.nl, 1
 muziektermen.tk, 1
 muzikals.net, 1
 muzikanews.tk, 1
-muzikantine.nl, 1
+muzikantine.nl, 0
 muzikbank.com.tr, 1
 muzike.tk, 1
 muzline.ua, 1
@@ -104705,7 +105049,6 @@ mvn.lu, 1
 mvno.click, 1
 mvno.io, 1
 mvno1.com, 1
-mvpeoplegroup.com, 1
 mvpinfo.ga, 1
 mvpower.pt, 1
 mvpzd.com, 1
@@ -104802,6 +105145,7 @@ my-paroisse.fr, 1
 my-pawnshop.com.ua, 0
 my-pharmacie.com, 1
 my-phone.tk, 1
+my-rules.md, 1
 my-salesforce-communities.com, 1
 my-salesforce-community-builder.com, 1
 my-salesforce-community-live-preview.com, 1
@@ -104854,6 +105198,7 @@ myaggic.com, 1
 myaggienation.com, 1
 myaicuriosity.com, 1
 myakkatactical.com, 1
+myalexo.com, 1
 myalmeria.com, 1
 myalpine.shop, 1
 myalsadd.tk, 1
@@ -104875,7 +105220,6 @@ myasb.club, 1
 myathena.ai, 0
 myatipfile.com, 1
 myatlwings.com, 1
-myauthordesk.com, 1
 myauto.ml, 0
 mybadguy.com, 1
 mybags.cf, 1
@@ -104908,9 +105252,11 @@ mybloggedlife.com, 1
 mybon.online, 0
 myboostport.com, 0
 mybotti.eu, 1
+mybotvault.com, 1
 mybox.fr, 1
 myboxing.tk, 1
 mybpstar.com, 1
+mybrainstock.com, 1
 mybrb.com, 1
 mybreakwatertower.com, 1
 mybreex.nl, 1
@@ -104941,12 +105287,14 @@ mycataract.clinic, 1
 mycatfinancial.com, 1
 mycats.tk, 1
 mycbils.uk, 1
+mycen.id, 1
 mycena.co, 1
 mychamberlain.co.nz, 0
 mychamberlain.com.au, 0
 mychamberlain.eu, 0
 mychawinda.cf, 1
 mychemromance.tk, 1
+mychhaap.in, 1
 mychicken.info, 1
 mychicken.nl, 1
 mychildatschool.com, 1
@@ -105043,6 +105391,7 @@ mydogispolite.tk, 1
 mydogsvax.ie, 1
 mydogtrainingpro.com, 1
 mydolls.ml, 1
+mydomainer.com, 1
 mydomainrisk.com, 1
 mydomains.live, 1
 mydomen.ml, 1
@@ -105102,7 +105451,6 @@ myeventstation.com, 1
 myevive.com, 1
 myexams.nl, 1
 myeye.pl, 1
-myezleads.com, 1
 myf.cloud, 1
 myfae.eu, 1
 myfamilyancestry.tk, 1
@@ -105115,6 +105463,7 @@ myfdic.gov, 1
 myfield.one, 1
 myfile.gq, 1
 myfinancedept.ai, 1
+myfinancesmywishes.io, 1
 myfinancialbenchmark.com, 1
 myfinx.bh, 1
 myfirenet.com, 0
@@ -105135,6 +105484,7 @@ myforwardsavings.com, 1
 myfpvstore.com, 1
 myfrenchtattoo.fr, 1
 myfreshfamilydental.com, 0
+myfruition.com, 1
 myfsb.bank, 1
 myfsb.com, 1
 myfunworld.de, 1
@@ -105183,6 +105533,7 @@ mygov.scot, 1
 mygreatjob.eu, 1
 mygreatwebsite.co.uk, 1
 mygreencloset.com, 1
+mygreenden.com, 1
 mygrodno.tk, 1
 mygruau.com, 1
 mygsb.net, 1
@@ -105211,6 +105562,7 @@ myhfstar.com, 1
 myhippo.com, 1
 myhkweb.tk, 1
 myhmz.bid, 1
+myhomebucket.com, 1
 myhoor.ga, 1
 myhotel.sk, 1
 myhotgirls.ml, 1
@@ -105228,6 +105580,7 @@ myidahoadu.com, 1
 myigetit.com, 0
 myimg.cn, 1
 myimmitracker.com, 1
+myindex.ro, 1
 myinfoenter.tk, 1
 myinsiderplus.com, 1
 myinsitu.com, 1
@@ -105253,6 +105606,7 @@ mykademia.com, 1
 mykarelia.ga, 1
 mykarelia.tk, 1
 mykelseyonline.com, 1
+mykeysalert.ch, 1
 mykill.pl, 1
 mykitchen.gq, 1
 mykokofitclub.com, 1
@@ -105300,7 +105654,6 @@ mylocraft.tk, 1
 myloft.xyz, 1
 myloneworkers.com, 1
 mylosscontrolservices.com, 1
-mylost.com, 1
 mylotto.co.nz, 1
 mylover.be, 1
 mylrd.xyz, 1
@@ -105317,6 +105670,7 @@ mymailing.ch, 1
 mymailspace.ml, 1
 mymaineconnection.gov, 1
 mymanagement.ml, 1
+mymarket.ar, 1
 mymartinbeckeropenhab.de, 1
 mymartinbeckeropenhab.eu, 1
 mymartinhalchiado.com, 1
@@ -105383,6 +105737,7 @@ mynewhorizons.shop, 1
 mynewspaper.net, 1
 mynext.events, 1
 mynextmove.org, 1
+mynexushealth.coach, 1
 mynic.my, 1
 mynimo.com, 1
 mynissan.ml, 1
@@ -105402,6 +105757,7 @@ myoctocat.com, 1
 myodysi.com, 1
 myofficeconnect.co.uk, 1
 myokaloosa.gov, 1
+myolivaasociados.pe, 1
 myone11.com, 0
 myonline.store, 1
 myonlinemovies.ga, 1
@@ -105453,15 +105809,19 @@ myphysiohelp.it, 1
 mypillcard.com, 1
 mypiloteis.com, 1
 mypinellasclerk.gov, 1
+mypipercoach.ai, 1
+mypipercoach.com, 1
 mypivcard.com, 1
 myple.io, 1
 mypnu.net, 1
 mypodseu.com, 1
 mypogljad.tk, 1
+mypolyagent.ai, 1
 myportal.ga, 1
 myposters.tk, 1
 mypowerserg.ca, 1
 mypowersergca.ca, 1
+mypracti.com, 1
 mypress.mx, 1
 myprintcard.de, 1
 myprivatehosts.org, 1
@@ -105479,7 +105839,6 @@ mypulso.ru, 1
 mypvhc.com, 1
 myqrreview.com, 1
 myraboats.tk, 1
-myramadanmoon.com, 1
 myrandomtips.com, 1
 myrants.org, 1
 myreadingmanga.info, 1
@@ -105530,6 +105889,7 @@ myrepubllc.net, 1
 myresearchapp.com, 1
 myresearchtoolbox.net, 1
 myresidence.de, 1
+myresidents.in, 1
 myrevery.com, 1
 myreviews.ga, 1
 myrewardspoints.com, 1
@@ -105559,7 +105919,6 @@ mysa.tk, 1
 mysafetygear.co.za, 1
 mysafetytracker.com, 1
 mysafeway.com, 1
-mysair.es, 1
 mysaldo.info, 1
 mysanta.co, 1
 mysantanderpension.co.uk, 1
@@ -105604,7 +105963,6 @@ mysockfactory.ch, 1
 mysoft.com.tr, 1
 mysoftebelge.com, 1
 mysoftlonca.com, 1
-mysorry.com, 1
 mysoundtalks.com, 0
 mysourcebank.com, 1
 mysourceofhealth.com, 0
@@ -105706,7 +106064,6 @@ mytuzla.tk, 1
 mytvfriend.com, 1
 mytwiistportal.com, 1
 mytwilight.tk, 1
-mytynera.company, 1
 myunitard.uk, 1
 myunitypoint.org, 1
 myusagepayments.com, 1
@@ -105748,6 +106105,7 @@ mywebserver.ml, 1
 myweightlosstips.tk, 1
 mywellness360.in, 1
 mywikis.net, 1
+mywishesmyplan.io, 1
 mywonderkitchen.com, 1
 mywonderland.co.nz, 0
 mywoodbridgedentist.com, 1
@@ -105826,7 +106184,6 @@ n2canada.ca, 1
 n2diving.net, 1
 n2o.io, 1
 n2oclub.com, 1
-n33.pl, 1
 n36533.com, 1
 n3oxid.fr, 1
 n3rd.eu, 1
@@ -105867,6 +106224,7 @@ na.nl, 1
 na1.nl, 1
 naacam.org.za, 1
 naahgluck.de, 1
+naaloo.com, 1
 naap.tk, 1
 naarenaa.tk, 1
 nab-services.ml, 1
@@ -105886,7 +106244,7 @@ nabokov.tk, 1
 naboplastic.com, 1
 nabosoft.tk, 1
 nabry.com, 1
-nabthat.com, 1
+nabthat.com, 0
 nabzgroup.com, 1
 nac-6.fr, 1
 nac.gov.pl, 1
@@ -105933,6 +106291,7 @@ nadapro.com, 1
 nadaquenosepas.com, 1
 nadavs.com, 1
 nadburn.xyz, 1
+nadeembadr.com, 1
 nadejeproninu.cz, 1
 nadelholzkulturen.de, 1
 nadex.com, 1
@@ -105952,6 +106311,7 @@ naduvilathu.tk, 1
 nadyaolcer.fr, 1
 naehenfuerwahrekleinehelden.de, 1
 naemnuk.tk, 1
+naestro.ai, 1
 naf-connect.com, 1
 nafaskari.com, 1
 nafco-online.com, 1
@@ -106017,6 +106377,7 @@ nailartstudio.it, 1
 nailchiodo.com, 1
 nailclub.tk, 1
 naildesignsjournal.com, 1
+nailhammer.com, 1
 naillounge.spb.ru, 1
 nailmoscow.ru, 1
 nails-n-more.be, 1
@@ -106026,6 +106387,7 @@ nailshop.gq, 1
 nailshour.com, 1
 nailspafinder.com, 1
 naim.tk, 1
+naima-voyante.com, 1
 naimtech.co.id, 1
 naircore.com, 1
 nairobibusinessreview.com, 1
@@ -106087,6 +106449,7 @@ nako.no, 1
 nakukata.com, 1
 nakulbhalla.com, 1
 nakupnabytku.sk, 1
+nalacode.com, 1
 nalanyinyun.work, 1
 nalapadtransport.com, 1
 nalchik-news.net, 1
@@ -106099,6 +106462,8 @@ nalios.be, 1
 nalle.fi, 1
 nalles.net, 1
 nalpeiron.com, 1
+nalresearch.com, 1
+naltec.com, 1
 naltrexon.gq, 1
 nalufx.com, 1
 nalukfitness.com.br, 1
@@ -106119,6 +106484,7 @@ namegen.jp, 1
 namegrep.com, 1
 nameid.org, 1
 namelantern.com, 1
+namelessjp.com, 1
 namepros.com, 1
 nameproscdn.com, 1
 namereef.com, 1
@@ -106137,6 +106503,7 @@ namevirus.org, 1
 nami.bo, 1
 namikawatetsuji.jp, 1
 nammacombat.com, 1
+nammakarnatakajobs.in, 1
 nammti.uz, 1
 namoid.in, 1
 namoro.com.pt, 1
@@ -106144,7 +106511,6 @@ nampa.gov, 1
 nampapolice.gov, 1
 namplan.pl, 1
 namsbaekur.is, 1
-namspi.uz, 1
 namu.la, 1
 namu.news, 1
 namu.wiki, 1
@@ -106235,7 +106601,6 @@ naotron.com, 1
 napacabs.com, 1
 napalha.com.br, 1
 napavalleyinjectables.com, 1
-napavalleyregister.com, 1
 napc.kr, 1
 napcabs.com, 1
 napcae.de, 1
@@ -106262,6 +106627,8 @@ napolict.com, 1
 napolinissanctparts.com, 1
 napolitoday.it, 1
 napominanie.ml, 1
+nappiinapp.fi, 1
+nappiincnc.fi, 1
 nappkassen.se, 1
 nappylaundry.ga, 1
 nappywashing.ga, 1
@@ -106339,6 +106706,7 @@ narthollis.net, 1
 nartkoc.com, 1
 nartlift.com, 1
 naru.build, 1
+narub.com.br, 1
 narushil-pdd.cf, 1
 narushil-pdd.ga, 1
 narushil-pdd.gq, 1
@@ -106637,11 +107005,13 @@ naturopath.tk, 1
 naturparadies-rheinauen.de, 0
 naturschutz-holderbank.ch, 1
 natuurinhuisheerenveen.tk, 1
+natuurkundegeflipt.nl, 1
 natuurlijk.tk, 1
 natuurlijkbesteld.nl, 1
 natuurlijkehaarkleuring.nl, 1
 natuurmonumenten.nl, 1
 natuurophaarmooist.nl, 0
+natvakten.se, 1
 natviehealthcare.com, 1
 natwest.com, 1
 natwestbusinesshub.com, 1
@@ -106705,7 +107075,6 @@ navicater.com, 1
 navidarian.tk, 1
 navienna.com, 1
 navientagsettlement.com, 1
-navigara.com, 1
 navigatorgpo.com, 1
 navigay.me, 1
 navigo-inc.com, 1
@@ -106769,6 +107138,7 @@ nazuna.blue, 1
 nb.computer, 1
 nb.mba, 1
 nb.zone, 1
+nb987.cn, 1
 nba-2k.com, 1
 nba.christmas, 1
 nba.com.de, 1
@@ -106833,6 +107203,7 @@ nbl-forklift.com, 1
 nbm.gov, 1
 nbmbaa.org, 1
 nbr.uno, 1
+nbra.in, 1
 nbrain.de, 1
 nbranded.lt, 1
 nbri.ru, 1
@@ -106884,7 +107255,6 @@ ncem.gov, 1
 ncertvocab.in, 1
 ncfireca.gov, 1
 ncgaming.gov, 1
-nch.com, 1
 nchaf-dynamic.gov, 1
 nchaf-static.gov, 1
 nchaf.gov, 1
@@ -107071,6 +107441,7 @@ nectir-staging.com, 1
 nectir.co, 1
 necycvet.ru, 0
 nedapflux.com, 1
+nedcloudsolutions.nl, 1
 nedco.ca, 1
 nedcv.nl, 1
 nedela.tk, 1
@@ -107101,6 +107472,12 @@ needle-demo.azurewebsites.net, 1
 needle.net.nz, 1
 needle.nz, 1
 needme.com, 1
+needmoreeasy.com, 1
+needmoretrue.com, 1
+needmoretruth.com, 1
+needmoretruth.net, 1
+needmoretruth.org, 1
+needmoretruths.com, 1
 needmytranscript.com, 1
 needrom.com, 1
 needsth.top, 0
@@ -107148,6 +107525,7 @@ negociodigital.ec, 1
 negocios-imatore.com, 1
 negociosparaoptimistas.com, 1
 negociosurbanos.net, 1
+negoya-shokai.info, 1
 negozimoda.it, 1
 negoziointimo.com, 1
 negr.gay, 1
@@ -107325,6 +107703,7 @@ neoclan.tk, 1
 neocyd.com, 1
 neodaedalus.com.au, 1
 neodigital.bg, 1
+neodim.ua, 1
 neodomus.net, 1
 neodraykl.com, 1
 neodruid.tk, 1
@@ -107389,6 +107768,7 @@ neoverify.com, 1
 neoverso.tk, 1
 neowa.tk, 1
 neowin.net, 1
+neoxam.com, 1
 neoxcrf.com, 1
 neoximo.com, 1
 neoz.com.br, 1
@@ -107424,6 +107804,7 @@ nepton.com, 1
 neptun-rio.tk, 1
 neptunenavigate.com, 1
 neptunenow.com, 1
+neptunion.net, 1
 neptunosrefugio.tk, 1
 nepu.tk, 1
 nerangpersonaltrainers.com, 1
@@ -107441,6 +107822,7 @@ nerdies24.de, 0
 nerdin.space, 1
 nerdinator.ddns.net, 1
 nerdjokes.de, 1
+nerdly.us, 1
 nerdmind.de, 1
 nerdmovieproductions.it, 1
 nerdnet.goip.de, 1
@@ -107485,13 +107867,12 @@ nerven.se, 0
 nervi.ga, 1
 nesabamedia.com, 1
 nesec.nl, 1
+neshamatch.com, 1
 nesheims.com, 1
 nesheimswaterrestoration.com, 1
 neshkorowi.gov, 1
 neshmonin.com, 1
 neshtata.bg, 1
-neshura.me, 1
-neshura.net, 1
 neshweb.tv, 1
 nesin.bg, 1
 neskins.com, 1
@@ -107507,6 +107888,7 @@ nest-gefuehl.at, 1
 nest-property.com, 1
 nest1hs.com.au, 0
 nesta.ie, 1
+nestaviz.com, 1
 nestdesigndeco.com, 1
 nesters.io, 1
 nestforms.com, 1
@@ -107562,7 +107944,6 @@ netcoresmartech.com, 1
 netcosa.com, 1
 netcourtreporter.com, 1
 netcourtreporter.net, 1
-netcracker.com, 1
 netcrew.de, 1
 netculturejokes.tk, 1
 netcup.com.cn, 1
@@ -107574,6 +107955,7 @@ netdiode.eu, 1
 netdiode.net, 1
 netdiode.org, 1
 netdir.tk, 1
+netdns2.com, 1
 netdnstrace1.com, 1
 netducks.com, 1
 netducks.space, 1
@@ -107598,6 +107980,9 @@ netflowreplicator.com, 1
 netflowsword.com, 1
 netflowtoday.com, 1
 netflowtrafficanalysis.net, 1
+netfmt.com, 1
+netfmt.net, 1
+netfmt.org, 1
 netfog.de, 1
 netforall.tk, 1
 netfortress.co.il, 1
@@ -107619,6 +108004,7 @@ nethealth.cf, 1
 nethealth.ga, 1
 nethealth.tk, 1
 netheriswitch.com, 1
+netheriswitch.net, 1
 netherlands.nl.eu.org, 1
 netherlandsmission.org, 1
 netherlandstypography.nl, 1
@@ -107685,13 +108071,14 @@ netralex.com, 1
 netravix.com, 1
 netrealisablevalue.fr, 1
 netrecruituk.co.uk, 1
+netrehberim.com, 1
 netresec.com, 1
 netreviews.tk, 1
 netriders.academy, 1
 netrift.uk, 1
 netrino.be, 1
 netrino.info, 1
-netrino.io, 1
+netrino.io, 0
 netroadshow.com, 1
 netrogue.ninja, 1
 netrunner.academy, 1
@@ -107705,6 +108092,7 @@ netsearch.ga, 1
 netsec.cloud, 1
 netsecma.com, 1
 netsends.com, 1
+netsensai.pl, 1
 netsensor.com.br, 1
 netshopgarden.com.br, 0
 netsite.dk, 1
@@ -107771,6 +108159,7 @@ netwings.com, 1
 netwire.tk, 1
 networg.com, 1
 networg.cz, 1
+network-infrastructure.co.uk, 1
 network-midlands.co.uk, 1
 network-midlands.uk, 1
 network-perception.com, 1
@@ -107842,6 +108231,7 @@ neuf-chateaux.com, 1
 neuhausen-erzgebirge.de, 1
 neuhausen.de, 1
 neuhauss-capital.com, 1
+neuklick.com, 1
 neukoppel.de, 1
 neuland.photos, 1
 neuland.technology, 1
@@ -107871,7 +108261,6 @@ neurococi.org, 1
 neurococi.ro, 0
 neurocrat.io, 1
 neurodivers3.co.uk, 1
-neurodiversum.space, 1
 neuroeconomics.org, 1
 neuroeconomicstudies.org, 1
 neuroethics.com, 1
@@ -108159,7 +108548,6 @@ newplxx.gotdns.com, 1
 newplxx.online, 1
 newpoint.estate, 1
 newpointeg.com, 1
-newpoly.com, 1
 newportavelandscaping.com, 0
 newportbus.co.uk, 1
 newportcenturions.co.uk, 1
@@ -108305,7 +108693,6 @@ newsbali.tk, 1
 newsbeat.kiwi, 1
 newsblogged.com, 1
 newsbomba.ml, 1
-newsbooklm.com, 1
 newsbusiness.cf, 1
 newscenter.gr, 1
 newschannel5.com, 1
@@ -108409,11 +108796,13 @@ newtoncountymo.gov, 1
 newtonestudio.nl, 1
 newtonestudios.nl, 1
 newtonhaus.com, 1
+newtoninsurance.com, 1
 newtonsmilecentre.com, 1
 newtrackon.com, 1
 newusatoday.ga, 1
 newvehicle.com, 1
 newvistudio.com, 1
+newwatercap.com, 1
 newwaterford-oh.gov, 1
 newway.ie, 0
 newwind.tk, 1
@@ -108444,7 +108833,6 @@ nexadevs.com, 1
 nexalogic.site, 1
 nexarda.com, 1
 nexarigroup.com, 1
-nexbone.com, 1
 nexcoda.io, 1
 nexd.com, 1
 nexfixo.com, 1
@@ -108453,9 +108841,11 @@ nexgendecking.com.au, 1
 nexgeneration-solutions.com, 1
 nexgi.com, 1
 nexhealth.info, 1
+nexians.ch, 1
 nexiassist.com, 1
 nexicafiles.com, 1
 nexient.net, 1
+nexilex.de, 1
 neximia.fr, 1
 nexinal.net, 1
 nexindu.com.ar, 1
@@ -108472,7 +108862,6 @@ nexiostaging.com, 1
 nexitadmin.com, 1
 nexitdata.com, 1
 nexiumgeneric.tk, 1
-nexlo.pro, 1
 nexlyrai.uk, 0
 nexoagenda.com, 1
 nexocap.cl, 0
@@ -108579,12 +108968,16 @@ nexus-crm.co.uk, 0
 nexus-vienna.at, 1
 nexusagentsystems.com, 1
 nexusbilisim.com, 1
+nexusbiolife.com, 1
+nexusbiolife.health, 1
+nexusblresearch.com, 1
 nexusbridgebrokers.com, 1
 nexusconvert.com.br, 1
 nexuscore.systems, 1
 nexusdsp.ai, 1
 nexusfinlabs.com, 1
 nexusion.de, 1
+nexusproteus.com, 1
 nexusrisk.com.br, 1
 nexussecurityadvisors.com, 1
 nexussystems.tk, 1
@@ -108593,6 +108986,7 @@ nexwebsites.com, 1
 nexxen.com, 1
 nexxera.com, 1
 nexxus-sistemas.net.br, 1
+nexy.blog, 1
 nexy7574.co.uk, 1
 nexyl.sk, 1
 nexyouxi.com, 1
@@ -108682,7 +109076,6 @@ nghe.net, 1
 nghien4banh.com, 1
 ngiemboon.net, 1
 nginx.io, 1
-nginxstigcompliance.com, 1
 nginxtest.ml, 1
 nginxyii.tk, 1
 ngla.gov, 1
@@ -108765,6 +109158,7 @@ ni-s.de, 1
 ni.sb, 1
 ni.search.yahoo.com, 0
 niaa.gov.au, 1
+niabuntu.org, 1
 niagara.ru, 0
 niagaraconstruction.org, 1
 niagarafalls.ca, 1
@@ -108836,7 +109230,7 @@ nicava.com.mx, 1
 nice-autosurf.com, 1
 nice-germany.tk, 1
 nice-links.tk, 1
-nice-nutrition.uz, 0
+nice-nutrition.uz, 1
 nice-school.com.ua, 1
 nice-sound.com, 1
 nice.ch, 1
@@ -108854,6 +109248,7 @@ nicestudio.co.il, 1
 nicesurf.tk, 1
 nicetits.pics, 1
 nicevillefl.gov, 1
+nicfab.eu, 1
 nicgoa.nic.in, 1
 nicheosala.tk, 1
 nicher.tk, 1
@@ -108872,6 +109267,7 @@ nicholsonkring.tk, 1
 nicht-blau.de, 1
 nichthelfer.de, 1
 nichtkunst.tk, 1
+nichtraucherhelden.de, 1
 nichya.tk, 1
 nichyaforum.tk, 1
 nicic.gov, 1
@@ -108926,6 +109322,7 @@ nickwasused.ga, 1
 nickwasused.gq, 1
 nickwasused.ml, 1
 nickwasused.tk, 1
+nickzamsa.com, 1
 nicn.me, 1
 nico.st, 1
 nicoacosta.me, 1
@@ -108943,7 +109340,6 @@ nicolas-bouvier.tk, 1
 nicolas-dumermuth.com, 1
 nicolas-hoizey.com, 1
 nicolas-hoizey.photo, 1
-nicolasbrito.com, 1
 nicolaschelly.tk, 1
 nicolasfrebert.fr, 1
 nicolasfriedli.ch, 1
@@ -108963,6 +109359,7 @@ nicolecurioni.com, 0
 nicolehastings.com, 1
 nicoleisaacs.com, 1
 nicolelaby.com, 1
+nicolemarieq.com, 1
 nicolemathew.com, 1
 nicoleta-prestescu.tk, 1
 nicolettajennings.com, 1
@@ -108986,6 +109383,7 @@ nicsys.de, 1
 nictiz.nl, 1
 nicul.in, 1
 nicwortel.nl, 1
+nidari.com.br, 1
 nidhanam.org, 1
 nidhoeggr.duckdns.org, 1
 nidialozano.com, 1
@@ -109003,10 +109401,10 @@ niederrhein-foto.de, 1
 niederrhein-galerie.de, 1
 niedersachsen.cloud, 1
 niederzier.de, 1
-niedlaechelt.de, 1
 nieha.us, 1
 niels-modeltog.tk, 1
 nielsdesign.tk, 1
+nielsen-ellegaard.dk, 1
 nielsensaskiagaantrouwen.be, 1
 nielskrikke.com, 1
 nielskrikke.nl, 1
@@ -109084,7 +109482,6 @@ nightfirecat.com, 1
 nighthawks.tk, 1
 nighthawkstrategies.com, 1
 nightingalescareathome.com, 0
-nightinvasion.org, 1
 nightlight.gg, 1
 nightlive.tk, 1
 nightmail.net, 1
@@ -109251,6 +109648,7 @@ nimbusdata.com, 1
 nimbuslink.co.uk, 1
 nimbusws.com, 1
 nimbyte.com, 1
+nimclip.com, 1
 nimeia.tk, 1
 nimes-ales.fr, 1
 nimfa.ml, 1
@@ -109271,6 +109669,7 @@ ninarocha.ch, 1
 ninasky.tk, 1
 ninasofian.ro, 1
 ninaundandre.de, 0
+ninble.com, 1
 ninchat.com, 1
 nine-chronicles.com, 1
 ninedaysmore.tk, 1
@@ -109292,8 +109691,6 @@ ningwei.net, 1
 niniko.tk, 1
 ninja-corner.tk, 1
 ninjacomputing.com, 1
-ninjafitatl.com, 1
-ninjahq.ai, 1
 ninjamagic.tk, 1
 ninjamaria.com, 1
 ninjaremap.com, 1
@@ -109369,6 +109766,7 @@ nispakshawaj.com, 1
 nissanofbismarckparts.com, 1
 nissanpartsdeal.com, 1
 nissay-dataanalysis.jp, 1
+nisscan.com, 1
 nisselist.tk, 1
 nisselrooij.nl, 1
 nissens.com, 0
@@ -109414,7 +109812,6 @@ nix.org.ua, 0
 nix13.xyz, 1
 nixcore.gq, 1
 nixi.eu.org, 1
-nixie.fashion, 1
 nixonlibrary.gov, 1
 nixplus.tk, 1
 nixrepair.nl, 1
@@ -109538,6 +109935,7 @@ nmcae.com, 1
 nmcep.net, 0
 nmd.so, 1
 nmdoj.gov, 1
+nmelang.com, 1
 nmeoverbetuwe.nl, 1
 nmfinanciallaw.com, 1
 nmhp.com, 1
@@ -109556,8 +109954,11 @@ nmoss.com, 1
 nms-thoracic-surgery.com, 1
 nmshippingshield.com, 1
 nmslo.gov, 1
-nmstore.com.tr, 1
 nmsuroundup.com, 1
+nmt.land, 1
+nmt.wiki, 1
+nmtland.com, 1
+nmtlands.com, 1
 nmts.me, 1
 nmugroup.com, 1
 nmx.de, 1
@@ -109607,6 +110008,7 @@ no-n.at, 1
 no-name-company.cc, 1
 no-nat.de, 1
 no-real.tk, 1
+no-reply.bot, 1
 no-reply.mx, 1
 no-terrorism.tk, 1
 no-tone.com, 1
@@ -109622,6 +110024,7 @@ noaccess.tk, 1
 noacore.ch, 1
 noadi-pixels.tk, 1
 noagendahr.org, 1
+noahandpaw.co.il, 1
 noahgajnielsen.dk, 1
 noahjacobson.com, 1
 noahllc.xyz, 1
@@ -109694,6 +110097,7 @@ noctys.com, 1
 nocyclopedia.tk, 1
 nod.lv, 1
 nod32.com.pt, 1
+nodacore.one, 1
 nodatafound.cat, 1
 nodbaltic.com, 1
 nodde.cf, 1
@@ -109721,6 +110125,7 @@ nodie.ga, 1
 nodist.club, 1
 nodkimrecord.com, 1
 nodmarcrecord.com, 1
+nodolabs.co.uk, 1
 noefio-software.com, 1
 noel.wf, 1
 noel.yt, 1
@@ -109748,7 +110153,6 @@ nogerondier.eu, 1
 nogetime.com, 1
 nogluten.com, 1
 nogradhont.hu, 1
-nohangouts.se, 1
 nohatenj.gov, 1
 nohats.ca, 1
 nohttps.org, 1
@@ -109768,6 +110172,7 @@ noire7atlas.com, 1
 noire7concierge.com, 1
 noire7tech.com, 1
 noire7vault.com, 1
+noirfeather.com, 1
 noirmale.com, 1
 noirmalenetwork.com, 1
 noiseboyz.com, 1
@@ -109830,7 +110235,6 @@ nomadichomes.org, 1
 nomadix.com, 1
 nomadnessmarketing.com, 1
 nomadproject.io, 0
-nomadsurance.com, 1
 nomadtalk.mn, 1
 nomadtech.servehttp.com, 1
 nomadtechnologies.uk, 1
@@ -109848,7 +110252,6 @@ nomial.co.uk, 1
 nomifensine.com, 1
 nominalcontabilidade.com, 1
 nomios.fr, 1
-nommo.live, 1
 nomorephish.ru, 1
 nomorepizzaparties.com, 1
 nomsing.tk, 1
@@ -109874,7 +110277,6 @@ nono.fi, 0
 nono303.net, 1
 nonobstant.cafe, 1
 nonoscommunity.fr, 1
-nonpareilonline.com, 1
 nonprofit.info, 1
 nonprofitdrupal.org, 1
 nonqmloans.com, 1
@@ -109907,6 +110309,7 @@ noonan.family, 1
 noonbarbari.xyz, 1
 nooncc.be, 1
 nooneshere.co.uk, 1
+noooli.com, 1
 noop.ch, 1
 noop.com.au, 1
 noordbikers.tk, 1
@@ -109930,7 +110333,6 @@ nopassword.ca, 1
 nopasswords.ca, 1
 nopaste.eu, 1
 nopaynocure.com, 1
-nophelet.com, 1
 nopolitica.com.br, 1
 noprag.com.br, 1
 nopropaganda.tk, 1
@@ -109948,7 +110350,6 @@ norbdorcontracting.com, 1
 norbert-wollheim-platz.tk, 1
 norberthofer.at, 1
 norbit.de, 1
-norcalsigmabluefoundation.org, 1
 norcalworkcomp.com, 1
 norcopa.gov, 1
 nord-set.com, 1
@@ -110013,6 +110414,7 @@ nordvec.com, 1
 nordvpn.com, 1
 nordwaldzendo.de, 0
 nordwind-umzuege.de, 1
+nordyx.net, 1
 nore.pl, 1
 norebase.com, 1
 noref.tk, 1
@@ -110186,6 +110588,7 @@ northwilkesboronc.gov, 1
 northwoodoh.gov, 1
 northwoodstudios.org, 1
 northzone.ml, 1
+nortune.net, 1
 nortvi.com, 1
 norvelltwp-mi.gov, 1
 norwalkct.gov, 1
@@ -110209,6 +110612,7 @@ noseastumismo.com, 1
 nosecare.com, 1
 nosecrets.ch, 1
 nosedoctor.net, 1
+nosetododesexualidad.com, 0
 nosetup.tk, 1
 noseware-apps.de, 1
 nosfermiers.com, 1
@@ -110282,7 +110686,6 @@ notariuszsych.pl, 1
 notarize.com, 1
 notary-tx.com, 1
 notarypublic.co.nz, 1
-notasdatutoria.com.br, 1
 notbir.com.tr, 1
 notby.net, 1
 notcanadianlabour.ca, 0
@@ -110293,6 +110696,7 @@ notdead.racing, 1
 note-of-me.top, 1
 note.black, 1
 note.ms, 1
+note.studio, 1
 note1024.tk, 1
 note7forever.com, 1
 noteapp.icu, 1
@@ -110319,6 +110723,7 @@ noteshare.net, 1
 notesnap.org, 0
 notetube.ai, 1
 notfunny.tk, 1
+notgeeky.com, 1
 notgerman.com, 1
 nothinfancy.ca, 1
 nothing.net.nz, 1
@@ -110360,10 +110765,10 @@ notion.com, 1
 notion.so, 1
 notionbackups.com, 1
 notipress.mx, 1
-notisec.hu, 1
 notisecit.hu, 1
 notisphererecalls.com, 1
 notisum.se, 1
+notivapp.com, 1
 notiziarioweb.tk, 1
 notizie.ai, 1
 notme.cf, 1
@@ -110474,6 +110879,7 @@ novenopiso.tk, 1
 noventa.me, 1
 noventiq.nl, 1
 novexazen.com, 1
+novexstate.com, 1
 novezamky.tk, 1
 novgorod-news.net, 1
 novgorod-news.ru, 1
@@ -110574,6 +110980,7 @@ nowloading.tk, 1
 nowmoney.me, 1
 nowoczesnysalon.ga, 1
 nowonline.biz, 1
+noworno.com, 1
 noworyta.de, 1
 nowremindme.com, 1
 nowtime.cc, 1
@@ -110591,7 +110998,6 @@ noyada.cz, 1
 noyalib.com, 1
 noyax.com, 1
 noynx.com, 1
-noyoga.at, 1
 noyweb.tools, 1
 nozel.cf, 1
 nozel.ga, 1
@@ -110601,6 +111007,7 @@ nozom.tk, 1
 np-edv.at, 1
 np.search.yahoo.com, 0
 np39.de, 1
+np987.cn, 1
 npass.us, 1
 npbeta.com, 1
 npc.org.au, 1
@@ -110617,7 +111024,6 @@ npliga.org, 1
 npm.li, 1
 npmplus.org, 1
 npoamb.ru, 1
-npolls.com, 1
 npportoes.com.br, 1
 nprb.org, 1
 npregion.org, 1
@@ -110716,7 +111122,6 @@ nslone.com, 1
 nsm.ee, 1
 nsmail.cn, 1
 nsncatalog.com, 1
-nsnmanagement.com, 1
 nsnsp.org, 1
 nso.ie, 1
 nso.li, 1
@@ -110846,7 +111251,6 @@ nuecescountytx.gov, 1
 nuel.cl, 1
 nuernberg-finanzen.de, 1
 nuernbergwillwandel.de, 1
-nuespacios.com, 0
 nuestraboda.ec, 1
 nuestragente.com, 1
 nuestrasdanzashn.tk, 1
@@ -110922,6 +111326,7 @@ numberspiral.pt, 1
 numbertowords.in, 1
 numberzero.org, 1
 numbots.com, 1
+numeaweb.fr, 1
 numedes.com, 1
 numenaar.com, 1
 numera.tools, 1
@@ -111001,6 +111406,7 @@ nursingknowledge.in, 1
 nursingschool.network, 1
 nursunity.ml, 1
 nurture-thrive.com, 1
+nuryana.com, 1
 nusabarongmotormalang.com, 1
 nusailec.com, 1
 nusanetwork.com, 1
@@ -111048,6 +111454,7 @@ nutroeffect.com, 1
 nuts-choco.com, 1
 nutsforfruits.com.au, 1
 nuttigeplaats.nl, 1
+nutty-neighbors.com, 1
 nutwgent.tk, 1
 nuuls.com, 1
 nuus.hu, 1
@@ -111149,6 +111556,7 @@ nwtparks.ca, 0
 nwtrb.gov, 1
 nwuss.okinawa, 1
 nx42.pw, 1
+nxarc.net, 1
 nxcloud.ml, 1
 nxedge.com, 1
 nxit.ca, 1
@@ -111189,7 +111597,6 @@ nycdentalimplantscenter.com, 1
 nyce.net, 1
 nycestateest.ga, 1
 nycoyote.org, 1
-nycpac.net, 0
 nycstyleboutique.com, 1
 nycto.io, 1
 nycu.moe, 1
@@ -111219,7 +111626,7 @@ nylonmanila.com, 1
 nylonova.art, 1
 nym.at, 1
 nymanelectric.com, 1
-nymbus.com, 0
+nymbus.com, 1
 nyoka-nodejs.com, 1
 nyoka-react.com, 1
 nyoka.io, 1
@@ -111245,7 +111652,6 @@ nysis.nl, 1
 nysis.org, 1
 nysis.pro, 1
 nysis.pt, 1
-nysis.xyz, 1
 nyspinemedicine.co, 1
 nystores.com.br, 1
 nystrom.tk, 1
@@ -111351,13 +111757,13 @@ o6o.ru, 1
 o7.nz, 1
 o9297.co, 1
 o9728.co, 1
+o9solutions.com, 1
 oaaa.org, 1
 oadeo.com, 1
 oahpmdata.net, 1
 oakbarnvets.com, 1
 oakbarnwellness.com, 1
 oakbottle.com, 1
-oakbox.me, 1
 oakcreekwi.gov, 1
 oakdale.org, 0
 oakdaleca.gov, 1
@@ -111429,10 +111835,11 @@ obdr.it, 1
 obds.net, 1
 obec-krakovany.cz, 1
 obecvinodol.tk, 1
-obeczabori.cz, 1
+obeczabori.cz, 0
 obed-doma.tk, 1
 obelis.ltd, 1
 obelisco.tk, 1
+obeliskvault.xyz, 1
 obelix05.duckdns.org, 1
 oberam.de, 1
 oberdachstetten.de, 1
@@ -111460,7 +111867,6 @@ obhg.com, 0
 obi-betriebsrat.tk, 1
 obi-investissements.fr, 1
 obichaite.bg, 1
-obido.pl, 1
 obihoernchen.de, 1
 obihoernchen.net, 1
 obioncountytn.gov, 1
@@ -111559,8 +111965,6 @@ ocalapd.gov, 1
 ocalhukuk.com, 1
 ocapiarquitetura.com.br, 1
 ocarat.com, 1
-ocarm.org, 1
-ocarupo.com, 0
 ocasio.es, 1
 ocassessor.gov, 1
 ocauditor.gov, 1
@@ -111575,12 +111979,13 @@ occam-consulting.de, 1
 occam-group.co.uk, 1
 occasion.nc, 1
 occhelps.gov, 1
-occivar.com, 1
 occm.cc, 1
 occucare.co.in, 1
 occult-magick.ga, 1
 occult-magick.gq, 1
 occult-magick.ml, 1
+occult.careers, 1
+occult.support, 1
 occulta.cl, 1
 occulter.fr, 1
 occultism.tk, 1
@@ -111650,7 +112055,6 @@ ochatoosenbei.tk, 1
 ochemindessens.com, 1
 ochevidcy.com, 1
 ochioneta.es, 1
-ochk.io, 1
 ochk.org, 1
 ochki-linzi.tk, 1
 ochobeatsmedia.net, 1
@@ -111714,6 +112118,7 @@ ocsnet.com, 1
 octagon.institute, 1
 octal.es, 1
 octane.co, 1
+octane.fm, 1
 octane.net.au, 1
 octanio.com, 1
 octarineparrot.com, 1
@@ -111757,6 +112162,7 @@ octothorpe.ninja, 1
 octothorped.com, 1
 octovpn.com, 1
 octroi.ca, 1
+octropy.net, 1
 ocufekojip.ga, 1
 ocularbaby.com.br, 1
 oculawork.com, 1
@@ -111886,6 +112292,7 @@ oemspace.net, 1
 oen.tw, 1
 oeno.link, 1
 oenolab-vidalies.com, 1
+oepm.es, 1
 oepsbanaan.nl, 1
 oer-dominos.com, 1
 oerlikon.com, 1
@@ -111911,7 +112318,6 @@ oferex.ro, 1
 ofertare-nvk-vnt.com, 1
 ofertasadsl.com, 1
 ofertasdebarrio.com, 1
-ofertasinternet.com, 1
 ofertastop.es, 1
 ofertemutare.ro, 1
 off-festival.pl, 1
@@ -111919,7 +112325,6 @@ off-rabota.tk, 1
 off.net.mk, 1
 off.tw, 1
 off2class.com, 1
-offansk.no, 1
 offbeatbeats.com, 0
 offbeatbits.com, 0
 offbyinfinity.com, 1
@@ -111992,6 +112397,7 @@ officina.tk, 1
 offis.de, 0
 offisense.com, 1
 offlineauthentication.com, 1
+offlinemapping.com.au, 1
 offload.so, 1
 offpages.cf, 1
 offpages.gq, 1
@@ -111999,12 +112405,12 @@ offpages.ml, 1
 offpageseopro.tk, 1
 offplan.so, 1
 offsec.nl, 1
-offsecankur.com, 1
 offseq.com, 1
 offshoot.rentals, 0
 offshore-technology.com, 1
 offshore.hosting, 1
 offshorealert.com, 1
+offshoreclipping.com, 1
 offshoremoney.tk, 1
 offshoreradio.org, 1
 offshoretravelsest.ga, 1
@@ -112077,6 +112483,7 @@ ogo-knigi.ml, 1
 ogogo-knigi.ml, 1
 ogorod-money.tk, 1
 ogot.org, 1
+ogpredictionhub.com, 1
 ogradylake.ca, 1
 ogrenciyurtlari.tk, 1
 ogretmenimsanat.com, 0
@@ -112119,6 +112526,7 @@ ohiot21.gov, 1
 ohiotitlesearch.com, 0
 ohiotobacco21.gov, 1
 ohiowebtech.com, 1
+ohko.gg, 1
 ohling.org, 1
 ohm.sg, 1
 ohmanager.kr, 1
@@ -112133,6 +112541,8 @@ oho.video, 1
 ohrange-music.tk, 1
 ohreally.de, 1
 ohrus.mx, 1
+ohship.dk, 1
+ohship.fi, 1
 ohsohairy.co.uk, 1
 ohsoperfectproposal.com, 1
 ohtoy.com, 1
@@ -112155,6 +112565,7 @@ oil-training.co.uk, 1
 oilandenergyinvestor.com, 1
 oilchemist.com, 1
 oilchemistcareers.com, 1
+oilgaselectric.com, 1
 oilman.ml, 1
 oilpaintingsonly.com, 1
 oilx.co.uk, 1
@@ -112371,6 +112782,7 @@ oldinnpub.tk, 1
 oldita.ru, 1
 oldliverpoolrailways.tk, 1
 oldmontrealmap.ca, 1
+oldnbpt.com, 1
 oldonyosafaris.com, 1
 oldpc.com.ua, 1
 oldports.org, 1
@@ -112400,6 +112812,7 @@ oldtowntownship-il.gov, 1
 oldtoystuff.com, 1
 oldvaliken.tk, 1
 oldvps.com, 0
+oldworldambience.com, 1
 oleading.com.cn, 1
 olearysec.com, 1
 olecich.cz, 1
@@ -112479,6 +112892,10 @@ oliverhough.io, 1
 oliverlanguages.com, 1
 olivernaraki.com, 1
 oliverniebuhr.de, 1
+oliverpowell.co.uk, 1
+oliverpowell.com, 1
+oliverpowell.net, 1
+oliverpowell.org, 1
 oliverschmid.ca, 1
 oliverspringer.eu, 1
 oliverswindles.com, 0
@@ -112612,6 +113029,7 @@ omb.gov.ph, 1
 ombrazur.fr, 1
 ombregialle.it, 1
 ombudscommissies-hertogenbosch.nl, 1
+ombudsman.gov.au, 1
 omc-copiers.com, 1
 omc.pt, 0
 omcg.de, 1
@@ -112665,6 +113083,7 @@ omnel.ml, 1
 omnergy.au, 1
 omnergy.com.au, 1
 omnergy.net, 1
+omnex0x.com, 1
 omngc.gov, 1
 omniaclubs.com, 1
 omniarch.se, 1
@@ -112696,6 +113115,7 @@ omnioffice.ch, 1
 omnipathapply.com, 1
 omnipathcrm.com, 1
 omnipathportal.com, 1
+omnipeak.ai, 1
 omnirealm.tech, 1
 omnirecherche.nl, 1
 omniscimus.net, 0
@@ -112818,6 +113238,7 @@ one-resource.com, 1
 one-tab.com, 1
 one2.digital, 1
 one3oneapartments.com, 1
+one4all-studio.pt, 1
 one4all.pt, 1
 oneaftac.gov, 1
 oneai.eu, 1
@@ -112836,7 +113257,6 @@ onebreadcrumb.com.au, 1
 onecarsource.com, 1
 onecashye.com, 1
 onecauseuk.org, 1
-oneccisko.site, 1
 onecellatatime.org, 1
 onecharge.biz, 1
 onechoice.co.nz, 1
@@ -112851,6 +113271,7 @@ oneclickmoney.ml, 1
 oneclickmoney.tk, 1
 onecloud.nsupdate.info, 1
 oneclub.ua, 1
+onecompany.one, 1
 onecore.media, 1
 onecore.rocks, 1
 onedaygrandcanyonrafting.com, 1
@@ -112960,6 +113381,7 @@ onetouchreveal.com, 1
 onetouchreveal.it, 1
 onetouchtour.com, 1
 onetown.gq, 1
+onetroupe.com, 1
 onetrust.com, 1
 onetwentyseven001.com, 1
 onetwo-vermietung.de, 1
@@ -112993,6 +113415,7 @@ ongcanarias.com, 1
 ongconseil.org, 1
 ongelukvandaag.nl, 1
 ongewenstretour.nl, 1
+onghex.com, 1
 ongiaenegogoa.com, 1
 onglucas.com, 1
 ongoal.gr, 1
@@ -113029,7 +113452,6 @@ onkfaktor.de, 1
 onkologiya.ga, 1
 onkoloogiakeskus.ee, 1
 onkoplus.de, 1
-onkori.ru, 1
 onkvwave.ru, 1
 onlanka.com, 1
 onld.de, 1
@@ -113247,7 +113669,6 @@ onpopup.ga, 1
 onporn.fun, 1
 onrampwallet.com, 1
 onrealt.ru, 0
-onrights.com, 1
 onrr.gov, 1
 onsatv.com, 1
 onscript.study, 1
@@ -113519,6 +113940,7 @@ openmtbmap.org, 1
 openmydoor24.de, 1
 opennippon.com, 1
 opennippon.ru, 1
+openoracle.org, 1
 openpeering.nl, 1
 openpeil.nl, 1
 openpictures.ch, 1
@@ -113544,6 +113966,7 @@ openscience.ml, 1
 opensec.in, 1
 opensecurity.in, 1
 opensecurity.pl, 1
+openseo.now, 1
 opensim.tk, 1
 openskies.world, 1
 openslava.tk, 1
@@ -113554,6 +113977,7 @@ opensource.fund, 1
 opensourcecombat.com, 1
 opensourceconnection.site, 1
 opensourceecology.de, 1
+opensourceengineers.com, 1
 opensourceinnovation.eu, 1
 opensourcesoftware.rocks, 1
 opensourcesurvey.org, 1
@@ -113568,13 +113992,13 @@ openstreetmap.is, 1
 opentapetes.com.br, 1
 opentechalliance.com, 0
 opentenders.tech, 1
+openthread.io, 1
 opentrack.info, 1
 opentrackables.com, 1
 opentrader.com.au, 0
 opentrash.org, 1
 opentrek.it, 0
 opentrust.group, 1
-opentrusted.com, 1
 openuk.uk, 1
 openvan.camp, 1
 openverse.com, 0
@@ -113588,6 +114012,7 @@ openwrt-dist.tk, 1
 openyoga.nl, 1
 opera-historica.com, 1
 opera.im, 1
+operacaoelvar.com.br, 1
 operacdn.com, 1
 operaceizrael.cz, 1
 operaciones.vip, 1
@@ -113641,6 +114066,7 @@ opinio.fr, 1
 opinionipannolini.it, 1
 opinionitech.com, 1
 opioidaffectedyouth.org, 1
+opioids.com, 1
 opioids.gov, 1
 opioids.wiki, 1
 opioneers.ga, 1
@@ -113658,7 +114084,6 @@ oplata-vklike.tk, 1
 oplata.uz, 1
 oplatum.com, 1
 oplium.com, 0
-oplop.appspot.com, 1
 opm.gov, 1
 opmaakonderscheidingen.nl, 1
 opnx.dk, 1
@@ -113680,6 +114105,7 @@ oppabet.com, 1
 oppada.com, 1
 oppekepe.org, 0
 oppixel.com, 1
+opplsnerf.com, 1
 opportune-it.uk, 1
 opportunita.org, 1
 opportunity.de, 1
@@ -113711,6 +114137,7 @@ opryshok.com, 1
 ops.ai, 1
 ops.com.pl, 1
 opsecx.com, 1
+opsentrix.au, 1
 opsholders.com, 0
 opsight.online, 1
 opsiocloud.com, 1
@@ -113724,7 +114151,6 @@ opssingularity.com, 1
 opstrengning.tk, 1
 opswat.com, 1
 opswill.com, 1
-optagonen.se, 1
 optalysys.com, 1
 optelic.ai, 1
 optenhoefel.de, 1
@@ -113826,6 +114252,7 @@ optoms.tk, 1
 optoutpod.com, 1
 optru.eu.org, 1
 optrust.com, 1
+opttutor.com, 1
 optumsecurity.com, 1
 optymyze.com, 1
 opulencealpha.ai, 1
@@ -113836,7 +114263,6 @@ opusbank.com, 1
 opusdei.org, 1
 opusparts.com, 1
 opusraid.eu, 1
-opussystems.com.au, 1
 opvakantie-noorwegen.nl, 1
 opvakantie-zweden.nl, 1
 opwaarts.tk, 1
@@ -113922,12 +114348,14 @@ orbesurgeons.com.au, 1
 orbik.com, 1
 orbit.aero, 1
 orbit.church, 1
+orbit0x.com, 1
 orbita.zp.ua, 1
 orbitaclub.cf, 1
 orbitajuridico.cloud, 1
 orbital8.com.au, 1
 orbitaplusgagarin.ru, 1
 orbitawebsolutions.com, 1
+orbitcast.uk, 1
 orbitdefence.co.uk, 1
 orbitelements.com, 1
 orbitfab.com, 1
@@ -114101,6 +114529,7 @@ origamiii.me, 1
 origamiking.wiki, 1
 origemtemperos.com.br, 1
 origenix.ai, 1
+origin.security, 1
 origina.com, 0
 originahl-scripts.com, 1
 original-christstollen.com, 1
@@ -114320,6 +114749,7 @@ osceolacountyia.gov, 1
 osceolafdar.gov, 1
 osceolahsnews.com, 1
 osceolapdar.gov, 1
+oscevirtual.com.br, 1
 osci.io, 1
 oscilloquartz.com, 1
 oscloud.nl, 1
@@ -114484,6 +114914,7 @@ oswegoil.gov, 1
 oswegony.gov, 1
 oswestrysff.co.uk, 1
 oswmlab.com, 1
+osworkspace.nl, 1
 osworx.net, 1
 ot-honfleur.fr, 1
 ot-vinta.tk, 1
@@ -114496,7 +114927,6 @@ otakuie.tk, 1
 otakurumi.de, 1
 otakuzonefanzine.tk, 1
 otariarutiunian.com, 1
-otaye.cl, 1
 otcc.org.au, 1
 otdel16.tk, 1
 otdelka56.ml, 1
@@ -114529,6 +114959,7 @@ otokiralama.name.tr, 1
 otoko.fr, 1
 otoma.tk, 1
 otomania.tk, 1
+otomasiin.com, 1
 otomauto.com, 1
 otomekaito.xyz, 1
 otomny.fr, 1
@@ -114578,7 +115009,6 @@ ottomanbedsuk.tk, 1
 ottometer.com, 1
 ottopilote.com, 1
 ottorinoferilli.com, 1
-oturmerida.com, 1
 otuts.eu, 1
 otvaracie-hodiny.sk, 1
 otveto.ru, 1
@@ -114606,6 +115036,7 @@ oulunjujutsu.com, 0
 ouminews.net, 1
 oumlaut.net, 1
 oumsnatch.com, 1
+ouncescout.com, 1
 ouowo.gq, 1
 our-box.de, 1
 our-box.net, 1
@@ -114623,8 +115054,6 @@ ourcomeback.gov.au, 1
 ourcommons.co, 1
 ourcreolesoul.com, 1
 ourcybercommunity.com, 1
-ourdailyguide.com, 1
-ourdailyguide.org, 1
 ourdocuments.gov, 1
 ourense.gal, 1
 ourevents.net, 1
@@ -114661,6 +115090,7 @@ oursweb.org, 1
 ourtableforseven.com, 1
 ourticket.net, 1
 ourtimepress.com, 1
+ourtrial.com.au, 1
 ouruglyfood.com, 1
 ourval.eu, 1
 ourvau.lt, 1
@@ -114832,6 +115262,7 @@ oviasport.com, 1
 ovictor.pt, 1
 ovidiumaciuc.com, 1
 ovidro.pt, 0
+ovioapp.com, 1
 oviser.ml, 1
 ovisito.com, 1
 ovitrontech.com, 1
@@ -114850,6 +115281,7 @@ ovpn.to, 1
 ovrwlm.ai, 1
 ovstravel.com, 1
 ovuk.ru, 1
+ovumcy.com, 1
 ovv.lt, 1
 ovvv.top, 1
 ovvy.net, 0
@@ -114913,6 +115345,7 @@ ownsport.fr, 1
 owntips.ml, 1
 ownyourdemand.com, 1
 ownyourfamily.com, 1
+owo-dream.com, 1
 owo.rs, 1
 owo.vn, 1
 owop-filmscoring.com, 1
@@ -114927,6 +115360,7 @@ oxaliz.gq, 1
 oxanababy.com, 1
 oxborrow.ca, 1
 oxbowtd.com, 1
+oxby.family, 1
 oxby.nl, 1
 oxelie.com, 0
 oxen.io, 1
@@ -114973,6 +115407,7 @@ oxxengarde.de, 1
 oxydac.com, 1
 oxydrate.com, 1
 oxygames.tk, 1
+oxygen.dpdns.org, 1
 oxygenated.cf, 1
 oxygenforchennai.com, 1
 oxygenupdater.com, 1
@@ -115016,6 +115451,8 @@ oz-artfocus.com, 1
 oz-style.com, 1
 oz-tools.ru, 1
 ozacek.fun, 1
+ozanozdil.com, 1
+ozarerp.com, 1
 ozark-serial.net, 1
 ozarkclosers.com, 1
 ozarkinspected.com, 1
@@ -115051,6 +115488,7 @@ ozli.ga, 1
 ozmo.ml, 1
 ozna.tk, 1
 oznamovacipovinnost.cz, 1
+ozonaconsulting.com, 1
 ozone-medical.fr, 1
 ozonegrants.au, 1
 ozonegrants.com, 1
@@ -115069,6 +115507,7 @@ ozvolvo.org, 1
 ozyurttesisat.com, 1
 ozzmoo.com, 1
 ozzyfant.de, 1
+ozzysbreakdownrecovery.co.uk, 1
 p-art.design, 1
 p-e-g.org, 1
 p-fent.ch, 1
@@ -115091,6 +115530,7 @@ p1-apps.nl, 1
 p1-test.nl, 1
 p10.ru, 0
 p13n.biz, 1
+p18.io, 1
 p1984.nl, 0
 p1a.in, 1
 p1go.top, 1
@@ -115113,8 +115553,11 @@ p4.pm, 1
 p4plus2.com, 1
 p4t.co, 1
 p5197.co, 1
+p58.io, 1
 p5r.uk, 1
 p6729.co, 1
+p68.ai, 1
+p68.io, 1
 p6957.co, 1
 p7jl.com, 1
 p7m.de, 1
@@ -115192,12 +115635,14 @@ pacay.id, 1
 pacch.io, 1
 pacco.tk, 1
 paccolat.name, 1
+pace-link.com, 1
 pace.car, 1
 pace.cool, 1
 pacecare.com, 1
 pacecounsel.com, 1
 paceda.nl, 1
 pacegenerative.com, 1
+pacelink.chat, 1
 pacelink.de, 1
 pacem.global, 1
 pacemakers.ml, 1
@@ -115218,6 +115663,7 @@ pacificcashforcars.com.au, 1
 pacificcycling.ga, 1
 pacificdatastream.ca, 1
 pacificdomes.com, 1
+pacificfibre.com, 1
 pacifico.com.pe, 1
 pacificocooler.com, 1
 pacificpalisadeselectric.com, 1
@@ -115295,6 +115741,7 @@ paddix.com, 1
 paddle.be, 1
 paddle.com, 1
 paddle.net, 1
+paddock.ar, 1
 paddy.rocks, 1
 padellix.com, 1
 paderpositas.de, 1
@@ -115382,6 +115829,7 @@ pageuppeople.com, 1
 pagevitals.com, 1
 pagewizz.com, 1
 pagiamtzis.com, 1
+pagilo.link, 1
 pagina394.com.br, 1
 paginamaravillosa.tk, 1
 paging.blog, 0
@@ -115406,6 +115854,7 @@ pahui.cf, 1
 pahui.ml, 1
 pahuudenanatomia.fi, 0
 paid.tools, 1
+paidfirst.co, 1
 paidsurveys.tk, 1
 paidtocode.com, 1
 paidtodesign.com, 1
@@ -115603,6 +116052,7 @@ paltalk.pl, 1
 palumboeditore.it, 1
 palworld.cn, 1
 palyvoice.com, 1
+pam-rencontre.com, 1
 pamajans.com, 0
 pamaniqu.nl, 1
 pamba.co, 1
@@ -115690,6 +116140,7 @@ pandaplanes.com, 1
 pandapsy.com, 1
 pandaren.org, 1
 pandascrow.io, 1
+pandashifts.com, 1
 pandasilk.com, 1
 pandasoft.hu, 1
 pandelys.tk, 1
@@ -115766,6 +116217,7 @@ panneton.net, 1
 panodprodukcjimuzycznej.pl, 1
 panop.io, 0
 panoptic.in, 1
+panopticon-security.it, 1
 panoramacambios.com, 1
 panoramaed.com, 0
 panoramahillhotel.com, 1
@@ -115776,6 +116228,8 @@ panoramique.tk, 1
 panoramiquesorganya.tk, 1
 panorays.com, 1
 panotur360.com, 1
+panovita.com.tr, 1
+panpor.pt, 1
 panpsychism.com, 1
 panpsychist.com, 1
 pansec.de, 1
@@ -115790,7 +116244,6 @@ panszelescik.pl, 1
 pantagraph.com, 1
 pantallasyescenarios.com, 0
 pantaudmarc.com, 1
-pantazisoft.com, 1
 pantera.tk, 1
 panthenolplus.co.uk, 1
 panthenolplus.com, 1
@@ -115856,7 +116309,6 @@ paper.aero, 1
 paper.sc, 1
 paper.wf, 1
 paperandpage.com, 1
-paperbot.co.il, 1
 paperess.co.uk, 1
 paperhoney.by, 1
 paperless.spdns.eu, 1
@@ -115871,7 +116323,6 @@ papersowl.com, 1
 papertracker.biz, 1
 papertracker.net, 1
 paperworkscol.com, 1
-paperwritinghelp.net, 1
 paperwritten.com, 1
 papi.com, 1
 papieri.dental, 1
@@ -115885,7 +116336,6 @@ paplajsoftware.com, 1
 papotage.net, 1
 papouille.ml, 1
 pappardellesitalianrestaurant.com.au, 1
-pappasappar.se, 1
 pappu.tk, 1
 pappys.kitchen, 1
 paprel.com, 1
@@ -115896,7 +116346,6 @@ par-allel.ru, 1
 parabellum-barakaldo.tk, 1
 parabolaeditorial.com.br, 1
 paraborsa.net, 1
-paracaribe.com, 1
 paracels.tk, 1
 parachute.gov, 1
 parachute.live, 1
@@ -116010,6 +116459,7 @@ paremedical.au, 1
 parentassociation.com.au, 1
 parenteimoveis.com.br, 1
 parenthaven.com, 1
+parenthese-maternelle.com, 1
 parentingplaydough.tk, 1
 parentinterview.com, 1
 parentpay.com, 1
@@ -116019,7 +116469,6 @@ parentsandzebrasunited.com, 1
 parentsguidetotheworld.com, 0
 pareshukuk.com, 1
 pareto.space, 1
-paretoalpha.ai, 1
 paretoit.com, 1
 paretorule.cf, 1
 paretox.com, 1
@@ -116138,6 +116587,7 @@ parkos.de, 1
 parkos.it, 1
 parkos.nl, 1
 parkpage.in, 1
+parkpwm.com, 1
 parkr.io, 0
 parksi.top, 1
 parksinta.com, 0
@@ -116329,6 +116779,7 @@ pasarella.eu, 1
 pascal-bourhis.com, 1
 pascal-herbert.de, 1
 pascal-koelsch.de, 1
+pascal-reintjens.de, 1
 pascal-schmid.net, 1
 pascal-schrage.com, 1
 pascal-ua.tk, 1
@@ -116336,6 +116787,7 @@ pascal-wittmann.de, 1
 pascalgames.tk, 1
 pascalleguern.com, 1
 pascalmenuiserie.fr, 1
+pascalreintjens.de, 1
 paschmid.ch, 1
 pascoaselecta.com, 1
 pascocountyfl.gov, 1
@@ -116347,7 +116799,6 @@ pascualbravo.edu.co, 1
 pascualinmuebles.com, 1
 pasearch.nl, 1
 paseka-putilinyh.ru, 1
-pashminacachemire.com, 1
 pashovcars.com, 1
 pasi.biz, 0
 pasionfutbol.com, 1
@@ -116365,6 +116816,7 @@ passau-webdesign.com, 1
 passbolt.com, 1
 passbook.pro, 1
 passburn.com, 1
+passcrypt.live, 1
 passdesk.co.uk, 1
 passedport.eu, 1
 passedport.net, 1
@@ -116478,6 +116930,7 @@ patagoniaalliance.org, 1
 patagonie.fr, 1
 patagosfm.tk, 1
 patapwn.com, 1
+pataquets.eu.org, 1
 patasolapress.org, 1
 pataua.kiwi, 1
 patchassociates.com, 1
@@ -116485,11 +116938,14 @@ patchletter.com, 1
 patchli.fr, 1
 patchly.ai, 1
 patchokki.art, 1
+patchpulse.org, 1
 patchyvideo.com, 1
 patdorf.com, 1
 patechmasters.com, 1
 patel.sh, 1
 pateley-bridge.com, 1
+patent-codes.com, 1
+patent-codes.net, 1
 patent-sternika.pl, 1
 patentbear.com, 1
 patentmanufaktur.video, 1
@@ -116518,6 +116974,7 @@ pathwayeleven.co.uk, 1
 pathwayscenterforgrief.org, 1
 pathwayscenterforgriefandloss.org, 1
 pathwaysthroughgrief.org, 1
+pathwaystoanesty.com, 1
 pathwaytomedicine.com, 1
 patient.info, 1
 patientcheckin.com, 1
@@ -116539,11 +116996,11 @@ patkub.vip, 1
 patlis.com, 1
 patmanx.tk, 1
 patna-pomosht.eu, 1
+patobest.com, 1
 patorganiser.co.uk, 1
 patorganiser.com, 1
 patorganiser.com.au, 1
 patota.io, 1
-patovip.com, 1
 patralos.at, 0
 patri.fr, 1
 patriautah.com, 1
@@ -116581,6 +117038,9 @@ patrickkaminski.com, 1
 patrickpeeters.com, 1
 patrickryanturner.com, 1
 patrickveluwenkamp.com, 1
+patrickwinogrond.com, 1
+patrickwinogrond.net, 1
+patrickwinogrond.org, 1
 patrikjohan.cf, 1
 patrikjohan.ga, 1
 patrikjohan.gq, 1
@@ -116593,10 +117053,8 @@ patriotbearingsupply.com, 1
 patriotcs.tk, 1
 patriotlandscapesupply.com, 1
 patriotleague.org, 1
-patriotlicense.org, 1
 patriotmail.ai, 1
 patriquefashion.tk, 1
-patrisnews.com, 1
 patrocinio.com.br, 1
 patrogers.org, 1
 patromed.eu, 1
@@ -116649,7 +117107,6 @@ paulglaser.de, 1
 paulgo.io, 1
 paulharrisoncars.com, 1
 paulibean.tk, 1
-paulinapp.com, 1
 paulinaschubert.net, 1
 paulini.ga, 1
 paulinotech.com, 1
@@ -116841,6 +117298,7 @@ pay8522.com, 1
 paya.cat, 0
 payam.co.nz, 1
 payam.com.au, 1
+payambazar.ir, 1
 payat.io, 1
 payback.at, 1
 payback.it, 1
@@ -116866,7 +117324,6 @@ paydrive.pro, 1
 paydrive.uk, 1
 paye.net, 0
 payeasy.tech, 1
-payemesheures.fr, 1
 payfacto.com, 1
 payfazz.com, 1
 payfin.tech, 1
@@ -116886,6 +117343,7 @@ paylessmealsest.ga, 1
 paylesswirelessnc.com, 1
 paylike.io, 1
 paylike.se, 1
+paylinda.com, 1
 payload.ca, 1
 paylocal.net, 0
 paylon.de, 1
@@ -116948,6 +117406,7 @@ payrolloutsourcing.com.au, 1
 payrolloutsourcingservice.com.au, 1
 payrolloutsourcingservice.net.au, 1
 payrollprocessing.com.au, 1
+payrollrti.uk, 1
 payrollservices.au, 1
 paysafe.com, 1
 paysap.bt, 1
@@ -116972,6 +117431,7 @@ payufin.in, 1
 payupay.ru, 1
 payvalida.com, 1
 payward.com, 1
+payware.eu, 1
 payzang.com, 1
 pazaracik.com, 1
 pazescomoingles.com.br, 1
@@ -116992,6 +117452,8 @@ pbebank.com, 1
 pbern.xyz, 1
 pbest.tk, 1
 pbforestry.net, 0
+pbg4444.eu, 1
+pbg4444.tech, 1
 pbgfl.gov, 1
 pbgroup.hu, 1
 pbhs.co.uk, 1
@@ -117001,6 +117463,7 @@ pbladvogados.com.br, 1
 pbmc59.ru, 1
 pbmdiscounter.nl, 1
 pbo.vic.gov.au, 1
+pbook.bid, 1
 pborn.eu, 1
 pbqs.site, 1
 pbr.so, 1
@@ -117035,6 +117498,7 @@ pc28yc.com, 1
 pc94666.com, 1
 pcah.gov, 1
 pcalba.ro, 1
+pcapsanitizer.com, 1
 pcarrier.com, 1
 pcast.gov, 1
 pcbarchitect.com, 1
@@ -117117,6 +117581,7 @@ pcscotus.gov, 1
 pcserein.fr, 1
 pcservice.slask.pl, 1
 pcsetting.com, 1
+pcsexplorer.com, 1
 pcsolutionsofwillis.ga, 1
 pcsolutionsofwillis.gq, 1
 pcsteps.gr, 1
@@ -117168,6 +117633,7 @@ pdfeditor.co, 1
 pdfeditorfree.net, 1
 pdfflier.cf, 1
 pdfhelp.net, 1
+pdfkora.com, 1
 pdflip.cf, 1
 pdfmanga.tk, 1
 pdfpassword.org, 1
@@ -117181,7 +117647,7 @@ pdfsheetest.ga, 1
 pdfutils.net, 1
 pdfutils.org, 1
 pdihc.com, 1
-pdiomede.com, 1
+pdiomede.com, 0
 pdkrawczyk.com, 1
 pdlozano.com, 1
 pdmonroewi.gov, 1
@@ -117227,7 +117693,6 @@ peachesboutique.com, 1
 peacock34.fr, 1
 peajo.com, 1
 peak.com, 1
-peakbeyond.ai, 1
 peakbeyond.com, 1
 peakbrokerageservices.com, 1
 peakd.com, 1
@@ -117401,7 +117866,6 @@ pejupiel.com, 1
 pekarnasazava.cz, 1
 pekarnavemlyne.cz, 1
 pekarskis.com, 1
-pekarstvivetvrzi.cz, 1
 pekason.com, 1
 pekcazip.com, 1
 pekinil.gov, 1
@@ -117488,6 +117952,7 @@ pendletoncountywv.gov, 1
 pendletonor.gov, 1
 pendulumimmigrationservices.com, 1
 penedo.tk, 1
+peneloop.com, 1
 penelopia.pl, 1
 penes.cf, 1
 penetrationstest.se, 1
@@ -117525,6 +117990,7 @@ pennyapp.io, 0
 pennybot.tk, 1
 pennylane.ai, 1
 pennylane.com, 1
+pennylist.nl, 1
 pennymail.ga, 1
 pennywise.tk, 1
 peno1.tk, 1
@@ -117537,7 +118003,6 @@ penopoly.tk, 1
 penorai.ru, 1
 penosa.ga, 1
 penpalworld.com, 1
-penril.net, 1
 penrite.pl, 1
 pens-money.cf, 1
 pens-money.ga, 1
@@ -117596,6 +118061,7 @@ pentera.io, 1
 pentescope.com, 1
 pentest2.com, 1
 pentesterlab.com, 1
+pentestllm.ai, 1
 pentestpartners.com, 1
 pentestproject.com, 1
 pentestref.io, 1
@@ -117658,6 +118124,7 @@ peoriaevents.com, 1
 peoriail.gov, 1
 peoriaparks-il.gov, 1
 pep.cards, 1
+pep.vet, 1
 pepe.cz, 1
 pepeandaimes.com.br, 1
 pepechkov.com, 1
@@ -117682,6 +118149,7 @@ pepsi.investments, 1
 pepta.net, 1
 peptide-lab.eu, 1
 peptideclear.co.uk, 1
+peptides.today, 1
 peptidology.co, 1
 pepul.com, 0
 pepwaterproofingllc.com, 1
@@ -117691,6 +118159,7 @@ pequenas-historias.tk, 1
 pequenosbichos.com.br, 1
 pequenosfavoritos.com.br, 0
 per-olsson.se, 1
+perabayt.com, 1
 peraparker.cz, 1
 perberestja.gq, 1
 percepta.group, 1
@@ -117740,6 +118209,7 @@ perfect-tour.ro, 1
 perfect8.com.tw, 1
 perfectaparasols.com, 1
 perfectbalance.tech, 1
+perfectbitches.com, 1
 perfectcommunity.ga, 1
 perfecteclass.com.cy, 1
 perfectfocuseyecare.com, 1
@@ -117818,11 +118288,13 @@ periscopeup.com, 1
 perishablepress.com, 1
 perkilo.eu, 1
 perkinsplumbing.co.zw, 1
+perkmaximizer.com, 1
 perks.ee, 1
 perks.lt, 1
 perksofcoffee.com, 1
 perksplus.com, 1
 perkypavla.com, 1
+perl.org, 1
 perlaphotography.com.au, 1
 perlbanjo.com, 1
 perlego.com, 1
@@ -118074,7 +118546,6 @@ petburial.cf, 1
 petcareonline.com, 1
 petcharte.ga, 1
 petclassy.ga, 1
-petclaw.com, 1
 petcle.com, 1
 petclient.ga, 1
 petco.com, 1
@@ -118095,6 +118566,7 @@ petelew.is, 1
 petemerges.com, 1
 petemerges.xyz, 1
 peter-luescher.ch, 1
+peter-r.co.uk, 1
 peter-rader.pro, 1
 peter-taban.de, 1
 peter-zhu.ca, 1
@@ -118181,11 +118653,14 @@ petitscarnets.com, 1
 petitscarnets.info, 1
 petitscarnets.net, 1
 petitu.mx, 1
+petkim.com.tr, 1
+petkimspor.org, 1
 petkiss.ga, 1
 petknight.ga, 1
 petless.ga, 1
 petlife.od.ua, 1
 petlife.vet, 1
+petlistings.com.au, 1
 petlittle.ga, 1
 petlja.org, 1
 petmatchmaker.org, 1
@@ -118329,7 +118804,6 @@ pfefferle.online, 1
 pfeiffer.tech, 1
 pfeifferszilard.hu, 1
 pfeuffer-elektro.de, 1
-pff.com.au, 1
 pfft.net, 1
 pfgl.co.uk, 1
 pfh.world, 1
@@ -118367,6 +118841,11 @@ pg-mana.net, 1
 pg-sec.com, 1
 pg-sec.cz, 1
 pg-sec.eu, 1
+pg18.fun, 1
+pg18.run, 1
+pg27.fun, 1
+pg28.fun, 1
+pg28.run, 1
 pgazette.tk, 1
 pgdailynews.ca, 1
 pgh-art.com, 1
@@ -118385,6 +118864,7 @@ pgp-converter.com, 1
 pgp.lol, 1
 pgp.network, 1
 pgp.org.au, 0
+pgpkeygenerator.com, 1
 pgpmail.cc, 1
 pgregg.com, 1
 pgsaathi.in, 1
@@ -118405,7 +118885,6 @@ ph4nt0m.ddns.net, 0
 ph89.de, 1
 pha.pub, 1
 phagyo.com, 1
-phalcon.com, 1
 phannuoc.net, 0
 phantasia.tk, 1
 phantasie.cc, 1
@@ -118443,7 +118922,6 @@ pharmakeia.com, 1
 pharmalab.eu, 1
 pharmalab.fr, 1
 pharmalogistic.eu, 1
-pharmapackages.com.pk, 1
 pharmaping.net, 1
 pharmaplan.com, 1
 pharmapolitics.com, 1
@@ -118735,6 +119213,8 @@ photographyandvideo.tk, 1
 photographybyjamiebrown.com, 1
 photographyforchange.org, 1
 photographyontherun.com, 1
+photohop.co.uk, 1
+photohop.uk, 1
 photojungle.org, 1
 photolakeview.com, 1
 photolessya.by, 1
@@ -118746,7 +119226,6 @@ photoncourier.com, 1
 photonics.bg, 1
 photonis.com, 1
 photonmatters.com, 1
-photonsensor.com, 1
 photonsphere.org, 1
 photopalace.tk, 1
 photophobia.tk, 1
@@ -118790,7 +119269,6 @@ phpkoru.com, 1
 phplegacy.it, 1
 phpliteadmin.org, 1
 phpmyadmin.net, 1
-phpmyfaq.com, 1
 phpmynewsletter.com, 1
 phpnuke-guatemala.tk, 1
 phpprime.com, 1
@@ -118863,6 +119341,7 @@ physicpezeshki.com, 1
 physics-schools.com, 1
 physicsforums.com, 1
 physik.lol, 1
+physio-axis.de, 1
 physio-center-dortmund.de, 1
 physio-koenigsee.de, 1
 physio-nrj.ch, 1
@@ -119000,6 +119479,7 @@ pickupltd.com, 1
 picloudedge.com, 1
 picme.tk, 1
 picmediaprod.com, 1
+picms.com, 1
 pico-interactive.com, 1
 pico.si, 1
 picobellos.tk, 1
@@ -119116,6 +119596,7 @@ pigfox.com, 1
 piggo.homes, 1
 piggysize.com, 1
 pigment.com, 1
+pigmentcollective.com, 1
 pigop.com, 1
 pigsbytebooks.org, 1
 pigslv.com, 1
@@ -119157,7 +119638,6 @@ pilani.ch, 0
 pilar.moe, 1
 pilarguineagil.com, 1
 pilasebastovce.sk, 1
-pilates-mehr.de, 1
 pilatesadmin.com, 1
 pilatesavenue.co.uk, 1
 pilatesboutique.com, 1
@@ -119202,6 +119682,10 @@ pilseta24.lv, 1
 pilsook.com, 1
 pilvi.space, 1
 pilvin.pl, 1
+pilytix.ai, 1
+pilytix.com, 1
+pilytix.io, 1
+pimaloo.com, 1
 pimastoneaz.com, 1
 pimes.com.ph, 1
 pimhaarsma.nl, 1
@@ -119231,6 +119715,7 @@ pinale.es, 0
 pinarecordsmusic.tk, 1
 pinares.es, 1
 pinarshivmarket.com, 1
+pinasweldo.com, 1
 pinatubo.tk, 1
 pinayporner.live, 1
 pinball.tk, 1
@@ -119297,6 +119782,7 @@ pink-panther.tk, 1
 pinkadventuretours.com, 1
 pinkband.tk, 1
 pinkbaummer.com.br, 1
+pinkbeton.nl, 1
 pinkbike.com, 1
 pinkcasino.co.uk, 1
 pinkerton.io, 1
@@ -119334,6 +119820,7 @@ pinnacleholdings.com, 1
 pinnaclelife.nz, 1
 pinnacletrailers.com, 1
 pinnakl.com, 1
+pinnaxis.com, 1
 pinnet.eu, 1
 pinnoto.eu.org, 1
 pinnoto.org, 1
@@ -119389,6 +119876,7 @@ pinterest.ph, 1
 pinterest.pt, 1
 pinterest.ru, 1
 pinterest.se, 1
+pinterestvideo.com, 1
 pinterst.com, 1
 pintrest.com, 1
 pinupbets.gq, 1
@@ -119429,6 +119917,7 @@ pipotron.tech, 1
 pipoymimacuisine.com, 1
 piprivillage.ml, 1
 pipscprd.ca, 1
+pipstrikeai.com, 1
 piquaoh.gov, 1
 piquark6046.blog, 1
 piqueteway.tk, 1
@@ -119492,6 +119981,7 @@ pissflaps.co.uk, 1
 pissflaps.org.uk, 1
 pist.is, 1
 pista73.com, 1
+pistachioperfume.com, 1
 pistats.ddns.net, 1
 pistefinder.com, 1
 pistolnz.org.nz, 1
@@ -119533,6 +120023,7 @@ pitot-rs.org, 1
 pitpipe.com, 1
 pitrick.tk, 1
 pitrivertribe.gov, 1
+pitsascamp.gr, 1
 pitscaler.com, 1
 pitshift.com, 1
 pitshift.de, 1
@@ -119568,6 +120059,7 @@ pivnica.cf, 1
 pivnica.ga, 1
 pivnica.gq, 1
 pivnica.tk, 1
+pivot710.com, 1
 pivotanimation.org, 1
 pivotanimation.tk, 1
 pivovarcunak.cz, 1
@@ -119684,7 +120176,6 @@ pizzahut.co.in, 1
 pizzahut.com.tw, 1
 pizzalab.co.il, 1
 pizzamc.eu, 1
-pizzapapalis.com, 1
 pizzaplus.tk, 1
 pizzariapartiupizza.com.br, 1
 pizzariaroma.cf, 1
@@ -119796,8 +120287,10 @@ planafy.com, 1
 planandplay.app, 1
 planate.com, 1
 planatus.com, 1
+planbetter.com, 1
 planchasvertical.es, 1
 plancke.io, 1
+plancraft.site, 1
 plandecorones.net, 0
 plandegralba.net, 1
 planderecuperacion.gob.es, 1
@@ -119899,6 +120392,8 @@ planningcenter.com, 0
 planningsagenda.nl, 1
 plano.gq, 1
 planogaragedoor.net, 1
+planpend.ch, 1
+planpika.com, 1
 planplay.nl, 1
 planresto.com, 1
 planriean.com, 1
@@ -119940,7 +120435,6 @@ plasesolev.tk, 1
 plaskiewicz.pl, 1
 plasma.nl.eu.org, 1
 plasmaresonancetherapy.com, 1
-plasmatechnology.de, 1
 plasmatrap.com, 1
 plasmoth.org, 1
 plasofficial.it, 1
@@ -119976,7 +120470,6 @@ plataformaslms.com, 1
 platanakia.tk, 1
 plate.de, 1
 platecore.de, 1
-plateforme-exposant.com, 1
 plateformecapitalisation.org, 1
 plateriaaida.tk, 1
 plates971.com, 1
@@ -119988,11 +120481,9 @@ platformadmin.com, 1
 platformcon.com, 0
 platformos.com, 1
 platformparticipatie.nl, 1
-plathome.co.jp, 1
 platimebg.com, 1
 platiniumreciclados.com, 1
 platiniumvapes.com, 1
-platinnetz.com, 1
 platinnetz.de, 1
 platinum1.ru, 1
 platinumalertsers.ga, 1
@@ -120056,6 +120547,7 @@ playball.tk, 1
 playcasinorocket.com, 1
 playcasinos.ca, 1
 playcollect.net, 1
+playcricketxi.com, 1
 playcup.ro, 1
 playcutthroat.com, 1
 playdaysparties.co.uk, 1
@@ -120090,9 +120582,11 @@ playivity.com, 1
 playkids.com, 0
 playmasters.fr, 0
 playmei.com, 0
+playnexverse.com, 1
 playnuganug.com, 1
 playocean.net, 1
 playorigin.com, 1
+playoryndel.com, 1
 playpianowithme.com, 1
 playpirates.com, 1
 playplay.com, 1
@@ -120155,6 +120649,7 @@ plebeian.com.tw, 1
 plebret.com, 1
 pleer.ru, 1
 plega.com.au, 1
+plegoo.com, 1
 plegro.com, 1
 plehm.eu, 1
 pleiadiantalk.tk, 1
@@ -120227,15 +120722,16 @@ plombier-montpellier-express.fr, 1
 plomeros.cl, 1
 plomin.tk, 1
 plongee-phuket.fr, 1
-plonk.rs, 1
 ploof-cleaning.gr, 1
 plooij.it, 1
 ploomber.io, 1
+plopplop.xyz, 1
 ploptec.tk, 1
 plos.com.br, 1
 ploshtad.bg, 1
 plothost.com, 1
 plotly.com, 0
+plotnapo.com, 1
 plotscout.ae, 0
 ploulech.fr, 1
 plov.loan, 1
@@ -120259,6 +120755,7 @@ plugnroll.com, 1
 plugra.com, 1
 plugshare.com, 1
 pluimveeplanner.nl, 1
+plumage.photo, 1
 plumb.build, 1
 plumber-kempton.click, 1
 plumber-midrand.click, 1
@@ -120285,6 +120782,7 @@ plumpie.net, 0
 plumplm.com, 1
 plumroll.com, 1
 plumsail.com, 1
+plumwinter.com, 1
 plumz.me, 1
 plungepools.ae, 1
 plural.cafe, 1
@@ -120421,6 +120919,7 @@ pnr.aero, 1
 pnr.sh, 1
 pnsc.is, 1
 pnslai.com.ph, 1
+pnt-guard.com, 1
 pntech.net, 1
 pnut.io, 0
 pnwchirocoverage.com, 1
@@ -120612,8 +121111,9 @@ podictive.com, 1
 podis.ro, 1
 podivilov.com, 1
 podivilov.cz, 1
-podivilov.net, 1
 podivilov.ru, 1
+podjell.com, 1
+podjell.eu, 1
 podmedia.network, 0
 podnikatel.cz, 1
 podologie-tangstedt.de, 1
@@ -120633,6 +121133,7 @@ podshrink.de, 1
 podvader.com, 1
 podvenec.tk, 1
 podycust.co.uk, 1
+podziel.eu, 1
 poed.com.au, 1
 poed.net.au, 1
 poeditor.com, 1
@@ -120678,7 +121179,6 @@ pohlmann.io, 0
 pohmagazine.org, 1
 poimel.ga, 1
 poimenidou.gr, 1
-poimskaya.ru, 1
 poin.tk, 1
 poinsot.info, 1
 point11.ai, 1
@@ -120790,12 +121290,12 @@ polancoag.com, 1
 polanda.com, 1
 polandb2b.directory, 1
 polandtownship.gov, 1
+polandtripguide.com, 1
 polar-baer.com, 1
 polarbear.army, 1
 polarhome.tk, 1
 polaris-id.org, 1
 polaris-psychology.com, 1
-polarisapp.ca, 1
 polarisapp.xyz, 1
 polarisengineering.com, 1
 polarispool.com, 0
@@ -120842,7 +121342,6 @@ policyreporter.us, 1
 policyrisk.com, 1
 policytrusters.ga, 1
 policytrustest.ga, 1
-policyvera.com, 1
 polifisio.com.br, 1
 poliground.com, 1
 poliigon.com, 1
@@ -120853,7 +121352,8 @@ polimer39.ml, 1
 polina-gagarina.gq, 1
 polioptics.com, 1
 polis.or.at, 1
-polisanaraka.pl, 1
+polis.science, 1
+polisanaraka.pl, 0
 polisanarciarska.pl, 1
 polisave.co.il, 1
 polish-dictionary.com, 1
@@ -120916,6 +121416,7 @@ polkelections.gov, 1
 polkhealthforanewyou.net, 0
 polknc.gov, 1
 polkswcdiowa.gov, 1
+pollenboards.com, 1
 pollendine.co.uk, 1
 pollenhub.world, 1
 pollet-ghijs.be, 1
@@ -120931,7 +121432,9 @@ polln8.me, 1
 pollock.gallery, 1
 pollock.tk, 1
 pollpodium.nl, 1
+polltracker.ca, 1
 pollunit.com, 1
+pollux.center, 1
 polly.spdns.org, 1
 pollypaps.ru, 1
 pollyundpaule.de, 1
@@ -120969,6 +121472,7 @@ polycraftual.co.uk, 0
 polygamer.net, 0
 polyglot.com.gr, 1
 polygondemos.com, 1
+polygonlab.ai, 1
 polygonote.com, 1
 polygonthemes.com, 1
 polygraphi.ae, 1
@@ -121016,6 +121520,7 @@ pomozmruczkom.pl, 1
 pompefunebrilariviera.it, 0
 pompeii.tickets, 1
 pompes-funebres-girard.com, 1
+pompompurinfans.fun, 1
 pon.com, 1
 ponabana.com, 1
 ponavia-rezidence.cz, 1
@@ -121051,7 +121556,7 @@ ponyar.net, 1
 ponycyclepals.co.uk, 1
 ponydesignclub.nl, 1
 ponyfoo.com, 1
-ponyhof-muensterland.de, 0
+ponyhof-muensterland.de, 1
 ponytail.fr, 0
 ponytailsdesigns.com, 1
 poobert.tk, 1
@@ -121061,6 +121566,7 @@ poohcottage.co.uk, 1
 pookhaarden.nl, 1
 pookienettoyage.fr, 1
 pookl.com, 1
+pool-guru.de, 1
 pool-selber-bauen.de, 1
 poolcalculator.net, 1
 pooletranslation.com.au, 1
@@ -121135,7 +121641,6 @@ poppersy.tk, 1
 poppingdance.tk, 1
 poppleriverwi.gov, 1
 poppylala.com, 1
-poppystreetspooks.com, 1
 popravilam.com, 1
 poprostuakwarystyka.pl, 1
 pops3.com, 1
@@ -121200,7 +121705,6 @@ pornbay.org, 1
 pornblog.org, 1
 pornboxd.com, 1
 porncomichub.com, 1
-porndoe.com, 1
 porndoepedia.com, 1
 porndragon.net, 1
 pornflare.net, 1
@@ -121257,6 +121761,8 @@ porplemontage.com, 1
 porroserver.tk, 1
 pors-sw.cz, 1
 porschen.fr, 1
+port-codes.net, 1
+port-codes.org, 1
 port-of-rome.org, 1
 port-xchange.com, 1
 port.social, 1
@@ -121336,6 +121842,7 @@ portesmagistral.com, 0
 portfelpolaka.pl, 1
 portfolio-anish.tk, 1
 portfoliob.com, 1
+portfoliomanaged.com, 1
 portfoliorlr.es, 1
 portfoliya.com, 1
 porthos.com.ar, 1
@@ -121386,6 +121893,7 @@ portugal-car-hire.net, 1
 portugalbycar.com, 1
 portugalivre.tk, 1
 portugalsko.net, 1
+portuguesefromdayone.com, 1
 portuma.com, 1
 portusidades.com.pt, 1
 portusltd.com, 1
@@ -121467,6 +121975,7 @@ postallai.site, 0
 postalsys.com, 1
 postandfly.com, 1
 postbanken.no, 1
+postbase.tv, 1
 postblue.info, 1
 postbox.life, 1
 postcardinsurance.co.uk, 1
@@ -121484,6 +121993,7 @@ postdarwinian.com, 1
 postdarwinism.com, 1
 postdeck.de, 1
 postechbamboo.tk, 1
+postedby.ai, 1
 postel.go.id, 1
 posteo.com, 1
 posteo.de, 1
@@ -121529,6 +122039,7 @@ postora.cloud, 1
 postory.io, 1
 postoyanstvo.cf, 1
 postpot.co.kr, 1
+postquantlabs.io, 1
 postsabuy.com, 1
 poststar.com, 1
 poststroke.ru, 1
@@ -121620,7 +122131,6 @@ poured-floors.tk, 1
 pourlepsy.fr, 1
 pourpens.com, 1
 poursyrup.ai, 1
-pourtoi.se, 1
 pousadamaremata.com.br, 1
 pouwels-oss.nl, 1
 pouyamarketing.com, 1
@@ -121731,7 +122241,6 @@ powerstationtips.com, 1
 powerstreet.cloud, 1
 powersubmitter.tk, 1
 powerswitch.org.nz, 1
-powertarot.com, 1
 powertecno.ml, 1
 powertofly.com, 1
 powertop.com, 0
@@ -121826,10 +122335,12 @@ ppt.org, 1
 ppuglobe.com, 1
 ppulegal.com, 1
 ppy.sh, 1
+pqcdeck.com, 1
 pqcrypta.com, 1
 pqforce.com, 1
 pqg.capital, 1
 pqgruber.com, 1
+pqi.sh, 1
 pqscript.com, 1
 pr-jf.de, 0
 pr-news.spb.ru, 1
@@ -121847,6 +122358,7 @@ pra.rip, 1
 praatmetdedokter.nl, 1
 prabharealty.in, 1
 prabhasakshi.com, 1
+prabhchintan.com, 1
 prabirghosh.tk, 1
 prac.to, 1
 praca-karkonosze.pl, 0
@@ -121913,6 +122425,7 @@ prakriar.com, 1
 praktend.com, 1
 praktijkbeoordelen.nl, 1
 praktijkdata.nl, 1
+praktijkdemolen.be, 1
 praktijkevolve.nl, 1
 praktijkgezondvoormij.nl, 1
 praktijkmarula.nl, 1
@@ -121942,6 +122455,7 @@ prashantcafe.tk, 1
 prasinoscomputers.ml, 1
 prasos.fi, 1
 prateekganguli.com, 1
+prateeti.co.in, 1
 pratelloshop.tk, 1
 pratemarkets.com, 1
 pratia.com, 0
@@ -121974,7 +122488,6 @@ prawnika.pl, 1
 prawnikdlaanglii.co.uk, 1
 prawnikwewspolnocie.pl, 1
 prawodlapraktykow.pl, 1
-praxino.de, 0
 praxis-am-tetraeder.de, 1
 praxis-andrea-huber.de, 1
 praxis-dingeldey.de, 1
@@ -121991,6 +122504,7 @@ praxis-waedicity.ch, 1
 praxis.nl, 1
 praxisfilms.org, 1
 praxisgroup.services, 1
+praxisheavyindustries.com, 1
 praxiskreuzkirche.de, 1
 praxisverify.com, 1
 praxium.nl, 1
@@ -122030,6 +122544,7 @@ preciousseed.org, 1
 preciscx.com, 1
 precisebusiness.com, 1
 precisebusiness.com.au, 1
+precisehandz.com, 1
 precisehotels.com, 1
 precisioncourt.com, 1
 precisiondentalnyc.com, 1
@@ -122083,7 +122598,6 @@ prefontaine.name, 1
 pregen.tk, 1
 pregnancytips.tk, 1
 pregnantorcrazy.com, 1
-pregodine.com, 1
 pregun.com.au, 0
 pregunteleakaren.gov, 1
 preigu.de, 1
@@ -122148,6 +122662,8 @@ premiosprodu.com, 1
 premiovapozicovna.sk, 1
 premiovicentejorgesilva.pt, 0
 premised.land, 1
+premium-calculator.ca, 1
+premium-events.ro, 1
 premium-leech.com, 1
 premium-rum.de, 1
 premium-security.com, 1
@@ -122205,7 +122721,6 @@ prepsiedy.cf, 1
 prepz.es, 0
 preq.eu, 1
 preregpharmacy.org, 1
-presalesiq.ai, 1
 presbee.com, 1
 presbvm.org, 0
 presbyterian-colleges.com, 1
@@ -122280,6 +122795,7 @@ prestaandsons.com.au, 1
 prestaboost.com, 1
 prestaclip.com, 1
 prestamoduleshop.com, 1
+prestaprotect.com, 1
 prestar.com.my, 1
 prestaservice.org, 1
 prestaservicesgroup.com, 1
@@ -122335,7 +122851,6 @@ prettynightjob.net, 1
 prettyporn.com, 1
 prettysimplemom.com, 1
 prettyskin.com.tw, 1
-prettythai.com, 1
 prettytunesapp.com, 1
 pretzelhands.com, 0
 pretzelx.com, 1
@@ -122349,7 +122864,6 @@ preventa.ro, 1
 preventfalls.com, 1
 preventive-therapy.com, 1
 preventshare.com, 1
-previel.mx, 1
 preview-it-now.com, 1
 preview-mini.com, 1
 preview.ninja, 1
@@ -122503,12 +123017,10 @@ primetokens.store, 1
 primetrailer.hu, 1
 primeview.com, 1
 primglaz.ru, 1
-primit.com, 1
 primitiv.tk, 1
 primitivesbykathy.com, 1
 primo.be, 1
 primordialsnooze.com, 1
-primorsk.com, 1
 primorsky-news.ru, 1
 primorus.lt, 1
 primos-tech.com, 1
@@ -122527,7 +123039,6 @@ princeruperthotel.co.uk, 1
 princes-st.org.nz, 1
 princess.software, 1
 princessbackpack.de, 1
-princessefoulard.com, 1
 princesspawg.tk, 1
 princessyachts.com, 1
 princetonmn.gov, 1
@@ -122698,6 +123209,7 @@ privategiant.com, 1
 privatehd.to, 1
 privatehost.uk, 1
 privatejosh.cf, 1
+privateki.com, 1
 privateki.net, 1
 privatemailroom.net, 1
 privatemidwives.com, 1
@@ -122724,6 +123236,7 @@ privdna.com, 1
 prive2day.nl, 1
 priveadressen.tk, 1
 privelust.nl, 1
+privexus.io, 1
 privilegevisa.fr, 1
 privlabs.io, 1
 privo.com, 1
@@ -122736,6 +123249,7 @@ privwarden.org, 1
 privy-staging.com, 1
 privy.com, 0
 privylabs.com, 1
+privymail.eu, 1
 prix-carburants-info.fr, 1
 prix-carburants.gouv.fr, 1
 prix.la, 1
@@ -122880,6 +123394,7 @@ procom-automation.com, 1
 procomservices.com, 1
 procontra.online, 1
 procore.com, 0
+procostamar.com, 1
 procountor.fi, 1
 procountor.se, 1
 procountorsolo.com, 1
@@ -122951,6 +123466,7 @@ proenfar.com, 1
 proengc.com, 1
 proesb.net, 1
 proescala.com, 1
+proetusmaritime.com, 1
 prof, 1
 prof-dr-waldowski.de, 1
 prof-toplivo.ru, 1
@@ -122976,7 +123492,6 @@ profesijupasaule.lv, 1
 profesionales.com.do, 1
 profesionalespcm.org, 1
 profession.email, 1
-professional-test-automation.com, 1
 professionalbeautyshop.it, 1
 professionalblog.tk, 1
 professionalbussines.tk, 1
@@ -123006,6 +123521,7 @@ profil-global.com, 1
 profile.ooo, 1
 profile.photo, 1
 profile.tf, 1
+profilemap.ai, 1
 profiles.eco, 1
 profiles.google.com, 1
 profilewatcher.ga, 1
@@ -123030,6 +123546,7 @@ profitinta.pt, 1
 profitmiracle.tk, 1
 profitrally.ru, 1
 profitsunraveled.com, 1
+proflib-retraite.fr, 1
 profmatheus.com, 1
 profmetod.com, 1
 profondeville-sharks.be, 1
@@ -123134,6 +123651,7 @@ proid.studio, 1
 proitlb.com, 1
 proj3ct.me, 1
 proj6.site, 1
+project-44.org, 1
 project-alice.io, 1
 project-forum.tk, 1
 project-haystack.org, 1
@@ -123177,6 +123695,7 @@ projectmaka.io, 1
 projectmakeit.com, 1
 projectmanager.host, 1
 projectmap.solutions, 1
+projectmetrics.co.uk, 1
 projectmidnight.tk, 1
 projectmoosed.com, 1
 projectobs.com, 1
@@ -123216,6 +123735,9 @@ projet-saara.com, 1
 projet1825.com, 1
 projetofinancas.com.br, 1
 projetsvl.com, 1
+prokalos.com, 1
+prokalos.eu, 1
+prokalos.nl, 1
 prokaza.tk, 1
 prokey-marburg.de, 1
 prokop.ovh, 1
@@ -123251,14 +123773,12 @@ prometheanfire.net, 1
 prometheanfire.org, 1
 promethen.com, 1
 prometheus.cf, 1
-prometteur.com, 1
 promiflash.de, 1
 promin.ua, 1
 promina.ai, 1
 promisedland.tk, 1
 promisesaplus.com, 1
 promislovik.tk, 1
-promly.ai, 1
 prommontag.com, 1
 promo-brille.at, 0
 promo-brille.ch, 0
@@ -123303,6 +123823,7 @@ promotennis.ch, 1
 promoteroute.com, 1
 promotioncentre.co.uk, 1
 promotionnissanauto.com, 1
+promotiontruck.cz, 1
 promotionvillanakarin.com, 1
 promotor.ro, 1
 promove.be, 1
@@ -123312,6 +123833,7 @@ promoversum.com, 1
 promozioni.it, 1
 promptbuilders.nl, 1
 promptdig.com, 1
+promptforfuture.com, 1
 promptstudio.top, 1
 promuovi.tv, 1
 promushroom.com, 1
@@ -123335,6 +123857,7 @@ prontolockandkey.com, 1
 prontopaga.com, 1
 prontoprint.com.ua, 1
 pronty.it, 1
+proofatrix.com, 1
 proofby.ac, 1
 proofed.com, 1
 proofofwork.art, 1
@@ -123360,8 +123883,8 @@ propeld.com.au, 1
 propellerbonds.com, 1
 propelmusic.co.nz, 1
 propercoatpainting.com, 1
-properliance.com, 1
 propermatches.com, 1
+properpic.com, 1
 properpittsburgh.com, 1
 propersky.com, 0
 propertech.com.br, 1
@@ -123386,6 +123909,7 @@ propertycare.co.za, 1
 propertycareincorporated.com, 0
 propertycrawl.com, 1
 propertydealer.ga, 1
+propertyexplained.com, 1
 propertyfindercdn.com, 1
 propertygroup.pl, 1
 propertylondon.co.uk, 1
@@ -123396,7 +123920,6 @@ propertymingo.com, 1
 propertyofariana.pw, 1
 propertyofthepeople.org, 1
 propertyrate.com, 1
-propertyroad.co.uk, 0
 propertysales-almeria.com, 1
 propertyselling.ga, 1
 propertysex.com, 1
@@ -123417,6 +123940,8 @@ proposal.expert, 1
 proposeinspain.net, 1
 propranolol.cf, 1
 propranololgeneric.ml, 1
+proprentalos.com, 1
+propriedade80.com, 1
 proprietairesmaisons.fr, 1
 proprtms.com, 1
 propshub.com, 1
@@ -123426,7 +123951,7 @@ proressources.ca, 1
 prorevuz.biz, 1
 prorigem.com, 1
 proris.com, 0
-prorodeohalloffame.com, 1
+prorodeohalloffame.com, 0
 prosafilosofica.com.br, 0
 prosamineira.com.br, 1
 proscore-vr2005-1plc.de, 1
@@ -123443,6 +123968,7 @@ prosocialmachines.com, 1
 prosoft.com.es, 1
 prospectky.gov, 1
 prospekteer.com, 1
+prosperaa.net, 1
 prosperafrica.gov, 1
 prosperbot.com, 1
 prosperi.academy, 0
@@ -123519,7 +124045,7 @@ protection-plexi.fr, 1
 protection.ga, 1
 protectionformula.com.ua, 1
 protectionoftheenvironmenttrust.org.au, 1
-protective-claim.com, 1
+protective-claim.com, 0
 protectiveinsurance.com, 1
 protectoraircare.com.au, 1
 protectsaladokids.org, 1
@@ -123795,6 +124321,7 @@ psikologzehragokdemironur.com, 1
 psikoucka.cz, 1
 psilly.com, 0
 psilucasmuller.com.br, 1
+psimarkets.in, 1
 psincro.es, 1
 psinergy.info, 1
 psinergyhealth.com, 1
@@ -123826,6 +124353,7 @@ psncardplus.dk, 1
 psncardplus.nl, 1
 psncardplus.se, 1
 psncuc.gov, 1
+psnwholesale.com, 1
 pso2.icu, 1
 psob.gov, 1
 psochecker.com, 1
@@ -123837,6 +124365,7 @@ psoppc.info, 1
 psoppc.net, 1
 psoppc.org, 1
 psoriasischecker.com, 1
+psp-wop.pl, 1
 pspapershow.ga, 1
 pspepper.com.br, 1
 psph.org, 1
@@ -123976,6 +124505,7 @@ ptavant.it, 1
 ptbi.org.pl, 1
 ptboys.tk, 1
 ptbx.co, 1
+ptc-gmbh.de, 1
 ptcbooks.gq, 1
 ptcdogpark.com, 1
 ptcorporategifts.com.sg, 1
@@ -123999,7 +124529,6 @@ ptite-banane.com, 1
 ptitwolfy.com, 1
 ptitwolfy.fr, 1
 ptjobsite.com, 1
-ptks.si, 1
 ptlibrary.ml, 1
 ptm.ro, 1
 ptmarquees.ie, 1
@@ -124016,10 +124545,13 @@ ptrbrs.nl, 1
 ptrdata.com, 1
 ptrl.ws, 1
 ptron.org, 1
+ptronic.be, 1
+ptronic.com, 1
 ptrt.xyz, 1
 ptrujillo.com, 1
 pts-trial.com, 1
 ptsadvokat.cf, 1
+ptscreens.com, 1
 ptserver.org, 1
 ptservidor.pt, 1
 ptsf.pt, 1
@@ -124090,6 +124622,7 @@ publishedpaper.ga, 1
 publisherservices.co, 1
 publishingmodel.com, 1
 publishpressnews.tk, 1
+publissist.com, 1
 publivate.ca, 1
 publiweb.tk, 1
 publixphere.net, 1
@@ -124158,7 +124691,6 @@ pulledporkheaven.com, 1
 pulley.co.jp, 1
 pullman.milano.it, 1
 pullman.roma.it, 1
-pullnomics.com, 1
 pullnopunchesradio.tk, 1
 pullpo.io, 1
 pully.ru, 0
@@ -124263,6 +124795,7 @@ puppyporch.com, 1
 pupsehr.com, 1
 pupsportal.com, 1
 puq.moe, 1
+puqns67.icu, 1
 pura-ponia.cf, 1
 pura-ponia.ga, 1
 pura-ponia.gq, 1
@@ -124342,6 +124875,7 @@ purples.gq, 1
 purplestar.ch, 1
 purplestar.com, 1
 purplestar.mobi, 1
+purpletelecom.fr, 1
 purpletter.tk, 1
 purplez.pw, 1
 purpspc.com, 1
@@ -124372,7 +124906,6 @@ pusan.ac.kr, 1
 pusatinkubatorbayi.com, 0
 pusatlicense.com, 1
 pusatlojistik.com, 1
-pusatrail.com, 1
 puschkin.ga, 1
 puset.tk, 1
 push-free.com, 1
@@ -124536,12 +125069,14 @@ pygb.cl, 1
 pygmyleafchameleon.com, 1
 pygn.win, 1
 pygos.space, 1
+pyhajokiseutu.fi, 1
 pyhello.world, 1
 pyjiaoyi.cc, 1
 pyjy.org, 0
 pylastra.com, 1
 pylin.cn, 1
 pylon.bot, 1
+pylonplatform.ai, 1
 pymtreceipt.com, 1
 pyopenssl.org, 1
 pypa.io, 1
@@ -124606,6 +125141,7 @@ q01.us, 1
 q1000.nl, 1
 q1q2q3.tk, 1
 q1z.net, 1
+q2a.com, 1
 q3.is, 1
 q3cdn.net, 1
 q5118.com, 1
@@ -124635,14 +125171,15 @@ qac.gov, 1
 qaconstrucciones.com, 1
 qadmium.tk, 1
 qadrishattari.tk, 1
+qafila360.com, 1
 qaina.net, 1
 qalab.tk, 1
-qalified.com, 1
 qalith.com, 1
 qalm.net, 1
 qalpuch.cc, 1
 qanatnews.tk, 1
 qani.me, 1
+qannasjobs.com, 1
 qant.au, 1
 qao.qld.gov.au, 1
 qaq.cloud, 1
@@ -124665,10 +125202,10 @@ qbasicsite.tk, 1
 qbh.pl, 1
 qbiltrade.com, 1
 qbits.li, 1
+qblackbit.com, 1
 qbojj.eu, 1
 qbrix.dk, 1
 qbug.cf, 1
-qbwxs.com, 1
 qbzww.cc, 1
 qc.search.yahoo.com, 0
 qcash.tw, 1
@@ -124701,9 +125238,7 @@ qdeusercontent.com, 1
 qdks.cc, 1
 qdm.tw, 1
 qdna.fr, 1
-qdolor.com, 1
 qdon.space, 1
-qdqb.net, 1
 qdrat.ml, 1
 qdrcst.com, 1
 qdstationary.co.uk, 1
@@ -124853,11 +125388,11 @@ qombo.nl, 1
 qoml.net, 1
 qonaro.com, 1
 qonnectpress.com, 1
+qooal.com, 1
 qoptalk.com, 1
 qoran.top, 1
 qosim.ga, 1
 qosqo.tk, 1
-qostly.co.uk, 1
 qotw.net, 1
 qover.com, 1
 qoyyim.com, 1
@@ -124884,6 +125419,7 @@ qq9728.co, 1
 qqiao.me, 1
 qqr.es, 1
 qqrss.com, 1
+qr-r.com, 1
 qr.ae, 1
 qr.cl, 1
 qr.gp, 1
@@ -124906,6 +125442,7 @@ qrear.link, 1
 qrma.com.au, 1
 qrmagic.com, 1
 qrmenex.com, 1
+qroomservice.online, 1
 qrpatrol.com, 1
 qrplanet.com, 1
 qrpth.eu, 1
@@ -124988,7 +125525,6 @@ quality-automation.de, 0
 quality-homeservice.com, 0
 quality-life.gr, 1
 qualitycarbonfiber.com, 1
-qualitycesspool.com, 0
 qualitycommerical.com, 1
 qualityconcreteleveling.com, 1
 qualityconcreterepair.com, 1
@@ -125079,6 +125615,7 @@ quantumsequrity.com, 1
 quantumshade.ca, 1
 quantumsportscenter.com, 1
 quantumssh.org, 1
+quantumtaekwondo.com, 1
 quantumthoughtworks.com, 1
 quantumweb.ml, 1
 quantuscreative.com, 0
@@ -125137,7 +125674,9 @@ qubitsandbytes.co.uk, 1
 qubotondo.it, 1
 qubyte.codes, 1
 qubytesystems.com, 1
+quchronicle.com, 1
 qudini.com, 1
+quebec.ca, 1
 quebeccat.com, 1
 quebeccats.com, 1
 quebecdogs.com, 1
@@ -125145,11 +125684,13 @@ quebecsolidaire.net, 1
 quebrandoasalgemas.com.br, 1
 quecheeclub.com, 1
 quecom.eu, 1
+queena.com.br, 1
 queencityquarter.com, 1
 queencomplex.net, 1
 queencreekaz.gov, 1
 queencreekbonds.com, 1
 queencreekcounseling.com, 1
+queenenergia.com.ar, 1
 queenhub.tk, 1
 queenlexie.tk, 1
 queenmargaret.ddns.net, 1
@@ -125209,6 +125750,9 @@ querocalcular.com.br, 1
 queroumacor.com.br, 1
 query-massage.com, 0
 query-meter.site, 1
+queryfmt.com, 1
+queryfmt.net, 1
+queryfmt.org, 1
 queryguard.net, 1
 quesecelebra.info, 1
 quesignifica.club, 1
@@ -125268,7 +125812,6 @@ quickcashcarremovals.com.au, 1
 quickcel.tk, 1
 quickcrypt.org, 1
 quickcuttreeservice.com, 1
-quickdiamond.com, 1
 quickelectricity.com, 1
 quickerticker.tk, 1
 quickformspro.com, 1
@@ -125351,7 +125894,6 @@ quinteroorthodontics.com, 0
 quintessa.org, 1
 quintessences-platform.com, 1
 quintobarrio.tk, 1
-quintonic.fr, 0
 quipcheck.com, 1
 quiq-frp.com, 1
 quiq-in.com, 1
@@ -125424,6 +125966,7 @@ quotesofgta.tk, 1
 quotev.com, 1
 quotidiani.net, 1
 quotidianolavoce.it, 1
+quotio.com, 1
 quotivo.de, 1
 quovadisaustria.com, 1
 quoviz.com, 1
@@ -125449,6 +125992,7 @@ quuck.nl, 0
 quux-lang.org, 1
 quuz.org, 1
 quwi.pe, 1
+quyetmine.space, 1
 qv-eherkenning.nl, 1
 qvision.ml, 1
 qvisten.no, 1
@@ -125494,6 +126038,7 @@ r-1.ch, 1
 r-baruth.de, 1
 r-core.org, 1
 r-e-a.net, 1
+r-entries.com, 1
 r-gmp.com, 1
 r-invest.it, 1
 r-ix.de, 1
@@ -125518,6 +126063,7 @@ r.wtf, 1
 r0.fyi, 1
 r0t.co, 1
 r102.ch, 1
+r11.ca, 1
 r17.co.id, 0
 r1a.eu, 1
 r1ch.net, 1
@@ -125562,6 +126108,7 @@ raafwelfaretrustfund.gov.au, 1
 raailto.com, 1
 raakvlak.net, 1
 raamattuopisto.fi, 1
+raanan.co.il, 1
 raar.tk, 1
 raassembly.com, 1
 raaynk.com, 1
@@ -125612,12 +126159,14 @@ raccoltadifferenziata.it, 1
 raccoltarifiuti.com, 1
 raccoltarifiuti.milano.it, 1
 raccoontrace.com, 1
+raccord.studio, 1
 raceandecology.ca, 1
 racedrop.tk, 1
 racelandky.gov, 1
 racemanager.io, 1
 racerscarparts.store, 1
 racesimscoring.com, 1
+racesketch.com, 1
 racetraq.net, 1
 rachaelcorciaphotography.com, 1
 rachaelholtphotography.com, 1
@@ -125639,7 +126188,6 @@ racines-et-patrimoine.fr, 1
 racing-planet.cz, 1
 racingfanclub.tk, 1
 racingteameelde.tk, 1
-rackcrunch.com, 1
 racketlonindia.co.in, 1
 racketsportsclub.com, 1
 rackoon.de, 1
@@ -125716,12 +126264,12 @@ radial.com, 1
 radialav.com, 1
 radialplus.tk, 1
 radiantenergy.tk, 1
+radiation.moe, 1
 radiationtherapy.tk, 1
 radical.co, 1
 radicaldream.tk, 1
 radicalfuture.tk, 1
 radicalhapa.tk, 1
-radicalisationresearch.org, 1
 radicallycanadian.com, 1
 radicalresurgence.com, 1
 radicaltransformationproject.com, 1
@@ -125762,7 +126310,6 @@ radio1.ie, 1
 radio404.tk, 1
 radio4friends.tk, 1
 radio56.tk, 1
-radio7.sk, 1
 radio99.tk, 1
 radioab-normaal.tk, 1
 radioactiv.tk, 1
@@ -125995,6 +126542,7 @@ rag.de, 1
 ragazzi-music.de, 1
 rage-overload.ch, 1
 rage4.com, 1
+rageagainstthedyinglight.com, 1
 ragebet.co, 1
 ragebin.com, 1
 ragic.com, 1
@@ -126007,7 +126555,6 @@ ragnamart.tk, 1
 ragnance.fr, 1
 ragnaroktop.com.br, 1
 ragnarredbeard.com, 1
-ragsha.com, 1
 ragsnprints.com, 1
 ragt.ag, 1
 ragunda.se, 1
@@ -126043,7 +126590,7 @@ raidhos.com, 1
 raidstone.rocks, 1
 raiffeisen-gv.ch, 1
 raiffeisen-kosovo.com, 1
-raiffeisen.al, 0
+raiffeisen.al, 1
 raiffeisenbank.ba, 1
 raiffeisenleasing-kosovo.com, 1
 raiffeisenmedia.at, 1
@@ -126126,7 +126673,6 @@ rainbowcups.si, 1
 rainbowcups.sk, 1
 rainbowcups.uk, 1
 rainbowflowers.co.uk, 0
-rainbowheart.com, 1
 rainbowinflatables.co.uk, 1
 rainbowloompatterns.com, 1
 rainbowmath.tk, 1
@@ -126142,6 +126688,7 @@ raincoastmassage.com, 1
 raincoasttherapeutic.com, 1
 raincoasttherapy.com, 1
 raincoat.systems, 1
+raindrop.com, 1
 rainel.at, 1
 rainerstoll.at, 1
 rainfocus.com, 1
@@ -126154,7 +126701,6 @@ rainmanzone.com, 1
 rainnetwork.tk, 1
 rainnny.club, 1
 rainpaper.com, 1
-rainrule.com, 1
 raintreatment.ga, 1
 rainuk.com, 1
 raipet.no-ip.biz, 1
@@ -126208,6 +126754,7 @@ raketenwolke.de, 1
 rakett.org, 0
 rakibzashup.ml, 1
 rakibzashup.tk, 1
+rakinteriordesign.pl, 1
 raklouisville.com, 1
 rakom.tk, 1
 rakosi2.xyz, 1
@@ -126256,8 +126803,8 @@ ram-tenancy.ml, 1
 rama.ovh, 1
 ramapada.com, 1
 ramaproxy.com, 1
+ramassage.fr, 1
 ramatola.uk, 0
-ramauta.lt, 1
 ramblingrf.tech, 1
 rambo.codes, 1
 rambus.com, 1
@@ -126275,7 +126822,6 @@ ramirez-vazquez.com, 1
 ramirezvazquez.store, 1
 ramirito.tk, 1
 ramiruai.com, 1
-ramizmo.me, 1
 ramkot.tk, 1
 raml.org, 1
 ramle.be, 1
@@ -126287,6 +126833,8 @@ ramonahillsideplayers.org, 1
 ramonguilherme.com.br, 1
 ramowitha.com, 1
 ramp.com, 1
+rampal.be, 1
+rampal.ch, 1
 rampal.eu, 1
 rampal.io, 1
 rampal.net, 1
@@ -126306,6 +126854,7 @@ ramsor-gaming.de, 1
 ramt.tk, 1
 ramtechmodular.com, 0
 ramusa.org, 1
+ramyacare.in, 1
 ramyachandrachambers.com, 1
 ramydent.no, 1
 ramynetwork.tk, 1
@@ -126353,6 +126902,8 @@ randomcharacters.online, 1
 randomdomain.io, 1
 randomforestweb.com, 1
 randomforum.tk, 1
+randomgays.com, 1
+randomgirlsoncam.com, 1
 randomideas.me, 0
 randomizer.space, 1
 randomkindness.tk, 1
@@ -126365,6 +126916,7 @@ randomsnapshots.tk, 1
 randomstuffproductions.tk, 1
 randomtest.cf, 1
 randomthings.cf, 1
+randomtrans.com, 1
 randomuuid.org, 1
 randomweb.tk, 1
 randonneursg.com, 1
@@ -126382,7 +126934,6 @@ range.co, 1
 rangeforce.com, 1
 rangeforce.eu, 1
 rangerfiles.tk, 1
-rangersinternational.com, 1
 rangersloyalsite.tk, 1
 rangeweb.ga, 1
 ranginkamonkadeh.ir, 1
@@ -126420,6 +126971,7 @@ ransomleak.com, 1
 ranson.com.au, 1
 ransonwv.gov, 1
 rantalaholcomb.tk, 1
+rantalakeus.fi, 1
 rantamplan.tk, 1
 rantanda.com, 1
 rante.com, 1
@@ -126554,6 +127106,7 @@ ratajczak.one, 1
 ratasdesign.com, 0
 ratbarricade.com, 0
 ratd.net, 1
+ratdl.com, 1
 rate.is, 1
 ratebridge.com, 1
 rateddomain.ml, 1
@@ -126590,6 +127143,7 @@ ratiotechnik-milde.de, 1
 ratirl.be, 1
 ratkovichproperties.com, 1
 ratman.xyz, 1
+ratnam.net, 1
 ratsmicedormice.com, 1
 rattanfurniturefairy.co.uk, 1
 rattattees.com, 1
@@ -126621,7 +127175,6 @@ ravalement-de-facade-94.fr, 1
 ravalement-facade.net, 1
 ravalement-facade.paris, 1
 ravalement-facades.net, 1
-ravallirepublic.com, 1
 ravchat.com, 1
 rave-archive.com, 1
 raveboy.dyndns.org, 1
@@ -126678,6 +127231,8 @@ rawrvixen.com, 1
 raxion.cf, 1
 raxion.tk, 1
 ray-works.de, 1
+rayan-wilmer-lobo.website, 1
+rayanlobo.com, 1
 rayann.cn, 1
 raycarruthersphotography.co.uk, 1
 raycast.xyz, 1
@@ -126737,6 +127292,7 @@ razvlekuhablog.tk, 1
 razza.uk, 1
 rb-china.net, 1
 rb.cz, 1
+rballday-entertainment.nl, 1
 rbanext.com, 1
 rbbaader.de, 1
 rbbuae.com, 1
@@ -126808,7 +127364,6 @@ rclickenbrock.us, 1
 rclsm.net, 1
 rcmlinx.com, 1
 rcmodelflying.tk, 1
-rcmstream.com, 1
 rcnitrotalk.com, 1
 rcoassessoria.online, 1
 rcoliveira.com, 1
@@ -126903,6 +127458,7 @@ re-engines.com, 1
 re-expo.com, 1
 re-expo.ru, 1
 re-leased.com, 1
+re-market.site, 1
 re-presented.de, 1
 re-security.com, 1
 re-tyre.com, 1
@@ -126911,7 +127467,6 @@ reach-on.de, 1
 reach.gov, 1
 reach.gov.sg, 0
 reachdigital.com.au, 0
-reachfree.com, 1
 reachhead.com, 1
 reachinfiniti.com, 1
 reachingapp.com, 1
@@ -127050,6 +127605,7 @@ realitystudio.org, 1
 realitytoday.cf, 1
 realizarse-japan.com, 1
 realizegov.com, 1
+realizeimoveismococa.com.br, 1
 realkeywords.ga, 1
 reall.us, 1
 reallife-it.de, 1
@@ -127066,7 +127622,6 @@ reallywild.tk, 1
 realm-of-shade.com, 1
 realm.is, 1
 realmadridoffice.tk, 1
-realmake.com, 1
 realmaturetube.com, 1
 realmixwell.tk, 1
 realmjoin.com, 0
@@ -127092,10 +127647,11 @@ realtimenetworks.com, 1
 realtimeregister.com, 1
 realty-pochta.tk, 1
 realtybymonica.com, 1
+realtycalcs.net, 1
+realtycalcs.org, 1
 realtyfeature.com, 0
 realtygroup-virginia.com, 0
 realtyofnaples.com, 1
-realtyopspro.ai, 1
 realum.com, 1
 realum.de, 1
 realum.eu, 1
@@ -127109,7 +127665,6 @@ realwinner.es, 1
 realworksforms.com.au, 1
 realworldholidays.co.uk, 1
 realynk.co.il, 1
-realzero.es, 1
 reancos.report, 1
 reanimated.eu, 1
 reank-mnx.site, 1
@@ -127215,6 +127770,7 @@ rechtsbijstand.nl, 1
 rechtschreibpruefung24.de, 1
 rechtsschutz-onlineshops.de, 1
 rechtwijzer.nl, 1
+reciclegest.com, 1
 recidivism.com, 1
 recifaliste.fr, 1
 recipea.com, 1
@@ -127263,7 +127819,6 @@ recommends.ml, 1
 reconocimientoincan.org.mx, 1
 reconocimientosmedicosmalaga.es, 1
 recordagrave.org, 1
-recordati.com.tr, 1
 recordmeeting.jp, 1
 recordmeeting.net, 1
 recordproduction.com, 1
@@ -127281,12 +127836,11 @@ recoverytoolbox.com, 1
 recoveryunplugged.com, 1
 recraftventures.com, 1
 recreatiewoningverzekeringen.nl, 1
-recriaagro.com.br, 1
 recriereciclagem.com.br, 1
 recruiterbox.com, 1
 recruiting-excellence-audit.de, 1
 recruiting.ai, 1
-recruitment.bg, 1
+recruitmentfamily.com, 1
 recruitpediacorp.com, 1
 recruitsecuritytraining.co.uk, 1
 recruitsecuritytraining.com, 1
@@ -127314,6 +127868,7 @@ recursosilimitados.tk, 1
 recursosimbiopos.com, 1
 recursosmi.com.br, 1
 recursosrev.tk, 1
+recvd.co, 1
 recycle.cf, 1
 recyclebin.email, 1
 recycledinorsett.co.uk, 1
@@ -127407,7 +127962,6 @@ redesim.ru, 1
 redeyecare.com, 1
 redeyeguatemala.tk, 1
 redeyenetworks.com, 1
-redfan.com, 1
 redfish.tk, 1
 redflare.com.au, 1
 redfog.com, 1
@@ -127428,6 +127982,8 @@ redgravity.net, 1
 redhackerteam.tk, 1
 redhandedsecurity.com.au, 1
 redhead.id.au, 1
+redhead.law, 1
+redheadandmachine.com, 1
 redheeler.com.br, 1
 redhillboardriders.tk, 1
 redhookchallenge.org, 1
@@ -127463,6 +128019,7 @@ redisgreen.com, 1
 redivis.com, 1
 redkite.se, 0
 redknothomes.com, 0
+redlab.sh, 1
 redlands.gov, 1
 redlandspd.gov, 1
 redlatampp.org, 1
@@ -127475,6 +128032,7 @@ redlineairdefence.com, 1
 redlineairdefense.ai, 1
 redlineairdefense.ca, 1
 redlineairdefense.com, 1
+redlinemanager.com, 1
 redlink.de, 1
 redlink.tk, 1
 redlinker.ml, 1
@@ -127515,7 +128073,6 @@ redravelyn.com, 1
 redraven.studio, 1
 redrealm.tk, 1
 redredfast.com, 1
-redrescue.com, 1
 redrivernm.gov, 1
 redrockrentalsllc.com, 1
 redroseart.com, 1
@@ -127584,6 +128141,7 @@ reececustom.com, 1
 reecesfitness.com, 1
 reed.io, 1
 reedablez.com, 1
+reedandcompanypc.com, 1
 reedgroup.com, 1
 reedia.co, 1
 reedia.co.uk, 1
@@ -127600,7 +128158,6 @@ reel-gmbh.de, 1
 reel360.com, 1
 reelaxmedia.com, 1
 reelchicago.com, 1
-reelectlhm.com, 1
 reelengine.online, 1
 reelgame.ml, 1
 reelix.za.net, 1
@@ -127643,9 +128200,11 @@ reference.be, 1
 referencement-local.info, 1
 referenceur.be, 1
 refernet.de, 1
+referralcode.com, 1
 referralforest.com, 1
 referrer.website, 1
 reffect.io, 1
+refina.ae, 1
 refinedimagelawnlandscape.ca, 1
 refinedinspectionservices.com, 0
 refinedlightingaz.com, 1
@@ -127725,6 +128284,7 @@ regalagro.md, 1
 regalautosport.com, 1
 regalcapitalwi.com, 1
 regalify.com, 1
+regalmafia.com, 1
 regalnepaltreks.com, 1
 regalosuhlala.com, 1
 regalpaintingfdl.com, 1
@@ -127756,6 +128316,7 @@ regensburg-repariert.de, 1
 regensburg.today, 1
 regent.ac.za, 1
 regentchair.com, 1
+regentinnovations.com, 1
 regentmovies.tk, 1
 regento.bg, 1
 regentsgarden.com.au, 1
@@ -127792,7 +128353,6 @@ regional-rabatt.de, 1
 regionalmissouri.com, 1
 regionethost.tk, 1
 regionethungaria.hu, 1
-regiongl.com, 1
 regionmedia.cf, 1
 regioplanverbindt.nl, 1
 regiosalland.nl, 1
@@ -127815,7 +128375,6 @@ registerguardcapital.com, 1
 registertovoteflorida.gov, 1
 registeryour.in, 1
 registr.io, 1
-registrace.online, 1
 registrar.pt, 1
 registrarindia.com, 1
 registrarplus.net, 1
@@ -127929,7 +128488,6 @@ reirei.cc, 1
 reisdemuthwiltgen.com, 1
 reisebuero-baader.de, 1
 reiseguiden.no, 1
-reisekostenabrechnung.online, 1
 reisen.ga, 1
 reisenbauer.ee, 0
 reisespill.no, 1
@@ -128030,6 +128588,8 @@ relayforlife.au, 1
 relayforlife.org.au, 1
 relayforlifecom.au, 1
 relaypay.io, 1
+relayswitch.ai, 1
+relayswitch.io, 1
 relayto.com, 1
 release-monitoring.org, 1
 releasedate.me, 1
@@ -128041,7 +128601,7 @@ relevanttomyinterests.com, 1
 releve-analyser.com, 1
 relevehk.com, 1
 reley.me, 1
-reliabilityweb.com, 1
+reliabilityweb.com, 0
 reliable99.com, 1
 reliablecanadianpharmacy.com, 1
 reliablegun.com, 1
@@ -128178,12 +128738,15 @@ remoteworkingpal.com, 1
 removalcellulite.com, 1
 removalsandstoragex.com, 1
 removalsmanandvan.org, 1
+removedata.com, 1
 removedrepo.com, 1
+removerse.io, 1
 remptmotors.com, 0
 remsenny.gov, 1
 remservices.ky, 1
 remsi-e.com, 1
 remsoft.com.br, 1
+remuapp.com, 1
 remuda.es, 1
 remuneracions.cat, 1
 remy-app.com, 0
@@ -128209,7 +128772,6 @@ renaultparow.co.za, 0
 renaulttygervalley.co.za, 0
 renaultvereeniging.co.za, 0
 renaultzambezi.co.za, 0
-rencia.com, 1
 rencontredemerde.fr, 1
 rendall.tv, 1
 rendatododia.xyz, 1
@@ -128322,7 +128884,6 @@ rentalharmony.co.za, 1
 rentalmobilbali.net, 1
 rentalseleutheraisland.com, 1
 rentalsport.it, 0
-rentalthread.com, 1
 rentamosandamios.com.mx, 1
 rentandamiosycasetas.com, 1
 rentandgoandalo.it, 1
@@ -128415,7 +128976,6 @@ replicagold.ml, 1
 replici.net, 1
 replikatelefon.tk, 1
 repliksword.com, 1
-repliqds.com, 1
 reply24.pro, 1
 replyflow.help, 1
 repobox.jp, 1
@@ -128447,7 +129007,6 @@ reportquest.com, 1
 reposaarenkuva.fi, 1
 reposeed.dev, 1
 reposeed.org, 1
-represent.us, 1
 represii.net, 1
 reproaccess.gov, 1
 reproductive-revolution.com, 1
@@ -128584,6 +129143,7 @@ resilience.sh, 1
 resiliencebox.com, 1
 resilientlouisianacommission.gov, 1
 resilienzatropical.it, 1
+resiliohabitat.fr, 1
 resiliumlabs.com, 1
 resimevi.tk, 1
 resina.it, 1
@@ -128600,7 +129160,6 @@ resmim.net, 1
 resmitatilveri.com, 1
 resoauth.support, 1
 resolent.com, 1
-resolute.bio, 1
 resolute.com, 0
 resolutionlife.co.nz, 1
 resolutionlife.com.au, 1
@@ -128629,6 +129188,8 @@ resourceguruapp.com, 1
 resources.flowfinity.com, 1
 resourcesmanagementcorp.com, 1
 resourcespace.com, 1
+respawnability.com, 1
+respawnlevelup.com, 1
 respawwn.com, 1
 respectmyprivacy.eu, 1
 respectmyprivacy.net, 1
@@ -128705,7 +129266,6 @@ restlesslegs.tk, 1
 resto-renaissance.be, 1
 restoclub.ru, 1
 restomojo.tk, 1
-restoraguard.com, 1
 restoran.cf, 1
 restoranlibertas.com, 1
 restorationcommercialroofing.com, 1
@@ -128854,7 +129414,6 @@ reuter-profishop.de, 0
 reuter.de, 0
 reuterhall.se, 1
 rev-crew.info, 1
-rev2it.co.za, 1
 reval.com, 1
 revalidatiekennisnet.nl, 1
 revaloriza.cf, 1
@@ -128875,9 +129434,11 @@ revelation.guru, 1
 revellecoaching.com, 0
 revellio.tk, 1
 revendeur-iptv-panel.com, 1
+revenee.xyz, 1
 revengeaisecurity.com, 1
 revengeofthesomething.tk, 1
 revenue-point.com, 1
+revenuecaptureai.com, 1
 revenuegrid.com, 1
 reverce.com, 1
 reverie.video, 1
@@ -128893,6 +129454,7 @@ reversemortgageguides.com, 1
 reversesouthafrica.com, 1
 reversetaxcalc.com, 1
 reversetransfer.org, 1
+revfront.org, 1
 revgen.life, 1
 review.jp, 1
 review247.ga, 1
@@ -128903,6 +129465,7 @@ reviewchecker.nl, 1
 reviewcourtfiling.com, 0
 reviewcourtorder.com, 0
 reviewdetector.ml, 1
+reviewed.com, 1
 reviewengin.com, 1
 reviewheaven.ml, 1
 reviewlegalbill.com, 0
@@ -128940,6 +129503,7 @@ revistafal.com, 1
 revistaligustinus.tk, 1
 revitalisierungs-akademie.de, 1
 revitcm.com, 1
+reviva.art, 1
 revivaengenharia.com, 1
 revivalinhisword.com, 1
 revivalpaintingtx.com, 1
@@ -128959,7 +129523,6 @@ revizoronline.tk, 1
 revloop.com, 1
 revmap.com, 0
 revologyanalytics.com, 1
-revolution-mining.com.au, 1
 revolution.net.nz, 1
 revolutionary.tk, 1
 revolutionaryaim-vienna.tk, 1
@@ -128973,6 +129536,7 @@ revolutionizingheartfailure.com, 1
 revolutionofbeauty.tk, 1
 revolutionofgaming.tk, 1
 revolware.com, 1
+revonexs.com, 1
 revosoft.de, 1
 revspace.nl, 0
 revthefox.co.uk, 1
@@ -129014,15 +129578,17 @@ rextie.com, 1
 rextomanawato4.tk, 1
 rexuy.com, 1
 rexvarrow.com, 1
+rexvarrow.net, 1
 rexvarrow117.com, 1
+rexvarrow117.net, 1
 rexvin.co.id, 0
 rexxworld.com, 1
 rey.id, 1
 reycomarine.com, 1
 reyesfernando.com, 1
-reyesholdings.com, 1
 reyesproject.com, 1
 reyeswraps.com, 1
+reyhankuyumculuk1988.com, 1
 reyher.cn, 1
 reyher.de, 1
 reyingdy.com, 1
@@ -129058,6 +129624,7 @@ rfec.com, 1
 rfeif.org, 1
 rfgwealthadvisory.com, 1
 rfhicusa.com, 1
+rflect.ch, 1
 rfn.cz, 1
 rfnews.tk, 1
 rfodistribution.co.za, 1
@@ -129082,7 +129649,6 @@ rgf.be, 1
 rgfundraising.com, 1
 rggraphics.mx, 1
 rgitabit.in, 1
-rgmdtri.ru, 1
 rgoods.com, 1
 rgpd-elearning.com, 1
 rgservice.ml, 1
@@ -129095,7 +129661,6 @@ rhanc.gov, 1
 rhand.org.tt, 1
 rhaniegghe.be, 1
 rhaniegghesoftwaresecurity.be, 1
-rhapsodiesofindigo.com, 1
 rhaugan.no, 1
 rhd.org, 1
 rhdiscovery.com, 1
@@ -129219,7 +129784,6 @@ ricedust.com, 1
 riceforafrica.net, 1
 ricelife.ch, 1
 ricettedellanonna.net, 1
-ricettesemplicieveloci.altervista.org, 1
 rich-ly.com, 1
 rich-ly.de, 1
 rich-ly.eu, 1
@@ -129233,6 +129797,7 @@ richard-mckinney.com, 1
 richard-purves.com, 1
 richardb.me, 0
 richardcrosby.co.uk, 1
+richarddesigns.co.za, 1
 richardepiggle.it, 1
 richardfixesit.com, 1
 richardharpur.com, 1
@@ -129290,6 +129855,7 @@ richlandwa.gov, 1
 richlewis.com, 0
 richlj.net, 1
 richlogic.blog, 1
+richmccrohan.com, 1
 richmond.com, 1
 richmondca.gov, 1
 richmondcountync.gov, 1
@@ -129366,7 +129932,6 @@ riederle.com, 0
 riedl-shk.de, 1
 riekko-orkesteri.fi, 1
 riemzac.com, 1
-rieo.com.br, 1
 riepe-email.de, 1
 riepe-mail.de, 1
 riepe.cc, 0
@@ -129378,12 +129943,11 @@ riess-ambiente.net, 0
 rieth-riley.com, 1
 rietspoppen.tk, 1
 rietveldacademie.nl, 1
-rifattareq.com, 1
 riffable.com, 1
 riffnation.tk, 1
 riffreporter.de, 0
 rifiutozero.it, 1
-riflajelemn.ro, 1
+riflajelemn.ro, 0
 rifledesign.co.uk, 1
 rift.pictures, 1
 riftroot.com, 1
@@ -129541,7 +130105,6 @@ rio.do, 1
 rioblanco.gov, 1
 riogrooming.com, 0
 rioinbox.com.br, 1
-riolista.com, 1
 rioloagolf.tk, 1
 riomi.org, 1
 riosoil.co.uk, 1
@@ -129561,6 +130124,7 @@ ripitout.eu, 1
 ripitout.nl, 1
 ripjar.com, 1
 ripon-wi.gov, 1
+riponfarmservices.com, 1
 ripp-it.com, 1
 ripper.store, 1
 ripple-prime.com, 1
@@ -129685,8 +130249,10 @@ rivaforum.de, 1
 rivals.space, 1
 rivalsa.cn, 1
 rivalsa.net, 1
+rivalsignals.com, 1
 rivalta.design, 1
 rivalyse.com, 1
+rivalyse.fr, 1
 rivastation.de, 1
 riveal.fr, 1
 riven.cloud, 1
@@ -129793,6 +130359,7 @@ rlalique.com, 1
 rlan.eu.org, 1
 rleeden.servehttp.com, 1
 rlglib.com, 1
+rlhproperties.com, 1
 rllinsure.com, 0
 rlmud.tk, 1
 rlove.org, 1
@@ -129810,7 +130377,6 @@ rmcbs.de, 1
 rmconsulting.com, 1
 rmdb.tk, 1
 rmdhnreza.my.id, 1
-rmdig.ai, 1
 rmdis.au, 1
 rmdlingerie.com.br, 1
 rmdscreen.com, 1
@@ -129847,7 +130413,6 @@ rmv.se, 1
 rmvalues.com, 1
 rmw-energy.de, 0
 rmyachting.com, 0
-rmyndharis.com, 1
 rn-prime-systems.com, 1
 rn29.me, 1
 rnag.ie, 1
@@ -129874,7 +130439,6 @@ roadbikes.tk, 1
 roadchefapprenticeships.co.uk, 1
 roaddoc.de, 1
 roadkillcustoms.com, 1
-roadlamp.com, 1
 roadless.org, 1
 roadpaint.pt, 1
 roadshow.co.nz, 1
@@ -129931,6 +130495,7 @@ robertglastra.com, 1
 robertgonzalez.tk, 1
 roberthurlbut.com, 1
 robertjkleincpa.com, 1
+robertkross.com, 1
 robertkrueger.de, 1
 robertlowdon.com, 1
 robertlysik.com, 1
@@ -129943,6 +130508,9 @@ robertoggarcia.tk, 1
 robertopazeller.ch, 1
 robertotettamanti.it, 1
 robertoullan.tk, 1
+robertpowell.com, 1
+robertpowell.net, 1
+robertpowell.org, 1
 robertrijnders.nl, 1
 robertsfinejewelers.com, 1
 robertsjoneslaw.com, 0
@@ -129995,12 +130563,14 @@ robloren.com, 1
 roblox.com, 1
 robloxenthusiasts.ga, 1
 robloxwatcher.com, 1
+robmoss2k.co.uk, 1
 robnicholls.co.uk, 1
 robobusiness.ga, 1
 robocop.no, 1
 robocorp.com, 1
 robodeidentidad.gov, 1
 roboform.com, 1
+robohash.org, 1
 roboland.ga, 1
 robomq.io, 1
 roboonline.tk, 1
@@ -130151,8 +130721,10 @@ rockymountainrolloffandwaste.com, 1
 rockymountainspice.com, 1
 rockymountva.gov, 1
 rockyourlife.gq, 1
+rockysown.com.au, 1
 rocssocial.com.au, 1
 rocssti.net, 1
+roctoolz.com, 1
 roda.la, 1
 rodab.party, 1
 rodacloud.ddns.net, 1
@@ -130206,6 +130778,7 @@ rodriguezmontero.com, 1
 roeckx.be, 1
 roedesonline.nl, 1
 roefja.com, 0
+roehrbein.de, 1
 roelenscitynews.ml, 1
 roelfs.org, 1
 roelhollander.eu, 1
@@ -130271,11 +130844,11 @@ rohrle.com, 1
 rohrmanreporting.com, 1
 rohrreinigung-zentrale.de, 1
 rohrstock.at, 1
+roi.fyi, 1
 roi4presenter.com, 1
 roiblozyxfswe.ga, 1
 roidteam.shop, 1
 rointe.online, 1
-roinvest.ai, 1
 roishopper.com, 1
 roisu.org, 0
 rojgarmandi.com, 1
@@ -130352,11 +130925,15 @@ romagnaoggi.it, 1
 romail.ml, 1
 romaindelfosse.fr, 1
 romainemurray.org, 1
+romainfourrat.com, 1
 romainlapoux.com, 1
 romainlapoux.fr, 1
 roman-pavlik.cz, 1
 roman.systems, 1
 romana.org, 1
+romance-verbs.com, 1
+romance-verbs.net, 1
+romance-verbs.org, 1
 romanceamor.com.pt, 1
 romancy.tk, 1
 romandaphotography.com, 1
@@ -130375,6 +130952,7 @@ romanos.tk, 1
 romanovka.ml, 1
 romanpavlodar.kz, 1
 romansa.net, 1
+romantical.ai, 1
 romanticdate.ga, 1
 romanticdate.gq, 1
 romanticdate.ml, 1
@@ -130419,6 +130997,7 @@ rommelwood.de, 1
 romo-holidays.de, 1
 romo-holidays.dk, 1
 romotion.xyz, 0
+rompipallone.it, 1
 romps.ai, 1
 romspedia.com, 1
 romun.net, 1
@@ -130507,7 +131086,6 @@ roomonline.tk, 1
 roomoutside.com, 1
 rooms.aero, 1
 roomstr.de, 1
-roomtolife.com, 1
 roopakv.com, 1
 rooph.ai, 1
 roorda-schilders.nl, 1
@@ -130555,12 +131133,19 @@ rootsmusicmanagement.tk, 1
 rootstation.de, 1
 rootsweb.com, 1
 rootusers.com, 1
+rootwerk.nl, 1
 rootxnetwork.de, 1
 roowanders.com, 1
 roozbeh.tk, 1
 rop.cx, 1
 ropd.info, 1
+ropeland.eu, 1
+ropo.co, 1
+ropo.co.uk, 1
+ropo.ltd, 1
 ropo.uk, 1
+ropo.work, 1
+ropoapps.com, 1
 ropspol.sk, 1
 roquebrunesurargens-tourisme.fr, 1
 roques.tk, 1
@@ -130623,6 +131208,7 @@ rosevillekindy.nsw.edu.au, 0
 rosewebdesignstudio.co.uk, 1
 rosewebdesignstudio.uk, 1
 rosfan.by, 1
+rosheet.com, 1
 roshiya.co.in, 1
 roshmed.com, 1
 roshtech.co.ke, 1
@@ -130666,7 +131252,6 @@ rossvalory.com, 1
 rossvillega.gov, 1
 rostclub.ro, 1
 rosten.tk, 1
-roster.co.jp, 1
 rostirolla.se, 0
 rostlau.be, 1
 rostov-aikido.tk, 1
@@ -130708,7 +131293,6 @@ rotential.com, 1
 rotespotsdam.tk, 1
 rothblueprint.com, 1
 rothbruederlein.tk, 1
-rothco.com, 0
 rothirsch.org, 1
 rothkranz.net, 1
 rothwellgornthomes.com, 0
@@ -130756,6 +131340,7 @@ roundball.tk, 1
 roundcube.mayfirst.org, 0
 rounder.pics, 1
 roundrock-locksmith.com, 1
+rounds.systems, 1
 roundtoprealestate.com, 0
 rousseau-agent.com, 1
 rousseau.co, 1
@@ -130773,9 +131358,9 @@ routeassess.com.au, 1
 routechoices.com, 1
 routeconverter.com, 1
 routeconverter.de, 1
+routedealz.de, 1
 routedlogic.net, 1
 routemates.tk, 1
-router.one, 1
 router24.info, 1
 router24.nl, 1
 routerun.jp, 1
@@ -130822,9 +131407,11 @@ roxotranslations.com, 1
 roxswinery.com, 1
 roxville.tk, 1
 roy-buehring.de, 1
+roy-leclair.com, 1
 roy.wang, 1
 roya.io, 1
 royacshop.com, 1
+royal-coatings.com, 1
 royal-flor.be, 1
 royal-flowers.dp.ua, 1
 royal-knights.tk, 1
@@ -130842,10 +131429,10 @@ royal876.com, 0
 royal88.com, 1
 royal8822.com, 0
 royal896.com, 0
-royal898.com, 0
 royal929.com, 0
 royal939.com, 1
 royalasianescorts.co.uk, 1
+royalastronomicalsociety.club, 1
 royalaubar.com, 1
 royalbluewa3.cc, 1
 royalcanin.es, 1
@@ -130887,6 +131474,7 @@ royaltube.net, 1
 royalty-market.com, 1
 royaltyexchange.com, 0
 royalvortex.co, 1
+royalwoodworksllc.com, 1
 royalworldservice.com.ua, 1
 royalyule.com, 1
 royauction.ca, 1
@@ -130896,11 +131484,15 @@ roycampbell.tk, 1
 royceandsteph.com, 1
 roycewilliams.net, 1
 royger.tk, 1
+royleclair.co, 1
 royoy.com, 1
+royplastique.com, 1
 royrevell.com, 1
 royveenendaal.com, 1
+royvousten.com, 1
 roywang.com, 1
 roywater.gov, 1
+royxiang.me, 1
 royzez.com, 1
 rozalisbengal.ro, 1
 rozalynne-dawn.ga, 1
@@ -130941,9 +131533,11 @@ rpm-oldtimer-events.ch, 1
 rpmdrivingschool.com.au, 1
 rpmglobal.com, 1
 rpmrecords.dk, 0
+rpmserviceview.com, 1
 rpn-sfera.ru, 1
 rpora.co, 1
 rpost.net, 1
+rpowell.co.uk, 1
 rpower.com, 1
 rpowerpos.com, 1
 rprp.co.uk, 1
@@ -130953,6 +131547,7 @@ rpschultz.de, 0
 rpsconsulting.in, 1
 rpts.edu, 1
 rpus.co, 1
+rpushd.cloud, 1
 rpy.xyz, 1
 rq-labo.jp, 1
 rqboard.online, 1
@@ -131060,7 +131655,6 @@ rsti-support.com, 1
 rstronic-martinique.com, 1
 rstsecuritygroup.co.uk, 1
 rsttraining.co.uk, 1
-rsudlimpung.com, 1
 rsuh.ru, 1
 rsvaachen.de, 1
 rsvp, 1
@@ -131104,6 +131698,7 @@ rtesport.eu, 1
 rtestore.eu, 1
 rtgame.co.uk, 1
 rtgnews.cf, 1
+rtholf.nu, 1
 rths.tk, 0
 rtidhonbe.com, 1
 rtjobsite.com, 1
@@ -131119,6 +131714,7 @@ rtsak.com, 1
 rtsar.ru, 1
 rtsh.es, 1
 rtsr.ch, 0
+rtstudy.com, 1
 rttechlaw.com, 1
 rttreservations.com, 1
 rttvvip.com, 1
@@ -131172,6 +131768,7 @@ ruber.cf, 1
 rubia.ca, 1
 rubiales.tk, 1
 rubic.tk, 1
+rubiconit.co, 1
 rubiconmortgagefund.com, 1
 rubiconwi.gov, 1
 rubidium.ml, 1
@@ -131181,7 +131778,6 @@ rubika.com.ua, 1
 rubinchyk.tk, 1
 rubinnadlan.co.il, 1
 rubirubli.tk, 1
-rubiswinebar.be, 1
 rubixhost.com.au, 1
 rubixstudios.com.au, 1
 rubixsys.com, 1
@@ -131386,7 +131982,6 @@ runningrabb.it, 1
 runningshows.tk, 1
 runosklep.pl, 1
 runpartner.com, 1
-runpresmetal.com, 1
 runrun.es, 1
 runrun.sk, 0
 runschrauger.com, 1
@@ -131585,6 +132180,7 @@ ruyatabirleri.com, 1
 ruyatabirlerin.gen.tr, 1
 ruzaevka.tk, 1
 ruzomberok.bike, 1
+ruzovyslon.cz, 1
 rv-level-assist.com, 1
 rv-lyfe.com, 1
 rva.gov, 1
@@ -131612,6 +132208,7 @@ rwb.charity, 1
 rwgamernl.ml, 1
 rwglaw.com, 1
 rwhapdentalservicesreport.net, 1
+rwlindustries.com, 1
 rwnpropertyservices.com, 1
 rwp7.com, 1
 rws-cc.com, 1
@@ -131659,7 +132256,6 @@ ryazan-news.ru, 1
 ryazancity.tk, 1
 rybak-opt.ru, 1
 rybak-russia.ru, 1
-rybalku.ru, 1
 rybarski.com, 1
 rybinsk.ga, 1
 rybnikmedercina.sk, 1
@@ -131687,7 +132283,6 @@ ryfma.com, 1
 ryger.no, 1
 rygiel.com.pl, 0
 rylin.net, 1
-rymanhp.com, 1
 rymanow.tk, 1
 rymergames.tk, 1
 rymshospital.com, 1
@@ -131809,7 +132404,6 @@ s4tips.com, 1
 s4ur0n.com, 1
 s4w.tech, 1
 s5197.co, 1
-s551.cc, 0
 s553.cc, 0
 s557.cc, 0
 s5g8.com, 1
@@ -131885,7 +132479,6 @@ sabinearendt.de, 0
 sabineforschbach.de, 1
 sabinehorelt.de, 1
 sabiniambientes.com.br, 1
-sabinov.sk, 1
 sabiote.com, 1
 sabiru-develop.web.id, 1
 sabisandsgamereserve.com, 1
@@ -131895,7 +132488,7 @@ sabo.co.in, 1
 saborcaribe.tk, 1
 saboresdamontanha.com.br, 1
 sabranie.com, 1
-sabriburhanoglu.com, 1
+sabreenly.com, 1
 sabrina-auer.tk, 1
 sabrinajoiasprontaentrega.com.br, 1
 sabrinajoiasvarejo.com.br, 1
@@ -131934,7 +132527,6 @@ sacibo.ga, 1
 sackmesser.ch, 1
 saco.tech, 1
 sacodealegria.com, 1
-sacprincesse.com, 1
 sacralis.com, 1
 sacralrp.com, 1
 sacramentocounty.gov, 1
@@ -131970,6 +132562,7 @@ sadiqstore.com, 1
 sadjawebsolutions.com, 1
 sadkodesign.com.ua, 1
 sado.im, 1
+sadoeriq.com, 1
 sadou.co.kr, 1
 sadou.kyoto.jp, 0
 sadoun.com, 1
@@ -132034,7 +132627,6 @@ safegold.ca, 1
 safegroup.pl, 1
 safeguardhosting.ca, 1
 safeguardproperties.com, 1
-safehero.com, 1
 safeheron.com, 0
 safeheron.vip, 1
 safehivebr.com, 1
@@ -132044,6 +132636,7 @@ safeinfra.nl, 1
 safejourney.education, 1
 safekidney.com.tw, 1
 safekom.ru, 1
+safeledge.io, 1
 safelink.asia, 1
 safemailer.org, 1
 safeme.ga, 1
@@ -132149,6 +132742,7 @@ sageit.in, 1
 sageitinc.com, 1
 sagenec.com, 1
 sagenesykkel.com, 1
+sagentix-ops.com, 1
 sageseeds.info, 1
 sagesolutionsllc.net, 1
 sagessesmodernes.com, 1
@@ -132200,7 +132794,6 @@ sahipleniyorum.com, 1
 sahipost.com, 1
 sahkotyot.eu, 1
 sahlcollection.com, 1
-sahneva.com, 1
 sahovski.com, 1
 sahpa.co.za, 0
 sai.be, 1
@@ -132217,7 +132810,6 @@ saidrive.net, 1
 saidrive.online, 1
 saidtezel.com, 0
 saieditor.com, 1
-saif.systems, 1
 saifalghazal.ae, 1
 saifenvision.com, 1
 saifoundation.in, 1
@@ -132328,6 +132920,7 @@ sajellisa.com, 1
 sajetekengineering.com, 1
 sajter.ga, 1
 saju.it, 1
+sajunan.cn, 1
 sak.pt, 1
 sakac.cz, 0
 sakainvest.com, 1
@@ -132379,6 +132972,7 @@ salas.tk, 1
 salasbanquetes.cl, 1
 salat-s-krevetkami.ru, 1
 salati.tk, 1
+salaunescountrydans.fr, 1
 salboy.co.uk, 1
 salce.com.au, 1
 sald.us, 1
@@ -132416,6 +133010,7 @@ salesdivisie.nl, 1
 salesdock.be, 1
 salesdock.de, 1
 salesdock.nl, 1
+salesecostaimoveis.com.br, 1
 salesflare.com, 1
 salesforce-communities.com, 1
 salesforce-experience.com, 1
@@ -132460,7 +133055,6 @@ salinevilleoh.gov, 1
 salisburylehighpa.gov, 1
 salisburyreds.co.uk, 1
 salisucre.fr, 1
-salkala.store, 1
 salland.com, 1
 salland.events, 1
 salland1.nl, 1
@@ -132483,7 +133077,6 @@ salminencrane.tk, 1
 salmo-rybak.ru, 1
 salmon.pt, 1
 salmonde.de, 1
-salmondefense.org, 1
 salmonella.co.uk, 1
 salmonrecovery.gov, 1
 salmotierra-salvatierra.com, 0
@@ -132493,7 +133086,7 @@ salomeateliernails.com, 1
 salomon.kz, 1
 salomon.ro, 1
 salomonsports.co.il, 1
-salomus.fi, 1
+salomus.fi, 0
 salon-de-patchouli.com, 1
 salon-hinata.biz, 1
 salon-largo.com, 1
@@ -132578,6 +133171,7 @@ salvadorinfantil.tk, 1
 salvalartesicilia.it, 1
 salvameblog.tk, 1
 salvatorenoschese.it, 1
+salvatorepesti.com, 1
 salzamt.tk, 1
 salzburg-erfahren.at, 1
 salzburg-verkehr.at, 1
@@ -132618,7 +133212,6 @@ sambot22.tk, 1
 sambuchanan.tk, 1
 sambull.org, 1
 samcera.gov, 1
-samcla.us, 1
 samclarke.com, 1
 samclarke.uk, 1
 samcollin.be, 1
@@ -132701,7 +133294,6 @@ samoylov.gq, 1
 samoylyk.net, 0
 samozdraw.ga, 1
 sampaguide.com, 1
-sampath.lk, 0
 sampathbalaji.com, 1
 sampati.com.br, 1
 sampatjewelers.com, 1
@@ -132735,7 +133327,6 @@ samuelgd.com, 1
 samuelgiger.com, 1
 samueljackhill.com, 1
 samuelkeeley.com, 1
-samuelkuhlmann.com, 1
 samuelkyalo.tk, 1
 samuelphotos.com, 1
 samuels-graphics.tk, 1
@@ -132814,7 +133405,6 @@ sandbox.i.ng, 1
 sandbox.mydigipass.com, 0
 sandcastle.eu.org, 1
 sanddev.com, 1
-sandeh.qa, 1
 sandelduggal.com, 0
 sanderdesign.tk, 1
 sanderdorigo.nl, 1
@@ -132829,7 +133419,6 @@ sandervanderstap.nl, 1
 sandesh.tk, 1
 sandetailing.ru, 1
 sandfield.co.nz, 1
-sandfloor.com, 1
 sandhitransformer.xyz, 1
 sandholt.is, 1
 sandiadevgroup.com, 1
@@ -132867,7 +133456,7 @@ sandres.com, 1
 sandrinesite.tk, 1
 sandrolittke.de, 1
 sandrproperty.com, 0
-sandscapital.com, 1
+sandscapital.com, 0
 sandsclan.tk, 1
 sandspoint.gov, 1
 sandssteelservices.com, 1
@@ -132899,6 +133488,7 @@ sanfernando.tk, 1
 sanfranciscotech.co, 1
 sangabriel.gov, 1
 sangamonil.gov, 1
+sangeetsatheesan.com, 1
 sangen.ml, 1
 sangheon.com, 1
 sangina.eu, 1
@@ -132966,6 +133556,7 @@ sanne-content.de, 1
 sanneburen.nl, 1
 sannefoltz.com, 1
 sannhakhoa.vn, 1
+sannidhi.one, 1
 sanniescustoms.com, 1
 sannikfk.gq, 1
 sanodent-focsani.ro, 1
@@ -132987,7 +133578,6 @@ sanplusplus.ru, 1
 sanpure.in, 1
 sanrafaelvigo.org, 1
 sanraizu.top, 1
-sanroque.es, 1
 sans-hotel.com, 1
 sans-papiers.ch, 1
 sansable.com, 1
@@ -132995,7 +133585,6 @@ sansairyu-kuyoukai.com, 1
 sansdb.io, 0
 sansdict.ml, 1
 sansgetirsin.com, 1
-sanshoku.moe, 1
 sanskrit.pub, 1
 sanskrit.site, 1
 sanskritlexicon.com, 1
@@ -133019,7 +133608,6 @@ santacruzca.gov, 1
 santacruzcountyca.gov, 1
 santacruzgalapagoscruise.com, 1
 santafetx.gov, 1
-santahildegarda.co, 1
 santaluciatirajana.com, 1
 santamargarita.tk, 1
 santamariadelaisla.tk, 1
@@ -133030,6 +133618,7 @@ santander.com, 1
 santanderassetmanagement.es, 0
 santanderibc.com, 0
 santandertrade.com, 1
+santannabiscotto.com.br, 1
 santantonio.tk, 1
 santapace.com.br, 1
 santapola.es, 1
@@ -133062,7 +133651,6 @@ santiagomeli.com.ar, 1
 santibanezdetera.tk, 1
 santibz.es, 1
 santigl.es, 1
-santimb.photos, 1
 santippolito-borgo.tk, 1
 santjoandevilassar.tk, 1
 santmark.eu, 1
@@ -133089,7 +133677,6 @@ sanvin.co.in, 1
 sanweb.info, 1
 sanyangwood.shop, 1
 sanzonyvoz.com.br, 1
-saochang.com, 1
 saodonato.com, 1
 saolucasimagem.com.br, 1
 saoneth.pl, 1
@@ -133133,7 +133720,6 @@ sapphirebet.com, 1
 sapphireblue.me, 1
 sapphireservicesga.com, 1
 sapporo-asaichi.com, 1
-sapporo.coop, 1
 sapporo.ga, 1
 sapprendre.ch, 0
 saprosgaragedoors.com, 1
@@ -133277,6 +133863,7 @@ saschabruemmer.de, 1
 saschamayr.com, 1
 sascorp.co.uk, 1
 sascorp.es, 1
+sasesolutions.co.uk, 1
 sash.pw, 1
 sasha-escort-frankfurt.com, 1
 sashabognibov.tk, 1
@@ -133301,10 +133888,8 @@ sastd.com, 1
 sasthyaseba.com, 1
 sastradinata.com, 1
 sasugadesign.com, 1
-sasusaku.com, 1
 sasyabapi.com, 1
 sat-p.tk, 1
-sat4all.com, 1
 sata-group.com, 1
 satai.dk, 1
 satal.in, 1
@@ -133463,7 +134048,6 @@ savemyexams.co.uk, 1
 savemyleads.com, 1
 savemylicence.co.uk, 1
 saveolga.tk, 1
-saveoncraft.com, 1
 saveora.com, 1
 savestatecentral.tk, 1
 savesubs.com, 1
@@ -133542,6 +134126,7 @@ saxoncreative.com, 1
 saxophone.tk, 1
 saxotrader.com, 1
 saxynele.tk, 1
+sayakdhar.com, 1
 sayansamanta.com, 0
 sayany.tk, 1
 sayara.parts, 1
@@ -133562,9 +134147,9 @@ saykiri.com, 1
 saylorsaccountant.com, 1
 saymeter.com, 1
 sayori.link, 1
+sayotte.com, 1
 sayprepay.com, 1
 saythat.sh, 1
-sayura.net, 1
 sayver22.com, 1
 sayyoyo.com, 1
 saz-it.de, 1
@@ -133642,12 +134227,10 @@ sbspectr.ru, 1
 sbspp.ru, 1
 sbsrv.ml, 1
 sbst.gov, 1
-sbstatesman.com, 1
 sbstattoo.com, 1
 sbstechnology.pl, 1
 sbtrails.org, 1
 sby-tampere.tk, 1
-sbyra.se, 1
 sc-artworks.co.uk, 0
 sc-kantine.de, 1
 sc-zhetisu.kz, 1
@@ -133709,7 +134292,6 @@ scandi-home.ru, 1
 scandinavia.ga, 1
 scandinavian.net, 1
 scandinaviancorner.tk, 1
-scandinavianhistorytours.se, 1
 scandinaviantraveler.com, 1
 scandiweb.com, 1
 scandocs.ai, 1
@@ -133738,6 +134320,7 @@ scapin.dk, 1
 scapp9565.xyz, 1
 scappoose.gov, 1
 scarabcoder.com, 1
+scarabs.xyz, 1
 scaracloud.ddns.net, 1
 scarafaggio.it, 1
 scarboroughscrapcars.com, 1
@@ -133810,7 +134393,6 @@ schaafenstrasse.koeln, 1
 schachburg.de, 1
 schack.dk, 1
 schadehulpservice.nl, 1
-schadenersatz.com, 1
 schaedlingsbekaempfung.tk, 1
 schaeffershop.com, 1
 schaerding-innovativ.at, 1
@@ -134029,6 +134611,7 @@ scholledev.com, 1
 scholohost.tk, 1
 scholtensupport.nl, 0
 scholven.marketing, 1
+scholz-kallies.de, 1
 schonstedt.com, 1
 school-22.tk, 1
 school-27-lpr.tk, 1
@@ -134123,7 +134706,7 @@ schuermannhof.de, 1
 schuetzenverein-haselbach.de, 1
 schuhbeck.tk, 1
 schuhbedarf.de, 1
-schuhwelt.de, 1
+schuhhaus-kocher.de, 1
 schuhzoo.de, 1
 schuim.com, 1
 schuka-ai.ru, 0
@@ -134190,7 +134773,6 @@ schwimmspass.schule, 1
 schwinabart.com, 1
 schworak.com, 0
 schwub.de, 1
-sci-dril.net, 1
 sci-internet.tk, 1
 sci-rjb.fr, 1
 sci.com, 1
@@ -134232,7 +134814,6 @@ scienceweb.tk, 1
 sciencex.com, 1
 sciencexpo.org.za, 1
 scientia.ga, 1
-scientific-drilling.net, 1
 scientific-socialism.cf, 1
 scientific-socialism.ga, 1
 scientific-socialism.ml, 1
@@ -134243,7 +134824,7 @@ scifabour.tech, 1
 scifisatellite.com, 1
 scifplus.com, 1
 scifsafe.com, 1
-scigacz.pl, 1
+scigacz.pl, 0
 scigov.xyz, 1
 scijinks.gov, 1
 sciolism.de, 1
@@ -134337,7 +134918,6 @@ scorpiotankers.com, 1
 scortrio.com, 1
 scothauscounseling.com, 1
 scotiabank.ca, 1
-scotlandrun.com, 1
 scotscoop.com, 1
 scott-lacy.com, 1
 scott-smith.us, 1
@@ -134363,6 +134943,7 @@ scottishcca.co.uk, 1
 scottishseniorsgolf.com, 1
 scottlabz.com, 1
 scottlanderkingman.com, 0
+scottmortimer.net, 1
 scottniven.tk, 1
 scottpilgrim.tk, 1
 scottrae.me.uk, 1
@@ -134456,13 +135037,13 @@ screentimelabs.com, 1
 screenunlocked.com, 1
 screenwalker.de, 1
 screenwatermarksoftware.com, 1
+screenwiselearning.com, 1
 screenwriter.tk, 1
 screfer.com, 1
 screvencosheriffga.gov, 1
 screvencountyga.gov, 1
 scribbler.monster, 1
 scribbler.tk, 1
-scribbles.tools, 1
 scribd.com, 1
 scribemutual.com, 1
 scripo-bay.com, 1
@@ -134487,7 +135068,6 @@ scroar.net, 1
 scrod.me, 1
 scroll-to-top-button.com, 1
 scrollbots.com, 1
-scrooge.exchange, 1
 scroollocker.tk, 1
 scrot.de, 1
 scruffy.ga, 1
@@ -134501,6 +135081,7 @@ scrutinyai.io, 1
 scryfall.com, 1
 scrylytics.com, 1
 scrypro.com, 1
+scs.ms, 1
 scsd.si, 1
 scservis.cz, 1
 scsp.ai, 1
@@ -134552,10 +135133,8 @@ sdaniel55.com, 1
 sdarcc.gov, 1
 sdayman.com, 1
 sdb.aero, 1
-sdbc.com, 1
 sdbehavioralhealth.gov, 1
 sdbidentity.nl, 1
-sdc-uae.ae, 1
 sdcardrecovery.de, 1
 sdcargo.net, 1
 sdcitytimes.com, 1
@@ -134574,6 +135153,7 @@ sdguitdagingen.gent, 1
 sdhb.cz, 1
 sdhblatnice.cz, 1
 sdhblatnice.eu, 1
+sdhcbonds.com, 1
 sdhcounselling.co.uk, 1
 sdipolanight.co.uk, 1
 sdis-trib.fr, 1
@@ -134582,7 +135162,6 @@ sdkco.net, 1
 sdl.co.at, 1
 sdlv.de, 1
 sdmcenter.org, 1
-sdmed.com, 1
 sdmetrofire.gov, 1
 sdmmp.com, 1
 sdn.cz, 1
@@ -134630,7 +135209,6 @@ seadrive.cc, 1
 seadus.ee, 1
 seaemporium.com, 1
 seafoodcityci.com, 0
-seagrace.com, 1
 seagrass-salcombe.com, 1
 seagull-seafarer.org, 1
 seahaweb.org, 1
@@ -134677,6 +135255,7 @@ seara-staging.net, 1
 searacon.nl, 1
 searc.tech, 0
 search, 1
+search-22.com, 1
 search-net.tk, 1
 search.gov, 1
 search.yahoo.com, 0
@@ -134715,7 +135294,6 @@ searxng.com, 1
 seashkey.com, 1
 seasidestudios.co.uk, 1
 seasistent.tk, 1
-seasoninghouse.com, 1
 seasonlevel.com, 1
 seasonsboutique.com.au, 1
 seasonsof.berlin, 1
@@ -134754,6 +135332,7 @@ seaworld.com.au, 1
 seaworldcarnivale.com.au, 1
 seaworldresort.com.au, 1
 seawrapco.com, 1
+seayora.com, 1
 seb.surf, 1
 sebald.com, 1
 sebald.org, 1
@@ -134852,7 +135431,7 @@ secondcq.org, 1
 seconde-vie.immo, 1
 secondhome.vn, 1
 secondlife.tk, 1
-secondmeasure.com, 0
+secondmeasure.com, 1
 secondnature.bio, 1
 secondperson.net, 1
 secondround.ch, 1
@@ -134866,6 +135445,7 @@ seconfig.sytes.net, 1
 secong.tk, 1
 secos.rs, 1
 secoseal.de, 1
+secourisme-prevention.fr, 1
 secpatrol.de, 1
 secpoc.online, 1
 secre.cy, 1
@@ -134917,6 +135497,10 @@ sectigostore.com, 1
 section.io, 1
 section508.gov, 1
 section77.de, 1
+sectiontotal.com, 1
+sector-codes.com, 1
+sector-codes.net, 1
+sector-codes.org, 1
 sector.zone, 1
 sector7.nu, 1
 sectrans.tk, 1
@@ -134949,6 +135533,7 @@ secureapplicationaccess.com, 1
 secureauth.com, 1
 securebot.ga, 1
 securebuildingaccess.com, 1
+securebydesign.be, 1
 securebytenetworks.com, 1
 securebytes.be, 1
 securecheck360.com, 1
@@ -134969,6 +135554,7 @@ secureim.de, 1
 secureinfo.pl, 1
 securelect-inspection.com, 1
 securelogin.nu, 1
+securenodefx.com, 1
 secureo.at, 0
 secureobscure.com, 1
 secureonline.co, 1
@@ -134983,6 +135569,7 @@ securesite.pro, 1
 securesiteaccess.com, 1
 securesouls.com, 1
 securestage.com, 1
+securestrike.co.uk, 1
 securesuite.co.uk, 0
 securetalks.com.br, 1
 securetaxcpa.com, 1
@@ -135027,7 +135614,6 @@ securitybrief.in, 1
 securitybrief.news, 1
 securitybymatt.com, 1
 securitycin.com, 1
-securitydealer.ai, 0
 securitydelta.nl, 1
 securityengineeringcommons.org, 1
 securityfest.com, 1
@@ -135088,7 +135674,6 @@ see-now.co, 1
 see-you.co, 1
 see.you, 1
 seearmenia.tk, 1
-seeaway.com.br, 1
 seebetterlab.com, 1
 seebeyondsugar.com, 1
 seecdn.com, 1
@@ -135107,6 +135692,7 @@ seedmedia.in, 1
 seedno.de, 1
 seedpodmedia.com, 1
 seedsalp.com, 1
+seedsofchangebyleigh.com, 1
 seedspark.com, 1
 seedsystemcoaching.com, 1
 seedtracker.org, 1
@@ -135115,10 +135701,10 @@ seefeldbilder.at, 1
 seeger-gesundheit.de, 1
 seehisnudes.com, 0
 seeinred.tk, 1
+seekapi.cc, 1
 seekicon.com, 1
 seekingalpha.com, 1
 seekitfirst.com, 1
-seeknoor.com, 1
 seeks.ru, 1
 seeksupply.ga, 1
 seelenfriedenstaube.de, 1
@@ -135146,7 +135732,6 @@ seetheprogress.eu, 1
 seetheprogress.net, 1
 seetheprogress.org, 1
 seethesystem.com, 1
-seethis.place, 1
 seetow.sg, 1
 seetv.ga, 1
 seeusercontent.com, 1
@@ -135339,6 +135924,7 @@ selftech.tk, 1
 selftend.org, 1
 selfvita.com, 1
 selfycheck.it, 1
+selibiks.com, 1
 selimcerkezi.tk, 1
 selistina.tk, 1
 selkiemckatrick.com, 1
@@ -135392,6 +135978,7 @@ selt.info, 1
 seltek.su, 1
 seltendoof.de, 1
 selvaggialucarelli.blog, 1
+selvat.ai, 1
 selwyn.cc, 1
 sema4.ai, 1
 semacode.com, 1
@@ -135455,6 +136042,7 @@ semrecc.gov, 1
 semrush.com, 1
 sems-cnm.net, 1
 semsec.net, 1
+semseospecialist.com, 1
 semtinde.com, 0
 semuasekolah.com, 1
 semver.ca, 1
@@ -135509,7 +136097,6 @@ sendigperu.com, 1
 sendingbee.com, 1
 senditvia.email, 1
 sendmail.com, 1
-sendnetworkiowa.com, 1
 sendnomi.com, 1
 sendo.info, 1
 sendonce.io, 1
@@ -135527,6 +136114,7 @@ sendto.ca, 1
 sendtokhalie.com, 1
 sendtrix.nl, 0
 sendwithses.com, 1
+sendy.gg, 1
 sendy.land, 1
 sendzik.eu, 1
 senecailpd.gov, 1
@@ -135562,6 +136150,7 @@ senkyo.watch, 1
 senly.ai, 1
 senmoni-online.jp, 1
 senneeeraerts.be, 1
+sennel.net, 1
 sennik.tk, 1
 senoctarsoft.tk, 1
 senok.ml, 1
@@ -135640,7 +136229,6 @@ sentirev.com, 1
 sentirmebien.org, 1
 sentitvia.email, 1
 sentmail.ga, 1
-sento.website, 1
 sentor.se, 1
 sentorsecurity.com, 1
 sentral.com, 1
@@ -135688,6 +136276,7 @@ seobook2015.gq, 1
 seobook2016.gq, 1
 seoclubs.tk, 1
 seocluj.com, 1
+seocoach.io, 1
 seocompare.co.uk, 1
 seocontents24.tk, 1
 seocraft.me, 1
@@ -135788,7 +136377,6 @@ sepadental.com.my, 0
 separacioniglesiaestado.tk, 1
 separate.ly, 1
 sepehrmahan.com, 1
-sepiadoc.com, 1
 sepiarestaurant.com.au, 1
 sepio.systems, 1
 seplatenergy.com, 1
@@ -135821,8 +136409,8 @@ sequencing.com, 1
 sequentialtech.com, 1
 sequentra.net, 1
 sequentraqa.com, 1
-sequenz.ai, 1
 sequitur.tech, 1
+sequoiaseguros.com.ar, 1
 sequre.ch, 1
 ser-it.pl, 1
 sera.jp, 1
@@ -135890,6 +136478,7 @@ sergeykozharinov.com, 1
 sergi.tk, 1
 sergicoll.cat, 1
 sergio-rivero.tk, 1
+sergioarrais.pt, 1
 sergiochica21.tk, 1
 sergiocv.com, 1
 sergioforsanmateo.com, 1
@@ -135930,6 +136519,7 @@ serizon.net, 0
 serkanyarbas.com.tr, 1
 serkozh.me, 1
 sermerkt.is, 1
+sermescro.com, 1
 sernate.com, 1
 seroquel50mg.tk, 1
 seroquelonline.ga, 1
@@ -135957,6 +136547,7 @@ serranos.eu, 1
 serrato.date, 1
 serrature.roma.it, 1
 serreshikeclub.tk, 1
+serrurerie-linthout.be, 1
 sertaobom.eco.br, 1
 sertaovivo.tk, 1
 sertim.tk, 1
@@ -136198,7 +136789,6 @@ setphaserstostun.org, 0
 setpointmedical.com, 1
 setsport.es, 1
 settberg.de, 1
-settembre.com, 1
 setterirlandes.com.br, 1
 settimanadellascienza.it, 1
 settle.gg, 1
@@ -136220,6 +136810,7 @@ seucreditodigital.com.br, 1
 seungbu.com, 1
 seutens.be, 1
 sev-news.ru, 1
+sevaqu.com, 1
 sevaro.com, 1
 sevastopol-news.com, 1
 sevastopol-news.ru, 1
@@ -136237,7 +136828,9 @@ sevengang.tk, 1
 sevenicealimentos.com.br, 1
 sevenmarksstudios.com, 1
 sevenrooms.com, 0
+sevensdragons.de, 1
 sevenseasons.bg, 1
+sevenstepssupport.com, 1
 sevenstudioconfigurator.ph, 1
 sevensymbolsofkwanzaa.com, 1
 seventwentynine.com, 1
@@ -136270,11 +136863,11 @@ sewfinesse.com, 1
 sewifurs.org, 1
 sewing-machines.com.ua, 1
 sewing-world.ru, 1
-sewingtales.com, 0
 seworld.ml, 1
 sewtracker.com, 1
 sex-test.com, 1
 sex-vergleich.com, 1
+sexandrelationships.ru, 1
 sexandthecitty.tk, 1
 sexastr.club, 1
 sexastr.com, 1
@@ -136495,10 +137088,16 @@ sgo-overbetuwe.nl, 1
 sgomberacantine.it, 1
 sgomberafacile.it, 1
 sgomberi.liguria.it, 1
+sgombero.brescia.it, 1
 sgombero.caserta.it, 1
 sgombero.it, 1
+sgombero.mantova.it, 1
 sgombero.marche.it, 1
+sgombero.modena.it, 1
+sgombero.palermo.it, 1
+sgombero.reggioemilia.it, 1
 sgombero.roma.it, 1
+sgombero.varese.it, 1
 sgomberocantine.it, 1
 sgomberofriuli.it, 1
 sgomberoroma.it, 1
@@ -136699,13 +137298,10 @@ shantiyoga.ro, 1
 shanwong.com, 1
 shanwong.design, 1
 shanxiapark.com, 1
-shanxiu.com, 1
 shaobi.ng, 1
 shaofu.cf, 1
 shaolin-kungfu.tk, 1
 shaolinzentrum.de, 1
-shaoning.com, 1
-shaori.com, 1
 shaoxia.xyz, 0
 shape.pink, 1
 shapecard.ai, 1
@@ -136715,7 +137311,6 @@ shapeofplay.com, 1
 shapers-production.fr, 0
 shapes-audio.dk, 1
 shapesouthcarolina.gov, 1
-shapeyourcityhalifax.ca, 1
 shapr3d.com, 1
 sharaf.net, 1
 sharanyan.com, 1
@@ -136732,7 +137327,6 @@ sharebot.ga, 1
 sharedalbumsf.com, 1
 sharedgoals.co, 1
 sharedhealthmb.ca, 1
-sharedreview.com, 1
 shareduct.com, 1
 sharefox.eu, 0
 sharefunfacts.com, 1
@@ -136828,7 +137422,7 @@ shaunallen.co.uk, 1
 shaunandamyswedding.com, 1
 shaunc.com, 1
 shaundanielz.com, 1
-shaunleishmanportfolio.com, 1
+shaunpatrickstewart.com, 1
 shavedpics.com, 1
 shavedpussy.tv, 1
 shavedpussypics.com, 1
@@ -136898,10 +137492,11 @@ sheepfriends.com, 1
 sheeprock.tk, 1
 sheepsound.tk, 1
 sheet.host, 0
-sheetaldharshan.me, 1
 sheetengine.net, 1
 sheetflowpro.com, 1
 sheetmetalworkers397.com, 1
+sheetviewer.net, 1
+sheetviewer.org, 1
 sheezy.art, 1
 sheezy.games, 1
 sheezy.wiki, 1
@@ -136946,6 +137541,7 @@ shelt.com, 1
 shelter.money, 1
 shelterislandtown.gov, 1
 shelterofflint.org, 1
+shelterreadyweather.com, 1
 sheltieplanet.com, 1
 sheltonassociates.net, 1
 sheltonvirtual.com, 1
@@ -136974,7 +137570,6 @@ shenshisuo.cn, 1
 shentengtu.idv.tw, 1
 shentow.com, 1
 sheo-tech.fr, 1
-shepherdintelligence.org, 1
 shepherdsfriendly.co.uk, 1
 shepherdshouse.org, 1
 shepherdsvilleky.gov, 1
@@ -137002,7 +137597,6 @@ shermancountyne.gov, 1
 shermanms.gov, 1
 shermanshebcowi.gov, 1
 shermantwphuronmi.gov, 1
-sherpa-ai.fr, 1
 sherpa.blog, 1
 sherpnortheast.com, 1
 sherrikelley.com, 0
@@ -137015,6 +137609,7 @@ shertogenboschtimemachine.nl, 1
 sherules.com, 1
 shervinbeauty.com, 1
 shervinsafineh.com, 1
+sheshanratnam.com, 1
 shesherownceo.com, 1
 shespeakssport.co.za, 1
 shessowild.com, 1
@@ -137053,7 +137648,6 @@ shielder.it, 1
 shieldnet.tk, 1
 shieldnsheath.com, 1
 shieldome.com, 1
-shieldpeacemakers.org, 1
 shields.house, 1
 shieldsair.com, 1
 shieldshed.com, 1
@@ -137127,6 +137721,7 @@ shineleds.ga, 1
 shineon.biz, 1
 shineprodetail.nl, 1
 shines.ml, 1
+shinetech.dk, 1
 shinetsu-elec.sg, 1
 shineweb.co.ke, 1
 shinglereplacementlv.com, 1
@@ -137153,7 +137748,6 @@ shiomiya.com, 1
 shiovawn.net, 1
 ship-technology.com, 1
 shipamax.com, 1
-shipanza.io, 1
 shipard.com, 1
 shipard.cz, 1
 shipard.org, 1
@@ -137177,7 +137771,7 @@ shippercenter.info, 1
 shipping-trade.ga, 1
 shippingbo.com, 1
 shippingenius.com, 1
-shippingszn.com, 0
+shippingszn.com, 1
 shipshewana.gov, 1
 shipsparrot.com, 1
 shiptape.in, 1
@@ -137191,7 +137785,8 @@ shiqi.tv, 1
 shiqi1.com, 1
 shiqishidai.cc, 1
 shiqisifu.cc, 1
-shiralee.com, 1
+shirabia.com, 1
+shirabia.jp, 1
 shiraminerals.ltd, 1
 shiranaitenshi.tk, 1
 shirazi.tk, 1
@@ -137229,11 +137824,12 @@ shitposts.se, 1
 shitproductions.org, 1
 shittywok.tk, 1
 shiva-temple.tk, 1
+shiva.ng, 1
 shivamber.com, 1
 shivammathur.com, 1
+shivangswain.com, 1
 shivenjoshi.com, 1
 shiwa-shop.ml, 1
-shiwu.com, 1
 shixunet.net, 0
 shiyouqkl.com, 1
 shizoworld.de, 1
@@ -137281,7 +137877,6 @@ shoekeys.lt, 1
 shoelevel.com, 1
 shoenji.net, 1
 shoerenew.ca, 1
-shoesexpo.com, 1
 shoesoutlet.tk, 1
 shoestorebiz.tk, 1
 shoestorenet.tk, 1
@@ -137357,7 +137952,6 @@ shophumm.com.au, 1
 shophuntingtonfoodplaza.com, 1
 shopic.co, 0
 shopific.co, 1
-shopific.com, 1
 shopifycloud.com, 1
 shopikal.com, 1
 shopindianproducts.com, 1
@@ -137558,6 +138152,7 @@ shore.co.il, 1
 shorecomp.com, 1
 shoredweb.com, 1
 shorehamfort.co.uk, 1
+shorehours.com, 1
 shorelinehotel.ie, 1
 shorelinelaserdesigns.com, 1
 shorelinewebdesigns.com, 1
@@ -137567,6 +138162,7 @@ shorewoodmn.gov, 1
 shorewoodwi.gov, 1
 shorifhussain.tk, 1
 shorinkarate.tk, 1
+shorix.io, 1
 shornehasim.co.il, 1
 shoroskopy.cz, 1
 shorshield.com, 1
@@ -137735,6 +138331,8 @@ shuletime.ml, 1
 shulman.tk, 1
 shulyaka.org.ru, 1
 shuma.ga, 1
+shumeitui.com, 1
+shumeiw.com, 1
 shumnyj-istochnik.tk, 1
 shumorihira.com, 1
 shumov.tk, 1
@@ -137783,9 +138381,11 @@ shymeck.pw, 1
 shymeck.xyz, 1
 shymka.ru, 1
 shypset.com, 1
+shystars.com, 1
 shytok.net, 0
 shyuka.me, 1
 si-map.fr, 1
+si-unicron.com, 1
 si.insure, 1
 si.to, 1
 si2b.fr, 1
@@ -138038,14 +138638,17 @@ signalstuff.com, 1
 signattio.com, 1
 signatu.com, 1
 signature365.com, 1
+signatureapp.de, 1
 signaturecrs.com, 1
 signaturedallas.com, 0
 signatureplants.co.nz, 1
+signatureprivatetours.com, 1
 signaturereport.org, 1
 signaturerx.co.uk, 1
 signaturesmilesstudio.com, 0
 signaturewindowstexas.com, 1
 signcreative.de, 1
+signedas.com, 1
 signeddocsrepublic.com, 1
 signeen.com, 1
 signeen.net, 1
@@ -138076,6 +138679,7 @@ signs4vehicles.co.uk, 1
 signsdance.uk, 1
 signsforhope.org, 1
 signsny.com, 1
+signsofthetimes.life, 1
 signtourshungary.com, 1
 signtul.com, 0
 signup.ly, 1
@@ -138104,6 +138708,7 @@ sihuysw.com, 1
 sihy.uk, 1
 siiiiiixth.com, 1
 siika.solutions, 1
+siikajokilaakso.fi, 1
 siimonreynolds.com, 1
 siirakutuulepark.ee, 1
 sijimi.cn, 1
@@ -138137,7 +138742,7 @@ sildenafilcitrate100mg.ga, 1
 sile.edu.sg, 1
 silenceisacrime.org, 1
 silenci.cz, 1
-silent-clean.de, 1
+silent-clean.de, 0
 silent.se, 1
 silentartifact.org, 1
 silentdream.tk, 1
@@ -138148,6 +138753,7 @@ silentsky.tk, 1
 silentsystem.it, 1
 silentundo.org, 1
 silesianus.pl, 1
+silex.live, 1
 silexs.net, 1
 silhak-automation.de, 1
 silicagel.id, 1
@@ -138269,7 +138875,6 @@ silvergoldbull.tw, 1
 silvergoldbull.uy, 1
 silvergoldbull.uz, 1
 silvergoldbull.ws, 1
-silveris.com, 1
 silverit.co, 1
 silverkattens.tk, 1
 silverlake.com.my, 1
@@ -138278,7 +138883,6 @@ silverlinkz.net, 1
 silvermatch.ga, 1
 silveronline.ml, 1
 silveronline.tk, 1
-silverowl.si, 1
 silverpeptide.com, 1
 silverscopedesign.com, 1
 silversgarage.com, 1
@@ -138287,6 +138891,7 @@ silversgarage.org, 1
 silverspringdowntown.com, 1
 silverstyle.ua, 1
 silvertas.com, 1
+silvertine.technology, 1
 silvertoken.com, 1
 silvertoncolorado.com, 1
 silvertorrents.cf, 1
@@ -138327,6 +138932,7 @@ simbike.ru, 1
 simbiotiktech.com, 1
 simbol.my.id, 1
 simbolo.co.uk, 0
+simcalculo.com, 1
 simcard.family, 1
 simcity-cafe.tk, 1
 simcityjoy.tk, 1
@@ -138351,7 +138957,6 @@ simfree-review.com, 1
 simha.online, 1
 simhaf.cf, 1
 simiane-la-rotonde.fr, 1
-simienproperties.com, 1
 simijonovic.com, 1
 simisin.net, 1
 simivalley.gov, 1
@@ -138423,7 +139028,6 @@ simple-test-to-demonstrate-the-maximum-length-of-a-domain-name.eu, 1
 simple-test-to-demonstrate-the-maximum-length-of-a-domain-name.international, 1
 simple.co.cr, 1
 simpleavenue.com, 1
-simplebudget.pro, 1
 simplechoicesuper.com.au, 1
 simpleclassiclife.com, 1
 simpleclothing.ro, 0
@@ -138484,7 +139088,6 @@ simplewire.de, 1
 simplex-q.com, 1
 simplex-rm.com, 1
 simplexgame.net, 1
-simplexicity.com, 1
 simplexum.com, 1
 simplexwireless.com, 1
 simplia.cz, 0
@@ -138493,7 +139096,6 @@ simplifiedbackoffice.com, 1
 simplifiedbusinessmarketing.com, 1
 simplifiedlaws.com, 1
 simplifiedmedia.net, 1
-simplifixed.com, 1
 simplifyem.com, 1
 simplifylivelove.com, 1
 simplifyvms.com, 1
@@ -138574,8 +139176,6 @@ simsid-partner-sp.azurewebsites.net, 1
 simsid-partner-stsapi.azurewebsites.net, 1
 simsid-partner-timetable.azurewebsites.net, 1
 simsim.in, 1
-simsimeki.com, 1
-simsimglobal.com, 1
 simsimi.ml, 1
 simsmotorshop.be, 1
 simsnieuws.nl, 1
@@ -138641,12 +139241,14 @@ sinergify.com, 1
 sinetron.ga, 1
 sinevabg.com, 1
 sinews.tk, 1
+sinfallos.com, 1
 sinfield.com, 0
 sinfoniettabelcanto.org, 1
 sinfully.gq, 1
 sinfully.tk, 1
 singaporeccc.org.sg, 1
 singaporeconventionweek.sg, 1
+singaporemathlive.com, 1
 singaporepsa.com, 1
 singaporetoptentravel.com, 1
 singaporewebdesign.tk, 1
@@ -138743,13 +139345,13 @@ siofok.hu, 1
 sion-colony.tk, 1
 sion.info, 1
 sionpartait.com, 1
-siouxcityjournal.com, 1
 siouxcountyne.gov, 1
 siouxfalls.gov, 1
 sipa.nc, 1
 sipa.pf, 1
 sipadmin.ru, 1
 sipayikhealth.com, 1
+sipbromenu.com, 1
 sipd.go.id, 0
 sipede.tk, 1
 siphalor.de, 1
@@ -138758,6 +139360,7 @@ sipo.tk, 1
 siproj.com.br, 0
 sipse.gov.bf, 1
 sipsevdi.com.tr, 1
+sipsik.net, 1
 sipstix.co.za, 1
 siptls.com, 1
 sipwealthmanagement.co.uk, 1
@@ -138904,6 +139507,8 @@ sitecore.com, 1
 sitecreation.tk, 1
 sitecreator.tk, 1
 sitecrew.cf, 1
+sitedereceitas.com, 1
+sitedesign.guru, 1
 sitedialect.com, 1
 sitedownforme.com, 1
 sitedynamix.co.uk, 1
@@ -138945,7 +139550,6 @@ sitesdesign.tk, 1
 siteserver.nl, 1
 sitesforauthors.com, 1
 sitesforward.com, 1
-sitesimple.io, 1
 sitestudio.tk, 1
 sitesweb.gq, 1
 sitetalk.tk, 1
@@ -139139,6 +139743,7 @@ skeptichaven.org, 1
 skeptics.org, 1
 skeptik.tk, 1
 skeptikon.fr, 1
+skeptra.com, 1
 skeptvet.com, 1
 sketch.io, 1
 sketch.jpn.com, 1
@@ -139171,7 +139776,6 @@ skiesanduniverses.org, 1
 skifairview.com, 1
 skiff.city, 1
 skiff.com, 1
-skiff.town, 1
 skiforlight.ca, 1
 skiftet.org, 1
 skifttiljutlanderbank.dk, 1
@@ -139190,11 +139794,9 @@ skill-x.ru, 1
 skill.moe, 1
 skill.tk, 1
 skill8.ro, 1
-skillabs.ch, 1
 skillai.hk, 0
 skilldnsproc.com, 1
 skillfloor.com, 1
-skillissue.tech, 1
 skilliter.ca, 1
 skillmoe.at, 1
 skillnestpro.cloud, 1
@@ -139219,7 +139821,6 @@ skiman.tk, 1
 skimbo.tk, 1
 skimonarch.com, 1
 skin-cosmetic.eu, 1
-skin-fluencer.com, 1
 skin.club, 1
 skinboost.ga, 1
 skinboost.ml, 1
@@ -139241,7 +139842,6 @@ skino.cz, 1
 skinonline.co.za, 1
 skinport.com, 1
 skinpwrd.com, 1
-skinrejuvenate.com.au, 1
 skinrender.com, 1
 skinrender.ga, 1
 skinscollection.com, 1
@@ -139275,6 +139875,7 @@ skischule-wildewiese.de, 1
 skitecsh.com, 1
 skitznet.tk, 1
 skizzen-zeichnungen.de, 1
+skizzenklasse.de, 1
 skizzi.pro, 1
 skj6.ga, 1
 skjt.co.jp, 1
@@ -139303,7 +139904,6 @@ skoilly.cc, 1
 skokie.gov, 1
 skolagatt.is, 1
 skolakrizik.cz, 1
-skolappar.nu, 1
 skolebil.dk, 1
 skoleforeningen.org, 1
 skoleklar.nu, 1
@@ -139331,7 +139931,6 @@ skoropolnolunie.gq, 1
 skorovsud.ru, 1
 skorpil.cz, 1
 skorzew.ski, 1
-skoskav.org, 1
 skotobaza.tk, 1
 skotstvo.tk, 1
 skovik.com, 1
@@ -139345,6 +139944,7 @@ skream.tv, 1
 skrepnek-sidebar.tk, 1
 skreporting.com, 1
 skreutz.com, 1
+skribh.com, 1
 skrid.net, 1
 skrifteksperten.no, 1
 skrill.com, 1
@@ -139366,6 +139966,7 @@ skscholarship.com, 1
 sksdrivingschool.com.au, 1
 sksh.io, 1
 sktan.com, 1
+sktech.ru, 1
 sktst.dk, 1
 skubala.cz, 1
 skudo.me, 1
@@ -139378,6 +139979,7 @@ skullowner.nl, 1
 skultura.cz, 1
 skunk.software, 1
 skunkapeservers.net, 1
+skuno.ai, 1
 skupka-zolota-dorogo.ru, 1
 skutry-levne.cz, 1
 skutry.cz, 1
@@ -139449,6 +140051,7 @@ skyfpicture.tk, 1
 skygame.tk, 1
 skygates.tk, 1
 skygem.tech, 1
+skyguardian.party, 1
 skyguru.tk, 1
 skyhigh-mizell.tk, 1
 skyhigh.moe, 1
@@ -139482,7 +140085,6 @@ skyltd.com.ua, 1
 skyltmax.se, 1
 skymail.de, 1
 skymass.xyz, 1
-skymetrics.cl, 1
 skyminds.net, 1
 skymkmk.com, 1
 skymonk.tk, 1
@@ -139497,6 +140099,7 @@ skynfans.com, 1
 skynotify.co, 1
 skyoceanblue.com, 1
 skyoy.com, 0
+skypad.biz, 1
 skypanic.com, 1
 skypark.tk, 1
 skypce.net, 1
@@ -139637,6 +140240,7 @@ slanterns.net, 1
 slapcommunications.com, 1
 slapen17.nl, 1
 slaps.be, 1
+slash.com, 1
 slash.lu, 1
 slash64.co.uk, 1
 slash64.uk, 1
@@ -139727,10 +140331,12 @@ slev.tk, 1
 slevermann.de, 0
 slevomat.cz, 1
 slew.gq, 1
+slewo.com, 1
 slezenko.tk, 1
 slgcdn.com, 1
 slhn.org, 1
 sli.do, 1
+sliccy.ai, 1
 slicedtoawqaf.com, 1
 sliceone.com, 1
 slicticka.cz, 1
@@ -139740,8 +140346,13 @@ slidefiftyfamily.tk, 1
 slidefy.com.br, 1
 slidemembers.com, 1
 slideproducts.com, 1
+slidepuzzler.co.uk, 1
+slidepuzzler.com, 1
 slides.zone, 1
 slideshare.net, 1
+slidesviewer.com, 1
+slidesviewer.net, 1
+slidesviewer.org, 1
 slidingright.com, 1
 slido.com, 1
 slidstvo.info, 1
@@ -139830,6 +140441,10 @@ sloterplas-management.nl, 1
 slotexperte.de, 1
 slotfara.net, 1
 sloths.org, 1
+slothwise.ai, 1
+slothwise.co, 1
+slothwise.health, 1
+slothwise.org, 1
 sloticagames.com, 1
 slotjava.es, 1
 slotjava.it, 1
@@ -139839,7 +140454,6 @@ slouching.ga, 1
 sloudways.com, 1
 slovakiana.sk, 1
 slovenia-trip.tk, 1
-slovenskekasina.sk, 1
 slovenskycestovatel.sk, 1
 slow.social, 1
 slow.zone, 0
@@ -139861,7 +140475,6 @@ slpm.com, 1
 slrd-isperih.com, 1
 slrealty.ru, 1
 slrie.de, 1
-slrp.com.au, 1
 sls.ltd, 0
 slt.bio, 1
 slt24.de, 1
@@ -139959,6 +140572,8 @@ smaltimento.pesarourbino.it, 1
 smaltimento.roma.it, 1
 smaltimento.salerno.it, 1
 smaltimento.terni.it, 1
+smaltimento.varese.it, 1
+smaltimento.venezia.it, 1
 smaltimento.vicenza.it, 1
 smaltimentoamianto.campania.it, 1
 smaltimentoamianto.frosinone.it, 1
@@ -139993,7 +140608,6 @@ smarriti.it, 1
 smart-bezpeka.com, 1
 smart-caq.com, 1
 smart-dianza.ga, 1
-smart-house.bg, 1
 smart-hub.io, 1
 smart-interface-design-patterns.com, 1
 smart-klimat.ru, 1
@@ -140013,6 +140627,7 @@ smart11.ai, 1
 smartacademy.ge, 1
 smartagilesolution.com, 1
 smartandcom.ch, 1
+smartapplianceservices.com, 1
 smartar.com, 1
 smartarena.uz, 1
 smartart.tk, 1
@@ -140048,6 +140663,7 @@ smartdb.jp, 1
 smartdigital.ga, 1
 smarteco.tk, 1
 smartenspaces.com, 1
+smarterbritain.co.uk, 1
 smarterskies.gov, 1
 smartersoft-integra.com, 1
 smartersoft.io, 1
@@ -140292,7 +140908,6 @@ smits.com, 1
 smits.frl, 1
 smitsmail.net, 1
 smittysfurniture.com, 1
-smkn1luragung.sch.id, 0
 sml.lc, 1
 smlk.org, 1
 smlstriperfishing.com, 1
@@ -140312,6 +140927,7 @@ smnwplaces.com.au, 1
 smnz.de, 1
 smobil.cz, 1
 smobil.eu, 1
+smoe.cc, 1
 smoivez.tk, 1
 smoke.free, 1
 smokedrhymez.tk, 1
@@ -140421,6 +141037,7 @@ smzero.com.br, 1
 sn0int.com, 1
 snab-land.ru, 1
 snab-ural.ga, 1
+snabbit.se, 1
 snaboitiz.com, 1
 snacdata.com, 1
 snack-online.com, 1
@@ -140436,6 +141053,7 @@ snackworks.com, 1
 snacky.nl, 0
 snafu.cz, 1
 snagator.com, 1
+snail.observer, 1
 snaildos.tk, 1
 snajdr.online, 1
 snajdrova.eu, 1
@@ -140716,7 +141334,6 @@ socialfreak.cf, 1
 socialgroups.tk, 1
 socialhax.com, 1
 socialhp.com, 1
-socialhula.com, 1
 socialism.tk, 1
 socialist-alliance.org, 1
 socialistpartyct.org, 1
@@ -140992,7 +141609,6 @@ soket.ee, 1
 sokin.com, 1
 sokkenkraam.nl, 1
 soko.reisen, 1
-sokoflux.com, 1
 sokolmelnik.tk, 1
 sokolovskyi.ml, 1
 sokolslavkov.tk, 1
@@ -141058,7 +141674,6 @@ solarstrom.net, 1
 solartek.cf, 1
 solartek.ga, 1
 solartek.gq, 1
-solarthermalworld.com, 1
 solartrackerapp.com, 1
 solartravel.tk, 1
 solarwave.tk, 1
@@ -141127,6 +141742,7 @@ solidstyle.pl, 1
 solidtes.com, 1
 solidtuesday.com, 1
 solidus.cards, 1
+solidyapi.net, 1
 solifi.com, 1
 solihull.ac.uk, 1
 solihullinflatables.com, 1
@@ -141143,9 +141759,9 @@ solitech.bg, 1
 soliten.de, 1
 soliujing.ml, 1
 solium.com, 1
-solivanalongevitylab.com, 1
 soliver.de, 1
 soliver.eu, 1
+solkari.net, 1
 sollah.com, 1
 sollahlibrary.com, 1
 sollea.co, 1
@@ -141195,10 +141811,12 @@ solucion.gq, 1
 solucionesmarva.com, 1
 solucionesmk.online, 1
 solucionet.com, 1
+solucionsobertes.com, 1
 solucionupsperu.com, 1
 solucoesdesenvolvimento.com.br, 1
 solumgb.co.uk, 1
 solunet.com.ar, 1
+solusiperizinanmu.com, 1
 solut.ai, 1
 solution.ch, 1
 solutionalbum.com, 1
@@ -141231,8 +141849,6 @@ solveigbrown.com, 1
 solvemymedia.com, 1
 solviejo.tk, 1
 solviq.com, 1
-solviqlab.com, 1
-solvr.cc, 0
 solwaveovens.com, 1
 solwayfeeders.com, 1
 solweb.co.uk, 1
@@ -141301,7 +141917,6 @@ somoslaarmenia.com, 1
 somosmasa.com, 1
 somostumarketing.com, 1
 somosweb.cf, 1
-somovie.com, 1
 sompo.com.br, 1
 somsak.de, 1
 somspiritualcenterla.org, 1
@@ -141345,6 +141960,7 @@ sonderkomission.ch, 1
 sonderplatz.de, 1
 sondoro.tk, 1
 sondriotoday.it, 1
+sonely.co, 1
 sonemic.net, 1
 soneofficial.com, 1
 sonesinafar.tk, 1
@@ -141546,7 +142162,6 @@ sosaka.tk, 1
 sosbornsk.ru, 1
 soscavehumide.fr, 1
 soscisurvey.com, 1
-sosco.io, 1
 sosecu.red, 1
 sosedisetka.tk, 1
 sosei.site, 1
@@ -141607,7 +142222,6 @@ sotrosinfotech.com, 1
 sotsiaalkindlustusamet.ee, 0
 sotthewes.nl, 1
 sottilealimentos.com.br, 1
-sotto.fi, 1
 sottomarini.tk, 1
 sotu.gov, 1
 sotypicallydutch.nl, 1
@@ -141619,7 +142233,6 @@ souenfermeira.com, 1
 soufastnet.com.br, 1
 souga.eu.org, 1
 sougou.com, 1
-sougouwx.com, 1
 soukodou.jp, 1
 soul-of-style.com, 1
 soulc.ml, 1
@@ -141662,7 +142275,6 @@ soundar.eu.org, 1
 soundar.net, 1
 soundbase.tk, 1
 soundblast.tk, 1
-soundblooms.com, 1
 soundcache.tk, 1
 soundcamp.org, 1
 soundcharts.com, 1
@@ -141688,6 +142300,7 @@ soundmk.ch, 1
 soundmoney.club, 1
 soundmoney.page, 1
 soundmoney.tech, 1
+soundnessintelligence.com, 1
 soundnexus.de, 1
 soundnexus.eu, 0
 soundofmusicplymouth.com, 1
@@ -141704,6 +142317,9 @@ soundthenaline.com, 1
 soundtrace.com, 0
 soundtrash.tk, 1
 soundtube.tk, 1
+soundutils.com, 1
+soundutils.net, 1
+soundutils.org, 1
 soundwavefestival.tk, 1
 soundzimega.tk, 1
 soungui.cm, 1
@@ -141748,6 +142364,7 @@ southbankpersonaltrainers.com, 1
 southbankregister.com.au, 1
 southbaycu.com, 1
 southbaylatherapy.com, 1
+southbohemiaclassic.cz, 1
 southboroughma.gov, 1
 southbridge-ma.gov, 1
 southcarolinacertifiedcourtreporters.com, 1
@@ -141829,6 +142446,7 @@ southwestkansaslibrarysystem.gov, 1
 southwestportraits.com, 1
 southwestpremierurology.com, 1
 southwesttest.co.uk, 1
+southwestwildlife.org, 1
 southwickgrouprealestate.com, 1
 southwickma.gov, 1
 southwindsor-ct.gov, 1
@@ -141881,6 +142499,7 @@ sowncloud.de, 1
 sowtarabiya.com, 1
 soxfirst.com, 1
 soyaire.com, 1
+soybazar.com, 1
 soycarmin.com, 1
 soychile.cl, 1
 soydanguner.com, 0
@@ -141971,7 +142590,6 @@ spacepirates.tk, 1
 spacepixel.ml, 1
 spacepunks.de, 1
 spacerocksmc.tk, 1
-spaceroot.cz, 1
 spaces.so, 1
 spacesedu.com, 1
 spaceshells.tk, 1
@@ -142134,6 +142752,8 @@ spatzenwerkstatt.de, 1
 spautomotive.pl, 1
 spawn.cz, 1
 spaziobenedetti.com.br, 1
+spaziomilan.it, 1
+spazionapoli.it, 1
 spaziotennis.com, 1
 spaziowrestling.it, 1
 spazturtle.co.uk, 1
@@ -142185,7 +142805,6 @@ spear.ga, 1
 speargames.net, 1
 specdrones.us, 1
 special-equipment.tk, 1
-special.cc, 1
 specialcameras.tk, 1
 specialcounsel.com, 1
 speciale.cf, 1
@@ -142244,9 +142863,7 @@ spedizioni.roma.it, 1
 speechdock.pro, 1
 speechdrop.net, 1
 speechgenerator.co, 1
-speechify.ai, 1
 speechmore.ml, 1
-speechoak.com, 1
 speed-bonus.tk, 1
 speed-strike.tk, 1
 speed.tk, 1
@@ -142289,7 +142906,6 @@ speedzone.bg, 1
 speedzone.fi, 1
 speeklly.com, 1
 speelfabriek.tk, 1
-speeli.com, 1
 speeltjesvantruus.nl, 1
 speero.net, 1
 speets.ca, 0
@@ -142477,6 +143093,7 @@ spiritbionic.ro, 1
 spiritdesigns.tk, 1
 spiritedengineers.tk, 1
 spiritlakehealthcenter.com, 1
+spiritlibrarian.com.au, 1
 spiritous.cf, 1
 spiritscorp.ddns.net, 1
 spiritslovenia.si, 1
@@ -142594,7 +143211,6 @@ sportcenter.ga, 1
 sportcenter.ml, 1
 sportchirp.com, 1
 sportclipsfranchise.com, 1
-sportcompactwarehouse.com, 1
 sportcucc.hu, 1
 sportda.tk, 1
 sportedy.com, 1
@@ -142803,7 +143419,6 @@ springspeedshop.com, 1
 springtxcarpetcleaning.com, 1
 springwellclinic.co.uk, 0
 sprintgrad.com, 1
-sprintkitchen.com, 1
 sprintlee.com, 1
 sprintswac.net, 1
 sprintswac.tk, 1
@@ -142843,7 +143458,6 @@ spstechnical.com, 1
 spt.tf, 1
 spthk.com, 1
 sptk.org, 1
-spuacademy.com, 1
 spuda.net, 1
 spuffin.com, 1
 spurghi.roma.it, 1
@@ -142904,7 +143518,7 @@ sqroot.eu, 1
 sqsd.xyz, 1
 sqtelcrm.ua, 1
 sqtele.com, 1
-squad.fr, 1
+squad.fr, 0
 squadco.com, 1
 squadcoders.com, 1
 squadgames.ru, 1
@@ -143162,6 +143776,7 @@ sslpod.com, 1
 sslpoint.com, 1
 ssls.cz, 1
 sslsecureproxy.com, 1
+sslseo.ro, 1
 sslsforfree.com, 1
 ssltrus.com.cn, 1
 ssm-techmarketing.tk, 1
@@ -143207,6 +143822,7 @@ st-nicolaus.sk, 1
 st-shakyo.jp, 1
 st3tailor.com.br, 1
 st42.fr, 1
+st987.cn, 1
 staaldart.tk, 1
 staarwaarsserver.com, 1
 staatdesinternets.nl, 1
@@ -143229,6 +143845,7 @@ stable-diffusion-web.com, 1
 stablecommerce.ai, 1
 stableflect.finance, 1
 stablelib.com, 1
+stablewerx.com, 1
 stablex.com.tr, 1
 stablina.tk, 1
 stacabinetdepot.com, 1
@@ -143296,7 +143913,6 @@ stage-metrobible.org, 1
 stage-privacyportal-ui.azurewebsites.net, 1
 stage.wepay.com, 1
 stageandtraining.com, 1
-stagebook.com, 1
 stageirites.com, 1
 stageirites.fr, 1
 stageirites.org, 1
@@ -143736,7 +144352,6 @@ statwax.com, 1
 statxperts.com, 1
 stavangerliving.no, 1
 stavbymilota.cz, 1
-stavgp2.ru, 1
 stavinchains.tk, 1
 stavnager.net, 1
 stavovskystat.cz, 1
@@ -143754,7 +144369,6 @@ stayglam.com, 1
 stayhotelwaikiki.com, 1
 stayinbusiness.nl, 1
 stayingfitter.com, 1
-staykingslanding.com, 1
 stayksa.com, 1
 staylovely.tk, 1
 stayme.cz, 1
@@ -143817,7 +144431,6 @@ stealthbinders.tk, 1
 stealthmodel.fi, 1
 stealthseminar.com, 1
 steam-rewards.tk, 1
-steam360.ca, 1
 steamanalyst.com, 1
 steamcarddelivery.com, 1
 steamcardexchange.net, 1
@@ -143862,6 +144475,8 @@ steelephys.com.au, 1
 steelequivalents.com, 1
 steelfirm.ga, 1
 steelframejourney.com, 0
+steelith.com, 1
+steelith.net, 1
 steelmounta.in, 1
 steelnavi.jp, 1
 steelpoint.com.pl, 1
@@ -143930,7 +144545,6 @@ steinlodge.com, 1
 steinmetz.cloud, 1
 stek-usa-shop.com, 1
 stekelenburg.me, 1
-steklein.de, 1
 stelcomp.com, 1
 steldingreporters.com, 1
 steleentechnischevraag.com, 1
@@ -144033,7 +144647,6 @@ stephen-oliver-art.co.uk, 1
 stephenbakalian.com, 1
 stephencorp.com, 1
 stephengeorgetransfer.com, 1
-stephengolinski.com, 1
 stephenhaunts.com, 1
 stephenheathphotography.com, 1
 stephenjlu.com, 1
@@ -144182,6 +144795,7 @@ steviate.com, 1
 steviate.de, 1
 steviesafespaces.com, 1
 stevinson.org, 1
+stewardmem.com, 1
 stewards.tk, 1
 stewardshipontario.ca, 1
 stewart.tk, 1
@@ -144227,7 +144841,6 @@ stickerapp.com, 1
 stickerboard.win, 1
 stickerparadise.me, 1
 stickers-garage.com, 1
-stickersdesign.be, 1
 stickies.io, 1
 stickmangames.tk, 1
 stickme.be, 1
@@ -144307,7 +144920,6 @@ stinter.cf, 1
 stinz.de, 1
 stiphosting.nl, 1
 stipic-webit.de, 1
-stiqibit.com, 1
 stirblaut.de, 1
 stirchleybaths.org, 1
 stiridecluj.ro, 1
@@ -144398,7 +145010,6 @@ stoatboard.com, 1
 stocar.kh.ua, 1
 stock-analysis-on.net, 1
 stockanalysis.com, 1
-stockbook.co.nz, 1
 stockbrain.co.jp, 0
 stockbridge-ma.gov, 1
 stockbridgevt.gov, 1
@@ -144809,7 +145420,7 @@ strategery.io, 1
 strategia.tk, 1
 strategicemailservices.com, 1
 strategicenvironmentalassessment.gov.scot, 1
-strategicgrowthadvisors.com, 0
+strategicgrowthadvisors.com, 1
 strategiclivingblog.com, 1
 strategicmanagementinsight.com, 1
 strategicmind.com, 1
@@ -144842,7 +145453,6 @@ stratowalk.de, 1
 stratreg.com, 1
 strattera.ga, 1
 stratum0.org, 1
-stratumics.com, 1
 stratumitservices.com, 1
 stratuscloud.group, 1
 stratuscloudconsulting.net, 1
@@ -144962,7 +145572,6 @@ streetmaderecordz.tk, 1
 streets.mn, 1
 streetsahead.info, 1
 streetsalad.tk, 1
-streetshed.nl, 1
 streetspirit.tk, 1
 streetspotr.com, 1
 streetstunters.tk, 1
@@ -145001,7 +145610,6 @@ stricken.gq, 1
 stricted.net, 1
 strictlynormal.com, 1
 strideengineering.com.au, 1
-strideftw.com, 1
 striders.club, 1
 strietwaelder-blaettche.de, 1
 strijkkraal.tk, 1
@@ -145046,7 +145654,6 @@ stroigid.tk, 1
 stroimsami.tk, 1
 stroimvse.ml, 1
 stroiproect.tk, 1
-strojar.com, 1
 strojmaster.tk, 1
 strokesb.store, 1
 strokesurvivor.nz, 1
@@ -145098,6 +145705,7 @@ stroudindustrial.com, 1
 strousberg.net, 1
 strover.bg, 0
 stroyca.tk, 1
+stroydombg.com, 1
 stroydvor.tk, 1
 stroyka-iz-brusa.ru, 1
 stroyka2001.kh.ua, 1
@@ -145110,6 +145718,7 @@ stroyservice-tver.ru, 1
 strozik.de, 1
 strrl.com, 1
 strtrade.com, 1
+structfmt.com, 1
 structurally.net, 1
 structure.gov.au, 1
 structuredbuilding.co.nz, 1
@@ -145131,7 +145740,7 @@ ststephensc.gov, 1
 ststephensnorwich.org, 1
 sttekla.org, 1
 sttf.org.uk, 1
-sttheresacatholicschool.org, 1
+sttheresacatholicschool.org, 0
 stthomasbrigantine.org, 1
 stthomaschurchri.org, 1
 sttl-topographie.com, 1
@@ -145246,7 +145855,6 @@ studio8builders.au, 1
 studio8builders.com, 1
 studio91.tk, 1
 studioabq.com, 0
-studioalbor.com, 1
 studioamoureus.nl, 1
 studioandrew.tk, 1
 studioapogee.it, 1
@@ -145295,7 +145903,6 @@ studiorachunkowe.pl, 1
 studiords.com, 1
 studiosaulnier.synology.me, 1
 studioshiftup.net, 1
-studiosoma.fr, 1
 studiosorakim.com, 1
 studiosql.ml, 1
 studiostach.fr, 1
@@ -145313,7 +145920,6 @@ studiozef.tk, 1
 studiozes.nl, 1
 studipad.de, 1
 studipro-formation.fr, 1
-studipro-marketing.fr, 1
 studipro.fr, 1
 studis-online.de, 1
 studisys.net, 1
@@ -145460,7 +146066,6 @@ suac.co.tt, 1
 sualkuchionline.tk, 1
 suamaemereceparis.com.br, 1
 suamicowi.gov, 1
-suareztransportation.org, 1
 suatdautu.com, 1
 suaudeau.fr, 1
 suaudeau.org, 1
@@ -145483,7 +146088,6 @@ subcheck.com, 1
 subcollab.com, 1
 subdev.org, 1
 subdivider.tk, 1
-subdoc.ai, 1
 subestan.tk, 1
 subgirl.ga, 1
 subgoal.gg, 1
@@ -145559,7 +146163,6 @@ suburbanweldingandsteel.com, 1
 suburbass.tk, 1
 suburbservice.net, 0
 subversionnews.tk, 1
-subway.co.id, 1
 subwaysurfers.tk, 1
 subwaytrain.tk, 1
 subzero-wolf.co.in, 1
@@ -145593,6 +146196,7 @@ sucsses.gq, 1
 sucyshop.fr, 1
 sudabaus.com, 1
 sudabook.cc, 1
+sudadreams.com, 1
 sudak-turizm.tk, 1
 sudametrica.tk, 1
 sudanell.tk, 1
@@ -145618,7 +146222,6 @@ sudos.studio, 1
 sudosaveclimate.com, 1
 sudoschool.com, 1
 sudosu.fr, 1
-sudsite.com, 1
 sudsitupwash.com, 1
 sudskapraksa.rs, 1
 sudtirol.com, 1
@@ -145697,7 +146300,6 @@ suigen.jp, 1
 suigenerisakademi.com, 0
 suijo-bus.osaka, 1
 suikerspinnetje.nl, 1
-suitcode.com.br, 1
 suite.li, 1
 suite360sel.org, 1
 suiteassured.com, 1
@@ -145736,7 +146338,7 @@ sulemanmalik.tk, 1
 sulemanquotes.tk, 1
 suleri.tk, 1
 sulfegate.org, 1
-suligasolutions.pl, 1
+suligasolutions.pl, 0
 sulimankhan.pro, 1
 sulkmen.tk, 1
 sullivancontractingct.com, 1
@@ -145747,7 +146349,6 @@ sulphurspringsar.gov, 1
 sulspace.io, 1
 sultanautoparts.com, 1
 sultanismyname.com, 1
-sultanrecords.com, 1
 sultans.tk, 1
 sulzdorf.city, 1
 sum-atm.com, 1
@@ -145945,8 +146546,6 @@ sunradio.tk, 1
 sunred.info, 1
 sunred.org, 1
 sunrichtec.com, 1
-sunrise-east.jp, 1
-sunrise-west.jp, 1
 sunrise.tk, 1
 sunrisebeachmo.gov, 1
 sunrisebeachtx.gov, 1
@@ -145992,7 +146591,6 @@ sunticschool.org, 1
 suntropez-shop.it, 1
 sunwayestates.com, 1
 sunwaymedical.com, 1
-sunwayreit.com, 0
 sunwayxfarms.com, 1
 sunwei-proxy.tk, 1
 sunwolf.studio, 0
@@ -146028,7 +146626,7 @@ super-baik.tk, 1
 super-boy.tk, 1
 super-gs.com, 1
 super-gs.jp, 1
-super-intelligence.com, 1
+super-intelligence.com, 0
 super-knighki.gq, 1
 super-lolitas.tk, 1
 super-net.tk, 1
@@ -146189,7 +146787,6 @@ superse.de, 1
 superse.de.com, 1
 superseguros.gob.do, 1
 superservers.ml, 1
-supershpejt.com, 1
 supershrooms.nl, 1
 supersisi.cf, 1
 supersisi.ml, 1
@@ -146245,7 +146842,6 @@ support-ticino.ch, 1
 support.mayfirst.org, 0
 support1448.com, 1
 supportal.one, 1
-supportaura.ca, 1
 supportericking.org, 1
 supportersupport.co.uk, 1
 supportfan.gov, 1
@@ -146276,7 +146872,6 @@ supremearvadafencing.com, 1
 supremecarnage.de, 1
 supremeconcreteco.com, 1
 supremefencingdenver.com, 1
-supremefencinglakewood.com, 1
 suprememale.tk, 1
 suprfi.com, 1
 suprintbot.xyz, 0
@@ -146303,6 +146898,7 @@ surefleet.com.au, 1
 sureforgetech.com, 1
 suregriparms.com, 1
 sureparktech.com, 1
+surepass.cl, 1
 suresi.com.tr, 1
 suresi.gen.tr, 1
 suresign.au, 1
@@ -146366,7 +146962,6 @@ surpriz-net.tk, 1
 surrealdb.com, 1
 surrealistas.tk, 1
 surresh.co, 1
-surreyandsussex.nhs.uk, 1
 surreycyclingclub.co.uk, 1
 surreysportspark.co.uk, 0
 surrycountync.gov, 1
@@ -146640,6 +147235,7 @@ svseglobal.com, 1
 svsewerut.gov, 1
 svsg.co, 1
 svswebmarketing.com, 1
+svtemplemn.org, 1
 svtl.ch, 1
 svtr.de, 1
 svtv.org, 1
@@ -146710,6 +147306,7 @@ swc-the.exchange, 1
 swccg.com, 1
 swcempire.dk, 1
 swcleanair.gov, 1
+swd.media, 0
 swdb.jp, 1
 swe77.com, 1
 sweak.net, 1
@@ -146718,7 +147315,7 @@ swear.com, 0
 sweat-shirts.tk, 1
 sweatercon.com, 1
 sweatierseal.online, 1
-sweatsuitbillionaire.com, 1
+sweatsuitbillionaire.com, 0
 swecha.org, 1
 swedbank.com, 0
 swedbank.se, 0
@@ -146957,7 +147554,7 @@ sx8.ovh, 1
 sxistolithos.gr, 1
 sxls.com, 0
 sxo.me, 1
-sxyql.de, 1
+sxyql.de, 0
 sxzz.moe, 1
 sy-anduril.de, 0
 sy24.ru, 1
@@ -147129,7 +147726,7 @@ synergisticsoccer.com, 1
 synergy-logistics.tk, 1
 synergy-way.com, 1
 synergycrm.net, 1
-synergymade.com, 1
+synergymade.com, 0
 synergyofserra.com, 1
 synergyzone.tk, 1
 synerio.com, 1
@@ -147201,7 +147798,6 @@ sysadminslife.com, 1
 sysadvisors.pl, 1
 sysaid.com, 1
 sysand.com, 1
-sysarcinfomatix.com, 1
 sysbert.de, 1
 syscap.co.uk, 1
 syscap.com, 1
@@ -147209,7 +147805,6 @@ syscap.uk, 1
 syscapassetfinance.uk, 1
 syscaponline.co.uk, 1
 syscom.be, 1
-syscomnext.com, 1
 sysconautomation.com, 1
 syscoon.com, 1
 sysctl.se, 1
@@ -147317,7 +147912,6 @@ szelagnes.com, 1
 szelagnes.hu, 1
 szemuvegtrend.hu, 1
 szene-hamburg.com, 1
-szentistvanpt.sk, 1
 szepsegbennedrejlik.hu, 1
 szerbnyelvkonyv.hu, 1
 szerelem.love, 1
@@ -147464,6 +148058,7 @@ taalimesila.ee, 1
 taanishsaifu.gq, 1
 taartbesteld.nl, 1
 taartenvankoenie.tk, 1
+taartenvanmireille.nl, 1
 taartenvanthea.nl, 1
 taat.edu.ee, 1
 taav.com, 1
@@ -147516,7 +148111,6 @@ tablerocksbestrealtors.com, 1
 tablesoccer.pt, 1
 tablet.facebook.com, 0
 tablet4me.de, 0
-tabletek.com, 1
 tabletennis-reference.com, 1
 tabletennis-tt.tk, 1
 tablethotels.com, 1
@@ -147563,7 +148157,6 @@ tacomaautomobile.tk, 1
 tacomaclassifieds.net, 1
 tacomaescorts.net, 1
 tacomail.nl, 1
-tacomalocksmith.net, 1
 tacomarugby.org, 1
 taconic.com, 1
 tacoranch.de, 1
@@ -147759,7 +148352,6 @@ takememoriesleavefootprints.com, 1
 takemetomontpellier.fr, 1
 takemydodgecoins.com, 1
 taken.cf, 1
-taken.love, 1
 taken.pl, 1
 takenote.co, 1
 takentien0220.com, 1
@@ -147887,6 +148479,7 @@ talkx.de, 1
 tallac.tk, 1
 tallahasseemurdermystery.com, 1
 tallahatchiecountysheriffofficems.gov, 1
+tallanadelivery.com, 1
 tallcraft.com, 1
 tallcraft.net, 1
 tallercommercial.com, 1
@@ -147912,6 +148505,7 @@ talonro.com, 1
 talos-app.io, 1
 talos-staging.io, 1
 talosquant.com, 1
+talpair.com, 1
 talpurwadalions.tk, 1
 talqo.ai, 1
 taltech.ee, 0
@@ -147954,7 +148548,6 @@ tamilentertainment.tk, 1
 tamilfunda.com, 1
 tamilglitz.in, 1
 tamilrokers.tk, 1
-tamilsms.blog, 1
 tamiltax.tk, 1
 tamim.io, 1
 tamimmalik.ml, 1
@@ -148063,6 +148656,7 @@ tanknology.ca, 1
 tankos.tk, 1
 tankpassen-vergelijken.nl, 1
 tanks.je, 1
+tankservice.pl, 1
 tanming.com.my, 1
 tanned.tk, 1
 tanner.sh, 1
@@ -148111,6 +148705,7 @@ taodo.de, 1
 taoismus.eu, 1
 taoofbeauty.tk, 1
 taoscountynm.gov, 1
+taoshu.in, 1
 taosinjurylawyers.com, 1
 taosnm.gov, 1
 taotic.eu, 1
@@ -148283,7 +148878,6 @@ tasports.com.au, 1
 tasports2043.com.au, 1
 tassilitravailaerien.dz, 1
 tassweb.com.au, 1
-taste2travel.com, 1
 tastedrecipes.com, 1
 tastefullyminimalist.com, 1
 tastenewwines.com, 1
@@ -148404,6 +148998,7 @@ tax-cpa-usa.com, 1
 tax-guard.com, 1
 tax-meyer.de, 1
 taxandor.com, 1
+taxapp.nz, 1
 taxationweb.co.uk, 1
 taxboard.gov.au, 1
 taxborn.com, 1
@@ -148465,7 +149060,6 @@ taxo.fi, 1
 taxobservatory.eu, 1
 taxpackagesupport.com, 1
 taxpi.ru, 1
-taxpulse.biz, 1
 taxuni.com, 1
 taybee.net, 1
 tayebbayri.com, 1
@@ -148548,7 +149142,6 @@ tc.nz, 1
 tc84.net, 1
 tcacademy.co.uk, 1
 tcade.co, 1
-tcaspa.com, 1
 tcb-a.org, 1
 tcbdarts.nl, 1
 tcc.ca, 1
@@ -148666,7 +149259,7 @@ teach.gq, 1
 teachbiz.net, 1
 teachercall.kr, 0
 teachercreatedmaterials.com, 0
-teachermommylife.com, 1
+teachermommylife.com, 0
 teacherph.com, 1
 teacherpics.com, 1
 teacherquinten.com, 1
@@ -148704,7 +149297,6 @@ team-arun.com, 1
 team-atomic.tk, 1
 team-azerty.com, 1
 team-bbd.com, 1
-team-building.tirol, 1
 team-clash.com, 1
 team-cut.tk, 1
 team-darkness.tk, 1
@@ -148809,6 +149401,7 @@ teamshoutouts.com, 1
 teamsignia.com, 1
 teamskillevolution.com, 1
 teamsomeday.tk, 1
+teamsphone.uk, 1
 teamstarbugs.de, 1
 teamstersvip.com, 1
 teamstersvipair.com, 1
@@ -148865,7 +149458,7 @@ tebx1.com, 1
 tec.mx, 1
 tec24.ga, 1
 tecart-cloud.de, 1
-tecart-system.de, 0
+tecart-system.de, 1
 tecart.de, 1
 tecartcrm.de, 1
 tecarvepipes.com, 1
@@ -148965,6 +149558,7 @@ techhappy.ca, 1
 techharbor.lt, 1
 techharbor.nl, 1
 techhauz.com, 1
+techhh.ca, 1
 techhubs.gov, 1
 techie-show.com, 1
 techiecomputers.com, 1
@@ -149097,7 +149691,6 @@ technologywt.com, 1
 technolove.ru, 1
 technolution.tk, 1
 technomagia.tk, 1
-technomium.com, 1
 technomix.tk, 1
 technopedia.gq, 1
 technopole-atlas.fr, 1
@@ -149123,6 +149716,7 @@ technowiz.tk, 1
 technoyl.com, 1
 technubis.com, 1
 techodesign.pro, 1
+techolm.com, 1
 techopr.com, 1
 techopr.org, 1
 techpartes.com.br, 1
@@ -149180,7 +149774,6 @@ techvoice.tk, 1
 techwalker.cf, 1
 techwallet.tk, 1
 techwasterecycling.com, 1
-techwestsolutions.com.au, 1
 techwilk.com, 1
 techwin.systems, 1
 techwise.be, 1
@@ -149215,7 +149808,6 @@ tecnimas.com.mx, 0
 tecnimotos.com, 1
 tecnitool.es, 1
 tecno-block.ru, 1
-tecno-pack.net, 1
 tecnoarea.com.ar, 0
 tecnoblog.net, 1
 tecnoboxchile.cl, 1
@@ -149357,7 +149949,6 @@ teiron.ml, 1
 teiseken.tk, 1
 teixobactin.com, 1
 tejo.tk, 1
-tejoatlantico.pt, 1
 tek.tools, 1
 teka.ro, 1
 tekanswer.com, 1
@@ -149394,7 +149985,6 @@ teknoparkistanbul.com.tr, 1
 teknorix.com, 1
 teknow.tk, 1
 teknozilla.com.tr, 1
-teko.se, 1
 tekpon.com, 0
 tekshrek.com, 1
 teksnologi.com, 1
@@ -149518,7 +150108,6 @@ teleshop.be, 1
 teleskell.org, 1
 telesoftware.tk, 1
 telesonicengineering.com.my, 1
-telesport.com, 1
 telesys.de, 1
 teletaxe.fr, 1
 teleteen.org, 1
@@ -149689,7 +150278,6 @@ tenetcto.com, 1
 tenfeetsquare.net, 1
 tenfingerscollective.tk, 1
 tengaikoko.com, 1
-tengdi.com, 1
 tengodetodo.tk, 1
 tengokujigoku.info, 1
 tengoping.com, 1
@@ -149701,6 +150289,7 @@ tenismare.si, 1
 tenispopular.com, 1
 tenjou-tenge.tk, 1
 tenken1010.org, 1
+tenkodu.com, 1
 tenkuru.moe, 1
 tennaxia.com, 1
 tenncare.gov, 1
@@ -149747,7 +150336,6 @@ tentevents.nl, 1
 tenthirtyonepictures.com, 1
 tenthousandcoffees.com, 1
 tentinger.co, 1
-tentou.com, 1
 tentrentals.com, 1
 tentries.com, 1
 tentsforsale.com, 1
@@ -149853,6 +150441,7 @@ ternex.ru, 1
 ternitoday.it, 1
 ternopol-news.ru, 1
 terns.tokyo, 1
+tero.sale, 1
 terokankaanpera.fi, 1
 terokorhonen.cc, 1
 teromate.ai, 1
@@ -149972,7 +150561,7 @@ teseo.kz, 1
 tesheating.com, 1
 tesil.am, 1
 teskalabs.com, 1
-tesla-fire.com, 0
+tesla-fire.com, 1
 tesla-tula.tk, 1
 tesladeaths.com, 1
 teslalocksound.com, 1
@@ -150001,6 +150590,7 @@ test-school.ml, 1
 test-sdbidentity.nl, 1
 test-textbooks.com, 1
 test-verz.online, 1
+test.sn, 1
 test.support, 1
 test1-isrewards.com, 1
 test1974.nl, 1
@@ -150009,7 +150599,6 @@ test4pro.ga, 1
 testable.org, 1
 testadren.com, 1
 testadron.com, 1
-testaki.com, 1
 testaniconsulting.com, 1
 testantidrogarapidi.it, 1
 testapfnxg.com, 1
@@ -150103,7 +150692,7 @@ tetangers.tk, 1
 tetete-no-te.com, 1
 tether.com, 1
 tethercasinos.io, 1
-tetheredlink.com, 1
+tetheredlink.com, 0
 tetherkr.com, 1
 tetherqr.com, 1
 tetonas.tk, 1
@@ -150124,7 +150713,6 @@ tetrapak.com, 1
 tetrimus.com, 1
 tetsumaki.net, 1
 tetweb.ir, 1
-teu-fel.com, 1
 teufel-cloud.ddns.net, 1
 teufel.de, 1
 teufelaudio.nl, 1
@@ -150340,8 +150928,6 @@ thaiunion.com, 1
 thaiwatsadu.com, 1
 thaiweedshop.com, 1
 thaiwrestling.tk, 1
-thajske-masaze-brno.cz, 1
-thajske-masaze-olomouc.cz, 1
 thajske-masaze-vyskov.cz, 1
 thajskychram.cz, 1
 thakurmarjhuli.tk, 1
@@ -150400,8 +150986,6 @@ the-big-bang-theory.com, 1
 the-brandidentity.com, 1
 the-burtons.xyz, 1
 the-club.fr, 1
-the-cryosphere-discuss.net, 1
-the-cryosphere.net, 1
 the-crypto-syllabus.com, 1
 the-deep.tk, 1
 the-dream.tk, 1
@@ -150487,7 +151071,6 @@ thealonas.ga, 1
 thealonas.gq, 1
 thealonas.ml, 1
 thealonas.tk, 1
-thealphapowerwash.com, 1
 theamandatappingclub.tk, 1
 theamandatappingcontest.tk, 1
 theamegroup.com, 1
@@ -150686,7 +151269,7 @@ thebucklandreligion.tk, 1
 thebucknetwork.com, 1
 thebudgetsavvybride.com, 1
 thebuffalotavern.com, 1
-thebugandbee.com, 0
+thebugandbee.com, 1
 thebugmanfraservalley.com, 1
 thebulletin.io, 1
 thebunnyhutch.org, 1
@@ -150709,7 +151292,6 @@ thecandystore.tk, 1
 thecapital.pl, 1
 thecardcloset.com, 1
 thecarddesign.com, 1
-thecardgenie.com, 1
 thecarletonian.com, 1
 thecarpenters.tk, 1
 thecarphunter.tk, 1
@@ -150742,6 +151324,7 @@ thechicanos.tk, 1
 thechoice.tk, 1
 thechosenones.tk, 1
 thechurchofallfaiths.org, 1
+thecinelyticgroup.com, 1
 theciso.com, 0
 thecitycook.com, 1
 thecityscene.com, 0
@@ -150763,7 +151346,6 @@ thecolorbarph.com, 1
 thecolorrun.hu, 1
 thecommoner.org, 1
 thecommonmen.tk, 1
-thecommunityguide.org, 1
 thecompany.pl, 1
 thecompliancepeople.co.uk, 1
 theconclave.chat, 1
@@ -150859,7 +151441,7 @@ thediscovine.com, 1
 thedistance.co.uk, 1
 thedistrict.network, 1
 thediyvibe.com, 1
-thedoc.eu.org, 1
+thedoc.eu.org, 0
 thedocumentrefinery.com, 1
 thedonaldarchive.tk, 1
 thedoorstop.ca, 1
@@ -151044,7 +151626,6 @@ thegreatdecay.tk, 1
 thegreatgonzo.uk, 1
 thegreatsouthernburgerco.ga, 1
 thegreendigest.com, 1
-thegreenfamilytree.com, 1
 thegreenfields.se, 1
 thegreenhead.com, 1
 thegreenlawreport.com, 1
@@ -151122,7 +151703,6 @@ thehudsonindependent.com, 1
 thehumanizer.tk, 1
 thehumorist.tk, 1
 thehustle.co, 1
-thehydrodam.com, 1
 thei.rs, 1
 theia-ide.com, 1
 theia-ide.eu, 1
@@ -151317,10 +151897,11 @@ themillerlights.com, 1
 themilnermethod.co.uk, 1
 themindcollection.com, 1
 themindcompany.com, 1
+theminihack.com, 1
 themiracle.tk, 1
 themirc.tk, 1
+themissingpiece.be, 1
 themissionman.com, 1
-themiw.com, 1
 themizellbrothers.tk, 1
 themlmsuccessnow.tk, 1
 themobileinterview.com, 1
@@ -151479,7 +152060,6 @@ thepearlrb.com, 1
 thepenguinconspiracy.tk, 1
 thepenguinstudio.com, 1
 thepenmuse.net, 1
-thepennyjar.com, 1
 thepepwave.com, 1
 theperfumespot.com, 1
 theperfumestore.bg, 1
@@ -151503,7 +152083,6 @@ thepiratebay.cf, 1
 thepiratesociety.org, 1
 thepitsurfhire.co.uk, 1
 thepixel.tk, 1
-thepizzaplanet.com, 1
 theplantation.org.za, 1
 theplantpeople.co.nz, 1
 theplaydaysbus.co.uk, 1
@@ -151541,7 +152120,6 @@ theprimepr.in, 1
 theprinceshort.tk, 1
 theprintd.co.uk, 1
 theprintengine.com, 1
-theprintroom.io, 1
 theprivacy.com.br, 1
 theprivacysolution.com, 1
 theprivatetherapyclinic.co.uk, 1
@@ -151592,7 +152170,6 @@ therapie-maliqi.de, 1
 therapie-psycho-emotionnelle.fr, 1
 therapieplatzsuche24.de, 1
 therapiepraxis-westbezirk.de, 1
-therapyandplaycompany.com.au, 1
 therapyclient.com, 1
 therapyequipment.co.uk, 1
 therapyforblackmen.org, 0
@@ -151603,7 +152180,7 @@ therapypracticesolutions.com, 1
 therapysearch.com, 1
 therapyservices.co.nz, 1
 therapysxm.com, 0
-therapywithariana.com, 0
+therapywithariana.com, 1
 therasmusgt.tk, 1
 therasmusperu.tk, 1
 theravada.tk, 1
@@ -151634,10 +152211,10 @@ thereptiles.tk, 1
 theresa-mayer.eu, 1
 theresaletrap.com, 1
 theresapolicewi.gov, 1
+theresav.com, 1
 thereservetownsville.com.au, 1
 theresingles.tk, 1
 therestaurantstore.com, 1
-therestlessengineer.com, 1
 theresumeapp.com, 0
 theretinachannel.com, 1
 theretirementincomecalculator.com, 1
@@ -151822,6 +152399,7 @@ thesustainabilityalliance.us, 1
 theswanstation.tk, 1
 theswissbay.ch, 0
 thetablehuff.com, 1
+thetableplan.com, 1
 thetampariverwalk.com, 1
 thetandd.com, 1
 thetapirsmouth.com, 1
@@ -151924,6 +152502,7 @@ thevoga.com, 1
 thevoid.fyi, 1
 thevoid.one, 1
 thevoya.ga, 0
+thew2trap.com, 1
 thewagesroom.co.uk, 1
 thewalkerz.tk, 1
 thewarwhoop.com, 1
@@ -152061,7 +152640,6 @@ thingies.site, 1
 thingsimplied.com, 0
 thingsivesaid.com, 1
 thingsof.org, 1
-thingstakk.com, 1
 thingswithleaves.co.uk, 1
 think-ai.eu, 1
 think-markets.ch, 1
@@ -152096,6 +152674,7 @@ thinkoffer.com, 1
 thinkon.com, 1
 thinkopps.co.uk, 0
 thinkprocedural.com, 1
+thinksafeactsafe.com.au, 1
 thinksteroids.com, 1
 thinktech.ch, 1
 thinkturquoise.com, 1
@@ -152138,6 +152717,7 @@ thisistina.be, 1
 thisistina.de, 1
 thisistina.nl, 1
 thisistwice.tk, 1
+thisisuntapped.com, 1
 thisiswhywemom.com, 1
 thisline.eu, 0
 thismatter.com, 1
@@ -152173,6 +152753,7 @@ thomas-bronniart.com, 1
 thomas-grobelny.de, 1
 thomas-kasten.de, 1
 thomas-leplus.com, 1
+thomas-lipka.de, 1
 thomas-sammut.com, 1
 thomas-schmittner.de, 1
 thomas-suchon.fr, 1
@@ -152268,7 +152849,6 @@ threads.net, 1
 threadspecification.com, 1
 threadythready.com, 1
 threat-surface.com, 1
-threat-watch.com, 1
 threataware.com, 1
 threatcentral.io, 1
 threatcon.blog, 1
@@ -152340,7 +152920,6 @@ thrivard.com, 1
 thrive-fl.org, 1
 thrive-gyms.co.za, 1
 thrive-research.com.au, 1
-thrivefostering.com, 1
 thriveondev.com, 1
 thriver.com, 1
 thrivetracker.com, 1
@@ -152401,6 +152980,7 @@ thutucxuatnhapkhau.net, 1
 thvideo.tv, 1
 thw-messenger.de, 1
 thwitt.de, 1
+thxandbye.de, 1
 thycotic.ru, 1
 thyfwxit.com, 1
 thyroidheadnecksurgery.com, 1
@@ -152489,6 +153069,7 @@ tickerontest.com, 1
 tickerswatchandclock.com, 1
 tickerswatches.ca, 1
 ticket-time.es, 1
+ticket-tracker.co.uk, 1
 ticketassist.nl, 1
 ticketbande.at, 1
 ticketbande.ch, 1
@@ -152513,6 +153094,7 @@ ticketmorocco.com, 1
 ticketpay.jp, 1
 ticketpro.ca, 1
 ticketroster.com, 1
+tickets-localheroesevents.com, 1
 tickets2004.tk, 1
 ticketscheapairline.com, 1
 ticketscheapflights.com, 1
@@ -152593,6 +153175,7 @@ tieredaccess.com, 1
 tierfan24.de, 1
 tierfaszienation.de, 1
 tiergear.com.au, 1
+tierly.pl, 1
 tiermedizinstudium.eu, 1
 tierneurologie-leipzig.de, 1
 tierparadies-muhrielle.org, 1
@@ -152620,6 +153203,7 @@ tiffanyalleyglobal.com, 1
 tiffanywatson.xyz, 1
 tiffinohio.com, 1
 tiffinohio.net, 1
+tifgroup.co.uk, 1
 tifgroupphilosophies.co.uk, 1
 tiflonet.tk, 1
 tifloshop.ru, 1
@@ -152735,7 +153319,7 @@ tillseasyscore.com, 1
 tillydesign.com, 1
 tiloschroeder.de, 1
 tiloschroeder.xyz, 1
-tilt.now, 1
+tilosp.de, 1
 tiltedwindmillcrafts.com, 1
 tilvids.com, 1
 tilysthings.com, 1
@@ -152876,7 +153460,7 @@ timing.com.br, 1
 timingflow.io, 1
 timjk.de, 0
 timkatz.com, 1
-timknipper.com, 1
+timlalinesahara.com, 1
 timm-fensterbau.de, 1
 timm404.de, 1
 timmcclure.ca, 1
@@ -152919,6 +153503,7 @@ timvandekamp.nl, 1
 timverhaegh.de, 1
 timvivian.ca, 1
 timweb.ca, 1
+timwir.de, 1
 timx.uk, 1
 timysewyn.be, 0
 tina-heuter.de, 1
@@ -152957,7 +153542,7 @@ tinkerbell.space, 1
 tinkerboard.org, 1
 tinkerdifferent.com, 1
 tinkerhost.net, 1
-tinkjet.it, 1
+tinkjet.it, 0
 tinkuscochabamba.tk, 1
 tinkxy.com, 1
 tinky.tk, 1
@@ -153037,14 +153622,13 @@ tiptopusholdings.com, 1
 tipulnagish.co.il, 1
 tipwin.com, 1
 tipwin.de, 1
-tipydokasina.cz, 1
 tipyzregalu.cz, 1
 tir-mauperthuis.fr, 1
 tira.club, 1
 tirafoto.com, 1
 tirafoto.com.br, 1
 tiraloche.com, 1
-tiramil.com.br, 1
+tiramil.com.br, 0
 tiramisucake.com, 1
 tirana-chat.tk, 1
 tirandoalplato.tk, 1
@@ -153310,7 +153894,6 @@ tndentalwellness.com, 1
 tnes.dk, 1
 tng-utility.com, 1
 tnh.gob.hn, 1
-tnhomeiq.com, 1
 tnl.org.tw, 1
 tnmedia.com.ng, 1
 tnonline.net, 1
@@ -153497,7 +154080,7 @@ togetherplanning.com, 0
 togetherprice.com, 1
 togetter.com, 1
 togglename.ml, 1
-togglesnap.com, 1
+togglesnap.com, 0
 togoweed.co, 1
 togtider.dk, 1
 toh25unblocked.tk, 1
@@ -153512,6 +154095,8 @@ toilestas.ca, 1
 toilestci.com, 1
 toilet-guru.com, 1
 toimitaax.fi, 1
+toine.click, 1
+toineenzo.nl, 1
 toio.io, 1
 tojeit.cz, 1
 tojevune.cz, 1
@@ -153561,7 +154146,6 @@ tokozoeker.be, 1
 tokshop.net, 1
 toktesk.com, 1
 toku.co, 0
-tokyami.net, 1
 tokyo-hotel.tk, 1
 tokyo-onkyo.jp, 1
 tokyo-powerstation.com, 1
@@ -153607,6 +154191,7 @@ tolmaidis.com, 1
 tolnavar.hu, 1
 tolo.cafe, 1
 tologa-location.be, 1
+tolpanvaara.fi, 1
 tolplaatwerk.nl, 1
 tolstoevsky.tk, 1
 tolucreaciones.com, 1
@@ -153641,7 +154226,7 @@ tomasmoberg.org, 1
 tomaszdwornicki.net, 1
 tomatis-training.ch, 1
 tomatofrogs.com, 1
-tomatohq.com, 1
+tomatohq.com, 0
 tomatovation.com, 1
 tomatu.link, 1
 tomaz.eu, 1
@@ -153690,6 +154275,7 @@ tomjepp.uk, 1
 tomjn.com, 1
 tomjobn.cn, 1
 tomjobn.top, 1
+tomkandula.com, 1
 tomkempers.nl, 1
 tomkiss.net, 1
 tomkleinit.de, 1
@@ -153748,7 +154334,6 @@ tomthorogood.net, 1
 tomthorogood.uk, 1
 tomticket.com, 1
 tomtile.ca, 1
-tomtt.tv, 1
 tomu.ro, 1
 tomudding.nl, 1
 tomvanlaer.be, 1
@@ -153795,6 +154380,7 @@ tonex.de, 1
 tonex.nl, 1
 tongdaiviettel.com.vn, 1
 tongli.eu.org, 1
+tongtool.com, 1
 tonguetamer.com, 1
 tongyi.cn, 1
 toni-dis.ch, 0
@@ -153866,7 +154452,6 @@ toolineo.de, 1
 toolio.com, 1
 toolip.gr, 1
 toolkits.design, 1
-toolmetrics.in, 1
 toolminer.com, 1
 toolmonk.net, 1
 toolpry.com, 1
@@ -153976,6 +154561,7 @@ top10-casinosites.net, 1
 top10.tk, 1
 top100games.ml, 1
 top10antivirus.review, 1
+top10camgirls.com, 1
 top10directory.tk, 1
 top10list.tk, 1
 top10media.tk, 1
@@ -154045,7 +154631,7 @@ topexperts.com.ua, 1
 topeyechang.com.tw, 1
 topfd.net, 1
 topfived.com, 0
-topfivepercent.co.uk, 1
+topfivepercent.co.uk, 0
 topfrags.pl, 1
 topfreeporn.com, 1
 topfx.com, 1
@@ -154080,7 +154666,7 @@ topliste.tk, 1
 toplistforum.tk, 1
 toplockshop.com, 1
 topluxitalia.com, 1
-topmachstudios.com, 1
+topmachstudios.com, 0
 topmanitas.es, 1
 topmmogames.org, 1
 topmoods.com, 1
@@ -154111,9 +154697,11 @@ topoptics.com.ua, 1
 topotom.tk, 1
 topovera.de, 1
 toppan-specialityfilms.com, 1
+toppanleefung.com, 1
 toppdatingportal.com, 1
 toppdejtingsidor.com, 1
 toppercan.es, 1
+toppion.com.vn, 1
 topporn.me, 1
 topprice.ua, 1
 toppropcounterfeitnotes.com, 1
@@ -154217,13 +154805,13 @@ toricho-ganka.com, 1
 torigansenphotography.com, 1
 torigaoka-dc.com, 1
 toriihq.com, 1
-toriiway.xyz, 1
 toriko-official.ml, 1
 torino.fi, 1
 torinotoday.it, 1
 tork.buzz, 1
 tork.news, 1
 torkel.se, 1
+torks.ch, 1
 torlock.com, 1
 torlock2.com, 1
 tormano.com, 1
@@ -154375,6 +154963,7 @@ totalitywealth.com, 1
 totaljs.es, 1
 totallegal.com, 1
 totally-dakota.tk, 1
+totally-safe.sh, 1
 totallyjessica.tk, 1
 totallylegitimatehosting.ru, 1
 totallynotaserver.com, 1
@@ -154399,12 +154988,12 @@ toto-realestate.com, 1
 toto.nl, 1
 totobetty.com, 1
 totodil.es, 1
-totoleagues.com, 1
 totolink.tw, 1
 totora.tk, 1
 totositetv.net, 1
 totp.fyi, 1
 totsglobal.com, 1
+tottgroningen.nl, 1
 tottoya.com, 1
 totugo.com, 1
 totuus.sk, 1
@@ -154449,7 +155038,6 @@ toulis.net, 1
 toulouscope.fr, 1
 toumeitech.com, 1
 toupcreative.com, 1
-touquet-volley.com, 1
 tour-japan.ml, 1
 tour-vietnam.tk, 1
 tourapp.io, 1
@@ -154480,9 +155068,9 @@ tourmalineskincare.com, 0
 tourmaster.com, 1
 tournamentmgr.com, 1
 tournaments.tk, 1
-tournav.co, 1
 tourneyset.com, 1
 tourniquets.org, 1
+tourpitch.com, 1
 tours-in-petersburg.tk, 1
 toursaindia.com, 1
 toursandtransfers.it, 0
@@ -154497,6 +155085,7 @@ tourx.co.nz, 1
 tous-a-lopera.fr, 1
 tous-travaux-renovation.fr, 1
 tous-travaux.ch, 0
+tousaujeu.com, 1
 tousei.tokyo.jp, 1
 toushi-return.xyz, 1
 touslesdrivers.com, 1
@@ -154879,6 +155468,7 @@ tps.co.nz, 1
 tpsdriversgroup.ca, 1
 tpsgroup.ca, 1
 tpsite.in, 1
+tpsk.koeln, 1
 tptq-arabic.com, 1
 tpu-ltd.co.uk, 1
 tpue.de, 1
@@ -154892,7 +155482,6 @@ tr0n.net, 1
 tr4ck.it, 1
 tra-tra.be, 1
 tra.go.cr, 1
-traame.com, 1
 traas.org, 1
 trabaja.xyz, 1
 trabajadormigrante.gov, 1
@@ -154985,6 +155574,9 @@ tradagars.se, 1
 tradays.com, 1
 trade-arcade.com, 1
 trade-bot.cf, 1
+trade-codes.com, 1
+trade-codes.net, 1
+trade-codes.org, 1
 trade-foods.com, 1
 trade-platform.tk, 1
 trade-wires.co.uk, 1
@@ -155009,18 +155601,17 @@ trademen.ga, 1
 trademotion.com, 1
 tradeplotter.com, 1
 traderbobsgeneralstore.com, 1
-traderfox.de, 0
 traderinside.ga, 1
 tradernet.com, 1
 tradernew.pro, 1
 tradernws.com, 1
 traderruarte.com, 1
 traders-mag.it, 1
-tradershindsight.com, 1
 tradersport.tk, 1
 tradersrank.ga, 1
 tradersvillage.com, 1
 tradescopeasia.com, 1
+tradescreen.ai, 1
 tradesecretslaw.com, 1
 tradeshowfreightservices.com, 1
 tradesolution.no, 1
@@ -155061,9 +155652,9 @@ traditionskapperscollege.nl, 1
 traditionsvivantesenimages.ch, 1
 tradreams.com, 1
 tradu.com, 1
+traduce.re, 1
 traduttore.roma.it, 1
 traduvn.com, 1
-tradv.com.br, 1
 tradymoney.com, 1
 traegerbox.com, 0
 traegergrills.com, 1
@@ -155115,12 +155706,10 @@ trailcloud.ink, 1
 trailconvoy.com, 1
 trailerparty.com, 1
 trailforks.com, 1
-trailheadlines.com, 0
 traillcountynd.gov, 1
 trailofbits.com, 0
 trailrider.tk, 1
 trailrunbern.ch, 1
-trailrunningplanet.com, 1
 trails-end.com, 0
 trainable.cf, 1
 trainbusferry.com, 1
@@ -155153,7 +155742,6 @@ trainmagazine.de, 1
 trainmagazine.nl, 1
 trainme.nl, 1
 trainocate.co.kr, 1
-trainocate.com, 1
 trainoclock.com, 1
 trainparis.fr, 1
 trainplaza.be, 1
@@ -155213,12 +155801,13 @@ tranhlavender.com, 1
 tranilive.it, 1
 tranmao.vn, 0
 tranmerelectric.com, 1
+trannycammers.com, 1
 trannycamsites.com, 1
 trannysurprise.com, 1
 tranorte.com.br, 1
 tranquillity.se, 1
 tranquillum.tk, 1
-tranquiloweb.com, 1
+tranquiloweb.com, 0
 trans-aliyans.tk, 1
 trans-atlantik.com, 1
 trans-tema.org, 1
@@ -155247,7 +155836,6 @@ transchroma.com, 0
 transcibe.ai, 1
 transco.com.tr, 1
 transcoalition.net, 1
-transcodely.com, 1
 transcorphotels.com, 1
 transcricentro.pt, 1
 transcriptcenter.com, 1
@@ -155315,6 +155903,7 @@ transitem.cat, 1
 transition-care.com, 1
 transitllc.ru, 0
 transito.tk, 1
+transitory.social, 1
 transitpoint.us, 1
 transitrid.ing, 1
 translab.ir, 1
@@ -155399,7 +155988,6 @@ trapkitchen.ml, 1
 trappednerve.org, 1
 trappenteck.be, 1
 trappersoutfitters.tk, 1
-trappes.fr, 1
 traproulette.com, 1
 trapsdirect.com, 1
 trapsexy.com, 1
@@ -155490,6 +156078,7 @@ travelcellar.ga, 1
 travelcenter.tk, 1
 travelchannel.ml, 1
 travelcharm.ga, 1
+travelchinawith.me, 0
 travelcircus.ga, 1
 travelclinic.ml, 1
 travelclube.com, 1
@@ -155532,6 +156121,7 @@ travelingsavvyseniors.com, 1
 travelinspirationmag.com, 1
 travelinsurance.co.nz, 1
 travelinsurance.ga, 1
+travelinsuranceexplained.co.uk, 1
 travelinsuranceexplained.com, 1
 travelinsurancefacilities.co.uk, 1
 travelinsurancefacilities.com, 1
@@ -155620,6 +156210,7 @@ travelwithachallenge.com, 1
 travelwithbender.com, 1
 travelwithjack.com, 1
 travelyfe.com, 1
+travelynx.de, 1
 travelzoneshop.com, 1
 travex-energy.de, 1
 travexis-connect.com, 1
@@ -155657,6 +156248,7 @@ trdesk.com, 1
 tre-sp.jus.br, 1
 treadmillrepair.co.nz, 0
 treadwellgordon.co.nz, 0
+treakl.com, 1
 treaslockbox.gov, 1
 treasure-dragon.com, 1
 treasure-hunter.info, 1
@@ -155726,6 +156318,8 @@ trekking-friends.ch, 1
 trekkinglab.org, 1
 trekosecia.com.br, 1
 trekscaper.tk, 1
+trellisbyte.ai, 1
+trellisbyte.com, 1
 trelliscompany.org, 1
 trellisrx.com, 1
 trellwell.com, 1
@@ -155773,7 +156367,6 @@ trendys.ro, 1
 trendystore.bg, 1
 trendzilla.ga, 1
 treningo.rs, 1
-trenirko.hr, 1
 trenorario.it, 1
 trenta.fr, 1
 trentinogenealogy.com, 1
@@ -155787,11 +156380,10 @@ trepa.io, 0
 tresen-demo.com, 1
 tresmagi.org, 1
 tresmaistres.com.br, 1
+tresodesign.pl, 1
 tresor.it, 1
 tresorit.com, 0
 tresork.com, 1
-tresoro.at, 1
-tresoro.de, 1
 tresredatores.tk, 1
 trestlescan.com, 1
 tretinoin.gq, 1
@@ -155821,6 +156413,7 @@ trharitasi.com, 1
 trharmonic.com, 1
 trhastane.com, 0
 trhknih.cz, 0
+tri-countyequipment.com, 1
 tri.gg, 1
 tria-adelphia.com, 1
 tria.bg, 1
@@ -155880,6 +156473,7 @@ tricare.mil, 1
 tricefy4.com, 1
 tricherenligne.com, 1
 triciaree.com, 0
+tricityaikido.com, 1
 tricityrogues.eu, 1
 trickest.com, 1
 trickey.io, 1
@@ -155897,7 +156491,6 @@ tricountyheatingcooling.com, 1
 trident1000logoi.gr, 1
 tridentaquatics.net, 1
 tridentdiagnostics.com, 1
-tridentmarkets.net, 1
 tridentmedia.gq, 1
 tridentstack.com, 1
 tridindia.com, 1
@@ -155940,6 +156533,7 @@ trimatra.io, 0
 trimblecombustion.com, 1
 trimblenetworks.com.au, 1
 trimental.de, 1
+trimetbonds.com, 1
 trimill.xyz, 1
 trimitrabuana.co.id, 1
 trimjoinerycentralcoast.com.au, 0
@@ -156013,6 +156607,7 @@ tripmakery.com, 1
 tripod-statement.org, 1
 tripolinews.tk, 1
 tripomanija.tk, 1
+triporganizer.de, 1
 tripozo.com, 1
 tripp.xyz, 1
 trippati.com, 1
@@ -156215,7 +156810,6 @@ trubos.com.ua, 1
 trucatout.tk, 1
 trucchibellezza.com, 1
 trucchibellezza.it, 1
-truckdeal.com.ph, 1
 truckdoc.net, 1
 truckersdatabase.cf, 1
 truckersmp.com, 1
@@ -156276,7 +156870,6 @@ truentumvet.it, 1
 trueodo.com, 1
 truepart.ai, 1
 truepartner.cn, 1
-truepartner.education, 1
 truepartner.eu, 1
 truepartner.fund, 1
 truepartner.hk, 1
@@ -156388,7 +156981,6 @@ trustee.deals, 1
 trustee.zone, 1
 trusthook.tk, 1
 trusthub.com, 1
-trustic.ch, 1
 trustkeyvault.com, 1
 trustline-terry.xyz, 1
 trustnet.co.il, 0
@@ -156397,7 +156989,6 @@ trustology.io, 1
 trustpoint.nz, 1
 trustpoint.one, 0
 trustradi.us, 1
-trustrelayservices.com, 1
 trustreview.tk, 1
 trustserv.de, 1
 trustserver.cn, 1
@@ -156450,8 +157041,10 @@ trydevsnip.com, 1
 tryfabulousdiet.com, 1
 tryfabulousskincream.com, 1
 tryfabulousskinserum.com, 1
+tryfuelsome.com, 1
 trygantry.com, 1
 trygghetsteknik.se, 1
+tryggtuppkopplad.se, 1
 trygrupp.africa, 1
 tryhard.cz, 1
 tryharder.ca, 1
@@ -156463,7 +157056,6 @@ tryjeeves.com, 1
 tryk.tk, 1
 tryleenza.com, 1
 trylinelabs.com, 1
-trylocalhost.com, 1
 trymedicarisk.com, 1
 trymegadrol.com, 1
 tryndraze.com, 0
@@ -156480,6 +157072,7 @@ tryptamine.tk, 1
 tryquickimg.com, 1
 tryramp.com, 1
 tryreason.com, 1
+tryrensa.com, 1
 tryroyalcanin.com, 1
 trystagency.com, 1
 tryterracotta.com, 1
@@ -156536,17 +157129,16 @@ tsg0o0.com, 1
 tsgbcs.org, 1
 tsgbit.net, 1
 tshirai.work, 1
+tshirt4all.com, 1
 tshirtgenerator.ga, 1
 tshirtmemoryquilts.com, 0
 tshirtsforsale.co.za, 1
-tshirtslesotho.co.za, 1
-tshirtsnamibia.co.za, 1
-tshirtszimbabwe.com, 1
 tsia.com, 1
 tsiak.gr, 1
 tsiakoulia.gr, 1
 tsiakoulias.eu, 1
 tsiakoulias.gr, 1
+tsico.com, 1
 tsicons.com, 1
 tsig.nl, 1
 tsigaradiko.com, 1
@@ -156582,7 +157174,6 @@ tsttalent.com, 1
 tsu.re, 0
 tsuda-dental-ortho.info, 1
 tsudakahama.tech, 1
-tsudev.com, 1
 tsueri.cloud, 1
 tsugedental-kids.tokyo, 1
 tsukasa-gallery.com, 1
@@ -156611,6 +157202,7 @@ tswg.gov, 1
 tswinvest.com, 1
 tsworldtech.com, 1
 tsybanov.com, 1
+tsysbg.com, 1
 tt-aepfingen.tk, 1
 tt-hardware.com, 1
 tt2966.com, 1
@@ -156634,7 +157226,6 @@ ttchan.org, 1
 ttclub.fr, 1
 ttdrive.ru, 1
 ttdt.org, 1
-tteokiskin.com, 1
 ttfin.ch, 1
 ttfscu.com, 1
 ttinstituteacademy.com, 1
@@ -156683,7 +157274,6 @@ tubantia.nl, 1
 tubao.com.br, 1
 tubator.com, 1
 tubby.ovh, 1
-tubchair.com, 1
 tube.tools, 0
 tube8vip.com, 1
 tubebegana.com, 1
@@ -156726,7 +157316,7 @@ tudorbotezatu.com, 1
 tudorproject.org, 1
 tudorrosesamplerguild.com, 1
 tudou.tw, 1
-tudoxwallprinter.com, 1
+tudoxwallprinter.com, 0
 tueftellab.de, 1
 tueplay.host, 1
 tueri.eu, 1
@@ -156840,6 +157430,7 @@ tunenet.ml, 1
 tuner.cloud, 1
 tuneserver.tk, 0
 tunestiga.com, 1
+tungohr.com, 1
 tuning-werkstatt-nuernberg.de, 1
 tuningblog.eu, 0
 tunisia-tech.tk, 1
@@ -156950,6 +157541,7 @@ turkana.tk, 1
 turkcechat.tk, 1
 turkcedizin.tk, 1
 turkceingilizce.gen.tr, 1
+turkchap.com, 1
 turkcoder.tk, 1
 turkdevs.net, 1
 turkey-portal.tk, 1
@@ -156957,6 +157549,7 @@ turkeyfiles.tk, 1
 turkeymistress.tk, 1
 turkeyphotoguide.com, 1
 turkeysforlife.com, 1
+turkeyslash.com, 1
 turkeysms.com.tr, 1
 turkgiller.com, 1
 turkgrafik.tk, 1
@@ -157040,7 +157633,6 @@ turul.tk, 1
 tus-kikishinkyo.jp, 1
 tus.si, 1
 tusaalanga.ca, 0
-tusaludenforma.es, 0
 tusar.cf, 1
 tusar.ga, 1
 tuscaloosacourtreporting.com, 1
@@ -157059,6 +157651,7 @@ tustin.tk, 1
 tustinsmile.com, 1
 tusuri.tk, 1
 tusvitaminas.com, 1
+tusydus.com, 1
 tut-kino.tk, 1
 tuta.com, 1
 tuta.io, 1
@@ -157093,6 +157686,7 @@ tutorialitmalaysia.tk, 1
 tutorialphotoshop.tk, 1
 tutorialtactic.com, 1
 tutoriel-arduino.com, 1
+tutoring.koeln, 1
 tutoringindustry.tk, 1
 tutorio.ga, 1
 tutorrecruitment.com.au, 1
@@ -157114,7 +157708,6 @@ tutyfeliciano.net, 1
 tuulialaine.com, 1
 tuva-news.net, 1
 tuva-news.ru, 1
-tuvabook.com, 1
 tuvankinhdoanhonline.com, 1
 tuvanmat.com, 1
 tuwaner.com, 1
@@ -157250,6 +157843,7 @@ twainhartehotels.com, 1
 twakkensi.cf, 1
 twatspot.com, 1
 twb.berlin, 1
+twcomputerhulp.nl, 1
 twd2.me, 1
 twd2.net, 0
 twdinjurylaw.com, 1
@@ -157355,6 +157949,7 @@ twoconnect.com, 0
 twocornertiming.com, 1
 twodadsgames.com, 1
 twoday.com, 1
+twodog.wang, 1
 twodogzoo.com, 1
 twoef.co.uk, 1
 twofestivaltower.au, 1
@@ -157437,6 +158032,7 @@ ty935.com, 1
 ty962.com, 0
 ty965.com, 1
 tyan.com, 1
+tybito.com, 1
 tybox.ca, 1
 tycaa.org, 1
 tycho-station.net, 1
@@ -157501,6 +158097,9 @@ typescript-weekly.com, 1
 typesofdogs.info, 1
 typesofnote.com, 1
 typetwodiabetesexplained.com, 1
+typeutils.com, 1
+typeutils.net, 1
+typeutils.org, 1
 typewell.com, 0
 typewolf.com, 1
 typewriter.tk, 1
@@ -157606,7 +158205,6 @@ u15b1.com, 1
 u15b2.com, 1
 u15jj.com, 1
 u15p1.com, 1
-u15p2.com, 1
 u15p5.com, 1
 u15p7.com, 1
 u15p8.com, 1
@@ -157616,6 +158214,7 @@ u2co.de, 1
 u2croatia.tk, 1
 u2fanlife.com, 1
 u2galicia.tk, 1
+u2hosting.net, 1
 u2l.ai, 1
 u2y.io, 1
 u32i64.cf, 1
@@ -157644,7 +158243,6 @@ uaapi.in, 1
 uab.tv, 1
 uac.pt, 1
 uachemlabs.com, 1
-uacred.co.ua, 1
 uacrisis.org, 1
 uae-company-service.com, 1
 uafinance.net, 1
@@ -157709,7 +158307,7 @@ ubicv.com, 1
 ubik.capital, 1
 ubill.ge, 1
 ubimail.org, 1
-ubiminds.com, 1
+ubiminds.com, 0
 ubiqubit.it, 1
 ubis.group, 1
 ubiurbe.com, 1
@@ -157846,6 +158444,7 @@ uesc.org, 1
 uesltt.com, 1
 uesociedadlimitada.com, 1
 uexcelerate.com, 1
+uexcelerate.in, 1
 uf-lmsan.pt, 1
 ufa-news.net, 1
 ufa-soft.tk, 1
@@ -157874,7 +158473,6 @@ ug.edu.ec, 1
 ug.gg, 1
 ugarte-zestoa.com, 1
 ugbusiness.com, 1
-ugcscraper.com, 1
 ugd.ro, 1
 ugeek.tk, 1
 ugfzc3dvcmq6.com, 1
@@ -157910,8 +158508,8 @@ uhcuhcas.ga, 1
 uhcuhcas.gq, 1
 uhcuhcas.ml, 1
 uhcuhcas.tk, 1
+uhg-tech.com, 1
 uhhospitals.org, 1
-uhif.am, 1
 uhighmidway.com, 1
 uhingaro.com, 0
 uhms.org, 1
@@ -157963,7 +158561,7 @@ ukbc.london, 1
 ukbusinessbrokers.com, 1
 ukc2.com, 1
 ukcarers.tk, 1
-ukde.berlin, 1
+ukde.berlin, 0
 ukdefencejournal.org.uk, 1
 ukdri.ac.uk, 1
 ukec.uk, 1
@@ -158013,6 +158611,7 @@ ukrnames.com, 1
 ukrswap.exchange, 1
 ukrtabletki.tk, 1
 ukrtruck.ua, 1
+ukrzoloto.ua, 1
 ukseafood.co.uk, 1
 ukta.tk, 1
 uktw.co.uk, 0
@@ -158112,6 +158711,7 @@ ultrapixelbg.com, 1
 ultras-venlo.tk, 1
 ultrasavesnow.shop, 1
 ultrasbet.com, 1
+ultrasecret.net, 1
 ultrasite.tk, 1
 ultrasocial.ml, 1
 ultrassonografiabc.com.br, 1
@@ -158180,6 +158780,7 @@ umkomaaslodge-aliwalshoal.co.za, 1
 umlautpress.com, 1
 umlcode.com, 1
 umlink.me, 1
+umma.ru, 1
 ummendorf.de, 1
 ummiabi.id, 1
 umniy-dom.tk, 1
@@ -158244,6 +158845,7 @@ uncarcerated.org, 1
 uncarved.com, 1
 uncensoreddns.dk, 1
 uncensoreddns.org, 1
+uncensoredllm.ai, 1
 uncentodecousas.tk, 1
 unchain3d.io, 1
 unchile.com, 1
@@ -158290,7 +158892,6 @@ underskatten.tk, 1
 underskog.no, 1
 understandingmoney.gov.au, 1
 understandmaths.co.za, 1
-undersupervision.com, 1
 undertale.wiki, 1
 undertow.ga, 1
 underwaterasia.info, 1
@@ -158350,6 +158951,9 @@ ungainlybeast.com, 1
 ungedient.de, 1
 ungeek.fr, 1
 ungestepourlamer.org, 1
+ungetier.com, 1
+ungetier.net, 1
+ungetier.one, 1
 ungetsu.net, 1
 unghie.com, 1
 ungnyo.org, 1
@@ -158371,7 +158975,6 @@ unibh.br, 1
 unibolsit.com, 1
 unibroue.com, 1
 unibuses.co.uk, 1
-unicaativos.com, 1
 unicaf.org, 1
 unicard.ge, 1
 unicarehealth.com.au, 1
@@ -158388,6 +158991,8 @@ unicesusc.edu.br, 1
 unicheats.com, 1
 unicioushop.com, 1
 uniclejess.ca, 1
+unicode-index.net, 1
+unicode-index.org, 1
 unicode.gq, 1
 unicode.link, 1
 unicodeart.com, 1
@@ -158444,7 +159049,6 @@ unikrn.com, 1
 unikrn.tech, 1
 unikwax.com, 1
 unilab.com.ph, 1
-unilim.fr, 1
 unilinkbus.co.uk, 1
 unimaqmaquinas.com.br, 1
 unimarijo.com, 1
@@ -158457,6 +159061,7 @@ uninatural.com.br, 1
 unine.fun, 1
 uninet.mobi, 1
 uninets.com, 1
+uninexus.eu, 1
 uniodontopocos.com.br, 1
 union.tech, 1
 unionalcoyana.biz, 1
@@ -158534,6 +159139,7 @@ unitedforwildlife.org, 1
 unitedkingdoms-guild.com, 1
 unitedliners.com, 1
 unitedlisbon.school, 0
+unitedoilcorporation.com, 1
 unitedrealtor.com, 1
 unitedreporting.ca, 1
 unitedsiteservices.com, 1
@@ -158561,7 +159167,6 @@ unitpurchaseplan.com, 1
 unitrank.com, 1
 unitreedoor.com, 0
 unittally.com, 1
-unitycardiology.com.au, 1
 unityconsciousnessbooks.com, 1
 unitycraft.pl, 1
 unityor.gov, 1
@@ -158618,7 +159223,6 @@ universitetsforlaget.no, 1
 universityadmissions.se, 1
 universitycompare.com, 1
 universityfurnishings.com, 1
-universityhealthnews.com, 1
 universityhealthplans.com, 1
 universityhousemates.co.uk, 1
 universityhousemates.uk, 1
@@ -158681,7 +159285,6 @@ unlockyourbrain.bzh, 1
 unluco.com, 0
 unmade.ch, 1
 unmarkdocs.co, 1
-unmarkvideo.com, 1
 unmask.earth, 1
 unmatched.ventures, 1
 unmetric.com, 1
@@ -158698,7 +159301,6 @@ unobravo.com, 1
 unobrindes.com.br, 1
 unoccupyabq.org, 1
 unofficialbpb.tk, 1
-unomodels.com, 1
 unonico.com, 1
 unoodostoques.tk, 1
 unopago.com, 1
@@ -158724,6 +159326,7 @@ unply.com, 0
 unpoditalia.se, 1
 unpost.net, 1
 unpr.dk, 1
+unpredictablepixelatedpenguins.uk, 1
 unreal-estate.cz, 1
 unreal-estate.pl, 1
 unrealircd-api.org, 1
@@ -158733,6 +159336,8 @@ unrelated.net.au, 1
 unrepentant.cf, 1
 unrepentant.ga, 1
 unrepentant.ml, 1
+unrestrictable.ai, 1
+unrestrictable.io, 1
 unrestricted.ga, 1
 unri.de, 1
 unric.org, 1
@@ -158826,7 +159431,6 @@ upbeatrobot.nl, 1
 upbeatrobot.org, 1
 upbeatrobot.social, 1
 upbit.com, 0
-upbqg.org, 1
 upbtrbt.com, 1
 upbtrbt.eu, 1
 upbtrbt.net, 1
@@ -158866,6 +159470,7 @@ upgrades-and-options.com, 1
 upgradeyou.life, 0
 upgraid.ru, 1
 upgrow.com, 1
+upgrowpro.com, 1
 upguard-team.com, 1
 upguard.co.uk, 1
 upguard.com, 1
@@ -158873,6 +159478,7 @@ upguard.com.au, 1
 upguard.in, 1
 upguard.org, 1
 upguardinc.com, 1
+uphillchongqing.com, 1
 upholsterydesign.com.au, 1
 uphost.be, 1
 uphshrine.net, 1
@@ -158889,6 +159495,10 @@ upliftingappalachia.org, 1
 upliftweb.com.au, 1
 uplinkgame.tk, 1
 uplinklabs.net, 1
+uplinkswitch.ai, 1
+uplinkswitch.co, 1
+uplinkswitch.com, 1
+uplinkswitch.io, 1
 upload.facebook.com, 0
 uploadbeta.com, 1
 uploads.su, 1
@@ -158906,7 +159516,6 @@ upnext.tk, 1
 uportal.tk, 1
 uppercloud.cf, 1
 upperglass.co.uk, 1
-uppergroup.co.za, 1
 upperhunterlibraries.net.au, 1
 upperinc.com, 1
 upperskagittribe-nsn.gov, 1
@@ -158955,7 +159564,6 @@ upsideonly.com, 1
 upsilonsigmaphi.us, 1
 upskill.cl, 1
 upskilllearning.ml, 1
-upskillsabah.com, 1
 upskilltechph.com, 1
 upskirtmania.tk, 1
 upsocial.ga, 1
@@ -158970,7 +159578,7 @@ uptakedigital.com.au, 1
 uptech.biz.id, 1
 uptechbrasil.com.br, 1
 uptic.net, 0
-uptimecadet.com, 1
+uptime-report.com, 1
 uptimed.com, 1
 uptimeradar.com, 1
 uptimeuno.com, 1
@@ -159074,13 +159682,13 @@ urbanusonline.tk, 1
 urbanwaters.gov, 1
 urbanwave.co.za, 1
 urbanweek.cz, 1
-urbanwindows.ca, 1
 urbanxdevelopment.com, 0
 urbest.io, 1
 urbex-bretagne.fr, 1
 urbex.com.au, 1
 urbex.link, 1
 urbexdk.nl, 1
+urbinnetworks.com, 1
 urbisup.it, 1
 urbnleaf.com, 1
 urburb.social, 1
@@ -159154,6 +159762,7 @@ urmx.org, 1
 urnabios.com, 1
 urni-eco.ru, 0
 uro.soy, 1
+urobolus.com, 1
 urocentre.ga, 1
 urogen.com, 0
 uroki.tk, 1
@@ -159237,6 +159846,7 @@ usatodaynetworkservice.com, 1
 usatodaysportsplus.com, 1
 usautomatic.com, 1
 usavingsbank.com, 1
+usavir.uk, 1
 usaweblist.tk, 1
 usawireguard.com, 1
 usb-4u.com, 1
@@ -159250,6 +159860,9 @@ uscdn.xyz, 0
 uscis.gov, 1
 uscitizenship.info, 1
 uscloud.nl, 1
+uscode-index.com, 1
+uscode-index.net, 1
+uscode-index.org, 1
 usconsulate.gov, 1
 uscp8.com, 1
 usctt.org, 1
@@ -159284,7 +159897,6 @@ usecheatsheet.com, 1
 used-laptop.in, 1
 used255.xyz, 1
 usedfindr.com, 1
-usefixlink.com, 1
 useflat.to, 1
 useful-thing.ru, 1
 useful.software, 1
@@ -159314,6 +159926,7 @@ userra.gov, 1
 usersnap.com, 1
 userstation.de, 1
 userstyles.world, 1
+usertestimony.com, 1
 usetypo3.com, 1
 usevpn.ai, 1
 useworkshop.com, 1
@@ -159359,7 +159972,6 @@ usmiddleclass.net, 1
 usmint.gov, 1
 usmission.gov, 1
 usmrecycles.com, 0
-usmtv.id, 1
 usnews-new.tk, 1
 usnews.ga, 1
 usninosnikrcni.eu, 0
@@ -159449,7 +160061,7 @@ utbkort.se, 1
 utbosbeekhuuske.tk, 1
 utcast-mate.com, 1
 utcle.org, 1
-utduc.com, 0
+utduc.com, 1
 utec.edu.pe, 1
 utepecem.com, 1
 utevai.tk, 1
@@ -159524,6 +160136,7 @@ uurl.cf, 1
 uurl.ga, 1
 uustee.eu, 1
 uutf.org.uk, 1
+uuu333.top, 1
 uuuu.loan, 1
 uv.uy, 1
 uvacreditunion.org, 1
@@ -159562,6 +160175,7 @@ uwv.nl, 0
 uwwsb.com, 1
 ux-designers.nl, 1
 ux-solution.de, 0
+ux-web-design.ro, 1
 ux.pub, 1
 uxg.ch, 1
 uxomnia.com, 1
@@ -159683,7 +160297,6 @@ vaartjesboten.nl, 1
 vaartuighuren.nl, 1
 vaat.io, 1
 vaayaa.com, 1
-vabusinesses.org, 1
 vacances-ideales-france.top, 1
 vacances-ideales.top, 1
 vacansier.com, 1
@@ -159716,6 +160329,7 @@ vacuitas.org, 1
 vacuna.gov, 1
 vacunas.gov, 1
 vacuumsealers.ml, 1
+vadayverse.com, 1
 vadebike.org, 1
 vademekum.com, 1
 vader.news, 1
@@ -159779,7 +160393,6 @@ vakat.eu, 1
 vakifuniver.ru, 1
 vakrebella.no, 1
 vaktflyt.no, 1
-vakuumszarito.hu, 1
 vakuutuskanava.fi, 1
 vakwark.ai, 1
 vakwinkeldemo.nl, 1
@@ -159969,7 +160582,7 @@ valtlai.fi, 1
 valtlai.net, 1
 valtoaho.com, 1
 valtool.uk, 1
-valudo.st, 1
+valudo.st, 0
 value-info.fr, 1
 value-pro.ru, 1
 value.gd, 1
@@ -159994,7 +160607,6 @@ valuetree.in, 1
 valunet.co.za, 1
 valuoo-legal.com, 1
 valuskills.co.za, 1
-valut.io, 1
 valuta-tools.nl, 1
 valuuttamuunnin.com, 1
 valve-atlas.com, 1
@@ -160028,7 +160640,7 @@ van-rutten.nl, 1
 van.ddns.net, 1
 van.is, 1
 van11y.net, 1
-vanafhier.nl, 0
+vanagon.com, 1
 vanamersfoortracing.nl, 1
 vananservices.com, 1
 vanarok.xyz, 0
@@ -160044,8 +160656,6 @@ vanburencountytn.gov, 1
 vancecorvin.com, 1
 vancecorvin.net, 1
 vancityconcerts.com, 1
-vanconvention.ca, 0
-vanconvention.com, 0
 vancoreit.pt, 1
 vancortho.com, 1
 vancouver.gov, 1
@@ -160096,7 +160706,6 @@ vanessaglendagarcia.tk, 1
 vanessahung.net, 1
 vanessarivas.com, 1
 vanessavalentinos.website, 1
-vanettenappraisal.com, 1
 vangenderententverhuur.nl, 1
 vangoghcoaching.nl, 1
 vanguardiarestaurante.com, 1
@@ -160119,12 +160728,14 @@ vaninsure247.co.uk, 1
 vaniola.com, 1
 vanis.cz, 1
 vanished.tk, 1
+vanishid.com, 1
 vanishly.link, 1
 vanitybiss.es, 1
 vanitydns.com, 1
 vanivi.ml, 1
 vanjeveren.nl, 1
 vankerrebroeck.no, 1
+vanlierdezottegem.be, 1
 vanlong.com.vn, 1
 vanmalland.com, 1
 vanmalleghem.eu, 1
@@ -160135,7 +160746,6 @@ vannaos.com, 1
 vannaos.net, 1
 vanndigital.com, 1
 vannest.co.uk, 1
-vanorikatechnologies.co.zw, 1
 vanouwerkerk.net, 1
 vanquish.tk, 1
 vanquishedpestcontrol.co.uk, 1
@@ -160214,7 +160824,7 @@ var.cc, 1
 vara.se, 1
 varaani.tk, 1
 varalaval.com, 1
-varan.cloud, 1
+varanguepublique.re, 1
 varaus.fi, 1
 varcare.jp, 1
 varco.co.nz, 0
@@ -160299,6 +160909,7 @@ vassalengine.org, 1
 vastarch.com, 1
 vastgoedcert.nl, 1
 vastgoedfaculteit.be, 1
+vasudevguruji.com, 1
 vasundharaperformance.com, 1
 vasuni.com, 1
 vasya-com.tk, 1
@@ -160327,6 +160938,7 @@ vaughanchiropractic.com, 1
 vaughanrisher.com, 1
 vaulavalpola.tk, 1
 vaulk.com, 1
+vaulnox.com, 1
 vault-am.lu, 1
 vault-tec.info, 1
 vault.investments, 1
@@ -160423,6 +161035,7 @@ vda.li, 1
 vdagestan.tk, 1
 vdalabs.com, 1
 vdbongard.com, 1
+vdc.re, 1
 vdcmsp.com, 1
 vddruckwerk.de, 1
 vdele.mobi, 1
@@ -160440,6 +161053,7 @@ vdolg8000rub.ga, 1
 vdolg8000rub.gq, 1
 vdolg8000rub.ml, 1
 vdolg8000rub.tk, 1
+vdoma.gov.ua, 1
 vdownloader.com, 1
 vdprotezai.lt, 1
 vdrei.at, 1
@@ -160499,6 +161113,7 @@ vedik.com.br, 1
 vedma-praktik.com, 1
 vedos.cz, 1
 vedran-zulin.from.hr, 1
+vedransagodic.com, 1
 veeam.com, 1
 veebiaken.ee, 1
 veebill.com, 1
@@ -160559,6 +161174,7 @@ vegasconcepts.com, 1
 vegasluxuryestates.com, 0
 vegasmatt.com, 1
 vegasrock.tk, 1
+vegatips.com, 1
 vegavio.com, 1
 vegekoszyk.pl, 1
 vegepa.com, 1
@@ -160612,12 +161228,12 @@ velaro.design, 1
 velassoltas.pt, 1
 velauth.com, 1
 velbrooks.com, 1
+veld.ink, 1
 veldadvies.nl, 1
 veldhovenactief.nl, 1
 velekeigiles.com, 1
 velen.io, 1
 veletri.com, 1
-velezdev.online, 1
 velfag.com, 1
 velferdsstaten.no, 1
 velforo.com, 1
@@ -160625,13 +161241,11 @@ veli.ee, 1
 velichkin.tk, 1
 velika-balgaria.tk, 1
 velikijhutir.cherkassy.ua, 1
-velirafinance.com, 1
 velis.tk, 1
 vellbeauty.com, 1
 vellimer.com, 1
 vellingetaxi.se, 1
 vellumpdf.ch, 1
-velnorayazilim.com, 1
 velo-doktor.ch, 1
 velo-volga.tk, 1
 velo24.tk, 1
@@ -160652,6 +161266,7 @@ velomap.org, 1
 velonustraduction.com, 1
 velopinion.fr, 1
 velor-x-trike.com, 1
+velor.kr, 1
 velora-argentina.com, 1
 velora.pet, 1
 velorete.com, 1
@@ -160675,7 +161290,6 @@ velstech.net, 1
 velthuysemulder.nl, 1
 veltiqa.cl, 1
 veltis-it.fr, 1
-veltispeptides.mx, 1
 veltoratrade.com, 1
 veltrissolutions.com, 1
 veltrixlabs.tech, 0
@@ -160685,7 +161299,9 @@ veluwegroenonderhoud.nl, 1
 veluwerally2002.tk, 1
 veluzian.com, 1
 velvet-tarantula.tk, 1
+velvet.legal, 1
 velvetboudoir.com, 1
+velvetdinosaur.com, 1
 velvetempire.tk, 1
 velvetfishing.bg, 1
 velvetia.no, 1
@@ -160695,7 +161311,6 @@ velvpay.com, 1
 velyn.my.id, 1
 vema-bg.com, 1
 vemag.de, 1
-vemescavar.pt, 1
 venacifuentes.tk, 1
 venali.tk, 1
 venangocountypa.gov, 1
@@ -160709,7 +161324,6 @@ vendadopinheiro.org, 1
 vendagora.tk, 1
 vendasdealbunsbrasil.tk, 1
 vendbuddy.io, 1
-vendcaptain.com, 1
 vendee.com.au, 1
 vendee.tk, 1
 vendela.tk, 1
@@ -160783,6 +161397,7 @@ venicefloridawebsitedesign.com, 1
 veniceinsiderguide.com, 1
 veniceoarsman.com, 1
 venicerealdeal.com, 1
+venkalo.io, 1
 venlafaxine.gq, 1
 venncare.com.au, 1
 venndor.eu, 1
@@ -160824,7 +161439,6 @@ ventilationsfirmauppsala.se, 1
 ventilationsfirmavasteras.se, 1
 ventilationsollentuna.se, 1
 ventilationsserviceuppsala.se, 1
-ventilationsservicevasteras.se, 1
 ventilationsverige.se, 1
 ventilationupdates.com, 1
 ventilationvasteras.nu, 1
@@ -160844,7 +161458,9 @@ ventuordici.org, 1
 venturacourtreporters.com, 1
 venturacourtreporting.com, 1
 venturavwparts.com, 1
+venturebanners.co.uk, 1
 venturebeast.tech, 1
+venturempire.com, 1
 venturepointe.com, 1
 ventures.lgbt, 1
 ventureslgbt.com, 1
@@ -160858,7 +161474,6 @@ ventusnavigation.com, 1
 venueiq.life, 1
 venuescanner.com, 1
 venuescanner.net, 1
-venurse.net, 1
 venus-erotic.com, 1
 venus-football-giveaway.co.uk, 0
 venusbeautyproducts.in, 1
@@ -160900,6 +161515,7 @@ verberne.nu, 1
 verbert.be, 1
 verbier-lechable.com, 1
 verbierfestival.com, 0
+verbionpulse.ai, 1
 verboom.co.nz, 1
 verbos.info, 1
 verbotszonen.com, 1
@@ -160940,6 +161556,7 @@ vereinscheck.de, 1
 veren-group.ua, 1
 verena.gallery, 1
 vereshagino.tk, 1
+verexgriffin.com, 1
 verfassungsklage.at, 1
 vergaderenalmerehaven.nl, 1
 verge-solutions.com, 1
@@ -160954,6 +161571,7 @@ vergraal.tk, 1
 verhaltenstherapie-weiden.de, 1
 verhaslaw.com, 1
 verhave.net, 1
+verhoog.it, 1
 verhoog.xyz, 1
 verhuursport.nl, 1
 veri2.com, 1
@@ -160970,7 +161588,6 @@ verifiedfirst.com, 0
 verifiedhandles.org, 1
 verifiedjoseph.com, 0
 verifiedreferral.com, 0
-verifiedsol.com, 1
 verifiermesactions.com, 1
 verifiny.com, 1
 verifize.co.za, 1
@@ -161067,7 +161684,6 @@ vermouth.cf, 1
 vermuetje.nl, 1
 vernal.gov, 1
 verndale.com, 1
-vernelys.com, 1
 vernicolor.ro, 1
 vernis-marins.com, 1
 vernoncosheriff.org, 1
@@ -161089,6 +161705,7 @@ verrame.no, 1
 verrelith.com, 1
 verrelith.net, 1
 verrelithconquest.com, 1
+verrelithconquest.net, 1
 verrelithgames.com, 1
 verrelithgames.net, 1
 verrelithstudios.com, 1
@@ -161188,7 +161805,6 @@ vervato.io, 1
 verve.com, 1
 vervesearch.com, 1
 vervewellness.co.nz, 1
-verwandlung.org, 1
 verwarring.tk, 1
 verweij.casa, 1
 verweijenict.com, 1
@@ -161225,7 +161841,6 @@ vespe.it, 1
 vesper-labs.org, 1
 vesper.pm, 1
 vesseldove.com, 1
-vesselgantt.com, 1
 vesselportal.com, 1
 vessentys.com, 1
 vessy.com, 1
@@ -161324,15 +161939,13 @@ vex.ch, 0
 vexavium.com, 1
 vexazera.com, 1
 vexgym.com.br, 1
-vexikom.sk, 1
 vexingdreams.com, 1
 vexino.co.ke, 1
+vexuspay.com, 1
 veypath.com, 1
 veyrareach.com, 1
 veyrnox.ai, 1
-veyruna.com, 1
 vezirkopru.bel.tr, 1
-vezmemese.cz, 1
 vezzo.one, 1
 vf-bikes.be, 1
 vf99.com, 1
@@ -161399,7 +162012,6 @@ viagrid.io, 1
 viagusto.pl, 1
 viajatech.com, 1
 viajatech.xyz, 1
-viajusta.com.br, 1
 viaknit.ru, 1
 vialibido.com.br, 1
 vialknives.com, 1
@@ -161417,7 +162029,6 @@ vias-ferratas.tk, 1
 viasalix.nl, 1
 viatec.ua, 1
 viato.fr, 1
-viaura.biz, 1
 viawave.tk, 1
 viaweb.sa, 1
 viba-sweets.de, 1
@@ -161434,6 +162045,7 @@ vibesensei.ai, 1
 vibesfit.com, 1
 vibesolutions.eu, 1
 vibesstudiobd.com, 1
+vibesyapp.com, 1
 vibgyyor.com, 1
 vibioh.fr, 1
 vibraagenciadigital.com.br, 1
@@ -161463,6 +162075,7 @@ vicinityindustrial.com.au, 1
 vicioanimal.pt, 0
 viciousracing.tk, 1
 vicjuwelen-annelore.be, 1
+vickersventure.com, 1
 vickkingduvaldemedicis.fr, 0
 vickyflipfloptravels.com, 0
 vickyhundt.com, 1
@@ -161613,6 +162226,8 @@ videsk.io, 1
 videt-son.cf, 1
 videt-son.ml, 1
 videt-son.tk, 1
+vidext.com, 1
+vidext.io, 1
 vidimte.eu, 1
 vidiproject.com, 1
 vidispine.com, 1
@@ -161635,6 +162250,7 @@ vidulo.com, 1
 vidutils.com, 1
 vidutils.net, 1
 vidutils.org, 1
+vidyagaming.com, 1
 vidyalayalms.com, 1
 vidyamonk.com, 1
 viedecelibataire.fr, 1
@@ -161725,6 +162341,7 @@ viewbeyond.com, 1
 vieweb.tk, 1
 viewer.ga, 1
 viewflix.win, 1
+viewfolio.link, 1
 viewforge.pro, 1
 viewfreescore.com, 1
 viewing.nyc, 1
@@ -161747,9 +162364,11 @@ vigilanciaysalud.com, 1
 vigilantesporcolombia.org, 1
 vigilanza.milano.it, 1
 vigilanza.roma.it, 1
+vigilbase.com, 1
 vigiles.nl, 1
 vigilo.cf, 1
 vigilo.ga, 1
+vigilosystems.com, 1
 vigimatic.com, 1
 vigl.biz, 1
 viglafort.com, 1
@@ -161775,6 +162394,7 @@ viikko.ml, 1
 viilari.fi, 1
 viilup.com, 1
 viio.me, 1
+viiskunta.fi, 1
 viitanen.xyz, 1
 vijay-international.com, 1
 vijayam.ml, 1
@@ -161948,7 +162568,6 @@ villanew.tk, 1
 villanotredame.ca, 1
 villanovan.com, 1
 villanyautosok.hu, 1
-villaoliviaclara.com, 1
 villaparkil.gov, 1
 villapiknik.tk, 1
 villard-de-lans.fr, 1
@@ -162011,6 +162630,7 @@ vincent-haupert.de, 1
 vincent.help, 1
 vincent.lat, 1
 vincentaine.com, 1
+vincentcordova.com, 1
 vincentcox.com, 0
 vincenticosmeticsurgery.tk, 1
 vincentiliano.tk, 1
@@ -162059,6 +162679,7 @@ vingtconsulting.com, 1
 vingtsuncoach.tk, 1
 vingugaas.ee, 0
 vinhodosommelier.com.br, 1
+vinhphuclawyers.vn, 1
 vini.cloud, 1
 vinicius.sl, 1
 viniciuscosta.tk, 1
@@ -162141,7 +162762,6 @@ vip-transfer.by, 1
 vip21bit.com, 1
 vip4553.com, 1
 vip45bet365.com, 0
-vip6132.com, 1
 vipaairportsp3.gov, 1
 vipc.cn, 1
 vipcasinorocket.com, 1
@@ -162152,6 +162772,7 @@ viperav.net, 1
 vipertechnology.com.br, 1
 vipesball.me, 1
 vipex.pt, 1
+vipexpdev.com, 1
 vipexperienc.com, 1
 vipfitter.com, 1
 vipframesandtrusses.co.nz, 1
@@ -162174,11 +162795,11 @@ viporiflame.tk, 1
 vippa.ai, 1
 vippclub.be, 1
 vipps.no, 1
+vippsmobilepay.com, 1
 viprix-tech.com, 1
 viprsolutions.com, 0
 vipsauna.gq, 1
 vipsexvault.com, 1
-vipshakh.uz, 1
 vipshop.ga, 1
 vipsibir.cf, 1
 vipspinsamurai.com, 1
@@ -162216,7 +162837,6 @@ viraly.me, 1
 viralytydne.cz, 1
 viramahan.com, 0
 viran-khodro.tk, 1
-virapp.co.il, 1
 virazh58.tk, 1
 vircloud.net, 1
 virexis.do, 1
@@ -162289,6 +162909,7 @@ virtualmemento.tk, 1
 virtualmt2.pl, 1
 virtualnet.ec, 1
 virtualox.io, 1
+virtualpatients.ai, 1
 virtualpavilion.co, 1
 virtualprom.tk, 1
 virtualqatar.net, 1
@@ -162296,9 +162917,9 @@ virtualroad.org, 1
 virtualsanity.com, 1
 virtualscoutschool.com, 1
 virtualsex.ga, 1
+virtualshareholdermeeting.com, 1
 virtualshell.ml, 1
 virtualtaboo.com, 1
-virtualtravel.sk, 1
 virtualux360.com, 1
 virtualvaults.com, 1
 virtualx.de, 1
@@ -162324,18 +162945,17 @@ vis2real.de, 1
 visa-master.tk, 1
 visacentre.pk, 1
 visacross.com, 1
-visafirstgh.com, 1
 visaforest.com, 1
 visaforlatam.com, 0
 visafruit.com, 1
+visak.ai, 1
 visalia.gov, 1
 visaliafarmersmarket.com, 0
 visalogy.com, 1
-visamx.info, 1
+visamx.info, 0
 visaop.com, 1
 visapourailleurs.fr, 0
 visapro.com, 1
-visapro.me, 1
 visaprolaw.com, 1
 visarewardprogramplatform.com, 1
 visaright.eu, 1
@@ -162347,9 +162967,6 @@ visatitans.co.uk, 1
 visatitans.com, 1
 visaxplorer.com, 1
 visceralsound.ca, 1
-visconde-de-maua.com.br, 1
-viscondedemaua.com.br, 1
-viscondedemauapousadas.com.br, 1
 visdetech.com, 1
 vise.com, 0
 visegradieskuvo.hu, 1
@@ -162440,7 +163057,7 @@ visitosalnes.com, 1
 visitpembrokenc.com, 0
 visits.ga, 1
 visits.tk, 1
-visitsalo.fi, 1
+visitsalo.fi, 0
 visitsights.com, 1
 visitsights.de, 1
 visitsugartown.com, 0
@@ -162606,6 +163223,7 @@ vitrierchenebougeries.ch, 1
 vitriernyon.ch, 1
 vitriersuisse.ch, 1
 vitrinachasov.cf, 1
+vitrinex.pt, 1
 vitriolsecurity.com, 1
 vitriumoticas.com.br, 1
 vitromex.tk, 1
@@ -162658,7 +163276,7 @@ vivatbet.com.ee, 1
 vivatbet.ee, 1
 vivaterra.com, 1
 vivates.tk, 1
-vivavogue.de, 1
+vivavogue.de, 0
 vivavox.es, 1
 vivavox.tk, 1
 vivawebs.com, 1
@@ -162720,7 +163338,7 @@ vizcom.com, 1
 vizedia.ga, 1
 vizeenergetiky.cz, 1
 vizenforge.com, 1
-vizgate.io, 1
+vizerpcomdev.wpenginepowered.com, 1
 vizierdata.ca, 1
 vizion.com, 1
 vizir.ba, 1
@@ -162733,7 +163351,6 @@ vizitnik.tk, 1
 viziune.link, 1
 vizmart.ml, 1
 viznet.tv, 1
-vizorah.com, 1
 vizyonpara.com, 1
 vizzarragrup.com, 1
 vja.studio, 1
@@ -162887,8 +163504,8 @@ vmf365.tk, 1
 vmfsrecover.com, 1
 vmgzone.xyz, 1
 vmhydro.ru, 0
+vmihalachi.com, 1
 vmlze.cz, 1
-vmm.pw, 1
 vmninja.io, 1
 vmoagents.com, 0
 vmock.com, 1
@@ -162915,6 +163532,7 @@ vnikolaev.tk, 1
 vnlfrk.com, 1
 vnministries.org, 1
 vnovosibirske.tk, 1
+vnoxtel.ai, 1
 vnpsroofing.com, 1
 vns168.vip, 0
 vns377c.com, 0
@@ -163013,6 +163631,7 @@ voi.com, 1
 voice-of-design.com, 1
 voice-pic.com, 1
 voice.gov.au, 1
+voiceagencyplatform.com, 1
 voicedata.tk, 1
 voicedialogueinternational.com, 1
 voicehotkey.com, 1
@@ -163064,7 +163683,6 @@ voipreviews.com, 1
 voiretmanger.fr, 1
 voiretrevu.ca, 1
 voirie-suresnes.fr, 1
-voise.me, 1
 voiser.ai, 1
 voituresdantan.fr, 1
 voix-bien-etre.com, 0
@@ -163185,6 +163803,7 @@ voltageelectricity.tk, 1
 voltagevb.com, 1
 voltainsite.com, 0
 voltalbania.org, 1
+voltaportugal.com, 1
 voltarengelprice.tk, 1
 voltarengeneric.tk, 1
 voltbelgie.org, 1
@@ -163304,7 +163923,6 @@ vorbrodt.blog, 1
 vordan.co, 1
 vorderklier.de, 1
 vorel.ai, 1
-voreli.ai, 1
 vorerfasst.at, 1
 vorlage-musterbriefe.de, 1
 vorlage-mustervertrag.de, 1
@@ -163453,6 +164071,7 @@ voxio.nl, 1
 voxislive.com, 1
 voxmachina.audio, 1
 voxpopuli.com, 1
+voxquartzsystems.pl, 1
 voxreach.com.au, 1
 voxturba.com, 1
 voyage-martinique.fr, 1
@@ -163676,7 +164295,6 @@ vresportal.co.uk, 1
 vrfoodchannel.com, 1
 vrfy.lol, 1
 vrg.de, 1
-vrh.net.au, 1
 vrhyp.ag, 1
 vrhyp.biz, 1
 vrhyp.com, 1
@@ -163847,7 +164465,9 @@ vtechhealthcare.com, 1
 vtechkids.com, 1
 vtechsoln.in, 1
 vtechsolution.com, 1
+vteng.ru, 1
 vtescebu.com, 1
+vtexpayments.com.br, 1
 vtipe-vylez.cz, 0
 vtipkar.cz, 1
 vtjud.gov, 1
@@ -163858,6 +164478,7 @@ vtmgo.be, 1
 vtops.com, 1
 vtoroy-kanal.ga, 1
 vtrina360.bg, 1
+vtskn.com, 1
 vttnordisere.fr, 1
 vtuber-schedule.info, 1
 vtupro.com, 1
@@ -163887,11 +164508,11 @@ vulkanplatinum-klub.com, 1
 vulkanprotektor.rs, 1
 vulkanruhe.com, 1
 vulkanruhe.de, 1
-vullriede-multimedia.de, 0
 vulndetect.com, 1
 vulndetect.org, 1
 vulnerability.ch, 1
 vulnerabilityscans.nl, 1
+vulnerable.cl, 1
 vulns.sexy, 1
 vulns.xyz, 1
 vulnscan.org, 1
@@ -163910,6 +164531,7 @@ vurdering.com, 1
 vurdst.dk, 1
 vurgitsin.com.tr, 1
 vuse.com, 1
+vuto.io, 1
 vutrox.com, 1
 vuurspuwer.com, 1
 vuzi.fr, 1
@@ -163965,10 +164587,11 @@ vx4.net, 1
 vxapps.com, 1
 vxv.by, 1
 vxz.me, 1
+vyacare.com, 1
 vyacheslav.ml, 1
 vybavzahradu.cz, 1
 vybeministry.org, 1
-vybeo.live, 1
+vybeo.live, 0
 vyber-odhadce.cz, 1
 vyberdomov.cz, 1
 vyberodhadce.cz, 1
@@ -164061,7 +164684,6 @@ w3n14izy.ml, 1
 w3n14izy.tk, 1
 w3scan.nl, 1
 w3software.pl, 1
-w3squad.com, 1
 w3vistorias.com.br, 1
 w3web.com.br, 1
 w3z.org, 1
@@ -164116,7 +164738,6 @@ waaynex.ch, 1
 waays.fr, 0
 wabco-auto.com, 1
 wabifoggynuts.com, 1
-wabliefteru.be, 1
 wabtec.com, 0
 wabteccorp.com, 0
 waca.net, 1
@@ -164182,7 +164803,6 @@ waifu-technologies.moe, 1
 waiga.org, 1
 waikatomilking.com, 1
 waikatowebdesigners.com, 1
-waiko.fr, 1
 wailord284.club, 1
 waimanu.io, 1
 wains.be, 1
@@ -164199,7 +164819,6 @@ waitlister.me, 1
 waits.io, 1
 waitsfieldvt.gov, 1
 waitz.io, 1
-waiversoft.com, 1
 waiwaisw.com, 1
 waiwei.ml, 1
 waixingrenfuli.vip, 0
@@ -164279,6 +164898,7 @@ walkman.cloud, 1
 walkman.io, 1
 wall-banners.tk, 1
 wall-of-death.co.nz, 1
+wall.marketing, 1
 wallabag.eu, 1
 wallabag.org, 0
 wallabies.org, 1
@@ -164353,7 +164973,6 @@ walutomat.pl, 1
 walzemdata.com, 1
 wam-tech.com, 1
 wamdajo.com, 0
-wamia.wa.gov.au, 1
 wamiz.co.uk, 1
 wamiz.com, 1
 wamiz.de, 1
@@ -164368,7 +164987,6 @@ wamtube.tv, 1
 wanabka.tk, 1
 wananavuoutfitters.com, 1
 wanashi.com, 1
-wanbenshuku.cc, 1
 wancity.com, 1
 wandel.nl, 1
 wandelreizen.eu, 1
@@ -164475,6 +165093,7 @@ wardeath.tk, 1
 wardek.io, 1
 wardemons.tk, 1
 warden.navy, 1
+wardheim.com, 1
 wardkeylabs.com, 1
 wardnd.gov, 1
 wardogz.tk, 1
@@ -164577,6 +165196,7 @@ wartimecontracting.gov, 1
 wartorngalaxy.com, 1
 wartraining.com.br, 1
 wartung.tk, 1
+warungmini-vanwou.nl, 1
 warwickbucks.gov, 1
 warwickmanagement.com, 1
 warworld.ml, 1
@@ -164590,6 +165210,7 @@ wasaysyed.com, 1
 waschpark-hantschel.de, 1
 wasdestek.tk, 1
 waseeti.sa, 1
+waselli.com, 1
 wasema.com, 1
 wasfestes.de, 1
 wasfuereintheater.com, 1
@@ -164639,6 +165260,7 @@ wasilewskicourtreporting.info, 1
 wasilewskicourtreporting.net, 1
 wasilewskicourtreporting.org, 1
 wasistderunterschied.com, 1
+wasmid.com, 1
 waspanimation.com, 1
 waspstudio.com, 1
 waspvfx.com, 1
@@ -164648,9 +165270,12 @@ wassermair.net, 1
 wassim.is, 1
 waste.domains, 1
 waste.gov, 1
+wasteaudit.com.au, 1
+wastefull.uk, 1
 wasteindustrytraining.com, 1
 wastenot.io, 1
 wasteoilcollection.co.nz, 1
+wasteservicesusa.com, 1
 wastewaterservicesltd.co.uk, 1
 wastewise.com, 0
 wasunserwartet.de, 1
@@ -164822,6 +165447,7 @@ watrd.com, 1
 watsontownshipmi.gov, 1
 watsonvillelibrary.gov, 1
 watt-elektro.si, 1
+wattcarbon.com, 1
 watteenschema.be, 1
 watters.com.au, 1
 watteyenergy.pk, 1
@@ -164865,6 +165491,7 @@ waverlytn.gov, 1
 wavescape.co.za, 0
 wavesejoy.cloud, 1
 wavesite.tk, 1
+wavetech.solutions, 1
 wavetrend.com, 1
 wavmail.net, 1
 wavor.co.uk, 1
@@ -164915,6 +165542,7 @@ waynescottlcsw.com, 1
 wayneswoodcraft.com, 1
 waynewashcowi.gov, 1
 wayngosyria.com, 1
+wayoconnect.com, 1
 waysandlore.consulting, 1
 waysandlore.fr, 1
 waysport.ua, 1
@@ -164980,10 +165608,12 @@ wccu.financial, 1
 wccu.sucks, 1
 wcei.com.au, 1
 wcema-ok.gov, 1
+wcexperu.com, 1
 wcfauth.de, 1
 wcfcourier.com, 1
 wcgskibbereen.ie, 1
 wchuan.cn, 1
+wcloud.pro, 1
 wcn.life, 0
 wcools.tk, 1
 wcpo.com, 1
@@ -165005,7 +165635,6 @@ wd-api.com, 0
 wd-ljt.com, 1
 wd.is, 1
 wd627.com, 1
-wdbqg.live, 1
 wdc-creative.com, 1
 wdcnet.store, 1
 wdcontabilidade.com, 1
@@ -165091,9 +165720,11 @@ wearetuzag.com, 1
 wearewithyou.org, 1
 weareworldtrippers.com, 1
 wearewp.pro, 1
+wearewpa.com, 1
 wearit.tk, 1
 wearitout.com.au, 1
 wearpave.dog, 0
+wearrive.com, 1
 wearvintage.ml, 1
 wearwolf.tk, 1
 weasyl.com, 1
@@ -165133,7 +165764,6 @@ web-design.co.il, 1
 web-direct.nl, 1
 web-disaster.tk, 1
 web-dorado.com, 1
-web-ecol.net, 1
 web-format.tk, 1
 web-harbor.com, 1
 web-highlights.com, 1
@@ -165271,7 +165901,6 @@ webcity.jp, 1
 webclymber.com, 0
 webcoder.cf, 1
 webcoins.tk, 1
-webcollect.org.uk, 1
 webcollector.ga, 1
 webcontentdevelopment.com, 1
 webcontrol.com.au, 1
@@ -165364,6 +165993,7 @@ webgrow.co.za, 1
 webguardian.cloud, 1
 webhackspro.com, 1
 webhallen.com, 1
+webhams.com, 1
 webharvest.gov, 1
 webhaus.lv, 1
 webhelyesarcu.hu, 1
@@ -165484,6 +166114,7 @@ webofthingsmarwane.xyz, 1
 weboke.nl, 1
 webolog.fr, 1
 weboth.fr, 1
+webovkynaklik.cz, 1
 webowell.fr, 0
 webp.tf, 1
 webpantry.ga, 1
@@ -165517,7 +166148,8 @@ webranko.tk, 1
 webrebels.org, 0
 webregion.tk, 1
 webrepresalia.tk, 1
-webrevisie.com, 1
+webresourceledger.com, 1
+webrevisie.com, 0
 webrevisie.nl, 1
 webringpeopletogether.com.au, 1
 webs4all.ro, 0
@@ -165527,6 +166159,7 @@ websayfasi.biz.tr, 1
 webschool.au, 1
 webschool21.ml, 1
 webscore.now, 1
+webscout.eu, 1
 webscp.ru, 1
 webscraper.io, 1
 websdesignpro.com, 1
@@ -165548,7 +166181,6 @@ website-engineering.co.za, 1
 website-prototyp.de, 1
 website-traffic.shop, 1
 website.builders, 1
-website999.in, 1
 websiteadvisor.co.uk, 1
 websiteboost.nl, 1
 websitecalifornia.cf, 1
@@ -165564,8 +166196,10 @@ websitemarketers.tk, 1
 websitemetadata.com, 1
 websiteout.ca, 1
 websiteout.net, 1
+websitepagemaker.nl, 1
 websitepromotion.ml, 1
 websiterent.ca, 1
+websitereport.net, 1
 websites4business.ca, 1
 websitesbymark.co.uk, 0
 websitesbywordpress.com, 1
@@ -165643,6 +166277,7 @@ webvenezuela.tk, 1
 webverdienst.tk, 1
 webvpsnet.com, 1
 webvpsnet.org, 1
+webvrplayer.com, 1
 webwatcher.tk, 1
 webwinkelwestland.nl, 1
 webwit.pro, 1
@@ -165676,7 +166311,6 @@ wedding-e-dress.tk, 1
 wedding-page.ga, 1
 wedding-page.tk, 1
 wedding-ua.tk, 1
-weddingartist.ca, 1
 weddingbells.ca, 1
 weddingcafe.in, 1
 weddingcalculator.ga, 1
@@ -165689,10 +166323,8 @@ weddinghotographers.tk, 1
 weddingideas.gq, 1
 weddingkey.fr, 0
 weddingland.co.uk, 1
-weddingpainter.ca, 1
 weddingplanner.tk, 1
 weddingpro.com, 1
-weddingsbynoon.co.uk, 1
 weddingtrunks.tk, 1
 weddingwire.ca, 1
 weddingwire.co.uk, 1
@@ -165746,7 +166378,6 @@ weetix.fr, 1
 weezerosos.tk, 1
 weezertabs.tk, 1
 wefact.nl, 0
-wefazemos.com.br, 0
 wefitboilers.com, 1
 wefixmd.com, 1
 wefloridafinancial.com, 1
@@ -165909,7 +166540,6 @@ wellsbourne.co.uk, 1
 wellsburgwvpd.gov, 1
 wellsolveit.com, 0
 wellspringsga.com, 1
-wellstockd.com, 1
 wellstonok.gov, 1
 wellthpicks.com, 1
 wellthy.com, 1
@@ -165976,6 +166606,7 @@ wenlar.com, 1
 wenlopleidingen.nl, 1
 wenmilot.com, 1
 wenoexchange.com, 1
+wenrenwx.com, 1
 wensenboomaltrecht.nl, 1
 went.tf, 1
 wenta-computerservice.net, 1
@@ -166028,7 +166659,6 @@ werkenbijdemcon.com, 1
 werkenbijdfzs.nl, 0
 werkenbijejk.nl, 1
 werkenbijintertoys.nl, 1
-werkenbijjunis.nl, 1
 werkenbijlamersenvisser.nl, 1
 werkenbijmagentazorg.nl, 1
 werkenbijpelsrijcken.nl, 1
@@ -166050,7 +166680,7 @@ werner-ema.de, 1
 wernerco.com, 0
 wernerworldwide.com, 1
 wernethallotmentsociety.co.uk, 1
-wernicke-it.de, 0
+wernicke-it.de, 1
 wero-wallet.eu, 1
 weroleplay.net, 1
 werranfehtan.org, 1
@@ -166118,11 +166748,13 @@ westcourtatlas.com, 1
 westcreekna.org, 1
 westendpersonaltrainers.com, 1
 westendwifi.net, 1
+westerburger.com, 1
 westerdraai.tk, 1
 westernaerospacemuseum.org, 1
 westernenergy.co.nz, 1
 westernguarantyfundservices.org, 1
 westernindustrialproducts.co.uk, 0
+westernmassevents.com, 1
 westernmedia.ie, 1
 westernpadermatologist.com, 1
 westernriversidecog.gov, 1
@@ -166161,7 +166793,6 @@ westmifflin.gov, 1
 westmilwaukeewi.gov, 1
 westminster.fashion, 0
 westminsterco.gov, 1
-westminsternational.com.au, 1
 westmodernclinic.com, 1
 westmountainconstruction.com, 1
 westonfoundation.ca, 1
@@ -166230,8 +166861,10 @@ wew881.com, 1
 wew882.com, 1
 wewacard.com, 1
 wewillfixit.com, 1
+wewitro.de, 1
 wewritestuff.com, 1
 wexfordbouncycastles.ie, 1
+wexhub.com, 1
 wexilapp.com, 1
 wexller.com, 0
 weyerstall1880.de, 1
@@ -166325,7 +166958,6 @@ whatclinic.ru, 1
 whatdevotion.com, 1
 whatdevotion.tk, 1
 whatdevshouldknow.pl, 1
-whateren.com, 1
 whatevents.tk, 1
 whatevername.tk, 1
 whateverzone.ml, 1
@@ -166409,7 +167041,6 @@ whereismyfair.com, 1
 whereismyorigin.cf, 1
 whereisthekeep.com, 1
 whereiszakir.com, 1
-whereon.ai, 1
 wheresbuzz.com.au, 1
 wheresergio.com, 1
 wheresmymatcha.cz, 1
@@ -166419,7 +167050,6 @@ wheretoswim.fyi, 1
 whereuare.se, 1
 whereveryougo.space, 1
 wherewebuy.show, 1
-whet.gg, 1
 whexit.nl, 1
 whgym.com, 1
 whhbuilders.com, 0
@@ -166464,7 +167094,6 @@ whisp.ly, 0
 whispeer.de, 1
 whisper-net.de, 1
 whisper.security, 1
-whisperlab.org, 1
 whispermind.ai, 1
 whispers.systems, 1
 whispersp2p.com, 1
@@ -166552,6 +167181,7 @@ whiterabbit.org, 1
 whiterabbitcyber.space, 1
 whiterose.goip.de, 1
 whitesalmonwa.gov, 1
+whitesandsac.com, 1
 whiteshadowimperium.com, 1
 whiteshelf.org, 1
 whitesoxbestteaminbaseball.com, 1
@@ -166599,6 +167229,7 @@ whoagirls.com, 1
 whoagirls.net, 0
 whoagirls.org, 1
 whoami.io, 1
+whoamipaying.co.uk, 1
 whoapi.com, 1
 whocalld.com, 1
 whocalled.us, 1
@@ -166815,6 +167446,7 @@ wikidpedia.org, 1
 wikiedia.org, 1
 wikiepdia.com, 1
 wikiepdia.org, 1
+wikifacta.org, 1
 wikifactory.com, 1
 wikifamily.ga, 1
 wikifamily.tk, 1
@@ -166849,7 +167481,6 @@ wikimedia-dns.org, 1
 wikimedia.biz, 1
 wikimedia.com.pt, 1
 wikimedia.community, 1
-wikimedia.cz, 1
 wikimedia.is, 1
 wikimedia.jp.net, 1
 wikimedia.lt, 1
@@ -166988,8 +167619,8 @@ wildcraft.com, 0
 wildcruisers.tk, 1
 wilderack.com, 1
 wilderky.gov, 1
-wildernessdestinations.com, 1
 wildernpartnership.co.uk, 1
+wildfieldsresearch.com, 1
 wildfilm.tv, 1
 wildfire.gov, 1
 wildfirechain.xyz, 1
@@ -167082,6 +167713,7 @@ williamfeely.info, 1
 williamgoldberg.cf, 1
 williamgoren.com, 1
 williamgreger.de, 1
+williamguindon.me, 1
 williamjohngauthier.net, 1
 williamle.com, 1
 williamlongworth.co.uk, 1
@@ -167101,7 +167733,6 @@ williamtai.moe, 1
 willianchopin.tk, 1
 willich.tk, 1
 williejackson.com, 1
-willingness.ru, 0
 willis.build, 1
 willisorchards.com, 1
 willistonpdvt.gov, 1
@@ -167135,6 +167766,7 @@ willtaylorbooks.com, 0
 willtc.co.uk, 0
 willtc.uk, 1
 willturner.tk, 1
+willwillwill.io, 1
 willwoodworth.com, 1
 willywangstory.com.tw, 1
 willywangstory.org, 1
@@ -167204,7 +167836,6 @@ winckelmann2024.com, 1
 wincoil.gov, 1
 wind-lindewitt.de, 1
 wind-riders.cf, 1
-wind.com.do, 1
 windaero.com, 1
 windandweather.com, 1
 winde.io, 1
@@ -167308,6 +167939,7 @@ wingnut.fyi, 1
 wingov.io, 1
 wingover.su, 1
 wingpictures.nl, 1
+wingquill.com, 1
 wings.com.pk, 1
 wingsclub.org, 1
 wingspatagonia.com, 1
@@ -167322,7 +167954,6 @@ winkelcentrumputten.nl, 1
 winkelmanaz.gov, 1
 winkelvanmorgen.nl, 1
 winkelvansinkel.tk, 1
-winkhat.com, 1
 winkler-sandrini.it, 1
 winkli.ddns.net, 1
 winkracht.hr, 0
@@ -167338,6 +167969,7 @@ winnebagocountywi.gov, 1
 winneconnesd3wi.gov, 1
 winner.ua, 1
 winnersaffiliate.com, 1
+winnert.gr, 1
 winnery.tk, 1
 winnicadzika.pl, 1
 winning.gq, 1
@@ -167345,7 +167977,11 @@ winningattitudeawards.org, 1
 winningponies.com, 1
 winnipegcomputerguy.tk, 1
 winnlandscaping.com, 1
+winogrond.com, 1
+winogrond.net, 1
+winogrond.org, 1
 winona-area-scum.tk, 1
+winonadailynews.com, 1
 winonamn.gov, 1
 winoptical.com, 1
 winoptimise.fr, 1
@@ -167356,7 +167992,9 @@ winsabayi.tk, 1
 winserver.ne.jp, 1
 winslowhomer.tk, 1
 winslowslair.tk, 1
+winspinsamurai.com, 1
 winsposure.com, 1
+winstonsolicitors.co.uk, 1
 winsufi.biz, 1
 wint.global, 1
 wintark.com, 1
@@ -167517,6 +168155,7 @@ wiseupcorp.com, 1
 wiseuplive.com.br, 1
 wish2025.com, 1
 wishday.ai, 1
+wishedu.com, 1
 wishing3.com, 1
 wishingyou.co.uk, 1
 wishlisotr.cf, 1
@@ -167631,7 +168270,6 @@ wizathon.com, 1
 wizelife.ai, 1
 wizink.pt, 1
 wizyheal.com, 1
-wizzley.com, 0
 wizzlinked.com, 1
 wizznab.tk, 1
 wjb.marketing, 1
@@ -167738,6 +168376,7 @@ woai.cf, 1
 woba.cf, 1
 woba.ml, 1
 wobako.pl, 1
+wobber.se, 1
 wobble.ninja, 1
 wobblywotnotz.co.uk, 1
 wobker.co, 1
@@ -167771,7 +168410,6 @@ woh.org, 0
 woheni.de, 1
 wohlgefuehl-massagen.de, 1
 wohlpa.de, 0
-wohlstandsmarketing.de, 1
 wohnbau-mobilitaet.ch, 1
 wohnberatung-wien.at, 1
 wohnfrisch.de, 1
@@ -167802,10 +168440,10 @@ wolf-haven.tk, 1
 wolf333.com, 1
 wolf404.top, 1
 wolfachtal-alpaka.de, 1
-wolfandleaf.com, 1
 wolfarth.info, 1
 wolfbard.art, 1
 wolfberg.ai, 1
+wolfbyte.works, 1
 wolfen-nord.social, 1
 wolfermann.org, 1
 wolfermans.com, 1
@@ -167846,10 +168484,8 @@ wollwerk.org, 1
 woloho.com, 1
 wololo.win, 1
 wolrdwidessl.net, 1
-wolsing.dk, 1
 wolszon.me, 1
 woltauth.de, 1
-wolterskluwer.it, 1
 woltlab-demo.com, 1
 woltlab.com, 1
 woltlab.de, 1
@@ -167952,6 +168588,7 @@ woodfencestlouis.com, 1
 woodfieldhc.ca, 1
 woodfordcountyil.gov, 1
 woodfordcountyky.gov, 1
+woodfrog.tech, 1
 woodgraintales.co.il, 1
 woodhavenmi.gov, 1
 woodlandboys.com, 1
@@ -168060,6 +168697,7 @@ wordops.net, 1
 wordotron.com, 1
 wordpress-crm-plugin.com, 1
 wordpress-crm.pl, 1
+wordpress-hosting-uk.co.uk, 1
 wordpress-szakerto.hu, 1
 wordpress.com, 0
 wordpressbot.tk, 1
@@ -168069,12 +168707,12 @@ wordregistrar.ga, 1
 wordrill.pl, 1
 wordsforellie.com, 1
 wordsmatter.org, 1
+wordsmith.ai, 1
 wordsofamaster.com, 1
 wordspam.ga, 1
 wordunscrambler.com, 1
 wordwidessl.net, 1
 wordxtra.net, 1
-wordzic.com, 1
 wori.cf, 1
 wori.ga, 1
 wori.gq, 1
@@ -168134,10 +168772,10 @@ workinestonia.com, 0
 working-group-cloudsecurityalliance.org, 1
 workingclassmedia.com, 1
 workingflo.com, 1
-workinghardinit.work, 1
 workingreporter.com, 1
 workingtalent.nl, 1
 workinit.com.au, 1
+workinitiatives.au, 1
 workinitiatives.com.au, 1
 workiva.com, 1
 worklinepc.com, 1
@@ -168157,6 +168795,7 @@ workreap.tk, 1
 works-ginan.jp, 1
 works.studio, 1
 worksbydd.com, 1
+worksheetpop.com, 1
 worksheets-to-print.com, 1
 workshop-assets.com, 1
 workshop-email-content.com, 1
@@ -168176,6 +168815,7 @@ workspacecleaners.com.au, 0
 workstaffer.ru, 1
 worksthatwork.com, 1
 workstride.org, 1
+worksynckfh.online, 1
 worktefa.tk, 1
 worktrainer.com, 1
 workvision.net, 1
@@ -168260,7 +168900,7 @@ worldix.tk, 1
 worldjobs.tk, 1
 worldjusticeproject.org, 1
 worldlanguage.tk, 1
-worldline.com, 1
+worldline.com, 0
 worldluxuryhome.tk, 1
 worldmaparabic.com, 1
 worldmapchinese.com, 1
@@ -168400,6 +169040,7 @@ wowra.net.pl, 1
 wows-mods.tk, 1
 wows.sb, 1
 wowsosellout.com, 1
+wowstreak.com, 1
 woyao.ml, 1
 woyzeck.org, 1
 woz.ch, 1
@@ -168410,7 +169051,6 @@ wozkipaletowe.com.pl, 1
 wozkipaletowe.net, 1
 wozkipodnosnikowe.eu, 1
 wozwebdesign.com.br, 1
-wp-assistance.fr, 1
 wp-blog.co.kr, 0
 wp-bundle.co, 0
 wp-cloud.fi, 0
@@ -168428,6 +169068,8 @@ wp-stack.pro, 1
 wp-tao.com, 1
 wp-webagentur.de, 1
 wp2date.com, 1
+wpa.agency, 1
+wpa.rs, 1
 wpac.de, 1
 wpadelaide.org, 1
 wpauctions.com, 1
@@ -168483,7 +169125,6 @@ wppbki1.com, 1
 wprank.net, 1
 wprepublic.com, 1
 wpresscoder.com, 1
-wproduction.sk, 1
 wpscholar.com, 1
 wpsecured.net, 1
 wpsecurity.ro, 1
@@ -168588,7 +169229,6 @@ writingtoserve.net, 1
 writtenhorror.com, 1
 writteninthemountainstars.com, 1
 writtenworld.bg, 1
-writulos.com, 1
 wrm.sr, 1
 wrmea.org, 1
 wrmh343.org, 1
@@ -168668,6 +169308,7 @@ wuchoamoveis.com.br, 1
 wucke13.de, 1
 wudaobook.cc, 1
 wudubook.me, 1
+wudubook.vip, 1
 wuduzw.com, 1
 wuellenweber.net, 1
 wuerfel.wf, 1
@@ -168690,7 +169331,6 @@ wuji.cz, 1
 wukanshu.cc, 1
 wukanshu.com, 1
 wuki.li, 1
-wuknet.com, 0
 wulai.cf, 1
 wulai.com, 1
 wulai.ml, 1
@@ -168716,6 +169356,7 @@ wundermobility.com, 0
 wundernas.ch, 1
 wunderstack.com, 1
 wundertraining.com.au, 1
+wunderwerk-kosmetik.de, 1
 wunschpreisauto.de, 1
 wunschpuns.ch, 1
 wunschzettel.de, 1
@@ -168847,7 +169488,6 @@ www.getcloak.com, 1
 www.gmail.com, 0
 www.googlemail.com, 0
 www.gov.pl, 1
-www.gov.scot, 1
 www.gov.uk, 0
 www.govt.nz, 1
 www.gpo.gov, 1
@@ -168918,13 +169558,13 @@ wxw.ooo, 1
 wxxm.aero, 1
 wxyz.com, 1
 wxzm.sx, 1
-wy188.cc, 0
 wy6.org, 1
 wyattirwin.com, 1
 wyatttauber.com, 1
 wyattworth.com, 1
 wybar.co.uk, 1
 wybar.uk, 1
+wybierzforme.pl, 1
 wycena.ga, 1
 wyckoffnj.gov, 1
 wyckoffspringmeadowcondos.com, 1
@@ -168955,6 +169595,7 @@ wyomingvalleyjuniorspartans.org, 1
 wypiska.pl, 1
 wypozyczalniasamochodowkrakow.gq, 1
 wyprawywedkarskiepremium.pl, 1
+wyrdingmedia.org, 1
 wyrickstaxidermy.com, 1
 wyrihaximus.net, 1
 wyrimaps.net, 1
@@ -169057,11 +169698,11 @@ xadwm.top, 1
 xage.com, 1
 xahautipbot.com, 1
 xahtipbot.com, 1
+xaicorp.com, 1
 xajh.org, 1
 xakep-slon.tk, 1
 xakepctbo.tk, 1
 xakiatech.com, 1
-xalamanalytics.com, 1
 xalima.gq, 1
 xampusolid.cat, 1
 xanadu.ai, 1
@@ -169095,7 +169736,6 @@ xavirabarte.es, 1
 xavy.fr, 1
 xayah.net, 1
 xaydungphunguyen.com, 1
-xb008.com, 1
 xb053.com, 1
 xb056.com, 1
 xb2002.com, 1
@@ -169261,6 +169901,7 @@ xenara.ca, 1
 xencalli.com, 1
 xencrystal.me, 1
 xeneural.com, 1
+xenexhosting.com, 1
 xenfo.ro, 1
 xenforo.forum, 1
 xenical-online.ga, 1
@@ -169269,7 +169910,9 @@ xenical.tk, 1
 xenicalonline.gq, 1
 xenicalorlistat.tk, 1
 xenicalpills.tk, 1
+xenlook.ai, 1
 xenlook.com, 1
+xenlook.world, 1
 xenocide.tk, 1
 xenomorph.tk, 1
 xenomorphtimeline.com, 1
@@ -169296,17 +169939,19 @@ xerdeso.tk, 1
 xerezdeportivo.tk, 1
 xerownia.eu, 1
 xerownia.pl, 1
+xerpestecnologics.com, 1
 xertainty.com, 1
 xertainty.de, 1
 xestorgal.es, 1
 xetadyne.com, 1
+xetown.com, 1
 xeve.io, 1
 xevietanh.com, 1
 xevnet.com, 1
 xevolkswagen.com, 1
+xevqor.org, 1
 xexpert.ro, 1
 xfantasy.su, 1
-xfcy.me, 1
 xfd3.de, 1
 xfinanz.ro, 1
 xfinityapparel.com, 1
@@ -169328,6 +169973,7 @@ xhamiadituria.com, 1
 xhamster.com, 1
 xhanster.gq, 1
 xhcmnews.com, 1
+xhepcishti.com, 1
 xhgzhongzhuanym.com, 1
 xhibitran.tk, 1
 xhily.com, 0
@@ -169337,6 +169983,7 @@ xho.me, 1
 xhochy.org, 1
 xhost.tw, 1
 xhosting.hu, 1
+xhweld.tech, 1
 xhy.ch, 1
 xi.ht, 1
 xia100.xyz, 1
@@ -169356,7 +170003,6 @@ xiao-sheng.gq, 1
 xiaobude.cn, 1
 xiaocg.xyz, 1
 xiaoda.fun, 1
-xiaode.com, 1
 xiaodingyi.cn, 1
 xiaoguanliandong.com, 1
 xiaoguanlive.com, 1
@@ -169382,9 +170028,11 @@ xiaoxyyw.com, 1
 xiaqi.org, 1
 xiaxuejin.cn, 1
 xiazhanjian.com, 0
+xicbot.de, 1
 xice.cf, 1
 xice.wang, 1
 xicreative.net, 1
+xie123hub.com, 1
 xiecongan.org, 1
 xiexiexi.com, 1
 xif.at, 1
@@ -169564,6 +170212,7 @@ xiuxiu.gq, 1
 xiuxiu.ml, 1
 xiuxiumh01.cc, 0
 xjd.vision, 1
+xjerry.com, 1
 xjf6.com, 1
 xjjeeps.com, 1
 xjjzp.com, 1
@@ -169611,6 +170260,7 @@ xmisystems.com, 0
 xmit.co, 1
 xml-dev.com, 1
 xml-schema.com, 1
+xmlaficionado.com, 1
 xmlcharts.com, 1
 xmlchartsdev.com, 1
 xmnr.net, 1
@@ -169699,6 +170349,7 @@ xn--2d3b11kvucob184a.com, 1
 xn--2i0bt7p4fy71g.com, 1
 xn--2o2b11i93dh3r.com, 1
 xn--2sxs9ol7o.com, 1
+xn--32-mlcqsin.xn--p1ai, 1
 xn--36-dlcdun7abo4a.xn--p1ai, 1
 xn--39-glcdfqyg0di5h8a.xn--p1ai, 1
 xn--3bt625flzps8a.com, 0
@@ -169789,6 +170440,7 @@ xn--80ahnefiifo0g.xn--p1ai, 1
 xn--80aihgal0apt.xn--p1ai, 1
 xn--80ajuk.xn--p1ai, 1
 xn--80akakhklwvz.xn--p1ai, 1
+xn--80akcecc4agsldm6d4de2b.xn--p1ai, 1
 xn--80akjfhoqm2h2a.xn--p1ai, 1
 xn--80aknjgrv.tk, 1
 xn--80aleen8i.site, 1
@@ -170100,6 +170752,7 @@ xn--nrrdetval-v2ab.se, 1
 xn--nsra.com, 1
 xn--nts.xn--fiqs8s, 1
 xn--nts.xn--fiqz9s, 1
+xn--ntvakten-0za.se, 1
 xn--o1abmh.xn--p1ai, 1
 xn--o38h.tk, 1
 xn--o38ha.ws, 1
@@ -170241,6 +170894,7 @@ xn--woffi-kua.at, 1
 xn--woistdermlleimer-rzb.de, 1
 xn--wp9ha.ws, 1
 xn--wq9h.ml, 0
+xn--wybierzform-1rb.pl, 1
 xn--wynajempaleciakw-kvb.pl, 1
 xn--wzekpaletowy-0hb.pl, 1
 xn--wzekpodnonikowy-vrb09o.pl, 1
@@ -170310,7 +170964,6 @@ xor.cat, 1
 xord.io, 1
 xorion.pl, 1
 xorm.io, 1
-xormatic.com, 1
 xosh.fr, 1
 xot.gr, 1
 xotaku.com, 1
@@ -170323,11 +170976,12 @@ xox.is, 1
 xp-ochrona.pl, 1
 xp.nsupdate.info, 1
 xpal.com, 1
-xpaldev.com, 1
+xpandity.com, 1
 xparts.com.tr, 1
 xpd.se, 1
 xpdshn.org, 1
 xpendustries.com, 1
+xpeng-caribbean.com, 1
 xpenology-fr.net, 1
 xpensepal.com, 1
 xperiacode.com, 1
@@ -170347,6 +171001,7 @@ xploredome.pl, 1
 xploredundee.com, 1
 xplorethai.com.my, 1
 xplozion.tk, 1
+xplpic.com, 1
 xpods.sg, 1
 xponance.com, 1
 xpreflect.co.uk, 1
@@ -170370,6 +171025,7 @@ xpwow.com, 1
 xqib.org, 1
 xqk7.com, 1
 xqr.pm, 1
+xquik.com, 1
 xr5.me, 1
 xr5.tech, 1
 xray.rip, 1
@@ -170400,7 +171056,7 @@ xscopeintelligence.com, 1
 xsden.info, 1
 xsdjy.com, 1
 xsec.me, 1
-xselldev.pl, 1
+xselldev.pl, 0
 xsenya74hram.tk, 1
 xserownia.cloud, 0
 xserownia.com.pl, 1
@@ -170408,16 +171064,20 @@ xserownia.eu, 1
 xserownia.info, 0
 xserownia.pl, 1
 xslbook.com, 1
+xsmania.com, 1
 xsolla.com, 1
 xspeed.pl, 1
 xsport.si, 1
 xss.sk, 1
 xssi.uk, 1
+xssights.com, 1
 xsstime.nl, 1
 xsteam.eu, 1
+xstellar8.com, 1
 xstitchify.com, 1
 xstorysnap.com, 1
 xstreamable.com, 1
+xsunt.com, 1
 xsuper.net, 1
 xsv.cn, 1
 xsw99.cc, 1
@@ -170536,11 +171196,13 @@ xtzone.be, 1
 xtzs6.vip, 1
 xtzws.com, 1
 xuab.net, 1
+xuanhoacogi.com, 1
 xuann.wang, 0
 xuanxiao-it.cn, 1
 xubo666.com, 1
 xuc.me, 1
 xucha.ml, 1
+xueai.do, 1
 xueaiai.cf, 1
 xueaiai.ml, 1
 xueanquan.com, 1
@@ -170577,7 +171239,6 @@ xvpn.io, 1
 xvt-blog.tk, 1
 xwalck.se, 1
 xwaretech.info, 1
-xwdbook.cc, 1
 xwf.fyi, 1
 xwfwrestling.tk, 1
 xwm.ru, 1
@@ -170604,6 +171265,7 @@ xxx-cam.stream, 1
 xxx-fiction.com, 0
 xxx-gays.com, 1
 xxxbunker.com, 1
+xxxcammers.com, 1
 xxxfreepornclip.com, 1
 xxxgr.net, 1
 xxxmoviesdot.com, 1
@@ -170783,6 +171445,7 @@ yado-vinyl.fr, 1
 yaebus.tk, 1
 yaencontre.com, 1
 yafuoku.ru, 1
+yagdalpos.com, 1
 yaghoobi.tk, 1
 yagihiro.tech, 1
 yagisanatode.com, 1
@@ -170794,6 +171457,7 @@ yagoda-malina.tk, 1
 yagodigribi.guru, 1
 yagotour.cf, 1
 yague.me, 1
+yah.ai, 1
 yah.place, 1
 yaharu.ru, 1
 yahatadance.com, 1
@@ -170802,7 +171466,10 @@ yahoo.ax, 1
 yahtzeemanifesto.com, 1
 yahvehyireh.com, 1
 yahvk.moe, 1
+yaitrong.co, 1
 yaitrong.com, 1
+yaitrong.net, 1
+yaitrong.vip, 1
 yaizy.io, 1
 yak-host.tk, 1
 yakahr.com, 1
@@ -170829,6 +171496,7 @@ yalacoder.com, 1
 yalamanchili.com, 1
 yalb.tech, 1
 yalcinozdemir.com.tr, 1
+yalisecurity.com, 1
 yalko.gr, 1
 yalla-shootx.com, 1
 yallamotor.com, 1
@@ -170857,19 +171525,18 @@ yamei9955.com, 1
 yamhillcounty.gov, 1
 yamiru.com, 1
 yamobila.tk, 1
-yamunaexpresswayplot.com, 1
 yan.edu.gr, 1
-yan.gg, 1
 yan.net.cn, 1
 yan.sg, 1
-yan3321.com, 1
 yanaduday.com, 1
+yanamom.com, 1
 yanaya-k.jp, 1
 yancoal.com.au, 1
 yandong.tk, 1
 yang1963.com.tw, 1
 yangchen13.top, 1
 yangfamily.tw, 1
+yangingeciktirici.com, 1
 yangjingwen.com, 1
 yangmaodang.org, 0
 yangmi.blog, 1
@@ -170924,7 +171591,7 @@ yapan777.com, 1
 yapan9.com, 1
 yapanwang.com, 1
 yapaytech.com, 1
-yapcircuit.com, 1
+yapcircuit.com, 0
 yapdentalsurgery.com, 1
 yapin.gg, 1
 yapmaz.com, 1
@@ -170942,6 +171609,7 @@ yardesign.tk, 1
 yardhelp.ga, 1
 yardlab.net, 1
 yardstik.com, 1
+yardtack.com, 1
 yardtower.com, 1
 yaren-it.de, 1
 yaren.it, 1
@@ -171202,6 +171870,7 @@ yesglasses.com, 1
 yesgov.com, 1
 yesh.lk, 1
 yeshello.at, 1
+yeshivagrant.com, 1
 yesiammaisey.me, 1
 yesichat.com, 1
 yesileczam.com, 1
@@ -171391,6 +172060,7 @@ yoasobi-music.jp, 1
 yoast.com, 1
 yoba.co.uk, 1
 yoba.systems, 1
+yobalt.com, 1
 yobasystems.co.uk, 1
 yobda.tk, 1
 yobify.com, 1
@@ -171412,10 +172082,13 @@ yoga-good.fr, 1
 yoga-in-aying.de, 1
 yoga.is-an-engineer.com, 1
 yogaangels.ga, 1
-yogachina.com, 1
 yogaeastwest.com, 1
 yogaecology.org, 1
 yogagadgets.ga, 1
+yogahana.com, 1
+yogahana.info, 1
+yogahana.net, 1
+yogahana.org, 1
 yogahealsinc.org, 1
 yogahome.com, 1
 yogaillustrations.ga, 1
@@ -171451,6 +172124,7 @@ yokone3-kutikomi.com, 1
 yokorei.yokohama, 1
 yokotower.com, 1
 yokowatch.com, 1
+yokto.live, 1
 yol1.com, 0
 yolandgao.me, 1
 yolanibg.com, 1
@@ -171530,6 +172204,7 @@ yosakoinight.com, 1
 yosbeda.com, 1
 yosefsa.xyz, 1
 yosemite.life, 1
+yosemite.live, 1
 yosemo.de, 1
 yoseth.com, 1
 yosheenetwork.fr, 1
@@ -171683,7 +172358,6 @@ yourcomputer.tk, 1
 yourconscious.life, 1
 yourcrew.ru, 1
 yourcrypto.tax, 1
-yourcvmaker.com, 1
 yourdailyalerts.net, 1
 yourdailyhealthcare.tk, 1
 yourdailylocal.com, 1
@@ -171702,6 +172376,7 @@ youreastmidlands.wedding, 1
 youreitbranding.com, 1
 youremailexpert.com, 1
 yourenwx.com, 1
+youresittingontheremote.com, 1
 youreward.ga, 1
 yourfandom.ddns.net, 1
 yourfood.cz, 1
@@ -171760,7 +172435,6 @@ yourpersonalfrance.com, 1
 yourpetsvet.com.au, 1
 yourplanet.eu.org, 1
 yourramble.com, 1
-yoursaypenrith.com.au, 1
 yourschoolportal.au, 1
 yourschoolportal.com, 1
 yourschoolportal.com.au, 1
@@ -171792,7 +172466,6 @@ yourticketbooking.com, 1
 yourtourdesk.com, 0
 youruseragent.info, 1
 yourvirtualgm.com.au, 1
-yourvoiceourcoast.com, 1
 yourwatchdesign.co.uk, 1
 yourwestmidlands.wedding, 1
 yourworlds.cf, 1
@@ -171885,6 +172558,7 @@ ysmihvamse.bg, 1
 yspa.tv, 1
 yspertal.party, 1
 ystral.com, 1
+ystv.co.uk, 1
 ysun.co, 1
 ysun.one, 1
 ysuna.xyz, 1
@@ -171980,6 +172654,7 @@ yukinastorage.net, 0
 yukino.xyz, 1
 yukitty-yukitty.com, 1
 yukkitacari.tk, 1
+yuko.az, 1
 yukomgroup.com, 1
 yukonconnector.com, 1
 yukonlip.com, 1
@@ -171992,6 +172667,7 @@ yule.hk, 1
 yule.ink, 1
 yuleyule88game.com, 1
 yuliana-hotel.com, 1
+yuliiarealestate.com, 1
 yulsn.io, 1
 yulvqu.com, 1
 yum0.cn, 1
@@ -172017,7 +172693,6 @@ yuna.ma, 1
 yuna.tg, 0
 yuna.tw, 1
 yuna0x0.com, 1
-yunalawfirm.com, 1
 yunasecurity.com, 1
 yundata.work, 1
 yundian.dpdns.org, 1
@@ -172142,19 +172817,18 @@ yyshew.com, 1
 yyt.im, 1
 yyu0378.xyz, 1
 yyy116.com, 1
+yyy333.top, 1
 yyyy.xyz, 1
 yz987.cn, 1
 yz987.com.cn, 1
 yzal.io, 1
 yzarul.com, 1
 yzer.club, 1
-yzervast-heestert.be, 1
 yzh8.cc, 1
 yzh8.net, 1
 yzh8.vip, 1
 yzimroni.net, 1
 yzy6666.com, 1
-yzydo.com, 0
 yzys.ren, 1
 yzyweb.cn, 1
 z-bit.ee, 1
@@ -172244,8 +172918,9 @@ z9297.co, 1
 z95.jp, 1
 z9728.co, 1
 z99944x.xyz, 1
+za-rina.com, 1
 za.search.yahoo.com, 0
-zaafinancial.com, 1
+zaafinancial.com, 0
 zab-news.ru, 1
 zabatsai-sam.tk, 1
 zabbix-monitoring.tk, 1
@@ -172256,6 +172931,7 @@ zaber.com, 1
 zabezpeceniemailu.cz, 1
 zabgames.com, 1
 zaboi.tk, 1
+zabolekari.bg, 1
 zabory-klg.ru, 0
 zabszk.net, 1
 zabszk.ovh, 1
@@ -172266,13 +172942,13 @@ zacatecasmeetings.com, 1
 zach.codes, 1
 zach.net, 1
 zacharopoulos.me, 0
+zacharyck.com, 1
 zacharydubois.me, 1
 zacharylund.com, 1
 zacharyschneider.ca, 1
 zacharyschneider.com, 1
 zacharyseguin.ca, 1
 zacharysherman.tk, 1
-zachaysan.com, 1
 zachbolinger.com, 1
 zachborboa.com, 1
 zachiti.com, 1
@@ -172285,7 +172961,6 @@ zackattack.tk, 1
 zackiarfan.ml, 1
 zacks.eu, 1
 zaclys.com, 0
-zacsellsparadisa.com, 1
 zad-academy.com, 1
 zadania.wiki, 1
 zadgroup.com.my, 1
@@ -172357,6 +173032,7 @@ zaisma.com, 1
 zaivit.com, 1
 zaixianyy.com, 1
 zaizaia.cc, 1
+zajakdlouhohrajemhokej.cz, 1
 zajc.eu.org, 1
 zajc.tel, 1
 zajebancija.com, 1
@@ -172437,7 +173113,6 @@ zamok.cf, 1
 zamorsky.tk, 1
 zamowienia.com, 1
 zamtech.co.jp, 1
-zamzam-voyage.com, 1
 zanahd.co.za, 1
 zanana.bg, 1
 zander.dk, 1
@@ -172483,6 +173158,7 @@ zaozaozhu.com, 1
 zap51.in, 1
 zapaccess.io, 1
 zapad-s.ru, 1
+zapal.net, 1
 zapamini.ml, 1
 zapaska.tk, 1
 zapcat.com.au, 1
@@ -172501,10 +173177,13 @@ zappee.co.za, 1
 zappi.io, 1
 zappingarahal.tk, 1
 zappingcuraduria.tk, 1
+zappo.city, 1
 zappos, 1
 zapproved.com, 1
+zaprdata.store, 1
 zapreaders.cf, 1
 zaptorg.xyz, 1
+zapu.pa, 1
 zar-kripto.tk, 1
 zarabiaj.com, 1
 zarabianiewsieci.tk, 1
@@ -172531,11 +173210,11 @@ zarcik.pl, 1
 zardain.tk, 1
 zaregotosuisou.com, 1
 zargesmedical.co.uk, 1
+zarida.me, 1
 zarinab.com, 1
 zarja.tk, 1
 zarjadnik.tk, 1
 zarla.com, 1
-zarlaa.shop, 1
 zarlacdn.com, 1
 zarladomains.com, 1
 zarlasites.com, 1
@@ -172567,6 +173246,7 @@ zauberfloeten.de, 1
 zauberwald.tk, 1
 zaufanatrzeciastrona.pl, 1
 zaulto.com, 1
+zauqo.my.id, 1
 zav-hub.ddns.net, 1
 zavalianis.gr, 1
 zavarkin.tk, 1
@@ -172665,6 +173345,7 @@ zdebelak.pl, 1
 zdenekspacek.cz, 1
 zdenekvecera.cz, 1
 zdev.me, 1
+zdocket.cc, 1
 zdomu.eu, 1
 zdomu.sk, 1
 zdorov-blog.gq, 1
@@ -172678,6 +173359,7 @@ zdravec-bg.com, 1
 zdravekonzultace.cz, 1
 zdravesteny.cz, 1
 zdravevhlave.cz, 1
+zdraveziti.eu, 1
 zdravkovic.tk, 1
 zdravshop.sk, 1
 zdravypanelak.cz, 1
@@ -172703,6 +173385,7 @@ zeblog.tk, 1
 zebra-serwis.pl, 1
 zebrabyte.ro, 0
 zebraguide.com, 1
+zebrasplit.com, 1
 zebravinken.tk, 1
 zebspeech.tk, 1
 zecanard.com, 1
@@ -172858,10 +173541,12 @@ zenprivacy.net, 1
 zenride.co, 0
 zenrtal-online-russia.ml, 1
 zensex.org, 1
+zenshinkaishi.com, 1
 zenspace.us, 1
 zenspill.com, 1
 zenstore.it, 1
 zenstores.com, 0
+zentakpop.com, 1
 zentavo.es, 1
 zenth.website, 1
 zenti-im-zug.de, 1
@@ -172879,7 +173564,6 @@ zenvate.com.au, 1
 zenvia.com, 1
 zenvideocloud.com, 1
 zenvite.com, 1
-zenzaekarminha.com.br, 1
 zeocax.com, 1
 zep.us, 0
 zephyr-cloud.io, 1
@@ -172956,7 +173640,6 @@ zerotoleranceclan.tk, 1
 zerotoone.de, 1
 zerotoone.studio, 0
 zerotouchconsulting.com, 1
-zerotrace.uk, 1
 zerotrust.plus, 1
 zerotwo.ga, 1
 zerout.in, 0
@@ -172982,11 +173665,11 @@ zestedesavoir.com, 1
 zesty.co, 1
 zeta.co.za, 1
 zeta.hk, 1
+zeta17.eu, 1
 zetadisseny.es, 0
 zetamode.com, 1
 zetapp.in, 1
 zetasystem.jp, 1
-zetattek.com, 1
 zeteomail.com, 1
 zetland.biz, 1
 zetsubou.games, 1
@@ -173128,13 +173811,13 @@ zhovner.com, 1
 zhref.ch, 1
 zhrhello.top, 1
 zhthings.com, 1
-zhtxt.com, 1
 zhuhuo.cc, 1
 zhuji.com, 1
 zhuji.com.cn, 1
 zhuji.fm, 1
 zhuji.org, 1
 zhuji5.com, 1
+zhujia-home.com, 1
 zhujicaihong.com, 1
 zhujiceping.com, 1
 zhukaev.ml, 1
@@ -173159,6 +173842,7 @@ ziarsm.ro, 1
 ziaulnmonzur.tk, 1
 zicstardust.com, 1
 ziegler-heizung-frankfurt.de, 1
+ziegler.eu, 1
 ziemlich-zackig.de, 1
 ziemlichzackig.de, 1
 ziffdigital.com, 1
@@ -173170,6 +173854,7 @@ zigarn.com, 1
 ziggi.tk, 1
 ziggletech.com, 1
 ziggo.nl, 1
+ziggys.co.nz, 1
 zighinetto.org, 1
 zigloi.com, 1
 zigmaneural.com, 1
@@ -173228,7 +173913,6 @@ zingo.me, 1
 zingpetfood.com, 1
 zingst.de, 1
 zingtree.com, 1
-zingularis.org, 1
 zinhar.tk, 1
 zinio.com, 1
 zinkmetselwerken.nl, 1
@@ -173271,6 +173955,7 @@ zir.com.ua, 1
 ziraatweb.com, 1
 zirbelino.at, 1
 zirbenprodukte.at, 1
+zircon.co, 1
 zirconfusion.com, 1
 zireon.tk, 1
 ziriustech.com, 1
@@ -173297,6 +173982,7 @@ zivotsdietou.cz, 1
 zivotvluxusu.cz, 1
 ziwaryx.com, 1
 zixiao.wang, 1
+ziyuandawang.cc, 1
 ziyuanzu.com, 1
 ziyutac.com, 1
 ziz.exchange, 0
@@ -173369,6 +174055,7 @@ zlatom.ru, 1
 zlatyruce.cz, 1
 zlavomat.sk, 1
 zlhuodong.vip, 1
+zllai.cc, 1
 zlnza.com, 1
 zlogin.nl, 1
 zlotykameleon.tk, 1
@@ -173448,6 +174135,7 @@ zoepolitics.ga, 1
 zoepolitics.gq, 1
 zoepolitics.ml, 1
 zoetanxuanyo.com, 1
+zoetermeer.nu, 1
 zoeweston.com, 1
 zoeyvid.de, 1
 zoflora.co.uk, 1
@@ -173527,9 +174215,10 @@ zojahburger.com, 1
 zok-ambicija.tk, 1
 zokaz.fr, 1
 zokdl.zp.ua, 1
+zokeibi.com, 1
 zoki.art, 1
 zoko.tk, 1
-zokuathletics.com, 1
+zokogames.com, 1
 zokuomthawn.tk, 1
 zollernalbtour.de, 1
 zolline.com, 1
@@ -173700,7 +174389,6 @@ zotum.net, 1
 zouair.ma, 1
 zouaouitransport.fr, 1
 zouyaoji.top, 0
-zouyou.com, 1
 zov-news.ru, 1
 zova.io, 1
 zovafy.com, 1
@@ -173761,7 +174449,6 @@ zsplesivec.cz, 1
 zsq.im, 0
 zsrbcs.com, 1
 zstaticcdn.com, 1
-zstgmnachod.cz, 1
 zstore-ai.co.il, 1
 zstore-ai.com, 1
 zstrategy.es, 1
@@ -173779,6 +174466,7 @@ ztmovies.cf, 1
 ztn.sh, 1
 ztna.org.uk, 1
 ztt.im, 1
+zttt.net, 1
 ztv.su, 1
 ztxt.cc, 1
 zuan-in.net, 1
@@ -173797,6 +174485,7 @@ zuffel.com, 1
 zufuribita.tk, 1
 zug-anwalt.de, 0
 zugarapp.com, 1
+zugdidimall.com, 1
 zugferd-bereit.de, 1
 zuhausejobs.com, 1
 zuhauserealestate.com, 1
@@ -173839,10 +174528,16 @@ zumub.com, 1
 zumwildenaffen.com, 1
 zundapp.one, 1
 zunflix.cc, 1
+zunogames.online, 1
 zuomin.tk, 1
+zup.lu, 1
 zupa64.com, 1
 zupit.it, 1
 zuplu.com, 1
+zuplu.de, 1
+zuplu.net, 1
+zuplu.online, 1
+zuplu.org, 1
 zuppy.pm, 1
 zur-kazan.ru, 1
 zur-ufa.ru, 1
@@ -173915,13 +174610,13 @@ zxity.uk, 1
 zxnak37.ovh, 1
 zxncs.tr, 1
 zxvc.cc, 1
+zy.is, 1
 zy.md, 1
 zy.si, 1
 zybbo.com, 0
 zycao.com, 0
 zycie.news, 1
 zyciepl.com, 1
-zycrypto.com, 1
 zydecozityradio.tk, 1
 zydronium.com, 1
 zydronium.nl, 1
@@ -173955,6 +174650,7 @@ zyvenbyte.com, 1
 zywave.co.uk, 1
 zyx3d.tk, 1
 zyzardx.com, 1
+zz.ac, 1
 zz5197.co, 1
 zz6729.co, 1
 zz6957.co, 1
@@ -173975,6 +174671,7 @@ zzops.eu, 1
 zzops.net, 1
 zzops.nl, 1
 zzops.org, 1
+zzpeace.nl, 1
 zzphuis.nl, 1
 zzprisico.nl, 1
 zzsec.org, 1
