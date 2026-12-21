@@ -274,8 +274,8 @@ struct MeasuringReflowResult {
   // The child's baselines in its own writing mode, if they were requested.
   // The inline-axis ones are only set for grid containers.
   struct Baselines {
-    nsGridContainerFrame::PerBaseline<Maybe<nscoord>> mBlock;
-    nsGridContainerFrame::PerBaseline<Maybe<nscoord>> mInline;
+    PerBaseline<Maybe<nscoord>> mBlock;
+    PerBaseline<Maybe<nscoord>> mInline;
   };
   Maybe<Baselines> mBaselines;
 };
