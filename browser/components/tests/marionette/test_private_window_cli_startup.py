@@ -13,14 +13,11 @@ browser/base/content/test/browser-tabs/browser_tab_title.js.
 import copy
 import json
 import os
-import shutil
-import tempfile
 
 from marionette_driver import Wait
 from marionette_harness import MarionetteTestCase
 
 AUTOSTART_PREF = "browser.privatebrowsing.autostart"
-ALTERNATE_POLICIES_PREF = "browser.policies.alternatePath"
 
 
 class PrivateWindowCLIStartupTestCase(MarionetteTestCase):
@@ -139,24 +136,63 @@ class TestPrivateWindowCLIStartupDisabled(PrivateWindowCLIStartupTestCase):
             nightly = self.marionette.execute_script(
                 "return AppConstants.NIGHTLY_BUILD;"
             )
-        if self.uses_early_blank_window(
+        # Bug 2104543: the early blank window opened for --private-window
+        # is reused as the startup window even though private browsing is
+        # disabled, so the startup window ends up private.
+        expect_failure = self.uses_early_blank_window(
             caps["platformName"], nightly, caps["moz:headless"]
-        ):
-            # Bug 2104543: the early blank window opened for --private-window
-            # is reused as the startup window even though private browsing is
-            # disabled, so the startup window ends up private.
+        )
+        # tearDown only runs if setUp succeeds, so nothing that can fail may
+        # come after writing the policies. `self.expected` is set afterwards
+        # because it turns setUp errors into expected failures.
+        self.created_distribution_dir = None
+        self.policies_file = self.write_policies({"DisablePrivateBrowsing": True})
+        if expect_failure:
             self.expected = "fail"
-        self.policies_dir = tempfile.mkdtemp()
-        policies_file = os.path.join(self.policies_dir, "policies.json")
-        with open(policies_file, "w") as f:
-            json.dump({"policies": {"DisablePrivateBrowsing": True}}, f)
-        # Local policies.json files are ignored in automation, so point the
-        # policy engine at the test file instead.
-        self.marionette.enforce_gecko_prefs({ALTERNATE_POLICIES_PREF: policies_file})
 
     def tearDown(self):
-        super().tearDown()
-        shutil.rmtree(self.policies_dir, ignore_errors=True)
+        try:
+            if self.policies_file:
+                os.remove(self.policies_file)
+                self.policies_file = None
+            if self.created_distribution_dir:
+                os.rmdir(self.created_distribution_dir)
+                self.created_distribution_dir = None
+        finally:
+            super().tearDown()
+
+    def write_policies(self, policies):
+        """Write `policies` to policies.json in the distribution directory.
+
+        Write directly to the distribution path because
+        `browser.policies.alternatePath` is only honored when Cu.isInAutomation
+        is true or in Nightly, and Marionette does not set the pref that enables
+        Cu.isInAutomation."""
+        with self.marionette.using_context("chrome"):
+            distribution_dir = self.marionette.execute_script(
+                'return Services.dirsvc.get("XREAppDist", Ci.nsIFile).path;'
+            )
+
+        path = os.path.join(distribution_dir, "policies.json")
+        self.assertFalse(
+            os.path.exists(path),
+            msg=f"{path} already exists, possibly left over from an earlier run",
+        )
+
+        if not os.path.isdir(distribution_dir):
+            os.makedirs(distribution_dir)
+            self.created_distribution_dir = distribution_dir
+        try:
+            with open(path, "w") as f:
+                json.dump({"policies": policies}, f)
+        except Exception:
+            if os.path.exists(path):
+                os.remove(path)
+            if self.created_distribution_dir:
+                os.rmdir(self.created_distribution_dir)
+                self.created_distribution_dir = None
+            raise
+        return path
 
     def uses_early_blank_window(self, platform, nightly, headless):
         # Only on Linux does the profile end up with a saved window size without
