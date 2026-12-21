@@ -466,6 +466,12 @@ var FullScreen = {
 
       // In DOM fullscreen mode, we hide toolbars with CSS
       if (!document.fullscreenElement) {
+        if (
+          Services.prefs.getBoolPref("browser.fullscreen.autohide") &&
+          gNavToolbox.contains(document.commandDispatcher.focusedElement)
+        ) {
+          gBrowser.selectedBrowser.focus();
+        }
         this.hideNavToolbox(true);
       }
 

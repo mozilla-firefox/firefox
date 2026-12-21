@@ -90,6 +90,8 @@ skip-if = [
   "os == 'linux' && os_version == '22.04' && arch == 'x86_64' && display == 'wayland' && opt", # Bug 1972541
 ]
 
+["browser_fullscreen_urlbar_focused.js"]
+
 ["browser_fullscreen_warning.js"]
 skip-if = [
   "macos_vm", # Bug 2084943 - fails only on the macOS tart VMs
