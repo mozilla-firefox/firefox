@@ -57,6 +57,7 @@ ChromeUtils.defineESModuleGetters(lazy, {
   Weave: "resource://services-sync/main.sys.mjs",
   WeaveService: "moz-src:///services/sync/Weave.sys.mjs",
   WebChannel: "resource://gre/modules/WebChannel.sys.mjs",
+  SUPPORTED_CURVES: "moz-src:///services/crypto/modules/jwcrypto.sys.mjs",
 });
 ChromeUtils.defineLazyGetter(lazy, "mpLocked", () => {
   return ChromeUtils.importESModule("resource://services-sync/util.sys.mjs")
@@ -1058,6 +1059,7 @@ FxAccountsWebChannelHelpers.prototype = {
       multiService: true,
       pairing: lazy.pairingEnabled,
       pairingVersion: lazy.pairingVersion,
+      pairingCurves: lazy.SUPPORTED_CURVES,
       choose_what_to_sync: true,
       // This capability is for telling FxA that the current build can accept
       // accounts without passwords/sync keys (third-party auth)

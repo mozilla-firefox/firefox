@@ -1096,6 +1096,11 @@ add_task(async function test_helpers_getFxAStatus_pairing_capabilities() {
     1,
     "reports the version even when pairing is disabled"
   );
+  Assert.deepEqual(
+    capabilities.pairingCurves,
+    ["P-256", "P-384"],
+    "correct ECDH curves reported"
+  );
 
   Services.prefs.clearUserPref(PREF_PAIRING_ENABLED);
   Services.prefs.clearUserPref(PREF_PAIRING_VERSION);

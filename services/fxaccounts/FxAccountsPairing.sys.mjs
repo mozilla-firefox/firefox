@@ -25,6 +25,7 @@ const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
   FxAccountsPairingChannel:
     "resource://gre/modules/FxAccountsPairingChannel.sys.mjs",
+  SUPPORTED_CURVES: "moz-src:///services/crypto/modules/jwcrypto.sys.mjs",
 
   Weave: "resource://services-sync/main.sys.mjs",
 });
@@ -205,7 +206,9 @@ export class FxAccountsPairingFlow {
     });
     flows.set(channelId, pairingFlow);
 
-    return `${contentPairingURI}#channel_id=${channelId}&channel_key=${channelKeyB64}`;
+    // keys_crvs tells the supplicant which curves it may use for keys_jwk.
+    const keysCrvs = lazy.SUPPORTED_CURVES.join(",");
+    return `${contentPairingURI}#channel_id=${channelId}&channel_key=${channelKeyB64}&keys_crvs=${keysCrvs}`;
   }
 
   constructor(options) {

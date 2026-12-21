@@ -2,7 +2,8 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this file,
  * You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-const SUPPORTED_CURVES = new Set(["P-256", "P-384"]);
+/** The ECDH curves supported for ECDH-ES, as JWK "crv" values. */
+export const SUPPORTED_CURVES = Object.freeze(["P-256", "P-384"]);
 const AES_PARAMS = {
   name: "AES-GCM",
   length: 256,
@@ -165,7 +166,7 @@ class JWCrypto {
  * @returns {EcKeyImportParams}
  */
 function ecdhParamsForCurve(crv) {
-  if (!SUPPORTED_CURVES.has(crv)) {
+  if (!SUPPORTED_CURVES.includes(crv)) {
     throw new Error(`Unsupported curve: ${crv}`);
   }
   return { name: "ECDH", namedCurve: crv };
