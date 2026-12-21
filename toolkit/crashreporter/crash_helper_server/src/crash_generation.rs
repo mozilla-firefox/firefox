@@ -289,7 +289,7 @@ pub(crate) fn make_annotation_usize(id: CrashAnnotation, data: usize) -> CAnnota
 }
 
 fn make_error_annotation(error: impl std::fmt::Display) -> CAnnotation {
-    make_annotation_str(CrashAnnotation::DumperError, &format!("{}", error))
+    make_annotation_str(CrashAnnotation::DumperError, &format!("{error:#}"))
 }
 
 static STATIC_ANNOTATIONS: OnceLock<Vec<CAnnotation>> = OnceLock::new();
