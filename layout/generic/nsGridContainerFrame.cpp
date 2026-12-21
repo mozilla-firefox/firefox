@@ -927,15 +927,6 @@ struct nsGridContainerFrame::LineRange {
    */
   nscoord ToLength(const TrackPlan& aTrackPlan) const;
 
-  /**
-   * Given an array of track sizes and a grid origin coordinate, adjust the
-   * abs.pos. containing block along an axis given by aPos and aLength.
-   * aPos and aLength should already be initialized to the grid container
-   * containing block for this axis before calling this method.
-   */
-  void ToPositionAndLengthForAbsPos(const Tracks& aTracks, nscoord aGridOrigin,
-                                    nscoord* aPos, nscoord* aLength) const;
-
   void Translate(int32_t aOffset) {
     MOZ_ASSERT(IsDefinite());
     mStart += aOffset;
@@ -2977,6 +2968,16 @@ struct nsGridContainerFrame::Tracks {
    */
   nscoord TotalTrackSizeWithoutAlignment(
       const nsGridContainerFrame* aGridContainerFrame) const;
+
+  /**
+   * Given a line range and a grid origin coordinate, adjust the abs.pos.
+   * containing block along an axis given by aPos and aLength.
+   * aPos and aLength should already be initialized to the grid container
+   * containing block for this axis before calling this method.
+   */
+  void ToPositionAndLengthForAbsPos(const LineRange& aRange,
+                                    nscoord aGridOrigin, nscoord* aPos,
+                                    nscoord* aLength) const;
 
   nscoord GridLineEdge(uint32_t aLine, GridLineSide aSide) const {
     if (MOZ_UNLIKELY(mSizes.IsEmpty())) {
@@ -7871,36 +7872,35 @@ nscoord nsGridContainerFrame::LineRange::ToLength(
   return (sz.mPosition + sz.mBase) - startPos;
 }
 
-void nsGridContainerFrame::LineRange::ToPositionAndLengthForAbsPos(
-    const Tracks& aTracks, nscoord aGridOrigin, nscoord* aPos,
+void nsGridContainerFrame::Tracks::ToPositionAndLengthForAbsPos(
+    const LineRange& aRange, nscoord aGridOrigin, nscoord* aPos,
     nscoord* aLength) const {
   // kAutoLine for abspos children contributes the corresponding edge
   // of the grid container's padding-box.
-  if (mEnd == kAutoLine) {
-    if (mStart == kAutoLine) {
+  if (aRange.mEnd == kAutoLine) {
+    if (aRange.mStart == kAutoLine) {
       // done
     } else {
       const nscoord endPos = *aPos + *aLength;
-      auto side = mStart == aTracks.mSizes.Length()
-                      ? GridLineSide::BeforeGridGap
-                      : GridLineSide::AfterGridGap;
-      nscoord startPos = aTracks.GridLineEdge(mStart, side);
+      auto side = aRange.mStart == mSizes.Length() ? GridLineSide::BeforeGridGap
+                                                   : GridLineSide::AfterGridGap;
+      nscoord startPos = GridLineEdge(aRange.mStart, side);
       *aPos = aGridOrigin + startPos;
       *aLength = std::max(endPos - *aPos, 0);
     }
   } else {
-    if (mStart == kAutoLine) {
-      auto side =
-          mEnd == 0 ? GridLineSide::AfterGridGap : GridLineSide::BeforeGridGap;
-      nscoord endPos = aTracks.GridLineEdge(mEnd, side);
+    if (aRange.mStart == kAutoLine) {
+      auto side = aRange.mEnd == 0 ? GridLineSide::AfterGridGap
+                                   : GridLineSide::BeforeGridGap;
+      nscoord endPos = GridLineEdge(aRange.mEnd, side);
       *aLength = std::max(aGridOrigin + endPos, 0);
-    } else if (MOZ_LIKELY(mStart != mEnd)) {
+    } else if (MOZ_LIKELY(aRange.mStart != aRange.mEnd)) {
       nscoord pos;
-      ToPositionAndLength(aTracks.mSizes, &pos, aLength);
+      aRange.ToPositionAndLength(mSizes, &pos, aLength);
       *aPos = aGridOrigin + pos;
     } else {
       // The grid area only covers removed 'auto-fit' tracks.
-      nscoord pos = aTracks.GridLineEdge(mStart, GridLineSide::BeforeGridGap);
+      nscoord pos = GridLineEdge(aRange.mStart, GridLineSide::BeforeGridGap);
       *aPos = aGridOrigin + pos;
       *aLength = nscoord(0);
     }
@@ -7976,10 +7976,10 @@ LogicalRect nsGridContainerFrame::GridReflowInput::ContainingBlockForAbsPos(
   nscoord b = aGridCB.BStart(mWM);
   nscoord iSize = aGridCB.ISize(mWM);
   nscoord bSize = aGridCB.BSize(mWM);
-  aArea.mCols.ToPositionAndLengthForAbsPos(mCols, aGridOrigin.I(mWM), &i,
-                                           &iSize);
-  aArea.mRows.ToPositionAndLengthForAbsPos(mRows, aGridOrigin.B(mWM), &b,
-                                           &bSize);
+  mCols.ToPositionAndLengthForAbsPos(aArea.mCols, aGridOrigin.I(mWM), &i,
+                                     &iSize);
+  mRows.ToPositionAndLengthForAbsPos(aArea.mRows, aGridOrigin.B(mWM), &b,
+                                     &bSize);
   return LogicalRect(mWM, i, b, iSize, bSize);
 }
 
