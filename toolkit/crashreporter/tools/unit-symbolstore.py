@@ -135,6 +135,9 @@ class TestCopyDebug(HelperMixin, unittest.TestCase):
 
         def next_popen(*args, **kwargs):
             m = mock.MagicMock()
+            if args[0][0] == symbolstore.Dumper_Linux.objcopy:
+                m.wait.return_value = 0
+                return m
             # Get the iterators over whatever output was provided.
             stdout_ = next(stdout_iter)
             # Eager evaluation for communicate(), below.
@@ -223,6 +226,83 @@ class TestCopyDebug(HelperMixin, unittest.TestCase):
         self.assertTrue(
             os.path.isfile(os.path.join(self.symbol_dir, code_file, code_id, code_file))
         )
+
+
+class TestCopyDebugLinux(HelperMixin, unittest.TestCase):
+    def setUp(self):
+        HelperMixin.setUp(self)
+        self.symbol_dir = os.path.join(self.test_dir, "symbols")
+        self.test_file = os.path.join(self.test_dir, "libfoo.so")
+        self.make_file(self.test_file)
+
+    def process_file(self):
+        symbolstore.Dumper_Linux(
+            dump_syms="dump_syms", symbol_path=self.symbol_dir, copy_debug=True
+        ).ProcessFile(self.test_file)
+
+    @patch("subprocess.call")
+    @patch("subprocess.Popen")
+    def test_copy_debug_while_dumping(self, mock_Popen, mock_call):
+        """
+        Test that the debug info is extracted while dumping the symbols.
+        """
+        symbol_dir = self.symbol_dir
+        test_file = self.test_file
+        commands = []
+
+        def popen(cmd, **kwargs):
+            commands.append([os.path.basename(cmd[0]), cmd[1]])
+            m = mock.MagicMock()
+            m.wait.return_value = 0
+            if cmd[1] == "--only-keep-debug":
+                self.assertEqual(cmd[3], test_file + ".dbg.tmp")
+                self.make_file(cmd[3])
+            else:
+                m.stdout = mock_stdout(mock_dump_syms("X" * 33, "libfoo.so"))
+            return m
+
+        mock_Popen.side_effect = popen
+        mock_call.return_value = 0
+        self.process_file()
+
+        objcopy = os.path.basename(symbolstore.Dumper_Linux.objcopy)
+        self.assertEqual(
+            commands,
+            [[objcopy, "--only-keep-debug"], ["dump_syms", "--inlines"]],
+        )
+        # Only the .gnu_debuglink section is added after dumping the symbols.
+        self.assertEqual(mock_call.call_count, 1)
+        self.assertEqual(mock_call.call_args[0][0][1], "--remove-section")
+        self.assertTrue(
+            os.path.isfile(
+                os.path.join(symbol_dir, "libfoo.so", "X" * 33, "libfoo.so.dbg")
+            )
+        )
+        self.assertFalse(os.path.exists(test_file + ".dbg.tmp"))
+
+    @patch("subprocess.call")
+    @patch("subprocess.Popen")
+    def test_discard_debug_info_when_dump_syms_fails(self, mock_Popen, mock_call):
+        test_file = self.test_file
+        objcopy = mock.MagicMock()
+
+        def popen(cmd, **kwargs):
+            if cmd[1] == "--only-keep-debug":
+                self.make_file(cmd[3])
+                return objcopy
+            m = mock.MagicMock()
+            m.stdout = mock_stdout(["not a MODULE line"])
+            m.wait.return_value = 1
+            return m
+
+        mock_Popen.side_effect = popen
+        with self.assertRaisesRegex(RuntimeError, "dump_syms failed"):
+            self.process_file()
+
+        objcopy.kill.assert_called_once()
+        self.assertFalse(os.path.exists(test_file + ".dbg.tmp"))
+        self.assertFalse(os.path.exists(test_file + ".dbg"))
+        mock_call.assert_not_called()
 
 
 class TestGetVCSFilename(HelperMixin, unittest.TestCase):
