@@ -4,6 +4,8 @@
 
 #include "InputStreamUtils.h"
 
+#include <algorithm>
+
 #include "nsIIPCSerializableInputStream.h"
 
 #include "mozilla/Assertions.h"
@@ -88,10 +90,14 @@ void InputStreamHelper::SerializeInputStreamAsPipe(nsIInputStream* aInputStream,
     length = -1;
   }
 
+  const uint32_t capacity = shared_memory::PageAlignedSize(
+      std::clamp(length, static_cast<int64_t>(kDefaultDataPipeCapacity),
+                 static_cast<int64_t>(kMaxSizedDataPipeCapacity)));
+
   RefPtr<DataPipeSender> sender;
   RefPtr<DataPipeReceiver> receiver;
-  nsresult rv = NewDataPipe(kDefaultDataPipeCapacity, getter_AddRefs(sender),
-                            getter_AddRefs(receiver));
+  nsresult rv =
+      NewDataPipe(capacity, getter_AddRefs(sender), getter_AddRefs(receiver));
   if (NS_WARN_IF(NS_FAILED(rv))) {
     return;
   }
@@ -99,9 +105,8 @@ void InputStreamHelper::SerializeInputStreamAsPipe(nsIInputStream* aInputStream,
   nsCOMPtr<nsIEventTarget> target =
       do_GetService(NS_STREAMTRANSPORTSERVICE_CONTRACTID);
 
-  rv =
-      NS_AsyncCopy(aInputStream, sender, target, NS_ASYNCCOPY_VIA_WRITESEGMENTS,
-                   kDefaultDataPipeCapacity, nullptr, nullptr);
+  rv = NS_AsyncCopy(aInputStream, sender, target,
+                    NS_ASYNCCOPY_VIA_WRITESEGMENTS, capacity, nullptr, nullptr);
   if (NS_WARN_IF(NS_FAILED(rv))) {
     return;
   }

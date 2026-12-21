@@ -148,6 +148,13 @@ class DataPipeReceiver final : public nsIAsyncInputStream,
 
 constexpr uint32_t kDefaultDataPipeCapacity = 64 * 1024;
 
+constexpr uint32_t kMaxSizedDataPipeCapacity =
+#ifdef HAVE_64BIT_BUILD
+    512 * 1024;
+#else
+    128 * 1024;
+#endif  // HAVE_64BIT_BUILD
+
 /**
  * Create a new DataPipe pair. The sender and receiver ends of the pipe may be
  * used to transfer data between processes. |aCapacity| is the capacity of the
