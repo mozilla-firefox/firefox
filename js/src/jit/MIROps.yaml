@@ -2223,6 +2223,17 @@
   result_type: Int32
   probably_calls: true
   generate_lir: true
+
+- name: MaybeAcquireGlobalRegExpCache
+  operands:
+    flags: Int32
+  result_type: Boolean
+  generate_lir: true
+  lir_temps: 1
+
+- name: RegExpReleaseGlobalCache
+  generate_lir: true
+  lir_temps: 1
 #endif
 
 - name: RegExpSearcherLastLimit

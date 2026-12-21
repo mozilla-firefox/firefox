@@ -10522,6 +10522,35 @@ bool CacheIRCompiler::emitRegExpSearcherLastLimitResult() {
   return true;
 }
 
+#ifdef NIGHTLY_BUILD
+bool CacheIRCompiler::emitMaybeAcquireGlobalRegExpCacheResult(
+    Int32OperandId flagsId) {
+  JitSpew(JitSpew_Codegen, "%s", __FUNCTION__);
+
+  AutoOutputRegister output(*this);
+  Register flags = allocator.useRegister(masm, flagsId);
+  AutoScratchRegisterMaybeOutput scratch1(allocator, masm, output);
+  AutoScratchRegister scratch2(allocator, masm);
+
+  masm.maybeAcquireGlobalRegExpCache(flags, scratch1, scratch2);
+
+  masm.tagValue(JSVAL_TYPE_BOOLEAN, scratch1, output.valueReg());
+  return true;
+}
+
+bool CacheIRCompiler::emitRegExpReleaseGlobalCacheResult() {
+  JitSpew(JitSpew_Codegen, "%s", __FUNCTION__);
+
+  AutoOutputRegister output(*this);
+  AutoScratchRegisterMaybeOutput scratch(allocator, masm, output);
+
+  masm.releaseRegExpGlobalCache(scratch);
+
+  masm.moveValue(UndefinedValue(), output.valueReg());
+  return true;
+}
+#endif
+
 bool CacheIRCompiler::emitRegExpFlagResult(ObjOperandId regexpId,
                                            int32_t flagsMask) {
   JitSpew(JitSpew_Codegen, "%s", __FUNCTION__);

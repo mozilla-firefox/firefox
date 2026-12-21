@@ -1777,9 +1777,6 @@ bool js::RegExpReleaseGlobalCache(JSContext* cx, unsigned argc, Value* vp) {
   auto& cache = cx->regExpGlobalCacheData.ref();
   MOZ_ASSERT(cache.inUse);
   cache.inUse = false;
-  cache.reachedEnd = 0;
-  cache.currentMatch = 0;
-  cache.successfulMatches = 0;
   args.rval().setUndefined();
   return true;
 }

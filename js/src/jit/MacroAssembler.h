@@ -1489,6 +1489,12 @@ class MacroAssembler : public MacroAssemblerSpecific {
 
   void loadAndClearRegExpSearcherLastLimit(Register result, Register scratch);
 
+#ifdef NIGHTLY_BUILD
+  void maybeAcquireGlobalRegExpCache(Register flags, Register output,
+                                     Register scratch);
+  void releaseRegExpGlobalCache(Register scratch);
+#endif
+
   void loadParsedRegExpShared(Register regexp, Register result,
                               Label* unparsed);
 
