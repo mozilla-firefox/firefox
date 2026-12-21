@@ -298,28 +298,31 @@ add_task(async function test_view_source() {
   gBrowser.removeTab(sourceTab);
 });
 
+async function checkInsecureTooltip() {
+  let expected = await document.l10n.formatValue("identity-not-secure-tooltip");
+  let icon = document.getElementById("identity-icon");
+  await BrowserTestUtils.waitForMutationCondition(
+    icon,
+    { attributes: true, attributeFilter: ["tooltiptext"] },
+    () => icon.getAttribute("tooltiptext") == expected,
+    { msg: "The insecure lock icon has a correct tooltip text." }
+  );
+}
+
 add_task(async function test_insecure() {
   let oldTab = await loadNewTab("about:robots");
 
   // eslint-disable-next-line sdl/no-insecure-url
   let newTab = await loadNewTab("http://example.com/" + DUMMY);
   is(getIdentityMode(), NOT_SECURE_LABEL, "Identity should be not secure");
-  is(
-    document.getElementById("identity-icon").getAttribute("tooltiptext"),
-    gNavigatorBundle.getString("identity.notSecure.tooltip"),
-    "The insecure lock icon has a correct tooltip text."
-  );
+  await checkInsecureTooltip();
 
   gBrowser.selectedTab = oldTab;
   is(getIdentityMode(), "localResource", "Identity should be localResource");
 
   gBrowser.selectedTab = newTab;
   is(getIdentityMode(), NOT_SECURE_LABEL, "Identity should be not secure");
-  is(
-    document.getElementById("identity-icon").getAttribute("tooltiptext"),
-    gNavigatorBundle.getString("identity.notSecure.tooltip"),
-    "The insecure lock icon has a correct tooltip text."
-  );
+  await checkInsecureTooltip();
 
   gBrowser.removeTab(newTab);
   gBrowser.removeTab(oldTab);

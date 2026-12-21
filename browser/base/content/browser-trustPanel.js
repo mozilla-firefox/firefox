@@ -237,6 +237,9 @@ class TrustPanel {
   // False until the blocker check completes; while false a secure page shows the
   // neutral "scanning" shield rather than the check-mark.
   #blockersChecked = false;
+  // This contains the id of the latest #updateSupplementalText() call. It is
+  // used to discard a formatted location that a newer call replaced.
+  #supplementalTextRequestId = 0;
   // True while navigating within the same site, so the icon stays static.
   #sameSiteNavigation = false;
   /** True while navigating within the same tab, false when changing URLs due to switching tabs. */
@@ -1434,11 +1437,14 @@ class TrustPanel {
       this.#updateAttribute(element, "httpsonlystatus", httpsOnlyStatus);
     }
 
-    let { supplemental, owner, verifier } = this.#supplementalText();
-    document.getElementById("identity-popup-content-supplemental").textContent =
-      supplemental;
-    document.getElementById("identity-popup-content-verifier").textContent =
-      verifier;
+    let { identityData, owner, verifier } = this.#certificateInfo();
+    this.#updateSupplementalText(identityData);
+    let verifierElement = document.getElementById(
+      "identity-popup-content-verifier"
+    );
+    verifierElement.removeAttribute("data-l10n-id");
+    verifierElement.removeAttribute("data-l10n-args");
+    verifierElement.textContent = verifier;
     document.getElementById("identity-popup-content-owner").textContent = owner;
   }
 
@@ -2008,10 +2014,10 @@ class TrustPanel {
     return this.#qwacStatusPromise;
   }
 
-  #supplementalText() {
-    let supplemental = "";
+  #certificateInfo() {
     let verifier = "";
     let owner = "";
+    let identityData = null;
 
     // Fill in the CA name if we have a valid TLS certificate.
     if (this.#isSecureConnection) {
@@ -2021,30 +2027,45 @@ class TrustPanel {
     // Fill in organization information if we have a valid EV certificate or
     // QWAC.
     if (this.#isEV || this.#isQWAC) {
-      let identityData = this.#getIdentityData(
+      identityData = this.#getIdentityData(
         this.#qwac || this.#secInfo.serverCert
       );
       owner = identityData.subjectOrg;
       verifier = identityData.caOrg;
+    }
+    return { identityData, verifier, owner };
+  }
 
+  async #updateSupplementalText(identityData) {
+    let requestId = ++this.#supplementalTextRequestId;
+    let supplemental = "";
+    if (identityData) {
+      let { city, state, country } = identityData;
       // Build an appropriate supplemental block out of whatever location data we have
-      if (identityData.city) {
-        supplemental += identityData.city + "\n";
+      if (city) {
+        supplemental += city + "\n";
       }
-      if (identityData.state && identityData.country) {
-        supplemental += gNavigatorBundle.getFormattedString(
-          "identity.identified.state_and_country",
-          [identityData.state, identityData.country]
+      if (state && country) {
+        document.getElementById(
+          "identity-popup-content-supplemental"
+        ).textContent = "";
+        supplemental += await document.l10n.formatValue(
+          "identity-state-and-country",
+          { state, country }
         );
-      } else if (identityData.state) {
+      } else if (state) {
         // State only
-        supplemental += identityData.state;
-      } else if (identityData.country) {
+        supplemental += state;
+      } else if (country) {
         // Country only
-        supplemental += identityData.country;
+        supplemental += country;
       }
     }
-    return { supplemental, verifier, owner };
+    if (requestId == this.#supplementalTextRequestId) {
+      document.getElementById(
+        "identity-popup-content-supplemental"
+      ).textContent = supplemental;
+    }
   }
 
   // The icon's own Fluent message would remove a tooltiptext attribute each
@@ -2060,12 +2081,14 @@ class TrustPanel {
       icon.setAttribute("tooltip", "trust-icon-tooltip");
       return;
     }
-    let tooltip = this.#tooltipText();
-    label.removeAttribute("data-l10n-id");
-    label.textContent = tooltip;
+    let tooltip = this.#tooltipL10n();
     if (tooltip) {
+      document.l10n.setAttributes(label, tooltip.id, tooltip.args);
       icon.setAttribute("tooltip", "trust-icon-tooltip");
     } else {
+      label.removeAttribute("data-l10n-id");
+      label.removeAttribute("data-l10n-args");
+      label.textContent = "";
       icon.removeAttribute("tooltip");
     }
   }
@@ -2090,8 +2113,8 @@ class TrustPanel {
       : null;
   }
 
-  #tooltipText() {
-    let tooltip = "";
+  #tooltipL10n() {
+    let tooltip = null;
     let warnTextOnInsecure =
       insecureConnectionTextEnabled ||
       (insecureConnectionTextPBModeEnabled &&
@@ -2101,10 +2124,10 @@ class TrustPanel {
       // This is a secure connection.
       if (!this.#isCertUserOverridden) {
         // It's a normal cert, verifier is the CA Org.
-        tooltip = gNavigatorBundle.getFormattedString(
-          "identity.identified.verifier",
-          [this.#getIdentityData().caOrg]
-        );
+        tooltip = {
+          id: "identity-verified-by",
+          args: { issuer: this.#getIdentityData().caOrg },
+        };
       }
     } else if (this.#isBrokenConnection) {
       if (this.#isMixedActiveContentLoaded) {
@@ -2112,18 +2135,16 @@ class TrustPanel {
           UrlbarPrefs.getScotchBonnetPref("trimHttps") &&
           warnTextOnInsecure
         ) {
-          tooltip = gNavigatorBundle.getString("identity.notSecure.tooltip");
+          tooltip = { id: "identity-not-secure-tooltip" };
         }
       }
     } else if (!this.#isPotentiallyTrustworthy) {
-      tooltip = gNavigatorBundle.getString("identity.notSecure.tooltip");
+      tooltip = { id: "identity-not-secure-tooltip" };
     }
 
     if (this.#isCertUserOverridden) {
       // Cert is trusted because of a security exception, verifier is a special string.
-      tooltip = gNavigatorBundle.getString(
-        "identity.identified.verified_by_you"
-      );
+      tooltip = { id: "identity-cert-exception-overridden" };
     }
     return tooltip;
   }

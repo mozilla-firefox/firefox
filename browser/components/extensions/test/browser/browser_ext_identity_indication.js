@@ -33,8 +33,17 @@ async function waitForIndentityBoxMutation({ expectExtensionIcon }) {
   );
 }
 
-function confirmExtensionPage() {
+async function confirmExtensionPage() {
   let identityIconEl = document.getElementById("identity-icon");
+  let label = document.getElementById("identity-icon-label");
+  await BrowserTestUtils.waitForMutationCondition(
+    label,
+    { attributes: true, attributeFilter: ["value", "tooltiptext"] },
+    () =>
+      label.value == "Extension (Test Extension)" &&
+      identityIconEl.tooltipText == "Loaded by extension: Test Extension",
+    { msg: "Waiting for the identity label and tooltip" }
+  );
 
   is(
     getComputedStyle(identityIconEl).listStyleImage,
@@ -48,7 +57,6 @@ function confirmExtensionPage() {
     "The correct tooltip should be used"
   );
 
-  let label = document.getElementById("identity-icon-label");
   is(
     label.value,
     "Extension (Test Extension)",
@@ -81,7 +89,7 @@ add_task(async function testIdentityIndication() {
   });
   await BrowserTestUtils.withNewTab({ gBrowser, url }, async function () {
     await promiseIdentityBoxExtension;
-    confirmExtensionPage();
+    await confirmExtensionPage();
   });
 
   const promiseIdentityBoxDefault = waitForIndentityBoxMutation({
@@ -125,7 +133,7 @@ add_task(async function testIdentityIndicationNewTab() {
   });
   await BrowserTestUtils.withNewTab({ gBrowser, url }, async function () {
     await promiseIdentityBoxExtension;
-    confirmExtensionPage();
+    await confirmExtensionPage();
     is(gURLBar.value, "", "The URL bar is blank");
   });
 
