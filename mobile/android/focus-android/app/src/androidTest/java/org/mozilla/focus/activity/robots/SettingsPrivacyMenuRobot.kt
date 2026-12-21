@@ -120,14 +120,13 @@ class SettingsPrivacyMenuRobot {
     }
 
     fun verifyExceptionURL(url: String) {
-        assertTrue(
-            "Exceptions list not shown",
-            mDevice.findObject(UiSelector().resourceId("$packageName:id/domainView")).waitForExists(waitingTime),
-        )
+        waitForExceptionsList()
         onView(withId(R.id.domainView)).check(matches(withText(containsString(url))))
     }
 
     fun removeException() {
+        // The overflow menu only shows "Remove", and so only exists, once the exceptions are loaded.
+        waitForExceptionsList()
         openActionBarOverflowOrOptionsMenu(getTargetContext)
         onView(withText("Remove")).perform(click())
         onView(withId(R.id.checkbox)).perform(click())
@@ -158,6 +157,13 @@ class SettingsPrivacyMenuRobot {
 }
 
 private const val MAX_SCROLL_SWIPES = 5
+
+private fun waitForExceptionsList() {
+    assertTrue(
+        "Exceptions list not shown",
+        mDevice.findObject(UiSelector().resourceId("$packageName:id/domainView")).waitForExists(waitingTime),
+    )
+}
 
 private fun privacySettingsList() = UiScrollable(UiSelector().resourceId(PrivacySecuritySettingsTestTags.LIST))
 
