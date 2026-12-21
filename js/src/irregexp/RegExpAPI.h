@@ -67,7 +67,7 @@ bool CompilePattern(JSContext* cx, MutableHandleRegExpShared re,
 
 RegExpRunStatus Execute(JSContext* cx, MutableHandleRegExpShared re,
                         Handle<JSLinearString*> input, size_t start,
-                        VectorMatchPairs* matches);
+                        MatchPairs* matches);
 
 RegExpRunStatus ExecuteForFuzzing(JSContext* cx, Handle<JSAtom*> pattern,
                                   Handle<JSLinearString*> input,

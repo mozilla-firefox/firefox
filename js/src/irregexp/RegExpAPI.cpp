@@ -885,7 +885,7 @@ bool CompilePattern(JSContext* cx, MutableHandleRegExpShared re,
 }
 
 RegExpRunStatus ExecuteRaw(jit::JitCode* code, Handle<JSLinearString*> input,
-                           size_t startIndex, VectorMatchPairs* matches,
+                           size_t startIndex, MatchPairs* matches,
                            uint32_t pairsPerMatch) {
   bool canResume = true;
   InputOutputData data(input, startIndex, matches, canResume, pairsPerMatch);
@@ -904,7 +904,7 @@ RegExpRunStatus ExecuteRaw(jit::JitCode* code, Handle<JSLinearString*> input,
 
 RegExpRunStatus Interpret(JSContext* cx, MutableHandleRegExpShared re,
                           Handle<JSLinearString*> input, size_t startIndex,
-                          VectorMatchPairs* matches) {
+                          MatchPairs* matches) {
   MOZ_ASSERT(re->getByteCode(input->hasLatin1Chars()));
 
   HandleScope handleScope(cx->isolate);
@@ -930,7 +930,7 @@ RegExpRunStatus Interpret(JSContext* cx, MutableHandleRegExpShared re,
 
 RegExpRunStatus Execute(JSContext* cx, MutableHandleRegExpShared re,
                         Handle<JSLinearString*> input, size_t startIndex,
-                        VectorMatchPairs* matches) {
+                        MatchPairs* matches) {
   bool latin1 = input->hasLatin1Chars();
   jit::JitCode* jitCode = re->getJitCode(latin1);
   bool isCompiled = !!jitCode;
@@ -954,7 +954,7 @@ RegExpRunStatus ExecuteForFuzzing(JSContext* cx, Handle<JSAtom*> pattern,
   if (!RegExpShared::compileIfNecessary(cx, &re, input, codeKind)) {
     return RegExpRunStatus::Error();
   }
-  return RegExpShared::execute(cx, &re, input, startIndex, matches);
+  return RegExpShared::execute(cx, &re, input, startIndex, false, matches);
 }
 
 bool GrowBacktrackStack(irregexp::RegExpStack* regexp_stack) {
