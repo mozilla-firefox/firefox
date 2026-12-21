@@ -400,10 +400,7 @@ function buildErrorCallback(errcode) {
 function performTest(options) {
   var prefs = options.prefs;
 
-  prefs.unshift(
-    ["media.webspeech.recognition.enable", true],
-    ["media.webspeech.test.enable", true]
-  );
+  prefs.unshift(["media.webspeech.recognition.enable", true]);
 
   SpecialPowers.pushPrefEnv({ set: prefs }, function () {
     var sr;
