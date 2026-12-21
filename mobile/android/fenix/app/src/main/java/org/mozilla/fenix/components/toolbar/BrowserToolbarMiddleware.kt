@@ -440,7 +440,7 @@ class BrowserToolbarMiddleware(
             }
 
             is OriginClicked -> {
-                Events.searchBarTapped.record(Events.SearchBarTappedExtra("BROWSER"))
+                Events.searchBarTapped.record(Events.SearchBarTappedExtra(source = "BROWSER"))
 
                 val selectedTab = browserStore.state.selectedTab ?: return
                 val searchTerms = selectedTab.content.searchTerms

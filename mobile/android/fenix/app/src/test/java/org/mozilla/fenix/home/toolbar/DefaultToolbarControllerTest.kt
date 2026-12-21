@@ -27,7 +27,7 @@ class DefaultToolbarControllerTest {
     private val appStore: AppStore = mockk(relaxed = true)
 
     @Test
-    fun `WHEN the toolbar is tapped THEN dispatch SearchStarted and record telemetry`() {
+    fun `WHEN the middle search bar is tapped THEN dispatch SearchStarted and record telemetry`() {
         assertNull(Events.searchBarTapped.testGetValue())
 
         createController().handleNavigateSearch()
@@ -37,6 +37,7 @@ class DefaultToolbarControllerTest {
         val recordedEvents = Events.searchBarTapped.testGetValue()!!
         assertEquals(1, recordedEvents.size)
         assertEquals("HOME", recordedEvents.single().extra?.getValue("source"))
+        assertEquals("middle", recordedEvents.single().extra?.getValue("placement"))
 
         verify { appStore.dispatch(SearchStarted()) }
     }

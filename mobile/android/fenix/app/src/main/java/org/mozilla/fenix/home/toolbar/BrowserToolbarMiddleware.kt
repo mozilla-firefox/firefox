@@ -281,7 +281,7 @@ class BrowserToolbarMiddleware(
             }
 
             is OriginClicked -> {
-                Events.searchBarTapped.record(Events.SearchBarTappedExtra("HOME"))
+                Events.searchBarTapped.record(Events.SearchBarTappedExtra(source = "HOME", placement = "toolbar"))
                 appStore.dispatch(SearchStarted())
             }
             is NavigateBackClicked -> {

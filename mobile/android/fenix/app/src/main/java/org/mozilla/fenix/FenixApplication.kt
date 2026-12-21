@@ -122,6 +122,7 @@ import org.mozilla.fenix.components.appstate.AppAction
 import org.mozilla.fenix.components.initializeGlean
 import org.mozilla.fenix.components.metrics.MozillaProductDetector
 import org.mozilla.fenix.components.startMetricsIfEnabled
+import org.mozilla.fenix.components.toolbar.ToolbarPosition
 import org.mozilla.fenix.experiments.maybeFetchExperiments
 import org.mozilla.fenix.ext.application
 import org.mozilla.fenix.ext.components
@@ -1164,6 +1165,14 @@ open class FenixApplication : Application(), Provider, ThemeProvider, LegacyTabS
         deviceRamApproxMegabytes() > RAM_THRESHOLD_MEGABYTES
     }
 
+    @VisibleForTesting
+    internal fun getHomepageSearchPositionMetricValue(settings: Settings) =
+        when {
+            settings.isHomepageMiddleSearchEnabled -> "middle"
+            settings.toolbarPosition == ToolbarPosition.BOTTOM -> "bottom"
+            else -> "top"
+        }
+
     @Suppress("CyclomaticComplexMethod")
     private fun setPreferenceMetrics(
         settings: Settings,
@@ -1205,6 +1214,8 @@ open class FenixApplication : Application(), Provider, ThemeProvider, LegacyTabS
                     else -> "top"
                 }
             )
+
+            homepageSearchPosition.set(getHomepageSearchPositionMetricValue(settings))
 
             toolbarModeSetting.set(
                 when {

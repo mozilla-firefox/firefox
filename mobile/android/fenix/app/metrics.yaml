@@ -49,9 +49,17 @@ events:
           The view the user was on when they initiated the search (For example:
           `Home` or `Browser`)
         type: string
+      placement:
+        description: |
+          Which homepage search bar was tapped. Possible values are: `toolbar`
+          or `middle`. A tap on the middle search bar while it is pinned to the
+          top of the homepage counts as `middle`. Not set when `source` is
+          `BROWSER`.
+        type: string
     bugs:
       - https://github.com/mozilla-mobile/fenix/issues/959
       - https://github.com/mozilla-mobile/fenix/issues/19923
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2099990
     data_reviews:
       - https://github.com/mozilla-mobile/fenix/pull/1067#issuecomment-474598673
       - https://github.com/mozilla-mobile/fenix/pull/13958#issuecomment-676857877
@@ -59,6 +67,7 @@ events:
       - https://github.com/mozilla-mobile/fenix/pull/19924#issuecomment-861423789
       - https://github.com/mozilla-mobile/fenix/pull/21038#issuecomment-906757301
       - https://phabricator.services.mozilla.com/D338354
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2099990
     data_sensitivity:
       - interaction
     notification_emails:
@@ -4612,6 +4621,30 @@ preferences:
     metadata:
       tags:
         - Toolbar
+        - Settings
+  homepage_search_position:
+    type: string
+    lifetime: application
+    description: |
+      Where the homepage search is shown. Possible values are: middle, top or
+      bottom. `middle` and `top` follow the homepage search position setting
+      while the toolbar is at the top. `bottom` is reported whenever the toolbar
+      is at the bottom, because the setting has no effect there.
+    send_in_pings:
+      - metrics
+    bugs:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2099990
+    data_reviews:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2099990
+    data_sensitivity:
+      - interaction
+    notification_emails:
+      - android-probes@mozilla.com
+    expires: never
+    metadata:
+      tags:
+        - HomeScreen
+        - Search
         - Settings
   toolbar_simple_shortcut:
     type: string

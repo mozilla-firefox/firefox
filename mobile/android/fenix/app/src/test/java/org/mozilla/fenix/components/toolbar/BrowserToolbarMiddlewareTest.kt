@@ -759,7 +759,9 @@ class BrowserToolbarMiddlewareTest {
 
         toolbarStore.dispatch(toolbarStore.state.displayState.pageOrigin.onClick as BrowserToolbarAction)
 
-        assertEquals("BROWSER", Events.searchBarTapped.testGetValue()?.last()?.extra?.get("source"))
+        val extra = Events.searchBarTapped.testGetValue()?.last()?.extra
+        assertEquals("BROWSER", extra?.get("source"))
+        assertNull(extra?.get("placement"))
     }
 
     @Test

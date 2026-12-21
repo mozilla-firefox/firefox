@@ -18,6 +18,6 @@ interface ToolbarController {
 class DefaultToolbarController(private val appStore: AppStore) : ToolbarController {
     override fun handleNavigateSearch() {
         appStore.dispatch(SearchStarted())
-        Events.searchBarTapped.record(Events.SearchBarTappedExtra("HOME"))
+        Events.searchBarTapped.record(Events.SearchBarTappedExtra(source = "HOME", placement = "middle"))
     }
 }

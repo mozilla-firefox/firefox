@@ -191,6 +191,7 @@ class FenixApplicationTest {
         every { settings.getHttpsOnlyMode() } returns HttpsOnlyMode.ENABLED_PRIVATE_ONLY
         every { settings.shouldEnableGlobalPrivacyControl } returns true
         every { settings.isTabStripEnabled } returns true
+        every { settings.enableHomepageSearchBar } returns true
 
         assertTrue(settings.contileContextId.isNotEmpty())
         assertNotNull(TopSites.contextId.testGetValue())
@@ -238,6 +239,7 @@ class FenixApplicationTest {
         assertEquals(true, Preferences.signedInSync.testGetValue())
         assertEquals(emptyList<String>(), Preferences.syncItems.testGetValue())
         assertEquals("fixed_top", Preferences.toolbarPositionSetting.testGetValue())
+        assertEquals("bottom", Preferences.homepageSearchPosition.testGetValue())
         assertEquals("expanded", Preferences.toolbarModeSetting.testGetValue())
         assertEquals(ShortcutType.SHARE.value, Preferences.toolbarSimpleShortcut.testGetValue())
         assertEquals(ShortcutType.HOMEPAGE.value, Preferences.toolbarExpandedShortcut.testGetValue())
@@ -276,6 +278,27 @@ class FenixApplicationTest {
 
         assertEquals(contextId, TopSites.contextId.testGetValue())
         assertEquals(contextId.toString(), settings.contileContextId)
+    }
+
+    @Test
+    fun `GIVEN the toolbar is at the top WHEN getting the homepage search position THEN follow the setting`() {
+        val settings = spyk(Settings(testContext))
+        every { settings.toolbarPosition } returns ToolbarPosition.TOP
+
+        every { settings.enableHomepageSearchBar } returns true
+        assertEquals("middle", application.getHomepageSearchPositionMetricValue(settings))
+
+        every { settings.enableHomepageSearchBar } returns false
+        assertEquals("top", application.getHomepageSearchPositionMetricValue(settings))
+    }
+
+    @Test
+    fun `GIVEN the toolbar is at the bottom WHEN getting the homepage search position THEN report bottom`() {
+        val settings = spyk(Settings(testContext))
+        every { settings.toolbarPosition } returns ToolbarPosition.BOTTOM
+        every { settings.enableHomepageSearchBar } returns true
+
+        assertEquals("bottom", application.getHomepageSearchPositionMetricValue(settings))
     }
 
     @Test
