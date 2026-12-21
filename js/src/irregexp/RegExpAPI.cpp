@@ -878,11 +878,11 @@ RegExpRunStatus ExecuteRaw(jit::JitCode* code, Handle<JSLinearString*> input,
   bool canResume = true;
   InputOutputData data(input, startIndex, matches, canResume);
 
-  static_assert(static_cast<int32_t>(RegExpRunStatus::Error) ==
+  static_assert(static_cast<int32_t>(RegExpRunStatus::Error()) ==
                 v8::internal::RegExp::kInternalRegExpException);
-  static_assert(static_cast<int32_t>(RegExpRunStatus::Success) ==
+  static_assert(static_cast<int32_t>(RegExpRunStatus::Success()) ==
                 v8::internal::RegExp::kInternalRegExpSuccess);
-  static_assert(static_cast<int32_t>(RegExpRunStatus::Success_NotFound) ==
+  static_assert(static_cast<int32_t>(RegExpRunStatus::NotFound()) ==
                 v8::internal::RegExp::kInternalRegExpFailure);
 
   using RegExpCodeSignature = int (*)(InputOutputData*);
@@ -899,21 +899,19 @@ RegExpRunStatus Interpret(JSContext* cx, MutableHandleRegExpShared re,
   V8HandleRegExp wrappedRegExp(v8::internal::IrRegExpData(re), cx->isolate);
   V8HandleString wrappedInput(v8::internal::String(input), cx->isolate);
 
-  static_assert(static_cast<int32_t>(RegExpRunStatus::Error) ==
+  static_assert(static_cast<int32_t>(RegExpRunStatus::Error()) ==
                 v8::internal::RegExp::kInternalRegExpException);
-  static_assert(static_cast<int32_t>(RegExpRunStatus::Success) ==
+  static_assert(static_cast<int32_t>(RegExpRunStatus::Success()) ==
                 v8::internal::RegExp::kInternalRegExpSuccess);
-  static_assert(static_cast<int32_t>(RegExpRunStatus::Success_NotFound) ==
+  static_assert(static_cast<int32_t>(RegExpRunStatus::NotFound()) ==
                 v8::internal::RegExp::kInternalRegExpFailure);
 
-  RegExpRunStatus status =
-      (RegExpRunStatus)IrregexpInterpreter::MatchForCallFromRuntime(
-          cx->isolate, wrappedRegExp, wrappedInput, matches->pairsRaw(),
-          uint32_t(matches->pairCount() * 2), uint32_t(startIndex));
+  RegExpRunStatus status(IrregexpInterpreter::MatchForCallFromRuntime(
+      cx->isolate, wrappedRegExp, wrappedInput, matches->pairsRaw(),
+      uint32_t(matches->pairCount() * 2), uint32_t(startIndex)));
 
-  MOZ_ASSERT(status == RegExpRunStatus::Error ||
-             status == RegExpRunStatus::Success ||
-             status == RegExpRunStatus::Success_NotFound);
+  MOZ_ASSERT(int32_t(status) >= int32_t(RegExpRunStatus::Error()));
+  MOZ_ASSERT_IF(!re->global() && status.isSuccess(), status.numMatches() == 1);
 
   return status;
 }
@@ -942,7 +940,7 @@ RegExpRunStatus ExecuteForFuzzing(JSContext* cx, Handle<JSAtom*> pattern,
                                   RegExpShared::CodeKind codeKind) {
   RootedRegExpShared re(cx, cx->zone()->regExps().get(cx, pattern, flags));
   if (!RegExpShared::compileIfNecessary(cx, &re, input, codeKind)) {
-    return RegExpRunStatus::Error;
+    return RegExpRunStatus::Error();
   }
   return RegExpShared::execute(cx, &re, input, startIndex, matches);
 }

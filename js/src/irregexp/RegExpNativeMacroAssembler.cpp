@@ -918,8 +918,7 @@ void SMRegExpMacroAssembler::CheckSpecialClassRanges(StandardCharacterSet type,
 }
 
 void SMRegExpMacroAssembler::Fail() {
-  masm_.movePtr(ImmWord(int32_t(js::RegExpRunStatus::Success_NotFound)),
-                temp0_);
+  masm_.movePtr(ImmWord(int32_t(js::RegExpRunStatus::NotFound())), temp0_);
   masm_.jump(&exit_label_);
 }
 
@@ -1418,7 +1417,7 @@ void SMRegExpMacroAssembler::successHandler() {
     masm_.bind(&earlyExitForTest);
   }
 
-  masm_.movePtr(ImmWord(int32_t(js::RegExpRunStatus::Success)), temp0_);
+  masm_.movePtr(ImmWord(int32_t(js::RegExpRunStatus::Success())), temp0_);
   // This falls through to the exit handler.
 }
 
@@ -1469,7 +1468,7 @@ void SMRegExpMacroAssembler::exitHandler() {
     masm_.bind(&exit_with_exception_label_);
 
     // Exit with an error result to signal thrown exception
-    masm_.movePtr(ImmWord(int32_t(js::RegExpRunStatus::Error)), temp0_);
+    masm_.movePtr(ImmWord(int32_t(js::RegExpRunStatus::Error())), temp0_);
     masm_.jump(&exit_label_);
   }
 
@@ -1485,7 +1484,7 @@ void SMRegExpMacroAssembler::exitHandler() {
     masm_.loadJSContext(temp0_);
     masm_.store8(Imm32(1),
                  Address(temp0_, JSContext::offsetOfHasDelayedOverRecursed()));
-    masm_.movePtr(ImmWord(int32_t(js::RegExpRunStatus::Error)),
+    masm_.movePtr(ImmWord(int32_t(js::RegExpRunStatus::Error())),
                   js::jit::ReturnReg);
     masm_.jump(&exit_overrecursed);
   }

@@ -356,10 +356,10 @@ static RegExpRunStatus ExecuteRegExpImpl(JSContext* cx, RegExpStatics* res,
       RegExpShared::execute(cx, re, input, searchIndex, matches);
 
   /* Out of spec: Update RegExpStatics. */
-  if (status == RegExpRunStatus::Success && res) {
+  if (status.isSuccess() && res) {
     if (ShouldUpdateRegExpStatics(cx, regexp)) {
       if (!res->updateFromMatchPairs(cx, input, *matches)) {
-        return RegExpRunStatus::Error;
+        return RegExpRunStatus::Error();
       }
     } else {
       res->invalidate();
@@ -384,11 +384,11 @@ bool js::ExecuteRegExpLegacy(JSContext* cx, RegExpStatics* res,
 
   RegExpRunStatus status =
       ExecuteRegExpImpl(cx, res, &shared, input, *lastIndex, &matches, reobj);
-  if (status == RegExpRunStatus::Error) {
+  if (status.isError()) {
     return false;
   }
 
-  if (status == RegExpRunStatus::Success_NotFound) {
+  if (status.isNotFound()) {
     /* ExecuteRegExp() previously returned an array or null. */
     rval.setNull();
     return true;
@@ -1582,17 +1582,17 @@ static RegExpRunStatus ExecuteRegExp(JSContext* cx, HandleObject regexp,
 
   RootedRegExpShared re(cx, RegExpObject::getShared(cx, reobj));
   if (!re) {
-    return RegExpRunStatus::Error;
+    return RegExpRunStatus::Error();
   }
 
   RegExpStatics* res = GlobalObject::getRegExpStatics(cx, cx->global());
   if (!res) {
-    return RegExpRunStatus::Error;
+    return RegExpRunStatus::Error();
   }
 
   Rooted<JSLinearString*> input(cx, string->ensureLinear(cx));
   if (!input) {
-    return RegExpRunStatus::Error;
+    return RegExpRunStatus::Error();
   }
 
   /* Handled by caller */
@@ -1603,9 +1603,6 @@ static RegExpRunStatus ExecuteRegExp(JSContext* cx, HandleObject regexp,
   /* Steps 3, 10-14, except 12.a.i, 12.c.i.1. */
   RegExpRunStatus status =
       ExecuteRegExpImpl(cx, res, &re, input, lastIndex, matches, reobj);
-  if (status == RegExpRunStatus::Error) {
-    return RegExpRunStatus::Error;
-  }
 
   /* Steps 12.a.i, 12.c.i.i, 15 are done by Self-hosted function. */
   return status;
@@ -1624,12 +1621,12 @@ static bool RegExpMatcherImpl(JSContext* cx, HandleObject regexp,
   /* Steps 3, 9-14, except 12.a.i, 12.c.i.1. */
   RegExpRunStatus status =
       ExecuteRegExp(cx, regexp, string, lastIndex, &matches);
-  if (status == RegExpRunStatus::Error) {
+  if (status.isError()) {
     return false;
   }
 
   /* Steps 12.a, 12.c. */
-  if (status == RegExpRunStatus::Success_NotFound) {
+  if (status.isNotFound()) {
     rval.setNull();
     return true;
   }
@@ -1703,12 +1700,12 @@ static bool RegExpSearcherImpl(JSContext* cx, HandleObject regexp,
   /* Steps 3, 9-14, except 12.a.i, 12.c.i.1. */
   RegExpRunStatus status =
       ExecuteRegExp(cx, regexp, string, lastIndex, &matches);
-  if (status == RegExpRunStatus::Error) {
+  if (status.isError()) {
     return false;
   }
 
   /* Steps 12.a, 12.c. */
-  if (status == RegExpRunStatus::Success_NotFound) {
+  if (status.isNotFound()) {
     *result = -1;
     return true;
   }
@@ -1804,10 +1801,10 @@ static bool RegExpBuiltinExecMatchRaw(JSContext* cx,
     VectorMatchPairs matches;
     RegExpRunStatus status =
         ExecuteRegExp(cx, regexp, input, lastIndex, &matches);
-    if (status == RegExpRunStatus::Error) {
+    if (status.isError()) {
       return false;
     }
-    if (status == RegExpRunStatus::Success_NotFound) {
+    if (status.isNotFound()) {
       output.setNull();
       lastIndexNew = 0;
     } else {
@@ -1860,11 +1857,11 @@ static bool RegExpBuiltinExecTestRaw(JSContext* cx,
   VectorMatchPairs matches;
   RegExpRunStatus status =
       ExecuteRegExp(cx, regexp, input, lastIndex, &matches);
-  if (status == RegExpRunStatus::Error) {
+  if (status.isError()) {
     return false;
   }
 
-  *result = (status == RegExpRunStatus::Success);
+  *result = status.isSuccess();
 
   RegExpFlags flags = regexp->getFlags();
   if (!flags.global() && !flags.sticky()) {

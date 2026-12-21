@@ -765,14 +765,14 @@ RegExpRunStatus RegExpShared::execute(JSContext* cx,
 
   /* Compile the code at point-of-use. */
   if (!compileIfNecessary(cx, re, input, RegExpShared::CodeKind::Any)) {
-    return RegExpRunStatus::Error;
+    return RegExpRunStatus::Error();
   }
 
   if (re->hasQuickCheck() && input->hasLatin1Chars()) {
     AutoCheckCannotGC nogc;
     if (re->quickCheckRejects(input->latin1Chars(nogc), input->length(),
                               start)) {
-      return RegExpRunStatus::Success_NotFound;
+      return RegExpRunStatus::NotFound();
     }
   }
 
@@ -782,7 +782,7 @@ RegExpRunStatus RegExpShared::execute(JSContext* cx,
    */
   if (!matches->allocOrExpandArray(re->pairCount())) {
     ReportOutOfMemory(cx);
-    return RegExpRunStatus::Error;
+    return RegExpRunStatus::Error();
   }
 
   if (re->kind() == RegExpShared::Kind::Atom) {
@@ -803,9 +803,9 @@ RegExpRunStatus RegExpShared::execute(JSContext* cx,
       cx->requestInterrupt(InterruptReason::CallbackUrgent);
     }
 #endif
-    if (result == RegExpRunStatus::Error) {
+    if (result.isError()) {
       if (!cx->maybeReportDelayedOverRecursed()) {
-        return RegExpRunStatus::Error;
+        return RegExpRunStatus::Error();
       }
       if (cx->hasAnyPendingInterrupt()) {
         if (!cx->isExceptionPending() &&
@@ -819,11 +819,11 @@ RegExpRunStatus RegExpShared::execute(JSContext* cx,
           // easier to handle it here than to prevent the fuzzer from writing
           // silly interrupt handlers.
           MOZ_ASSERT(cx->hadUncatchableException());
-          return RegExpRunStatus::Error;
+          return RegExpRunStatus::Error();
         }
 
         if (!CheckForInterrupt(cx)) {
-          return RegExpRunStatus::Error;
+          return RegExpRunStatus::Error();
         }
 
         // We should not have to restart more than once if native compilation
@@ -833,7 +833,7 @@ RegExpRunStatus RegExpShared::execute(JSContext* cx,
           // Ensure we're compiled, then try again.
           if (!compileIfNecessary(cx, re, input,
                                   RegExpShared::CodeKind::Jitcode)) {
-            return RegExpRunStatus::Error;
+            return RegExpRunStatus::Error();
           }
           continue;
         }
@@ -851,11 +851,10 @@ RegExpRunStatus RegExpShared::execute(JSContext* cx,
       // 3. The multiple-interrupt case above.
       // In all cases, we can simply propagate the current error here.
       MOZ_ASSERT(cx->isExceptionPending() || cx->hadUncatchableException());
-      return RegExpRunStatus::Error;
+      return RegExpRunStatus::Error();
     }
 
-    MOZ_ASSERT(result == RegExpRunStatus::Success ||
-               result == RegExpRunStatus::Success_NotFound);
+    MOZ_ASSERT(result.isSuccess() || result.isNotFound());
 
     return result;
   } while (true);
@@ -972,34 +971,33 @@ static RegExpRunStatus ExecuteAtomImpl(RegExpShared* re,
   if (re->sticky()) {
     // First part checks size_t overflow.
     if (searchLength + start < searchLength || searchLength + start > length) {
-      return RegExpRunStatus::Success_NotFound;
+      return RegExpRunStatus::NotFound();
     }
     if (!HasSubstringAt(input, re->patternAtom(), start)) {
-      return RegExpRunStatus::Success_NotFound;
+      return RegExpRunStatus::NotFound();
     }
 
     (*matches)[0].start = start;
     (*matches)[0].limit = start + searchLength;
     matches->checkAgainst(input->length());
-    return RegExpRunStatus::Success;
+    return RegExpRunStatus::Success();
   }
 
   int res = StringFindPattern(input, re->patternAtom(), start);
   if (res == -1) {
-    return RegExpRunStatus::Success_NotFound;
+    return RegExpRunStatus::NotFound();
   }
 
   (*matches)[0].start = res;
   (*matches)[0].limit = res + searchLength;
   matches->checkAgainst(input->length());
-  return RegExpRunStatus::Success;
+  return RegExpRunStatus::Success();
 }
 
-RegExpRunStatus js::ExecuteRegExpAtomRaw(RegExpShared* re,
-                                         const JSLinearString* input,
-                                         size_t start, MatchPairs* matchPairs) {
+int32_t js::ExecuteRegExpAtomRaw(RegExpShared* re, const JSLinearString* input,
+                                 size_t start, MatchPairs* matchPairs) {
   AutoUnsafeCallWithABI unsafe;
-  return ExecuteAtomImpl(re, input, start, matchPairs);
+  return int32_t(ExecuteAtomImpl(re, input, start, matchPairs));
 }
 
 /* static */

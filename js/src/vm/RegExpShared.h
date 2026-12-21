@@ -39,10 +39,26 @@ using RootedRegExpShared = JS::Rooted<RegExpShared*>;
 using HandleRegExpShared = JS::Handle<RegExpShared*>;
 using MutableHandleRegExpShared = JS::MutableHandle<RegExpShared*>;
 
-enum class RegExpRunStatus : int32_t {
-  Error = -1,
-  Success = 1,
-  Success_NotFound = 0,
+struct RegExpRunStatus {
+  int32_t status_;
+
+  explicit constexpr RegExpRunStatus(int32_t status) : status_(status) {}
+
+  static constexpr RegExpRunStatus Error() { return RegExpRunStatus(-1); }
+  static constexpr RegExpRunStatus NotFound() { return RegExpRunStatus(0); }
+  static constexpr RegExpRunStatus Success(int32_t matches = 1) {
+    return RegExpRunStatus(matches);
+  }
+
+  bool isError() const { return status_ == -1; }
+  bool isNotFound() const { return status_ == 0; }
+  bool isSuccess() const { return status_ > 0; }
+  int32_t numMatches() const {
+    MOZ_ASSERT(isSuccess());
+    return status_;
+  }
+
+  explicit constexpr operator int32_t() const { return status_; }
 };
 
 inline bool IsNativeRegExpEnabled() {
@@ -506,9 +522,8 @@ class RegExpRealm {
   }
 };
 
-RegExpRunStatus ExecuteRegExpAtomRaw(RegExpShared* re,
-                                     const JSLinearString* input, size_t start,
-                                     MatchPairs* matchPairs);
+int32_t ExecuteRegExpAtomRaw(RegExpShared* re, const JSLinearString* input,
+                             size_t start, MatchPairs* matchPairs);
 
 } /* namespace js */
 

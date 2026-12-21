@@ -2470,9 +2470,8 @@ static bool PrepareAndExecuteRegExp(MacroAssembler& masm, Register regexp,
     masm.computeEffectiveAddress(matchPairsAddress, temp3);
 
     masm.PushRegsInMask(volatileRegs);
-    using Fn =
-        RegExpRunStatus (*)(RegExpShared* re, const JSLinearString* input,
-                            size_t start, MatchPairs* matchPairs);
+    using Fn = int32_t (*)(RegExpShared* re, const JSLinearString* input,
+                           size_t start, MatchPairs* matchPairs);
     masm.setupUnalignedABICall(temp2);
     masm.passABIArg(regexpReg);
     masm.passABIArg(input);
@@ -2598,9 +2597,9 @@ static bool PrepareAndExecuteRegExp(MacroAssembler& masm, Register regexp,
 
   masm.bind(&checkSuccess);
   masm.branch32(Assembler::Equal, temp1,
-                Imm32(int32_t(RegExpRunStatus::Success_NotFound)), notFound);
-  masm.branch32(Assembler::Equal, temp1, Imm32(int32_t(RegExpRunStatus::Error)),
-                failure);
+                Imm32(int32_t(RegExpRunStatus::NotFound())), notFound);
+  masm.branch32(Assembler::Equal, temp1,
+                Imm32(int32_t(RegExpRunStatus::Error())), failure);
 
   // Lazily update the RegExpStatics.
   size_t offset = GlobalObjectData::offsetOfRegExpRealm() +
