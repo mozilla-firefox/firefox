@@ -823,8 +823,8 @@ void partial_assignments() {
 }
 
 // Moving a value out of a variable reads it, so a GC between the variable's
-// initialization and the move is a hazard, whether or not the move also ends the
-// variable's live range.
+// initialization and the move is a hazard, whether or not the move also ends
+// the variable's live range.
 struct InlineMoveHolder {
   Cell* cell;
   explicit InlineMoveHolder(Cell* c) : cell(c) {}
@@ -851,10 +851,10 @@ void move_uses() {
   ExternMoveHolder mv_extern(makecell());
   TrivialHolder mv_trivial{makecell()};
   GC();
-  consume_cell(std::move(mv_byvalue));    // reads through the moved reference
-  consume_cell_rref(std::move(mv_rref));  // passes the moved reference itself
-  consume_inline(std::move(mv_inline));   // move constructs the parameter
-  consume_extern(std::move(mv_extern));   // move constructs the parameter
+  consume_cell(std::move(mv_byvalue));     // reads through the moved reference
+  consume_cell_rref(std::move(mv_rref));   // passes the moved reference itself
+  consume_inline(std::move(mv_inline));    // move constructs the parameter
+  consume_extern(std::move(mv_extern));    // move constructs the parameter
   consume_trivial(std::move(mv_trivial));  // copies through the reference
 }
 

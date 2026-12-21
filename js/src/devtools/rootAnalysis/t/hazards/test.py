@@ -99,7 +99,7 @@ assert "unsafe_std8" in hazmap
 
 # Known gap: this is technically be a hazard, but it doesn't show up in practice
 # so we don't actually care and so allow the analysis to get it wrong.
-#assert "unsafe_std9" in hazmap
+# assert "unsafe_std9" in hazmap
 
 # method hazard.
 
