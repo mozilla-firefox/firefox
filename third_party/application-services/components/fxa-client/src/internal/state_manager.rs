@@ -50,7 +50,6 @@ impl StateManager {
         self.persisted_state.session_token.as_deref()
     }
 
-    #[cfg(test)] // only used in tests for now.
     pub fn last_refresh_token_scopes(&self) -> &HashSet<String> {
         &self.persisted_state.last_refresh_token_scopes
     }

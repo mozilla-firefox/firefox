@@ -1685,6 +1685,170 @@ const uniffiCallbackHandlerBackend = new UniFFICallbackHandler(
 
 // Allow the shutdown-related functionality to be tested in the unit tests
 UnitTestObjs.uniffiCallbackHandlerBackend = uniffiCallbackHandlerBackend;
+
+/**
+ * HTTP Client
+ */
+export class ClientInterface {
+    /**
+     * send
+     * @param {Request} request
+     * @returns {Promise<Response>}}
+     */
+    async send(
+        request) {
+      throw Error("send not implemented");
+    }
+    /**
+     * sendSync
+     * @param {Request} request
+     * @returns {Promise<Response>}}
+     */
+    async sendSync(
+        request) {
+      throw Error("sendSync not implemented");
+    }
+
+}
+
+/**
+ * HTTP Client
+ */
+export class Client extends ClientInterface {
+    // Use `init` to instantiate this class.
+    // DO NOT USE THIS CONSTRUCTOR DIRECTLY
+    constructor(opts) {
+        super();
+        if (!Object.prototype.hasOwnProperty.call(opts, constructUniffiObject)) {
+            throw new UniFFIError("Attempting to construct an int using the JavaScript constructor directly" +
+            "Please use a UDL defined constructor, or the init function for the primary constructor")
+        }
+        if (!(opts[constructUniffiObject] instanceof UniFFIPointer)) {
+            throw new UniFFIError("Attempting to create a UniFFI object with a pointer that is not an instance of UniFFIPointer")
+        }
+        this[uniffiObjectPtr] = opts[constructUniffiObject];
+    }
+    /**
+     * init
+     * @param {ClientSettings} settings
+     * @returns {Client}
+     */
+    static init(
+        settings) {
+       
+        FfiConverterTypeClientSettings.checkType(settings);
+        const result = UniFFIScaffolding.callSync(
+            463, // uniffi_viaduct_fn_constructor_client_new
+            FfiConverterTypeClientSettings.lower(settings),
+        )
+        return handleRustResult(
+            result,
+            FfiConverterTypeClient.lift.bind(FfiConverterTypeClient),
+            null,
+        )
+    }
+    /**
+     * Create a client that uses OHTTP with the specified channel for all requests
+     * @param {string} channel
+     * @param {ClientSettings} settings
+     * @returns {Client}
+     */
+    static withOhttpChannel(
+        channel, 
+        settings) {
+       
+        FfiConverterString.checkType(channel);
+        FfiConverterTypeClientSettings.checkType(settings);
+        const result = UniFFIScaffolding.callSync(
+            464, // uniffi_viaduct_fn_constructor_client_with_ohttp_channel
+            FfiConverterString.lower(channel),
+            FfiConverterTypeClientSettings.lower(settings),
+        )
+        return handleRustResult(
+            result,
+            FfiConverterTypeClient.lift.bind(FfiConverterTypeClient),
+            FfiConverterTypeViaductError.lift.bind(FfiConverterTypeViaductError),
+        )
+    }
+
+    /**
+     * send
+     * @param {Request} request
+     * @returns {Promise<Response>}}
+     */
+    async send(
+        request) {
+       
+        FfiConverterTypeRequest.checkType(request);
+        const result = await UniFFIScaffolding.callAsync(
+            465, // uniffi_viaduct_fn_method_client_send
+            FfiConverterTypeClient.lowerReceiver(this),
+            FfiConverterTypeRequest.lower(request),
+        )
+        return handleRustResult(
+            result,
+            FfiConverterTypeResponse.lift.bind(FfiConverterTypeResponse),
+            FfiConverterTypeViaductError.lift.bind(FfiConverterTypeViaductError),
+        )
+    }
+
+    /**
+     * sendSync
+     * @param {Request} request
+     * @returns {Promise<Response>}}
+     */
+    async sendSync(
+        request) {
+       
+        FfiConverterTypeRequest.checkType(request);
+        const result = await UniFFIScaffolding.callAsyncWrapper(
+            466, // uniffi_viaduct_fn_method_client_send_sync
+            FfiConverterTypeClient.lowerReceiver(this),
+            FfiConverterTypeRequest.lower(request),
+        )
+        return handleRustResult(
+            result,
+            FfiConverterTypeResponse.lift.bind(FfiConverterTypeResponse),
+            FfiConverterTypeViaductError.lift.bind(FfiConverterTypeViaductError),
+        )
+    }
+
+}
+
+// Export the FFIConverter object to make external types work.
+export class FfiConverterTypeClient extends FfiConverter {
+    static lift(value) {
+        const opts = {};
+        opts[constructUniffiObject] = value;
+        return new Client(opts);
+    }
+
+    static lower(value) {
+        const ptr = value[uniffiObjectPtr];
+        if (!(ptr instanceof UniFFIPointer)) {
+            throw new UniFFITypeError("Object is not a 'Client' instance");
+        }
+        return ptr;
+    }
+
+    static lowerReceiver(value) {
+        // This works exactly the same as lower for non-trait interfaces
+        return this.lower(value);
+    }
+
+    static read(dataStream) {
+        return this.lift(dataStream.readPointer(27));
+    }
+
+    static write(dataStream, value) {
+        dataStream.writePointer(27, this.lower(value));
+    }
+
+    static computeSize(value) {
+        return 8;
+    }
+}
+
 // Export the FFIConverter object to make external types work.
 export class FfiConverterSequenceString extends FfiConverterArrayBuffer {
     static read(dataStream) {

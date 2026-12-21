@@ -914,6 +914,8 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_nimbus_checksum_method_nimbusclient_set_fetch_enabled(
     ): Int
+    external fun uniffi_nimbus_checksum_method_nimbusclient_set_locale(
+    ): Int
     external fun uniffi_nimbus_checksum_method_nimbusclient_set_rollout_participation(
     ): Int
     external fun uniffi_nimbus_checksum_method_nimbusclient_unenroll_for_gecko_pref(
@@ -1067,6 +1069,8 @@ internal object UniffiLib {
     external fun uniffi_nimbus_fn_method_nimbusclient_set_experiments_locally(`ptr`: Long,`experimentsJson`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
     ): Unit
     external fun uniffi_nimbus_fn_method_nimbusclient_set_fetch_enabled(`ptr`: Long,`flag`: Byte,uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
+    external fun uniffi_nimbus_fn_method_nimbusclient_set_locale(`ptr`: Long,`locale`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
     ): Unit
     external fun uniffi_nimbus_fn_method_nimbusclient_set_rollout_participation(`ptr`: Long,`optIn`: Byte,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
@@ -2783,6 +2787,12 @@ public interface NimbusClientInterface {
      */
     fun `setFetchEnabled`(`flag`: kotlin.Boolean)
     
+    /**
+     * Update the locale and rebuild cached localized feature values.
+     * Consumers should re-request feature values after this call.
+     */
+    fun `setLocale`(`locale`: kotlin.String)
+    
     fun `setRolloutParticipation`(`optIn`: kotlin.Boolean): List<EnrollmentChangeEvent>
     
     fun `unenrollForGeckoPref`(`prefState`: GeckoPrefState, `prefUnenrollReason`: PrefUnenrollReason): List<EnrollmentChangeEvent>
@@ -3476,6 +3486,24 @@ open class NimbusClient: Disposable, AutoCloseable, NimbusClientInterface
         it,
         
         FfiConverterBoolean.lower(`flag`),_status)
+}
+    }
+    
+    
+
+    
+    /**
+     * Update the locale and rebuild cached localized feature values.
+     * Consumers should re-request feature values after this call.
+     */
+    @Throws(NimbusException::class)override fun `setLocale`(`locale`: kotlin.String)
+        = 
+    callWithHandle {
+    uniffiRustCallWithError(NimbusException) { _status ->
+    UniffiLib.uniffi_nimbus_fn_method_nimbusclient_set_locale(
+        it,
+        
+        FfiConverterString.lower(`locale`),_status)
 }
     }
     

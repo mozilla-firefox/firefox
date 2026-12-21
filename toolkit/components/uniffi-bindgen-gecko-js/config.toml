@@ -122,6 +122,9 @@ TabsStore = "AsyncWrapped"
 "init_backend" = "Sync"
 "list_ohttp_channels" = "Sync"
 set_global_default_user_agent = "Sync"
+"Client.new" = "Sync"
+"Client.with_ohttp_channel" = "Sync"
+"Client.send_sync" = "AsyncWrapped"
 
 [webext_storage.async_wrappers]
 WebExtStorageBridgedEngine = "AsyncWrapped"

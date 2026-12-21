@@ -1223,6 +1223,22 @@ class NimbusTests {
     }
 
     @Test
+    fun `setLocale triggers callbacks`() {
+        val nimbus = createNimbus()
+        nimbus.setUpTestExperiments(packageName, appInfo)
+
+        var calls = 0
+        fun assertCalls(expected: Int) {
+            assertEquals(expected, calls)
+        }
+
+        nimbus.getFeatureUpdateDispatcher()?.addCallback("about_welcome", { calls++ })
+
+        nimbus.setLocaleOnThisThread("fr-FR")
+        assertCalls(1)
+    }
+
+    @Test
     fun `initializeTooling evalJexl`() {
         ShadowLog.clear()
 

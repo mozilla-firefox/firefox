@@ -15,6 +15,11 @@
     :exclude-members: BackendNotInitialized
 ```
 
+```{js:autoclass} RustViaduct.sys.Client
+    :members:
+    :exclude-members: Client
+```
+
 ```{js:autoclass} RustViaduct.sys.Method
     :members:
     :exclude-members: Method

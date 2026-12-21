@@ -6,7 +6,7 @@ android {
 
 dependencies {
     implementation libs.kotlinx.coroutines
-    if (gradle.hasProperty("mozconfig")) {
+    if (project.hasProperty("mozconfig")) {
         api project(':components:concept-fetch')
     } else {
         api libs.mozilla.concept.fetch

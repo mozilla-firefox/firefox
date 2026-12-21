@@ -41,7 +41,7 @@ ext.configurePublish = { groupIdArg, artifactIdArg, descriptionArg ->
                     // For mavenLocal publishing workflow, increment the version number every publish.
                     // We only do this to the .pom file and not in $MEGAZORD_VERSION, because otherwise we
                     // would need to rebuild the megazord .so on every publish, even if nothing else had changed.
-                    version = rootProject.config.componentsVersion + (rootProject.hasProperty('local') ? '-' + rootProject.property('local') : '')
+                    version = config.componentsVersion + (project.hasProperty('local') ? '-' + project.property('local') : '')
                     packaging = "aar"
 
                     license {

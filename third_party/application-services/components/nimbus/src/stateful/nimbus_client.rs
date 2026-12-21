@@ -21,7 +21,7 @@ use crate::enrollment::{
 use crate::error::{BehaviorError, info, warn};
 use crate::evaluator::{
     CalculatedAttributes, ExperimentAvailable, TargetingAttributes, get_calculated_attributes,
-    is_experiment_available,
+    is_experiment_available, split_locale,
 };
 use crate::json::{JsonObject, PrefValue};
 use crate::metrics::{
@@ -691,6 +691,20 @@ impl NimbusClient {
             .put(&mut writer, DB_KEY_NIMBUS_ID, uuid)?;
         writer.commit()?;
         Ok(())
+    }
+
+    /// Update the locale, language and region at runtime and refresh cached
+    /// feature values using the new language.
+    /// Consumers should re-request feature values after this returns.
+    pub fn set_locale(&self, locale: String) -> Result<()> {
+        let db = self.db()?;
+        let writer = db.write()?;
+        let mut state = self.mutable_state.lock().unwrap();
+        let (language, region) = split_locale(locale.clone());
+        state.targeting_attributes.app_context.locale = Some(locale);
+        state.targeting_attributes.language = language;
+        state.targeting_attributes.region = region;
+        self.end_initialize(db, writer, &mut state)
     }
 
     pub(crate) fn db(&self) -> Result<&Database> {

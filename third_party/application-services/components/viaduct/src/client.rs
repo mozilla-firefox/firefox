@@ -10,38 +10,17 @@ use crate::{
 };
 
 /// HTTP Client
-#[derive(Default)]
+#[derive(uniffi::Object, Default)]
 pub struct Client {
     settings: ClientSettings,
 }
 
+#[uniffi::export]
 impl Client {
+    #[uniffi::constructor]
     pub fn new(mut settings: ClientSettings) -> Self {
         settings.update_from_global_settings();
         Self { settings }
-    }
-
-    /// Create a client that uses OHTTP with the specified channel for all requests
-    #[cfg(feature = "ohttp")]
-    pub fn with_ohttp_channel(
-        channel: &str,
-        settings: ClientSettings,
-    ) -> Result<Self, crate::ViaductError> {
-        if !crate::ohttp::is_ohttp_channel_configured(channel) {
-            return Err(crate::ViaductError::OhttpChannelNotConfigured(
-                channel.to_string(),
-            ));
-        }
-        let mut client_settings = settings;
-        client_settings.ohttp_channel = Some(channel.to_string());
-        Ok(Self::new(client_settings))
-    }
-
-    fn set_user_agent(&self, request: &mut Request) -> Result<()> {
-        if let Some(user_agent) = &self.settings.user_agent {
-            request.headers.insert_if_missing(USER_AGENT, user_agent)?;
-        }
-        Ok(())
     }
 
     pub async fn send(&self, mut request: Request) -> Result<Response> {
@@ -68,6 +47,36 @@ impl Client {
 
     pub fn send_sync(&self, request: Request) -> Result<Response> {
         pollster::block_on(self.send(request))
+    }
+}
+
+#[cfg(feature = "ohttp")]
+#[uniffi::export]
+impl Client {
+    /// Create a client that uses OHTTP with the specified channel for all requests
+    #[uniffi::constructor]
+    pub fn with_ohttp_channel(
+        channel: &str,
+        settings: ClientSettings,
+    ) -> Result<Self, crate::ViaductError> {
+        if !crate::ohttp::is_ohttp_channel_configured(channel) {
+            return Err(crate::ViaductError::OhttpChannelNotConfigured(
+                channel.to_string(),
+            ));
+        }
+        let mut client_settings = settings;
+        client_settings.ohttp_channel = Some(channel.to_string());
+        Ok(Self::new(client_settings))
+    }
+}
+
+/// Private Methods
+impl Client {
+    fn set_user_agent(&self, request: &mut Request) -> Result<()> {
+        if let Some(user_agent) = &self.settings.user_agent {
+            request.headers.insert_if_missing(USER_AGENT, user_agent)?;
+        }
+        Ok(())
     }
 }
 

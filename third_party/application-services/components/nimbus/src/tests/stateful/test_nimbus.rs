@@ -3117,6 +3117,65 @@ fn test_firefox_labs_localization_feature_config_variables() -> Result<()> {
 }
 
 #[test]
+fn test_set_locale_rebuilds_localized_feature_values() -> Result<()> {
+    let recipes = [
+        get_localized_firefox_lab("lab", "lab-feature-1").patch(json!({
+            "localizations": {
+                "fr": { "welcome": "Bienvenue" },
+                "de": { "welcome": "Willkommen" }
+            }
+        })),
+    ];
+    let (_temp_dir, client, _) = setup_firefox_labs_test_with_language(&recipes, Some("fr"))?;
+
+    client.enroll_in_firefox_lab("lab")?;
+    assert_eq!(
+        client.get_feature_config_variables("lab-feature-1".into())?,
+        Some(json!({ "text": "Bienvenue" }).to_string())
+    );
+
+    client.set_locale("de-DE".into())?;
+
+    let attrs = client.get_targeting_attributes();
+    assert_eq!(attrs.language.as_deref(), Some("de"));
+    assert_eq!(attrs.region.as_deref(), Some("DE"));
+    assert_eq!(attrs.app_context.locale.as_deref(), Some("de-DE"));
+    assert_eq!(
+        client.get_feature_config_variables("lab-feature-1".into())?,
+        Some(json!({ "text": "Willkommen" }).to_string())
+    );
+
+    Ok(())
+}
+
+#[test]
+fn test_set_locale_to_unsupported_language_returns_no_feature_config() -> Result<()> {
+    let recipes = [
+        get_localized_firefox_lab("lab", "lab-feature-1").patch(json!({
+            "localizations": {
+                "fr": { "welcome": "Bienvenue" }
+            }
+        })),
+    ];
+    let (_temp_dir, client, _) = setup_firefox_labs_test_with_language(&recipes, Some("fr"))?;
+
+    client.enroll_in_firefox_lab("lab")?;
+    assert_eq!(
+        client.get_feature_config_variables("lab-feature-1".into())?,
+        Some(json!({ "text": "Bienvenue" }).to_string())
+    );
+
+    client.set_locale("es-ES".into())?;
+
+    assert_eq!(
+        client.get_feature_config_variables("lab-feature-1".into())?,
+        None
+    );
+
+    Ok(())
+}
+
+#[test]
 fn test_firefox_labs_rollout_opt_out_does_not_unenroll() -> Result<()> {
     let (_temp_dir, client, _) = setup_firefox_labs_test(&[get_firefox_lab("lab")])?;
 

@@ -7,7 +7,7 @@
 //! Each `match` arm reads top-to-bottom as imperative Rust. Use
 //! `.to_state_machine_err(|| target)?` to attach the landing state on failure.
 
-use crate::internal::FirefoxAccount;
+use crate::internal::{scopes, FirefoxAccount};
 use crate::state_machine::helpers::{ResultExt, StateMachineErr};
 use crate::{AuthorizationStatus, Error, FxaEvent, FxaState};
 
@@ -186,6 +186,7 @@ pub fn transition(
             // OAuth flow from a connected user (e.g. authorizing additional scopes).
             // Lands back at Connected after CompleteOAuthFlow since the device is
             // already initialized.
+
             let scope_refs: Vec<&str> = scopes.iter().map(String::as_str).collect();
             let oauth_url = account
                 .begin_oauth_flow(&service, &scope_refs, &entrypoint)
@@ -213,6 +214,9 @@ pub fn transition(
                 entrypoint,
             },
         ) => {
+            // Request all scopes that we had before moving to `AuthIssues`
+            // https://bugzilla.mozilla.org/show_bug.cgi?id=2065982
+            let scopes = merge_scopes(scopes, account.last_refresh_token_scopes());
             let scope_refs: Vec<&str> = scopes.iter().map(String::as_str).collect();
             let oauth_url = account
                 .begin_oauth_flow(&service, &scope_refs, &entrypoint)
@@ -257,6 +261,32 @@ pub fn transition(
             Error::InvalidStateTransition(format!("{state} -> {event}")),
         ))),
     }
+}
+
+fn merge_scopes<'a>(
+    mut requested_scopes: Vec<String>,
+    previous_scopes: impl IntoIterator<Item = &'a String>,
+) -> Vec<String> {
+    let mut previous_scopes = previous_scopes.into_iter().peekable();
+
+    if previous_scopes.peek().is_none() {
+        // previous_scopes should only be empty when it comes from a profile that was saved before
+        // we started saving the last refresh token scopes.  In that case, then the previous scopes
+        // were almost certainly sync and profile.
+        return merge_scopes(
+            requested_scopes,
+            [&scopes::OLD_SYNC.into(), &scopes::PROFILE.into()],
+        );
+    }
+
+    // Note: iterating over previous_scopes is non-deterministic, but that's fine since the code
+    // later on sorts scopes alphabetically (when `oauth_flow` calls `normalize_scopes`).
+    for scope in previous_scopes {
+        if !requested_scopes.contains(scope) {
+            requested_scopes.push(scope.to_string());
+        }
+    }
+    requested_scopes
 }
 
 #[cfg(test)]
@@ -426,5 +456,23 @@ mod tests {
             },
         );
         assert_eq!(result.unwrap(), from);
+    }
+
+    #[test]
+    fn test_merge_scopes() {
+        fn check_merge(requested: &[&str], existing: &[&str], expected: &[&str]) {
+            let requested: Vec<String> = requested.iter().map(|s| s.to_string()).collect();
+            let existing: Vec<String> = existing.iter().map(|s| s.to_string()).collect();
+            let expected: Vec<String> = expected.iter().map(|s| s.to_string()).collect();
+            assert_eq!(merge_scopes(requested, &existing), expected);
+        }
+
+        check_merge(&["a"], &["b"], &["a", "b"]);
+        check_merge(&["a"], &["a", "b"], &["a", "b"]);
+        check_merge(&["a", "b"], &["a"], &["a", "b"]);
+        check_merge(&["a", "b"], &["a", "c"], &["a", "b", "c"]);
+
+        // If previous_scopes is empty, then it should fall back to the sync and profile scope
+        check_merge(&["a"], &[], &["a", scopes::OLD_SYNC, scopes::PROFILE]);
     }
 }

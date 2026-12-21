@@ -248,6 +248,14 @@ interface NimbusInterface : FeaturesInterface, NimbusMessagingInterface, NimbusE
     fun resetTelemetryIdentifiers() = Unit
 
     /**
+    * Update the locale and rebuild cached localized feature values.
+    *
+    * Observers are notified through `onUpdatesApplied`, and feature update callbacks are triggered
+    * for the features of active experiments. Consumers should re-request feature values.
+    */
+    fun setLocale(locale: String) = Unit
+
+    /**
     * Control the opt out for experiments. This is likely a user action.
     * When set to false, the user will be opted out of all experiments but not rollouts.
     */

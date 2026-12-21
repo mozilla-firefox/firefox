@@ -343,6 +343,11 @@ interface NimbusClient {
     [Throws=NimbusError]
     boolean is_fetch_enabled();
 
+    /// Update the locale and rebuild cached localized feature values.
+    /// Consumers should re-request feature values after this call.
+    [Throws=NimbusError]
+    void set_locale(string locale);
+
     /// Apply the updated experiments from the last fetch.
     /// After calling this, the list of active experiments might change
     /// (there might be new experiments, or old experiments might have expired).

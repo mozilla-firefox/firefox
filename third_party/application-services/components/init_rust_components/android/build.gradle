@@ -8,7 +8,7 @@ android {
     }
 
     defaultConfig {
-        buildConfigField("String", "LIBRARY_VERSION", "\"${rootProject.config.componentsVersion}\"")
+        buildConfigField("String", "LIBRARY_VERSION", "\"${config.componentsVersion}\"")
     }
 }
 

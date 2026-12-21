@@ -106,7 +106,7 @@ impl<'a> SchemaValidator<'a> {
                     }
                 }
 
-                if pref.branch == PrefBranch::User {
+                if pref.branch == PrefBranch::User && !self.lax_gecko_pref_validation {
                     return Err(FMLError::ValidationError(
                         path,
                         "User branch prefs are disabled. See https://bugzil.la/2066277".into(),
@@ -629,7 +629,7 @@ mod test_gecko_prefs {
             Err(FMLError::ValidationError(path, reason)) if path == "features/Feature/var" && reason == "User branch prefs are disabled. See https://bugzil.la/2066277"
         ));
 
-        // let validator = SchemaValidator::new(&enums, &objs).with_lax_gecko_pref_validation(true);
-        // assert!(matches!(validator.validate_feature_def(&feature), Ok(())));
+        let validator = SchemaValidator::new(&enums, &objs).with_lax_gecko_pref_validation(true);
+        assert!(matches!(validator.validate_feature_def(&feature), Ok(())));
     }
 }

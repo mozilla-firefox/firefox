@@ -8,6 +8,7 @@ import mozilla.appservices.sync15.EngineInfo
 import mozilla.appservices.sync15.FailureName
 import mozilla.appservices.sync15.FailureReason
 import mozilla.appservices.sync15.SyncTelemetryPing
+import mozilla.telemetry.glean.Glean
 import mozilla.telemetry.glean.private.LabeledMetricType
 import mozilla.telemetry.glean.private.StringMetricType
 import org.json.JSONException
@@ -47,6 +48,12 @@ sealed class InvalidTelemetryException : Exception {
 object SyncTelemetry {
     // TODO: Swap this with a local version if we need it
     // private val logger = Logger("SyncTelemetry")
+
+    init {
+        // Glean silently drops anything recorded for a ping it doesn't know about yet, so make
+        // sure all the Sync pings are registered before any function here records into them.
+        Glean.registerPings(Pings)
+    }
 
     /**
      * Process [SyncTelemetryPing] as returned from [mozilla.appservices.syncmanager.SyncManager].

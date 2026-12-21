@@ -18,7 +18,7 @@ pub use access_token::AccessTokenInfo;
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine};
 use jwcrypto::{EncryptionAlgorithm, EncryptionParameters};
 use rate_limiter::RateLimiter;
-use rc_crypto::digest;
+use rc_crypto::{agreement, digest};
 use serde_derive::*;
 use std::collections::{HashMap, HashSet};
 use url::Url;
@@ -102,6 +102,13 @@ impl FirefoxAccount {
             Some(session_token) => Ok(session_token.to_string()),
             None => Err(Error::NoSessionToken),
         }
+    }
+
+    /// Retrieve the scopes for the last refresh token
+    ///
+    /// This is what we should use when re-authenticating from the auth issues state.
+    pub fn last_refresh_token_scopes(&self) -> &HashSet<String> {
+        self.state.last_refresh_token_scopes()
     }
 
     /// Builds a complete `signedInUser` JSON object for a WebChannel `fxaccounts:fxa_status`
@@ -224,6 +231,7 @@ impl FirefoxAccount {
                 "fxa-server: {fxa_server}, pairing-url-fxa-server: {pairing_fxa_server}"
             )));
         }
+        self.log_oauth_flow_start(&url, service, scopes, entrypoint);
         url.set_fragment(pairing_url.fragment());
         self.oauth_flow(url, scopes)
     }
@@ -272,8 +280,7 @@ impl FirefoxAccount {
         } else {
             self.state.config().authorization_endpoint()?
         };
-
-        info!("starting oauth flow via {url} for service={service:?}, scopes={scopes:?}, entrypoint={entrypoint:?}");
+        self.log_oauth_flow_start(&url, service, scopes, entrypoint);
         url.query_pairs_mut()
             .append_pair("action", "email")
             .append_pair("response_type", "code")
@@ -289,6 +296,11 @@ impl FirefoxAccount {
 
         debug!("oauth flow final set of requested scopes now {scopes:?}");
         self.oauth_flow(url, scopes)
+    }
+
+    fn log_oauth_flow_start(&self, url: &Url, service: &str, scopes: &[&str], entrypoint: &str) {
+        let last_refresh_token_scopes = self.state.last_refresh_token_scopes();
+        info!("starting oauth flow via {url} for service={service:?}, scopes={scopes:?}, last_refresh_token_scopes={last_refresh_token_scopes:?}, entrypoint={entrypoint:?}");
     }
 
     /// Fetch an OAuth code for a particular client using a session token from the account state.
@@ -377,7 +389,7 @@ impl FirefoxAccount {
         let code_verifier = util::random_base64_url_string(43)?;
         let code_challenge = digest::digest(&digest::SHA256, code_verifier.as_bytes())?;
         let code_challenge = URL_SAFE_NO_PAD.encode(code_challenge);
-        let scoped_keys_flow = ScopedKeysFlow::with_random_key()?;
+        let scoped_keys_flow = ScopedKeysFlow::with_random_key(&agreement::ECDH_P256)?;
         let jwk = scoped_keys_flow.get_public_key_jwk()?;
         let jwk_json = serde_json::to_string(&jwk)?;
         let keys_jwk = URL_SAFE_NO_PAD.encode(jwk_json);
@@ -391,7 +403,7 @@ impl FirefoxAccount {
 
         if !scopes.is_empty() {
             url.query_pairs_mut()
-                .append_pair("scope", &scopes.join(" "));
+                .append_pair("scope", &normalize_scopes(scopes.iter().copied()));
         }
         if self.state.config().redirect_uri == OAUTH_WEBCHANNEL_REDIRECT {
             url.query_pairs_mut()
@@ -632,6 +644,13 @@ impl FirefoxAccount {
         self.clear_devices_and_attached_clients_cache();
         Ok(())
     }
+}
+
+fn normalize_scopes<'a>(scopes: impl IntoIterator<Item = &'a str>) -> String {
+    let mut scopes = Vec::from_iter(scopes);
+    scopes.sort_unstable();
+    scopes.dedup();
+    scopes.join(" ")
 }
 
 const AUTH_CIRCUIT_BREAKER_CAPACITY: u8 = 5;

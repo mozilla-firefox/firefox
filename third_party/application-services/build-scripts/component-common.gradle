@@ -53,12 +53,12 @@ abstract class GenerateUniffiBindingsCargo extends DefaultTask {
 }
 
 android {
-    compileSdk { version = release(rootProject.config.compileSdkMajorVersion) { minorApiLevel = rootProject.config.compileSdkMinorVersion } }
+    compileSdk { version = release(config.compileSdkMajorVersion) { minorApiLevel = config.compileSdkMinorVersion } }
 
     defaultConfig {
-        ndkVersion = rootProject.config.ndkVersion
-        minSdkVersion rootProject.config.minSdkVersion
-        targetSdkVersion rootProject.config.targetSdkVersion
+        ndkVersion = config.ndkVersion
+        minSdkVersion config.minSdkVersion
+        targetSdkVersion config.targetSdkVersion
     }
 
     buildTypes {
@@ -117,14 +117,14 @@ dependencies {
 }
 
 apply from: "$publishDir/publish.gradle"
-ext.configurePublish(rootProject.config.appServicesGroupId, project.name, project.ext.description)
+ext.configurePublish(config.appServicesGroupId, project.name, project.ext.description)
 
 // Shared logic for projects that use UniFFI-generated bindings
 ext.configureUniFFIBindgen = { crateName ->
-    if (gradle.hasProperty("mozconfig")) {
+    if (project.hasProperty("mozconfig")) {
         // For now, generated source files are checked into `firefox-main`.
         android {
-            sourceSets.main.kotlin.srcDirs += "${gradle.mozconfig.topsrcdir}/toolkit/components/uniffi-bindgen-gecko-js/android/components/${project.name}/android/src/main"
+            sourceSets.main.kotlin.srcDirs += "${project.mozconfig.topsrcdir}/toolkit/components/uniffi-bindgen-gecko-js/android/components/${project.name}/android/src/main"
         }
     } else {
         // This will store the uniffi-bindgen generated files for our component

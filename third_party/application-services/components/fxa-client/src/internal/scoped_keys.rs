@@ -38,8 +38,8 @@ pub struct ScopedKeysFlow {
 }
 
 impl ScopedKeysFlow {
-    pub fn with_random_key() -> Result<Self> {
-        let key_pair = EphemeralKeyPair::generate(&agreement::ECDH_P256)?;
+    pub fn with_random_key(alg: &'static agreement::Algorithm) -> Result<Self> {
+        let key_pair = EphemeralKeyPair::generate(alg)?;
         Ok(Self { key_pair })
     }
 
@@ -66,7 +66,7 @@ impl ScopedKeysFlow {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jwcrypto::JwkKeyParameters;
+    use jwcrypto::{EncryptionAlgorithm, EncryptionParameters, JwkKeyParameters};
     use rc_crypto::agreement::{KeyPair, PrivateKey};
 
     #[test]
@@ -104,5 +104,30 @@ mod tests {
         let jwe = "eyJhbGciOiJFQ0RILUVTIiwia2lkIjoiNFBKTTl5dGVGeUtsb21ILWd2UUtyWGZ0a0N3ak9HNHRfTmpYVXhLM1VqSSIsImVwayI6eyJrdHkiOiJFQyIsImNydiI6IlAtMjU2IiwieCI6IlB3eG9Na1RjSVZ2TFlKWU4wM2R0Y3o2TEJrR0FHaU1hZWlNQ3lTZXEzb2MiLCJ5IjoiLUYtTllRRDZwNUdSQ2ZoYm1hN3NvNkhxdExhVlNub012S0pFcjFBeWlaSSJ9LCJlbmMiOiJBMjU2R0NNIn0..b9FPhjjpmAmo_rP8.ur9jTry21Y2trvtcanSFmAtiRfF6s6qqyg6ruRal7PCwa7PxDzAuMN6DZW5BiK8UREOH08-FyRcIgdDOm5Zq8KwVAn56PGfcH30aNDGQNkA_mpfjx5Tj2z8kI6ryLWew4PGZb-PsL1g-_eyXhktq7dAhetjNYttKwSREWQFokv7N3nJGpukBqnwL1ost-MjDXlINZLVJKAiMHDcu-q7Epitwid2c2JVGOSCJjbZ4-zbxVmZ4o9xhFb2lbvdiaMygH6bPlrjEK99uT6XKtaIZmyDwftbD6G3x4On-CqA2TNL6ILRaJMtmyX--ctL0IrngUIHg_F0Wz94v.zBD8NACkUcZTPLH0tceGnA";
         let keys = flow.decrypt_keys_jwe(jwe).unwrap();
         assert_eq!(keys, "{\"https://identity.mozilla.com/apps/oldsync\":{\"kty\":\"oct\",\"scope\":\"https://identity.mozilla.com/apps/oldsync\",\"k\":\"8ek1VNk4sjrNP0DhGC4crzQtwmpoR64zHuFMHb4Tw-exR70Z2SSIfMSrJDTLEZid9lD05-hbA3n2Q4Esjlu1tA\",\"kid\":\"1526414944666-zgTjf5oXmPmBjxwXWFsDWg\"}}");
+    }
+
+    #[test]
+    fn test_flow_with_random_key() {
+        nss_as::ensure_initialized();
+        for (alg, crv) in [
+            (&agreement::ECDH_P256, "P-256"),
+            (&agreement::ECDH_P384, "P-384"),
+        ] {
+            let flow = ScopedKeysFlow::with_random_key(alg).unwrap();
+            let jwk = flow.get_public_key_jwk().unwrap();
+            match jwk.key_parameters {
+                JwkKeyParameters::EC(ref params) => assert_eq!(params.crv, crv),
+                _ => unreachable!("test only does EC"),
+            }
+            let jwe = jwcrypto::encrypt_to_jwe(
+                b"scoped keys",
+                EncryptionParameters::ECDH_ES {
+                    enc: EncryptionAlgorithm::A256GCM,
+                    peer_jwk: &jwk,
+                },
+            )
+            .unwrap();
+            assert_eq!(flow.decrypt_keys_jwe(&jwe).unwrap(), "scoped keys");
+        }
     }
 }

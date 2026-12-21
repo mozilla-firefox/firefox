@@ -32,7 +32,7 @@ mod profile;
 mod push;
 mod retry;
 mod scoped_keys;
-mod scopes;
+pub mod scopes;
 mod send_tab;
 mod state_manager;
 mod state_persistence;

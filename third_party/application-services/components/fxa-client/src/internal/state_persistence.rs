@@ -115,7 +115,6 @@ pub(crate) struct StateV2 {
     // If we had a refresh token which we dropped due to auth issues, this
     // is the set of scopes the refresh token had and what we should ask for
     // when reauthenticating.
-    // Not yet wired up to the reauth flows, but we track the value now.
     #[serde(default)]
     pub(crate) last_refresh_token_scopes: HashSet<String>,
 }

@@ -55,13 +55,9 @@ class SyncTelemetryTest {
         // Sync pings before resetting Glean manually so they can be submitted properly. This
         // replaces the use of the GleanTestRule until it can be updated to better support testing
         // custom pings in libraries.
-        Glean.registerPings(Pings.sync)
-        Glean.registerPings(Pings.historySync)
-        Glean.registerPings(Pings.bookmarksSync)
-        Glean.registerPings(Pings.loginsSync)
-        Glean.registerPings(Pings.creditcardsSync)
-        Glean.registerPings(Pings.addressesSync)
-        Glean.registerPings(Pings.tabsSync)
+        // Rather than registering the pings directly, we initialize SyncTelemetry and rely on it
+        // registering them, as it must in production; these tests then fail if it stops doing so.
+        Glean.registerPings(SyncTelemetry)
 
         // Glean will crash in tests without this line when not using the GleanTestRule.
         WorkManagerTestInitHelper.initializeTestWorkManager(ApplicationProvider.getApplicationContext())

@@ -365,10 +365,10 @@ impl TabsStorage {
         if let Some(conn) = self.open_if_exists()? {
             if let Some(last_sync) = last_sync {
                 let client_ttl_ms = (TABS_CLIENT_TTL as i64) * 1000;
-                // On desktop, a quick write temporarily sets the last_sync to FAR_FUTURE
-                // but if it doesn't set it back to the original (crash, etc) it
-                // means we'll most likely trash all our records (as it's more than any TTL we'd ever do)
-                // so we need to detect this for now until we have native quick write support
+                // Desktop builds before ~v154 temporarily set last_sync to FAR_FUTURE during a
+                // quick write. If one crashed before restoring it, the stored value is still
+                // FAR_FUTURE * 1000 (desktop passed it as seconds; we store milliseconds), and
+                // measuring the TTL from it would remove every client, so skip it.
                 if last_sync - client_ttl_ms >= 0 && last_sync != (FAR_FUTURE * 1000) {
                     let tx = conn.unchecked_transaction()?;
                     let num_removed = tx.execute_cached(
@@ -378,11 +378,15 @@ impl TabsStorage {
                             ":ttl": client_ttl_ms,
                         },
                     )?;
-                    info!(
-                        "removed {} stale clients (threshold was {})",
-                        num_removed,
-                        last_sync - client_ttl_ms
-                    );
+                    // This runs on every sync (and every desktop quick-write), so
+                    // only log when it actually removed something.
+                    if num_removed > 0 {
+                        info!(
+                            "removed {} stale clients (threshold was {})",
+                            num_removed,
+                            last_sync - client_ttl_ms
+                        );
+                    }
                     tx.commit()?;
                 }
             }
@@ -870,6 +874,52 @@ mod tests {
         assert_eq!(remote_tabs.len(), 1);
         // Assert the correct record is still being returned
         assert_eq!(remote_tabs[0].client_id, "device-1");
+    }
+
+    // Builds before ~154 that crashed during a desktop quick-write could leave
+    // last-sync at FAR_FUTURE. Measured from that, every client would look
+    // stale, so `remove_stale_clients` must leave them all alone.
+    #[test]
+    fn test_remove_stale_clients_ignores_far_future_last_sync() {
+        error_support::init_for_tests();
+        let mut storage =
+            TabsStorage::new_with_mem_path("test_remove_stale_clients_ignores_far_future");
+        let stored_clients = |storage: &mut TabsStorage| -> i64 {
+            storage
+                .open_if_exists()
+                .unwrap()
+                .unwrap()
+                .conn_ext_query_one("SELECT COUNT(*) FROM tabs")
+                .unwrap()
+        };
+        storage
+            .open_or_create()
+            .unwrap()
+            .execute(
+                "INSERT INTO tabs (guid, record, last_modified)
+                 VALUES ('device-outdated', '', 1443764207000)",
+                [],
+            )
+            .unwrap();
+
+        // Stored in milliseconds, so desktop's old seconds value * 1000.
+        storage
+            .put_meta(schema::LAST_SYNC_META_KEY, &(FAR_FUTURE * 1000))
+            .unwrap();
+        storage.remove_stale_clients().unwrap();
+        assert_eq!(
+            stored_clients(&mut storage),
+            1,
+            "a FAR_FUTURE last-sync must not remove any clients"
+        );
+
+        // Control: with an ordinary last-sync the same client is stale and is
+        // removed, so the check above is what kept it.
+        storage
+            .put_meta(schema::LAST_SYNC_META_KEY, &1643764207000_i64)
+            .unwrap();
+        storage.remove_stale_clients().unwrap();
+        assert_eq!(stored_clients(&mut storage), 0);
     }
 
     fn pending_url_command(device_id: &str, url: &str, ts: Timestamp) -> PendingCommand {

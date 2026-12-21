@@ -5,3 +5,6 @@ omit_checksums = true
 [bindings.swift]
 ffi_module_name = "MozillaRustComponents"
 ffi_module_filename = "viaductFFI"
+
+[bindings.swift.rename]
+"Client" = "ViaductClient"

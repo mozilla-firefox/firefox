@@ -564,6 +564,35 @@ open class Nimbus(
     }
 
     @AnyThread
+    override fun setLocale(locale: String) {
+        dbScope.launch {
+            setLocaleOnThisThread(locale)
+        }
+    }
+
+    @WorkerThread
+    @VisibleForTesting(otherwise = VisibleForTesting.PRIVATE)
+    internal fun setLocaleOnThisThread(locale: String) {
+        withCatchAll("setLocale") {
+            nimbusClient.setLocale(locale)
+
+            val experiments = nimbusClient.getActiveExperiments()
+
+            updateObserver { observer ->
+                observer.onUpdatesApplied(experiments)
+            }
+
+            val featureIds = mutableSetOf<String>()
+            for (experiment in experiments) {
+                for (featureId in experiment.featureIds) {
+                    featureIds.add(featureId)
+                }
+            }
+            updateDispatcher.notifyFeatures(featureIds)
+        }
+    }
+
+    @AnyThread
     override fun optInWithBranch(experimentId: String, branch: String) {
         dbScope.launch {
             optInWithBranchOnThisThread(experimentId, branch)

@@ -18,7 +18,7 @@ buildscript {
             mavenCentral()
         }
     } else {
-        // big copy/paste from mobile/android/shared-settings.gradle.
+        // simplified copy of `configureMavenRepositories` in mobile/android/gradle/mozconfig.gradle, without its content filters.
         repositories {
             gradle.mozconfig.substs.GRADLE_MAVEN_REPOSITORIES.each { repository ->
                 maven {
@@ -60,8 +60,10 @@ def setupProject(name, projectProps, appServicesRootDir) {
     }
     project(":$name").projectDir = projectDir
 
+    def publishDir = gradle.hasProperty("mozconfig") ? "${gradle.mozconfig.topsrcdir}/mobile/android/android-components".toString() : appServicesRootDir
+
     // project(...) gives us a skeleton project that we can't set ext.* on
-    gradle.beforeProject { project ->
+    gradle.lifecycle.beforeProject { project ->
         // applying this plugin to our sub-projects here makes life much easier for m-c.
         // Once in m-c, we can probably just remove all publishing capabilities from these crates entirely?
         project.apply plugin: 'maven-publish'
@@ -72,11 +74,7 @@ def setupProject(name, projectProps, appServicesRootDir) {
             project.ext.description = description
             project.ext.artifactId = artifactId
             project.ext.appServicesRootDir = appServicesRootDir
-            project.ext.publishDir = appServicesRootDir
-
-            if (gradle.hasProperty("mozconfig")) {
-                project.ext.publishDir = "${gradle.mozconfig.topsrcdir}/mobile/android/android-components"
-            }
+            project.ext.publishDir = publishDir
         }
     }
 }

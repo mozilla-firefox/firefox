@@ -420,7 +420,7 @@ pub type ViaductUrl = Url;
 
 uniffi::custom_type!(ViaductUrl, String, {
     remote,
-    try_lift: |val| Ok(ViaductUrl::parse(&val)?),
+    try_lift: |val| Ok(ViaductUrl::parse(&val).map_err(ViaductError::from)?),
     lower: |obj| obj.into(),
 });
 
@@ -428,7 +428,11 @@ uniffi::custom_type!(Headers, std::collections::HashMap<String, String>, {
     remote,
     try_lift: |map| {
         Ok(map.into_iter()
-            .map(|(name, value)| Header::new(name, value))
+            .map(|(name, value)| {
+                let name = HeaderName::new(name)
+                    .map_err(|e| ViaductError::RequestHeaderError(e.name().to_owned()))?;
+                Header::new(name, value)
+            })
             .collect::<Result<Vec<Header>>>()?
             .into()
         )

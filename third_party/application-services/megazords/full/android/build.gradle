@@ -1,18 +1,18 @@
 apply plugin: 'com.android.library'
 
-if (!gradle.hasProperty("mozconfig")) {
+if (!project.hasProperty("mozconfig")) {
     apply plugin: 'org.mozilla.rust-android-gradle.rust-android'
 }
 
 android {
     namespace = 'org.mozilla.appservices.full_megazord'
 
-    compileSdk { version = release(rootProject.config.compileSdkMajorVersion) { minorApiLevel = rootProject.config.compileSdkMinorVersion } }
+    compileSdk { version = release(config.compileSdkMajorVersion) { minorApiLevel = config.compileSdkMinorVersion } }
 
     defaultConfig {
-        ndkVersion = rootProject.config.ndkVersion
-        minSdkVersion rootProject.config.minSdkVersion
-        targetSdkVersion rootProject.config.targetSdkVersion
+        ndkVersion = config.ndkVersion
+        minSdkVersion config.minSdkVersion
+        targetSdkVersion config.targetSdkVersion
     }
 
     buildTypes {
@@ -48,7 +48,7 @@ configurations {
             attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage, Usage.JAVA_RUNTIME))
         }
         outgoing {
-            capability("org.mozilla.appservices:full-megazord-libsForTests:${rootProject.config.componentsVersion}")
+            capability("org.mozilla.appservices:full-megazord-libsForTests:${config.componentsVersion}")
         }
     }
     // Stores the JNA jar file
@@ -95,9 +95,9 @@ abstract class GenerateJniLibsTask extends DefaultTask {
     }
 }
 
-if (gradle.hasProperty("mozconfig")) {
-    def isFatAar = gradle.mozconfig.substs.MOZ_ANDROID_FAT_AAR_ARCHITECTURES
-    def topobjdir = gradle.mozconfig.topobjdir
+if (project.hasProperty("mozconfig")) {
+    def isFatAar = project.mozconfig.substs.MOZ_ANDROID_FAT_AAR_ARCHITECTURES
+    def topobjdir = project.mozconfig.topobjdir
     def generateJniLibs = tasks.register("generateJniLibs", GenerateJniLibsTask) { task ->
         if (isFatAar) {
             // Must match the appservices output prefix in `python/mozbuild/mozbuild/action/fat_aar.py`.
@@ -149,13 +149,13 @@ def packageLibsForTest = tasks.register("packageLibsForTest", Jar) {
     archiveBaseName = "full-megazord-libsForTests"
 
     from extractLibJniDispatch
-    if (!gradle.hasProperty("mozconfig")) {
+    if (!project.hasProperty("mozconfig")) {
         from layout.buildDirectory.dir("rustJniLibs/desktop")
         dependsOn tasks["cargoBuild${rootProject.ext.nativeRustTarget.capitalize()}"]
-    } else if (gradle.mozconfig.substs.MOZ_ANDROID_FAT_AAR_DESKTOP_ARCHITECTURES) {
-        from "${gradle.mozconfig.topobjdir}/dist/fat-aar/output/desktop/resources"
+    } else if (project.mozconfig.substs.MOZ_ANDROID_FAT_AAR_DESKTOP_ARCHITECTURES) {
+        from "${project.mozconfig.topobjdir}/dist/fat-aar/output/desktop/resources"
     } else {
-        from "${gradle.mozconfig.topobjdir}/dist/host/bin/appservices/resources"
+        from "${project.mozconfig.topobjdir}/dist/host/bin/appservices/resources"
     }
 }
 
@@ -164,7 +164,7 @@ artifacts {
     libsForTests(packageLibsForTest)
 }
 
-if (!gradle.hasProperty("mozconfig")) {
+if (!project.hasProperty("mozconfig")) {
     artifacts {
         megazordNative(layout.buildDirectory.dir("rustJniLibs/desktop")) {
             builtBy "cargoBuild${rootProject.ext.nativeRustTarget.capitalize()}"
@@ -176,7 +176,7 @@ if (!gradle.hasProperty("mozconfig")) {
         module = '..'
 
         // The Android NDK API level to target.
-        apiLevel = rootProject.config.minSdkVersion
+        apiLevel = config.minSdkVersion
 
         // Where Cargo writes its outputs.
         targetDirectory = '../../../target'
@@ -194,7 +194,7 @@ if (!gradle.hasProperty("mozconfig")) {
         exec = { spec, toolchain ->
             rootProject.ext.cargoExec(spec, toolchain)
             // Only used in the full megazord (that is, in this project) at build time.
-            spec.environment("MEGAZORD_VERSION", rootProject.config.componentsVersion)
+            spec.environment("MEGAZORD_VERSION", config.componentsVersion)
         }
 
         extraCargoBuildArguments = rootProject.ext.extraCargoBuildArguments
@@ -206,7 +206,7 @@ if (!gradle.hasProperty("mozconfig")) {
 }
 
 apply from: "$publishDir/publish.gradle"
-ext.configurePublish(rootProject.config.appServicesGroupId, project.name, project.ext.description)
+ext.configurePublish(config.appServicesGroupId, project.name, project.ext.description)
 
 afterEvaluate {
     def libUrl="https://github.com/mozilla/application-services"
@@ -222,18 +222,18 @@ afterEvaluate {
             // configuration. Publishing it allows the android-components code to depend on it.
             libsForTests(MavenPublication) {
                 artifact tasks['packageLibsForTest']
-                if (!gradle.hasProperty("mozconfig")) {
+                if (!project.hasProperty("mozconfig")) {
                     artifact file("${projectDir}/../DEPENDENCIES.md"), {
                         extension = "LICENSES.md"
                     }
                 }
 
                 pom {
-                    groupId = rootProject.config.appServicesGroupId
+                    groupId = config.appServicesGroupId
                     artifactId = "${project.ext.artifactId}-libsForTests"
                     description = project.ext.description
                     // For mavenLocal publishing workflow, increment the version number every publish.
-                    version = rootProject.config.componentsVersion + (rootProject.hasProperty('local') ? '-' + rootProject.property('local') : '')
+                    version = config.componentsVersion + (project.hasProperty('local') ? '-' + project.property('local') : '')
                     packaging = "jar"
 
                     licenses {
