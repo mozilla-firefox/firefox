@@ -58,9 +58,11 @@ export class UrlbarParent extends JSWindowActorParent {
       return UrlbarContentUtils.getContainers();
     }
 
-    // The sender may be a content process (about:newtab), so treat the payload
-    // as untrusted: every message carries a numeric instanceId, and only known
-    // names and live controllers are acted on below.
+    // Each message-path input in this window global has its own controller,
+    // stored under an instanceId the child assigns to that input. Init and
+    // Destroy create and tear down the controller, and the messages below are
+    // routed to it. Messages without a numeric instanceId, or with no
+    // controller for it, are dropped.
     let { instanceId } = message.data ?? {};
     if (typeof instanceId != "number") {
       return undefined;
