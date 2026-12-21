@@ -1095,26 +1095,26 @@ export const GenAI = {
     });
     chatShortcutsOptionsPanel.firstChild.id = "ask-chat-shortcuts";
 
-    const aiToggle = document.getElementById("more-actions-ai-toggle");
-    const searchToggle = document.getElementById("more-actions-search-toggle");
     const copyToggle = document.getElementById("more-actions-copy-toggle");
+    const searchToggle = document.getElementById("more-actions-search-toggle");
+    const aiToggle = document.getElementById("more-actions-ai-toggle");
     const moreActionToggles = [
-      { toggle: aiToggle, action: "ai", pref: "browser.ml.chat.shortcuts" },
-      {
-        toggle: searchToggle,
-        action: "search",
-        pref: "browser.highlightToSearch.search.enabled",
-      },
       {
         toggle: copyToggle,
         action: "copy",
         pref: "browser.highlightToSearch.copy.enabled",
       },
+      {
+        toggle: searchToggle,
+        action: "search",
+        pref: "browser.highlightToSearch.search.enabled",
+      },
+      { toggle: aiToggle, action: "ai", pref: "browser.ml.chat.shortcuts" },
     ];
 
-    aiToggle.iconSrc = "chrome://global/skin/icons/highlights.svg";
-    searchToggle.iconSrc = "chrome://global/skin/icons/search-glass.svg";
     copyToggle.iconSrc = "chrome://global/skin/icons/edit-copy.svg";
+    searchToggle.iconSrc = "chrome://global/skin/icons/search-glass.svg";
+    aiToggle.iconSrc = "chrome://global/skin/icons/highlights.svg";
 
     const allOffNotice = document.getElementById("more-actions-all-off-notice");
     let turnOffWhenClosed = false;

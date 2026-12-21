@@ -388,14 +388,26 @@ add_task(async function test_more_actions_menu_layout() {
     openSpy.restore();
 
     const toggles = [
-      aiToggle,
-      document.getElementById("more-actions-search-toggle"),
       document.getElementById("more-actions-copy-toggle"),
+      document.getElementById("more-actions-search-toggle"),
+      aiToggle,
     ];
     const manageSettings = document.getElementById(
       "more-actions-manage-settings"
     );
     await manageSettings.updateComplete;
+
+    Assert.deepEqual(
+      [...moreActionsPanel.querySelectorAll("moz-toggle")].map(
+        toggle => toggle.id
+      ),
+      [
+        "more-actions-copy-toggle",
+        "more-actions-search-toggle",
+        "more-actions-ai-toggle",
+      ],
+      "The toggles run Copy, Search, Ask AI"
+    );
 
     const rowInset = parseFloat(getComputedStyle(aiToggle).paddingInlineEnd);
     Assert.greater(rowInset, 0, "Rows are inset from the menu edge");
@@ -535,7 +547,7 @@ add_task(async function test_more_actions_menu_layout() {
       "Little padding sits beside the rows"
     );
 
-    const copyToggle = toggles[2];
+    const copyToggle = toggles[0];
     EventUtils.synthesizeMouseAtCenter(
       copyToggle,
       { type: "mousemove" },
@@ -595,12 +607,12 @@ add_task(async function test_more_actions_menu_layout() {
     );
 
     for (const [toggle, icon] of [
-      [aiToggle, "highlights.svg"],
+      [document.getElementById("more-actions-copy-toggle"), "edit-copy.svg"],
       [
         document.getElementById("more-actions-search-toggle"),
         "search-glass.svg",
       ],
-      [document.getElementById("more-actions-copy-toggle"), "edit-copy.svg"],
+      [aiToggle, "highlights.svg"],
     ]) {
       await toggle.updateComplete;
       Assert.ok(

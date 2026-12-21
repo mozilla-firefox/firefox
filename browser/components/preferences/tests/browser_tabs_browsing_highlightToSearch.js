@@ -182,6 +182,31 @@ add_task(async function test_ask_chatbot_toggle() {
   await SpecialPowers.popPrefEnv();
 });
 
+add_task(async function test_actions_listed_in_the_order_of_the_bar() {
+  await SpecialPowers.pushPrefEnv({
+    set: [
+      [FEATURE_GATE_PREF, true],
+      [ENABLED_PREF, true],
+      [PROVIDER_PREF, "https://chatgpt.com"],
+      [SHORTCUTS_PREF, true],
+    ],
+  });
+  let { tab } = await openPaneWithSetting();
+  let doc = tab.linkedBrowser.contentDocument;
+  let ids = [COPY_SETTING_ID, SEARCH_SETTING_ID, ASK_SETTING_ID];
+  await TestUtils.waitForCondition(
+    () => ids.every(id => BrowserTestUtils.isVisible(doc.getElementById(id))),
+    "Wait for every action to be shown"
+  );
+
+  let tops = ids.map(id => doc.getElementById(id).getBoundingClientRect().top);
+  Assert.less(tops[0], tops[1], "Copy comes before Search");
+  Assert.less(tops[1], tops[2], "Search comes before Ask AI");
+
+  await BrowserTestUtils.removeTab(tab);
+  await SpecialPowers.popPrefEnv();
+});
+
 add_task(async function test_menu_never_on_without_an_action() {
   Services.fog.testResetFOG();
   await SpecialPowers.pushPrefEnv({

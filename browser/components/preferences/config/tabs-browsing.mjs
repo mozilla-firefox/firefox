@@ -485,9 +485,9 @@ Preferences.addSetting({
   pref: "browser.ml.linkPreview.longPress",
 });
 const HIGHLIGHT_TO_SEARCH_ACTIONS = [
-  "highlightToSearchAskChatbot",
-  "highlightToSearchSearch",
   "highlightToSearchCopy",
+  "highlightToSearchSearch",
+  "highlightToSearchAskChatbot",
 ];
 
 function availableHighlightToSearchActions() {
@@ -840,15 +840,15 @@ SettingGroupManager.registerGroups({
         l10nId: "highlight-to-search-settings-enable",
         subcategory: "highlight-to-search",
         items: [
-          { id: "highlightToSearchAskChatbot" },
-          {
-            id: "highlightToSearchSearch",
-            l10nId: "highlight-to-search-settings-search",
-          },
           {
             id: "highlightToSearchCopy",
             l10nId: "highlight-to-search-settings-copy",
           },
+          {
+            id: "highlightToSearchSearch",
+            l10nId: "highlight-to-search-settings-search",
+          },
+          { id: "highlightToSearchAskChatbot" },
         ],
       },
     ],
