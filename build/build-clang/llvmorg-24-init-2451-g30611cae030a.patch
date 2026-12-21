@@ -1,0 +1,39 @@
+From 30611cae030a654be821dfc817126568ac6d2baa Mon Sep 17 00:00:00 2001
+From: Adam Bzowski <adam.bzowski@arm.com>
+Date: Thu, 30 Jul 2026 23:03:38 +0100
+Subject: [PATCH] [BOLT] Fix RELR addend updates for non-zero image bases
+ (#213000)
+
+This patch fixes an AArch64 BOLT failure exposed by LLVM commit
+`fbba327208d7f6994f9a28a51dca3e913e3b444a`, which enabled packed
+relative relocations (RELR) globally. BOLT incorrectly used a virtual
+relocation address as a file offset when updating RELR addends,
+corrupting instrumented executables when their image base was non-zero.
+The observed CMake compiler-check failure was only a consequence of the
+corrupted BOLT-instrumented Clang executable crashing; the defect itself
+is in BOLT, not CMake.
+
+The regression test links an AArch64 PIE with a non-zero image base and
+verifies that BOLT updates the RELR addend at the correct file offset.
+
+Assisted-by: Codex
+---
+ bolt/lib/Rewrite/RewriteInstance.cpp | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/bolt/lib/Rewrite/RewriteInstance.cpp b/bolt/lib/Rewrite/RewriteInstance.cpp
+index 86b078e1de17..05ea606bdad7 100644
+--- a/bolt/lib/Rewrite/RewriteInstance.cpp
++++ b/bolt/lib/Rewrite/RewriteInstance.cpp
+@@ -5990,7 +5990,7 @@ void RewriteInstance::patchELFAllocatableRelrSection(
+       RelOffset = RelOffset == 0 ? SectionAddress + Rel.Offset : RelOffset;
+       assert((RelOffset & 1) == 0 && "Wrong relocation offset");
+       RelOffsets.emplace(RelOffset);
+-      FixAddend(Section, Rel, RelOffset);
++      FixAddend(Section, Rel, getFileOffsetForAddress(RelOffset));
+     }
+   }
+ 
+-- 
+2.53.0
+
