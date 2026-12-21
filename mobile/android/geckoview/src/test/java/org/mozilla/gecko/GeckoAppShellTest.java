@@ -54,6 +54,7 @@ public class GeckoAppShellTest {
   public void tearDown() {
     GeckoAppShell.setCommunicationAudioModeOn(false);
     ReflectionHelpers.setStaticField(GeckoAppShell.class, "sConnectivityManager", null);
+    GeckoNetworkManager.destroy();
   }
 
   private static AudioDeviceInfo device(final int type) {

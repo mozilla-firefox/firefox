@@ -806,7 +806,9 @@ public class GeckoAppShell {
   private static boolean isNetworkLinkUp() {
     ensureConnectivityManager();
     try {
-      return NetworkUtils.isConnected(sConnectivityManager);
+      final boolean isUp = NetworkUtils.isConnected(sConnectivityManager);
+      GeckoNetworkManager.getInstance().onLinkStatusQueried(getApplicationContext(), isUp);
+      return isUp;
     } catch (final SecurityException se) {
       return false;
     }
