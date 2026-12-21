@@ -152,7 +152,11 @@ class MOZ_RAII AutoPrepareForTracing : private AutoFinishGC,
 extern void TraceRuntime(JSTracer* trc);
 
 // Trace roots but don't evict the nursery first; used from DumpHeap.
-extern void TraceRuntimeWithoutEviction(JSTracer* trc);
+extern void TraceRuntimeWithoutEviction(JSTracer* trc,
+                                        bool traceGrayRoots = true);
+
+// Trace only the embedding gray roots; used from DumpHeap.
+extern void TraceRuntimeGrayRoots(JSTracer* trc);
 
 extern void ReleaseAllJITCode(JS::GCContext* gcx);
 

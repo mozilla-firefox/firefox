@@ -614,7 +614,10 @@ void js::DumpHeap(JSContext* cx, FILE* fp,
   DumpHeapTracer dtrc(fp, cx, mallocSizeOf);
 
   fprintf(dtrc.output, "# Roots.\n");
-  TraceRuntimeWithoutEviction(&dtrc);
+  TraceRuntimeWithoutEviction(&dtrc, /* traceGrayRoots = */ false);
+
+  fprintf(dtrc.output, "# Gray roots.\n");
+  TraceRuntimeGrayRoots(&dtrc);
 
   fprintf(dtrc.output, "# Weak maps.\n");
   WeakMapBase::traceAllMappings(&dtrc);

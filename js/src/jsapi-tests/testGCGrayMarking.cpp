@@ -2,13 +2,19 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
+#include "mozilla/ScopeExit.h"
+
 #include <algorithm>
+#include <stdio.h>
+#include <string>
 
 #include "gc/GCInternals.h"
 #include "gc/Zone.h"
-#include "js/friend/CycleCollector.h"  // js::{Check,Fix}WeakMappingGrayBits
+#include "js/friend/CycleCollector.h"  // js::{Check,Fix}WeakMappingGrayBits, JS_SetGrayGCRootsTracer
+#include "js/friend/DumpFunctions.h"  // js::DumpHeap
 #include "js/PropertyAndElement.h"  // JS_DefineProperty, JS_DefinePropertyById
 #include "js/Proxy.h"
+#include "js/TracingAPI.h"  // JS::TraceEdge
 #include "jsapi-tests/tests.h"
 
 #include "gc/WeakMap-inl.h"
@@ -879,3 +885,54 @@ bool ZoneGC(JS::Zone* zone) {
 }
 
 END_TEST(testGCGrayMarking)
+
+BEGIN_TEST(testDumpHeapGrayRoots) {
+  AutoLeaveZeal nozeal(cx);
+  grayRoot = JS_NewPlainObject(cx);
+  CHECK(grayRoot);
+
+  JS_SetGrayGCRootsTracer(cx, TraceGrayRoot, &grayRoot);
+  auto cleanup = mozilla::MakeScopeExit([&] {
+    grayRoot = nullptr;
+    JS_SetGrayGCRootsTracer(cx, nullptr, nullptr);
+  });
+
+  JS_GC(cx);
+
+  TempFile tempFile;
+  FILE* fp = tempFile.open("temp-testDumpHeapGrayRoots");
+  CHECK(fp);
+
+  js::DumpHeap(cx, fp, js::CollectNurseryBeforeDump);
+
+  rewind(fp);
+  std::string dump;
+  char chunk[1024];
+  size_t n;
+  while ((n = fread(chunk, 1, sizeof(chunk), fp)) > 0) {
+    dump.append(chunk, n);
+  }
+
+  size_t roots = dump.find("# Roots.\n");
+  size_t gray = dump.find("# Gray roots.\n");
+  size_t edge = dump.find("test gray root\n");
+  size_t weak = dump.find("# Weak maps.\n");
+
+  CHECK(roots != std::string::npos);
+  CHECK(gray != std::string::npos);
+  CHECK(edge != std::string::npos);
+  CHECK(weak != std::string::npos);
+
+  CHECK(roots < gray && gray < edge && edge < weak);
+
+  return true;
+}
+
+JS::Heap<JSObject*> grayRoot;
+
+static bool TraceGrayRoot(JSTracer* trc, JS::SliceBudget& budget, void* data) {
+  auto* root = static_cast<JS::Heap<JSObject*>*>(data);
+  JS::TraceEdge(trc, root, "test gray root");
+  return true;
+}
+END_TEST(testDumpHeapGrayRoots)

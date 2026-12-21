@@ -377,7 +377,9 @@ class GCRuntime {
   void notifyRootsRemoved();
 
   enum TraceOrMarkRuntime { TraceRuntime, MarkRuntime };
-  void traceRuntime(JSTracer* trc, AutoHeapSession& session);
+  void traceRuntime(JSTracer* trc, AutoHeapSession& session,
+                    bool traceGrayRoots = true);
+  void traceRuntimeGrayRoots(JSTracer* trc, AutoHeapSession& session);
   void traceRuntimeForMinorGC(JSTracer* trc, AutoGCSession& session);
 
   void purgeRuntimeForMinorGC();
@@ -942,7 +944,8 @@ class GCRuntime {
   void purgePendingWrapperPreservationBuffersForShrinkingGC();
   void traceRuntimeForMajorGC(JSTracer* trc, AutoGCSession& session);
   void traceRuntimeAtoms(JSTracer* trc);
-  void traceRuntimeCommon(JSTracer* trc, TraceOrMarkRuntime traceOrMark);
+  void traceRuntimeCommon(JSTracer* trc, TraceOrMarkRuntime traceOrMark,
+                          bool traceGrayRoots = true);
   void traceIncomingCrossCompartmentEdgesForZoneGC(JSTracer* trc,
                                                    EdgeSelector whichEdges);
   void traceEmbeddingBlackRoots(JSTracer* trc);

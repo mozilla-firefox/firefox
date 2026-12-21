@@ -286,22 +286,41 @@ void js::TraceRuntime(JSTracer* trc) {
   rt->gc.traceRuntime(trc, prep);
 }
 
-void js::TraceRuntimeWithoutEviction(JSTracer* trc) {
+void js::TraceRuntimeWithoutEviction(JSTracer* trc, bool traceGrayRoots) {
   MOZ_ASSERT(!trc->isMarkingTracer());
 
   JSRuntime* rt = trc->runtime();
   AutoTraceSession session(rt);
   gcstats::AutoPhase ap(rt->gc.stats(), gcstats::PhaseKind::TRACE_HEAP);
-  rt->gc.traceRuntime(trc, session);
+  rt->gc.traceRuntime(trc, session, traceGrayRoots);
 }
 
-void js::gc::GCRuntime::traceRuntime(JSTracer* trc, AutoHeapSession& session) {
+void js::TraceRuntimeGrayRoots(JSTracer* trc) {
+  MOZ_ASSERT(!trc->isMarkingTracer());
+
+  JSRuntime* rt = trc->runtime();
+  AutoTraceSession session(rt);
+  gcstats::AutoPhase ap(rt->gc.stats(), gcstats::PhaseKind::TRACE_HEAP);
+  rt->gc.traceRuntimeGrayRoots(trc, session);
+}
+
+void js::gc::GCRuntime::traceRuntimeGrayRoots(JSTracer* trc,
+                                              AutoHeapSession& session) {
+  MOZ_ASSERT(!rt->isBeingDestroyed());
+
+  gcstats::AutoPhase ap(stats(), gcstats::PhaseKind::MARK_ROOTS);
+  gcstats::AutoPhase ap2(stats(), gcstats::PhaseKind::MARK_EMBEDDING);
+  traceEmbeddingGrayRoots(trc);
+}
+
+void js::gc::GCRuntime::traceRuntime(JSTracer* trc, AutoHeapSession& session,
+                                     bool traceGrayRoots) {
   MOZ_ASSERT(!rt->isBeingDestroyed());
 
   gcstats::AutoPhase ap(stats(), gcstats::PhaseKind::MARK_ROOTS);
 
   traceRuntimeAtoms(trc);
-  traceRuntimeCommon(trc, TraceRuntime);
+  traceRuntimeCommon(trc, TraceRuntime, traceGrayRoots);
 }
 
 void js::gc::GCRuntime::traceRuntimeAtoms(JSTracer* trc) {
@@ -311,7 +330,8 @@ void js::gc::GCRuntime::traceRuntimeAtoms(JSTracer* trc) {
 }
 
 void js::gc::GCRuntime::traceRuntimeCommon(JSTracer* trc,
-                                           TraceOrMarkRuntime traceOrMark) {
+                                           TraceOrMarkRuntime traceOrMark,
+                                           bool traceGrayRoots) {
   {
     gcstats::AutoPhase ap(stats(), gcstats::PhaseKind::MARK_STACK);
 
@@ -389,7 +409,7 @@ void js::gc::GCRuntime::traceRuntimeCommon(JSTracer* trc,
     traceEmbeddingBlackRoots(trc);
 
     /* During GC, we don't trace gray roots at this stage. */
-    if (traceOrMark == TraceRuntime) {
+    if (traceOrMark == TraceRuntime && traceGrayRoots) {
       traceEmbeddingGrayRoots(trc);
     }
   }
