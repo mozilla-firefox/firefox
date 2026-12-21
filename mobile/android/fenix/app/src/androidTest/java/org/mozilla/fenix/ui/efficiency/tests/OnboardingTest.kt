@@ -24,7 +24,7 @@ import org.mozilla.fenix.ui.efficiency.selectors.OnboardingSelectors
  */
 class OnboardingTest : BaseTest(LaunchConfig(skipOnboarding = false)) {
 
-    // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/3349493
+    // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/3960916
     @SmokeTest
     @Test
     fun verifyTheTermsOfUseOnboardingCardTest() {

@@ -93,7 +93,7 @@ class OnboardingTest {
         }
     }
 
-    // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/3911762
+    // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/4703970
     @SdkSuppress(minSdkVersion = 29)
     @SmokeTest
     @Test
