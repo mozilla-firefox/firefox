@@ -217,18 +217,6 @@ bool LifoAlloc::ensureUnusedApproximateColdPath(size_t n, size_t total) {
   return true;
 }
 
-LifoAlloc::Mark LifoAlloc::mark() {
-  markCount++;
-  Mark res;
-  if (!chunks_.empty()) {
-    res.chunk = chunks_.last()->mark();
-  }
-  if (!oversize_.empty()) {
-    res.oversize = oversize_.last()->mark();
-  }
-  return res;
-}
-
 void LifoAlloc::release(Mark mark) {
   markCount--;
 #ifdef DEBUG
