@@ -11496,7 +11496,7 @@
 # Is support for GeometryUtils.convert*FromNode enabled?
 - name: layout.css.convertFromNode.enabled
   type: bool
-  value: true
+  value: false
   mirror: always
 
 # Is support for closest/farthest-corner enabled in ellipse()?
@@ -11564,7 +11564,7 @@
 # Is support for GeometryUtils.getBoxQuads enabled?
 - name: layout.css.getBoxQuads.enabled
   type: bool
-  value: true
+  value: false
   mirror: always
 
 # Whether grid intrinsic sizing measures bsize contributions.
