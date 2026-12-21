@@ -111,6 +111,10 @@ const COMMON_PREFERENCES = new Map([
   // Disable the profile backup service.
   ["browser.backup.enabled", false],
 
+  // Do not auto-trigger actions that show an OS-level consent prompt, such as
+  // pinning Firefox to the taskbar.
+  ["browser.bypassAutoTriggerActions", true],
+
   // Disable extension discovery
   ["browser.discovery.enabled", false],
 
@@ -153,6 +157,11 @@ const COMMON_PREFERENCES = new Map([
   // Do not show the preonboarding modal/splash which can interfere with tests
   ["browser.preonboarding.enabled", false],
 
+  // Disable private window separation on Windows (separate taskbar grouping
+  // and icon for private windows, and the Private Browsing Start Menu
+  // shortcut).
+  ["browser.privateWindowSeparation.enabled", false],
+
   // Disable geolocation ping(#1)
   ["browser.region.network.url", ""],
 
@@ -178,6 +187,9 @@ const COMMON_PREFERENCES = new Map([
   // These should also be set in the profile prior to starting Firefox,
   // as it is picked up at runtime.
   ["browser.shell.checkDefaultBrowser", false],
+
+  // Do not create or overwrite Start Menu shortcuts for a custom browser icon.
+  ["browser.shell.customIcon.enabled", false],
 
   // Disable session restore infobar
   ["browser.startup.couldRestoreSession.count", -1],
