@@ -1739,16 +1739,54 @@ static bool CallClobbers(LInstruction* ins, AnyRegister reg) {
   return !ins->isCallPreserved(reg);
 }
 
-// Helper for ::buildLivenessInfo
-bool BacktrackingAllocator::addInitialFixedRange(AnyRegister reg,
-                                                 CodePosition from,
-                                                 CodePosition to) {
-  LiveRange* range = LiveRange::FallibleNew(alloc(), nullptr, from, to);
-  if (!range) {
+// Helper for ::buildLivenessInfo.  Each register is unavailable across every
+// call that clobbers it.  `callPositions` is sorted, so each register's call
+// positions come out sorted too.
+bool BacktrackingAllocator::computeCallClobbers() {
+  if (callPositions.empty()) {
+    return true;
+  }
+  Vector<CodePosition, 0, JitAllocPolicy> positions(alloc());
+  if (!positions.reserve(callPositions.length())) {
     return false;
   }
-  LiveRangePlus rangePlus(range);
-  return registers[reg.code()].allocations.insert(rangePlus);
+  for (AnyRegisterIterator iter(allRegisters_.asLiveSet()); iter.more();
+       ++iter) {
+    AnyRegister reg = *iter;
+    positions.clear();
+    for (CodePosition pos : callPositions) {
+      if (CallClobbers(insData[pos]->toInstruction(), reg)) {
+        positions.infallibleAppend(pos);
+      }
+    }
+    PhysicalRegister& r = registers[reg.code()];
+    if (positions.length() == callPositions.length()) {
+      // Every call clobbers this register, which is the common case.
+      r.callClobbers = mozilla::Span<const CodePosition>(
+          callPositions.begin(), callPositions.length());
+      continue;
+    }
+    if (positions.empty()) {
+      continue;
+    }
+    CodePosition* copy =
+        alloc().allocateArray<CodePosition>(positions.length());
+    if (!copy) {
+      return false;
+    }
+    std::copy(positions.begin(), positions.end(), copy);
+    r.callClobbers =
+        mozilla::Span<const CodePosition>(copy, positions.length());
+  }
+  return true;
+}
+
+bool BacktrackingAllocator::PhysicalRegister::isClobberedByCallIn(
+    CodePosition from, CodePosition to) const {
+  const CodePosition* begin = callClobbers.Elements();
+  const CodePosition* end = begin + callClobbers.Length();
+  const CodePosition* first = std::lower_bound(begin, end, from);
+  return first != end && *first < to;
 }
 
 // Helper for ::buildLivenessInfo
@@ -1856,16 +1894,7 @@ bool BacktrackingAllocator::buildLivenessInfo() {
       // Calls may clobber registers, so force a spill and reload around the
       // callsite.
       if (ins->isCall()) {
-        for (AnyRegisterIterator iter(allRegisters_.asLiveSet()); iter.more();
-             ++iter) {
-          if (CallClobbers(*ins, *iter)) {
-            if (!addInitialFixedRange(*iter, outputOf(*ins),
-                                      outputOf(*ins).next())) {
-              return false;
-            }
-          }
-        }
-
+        // The registers this call clobbers are found by ::computeCallClobbers.
         // Add the call position before the previous one to ensure the vector is
         // sorted.
         MOZ_ASSERT(prevCallPositionIndex > 0);
@@ -2069,6 +2098,10 @@ bool BacktrackingAllocator::buildLivenessInfo() {
                      "Must have initialized all safepoints");
   MOZ_RELEASE_ASSERT(prevNonCallSafepointIndex == 0,
                      "Must have initialized all safepoints");
+
+  if (!computeCallClobbers()) {
+    return false;
+  }
 
   JitSpew(JitSpew_RegAlloc, "Completed liveness analysis");
   return true;
@@ -3512,31 +3545,31 @@ bool BacktrackingAllocator::tryAllocateRegister(PhysicalRegister& r,
     const size_t numAliased = r.reg.numAliased();
     for (size_t a = 0; a < numAliased; a++) {
       PhysicalRegister& rAlias = registers[r.reg.aliased(a).code()];
+      if (rAlias.isClobberedByCallIn(range->from(), range->to())) {
+        // This bundle contains a call instruction.
+        MOZ_ASSERT(lookupFirstCallPositionInRange(range->from(), range->to()));
+        JitSpewIfEnabled(JitSpew_RegAlloc, "  %s is clobbered by a call",
+                         rAlias.reg.name());
+        *hasCall = true;
+        return true;
+      }
       LiveRangePlus existingPlus;
       if (!rAlias.allocations.contains(rangePlus, &existingPlus)) {
         continue;
       }
       const LiveRange* existing = existingPlus.liveRange();
-      if (existing->hasVreg()) {
-        MOZ_ASSERT(existing->bundle()->allocation().toAnyRegister() ==
-                   rAlias.reg);
-        bool duplicate = false;
-        for (size_t i = 0; i < aliasedConflicting.length(); i++) {
-          if (aliasedConflicting[i] == existing->bundle()) {
-            duplicate = true;
-            break;
-          }
+      MOZ_ASSERT(existing->hasVreg());
+      MOZ_ASSERT(existing->bundle()->allocation().toAnyRegister() ==
+                 rAlias.reg);
+      bool duplicate = false;
+      for (size_t i = 0; i < aliasedConflicting.length(); i++) {
+        if (aliasedConflicting[i] == existing->bundle()) {
+          duplicate = true;
+          break;
         }
-        if (!duplicate && !aliasedConflicting.append(existing->bundle())) {
-          return false;
-        }
-      } else {
-        // This bundle contains a call instruction.
-        MOZ_ASSERT(lookupFirstCallPositionInRange(range->from(), range->to()));
-        JitSpewIfEnabled(JitSpew_RegAlloc, "  %s collides with fixed use %s",
-                         rAlias.reg.name(), existing->toString().get());
-        *hasCall = true;
-        return true;
+      }
+      if (!duplicate && !aliasedConflicting.append(existing->bundle())) {
+        return false;
       }
       MOZ_ASSERT(r.reg.numAliased() == numAliased);
     }
@@ -4742,6 +4775,9 @@ bool BacktrackingAllocator::annotateMoveGroups() {
           if (found) {
             continue;
           }
+          if (reg.isClobberedByCallIn(range->from(), range->to())) {
+            continue;
+          }
           LiveRangePlus existingPlus;
           LiveRangePlus rangePlus(range);
           if (reg.allocations.contains(rangePlus, &existingPlus)) {
@@ -4889,9 +4925,14 @@ void BacktrackingAllocator::dumpAllocations() {
   JitSpew(JitSpew_RegAlloc, "Allocations by physical register:");
 
   for (size_t i = 0; i < AnyRegister::Total; i++) {
-    if (registers[i].allocatable && !registers[i].allocations.empty()) {
+    if (registers[i].allocatable && (!registers[i].allocations.empty() ||
+                                     !registers[i].callClobbers.empty())) {
       AutoJitSpewMessage msg(JitSpew_RegAlloc,
                              "  %s:", AnyRegister::FromCode(i).name());
+      if (!registers[i].callClobbers.empty()) {
+        msg.append(" clobbered by %zu calls;",
+                   registers[i].callClobbers.Length());
+      }
       bool first = true;
       LiveRangePlusSet::Iter lrpIter(&registers[i].allocations);
       while (lrpIter.hasMore()) {

@@ -9,6 +9,7 @@
 #include "mozilla/Atomics.h"
 #include "mozilla/Attributes.h"
 #include "mozilla/Maybe.h"
+#include "mozilla/Span.h"
 
 #include "ds/AvlTree.h"
 #include "ds/PriorityQueue.h"
@@ -720,13 +721,21 @@ class MOZ_STACK_CLASS BacktrackingAllocator : protected RegisterAllocator {
   using LiveRangePlusSet = AvlTree<LiveRangePlus, LiveRangePlus>;
 
   // Each physical register is associated with the set of ranges over which
-  // that register is currently allocated.
+  // that register is currently allocated to a bundle, and the calls that
+  // clobber it.
   struct PhysicalRegister {
     bool allocatable;
     AnyRegister reg;
     LiveRangePlusSet allocations;
 
+    // Output positions of the calls that clobber this register, in ascending
+    // order.  Each makes the register unavailable for [pos, pos.next()).
+    mozilla::Span<const CodePosition> callClobbers;
+
     PhysicalRegister() : allocatable(false) {}
+
+    // Whether a call clobbers this register within [from, to).
+    bool isClobberedByCallIn(CodePosition from, CodePosition to) const;
   };
   mozilla::Array<PhysicalRegister, AnyRegister::Total> registers;
 
@@ -849,8 +858,7 @@ class MOZ_STACK_CLASS BacktrackingAllocator : protected RegisterAllocator {
   [[nodiscard]] bool init();
 
   // Liveness analysis
-  [[nodiscard]] bool addInitialFixedRange(AnyRegister reg, CodePosition from,
-                                          CodePosition to);
+  [[nodiscard]] bool computeCallClobbers();
   [[nodiscard]] bool buildLivenessInfo();
 
   // Call positions.
