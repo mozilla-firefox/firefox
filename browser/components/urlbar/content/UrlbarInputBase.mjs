@@ -369,7 +369,9 @@ ${
   constructor() {
     super();
 
-    this.isPrivate = UrlbarContentUtils.isWindowPrivate(window);
+    this.isPrivate = UrlbarContentUtils.isWindowPrivate(
+      this.browserWindow ?? window
+    );
 
     UrlbarPrefs.addObserver(this);
     window.addEventListener("unload", () => {
@@ -573,11 +575,6 @@ ${
   sapInit() {}
 
   /**
-   * Hook for subclass-specific context-menu items. Default no-op.
-   */
-  initSapContextMenuItems() {}
-
-  /**
    * Hook for subclass-specific work at the end of connection. Default no-op.
    */
   sapConnectedCallback() {}
@@ -605,6 +602,16 @@ ${
     return !this.connectPref || UrlbarPrefs.get(this.connectPref);
   }
 
+  /**
+   * The window whose key and mouse events may focus this input or should
+   * close its view.
+   *
+   * @type {Window}
+   */
+  get eventWindow() {
+    return window;
+  }
+
   connectedCallback() {
     if (!this.#shouldConnect()) {
       return;
@@ -615,7 +622,9 @@ ${
     }
 
     // After #init(), which creates the view AddSearchEngineHelper needs.
-    this.#initContextMenuItems();
+    if (window.EditContextMenu) {
+      this.initContextMenuItems();
+    }
 
     this.searchModeSwitcher.connect();
 
@@ -640,12 +649,12 @@ ${
     }
 
     // These are on the window to detect focusing shortcuts like F6.
-    window.addEventListener("keydown", this);
-    window.addEventListener("keyup", this);
+    this.eventWindow.addEventListener("keydown", this);
+    this.eventWindow.addEventListener("keyup", this);
 
-    window.addEventListener("mousedown", this);
+    this.eventWindow.addEventListener("mousedown", this);
     if (UrlbarContentUtils.getPlatform() == "win") {
-      window.addEventListener("draggableregionleftmousedown", this);
+      this.eventWindow.addEventListener("draggableregionleftmousedown", this);
     }
     this.addEventListener("mousedown", this);
     if (this.#isAddressbar) {
@@ -711,12 +720,15 @@ ${
     }
 
     // These are on the window to detect focusing shortcuts like F6.
-    window.removeEventListener("keydown", this);
-    window.removeEventListener("keyup", this);
+    this.eventWindow.removeEventListener("keydown", this);
+    this.eventWindow.removeEventListener("keyup", this);
 
-    window.removeEventListener("mousedown", this);
+    this.eventWindow.removeEventListener("mousedown", this);
     if (UrlbarContentUtils.getPlatform() == "win") {
-      window.removeEventListener("draggableregionleftmousedown", this);
+      this.eventWindow.removeEventListener(
+        "draggableregionleftmousedown",
+        this
+      );
     }
     this.removeEventListener("mousedown", this);
     if (this.#isAddressbar) {
@@ -759,25 +771,20 @@ ${
   #contextMenuItemSets = [];
 
   /**
-   * Contributes this input's own items to the text context menu. A window
-   * without one, i.e. any but a chrome window, gets no items.
+   * Contributes this input's own items to the text context menu. Only called
+   * in a window that has one, i.e. a chrome window.
    */
-  #initContextMenuItems() {
-    if (!window.EditContextMenu) {
-      return;
-    }
-
-    this.#initPasteAndGo();
-    if (this.#isAddressbar && UrlbarContentUtils.getPlatform() == "macosx") {
-      // The share group handles the strip-on-share item on macOS.
-      this.#initShareURL();
-    } else {
-      this._initStripOnShare();
-    }
+  initContextMenuItems() {
+    this.initPasteAndGo();
     if (this.#isAddressbar) {
+      if (UrlbarContentUtils.getPlatform() == "macosx") {
+        // The share group handles the strip-on-share item on macOS.
+        this.#initShareURL();
+      } else {
+        this._initStripOnShare();
+      }
       this._initAutofillDismiss();
     }
-    this.initSapContextMenuItems();
     this.#initAddSearchEngines();
   }
 
@@ -4890,7 +4897,7 @@ ${
     stripOnShare.removeAttribute("disabled");
   }
 
-  #initPasteAndGo() {
+  initPasteAndGo() {
     this.addContextMenuItems({
       after: "edit-contextmenu-paste",
       createItems: () => {
@@ -5843,7 +5850,7 @@ ${
         });
         break;
       }
-      case window:
+      case this.eventWindow:
         if (this._mousedownOnUrlbarDescendant) {
           this._mousedownOnUrlbarDescendant = false;
           break;
@@ -6240,7 +6247,7 @@ ${
       return;
     }
 
-    if (event.currentTarget == window) {
+    if (event.currentTarget == this.eventWindow) {
       // It would be great if we could more easily detect the user focusing the
       // address bar through a keyboard shortcut, but F6 and TAB bypass are
       // not going through commands handling.
@@ -6307,7 +6314,7 @@ ${
   }
 
   _on_keyup(event) {
-    if (event.currentTarget == window) {
+    if (event.currentTarget == this.eventWindow) {
       this._untrimOnFocusAfterKeydown = false;
       return;
     }

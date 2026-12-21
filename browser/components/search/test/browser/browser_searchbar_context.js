@@ -243,3 +243,30 @@ add_task(async function test_paste_and_go() {
     "Should have loaded the expected search page."
   );
 });
+
+add_task(async function test_strip_on_share_count_stable() {
+  const selector = '[anonid="strip-on-share"]';
+  win.EditContextMenu.popup;
+  let initialCount = win.document.querySelectorAll(selector).length;
+
+  gCUITestUtils.removeSearchBar();
+  Assert.equal(
+    win.document.querySelectorAll(selector).length,
+    initialCount,
+    "Removing the search bar should not change the strip-on-share count"
+  );
+
+  await gCUITestUtils.addSearchBar();
+  Assert.equal(
+    win.document.querySelectorAll(selector).length,
+    initialCount,
+    "Adding the search bar back should not change the strip-on-share count"
+  );
+
+  let searchbar = win.document.getElementById("searchbar");
+  Assert.ok(searchbar, "The search bar should be back in the window");
+  Assert.ok(
+    !searchbar.querySelector(selector),
+    "The search bar should not have its own strip-on-share item"
+  );
+});

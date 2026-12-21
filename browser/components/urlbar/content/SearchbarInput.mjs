@@ -57,7 +57,8 @@ export class SearchbarInput extends UrlbarInputBase {
     this.searchMode = null;
   }
 
-  initSapContextMenuItems() {
+  initContextMenuItems() {
+    super.initContextMenuItems();
     // The clear-search-history item is only shown on the searchbar.
     this.addContextMenuItems({
       after: "edit-contextmenu-select-all",
