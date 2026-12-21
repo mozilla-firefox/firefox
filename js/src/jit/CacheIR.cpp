@@ -8051,6 +8051,41 @@ AttachDecision InlinableNativeIRGenerator::tryAttachRegExpMatcherSearcher(
   return AttachDecision::Attach;
 }
 
+#ifdef NIGHTLY_BUILD
+AttachDecision
+InlinableNativeIRGenerator::tryAttachMaybeAcquireGlobalRegExpCache() {
+  MOZ_ASSERT(argsLength() == 1);
+  MOZ_ASSERT(arg(0).isInt32());
+
+  initializeInputOperand();
+
+  if (!IsRegExpGlobalModeCacheEnabled()) {
+    writer.loadBooleanResult(false);
+    trackAttached("MaybeAcquireGlobalRegExpCacheDisabled");
+    return AttachDecision::Attach;
+  }
+
+  ValOperandId flagsValId = loadArgumentIntrinsic(ArgumentKind::Arg0);
+  Int32OperandId flagsId = writer.guardToInt32(flagsValId);
+
+  writer.maybeAcquireGlobalRegExpCacheResult(flagsId);
+
+  trackAttached("MaybeAcquireGlobalRegExpCache");
+  return AttachDecision::Attach;
+}
+
+AttachDecision InlinableNativeIRGenerator::tryAttachRegExpReleaseGlobalCache() {
+  MOZ_ASSERT(argsLength() == 0);
+
+  initializeInputOperand();
+
+  writer.regExpReleaseGlobalCacheResult();
+
+  trackAttached("RegExpReleaseGlobalCache");
+  return AttachDecision::Attach;
+}
+#endif
+
 AttachDecision InlinableNativeIRGenerator::tryAttachRegExpSearcherLastLimit() {
   // Self-hosted code calls this with a string argument that's only used for an
   // assertion.
@@ -13577,6 +13612,12 @@ AttachDecision InlinableNativeIRGenerator::tryAttachStub() {
     case InlinableNative::IntrinsicRegExpExec:
     case InlinableNative::IntrinsicRegExpExecForTest:
       return tryAttachIntrinsicRegExpExec(native);
+#ifdef NIGHTLY_BUILD
+    case InlinableNative::MaybeAcquireGlobalRegExpCache:
+      return tryAttachMaybeAcquireGlobalRegExpCache();
+    case InlinableNative::RegExpReleaseGlobalCache:
+      return tryAttachRegExpReleaseGlobalCache();
+#endif
 
     // String natives.
     case InlinableNative::String:

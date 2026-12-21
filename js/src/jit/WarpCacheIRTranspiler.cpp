@@ -4567,6 +4567,25 @@ bool WarpCacheIRTranspiler::emitCallRegExpGlobalSearcherResult(
 
   return resumeAfter(searcher);
 }
+
+bool WarpCacheIRTranspiler::emitMaybeAcquireGlobalRegExpCacheResult(
+    Int32OperandId flagsId) {
+  MDefinition* flags = getOperand(flagsId);
+
+  auto* acquire = MMaybeAcquireGlobalRegExpCache::New(alloc(), flags);
+  addEffectful(acquire);
+  pushResult(acquire);
+
+  return resumeAfter(acquire);
+}
+
+bool WarpCacheIRTranspiler::emitRegExpReleaseGlobalCacheResult() {
+  auto* release = MRegExpReleaseGlobalCache::New(alloc());
+  addEffectful(release);
+  pushResult(constant(UndefinedValue()));
+
+  return resumeAfter(release);
+}
 #endif
 
 bool WarpCacheIRTranspiler::emitRegExpSearcherLastLimitResult() {

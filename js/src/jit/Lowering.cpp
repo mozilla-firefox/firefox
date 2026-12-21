@@ -4215,6 +4215,20 @@ void LIRGenerator::visitRegExpGlobalSearcher(MRegExpGlobalSearcher* ins) {
   defineReturn(lir, ins);
   assignSafepoint(lir, ins);
 }
+
+void LIRGenerator::visitMaybeAcquireGlobalRegExpCache(
+    MMaybeAcquireGlobalRegExpCache* ins) {
+  MOZ_ASSERT(ins->flags()->type() == MIRType::Int32);
+
+  auto* lir = new (alloc())
+      LMaybeAcquireGlobalRegExpCache(useRegister(ins->flags()), temp());
+  define(lir, ins);
+}
+
+void LIRGenerator::visitRegExpReleaseGlobalCache(
+    MRegExpReleaseGlobalCache* ins) {
+  add(new (alloc()) LRegExpReleaseGlobalCache(temp()), ins);
+}
 #endif
 
 void LIRGenerator::visitRegExpSearcherLastLimit(MRegExpSearcherLastLimit* ins) {
