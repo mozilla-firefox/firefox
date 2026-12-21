@@ -663,7 +663,7 @@ class VirtualRegister {
 // A sequence of code positions, for tellings BacktrackingAllocator::splitAt
 // where to split.
 using SplitPositionVector =
-    js::Vector<CodePosition, 4, BackgroundSystemAllocPolicy>;
+    js::Vector<CodePosition, 16, BackgroundSystemAllocPolicy>;
 
 class MOZ_STACK_CLASS BacktrackingAllocator : protected RegisterAllocator {
  public:
@@ -762,12 +762,12 @@ class MOZ_STACK_CLASS BacktrackingAllocator : protected RegisterAllocator {
   // All allocated slots of each width.
   SpillSlotList normalSlots, doubleSlots, quadSlots;
 
-  Vector<LiveBundle*, 4, BackgroundSystemAllocPolicy> spilledBundles;
+  Vector<LiveBundle*, 16, BackgroundSystemAllocPolicy> spilledBundles;
 
   // The bundle id that will be used for the next LiveBundle that's allocated.
   uint32_t nextBundleId_ = 0;
 
-  using LiveBundleVector = Vector<LiveBundle*, 4, BackgroundSystemAllocPolicy>;
+  using LiveBundleVector = Vector<LiveBundle*, 16, BackgroundSystemAllocPolicy>;
 
   // Misc accessors
   bool compilingWasm() { return mir->outerInfo().compilingWasm(); }
