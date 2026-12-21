@@ -3,8 +3,8 @@
 
 "use strict";
 
-// Entering fullscreen while an input in the nav toolbox has focus moves focus
-// to the page and collapses the nav toolbox.
+// Entering fullscreen collapses the nav toolbox wherever focus is in the chrome,
+// moving focus to the page if it was inside the toolbox.
 
 const { CustomizableUITestUtils } = ChromeUtils.importESModule(
   "resource://testing-common/CustomizableUITestUtils.sys.mjs"
@@ -61,6 +61,29 @@ add_task(async function test_searchbar_focused() {
   is(document.activeElement, gBrowser.selectedBrowser, "The page has focus");
 
   await toggleFullscreen();
+});
+
+add_task(async function test_findbar_keeps_focus() {
+  let findbar = await gBrowser.getFindBar();
+  findbar.open();
+  findbar._findField.focus();
+  is(
+    document.commandDispatcher.focusedElement,
+    findbar._findField,
+    "findbar is focused"
+  );
+
+  await enterFullscreenAndWaitForHiddenToolbox();
+
+  ok(FullScreen.navToolboxHidden, "Nav toolbox is collapsed");
+  is(
+    document.commandDispatcher.focusedElement,
+    findbar._findField,
+    "findbar keeps focus"
+  );
+
+  await toggleFullscreen();
+  findbar.close(true);
 });
 
 add_task(async function test_urlbar_keeps_focus_without_autohide() {

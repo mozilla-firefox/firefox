@@ -1198,13 +1198,12 @@ var FullScreen = {
       return;
     }
 
-    // a textbox in chrome is focused (location bar anyone?): don't collapse chrome
-    // unless we are kiosk mode
+    // a textbox in the toolbox is focused (location bar anyone?): don't collapse
+    // chrome unless we are kiosk mode
     let focused = document.commandDispatcher.focusedElement;
     if (
-      focused &&
-      focused.ownerDocument == document &&
-      focused.localName == "input" &&
+      focused?.localName == "input" &&
+      gNavToolbox.contains(focused) &&
       !BrowserHandler.kiosk
     ) {
       // But try collapse the chrome again when anything happens which can make
