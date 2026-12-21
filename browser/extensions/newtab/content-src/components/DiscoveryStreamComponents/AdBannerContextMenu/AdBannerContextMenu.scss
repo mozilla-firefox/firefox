@@ -8,6 +8,14 @@
   inset-inline-end: var(--space-large);
   inset-block-end: 0;
 
+  .context-menu {
+    /* Position the menu just under and to the right of the context menu button */
+    inset-inline-end: 100%;
+    inset-inline-start: auto;
+    margin-inline-end: calc(-0.98 * var(--size-item-large));
+    inset-block-start: calc(2.25 * var(--size-item-small));
+  }
+
   // The context menu button background should be transparent by default
   // in both dark and light mode
   > moz-button::part(button) {
