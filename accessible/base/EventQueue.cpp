@@ -73,7 +73,8 @@ bool EventQueue::PushEvent(AccEvent* aEvent) {
 }
 
 bool EventQueue::PushNameOrDescriptionChangeToRelations(
-    LocalAccessible* aAccessible, RelationType aType) {
+    LocalAccessible* aAccessible, LocalAccessible* aDescendantTarget,
+    RelationType aType) {
   MOZ_ASSERT(aType == RelationType::LABEL_FOR ||
              aType == RelationType::DESCRIPTION_FOR);
 
@@ -83,6 +84,13 @@ bool EventQueue::PushNameOrDescriptionChangeToRelations(
                            : nsIAccessibleEvent::EVENT_DESCRIPTION_CHANGE;
   Relation rel = aAccessible->RelationByType(aType);
   while (LocalAccessible* relTarget = rel.LocalNext()) {
+    // A descendant's own subtree is excluded from the name or description it
+    // gets from its ancestor, so a change in that subtree can't change it.
+    // Bug 2108390: This only skips the event target itself. A change deeper in
+    // relTarget's subtree still fires a spurious event.
+    if (relTarget == aDescendantTarget) {
+      continue;
+    }
     auto nameChangeEvent = MakeRefPtr<AccEvent>(eventType, relTarget);
     pushed |= PushEvent(nameChangeEvent);
   }
@@ -161,13 +169,13 @@ bool EventQueue::PushNameOrDescriptionChange(AccEvent* aOrigEvent) {
         nameCheckAncestor = false;
       }
 
-      pushed |= PushNameOrDescriptionChangeToRelations(parent,
+      pushed |= PushNameOrDescriptionChangeToRelations(parent, target,
                                                        RelationType::LABEL_FOR);
     }
 
     if (doDesc) {
       pushed |= PushNameOrDescriptionChangeToRelations(
-          parent, RelationType::DESCRIPTION_FOR);
+          parent, target, RelationType::DESCRIPTION_FOR);
     }
 
     if (parent->IsDoc()) {

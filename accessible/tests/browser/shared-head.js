@@ -925,9 +925,18 @@ function forceGC() {
  * do this advancing the layout refresh to flush the relocations/insertions
  * queue.
  */
-async function contentSpawnMutation(browser, waitFor, func, args = []) {
+async function contentSpawnMutation(
+  browser,
+  waitFor,
+  func,
+  args = [],
+  unexpectedIsTodo = false
+) {
   let onReorders = waitForEvents({ expected: waitFor.expected || [] });
-  let unexpectedListener = new UnexpectedEvents(waitFor.unexpected || []);
+  let unexpectedListener = new UnexpectedEvents(
+    waitFor.unexpected || [],
+    unexpectedIsTodo
+  );
 
   function tick() {
     // 100ms is an arbitrary positive number to advance the clock.

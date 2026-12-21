@@ -28,8 +28,16 @@ class EventQueue {
    */
   bool PushEvent(AccEvent* aEvent);
 
-  bool PushNameOrDescriptionChangeToRelations(LocalAccessible* aAccessible,
-                                              RelationType aType);
+  /**
+   * Push name or description change events for the targets of aAccessible's
+   * LABEL_FOR or DESCRIPTION_FOR relations, as given by aType.
+   * aDescendantTarget, if not null, is the descendant of aAccessible that is
+   * the target of the event that caused the change. It is skipped if it is one
+   * of the relation targets.
+   */
+  bool PushNameOrDescriptionChangeToRelations(
+      LocalAccessible* aAccessible, LocalAccessible* aDescendantTarget,
+      RelationType aType);
 
   /**
    * Puts name and/or description change events into the queue, if needed.

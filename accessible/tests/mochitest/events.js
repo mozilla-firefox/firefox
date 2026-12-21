@@ -190,7 +190,8 @@ function waitForEvent(eventType, matchCriteria, message) {
 }
 
 class UnexpectedEvents {
-  constructor(unexpected) {
+  constructor(unexpected, isTodo = false) {
+    this.isTodo = isTodo;
     if (unexpected.length) {
       this.unexpected = unexpected;
       Services.obs.addObserver(this, "accessible-event");
@@ -210,7 +211,10 @@ class UnexpectedEvents {
     );
 
     if (unexpectedEvent) {
-      ok(false, `Got unexpected event: ${eventToString(event)}`);
+      (this.isTodo ? todo : ok)(
+        false,
+        `Got unexpected event: ${eventToString(event)}`
+      );
     }
   }
 

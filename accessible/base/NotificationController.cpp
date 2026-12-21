@@ -208,9 +208,9 @@ bool NotificationController::QueueMutationEvent(AccTreeMutationEvent* aEvent) {
     // We need to do this here while the relation is still intact. During the
     // tick, where we we call PushNameOrDescriptionChange, it will be too late
     // since we will already have unparented the label and severed the relation.
-    if (PushNameOrDescriptionChangeToRelations(target,
+    if (PushNameOrDescriptionChangeToRelations(target, nullptr,
                                                RelationType::LABEL_FOR) ||
-        PushNameOrDescriptionChangeToRelations(target,
+        PushNameOrDescriptionChangeToRelations(target, nullptr,
                                                RelationType::DESCRIPTION_FOR)) {
       ScheduleProcessing();
     }
