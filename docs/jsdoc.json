@@ -5,6 +5,7 @@
     "jsdoc-plugins/skip-anonymous-locals.mjs",
     "jsdoc-plugins/skip-private-members.mjs",
     "jsdoc-plugins/skip-type-casts.mjs",
+    "jsdoc-plugins/expand-typedef-params.mjs",
     "jsdoc-plugins/convert-descriptions-to-rst.mjs"
   ],
   "source": {

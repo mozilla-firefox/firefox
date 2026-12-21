@@ -115,8 +115,12 @@ is parsed, and can come out differently from what TypeScript reads:
     keeps off the page.
 -   **A `@typedef` gets no entry of its own, and a record type renders as
     `Object`.** `js:autoclass` renders members only, so a typedef's name shows
-    as plain text and its `@property` rows appear nowhere. Name the keys in the
-    parameter's description when a reader of the page needs them.
+    as plain text. `docs/jsdoc-plugins/expand-typedef-params.mjs` copies the
+    `@property` rows of a `@typedef` onto each parameter of that type
+    as nested `name.key` rows, but only where the typedef is defined in the
+    function's own file; a typedef from another file, or a shape declared in a
+    `.ts` file, renders as its name alone, so name the keys in the parameter's
+    description when a reader of the page needs them.
 -   **A subclass page shows only the subclass's own members.** sphinx-js does
     not pull inherited members in, so a thin subclass of a documented base
     renders an empty class. Document the base under its own name, with a
