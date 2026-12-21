@@ -361,14 +361,12 @@ function testEscapeStringWin() {
     "The evil command is escaped properly"
   );
 
-  // HEX and ASCII Control characters https://www.ascii-code.com/characters/control-characters other than whitespace, and DEL
-  const containsControlChars = ` - \u0007 \u0010 \u0014 \u001B \x1a \x00 \x01 \x02 \x03 \x04 \x05 \x06 \x07 \x08 \x0B \x0C
-   \x7F \x0E \x0F \x10 \x11 \x12 \x13 \x14 \x15 \x16 \x17 \x18 \x19 \x1A \x1B \x1C \x1D \x1E \x1F - `;
-
+  // Control characters https://www.ascii-code.com/characters/control-characters
+  const containsControlChars = " - \u0007 \u0010 \u0014 \u001B \x1a - ";
   is(
     CurlUtils.escapeStringWin(containsControlChars),
-    '^\" -      - ^\"',
-    "Control characters should be removed."
+    '^\" - \u0007 \u0010 \u0014 \u001b \u001a - ^\"',
+    "Control characters should not be escaped with ^."
   );
 
   const controlCharsWithWhitespaces = " -\tcalc.exe\f- ";

@@ -458,12 +458,6 @@ const CurlUtils = {
     return (
       encapsChars +
       str
-        // Remove C0 control characters (except whitespace, handled below) and DEL.
-        // They cannot be typed into cmd.exe, and when pasted a console line editor
-        // can act on them (e.g. backspace deleting the ^ escaping a & that follows).
-        // eslint-disable-next-line no-control-regex
-        .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F-\x9F]/g, "")
-
         // Replace all the \ (used as the escape character in the next replace) with \\
         .replace(/\\/g, "\\\\")
 
