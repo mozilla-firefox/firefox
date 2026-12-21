@@ -14,10 +14,28 @@ option(
     help="Build a PGO instrumented binary",
 )
 
-enable_profile_generate = depends_if("--enable-profile-generate")(lambda _: True)
+option(
+    "--enable-cs-profile-generate",
+    nargs="?",
+    choices=("cross",),
+    help="Build a context-sensitive PGO instrumented binary, using the profile "
+    "given with --with-pgo-profile-path",
+)
 
 
-imply_option("MOZ_PGO", enable_profile_generate)
+@depends("--enable-profile-generate", "--enable-cs-profile-generate")
+def enable_profile_generate(generate, cs_generate):
+    if generate and cs_generate:
+        die(
+            "Cannot build with --enable-profile-generate and "
+            "--enable-cs-profile-generate."
+        )
+    if generate or cs_generate:
+        return True
+
+
+imply_option("MOZ_PGO", depends_if("--enable-profile-generate")(lambda _: True))
+imply_option("MOZ_PGO", depends_if("--enable-cs-profile-generate")(lambda _: True))
 
 set_config("MOZ_PROFILE_GENERATE", enable_profile_generate)
 
@@ -38,6 +56,13 @@ set_config("MOZ_PROFILE_USE", enable_profile_use)
 llvm_profdata = check_prog(
     "LLVM_PROFDATA", ["llvm-profdata"], allow_missing=True, paths=clang_search_path
 )
+
+
+@depends_all("--enable-cs-profile-generate", c_compiler)
+def cs_profile_generate(_, c_compiler):
+    if c_compiler.type not in ("clang", "clang-cl"):
+        die("--enable-cs-profile-generate requires clang")
+    return True
 
 
 # --call-graph-profile-sort is the default behavior for lld, and it proves to be
@@ -76,15 +101,21 @@ option(
 @depends(
     "--with-pgo-profile-path",
     "--enable-profile-use",
+    cs_profile_generate,
     llvm_profdata,
     build_environment,
 )
 @imports("os")
-def pgo_profile_path(path, pgo_use, profdata, build_env):
+def pgo_profile_path(path, pgo_use, cs_generate, profdata, build_env):
     if not path:
+        if cs_generate:
+            die("--enable-cs-profile-generate requires --with-pgo-profile-path.")
         return os.path.join(build_env.topobjdir, "instrumented", "merged.profdata")
-    if path and not pgo_use:
-        die("Pass --enable-profile-use to use --with-pgo-profile-path.")
+    if path and not pgo_use and not cs_generate:
+        die(
+            "Pass --enable-profile-use or --enable-cs-profile-generate to use "
+            "--with-pgo-profile-path."
+        )
     if path and not profdata:
         die("LLVM_PROFDATA must be set to process the pgo profile.")
     if not os.path.isfile(path[0]):
@@ -115,10 +146,22 @@ def orderfile_path(profile_use, path, profdata, profdata_order, build_env):
     return orderfile
 
 
+@depends_all(llvm_profdata, pgo_profile_path, when=enable_profile_use)
+@checking("whether the PGO profile is context-sensitive")
+@imports("os")
+@imports("re")
+def pgo_cs_profile(profdata, path):
+    if not os.path.exists(path):
+        return False
+    output = check_cmd_output(profdata, "show", "--showcs", path)
+    functions = re.search(r"^Total functions: (\d+)", output, re.MULTILINE)
+    return bool(functions and int(functions.group(1)))
+
+
 pgo_temporal = c_compiler.try_compile(
     flags=["-fprofile-generate", "-mllvm", "-pgo-temporal-instrumentation"],
     check_msg="whether the C compiler supports temporal instrumentation",
-    when=enable_profile_generate & ~pgo_cg_sort,
+    when=enable_profile_generate & ~pgo_cg_sort & ~cs_profile_generate,
 )
 
 
@@ -130,6 +173,8 @@ pgo_temporal = c_compiler.try_compile(
     target_is_windows,
     pgo_temporal,
     orderfile_path,
+    cs_profile_generate,
+    pgo_cs_profile,
 )
 def pgo_flags(
     compiler,
@@ -139,6 +184,8 @@ def pgo_flags(
     target_is_windows,
     pgo_temporal,
     orderfile,
+    cs_generate,
+    cs_profile,
 ):
     if compiler.type == "gcc":
         return namespace(
@@ -176,6 +223,12 @@ def pgo_flags(
                 log.info("Activating PGO-based orderfile")
 
         gen_cflags = [prefix + "-fprofile-generate"]
+        use_cflags = [
+            prefix + "-fprofile-use=%s" % profdata,
+            # Some error messages about mismatched profile data
+            # come in via -Wbackend-plugin, so disable those too.
+            "-Wno-error=backend-plugin",
+        ]
 
         if compiler.type == "clang-cl":
             use_ldflags += ["-mllvm:-enable-ext-tsp-block-placement=1"]
@@ -184,6 +237,36 @@ def pgo_flags(
 
         if pgo_temporal:
             gen_cflags += ["-mllvm", "-pgo-temporal-instrumentation"]
+
+        if cs_generate:
+            gen_cflags = use_cflags + [prefix + "-fcs-profile-generate"]
+            # With LTO, the instrumentation happens at link time, and also
+            # covers code that isn't compiled with the PGO flags, such as Rust
+            # code or NO_PGO directories. It only references the profile
+            # runtime after LTO, too late for the linker to pull it in, so
+            # force it in beforehand. Without LTO, these flags have no effect.
+            if compiler.type == "clang-cl":
+                # Unlike the clang driver with lld and ld64, clang-cl doesn't
+                # pass the LTO options to lld-link.
+                arch = {"x86": "i386"}.get(target.cpu, target.cpu)
+                gen_ldflags = [
+                    "-lto-cs-profile-generate",
+                    f"clang_rt.profile-{arch}.lib",
+                    "-include:__llvm_profile_runtime",
+                    "-mllvm:-enable-name-compression=false",
+                ]
+            else:
+                symbol_prefix = "_" if target.kernel == "Darwin" else ""
+                gen_ldflags = [
+                    "-fprofile-use=%s" % profdata,
+                    "-fcs-profile-generate",
+                    f"-Wl,-u,{symbol_prefix}__llvm_profile_runtime",
+                ]
+        if cs_profile:
+            if compiler.type == "clang-cl":
+                use_ldflags += ["-lto-cs-profile-file:%s" % profdata]
+            else:
+                use_ldflags += ["-fprofile-use=%s" % profdata]
 
         if target_is_windows:
             # native llvm-profdata.exe on Windows can't read profile data
@@ -194,12 +277,7 @@ def pgo_flags(
         return namespace(
             gen_cflags=gen_cflags,
             gen_ldflags=gen_ldflags,
-            use_cflags=[
-                prefix + "-fprofile-use=%s" % profdata,
-                # Some error messages about mismatched profile data
-                # come in via -Wbackend-plugin, so disable those too.
-                "-Wno-error=backend-plugin",
-            ],
+            use_cflags=use_cflags,
             use_ldflags=use_ldflags,
         )
 
@@ -218,10 +296,21 @@ option(
 set_config("PGO_JARLOG_PATH", depends_if("--with-pgo-jarlog")(lambda p: p))
 
 
-@depends("MOZ_PGO", "--enable-profile-use", "--enable-profile-generate", c_compiler)
-def moz_pgo_rust(pgo, profile_use, profile_generate, c_compiler):
+@depends(
+    "MOZ_PGO",
+    "--enable-profile-use",
+    "--enable-profile-generate",
+    "--enable-cs-profile-generate",
+    c_compiler,
+)
+def moz_pgo_rust(pgo, profile_use, profile_generate, cs_generate, c_compiler):
     if not pgo:
         return
+
+    if profile_use and cs_generate:
+        die("Cannot build with --enable-profile-use and --enable-cs-profile-generate.")
+
+    profile_generate = profile_generate or cs_generate
 
     # Enabling PGO through MOZ_PGO only and not --enable* flags.
     if not profile_use and not profile_generate:
@@ -292,6 +381,7 @@ has_moz_full_lto_extension = cxx_compiler.try_link(
     moz_automation,
     use_fat_lto,
     has_moz_full_lto_extension,
+    cs_profile_generate,
 )
 @imports("multiprocessing")
 def lto(
@@ -305,6 +395,7 @@ def lto(
     moz_automation,
     fat,
     has_moz_full_lto_extension,
+    cs_generate,
 ):
     cflags = []
     ldflags = []
@@ -313,6 +404,10 @@ def lto(
 
     if not values:
         return
+
+    # The context-sensitive instrumentation must see the code the final
+    # profile-use build optimizes, so it uses the same LTO.
+    pgo_build = pgo_build or cs_generate
 
     # Sanitize LTO modes.
     if "full" in values and "thin" in values:
