@@ -541,9 +541,19 @@ enum class AssembleResult {
     stack_masm.ref().pushCreator("Assemble() in RegExpAPI.cpp");
 #endif
     uint32_t num_capture_registers = re->pairCount() * 2;
-    masm = MakeUnique<SMRegExpMacroAssembler>(
-        cx, stack_masm.ref(), zone, mode, num_capture_registers,
-        v8::internal::regexp::GlobalCacheMode::Disabled);
+    v8::internal::regexp::GlobalCacheMode global_cache_mode =
+        v8::internal::regexp::GlobalCacheMode::Disabled;
+#ifdef NIGHTLY_BUILD
+    // TODO: Support unicode in global mode cache (see Bug 2102416)
+    global_cache_mode = JS::Prefs::experimental_regexp_global_mode_cache() &&
+                                re->global() && !re->unicode() &&
+                                !re->unicodeSets()
+                            ? v8::internal::regexp::GlobalCacheMode::Enabled
+                            : v8::internal::regexp::GlobalCacheMode::Disabled;
+#endif
+    masm = MakeUnique<SMRegExpMacroAssembler>(cx, stack_masm.ref(), zone, mode,
+                                              num_capture_registers,
+                                              global_cache_mode);
     native_masm = static_cast<SMRegExpMacroAssembler*>(masm.get());
   } else {
     masm = MakeUnique<RegExpBytecodeGenerator>(cx->isolate, zone, mode);
