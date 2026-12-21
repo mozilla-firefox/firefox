@@ -858,11 +858,10 @@ class BrowsingContextModule extends RootBiDiModule {
     };
   }
 
-  /* eslint-disable jsdoc/valid-types */
   /**
-   * An object that holds the WebDriver Bidi browsing context information.
+   * Standard properties of the browsing context information.
    *
-   * @typedef BrowsingContextInfo
+   * @typedef {object} BrowsingContextInfoProperties
    *
    * @property {string} context
    *     The id of the browsing context.
@@ -878,12 +877,22 @@ class BrowsingContextModule extends RootBiDiModule {
    *     reached yet.
    * @property {string} clientWindow
    *     The id of the window the browsing context belongs to.
-   * @property {string=} "moz:name"
-   *     Name of the browsing context.
-   * @property {MozContextScope=} "moz:scope"
-   *     The scope of the browsing context.
    */
-  /* eslint-enable jsdoc/valid-types */
+
+  /**
+   * Mozilla-specific extension properties of the browsing context information.
+   *
+   * "moz:name" is the name of the browsing context, and "moz:scope"
+   * is the scope of the browsing context.
+   *
+   * @typedef {{ "moz:name"?: string, "moz:scope"?: MozContextScope }} BrowsingContextInfoMozProperties
+   */
+
+  /**
+   * An object that holds the WebDriver BiDi browsing context information.
+   *
+   * @typedef {BrowsingContextInfoProperties & BrowsingContextInfoMozProperties} BrowsingContextInfo
+   */
 
   /**
    * An object that holds the WebDriver Bidi browsing context tree information.
