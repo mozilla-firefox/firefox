@@ -23,6 +23,11 @@ add_task(async function setup() {
     "SELECT 1 FROM sqlite_master WHERE type = 'index' AND name = 'moz_icons_to_pages_iconindex'"
   );
   Assert.equal(rows.length, 0, "The index should not exist before migration");
+  // ANALYZE stores no statistics for an empty index.
+  await db.execute("PRAGMA foreign_keys = OFF");
+  await db.execute(
+    "INSERT INTO moz_icons_to_pages (page_id, icon_id) VALUES (1, 1)"
+  );
   await db.close();
 });
 
@@ -46,5 +51,14 @@ add_task(async function moz_icons_to_pages_iconindex_created() {
     rows.length,
     1,
     "moz_icons_to_pages_iconindex should exist after migration"
+  );
+
+  rows = await db.execute(
+    "SELECT stat FROM favicons.sqlite_stat1 WHERE idx = 'moz_icons_to_pages_iconindex'"
+  );
+  Assert.equal(
+    rows.length,
+    1,
+    "moz_icons_to_pages_iconindex should be analyzed after migration"
   );
 });

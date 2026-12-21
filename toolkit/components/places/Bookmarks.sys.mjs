@@ -63,6 +63,7 @@
 const lazy = {};
 
 ChromeUtils.defineESModuleGetters(lazy, {
+  PlacesDBUtils: "resource://gre/modules/PlacesDBUtils.sys.mjs",
   PlacesSyncUtils: "resource://gre/modules/PlacesSyncUtils.sys.mjs",
   PlacesUtils: "resource://gre/modules/PlacesUtils.sys.mjs",
 });
@@ -621,6 +622,7 @@ export var Bookmarks = Object.freeze({
         urlsThatMightNeedPlaces,
         lastAddedForParent
       );
+      lazy.PlacesDBUtils.scheduleOptimize(insertInfos.length);
 
       // Now update the indices of root items in the objects we return.
       // These may be wrong if someone else modified the table between

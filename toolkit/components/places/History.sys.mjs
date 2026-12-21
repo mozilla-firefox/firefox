@@ -95,6 +95,7 @@ import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
 const lazy = {};
 
 ChromeUtils.defineESModuleGetters(lazy, {
+  PlacesDBUtils: "resource://gre/modules/PlacesDBUtils.sys.mjs",
   PlacesUtils: "resource://gre/modules/PlacesUtils.sys.mjs",
 });
 
@@ -329,15 +330,17 @@ export var History = Object.freeze({
       throw new TypeError(`onError: ${onError} is not a valid function`);
     }
 
+    let visitCount = 0;
     for (let pageInfo of pageInfos) {
       let info = lazy.PlacesUtils.validatePageInfo(pageInfo);
       infos.push(info);
+      visitCount += info.visits.length;
     }
 
     return lazy.PlacesUtils.withConnectionWrapper(
       "History.sys.mjs: insertMany",
       db => insertMany(db, infos, onResult, onError)
-    );
+    ).finally(() => lazy.PlacesDBUtils.scheduleOptimize(visitCount));
   },
 
   /**

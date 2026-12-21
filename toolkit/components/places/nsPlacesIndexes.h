@@ -5,6 +5,14 @@
 #ifndef nsPlacesIndexes_h_
 #define nsPlacesIndexes_h_
 
+/**
+ * When a migration adds an index to an existing table, analyze the new index
+ * right after creating it, e.g. "ANALYZE favicons.moz_icons_to_pages_iconindex"
+ * (schema and full index name). Otherwise the next PRAGMA optimize finds an
+ * index without statistics and analyzes the whole table, reading every index
+ * of it, which can take long on large databases.
+ */
+
 #define CREATE_IDX_IN_SCHEMA(__schema, __name, __table, __columns, __type)   \
   nsLiteralCString("CREATE " __type " INDEX IF NOT EXISTS " __schema __table \
                    "_" __name " ON " __table " (" __columns ")")

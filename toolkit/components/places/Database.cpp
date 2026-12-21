@@ -1583,6 +1583,9 @@ nsresult Database::InitSchema(bool* aDatabaseMigrated) {
     rv = mMainConn->ExecuteSimpleSQL(
         CREATE_IDX_MOZ_ICONS_TO_PAGES_ICON("favicons."));
     NS_ENSURE_SUCCESS(rv, rv);
+    rv = mMainConn->ExecuteSimpleSQL(
+        "ANALYZE favicons.moz_icons_to_pages_iconindex"_ns);
+    NS_ENSURE_SUCCESS(rv, rv);
 
     // The bookmarks roots get initialized in CheckRoots().
   }
@@ -2495,8 +2498,11 @@ nsresult Database::MigrateV88Up() {
 }
 
 nsresult Database::MigrateV89Up() {
-  return mMainConn->ExecuteSimpleSQL(
+  nsresult rv = mMainConn->ExecuteSimpleSQL(
       CREATE_IDX_MOZ_ICONS_TO_PAGES_ICON("favicons."));
+  NS_ENSURE_SUCCESS(rv, rv);
+  return mMainConn->ExecuteSimpleSQL(
+      "ANALYZE favicons.moz_icons_to_pages_iconindex"_ns);
 }
 
 int64_t Database::CreateMobileRoot() {
@@ -2645,13 +2651,6 @@ void Database::Shutdown() {
   DispatchToAsyncThread(event);
 
   mClosed = true;
-
-  // Execute PRAGMA optimize as last step, this will ensure proper database
-  // performance across restarts. The 0x12 flags mean: run ANALYZE on tables
-  // that might benefit (0x02), with a row limit to keep runtime bounded (0x10).
-  nsCOMPtr<mozIStoragePendingStatement> ps;
-  MOZ_ALWAYS_SUCCEEDS(mMainConn->ExecuteSimpleSQLAsync(
-      "PRAGMA optimize(0x12)"_ns, nullptr, getter_AddRefs(ps)));
 
   if (NS_FAILED(mMainConn->AsyncClose(connectionShutdown))) {
     (void)connectionShutdown->Complete(NS_ERROR_UNEXPECTED, nullptr);

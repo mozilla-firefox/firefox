@@ -62,6 +62,7 @@ const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
   Async: "resource://services-common/async.sys.mjs",
   Log: "resource://gre/modules/Log.sys.mjs",
+  PlacesDBUtils: "resource://gre/modules/PlacesDBUtils.sys.mjs",
   PlacesSyncUtils: "resource://gre/modules/PlacesSyncUtils.sys.mjs",
   PlacesUtils: "resource://gre/modules/PlacesUtils.sys.mjs",
 });
@@ -586,6 +587,7 @@ export class SyncedBookmarksMirror {
           // main connection changes Places between the time we finish merging,
           // and the time we notify observers.
           await observersToNotify.notifyAll();
+          lazy.PlacesDBUtils.scheduleOptimize(observersToNotify.addedCount);
         } catch (ex) {
           // Places relies on observer notifications to update internal caches.
           // If notifying observers failed, these caches may be inconsistent,
@@ -2104,6 +2106,7 @@ class BookmarkObserverRecorder {
     this.signal = signal;
     this.placesEvents = [];
     this.shouldInvalidateKeywords = false;
+    this.addedCount = 0;
   }
 
   /**
@@ -2383,6 +2386,7 @@ class BookmarkObserverRecorder {
   }
 
   noteItemAdded(info) {
+    this.addedCount++;
     this.placesEvents.push(
       new PlacesBookmarkAddition({
         id: info.id,

@@ -46,3 +46,5 @@ prefs = ["security.storage.encryption.sqlite.enabled=false"]
 ["test_preventive_maintenance_checkAndFixDatabase.js"]
 
 ["test_preventive_maintenance_runTasks.js"]
+
+["test_schedule_optimize.js"]
