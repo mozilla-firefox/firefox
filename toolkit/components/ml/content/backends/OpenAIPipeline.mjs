@@ -462,6 +462,7 @@ export class OpenAIPipeline {
         defaultHeaders: {
           "user-agent": userAgent,
           ...extraHeaders,
+          ...request.requestHeaders,
           "service-type": serviceType || "ai",
           // Omitted when unset rather than defaulted to "chat": a service that
           // enumerates the purposes it accepts rejects the ones it does not

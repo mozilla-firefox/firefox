@@ -92,3 +92,5 @@ firefox-appdir = "browser"
 ["test_engine_build_object_form.js"]
 
 ["test_intent_classifier.js"]
+
+["test_openAIEngine_mockErrorHeaders.js"]

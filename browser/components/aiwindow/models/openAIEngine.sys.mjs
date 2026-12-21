@@ -17,6 +17,8 @@ import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
 const APIKEY_PREF = "browser.smartwindow.apiKey";
 const ENDPOINT_PREF = "browser.smartwindow.endpoint";
 const CUSTOM_ENDPOINT_PREF = "browser.smartwindow.customEndpoint";
+const MLPA_MOCK_ERROR_PREF = "browser.smartwindow.mlpa.mockError";
+const MLPA_FASTLY_KEY_PREF = "browser.smartwindow.mlpa.fastlyKey";
 const CUSTOM_MODEL_CHOICE_ID = "0";
 const DEFAULT_ENGINE_ID = "smart-openai";
 
@@ -378,7 +380,8 @@ export class openAIEngine {
    * @returns {object}                  LLM response
    */
   async _runWithAuth(content) {
-    const { signal, ...engineContent } = content;
+    const { signal, ...rest } = content;
+    const engineContent = this.#withMockError(rest);
     try {
       return await this.#runEngine(engineContent, signal);
     } catch (ex) {
@@ -450,6 +453,44 @@ export class openAIEngine {
       this.#apiKey,
       this.#maxRetries
     );
+  }
+
+  /**
+   * Asks MLPA to answer with the error code from the mock error pref, for
+   * testing error handling end to end.
+   *
+   * @param {object} request
+   * @returns {object}
+   */
+  #withMockError(request) {
+    const mockErrorHeaders = openAIEngine.mockErrorHeaders("chat");
+    if (!Object.keys(mockErrorHeaders).length || !this.#usesMLPA) {
+      return request;
+    }
+    return {
+      ...request,
+      requestHeaders: { ...request.requestHeaders, ...mockErrorHeaders },
+    };
+  }
+
+  /**
+   * The mock error pref is a JSON object mapping a target to the error code
+   * sent to MLPA as is, e.g. {"chat": 12, "refresh": "upstream-501"}.
+   *
+   * @param {"chat"|"refresh"|"issue"} target The kind of MLPA request
+   * @returns {object} The Fastly key header when one is set, plus a header
+   *   asking MLPA to answer with the error code the pref sets for target
+   */
+  static mockErrorHeaders(target) {
+    const headers = {};
+    if (openAIEngine.mlpaFastlyKey) {
+      headers["x-fastly-request"] = openAIEngine.mlpaFastlyKey;
+    }
+    const code = openAIEngine.mlpaMockError[target];
+    if (code) {
+      headers["x-mlpa-mock-error"] = String(code);
+    }
+    return headers;
   }
 
   /**
@@ -535,7 +576,8 @@ export class openAIEngine {
    */
   async *_runWithGeneratorAuth(options) {
     // AbortSignal cannot be cloned via postMessage (structured clone algorithm).
-    const { signal, ...engineOptions } = options;
+    const { signal, ...rest } = options;
+    const engineOptions = this.#withMockError(rest);
     try {
       yield* this.#streamEngine(engineOptions, signal);
     } catch (ex) {
@@ -642,3 +684,25 @@ async function* yieldUntilAborted(generator, signal) {
 XPCOMUtils.defineLazyPreferenceGetter(openAIEngine, "endpoint", ENDPOINT_PREF);
 
 XPCOMUtils.defineLazyPreferenceGetter(openAIEngine, "apiKey", APIKEY_PREF);
+
+XPCOMUtils.defineLazyPreferenceGetter(
+  openAIEngine,
+  "mlpaFastlyKey",
+  MLPA_FASTLY_KEY_PREF,
+  ""
+);
+
+XPCOMUtils.defineLazyPreferenceGetter(
+  openAIEngine,
+  "mlpaMockError",
+  MLPA_MOCK_ERROR_PREF,
+  "{}",
+  null,
+  value => {
+    try {
+      return JSON.parse(value) ?? {};
+    } catch {
+      return {};
+    }
+  }
+);

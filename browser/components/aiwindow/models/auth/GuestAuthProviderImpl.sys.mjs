@@ -46,6 +46,18 @@ const lazy = XPCOMUtils.declareLazy({
 });
 
 /**
+ * The mock guest routes answer with JSON only, so tab sign-in, which waits for
+ * a redirect, never uses them.
+ *
+ * @param {"refresh"|"issue"} target The kind of MLPA request
+ * @returns {string} The path prefix of the MLPA mock routes when the mock
+ *   error pref sets a code for target, otherwise an empty string
+ */
+function mockPathPrefix(target) {
+  return lazy.openAIEngine.mlpaMockError[target] ? "/mock" : "";
+}
+
+/**
  * AuthProviderImpl that obtains a guest token from MLPA, without an account.
  */
 export class GuestAuthProviderImpl extends AuthProviderImpl {
@@ -172,14 +184,18 @@ export class GuestAuthProviderImpl extends AuthProviderImpl {
     let response;
     try {
       const origin = new URL(lazy.openAIEngine.endpoint).origin;
-      response = await fetch(`${origin}${REFRESH_PATH}`, {
-        method: "POST",
-        credentials: "omit",
-        headers: {
-          Accept: "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-      });
+      response = await fetch(
+        `${origin}${mockPathPrefix("refresh")}${REFRESH_PATH}`,
+        {
+          method: "POST",
+          credentials: "omit",
+          headers: {
+            Accept: "application/json",
+            Authorization: `Bearer ${token}`,
+            ...lazy.openAIEngine.mockErrorHeaders("refresh"),
+          },
+        }
+      );
     } catch (error) {
       console.error("Error refreshing the guest token:", error);
       return REFRESH_TRANSIENT;
@@ -259,13 +275,20 @@ export class GuestAuthProviderImpl extends AuthProviderImpl {
 
     const origin = new URL(lazy.openAIEngine.endpoint).origin;
     const state = crypto.randomUUID();
-    const url = `${origin}${VERIFY_PATH}?state=${encodeURIComponent(state)}`;
+    const query = `?state=${encodeURIComponent(state)}`;
 
     if (lazy.mode === "tab") {
-      return this.#signInWithTab(browser, url, origin, state);
+      return this.#signInWithTab(
+        browser,
+        `${origin}${VERIFY_PATH}${query}`,
+        origin,
+        state
+      );
     }
     try {
-      return await this.#signInWithFetch(url);
+      return await this.#signInWithFetch(
+        `${origin}${mockPathPrefix("issue")}${VERIFY_PATH}${query}`
+      );
     } catch (error) {
       await lazy.AccessSpotlight.showAccessError(
         browser,
@@ -278,7 +301,10 @@ export class GuestAuthProviderImpl extends AuthProviderImpl {
   async #signInWithFetch(url) {
     const response = await fetch(url, {
       credentials: "omit",
-      headers: { Accept: "application/json" },
+      headers: {
+        Accept: "application/json",
+        ...lazy.openAIEngine.mockErrorHeaders("issue"),
+      },
     });
     if (!response.ok) {
       const errorCode = await this.#reportErrorResponse(response);
