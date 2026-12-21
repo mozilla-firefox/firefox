@@ -307,7 +307,6 @@ toolkit/components/extensions/storage/ExtensionStorageComponents.sys.mjs
 toolkit/components/extensions/webrequest/SecurityInfo.sys.mjs
 toolkit/components/extensions/webrequest/WebRequest.sys.mjs
 toolkit/components/extensions/webrequest/WebRequestUpload.sys.mjs
-toolkit/components/mozintl/mozIntl.sys.mjs
 toolkit/components/passwordmgr/BreachAlertStore.sys.mjs
 toolkit/components/passwordmgr/CSV.sys.mjs
 toolkit/components/passwordmgr/InsecurePasswordUtils.sys.mjs
