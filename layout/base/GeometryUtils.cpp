@@ -6,6 +6,7 @@
 
 #include "mozilla/PresShell.h"
 #include "mozilla/SVGUtils.h"
+#include "mozilla/ScrollContainerFrame.h"
 #include "mozilla/dom/BrowserChild.h"
 #include "mozilla/dom/CharacterData.h"
 #include "mozilla/dom/DOMPoint.h"
@@ -157,6 +158,14 @@ static nsRect GetBoxRectForFrame(nsIFrame** aFrame, CSSBoxType aType) {
   }
 
   f = *aFrame;
+  if (f->IsViewportFrame()) {
+    // All box types on Document use the layout viewport, which excludes
+    // classic scrollbars. Match the root element's clientWidth/clientHeight.
+    if (auto* root = f->PresShell()->GetRootScrollContainerFrame()) {
+      return nsRect(nsPoint(), root->GetLayoutSize());
+    }
+  }
+
   switch (aType) {
     case CSSBoxType::Content:
       r = f->GetContentRectRelativeToSelf();
