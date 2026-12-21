@@ -36,6 +36,7 @@ import android.provider.MediaStore;
 import android.text.InputType;
 import android.util.Log;
 import android.util.LruCache;
+import android.view.KeyEvent;
 import android.view.Menu;
 import android.view.MenuInflater;
 import android.view.MenuItem;
@@ -1399,6 +1400,9 @@ public class GeckoViewActivity extends AppCompatActivity
     session.setPictureInPictureDelegate(new ExamplePictureInPictureDelegate());
 
     session.setSelectionActionDelegate(new BasicSelectionActionDelegate(this));
+
+    session.setUnhandledKeyEventDelegate(new ExampleUnhandledKeyEventDelegate());
+
     if (sExtensionManager.extension != null) {
       final WebExtension.SessionController sessionController = session.getWebExtensionController();
       sessionController.setActionDelegate(sExtensionManager.extension, sExtensionManager);
@@ -2274,6 +2278,21 @@ public class GeckoViewActivity extends AppCompatActivity
     }
 
     return mErrorTemplate.replace("$ERROR", error);
+  }
+
+  private static boolean isOnlyCtrlPressed(final KeyEvent event) {
+    final int metaState =
+        event.getModifiers()
+            & (KeyEvent.META_SHIFT_ON | KeyEvent.META_CTRL_ON | KeyEvent.META_ALT_ON);
+    return (metaState & KeyEvent.META_CTRL_ON) == KeyEvent.META_CTRL_ON;
+  }
+
+  private static boolean isOnlyCtrlAndShiftPressed(final KeyEvent event) {
+    final int metaState =
+        event.getModifiers()
+            & (KeyEvent.META_SHIFT_ON | KeyEvent.META_CTRL_ON | KeyEvent.META_ALT_ON);
+    return (metaState & (KeyEvent.META_CTRL_ON | KeyEvent.META_SHIFT_ON))
+        == (KeyEvent.META_CTRL_ON | KeyEvent.META_SHIFT_ON);
   }
 
   private class ExampleHistoryDelegate implements GeckoSession.HistoryDelegate {
@@ -3209,6 +3228,56 @@ public class GeckoViewActivity extends AppCompatActivity
   private class ExampleActivityDelegate implements GeckoView.ActivityContextDelegate {
     public Context getActivityContext() {
       return GeckoViewActivity.this;
+    }
+  }
+
+  private class ExampleUnhandledKeyEventDelegate implements GeckoSession.UnhandledKeyEventDelegate {
+    @Override
+    public boolean willNotifyOfUnhandledKeyEvent(final GeckoSession session, final KeyEvent event) {
+      if (event.getAction() != KeyEvent.ACTION_DOWN
+          || event.getRepeatCount() != 0
+          || !event.isCtrlPressed()) {
+        return false;
+      }
+
+      // We want to handle these key events in onUnhandledKeyEvent().
+      final int keyCode = event.getKeyCode();
+      switch (keyCode) {
+        case KeyEvent.KEYCODE_LEFT_BRACKET:
+        case KeyEvent.KEYCODE_PERIOD:
+        case KeyEvent.KEYCODE_RIGHT_BRACKET:
+          return !event.isShiftPressed() && !event.isAltPressed();
+        case KeyEvent.KEYCODE_R:
+          // Ctrl+R or Ctrl+Shift+R
+          return !event.isAltPressed();
+        default:
+          break;
+      }
+      return false;
+    }
+
+    @Override
+    public void onUnhandledKeyEvent(final GeckoSession session, final KeyEvent event) {
+      final int keyCode = event.getKeyCode();
+      switch (keyCode) {
+        case KeyEvent.KEYCODE_LEFT_BRACKET:
+          session.goBack();
+          break;
+        case KeyEvent.KEYCODE_PERIOD:
+          session.stop();
+          break;
+        case KeyEvent.KEYCODE_RIGHT_BRACKET:
+          session.goForward();
+          break;
+        case KeyEvent.KEYCODE_R:
+          session.reload(
+              event.isShiftPressed()
+                  ? GeckoSession.LOAD_FLAGS_BYPASS_CACHE
+                  : GeckoSession.LOAD_FLAGS_NONE);
+          break;
+        default:
+          break;
+      }
     }
   }
 }
