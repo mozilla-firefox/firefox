@@ -34,7 +34,6 @@ class UnifiedTrustPanelTest : BaseTest() {
     }
 
     // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/3186718
-    // Converted from legacy UnifiedTrustPanelTest.verifySecurePageConnectionFromQuickSettingsWithNoTrackersTest
     @SmokeTest
     @Test
     fun verifySecurePageConnectionFromQuickSettingsWithNoTrackersTest() {

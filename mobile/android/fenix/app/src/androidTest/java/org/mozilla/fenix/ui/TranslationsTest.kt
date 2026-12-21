@@ -42,34 +42,6 @@ class TranslationsTest {
 
     @get:Rule(order = 2) val memoryLeaksRule = DetectMemoryLeaksRule(composeTestRule = { composeTestRule })
 
-    // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/2437107
-    @Converted(
-        replacedBy =
-            ["org.mozilla.fenix.ui.efficiency.tests.TranslationsTest#verifyMainMenuTranslationButtonFunctionalityTest"],
-        bug = 2060217,
-        since = "2026-08",
-    )
-    @SmokeTest
-    @Test
-    fun verifyMainMenuTranslationButtonFunctionalityTest() {
-        val testPage = mockWebServer.firstForeignWebPageAsset
-
-        navigationToolbar(composeTestRule) {}.enterURLAndEnterToBrowser(testPage.url) {}
-        translationsRobot(composeTestRule) {
-                verifyTranslationSheetIsDisplayed(isDisplayed = true)
-            }
-            .clickNotNowButton {}
-            .openThreeDotMenu {
-                clickTheMoreButton()
-            }
-            .clickTranslateButton {
-                verifyTranslationSheetIsDisplayed(isDisplayed = true)
-            }
-            .clickTranslateButton {
-                verifyPageContent("Article of the day")
-            }
-    }
-
     // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/3105333
     @Converted(
         replacedBy =

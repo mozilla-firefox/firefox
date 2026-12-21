@@ -8,8 +8,6 @@ import androidx.compose.ui.test.junit4.v2.AndroidComposeTestRule as AndroidCompo
 import androidx.test.espresso.Espresso.closeSoftKeyboard
 import org.junit.Rule
 import org.junit.Test
-import org.mozilla.fenix.customannotations.Converted
-import org.mozilla.fenix.customannotations.SmokeTest
 import org.mozilla.fenix.helpers.FenixTestRule
 import org.mozilla.fenix.helpers.HomeActivityIntentTestRule
 import org.mozilla.fenix.helpers.MatcherHelper.itemWithResId
@@ -60,42 +58,6 @@ class AddressAutofillTest {
         AndroidComposeTestRuleV2(HomeActivityIntentTestRule.withDefaultSettingsOverrides()) { it.activity }
 
     @get:Rule(order = 2) val memoryLeaksRule = DetectMemoryLeaksRule(composeTestRule = { composeTestRule })
-
-    // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/3205329
-    @Converted(
-        replacedBy = ["org.mozilla.fenix.ui.efficiency.tests.AddressAutofillTest#verifyAddressAutofillTest"],
-        bug = 2057958,
-        since = "2026-07",
-    )
-    @SmokeTest
-    @Test
-    fun verifyAddressAutofillTest() {
-        val addressFormPage = mockWebServer.addressFormAsset
-
-        autofillScreen(composeTestRule) {
-                fillAndSaveAddress(
-                    composeTestRule,
-                    address = firstAddress,
-                    navigateToAutofillSettings = true,
-                )
-            }
-            .goBack {}
-            .goBack(composeTestRule) {}
-        navigationToolbar(composeTestRule) {}
-            .enterURLAndEnterToBrowser(addressFormPage.url) {
-                clickPageObject(composeTestRule, itemWithResId("streetAddress"))
-                clickSelectAddressButton()
-                clickPageObject(
-                    composeTestRule,
-                    itemWithResIdContainingText(
-                        "$packageName:id/address_name",
-                        "Harrison Street",
-                    ),
-                )
-                waitForAppWindowToBeUpdated()
-                verifyAutofilledAddress("Harrison Street")
-            }
-    }
 
     // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/3205316
     @Test

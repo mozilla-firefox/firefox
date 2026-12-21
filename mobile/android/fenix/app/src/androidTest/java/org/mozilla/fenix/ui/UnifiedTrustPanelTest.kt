@@ -12,7 +12,6 @@ import androidx.test.rule.ActivityTestRule
 import org.junit.Rule
 import org.junit.Test
 import org.mozilla.fenix.IntentReceiverActivity
-import org.mozilla.fenix.customannotations.Converted
 import org.mozilla.fenix.customannotations.SmokeTest
 import org.mozilla.fenix.ext.components
 import org.mozilla.fenix.helpers.DataGenerationHelper.createCustomTabIntent
@@ -43,48 +42,6 @@ class UnifiedTrustPanelTest {
         )
 
     @get:Rule(order = 2) val memoryLeaksRule = DetectMemoryLeaksRule(composeTestRule = { composeTestRule })
-
-    // TestRail: https://mozilla.testrail.io/index.php?/cases/view/3186718
-    @Converted(
-        replacedBy =
-            [
-                "org.mozilla.fenix.ui.efficiency.tests.UnifiedTrustPanelTest#verifySecurePageConnectionFromQuickSettingsWithNoTrackersTest"
-            ],
-        bug = 2057420,
-        since = "2026-07",
-    )
-    @SmokeTest
-    @Test
-    fun verifySecurePageConnectionFromQuickSettingsWithNoTrackersTest() {
-        val firstPage = "https://mozilla-mobile.github.io/testapp"
-
-        navigationToolbar(composeTestRule) {}
-            .enterURLAndEnterToBrowser(firstPage.toUri()) {
-                verifyPageContent("Lets test!")
-            }
-        navigationToolbar(composeTestRule) {}
-            .openUnifiedTrustPanel {
-                verifyUnifiedTrustPanelItems(
-                    composeTestRule = composeTestRule,
-                    webSite = "Test App",
-                    webSiteURL = firstPage.toUri().host.toString(),
-                    isTheWebSiteSecure = true,
-                    isEnhancedTrackingProtectionEnabled = true,
-                    isTrackerBlockingEnabled = true,
-                    areTrackersBlocked = false,
-                )
-                clickTheEnhancedTrackingProtectionOption(composeTestRule)
-                verifyUnifiedTrustPanelItems(
-                    composeTestRule = composeTestRule,
-                    webSite = "Test App",
-                    webSiteURL = firstPage.toUri().host.toString(),
-                    isEnhancedTrackingProtectionEnabled = false,
-                    isTheWebSiteSecure = true,
-                    isTrackerBlockingEnabled = false,
-                    areTrackersBlocked = false,
-                )
-            }
-    }
 
     // TestRail: https://mozilla.testrail.io/index.php?/cases/view/3186719
     @Test

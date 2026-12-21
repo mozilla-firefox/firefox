@@ -138,41 +138,6 @@ class MainMenuTest {
             }
     }
 
-    // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/3080111
-    @Converted(
-        replacedBy = ["org.mozilla.fenix.ui.efficiency.tests.MainMenuTest#verifyTheTranslatePageSubMenuOptionTest"],
-        bug = 2049332,
-        since = "2026-07",
-    )
-    @SmokeTest
-    @Test
-    fun verifyTheTranslatePageSubMenuOptionTest() {
-        val testPage = mockWebServer.firstForeignWebPageAsset
-
-        navigationToolbar(composeTestRule) {}
-            .enterURLAndEnterToBrowser(testPage.url) {}
-            .openThreeDotMenu {
-                clickTheMoreButton()
-            }
-            .clickTranslateButton {
-                verifyTranslationSheetIsDisplayed(isDisplayed = true)
-            }
-            .clickTranslateButton {}
-            .openThreeDotMenu {
-                clickTheMoreButton()
-            }
-            .clickTranslatedButton {
-                verifyTranslationSheetIsDisplayed(isDisplayed = true)
-            }
-            .clickShowOriginalButton {
-                verifyPageContent(testPage.content)
-            }
-            .openThreeDotMenu {
-                clickTheMoreButton()
-                verifyTranslatePageButton()
-            }
-    }
-
     // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/3080898
     @Test
     fun verifyTheFindInPageOptionInPDFsTest() {
