@@ -243,6 +243,29 @@ def DisableStlWrapping():
     COMPILE_FLAGS["STL"] = []
 
 
+#####################################
+#    /!\ /!\ DANGER Zone /!\ /!\    #
+#                                   #
+# Use with care and make sure the   #
+# enabled exceptions cannot leak    #
+# outside of the code's boundaries. #
+#                                   #
+#   Requires DisableStlWrapping()   #
+#####################################
+@template
+def EnableExceptions():
+    if CONFIG["CC_TYPE"] == "clang-cl":
+        CXXFLAGS += ["/EHs", "/GR"]
+    else:
+        CXXFLAGS += ["-fexceptions", "-frtti"]
+
+    if CONFIG["TARGET_OS"] == "WINNT":
+        CXXFLAGS += ["-U_HAS_EXCEPTIONS", "-D_HAS_EXCEPTIONS=1"]
+
+    if COMPILE_FLAGS.get("STL"):
+        die("Should call DisableStlWrapping() before calling EnableExceptions()")
+
+
 @template
 def NoVisibilityFlags():
     COMPILE_FLAGS["VISIBILITY"] = []

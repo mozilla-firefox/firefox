@@ -102,14 +102,9 @@ SOURCES[
 # so we enable exceptions and wrap zucchini entry points to convert any std::bad_alloc
 # exception thrown during patch application into a BSPATCH_MEM_ERROR failure status
 # code. Follow isMemoryAllocationErrorCode() from UpdateService.sys.mjs for details.
-if CONFIG["CC_TYPE"] == "clang-cl":
-    CXXFLAGS += ["/EHs", "/GR"]
-else:
-    CXXFLAGS += ["-fexceptions", "-frtti"]
+EnableExceptions()
 
 if CONFIG["TARGET_OS"] == "WINNT":
-    CXXFLAGS += ["-U_HAS_EXCEPTIONS", "-D_HAS_EXCEPTIONS=1"]
-
     USE_STATIC_MSVCRT = True
 
     SOURCES += [
