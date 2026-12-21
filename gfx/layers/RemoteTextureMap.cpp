@@ -9,6 +9,7 @@
 
 #include "SharedSurface.h"
 #include "mozilla/StaticPrefs_gfx.h"
+#include "mozilla/TimeStamp.h"
 #include "mozilla/ipc/ProtocolUtils.h"
 #include "mozilla/layers/BufferTexture.h"
 #include "mozilla/layers/CompositorThread.h"
@@ -1024,8 +1025,8 @@ bool RemoteTextureMap::WaitForRemoteTextureOwner(
 
   auto* owner = GetTextureOwner(lock, ownerId, forChildID);
   // Wait for the texture owner to be registered and for its first texture to
-  // be pushed.
-  const TimeDuration timeout = TimeDuration::FromMilliseconds(10000);
+  // be pushed. Unrelated notifications must not extend this wait.
+  const auto deadline = TimeStamp::Now() + TimeDuration::FromSeconds(10);
   while (!owner || (!owner->mLatestTextureHost &&
                     owner->mWaitingTextureDataHolders.empty())) {
     if (owner && (owner->mIsContextLost || owner->mDeferUnregister)) {
@@ -1036,8 +1037,9 @@ bool RemoteTextureMap::WaitForRemoteTextureOwner(
       // The owner has already gone away, so it will never be pushed to.
       return false;
     }
-    CVStatus status = mMonitor.Wait(timeout);
-    if (status == CVStatus::Timeout) {
+    const auto remaining = deadline - TimeStamp::Now();
+    if (remaining <= TimeDuration() ||
+        mMonitor.Wait(remaining) == CVStatus::Timeout) {
       return false;
     }
     owner = GetTextureOwner(lock, ownerId, forChildID);
@@ -1301,7 +1303,7 @@ bool RemoteTextureMap::WaitRemoteTextureReady(const RemoteTextureInfo& aInfo) {
 
   auto* owner = GetTextureOwner(lock, aInfo.mOwnerId, aInfo.mForChildID);
   if (aInfo.mWaitForRemoteTextureOwner) {
-    const TimeDuration timeout = TimeDuration::FromMilliseconds(10000);
+    const auto deadline = TimeStamp::Now() + TimeDuration::FromSeconds(10);
     while (!owner || (!owner->mLatestTextureHost &&
                       owner->mWaitingTextureDataHolders.empty())) {
       if (owner && (owner->mIsContextLost || owner->mDeferUnregister)) {
@@ -1315,8 +1317,9 @@ bool RemoteTextureMap::WaitRemoteTextureReady(const RemoteTextureInfo& aInfo) {
         // nothing can use the remote texture any more.
         return false;
       }
-      CVStatus status = mMonitor.Wait(timeout);
-      if (status == CVStatus::Timeout) {
+      const auto remaining = deadline - TimeStamp::Now();
+      if (remaining <= TimeDuration() ||
+          mMonitor.Wait(remaining) == CVStatus::Timeout) {
         return false;
       }
       owner = GetTextureOwner(lock, aInfo.mOwnerId, aInfo.mForChildID);
@@ -1336,15 +1339,17 @@ bool RemoteTextureMap::WaitRemoteTextureReady(const RemoteTextureInfo& aInfo) {
     return false;
   }
 
-  const TimeDuration timeout = TimeDuration::FromMilliseconds(1000);
+  // The texture wait has its own deadline after the owner wait.
+  const auto deadline = TimeStamp::Now() + TimeDuration::FromSeconds(1);
 
   while (owner->mLatestPushedTextureId < aInfo.mTextureId) {
     if (owner->mDeferUnregister) {
       // The owner is going away, so no more textures will be pushed.
       return false;
     }
-    CVStatus status = mMonitor.Wait(timeout);
-    if (status == CVStatus::Timeout) {
+    const auto remaining = deadline - TimeStamp::Now();
+    if (remaining <= TimeDuration() ||
+        mMonitor.Wait(remaining) == CVStatus::Timeout) {
       MOZ_ASSERT_UNREACHABLE("unexpected to be called");
       gfxCriticalNoteOnce << "Remote texture wait time out id:"
                           << uint64_t(aInfo.mTextureId);
