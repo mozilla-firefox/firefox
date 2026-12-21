@@ -7601,13 +7601,6 @@
   value: 0
   mirror: once
 
-#if defined(XP_DARWIN)
-- name: gfx.cairo_quartz_cg_layer.enabled
-  type: bool
-  value: true
-  mirror: always
-#endif
-
 - name: gfx.canvas.accelerated
   type: bool
 #if defined(XP_MACOSX) || defined(XP_LINUX) && !defined(ANDROID)
