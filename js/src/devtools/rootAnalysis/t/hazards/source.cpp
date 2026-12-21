@@ -776,6 +776,42 @@ void partial_assignments() {
   usecell(aav2.a2.cell);
 }
 
+// Moving a value out of a variable reads it, so a GC between the variable's
+// initialization and the move is a hazard, whether or not the move also ends the
+// variable's live range.
+struct InlineMoveHolder {
+  Cell* cell;
+  explicit InlineMoveHolder(Cell* c) : cell(c) {}
+  InlineMoveHolder(InlineMoveHolder&& o) : cell(o.cell) { o.cell = nullptr; }
+};
+struct ExternMoveHolder {
+  Cell* cell;
+  explicit ExternMoveHolder(Cell* c) : cell(c) {}
+  ExternMoveHolder(ExternMoveHolder&& o);
+};
+struct TrivialHolder {
+  Cell* cell;
+};
+extern void consume_cell(Cell*);
+extern void consume_cell_rref(Cell*&&);
+extern void consume_inline(InlineMoveHolder);
+extern void consume_extern(ExternMoveHolder);
+extern void consume_trivial(TrivialHolder);
+
+void move_uses() {
+  Cell* mv_byvalue = makecell();
+  Cell* mv_rref = makecell();
+  InlineMoveHolder mv_inline(makecell());
+  ExternMoveHolder mv_extern(makecell());
+  TrivialHolder mv_trivial{makecell()};
+  GC();
+  consume_cell(std::move(mv_byvalue));    // reads through the moved reference
+  consume_cell_rref(std::move(mv_rref));  // passes the moved reference itself
+  consume_inline(std::move(mv_inline));   // move constructs the parameter
+  consume_extern(std::move(mv_extern));   // move constructs the parameter
+  consume_trivial(std::move(mv_trivial));  // copies through the reference
+}
+
 void closure() {
   for (int i = 0; i < 10; i++) {
     GC();
