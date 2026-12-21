@@ -272,7 +272,7 @@ export class TelemetryEngine {
                 conversation,
                 def.params ?? {}
               ),
-            def.sampling_probability ?? 1.0,
+            (def.sampling_probability ?? 100) / 100,
             def.description ?? ""
           )
       );
