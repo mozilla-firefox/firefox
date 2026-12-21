@@ -78,6 +78,8 @@ namespace v8 {
 namespace internal {
 namespace regexp {
 
+enum class GlobalCacheMode { Enabled, Disabled };
+
 struct FrameData {
   // Character position at the start of the input, stored as a
   // negative offset from the end of the string (input_end_pointer_).
@@ -91,9 +93,8 @@ struct FrameData {
   void* backtrackStackBase;
   size_t initialBacktrackStackPointer;
 
-  // Copy of the input MatchPairs.
-  int32_t* matches;    // pointer to capture array
-  int32_t numMatches;  // size of capture array
+  int32_t* matches;
+  int32_t pairsPerMatch;
 
   // Whether this regexp can resume after being interrupted. True
   // iff we were invoked from C++.
@@ -102,12 +103,17 @@ struct FrameData {
   // The input string itself. We store it here so that we can root it when
   // interrupted.
   JSString* inputString;
+
+  // Global cache only
+  int32_t successfulMatches;
+  int32_t matchesRemaining;
 };
 
 class SMRegExpMacroAssembler final : public NativeRegExpMacroAssembler {
  public:
   SMRegExpMacroAssembler(JSContext* cx, js::jit::StackMacroAssembler& masm,
-                         Zone* zone, Mode mode, uint32_t num_capture_registers);
+                         Zone* zone, Mode mode, uint32_t num_capture_registers,
+                         GlobalCacheMode global_cache_mode);
   virtual ~SMRegExpMacroAssembler() = default;
 
   virtual int stack_limit_slack_slot_count();
@@ -244,6 +250,7 @@ class SMRegExpMacroAssembler final : public NativeRegExpMacroAssembler {
 
   void CheckBacktrackStackLimit();
 
+  void ResetBacktrackStackPointer();
   void StoreBacktrackStackToMemory();
   void LoadBacktrackStackFromMemory(js::jit::Address backtrackStackBaseAddr);
   void LoadBacktrackStackRegsFromMemory();
@@ -284,9 +291,9 @@ class SMRegExpMacroAssembler final : public NativeRegExpMacroAssembler {
     return js::jit::Address(masm_.getStackPointer(),
                             offsetof(FrameData, matches));
   }
-  js::jit::Address numMatches() {
+  js::jit::Address pairsPerMatch() {
     return js::jit::Address(masm_.getStackPointer(),
-                            offsetof(FrameData, numMatches));
+                            offsetof(FrameData, pairsPerMatch));
   }
   js::jit::Address canResume() {
     return js::jit::Address(masm_.getStackPointer(),
@@ -295,6 +302,14 @@ class SMRegExpMacroAssembler final : public NativeRegExpMacroAssembler {
   js::jit::Address inputString() {
     return js::jit::Address(masm_.getStackPointer(),
                             offsetof(FrameData, inputString));
+  }
+  js::jit::Address successfulMatches() {
+    return js::jit::Address(masm_.getStackPointer(),
+                            offsetof(FrameData, successfulMatches));
+  }
+  js::jit::Address matchesRemaining() {
+    return js::jit::Address(masm_.getStackPointer(),
+                            offsetof(FrameData, matchesRemaining));
   }
 
   // The stack-pointer-relative location of a regexp register.
@@ -354,8 +369,10 @@ class SMRegExpMacroAssembler final : public NativeRegExpMacroAssembler {
   // bound.
   js::jit::NonAssertingLabel entry_label_;
   js::jit::NonAssertingLabel start_label_;
+  js::jit::NonAssertingLabel load_previous_character_label_;
   js::jit::NonAssertingLabel backtrack_label_;
   js::jit::NonAssertingLabel success_label_;
+  js::jit::NonAssertingLabel abnormal_exit_label_;
   js::jit::NonAssertingLabel exit_label_;
   js::jit::NonAssertingLabel stack_overflow_label_;
   js::jit::NonAssertingLabel exit_with_exception_label_;
@@ -411,6 +428,11 @@ class SMRegExpMacroAssembler final : public NativeRegExpMacroAssembler {
   int num_registers_;
   int num_capture_registers_;
   js::jit::LiveRegisterSet savedRegisters_;
+
+  // Irregexp supports a global mode cache where multiple
+  // results are captured in one pass and stored in a larger register
+  // array, to speed up iteration.
+  const GlobalCacheMode globalCacheMode_;
 
  public:
   using TableVector =

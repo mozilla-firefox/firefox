@@ -541,8 +541,9 @@ enum class AssembleResult {
     stack_masm.ref().pushCreator("Assemble() in RegExpAPI.cpp");
 #endif
     uint32_t num_capture_registers = re->pairCount() * 2;
-    masm = MakeUnique<SMRegExpMacroAssembler>(cx, stack_masm.ref(), zone, mode,
-                                              num_capture_registers);
+    masm = MakeUnique<SMRegExpMacroAssembler>(
+        cx, stack_masm.ref(), zone, mode, num_capture_registers,
+        v8::internal::regexp::GlobalCacheMode::Disabled);
     native_masm = static_cast<SMRegExpMacroAssembler*>(masm.get());
   } else {
     masm = MakeUnique<RegExpBytecodeGenerator>(cx->isolate, zone, mode);
@@ -874,9 +875,10 @@ bool CompilePattern(JSContext* cx, MutableHandleRegExpShared re,
 }
 
 RegExpRunStatus ExecuteRaw(jit::JitCode* code, Handle<JSLinearString*> input,
-                           size_t startIndex, VectorMatchPairs* matches) {
+                           size_t startIndex, VectorMatchPairs* matches,
+                           uint32_t pairsPerMatch) {
   bool canResume = true;
-  InputOutputData data(input, startIndex, matches, canResume);
+  InputOutputData data(input, startIndex, matches, canResume, pairsPerMatch);
 
   static_assert(static_cast<int32_t>(RegExpRunStatus::Error()) ==
                 v8::internal::RegExp::kInternalRegExpException);
@@ -927,7 +929,7 @@ RegExpRunStatus Execute(JSContext* cx, MutableHandleRegExpShared re,
   irregexp::RegExpStackScope stackScope(cx->isolate);
 
   if (isCompiled) {
-    return ExecuteRaw(jitCode, input, startIndex, matches);
+    return ExecuteRaw(jitCode, input, startIndex, matches, re->pairCount());
   }
 
   return Interpret(cx, re, input, startIndex, matches);
