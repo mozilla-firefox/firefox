@@ -216,7 +216,6 @@ all_platforms="${all_platforms} --enable-multi-res-encoding --size-limit=8192x46
 all_platforms="${all_platforms} --disable-avx512"
 x86_platforms="--enable-postproc --enable-vp9-postproc --as=yasm"
 runtime_cpu_detect="--enable-runtime-cpu-detect"
-realtime_only="--enable-realtime-only"
 disable_sve="--disable-sve" # Bug 1885585, Bug 1889813
 
 gen_config_files linux/x64 "--target=x86_64-linux-gcc ${all_platforms} ${x86_platforms}"
@@ -226,12 +225,12 @@ gen_config_files mac/ia32 "--target=x86-darwin9-gcc ${all_platforms} ${x86_platf
 gen_config_files win/x64 "--target=x86_64-win64-vs15 ${all_platforms} ${x86_platforms}"
 gen_config_files win/ia32 "--target=x86-win32-gcc ${all_platforms} ${x86_platforms}"
 
-gen_config_files linux/arm "--target=armv7-linux-gcc ${all_platforms} ${runtime_cpu_detect} ${realtime_only}"
-gen_config_files linux/arm64 "--target=arm64-linux-gcc ${all_platforms} ${realtime_only} ${disable_sve}" # Bug 1889813
+gen_config_files linux/arm "--target=armv7-linux-gcc ${all_platforms} ${runtime_cpu_detect}"
+gen_config_files linux/arm64 "--target=arm64-linux-gcc ${all_platforms} ${disable_sve}" # Bug 1889813
 gen_config_files mac/arm64 "--target=arm64-darwin-gcc ${all_platforms}"
-gen_config_files win/aarch64 "--target=arm64-win64-vs15 ${all_platforms} ${realtime_only} ${disable_sve}" # Bug 1885585
+gen_config_files win/aarch64 "--target=arm64-win64-vs15 ${all_platforms} ${disable_sve}" # Bug 1885585
 
-gen_config_files linux/loongarch64 "--target=loongarch64-linux-gcc ${all_platforms} ${runtime_cpu_detect} ${realtime_only}"
+gen_config_files linux/loongarch64 "--target=loongarch64-linux-gcc ${all_platforms} ${runtime_cpu_detect}"
 
 gen_config_files generic "--target=generic-gnu ${all_platforms}"
 

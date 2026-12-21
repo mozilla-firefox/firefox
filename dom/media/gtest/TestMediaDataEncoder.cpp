@@ -1486,36 +1486,38 @@ TEST_F(MediaDataEncoderTest, VP8Inits) {
 
 TEST_F(MediaDataEncoderTest, VP8Encodes) {
   RUN_IF_SUPPORTED(CodecType::VP8, [this]() {
-    // Encode one VPX frame.
-    RefPtr<MediaDataEncoder> e = CreateVP8Encoder();
-    EXPECT_TRUE(EnsureInit(e));
-    MediaDataEncoder::EncodedData output =
-        GET_OR_RETURN_ON_ERROR(Encode(e, 1UL, mData));
-    EXPECT_EQ(output.Length(), 1UL);
-    VPXDecoder::VPXStreamInfo info;
-    EXPECT_TRUE(
-        VPXDecoder::GetStreamInfo(*output[0], info, VPXDecoder::Codec::VP8));
-    EXPECT_EQ(info.mKeyFrame, output[0]->mKeyframe);
-    if (info.mKeyFrame) {
-      EXPECT_EQ(info.mImage, kImageSize);
-    }
-    WaitForShutdown(e);
-
-    // Encode multiple VPX frames.
-    e = CreateVP8Encoder();
-    EXPECT_TRUE(EnsureInit(e));
-    output = GET_OR_RETURN_ON_ERROR(Encode(e, NUM_FRAMES, mData));
-    EXPECT_EQ(output.Length(), NUM_FRAMES);
-    for (auto frame : output) {
+    for (Usage usage : {Usage::Record, Usage::Realtime}) {
+      // Encode one VPX frame.
+      RefPtr<MediaDataEncoder> e = CreateVP8Encoder(usage);
+      EXPECT_TRUE(EnsureInit(e));
+      MediaDataEncoder::EncodedData output =
+          GET_OR_RETURN_ON_ERROR(Encode(e, 1UL, mData));
+      EXPECT_EQ(output.Length(), 1UL);
       VPXDecoder::VPXStreamInfo info;
       EXPECT_TRUE(
-          VPXDecoder::GetStreamInfo(*frame, info, VPXDecoder::Codec::VP8));
-      EXPECT_EQ(info.mKeyFrame, frame->mKeyframe);
+          VPXDecoder::GetStreamInfo(*output[0], info, VPXDecoder::Codec::VP8));
+      EXPECT_EQ(info.mKeyFrame, output[0]->mKeyframe);
       if (info.mKeyFrame) {
         EXPECT_EQ(info.mImage, kImageSize);
       }
+      WaitForShutdown(e);
+
+      // Encode multiple VPX frames.
+      e = CreateVP8Encoder(usage);
+      EXPECT_TRUE(EnsureInit(e));
+      output = GET_OR_RETURN_ON_ERROR(Encode(e, NUM_FRAMES, mData));
+      EXPECT_EQ(output.Length(), NUM_FRAMES);
+      for (auto frame : output) {
+        VPXDecoder::VPXStreamInfo info;
+        EXPECT_TRUE(
+            VPXDecoder::GetStreamInfo(*frame, info, VPXDecoder::Codec::VP8));
+        EXPECT_EQ(info.mKeyFrame, frame->mKeyframe);
+        if (info.mKeyFrame) {
+          EXPECT_EQ(info.mImage, kImageSize);
+        }
+      }
+      WaitForShutdown(e);
     }
-    WaitForShutdown(e);
   });
 }
 
