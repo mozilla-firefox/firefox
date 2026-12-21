@@ -8,7 +8,6 @@ const lazy = XPCOMUtils.declareLazy({
   GeolocationUtils:
     "moz-src:///browser/components/urlbar/private/GeolocationUtils.sys.mjs",
   ObliviousHTTP: "resource://gre/modules/ObliviousHTTP.sys.mjs",
-  Region: "resource://gre/modules/Region.sys.mjs",
   SkippableTimer: "moz-src:///browser/components/urlbar/UrlbarUtils.sys.mjs",
   UrlbarPrefs: "moz-src:///browser/components/urlbar/UrlbarPrefs.sys.mjs",
   UrlbarShared: "chrome://browser/content/urlbar/UrlbarShared.mjs",
@@ -47,8 +46,6 @@ const lazy = XPCOMUtils.declareLazy({
 
 const SEARCH_PARAMS = Object.freeze({
   CLIENT_VARIANTS: "client_variants",
-  COUNTRY: "country",
-  LOCALE: "locale",
   PROVIDERS: "providers",
   QUERY: "q",
   SEQUENCE_NUMBER: "seq",
@@ -234,12 +231,6 @@ export class MerinoClient {
 
     // Start setting search params. Leave session-related params for last.
     url.searchParams.set(SEARCH_PARAMS.QUERY, query);
-    if (lazy.Region.home) {
-      url.searchParams.set(SEARCH_PARAMS.COUNTRY, lazy.Region.home);
-    }
-    if (Services.locale.appLocale) {
-      url.searchParams.set(SEARCH_PARAMS.LOCALE, Services.locale.appLocale);
-    }
 
     let clientVariants = lazy.UrlbarPrefs.get("merinoClientVariants");
     if (clientVariants) {

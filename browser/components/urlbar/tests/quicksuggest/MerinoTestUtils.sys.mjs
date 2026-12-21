@@ -5,7 +5,6 @@ const lazy = {};
 
 ChromeUtils.defineESModuleGetters(lazy, {
   MerinoClient: "moz-src:///browser/components/urlbar/MerinoClient.sys.mjs",
-  Region: "resource://gre/modules/Region.sys.mjs",
   UrlbarPrefs: "moz-src:///browser/components/urlbar/UrlbarPrefs.sys.mjs",
 });
 
@@ -498,24 +497,6 @@ class MockMerinoServer {
     let actual = this.requests.map(req => {
       let params = new URLSearchParams(req.queryString);
       return { params: Object.fromEntries(params) };
-    });
-
-    // Add country and locale to the expected params unless the caller did.
-    expected = expected.map(req => {
-      if (!req.params) {
-        return req;
-      }
-      let r = {
-        ...req,
-        params: { ...req.params },
-      };
-      if (!r.params.hasOwnProperty("country") && lazy.Region.home) {
-        r.params.country = lazy.Region.home;
-      }
-      if (!r.params.hasOwnProperty("locale") && Services.locale.appLocale) {
-        r.params.locale = Services.locale.appLocale;
-      }
-      return r;
     });
 
     this.info("Checking requests");
