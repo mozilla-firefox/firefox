@@ -19,13 +19,13 @@ widget:
       scalar widget.dark_mode.
     bugs:
       - https://bugzil.la/1601846
+      - https://bugzil.la/2089161
     data_reviews:
       - https://bugzil.la/1601846
     notification_emails:
       - layout-telemetry-alerts@mozilla.com
       - cmccormack@mozilla.com
     expires: never
-    telemetry_mirror: WIDGET_DARK_MODE
 
   pointing_devices:
     type: labeled_boolean
@@ -54,12 +54,12 @@ widget:
     time_unit: millisecond
     bugs:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=731004
+      - https://bugzil.la/2089161
     data_reviews:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=731004
     notification_emails:
       - froydnj@mozilla.com
     expires: never
-    telemetry_mirror: IDLE_NOTIFY_IDLE_MS
 
 gfx.features:
   compositor:
