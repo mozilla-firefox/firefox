@@ -21,17 +21,6 @@
     "releaseChannelCollection": "opt-out",
     "description": "Number of tabs opened across all windows, collected at most every 5 minutes whenever the user interacts with the browser in the following ways: open tab/window, page load."
   },
-  "STARTUP_CACHE_REQUESTS": {
-    "record_in_processes": ["main"],
-    "products": ["firefox", "fennec"],
-    "alert_emails": ["dothayer@mozilla.com", "plawless@mozilla.com"],
-    "expires_in_version": "never",
-    "kind": "categorical",
-    "labels": ["HitMemory", "HitDisk", "Miss"],
-    "bug_numbers": [1364235, 1590385, 1623098, 1649954, 1689257, 1754639],
-    "releaseChannelCollection": "opt-out",
-    "description": "Record hits and misses to the startup cache, with categories."
-  },
   "IDLE_NOTIFY_IDLE_MS": {
     "record_in_processes": ["main", "content"],
     "products": ["firefox", "fennec"],

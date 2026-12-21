@@ -29,6 +29,7 @@ startup_cache:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=1649954
       - https://bugzilla.mozilla.org/show_bug.cgi?id=1689257
       - https://bugzilla.mozilla.org/show_bug.cgi?id=1754639
+      - https://bugzil.la/2089168
     data_reviews:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=1364235
       - https://bugzilla.mozilla.org/show_bug.cgi?id=1590385
@@ -40,4 +41,3 @@ startup_cache:
       - dothayer@mozilla.com
       - plawless@mozilla.com
     expires: never
-    telemetry_mirror: h#STARTUP_CACHE_REQUESTS
