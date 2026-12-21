@@ -11,8 +11,8 @@
     let viewBoxes = [null, "0 0 50 50", "0 0 50 20"];
     let promises = [];
     for (viewBox of viewBoxes) {
-      // Without a given width or height the svg should be sized as if a width
-      // of 300px and height of 150px were given.
+      // Without a given width or height, the svg should be sized by
+      // contain-fitting its aspect ratio (if any) within the canvas size.
       promises.push(generateCanvasDrawImageSVG("350", "200", null, null, viewBox));
     }
     Promise.all(promises).then(() => { document.documentElement.className = "" });

@@ -310,8 +310,9 @@ skip == dynamic--inline-resize-window-width.xhtml    pass.svg # Fails way too mu
 random-if(Android) == dynamic--object-svg-unloaded.xhtml     pass.svg
 # == dynamic--object--auto-auto--pct-px.html 
 
-# FIXME(dlrobertson): Blink and WebKit do no not pass the following tests due
-# due to a difference in surface size calculation.
+# FIXME(dlrobertson): Ideally these should be WPTs, but we need to be sure
+# they're correct, and WebKit does not pass the following tests due to a
+# difference in surface size calculation.
 == canvas-drawImage-no-width-or-height.html canvas-drawImage-no-width-or-height-ref.html
 == canvas-drawImage-width-with-no-height.html canvas-drawImage-width-with-no-height-ref.html
 == canvas-drawImage-height-with-no-width.html canvas-drawImage-height-with-no-width-ref.html

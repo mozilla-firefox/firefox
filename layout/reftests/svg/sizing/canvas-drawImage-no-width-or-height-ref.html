@@ -8,10 +8,10 @@
 </style>
 <body>
   <script>
-    let viewBoxes = [null, "0 0 50 50", "0 0 50 20"];
+    let sizes = [{viewBox: null, width: "350px", height: "200px"}, {viewBox: "0 0 50 50", width: "200px", height: "200px"}, {viewBox: "0 0 50 20", width: "350px", height: "140px"}];
     let promises = [];
-    for (viewBox of viewBoxes) {
-      promises.push(generateCanvasDrawImageSVG("350", "200", "300px", "150px", viewBox));
+    for (size of sizes) {
+      promises.push(generateCanvasDrawImageSVG("350", "200", size.width, size.height, size.viewBox));
     }
     Promise.all(promises).then(() => { document.documentElement.className = "" });
   </script>

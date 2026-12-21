@@ -7396,6 +7396,7 @@ SurfaceFromElementResult nsLayoutUtils::SurfaceFromElement(
       //
       // See https://drafts.csswg.org/css-sizing-3/#intrinsic-sizes
       imgWidth = kFallbackIntrinsicWidthInPixels;
+      result.mUsedFallbackWidth = true;
     }
     rv = imgContainer->GetHeight(&imgHeight);
     if (NS_SUCCEEDED(rv)) {
@@ -7408,6 +7409,7 @@ SurfaceFromElementResult nsLayoutUtils::SurfaceFromElement(
       //
       // See https://drafts.csswg.org/css-sizing-3/#intrinsic-sizes
       imgHeight = kFallbackIntrinsicHeightInPixels;
+      result.mUsedFallbackHeight = true;
     }
   }
   result.mIntrinsicSize = IntSize(imgWidth, imgHeight);
