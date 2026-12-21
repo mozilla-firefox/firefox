@@ -301,3 +301,26 @@ add_task(async function test_ask_dropdown_placeholder_without_provider_name() {
     await SpecialPowers.popPrefEnv();
   }
 });
+
+/**
+ * Check that switching tabs closes the bar while the feature gate is on.
+ */
+add_task(async function test_tab_switch_closes_bar() {
+  await SpecialPowers.pushPrefEnv({ set: MORE_ACTIONS_PREFS });
+
+  await BrowserTestUtils.withNewTab("data:text/plain,hi", async browser => {
+    const panel = await showSelectionMenu(browser);
+
+    const hidden = BrowserTestUtils.waitForEvent(panel, "popuphidden");
+    const otherTab = await BrowserTestUtils.openNewForegroundTab(
+      gBrowser,
+      "about:blank"
+    );
+    await hidden;
+    Assert.equal(panel.state, "closed", "Switching tabs closes the bar");
+
+    BrowserTestUtils.removeTab(otherTab);
+  });
+
+  await SpecialPowers.popPrefEnv();
+});

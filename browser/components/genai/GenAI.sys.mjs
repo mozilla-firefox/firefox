@@ -1047,6 +1047,14 @@ export const GenAI = {
         panel.hide();
       }
     });
+    document.defaultView.gBrowser.tabContainer.addEventListener(
+      "TabSelect",
+      () => {
+        if (lazy.highlightToSearchFeatureGate && panel.state != "closed") {
+          panel.hide();
+        }
+      }
+    );
     panel.startDisplay = smartWindow => {
       panel.display = {
         start: ChromeUtils.now(),
