@@ -175,3 +175,40 @@ span {
     "minified source is still correct"
   );
 });
+
+add_task(async function testNoToggleOfUserAgentStylesheets() {
+  await pushPref("devtools.debugger.features.stylesheets-in-debugger", true);
+  const dbg = await initDebuggerWithAbsoluteURL("about:support", "forms.css");
+  await selectSource(dbg, "forms.css");
+
+  info(
+    "Check that the toggle stylesheet visibility button is not present for user agent stylesheets"
+  );
+  const toggleStyleSheetVisibilityButton = findElement(
+    dbg,
+    "toggleStyleSheetVisibilityButton"
+  );
+  ok(
+    !toggleStyleSheetVisibilityButton,
+    "The toggle stylesheet visibility button is not present"
+  );
+
+  info("Check that the read-only lock icon is displayed instead");
+  const readOnlyIcon = await waitFor(() =>
+    findElement(dbg, "readOnlyStyleSheetIcon")
+  );
+  ok(readOnlyIcon, "The read-only lock icon is displayed");
+  ok(
+    readOnlyIcon.getAttribute("title"),
+    "The read-only lock icon has a localized tooltip"
+  );
+
+  info("Check that the pretty print button is not present");
+  ok(
+    !findElement(dbg, "prettyPrintButton"),
+    "The pretty print button is not present for user agent stylesheets"
+  );
+
+  info("Check that the user agent stylesheet is read-only");
+  await assertFileIsReadOnly(dbg, true);
+});

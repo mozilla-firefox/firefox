@@ -765,8 +765,12 @@ class Editor extends PureComponent {
       mode,
     });
     const isReadOnly =
+      // Non-stylesheet sources are always readonly, as we don't support editing them yet.
       !selectedSource.isStyleSheet ||
-      (selectedSource.isOriginal && !selectedSource.isPrettyPrinted);
+      // Sourcemapped original stylesheets are read-only
+      (selectedSource.isOriginal && !selectedSource.isPrettyPrinted) ||
+      // User agent stylesheets are read-only.
+      selectedSource.isSystem;
     await editor.setReadOnly(isReadOnly);
   }
 

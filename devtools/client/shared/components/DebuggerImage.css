@@ -178,6 +178,14 @@ html[dir="rtl"] .dbg-img.dbg-img-more-tabs {
   -moz-context-properties: fill, stroke;
 }
 
+.dbg-img.dbg-img-lock {
+  background-image: url(chrome://devtools/skin/images/lock.svg);
+  background-size: 14px 14px;
+  background-color: transparent !important;
+  fill: var(--theme-icon-color);
+  -moz-context-properties: fill, stroke;
+}
+
 .dbg-img.dbg-img-removeAll {
   mask-image: url(chrome://devtools/skin/images/clear.svg);
 }

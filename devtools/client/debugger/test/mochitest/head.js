@@ -410,6 +410,22 @@ function getCurrentPageStylePropertyValue(property) {
 }
 
 /**
+ * Asserts that the selected source is read-only or not.
+ *
+ * @param {object} dbg
+ * @param {boolean} expectedState
+ */
+async function assertFileIsReadOnly(dbg, expectedState) {
+  const isExpectedState = await waitFor(
+    async () => getCMEditor(dbg).isReadOnly() == expectedState
+  );
+  ok(
+    isExpectedState,
+    `The file should ${expectedState ? "be" : "not be"} readonly`
+  );
+}
+
+/**
  * Toogle the visibility of the stylesheet by clicking the icon.
  * This should apply/unapply the stylesheet to the web page.
  *

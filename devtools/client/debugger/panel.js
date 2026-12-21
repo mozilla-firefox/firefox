@@ -65,7 +65,10 @@ class DebuggerPanel {
   async open() {
     // whypaused-* strings are in devtools/shared as they're used in the PausedDebuggerOverlay as well
     const fluentL10n = new FluentL10n();
-    await fluentL10n.init(["devtools/shared/debugger-paused-reasons.ftl"]);
+    await fluentL10n.init([
+      "devtools/shared/debugger-paused-reasons.ftl",
+      "devtools/client/debugger.ftl",
+    ]);
 
     // Ensure loading all debugger modules via the Browser Loader
     // in order to prevent loading duplicated instances of them,
