@@ -22,8 +22,8 @@ import org.mozilla.focus.autocomplete.AutocompleteSettingsTestTags
 import org.mozilla.focus.helpers.TestHelper.getStringResource
 import org.mozilla.focus.helpers.TestHelper.getTargetContext
 import org.mozilla.focus.helpers.TestHelper.mDevice
-import org.mozilla.focus.helpers.TestHelper.packageName
 import org.mozilla.focus.helpers.TestHelper.waitingTime
+import org.mozilla.focus.settings.InstalledSearchEnginesTestTags
 import org.mozilla.focus.settings.SearchSettingsTestTags
 
 class SearchSettingsRobot {
@@ -44,8 +44,9 @@ class SearchSettingsRobot {
     }
 
     fun selectSearchEngine(engineName: String) {
-        searchEngineList.waitForExists(waitingTime)
-        searchEngineList.getChild(UiSelector().text(engineName)).click()
+        val list = searchEngineList()
+        assertTrue("Search engine list not found", list.waitForExists(waitingTime))
+        list.getChildByText(UiSelector().resourceId(InstalledSearchEnginesTestTags.ENGINE_ROW), engineName).click()
     }
 
     fun clickSearchSuggestionsSwitch() {
@@ -111,8 +112,7 @@ private fun searchEngineSubMenu() =
 
 private fun searchEngineDefaultOption() = searchEngineSubMenu().getChild(UiSelector().textContains("Google"))
 
-private val searchEngineList =
-    UiScrollable(UiSelector().resourceId("$packageName:id/search_engine_group").enabled(true))
+private fun searchEngineList() = UiScrollable(UiSelector().resourceId(InstalledSearchEnginesTestTags.LIST))
 
 private fun searchSuggestionsHeading() =
     composeRow(

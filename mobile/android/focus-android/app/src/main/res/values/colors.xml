@@ -71,10 +71,8 @@
     <color name="scrollbarThumb">#b2b2b2b2</color>
 
     <!-- Preferences -->
-    <color name="preference_summary_text">@color/secondaryText</color>
     <color name="settings_background">@color/photonLightGrey05</color>
     <color name="preference_learn_more_link">@color/accentBright</color>
-    <color name="selected_search_engine">@color/accentBright</color>
 
     <color name="colorAccentSettings">@color/accentBright</color>
 

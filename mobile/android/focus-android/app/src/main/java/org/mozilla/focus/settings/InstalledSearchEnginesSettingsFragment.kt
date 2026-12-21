@@ -4,31 +4,32 @@
 
 package org.mozilla.focus.settings
 
-import android.os.Bundle
-import android.view.Menu
-import android.view.MenuInflater
-import android.view.MenuItem
-import androidx.preference.Preference
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import kotlin.collections.forEach as withEach
+import mozilla.components.browser.state.search.SearchEngine
 import mozilla.components.browser.state.state.SearchState
 import mozilla.components.browser.state.state.availableSearchEngines
 import mozilla.components.browser.state.state.searchEngines
+import mozilla.components.browser.state.state.selectedOrDefaultSearchEngine
 import mozilla.components.browser.state.store.BrowserStore
 import mozilla.components.feature.search.SearchUseCases
+import mozilla.components.lib.state.ext.observeAsComposableState
 import mozilla.telemetry.glean.private.NoExtras
 import org.mozilla.focus.GleanMetrics.SearchEngines
 import org.mozilla.focus.R
 import org.mozilla.focus.ext.requireComponents
-import org.mozilla.focus.ext.showToolbar
-import org.mozilla.focus.search.RadioSearchEngineListPreference
 import org.mozilla.focus.state.AppAction
 import org.mozilla.focus.state.Screen
 
+private const val ENGINE_TYPE_CUSTOM = "custom"
+private const val ENGINE_TYPE_BUNDLED = "bundled"
+
 /** Settings fragment for managing installed search engines. */
-class InstalledSearchEnginesSettingsFragment : BaseSettingsFragment() {
-    override fun onCreatePreferences(p0: Bundle?, p1: String?) {
-        //
-    }
+class InstalledSearchEnginesSettingsFragment : BaseComposeFragment() {
+    override val titleRes: Int = R.string.preference_choose_search_engine
 
     companion object {
         var languageChanged: Boolean = false
@@ -37,77 +38,77 @@ class InstalledSearchEnginesSettingsFragment : BaseSettingsFragment() {
     override fun onResume() {
         super.onResume()
 
-        showToolbar(getString(R.string.preference_choose_search_engine))
-
         if (languageChanged) {
             restoreSearchEngines()
-        } else {
-            refetchSearchEngines()
         }
     }
 
-    override fun onCreateMenu(menu: Menu, menuInflater: MenuInflater) {
-        super.onCreateMenu(menu, menuInflater)
-        menuInflater.inflate(R.menu.menu_search_engines, menu)
-    }
-
-    override fun onPrepareMenu(menu: Menu) {
-        super.onPrepareMenu(menu)
-        menu.findItem(R.id.menu_restore_default_engines)?.let {
-            it.isEnabled = !requireComponents.store.state.search.hasDefaultSearchEnginesOnly()
-        }
-    }
-
-    override fun onMenuItemSelected(menuItem: MenuItem): Boolean {
-        val currentEnginesCount = requireComponents.store.state.search.searchEngines.size
-
-        return when (menuItem.itemId) {
-            R.id.menu_remove_search_engines -> {
-                requireComponents.appStore.dispatch(AppAction.OpenSettings(Screen.Settings.Page.SearchRemove))
-                SearchEngines.openRemoveScreen.record(SearchEngines.OpenRemoveScreenExtra(currentEnginesCount))
-
-                true
-            }
-            R.id.menu_restore_default_engines -> {
-                restoreSearchEngines()
-                SearchEngines.restoreDefaultEngines.record(
-                    SearchEngines.RestoreDefaultEnginesExtra(currentEnginesCount)
+    @Composable
+    override fun Content() {
+        val searchState by requireComponents.store.observeAsComposableState { it.search }
+        val uiState =
+            remember(searchState) {
+                InstalledSearchEnginesUiState(
+                    engines = searchState.searchEngines.toSearchEngineItems(),
+                    selectedEngineId = searchState.selectedOrDefaultSearchEngine?.id,
                 )
-                true
             }
-            else -> false
+        InstalledSearchEnginesScreen(
+            state = uiState,
+            onEngineClick = ::onEngineClick,
+            onAddEngineClick = ::onAddEngineClick,
+        )
+    }
+
+    @Composable
+    override fun RowScope.TopBarActions() {
+        val canRestoreDefaults by
+            requireComponents.store.observeAsComposableState { !it.search.hasDefaultSearchEnginesOnly() }
+        InstalledSearchEnginesMenu(
+            canRestoreDefaults = canRestoreDefaults,
+            onRemoveClick = ::onRemoveClick,
+            onRestoreDefaultsClick = ::onRestoreDefaultsClick,
+        )
+    }
+
+    private fun onEngineClick(engineId: String) {
+        val searchState = requireComponents.store.state.search
+        if (engineId == searchState.selectedOrDefaultSearchEngine?.id) {
+            return
         }
+        val engine = searchState.searchEngines.firstOrNull { it.id == engineId } ?: return
+
+        requireComponents.searchUseCases.selectSearchEngine(engine)
+
+        val source =
+            if (engine.type == SearchEngine.Type.CUSTOM) {
+                ENGINE_TYPE_CUSTOM
+            } else {
+                ENGINE_TYPE_BUNDLED
+            }
+        SearchEngines.setDefault.record(SearchEngines.SetDefaultExtra(source))
+    }
+
+    private fun onAddEngineClick() {
+        requireComponents.appStore.dispatch(AppAction.OpenSettings(page = Screen.Settings.Page.SearchAdd))
+        SearchEngines.addEngineTapped.record(NoExtras())
+    }
+
+    private fun onRemoveClick() {
+        val currentEnginesCount = requireComponents.store.state.search.searchEngines.size
+        requireComponents.appStore.dispatch(AppAction.OpenSettings(Screen.Settings.Page.SearchRemove))
+        SearchEngines.openRemoveScreen.record(SearchEngines.OpenRemoveScreenExtra(currentEnginesCount))
+    }
+
+    private fun onRestoreDefaultsClick() {
+        val currentEnginesCount = requireComponents.store.state.search.searchEngines.size
+        restoreSearchEngines()
+        SearchEngines.restoreDefaultEngines.record(SearchEngines.RestoreDefaultEnginesExtra(currentEnginesCount))
     }
 
     private fun restoreSearchEngines() {
         restoreSearchDefaults(requireComponents.store, requireComponents.searchUseCases)
-        refetchSearchEngines()
         languageChanged = false
-    }
-
-    override fun onPreferenceTreeClick(preference: Preference): Boolean {
-        return when (preference.key) {
-            resources.getString(R.string.pref_key_manual_add_search_engine) -> {
-                requireComponents.appStore.dispatch(AppAction.OpenSettings(page = Screen.Settings.Page.SearchAdd))
-                SearchEngines.addEngineTapped.record(NoExtras())
-
-                return true
-            }
-            else -> {
-                super.onPreferenceTreeClick(preference)
-            }
-        }
-    }
-
-    /** Refresh search engines list. */
-    private fun refetchSearchEngines() {
-        // Refresh this preference screen to display changes.
-        preferenceScreen?.removeAll()
-        addPreferencesFromResource(R.xml.search_engine_settings)
-
-        val pref: RadioSearchEngineListPreference? =
-            preferenceScreen.findPreference(resources.getString(R.string.pref_key_radio_search_engine_list))
-        pref?.refetchSearchEngines()
     }
 }
 

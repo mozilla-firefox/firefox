@@ -217,14 +217,6 @@
         <item name="buttonTint">@color/compound_button_color_selector</item>
     </style>
 
-    <style name="PreferenceScreenHeader">
-        <item name="android:textColor">@color/preference_summary_text</item>
-        <item name="android:textSize">16sp</item>
-        <item name="fontFamily">@font/metropolis</item>
-        <item name="android:lineSpacingExtra">1sp</item>
-        <item name="android:letterSpacing">0.03</item>
-    </style>
-
     <style name="Widget.App.TextInputLayout" parent="Widget.Material3.TextInputLayout.OutlinedBox">
         <!-- This controls the floating hint color when the field is focused -->
         <item name="hintTextColor">@color/accentBright</item>
