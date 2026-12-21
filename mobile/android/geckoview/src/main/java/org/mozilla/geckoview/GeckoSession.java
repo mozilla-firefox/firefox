@@ -28,7 +28,6 @@ import android.provider.DocumentsContract;
 import android.text.TextUtils;
 import android.util.Base64;
 import android.util.Log;
-import android.view.KeyEvent;
 import android.view.PointerIcon;
 import android.view.Surface;
 import android.view.View;
@@ -8940,56 +8939,5 @@ public class GeckoSession {
     protected GeckoPrintException() {
       code = ERROR_PRINT_SETTINGS_SERVICE_NOT_AVAILABLE;
     }
-  }
-
-  /** An interface for handling whether web content consumes a key event. */
-  @AnyThread
-  public interface UnhandledKeyEventDelegate {
-    /**
-     * This method is called before dispatching key event to web content.
-     *
-     * @param session GeckoSession that initiated the callback.
-     * @param event The key event to being dispatched to web content.
-     * @return true if the application wants the callback if web content doesn't consume it. If not
-     *     consumed by web content, onUnhandledKeyEvent callback is called.
-     */
-    @AnyThread
-    default boolean willNotifyOfUnhandledKeyEvent(
-        @NonNull final GeckoSession session, @NonNull final KeyEvent event) {
-      return false;
-    }
-
-    /**
-     * This method is called when web content doesn't consume the key event. You have to return true
-     * by {@link willNotifyOfUnhandledKeyEvent} to receive this callback.
-     *
-     * @param session GeckoSession that initiated the callback.
-     * @param event The key event that is not consumed by web content.
-     */
-    @UiThread
-    default void onUnhandledKeyEvent(
-        @NonNull final GeckoSession session, @NonNull final KeyEvent event) {}
-  }
-
-  private UnhandledKeyEventDelegate mUnhandledKeyEventDelegate = null;
-
-  /**
-   * Gets the unhandled key event delegate from this session.
-   *
-   * @return The current {@link UnhandledKeyEventDelegate} for this session.
-   */
-  @AnyThread
-  public @Nullable UnhandledKeyEventDelegate getUnhandledKeyEventDelegate() {
-    return mUnhandledKeyEventDelegate;
-  }
-
-  /**
-   * Sets the unhandled key event delegate for this session.
-   *
-   * @param delegate An instance of {@link UnhandledKeyEventDelegate}.
-   */
-  @AnyThread
-  public void setUnhandledKeyEventDelegate(final @Nullable UnhandledKeyEventDelegate delegate) {
-    mUnhandledKeyEventDelegate = delegate;
   }
 }

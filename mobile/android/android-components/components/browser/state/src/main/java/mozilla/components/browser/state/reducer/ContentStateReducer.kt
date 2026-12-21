@@ -390,14 +390,6 @@ internal object ContentStateReducer {
                     it.copy(isPdf = false)
                 }
             }
-            is ContentAction.UnhandledKeyEventAction ->
-                updateContentState(state, action.tabId) {
-                    it.copy(unhandledKeyEvent = action.keyEvent)
-                }
-            is ContentAction.ConsumeUnhandledKeyEventAction ->
-                updateContentState(state, action.tabId) {
-                    it.copy(unhandledKeyEvent = null)
-                }
         }
     }
 

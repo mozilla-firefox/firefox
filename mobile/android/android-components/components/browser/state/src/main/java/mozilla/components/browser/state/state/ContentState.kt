@@ -5,7 +5,6 @@
 package mozilla.components.browser.state.state
 
 import android.graphics.Bitmap
-import android.view.KeyEvent
 import mozilla.components.browser.state.state.SecurityInfo.Unknown
 import mozilla.components.browser.state.state.content.DownloadState
 import mozilla.components.browser.state.state.content.FindResultState
@@ -65,7 +64,6 @@ import mozilla.components.concept.engine.window.WindowRequest
  * @property previewImageUrl The preview image of the page (e.g. the hero image), if available.
  * @property isSearch Whether or not the last url load request is the result of a search.
  * @property hasFormData Whether or not the content has filled out form data.
- * @property unhandledKeyEvent The unhandled key event on browser's content.
  */
 data class ContentState(
     val url: String,
@@ -106,7 +104,6 @@ data class ContentState(
     val isSearch: Boolean = false,
     val isPdf: Boolean = false,
     val hasFormData: Boolean = false,
-    val unhandledKeyEvent: KeyEvent? = null,
 ) {
     /** Use both [loading] and [progress] to determine whether the page is loading. */
     val isLoading: Boolean

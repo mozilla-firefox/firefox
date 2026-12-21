@@ -5,7 +5,6 @@
 package mozilla.components.browser.state.action
 
 import android.graphics.Bitmap
-import android.view.KeyEvent
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlin.test.assertNotNull
 import mozilla.components.browser.state.action.ContentAction.UpdatePermissionHighlightsStateAction.AutoPlayAudibleBlockingAction
@@ -632,27 +631,6 @@ class ContentActionTest {
             )
 
         assertNull(tab.content.hitResult)
-    }
-
-    @Test
-    fun `ConsumeUnhandledKeyEventAction removes unhandled key event`() {
-        val keyEvent = KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_R)
-
-        state =
-            BrowserStateReducer.reduce(
-                state,
-                ContentAction.UnhandledKeyEventAction(tab.id, keyEvent),
-            )
-
-        assertEquals(keyEvent, tab.content.unhandledKeyEvent)
-
-        state =
-            BrowserStateReducer.reduce(
-                state,
-                ContentAction.ConsumeUnhandledKeyEventAction(tab.id),
-            )
-
-        assertNull(tab.content.unhandledKeyEvent)
     }
 
     @Test

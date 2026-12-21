@@ -53,7 +53,6 @@ projects:
     - components:feature-importer
     - components:feature-intent
     - components:feature-ipprotection
-    - components:feature-keyboardshortcut
     - components:feature-listentopage
     - components:feature-logins
     - components:feature-media

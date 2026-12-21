@@ -5,7 +5,6 @@
 package mozilla.components.concept.engine
 
 import android.content.Intent
-import android.view.KeyEvent
 import androidx.annotation.CallSuper
 import java.security.cert.X509Certificate
 import mozilla.components.concept.engine.EngineSession.TrackingProtectionPolicy.CookiePolicy.ACCEPT_ALL
@@ -414,13 +413,6 @@ abstract class EngineSession(private val delegate: Observable<Observer> = Observ
             operation: TranslationOperation,
             translationError: TranslationError,
         ) = Unit
-
-        /**
-         * Event to indicate that key event was not handled on the engine.
-         *
-         * @param event The unhandled key event.
-         */
-        fun onUnhandledKeyEvent(event: KeyEvent) = Unit
     }
 
     /** Provides access to the settings of this engine session. */

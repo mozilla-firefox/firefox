@@ -5,7 +5,6 @@
 package mozilla.components.browser.state.engine
 
 import android.content.Intent
-import android.view.KeyEvent
 import java.security.cert.X509Certificate
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -522,10 +521,6 @@ internal class EngineObserver(
 
     override fun onTranslateException(operation: TranslationOperation, translationError: TranslationError) {
         dispatchAsync(TranslationsAction.TranslateExceptionAction(tabId, operation, translationError))
-    }
-
-    override fun onUnhandledKeyEvent(event: KeyEvent) {
-        dispatchAsync(ContentAction.UnhandledKeyEventAction(tabId, event))
     }
 
     private fun dispatchAsync(action: BrowserAction) = scope.launch {

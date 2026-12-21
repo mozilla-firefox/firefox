@@ -1324,7 +1324,6 @@ package org.mozilla.geckoview {
     method @UiThread public void getSurfaceBounds(@NonNull Rect);
     method @AnyThread @NonNull public SessionTextInput getTextInput();
     method @AnyThread @Nullable public TranslationsController.SessionTranslation.Delegate getTranslationsSessionDelegate();
-    method @AnyThread @Nullable public GeckoSession.UnhandledKeyEventDelegate getUnhandledKeyEventDelegate();
     method @HandlerThread @NonNull public GeckoResult<String> getUserAgent();
     method @HandlerThread @NonNull public GeckoResult<JSONObject> getWebCompatInfo();
     method @NonNull @UiThread public WebExtension.SessionController getWebExtensionController();
@@ -1369,7 +1368,6 @@ package org.mozilla.geckoview {
     method @UiThread public void setScrollDelegate(@Nullable GeckoSession.ScrollDelegate);
     method @UiThread public void setSelectionActionDelegate(@Nullable GeckoSession.SelectionActionDelegate);
     method @UiThread public void setTranslationsSessionDelegate(@Nullable TranslationsController.SessionTranslation.Delegate);
-    method @AnyThread public void setUnhandledKeyEventDelegate(@Nullable GeckoSession.UnhandledKeyEventDelegate);
     method @AnyThread public void stop();
     method @UiThread protected void setShouldPinOnScreen(boolean);
     field public static final int APP_LINK_LAUNCH_TYPE_COLD = 1;
@@ -2126,11 +2124,6 @@ package org.mozilla.geckoview {
     field public static final int RESTART_REASON_BLUR = 1;
     field public static final int RESTART_REASON_CONTENT_CHANGE = 2;
     field public static final int RESTART_REASON_FOCUS = 0;
-  }
-
-  @AnyThread public static interface GeckoSession.UnhandledKeyEventDelegate {
-    method @UiThread default public void onUnhandledKeyEvent(@NonNull GeckoSession, @NonNull KeyEvent);
-    method @AnyThread default public boolean willNotifyOfUnhandledKeyEvent(@NonNull GeckoSession, @NonNull KeyEvent);
   }
 
   @Retention(value=RetentionPolicy.SOURCE) public static interface GeckoSession.VisitFlags {

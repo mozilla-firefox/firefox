@@ -205,15 +205,7 @@ import org.mozilla.geckoview.SessionTextInput.EditableListener.IMEState;
         unicodeChar >= ' '
             ? unicodeChar
             : unmodifiedMetaState != metaState ? unmodifiedUnicodeChar : 0;
-    boolean waitingReply = GeckoInputConnection.isMediaKeyEvent(event);
-    final GeckoSession session = mSession.get();
-    if (session != null) {
-      final GeckoSession.UnhandledKeyEventDelegate delegate =
-          session.getUnhandledKeyEventDelegate();
-      if (delegate != null) {
-        waitingReply |= delegate.willNotifyOfUnhandledKeyEvent(session, event);
-      }
-    }
+    final boolean waitingReply = GeckoInputConnection.isMediaKeyEvent(event);
 
     // If a modifier (e.g. meta key) caused a different character to be entered, we
     // drop that modifier from the metastate for the generated keypress event.
