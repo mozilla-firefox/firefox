@@ -74,6 +74,8 @@ skip-if = [
 
 ["test_queue_write_invalid_device.html"]
 
+["test_queue_write_then_wait.html"]
+
 ["test_rfp_clamp_limits_off.html"]
 
 ["test_set_bind_group_null.html"]
