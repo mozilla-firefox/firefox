@@ -12,11 +12,11 @@ import android.view.View
 import androidx.annotation.ColorInt
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import mozilla.components.concept.toolbar.Toolbar
-import mozilla.components.support.test.any
 import mozilla.components.support.test.robolectric.testContext
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.ArgumentMatchers.anyInt
 import org.mockito.Mockito.doReturn
 import org.mockito.Mockito.spy
 
@@ -58,7 +58,7 @@ class OriginViewTest {
             }
 
         // Long domain wouldn't fit in the view
-        doReturn(500f).`when`(view).measureUrlTextWidh(any())
+        doReturn(500f).`when`(view).registrableDomainEnd(anyInt(), anyInt())
         view.urlView.layout(0, 0, 200, 100)
 
         view.url = spannedUrl
@@ -81,7 +81,7 @@ class OriginViewTest {
                 )
             }
 
-        doReturn(50f).`when`(view).measureUrlTextWidh(any())
+        doReturn(50f).`when`(view).registrableDomainEnd(anyInt(), anyInt())
         view.urlView.layout(0, 0, 200, 100)
 
         view.url = spannedUrl

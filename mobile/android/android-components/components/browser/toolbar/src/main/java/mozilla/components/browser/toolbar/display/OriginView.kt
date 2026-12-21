@@ -6,6 +6,8 @@ package mozilla.components.browser.toolbar.display
 
 import android.animation.LayoutTransition
 import android.content.Context
+import android.graphics.Path
+import android.graphics.RectF
 import android.graphics.Typeface
 import android.text.Spanned
 import android.util.AttributeSet
@@ -30,6 +32,9 @@ constructor(
     defStyleAttr: Int = 0,
 ) : LinearLayout(context, attrs, defStyleAttr) {
     internal lateinit var toolbar: BrowserToolbar
+
+    private val domainPath = Path()
+    private val domainBounds = RectF()
 
     private val textSizeUrlNormal = context.resources.getDimension(R.dimen.mozac_browser_toolbar_url_textsize)
     private val textSizeUrlWithTitle =
@@ -155,15 +160,17 @@ constructor(
                     )
                     ?.getOrNull(0)
 
-            val valueUntilRegistrableDomainEnd = text.subSequence(0, text.getSpanEnd(registrableDomainSpan))
-
             val urlViewWidth = urlView.width
-            val valueWidth = measureUrlTextWidh(valueUntilRegistrableDomainEnd.toString())
+            val domainEnd =
+                registrableDomainEnd(
+                    text.getSpanStart(registrableDomainSpan),
+                    text.getSpanEnd(registrableDomainSpan),
+                )
 
             val halfFadingEdgeSize = urlView.horizontalFadingEdgeLength / 2
 
-            if (valueWidth > urlViewWidth - halfFadingEdgeSize) {
-                urlView.scrollTo((valueWidth - urlViewWidth + halfFadingEdgeSize).toInt(), 0)
+            if (domainEnd > urlViewWidth - halfFadingEdgeSize) {
+                urlView.scrollTo((domainEnd - urlViewWidth + halfFadingEdgeSize).toInt(), 0)
                 return
             }
         }
@@ -171,7 +178,22 @@ constructor(
         urlView.scrollTo(0, 0)
     }
 
-    @VisibleForTesting internal fun measureUrlTextWidh(text: String) = urlView.paint.measureText(text)
+    /**
+     * Returns the x coordinate of the right edge of the characters [start, end) as they are drawn, or 0 when there is
+     * no text layout yet.
+     */
+    @VisibleForTesting
+    internal fun registrableDomainEnd(start: Int, end: Int): Float {
+        val layout = urlView.layout ?: return 0f
+        val textLength = layout.text.length
+        val safeStart = start.coerceIn(0, textLength)
+        val safeEnd = end.coerceIn(safeStart, textLength)
+        if (safeStart == safeEnd) return 0f
+
+        layout.getSelectionPath(safeStart, safeEnd, domainPath)
+        domainPath.computeBounds(domainBounds, true)
+        return domainBounds.right
+    }
 
     internal var url: CharSequence
         get() = urlView.text
