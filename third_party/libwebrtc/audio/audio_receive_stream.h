@@ -33,11 +33,7 @@
 #include "api/sequence_checker.h"
 #include "api/units/time_delta.h"
 #include "api/units/timestamp.h"
-// This can be removed after Bug 1768116 enables
-// c++20 builds across the entire Mozilla tree.
-#if !defined(WEBRTC_MOZILLA_BUILD)
 #include "audio/audio_state.h"
-#endif
 #include "call/audio_receive_stream.h"
 #include "call/audio_state.h"
 #include "call/syncable.h"
@@ -49,14 +45,6 @@ namespace webrtc {
 class PacketRouter;
 class RtpStreamReceiverControllerInterface;
 class RtpStreamReceiverInterface;
-
-// This can be removed after Bug 1768116 enables
-// c++20 builds across the entire Mozilla tree.
-#if defined(WEBRTC_MOZILLA_BUILD)
-namespace internal {
-class AudioState;
-}
-#endif
 
 namespace voe {
 class ChannelReceiveInterface;
