@@ -187,7 +187,6 @@ void gfxPlatformGtk::InitDmabufConfig() {
                             failureId);
     }
   }
-  CheckDmabuf(featureExport);
   gfxVars::SetUseDMABufSurfaceExport(featureExport.IsEnabled());
 
   FeatureState& featureDmabufWebGL =
@@ -203,8 +202,25 @@ void gfxPlatformGtk::InitDmabufConfig() {
     featureDmabufWebGL.Disable(FeatureStatus::Blocked, "Blocklisted by gfxInfo",
                                failureId);
   }
-  CheckDmabuf(featureDmabufWebGL);
   gfxVars::SetUseDMABufWebGL(featureDmabufWebGL.IsEnabled());
+
+  MaybeDisableDmabufFeaturesAndVars();
+}
+
+void gfxPlatformGtk::MaybeDisableDmabufFeaturesAndVars() {
+  if (gfxConfig::GetFeature(Feature::DMABUF).IsEnabled()) {
+    return;
+  }
+
+  gfxVars::SetUseDMABuf(false);
+
+  CheckDmabuf(gfxConfig::GetFeature(Feature::DMABUF_SURFACE_EXPORT));
+  gfxVars::SetUseDMABufSurfaceExport(false);
+
+  CheckDmabuf(gfxConfig::GetFeature(Feature::DMABUF_WEBGL));
+  gfxVars::SetUseDMABufWebGL(false);
+
+  gfxVars::SetUseDMABufYUVDirectComposition(false);
 }
 
 bool gfxPlatformGtk::CheckDmabuf(FeatureState& aFeature) {
@@ -349,6 +365,16 @@ void gfxPlatformGtk::InitWebRenderConfig() {
 
   if (!XRE_IsParentProcess()) {
     return;
+  }
+
+  if (gfxVars::UseSoftwareWebRender()) {
+    FeatureState& featureDmabuf = gfxConfig::GetFeature(Feature::DMABUF);
+    if (featureDmabuf.IsEnabled()) {
+      featureDmabuf.Disable(FeatureStatus::Unavailable,
+                            "Requires hardware WebRender",
+                            "FEATURE_FAILURE_REQUIRES_HW_WEBRENDER"_ns);
+      MaybeDisableDmabufFeaturesAndVars();
+    }
   }
 
   FeatureState& feature = gfxConfig::GetFeature(Feature::WEBRENDER_COMPOSITOR);

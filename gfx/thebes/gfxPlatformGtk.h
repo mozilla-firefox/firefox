@@ -68,6 +68,7 @@ class gfxPlatformGtk final : public gfxPlatform {
   void InitHDRConfig();
   void InitPlatformGPUProcessPrefs() override;
   void BuildContentDeviceData(mozilla::gfx::ContentDeviceData* aOut) override;
+  void MaybeDisableDmabufFeaturesAndVars();
   bool CheckDmabuf(mozilla::gfx::FeatureState& aFeature);
 
  private:
