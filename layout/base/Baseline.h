@@ -5,7 +5,6 @@
 #ifndef LAYOUT_BASE_BASELINE_H_
 #define LAYOUT_BASE_BASELINE_H_
 
-#include "mozilla/EnumeratedArray.h"
 #include "mozilla/WritingModes.h"
 #include "nsCoord.h"
 
@@ -19,9 +18,6 @@ enum class BaselineSharingGroup : uint8_t {
   First = 0,
   Last = 1,
 };
-
-template <typename T>
-using PerBaseline = EnumeratedArray<BaselineSharingGroup, T, 2>;
 
 inline BaselineSharingGroup GetOppositeBaselineSharingGroup(
     BaselineSharingGroup aBaselineSharingGroup) {

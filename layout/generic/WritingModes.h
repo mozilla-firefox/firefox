@@ -10,7 +10,6 @@
 #include "fmt/ostream.h"
 #include "mozilla/ComputedStyle.h"
 #include "mozilla/EnumSet.h"
-#include "mozilla/EnumeratedArray.h"
 #include "mozilla/intl/BidiEmbeddingLevel.h"
 #include "nsRect.h"
 #include "nsStyleStruct.h"
@@ -48,10 +47,6 @@ enum class LogicalAxis : uint8_t {
   Block,
   Inline,
 };
-
-template <typename T>
-using PerLogicalAxis = EnumeratedArray<LogicalAxis, T, 2>;
-
 enum class LogicalEdge : uint8_t { Start, End };
 
 enum class LogicalSide : uint8_t {
