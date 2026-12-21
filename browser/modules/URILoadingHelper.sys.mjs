@@ -389,6 +389,133 @@ function _createNullPrincipalFromTabUserContextId(tab = null) {
   });
 }
 
+/**
+ * Where URILoadingHelper.openLinkIn opens a URL; its description explains
+ * each value.
+ *
+ * @typedef {"current"|"tab"|"tabshifted"|"window"|"chromeless"|"save"} OpenLinkInWhere
+ */
+
+/**
+ * The options that URILoadingHelper.openLinkIn takes.
+ *
+ * @typedef {object} OpenLinkInParams
+ * @property {boolean} [private]
+ *                  Load the URL in a private window.
+ * @property {boolean} [forceNonPrivate]
+ *                  Force the load to happen in non-private windows.
+ * @property {boolean} [relatedToCurrent]
+ *                  Whether new tabs should go immediately next to the current tab.
+ * @property {Element} [targetBrowser]
+ *                  The browser to use for the load. Only used if where == "current".
+ * @property {boolean} [inBackground]
+ *                  If explicitly true or false, whether to switch to the tab immediately.
+ *                  If null, will switch to the tab if ``forceForeground`` was true. If
+ *                  neither is passed, will defer to the user preference browser.tabs.loadInBackground.
+ * @property {boolean} [forceForeground]
+ *                  Ignore the user preference and load in the foreground.
+ * @property {boolean} [allowPinnedTabHostChange]
+ *                  Allow even a pinned tab to change hosts.
+ * @property {boolean} [allowPopups]
+ *                  whether the link is allowed to open in a popup window (ie one with no browser
+ *                  chrome)
+ * @property {boolean} [skipTabAnimation]
+ *                  Skip the tab opening animation.
+ * @property {Element} [openerBrowser]
+ *                  The browser that started the load.
+ * @property {boolean} [avoidBrowserFocus]
+ *                  Don't focus the browser element immediately after starting
+ *                  the load. Used by the URL bar to avoid leaking user input
+ *                  into web content, see bug 1641287.
+ * @property {boolean} [allowThirdPartyFixup]
+ *                  Allow transforming the 'url' into a search query.
+ * @property {nsIInputStream} [postData]
+ *                  Data to post as part of the request.
+ * @property {nsIReferrerInfo} [referrerInfo]
+ *                  Referrer info for the request.
+ * @property {boolean} [indicateErrorPageLoad]
+ *                  Whether docshell should throw an exception (i.e. return non-NS_OK)
+ *                  if the load fails.
+ * @property {string}  [charset]
+ *                  Character set to use for the load. Only honoured for tabs.
+ *                  Legacy argument - do not use.
+ * @property {SchemelessInputType}  [schemelessInput]
+ *                  Whether the search/URL term was without an explicit scheme.
+ * @property {boolean} [forceAllowDataURI]
+ *                  Force allow a data URI to load as a toplevel load.
+ * @property {number}  [userContextId]
+ *                  The userContextId (container identifier) to use for the load.
+ *                  If where is "current" and the specified userContextId differs, a new tab is opened instead.
+ * @property {boolean} [allowInheritPrincipal]
+ *                  Allow the load to inherit the triggering principal.
+ * @property {boolean} [forceAboutBlankViewerInCurrent]
+ *                  Force load an about:blank page first. Only used if
+ *                  allowInheritPrincipal is passed or no URL was provided.
+ * @property {nsIPrincipal} [triggeringPrincipal]
+ *                  Triggering principal to pass to docshell for the load.
+ * @property {nsIPrincipal} [originPrincipal]
+ *                  Origin principal to pass to docshell for the load.
+ * @property {nsIPrincipal} [originStoragePrincipal]
+ *                  Storage principal to pass to docshell for the load.
+ * @property {string}  [triggeringRemoteType]
+ *                  The remoteType triggering this load.
+ * @property {nsIPolicyContainer} [policyContainer]
+ *                  The policyContainer that should apply to the load.
+ * @property {boolean} [hasValidUserGestureActivation]
+ *                  Indicates if a valid user gesture caused this load. This
+ *                  informs e.g. popup blocker decisions.
+ * @property {boolean} [textDirectiveUserActivation]
+ *                  Whether a user gesture allows the load to scroll to a text
+ *                  fragment.
+ * @property {boolean} [fromExternal]
+ *                  Indicates the load was started outside of the browser,
+ *                  e.g. passed on the commandline or through OS mechanisms.
+ * @property {boolean} [shouldCenter]
+ *                  Center a chromeless window on the source window's screen.
+ * @property {number}  [width]
+ *                  The width of a new chromeless window. Only used together
+ *                  with ``height``.
+ * @property {number}  [height]
+ *                  The height of a new chromeless window. Only used together
+ *                  with ``width``.
+ * @property {boolean} [chromeless]
+ *                  Set by openLinkIn when where == "chromeless"; callers pass
+ *                  ``where`` instead.
+ * @property {boolean} [aswebauth]
+ *                  Marks a new window as an ASWebAuthenticationSession auth
+ *                  window so that it is not tracked by session restore. Only
+ *                  used when where == "window" or "chromeless".
+ * @property {boolean} [miniWindow]
+ *                  Marks the new window as a mini window. Only used when
+ *                  where == "window".
+ * @property {boolean} [aiWindow]
+ *                  Opens the new window as an AI window. Only used when
+ *                  where == "window".
+ * @property {string}  [features]
+ *                  Window features appended to the defaults when opening a
+ *                  new window. Only used when where == "window".
+ * @property {Function} [resolveOnNewTabCreated]
+ *                   This callback will be called when a new tab is created.
+ * @property {Function} [resolveOnContentBrowserCreated]
+ *                   This callback will be called with the content browser once it's created.
+ * @property {Function} [resolveOnNewWindowCreated]
+ *                   This callback will be called with the new window as soon as it's
+ *                   opened, before it has loaded.
+ * @property {object}   [globalHistoryOptions]
+ *                   Used by places to keep track of search related metadata for loads.
+ * @property {number}   [frameID]
+ *                   Used by webextensions for their loads.
+ * @property {object}   [eventDetail]
+ *                   Additional information to include in the ``detail`` of the
+ *                   resulting TabOpen event.
+ * @property {boolean}  [isContentWindowPrivate]
+ *                   Save content as coming from a private window.
+ * @property {Document} [initiatingDoc]
+ *                   Used to determine where to prompt for a filename.
+ * @property {boolean} [initiatedByURLBar]
+ *                   Indicates that the load was started by the addressbar or searchbar.
+ */
+
 export const URILoadingHelper = {
   /**
    * Opens a URL in the place given by ``where``, which can be:
@@ -414,106 +541,10 @@ export const URILoadingHelper = {
    *                  The window the load is initiated from.
    * @param {string}  url
    *                  The URL to load.
-   * @param {string}  where
+   * @param {OpenLinkInWhere} where
    *                  Where to open the URL, from the list above.
-   * @param {object}  params
+   * @param {OpenLinkInParams}  params
    *                  Options for the load, in the five groups above.
-   * @param {boolean} [params.private]
-   *                  Load the URL in a private window.
-   * @param {boolean} [params.forceNonPrivate]
-   *                  Force the load to happen in non-private windows.
-   * @param {boolean} [params.relatedToCurrent]
-   *                  Whether new tabs should go immediately next to the current tab.
-   * @param {Element} [params.targetBrowser]
-   *                  The browser to use for the load. Only used if where == "current".
-   * @param {boolean} [params.inBackground]
-   *                  If explicitly true or false, whether to switch to the tab immediately.
-   *                  If null, will switch to the tab if ``forceForeground`` was true. If
-   *                  neither is passed, will defer to the user preference browser.tabs.loadInBackground.
-   * @param {boolean} [params.forceForeground]
-   *                  Ignore the user preference and load in the foreground.
-   * @param {boolean} [params.allowPinnedTabHostChange]
-   *                  Allow even a pinned tab to change hosts.
-   * @param {boolean} [params.allowPopups]
-   *                  whether the link is allowed to open in a popup window (ie one with no browser
-   *                  chrome)
-   * @param {boolean} [params.skipTabAnimation]
-   *                  Skip the tab opening animation.
-   * @param {Element} [params.openerBrowser]
-   *                  The browser that started the load.
-   * @param {boolean} [params.avoidBrowserFocus]
-   *                  Don't focus the browser element immediately after starting
-   *                  the load. Used by the URL bar to avoid leaking user input
-   *                  into web content, see bug 1641287.
-   * @param {boolean} [params.allowThirdPartyFixup]
-   *                  Allow transforming the 'url' into a search query.
-   * @param {nsIInputStream} [params.postData]
-   *                  Data to post as part of the request.
-   * @param {nsIReferrerInfo} [params.referrerInfo]
-   *                  Referrer info for the request.
-   * @param {boolean} [params.indicateErrorPageLoad]
-   *                  Whether docshell should throw an exception (i.e. return non-NS_OK)
-   *                  if the load fails.
-   * @param {string}  [params.charset]
-   *                  Character set to use for the load. Only honoured for tabs.
-   *                  Legacy argument - do not use.
-   * @param {SchemelessInputType}  [params.schemelessInput]
-   *                  Whether the search/URL term was without an explicit scheme.
-   * @param {boolean} [params.forceAllowDataURI]
-   *                  Force allow a data URI to load as a toplevel load.
-   * @param {number}  [params.userContextId]
-   *                  The userContextId (container identifier) to use for the load.
-   *                  If where is "current" and the specified userContextId differs, a new tab is opened instead.
-   * @param {boolean} [params.allowInheritPrincipal]
-   *                  Allow the load to inherit the triggering principal.
-   * @param {boolean} [params.forceAboutBlankViewerInCurrent]
-   *                  Force load an about:blank page first. Only used if
-   *                  allowInheritPrincipal is passed or no URL was provided.
-   * @param {nsIPrincipal} [params.triggeringPrincipal]
-   *                  Triggering principal to pass to docshell for the load.
-   * @param {nsIPrincipal} [params.originPrincipal]
-   *                  Origin principal to pass to docshell for the load.
-   * @param {nsIPrincipal} [params.originStoragePrincipal]
-   *                  Storage principal to pass to docshell for the load.
-   * @param {string}  [params.triggeringRemoteType]
-   *                  The remoteType triggering this load.
-   * @param {nsIPolicyContainer} [params.policyContainer]
-   *                  The policyContainer that should apply to the load.
-   * @param {boolean} [params.hasValidUserGestureActivation]
-   *                  Indicates if a valid user gesture caused this load. This
-   *                  informs e.g. popup blocker decisions.
-   * @param {boolean} [params.fromExternal]
-   *                  Indicates the load was started outside of the browser,
-   *                  e.g. passed on the commandline or through OS mechanisms.
-   * @param {boolean} [params.shouldCenter]
-   *                  Center a chromeless window on the source window's screen.
-   * @param {boolean} [params.aswebauth]
-   *                  Marks a new window as an ASWebAuthenticationSession auth
-   *                  window so that it is not tracked by session restore. Only
-   *                  used when where == "window" or "chromeless".
-   * @param {boolean} [params.miniWindow]
-   *                  Marks the new window as a mini window. Only used when
-   *                  where == "window".
-   * @param {string}  [params.features]
-   *                  Window features appended to the defaults when opening a
-   *                  new window. Only used when where == "window".
-   * @param {Function} [params.resolveOnNewTabCreated]
-   *                   This callback will be called when a new tab is created.
-   * @param {Function} [params.resolveOnContentBrowserCreated]
-   *                   This callback will be called with the content browser once it's created.
-   * @param {Function} [params.resolveOnNewWindowCreated]
-   *                   This callback will be called with the new window as soon as it's
-   *                   opened, before it has loaded.
-   * @param {object}   [params.globalHistoryOptions]
-   *                   Used by places to keep track of search related metadata for loads.
-   * @param {number}   [params.frameID]
-   *                   Used by webextensions for their loads.
-   * @param {boolean}  [params.isContentWindowPrivate]
-   *                   Save content as coming from a private window.
-   * @param {Document} [params.initiatingDoc]
-   *                   Used to determine where to prompt for a filename.
-   * @param {boolean} [params.initiatedByURLBar]
-   *                   Indicates that the load was started by the addressbar or searchbar.
    */
   openLinkIn(window, url, where, params) {
     if (!where || !url) {
@@ -725,7 +756,7 @@ export const URILoadingHelper = {
   /**
    * Resolve the initial browser window to use for a load, based on ``where``.
    *
-   * @param {string} where
+   * @param {OpenLinkInWhere} where
    *        The target location for the load (e.g. "current", "tab", "window").
    * @param {object} params
    *        The full params object passed to openLinkIn.
@@ -873,7 +904,7 @@ export const URILoadingHelper = {
    *                  The URL to load.
    * @param {string}  where
    *                  Where to open the URL, as for openLinkIn.
-   * @param {object}  [params]
+   * @param {OpenLinkInParams}  [params]
    *                  Options for the load, as for openLinkIn, except that
    *                  ``forceForeground`` defaults to true.
    */
@@ -898,7 +929,7 @@ export const URILoadingHelper = {
    *                  The URL to load.
    * @param {string}  where
    *                  Where to open the URL, as for openLinkIn.
-   * @param {object}  [params]
+   * @param {OpenLinkInParams}  [params]
    *                  Options for the load, as for openLinkIn, except that
    *                  ``forceForeground`` defaults to true.
    */
