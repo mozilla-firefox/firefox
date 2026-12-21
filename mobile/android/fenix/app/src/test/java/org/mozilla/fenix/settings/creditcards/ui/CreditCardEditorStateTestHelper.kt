@@ -8,9 +8,7 @@ package org.mozilla.fenix.settings.creditcards.ui
 internal fun createState(
     guid: String = "",
     cardNumber: String = "5555444433331111",
-    showCardNumberError: Boolean = false,
     nameOnCard: String = "Jane Doe",
-    showNameOnCardError: Boolean = false,
     expiryMonths: List<String> = listOf("January", "February", "March"),
     selectedExpiryMonthIndex: Int = 0,
     expiryYears: List<String> = listOf("2025", "2026", "2027"),
@@ -20,16 +18,14 @@ internal fun createState(
     showSecurityCodeField: Boolean = false,
     securityCode: String = "",
     isSecurityCodeChanged: Boolean = false,
-    showSecurityCodeError: Boolean = false,
     storedSecurityCode: String = "",
     isPerDeviceSyncCopyEnabled: Boolean = false,
+    errors: Set<CreditCardEditorError> = emptySet(),
 ): CreditCardEditorState {
     return CreditCardEditorState(
         guid = guid,
         cardNumber = cardNumber,
-        showCardNumberError = showCardNumberError,
         nameOnCard = nameOnCard,
-        showNameOnCardError = showNameOnCardError,
         expiryMonths = expiryMonths,
         selectedExpiryMonthIndex = selectedExpiryMonthIndex,
         expiryYears = expiryYears,
@@ -39,8 +35,8 @@ internal fun createState(
         showSecurityCodeField = showSecurityCodeField,
         securityCode = securityCode,
         isSecurityCodeChanged = isSecurityCodeChanged,
-        showSecurityCodeError = showSecurityCodeError,
         storedSecurityCode = storedSecurityCode,
         isPerDeviceSyncCopyEnabled = isPerDeviceSyncCopyEnabled,
+        errors = errors,
     )
 }

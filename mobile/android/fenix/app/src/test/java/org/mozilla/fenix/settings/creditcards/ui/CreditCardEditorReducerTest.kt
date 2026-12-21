@@ -91,7 +91,7 @@ class CreditCardEditorReducerTest {
 
     @Test
     fun `GIVEN a state with name error, WHEN the name changes, then an error is cleared on the name field`() {
-        val state = createState(nameOnCard = "", showNameOnCardError = true)
+        val state = createState(nameOnCard = "", errors = setOf(CreditCardEditorError.NameOnCard))
 
         val result =
             creditCardEditorReducer(
@@ -101,13 +101,13 @@ class CreditCardEditorReducerTest {
 
         assertFalse(
             "Expected name on card error to be cleared",
-            result.showNameOnCardError,
+            CreditCardEditorError.NameOnCard in result.errors,
         )
     }
 
     @Test
     fun `GIVEN a state with card number error, WHEN the card number changes, then an error is cleared on the name field`() {
-        val state = createState(cardNumber = "5555", showCardNumberError = true)
+        val state = createState(cardNumber = "5555", errors = setOf(CreditCardEditorError.CardNumber))
 
         val result =
             creditCardEditorReducer(
@@ -117,7 +117,7 @@ class CreditCardEditorReducerTest {
 
         assertFalse(
             "Expected name on card error to be cleared",
-            result.showCardNumberError,
+            CreditCardEditorError.CardNumber in result.errors,
         )
     }
 
@@ -181,13 +181,13 @@ class CreditCardEditorReducerTest {
 
         assertTrue(
             "Expected card number error to be shown",
-            result.showCardNumberError,
+            CreditCardEditorError.CardNumber in result.errors,
         )
     }
 
     @Test
     fun `GIVEN state with card number error, WHEN card number field is changed, then the error is cleared`() {
-        val state = createState(showCardNumberError = true)
+        val state = createState(errors = setOf(CreditCardEditorError.CardNumber))
 
         val result =
             creditCardEditorReducer(
@@ -197,7 +197,7 @@ class CreditCardEditorReducerTest {
 
         assertFalse(
             "Expected card number error to no longer be shown",
-            result.showCardNumberError,
+            CreditCardEditorError.CardNumber in result.errors,
         )
     }
 
@@ -213,13 +213,13 @@ class CreditCardEditorReducerTest {
 
         assertTrue(
             "Expected name on card error to be shown",
-            result.showNameOnCardError,
+            CreditCardEditorError.NameOnCard in result.errors,
         )
     }
 
     @Test
     fun `GIVEN a state with name on card error, WHEN the name field changes, then the error is cleared`() {
-        val state = createState(showNameOnCardError = true)
+        val state = createState(errors = setOf(CreditCardEditorError.NameOnCard))
 
         val result =
             creditCardEditorReducer(
@@ -229,7 +229,7 @@ class CreditCardEditorReducerTest {
 
         assertFalse(
             "Expected name on card error to no longer be shown",
-            result.showNameOnCardError,
+            CreditCardEditorError.NameOnCard in result.errors,
         )
     }
 
@@ -258,13 +258,13 @@ class CreditCardEditorReducerTest {
 
     @Test
     fun `WHEN a SecurityCodeChanged action is received THEN the security code is updated and the error is cleared`() {
-        val state = createState(showSecurityCodeError = true)
+        val state = createState(errors = setOf(CreditCardEditorError.SecurityCode))
 
         val result = creditCardEditorReducer(state, FieldChanged.SecurityCodeChanged("123"))
 
         assertEquals("123", result.securityCode)
         assertTrue(result.isSecurityCodeChanged)
-        assertFalse(result.showSecurityCodeError)
+        assertFalse(CreditCardEditorError.SecurityCode in result.errors)
     }
 
     @Test
@@ -276,28 +276,28 @@ class CreditCardEditorReducerTest {
 
     @Test
     fun `WHEN a SecurityCodeCleared action is received THEN the security code is emptied and the error is cleared`() {
-        val state = createState(securityCode = "12", showSecurityCodeError = true)
+        val state = createState(securityCode = "12", errors = setOf(CreditCardEditorError.SecurityCode))
 
         val result = creditCardEditorReducer(state, FieldChanged.SecurityCodeCleared)
 
         assertEquals("", result.securityCode)
         assertTrue(result.isSecurityCodeChanged)
-        assertFalse(result.showSecurityCodeError)
+        assertFalse(CreditCardEditorError.SecurityCode in result.errors)
     }
 
     @Test
     fun `GIVEN a non American Express card WHEN saving THEN only an empty or 3 digit security code is valid`() {
-        assertFalse(saveWithSecurityCode(MASTERCARD_NUMBER, "").showSecurityCodeError)
-        assertFalse(saveWithSecurityCode(MASTERCARD_NUMBER, "123").showSecurityCodeError)
-        assertTrue(saveWithSecurityCode(MASTERCARD_NUMBER, "12").showSecurityCodeError)
-        assertTrue(saveWithSecurityCode(MASTERCARD_NUMBER, "1234").showSecurityCodeError)
+        assertFalse(CreditCardEditorError.SecurityCode in saveWithSecurityCode(MASTERCARD_NUMBER, "").errors)
+        assertFalse(CreditCardEditorError.SecurityCode in saveWithSecurityCode(MASTERCARD_NUMBER, "123").errors)
+        assertTrue(CreditCardEditorError.SecurityCode in saveWithSecurityCode(MASTERCARD_NUMBER, "12").errors)
+        assertTrue(CreditCardEditorError.SecurityCode in saveWithSecurityCode(MASTERCARD_NUMBER, "1234").errors)
     }
 
     @Test
     fun `GIVEN an American Express card WHEN saving THEN only an empty or 4 digit security code is valid`() {
-        assertFalse(saveWithSecurityCode(AMEX_NUMBER, "").showSecurityCodeError)
-        assertFalse(saveWithSecurityCode(AMEX_NUMBER, "1234").showSecurityCodeError)
-        assertTrue(saveWithSecurityCode(AMEX_NUMBER, "123").showSecurityCodeError)
+        assertFalse(CreditCardEditorError.SecurityCode in saveWithSecurityCode(AMEX_NUMBER, "").errors)
+        assertFalse(CreditCardEditorError.SecurityCode in saveWithSecurityCode(AMEX_NUMBER, "1234").errors)
+        assertTrue(CreditCardEditorError.SecurityCode in saveWithSecurityCode(AMEX_NUMBER, "123").errors)
     }
 
     @Test
@@ -312,7 +312,7 @@ class CreditCardEditorReducerTest {
 
         val result = creditCardEditorReducer(state, CreditCardEditorAction.Save)
 
-        assertFalse(result.showSecurityCodeError)
+        assertFalse(CreditCardEditorError.SecurityCode in result.errors)
     }
 
     @Test
@@ -321,8 +321,14 @@ class CreditCardEditorReducerTest {
             createState(cardNumber = MASTERCARD_NUMBER, showSecurityCodeField = true, securityCode = "1234")
         val amexWith3Digits = createState(cardNumber = AMEX_NUMBER, showSecurityCodeField = true, securityCode = "123")
 
-        assertFalse(creditCardEditorReducer(mastercardWith4Digits, CreditCardEditorAction.Save).showSecurityCodeError)
-        assertFalse(creditCardEditorReducer(amexWith3Digits, CreditCardEditorAction.Save).showSecurityCodeError)
+        assertFalse(
+            CreditCardEditorError.SecurityCode in
+                creditCardEditorReducer(mastercardWith4Digits, CreditCardEditorAction.Save).errors
+        )
+        assertFalse(
+            CreditCardEditorError.SecurityCode in
+                creditCardEditorReducer(amexWith3Digits, CreditCardEditorAction.Save).errors
+        )
     }
 
     @Test

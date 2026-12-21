@@ -81,7 +81,7 @@ internal class CreditCardEditorMiddleware(
     private fun handleSaveAction(store: Store<CreditCardEditorState, CreditCardEditorAction>) {
         val state = store.state
 
-        if (!state.showCardNumberError && !state.showNameOnCardError && !state.showSecurityCodeError) {
+        if (state.errors.isEmpty()) {
             addOrUpdateCard(state)
         }
     }

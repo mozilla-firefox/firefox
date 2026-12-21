@@ -181,7 +181,7 @@ class CreditCardEditorStoreTest {
 
             assertTrue(
                 "Expected that an error is shown on the card number field",
-                store.state.showCardNumberError,
+                CreditCardEditorError.CardNumber in store.state.errors,
             )
         }
 
@@ -199,7 +199,7 @@ class CreditCardEditorStoreTest {
 
             assertTrue(
                 "Expected that an error is shown on the card number field",
-                store.state.showCardNumberError,
+                CreditCardEditorError.CardNumber in store.state.errors,
             )
         }
 
@@ -217,7 +217,7 @@ class CreditCardEditorStoreTest {
 
             assertTrue(
                 "Expected that an error is shown on the name field",
-                store.state.showNameOnCardError,
+                CreditCardEditorError.NameOnCard in store.state.errors,
             )
         }
 
@@ -283,9 +283,7 @@ class CreditCardEditorStoreTest {
                 CreditCardEditorState(
                     guid = "",
                     cardNumber = "",
-                    showCardNumberError = false,
                     nameOnCard = "",
-                    showNameOnCardError = false,
                     expiryMonths = listOf("January", "February"),
                     selectedExpiryMonthIndex = 0,
                     expiryYears = listOf("2025", "2026"),
@@ -330,9 +328,7 @@ class CreditCardEditorStoreTest {
                 CreditCardEditorState(
                     guid = "id",
                     cardNumber = expectedPlainCardNumber,
-                    showCardNumberError = false,
                     nameOnCard = "Banana Apple",
-                    showNameOnCardError = false,
                     expiryMonths = listOf("January", "February", "March"),
                     selectedExpiryMonthIndex = 1,
                     expiryYears = listOf("2025", "2026"),
@@ -475,7 +471,7 @@ class CreditCardEditorStoreTest {
             store.dispatch(CreditCardEditorAction.Save)
             testDispatcher.scheduler.advanceUntilIdle()
 
-            assertFalse(store.state.showSecurityCodeError)
+            assertFalse(CreditCardEditorError.SecurityCode in store.state.errors)
             assertEquals("1234", creditCardsStorage.updatedCard?.first)
             assertEquals("New Name", creditCardsStorage.updatedCard?.second?.billingName)
             assertEquals(null, creditCardsStorage.updatedCard?.second?.cardCvv)
@@ -547,7 +543,7 @@ class CreditCardEditorStoreTest {
             store.dispatch(CreditCardEditorAction.Save)
             testDispatcher.scheduler.advanceUntilIdle()
 
-            assertFalse(store.state.showSecurityCodeError)
+            assertFalse(CreditCardEditorError.SecurityCode in store.state.errors)
             assertEquals("New Name", creditCardsStorage.updatedCard?.second?.billingName)
             assertEquals(null, creditCardsStorage.updatedCard?.second?.cardCvv)
         }
@@ -599,7 +595,7 @@ class CreditCardEditorStoreTest {
             store.dispatch(CreditCardEditorAction.Save)
             testDispatcher.scheduler.advanceUntilIdle()
 
-            assertTrue(store.state.showSecurityCodeError)
+            assertTrue(CreditCardEditorError.SecurityCode in store.state.errors)
             assertEquals(null, creditCardsStorage.newAddedCard)
         }
 

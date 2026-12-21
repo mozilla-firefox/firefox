@@ -41,9 +41,12 @@ private fun CreditCardEditorState.validateInput(): CreditCardEditorState {
             securityCode.length != requiredSecurityCodeLength(cardNumber = cardNumber)
 
     return copy(
-        showNameOnCardError = !validNameOnCard,
-        showCardNumberError = !validCardNumber,
-        showSecurityCodeError = securityCodeError,
+        errors =
+            buildSet {
+                if (!validCardNumber) add(CreditCardEditorError.CardNumber)
+                if (!validNameOnCard) add(CreditCardEditorError.NameOnCard)
+                if (securityCodeError) add(CreditCardEditorError.SecurityCode)
+            }
     )
 }
 
@@ -58,9 +61,7 @@ private fun CreditCardEditorState.handleInitialization(
             copy(
                 guid = action.state.guid,
                 cardNumber = action.state.cardNumber,
-                showCardNumberError = action.state.showCardNumberError,
                 nameOnCard = action.state.nameOnCard,
-                showNameOnCardError = action.state.showNameOnCardError,
                 expiryMonths = action.state.expiryMonths,
                 selectedExpiryMonthIndex = action.state.selectedExpiryMonthIndex,
                 expiryYears = action.state.expiryYears,
@@ -70,9 +71,9 @@ private fun CreditCardEditorState.handleInitialization(
                 showSecurityCodeField = action.state.showSecurityCodeField,
                 securityCode = action.state.securityCode,
                 isSecurityCodeChanged = action.state.isSecurityCodeChanged,
-                showSecurityCodeError = action.state.showSecurityCodeError,
                 storedSecurityCode = action.state.storedSecurityCode,
                 isPerDeviceSyncCopyEnabled = action.state.isPerDeviceSyncCopyEnabled,
+                errors = action.state.errors,
             )
 
         else -> this
@@ -84,31 +85,23 @@ private fun CreditCardEditorState.handleFieldChange(
 ): CreditCardEditorState {
     return when (action) {
         is CreditCardEditorAction.FieldChanged.CardNumberChanged ->
-            copy(
-                cardNumber = action.cardNumber,
-                showCardNumberError = false,
-            )
+            copy(cardNumber = action.cardNumber).clearError(CreditCardEditorError.CardNumber)
 
         is CreditCardEditorAction.FieldChanged.MonthSelected -> copy(selectedExpiryMonthIndex = action.index)
         is CreditCardEditorAction.FieldChanged.NameOnCardChanged ->
-            copy(
-                nameOnCard = action.nameOnCard,
-                showNameOnCardError = false,
-            )
+            copy(nameOnCard = action.nameOnCard).clearError(CreditCardEditorError.NameOnCard)
 
         is CreditCardEditorAction.FieldChanged.YearSelected -> copy(selectedExpiryYearIndex = action.index)
         is CreditCardEditorAction.FieldChanged.SecurityCodeChanged ->
             copy(
-                securityCode = action.securityCode.filter { it.isDigit() }.take(AMEX_SECURITY_CODE_LENGTH),
-                isSecurityCodeChanged = true,
-                showSecurityCodeError = false,
-            )
+                    securityCode = action.securityCode.filter { it.isDigit() }.take(AMEX_SECURITY_CODE_LENGTH),
+                    isSecurityCodeChanged = true,
+                )
+                .clearError(CreditCardEditorError.SecurityCode)
 
         is CreditCardEditorAction.FieldChanged.SecurityCodeCleared ->
-            copy(
-                securityCode = "",
-                isSecurityCodeChanged = true,
-                showSecurityCodeError = false,
-            )
+            copy(securityCode = "", isSecurityCodeChanged = true).clearError(CreditCardEditorError.SecurityCode)
     }
 }
+
+private fun CreditCardEditorState.clearError(error: CreditCardEditorError) = copy(errors = errors - error)
