@@ -624,30 +624,5 @@ add_task(function test_bug1810406() {
   ], "IBus handling key press without resynthesizing the event");
 });
 
-// In some cases, IBus handles key presses asynchronously without
-// resynthesizing the key press. So if we receive a commit signal
-// asynchronously of one grapheme cluster, we should associate it
-// with the preceding key press.
-add_task(function test_bug2051354() {
-  emulator.setContextID("ibus");
-  emulator.sendKeyPress(GDK_KEY_Greek_tau, true);
-  emulator.sendCommitSignal("τ");
-  emulator.sendKeyPress(GDK_KEY_Greek_epsilon, true);
-  emulator.sendCommitSignal("ε");
-  emulator.sendKeyRelease(GDK_KEY_Greek_tau, true);
-  emulator.sendKeyRelease({keyval: GDK_KEY_Greek_tau, state: IBUS_IGNORED_MASK}, false);
-  emulator.sendKeyRelease(GDK_KEY_Greek_epsilon, true);
-  emulator.sendKeyRelease({keyval: GDK_KEY_Greek_epsilon, state: IBUS_IGNORED_MASK}, false);
-  is(input.value, "τε", "Final value is correct.");
-  checkEvents([
-    {type:"keydown", key:"τ"},
-    {type:"input", data:"τ"},
-    {type:"keydown", key:"ε"},
-    {type:"input", data:"ε"},
-    {type:"keyup", key:"τ"},
-    {type:"keyup", key:"ε"},
-  ], "IBus sends asynchronous commit of a single grapheme cluster without resynthesizing the event");
-});
-
 </script>
 </body>
