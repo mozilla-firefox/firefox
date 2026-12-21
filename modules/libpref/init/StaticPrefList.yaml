@@ -18613,14 +18613,6 @@
 # Prefs starting with "print."
 #---------------------------------------------------------------------------
 
-# Variation fonts can't always be embedded in certain output formats
-# such as PDF. To work around this, draw the variation fonts using
-# paths instead of using font embedding.
-- name: print.font-variations-as-paths
-  type: RelaxedAtomicBool
-  value: true
-  mirror: always
-
 # Whether we always print silently (without a print dialog).
 - name: print.always_print_silent
   type: RelaxedAtomicBool
