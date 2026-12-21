@@ -638,11 +638,19 @@ class IntervalSet {
     return false;
   }
 
-  // Shift all values by aOffset.
+  // Shift all values by aOffset. Values in different bases may be rounded
+  // differently, which can invert an interval shorter than the rounding error,
+  // or make neighbouring intervals touch. Inverted intervals are dropped and
+  // the set is normalized again.
   SelfType& Shift(const T& aOffset) {
-    for (auto& interval : mIntervals) {
-      interval.mStart = interval.mStart + aOffset;
-      interval.mEnd = interval.mEnd + aOffset;
+    ContainerType intervals = std::move(mIntervals);
+    mIntervals.Clear();
+    for (const auto& interval : intervals) {
+      T start = interval.mStart + aOffset;
+      T end = interval.mEnd + aOffset;
+      if (start < end) {
+        Add(ElemType(start, end, interval.mFuzz));
+      }
     }
     return *this;
   }
