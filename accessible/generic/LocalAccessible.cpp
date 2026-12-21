@@ -32,6 +32,7 @@
 #include "mozilla/PerfStats.h"
 #include "mozilla/PresShell.h"
 #include "mozilla/ProfilerMarkers.h"
+#include "mozilla/SVGOuterSVGFrame.h"
 #include "mozilla/ScrollContainerFrame.h"
 #include "mozilla/StaticPrefs_accessibility.h"
 #include "mozilla/StaticPrefs_dom.h"
@@ -641,6 +642,23 @@ static Maybe<nsRect> GetSVGRectRelativeToSelf(const nsIFrame* aFrame) {
   return Some(rect);
 }
 
+/**
+ * Return the scroll position of aBoundingFrame, which ParentRelativeBounds adds
+ * to rects relative to aBoundingFrame so that they don't change when scrolling.
+ */
+static nsPoint GetBoundingFrameScrollPosition(DocAccessible* aDoc,
+                                              nsIFrame* aBoundingFrame) {
+  ScrollContainerFrame* sf =
+      aBoundingFrame == aDoc->GetFrame()
+          ? aDoc->PresShellPtr()->GetRootScrollContainerFrame()
+          : aBoundingFrame->GetScrollTargetFrame();
+  if (!sf) {
+    return nsPoint();
+  }
+  return sf->GetScrollPosition().ApplyResolution(
+      aDoc->PresShellPtr()->GetResolution());
+}
+
 nsRect LocalAccessible::ParentRelativeBounds() {
   nsIFrame* frame = GetFrame();
   if (frame && mContent) {
@@ -651,7 +669,8 @@ nsRect LocalAccessible::ParentRelativeBounds() {
     // expensive and includes the transforms of Accessibles, which we cache
     // separately. Instead, we use the rect stored by layout, which excludes
     // transforms. Transformed SVG elements with children always have
-    // Accessibles, so we don't need to apply any other transforms here.
+    // Accessibles and we cache the viewBox of an outer <svg> separately, so we
+    // don't need to apply any other transforms here.
     if (Maybe<nsRect> svgRect = GetSVGRectRelativeToSelf(frame)) {
       result = *svgRect + frame->GetOffsetTo(boundingFrame);
     } else {
@@ -715,26 +734,19 @@ nsRect LocalAccessible::ParentRelativeBounds() {
     }
 
     if (!IsDoc()) {
-      if (ScrollContainerFrame* sf =
-              boundingFrame == mDoc->GetFrame()
-                  ? mDoc->PresShellPtr()->GetRootScrollContainerFrame()
-                  : boundingFrame->GetScrollTargetFrame()) {
-        // If boundingFrame has a scroll position, result is currently relative
-        // to that. Instead, we want result to remain the same regardless of
-        // scrolling. We then subtract the scroll position later when
-        // calculating absolute bounds. We do this because we don't want to push
-        // cache updates for the bounds of all descendants every time we scroll.
-        // We don't need to do this for the document because document bounds are
-        // always computed to be self-relative -- see
-        // FindNearestAccessibleAncestorFrame. However, if boundingFrame is the
-        // document's frame (e.g. mParent had no frame, and the document is the
-        // nearest frame-having ancestor), we have to account for any scroll
-        // offset between the doc and its content. This is tracked in the
-        // PresShell's root scroll container frame.
-        nsPoint scrollPos = sf->GetScrollPosition().ApplyResolution(
-            mDoc->PresShellPtr()->GetResolution());
-        result.MoveBy(scrollPos.x, scrollPos.y);
-      }
+      // If boundingFrame has a scroll position, result is currently relative
+      // to that. Instead, we want result to remain the same regardless of
+      // scrolling. We then subtract the scroll position later when
+      // calculating absolute bounds. We do this because we don't want to push
+      // cache updates for the bounds of all descendants every time we scroll.
+      // We don't need to do this for the document because document bounds are
+      // always computed to be self-relative -- see
+      // FindNearestAccessibleAncestorFrame. However, if boundingFrame is the
+      // document's frame (e.g. mParent had no frame, and the document is the
+      // nearest frame-having ancestor), we have to account for any scroll
+      // offset between the doc and its content. This is tracked in the
+      // PresShell's root scroll container frame.
+      result.MoveBy(GetBoundingFrameScrollPosition(mDoc, boundingFrame));
     }
 
     return result;
@@ -4165,7 +4177,7 @@ already_AddRefed<AccAttributes> LocalAccessible::BundleFieldsForCache(
         // For an inner <svg viewBox>, layout includes the viewBox (and x/y) in
         // the transforms of its children. For an outer <svg viewBox>, layout
         // applies it to an anonymous child frame instead, so it isn't included
-        // here.
+        // here; see CacheKey::ViewBoxTransform below.
         //
         // An SVG container has no box of its own, so ParentRelativeBounds uses
         // the union of its children, which might start far from the
@@ -4196,6 +4208,40 @@ already_AddRefed<AccAttributes> LocalAccessible::BundleFieldsForCache(
       // to send a DeleteEntry() to remove any
       // transform that was previously cached for this frame.
       fields->SetAttribute(CacheKey::TransformMatrix, DeleteEntry());
+    }
+
+    bool hasViewBoxTransform = false;
+    gfx::Matrix viewBox;
+    // If the root element of a document is an <svg>, it has no Accessible of
+    // its own, so we cache its viewBox on the document.
+    SVGOuterSVGFrame* svgFrame = do_QueryFrame(
+        IsDoc() && mContent ? mContent->GetPrimaryFrame() : frame);
+    if (svgFrame && svgFrame->HasChildrenOnlyTransform(&viewBox) &&
+        !viewBox.IsIdentity()) {
+      // Layout applies the viewBox of an outer <svg> via an anonymous child
+      // frame positioned at its content box, but the rects of our descendants
+      // include that position. Therefore, we make the matrix relative to the
+      // content box. For an inner <svg>, the viewBox is included in the
+      // TransformMatrix of its children; see above.
+      gfx::Matrix4x4 mtx = gfx::Matrix4x4::From2D(viewBox);
+      nsPoint contentOffset =
+          svgFrame->GetContentRectRelativeToSelf().TopLeft();
+      if (svgFrame != frame) {
+        // The rects of our descendants are relative to the document's frame,
+        // adjusted for scrolling; see ParentRelativeBounds.
+        contentOffset += svgFrame->GetOffsetTo(frame) +
+                         GetBoundingFrameScrollPosition(mDoc, frame);
+      }
+      const CSSPoint offset = CSSPoint::FromAppUnits(contentOffset);
+      mtx.PreTranslate(-offset.x, -offset.y, 0);
+      mtx.PostTranslate(offset.x, offset.y, 0);
+      fields->SetAttribute(CacheKey::ViewBoxTransform,
+                           std::make_unique<gfx::Matrix4x4>(mtx));
+      hasViewBoxTransform = true;
+    }
+    if (!hasViewBoxTransform && IsUpdatePush(CacheDomain::TransformMatrix) &&
+        mContent && mContent->IsSVGElement(nsGkAtoms::svg)) {
+      fields->SetAttribute(CacheKey::ViewBoxTransform, DeleteEntry());
     }
   }
 

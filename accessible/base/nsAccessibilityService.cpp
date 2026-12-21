@@ -604,13 +604,18 @@ void nsAccessibilityService::NotifyOfPossibleBoundsChange(
   if (IPCAccessibilityActive()) {
     uint64_t domains = CacheDomain::Bounds;
     if (aContent->IsSVGElement()) {
-      if (nsIFrame* frame = accessible->GetFrame();
-          frame && frame->IsTransformed()) {
+      // For the root <svg> of a document, accessible is the DocAccessible. A
+      // DocAccessible's frame is not the <svg> frame, so use aContent's primary
+      // frame instead.
+      if (nsIFrame* frame = aContent->GetPrimaryFrame();
+          frame && (frame->IsTransformed() || frame->IsSVGOuterSVGFrame())) {
         // The transform we cache for an SVG element can change even though its
         // transform style didn't change. For a container, it is relative to
         // the union of its children's rects, so it can change when its children
         // move. For a child of an inner <svg>, layout includes the viewBox,
-        // size and position of the <svg> in its transform.
+        // size and position of the <svg> in its transform. The viewBox
+        // transform we cache for an outer <svg> depends on its size and its
+        // viewBox and preserveAspectRatio attributes.
         domains |= CacheDomain::TransformMatrix;
       }
     }
