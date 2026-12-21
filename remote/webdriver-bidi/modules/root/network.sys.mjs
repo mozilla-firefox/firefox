@@ -267,13 +267,11 @@ const InterceptPhase = {
  * @property {Initiator} initiator
  */
 
-/* eslint-disable jsdoc/valid-types */
 /**
  * Parameters for the BeforeRequestSent event
  *
  * @typedef {BaseParameters & BeforeRequestSentParametersProperties} BeforeRequestSentParameters
  */
-/* eslint-enable jsdoc/valid-types */
 
 /**
  * @typedef {object} ResponseContent
@@ -304,13 +302,11 @@ const InterceptPhase = {
  * @property {ResponseData} response
  */
 
-/* eslint-disable jsdoc/valid-types */
 /**
  * Parameters for the ResponseStarted event
  *
  * @typedef {BaseParameters & ResponseStartedParametersProperties} ResponseStartedParameters
  */
-/* eslint-enable jsdoc/valid-types */
 
 /**
  * @typedef {object} ResponseCompletedParametersProperties
@@ -376,13 +372,11 @@ const SameSite = {
  * @typedef {(URLPatternPattern|URLPatternString)} URLPattern
  */
 
-/* eslint-disable jsdoc/valid-types */
 /**
  * Parameters for the ResponseCompleted event
  *
  * @typedef {BaseParameters & ResponseCompletedParametersProperties} ResponseCompletedParameters
  */
-/* eslint-enable jsdoc/valid-types */
 
 // @see https://searchfox.org/mozilla-central/rev/527d691a542ccc0f333e36689bd665cb000360b2/netwerk/protocol/http/HttpBaseChannel.cpp#2083-2088
 const IMMUTABLE_RESPONSE_HEADERS = [
