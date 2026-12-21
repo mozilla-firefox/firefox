@@ -41,6 +41,7 @@ class LintIssueRegistry : IssueRegistry() {
             PixelSizeForDetector.ISSUE_USE_PIXEL_SIZE_FOR,
             ConstraintLayoutPerfDetector.ISSUE,
             ConstraintLayoutInflationDetector.ISSUE,
+            FragmentViewAccessInRunIfFragmentIsAttachedDetector.ISSUE,
         ) + ContextCompatDetector.ISSUES + FragmentComposeViewDetector.ISSUES
     override val vendor: Vendor =
         Vendor(

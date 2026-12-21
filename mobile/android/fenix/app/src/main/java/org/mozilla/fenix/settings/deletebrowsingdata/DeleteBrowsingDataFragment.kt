@@ -132,6 +132,7 @@ class DeleteBrowsingDataFragment : Fragment(R.layout.fragment_delete_browsing_da
         updateItemCounts()
     }
 
+    @Suppress("FragmentViewAccessInRunIfFragmentIsAttached") // Bug 2099148
     private fun updateDeleteButton(deleteInProgress: Boolean = false) {
         runIfFragmentIsAttached {
             val enabled = getCheckboxes().any { it.isChecked } && !deleteInProgress
@@ -141,6 +142,7 @@ class DeleteBrowsingDataFragment : Fragment(R.layout.fragment_delete_browsing_da
         }
     }
 
+    @Suppress("FragmentViewAccessInRunIfFragmentIsAttached") // Bug 2099148
     private fun updateCheckboxes(deleteInProgress: Boolean = false) {
         runIfFragmentIsAttached {
             getCheckboxes().forEach {
