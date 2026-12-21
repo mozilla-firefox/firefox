@@ -12,7 +12,8 @@ let lastSelectedTheme = "auto";
 
 ChromeUtils.defineESModuleGetters(lazy, {
   AsyncPrefs: "resource://gre/modules/AsyncPrefs.sys.mjs",
-  NarrateControls: "resource://gre/modules/narrate/NarrateControls.sys.mjs",
+  NarrateControls:
+    "moz-src:///toolkit/components/narrate/NarrateControls.sys.mjs",
 });
 
 ChromeUtils.defineLazyGetter(

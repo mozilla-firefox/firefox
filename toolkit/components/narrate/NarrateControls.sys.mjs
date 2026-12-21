@@ -3,8 +3,8 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 import { AsyncPrefs } from "resource://gre/modules/AsyncPrefs.sys.mjs";
-import { Narrator } from "resource://gre/modules/narrate/Narrator.sys.mjs";
-import { VoiceSelect } from "resource://gre/modules/narrate/VoiceSelect.sys.mjs";
+import { Narrator } from "moz-src:///toolkit/components/narrate/Narrator.sys.mjs";
+import { VoiceSelect } from "moz-src:///toolkit/components/narrate/VoiceSelect.sys.mjs";
 
 const NARRATE_SHORTCUT = "N";
 // Arrow direction also hardcoded for RTL in order to be

@@ -6715,15 +6715,6 @@
       "resource://gre/modules/megalist/aggregator/datasources/LoginDataSource.sys.mjs": [
         "../../../toolkit/components/satchel/megalist/aggregator/datasources/LoginDataSource.sys.mjs"
       ],
-      "resource://gre/modules/narrate/NarrateControls.sys.mjs": [
-        "../../../toolkit/components/narrate/NarrateControls.sys.mjs"
-      ],
-      "resource://gre/modules/narrate/Narrator.sys.mjs": [
-        "../../../toolkit/components/narrate/Narrator.sys.mjs"
-      ],
-      "resource://gre/modules/narrate/VoiceSelect.sys.mjs": [
-        "../../../toolkit/components/narrate/VoiceSelect.sys.mjs"
-      ],
       "resource://gre/modules/pdfjs.sys.mjs": [
         "../../../toolkit/components/pdfjs/pdfjs.sys.mjs"
       ],
