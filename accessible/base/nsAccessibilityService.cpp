@@ -168,17 +168,21 @@ static bool SendCacheDomainRequestToAllContentProcesses(
  * RemoteAccessible cache.
  */
 static bool MustBeGenericAccessible(nsIContent* aContent) {
-  if (aContent->IsInNativeAnonymousSubtree() || aContent->IsSVGElement()) {
+  if (aContent->IsInNativeAnonymousSubtree()) {
     // We should not force create accs for anonymous content.
     // This is an issue for inputs, which have an intermediate
     // container with relevant overflow styling between the input
     // and its internal input content.
-    // We should also avoid this for SVG elements (ie. `<foreignobject>`s
-    // which have default overflow:hidden styling).
     return false;
   }
   nsIFrame* frame = aContent->GetPrimaryFrame();
   MOZ_ASSERT(frame);
+  if (aContent->IsSVGElement()) {
+    // We should avoid forcing Accessibles for overflow, etc. on SVG elements;
+    // e.g. `<foreignobject>`s which have default overflow:hidden styling.
+    // However, we still need Accessibles for transforms.
+    return aContent->HasChildren() && frame->IsTransformed();
+  }
   // If the frame has been transformed, and the content has any children, we
   // should create an Accessible so that we can account for the transform when
   // calculating the Accessible's bounds using the parent process cache.
@@ -633,10 +637,14 @@ void nsAccessibilityService::NotifyOfComputedStyleChange(
     // process and can't be cached anyway.
     if (const nsIFrame* frame = aContent->GetPrimaryFrame()) {
       const auto& disp = *frame->StyleDisplay();
+      // MustBeGenericAccessible only forces an Accessible for transforms on
+      // SVG elements. Calling ContentInserted in other cases would just walk
+      // the subtree for nothing.
       if (disp.HasTransform(frame) ||
-          disp.mPosition == StylePositionProperty::Fixed ||
-          disp.mPosition == StylePositionProperty::Sticky ||
-          disp.IsScrollableOverflow()) {
+          (!aContent->IsSVGElement() &&
+           (disp.mPosition == StylePositionProperty::Fixed ||
+            disp.mPosition == StylePositionProperty::Sticky ||
+            disp.IsScrollableOverflow()))) {
         document->ContentInserted(aContent, aContent->GetNextSibling());
       }
     }
