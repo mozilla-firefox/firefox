@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<!--
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at http://mozilla.org/MPL/2.0/.
+-->
+
+<resources>
+  <!-- Sample text for accessibility font size -->
+  <string name="accessibility_text_size_sample_text_1">Tämä on esimerkkitekstiä. Sen on tarkoitus osoittaa, miltä teksti näyttää kun suurennat tai pienennät tekstin kokoa tällä asetuksella.</string>
+  <!-- Summary for Accessibility Text Size Scaling Preference -->
+  <string name="preference_accessibility_text_size_summary">Tee verkkosivujen tekstistä suurempaa tai pienempää</string>
+  <!-- Title for Accessibility Text Size Scaling Preference -->
+  <string name="preference_accessibility_font_size_title">Fontin koko</string>
+  <!-- Title for the preference that makes the font size of websites follow the Android settings. -->
+  <string name="preference_accessibility_auto_size">Automaattinen kirjasinkoko</string>
+  <!-- Summary for the preference that makes the font size of websites follow the Android settings. -->
+  <string name="preference_accessibility_auto_size_summary">Fonttikoko vastaa Androidin asetuksia. Poista valinta käytöstä hallitaksesi fontin kokoa täällä.</string>
+  <!-- Title for Accessibility Force Enable Zoom Preference -->
+  <string name="preference_accessibility_force_enable_zoom">Lähennä kaikilla sivustoilla</string>
+  <!-- Summary for Accessibility Force Enable Zoom Preference -->
+  <string name="preference_accessibility_force_enable_zoom_summary">Ota käyttöön salliaksesi nipistämisen ja zoomauksen, jopa niillä sivustoilla, jotka estävät tämän eleen.</string>
+</resources>

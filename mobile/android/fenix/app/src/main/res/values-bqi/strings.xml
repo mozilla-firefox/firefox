@@ -143,6 +143,8 @@
   <string name="home_screen_shortcut_open_new_private_tab_2">بلگه سیخومی نۊ</string>
   <!-- Shortcut action to open Passwords screen -->
   <string name="home_screen_shortcut_passwords">رزما</string>
+  <!-- Shortcut action to open the app icon selection screen -->
+  <string name="home_screen_shortcut_app_icon">آیکون برنومه</string>
   <!-- Shortcut action to open uninstall survey -->
   <string name="home_screen_shortcut_uninstall_survey">لقو پۊرنیڌن، سیچه؟</string>
   <!--
@@ -192,6 +194,8 @@
   <string name="edit_menu_items_extensions_cannot_be_moved_into_more">وردنی یل ن نؽبۊ و «قلوه» جاگورو کرد</string>
   <!-- Alert message shown in the "Edit menu items" screen when the user tries to hide the last item shown in a menu section, which would leave the section empty. -->
   <string name="edit_menu_items_section_cannot_be_empty">بشن نؽبۊوه ک پتی بۊ</string>
+  <!-- Alert message shown in the "Edit menu items" screen when the user tries to hide an item of the browser menu which cannot be hidden. -->
+  <string name="edit_menu_items_item_cannot_be_hidden">نتره ای دویمه ز نومگه ن بؽڌار کونه</string>
   <!-- Customize menu screen - Accessibility description - name of the menu section that groups the Back, Forward, Share and Refresh buttons. Read aloud after "Section", followed by the button names ("Section “Page controls”: Back, Forward, Share, Refresh"). -->
   <string name="browser_menu_section_page_controls">کونتورولا بلگه</string>
   <!-- Customize menu screen - Accessibility description - name of the menu section that groups the page tools (Bookmark page, Find in page, Desktop site, Extensions, etc.). Read aloud after "Section", followed by the tool names ("Section “Tools”: Bookmark page, Find in page…"). -->
@@ -1632,6 +1636,8 @@
   <string name="create_tab_group_content_description">وورکل بونکۊ بلگه</string>
   <!-- Text for the tab search bar placeholder -->
   <string name="tab_manager_search_bar_placeholder">بلگه یل خوتووݩ ن بپیتینین</string>
+  <!-- Text for the tab search bar placeholder when searching open private tabs -->
+  <string name="tab_manager_search_bar_placeholder_private">بلگه یل سیخومی خوتووݩ ن بپیتینین</string>
   <!-- Text shown in the menu to view recently closed tabs -->
   <string name="tab_tray_menu_recently_closed">بلگه یلی ک سکو بسته وابین</string>
   <!-- Text shown in the menu to select all tabs. -->
@@ -1726,6 +1732,8 @@
   <string name="create_tab_group_form_default_name">بونکۊ %d</string>
   <!-- Label for the tab group name field in the bottom sheet to create or edit a tab group. -->
   <string name="create_tab_group_name_label">نوم</string>
+  <!-- Create or edit tab group: Accessibility label for the set of color options that the user can pick from to assign to the tab group. -->
+  <string name="create_tab_group_color_label">رنگ</string>
   <!-- Title for adding more tabs to a tab group. -->
   <string name="add_to_tab_group_title">ٱووردن و</string>
   <!-- Content Description for closing the "Add to Tab Group" panel. -->

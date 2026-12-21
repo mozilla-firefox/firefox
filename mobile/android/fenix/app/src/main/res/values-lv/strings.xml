@@ -957,16 +957,70 @@
   <!-- Preference category for deleting or removing downloads -->
   <string name="preferences_category_delete_or_remove_downloads">Izdzēst vai noņemt lejupielādes</string>
   <string name="preferences_downloads_delete_from_device">Dzēst no ierīces</string>
+  <string name="preferences_downloads_delete_from_device_description">Datne ir dzēsta no jūsu ierīces un noņemts no lejupielāžu vēstures</string>
+  <string name="preferences_downloads_remove_from_download_history">Noņemt no lejupielāžu vēstures</string>
+  <string name="preferences_downloads_remove_from_download_history_description">Datne ir noņemta no jūsu lejupielāžu vēstures, bet joprojām ir saglabāts jūsu ierīcē</string>
+  <string name="preferences_downloads_ask_when_to_delete_files">Jautāt, kad dzēšu failus</string>
+  <!-- Preference for downloads -->
+  <string name="preferences_downloads_2">Lejupielādes iestatījumi</string>
   <!-- Preference for enabling gecko engine logs -->
   <string name="preferences_enable_gecko_logs">Iespējot Gecko žurnālus</string>
+  <!-- Message to indicate users that we are quitting the application to apply the changes -->
+  <string name="quit_application">Notiek lietojumprogrammas aizvēršana, lai lietotu izmaiņas…</string>
+  <!-- Preference for extensions -->
+  <string name="preferences_extensions">Paplašinājumi</string>
+  <!-- Preference for installing a local extension -->
+  <string name="preferences_install_local_extension">Instalēt paplašinājumu no datnes</string>
+  <!-- Preference for notifications -->
+  <string name="preferences_notifications">Paziņojumi</string>
+  <!-- Summary for notification preference indicating notifications are allowed -->
+  <string name="notifications_allowed_summary">Atļauts</string>
+  <!-- Summary for notification preference indicating notifications are not allowed -->
+  <string name="notifications_not_allowed_summary">Nav atļauts</string>
+  <!-- Preference for local network access / nearby devices in Android 17 -->
+  <string name="preferences_local_network_access">Piekļuve lokālajam tīklam / tuvumā esošās ierīces</string>
+  <!-- Summary for local network access preference indicating access is allowed -->
+  <string name="local_network_access_allowed_summary">Atļauts</string>
+  <!-- Summary for local network access preference indicating access is not allowed -->
+  <string name="local_network_access_not_allowed_summary">Nav atļauts</string>
   <!--
     Add-on Permissions
 
     The title of the origin permission option allowing a user to enable the extension to run on all sites
   -->
   <string name="addons_permissions_allow_for_all_sites">Atļaut visām vietnēm</string>
+  <!-- The subtitle for the allow for all sites preference toggle -->
+  <string name="addons_permissions_allow_for_all_sites_subtitle">Ja uzticaties šim paplašinājumam, varat piešķirt tam atļauju katrā tīmekļa vietnē.</string>
+  <!-- The text shown when an extension does not require permissions -->
+  <string name="addons_does_not_require_permissions">Šim paplašinājumam nav nepieciešamas nekādas atļaujas.</string>
+  <!-- The description of data collection permissions listed in the addon's permissions screen.  %1$s is a formatted list of permissions. -->
+  <string name="addons_permissions_required_data_collection_description_2">Izstrādātājs norāda, ka šis paplašinājums apkopo: %1$s</string>
+  <!-- The description of the "none" data collection permission, when the extension doesn't collect anything according to the developer. -->
+  <string name="addons_permissions_none_required_data_collection_description">Izstrādātājs apgalvo, ka šim paplašinājumam nav nepieciešama datu vākšana.</string>
   <!-- The title of the required permissions section from addon's permissions screen. -->
   <string name="addons_permissions_heading_required_permissions">Nepieciešamās atļaujas:</string>
+  <!-- The title of the optional permissions section from addon's permissions screen. -->
+  <string name="addons_permissions_heading_optional_permissions">Papildu atļaujas:</string>
+  <!-- The title of the required data collection permissions section from addon's permissions screen. -->
+  <string name="addons_permissions_heading_required_data_collection">Nepieciešamā datu vākšana:</string>
+  <!-- The title of the optional data collection permissions section from addon's permissions screen. -->
+  <string name="addons_permissions_heading_optional_data_collection">Papildu datu vākšana:</string>
+  <!--
+    Add-on Preferences
+
+    Preference to customize the configured AMO (addons.mozilla.org) collection
+  -->
+  <string name="preferences_customize_extension_collection">Pielāgota paplašinājumu kolekcija</string>
+  <!-- Button caption to confirm the add-on collection configuration -->
+  <string name="customize_addon_collection_ok">Labi</string>
+  <!-- Button caption to abort the add-on collection configuration -->
+  <string name="customize_addon_collection_cancel">Atcelt</string>
+  <!-- Hint displayed on input field for custom collection name -->
+  <string name="customize_addon_collection_hint">Kolekcijas nosaukums</string>
+  <!-- Hint displayed on input field for custom collection user ID -->
+  <string name="customize_addon_collection_user_hint">Kolekcijas īpašnieks (lietotāja ID)</string>
+  <!-- Toast shown after confirming the custom extension collection configuration -->
+  <string name="toast_customize_extension_collection_done">Paplašinājumu kolekcija ir modificēta. Notiek lietojumprogrammas aizvēršana, lai lietotu izmaiņas…</string>
   <!--
     Add-on removal confirmation dialog
 
@@ -979,22 +1033,169 @@
   <string name="addon_remove_dialog_confirm">Noņemt</string>
   <!-- Secondary button on confirmation dialog. Tapping cancels the process of uninstalling the extension and closes the dialog window. -->
   <string name="addon_remove_dialog_cancel">Atcelt</string>
+  <!--
+    Customize Home
+
+    Title for the customize home screen section with privacy report.
+  -->
+  <string name="customize_toggle_privacy_report">Privātuma atskaite</string>
   <!-- Title for a customize home screen section. Continue is a section that displays the most recent browser tab, so users can continue browsing where they left off. -->
   <string name="customize_toggle_continue">Turpināt</string>
+  <!-- Title for the customize home screen section with bookmarks. -->
+  <string name="customize_toggle_bookmarks">Grāmatzīmes</string>
+  <!--
+    Title for the customize home screen section with recently visited. Recently visited is
+    a section where users see a list of tabs that they have visited in the past few days
+  -->
+  <string name="customize_toggle_recently_visited">Nesen apmeklēts</string>
+  <!-- Title for the customize home screen section with Pocket. -->
+  <string name="customize_toggle_pocket_3">Stāsti</string>
+  <!-- Title for the customize home screen section with sponsored Pocket stories. -->
+  <string name="customize_toggle_pocket_sponsored">Sponsorētie stāsti</string>
+  <!-- Title for the opening wallpaper settings screen -->
+  <string name="customize_wallpapers">Ekrāntapetes</string>
   <!-- Label for the menu item that opens the customize homepage settings screen. -->
   <string name="browser_menu_customize_homepage">Pielāgot sākumlapu</string>
+  <!-- Title for the customize home screen section with sponsored shortcuts. -->
+  <string name="customize_toggle_contile">Sponsorētās saīsnes</string>
   <!-- Label for the Customize Home preference toggle that shows or hides the Wrexham widget on the homepage. The widget shows matches and scores for the Wrexham AFC football club, which is a football club from Wrexham, Wales. “Wrexham AFC” is the club’s name. Use the name the club is known by in your language, if it has one: in Welsh, “CPD Wrecsam”. -->
   <string name="customize_toggle_wrexham_widget">Wrexham logrīks</string>
+  <!--
+    Wallpapers
+
+    Content description for various wallpapers. %1$s is the name of the wallpaper.
+  -->
+  <string name="wallpapers_item_name_content_description">Ekrāntapete: %1$s</string>
+  <!-- Snackbar message for when wallpaper couldn't be downloaded -->
+  <string name="wallpaper_download_error_snackbar_message">Neizdevās lejupielādēt ekrāntapeti</string>
   <!-- Snackbar label for action to retry downloading the wallpaper -->
   <string name="wallpaper_download_error_snackbar_action">Mēģināt vēlreiz</string>
+  <!-- Snackbar message for when wallpaper couldn't be selected because of the disk error -->
+  <string name="wallpaper_select_error_snackbar_message">Neizdevās nomainīt ekrāntapeti</string>
   <!-- Text displayed that links to website containing documentation about the "Limited Edition" wallpapers. -->
   <string name="wallpaper_learn_more">Uzzināt vairāk</string>
+  <!-- Text for classic wallpapers title. %s is the name of the app (for example "Firefox"). -->
+  <string name="wallpaper_classic_title">Klasiskā %s</string>
+  <!-- Text for artist series wallpapers title. "Artist series" represents a collection of artist collaborated wallpapers. -->
+  <string name="wallpaper_artist_series_title">Mākslinieku sērija</string>
+  <!-- Description text for the artist series wallpapers with learn more link. %s is a learn more link using wallpaper_learn_more as text. "Independent voices" is the name of the wallpaper collection -->
+  <string name="wallpaper_artist_series_description_with_learn_more">Neatkarīgo balsu kolekcija. %s</string>
+  <!-- Description text for the artist series wallpapers. "Independent voices" is the name of the wallpaper collection -->
+  <string name="wallpaper_artist_series_description">Neatkarīgo balsu kolekcija.</string>
+  <!-- Wallpaper onboarding dialog header text. -->
+  <string name="wallpapers_onboarding_dialog_title_text">Izmēģiniet krāsas pieskārienu</string>
+  <!-- Wallpaper onboarding dialog body text. -->
+  <string name="wallpapers_onboarding_dialog_body_text">Izvēlieties ekrāntapeti, kas jūs uzrunā.</string>
+  <!-- Wallpaper onboarding dialog learn more button text. The button navigates to the wallpaper settings screen. -->
+  <string name="wallpapers_onboarding_dialog_explore_more_button_text">Apskatīt citas ekrāntapetes</string>
+  <!--
+    Icon picker
+
+    Title for the "Default" alternative app icon variant in the icon picker screen.
+  -->
+  <string name="alternative_app_icon_option_default">Noklusējuma</string>
+  <!-- Title for the "Light" alternative app icon variant in the icon picker screen. -->
+  <string name="alternative_app_icon_option_light">Gaišs</string>
+  <!-- Title for the "Dark" alternative app icon variant in the icon picker screen. -->
+  <string name="alternative_app_icon_option_dark">Tumšs</string>
+  <!-- Title for the "Red" alternative app icon variant in the icon picker screen. -->
+  <string name="alternative_app_icon_option_red">Sarkans</string>
+  <!-- Title for the "Green" alternative app icon variant in the icon picker screen. -->
+  <string name="alternative_app_icon_option_green">Zaļš</string>
+  <!-- Title for the "Blue" alternative app icon variant in the icon picker screen. -->
+  <string name="alternative_app_icon_option_blue">Zils</string>
+  <!-- Title for the "Purple" alternative app icon variant in the icon picker screen. -->
+  <string name="alternative_app_icon_option_purple">Purpura</string>
+  <!-- Title for the "Purple Dark" alternative app icon variant in the icon picker screen. -->
+  <string name="alternative_app_icon_option_purple_dark">Tumši violeta</string>
+  <!-- Title for the "Sunrise" gradient alternative app icon variant in the icon picker screen. The app icon features a soft yellow-to-blue gradient background, resembling the colors of early morning light. -->
+  <string name="alternative_app_icon_option_gradient_sunrise">Saullēkts</string>
+  <!-- Title for the "Golden Hour" gradient alternative app icon variant in the icon picker screen. The app icon features a warm golden-to-pink gradient background, resembling the colors of the sunlight shortly before sunset. -->
+  <string name="alternative_app_icon_option_gradient_golden_hour">Zelta stunda</string>
+  <!-- Title for the "Sunset" gradient alternative app icon variant in the icon picker screen. The app icon has a rich red-to-purple gradient background, resembling the tones of a sunset sky. -->
+  <string name="alternative_app_icon_option_gradient_sunset">Saulriets</string>
+  <!-- Title for the "Blue Hour" gradient alternative app icon variant in the icon picker screen. The app icon has a cool blue gradient background, resembling the sky color around the time just after sunset or before sunrise. -->
+  <string name="alternative_app_icon_option_gradient_blue_hour">Zilā stunda</string>
+  <!-- Title for the "Twilight" gradient alternative app icon variant in the icon picker screen. The app icon has a purple-toned gradient background, resembling the sky color during twilight. -->
+  <string name="alternative_app_icon_option_gradient_twilight">Krēsla</string>
+  <!-- Title for the "Midnight" gradient alternative app icon variant in the icon picker screen. The app icon features a dark gradient background, resembling the deep tones of the night sky. -->
+  <string name="alternative_app_icon_option_gradient_midnight">Pusnakts</string>
+  <!-- Title for the "Northern Lights" gradient alternative app icon variant in the icon picker screen. The app icon has a dynamic green, blue, and purple gradient background, resembling the aurora borealis. -->
+  <string name="alternative_app_icon_option_gradient_northern_lights">Ziemeļblāzma</string>
+  <!-- Title for the "Retro 2004" themed alternative app icon variant in the icon picker screen. This app icon uses the classic Firefox logo from 2004. -->
+  <string name="alternative_app_icon_option_retro_2004">Retro 2004</string>
+  <!-- Title for the "Pixelated" themed alternative app icon variant in the icon picker screen. This app icon features a pixel-art style, resembling retro 8-bit graphics. -->
+  <string name="alternative_app_icon_option_pixelated">Pikseļots</string>
+  <!-- Title for the "Minimal" themed alternative app icon variant in the icon picker screen. The app icon presents a simplified, flat and monochrome version of the Firefox logo. -->
+  <string name="alternative_app_icon_option_minimal">Ļoti mazs</string>
+  <!-- Title for the "Pride" themed alternative app icon variant in the icon picker screen. The app icon incorporates a rainbow color scheme in support of the LGBTQ+ community. -->
+  <string name="alternative_app_icon_option_pride">Lepnums</string>
+  <!-- Title for the "Momo" themed alternative app icon variant in the icon picker screen. The app icon was created by artist @heyheymomodraws and features a unique hand-drawn style with a friendly fox. -->
+  <string name="alternative_app_icon_option_momo">Momo</string>
+  <!-- Subtitle for the "Momo" themed alternative app icon variant in the icon picker screen. The app icon was created by artist @heyheymomodraws and features a unique hand-drawn style with a friendly fox. -->
+  <string name="alternative_app_icon_option_momo_subtitle">Izveidojis @heyheymomodraws</string>
+  <!-- Title for the "Cuddling" themed alternative app icon variant in the icon picker screen. The app icon features a playful design with an adorable aesthetic. -->
+  <string name="alternative_app_icon_option_cuddling">Samīļošanās</string>
+  <!-- Title for the "Flaming" themed alternative app icon variant in the icon picker screen. The app icon features a fiery design, with the Firefox logo surrounded by flames for a bold, energetic look. -->
+  <string name="alternative_app_icon_option_flaming">Liesmojošs</string>
+  <!-- Title for the "Cool" themed alternative app icon variant in the icon picker screen. The app icon uses a warm orange-to-yellow gradient background with a sleek, modern twist on the Firefox logo, giving it a fresh and stylish appearance. -->
+  <string name="alternative_app_icon_option_cool">Forši</string>
+  <!-- Title for the "Solid colors" group of alternative app icon variants in the icon picker screen. This group contains icons with flat, uniform color backgrounds. -->
+  <string name="alternative_app_icon_group_solid_colors">Vienkrāsains</string>
+  <!-- Title for the "Gradients" group of alternative app icon variants in the icon picker screen. This group contains icons with gradient backgrounds inspired by natural light conditions. -->
+  <string name="alternative_app_icon_group_gradients">Gradienti</string>
+  <!-- Title for the "Featured" group of alternative app icon variants in the icon picker screen. This group includes retro, pixel art, themed, and artist-created icons. -->
+  <string name="alternative_app_icon_group_featured">Izlase</string>
+  <!-- Title to show in alert when user selects an alternative app icon -->
+  <string name="restart_warning_dialog_title">Mainīt lietotnes ikonu?</string>
+  <!-- Message to warn users that applying an alternative app icon may require an app restart. Whether or not the app closes depends on what version of Android it is, so we use the word "may" instead of "will". %1$s is replaced by the brand name (e.g. Firefox). -->
+  <string name="restart_warning_dialog_body_2">Lietotne var tikt aizvērta. Vienkārši pieskarieties jaunajai, mirdzošajai ikonai, lai atkārtoti atvērtu %1$s.</string>
+  <!-- Message to warn users that applying an alternative app icon may require an app restart and will remove existing shortcuts because of the OS limitations. Whether or not the app closes depends on what version of Android it is, so we use the word "may" instead of "will". %1$s is replaced by the brand name (e.g. Firefox). -->
+  <string name="restart_and_shortcuts_removal_warning_dialog_body">Mainot ikonu, tiks noņemtas visas vietnes un saīsnes, ko esat saglabājis sākuma ekrānā.\n\n%1$s var tikt aizvērts. Pieskarieties jaunajai ikonai, lai to atkal atvērtu.</string>
+  <!-- Dialog button text for confirming the possible app restart and new icon selection -->
+  <string name="restart_warning_dialog_button_positive_2">Mainīt ikonu</string>
+  <!-- Dialog button text for cancelling app icon change -->
+  <string name="restart_warning_dialog_button_negative">Atcelt</string>
   <!-- Error message snackbar shown after the user tried to apply the new icon but the Android OS threw an error while updating existing app shortcuts (e.g. private mode shortcut) -->
   <string name="shortcuts_update_error">Lietotnes ikonas atjaunināšana neizdevās. Jānoņem esošās saīsnes un jāmēģina vēlreiz.</string>
+  <!--
+    Add-ons general availability nimbus message
+
+    Title of the Nimbus message for extension general availability
+  -->
+  <string name="addon_ga_message_title_2" tools:ignore="UnusedResources">Tagad pieejami jauni paplašinājumi</string>
+  <!-- Body of the Nimbus message for add-ons general availability. 'Firefox' intentionally hardcoded here -->
+  <string name="addon_ga_message_body" tools:ignore="BrandUsage,UnusedResources">Apskatiet vairāk nekā 100 jaunus paplašinājumus, kas ļauj pielāgot Firefox savu.</string>
+  <!-- Button text of the Nimbus message for extensions general availability. -->
+  <string name="addon_ga_message_button_2" tools:ignore="UnusedResources">Izpētiet paplašinājumus</string>
+  <!--
+    Extension process crash dialog to user
+
+    Title of the extension crash dialog shown to the user when enough errors have occurred with extensions and they need to be temporarily disabled
+  -->
+  <string name="extension_process_crash_dialog_title">Paplašinājumi ir īslaicīgi atspējoti</string>
+  <!--
+    This is a message shown to the user when too many errors have occurred with the extensions process and they have been disabled.
+    The user can decide if they would like to continue trying to start extensions or if they'd rather continue without them.
+    %1$s is the name of the app (for example "Firefox").
+  -->
+  <string name="extension_process_crash_dialog_message">Viens vai vairāki paplašinājumi pārstāja darboties, padarot jūsu sistēmu nestabilu. %1$s neveiksmīgi mēģināja restartēt paplašinājumu(-us).\n\nPaplašinājumi netiks restartēti pašreizējās sesijas laikā.\n\nPaplašinājumu noņemšana vai atspējošana var novērst šo problēmu.</string>
+  <!-- Button text on the extension crash dialog to prompt the user to try restarting the extensions but the dialog will reappear if it is unsuccessful again -->
+  <string name="extension_process_crash_dialog_retry_button_text" tools:ignore="UnusedResources">Mēģiniet restartēt paplašinājumus</string>
   <!-- Button text on the extension crash dialog to prompt the user to continue with all extensions disabled. -->
   <string name="extension_process_crash_dialog_disable_extensions_button_text">Turpināt ar atspējotiem paplašinājumiem</string>
   <!-- Text shown in the snackbar action button that lets the user retry an add-on operation that just failed. -->
   <string name="addon_failure_retry_action">Atkārtot</string>
+  <!--
+    Account Preferences
+
+    Preference for managing your account via accounts.firefox.com
+  -->
+  <string name="preferences_manage_account">Pārvaldīt kontu</string>
+  <!-- Summary of the preference for managing your account via accounts.firefox.com. -->
+  <string name="preferences_manage_account_summary">Mainiet paroli, pārvaldiet datu vākšanu vai dzēsiet savu kontu</string>
+  <!-- Preference for triggering sync -->
+  <string name="preferences_sync_now">Vienādot tagad</string>
   <!-- Sync preferences - Title of the error message displayed if syncing fails -->
   <string name="account_sync_error_title">Nevarēja vienādot datus</string>
   <!-- Sync preferences - Title of the error message displayed if syncing fails because the user needs to re-authenticate -->
@@ -1005,6 +1206,8 @@
   <string name="account_error_never_synced">nekad</string>
   <!-- Sync preferences - Link button in the sync error message. Clicking it retries syncing. -->
   <string name="account_sync_error_retry">Mēģināt vēlreiz</string>
+  <!-- Preference category for sync -->
+  <string name="preferences_sync_category">Izvēlieties, ko vienādot</string>
   <!-- Preference category for sync controls -->
   <string name="preferences_category_sync">Vienādotie dati</string>
   <!-- Preference title for the toggle that allows user to turn sync on or off for the device they are on -->
@@ -1023,18 +1226,113 @@
   <string name="preferences_sync_category_summary">Pārvaldīt, kas tiek vienādots visās savienotājās ierīcēs</string>
   <!-- Summary for the sync preference category, when user has disabled all synchronisation items. -->
   <string name="preferences_sync_category_no_engine_selected_summary">Pašlaik nekas netiek vienādots. Jāizvēlas, ko vienādot starp ierīcēm.</string>
+  <!-- Preference for syncing history -->
+  <string name="preferences_sync_history">Vēsture</string>
+  <!-- Preference for syncing bookmarks -->
+  <string name="preferences_sync_bookmarks">Grāmatzīmes</string>
   <!-- Preference for syncing passwords -->
   <string name="preferences_sync_logins_2">Paroles</string>
+  <!-- Preference for syncing tabs -->
+  <string name="preferences_sync_tabs_2">Atvērtās cilnes</string>
+  <!-- Preference for signing out -->
+  <string name="preferences_sign_out">Izrakstīties</string>
+  <!-- Preference displays and allows changing current FxA device name -->
+  <string name="preferences_sync_device_name">Ierīces nosaukums</string>
   <!-- Preference category for Device name -->
   <string name="preferences_device_name_category">Ierīces nosaukums</string>
   <!-- Label for the Preference that displays and allows changing current device name on Mozilla Account -->
   <string name="preferences_sync_change_device_name">Mainīt ierīces nosaukumu</string>
+  <!-- Text shown when user enters empty device name -->
+  <string name="empty_device_name_error">Ierīces nosaukuma lauks nedrīkst būt tukšs.</string>
+  <!-- Label indicating that sync is in progress -->
+  <string name="sync_syncing_in_progress">Notiek vienādošana…</string>
+  <!-- Label summary indicating that sync failed. %s is the date stamp showing last time it succeeded. -->
+  <string name="sync_failed_summary">Vienādošana neizdevās. Pēdējoreiz izdevās: %s</string>
+  <!-- Label summary showing never synced -->
+  <string name="sync_failed_never_synced_summary">Vienādošana neizdevās. Pēdējoreiz vienādots: nekad</string>
+  <!-- Label summary the date we last synced. %s is date stamp showing last time sync was completed. -->
+  <string name="sync_last_synced_summary">Pēdējoreiz vienādots: %s</string>
+  <!-- Label summary showing never synced -->
+  <string name="sync_never_synced_summary">Pēdējā vienādošana: nekad</string>
+  <!--
+    Text for displaying the default device name.
+    %1$s is the name of the app (for example "Firefox"). %2$s is the device manufacturer name
+    and %3$s is the device model.
+  -->
+  <string name="default_device_name_2">%1$s uz %2$s %3$s</string>
   <!-- Preference for syncing payment methods -->
   <string name="preferences_sync_credit_cards_2">Maksājumu veidi</string>
+  <!-- Preference for syncing addresses -->
+  <string name="preferences_sync_address">Adreses</string>
+  <!--
+    Send Tab
+
+    Name of the "receive tabs" notification channel. Displayed in the "App notifications" system settings for the app
+  -->
+  <string name="fxa_received_tab_channel_name">Saņemtās cilnes</string>
+  <!-- Description of the "receive tabs" notification channel. Displayed in the "App notifications" system settings for the app -->
+  <string name="fxa_received_tab_channel_description" tools:ignore="BrandUsage">Paziņojumi par cilnēm, kas saņemtas no citām Firefox ierīcēm.</string>
+  <!-- The body for these is the URL of the tab received -->
+  <string name="fxa_tab_received_notification_name">Saņemtā cilne</string>
+  <!-- %s is the device name -->
+  <string name="fxa_tab_received_from_notification_name">Cilne no %s</string>
+  <!--
+    Close Synced Tabs
+
+    The title for a notification shown when the user closes tabs that are currently
+    open on this device from another device that's signed in to the same Mozilla account.
+    %1$s is a placeholder for the app name; %2$d is the number of tabs closed.
+  -->
+  <string name="fxa_tabs_closed_notification_title">Aizvērtas %1$s cilnes: %2$d</string>
+  <!-- The body for a "closed synced tabs" notification. -->
+  <string name="fxa_tabs_closed_text">Skatīt nesen aizvērtās cilnes</string>
+  <!--
+    Advanced Preferences
+
+    Preference for tracking protection exceptions
+  -->
+  <string name="preferences_tracking_protection_exceptions">Izņēmumi</string>
+  <!-- Button in Exceptions Preference to turn on tracking protection for all sites (remove all exceptions) -->
+  <string name="preferences_tracking_protection_exceptions_turn_on_for_all">Ieslēgt visām vietnēm</string>
   <!-- Text displayed when there are no exceptions -->
   <string name="exceptions_empty_message_description">Izņēmumi ļauj atspējot aizsardzību pret izsekošanu atlasītās vietnēs.</string>
   <!-- Text displayed when there are no exceptions, with learn more link that brings users to a tracking protection SUMO page -->
   <string name="exceptions_empty_message_learn_more_link">Uzzināt vairāk</string>
+  <!-- Preference switch for usage and technical data collection -->
+  <string name="preference_usage_data_2">Sūtīt tehniskos un mijiedarbības datus</string>
+  <!-- Preference switch for usage and technical learn more link in new compose -->
+  <string name="preference_usage_data_learn_more_2">Uzziniet vairāk par tehniskajiem datiem</string>
+  <!-- Preference description for marketing data collection. Note: The words "Firefox" should NOT be translated -->
+  <string name="preferences_usage_data_description_1" tools:ignore="BrandUsage">Dati par jūsu ierīci, aparatūras konfigurāciju un lietojumu palīdz mums uzlabot Firefox funkcijas, veiktspēju un stabilitāti.</string>
+  <!-- Preference switch for daily usage ping data collection -->
+  <string name="preferences_daily_usage_ping_title">Dienas lietošanas ping</string>
+  <string name="preferences_daily_usage_ping_description" tools:ignore="BrandUsage">Tas palīdz Mozilla novērtēt aktīvo lietotāju skaitu.</string>
+  <string name="preferences_daily_usage_ping_learn_more">Uzziniet vairāk par ikdienas lietošanas ping</string>
+  <!-- Title for the crash reporting option in the privacy preferences dialog shown during onboarding. -->
+  <string name="crash_reporting_snack_bar_message">Ziņojums nosūtīts</string>
+  <!-- Text for sumo link to learn more about crash reports in data collection screen -->
+  <string name="preferences_crashes_learn_more">Uzziniet vairāk par avāriju ziņojumiem</string>
+  <!-- Title Headers for data collection settings screen -->
+  <string name="crash_reports_data_category">Avāriju ziņojumi</string>
+  <string name="usage_data_category">Lietošanas dati</string>
+  <string name="studies_data_category">Studijas</string>
+  <string name="technical_data_category">Tehniskā informācija</string>
+  <string name="crash_reporting_description">Avāriju pārskati ļauj mums diagnosticēt un novērst problēmas ar pārlūkprogrammu. Pārskatos var būt iekļauti personas vai sensitīvi dati.</string>
+  <!-- Section title for campaign measurement in data collections screen -->
+  <string name="preferences_marketing_data_title">Kampaņas mērīšana</string>
+  <!-- Preference switch for campaign measurement data (marketing data) collection -->
+  <string name="preferences_marketing_data_2">Kampaņas mērījumu dati</string>
+  <!--
+    Preference description for marketing data collection.
+    Note: The words "Firefox" and "Mozilla" should NOT be translated. “That you use it” is to mean that the user is opting in to sharing that they are continuing to use Firefox after installing it; not that Firefox is tracking their “usage” or what they’re using it for.
+  -->
+  <string name="preferences_marketing_data_description_4" tools:ignore="BrandUsage">Pastāstiet Mozilla mārketinga tehnoloģiju partneriem, kā atklājāt Firefox un kā to lietojat.</string>
+  <!-- Learn more link for marketing data preference -->
+  <string name="preferences_marketing_data_learn_more">Uzziniet vairāk par mārketinga datiem</string>
+  <!-- Title for studies preferences -->
+  <string name="preference_experiments_2">Studijas</string>
+  <!-- Summary for studies preferences -->
+  <string name="preference_experiments_summary_2" tools:ignore="BrandUsage">Ļauj Mozilla instalēt un palaist pētījumus</string>
   <!--
     Turn On Sync Preferences
 
@@ -1043,6 +1341,8 @@
   <string name="preferences_sign_in">Pieteikties</string>
   <!-- Preference for reconnecting to FxA sync -->
   <string name="preferences_sync_sign_in_to_reconnect">Pieteikties, lai atkal savienotos</string>
+  <!-- Preference for removing FxA account -->
+  <string name="preferences_sync_remove_account">Noņemt kontu</string>
   <!--
     Settings sign-in promo card
 
@@ -1051,45 +1351,209 @@
   <string name="sign_in_promo_title">Pieteikties</string>
   <!-- Sign-in promo card: Body of the card listing what signing in allows the user to do -->
   <string name="sign_in_promo_description">Sāc vienādot cilnes, grāmatzīmes, paroles un citus datus!</string>
+  <!--
+    Pairing Feature strings
+
+    Instructions on how to access pairing
+  -->
+  <string name="pair_instructions_2"><![CDATA[Noskenējiet QR kodu, kas redzams vietnē <b>firefox.com/pair</b>]]></string>
+  <!--
+    Toolbar Preferences
+
+    Preference for using top toolbar
+  -->
+  <string name="preference_top_toolbar">Augšā</string>
+  <!-- Preference for using bottom toolbar -->
+  <string name="preference_bottom_toolbar">Apakšā</string>
+  <!-- Preference for using simple toolbar -->
+  <string name="preference_simple_toolbar">Vienkāršs</string>
+  <!-- Preference for using expanded toolbar -->
+  <string name="preference_expanded_toolbar">Izvērsta</string>
   <!-- Preference for changing where the search bar is positioned on the homepage, shown when the user has set the address bar to be displayed at the top of the screen -->
   <string name="preferences_homepage_search_location">Meklēšanas novietojums sākumlapā</string>
   <!-- Preference for showing the homepage search bar in the middle of the homepage -->
   <string name="preference_homepage_search_location_middle">Vidū</string>
   <!-- Preference for showing the homepage search bar at the top of the homepage (combined with the address bar, already displayed at the top) -->
   <string name="preference_homepage_search_location_top">Augšā</string>
+  <!-- New tab shortcut in toolbar customization -->
+  <string name="toolbar_customize_shortcut_new_tab">Atvērt jaunu cilni</string>
+  <!-- Share shortcut in toolbar customization -->
+  <string name="toolbar_customize_shortcut_share">Dalīties</string>
   <!-- Add bookmark shortcut in toolbar customization -->
   <string name="toolbar_customize_shortcut_add_bookmark">Pievienot grāmatzīmi</string>
+  <!-- Translate shortcut in toolbar customization. "Translate" is a verb -->
+  <string name="toolbar_customize_shortcut_translate">Tulkot</string>
   <!-- Homepage shortcut in toolbar customization -->
   <string name="toolbar_customize_shortcut_homepage">Sākumlapa</string>
+  <!-- Back shortcut in toolbar customization -->
+  <string name="toolbar_customize_shortcut_back">Atpakaļ</string>
+  <!-- Label for choosing in toolbar customization settings to not use any custom shortcut button. -->
+  <string name="toolbar_customize_shortcut_none">Neviens</string>
+  <!--
+    App icon Preferences
+
+    Title for the preference that lets the user pick a new app icon
+  -->
+  <string name="preference_select_app_icon_title">Atlasīt lietotnes ikonu</string>
+  <!--
+    Theme Preferences
+
+    Preference for using light theme
+  -->
+  <string name="preference_light_theme">Gaišs</string>
+  <!-- Preference for using dark theme -->
+  <string name="preference_dark_theme">Tumšs</string>
   <!--
     Preference for using the OLED theme. For localization, this can be translated as "True Black", "Maximum Darkness",
     or "Full dark" if needed.
   -->
   <string name="preference_oled_theme">Vistumšākais</string>
+  <!-- Preference for using using dark or light theme automatically set by battery -->
+  <string name="preference_auto_battery_theme">Iestatījis akumulatora taupīšanas režīms</string>
+  <!-- Preference for using following device theme -->
+  <string name="preference_follow_device_theme">Sekot ierīces tēmai</string>
+  <!--
+    Tab Strip Preferences
+
+    Preferences for showing tab strip
+  -->
+  <string name="preference_tab_strip_show">Rādīt ciļņu joslu</string>
   <!-- Preference for tab bar placement (top or bottom of the screen) -->
   <string name="preference_tab_strip_location_header">Ciļņu joslas atrašanās vieta</string>
   <!-- Preference for using top tab strip -->
   <string name="preference_top_tab_strip">Augšā</string>
   <!-- Preference for using bottom tab strip -->
   <string name="preference_bottom_tab_strip">Apakšā</string>
+  <!--
+    Gestures Preferences
+
+    Preferences for using pull to refresh in a webpage
+  -->
+  <string name="preference_gestures_website_pull_to_refresh">Pavelciet, lai atsvaidzinātu</string>
+  <!-- Preference for using the dynamic toolbar -->
+  <string name="preference_gestures_dynamic_toolbar">Ritiniet, lai paslēptu rīkjoslu</string>
   <!-- Preference for showing the opened tabs by swiping up on the toolbar -->
   <string name="preference_gestures_swipe_toolbar_show_tabs_2">Rīkjosla jāpavelk stateniski, lai redzētu atvērtās cilnes</string>
+  <!-- Preference for switching tabs by swiping horizontally on the addressbar -->
+  <string name="preference_gestures_swipe_toolbar_switch_tabs_2">Lai pārslēgtu cilnes, velciet adreses joslu uz sāniem</string>
+  <!-- Preference for switching for the shake to summarize toggle in page summaries and customize settings -->
+  <string name="preferences_shake_to_summarize">Sakratiet, lai apkopotu</string>
   <!--
     Library
 
     Option in Library to open Downloads page
   -->
   <string name="library_downloads">Lejupielādes</string>
+  <!-- Option in library to open Bookmarks page -->
+  <string name="library_bookmarks">Grāmatzīmes</string>
+  <!-- Option in library to open Desktop Bookmarks root page -->
+  <string name="library_desktop_bookmarks_root">Datora grāmatzīmes</string>
+  <!-- Option in library to open Desktop Bookmarks "menu" page -->
+  <string name="library_desktop_bookmarks_menu">Grāmatzīmju izvēlne</string>
+  <!-- Option in library to open Desktop Bookmarks "toolbar" page -->
+  <string name="library_desktop_bookmarks_toolbar">Grāmatzīmju rīkjosla</string>
+  <!-- Option in library to open Desktop Bookmarks "unfiled" page -->
+  <string name="library_desktop_bookmarks_unfiled">Citas grāmatzīmes</string>
+  <!-- Option in Library to open History page -->
+  <string name="library_history">Vēsture</string>
   <!-- Content description (not visible, for screen readers etc.) for the check mark that replaces a site's icon in History and Recently closed tabs when the item is selected -->
   <string name="library_item_selected_content_description">Atlasīts</string>
+  <!-- Settings Page Title -->
+  <string name="settings_title">Iestatījumi</string>
+  <!-- Content description (not visible, for screen readers etc.): "Close button for library settings" -->
+  <string name="content_description_close_button">Aizvērt</string>
+  <!--
+    Title to show in alert when a lot of tabs are to be opened
+    %d is a placeholder for the number of tabs that will be opened
+  -->
+  <string name="open_all_warning_title">Atvērt %d cilnes?</string>
+  <!--
+    Message to warn users that a large number of tabs will be opened
+    %s will be replaced by app name.
+  -->
+  <string name="open_all_warning_message">Atverot tik daudz ciļņu, lapu ielādes laikā var palēnināties %s. Vai tiešām vēlaties turpināt?</string>
+  <!-- Dialog button text for confirming open all tabs -->
+  <string name="open_all_warning_confirm">Atvērt cilnes</string>
+  <!-- Dialog button text for canceling open all tabs -->
+  <string name="open_all_warning_cancel">Atcelt</string>
+  <!--
+    Text to show users they have one page in the history group section of the History fragment.
+    %d is a placeholder for the number of pages in the group.
+  -->
+  <string name="history_search_group_site_1">%d lapa</string>
+  <!--
+    Text to show users they have multiple pages in the history group section of the History fragment.
+    %d is a placeholder for the number of pages in the group.
+  -->
+  <string name="history_search_group_sites_1">%d lapas</string>
+  <!-- Option in library for Recently Closed Tabs -->
+  <string name="library_recently_closed_tabs">Nesen aizvērtās cilnes</string>
+  <!-- Option in library to open Recently Closed Tabs page -->
+  <string name="recently_closed_show_full_history">Rādīt pilnu vēsturi</string>
+  <!--
+    Text to show users they have multiple tabs saved in the Recently Closed Tabs section of history.
+    %d is a placeholder for the number of tabs selected.
+  -->
+  <string name="recently_closed_tabs">%d cilnes</string>
+  <!--
+    Text to show users they have one tab saved in the Recently Closed Tabs section of history.
+    %d is a placeholder for the number of tabs selected.
+  -->
+  <string name="recently_closed_tab">%d cilne</string>
+  <!-- Recently closed tabs screen message when there are no recently closed tabs -->
+  <string name="recently_closed_empty_message">Šeit nav nesen aizvērtu cilņu</string>
+  <!--
+    Tab Management
+
+    Title of preference for tabs management
+  -->
+  <string name="preferences_tabs">Cilnes</string>
   <!-- Title of preference that allows a user to specify the tab layout -->
   <string name="preferences_tab_layout">Ciļņu izkārtojums</string>
+  <!-- Option for a list tab view -->
+  <string name="tab_view_list">Saraksts</string>
+  <!-- Option for a grid tab view -->
+  <string name="tab_view_grid">Režģis</string>
+  <!-- Title of preference that allows a user to auto close tabs after a specified amount of time -->
+  <string name="preferences_close_tabs">Aizvērt cilnes</string>
+  <!-- Option for auto closing tabs that will never auto close tabs, always allows user to manually close tabs -->
+  <string name="close_tabs_manually">Nekad</string>
+  <!-- Option for auto closing tabs that will auto close tabs after one day -->
+  <string name="close_tabs_after_one_day">Pēc vienas dienas</string>
+  <!-- Option for auto closing tabs that will auto close tabs after one week -->
+  <string name="close_tabs_after_one_week">Pēc vienas nedēļas</string>
+  <!-- Option for auto closing tabs that will auto close tabs after one month -->
+  <string name="close_tabs_after_one_month">Pēc viena mēneša</string>
+  <!-- Title of preference that allows a user to specify the auto-close settings for open tabs -->
+  <string name="preference_auto_close_tabs" tools:ignore="UnusedResources">Automātiski aizvērt atvērtās cilnes</string>
+  <!-- Content description (not visible, for screen readers etc.): Close tab button -->
+  <string name="tab_manager_close_tabs">Aizvērt</string>
   <!-- Content description for the media playback indicator in the tabs tray. -->
   <string name="tab_indicator_media_playing">Atskaņo informācijas nesēju</string>
+  <!--
+    Opening screen
+
+    Title of a preference that allows a user to choose what screen to show after opening the app
+  -->
+  <string name="preferences_opening_screen">Atvēršanas ekrāns</string>
   <!-- Option for always opening the homepage when re-opening the app -->
   <string name="opening_screen_homepage">Sākumlapa</string>
+  <!-- Option for always opening the user's last-open tab when re-opening the app -->
+  <string name="opening_screen_last_tab">Pēdējā cilne</string>
+  <!-- Option for always opening the homepage when re-opening the app after four hours of inactivity -->
+  <string name="opening_screen_after_four_hours_of_inactivity">Mājaslapa pēc četrām neaktivitātes stundām</string>
+  <!-- Summary for tabs preference when auto closing tabs setting is set to manual close -->
+  <string name="close_tabs_manually_summary">Manuāli aizvērt</string>
+  <!-- Summary for tabs preference when auto closing tabs setting is set to auto close tabs after one day -->
+  <string name="close_tabs_after_one_day_summary">Aizvērt pēc vienas dienas</string>
+  <!-- Summary for tabs preference when auto closing tabs setting is set to auto close tabs after one week -->
+  <string name="close_tabs_after_one_week_summary">Slēgt pēc vienas nedēļas</string>
+  <!-- Summary for tabs preference when auto closing tabs setting is set to auto close tabs after one month -->
+  <string name="close_tabs_after_one_month_summary">Slēgt pēc viena mēneša</string>
   <!-- Summary for homepage preference indicating always opening the homepage when re-opening the app -->
   <string name="opening_screen_homepage_summary">Atvērt sākumlapā</string>
+  <!-- Summary for homepage preference indicating always opening the last-open tab when re-opening the app -->
+  <string name="opening_screen_last_tab_summary">Atvērt pēdējā cilnē</string>
   <!-- Summary for homepage preference indicating opening the homepage when re-opening the app after four hours of inactivity -->
   <string name="opening_screen_after_four_hours_of_inactivity_summary">Atvērt sākumlapā pēc četrām stundām</string>
   <!--
@@ -1100,6 +1564,8 @@
   <string name="preferences_tab_organization">Ciļņu kārtošana</string>
   <!-- Title of the preference that allows a user to enable or disable the inactive tabs feature -->
   <string name="preferences_inactive_tabs_toggle_title">Neizmantotās cilnes</string>
+  <!-- Summary of the preference that allows a user to enable or disable the inactive tabs feature. -->
+  <string name="preferences_inactive_tabs_title">Cilnes, kuras neesat skatījis divas nedēļas, tiek pārvietotas uz neaktīvo sadaļu.</string>
   <!-- Title of the preference that allows a user to enable or disable the tab groups feature -->
   <string name="preferences_tab_groups_title">Ciļņu kopas</string>
   <!-- Summary of the preference that allows a user to enable or disable the tab groups feature -->
@@ -1112,36 +1578,209 @@
   <string name="preferences_privacy_report">Privātuma atskaite</string>
   <!-- Title of the privacy report preference that allows a user to enable or disable the feature -->
   <string name="preferences_privacy_report_title">Iespējot privātuma atskaiti</string>
+  <!--
+    Studies
+
+    Title of the remove studies button
+  -->
+  <string name="studies_remove">Noņemt</string>
+  <!-- Title of the active section on the studies list -->
+  <string name="studies_active">Aktīvs</string>
+  <!-- Description for studies. Note: The word "Firefox" should NOT be translated -->
+  <string name="studies_description_4" tools:ignore="BrandUsage">Firefox nejauši izvēlas lietotājus funkciju testēšanai, kas uzlabo kvalitāti visiem.</string>
+  <!-- Title of the Studies data preference -->
+  <string name="studies_title_2">Atļaut funkciju izpēti</string>
   <!-- Learn more link for studies, links to an article for more information about studies. -->
   <string name="studies_learn_more">Uzzināt vairāk</string>
+  <!--
+    Remote Improvements (Rollouts)
+
+    Title of the Remote Improvements (rollouts) data preference
+  -->
+  <string name="remote_improvements_title">Atļaut attālinātus uzlabojumus</string>
+  <!-- Description for remote improvements. Note: The word "Firefox" should NOT be translated -->
+  <string name="remote_improvements_description" tools:ignore="BrandUsage">Firefox uzlabos funkcijas, veiktspēju un stabilitāti starp atjauninājumiem. Izmaiņas tiks piemērotas attālināti.</string>
   <!-- Learn more link for remote improvements, links to an article for more information about rollouts. -->
   <string name="remote_improvements_learn_more">Uzzināt vairāk</string>
+  <!-- Title for remote improvements preference in Advanced settings -->
+  <string name="preferences_remote_improvements">Attālinātie uzlabojumi</string>
+  <!--
+    Sessions
+
+    Title for the list of tabs in the current normal session used by a11y services
+    The %1$s will be replaced by the number of opened normal tabs
+  -->
+  <string name="tabs_header_normal_tabs_counter_title">Parastās cilnes atvērtas: %1$s. Pieskarieties, lai pārslēgtu cilnes.</string>
+  <!--
+    Title for the list of tabs in the current private session used by a11y services
+    The %1$s will be replaced by the number of opened private tabs
+  -->
+  <string name="tabs_header_private_tabs_counter_title">Atvērtas privātās cilnes: %1$s. Pieskarieties, lai pārslēgtu cilnes.</string>
+  <plurals name="tabs_header_tab_group_counter_title">
+    <!--
+      Title for the list of tab groups used by a11y services
+      The %1$d will be replaced by the number of opened tab groups
+    -->
+    <item quantity="one">%1$d ciļņu grupa ir atvērta. Pieskarieties, lai pārslēgtu cilnes.</item>
+    <item quantity="zero">Atvērtas %1$d ciļņu grupas. Pieskarieties, lai pārslēgtu cilnes.</item>
+    <item quantity="other">Atvērtas %1$d ciļņu grupas. Pieskarieties, lai pārslēgtu cilnes.</item>
+  </plurals>
+  <!--
+    Title for the list of tabs in the synced tabs used by a11y services
+    The %1$s will be replaced by the number of opened synced tabs
+  -->
+  <string name="tabs_header_synced_tabs_counter_title">Atvērtas vienādotās cilnes: %1$s. Pieskarieties, lai pārslēgtos starp cilnēm.</string>
   <!-- Content description (not visible, for screen readers etc.): Add tab button. Adds a news tab when pressed -->
   <string name="add_tab">Pievienot cilni</string>
   <!-- Content description (not visible, for screen readers etc.): Add tab button. Adds a news tab when pressed -->
   <string name="add_private_tab">Pievienot privātu cilni</string>
+  <!-- Content description (not visible, for screen readers etc.): Create tab group button. Opens the create tab group sheet when pressed -->
+  <string name="create_tab_group_content_description">Izveidot ciļņu grupu</string>
   <!-- Text for the tab search bar placeholder -->
   <string name="tab_manager_search_bar_placeholder">Meklē savas cilnes</string>
   <!-- Text for the tab search bar placeholder when searching open private tabs -->
   <string name="tab_manager_search_bar_placeholder_private">Meklēt privātajās cilnēs</string>
+  <!-- Text shown in the menu to view recently closed tabs -->
+  <string name="tab_tray_menu_recently_closed">Nesen aizvērtās cilnes</string>
+  <!-- Text shown in the menu to select all tabs. -->
+  <string name="tab_tray_menu_select_all_tabs">Atlasīt visu</string>
+  <!-- Text shown in the menu to view account settings -->
+  <string name="tab_tray_menu_account_settings">Konta iestatījumi</string>
+  <!-- Text shown in the menu to view tab settings -->
+  <string name="tab_tray_menu_tab_settings">Ciļņu iestatījumi</string>
+  <!-- Text shown in the menu for closing all tabs -->
+  <string name="tab_tray_menu_item_close">Aizvērt visas cilnes</string>
+  <!-- Text shown as the title of the Close all tabs confirmation dialog in Tab Manager -->
+  <string name="tab_manager_close_all_tabs_dialog_title">Aizvērt visas cilnes?</string>
+  <!-- Text shown in the body of the Close all tabs confirmation dialog in Tab Manager -->
+  <string name="tab_manager_close_all_tabs_dialog_body">Tas aizvērs visas atvērtās cilnes.</string>
+  <!-- Text shown on the confirm button in the Close all tabs confirmation dialog -->
+  <string name="tab_manager_close_all_tabs_dialog_confirm">Aizvērt cilnes</string>
+  <!-- Text shown on the cancel button in the Close all tabs confirmation dialog -->
+  <string name="tab_manager_close_all_tabs_dialog_cancel">Atcelt</string>
   <!-- Content description (not visible, for screen readers etc.): Bookmarks selected tabs. -->
   <string name="tab_manager_multiselect_menu_item_bookmark_content_description">Pievienot atlasītās cilnes grāmatzīmēm</string>
   <!-- Content description (not visible, for screen readers etc.): Closes selected tabs. -->
   <string name="tab_manager_multiselect_menu_item_close_content_description">Aizvērt atlasītās cilnes</string>
+  <!-- Text shown in the multiselect menu for sharing selected tabs. -->
+  <string name="tab_manager_multiselect_menu_item_share">Kopīgot</string>
   <!-- Text shown in the multiselect menu for adding selected tabs to collections. -->
   <string name="tab_manager_multiselect_menu_item_add_to_collection">Pievienot krājumam</string>
   <!-- Text shown in the multiselect menu for adding selected tabs to a tab group. -->
   <string name="tab_manager_multiselect_menu_item_add_to_tab_group">Pievienot kopai</string>
+  <!-- Content description for tabs tray multiselect menu -->
+  <string name="tab_tray_multiselect_menu_content_description">Atlasīto cilņu izvēlne</string>
   <!-- Title text displayed for a homepage tab in the tabs tray. -->
   <string name="tab_tray_homepage_tab">Sākumlapa</string>
+  <!-- Content description (not visible, for screen readers etc.): Removes tab from collection button. Removes the selected tab from collection when pressed -->
+  <string name="remove_tab_from_collection">Noņemt cilni no kolekcijas</string>
+  <!-- Text for button to enter multiselect mode in tabs tray -->
+  <string name="tabs_tray_select_tabs">Atlasīt cilnes</string>
+  <!-- Text for tab manager search page when there are no results. -->
+  <string name="tab_manager_no_search_results">Nav atrastas atbilstības.</string>
+  <!-- Additional text for tab manager search page when there are no results. -->
+  <string name="tab_manager_no_search_results_additional_text">Mēģiniet citu meklēšanu!</string>
+  <!-- Content description (not visible, for screen readers etc.): Close tab button. Closes the current session when pressed -->
+  <string name="close_tab">Aizvērt cilni</string>
+  <!-- Content description (not visible, for screen readers etc.): Close tab <title> button. %s is the tab title -->
+  <string name="close_tab_title">Aizvērt cilni %s</string>
+  <!-- Content description (not visible, for screen readers etc.): Opens the open tabs menu when pressed -->
+  <string name="open_tabs_menu">Atvērt cilņu izvēlni</string>
+  <!-- Content description (not visible, for screen readers etc.): Return to tab manager -->
+  <string name="tab_manager_search_bar_back_content_description">Atgriezties cilņu pārvaldniekā</string>
+  <!-- Text for the menu button to delete a collection -->
+  <string name="collection_delete">Dzēst kolekciju</string>
+  <!-- Text for the menu button to rename a collection -->
+  <string name="collection_rename">Pārdēvēt kolekciju</string>
+  <!-- Text for the button to open tabs of the selected collection -->
+  <string name="collection_open_tabs">Atvērt cilnes</string>
+  <!-- Hint for adding name of a collection -->
+  <string name="collection_name_hint">Kolekcijas nosaukums</string>
+  <!-- Text for the menu button to remove a top site -->
+  <string name="remove_top_site">Noņemt</string>
+  <!-- Text for the menu button to delete a top site from history -->
+  <string name="delete_from_history">Dzēst no vēstures</string>
+  <!-- Postfix for private WebApp titles. %1$s is the name of the app (for example "Firefox"). -->
+  <string name="pwa_site_controls_title_private">%1$s (privātais režīms)</string>
+  <!-- Content description (not visible, for screen readers etc.) for the button to open the Tab Search feature to search through tabs. -->
+  <string name="tab_manager_open_tab_search">Atvērt cilnes meklēšanu</string>
+  <!-- Title for introducing tab groups via an onboarding card shown in the tab manager. -->
+  <string name="tab_group_onboarding_item_title">Izveidot ciļņu grupu</string>
+  <!-- Description for tab groups onboarding shown in the tab manager when in grid view. -->
+  <string name="tab_group_onboarding_grid_item_description">Velciet vienu cilni uz citas, lai tās grupētu.</string>
+  <!-- Description for tab groups onboarding shown in the tab manager when in list view. -->
+  <string name="tab_group_onboarding_list_item_description">Atlasiet vairākas cilnes, lai izveidotu grupu.</string>
+  <!-- Content description (accessibility label) for button to dismiss the tab group onboarding item. -->
+  <string name="tab_group_onboarding_item_dismiss_content_description">Nerādīt ciļņu grupas iekļaušanu sistēmā</string>
+  <!-- The header text displayed on the tab groups page when no tab groups are open -->
+  <string name="tab_manager_empty_tab_groups_page_header">Izmēģiniet ciļņu grupas, lai ritinātu mazāk un paveiktu vairāk</string>
+  <!-- The description displayed on the tab groups page when no tab groups are open -->
+  <string name="tab_manager_empty_tab_groups_page_description">Atlasiet cilnes, lai izveidotu grupu. Tās ir saglabātas šeit, lai būtu gatavas, kad vien vēlaties.</string>
+  <!--
+    Tab Group
+
+    Title for the create tab group bottom sheet
+  -->
+  <string name="create_tab_group_title">Izveidot ciļņu grupu</string>
+  <!-- Title for the edit tab group bottom sheet -->
+  <string name="edit_tab_group_title">Rediģēt grupu</string>
+  <string name="create_tab_group_save_button">Saglabāt</string>
+  <!-- Description for the handle at the top of a bottom sheet, used to drag the sheet up or down. -->
+  <string name="edit_tab_group_bottom_sheet_grabber_content_description">Jauna grupa, sakļaut, vilkt turi</string>
+  <!--
+    Default tab group name when creating a tab group
+    %d is the number of existing tab groups + 1.
+  -->
+  <string name="create_tab_group_form_default_name">Grupa %d</string>
+  <!-- Label for the tab group name field in the bottom sheet to create or edit a tab group. -->
+  <string name="create_tab_group_name_label">Nosaukums</string>
   <!-- Create or edit tab group: Accessibility label for the set of color options that the user can pick from to assign to the tab group. -->
   <string name="create_tab_group_color_label">Krāsa</string>
   <!-- Title for adding more tabs to a tab group. -->
   <string name="add_to_tab_group_title">Pievienot</string>
+  <!-- Content Description for closing the "Add to Tab Group" panel. -->
+  <string name="add_to_tab_group_bottom_sheet_grabber_content_description">Pievienot ciļņu grupai, sakļaut, velkot turi</string>
   <!-- Content Description for "New tab group" panel. -->
   <string name="add_to_new_tab_group_content_description">Pievienot jaunai ciļņu kopai</string>
+  <!-- Label for adding to a new tab group. -->
+  <string name="add_to_new_tab_group_title">Jauna cilņu grupa</string>
   <!-- Label to add a link in a new tab inside a tab group. -->
   <string name="contextmenu_open_in_tab_group">Atvērt ciļņu kopā</string>
+  <plurals name="tab_group_tabs_count_subtitle">
+    <!--
+      Subtitle for the number of tabs in a tab group.
+      %1$d is the number of tabs in a tab group.
+    -->
+    <item quantity="one">Cilne %1$d</item>
+    <item quantity="zero">%1$d cilnes</item>
+    <item quantity="other">%1$d cilnes</item>
+  </plurals>
+  <plurals name="add_to_exiting_tab_group_content_description">
+    <!--
+      Accessibility description for add to existing tab group.
+      %1$s is the group name, %2$d is the number of tabs, %3$s is the color name.
+    -->
+    <item quantity="one">Pievienot ciļņu grupai %1$s, cilnei %2$d, krāsa %3$s</item>
+    <item quantity="zero">Pievienot ciļņu grupai %1$s, %2$d cilnes, krāsa %3$s</item>
+    <item quantity="other">Pievienot ciļņu grupai %1$s, %2$d cilnes, krāsa %3$s</item>
+  </plurals>
+  <!-- Content description for the grabber/handle of the tab group bottom sheet. -->
+  <string name="tab_group_sheet_dismiss_description">Skatīt ciļņu grupu, sakļaut, vilkt turi</string>
+  <plurals name="expanded_tab_group_header_description">
+    <!--
+      Accessibility description for the header of an expanded tab group.
+      %1$s is the group name, %2$d is the number of tabs, %3$s is the color name.
+    -->
+    <item quantity="one">%1$s ciļņu grupa ar %2$d ciļni, krāsa %3$s</item>
+    <item quantity="zero">%1$s ciļņu grupa ar %2$d cilnēm, krāsa %3$s</item>
+    <item quantity="other">%1$s ciļņu grupa ar %2$d cilnēm, krāsa %3$s</item>
+  </plurals>
+  <!-- Title for the Delete tab group confirmation dialog. -->
+  <string name="delete_tab_group_confirmation_dialog_title">Vai dzēst ciļņu grupu?</string>
+  <!-- Text shown in the body of the Delete tab group confirmation dialog. -->
+  <string name="delete_tab_group_confirmation_dialog_body">Grupa tiks neatgriezeniski izdzēsta.</string>
+  <!-- Text shown on the confirm button in the Delete tab group confirmation dialog. -->
+  <string name="delete_tab_group_confirmation_dialog_confirm">Dzēst grupu</string>
   <!-- Title of the confirmation dialog shown when moving the last tab out of a group will delete the group. %s is the group name, which defaults to a value such as "Group 1" but can be edited by the user to contain arbitrary text. -->
   <string name="move_last_tab_and_delete_group_confirmation_dialog_title">Pārvietot pēdējo %s cilni?</string>
   <!-- Body of the confirmation dialog shown when moving the last tab out of a group will delete the group. %1$s is the destination group name. %2$s is the source group name that will be deleted. Both names default to values such as "Group 1" but can be edited by the user to contain arbitrary text. -->
@@ -1181,18 +1820,152 @@
     %1$d is the number of downloads selected
   -->
   <string name="download_multi_select_title">Atlasītas: %1$d</string>
+  <plurals name="downloads_delete_dialog_title">
+    <!-- Title for the download deletion confirmation dialog. The message changes depending on how many files are selected. %d is the number of files to be deleted. -->
+    <item quantity="one">Dzēst datni?</item>
+    <item quantity="zero">Vai dzēst %d datnes?</item>
+    <item quantity="other">Vai dzēst %d datnes?</item>
+  </plurals>
+  <!-- Text for the button to delete a single downloaded file item -->
+  <string name="download_delete_item">Dzēst</string>
+  <!-- Content description for the toolbar "Navigate back" button -->
+  <string name="download_navigate_back_description">Atgriezties iepriekšējā lapā</string>
   <!-- Content description for the toolbar "Navigate to Downloads Settings" button -->
   <string name="download_navigate_settings_description">Pāriet uz lejupielāžu iestatījumiem</string>
+  <!-- Content description for the toolbar back button while searching the downloads -->
+  <string name="download_close_search_description">Atgriezties un aizvērt meklēšanu</string>
+  <!--
+    Content description for the search bar clear text button on the downloads screen
+
+    Content description for pause action button on the downloads screen
+  -->
+  <string name="download_pause_action">Pauze</string>
+  <!-- Content description for resume action button on the downloads screen -->
+  <string name="download_resume_action">Turpināt</string>
+  <!-- Content description for retry download action button on the downloads screen -->
+  <string name="download_retry_action">Atkārtot lejupielādi</string>
+  <string name="download_clear_search_description">Notīrīt</string>
+  <!-- Text for the button to share the download URL -->
+  <string name="download_share_url">Kopīgot URL</string>
+  <!-- Text for the button to share the download file -->
+  <string name="download_share_file">Dalīties ar datni</string>
+  <!-- Text for the button to rename the download file -->
+  <string name="download_rename_file">Pārsaukt datni</string>
   <!-- Alert dialog confirmation before deleting multiple download items, this is the title. -->
   <string name="download_delete_multi_select_dialog_confirmation">Vai tiešām izdzēst atlasītos vienumus?</string>
+  <!-- Alert dialog confirmation before deleting multiple download items, this is the positive action. -->
+  <string name="download_delete_multi_select_dialog_confirm">Dzēst</string>
+  <!-- Alert dialog confirmation before deleting multiple download items, this is the negative action. -->
+  <string name="download_delete_multi_select_dialog_cancel">Atcelt</string>
+  <!-- Alert dialog confirmation before deleting a single download item or many download items, this is one of the radio buttons within the dialog box for the user to select. -->
+  <string name="download_delete_dialog_from_device">Dzēst no ierīces</string>
+  <!-- Alert dialog confirmation before deleting a single download item or many download items, this is one of the radio buttons within the dialog box for the user to select. -->
+  <string name="download_delete_dialog_from_history">Noņemt tikai no lejupielāžu vēstures</string>
+  <!-- Alert dialog confirmation before deleting a single download item or many download items, this is the negative action. -->
+  <string name="download_delete_dialog_cancel">Atcelt</string>
+  <!-- Alert dialog confirmation before deleting a single download item or many download items, this is the positive action. -->
+  <string name="download_delete_dialog_confirm">Apstiprināt</string>
+  <!-- Title for the alert dialog confirmation before renaming a download item. -->
+  <string name="download_rename_dialog_title">Pārsaukt datni</string>
+  <!-- Label for the name field in the alert dialog confirmation before renaming a download item. -->
+  <string name="download_rename_dialog_label">Nosaukums</string>
+  <string name="download_rename_dialog_confirm_button">Saglabāt</string>
+  <string name="download_rename_dialog_cancel_button">Atcelt</string>
+  <!--
+    Error message when renaming with a name that already exists.
+    %s is the proposed file name.
+  -->
+  <string name="download_rename_error_exists_error">Šajā atrašanās vietā jau pastāv datne ar nosaukumu “%s”.</string>
+  <!-- Error message when renaming with an invalid file name. -->
+  <string name="download_rename_error_invalid_name_error">Datnes nosaukumos nedrīkst izmantot simbolu “/”</string>
   <!-- Error message shown when a user tries to rename a downloaded file but only changes the casing (e.g., "file.txt" to "File.txt"). -->
   <string name="download_rename_error_case_only_error">Ievadītajā nosaukumā ir mainīti tikai lielie vai mazie burti. Jāmēģina cits datnes nosaukums.</string>
+  <!-- Title for the alert dialog when the file cannot be renamed. -->
+  <string name="download_rename_error_cannot_rename_title">Nevar pārdēvēt datni</string>
+  <!-- Description message for the alert dialog when the file cannot be renamed. -->
+  <string name="download_rename_error_cannot_rename_description">Sistēmas vai krātuves ierobežojumu dēļ šo datni nevar pārdēvēt.</string>
+  <string name="download_rename_error_dismiss_button">Labi</string>
+  <!--
+    Title for the alert dialog to change file extension.
+    %s is the file type to change to.
+  -->
+  <string name="change_file_extension_title">Mainīt datnes tipu uz %s?</string>
+  <string name="change_file_extension_description">Tas varētu atvērt datni citā lietotnē un radīt risku jūsu ierīcei.</string>
+  <string name="change_file_extension_cancel_button">Atcelt</string>
+  <string name="change_file_extension_confirm_button">Jā, mainīt</string>
+  <!-- Text for the header of in progress downloads -->
+  <string name="download_header_in_progress">Notiek lejupielāde</string>
+  <!--
+    Time period headers for downloads
+
+    Text for the header that groups the downloads for today
+  -->
+  <string name="download_time_period_today">Šodien</string>
+  <!-- Text for the header that groups the downloads for yesterday -->
+  <string name="download_time_period_yesterday">Vakar</string>
+  <!-- Text for the header that groups the downloads the past 7 days -->
+  <string name="download_time_period_last_7_days">Pēdējās 7 dienas</string>
+  <!-- Text for the header that groups the downloads the past 30 days -->
+  <string name="download_time_period_last_30_days">Iepriekšējās 30 dienas</string>
+  <!-- Text for the header that groups the downloads older than other groups -->
+  <string name="download_time_period_older">Vecāks</string>
+  <!-- Description of an in progress download item, displayed in the downloads list when the download has just started. -->
+  <string name="download_item_in_progress_description_preparing">Sagatavo lejupielādi…</string>
+  <!--
+    Description of an in progress download item, displayed in the downloads list when the download time remaining is known.
+    %1$s is the current file size that has been downloaded.
+    %2$s is the total size of the downloaded file.
+    %3$s is the amount of time remaining to complete the download.
+  -->
+  <string name="download_item_in_progress_description_2">%1$s / %2$s • sadaļā %3$s.</string>
+  <!--
+    Description of an in progress download item, displayed in the downloads list when the estimated download time remaining is still being calculated.
+    %1$s is the current file size that has been downloaded.
+    %2$s is the total size of the downloaded file.
+  -->
+  <string name="download_item_in_progress_description_pending">%1$s / %2$s • gaida apstiprinājumu</string>
+  <!--
+    Description of an in progress download item, displayed in the downloads list when the total download size is unknown. This results in the estimated download time remaining to be unknown also.
+    %1$s is the current file size that has been downloaded.
+  -->
+  <string name="download_item_in_progress_description_unknown_total_size">%1$s • nezināms laiks</string>
+  <!--
+    Description of a paused download item, displayed in the downloads list.
+    %1$s is the current file size that has been downloaded.
+    %2$s is the total size of the downloaded file.
+  -->
+  <string name="download_item_paused_description">%1$s / %2$s • apturēts</string>
+  <!--
+    Description of a paused download item, displayed in the downloads list when the total download size is unknown.
+    %1$s is the current file size that has been downloaded.
+  -->
+  <string name="download_item_paused_description_unknown_total_size">%1$s • apturēts</string>
+  <!-- Text to indicate that a download has failed to download. -->
+  <string name="download_item_status_failed">Lejupielāde neizdevās</string>
+  <!-- Text for the snackbar action button to view failed download details. -->
+  <string name="download_failed_snackbar_action_details">Sīkāka informācija</string>
   <!-- Placeholder text to indicate that users can use the search bar to search for a download. -->
   <string name="download_search_placeholder">Meklēt lejupielādes</string>
   <!-- Text to indicate that no downloads match the search query. -->
   <string name="download_search_no_results_found">Nekas netika atrasts</string>
+  <!-- Text for the "Select all" button, which selects all downloaded items in the downloads list. -->
+  <string name="download_select_all_items">Atlasīt visu</string>
   <!-- Shown in the downloads list in place of a website name when a file came from a data: or blob: URL that has no website address. "data" refers to the data: URL scheme. -->
   <string name="download_item_source_data">(dati)</string>
+  <!--
+    Downloads Content Type Filters
+
+    Text for the filter button to show all files in the downloads list
+  -->
+  <string name="download_content_type_filter_all">Visi</string>
+  <!-- Text for the filter button to show only images in the downloads list -->
+  <string name="download_content_type_filter_image">Attēli</string>
+  <!-- Text for the filter button to show only video files in the downloads list -->
+  <string name="download_content_type_filter_video">Video</string>
+  <!-- Text for the filter button to show only documents in the downloads list -->
+  <string name="download_content_type_filter_document">Dokumenti</string>
+  <!-- Text for the filter button to show all other file types in the downloads list -->
+  <string name="download_content_type_filter_other_1">Cits</string>
   <!-- The button text for navigating to the SUMO link to learn more about reporting a broken site. -->
   <string name="webcompat_reporter_learn_more">Uzzināt vairāk</string>
   <!-- Content description for the icon button that clears the selected broken site reason in the WebCompat Reporter. -->
@@ -1222,6 +1995,38 @@
   <string name="bookmark_add_folder">Pievienot mapi</string>
   <!-- Bookmark overflow menu edit button -->
   <string name="bookmark_menu_edit_button">Labot</string>
+  <!-- Bookmark overflow menu share button -->
+  <string name="bookmark_menu_share_button">Kopīgot</string>
+  <!-- Bookmark overflow menu select all bookmarks -->
+  <string name="bookmark_menu_select_all_bookmarks">Atlasīt visu</string>
+  <!-- Bookmark overflow menu open in new tab button -->
+  <string name="bookmark_menu_open_in_new_tab_button">Atvērt jaunā cilnē</string>
+  <!-- Bookmark overflow menu open in private tab button -->
+  <string name="bookmark_menu_open_in_private_tab_button">Atvērt privātā cilnē</string>
+  <!-- Bookmark overflow menu open all in tabs button -->
+  <string name="bookmark_menu_open_all_in_tabs_button">Atvērt visu jaunās cilnēs</string>
+  <!-- Bookmark overflow menu open all in private tabs button -->
+  <string name="bookmark_menu_open_all_in_private_tabs_button">Atvērt visu privātajās cilnēs</string>
+  <!-- Bookmark overflow menu delete button -->
+  <string name="bookmark_menu_delete_button">Dzēst</string>
+  <!-- Accessibility label for sorting options -->
+  <string name="bookmark_sort_menu_content_desc">Kārtošanas opcijas</string>
+  <!-- Label for button to sort bookmarks by user-defined sort order in the bookmark sorting overflow menu. -->
+  <string name="bookmark_sort_menu_custom">Kārtot pēc pielāgotas secības</string>
+  <!-- Label for button to sort bookmarks by newest in the bookmark sorting overflow menu. -->
+  <string name="bookmark_sort_menu_newest">Kārtot pēc jaunākā</string>
+  <!-- Label for button to sort bookmarks by oldest in the bookmark sorting overflow menu. -->
+  <string name="bookmark_sort_menu_oldest">Kārtot pēc vecākā</string>
+  <!-- Label for button to sort bookmarks in alphabetical order in the bookmark sorting overflow menu. -->
+  <string name="bookmark_sort_menu_a_to_z">Kārtot no A līdz Z</string>
+  <!-- Label for button to sort bookmarks in reverse alphabetical order in the bookmark sorting overflow menu. -->
+  <string name="bookmark_sort_menu_z_to_a">Kārtot no Z līdz A</string>
+  <!-- Label for button to import bookmarks from file. -->
+  <string name="bookmark_import_menu_button">Importēt no datnes</string>
+  <!-- Snackbar message shown when a bookmark import attempt fails. -->
+  <string name="bookmark_import_failure_snackbar">Neizdevās ievietot grāmatzīmes. Mēģiniet vēlreiz.</string>
+  <!-- Default name for the folder created when importing bookmarks from a file. -->
+  <string name="bookmark_import_destination_default_name">Ievietotās grāmatzīmes</string>
   <!--
     Bookmark multi select title in app bar
     %1$d is the number of bookmarks selected
@@ -1231,18 +2036,97 @@
   <string name="edit_bookmark_fragment_title">Labot grāmatzīmi</string>
   <!-- Bookmark folder editing screen title -->
   <string name="edit_bookmark_folder_fragment_title">Labot mapi</string>
+  <!-- Bookmark URL editing field label -->
+  <string name="bookmark_url_label">URL</string>
+  <!-- Text indicating which folder a bookmark or folder will be saved in -->
+  <string name="bookmark_save_in_label">Saglabāt mapē</string>
+  <!-- Label for a text input field for a bookmark or folder name -->
+  <string name="bookmark_name_label_normal_case">Nosaukums</string>
+  <!-- Bookmark select folder screen title -->
+  <string name="bookmark_select_folder_fragment_label">Izvēlieties mapi</string>
+  <!-- Bookmark editing error missing or improper URL -->
+  <string name="bookmark_invalid_url_error">Nederīgs URL</string>
+  <!--
+    Bookmark snackbar message on deletion
+    %1$s is the host part of the URL of the bookmark deleted, if any
+  -->
+  <string name="bookmark_deletion_snackbar_message">Izdzēsts %1$s</string>
+  <!--
+    Bookmark undo button for deletion snackbar action
+
+    Content description for the bookmark navigation bar back button
+  -->
+  <string name="bookmark_navigate_back_button_content_description">Atgriezties</string>
   <!-- Content description for the bookmark list new folder navigation bar button -->
   <string name="bookmark_add_new_folder_button_content_description">Pievienot jaunu mapi</string>
+  <!-- Content description for the bookmark screen delete bookmark navigation bar button -->
+  <string name="bookmark_delete_bookmark_content_description">Dzēst grāmatzīmi</string>
+  <!-- Content description for the bookmark screen delete bookmark folder navigation bar button -->
+  <string name="bookmark_delete_folder_content_description">Dzēst mapi</string>
   <!-- Content description for bookmark search floating action button -->
   <string name="bookmark_search_button_content_description">Meklēt grāmatzīmes</string>
   <!-- Content description for select folder screen search action button ("search" is a verb) -->
   <string name="select_bookmark_search_button_content_description">Meklēt mapes</string>
+  <!-- Content description for the overflow menu for a bookmark item. %s is a folder name or bookmark title. -->
+  <string name="bookmark_item_menu_button_content_description">Vienumu izvēlne priekš %s</string>
+  <!-- Content description for the chevron that will open a folder on the select folder screen and display its children. %s is the title of the folder that will be opened -->
+  <string name="bookmark_select_folder_expand_folder_content_description">Izvērst mapi: %s</string>
+  <!-- Content description for the chevron that will close a folder on the select folder screen so that its children are no longer visible. %s is the title of the folder that will be closed -->
+  <string name="bookmark_select_folder_close_folder_content_description">Aizvērt mapi: %s</string>
+  <!-- Content description for the "close" button in bookmarks screen. -->
+  <string name="bookmark_close_button_content_description">Aizvērt grāmatzīmes</string>
+  <!-- Content description for the Import bookmarks button in bookmarks screen. -->
+  <string name="bookmark_import_bookmarks_button_content_description">Ievietot no datnes</string>
+  <!-- Title for the bookmark list empty state -->
+  <string name="bookmark_empty_list_title">Vēl nav grāmatzīmju</string>
+  <!-- Title for the bookmark list empty state at the root level. -->
+  <string name="bookmark_empty_list_root_title">Glabājiet visas savas iecienītākās grāmatzīmes vienuviet</string>
+  <!-- Bookmark screen folder description. %s is the count of bookmark folder children -->
+  <string name="bookmarks_folder_description">Grāmatzīmes mapē: %s</string>
   <!-- Text for the button to navigate to sync authentication -->
   <string name="bookmark_empty_list_guest_cta">Pieteikties, lai vienādotu</string>
+  <!-- Description for the bookmark list empty state when you're in an empty folder. -->
+  <string name="bookmark_empty_list_folder_description">Pārlūkojot vietnes, pievienojiet grāmatzīmes, lai vēlāk varētu atrast savas iecienītākās vietnes.</string>
+  <!-- Description for the add new folder button when selecting a folder. -->
+  <string name="bookmark_select_folder_new_folder_button_title">Jauna mape</string>
+  <!-- Bookmark snackbar message for moving a single item. %1$s is the title of the item being moved and %2$s is the new parent folder of the bookmark -->
+  <string name="bookmark_moved_single_item">Pārvietots %1$s uz %2$s</string>
+  <!-- Text for bookmark search page when there are no results. -->
+  <string name="bookmark_no_search_results">Nav atrastas atbilstības.</string>
+  <!-- Additional text for bookmark search page when there are no results. -->
+  <string name="bookmark_no_search_results_additional_text">Mēģiniet citu meklēšanu!</string>
+  <!--
+    Site Permissions
+
+    Button label that take the user to the Android App setting
+  -->
+  <string name="phone_feature_go_to_settings">Dodieties uz Iestatījumi</string>
+  <!-- Label that indicates that this option it the recommended one -->
+  <string name="phone_feature_recommended">Ieteicams</string>
+  <!-- Button label for clearing all the information of site permissions -->
+  <string name="clear_permissions">Notīrīt atļaujas</string>
+  <!-- Text for the OK button on Clear permissions dialog -->
+  <string name="clear_permissions_positive">Labi</string>
+  <!-- Text for the cancel button on Clear permissions dialog -->
+  <string name="clear_permissions_negative">Atcelt</string>
+  <!-- Button label for clearing a site permission -->
+  <string name="clear_permission">Notīrīt atļauju</string>
+  <!-- Text for the OK button on Clear permission dialog -->
+  <string name="clear_permission_positive">Labi</string>
+  <!-- Text for the cancel button on Clear permission dialog -->
+  <string name="clear_permission_negative">Atcelt</string>
+  <!-- Button label for clearing all the information on all sites -->
+  <string name="clear_permissions_on_all_sites">Notīrīt atļaujas visās vietnēs</string>
+  <!-- Preference for altering video and audio autoplay for all websites -->
+  <string name="preference_browser_feature_autoplay">Automātiska atskaņošana</string>
   <!-- Preference for local device access for all websites -->
   <string name="preference_browser_feature_local_device_access">Ierīces lietotnes un pakalpojumi</string>
   <!-- Preference for local network access for all websites -->
   <string name="preference_browser_feature_local_network_access">Vietējā tīkla ierīces</string>
+  <!-- Preference for altering the camera access for all websites -->
+  <string name="preference_phone_feature_camera">Kamera</string>
+  <!-- Preference for altering the microphone access for all websites -->
+  <string name="preference_phone_feature_microphone">Mikrofons</string>
   <!-- Label that indicates that video and audio autoplay is only allowed over Wi-Fi -->
   <string name="preference_option_autoplay_allowed_wifi_only2">Liegt video un skaņu tikai tad, kad tiek izmantoti mobilie dati</string>
   <!-- Label for global setting that indicates that video autoplay is allowed, but audio autoplay is blocked -->
@@ -1271,20 +2155,58 @@
     %d is a placeholder for the number of tabs selected.
   -->
   <string name="create_collection_save_to_collection_tab_selected">Atlasītas cilnes: %d</string>
+  <!-- Content description for the close button in the QR code display screen -->
+  <string name="qr_code_display_close">Aizvērt</string>
+  <!-- Heading on the QR code display screen -->
+  <string name="qr_code_display_share_nearby">Kopīgot saiti tuvumā</string>
+  <!-- Body text on the QR code display screen instructing the user to have others scan the code -->
+  <string name="qr_code_display_instructions">Lai kopīgotu šo saiti ar tuvumā esošām personām, palūdziet tām noskenēt tālāk norādīto QR kodu.</string>
+  <!-- Label for the download button on the QR code display screen -->
+  <string name="qr_code_display_download">Lejupielādēt</string>
   <!-- Toast shown when the QR code is successfully saved to Downloads -->
   <string name="qr_code_download_success">Kvadrātkods saglabāts lejupielāžu mapē</string>
+  <!-- Toast shown when saving the QR code to Downloads fails -->
+  <string name="qr_code_download_failure">Neizdevās saglabāt QR kodu</string>
+  <!-- Sub-header in the dialog to share a link to an app from the full list -->
+  <string name="share_link_all_apps_subheader">Visas darbības</string>
+  <!-- Sub-header in the dialog to share a link to an app from the most-recent sorted list -->
+  <string name="share_link_recent_apps_subheader">Nesen lietots</string>
+  <!-- Text for the copy link action in the share screen. -->
+  <string name="share_copy_link_to_clipboard">Kopēt starpliktuvē</string>
+  <!-- Toast shown after copying link to clipboard -->
+  <string name="toast_copy_link_to_clipboard">Kopēts starpliktuvē</string>
   <!-- An option from the share dialog to sign into sync -->
   <string name="sync_sign_in">Pieteikties Sync</string>
+  <!-- An option from the share dialog to send link to all other sync devices -->
+  <string name="sync_send_to_all">Sūtīt uz visām ierīcēm</string>
+  <!-- An option from the share dialog to reconnect to sync -->
+  <string name="sync_reconnect">Atkārtoti izveidot savienojumu ar vienādošanu</string>
   <!-- Label for the button in the share dialog that sends the tab to the selected sync devices -->
   <string name="sync_send_to_selected_devices">Nosūtīt</string>
   <!-- Content description announced when a device is selected in the share dialog -->
   <string name="send_to_devices_device_selected_content_description">Atlasīta</string>
   <!-- Text displayed when sync is offline and cannot be accessed -->
   <string name="sync_offline">Bezsaistē</string>
+  <!-- An option to connect additional devices -->
+  <string name="sync_connect_device">Pievienot citu ierīci</string>
   <!-- The dialog text shown when additional devices are not available -->
   <string name="sync_connect_device_dialog" tools:ignore="BrandUsage">Lai nosūtītu cilni, jāpiesakās Firefox vismaz vienā citā ierīcē.</string>
   <!-- Confirmation dialog button -->
   <string name="sync_confirmation_button">Sapratu</string>
+  <!-- Share error message -->
+  <string name="share_error_snackbar">Nevar kopīgot šajā lietotnē</string>
+  <!-- Add new device screen title -->
+  <string name="sync_add_new_device_title">Sūtīt uz ierīci</string>
+  <!-- Text for the warning message on the Add new device screen -->
+  <string name="sync_add_new_device_message">Nav pievienotu ierīču</string>
+  <!-- Text for the button to learn about sending tabs -->
+  <string name="sync_add_new_device_learn_button">Uzziniet par cilņu sūtīšanu…</string>
+  <!-- Text for the button to connect another device -->
+  <string name="sync_add_new_device_connect_button">Pievienot citu ierīci…</string>
+  <!-- A message template for the shared link with a footer. %1$s is the shared link, %2$s is the app name (e.g. Firefox) and %3$s is a download link for the app. -->
+  <string name="sent_from_firefox_template" tools:ignore="UnusedResources">%1$s\n\nNosūtīts no %2$s 🦊 Izmēģiniet mobilo pārlūku: %3$s</string>
+  <!-- A short message template for the shared link with a footer. %1$s is the shared link, %2$s is the app name (e.g. Firefox) and %3$s is a download link for the app. -->
+  <string name="sent_from_firefox_template_short" tools:ignore="UnusedResources">%1$s\n\nNosūtīts no %2$s 🦊 %3$s</string>
   <!-- Send tab to synced devices: Authentication error title - Message asking the user to re-authenticate -->
   <string name="sync_send_tab_error_auth_title">Piesakies atkal, lai sūtītu cilnes starp ierīcēm</string>
   <!-- Send tab to synced devices: Authentication error button - Allows user to re-authenticate -->
@@ -1304,6 +2226,22 @@
   <!-- Send tab to synced devices: Connectivity Error button - When tapped, refreshes the list of connected devices. -->
   <string name="sync_send_tab_error_connection_button">Mēģināt vēlreiz</string>
   <!--
+    Notifications
+
+    Text shown in the notification that pops up to remind the user that a private browsing session is active.
+  -->
+  <string name="notification_pbm_delete_text_2">Aizvērt privātās cilnes</string>
+  <!-- Text shown in the notification that pops up to remind the user that a private browsing session is active for Android 14+ -->
+  <string name="notification_erase_title_android_14">Aizvērt privātās cilnes?</string>
+  <string name="notification_erase_text_android_14">Pieskarieties šim paziņojumam vai velciet to, lai aizvērtu privātās cilnes.</string>
+  <!-- Name of the marketing notification channel. Displayed in the "App notifications" system settings for the app -->
+  <string name="notification_marketing_channel_name">Reklāmas paziņojumi</string>
+  <!--
+    Title shown in the notification that pops up to remind the user to set fenix as default browser.
+    The app name is in the text, due to limitations with localizing Nimbus experiments
+  -->
+  <string name="nimbus_notification_default_browser_title" tools:ignore="BrandUsage,UnusedResources">Firefox ir ātrs un privāts</string>
+  <!--
     Text shown in the notification that pops up to remind the user to set fenix as default browser.
     The app name is in the text, due to limitations with localizing Nimbus experiments
   -->
@@ -1320,14 +2258,85 @@
   <string name="notification_privacy_report_body_has_trackers">Turpini pārlūkot! %1$s turpinās aizturēt.</string>
   <!-- Headline text of the weekly privacy report notification for when no trackers have been blocked. %1$s is the app name (e.g. Firefox) -->
   <string name="notification_privacy_report_headline_no_trackers">%1$s aiztur izsekotājus, kamēr Tu pārlūko. Tie būs redzami šeit.</string>
+  <!--
+    Survey
+
+    Text shown in the fullscreen message that pops up to ask user to take a short survey.
+    The app name is in the text, due to limitations with localizing Nimbus experiments
+  -->
+  <string name="nimbus_survey_message_text" tools:ignore="BrandUsage">Lūdzu, palīdziet uzlabot Firefox, aizpildot īsu aptauju.</string>
+  <!-- Preference for taking the short survey. -->
+  <string name="preferences_take_survey">Aizpildīt aptauju</string>
+  <!-- Preference for not taking the short survey. -->
+  <string name="preferences_not_take_survey">Nē, paldies</string>
+  <!-- Error message shown in a Toast when the system fails to trigger the device uninstallation prompt. -->
+  <string name="uninstall_survey_error_failed">Neizdevās atvērt sistēmas noņemšanas vedni. Lūdzu, izmantojiet sistēmas noņemšanas darbību tieši.</string>
+  <!--
+    Snackbar
+
+    Text shown in snackbar when user closes a tab
+  -->
+  <string name="snackbar_tab_closed">Cilne aizvērta</string>
+  <!-- Text shown in snackbar when user closes multiple inactive tabs. %1$s will be replaced with the number of tabs closed. -->
+  <string name="snackbar_num_tabs_closed">Aizvērtas cilnes: %1$s</string>
+  <!-- Text shown in snackbar when user bookmarks a list of tabs. %s is the name of the folder the bookmark was saved into. -->
+  <string name="snackbar_message_bookmarks_saved_in_2">Grāmatzīmes saglabātas mapē “%s”</string>
+  <!-- Text shown in snackbar when user adds a site to shortcuts -->
+  <string name="snackbar_added_to_shortcuts">Pievienots saīsnēm!</string>
+  <!-- Text shown in snackbar when user closes a private tab -->
+  <string name="snackbar_private_tab_closed">Privātā cilne aizvērta</string>
+  <!-- Text shown in snackbar to undo deleting a tab, top site or collection -->
+  <string name="snackbar_deleted_undo">Atcelt</string>
   <!-- Confirmation message displayed when user adds a page to a tab group. %1$s is the tab group's name. -->
   <string name="snackbar_tab_added_to_group">Pievienota “%1$s”</string>
   <!-- Confirmation message displayed when user moves a page from one tab group to another. %1$s is the tab group's name. -->
   <string name="snackbar_tab_moved_to_group">Pārvietota uz “%1$s”</string>
   <!-- Button text displayed with a confirmation message when the user adds or moves a page to a tab group. Tapping it displays the tab group. -->
   <string name="snackbar_action_view">Apskatīt</string>
+  <!--
+    QR code scanner prompt which appears after scanning a code, but before navigating to it
+    %1$s is the name of the app (for example "Firefox"), %2$s is the URL or text scanned
+  -->
+  <string name="qr_scanner_confirmation_dialog_message">Ļaut lietotnei %1$s atvērt %2$s</string>
+  <!-- QR code scanner prompt dialog positive option to allow navigation to scanned link -->
+  <string name="qr_scanner_dialog_positive">Atļaut</string>
+  <!-- QR code scanner prompt dialog positive option to deny navigation to scanned link -->
+  <string name="qr_scanner_dialog_negative">Liegt</string>
+  <!-- QR code scanner prompt dialog error message shown when a hostname does not contain http or https. -->
+  <string name="qr_scanner_dialog_invalid">Tīmekļa adrese nav derīga.</string>
+  <!-- QR code scanner prompt dialog positive option when there is an error -->
+  <string name="qr_scanner_dialog_invalid_ok">Labi</string>
+  <!-- Sample text for accessibility font size -->
+  <string name="accessibility_text_size_sample_text_1">Šis ir teksta paraugs. Tas ir paredzēts, lai parādītu, kā teksts izskatīsies, palielinot vai samazinot tā izmēru ar šo iestatījumu.</string>
+  <!-- Summary for Accessibility Text Size Scaling Preference -->
+  <string name="preference_accessibility_text_size_summary">Palieliniet vai samaziniet tekstu tīmekļa vietnēs</string>
+  <!-- Title for Accessibility Text Size Scaling Preference -->
+  <string name="preference_accessibility_font_size_title">Fonta izmērs</string>
+  <!-- Title for Accessibility Text Automatic Size Scaling Preference -->
+  <string name="preference_accessibility_auto_size_2">Automātiska fonta lieluma maiņa</string>
   <!-- Summary for Accessibility Text Automatic Size Scaling Preference -->
   <string name="preference_accessibility_auto_size_summary">Fonta izmērs atbildīs Taviem Android iestatījumiem. Atspējot, lai šeit pārvaldītu fonta lielumu.</string>
+  <!-- Title for the Delete browsing data preference -->
+  <string name="preferences_delete_browsing_data">Dzēst pārlūkošanas datus</string>
+  <!-- Title for the tabs item in Delete browsing data -->
+  <string name="preferences_delete_browsing_data_tabs_title_2">Atvērt cilnes</string>
+  <!-- Subtitle for the tabs item in Delete browsing data, %d is the number of open tabs -->
+  <string name="preferences_delete_browsing_data_tabs_subtitle">%d cilnes</string>
+  <!--
+    Title for the data and history items in Delete browsing data
+
+    Title for the history item in Delete browsing data
+  -->
+  <string name="preferences_delete_browsing_data_browsing_history_title">Pārlūkošanas vēsture</string>
+  <!--
+    Subtitle for the data and history items in delete browsing data, %d is the
+    number of history items the user has
+  -->
+  <string name="preferences_delete_browsing_data_browsing_data_subtitle">%d adreses</string>
+  <!-- Title for the cookies and site data items in Delete browsing data -->
+  <string name="preferences_delete_browsing_data_cookies_and_site_data">Sīkdatnes un vietņu dati</string>
+  <!-- Subtitle for the cookies item in Delete browsing data -->
+  <string name="preferences_delete_browsing_data_cookies_subtitle">Jūs tiksiet izrakstīts no vairuma vietņu</string>
   <!-- Title for the downloads item in Delete browsing data -->
   <string name="preferences_delete_browsing_data_downloads">Lejupielādes</string>
   <!-- Dialog message to the user asking to delete browsing data. %s is the name of the app (for example "Firefox"). -->
@@ -1356,21 +2365,131 @@
   <string name="preference_enhanced_tracking_protection_allow_list_dialog_title">Vai tiešām izslēgt labojumus?</string>
   <!-- Accessibility text for the Strict protection information icon -->
   <string name="preference_enhanced_tracking_protection_strict_info_button">Ko aiztur stingrā aizsardzība pret izsekošanu</string>
+  <!-- Preference description for enhanced tracking protection for the strict protection settings -->
+  <string name="preference_enhanced_tracking_protection_custom_description_2">Izvēlieties, kurus izsekotājus un skriptus bloķēt.</string>
   <!-- Accessibility text for the Strict protection information icon -->
   <string name="preference_enhanced_tracking_protection_custom_info_button">Ko aiztur pielāgotā aizsardzība pret izsekošanu</string>
+  <!--
+    Header for categories that are being blocked by current Enhanced Tracking Protection settings
+
+    Preference for enhanced tracking protection for the custom protection settings for cookies
+  -->
+  <string name="preference_enhanced_tracking_protection_custom_cookies">Sīkdatnes</string>
+  <!-- Option for enhanced tracking protection for the custom protection settings for cookies -->
+  <string name="preference_enhanced_tracking_protection_custom_cookies_1">Starpvietņu un sociālo mediju izsekotāji</string>
+  <!-- Option for enhanced tracking protection for the custom protection settings for cookies -->
+  <string name="preference_enhanced_tracking_protection_custom_cookies_2">Sīkdatnes no neapmeklētām vietnēm</string>
+  <!-- Option for enhanced tracking protection for the custom protection settings for cookies -->
+  <string name="preference_enhanced_tracking_protection_custom_cookies_3">Visas trešo pušu sīkdatnes (var izraisīt tīmekļa vietņu darbības traucējumus)</string>
+  <!-- Option for enhanced tracking protection for the custom protection settings for cookies -->
+  <string name="preference_enhanced_tracking_protection_custom_cookies_4">Visas sīkdatnes (izraisīs vietņu darbības pārtraukumus)</string>
+  <!-- Option for enhanced tracking protection for the custom protection settings for cookies -->
+  <string name="preference_enhanced_tracking_protection_custom_cookies_5">Izolēt starpvietņu sīkdatnes</string>
+  <!-- Preference for Global Privacy Control for the custom privacy settings for Global Privacy Control. '&amp;' is replaced with the ampersand symbol: & -->
+  <string name="preference_enhanced_tracking_protection_custom_global_privacy_control">Atteikties no tīmekļa vietnēm kopīgot un pārdot datus</string>
+  <!-- Preference for enhanced tracking protection for the custom protection settings for tracking content -->
+  <string name="preference_enhanced_tracking_protection_custom_tracking_content">Satura izsekošana</string>
+  <!-- Option for enhanced tracking protection for the custom protection settings for tracking content -->
+  <string name="preference_enhanced_tracking_protection_custom_tracking_content_1">Visās cilnēs</string>
+  <!-- Option for enhanced tracking protection for the custom protection settings for tracking content -->
+  <string name="preference_enhanced_tracking_protection_custom_tracking_content_2">Tikai privātajās cilnēs</string>
+  <!-- Preference for enhanced tracking protection for the custom protection settings -->
+  <string name="preference_enhanced_tracking_protection_custom_cryptominers">Kriptovalūtu ieguves rīki</string>
+  <!-- Preference for enhanced tracking protection for the custom protection settings -->
+  <string name="preference_enhanced_tracking_protection_custom_known_fingerprinters">Pazīstami lietotāju nosakošu datu vācēji</string>
+  <!-- Header for categories that are being being blocked by current Enhanced Tracking Protection settings -->
+  <string name="enhanced_tracking_protection_blocked">Bloķēts</string>
+  <!-- Category of trackers (social media trackers) that can be blocked by Enhanced Tracking Protection -->
+  <string name="etp_social_media_trackers_title">Izsekotāji sabiedriskajos tīklos</string>
+  <!-- Description of social media trackers that can be blocked by Enhanced Tracking Protection -->
+  <string name="etp_social_media_trackers_description">Ierobežo sociālo tīklu iespējas izsekot jūsu pārlūkošanas aktivitātēm tīmeklī.</string>
+  <!-- Category of trackers (cross-site tracking cookies) that can be blocked by Enhanced Tracking Protection -->
+  <string name="etp_cookies_title">Starpvietņu izsekošanas sīkdatnes</string>
+  <!-- Category of trackers (cross-site tracking cookies) that can be blocked by Enhanced Tracking Protection -->
+  <string name="etp_cookies_title_2">Starpvietņu sīkdatnes</string>
+  <!-- Description of cross-site tracking cookies that can be blocked by Enhanced Tracking Protection -->
+  <string name="etp_cookies_description">Bloķē sīkfailus, ko reklāmas tīkli un analītikas uzņēmumi izmanto, lai apkopotu jūsu pārlūkošanas datus daudzās vietnēs.</string>
+  <!-- Description of cross-site tracking cookies that can be blocked by Enhanced Tracking Protection -->
+  <string name="etp_cookies_description_2">Pilnīga sīkfailu aizsardzība izolē sīkfailus vietnē, kuru apmeklējat, lai izsekotāji, piemēram, reklāmas tīkli, nevarētu tos izmantot, lai izsekotu jums dažādās vietnēs.</string>
+  <!-- Category of trackers (cryptominers) that can be blocked by Enhanced Tracking Protection -->
+  <string name="etp_cryptominers_title">Kriptovalūtu ieguvēji</string>
+  <!-- Description of cryptominers that can be blocked by Enhanced Tracking Protection -->
+  <string name="etp_cryptominers_description">Novērš ļaunprātīgu skriptu piekļuvi jūsu ierīcei, lai iegūtu digitālo valūtu.</string>
+  <!-- Description of fingerprinters that can be blocked by Enhanced Tracking Protection -->
+  <string name="etp_known_fingerprinters_description">Novērš unikāli identificējamu datu vākšanu par jūsu ierīci, kurus varētu izmantot izsekošanas nolūkos.</string>
+  <!-- Category of trackers (tracking content) that can be blocked by Enhanced Tracking Protection -->
+  <string name="etp_tracking_content_title">Izsekošanas saturs</string>
+  <!-- Description of tracking content that can be blocked by Enhanced Tracking Protection -->
+  <string name="etp_tracking_content_description">Neļauj ielādēties ārējām reklāmām, videoklipiem un citam saturam, kas satur izsekošanas kodu. Var ietekmēt dažas vietnes funkcijas.</string>
+  <!-- Header for exceptions list for which sites enhanced tracking protection is always off -->
+  <string name="enhanced_tracking_protection_exceptions">Šīm tīmekļa vietnēm ir izslēgta uzlabotā izsekošanas aizsardzība</string>
+  <!--
+    Content description (not visible, for screen readers etc.): Navigate
+    back from ETP details (Ex: Tracking content)
+  -->
+  <string name="etp_back_button_content_description">Doties atpakaļ</string>
+  <!-- About page link text to open what's new link. %s is the name of the app (for example "Firefox"). -->
+  <string name="about_whats_new">Kas jauns %s</string>
+  <!--
+    Open source licenses page title
+    %s is the name of the app (for example "Firefox")
+  -->
+  <string name="open_source_licenses_title">%s | OSS bibliotēkas</string>
+  <!-- Category of trackers (redirect trackers) that can be blocked by Enhanced Tracking Protection -->
+  <string name="etp_redirect_trackers_title">Pāradresācijas izsekotāji</string>
   <!-- Description of redirect tracker cookies that can be blocked by Enhanced Tracking Protection -->
   <string name="etp_redirect_trackers_description">Notīra sīkdatnes, kuras iestatījušas pārvirzīšanas uz zināmām izsekošanas tīmekļvietnēm.</string>
+  <!-- Preference for fingerprinting protection for the custom protection settings -->
+  <string name="etp_suspected_fingerprinters_title">Aizdomīgie lietotāju nosakošu datu vācēji</string>
+  <!-- Description of fingerprinters that can be blocked by fingerprinting protection -->
+  <string name="etp_suspected_fingerprinters_description">Iespējo aizsardzību pret lietotāju nosakošu datu vākšanu, lai bloķētu iespējamos šo datu vācējus.</string>
+  <!-- Category of trackers (fingerprinters) that can be blocked by Enhanced Tracking Protection -->
+  <string name="etp_known_fingerprinters_title">Pazīstami lietotāju nosakošu datu vācēji</string>
   <!--
     Content description (not visible, for screen readers etc.):
     Enhanced tracking protection exception preference icon for ETP settings.
   -->
   <string name="preference_etp_exceptions_icon_description">Uzlabotās aizsardzības pret izsekošanu izņēmumu izvēles ikona</string>
+  <!--
+    DNS over HTTPS (DoH)
+
+    Preference title for DNS over HTTPS settings
+  -->
+  <string name="preference_doh_title">DNS, izmantojot HTTPS</string>
+  <!-- Description of the preference to enable "DNS over HTTPS". %1$s is replaced by a link using `preference_doh_learn_more` at text ("Learn More"). -->
+  <string name="preference_doh_summary">Domēnu vārdu sistēma (DNS) pār HTTPS nosūta jūsu domēna vārda pieprasījumu, izmantojot šifrētu savienojumu, nodrošinot drošu DNS un apgrūtinot citiem redzēt, kurai vietnei jūs gatavojaties piekļūt. %1$s</string>
   <!-- Used as text for the link in `preference_doh_title`, points to documentation about "DNS over HTTPS" -->
   <string name="preference_doh_learn_more">Uzzināt vairāk</string>
+  <!-- Content description for the "Exceptions" button -->
+  <string name="preference_doh_exceptions_description">Izņēmumi</string>
+  <!-- Content description for the "Info" button -->
+  <string name="preference_doh_info_description">Informācija</string>
   <!-- Content description for the "Add Site" button -->
   <string name="preference_doh_add_site_description">Pievienot vietni</string>
+  <!-- Title displayed for "Default Protection" option under "DNS over HTTPS" -->
+  <string name="preference_doh_default_protection">Noklusējuma aizsardzība</string>
+  <!-- Summary displayed for "Default Protection" option under "DNS over HTTPS". %1$s is the name of the application (e.g. Fenix). -->
+  <string name="preference_doh_default_protection_summary">%1$s izlemj, kad izmantot drošu DNS, lai aizsargātu jūsu privātumu.</string>
+  <!-- Bullet point 1 for "Default Protection" information page under "DNS over HTTPS" -->
+  <string name="preference_doh_default_protection_info_1">Izmantojiet izvēlēto pakalpojumu sniedzēju</string>
+  <!-- Bullet point 2 for "Default Protection" information page under "DNS over HTTPS" -->
+  <string name="preference_doh_default_protection_info_2">Ja rodas problēmas ar drošo DNS pakalpojumu sniedzēju, izmantojiet noklusējuma DNS risinātāju</string>
+  <!-- Bullet point 3 for "Default Protection" information page under "DNS over HTTPS". %1$s is replaced by a link using `preference_doh_learn_more` at text ("Learn More"). -->
+  <string name="preference_doh_default_protection_info_3">Ja iespējams, izmantojiet vietējo pakalpojumu sniedzēju. %1$s</string>
   <!-- Bullet point 4 for "Default Protection" information page under "DNS over HTTPS" -->
   <string name="preference_doh_default_protection_info_4">Izslēgt, ja ir aktīvas VPN, vecāku kontroles vai uzņēmuma nostājas</string>
+  <!-- Bullet point 5 for "Default Protection" information page under "DNS over HTTPS". %1$s is the name of the application (e.g. Fenix). %2$s is replaced by a link using `preference_doh_learn_more` at text ("Learn More"). -->
+  <string name="preference_doh_default_protection_info_5">Izslēgt, ja tīkls norāda %1$s, ka tam nevajadzētu izmantot drošu DNS. %2$s</string>
+  <!-- Title displayed for "Increased Protection" option under "DNS over HTTPS" -->
+  <string name="preference_doh_increased_protection">Paaugstināta aizsardzība</string>
+  <!-- Summary displayed for "Increased Protection" option under "DNS over HTTPS" -->
+  <string name="preference_doh_increased_protection_summary">Jūs kontrolējat, kad izmantot drošu DNS, un izvēlaties savu pakalpojumu sniedzēju.</string>
+  <!-- Bullet point 1 for "Increased Protection" information page under "DNS over HTTPS" -->
+  <string name="preference_doh_increased_protection_info_1">Izmantojiet izvēlēto pakalpojumu sniedzēju</string>
+  <!-- Bullet point 2 for "Increased Protection" information page under "DNS over HTTPS" -->
+  <string name="preference_doh_increased_protection_info_2">Izmantot savu noklusējuma DNS atrisinātāju tikai tad, ja ir problēma ar drošo DNS</string>
+  <!-- Title displayed for "Max Protection" option under "DNS over HTTPS" -->
+  <string name="preference_doh_max_protection">Maksimāla aizsardzība</string>
   <!-- Add button text for provider textfield under "DNS over HTTPS" -->
   <string name="preference_doh_provider_custom_dialog_add">Pievienot</string>
   <!-- Text displayed that links to adding website domain for "DNS over HTTPS" exceptions. -->
