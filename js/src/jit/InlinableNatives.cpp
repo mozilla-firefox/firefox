@@ -164,10 +164,6 @@ bool js::jit::CanInlineNativeCrossRealm(InlinableNative native) {
     case InlinableNative::IsRegExpPrototypeOptimizable:
     case InlinableNative::RegExpMatcher:
     case InlinableNative::RegExpSearcher:
-#ifdef NIGHTLY_BUILD
-    case InlinableNative::MaybeAcquireGlobalRegExpCache:
-    case InlinableNative::RegExpReleaseGlobalCache:
-#endif
     case InlinableNative::RegExpSearcherLastLimit:
     case InlinableNative::RegExpHasCaptureGroups:
     case InlinableNative::GetFirstDollarIndex:

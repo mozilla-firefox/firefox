@@ -4551,43 +4551,6 @@ bool WarpCacheIRTranspiler::emitCallRegExpSearcherResult(
   return resumeAfter(searcher);
 }
 
-#ifdef NIGHTLY_BUILD
-bool WarpCacheIRTranspiler::emitCallRegExpGlobalSearcherResult(
-    ObjOperandId regexpId, StringOperandId inputId, Int32OperandId lastIndexId,
-    BooleanOperandId useGlobalModeCacheId, uint32_t stubOffset) {
-  MDefinition* regexp = getOperand(regexpId);
-  MDefinition* input = getOperand(inputId);
-  MDefinition* lastIndex = getOperand(lastIndexId);
-  MDefinition* useGlobalModeCache = getOperand(useGlobalModeCacheId);
-
-  auto* searcher = MRegExpGlobalSearcher::New(alloc(), regexp, input, lastIndex,
-                                              useGlobalModeCache);
-  addEffectful(searcher);
-  pushResult(searcher);
-
-  return resumeAfter(searcher);
-}
-
-bool WarpCacheIRTranspiler::emitMaybeAcquireGlobalRegExpCacheResult(
-    Int32OperandId flagsId) {
-  MDefinition* flags = getOperand(flagsId);
-
-  auto* acquire = MMaybeAcquireGlobalRegExpCache::New(alloc(), flags);
-  addEffectful(acquire);
-  pushResult(acquire);
-
-  return resumeAfter(acquire);
-}
-
-bool WarpCacheIRTranspiler::emitRegExpReleaseGlobalCacheResult() {
-  auto* release = MRegExpReleaseGlobalCache::New(alloc());
-  addEffectful(release);
-  pushResult(constant(UndefinedValue()));
-
-  return resumeAfter(release);
-}
-#endif
-
 bool WarpCacheIRTranspiler::emitRegExpSearcherLastLimitResult() {
   auto* limit = MRegExpSearcherLastLimit::New(alloc());
   addEffectful(limit);

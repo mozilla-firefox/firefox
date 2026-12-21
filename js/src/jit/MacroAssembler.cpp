@@ -6092,51 +6092,6 @@ void MacroAssembler::loadAndClearRegExpSearcherLastLimit(Register result,
 #endif
 }
 
-#ifdef NIGHTLY_BUILD
-void MacroAssembler::maybeAcquireGlobalRegExpCache(Register flags,
-                                                   Register output,
-                                                   Register scratch) {
-  MOZ_ASSERT(flags != output);
-  MOZ_ASSERT(flags != scratch);
-  MOZ_ASSERT(output != scratch);
-
-  // Mirrors js::MaybeAcquireGlobalRegExpCache. The pref check is done when the
-  // IC is attached, so only the flags and the in-use bit are tested here.
-  Label unavailable, done;
-  branchTest32(Assembler::NonZero, flags,
-               Imm32(JS::RegExpFlag::Unicode | JS::RegExpFlag::UnicodeSets),
-               &unavailable);
-
-  using CacheData = JSContext::RegExpGlobalCacheData;
-  static_assert(sizeof(CacheData::inUse) == 1);
-  movePtr(ImmPtr(runtime()->addressOfRegExpGlobalCacheData()), scratch);
-  Address inUse(scratch, offsetof(CacheData, inUse));
-  branch8(Assembler::NotEqual, inUse, Imm32(0), &unavailable);
-
-  // Claim the cache and reset its state for a new search.
-  store8(Imm32(1), inUse);
-  store32(Imm32(0), Address(scratch, offsetof(CacheData, reachedEnd)));
-  store32(Imm32(0), Address(scratch, offsetof(CacheData, currentMatch)));
-  store32(Imm32(0), Address(scratch, offsetof(CacheData, successfulMatches)));
-  store32(Imm32(0), Address(scratch, offsetof(CacheData, pairsPerMatch)));
-  move32(Imm32(1), output);
-  jump(&done);
-
-  bind(&unavailable);
-  move32(Imm32(0), output);
-  bind(&done);
-}
-
-void MacroAssembler::releaseRegExpGlobalCache(Register scratch) {
-  // Clear cx->regExpGlobalCacheData.inUse. The remaining cache state is reset
-  // by MaybeAcquireGlobalRegExpCache before the cache is next used.
-  using CacheData = JSContext::RegExpGlobalCacheData;
-  static_assert(sizeof(CacheData::inUse) == 1);
-  movePtr(ImmPtr(runtime()->addressOfRegExpGlobalCacheData()), scratch);
-  store8(Imm32(0), Address(scratch, offsetof(CacheData, inUse)));
-}
-#endif
-
 void MacroAssembler::loadParsedRegExpShared(Register regexp, Register result,
                                             Label* unparsed) {
   Address sharedSlot(regexp, RegExpObject::offsetOfShared());

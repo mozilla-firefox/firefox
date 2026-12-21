@@ -77,17 +77,12 @@ struct InputOutputData {
   // nothing is unrooted in the caller.
   uint32_t canResume;
 
-  // Number of output pairs per match, independent of buffer capacity.
-  uint32_t pairsPerMatch;
-
   InputOutputData(JSLinearString* input, size_t startIndex,
-                  js::MatchPairs* matches, bool canResume,
-                  uint32_t pairsPerMatch)
+                  js::MatchPairs* matches, bool canResume)
       : input(input),
         startIndex(startIndex),
         matches(matches),
-        canResume(canResume),
-        pairsPerMatch(pairsPerMatch) {}
+        canResume(canResume) {}
 
   // Note: return int32_t instead of size_t to prevent signed => unsigned
   // conversions in caller functions.
@@ -102,9 +97,6 @@ struct InputOutputData {
   }
   static constexpr int32_t offsetOfCanResume() {
     return int32_t(offsetof(InputOutputData, canResume));
-  }
-  static constexpr int32_t offsetOfPairsPerMatch() {
-    return int32_t(offsetof(InputOutputData, pairsPerMatch));
   }
 };
 

@@ -1442,15 +1442,6 @@ AbortReasonOr<Ok> WarpScriptOracle::maybeInlineIC(WarpOpSnapshotList& snapshots,
           return abort(AbortReason::Error);
         }
         break;
-#ifdef NIGHTLY_BUILD
-      case CacheOp::CallRegExpGlobalSearcherResult:
-        reader.argsForCallRegExpGlobalSearcherResult();  // Unused.
-        if (!oracle_->snapshotJitZoneStub(
-                JitZone::StubKind::RegExpGlobalSearcher)) {
-          return abort(AbortReason::Error);
-        }
-        break;
-#endif
       case CacheOp::RegExpBuiltinExecMatchResult:
         reader.argsForRegExpBuiltinExecMatchResult();  // Unused.
         if (!oracle_->snapshotJitZoneStub(JitZone::StubKind::RegExpExecMatch)) {

@@ -66,7 +66,6 @@ static constexpr Register RegExpExecTestStringReg{Registers::invalid_reg};
 static constexpr Register RegExpSearcherRegExpReg{Registers::invalid_reg};
 static constexpr Register RegExpSearcherStringReg{Registers::invalid_reg};
 static constexpr Register RegExpSearcherLastIndexReg{Registers::invalid_reg};
-static constexpr Register RegExpUseGlobalModeCacheReg{Registers::invalid_reg};
 
 static constexpr Register BailoutStubHandlerReg{Registers::invalid_reg};
 

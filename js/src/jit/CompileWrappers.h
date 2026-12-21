@@ -81,10 +81,6 @@ class CompileRuntime {
   const void* addressOfStringToAtomCache();
   const void* addressOfLastBufferedWholeCell();
 
-#ifdef NIGHTLY_BUILD
-  const void* addressOfRegExpGlobalCacheData();
-#endif
-
   bool runtimeFuseIntact(RuntimeFuses::FuseIndex index);
   const void* addressOfRuntimeFuse(RuntimeFuses::FuseIndex index);
 

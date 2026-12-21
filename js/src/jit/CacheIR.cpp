@@ -7837,8 +7837,7 @@ static bool HasOptimizableLastIndexSlot(RegExpObject* regexp, JSContext* cx) {
 
 // Returns the RegExp stub used by the optimized code path for this intrinsic.
 // We store a pointer to this in the IC stub to ensure GC doesn't discard it.
-static JitCode* GetOrCreateRegExpStub(JSContext* cx, InlinableNative native,
-                                      bool useGlobalSearcherStub = false) {
+static JitCode* GetOrCreateRegExpStub(JSContext* cx, InlinableNative native) {
 #ifdef ENABLE_PORTABLE_BASELINE_INTERP
   return nullptr;
 #else
@@ -7863,13 +7862,7 @@ static JitCode* GetOrCreateRegExpStub(JSContext* cx, InlinableNative native,
       kind = JitZone::StubKind::RegExpMatcher;
       break;
     case InlinableNative::RegExpSearcher:
-#  ifdef NIGHTLY_BUILD
-      kind = useGlobalSearcherStub ? JitZone::StubKind::RegExpGlobalSearcher
-                                   : JitZone::StubKind::RegExpSearcher;
-#  else
-      MOZ_ASSERT(!useGlobalSearcherStub);
       kind = JitZone::StubKind::RegExpSearcher;
-#  endif
       break;
     default:
       MOZ_CRASH("Unexpected native");
@@ -7982,18 +7975,7 @@ AttachDecision InlinableNativeIRGenerator::tryAttachIntrinsicRegExpExec(
 AttachDecision InlinableNativeIRGenerator::tryAttachRegExpMatcherSearcher(
     InlinableNative native) {
   // Self-hosted code calls this with (object, string, number) arguments.
-  // A fourth useGlobalModeCache argument may also be present.
-#ifdef NIGHTLY_BUILD
-  bool hasUseGlobalCacheArg = argsLength() == 4;
-  MOZ_ASSERT(argsLength() == 3 || (native == InlinableNative::RegExpSearcher &&
-                                   hasUseGlobalCacheArg));
-  MOZ_ASSERT_IF(hasUseGlobalCacheArg, arg(3).isBoolean());
-  bool useGlobalSearcherStub =
-      hasUseGlobalCacheArg && IsRegExpGlobalModeCacheEnabled();
-#else
   MOZ_ASSERT(argsLength() == 3);
-  constexpr bool useGlobalSearcherStub = false;
-#endif
   MOZ_ASSERT(arg(0).isObject());
   MOZ_ASSERT(arg(1).isString());
   MOZ_ASSERT(arg(2).isNumber());
@@ -8003,7 +7985,7 @@ AttachDecision InlinableNativeIRGenerator::tryAttachRegExpMatcherSearcher(
     return AttachDecision::NoAction;
   }
 
-  JitCode* stub = GetOrCreateRegExpStub(cx_, native, useGlobalSearcherStub);
+  JitCode* stub = GetOrCreateRegExpStub(cx_, native);
   if (!stub) {
     return AttachDecision::NoAction;
   }
@@ -8030,16 +8012,6 @@ AttachDecision InlinableNativeIRGenerator::tryAttachRegExpMatcherSearcher(
       break;
 
     case InlinableNative::RegExpSearcher:
-#ifdef NIGHTLY_BUILD
-      if (useGlobalSearcherStub) {
-        ValOperandId arg3Id = loadArgumentIntrinsic(ArgumentKind::Arg3);
-        BooleanOperandId useGlobalModeCacheId = writer.guardToBoolean(arg3Id);
-        writer.callRegExpGlobalSearcherResult(reId, inputId, lastIndexId,
-                                              useGlobalModeCacheId, stub);
-        trackAttached("RegExpGlobalSearcher");
-        break;
-      }
-#endif
       writer.callRegExpSearcherResult(reId, inputId, lastIndexId, stub);
       trackAttached("RegExpSearcher");
       break;
@@ -8050,41 +8022,6 @@ AttachDecision InlinableNativeIRGenerator::tryAttachRegExpMatcherSearcher(
 
   return AttachDecision::Attach;
 }
-
-#ifdef NIGHTLY_BUILD
-AttachDecision
-InlinableNativeIRGenerator::tryAttachMaybeAcquireGlobalRegExpCache() {
-  MOZ_ASSERT(argsLength() == 1);
-  MOZ_ASSERT(arg(0).isInt32());
-
-  initializeInputOperand();
-
-  if (!IsRegExpGlobalModeCacheEnabled()) {
-    writer.loadBooleanResult(false);
-    trackAttached("MaybeAcquireGlobalRegExpCacheDisabled");
-    return AttachDecision::Attach;
-  }
-
-  ValOperandId flagsValId = loadArgumentIntrinsic(ArgumentKind::Arg0);
-  Int32OperandId flagsId = writer.guardToInt32(flagsValId);
-
-  writer.maybeAcquireGlobalRegExpCacheResult(flagsId);
-
-  trackAttached("MaybeAcquireGlobalRegExpCache");
-  return AttachDecision::Attach;
-}
-
-AttachDecision InlinableNativeIRGenerator::tryAttachRegExpReleaseGlobalCache() {
-  MOZ_ASSERT(argsLength() == 0);
-
-  initializeInputOperand();
-
-  writer.regExpReleaseGlobalCacheResult();
-
-  trackAttached("RegExpReleaseGlobalCache");
-  return AttachDecision::Attach;
-}
-#endif
 
 AttachDecision InlinableNativeIRGenerator::tryAttachRegExpSearcherLastLimit() {
   // Self-hosted code calls this with a string argument that's only used for an
@@ -13612,12 +13549,6 @@ AttachDecision InlinableNativeIRGenerator::tryAttachStub() {
     case InlinableNative::IntrinsicRegExpExec:
     case InlinableNative::IntrinsicRegExpExecForTest:
       return tryAttachIntrinsicRegExpExec(native);
-#ifdef NIGHTLY_BUILD
-    case InlinableNative::MaybeAcquireGlobalRegExpCache:
-      return tryAttachMaybeAcquireGlobalRegExpCache();
-    case InlinableNative::RegExpReleaseGlobalCache:
-      return tryAttachRegExpReleaseGlobalCache();
-#endif
 
     // String natives.
     case InlinableNative::String:

@@ -657,9 +657,7 @@ bool shell::InitOptionParser() {
       !gOptions.addBoolOption('\0', "enable-wasm-esm-integration",
                               "Enable wasm/esm integration") ||
       !gOptions.addBoolOption('\0', "enable-defer-import-eval",
-                              "Enable Deferred Import Evaluation") ||
-      !gOptions.addBoolOption('\0', "enable-regexp-global-mode-cache",
-                              "Enable regexp global mode cache")) {
+                              "Enable Deferred Import Evaluation")) {
     return false;
   }
 
@@ -1009,9 +1007,6 @@ bool shell::SetGlobalOptionsPreJSInit() {
   }
   if (gOptions.getBoolOption("enable-defer-import-eval")) {
     JS::Prefs::setAtStartup_experimental_defer_import_eval(true);
-  }
-  if (gOptions.getBoolOption("enable-regexp-global-mode-cache")) {
-    JS::Prefs::setAtStartup_experimental_regexp_global_mode_cache(true);
   }
 #endif
   if (gOptions.getBoolOption("enable-source-phase-imports")) {

@@ -78,14 +78,6 @@ const void* CompileRuntime::addressOfLastBufferedWholeCell() {
   return runtime()->gc.addressOfLastBufferedWholeCell();
 }
 
-#ifdef NIGHTLY_BUILD
-const void* CompileRuntime::addressOfRegExpGlobalCacheData() {
-  return runtime()
-      ->mainContextFromAnyThread()
-      ->addressofRegExpGlobalCacheData();
-}
-#endif
-
 const void* CompileRuntime::addressOfRuntimeFuse(
     RuntimeFuses::FuseIndex index) {
   // We're merely accessing the address of the fuse here, and so we don't need

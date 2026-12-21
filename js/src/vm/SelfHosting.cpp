@@ -1664,11 +1664,6 @@ static const JSFunctionSpec intrinsic_functions[] = {
     JS_INLINABLE_FN("IsTypedArrayConstructor",
                     intrinsic_IsTypedArrayConstructor, 1, 0,
                     IntrinsicIsTypedArrayConstructor),
-#ifdef NIGHTLY_BUILD
-    JS_INLINABLE_FN("MaybeAcquireGlobalRegExpCache",
-                    MaybeAcquireGlobalRegExpCache, 1, 0,
-                    MaybeAcquireGlobalRegExpCache),
-#endif
     JS_INLINABLE_FN("NewArrayIterator", intrinsic_NewArrayIterator, 0, 0,
                     IntrinsicNewArrayIterator),
     JS_FN("NewAsyncIteratorHelper", intrinsic_NewAsyncIteratorHelper, 0, 0),
@@ -1706,10 +1701,6 @@ static const JSFunctionSpec intrinsic_functions[] = {
     JS_INLINABLE_FN("RegExpHasCaptureGroups", intrinsic_RegExpHasCaptureGroups,
                     2, 0, RegExpHasCaptureGroups),
     JS_INLINABLE_FN("RegExpMatcher", RegExpMatcher, 3, 0, RegExpMatcher),
-#ifdef NIGHTLY_BUILD
-    JS_INLINABLE_FN("RegExpReleaseGlobalCache", RegExpReleaseGlobalCache, 0, 0,
-                    RegExpReleaseGlobalCache),
-#endif
     JS_INLINABLE_FN("RegExpSearcher", RegExpSearcher, 3, 0, RegExpSearcher),
     JS_INLINABLE_FN("RegExpSearcherLastLimit", RegExpSearcherLastLimit, 0, 0,
                     RegExpSearcherLastLimit),

@@ -39,7 +39,6 @@
 #include "util/StructuredSpewer.h"
 #include "vm/Activation.h"  // js::Activation
 #include "vm/MallocProvider.h"
-#include "vm/MatchPairs.h"
 #include "vm/Runtime.h"
 #include "wasm/WasmContext.h"
 
@@ -540,51 +539,6 @@ struct JS_PUBLIC_API JSContext : public JS::RootingContext,
 
   // Shim for V8 interfaces used by irregexp code
   js::ContextData<js::irregexp::Isolate*> isolate;
-
-#ifdef NIGHTLY_BUILD
-  // [SMDOC] RegExp Global Mode Cache
-  //
-  // Irregexp supports a special cache mode for global mode regular
-  // expressions that allows retrieving multiple results per execute
-  // call to avoid overhead from repeatedly calling into the engine.
-  //
-  // One cache exists per JSContext. It is borrowed for the duration
-  // of a single global match or replace loop. Nested regexp operations
-  // use ordinary output storage while the outer operation holds the cache.
-  //
-  // `MaybeAcquireGlobalRegExpCache()` is used by callers in self-hosted
-  // JavaScript to acquire the cache. The caller releases it using
-  // `RegExpReleaseGlobalCache()`, typically using a try/finally block.
-  //
-  // We use `RegExpGlobalCacheData` to store state related to the
-  // cache.
-  //
-  // `successfulMatches` is the number of valid pairs in the current batch.
-  //
-  // `matches` is the pre-allocated storage for cached matches.
-  //
-  // `currentMatch` is where the next unread match starts, measured in
-  // pairs.
-  //
-  // `pairsPerMatch` is the number of pairs stored per match.
-  //
-  // `reachedEnd` is used to distinguish between a full cache, and a full
-  // cache with no remaining matches, allowing returning "no match" without
-  // calling into the engine again.
-  struct RegExpGlobalCacheData {
-    bool inUse = false;
-    js::MatchPair matches[js::GlobalModeCachePairCount];
-    int32_t successfulMatches = 0;
-    int32_t currentMatch = 0;
-    int32_t pairsPerMatch = 0;
-    int32_t reachedEnd = 0;
-  };
-  js::ContextData<RegExpGlobalCacheData> regExpGlobalCacheData;
-
-  const void* addressofRegExpGlobalCacheData() {
-    return &regExpGlobalCacheData.refNoCheck();
-  }
-#endif
 
   /*
    * Points to the most recent activation running on the thread.

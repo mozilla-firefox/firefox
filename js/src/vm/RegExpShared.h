@@ -21,7 +21,6 @@
 #include "jit/JitCode.h"
 #include "jit/JitOptions.h"
 #include "js/AllocPolicy.h"
-#include "js/Prefs.h"
 #include "js/RegExpFlags.h"  // JS::RegExpFlag, JS::RegExpFlags
 #include "js/UbiNode.h"
 #include "js/Vector.h"
@@ -40,38 +39,11 @@ using RootedRegExpShared = JS::Rooted<RegExpShared*>;
 using HandleRegExpShared = JS::Handle<RegExpShared*>;
 using MutableHandleRegExpShared = JS::MutableHandle<RegExpShared*>;
 
-struct RegExpRunStatus {
-  int32_t status_;
-
-  explicit constexpr RegExpRunStatus(int32_t status) : status_(status) {}
-
-  static constexpr RegExpRunStatus Error() { return RegExpRunStatus(-1); }
-  static constexpr RegExpRunStatus NotFound() { return RegExpRunStatus(0); }
-  static constexpr RegExpRunStatus Success(int32_t matches = 1) {
-    return RegExpRunStatus(matches);
-  }
-
-  bool isError() const { return status_ == -1; }
-  bool isNotFound() const { return status_ == 0; }
-  bool isSuccess() const { return status_ > 0; }
-  int32_t numMatches() const {
-    MOZ_ASSERT(isSuccess());
-    return status_;
-  }
-
-  explicit constexpr operator int32_t() const { return status_; }
+enum class RegExpRunStatus : int32_t {
+  Error = -1,
+  Success = 1,
+  Success_NotFound = 0,
 };
-
-#ifdef NIGHTLY_BUILD
-inline bool IsRegExpGlobalModeCacheEnabled() {
-#  ifdef JS_CODEGEN_X86
-  // The RegExpGlobalSearcher stub needs more registers than x86 has.
-  return false;
-#  else
-  return JS::Prefs::experimental_regexp_global_mode_cache();
-#  endif
-}
-#endif
 
 inline bool IsNativeRegExpEnabled() {
   return jit::HasJitBackend() && jit::JitOptions.nativeRegExp;
@@ -219,13 +191,12 @@ class RegExpShared
 
   static RegExpRunStatus executeAtom(MutableHandleRegExpShared re,
                                      Handle<JSLinearString*> input,
-                                     size_t start, MatchPairs* matches);
+                                     size_t start, VectorMatchPairs* matches);
 
   // Execute this RegExp on input starting from searchIndex, filling in matches.
   static RegExpRunStatus execute(JSContext* cx, MutableHandleRegExpShared res,
                                  Handle<JSLinearString*> input,
-                                 size_t searchIndex, bool useGlobalModeCache,
-                                 VectorMatchPairs* matches);
+                                 size_t searchIndex, VectorMatchPairs* matches);
 
   // Register a table with this RegExpShared, and take ownership.
   bool addTable(JitCodeTable table) { return tables.append(std::move(table)); }
@@ -251,7 +222,6 @@ class RegExpShared
                                       Handle<PlainObject*> templateObject,
                                       uint32_t* captureIndices,
                                       uint32_t* captureSliceIndices);
-
   PlainObject* getGroupsTemplate() { return groupsTemplate_; }
 
   void tierUpTick();
@@ -536,8 +506,9 @@ class RegExpRealm {
   }
 };
 
-int32_t ExecuteRegExpAtomRaw(RegExpShared* re, const JSLinearString* input,
-                             size_t start, MatchPairs* matchPairs);
+RegExpRunStatus ExecuteRegExpAtomRaw(RegExpShared* re,
+                                     const JSLinearString* input, size_t start,
+                                     MatchPairs* matchPairs);
 
 } /* namespace js */
 

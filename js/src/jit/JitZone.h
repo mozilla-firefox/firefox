@@ -74,9 +74,6 @@ class JitZone {
     RegExpSearcher,
     RegExpExecMatch,
     RegExpExecTest,
-#ifdef NIGHTLY_BUILD
-    RegExpGlobalSearcher,
-#endif
     Count
   };
   template <typename Code>
@@ -142,9 +139,6 @@ class JitZone {
   JitCode* generateStringConcatStub(JSContext* cx);
   JitCode* generateRegExpMatcherStub(JSContext* cx);
   JitCode* generateRegExpSearcherStub(JSContext* cx);
-#ifdef NIGHTLY_BUILD
-  JitCode* generateRegExpGlobalSearcherStub(JSContext* cx);
-#endif
   JitCode* generateRegExpExecMatchStub(JSContext* cx);
   JitCode* generateRegExpExecTestStub(JSContext* cx);
 
@@ -311,11 +305,6 @@ class JitZone {
       case StubKind::RegExpExecTest:
         stubs_[kind] = generateRegExpExecTestStub(cx);
         break;
-#ifdef NIGHTLY_BUILD
-      case StubKind::RegExpGlobalSearcher:
-        stubs_[kind] = generateRegExpGlobalSearcherStub(cx);
-        break;
-#endif
       case StubKind::Count:
         MOZ_CRASH("Invalid kind");
     }
@@ -352,12 +341,6 @@ class JitZone {
     return offsetof(JitZone, stubs_) +
            size_t(StubKind::RegExpExecTest) * sizeof(uintptr_t);
   }
-#ifdef NIGHTLY_BUILD
-  static constexpr size_t offsetOfRegExpGlobalSearcherStub() {
-    return offsetof(JitZone, stubs_) +
-           size_t(StubKind::RegExpGlobalSearcher) * sizeof(uintptr_t);
-  }
-#endif
 
   bool keepRegExpJitCode() const { return regExpInterruptDepth_ > 0; }
   void incRegExpInterruptDepth() {

@@ -541,18 +541,8 @@ enum class AssembleResult {
     stack_masm.ref().pushCreator("Assemble() in RegExpAPI.cpp");
 #endif
     uint32_t num_capture_registers = re->pairCount() * 2;
-    v8::internal::regexp::GlobalCacheMode global_cache_mode =
-        v8::internal::regexp::GlobalCacheMode::Disabled;
-#ifdef NIGHTLY_BUILD
-    // TODO: Support unicode in global mode cache (see Bug 2102416)
-    global_cache_mode = IsRegExpGlobalModeCacheEnabled() && re->global() &&
-                                !re->unicode() && !re->unicodeSets()
-                            ? v8::internal::regexp::GlobalCacheMode::Enabled
-                            : v8::internal::regexp::GlobalCacheMode::Disabled;
-#endif
     masm = MakeUnique<SMRegExpMacroAssembler>(cx, stack_masm.ref(), zone, mode,
-                                              num_capture_registers,
-                                              global_cache_mode);
+                                              num_capture_registers);
     native_masm = static_cast<SMRegExpMacroAssembler*>(masm.get());
   } else {
     masm = MakeUnique<RegExpBytecodeGenerator>(cx->isolate, zone, mode);
@@ -884,16 +874,15 @@ bool CompilePattern(JSContext* cx, MutableHandleRegExpShared re,
 }
 
 RegExpRunStatus ExecuteRaw(jit::JitCode* code, Handle<JSLinearString*> input,
-                           size_t startIndex, MatchPairs* matches,
-                           uint32_t pairsPerMatch) {
+                           size_t startIndex, VectorMatchPairs* matches) {
   bool canResume = true;
-  InputOutputData data(input, startIndex, matches, canResume, pairsPerMatch);
+  InputOutputData data(input, startIndex, matches, canResume);
 
-  static_assert(static_cast<int32_t>(RegExpRunStatus::Error()) ==
+  static_assert(static_cast<int32_t>(RegExpRunStatus::Error) ==
                 v8::internal::RegExp::kInternalRegExpException);
-  static_assert(static_cast<int32_t>(RegExpRunStatus::Success()) ==
+  static_assert(static_cast<int32_t>(RegExpRunStatus::Success) ==
                 v8::internal::RegExp::kInternalRegExpSuccess);
-  static_assert(static_cast<int32_t>(RegExpRunStatus::NotFound()) ==
+  static_assert(static_cast<int32_t>(RegExpRunStatus::Success_NotFound) ==
                 v8::internal::RegExp::kInternalRegExpFailure);
 
   using RegExpCodeSignature = int (*)(InputOutputData*);
@@ -903,33 +892,35 @@ RegExpRunStatus ExecuteRaw(jit::JitCode* code, Handle<JSLinearString*> input,
 
 RegExpRunStatus Interpret(JSContext* cx, MutableHandleRegExpShared re,
                           Handle<JSLinearString*> input, size_t startIndex,
-                          MatchPairs* matches) {
+                          VectorMatchPairs* matches) {
   MOZ_ASSERT(re->getByteCode(input->hasLatin1Chars()));
 
   HandleScope handleScope(cx->isolate);
   V8HandleRegExp wrappedRegExp(v8::internal::IrRegExpData(re), cx->isolate);
   V8HandleString wrappedInput(v8::internal::String(input), cx->isolate);
 
-  static_assert(static_cast<int32_t>(RegExpRunStatus::Error()) ==
+  static_assert(static_cast<int32_t>(RegExpRunStatus::Error) ==
                 v8::internal::RegExp::kInternalRegExpException);
-  static_assert(static_cast<int32_t>(RegExpRunStatus::Success()) ==
+  static_assert(static_cast<int32_t>(RegExpRunStatus::Success) ==
                 v8::internal::RegExp::kInternalRegExpSuccess);
-  static_assert(static_cast<int32_t>(RegExpRunStatus::NotFound()) ==
+  static_assert(static_cast<int32_t>(RegExpRunStatus::Success_NotFound) ==
                 v8::internal::RegExp::kInternalRegExpFailure);
 
-  RegExpRunStatus status(IrregexpInterpreter::MatchForCallFromRuntime(
-      cx->isolate, wrappedRegExp, wrappedInput, matches->pairsRaw(),
-      uint32_t(matches->pairCount() * 2), uint32_t(startIndex)));
+  RegExpRunStatus status =
+      (RegExpRunStatus)IrregexpInterpreter::MatchForCallFromRuntime(
+          cx->isolate, wrappedRegExp, wrappedInput, matches->pairsRaw(),
+          uint32_t(matches->pairCount() * 2), uint32_t(startIndex));
 
-  MOZ_ASSERT(int32_t(status) >= int32_t(RegExpRunStatus::Error()));
-  MOZ_ASSERT_IF(!re->global() && status.isSuccess(), status.numMatches() == 1);
+  MOZ_ASSERT(status == RegExpRunStatus::Error ||
+             status == RegExpRunStatus::Success ||
+             status == RegExpRunStatus::Success_NotFound);
 
   return status;
 }
 
 RegExpRunStatus Execute(JSContext* cx, MutableHandleRegExpShared re,
                         Handle<JSLinearString*> input, size_t startIndex,
-                        MatchPairs* matches) {
+                        VectorMatchPairs* matches) {
   bool latin1 = input->hasLatin1Chars();
   jit::JitCode* jitCode = re->getJitCode(latin1);
   bool isCompiled = !!jitCode;
@@ -938,7 +929,7 @@ RegExpRunStatus Execute(JSContext* cx, MutableHandleRegExpShared re,
   irregexp::RegExpStackScope stackScope(cx->isolate);
 
   if (isCompiled) {
-    return ExecuteRaw(jitCode, input, startIndex, matches, re->pairCount());
+    return ExecuteRaw(jitCode, input, startIndex, matches);
   }
 
   return Interpret(cx, re, input, startIndex, matches);
@@ -951,9 +942,9 @@ RegExpRunStatus ExecuteForFuzzing(JSContext* cx, Handle<JSAtom*> pattern,
                                   RegExpShared::CodeKind codeKind) {
   RootedRegExpShared re(cx, cx->zone()->regExps().get(cx, pattern, flags));
   if (!RegExpShared::compileIfNecessary(cx, &re, input, codeKind)) {
-    return RegExpRunStatus::Error();
+    return RegExpRunStatus::Error;
   }
-  return RegExpShared::execute(cx, &re, input, startIndex, false, matches);
+  return RegExpShared::execute(cx, &re, input, startIndex, matches);
 }
 
 bool GrowBacktrackStack(irregexp::RegExpStack* regexp_stack) {

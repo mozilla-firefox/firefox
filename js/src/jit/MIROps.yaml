@@ -2212,30 +2212,6 @@
   probably_calls: true
   generate_lir: true
 
-#ifdef NIGHTLY_BUILD
-- name: RegExpGlobalSearcher
-  doc: Like RegExpSearcher, but uses the global mode cache.
-  operands:
-    regexp: Object
-    string: String
-    lastIndex: Int32
-    useGlobalModeCache: Boolean
-  result_type: Int32
-  possibly_calls: true
-  generate_lir: true
-
-- name: MaybeAcquireGlobalRegExpCache
-  operands:
-    flags: Int32
-  result_type: Boolean
-  generate_lir: true
-  lir_temps: 1
-
-- name: RegExpReleaseGlobalCache
-  generate_lir: true
-  lir_temps: 1
-#endif
-
 - name: RegExpSearcherLastLimit
   doc: |
     This instruction loads cx->regExpSearcherLastLimit. We don't have a

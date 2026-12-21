@@ -24,14 +24,6 @@
 #  define INLINABLE_NATIVE_ITERATOR_RANGE_LIST(_)
 #endif
 
-#ifdef NIGHTLY_BUILD
-#  define INLINABLE_REGEXP_GLOBAL_MODE_CACHE_LIST(_) \
-    _(MaybeAcquireGlobalRegExpCache)                 \
-    _(RegExpReleaseGlobalCache)
-#else
-#  define INLINABLE_REGEXP_GLOBAL_MODE_CACHE_LIST(_)
-#endif
-
 #define INLINABLE_NATIVE_LIST(_)                   \
   _(Array)                                         \
   _(ArrayIsArray)                                  \
@@ -311,8 +303,7 @@
                                                    \
   INLINABLE_EXPLICIT_RESOURCE_MANAGEMENENT_LIST(_) \
   INLINABLE_NATIVE_FUZZILLI_LIST(_)                \
-  INLINABLE_NATIVE_ITERATOR_RANGE_LIST(_)          \
-  INLINABLE_REGEXP_GLOBAL_MODE_CACHE_LIST(_)
+  INLINABLE_NATIVE_ITERATOR_RANGE_LIST(_)
 
 struct JSClass;
 class JSJitInfo;

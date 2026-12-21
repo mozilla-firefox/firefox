@@ -377,32 +377,6 @@
     lastIndex: Int32Id
     stub: JitCodeField
 
-#ifdef NIGHTLY_BUILD
-- name: CallRegExpGlobalSearcherResult
-  shared: false
-  transpile: true
-  cost_estimate: 5
-  args:
-    regexp: ObjId
-    input: StringId
-    lastIndex: Int32Id
-    useGlobalModeCache: BooleanId
-    stub: JitCodeField
-
-- name: MaybeAcquireGlobalRegExpCacheResult
-  shared: true
-  transpile: true
-  cost_estimate: 1
-  args:
-    flags: Int32Id
-
-- name: RegExpReleaseGlobalCacheResult
-  shared: true
-  transpile: true
-  cost_estimate: 1
-  args:
-#endif
-
 - name: RegExpSearcherLastLimitResult
   shared: true
   transpile: true
