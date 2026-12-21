@@ -94,6 +94,9 @@
       <org.mozilla.fenix.settings.RadioButtonPreference
         android:key="@string/pref_key_tab_bar_bottom"
         android:title="@string/preference_bottom_tab_strip" />
+      <org.mozilla.fenix.settings.RadioButtonPreference
+        android:key="@string/pref_key_tab_bar_side"
+        android:title="@string/preference_side_tab_strip" />
     </androidx.preference.PreferenceCategory>
 
     <androidx.preference.PreferenceCategory

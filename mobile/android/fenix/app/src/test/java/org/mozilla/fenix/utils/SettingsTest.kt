@@ -1216,8 +1216,27 @@ class SettingsTest {
     }
 
     @Test
+    fun `GIVEN the tab strip is enabled at the side WHEN checking where it should be shown THEN only the side returns true`() {
+        settings.isTabStripEnabled = true
+        settings.shouldUseSideTabStrip = true
+
+        settings.shouldUseBottomTabStrip = false
+        assertFalse(settings.shouldShowTabStripAtTop)
+        assertFalse(settings.shouldShowTabStripAtBottom)
+        assertTrue(settings.shouldShowTabStripAtSide)
+
+        settings.shouldUseBottomTabStrip = true
+        assertFalse(settings.shouldShowTabStripAtTop)
+        assertFalse(settings.shouldShowTabStripAtBottom)
+        assertTrue(settings.shouldShowTabStripAtSide)
+    }
+
+    @Test
     fun `GIVEN the tab strip is disabled WHEN checking where it should be shown THEN return false`() {
         settings.isTabStripEnabled = false
+        settings.shouldUseSideTabStrip = true
+        assertFalse(settings.shouldShowTabStripAtSide)
+        settings.shouldUseSideTabStrip = false
 
         settings.shouldUseBottomTabStrip = false
         assertFalse(settings.shouldShowTabStripAtTop)

@@ -366,11 +366,15 @@ class CustomizationFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFrag
             ToolbarSettings.changedPosition.record(ToolbarSettings.ChangedPositionExtra(Position.BOTTOM.name))
         }
 
-        val tabStripPosition = settings.tabStripPosition
-        topPreference.setCheckedWithoutClickListener(tabStripPosition == ToolbarPosition.TOP)
-        bottomPreference.setCheckedWithoutClickListener(tabStripPosition == ToolbarPosition.BOTTOM)
+        val sidePreference = requirePreference<RadioButtonPreference>(R.string.pref_key_tab_bar_side)
 
-        addToRadioGroup(topPreference, bottomPreference)
+        val isSide = settings.shouldUseSideTabStrip
+        val tabStripPosition = settings.tabStripPosition
+        topPreference.setCheckedWithoutClickListener(!isSide && tabStripPosition == ToolbarPosition.TOP)
+        bottomPreference.setCheckedWithoutClickListener(!isSide && tabStripPosition == ToolbarPosition.BOTTOM)
+        sidePreference.setCheckedWithoutClickListener(isSide)
+
+        addToRadioGroup(topPreference, bottomPreference, sidePreference)
     }
 
     private fun setupToolbarLayout() {

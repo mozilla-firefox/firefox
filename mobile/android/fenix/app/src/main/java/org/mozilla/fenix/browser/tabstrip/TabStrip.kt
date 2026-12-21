@@ -40,7 +40,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -104,6 +106,7 @@ private val tabStripIconSize
  * Top level composable for the tabs strip.
  *
  * @param isSelectDisabled Whether or not the tabs can be shown as selected.
+ * @param isVertical Whether to lay the tabs out in a column along the side of the screen instead of in a row.
  * @param showTabCounterButton Show the tab counter button in the tabs strip when true.
  * @param tabStripColors The colors to use for the tabs strip.
  * @param browserStore The [BrowserStore] instance used to observe tabs state.
@@ -119,6 +122,7 @@ private val tabStripIconSize
 @Composable
 fun TabStrip(
     isSelectDisabled: Boolean = false,
+    isVertical: Boolean = false,
     showTabCounterButton: Boolean = true,
     tabStripColors: TabStripColors = TabStripColors.default(),
     browserStore: BrowserStore = components.core.store,
@@ -157,6 +161,32 @@ fun TabStrip(
         }
     }
         .collectAsState(initial = TabStripState.initial)
+
+    if (isVertical) {
+        val settings = components.settings
+        var isCollapsed by remember { mutableStateOf(settings.isSideTabStripCollapsed) }
+
+        VerticalTabStripContent(
+            state = state,
+            colors = tabStripColors,
+            isCollapsed = isCollapsed,
+            onToggleCollapsed = {
+                isCollapsed = !isCollapsed
+                settings.isSideTabStripCollapsed = isCollapsed
+            },
+            onAddTabClick = createAddTabClickHandler(onAddTabClick),
+            onCloseTabClick =
+                createCloseTabClickHandler(
+                    numberOfTabs = state.tabs.size,
+                    tabsUseCases = tabsUseCases,
+                    onLastTabClose = onLastTabClose,
+                    onCloseTabClick = onCloseTabClick,
+                ),
+            onSelectedTabClick = createSelectedTabClickHandler(tabsUseCases, onSelectedTabClick),
+            onMove = createMoveTabHandler(tabsUseCases),
+        )
+        return
+    }
 
     val isKeyboardVisible =
         if (hideWhenKeyboardShown) {
@@ -399,7 +429,7 @@ private fun BoxWithConstraintsScope.calculateTabWidth(tabCount: Int): Dp {
 
 @Composable
 @Suppress("LongMethod", "CognitiveComplexMethod")
-private fun TabItem(
+internal fun TabItem(
     state: TabStripItem,
     modifier: Modifier = Modifier,
     colors: TabStripColors,
@@ -507,7 +537,7 @@ private fun TabItem(
  * @param icon The tab's favicon bitmap, if available.
  */
 @Composable
-private fun TabStripIcon(
+internal fun TabStripIcon(
     url: String,
     icon: Bitmap?,
 ) {
