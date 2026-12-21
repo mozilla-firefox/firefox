@@ -20,11 +20,11 @@
  */
 
 /**
- * pdfjsVersion = 7.0.463
- * pdfjsBuild = 79cabe365
+ * pdfjsVersion = 7.0.484
+ * pdfjsBuild = 89c957dbc
  */
-export const __webpack_esm_ids__ = ["postscript"];
-export const __webpack_esm_modules__ = {
+export const __webpack_esm_ids__ = ["postscript"],
+__webpack_esm_modules__ = {
 
 /***/ 6737
 (__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
