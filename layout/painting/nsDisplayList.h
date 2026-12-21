@@ -293,7 +293,6 @@ enum class nsDisplayListBuilderMode : uint8_t {
   Painting,
   PaintForPrinting,
   EventDelivery,
-  FrameVisibility,
   GenerateGlyph,
 };
 
@@ -416,14 +415,6 @@ class nsDisplayListBuilder {
    */
   bool IsForPrinting() const {
     return mMode == nsDisplayListBuilderMode::PaintForPrinting;
-  }
-
-  /**
-   * @return true if the display list is being built for determining frame
-   * visibility.
-   */
-  bool IsForFrameVisibility() const {
-    return mMode == nsDisplayListBuilderMode::FrameVisibility;
   }
 
   /**

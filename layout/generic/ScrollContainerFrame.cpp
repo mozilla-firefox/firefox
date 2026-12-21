@@ -3929,10 +3929,6 @@ void ScrollContainerFrame::BuildDisplayList(nsDisplayListBuilder* aBuilder,
                                             const nsDisplayListSet& aLists) {
   AutoScrolledRectCache scrolledRectCache(this,
                                           aBuilder->GetCurrentReferenceFrame());
-  if (aBuilder->IsForFrameVisibility()) {
-    NotifyApproximateFrameVisibilityUpdate(false);
-  }
-
   DisplayBorderBackgroundOutline(aBuilder, aLists);
   if (HidesContent()) {
     return;
@@ -3987,15 +3983,6 @@ void ScrollContainerFrame::BuildDisplayList(nsDisplayListBuilder* aBuilder,
   (void)DecideScrollableLayer(aBuilder, &visibleRect, &dirtyRect,
                               /* aSetBase = */ !mIsRoot,
                               &dirtyRectHasBeenOverriden);
-
-  if (aBuilder->IsForFrameVisibility()) {
-    // We expand the dirty rect to catch frames just outside of the scroll port.
-    // We use the dirty rect instead of the whole scroll port to prevent
-    // too much expansion in the presence of very large (bigger than the
-    // viewport) scroll ports.
-    dirtyRect = ExpandRectToNearlyVisible(dirtyRect);
-    visibleRect = dirtyRect;
-  }
 
   // We put non-overlay scrollbars in their own layers when this is the root
   // scroll frame and we are a toplevel content document. In this situation,

@@ -1212,11 +1212,6 @@ class PresShell final : public nsStubDocumentObserver,
    */
   void ScheduleApproximateFrameVisibilityUpdateNow();
 
-  /**
-   * Clears the current list of approximately visible frames on this pres shell
-   * and replaces it with frames that are in the display list @aList.
-   */
-  void RebuildApproximateFrameVisibilityDisplayList(const nsDisplayList& aList);
   void RebuildApproximateFrameVisibility(nsRect* aRect = nullptr,
                                          bool aRemoveOnly = false);
 
@@ -3169,7 +3164,6 @@ class PresShell final : public nsStubDocumentObserver,
   void ClearApproximatelyVisibleFramesList(
       const Maybe<OnNonvisible>& aNonvisibleAction = Nothing());
   void ClearApproximateFrameVisibilityVisited();
-  static void MarkFramesInListApproximatelyVisible(const nsDisplayList& aList);
   void MarkFramesInSubtreeApproximatelyVisible(nsIFrame* aFrame,
                                                const nsRect& aRect,
                                                const nsRect& aPreserve3DRect,

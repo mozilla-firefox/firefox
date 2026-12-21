@@ -6272,34 +6272,6 @@ void PresShell::ProcessSynthMouseOrPointerMoveEvent(
 }
 
 /* static */
-void PresShell::MarkFramesInListApproximatelyVisible(
-    const nsDisplayList& aList) {
-  for (nsDisplayItem* item : aList) {
-    nsDisplayList* sublist = item->GetChildren();
-    if (sublist) {
-      MarkFramesInListApproximatelyVisible(*sublist);
-      continue;
-    }
-
-    nsIFrame* frame = item->Frame();
-    MOZ_ASSERT(frame);
-
-    if (!frame->TrackingVisibility()) {
-      continue;
-    }
-
-    // Use the presshell containing the frame.
-    PresShell* presShell = frame->PresShell();
-    MOZ_ASSERT(!presShell->AssumeAllFramesVisible());
-    if (presShell->mApproximatelyVisibleFrames.EnsureInserted(frame)) {
-      // The frame was added to mApproximatelyVisibleFrames, so increment its
-      // visible count.
-      frame->IncApproximateVisibleCount();
-    }
-  }
-}
-
-/* static */
 void PresShell::DecApproximateVisibleCount(
     VisibleFrames& aFrames, const Maybe<OnNonvisible>& aNonvisibleAction
     /* = Nothing() */) {
@@ -6311,21 +6283,6 @@ void PresShell::DecApproximateVisibleCount(
       frame->DecApproximateVisibleCount(aNonvisibleAction);
     }
   }
-}
-
-void PresShell::RebuildApproximateFrameVisibilityDisplayList(
-    const nsDisplayList& aList) {
-  MOZ_ASSERT(!mApproximateFrameVisibilityVisited, "already visited?");
-  mApproximateFrameVisibilityVisited = true;
-
-  // Remove the entries of the mApproximatelyVisibleFrames hashtable and put
-  // them in oldApproxVisibleFrames.
-  VisibleFrames oldApproximatelyVisibleFrames =
-      std::move(mApproximatelyVisibleFrames);
-
-  MarkFramesInListApproximatelyVisible(aList);
-
-  DecApproximateVisibleCount(oldApproximatelyVisibleFrames);
 }
 
 void PresShell::ClearApproximateFrameVisibilityVisited() {
@@ -6547,40 +6504,6 @@ void PresShell::DoUpdateApproximateFrameVisibility(bool aRemoveOnly) {
 
   RebuildApproximateFrameVisibility(/* aRect = */ nullptr, aRemoveOnly);
   ClearApproximateFrameVisibilityVisited();
-
-#ifdef DEBUG_FRAME_VISIBILITY_DISPLAY_LIST
-  // This can be used to debug the frame walker by comparing beforeFrameList
-  // and mApproximatelyVisibleFrames in RebuildFrameVisibilityDisplayList to see
-  // if they produce the same results (mApproximatelyVisibleFrames holds the
-  // frames the display list thinks are visible, beforeFrameList holds the
-  // frames the frame walker thinks are visible).
-  nsDisplayListBuilder builder(
-      rootFrame, nsDisplayListBuilderMode::FRAME_VISIBILITY, false);
-  nsRect updateRect(nsPoint(0, 0), rootFrame->GetSize());
-  nsIFrame* rootScroll = GetRootScrollFrame();
-  if (rootScroll) {
-    nsIContent* content = rootScroll->GetContent();
-    if (content) {
-      (void)nsLayoutUtils::GetDisplayPortForVisibilityTesting(
-          content, &updateRect, RelativeTo::ScrollFrame);
-    }
-
-    if (IgnoringViewportScrolling()) {
-      builder.SetIgnoreScrollFrame(rootScroll);
-    }
-  }
-  builder.IgnorePaintSuppression();
-  builder.EnterPresShell(rootFrame);
-  nsDisplayList list;
-  rootFrame->BuildDisplayListForStackingContext(&builder, updateRect, &list);
-  builder.LeavePresShell(rootFrame, &list);
-
-  RebuildApproximateFrameVisibilityDisplayList(list);
-
-  ClearApproximateFrameVisibilityVisited();
-
-  list.DeleteAll(&builder);
-#endif
 }
 
 bool PresShell::AssumeAllFramesVisible() {
