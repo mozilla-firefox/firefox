@@ -105,7 +105,7 @@ async function refreshAfterAction(action) {
 
 /**
  * setup() helper: register a re-render callback tied to the unlock state and
- * kick off the (async) check. Returns the teardown function.
+ * start the initial check for the first listener. Returns the teardown function.
  *
  * Listen to the shared default-browser setting while any dependent element is
  * alive. A change to the default also triggers a fresh taskbar-pin check.
@@ -114,11 +114,12 @@ async function refreshAfterAction(action) {
  * @returns {() => void} Teardown that removes this listener.
  */
 function watchUnlockState(emitChange) {
-  if (!gUnlockListeners.size) {
-    defaultBrowserSetting.on("change", refreshUnlockState);
-  }
+  const firstListener = !gUnlockListeners.size;
   gUnlockListeners.add(emitChange);
-  refreshUnlockState();
+  if (firstListener) {
+    defaultBrowserSetting.on("change", refreshUnlockState);
+    refreshUnlockState();
+  }
   return () => {
     gUnlockListeners.delete(emitChange);
     if (!gUnlockListeners.size) {
