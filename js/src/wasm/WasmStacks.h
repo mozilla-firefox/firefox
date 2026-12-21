@@ -672,6 +672,16 @@ class ContObject : public NativeObject {
   static void trace(JSTracer* trc, JSObject* obj);
 };
 
+#  ifdef _WIN32
+// Refresh the cached main stack TIB fields from the current (main stack) TIB.
+// Should be called immediately before leaving the main stack to ensure the
+// saved values are the latest.
+//
+// Clobbers scratch.
+void EmitRefreshMainStackTibFields(jit::MacroAssembler& masm, jit::Register cx,
+                                   jit::Register scratch);
+#  endif
+
 // Adjust the VM stack limits for entering the stack target.
 // Clobbers scratch. On Win32, also clobbers cx.
 void EmitEnterStackTarget(jit::MacroAssembler& masm, jit::Register cx,
