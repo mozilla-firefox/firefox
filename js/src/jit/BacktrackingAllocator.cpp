@@ -1727,6 +1727,18 @@ bool BacktrackingAllocator::init() {
 //                                                                           //
 ///////////////////////////////////////////////////////////////////////////////
 
+// Whether the call `ins` clobbers `reg`: it does unless one of its fixed
+// outputs is in `reg`, or `reg` is call-preserved.
+static bool CallClobbers(LInstruction* ins, AnyRegister reg) {
+  for (size_t i = 0; i < ins->numDefs(); i++) {
+    if (ins->getDef(i)->isFixed() &&
+        ins->getDef(i)->output()->aliases(LAllocation(reg))) {
+      return false;
+    }
+  }
+  return !ins->isCallPreserved(reg);
+}
+
 // Helper for ::buildLivenessInfo
 bool BacktrackingAllocator::addInitialFixedRange(AnyRegister reg,
                                                  CodePosition from,
@@ -1846,18 +1858,7 @@ bool BacktrackingAllocator::buildLivenessInfo() {
       if (ins->isCall()) {
         for (AnyRegisterIterator iter(allRegisters_.asLiveSet()); iter.more();
              ++iter) {
-          bool found = false;
-          for (size_t i = 0; i < ins->numDefs(); i++) {
-            if (ins->getDef(i)->isFixed() &&
-                ins->getDef(i)->output()->aliases(LAllocation(*iter))) {
-              found = true;
-              break;
-            }
-          }
-          // If this register doesn't have an explicit def above, mark
-          // it as clobbered by the call unless it is actually
-          // call-preserved.
-          if (!found && !ins->isCallPreserved(*iter)) {
+          if (CallClobbers(*ins, *iter)) {
             if (!addInitialFixedRange(*iter, outputOf(*ins),
                                       outputOf(*ins).next())) {
               return false;
