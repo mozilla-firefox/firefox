@@ -1501,22 +1501,6 @@ os.environment:
     record_in_processes:
       - main
 
-preferences:
-  prefs_file_was_invalid:
-    bug_numbers:
-      - 1367813
-      - 1682571
-    description: >-
-      Set to true if a failure occurred reading profile/prefs.js.
-    expires: never
-    kind: boolean
-    notification_emails:
-      - kwright@mozilla.com
-    release_channel_collection: opt-out
-    products:
-      - 'firefox'
-    record_in_processes:
-      - main
 media:
   element_in_page_count:
     bug_numbers:
