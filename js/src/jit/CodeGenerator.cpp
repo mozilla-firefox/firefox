@@ -3578,6 +3578,53 @@ void CodeGenerator::visitRegExpSearcher(LRegExpSearcher* lir) {
 }
 
 #ifdef NIGHTLY_BUILD
+void CodeGenerator::visitRegExpGlobalSearcher(LRegExpGlobalSearcher* lir) {
+  MOZ_ASSERT(ToRegister(lir->regexp()) == RegExpSearcherRegExpReg);
+  MOZ_ASSERT(ToRegister(lir->string()) == RegExpSearcherStringReg);
+  MOZ_ASSERT(ToRegister(lir->lastIndex()) == RegExpSearcherLastIndexReg);
+  MOZ_ASSERT(ToRegister(lir->useGlobalModeCache()) ==
+             RegExpUseGlobalModeCacheReg);
+  MOZ_ASSERT(ToRegister(lir->output()) == ReturnReg);
+
+  static_assert(RegExpSearcherRegExpReg != ReturnReg);
+  static_assert(RegExpSearcherStringReg != ReturnReg);
+  static_assert(RegExpSearcherLastIndexReg != ReturnReg);
+  static_assert(RegExpUseGlobalModeCacheReg != ReturnReg);
+
+  masm.reserveStack(RegExpReservedStack);
+
+  auto* ool = new (alloc()) LambdaOutOfLineCode([=, this](OutOfLineCode& ool) {
+    Register lastIndex = ToRegister(lir->lastIndex());
+    Register input = ToRegister(lir->string());
+    Register regexp = ToRegister(lir->regexp());
+    Register useGlobalModeCache = ToRegister(lir->useGlobalModeCache());
+
+    pushArg(useGlobalModeCache);
+    pushArg(lastIndex);
+    pushArg(input);
+    pushArg(regexp);
+
+    using Fn =
+        bool (*)(JSContext* cx, HandleObject regexp, HandleString input,
+                 int32_t lastIndex, bool useGlobalModeCache, int32_t* result);
+    callVM<Fn, RegExpSearcherRaw>(lir);
+
+    masm.jump(ool.rejoin());
+  });
+  addOutOfLineCode(ool, lir->mir());
+
+  JitCode* regExpGlobalSearcherStub =
+      snapshot_->getZoneStub(JitZone::StubKind::RegExpGlobalSearcher);
+  masm.call(regExpGlobalSearcherStub);
+  masm.branch32(Assembler::Equal, ReturnReg, Imm32(RegExpSearcherResultFailed),
+                ool->entry());
+  masm.bind(ool->rejoin());
+
+  masm.freeStack(RegExpReservedStack);
+}
+#endif
+
+#ifdef NIGHTLY_BUILD
 JitCode* JitZone::generateRegExpGlobalSearcherStub(JSContext* cx) {
   JitSpew(JitSpew_Codegen, "# Emitting RegExpGlobalSearcher stub");
   MOZ_ASSERT(IsRegExpGlobalModeCacheEnabled());
