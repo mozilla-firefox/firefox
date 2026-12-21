@@ -5,9 +5,7 @@
 package org.mozilla.focus.ext
 
 import android.accessibilityservice.AccessibilityServiceInfo
-import android.app.Activity
 import android.content.Context
-import android.view.ContextThemeWrapper
 import android.view.accessibility.AccessibilityManager
 import java.text.DateFormat
 import mozilla.components.support.utils.ext.packageManagerCompatHelper
@@ -41,9 +39,6 @@ val Context.installedDate: String
 
 /** Checks if the current device is a tablet. */
 fun Context.isTablet(): Boolean = HardwareUtils.isTablet(this)
-
-/** Casts [Context] to [Activity]. */
-fun Context.tryAsActivity() = (this as? ContextThemeWrapper)?.baseContext as? Activity ?: this as? Activity
 
 /**
  * Checks if accessibility features are enabled on the device.
