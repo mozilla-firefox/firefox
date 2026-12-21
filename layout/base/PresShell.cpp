@@ -4222,6 +4222,16 @@ bool PresShell::ScrollFrameIntoView(
       // so our rect's offset should decrease
       rect += oldPosition - newPosition;
 
+      // Clip the rect to the scrollport so that ancestors only reveal the part
+      // of the target visible through this scroll container. If nothing is
+      // visible, keep the original rect as Chrome does, rather than clamping
+      // it (https://github.com/w3c/csswg-drafts/issues/13411, case #B; clamping
+      // is tracked in bug 2036965).
+      if (Maybe<nsRect> clipped =
+              rect.EdgeInclusiveIntersection(sf->GetScrollPortRect())) {
+        rect = *clipped;
+      }
+
       if (oldPosition != newPosition) {
         didScroll = true;
       }
