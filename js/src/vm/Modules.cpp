@@ -1469,8 +1469,11 @@ ModuleNamespaceObject* js::GetOrCreateModuleNamespace(
 
   // Step 1. Assert: If module is a Cyclic Module Record, then module.[[Status]]
   //         is not new or unlinked.
-  MOZ_ASSERT(module->status() != ModuleStatus::New &&
-             module->status() != ModuleStatus::Unlinked);
+  //
+  // Note: GetModuleNamespace may be called when the module.[[Status]] is
+  // Unlinked.
+  // See https://github.com/tc39/ecma262/issues/3114.
+  MOZ_ASSERT(module->status() != ModuleStatus::New);
 
   // Step 2. If phase is defer, then let namespace be
   //         module.[[DeferredNamespace]]. Otherwise, let namespace be
