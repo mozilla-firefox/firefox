@@ -86,6 +86,10 @@ fn read_annotations(
         return Err(AnnotationsRetrievalError::InvalidAnnotationTable);
     }
 
+    if !annotation_table.has_same_annotations() {
+        return Err(AnnotationsRetrievalError::AnnotationsMismatch);
+    }
+
     let vec_pointer = annotation_table.get_ptr();
     let length = min(annotation_table.len(), max_annotations);
     let mut annotations = Vec::<CAnnotation>::with_capacity(length);

@@ -57,9 +57,17 @@ impl Drop for Annotation {
     }
 }
 
+const ANNOTATIONS_HASH: u32 = match u32::from_str_radix(env!("CRASH_ANNOTATIONS_HASH"), 10) {
+    Ok(hash) => hash,
+    Err(_) => panic!("Invalid CRASH_ANNOTATIONS_HASH"),
+};
+
 pub struct AnnotationTable {
     data: Vec<Annotation>,
     magic_number: u32,
+    // Hash of CrashAnnotations.yaml, used to detect when the annotation IDs
+    // used by the reader don't match the ones used by the writer.
+    annotations_hash: u32,
 }
 
 impl AnnotationTable {
@@ -67,11 +75,16 @@ impl AnnotationTable {
         Self {
             data: Vec::new(),
             magic_number: ANNOTATION_TYPE,
+            annotations_hash: ANNOTATIONS_HASH,
         }
     }
 
     pub const fn verify(&self) -> bool {
         self.magic_number == ANNOTATION_TYPE
+    }
+
+    pub const fn has_same_annotations(&self) -> bool {
+        self.annotations_hash == ANNOTATIONS_HASH
     }
 
     pub fn get_ptr(&self) -> *const Annotation {

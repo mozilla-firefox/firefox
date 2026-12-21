@@ -6,6 +6,8 @@ use thiserror::Error;
 
 #[derive(Debug, Error)]
 pub enum AnnotationsRetrievalError {
+    #[error("The annotation table was built from a different CrashAnnotations.yaml")]
+    AnnotationsMismatch,
     #[error("Address was out of bounds")]
     InvalidAddress,
     #[error("Corrupt or wrong annotation table")]

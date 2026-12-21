@@ -5264,6 +5264,9 @@ dependencies = [
 [[package]]
 name = "mozannotation_client"
 version = "0.1.0"
+dependencies = [
+ "crc32fast",
+]
 
 [[package]]
 name = "mozannotation_server"
