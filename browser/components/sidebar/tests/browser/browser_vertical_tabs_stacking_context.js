@@ -6,6 +6,9 @@
 const { TopSites } = ChromeUtils.importESModule(
   "moz-src:///browser/components/topsites/TopSites.sys.mjs"
 );
+const { UrlbarTestUtils } = ChromeUtils.importESModule(
+  "resource://testing-common/UrlbarTestUtils.sys.mjs"
+);
 
 // Mirrors UrlbarProviderTopSites, which reads the row from whichever
 // implementation is enabled.
@@ -61,6 +64,7 @@ add_task(async function test_click_urlbar_results() {
         () => BrowserTestUtils.isVisible(urlbarResultsElem),
         "Waiting for the urlbar results view to be shown"
       );
+      await UrlbarTestUtils.promiseViewSettled(window);
 
       let promiseClicked = BrowserTestUtils.waitForEvent(
         urlbarResultsElem,

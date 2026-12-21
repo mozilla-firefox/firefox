@@ -6,5 +6,17 @@
     "standard": {
       "value": "cubic-bezier(0.2, 0.8, 0.2, 1)"
     }
+  },
+  "duration": {
+    "inline": {
+      "expand": {
+        "value": "110ms",
+        "comment": "Inline expansion opening."
+      },
+      "collapse": {
+        "value": "90ms",
+        "comment": "Inline expansion collapsing."
+      }
+    }
   }
 }
