@@ -41,10 +41,6 @@ function isRefcountedDtor(name) {
     return name.includes("::~RefPtr(") || name.includes("::~nsCOMPtr(");
 }
 
-function isRefcountedPointerType(name) {
-    return name.startsWith("RefPtr<") || name.startsWith("nsCOMPtr<");
-}
-
 function indirectCallCannotGC(fullCaller, fullVariable)
 {
     var caller = readable(fullCaller);
