@@ -25,6 +25,7 @@ const lazy = XPCOMUtils?.declareLazy({
  * @import {UrlbarView} from "chrome://browser/content/urlbar/UrlbarView.mjs"
  * @import {SmartbarInput} from "moz-src:///browser/components/urlbar/content/SmartbarInput.mjs"
  * @import {UrlbarParent} from "moz-src:///browser/components/urlbar/actors/UrlbarParent.sys.mjs"
+ * @import {OpenLinkInWhere} from "resource:///modules/URILoadingHelper.sys.mjs"
  */
 
 /**
@@ -791,12 +792,12 @@ export class UrlbarChildController {
    *
    * @param {Event} event
    *   The event that triggered the opening.
-   * @returns {"current" | "tabshifted" | "tab" | "save" | "window"}
+   * @returns {OpenLinkInWhere}
    */
   whereToOpen(event) {
     const isKeyboardEvent = UrlbarShared.isInstance(event, KeyboardEvent);
     let reuseEmpty = isKeyboardEvent;
-    /** @type {"current" | "tabshifted" | "tab" | "save" | "window"} */
+    /** @type {OpenLinkInWhere} */
     let where;
     if (
       isKeyboardEvent &&

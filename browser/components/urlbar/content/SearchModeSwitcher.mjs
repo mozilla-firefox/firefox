@@ -8,6 +8,7 @@
  * @import { OpenSearchData } from "moz-src:///browser/components/search/OpenSearchManager.sys.mjs"
  * @import { LocalSearchMode } from "chrome://browser/content/urlbar/UrlbarShared.mjs"
  * @import { PanelItem, PanelList } from "chrome://global/content/elements/panel-list.mjs"
+ * @import { OpenLinkInWhere } from "resource:///modules/URILoadingHelper.sys.mjs"
  */
 
 import UrlbarPrefs from "chrome://browser/content/urlbar/UrlbarContentPrefs.mjs";
@@ -968,7 +969,7 @@ export class SearchModeSwitcher {
 
   /**
    * @param {MouseEvent|KeyboardEvent} event
-   * @returns {string}
+   * @returns {OpenLinkInWhere}
    *   Where the search engine result page should be opened.
    */
   #whereToOpenSerp(event) {

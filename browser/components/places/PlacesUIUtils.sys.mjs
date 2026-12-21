@@ -6,6 +6,10 @@ import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
 
 import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
 
+/**
+ * @import {OpenLinkInWhere} from "resource:///modules/URILoadingHelper.sys.mjs"
+ */
+
 const lazy = {};
 
 ChromeUtils.defineESModuleGetters(lazy, {
@@ -948,7 +952,7 @@ export var PlacesUIUtils = {
    *
    * @param {object} aNode
    *        An uri result node.
-   * @param {string} aWhere
+   * @param {OpenLinkInWhere} aWhere
    *        Where to open the URL.
    * @param {object} aView
    *        The associated view of the node being opened.

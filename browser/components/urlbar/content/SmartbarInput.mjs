@@ -57,6 +57,7 @@ const { XPCOMUtils } = ChromeUtils.importESModule(
  * @import { SmartwindowSmartbarGlow } from "moz-src:///browser/components/aiwindow/ui/components/smartwindow-smartbar-glow/smartwindow-smartbar-glow.mjs"
  * @import { WindowMode, SearchMode, SearchModeInput } from "moz-src:///browser/components/urlbar/content/UrlbarInputBase.mjs"
  * @import { UrlbarLoadRequest, LoadURLParams } from "chrome://browser/content/urlbar/UrlbarShared.mjs"
+ * @import {OpenLinkInWhere} from "resource:///modules/URILoadingHelper.sys.mjs"
  */
 
 /**
@@ -1747,7 +1748,7 @@ ${
   /**
    * @typedef {object} HandleNavigationOneOffParams
    *
-   * @property {string} openWhere
+   * @property {OpenLinkInWhere} openWhere
    *   Where we expect the result to be opened.
    * @property {object} openParams
    *   The parameters related to where the result will be opened.
@@ -2042,7 +2043,7 @@ ${
    *
    * @param {PartialSearchEngine|SearchEngine} engine The engine to search.
    * @param {string} searchString The string to search for.
-   * @param {string} where Where the SERP will open.
+   * @param {OpenLinkInWhere} where Where the SERP will open.
    * @param {LoadURLParams} openParams The load's params.
    * @param {object} details
    * @param {?Event} details.event The triggering event.
@@ -3507,7 +3508,7 @@ ${
    * @param {object} options
    * @param {PartialSearchEngine|SearchEngine} options.searchEngine
    * @param {Event} options.event
-   * @param {string} options.where
+   * @param {OpenLinkInWhere} options.where
    * @param {boolean} [options.inBackground]
    */
   openSearchEnginePage(
@@ -5163,7 +5164,7 @@ ${
    *   What to load.
    * @param {Event} options.event
    *   The event that triggered to load the url.
-   * @param {string} options.where
+   * @param {OpenLinkInWhere} options.where
    *   Where we expect the result to be opened.
    * @param {LoadURLParams} options.params
    *   The parameters related to how and where the result will be opened.

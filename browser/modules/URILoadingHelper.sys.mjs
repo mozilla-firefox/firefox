@@ -902,7 +902,7 @@ export const URILoadingHelper = {
    *                  The window the load is initiated from.
    * @param {string}  url
    *                  The URL to load.
-   * @param {string}  where
+   * @param {OpenLinkInWhere} where
    *                  Where to open the URL, as for openLinkIn.
    * @param {OpenLinkInParams}  [params]
    *                  Options for the load, as for openLinkIn, except that
@@ -927,7 +927,7 @@ export const URILoadingHelper = {
    *                  The window the load is initiated from.
    * @param {string}  url
    *                  The URL to load.
-   * @param {string}  where
+   * @param {OpenLinkInWhere} where
    *                  Where to open the URL, as for openLinkIn.
    * @param {OpenLinkInParams}  [params]
    *                  Options for the load, as for openLinkIn, except that
