@@ -2,6 +2,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
+#include <memory>
 #include <utility>
 
 #define ANNOTATE(property) __attribute__((annotate(property)))
@@ -271,6 +272,7 @@ class UniquePtr {
 }  // namespace mozilla
 
 extern void consume(mozilla::UniquePtr<Cell> uptr);
+extern void consume_std(std::unique_ptr<CellContainer> uptr);
 
 void safevals() {
   Cell cell;
@@ -378,6 +380,56 @@ void safevals() {
     GC();
     use(unsafe13.get());
     JS_HAZ_VARIABLE_IS_GC_SAFE(unsafe13);
+  }
+
+  // Hazard involving std::unique_ptr.
+  {
+    std::unique_ptr<CellContainer> unsafe_std1(new CellContainer());
+    unsafe_std1->cell = &cell;
+    GC();
+    use(unsafe_std1->cell);
+  }
+
+  // reset() to safe value before the GC. Known gap: currently reported as a
+  // hazard because std::unique_ptr::reset is not a known resetter method.
+  {
+    std::unique_ptr<CellContainer> safe_std2(new CellContainer());
+    safe_std2->cell = &cell;
+    safe_std2.reset();
+    GC();
+  }
+
+  // initialized to safe value. Known gap: currently reported as a hazard
+  // because the default constructor is inlined to a nested field store, which
+  // is not seen as initializing the whole variable.
+  {
+    std::unique_ptr<CellContainer> safe_std3;
+    GC();
+  }
+
+  // passed to a function that takes ownership before GC.
+  {
+    std::unique_ptr<CellContainer> safe_std4(new CellContainer());
+    safe_std4->cell = &cell;
+    consume_std(std::move(safe_std4));
+    GC();
+  }
+
+  // passed to a function that takes ownership after GC. Known gap: currently
+  // not reported as a hazard.
+  {
+    std::unique_ptr<CellContainer> unsafe_std5(new CellContainer());
+    unsafe_std5->cell = &cell;
+    GC();
+    consume_std(std::move(unsafe_std5));
+  }
+
+  // annotated to be safe before the GC.
+  {
+    std::unique_ptr<CellContainer> safe_std6(new CellContainer());
+    safe_std6->cell = &cell;
+    JS_HAZ_VARIABLE_IS_GC_SAFE(safe_std6);
+    GC();
   }
 
   // Check JS_HAZ_CAN_RUN_SCRIPT annotation handling.
