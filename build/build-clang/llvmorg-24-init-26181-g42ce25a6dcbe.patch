@@ -1,0 +1,59 @@
+From 42ce25a6dcbeaaf957c5748551a53a9f47db0603 Mon Sep 17 00:00:00 2001
+From: Sylvestre Ledru <sylvestre@debian.org>
+Date: Mon, 14 Dec 2026 08:02:27 +0100
+Subject: [PATCH] [BOLT] Handle symbolic .fini_array relocations when
+ instrumenting (#252050)
+
+discoverRtFiniAddress took the addend of the first .fini_array dynamic
+relocation as the finalization function address. For a symbolic
+relocation, which lld emits for a destructor with default visibility,
+this is 0, and instrumenting a shared library without DT_FINI crashed
+because no function was found at that address.
+
+Resolve the symbol like discoverRtInitAddress does, and rewrite the
+entry as a relative relocation pointing to the runtime fini function.
+
+Fixes #252049.
+---
+ bolt/lib/Rewrite/RewriteInstance.cpp | 16 ++++++++++++++--
+ 1 file changed, 14 insertions(+), 2 deletions(-)
+
+diff --git a/bolt/lib/Rewrite/RewriteInstance.cpp b/bolt/lib/Rewrite/RewriteInstance.cpp
+index e66fbeb6307e..31654de959a1 100644
+--- a/bolt/lib/Rewrite/RewriteInstance.cpp
++++ b/bolt/lib/Rewrite/RewriteInstance.cpp
+@@ -1702,7 +1702,17 @@ Error RewriteInstance::discoverRtFiniAddress() {
+   }
+ 
+   if (const Relocation *Reloc = FiniArraySection->getDynamicRelocationAt(0)) {
+-    BC->FiniFunctionAddress = Reloc->Addend;
++    if (Relocation::isRelative(Reloc->Type)) {
++      BC->FiniFunctionAddress = Reloc->Addend;
++      return Error::success();
++    }
++    const BinaryFunction *BF =
++        Reloc->Symbol ? BC->getFunctionForSymbol(Reloc->Symbol) : nullptr;
++    if (!BF)
++      return createStringError(
++          std::errc::not_supported,
++          "Failed to locate binary function for 0 entry of .fini_array");
++    BC->FiniFunctionAddress = BF->getAddress() + Reloc->Addend;
+     return Error::success();
+   }
+ 
+@@ -1807,9 +1817,11 @@ Error RewriteInstance::updateRtFiniReloc() {
+ 
+   if (std::optional<Relocation> Reloc =
+           FiniArraySection->takeDynamicRelocationAt(0)) {
+-    if (Reloc->Addend != BC->FiniFunctionAddress)
++    if (Relocation::isRelative(Reloc->Type) && Reloc->Addend != BC->FiniFunctionAddress)
+       return createStringError(std::errc::not_supported,
+                                "inconsistent .fini_array dynamic relocation");
++    Reloc->Symbol = nullptr;
++    Reloc->Type = Relocation::getRelative();
+     Reloc->Addend = RT->getRuntimeFiniAddress();
+     FiniArraySection->addDynamicRelocation(*Reloc);
+   }
+-- 
+2.53.0
+
