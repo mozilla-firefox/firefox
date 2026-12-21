@@ -197,6 +197,13 @@ support-files = [
   "file_pageload_prefetch_target.sjs",
 ]
 
+["browser_speculation_rules_visibility_gate.js"]
+support-files = [
+  "file_pageload_prefetch_source.html",
+  "file_pageload_prefetch_target.sjs",
+  "file_speculation_rules_hover_source.html",
+]
+
 ["browser_speculation_rules_wait_duration.js"]
 support-files = [
   "file_pageload_prefetch_source.html",

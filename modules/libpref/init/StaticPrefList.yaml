@@ -5174,6 +5174,15 @@
   value: true
   mirror: always
 
+# When true, speculation-rules prefetch candidate enactment is deferred while
+# the Document is hidden. Deferred candidates are retried when the Document
+# becomes visible again. Matches Chromium's PrefetchDocumentManager::
+# CanPrefetchNow visibility gate.
+- name: dom.speculation_rules.gate_on_visibility
+  type: RelaxedAtomicBool
+  value: true
+  mirror: always
+
 # How long (ms) the cursor has to rest on a link before an "eager" eagerness
 # prefetch candidate matching it is enacted.
 - name: dom.speculation_rules.eager_hover_delay_ms

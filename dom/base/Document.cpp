@@ -17994,6 +17994,9 @@ void Document::UpdateVisibilityState(DispatchVisibilityChange aDispatchEvent) {
     nsContentUtils::DispatchTrustedEvent(this, this, u"visibilitychange"_ns,
                                          CanBubble::eYes, Cancelable::eNo);
   }
+  if (!Hidden() && mSpeculationRules) {
+    mSpeculationRules->OnVisibilityChanged();
+  }
   // TODO 4. Run the screen orientation change steps with document.
 
   // 5. Run the view transition page visibility change steps with document.

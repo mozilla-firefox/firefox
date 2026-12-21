@@ -56,6 +56,13 @@ class SpeculationRules final {
   void HoverContentChanged(nsIContent* aContent);
   void PointerDown(Element* aContent);
 
+  // Called from Document::UpdateVisibilityState when the Document transitions
+  // to a non-hidden visibility state. Recollects the candidates, which may
+  // have gone stale while hidden, and retries what EnactCandidates'
+  // visibility gate may have deferred: immediate candidates, and a hover
+  // enactment for the link still named by mHoverLink.
+  void OnVisibilityChanged();
+
   void ProcessSpeculationRulesHeader(const nsACString& aHeader);
 
  private:
@@ -124,6 +131,9 @@ class SpeculationRules final {
   // delay is the shorter one, the timer first fires for "eager" candidates and
   // then re-arms for "moderate" ones.
   Eagerness mHoverTimerLevel{Eagerness::Eager};
+  // A hover enactment was deferred by EnactCandidates' visibility gate; the
+  // next InnerConsiderLoads redoes it against the refreshed candidates.
+  bool mRetryHoverEnactment{false};
 };
 
 }  // namespace mozilla::dom
