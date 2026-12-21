@@ -63,6 +63,18 @@ class UriTest {
     }
 
     @Test
+    fun sameHostWithoutMobileSubdomainAs() {
+        assertTrue("https://m.example.com".toUri().sameHostWithoutMobileSubdomainAs("https://example.com".toUri()))
+        assertTrue(
+            "https://en.m.example.com".toUri().sameHostWithoutMobileSubdomainAs("https://en.example.com".toUri())
+        )
+        assertFalse("https://example.com".toUri().sameHostWithoutMobileSubdomainAs("https://example.org".toUri()))
+        assertFalse("".toUri().sameHostWithoutMobileSubdomainAs("".toUri()))
+        assertFalse("https://example.com".toUri().sameHostWithoutMobileSubdomainAs("".toUri()))
+        assertFalse("".toUri().sameHostWithoutMobileSubdomainAs("https://example.com".toUri()))
+    }
+
+    @Test
     fun testIsHttpOrHttps() {
         // No value
         assertFalse("".toUri().isHttpOrHttps)

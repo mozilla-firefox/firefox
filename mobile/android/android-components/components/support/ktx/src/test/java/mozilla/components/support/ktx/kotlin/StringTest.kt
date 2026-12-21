@@ -215,6 +215,10 @@ class StringTest {
         assertFalse("https://foo.bar".isSameOriginAs("http://foo.bar:443"))
         // Port OK (explicit) but scheme different.
         assertFalse("https://foo.bar:443".isSameOriginAs("ftp://foo.bar:443"))
+        // Neither is a URL.
+        assertFalse("foo".isSameOriginAs("foo"))
+        assertFalse("https://foo.bar".isSameOriginAs("foo"))
+        assertFalse("foo".isSameOriginAs("https://foo.bar"))
 
         assertTrue("https://foo.bar".isSameOriginAs("https://foo.bar"))
         assertTrue("https://foo.bar/bobo".isSameOriginAs("https://foo.bar/obob"))

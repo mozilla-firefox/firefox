@@ -11,6 +11,7 @@ import mozilla.components.lib.publicsuffixlist.PublicSuffixList
 import mozilla.components.support.base.utils.MAX_URI_LENGTH
 import mozilla.components.support.ktx.android.net.isHttpOrHttps
 import mozilla.components.support.ktx.kotlin.isIpv4OrIpv6
+import mozilla.components.support.ktx.kotlin.stripCommonSubdomains
 import mozilla.components.support.ktx.kotlin.toShortUrl
 import mozilla.components.support.ktx.kotlin.tryGetHostFromUrl
 import org.mozilla.fenix.components.components
@@ -39,15 +40,7 @@ fun String.toShortUrl(): String {
  * This is intended to act much like [PublicSuffixList.getPublicSuffixPlusOne()] but unlike that method, leaves the
  * path, anchor, etc intact.
  */
-fun String.simplifiedUrl(): String {
-    val afterScheme = this.substringAfter("://")
-    for (prefix in listOf("www.", "m.", "mobile.")) {
-        if (afterScheme.startsWith(prefix)) {
-            return afterScheme.substring(prefix.length)
-        }
-    }
-    return afterScheme
-}
+fun String.simplifiedUrl(): String = substringAfter("://").stripCommonSubdomains()
 
 /**
  * Extracts a shortened or simplified URL from a given URL string. (e.g., "example.com" instead of

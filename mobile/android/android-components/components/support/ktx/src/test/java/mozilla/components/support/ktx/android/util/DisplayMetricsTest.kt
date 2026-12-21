@@ -27,4 +27,23 @@ class DisplayMetricsTest {
             assertEquals(expected, i.dpToPx(metrics))
         }
     }
+
+    @Test
+    fun `Float dpToPx returns correct value`() {
+        val metrics = DisplayMetrics().apply { density = 3f }
+
+        assertEquals(30f, 10f.dpToPx(metrics))
+    }
+
+    @Test
+    fun `Float spToPx returns correct value`() {
+        val metrics =
+            DisplayMetrics().apply {
+                density = 3f
+                @Suppress("DEPRECATION")
+                scaledDensity = 1.5f
+            }
+
+        assertEquals(15f, 10f.spToPx(metrics))
+    }
 }

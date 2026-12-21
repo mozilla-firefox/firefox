@@ -30,7 +30,6 @@ import kotlin.text.RegexOption.IGNORE_CASE
 import mozilla.components.lib.publicsuffixlist.PublicSuffixList
 import mozilla.components.support.base.utils.MAX_URI_LENGTH
 import mozilla.components.support.ktx.android.graphics.toSampledBitmap
-import mozilla.components.support.ktx.android.net.commonPrefixes
 import mozilla.components.support.ktx.android.net.hostWithoutCommonPrefixes
 import mozilla.components.support.ktx.util.RegistrableDomainSpan
 import mozilla.components.support.ktx.util.UrlStringUtils
@@ -260,19 +259,7 @@ fun String.urlContainsQueryParameters(searchParameters: String): Boolean =
  * Compares 2 URLs and returns true if they have the same origin, which means: same protocol, same host, same port. It
  * will return false if either this or [other] is not a valid URL.
  */
-fun String.isSameOriginAs(other: String): Boolean {
-    fun canonicalizeOrigin(urlStr: String): String {
-        val url = URL(urlStr)
-        val port = if (url.port == -1) url.defaultPort else url.port
-        val canonicalized = URL(url.protocol, url.host, port, "")
-        return canonicalized.toString()
-    }
-    return try {
-        canonicalizeOrigin(this) == canonicalizeOrigin(other)
-    } catch (e: MalformedURLException) {
-        false
-    }
-}
+fun String.isSameOriginAs(other: String): Boolean = getOrigin()?.let { it == other.getOrigin() } ?: false
 
 /** Returns an origin (protocol, host and port) from an URL string. */
 fun String.getOrigin(): String? {
@@ -428,13 +415,11 @@ fun String.getRepresentativeCharacter(): String {
     return "?"
 }
 
-/** Strips common mobile subdomains from a [String]. */
-fun String.stripCommonSubdomains(): String {
-    for (prefix in commonPrefixes) {
-        if (this.startsWith(prefix)) return this.substring(prefix.length)
-    }
-    return this
-}
+private val commonSubdomainPrefixes = listOf("www.", "mobile.", "m.")
+
+/** Strips common subdomain prefixes from a [String]. */
+fun String.stripCommonSubdomains(): String =
+    commonSubdomainPrefixes.firstOrNull { startsWith(it) }?.let { drop(it.length) } ?: this
 
 /** Returns the last 4 digits from a formatted credit card number string. */
 fun String.last4Digits(): String {

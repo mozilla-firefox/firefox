@@ -18,19 +18,13 @@ import java.io.InputStream
 import java.util.UUID
 import mozilla.components.support.base.log.logger.Logger
 import mozilla.components.support.ktx.kotlin.sanitizeFileName
+import mozilla.components.support.ktx.kotlin.stripCommonSubdomains
 
-internal val commonPrefixes = listOf("www.", "mobile.", "m.")
-internal val mobileSubdomains = listOf("mobile", "m")
+private val mobileSubdomains = listOf("mobile", "m")
 
 /** Returns the host without common prefixes like "www" or "m". */
 val Uri.hostWithoutCommonPrefixes: String?
-    get() {
-        val host = host ?: return null
-        for (prefix in commonPrefixes) {
-            if (host.startsWith(prefix)) return host.substring(prefix.length)
-        }
-        return host
-    }
+    get() = host?.stripCommonSubdomains()
 
 /**
  * Checks that the Uri has the same host as [other], with mobile subdomains removed.
@@ -38,19 +32,8 @@ val Uri.hostWithoutCommonPrefixes: String?
  * @param other The Uri to be compared.
  */
 fun Uri.sameHostWithoutMobileSubdomainAs(other: Uri): Boolean {
-    val thisHost =
-        hostWithoutCommonPrefixes?.let {
-            it.split(".").filter { subdomain ->
-                mobileSubdomains.none { mobileSubdomain -> mobileSubdomain == subdomain }
-            }
-        } ?: return false
-    val otherHost =
-        other.hostWithoutCommonPrefixes?.let {
-            it.split(".").filter { subdomain ->
-                mobileSubdomains.none { mobileSubdomain -> mobileSubdomain == subdomain }
-            }
-        } ?: return false
-    return thisHost == otherHost
+    fun Uri.labels() = hostWithoutCommonPrefixes?.split(".")?.filter { it !in mobileSubdomains }
+    return labels()?.let { it == other.labels() } ?: false
 }
 
 /** Returns true if the [Uri] uses the "http" or "https" protocol scheme. */
