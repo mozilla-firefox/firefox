@@ -623,21 +623,49 @@ nsIFrame* LocalAccessible::FindNearestAccessibleAncestorFrame() const {
                : nullptr;
 }
 
+/**
+ * If aFrame is an SVG frame, return its rect relative to itself. Otherwise,
+ * return Nothing().
+ */
+static Maybe<nsRect> GetSVGRectRelativeToSelf(const nsIFrame* aFrame) {
+  if (!aFrame->HasAnyStateBits(NS_FRAME_SVG_LAYOUT) ||
+      (aFrame->IsInSVGTextSubtree() && !aFrame->IsSVGTextFrame())) {
+    return Nothing();
+  }
+  nsRect rect = aFrame->GetRectRelativeToSelf();
+  if (rect.IsEmpty()) {
+    // SVG containers have an empty rect. Their extent is the union of their
+    // children, which layout stores as their overflow.
+    rect = aFrame->ScrollableOverflowRectRelativeToSelf();
+  }
+  return Some(rect);
+}
+
 nsRect LocalAccessible::ParentRelativeBounds() {
   nsIFrame* frame = GetFrame();
   if (frame && mContent) {
     nsIFrame* boundingFrame = FindNearestAccessibleAncestorFrame();
-    nsRect result = nsLayoutUtils::GetAllInFlowRectsUnion(frame, boundingFrame);
-
-    if (result.IsEmpty()) {
-      // If we end up with a 0x0 rect from above (or one with negative
-      // height/width) we should try using the ink overflow rect instead. If we
-      // use this rect, our relative bounds will match the bounds of what
-      // appears visually. We do this because some web authors (icloud.com for
-      // example) employ things like 0x0 buttons with visual overflow. Without
-      // this, such frames aren't navigable by screen readers.
-      result = frame->InkOverflowRectRelativeToSelf();
-      result.MoveBy(frame->GetOffsetTo(boundingFrame));
+    nsRect result;
+    // For SVG frames, GetAllInFlowRectsUnion computes the bounding box of the
+    // entire subtree, including all transforms up to the outer <svg>. That is
+    // expensive and includes the transforms of Accessibles, which we cache
+    // separately. Instead, we use the rect stored by layout, which excludes
+    // transforms. Transformed SVG elements with children always have
+    // Accessibles, so we don't need to apply any other transforms here.
+    if (Maybe<nsRect> svgRect = GetSVGRectRelativeToSelf(frame)) {
+      result = *svgRect + frame->GetOffsetTo(boundingFrame);
+    } else {
+      result = nsLayoutUtils::GetAllInFlowRectsUnion(frame, boundingFrame);
+      if (result.IsEmpty()) {
+        // If we end up with a 0x0 rect from above (or one with negative
+        // height/width) we should try using the ink overflow rect instead. If
+        // we use this rect, our relative bounds will match the bounds of what
+        // appears visually. We do this because some web authors (icloud.com
+        // for example) employ things like 0x0 buttons with visual overflow.
+        // Without this, such frames aren't navigable by screen readers.
+        result = frame->InkOverflowRectRelativeToSelf();
+        result.MoveBy(frame->GetOffsetTo(boundingFrame));
+      }
     }
 
     if (boundingFrame->GetRect().IsEmpty() ||
@@ -656,7 +684,10 @@ nsRect LocalAccessible::ParentRelativeBounds() {
       // boundingFrame's rect, we might need to adjust it to make it parent
       // relative.
       nsRect boundingUnion =
-          nsLayoutUtils::GetAllInFlowRectsUnion(boundingFrame, boundingFrame);
+          GetSVGRectRelativeToSelf(boundingFrame).valueOrFrom([&] {
+            return nsLayoutUtils::GetAllInFlowRectsUnion(boundingFrame,
+                                                         boundingFrame);
+          });
       if (!boundingUnion.IsEmpty()) {
         // The origin of boundingUnion is relative to boundingFrame, meaning
         // when we call MoveBy on result with this value we're offsetting
@@ -4130,6 +4161,23 @@ already_AddRefed<AccAttributes> LocalAccessible::BundleFieldsForCache(
       gfx::Matrix4x4 mtx = nsDisplayTransform::GetResultingTransformMatrix(
           frame, nsPoint(0, 0), AppUnitsPerCSSPixel(),
           nsDisplayTransform::INCLUDE_PERSPECTIVE);
+      if (Maybe<nsRect> svgRect = GetSVGRectRelativeToSelf(frame)) {
+        // For an inner <svg viewBox>, layout includes the viewBox (and x/y) in
+        // the transforms of its children. For an outer <svg viewBox>, layout
+        // applies it to an anonymous child frame instead, so it isn't included
+        // here.
+        //
+        // An SVG container has no box of its own, so ParentRelativeBounds uses
+        // the union of its children, which might start far from the
+        // container's origin. Layout's transform is relative to the
+        // container's origin, but the parent process applies this matrix
+        // relative to our cached rect, so we must convert it.
+        const CSSPoint origin = CSSPoint::FromAppUnits(svgRect->TopLeft());
+        if (origin != CSSPoint()) {
+          mtx.PreTranslate(origin.x, origin.y, 0);
+          mtx.PostTranslate(-origin.x, -origin.y, 0);
+        }
+      }
       // We might get back the identity matrix. This can happen if there is no
       // actual transform. For example, if an element has
       // will-change: transform, nsIFrame::IsTransformed will return true, but

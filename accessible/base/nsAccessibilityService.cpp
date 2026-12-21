@@ -602,7 +602,19 @@ void nsAccessibilityService::NotifyOfPossibleBoundsChange(
     return;
   }
   if (IPCAccessibilityActive()) {
-    document->QueueCacheUpdate(accessible, CacheDomain::Bounds);
+    uint64_t domains = CacheDomain::Bounds;
+    if (aContent->IsSVGElement()) {
+      if (nsIFrame* frame = accessible->GetFrame();
+          frame && frame->IsTransformed()) {
+        // The transform we cache for an SVG element can change even though its
+        // transform style didn't change. For a container, it is relative to
+        // the union of its children's rects, so it can change when its children
+        // move. For a child of an inner <svg>, layout includes the viewBox,
+        // size and position of the <svg> in its transform.
+        domains |= CacheDomain::TransformMatrix;
+      }
+    }
+    document->QueueCacheUpdate(accessible, domains);
   }
   MOZ_ASSERT(!aContent->IsText() || accessible->IsTextLeaf(),
              "A DOM Text node should only ever have a TextLeafAccessible");
