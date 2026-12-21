@@ -203,21 +203,26 @@ def start_runner(runner_command_queue, runner_result_queue,
     logger = structuredlog.StructuredLogger(proc_name)
     logger.add_handler(LogMessageHandler(send_message))
 
-    with capture.CaptureIO(logger, capture_stdio):
-        try:
-            with TestRunner(logger,
-                            runner_command_queue,
-                            runner_result_queue,
-                            executor_implementation,
-                            recording) as runner:
-                try:
-                    runner.run()
-                except KeyboardInterrupt:
-                    stop_flag.set()
-                except Exception as e:
-                    handle_error(e)
-        except Exception as e:
-            handle_error(e)
+    try:
+        with capture.CaptureIO(logger, capture_stdio):
+            try:
+                with TestRunner(logger,
+                                runner_command_queue,
+                                runner_result_queue,
+                                executor_implementation,
+                                recording) as runner:
+                    try:
+                        runner.run()
+                    except KeyboardInterrupt:
+                        stop_flag.set()
+                    except Exception as e:
+                        handle_error(e)
+            except Exception as e:
+                handle_error(e)
+    finally:
+        # Must be the last message so that the manager has received all the
+        # output of the runner process when it sees it.
+        send_message("runner_stopped")
 
 
 class BrowserManager:
@@ -363,13 +368,23 @@ class StopState:
     force_stop: bool
 
 
+@dataclass
+class StoppingRunnerState:
+    """Waiting for the runner process to exit before stopping the browser
+    and entering `next_state`."""
+    next_state: Union[InitializingState, StopState]
+    force_stop: bool
+    deadline: float
+
+
 RunnerManagerState = Union[BeforeInitState,
                            InitializingState,
                            RunningState,
                            RestartingState,
                            SwitchingExecutorState,
                            ErrorState,
-                           StopState]
+                           StopState,
+                           StoppingRunnerState]
 
 
 class TestRunnerManager(threading.Thread):
@@ -552,6 +567,7 @@ class TestRunnerManager(threading.Thread):
             None: {
                 "log": self.log,
                 "error": self.error,
+                "runner_stopped": self.runner_stopped,
             }
         }
         try:
@@ -567,6 +583,16 @@ class TestRunnerManager(threading.Thread):
                 self.browser.started and not self.browser.is_alive()):
                 self.logger.debug("Debugger exited")
                 return StopState(False)
+
+            # Fallback for a runner process that died or hangs without
+            # sending `runner_stopped`.
+            if isinstance(self.state, StoppingRunnerState):
+                if (self.test_runner_proc.is_alive() and
+                        time.monotonic() < self.state.deadline):
+                    return
+                if not self.command_queue.empty():
+                    return
+                return self.runner_stopped()
 
             # `test_runner_proc` must be nonnull in the manager's `running` state.
             if (isinstance(self.state, RunningState) and
@@ -693,10 +719,11 @@ class TestRunnerManager(threading.Thread):
         assert isinstance(self.state, InitializingState)
         self.browser.check_crash(None)
         self.browser.after_init()
-        self.stop_runner(force=True)
-        return InitializingState(self.state.test_group,
-                                 self.state.test,
-                                 self.state.failure_count + 1)
+        return self.stop_runner_process(
+            InitializingState(self.state.test_group,
+                              self.state.test,
+                              self.state.failure_count + 1),
+            force=True)
 
     def get_next_test(self) -> Optional[Tuple[testloader.TestGroup, wpttest.Test]]:
         test: Optional[wpttest.Test] = None
@@ -917,7 +944,7 @@ class TestRunnerManager(threading.Thread):
             next_test = self.get_next_test()
             if next_test is None:
                 self.logger.group_end(name=self.state.test_group.name)
-                return StopState(force_stop)
+                return self.stop_runner_process(StopState(force_stop), force_stop)
             test_group, test = next_test
 
             if test_group is not self.state.test_group:
@@ -953,8 +980,29 @@ class TestRunnerManager(threading.Thread):
     def restart_runner(self):
         """Stop and restart the TestRunner"""
         assert isinstance(self.state, RestartingState)
+        return self.stop_runner_process(
+            InitializingState(self.state.test_group, self.state.test, 0),
+            self.state.force_stop)
+
+    def stop_runner_process(self, next_state, force):
+        """Stop the TestRunner and the browser binary, then enter `next_state`.
+
+        A running runner process is asked to stop, and the manager keeps
+        handling its messages until it has exited, so that it cannot block on
+        a full pipe."""
+        if self.test_runner_proc is None:
+            self.stop_runner(force=force)
+            return next_state
+        self.logger.debug("Stopping runner process")
+        self.send_message("stop")
+        return StoppingRunnerState(next_state, force, time.monotonic() + 10)
+
+    def runner_stopped(self):
+        if not isinstance(self.state, StoppingRunnerState):
+            return
+        self._wait_for_runner_exit(max(0, self.state.deadline - time.monotonic()))
         self.stop_runner(force=self.state.force_stop)
-        return InitializingState(self.state.test_group, self.state.test, 0)
+        return self.state.next_state
 
     def log(self, data: Mapping[str, Any]) -> None:
         self.logger.log_raw(data)
@@ -994,7 +1042,10 @@ class TestRunnerManager(threading.Thread):
             return
         self.logger.debug("Stopping runner process")
         self.send_message("stop")
-        self.test_runner_proc.join(10)
+        self._wait_for_runner_exit(10)
+
+    def _wait_for_runner_exit(self, timeout):
+        self.test_runner_proc.join(timeout)
         mp = mpcontext.get_context()
         if self.test_runner_proc.is_alive():
             # This might leak a file handle from the queue
@@ -1043,7 +1094,7 @@ class TestRunnerManager(threading.Thread):
             else:
                 if cmd == "log":
                     self.log(*data)
-                else:
+                elif cmd != "runner_stopped":
                     self.logger.warning(f"Command left in command_queue during cleanup: {cmd!r}, {data!r}")
         while True:
             try:
