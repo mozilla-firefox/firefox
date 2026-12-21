@@ -91,6 +91,7 @@
 #include "mozilla/dom/UserActivation.h"
 #include "mozilla/dom/ChildSHistory.h"
 #include "mozilla/dom/nsCSPContext.h"
+#include "mozilla/dom/nsCSPUtils.h"
 #include "mozilla/dom/nsHTTPSOnlyUtils.h"
 #include "mozilla/dom/LoadURIOptionsBinding.h"
 #include "mozilla/dom/JSWindowActorChild.h"
@@ -6852,6 +6853,12 @@ nsresult nsDocShell::CreateAboutBlankDocumentViewer(
         nsresult rv = newCsp->SetRequestContextWithDocument(blankDoc);
         if (NS_WARN_IF(NS_FAILED(rv))) {
           return rv;
+        }
+        if (blankDoc->NodePrincipal()->IsSystemPrincipal() &&
+            StaticPrefs::security_chrome_baseline_csp_enabled()) {
+          rv = CSP_AppendCSPFromHeader(
+              newCsp, nsContentSecurityUtils::kBaselineSystemCSP, false);
+          NS_ENSURE_SUCCESS(rv, rv);
         }
       }
 
