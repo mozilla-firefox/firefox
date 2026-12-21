@@ -168,21 +168,17 @@ static bool SendCacheDomainRequestToAllContentProcesses(
  * RemoteAccessible cache.
  */
 static bool MustBeGenericAccessible(nsIContent* aContent) {
-  if (aContent->IsInNativeAnonymousSubtree()) {
+  if (aContent->IsInNativeAnonymousSubtree() || aContent->IsSVGElement()) {
     // We should not force create accs for anonymous content.
     // This is an issue for inputs, which have an intermediate
     // container with relevant overflow styling between the input
     // and its internal input content.
+    // We should also avoid this for SVG elements (ie. `<foreignobject>`s
+    // which have default overflow:hidden styling).
     return false;
   }
   nsIFrame* frame = aContent->GetPrimaryFrame();
   MOZ_ASSERT(frame);
-  if (aContent->IsSVGElement()) {
-    // We should avoid forcing Accessibles for overflow, etc. on SVG elements;
-    // e.g. `<foreignobject>`s which have default overflow:hidden styling.
-    // However, we still need Accessibles for transforms.
-    return aContent->HasChildren() && frame->IsTransformed();
-  }
   // If the frame has been transformed, and the content has any children, we
   // should create an Accessible so that we can account for the transform when
   // calculating the Accessible's bounds using the parent process cache.
@@ -602,24 +598,7 @@ void nsAccessibilityService::NotifyOfPossibleBoundsChange(
     return;
   }
   if (IPCAccessibilityActive()) {
-    uint64_t domains = CacheDomain::Bounds;
-    if (aContent->IsSVGElement()) {
-      // For the root <svg> of a document, accessible is the DocAccessible. A
-      // DocAccessible's frame is not the <svg> frame, so use aContent's primary
-      // frame instead.
-      if (nsIFrame* frame = aContent->GetPrimaryFrame();
-          frame && (frame->IsTransformed() || frame->IsSVGOuterSVGFrame())) {
-        // The transform we cache for an SVG element can change even though its
-        // transform style didn't change. For a container, it is relative to
-        // the union of its children's rects, so it can change when its children
-        // move. For a child of an inner <svg>, layout includes the viewBox,
-        // size and position of the <svg> in its transform. The viewBox
-        // transform we cache for an outer <svg> depends on its size and its
-        // viewBox and preserveAspectRatio attributes.
-        domains |= CacheDomain::TransformMatrix;
-      }
-    }
-    document->QueueCacheUpdate(accessible, domains);
+    document->QueueCacheUpdate(accessible, CacheDomain::Bounds);
   }
   MOZ_ASSERT(!aContent->IsText() || accessible->IsTextLeaf(),
              "A DOM Text node should only ever have a TextLeafAccessible");
@@ -654,14 +633,10 @@ void nsAccessibilityService::NotifyOfComputedStyleChange(
     // process and can't be cached anyway.
     if (const nsIFrame* frame = aContent->GetPrimaryFrame()) {
       const auto& disp = *frame->StyleDisplay();
-      // MustBeGenericAccessible only forces an Accessible for transforms on
-      // SVG elements. Calling ContentInserted in other cases would just walk
-      // the subtree for nothing.
       if (disp.HasTransform(frame) ||
-          (!aContent->IsSVGElement() &&
-           (disp.mPosition == StylePositionProperty::Fixed ||
-            disp.mPosition == StylePositionProperty::Sticky ||
-            disp.IsScrollableOverflow()))) {
+          disp.mPosition == StylePositionProperty::Fixed ||
+          disp.mPosition == StylePositionProperty::Sticky ||
+          disp.IsScrollableOverflow()) {
         document->ContentInserted(aContent, aContent->GetNextSibling());
       }
     }

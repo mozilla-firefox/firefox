@@ -20,8 +20,6 @@ prefs = [
 
 ["browser_position.js"]
 
-["browser_svg.js"]
-
 ["browser_test_display_contents.js"]
 
 ["browser_test_iframe_body_doc_bounds.js"]

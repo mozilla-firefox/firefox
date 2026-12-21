@@ -203,7 +203,7 @@ Performance tests for the accessibility engine
  --try-platform linux, mac, win
  --verbose
 
-**Audit a11y performance when panning an SVG workspace containing 2000 transformed groups nested in chains, each with an ARIA labelled path and a text label. Modelled on the Blockly workspace in bug 2059322.**
+**Audit a11y performance when panning an SVG workspace containing 2000 transformed groups, each with an ARIA labelled path. Modelled on the Blockly workspace in bug 2059322.**
 ::::
 
 ::::{dropdown} browser_reflowPseudoelements.js

@@ -7,7 +7,7 @@
 const perfMetadata = buildPerfMetadata({
   name: "browser_panManySVGShapes.js",
   description:
-    "Audit a11y performance when panning an SVG workspace containing 2000 transformed groups nested in chains, each with an ARIA labelled path and a text label. Modelled on the Blockly workspace in bug 2059322.",
+    "Audit a11y performance when panning an SVG workspace containing 2000 transformed groups, each with an ARIA labelled path. Modelled on the Blockly workspace in bug 2059322.",
 });
 
 const NAMESPACE_URI = "http://www.w3.org/2000/svg";
@@ -42,40 +42,19 @@ addAccessibleTask(
         SHAPE_PATH,
       ],
       (namespaceURI, numShapes, shapesPerRow, columnWidth, rowHeight, path) => {
-        const doc = content.document;
-        const canvas = doc.getElementById("canvas");
-        // Lay the shapes out in a grid, left to right, top to bottom. Each
-        // column is a chain of nested groups, each translated relative to
-        // the one above it, like connected Blockly blocks.
-        //
-        // cols is an array of the last row (deepest group) in each column.
-        const cols = [];
+        const canvas = content.document.getElementById("canvas");
         for (let i = 0; i < numShapes; i++) {
-          const group = doc.createElementNS(namespaceURI, "g");
-          const col = i % shapesPerRow;
-          if (!cols[col]) {
-            // First row for this column.
-            group.setAttribute(
-              "transform",
-              `translate(${col * columnWidth}, 0)`
-            );
-            canvas.append(group);
-          } else {
-            // Row other than the first. Nest and translate below.
-            group.setAttribute("transform", `translate(0, ${rowHeight})`);
-            cols[col].append(group);
-          }
-          cols[col] = group;
-          const shape = doc.createElementNS(namespaceURI, "path");
+          const group = content.document.createElementNS(namespaceURI, "g");
+          // Lay the shapes out in a grid, left to right, top to bottom.
+          const x = (i % shapesPerRow) * columnWidth;
+          const y = Math.floor(i / shapesPerRow) * rowHeight;
+          group.setAttribute("transform", `translate(${x}, ${y})`);
+          const shape = content.document.createElementNS(namespaceURI, "path");
           shape.setAttribute("d", path);
           // This ensures each element gets an accessible
           shape.setAttribute("aria-label", `block ${i}`);
           group.append(shape);
-          const label = doc.createElementNS(namespaceURI, "text");
-          label.setAttribute("y", "4");
-          label.setAttribute("font-size", "4");
-          label.textContent = i;
-          group.append(label);
+          canvas.append(group);
         }
         content.document
           .getElementById("workspace")

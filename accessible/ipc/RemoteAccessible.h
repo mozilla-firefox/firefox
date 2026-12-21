@@ -480,8 +480,6 @@ class RemoteAccessible : public Accessible, public HyperTextAccessibleBase {
   Maybe<nsRect> RetrieveCachedBounds() const;
   LayoutDeviceIntRect ComputeBoundsFromContent() const;
   bool ApplyTransform(nsRect& aCumulativeBounds) const;
-  bool ApplyViewBoxTransform(nsRect& aBounds) const;
-  bool ApplyMatrix(nsStaticAtom* aKey, nsRect& aBounds) const;
   bool ApplyScrollOffset(nsRect& aBounds, float aResolution) const;
   void ApplyCrossDocOffset(nsRect& aBounds) const;
   void ApplyVisualViewportOffset(nsRect& aBounds) const;
