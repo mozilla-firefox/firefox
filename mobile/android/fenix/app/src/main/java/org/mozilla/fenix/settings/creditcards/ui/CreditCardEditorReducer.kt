@@ -4,9 +4,8 @@
 
 package org.mozilla.fenix.settings.creditcards.ui
 
-import mozilla.components.support.utils.AMEX_SECURITY_CODE_LENGTH
-import mozilla.components.support.utils.isAmexCardNumber
-import mozilla.components.support.utils.requiredSecurityCodeLength
+import mozilla.components.support.utils.CreditCardNetworkType
+import mozilla.components.support.utils.creditCardNetworkType
 import mozilla.components.support.utils.validateCreditCardNumber
 
 /**
@@ -38,7 +37,7 @@ private fun CreditCardEditorState.validateInput(): CreditCardEditorState {
             // An unchanged security code is kept as stored, so it is not validated.
             isSecurityCodeChanged &&
             securityCode.isNotEmpty() &&
-            securityCode.length != requiredSecurityCodeLength(cardNumber = cardNumber)
+            !cardNumber.creditCardNetworkType().isValidSecurityCode(securityCode)
 
     return copy(
         errors =
@@ -51,7 +50,7 @@ private fun CreditCardEditorState.validateInput(): CreditCardEditorState {
 }
 
 /** Whether the entered card number is an American Express card number. */
-internal fun CreditCardEditorState.isAmexCard() = cardNumber.isAmexCardNumber()
+internal fun CreditCardEditorState.isAmexCard() = cardNumber.creditCardNetworkType() == CreditCardNetworkType.AMEX
 
 private fun CreditCardEditorState.handleInitialization(
     action: CreditCardEditorAction.Initialization
@@ -94,7 +93,10 @@ private fun CreditCardEditorState.handleFieldChange(
         is CreditCardEditorAction.FieldChanged.YearSelected -> copy(selectedExpiryYearIndex = action.index)
         is CreditCardEditorAction.FieldChanged.SecurityCodeChanged ->
             copy(
-                    securityCode = action.securityCode.filter { it.isDigit() }.take(AMEX_SECURITY_CODE_LENGTH),
+                    securityCode =
+                        action.securityCode
+                            .filter { it.isDigit() }
+                            .take(CreditCardNetworkType.MAX_SECURITY_CODE_LENGTH),
                     isSecurityCodeChanged = true,
                 )
                 .clearError(CreditCardEditorError.SecurityCode)

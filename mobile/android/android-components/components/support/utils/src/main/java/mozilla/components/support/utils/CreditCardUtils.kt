@@ -35,12 +35,21 @@ data class CreditCardIin(
     val cardNumberMaxLength: List<Int>,
 )
 
+private const val DEFAULT_SECURITY_CODE_LENGTH = 3
+private const val AMEX_SECURITY_CODE_LENGTH = 4
+
 /**
  * Enum of supported credit card network types. This list mirrors the networks from
  * https://searchfox.org/firefox-main/source/toolkit/modules/CreditCard.jsm
+ *
+ * @property cardName The name of the credit card network.
+ * @property securityCodeLength The number of digits that the security code of a card of this network must have.
  */
-enum class CreditCardNetworkType(val cardName: String) {
-    AMEX("amex"),
+enum class CreditCardNetworkType(
+    val cardName: String,
+    val securityCodeLength: Int = DEFAULT_SECURITY_CODE_LENGTH,
+) {
+    AMEX("amex", securityCodeLength = AMEX_SECURITY_CODE_LENGTH),
     CARTEBANCAIRE("cartebancaire"),
     DINERS("diners"),
     DISCOVER("discover"),
@@ -49,7 +58,16 @@ enum class CreditCardNetworkType(val cardName: String) {
     MIR("mir"),
     UNIONPAY("unionpay"),
     VISA("visa"),
-    GENERIC(""),
+    GENERIC("");
+
+    /** Returns whether [securityCode] has only digits and the length that this network requires. */
+    fun isValidSecurityCode(securityCode: String): Boolean =
+        securityCode.length == securityCodeLength && securityCode.all { it.isDigit() }
+
+    companion object {
+        /** The length of the longest security code of all networks. */
+        val MAX_SECURITY_CODE_LENGTH = entries.maxOf { it.securityCodeLength }
+    }
 }
 
 /** A mapping of credit card numbers to their respective credit card issuers. */
@@ -327,19 +345,14 @@ fun String.validateCreditCardNumber(): Boolean {
     return luhnAlgorithmValidation(creditCardNumber)
 }
 
-/** The number of digits in the security code of an American Express card, which is the longest security code. */
-const val AMEX_SECURITY_CODE_LENGTH = 4
-
-/** The number of digits in the security code of cards that are not American Express cards. */
-const val DEFAULT_SECURITY_CODE_LENGTH = 3
-
-/** Returns whether this credit card number, with or without spaces, is an American Express card number. */
-fun String.isAmexCardNumber(): Boolean =
-    creditCardIIN()?.creditCardIssuerNetwork?.name == CreditCardNetworkType.AMEX.cardName
-
-/** Returns the number of digits that the security code of the card with [cardNumber] must have. */
-fun requiredSecurityCodeLength(cardNumber: String): Int =
-    if (cardNumber.isAmexCardNumber()) AMEX_SECURITY_CODE_LENGTH else DEFAULT_SECURITY_CODE_LENGTH
+/**
+ * Returns the [CreditCardNetworkType] of this credit card number, with or without spaces, or
+ * [CreditCardNetworkType.GENERIC] if it does not match any of the recognized credit card issuers.
+ */
+fun String.creditCardNetworkType(): CreditCardNetworkType {
+    val networkName = creditCardIIN()?.creditCardIssuerNetwork?.name
+    return CreditCardNetworkType.entries.firstOrNull { it.cardName == networkName } ?: CreditCardNetworkType.GENERIC
+}
 
 private const val DECIMAL_BASE = 10
 

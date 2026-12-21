@@ -48,11 +48,10 @@ import mozilla.components.compose.base.theme.AcornTheme
 import mozilla.components.concept.storage.CreditCardEntry
 import mozilla.components.feature.prompts.R
 import mozilla.components.feature.prompts.facts.CreditCardAutofillDialogFacts
-import mozilla.components.support.utils.AMEX_SECURITY_CODE_LENGTH
+import mozilla.components.support.utils.CreditCardNetworkType
 import mozilla.components.support.utils.creditCardIIN
+import mozilla.components.support.utils.creditCardNetworkType
 import mozilla.components.support.utils.ext.toCreditCardNumber
-import mozilla.components.support.utils.isAmexCardNumber
-import mozilla.components.support.utils.requiredSecurityCodeLength
 import mozilla.components.support.utils.validateCreditCardNumber
 
 private const val EXPIRY_YEARS_AHEAD = 20
@@ -123,7 +122,7 @@ internal fun CreditCardEditContent(
                 SecurityCodeField(
                     securityCode = securityCode,
                     isInvalid = !isSecurityCodeValid,
-                    isAmexCard = number.isAmexCardNumber(),
+                    isAmexCard = number.creditCardNetworkType() == CreditCardNetworkType.AMEX,
                     onSecurityCodeChange = { securityCode = it },
                 )
             }
@@ -268,7 +267,7 @@ private fun SecurityCodeField(
             },
         inputTransformation =
             InputTransformation.byValue { _, proposed ->
-                proposed.filter { it.isDigit() }.take(AMEX_SECURITY_CODE_LENGTH)
+                proposed.filter { it.isDigit() }.take(CreditCardNetworkType.MAX_SECURITY_CODE_LENGTH)
             },
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
     )
@@ -306,13 +305,13 @@ private fun String.groupedForDisplay(): String = filter {
     .joinToString(" ")
 
 /**
- * Returns whether [securityCode] can be saved: it is unchanged from [storedSecurityCode], it is empty, or it has the
- * length required for [cardNumber]. An unchanged security code is kept as stored, so it is not validated.
+ * Returns whether [securityCode] can be saved: it is unchanged from [storedSecurityCode], it is empty, or it is valid
+ * for the network of [cardNumber]. An unchanged security code is kept as stored, so it is not validated.
  */
 internal fun isSecurityCodeValid(securityCode: String, storedSecurityCode: String, cardNumber: String): Boolean =
     securityCode == storedSecurityCode ||
         securityCode.isEmpty() ||
-        securityCode.length == requiredSecurityCodeLength(cardNumber = cardNumber)
+        cardNumber.creditCardNetworkType().isValidSecurityCode(securityCode)
 
 /** Returns the years offered in the expiry year dropdown, always including [selectedYear]. */
 private fun expiryYears(currentYear: Int, selectedYear: Int): List<Int> =

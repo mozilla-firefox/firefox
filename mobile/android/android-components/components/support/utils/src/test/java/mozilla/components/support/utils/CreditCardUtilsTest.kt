@@ -186,18 +186,32 @@ class CreditCardUtilsTest {
     }
 
     @Test
-    fun `WHEN isAmexCardNumber is called THEN only American Express numbers are detected, with or without spaces`() {
-        assertTrue("378282246310005".isAmexCardNumber())
-        assertTrue("3782 822463 10005".isAmexCardNumber())
-        assertFalse("5555 5555 5555 4444".isAmexCardNumber())
-        assertFalse("4111111111111111".isAmexCardNumber())
-        assertFalse("".isAmexCardNumber())
+    fun `WHEN creditCardNetworkType is called THEN the network of the card number is returned`() {
+        assertEquals(CreditCardNetworkType.AMEX, "378282246310005".creditCardNetworkType())
+        assertEquals(CreditCardNetworkType.AMEX, "3782 822463 10005".creditCardNetworkType())
+        assertEquals(CreditCardNetworkType.MASTERCARD, "5555 5555 5555 4444".creditCardNetworkType())
+        assertEquals(CreditCardNetworkType.VISA, "4111111111111111".creditCardNetworkType())
+        assertEquals(CreditCardNetworkType.GENERIC, "1234".creditCardNetworkType())
+        assertEquals(CreditCardNetworkType.GENERIC, "".creditCardNetworkType())
     }
 
     @Test
-    fun `WHEN requiredSecurityCodeLength is called THEN American Express cards need 4 digits and other cards need 3`() {
-        assertEquals(AMEX_SECURITY_CODE_LENGTH, requiredSecurityCodeLength(cardNumber = "378282246310005"))
-        assertEquals(DEFAULT_SECURITY_CODE_LENGTH, requiredSecurityCodeLength(cardNumber = "5555555555554444"))
-        assertEquals(DEFAULT_SECURITY_CODE_LENGTH, requiredSecurityCodeLength(cardNumber = ""))
+    fun `American Express cards need a 4 digit security code and other cards need 3 digits`() {
+        assertEquals(4, CreditCardNetworkType.AMEX.securityCodeLength)
+        CreditCardNetworkType.entries
+            .filter { it != CreditCardNetworkType.AMEX }
+            .forEach { assertEquals(it.name, 3, it.securityCodeLength) }
+        assertEquals(4, CreditCardNetworkType.MAX_SECURITY_CODE_LENGTH)
+    }
+
+    @Test
+    fun `WHEN isValidSecurityCode is called THEN only digits of the required length are valid`() {
+        assertTrue(CreditCardNetworkType.MASTERCARD.isValidSecurityCode("123"))
+        assertFalse(CreditCardNetworkType.MASTERCARD.isValidSecurityCode("12"))
+        assertFalse(CreditCardNetworkType.MASTERCARD.isValidSecurityCode("1234"))
+        assertFalse(CreditCardNetworkType.MASTERCARD.isValidSecurityCode("12a"))
+        assertFalse(CreditCardNetworkType.MASTERCARD.isValidSecurityCode(""))
+        assertTrue(CreditCardNetworkType.AMEX.isValidSecurityCode("1234"))
+        assertFalse(CreditCardNetworkType.AMEX.isValidSecurityCode("123"))
     }
 }
