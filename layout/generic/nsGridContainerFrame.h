@@ -7,10 +7,12 @@
 #ifndef nsGridContainerFrame_h_
 #define nsGridContainerFrame_h_
 
+#include "mozilla/Baseline.h"
 #include "mozilla/CSSOrderAwareFrameIterator.h"
 #include "mozilla/HashTable.h"
 #include "mozilla/IntrinsicISizesCache.h"
 #include "mozilla/Maybe.h"
+#include "mozilla/WritingModes.h"
 #include "nsAtomHashKeys.h"
 #include "nsContainerFrame.h"
 #include "nsILineIterator.h"
@@ -93,12 +95,6 @@ class nsGridContainerFrame final : public nsContainerFrame,
   using LogicalAxis = mozilla::LogicalAxis;
   using BaselineSharingGroup = mozilla::BaselineSharingGroup;
   using NamedArea = mozilla::StyleNamedArea;
-
-  template <typename T>
-  using PerBaseline = mozilla::EnumeratedArray<BaselineSharingGroup, T, 2>;
-
-  template <typename T>
-  using PerLogicalAxis = mozilla::EnumeratedArray<LogicalAxis, T, 2>;
 
   // nsIFrame overrides
   void Reflow(nsPresContext* aPresContext, ReflowOutput& aDesiredSize,
@@ -621,7 +617,7 @@ class nsGridContainerFrame final : public nsContainerFrame,
   mozilla::IntrinsicISizesCache mCachedIntrinsicSizes;
 
   // Our baselines, one per BaselineSharingGroup per axis.
-  PerLogicalAxis<PerBaseline<nscoord>> mBaseline;
+  mozilla::PerLogicalAxis<mozilla::PerBaseline<nscoord>> mBaseline;
 };
 
 #endif /* nsGridContainerFrame_h_ */
