@@ -5,12 +5,28 @@
 #include "URLPattern.h"
 
 #include "mozilla/ErrorResult.h"
+#include "mozilla/HoldDropJSObjects.h"
 #include "mozilla/net/MozURL.h"
 #include "mozilla/net/URLPatternGlue.h"
 
 namespace mozilla::dom {
 
-NS_IMPL_CYCLE_COLLECTION_WRAPPERCACHE(URLPattern, mParent)
+NS_IMPL_CYCLE_COLLECTION_CLASS(URLPattern)
+
+NS_IMPL_CYCLE_COLLECTION_UNLINK_BEGIN(URLPattern)
+  NS_IMPL_CYCLE_COLLECTION_UNLINK(mParent)
+  NS_IMPL_CYCLE_COLLECTION_UNLINK_PRESERVED_WRAPPER
+  tmp->DropPattern();
+NS_IMPL_CYCLE_COLLECTION_UNLINK_END
+
+NS_IMPL_CYCLE_COLLECTION_TRAVERSE_BEGIN(URLPattern)
+  NS_IMPL_CYCLE_COLLECTION_TRAVERSE(mParent)
+NS_IMPL_CYCLE_COLLECTION_TRAVERSE_END
+
+NS_IMPL_CYCLE_COLLECTION_TRACE_BEGIN(URLPattern)
+  NS_IMPL_CYCLE_COLLECTION_TRACE_PRESERVED_WRAPPER
+  net::UrlPatternTraceRegexps(tmp->mPattern, aCallbacks, aClosure);
+NS_IMPL_CYCLE_COLLECTION_TRACE_END
 
 NS_IMPL_CYCLE_COLLECTING_ADDREF(URLPattern)
 NS_IMPL_CYCLE_COLLECTING_RELEASE(URLPattern)
@@ -19,6 +35,27 @@ NS_INTERFACE_MAP_BEGIN_CYCLE_COLLECTION(URLPattern)
   NS_WRAPPERCACHE_INTERFACE_MAP_ENTRY
   NS_INTERFACE_MAP_ENTRY(nsISupports)
 NS_INTERFACE_MAP_END
+
+URLPattern::URLPattern(nsISupports* aParent, UrlPatternGlue aPattern,
+                       bool aIgnoreCase)
+    : mParent(aParent),
+      mPattern(std::move(aPattern)),
+      mIgnoreCase(aIgnoreCase) {
+  // Register as a JS holder before dropping the persistent roots so there is
+  // never a window where the compiled regexps are neither rooted nor traced.
+  mozilla::HoldJSObjects(this);
+  net::UrlPatternUnrootRegexps(mPattern);
+}
+
+void URLPattern::DropPattern() {
+  if (mPattern) {
+    urlpattern_pattern_free(mPattern);
+    mPattern = nullptr;
+  }
+  mozilla::DropJSObjects(this);
+}
+
+URLPattern::~URLPattern() { DropPattern(); }
 
 JSObject* URLPattern::WrapObject(JSContext* aCx,
                                  JS::Handle<JSObject*> aGivenProto) {
@@ -159,8 +196,6 @@ already_AddRefed<URLPattern> URLPattern::Constructor(
                                    aOptions.mIgnoreCase);
 }
 
-URLPattern::~URLPattern() { urlpattern_pattern_free(mPattern); }
-
 void ConvertGroupsToRecord(
     const nsTHashMap<nsCStringHashKey, MaybeString>& aGroups,
     Optional<Record<nsCString, OwningUTF8StringOrUndefined>>& aRes) {
@@ -254,6 +289,9 @@ void GlueToBindingResult(const net::UrlPatternResult& aGlueRes,
 
 bool URLPattern::Test(const UTF8StringOrURLPatternInit& aInput,
                       const Optional<nsACString>& aBaseUrl, ErrorResult& rv) {
+  if (!mPattern) {
+    return false;
+  }
   MOZ_LOG(gUrlPatternLog, LogLevel::Debug, ("UrlPattern::Test()"));
   UrlPatternInput input;
   Maybe<nsAutoCString> execBaseUrl;
@@ -279,6 +317,10 @@ bool URLPattern::Test(const UTF8StringOrURLPatternInit& aInput,
 void URLPattern::Exec(const UTF8StringOrURLPatternInit& aInput,
                       const Optional<nsACString>& aBaseUrl,
                       Nullable<URLPatternResult>& aResult, ErrorResult& rv) {
+  if (!mPattern) {
+    aResult.SetNull();
+    return;
+  }
   MOZ_LOG(gUrlPatternLog, LogLevel::Debug, ("UrlPattern::Exec()"));
   UrlPatternInput input;
   Maybe<nsAutoCString> execBaseUrl;
@@ -315,38 +357,65 @@ void URLPattern::Exec(const UTF8StringOrURLPatternInit& aInput,
 }
 
 void URLPattern::GetProtocol(nsACString& aProtocol) const {
+  if (!mPattern) {
+    return;
+  }
   aProtocol.Assign(net::UrlPatternGetProtocol(mPattern));
 }
 
 void URLPattern::GetUsername(nsACString& aUsername) const {
+  if (!mPattern) {
+    return;
+  }
   aUsername.Assign(net::UrlPatternGetUsername(mPattern));
 }
 
 void URLPattern::GetPassword(nsACString& aPassword) const {
+  if (!mPattern) {
+    return;
+  }
   aPassword.Assign(net::UrlPatternGetPassword(mPattern));
 }
 
 void URLPattern::GetHostname(nsACString& aHostname) const {
+  if (!mPattern) {
+    return;
+  }
   aHostname.Assign(net::UrlPatternGetHostname(mPattern));
 }
 
 void URLPattern::GetPort(nsACString& aPort) const {
+  if (!mPattern) {
+    return;
+  }
   aPort.Assign(net::UrlPatternGetPort(mPattern));
 }
 
 void URLPattern::GetPathname(nsACString& aPathname) const {
+  if (!mPattern) {
+    return;
+  }
   aPathname.Assign(net::UrlPatternGetPathname(mPattern));
 }
 
 void URLPattern::GetSearch(nsACString& aSearch) const {
+  if (!mPattern) {
+    return;
+  }
   aSearch.Assign(net::UrlPatternGetSearch(mPattern));
 }
 
 void URLPattern::GetHash(nsACString& aHash) const {
+  if (!mPattern) {
+    return;
+  }
   aHash.Assign(net::UrlPatternGetHash(mPattern));
 }
 
 bool URLPattern::HasRegExpGroups() const {
+  if (!mPattern) {
+    return false;
+  }
   return urlpattern_get_has_regexp_groups(mPattern);
 }
 

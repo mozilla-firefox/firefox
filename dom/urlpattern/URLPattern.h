@@ -17,13 +17,10 @@ namespace mozilla::dom {
 class URLPattern final : public nsISupports, public nsWrapperCache {
  public:
   NS_DECL_CYCLE_COLLECTING_ISUPPORTS_FINAL
-  NS_DECL_CYCLE_COLLECTION_WRAPPERCACHE_CLASS(URLPattern)
+  NS_DECL_CYCLE_COLLECTION_SCRIPT_HOLDER_CLASS(URLPattern)
 
   explicit URLPattern(nsISupports* aParent, UrlPatternGlue aPattern,
-                      bool aIgnoreCase)
-      : mParent(aParent),
-        mPattern(std::move(aPattern)),
-        mIgnoreCase(aIgnoreCase) {}
+                      bool aIgnoreCase);
 
   nsISupports* GetParentObject() const { return mParent; }
 
@@ -58,6 +55,8 @@ class URLPattern final : public nsISupports, public nsWrapperCache {
 
  private:
   ~URLPattern();
+  void DropPattern();
+
   nsCOMPtr<nsISupports> mParent;
 
   // dom holds onto opaque pointer to urlpattern::UrlPattern (lib.rs)

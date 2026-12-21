@@ -12,6 +12,8 @@
 
 extern mozilla::LazyLogModule gUrlPatternLog;
 
+struct TraceCallbacks;
+
 namespace mozilla::net {
 
 UrlPatternInput CreateUrlPatternInput(const nsACString& url);
@@ -76,6 +78,10 @@ nsAutoCString UrlPatternGetPort(const UrlPatternGlue aPattern);
 nsAutoCString UrlPatternGetPathname(const UrlPatternGlue aPattern);
 nsAutoCString UrlPatternGetSearch(const UrlPatternGlue aPattern);
 nsAutoCString UrlPatternGetHash(const UrlPatternGlue aPattern);
+
+void UrlPatternUnrootRegexps(UrlPatternGlue aPattern);
+void UrlPatternTraceRegexps(UrlPatternGlue aPattern,
+                            const TraceCallbacks& aCallbacks, void* aClosure);
 
 }  // namespace mozilla::net
 

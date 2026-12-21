@@ -11,6 +11,7 @@
 #include "js/RootingAPI.h"
 #include "mozilla/dom/BindingUtils.h"
 #include "mozilla/dom/ScriptSettings.h"  // for AutoJSAPI
+#include "nsCycleCollectionParticipant.h"
 #include "nsJSUtils.h"
 
 mozilla::LazyLogModule gUrlPatternLog("urlpattern");
@@ -264,19 +265,41 @@ bool UrlPatternTest(UrlPatternGlue aPattern, const UrlPatternInput& aInput,
   return !res.isNothing();
 }
 
-// Implementation for the same object represented in rust as RegExpObjWrapper
-// we are using this class to root the spidermonkey regexp object returned
-// from parsing so that we can hold onto it longer without it getting cleaned up
-// by garbage collection.
-// As noted elsewhere, this object gets held by SpiderMonkeyRegexp,
-// which is ultimately held by the dom::URLPattern.
+// Holds the SpiderMonkey RegExp object used by SpiderMonkeyRegexp in Rust.
+// It is persistently rooted until Unroot() is called; after that the owner
+// must keep it alive by calling Trace().
 class RegExpObjImpl {
  public:
-  // should be okay but doesn't participate in slicing of incremental GC
-  // alternative: implement trace method, called from dom::URLPattern
-  JS::PersistentRooted<JSObject*> mRegexp;  // advertising directly to GC
-  explicit RegExpObjImpl(JSContext* cx, JSObject* aJsObj)
-      : mRegexp(cx, aJsObj) {}
+  explicit RegExpObjImpl(JSContext* cx, JSObject* aJsObj) {
+    mRoot.emplace(cx, aJsObj);
+  }
+
+  JSObject* Get() const {
+    return mRoot.isSome() ? mRoot.ref().get() : mRegexp.get();
+  }
+
+  void Unroot() {
+    if (mRoot.isSome()) {
+      // Read the root's current value: a compacting GC may have moved the
+      // object since construction.
+      mRegexp = mRoot.ref().get();
+      mRoot.reset();
+    }
+  }
+
+  void Trace(const TraceCallbacks& aCallbacks, void* aClosure) {
+    if (mRoot.isNothing()) {
+      ImplCycleCollectionTrace(aCallbacks, mRegexp, "RegExpObjImpl::mRegexp",
+                               aClosure);
+    }
+  }
+
+ private:
+  // Only one of mRoot / mRegexp holds the active reference at a time.
+  // While mRoot is set, the GC keeps it up to date and mRegexp is unused
+  // (null). mRegexp is valid only after Unroot(). Always read via Get().
+  JS::Heap<JSObject*> mRegexp;
+  mozilla::Maybe<JS::PersistentRooted<JSObject*>> mRoot;
 };
 
 extern "C" bool parse_regexp_ffi(const uint16_t* pattern, uintptr_t pattern_len,
@@ -327,7 +350,8 @@ bool matches_regexp(RegExpObjWrapper* const* regexpWrapper,
 
   RegExpObjImpl* regExpObjImpl =
       reinterpret_cast<RegExpObjImpl*>(*regexpWrapper);
-  JSAutoRealm ar(cx, regExpObjImpl->mRegexp);
+  JS::Rooted<JSObject*> regexp(cx, regExpObjImpl->Get());
+  JSAutoRealm ar(cx, regexp);
 
   // SM expects utf-16 strings and the matches_regexp API has been simplified to
   // only deal with utf-8, so we convert as necessary here
@@ -340,8 +364,8 @@ bool matches_regexp(RegExpObjWrapper* const* regexpWrapper,
   size_t textLen = utf16Text.Length();
 
   size_t index = 0;
-  if (!JS::ExecuteRegExpNoStatics(cx, regExpObjImpl->mRegexp, text, textLen,
-                                  &index, aMatchOnly, &regexResult)) {
+  if (!JS::ExecuteRegExpNoStatics(cx, regexp, text, textLen, &index, aMatchOnly,
+                                  &regexResult)) {
     return false;
   }
 
@@ -412,6 +436,42 @@ extern "C" void free_regexp_ffi(RegExpObjWrapper* regexp_wrapper) {
     RegExpObjImpl* impl = reinterpret_cast<RegExpObjImpl*>(regexp_wrapper);
     delete impl;
   }
+}
+
+struct RegExpTraceContext {
+  const TraceCallbacks& mCallbacks;
+  void* mClosure;
+};
+
+extern "C" void unroot_regexp_ffi(RegExpObjWrapper* regexp_wrapper) {
+  if (regexp_wrapper) {
+    auto* impl = reinterpret_cast<RegExpObjImpl*>(regexp_wrapper);
+    impl->Unroot();
+  }
+}
+
+extern "C" void trace_regexp_ffi(RegExpObjWrapper* regexp_wrapper,
+                                 void* closure) {
+  if (regexp_wrapper && closure) {
+    auto* impl = reinterpret_cast<RegExpObjImpl*>(regexp_wrapper);
+    auto* ctx = reinterpret_cast<RegExpTraceContext*>(closure);
+    impl->Trace(ctx->mCallbacks, ctx->mClosure);
+  }
+}
+
+void UrlPatternUnrootRegexps(UrlPatternGlue aPattern) {
+  if (aPattern) {
+    urlpattern_unroot_regexps(aPattern);
+  }
+}
+
+void UrlPatternTraceRegexps(UrlPatternGlue aPattern,
+                            const TraceCallbacks& aCallbacks, void* aClosure) {
+  if (!aPattern) {
+    return;
+  }
+  RegExpTraceContext ctx{aCallbacks, aClosure};
+  urlpattern_trace_regexps(aPattern, &ctx);
 }
 
 }  // namespace mozilla::net

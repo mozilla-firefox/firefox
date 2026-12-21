@@ -52,6 +52,47 @@ pub unsafe extern "C" fn urlpattern_pattern_free(pattern: UrlPatternGlue) {
     drop(Box::from_raw(pattern.0 as *mut SpiderMonkeyUrlPattern));
 }
 
+fn for_each_component_regexp<F>(pattern: &SpiderMonkeyUrlPattern, mut f: F)
+where
+    F: FnMut(&SpiderMonkeyRegexp),
+{
+    let components = [
+        &pattern.protocol,
+        &pattern.username,
+        &pattern.password,
+        &pattern.hostname,
+        &pattern.port,
+        &pattern.pathname,
+        &pattern.search,
+        &pattern.hash,
+    ];
+    for component in components {
+        if let Ok(ref regexp) = component.regexp {
+            f(regexp);
+        }
+        if let InnerMatcher::RegExp { ref regexp, .. } = component.matcher.inner {
+            if let Ok(ref r) = regexp {
+                f(r);
+            }
+        }
+    }
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn urlpattern_unroot_regexps(pattern: UrlPatternGlue) {
+    let q_pattern = &*(pattern.0 as *const SpiderMonkeyUrlPattern);
+    for_each_component_regexp(q_pattern, |r| r.unroot());
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn urlpattern_trace_regexps(
+    pattern: UrlPatternGlue,
+    closure: *mut std::ffi::c_void,
+) {
+    let q_pattern = &*(pattern.0 as *const SpiderMonkeyUrlPattern);
+    for_each_component_regexp(q_pattern, |r| r.trace(closure));
+}
+
 #[no_mangle]
 pub unsafe extern "C" fn urlpattern_get_has_regexp_groups(pattern: UrlPatternGlue) -> bool {
     let q_pattern = &*(pattern.0 as *const SpiderMonkeyUrlPattern);

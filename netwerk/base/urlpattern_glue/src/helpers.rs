@@ -105,6 +105,16 @@ impl Drop for SpiderMonkeyRegexp {
     }
 }
 
+impl SpiderMonkeyRegexp {
+    pub unsafe fn unroot(&self) {
+        unroot_regexp_ffi(self.1);
+    }
+
+    pub unsafe fn trace(&self, closure: *mut std::ffi::c_void) {
+        trace_regexp_ffi(self.1, closure);
+    }
+}
+
 impl RegExp for SpiderMonkeyRegexp {
     fn syntax() -> RegexSyntax {
         RegexSyntax::EcmaScript
@@ -451,4 +461,8 @@ extern "C" {
     ) -> bool;
 
     fn free_regexp_ffi(regexp_wrapper: *mut RegExpObjWrapper);
+
+    fn unroot_regexp_ffi(regexp_wrapper: *mut RegExpObjWrapper);
+
+    fn trace_regexp_ffi(regexp_wrapper: *mut RegExpObjWrapper, closure: *mut std::ffi::c_void);
 }
