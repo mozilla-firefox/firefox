@@ -15,8 +15,11 @@ import org.mozilla.fenix.helpers.Constants
 import org.mozilla.fenix.helpers.HomeActivityIntentTestRule
 import org.mozilla.fenix.helpers.SystemPickerCapabilities
 import org.mozilla.fenix.helpers.TestAssetHelper.waitingTime
+import org.mozilla.fenix.helpers.TestAssetHelper.waitingTimeShort
 import org.mozilla.fenix.helpers.TestHelper.appContext
 import org.mozilla.fenix.helpers.TestHelper.mDevice
+import org.mozilla.fenix.ui.efficiency.core.WaitPolicy
+import org.mozilla.fenix.ui.efficiency.core.waitFor
 import org.mozilla.fenix.ui.efficiency.helpers.BasePage
 import org.mozilla.fenix.ui.efficiency.helpers.SwipeDirection
 import org.mozilla.fenix.ui.efficiency.selectors.SystemSettingsSelectors
@@ -41,16 +44,29 @@ class SystemSettingsPage(composeRule: AndroidComposeTestRule<HomeActivityIntentT
      * music-and-audio, so granting once leaves the flow sitting on the second dialog with nothing to indicate anything
      * is wrong. Returns the count so a caller can assert the chain actually appeared rather than silently accepting
      * zero.
+     *
+     * Each dialog is waited for, not probed once: it renders a beat after the action that triggers it, so an instant
+     * check can return early with the dialog still queued -- which then pops over the file chooser and makes the picker
+     * assertion find zero rows. [perDialogTimeout] is short so the dialogless (already-granted) path returns promptly.
      */
-    fun grantAllPendingSystemPermissions(maxDialogs: Int = 5): Int {
+    fun grantAllPendingSystemPermissions(maxDialogs: Int = 5, perDialogTimeout: Long = waitingTimeShort): Int {
         var granted = 0
         repeat(maxDialogs) {
-            if (!mozIsElementPresent(SystemSettingsSelectors.PERMISSION_GRANT_DIALOG)) return granted
+            if (!waitForPermissionDialog(perDialogTimeout)) return granted
             AppAndSystemHelper.grantSystemPermission()
             granted++
         }
         return granted
     }
+
+    /** Poll for the system permission dialog to come up, returning false if none appears within [timeout]. */
+    private fun waitForPermissionDialog(timeout: Long): Boolean =
+        waitFor(
+                policy = WaitPolicy.Poll(timeout, POLL_INTERVAL_MS),
+                probe = { mozIsElementPresent(SystemSettingsSelectors.PERMISSION_GRANT_DIALOG) },
+                satisfied = { it },
+            )
+            .satisfied
 
     /** Grant [permissionName] from the app-permissions list. */
     fun allowAppPermission(permissionName: String): SystemSettingsPage {

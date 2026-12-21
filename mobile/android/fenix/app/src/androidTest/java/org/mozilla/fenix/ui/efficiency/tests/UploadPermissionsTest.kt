@@ -10,6 +10,7 @@ import org.junit.Before
 import org.junit.Test
 import org.mozilla.fenix.customannotations.SmokeTest
 import org.mozilla.fenix.helpers.TestAssetHelper.htmlControlsFormAsset
+import org.mozilla.fenix.helpers.TestAssetHelper.waitingTime
 import org.mozilla.fenix.ui.efficiency.helpers.BaseTest
 import org.mozilla.fenix.ui.efficiency.pageObjects.SystemSettingsPage
 import org.mozilla.fenix.ui.efficiency.selectors.BrowserPageSelectors
@@ -41,6 +42,10 @@ class UploadPermissionsTest : BaseTest() {
         val testPage = mockWebServer.htmlControlsFormAsset
 
         on.browserPage.navigateToPage(testPage.url.toString())
+        // navigateToPage gates on the engine view, not on web content, and the upload input has no readiness
+        // profile of its own, so mozClick's single look can land before Gecko has laid the form out. Verify it
+        // in first -- mozVerify polls -- the way LoginsTest waits on its web fields before acting on them.
+        on.browserPage.mozVerify(BrowserPageSelectors.UPLOAD_FILE_WEB_INPUT, timeout = waitingTime)
         on.browserPage.mozClick(BrowserPageSelectors.UPLOAD_FILE_WEB_INPUT)
 
         // Legacy called grantSystemPermission() once, which handles a single dialog. On this platform the

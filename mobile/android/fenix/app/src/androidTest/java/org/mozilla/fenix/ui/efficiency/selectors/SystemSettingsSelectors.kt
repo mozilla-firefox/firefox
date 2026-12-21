@@ -53,10 +53,15 @@ object SystemSettingsSelectors : SelectorContainer {
     // (API 37 shows "Files"/documentsui, API 34 shows "Media"/photo picker and no "Files" row at all), so the
     // caller resolves the label from the device via SystemPickerCapabilities and passes it in. Text rather than
     // res-id because every chooser row shares one id, so the label is the only thing distinguishing them.
+    //
+    // UiObject2 rather than UiObject: tapping this row opens a content picker -- a new window -- and a UiObject
+    // click goes through clickAndSync, which reports failure when no window update lands inside its budget, so
+    // a slow-but-successful open is indistinguishable from a missed tap. UiObject2.click() just injects the
+    // gesture; openResolvedContentPicker's own foreground poll does the waiting.
     @Suppress("ktlint:standard:function-naming", "FunctionName")
     fun FILE_CHOOSER_OPTION(label: String = "") =
         Selector(
-            strategy = SelectorStrategy.UIAUTOMATOR_WITH_TEXT,
+            strategy = SelectorStrategy.UIAUTOMATOR2_BY_TEXT,
             value = label,
             description = "System file chooser '$label' option",
         )
