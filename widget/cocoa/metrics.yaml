@@ -22,12 +22,12 @@ widget:
       scalar widget.ime_name_on_mac.
     bugs:
       - https://bugzil.la/1215818
+      - https://bugzil.la/2089162
     data_reviews:
       - https://bugzil.la/1215818
     notification_emails:
       - mnakano.birchill@mozilla.com
     expires: never
-    telemetry_mirror: WIDGET_IME_NAME_ON_MAC
 
   mac_application_menu_opened:
     type: counter
