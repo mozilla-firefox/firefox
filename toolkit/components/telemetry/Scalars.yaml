@@ -1966,42 +1966,6 @@ printing:
     record_in_processes:
       - 'main'
 
-widget:
-  ime_name_on_linux:
-    bug_numbers:
-      - 1215818
-    description: >
-      Name of active IM (e.g., xim, fcitx, ibus, etc) which was actually set by
-      env on Linux.  Different from Windows and macOS, this value includes
-      non-IME users even though this is recoded when first compositionstart
-      event because dead key is also implemented by IME on Linux.
-    keyed: true
-    expires: never
-    kind: boolean
-    notification_emails:
-      - mnakano.birchill@mozilla.com
-    release_channel_collection: opt-out
-    products:
-      - 'firefox'
-      - 'fennec'
-    record_in_processes:
-      - 'main'
-
-  gtk_version:
-    bug_numbers:
-      - 1670145
-    description: >
-      The version of Gtk 3 in use.
-    kind: string
-    expires: never
-    notification_emails:
-      - layout-telemetry-alerts@mozilla.com
-    release_channel_collection: opt-out
-    products:
-      - 'firefox'
-    record_in_processes:
-      - 'main'
-
 browser.search.content:
   urlbar:
     bug_numbers:

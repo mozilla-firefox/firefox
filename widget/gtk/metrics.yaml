@@ -23,15 +23,13 @@ widget:
       scalar widget.ime_name_on_linux.
     bugs:
       - https://bugzil.la/1215818
+      - https://bugzil.la/2089164
     data_reviews:
       - https://bugzil.la/1215818
     notification_emails:
       - mnakano.birchill@mozilla.com
     expires: never
     lifetime: application
-    telemetry_mirror: WIDGET_IME_NAME_ON_LINUX
-    no_lint:
-      - GIFFT_NON_PING_LIFETIME
 
   gtk_version:
     type: string
@@ -41,15 +39,13 @@ widget:
       scalar widget.gtk_version.
     bugs:
       - https://bugzil.la/1670145
+      - https://bugzil.la/2089164
     data_reviews:
       - https://bugzil.la/1670145
     notification_emails:
       - layout-telemetry-alerts@mozilla.com
     expires: never
     lifetime: application
-    telemetry_mirror: WIDGET_GTK_VERSION
-    no_lint:
-      - GIFFT_NON_PING_LIFETIME
 
   desktop_environment:
     type: string
