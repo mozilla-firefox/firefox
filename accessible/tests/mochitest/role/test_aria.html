@@ -78,8 +78,8 @@
       testRole("aria_list_mixed", ROLE_LIST);
       testRole("aria_listbox", ROLE_LISTBOX);
       testRole("aria_listbox_mixed", ROLE_LISTBOX);
-      testRole("aria_log", ROLE_TEXT); // weak role
-      testRole("aria_log_mixed", ROLE_TEXT); // weak role
+      testRole("aria_log", ROLE_LOG);
+      testRole("aria_log_mixed", ROLE_LOG);
       testRole("aria_mark", ROLE_MARK);
       testRole("aria_mark_mixed", ROLE_MARK);
       testRole("aria_marquee", ROLE_ANIMATION);
@@ -173,9 +173,9 @@
       testRole("testArticle", ROLE_ARTICLE);
       testRole("testArticle_mixed", ROLE_ARTICLE);
 
-      // weak roles that are forms of "live regions"
-      testRole("log_table", ROLE_TABLE);
-      testRole("log_table_mixed", ROLE_TABLE);
+      // live regions
+      testRole("log_table", ROLE_LOG);
+      testRole("log_table_mixed", ROLE_LOG);
       testRole("timer_div", ROLE_SECTION);
       testRole("timer_div_mixed", ROLE_SECTION);
 

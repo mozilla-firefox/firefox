@@ -778,6 +778,8 @@ interface nsIAccessibleRole extends nsISupports {
   readonly ROLE_SECTION_FOOTER?: 141;
   /** <!-- binding_to(idl, const, XPIDL_nsIAccessibleRole_ROLE_SECTION_HEADER) --> */
   readonly ROLE_SECTION_HEADER?: 142;
+  /** <!-- binding_to(idl, const, XPIDL_nsIAccessibleRole_ROLE_LOG) --> */
+  readonly ROLE_LOG?: 143;
 }
 
 // https://searchfox.org/firefox-main/source/accessible/interfaces/nsIAccessibleScrollingEvent.idl

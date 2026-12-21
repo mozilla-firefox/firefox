@@ -39,7 +39,7 @@ function doTest() {
     let accNotCreated = (!isAccessible("tr"));
     ok(!accNotCreated, "missed tr accessible");
 
-    testRole(accTable4, ROLE_TABLE);
+    testRole(accTable4, ROLE_LOG);
 
     is(accTable4.getCellAt(0, 0).firstChild.name, "cell0", "wrong cell");
     is(accTable4.getCellAt(0, 1).firstChild.name, "cell1", "wrong cell");

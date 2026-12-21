@@ -827,4 +827,10 @@ interface nsIAccessibleRole : nsISupports
    * Represents the header of a section, like an article.
    */
   const unsigned long ROLE_SECTION_HEADER = 142;
+
+  /**
+   * A live region where new information is added in meaningful order and
+   * old information may disappear, such as a chat log or a feed.
+   */
+  const unsigned long ROLE_LOG = 143;
 };
