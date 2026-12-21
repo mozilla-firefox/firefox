@@ -5,7 +5,6 @@
 #ifndef DDLogCategory_h_
 #define DDLogCategory_h_
 
-#include "mozilla/Assertions.h"
 #include "mozilla/DefineEnum.h"
 
 namespace mozilla {
@@ -19,20 +18,10 @@ MOZ_DEFINE_ENUM_CLASS(DDLogCategory,
 
 // Corresponding short strings, used as JSON property names when logs are
 // retrieved.
-extern const char* const kDDLogCategoryShortStrings[kDDLogCategoryCount];
-
-inline const char* ToShortString(DDLogCategory aCategory) {
-  MOZ_ASSERT(static_cast<size_t>(aCategory) < kDDLogCategoryCount);
-  return kDDLogCategoryShortStrings[static_cast<size_t>(aCategory)];
-}
+const char* ToShortString(DDLogCategory aCategory);
 
 // Corresponding long strings, for use in descriptive UI.
-extern const char* const kDDLogCategoryLongStrings[kDDLogCategoryCount];
-
-inline const char* ToLongString(DDLogCategory aCategory) {
-  MOZ_ASSERT(static_cast<size_t>(aCategory) < kDDLogCategoryCount);
-  return kDDLogCategoryLongStrings[static_cast<size_t>(aCategory)];
-}
+const char* ToLongString(DDLogCategory aCategory);
 
 }  // namespace mozilla
 
