@@ -66,6 +66,14 @@ object NotificationSelectors : SelectorContainer {
             description = "Download completed notification text",
         )
 
+    // The "Download failed" line a download notification shows when a download attempt fails.
+    val DOWNLOAD_FAILED_NOTIFICATION =
+        Selector(
+            strategy = SelectorStrategy.UIAUTOMATOR_WITH_TEXT_CONTAINS,
+            value = getStringResource(downloadsR.string.mozac_feature_downloads_failed_notification_text2),
+            description = "Download failed notification text",
+        )
+
     // The "Download paused" line a download notification shows once it is paused.
     val DOWNLOAD_PAUSED_NOTIFICATION =
         Selector(

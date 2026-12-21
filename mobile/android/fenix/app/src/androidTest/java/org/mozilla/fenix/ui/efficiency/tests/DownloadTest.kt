@@ -11,10 +11,12 @@ import org.junit.Test
 import org.mozilla.fenix.customannotations.Critical
 import org.mozilla.fenix.customannotations.SkipLeaks
 import org.mozilla.fenix.customannotations.SmokeTest
+import org.mozilla.fenix.helpers.AppAndSystemHelper.setNetworkEnabled
 import org.mozilla.fenix.helpers.Constants
 import org.mozilla.fenix.helpers.TestAssetHelper.downloadPageAsset
 import org.mozilla.fenix.helpers.TestAssetHelper.loremIpsumAsset
 import org.mozilla.fenix.helpers.TestAssetHelper.waitingTime
+import org.mozilla.fenix.helpers.TestAssetHelper.waitingTimeLong
 import org.mozilla.fenix.ui.efficiency.helpers.BaseTest
 import org.mozilla.fenix.ui.efficiency.helpers.Selector
 import org.mozilla.fenix.ui.efficiency.selectors.DownloadsSelectors
@@ -349,6 +351,53 @@ class DownloadTest : BaseTest() {
         on.home.navigateToPage()
         on.downloads.navigateToPage().mozVerifyElementAbsent(DownloadsSelectors.DOWNLOADED_FILE_LIST_ITEM(downloadFile))
         on.downloads.verifyDownloadedFileStillExistsOnStorage(downloadFile)
+    }
+
+    // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/2299405
+    @Critical
+    @Test
+    fun verifyTheDownloadFailedNotificationsTest() {
+        val downloadTestPage = "https://storage.googleapis.com/mobile_test_assets/test_app/downloads.html"
+        val downloadFile = "1GB.zip"
+
+        on.browserPage
+            .navigateToPage(downloadTestPage)
+            .clickDownloadLink(downloadFile, downloadTestPage)
+            .verifyDownloadPrompt()
+            .clickDownloadPromptConfirmButton()
+
+        // Drop the network only after the download has started, so the in-flight transfer fails.
+        setNetworkEnabled(enabled = false)
+
+        // The failed snackbar names the file and offers "Details", which opens the downloads list.
+        on.browserPage
+            .mozVerify(DownloadsSelectors.DOWNLOAD_FAILED_SNACKBAR, timeout = waitingTimeLong)
+            .mozVerify(DownloadsSelectors.FILE_NAME_TEXT(downloadFile))
+            .mozClick(DownloadsSelectors.DOWNLOAD_FAILED_SNACKBAR_DETAILS_BUTTON)
+
+        // The downloads list shows the file with a "Download failed" status.
+        on.downloads
+            .mozVerify(DownloadsSelectors.DOWNLOADS_TOOLBAR_TITLE, timeout = waitingTime)
+            .mozVerify(DownloadsSelectors.DOWNLOADED_FILE_LIST_ITEM(downloadFile))
+            .mozVerify(DownloadsSelectors.DOWNLOAD_FAILED_LIST_STATUS)
+
+        on.notification
+            .openNotificationTray()
+            .verifyNotificationExists(NotificationSelectors.DOWNLOAD_FAILED_NOTIFICATION)
+            .closeNotificationTray()
+
+        // Restore the network, retry from the list; the Pause control proves the download resumed.
+        setNetworkEnabled(enabled = true)
+        on.downloads
+            .mozClick(DownloadsSelectors.DOWNLOAD_LIST_ITEM_RETRY_BUTTON)
+            .mozVerify(DownloadsSelectors.DOWNLOAD_LIST_ITEM_PAUSE_BUTTON, timeout = waitingTime)
+
+        on.notification.openNotificationTray().mozWaitUntilAbsent(NotificationSelectors.DOWNLOAD_FAILED_NOTIFICATION)
+        on.notification
+            .expandNotification(downloadFile)
+            .clickNotificationActionButton(NotificationSelectors.DOWNLOAD_NOTIFICATION_CANCEL_BUTTON)
+            .verifyNotificationDoesNotExist(NotificationSelectors.SYSTEM_NOTIFICATION(downloadFile))
+            .closeNotificationTray()
     }
 
     /**
