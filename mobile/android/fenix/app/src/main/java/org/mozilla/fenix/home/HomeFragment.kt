@@ -6,6 +6,7 @@ package org.mozilla.fenix.home
 
 import android.content.Intent
 import android.graphics.Rect
+import android.os.Build
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -774,7 +775,9 @@ class HomeFragment : Fragment(), UserInteractionHandler, OnLongPressedListener {
                                 Modifier.fillMaxSize()
                                     .systemBarsPadding()
                                     .displayCutoutPadding()
-                                    .imePadding()
+                                    .thenConditional(Modifier.imePadding()) {
+                                        Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+                                    }
                                     .nestedScroll(collapsingTopBarState.nestedScrollConnection),
                             topBar = {
                                 HomeTopBar(
