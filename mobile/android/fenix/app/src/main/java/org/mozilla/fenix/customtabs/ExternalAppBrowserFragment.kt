@@ -193,7 +193,11 @@ class ExternalAppBrowserFragment : BaseBrowserFragment(), SystemInsetsPaddedFrag
     }
 
     override fun onBackPressed(): Boolean {
-        return super.onBackPressed()
+        if (super.onBackPressed()) return true
+
+        customTabSessionId?.let { requireComponents.useCases.customTabsUseCases.remove(it) }
+        requireActivity().finishAndRemoveTask()
+        return true
     }
 
     override fun getContextMenuCandidates(
