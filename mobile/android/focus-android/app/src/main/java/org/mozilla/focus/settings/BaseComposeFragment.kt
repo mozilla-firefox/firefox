@@ -109,7 +109,7 @@ abstract class BaseComposeFragment : Fragment() {
     }
 }
 
-private const val MENU_ITEM_DISABLED_ALPHA = 130f / 255f
+internal const val MENU_ITEM_DISABLED_ALPHA = 130f / 255f
 
 /**
  * Icon action of the top app bar. Disabled icons are semi-transparent like legacy menu items.

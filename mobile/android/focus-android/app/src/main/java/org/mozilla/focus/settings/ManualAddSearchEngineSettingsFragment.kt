@@ -7,14 +7,13 @@ package org.mozilla.focus.settings
 import android.net.Uri
 import android.os.Bundle
 import android.util.Log
-import android.view.LayoutInflater
-import android.view.Menu
-import android.view.MenuInflater
-import android.view.MenuItem
 import android.view.View
-import android.view.ViewGroup
-import android.widget.EditText
-import androidx.core.view.forEach
+import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.snackbar.Snackbar
 import java.io.IOException
@@ -30,6 +29,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import mozilla.components.browser.icons.IconRequest
+import mozilla.components.browser.state.search.SearchEngine
 import mozilla.components.browser.state.state.searchEngines
 import mozilla.components.concept.fetch.Client
 import mozilla.components.concept.fetch.Request
@@ -40,11 +40,8 @@ import mozilla.components.support.ktx.util.UrlStringUtils
 import mozilla.telemetry.glean.private.NoExtras
 import org.mozilla.focus.GleanMetrics.SearchEngines
 import org.mozilla.focus.R
-import org.mozilla.focus.ext.components
 import org.mozilla.focus.ext.requireComponents
 import org.mozilla.focus.ext.settings
-import org.mozilla.focus.ext.showToolbar
-import org.mozilla.focus.search.ManualAddSearchEnginePreference
 import org.mozilla.focus.settings.ManualAddSearchEngineSettingsFragment.Companion.SEARCH_QUERY_VALIDATION_TIMEOUT_MILLIS
 import org.mozilla.focus.settings.ManualAddSearchEngineSettingsFragment.Companion.VALID_RESPONSE_CODE_UPPER_BOUND
 import org.mozilla.focus.state.AppAction
@@ -63,86 +60,45 @@ import org.mozilla.focus.utils.ViewUtils
  * If validation is successful, the search engine is saved to the application's search store and set as the default
  * search engine.
  *
- * @see BaseSettingsFragment
- * @see ManualAddSearchEnginePreference
+ * @see ManualAddSearchEngineScreen
  */
-class ManualAddSearchEngineSettingsFragment : BaseSettingsFragment() {
-    override fun onCreatePreferences(p0: Bundle?, p1: String?) {
-        addPreferencesFromResource(R.xml.manual_add_search_engine)
+class ManualAddSearchEngineSettingsFragment : BaseComposeFragment() {
+    override val titleRes: Int = R.string.action_option_add_search_engine
+
+    private var uiState by mutableStateOf(ManualAddSearchEngineUiState(engineName = "", searchQuery = ""))
+    private var progressJob: Job? = null
+    private var validationJob: Job? = null
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+
+        savedInstanceState?.let {
+            uiState =
+                uiState.copy(
+                    engineName = it.getString(SEARCH_ENGINE_NAME_KEY).orEmpty(),
+                    searchQuery = it.getString(SEARCH_QUERY_KEY).orEmpty(),
+                )
+        }
     }
 
-    private var menuItemForActiveAsyncTask: MenuItem? = null
-    private var job: Job? = null
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+        // Keep autofill services from suggesting or saving the engine name and search string.
+        view.importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS
+    }
 
-    override fun onResume() {
-        super.onResume()
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
 
-        showToolbar(getString(R.string.action_option_add_search_engine))
+        outState.putString(SEARCH_ENGINE_NAME_KEY, uiState.engineName)
+        outState.putString(SEARCH_QUERY_KEY, uiState.searchQuery)
     }
 
     override fun onPause() {
         super.onPause()
-        setUiIsValidatingAsync(false, menuItemForActiveAsyncTask)
-        menuItemForActiveAsyncTask = null
-    }
-
-    override fun onCreateMenu(menu: Menu, menuInflater: MenuInflater) {
-        menuInflater.inflate(R.menu.menu_search_engine_manual_add, menu)
-    }
-
-    override fun onMenuItemSelected(menuItem: MenuItem): Boolean {
-        val openLearnMore = {
-            val learnMoreUrl =
-                SupportUtils.getSumoURLForTopic(
-                    SupportUtils.getAppVersion(requireContext()),
-                    SupportUtils.SumoTopic.ADD_SEARCH_ENGINE,
-                )
-            SupportUtils.openUrlInCustomTab(requireActivity(), learnMoreUrl)
-            SearchEngines.learnMoreTapped.record(NoExtras())
-
-            true
-        }
-
-        val saveSearchEngine = {
-            val engineName = requireView().findViewById<EditText>(R.id.edit_engine_name).text.toString()
-            val searchQuery = requireView().findViewById<EditText>(R.id.edit_search_string).text.toString()
-
-            val pref = findManualAddSearchEnginePreference(R.string.pref_key_manual_add_search_engine)
-
-            val existingEngines = requireContext().components.store.state.search.searchEngines
-            val engineValid = pref?.validateEngineNameAndShowError(engineName, existingEngines) == true
-            val searchValid = pref?.validateSearchQueryAndShowError(searchQuery) == true
-            val isPartialSuccess = engineValid && searchValid
-
-            if (isPartialSuccess) {
-                view?.hideKeyboard()
-                setUiIsValidatingAsync(true, menuItem)
-
-                menuItemForActiveAsyncTask = menuItem
-
-                viewLifecycleOwner.lifecycleScope.launch {
-                    validateSearchEngine(engineName, searchQuery, requireComponents.client)
-                }
-            } else {
-                SearchEngines.saveEngineTapped.record(SearchEngines.SaveEngineTappedExtra(false))
-            }
-
-            true
-        }
-
-        return when (menuItem.itemId) {
-            R.id.learn_more -> openLearnMore()
-            R.id.menu_save_search_engine -> saveSearchEngine()
-            else -> false
-        }
-    }
-
-    override fun onCreateView(
-        inflater: LayoutInflater,
-        container: ViewGroup?,
-        savedInstanceState: Bundle?,
-    ): View {
-        return super.onCreateView(inflater, container, savedInstanceState)
+        validationJob?.cancel()
+        validationJob = null
+        setValidating(false)
     }
 
     override fun onDestroyView() {
@@ -150,53 +106,86 @@ class ManualAddSearchEngineSettingsFragment : BaseSettingsFragment() {
         view?.hideKeyboard()
     }
 
-    private fun setUiIsValidatingAsync(isValidating: Boolean, saveMenuItem: MenuItem?) {
-        val pref = findManualAddSearchEnginePreference(R.string.pref_key_manual_add_search_engine)
-        val updateViews = {
-            // Disable text entry until done validating
-            val viewGroup = view as ViewGroup
-            enableAllSubviews(!isValidating, viewGroup)
+    @Composable
+    override fun Content() {
+        ManualAddSearchEngineScreen(
+            state = uiState,
+            onEngineNameChange = ::onEngineNameChange,
+            onSearchQueryChange = ::onSearchQueryChange,
+        )
+    }
 
-            saveMenuItem?.isEnabled = !isValidating
-        }
+    @Composable
+    override fun RowScope.TopBarActions() {
+        ManualAddSearchEngineActions(
+            enabled = !uiState.isValidating,
+            onLearnMoreClick = ::openLearnMore,
+            onSaveClick = ::saveSearchEngine,
+        )
+    }
 
-        if (isValidating) {
-            view?.alpha = DISABLED_ALPHA
-            // Delay showing the loading indicator to prevent it flashing on the screen
-            job =
+    private fun onEngineNameChange(engineName: String) {
+        uiState = uiState.copy(engineName = engineName, engineNameError = null)
+    }
+
+    private fun onSearchQueryChange(searchQuery: String) {
+        uiState = uiState.copy(searchQuery = searchQuery, searchQueryError = null)
+    }
+
+    private fun openLearnMore() {
+        val learnMoreUrl =
+            SupportUtils.getSumoURLForTopic(
+                SupportUtils.getAppVersion(requireContext()),
+                SupportUtils.SumoTopic.ADD_SEARCH_ENGINE,
+            )
+        SupportUtils.openUrlInCustomTab(requireActivity(), learnMoreUrl)
+        SearchEngines.learnMoreTapped.record(NoExtras())
+    }
+
+    private fun saveSearchEngine() {
+        if (uiState.isValidating) return
+
+        val engineName = uiState.engineName
+        val searchQuery = uiState.searchQuery
+        val engineNameError = validateEngineName(engineName, requireComponents.store.state.search.searchEngines)
+        val searchQueryError = validateSearchQuery(searchQuery)
+        uiState = uiState.copy(engineNameError = engineNameError, searchQueryError = searchQueryError)
+
+        if (engineNameError == null && searchQueryError == null) {
+            view?.hideKeyboard()
+            setValidating(true)
+
+            validationJob =
                 viewLifecycleOwner.lifecycleScope.launch {
-                    delay(LOADING_INDICATOR_DELAY)
-                    pref?.setProgressViewShown(isValidating)
-                    updateViews()
+                    validateSearchEngine(engineName, searchQuery, requireComponents.client)
                 }
         } else {
-            view?.alpha = 1f
-            job?.cancel()
-            pref?.setProgressViewShown(false)
-            updateViews()
+            SearchEngines.saveEngineTapped.record(SearchEngines.SaveEngineTappedExtra(false))
         }
     }
 
-    private fun enableAllSubviews(shouldEnable: Boolean, viewGroup: ViewGroup) {
-        viewGroup.forEach { child ->
-            if (child is ViewGroup) {
-                enableAllSubviews(shouldEnable, child)
-            } else {
-                child.isEnabled = shouldEnable
-            }
-        }
-    }
+    private fun setValidating(isValidating: Boolean) {
+        progressJob?.cancel()
+        progressJob = null
+        uiState = uiState.copy(isValidating = isValidating, showProgress = false)
 
-    private fun findManualAddSearchEnginePreference(id: Int): ManualAddSearchEnginePreference? {
-        return findPreference(getString(id)) as? ManualAddSearchEnginePreference
+        if (isValidating) {
+            // Delay showing the loading indicator to prevent it flashing on the screen
+            progressJob =
+                viewLifecycleOwner.lifecycleScope.launch {
+                    delay(LOADING_INDICATOR_DELAY)
+                    uiState = uiState.copy(showProgress = true)
+                }
+        }
     }
 
     companion object {
         private const val LOGTAG = "ManualAddSearchEngine"
         private const val SEARCH_QUERY_VALIDATION_TIMEOUT_MILLIS = 4000
         private const val VALID_RESPONSE_CODE_UPPER_BOUND = 300
-        private const val DISABLED_ALPHA = 0.5f
         private const val LOADING_INDICATOR_DELAY: Long = 1000
+        private const val SEARCH_ENGINE_NAME_KEY = "search-engine-name"
+        private const val SEARCH_QUERY_KEY = "search-query"
 
         /**
          * Checks if a given search query URL is valid.
@@ -282,19 +271,43 @@ class ManualAddSearchEngineSettingsFragment : BaseSettingsFragment() {
 
             requireComponents.appStore.dispatch(AppAction.NavigateUp(requireComponents.store.state.selectedTabId))
         } else {
-            showServerError()
+            uiState = uiState.copy(searchQueryError = R.string.error_hostLookup_title)
             SearchEngines.saveEngineTapped.record(SearchEngines.SaveEngineTappedExtra(false))
         }
 
-        setUiIsValidatingAsync(false, menuItemForActiveAsyncTask)
-        menuItemForActiveAsyncTask = null
-    }
-
-    private fun showServerError() {
-        val pref = findManualAddSearchEnginePreference(R.string.pref_key_manual_add_search_engine)
-        pref?.setSearchQueryErrorText(getString(R.string.error_hostLookup_title))
+        setValidating(false)
     }
 }
+
+/**
+ * Validates the name of a search engine to add.
+ *
+ * @param engineName The name to validate.
+ * @param existingEngines The installed search engines, whose names can't be reused (ignoring case).
+ * @return The error message of an invalid [engineName], or `null` when it is valid.
+ */
+@StringRes
+internal fun validateEngineName(engineName: String, existingEngines: List<SearchEngine>): Int? =
+    when {
+        engineName.isEmpty() -> R.string.search_add_error_empty_name
+        existingEngines.any { it.name.equals(engineName, ignoreCase = true) } ->
+            R.string.search_add_error_duplicate_name
+        else -> null
+    }
+
+/**
+ * Validates the search string of a search engine to add.
+ *
+ * @param searchQuery The search string to validate.
+ * @return The error message of an invalid [searchQuery], or `null` when it is valid.
+ */
+@StringRes
+internal fun validateSearchQuery(searchQuery: String): Int? =
+    when {
+        searchQuery.isEmpty() -> R.string.search_add_error_empty_search
+        !UrlStringUtils.isValidSearchQueryUrl(searchQuery) -> R.string.search_add_error_format
+        else -> null
+    }
 
 private fun String.toSearchUrl(): String {
     return replace("%s", "{searchTerms}")
