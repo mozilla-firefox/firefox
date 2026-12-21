@@ -74,9 +74,9 @@ class GeckoContentController {
    * @param aGuid The guid of the APZ that is detecting the pinch. This is
    *        generally the root APZC for the layers id.
    * @param aFocusPoint The focus point of the pinch event.
-   * @param aSpanChange For the END event, this is always 0.
-   *        For the START or a SCALE event, this is the difference in span
-   * between the previous state and the new state.
+   * @param aSpanChange For the START or END event, this is always 0.
+   *        For a SCALE event, this is the difference in span between the
+   *        previous state and the new state.
    * @param aModifiers The keyboard modifiers depressed during the pinch.
    */
   virtual void NotifyPinchGesture(PinchGestureInput::PinchGestureType aType,

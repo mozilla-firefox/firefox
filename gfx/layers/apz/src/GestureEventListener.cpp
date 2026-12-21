@@ -367,8 +367,7 @@ nsEventStatus GestureEventListener::HandleInputTouchMove() {
         PinchGestureInput pinchEvent(
             PinchGestureInput::PINCHGESTURE_START, PinchGestureInput::TOUCH,
             mLastTouchInput.mTimeStamp, mLastTouchInput.mScreenOffset,
-            currentFocus, currentSpan, mPreviousSpan,
-            mLastTouchInput.modifiers);
+            currentFocus, currentSpan, currentSpan, mLastTouchInput.modifiers);
 
         rv = mAsyncPanZoomController->HandleGestureEvent(pinchEvent);
       } else {
