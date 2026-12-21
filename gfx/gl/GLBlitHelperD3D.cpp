@@ -249,20 +249,6 @@ bool GLBlitHelper::BlitDescriptor(const layers::SurfaceDescriptorD3D10& desc,
     return false;
   }
 
-  // fetch information about the texture
-  const D3D11_TEXTURE2D_DESC texDesc = {0};
-  tex->GetDesc(const_cast<D3D11_TEXTURE2D_DESC*>(&texDesc));
-
-  // validate that arrayIndex references an existing slice of the opened texture
-  {
-    if (arrayIndex >= texDesc.ArraySize) {
-      gfxCriticalError() << "GLBlitHelper::BlitDescriptor: arrayIndex "
-                         << arrayIndex << " out of range for ArraySize "
-                         << texDesc.ArraySize;
-      return false;
-    }
-  }
-
   auto* fencesHolderMap = layers::CompositeProcessFencesHolderMap::Get();
   MOZ_ASSERT(fencesHolderMap);
   if (fencesHolderMap && fencesHolderId.isSome()) {
@@ -283,6 +269,8 @@ bool GLBlitHelper::BlitDescriptor(const layers::SurfaceDescriptorD3D10& desc,
       return false;
     }
 
+    D3D11_TEXTURE2D_DESC texDesc = {0};
+    tex->GetDesc(&texDesc);
     gfx::IntSize texSize(texDesc.Width, texDesc.Height);
 
     const DrawBlitProg::BaseArgs baseArgs = {SubRectMat3(clipRect, texSize),
@@ -313,6 +301,9 @@ bool GLBlitHelper::BlitDescriptor(const layers::SurfaceDescriptorD3D10& desc,
     MOZ_GL_ASSERT(mGL, false);  // BindAnglePlanes failed.
     return false;
   }
+
+  D3D11_TEXTURE2D_DESC texDesc = {0};
+  tex->GetDesc(&texDesc);
 
   const gfx::IntSize ySize(texDesc.Width, texDesc.Height);
   const gfx::IntSize divisors(2, 2);
