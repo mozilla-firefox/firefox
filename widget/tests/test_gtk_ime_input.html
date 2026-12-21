@@ -649,5 +649,30 @@ add_task(function test_bug2051354() {
   ], "IBus sends asynchronous commit of a single grapheme cluster without resynthesizing the event");
 });
 
+// Test XIM dead key sequence with dummy key press for committing
+add_task(function test_bug2061489() {
+  emulator.setContextID("xim");
+  emulator.sendKeyPress(GDK_KEY_Multi_key, true);
+  emulator.sendKeyRelease(GDK_KEY_Multi_key, false);
+  emulator.sendKeyPress("$", true);
+  emulator.sendKeyRelease("$", false);
+  emulator.sendKeyPress("e", true);
+  // XIM sends a dummy key press to commit the composition
+  emulator.sendKeyPress({keyval: 0, hardware_keycode: 0}, () => {
+    emulator.sendCommitSignal("€");
+    return true;
+  });
+  emulator.sendKeyRelease("e", false);
+  is(input.value, "€", "Final value is correct.");
+  checkEvents([
+    // FIXME: There should be Process keydowns for the Multi_key and $ presses.
+    {type:"keyup", key:"Compose"},
+    {type:"keyup", key:"$"},
+    {type:"keydown", key:"€"},
+    {type:"input", data:"€"},
+    {type:"keyup", key:"e"}
+  ], "XIM dead key input");
+});
+
 </script>
 </body>
