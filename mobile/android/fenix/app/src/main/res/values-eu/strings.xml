@@ -143,6 +143,8 @@
   <string name="home_screen_shortcut_open_new_private_tab_2">Fitxa pribatu berria</string>
   <!-- Shortcut action to open Passwords screen -->
   <string name="home_screen_shortcut_passwords">Pasahitzak</string>
+  <!-- Shortcut action to open the app icon selection screen -->
+  <string name="home_screen_shortcut_app_icon">Aplikazioaren ikonoa</string>
   <!-- Shortcut action to open uninstall survey -->
   <string name="home_screen_shortcut_uninstall_survey">Desinstalatu, zergatik?</string>
   <!--
@@ -192,6 +194,8 @@
   <string name="edit_menu_items_extensions_cannot_be_moved_into_more">Hedapenak ezin dira \"Gehiago\" atalera eraman</string>
   <!-- Alert message shown in the "Edit menu items" screen when the user tries to hide the last item shown in a menu section, which would leave the section empty. -->
   <string name="edit_menu_items_section_cannot_be_empty">Atalak ezin du hutsik egon</string>
+  <!-- Alert message shown in the "Edit menu items" screen when the user tries to hide an item of the browser menu which cannot be hidden. -->
+  <string name="edit_menu_items_item_cannot_be_hidden">Ezin da menu-botoi hau ezkutatu</string>
   <!-- Customize menu screen - Accessibility description - name of the menu section that groups the Back, Forward, Share and Refresh buttons. Read aloud after "Section", followed by the button names ("Section “Page controls”: Back, Forward, Share, Refresh"). -->
   <string name="browser_menu_section_page_controls">Orriaren kontrolak</string>
   <!-- Customize menu screen - Accessibility description - name of the menu section that groups the page tools (Bookmark page, Find in page, Desktop site, Extensions, etc.). Read aloud after "Section", followed by the tool names ("Section “Tools”: Bookmark page, Find in page…"). -->
@@ -1211,6 +1215,12 @@
   <string name="preferences_enable_sync_summary_sync_enabled">Zure datuen babeskopia eginda eta sinkronizatutako gailuetan erabilgarri dago.</string>
   <!-- Preference summary for the toggle that turns sync on or off for the device, shown when sync is off. It explains where synced data comes from. -->
   <string name="preferences_enable_sync_summary_sync_disabled_2">Zure kontuan gordetako datuak erabiltzen.</string>
+  <!-- Title of the confirmation dialog for turning sync off on the current device. -->
+  <string name="preferences_turn_off_sync_dialog_title">Desaktibatu sinkronizazioa gailu honetan?</string>
+  <!-- Message shown before turning sync off on the current device. -->
+  <string name="preferences_turn_off_sync_dialog_message">Gailu honetako datuak ez dira zure kontuarekin sinkronizatuko. Ez da daturik ezabatuko.</string>
+  <!-- Button that confirms turning sync off on the current device. -->
+  <string name="preferences_turn_off_sync_dialog_confirm">Desaktibatu sinkronizazioa</string>
   <!-- Summary for the sync preference category. -->
   <string name="preferences_sync_category_summary">Kudeatu zer sinkronizatzen den konektatutako zure gailu guztien artean</string>
   <!-- Summary for the sync preference category, when user has disabled all synchronisation items. -->
@@ -1626,6 +1636,8 @@
   <string name="create_tab_group_content_description">Sortu fitxa-taldea</string>
   <!-- Text for the tab search bar placeholder -->
   <string name="tab_manager_search_bar_placeholder">Bilatu zure fitxak</string>
+  <!-- Text for the tab search bar placeholder when searching open private tabs -->
+  <string name="tab_manager_search_bar_placeholder_private">Bilatu zure fitxa pribatuak</string>
   <!-- Text shown in the menu to view recently closed tabs -->
   <string name="tab_tray_menu_recently_closed">Itxitako azken fitxak</string>
   <!-- Text shown in the menu to select all tabs. -->
@@ -1720,6 +1732,8 @@
   <string name="create_tab_group_form_default_name">%d. taldea</string>
   <!-- Label for the tab group name field in the bottom sheet to create or edit a tab group. -->
   <string name="create_tab_group_name_label">Izena</string>
+  <!-- Create or edit tab group: Accessibility label for the set of color options that the user can pick from to assign to the tab group. -->
+  <string name="create_tab_group_color_label">Kolorea</string>
   <!-- Title for adding more tabs to a tab group. -->
   <string name="add_to_tab_group_title">Gehitu hona</string>
   <!-- Content Description for closing the "Add to Tab Group" panel. -->

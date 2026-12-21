@@ -19,4 +19,24 @@
   <string name="mozac_lib_crash_channel">Avārijas</string>
   <!-- Title of the crash reporter notification for background process crashes. %1$s is the name of the app (for example "Firefox"). -->
   <string name="mozac_lib_crash_background_process_notification_title">Atvainojiet. Radās problēma pakalpojumā %1$s.</string>
+  <!-- Label of a notification action/button that will send the crash report to Mozilla. -->
+  <string name="mozac_lib_crash_notification_action_report">Ziņot</string>
+  <!-- Label of notification showing that the crash report service is running. %1$s is the name of the organization (for example "Mozilla"). -->
+  <string name="mozac_lib_send_crash_report_in_progress">Avārijas ziņojuma sūtīšana uz %1$s</string>
+  <!-- Label of notification showing that the crash handling service is gathering the crash data. -->
+  <string name="mozac_lib_gathering_crash_data_in_progress">Avāriju datu vākšana</string>
+  <!-- Label of notification showing that the telemetry service is gathering the crash data. -->
+  <string name="mozac_lib_gathering_crash_telemetry_in_progress">Avārijas telemetrijas datu vākšana</string>
+  <!-- Title of the activity that shows the list of past crashes (similar to about:crashes) -->
+  <string name="mozac_lib_crash_activity_title">Avāriju ziņojumi</string>
+  <!-- Text shown instead of crash list if no crashes have been submitted yet -->
+  <string name="mozac_lib_crash_no_crashes">Nav iesniegti avāriju ziņojumi.</string>
+  <!-- Text link that will show an app chooser to share a crash report with a third-party app (e.g. gmail) -->
+  <string name="mozac_lib_crash_share">Kopīgot</string>
+  <!-- String for Ask before sending crash reports radio button in Data Collection Screen -->
+  <string name="crash_reporting_ask">Jautājiet pirms sūtīšanas</string>
+  <!-- String for Send crash reports automatically radio button in Data Collection Screen -->
+  <string name="crash_reporting_auto">Sūtīt automātiski</string>
+  <!-- String for Never sending crash reports radio button in Data Collection Screen -->
+  <string name="crash_reporting_never">Nekad nesūtīt</string>
 </resources>

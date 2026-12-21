@@ -1637,7 +1637,7 @@
   <!-- Text for the tab search bar placeholder -->
   <string name="tab_manager_search_bar_placeholder">Buscar en tus pestañas</string>
   <!-- Text for the tab search bar placeholder when searching open private tabs -->
-  <string name="tab_manager_search_bar_placeholder_private">Buscar pestañas privadas</string>
+  <string name="tab_manager_search_bar_placeholder_private">Buscar en pestañas privadas</string>
   <!-- Text shown in the menu to view recently closed tabs -->
   <string name="tab_tray_menu_recently_closed">Pestañas recientemente cerradas</string>
   <!-- Text shown in the menu to select all tabs. -->

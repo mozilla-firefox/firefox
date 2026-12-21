@@ -143,6 +143,8 @@
   <string name="home_screen_shortcut_open_new_private_tab_2">Yeni gizli sekme</string>
   <!-- Shortcut action to open Passwords screen -->
   <string name="home_screen_shortcut_passwords">Parolalar</string>
+  <!-- Shortcut action to open the app icon selection screen -->
+  <string name="home_screen_shortcut_app_icon">Uygulama simgesi</string>
   <!-- Shortcut action to open uninstall survey -->
   <string name="home_screen_shortcut_uninstall_survey">Kaldır (ama neden?)</string>
   <!--
@@ -192,6 +194,8 @@
   <string name="edit_menu_items_extensions_cannot_be_moved_into_more">Uzantılar “Diğer” bölümüne taşınamaz</string>
   <!-- Alert message shown in the "Edit menu items" screen when the user tries to hide the last item shown in a menu section, which would leave the section empty. -->
   <string name="edit_menu_items_section_cannot_be_empty">Bölüm boş bırakılamaz</string>
+  <!-- Alert message shown in the "Edit menu items" screen when the user tries to hide an item of the browser menu which cannot be hidden. -->
+  <string name="edit_menu_items_item_cannot_be_hidden">Bu menü düğmesi gizlenemez</string>
   <!-- Customize menu screen - Accessibility description - name of the menu section that groups the Back, Forward, Share and Refresh buttons. Read aloud after "Section", followed by the button names ("Section “Page controls”: Back, Forward, Share, Refresh"). -->
   <string name="browser_menu_section_page_controls">Sayfa düğmeleri</string>
   <!-- Customize menu screen - Accessibility description - name of the menu section that groups the page tools (Bookmark page, Find in page, Desktop site, Extensions, etc.). Read aloud after "Section", followed by the tool names ("Section “Tools”: Bookmark page, Find in page…"). -->
@@ -1211,6 +1215,12 @@
   <string name="preferences_enable_sync_summary_sync_enabled">Verileriniz yedeklenir ve eşitlenen cihazlarınızdan erişilebilir.</string>
   <!-- Preference summary for the toggle that turns sync on or off for the device, shown when sync is off. It explains where synced data comes from. -->
   <string name="preferences_enable_sync_summary_sync_disabled_2">Hesabınızdaki kayıtlı veriler kullanılıyor.</string>
+  <!-- Title of the confirmation dialog for turning sync off on the current device. -->
+  <string name="preferences_turn_off_sync_dialog_title">Bu cihazda eşitleme kapatılsın mı?</string>
+  <!-- Message shown before turning sync off on the current device. -->
+  <string name="preferences_turn_off_sync_dialog_message">Bu cihazdaki veriler artık hesabınızla eşitlenmeyecektir. Hiçbir veri silinmeyecektir.</string>
+  <!-- Button that confirms turning sync off on the current device. -->
+  <string name="preferences_turn_off_sync_dialog_confirm">Eşitlemeyi kapat</string>
   <!-- Summary for the sync preference category. -->
   <string name="preferences_sync_category_summary">Bağlı tüm cihazlarınızda nelerin eşitleneceğini yönetin</string>
   <!-- Summary for the sync preference category, when user has disabled all synchronisation items. -->
@@ -1626,6 +1636,8 @@
   <string name="create_tab_group_content_description">Sekme grubu oluştur</string>
   <!-- Text for the tab search bar placeholder -->
   <string name="tab_manager_search_bar_placeholder">Sekmelerimde ara</string>
+  <!-- Text for the tab search bar placeholder when searching open private tabs -->
+  <string name="tab_manager_search_bar_placeholder_private">Gizli sekmelerde ara</string>
   <!-- Text shown in the menu to view recently closed tabs -->
   <string name="tab_tray_menu_recently_closed">Son kapatılan sekmeler</string>
   <!-- Text shown in the menu to select all tabs. -->
@@ -1720,6 +1732,8 @@
   <string name="create_tab_group_form_default_name">Grup %d</string>
   <!-- Label for the tab group name field in the bottom sheet to create or edit a tab group. -->
   <string name="create_tab_group_name_label">Adı</string>
+  <!-- Create or edit tab group: Accessibility label for the set of color options that the user can pick from to assign to the tab group. -->
+  <string name="create_tab_group_color_label">Renk</string>
   <!-- Title for adding more tabs to a tab group. -->
   <string name="add_to_tab_group_title">Gruba ekle</string>
   <!-- Content Description for closing the "Add to Tab Group" panel. -->
@@ -4628,12 +4642,23 @@
   -->
   <string name="wrexham_afc_team_name">Wrexham AFC</string>
   <!--
+    Title of the sports widget, displayed when the user is being onboarded to the wrexham widget.
+    %1$s is the team name (for example, "Wrexham AFC")..
+  -->
+  <string name="wrex_widget_onboarding_title">%1$s takımını takip edin</string>
+  <!--
     Body of the sports widget, displayed when the user is being onboarded to the Wrexham widget.
     Includes results, live scores for the Wrexham AFC club.
   -->
   <string name="wrex_widget_onboarding_description">Canlı maç gelişmelerini ve daha fazlasını alın.</string>
   <!-- Label for the button in the Wrexham sports widget. -->
   <string name="wrex_widget_get_started">Başla</string>
+  <!--
+    Title of the sports widget, displayed when the current season is over and there are no upcoming matches. Similar to the expression
+    "until next time" used at the end of a show, it uses playful language and the match "kick-off" reference to convey that the widget will be
+    back with matches and standings when the next season starts.
+  -->
+  <string name="wrex_widget_offboarding_title">Bir sonraki maçta görüşürüz</string>
   <!--
     Body of the sports widget, displayed when the current season is over and there are no upcoming matches. Conveys the user should come back
     later for match information (when the next season starts).
