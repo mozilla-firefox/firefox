@@ -952,6 +952,11 @@ void APZCTesterBase::PinchWithTouchInput(const RefPtr<InputReceiver>& aTarget,
   const float pinchLengthY = aOptions.mVertical ? pinchLength : 0;
   const float pinchLengthScaledY = aOptions.mVertical ? pinchLengthScaled : 0;
 
+  ScreenIntPoint pinchStartPoint1(aFocus.x - int32_t(pinchLengthX),
+                                  aFocus.y - int32_t(pinchLengthY));
+  ScreenIntPoint pinchStartPoint2(aFocus.x + int32_t(pinchLengthX),
+                                  aFocus.y + int32_t(pinchLengthY));
+
   // Even if the caller doesn't care about the block id, we need it to set the
   // allowed touch behaviour below, so make sure aOutInputBlockId is non-null.
   uint64_t blockId;
@@ -968,8 +973,10 @@ void APZCTesterBase::PinchWithTouchInput(const RefPtr<InputReceiver>& aTarget,
 
   MultiTouchInput mtiStart =
       MultiTouchInput(MultiTouchInput::MULTITOUCH_START, 0, mcc->Time(), 0);
-  mtiStart.mTouches.AppendElement(CreateSingleTouchData(inputId, aFocus));
-  mtiStart.mTouches.AppendElement(CreateSingleTouchData(inputId + 1, aFocus));
+  mtiStart.mTouches.AppendElement(
+      CreateSingleTouchData(inputId, pinchStartPoint1));
+  mtiStart.mTouches.AppendElement(
+      CreateSingleTouchData(inputId + 1, pinchStartPoint2));
   APZEventResult result;
   result = aTarget->ReceiveInputEvent(mtiStart);
   if (aOptions.mOutInputBlockId) {
@@ -989,24 +996,6 @@ void APZCTesterBase::PinchWithTouchInput(const RefPtr<InputReceiver>& aTarget,
 
   mcc->AdvanceBy(aOptions.mTimeBetweenTouchEvents);
 
-  ScreenIntPoint pinchStartPoint1(aFocus.x - int32_t(pinchLengthX),
-                                  aFocus.y - int32_t(pinchLengthY));
-  ScreenIntPoint pinchStartPoint2(aFocus.x + int32_t(pinchLengthX),
-                                  aFocus.y + int32_t(pinchLengthY));
-
-  MultiTouchInput mtiMove1 =
-      MultiTouchInput(MultiTouchInput::MULTITOUCH_MOVE, 0, mcc->Time(), 0);
-  mtiMove1.mTouches.AppendElement(
-      CreateSingleTouchData(inputId, pinchStartPoint1));
-  mtiMove1.mTouches.AppendElement(
-      CreateSingleTouchData(inputId + 1, pinchStartPoint2));
-  result = aTarget->ReceiveInputEvent(mtiMove1);
-  if (aOptions.mOutEventStatuses) {
-    (*aOptions.mOutEventStatuses)[1] = result.GetStatus();
-  }
-
-  mcc->AdvanceBy(aOptions.mTimeBetweenTouchEvents);
-
   // Pinch instantly but move in steps.
   const int numSteps = 3;
   auto stepVector = (secondFocus - aFocus) / numSteps;
@@ -1022,7 +1011,10 @@ void APZCTesterBase::PinchWithTouchInput(const RefPtr<InputReceiver>& aTarget,
         CreateSingleTouchData(inputId, stepPoint1));
     mtiMoveStep.mTouches.AppendElement(
         CreateSingleTouchData(inputId + 1, stepPoint2));
-    (void)aTarget->ReceiveInputEvent(mtiMoveStep);
+    result = aTarget->ReceiveInputEvent(mtiMoveStep);
+    if (k == 1 && aOptions.mOutEventStatuses) {
+      (*aOptions.mOutEventStatuses)[1] = result.GetStatus();
+    }
 
     mcc->AdvanceBy(aOptions.mTimeBetweenTouchEvents);
   }

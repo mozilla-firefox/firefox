@@ -317,7 +317,7 @@ TEST_F(APZCPinchGestureDetectorTester, Panning_TwoFingerFling_ZoomDisabled) {
 
   // Perform a two finger pan
   PinchWithTouchInput(apzc, ScreenIntPoint(100, 200), 1,
-                      PinchOptions().SecondFocus(ScreenIntPoint(100, 100)));
+                      PinchOptions().SecondFocus(ScreenIntPoint(100, 0)));
 
   // Expect to be in a flinging state
   apzc->AssertStateIsFling();
@@ -369,11 +369,11 @@ TEST_F(APZCPinchGestureDetectorTester,
   PinchWithTouchInput(apzc, ScreenIntPoint(100, 200), 1,
                       PinchOptions()
                           .Flags(PinchFlags::LiftFinger2)
-                          .SecondFocus(ScreenIntPoint(100, 100)));
+                          .SecondFocus(ScreenIntPoint(100, 0)));
 
   // Lift second finger after a pause
   mcc->AdvanceBy(TimeDuration::FromMilliseconds(50));
-  TouchUp(apzc, ScreenIntPoint(100, 100), mcc->Time());
+  TouchUp(apzc, ScreenIntPoint(100, 0), mcc->Time());
 
   // This gesture should activate the pinch lock, and result
   // in a fling even if the page is zoomable.
@@ -391,11 +391,11 @@ TEST_F(APZCPinchGestureDetectorTester,
   PinchWithTouchInput(apzc, ScreenIntPoint(100, 200), 1,
                       PinchOptions()
                           .Flags(PinchFlags::LiftFinger2)
-                          .SecondFocus(ScreenIntPoint(100, 100)));
+                          .SecondFocus(ScreenIntPoint(100, 0)));
 
   // Lift second finger after a pause
   mcc->AdvanceBy(TimeDuration::FromMilliseconds(50));
-  TouchUp(apzc, ScreenIntPoint(100, 100), mcc->Time());
+  TouchUp(apzc, ScreenIntPoint(100, 0), mcc->Time());
 
   // This gesture should activate the pinch lock and result in a fling
   apzc->AssertStateIsFling();
@@ -516,9 +516,8 @@ TEST_F(APZCPinchGestureDetectorTester, Pinch_APZZoom_Disabled) {
 
   // With apz_allow_zooming false, we expect the NotifyPinchGesture function to
   // get called as the pinch progresses, but the metrics shouldn't change.
-  EXPECT_CALL(*mcc,
-              NotifyPinchGesture(PinchGestureInput::PINCHGESTURE_START,
-                                 apzc->GetGuid(), _, LayoutDeviceCoord(0), _))
+  EXPECT_CALL(*mcc, NotifyPinchGesture(PinchGestureInput::PINCHGESTURE_START,
+                                       apzc->GetGuid(), _, _, _))
       .Times(1);
   EXPECT_CALL(*mcc, NotifyPinchGesture(PinchGestureInput::PINCHGESTURE_SCALE,
                                        apzc->GetGuid(), _, _, _))
@@ -622,8 +621,9 @@ TEST_F(APZCPinchTester, Pinch_TwoFinger_APZZoom_Disabled_Bug1354185) {
   apzc->SetFrameMetrics(GetPinchableFrameMetrics());
   MakeApzcUnzoomable();
 
-  // We expect a repaint request for scrolling.
-  EXPECT_CALL(*mcc, RequestContentRepaint(_)).Times(1);
+  // We expect two repaint requests for scrolling triggered by
+  // a PINCHGESTURE_START and a PINCHGESTURE_SCALE respectively.
+  EXPECT_CALL(*mcc, RequestContentRepaint(_)).Times(2);
 
   // Send only the PINCHGESTURE_START and PINCHGESTURE_SCALE events,
   // in order to trigger a call to AsyncPanZoomController::OnScale
