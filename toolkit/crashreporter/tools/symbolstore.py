@@ -136,6 +136,70 @@ class VCSFileInfo:
 rootRegex = re.compile(r"^\S+?:/+(?:[^\s/]*@)?(\S+)$")
 
 
+# Static initializers, as created by clang and gcc have symbols that start
+# with "_GLOBAL_sub". MSVC creates `dynamic initializer for '...'` symbols.
+STATIC_INITIALIZER_MARKERS = ("_GLOBAL__sub_", "`dynamic initializer for '")
+
+
+def find_all(text, sub, end):
+    """Yields the offsets of all the occurrences of sub in text[:end]."""
+    i = text.find(sub, 0, end)
+    while i != -1:
+        yield i
+        i = text.find(sub, i + 1, end)
+
+
+def count_static_initializers(text, end):
+    """Counts the FUNC records of text[:end] which are static initializers."""
+    lines = {
+        text.rfind("\n", 0, i) + 1
+        for marker in STATIC_INITIALIZER_MARKERS
+        for i in find_all(text, marker, end)
+    }
+    return sum(text.startswith("FUNC ", start) for start in lines)
+
+
+PROCESSED_RECORDS = ("FILE ", "INFO CODE_ID ")
+
+
+class SymbolsCopier:
+    """Copies the dump_syms output from src to dst. The INFO and FILE records
+    all come first in the Breakpad format: those starting with one of
+    PROCESSED_RECORDS are yielded for the caller to write. The rest is copied
+    in big chunks, counting the static initializers in ctors when count_ctors
+    is set."""
+
+    READ_SIZE = 64 * 1024
+
+    def __init__(self, src, dst, count_ctors):
+        self.src = src
+        self.dst = dst
+        self.count_ctors = count_ctors
+        self.ctors = 0
+
+    def __iter__(self):
+        for line in self.src:
+            if line.startswith(PROCESSED_RECORDS):
+                yield line
+            elif line.startswith("INFO "):
+                self.dst.write(line)
+            else:
+                self.copy_rest(line)
+                return
+
+    def copy_rest(self, text):
+        while True:
+            chunk = self.src.read(self.READ_SIZE)
+            text += chunk
+            end = text.rfind("\n") + 1 if chunk else len(text)
+            if self.count_ctors:
+                self.ctors += count_static_initializers(text, end)
+            self.dst.write(text[:end])
+            if not chunk:
+                return
+            text = text[end:]
+
+
 def read_output(*args):
     (stdout, _) = subprocess.Popen(
         args=args, universal_newlines=True, stdout=subprocess.PIPE
@@ -671,7 +735,8 @@ class Dumper:
                 f = open(full_path, "w")
                 f.write(module_line)
                 # now process the rest of the output
-                for line in proc.stdout:
+                symbols = SymbolsCopier(proc.stdout, f, count_ctors)
+                for line in symbols:
                     if line.startswith("FILE"):
                         # FILE index filename
                         (x, index, filename) = line.rstrip().split(None, 2)
@@ -733,19 +798,7 @@ class Dumper:
                         if len(bits) == 4:
                             code_id, code_file = bits[2:]
                         f.write(line)
-                    else:
-                        if count_ctors and line.startswith("FUNC "):
-                            # Static initializers, as created by clang and gcc
-                            # have symbols that start with "_GLOBAL_sub"
-                            if "_GLOBAL__sub_" in line:
-                                ctors += 1
-                            # MSVC creates `dynamic initializer for '...'`
-                            # symbols.
-                            elif "`dynamic initializer for '" in line:
-                                ctors += 1
-
-                        # pass through all other lines unchanged
-                        f.write(line)
+                ctors = symbols.ctors
                 f.close()
                 retcode = proc.wait()
                 if retcode != 0:
