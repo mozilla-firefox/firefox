@@ -89,7 +89,7 @@ assert "safe17" not in hazmap
 assert "safe18" not in hazmap
 assert "safe19" not in hazmap
 assert "unsafe_std1" in hazmap
-assert "safe_std2" in hazmap  # Known gap: should not be a hazard.
+assert "safe_std2" not in hazmap
 assert "safe_std3" in hazmap  # Known gap: should not be a hazard.
 assert "safe_std4" not in hazmap
 assert "unsafe_std5" not in hazmap  # Known gap: should be a hazard.
