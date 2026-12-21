@@ -7837,7 +7837,8 @@ static bool HasOptimizableLastIndexSlot(RegExpObject* regexp, JSContext* cx) {
 
 // Returns the RegExp stub used by the optimized code path for this intrinsic.
 // We store a pointer to this in the IC stub to ensure GC doesn't discard it.
-static JitCode* GetOrCreateRegExpStub(JSContext* cx, InlinableNative native) {
+static JitCode* GetOrCreateRegExpStub(JSContext* cx, InlinableNative native,
+                                      bool useGlobalSearcherStub = false) {
 #ifdef ENABLE_PORTABLE_BASELINE_INTERP
   return nullptr;
 #else
@@ -7862,7 +7863,13 @@ static JitCode* GetOrCreateRegExpStub(JSContext* cx, InlinableNative native) {
       kind = JitZone::StubKind::RegExpMatcher;
       break;
     case InlinableNative::RegExpSearcher:
+#  ifdef NIGHTLY_BUILD
+      kind = useGlobalSearcherStub ? JitZone::StubKind::RegExpGlobalSearcher
+                                   : JitZone::StubKind::RegExpSearcher;
+#  else
+      MOZ_ASSERT(!useGlobalSearcherStub);
       kind = JitZone::StubKind::RegExpSearcher;
+#  endif
       break;
     default:
       MOZ_CRASH("Unexpected native");
@@ -7981,12 +7988,11 @@ AttachDecision InlinableNativeIRGenerator::tryAttachRegExpMatcherSearcher(
   MOZ_ASSERT(argsLength() == 3 || (native == InlinableNative::RegExpSearcher &&
                                    hasUseGlobalCacheArg));
   MOZ_ASSERT_IF(hasUseGlobalCacheArg, arg(3).isBoolean());
-  if (hasUseGlobalCacheArg &&
-      JS::Prefs::experimental_regexp_global_mode_cache()) {
-    return AttachDecision::NoAction;
-  }
+  bool useGlobalSearcherStub =
+      hasUseGlobalCacheArg && IsRegExpGlobalModeCacheEnabled();
 #else
   MOZ_ASSERT(argsLength() == 3);
+  constexpr bool useGlobalSearcherStub = false;
 #endif
   MOZ_ASSERT(arg(0).isObject());
   MOZ_ASSERT(arg(1).isString());
@@ -7997,7 +8003,7 @@ AttachDecision InlinableNativeIRGenerator::tryAttachRegExpMatcherSearcher(
     return AttachDecision::NoAction;
   }
 
-  JitCode* stub = GetOrCreateRegExpStub(cx_, native);
+  JitCode* stub = GetOrCreateRegExpStub(cx_, native, useGlobalSearcherStub);
   if (!stub) {
     return AttachDecision::NoAction;
   }
@@ -8024,6 +8030,16 @@ AttachDecision InlinableNativeIRGenerator::tryAttachRegExpMatcherSearcher(
       break;
 
     case InlinableNative::RegExpSearcher:
+#ifdef NIGHTLY_BUILD
+      if (useGlobalSearcherStub) {
+        ValOperandId arg3Id = loadArgumentIntrinsic(ArgumentKind::Arg3);
+        BooleanOperandId useGlobalModeCacheId = writer.guardToBoolean(arg3Id);
+        writer.callRegExpGlobalSearcherResult(reId, inputId, lastIndexId,
+                                              useGlobalModeCacheId, stub);
+        trackAttached("RegExpGlobalSearcher");
+        break;
+      }
+#endif
       writer.callRegExpSearcherResult(reId, inputId, lastIndexId, stub);
       trackAttached("RegExpSearcher");
       break;

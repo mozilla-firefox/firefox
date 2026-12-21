@@ -21,6 +21,7 @@
 #include "jit/JitCode.h"
 #include "jit/JitOptions.h"
 #include "js/AllocPolicy.h"
+#include "js/Prefs.h"
 #include "js/RegExpFlags.h"  // JS::RegExpFlag, JS::RegExpFlags
 #include "js/UbiNode.h"
 #include "js/Vector.h"
@@ -60,6 +61,17 @@ struct RegExpRunStatus {
 
   explicit constexpr operator int32_t() const { return status_; }
 };
+
+#ifdef NIGHTLY_BUILD
+inline bool IsRegExpGlobalModeCacheEnabled() {
+#  ifdef JS_CODEGEN_X86
+  // The RegExpGlobalSearcher stub needs more registers than x86 has.
+  return false;
+#  else
+  return JS::Prefs::experimental_regexp_global_mode_cache();
+#  endif
+}
+#endif
 
 inline bool IsNativeRegExpEnabled() {
   return jit::HasJitBackend() && jit::JitOptions.nativeRegExp;

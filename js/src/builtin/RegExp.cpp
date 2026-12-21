@@ -1757,7 +1757,7 @@ bool js::MaybeAcquireGlobalRegExpCache(JSContext* cx, unsigned argc,
 
   auto& cache = cx->regExpGlobalCacheData.ref();
   // TODO: Support unicode regexps (see Bug 2102416)
-  bool useCache = JS::Prefs::experimental_regexp_global_mode_cache() &&
+  bool useCache = IsRegExpGlobalModeCacheEnabled() &&
                   !(flags & REGEXP_ANY_UNICODE_MASK) && !cache.inUse;
   if (useCache) {
     cache.inUse = true;
@@ -1791,14 +1791,15 @@ bool js::RegExpReleaseGlobalCache(JSContext* cx, unsigned argc, Value* vp) {
  */
 bool js::RegExpSearcherRaw(JSContext* cx, HandleObject regexp,
                            HandleString input, int32_t lastIndex,
-                           int32_t* result) {
+                           bool useGlobalModeCache, int32_t* result) {
   if (!cx->maybeReportDelayedOverRecursed()) {
     return false;
   }
 
   MOZ_ASSERT(lastIndex >= 0 && size_t(lastIndex) <= input->length());
 
-  return RegExpSearcherImpl(cx, regexp, input, lastIndex, false, result);
+  return RegExpSearcherImpl(cx, regexp, input, lastIndex, useGlobalModeCache,
+                            result);
 }
 
 bool js::RegExpSearcherLastLimit(JSContext* cx, unsigned argc, Value* vp) {
