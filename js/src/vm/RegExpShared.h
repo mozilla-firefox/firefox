@@ -219,7 +219,7 @@ class RegExpShared
 
   static RegExpRunStatus executeAtom(MutableHandleRegExpShared re,
                                      Handle<JSLinearString*> input,
-                                     size_t start, VectorMatchPairs* matches);
+                                     size_t start, MatchPairs* matches);
 
   // Execute this RegExp on input starting from searchIndex, filling in matches.
   static RegExpRunStatus execute(JSContext* cx, MutableHandleRegExpShared res,
