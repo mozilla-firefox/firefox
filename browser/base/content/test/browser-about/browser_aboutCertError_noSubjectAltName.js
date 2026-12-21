@@ -3,9 +3,9 @@
 
 "use strict";
 
-const BROWSER_NAME = document
-  .getElementById("bundle_brand")
-  .getString("brandShortName");
+const BROWSER_NAME = Services.strings
+  .createBundle("chrome://branding/locale/brand.properties")
+  .GetStringFromName("brandShortName");
 const UNKNOWN_ISSUER = "https://no-subject-alt-name.example.com:443";
 
 const checkAdvancedAndGetTechnicalInfoText = async useFelt => {

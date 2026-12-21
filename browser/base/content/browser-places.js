@@ -1469,11 +1469,6 @@ var BookmarkingUI = {
     return BrowserPageActions.panelAnchorNodeForAction(action);
   },
 
-  get stringbundleset() {
-    delete this.stringbundleset;
-    return (this.stringbundleset = document.getElementById("stringbundleset"));
-  },
-
   get toolbar() {
     delete this.toolbar;
     return (this.toolbar = document.getElementById("PersonalToolbar"));

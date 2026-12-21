@@ -137,7 +137,7 @@ add_task(async function () {
   await finishObservingLabelChanges();
   is(
     document.title,
-    document.getElementById("bundle_brand").getString("brandFullName"),
+    await document.l10n.formatValue("browser-main-window-default-title"),
     "title bar doesn't display content title since page doesn't have one"
   );
 
