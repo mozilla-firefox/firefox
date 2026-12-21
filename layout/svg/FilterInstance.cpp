@@ -196,6 +196,12 @@ WrFiltersStatus FilterInstance::BuildWebRenderFiltersImpl(
     return WrFiltersStatus::DISABLED_FOR_PERFORMANCE;
   }
 
+  if (instance.mFilterDescription.mPrimitives.IsEmpty()) {
+    // A filter without any primitive paints nothing.
+    aWrFilters.post_filters_clip = Some(nsRect());
+    return WrFiltersStatus::CHAIN;
+  }
+
   size_t primitiveCount = instance.mFilterDescription.mPrimitives.Length();
 
   aWrFilters.filters.SetCapacity(primitiveCount * 2 + 1);
@@ -1266,6 +1272,12 @@ WrFiltersStatus FilterInstance::BuildWebRenderSVGFiltersImpl(
   if (instance.mFilterDescription.mPrimitives.Length() >
       StaticPrefs::gfx_webrender_max_filter_ops_per_chain()) {
     return WrFiltersStatus::DISABLED_FOR_PERFORMANCE;
+  }
+
+  if (instance.mFilterDescription.mPrimitives.IsEmpty()) {
+    // A filter without any primitive paints nothing.
+    aWrFilters.post_filters_clip = Some(nsRect());
+    return WrFiltersStatus::SVGFE;
   }
 
   // We have to remap the input nodes to a possibly larger number of output

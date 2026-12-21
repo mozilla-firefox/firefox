@@ -1616,6 +1616,14 @@ class nsDisplayListBuilder {
 
   bool HitTestIsForVisibility() const { return mVisibleThreshold.isSome(); }
 
+  /**
+   * Whether this is a hit-test for event targeting, where filters shouldn't
+   * affect the geometry of filtered frames.
+   */
+  bool HitTestIgnoresFilters() const {
+    return IsForEventDelivery() && !HitTestIsForVisibility();
+  }
+
   float VisibilityThreshold() const {
     MOZ_DIAGNOSTIC_ASSERT(HitTestIsForVisibility());
     return mVisibleThreshold.valueOr(1.0f);

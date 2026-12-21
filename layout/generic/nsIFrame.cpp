@@ -3400,10 +3400,13 @@ void nsIFrame::BuildDisplayListForStackingContext(
   const nsRect visibleRectOutsideSVGEffects = visibleRect;
   nsDisplayList hoistedScrollInfoItemsStorage;
   if (usingSVGEffects) {
-    dirtyRect =
-        SVGIntegrationUtils::GetRequiredSourceForInvalidArea(this, dirtyRect);
-    visibleRect =
-        SVGIntegrationUtils::GetRequiredSourceForInvalidArea(this, visibleRect);
+    // If we're hit-testing, we need to keep the full bounds.
+    if (!aBuilder->HitTestIgnoresFilters()) {
+      dirtyRect =
+          SVGIntegrationUtils::GetRequiredSourceForInvalidArea(this, dirtyRect);
+      visibleRect = SVGIntegrationUtils::GetRequiredSourceForInvalidArea(
+          this, visibleRect);
+    }
     aBuilder->EnterSVGEffectsContents(this, &hoistedScrollInfoItemsStorage);
   }
 
@@ -8738,7 +8741,9 @@ static nsRect ComputeEffectsRect(nsIFrame* aFrame, const nsRect& aOverflowRect,
     if (aFrame->StyleEffects()->HasFilters()) {
       aFrame->SetOrUpdateDeletableProperty(nsIFrame::PreEffectsBBoxProperty(),
                                            r);
-      r = SVGUtils::GetPostFilterInkOverflowRect(aFrame, aOverflowRect);
+      // Make sure not to drop the pre-filter area, since filters don't affect
+      // hit-testing, and we need the pre-filter rect for hit-testing.
+      r.UnionRect(r, SVGUtils::GetPostFilterInkOverflowRect(aFrame, r));
     }
     return r;
   }
@@ -8784,7 +8789,9 @@ static nsRect ComputeEffectsRect(nsIFrame* aFrame, const nsRect& aOverflowRect,
 
   if (SVGIntegrationUtils::UsingOverflowAffectingEffects(aFrame)) {
     aFrame->SetOrUpdateDeletableProperty(nsIFrame::PreEffectsBBoxProperty(), r);
-    r = SVGIntegrationUtils::ComputePostEffectsInkOverflowRect(aFrame, r);
+    // See the SVG path for why unioning rather than overriding.
+    r.UnionRect(
+        r, SVGIntegrationUtils::ComputePostEffectsInkOverflowRect(aFrame, r));
   }
 
   return r;
