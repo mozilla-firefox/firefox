@@ -3251,7 +3251,8 @@ export class Tabbrowser {
   /**
    * Labels a tab before it has loaded anything, as when restoring a session.
    * A tab that had no label keeps this one until it has a content title of its
-   * own, rather than showing its URL while it loads.
+   * own or finishes loading without one, rather than showing its URL while it
+   * loads.
    *
    * @param {MozTabbrowserTab} aTab
    *   The tab to label.
@@ -3292,6 +3293,16 @@ export class Tabbrowser {
   }
 
   /**
+   * Lets `setTabTitle` replace a label set by `setInitialTabTitle` even
+   * without a content title, once the load it was set for has finished.
+   *
+   * @param {MozTabbrowserTab} aTab
+   */
+  releaseInitialTabTitle(aTab) {
+    Tabbrowser.#tabsWithInitialTitle.delete(aTab);
+  }
+
+  /**
    * Matches a base64 data URI. A tab label longer than 500 characters gets
    * truncated when it is such a URI, since unescaping or displaying it whole
    * can hang the browser.
@@ -3325,7 +3336,7 @@ export class Tabbrowser {
    * localized customize-mode title. Without a printable title, the label
    * falls back to the browser's URL, and for a blank page to the empty tab
    * title. A label set by `setInitialTabTitle` stays until the tab has a
-   * content title.
+   * content title or finishes loading without one.
    *
    * @param {MozTabbrowserTab} aTab
    * @returns {boolean}
@@ -3342,7 +3353,7 @@ export class Tabbrowser {
     }
 
     // Don't replace an initially set label with the URL while the tab
-    // is loading.
+    // is loading. If it finishes loading without a title, it has none.
     if (Tabbrowser.#tabsWithInitialTitle.has(aTab)) {
       if (!title) {
         return false;
@@ -12322,6 +12333,9 @@ class TabProgressListener {
           }
         } else if (isSuccessful) {
           this._browser.setLoadStartedSinceUrlbarOverride(false);
+          if (!ignoreBlank) {
+            this.#tabbrowser.releaseInitialTabTitle(this._tab);
+          }
         }
       }
 
