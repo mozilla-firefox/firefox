@@ -52,18 +52,18 @@ inline uint8_t* TryToGenerateRandomDataForPlaceholderCanvasData() {
  * @param[in]   size        Size of output buffer
  * @param[out]  buffer      Output buffer
  */
-inline void FillPlaceholderCanvas(uint8_t* randomData, uint32_t size,
+inline void FillPlaceholderCanvas(uint8_t* randomData, size_t size,
                                   uint8_t* buffer) {
   if (!randomData) {
     memset(buffer, 0xFF, size);
     return;
   }
-  auto remaining_to_fill = size;
-  auto index = 0;
+  size_t remaining_to_fill = size;
+  size_t index = 0;
   while (remaining_to_fill > 0) {
-    auto bytes_to_write = (remaining_to_fill > RANDOM_BYTES_TO_SAMPLE)
-                              ? RANDOM_BYTES_TO_SAMPLE
-                              : remaining_to_fill;
+    size_t bytes_to_write = (remaining_to_fill > RANDOM_BYTES_TO_SAMPLE)
+                                ? RANDOM_BYTES_TO_SAMPLE
+                                : remaining_to_fill;
     memcpy(buffer + (index * RANDOM_BYTES_TO_SAMPLE), randomData,
            bytes_to_write);
     remaining_to_fill -= bytes_to_write;
@@ -87,7 +87,7 @@ inline void FillPlaceholderCanvas(uint8_t* randomData, uint32_t size,
  * @param[in]   size    Size of output buffer
  * @param[out]  buffer  Output buffer
  */
-inline void GeneratePlaceholderCanvasData(uint32_t size, uint8_t* buffer) {
+inline void GeneratePlaceholderCanvasData(size_t size, uint8_t* buffer) {
   uint8_t* randomData = TryToGenerateRandomDataForPlaceholderCanvasData();
   FillPlaceholderCanvas(randomData, size, buffer);
 }
