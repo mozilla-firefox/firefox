@@ -920,6 +920,60 @@ function parseTypeName(typeName) {
     return { type, namespace, classname, is_specialized }
 }
 
+// Return whether an edge moves the value of a variable into a temporary that
+// is then consumed, eg `consume(std::move(var))`. This both uses the variable's
+// value and ends its live range.
+function edgeMovesVariableOut(ffg, edge, decl, body)
+{
+    if (edge.Kind != "Call")
+        return false;
+
+    if (matchEdgeCall(edge, (calleeName, argExprs, lhs) => {
+        return calleeName[1] == 'move' && calleeName[0].includes('std::move(') &&
+            expressionIsDeclaredVariable(argExprs[0], decl) &&
+            lhs &&
+            lhs.Kind == 'Var' &&
+            lhs.Variable.Kind == 'Temp';
+    })) {
+        // temp = std::move(var)
+        //
+        // If var is a UniquePtr, and we pass it into something that takes
+        // ownership, then it should be considered to be invalid. Example:
+        //
+        //     consume(std::move(var));
+        //
+        // where consume takes a UniquePtr. This will compile to something like
+        //
+        //     UniquePtr* __temp_1 = &std::move(var);
+        //     UniquePtr&& __temp_2(*temp_1); // move constructor
+        //     consume(__temp_2);
+        //     ~UniquePtr(__temp_2);
+        //
+        // The line commented with "// move constructor" is a result of passing
+        // a UniquePtr as a parameter. If consume() took a UniquePtr&&
+        // directly, this would just be:
+        //
+        //     UniquePtr* __temp_1 = &std::move(var);
+        //     consume(__temp_1);
+        //
+        // which is not guaranteed to move from the reference. It might just
+        // ignore the parameter. We can't predict what consume(UniquePtr&&)
+        // will do. We do know that UniquePtr(UniquePtr&& other) moves out of
+        // `other`.
+        //
+        // The std::move() technically is irrelevant, but because we only care
+        // about bare variables, it has to be used, which is fortunate because
+        // the UniquePtr&& constructor operates on a temporary, not the
+        // variable we care about.
+
+        const lhs = edge.Exp[1].Variable;
+        if (basicBlockEatsVariable(ffg, lhs, body, edge.Index[1]))
+          return true;
+    }
+
+    return false;
+}
+
 // Return whether an edge "clears out" a variable's value for the following
 // statements. A simple example would be
 //
@@ -975,47 +1029,8 @@ function edgeEndsValueLiveRange(ffg, edge, decl, body)
         return true;
     }
 
-    if (matchEdgeCall(edge, (calleeName, argExprs, lhs) => {
-        return calleeName[1] == 'move' && calleeName[0].includes('std::move(') &&
-            expressionIsDeclaredVariable(argExprs[0], decl) &&
-            lhs &&
-            lhs.Kind == 'Var' &&
-            lhs.Variable.Kind == 'Temp';
-    })) {
-        // temp = std::move(var)
-        //
-        // If var is a UniquePtr, and we pass it into something that takes
-        // ownership, then it should be considered to be invalid. Example:
-        //
-        //     consume(std::move(var));
-        //
-        // where consume takes a UniquePtr. This will compile to something like
-        //
-        //     UniquePtr* __temp_1 = &std::move(var);
-        //     UniquePtr&& __temp_2(*temp_1); // move constructor
-        //     consume(__temp_2);
-        //     ~UniquePtr(__temp_2);
-        //
-        // The line commented with "// move constructor" is a result of passing
-        // a UniquePtr as a parameter. If consume() took a UniquePtr&&
-        // directly, this would just be:
-        //
-        //     UniquePtr* __temp_1 = &std::move(var);
-        //     consume(__temp_1);
-        //
-        // which is not guaranteed to move from the reference. It might just
-        // ignore the parameter. We can't predict what consume(UniquePtr&&)
-        // will do. We do know that UniquePtr(UniquePtr&& other) moves out of
-        // `other`.
-        //
-        // The std::move() technically is irrelevant, but because we only care
-        // about bare variables, it has to be used, which is fortunate because
-        // the UniquePtr&& constructor operates on a temporary, not the
-        // variable we care about.
-
-        const lhs = edge.Exp[1].Variable;
-        if (basicBlockEatsVariable(ffg, lhs, body, edge.Index[1]))
-          return true;
+    if (edgeMovesVariableOut(ffg, edge, decl, body)) {
+        return true;
     }
 
     const callee = edge.Exp[0];
