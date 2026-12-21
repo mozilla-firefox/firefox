@@ -17,7 +17,8 @@
 #       --action            => Can be either `run-tests` (default) or `build-without-testing`, or `run` (which runs it locally with `./mach run`)
 #       --firefox-dir       => Working mozilla-central directory
 #                              https://firefox-source-docs.mozilla.org/contributing/contribution_quickref.html
-#       --as-commit         => Commit to the `application-services` repository.
+#       --as-commit         => Commit to the `application-services` repository to be vendored, with the commit hash as an argument (eg: `--as-commit 123456`). Either `--as-commit` or `--use-head` is required.
+#       --use-head          => Uses the current HEAD commit for the application-services vendor.  Either `--as-commit` or `--use-head` is required.
 #       --mozconfig         => Absolute path to the mozconfig file to be used.
 #       --verbose           => Includes the stdout of subprocesses (like the xcodebuild output, or other bootstrapping scripts)
 #       --clean-up          => Whether to perform the on-success cleanup step at the end of a successful build (default is True). This clean-up step happens either way on an error or graceful exit (such as with `--action run`).
@@ -44,9 +45,13 @@ MOZILLA_FF_GRADLE_PROPERTIES_PATH = "gradle.properties"
 COMPONENTS_FOLDER_AS_SUBPATH = "components"
 COMPONENTS_FOLDER_MC_SUBPATH = "third_party/application-services/components"
 
+def get_git_revision_hash() -> str:
+    return subprocess.check_output(['git', 'rev-parse', 'HEAD']).decode('ascii').strip()
+
 def build_against_desktop(
     firefox_dir,
     as_commit,
+    use_head,
     moz_config_location,
     test_name,
     ignore_modified,
@@ -68,6 +73,20 @@ def build_against_desktop(
     if not dir_file_sanity_check(
         app_services_path, "application-services", ["megazords", "components"]
     ):
+        return False
+
+    # Fail if there are uncommitted changes- because a vendor is required (eg: a commit), these changes will not be passed to M-C correctly.
+    step_msg("Checking for sanity of application-services repository...")
+    if run_cmd_is_successful(
+        "git status --porcelain",
+        cwd=app_services_path,
+        shell=True,
+        stdout=subprocess_stdout,
+        stderr=subprocess_stderr,
+    ):
+        err_msg(
+            "There are uncommitted changes in `application-services` that would not be tested on desktop in a vendor. Please commit all changes before trying again (and either pass `--use-head` or `--as-commit [COMMIT HASH]`)."
+        )
         return False
 
     # MOZCONFIG handling.
@@ -116,7 +135,16 @@ def build_against_desktop(
         return False
 
     # The vendoring step
-    step_msg("Vendoring commit: `{as_commit}`...")
+    # Use head if applicable
+    if use_head:
+        as_commit = get_git_revision_hash()
+    if not as_commit:
+        err_msg(
+            "No vendor-able application-service commit is available. Ensure `--as-commit [HASH]` or `--use-head` is passed."
+        )
+        return False
+
+    step_msg(f"Vendoring commit: `{as_commit}`...")
     ignore_modified_str = "--ignore-modified" if ignore_modified else ""
     if not run_cmd_is_successful(
         f"./mach vendor third_party/application-services/moz.yaml --force {ignore_modified_str} -r {as_commit}",
@@ -212,11 +240,18 @@ if __name__ == "__main__":
         required=True,
         help="Path to existing bootstrapped `mozilla-central` directory.",
     )
-    parser.add_argument(
+
+    commit_group = parser.add_mutually_exclusive_group(required=True)
+    commit_group.add_argument(
         "--as-commit",
-        required=True,
-        help="`application-services` commit to vendor into firefox.",
+        help="`application-services` commit to vendor into firefox. One of `--as-commit` or `--use-head` is required.",
     )
+    commit_group.add_argument(
+        "--use-head",
+        action=argparse.BooleanOptionalAction,
+        help="`application-services` commit to vendor into firefox. One of `--as-commit` or `--use-head` is required.",
+    )
+    
     parser.add_argument(
         "--mozconfig",
         help="Absolute path to the desired mozconfig file. This affects the build destination, ensure it specifies android if you override it.",
@@ -236,9 +271,10 @@ if __name__ == "__main__":
     args = parser.parse_args()
     firefox_dir = args.firefox_dir
     as_commit = args.as_commit
+    use_head = args.use_head
     verbose = args.verbose
     moz_config_location = args.mozconfig
     action = args.action
     test_name = args.test_name
     ignore_modified = args.ignore_modified
-    build_against_desktop(firefox_dir, as_commit, moz_config_location, test_name, ignore_modified, verbose, action)
+    build_against_desktop(firefox_dir, as_commit, use_head, moz_config_location, test_name, ignore_modified, verbose, action)

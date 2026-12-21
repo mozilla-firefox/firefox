@@ -148,25 +148,21 @@ export class ContextIdComponent extends ContextIdComponentInterface {
      * If no creation timestamp is provided, the current time will be used.
      * @param {string} initContextId
      * @param {number} creationTimestampS
-     * @param {boolean} runningInTestAutomation
      * @param {ContextIdCallback} callback
      * @returns {ContextIdComponent}
      */
     static init(
         initContextId, 
         creationTimestampS, 
-        runningInTestAutomation, 
         callback) {
        
         FfiConverterString.checkType(initContextId);
         FfiConverterInt64.checkType(creationTimestampS);
-        FfiConverterBoolean.checkType(runningInTestAutomation);
         FfiConverterTypeContextIdCallback.checkType(callback);
         const result = UniFFIScaffolding.callSync(
             171, // uniffi_context_id_fn_constructor_contextidcomponent_new
             FfiConverterString.lower(initContextId),
             FfiConverterInt64.lower(creationTimestampS),
-            FfiConverterBoolean.lower(runningInTestAutomation),
             FfiConverterTypeContextIdCallback.lower(callback),
         )
         return handleRustResult(
@@ -349,5 +345,3 @@ const uniffiCallbackHandlerContextIdCallback = new UniFFICallbackHandler(
 
 // Allow the shutdown-related functionality to be tested in the unit tests
 UnitTestObjs.uniffiCallbackHandlerContextIdCallback = uniffiCallbackHandlerContextIdCallback;
-
-

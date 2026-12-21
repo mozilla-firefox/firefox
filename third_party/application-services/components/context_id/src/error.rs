@@ -18,12 +18,6 @@ pub enum Error {
     #[error("Timestamp was invalid")]
     InvalidTimestamp { timestamp: i64 },
 
-    #[error("URL parse error: {0}")]
-    UrlParseError(#[from] url::ParseError),
-
-    #[error("Viaduct error: {0}")]
-    ViaductError(#[from] viaduct::ViaductError),
-
     #[error("UniFFI callback error: {0}")]
     UniFFICallbackError(#[from] uniffi::UnexpectedUniFFICallbackError),
 }

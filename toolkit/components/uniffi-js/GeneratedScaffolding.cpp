@@ -269,7 +269,7 @@ extern "C" {
   void uniffi_context_id_fn_method_contextidcomponent_force_rotation(uint64_t, RustCallStatus*);
   RustBuffer uniffi_context_id_fn_method_contextidcomponent_request(uint64_t, uint8_t, RustCallStatus*);
   void uniffi_context_id_fn_method_contextidcomponent_unset_callback(uint64_t, RustCallStatus*);
-  uint64_t uniffi_context_id_fn_constructor_contextidcomponent_new(RustBuffer, int64_t, int8_t, uint64_t, RustCallStatus*);
+  uint64_t uniffi_context_id_fn_constructor_contextidcomponent_new(RustBuffer, int64_t, uint64_t, RustCallStatus*);
   uint64_t uniffi_context_id_fn_clone_contextidcomponent(uint64_t, RustCallStatus*);
   void uniffi_context_id_fn_free_contextidcomponent(uint64_t, RustCallStatus*);
   typedef void (*CallbackInterfaceContextIdContextIdCallbackMethod0)(uint64_t, RustBuffer, int64_t, void*, RustCallStatus*);
@@ -9345,7 +9345,6 @@ private:
   // LowerRustArgs stores the resulting arguments in these fields
   FfiValueRustBuffer mInitContextId{};
   FfiValueInt<int64_t> mCreationTimestampS{};
-  FfiValueInt<int8_t> mRunningInTestAutomation{};
   FfiValueObjectHandle98 mCallback{};
 
   // MakeRustCall stores the result of the call in these fields
@@ -9353,8 +9352,8 @@ private:
 
 public:
   void LowerRustArgs(const dom::Sequence<dom::OwningUniFFIScaffoldingValue>& aArgs, ErrorResult& aError) override {
-    if (aArgs.Length() < 4) {
-      aError.ThrowUnknownError(nsPrintfCString("LowerRustArgs: Incorrect argument length for uniffi_context_id_fn_constructor_contextidcomponent_new (expected: 4, actual: %zu)", aArgs.Length()));
+    if (aArgs.Length() < 3) {
+      aError.ThrowUnknownError(nsPrintfCString("LowerRustArgs: Incorrect argument length for uniffi_context_id_fn_constructor_contextidcomponent_new (expected: 3, actual: %zu)", aArgs.Length()));
       return;
     }
     mInitContextId.Lower(aArgs[0], aError);
@@ -9365,11 +9364,7 @@ public:
     if (aError.Failed()) {
       return;
     }
-    mRunningInTestAutomation.Lower(aArgs[2], aError);
-    if (aError.Failed()) {
-      return;
-    }
-    mCallback.Lower(aArgs[3], aError);
+    mCallback.Lower(aArgs[2], aError);
     if (aError.Failed()) {
       return;
     }
@@ -9380,7 +9375,6 @@ public:
       uniffi_context_id_fn_constructor_contextidcomponent_new(
         mInitContextId.IntoRust(),
         mCreationTimestampS.IntoRust(),
-        mRunningInTestAutomation.IntoRust(),
         mCallback.IntoRust(),
         aOutStatus
       )

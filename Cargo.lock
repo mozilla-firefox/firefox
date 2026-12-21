@@ -1132,16 +1132,12 @@ dependencies = [
  "chrono",
  "error-support",
  "lazy_static",
- "mockito",
  "parking_lot",
  "serde",
  "serde_json",
  "thiserror 2.0.12",
  "uniffi",
- "url",
  "uuid",
- "viaduct",
- "viaduct-dev",
 ]
 
 [[package]]

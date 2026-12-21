@@ -75,14 +75,9 @@ export class _ContextId extends EventTarget {
         CONTEXT_ID_ROTATION_DAYS_PREF,
         0
       );
-      // TODO: Remove flag and comment when MARS call is removed from rust component
-      // Note that we're setting `running_in_test_automation` to true
-      // all of the time. This is because we don't want the ContextID
-      // component to send a DELETE request to MARS.
       this.#comp = ContextIdComponent.init(
         lazy.CURRENT_CONTEXT_ID,
         Services.prefs.getIntPref(CONTEXT_ID_TIMESTAMP_PREF, 0),
-        true /* running_in_test_automation */,
         new JsContextIdCallback(this.dispatchEvent.bind(this))
       );
       this.#observer = (subject, topic, data) => {
