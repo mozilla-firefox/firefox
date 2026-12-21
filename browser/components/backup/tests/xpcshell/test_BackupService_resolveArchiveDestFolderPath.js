@@ -118,3 +118,128 @@ add_task(async function test_find_folder() {
   );
   await IOUtils.remove(PARENT_FOLDER, { recursive: true });
 });
+
+const LOCALIZED_FOLDER_NAME = "äöü€中文";
+
+function desktopIniText(name) {
+  return `\r\n[.ShellClassInfo]\r\nLocalizedResourceName=${name}\r\n`;
+}
+
+function utf16LEWithBOM(text) {
+  let bytes = [0xff, 0xfe];
+  for (let i = 0; i < text.length; i++) {
+    let codeUnit = text.charCodeAt(i);
+    bytes.push(codeUnit & 0xff, codeUnit >> 8);
+  }
+  return new Uint8Array(bytes);
+}
+
+/**
+ * Runs resolveArchiveDestFolderPath on a fresh destination folder, with the
+ * localized folder name stubbed to contain non-ASCII characters.
+ *
+ * @param {Function} [setupFn] - optional async function called with the
+ *   desktop.ini path after the destination folder is created, but before
+ *   resolveArchiveDestFolderPath runs
+ * @returns {Promise<{destPath: string, desktopIni: string}>}
+ */
+async function resolveWithLocalizedName(setupFn) {
+  let sandbox = sinon.createSandbox();
+  sandbox
+    .stub(BackupService, "BACKUP_DIR_TRANSLATION")
+    .get(() => LOCALIZED_FOLDER_NAME);
+
+  let parentFolder = await IOUtils.createUniqueDirectory(
+    gTestRoot,
+    "DesktopIni"
+  );
+  let destPath = PathUtils.join(parentFolder, BackupService.BACKUP_DIR_NAME);
+  await IOUtils.makeDirectory(destPath);
+  let desktopIni = PathUtils.join(destPath, "desktop.ini");
+  registerCleanupFunction(() =>
+    IOUtils.remove(parentFolder, { recursive: true })
+  );
+
+  try {
+    if (setupFn) {
+      await setupFn(desktopIni);
+    }
+    let bs = new BackupService();
+    await bs.resolveArchiveDestFolderPath(destPath);
+  } finally {
+    sandbox.restore();
+  }
+  return { destPath, desktopIni };
+}
+
+/**
+ * Tests that a newly created desktop.ini is encoded as UTF-16 LE with a BOM,
+ * and that the file and its folder get the expected Windows attributes.
+ */
+add_task(
+  { skip_if: () => AppConstants.platform != "win" },
+  async function test_desktop_ini_created_as_utf16() {
+    let { destPath, desktopIni } = await resolveWithLocalizedName();
+
+    let bytes = await IOUtils.read(desktopIni);
+    Assert.deepEqual(
+      Array.from(bytes),
+      Array.from(utf16LEWithBOM(desktopIniText(LOCALIZED_FOLDER_NAME))),
+      "desktop.ini is UTF-16 LE encoded with a BOM."
+    );
+    Assert.equal(
+      new TextDecoder("utf-16le").decode(bytes),
+      desktopIniText(LOCALIZED_FOLDER_NAME),
+      "desktop.ini decodes to the localized folder name."
+    );
+
+    let fileAttrs = await IOUtils.getWindowsAttributes(desktopIni);
+    Assert.ok(fileAttrs.system, "desktop.ini has the system attribute.");
+    Assert.ok(fileAttrs.hidden, "desktop.ini has the hidden attribute.");
+    let folderAttrs = await IOUtils.getWindowsAttributes(destPath);
+    Assert.ok(folderAttrs.system, "Folder has the system attribute.");
+  }
+);
+
+/**
+ * Tests that a desktop.ini written by the earlier UTF-8 code path is replaced
+ * with a UTF-16 LE encoded one.
+ */
+add_task(
+  { skip_if: () => AppConstants.platform != "win" },
+  async function test_desktop_ini_legacy_utf8_repaired() {
+    let { desktopIni } = await resolveWithLocalizedName(async path => {
+      await IOUtils.writeUTF8(path, desktopIniText(LOCALIZED_FOLDER_NAME));
+      await IOUtils.setWindowsAttributes(path, { system: true, hidden: true });
+    });
+
+    Assert.deepEqual(
+      Array.from(await IOUtils.read(desktopIni)),
+      Array.from(utf16LEWithBOM(desktopIniText(LOCALIZED_FOLDER_NAME))),
+      "Legacy UTF-8 desktop.ini was rewritten as UTF-16 LE with a BOM."
+    );
+
+    let fileAttrs = await IOUtils.getWindowsAttributes(desktopIni);
+    Assert.ok(fileAttrs.system, "desktop.ini has the system attribute.");
+    Assert.ok(fileAttrs.hidden, "desktop.ini has the hidden attribute.");
+  }
+);
+
+/**
+ * Tests that a desktop.ini customized by the user is left untouched.
+ */
+add_task(
+  { skip_if: () => AppConstants.platform != "win" },
+  async function test_desktop_ini_customized_untouched() {
+    let customized = utf16LEWithBOM(desktopIniText("My own backups"));
+    let { desktopIni } = await resolveWithLocalizedName(path =>
+      IOUtils.write(path, customized)
+    );
+
+    Assert.deepEqual(
+      Array.from(await IOUtils.read(desktopIni)),
+      Array.from(customized),
+      "Customized desktop.ini was not modified."
+    );
+  }
+);

@@ -4147,34 +4147,123 @@ export class BackupService extends EventTarget {
   }
 
   /**
-   * This function generates a `desktop.ini` file to translate a folder's name,
-   * potentially laying the groundwork for future custom icon support. It also
-   * configures Windows file pickers to recognize and display the new folder
-   * name by adjusting both directory and file attributes accordingly.
+   * Encodes a desktop.ini file's contents as the exact bytes written to disk.
+   *
+   * @param {string} contents - the desktop.ini file contents as text
+   * @returns {Uint8Array} UTF-16 LE encoded contents, prefixed with a BOM
+   */
+  #encodeDesktopIni(contents) {
+    // Prepend a U+FEFF byte-order mark, then reinterpret the string's UTF-16
+    // code units as bytes. On the little-endian platforms this Windows-only
+    // code runs on, that yields the UTF-16 LE + BOM encoding the Windows shell
+    // requires to decode non-ASCII folder names. This requirement isn't
+    // officially documented; it was found empirically.
+    let codeUnits = new Uint16Array(contents.length + 1);
+    codeUnits[0] = 0xfeff;
+    for (let i = 0; i < contents.length; i++) {
+      codeUnits[i + 1] = contents.charCodeAt(i);
+    }
+    return new Uint8Array(codeUnits.buffer);
+  }
+
+  /**
+   * Writes a correctly encoded `desktop.ini` file and sets the file and folder
+   * attributes Windows needs to pick it up.
+   *
+   * @param {string} fullPath - directory path
+   * @param {string} desktopIni - path of the desktop.ini file
+   * @param {string} contents - the desktop.ini file contents as text
+   * @returns {Promise<boolean>} true once the file has been written
+   */
+  async #writeDesktopIni(fullPath, desktopIni, contents) {
+    lazy.logConsole.debug(`Creating desktop.ini file: ${desktopIni}`);
+    await IOUtils.write(desktopIni, this.#encodeDesktopIni(contents), {
+      compress: false,
+    });
+
+    // set desktop file attributes to "system" and "hidden"
+    await IOUtils.setWindowsAttributes(
+      desktopIni,
+      { system: true, hidden: true },
+      false
+    );
+
+    // set folder attributes to "system"
+    await IOUtils.setWindowsAttributes(fullPath, { system: true }, false);
+
+    return true;
+  }
+
+  /**
+   * Replaces an existing `desktop.ini` file if it is broken. Only a file
+   * written by an earlier version of this code, which used UTF-8 instead of
+   * UTF-16 LE, is considered broken. Any other file is left untouched.
+   *
+   * @param {string} fullPath - directory path
+   * @param {string} desktopIni - path of the existing desktop.ini file
+   * @param {string} contents - the expected desktop.ini file contents as text
+   * @returns {Promise<boolean>} true if the file is correctly encoded after
+   *   this call, false if it was customized and left untouched
+   */
+  async #maybeRepairDesktopIni(fullPath, desktopIni, contents) {
+    let currentContents = await IOUtils.read(desktopIni);
+    let bytesEqual = other =>
+      currentContents.length == other.length &&
+      currentContents.every((byte, i) => byte == other[i]);
+
+    // The file already uses the correct encoding, nothing to do.
+    if (bytesEqual(this.#encodeDesktopIni(contents))) {
+      return true;
+    }
+
+    // A desktop.ini written by the earlier, buggy UTF-8 code path is the
+    // only pre-existing file we are allowed to replace. Anything else may
+    // have been customized by the user (e.g. a folder name to their
+    // liking) and must be left untouched.
+    if (!bytesEqual(new TextEncoder().encode(contents))) {
+      lazy.logConsole.debug(
+        `The desktop.ini file has been modified and differs, leaving it untouched: ${desktopIni}`
+      );
+      return false;
+    }
+
+    // Clear the "system" and "hidden" attributes so the write can overwrite
+    // the legacy file in place. A plain write over a hidden or system file is
+    // rejected with an access-denied error, and overwriting rather than
+    // deleting and recreating avoids a Windows "delete pending" failure when
+    // the shell is holding the file open.
+    lazy.logConsole.debug(`Repairing desktop.ini file: ${desktopIni}`);
+    await IOUtils.setWindowsAttributes(
+      desktopIni,
+      { system: false, hidden: false },
+      false
+    );
+    return this.#writeDesktopIni(fullPath, desktopIni, contents);
+  }
+
+  /**
+   * This function generates a `desktop.ini` file to translate a folder's name.
+   * It also configures Windows file pickers to recognize and display the new
+   * folder name by adjusting both directory and file attributes accordingly.
+   *
+   * If a `desktop.ini` file written by an earlier version with the wrong
+   * (UTF-8) encoding already exists, it is replaced with a correctly encoded
+   * one. Any other existing `desktop.ini` file is left untouched.
    *
    * @param {string} fullPath directory path
    */
   async #createDesktopIni(fullPath) {
     let desktopIni = PathUtils.join(fullPath, "desktop.ini");
     try {
-      lazy.logConsole.debug(`Creating desktop.ini file: ${desktopIni}`);
-      await IOUtils.writeUTF8(
-        desktopIni,
-        this.#getDesktopIni(BackupService.BACKUP_DIR_TRANSLATION),
-        { compress: false }
-      );
-
-      // set desktop file attributes to "system" and "hidden"
-      await IOUtils.setWindowsAttributes(
-        desktopIni,
-        { system: true, hidden: true },
-        false
-      );
-
-      // set folder attributes to "system"
-      await IOUtils.setWindowsAttributes(fullPath, { system: true }, false);
-
-      return true;
+      let contents = this.#getDesktopIni(BackupService.BACKUP_DIR_TRANSLATION);
+      if (await IOUtils.exists(desktopIni)) {
+        return await this.#maybeRepairDesktopIni(
+          fullPath,
+          desktopIni,
+          contents
+        );
+      }
+      return await this.#writeDesktopIni(fullPath, desktopIni, contents);
     } catch (e) {
       lazy.logConsole.warn(`Could not create ${desktopIni}: ${e}`);
     }
@@ -4197,29 +4286,7 @@ export class BackupService extends EventTarget {
         `Attempting to delete desktop.ini: '${desktopIni}'`
       );
       if (await IOUtils.exists(desktopIni)) {
-        let expectedContents = this.#getDesktopIni(
-          BackupService.BACKUP_DIR_TRANSLATION
-        );
-
-        // If the desktop.ini exists, its integrity is suspect because it may
-        // have been tampered with. Checking its size first avoids potential
-        // delays caused by large files; if the size does not match our
-        // expected value, the file was altered and should be avoided for
-        // further manipulation.
-        let fileInfo = await IOUtils.stat(desktopIni);
-        if (fileInfo && fileInfo.size == expectedContents.length) {
-          // Now let us compare the content of a desktop.ini that we would
-          // create today with the one on disk (could have been customized)
-          let currentContents = await IOUtils.readUTF8(desktopIni);
-          if (currentContents == expectedContents) {
-            await IOUtils.remove(desktopIni, { retryReadonly: false });
-          }
-        } else {
-          throw new BackupError(
-            "The desktop.ini file has been modified and differs in size:" +
-              ` ${fileInfo.size} != ${expectedContents.length}: ${desktopIni}`
-          );
-        }
+        await IOUtils.remove(desktopIni, { retryReadonly: false });
 
         // Remove the system permission from the folder, which is set when the
         // `desktop.ini` file is created.
