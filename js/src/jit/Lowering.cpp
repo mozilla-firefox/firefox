@@ -4200,6 +4200,23 @@ void LIRGenerator::visitRegExpSearcher(MRegExpSearcher* ins) {
   assignSafepoint(lir, ins);
 }
 
+#ifdef NIGHTLY_BUILD
+void LIRGenerator::visitRegExpGlobalSearcher(MRegExpGlobalSearcher* ins) {
+  MOZ_ASSERT(ins->regexp()->type() == MIRType::Object);
+  MOZ_ASSERT(ins->string()->type() == MIRType::String);
+  MOZ_ASSERT(ins->lastIndex()->type() == MIRType::Int32);
+  MOZ_ASSERT(ins->useGlobalModeCache()->type() == MIRType::Boolean);
+
+  LRegExpGlobalSearcher* lir = new (alloc()) LRegExpGlobalSearcher(
+      useFixedAtStart(ins->regexp(), RegExpSearcherRegExpReg),
+      useFixedAtStart(ins->string(), RegExpSearcherStringReg),
+      useFixedAtStart(ins->lastIndex(), RegExpSearcherLastIndexReg),
+      useFixedAtStart(ins->useGlobalModeCache(), RegExpUseGlobalModeCacheReg));
+  defineReturn(lir, ins);
+  assignSafepoint(lir, ins);
+}
+#endif
+
 void LIRGenerator::visitRegExpSearcherLastLimit(MRegExpSearcherLastLimit* ins) {
   auto* lir = new (alloc()) LRegExpSearcherLastLimit(temp());
   define(lir, ins);

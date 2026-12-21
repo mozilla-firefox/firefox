@@ -4551,6 +4551,24 @@ bool WarpCacheIRTranspiler::emitCallRegExpSearcherResult(
   return resumeAfter(searcher);
 }
 
+#ifdef NIGHTLY_BUILD
+bool WarpCacheIRTranspiler::emitCallRegExpGlobalSearcherResult(
+    ObjOperandId regexpId, StringOperandId inputId, Int32OperandId lastIndexId,
+    BooleanOperandId useGlobalModeCacheId, uint32_t stubOffset) {
+  MDefinition* regexp = getOperand(regexpId);
+  MDefinition* input = getOperand(inputId);
+  MDefinition* lastIndex = getOperand(lastIndexId);
+  MDefinition* useGlobalModeCache = getOperand(useGlobalModeCacheId);
+
+  auto* searcher = MRegExpGlobalSearcher::New(alloc(), regexp, input, lastIndex,
+                                              useGlobalModeCache);
+  addEffectful(searcher);
+  pushResult(searcher);
+
+  return resumeAfter(searcher);
+}
+#endif
+
 bool WarpCacheIRTranspiler::emitRegExpSearcherLastLimitResult() {
   auto* limit = MRegExpSearcherLastLimit::New(alloc());
   addEffectful(limit);

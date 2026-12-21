@@ -382,6 +382,10 @@ bool BooleanPolicy<Op>::staticAdjustInputs(TempAllocator& alloc,
 
 template bool BooleanPolicy<0>::staticAdjustInputs(TempAllocator& alloc,
                                                    MInstruction* ins);
+#ifdef NIGHTLY_BUILD
+template bool BooleanPolicy<3>::staticAdjustInputs(TempAllocator& alloc,
+                                                   MInstruction* ins);
+#endif
 
 template <unsigned Op>
 bool StringPolicy<Op>::staticAdjustInputs(TempAllocator& alloc,
@@ -1035,6 +1039,8 @@ bool ClampPolicy::adjustInputs(TempAllocator& alloc, MInstruction* ins) const {
   _(MixPolicy<StringPolicy<0>, ObjectPolicy<1>, StringPolicy<2>>)             \
   _(MixPolicy<StringPolicy<0>, StringPolicy<1>, StringPolicy<2>>)             \
   _(MixPolicy<ObjectPolicy<0>, StringPolicy<1>, UnboxedInt32Policy<2>>)       \
+  _(MixPolicy<ObjectPolicy<0>, StringPolicy<1>, UnboxedInt32Policy<2>,        \
+              BooleanPolicy<3>>)                                              \
   _(MixPolicy<ObjectPolicy<0>, UnboxedInt32Policy<1>, BoxPolicy<2>,           \
               ObjectPolicy<3>>)                                               \
   _(MixPolicy<ObjectPolicy<0>, UnboxedInt32Policy<1>, UnboxedInt32Policy<2>,  \

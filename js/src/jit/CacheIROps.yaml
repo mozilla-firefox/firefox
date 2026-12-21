@@ -380,7 +380,7 @@
 #ifdef NIGHTLY_BUILD
 - name: CallRegExpGlobalSearcherResult
   shared: false
-  transpile: false
+  transpile: true
   cost_estimate: 5
   args:
     regexp: ObjId
