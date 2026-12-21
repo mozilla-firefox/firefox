@@ -448,7 +448,16 @@ Object.assign(Chat, {
         // runs; the real result is reconciled into the same row below.
         // Show the action log's pending row when the slow tool starts.
         const toolUIArgs = brokerTool?.getUIArgs(toolParams);
-        const showsPendingRow = !!brokerTool?.actionLog;
+        const invocation = {
+          task: conversation.task,
+          conversation,
+          browsingContext,
+          mode,
+          signal,
+          toolCallId: id,
+        };
+        const isRefused = !!brokerTool?.refusal(toolParams, invocation);
+        const showsPendingRow = !!brokerTool?.actionLog && !isRefused;
         activeToolCall = toolCall;
         const pendingToolMessage = toolMessages.get(id);
         if (showsPendingRow) {
@@ -470,14 +479,7 @@ Object.assign(Chat, {
             });
             throw new Error(`No such tool: ${toolName}`);
           }
-          let outcome = await brokerTool.execute(toolParams, {
-            task: conversation.task,
-            conversation,
-            browsingContext,
-            mode,
-            signal,
-            toolCallId: id,
-          });
+          let outcome = await brokerTool.execute(toolParams, invocation);
           if (outcome.handoff) {
             isSearchHandoff = true;
             outcome = await outcome.handoff();
@@ -512,6 +514,9 @@ Object.assign(Chat, {
             name: toolName,
             args: toolUIArgs,
           };
+          if (isRefused) {
+            content.blocked = outcome.refused;
+          }
           resolveToolCall(toolCall, content);
         } catch (error) {
           isSearchHandoff = false;

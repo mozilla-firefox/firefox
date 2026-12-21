@@ -273,7 +273,21 @@ export class Tool {
         refused: "invalid_arguments",
       };
     }
-    return this.run(params, invocation);
+    return this.refusal(params, invocation) ?? this.run(params, invocation);
+  }
+
+  /**
+   * Overridden by a tool that can refuse a call before doing any work, e.g.
+   * because a limit was reached. It must not have side effects, as the caller
+   * also uses it to tell whether the call will run, so a refused call gets no
+   * action log row.
+   *
+   * @param {object} _params
+   * @param {ToolInvocation} _invocation
+   * @returns {?ToolOutcome} The outcome of the refused call, or null to run it.
+   */
+  refusal(_params, _invocation) {
+    return null;
   }
 
   /**

@@ -41,9 +41,9 @@ class GetUserMemoriesToolImpl extends Tool {
    *
    * @param {object} _params
    * @param {ToolInvocation} invocation
-   * @returns {Promise<{ result: Array<string> | string, refused?: string }>}
+   * @returns {?ToolOutcome}
    */
-  async run(_params, { conversation }) {
+  refusal(_params, { conversation }) {
     const lastUserMessage = conversation.messages.findLast(
       m => m.role === lazy.MESSAGE_ROLE.USER
     );
@@ -55,7 +55,15 @@ class GetUserMemoriesToolImpl extends Tool {
         refused: "memories_disabled",
       };
     }
+    return null;
+  }
 
+  /**
+   * @param {object} _params
+   * @param {ToolInvocation} invocation
+   * @returns {Promise<ToolOutcome>}
+   */
+  async run(_params, { conversation }) {
     // No security check, always allowed because it makes no external requests.
     const memories = await lazy.MemoriesManager.getAllMemories();
 

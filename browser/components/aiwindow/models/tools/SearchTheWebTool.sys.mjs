@@ -144,14 +144,11 @@ class SearchTheWebToolImpl extends Tool {
   }
 
   /**
-   * @param {object} params
-   * @param {string} params.query
-   * @param {string} [params.context]
+   * @param {object} _params
    * @param {ToolInvocation} invocation
-   * @returns {Promise<ToolOutcome>}
+   * @returns {?ToolOutcome}
    */
-  async run(params, invocation) {
-    const { conversation, signal, mode } = invocation;
+  refusal(_params, { conversation }) {
     // A search handoff already ran this turn. Block a repeat search so
     // openSidebarAndContinue cannot re-trigger the handoff in a loop.
     if (conversation._searchExecutedTurn === conversation.currentTurnIndex()) {
@@ -174,7 +171,18 @@ class SearchTheWebToolImpl extends Tool {
         mustAnswer: true,
       };
     }
+    return null;
+  }
 
+  /**
+   * @param {object} params
+   * @param {string} params.query
+   * @param {string} [params.context]
+   * @param {ToolInvocation} invocation
+   * @returns {Promise<ToolOutcome>}
+   */
+  async run(params, invocation) {
+    const { conversation, signal, mode } = invocation;
     const result = await lazy.runSearchTheWeb(
       params,
       conversation,
