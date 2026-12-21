@@ -898,12 +898,19 @@ void RemoteAccessible::ApplyCrossDocOffset(nsRect& aBounds) const {
 }
 
 bool RemoteAccessible::ApplyTransform(nsRect& aCumulativeBounds) const {
+  return ApplyMatrix(CacheKey::TransformMatrix, aCumulativeBounds);
+}
+
+bool RemoteAccessible::ApplyViewBoxTransform(nsRect& aBounds) const {
+  return ApplyMatrix(CacheKey::ViewBoxTransform, aBounds);
+}
+
+bool RemoteAccessible::ApplyMatrix(nsStaticAtom* aKey, nsRect& aBounds) const {
   ASSERT_DOMAINS_ACTIVE(CacheDomain::TransformMatrix, this);
 
   // First, attempt to retrieve the transform from the cache.
   Maybe<const UniquePtr<gfx::Matrix4x4>&> maybeTransform =
-      mCachedFields->GetAttribute<UniquePtr<gfx::Matrix4x4>>(
-          CacheKey::TransformMatrix);
+      mCachedFields->GetAttribute<UniquePtr<gfx::Matrix4x4>>(aKey);
   if (!maybeTransform) {
     return false;
   }
@@ -913,9 +920,9 @@ bool RemoteAccessible::ApplyTransform(nsRect& aCumulativeBounds) const {
 
   // Our matrix is in CSS Pixels, so we need our rect to be in CSS
   // Pixels too. Convert before applying.
-  auto boundsInPixels = CSSRect::FromAppUnits(aCumulativeBounds);
+  auto boundsInPixels = CSSRect::FromAppUnits(aBounds);
   boundsInPixels = mtxInPixels.TransformBounds(boundsInPixels);
-  aCumulativeBounds = CSSRect::ToAppUnits(boundsInPixels);
+  aBounds = CSSRect::ToAppUnits(boundsInPixels);
 
   return true;
 }
@@ -1119,6 +1126,9 @@ LayoutDeviceIntRect RemoteAccessible::BoundsWithOffset(
         // nsGkAtoms::crossorigin attribute.
         remoteAcc->ApplyCrossDocOffset(remoteBounds);
         if (!encounteredFixedContainer) {
+          // Like the scroll offset, the viewBox transform of an outer <svg>
+          // only affects its contents, so we only apply it here.
+          (void)remoteAcc->ApplyViewBoxTransform(bounds);
           // Apply scroll offset, if applicable. Only the contents of an
           // element are affected by its scroll offset, which is why this call
           // happens in this loop instead of both inside and outside of

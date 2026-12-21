@@ -295,6 +295,10 @@ class CacheKey {
   static constexpr nsStaticAtom* TransformMatrix = nsGkAtoms::transform;
   // int32_t, CacheDomain::Value
   static constexpr nsStaticAtom* ValueRegion = nsGkAtoms::valuetype;
+  // gfx::Matrix4x4, CacheDomain::TransformMatrix
+  // The viewBox transform of an outer <svg>, which applies to its descendants
+  // but not to the <svg> itself.
+  static constexpr nsStaticAtom* ViewBoxTransform = nsGkAtoms::viewBox;
   // nsTArray<uint64_t>, CacheDomain::Viewport
   // The list of Accessibles in the viewport used for hit testing and on-screen
   // determination.
