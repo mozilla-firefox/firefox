@@ -239,6 +239,69 @@ class AcornPaddingRuleTest {
             findings.first().message,
         )
     }
+
+    @Test
+    fun `WHEN 0 dp is used in a conditional padding expression THEN code is not flagged`() {
+        val spacer = "Spacer(Modifier.padding(if (isSmall) 0.dp else FirefoxTheme.layout.space.static200))"
+        val code = fileContent(spacer)
+
+        val findings = AcornPaddingRule().lint(code)
+
+        assertEquals(0, findings.size)
+    }
+
+    @Test
+    fun `WHEN 0 dp is used in a conditional PaddingValues expression THEN code is not flagged`() {
+        val spacer =
+            "Spacer(Modifier.padding(PaddingValues(if (isSmall) 0.dp else FirefoxTheme.layout.space.static200)))"
+        val code = fileContent(spacer)
+
+        val findings = AcornPaddingRule().lint(code)
+
+        assertEquals(0, findings.size)
+    }
+
+    @Test
+    fun `WHEN a hardcoded dp is used in a conditional padding expression THEN only that literal is flagged`() {
+        val spacer = "Spacer(Modifier.padding(if (isSmall) 0.dp else 8.dp))"
+        val code = fileContent(spacer)
+
+        val findings = AcornPaddingRule().lint(code)
+
+        assertEquals(1, findings.size)
+        assertEquals(
+            "Hardcoded padding '8.dp' detected",
+            findings.first().message,
+        )
+    }
+
+    @Test
+    fun `WHEN the same hardcoded dp is used in different padding expressions THEN findings have different signatures`() {
+        val spacer = "Spacer(Modifier.padding(top = 8.dp).padding(left = 8.dp))"
+        val code = fileContent(spacer)
+
+        val findings = AcornPaddingRule().lint(code)
+
+        assertEquals(2, findings.size)
+        assertEquals(
+            "Test.kt\$ComposableClass\$(top = 8.dp)",
+            findings[0].entity.signature,
+        )
+        assertEquals(
+            "Test.kt\$ComposableClass\$(left = 8.dp)",
+            findings[1].entity.signature,
+        )
+    }
+
+    @Test
+    fun `WHEN a constant is used as a dp padding value THEN code is not flagged`() {
+        val spacer = "Spacer(Modifier.padding(top = PADDING.dp))"
+        val code = fileContent(spacer)
+
+        val findings = AcornPaddingRule().lint(code)
+
+        assertEquals(0, findings.size)
+    }
 }
 
 private fun fileContent(injectedComposableString: String) =

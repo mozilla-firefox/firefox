@@ -47,9 +47,6 @@ import mozilla.components.compose.browser.toolbar.store.ToolbarGravity.Top
 import mozilla.components.compose.browser.toolbar.utils.DisplayToolbarDataProvider
 import mozilla.components.compose.browser.toolbar.utils.DisplayToolbarPreviewModel
 
-private const val NO_TOOLBAR_PADDING_DP = 0
-private const val TOOLBAR_PADDING_DP = 8
-
 @Suppress("LongMethod", "LongParameterList", "CyclomaticComplexMethod", "CognitiveComplexMethod")
 @Composable
 internal fun FullDisplayToolbar(
@@ -73,6 +70,7 @@ internal fun FullDisplayToolbar(
     browserActionsEndModifier: Modifier = Modifier,
 ) {
     val horizontalPadding = currentWindowAdaptiveInfoV2().windowSizeClass.browserChromebarHorizontalPadding()
+    val toolbarPadding = AcornTheme.layout.space.static100
 
     Surface(color = backgroundColor) {
         Box(modifier = modifier.semantics { testTagsAsResourceId = true }) {
@@ -95,22 +93,20 @@ internal fun FullDisplayToolbar(
                         Modifier.padding(
                                 start =
                                     when (browserActionsStart.isEmpty()) {
-                                        true -> TOOLBAR_PADDING_DP.dp
-                                        false -> NO_TOOLBAR_PADDING_DP.dp
+                                        true -> toolbarPadding
+                                        false -> 0.dp
                                     },
-                                top = TOOLBAR_PADDING_DP.dp,
+                                top = toolbarPadding,
                                 end =
                                     when (browserActionsEnd.isEmpty()) {
-                                        true -> TOOLBAR_PADDING_DP.dp
-                                        false -> NO_TOOLBAR_PADDING_DP.dp
+                                        true -> toolbarPadding
+                                        false -> 0.dp
                                     },
                                 bottom =
                                     when (gravity) {
-                                        Top -> TOOLBAR_PADDING_DP
-                                        Bottom ->
-                                            if (browserActionsEnd.isEmpty()) NO_TOOLBAR_PADDING_DP
-                                            else TOOLBAR_PADDING_DP
-                                    }.dp,
+                                        Top -> toolbarPadding
+                                        Bottom -> if (browserActionsEnd.isEmpty()) 0.dp else toolbarPadding
+                                    },
                             )
                             .height(48.dp)
                             .background(
@@ -120,16 +116,16 @@ internal fun FullDisplayToolbar(
                             .padding(
                                 start =
                                     when (pageActionsStart.isEmpty()) {
-                                        true -> TOOLBAR_PADDING_DP.dp
-                                        false -> NO_TOOLBAR_PADDING_DP.dp
+                                        true -> toolbarPadding
+                                        false -> 0.dp
                                     },
-                                top = NO_TOOLBAR_PADDING_DP.dp,
+                                top = 0.dp,
                                 end =
                                     when (pageActionsEnd.isEmpty()) {
-                                        true -> TOOLBAR_PADDING_DP.dp
-                                        false -> NO_TOOLBAR_PADDING_DP.dp
+                                        true -> toolbarPadding
+                                        false -> 0.dp
                                     },
-                                bottom = NO_TOOLBAR_PADDING_DP.dp,
+                                bottom = 0.dp,
                             )
                             .weight(1f),
                     verticalAlignment = Alignment.CenterVertically,
