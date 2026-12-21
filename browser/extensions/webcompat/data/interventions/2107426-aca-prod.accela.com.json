@@ -1,0 +1,21 @@
+{
+  "label": "aca-prod.accela.com",
+  "bugs": {
+    "2107426": {
+      "issue": "broken-scrolling",
+      "matches": ["*://aca-prod.accela.com/OAKLAND/*"]
+    }
+  },
+  "interventions": [
+    {
+      "platforms": ["all"],
+      "ua_string": [
+        {
+          "change": "replace",
+          "what": "Firefox",
+          "with": "FxQuantum"
+        }
+      ]
+    }
+  ]
+}
