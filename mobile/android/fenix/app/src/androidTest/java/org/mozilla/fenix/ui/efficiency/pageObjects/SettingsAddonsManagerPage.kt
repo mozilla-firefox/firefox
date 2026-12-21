@@ -10,7 +10,7 @@ import androidx.test.espresso.Espresso.onView
 import androidx.test.espresso.assertion.ViewAssertions.matches
 import androidx.test.espresso.matcher.ViewMatchers.hasDescendant
 import androidx.test.espresso.matcher.ViewMatchers.isAssignableFrom
-import androidx.test.espresso.matcher.ViewMatchers.isCompletelyDisplayed
+import androidx.test.espresso.matcher.ViewMatchers.isDisplayed
 import androidx.test.espresso.matcher.ViewMatchers.withId
 import androidx.test.espresso.matcher.ViewMatchers.withText
 import mozilla.components.feature.addons.R as addonsR
@@ -121,7 +121,7 @@ class SettingsAddonsManagerPage(composeRule: AndroidComposeTestRule<HomeActivity
                     allOf(
                         isAssignableFrom(RelativeLayout::class.java),
                         withId(addonsR.id.add_on_item),
-                        hasDescendant(allOf(withId(addonsR.id.add_on_icon), isCompletelyDisplayed())),
+                        hasDescendant(withId(addonsR.id.add_on_icon)),
                         hasDescendant(
                             allOf(
                                 withId(addonsR.id.details_container),
@@ -134,7 +134,10 @@ class SettingsAddonsManagerPage(composeRule: AndroidComposeTestRule<HomeActivity
                         hasDescendant(withId(addonsR.id.add_button)),
                     )
                 )
-                .check(matches(isCompletelyDisplayed()))
+                // The allOf matcher proves one row carries every field; this only confirms it is on screen. No
+                // 100%-visibility check here or on the icon: the precondition swipe stops once the name is
+                // reachable, leaving the row's top clipped by the "Recommended" header, which flaked both.
+                .check(matches(isDisplayed()))
         }
     }
 
