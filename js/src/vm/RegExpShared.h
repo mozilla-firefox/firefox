@@ -212,7 +212,8 @@ class RegExpShared
   // Execute this RegExp on input starting from searchIndex, filling in matches.
   static RegExpRunStatus execute(JSContext* cx, MutableHandleRegExpShared res,
                                  Handle<JSLinearString*> input,
-                                 size_t searchIndex, VectorMatchPairs* matches);
+                                 size_t searchIndex, bool useGlobalModeCache,
+                                 VectorMatchPairs* matches);
 
   // Register a table with this RegExpShared, and take ownership.
   bool addTable(JitCodeTable table) { return tables.append(std::move(table)); }
@@ -238,6 +239,7 @@ class RegExpShared
                                       Handle<PlainObject*> templateObject,
                                       uint32_t* captureIndices,
                                       uint32_t* captureSliceIndices);
+
   PlainObject* getGroupsTemplate() { return groupsTemplate_; }
 
   void tierUpTick();

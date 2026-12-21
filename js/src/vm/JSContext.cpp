@@ -1155,6 +1155,9 @@ JSContext::JSContext(JSRuntime* runtime, const JS::ContextOptions& options)
       zoneNeedsMarkingBarrier_(this, 0),
       jitActivation(this, nullptr),
       isolate(this, nullptr),
+#ifdef NIGHTLY_BUILD
+      regExpGlobalCacheData(this, RegExpGlobalCacheData()),
+#endif
       activation_(this, nullptr),
       profilingActivation_(nullptr),
       noExecuteDebuggerTop(this, nullptr),

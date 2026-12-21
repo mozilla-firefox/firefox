@@ -38,8 +38,8 @@ bool RegExpStatics::executeLazy(JSContext* cx) {
 
   /* Execute the full regular expression. */
   Rooted<JSLinearString*> input(cx, matchesInput);
-  RegExpRunStatus status =
-      RegExpShared::execute(cx, &shared, input, lazyIndex, &this->matches);
+  RegExpRunStatus status = RegExpShared::execute(cx, &shared, input, lazyIndex,
+                                                 false, &this->matches);
   if (status.isError()) {
     return false;
   }
