@@ -76,6 +76,8 @@ def suite(name, value, subtests=(), **options):
     extra_options = []
     if "TASKCLUSTER_INSTANCE_TYPE" in os.environ:
         extra_options.append(os.environ["TASKCLUSTER_INSTANCE_TYPE"])
+    if os.environ.get("MOZ_CS_PGO") == "1":
+        extra_options.append("cs")
     return {
         "name": name,
         "value": value,

@@ -1028,6 +1028,7 @@ macosx64-x64-shippable/opt:
 macosx64-aarch64-shippable/opt:
     description: "MacOS X aarch64 Cross-compile"
     use-pgo: macosx64-aarch64-shippable/opt
+    use-cs-pgo: true
     attributes:
         reproducible: true
         enable-full-crashsymbols: true

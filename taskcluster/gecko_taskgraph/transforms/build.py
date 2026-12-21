@@ -265,6 +265,7 @@ def use_artifact(config, jobs):
 def use_profile_data(config, jobs):
     for job in jobs:
         use_pgo = job.pop("use-pgo", False)
+        use_cs_pgo = job.pop("use-cs-pgo", False)
         disable_pgo = config.params["try_task_config"].get("disable-pgo", False)
         artifact_build = job["attributes"].get("artifact-build")
         if not use_pgo or disable_pgo or artifact_build:
@@ -279,6 +280,8 @@ def use_profile_data(config, jobs):
         else:
             name = use_pgo
         dependencies = f"generate-profile-{name}"
+        if use_cs_pgo:
+            dependencies = f"generate-cs-profile-{name}"
         job.setdefault("dependencies", {})["generate-profile"] = dependencies
         job.setdefault("fetches", {})["generate-profile"] = ["profdata.tar.xz"]
         job["worker"]["env"].update({"TASKCLUSTER_PGO_PROFILE_USE": "1"})

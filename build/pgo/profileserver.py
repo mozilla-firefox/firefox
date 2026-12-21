@@ -419,6 +419,12 @@ if __name__ == "__main__":
                 "-o",
                 merged_profdata,
             ] + profraw_files
+            # A context-sensitive profile completes the profile the
+            # instrumented build was built with.
+            if env.get("MOZ_CS_PGO") == "1":
+                merge_cmd.append(
+                    os.path.join(env["MOZ_FETCHES_DIR"], "merged.profdata")
+                )
             with stage("llvm-profdata merge"):
                 rc = subprocess.call(merge_cmd)
             if rc != 0:

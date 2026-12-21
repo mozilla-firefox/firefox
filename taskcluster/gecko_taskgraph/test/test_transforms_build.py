@@ -10,6 +10,7 @@ from gecko_taskgraph.transforms.build import (
     collapse_unified_builds,
     disable_clang_plugins,
     resolve_keyed_by_project,
+    use_profile_data,
 )
 from gecko_taskgraph.transforms.build import use_artifact as use_artifact_transform
 
@@ -295,6 +296,34 @@ def test_resolve_keyed_by_project_keeps_unkeyed_null(run_transform):
         params=FakeParameters({"project": "mozilla-central"}),
     )
     assert job == {"name": "searchfox", "optimization": None}
+
+
+@pytest.mark.parametrize(
+    "use_pgo,use_cs_pgo,expected",
+    (
+        (True, False, "generate-profile-win64-shippable/opt"),
+        (True, True, "generate-cs-profile-win64-shippable/opt"),
+        ("win64-shippable/opt", True, "generate-cs-profile-win64-shippable/opt"),
+    ),
+)
+def test_use_profile_data(monkeypatch, run_transform, use_pgo, use_cs_pgo, expected):
+    monkeypatch.setattr(
+        "gecko_taskgraph.transforms.build.worker_type_implementation",
+        lambda *args: ("docker-worker", "linux"),
+    )
+    build = {
+        "name": "win64-shippable/opt",
+        "attributes": {},
+        "worker-type": "b-linux",
+        "worker": {"env": {}},
+        "use-pgo": use_pgo,
+    }
+    if use_cs_pgo:
+        build["use-cs-pgo"] = True
+    params = FakeParameters({"try_task_config": {}})
+    [job] = run_transform(use_profile_data, [build], kind="build", params=params)
+    assert "use-cs-pgo" not in job
+    assert job["dependencies"]["generate-profile"] == expected
 
 
 if __name__ == "__main__":

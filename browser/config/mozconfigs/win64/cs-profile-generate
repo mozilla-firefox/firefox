@@ -1,0 +1,2 @@
+. "$topsrcdir/browser/config/mozconfigs/win64/nightly"
+. "$topsrcdir/build/mozconfig.cs-profile-generate"

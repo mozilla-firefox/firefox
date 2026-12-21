@@ -696,6 +696,7 @@ win32-shippable/opt:
 win64-shippable/opt:
     description: "Win64 Shippable"
     use-pgo: true
+    use-cs-pgo: true
     index:
         product: firefox
         job-name: win64-opt

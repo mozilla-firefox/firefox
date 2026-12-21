@@ -19,6 +19,14 @@ def run_profile_data(config, jobs):
     for job in jobs:
         build_platform = job["attributes"].get("build_platform")
         instr = "instrumented-build-{}".format(job["name"])
+        if config.kind == "generate-cs-profile":
+            # Merge the context-sensitive profile with the profile its build
+            # used.
+            instr = "cs-instrumented-build-{}".format(job["name"])
+            job.setdefault("fetches", {})["generate-profile-{}".format(job["name"])] = [
+                "profdata.tar.xz"
+            ]
+            job["worker"].setdefault("env", {})["MOZ_CS_PGO"] = "1"
         if "android" in build_platform:
             artifact = "geckoview-test_runner.apk"
         elif "macosx64" in build_platform:

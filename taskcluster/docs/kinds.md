@@ -768,6 +768,20 @@ Tasks that take a build configured for PGO and run the binary against a sample
 set to generate profile data. This is the 2nd stage of the full 3-step PGO
 process.
 
+## cs-instrumented-build
+
+Copies of the shippable builds that set `use-cs-pgo`, built with
+context-sensitive PGO instrumentation, on top of the profile of the
+`generate-profile` task of the same platform. The instrumentation happens after
+inlining, in the LTO backend.
+
+## generate-cs-profile
+
+Copies of the `generate-profile` tasks that run the build of the
+`cs-instrumented-build` task against the same sample set, and merge the
+resulting context-sensitive profile with the profile of `generate-profile`. The
+builds that set `use-cs-pgo` use this profile instead.
+
 ## pgo-coverage
 
 Tasks that report which source directories the training run of a
