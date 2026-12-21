@@ -553,6 +553,59 @@ add_task(async function test_model_source_leaves_other_features_alone() {
   }
 });
 
+add_task(async function test_sidebar_starter_uses_the_chat_model() {
+  const starter = MODEL_FEATURES.CONVERSATION_SUGGESTIONS_SIDEBAR_STARTER;
+  /**
+   * A sidebar starter config record as Remote Settings serves it.
+   *
+   * @param {string} model
+   * @returns {object}
+   */
+  const starterRecord = model => ({
+    id: `${starter}--${model}`,
+    feature: starter,
+    model,
+    version: `${FEATURE_MAJOR_VERSIONS[starter]}.0`,
+    is_default: true,
+    parameters: {},
+    service_type: SERVICE_TYPES.CONVERSATION_STARTERS,
+    purpose: PURPOSES.CONVERSATION_STARTERS_SIDEBAR,
+  });
+  const otherChatRecord = paramsRecord(MODEL_FEATURES.CHAT, "test-chat-b", {
+    is_default: false,
+    model_choice_id: "2",
+  });
+  const records = [CHAT_RECORD, otherChatRecord, starterRecord("generic")];
+
+  await SpecialPowers.pushPrefEnv({
+    set: [[PREF_MODEL_CHOICE, "1"]],
+    clear: [[PREF_MODEL], [PREF_ENDPOINT], [PREF_CUSTOM_ENDPOINT]],
+  });
+  try {
+    Assert.equal(
+      await modelFor(starter, records),
+      "test-chat-model",
+      "A generic starter record runs on the chat model"
+    );
+
+    await SpecialPowers.pushPrefEnv({ set: [[PREF_MODEL_CHOICE, "2"]] });
+    Assert.equal(
+      await modelFor(starter, records),
+      "test-chat-b",
+      "A generic starter record follows the user's model choice"
+    );
+    await SpecialPowers.popPrefEnv();
+
+    Assert.equal(
+      await modelFor(starter, [CHAT_RECORD, starterRecord("test-starter")]),
+      "test-starter",
+      "A starter record that names a model keeps it"
+    );
+  } finally {
+    await SpecialPowers.popPrefEnv();
+  }
+});
+
 add_task(async function test_buildConversation_on_device_options() {
   const feature = MODEL_FEATURES.MEMORIES_INITIAL_GENERATION_SYSTEM;
   /** @type {Partial<PipelineOptions>} */

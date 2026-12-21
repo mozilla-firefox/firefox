@@ -27,6 +27,7 @@ const { AuthProvider } = ChromeUtils.importESModule(
 const {
   openAIEngine,
   MODEL_FEATURES,
+  FEATURE_MAJOR_VERSIONS,
   _setRemoteClientForTesting,
   _clearRemoteClientForTesting,
 } = ChromeUtils.importESModule(
@@ -48,7 +49,7 @@ const { sinon } = ChromeUtils.importESModule(
 const FAKE_RECORDS = [
   {
     feature: MODEL_FEATURES.CONVERSATION_SUGGESTIONS_SIDEBAR_STARTER,
-    version: "3.0",
+    version: `${FEATURE_MAJOR_VERSIONS[MODEL_FEATURES.CONVERSATION_SUGGESTIONS_SIDEBAR_STARTER]}.0`,
     model: "test-model",
     is_default: true,
     parameters: {},
