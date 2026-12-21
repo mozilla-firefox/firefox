@@ -14,6 +14,9 @@ data class Selector(
     val groups: Set<SelectorGroup> = emptySet(),
     val readiness: Set<PageReadinessProfile> = emptySet(),
     val scrollDirection: SwipeDirection? = null,
+    // When true, [scrollDirection] is only the primary direction: the scroll precondition swipes it, then the
+    // opposite direction, so the element is found whether it is above or below the current scroll position.
+    val bidirectional: Boolean = false,
     val lifecycle: SelectorLifecycle = SelectorLifecycle.Active,
     val appearsAfter: Set<SelectorId> = emptySet(),
     val id: SelectorId? = null,

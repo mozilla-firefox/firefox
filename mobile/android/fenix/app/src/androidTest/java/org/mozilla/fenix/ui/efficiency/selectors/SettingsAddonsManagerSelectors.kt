@@ -19,12 +19,14 @@ object SettingsAddonsManagerSelectors : SelectorContainer {
     enum class Group : SelectorGroup {
         EXTENSION_DETAILS,
         ADD_ONS,
+        EXTENSIONS_DEFAULT_VIEW,
     }
 
     val TOOLBAR_TITLE =
         navigationToolbarTitle(
             title = getStringResource(R.string.preferences_extensions),
             description = "Extensions toolbar title",
+            groups = setOf(Group.EXTENSIONS_DEFAULT_VIEW),
         )
 
     val NAVIGATE_BACK_TOOLBAR_BUTTON =
@@ -32,6 +34,27 @@ object SettingsAddonsManagerSelectors : SelectorContainer {
             strategy = SelectorStrategy.ESPRESSO_BY_CONTENT_DESC,
             value = "Navigate up",
             description = "Navigate back toolbar button",
+            groups = setOf(Group.EXTENSIONS_DEFAULT_VIEW),
+        )
+
+    val RECOMMENDED_TITLE =
+        Selector(
+            strategy = SelectorStrategy.ESPRESSO_BY_TEXT,
+            value = getStringResource(addonsR.string.mozac_feature_addons_recommended_section),
+            description = "Recommended title",
+            groups = setOf(Group.EXTENSIONS_DEFAULT_VIEW),
+        )
+
+    @Suppress("FunctionName")
+    fun ADDON_NAME(addonName: String = "") =
+        Selector(
+            strategy = SelectorStrategy.UIAUTOMATOR_WITH_RES_ID_CONTAINING_TEXT,
+            value = "add_on_name",
+            secondaryValue = addonName,
+            description = "Add-on name: $addonName",
+            groups = setOf(Group.EXTENSIONS_DEFAULT_VIEW),
+            scrollDirection = SwipeDirection.UP,
+            bidirectional = true,
         )
 
     val ENABLE_OR_DISABLE_EXTENSION_TOGGLE =
@@ -47,7 +70,7 @@ object SettingsAddonsManagerSelectors : SelectorContainer {
             strategy = SelectorStrategy.UIAUTOMATOR_WITH_RES_ID,
             value = "add_ons_list",
             description = "Add-ons List",
-            groups = setOf(Group.ADD_ONS),
+            groups = setOf(Group.ADD_ONS, Group.EXTENSIONS_DEFAULT_VIEW),
             readiness = PageReadinessProfiles.READY_CONTENT,
         )
 
@@ -70,6 +93,40 @@ object SettingsAddonsManagerSelectors : SelectorContainer {
             strategy = SelectorStrategy.UIAUTOMATOR_WITH_DESCRIPTION_CONTAINS,
             value = "Install $addonTitle",
             description = "Install add-on '$addonTitle' button",
+            scrollDirection = SwipeDirection.UP,
+            bidirectional = true,
+        )
+
+    val ADDON_DESCRIPTION =
+        Selector(
+            strategy = SelectorStrategy.UIAUTOMATOR_WITH_RES_ID,
+            value = "add_on_description",
+            description = "Add-on description",
+            groups = setOf(Group.EXTENSIONS_DEFAULT_VIEW),
+        )
+
+    val ADDON_RATING =
+        Selector(
+            strategy = SelectorStrategy.UIAUTOMATOR_WITH_RES_ID,
+            value = "rating",
+            description = "Add-on rating",
+            groups = setOf(Group.EXTENSIONS_DEFAULT_VIEW),
+        )
+
+    val ADDON_REVIEW_COUNT =
+        Selector(
+            strategy = SelectorStrategy.UIAUTOMATOR_WITH_RES_ID,
+            value = "review_count",
+            description = "Add-on review count",
+            groups = setOf(Group.EXTENSIONS_DEFAULT_VIEW),
+        )
+
+    val FIND_MORE_EXTENSIONS_BUTTON =
+        Selector(
+            strategy = SelectorStrategy.UIAUTOMATOR_WITH_TEXT,
+            value = getStringResource(addonsR.string.mozac_feature_addons_find_more_extensions_button_text),
+            description = "Find more extensions button",
+            groups = setOf(Group.EXTENSIONS_DEFAULT_VIEW),
             scrollDirection = SwipeDirection.UP,
         )
 
@@ -132,6 +189,8 @@ object SettingsAddonsManagerSelectors : SelectorContainer {
             value = "add_on_name",
             secondaryValue = addonTitle,
             description = "Installed add-on '$addonTitle' row",
+            scrollDirection = SwipeDirection.DOWN,
+            bidirectional = true,
         )
 
     // The "Remove" button on an add-on's detail screen. Mirrors the legacy removeAddon

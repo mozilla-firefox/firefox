@@ -539,7 +539,7 @@ class MainMenuTest : BaseTest() {
         on.mainMenu
             .navigateToPage()
             .mozVerify(MainMenuSelectors.EXTENSIONS_BUTTON_WITH_INSTALLED_EXTENSION(extension.menuLabel))
-        on.settingsAddonsManager.navigateToPage().disableInstalledExtension(extension.name)
+        on.settingsAddonsManager.navigateToPage().toggleInstalledExtension(extension.name, enabled = false)
 
         // With the only extension disabled, the menu advertises the "no extensions enabled" entry point.
         on.browserPage.navigateToPage(genericURL.url.toString(), forceNavigation = true)

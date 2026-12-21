@@ -10,6 +10,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.mozilla.fenix.R
 import org.mozilla.fenix.customannotations.Converted
+import org.mozilla.fenix.customannotations.Critical
 import org.mozilla.fenix.customannotations.SmokeTest
 import org.mozilla.fenix.ext.components
 import org.mozilla.fenix.helpers.AppAndSystemHelper.registerAndCleanupIdlingResources
@@ -38,8 +39,14 @@ class SettingsAddonsTest {
 
     // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/875780
     // Walks through settings add-ons menu to ensure all items are present
+    @Converted(
+        replacedBy = ["org.mozilla.fenix.ui.efficiency.tests.SettingsAddonsTest#verifyTheExtensionsListTest"],
+        bug = 2103893,
+        since = "2026-12",
+    )
+    @Critical
     @Test
-    fun verifyAddonsListItemsTest() {
+    fun verifyTheExtensionsListTest() {
         homeScreen(composeTestRule) {}
             .openThreeDotMenu {}
             .clickSettingsButton {

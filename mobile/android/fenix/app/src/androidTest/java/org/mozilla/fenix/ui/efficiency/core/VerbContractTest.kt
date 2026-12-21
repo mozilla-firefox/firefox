@@ -11,12 +11,14 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject
 import androidx.test.uiautomator.UiSelector
+import kotlin.test.assertIs
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.mozilla.fenix.ui.efficiency.helpers.Selector
+import org.mozilla.fenix.ui.efficiency.helpers.SwipeDirection
 import org.mozilla.fenix.ui.efficiency.logging.StepDescriptor
 import org.mozilla.fenix.ui.efficiency.logging.StepLogger
 import org.mozilla.fenix.ui.efficiency.logging.StepResult
@@ -187,6 +189,85 @@ class VerbContractTest {
         assertEquals(2, host.locateCalls)
         assertEquals("SKIP", logger.completed.last().args["outcome"])
         assertEquals(Failure.DISAPPEARED_DURING_ACTION, logger.completed.last().args["failure"])
+    }
+
+    @Test
+    fun eitherDirectionFindsATargetOnTheReversePass() {
+        val logger = RecordingStepLogger()
+        val element = EspressoUiElement(onView(isRoot()))
+        val host = FakeVerbHost(TimedReporter(logger), ElementResolution.Found(element))
+        val steps = mutableListOf<SwipeDirection>()
+
+        host.driveUntilEitherDirection(
+            verb = "swipe_to",
+            selector = selector,
+            primary = SwipeDirection.UP,
+            maxSwipes = 3,
+            // Never clickable on the primary (UP) leg; visible once the reverse (DOWN) leg has swiped twice.
+            probe = { steps.count { it == SwipeDirection.DOWN } >= 2 },
+            step = { steps += it },
+        )
+
+        assertEquals(3, steps.count { it == SwipeDirection.UP })
+        assertEquals(2, steps.count { it == SwipeDirection.DOWN })
+        // The whole scan is one swipe_to command: the reverse pass is not a second, failed attempt.
+        val commands = logger.completed.filter { it.args["scopeType"] == "CMD" }
+        assertEquals(1, commands.size)
+        assertEquals("OK", commands.single().args["outcome"])
+    }
+
+    @Test
+    fun eitherDirectionThrowsWhenTargetIsNeverFound() {
+        val logger = RecordingStepLogger()
+        val element = EspressoUiElement(onView(isRoot()))
+        val host = FakeVerbHost(TimedReporter(logger), ElementResolution.Found(element))
+        val steps = mutableListOf<SwipeDirection>()
+
+        val thrown = runCatching {
+            host.driveUntilEitherDirection(
+                verb = "swipe_to",
+                selector = selector,
+                primary = SwipeDirection.UP,
+                maxSwipes = 2,
+                probe = { false },
+                step = { steps += it },
+            )
+        }
+            .exceptionOrNull()
+
+        assertIs<AssertionError>(thrown)
+        // Primary leg swipes maxSwipes, then the reverse leg swipes up to twice that before giving up.
+        assertEquals(2, steps.count { it == SwipeDirection.UP })
+        assertEquals(4, steps.count { it == SwipeDirection.DOWN })
+        assertEquals(Failure.NEVER_SETTLED, logger.completed.last().args["failure"])
+    }
+
+    @Test
+    fun eitherDirectionSurfacesAGestureFailureInsteadOfReversing() {
+        val logger = RecordingStepLogger()
+        val element = EspressoUiElement(onView(isRoot()))
+        val host = FakeVerbHost(TimedReporter(logger), ElementResolution.Found(element))
+        val gestureFailure = AssertionError("swipe gesture failed")
+        val steps = mutableListOf<SwipeDirection>()
+
+        val thrown = runCatching {
+            host.driveUntilEitherDirection(
+                verb = "swipe_to",
+                selector = selector,
+                primary = SwipeDirection.UP,
+                maxSwipes = 3,
+                probe = { false },
+                step = {
+                    steps += it
+                    throw gestureFailure
+                },
+            )
+        }
+            .exceptionOrNull()
+
+        // The failing gesture reaches the caller unchanged; the reverse pass never runs.
+        assertSame(gestureFailure, thrown)
+        assertEquals(listOf(SwipeDirection.UP), steps)
     }
 
     @Test

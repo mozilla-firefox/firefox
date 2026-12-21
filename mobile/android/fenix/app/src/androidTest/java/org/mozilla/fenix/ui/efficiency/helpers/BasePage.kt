@@ -46,6 +46,7 @@ import org.mozilla.fenix.ui.efficiency.core.UiElement
 import org.mozilla.fenix.ui.efficiency.core.VerbHost
 import org.mozilla.fenix.ui.efficiency.core.WaitPolicy
 import org.mozilla.fenix.ui.efficiency.core.driveUntil
+import org.mozilla.fenix.ui.efficiency.core.driveUntilEitherDirection
 import org.mozilla.fenix.ui.efficiency.core.facts
 import org.mozilla.fenix.ui.efficiency.core.groupAbsent
 import org.mozilla.fenix.ui.efficiency.core.groupPresent
@@ -446,26 +447,35 @@ abstract class BasePage(protected val composeRule: AndroidComposeTestRule<HomeAc
         }
     }
 
-    private fun mozVerifyElement(selector: Selector, applyPreconditions: Boolean = true): Boolean {
+    private fun mozVerifyElement(
+        selector: Selector,
+        applyPreconditions: Boolean = true,
+        trait: ElementState.Trait = ElementState.Trait.DISPLAYED,
+    ): Boolean {
         // MUST NOT throw. The page probes poll this before navigation starts, and an escaped
         // exception reaches navigateToPage() -> failure screenshot -> StrictMode penaltyDeath, which
         // masks the real error. Both halves below degrade to false instead.
         val result = locate(selector, applyPreconditions)
         val element = (result as? ElementResolution.Found)?.element ?: return false
-        return ElementState.probe(element, ElementState.Trait.DISPLAYED)
+        return ElementState.probe(element, trait)
     }
 
     // --- Preconditions and interference ------------------------------------------
 
     private fun ensureReachable(selector: Selector) {
         val dir = selector.scrollDirection ?: return
-        Log.i("Preconditions", "'${selector.description}' requires scroll. Swiping $dir to bring into view.")
+        val how = if (selector.bidirectional) "$dir then ${dir.opposite()}" else "$dir"
+        Log.i("Preconditions", "'${selector.description}' requires scroll. Swiping $how to bring into view.")
         reportAround(
             "precondition_scroll",
-            "Bringing '${selector.description}' into view (swipe ${dir.name.lowercase()})",
+            "Bringing '${selector.description}' into view (swipe ${how.lowercase()})",
         ) {
             // IMPORTANT: do not allow nested preconditions during swipe-to lookup
-            mozSwipeTo(selector, direction = dir, maxSwipes = 10)
+            if (selector.bidirectional) {
+                mozSwipeToEitherDirection(selector, primary = dir, maxSwipes = 10)
+            } else {
+                mozSwipeTo(selector, direction = dir, maxSwipes = 10)
+            }
         }
     }
 
@@ -515,17 +525,26 @@ abstract class BasePage(protected val composeRule: AndroidComposeTestRule<HomeAc
 
     // --- Verbs: is it there? -----------------------------------------------------
 
-    fun mozVerify(selector: Selector, timeout: Long = 5_000, interval: Long = 500) =
+    fun mozVerify(
+        selector: Selector,
+        timeout: Long = 5_000,
+        interval: Long = 500,
+        applyPreconditions: Boolean = false,
+    ) =
         require(
             verb = "verify",
             selector = selector,
             policy = WaitPolicy.Poll(timeout, interval),
-            applyPreconditions = false,
+            applyPreconditions = applyPreconditions,
             predicate = { ElementState.probe(it, ElementState.Trait.DISPLAYED) },
         )
 
     /** On screen right now? Never throws, never waits, so it can drive control flow. */
     fun mozIsElementPresent(selector: Selector): Boolean = mozVerifyElement(selector, applyPreconditions = false)
+
+    /** Checked/on right now? Never throws, never waits, so it can drive control flow (e.g. toggle only if needed). */
+    fun mozIsElementChecked(selector: Selector): Boolean =
+        mozVerifyElement(selector, applyPreconditions = false, trait = ElementState.Trait.CHECKED)
 
     /** Read an element's text once it is non-blank; an async fill (e.g. an autofilled password) can lag the action. */
     fun mozReadText(
@@ -921,6 +940,26 @@ abstract class BasePage(protected val composeRule: AndroidComposeTestRule<HomeAc
             probe = { ElementState.isClickablyVisible(it, CLICKABLE_VISIBILITY_PERCENT) },
             settle = { SystemClock.sleep(500) },
             step = { Gestures.onScreen(direction) },
+        )
+
+    /**
+     * Like [mozSwipeTo], but for an element that may lie on either side of the current position: scroll [primary], and
+     * on a miss reverse and scroll up to twice as far. Reuses the same [mozSwipeTo] scroll loop for both passes.
+     * Selected by [Selector.bidirectional].
+     */
+    fun mozSwipeToEitherDirection(
+        selector: Selector,
+        primary: SwipeDirection = SwipeDirection.DOWN,
+        maxSwipes: Int = 10,
+    ) =
+        driveUntilEitherDirection(
+            verb = "swipe_to",
+            selector = selector,
+            primary = primary,
+            maxSwipes = maxSwipes,
+            probe = { ElementState.isClickablyVisible(it, CLICKABLE_VISIBILITY_PERCENT) },
+            settle = { SystemClock.sleep(500) },
+            step = { direction -> Gestures.onScreen(direction) },
         )
 
     /**

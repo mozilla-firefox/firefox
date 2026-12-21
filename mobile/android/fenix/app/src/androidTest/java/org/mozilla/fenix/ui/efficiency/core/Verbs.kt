@@ -10,6 +10,8 @@ import org.mozilla.fenix.ui.efficiency.helpers.PageReadinessContext
 import org.mozilla.fenix.ui.efficiency.helpers.PageReadinessContract
 import org.mozilla.fenix.ui.efficiency.helpers.PageReadinessEvaluation
 import org.mozilla.fenix.ui.efficiency.helpers.Selector
+import org.mozilla.fenix.ui.efficiency.helpers.SwipeDirection
+import org.mozilla.fenix.ui.efficiency.helpers.opposite
 import org.mozilla.fenix.ui.efficiency.logging.TimedReporter
 
 /**
@@ -360,6 +362,39 @@ fun <T : VerbHost> T.driveUntil(
     )
     if (dumpOnFailure) dumpFailure("$verb failed: ${selector.description}")
     throw AssertionError(message)
+}
+
+/**
+ * Bring [selector] into view when it may lie on either side of the current position: swipe [primary] up to [maxSwipes]
+ * times, then reverse and go up to twice as far (to cross back past the start). The whole scan runs inside a single
+ * [driveUntil] call - one presence check, settle and reported outcome - so the direction flips mid-loop rather than by
+ * catching the primary pass's failure. Deciding on an [AssertionError] instead would both report a failed swipe for a
+ * target that was simply in the other direction, and let a swipe that genuinely threw be masked by a later success.
+ *
+ * @return the receiver
+ */
+fun <T : VerbHost> T.driveUntilEitherDirection(
+    verb: String,
+    selector: Selector,
+    primary: SwipeDirection,
+    maxSwipes: Int,
+    probe: (UiElement) -> Boolean = { ElementState.probe(it, ElementState.Trait.DISPLAYED) },
+    settle: () -> Unit = {},
+    step: (SwipeDirection) -> Unit,
+): T {
+    var swipes = 0
+    return driveUntil(
+        verb = verb,
+        selector = selector,
+        attempts = maxSwipes * 3,
+        want = true,
+        dumpOnFailure = true,
+        probe = probe,
+        settle = settle,
+    ) {
+        step(if (swipes < maxSwipes) primary else primary.opposite())
+        swipes++
+    }
 }
 
 /**
