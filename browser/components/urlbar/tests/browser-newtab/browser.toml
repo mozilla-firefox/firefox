@@ -50,6 +50,8 @@ support-files = ["../browser/slow-page.sjs"]
 ["browser_trendingDismissal.js"]
 support-files = ["../../../search/test/browser/trendingSuggestionEngine.sjs"]
 
+["browser_typedURL.js"]
+
 ["browser_undo_history.js"]
 
 ["browser_variantB.js"]

@@ -906,6 +906,30 @@ ${
   }
 
   /**
+   * Hook called right before the main load of a picked result in pickResult()
+   * and right before the direct typed-URL load in handleNavigation(). It is not
+   * called for every load: the canonized pick in pickResult() (e.g. Ctrl+Enter
+   * on "example"), the fixup load after resolveFallbackNavigation() in
+   * handleNavigation(), and result menu commands all skip it. Overrides must
+   * not assume they see every load. Default no-op.
+   *
+   * @param {Event} _event
+   * @param {?UrlbarResult} _result
+   *   The picked result, or null when the typed URL is loaded directly.
+   */
+  sapBeforeLoad(_event, _result) {}
+
+  /**
+   * Whether picking and deleting autofilled values record and clear adaptive
+   * history autofill entries.
+   *
+   * @type {boolean}
+   */
+  get adaptiveHistoryAutofillEnabled() {
+    return UrlbarPrefs.get("autoFill.adaptiveHistory.enabled");
+  }
+
+  /**
    * Gets the window mode for telemetry.
    *
    * @returns {WindowMode} The window mode.
@@ -1950,12 +1974,15 @@ ${
     // leaves the target to the parent (its own tab).
     let browserId = this.#selectedBrowserId;
 
-    if (this.#isAddressbar && URL.canParse(url)) {
+    // Search bars force keyword lookup in the heuristic, so a value URIFixup
+    // would turn into a search must not be loaded directly.
+    if (this.#navigationEnabled && !this.isSearchbarSAP && URL.canParse(url)) {
       // Annotate if the untrimmed value contained a scheme, to later potentially
       // be upgraded by schemeless HTTPS-First.
       openParams.schemelessInput = this.#getSchemelessInput(
         this.untrimmedValue
       );
+      this.sapBeforeLoad(event, null);
       this.loadURL({
         loadRequest: { urlLoad: { url, postData: null } },
         event,
@@ -2140,7 +2167,7 @@ ${
     }
 
     if (
-      UrlbarPrefs.get("autoFill.adaptiveHistory.enabled") &&
+      this.adaptiveHistoryAutofillEnabled &&
       result.autofill &&
       result.payload?.url &&
       !this.isPrivate
@@ -2346,7 +2373,10 @@ ${
         // and button is provided to switch to tab.
         if (
           this.hasAttribute("action-override") ||
-          (UrlbarPrefs.get("secondaryActions.switchToTab") &&
+          ((UrlbarPrefs.get("secondaryActions.switchToTab") ||
+            // TODO (Bug 2085909): Remove this smartbar-only split view check.
+            (this.#sapName == "smartbar" &&
+              this.browserWindow.gBrowser.selectedTab.splitview)) &&
             element?.dataset.action !== "tabswitch")
         ) {
           where = "current";
@@ -2598,7 +2628,7 @@ ${
       ) {
         input = result.autofill.adaptiveHistoryInput;
       } else if (
-        UrlbarPrefs.get("autoFill.adaptiveHistory.enabled") &&
+        this.adaptiveHistoryAutofillEnabled &&
         result.autofill?.type == "origin" &&
         // Bug: 2026227: Investigate if we want to use a higher threshold
         this._lastSearchString?.length > 0
@@ -2620,7 +2650,7 @@ ${
       // autofill from manually typing the URL for a blocked origin, clear the
       // block.
       if (
-        UrlbarPrefs.get("autoFill.adaptiveHistory.enabled") &&
+        this.adaptiveHistoryAutofillEnabled &&
         (!result.autofill || result.autofill.type == "url") &&
         result.type == UrlbarShared.RESULT_TYPE.URL
       ) {
@@ -2637,6 +2667,7 @@ ${
       windowMode: this.windowMode,
     });
 
+    this.sapBeforeLoad(event, result);
     this.loadURL({
       loadRequest,
       event,
@@ -4006,7 +4037,6 @@ ${
     // trim the http protocol from the input value, as https-first may upgrade
     // it to https, breaking user expectations.
     let stripHttp =
-      this.#isAddressbar &&
       result.heuristic &&
       result.payload.url.startsWith("http://") &&
       this.overrideValue &&
@@ -4638,7 +4668,10 @@ ${
 
     if (where == "current") {
       params.indicateErrorPageLoad = true;
-      params.allowPinnedTabHostChange = this.#isAddressbar;
+      // TODO (Bug 2101920): Check whether a smartbar load can replace a pinned
+      // tab's host, and make this address bar only if not.
+      params.allowPinnedTabHostChange =
+        this.#isAddressbar || this.#sapName == "smartbar";
       params.allowPopups =
         loadRequest.urlLoad?.url.startsWith("javascript:") ?? false;
     }
@@ -5016,7 +5049,7 @@ ${
   #autofillDismissContextMenuVisibility() {
     let hidden = { showDismiss: false, showForget: false };
 
-    if (!UrlbarPrefs.get("autoFill.adaptiveHistory.enabled")) {
+    if (!this.adaptiveHistoryAutofillEnabled) {
       return hidden;
     }
 
@@ -5904,7 +5937,7 @@ ${
     }
 
     if (
-      UrlbarPrefs.get("autoFill.adaptiveHistory.enabled") &&
+      this.adaptiveHistoryAutofillEnabled &&
       event.inputType?.startsWith("deleteContent") &&
       !this.isPrivate &&
       this._autofillPlaceholder &&

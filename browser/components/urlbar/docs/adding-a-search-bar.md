@@ -20,11 +20,11 @@ does for `<moz-searchbar>`. A second example is
 for `<moz-newtab-searchbar>`, which loads in a content process and so can
 import only content-safe modules. Put behavior that belongs to your element
 alone in the base class's hooks (`sapInit`, `sapConnectedCallback`,
-`sapDisconnectedCallback`, `handleEmptyValueNavigation`) or in overrides of
-`initContextMenuItems` and `eventWindow` rather than in `sapName` checks in the
-base. Override `eventWindow` if your search bar lives in a page inside the
-browser window, so F6 focus navigation and clicks elsewhere in the browser
-window can reach it and close its view.
+`sapDisconnectedCallback`, `sapBeforeLoad`, `handleEmptyValueNavigation`) or in
+overrides of `initContextMenuItems` and `eventWindow` rather than in `sapName`
+checks in the base. Override `eventWindow` if your search bar lives in a page
+inside the browser window, so F6 focus navigation and clicks elsewhere in the
+browser window can reach it and close its view.
 
 Whatever creates the element has to set its `sap-name` attribute. Without it,
 the parent controller can't be created and the input does nothing.
