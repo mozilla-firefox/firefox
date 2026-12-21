@@ -2123,7 +2123,6 @@ preferences-connection-link-button =
 ## The following strings are used in the Download section of settings
 
 desktop-folder-name = Desktop
-downloads-folder-name = Downloads
 
 ## Appearance page
 

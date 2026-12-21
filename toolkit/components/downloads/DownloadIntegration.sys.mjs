@@ -81,10 +81,10 @@ ChromeUtils.defineLazyGetter(lazy, "gCombinedDownloadIntegration", () => {
   return lazy.DownloadIntegration;
 });
 
-ChromeUtils.defineLazyGetter(lazy, "stringBundle", () =>
-  Services.strings.createBundle(
-    "chrome://mozapps/locale/downloads/downloads.properties"
-  )
+ChromeUtils.defineLazyGetter(
+  lazy,
+  "l10n",
+  () => new Localization(["toolkit/downloads/downloadUI.ftl"])
 );
 
 XPCOMUtils.defineLazyServiceGetter(
@@ -1048,19 +1048,18 @@ export var DownloadIntegration = {
    * @returns {Promise<string>}
    *   Resolves to the directory path.
    */
-  _createDownloadsDirectory(aName) {
+  async _createDownloadsDirectory(aName) {
     // We read the name of the directory from the list of translated strings
     // that is kept by the UI helper module, even if this string is not strictly
     // displayed in the user interface.
     let directoryPath = PathUtils.join(
       this._getDirectory(aName),
-      lazy.stringBundle.GetStringFromName("downloadsFolder")
+      await lazy.l10n.formatValue("download-ui-downloads-folder-name")
     );
 
     // Create the Downloads folder and ignore if it already exists.
-    return IOUtils.makeDirectory(directoryPath, {
-      createAncestors: false,
-    }).then(() => directoryPath);
+    await IOUtils.makeDirectory(directoryPath, { createAncestors: false });
+    return directoryPath;
   },
 
   /**

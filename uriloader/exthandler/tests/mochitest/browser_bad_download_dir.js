@@ -24,12 +24,10 @@ add_task(async function test_check_download_dir() {
   registerCleanupFunction(() => Services.env.set("XDG_CONFIG_HOME", oldXDG));
   Services.env.set("XDG_CONFIG_HOME", newXDGRoot.path + "/");
 
-  let propBundle = Services.strings.createBundle(
-    "chrome://mozapps/locale/downloads/downloads.properties"
-  );
+  let l10n = new Localization(["toolkit/downloads/downloadUI.ftl"]);
   let dlRoot = PathUtils.join(
     Services.dirsvc.get("Home", Ci.nsIFile).path,
-    propBundle.GetStringFromName("downloadsFolder")
+    await l10n.formatValue("download-ui-downloads-folder-name")
   );
 
   // Check lookups fail:

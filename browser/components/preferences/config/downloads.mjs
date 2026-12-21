@@ -126,7 +126,7 @@ let DownloadsHelpers = new (class DownloadsHelpers {
     this.desktopDir = await this._getDownloadsFolder("Desktop");
     [this.downloadsFolderLocalizedName, this.desktopFolderLocalizedName] =
       await document.l10n.formatValues([
-        { id: "downloads-folder-name" },
+        { id: "download-ui-downloads-folder-name" },
         { id: "desktop-folder-name" },
       ]);
   };

@@ -22,6 +22,7 @@
 #include "mozilla/StaticPrefs_network.h"
 #include "mozilla/StaticPrefs_security.h"
 #include "mozilla/StaticPtr.h"
+#include "mozilla/intl/Localization.h"
 #include "nsXULAppAPI.h"
 
 #include "ExternalHelperAppParent.h"
@@ -344,28 +345,17 @@ static Result<nsCOMPtr<nsIFile>, nsresult> GetPreferredDownloadsDirectory(
   MOZ_TRY(NS_GetSpecialDirectory(NS_OS_HOME_DIR, getter_AddRefs(dir)));
 
   // Get the appropriate translation of "Downloads"...
-  nsAutoString downloadLocalized;
-  rv = [&downloadLocalized]() {
-    nsresult rv;
-
-    nsCOMPtr<nsIStringBundleService> bundleService =
-        do_GetService(NS_STRINGBUNDLE_CONTRACTID, &rv);
-    NS_ENSURE_SUCCESS(rv, rv);
-
-    nsCOMPtr<nsIStringBundle> downloadBundle;
-    rv = bundleService->CreateBundle(
-        "chrome://mozapps/locale/downloads/downloads.properties",
-        getter_AddRefs(downloadBundle));
-    NS_ENSURE_SUCCESS(rv, rv);
-
-    return downloadBundle->GetStringFromName("downloadsFolder",
-                                             downloadLocalized);
-  }();
+  MOZ_ASSERT(NS_IsMainThread());
+  nsAutoCString downloadLocalized;
+  nsTArray<nsCString> resIds = {"toolkit/downloads/downloadUI.ftl"_ns};
+  RefPtr<intl::Localization> l10n = intl::Localization::Create(resIds, true);
+  l10n->FormatValueSync("download-ui-downloads-folder-name"_ns,
+                        downloadLocalized, IgnoreErrors());
   // ... or, failing that, just use "Downloads".
-  if (NS_FAILED(rv)) {
+  if (downloadLocalized.IsEmpty()) {
     downloadLocalized.AssignLiteral("Downloads");
   }
-  MOZ_TRY(dir->Append(downloadLocalized));
+  MOZ_TRY(dir->Append(NS_ConvertUTF8toUTF16(downloadLocalized)));
 
   // Cache the result for next time.
   {

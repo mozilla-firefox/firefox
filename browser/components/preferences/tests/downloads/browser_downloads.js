@@ -54,7 +54,7 @@ add_task(async function testSelectDownloadDir() {
 
   // Get Downloads folder details
   const [downloadsFolderName] = await doc.l10n.formatValues([
-    { id: "downloads-folder-name" },
+    { id: "download-ui-downloads-folder-name" },
   ]);
   let downloadsDirLeafName;
   try {
