@@ -5,9 +5,6 @@
 package org.mozilla.fenix.settings.autofill
 
 import android.content.Context
-import android.content.SharedPreferences
-import androidx.annotation.StringRes
-import androidx.core.content.edit
 import androidx.fragment.app.FragmentActivity
 import androidx.navigation.NavController
 import androidx.preference.Preference
@@ -19,6 +16,7 @@ import kotlin.test.assertNotNull
 import kotlinx.coroutines.test.runTest
 import mozilla.components.concept.storage.Address
 import mozilla.components.concept.storage.CreditCard
+import mozilla.components.support.locale.LocaleManager
 import mozilla.components.support.test.robolectric.testContext
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -35,37 +33,33 @@ import org.mozilla.fenix.ext.getPreferenceKey
 import org.mozilla.fenix.helpers.FenixGleanTestRule
 import org.mozilla.fenix.settings.biometric.AutomotiveSensitiveDataAuthenticator
 import org.mozilla.fenix.settings.requirePreference
+import org.mozilla.fenix.utils.Settings
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
+// Set the locale to the US which is a supported region to ensure that the tests go through the correct code path.
+@Config(qualifiers = "en-rUS")
 class AutofillSettingFragmentTest {
     private lateinit var autofillSettingFragment: AutofillSettingFragment
     private val navController: NavController = mockk(relaxed = true)
-    private lateinit var preferences: SharedPreferences
+    private lateinit var settings: Settings
 
     @get:Rule val gleanTestRule = FenixGleanTestRule(testContext)
 
     @Before
     fun setUp() {
-        every { testContext.components.settings } returns mockk(relaxed = true)
+        // A locale stored by another test overrides the @Config locale and can turn off the address feature.
+        LocaleManager.clear(testContext)
+        settings = Settings(testContext)
+        settings.enableComposeAutofillSettings = false
+        settings.addressFeature = true
+        settings.shouldAutofillAddressDetails = true
+        settings.isAddressSyncEnabled = true
+        settings.shouldAutofillCreditCardDetails = true
+        every { testContext.components.settings } returns settings
         every { testContext.components.core } returns mockk(relaxed = true)
-
-        preferences = testContext.getSharedPreferences("AutofillSettingFragmentTest", Context.MODE_PRIVATE)
-        every { testContext.components.settings.preferences } returns preferences
-        every { testContext.components.settings.shouldAutofillCreditCardDetails } answers
-            {
-                storedBoolean(R.string.pref_key_credit_cards_save_and_autofill_cards) ?: true
-            }
-        every { testContext.components.settings.shouldSaveCreditCardSecurityCode } answers
-            {
-                storedBoolean(R.string.pref_key_credit_cards_save_security_code) ?: true
-            }
-
-        every { testContext.components.settings.enableComposeAutofillSettings } returns false
-        every { testContext.components.settings.addressFeature } returns true
-        every { testContext.components.settings.shouldAutofillAddressDetails } returns true
-        every { testContext.components.settings.isAddressSyncEnabled } returns true
 
         autofillSettingFragment = AutofillSettingFragment()
 
@@ -189,7 +183,7 @@ class AutofillSettingFragmentTest {
 
     @Test
     fun `GIVEN the autofill addresses feature is enabled THEN the addresses switch preference is checked`() = runTest {
-        every { testContext.components.settings.shouldAutofillAddressDetails } returns true
+        settings.shouldAutofillAddressDetails = true
 
         val autofillAddressesPreference =
             autofillSettingFragment.findPreference<SwitchPreferenceCompat>(
@@ -205,7 +199,7 @@ class AutofillSettingFragmentTest {
     @Test
     fun `GIVEN the autofill addresses feature & sync are enabled THEN the sync addresses preference is visible`() =
         runTest {
-            every { testContext.components.settings.isAddressSyncEnabled } returns true
+            settings.isAddressSyncEnabled = true
 
             autofillSettingFragment.updateAddressPreference(
                 hasAddresses = false,
@@ -225,7 +219,7 @@ class AutofillSettingFragmentTest {
     @Test
     fun `GIVEN the autofill addresses feature AND sync is not enabled THEN the sync addresses preference is hidden`() =
         runTest {
-            every { testContext.components.settings.isAddressSyncEnabled } returns false
+            settings.isAddressSyncEnabled = false
 
             autofillSettingFragment.updateAddressPreference(
                 hasAddresses = false,
@@ -245,7 +239,7 @@ class AutofillSettingFragmentTest {
     @Test
     fun `GIVEN the autofill addresses feature is disabled THEN the addresses switch preference is NOT checked`() =
         runTest {
-            every { testContext.components.settings.shouldAutofillAddressDetails } returns false
+            settings.shouldAutofillAddressDetails = false
 
             val autofillAddressesPreference =
                 autofillSettingFragment.findPreference<SwitchPreferenceCompat>(
@@ -260,7 +254,7 @@ class AutofillSettingFragmentTest {
 
     @Test
     fun `GIVEN the autofill cards feature is enabled THEN cards the switch preference is checked`() = runTest {
-        every { testContext.components.settings.shouldAutofillCreditCardDetails } returns true
+        settings.shouldAutofillCreditCardDetails = true
 
         val autofillCardsPreference =
             autofillSettingFragment.findPreference<SwitchPreferenceCompat>(
@@ -275,7 +269,7 @@ class AutofillSettingFragmentTest {
 
     @Test
     fun `GIVEN the autofill cards feature is disabled THEN the cards switch preference is NOT checked`() = runTest {
-        every { testContext.components.settings.shouldAutofillCreditCardDetails } returns false
+        settings.shouldAutofillCreditCardDetails = false
 
         val autofillCardsPreference =
             autofillSettingFragment.findPreference<SwitchPreferenceCompat>(
@@ -290,7 +284,7 @@ class AutofillSettingFragmentTest {
 
     @Test
     fun `GIVEN saving security codes is disabled THEN the save security codes switch is hidden`() {
-        every { testContext.components.settings.isCreditCardSecurityCodeEnabled } returns false
+        settings.isCreditCardSecurityCodeEnabled = false
 
         autofillSettingFragment.updateSaveSecurityCodesSwitch()
 
@@ -299,8 +293,8 @@ class AutofillSettingFragmentTest {
 
     @Test
     fun `GIVEN saving security codes is enabled THEN the save security codes switch is visible and shows the saved choice`() {
-        every { testContext.components.settings.isCreditCardSecurityCodeEnabled } returns true
-        storeBoolean(R.string.pref_key_credit_cards_save_security_code, true)
+        settings.isCreditCardSecurityCodeEnabled = true
+        settings.shouldSaveCreditCardSecurityCode = true
 
         autofillSettingFragment.updateSaveSecurityCodesSwitch()
 
@@ -318,8 +312,8 @@ class AutofillSettingFragmentTest {
 
     @Test
     fun `GIVEN the user turned off saving security codes THEN the save security codes switch is NOT checked`() {
-        every { testContext.components.settings.isCreditCardSecurityCodeEnabled } returns true
-        storeBoolean(R.string.pref_key_credit_cards_save_security_code, false)
+        settings.isCreditCardSecurityCodeEnabled = true
+        settings.shouldSaveCreditCardSecurityCode = false
 
         autofillSettingFragment.updateSaveSecurityCodesSwitch()
 
@@ -328,20 +322,20 @@ class AutofillSettingFragmentTest {
 
     @Test
     fun `WHEN the save security codes switch is toggled THEN the user's choice is stored`() {
-        every { testContext.components.settings.isCreditCardSecurityCodeEnabled } returns true
+        settings.isCreditCardSecurityCodeEnabled = true
         autofillSettingFragment.updateSaveSecurityCodesSwitch()
         val preference = saveSecurityCodesPreference()
 
         assertTrue(preference.callChangeListener(false))
-        assertEquals(false, storedBoolean(R.string.pref_key_credit_cards_save_security_code))
+        assertFalse(settings.shouldSaveCreditCardSecurityCode)
 
         assertTrue(preference.callChangeListener(true))
-        assertEquals(true, storedBoolean(R.string.pref_key_credit_cards_save_security_code))
+        assertTrue(settings.shouldSaveCreditCardSecurityCode)
     }
 
     @Test
     fun `WHEN the save security codes switch is toggled THEN the settings save cvv toggle changed event is recorded with the new state`() {
-        every { testContext.components.settings.isCreditCardSecurityCodeEnabled } returns true
+        settings.isCreditCardSecurityCodeEnabled = true
         autofillSettingFragment.updateSaveSecurityCodesSwitch()
         val preference = saveSecurityCodesPreference()
 
@@ -356,8 +350,8 @@ class AutofillSettingFragmentTest {
 
     @Test
     fun `WHEN save and fill payment methods is turned off THEN no settings save cvv toggle changed event is recorded`() {
-        every { testContext.components.settings.isCreditCardSecurityCodeEnabled } returns true
-        storeBoolean(R.string.pref_key_credit_cards_save_security_code, true)
+        settings.isCreditCardSecurityCodeEnabled = true
+        settings.shouldSaveCreditCardSecurityCode = true
         autofillSettingFragment.updateSaveSecurityCodesSwitch()
 
         turnSaveAndFillPaymentMethods(enabled = false)
@@ -375,9 +369,9 @@ class AutofillSettingFragmentTest {
 
     @Test
     fun `GIVEN save and fill payment methods is off THEN the save security codes switch is NOT checked`() {
-        every { testContext.components.settings.isCreditCardSecurityCodeEnabled } returns true
-        storeBoolean(R.string.pref_key_credit_cards_save_and_autofill_cards, false)
-        storeBoolean(R.string.pref_key_credit_cards_save_security_code, true)
+        settings.isCreditCardSecurityCodeEnabled = true
+        settings.shouldAutofillCreditCardDetails = false
+        settings.shouldSaveCreditCardSecurityCode = true
 
         autofillSettingFragment.updateSaveSecurityCodesSwitch()
 
@@ -386,40 +380,40 @@ class AutofillSettingFragmentTest {
 
     @Test
     fun `WHEN save and fill payment methods is turned off THEN save security codes is shown as off and the stored choice is kept`() {
-        every { testContext.components.settings.isCreditCardSecurityCodeEnabled } returns true
-        storeBoolean(R.string.pref_key_credit_cards_save_security_code, true)
+        settings.isCreditCardSecurityCodeEnabled = true
+        settings.shouldSaveCreditCardSecurityCode = true
         autofillSettingFragment.updateSaveSecurityCodesSwitch()
 
         turnSaveAndFillPaymentMethods(enabled = false)
 
         assertFalse(saveSecurityCodesPreference().isChecked)
-        assertEquals(true, storedBoolean(R.string.pref_key_credit_cards_save_security_code))
+        assertTrue(settings.shouldSaveCreditCardSecurityCode)
     }
 
     @Test
     fun `GIVEN the user saves security codes WHEN save and fill payment methods is turned off and on THEN the saved security preference is persisted`() {
-        every { testContext.components.settings.isCreditCardSecurityCodeEnabled } returns true
-        storeBoolean(R.string.pref_key_credit_cards_save_security_code, true)
+        settings.isCreditCardSecurityCodeEnabled = true
+        settings.shouldSaveCreditCardSecurityCode = true
         autofillSettingFragment.updateSaveSecurityCodesSwitch()
 
         turnSaveAndFillPaymentMethods(enabled = false)
         turnSaveAndFillPaymentMethods(enabled = true)
 
         assertTrue(saveSecurityCodesPreference().isChecked)
-        assertEquals(true, storedBoolean(R.string.pref_key_credit_cards_save_security_code))
+        assertTrue(settings.shouldSaveCreditCardSecurityCode)
     }
 
     @Test
     fun `GIVEN the user turned off saving security codes WHEN save and fill payment methods is turned off and on THEN save security codes stays off`() {
-        every { testContext.components.settings.isCreditCardSecurityCodeEnabled } returns true
-        storeBoolean(R.string.pref_key_credit_cards_save_security_code, false)
+        settings.isCreditCardSecurityCodeEnabled = true
+        settings.shouldSaveCreditCardSecurityCode = false
         autofillSettingFragment.updateSaveSecurityCodesSwitch()
 
         turnSaveAndFillPaymentMethods(enabled = false)
         turnSaveAndFillPaymentMethods(enabled = true)
 
         assertFalse(saveSecurityCodesPreference().isChecked)
-        assertEquals(false, storedBoolean(R.string.pref_key_credit_cards_save_security_code))
+        assertFalse(settings.shouldSaveCreditCardSecurityCode)
     }
 
     @Test
@@ -429,17 +423,21 @@ class AutofillSettingFragmentTest {
 
     @Test
     fun `GIVEN saving security codes is disabled WHEN save and fill payment methods is toggled THEN the saved security codes choice does not change`() {
-        every { testContext.components.settings.isCreditCardSecurityCodeEnabled } returns false
+        settings.isCreditCardSecurityCodeEnabled = false
 
         turnSaveAndFillPaymentMethods(enabled = false)
         turnSaveAndFillPaymentMethods(enabled = true)
 
-        assertNull(storedBoolean(R.string.pref_key_credit_cards_save_security_code))
+        assertFalse(
+            settings.preferences.contains(
+                testContext.getPreferenceKey(R.string.pref_key_credit_cards_save_security_code)
+            )
+        )
     }
 
     @Test
     fun `GIVEN the compose autofill settings WHEN managing credit cards THEN authentication is requested before navigating`() {
-        every { testContext.components.settings.enableComposeAutofillSettings } returns true
+        settings.enableComposeAutofillSettings = true
         val composeFragment = AutofillSettingFragment()
         val activity = Robolectric.buildActivity(FragmentActivity::class.java).create().get()
         activity.supportFragmentManager
@@ -478,14 +476,5 @@ class AutofillSettingFragmentTest {
             )
         assertTrue(preference.callChangeListener(enabled))
         preference.isChecked = enabled
-    }
-
-    private fun storeBoolean(@StringRes keyId: Int, value: Boolean) {
-        preferences.edit { putBoolean(testContext.getPreferenceKey(keyId), value) }
-    }
-
-    private fun storedBoolean(@StringRes keyId: Int): Boolean? {
-        val key = testContext.getPreferenceKey(keyId)
-        return if (preferences.contains(key)) preferences.getBoolean(key, false) else null
     }
 }
