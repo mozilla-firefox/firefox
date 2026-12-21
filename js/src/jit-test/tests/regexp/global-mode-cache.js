@@ -37,6 +37,7 @@ var cases = [
   [/\w+/g, many],
   [/(\w)(\d+)/g, many],
   [/(a)|(b)|(c)|(d)|(e)|(f)|(g)|(h)|(i)|(j)|(k)|(l)|(m)/g, "abcdefghijklm".repeat(30)],
+  [new RegExp("(a)".repeat(65), "g"), ("a".repeat(65) + " ").repeat(65)],
   [/x*/g, "abxxcxdxxx".repeat(20)],
   [/\b/g, many],
   [/^w\d/gm, many],

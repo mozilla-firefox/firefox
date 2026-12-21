@@ -581,6 +581,9 @@ struct JS_PUBLIC_API JSContext : public JS::RootingContext,
   };
   js::ContextData<RegExpGlobalCacheData> regExpGlobalCacheData;
 
+  const void* addressofRegExpGlobalCacheData() {
+    return &regExpGlobalCacheData.refNoCheck();
+  }
 #endif
 
   /*
