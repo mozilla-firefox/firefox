@@ -20,8 +20,8 @@
  */
 
 /**
- * pdfjsVersion = 7.0.484
- * pdfjsBuild = 89c957dbc
+ * pdfjsVersion = 7.0.463
+ * pdfjsBuild = 79cabe365
  */
 
 ;// ./src/shared/util.js
@@ -527,6 +527,9 @@ class FeatureTest {
   static get isAlphaColorInputSupported() {
     return shadow(this, "isAlphaColorInputSupported", false);
   }
+  static get isBackdropFilterSupported() {
+    return shadow(this, "isBackdropFilterSupported", typeof CSS !== "undefined" && CSS.supports("backdrop-filter", "blur(1px)"));
+  }
 }
 class Util {
   static get hexNums() {
@@ -816,7 +819,6 @@ if (typeof Iterator.prototype.join !== "function") {
 }
 ;
 ;// ./src/display/display_utils.js
-/* unused harmony import specifier */ var display_utils_BaseException;
 /* unused harmony import specifier */ var display_utils_warn;
 /* unused harmony import specifier */ var display_utils_Util;
 /* unused harmony import specifier */ var MathClamp;
@@ -827,7 +829,7 @@ class PixelsPerInch {
   static PDF = 72.0;
   static PDF_TO_CSS_UNITS = this.CSS / this.PDF;
 }
-class RenderingCancelledException extends (/* unused pure expression or super */ null && (display_utils_BaseException) || class {}) {
+class RenderingCancelledException extends BaseException {
   constructor(msg, extraDelay = 0) {
     super(msg, "RenderingCancelledException");
     this.extraDelay = extraDelay;
@@ -7187,8 +7189,8 @@ class BaseFilterFactory {
   addSelectionFilter() {
     return "none";
   }
-  getSelectionFilter(pageColors = null) {
-    return "none";
+  createSelectionStyle(pageColors = null) {
+    return null;
   }
   destroy(keepHCM = false) {}
 }
@@ -7622,7 +7624,7 @@ class RendererMessageHandler {
     this.#connection = null;
   }
   static #sendReady(handler) {
-    const workerVersion = "7.0.484";
+    const workerVersion = "7.0.463";
     const testObj = new Uint8Array();
     handler.send("ready", {
       testObj,
