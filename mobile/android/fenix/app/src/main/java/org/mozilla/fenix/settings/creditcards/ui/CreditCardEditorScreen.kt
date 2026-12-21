@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -53,6 +52,7 @@ import mozilla.components.compose.base.button.FilledButton
 import mozilla.components.compose.base.button.IconButton
 import mozilla.components.compose.base.button.OutlinedButton
 import mozilla.components.compose.base.menu.MenuItem
+import mozilla.components.compose.base.modifier.safeImePadding
 import mozilla.components.compose.base.text.Text
 import mozilla.components.compose.base.textfield.SecureTextField
 import mozilla.components.compose.base.textfield.TextField
@@ -234,7 +234,7 @@ private fun EditorContent(
             Modifier.widthIn(max = FirefoxTheme.layout.size.containerMaxWidth)
                 .verticalScroll(rememberScrollState())
                 .padding(FirefoxTheme.layout.space.static200)
-                .imePadding(),
+                .safeImePadding(),
         verticalArrangement = Arrangement.spacedBy(FirefoxTheme.layout.space.static200),
     ) {
         val focusRequester = remember { FocusRequester() }

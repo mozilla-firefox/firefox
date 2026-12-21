@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -40,6 +39,7 @@ import mozilla.components.compose.base.Dropdown
 import mozilla.components.compose.base.button.FilledButton
 import mozilla.components.compose.base.button.OutlinedButton
 import mozilla.components.compose.base.menu.MenuItem
+import mozilla.components.compose.base.modifier.safeImePadding
 import mozilla.components.compose.base.text.Text
 import mozilla.components.compose.base.textfield.SecureTextField
 import mozilla.components.compose.base.textfield.TextField
@@ -91,7 +91,7 @@ internal fun CreditCardEditContent(
         Column(
             modifier =
                 Modifier.fillMaxWidth()
-                    .imePadding()
+                    .safeImePadding()
                     .verticalScroll(rememberScrollState())
                     .padding(AcornTheme.layout.space.static200),
             verticalArrangement = Arrangement.spacedBy(AcornTheme.layout.space.static200),

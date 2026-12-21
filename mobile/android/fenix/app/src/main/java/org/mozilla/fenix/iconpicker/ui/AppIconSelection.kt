@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -57,6 +56,7 @@ import mozilla.components.compose.base.annotation.FlexibleWindowLightDarkPreview
 import mozilla.components.compose.base.annotation.FlexibleWindowPreview
 import mozilla.components.compose.base.button.RadioButton
 import mozilla.components.compose.base.button.TextButton
+import mozilla.components.compose.base.modifier.safeImePadding
 import mozilla.components.compose.base.snackbar.Snackbar
 import mozilla.components.compose.base.snackbar.displaySnackbar
 import mozilla.components.compose.base.theme.PreviewThemeProvider
@@ -130,7 +130,7 @@ fun AppIconSelection(
                 snackbar = { snackbarData ->
                     Snackbar(snackbarData = snackbarData)
                 },
-                modifier = Modifier.imePadding(),
+                modifier = Modifier.safeImePadding(),
             )
         },
         contentWindowInsets = WindowInsets(), // empty insets, activity toolbar is handled by the host fragment

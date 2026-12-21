@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
@@ -26,6 +25,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import mozilla.components.compose.base.annotation.FlexibleWindowLightDarkPreview
 import mozilla.components.compose.base.button.IconButton
+import mozilla.components.compose.base.modifier.safeImePadding
 import mozilla.components.compose.base.utils.BackInvokedHandler
 import mozilla.components.feature.top.sites.TopSite
 import mozilla.components.ui.icons.R as iconsR
@@ -141,7 +141,7 @@ private fun ShortcutsScreenContent(
     onEditTopSiteClicked: (topSite: TopSite) -> Unit,
 ) {
     Column(
-        modifier = Modifier.padding(paddingValues).imePadding(),
+        modifier = Modifier.padding(paddingValues).safeImePadding(),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Shortcuts(
