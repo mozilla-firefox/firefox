@@ -469,12 +469,17 @@ export class FormAutofillSection {
     );
   }
 
-  onFilled(filledResult) {
+  /**
+   * @param {Map} filledResult The fill result of each field, by element id.
+   * @param {object} [profile] The record that was filled.
+   */
+  onFilled(filledResult, profile) {
     lazy.AutofillTelemetry.recordFormInteractionEvent(
       "filled",
       this.flowId,
       this.fieldDetails,
-      filledResult
+      filledResult,
+      profile
     );
   }
 

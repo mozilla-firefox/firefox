@@ -6513,7 +6513,7 @@ interface GleanImpl {
     disableCaptureDoorhanger: GleanEventWithExtras<{ value?: string }>;
     disableUpdateDoorhanger: GleanEventWithExtras<{ value?: string }>;
     editManage: GleanEventWithExtras<{ value?: string }>;
-    filledCcFormV2: GleanEventWithExtras<{ cc_csc?: string, cc_exp?: string, cc_exp_month?: string, cc_exp_year?: string, cc_name?: string, cc_number?: string, cc_type?: string, field_name?: string, value?: string }>;
+    filledCcFormV2: GleanEventWithExtras<{ cc_csc?: string, cc_exp?: string, cc_exp_month?: string, cc_exp_year?: string, cc_name?: string, cc_number?: string, cc_type?: string, field_name?: string, has_label?: string|boolean, value?: string }>;
     filledModifiedCcFormV2: GleanEventWithExtras<{ cc_csc?: string, cc_exp?: string, cc_exp_month?: string, cc_exp_year?: string, cc_name?: string, cc_number?: string, cc_type?: string, field_name?: string, value?: string }>;
     filledOnFieldsUpdateCcFormV2: GleanEventWithExtras<{ cc_csc?: string, cc_exp?: string, cc_exp_month?: string, cc_exp_year?: string, cc_name?: string, cc_number?: string, cc_type?: string, value?: string }>;
     osKeystoreDecrypt: GleanEventWithExtras<{ errorResult?: string, isDecryptSuccess?: string|boolean, trigger?: string }>;

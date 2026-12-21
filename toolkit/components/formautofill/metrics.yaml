@@ -1726,11 +1726,24 @@ creditcard:
 
       This event was generated to correspond to the Legacy Telemetry event
       creditcard.filled#cc_form_v2.
-    bugs: *creditcard_detected_bugs
-    data_reviews: *creditcard_detected_data_reviews
+    bugs:
+      - https://bugzil.la/1757731
+      - https://bugzil.la/2086235
+      - https://bugzil.la/2102916
+    data_reviews:
+      - https://bugzil.la/1757731
+      - https://bugzil.la/2086235
+      - https://bugzil.la/2102916
     notification_emails: *creditcard_detected_emails
     expires: never
-    extra_keys: *creditcard_detected_extra
+    extra_keys:
+      <<: *creditcard_detected_extra
+      has_label:
+        description: >
+          Whether the card that was filled has a label. Only recorded while
+          credit card labels are available. Never the label itself or its
+          length.
+        type: boolean
 
   filled_on_fields_update_cc_form_v2:
     type: event

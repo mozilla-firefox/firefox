@@ -7,6 +7,7 @@ import { AutofillDataTypes } from "moz-src:///toolkit/components/formautofill/sh
 
 const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
+  FormAutofill: "resource://autofill/FormAutofill.sys.mjs",
   FormAutofillML:
     "moz-src:///toolkit/components/formautofill/shared/FormAutofillML.sys.mjs",
 });
@@ -98,7 +99,13 @@ class AutofillTelemetryBase {
     return extra;
   }
 
-  recordFormFilled(flowId, fieldDetails, data) {
+  /**
+   * @param {string} flowId
+   * @param {Array<object>} fieldDetails
+   * @param {Map} data The fill result of each field, by element id.
+   * @param {object} [_profile] The record that was filled, when the caller has it.
+   */
+  recordFormFilled(flowId, fieldDetails, data, _profile) {
     const extra = this.setUpFormFilledExtra(fieldDetails, data);
     this.recordFormEvent("filled", flowId, extra);
   }
@@ -148,7 +155,7 @@ class AutofillTelemetryBase {
     throw new Error("Not implemented.");
   }
 
-  recordFormInteractionEvent(method, flowId, fieldDetails, data) {
+  recordFormInteractionEvent(method, flowId, fieldDetails, data, profile) {
     if (!this.EVENT_OBJECT_FORM_INTERACTION) {
       return undefined;
     }
@@ -158,7 +165,7 @@ class AutofillTelemetryBase {
       case "popup_shown":
         return this.recordPopupShown(flowId, fieldDetails);
       case "filled":
-        return this.recordFormFilled(flowId, fieldDetails, data);
+        return this.recordFormFilled(flowId, fieldDetails, data, profile);
       case "filled_on_fields_update":
         return this.recordFormFilledOnFieldsUpdate(flowId, fieldDetails, data);
       case "filled_modified":
@@ -336,6 +343,14 @@ class CreditCardTelemetry extends AutofillTelemetryBase {
     this.recordCcNumberFieldsCount(fieldDetails);
   }
 
+  recordFormFilled(flowId, fieldDetails, data, profile) {
+    const extra = this.setUpFormFilledExtra(fieldDetails, data);
+    if (lazy.FormAutofill.isCreditCardLabelAvailable) {
+      extra.has_label = !!profile?.["cc-label"];
+    }
+    this.recordFormEvent("filled", flowId, extra);
+  }
+
   /**
    * Collect the amount of consecutive cc number fields to help decide
    * whether to support filling other field counts besides 1 and 4 fields
@@ -478,9 +493,21 @@ export class AutofillTelemetry {
    * Event name: cc_form_v2, or address_form
    */
 
-  static recordFormInteractionEvent(method, flowId, fieldDetails, data) {
+  static recordFormInteractionEvent(
+    method,
+    flowId,
+    fieldDetails,
+    data,
+    profile
+  ) {
     const telemetry = this.#getTelemetryByFieldDetail(fieldDetails[0]);
-    telemetry?.recordFormInteractionEvent(method, flowId, fieldDetails, data);
+    telemetry?.recordFormInteractionEvent(
+      method,
+      flowId,
+      fieldDetails,
+      data,
+      profile
+    );
   }
 
   static recordManageEvent(type, method) {

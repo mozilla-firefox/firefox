@@ -1609,7 +1609,7 @@ export class FormAutofillParent extends JSWindowActorParent {
       this.filledResult.set(key, value);
       value.isFilledOnFieldsUpdate = false;
     });
-    section.onFilled(result);
+    section.onFilled(result, profile);
 
     // A fill writes nothing.
     Services.obs.notifyObservers(null, lazy.MIGRATION_SAFE_POINT_TOPIC);
