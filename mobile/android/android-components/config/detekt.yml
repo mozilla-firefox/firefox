@@ -595,8 +595,13 @@ style:
         value: 'TODO:'
     allowedPatterns: ''
   ForbiddenImport:
-    active: false
-    imports: []
+    active: true
+    excludes: ['**/test/**', '**/androidTest/**', '**/compose/base/modifier/SafeImePadding.kt']
+    imports:
+      - value: 'androidx.compose.foundation.layout.imePadding'
+        reason: 'Use mozilla.components.compose.base.modifier.safeImePadding, which pads for the keyboard only from Android 13 because the keyboard insets are not reliable below that. WindowInsets.safeDrawing and WindowInsets.safeContent, and safeDrawingPadding() and safeContentPadding(), include the keyboard insets too and need the same care.'
+      - value: 'androidx.compose.foundation.layout.ime'
+        reason: 'Use mozilla.components.compose.base.modifier.safeImePadding instead of padding for WindowInsets.ime, see the imePadding entry. Code that only reads the keyboard height, without padding for it, may use @file:Suppress("ForbiddenImport").'
     forbiddenPatterns: ''
   ForbiddenMethodCall:
     active: false
