@@ -56,8 +56,6 @@ $shadow-image-inset: inset 0 0 0 0.5px $black-15;
   // --newtab-element-secondary*-color is used when an element needs to be set
   // off from the secondary background color.
   --newtab-element-secondary-color: color-mix(in srgb, currentColor 5%, transparent);
-  --newtab-element-secondary-hover-color: color-mix(in srgb, currentColor 12%, transparent);
-  --newtab-element-secondary-active-color: color-mix(in srgb, currentColor 25%, transparent);
 
   --newtab-primary-element-hover-pocket-color: color-mix(in srgb, var(--newtab-primary-action-background-pocket) 90%, #{$black});
   --newtab-primary-element-active-color: color-mix(in srgb, var(--newtab-primary-action-background) 80%, #{$black});
@@ -100,8 +98,6 @@ $shadow-image-inset: inset 0 0 0 0.5px $black-15;
     --newtab-element-active-color: color-mix(in srgb, var(--newtab-background-color) 60%, #{$white});
     --newtab-section-card-box-shadow-color: rgba(0, 0, 0, 80%);
     --newtab-element-secondary-color: color-mix(in srgb, currentColor 10%, transparent);
-    --newtab-element-secondary-hover-color: color-mix(in srgb, currentColor 17%, transparent);
-    --newtab-element-secondary-active-color: color-mix(in srgb, currentColor 30%, transparent);
 
     --newtab-primary-element-text-color: #{$primary-text-color-dark};
     --newtab-status-success: #{$status-dark-green};
@@ -129,8 +125,6 @@ $shadow-image-inset: inset 0 0 0 0.5px $black-15;
     --newtab-element-active-color: color-mix(in srgb, var(--newtab-background-color) 60%, #{$white});
     --newtab-section-card-box-shadow-color: rgba(0, 0, 0, 80%);
     --newtab-element-secondary-color: color-mix(in srgb, currentColor 10%, transparent);
-    --newtab-element-secondary-hover-color: color-mix(in srgb, currentColor 17%, transparent);
-    --newtab-element-secondary-active-color: color-mix(in srgb, currentColor 30%, transparent);
     --newtab-primary-element-text-color: #{$primary-text-color-dark};
     --newtab-status-success: #{$status-dark-green};
   }

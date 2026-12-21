@@ -96,7 +96,6 @@ module.exports = [
       "browser/extensions/newtab/content-src/components/Card/_Card.scss",
       "browser/extensions/newtab/content-src/components/CollapsibleSection/_CollapsibleSection.scss",
       "browser/extensions/newtab/content-src/components/ConfirmDialog/_ConfirmDialog.scss",
-      "browser/extensions/newtab/content-src/components/ContextMenu/_ContextMenu.scss",
       "browser/extensions/newtab/content-src/components/CustomizeMenu/_CustomizeMenu.scss",
       "browser/extensions/newtab/content-src/components/DiscoveryStreamAdmin/DiscoveryStreamAdmin.scss",
       "browser/extensions/newtab/content-src/components/DiscoveryStreamBase/_DiscoveryStreamBase.scss",

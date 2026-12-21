@@ -139,14 +139,6 @@ $ds-card-image-gradient-solid: rgba(0, 0, 0, 100%);
       position: relative;
     }
 
-    .context-menu {
-      margin-inline-start: var(--space-large);
-      inset-inline-start: auto;
-      position: absolute;
-      // Bug 1967304 - Custom number (20px)
-      inset-block-start: calc(var(--space-xsmall) + var(--space-large));
-    }
-
     // The "..." trigger and its menu are now a moz-button and panel-list. Re-enable
     // pointer events for both (the overlay above sets pointer-events: none), or
     // the menu items can't be hovered/clicked and clicks fall through to the card.
@@ -179,15 +171,6 @@ $ds-card-image-gradient-solid: rgba(0, 0, 0, 100%);
     &:focus-visible {
       outline: 2px solid var(--newtab-button-focus-border);
       background-color: var(--newtab-button-static-focus-background);
-    }
-  }
-
-  &.last-item {
-    .card-stp-button-hover-background {
-      .context-menu {
-        margin-inline-start: auto;
-        margin-inline-end: var(--space-large);
-      }
     }
   }
 
