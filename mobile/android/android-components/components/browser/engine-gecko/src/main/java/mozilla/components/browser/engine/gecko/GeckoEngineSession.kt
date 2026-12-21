@@ -28,6 +28,7 @@ import mozilla.components.browser.engine.gecko.permission.GeckoPermissionRequest
 import mozilla.components.browser.engine.gecko.prompt.GeckoPromptDelegate
 import mozilla.components.browser.engine.gecko.translate.GeckoTranslateSessionDelegate
 import mozilla.components.browser.engine.gecko.translate.GeckoTranslationUtils.intoTranslationError
+import mozilla.components.browser.engine.gecko.unhandledkeyevent.GeckoUnhandledKeyEventDelegate
 import mozilla.components.browser.engine.gecko.util.findBestPdfFilename
 import mozilla.components.browser.engine.gecko.window.GeckoWindowRequest
 import mozilla.components.concept.engine.DownloadDelegate
@@ -1979,6 +1980,7 @@ class GeckoEngineSession(
         if (defaultSettings?.pictureInPictureWindowAvailable == true) {
             geckoSession.pictureInPictureDelegate = createPictureInPictureDelegate()
         }
+        geckoSession.unhandledKeyEventDelegate = GeckoUnhandledKeyEventDelegate(this)
     }
 
     companion object {

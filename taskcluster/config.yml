@@ -331,6 +331,7 @@ treeherder:
         'feature-listentopage': 'feature-listentopage'
         'feature-intent': 'feature-intent'
         'feature-ipprotection': 'feature-ipprotection'
+        'feature-keyboardshortcut': 'feature-keyboardshortcut'
         'feature-logins': 'feature-logins'
         'feature-media': 'feature-media'
         'feature-pictureinpicture': 'feature-pictureinpicture'
