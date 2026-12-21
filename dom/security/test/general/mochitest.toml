@@ -35,9 +35,6 @@ skip-if = [
 
 ["test_assert_about_page_no_csp.html"]
 
-["test_block_load_from_removed_iframe.html"]
-support-files = ["file_block_load_from_removed_iframe.sjs"]
-
 ["test_block_script_wrong_mime.html"]
 
 ["test_block_subresource_redir_to_data.html"]
