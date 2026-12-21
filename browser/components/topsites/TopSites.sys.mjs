@@ -891,13 +891,13 @@ class _TopSites {
     this.refresh();
   }
 
+  // To refactor in Bug 1891997
+  /* eslint-disable jsdoc/check-param-names */
   /**
    * Pin a site at a specific position saving only the desired keys.
    *
    * @param label {string} User set string of custom site name
    */
-  // To refactor in Bug 1891997
-  /* eslint-enable jsdoc/check-param-names */
   async _pinSiteAt({ label, url, searchTopSite }, index) {
     const toPin = { url };
     if (label) {
@@ -908,6 +908,7 @@ class _TopSites {
     }
     lazy.NewTabUtils.pinnedLinks.pin(toPin, index);
   }
+  /* eslint-enable jsdoc/check-param-names */
 
   /**
    * Handle a pin action of a site to a position.
