@@ -3,12 +3,12 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 use crate::android::AndroidHandler;
-use crate::capabilities::{FirefoxOptions, ProfileType};
+use crate::capabilities::{FirefoxOptions, ProfileType, unzip_buffer};
 use crate::logging;
 use crate::prefs;
 use mozprofile::preferences::Pref;
 use mozprofile::profile::{PrefFile, Profile};
-use mozrunner::runner::{FirefoxProcess, FirefoxRunner, Runner, RunnerProcess};
+use mozrunner::runner::{FirefoxProcess, FirefoxRunner, Runner, RunnerProcess, RunnerProfile};
 use std::env;
 use std::fs;
 use std::io::prelude::*;
@@ -19,6 +19,9 @@ use webdriver::error::{ErrorStatus, WebDriverError, WebDriverResult};
 /// Fallback timeout to wait for the browser process to shutdown, used when the
 /// session didn't report a "moz:shutdownTimeout" capability.
 pub(crate) const DEFAULT_SHUTDOWN_TIMEOUT: time::Duration = time::Duration::from_secs(90);
+
+/// Prefix of the temporary session directory of a browser instance.
+const SESSION_DIR_PREFIX: &str = "geckodriver";
 
 // Status of the browser process.
 pub(crate) enum BrowserStatus {
@@ -106,15 +109,20 @@ impl LocalBrowser {
             )
         })?;
 
-        let is_custom_profile = matches!(options.profile, ProfileType::Path(_));
-
-        let mut profile = match options.profile {
-            ProfileType::Named => None,
-            ProfileType::Path(x) => Some(x),
-            ProfileType::Temporary => Some(Profile::new(profile_root)?),
+        let is_custom_profile = options.profile.is_custom();
+        let (runner_profile, profile_zip) = match options.profile {
+            ProfileType::Named => (RunnerProfile::None, None),
+            ProfileType::Path(profile) => (RunnerProfile::Existing(profile), None),
+            ProfileType::Zip(data) => (RunnerProfile::Temporary, Some(data)),
+            ProfileType::Temporary => (RunnerProfile::Temporary, None),
         };
+        let mut runner =
+            FirefoxRunner::new(&binary, runner_profile, SESSION_DIR_PREFIX, profile_root)?;
+        if let Some(data) = profile_zip {
+            unzip_into_runner_profile(&runner, &data)?;
+        }
 
-        let (profile_path, prefs_backup) = if let Some(ref mut profile) = profile {
+        let (profile_path, prefs_backup) = if let Some(profile) = runner.profile_mut() {
             let profile_path = profile.path.clone();
             let prefs_backup = set_prefs(
                 marionette_port,
@@ -134,8 +142,6 @@ impl LocalBrowser {
             warn!("Unable to set geckodriver prefs when using a named profile");
             (None, None)
         };
-
-        let mut runner = FirefoxRunner::new(&binary, profile);
 
         runner.arg("--marionette");
         if jsdebugger {
@@ -264,6 +270,15 @@ fn read_marionette_port(profile_path: &Path) -> Option<u16> {
     port
 }
 
+fn unzip_into_runner_profile(runner: &FirefoxRunner, data: &[u8]) -> WebDriverResult<()> {
+    let profile = runner.profile().ok_or_else(|| {
+        WebDriverError::new(
+            ErrorStatus::UnknownError,
+            "No profile available to unzip the provided profile",
+        )
+    })?;
+    unzip_buffer(data, &profile.path)
+}
 #[derive(Debug)]
 /// A remote instance, running on a (target) Android device.
 pub(crate) struct RemoteBrowser {
@@ -291,15 +306,21 @@ impl RemoteBrowser {
         )?;
 
         // Profile management.
-        let (mut profile, is_custom_profile) = match options.profile {
+        let is_custom_profile = options.profile.is_custom();
+        let mut profile = match options.profile {
             ProfileType::Named => {
                 return Err(WebDriverError::new(
                     ErrorStatus::SessionNotCreated,
                     "Cannot use a named profile on Android",
                 ));
             }
-            ProfileType::Path(x) => (x, true),
-            ProfileType::Temporary => (Profile::new(profile_root)?, false),
+            ProfileType::Path(x) => x,
+            ProfileType::Zip(data) => {
+                let profile = Profile::new(profile_root)?;
+                unzip_buffer(&data, &profile.path)?;
+                profile
+            }
+            ProfileType::Temporary => Profile::new(profile_root)?,
         };
 
         let prefs_backup = set_prefs(
@@ -567,6 +588,28 @@ mod tests {
     use std::sync::{LazyLock, Mutex, MutexGuard};
     use tempfile::TempDir;
 
+    fn new_runner(profile: RunnerProfile) -> FirefoxRunner {
+        FirefoxRunner::new(Path::new("firefox"), profile, "geckodriver", None).unwrap()
+    }
+
+    #[test]
+    fn test_unzip_into_runner_profile_without_profile() {
+        let runner = new_runner(RunnerProfile::None);
+        let zip = build_zip(&[("user.js", b"")]);
+
+        let err = unzip_into_runner_profile(&runner, &zip).expect_err("no profile");
+        assert_eq!(err.error, ErrorStatus::UnknownError);
+    }
+
+    #[test]
+    fn test_unzip_into_runner_profile_temporary() {
+        let runner = new_runner(RunnerProfile::Temporary);
+        let zip = build_zip(&[("user.js", b"user_pref(\"foo\", \"bar\");\n")]);
+
+        unzip_into_runner_profile(&runner, &zip).expect("unzipped");
+        assert!(runner.profile().unwrap().path.join("user.js").is_file());
+    }
+
     // This is not a pretty test, mostly due to the nature of
     // mozprofile's and MarionetteHandler's APIs, but we have had
     // several regressions related to remote.log.level.
@@ -616,10 +659,11 @@ mod tests {
         let opts = FirefoxOptions::from_capabilities(None, &marionette_settings, &mut caps)
             .expect("Valid profile and prefs");
 
-        let mut profile = match opts.profile {
-            ProfileType::Path(profile) => profile,
-            _ => panic!("Expected ProfileType::Path"),
+        let ProfileType::Zip(data) = opts.profile else {
+            panic!("Expected ProfileType::Zip");
         };
+        let mut profile = Profile::new(None).unwrap();
+        unzip_buffer(&data, &profile.path).expect("unzip profile");
 
         set_prefs(2828, &mut profile, true, opts.prefs, false).expect("set preferences");
 

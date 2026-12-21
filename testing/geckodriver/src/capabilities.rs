@@ -383,10 +383,20 @@ impl AndroidOptions {
 
 #[derive(Debug, Default, PartialEq)]
 pub enum ProfileType {
+    /// Existing profile passed via the `--profile` argument.
     Path(Profile),
+    /// Zipped profile passed via the `profile` capability.
+    Zip(Vec<u8>),
     Named,
     #[default]
     Temporary,
+}
+
+impl ProfileType {
+    /// Returns whether the profile was provided by the user.
+    pub(crate) fn is_custom(&self) -> bool {
+        matches!(self, ProfileType::Path(_) | ProfileType::Zip(_))
+    }
 }
 
 /// Rust representation of `moz:firefoxOptions`.
@@ -441,10 +451,8 @@ impl FirefoxOptions {
             rv.env = FirefoxOptions::load_env(options)?;
             rv.log = FirefoxOptions::load_log(options)?;
             rv.prefs = FirefoxOptions::load_prefs(options)?;
-            if let Some(profile) =
-                FirefoxOptions::load_profile(settings.profile_root.as_deref(), options)?
-            {
-                rv.profile = ProfileType::Path(profile);
+            if let Some(profile_zip) = FirefoxOptions::load_profile(options)? {
+                rv.profile = ProfileType::Zip(profile_zip);
             }
         }
 
@@ -452,7 +460,7 @@ impl FirefoxOptions {
             let os_args = parse_args(args.iter().map(OsString::from).collect::<Vec<_>>().iter());
 
             if let Some(path) = get_arg_value(os_args.iter(), Arg::Profile) {
-                if let ProfileType::Path(_) = rv.profile {
+                if rv.profile.is_custom() {
                     return Err(WebDriverError::new(
                         ErrorStatus::InvalidArgument,
                         "Can't provide both a --profile argument and a profile",
@@ -463,7 +471,7 @@ impl FirefoxOptions {
             }
 
             if get_arg_value(os_args.iter(), Arg::NamedProfile).is_some() {
-                if let ProfileType::Path(_) = rv.profile {
+                if rv.profile.is_custom() {
                     return Err(WebDriverError::new(
                         ErrorStatus::InvalidArgument,
                         "Can't provide both a -P argument and a profile",
@@ -576,28 +584,13 @@ impl FirefoxOptions {
         Ok(rv)
     }
 
-    fn load_profile(
-        profile_root: Option<&Path>,
-        options: &Capabilities,
-    ) -> WebDriverResult<Option<Profile>> {
+    /// Returns the decoded zipped profile from the capabilities, if any.
+    fn load_profile(options: &Capabilities) -> WebDriverResult<Option<Vec<u8>>> {
         if let Some(profile_json) = options.get("profile") {
             let profile_base64 = profile_json.as_str().ok_or_else(|| {
                 WebDriverError::new(ErrorStatus::InvalidArgument, "Profile is not a string")
             })?;
-            let profile_zip = &*BASE64_STANDARD.decode(profile_base64)?;
-
-            // Create an emtpy profile directory
-            let profile = Profile::new(profile_root)?;
-            unzip_buffer(
-                profile_zip,
-                profile
-                    .temp_dir
-                    .as_ref()
-                    .expect("Profile doesn't have a path")
-                    .path(),
-            )?;
-
-            Ok(Some(profile))
+            Ok(Some(BASE64_STANDARD.decode(profile_base64)?))
         } else {
             Ok(None)
         }
@@ -870,7 +863,7 @@ fn pref_from_json(value: &Value) -> WebDriverResult<Pref> {
     }
 }
 
-fn unzip_buffer(buf: &[u8], dest_dir: &Path) -> WebDriverResult<()> {
+pub(crate) fn unzip_buffer(buf: &[u8], dest_dir: &Path) -> WebDriverResult<()> {
     let reader = Cursor::new(buf);
     let mut zip = zip::ZipArchive::new(reader)
         .map_err(|_| WebDriverError::new(ErrorStatus::UnknownError, "Failed to unzip profile"))?;
@@ -949,7 +942,6 @@ fn unzip_buffer(buf: &[u8], dest_dir: &Path) -> WebDriverResult<()> {
 mod tests {
     extern crate mozprofile;
 
-    use self::mozprofile::preferences::Pref;
     use super::*;
     use crate::test::build_zip;
     use serde_json::{Map, Value, json};
@@ -1549,18 +1541,7 @@ mod tests {
         firefox_opts.insert("profile".into(), encoded_profile);
 
         let opts = make_options(firefox_opts, None).expect("valid firefox options");
-        let mut profile = match opts.profile {
-            ProfileType::Path(profile) => profile,
-            _ => panic!("Expected ProfileType::Path"),
-        };
-        let prefs = profile.user_prefs().expect("valid preferences");
-
-        println!("{:#?}", prefs.prefs);
-
-        assert_eq!(
-            prefs.get("startup.homepage_welcome_url"),
-            Some(&Pref::new("foo"))
-        );
+        assert_eq!(opts.profile, ProfileType::Zip(profile_data));
     }
 
     #[test]
@@ -1569,7 +1550,10 @@ mod tests {
         firefox_opts.insert("args".into(), json!(["--profile", "foo"]));
 
         let options = make_options(firefox_opts, None).expect("Valid args");
-        assert!(matches!(options.profile, ProfileType::Path(_)));
+        match options.profile {
+            ProfileType::Path(profile) => assert_eq!(profile.path, PathBuf::from("foo")),
+            _ => panic!("Expected ProfileType::Path"),
+        }
     }
 
     #[test]
@@ -1590,22 +1574,28 @@ mod tests {
         assert!(matches!(options.profile, ProfileType::Temporary));
     }
 
+    fn encoded_empty_profile() -> Value {
+        Value::String(BASE64_STANDARD.encode(build_zip(&[("user.js", b"")])))
+    }
+
     #[test]
     fn fx_options_args_profile_and_profile() {
         let mut firefox_opts = Capabilities::new();
         firefox_opts.insert("args".into(), json!(["--profile", "foo"]));
-        firefox_opts.insert("profile".into(), json!("foo"));
+        firefox_opts.insert("profile".into(), encoded_empty_profile());
 
-        make_options(firefox_opts, None).expect_err("Invalid args");
+        let err = make_options(firefox_opts, None).expect_err("Invalid args");
+        assert!(err.message.contains("--profile"), "{}", err.message);
     }
 
     #[test]
     fn fx_options_args_p_and_profile() {
         let mut firefox_opts = Capabilities::new();
-        firefox_opts.insert("args".into(), json!(["-P"]));
-        firefox_opts.insert("profile".into(), json!("foo"));
+        firefox_opts.insert("args".into(), json!(["-P", "foo"]));
+        firefox_opts.insert("profile".into(), encoded_empty_profile());
 
-        make_options(firefox_opts, None).expect_err("Invalid args");
+        let err = make_options(firefox_opts, None).expect_err("Invalid args");
+        assert!(err.message.contains("-P"), "{}", err.message);
     }
 
     #[test]

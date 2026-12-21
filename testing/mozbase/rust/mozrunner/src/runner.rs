@@ -5,13 +5,16 @@
 use mozprofile::prefreader::PrefReaderError;
 use mozprofile::profile::Profile;
 use std::collections::HashMap;
+use std::env;
 use std::ffi::{OsStr, OsString};
+use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 use std::process;
 use std::process::{Child, Command, Stdio};
 use std::thread;
 use std::time;
+use tempfile::{Builder, TempDir};
 use thiserror::Error;
 
 use crate::firefox_args::Arg;
@@ -90,13 +93,107 @@ pub enum RunnerError {
     PrefReader(#[from] PrefReaderError),
 }
 
+/// Returns whether `path` can be used as value of an environment variable
+/// that sets a directory for Firefox, which requires an absolute path in the
+/// native format of the platform.
+fn is_valid_env_path(path: &OsStr) -> bool {
+    let path = path.to_string_lossy();
+    if cfg!(target_os = "windows") {
+        !path.contains('/') && (path.chars().nth(1) == Some(':') || path.starts_with(r"\\"))
+    } else {
+        path.starts_with('/') || path.starts_with('~')
+    }
+}
+
+/// Profile of the browser started by a `FirefoxRunner`.
+#[derive(Debug, Default)]
+pub enum RunnerProfile {
+    /// No profile is passed to the browser, e.g. when using a named profile
+    /// (`-P`) or the profile manager.
+    #[default]
+    None,
+    /// Existing profile. The session never deletes it; only a profile that
+    /// owns its own `temp_dir` removes itself when dropped.
+    Existing(Profile),
+    /// New empty profile inside the temporary session directory.
+    Temporary,
+}
+
+/// Files of a browser session: the profile, and a temporary directory that
+/// contains the application data directories and, for a temporary profile,
+/// the profile.
+///
+/// The temporary directory is only created once it is needed, and gets
+/// removed together with its content when the session data is dropped.
+#[derive(Debug)]
+struct SessionData {
+    profile: Option<Profile>,
+    root: Option<TempDir>,
+    prefix: String,
+    temp_root: Option<PathBuf>,
+}
+
+impl SessionData {
+    fn new(
+        profile: RunnerProfile,
+        prefix: &str,
+        temp_root: Option<&Path>,
+    ) -> io::Result<SessionData> {
+        let mut session = SessionData {
+            profile: None,
+            root: None,
+            prefix: prefix.to_owned(),
+            temp_root: temp_root.map(Path::to_path_buf),
+        };
+        match profile {
+            RunnerProfile::None => {}
+            RunnerProfile::Existing(profile) => session.profile = Some(profile),
+            RunnerProfile::Temporary => session.create_profile()?,
+        }
+        Ok(session)
+    }
+
+    #[cfg(test)]
+    fn path(&self) -> Option<&Path> {
+        self.root.as_ref().map(TempDir::path)
+    }
+
+    fn root(&mut self) -> io::Result<&Path> {
+        if self.root.is_none() {
+            let mut builder = Builder::new();
+            builder.prefix(&self.prefix);
+            self.root = Some(match self.temp_root {
+                Some(ref temp_root) => builder.tempdir_in(temp_root),
+                None => builder.tempdir(),
+            }?);
+        }
+        Ok(self.root.as_ref().unwrap().path())
+    }
+
+    fn create_profile(&mut self) -> io::Result<()> {
+        let path = self.root()?.join("profile");
+        fs::create_dir(&path)?;
+        self.profile = Some(Profile::new_from_path(&path)?);
+        Ok(())
+    }
+}
+
+fn uses_registered_profiles<'a>(mut args: impl Iterator<Item = &'a OsStr>) -> bool {
+    args.any(|arg| {
+        matches!(
+            Arg::from(&arg.to_os_string()),
+            Arg::NamedProfile | Arg::ProfileManager
+        )
+    })
+}
+
 #[derive(Debug)]
 pub struct FirefoxProcess {
     process: Child,
-    // The profile field is not directly used, but it is kept to avoid its
-    // Drop removing the (temporary) profile directory.
+    // The session field is not directly used, but it is kept to avoid its
+    // Drop removing the (temporary) directories.
     #[allow(dead_code)]
-    profile: Option<Profile>,
+    session: SessionData,
 }
 
 impl FirefoxProcess {
@@ -152,7 +249,7 @@ impl RunnerProcess for FirefoxProcess {
 #[derive(Debug)]
 pub struct FirefoxRunner {
     path: PathBuf,
-    profile: Option<Profile>,
+    session: SessionData,
     args: Vec<OsString>,
     envs: HashMap<OsString, OsString>,
     stdout: Option<Stdio>,
@@ -165,15 +262,88 @@ impl FirefoxRunner {
     /// On macOS, `path` can optionally point to an application bundle,
     /// i.e. _/Applications/Firefox.app_, as well as to an executable program
     /// such as _/Applications/Firefox.app/Content/MacOS/firefox_.
-    pub fn new(path: &Path, profile: Option<Profile>) -> FirefoxRunner {
-        FirefoxRunner {
+    ///
+    /// Temporary files of the session, like a temporary `profile` or the
+    /// application data directories, are stored in a directory with a name
+    /// starting with `session_prefix` inside `temp_root`, or the system
+    /// temporary directory if not given.
+    pub fn new(
+        path: &Path,
+        profile: RunnerProfile,
+        session_prefix: &str,
+        temp_root: Option<&Path>,
+    ) -> io::Result<FirefoxRunner> {
+        Ok(FirefoxRunner {
             path: path.to_path_buf(),
             envs: HashMap::new(),
-            profile,
+            session: SessionData::new(profile, session_prefix, temp_root)?,
             args: vec![],
             stdout: None,
             stderr: None,
+        })
+    }
+
+    pub fn profile(&self) -> Option<&Profile> {
+        self.session.profile.as_ref()
+    }
+
+    pub fn profile_mut(&mut self) -> Option<&mut Profile> {
+        self.session.profile.as_mut()
+    }
+
+    /// Points the application data directories to the temporary directory of
+    /// the session, unless they are already set via the `MOZ_APP_DATA` or
+    /// `MOZ_LOCAL_APP_DATA` environment variables. When a named profile (`-P`)
+    /// or the profile manager (`-ProfileManager`) is used, unset application
+    /// data directories keep their default location because these rely on the
+    /// profiles registered there.
+    fn set_session_envs(&mut self) -> io::Result<()> {
+        let uses_registered_profiles =
+            uses_registered_profiles(self.args.iter().map(|arg| arg.as_os_str()));
+
+        for (name, description, dir_name) in [
+            ("MOZ_APP_DATA", "application data", "app-data"),
+            (
+                "MOZ_LOCAL_APP_DATA",
+                "local application data",
+                "local-app-data",
+            ),
+        ] {
+            let value = self
+                .envs
+                .get(OsStr::new(name))
+                .cloned()
+                .or_else(|| env::var_os(name));
+            match value {
+                Some(value) if !is_valid_env_path(&value) => warn!(
+                    "{} is not an absolute native path and will be ignored by \
+                     Firefox, which then uses the default {} directory: {}",
+                    name,
+                    description,
+                    Path::new(&value).display()
+                ),
+                Some(value) => debug!(
+                    "Using {} directory {} from {}",
+                    description,
+                    Path::new(&value).display(),
+                    name
+                ),
+                None if uses_registered_profiles => debug!(
+                    "Using default {} directory for a named profile or the profile manager",
+                    description
+                ),
+                None => {
+                    let path = self.session.root()?.join(dir_name);
+                    debug!(
+                        "Using temporary {} directory {}",
+                        description,
+                        path.display()
+                    );
+                    self.envs.insert(name.into(), path.into());
+                }
+            }
         }
+        Ok(())
     }
 }
 
@@ -237,12 +407,14 @@ impl Runner for FirefoxRunner {
     }
 
     fn start(mut self) -> Result<FirefoxProcess, RunnerError> {
-        if let Some(ref mut profile) = self.profile {
+        if let Some(profile) = self.profile_mut() {
             profile.user_prefs()?.write()?;
         }
 
-        let stdout = self.stdout.unwrap_or_else(Stdio::inherit);
-        let stderr = self.stderr.unwrap_or_else(Stdio::inherit);
+        self.set_session_envs()?;
+
+        let stdout = self.stdout.take().unwrap_or_else(Stdio::inherit);
+        let stderr = self.stderr.take().unwrap_or_else(Stdio::inherit);
 
         let binary_path = platform::resolve_binary_path(&mut self.path);
         let mut cmd = Command::new(binary_path);
@@ -276,7 +448,7 @@ impl Runner for FirefoxRunner {
         if !seen_no_remote {
             cmd.arg("-no-remote");
         }
-        if let Some(ref profile) = self.profile
+        if let Some(profile) = self.profile()
             && !seen_profile
         {
             cmd.arg("-profile").arg(&profile.path);
@@ -286,7 +458,7 @@ impl Runner for FirefoxRunner {
         let process = cmd.spawn()?;
         Ok(FirefoxProcess {
             process,
-            profile: self.profile,
+            session: self.session,
         })
     }
 }
@@ -483,5 +655,166 @@ pub mod platform {
 
     pub fn arg_prefix_char(c: char) -> bool {
         c == '-'
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[cfg(target_os = "windows")]
+    const CUSTOM_PATH: &str = r"C:\custom";
+    #[cfg(not(target_os = "windows"))]
+    const CUSTOM_PATH: &str = "/custom";
+
+    #[test]
+    fn test_is_valid_env_path() {
+        #[cfg(target_os = "windows")]
+        let (valid, invalid): (&[&str], &[&str]) = (
+            &[r"C:\custom", r"c:\custom", r"\\server\share\custom"],
+            &[
+                "C:/custom",
+                r"\\server/share",
+                r"\custom",
+                "/custom",
+                "~",
+                "~/custom",
+                r"~user\custom",
+            ],
+        );
+        #[cfg(not(target_os = "windows"))]
+        let (valid, invalid): (&[&str], &[&str]) = (
+            &["/", "/custom", "~", "~/custom", "~user/custom"],
+            &[
+                r"C:\custom",
+                "C:/custom",
+                r"\\server\share\custom",
+                r"\custom",
+            ],
+        );
+
+        for path in valid {
+            assert!(is_valid_env_path(OsStr::new(path)), "{}", path);
+        }
+        for path in invalid
+            .iter()
+            .chain(&["", "custom", "./custom", "../custom"])
+        {
+            assert!(!is_valid_env_path(OsStr::new(path)), "{}", path);
+        }
+    }
+
+    fn new_runner(temp_root: &TempDir, profile: RunnerProfile) -> FirefoxRunner {
+        FirefoxRunner::new(
+            Path::new("firefox"),
+            profile,
+            "mozrunner",
+            Some(temp_root.path()),
+        )
+        .unwrap()
+    }
+
+    #[test]
+    fn test_temporary_profile() {
+        let temp_root = TempDir::new().unwrap();
+        let runner = new_runner(&temp_root, RunnerProfile::Temporary);
+
+        let profile = runner.profile().expect("profile");
+        assert!(profile.path.is_dir());
+        assert!(profile.temp_dir.is_none());
+
+        let root = runner.session.path().unwrap().to_path_buf();
+        assert_eq!(root.parent(), Some(temp_root.path()));
+        assert!(
+            root.file_name()
+                .unwrap()
+                .to_string_lossy()
+                .starts_with("mozrunner")
+        );
+        assert_eq!(profile.path, root.join("profile"));
+        drop(runner);
+        assert!(!root.exists());
+    }
+
+    #[test]
+    fn test_existing_profile() {
+        let temp_root = TempDir::new().unwrap();
+        let profile = Profile::new_from_path(Path::new(CUSTOM_PATH)).unwrap();
+        let runner = new_runner(&temp_root, RunnerProfile::Existing(profile));
+
+        assert!(runner.session.path().is_none());
+        assert_eq!(runner.profile().unwrap().path, PathBuf::from(CUSTOM_PATH));
+    }
+
+    #[test]
+    fn test_no_profile() {
+        let temp_root = TempDir::new().unwrap();
+        let runner = new_runner(&temp_root, RunnerProfile::None);
+
+        assert!(runner.session.path().is_none());
+        assert!(runner.profile().is_none());
+    }
+
+    #[test]
+    fn test_session_envs() {
+        let temp_root = TempDir::new().unwrap();
+        let mut runner = new_runner(&temp_root, RunnerProfile::None);
+        runner.env("MOZ_LOCAL_APP_DATA", CUSTOM_PATH);
+        runner.set_session_envs().unwrap();
+
+        if env::var_os("MOZ_APP_DATA").is_none() {
+            let root = runner.session.path().expect("session directory");
+            assert_eq!(
+                runner.envs.get(OsStr::new("MOZ_APP_DATA")),
+                Some(&root.join("app-data").into_os_string())
+            );
+        }
+        assert_eq!(
+            runner.envs.get(OsStr::new("MOZ_LOCAL_APP_DATA")),
+            Some(&OsString::from(CUSTOM_PATH))
+        );
+    }
+
+    #[test]
+    fn test_session_envs_invalid_env_path() {
+        let temp_root = TempDir::new().unwrap();
+        let mut runner = new_runner(&temp_root, RunnerProfile::None);
+        runner
+            .env("MOZ_APP_DATA", "custom")
+            .env("MOZ_LOCAL_APP_DATA", "custom");
+        runner.set_session_envs().unwrap();
+
+        for name in ["MOZ_APP_DATA", "MOZ_LOCAL_APP_DATA"] {
+            assert_eq!(
+                runner.envs.get(OsStr::new(name)),
+                Some(&OsString::from("custom"))
+            );
+        }
+        assert!(runner.session.path().is_none());
+    }
+
+    #[test]
+    fn test_session_envs_registered_profiles() {
+        for arg in ["-P", "-ProfileManager"] {
+            let temp_root = TempDir::new().unwrap();
+            let mut runner = new_runner(&temp_root, RunnerProfile::None);
+            runner.arg(arg);
+            runner.set_session_envs().unwrap();
+
+            assert!(!runner.envs.contains_key(OsStr::new("MOZ_APP_DATA")));
+            assert!(!runner.envs.contains_key(OsStr::new("MOZ_LOCAL_APP_DATA")));
+            assert!(runner.session.path().is_none());
+
+            let mut runner = new_runner(&temp_root, RunnerProfile::None);
+            runner.arg(arg).env("MOZ_APP_DATA", CUSTOM_PATH);
+            runner.set_session_envs().unwrap();
+
+            assert_eq!(
+                runner.envs.get(OsStr::new("MOZ_APP_DATA")),
+                Some(&OsString::from(CUSTOM_PATH))
+            );
+            assert!(!runner.envs.contains_key(OsStr::new("MOZ_LOCAL_APP_DATA")));
+            assert!(runner.session.path().is_none());
+        }
     }
 }
