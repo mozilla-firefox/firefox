@@ -6,6 +6,7 @@
 #define nsMathMLContainerFrame_h_
 
 #include "mozilla/Likely.h"
+#include "mozilla/intl/FluentArg.h"
 #include "nsBlockFrame.h"
 #include "nsContainerFrame.h"
 #include "nsInlineFrame.h"
@@ -227,11 +228,12 @@ class nsMathMLContainerFrame : public nsContainerFrame, public nsMathMLFrame {
 
   /*
    * Helper to call ReportToConsole when an error occurs.
-   * @param aParams see nsContentUtils::ReportToConsole
+   * @param aArgs see nsContentUtils::ReportToConsole
    */
   nsresult ReportErrorToConsole(
-      const char* aErrorMsgId,
-      const nsTArray<nsString>& aParams = nsTArray<nsString>());
+      const nsACString& aL10nId,
+      const nsTArray<mozilla::intl::FluentArg>& aArgs =
+          nsTArray<mozilla::intl::FluentArg>());
 
   // helper method to reflow a child frame. We are inline frames, and we don't
   // know our positions until reflow is finished. That's why we ask the

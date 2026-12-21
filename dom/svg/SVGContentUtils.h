@@ -13,6 +13,7 @@
 #include "mozilla/dom/SVGLength.h"
 #include "mozilla/gfx/2D.h"  // for StrokeOptions
 #include "mozilla/gfx/Matrix.h"
+#include "mozilla/intl/FluentArg.h"
 #include "nsDependentSubstring.h"
 #include "nsError.h"
 #include "nsStringFwd.h"
@@ -170,8 +171,8 @@ class SVGContentUtils {
    * Report a localized error message to the error console.
    */
   static nsresult ReportToConsole(const dom::Document* doc,
-                                  const char* aWarning,
-                                  const nsTArray<nsString>& aParams);
+                                  const nsACString& aL10nId,
+                                  const nsTArray<intl::FluentArg>& aArgs);
 
   static Matrix GetCTM(dom::SVGElement* aElement);
 

@@ -121,7 +121,7 @@ void nsMathMLmmultiscriptsFrame::PlaceMultiScript(
 
   if (!baseFrame) {
     if (tag == nsGkAtoms::mmultiscripts) {
-      aFrame->ReportErrorToConsole("NoBase");
+      aFrame->ReportErrorToConsole("mathml-no-base"_ns);
     } else {
       aFrame->ReportChildCountError();
     }
@@ -287,13 +287,13 @@ void nsMathMLmmultiscriptsFrame::PlaceMultiScript(
         // duplicate <mprescripts/> found
         // report an error, encourage people to get their markups in order
         if (!aFlags.contains(PlaceFlag::MeasureOnly)) {
-          aFrame->ReportErrorToConsole("DuplicateMprescripts");
+          aFrame->ReportErrorToConsole("mathml-duplicate-mprescripts"_ns);
         }
         return aFrame->PlaceAsMrow(aDrawTarget, aFlags, aDesiredSize);
       }
       if (!isSubScript) {
         if (!aFlags.contains(PlaceFlag::MeasureOnly)) {
-          aFrame->ReportErrorToConsole("SubSupMismatch");
+          aFrame->ReportErrorToConsole("mathml-sub-sup-mismatch"_ns);
         }
         return aFrame->PlaceAsMrow(aDrawTarget, aFlags, aDesiredSize);
       }
@@ -511,9 +511,9 @@ void nsMathMLmmultiscriptsFrame::PlaceMultiScript(
           (count != 3 && tag == nsGkAtoms::msubsup)) {
         aFrame->ReportChildCountError();
       } else if (!baseFrame) {
-        aFrame->ReportErrorToConsole("NoBase");
+        aFrame->ReportErrorToConsole("mathml-no-base"_ns);
       } else {
-        aFrame->ReportErrorToConsole("SubSupMismatch");
+        aFrame->ReportErrorToConsole("mathml-sub-sup-mismatch"_ns);
       }
     }
     return aFrame->PlaceAsMrow(aDrawTarget, aFlags, aDesiredSize);

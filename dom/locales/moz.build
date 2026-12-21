@@ -32,17 +32,8 @@ with Files("en-US/chrome/layout/printing.properties"):
 with Files("en-US/chrome/layout/xmlparser.properties"):
     BUG_COMPONENT = ("Core", "XML")
 
-with Files("en-US/chrome/layout/xul.properties"):
-    BUG_COMPONENT = ("Core", "XUL")
-
-with Files("en-US/chrome/mathml/**"):
-    BUG_COMPONENT = ("Core", "MathML")
-
 with Files("en-US/chrome/security/**"):
     BUG_COMPONENT = ("Core", "Security")
-
-with Files("en-US/chrome/svg/**"):
-    BUG_COMPONENT = ("Core", "SVG")
 
 with Files("en-US/chrome/xslt/**"):
     BUG_COMPONENT = ("Core", "XSLT")

@@ -69,11 +69,8 @@ static const char kContentBundles[][52] = {
     "chrome://global/locale/css.properties",
     "chrome://global/locale/dom/dom.properties",
     "chrome://global/locale/layout/HtmlForm.properties",
-    "chrome://global/locale/mathml/mathml.properties",
     "chrome://global/locale/printing.properties",
     "chrome://global/locale/security/security.properties",
-    "chrome://global/locale/svg/svg.properties",
-    "chrome://global/locale/xul.properties",
     "chrome://necko/locale/necko.properties",
 };
 

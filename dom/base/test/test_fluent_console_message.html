@@ -96,6 +96,19 @@ add_task(async function test_eventsource_connection_failure() {
   await consoleDone;
 });
 
+add_task(async function test_svg_attribute_parse_warning() {
+  const consoleDone = new Promise(resolve =>
+    SimpleTest.monitorConsole(resolve, [
+      { errorMessage: "Unexpected value abc parsing width attribute." },
+    ])
+  );
+  document
+    .createElementNS("http://www.w3.org/2000/svg", "rect")
+    .setAttribute("width", "abc");
+  SimpleTest.endMonitorConsole();
+  await consoleDone;
+});
+
 add_task(async function test_layout_message() {
   const consoleDone = new Promise(resolve =>
     SimpleTest.monitorConsole(resolve, [

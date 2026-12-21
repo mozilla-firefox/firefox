@@ -123,14 +123,12 @@ static nsresult ReportParseError(nsIFrame* aFrame, const char16_t* aAttribute,
                                  const char16_t* aValue) {
   nsIContent* content = aFrame->GetContent();
 
-  AutoTArray<nsString, 3> params;
-  params.AppendElement(aValue);
-  params.AppendElement(aAttribute);
-  params.AppendElement(nsDependentAtomString(content->NodeInfo()->NameAtom()));
-
   return nsContentUtils::ReportToConsole(
       nsIScriptError::errorFlag, "Layout: MathML"_ns, content->OwnerDoc(),
-      PropertiesFile::MATHML_PROPERTIES, "AttributeParsingError", params);
+      dom::FluentResourceFile::LAYOUT, "mathml-attribute-parsing-error"_ns,
+      {{"value"_ns, nsDependentString(aValue)},
+       {"attribute"_ns, nsDependentString(aAttribute)},
+       {"tagName"_ns, nsDependentAtomString(content->NodeInfo()->NameAtom())}});
 }
 
 // Each rowalign='top bottom' or columnalign='left right center' (from

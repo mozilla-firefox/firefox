@@ -596,11 +596,11 @@ nsresult PrototypeDocumentContentSink::ResumeWalkInternal() {
 
           if (piProto->mTarget.EqualsLiteral("xml-stylesheet") ||
               piProto->mTarget.EqualsLiteral("csp")) {
-            AutoTArray<nsString, 1> params = {piProto->mTarget};
-
             nsContentUtils::ReportToConsole(
                 nsIScriptError::warningFlag, "XUL Document"_ns, nullptr,
-                PropertiesFile::XUL_PROPERTIES, "PINotInProlog2", params,
+                FluentResourceFile::DOM,
+                "dom-xul-processing-instruction-not-in-prolog"_ns,
+                {{"target"_ns, piProto->mTarget}},
                 SourceLocation(docURI.get()));
           }
 

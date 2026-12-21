@@ -1494,32 +1494,35 @@ void nsMathMLContainerFrame::PropagateFrameFlagFor(nsIFrame* aFrame,
 }
 
 nsresult nsMathMLContainerFrame::ReportErrorToConsole(
-    const char* errorMsgId, const nsTArray<nsString>& aParams) {
+    const nsACString& aL10nId, const nsTArray<intl::FluentArg>& aArgs) {
   return nsContentUtils::ReportToConsole(
       nsIScriptError::errorFlag, "Layout: MathML"_ns, mContent->OwnerDoc(),
-      PropertiesFile::MATHML_PROPERTIES, errorMsgId, aParams);
+      dom::FluentResourceFile::LAYOUT, aL10nId, aArgs);
 }
 
 nsresult nsMathMLContainerFrame::ReportParseError(const char16_t* aAttribute,
                                                   const char16_t* aValue) {
-  AutoTArray<nsString, 3> argv;
-  argv.AppendElement(aValue);
-  argv.AppendElement(aAttribute);
-  argv.AppendElement(nsDependentAtomString(mContent->NodeInfo()->NameAtom()));
-  return ReportErrorToConsole("AttributeParsingError", argv);
+  return ReportErrorToConsole(
+      "mathml-attribute-parsing-error"_ns,
+      {{"value"_ns, nsDependentString(aValue)},
+       {"attribute"_ns, nsDependentString(aAttribute)},
+       {"tagName"_ns,
+        nsDependentAtomString(mContent->NodeInfo()->NameAtom())}});
 }
 
 nsresult nsMathMLContainerFrame::ReportChildCountError() {
-  AutoTArray<nsString, 1> arg = {
-      nsDependentAtomString(mContent->NodeInfo()->NameAtom())};
-  return ReportErrorToConsole("ChildCountIncorrect", arg);
+  return ReportErrorToConsole(
+      "mathml-incorrect-child-count"_ns,
+      {{"tagName"_ns,
+        nsDependentAtomString(mContent->NodeInfo()->NameAtom())}});
 }
 
 nsresult nsMathMLContainerFrame::ReportInvalidChildError(nsAtom* aChildTag) {
-  AutoTArray<nsString, 2> argv = {
-      nsDependentAtomString(aChildTag),
-      nsDependentAtomString(mContent->NodeInfo()->NameAtom())};
-  return ReportErrorToConsole("InvalidChild", argv);
+  return ReportErrorToConsole(
+      "mathml-invalid-child"_ns,
+      {{"childTag"_ns, nsDependentAtomString(aChildTag)},
+       {"parentTag"_ns,
+        nsDependentAtomString(mContent->NodeInfo()->NameAtom())}});
 }
 
 //==========================
