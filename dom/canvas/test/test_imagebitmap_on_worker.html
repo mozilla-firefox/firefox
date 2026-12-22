@@ -58,36 +58,45 @@ worker.onmessage = function(event) {
   }
 }
 
-function runTests() {
+function loadImage(src) {
+  return new Promise((resolve, reject) => {
+    var image = document.createElement('img');
+    image.onload = () => resolve(image);
+    image.onerror = reject;
+    image.src = src;
+  });
+}
+
+function getBlob(fileName) {
+  return new Promise(resolve => {
+    var xhr = new XMLHttpRequest();
+    xhr.open("GET", fileName);
+    xhr.responseType = "blob";//force the HTTP response, response-type header to be blob
+    xhr.onload = () => resolve(xhr.response);
+    xhr.send();
+  });
+}
+
+async function runTests() {
   ok(worker, "Worker created successfully.");
 
+  // Finish all the asynchronous setup before dispatching any task, so that no
+  // task is added after the list has already run out.
+
   // prepare an ImageData object
-  var image = document.createElement('img');
+  var image = await loadImage("image_rgrg-256x256.png");
+  var width = image.naturalWidth;
+  var height = image.naturalHeight;
   var canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
   var ctx = canvas.getContext('2d');
-  var imageData;
-  image.src = "image_rgrg-256x256.png";
-  image.onload = function() {
-    var width = image.naturalWidth;
-    var height = image.naturalHeight;
+  ctx.drawImage(image, 0, 0, width, height);
+  var imageData = ctx.getImageData(0, 0, width, height);
 
-    canvas.width = image.naturalWidth;
-    canvas.height = image.naturalHeight;
-    ctx.drawImage(image, 0, 0, image.naturalWidth, image.naturalHeight);
-
-    imageData = ctx.getImageData(0, 0, image.naturalWidth, image.naturalHeight);
-
-    // task: test soruce: an ImageData
-    WORKER_TASKS.tasks.push(new Task("testImageData", width, height, "", imageData));
-
-    // task: test soruce: an ImageBitmap
-    WORKER_TASKS.tasks.push(new Task("testImageBitmap", width, height, "", imageData));
-
-    // task: test soruce: a Blob
-    canvas.toBlob(function(aBlob) {
-    	WORKER_TASKS.tasks.push(new Task("testBlob", width, height, "", aBlob));
-    });
-  };
+  var blob = await new Promise(resolve => canvas.toBlob(resolve));
+  var corruptedBlob = await getBlob("image_error-early.png");
+  var nonImageBlob = await getBlob("imagebitmap_on_worker.js");
 
   // task: throw exception: general: sw == 0 || sh == 0
   WORKER_TASKS.tasks.push(new TaskWithCrop("testException", 0, 0, "createImageBitmap should throw with 0 width/height", imageData, 0, 0, 0, 0));
@@ -96,43 +105,30 @@ function runTests() {
   WORKER_TASKS.tasks.push(new TaskWithCrop("testException", 0, 0, "createImageBitmap should throw with null source", null, 0, 0, 0, 0));
 
   // task: throw exception: ImageData: an ImageData object whose data attribute is backed by a detached buffer
-  var neuturedImageData = function getNeuturedImageData(iData) {
-    worker.postMessage(iData.data.buffer, [iData.data.buffer]);
-    return iData;
-  }(ctx.getImageData(0, 0, 50, 50));
-  WORKER_TASKS.tasks.push(new TaskWithCrop("testException", neuturedImageData.width, neuturedImageData.height,
-                                           "createImageBitmap should throw with neutured ImageData",
-                                           neuturedImageData, 0, 0, neuturedImageData.width, neuturedImageData.height));
+  // An ImageData with a detached buffer can't be posted, so the worker makes one.
+  WORKER_TASKS.tasks.push(new Task("testDetachedImageData", 50, 50,
+                                   "createImageBitmap should throw with detached ImageData"));
 
   // task: throw exception: Blob: a corrupted blob
-  function getCorruptedBlob(fileName) {
-    var xhr = new XMLHttpRequest();
-    xhr.open("GET", fileName);
-    xhr.responseType = "blob";//force the HTTP response, response-type header to be blob
-    xhr.onload = function() {
-        WORKER_TASKS.tasks.push(new Task("testException", 0, 0, "createImageBitmap should reject promise with corrupted blob", xhr.response));
-    }
-    xhr.send();
-  }
-  getCorruptedBlob("image_error-early.png");
+  WORKER_TASKS.tasks.push(new Task("testException", 0, 0, "createImageBitmap should reject promise with corrupted blob", corruptedBlob));
 
   // task: throw exception: Blob: non-image file
-  function getNonImageFile(fileName) {
-    var xhr = new XMLHttpRequest();
-    xhr.open("GET", fileName);
-    xhr.responseType = "blob";//force the HTTP response, response-type header to be blob
-    xhr.onload = function() {
-      WORKER_TASKS.tasks.push(new Task("testException", 0, 0, "createImageBitmap should reject promise with non-image blob", xhr.response));
-
-      // start to dispatch tasks to worker
-      WORKER_TASKS.dispatch();
-    }
-    xhr.send();
-  }
-  getNonImageFile("imagebitmap_on_worker.js");
+  WORKER_TASKS.tasks.push(new Task("testException", 0, 0, "createImageBitmap should reject promise with non-image blob", nonImageBlob));
 
   // task: test bug : bug 1239300
   WORKER_TASKS.tasks.push(new Task("testBug1239300"));
+
+  // task: test source: an ImageData
+  WORKER_TASKS.tasks.push(new Task("testImageData", width, height, "", imageData));
+
+  // task: test source: an ImageBitmap
+  WORKER_TASKS.tasks.push(new Task("testImageBitmap", width, height, "", imageData));
+
+  // task: test source: a Blob
+  WORKER_TASKS.tasks.push(new Task("testBlob", width, height, "", blob));
+
+  // start to dispatch tasks to worker
+  WORKER_TASKS.dispatch();
 }
 
 SimpleTest.waitForExplicitFinish();

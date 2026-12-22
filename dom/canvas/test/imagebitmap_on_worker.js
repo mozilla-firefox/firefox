@@ -141,16 +141,23 @@ onmessage = function (event) {
     });
   } else if (event.data.type == "testException") {
     var source = event.data.source;
-    if (event.data.sx) {
+    var promise;
+    if ("sx" in event.data) {
       var sx = event.data.sx;
       var sy = event.data.sy;
       var sw = event.data.sw;
       var sh = event.data.sh;
-      promiseThrows(createImageBitmap(source, sx, sy, sw, sh), event.data.msg);
+      promise = createImageBitmap(source, sx, sy, sw, sh);
     } else {
-      promiseThrows(createImageBitmap(source), event.data.msg);
+      promise = createImageBitmap(source);
     }
-    doneTask();
+    promiseThrows(promise, event.data.msg).then(doneTask);
+  } else if (event.data.type == "testDetachedImageData") {
+    var imageData = new ImageData(event.data.width, event.data.height);
+    structuredClone(imageData.data.buffer, {
+      transfer: [imageData.data.buffer],
+    });
+    promiseThrows(createImageBitmap(imageData), event.data.msg).then(doneTask);
   } else if (event.data.type == "testBug1239300") {
     var promise = testBug1239300();
     promise.then(doneTask, doneTask);

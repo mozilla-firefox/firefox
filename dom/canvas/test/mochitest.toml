@@ -282,6 +282,9 @@ tags = "imagebitmap"
 ["test_imagebitmap_error_messages.html"]
 tags = "imagebitmap"
 
+["test_imagebitmap_on_worker.html"]
+tags = "imagebitmap"
+
 ["test_imagebitmap_structuredclone.html"]
 tags = "imagebitmap"
 
