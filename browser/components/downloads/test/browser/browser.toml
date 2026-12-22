@@ -45,6 +45,8 @@ run-if = [
 
 ["browser_downloads_context_menu_delete_file.js"]
 
+["browser_downloads_context_menu_save_page.js"]
+
 ["browser_downloads_context_menu_selection.js"]
 
 ["browser_downloads_context_menu_system_viewer_labels.js"]
