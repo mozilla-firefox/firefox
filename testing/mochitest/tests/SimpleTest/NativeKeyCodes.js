@@ -724,6 +724,10 @@ _defineConstant("MAC_VK_UpArrow", MAC_VK_UpArrow);
 // GTK
 const GDK_KEY_amacron = 0x3e0;
 _defineConstant("GDK_KEY_amacron", GDK_KEY_amacron);
+const GDK_KEY_Greek_epsilon = 0x7e5;
+_defineConstant("GDK_KEY_Greek_epsilon", GDK_KEY_Greek_epsilon);
+const GDK_KEY_Greek_tau = 0x7f4;
+_defineConstant("GDK_KEY_Greek_tau", GDK_KEY_Greek_tau);
 const GDK_KEY_ISO_Level3_Latch = 0xfe04;
 _defineConstant("GDK_KEY_ISO_Level3_Latch", GDK_KEY_ISO_Level3_Latch);
 const GDK_KEY_BackSpace = 0xff08;
