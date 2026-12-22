@@ -1,0 +1,19 @@
+<!doctype html>
+<body>
+<script>
+const root = document.createElement("div");
+root.appendChild(document.createElement("div"));
+const rules = document.createElement("script");
+rules.type = "importmap";
+rules.textContent = "null";
+root.firstChild.appendChild(rules);
+Object.defineProperty(TypeError.prototype, "name", {
+  get() {
+    root.firstChild.firstChild.remove();
+    root.firstChild.remove();
+    return "TypeError";
+  }
+});
+document.body.appendChild(root);
+</script>
+</body>

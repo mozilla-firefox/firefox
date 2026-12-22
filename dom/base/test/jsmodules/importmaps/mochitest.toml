@@ -70,6 +70,8 @@ support-files = [
 
 ["test_bug_2054295.html"]
 
+["test_bug_2082119.html"]
+
 ["test_duplicate_modulepreload_bad_uri.html"]
 
 ["test_dynamic_importMap_load_completes.html"]
