@@ -84,6 +84,103 @@ TEST_F(APZCTouchSwipeTester, NotConsumed) {
                                ScreenIntPoint(50, 0), NOT_TRIGGER_SWIPE);
 }
 
+TEST_F(APZCTouchSwipeTester, CallbackRunsImmediatelyWhenNotWaiting) {
+  bool ran = false;
+  tm->GetInputQueue()->RunAfterBrowserGestureResponses([&]() { ran = true; });
+  EXPECT_TRUE(ran);
+}
+
+TEST_F(APZCTouchSwipeTester, CallbackDeferredUntilBrowserGestureResponse) {
+  StartSwipeMove();
+
+  bool ran = false;
+  CSSPoint scrollOffsetWhenRun;
+  tm->GetInputQueue()->RunAfterBrowserGestureResponses([&]() {
+    ran = true;
+    scrollOffsetWhenRun = apzc->GetFrameMetrics().GetVisualScrollOffset();
+  });
+  EXPECT_FALSE(ran);
+
+  SendTouchWithMayTriggerSwipe(MultiTouchInput::MULTITOUCH_MOVE,
+                               ScreenIntPoint(50, 0), NOT_TRIGGER_SWIPE);
+  SendTouchWithMayTriggerSwipe(MultiTouchInput::MULTITOUCH_END,
+                               ScreenIntPoint(50, 0), NOT_TRIGGER_SWIPE);
+  EXPECT_FALSE(ran);
+
+  tm->GetInputQueue()->SetBrowserGestureResponse(
+      Block()->GetBlockId(), BrowserGestureResponse::NotConsumed);
+  EXPECT_TRUE(ran);
+  // The callback ran only after all the queued moves were processed.
+  EXPECT_GT(scrollOffsetWhenRun.y, 0);
+  EXPECT_EQ(scrollOffsetWhenRun,
+            apzc->GetFrameMetrics().GetVisualScrollOffset());
+}
+
+TEST_F(APZCTouchSwipeTester, CallbackWaitsForContentResponseOfWaitingBlock) {
+  MakeApzcWaitForMainThread();
+  SendTouchWithMayTriggerSwipe(MultiTouchInput::MULTITOUCH_START,
+                               ScreenIntPoint(50, 50), NOT_TRIGGER_SWIPE);
+  SendTouchWithMayTriggerSwipe(MultiTouchInput::MULTITOUCH_MOVE,
+                               ScreenIntPoint(50, 10));
+  ASSERT_NE(Block(), nullptr);
+  const uint64_t blockId = Block()->GetBlockId();
+  EXPECT_TRUE(Block()->IsWaitingForBrowserGestureResponse());
+
+  bool ran = false;
+  CSSPoint scrollOffsetWhenRun;
+  tm->GetInputQueue()->RunAfterBrowserGestureResponses([&]() {
+    ran = true;
+    scrollOffsetWhenRun = apzc->GetFrameMetrics().GetVisualScrollOffset();
+  });
+
+  // The browser gesture response arrives first, but the block's inputs are
+  // still held back waiting for the content response.
+  tm->GetInputQueue()->SetBrowserGestureResponse(
+      blockId, BrowserGestureResponse::NotConsumed);
+  EXPECT_FALSE(Block()->IsWaitingForBrowserGestureResponse());
+  EXPECT_FALSE(ran);
+
+  apzc->ConfirmTarget(blockId);
+  apzc->ContentReceivedInputBlock(blockId, false);
+  EXPECT_TRUE(ran);
+  EXPECT_GT(scrollOffsetWhenRun.y, 0);
+
+  SendTouchWithMayTriggerSwipe(MultiTouchInput::MULTITOUCH_END,
+                               ScreenIntPoint(50, 10), NOT_TRIGGER_SWIPE);
+}
+
+TEST_F(APZCTouchSwipeTester, CallbackDoesNotWaitForLaterBlocks) {
+  StartSwipeMove();
+  const uint64_t firstBlockId = Block()->GetBlockId();
+
+  bool ran = false;
+  tm->GetInputQueue()->RunAfterBrowserGestureResponses([&]() { ran = true; });
+
+  SendTouchWithMayTriggerSwipe(MultiTouchInput::MULTITOUCH_END,
+                               ScreenIntPoint(50, 10), NOT_TRIGGER_SWIPE);
+
+  // A second gesture starts waiting for its own browser gesture response
+  // after the callback was registered.
+  SendTouchWithMayTriggerSwipe(MultiTouchInput::MULTITOUCH_START,
+                               ScreenIntPoint(50, 50), NOT_TRIGGER_SWIPE);
+  SendTouchWithMayTriggerSwipe(MultiTouchInput::MULTITOUCH_MOVE,
+                               ScreenIntPoint(50, 10));
+  EXPECT_FALSE(ran);
+
+  tm->GetInputQueue()->SetBrowserGestureResponse(
+      firstBlockId, BrowserGestureResponse::NotConsumed);
+  EXPECT_TRUE(ran);
+  ASSERT_NE(Block(), nullptr);
+  const uint64_t secondBlockId = Block()->GetBlockId();
+  EXPECT_NE(secondBlockId, firstBlockId);
+  EXPECT_TRUE(Block()->IsWaitingForBrowserGestureResponse());
+
+  tm->GetInputQueue()->SetBrowserGestureResponse(
+      secondBlockId, BrowserGestureResponse::NotConsumed);
+  SendTouchWithMayTriggerSwipe(MultiTouchInput::MULTITOUCH_END,
+                               ScreenIntPoint(50, 10), NOT_TRIGGER_SWIPE);
+}
+
 TEST_F(APZCTouchSwipeTester, SlopAndTap) {
   // A tap never needs a browser response and does not scroll the page.
   SendTouchWithMayTriggerSwipe(MultiTouchInput::MULTITOUCH_START,

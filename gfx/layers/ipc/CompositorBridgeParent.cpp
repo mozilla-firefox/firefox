@@ -776,11 +776,14 @@ void CompositorBridgeParent::SetTestAsyncZoom(
 
 void CompositorBridgeParent::FlushApzRepaints(const LayersId& aLayersId) {
   MOZ_RELEASE_ASSERT(mApzUpdater);
+  MOZ_RELEASE_ASSERT(mApzcTreeManager);
   MOZ_RELEASE_ASSERT(aLayersId.IsValid());
   mApzUpdater->RunOnControllerThread(
       aLayersId, NS_NewRunnableFunction(
                      "layers::CompositorBridgeParent::FlushApzRepaints",
-                     [=]() { APZCTreeManager::FlushApzRepaints(aLayersId); }));
+                     [apzcTreeManager = RefPtr{mApzcTreeManager}, aLayersId]() {
+                       apzcTreeManager->FlushApzRepaints(aLayersId);
+                     }));
 }
 
 void CompositorBridgeParent::GetAPZTestData(const LayersId& aLayersId,

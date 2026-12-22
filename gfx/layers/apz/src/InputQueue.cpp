@@ -1292,7 +1292,63 @@ bool InputQueue::ProcessQueue() {
     mActiveKeyboardBlock = nullptr;
   }
 
+  MaybeRunBrowserGestureResponseCallbacks();
+
   return processQueueAgain;
+}
+
+void InputQueue::RunAfterBrowserGestureResponses(
+    std::function<void()>&& aCallback) {
+  APZThreadUtils::AssertOnControllerThread();
+
+  nsTArray<uint64_t> waitingBlockIds;
+  for (const auto& queuedInput : mQueuedInputs) {
+    BrowserGesturableBlockState* block =
+        queuedInput->Block()->AsBrowserGesturableBlock();
+    if (block && block->IsWaitingForBrowserGestureResponse() &&
+        !waitingBlockIds.Contains(block->GetBlockId())) {
+      waitingBlockIds.AppendElement(block->GetBlockId());
+    }
+  }
+
+  if (waitingBlockIds.IsEmpty()) {
+    aCallback();
+    return;
+  }
+  INPQ_LOG(
+      "deferring a callback until %zu block(s) waiting for a browser "
+      "gesture response are processed\n",
+      waitingBlockIds.Length());
+  mBrowserGestureResponseCallbacks.push_back(
+      {std::move(waitingBlockIds), std::move(aCallback)});
+}
+
+bool InputQueue::HasQueuedInputForAnyBlock(
+    const nsTArray<uint64_t>& aBlockIds) const {
+  for (const auto& queuedInput : mQueuedInputs) {
+    if (aBlockIds.Contains(queuedInput->Block()->GetBlockId())) {
+      return true;
+    }
+  }
+  return false;
+}
+
+void InputQueue::MaybeRunBrowserGestureResponseCallbacks() {
+  if (mBrowserGestureResponseCallbacks.empty()) {
+    return;
+  }
+  std::vector<std::function<void()>> readyCallbacks;
+  std::erase_if(mBrowserGestureResponseCallbacks,
+                [&](BrowserGestureResponseCallback& aPending) {
+                  if (HasQueuedInputForAnyBlock(aPending.mBlockIds)) {
+                    return false;
+                  }
+                  readyCallbacks.push_back(std::move(aPending.mCallback));
+                  return true;
+                });
+  for (auto& callback : readyCallbacks) {
+    callback();
+  }
 }
 
 bool InputQueue::CanDiscardBlock(InputBlockState* aBlock) {
@@ -1336,6 +1392,7 @@ void InputQueue::Clear() {
   mActivePinchGestureBlock = nullptr;
   mActiveKeyboardBlock = nullptr;
   mLastActiveApzc = nullptr;
+  mBrowserGestureResponseCallbacks.clear();
 }
 
 InputQueue::AutoRunImmediateTimeout::AutoRunImmediateTimeout(InputQueue* aQueue)

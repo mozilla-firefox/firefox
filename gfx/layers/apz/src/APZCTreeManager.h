@@ -514,9 +514,12 @@ class APZCTreeManager : public IAPZCTreeManager, public APZBridge {
 
   /**
    * Dispatch a flush complete notification from the repaint thread of the
-   * content controller for the given layers id.
+   * content controller for the given layers id, once the input events of any
+   * blocks currently waiting for a browser gesture response have been
+   * processed (so that repaint requests resulting from them are sent first).
+   * See InputQueue::RunAfterBrowserGestureResponses().
    */
-  static void FlushApzRepaints(LayersId aLayersId);
+  void FlushApzRepaints(LayersId aLayersId);
 
   void EndWheelTransaction(
       PWebRenderBridgeParent::EndWheelTransactionResolver&& aResolver);
