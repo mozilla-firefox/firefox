@@ -3764,6 +3764,12 @@
         <item quantity="one">Blocked %1$d tracking content</item>
         <item quantity="other">Blocked %1$d tracking content</item>
     </plurals>
+    <!-- Protections dashboard - Category details. Title displayed above the list of domains where Firefox blocked cryptominers.
+        %1$d is the number of blocked cryptominers. -->
+    <plurals name="protections_dashboard_blocked_cryptominers">
+        <item quantity="one">Blocked %1$d cryptominer</item>
+        <item quantity="other">Blocked %1$d cryptominers</item>
+    </plurals>
     <!-- Description text for a dialog confirming whether the user wants to delete all data for current site.
         %s is a placeholder for the base domain of website. -->
     <string name="clear_site_data_dialog_description"><![CDATA[Removing cookies and site data for <b>%s</b> might log you out of websites and clear shopping carts.]]></string>

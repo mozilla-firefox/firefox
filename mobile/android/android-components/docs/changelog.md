@@ -73,6 +73,7 @@ permalink: /changelog/
   * ⚠️ **Breaking change**: Removed `trackingSinceDate` from `TrackerProtectionDashboard` and replaced `mozac_protections_dashboard_total_blocked_since_2` with `mozac_protections_dashboard_trackers_blocked_in_total`, shown in the header under the 30-day title. [Bug 2100546](https://bugzilla.mozilla.org/show_bug.cgi?id=2100546)
   * ⚠️ **Breaking change**: Removed the progress bar from `TrackerProtectionDashboard` category rows and the `mozacProtectionsDashboardProgressBar` theme attribute. [Bug 2100545](https://bugzilla.mozilla.org/show_bug.cgi?id=2100545)
   * 🆕 Added an optional `onTrackerCategoryClick` callback to `TrackerProtectionDashboard` for handling taps on category rows. [Bug 2100544](https://bugzilla.mozilla.org/show_bug.cgi?id=2100544)
+  * ⚠️ **Breaking change**: Added `TrackerCategory.CRYPTOMINERS`; exhaustive `when` expressions on `TrackerCategory` need a branch for it. [Bug 2108344](https://bugzilla.mozilla.org/show_bug.cgi?id=2108344)
 
 # 163.0
 * **compose-base**

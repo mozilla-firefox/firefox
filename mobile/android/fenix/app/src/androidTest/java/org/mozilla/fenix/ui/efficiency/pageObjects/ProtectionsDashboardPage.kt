@@ -49,6 +49,7 @@ class ProtectionsDashboardPage(composeRule: AndroidComposeTestRule<HomeActivityI
             ProtectionsDashboardSelectors.SOCIAL_MEDIA_TRACKERS_CATEGORY,
             ProtectionsDashboardSelectors.FINGERPRINTERS_CATEGORY,
             ProtectionsDashboardSelectors.TRACKING_CONTENT_CATEGORY,
+            ProtectionsDashboardSelectors.CRYPTOMINERS_CATEGORY,
         )
     }
 

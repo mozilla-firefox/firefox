@@ -448,6 +448,7 @@ enum class TrackerCategory {
     SOCIAL_MEDIA_TRACKERS,
     FINGERPRINTERS,
     TRACKING_CONTENT,
+    CRYPTOMINERS,
 }
 
 /**

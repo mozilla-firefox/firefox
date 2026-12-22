@@ -41,6 +41,7 @@ class ProtectionsDashboardTest : BaseTest() {
         on.browserPage.verifyPageContentWithReload(trackingProtectionUrl, "ads blocked")
         on.browserPage.verifyPageContentWithReload(trackingProtectionUrl, "analytics blocked")
         on.browserPage.verifyPageContentWithReload(trackingProtectionUrl, "Fingerprinting blocked")
+        on.browserPage.verifyPageContentWithReload(trackingProtectionUrl, "Cryptomining blocked")
 
         // Second tab, same tracker URL: the dashboard aggregates blocked counts across all tabs, not just the current
         // one.
@@ -57,6 +58,7 @@ class ProtectionsDashboardTest : BaseTest() {
             ProtectionsDashboardSelectors.SOCIAL_MEDIA_TRACKERS_CATEGORY,
             ProtectionsDashboardSelectors.FINGERPRINTERS_CATEGORY,
             ProtectionsDashboardSelectors.TRACKING_CONTENT_CATEGORY,
+            ProtectionsDashboardSelectors.CRYPTOMINERS_CATEGORY,
         )
 
         // Still shown after backgrounding.
@@ -86,7 +88,7 @@ class ProtectionsDashboardTest : BaseTest() {
         clearTrackingProtectionData()
         val trackersPage = mockWebServer.pinnedTrackersAsset("tracker-1.dummytracker.org", "tracker-2.dummytracker.org")
 
-        // Only tracking content is blocked, so the other three categories have no blocked trackers.
+        // Only tracking content is blocked, so the other four categories have no blocked trackers.
         withTrackersBlockedByHost("tracker-1.dummytracker.org", "tracker-2.dummytracker.org") {
             on.browserPage.navigateToPage(trackersPage.url.toString())
             on.browserPage.verifyPageContent(trackersPage.content)
@@ -98,6 +100,7 @@ class ProtectionsDashboardTest : BaseTest() {
                     ProtectionsDashboardSelectors.CROSS_SITE_COOKIES_CATEGORY,
                     ProtectionsDashboardSelectors.SOCIAL_MEDIA_TRACKERS_CATEGORY,
                     ProtectionsDashboardSelectors.FINGERPRINTERS_CATEGORY,
+                    ProtectionsDashboardSelectors.CRYPTOMINERS_CATEGORY,
                 )
         }
     }

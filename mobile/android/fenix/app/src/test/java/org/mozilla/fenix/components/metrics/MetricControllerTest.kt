@@ -588,6 +588,10 @@ class MetricControllerTest {
         assertNull(TrackingProtection.privacyReportTrackingContentTapped.testGetValue())
         process(TrackerCategory.TRACKING_CONTENT)
         assertNotNull(TrackingProtection.privacyReportTrackingContentTapped.testGetValue())
+
+        assertNull(TrackingProtection.privacyReportCryptominersTapped.testGetValue())
+        process(TrackerCategory.CRYPTOMINERS)
+        assertNotNull(TrackingProtection.privacyReportCryptominersTapped.testGetValue())
     }
 
     @Test

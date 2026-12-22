@@ -72,6 +72,12 @@ private fun TrackerCategory.detailsText(): CategoryDetailsText =
                 headingPluralsRes = R.plurals.protections_dashboard_blocked_tracking_content,
                 descriptionRes = R.string.etp_tracking_content_description,
             )
+
+        TrackerCategory.CRYPTOMINERS ->
+            CategoryDetailsText(
+                headingPluralsRes = R.plurals.protections_dashboard_blocked_cryptominers,
+                descriptionRes = R.string.etp_cryptominers_description,
+            )
     }
 
 @Composable

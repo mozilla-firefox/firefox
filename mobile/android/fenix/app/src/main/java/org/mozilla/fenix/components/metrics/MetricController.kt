@@ -216,6 +216,8 @@ internal class ReleaseMetricController(
                         TrackingProtection.privacyReportFingerprintsTapped.record(NoExtras())
                     TrackerCategory.TRACKING_CONTENT.name ->
                         TrackingProtection.privacyReportTrackingContentTapped.record(NoExtras())
+                    TrackerCategory.CRYPTOMINERS.name ->
+                        TrackingProtection.privacyReportCryptominersTapped.record(NoExtras())
                     else -> Unit
                 }
             }

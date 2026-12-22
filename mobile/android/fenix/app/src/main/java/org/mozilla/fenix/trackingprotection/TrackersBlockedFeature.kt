@@ -19,6 +19,7 @@ import mozilla.components.browser.state.state.BrowserState
 import mozilla.components.browser.state.store.BrowserStore
 import mozilla.components.concept.engine.content.blocking.BlockedTrackerHost
 import mozilla.components.concept.engine.content.blocking.TrackingProtectionEvent
+import mozilla.components.concept.engine.content.blocking.TrackingProtectionEvent.Companion.CRYPTOMINERS
 import mozilla.components.concept.engine.content.blocking.TrackingProtectionEvent.Companion.FINGERPRINTERS
 import mozilla.components.concept.engine.content.blocking.TrackingProtectionEvent.Companion.SOCIAL
 import mozilla.components.concept.engine.content.blocking.TrackingProtectionEvent.Companion.SUSPICIOUS_FINGERPRINTERS
@@ -84,6 +85,12 @@ private val trackerCategoryConfigs =
             iconRes = iconsR.drawable.mozac_ic_image_24,
             types = setOf(TRACKERS),
             category = TrackerCategory.TRACKING_CONTENT,
+        ),
+        CategoryConfig(
+            nameRes = R.plurals.trackers_blocked_panel_num_cryptominers,
+            iconRes = iconsR.drawable.mozac_ic_cryptominer_24,
+            types = setOf(CRYPTOMINERS),
+            category = TrackerCategory.CRYPTOMINERS,
         ),
     )
 

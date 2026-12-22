@@ -270,6 +270,55 @@ class TrackersBlockedFeatureTest {
         }
 
     @Test
+    fun `GIVEN blocked cryptominer events WHEN updating blocked trackers THEN a cryptominers category has their summed count`() =
+        runTest(testDispatcher) {
+            startFeature()
+
+            blockNewTracker()
+            fetchEventsOnSuccess.captured.invoke(
+                listOf(
+                    blockedTrackerEvent(type = CRYPTOMINERS, count = 2),
+                    blockedTrackerEvent(type = CRYPTOMINERS, count = 3),
+                    blockedTrackerEvent(type = TRACKERS, count = 1),
+                )
+            )
+
+            appActionsCaptorMiddleware.assertLastAction(UpdateTrackersBlockedLast30Days::class) { action ->
+                val cryptominers =
+                    action.blockedTrackerCategories.single {
+                        it.name == R.plurals.trackers_blocked_panel_num_cryptominers
+                    }
+                assertEquals(5, cryptominers.count)
+                assertEquals(iconsR.drawable.mozac_ic_cryptominer_24, cryptominers.icon)
+                assertEquals(TrackerCategory.CRYPTOMINERS, cryptominers.category)
+            }
+        }
+
+    @Test
+    fun `GIVEN cryptominers and tracking content with the same count WHEN updating blocked trackers THEN cryptominers comes last`() =
+        runTest(testDispatcher) {
+            startFeature()
+
+            blockNewTracker()
+            fetchEventsOnSuccess.captured.invoke(
+                listOf(
+                    blockedTrackerEvent(type = TRACKERS, count = 4),
+                    blockedTrackerEvent(type = CRYPTOMINERS, count = 4),
+                )
+            )
+
+            appActionsCaptorMiddleware.assertLastAction(UpdateTrackersBlockedLast30Days::class) { action ->
+                assertEquals(
+                    listOf(
+                        R.plurals.trackers_blocked_panel_num_trackers_2,
+                        R.plurals.trackers_blocked_panel_num_cryptominers,
+                    ),
+                    action.blockedTrackerCategories.map { it.name },
+                )
+            }
+        }
+
+    @Test
     fun `GIVEN a successful response for fetching blocked tracker events WHEN some events are unrecognized THEN those are excluded`() =
         runTest(testDispatcher) {
             startFeature()
@@ -278,7 +327,6 @@ class TrackersBlockedFeatureTest {
             fetchEventsOnSuccess.captured.invoke(
                 listOf(
                     blockedTrackerEvent(type = OTHER_COOKIES_BLOCKED, count = 9),
-                    blockedTrackerEvent(type = CRYPTOMINERS, count = 6),
                     blockedTrackerEvent(type = BOUNCETRACKERS, count = 4),
                     blockedTrackerEvent(type = TRACKING_COOKIES, count = 1),
                 )
@@ -342,6 +390,34 @@ class TrackersBlockedFeatureTest {
                     TrackerCategoryHosts(
                         category = TrackerCategory.FINGERPRINTERS,
                         hosts = listOf("frequent.example", "alpha.example", "zeta.example"),
+                    ),
+                    action.trackerCategoryHosts,
+                )
+            }
+        }
+
+    @Test
+    fun `GIVEN cryptominers category details shown WHEN hosts load THEN only cryptominer hosts are dispatched`() =
+        runTest(testDispatcher) {
+            val feature = startFeature()
+            shadowOf(Looper.getMainLooper()).idle()
+
+            feature.showTrackerCategoryDetails(TrackerCategory.CRYPTOMINERS)
+            fetchHostsOnSuccessCalls
+                .last()
+                .invoke(
+                    listOf(
+                        BlockedTrackerHost("miner.example", CRYPTOMINERS, 2),
+                        BlockedTrackerHost("other-miner.example", CRYPTOMINERS, 5),
+                        BlockedTrackerHost("tracker.example", TRACKERS, 9),
+                    )
+                )
+
+            appActionsCaptorMiddleware.assertLastAction(UpdateTrackerCategoryHosts::class) { action ->
+                assertEquals(
+                    TrackerCategoryHosts(
+                        category = TrackerCategory.CRYPTOMINERS,
+                        hosts = listOf("other-miner.example", "miner.example"),
                     ),
                     action.trackerCategoryHosts,
                 )

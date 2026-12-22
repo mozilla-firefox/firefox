@@ -45,6 +45,14 @@ class TrackerCategoryDetailsTest {
             category = TrackerCategory.FINGERPRINTERS,
         )
 
+    private val cryptominers =
+        TrackersBlockedCategory(
+            icon = iconsR.drawable.mozac_ic_cryptominer_24,
+            name = R.plurals.trackers_blocked_panel_num_cryptominers,
+            count = 3,
+            category = TrackerCategory.CRYPTOMINERS,
+        )
+
     @Test
     fun `while the domains are loading the heading and the description are shown without the empty message`() {
         setDetailsContent(category = crossSiteCookies, hosts = null)
@@ -75,6 +83,23 @@ class TrackerCategoryDetailsTest {
         composeTestRule.onNodeWithText(heading).assertIsDisplayed()
         composeTestRule.onNodeWithText(fingerprintersNoDetailsMessage).assertIsDisplayed()
         composeTestRule.onNodeWithText(noDetailsMessage).assertDoesNotExist()
+    }
+
+    @Test
+    fun `when cryptominers were blocked but no domain was recorded the cryptominers heading, description and the empty message are shown`() {
+        setDetailsContent(category = cryptominers, hosts = emptyList())
+
+        val heading =
+            testContext.resources.getQuantityString(
+                R.plurals.protections_dashboard_blocked_cryptominers,
+                cryptominers.count,
+                cryptominers.count,
+            )
+        val description = testContext.getString(R.string.etp_cryptominers_description)
+
+        composeTestRule.onNodeWithText(heading).assertIsDisplayed()
+        composeTestRule.onNodeWithText(description).assertIsDisplayed()
+        composeTestRule.onNodeWithText(noDetailsMessage).assertIsDisplayed()
     }
 
     @Test

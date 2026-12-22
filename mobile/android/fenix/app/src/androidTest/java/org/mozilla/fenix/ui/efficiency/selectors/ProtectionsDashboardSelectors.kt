@@ -107,6 +107,14 @@ object ProtectionsDashboardSelectors : SelectorContainer {
             groups = setOf(Group.PROTECTIONS_DASHBOARD_VIEW),
         )
 
+    val CRYPTOMINERS_CATEGORY =
+        Selector(
+            strategy = SelectorStrategy.COMPOSE_BY_TEXT_SUBSTRING,
+            value = "cryptominer",
+            description = "Protections dashboard cryptominers category row",
+            groups = setOf(Group.PROTECTIONS_DASHBOARD_VIEW),
+        )
+
     // Row below the categories; opens Delete browsing data with only cookies and site data ticked. Shown in the zero
     // state too.
     val CLEAR_COOKIES_AND_SITE_DATA_BUTTON =
