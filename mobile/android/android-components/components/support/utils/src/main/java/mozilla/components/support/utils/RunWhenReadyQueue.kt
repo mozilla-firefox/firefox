@@ -5,9 +5,11 @@
 package mozilla.components.support.utils
 
 import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.coroutines.resume
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
 
 /**
  * A queue that acts as a gate, either executing tasks right away if the queue is marked as "ready", i.e. gate is open,
@@ -36,6 +38,15 @@ class RunWhenReadyQueue(private val scope: CoroutineScope = MainScope()) {
         } else {
             synchronized(tasks) {
                 tasks.add(task)
+            }
+        }
+    }
+
+    /** Suspends until the queue is marked as ready, returning immediately if it is already ready. */
+    suspend fun awaitReady() {
+        if (!isReady()) {
+            suspendCancellableCoroutine { continuation ->
+                runIfReadyOrQueue { continuation.resume(Unit) }
             }
         }
     }
