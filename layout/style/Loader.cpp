@@ -526,6 +526,8 @@ bool LoaderReusableStyleSheets::FindReusableStyleSheet(
 
 Loader::Loader()
     : mDocument(nullptr),
+      mLoaderPrincipal(nsContentUtils::GetSystemPrincipal()),
+      mPartitionedPrincipal(mLoaderPrincipal),
       mDocumentCompatMode(eCompatibility_FullStandards),
       mReporter(new ConsoleReportCollector()) {}
 
@@ -537,7 +539,7 @@ Loader::Loader(Document* aDocument) : Loader() {
   mIsDocumentAssociated = true;
   mDocumentCompatMode = aDocument->GetCompatibilityMode();
   mSheets = SharedStyleSheetCache::Get();
-  RegisterInSheetCache();
+  DidChangePrincipals();
 }
 
 Loader::~Loader() {
@@ -546,10 +548,18 @@ Loader::~Loader() {
   // they're all done.
 }
 
-void Loader::RegisterInSheetCache() {
+void Loader::WillChangePrincipals() {
+  if (mSheets) {
+    DeregisterFromSheetCache();
+  }
+}
+
+void Loader::DidChangePrincipals() {
   MOZ_ASSERT(mDocument);
   MOZ_ASSERT(mSheets);
 
+  mLoaderPrincipal = mDocument->NodePrincipal();
+  mPartitionedPrincipal = mDocument->PartitionedPrincipal();
   mSheets->RegisterLoader(*this);
 }
 
@@ -2327,16 +2337,12 @@ size_t Loader::SizeOfIncludingThis(MallocSizeOf aMallocSizeOf) const {
 }
 
 nsIPrincipal* Loader::LoaderPrincipal() const {
-  if (mDocument) {
-    return mDocument->NodePrincipal();
-  }
-  // Loaders without a document do system loads.
-  return nsContentUtils::GetSystemPrincipal();
+  return mLoaderPrincipal;
 }
 
 nsIPrincipal* Loader::PartitionedPrincipal() const {
-  if (mDocument && StaticPrefs::privacy_partition_network_state()) {
-    return mDocument->PartitionedPrincipal();
+  if (StaticPrefs::privacy_partition_network_state()) {
+    return mPartitionedPrincipal;
   }
   return LoaderPrincipal();
 }

@@ -231,7 +231,8 @@ class Loader final {
   void DropDocumentReference();  // notification that doc is going away
 
   void DeregisterFromSheetCache();
-  void RegisterInSheetCache();
+  void WillChangePrincipals();
+  void DidChangePrincipals();
 
   void SetCompatibilityMode(nsCompatibility aCompatMode) {
     mDocumentCompatMode = aCompatMode;
@@ -623,6 +624,10 @@ class Loader final {
   // This reference is nulled by the Document in it's destructor through
   // DropDocumentReference().
   dom::Document* MOZ_NON_OWNING_REF mDocument;  // the document we live for
+
+  // The principals of our document (even after it goes away).
+  nsCOMPtr<nsIPrincipal> mLoaderPrincipal;
+  nsCOMPtr<nsIPrincipal> mPartitionedPrincipal;
 
   // For dispatching events via DocGroup::Dispatch() when mDocument is nullptr.
   RefPtr<dom::DocGroup> mDocGroup;

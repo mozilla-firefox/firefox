@@ -4264,14 +4264,14 @@ void Document::SetPrincipals(nsIPrincipal* aNewPrincipal,
     }
   }
 
-  mCSSLoader->DeregisterFromSheetCache();
+  mCSSLoader->WillChangePrincipals();
 
   mNodeInfoManager->SetDocumentPrincipal(aNewPrincipal);
   mPartitionedPrincipal = aNewPartitionedPrincipal;
 
   mCachedURLData = nullptr;
 
-  mCSSLoader->RegisterInSheetCache();
+  mCSSLoader->DidChangePrincipals();
 
 #ifdef DEBUG
   // Validate that the docgroup is set correctly by calling its getter and
