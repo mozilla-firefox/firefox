@@ -1,4 +1,5 @@
 UNIFIED_SOURCES += [
+    "test_fpp_overrides.cpp",
     "test_mathml_prefs.cpp",
     "test_randomizationkey.cpp",
     "test_reduceprecision.cpp",
