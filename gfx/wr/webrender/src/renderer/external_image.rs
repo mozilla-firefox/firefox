@@ -17,6 +17,7 @@ pub(super) fn update_deferred_resolves(
     device: &mut Device,
     deferred_resolves: &[DeferredResolve],
     gpu_buffer: &mut GpuBufferF,
+    external_composite_allowed: bool,
 ) {
     if deferred_resolves.is_empty() {
         return;
@@ -31,7 +32,11 @@ pub(super) fn update_deferred_resolves(
             .external_image
             .expect("BUG: Deferred resolves must be external images!");
 
-        let image = handler.lock(ext_image.id, ext_image.channel_index, deferred_resolve.is_composited);
+        let image = handler.lock(
+            ext_image.id,
+            ext_image.channel_index,
+            deferred_resolve.is_composited && external_composite_allowed,
+        );
         let texture_target = match ext_image.image_type {
             ExternalImageType::TextureHandle(target) => target,
             ExternalImageType::Buffer => {
