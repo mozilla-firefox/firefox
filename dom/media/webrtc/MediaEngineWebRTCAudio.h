@@ -341,42 +341,6 @@ class AudioProcessingTrack : public DeviceInputConsumerTrack {
   void SetInputProcessingImpl(RefPtr<AudioInputProcessing> aInputProcessing);
 };
 
-class MediaEngineWebRTCAudioCaptureSource : public MediaEngineSource {
- public:
-  explicit MediaEngineWebRTCAudioCaptureSource(const MediaDevice* aMediaDevice);
-  static nsString GetUUID();
-  static nsString GetGroupId();
-  nsresult Allocate(const dom::MediaTrackConstraints& aConstraints,
-                    const MediaEnginePrefs& aPrefs, uint64_t aWindowID,
-                    const char** aOutBadConstraint) override {
-    // Nothing to do here, everything is managed in MediaManager.cpp
-    return NS_OK;
-  }
-  nsresult Deallocate() override {
-    // Nothing to do here, everything is managed in MediaManager.cpp
-    return NS_OK;
-  }
-  void SetTrack(const RefPtr<MediaTrack>& aTrack,
-                const PrincipalHandle& aPrincipal) override;
-  nsresult Start() override;
-  nsresult Stop() override;
-  nsresult Reconfigure(const dom::MediaTrackConstraints& aConstraints,
-                       const MediaEnginePrefs& aPrefs,
-                       const char** aOutBadConstraint) override;
-
-  nsresult TakePhoto(MediaEnginePhotoCallback* aCallback) override {
-    return NS_ERROR_NOT_IMPLEMENTED;
-  }
-
-  void GetSettings(dom::MediaTrackSettings& aOutSettings) const override;
-
-  void GetCapabilities(
-      dom::MediaTrackCapabilities& aOutCapabilities) const override {}
-
- protected:
-  virtual ~MediaEngineWebRTCAudioCaptureSource() = default;
-};
-
 }  // end namespace mozilla
 
 #endif  // MediaEngineWebRTCAudio_h

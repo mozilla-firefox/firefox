@@ -341,8 +341,6 @@ pref("media.videocontrols.keyboard-tab-to-all-controls", true);
   pref("media.getusermedia.screensharing.enabled", true);
 #endif
 
-pref("media.getusermedia.audio.capture.enabled", false);
-
 // WebVTT debug logging.
 pref("media.webvtt.debug.logging", false);
 

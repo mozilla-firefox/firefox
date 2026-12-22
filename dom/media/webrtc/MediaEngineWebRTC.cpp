@@ -275,12 +275,6 @@ void MediaEngineWebRTC::EnumerateDevices(
         MOZ_CRASH("No valid video source");
         break;
     }
-  } else if (aMediaSource == MediaSourceEnum::AudioCapture) {
-    aDevices->EmplaceBack(new MediaDevice(
-        this, aMediaSource, u"AudioCapture"_ns,
-        MediaEngineWebRTCAudioCaptureSource::GetUUID(),
-        MediaEngineWebRTCAudioCaptureSource::GetGroupId(),
-        MediaDevice::IsScary::No, MediaDevice::OsPromptable::No));
   } else if (aMediaSource == MediaSourceEnum::Microphone) {
     EnumerateMicrophoneDevices(aDevices);
   }
@@ -313,8 +307,6 @@ RefPtr<MediaEngineSource> MediaEngineWebRTC::CreateSource(
     return MakeRefPtr<MediaEngineRemoteVideoSource>(aMediaDevice);
   }
   switch (aMediaDevice->mMediaSource) {
-    case MediaSourceEnum::AudioCapture:
-      return MakeRefPtr<MediaEngineWebRTCAudioCaptureSource>(aMediaDevice);
     case MediaSourceEnum::Microphone:
       return MakeRefPtr<MediaEngineWebRTCMicrophoneSource>(aMediaDevice);
     default:

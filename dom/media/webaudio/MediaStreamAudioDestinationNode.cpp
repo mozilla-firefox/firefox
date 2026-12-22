@@ -45,7 +45,7 @@ class AudioDestinationTrackSource final : public MediaStreamTrackSource {
   }
 
   MediaSourceEnum GetMediaSource() const override {
-    return MediaSourceEnum::AudioCapture;
+    return MediaSourceEnum::Other;
   }
 
   void GetSettings(MediaTrackSettings& aSettings) override {}

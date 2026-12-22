@@ -52,8 +52,6 @@ run-if = [
 
 ["test_getUserMedia_addtrack_removetrack_events.html"]
 
-["test_getUserMedia_audioCapture.html"]
-
 ["test_getUserMedia_audioConstraints.html"]
 run-if = [
   "os == 'linux'", # Bug 1404995, no loopback devices on some platforms

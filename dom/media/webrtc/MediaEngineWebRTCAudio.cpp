@@ -1445,65 +1445,6 @@ void AudioProcessingTrack::SetInputProcessingImpl(
   mInputProcessing = std::move(aInputProcessing);
 }
 
-MediaEngineWebRTCAudioCaptureSource::MediaEngineWebRTCAudioCaptureSource(
-    const MediaDevice* aMediaDevice) {
-  MOZ_ASSERT(aMediaDevice->mMediaSource == MediaSourceEnum::AudioCapture);
-}
-
-/* static */
-nsString MediaEngineWebRTCAudioCaptureSource::GetUUID() {
-  nsID uuid{};
-  char uuidBuffer[NSID_LENGTH];
-  nsCString asciiString;
-  ErrorResult rv;
-
-  rv = nsID::GenerateUUIDInPlace(uuid);
-  if (rv.Failed()) {
-    return u""_ns;
-  }
-
-  uuid.ToProvidedString(uuidBuffer);
-  asciiString.AssignASCII(uuidBuffer);
-
-  // Remove {} and the null terminator
-  return NS_ConvertASCIItoUTF16(Substring(asciiString, 1, NSID_LENGTH - 3));
-}
-
-/* static */
-nsString MediaEngineWebRTCAudioCaptureSource::GetGroupId() {
-  return u"AudioCaptureGroup"_ns;
-}
-
-void MediaEngineWebRTCAudioCaptureSource::SetTrack(
-    const RefPtr<MediaTrack>& aTrack, const PrincipalHandle& aPrincipalHandle) {
-  AssertIsOnOwningThread();
-  // Nothing to do here. aTrack is a placeholder dummy and not exposed.
-}
-
-nsresult MediaEngineWebRTCAudioCaptureSource::Start() {
-  AssertIsOnOwningThread();
-  return NS_OK;
-}
-
-nsresult MediaEngineWebRTCAudioCaptureSource::Stop() {
-  AssertIsOnOwningThread();
-  return NS_OK;
-}
-
-nsresult MediaEngineWebRTCAudioCaptureSource::Reconfigure(
-    const dom::MediaTrackConstraints& aConstraints,
-    const MediaEnginePrefs& aPrefs, const char** aOutBadConstraint) {
-  return NS_OK;
-}
-
-void MediaEngineWebRTCAudioCaptureSource::GetSettings(
-    dom::MediaTrackSettings& aOutSettings) const {
-  aOutSettings.mAutoGainControl.Construct(false);
-  aOutSettings.mEchoCancellation.Construct(false);
-  aOutSettings.mNoiseSuppression.Construct(false);
-  aOutSettings.mChannelCount.Construct(1);
-}
-
 }  // namespace mozilla
 
 // Don't allow our macros to leak into other cpps in our unified build unit.

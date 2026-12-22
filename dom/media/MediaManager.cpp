@@ -4,7 +4,6 @@
 
 #include "MediaManager.h"
 
-#include "AudioCaptureTrack.h"
 #include "AudioDeviceInfo.h"
 #include "AudioStreamTrack.h"
 #include "CubebDeviceEnumerator.h"
@@ -940,49 +939,6 @@ class LocalTrackSource : public MediaStreamTrackSource {
   WeakPtr<DeviceListener> mListener;
 };
 
-class AudioCaptureTrackSource : public LocalTrackSource {
- public:
-  AudioCaptureTrackSource(nsIPrincipal* aPrincipal, nsPIDOMWindowInner* aWindow,
-                          const nsString& aLabel,
-                          AudioCaptureTrack* aAudioCaptureTrack,
-                          RefPtr<PeerIdentity> aPeerIdentity)
-      : LocalTrackSource(aPrincipal, aLabel, nullptr,
-                         MediaSourceEnum::AudioCapture, aAudioCaptureTrack,
-                         std::move(aPeerIdentity)),
-        mWindow(aWindow),
-        mAudioCaptureTrack(aAudioCaptureTrack) {
-    mAudioCaptureTrack->Start();
-    mAudioCaptureTrack->Graph()->RegisterCaptureTrackForWindow(
-        mWindow->WindowID(), mAudioCaptureTrack);
-    mWindow->SetAudioCapture(true);
-  }
-
-  void Stop() override {
-    MOZ_ASSERT(NS_IsMainThread());
-    if (!mAudioCaptureTrack->IsDestroyed()) {
-      MOZ_ASSERT(mWindow);
-      mWindow->SetAudioCapture(false);
-      mAudioCaptureTrack->Graph()->UnregisterCaptureTrackForWindow(
-          mWindow->WindowID());
-      mWindow = nullptr;
-    }
-    // LocalTrackSource destroys the track.
-    LocalTrackSource::Stop();
-    MOZ_ASSERT(mAudioCaptureTrack->IsDestroyed());
-  }
-
-  ProcessedMediaTrack* InputTrack() const { return mAudioCaptureTrack.get(); }
-
- protected:
-  ~AudioCaptureTrackSource() {
-    MOZ_ASSERT(NS_IsMainThread());
-    MOZ_ASSERT(mAudioCaptureTrack->IsDestroyed());
-  }
-
-  RefPtr<nsPIDOMWindowInner> mWindow;
-  const RefPtr<AudioCaptureTrack> mAudioCaptureTrack;
-};
-
 /**
  * nsIMediaDevice implementation.
  */
@@ -1791,44 +1747,26 @@ void GetUserMediaStreamTask::PrepareDOMStream() {
   }
   RefPtr<GenericNonExclusivePromise> firstFramePromise;
   if (mAudioDevice) {
-    if (mAudioDevice->GetMediaSource() == MediaSourceEnum::AudioCapture) {
-      // AudioCapture is a special case, here, in the sense that we're not
-      // really using the audio source and the SourceMediaTrack, which acts
-      // as placeholders. We re-route a number of tracks internally in the
-      // MTG and mix them down instead.
-      NS_WARNING(
-          "MediaCaptureWindowState doesn't handle "
-          "MediaSourceEnum::AudioCapture. This must be fixed with UX "
-          "before shipping.");
-      auto audioCaptureSource = MakeRefPtr<AudioCaptureTrackSource>(
-          principal, window, u"Window audio capture"_ns,
-          mtg->CreateAudioCaptureTrack(), peerIdentity);
-      audioTrackSource = audioCaptureSource;
-      RefPtr<MediaStreamTrack> track = new dom::AudioStreamTrack(
-          window, audioCaptureSource->InputTrack(), audioCaptureSource);
-      domStream->AddTrackInternal(track);
-    } else {
-      const nsString& audioDeviceName = mAudioDevice->mName;
-      RefPtr<MediaTrack> track;
+    const nsString& audioDeviceName = mAudioDevice->mName;
+    RefPtr<MediaTrack> track;
 #ifdef MOZ_WEBRTC
-      if (mAudioDevice->IsFake()) {
-        track = mtg->CreateSourceTrack(MediaSegment::AUDIO);
-      } else {
-        track = AudioProcessingTrack::Create(mtg);
-        track->Suspend();  // Microphone source resumes in SetTrack
-      }
-#else
+    if (mAudioDevice->IsFake()) {
       track = mtg->CreateSourceTrack(MediaSegment::AUDIO);
-#endif
-      audioTrackSource = new LocalTrackSource(
-          principal, audioDeviceName, mAudioDeviceListener,
-          mAudioDevice->GetMediaSource(), track, peerIdentity);
-      MOZ_ASSERT(MediaManager::IsOn(mConstraints.mAudio));
-      RefPtr<MediaStreamTrack> domTrack = new dom::AudioStreamTrack(
-          window, track, audioTrackSource, dom::MediaStreamTrackState::Live,
-          false, GetInvariant(mConstraints.mAudio));
-      domStream->AddTrackInternal(domTrack);
+    } else {
+      track = AudioProcessingTrack::Create(mtg);
+      track->Suspend();  // Microphone source resumes in SetTrack
     }
+#else
+    track = mtg->CreateSourceTrack(MediaSegment::AUDIO);
+#endif
+    audioTrackSource = new LocalTrackSource(
+        principal, audioDeviceName, mAudioDeviceListener,
+        mAudioDevice->GetMediaSource(), track, peerIdentity);
+    MOZ_ASSERT(MediaManager::IsOn(mConstraints.mAudio));
+    RefPtr<MediaStreamTrack> domTrack = new dom::AudioStreamTrack(
+        window, track, audioTrackSource, dom::MediaStreamTrackState::Live,
+        false, GetInvariant(mConstraints.mAudio));
+    domStream->AddTrackInternal(domTrack);
   }
   if (mVideoDevice) {
     nsString videoLabel = mVideoDevice->mName;
@@ -3175,16 +3113,6 @@ RefPtr<MediaManager::StreamPromise> MediaManager::GetUserMediaImpl(
 
     switch (audioType) {
       case MediaSourceEnum::Microphone:
-        break;
-
-      case MediaSourceEnum::AudioCapture:
-        // Only enable AudioCapture if the pref is enabled. If it's not, we can
-        // deny right away.
-        if (!Preferences::GetBool("media.getusermedia.audio.capture.enabled")) {
-          return StreamPromise::CreateAndReject(
-              MakeRefPtr<MediaMgrError>(MediaMgrError::Name::NotAllowedError),
-              __func__);
-        }
         break;
 
       case MediaSourceEnum::Other:
