@@ -1,7 +1,10 @@
 UNIFIED_SOURCES += [
     "test_mathml_prefs.cpp",
+    "test_randomizationkey.cpp",
     "test_reduceprecision.cpp",
     "test_usercharping.cpp",
 ]
+
+include("/ipc/chromium/chromium-config.mozbuild")
 
 FINAL_LIBRARY = "xul-gtest"
