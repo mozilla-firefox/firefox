@@ -383,19 +383,6 @@ function openProfile(profile) {
 }
 
 function restart(safeMode) {
-  let cancelQuit = Cc["@mozilla.org/supports-PRBool;1"].createInstance(
-    Ci.nsISupportsPRBool
-  );
-  Services.obs.notifyObservers(
-    cancelQuit,
-    "quit-application-requested",
-    "restart"
-  );
-
-  if (cancelQuit.data) {
-    return;
-  }
-
   let flags = Ci.nsIAppStartup.eAttemptQuit | Ci.nsIAppStartup.eRestart;
 
   if (safeMode) {

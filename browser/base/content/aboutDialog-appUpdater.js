@@ -289,12 +289,16 @@ appUpdater.prototype = {
 
     // If already in safe mode restart in safe mode (bug 327119)
     if (Services.appinfo.inSafeMode) {
-      Services.startup.restartInSafeMode(Ci.nsIAppStartup.eAttemptQuit);
+      Services.startup.restartInSafeMode(
+        Ci.nsIAppStartup.eAttemptQuit | Ci.nsIAppStartup.eSkipQuitRequest
+      );
       return;
     }
 
     Services.startup.quit(
-      Ci.nsIAppStartup.eAttemptQuit | Ci.nsIAppStartup.eRestart
+      Ci.nsIAppStartup.eAttemptQuit |
+        Ci.nsIAppStartup.eRestart |
+        Ci.nsIAppStartup.eSkipQuitRequest
     );
     if (!Services.startup.attemptingQuit) {
       // Either the user or the hidden window aborted the quit process.

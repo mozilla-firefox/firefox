@@ -263,3 +263,14 @@ class TestQuitRequest(WindowManagerMixin, MarionetteTestCase):
 
         self.assertEqual(self.request_count, 1, "the close asked exactly once")
         self.assert_permit_unload_flag_cleared()
+
+    def test_fires_once_for_an_explicit_quit(self):
+        self.marionette.execute_script(
+            "Services.startup.quit(Ci.nsIAppStartup.eAttemptQuit);"
+        )
+
+        self.assertEqual(self.request_count, 1, "quit() asked exactly once")
+        self.assertFalse(
+            self.marionette.execute_script("return Services.startup.shuttingDown;"),
+            "the veto stopped the shutdown",
+        )

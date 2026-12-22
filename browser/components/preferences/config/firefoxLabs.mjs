@@ -75,7 +75,9 @@ async function onCheckboxChanged(event) {
 
   if (shouldRestart) {
     Services.startup.quit(
-      Ci.nsIAppStartup.eAttemptQuit | Ci.nsIAppStartup.eRestart
+      Ci.nsIAppStartup.eAttemptQuit |
+        Ci.nsIAppStartup.eRestart |
+        Ci.nsIAppStartup.eSkipQuitRequest
     );
   }
 }

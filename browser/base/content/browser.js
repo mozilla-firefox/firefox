@@ -4252,19 +4252,6 @@ function switchToTabHavingURI(
 // Prompt user to restart the browser in safe mode
 function safeModeRestart() {
   if (Services.appinfo.inSafeMode) {
-    let cancelQuit = Cc["@mozilla.org/supports-PRBool;1"].createInstance(
-      Ci.nsISupportsPRBool
-    );
-    Services.obs.notifyObservers(
-      cancelQuit,
-      "quit-application-requested",
-      "restart"
-    );
-
-    if (cancelQuit.data) {
-      return;
-    }
-
     Services.startup.quit(
       Ci.nsIAppStartup.eRestart | Ci.nsIAppStartup.eAttemptQuit
     );

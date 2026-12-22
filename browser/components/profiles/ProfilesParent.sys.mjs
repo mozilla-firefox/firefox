@@ -70,7 +70,9 @@ export class ProfilesParent extends JSWindowActorParent {
           await SelectableProfileService.deleteCurrentProfile();
 
           // Finally, exit.
-          Services.startup.quit(Ci.nsIAppStartup.eAttemptQuit);
+          Services.startup.quit(
+            Ci.nsIAppStartup.eAttemptQuit | Ci.nsIAppStartup.eSkipQuitRequest
+          );
         } catch (e) {
           // This is expected in tests.
           console.error(e);

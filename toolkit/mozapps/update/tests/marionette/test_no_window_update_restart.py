@@ -269,6 +269,15 @@ class TestNoWindowUpdateRestart(MarionetteTestCase):
                     Services.prefs.setBoolPref("testing.no_window_update_restart.silent_restart_env", silent_restart);
                 }, "quit-application-granted");
 
+                // A no-window restart calls Quit with eSkipQuitRequest, so this
+                // observer should never actually get a chance to veto. Without
+                // that flag, though, the quit request would get vetoed and the
+                // restart would be cancelled. This test's assertions would
+                // fail.
+                Services.obs.addObserver(aSubject => {
+                    aSubject.QueryInterface(Ci.nsISupportsPRBool).data = true;
+                }, "quit-application-requested");
+
                 for (const win of Services.wm.getEnumerator("navigator:browser")) {
                     win.close();
                 }

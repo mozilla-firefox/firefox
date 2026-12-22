@@ -7707,10 +7707,13 @@ class RestartOnLastWindowClosed {
 
     LOG("RestartOnLastWindowClosed.#maybeRestartBrowser - Restarting now");
     Glean.update.noWindowAutoRestarts.add(1);
+    // This restart happens with no window open and eSilently promises no UI,
+    // so we need eSkipQuitRequest to prevent quit() from asking permission.
     Services.startup.quit(
       Ci.nsIAppStartup.eAttemptQuit |
         Ci.nsIAppStartup.eRestart |
-        Ci.nsIAppStartup.eSilently
+        Ci.nsIAppStartup.eSilently |
+        Ci.nsIAppStartup.eSkipQuitRequest
     );
   }
 }

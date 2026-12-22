@@ -17,7 +17,9 @@ export const DevelopmentHelpers = {
     Services.env.set("MOZ_DISABLE_SAFE_MODE_KEY", "1");
 
     Services.startup.quit(
-      Ci.nsIAppStartup.eAttemptQuit | Ci.nsIAppStartup.eRestart
+      Ci.nsIAppStartup.eAttemptQuit |
+        Ci.nsIAppStartup.eRestart |
+        Ci.nsIAppStartup.eSkipQuitRequest
     );
   },
 

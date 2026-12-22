@@ -3470,7 +3470,9 @@ export class BackupService extends EventTarget {
 
       if (shouldQuit) {
         // Finally, exit.
-        Services.startup.quit(Ci.nsIAppStartup.eAttemptQuit);
+        Services.startup.quit(
+          Ci.nsIAppStartup.eAttemptQuit | Ci.nsIAppStartup.eSkipQuitRequest
+        );
       }
     } catch (e) {
       // This is expected in tests.

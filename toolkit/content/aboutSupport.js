@@ -2092,18 +2092,7 @@ function populateActionBox() {
 
 // Prompt user to restart the browser in safe mode
 function safeModeRestart() {
-  let cancelQuit = Cc["@mozilla.org/supports-PRBool;1"].createInstance(
-    Ci.nsISupportsPRBool
-  );
-  Services.obs.notifyObservers(
-    cancelQuit,
-    "quit-application-requested",
-    "restart"
-  );
-
-  if (!cancelQuit.data) {
-    Services.startup.restartInSafeMode(Ci.nsIAppStartup.eAttemptQuit);
-  }
+  Services.startup.restartInSafeMode(Ci.nsIAppStartup.eAttemptQuit);
 }
 /**
  * Set up event listeners for buttons.

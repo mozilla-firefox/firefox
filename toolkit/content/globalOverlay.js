@@ -77,9 +77,7 @@ function goQuitApplication(event) {
   } else if (event.sourceEvent?.target?.id?.startsWith("appMenu")) {
     source = "appmenu";
   }
-  if (!canQuitApplication(undefined, source)) {
-    return false;
-  }
+  registerQuitSource(source);
 
   Services.startup.quit(Ci.nsIAppStartup.eAttemptQuit);
   return true;

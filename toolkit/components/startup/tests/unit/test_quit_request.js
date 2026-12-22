@@ -133,3 +133,16 @@ add_task(function test_a_reentrant_ask_fires_again() {
   Assert.equal(count, 2, "The re-entrant ask fired the topic again");
   Assert.ok(reentrantVerdict, "The re-entrant ask reported no objection");
 });
+
+add_task(function test_a_refused_safe_mode_restart_leaves_no_trace() {
+  const ENV = "MOZ_SAFE_MODE_RESTART";
+  registerCleanupFunction(() => Services.env.set(ENV, ""));
+
+  let vetoed = watchQuitRequests(true);
+  Services.startup.restartInSafeMode(Ci.nsIAppStartup.eAttemptQuit);
+  Assert.equal(vetoed.count, 1, "Asked exactly once");
+  vetoed.stop();
+
+  Assert.ok(!Services.startup.shuttingDown, "The veto stopped the restart");
+  Assert.equal(Services.env.get(ENV), "", "Safe mode was not left armed");
+});

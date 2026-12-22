@@ -3053,7 +3053,9 @@ async function onChangePrivateBrowsingAutoStart(value, revertFn) {
   // User accepts, restart the browser.
   if (buttonIndex == CONFIRM_RESTART_PROMPT_RESTART_NOW) {
     Services.startup.quit(
-      Ci.nsIAppStartup.eAttemptQuit | Ci.nsIAppStartup.eRestart
+      Ci.nsIAppStartup.eAttemptQuit |
+        Ci.nsIAppStartup.eRestart |
+        Ci.nsIAppStartup.eSkipQuitRequest
     );
     return false;
   }

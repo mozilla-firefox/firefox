@@ -317,6 +317,8 @@ function onUnload() {
 
 function quitApp() {
   if (Services.startup.canQuit()) {
-    Services.startup.quit(Ci.nsIAppStartup.eForceQuit);
+    Services.startup.quit(
+      Ci.nsIAppStartup.eForceQuit | Ci.nsIAppStartup.eSkipQuitRequest
+    );
   }
 }

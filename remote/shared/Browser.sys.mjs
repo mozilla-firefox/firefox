@@ -86,6 +86,7 @@ export async function quit(flags = [], safeMode = false, isWindowless = false) {
     );
     mode |= Ci.nsIAppStartup.eForceQuit;
   }
+  mode |= Ci.nsIAppStartup.eSkipQuitRequest;
 
   // Delay response until the application is about to quit.
   const quitApplicationPromise = lazy.waitForObserverTopic("quit-application", {

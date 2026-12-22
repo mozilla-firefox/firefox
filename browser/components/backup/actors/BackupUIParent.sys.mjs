@@ -395,16 +395,6 @@ export class BackupUIParent extends JSWindowActorParent {
     } else if (message.name == "ShowBackupLocation") {
       this.#bs.showBackupLocation();
     } else if (message.name == "QuitCurrentProfile") {
-      // Notify windows that a quit has been requested.
-      let cancelQuit = Cc["@mozilla.org/supports-PRBool;1"].createInstance(
-        Ci.nsISupportsPRBool
-      );
-      Services.obs.notifyObservers(cancelQuit, "quit-application-requested");
-      if (cancelQuit.data) {
-        // Something blocked our attempt to quit.
-        return null;
-      }
-
       try {
         Services.startup.quit(Services.startup.eAttemptQuit);
       } catch (e) {

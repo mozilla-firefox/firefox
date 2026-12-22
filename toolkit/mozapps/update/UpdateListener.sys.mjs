@@ -159,20 +159,9 @@ export var UpdateListener = {
   },
 
   requestRestart() {
-    let cancelQuit = Cc["@mozilla.org/supports-PRBool;1"].createInstance(
-      Ci.nsISupportsPRBool
+    Services.startup.quit(
+      Services.startup.eAttemptQuit | Services.startup.eRestart
     );
-    Services.obs.notifyObservers(
-      cancelQuit,
-      "quit-application-requested",
-      "restart"
-    );
-
-    if (!cancelQuit.data) {
-      Services.startup.quit(
-        Services.startup.eAttemptQuit | Services.startup.eRestart
-      );
-    }
   },
 
   openManualUpdateUrl(win) {

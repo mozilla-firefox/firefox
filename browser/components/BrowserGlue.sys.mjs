@@ -522,7 +522,9 @@ BrowserGlue.prototype = {
       return;
     }
 
-    Services.startup.restartInSafeMode(Ci.nsIAppStartup.eAttemptQuit);
+    Services.startup.restartInSafeMode(
+      Ci.nsIAppStartup.eAttemptQuit | Ci.nsIAppStartup.eSkipQuitRequest
+    );
   },
 
   _notifyUnsignedAddonsDisabled() {

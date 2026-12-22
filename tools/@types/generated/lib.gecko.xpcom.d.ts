@@ -21223,6 +21223,8 @@ interface nsIAppStartup extends nsISupports, Enums<typeof nsIAppStartup_IDLShutd
   readonly eForceQuit?: 3;
   /** <!-- binding_to(idl, const, XPIDL_nsIAppStartup_eRestart) --> */
   readonly eRestart?: 16;
+  /** <!-- binding_to(idl, const, XPIDL_nsIAppStartup_eSkipQuitRequest) --> */
+  readonly eSkipQuitRequest?: 32;
   /** <!-- binding_to(idl, const, XPIDL_nsIAppStartup_eSilently) --> */
   readonly eSilently?: 256;
 

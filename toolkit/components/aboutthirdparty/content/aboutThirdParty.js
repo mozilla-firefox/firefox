@@ -247,24 +247,13 @@ async function onBlock(event) {
     processingBlockRequest = false;
   }
   if (updatedBlocklist && (await confirmRestartPrompt())) {
-    let cancelQuit = Cc["@mozilla.org/supports-PRBool;1"].createInstance(
-      Ci.nsISupportsPRBool
+    // Note that even if we're in safe mode, we don't restart
+    // into safe mode, because it's likely the user is trying to
+    // fix a crash or something, and they'd probably like to
+    // see if it works.
+    Services.startup.quit(
+      Ci.nsIAppStartup.eAttemptQuit | Ci.nsIAppStartup.eRestart
     );
-    Services.obs.notifyObservers(
-      cancelQuit,
-      "quit-application-requested",
-      "restart"
-    );
-    if (!cancelQuit.data) {
-      // restart was not cancelled.
-      // Note that even if we're in safe mode, we don't restart
-      // into safe mode, because it's likely the user is trying to
-      // fix a crash or something, and they'd probably like to
-      // see if it works.
-      Services.startup.quit(
-        Ci.nsIAppStartup.eAttemptQuit | Ci.nsIAppStartup.eRestart
-      );
-    }
   }
 }
 
