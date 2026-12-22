@@ -2,14 +2,14 @@ requires-python:>=3.13
 # The following are only required by autodoc
 pth:python/mozpack/test
 pth:tools/lint/eslint/
-pypi:Sphinx==9.1.0
+pypi:Sphinx==9.2.0
 pypi:fluent.pygments==1.0
-pypi:google-cloud-storage==3.17.1
+pypi:google-cloud-storage==3.18.1
 pypi:livereload==2.7.1
 pypi:mots==0.14.0
 pypi:myst-parser==5.2.0
 pypi:pytest==9.2.0
-pypi:pywatchman==4.0.0
+pypi:pywatchman==4.0.1
 pypi:sphinx-copybutton==0.5.2
 pypi:sphinx-design==0.8.0
 pypi:sphinx-js==5.0.3
