@@ -6,9 +6,10 @@
 <html><head>
   <meta charset="utf-8">
   <title>CSS Grid Test: mixed align-content/self:baseline/last baseline</title>
+  <!-- Moved from css-grid/alignment/grid-item-mixed-baseline-003.html -->
   <link rel="author" title="Mats Palmgren" href="https://bugzilla.mozilla.org/show_bug.cgi?id=1256429">
   <link rel="help" href="https://drafts.csswg.org/css-align-3/#baseline-align-content">
-  <link rel="match" href="grid-item-mixed-baseline-002-ref.html">
+  <link rel="match" href="grid-item-mixed-baseline-003-ref.html">
   <link rel="stylesheet" type="text/css" href="/fonts/ahem.css">
   <style type="text/css">
 html,body {
@@ -21,11 +22,13 @@ html,body {
   grid: 100px / repeat(10, auto);
   border: 2px solid;
   margin: 1px;
-  place-content: start end;
+  align-content: end;
+  justify-content: start;
 }
 .c {
   grid: repeat(4, auto) / 100px;
-  place-content: end start;
+  align-content: start;
+  justify-content: end;
 }
 .t2 { grid: 100px / repeat(3, auto);}
 
@@ -43,9 +46,9 @@ span:nth-child(4) { font-size:20px; }
 .pbs { padding-block-start: 15px; margin-block-start: 5px; }
 .pbe { padding-block-end: 7px; margin-block-end: 3px; }
 
-.fb { align-content:baseline; place-self:self-start; }
-.lb { align-content:last baseline; place-self:self-end; }
-.s  { place-self:stretch; }
+.fb { align-content:baseline; align-self:self-start; justify-self:self-start; }
+.lb { align-content:last baseline; align-self:self-end; justify-self:self-end; }
+.s  { align-self:stretch; justify-self:stretch; }
 
 .sfb { align-self:baseline; }
 .slb { align-self:last baseline; align-content:self-end;}
