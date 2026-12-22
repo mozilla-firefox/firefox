@@ -49,7 +49,7 @@ bool nsHTMLContentSerializer::SerializeHTMLAttributes(
     Element* aElement, Element* aOriginalElement, nsAString& aTagPrefix,
     const nsAString& aTagNamespaceURI, nsAtom* aTagName, int32_t aNamespace,
     nsAString& aStr) {
-  MaybeSerializeIsValue(aElement, aStr);
+  NS_ENSURE_TRUE(MaybeSerializeIsValue(aElement, aStr), false);
 
   int32_t count = aElement->GetAttrCount();
   if (!count) return true;
