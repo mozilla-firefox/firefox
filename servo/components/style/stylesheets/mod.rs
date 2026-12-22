@@ -905,8 +905,8 @@ impl DeepCloneWithLock for CssRule {
                 CssRule::PositionTry(Arc::new(lock.wrap(rule.deep_clone_with_lock(lock, guard))))
             },
             CssRule::NestedDeclarations(ref arc) => {
-                let decls = arc.read_with(guard);
-                CssRule::NestedDeclarations(Arc::new(lock.wrap(decls.clone())))
+                let decls = arc.read_with(guard).deep_clone_with_lock(lock, guard);
+                CssRule::NestedDeclarations(Arc::new(lock.wrap(decls)))
             },
             CssRule::ViewTransition(ref arc) => {
                 CssRule::ViewTransition(Arc::new(arc.deep_clone_with_lock(lock, guard)))
