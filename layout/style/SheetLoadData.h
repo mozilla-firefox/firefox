@@ -81,7 +81,8 @@ class SheetLoadData final
 
   const nsString& Nonce() const { return mNonce; }
 
-  already_AddRefed<AsyncEventDispatcher> PrepareLoadEventIfNeeded();
+  already_AddRefed<AsyncEventDispatcher>
+  PrepareLoadEventAndRenderUnblockIfNeeded();
 
   NotNull<const Encoding*> DetermineNonBOMEncoding(const nsACString& aSegment,
                                                    nsIChannel*) const;
