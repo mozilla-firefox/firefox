@@ -24,7 +24,6 @@
 #include <unistd.h>
 
 #include "InterposerHelper.h"
-#include "mozilla/Attributes.h"
 
 using SyscallFn = long (*)(long, ...);
 
@@ -42,11 +41,7 @@ static SyscallFn RealSyscall() {
 }
 
 extern "C" {
-// Between the pre and post hooks, TSan considers the thread blocked and runs a
-// signal handler as soon as the signal arrives. An instrumented memory access
-// in that window can be interrupted while the TSan runtime is in an
-// inconsistent state, failing its checks in the handler.
-MOZ_TSAN_IGNORE MFBT_API long syscall(long aNumber, ...) {
+MFBT_API long syscall(long aNumber, ...) {
   // Linux syscalls take at most six arguments, so read all six, as glibc's
   // syscall() does. Reading unpassed ones is UB but harmless on x86_64 and
   // aarch64 Linux, and the kernel ignores unused ones. Sanitizer hooks called
