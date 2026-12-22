@@ -378,7 +378,6 @@ toolkit/components/satchel/megalist/aggregator/Aggregator.sys.mjs
 toolkit/components/satchel/megalist/aggregator/DefaultAggregator.sys.mjs
 toolkit/components/satchel/megalist/aggregator/datasources/DataSourceBase.sys.mjs
 toolkit/components/satchel/megalist/aggregator/datasources/LoginDataSource.sys.mjs
-toolkit/components/search/SearchSuggestions.sys.mjs
 toolkit/components/taskscheduler/TaskScheduler.sys.mjs
 toolkit/components/taskscheduler/TaskSchedulerMacOSImpl.sys.mjs
 toolkit/components/taskscheduler/TaskSchedulerWinImpl.sys.mjs
