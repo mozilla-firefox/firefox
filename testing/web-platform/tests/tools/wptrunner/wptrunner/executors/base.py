@@ -792,7 +792,7 @@ class PytestRun:
         event of failure.
         """
 
-        executor = threading.Thread(target=self._run)
+        executor = threading.Thread(target=self._run, daemon=True)
         executor.start()
 
         self.result_flag.wait(self.timeout)
