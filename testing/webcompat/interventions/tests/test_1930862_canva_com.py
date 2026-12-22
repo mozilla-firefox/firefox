@@ -12,6 +12,7 @@ async def is_overlay_displayed(client):
 
 
 @pytest.mark.only_platforms("android")
+@pytest.mark.skip_channels("nightly")
 @pytest.mark.asyncio
 @pytest.mark.with_interventions
 async def test_enabled(client):
@@ -19,6 +20,7 @@ async def test_enabled(client):
 
 
 @pytest.mark.only_platforms("android")
+@pytest.mark.skip_channels("nightly")
 @pytest.mark.asyncio
 @pytest.mark.without_interventions
 async def test_disabled(client):

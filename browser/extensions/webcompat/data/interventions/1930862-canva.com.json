@@ -12,6 +12,7 @@
   "interventions": [
     {
       "platforms": ["android"],
+      "not_channels": ["nightly"],
       "css": {
         "which": ["hide_video_filter_overlay"]
       }
