@@ -4836,7 +4836,7 @@ void Document::SetPrincipals(nsIPrincipal* aNewPrincipal,
     mScriptLoader->DeregisterFromCache();
   }
   if (mCSSLoader) {
-    mCSSLoader->DeregisterFromSheetCache();
+    mCSSLoader->WillChangePrincipals();
   }
 
   mNodeInfoManager->SetDocumentPrincipal(aNewPrincipal);
@@ -4845,7 +4845,7 @@ void Document::SetPrincipals(nsIPrincipal* aNewPrincipal,
   mCachedURLData = nullptr;
 
   if (mCSSLoader) {
-    mCSSLoader->RegisterInSheetCache();
+    mCSSLoader->DidChangePrincipals();
   }
   if (mScriptLoader) {
     mScriptLoader->RegisterToCache();
