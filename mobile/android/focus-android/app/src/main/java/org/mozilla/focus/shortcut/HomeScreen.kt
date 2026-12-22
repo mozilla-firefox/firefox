@@ -19,6 +19,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import mozilla.components.support.base.log.logger.Logger
 import mozilla.components.support.ktx.kotlin.stripCommonSubdomains
 import org.mozilla.focus.activity.MainActivity
 import org.mozilla.focus.ext.components
@@ -89,7 +90,11 @@ object HomeScreen {
                 .setIcon(icon)
                 .setIntent(createShortcutIntent(context, url, blockingEnabled, requestDesktop))
                 .build()
-        ShortcutManagerCompat.requestPinShortcut(context, shortcut, null)
+        try {
+            ShortcutManagerCompat.requestPinShortcut(context, shortcut, null)
+        } catch (e: IllegalStateException) {
+            Logger.warn("Pin shortcut request rejected by system", e)
+        }
     }
 
     private fun createShortcutIntent(

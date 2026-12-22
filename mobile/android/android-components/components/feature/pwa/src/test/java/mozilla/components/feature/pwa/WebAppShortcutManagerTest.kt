@@ -143,6 +143,18 @@ class WebAppShortcutManagerTest {
     }
 
     @Test
+    fun `requestPinShortcut does not crash if the system throws IllegalStateException`() = runTest {
+        val session = buildInstallableSession()
+        val shortcutCompat: ShortcutInfoCompat = mock()
+        `when`(shortcutManager.isRequestPinShortcutSupported).thenReturn(true)
+        `when`(shortcutManager.requestPinShortcut(any(), any())).thenThrow(IllegalStateException())
+        doReturn(shortcutCompat).`when`(manager).buildBasicShortcut(context, session)
+
+        manager.requestPinShortcut(context, session)
+        verify(shortcutManager).requestPinShortcut(any(), any())
+    }
+
+    @Test
     fun `buildBasicShortcut uses manifest short name as label by default`() = runTest {
         val session =
             createTab("https://www.mozilla.org", title = "Internet for people, not profit — Mozilla").let {
