@@ -1,0 +1,17 @@
+{
+  "label": "m.youtube.com",
+  "bugs": {
+    "2054315": {
+      "issue": "broken-videos",
+      "matches": ["*://m.youtube.com/*"]
+    }
+  },
+  "interventions": [
+    {
+      "platforms": ["android"],
+      "content_scripts": {
+        "js": ["bug2054315-m.youtube.com-fullscreen-resize.js"]
+      }
+    }
+  ]
+}
