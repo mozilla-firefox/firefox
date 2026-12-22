@@ -407,6 +407,7 @@ var SidebarController = {
   _inViewTransitionUpdate: false,
   _collapsedWidthMeasurementID: 0,
   _expandOnHoverToggleID: 0,
+  _overlayScrollbarsQuery: null,
 
   /**
    * @type {MutationObserver | null}
@@ -2805,6 +2806,7 @@ var SidebarController = {
         }
         break;
       case "uidensitychanged":
+      case "change":
         this.refreshLauncherCollapsedWidth();
         break;
       case "shortcutchange":
@@ -2854,6 +2856,10 @@ var SidebarController = {
       document.addEventListener("popupshown", this);
       document.addEventListener("popuphidden", this);
       window.addEventListener("uidensitychanged", this);
+      this._overlayScrollbarsQuery ??= window.matchMedia(
+        "(-moz-overlay-scrollbars)"
+      );
+      this._overlayScrollbarsQuery.addEventListener("change", this);
       // Reset user-preferred height
       this.sidebarMain.buttonsWrapper.style.height = this._state
         .launcherExpanded
@@ -2868,6 +2874,7 @@ var SidebarController = {
       document.removeEventListener("popupshown", this);
       document.removeEventListener("popuphidden", this);
       window.removeEventListener("uidensitychanged", this);
+      this._overlayScrollbarsQuery?.removeEventListener("change", this);
       this._launcherCollapsedWidthStale = false;
       this._state.updateToolsHeight();
     }

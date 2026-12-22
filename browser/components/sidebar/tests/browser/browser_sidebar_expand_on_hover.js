@@ -636,3 +636,41 @@ add_task(async function test_tools_height_restored_on_disable() {
   state.updateToolsHeight();
   await SpecialPowers.popPrefEnv();
 });
+
+add_task(async function test_collapsed_width_tracks_launcher_resize() {
+  await SidebarController.toggleExpandOnHover(true);
+  await SidebarController.waitUntilStable();
+  await mouseOutSidebarToCollapse();
+
+  const tabbox = document.getElementById("tabbrowser-tabbox");
+  const startsOverlay = window.matchMedia("(-moz-overlay-scrollbars)").matches;
+  for (const overlay of startsOverlay ? [0, 1] : [1, 0]) {
+    const initialWidth =
+      SidebarController.sidebarContainer.getBoundingClientRect().width;
+    await SpecialPowers.pushPrefEnv({
+      set: [["ui.useOverlayScrollbars", overlay]],
+    });
+    await TestUtils.waitForCondition(
+      () =>
+        SidebarController.sidebarContainer.getBoundingClientRect().width !==
+        initialWidth,
+      "The collapsed launcher changes width with the scrollbar style"
+    );
+    await assertLauncherReservationExact(`ui.useOverlayScrollbars=${overlay}`);
+
+    const collapsed = tabbox.getBoundingClientRect();
+    await mouseOverSidebarToExpand();
+    const expanded = tabbox.getBoundingClientRect();
+    Assert.deepEqual(
+      [expanded.left, expanded.width],
+      [collapsed.left, collapsed.width],
+      "The content area keeps its size when the launcher expands"
+    );
+    await mouseOutSidebarToCollapse();
+  }
+
+  await SpecialPowers.popPrefEnv();
+  await SpecialPowers.popPrefEnv();
+  await SidebarController.toggleExpandOnHover(false);
+  await SidebarController.waitUntilStable();
+});
