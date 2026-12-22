@@ -138,7 +138,7 @@
           "items": {
             "type": "string",
             "pattern": "^[a-z-]{0,100}$",
-            "enum": ["smartphone", "tablet"]
+            "enum": ["smartphone", "tablet", "automotive"]
           },
           "uniqueItems": true
         }
