@@ -34,7 +34,6 @@
     <ID>ForbiddenSuppress:BrowserStateReader.kt$@Suppress("LongMethod", "CyclomaticComplexMethod")</ID>
     <ID>ForbiddenSuppress:BrowserToolbarStore.kt$@Suppress("LongMethod")</ID>
     <ID>ForbiddenSuppress:Bundle.kt$@Suppress("CyclomaticComplexMethod")</ID>
-    <ID>ForbiddenSuppress:ByteArray.kt$@Suppress("MagicNumber")</ID>
     <ID>ForbiddenSuppress:ByteArray.kt$@Suppress("NestedBlockDepth", "CognitiveComplexMethod")</ID>
     <ID>ForbiddenSuppress:CFRPopupContent.kt$@Suppress("LongMethod", "CognitiveComplexMethod")</ID>
     <ID>ForbiddenSuppress:ClipboardHandler.kt$ClipboardHandler$@Suppress("MagicNumber")</ID>
@@ -106,7 +105,6 @@
     <ID>ForbiddenSuppress:SitePermissionsFeature.kt$SitePermissionsFeature$@Suppress("CyclomaticComplexMethod")</ID>
     <ID>ForbiddenSuppress:SitePermissionsFeature.kt$SitePermissionsFeature$@Suppress("LongMethod")</ID>
     <ID>ForbiddenSuppress:State.kt$@Suppress("CognitiveComplexMethod")</ID>
-    <ID>ForbiddenSuppress:String.kt$@Suppress("MagicNumber")</ID>
     <ID>ForbiddenSuppress:Suggestion.kt$@Suppress("MagicNumber")</ID>
     <ID>ForbiddenSuppress:SuggestionFetcher.kt$@Suppress("MagicNumber")</ID>
     <ID>ForbiddenSuppress:SystemEngineView.kt$SystemEngineView$@Suppress("NestedBlockDepth", "CognitiveComplexMethod")</ID>
@@ -294,10 +292,8 @@
     <ID>UndocumentedPublicFunction:BrowserFragment.kt$BrowserFragment.Companion$fun create(sessionId: String? = null)</ID>
     <ID>UndocumentedPublicFunction:BrowserMenu.kt$BrowserMenu$fun dismiss()</ID>
     <ID>UndocumentedPublicFunction:BrowserMenu.kt$BrowserMenu$fun invalidate()</ID>
-    <ID>UndocumentedPublicFunction:ByteArray.kt$@Suppress("MagicNumber") fun ByteArray.toHexString(hexLength: Int): String</ID>
     <ID>UndocumentedPublicFunction:ByteArray.kt$fun ByteArray.toBitmap( offset: Int, length: Int, opts: BitmapFactory.Options? = null, ): Bitmap?</ID>
     <ID>UndocumentedPublicFunction:ByteArray.kt$fun ByteArray.toBitmap(opts: BitmapFactory.Options? = null): Bitmap?</ID>
-    <ID>UndocumentedPublicFunction:ByteArray.kt$fun ByteArray.toHexString(): String</ID>
     <ID>UndocumentedPublicFunction:Clock.kt$Clock$@VisibleForTesting fun reset()</ID>
     <ID>UndocumentedPublicFunction:Context.kt$fun Context.isPermissionGranted(vararg permission: String): Boolean</ID>
     <ID>UndocumentedPublicFunction:Crash.kt$Crash.Companion$fun fromIntent(intent: Intent): Crash</ID>

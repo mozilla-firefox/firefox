@@ -12,7 +12,6 @@ import java.util.UUID
 import mozilla.components.concept.integrity.RequestHashProvider
 import mozilla.components.lib.llm.mlpa.UserIdProvider
 import mozilla.components.lib.llm.mlpa.service.UserId
-import mozilla.components.support.ktx.kotlin.toHexString
 
 /** Interface for providing a hashing function to [ClientUuid]. */
 fun interface Hasher {

@@ -52,28 +52,3 @@ fun ByteArray.toBitmap(
         null
     }
 }
-
-fun ByteArray.toHexString(): String {
-    return toHexString(2 * this.size)
-}
-
-@Suppress("MagicNumber")
-fun ByteArray.toHexString(hexLength: Int): String {
-    val hs = StringBuilder(Math.max(2 * this.size, hexLength))
-    var stmp: String
-
-    for (n in 0 until hexLength - 2 * this.size) {
-        hs.append("0")
-    }
-
-    for (n in this.indices) {
-        stmp = Integer.toHexString(this[n].toInt() and 0XFF)
-
-        if (stmp.length == 1) {
-            hs.append("0")
-        }
-        hs.append(stmp)
-    }
-
-    return hs.toString()
-}

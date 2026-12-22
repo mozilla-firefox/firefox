@@ -25,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.ComposeView
 import androidx.coordinatorlayout.widget.CoordinatorLayout.LayoutParams
+import androidx.core.view.allViews
 import androidx.core.view.isVisible
 import mozilla.components.browser.state.action.AwesomeBarAction
 import mozilla.components.browser.state.state.CustomTabSessionState
@@ -41,7 +42,6 @@ import mozilla.components.concept.engine.EngineView
 import mozilla.components.concept.toolbar.ScrollableToolbar
 import mozilla.components.feature.toolbar.ToolbarBehaviorController
 import mozilla.components.lib.state.ext.observeAsComposableState
-import mozilla.components.support.ktx.android.view.findViewInHierarchy
 import mozilla.components.support.utils.KeyboardState
 import mozilla.components.support.utils.ext.isKeyboardVisible
 import mozilla.components.support.utils.keyboardAsState
@@ -312,7 +312,7 @@ class BrowserToolbarComposable(
 
     @VisibleForTesting
     internal fun setDynamicToolbarBehavior(isToolbarAtBottom: Boolean) {
-        (container.findViewInHierarchy { it is EngineView } as? EngineView)?.let { engineView ->
+        container.allViews.filterIsInstance<EngineView>().firstOrNull()?.let { engineView ->
             (layout.layoutParams as LayoutParams).apply {
                 behavior =
                     EngineViewScrollingBehaviorFactory(useScrollData = settings.useNewDynamicToolbarBehaviour)

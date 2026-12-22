@@ -9,12 +9,12 @@ import android.util.AttributeSet
 import android.view.View
 import androidx.annotation.VisibleForTesting
 import androidx.coordinatorlayout.widget.CoordinatorLayout
+import androidx.core.view.allViews
 import kotlin.let
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import mozilla.components.concept.engine.EngineView
 import mozilla.components.concept.toolbar.ScrollableToolbar
-import mozilla.components.support.ktx.android.view.findViewInHierarchy
 
 /**
  * A modification of [mozilla.components.ui.widgets.behavior.EngineViewClippingBehavior] that supports two toolbars.
@@ -42,7 +42,7 @@ class EngineViewClippingBehavior(
 ) : CoordinatorLayout.Behavior<View>(context, attrs) {
 
     @VisibleForTesting(otherwise = VisibleForTesting.PRIVATE)
-    internal var engineView = engineViewParent.findViewInHierarchy { it is EngineView } as EngineView?
+    internal var engineView = engineViewParent.allViews.filterIsInstance<EngineView>().firstOrNull()
 
     @VisibleForTesting(otherwise = VisibleForTesting.PRIVATE)
     internal var recentBottomToolbarTranslation: Float = 0f

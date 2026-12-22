@@ -118,7 +118,6 @@ internal fun String.isIpv6(): Boolean {
  * Returns true if the string represents a valid Ipv4 or Ipv6 IP address. Note: does not validate a dual format Ipv6 (
  * "y:y:y:y:y:y:x.x.x.x" format).
  */
-@Suppress("TooManyFunctions")
 fun String.isIpv4OrIpv6(): Boolean {
     return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
         InetAddresses.isNumericAddress(this)
@@ -193,17 +192,7 @@ fun String.toDate(format: String, locale: Locale = Locale.ROOT): Date {
 }
 
 /** Calculates a SHA1 hash for this string. */
-@Suppress("MagicNumber")
-fun String.sha1(): String {
-    val characters = "0123456789abcdef"
-    val digest = MessageDigest.getInstance("SHA-1").digest(toByteArray())
-    return digest.joinToString(
-        separator = "",
-        transform = { byte ->
-            String(charArrayOf(characters[byte.toInt() shr 4 and 0x0f], characters[byte.toInt() and 0x0f]))
-        },
-    )
-}
+fun String.sha1(): String = MessageDigest.getInstance("SHA-1").digest(toByteArray()).toHexString()
 
 /**
  * Tries to convert a [String] to a [Date] using a list of [possibleFormats].
@@ -428,7 +417,7 @@ fun String.base64ToBitmap(
     @Px targetWidth: Int,
     @Px targetHeight: Int,
 ): Bitmap? {
-    val rawString = extractBase6RawString() ?: return null
+    val rawString = extractBase64RawString() ?: return null
     val bytes =
         try {
             Base64.decode(rawString, Base64.DEFAULT)
@@ -441,7 +430,7 @@ fun String.base64ToBitmap(
 }
 
 @VisibleForTesting
-internal fun String.extractBase6RawString(): String? {
+internal fun String.extractBase64RawString(): String? {
     // Regex that identifies if the strings starts with:
     // "(data:image/[ANY_FORMAT];base64,"
     // For example, "data:image/png;base64,"

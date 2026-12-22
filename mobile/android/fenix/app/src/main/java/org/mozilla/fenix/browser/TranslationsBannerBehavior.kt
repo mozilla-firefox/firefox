@@ -12,12 +12,12 @@ import android.view.animation.DecelerateInterpolator
 import androidx.annotation.VisibleForTesting
 import androidx.coordinatorlayout.widget.CoordinatorLayout
 import androidx.core.view.ViewCompat
+import androidx.core.view.allViews
 import androidx.core.view.children
 import androidx.core.view.isVisible
 import kotlin.math.max
 import kotlin.math.min
 import mozilla.components.concept.engine.EngineView
-import mozilla.components.support.ktx.android.view.findViewInHierarchy
 import org.mozilla.fenix.R
 
 private const val SNAP_ANIMATION_DURATION = 150L
@@ -165,7 +165,7 @@ class TranslationsBannerBehavior<V : View>(
         dependency: View,
     ): Boolean {
         if (engineView == null) {
-            engineView = parent.findViewInHierarchy { it is EngineView } as? EngineView
+            engineView = parent.allViews.filterIsInstance<EngineView>().firstOrNull()
         }
         // Scrollable dependencies only need to be set once as they don't change while browsing in the same tab.
         if (scrollableDependency == null) {

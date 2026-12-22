@@ -11,7 +11,6 @@ import android.graphics.Rect
 import android.os.Handler
 import android.os.Looper
 import android.view.View
-import android.view.ViewGroup
 import android.view.ViewTreeObserver
 import android.view.Window
 import androidx.annotation.DimenRes
@@ -101,20 +100,6 @@ fun View.toScope(mainDispatcher: CoroutineDispatcher = Dispatchers.Main): Corout
     )
 
     return scope
-}
-
-/** Finds the first a view in the hierarchy, for which the provided predicate is true. */
-fun View.findViewInHierarchy(predicate: (View) -> Boolean): View? {
-    if (predicate(this)) return this
-
-    if (this is ViewGroup) {
-        for (i in 0 until this.childCount) {
-            val childView = this.getChildAt(i).findViewInHierarchy(predicate)
-            if (childView != null) return childView
-        }
-    }
-
-    return null
 }
 
 /**

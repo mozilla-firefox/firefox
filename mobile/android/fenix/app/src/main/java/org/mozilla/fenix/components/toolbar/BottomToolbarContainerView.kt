@@ -12,9 +12,9 @@ import android.widget.LinearLayout
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.ComposeView
 import androidx.coordinatorlayout.widget.CoordinatorLayout
+import androidx.core.view.allViews
 import mozilla.components.concept.engine.EngineView
 import mozilla.components.concept.toolbar.ScrollableToolbar
-import mozilla.components.support.ktx.android.view.findViewInHierarchy
 import mozilla.components.ui.widgets.behavior.DependencyGravity.Bottom
 import mozilla.components.ui.widgets.behavior.EngineViewScrollingBehavior
 import mozilla.components.ui.widgets.behavior.EngineViewScrollingBehaviorFactory
@@ -57,7 +57,7 @@ class BottomToolbarContainerView(
                 )
                 .apply {
                     gravity = Gravity.BOTTOM
-                    val engineView = parent.findViewInHierarchy { it is EngineView } as? EngineView
+                    val engineView = parent.allViews.filterIsInstance<EngineView>().firstOrNull()
                     if (hideOnScroll && engineView != null) {
                         behavior =
                             EngineViewScrollingBehaviorFactory(

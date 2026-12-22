@@ -6,6 +6,9 @@ package mozilla.components.feature.privatemode.notification
 
 import android.app.ForegroundServiceStartNotAllowedException
 import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.NotificationManager.IMPORTANCE_LOW
 import android.app.PendingIntent
 import android.app.PendingIntent.FLAG_ONE_SHOT
 import android.app.Service
@@ -17,7 +20,7 @@ import androidx.annotation.CallSuper
 import androidx.annotation.VisibleForTesting
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationCompat.VISIBILITY_SECRET
-import androidx.core.app.NotificationManagerCompat.IMPORTANCE_LOW
+import androidx.core.content.getSystemService
 import java.util.Locale
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -36,8 +39,6 @@ import mozilla.components.feature.privatemode.R
 import mozilla.components.lib.state.ext.flowScoped
 import mozilla.components.support.base.android.NotificationsDelegate
 import mozilla.components.support.base.ids.SharedIdsHelper
-import mozilla.components.support.ktx.android.notification.ChannelData
-import mozilla.components.support.ktx.android.notification.ensureNotificationChannelExists
 import mozilla.components.support.utils.ext.stopForegroundCompat
 
 /**
@@ -79,17 +80,21 @@ abstract class AbstractPrivateNotificationService(
         return SharedIdsHelper.getIdForTag(this, NOTIFICATION_TAG)
     }
 
-    /** Retrieves the channel id based on the channel data. */
+    /** Creates the notification channel, or renames it for the current locale, and returns its id. */
     protected fun getChannelId(): String {
-        return ensureNotificationChannelExists(
-            this,
-            NOTIFICATION_CHANNEL,
-            onSetupChannel = {
-                enableLights(false)
-                enableVibration(false)
-                setShowBadge(false)
-            },
-        )
+        val channel =
+            NotificationChannel(
+                    NOTIFICATION_CHANNEL_ID,
+                    getString(R.string.mozac_feature_privatemode_notification_channel_name),
+                    IMPORTANCE_LOW,
+                )
+                .apply {
+                    enableLights(false)
+                    enableVibration(false)
+                    setShowBadge(false)
+                }
+        requireNotNull(getSystemService<NotificationManager>()).createNotificationChannel(channel)
+        return channel.id
     }
 
     /** Re-build and notify an existing notification. */
@@ -253,12 +258,7 @@ abstract class AbstractPrivateNotificationService(
             "mozilla.components.feature.privatemode.notification.AbstractPrivateNotificationService"
         const val ACTION_ERASE = "mozilla.components.feature.privatemode.action.ERASE"
 
-        val NOTIFICATION_CHANNEL =
-            ChannelData(
-                id = "browsing-session",
-                name = R.string.mozac_feature_privatemode_notification_channel_name,
-                importance = IMPORTANCE_LOW,
-            )
+        private const val NOTIFICATION_CHANNEL_ID = "browsing-session"
 
         // List of default Intent actions that will get ignored
         // when they are in the root intent that gets passed to onTaskRemoved().

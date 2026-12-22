@@ -284,7 +284,7 @@ fun Context.copyImage(
     val contentUri = getContentUriForFile(filePath)
 
     val clipData = ClipData.newUri(contentResolver, "Copied media URI", contentUri)
-    getClipboardManager().setPrimaryClip(clipData)
+    requireNotNull(getSystemService<ClipboardManager>()).setPrimaryClip(clipData)
 
     onCopyConfirmation.invoke()
 }
@@ -295,8 +295,6 @@ private fun Context.getContentUriForFile(filePath: String) =
         "${applicationContext.packageName}.feature.downloads.fileprovider", // (packageName + FILE_PROVIDER_EXTENSION)
         File(filePath),
     )
-
-private fun Context.getClipboardManager() = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
 
 /**
  * Emails content via [ACTION_SENDTO] intent.
