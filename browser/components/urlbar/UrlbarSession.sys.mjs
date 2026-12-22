@@ -7,6 +7,7 @@ import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
 /**
  * @import {BrowserSearchTelemetry} from "moz-src:///browser/components/search/BrowserSearchTelemetry.sys.mjs"
  * @import {SapLocation} from "moz-src:///browser/components/urlbar/content/SmartbarInput.mjs"
+ * @import {SmartbarTelemetryData} from "moz-src:///browser/components/urlbar/content/UrlbarTelemetryUtils.mjs"
  * @import {UrlbarParentController} from "moz-src:///browser/components/urlbar/UrlbarParentController.sys.mjs"
  * @import {WindowMode} from "moz-src:///browser/components/urlbar/content/UrlbarInputBase.mjs"
  */
@@ -459,7 +460,7 @@ export class UrlbarSession {
   /**
    * The smartbar-only telemetry fields, from the live input.
    *
-   * @type {{chatId: string, intent: string, model: string}}
+   * @type {SmartbarTelemetryData}
    */
   get #smartbarData() {
     return lazy.UrlbarTelemetryUtils.smartbarData(this._controller.input);
@@ -725,7 +726,7 @@ export class UrlbarSession {
   /**
    * Returns Smart Window telemetry data for SAP `smartbar`.
    *
-   * @returns {{ chatId: string, intent: string, model: string } | null}
+   * @returns {?SmartbarTelemetryData}
    *   Telemetry for the smartbar.
    */
   #getOptionalSmartbarTelemetry() {
@@ -1117,6 +1118,9 @@ export class UrlbarSession {
     }
     // The input has left the search mode by the time the bounce triggers.
     snapshot.searchMode ??= this.#engagementData.searchMode;
+    // The input's smartbar fields may change before the bounce triggers, so
+    // capture them as they are now.
+    snapshot.smartbarData = this.#getOptionalSmartbarTelemetry();
     await this.#startTrackingBounce(browserId, viewTime =>
       this.#recordBounce(snapshot, viewTime, sap)
     );
@@ -1200,9 +1204,9 @@ export class UrlbarSession {
       visibleResults: snapshot.visibleResults,
       selType: snapshot.selType,
       viewTime: viewTime / 1000,
-      location: snapshot.location,
       windowMode: snapshot.windowMode,
-      ...this.#getOptionalSmartbarTelemetry(),
+      ...snapshot.smartbarData,
+      location: snapshot.location ?? snapshot.smartbarData?.location,
     });
   }
 }

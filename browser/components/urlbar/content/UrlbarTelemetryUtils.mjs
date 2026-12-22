@@ -16,7 +16,21 @@ const lazy = XPCOMUtils?.declareLazy({
 });
 
 /**
- * @import {SmartbarInput} from "moz-src:///browser/components/urlbar/content/SmartbarInput.mjs"
+ * @import {SmartbarInput, SapLocation} from "moz-src:///browser/components/urlbar/content/SmartbarInput.mjs"
+ */
+
+/**
+ * The smartbar-only telemetry fields.
+ *
+ * @typedef {object} SmartbarTelemetryData
+ * @property {string} chatId
+ *   The id of the current chat, or empty when there is none.
+ * @property {string} intent
+ *   The smartbar action, e.g. "chat" or "search", or empty.
+ * @property {string} model
+ *   The name of the selected model, or empty.
+ * @property {?SapLocation} location
+ *   Where the smartbar is shown.
  */
 
 /**
@@ -267,7 +281,7 @@ export class UrlbarTelemetryUtils {
    *
    * @param {object} input
    *   The `SmartbarInput`.
-   * @returns {{chatId: string, intent: string, model: string}}
+   * @returns {SmartbarTelemetryData}
    */
   static smartbarData(input) {
     const smartbar = /** @type {SmartbarInput} */ (
@@ -277,6 +291,7 @@ export class UrlbarTelemetryUtils {
       chatId: smartbar.conversationTelemetryInfo?.chat_id ?? "",
       intent: smartbar.smartbarAction ?? "",
       model: smartbar.modelName ?? "",
+      location: smartbar.sapLocation ?? null,
     };
   }
 
@@ -789,8 +804,7 @@ export class UrlbarTelemetryUtils {
    *   The `collectSnapshot()` snapshot.
    * @param {object} engagementData
    *   `{searchMode, visibleResults, viewIsOpen, searchSource}`.
-   * @param {object} smartbarData
-   *   `{chatId, intent, model}`.
+   * @param {SmartbarTelemetryData} smartbarData
    * @param {?Set<string>} previousSearchWords
    *   The prior session's search words, for the "refined" interaction check.
    * @returns {{built: ?{metric: string, eventInfo: object}, previousSearchWords: ?Set<string>}}
@@ -821,8 +835,7 @@ export class UrlbarTelemetryUtils {
    *   The `collectSnapshot()` snapshot.
    * @param {object} engagementData
    *   `{searchMode, visibleResults, viewIsOpen, searchSource}`.
-   * @param {object} smartbarData
-   *   `{chatId, intent, model}`.
+   * @param {SmartbarTelemetryData} smartbarData
    * @param {?Set<string>} previousSearchWords
    *   The prior session's search words, for the "refined" interaction check.
    * @returns {?{metric: string, eventInfo: object}} The built event.
@@ -874,7 +887,9 @@ export class UrlbarTelemetryUtils {
       viewIsOpen: engagementData.viewIsOpen,
       selType: internalDetails.selType,
       pickedActionKey: internalDetails.pickedActionKey,
-      location: internalDetails.location,
+      // TODO: Bug 2102515 - Stop passing location from the callers and use
+      // only smartbarData.location.
+      location: internalDetails.location ?? smartbarData.location,
       chatId: smartbarData.chatId,
       intent: smartbarData.intent,
       model: smartbarData.model,

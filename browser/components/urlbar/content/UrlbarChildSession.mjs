@@ -358,7 +358,7 @@ export class UrlbarChildSession {
       visibleResults: snapshot.visibleResults,
       viewIsOpen: engagementData.viewIsOpen,
       selType: snapshot.selType,
-      location: snapshot.location,
+      location: snapshot.location ?? smartbarData.location,
       chatId: smartbarData.chatId,
       intent: smartbarData.intent,
       model: smartbarData.model,
