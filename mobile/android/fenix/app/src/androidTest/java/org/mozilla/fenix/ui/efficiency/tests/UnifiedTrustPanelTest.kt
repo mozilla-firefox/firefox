@@ -11,9 +11,11 @@ import org.mozilla.fenix.customannotations.SmokeTest
 import org.mozilla.fenix.ext.components
 import org.mozilla.fenix.helpers.TestAssetHelper.enhancedTrackingProtectionAsset
 import org.mozilla.fenix.helpers.TestAssetHelper.getGenericAsset
+import org.mozilla.fenix.helpers.TestAssetHelper.pinnedTrackersAsset
 import org.mozilla.fenix.helpers.TestHelper.appContext
 import org.mozilla.fenix.ui.efficiency.core.WaitPolicy
 import org.mozilla.fenix.ui.efficiency.helpers.BaseTest
+import org.mozilla.fenix.ui.efficiency.helpers.clearTrackingProtectionData
 import org.mozilla.fenix.ui.efficiency.helpers.withTrackersBlockedByHost
 import org.mozilla.fenix.ui.efficiency.pageObjects.ProtectionsDashboardPage
 import org.mozilla.fenix.ui.efficiency.selectors.UnifiedTrustPanelSelectors
@@ -201,9 +203,12 @@ class UnifiedTrustPanelTest : BaseTest() {
             on.unifiedTrustPanel.mozClick(UnifiedTrustPanelSelectors.SUBMENU_BACK_BUTTON)
             on.unifiedTrustPanel.mozVerify(UnifiedTrustPanelSelectors.TRACKERS_PANEL_BLOCKED_ON_SITE_HEADER)
 
-            // The weekly total opens the protections dashboard; it has no back arrow, so system back returns to the
+            // The 30-day total opens the protections dashboard; it has no back arrow, so system back returns to the
             // list.
-            on.unifiedTrustPanel.mozClick(UnifiedTrustPanelSelectors.TRACKERS_BLOCKED_THIS_WEEK_ROW, WaitPolicy.Poll())
+            on.unifiedTrustPanel.mozClick(
+                UnifiedTrustPanelSelectors.TRACKERS_BLOCKED_LAST_30_DAYS_ROW,
+                WaitPolicy.Poll(),
+            )
             protectionsDashboard.verifyDashboardElements()
             on.unifiedTrustPanel.mozPressBack()
             on.unifiedTrustPanel.mozVerify(UnifiedTrustPanelSelectors.TRACKERS_PANEL_BLOCKED_ON_SITE_HEADER)
@@ -211,6 +216,44 @@ class UnifiedTrustPanelTest : BaseTest() {
             // Backing out once more returns to the trust panel.
             on.unifiedTrustPanel.mozClick(UnifiedTrustPanelSelectors.SUBMENU_BACK_BUTTON)
             on.unifiedTrustPanel.mozVerify(UnifiedTrustPanelSelectors.PRIVACY_SETTINGS_LINK)
+        }
+    }
+
+    @Test
+    fun verifyTheTrackersPanelAndTheDashboardShowTheSame30DayCountTest() {
+        appContext.components.settings.setStrictETP()
+        clearTrackingProtectionData()
+        val firstPage = mockWebServer.pinnedTrackersAsset("tracker-1.dummytracker.org")
+        val secondPage =
+            mockWebServer.pinnedTrackersAsset(
+                "tracker-2.dummytracker.org",
+                "tracker-3.dummytracker.org",
+                "tracker-4.dummytracker.org",
+            )
+        val protectionsDashboard = ProtectionsDashboardPage(composeRule)
+
+        withTrackersBlockedByHost(
+            "tracker-1.dummytracker.org",
+            "tracker-2.dummytracker.org",
+            "tracker-3.dummytracker.org",
+            "tracker-4.dummytracker.org",
+        ) {
+            on.browserPage.navigateToPage(firstPage.url.toString())
+            on.browserPage.verifyPageContent(firstPage.content)
+            on.browserPage.navigateToPage(secondPage.url.toString(), forceNavigation = true)
+            on.browserPage.verifyPageContent(secondPage.content)
+
+            // The second page blocked 3 trackers, and both pages together 4 in the last 30 days.
+            on.unifiedTrustPanel.navigateToPage()
+            on.unifiedTrustPanel.openTrackersBlockedDetails()
+            on.unifiedTrustPanel.verifyTrackersBlockedCounts(onThisSite = 3, last30Days = 4)
+
+            // The dashboard opened from the 30-day row shows the same count.
+            on.unifiedTrustPanel.mozClick(
+                UnifiedTrustPanelSelectors.TRACKERS_BLOCKED_LAST_30_DAYS_ROW,
+                WaitPolicy.Poll(),
+            )
+            protectionsDashboard.verifyTrackersBlockedLast30DaysCount(4)
         }
     }
 }

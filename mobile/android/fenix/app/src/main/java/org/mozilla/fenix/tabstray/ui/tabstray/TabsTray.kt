@@ -108,7 +108,7 @@ import org.mozilla.fenix.theme.FirefoxTheme
  * @param onSyncedTabsFabClicked Invoked when the fab is clicked in [Page.SyncedTabs].
  * @param onUnlockPbmClick Invoked when user clicks on the Unlock button.
  * @param onShareTabGroupClick Invoked when the user clicks to share a tab group.
- * @param trackersBlockedCount The number of trackers blocked to display in the footer card.
+ * @param trackersBlockedCount The number of trackers blocked in the last 30 days to display in the footer card.
  * @param onPrivacyReportTapped Invoked when the trackers blocked pill is tapped.
  */
 @Suppress("LongMethod", "LongParameterList")

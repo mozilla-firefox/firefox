@@ -38,11 +38,14 @@ import org.mozilla.fenix.components.appstate.AppAction.BlockedTrackersAction.Cle
 import org.mozilla.fenix.components.appstate.AppAction.BlockedTrackersAction.UpdateEarliestTrackingDate
 import org.mozilla.fenix.components.appstate.AppAction.BlockedTrackersAction.UpdateTrackerCategoryHosts
 import org.mozilla.fenix.components.appstate.AppAction.BlockedTrackersAction.UpdateTrackersBlockedCount
-import org.mozilla.fenix.components.appstate.AppAction.BlockedTrackersAction.UpdateTrackersBlockedThisWeek
+import org.mozilla.fenix.components.appstate.AppAction.BlockedTrackersAction.UpdateTrackersBlockedLast30Days
 import org.mozilla.fenix.components.appstate.blockedtrackers.TrackerCategoryHosts
 
-/** Days covered by the category details, and how long the engine keeps blocked tracker domains. */
-internal const val TRACKERS_WINDOW_DAYS = 7
+/**
+ * Days covered by the blocked tracker counts and the category details, and how long the engine keeps blocked tracker
+ * domains.
+ */
+internal const val TRACKERS_WINDOW_DAYS = 30
 
 private data class CategoryConfig(
     val nameRes: Int,
@@ -174,12 +177,12 @@ class TrackersBlockedFeature(
     }
 
     private fun syncTrackingEvents() {
-        val (from, to) = lastWeekRange()
+        val (from, to) = last30DaysRange()
         trackingProtectionUseCases.fetchTrackingEvents(
             dateFrom = from,
             dateTo = to,
             onSuccess = {
-                appStore.dispatch(UpdateTrackersBlockedThisWeek(it.blockedTrackersCategories))
+                appStore.dispatch(UpdateTrackersBlockedLast30Days(it.blockedTrackersCategories))
             },
         )
     }
@@ -195,7 +198,7 @@ class TrackersBlockedFeature(
     private fun syncTrackerCategoryHosts() {
         val category = trackerCategoryDetails ?: return
         val request = ++trackerHostsRequest
-        val (from, to) = lastWeekRange()
+        val (from, to) = last30DaysRange()
         trackingProtectionUseCases.fetchBlockedTrackerHosts(
             dateFrom = from,
             dateTo = to,
@@ -213,7 +216,7 @@ class TrackersBlockedFeature(
         )
     }
 
-    private fun lastWeekRange(): Pair<Long, Long> {
+    private fun last30DaysRange(): Pair<Long, Long> {
         val now = DefaultDateTimeProvider().currentTimeMillis()
         return now - TimeUnit.DAYS.toMillis(TRACKERS_WINDOW_DAYS.toLong()) to now
     }

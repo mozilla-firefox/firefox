@@ -3724,6 +3724,12 @@
         <item quantity="one">%1$d tracker blocked this week</item>
         <item quantity="other">%1$d trackers blocked this week</item>
     </plurals>
+    <!-- Text for displaying the number of trackers blocked in the last 30 days in the trackers blocked panel. Tapping it opens the protections dashboard.
+        %1$d is the number of trackers blocked in the last 30 days. -->
+    <plurals name="trackers_blocked_panel_num_trackers_blocked_last_30_days">
+        <item quantity="one">%1$d tracker blocked in the last 30 days</item>
+        <item quantity="other">%1$d trackers blocked in the last 30 days</item>
+    </plurals>
     <!-- Protections dashboard - Header displayed next to the back arrow button. Only shown in the detailed view for a tracker category. Indicates the user can tap the arrow to go back to the dashboard. -->
     <string name="protections_dashboard_title">Protections dashboard</string>
     <!-- Protections dashboard - Category details (empty state). Message displayed no tracker domains have been recorded yet for the category the user selected.

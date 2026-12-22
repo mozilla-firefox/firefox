@@ -34,7 +34,7 @@ internal const val PROTECTION_STATUS_PILL_TEST_TAG = "trackersBlockedCard.protec
 /**
  * A card that displays the number of trackers blocked.
  *
- * @param trackersBlockedCount The number of trackers blocked to display.
+ * @param trackersBlockedCount The number of trackers blocked in the last 30 days to display.
  * @param modifier Modifier to be applied to the card.
  * @param onPrivacyReportTapped Invoked when the card is tapped. If null, the card is not clickable.
  */

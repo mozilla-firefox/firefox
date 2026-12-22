@@ -57,7 +57,7 @@ private val EmptyPageWidth = 170.dp
  * @param dragProcessingState The lifecycle state of tab-group drag handling
  * @param itemInteractionHandler Handles tab interactions, such as moves and drag and drop.
  * @param enteringGroupId The id of a group entering composition, if any. Can be null.
- * @param trackersBlockedCount The number of trackers blocked to display in the footer card.
+ * @param trackersBlockedCount The number of trackers blocked in the last 30 days to display in the footer card.
  * @param focusEnabled Whether the focus indicator is enabled.
  * @param onTabClose Invoked when the user closes a tab, with the [TabCloseType] of the interaction.
  * @param onItemClick Invoked when the user clicks on a tab.
@@ -203,7 +203,7 @@ internal fun NormalTabsPage(
  * UI for displaying the empty state of the Normal Tabs Page in the Tab Manager.
  *
  * @param modifier The [Modifier] to be applied to the layout.
- * @param trackersBlockedCount The number of trackers blocked to display in the footer card.
+ * @param trackersBlockedCount The number of trackers blocked in the last 30 days to display in the footer card.
  * @param onPrivacyReportTapped Invoked when the trackers blocked pill is tapped.
  */
 @Composable

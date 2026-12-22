@@ -58,7 +58,7 @@ import mozilla.components.feature.protection.dashboard.facts.emitTrackerCategory
  *
  * @param modifier Modifier to be applied to the dashboard.
  * @param appName Application name used in the dashboard header to promote the trackers blocking feature.
- * @param totalTrackersBlocked Total number of trackers blocked this week.
+ * @param totalTrackersBlocked Total number of trackers blocked in the last 30 days.
  * @param sitesCount Number of sites the trackers were blocked on.
  * @param dataSavedMB Approximate data saved in megabytes, or null if not available.
  * @param trackersBlocked Breakdown of trackers blocked by their category.
@@ -66,8 +66,8 @@ import mozilla.components.feature.protection.dashboard.facts.emitTrackerCategory
  *   when this is 0 or [trackingSinceDate] is null.
  * @param trackingSinceDate Pre-formatted date from which the all-time blocking has been tracked.
  * @param onTrackerCategoryClick Optional callback invoked when a tracker category row is clicked.
- * @param contentPadding Inner padding for the weekly stats card content. Allows pushing the content down while leaving
- *   room for an overlay (e.g. a bottom sheet handle) above the title.
+ * @param contentPadding Inner padding for the stats card content. Allows pushing the content down while leaving room
+ *   for an overlay (e.g. a bottom sheet handle) above the title.
  */
 @Composable
 fun TrackerProtectionDashboard(
@@ -84,7 +84,7 @@ fun TrackerProtectionDashboard(
 ) {
     val colors = rememberProtectionsDashboardColors()
     Column(modifier = modifier) {
-        WeeklyStatsCard(
+        StatsCard(
             appName = appName,
             totalTrackersBlocked = totalTrackersBlocked,
             sitesCount = sitesCount,
@@ -110,7 +110,7 @@ fun TrackerProtectionDashboard(
 }
 
 @Composable
-private fun WeeklyStatsCard(
+private fun StatsCard(
     appName: String,
     totalTrackersBlocked: Int,
     sitesCount: Int,
@@ -139,9 +139,9 @@ private fun WeeklyStatsCard(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             if (totalTrackersBlocked == 0) {
-                WeeklyStatsEmptyContent(appName)
+                StatsEmptyContent(appName)
             } else {
-                WeeklyStatsContent(
+                StatsContent(
                     totalTrackersBlocked = totalTrackersBlocked,
                     sitesCount = sitesCount,
                     dataSavedMB = dataSavedMB,
@@ -153,7 +153,7 @@ private fun WeeklyStatsCard(
 }
 
 @Composable
-private fun WeeklyStatsEmptyContent(appName: String) {
+private fun StatsEmptyContent(appName: String) {
     Image(
         painter = painterResource(R.drawable.firefox_pictorgram_shield_check_rgb_2),
         contentDescription = null,
@@ -179,7 +179,7 @@ private fun WeeklyStatsEmptyContent(appName: String) {
 }
 
 @Composable
-private fun WeeklyStatsContent(
+private fun StatsContent(
     totalTrackersBlocked: Int,
     sitesCount: Int,
     dataSavedMB: Int?,
@@ -206,7 +206,7 @@ private fun WeeklyStatsContent(
         )
 
         Text(
-            text = stringResource(R.string.mozac_protections_dashboard_trackers_blocked_this_week_title),
+            text = stringResource(R.string.mozac_protections_dashboard_trackers_blocked_last_30_days_title),
             style = AcornTheme.typography.subtitle1,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
@@ -409,7 +409,7 @@ private fun EmptyTrackerProtectionDashboardPreview() {
         Column(
             modifier = Modifier.background(MaterialTheme.colorScheme.surface).padding(AcornTheme.layout.space.static200)
         ) {
-            WeeklyStatsCard(
+            StatsCard(
                 appName = "Firefox",
                 totalTrackersBlocked = 0,
                 sitesCount = 0,
@@ -460,7 +460,7 @@ private fun TrackerProtectionDashboardPreview() {
         Column(
             modifier = Modifier.background(MaterialTheme.colorScheme.surface).padding(AcornTheme.layout.space.static200)
         ) {
-            WeeklyStatsCard(
+            StatsCard(
                 appName = "Firefox",
                 totalTrackersBlocked = 754,
                 sitesCount = 0,

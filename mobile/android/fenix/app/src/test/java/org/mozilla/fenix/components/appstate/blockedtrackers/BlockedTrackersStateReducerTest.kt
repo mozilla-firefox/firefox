@@ -14,7 +14,7 @@ import org.mozilla.fenix.components.appstate.AppAction.BlockedTrackersAction.Cle
 import org.mozilla.fenix.components.appstate.AppAction.BlockedTrackersAction.UpdateEarliestTrackingDate
 import org.mozilla.fenix.components.appstate.AppAction.BlockedTrackersAction.UpdateTrackerCategoryHosts
 import org.mozilla.fenix.components.appstate.AppAction.BlockedTrackersAction.UpdateTrackersBlockedCount
-import org.mozilla.fenix.components.appstate.AppAction.BlockedTrackersAction.UpdateTrackersBlockedThisWeek
+import org.mozilla.fenix.components.appstate.AppAction.BlockedTrackersAction.UpdateTrackersBlockedLast30Days
 import org.mozilla.fenix.components.appstate.AppState
 
 class BlockedTrackersStateReducerTest {
@@ -33,7 +33,7 @@ class BlockedTrackersStateReducerTest {
     }
 
     @Test
-    fun `WHEN the number of trackers blocked this week is updated THEN update the state`() {
+    fun `WHEN the number of trackers blocked in the last 30 days is updated THEN update the state`() {
         val initialState = AppState()
         val newTrackersBlocked: List<TrackersBlockedCategory> =
             listOf(
@@ -42,16 +42,23 @@ class BlockedTrackersStateReducerTest {
                     R.plurals.trackers_blocked_panel_num_cross_site_cookies,
                     2,
                     TrackerCategory.CROSS_SITE_COOKIES,
-                )
+                ),
+                TrackersBlockedCategory(
+                    iconsR.drawable.mozac_ic_image_24,
+                    R.plurals.trackers_blocked_panel_num_trackers_2,
+                    5,
+                    TrackerCategory.TRACKING_CONTENT,
+                ),
             )
 
         val updatedState =
-            BlockedTrackersStateReducer.reduce(initialState, UpdateTrackersBlockedThisWeek(newTrackersBlocked))
+            BlockedTrackersStateReducer.reduce(initialState, UpdateTrackersBlockedLast30Days(newTrackersBlocked))
 
         assertEquals(
-            BlockedTrackersState(trackersBlockedThisWeek = newTrackersBlocked),
+            BlockedTrackersState(trackersBlockedLast30Days = newTrackersBlocked),
             updatedState.blockedTrackersState,
         )
+        assertEquals(7, updatedState.blockedTrackersState.trackersBlockedLast30DaysCount)
     }
 
     @Test

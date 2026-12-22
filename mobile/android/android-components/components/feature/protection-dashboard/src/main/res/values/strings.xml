@@ -3,8 +3,8 @@
    - License, v. 2.0. If a copy of the MPL was not distributed with this file,
    - You can obtain one at http://mozilla.org/MPL/2.0/.  -->
 <resources>
-    <!-- Title shown in the protection dashboard header next to the shield icon -->
-    <string name="mozac_protections_dashboard_trackers_blocked_this_week_title">Trackers blocked this week</string>
+    <!-- Title shown in the protection dashboard header under the 30-day blocked tracker count -->
+    <string name="mozac_protections_dashboard_trackers_blocked_last_30_days_title">Trackers blocked in the last 30 days</string>
 
     <!-- Title shown when no trackers have been blocked yet
     %1$s will be replaced by the app name (e.g. Firefox Focus) -->

@@ -55,6 +55,7 @@ import mozilla.components.feature.protection.dashboard.TrackersBlockedCategory
 import mozilla.components.ui.icons.R as iconsR
 import org.mozilla.fenix.R
 import org.mozilla.fenix.components.appstate.blockedtrackers.TrackerCategoryHosts
+import org.mozilla.fenix.components.appstate.blockedtrackers.totalCount
 import org.mozilla.fenix.theme.FirefoxTheme
 import org.mozilla.fenix.utils.DELAY_MS_MAIN_MENU
 import org.mozilla.fenix.utils.DELAY_MS_SUB_MENU
@@ -69,8 +70,8 @@ import org.mozilla.fenix.utils.exitSubmenu
 /**
  * The trackers protections dashboard styled as a bottom sheet layout.
  *
- * @param totalTrackersBlocked The total number of trackers blocked across visited websites.
- * @param trackersBlockedThisWeek List of the trackers blocked this week.
+ * @param totalTrackersBlockedAllTime The all-time total number of trackers blocked across visited websites.
+ * @param trackersBlockedLast30Days List of the trackers blocked in the last 30 days.
  * @param earliestTrackingDate the earliest date for which we have information about blocked trackers as a Unix time
  *   stamp.
  * @param trackerCategoryHosts Blocked tracker domains loaded for the selected category, or `null` while loading or when
@@ -82,8 +83,8 @@ import org.mozilla.fenix.utils.exitSubmenu
  */
 @Composable
 fun ProtectionsDashboardContent(
-    totalTrackersBlocked: Int,
-    trackersBlockedThisWeek: List<TrackersBlockedCategory>,
+    totalTrackersBlockedAllTime: Int,
+    trackersBlockedLast30Days: List<TrackersBlockedCategory>,
     earliestTrackingDate: Long?,
     trackerCategoryHosts: TrackerCategoryHosts?,
     onShowTrackerCategoryDetails: (TrackerCategory) -> Unit,
@@ -91,11 +92,11 @@ fun ProtectionsDashboardContent(
     onDismiss: () -> Unit,
 ) {
     var selectedCategory by rememberSaveable { mutableStateOf<TrackerCategory?>(null) }
-    var hasLoadedCategories by remember { mutableStateOf(trackersBlockedThisWeek.isNotEmpty()) }
-    val selected = trackersBlockedThisWeek.firstOrNull { it.category == selectedCategory }
+    var hasLoadedCategories by remember { mutableStateOf(trackersBlockedLast30Days.isNotEmpty()) }
+    val selected = trackersBlockedLast30Days.firstOrNull { it.category == selectedCategory }
 
-    LaunchedEffect(trackersBlockedThisWeek) {
-        hasLoadedCategories = hasLoadedCategories || trackersBlockedThisWeek.isNotEmpty()
+    LaunchedEffect(trackersBlockedLast30Days) {
+        hasLoadedCategories = hasLoadedCategories || trackersBlockedLast30Days.isNotEmpty()
         if (hasLoadedCategories && selected == null) {
             selectedCategory = null
         }
@@ -145,8 +146,8 @@ fun ProtectionsDashboardContent(
         ) { details ->
             if (details == null) {
                 ProtectionsDashboardSheet(
-                    totalTrackersBlocked = totalTrackersBlocked,
-                    trackersBlockedThisWeek = trackersBlockedThisWeek,
+                    totalTrackersBlockedAllTime = totalTrackersBlockedAllTime,
+                    trackersBlockedLast30Days = trackersBlockedLast30Days,
                     trackingSinceDate = formattedEarliestDate,
                     sheetShape = sheetShape,
                     onTrackerCategoryClick = { selectedCategory = it },
@@ -205,8 +206,8 @@ private fun AnimatedContentTransitionScope<TrackersBlockedCategory?>.dashboardTr
 
 @Composable
 private fun ProtectionsDashboardSheet(
-    totalTrackersBlocked: Int,
-    trackersBlockedThisWeek: List<TrackersBlockedCategory>,
+    totalTrackersBlockedAllTime: Int,
+    trackersBlockedLast30Days: List<TrackersBlockedCategory>,
     trackingSinceDate: String?,
     sheetShape: Shape,
     onTrackerCategoryClick: (TrackerCategory) -> Unit,
@@ -221,12 +222,12 @@ private fun ProtectionsDashboardSheet(
         TrackerProtectionDashboard(
             modifier = Modifier.fillMaxWidth().semantics { traversalIndex = 0f },
             appName = stringResource(R.string.firefox),
-            totalTrackersBlockedAllTime = totalTrackersBlocked,
+            totalTrackersBlockedAllTime = totalTrackersBlockedAllTime,
             trackingSinceDate = trackingSinceDate,
-            totalTrackersBlocked = trackersBlockedThisWeek.sumOf { it.count },
+            totalTrackersBlocked = trackersBlockedLast30Days.totalCount(),
             sitesCount = 0, // We don't yet have an API to get this data from.
             dataSavedMB = null, // We don't yet have an API to get this data from.
-            trackersBlocked = trackersBlockedThisWeek,
+            trackersBlocked = trackersBlockedLast30Days,
             onTrackerCategoryClick = onTrackerCategoryClick,
             contentPadding =
                 PaddingValues(
@@ -320,8 +321,8 @@ private fun ProtectionsDashboardContentPreview(@PreviewParameter(PreviewThemePro
     FirefoxTheme(theme) {
         Surface {
             ProtectionsDashboardContent(
-                totalTrackersBlocked = 12345,
-                trackersBlockedThisWeek = trackersBlocked,
+                totalTrackersBlockedAllTime = 12345,
+                trackersBlockedLast30Days = trackersBlocked,
                 earliestTrackingDate = 1771797600,
                 trackerCategoryHosts = null,
                 onShowTrackerCategoryDetails = {},

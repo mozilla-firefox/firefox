@@ -43,6 +43,26 @@ fun withTrackersBlockedByHost(vararg hosts: String, block: () -> Unit) {
     clearFailure?.let { throw it }
 }
 
+/**
+ * Deletes every blocked tracker Gecko recorded, so the blocked tracker counts start from 0. The harness does not reset
+ * them between tests.
+ */
+fun clearTrackingProtectionData() {
+    val latch = CountDownLatch(1)
+    var error: Throwable? = null
+    InstrumentationRegistry.getInstrumentation().runOnMainSync {
+        appContext.components.core.engine.clearTrackingProtectionData(
+            onSuccess = { latch.countDown() },
+            onError = {
+                error = it
+                latch.countDown()
+            },
+        )
+    }
+    check(latch.await(waitingTime, TimeUnit.MILLISECONDS)) { "Timed out clearing the tracking protection data" }
+    error?.let { throw AssertionError("Failed to clear the tracking protection data", it) }
+}
+
 private fun setPrefsAndWait(hosts: String) {
     val prefs =
         listOf(

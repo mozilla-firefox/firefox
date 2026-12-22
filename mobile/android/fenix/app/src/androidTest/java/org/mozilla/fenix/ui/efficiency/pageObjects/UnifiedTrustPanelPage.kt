@@ -145,13 +145,23 @@ class UnifiedTrustPanelPage(composeRule: AndroidComposeTestRule<HomeActivityInte
     }
 
     /**
-     * Assert the trackers-blocked sub-panel for [host]: its header, the "blocked on this site" count and the weekly
+     * Assert the trackers-blocked sub-panel for [host]: its header, the "blocked on this site" count and the 30-day
      * row.
      */
     fun verifyTrackersBlockedSubPanel(host: String): UnifiedTrustPanelPage {
         mozVerify(UnifiedTrustPanelSelectors.SUBMENU_HEADER_SITE(host))
         mozVerify(UnifiedTrustPanelSelectors.TRACKERS_PANEL_BLOCKED_ON_SITE_HEADER)
-        mozVerify(UnifiedTrustPanelSelectors.TRACKERS_BLOCKED_THIS_WEEK_ROW)
+        mozVerify(UnifiedTrustPanelSelectors.TRACKERS_BLOCKED_LAST_30_DAYS_ROW)
+        return this
+    }
+
+    /**
+     * Assert the trackers-blocked sub-panel shows [onThisSite] trackers blocked on the site and [last30Days] trackers
+     * blocked in the last 30 days.
+     */
+    fun verifyTrackersBlockedCounts(onThisSite: Int, last30Days: Int): UnifiedTrustPanelPage {
+        mozVerify(UnifiedTrustPanelSelectors.TRACKERS_PANEL_BLOCKED_ON_SITE_COUNT(onThisSite))
+        mozVerify(UnifiedTrustPanelSelectors.TRACKERS_BLOCKED_LAST_30_DAYS_COUNT(last30Days))
         return this
     }
 

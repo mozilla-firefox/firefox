@@ -1,0 +1,35 @@
+<!doctype html>
+<!-- This Source Code Form is subject to the terms of the Mozilla Public
+   - License, v. 2.0. If a copy of the MPL was not distributed with this
+   - file, You can obtain one at http://mozilla.org/MPL/2.0/. -->
+<!-- Loads one image from each host in the "hosts" query parameter (comma separated) and shows how many of these
+   - requests finished, blocked or not. -->
+<html lang="en-US">
+  <head>
+    <meta charset="utf8" />
+    <title>Pinned trackers</title>
+  </head>
+  <body>
+    <p id="content">Tracker requests finished: none</p>
+    <script>
+      const hosts = (new URLSearchParams(location.search).get("hosts") || "")
+        .split(",")
+        .filter(Boolean);
+      let finished = 0;
+      const onFinished = () => {
+        finished++;
+        if (finished === hosts.length) {
+          document.getElementById("content").textContent =
+            `Tracker requests finished: ${finished}`;
+        }
+      };
+      for (const host of hosts) {
+        const image = new Image();
+        image.onload = onFinished;
+        image.onerror = onFinished;
+        image.src = `https://${host}/tracker.png`;
+        document.body.appendChild(image);
+      }
+    </script>
+  </body>
+</html>

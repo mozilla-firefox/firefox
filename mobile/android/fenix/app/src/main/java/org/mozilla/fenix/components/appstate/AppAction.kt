@@ -721,11 +721,12 @@ sealed class AppAction : Action {
         data class UpdateTrackersBlockedCount(val count: Int) : BlockedTrackersAction()
 
         /**
-         * Updates the details about what trackers have been blocked this week.
+         * Updates the details about what trackers have been blocked in the last 30 days.
          *
-         * @property blockedTrackerCategories The list of trackers blocked this week as a tracker category split.
+         * @property blockedTrackerCategories The list of trackers blocked in the last 30 days as a tracker category
+         *   split.
          */
-        data class UpdateTrackersBlockedThisWeek(val blockedTrackerCategories: List<TrackersBlockedCategory>) :
+        data class UpdateTrackersBlockedLast30Days(val blockedTrackerCategories: List<TrackersBlockedCategory>) :
             BlockedTrackersAction()
 
         /**

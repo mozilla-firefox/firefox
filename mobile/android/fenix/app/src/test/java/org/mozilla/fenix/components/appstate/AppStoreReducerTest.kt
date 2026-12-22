@@ -18,7 +18,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.mozilla.fenix.components.appstate.AppAction.AddNonFatalCrash
 import org.mozilla.fenix.components.appstate.AppAction.BlockedTrackersAction.UpdateTrackersBlockedCount
-import org.mozilla.fenix.components.appstate.AppAction.BlockedTrackersAction.UpdateTrackersBlockedThisWeek
+import org.mozilla.fenix.components.appstate.AppAction.BlockedTrackersAction.UpdateTrackersBlockedLast30Days
 import org.mozilla.fenix.components.appstate.AppAction.RemoveAllNonFatalCrashes
 import org.mozilla.fenix.components.appstate.AppAction.RemoveNonFatalCrash
 import org.mozilla.fenix.components.appstate.AppAction.UpdateInactiveExpanded
@@ -364,14 +364,14 @@ class AppStoreReducerTest {
                 blockedTrackersState =
                     BlockedTrackersState(
                         trackersBlockedCount = 3,
-                        trackersBlockedThisWeek = listOf(mockk()),
+                        trackersBlockedLast30Days = listOf(mockk()),
                     )
             )
         val newValue = listOf<TrackersBlockedCategory>(mockk(), mockk())
 
-        val finalState = AppStoreReducer.reduce(initialState, UpdateTrackersBlockedThisWeek(newValue))
+        val finalState = AppStoreReducer.reduce(initialState, UpdateTrackersBlockedLast30Days(newValue))
 
-        assertEquals(newValue, finalState.blockedTrackersState.trackersBlockedThisWeek)
+        assertEquals(newValue, finalState.blockedTrackersState.trackersBlockedLast30Days)
         assertEquals(3, finalState.blockedTrackersState.trackersBlockedCount)
     }
 

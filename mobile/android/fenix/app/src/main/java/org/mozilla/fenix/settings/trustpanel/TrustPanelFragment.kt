@@ -268,14 +268,12 @@ class TrustPanelFragment : BottomSheetDialogFragment() {
                     store.stateFlow.map { state -> state.numberOfTrackersBlocked }
                 }
                     .collectAsState(initial = store.state.numberOfTrackersBlocked)
-                val numberOfTrackersBlockedThisWeek by remember {
+                val numberOfTrackersBlockedLast30Days by remember {
                     appStore.stateFlow.map { state ->
-                        state.blockedTrackersState.trackersBlockedThisWeek.sumOf { it.count }
+                        state.blockedTrackersState.trackersBlockedLast30DaysCount
                     }
                 }
-                    .collectAsState(
-                        initial = appStore.state.blockedTrackersState.trackersBlockedThisWeek.sumOf { it.count }
-                    )
+                    .collectAsState(initial = appStore.state.blockedTrackersState.trackersBlockedLast30DaysCount)
                 val bucketedTrackers by remember {
                     store.stateFlow.map { state -> state.bucketedTrackers }
                 }
@@ -421,7 +419,7 @@ class TrustPanelFragment : BottomSheetDialogFragment() {
                                 title = args.title,
                                 url = args.url,
                                 numberOfTrackersBlocked = numberOfTrackersBlocked,
-                                numberOfTrackersBlockedThisWeek = numberOfTrackersBlockedThisWeek,
+                                numberOfTrackersBlockedLast30Days = numberOfTrackersBlockedLast30Days,
                                 bucketedTrackers = bucketedTrackers,
                                 onTrackerCategoryClick = { detailedTrackerCategory ->
                                     store.dispatch(
@@ -429,7 +427,7 @@ class TrustPanelFragment : BottomSheetDialogFragment() {
                                     )
                                     routeState = Route.TrackerCategoryDetailsPanel
                                 },
-                                onTrackersBlockedThisWeekClicked = {
+                                onTrackersBlockedLast30DaysClicked = {
                                     store.dispatch(TrustPanelAction.Navigate.TrackersProtectionDashboard)
                                     routeState = Route.TrackersProtectionDashboard
                                 },
@@ -458,8 +456,8 @@ class TrustPanelFragment : BottomSheetDialogFragment() {
                             }
 
                             ProtectionsDashboardContent(
-                                totalTrackersBlocked = blockedTrackersState.trackersBlockedCount,
-                                trackersBlockedThisWeek = blockedTrackersState.trackersBlockedThisWeek,
+                                totalTrackersBlockedAllTime = blockedTrackersState.trackersBlockedCount,
+                                trackersBlockedLast30Days = blockedTrackersState.trackersBlockedLast30Days,
                                 earliestTrackingDate = blockedTrackersState.earliestTrackingDate,
                                 trackerCategoryHosts = blockedTrackersState.trackerCategoryHosts,
                                 onShowTrackerCategoryDetails = ::showTrackerCategoryDetails,

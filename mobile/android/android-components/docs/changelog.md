@@ -68,6 +68,7 @@ permalink: /changelog/
 * **feature-session**
   * 🆕 Added `TrackingProtectionUseCases.FetchBlockedTrackerHostsUseCase` (`fetchBlockedTrackerHosts`) to fetch blocked tracker hosts over a date range. [Bug 2100544](https://bugzilla.mozilla.org/show_bug.cgi?id=2100544)
 * **feature-protection-dashboard**
+  * ⚠️ **Breaking change**: Replaced `mozac_protections_dashboard_trackers_blocked_this_week_title` with `mozac_protections_dashboard_trackers_blocked_last_30_days_title` ("Trackers blocked in the last 30 days"). [Bug 2100547](https://bugzilla.mozilla.org/show_bug.cgi?id=2100547)
   * 🆕 Added an optional `onTrackerCategoryClick` callback to `TrackerProtectionDashboard` for handling taps on category rows. [Bug 2100544](https://bugzilla.mozilla.org/show_bug.cgi?id=2100544)
 
 # 163.0

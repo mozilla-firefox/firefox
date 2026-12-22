@@ -7,6 +7,7 @@ package org.mozilla.fenix.ui.efficiency.selectors
 import androidx.core.text.HtmlCompat
 import org.mozilla.fenix.R
 import org.mozilla.fenix.components.menu.MenuTestTag
+import org.mozilla.fenix.helpers.DataGenerationHelper.getPluralStringResource
 import org.mozilla.fenix.helpers.DataGenerationHelper.getStringResource
 import org.mozilla.fenix.helpers.TestHelper.appName
 import org.mozilla.fenix.helpers.TestHelper.shortAppName
@@ -335,12 +336,33 @@ object UnifiedTrustPanelSelectors : SelectorContainer {
             description = "Trackers panel: 'N trackers blocked on this site' header",
         )
 
-    // Count-prefixed plural row that opens the weekly dashboard ("N trackers blocked this week"); match the substring.
-    val TRACKERS_BLOCKED_THIS_WEEK_ROW =
+    // Count-prefixed plural row that opens the protections dashboard ("N trackers blocked in the last 30 days"); match
+    // the substring.
+    val TRACKERS_BLOCKED_LAST_30_DAYS_ROW =
         Selector(
             strategy = SelectorStrategy.COMPOSE_BY_TEXT_SUBSTRING,
-            value = "blocked this week",
-            description = "Trackers panel: 'N trackers blocked this week' row (opens the weekly dashboard)",
+            value = "blocked in the last 30 days",
+            description = "Trackers panel: 'N trackers blocked in the last 30 days' row (opens the dashboard)",
+        )
+
+    fun TRACKERS_PANEL_BLOCKED_ON_SITE_COUNT(count: Int) =
+        Selector(
+            strategy = SelectorStrategy.COMPOSE_BY_TEXT,
+            value =
+                getPluralStringResource(R.plurals.trackers_blocked_panel_total_num_trackers_blocked_2, count, count),
+            description = "Trackers panel: '$count trackers blocked on this site' header",
+        )
+
+    fun TRACKERS_BLOCKED_LAST_30_DAYS_COUNT(count: Int) =
+        Selector(
+            strategy = SelectorStrategy.COMPOSE_BY_TEXT,
+            value =
+                getPluralStringResource(
+                    R.plurals.trackers_blocked_panel_num_trackers_blocked_last_30_days,
+                    count,
+                    count,
+                ),
+            description = "Trackers panel: '$count trackers blocked in the last 30 days' row",
         )
 
     // The sub-panel back arrow (shared SubmenuHeader IconButton) has no visible text, so it carries a testTag.

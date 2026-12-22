@@ -42,10 +42,10 @@ internal fun TrackersBlockedPanel(
     title: String,
     url: String,
     numberOfTrackersBlocked: Int,
-    numberOfTrackersBlockedThisWeek: Int,
+    numberOfTrackersBlockedLast30Days: Int,
     bucketedTrackers: TrackerBuckets,
     onTrackerCategoryClick: (TrackingProtectionCategory) -> Unit,
-    onTrackersBlockedThisWeekClicked: () -> Unit,
+    onTrackersBlockedLast30DaysClicked: () -> Unit,
     onBackButtonClick: () -> Unit,
 ) {
     MenuScaffold(
@@ -98,12 +98,12 @@ internal fun TrackersBlockedPanel(
                 MenuItem(
                     label =
                         pluralStringResource(
-                            R.plurals.trackers_blocked_panel_num_trackers_blocked_this_week_2,
-                            numberOfTrackersBlockedThisWeek,
-                            numberOfTrackersBlockedThisWeek,
+                            R.plurals.trackers_blocked_panel_num_trackers_blocked_last_30_days,
+                            numberOfTrackersBlockedLast30Days,
+                            numberOfTrackersBlockedLast30Days,
                         ),
                     beforeIconPainter = painterResource(iconsR.drawable.mozac_ic_shield_checkmark_24),
-                    onClick = { onTrackersBlockedThisWeekClicked() },
+                    onClick = { onTrackersBlockedLast30DaysClicked() },
                 )
             }
         }
@@ -134,10 +134,10 @@ private fun TrackersBlockedPanelPreview() {
                 title = "Mozilla",
                 url = "www.mozilla.com",
                 numberOfTrackersBlocked = 0,
-                numberOfTrackersBlockedThisWeek = 33,
+                numberOfTrackersBlockedLast30Days = 33,
                 bucketedTrackers = TrackerBuckets(),
                 onTrackerCategoryClick = {},
-                onTrackersBlockedThisWeekClicked = {},
+                onTrackersBlockedLast30DaysClicked = {},
                 onBackButtonClick = {},
             )
         }

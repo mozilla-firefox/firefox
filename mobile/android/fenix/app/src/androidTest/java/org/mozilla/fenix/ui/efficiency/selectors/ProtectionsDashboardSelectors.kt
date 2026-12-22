@@ -39,15 +39,28 @@ object ProtectionsDashboardSelectors : SelectorContainer {
             readiness = PageReadinessProfiles.IDENTITY_ANCHOR,
         )
 
-    // Header title; merged with the shield icon and weekly count into one semantics node, so match by substring.
-    val TRACKERS_BLOCKED_THIS_WEEK_TITLE =
+    // The 30-day count, matched on the header node it is merged into.
+    fun TRACKERS_BLOCKED_LAST_30_DAYS_COUNT(count: Int) =
+        Selector(
+            strategy = SelectorStrategy.COMPOSE_BY_TEXT_AND_TEXT_SUBSTRING,
+            value = count.toString(),
+            secondaryValue =
+                getStringResource(
+                    protectionDashboardR.string.mozac_protections_dashboard_trackers_blocked_last_30_days_title
+                ),
+            description = "Protections dashboard header showing $count trackers blocked in the last 30 days",
+            groups = setOf(Group.PROTECTIONS_DASHBOARD_VIEW),
+        )
+
+    // Header title; merged with the shield icon and 30-day count into one semantics node, so match by substring.
+    val TRACKERS_BLOCKED_LAST_30_DAYS_TITLE =
         Selector(
             strategy = SelectorStrategy.COMPOSE_BY_TEXT_SUBSTRING,
             value =
                 getStringResource(
-                    protectionDashboardR.string.mozac_protections_dashboard_trackers_blocked_this_week_title
+                    protectionDashboardR.string.mozac_protections_dashboard_trackers_blocked_last_30_days_title
                 ),
-            description = "Protections dashboard 'Trackers blocked this week' header",
+            description = "Protections dashboard 'Trackers blocked in the last 30 days' header",
             groups = setOf(Group.PROTECTIONS_DASHBOARD_VIEW),
         )
 

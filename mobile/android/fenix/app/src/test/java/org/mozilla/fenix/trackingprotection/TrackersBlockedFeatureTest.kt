@@ -45,7 +45,7 @@ import org.mozilla.fenix.components.appstate.AppAction
 import org.mozilla.fenix.components.appstate.AppAction.BlockedTrackersAction.ClearTrackerCategoryHosts
 import org.mozilla.fenix.components.appstate.AppAction.BlockedTrackersAction.UpdateEarliestTrackingDate
 import org.mozilla.fenix.components.appstate.AppAction.BlockedTrackersAction.UpdateTrackerCategoryHosts
-import org.mozilla.fenix.components.appstate.AppAction.BlockedTrackersAction.UpdateTrackersBlockedThisWeek
+import org.mozilla.fenix.components.appstate.AppAction.BlockedTrackersAction.UpdateTrackersBlockedLast30Days
 import org.mozilla.fenix.components.appstate.AppState
 import org.mozilla.fenix.components.appstate.blockedtrackers.TrackerCategoryHosts
 import org.robolectric.Shadows.shadowOf
@@ -137,11 +137,11 @@ class TrackersBlockedFeatureTest {
                 trackingProtectionUseCases.fetchEarliestTrackingDate.invoke(any(), any())
             }
             val windowMs = fetchEventsDateTo.captured - fetchEventsDateFrom.captured
-            assertEquals(TimeUnit.DAYS.toMillis(7), windowMs)
+            assertEquals(TimeUnit.DAYS.toMillis(30), windowMs)
         }
 
     @Test
-    fun `GIVEN feature started WHEN a tracker is blocked THEN fetch the total trackers blocked and trackers blocked this week but not earliest date also`() =
+    fun `GIVEN feature started WHEN a tracker is blocked THEN fetch the total trackers blocked and trackers blocked in the last 30 days but not earliest date also`() =
         runTest(testDispatcher) {
             startFeature()
             shadowOf(Looper.getMainLooper()).idle()
@@ -153,7 +153,7 @@ class TrackersBlockedFeatureTest {
                 trackingProtectionUseCases.fetchEarliestTrackingDate.invoke(any(), any())
             }
             val windowMs = fetchEventsDateTo.captured - fetchEventsDateFrom.captured
-            assertEquals(TimeUnit.DAYS.toMillis(7), windowMs)
+            assertEquals(TimeUnit.DAYS.toMillis(30), windowMs)
 
             // Verify a new sync following trackers blocked events
             blockNewTracker()
@@ -172,7 +172,7 @@ class TrackersBlockedFeatureTest {
             verify(exactly = 1) {
                 trackingProtectionUseCases.fetchEarliestTrackingDate.invoke(any(), any())
             }
-            assertEquals(TimeUnit.DAYS.toMillis(7), windowMs)
+            assertEquals(TimeUnit.DAYS.toMillis(30), fetchEventsDateTo.captured - fetchEventsDateFrom.captured)
         }
 
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -223,7 +223,7 @@ class TrackersBlockedFeatureTest {
                 )
             )
 
-            appActionsCaptorMiddleware.assertLastAction(UpdateTrackersBlockedThisWeek::class) { action ->
+            appActionsCaptorMiddleware.assertLastAction(UpdateTrackersBlockedLast30Days::class) { action ->
                 val byName = action.blockedTrackerCategories.associateBy { it.name }
                 assertEquals(
                     3,
@@ -257,7 +257,7 @@ class TrackersBlockedFeatureTest {
                 )
             )
 
-            appActionsCaptorMiddleware.assertLastAction(UpdateTrackersBlockedThisWeek::class) { action ->
+            appActionsCaptorMiddleware.assertLastAction(UpdateTrackersBlockedLast30Days::class) { action ->
                 val fingerprinters =
                     action.blockedTrackerCategories.single {
                         it.name == R.plurals.trackers_blocked_panel_num_fingerprinters
@@ -282,7 +282,7 @@ class TrackersBlockedFeatureTest {
                 )
             )
 
-            appActionsCaptorMiddleware.assertLastAction(UpdateTrackersBlockedThisWeek::class) { action ->
+            appActionsCaptorMiddleware.assertLastAction(UpdateTrackersBlockedLast30Days::class) { action ->
                 val total = action.blockedTrackerCategories.sumOf { it.count }
                 assertEquals(1, total)
             }
@@ -296,7 +296,7 @@ class TrackersBlockedFeatureTest {
             blockNewTracker()
             fetchEventsOnSuccess.captured.invoke(emptyList())
 
-            appActionsCaptorMiddleware.assertLastAction(UpdateTrackersBlockedThisWeek::class) { action ->
+            appActionsCaptorMiddleware.assertLastAction(UpdateTrackersBlockedLast30Days::class) { action ->
                 assertEquals(4, action.blockedTrackerCategories.size)
                 assertTrue(action.blockedTrackerCategories.all { it.count == 0 })
             }
@@ -335,7 +335,7 @@ class TrackersBlockedFeatureTest {
             feature.showTrackerCategoryDetails(TrackerCategory.FINGERPRINTERS)
             appActionsCaptorMiddleware.assertLastAction(ClearTrackerCategoryHosts::class) {}
 
-            assertEquals(TimeUnit.DAYS.toMillis(7), fetchHostsDateTo.captured - fetchHostsDateFrom.captured)
+            assertEquals(TimeUnit.DAYS.toMillis(30), fetchHostsDateTo.captured - fetchHostsDateFrom.captured)
 
             fetchHostsOnSuccessCalls
                 .last()

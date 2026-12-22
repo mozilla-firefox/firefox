@@ -270,7 +270,7 @@ class TabManagementFragment : Fragment() {
             }
             val trackersBlockedCount =
                 when (showPrivacyReport) {
-                    true -> appState.blockedTrackersState.trackersBlockedCount
+                    true -> appState.blockedTrackersState.trackersBlockedLast30DaysCount
                     false -> null
                 }
 

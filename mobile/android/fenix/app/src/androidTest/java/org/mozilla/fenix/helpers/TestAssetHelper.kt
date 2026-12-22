@@ -76,6 +76,16 @@ object TestAssetHelper {
                 content = "Level 1 (Basic) List",
             )
 
+    /**
+     * Hosts a page that loads one image from each of [hosts], so each blocked host counts as one blocked tracker. Its
+     * content is only shown once every request has finished.
+     */
+    fun MockWebServer.pinnedTrackersAsset(vararg hosts: String) =
+        createTestAsset(
+            path = "pages/pinnedTrackers.html?hosts=${hosts.joinToString(",")}",
+            content = "Tracker requests finished: ${hosts.size}",
+        )
+
     val MockWebServer.imageAsset
         get() = createTestAsset("resources/rabbit.jpg")
 
