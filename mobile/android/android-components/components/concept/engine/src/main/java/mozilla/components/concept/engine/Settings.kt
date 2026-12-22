@@ -68,6 +68,14 @@ abstract class Settings {
      */
     open var useContentBlockingDatabase: Boolean by UnsupportedSetting()
 
+    /**
+     * Number of days the engine retains blocked tracker domains for [Engine.getBlockedTrackerHostsByDateRange].
+     *
+     * 0 (the default) disables recording them and removes any recorded ones; negative values are treated as 0. Only
+     * used while [useContentBlockingDatabase] is enabled.
+     */
+    open var trackerHostsRetentionDays: Int by UnsupportedSetting()
+
     /** Setting to intercept and override requests. */
     open var requestInterceptor: RequestInterceptor? by UnsupportedSetting()
 
@@ -341,6 +349,7 @@ data class DefaultSettings(
     override var queryParameterStrippingAllowList: String = "",
     override var queryParameterStrippingStripList: String = "",
     override var useContentBlockingDatabase: Boolean = false,
+    override var trackerHostsRetentionDays: Int = 0,
     override var emailTrackerBlockingPrivateBrowsing: Boolean = false,
     override var userCharacteristicPingCurrentVersion: Int = 0,
     override var webContentIsolationStrategy: WebContentIsolationStrategy? =

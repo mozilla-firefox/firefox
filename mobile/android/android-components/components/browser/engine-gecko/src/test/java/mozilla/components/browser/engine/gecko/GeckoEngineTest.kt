@@ -36,6 +36,7 @@ import mozilla.components.concept.engine.EngineSession.TrackingProtectionPolicy
 import mozilla.components.concept.engine.EngineSession.TrackingProtectionPolicy.CookiePolicy
 import mozilla.components.concept.engine.EngineSession.TrackingProtectionPolicy.TrackingCategory
 import mozilla.components.concept.engine.UnsupportedSettingException
+import mozilla.components.concept.engine.content.blocking.BlockedTrackerHost
 import mozilla.components.concept.engine.content.blocking.TrackerLog
 import mozilla.components.concept.engine.content.blocking.TrackingProtectionEvent
 import mozilla.components.concept.engine.mediaquery.PreferredColorScheme
@@ -363,6 +364,7 @@ class GeckoEngineTest {
             engine.settings.queryParameterStrippingStripList,
         )
         assertEquals(contentBlockingSettings.contentBlockingDatabaseStatus, engine.settings.useContentBlockingDatabase)
+        assertEquals(contentBlockingSettings.trackerHostsRetentionDays, engine.settings.trackerHostsRetentionDays)
         assertEquals(
             contentBlockingSettings.bounceTrackingProtectionMode,
             EngineSession.BounceTrackingProtectionMode.ENABLED.mode,
@@ -915,6 +917,45 @@ class GeckoEngineTest {
         engine.settings.useContentBlockingDatabase = true
 
         verify(mockRuntime.settings.contentBlocking).setContentBlockingDatabaseStatus(true)
+    }
+
+    @Test
+    fun `WHEN trackerHostsRetentionDays is changed THEN update this value in content blocking settings`() {
+        val mockRuntime = mock<GeckoRuntime>()
+        whenever(mockRuntime.settings).thenReturn(mock())
+        whenever(mockRuntime.settings.contentBlocking).thenReturn(mock())
+        val engine = GeckoEngine(testContext, runtime = mockRuntime)
+
+        engine.settings.trackerHostsRetentionDays = 30
+
+        verify(mockRuntime.settings.contentBlocking).setTrackerHostsRetentionDays(30)
+    }
+
+    @Test
+    fun `WHEN trackerHostsRetentionDays is set to a negative value THEN 0 is used`() {
+        val mockRuntime = mock<GeckoRuntime>()
+        whenever(mockRuntime.settings).thenReturn(mock())
+        whenever(mockRuntime.settings.contentBlocking).thenReturn(mock())
+        val engine = GeckoEngine(testContext, runtime = mockRuntime)
+
+        engine.settings.trackerHostsRetentionDays = -1
+
+        verify(mockRuntime.settings.contentBlocking).setTrackerHostsRetentionDays(0)
+    }
+
+    @Test
+    fun `WHEN trackerHostsRetentionDays is set via DefaultSettings THEN it is propagated to contentBlockingSettings`() {
+        val contentBlockingSettings = ContentBlocking.Settings.Builder().build()
+        val runtime = mock<GeckoRuntime>()
+        val runtimeSettings = mock<GeckoRuntimeSettings>()
+        whenever(runtimeSettings.javaScriptEnabled).thenReturn(true)
+        whenever(runtime.settings).thenReturn(runtimeSettings)
+        whenever(runtimeSettings.contentBlocking).thenReturn(contentBlockingSettings)
+        whenever(runtimeSettings.fontInflationEnabled).thenReturn(true)
+
+        GeckoEngine(context, DefaultSettings(trackerHostsRetentionDays = 30), runtime)
+
+        assertEquals(30, contentBlockingSettings.trackerHostsRetentionDays)
     }
 
     @Test
@@ -3225,6 +3266,78 @@ class GeckoEngineTest {
         assertFalse(onErrorCalled)
         assertNotNull(events)
         assertTrue(events.isEmpty())
+    }
+
+    @Test
+    fun `GIVEN a request to fetch blocked tracker hosts WHEN successful THEN map known types and drop unknown ones`() {
+        val runtime: GeckoRuntime = mock()
+        val controller: ContentBlockingController = mock()
+        whenever(runtime.contentBlockingController).thenReturn(controller)
+        val engine = GeckoEngine(context, runtime = runtime)
+
+        val dateFrom = 1000L
+        val dateTo = 2000L
+        val result = GeckoResult<List<ContentBlockingController.TrackingDbTrackerHost>>()
+        whenever(controller.getTrackingDbTrackerHostsByDateRange(dateFrom, dateTo)).thenReturn(result)
+
+        val knownHost = object : ContentBlockingController.TrackingDbTrackerHost() {}
+        ReflectionUtils.setField(knownHost, "host", "doubleclick.net")
+        ReflectionUtils.setField(knownHost, "type", ContentBlockingController.TrackingDbEvent.TRACKING_COOKIES_ID)
+        ReflectionUtils.setField(knownHost, "count", 7)
+
+        val unknownHost = object : ContentBlockingController.TrackingDbTrackerHost() {}
+        ReflectionUtils.setField(unknownHost, "host", "unknown.example")
+        ReflectionUtils.setField(unknownHost, "type", 999)
+        ReflectionUtils.setField(unknownHost, "count", 2)
+
+        var onSuccessCalled = false
+        var onErrorCalled = false
+        var hosts: List<BlockedTrackerHost>? = null
+
+        engine.getBlockedTrackerHostsByDateRange(
+            dateFrom,
+            dateTo,
+            onSuccess = {
+                onSuccessCalled = true
+                hosts = it
+            },
+            onError = { onErrorCalled = true },
+        )
+        result.complete(listOf(knownHost, unknownHost))
+        shadowOf(getMainLooper()).idle()
+
+        assertTrue(onSuccessCalled)
+        assertFalse(onErrorCalled)
+        assertEquals(
+            listOf(BlockedTrackerHost("doubleclick.net", TrackingProtectionEvent.TRACKING_COOKIES, 7)),
+            hosts,
+        )
+    }
+
+    @Test
+    fun `GIVEN a request to fetch blocked tracker hosts WHEN an error is encountered THEN call the error callback`() {
+        val runtime: GeckoRuntime = mock()
+        val controller: ContentBlockingController = mock()
+        whenever(runtime.contentBlockingController).thenReturn(controller)
+        val engine = GeckoEngine(context, runtime = runtime)
+
+        val result = GeckoResult<List<ContentBlockingController.TrackingDbTrackerHost>>()
+        whenever(controller.getTrackingDbTrackerHostsByDateRange(anyLong(), anyLong())).thenReturn(result)
+
+        var onErrorCalled = false
+        var onSuccessCalled = false
+
+        engine.getBlockedTrackerHostsByDateRange(
+            dateFrom = 0,
+            dateTo = 0,
+            onSuccess = { onSuccessCalled = true },
+            onError = { onErrorCalled = true },
+        )
+        result.completeExceptionally(Exception())
+        shadowOf(getMainLooper()).idle()
+
+        assertFalse(onSuccessCalled)
+        assertTrue(onErrorCalled)
     }
 
     @Test

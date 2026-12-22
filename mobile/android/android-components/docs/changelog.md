@@ -63,6 +63,10 @@ permalink: /changelog/
   * 🆕 Added `KeyboardShortcutFeature` to allow handling keyboard shortcuts in the browser. [Bug 1921161](https://bugzilla.mozilla.org/show_bug.cgi?id=1921161)
 * **feature-media**
   * ⚠️ **Behavior change**: The notification of `RecordingDevicesMiddleware` now opens its launcher intent with `SwitchTabIntent.ACTION_SWITCH_TAB` and the ID of a recording tab in `SwitchTabIntent.EXTRA_TAB_ID`, the selected one if it is recording. Apps need to handle that intent, as they do for the media notification, to bring the user to that tab. Apps that don't keep opening on their current screen. [Bug 2106799](https://bugzilla.mozilla.org/show_bug.cgi?id=2106799)
+* **concept-engine**
+  * 🆕 Added `Settings.trackerHostsRetentionDays`, `BlockedTrackerHost` and `Engine.getBlockedTrackerHostsByDateRange` to retain and query blocked tracker domains over a date range. [Bug 2100544](https://bugzilla.mozilla.org/show_bug.cgi?id=2100544)
+* **feature-session**
+  * 🆕 Added `TrackingProtectionUseCases.FetchBlockedTrackerHostsUseCase` (`fetchBlockedTrackerHosts`) to fetch blocked tracker hosts over a date range. [Bug 2100544](https://bugzilla.mozilla.org/show_bug.cgi?id=2100544)
 
 # 163.0
 * **compose-base**

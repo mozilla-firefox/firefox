@@ -15,6 +15,7 @@ import mozilla.components.concept.engine.activity.ActivityDelegate
 import mozilla.components.concept.engine.activity.OrientationDelegate
 import mozilla.components.concept.engine.ai.AIFeaturesRuntime
 import mozilla.components.concept.engine.autofill.AddressStructureRuntime
+import mozilla.components.concept.engine.content.blocking.BlockedTrackerHost
 import mozilla.components.concept.engine.content.blocking.TrackerLog
 import mozilla.components.concept.engine.content.blocking.TrackingProtectionEvent
 import mozilla.components.concept.engine.content.blocking.TrackingProtectionExceptionStorage
@@ -293,6 +294,23 @@ interface Engine :
         onError(
             UnsupportedOperationException("getTrackingProtectionEventsByDateRange is not supported by this engine.")
         )
+
+    /**
+     * Fetch blocked tracker hosts aggregated by host and type for a given date range from the tracking protection
+     * database.
+     *
+     * @param dateFrom start of the date range, in milliseconds since epoch.
+     * @param dateTo end of the date range, in milliseconds since epoch.
+     * @param onSuccess callback invoked with the list of blocked tracker hosts.
+     * @param onError callback invoked if fetching failed.
+     */
+    fun getBlockedTrackerHostsByDateRange(
+        dateFrom: Long,
+        dateTo: Long,
+        onSuccess: (List<BlockedTrackerHost>) -> Unit,
+        onError: (Throwable) -> Unit = {},
+    ): Unit =
+        onError(UnsupportedOperationException("getBlockedTrackerHostsByDateRange is not supported by this engine."))
 
     /**
      * Get the total count of all content blocking events ever recorded.

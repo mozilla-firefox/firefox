@@ -23,6 +23,7 @@ import mozilla.components.browser.engine.gecko.ext.getAntiTrackingPolicy
 import mozilla.components.browser.engine.gecko.ext.getEtpCategory
 import mozilla.components.browser.engine.gecko.ext.getEtpLevel
 import mozilla.components.browser.engine.gecko.ext.getStrictSocialTrackingProtection
+import mozilla.components.browser.engine.gecko.ext.toBlockedTrackerHost
 import mozilla.components.browser.engine.gecko.ext.toTrackingProtectionEvent
 import mozilla.components.browser.engine.gecko.integration.LocaleSettingUpdater
 import mozilla.components.browser.engine.gecko.ipprotection.GeckoIPProtectionDelegate
@@ -58,6 +59,7 @@ import mozilla.components.concept.engine.Settings
 import mozilla.components.concept.engine.activity.ActivityDelegate
 import mozilla.components.concept.engine.activity.OrientationDelegate
 import mozilla.components.concept.engine.autofill.AddressStructure
+import mozilla.components.concept.engine.content.blocking.BlockedTrackerHost
 import mozilla.components.concept.engine.content.blocking.TrackerLog
 import mozilla.components.concept.engine.content.blocking.TrackingProtectionEvent
 import mozilla.components.concept.engine.content.blocking.TrackingProtectionExceptionStorage
@@ -253,6 +255,30 @@ class GeckoEngine(
                             it.toTrackingProtectionEvent()
                         } ?: emptyList()
                     onSuccess(events)
+                    GeckoResult<Void>()
+                },
+                { throwable ->
+                    onError(throwable)
+                    GeckoResult<Void>()
+                },
+            )
+    }
+
+    override fun getBlockedTrackerHostsByDateRange(
+        dateFrom: Long,
+        dateTo: Long,
+        onSuccess: (List<BlockedTrackerHost>) -> Unit,
+        onError: (Throwable) -> Unit,
+    ) {
+        runtime.contentBlockingController
+            .getTrackingDbTrackerHostsByDateRange(dateFrom, dateTo)
+            .then(
+                { hostList ->
+                    val hosts =
+                        hostList?.mapNotNull {
+                            it.toBlockedTrackerHost()
+                        } ?: emptyList()
+                    onSuccess(hosts)
                     GeckoResult<Void>()
                 },
                 { throwable ->
@@ -1575,6 +1601,15 @@ class GeckoEngine(
                     }
                     get() = runtime.settings.contentBlocking.contentBlockingDatabaseStatus
 
+                override var trackerHostsRetentionDays: Int = 0
+                    set(value) {
+                        // GeckoView throws for negative values.
+                        val days = value.coerceAtLeast(0)
+                        runtime.settings.contentBlocking.trackerHostsRetentionDays = days
+                        field = days
+                    }
+                    get() = runtime.settings.contentBlocking.trackerHostsRetentionDays
+
                 override var remoteDebuggingEnabled: Boolean
                     get() = runtime.settings.remoteDebuggingEnabled
                     set(value) {
@@ -2059,6 +2094,7 @@ class GeckoEngine(
                     this.safeBrowsingRealTimeSimulationNegativeCacheTTLSec =
                         it.safeBrowsingRealTimeSimulationNegativeCacheTTLSec
                     this.useContentBlockingDatabase = it.useContentBlockingDatabase
+                    this.trackerHostsRetentionDays = it.trackerHostsRetentionDays
                 }
             }
 

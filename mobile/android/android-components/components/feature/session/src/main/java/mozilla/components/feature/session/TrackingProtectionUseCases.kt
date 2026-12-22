@@ -10,6 +10,7 @@ import mozilla.components.browser.state.action.TrackingProtectionAction
 import mozilla.components.browser.state.selector.findTabOrCustomTabOrSelectedTab
 import mozilla.components.browser.state.store.BrowserStore
 import mozilla.components.concept.engine.Engine
+import mozilla.components.concept.engine.content.blocking.BlockedTrackerHost
 import mozilla.components.concept.engine.content.blocking.TrackerLog
 import mozilla.components.concept.engine.content.blocking.TrackingProtectionEvent
 import mozilla.components.concept.engine.content.blocking.TrackingProtectionException
@@ -194,6 +195,27 @@ class TrackingProtectionUseCases(
         }
     }
 
+    /** Use case for fetching blocked tracker hosts from the database. */
+    class FetchBlockedTrackerHostsUseCase internal constructor(private val engine: Engine) {
+        /**
+         * Fetch the blocked tracker hosts from the database for a given date range.
+         *
+         * @param dateFrom start of the date range, in milliseconds since epoch.
+         * @param dateTo end of the date range, in milliseconds since epoch.
+         * @param onSuccess callback informing about the tracker hosts blocked in the given [dateFrom]-[dateTo]
+         *   timeframe.
+         * @param onError (optional) callback invoked if fetching the data caused an exception.
+         */
+        operator fun invoke(
+            dateFrom: Long,
+            dateTo: Long,
+            onSuccess: (List<BlockedTrackerHost>) -> Unit,
+            onError: (Throwable) -> Unit = {},
+        ) {
+            engine.getBlockedTrackerHostsByDateRange(dateFrom, dateTo, onSuccess, onError)
+        }
+    }
+
     /** Use case for fetching the total number of tracking protection events from the database. */
     class FetchTotalTrackersBlockedUseCase internal constructor(private val engine: Engine) {
         /**
@@ -232,6 +254,9 @@ class TrackingProtectionUseCases(
     }
     val fetchTrackingEvents: FetchTrackingEventsUseCase by lazy {
         FetchTrackingEventsUseCase(engine)
+    }
+    val fetchBlockedTrackerHosts: FetchBlockedTrackerHostsUseCase by lazy {
+        FetchBlockedTrackerHostsUseCase(engine)
     }
     val fetchTotalTrackersBlocked: FetchTotalTrackersBlockedUseCase by lazy {
         FetchTotalTrackersBlockedUseCase(engine)
