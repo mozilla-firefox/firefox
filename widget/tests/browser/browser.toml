@@ -5,6 +5,12 @@ run-if = [
   "os == 'mac'",
 ]
 
+["browser_gtk_ime_input.js"]
+support-files = ["../file_gtk_im_context_emulator_base.js"]
+run-if = [
+  "os == 'linux'",
+]
+
 ["browser_idle_service_mutter.js"]
 run-if = [
   "os == 'linux'",
