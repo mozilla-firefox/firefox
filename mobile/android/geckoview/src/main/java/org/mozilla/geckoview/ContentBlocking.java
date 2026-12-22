@@ -377,6 +377,21 @@ public class ContentBlocking {
       }
 
       /**
+       * Set the number of days the domains of blocked trackers are kept for {@link
+       * ContentBlockingController#getTrackingDbTrackerHostsByDateRange}. 0, the default, records
+       * none and removes any recorded ones. Only used while the content blocking database is
+       * enabled.
+       *
+       * @param days Number of days to retain blocked tracker domains; must be non-negative.
+       * @return The Builder instance.
+       * @throws IllegalArgumentException if {@code days} is negative.
+       */
+      public @NonNull Builder trackerHostsRetentionDays(final int days) {
+        getSettings().setTrackerHostsRetentionDays(days);
+        return this;
+      }
+
+      /**
        * When set to true, the SafeBrowsing Global Cache is enabled.
        *
        * @param enabled A boolean indicating whether to enable the global cache.
@@ -526,6 +541,9 @@ public class ContentBlocking {
 
     /* package */ final Pref<Boolean> mContentBlockingDatabase =
         new Pref<Boolean>("browser.contentblocking.database.enabled", false);
+
+    /* package */ final Pref<Integer> mTrackerHostsRetentionDays =
+        new Pref<Integer>("browser.contentblocking.database.trackerHosts.retentionDays", 0);
 
     /* package */ final Pref<Boolean> mAllowListBaselineTrackingProtection =
         new Pref<Boolean>("privacy.trackingprotection.allow_list.baseline.enabled", true);
@@ -1317,6 +1335,34 @@ public class ContentBlocking {
      */
     public @NonNull Settings setContentBlockingDatabaseStatus(final boolean enabled) {
       mContentBlockingDatabase.commit(enabled);
+      return this;
+    }
+
+    /**
+     * Get the number of days the domains of blocked trackers are kept for {@link
+     * ContentBlockingController#getTrackingDbTrackerHostsByDateRange}. 0, the default, records none
+     * and removes any recorded ones. Only used while the content blocking database is enabled.
+     *
+     * @return The number of days blocked tracker domains are retained.
+     */
+    public int getTrackerHostsRetentionDays() {
+      return mTrackerHostsRetentionDays.get();
+    }
+
+    /**
+     * Set the number of days the domains of blocked trackers are kept for {@link
+     * ContentBlockingController#getTrackingDbTrackerHostsByDateRange}. 0, the default, records none
+     * and removes any recorded ones. Only used while the content blocking database is enabled.
+     *
+     * @param days Number of days to retain blocked tracker domains; must be non-negative.
+     * @return This Settings instance.
+     * @throws IllegalArgumentException if {@code days} is negative.
+     */
+    public @NonNull Settings setTrackerHostsRetentionDays(final int days) {
+      if (days < 0) {
+        throw new IllegalArgumentException("days must be >= 0");
+      }
+      mTrackerHostsRetentionDays.commit(days);
       return this;
     }
   }

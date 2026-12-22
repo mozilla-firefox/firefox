@@ -38,6 +38,23 @@ export const GeckoViewTrackingDB = {
           aCallback.onSuccess({ events: serialized });
           break;
         }
+        case "GeckoView:TrackingDB:GetTrackerHostsByDateRange": {
+          const trackerHosts =
+            await lazy.TrackingDBService.getTrackerHostsByDateRange(
+              aData.dateFrom,
+              aData.dateTo
+            );
+          const serialized = [];
+          for (const row of trackerHosts) {
+            serialized.push({
+              host: row.getResultByName("host"),
+              type: row.getResultByName("type"),
+              count: row.getResultByName("count"),
+            });
+          }
+          aCallback.onSuccess({ trackerHosts: serialized });
+          break;
+        }
         case "GeckoView:TrackingDB:SumAllEvents": {
           const sum = await lazy.TrackingDBService.sumAllEvents();
           aCallback.onSuccess({ sum });

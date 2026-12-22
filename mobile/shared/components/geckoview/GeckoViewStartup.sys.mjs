@@ -186,6 +186,7 @@ export class GeckoViewStartup {
           module: "resource://gre/modules/GeckoViewTrackingDB.sys.mjs",
           ged: [
             "GeckoView:TrackingDB:GetEventsByDateRange",
+            "GeckoView:TrackingDB:GetTrackerHostsByDateRange",
             "GeckoView:TrackingDB:SumAllEvents",
             "GeckoView:TrackingDB:GetEarliestRecordedDate",
             "GeckoView:TrackingDB:ClearAll",

@@ -312,6 +312,38 @@ public class ContentBlockingController {
   }
 
   /**
+   * A blocked tracker host entry from the content blocking database, aggregated over a date range.
+   */
+  @AnyThread
+  public static class TrackingDbTrackerHost {
+    /** The registrable domain (or hostname) of the blocked tracker. */
+    public final @NonNull String host;
+
+    /**
+     * The tracker type, one of {@link TrackingDbEvent#TRACKERS_ID}, {@link
+     * TrackingDbEvent#TRACKING_COOKIES_ID}, {@link TrackingDbEvent#SOCIAL_ID}, {@link
+     * TrackingDbEvent#FINGERPRINTERS_ID} or {@link TrackingDbEvent#CRYPTOMINERS_ID}.
+     */
+    public final int type;
+
+    /** The number of times this host was blocked for this type in the requested date range. */
+    public final int count;
+
+    /* package */ TrackingDbTrackerHost(final @NonNull GeckoBundle bundle) {
+      host = bundle.getString("host", "");
+      type = bundle.getInt("type");
+      count = bundle.getInt("count");
+    }
+
+    /** Protected constructor for TrackingDbTrackerHost. */
+    protected TrackingDbTrackerHost() {
+      host = "";
+      type = 0;
+      count = 0;
+    }
+  }
+
+  /**
    * Get content blocking events aggregated by date and type for a given date range.
    *
    * @param dateFrom Start of the date range, in milliseconds since epoch.
@@ -329,6 +361,31 @@ public class ContentBlockingController {
     return EventDispatcher.getInstance()
         .queryBundle("GeckoView:TrackingDB:GetEventsByDateRange", msg)
         .map(this::eventsFromBundle);
+  }
+
+  /**
+   * Get blocked tracker hosts aggregated by host and type for a given date range. Only populated
+   * while {@link ContentBlocking.Settings#getTrackerHostsRetentionDays()} is greater than 0. Hosts
+   * are recorded only for blocked trackers on the tracker lists ({@link
+   * TrackingDbEvent#TRACKERS_ID}, {@link TrackingDbEvent#TRACKING_COOKIES_ID}, {@link
+   * TrackingDbEvent#SOCIAL_ID}, {@link TrackingDbEvent#FINGERPRINTERS_ID} and {@link
+   * TrackingDbEvent#CRYPTOMINERS_ID}). Events of other types have no recorded hosts.
+   *
+   * @param dateFrom Start of the date range, in milliseconds since epoch.
+   * @param dateTo End of the date range, in milliseconds since epoch.
+   * @return A {@link GeckoResult} that resolves to the list of blocked tracker host entries.
+   */
+  @HandlerThread
+  public @NonNull GeckoResult<List<TrackingDbTrackerHost>> getTrackingDbTrackerHostsByDateRange(
+      final long dateFrom, final long dateTo) {
+    ThreadUtils.assertOnHandlerThread();
+
+    final GeckoBundle msg = new GeckoBundle(2);
+    msg.putLong("dateFrom", dateFrom);
+    msg.putLong("dateTo", dateTo);
+    return EventDispatcher.getInstance()
+        .queryBundle("GeckoView:TrackingDB:GetTrackerHostsByDateRange", msg)
+        .map(this::trackerHostsFromBundle);
   }
 
   /**
@@ -380,6 +437,18 @@ public class ContentBlockingController {
     final ArrayList<TrackingDbEvent> list = new ArrayList<>(bundles.length);
     for (final GeckoBundle b : bundles) {
       list.add(new TrackingDbEvent(b));
+    }
+    return Collections.unmodifiableList(list);
+  }
+
+  private List<TrackingDbTrackerHost> trackerHostsFromBundle(final GeckoBundle value) {
+    final GeckoBundle[] bundles = value.getBundleArray("trackerHosts");
+    if (bundles == null) {
+      return Collections.emptyList();
+    }
+    final ArrayList<TrackingDbTrackerHost> list = new ArrayList<>(bundles.length);
+    for (final GeckoBundle b : bundles) {
+      list.add(new TrackingDbTrackerHost(b));
     }
     return Collections.unmodifiableList(list);
   }

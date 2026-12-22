@@ -647,6 +647,7 @@ package org.mozilla.geckoview {
     method public @org.mozilla.geckoview.ExperimentalGeckoViewApi int getSafeBrowsingRealTimeSimulationNegativeCacheTTLSec();
     method @NonNull public Boolean getSafeBrowsingV5Enabled();
     method public boolean getStrictSocialTrackingProtection();
+    method public int getTrackerHostsRetentionDays();
     method @NonNull public ContentBlocking.Settings setAllowListBaselineTrackingProtection(boolean);
     method @NonNull public ContentBlocking.Settings setAllowListConvenienceTrackingProtection(boolean);
     method @NonNull public ContentBlocking.Settings setAntiTracking(int);
@@ -675,6 +676,7 @@ package org.mozilla.geckoview {
     method @NonNull public ContentBlocking.Settings setSafeBrowsingRealTimeSimulationNegativeCacheTTLSec(int);
     method @NonNull public ContentBlocking.Settings setSafeBrowsingV5Enabled(boolean);
     method @NonNull public ContentBlocking.Settings setStrictSocialTrackingProtection(boolean);
+    method @NonNull public ContentBlocking.Settings setTrackerHostsRetentionDays(int);
     field public static final Parcelable.Creator<ContentBlocking.Settings> CREATOR;
   }
 
@@ -707,6 +709,7 @@ package org.mozilla.geckoview {
     method @NonNull public ContentBlocking.Settings.Builder safeBrowsingRealTimeSimulationNegativeCacheEnabled(boolean);
     method @NonNull public ContentBlocking.Settings.Builder safeBrowsingRealTimeSimulationNegativeCacheTTLSec(int);
     method @NonNull public ContentBlocking.Settings.Builder strictSocialTrackingProtection(boolean);
+    method @NonNull public ContentBlocking.Settings.Builder trackerHostsRetentionDays(int);
     method @NonNull protected ContentBlocking.Settings newSettings(@Nullable ContentBlocking.Settings);
   }
 
@@ -716,6 +719,7 @@ package org.mozilla.geckoview {
     method @NonNull @UiThread public GeckoResult<List<ContentBlockingController.LogEntry>> getLog(@NonNull GeckoSession);
     method @HandlerThread @NonNull public GeckoResult<Long> getTrackingDbEarliestRecordedDate();
     method @HandlerThread @NonNull public GeckoResult<List<ContentBlockingController.TrackingDbEvent>> getTrackingDbEventsByDateRange(long, long);
+    method @HandlerThread @NonNull public GeckoResult<List<ContentBlockingController.TrackingDbTrackerHost>> getTrackingDbTrackerHostsByDateRange(long, long);
     method @HandlerThread @NonNull public GeckoResult<Integer> sumAllTrackingDbEvents();
   }
 
@@ -779,6 +783,13 @@ package org.mozilla.geckoview {
     field public static final int TRACKING_COOKIES_ID = 2;
     field public final int count;
     field @Nullable public final String date;
+    field public final int type;
+  }
+
+  @AnyThread public static class ContentBlockingController.TrackingDbTrackerHost {
+    ctor protected TrackingDbTrackerHost();
+    field public final int count;
+    field @NonNull public final String host;
     field public final int type;
   }
 

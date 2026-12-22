@@ -9,6 +9,7 @@ package org.mozilla.geckoview.test
 import android.net.Uri
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.MediumTest
+import kotlin.test.assertFailsWith
 import org.hamcrest.Matchers.containsString
 import org.hamcrest.Matchers.equalTo
 import org.hamcrest.Matchers.not
@@ -928,6 +929,128 @@ class ContentBlockingControllerTest : BaseSessionTest() {
             newUpdatedPref[0] as Boolean,
             equalTo(false),
         )
+    }
+
+    @Test
+    fun trackerHostsRetentionDays() {
+        val contentBlocking = sessionRule.runtime.settings.contentBlocking
+
+        assertThat(
+            "Default trackerHostsRetentionDays is 0",
+            contentBlocking.trackerHostsRetentionDays,
+            equalTo(0),
+        )
+
+        val originalPref = sessionRule.getPrefs("browser.contentblocking.database.trackerHosts.retentionDays")
+        assertThat(
+            "Initial pref matches setting",
+            originalPref[0] as Int,
+            equalTo(0),
+        )
+
+        val built = ContentBlocking.Settings.Builder().trackerHostsRetentionDays(14).build()
+        assertThat(
+            "Builder sets trackerHostsRetentionDays",
+            built.trackerHostsRetentionDays,
+            equalTo(14),
+        )
+
+        assertFailsWith<IllegalArgumentException>("Negative days throws on Builder") {
+            ContentBlocking.Settings.Builder().trackerHostsRetentionDays(-1)
+        }
+
+        assertFailsWith<IllegalArgumentException>("Negative days throws on setter") {
+            contentBlocking.setTrackerHostsRetentionDays(-1)
+        }
+
+        try {
+            contentBlocking.setTrackerHostsRetentionDays(30)
+            val updatedPref = sessionRule.getPrefs("browser.contentblocking.database.trackerHosts.retentionDays")
+            assertThat("Pref reflects updated retention", updatedPref[0] as Int, equalTo(30))
+            assertThat("Getter reflects updated retention", contentBlocking.trackerHostsRetentionDays, equalTo(30))
+        } finally {
+            contentBlocking.setTrackerHostsRetentionDays(0)
+        }
+
+        val resetPref = sessionRule.getPrefs("browser.contentblocking.database.trackerHosts.retentionDays")
+        assertThat("Pref reflects reset retention", resetPref[0] as Int, equalTo(0))
+    }
+
+    @Test
+    fun trackingDbTrackerHostsByDateRange_empty() {
+        sessionRule.setPrefsUntilTestEnd(mapOf("browser.contentblocking.database.enabled" to true))
+        val contentBlocking = sessionRule.runtime.settings.contentBlocking
+        contentBlocking.setTrackerHostsRetentionDays(30)
+        try {
+            sessionRule.clearTrackingDB()
+
+            val now = System.currentTimeMillis()
+            val monthAgo = now - 30L * 24 * 60 * 60 * 1000
+
+            sessionRule.waitForResult(
+                sessionRule.runtime.contentBlockingController
+                    .getTrackingDbTrackerHostsByDateRange(monthAgo, now)
+                    .accept {
+                        assertThat("Result must not be null", it, notNullValue())
+                        assertThat("Result must be empty", it?.size, equalTo(0))
+                    }
+            )
+        } finally {
+            contentBlocking.setTrackerHostsRetentionDays(0)
+        }
+    }
+
+    @Test
+    fun trackingDbTrackerHostsByDateRange_withSeededData() {
+        sessionRule.setPrefsUntilTestEnd(mapOf("browser.contentblocking.database.enabled" to true))
+        val contentBlocking = sessionRule.runtime.settings.contentBlocking
+        contentBlocking.setTrackerHostsRetentionDays(30)
+        try {
+            sessionRule.clearTrackingDB()
+
+            seedTrackingDB(
+                mapOf(
+                    "https://a.doubleclick.net" to
+                        arrayOf(intArrayOf(ContentBlockingController.Event.COOKIES_BLOCKED_TRACKER, 1, 1)),
+                    "https://b.doubleclick.net" to
+                        arrayOf(intArrayOf(ContentBlockingController.Event.COOKIES_BLOCKED_TRACKER, 1, 1)),
+                    "https://tracker.example.org" to
+                        arrayOf(intArrayOf(ContentBlockingController.Event.BLOCKED_TRACKING_CONTENT, 1, 1)),
+                )
+            )
+
+            val now = System.currentTimeMillis()
+            val monthAgo = now - 30L * 24 * 60 * 60 * 1000
+
+            sessionRule.waitForResult(
+                sessionRule.runtime.contentBlockingController
+                    .getTrackingDbTrackerHostsByDateRange(monthAgo, now)
+                    .accept { hosts ->
+                        assertThat("Result must not be null", hosts, notNullValue())
+                        assertThat("Should have two aggregated host rows", hosts?.size, equalTo(2))
+                        val byHost = hosts!!.associateBy { it.host }
+                        val doubleclick = byHost["doubleclick.net"]
+                        assertThat("doubleclick.net present", doubleclick, notNullValue())
+                        assertThat(
+                            "doubleclick.net type is tracking cookies",
+                            doubleclick?.type,
+                            equalTo(ContentBlockingController.TrackingDbEvent.TRACKING_COOKIES_ID),
+                        )
+                        assertThat("doubleclick.net count is 2", doubleclick?.count, equalTo(2))
+
+                        val example = byHost["example.org"]
+                        assertThat("example.org present", example, notNullValue())
+                        assertThat(
+                            "example.org type is trackers",
+                            example?.type,
+                            equalTo(ContentBlockingController.TrackingDbEvent.TRACKERS_ID),
+                        )
+                        assertThat("example.org count is 1", example?.count, equalTo(1))
+                    }
+            )
+        } finally {
+            contentBlocking.setTrackerHostsRetentionDays(0)
+        }
     }
 
     private fun seedTrackingDB(events: Map<String, Array<IntArray>>) {
