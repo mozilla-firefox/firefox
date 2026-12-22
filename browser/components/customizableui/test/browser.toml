@@ -339,7 +339,7 @@ tags = "fullscreen"
 
 ["browser_panelUINotifications_multiWindow.js"]
 
-["browser_panelUINotifications_novaUpdateBanner.js"]
+["browser_panelUINotifications_updateBanner.js"]
 
 ["browser_panel_keyboard_navigation.js"]
 

@@ -38,10 +38,6 @@
     }
   }
 
-  --panel-banner-item-color: var(--button-text-color);
-  --panel-banner-item-background-color: var(--button-background-color);
-  --panel-banner-item-hover-bgcolor: var(--button-background-color-hover);
-  --panel-banner-item-active-bgcolor: var(--button-background-color-active);
   --panel-banner-item-update-supported-bgcolor: var(--color-accent-attention);
 
   --menu-panel-width: 22.35em;
@@ -142,29 +138,6 @@ panel toolbarseparator {
 
   &[badge-status="update-unsupported"] > .toolbarbutton-badge-stack > .toolbarbutton-badge {
     background: url(chrome://global/skin/icons/warning-fill-12.svg) no-repeat center;
-    fill: var(--icon-color-warning);
-  }
-}
-
-.panel-banner-item {
-  &[notificationid="update-available"],
-  &[notificationid="update-downloading"],
-  &[notificationid="update-manual"],
-  &[notificationid="update-other-instance"],
-  &[notificationid="update-restart"] {
-    > .toolbarbutton-icon {
-      background-image: url(chrome://browser/skin/update-badge.svg);
-      background-repeat: no-repeat;
-      background-position: center;
-      -moz-context-properties: fill;
-      fill: var(--panel-banner-item-update-supported-bgcolor);
-    }
-  }
-
-  &[notificationid="update-unsupported"] > .toolbarbutton-icon {
-    background: url(chrome://global/skin/icons/warning.svg) no-repeat center;
-    -moz-context-properties: stroke, fill;
-    stroke: var(--icon-color-warning);
     fill: var(--icon-color-warning);
   }
 }
@@ -740,127 +713,25 @@ toolbarbutton[constrain-size="true"][cui-areatype="panel"] > .toolbarbutton-badg
   margin-block-end: calc((1cap - 1lh) / 2);
 }
 
-@media -moz-pref("browser.nova.enabled") {
-  #appMenu-popup {
-    .panel-banner-item,
-    .addon-banner-item {
-      --panel-banner-item-color: var(--promo-message-text-color-vibrant);
-      --panel-banner-item-icon-color: light-dark(var(--icon-color-accent-primary-desaturated), var(--icon-color-information));
-      --panel-banner-item-background-color: light-dark(var(--promo-background-color-vibrant), var(--background-color-information));
-      --panel-banner-item-hover-bgcolor: color-mix(in srgb, var(--panel-banner-item-background-color) 85%, currentColor);
-      --panel-banner-item-active-bgcolor: color-mix(in srgb, var(--panel-banner-item-background-color) 70%, currentColor);
-      align-items: center;
-      gap: var(--space-small);
-      border: var(--promo-border-width) solid var(--promo-border-color);
-      border-radius: var(--promo-border-radius);
-      padding-inline: var(--promo-padding);
-      padding-block: var(--space-large);
-    }
-
-    .panel-banner-item > .toolbarbutton-icon {
-      --icon-color: var(--panel-banner-item-icon-color);
-      order: 0;
-      flex-shrink: 0;
-      fill: var(--icon-color);
-    }
-
-    .addon-banner-item::after {
-      order: -1;
-      margin-inline: 0;
-      fill: var(--icon-color-warning);
-    }
-
-    #appMenu-update-banner:is([notificationid="update-manual"], [notificationid="update-unsupported"]),
-    .addon-banner-item {
-      --panel-banner-item-color: var(--button-text-color);
-      --panel-banner-item-background-color: var(--background-color-warning);
-    }
-
-    #appMenu-update-banner:is([notificationid="update-manual"], [notificationid="update-unsupported"]) > .toolbarbutton-icon {
-      background-image: url(chrome://global/skin/icons/warning.svg);
-      -moz-context-properties: fill;
-      fill: var(--icon-color-warning);
-    }
-
-    #appMenu-update-banner[notificationid="update-restart"] {
-      position: relative;
-      align-items: flex-start;
-
-      > .appMenu-update-banner-pulse-ring {
-        --border-color: var(--panel-banner-item-icon-color);
-        display: block;
-        position: absolute;
-        width: var(--icon-size-small);
-        height: var(--icon-size-small);
-        inset-inline-start: var(--promo-padding);
-        inset-block-start: var(--space-large);
-        border: 4px solid var(--border-color);
-        border-radius: var(--border-radius-circle);
-        opacity: 0;
-        pointer-events: none;
-
-        @media (prefers-reduced-motion: no-preference) {
-          animation: appMenu-update-banner-pulse 2s ease-out infinite;
-        }
-      }
-
-      > .toolbarbutton-text {
-        display: none;
-      }
-
-      .appMenu-update-banner-text {
-        display: flex;
-      }
-
-      &[no-description] {
-        align-items: center;
-        padding-block: var(--space-medium);
-
-        .appMenu-update-banner-description {
-          display: none;
-        }
-        .appMenu-update-banner-title {
-          margin-block-start: 0;
-        }
-        > .appMenu-update-banner-pulse-ring {
-          inset-block: 0;
-          margin-block: auto;
-        }
-      }
-    }
-
-    /* Inset the top cards by the panel body's block padding so top, inline and
-       bottom gaps match at any density. */
-    #appMenu-mainView > .panel-subview-body {
-      > #appMenu-update-banner,
-      > #appMenu-menu-message,
-      > #appMenu-addon-banners > .addon-banner-item {
-        margin-inline: var(--panel-separator-padding-inline);
-        margin-block: 0 var(--panel-separator-padding-block);
-      }
-    }
-
-    /* menu-message sets its own :host margin in menu-message.css. The
-       toolbaritem provides the insets, so stretch the card to fill it. */
-    #appMenu-menu-message menu-message {
-      margin: 0;
-      width: 100%;
-    }
-  }
-}
-
 #appMenu-popup {
   .panel-banner-item,
   .addon-banner-item {
+    --panel-banner-item-color: var(--promo-message-text-color-vibrant);
+    --panel-banner-item-icon-color: light-dark(var(--icon-color-accent-primary-desaturated), var(--icon-color-information));
+    --panel-banner-item-background-color: light-dark(var(--promo-background-color-vibrant), var(--background-color-information));
+    --panel-banner-item-hover-bgcolor: color-mix(in srgb, var(--panel-banner-item-background-color) 85%, currentColor);
+    --panel-banner-item-active-bgcolor: color-mix(in srgb, var(--panel-banner-item-background-color) 70%, currentColor);
     align-items: flex-start;
+    gap: var(--space-small);
+    border: var(--promo-border-width) solid var(--promo-border-color);
+    border-radius: var(--promo-border-radius);
+    padding-inline: var(--promo-padding);
+    padding-block: var(--space-large);
     color: var(--panel-banner-item-color);
     background-color: var(--panel-banner-item-background-color);
     margin-block-end: var(--space-small);
     font-weight: var(--font-weight-semibold);
-  }
 
-  .panel-banner-item,
-  .addon-banner-item {
     &:not([disabled]):hover {
       background-color: var(--panel-banner-item-hover-bgcolor);
     }
@@ -874,41 +745,111 @@ toolbarbutton[constrain-size="true"][cui-areatype="panel"] > .toolbarbutton-badg
       padding: 0;
     }
   }
-}
 
-:root[uidensity="compact"] {
-  .panel-banner-item,
-  .addon-banner-item {
-    /* Without some padding the button gets too crowded even for compact mode
-      when the text wraps to a newline. */
-    padding-block: var(--space-xsmall);
-    margin-block-start: var(--space-xsmall);
-  }
-}
-
-.panel-banner-item > .toolbarbutton-icon {
-  width: var(--icon-size);
-  height: var(--icon-size);
-  /* Move the icon to appear after the text label. */
-  order: 2;
-}
-
-.addon-banner-item {
-  > .toolbarbutton-icon {
-    display: none;
-  }
-
-  /* Addon banners use that one for the addon's icon and need a content element
-    added to put their generic notification in. */
-  &::after {
-    content: "";
-    display: flex;
-    background: url(chrome://global/skin/icons/warning.svg) no-repeat center;
+  .panel-banner-item > .toolbarbutton-icon {
+    --icon-color: var(--panel-banner-item-icon-color);
     width: var(--icon-size);
     height: var(--icon-size);
+    flex-shrink: 0;
+    background-image: url(chrome://browser/skin/update-badge.svg);
+    background-repeat: no-repeat;
+    background-position: center;
     -moz-context-properties: fill;
+    fill: var(--icon-color);
+  }
+
+  #appMenu-update-banner:is([notificationid="update-manual"], [notificationid="update-unsupported"]),
+  .addon-banner-item {
+    --panel-banner-item-color: var(--button-text-color);
+    --panel-banner-item-background-color: var(--background-color-warning);
+  }
+
+  #appMenu-update-banner:is([notificationid="update-manual"], [notificationid="update-unsupported"]) > .toolbarbutton-icon {
+    background-image: url(chrome://global/skin/icons/warning.svg);
     fill: var(--icon-color-warning);
-    margin-inline-start: var(--space-medium);
+  }
+
+  .addon-banner-item {
+    > .toolbarbutton-icon {
+      display: none;
+    }
+
+    /* Addon banners use that one for the addon's icon and need a content element
+      added to put their generic notification in. */
+    &::after {
+      content: "";
+      display: flex;
+      background: url(chrome://global/skin/icons/warning.svg) no-repeat center;
+      width: var(--icon-size);
+      height: var(--icon-size);
+      -moz-context-properties: fill;
+      fill: var(--icon-color-warning);
+      order: -1;
+    }
+  }
+
+  #appMenu-update-banner[notificationid="update-restart"] {
+    position: relative;
+
+    > .appMenu-update-banner-pulse-ring {
+      --border-color: var(--panel-banner-item-icon-color);
+      display: block;
+      position: absolute;
+      width: var(--icon-size-small);
+      height: var(--icon-size-small);
+      inset-inline-start: var(--promo-padding);
+      inset-block-start: var(--space-large);
+      border: 4px solid var(--border-color);
+      border-radius: var(--border-radius-circle);
+      opacity: 0;
+      pointer-events: none;
+
+      @media (prefers-reduced-motion: no-preference) {
+        animation: appMenu-update-banner-pulse 2s ease-out infinite;
+      }
+    }
+
+    > .toolbarbutton-text {
+      display: none;
+    }
+
+    .appMenu-update-banner-text {
+      display: flex;
+    }
+
+    &[no-description] {
+      align-items: center;
+      padding-block: var(--space-medium);
+
+      .appMenu-update-banner-description {
+        display: none;
+      }
+      .appMenu-update-banner-title {
+        margin-block-start: 0;
+      }
+      > .appMenu-update-banner-pulse-ring {
+        inset-block: 0;
+        margin-block: auto;
+      }
+    }
+  }
+
+  /* Inset the top cards by the panel body's block padding so top, inline and
+     bottom gaps match at any density. */
+  #appMenu-mainView > .panel-subview-body {
+    > #appMenu-update-banner,
+    > #appMenu-menu-message,
+    > #appMenu-addon-banners > .addon-banner-item {
+      margin-inline: var(--panel-separator-padding-inline);
+      margin-block: 0 var(--panel-separator-padding-block);
+    }
+  }
+
+  /* menu-message sets its own :host margin in menu-message.css. The
+     toolbaritem provides the insets, so stretch the card to fill it. */
+  #appMenu-menu-message menu-message {
+    margin: 0;
+    width: 100%;
   }
 }
 

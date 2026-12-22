@@ -7,16 +7,8 @@ const { AppMenuNotifications } = ChromeUtils.importESModule(
   "resource://gre/modules/AppMenuNotifications.sys.mjs"
 );
 
-add_setup(async function () {
-  await SpecialPowers.pushPrefEnv({ set: [["browser.nova.enabled", true]] });
-});
-
-registerCleanupFunction(async function () {
-  await SpecialPowers.popPrefEnv();
-});
-
-async function showBannerInNewWindow(notificationId) {
-  let win = await BrowserTestUtils.openNewBrowserWindow();
+async function showBannerInNewWindow(notificationId, options = {}) {
+  let win = await BrowserTestUtils.openNewBrowserWindow(options);
   AppMenuNotifications.showBadgeOnlyNotification(notificationId);
 
   let menuButton = win.document.getElementById("PanelUI-menu-button");
@@ -54,6 +46,38 @@ add_task(async function testUpdateRestartUsesAriaLabelledby() {
   ok(
     BrowserTestUtils.isVisible(inner),
     "Two-line title/description should be visible for update-restart"
+  );
+  ok(
+    BrowserTestUtils.isVisible(
+      banner.querySelector(".appMenu-update-banner-description")
+    ),
+    "Description should be visible in a normal window"
+  );
+
+  await cleanup(win);
+});
+
+add_task(async function testUpdateRestartDropsDescriptionInPrivateWindow() {
+  let { win, banner } = await showBannerInNewWindow("update-restart", {
+    private: true,
+  });
+
+  is(
+    banner.getAttribute("aria-labelledby"),
+    "appMenu-update-banner-title",
+    "Banner should reference only the title in a private window"
+  );
+  ok(
+    BrowserTestUtils.isVisible(
+      banner.querySelector(".appMenu-update-banner-title")
+    ),
+    "Title should be visible in a private window"
+  );
+  ok(
+    !BrowserTestUtils.isVisible(
+      banner.querySelector(".appMenu-update-banner-description")
+    ),
+    "Description should be hidden in a private window"
   );
 
   await cleanup(win);
@@ -107,7 +131,7 @@ add_task(async function testOtherUpdateStatesKeepLabel() {
     );
     ok(
       banner.hasAttribute("data-l10n-id"),
-      `Banner should have data-l10n-id for ${id} under nova`
+      `Banner should have data-l10n-id for ${id}`
     );
 
     let inner = banner.querySelector(".appMenu-update-banner-text");
