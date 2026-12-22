@@ -295,9 +295,7 @@ void AutoJSAPI::InitInternal(nsIGlobalObject* aGlobalObject, JSObject* aGlobal,
   MOZ_ASSERT(bool(aGlobalObject) == bool(aGlobal));
   MOZ_ASSERT_IF(aGlobalObject,
                 aGlobalObject->GetGlobalJSObjectPreserveColor() == aGlobal);
-#ifdef DEBUG
-  bool haveException = JS_IsExceptionPending(aCx);
-#endif  // DEBUG
+  const bool haveException = JS_IsExceptionPending(aCx);
 
   mCx = aCx;
   mIsMainThread = aIsMainThread;
@@ -381,9 +379,15 @@ void AutoJSAPI::InitInternal(nsIGlobalObject* aGlobalObject, JSObject* aGlobal,
       printf_stderr("PREEXISTING EXCEPTION PRIMITIVE: %s\n",
                     NS_ConvertUTF16toUTF8(exnStr).get());
     }
-    MOZ_ASSERT(false, "We had an exception; we should not have");
   }
 #endif  // DEBUG
+#ifdef MOZ_DIAGNOSTIC_ASSERT_ENABLED
+  MOZ_DIAGNOSTIC_ASSERT(!haveException,
+                        "We had an exception; we should not have");
+#else
+  MOZ_RELEASE_ASSERT(!haveException || XRE_IsParentProcess(),
+                     "We had an exception; we should not have");
+#endif
 }
 
 AutoJSAPI::AutoJSAPI(nsIGlobalObject* aGlobalObject, bool aIsMainThread,
