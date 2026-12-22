@@ -117,7 +117,7 @@ lottie = "6.7.1"
 okhttp = "5.5.1"
 okio = "3.18.2"
 sentry = "8.67.0"
-zxing = "3.5.4"
+zxing = "3.6.0"
 
 [libraries]
 # AGP
