@@ -360,11 +360,11 @@ add_task(async function test_more_actions_closes_with_bar() {
 
 /**
  * Check that the three-dot menu lines up with the bar it opens from, names the
- * chatbot row generically, and ends with a Manage settings row.
+ * chatbot row after the provider, and ends with a Manage settings row.
  */
 add_task(async function test_more_actions_menu_layout() {
   await SpecialPowers.pushPrefEnv({
-    set: [...MORE_ACTIONS_PREFS, ["browser.ml.chat.provider", ""]],
+    set: MORE_ACTIONS_PREFS,
   });
 
   await BrowserTestUtils.withNewTab("data:text/plain,hi", async browser => {
@@ -376,7 +376,11 @@ add_task(async function test_more_actions_menu_layout() {
     const moreActionsPanel = await openMoreActions();
 
     const aiToggle = document.getElementById("more-actions-ai-toggle");
-    Assert.equal(aiToggle.label, "Ask AI", "Chatbot row has a generic name");
+    Assert.equal(
+      aiToggle.label,
+      "Ask localhost",
+      "Chatbot row is named after the provider"
+    );
 
     Assert.ok(
       openSpy.calledWith(

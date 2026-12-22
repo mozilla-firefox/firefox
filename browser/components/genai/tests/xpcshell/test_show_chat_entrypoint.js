@@ -193,6 +193,116 @@ add_task(async function test_show_selection_menu() {
 });
 
 /**
+ * Check that the AI action needs a chat provider
+ */
+add_task(async function test_ai_action_requires_provider() {
+  Services.prefs.setBoolPref("sidebar.revamp", false);
+  Services.prefs.setBoolPref("browser.ml.chat.enabled", true);
+  Services.prefs.setBoolPref("browser.ml.chat.shortcuts", true);
+  Services.prefs.setBoolPref("browser.highlightToSearch.enabled", true);
+  Services.prefs.setStringPref("browser.ml.chat.provider", "");
+
+  Services.prefs.setBoolPref("browser.highlightToSearch.featureGate", false);
+  Assert.ok(!GenAI.hasEngagedWithAI, "Not engaged by default");
+  Assert.ok(!GenAI.canShowAIAction, "Gate off hides the AI action");
+
+  Services.prefs.setBoolPref("browser.highlightToSearch.featureGate", true);
+  Assert.ok(!GenAI.canShowAIAction, "Gate on hides the AI action");
+  Assert.ok(GenAI.canShowSelectionMenu, "Menu still shows for Search and Copy");
+
+  Services.prefs.setStringPref(
+    "browser.ml.chat.provider",
+    "http://mochi.test:8888"
+  );
+  Assert.ok(GenAI.hasEngagedWithAI, "Choosing a provider is engagement");
+  Assert.ok(GenAI.canShowAIAction, "Provider shows the AI action");
+
+  Services.prefs.setBoolPref("browser.ml.chat.shortcuts", false);
+  Assert.ok(!GenAI.canShowAIAction, "Chat shortcuts off still hides it");
+
+  Services.prefs.setBoolPref("browser.ml.chat.shortcuts", true);
+  Services.prefs.setStringPref("browser.ml.chat.provider", "");
+  Assert.ok(!GenAI.canShowAIAction, "Clearing the provider hides it again");
+
+  Services.prefs.clearUserPref("browser.highlightToSearch.featureGate");
+});
+
+/**
+ * Check that the selection menu turns itself off when removing the provider
+ * leaves it without actions, and leaves each action's own pref alone
+ */
+add_task(async function test_menu_turns_off_without_actions() {
+  const MENU_PREF = "browser.highlightToSearch.enabled";
+  const SEARCH_PREF = "browser.highlightToSearch.search.enabled";
+  const COPY_PREF = "browser.highlightToSearch.copy.enabled";
+  const PROVIDER_PREF = "browser.ml.chat.provider";
+
+  Services.prefs.setBoolPref("sidebar.revamp", false);
+  Services.prefs.setBoolPref("browser.ml.chat.enabled", true);
+  Services.prefs.setBoolPref("browser.ml.chat.shortcuts", true);
+  Services.prefs.setBoolPref("browser.highlightToSearch.featureGate", true);
+
+  const reset = (provider, search, copy) => {
+    Services.prefs.setStringPref(PROVIDER_PREF, provider);
+    Services.prefs.setBoolPref(SEARCH_PREF, search);
+    Services.prefs.setBoolPref(COPY_PREF, copy);
+    Services.prefs.setBoolPref(MENU_PREF, true);
+  };
+
+  reset("http://mochi.test:8888", false, false);
+  Services.prefs.setStringPref(PROVIDER_PREF, "");
+  Assert.ok(
+    !Services.prefs.getBoolPref(MENU_PREF),
+    "Removing the provider turns off a menu left without actions"
+  );
+  Assert.ok(
+    !Services.prefs.getBoolPref(SEARCH_PREF) &&
+      !Services.prefs.getBoolPref(COPY_PREF),
+    "Search and Copy prefs are left as they were"
+  );
+  Assert.ok(
+    Services.prefs.getBoolPref("browser.ml.chat.shortcuts"),
+    "The AI shortcuts pref is left as it was"
+  );
+
+  reset("http://mochi.test:8888", true, false);
+  Services.prefs.setStringPref(PROVIDER_PREF, "");
+  Assert.ok(
+    Services.prefs.getBoolPref(MENU_PREF),
+    "Menu stays on while Search is still on"
+  );
+
+  reset("http://mochi.test:8888", false, true);
+  Services.prefs.setStringPref(PROVIDER_PREF, "");
+  Assert.ok(
+    Services.prefs.getBoolPref(MENU_PREF),
+    "Menu stays on while Copy is still on"
+  );
+
+  reset("", false, false);
+  GenAI._initialized = false;
+  GenAI.init();
+  Assert.ok(
+    !Services.prefs.getBoolPref(MENU_PREF),
+    "Init turns off a menu that has no actions"
+  );
+
+  reset("", false, false);
+  Services.prefs.setBoolPref("browser.highlightToSearch.featureGate", false);
+  GenAI._initialized = false;
+  GenAI.init();
+  Assert.ok(
+    Services.prefs.getBoolPref(MENU_PREF),
+    "Init leaves the menu alone with the feature gate off"
+  );
+
+  Services.prefs.clearUserPref("browser.highlightToSearch.featureGate");
+  Services.prefs.clearUserPref(MENU_PREF);
+  Services.prefs.clearUserPref(SEARCH_PREF);
+  Services.prefs.clearUserPref(COPY_PREF);
+});
+
+/**
  * Check the contexts that refuse gen-AI surfaces entirely
  */
 add_task(async function test_supported_context() {

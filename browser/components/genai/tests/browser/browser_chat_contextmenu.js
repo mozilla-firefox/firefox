@@ -98,6 +98,15 @@ add_task(async function test_menu_enabled() {
  */
 add_task(async function test_remove_option() {
   Services.fog.testResetFOG();
+  await SpecialPowers.pushPrefEnv({
+    set: [
+      ["browser.highlightToSearch.featureGate", true],
+      ["browser.highlightToSearch.enabled", true],
+      ["browser.highlightToSearch.search.enabled", false],
+      ["browser.highlightToSearch.copy.enabled", false],
+      ["browser.ml.chat.shortcuts", true],
+    ],
+  });
   await BrowserTestUtils.withNewTab("about:blank", async () => {
     await openContextMenu();
     Assert.ok(
@@ -121,11 +130,16 @@ add_task(async function test_remove_option() {
       "",
       "Provider reset"
     );
+    Assert.ok(
+      !Services.prefs.getBoolPref("browser.highlightToSearch.enabled"),
+      "Removing the last action turns the selection menu off"
+    );
 
     const events = Glean.genaiChatbot.contextmenuRemove.testGetValue();
     Assert.equal(events.length, 1, "One remove event recorded");
     Assert.equal(events[0].extra.provider, "localhost", "Provider recorded");
   });
+  await SpecialPowers.popPrefEnv();
 });
 
 /**

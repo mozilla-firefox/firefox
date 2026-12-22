@@ -44,34 +44,109 @@ add_task(async function test_no_shortcuts() {
 });
 
 /**
- * Check that the menu opens with no chatbot provider configured, so that
- * clicking the AI action can start onboarding.
+ * Check that the AI action shows in the menu while the feature gate is on only
+ * for users who chose a provider.
  */
-add_task(async function test_show_menu_without_provider() {
+add_task(async function test_ai_action_requires_engagement() {
+  const panel = document.getElementById("selection-shortcut-action-panel");
+
+  for (const { provider, aiVisible } of [
+    { provider: "", aiVisible: false },
+    { provider: "http://localhost:8080", aiVisible: true },
+  ]) {
+    const description = `provider "${provider}"`;
+    await SpecialPowers.pushPrefEnv({
+      set: [
+        ["browser.highlightToSearch.featureGate", true],
+        ["browser.highlightToSearch.enabled", true],
+        ["browser.highlightToSearch.search.enabled", true],
+        ["browser.highlightToSearch.copy.enabled", true],
+        ["browser.ml.chat.shortcuts", true],
+        ["browser.ml.chat.provider", provider],
+      ],
+    });
+
+    try {
+      await BrowserTestUtils.withNewTab("data:text/plain,hi", async browser => {
+        await showSelectionMenu(browser);
+
+        Assert.equal(
+          document.getElementById("ai-action-button").hidden,
+          !aiVisible,
+          `AI action visibility for ${description}`
+        );
+        Assert.ok(
+          !document.getElementById("search-action-button").hidden,
+          `Search is offered for ${description}`
+        );
+        Assert.ok(
+          !document.getElementById("copy-action-button").hidden,
+          `Copy is offered for ${description}`
+        );
+      });
+    } finally {
+      if (panel.state != "closed") {
+        const hidden = BrowserTestUtils.waitForEvent(panel, "popuphidden");
+        panel.hidePopup();
+        await hidden;
+      }
+      await SpecialPowers.popPrefEnv();
+    }
+  }
+});
+
+/**
+ * Check that the AI action appears once the user chooses a provider, without
+ * needing a restart.
+ */
+add_task(async function test_ai_action_appears_after_choosing_provider() {
+  const panel = document.getElementById("selection-shortcut-action-panel");
   await SpecialPowers.pushPrefEnv({
     set: [
       ["browser.highlightToSearch.featureGate", true],
+      ["browser.highlightToSearch.enabled", true],
+      ["browser.highlightToSearch.search.enabled", true],
+      ["browser.ml.chat.shortcuts", true],
       ["browser.ml.chat.provider", ""],
     ],
   });
 
-  const panel = document.getElementById("selection-shortcut-action-panel");
-
-  try {
-    await BrowserTestUtils.withNewTab("data:text/plain,hi", async browser => {
-      await showSelectionMenu(browser);
-
-      Assert.ok(
-        panel.hasAttribute("panelopen"),
-        "Menu opens without a chat provider"
-      );
-    });
-  } finally {
+  const hidePanel = async () => {
     if (panel.state != "closed") {
       const hidden = BrowserTestUtils.waitForEvent(panel, "popuphidden");
       panel.hidePopup();
       await hidden;
     }
+  };
+
+  try {
+    await BrowserTestUtils.withNewTab("data:text/plain,hi", async browser => {
+      await showSelectionMenu(browser);
+      Assert.ok(
+        document.getElementById("ai-action-button").hidden,
+        "AI action is hidden before choosing a provider"
+      );
+      await hidePanel();
+    });
+
+    await SpecialPowers.pushPrefEnv({
+      set: [["browser.ml.chat.provider", "http://localhost:8080"]],
+    });
+
+    try {
+      await BrowserTestUtils.withNewTab("data:text/plain,hi", async browser => {
+        await showSelectionMenu(browser);
+        Assert.ok(
+          !document.getElementById("ai-action-button").hidden,
+          "AI action is shown after choosing a provider"
+        );
+        await hidePanel();
+      });
+    } finally {
+      await SpecialPowers.popPrefEnv();
+    }
+  } finally {
+    await hidePanel();
     await SpecialPowers.popPrefEnv();
   }
 });

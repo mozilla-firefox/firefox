@@ -547,7 +547,7 @@ Preferences.addSetting({
   deps: [AI_CONTROL_DEFAULT, AI_CONTROL_SIDEBAR_CHATBOT, CHATBOT_PROVIDER],
   visible: ({ aiControlDefault, aiControlSidebarChatbot }) =>
     canShowAiFeature(aiControlSidebarChatbot, aiControlDefault) &&
-    lazy.GenAI.canOfferChatbot,
+    lazy.GenAI.canShowChatEntrypoint,
   onUserChange(checked) {
     recordHighlightToSearchToggle("ai", checked);
     onHighlightToSearchActionChange(checked);
