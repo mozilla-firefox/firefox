@@ -12,12 +12,17 @@ android {
 }
 
 dependencies {
-    implementation project(':components:lib-publicsuffixlist')
-    implementation project(':components:support-base')
-    implementation project(':components:support-utils')
+    api project(':components:lib-publicsuffixlist')
+    api project(':components:support-base')
+    api project(':components:support-utils')
 
-    implementation libs.androidx.core
-    implementation libs.kotlinx.coroutines
+    api libs.androidx.core
+    api libs.androidx.lifecycle.common
+    api libs.kotlinx.coroutines.core
+
+    implementation libs.androidx.annotation
+
+    runtimeOnly libs.kotlinx.coroutines
 
     testImplementation project(':components:support-test')
     testImplementation project(':components:support-test-fakes')
@@ -29,14 +34,10 @@ dependencies {
     testImplementation libs.kotlinx.coroutines.test
     testImplementation libs.robolectric
 
-    androidTestImplementation project(':components:support-android-test')
-
     androidTestImplementation libs.androidx.test.core
     androidTestImplementation libs.androidx.test.junit
-    androidTestImplementation libs.androidx.test.rules
-    androidTestImplementation libs.androidx.test.runner
 
-    androidTestRuntimeOnly libs.okhttp
+    androidTestRuntimeOnly libs.androidx.test.runner
 }
 
 apply from: '../../../common-config.gradle'

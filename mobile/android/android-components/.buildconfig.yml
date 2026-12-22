@@ -3007,7 +3007,6 @@ projects:
     - components:concept-storage
     - components:concept-storage-bookmarks
     - components:lib-publicsuffixlist
-    - components:support-android-test
     - components:support-base
     - components:support-test
     - components:support-test-fakes
