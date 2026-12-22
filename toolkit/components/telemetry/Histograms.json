@@ -1037,32 +1037,6 @@
     "n_buckets": 15,
     "description": "BACKGROUND THUMBNAILS: Time it took to draw the capture's window to canvas (ms)"
   },
-  "STORAGE_ACCESS_GRANTED_COUNT": {
-    "record_in_processes": ["main", "content"],
-    "products": ["firefox", "fennec"],
-    "expires_in_version": "never",
-    "releaseChannelCollection": "opt-out",
-    "kind": "categorical",
-    "labels": [
-      "StorageGranted",
-      "StorageAccessAPI",
-      "OpenerAfterUI",
-      "Opener",
-      "Redirect",
-      "RedirectTracker",
-      "Navigation",
-      "StorageGranted_CT",
-      "StorageAccessAPI_CT",
-      "OpenerAfterUI_CT",
-      "Opener_CT",
-      "Redirect_CT",
-      "RedirectTracker_CT",
-      "Navigation_CT"
-    ],
-    "description": "A count of the granted storage access. ('StorageGranted' = There was a storage access granted, 'StorageAccessAPI' = the storage access was granted by the storage access API, 'OpenerAfterUserInteraction' = the storage access was granted due to the heuristic 'OpenerAfterUserInteraction', 'Opener' = the storage access was granted due to the heuristic 'Opener', 'Redirect' = the storage access was granted due to the heuristic 'Redirect', 'RedirectTracker' = the storage access was granted due to the heuristic 'RedirectTracker'.) Note, StorageGranted is used as a baseline measurement, which should be the sum of all other measurements.",
-    "alert_emails": ["tihuang@mozilla.com", "seceng-telemetry@mozilla.com"],
-    "bug_numbers": [1668199, 1918127, 1940904]
-  },
   "VIDEO_PLAY_TIME_MS": {
     "record_in_processes": ["main", "content"],
     "products": ["firefox"],

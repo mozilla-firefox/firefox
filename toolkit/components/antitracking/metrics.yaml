@@ -236,13 +236,13 @@ contentblocking:
     bugs:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=1668199
       - https://bugzilla.mozilla.org/show_bug.cgi?id=1940904
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2089158
     data_reviews:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=1668199
       - https://bugzilla.mozilla.org/show_bug.cgi?id=1940904
     notification_emails:
       - privacy-team@mozilla.org
     expires: never
-    telemetry_mirror: h#STORAGE_ACCESS_GRANTED_COUNT
 
   storage_access_remaining_days:
     type: custom_distribution

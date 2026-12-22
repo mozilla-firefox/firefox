@@ -4,19 +4,7 @@
 
 "use strict";
 
-const LABEL_STORAGE_GRANTED = 0;
-const LABEL_STORAGE_ACCESS_API = 1;
-const LABEL_OPENER_AFTER_UI = 2;
-const LABEL_OPENER = 3; // Retired label, kept for the index.
-const LABEL_REDIRECT = 4;
-const LABEL_REDIRECT_TRACKER = 5; // Retired label, kept for the index.
-const LABEL_NAVIGATION = 6;
-const LABEL_CT_OFFSET = 7;
-
 function clearTelemetry() {
-  // STORAGE_ACCESS_GRANTED_COUNT is still a Legacy Telemetry probe, see
-  // bug 2061972, so its snapshot still needs clearing here.
-  Services.telemetry.getSnapshotForHistograms("main", true /* clear */);
   Services.fog.testResetFOG();
 }
 
@@ -42,7 +30,6 @@ function getExpectedExpiredDaysFromPref(pref) {
 }
 
 async function testTelemetry(
-  aProbeInParent,
   aExpectedCnt,
   aExpectedCntTracker,
   aLabel,
@@ -56,53 +43,40 @@ async function testTelemetry(
   );
   cbts.observe(null, "idle-daily", null);
 
-  let storageAccessGrantedHistogram;
+  let storageAccessGrantedValue;
 
   // Wait until the telemetry probe appears.
-  await TestUtils.waitForCondition(() => {
-    let histograms;
-    if (aProbeInParent) {
-      histograms = Services.telemetry.getSnapshotForHistograms(
-        "main",
-        false /* clear */
-      ).parent;
-    } else {
-      histograms = Services.telemetry.getSnapshotForHistograms(
-        "main",
-        false /* clear */
-      ).content;
-    }
-    storageAccessGrantedHistogram = histograms.STORAGE_ACCESS_GRANTED_COUNT;
+  await TestUtils.waitForCondition(async () => {
+    await Services.fog.testFlushAllChildren();
+
+    storageAccessGrantedValue =
+      Glean.contentblocking.storageAccessGrantedCount.testGetValue();
+
     return (
-      !!storageAccessGrantedHistogram &&
-      storageAccessGrantedHistogram.values[LABEL_STORAGE_GRANTED] ==
-        aExpectedCnt &&
-      storageAccessGrantedHistogram.values[
-        LABEL_STORAGE_GRANTED + LABEL_CT_OFFSET
-      ] == aExpectedCntTracker
+      !!storageAccessGrantedValue &&
+      storageAccessGrantedValue.StorageGranted == aExpectedCnt &&
+      storageAccessGrantedValue.StorageGranted_CT == aExpectedCntTracker
     );
   });
 
   is(
-    storageAccessGrantedHistogram.values[LABEL_STORAGE_GRANTED],
+    storageAccessGrantedValue.StorageGranted,
     aExpectedCnt,
     "There should be expected storage access granted count in telemetry."
   );
   is(
-    storageAccessGrantedHistogram.values[aLabel],
+    storageAccessGrantedValue[aLabel],
     1,
     "There should be one reason count in telemetry."
   );
 
   is(
-    storageAccessGrantedHistogram.values[
-      LABEL_STORAGE_GRANTED + LABEL_CT_OFFSET
-    ],
+    storageAccessGrantedValue.StorageGranted_CT,
     aExpectedCntTracker,
     "There should be expected storage access granted count in telemetry."
   );
   is(
-    storageAccessGrantedHistogram.values[aLabel + LABEL_CT_OFFSET],
+    storageAccessGrantedValue[aLabel + "_CT"],
     1,
     "There should be one reason count in telemetry."
   );
@@ -132,7 +106,6 @@ add_setup(async function () {
         "privacy.restrict3rdpartystorage.userInteractionRequiredForHosts",
         "tracking.example.com,tracking.example.org",
       ],
-      ["toolkit.telemetry.ipcBatchTimeout", 0],
       // Explicity set the expiration time to 29 days to avoid an intermittent
       // issue that we could get 30 days of expiration time if we test the
       // telemetry too soon.
@@ -230,13 +203,7 @@ add_task(async function testTelemetryForStorageAccessAPI() {
 
   // The storage access permission will be expired in 29 days, so the expected
   // index in the telemetry probe would be 29.
-  await testTelemetry(
-    false,
-    1,
-    1,
-    LABEL_STORAGE_ACCESS_API,
-    expectedExpiredDays
-  );
+  await testTelemetry(1, 1, "StorageAccessAPI", expectedExpiredDays);
   await cleanup();
 });
 
@@ -340,7 +307,7 @@ add_task(async function testTelemetryForUserInteractionHeuristic() {
 
   // The storage access permission will be expired in 29 days, so the expected
   // index in the telemetry probe would be 29.
-  await testTelemetry(false, 1, 1, LABEL_OPENER_AFTER_UI, expectedExpiredDays);
+  await testTelemetry(1, 1, "OpenerAfterUI", expectedExpiredDays);
   await cleanup();
 });
 
@@ -404,6 +371,6 @@ add_task(async function testTelemetryForNavigationHeuristic() {
 
   // The storage access permission will be expired in 29 days, so the expected
   // index in the telemetry probe would be 29.
-  await testTelemetry(true, 1, 1, LABEL_NAVIGATION, expectedExpiredDays);
+  await testTelemetry(1, 1, "Navigation", expectedExpiredDays);
   await cleanup();
 });
