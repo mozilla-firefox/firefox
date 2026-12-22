@@ -3083,9 +3083,11 @@ class PresShell final : public nsStubDocumentObserver,
      *
      * @param aEvent            The handled event.
      * @param aStatus           The status of aEvent.  Must not be nullptr.
+     *                          Set to nsEventStatus_eConsumeNoDefault when an
+     *                          Escape keydown is handled by a close watcher.
      */
     MOZ_CAN_RUN_SCRIPT void FinalizeHandlingEvent(WidgetEvent* aEvent,
-                                                  const nsEventStatus* aStatus);
+                                                  nsEventStatus* aStatus);
 
     /**
      * AutoCurrentEventInfoSetter() pushes and pops current event info of

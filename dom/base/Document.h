@@ -2164,9 +2164,10 @@ class Document : public nsINode,
 
   /**
    * Process any active CloseWatchers in the document, such
-   * as fullscreen elements, popovers, dialogs.
+   * as fullscreen elements, popovers, dialogs. Returns whether a close
+   * watcher handled the request.
    */
-  MOZ_CAN_RUN_SCRIPT void ProcessCloseRequest();
+  MOZ_CAN_RUN_SCRIPT bool ProcessCloseRequest();
 
   /**
    * When pointer events on the document occur, close the top-most

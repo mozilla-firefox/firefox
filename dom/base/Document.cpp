@@ -16221,13 +16221,14 @@ size_t Document::CountFullscreenElements() const {
   return count;
 }
 
-MOZ_CAN_RUN_SCRIPT void Document::ProcessCloseRequest() {
+MOZ_CAN_RUN_SCRIPT bool Document::ProcessCloseRequest() {
   if (RefPtr win = GetInnerWindow()) {
     if (win->IsFullyActive()) {
       RefPtr manager = win->EnsureCloseWatcherManager();
-      manager->ProcessCloseRequest();
+      return manager->ProcessCloseRequest();
     }
   }
+  return false;
 }
 
 already_AddRefed<Promise> Document::ExitFullscreen(ErrorResult& aRv) {

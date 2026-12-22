@@ -49,6 +49,8 @@ skip-if = [
   "os == 'mac' && os_version == '15.30' && arch == 'aarch64'",
 ]
 
+["browser_fullscreen_escape_closes_dialog.js"]
+
 ["browser_fullscreen_from_minimize.js"]
 skip-if = [
   "os == 'linux' && os_version == '22.04' && arch == 'x86_64' && display == 'wayland'", # Bug 1818795
