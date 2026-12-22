@@ -13,6 +13,7 @@ topsrcdir = os.path.dirname(os.path.dirname(os.path.dirname(__file__)))
 FORCE_LIST = (
     "fmt",
     "function2",
+    "google/protobuf",
     "rlbox/rlbox_sandbox.hpp",
     "unicode",
     "mozpkix",
