@@ -13,9 +13,6 @@
 
     <dimen name="adaptive_icon_drawable_dimen">108dp</dimen> <!-- Specified in AdaptiveIconDrawable docs. -->
 
-    <dimen name="preference_padding_horizontal">16dp</dimen>
-    <dimen name="preference_padding_vertical">12dp</dimen>
-
     <dimen name="urlinput_height">57dp</dimen>
 
     <dimen name="browser_toolbar_height">56dp</dimen>

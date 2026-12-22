@@ -306,7 +306,6 @@ private val settingsParentMap =
         Screen.Settings.Page.Licenses to Screen.Settings.Page.Mozilla,
         Screen.Settings.Page.CrashList to Screen.Settings.Page.Mozilla,
         Screen.Settings.Page.Locale to Screen.Settings.Page.General,
-        Screen.Settings.Page.PrivacyExceptionsRemove to Screen.Settings.Page.PrivacyExceptions,
         Screen.Settings.Page.SearchRemove to Screen.Settings.Page.SearchList,
         Screen.Settings.Page.SearchAdd to Screen.Settings.Page.SearchList,
         Screen.Settings.Page.SearchAutocompleteList to Screen.Settings.Page.SearchAutocomplete,

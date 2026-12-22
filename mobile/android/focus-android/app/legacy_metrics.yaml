@@ -1661,9 +1661,13 @@ tracking_protection_exceptions:
         type: quantity
   selected_items_removed:
     type: event
-    description: The user has removed the selected items from exceptions list.
+    description: |
+      The user has removed items from the exceptions list. Since each exception has its own remove button
+      (bug 2108352), it is recorded once for each removed exception. Before, it was recorded once for the items
+      selected on a separate remove screen.
     bugs:
       - https://github.com/mozilla-mobile/focus-android/issues/5753
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2108352
     data_reviews:
       - https://github.com/mozilla-mobile/focus-android/pull/5758
       - https://github.com/mozilla-mobile/focus-android/pull/7906
@@ -1675,7 +1679,7 @@ tracking_protection_exceptions:
     expires: never
     extra_keys:
       list_size:
-        description: The number of selected items removed.
+        description: The number of items removed, always 1 since bug 2108352.
         type: quantity
 
 notifications:

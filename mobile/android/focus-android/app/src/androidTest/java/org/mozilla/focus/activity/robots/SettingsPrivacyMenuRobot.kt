@@ -4,22 +4,15 @@
 
 package org.mozilla.focus.activity.robots
 
-import androidx.test.espresso.Espresso.onView
-import androidx.test.espresso.Espresso.openActionBarOverflowOrOptionsMenu
-import androidx.test.espresso.action.ViewActions.click
-import androidx.test.espresso.assertion.ViewAssertions.matches
-import androidx.test.espresso.matcher.ViewMatchers.withId
-import androidx.test.espresso.matcher.ViewMatchers.withText
 import androidx.test.uiautomator.UiObject
 import androidx.test.uiautomator.UiScrollable
 import androidx.test.uiautomator.UiSelector
-import org.hamcrest.CoreMatchers.containsString
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.mozilla.focus.R
+import org.mozilla.focus.exceptions.ExceptionsTestTags
 import org.mozilla.focus.helpers.TestHelper.getStringResource
-import org.mozilla.focus.helpers.TestHelper.getTargetContext
 import org.mozilla.focus.helpers.TestHelper.mDevice
 import org.mozilla.focus.helpers.TestHelper.packageName
 import org.mozilla.focus.helpers.TestHelper.waitingTime
@@ -120,21 +113,16 @@ class SettingsPrivacyMenuRobot {
     }
 
     fun verifyExceptionURL(url: String) {
-        waitForExceptionsList()
-        onView(withId(R.id.domainView)).check(matches(withText(containsString(url))))
+        composeRow(ExceptionsTestTags.ROW, url)
     }
 
+    /** Removes the first exception with its remove button. */
     fun removeException() {
-        // The overflow menu only shows "Remove", and so only exists, once the exceptions are loaded.
-        waitForExceptionsList()
-        openActionBarOverflowOrOptionsMenu(getTargetContext)
-        onView(withText("Remove")).perform(click())
-        onView(withId(R.id.checkbox)).perform(click())
-        onView(withId(R.id.remove)).perform(click())
+        clickExceptionsControl(ExceptionsTestTags.REMOVE)
     }
 
     fun removeAllExceptions() {
-        onView(withId(R.id.removeAllExceptions)).perform(click())
+        clickExceptionsControl(ExceptionsTestTags.REMOVE_ALL)
     }
 
     class Transition {
@@ -158,11 +146,11 @@ class SettingsPrivacyMenuRobot {
 
 private const val MAX_SCROLL_SWIPES = 5
 
-private fun waitForExceptionsList() {
-    assertTrue(
-        "Exceptions list not shown",
-        mDevice.findObject(UiSelector().resourceId("$packageName:id/domainView")).waitForExists(waitingTime),
-    )
+/** Waits for the exceptions control with [testTag] to be shown and enabled, then clicks it. */
+private fun clickExceptionsControl(testTag: String) {
+    val control = mDevice.findObject(UiSelector().resourceId(testTag).enabled(true))
+    assertTrue("'$testTag' not shown", control.waitForExists(waitingTime))
+    control.click()
 }
 
 private fun privacySettingsList() = UiScrollable(UiSelector().resourceId(PrivacySecuritySettingsTestTags.LIST))
