@@ -212,7 +212,7 @@ static CellISizeInfo GetISizeInfo(gfxContext* aRenderingContext,
   }
 
   auto minISize = stylePos->MinISize(aWM, anchorResolutionParams);
-  if (nsIFrame::ToExtremumLength(*maxISize)) {
+  if (nsIFrame::ToExtremumLength(*minISize)) {
     if (!aIsCell || minISize->BehavesLikeStretchOnInlineAxis()) {
       minISize = AnchorResolvedSizeHelper::Zero();
     } else if (minISize->IsFitContent() || minISize->IsFitContentFunction()) {
