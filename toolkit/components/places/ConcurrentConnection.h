@@ -181,6 +181,8 @@ class ConcurrentConnection final : public nsIObserver,
   bool mIsClosing = false;
   bool mPlacesIsInitialized = false;
   bool mRetryOpening = true;
+  // Set when opening is requested while the previous connection is closing.
+  bool mOpenAfterClose = false;
   bool mIsShuttingDown = false;
 
   // mIsConnectionReady is only changed on the main-thread, though it may be
