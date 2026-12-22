@@ -30,6 +30,10 @@ support-files = ["data/font.woff"]
 
 ["test_tracking_db_service.js"]
 
+["test_tracking_db_service_tracker_hosts.js"]
+
+["test_tracking_db_service_upgrade.js"]
+
 ["test_url_classifier_allow_list_category_pref_migration.js"]
 
 ["test_user_interaction_pref.js"]

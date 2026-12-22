@@ -17677,6 +17677,8 @@ interface nsITrackingDBService extends nsISupports {
   clearSince(since: i64): Promise<any>;
   /** <!-- binding_to(idl, method, XPIDL_nsITrackingDBService_getEventsByDateRange) --> */
   getEventsByDateRange(dateFrom: i64, dateTo: i64): Promise<any>;
+  /** <!-- binding_to(idl, method, XPIDL_nsITrackingDBService_getTrackerHostsByDateRange) --> */
+  getTrackerHostsByDateRange(dateFrom: i64, dateTo: i64): Promise<any>;
   /** <!-- binding_to(idl, method, XPIDL_nsITrackingDBService_sumAllEvents) --> */
   sumAllEvents(): Promise<any>;
   /** <!-- binding_to(idl, method, XPIDL_nsITrackingDBService_getEarliestRecordedDate) --> */

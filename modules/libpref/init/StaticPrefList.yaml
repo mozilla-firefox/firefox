@@ -1506,6 +1506,19 @@
   value: true
   mirror: always
 
+# Number of days for which TrackingDBService keeps the domains of blocked
+# trackers, so that embedders can list the trackers blocked over a date range.
+# Only list-based types (trackers, tracking cookies, social trackers,
+# fingerprinters and cryptominers) have recorded domains. This excludes
+# bounce trackers and suspicious fingerprinters.
+# 0 disables recording them and removes any recorded ones. Does not affect the
+# daily tracker counts. Has no effect unless
+# browser.contentblocking.database.enabled is also true.
+- name: browser.contentblocking.database.trackerHosts.retentionDays
+  type: int32_t
+  value: 0
+  mirror: never
+
 # How many recent block/unblock actions per origins we remember in the
 # Content Blocking log for each top-level window.
 - name: browser.contentblocking.originlog.length

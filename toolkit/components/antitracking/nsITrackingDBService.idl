@@ -45,6 +45,21 @@ interface nsITrackingDBService : nsISupports
   Promise getEventsByDateRange(in int64_t dateFrom, in int64_t dateTo);
 
   /**
+   * Fetch the hosts of blocked trackers from the content blocking database,
+   * with the number of times each was blocked per tracker type in the range.
+   * Only recorded while browser.contentblocking.database.trackerHosts.retentionDays is above 0.
+   * Hosts are recorded only for list-based types (trackers, tracking cookies,
+   * social trackers, fingerprinters and cryptominers). This excludes bounce
+   * trackers and suspicious fingerprinters.
+   * @param dateFrom   a unix timestamp.
+   * @param dateTo     a unix timestamp.
+   * @return a promise resolving to the rows of the range, one per (host, type)
+   *         pair, with "host", "type" and "count" columns; "count" is summed
+   *         over the range. Resolves to an empty array when the retention is 0.
+   */
+  Promise getTrackerHostsByDateRange(in int64_t dateFrom, in int64_t dateTo);
+
+  /**
    * Return a count of all tracking events.
    */
   Promise sumAllEvents();
