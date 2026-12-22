@@ -12,10 +12,6 @@
 #include <time.h>
 #include <unistd.h>
 
-#ifdef MOZ_TSAN
-#  include <sanitizer/linux_syscall_hooks.h>
-#endif
-
 namespace mozilla {
 
 // TODO: Maybe share some of this with ConditionVariable_posix?
@@ -51,17 +47,10 @@ static inline long FutexSyscall(std::atomic<uint32_t>* aAddr, int aOp,
                                 uint32_t aVal,
                                 const struct timespec* aTimeout = nullptr,
                                 void* aAddr2 = nullptr, uint32_t aVal3 = 0) {
-#ifdef MOZ_TSAN
-  // Tell TSan we may block, so that it delivers signals (e.g. the profiler's
-  // SIGPROF) synchronously instead of deferring them until the next
-  // intercepted call.
-  __sanitizer_syscall_pre_futex(aAddr, aOp, aVal, aTimeout, aAddr2, aVal3);
-#endif
-  long r = syscall(SYS_futex, aAddr, aOp, aVal, aTimeout, aAddr2, aVal3);
-#ifdef MOZ_TSAN
-  __sanitizer_syscall_post_futex(r, aAddr, aOp, aVal, aTimeout, aAddr2, aVal3);
-#endif
-  return r;
+  // On TSan builds, the syscall() interposer reports this wait to TSan as a
+  // blocking call. Reporting it here too would run the interposer's
+  // instrumented entry inside TSan's blocking window, which can deadlock.
+  return syscall(SYS_futex, aAddr, aOp, aVal, aTimeout, aAddr2, aVal3);
 }
 
 template <>
