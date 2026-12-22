@@ -11,6 +11,7 @@
 #include "PangoAttrProxy.h"
 #include "mozilla/AutoRestore.h"
 #include "nsWindow.h"
+#include "prenv.h"
 
 namespace mozilla::widget {
 
@@ -253,6 +254,15 @@ void GtkIMContextProxy::SetSurrounding(const nsACString& aText,
   }
   gtk_im_context_set_surrounding(mContext, aText.Data(), lengthInBytes,
                                  cursorIndex);
+}
+
+const char* GtkIMContextProxy::GetEnv(const char* aEnv) const {
+  if (mEmulator) [[unlikely]] {
+    // XXX: We could add some way for the test to specify environment variables,
+    //      if we want to test IBus sync mode, etc. For now, always return null.
+    return nullptr;
+  }
+  return PR_GetEnv(aEnv);
 }
 
 /*****************************************************************************

@@ -687,6 +687,10 @@ class IMContextWrapper final : public TextEventDispatcherListener {
    */
   bool IsValidContext(const GtkIMContextProxy& aContext) const;
 
+  uint8_t GetIBusSyncMode() const;
+  bool GetFcitxBoolEnv(const char* aEnv) const;
+  bool IsFcitxInSyncMode() const;
+
   const char* GetCompositionStateName() {
     switch (mCompositionState) {
       case eCompositionState_NotComposing:

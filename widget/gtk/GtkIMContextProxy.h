@@ -81,6 +81,9 @@ class GtkIMContextProxy final {
   MOZ_CAN_RUN_SCRIPT void SetSurrounding(const nsACString& aText,
                                          uint32_t aCursorIndex) const;
 
+  // PR_GetEnv
+  [[nodiscard]] const char* GetEnv(const char* aEnv) const;
+
  private:
   ~GtkIMContextProxy();
 
