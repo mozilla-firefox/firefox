@@ -18,6 +18,8 @@ const lazy = XPCOMUtils.declareLazy({
   RemoteSettings: "resource://services-settings/remote-settings.sys.mjs",
   SearchDeviceType:
     "moz-src:///toolkit/components/uniffi-bindgen-gecko-js/components/generated/RustSearch.sys.mjs",
+  SearchDeviceTypeV3:
+    "moz-src:///toolkit/components/uniffi-bindgen-gecko-js/components/generated/RustSearch.sys.mjs",
   SearchEngineSelector:
     "moz-src:///toolkit/components/uniffi-bindgen-gecko-js/components/generated/RustSearch.sys.mjs",
   SearchUserEnvironment:
@@ -233,7 +235,7 @@ export class SearchEngineSelector {
           experiment: experiment ?? "",
           appName: this.#convertApplicationName(appName, platform),
           version,
-          deviceType: lazy.SearchDeviceType.NONE,
+          deviceType: lazy.SearchDeviceTypeV3.NONE,
         })
       );
       refinedSearchConfig.engines = refinedSearchConfig.engines.filter(
