@@ -2055,6 +2055,12 @@
   align-items: baseline;
   flex: 1 1 var(--urlbarview-url-flex-basis);
   min-width: 0;
+
+  .urlbarView-row:not([has-url], [has-reason], [has-explanation]) &,
+  .urlbarView-row:is([type="remotetab"], [sponsored]):not([selected], :hover, [menu-trigger]) &,
+  .urlbarView:not([action-override]) .urlbarView-row[type="switchtab"] & {
+    visibility: collapse;
+  }
 }
 
 .urlbarView-reason {
