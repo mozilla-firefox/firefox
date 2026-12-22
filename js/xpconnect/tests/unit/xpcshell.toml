@@ -204,6 +204,7 @@ support-files = [
 ["test_defineESModuleGetters.js"]
 
 ["test_defineESModuleGetters_options.js"]
+prefs = ["security.chrome_baseline_csp.enabled=false"]
 
 ["test_defineESModuleGetters_options_worker.js"]
 skip-if = [
@@ -237,6 +238,7 @@ skip-if = [
 ["test_getObjectPrincipal.js"]
 
 ["test_import_attributes.js"]
+prefs = ["security.chrome_baseline_csp.enabled=false"]
 
 ["test_import_attributes_worker.js"]
 skip-if = [
