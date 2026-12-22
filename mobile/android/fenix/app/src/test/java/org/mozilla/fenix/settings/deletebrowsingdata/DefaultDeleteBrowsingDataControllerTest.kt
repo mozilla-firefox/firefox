@@ -5,14 +5,11 @@
 package org.mozilla.fenix.settings.deletebrowsingdata
 
 import io.mockk.Ordering
-import io.mockk.Runs
 import io.mockk.coEvery
 import io.mockk.coJustRun
 import io.mockk.coVerify
 import io.mockk.every
-import io.mockk.just
 import io.mockk.mockk
-import io.mockk.slot
 import io.mockk.spyk
 import io.mockk.verify
 import kotlin.test.assertIs
@@ -31,7 +28,6 @@ import mozilla.components.concept.storage.HistoryStorage
 import mozilla.components.feature.downloads.DownloadsUseCases
 import mozilla.components.feature.tabs.TabsUseCases
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.mozilla.fenix.components.AppStore
@@ -49,6 +45,18 @@ class DefaultDeleteBrowsingDataControllerTest {
     private val permissionStorage: PermissionStorage = mockk(relaxed = true)
     private val store = BrowserStore()
     private val engine: Engine = mockk(relaxed = true)
+    private val recordingEngine =
+        object : Engine by engine {
+            var translationOptions: ModelManagementOptions? = null
+
+            override fun manageTranslationsLanguageModel(
+                options: ModelManagementOptions,
+                onSuccess: () -> Unit,
+                onError: (Throwable) -> Unit,
+            ) {
+                translationOptions = options
+            }
+        }
     private val appStore: AppStore = mockk(relaxed = true)
     private val settings: Settings = mockk(relaxed = true)
 
@@ -74,7 +82,7 @@ class DefaultDeleteBrowsingDataControllerTest {
                             appStore = appStore,
                             browserStore = store,
                         ),
-                    engine = engine,
+                    engine = recordingEngine,
                     settings = settings,
                     coroutineContext = testDispatcher,
                 )
@@ -94,25 +102,14 @@ class DefaultDeleteBrowsingDataControllerTest {
     @Test
     fun deleteBrowsingHistory() =
         runTest(testDispatcher) {
-            val onSuccessSlot = slot<() -> Unit>()
-            val onErrorSlot = slot<(Throwable) -> Unit>()
-            every {
-                engine.clearTrackingProtectionData(
-                    onSuccess = capture(onSuccessSlot),
-                    onError = capture(onErrorSlot),
-                )
-            } answers { onSuccessSlot.captured.invoke() }
-
             controller.deleteBrowsingHistory()
 
             coVerify(ordering = Ordering.ORDERED) {
                 historyStorage.deleteEverything()
                 store.dispatch(EngineAction.PurgeHistoryAction)
                 store.dispatch(RecentlyClosedAction.RemoveAllClosedTabAction)
-                engine.clearTrackingProtectionData(onSuccess = any(), onError = any())
+                engine.clearTrackingProtectionData()
             }
-            assertTrue(onSuccessSlot.isCaptured)
-            assertTrue(onErrorSlot.isCaptured)
         }
 
     @Test
@@ -134,34 +131,16 @@ class DefaultDeleteBrowsingDataControllerTest {
     @Test
     fun deleteCachedFiles() =
         runTest(testDispatcher) {
-            val onSuccessSlot = slot<() -> Unit>()
-            val onErrorSlot = slot<(Throwable) -> Unit>()
-
-            every {
-                engine.manageTranslationsLanguageModel(
-                    options = any(),
-                    onSuccess = capture(onSuccessSlot),
-                    onError = capture(onErrorSlot),
-                )
-            } just Runs
-
             controller.deleteCachedFiles()
 
-            verify {
-                engine.manageTranslationsLanguageModel(
-                    options =
-                        ModelManagementOptions(
-                            operation = ModelOperation.DELETE,
-                            operationLevel = OperationLevel.CACHE,
-                        ),
-                    onSuccess = any(),
-                    onError = any(),
-                )
-                engine.clearData(Engine.BrowsingData.select(Engine.BrowsingData.ALL_CACHES))
-            }
-
-            assertTrue(onSuccessSlot.isCaptured)
-            assertTrue(onErrorSlot.isCaptured)
+            assertEquals(
+                ModelManagementOptions(
+                    operation = ModelOperation.DELETE,
+                    operationLevel = OperationLevel.CACHE,
+                ),
+                recordingEngine.translationOptions,
+            )
+            verify { engine.clearData(Engine.BrowsingData.select(Engine.BrowsingData.ALL_CACHES)) }
         }
 
     @Test
