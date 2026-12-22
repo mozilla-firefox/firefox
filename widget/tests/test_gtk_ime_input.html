@@ -676,5 +676,39 @@ add_task(function test_bug2061489() {
   ], "XIM dead key input");
 });
 
+// In some cases, Wayland cancels the composition then sends a commit signal
+// from filtering one key press. In such cases, we shouldn't fire duplicate
+// keydown/composition/input events.
+add_task(function test_bug2069667_and_bug2108442() {
+  emulator.setContextID("wayland");
+  emulator.sendKeyPress(GDK_KEY_dead_grave, () => {
+    emulator.sendPreeditStartSignal();
+    emulator.sendPreeditChangedSignal("`", 1);
+    return true;
+  });
+  emulator.sendKeyRelease(GDK_KEY_dead_grave, true);
+  emulator.sendKeyPress(" ", () => {
+    emulator.sendPreeditChangedSignal("", 0);
+    emulator.sendPreeditEndSignal();
+    emulator.sendCommitSignal("`");
+    return true;
+  });
+  emulator.sendKeyRelease(" ", false);
+  is(input.value, "`", "Final value is correct.");
+  checkEvents([
+    {type:"keydown", key:"Dead"},
+    {type:"compositionstart", data:""},
+    {type:"compositionupdate", data:"`"},
+    {type:"input", data:"`"},
+    {type:"keyup", key:"Dead"},
+    // FIXME: This should be Process
+    {type:"keydown", key:" "},
+    {type:"input", data:"`"},
+    {type:"compositionend", data:"`"},
+    {type:"input", data:"`"},
+    {type:"keyup", key:" "},
+  ], "Composition is canceled and then string is committed while filtering keypress");
+});
+
 </script>
 </body>

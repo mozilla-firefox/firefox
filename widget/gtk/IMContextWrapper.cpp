@@ -2226,9 +2226,9 @@ bool IMContextWrapper::MaybeDispatchKeyEventAsProcessedByIME(
     return false;
   }
 
-  if (!mIsKeySnooped &&
-      ((!mHandlingKeyEvent && !mPendingKeyEvents.HasNonProcessedEvents()) ||
-       (mHandlingKeyEvent && mKeyboardEventWasDispatched))) {
+  if ((!mIsKeySnooped && !mHandlingKeyEvent &&
+       !mPendingKeyEvents.HasNonProcessedEvents()) ||
+      (mHandlingKeyEvent && mKeyboardEventWasDispatched)) {
     return true;
   }
 
