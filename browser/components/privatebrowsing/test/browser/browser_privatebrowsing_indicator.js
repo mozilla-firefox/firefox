@@ -4,7 +4,6 @@
 
 "use strict";
 
-const LABELED_INDICATOR_SELECTOR = ".private-browsing-indicator-with-label";
 const BUTTON_INDICATOR_SELECTOR = ".private-browsing-indicator-button";
 
 // The private browsing indicator button lives in two possible spots:
@@ -123,9 +122,7 @@ add_task(async function test_indicator_with_menubar_shown() {
 add_task(async function test_indicator_not_shown_in_normal_window() {
   const win = await BrowserTestUtils.openNewBrowserWindow();
 
-  const indicators = win.document.querySelectorAll(
-    `${LABELED_INDICATOR_SELECTOR}, ${BUTTON_INDICATOR_SELECTOR}`
-  );
+  const indicators = win.document.querySelectorAll(BUTTON_INDICATOR_SELECTOR);
   ok(indicators.length, "Found indicator elements to check");
 
   for (const indicator of indicators) {
@@ -138,10 +135,6 @@ add_task(async function test_indicator_not_shown_in_normal_window() {
   await BrowserTestUtils.closeWindow(win);
 });
 
-// The button + info panel below are gated on the design-refresh pref, so the
-// tests set it explicitly rather than relying on the channel default.
-const NOVA_PREF = "browser.nova.enabled";
-
 function getVisibleIndicatorButton(win) {
   return [...win.document.querySelectorAll(BUTTON_INDICATOR_SELECTOR)].find(
     el => BrowserTestUtils.isVisible(el)
@@ -151,7 +144,6 @@ function getVisibleIndicatorButton(win) {
 // In a private window, the icon-only indicator button is shown and clicking it
 // opens the info panel with a title, body copy, and learn-more link.
 add_task(async function test_indicator_button_opens_panel() {
-  await SpecialPowers.pushPrefEnv({ set: [[NOVA_PREF, true]] });
   let win = await BrowserTestUtils.openNewBrowserWindow({ private: true });
 
   let button = getVisibleIndicatorButton(win);
@@ -180,13 +172,11 @@ add_task(async function test_indicator_button_opens_panel() {
   await hidden;
 
   await BrowserTestUtils.closeWindow(win);
-  await SpecialPowers.popPrefEnv();
 });
 
 // Clicking the button again while the panel is open dismisses it, and the button
 // reflects the open state via the [open] attribute while the panel is showing.
 add_task(async function test_indicator_button_toggles_closed() {
-  await SpecialPowers.pushPrefEnv({ set: [[NOVA_PREF, true]] });
   let win = await BrowserTestUtils.openNewBrowserWindow({ private: true });
 
   let button = getVisibleIndicatorButton(win);
@@ -214,12 +204,10 @@ add_task(async function test_indicator_button_toggles_closed() {
   );
 
   await BrowserTestUtils.closeWindow(win);
-  await SpecialPowers.popPrefEnv();
 });
 
 // Clicking the learn-more link inside the panel dismisses it.
 add_task(async function test_indicator_link_closes_panel() {
-  await SpecialPowers.pushPrefEnv({ set: [[NOVA_PREF, true]] });
   let win = await BrowserTestUtils.openNewBrowserWindow({ private: true });
 
   let button = getVisibleIndicatorButton(win);
@@ -245,15 +233,12 @@ add_task(async function test_indicator_link_closes_panel() {
 
   win.openTrustedLinkIn = originalOpen;
   await BrowserTestUtils.closeWindow(win);
-  await SpecialPowers.popPrefEnv();
 });
 
 // The indicator button is not shown in a regular (non-private) window.
 add_task(async function test_indicator_button_not_in_regular_window() {
-  await SpecialPowers.pushPrefEnv({ set: [[NOVA_PREF, true]] });
   Assert.ok(
     !getVisibleIndicatorButton(window),
     "No indicator button in a regular window"
   );
-  await SpecialPowers.popPrefEnv();
 });

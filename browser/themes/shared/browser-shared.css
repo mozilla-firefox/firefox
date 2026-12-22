@@ -1060,39 +1060,7 @@ menupopup::part(drop-indicator) {
 
 /* Private browsing indicator */
 
-.private-browsing-indicator-with-label {
-  align-items: center;
-  margin-inline: var(--space-small);
-
-  :root:not([privatebrowsingmode="temporary"]) &,
-  #navigator-toolbox:not([tabs-hidden]) #nav-bar > & {
-    display: none;
-  }
-
-  #navigator-toolbox[tabs-hidden] #nav-bar > & {
-    margin-inline-end: var(--space-medium);
-
-    /* Hide the private browsing indicator
-    label when vertical tabs are enabled */
-    > .private-browsing-indicator-label {
-      display: none;
-    }
-  }
-
-  /* Nova replaces this labeled indicator with the icon-only button. */
-  @media -moz-pref("browser.nova.enabled") {
-    display: none;
-  }
-}
-
-.private-browsing-indicator-icon {
-  list-style-image: url("chrome://global/skin/icons/indicator-private-browsing.svg");
-  width: var(--icon-size);
-  height: var(--icon-size);
-}
-
-/* The icon-only indicator button opens an info panel; it replaces the labeled
-   indicator when the design-refresh pref is enabled. */
+/* The icon-only indicator button opens an info panel. */
 .private-browsing-indicator-button {
   list-style-image: url("chrome://browser/skin/privatebrowsing/pbm-logo.svg");
   border-radius: var(--border-radius-medium);
@@ -1106,10 +1074,6 @@ menupopup::part(drop-indicator) {
 
   :root:not([privatebrowsingmode="temporary"]) &,
   #navigator-toolbox:not([tabs-hidden]) #nav-bar > & {
-    display: none;
-  }
-
-  @media not -moz-pref("browser.nova.enabled") {
     display: none;
   }
 

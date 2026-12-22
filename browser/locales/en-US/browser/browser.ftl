@@ -1662,13 +1662,6 @@ data-reporting-notification-button =
     .label = Choose What I Share
     .accesskey = C
 
-# Label for the indicator shown in the private browsing window titlebar.
-private-browsing-indicator-label = Private browsing
-
-# Tooltip for the indicator shown in the private browsing window titlebar.
-private-browsing-indicator-tooltip =
-    .tooltiptext = Private browsing
-
 # Tooltip for the private browsing indicator button that opens the info panel.
 private-browsing-indicator-button =
     .tooltiptext = Private browsing info
