@@ -14,6 +14,7 @@ registerCleanupFunction(async function () {
 });
 
 add_task(async function test_date_container() {
+  await PlacesUtils.history.clear();
   let library = await promiseLibrary();
   info("Ensure date containers under History cannot be cut but can be deleted");
 
@@ -81,12 +82,12 @@ add_task(async function test_date_container() {
   // Execute the delete command and check visit has been removed.
   const promiseURIRemoved = PlacesTestUtils.waitForNotification(
     "page-removed",
-    events => events[0].url === TEST_URI.spec
+    events => events.some(e => e.url === TEST_URI.spec)
   );
   PO._places.controller.doCommand("cmd_delete");
   const removeEvents = await promiseURIRemoved;
   Assert.ok(
-    removeEvents[0].isRemovedFromStore,
+    removeEvents.find(e => e.url === TEST_URI.spec).isRemovedFromStore,
     "isRemovedFromStore should be true"
   );
 
