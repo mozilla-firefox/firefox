@@ -3969,21 +3969,6 @@
         "why": ""
       },
       "enabled": false,
-      "id": "438674be-8ca8-40db-bae9-de78781645cb",
-      "issuerName": "MIGwMQswCQYDVQQGEwJVUzEWMBQGA1UEChMNRW50cnVzdCwgSW5jLjE5MDcGA1UECxMwd3d3LmVudHJ1c3QubmV0L0NQUyBpcyBpbmNvcnBvcmF0ZWQgYnkgcmVmZXJlbmNlMR8wHQYDVQQLExYoYykgMjAwNiBFbnRydXN0LCBJbmMuMS0wKwYDVQQDEyRFbnRydXN0IFJvb3QgQ2VydGlmaWNhdGlvbiBBdXRob3JpdHk=",
-      "last_modified": 1757617168015,
-      "schema": 1757350848431,
-      "serialNumber": "AIZmsCrBy1RAAAAAAFHTWJw="
-    },
-    {
-      "details": {
-        "bug": "https://bugzilla.mozilla.org/show_bug.cgi?id=1987472",
-        "created": "",
-        "name": "",
-        "who": "",
-        "why": ""
-      },
-      "enabled": false,
       "id": "936c78c6-41e6-4de9-ac19-69096be77277",
       "issuerName": "MIG+MQswCQYDVQQGEwJVUzEWMBQGA1UEChMNRW50cnVzdCwgSW5jLjEoMCYGA1UECxMfU2VlIHd3dy5lbnRydXN0Lm5ldC9sZWdhbC10ZXJtczE5MDcGA1UECxMwKGMpIDIwMDkgRW50cnVzdCwgSW5jLiAtIGZvciBhdXRob3JpemVkIHVzZSBvbmx5MTIwMAYDVQQDEylFbnRydXN0IFJvb3QgQ2VydGlmaWNhdGlvbiBBdXRob3JpdHkgLSBHMg==",
       "last_modified": 1757617168010,
@@ -14219,5 +14204,5 @@
       "serialNumber": "TXxtAQ=="
     }
   ],
-  "timestamp": 1797465540404
+  "timestamp": 1797874801745
 }
