@@ -4447,7 +4447,7 @@ static inline bool TransferBufferToString(JSStringBuilder& sb, JSString* str,
  */
 enum EncodeResult { Encode_Failure, Encode_BadUri, Encode_Success };
 
-// Bug 1403318: GCC sometimes inlines this Encode function rather than the
+// Bug 1403911: GCC sometimes inlines this Encode function rather than the
 // caller Encode function. Annotate both functions with MOZ_NEVER_INLINE resp.
 // MOZ_ALWAYS_INLINE to ensure we get the desired inlining behavior.
 template <typename CharT>
