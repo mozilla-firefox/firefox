@@ -201,6 +201,9 @@ js_source_paths:
     - browser/components/miniwindow
     - js/xpconnect/loader
     - remote/marionette
+    - services/settings/Attachments.sys.mjs
+    - services/settings/remote-settings.sys.mjs
+    - services/settings/RemoteSettingsClient.sys.mjs
     - testing/mochitest/BrowserTestUtils
     - testing/mochitest/tests/SimpleTest/SimpleTest.js
     - testing/mochitest/tests/SimpleTest/EventUtils.js

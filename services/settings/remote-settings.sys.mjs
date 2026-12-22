@@ -91,6 +91,9 @@ function cacheProxy(target) {
   });
 }
 
+/**
+ * Default entry filter, which evaluates the JEXL expression of entries.
+ */
 class JexlFilter {
   constructor(environment, collectionName) {
     this._environment = environment;
@@ -157,10 +160,13 @@ function remoteSettingsFunction() {
   };
 
   /**
-   * RemoteSettings constructor.
+   * Returns the Remote Settings client of the specified collection, creating
+   * it on the first call.
    *
+   * @alias RemoteSettings
    * @param {string} collectionName The remote settings identifier
-   * @param {object} options Advanced options
+   * @param {object} [options] Advanced options, see the
+   *   `RemoteSettingsClient` constructor.
    * @returns {RemoteSettingsClient} An instance of a Remote Settings client.
    */
   const remoteSettings = function (collectionName, options) {
@@ -184,6 +190,10 @@ function remoteSettingsFunction() {
   /**
    * Internal helper to retrieve existing instances of clients or new instances
    * with default options if possible, or `null` if bucket/collection are unknown.
+   *
+   * @param {string} bucketName
+   * @param {string} collectionName
+   * @returns {Promise<RemoteSettingsClient|null>}
    */
   async function _client(bucketName, collectionName) {
     // Check if a client was registered for this bucket/collection. Potentially
@@ -248,9 +258,7 @@ function remoteSettingsFunction() {
    * If the bundle is already being processed by a client, it waits for the ongoing process
    * to complete.
    *
-   * @async
-   * @function pullStartupBundle
-   * @memberof remoteSettings
+   * @alias RemoteSettings.pullStartupBundle
    * @returns {Promise<Array<string>>} A promise that resolves to an array of imported collections identifiers.
    *
    * @throws {Error} If the signature of any bundled changeset is invalid.
@@ -340,11 +348,12 @@ function remoteSettingsFunction() {
   /**
    * Main polling method, called by the ping mechanism.
    *
-   * @param {object} options
-.  * @param {Object} options.expectedTimestamp (optional) The expected timestamp to be received — used by servers for cache busting.
-   * @param {string} options.trigger           (optional) label to identify what triggered this sync (eg. ``"timer"``, default: `"manual"`)
-   * @param {bool}   options.full              (optional) Ignore last polling status and fetch all changes (default: `false`)
-   * @returns {Promise} or throws error if something goes wrong.
+   * @alias RemoteSettings.pollChanges
+   * @param {object} [options]
+   * @param {string} [options.expectedTimestamp] The expected timestamp to be received — used by servers for cache busting.
+   * @param {string} [options.trigger] label to identify what triggered this sync (eg. `"timer"`, default: `"manual"`)
+   * @param {boolean} [options.full] Ignore last polling status and fetch all changes (default: `false`)
+   * @returns {Promise<void>} or throws error if something goes wrong.
    */
   remoteSettings.pollChanges = async ({
     expectedTimestamp,
@@ -506,7 +515,7 @@ function remoteSettingsFunction() {
     // Check if the server asked the clients to back off (for next poll).
     if (backoffSeconds) {
       lazy.console.info(
-        "Server asks clients to backoff for ${backoffSeconds} seconds"
+        `Server asks clients to backoff for ${backoffSeconds} seconds`
       );
       const backoffReleaseTime = Date.now() + backoffSeconds * 1000;
       lazy.gPrefs.setStringPref(
@@ -627,6 +636,9 @@ function remoteSettingsFunction() {
    * When enabled, all existing and future clients will pull data from
    * the `*-preview` buckets. This allows developers and QA to test their
    * changes before publishing them for all clients.
+   *
+   * @alias RemoteSettings.enablePreviewMode
+   * @param {boolean} enabled
    */
   remoteSettings.enablePreviewMode = enabled => {
     // Set the flag for future clients.
@@ -641,8 +653,10 @@ function remoteSettingsFunction() {
    * Returns an object with polling status information and the list of
    * known remote settings collections.
    *
-   * @param {object} options
-   * @param {boolean?} options.localOnly (optional) If set to `true`, do not contact the server.
+   * @alias RemoteSettings.inspect
+   * @param {object} [options]
+   * @param {boolean} [options.localOnly] If set to `true`, do not contact the server.
+   * @returns {Promise<object>}
    */
   remoteSettings.inspect = async (options = {}) => {
     const { localOnly = false } = options;
@@ -724,6 +738,9 @@ function remoteSettingsFunction() {
 
   /**
    * Delete all local data, of every collection.
+   *
+   * @alias RemoteSettings.clearAll
+   * @returns {Promise<void>}
    */
   remoteSettings.clearAll = async () => {
     const { collections } = await remoteSettings.inspect();
@@ -742,6 +759,8 @@ function remoteSettingsFunction() {
 
   /**
    * Startup function called from nsBrowserGlue.
+   *
+   * @alias RemoteSettings.init
    */
   remoteSettings.init = () => {
     lazy.console.info("Initialize Remote Settings");

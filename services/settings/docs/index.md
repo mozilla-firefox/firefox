@@ -31,6 +31,14 @@ for (const entry of data) {
 The `id` and `last_modified` (timestamp) attributes are assigned by the server.
 :::
 
+### API Reference
+
+```{toctree}
+:maxdepth: 1
+
+api
+```
+
 ### Empty local database
 
 On new user profiles or for recently added use-cases, the local database will be empty until a synchronization with the server happens. Synchronizations are managed internally, and can sometimes be triggered minutes after browser starts.
