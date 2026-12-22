@@ -75,6 +75,8 @@ support-files = [
   "csp_iframe.sjs",
 ]
 
+["browser_aboutNetError_domainCorrection.js"]
+
 ["browser_aboutNetError_emptyResponse.js"]
 
 ["browser_aboutNetError_feltprivacy_illustrations.js"]
