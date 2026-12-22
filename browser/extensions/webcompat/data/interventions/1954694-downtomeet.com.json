@@ -1,0 +1,22 @@
+{
+  "label": "downtomeet.com",
+  "bugs": {
+    "1954694": {
+      "issue": "page-fails-to-load",
+      "matches": ["*://www.downtomeet.com/*"]
+    }
+  },
+  "interventions": [
+    {
+      "platforms": ["all"],
+      "replace_string_in_request": [
+        {
+          "find": "libraries=geometry,places\" async=\"\" defer=\"\"",
+          "replace": "libraries=geometry,places\"",
+          "types": ["main_frame"],
+          "urls": ["*://www.downtomeet.com/*"]
+        }
+      ]
+    }
+  ]
+}
