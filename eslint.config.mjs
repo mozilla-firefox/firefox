@@ -565,6 +565,20 @@ let config = [
     },
   },
   {
+    name: "no-test-only-hooks",
+    files: wrapPaths({ paths: ["**"], excludedExtensions: ["json"] }),
+    ignores: [
+      "**/test*/**",
+      // RegExpExecForTest implements RegExp.prototype.test.
+      "js/src/builtin/RegExp.js",
+      "layout/tools/reftest/**",
+    ],
+    plugins: { mozilla },
+    rules: {
+      "mozilla/no-test-only-hooks": "warn",
+    },
+  },
+  {
     name: "preferences-heading-level-via-config",
     // Remove once typechecking is enabled and violations fail patches
     files: [

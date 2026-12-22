@@ -86,6 +86,8 @@ let plugin = {
     "no-redeclare-with-import-autofix": (
       await import("./rules/no-redeclare-with-import-autofix.mjs")
     ).default,
+    "no-test-only-hooks": (await import("./rules/no-test-only-hooks.mjs"))
+      .default,
     "no-throw-cr-literal": (await import("./rules/no-throw-cr-literal.mjs"))
       .default,
     "no-useless-parameters": (await import("./rules/no-useless-parameters.mjs"))
