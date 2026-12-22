@@ -20,6 +20,7 @@ import mozilla.components.concept.engine.EngineSession
 import mozilla.components.feature.search.widget.BaseVoiceSearchActivity
 import mozilla.components.support.test.mock
 import mozilla.components.support.test.robolectric.testContext
+import mozilla.components.support.utils.SwitchTabIntent
 import mozilla.telemetry.glean.testing.GleanTestRule
 import org.junit.Rule
 import org.junit.Test
@@ -113,6 +114,112 @@ internal class ExternalIntentNavigationTest {
 
         assertFalse(result)
         assertEquals(Screen.Home(), activity.components.appStore.state.screen)
+    }
+
+    @Test
+    fun `GIVEN a tab other than the selected one WHEN switching to it THEN select it, navigate to it and return true`() {
+        val requestedTabId = activity.components.tabsUseCases.addTab(url = "https://mozilla.com", private = true)
+        val selectedTabId = activity.components.tabsUseCases.addTab(url = "https://example.com", private = true)
+        assertEquals(selectedTabId, activity.components.store.state.selectedTabId)
+        val bundle = Bundle().apply { putString(SwitchTabIntent.EXTRA_TAB_ID, requestedTabId) }
+
+        val result = ExternalIntentNavigation.handleSwitchTab(bundle, activity)
+
+        assertTrue(result)
+        assertEquals(requestedTabId, activity.components.store.state.selectedTabId)
+        assertEquals(Screen.Browser(requestedTabId, false), appStore.state.screen)
+    }
+
+    @Test
+    fun `GIVEN an empty new tab being edited WHEN switching to another tab THEN remove the empty tab`() {
+        val requestedTabId = activity.components.tabsUseCases.addTab(url = "https://mozilla.com", private = true)
+        val emptyTabId = activity.components.tabsUseCases.addTab(url = "", private = true)
+        appStore.dispatch(AppAction.EditAction(emptyTabId))
+        val bundle = Bundle().apply { putString(SwitchTabIntent.EXTRA_TAB_ID, requestedTabId) }
+
+        val result = ExternalIntentNavigation.handleSwitchTab(bundle, activity)
+
+        assertTrue(result)
+        assertEquals(listOf(requestedTabId), activity.components.store.state.allTabs.map { it.id })
+        assertEquals(requestedTabId, activity.components.store.state.selectedTabId)
+        assertEquals(Screen.Browser(requestedTabId, false), appStore.state.screen)
+    }
+
+    @Test
+    fun `GIVEN a tab with a url being edited WHEN switching to another tab THEN keep the edited tab`() {
+        val requestedTabId = activity.components.tabsUseCases.addTab(url = "https://mozilla.com", private = true)
+        val editedTabId = activity.components.tabsUseCases.addTab(url = "https://example.com", private = true)
+        appStore.dispatch(AppAction.EditAction(editedTabId))
+        val bundle = Bundle().apply { putString(SwitchTabIntent.EXTRA_TAB_ID, requestedTabId) }
+
+        ExternalIntentNavigation.handleSwitchTab(bundle, activity)
+
+        assertEquals(setOf(requestedTabId, editedTabId), activity.components.store.state.allTabs.map { it.id }.toSet())
+        assertEquals(requestedTabId, activity.components.store.state.selectedTabId)
+    }
+
+    @Test
+    fun `GIVEN a tab that was closed WHEN switching to it THEN return false and leave the selection and screen alone`() {
+        appStore.dispatch(AppAction.ShowHomeScreen())
+        val closedTabId = activity.components.tabsUseCases.addTab(url = "https://mozilla.com", private = true)
+        val selectedTabId = activity.components.tabsUseCases.addTab(url = "https://example.com", private = true)
+        activity.components.tabsUseCases.removeTab(closedTabId)
+        val bundle = Bundle().apply { putString(SwitchTabIntent.EXTRA_TAB_ID, closedTabId) }
+
+        val result = ExternalIntentNavigation.handleSwitchTab(bundle, activity)
+
+        assertFalse(result)
+        assertEquals(selectedTabId, activity.components.store.state.selectedTabId)
+        assertEquals(Screen.Home(), appStore.state.screen)
+    }
+
+    @Test
+    fun `GIVEN no tab id WHEN switching tabs THEN return false`() {
+        assertFalse(ExternalIntentNavigation.handleSwitchTab(null, activity))
+        assertFalse(ExternalIntentNavigation.handleSwitchTab(Bundle(), activity))
+    }
+
+    @Test
+    fun `GIVEN a tab that was closed WHEN the app is opened with it THEN show the selected tab`() {
+        activity.settings.isFirstRun = false
+        val closedTabId = activity.components.tabsUseCases.addTab(url = "https://mozilla.com", private = true)
+        val selectedTabId = activity.components.tabsUseCases.addTab(url = "https://example.com", private = true)
+        activity.components.tabsUseCases.removeTab(closedTabId)
+        val bundle = Bundle().apply { putString(SwitchTabIntent.EXTRA_TAB_ID, closedTabId) }
+
+        ExternalIntentNavigation.handleAppNavigation(bundle, activity)
+
+        assertEquals(Screen.Browser(selectedTabId, false), appStore.state.screen)
+    }
+
+    @Test
+    fun `GIVEN a switch tab intent WHEN computing the navigation extras THEN keep the tab id`() {
+        val extras = Bundle().apply { putString(SwitchTabIntent.EXTRA_TAB_ID, "tab") }
+
+        val result = ExternalIntentNavigation.navigationExtras(SwitchTabIntent.ACTION_SWITCH_TAB, extras)
+
+        assertEquals("tab", result?.getString(SwitchTabIntent.EXTRA_TAB_ID))
+    }
+
+    @Test
+    fun `GIVEN an intent with another action WHEN computing the navigation extras THEN drop the tab id and keep the rest`() {
+        val extras =
+            Bundle().apply {
+                putString(SwitchTabIntent.EXTRA_TAB_ID, "tab")
+                putBoolean(IntentReceiverActivity.SEARCH_WIDGET_EXTRA, true)
+            }
+
+        val result = ExternalIntentNavigation.navigationExtras("android.intent.action.MAIN", extras)
+
+        assertNull(result?.getString(SwitchTabIntent.EXTRA_TAB_ID))
+        assertTrue(result?.getBoolean(IntentReceiverActivity.SEARCH_WIDGET_EXTRA) == true)
+        assertEquals("tab", extras.getString(SwitchTabIntent.EXTRA_TAB_ID))
+    }
+
+    @Test
+    fun `GIVEN no extras WHEN computing the navigation extras THEN return null`() {
+        assertNull(ExternalIntentNavigation.navigationExtras(SwitchTabIntent.ACTION_SWITCH_TAB, null))
+        assertNull(ExternalIntentNavigation.navigationExtras(null, null))
     }
 
     @Test

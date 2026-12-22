@@ -133,7 +133,10 @@ internal fun showHomeScreen(state: AppState, accessPoint: String): AppState {
 @VisibleForTesting
 internal fun lock(state: AppState, action: AppAction.Lock): AppState {
     if (state.screen is Screen.Locked) {
-        return state
+        if (action.bundle == null || action.bundle === state.screen.bundle) {
+            return state
+        }
+        return state.copy(screen = state.screen.copy(bundle = action.bundle))
     }
     val homeAccessPoint =
         if (state.screen is Screen.Home) {

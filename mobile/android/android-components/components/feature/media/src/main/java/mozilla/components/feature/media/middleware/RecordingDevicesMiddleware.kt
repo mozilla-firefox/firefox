@@ -16,6 +16,7 @@ import mozilla.components.browser.state.action.ContentAction
 import mozilla.components.browser.state.action.CustomTabListAction
 import mozilla.components.browser.state.action.TabListAction
 import mozilla.components.browser.state.state.BrowserState
+import mozilla.components.browser.state.state.TabSessionState
 import mozilla.components.concept.engine.media.RecordingDevice
 import mozilla.components.feature.media.R
 import mozilla.components.feature.media.notification.MediaNotificationChannel
@@ -24,6 +25,7 @@ import mozilla.components.lib.state.Store
 import mozilla.components.support.base.android.NotificationsDelegate
 import mozilla.components.support.base.android.OnPermissionGranted
 import mozilla.components.support.base.ids.SharedIdsHelper
+import mozilla.components.support.utils.SwitchTabIntent
 import mozilla.components.ui.icons.R as iconsR
 
 private const val NOTIFICATION_TAG = "mozac.feature.media.recordingDevices"
@@ -33,6 +35,15 @@ private const val PENDING_INTENT_TAG = "mozac.feature.media.pendingintent"
 /**
  * Middleware for displaying an ongoing notification while recording devices (camera, microphone) are used by web
  * content.
+ *
+ * Tapping the notification launches the app with [SwitchTabIntent.ACTION_SWITCH_TAB] and the ID of a recording tab in
+ * [SwitchTabIntent.EXTRA_TAB_ID], the selected tab if it is recording. The app has to handle that intent to bring the
+ * user to the tab, as it does for the media notification. The tab ID is kept up to date while the notification is
+ * showing, except after the user dismissed it: it then comes back with a reminder once the reminder delay has passed.
+ *
+ * @param context Android [Context] used to build and post the notification.
+ * @param notificationsDelegate [NotificationsDelegate] used to post the notification.
+ * @param scope [CoroutineScope] in which the reminder delay after a dismissal runs.
  */
 class RecordingDevicesMiddleware(
     private val context: Context,
@@ -40,16 +51,21 @@ class RecordingDevicesMiddleware(
     scope: CoroutineScope,
 ) : Middleware<BrowserState, BrowserAction> {
     private var isShowingNotification: Boolean = false
+    private var postedTabId: String? = null
+    private var postedIsReminder: Boolean = false
+
+    @Volatile private var isDismissed: Boolean = false
 
     @Volatile private var isRecording: Boolean = false
 
     @Volatile private var store: Store<BrowserState, BrowserAction>? = null
 
     private val dismissReceiver =
-        NotificationDismissedReceiver(context, scope) {
+        NotificationDismissedReceiver(context, scope, onDismissed = { isDismissed = true }) {
             store?.let {
                 synchronized(it) {
                     isShowingNotification = false
+                    isDismissed = false
                     process(it, true)
                 }
             }
@@ -83,6 +99,10 @@ class RecordingDevicesMiddleware(
                 .filter { device -> device.status == RecordingDevice.Status.RECORDING }
                 .distinctBy { device -> device.type }
 
+        val recordingTabs = store.state.tabs.filter { it.isRecording() }
+        val recordingTabId =
+            (recordingTabs.find { it.id == store.state.selectedTabId } ?: recordingTabs.firstOrNull())?.id
+
         val isUsingCamera = devices.find { it.type == RecordingDevice.Type.CAMERA } != null
         val isUsingMicrophone = devices.find { it.type == RecordingDevice.Type.MICROPHONE } != null
 
@@ -97,25 +117,34 @@ class RecordingDevicesMiddleware(
         updateNotification(
             recordingState,
             isReminder,
+            recordingTabId,
         )
     }
+
+    private fun TabSessionState.isRecording() =
+        content.recordingDevices.any { it.status == RecordingDevice.Status.RECORDING }
 
     @VisibleForTesting(otherwise = VisibleForTesting.PRIVATE)
     internal fun updateNotification(
         recordingState: RecordingState,
         isReminder: Boolean = false,
+        recordingTabId: String? = null,
     ) {
         isRecording = recordingState.isRecording
-        if (recordingState.isRecording && !isShowingNotification) {
+        if (recordingState.isRecording && shouldPostNotification(recordingTabId)) {
+            val showAsReminder = if (isShowingNotification) postedIsReminder else isReminder
             showNotification(
                 context,
                 recordingState,
                 notificationsDelegate,
-                isReminder,
+                showAsReminder,
+                recordingTabId,
             ) {
                 if (isRecording) {
                     dismissReceiver.register()
                     isShowingNotification = true
+                    postedTabId = recordingTabId
+                    postedIsReminder = showAsReminder
                 } else {
                     NotificationManagerCompat.from(context).cancel(NOTIFICATION_TAG, NOTIFICATION_ID)
                 }
@@ -123,7 +152,19 @@ class RecordingDevicesMiddleware(
         } else if (!recordingState.isRecording && isShowingNotification) {
             hideNotification()
             isShowingNotification = false
+            isDismissed = false
+            postedTabId = null
+            postedIsReminder = false
         }
+    }
+
+    /**
+     * Whether to post the notification: when it isn't showing, or when it is showing and still has to point at a
+     * different tab. A dismissed notification waits for its reminder instead.
+     */
+    private fun shouldPostNotification(recordingTabId: String?): Boolean {
+        if (!isShowingNotification) return true
+        return !isDismissed && recordingTabId != postedTabId
     }
 
     private fun hideNotification() {
@@ -136,6 +177,7 @@ class RecordingDevicesMiddleware(
         recordingState: RecordingState,
         notificationsDelegate: NotificationsDelegate,
         isReminder: Boolean = false,
+        recordingTabId: String? = null,
         onPermissionGranted: OnPermissionGranted,
     ) {
         val channelId = MediaNotificationChannel.ensureChannelExists(context)
@@ -143,6 +185,10 @@ class RecordingDevicesMiddleware(
         val intent =
             context.packageManager.getLaunchIntentForPackage(context.packageName)?.apply {
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK
+                if (recordingTabId != null) {
+                    action = SwitchTabIntent.ACTION_SWITCH_TAB
+                    putExtra(SwitchTabIntent.EXTRA_TAB_ID, recordingTabId)
+                }
             } ?: throw IllegalStateException("Package has no launcher intent")
 
         val pendingIntent =
@@ -180,6 +226,7 @@ class RecordingDevicesMiddleware(
                 .setCategory(NotificationCompat.CATEGORY_CALL)
                 .setContentIntent(pendingIntent)
                 .setOngoing(true)
+                .setOnlyAlertOnce(true)
                 .setDeleteIntent(dismissPendingIntent)
                 .build()
 

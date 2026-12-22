@@ -21,6 +21,7 @@ import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.test.runTest
 import mozilla.components.browser.state.action.ContentAction
 import mozilla.components.browser.state.action.CustomTabListAction
+import mozilla.components.browser.state.action.TabListAction
 import mozilla.components.browser.state.state.BrowserState
 import mozilla.components.browser.state.state.createCustomTab
 import mozilla.components.browser.state.state.createTab
@@ -32,6 +33,7 @@ import mozilla.components.support.test.any
 import mozilla.components.support.test.mock
 import mozilla.components.support.test.robolectric.testContext
 import mozilla.components.support.test.whenever
+import mozilla.components.support.utils.SwitchTabIntent
 import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
@@ -83,6 +85,102 @@ class RecordingDevicesMiddlewareTest {
         middleware.updateNotification(RecordingState.CameraAndMicrophone)
 
         assertEquals(1, notificationManager.size())
+    }
+
+    @Test
+    fun `notification content intent switches to the recording tab`() = runTest {
+        val realNotificationManager = testContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        val notificationManager = Shadows.shadowOf(realNotificationManager)
+        val middleware = RecordingDevicesMiddleware(testContext, notificationsDelegate, this)
+        val store =
+            BrowserStore(
+                initialState =
+                    BrowserState(
+                        tabs =
+                            listOf(
+                                createTab("https://www.mozilla.org", id = "mozilla"),
+                                createTab("https://example.com", id = "example"),
+                            ),
+                        selectedTabId = "mozilla",
+                    ),
+                middleware = listOf(middleware),
+            )
+
+        store.dispatch(
+            ContentAction.SetRecordingDevices(
+                sessionId = "example",
+                devices = listOf(RecordingDevice(RecordingDevice.Type.CAMERA, RecordingDevice.Status.RECORDING)),
+            )
+        )
+
+        val contentIntent = notificationManager.allNotifications.single().contentIntent
+        val intent = Shadows.shadowOf(contentIntent).savedIntent
+        assertEquals(SwitchTabIntent.ACTION_SWITCH_TAB, intent.action)
+        assertEquals("example", intent.getStringExtra(SwitchTabIntent.EXTRA_TAB_ID))
+    }
+
+    @Test
+    fun `notification content intent follows the recording tab while the notification is showing`() = runTest {
+        val realNotificationManager = testContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        val notificationManager = Shadows.shadowOf(realNotificationManager)
+        val middleware = RecordingDevicesMiddleware(testContext, notificationsDelegate, this)
+        val store =
+            BrowserStore(
+                initialState =
+                    BrowserState(
+                        tabs =
+                            listOf(
+                                createTab("https://www.mozilla.org", id = "a"),
+                                createTab("https://example.com", id = "b"),
+                            ),
+                        selectedTabId = "a",
+                    ),
+                middleware = listOf(middleware),
+            )
+        val recording = listOf(RecordingDevice(RecordingDevice.Type.CAMERA, RecordingDevice.Status.RECORDING))
+
+        store.dispatch(ContentAction.SetRecordingDevices(sessionId = "a", devices = recording))
+        store.dispatch(ContentAction.SetRecordingDevices(sessionId = "b", devices = recording))
+        store.dispatch(TabListAction.RemoveTabAction("a"))
+
+        val contentIntent = notificationManager.allNotifications.single().contentIntent
+        val intent = Shadows.shadowOf(contentIntent).savedIntent
+        assertEquals("b", intent.getStringExtra(SwitchTabIntent.EXTRA_TAB_ID))
+    }
+
+    @Test
+    fun `notification content intent prefers the selected tab among several recording tabs`() = runTest {
+        val realNotificationManager = testContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        val notificationManager = Shadows.shadowOf(realNotificationManager)
+        val middleware = RecordingDevicesMiddleware(testContext, notificationsDelegate, this)
+        val store =
+            BrowserStore(
+                initialState =
+                    BrowserState(
+                        tabs =
+                            listOf(
+                                createTab("https://www.mozilla.org", id = "a"),
+                                createTab("https://example.com", id = "b"),
+                            ),
+                        selectedTabId = "b",
+                    ),
+                middleware = listOf(middleware),
+            )
+        val recording = listOf(RecordingDevice(RecordingDevice.Type.CAMERA, RecordingDevice.Status.RECORDING))
+
+        store.dispatch(ContentAction.SetRecordingDevices(sessionId = "a", devices = recording))
+        store.dispatch(ContentAction.SetRecordingDevices(sessionId = "b", devices = recording))
+
+        fun postedTabId() =
+            Shadows.shadowOf(notificationManager.allNotifications.single().contentIntent)
+                .savedIntent
+                .getStringExtra(SwitchTabIntent.EXTRA_TAB_ID)
+
+        assertEquals("b", postedTabId())
+
+        store.dispatch(TabListAction.SelectTabAction("a"))
+
+        assertEquals("a", postedTabId())
     }
 
     @Test
@@ -356,6 +454,89 @@ class RecordingDevicesMiddlewareTest {
 
         store.dispatch(ContentAction.SetRecordingDevices(sessionId = "mozilla", devices = emptyList()))
         assertEquals(0, getDismissalReceiversCount(shadowApp))
+    }
+
+    @Test
+    fun `recording tab change does not re-post a dismissed notification before the reminder`() = runTest {
+        val realNotificationManager = testContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        val notificationManager = Shadows.shadowOf(realNotificationManager)
+        Shadows.shadowOf(testContext.packageManager).setNameForUid(Binder.getCallingUid(), testContext.packageName)
+        val middleware = RecordingDevicesMiddleware(testContext, notificationsDelegate, this)
+        val store =
+            BrowserStore(
+                initialState =
+                    BrowserState(
+                        tabs =
+                            listOf(
+                                createTab("https://www.mozilla.org", id = "a"),
+                                createTab("https://example.com", id = "b"),
+                            ),
+                        selectedTabId = "a",
+                    ),
+                middleware = listOf(middleware),
+            )
+        val recording = listOf(RecordingDevice(RecordingDevice.Type.CAMERA, RecordingDevice.Status.RECORDING))
+        store.dispatch(ContentAction.SetRecordingDevices(sessionId = "a", devices = recording))
+        store.dispatch(ContentAction.SetRecordingDevices(sessionId = "b", devices = recording))
+
+        testContext.sendBroadcast(Intent(ACTION_RECORDING_DEVICES_NOTIFICATION_DISMISSED))
+        Shadows.shadowOf(Looper.getMainLooper()).idle()
+
+        val initialText = Shadows.shadowOf(notificationManager.allNotifications.single()).contentText.toString()
+        store.dispatch(TabListAction.RemoveTabAction("a"))
+
+        val notification = notificationManager.allNotifications.single()
+        assertEquals(initialText, Shadows.shadowOf(notification).contentText.toString())
+        assertEquals(
+            "a",
+            Shadows.shadowOf(notification.contentIntent).savedIntent.getStringExtra(SwitchTabIntent.EXTRA_TAB_ID),
+        )
+
+        testScheduler.advanceTimeBy(6.minutes)
+
+        val reminder = notificationManager.allNotifications.single()
+        assertEquals(
+            "b",
+            Shadows.shadowOf(reminder.contentIntent).savedIntent.getStringExtra(SwitchTabIntent.EXTRA_TAB_ID),
+        )
+    }
+
+    @Test
+    fun `recording tab change keeps the reminder text of a reminder notification`() = runTest {
+        val realNotificationManager = testContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        val notificationManager = Shadows.shadowOf(realNotificationManager)
+        Shadows.shadowOf(testContext.packageManager).setNameForUid(Binder.getCallingUid(), testContext.packageName)
+        val middleware = RecordingDevicesMiddleware(testContext, notificationsDelegate, this)
+        val store =
+            BrowserStore(
+                initialState =
+                    BrowserState(
+                        tabs =
+                            listOf(
+                                createTab("https://www.mozilla.org", id = "a"),
+                                createTab("https://example.com", id = "b"),
+                            ),
+                        selectedTabId = "a",
+                    ),
+                middleware = listOf(middleware),
+            )
+        val recording = listOf(RecordingDevice(RecordingDevice.Type.CAMERA, RecordingDevice.Status.RECORDING))
+        store.dispatch(ContentAction.SetRecordingDevices(sessionId = "a", devices = recording))
+        store.dispatch(ContentAction.SetRecordingDevices(sessionId = "b", devices = recording))
+
+        testContext.sendBroadcast(Intent(ACTION_RECORDING_DEVICES_NOTIFICATION_DISMISSED))
+        Shadows.shadowOf(Looper.getMainLooper()).idle()
+        testScheduler.advanceTimeBy(6.minutes)
+        val reminderText = Shadows.shadowOf(notificationManager.allNotifications.single()).contentText.toString()
+
+        store.dispatch(TabListAction.RemoveTabAction("a"))
+
+        val notification = notificationManager.allNotifications.single()
+        assertEquals(reminderText, Shadows.shadowOf(notification).contentText.toString())
+        assertEquals(
+            "b",
+            Shadows.shadowOf(notification.contentIntent).savedIntent.getStringExtra(SwitchTabIntent.EXTRA_TAB_ID),
+        )
     }
 
     @Test

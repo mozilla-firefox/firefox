@@ -23,15 +23,21 @@ private val logger = Logger("NotificationDismissedReceiver")
 private const val NOTIFICATION_REMINDER_DELAY_MS = 5 * 60 * 1000L // 5 minutes
 
 /**
- * Listens for the recording devices notification being dismissed by the user and invokes [onDismissed] after a reminder
- * delay.
+ * Listens for the recording devices notification being dismissed by the user.
  *
  * A single instance is registered at most once at a time, so repeated calls to [register] do not leak receivers.
+ *
+ * @param context Android [Context] used to register the receiver.
+ * @param scope [CoroutineScope] in which the reminder delay runs.
+ * @param onDismissed Invoked right away when the user dismisses the notification.
+ * @param onReminderDue Invoked once the reminder delay has passed after a dismissal. It isn't invoked if the receiver
+ *   is unregistered before that.
  */
 internal class NotificationDismissedReceiver(
     private val context: Context,
     private val scope: CoroutineScope,
-    private val onDismissed: () -> Unit,
+    private val onDismissed: () -> Unit = {},
+    private val onReminderDue: () -> Unit,
 ) : BroadcastReceiver() {
     private var isRegistered = false
     private var reminderJob: Job? = null
@@ -39,6 +45,7 @@ internal class NotificationDismissedReceiver(
     override fun onReceive(context: Context, intent: Intent) {
         val callingAppInfo = context.packageManager.getNameForUid(Binder.getCallingUid())
         if (callingAppInfo.equals(context.packageName)) {
+            onDismissed()
             scheduleReminder()
         }
     }
@@ -49,7 +56,7 @@ internal class NotificationDismissedReceiver(
         reminderJob?.cancel()
         reminderJob = scope.launch {
             delay(NOTIFICATION_REMINDER_DELAY_MS)
-            onDismissed()
+            onReminderDue()
         }
     }
 

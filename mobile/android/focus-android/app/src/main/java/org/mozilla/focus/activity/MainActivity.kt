@@ -34,6 +34,7 @@ import mozilla.components.support.base.feature.UserInteractionHandler
 import mozilla.components.support.utils.DefaultDateTimeProvider
 import mozilla.components.support.utils.SafeIntent
 import mozilla.components.support.utils.StatusBarUtils
+import mozilla.components.support.utils.SwitchTabIntent
 import mozilla.telemetry.glean.private.NoExtras
 import org.mozilla.experiments.nimbus.internal.FeatureHolder
 import org.mozilla.focus.GleanMetrics.AppOpened
@@ -205,7 +206,7 @@ open class MainActivity : EdgeToEdgeActivity() {
                 override fun onPreDraw(): Boolean {
                     return if (currentTimeProvider() >= endTime) {
                         ExternalIntentNavigation.handleAppNavigation(
-                            bundle = safeIntent.extras,
+                            bundle = safeIntent.navigationExtras(),
                             context = this@MainActivity,
                         )
                         binding.container.viewTreeObserver.removeOnPreDrawListener(this)
@@ -298,7 +299,7 @@ open class MainActivity : EdgeToEdgeActivity() {
     }
 
     private fun handleAppRestoreFromBackground(intent: SafeIntent) {
-        if (intent.extras?.getString(BaseVoiceSearchActivity.SPEECH_PROCESSING).isNullOrEmpty()) {
+        if (!intent.hasExplicitDestination()) {
             val currentScreen = components.appStore.state.screen
             when (currentScreen) {
                 is Screen.Settings -> components.appStore.dispatch(AppAction.OpenSettings(page = currentScreen.page))
@@ -315,20 +316,26 @@ open class MainActivity : EdgeToEdgeActivity() {
         handleAppNavigation(intent)
     }
 
+    private fun SafeIntent.hasExplicitDestination() =
+        !extras?.getString(BaseVoiceSearchActivity.SPEECH_PROCESSING).isNullOrEmpty() ||
+            action == SwitchTabIntent.ACTION_SWITCH_TAB
+
     private fun handleAppNavigation(intent: SafeIntent) {
         components.appStore.dispatch(AppAction.ResetHomeAccessPoint)
 
         if (components.appStore.state.screen is Screen.Locked) {
-            components.appStore.dispatch(AppAction.Lock(intent.extras))
+            components.appStore.dispatch(AppAction.Lock(intent.navigationExtras()))
         } else if (settings.getAppLaunchCount() == 0) {
             setSplashScreenPreDrawListener(intent)
         } else {
             ExternalIntentNavigation.handleAppNavigation(
-                bundle = intent.extras,
+                bundle = intent.navigationExtras(),
                 context = this,
             )
         }
     }
+
+    private fun SafeIntent.navigationExtras(): Bundle? = ExternalIntentNavigation.navigationExtras(action, extras)
 
     private fun processEraseAction(intent: SafeIntent) {
         val fromNotificationAction = intent.getBooleanExtra(EXTRA_NOTIFICATION, false)

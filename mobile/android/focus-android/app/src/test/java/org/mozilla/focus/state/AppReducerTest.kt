@@ -4,12 +4,16 @@
 
 package org.mozilla.focus.state
 
+import android.os.Bundle
+import androidx.test.ext.junit.runners.AndroidJUnit4
 import mozilla.components.browser.state.search.SearchAccessPoint
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertSame
 import org.junit.Test
+import org.junit.runner.RunWith
 
+@RunWith(AndroidJUnit4::class)
 class AppReducerTest {
 
     @Test
@@ -93,6 +97,31 @@ class AppReducerTest {
 
         assertSame(initialState, expectedState)
         assertEquals(Screen.Locked(), expectedState.screen)
+    }
+
+    @Test
+    fun `test lock() with a bundle should replace the bundle when already in Locked`() {
+        val oldBundle = Bundle().apply { putString("key", "old") }
+        val newBundle = Bundle().apply { putString("key", "new") }
+        val initialState =
+            AppState(screen = Screen.Locked(bundle = oldBundle, homeAccessPoint = SearchAccessPoint.WIDGET))
+
+        val expectedState = lock(initialState, AppAction.Lock(newBundle))
+
+        assertEquals(
+            Screen.Locked(bundle = newBundle, homeAccessPoint = SearchAccessPoint.WIDGET),
+            expectedState.screen,
+        )
+    }
+
+    @Test
+    fun `test lock() without a bundle should keep the bundle when already in Locked`() {
+        val bundle = Bundle().apply { putString("key", "value") }
+        val initialState = AppState(screen = Screen.Locked(bundle = bundle))
+
+        val expectedState = lock(initialState, AppAction.Lock())
+
+        assertSame(initialState, expectedState)
     }
 
     @Test
