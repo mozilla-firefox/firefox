@@ -160,5 +160,11 @@ sealed class TrustPanelAction : Action {
 
         /** [Navigate] action dispatched when navigating to the IP protection settings screen. */
         data object IPProtectionSettings : Navigate()
+
+        /**
+         * [Navigate] action dispatched when navigating to Delete browsing data setting with only cookies and site data
+         * selected.
+         */
+        data object ClearCookiesAndSiteData : Navigate()
     }
 }

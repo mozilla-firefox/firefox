@@ -7,17 +7,21 @@ package org.mozilla.fenix.ui.efficiency.pageObjects
 import androidx.compose.ui.test.junit4.AndroidComposeTestRule
 import org.mozilla.fenix.helpers.HomeActivityIntentTestRule
 import org.mozilla.fenix.helpers.TestHelper.mDevice
+import org.mozilla.fenix.ui.efficiency.core.WaitPolicy
 import org.mozilla.fenix.ui.efficiency.helpers.BasePage
 import org.mozilla.fenix.ui.efficiency.helpers.Selector
 import org.mozilla.fenix.ui.efficiency.helpers.SwipeDirection
+import org.mozilla.fenix.ui.efficiency.navigation.PageObjectContract
+import org.mozilla.fenix.ui.efficiency.navigation.PageObjectKind
 import org.mozilla.fenix.ui.efficiency.selectors.ProtectionsDashboardSelectors
 
+@PageObjectContract(PageObjectKind.SELECTOR_ONLY)
 class ProtectionsDashboardPage(composeRule: AndroidComposeTestRule<HomeActivityIntentTestRule, *>) :
     BasePage(composeRule) {
     override val pageName = "ProtectionsDashboardPage"
 
-    // Not in PageContext and no nav edge: a transient bottom-sheet overlay only reachable from the tabs-tray pill once
-    // trackers have been blocked, which the graph can't express. Tests drive the entry via on.tabDrawer.
+    // A transient bottom sheet with no navigation edge. Tests reach it explicitly, from the tabs tray pill
+    // (on.tabDrawer.openTrackersBlockedDashboard()) or from the Trust Panel's 30-day row.
 
     override val selectorCatalog = ProtectionsDashboardSelectors
 
@@ -32,19 +36,32 @@ class ProtectionsDashboardPage(composeRule: AndroidComposeTestRule<HomeActivityI
         mozVerify(ProtectionsDashboardSelectors.TRACKERS_BLOCKED_LAST_30_DAYS_TITLE)
         mozVerify(ProtectionsDashboardSelectors.TOTAL_TRACKERS_BLOCKED_SUBTITLE)
         categories.forEach { mozVerify(it) }
-        return this
+        return verifyClearCookiesAndSiteDataButton()
     }
 
     /** Assert the dashboard's zero-state headline is displayed and no category rows are shown. */
     fun verifyZeroStateElements(): ProtectionsDashboardPage {
         mozVerify(ProtectionsDashboardSelectors.DASHBOARD_CLOSE_HANDLE)
         mozVerify(ProtectionsDashboardSelectors.EMPTY_30_DAY_TITLE)
+        verifyClearCookiesAndSiteDataButton()
         return verifyCategoriesNotShown(
             ProtectionsDashboardSelectors.CROSS_SITE_COOKIES_CATEGORY,
             ProtectionsDashboardSelectors.SOCIAL_MEDIA_TRACKERS_CATEGORY,
             ProtectionsDashboardSelectors.FINGERPRINTERS_CATEGORY,
             ProtectionsDashboardSelectors.TRACKING_CONTENT_CATEGORY,
         )
+    }
+
+    /** Assert the "Clear cookies and site data" row is displayed. */
+    fun verifyClearCookiesAndSiteDataButton(): ProtectionsDashboardPage {
+        mozVerify(ProtectionsDashboardSelectors.CLEAR_COOKIES_AND_SITE_DATA_BUTTON)
+        return this
+    }
+
+    /** Tap the "Clear cookies and site data" row, which opens Delete browsing data. */
+    fun openDeleteBrowsingData(): ProtectionsDashboardPage {
+        mozClick(ProtectionsDashboardSelectors.CLEAR_COOKIES_AND_SITE_DATA_BUTTON, WaitPolicy.Poll())
+        return this
     }
 
     /** Assert the rows of [categories] are not shown, as no trackers of theirs were blocked in the last 30 days. */

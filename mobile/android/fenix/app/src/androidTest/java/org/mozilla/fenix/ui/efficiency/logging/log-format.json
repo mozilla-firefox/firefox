@@ -97,6 +97,7 @@
         "taskPresentAfter",
         "verified"
       ],
+      "activityRecreation": ["testId", "taskId", "verified", "elapsedMs"],
       "environmentPreflight": ["testId", "requirements", "before", "after"],
       "environmentRestore": ["testId", "requirements", "before", "after"],
       "activityEnvironment": [

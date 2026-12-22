@@ -69,6 +69,21 @@ class TrustPanelNavigationMiddlewareTest {
     }
 
     @Test
+    fun `WHEN navigate to delete cookies and site data is dispatched THEN navigate to delete browsing data setting for only cookies and site data deletion`() =
+        runTest {
+            val store = createStore(scope = this)
+            store.dispatch(TrustPanelAction.Navigate.ClearCookiesAndSiteData)
+            testScheduler.advanceUntilIdle()
+
+            verify {
+                navController.navigate(
+                    TrustPanelFragmentDirections.actionGlobalDeleteBrowsingDataFragment(cookiesAndSiteDataOnly = true),
+                    null,
+                )
+            }
+        }
+
+    @Test
     fun `GIVEN browsing mode is normal WHEN security certificate action is dispatched THEN navigate to security certificate`() =
         runTest {
             val testSessionId = "session-id"

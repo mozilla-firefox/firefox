@@ -10,6 +10,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
+import androidx.annotation.VisibleForTesting
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -18,6 +19,8 @@ import androidx.compose.ui.platform.rememberNestedScrollInteropConnection
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat.Type.systemBars
 import androidx.fragment.compose.content
+import androidx.navigation.NavController
+import androidx.navigation.fragment.findNavController
 import androidx.navigation.fragment.navArgs
 import com.google.android.material.R as materialR
 import com.google.android.material.bottomsheet.BottomSheetBehavior
@@ -25,10 +28,14 @@ import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import mozilla.components.lib.state.ext.observeAsComposableState
 import mozilla.components.support.base.feature.ViewBoundFeatureWrapper
+import mozilla.telemetry.glean.private.NoExtras
+import org.mozilla.fenix.GleanMetrics.TrackingProtection
+import org.mozilla.fenix.NavGraphDirections
 import org.mozilla.fenix.R
 import org.mozilla.fenix.components.appstate.AppAction.BlockedTrackersAction.ClearTrackerCategoryHosts
 import org.mozilla.fenix.components.appstate.AppAction.BlockedTrackersAction.UpdateTrackerCategoryHosts
 import org.mozilla.fenix.components.appstate.blockedtrackers.TrackerCategoryHosts
+import org.mozilla.fenix.ext.nav
 import org.mozilla.fenix.ext.requireComponents
 import org.mozilla.fenix.ext.runIfFragmentIsAttached
 
@@ -80,9 +87,19 @@ class ProtectionsDashboardFragment : BottomSheetDialogFragment() {
                     trackersBlockedFeature.get()?.hideTrackerCategoryDetails()
                         ?: appStore.dispatch(ClearTrackerCategoryHosts)
                 },
+                onClearCookiesAndSiteDataClick = { clearCookiesAndSiteData(findNavController()) },
                 onDismiss = { dismiss() },
             )
         }
+    }
+
+    @VisibleForTesting
+    internal fun clearCookiesAndSiteData(navController: NavController) {
+        TrackingProtection.privacyReportClearCookiesTapped.record(NoExtras())
+        navController.nav(
+            R.id.global_protections_dashboard,
+            NavGraphDirections.actionGlobalDeleteBrowsingDataFragment(cookiesAndSiteDataOnly = true),
+        )
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {

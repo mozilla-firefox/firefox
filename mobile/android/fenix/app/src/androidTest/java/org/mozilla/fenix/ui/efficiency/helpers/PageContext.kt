@@ -27,6 +27,7 @@ import org.mozilla.fenix.ui.efficiency.pageObjects.MainMenuPage
 import org.mozilla.fenix.ui.efficiency.pageObjects.MicrosurveysPage
 import org.mozilla.fenix.ui.efficiency.pageObjects.NotificationPage
 import org.mozilla.fenix.ui.efficiency.pageObjects.OnboardingPage
+import org.mozilla.fenix.ui.efficiency.pageObjects.ProtectionsDashboardPage
 import org.mozilla.fenix.ui.efficiency.pageObjects.RecentlyClosedTabsPage
 import org.mozilla.fenix.ui.efficiency.pageObjects.SearchBarComponent
 import org.mozilla.fenix.ui.efficiency.pageObjects.SettingsAboutPage
@@ -92,6 +93,7 @@ class PageContext(val composeRule: AndroidComposeTestRule<HomeActivityIntentTest
     val microsurveys = MicrosurveysPage(composeRule)
     val notification = NotificationPage(composeRule)
     val onboarding = OnboardingPage(composeRule)
+    val protectionsDashboard = ProtectionsDashboardPage(composeRule)
 
     // ReaderViewPage is intentionally NOT registered here. The reader-view appearance controls are a
     // transient overlay reachable only on a reader-capable page via the toolbar toggle + Customize

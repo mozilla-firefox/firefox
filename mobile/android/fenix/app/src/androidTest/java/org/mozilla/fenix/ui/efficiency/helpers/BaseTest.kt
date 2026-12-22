@@ -20,10 +20,12 @@ import org.junit.rules.TestWatcher
 import org.junit.runner.Description
 import org.junit.runners.model.Statement
 import org.mozilla.fenix.ext.components
+import org.mozilla.fenix.helpers.ETPPolicy
 import org.mozilla.fenix.helpers.HomeActivityIntentTestRule
 import org.mozilla.fenix.helpers.IdlingResourceHelper.unregisterAllIdlingResources
 import org.mozilla.fenix.helpers.TestHelper.appContext
 import org.mozilla.fenix.helpers.TestHelper.exitMenu
+import org.mozilla.fenix.helpers.getETPPolicy
 import org.mozilla.fenix.helpers.perf.DetectMemoryLeaksRule
 import org.mozilla.fenix.ui.efficiency.logging.AttemptFinalization
 import org.mozilla.fenix.ui.efficiency.logging.DiagnosticFaultInjection
@@ -204,6 +206,10 @@ abstract class BaseTest(
                 val lifecycleTrace = ActivityLifecycleTrace.start(description.displayName)
                 try {
                     val cfg = currentExecutionContext.launchConfig
+                    check(cfg.etpPolicy != ETPPolicy.CUSTOM) {
+                        "ETP policy CUSTOM cannot be declared for ${description.displayName}: it only edits " +
+                            "preferences and never updates the engine, so it would be recorded but not enforced"
+                    }
                     _pageContext = null
                     requireAppDataCleanup("before", description.displayName)
                     RuntimeStateCleaner.restore("before", description.displayName)
@@ -220,6 +226,7 @@ abstract class BaseTest(
                                 shouldUseExpandedToolbar = cfg.shouldUseExpandedToolbar,
                                 isTabStripEnabled = cfg.isTabStripEnabled,
                                 isTabGroupsStripEnabled = cfg.isTabGroupsStripEnabled,
+                                etpPolicy = cfg.etpPolicy ?: getETPPolicy(appContext.components.settings),
                             )
                         ) {
                             it.activity
@@ -362,6 +369,39 @@ abstract class BaseTest(
         }
     }
 
+    /**
+     * Starts the test with these Delete browsing data choices saved, as the user would have left them in Settings.
+     *
+     * Call it from the test body: the harness resets every Delete browsing data choice before the body runs and again
+     * after it, so nothing set here outlives the test, even when it fails.
+     */
+    protected fun givenSavedDeleteBrowsingDataChoices(cookies: Boolean, openTabs: Boolean) {
+        check(_composeRule != null) {
+            "Saved Delete browsing data choices are reset before the test body runs: call this from the test or @Before"
+        }
+        appContext.components.settings.apply {
+            deleteCookies = cookies
+            deleteOpenTabs = openTabs
+        }
+    }
+
+    /**
+     * Recreates the screen the user is on, as Android does on a configuration change, and returns once the new screen
+     * is shown and Compose has settled.
+     */
+    protected fun recreateActivityAndWait() {
+        val recreated =
+            ActivityEnvironment.recreateAndAwaitResume(
+                testId = currentExecutionContext.testId,
+                original = composeRule.activity,
+                waitForIdle = { composeRule.waitForIdle() },
+            )
+        // Teardown acts on composeRule.activity, so a stale reference has to fail here rather than later.
+        check(composeRule.activity === recreated) {
+            "composeRule still points at the activity that was recreated instead of the one now resumed"
+        }
+    }
+
     // One context per test keeps the facade tied to the current rule without rebuilding every
     // page object and re-registering the navigation graph on every `on` access.
     protected val on: PageContext
@@ -476,9 +516,11 @@ abstract class BaseTest(
             }
             return existing
         }
+        val config = launchConfig()
         return EfficiencyExecutionContext(
                 testId = description.displayName,
-                launchConfig = launchConfig(),
+                launchConfig =
+                    config.copy(etpPolicy = description.getAnnotation(WithETP::class.java)?.policy ?: config.etpPolicy),
                 requirements = executionRequirements(description),
             )
             .also { _executionContext = it }

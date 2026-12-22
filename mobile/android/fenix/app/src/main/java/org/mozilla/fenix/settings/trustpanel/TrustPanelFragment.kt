@@ -461,6 +461,9 @@ class TrustPanelFragment : BottomSheetDialogFragment() {
                                 trackerCategoryHosts = blockedTrackersState.trackerCategoryHosts,
                                 onShowTrackerCategoryDetails = ::showTrackerCategoryDetails,
                                 onHideTrackerCategoryDetails = ::hideTrackerCategoryDetails,
+                                onClearCookiesAndSiteDataClick = {
+                                    store.dispatch(TrustPanelAction.Navigate.ClearCookiesAndSiteData)
+                                },
                                 onDismiss = {
                                     routeState = Route.TrackersPanel
                                 },

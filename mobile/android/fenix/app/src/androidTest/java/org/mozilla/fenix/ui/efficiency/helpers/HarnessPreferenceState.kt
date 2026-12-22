@@ -32,6 +32,12 @@ object HarnessPreferenceState {
         DeleteBrowsingDataOnQuitType.entries.forEach { type ->
             add(OwnedPreference("deleteOnQuit.${type.name.lowercase()}", type.getPreferenceKey(appContext)))
         }
+        add("deleteBrowsingData.cookies", R.string.pref_key_delete_cookies_now)
+        add("deleteBrowsingData.openTabs", R.string.pref_key_delete_open_tabs_now)
+        add("deleteBrowsingData.history", R.string.pref_key_delete_browsing_history_now)
+        add("deleteBrowsingData.caches", R.string.pref_key_delete_caches_now)
+        add("deleteBrowsingData.permissions", R.string.pref_key_delete_permissions_now)
+        add("deleteBrowsingData.downloads", R.string.pref_key_delete_downloads_now)
         add("httpsOnly.enabled", R.string.pref_key_https_only)
         add("httpsOnly.allTabs", R.string.pref_key_https_only_in_all_tabs)
         add("httpsOnly.privateTabs", R.string.pref_key_https_only_in_private_tabs)

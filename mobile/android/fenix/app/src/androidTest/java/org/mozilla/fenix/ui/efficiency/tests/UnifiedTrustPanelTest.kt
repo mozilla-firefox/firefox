@@ -9,15 +9,16 @@ import org.junit.Test
 import org.mozilla.fenix.customannotations.Critical
 import org.mozilla.fenix.customannotations.SmokeTest
 import org.mozilla.fenix.ext.components
+import org.mozilla.fenix.helpers.ETPPolicy
 import org.mozilla.fenix.helpers.TestAssetHelper.enhancedTrackingProtectionAsset
 import org.mozilla.fenix.helpers.TestAssetHelper.getGenericAsset
 import org.mozilla.fenix.helpers.TestAssetHelper.pinnedTrackersAsset
 import org.mozilla.fenix.helpers.TestHelper.appContext
 import org.mozilla.fenix.ui.efficiency.core.WaitPolicy
 import org.mozilla.fenix.ui.efficiency.helpers.BaseTest
+import org.mozilla.fenix.ui.efficiency.helpers.WithETP
 import org.mozilla.fenix.ui.efficiency.helpers.clearTrackingProtectionData
 import org.mozilla.fenix.ui.efficiency.helpers.withTrackersBlockedByHost
-import org.mozilla.fenix.ui.efficiency.pageObjects.ProtectionsDashboardPage
 import org.mozilla.fenix.ui.efficiency.selectors.ProtectionsDashboardSelectors
 import org.mozilla.fenix.ui.efficiency.selectors.UnifiedTrustPanelSelectors
 import org.mozilla.fenix.ui.efficiency.selectors.UnifiedTrustPanelSelectors.CLEAR_COOKIES_AND_SITE_DATA_BUTTON
@@ -164,7 +165,6 @@ class UnifiedTrustPanelTest : BaseTest() {
         ) {
             val customTabPage = "https://senglehardt.com/test/trackingprotection/test_pages/tracking_protection"
             val host = customTabPage.toUri().host.toString()
-            val protectionsDashboard = ProtectionsDashboardPage(composeRule)
 
             // The user opens a tracker-heavy, secure site in a custom tab.
             on.customTabs.launchCustomTab(customTabPage)
@@ -210,7 +210,7 @@ class UnifiedTrustPanelTest : BaseTest() {
                 UnifiedTrustPanelSelectors.TRACKERS_BLOCKED_LAST_30_DAYS_ROW,
                 WaitPolicy.Poll(),
             )
-            protectionsDashboard.verifyDashboardElements(ProtectionsDashboardSelectors.TRACKING_CONTENT_CATEGORY)
+            on.protectionsDashboard.verifyDashboardElements(ProtectionsDashboardSelectors.TRACKING_CONTENT_CATEGORY)
             on.unifiedTrustPanel.mozPressBack()
             on.unifiedTrustPanel.mozVerify(UnifiedTrustPanelSelectors.TRACKERS_PANEL_BLOCKED_ON_SITE_HEADER)
 
@@ -231,7 +231,6 @@ class UnifiedTrustPanelTest : BaseTest() {
                 "tracker-3.dummytracker.org",
                 "tracker-4.dummytracker.org",
             )
-        val protectionsDashboard = ProtectionsDashboardPage(composeRule)
 
         withTrackersBlockedByHost(
             "tracker-1.dummytracker.org",
@@ -254,7 +253,29 @@ class UnifiedTrustPanelTest : BaseTest() {
                 UnifiedTrustPanelSelectors.TRACKERS_BLOCKED_LAST_30_DAYS_ROW,
                 WaitPolicy.Poll(),
             )
-            protectionsDashboard.verifyTrackersBlockedLast30DaysCount(4)
+            on.protectionsDashboard.verifyTrackersBlockedLast30DaysCount(4)
+        }
+    }
+
+    @Test
+    @WithETP(ETPPolicy.STRICT)
+    fun verifyClearCookiesAndSiteDataFromTheTrustPanelDashboardOpensDeleteBrowsingDataTest() {
+        clearTrackingProtectionData()
+        val trackersPage = mockWebServer.pinnedTrackersAsset("tracker-1.dummytracker.org")
+
+        withTrackersBlockedByHost("tracker-1.dummytracker.org") {
+            on.browserPage.navigateToPage(trackersPage.url.toString())
+            on.browserPage.verifyPageContent(trackersPage.content)
+
+            on.unifiedTrustPanel.navigateToPage()
+            on.unifiedTrustPanel.openTrackersBlockedDetails()
+            on.unifiedTrustPanel.mozClick(
+                UnifiedTrustPanelSelectors.TRACKERS_BLOCKED_LAST_30_DAYS_ROW,
+                WaitPolicy.Poll(),
+            )
+            on.protectionsDashboard.verifyClearCookiesAndSiteDataButton().openDeleteBrowsingData()
+
+            on.settingsDeleteBrowsingData.verifyOnlyCookiesCheckBoxIsChecked().verifyDeleteBrowsingDataButtonIsEnabled()
         }
     }
 }

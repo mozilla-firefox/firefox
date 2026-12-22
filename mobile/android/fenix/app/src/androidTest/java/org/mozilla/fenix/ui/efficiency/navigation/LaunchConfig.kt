@@ -4,6 +4,8 @@
 
 package org.mozilla.fenix.ui.efficiency.navigation
 
+import org.mozilla.fenix.helpers.ETPPolicy
+
 /**
  * App launch/state a page is reached under. Mirrors the HomeActivityIntentTestRule flags on BaseTest, with the same
  * defaults — so LaunchConfig() equals the harness's normal launch. Declare a non-default value on a page's AppEntry
@@ -18,6 +20,7 @@ data class LaunchConfig(
     val shouldUseExpandedToolbar: Boolean = false,
     val isTabStripEnabled: Boolean = false,
     val isTabGroupsStripEnabled: Boolean = false,
+    val etpPolicy: ETPPolicy? = null,
 ) {
     /** Flat map for the structured log, so a trace records the app the test actually launched. */
     fun asMeta(): Map<String, Any?> =
@@ -30,5 +33,6 @@ data class LaunchConfig(
             "shouldUseExpandedToolbar" to shouldUseExpandedToolbar,
             "isTabStripEnabled" to isTabStripEnabled,
             "isTabGroupsStripEnabled" to isTabGroupsStripEnabled,
+            "etpPolicy" to etpPolicy?.name,
         )
 }

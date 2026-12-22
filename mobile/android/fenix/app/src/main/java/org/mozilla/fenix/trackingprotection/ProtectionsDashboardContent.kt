@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.foundation.verticalScroll
@@ -37,6 +38,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
@@ -45,6 +47,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
 import mozilla.components.compose.base.BottomSheetHandle
+import mozilla.components.compose.base.modifier.thenConditional
 import mozilla.components.compose.base.theme.PreviewThemeProvider
 import mozilla.components.compose.base.theme.Theme
 import mozilla.components.feature.protection.dashboard.TrackerCategory
@@ -54,6 +57,8 @@ import mozilla.components.ui.icons.R as iconsR
 import org.mozilla.fenix.R
 import org.mozilla.fenix.components.appstate.blockedtrackers.TrackerCategoryHosts
 import org.mozilla.fenix.components.appstate.blockedtrackers.totalCount
+import org.mozilla.fenix.components.menu.compose.MenuGroup
+import org.mozilla.fenix.components.menu.compose.MenuItem
 import org.mozilla.fenix.theme.FirefoxTheme
 import org.mozilla.fenix.utils.DELAY_MS_MAIN_MENU
 import org.mozilla.fenix.utils.DELAY_MS_SUB_MENU
@@ -74,6 +79,7 @@ import org.mozilla.fenix.utils.exitSubmenu
  *   no category is selected.
  * @param onShowTrackerCategoryDetails Invoked when a category's details view is shown.
  * @param onHideTrackerCategoryDetails Invoked when a category's details view is hidden or disposed.
+ * @param onClearCookiesAndSiteDataClick Invoked when the "Clear cookies and site data" row is clicked.
  * @param onDismiss Callback for when the user dismisses this panel (by pressing system back or from interacting with
  *   the bottom sheet handle).
  */
@@ -84,6 +90,7 @@ fun ProtectionsDashboardContent(
     trackerCategoryHosts: TrackerCategoryHosts?,
     onShowTrackerCategoryDetails: (TrackerCategory) -> Unit,
     onHideTrackerCategoryDetails: () -> Unit,
+    onClearCookiesAndSiteDataClick: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     var selectedCategory by rememberSaveable { mutableStateOf<TrackerCategory?>(null) }
@@ -137,6 +144,7 @@ fun ProtectionsDashboardContent(
                     trackersBlockedLast30Days = categories,
                     sheetShape = sheetShape,
                     onTrackerCategoryClick = { selectedCategory = it },
+                    onClearCookiesAndSiteDataClick = onClearCookiesAndSiteDataClick,
                     onDismiss = onDismiss,
                 )
             } else {
@@ -196,6 +204,7 @@ private fun ProtectionsDashboardSheet(
     trackersBlockedLast30Days: List<TrackersBlockedCategory>,
     sheetShape: Shape,
     onTrackerCategoryClick: (TrackerCategory) -> Unit,
+    onClearCookiesAndSiteDataClick: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     Box(
@@ -204,19 +213,26 @@ private fun ProtectionsDashboardSheet(
                 isTraversalGroup = true
             }
     ) {
-        TrackerProtectionDashboard(
-            modifier = Modifier.fillMaxWidth().semantics { traversalIndex = 0f },
-            totalTrackersBlockedAllTime = totalTrackersBlockedAllTime,
-            totalTrackersBlocked = trackersBlockedLast30Days.totalCount(),
-            sitesCount = 0, // We don't yet have an API to get this data from.
-            dataSavedMB = null, // We don't yet have an API to get this data from.
-            trackersBlocked = trackersBlockedLast30Days,
-            onTrackerCategoryClick = onTrackerCategoryClick,
-            contentPadding =
-                PaddingValues(
-                    top = FirefoxTheme.layout.size.static300 // handle height + its top padding
-                ),
-        )
+        Column(modifier = Modifier.fillMaxWidth().semantics { traversalIndex = 0f }) {
+            TrackerProtectionDashboard(
+                modifier = Modifier.fillMaxWidth(),
+                totalTrackersBlockedAllTime = totalTrackersBlockedAllTime,
+                totalTrackersBlocked = trackersBlockedLast30Days.totalCount(),
+                sitesCount = 0, // We don't yet have an API to get this data from.
+                dataSavedMB = null, // We don't yet have an API to get this data from.
+                trackersBlocked = trackersBlockedLast30Days,
+                onTrackerCategoryClick = onTrackerCategoryClick,
+                contentPadding =
+                    PaddingValues(
+                        top = FirefoxTheme.layout.size.static300 // handle height + its top padding
+                    ),
+            )
+
+            ClearCookiesAndSiteDataItem(
+                hasCategories = trackersBlockedLast30Days.isNotEmpty(),
+                onClick = onClearCookiesAndSiteDataClick,
+            )
+        }
 
         BottomSheetHandle(
             onRequestDismiss = onDismiss,
@@ -227,6 +243,34 @@ private fun ProtectionsDashboardSheet(
                     traversalIndex = 1f
                 },
         )
+    }
+}
+
+@Composable
+private fun ClearCookiesAndSiteDataItem(
+    hasCategories: Boolean,
+    onClick: () -> Unit,
+) {
+    Box(
+        modifier =
+            Modifier.thenConditional(
+                    modifier = Modifier.padding(top = FirefoxTheme.layout.space.static200),
+                    predicate = { !hasCategories },
+                )
+                .padding(
+                    start = FirefoxTheme.layout.space.dynamic200,
+                    end = FirefoxTheme.layout.space.dynamic200,
+                    bottom = FirefoxTheme.layout.space.static200,
+                )
+    ) {
+        MenuGroup {
+            MenuItem(
+                label = stringResource(R.string.tracker_protections_dashboard_clear_cookies_and_site_data),
+                beforeIconPainter = painterResource(iconsR.drawable.mozac_ic_delete_24),
+                afterIconPainter = painterResource(iconsR.drawable.mozac_ic_chevron_right_24),
+                onClick = onClick,
+            )
+        }
     }
 }
 
@@ -303,6 +347,7 @@ private fun ProtectionsDashboardContentPreview(@PreviewParameter(PreviewThemePro
                 trackerCategoryHosts = null,
                 onShowTrackerCategoryDetails = {},
                 onHideTrackerCategoryDetails = {},
+                onClearCookiesAndSiteDataClick = {},
                 onDismiss = {},
             )
         }

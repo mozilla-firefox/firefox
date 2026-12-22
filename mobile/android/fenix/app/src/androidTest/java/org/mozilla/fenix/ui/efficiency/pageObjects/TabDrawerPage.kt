@@ -137,10 +137,7 @@ class TabDrawerPage(composeRule: AndroidComposeTestRule<HomeActivityIntentTestRu
         return this
     }
 
-    /**
-     * Tap the footer pill to open the protections dashboard (driven via a locally-instantiated
-     * ProtectionsDashboardPage).
-     */
+    /** Tap the footer pill to open the protections dashboard (driven via on.protectionsDashboard). */
     fun openTrackersBlockedDashboard(): TabDrawerPage {
         // Footer in the lazy tabs list, so wait for it to compose before tapping (mozClick does not poll).
         mozVerify(TabDrawerSelectors.TRACKERS_BLOCKED_DASHBOARD_PILL)

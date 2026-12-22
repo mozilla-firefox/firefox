@@ -8657,6 +8657,23 @@ tracking_protection:
     metadata:
       tags:
         - TrackingProtection
+  privacy_report_clear_cookies_tapped:
+    type: event
+    description: |
+      A user tapped the "Clear cookies and site data" row in the privacy
+      dashboard.
+    bugs:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2105963
+    data_reviews:
+      - https://phabricator.services.mozilla.com/D353038
+    data_sensitivity:
+      - interaction
+    notification_emails:
+      - android-probes@mozilla.com
+    expires: never
+    metadata:
+      tags:
+        - TrackingProtection
   privacy_report_tracking_cookies_tapped:
     type: event
     description: |

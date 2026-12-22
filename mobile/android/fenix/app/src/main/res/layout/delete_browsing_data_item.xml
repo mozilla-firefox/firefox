@@ -14,6 +14,7 @@
         android:layout_marginStart="@dimen/library_item_icon_margin_horizontal"
         android:gravity="center_vertical"
         android:clickable="false"
+        android:saveEnabled="false"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent"/>

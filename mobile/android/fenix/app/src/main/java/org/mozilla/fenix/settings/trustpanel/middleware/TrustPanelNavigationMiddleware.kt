@@ -82,6 +82,14 @@ class TrustPanelNavigationMiddleware(
                         ),
                     )
 
+                is TrustPanelAction.Navigate.ClearCookiesAndSiteData ->
+                    navController.nav(
+                        R.id.trustPanelFragment,
+                        TrustPanelFragmentDirections.actionGlobalDeleteBrowsingDataFragment(
+                            cookiesAndSiteDataOnly = true
+                        ),
+                    )
+
                 else -> Unit
             }
         }

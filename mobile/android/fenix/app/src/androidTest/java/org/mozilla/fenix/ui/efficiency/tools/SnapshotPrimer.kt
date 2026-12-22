@@ -6,6 +6,7 @@ package org.mozilla.fenix.ui.efficiency.tools
 
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Test
+import org.mozilla.fenix.helpers.ETPPolicy
 import org.mozilla.fenix.ui.efficiency.helpers.BaseTest
 import org.mozilla.fenix.ui.efficiency.navigation.LaunchConfig
 
@@ -43,6 +44,7 @@ class SnapshotPrimer : BaseTest() {
             shouldUseExpandedToolbar = flag("shouldUseExpandedToolbar", d.shouldUseExpandedToolbar),
             isTabStripEnabled = flag("isTabStripEnabled", d.isTabStripEnabled),
             isTabGroupsStripEnabled = flag("isTabGroupsStripEnabled", d.isTabGroupsStripEnabled),
+            etpPolicy = arg("etpPolicy")?.let { ETPPolicy.valueOf(it) } ?: d.etpPolicy,
         )
     }
 

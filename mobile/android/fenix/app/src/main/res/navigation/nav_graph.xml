@@ -1215,7 +1215,12 @@
         android:id="@+id/deleteBrowsingDataFragment"
         android:name="org.mozilla.fenix.settings.deletebrowsingdata.DeleteBrowsingDataFragment"
         android:label="@string/preferences_delete_browsing_data"
-        tools:layout="@layout/fragment_delete_browsing_data" />
+        tools:layout="@layout/fragment_delete_browsing_data">
+        <argument
+            android:name="cookiesAndSiteDataOnly"
+            android:defaultValue="false"
+            app:argType="boolean" />
+    </fragment>
     <fragment
         android:id="@+id/trackingProtectionExceptionsFragment"
         android:name="org.mozilla.fenix.exceptions.trackingprotection.TrackingProtectionExceptionsFragment"

@@ -107,6 +107,16 @@ object ProtectionsDashboardSelectors : SelectorContainer {
             groups = setOf(Group.PROTECTIONS_DASHBOARD_VIEW),
         )
 
+    // Row below the categories; opens Delete browsing data with only cookies and site data ticked. Shown in the zero
+    // state too.
+    val CLEAR_COOKIES_AND_SITE_DATA_BUTTON =
+        Selector(
+            strategy = SelectorStrategy.COMPOSE_BY_TEXT,
+            value = getStringResource(R.string.tracker_protections_dashboard_clear_cookies_and_site_data),
+            description = "Protections dashboard clear cookies and site data row",
+            groups = setOf(Group.PROTECTIONS_DASHBOARD_VIEW),
+        )
+
     // Header subtitle "<N> trackers blocked in total"; count varies, so match the invariant substring.
     val TOTAL_TRACKERS_BLOCKED_SUBTITLE =
         Selector(

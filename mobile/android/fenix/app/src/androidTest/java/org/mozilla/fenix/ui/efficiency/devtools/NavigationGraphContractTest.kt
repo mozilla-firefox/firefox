@@ -115,7 +115,10 @@ class NavigationGraphContractTest : BaseTest() {
         val graphPages = context.navigationGraph.diagnostics().pages
 
         assertEquals(setOf("AppEntry", "GooglePlayPage"), graphPages - contextPages)
-        assertEquals(setOf("CollectionsPage", "MicrosurveysPage", "ShortcutsPage"), selectorOnlyPages)
+        assertEquals(
+            setOf("CollectionsPage", "MicrosurveysPage", "ProtectionsDashboardPage", "ShortcutsPage"),
+            selectorOnlyPages,
+        )
         assertEquals(navigablePages, graphPages - setOf("AppEntry", "GooglePlayPage"))
     }
 

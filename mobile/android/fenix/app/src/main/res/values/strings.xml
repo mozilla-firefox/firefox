@@ -3784,6 +3784,8 @@
     <string name="connection_security_panel_verified_by">Verified by %s</string>
     <!-- Content description (not visible, for screen readers etc.) for the handle used to drag the protections dashboard to the bottom of the screen and close it. -->
     <string name="tracker_protections_dashboard_close_handlebar_content_description">Close dashboard</string>
+    <!-- Button in the protections dashboard. Tapping it opens a screen where the user can confirm they want to delete all past cookies and site data. -->
+    <string name="tracker_protections_dashboard_clear_cookies_and_site_data">Clear cookies and site data</string>
 
     <!-- Text for the connection security panel when the site uses a QWAC.
          %s is a placeholder for the organization for which the certificate was issued. -->

@@ -56,6 +56,10 @@ class TrustPanelTelemetryMiddleware : Middleware<TrustPanelState, TrustPanelActi
                 TrackingProtection.etpTrackerList.record(NoExtras())
             }
 
+            is TrustPanelAction.Navigate.ClearCookiesAndSiteData -> {
+                TrackingProtection.privacyReportClearCookiesTapped.record(NoExtras())
+            }
+
             is TrustPanelAction.ClearSiteData,
             is TrustPanelAction.RequestClearSiteDataDialog,
             is TrustPanelAction.UpdateBaseDomain,

@@ -103,6 +103,16 @@ class TrustPanelTelemetryMiddlewareTest {
         assertNotNull(TrackingProtection.etpTrackerList.testGetValue())
     }
 
+    @Test
+    fun `WHEN clear cookies and site data is tapped THEN record that the row was tapped`() {
+        val store = createStore()
+        assertNull(TrackingProtection.privacyReportClearCookiesTapped.testGetValue())
+
+        store.dispatch(TrustPanelAction.Navigate.ClearCookiesAndSiteData)
+
+        assertEquals(1, TrackingProtection.privacyReportClearCookiesTapped.testGetValue()?.size)
+    }
+
     private fun createStore(trustPanelState: TrustPanelState = TrustPanelState()) =
         TrustPanelStore(
             initialState = trustPanelState,

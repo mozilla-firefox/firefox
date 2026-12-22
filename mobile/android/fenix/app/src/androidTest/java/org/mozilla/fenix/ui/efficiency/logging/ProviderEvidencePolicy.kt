@@ -10,7 +10,7 @@ data class RedactedProviderEvent(
 )
 
 object ProviderEvidencePolicy {
-    const val VERSION = 3
+    const val VERSION = 4
 
     private val envelopeFields =
         setOf(
@@ -152,6 +152,7 @@ object ProviderEvidencePolicy {
             "environmentPreflight" to setOf("requirements", "before", "after"),
             "environmentRestore" to setOf("requirements", "before", "after"),
             "activityEnvironment" to setOf("phase", "requiredOrientation", "beforeOrientation", "afterOrientation"),
+            "activityRecreation" to setOf("taskId", "verified", "elapsedMs"),
             "isolation" to setOf("phase", "verified", "violations"),
             "activityLifecycle" to
                 setOf(
@@ -185,6 +186,7 @@ object ProviderEvidencePolicy {
             "shouldUseExpandedToolbar",
             "isTabStripEnabled",
             "isTabGroupsStripEnabled",
+            "etpPolicy",
         )
     private val environmentRequirementFields =
         setOf(
