@@ -476,6 +476,7 @@ export class MemoriesManager {
       setGenerationRunError(stats, GENERATION_RUN_ERROR_STAGE.GENERATION, e);
       throw e;
     }
+    stats.inference_backend ??= conversation.engine?.backend;
 
     let result;
     try {
@@ -553,6 +554,7 @@ export class MemoriesManager {
     try {
       // Create merge candidate memory objects
       const conversation = await this.ensureConversationForGeneration();
+      stats.inference_backend ??= conversation.engine?.backend;
       const mergeMemoryCandidates = await getMergeMemoryCandidates(
         conversation,
         mergeableMemories

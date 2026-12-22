@@ -1096,8 +1096,10 @@ smart_window:
       memory content.
     bugs:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2078322
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2108923
     data_reviews:
       - https://phabricator.services.mozilla.com/D341100
+      - https://phabricator.services.mozilla.com/D354892
     data_sensitivity:
       - technical
     notification_emails:
@@ -1255,6 +1257,13 @@ smart_window:
           merged memory. A memory in more than one group is counted once.
           Absent unless merge_status is ran or when merging failed before
           deleting finished.
+      inference_backend:
+        type: string
+        description: >
+          Where the model requests of the run were sent. One of: mlpa
+          (Mozilla's cloud model service), custom (a custom model endpoint
+          the user configured), or on_device (a model running locally in
+          Firefox). Absent when the run made no model request.
       memories_after:
         type: quantity
         unit: count
@@ -1303,9 +1312,11 @@ smart_window:
     bugs:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2091519
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2101092
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2108923
     data_reviews:
       - https://phabricator.services.mozilla.com/D341594
       - https://phabricator.services.mozilla.com/D348636
+      - https://phabricator.services.mozilla.com/D354892
     data_sensitivity:
       - technical
     notification_emails:
@@ -1367,6 +1378,13 @@ smart_window:
           Number of saved journeys that have at least one suggested follow-up
           query. Only prompt versions that ask for follow-ups produce them.
           Absent when no journey was generated to save.
+      inference_backend:
+        type: string
+        description: >
+          Where the model requests of the run were sent. One of: mlpa
+          (Mozilla's cloud model service), custom (a custom model endpoint
+          the user configured), or on_device (a model running locally in
+          Firefox). Absent when the run made no model request.
       journeys_eligible_after:
         type: quantity
         unit: count

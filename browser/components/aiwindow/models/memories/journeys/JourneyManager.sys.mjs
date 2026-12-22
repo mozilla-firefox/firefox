@@ -232,7 +232,7 @@ export const JourneyManager = {
       let metadata = [];
       for (let attempt = 0; attempt < maxBatchAttempts; attempt++) {
         try {
-          metadata = await this._generateJourneyMetadata(inputs);
+          metadata = await this._generateJourneyMetadata(inputs, stats);
           break;
         } catch (error) {
           if (!lazy.openAIEngine.isRetryableError(error)) {
@@ -866,10 +866,11 @@ export const JourneyManager = {
    * Follow-ups are empty when the prompt doesn't produce them.
    *
    * @param {Array<{memory: object, urls: Array<object>, chats: Array<object>}>} entries - Resolved journey inputs.
+   * @param {JourneysGenerationRunStats} [stats] - Stats object to record telemetry information.
    * @returns {Promise<Array<{memoryId: string, headline: string, status: string, followups: string[]}>>}
    * @throws {Error} If prompt preparation or inference fails.
    */
-  async _generateJourneyMetadata(entries) {
+  async _generateJourneyMetadata(entries, stats = {}) {
     if (!entries.length) {
       return [];
     }
@@ -879,6 +880,7 @@ export const JourneyManager = {
       lazy.MODEL_FEATURES.RESUME_ACTIVITY_CONVERSATION_STARTER,
       { flowId: null }
     );
+    stats.inference_backend ??= conversation.engine?.backend;
     const [{ prompt: journeySystemPrompt }, { prompt: journeyUserPrompt }] =
       await Promise.all([
         lazy.loadPrompt(

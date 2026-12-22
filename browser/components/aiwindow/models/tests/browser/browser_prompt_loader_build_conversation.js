@@ -657,6 +657,54 @@ add_task(async function test_buildConversation_on_device_options() {
   }
 });
 
+add_task(async function test_engine_backend() {
+  const createEngineStub = sinon
+    .stub(openAIEngine, "_createEngine")
+    .resolves({ run: sinon.stub(), engineStatus: "ready" });
+  const build = opts =>
+    openAIEngine.build({
+      model: "test-model",
+      serviceType: "ai",
+      purpose: "test",
+      feature: MODEL_FEATURES.MEMORIES_INITIAL_GENERATION_SYSTEM,
+      ...opts,
+    });
+  const onDeviceOptions = {
+    backend: "llama.cpp",
+    modelId: "Mozilla/test-model",
+    modelFile: "model.gguf",
+  };
+  try {
+    Assert.equal(
+      (await build({})).backend,
+      "mlpa",
+      "The default endpoint is MLPA"
+    );
+    Assert.equal(
+      (await build({ baseURL: "https://custom.example/v1" })).backend,
+      "custom",
+      "Another endpoint is custom"
+    );
+    Assert.equal(
+      (await build({ onDeviceOptions })).backend,
+      "on_device",
+      "An on-device engine is on_device"
+    );
+    Assert.equal(
+      (
+        await build({
+          onDeviceOptions,
+          baseURL: "https://custom.example/v1",
+        })
+      ).backend,
+      "on_device",
+      "An on-device engine is on_device even with a custom endpoint"
+    );
+  } finally {
+    createEngineStub.restore();
+  }
+});
+
 add_task(async function test_conversation_runs_name_their_flow() {
   await SpecialPowers.pushPrefEnv({
     clear: [[PREF_MODEL], [PREF_ENDPOINT], [PREF_CUSTOM_ENDPOINT]],

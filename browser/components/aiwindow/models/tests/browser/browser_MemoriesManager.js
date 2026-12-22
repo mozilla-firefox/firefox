@@ -1244,6 +1244,7 @@ add_task(async function test_generateMemoriesFromSessions_caps_first_run() {
         filter_dropped: 0,
         save_new: EXPECTED_GENERATION_REQUESTS,
         save_updated: 0,
+        inference_backend: "mlpa",
       },
       { stats }
     );
@@ -1366,6 +1367,7 @@ add_task(async function test_generateMemoriesFromSessions_caps_delta_run() {
         filter_dropped: 0,
         save_new: EXPECTED_GENERATION_REQUESTS,
         save_updated: 0,
+        inference_backend: "mlpa",
       },
       { stats }
     );
@@ -2468,6 +2470,7 @@ add_task(async function test_mergeMemories_rejects_empty_statement() {
       merge_groups_proposed: 1,
       merge_groups_saved: 0,
       merge_components_removed: 0,
+      inference_backend: "mlpa",
     },
     { stats }
   );
@@ -2747,6 +2750,7 @@ add_task(
         merge_groups_proposed: 1,
         merge_groups_saved: 1,
         merge_components_removed: 1,
+        inference_backend: "mlpa",
       },
       { stats }
     );

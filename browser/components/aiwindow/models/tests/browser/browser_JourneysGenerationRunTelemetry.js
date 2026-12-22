@@ -384,6 +384,7 @@ add_task(async function test_journeys_event_recorded() {
         journeys_with_followups: 0,
         journeys_eligible_after: 1,
         outcome: "success",
+        inference_backend: "mlpa",
       });
     }
   );
@@ -416,6 +417,7 @@ add_task(async function test_success() {
         journeys_with_followups: 0,
         journeys_eligible_after: 2,
         outcome: "success",
+        inference_backend: "mlpa",
       });
     }
   );
@@ -461,6 +463,7 @@ add_task(async function test_cap_and_lost_pages() {
         journeys_with_followups: 0,
         journeys_eligible_after: 5,
         outcome: "success",
+        inference_backend: "mlpa",
       });
     }
   );
@@ -504,6 +507,7 @@ add_task(async function test_partial_save_rejection() {
         journeys_with_followups: 0,
         journeys_eligible_after: 1,
         outcome: "success",
+        inference_backend: "mlpa",
       });
     }
   );
@@ -550,6 +554,7 @@ add_task(async function test_eligible_after_skips_suppressed() {
         journeys_with_followups: 0,
         journeys_eligible_after: 2, // The new journey and the expired snooze
         outcome: "success",
+        inference_backend: "mlpa",
       });
     }
   );
@@ -636,6 +641,7 @@ add_task(async function test_no_candidates() {
           journeys_generated: 0, // Nothing to save, so save_new is absent
           journeys_eligible_after: 0,
           outcome: "no_candidates",
+          inference_backend: "mlpa",
         });
       }
     );
@@ -747,6 +753,7 @@ add_task(async function test_every_batch_skipped() {
         outcome: "error",
         error_stage: "generation",
         error_type: "server_rejected", // Recorded as a server error
+        inference_backend: "mlpa",
       });
       assertMemoriesRunUnaffected();
     }
@@ -788,6 +795,7 @@ add_task(async function test_all_saves_rejected() {
         outcome: "error",
         error_stage: "save", // Flagged as error in save step
         error_type: "firefox_internal",
+        inference_backend: "mlpa",
       });
       assertMemoriesRunUnaffected();
     }
@@ -905,6 +913,7 @@ add_task(async function test_batch_rate_limited() {
         outcome: "error",
         error_stage: "generation", // Error flagged as happening during journey generation
         error_type: "rate_limited", // Flagged as a rate limit type
+        inference_backend: "mlpa",
       },
       { stats }
     );
@@ -939,6 +948,7 @@ add_task(async function test_one_batch_skipped() {
         save_new: 1,
         journeys_with_followups: 0,
         outcome: "success",
+        inference_backend: "mlpa",
       },
       { stats }
     );
@@ -974,6 +984,7 @@ add_task(async function test_empty_batch_not_counted() {
         save_new: 1,
         journeys_with_followups: 0,
         outcome: "success",
+        inference_backend: "mlpa",
       },
       { stats }
     );
@@ -1012,6 +1023,7 @@ add_task(async function test_saves_counted_before_later_failure() {
         outcome: "error",
         error_stage: "generation", // Record the error that happend in the second batch
         error_type: "rate_limited",
+        inference_backend: "mlpa",
       },
       { stats }
     );
@@ -1079,6 +1091,7 @@ add_task(async function test_journeys_with_followups() {
           save_new: 2,
           journeys_with_followups: 1, // The rejected journey isn't counted
           outcome: "success",
+          inference_backend: "mlpa",
         },
         { stats }
       );

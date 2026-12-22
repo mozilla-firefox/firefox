@@ -22,6 +22,12 @@ const MLPA_FASTLY_KEY_PREF = "browser.smartwindow.mlpa.fastlyKey";
 const CUSTOM_MODEL_CHOICE_ID = "0";
 const DEFAULT_ENGINE_ID = "smart-openai";
 
+const BACKEND = Object.freeze({
+  MLPA: "mlpa",
+  CUSTOM: "custom",
+  ON_DEVICE: "on_device",
+});
+
 /**
  * Transport for AI Window LLM calls against an OpenAI-style backend.
  */
@@ -132,6 +138,19 @@ export class openAIEngine {
    */
   get isCustomEndpoint() {
     return this.#baseURL !== null && this.#baseURL !== openAIEngine.endpoint;
+  }
+
+  /**
+   * Where this engine runs inference. An on-device engine reports on_device
+   * even when built with a custom endpoint.
+   *
+   * @returns {"mlpa"|"custom"|"on_device"}
+   */
+  get backend() {
+    if (this.#onDevice) {
+      return BACKEND.ON_DEVICE;
+    }
+    return this.isCustomEndpoint ? BACKEND.CUSTOM : BACKEND.MLPA;
   }
 
   /**
@@ -499,7 +518,7 @@ export class openAIEngine {
    * @returns {boolean}
    */
   get #usesMLPA() {
-    return !this.isCustomEndpoint && !this.#onDevice;
+    return this.backend === BACKEND.MLPA;
   }
 
   /**

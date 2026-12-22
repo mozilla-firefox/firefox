@@ -130,6 +130,7 @@ export const GENERATION_RUN_MERGE_STATUS = Object.freeze({
  * @property {number} [merge_groups_proposed] Merge groups the model proposed
  * @property {number} [merge_groups_saved] Valid merge groups saved as merged memories
  * @property {number} [merge_components_removed] Memories deleted because they were merged
+ * @property {string} [inference_backend] One of mlpa, custom or on_device
  * @property {number} [memories_after] Stored memories when the run ended
  * @property {string} [outcome] One of {@link GENERATION_RUN_OUTCOME}
  * @property {string} [error_stage] One of {@link GENERATION_RUN_ERROR_STAGE}
@@ -157,6 +158,7 @@ export const JOURNEYS_GENERATION_RUN_OUTCOME = Object.freeze({
  * @property {number} [journeys_generated] Valid journeys the model returned
  * @property {number} [save_new] Journeys saved
  * @property {number} [journeys_with_followups] Saved journeys with at least one follow-up
+ * @property {string} [inference_backend] One of mlpa, custom or on_device
  * @property {number} [journeys_eligible_after] Stored journeys that can be suggested when the run ended
  * @property {string} [outcome] One of {@link JOURNEYS_GENERATION_RUN_OUTCOME}
  * @property {string} [error_stage] One of {@link GENERATION_RUN_ERROR_STAGE}

@@ -395,6 +395,7 @@ add_task(async function test_full_run() {
       merge_components_removed: 2, // Number of memories deleted in merge (consolidated)
       memories_after: 5, // Number of memories in the store after the whole pipeline
       outcome: "success",
+      inference_backend: "mlpa",
     });
 
     // Memory maintenance runs should not trigger memory panel telemetry events
@@ -446,6 +447,7 @@ add_task(async function test_session_sizes() {
         merge_status: "not_run",
         memories_after: 0,
         outcome: "no_candidates",
+        inference_backend: "mlpa",
       });
     }
   );
@@ -489,6 +491,7 @@ add_task(async function test_merge_below_threshold() {
         merge_status: "below_threshold", // Total memories under the merge threshold
         memories_after: 1,
         outcome: "success",
+        inference_backend: "mlpa",
       });
     }
   );
@@ -529,6 +532,7 @@ add_task(async function test_all_filtered() {
         merge_status: "not_run", // Merge isn't run because nothing gets through generation
         memories_after: 0,
         outcome: "all_filtered",
+        inference_backend: "mlpa",
       });
     }
   );
@@ -565,6 +569,7 @@ add_task(async function test_no_candidates() {
         merge_status: "not_run",
         memories_after: 0,
         outcome: "no_candidates",
+        inference_backend: "mlpa",
       });
     }
   );
@@ -635,6 +640,7 @@ add_task(async function test_filter_server_rejected() {
         outcome: "error", // Error is recorded
         error_stage: "filter", // Errored stage is recorded
         error_type: "server_rejected", // Error type is recorded
+        inference_backend: "mlpa",
       });
     }
   );
@@ -678,6 +684,7 @@ add_task(async function test_filter_rate_limited() {
         outcome: "error",
         error_stage: "filter",
         error_type: "rate_limited", // Rate limit error type is noted
+        inference_backend: "mlpa",
       });
     }
   );
@@ -718,6 +725,7 @@ add_task(async function test_every_batch_failed() {
         outcome: "error",
         error_stage: "generation", // Error thrown at generation
         error_type: "firefox_internal", // Mark this as a firefox-internal error, not a server one
+        inference_backend: "mlpa",
       });
     }
   );
@@ -764,6 +772,7 @@ add_task(async function test_merge_failed() {
         outcome: "error",
         error_stage: "merge", // Merge is flagged as the error stage
         error_type: "firefox_internal", // Browser error
+        inference_backend: "mlpa",
       });
     }
   );
@@ -806,6 +815,7 @@ add_task(async function test_one_batch_failed() {
         filter_dropped: 0,
         save_new: 1,
         save_updated: 0,
+        inference_backend: "mlpa",
       },
       { stats }
     );
@@ -846,6 +856,7 @@ add_task(async function test_batch_rate_limited() {
         outcome: "error",
         error_stage: "generation", // Generation stage recorded
         error_type: "rate_limited", // Flagged as rate limiting
+        inference_backend: "mlpa",
       },
       { stats }
     );
@@ -970,6 +981,7 @@ add_task(async function test_save_failed() {
         outcome: "error",
         error_stage: "save", // Save is recorded as the error stage
         error_type: "firefox_internal",
+        inference_backend: "mlpa",
       });
     }
   );
@@ -1023,6 +1035,7 @@ add_task(async function test_other_failed() {
         outcome: "error",
         error_stage: "other",
         error_type: "firefox_internal",
+        inference_backend: "mlpa",
       });
     }
   );
@@ -1070,6 +1083,7 @@ add_task(async function test_other_failed_after_early_outcome() {
         outcome: "error",
         error_stage: "other",
         error_type: "firefox_internal",
+        inference_backend: "mlpa",
       });
     }
   );
