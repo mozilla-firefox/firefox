@@ -223,9 +223,15 @@ class TrackersBlockedFeature(
     private val List<TrackingProtectionEvent>?.blockedTrackersCategories: List<TrackersBlockedCategory>
         get() {
             val events = this ?: return emptyList()
-            return trackerCategoryConfigs.map { config ->
-                val count = events.filter { it.type in config.types }.sumOf { it.count }
-                TrackersBlockedCategory(config.iconRes, config.nameRes, count, config.category)
-            }
+            return trackerCategoryConfigs
+                .mapNotNull { config ->
+                    val count = events.filter { it.type in config.types }.sumOf { it.count }
+                    if (count > 0) {
+                        TrackersBlockedCategory(config.iconRes, config.nameRes, count, config.category)
+                    } else {
+                        null
+                    }
+                }
+                .sortedByDescending { it.count }
         }
 }

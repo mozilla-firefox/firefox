@@ -11,10 +11,13 @@ import org.mozilla.fenix.helpers.AppAndSystemHelper.bringAppToForeground
 import org.mozilla.fenix.helpers.AppAndSystemHelper.putAppToBackground
 import org.mozilla.fenix.helpers.TestAssetHelper.enhancedTrackingProtectionAsset
 import org.mozilla.fenix.helpers.TestAssetHelper.getGenericAsset
+import org.mozilla.fenix.helpers.TestAssetHelper.pinnedTrackersAsset
 import org.mozilla.fenix.helpers.TestHelper.appContext
 import org.mozilla.fenix.helpers.TestHelper.closeApp
 import org.mozilla.fenix.helpers.TestHelper.restartApp
 import org.mozilla.fenix.ui.efficiency.helpers.BaseTest
+import org.mozilla.fenix.ui.efficiency.helpers.clearTrackingProtectionData
+import org.mozilla.fenix.ui.efficiency.helpers.withTrackersBlockedByHost
 import org.mozilla.fenix.ui.efficiency.pageObjects.ProtectionsDashboardPage
 import org.mozilla.fenix.ui.efficiency.selectors.ProtectionsDashboardSelectors
 import org.mozilla.fenix.ui.efficiency.selectors.SearchBarSelectors
@@ -54,7 +57,11 @@ class ProtectionsDashboardTest : BaseTest() {
 
         // Open the tray and the dashboard; verify its elements.
         on.tabDrawer.navigateToPage().openTrackersBlockedDashboard()
-        protectionsDashboard.verifyDashboardElements()
+        protectionsDashboard.verifyDashboardElements(
+            ProtectionsDashboardSelectors.SOCIAL_MEDIA_TRACKERS_CATEGORY,
+            ProtectionsDashboardSelectors.FINGERPRINTERS_CATEGORY,
+            ProtectionsDashboardSelectors.TRACKING_CONTENT_CATEGORY,
+        )
 
         // Still shown after backgrounding.
         putAppToBackground()
@@ -75,5 +82,27 @@ class ProtectionsDashboardTest : BaseTest() {
         closeApp(composeRule.activityRule)
         restartApp(composeRule.activityRule)
         protectionsDashboard.mozWaitUntilAbsent(ProtectionsDashboardSelectors.DASHBOARD_CLOSE_HANDLE)
+    }
+
+    @Test
+    fun verifyBlockedTrackersDashboardHidesCategoriesWithNoBlockedTrackersTest() {
+        appContext.components.settings.setStrictETP()
+        clearTrackingProtectionData()
+        val trackersPage = mockWebServer.pinnedTrackersAsset("tracker-1.dummytracker.org", "tracker-2.dummytracker.org")
+
+        // Only tracking content is blocked, so the other three categories have no blocked trackers.
+        withTrackersBlockedByHost("tracker-1.dummytracker.org", "tracker-2.dummytracker.org") {
+            on.browserPage.navigateToPage(trackersPage.url.toString())
+            on.browserPage.verifyPageContent(trackersPage.content)
+
+            on.tabDrawer.navigateToPage().openTrackersBlockedDashboard()
+            protectionsDashboard
+                .verifyDashboardElements(ProtectionsDashboardSelectors.TRACKING_CONTENT_CATEGORY)
+                .verifyCategoriesNotShown(
+                    ProtectionsDashboardSelectors.CROSS_SITE_COOKIES_CATEGORY,
+                    ProtectionsDashboardSelectors.SOCIAL_MEDIA_TRACKERS_CATEGORY,
+                    ProtectionsDashboardSelectors.FINGERPRINTERS_CATEGORY,
+                )
+        }
     }
 }

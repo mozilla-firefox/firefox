@@ -6,7 +6,6 @@ package mozilla.components.feature.protection.dashboard
 
 import androidx.annotation.DrawableRes
 import androidx.annotation.PluralsRes
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -18,6 +17,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -33,9 +33,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
@@ -64,7 +61,7 @@ import mozilla.components.feature.protection.dashboard.facts.emitTrackerCategory
  * @param totalTrackersBlocked Total number of trackers blocked in the last 30 days.
  * @param sitesCount Number of sites the trackers were blocked on.
  * @param dataSavedMB Approximate data saved in megabytes, or null if not available.
- * @param trackersBlocked Breakdown of trackers blocked by their category.
+ * @param trackersBlocked Breakdown of trackers blocked by their category, rendered in the order provided.
  * @param totalTrackersBlockedAllTime All-time total number of trackers blocked, shown below the header title when
  *   greater than 0.
  * @param onTrackerCategoryClick Optional callback invoked when a tracker category row is clicked.
@@ -97,8 +94,6 @@ fun TrackerProtectionDashboard(
         if (trackersBlocked.isNotEmpty()) {
             TrackerBreakdownSection(
                 trackersBlocked = trackersBlocked,
-                maxCount = trackersBlocked.maxOfOrNull { it.count } ?: 1,
-                colors = colors,
                 onTrackerCategoryClick = onTrackerCategoryClick,
             )
         }
@@ -301,8 +296,6 @@ private fun DataSavedChip(
 @Composable
 private fun TrackerBreakdownSection(
     trackersBlocked: List<TrackersBlockedCategory>,
-    maxCount: Int,
-    colors: ProtectionsDashboardColors,
     modifier: Modifier = Modifier,
     onTrackerCategoryClick: ((TrackerCategory) -> Unit)? = null,
 ) {
@@ -317,8 +310,6 @@ private fun TrackerBreakdownSection(
         trackersBlocked.forEach { category ->
             TrackerCategoryRow(
                 trackersBlocked = category,
-                maxCount = maxCount,
-                colors = colors,
                 onTrackerCategoryClick = onTrackerCategoryClick,
             )
         }
@@ -328,19 +319,9 @@ private fun TrackerBreakdownSection(
 @Composable
 private fun TrackerCategoryRow(
     trackersBlocked: TrackersBlockedCategory,
-    maxCount: Int,
-    colors: ProtectionsDashboardColors,
     modifier: Modifier = Modifier,
     onTrackerCategoryClick: ((TrackerCategory) -> Unit)? = null,
 ) {
-    val isEmpty = trackersBlocked.count == 0
-    val contentColor =
-        if (isEmpty) {
-            MaterialTheme.colorScheme.onSurfaceVariant
-        } else {
-            MaterialTheme.colorScheme.onSurface
-        }
-
     val interactionModifier =
         if (onTrackerCategoryClick != null) {
             Modifier.clickable(role = Role.Button) {
@@ -357,11 +338,14 @@ private fun TrackerCategoryRow(
         modifier =
             modifier
                 .fillMaxWidth()
+                .defaultMinSize(minHeight = 48.dp)
                 .clip(MaterialTheme.shapes.extraSmall)
                 .background(MaterialTheme.colorScheme.surfaceBright)
                 .then(interactionModifier)
-                .padding(vertical = AcornTheme.layout.space.static100)
-                .padding(horizontal = AcornTheme.layout.space.static200)
+                .padding(
+                    horizontal = AcornTheme.layout.space.dynamic200,
+                    vertical = AcornTheme.layout.space.static100,
+                )
                 .semantics(mergeDescendants = true) {},
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -369,39 +353,20 @@ private fun TrackerCategoryRow(
             painter = painterResource(trackersBlocked.icon),
             contentDescription = null,
             modifier = Modifier.size(AcornTheme.layout.space.static300),
-            tint = contentColor,
+            tint = MaterialTheme.colorScheme.onSurface,
         )
 
         Spacer(modifier = Modifier.width(AcornTheme.layout.space.static200))
 
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = pluralStringResource(trackersBlocked.name, trackersBlocked.count, trackersBlocked.count),
-                style = AcornTheme.typography.body1,
-                color = contentColor,
-                textAlign = TextAlign.Start,
-                maxLines = 3,
-                overflow = TextOverflow.Ellipsis,
-            )
-
-            if (!isEmpty) {
-                Spacer(modifier = Modifier.height(AcornTheme.layout.space.static100))
-
-                val fraction = if (maxCount > 0) trackersBlocked.count.toFloat() / maxCount else 0f
-                val trackHeight = AcornTheme.layout.space.static100
-                Canvas(modifier = Modifier.fillMaxWidth().height(trackHeight)) {
-                    val strokeWidth = trackHeight.toPx()
-                    val y = size.height / 2
-
-                    drawRoundRect(
-                        color = colors.progressBar,
-                        size = Size(size.width * fraction, strokeWidth),
-                        topLeft = Offset(0f, y - strokeWidth / 2),
-                        cornerRadius = CornerRadius(strokeWidth / 2),
-                    )
-                }
-            }
-        }
+        Text(
+            text = pluralStringResource(trackersBlocked.name, trackersBlocked.count, trackersBlocked.count),
+            modifier = Modifier.weight(1f),
+            style = AcornTheme.typography.body1,
+            color = MaterialTheme.colorScheme.onSurface,
+            textAlign = TextAlign.Start,
+            maxLines = 3,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 
@@ -421,11 +386,7 @@ private fun EmptyTrackerProtectionDashboardPreview() {
                 dataSavedMB = 0,
                 colors = previewDashboardColors(),
             )
-            TrackerBreakdownSection(
-                trackersBlocked = emptyList(),
-                maxCount = 1,
-                colors = previewDashboardColors(),
-            )
+            TrackerBreakdownSection(trackersBlocked = emptyList())
         }
     }
 }
@@ -454,12 +415,6 @@ private fun TrackerProtectionDashboardPreview() {
                 count = 1,
                 category = TrackerCategory.FINGERPRINTERS,
             ),
-            TrackersBlockedCategory(
-                icon = mozilla.components.ui.icons.R.drawable.mozac_ic_image_24,
-                name = R.plurals.protections_dashboard_category_tracking_content,
-                count = 0,
-                category = TrackerCategory.TRACKING_CONTENT,
-            ),
         )
     AcornTheme {
         Column(
@@ -467,17 +422,13 @@ private fun TrackerProtectionDashboardPreview() {
         ) {
             StatsCard(
                 appName = "Firefox",
-                totalTrackersBlocked = 754,
+                totalTrackersBlocked = 544,
                 totalTrackersBlockedAllTime = 5305,
                 sitesCount = 0,
                 dataSavedMB = 0,
                 colors = previewDashboardColors(),
             )
-            TrackerBreakdownSection(
-                trackersBlocked = trackersBlocked,
-                maxCount = trackersBlocked.maxOfOrNull { it.count } ?: 1,
-                colors = previewDashboardColors(),
-            )
+            TrackerBreakdownSection(trackersBlocked = trackersBlocked)
         }
     }
 }
@@ -491,7 +442,6 @@ private fun previewDashboardColors() =
             ProtectionsDashboardColors(
                 chipBackground = Color(0xFF1C1B22).copy(alpha = 0.4f),
                 chipText = Color(0xFFD9BFFF),
-                progressBar = Color(0xFF764EDD),
                 gradientStart = Color(0xFF180E30).copy(alpha = 0.5f),
                 gradientEnd = Color(0xFF711D08).copy(alpha = 0.5f),
             )
@@ -500,7 +450,6 @@ private fun previewDashboardColors() =
             ProtectionsDashboardColors(
                 chipBackground = Color.White.copy(alpha = 0.4f),
                 chipText = Color(0xFF312A64),
-                progressBar = Color(0xFF764EDD),
                 gradientStart = Color(0xFFE5D6FF).copy(alpha = 0.5f),
                 gradientEnd = Color(0xFFFFD4B7).copy(alpha = 0.5f),
             )

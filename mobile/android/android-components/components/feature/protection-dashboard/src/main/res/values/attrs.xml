@@ -6,7 +6,6 @@
     <declare-styleable name="ProtectionsDashboard">
         <attr name="mozacProtectionsDashboardChipBackground" format="reference"/>
         <attr name="mozacProtectionsDashboardChipText" format="reference"/>
-        <attr name="mozacProtectionsDashboardProgressBar" format="reference"/>
         <attr name="mozacProtectionsDashboardGradientStart" format="reference"/>
         <attr name="mozacProtectionsDashboardGradientEnd" format="reference"/>
     </declare-styleable>

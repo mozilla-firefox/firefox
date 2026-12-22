@@ -66,7 +66,7 @@ object ProtectionsDashboardSelectors : SelectorContainer {
             groups = setOf(Group.PROTECTIONS_DASHBOARD_VIEW),
         )
 
-    // All four category rows always render, each labelled with a count-prefixed plural; match the count-free substring.
+    // Non-zero category rows are labelled with a count-prefixed plural; match the count-free substring.
     val CROSS_SITE_COOKIES_CATEGORY =
         Selector(
             strategy = SelectorStrategy.COMPOSE_BY_TEXT_SUBSTRING,

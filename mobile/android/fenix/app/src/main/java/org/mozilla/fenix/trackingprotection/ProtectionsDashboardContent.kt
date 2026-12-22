@@ -69,7 +69,7 @@ import org.mozilla.fenix.utils.exitSubmenu
  * The trackers protections dashboard styled as a bottom sheet layout.
  *
  * @param totalTrackersBlockedAllTime The all-time total number of trackers blocked across visited websites.
- * @param trackersBlockedLast30Days List of the trackers blocked in the last 30 days.
+ * @param trackersBlockedLast30Days List of the trackers blocked in the last 30 days, or `null` while loading.
  * @param trackerCategoryHosts Blocked tracker domains loaded for the selected category, or `null` while loading or when
  *   no category is selected.
  * @param onShowTrackerCategoryDetails Invoked when a category's details view is shown.
@@ -80,19 +80,18 @@ import org.mozilla.fenix.utils.exitSubmenu
 @Composable
 fun ProtectionsDashboardContent(
     totalTrackersBlockedAllTime: Int,
-    trackersBlockedLast30Days: List<TrackersBlockedCategory>,
+    trackersBlockedLast30Days: List<TrackersBlockedCategory>?,
     trackerCategoryHosts: TrackerCategoryHosts?,
     onShowTrackerCategoryDetails: (TrackerCategory) -> Unit,
     onHideTrackerCategoryDetails: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     var selectedCategory by rememberSaveable { mutableStateOf<TrackerCategory?>(null) }
-    var hasLoadedCategories by remember { mutableStateOf(trackersBlockedLast30Days.isNotEmpty()) }
-    val selected = trackersBlockedLast30Days.firstOrNull { it.category == selectedCategory }
+    val categories = trackersBlockedLast30Days.orEmpty()
+    val selected = categories.firstOrNull { it.category == selectedCategory }
 
     LaunchedEffect(trackersBlockedLast30Days) {
-        hasLoadedCategories = hasLoadedCategories || trackersBlockedLast30Days.isNotEmpty()
-        if (hasLoadedCategories && selected == null) {
+        if (trackersBlockedLast30Days != null && selected == null) {
             selectedCategory = null
         }
     }
@@ -135,7 +134,7 @@ fun ProtectionsDashboardContent(
             if (details == null) {
                 ProtectionsDashboardSheet(
                     totalTrackersBlockedAllTime = totalTrackersBlockedAllTime,
-                    trackersBlockedLast30Days = trackersBlockedLast30Days,
+                    trackersBlockedLast30Days = categories,
                     sheetShape = sheetShape,
                     onTrackerCategoryClick = { selectedCategory = it },
                     onDismiss = onDismiss,
@@ -278,6 +277,12 @@ private fun ProtectionsDashboardContentPreview(@PreviewParameter(PreviewThemePro
     val trackersBlocked =
         listOf(
             TrackersBlockedCategory(
+                icon = iconsR.drawable.mozac_ic_image_24,
+                name = R.plurals.trackers_blocked_panel_num_trackers_2,
+                count = 2234,
+                category = TrackerCategory.TRACKING_CONTENT,
+            ),
+            TrackersBlockedCategory(
                 icon = iconsR.drawable.mozac_ic_cookies_24,
                 name = R.plurals.trackers_blocked_panel_num_cross_site_cookies,
                 count = 302,
@@ -288,18 +293,6 @@ private fun ProtectionsDashboardContentPreview(@PreviewParameter(PreviewThemePro
                 name = R.plurals.trackers_blocked_panel_num_social_media_trackers,
                 count = 241,
                 category = TrackerCategory.SOCIAL_MEDIA_TRACKERS,
-            ),
-            TrackersBlockedCategory(
-                icon = iconsR.drawable.mozac_ic_fingerprinter_24,
-                name = R.plurals.trackers_blocked_panel_num_fingerprinters,
-                count = 0,
-                category = TrackerCategory.FINGERPRINTERS,
-            ),
-            TrackersBlockedCategory(
-                icon = iconsR.drawable.mozac_ic_image_24,
-                name = R.plurals.trackers_blocked_panel_num_trackers_2,
-                count = 2234,
-                category = TrackerCategory.TRACKING_CONTENT,
             ),
         )
 

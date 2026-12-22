@@ -208,22 +208,40 @@ class TrackersBlockedFeatureTest {
             )
 
             appActionsCaptorMiddleware.assertLastAction(UpdateTrackersBlockedLast30Days::class) { action ->
-                val byName = action.blockedTrackerCategories.associateBy { it.name }
                 assertEquals(
-                    3,
-                    byName.getValue(R.plurals.trackers_blocked_panel_num_cross_site_cookies).count,
+                    listOf(
+                        R.plurals.trackers_blocked_panel_num_trackers_2 to 11,
+                        R.plurals.trackers_blocked_panel_num_social_media_trackers to 7,
+                        R.plurals.trackers_blocked_panel_num_fingerprinters to 4,
+                        R.plurals.trackers_blocked_panel_num_cross_site_cookies to 3,
+                    ),
+                    action.blockedTrackerCategories.map { it.name to it.count },
                 )
-                assertEquals(
-                    7,
-                    byName.getValue(R.plurals.trackers_blocked_panel_num_social_media_trackers).count,
+            }
+        }
+
+    @Test
+    fun `GIVEN categories with tied counts WHEN updating blocked trackers THEN preserve config order`() =
+        runTest(testDispatcher) {
+            startFeature()
+
+            blockNewTracker()
+            fetchEventsOnSuccess.captured.invoke(
+                listOf(
+                    blockedTrackerEvent(type = TRACKERS, count = 5),
+                    blockedTrackerEvent(type = TRACKING_COOKIES, count = 5),
+                    blockedTrackerEvent(type = FINGERPRINTERS, count = 5),
                 )
+            )
+
+            appActionsCaptorMiddleware.assertLastAction(UpdateTrackersBlockedLast30Days::class) { action ->
                 assertEquals(
-                    4,
-                    byName.getValue(R.plurals.trackers_blocked_panel_num_fingerprinters).count,
-                )
-                assertEquals(
-                    11,
-                    byName.getValue(R.plurals.trackers_blocked_panel_num_trackers_2).count,
+                    listOf(
+                        R.plurals.trackers_blocked_panel_num_cross_site_cookies,
+                        R.plurals.trackers_blocked_panel_num_fingerprinters,
+                        R.plurals.trackers_blocked_panel_num_trackers_2,
+                    ),
+                    action.blockedTrackerCategories.map { it.name },
                 )
             }
         }
@@ -281,8 +299,7 @@ class TrackersBlockedFeatureTest {
             fetchEventsOnSuccess.captured.invoke(emptyList())
 
             appActionsCaptorMiddleware.assertLastAction(UpdateTrackersBlockedLast30Days::class) { action ->
-                assertEquals(4, action.blockedTrackerCategories.size)
-                assertTrue(action.blockedTrackerCategories.all { it.count == 0 })
+                assertTrue(action.blockedTrackerCategories.isEmpty())
             }
         }
 

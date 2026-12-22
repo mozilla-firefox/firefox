@@ -22,14 +22,12 @@ import androidx.compose.ui.platform.LocalContext
  * @param textAccent The accent text color for the tracker count.
  * @param chipBackground The background color of the data saved chip.
  * @param chipText The text color of the data saved chip.
- * @param progressBar The color of the progress bar in the tracker breakdown.
  * @param gradientStart The start color of the header gradient.
  * @param gradientEnd The end color of the header gradient.
  */
 internal data class ProtectionsDashboardColors(
     val chipBackground: Color,
     val chipText: Color,
-    val progressBar: Color,
     val gradientStart: Color,
     val gradientEnd: Color,
 )
@@ -52,11 +50,6 @@ internal fun rememberProtectionsDashboardColors(): ProtectionsDashboardColors {
                         attrs.getRequiredColor(
                             R.styleable.ProtectionsDashboard_mozacProtectionsDashboardChipText,
                             "mozacProtectionsDashboardChipText",
-                        ),
-                    progressBar =
-                        attrs.getRequiredColor(
-                            R.styleable.ProtectionsDashboard_mozacProtectionsDashboardProgressBar,
-                            "mozacProtectionsDashboardProgressBar",
                         ),
                     gradientStart =
                         attrs.getRequiredColor(

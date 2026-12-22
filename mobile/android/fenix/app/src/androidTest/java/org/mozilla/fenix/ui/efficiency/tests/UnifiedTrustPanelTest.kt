@@ -18,6 +18,7 @@ import org.mozilla.fenix.ui.efficiency.helpers.BaseTest
 import org.mozilla.fenix.ui.efficiency.helpers.clearTrackingProtectionData
 import org.mozilla.fenix.ui.efficiency.helpers.withTrackersBlockedByHost
 import org.mozilla.fenix.ui.efficiency.pageObjects.ProtectionsDashboardPage
+import org.mozilla.fenix.ui.efficiency.selectors.ProtectionsDashboardSelectors
 import org.mozilla.fenix.ui.efficiency.selectors.UnifiedTrustPanelSelectors
 import org.mozilla.fenix.ui.efficiency.selectors.UnifiedTrustPanelSelectors.CLEAR_COOKIES_AND_SITE_DATA_BUTTON
 
@@ -209,7 +210,7 @@ class UnifiedTrustPanelTest : BaseTest() {
                 UnifiedTrustPanelSelectors.TRACKERS_BLOCKED_LAST_30_DAYS_ROW,
                 WaitPolicy.Poll(),
             )
-            protectionsDashboard.verifyDashboardElements()
+            protectionsDashboard.verifyDashboardElements(ProtectionsDashboardSelectors.TRACKING_CONTENT_CATEGORY)
             on.unifiedTrustPanel.mozPressBack()
             on.unifiedTrustPanel.mozVerify(UnifiedTrustPanelSelectors.TRACKERS_PANEL_BLOCKED_ON_SITE_HEADER)
 

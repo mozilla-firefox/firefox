@@ -8,6 +8,7 @@ import androidx.compose.ui.test.junit4.AndroidComposeTestRule
 import org.mozilla.fenix.helpers.HomeActivityIntentTestRule
 import org.mozilla.fenix.helpers.TestHelper.mDevice
 import org.mozilla.fenix.ui.efficiency.helpers.BasePage
+import org.mozilla.fenix.ui.efficiency.helpers.Selector
 import org.mozilla.fenix.ui.efficiency.helpers.SwipeDirection
 import org.mozilla.fenix.ui.efficiency.selectors.ProtectionsDashboardSelectors
 
@@ -22,18 +23,21 @@ class ProtectionsDashboardPage(composeRule: AndroidComposeTestRule<HomeActivityI
 
     /**
      * Assert the dashboard's documented elements: the "Trackers blocked in the last 30 days" header, the "trackers
-     * blocked in total" subtitle, and the four category rows. The shield icon has no content description and the 30-day
-     * count varies between runs, so the header title stands in for that section; [verifyTrackersBlockedLast30DaysCount]
-     * checks a known count.
+     * blocked in total" subtitle, and the expected [categories] rows (categories with 0 blocked are hidden). The shield
+     * icon has no content description and the 30-day count varies between runs, so the header title stands in for that
+     * section; [verifyTrackersBlockedLast30DaysCount] checks a known count.
      */
-    fun verifyDashboardElements(): ProtectionsDashboardPage {
+    fun verifyDashboardElements(vararg categories: Selector): ProtectionsDashboardPage {
         mozVerify(ProtectionsDashboardSelectors.DASHBOARD_CLOSE_HANDLE)
         mozVerify(ProtectionsDashboardSelectors.TRACKERS_BLOCKED_LAST_30_DAYS_TITLE)
         mozVerify(ProtectionsDashboardSelectors.TOTAL_TRACKERS_BLOCKED_SUBTITLE)
-        mozVerify(ProtectionsDashboardSelectors.CROSS_SITE_COOKIES_CATEGORY)
-        mozVerify(ProtectionsDashboardSelectors.SOCIAL_MEDIA_TRACKERS_CATEGORY)
-        mozVerify(ProtectionsDashboardSelectors.FINGERPRINTERS_CATEGORY)
-        mozVerify(ProtectionsDashboardSelectors.TRACKING_CONTENT_CATEGORY)
+        categories.forEach { mozVerify(it) }
+        return this
+    }
+
+    /** Assert the rows of [categories] are not shown, as no trackers of theirs were blocked in the last 30 days. */
+    fun verifyCategoriesNotShown(vararg categories: Selector): ProtectionsDashboardPage {
+        categories.forEach { mozWaitUntilAbsent(it) }
         return this
     }
 

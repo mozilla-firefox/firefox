@@ -89,7 +89,6 @@
     <!-- Protections Dashboard colors -->
     <color name="protections_dashboard_chip_background">#FF3D3264</color>
     <color name="protections_dashboard_chip_text">#FFD9D0F5</color>
-    <color name="protections_dashboard_progress_bar">@color/novaViolet50</color>
     <color name="protections_dashboard_gradient_start">@color/novaVioletDesaturated90</color>
     <color name="protections_dashboard_gradient_end">@color/novaOrange70</color>
 

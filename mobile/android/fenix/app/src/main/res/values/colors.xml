@@ -206,14 +206,12 @@
     <!-- Tracking protection dashboard colors used in normal browsing mode -->
     <color name="protections_dashboard_chip_background">#66FFFFFF</color>
     <color name="protections_dashboard_chip_text">#FF312A64</color>
-    <color name="protections_dashboard_progress_bar">@color/novaViolet50</color>
     <color name="protections_dashboard_gradient_start">@color/novaViolet10</color>
     <color name="protections_dashboard_gradient_end">@color/novaOrange10</color>
 
     <!-- Tracking protection dashboard colors used in private browsing mode -->
     <color name="protections_dashboard_chip_background_private">#FF3D3264</color>
     <color name="protections_dashboard_chip_text_private">#FFD9D0F5</color>
-    <color name="protections_dashboard_progress_bar_private">@color/novaViolet50</color>
     <color name="protections_dashboard_gradient_start_private">@color/novaVioletDesaturated90</color>
     <color name="protections_dashboard_gradient_end_private">@color/novaOrange70</color>
 

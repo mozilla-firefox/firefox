@@ -70,6 +70,7 @@ permalink: /changelog/
 * **feature-protection-dashboard**
   * ⚠️ **Breaking change**: Replaced `mozac_protections_dashboard_trackers_blocked_this_week_title` with `mozac_protections_dashboard_trackers_blocked_last_30_days_title` ("Trackers blocked in the last 30 days"). [Bug 2100547](https://bugzilla.mozilla.org/show_bug.cgi?id=2100547)
   * ⚠️ **Breaking change**: Removed `trackingSinceDate` from `TrackerProtectionDashboard` and replaced `mozac_protections_dashboard_total_blocked_since_2` with `mozac_protections_dashboard_trackers_blocked_in_total`, shown in the header under the 30-day title. [Bug 2100546](https://bugzilla.mozilla.org/show_bug.cgi?id=2100546)
+  * ⚠️ **Breaking change**: Removed the progress bar from `TrackerProtectionDashboard` category rows and the `mozacProtectionsDashboardProgressBar` theme attribute. [Bug 2100545](https://bugzilla.mozilla.org/show_bug.cgi?id=2100545)
   * 🆕 Added an optional `onTrackerCategoryClick` callback to `TrackerProtectionDashboard` for handling taps on category rows. [Bug 2100544](https://bugzilla.mozilla.org/show_bug.cgi?id=2100544)
 
 # 163.0
