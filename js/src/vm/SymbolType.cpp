@@ -89,6 +89,8 @@ Symbol* Symbol::wrap(JSContext* cx, Handle<JS::Symbol*> shared) {
   MOZ_ASSERT(shared->isUnique());
   MOZ_ASSERT(!cx->zone()->isAtomsZone());
 
+  gc::ReadBarrier(shared.get());
+
   auto& symbols = cx->zone()->localSymbolMap();
   DependentAddPtr<gc::LocalSymbolMap> ptr(cx, symbols, shared);
   if (ptr) {
