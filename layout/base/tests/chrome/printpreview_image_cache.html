@@ -1,0 +1,43 @@
+<!doctype html>
+<style>
+  div {
+    /* Going through a custom property makes each document, including the
+       print document, look the image up in the image cache. */
+    content: var(--u);
+    width: 100px;
+    height: 100px;
+  }
+  @media print {
+    #printonly {
+      --u: var(--print-u);
+    }
+  }
+</style>
+<div id="box"></div>
+<div id="printonly"></div>
+<script>
+  const params = new URLSearchParams(location.search);
+  const src = `printpreview_image_cache.sjs?img&token=${params.get("token")}`;
+  if (params.has("plainurl")) {
+    // The print document reuses this document's image request.
+    document.getElementById("box").style.content = `url(${src})`;
+  } else {
+    document.getElementById("box").style.setProperty("--u", `url(${src})`);
+  }
+  // An image that only the print document loads.
+  if (params.has("printtoken")) {
+    document.getElementById("printonly").style.setProperty(
+      "--print-u",
+      `url(printpreview_image_cache.sjs?img&token=${params.get("printtoken")})`
+    );
+  }
+
+  onmessage = function(e) {
+    if (e.data != "loadAgain") {
+      return;
+    }
+    const img = new Image();
+    img.onload = img.onerror = () => postMessage("loadedAgain", "*");
+    img.src = src;
+  };
+</script>

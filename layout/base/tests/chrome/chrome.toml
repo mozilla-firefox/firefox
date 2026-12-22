@@ -38,6 +38,8 @@ support-files = [
   "printpreview_images_sw.html",
   "printpreview_images_sw_ref.html",
   "printpreview_images_sw.js",
+  "printpreview_image_cache.html",
+  "printpreview_image_cache.sjs",
   "printpreview_image_select.html",
   "printpreview_image_select_ref.html",
   "printpreview_mixed_page_size_001.html",

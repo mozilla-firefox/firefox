@@ -818,6 +818,14 @@ nsresult imgRequestProxy::PerformClone(imgINotificationObserver* aObserver,
   NS_ADDREF(*aClone = clone);
 
   imgCacheValidator* validator = GetValidator();
+  // A static document (e.g. print preview) can't wait for a validation that
+  // another document started, so unless we are validating ourselves, keep the
+  // clone on the current request, which stays usable after the validator
+  // replaces it in the cache.
+  if (validator && !mValidating && aLoadingDocument &&
+      aLoadingDocument->IsStaticDocument()) {
+    validator = nullptr;
+  }
   if (validator) {
     // Note that if we have a validator, we don't want to issue notifications at
     // here because we want to defer until that completes. AddProxy will add us

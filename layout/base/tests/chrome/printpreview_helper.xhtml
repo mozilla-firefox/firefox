@@ -2248,6 +2248,112 @@ async function runTest74() {
   is(clonedInner.auto, originalInner.auto, "inner auto matches");
 
   await SpecialPowers.popPrefEnv();
+  requestAnimationFrame(() => setTimeout(runTest75));
+}
+
+const IMAGE_CACHE_BASE =
+  "https://example.org/chrome/layout/base/tests/chrome/";
+
+async function imageCacheCommand(command, token) {
+  const response = await fetch(
+    `${IMAGE_CACHE_BASE}printpreview_image_cache.sjs?${command}&token=${token}`,
+    { cache: "no-store" }
+  );
+  return response.text();
+}
+
+function imageCachePageURL(token, extraParams = "") {
+  return `${IMAGE_CACHE_BASE}printpreview_image_cache.html?token=${token}${extraParams}`;
+}
+
+function loadImageCachePage(iframeElement, token, extraParams) {
+  return new Promise(resolve => {
+    const onLoad = event => {
+      if (event.target == iframeElement.contentDocument) {
+        iframeElement.removeEventListener("load", onLoad, true);
+        resolve();
+      }
+    };
+    iframeElement.addEventListener("load", onLoad, true);
+    iframeElement.setAttribute("src", imageCachePageURL(token, extraParams));
+  });
+}
+
+function printPreviewHasPixel(predicate) {
+  drawPrintPreviewWindow(ctx1);
+  const { data } = ctx1.getImageData(
+    0,
+    0,
+    ctx1.canvas.width,
+    ctx1.canvas.height
+  );
+  for (let i = 0; i < data.length; i += 4) {
+    if (predicate(data[i], data[i + 1], data[i + 2])) {
+      return true;
+    }
+  }
+  return false;
+}
+
+// Test that a print document that rebuilds its frames while another document
+// revalidates one of its images still shows that image (bug 2108300).
+//
+// The image is served with Cache-Control: no-cache, so a document other than
+// the one that loaded it has to revalidate it before using it. While an image
+// request is being revalidated, a proxy that joins the revalidation reports no
+// image until it finishes.
+//
+// Print preview creates a static copy of the document (the print document),
+// lays it out, and if any resources are still loading, waits for them. If
+// something did load after the initial layout, it then rebuilds the print
+// document's frames before showing the result. At that point it no longer
+// waits for loads, so the rebuilt frames have to work with what they get.
+async function runTest75() {
+  const token = "test75-" + Date.now();
+  const printToken = "test75-print-" + Date.now();
+  // Load the image in the first frame. With a plain url() the print document
+  // will share this document's request for the image instead of looking it
+  // up in the image cache itself. The page also has an image (printToken)
+  // that only applies to print media, so only the print document loads it.
+  await loadImageCachePage(
+    frameElts[0],
+    token,
+    `&plainurl&printtoken=${printToken}`
+  );
+  is(await imageCacheCommand("count", token), "1", "image loaded once");
+
+  // Start print preview. The print document is created and laid out
+  // synchronously, and requests the print-only image, which the server holds.
+  // So print preview is now waiting for that image.
+  await imageCacheCommand("hold", printToken);
+  const printPreviewDone = printpreview();
+  await imageCacheCommand("waitcount=1", printToken);
+
+  // Load the same page in the second frame. The image was loaded for the
+  // first frame, so the second frame starts a revalidation of the image
+  // request that the first frame and the print document share. The server
+  // holds that too.
+  const count = Number(await imageCacheCommand("count", token));
+  await imageCacheCommand("hold", token);
+  frameElts[1].setAttribute("src", imageCachePageURL(token));
+  await imageCacheCommand(`waitcount=${count + 1}`, token);
+
+  // Let the print-only image load. Print preview stops waiting, and since that
+  // image loaded after the initial layout, it rebuilds the print document's
+  // frames. The rebuilt frame for the shared image clones the image request
+  // while the second frame's revalidation of it is still pending; it must
+  // still show the image that was already loaded rather than nothing.
+  await imageCacheCommand("release&file=green.png", printToken);
+  await printPreviewDone;
+  ok(
+    printPreviewHasPixel((r, g, b) => b > 200 && r < 50 && g < 50),
+    "print preview shows the image being revalidated"
+  );
+  exitprintpreview();
+
+  // Let the second frame's revalidation finish and unload it.
+  await imageCacheCommand("release&file=red.png", token);
+  frameElts[1].setAttribute("src", "about:blank");
   finish();
 }
 
