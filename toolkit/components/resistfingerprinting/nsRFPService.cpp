@@ -3045,6 +3045,8 @@ Maybe<RFPTargetSet> nsRFPService::GetOverriddenFingerprintingSettingsForURI(
   if (NS_FAILED(rv)) {
     return Nothing();
   }
+  firstPartyDomain.Trim(".", /* aTrimLeading = */ false,
+                        /* aTrimTrailing = */ true);
 
   // The check is for a first-party load. A first-party load can be a
   // top-level load or a first-party subresource/iframe load. The first-party
@@ -3090,6 +3092,8 @@ Maybe<RFPTargetSet> nsRFPService::GetOverriddenFingerprintingSettingsForURI(
   if (NS_FAILED(rv)) {
     return Nothing();
   }
+  thirdPartyDomain.Trim(".", /* aTrimLeading = */ false,
+                        /* aTrimTrailing = */ true);
 
   // Test {first-party domain, *} scope.
   key.Assign(firstPartyDomain);
