@@ -5902,9 +5902,6 @@
       "resource://gre/modules/CreditCard.sys.mjs": [
         "../../../toolkit/modules/CreditCard.sys.mjs"
       ],
-      "resource://gre/modules/CustomElementsListener.sys.mjs": [
-        "../../../toolkit/components/processsingleton/CustomElementsListener.sys.mjs"
-      ],
       "resource://gre/modules/DAPIncrementality.sys.mjs": [
         "../../../toolkit/components/dap/DAPIncrementality.sys.mjs"
       ],

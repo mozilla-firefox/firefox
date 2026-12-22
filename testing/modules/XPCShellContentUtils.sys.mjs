@@ -8,7 +8,7 @@ import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
 
 // Windowless browsers can create documents that rely on XUL Custom Elements:
 ChromeUtils.importESModule(
-  "resource://gre/modules/CustomElementsListener.sys.mjs"
+  "moz-src:///toolkit/components/processsingleton/CustomElementsListener.sys.mjs"
 );
 
 // Need to import ActorManagerParent.sys.mjs so that the actors are initialized

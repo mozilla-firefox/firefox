@@ -22,7 +22,7 @@ const { onSpellCheck } = ChromeUtils.importESModule(
 
 // This will load chrome Custom Elements inside chrome documents:
 ChromeUtils.importESModule(
-  "resource://gre/modules/CustomElementsListener.sys.mjs"
+  "moz-src:///toolkit/components/processsingleton/CustomElementsListener.sys.mjs"
 );
 
 var gBrowserIsRemote;

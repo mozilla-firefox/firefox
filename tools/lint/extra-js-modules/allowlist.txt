@@ -354,8 +354,6 @@ toolkit/components/places/PlacesTransactions.sys.mjs
 toolkit/components/places/PlacesUtils.sys.mjs
 toolkit/components/places/SyncedBookmarksMirror.sys.mjs
 toolkit/components/places/TaggingService.sys.mjs
-toolkit/components/processsingleton/CustomElementsListener.sys.mjs
-toolkit/components/processsingleton/MainProcessSingleton.sys.mjs
 toolkit/components/promiseworker/PromiseWorker.sys.mjs
 toolkit/components/prompts/src/CommonDialog.sys.mjs
 toolkit/components/prompts/src/PromptUtils.sys.mjs

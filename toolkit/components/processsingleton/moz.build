@@ -9,7 +9,7 @@ EXTRA_COMPONENTS += [
     "ProcessSingleton.manifest",
 ]
 
-EXTRA_JS_MODULES += [
+MOZ_SRC_FILES += [
     "CustomElementsListener.sys.mjs",
     "MainProcessSingleton.sys.mjs",
 ]
