@@ -347,6 +347,10 @@ class SuspendingFunctionModuleFactory {
       return nullptr;
     }
 
+    // Declare bytecode before ModuleGenerator so that they outlive any
+    // compile tasks that are joined by the destructor.
+    Bytes bytecode;
+
     ModuleGenerator mg(*codeMeta, compilerEnv, compilerEnv.initialState(),
                        nullptr, nullptr, nullptr);
     if (!mg.initializeCompleteTier()) {
@@ -355,7 +359,6 @@ class SuspendingFunctionModuleFactory {
     }
 
     uint32_t funcBytecodeOffset = CallSite::FIRST_VALID_BYTECODE_OFFSET;
-    Bytes bytecode;
     if (!encodeExportedFunction(
             *codeMeta, paramsSize, resultsSize, paramsOffset,
             RefType::fromTypeDef(
@@ -1088,6 +1091,12 @@ class PromisingFunctionModuleFactory {
       return nullptr;
     }
 
+    // Declare bytecode before ModuleGenerator so that they outlive any
+    // compile tasks that are joined by the destructor.
+    Bytes bytecode;
+    Bytes bytecode2;
+    Bytes bytecode3;
+
     ModuleGenerator mg(*codeMeta, compilerEnv, compilerEnv.initialState(),
                        nullptr, nullptr, nullptr);
     if (!mg.initializeCompleteTier()) {
@@ -1097,7 +1106,6 @@ class PromisingFunctionModuleFactory {
 
     uint32_t funcBytecodeOffset = CallSite::FIRST_VALID_BYTECODE_OFFSET;
 
-    Bytes bytecode;
     if (!encodeExportedFunction(*codeMeta, paramsSize, bytecode)) {
       ReportOutOfMemory(cx);
       return nullptr;
@@ -1110,7 +1118,6 @@ class PromisingFunctionModuleFactory {
     }
     funcBytecodeOffset += bytecode.length();
 
-    Bytes bytecode2;
     if (!encodeTrampolineFunction(*codeMeta, paramsSize, bytecode2)) {
       ReportOutOfMemory(cx);
       return nullptr;
@@ -1123,7 +1130,6 @@ class PromisingFunctionModuleFactory {
     }
     funcBytecodeOffset += bytecode2.length();
 
-    Bytes bytecode3;
     if (!encodeReactionFunction(*codeMeta, bytecode3)) {
       ReportOutOfMemory(cx);
       return nullptr;
