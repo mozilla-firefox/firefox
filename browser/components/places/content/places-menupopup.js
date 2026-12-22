@@ -287,6 +287,7 @@ function closingPopupEndsDrag(popup) {
       let resultNode = this._placesNode;
 
       if (
+        !resultNode ||
         !PlacesUtils.nodeIsFolderOrShortcut(resultNode) ||
         this._rootView.controller.disallowInsertion(resultNode)
       ) {
@@ -377,7 +378,9 @@ function closingPopupEndsDrag(popup) {
     _cleanupDragDetails() {
       // Called on dragend and drop.
       PlacesControllerDragHelper.currentDropTarget = null;
-      this._rootView._draggedElt = null;
+      if (this._rootView) {
+        this._rootView._draggedElt = null;
+      }
       this.removeAttribute("dragover");
       this.removeAttribute("dragstart");
       this._indicatorBar.hidden = true;
@@ -640,11 +643,13 @@ function closingPopupEndsDrag(popup) {
 
       this.setAttribute("flip", "both");
       this.setAttribute("side", "top");
-      this.setAttribute("position", "bottomright topright");
+      if (!this.hasAttribute("position")) {
+        this.setAttribute("position", "bottomright topright");
+      }
     }
 
     on_popupshowing(event) {
-      if (event.target == this) {
+      if (event.target == this && !event.defaultPrevented) {
         this.setAttribute("animate", "open");
         this.style.pointerEvents = "none";
       }

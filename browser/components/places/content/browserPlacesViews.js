@@ -1199,11 +1199,12 @@ class PlacesToolbar extends PlacesViewBase {
         }
 
         let popup = document.createXULElement("menupopup", {
-          is: "places-popup",
+          is: "places-popup-arrow",
         });
         popup.setAttribute("placespopup", "true");
+        popup.setAttribute("position", "after_start");
         popup.toggleAttribute("nonnative", true);
-        popup.classList.add("toolbar-menupopup");
+        popup.classList.add("toolbar-menupopup", "animatable-menupopup");
         popup.setAttribute("accesskey-conflicts-bug", "2073900");
         button.appendChild(popup);
         popup._placesNode = PlacesUtils.asContainer(aChild);

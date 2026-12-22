@@ -2434,12 +2434,16 @@ var BookmarkingUI = {
     document.l10n.setAttributes(otherBookmarksButton, "other-bookmarks-folder");
 
     let otherBookmarksPopup = document.createXULElement("menupopup", {
-      is: "places-popup",
+      is: "places-popup-arrow",
     });
     otherBookmarksPopup.setAttribute("placespopup", "true");
+    otherBookmarksPopup.setAttribute("position", "after_start");
     otherBookmarksPopup.toggleAttribute("nonnative", true);
     otherBookmarksPopup.setAttribute("context", "placesContext");
-    otherBookmarksPopup.classList.add("toolbar-menupopup");
+    otherBookmarksPopup.classList.add(
+      "toolbar-menupopup",
+      "animatable-menupopup"
+    );
     otherBookmarksPopup.id = "OtherBookmarksPopup";
 
     otherBookmarksPopup._placesNode = PlacesUtils.asContainer(node);
