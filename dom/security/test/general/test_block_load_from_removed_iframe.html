@@ -1,0 +1,80 @@
+<!DOCTYPE HTML>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Bug 1966927 - Block loads from documents of removed iframes</title>
+  <script src="/tests/SimpleTest/SimpleTest.js"></script>
+  <link rel="stylesheet" type="text/css" href="/tests/SimpleTest/test.css" />
+</head>
+<body>
+<script class="testbody" type="text/javascript">
+
+const SERVER = "file_block_load_from_removed_iframe.sjs";
+
+let references = {};
+
+add_setup(async () => {
+  const iframe = document.createElement("iframe");
+  document.body.appendChild(iframe);
+
+  let {contentWindow} = iframe;
+  references.navigator = contentWindow.navigator;
+  references.WebSocket = contentWindow.WebSocket;
+  references.XMLHttpRequest = contentWindow.XMLHttpRequest;
+  references.fetch = contentWindow.fetch;
+
+  let response = await contentWindow.fetch(`${SERVER}?control`);
+  is(await response.text(), "hello", "fetch works while the iframe is attached");
+
+  iframe.remove();
+});
+
+add_task(async function sendBeacon() {
+  let error = null;
+  try {
+    references.navigator.sendBeacon(`${SERVER}?sendBeacon`);
+  } catch (e) {
+    error = e;
+  }
+  ok(/NS_ERROR_CONTENT_BLOCKED/.test(error), `sendBeacon was blocked: ${error}`);
+});
+
+add_task(async function WebSocket() {
+  let error = null;
+  try {
+    new references.WebSocket(`${SERVER}?WebSocket`);
+  } catch (e) {
+    error = e;
+  }
+  ok(/NS_ERROR_CONTENT_BLOCKED/.test(error), `WebSocket was blocked: ${error}`);
+});
+
+add_task(async function XMLHttpRequest() {
+  let xhr = new references.XMLHttpRequest();
+  xhr.open("GET", `${SERVER}?XMLHttpRequest`);
+  let event = await new Promise(resolve => {
+    xhr.onload = xhr.onerror = resolve;
+    xhr.send();
+  });
+  is(event.type, "error", "XMLHttpRequest was blocked");
+});
+
+add_task(async function fetch() {
+  let {fetch} = references;
+  let {promise, resolve} = Promise.withResolvers();
+  fetch(`${SERVER}?fetch`).then(
+    () => resolve(null),
+    e => resolve(e)
+  );
+  let error = await promise;
+  ok(/NetworkError/.test(error), `fetch was blocked: ${error}`);
+});
+
+add_task(async function noRequestsReachedServer() {
+  let hits = await (await window.fetch(`${SERVER}?query`)).json();
+  isDeeply(hits, ["control"], "No request from the removed iframe reached the server");
+});
+
+</script>
+</body>
+</html>
