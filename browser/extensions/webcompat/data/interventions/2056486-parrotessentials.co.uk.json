@@ -1,0 +1,22 @@
+{
+  "label": "parrotessentials.co.uk",
+  "bugs": {
+    "2056486": {
+      "issue": "broken-interactive-elements",
+      "matches": ["*://parrotessentials.co.uk/*"]
+    }
+  },
+  "interventions": [
+    {
+      "platforms": ["all"],
+      "replace_string_in_request": [
+        {
+          "find": "id=\"theme-bundle-main\" nonce=\"\" async defer",
+          "replace": "id=\"theme-bundle-main\" nonce=\"\"",
+          "types": ["main_frame"],
+          "urls": ["*://parrotessentials.co.uk/*"]
+        }
+      ]
+    }
+  ]
+}
