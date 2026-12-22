@@ -8,6 +8,9 @@
  * browser.urlbar.aboutprivatebrowsing.featureGate is enabled.
  */
 add_task(async function () {
+  await SpecialPowers.pushPrefEnv({
+    set: [["browser.urlbar.aboutprivatebrowsing.featureGate", false]],
+  });
   let { win, tab } = await openAboutPrivateBrowsing();
 
   await SpecialPowers.spawn(tab, [], () => {
@@ -37,5 +40,6 @@ add_task(async function () {
     );
   });
 
+  await SpecialPowers.popPrefEnv();
   await BrowserTestUtils.closeWindow(win);
 });
