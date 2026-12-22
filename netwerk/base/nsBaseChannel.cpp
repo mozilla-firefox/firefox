@@ -177,11 +177,6 @@ nsresult nsBaseChannel::ContinueRedirect() {
   return NS_OK;
 }
 
-bool nsBaseChannel::HasContentTypeHint() const {
-  NS_ASSERTION(!Pending(), "HasContentTypeHint called too late");
-  return !mContentType.EqualsLiteral(UNKNOWN_CONTENT_TYPE);
-}
-
 nsresult nsBaseChannel::BeginPumpingData() {
   nsresult rv;
 

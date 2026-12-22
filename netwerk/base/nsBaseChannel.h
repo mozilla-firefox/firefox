@@ -169,12 +169,6 @@ class nsBaseChannel
   nsresult Redirect(nsIChannel* newChannel, uint32_t redirectFlags,
                     bool openNewChannel);
 
-  // Tests whether a type hint was set. Subclasses can use this to decide
-  // whether to call SetContentType.
-  // NOTE: This is only reliable if the subclass didn't itself call
-  // SetContentType, and should also not be called after OpenContentStream.
-  bool HasContentTypeHint() const;
-
   // The URI member should be initialized before the channel is used, and then
   // it should never be changed again until the channel is destroyed.
   nsIURI* URI() { return mURI; }
