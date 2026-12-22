@@ -64,6 +64,7 @@ import mozilla.components.browser.state.store.BrowserStore
 import mozilla.components.feature.ipprotection.store.IPProtectionAction
 import mozilla.components.feature.ipprotection.store.state.IPProtectionStatus
 import mozilla.components.feature.ipprotection.store.state.isEligible
+import mozilla.components.feature.protection.dashboard.TrackerCategory
 import mozilla.components.lib.state.ext.consumeFlow
 import mozilla.components.lib.state.ext.observeAsComposableState
 import mozilla.components.lib.state.helpers.StoreProvider.Companion.fragmentStore
@@ -75,6 +76,9 @@ import org.mozilla.fenix.BuildConfig
 import org.mozilla.fenix.GleanMetrics.Vpn
 import org.mozilla.fenix.R
 import org.mozilla.fenix.components.Components
+import org.mozilla.fenix.components.appstate.AppAction.BlockedTrackersAction.ClearTrackerCategoryHosts
+import org.mozilla.fenix.components.appstate.AppAction.BlockedTrackersAction.UpdateTrackerCategoryHosts
+import org.mozilla.fenix.components.appstate.blockedtrackers.TrackerCategoryHosts
 import org.mozilla.fenix.components.components
 import org.mozilla.fenix.components.menu.IPProtectionMenuBinding
 import org.mozilla.fenix.components.menu.compose.MenuDialogBottomSheet
@@ -457,6 +461,9 @@ class TrustPanelFragment : BottomSheetDialogFragment() {
                                 totalTrackersBlocked = blockedTrackersState.trackersBlockedCount,
                                 trackersBlockedThisWeek = blockedTrackersState.trackersBlockedThisWeek,
                                 earliestTrackingDate = blockedTrackersState.earliestTrackingDate,
+                                trackerCategoryHosts = blockedTrackersState.trackerCategoryHosts,
+                                onShowTrackerCategoryDetails = ::showTrackerCategoryDetails,
+                                onHideTrackerCategoryDetails = ::hideTrackerCategoryDetails,
                                 onDismiss = {
                                     routeState = Route.TrackersPanel
                                 },
@@ -489,6 +496,18 @@ class TrustPanelFragment : BottomSheetDialogFragment() {
                 }
             }
         }
+    }
+
+    private fun showTrackerCategoryDetails(category: TrackerCategory) {
+        trackersBlockedFeature.get()?.showTrackerCategoryDetails(category)
+            ?: requireComponents.appStore.dispatch(
+                UpdateTrackerCategoryHosts(TrackerCategoryHosts(category, emptyList()))
+            )
+    }
+
+    private fun hideTrackerCategoryDetails() {
+        trackersBlockedFeature.get()?.hideTrackerCategoryDetails()
+            ?: requireComponents.appStore.dispatch(ClearTrackerCategoryHosts)
     }
 
     private fun handleIPProtectionToggleAndRecordTelemetry(

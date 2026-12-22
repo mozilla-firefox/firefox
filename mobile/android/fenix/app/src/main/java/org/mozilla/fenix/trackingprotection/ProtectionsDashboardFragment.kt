@@ -10,7 +10,11 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
+import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.rememberNestedScrollInteropConnection
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat.Type.systemBars
 import androidx.fragment.compose.content
@@ -22,6 +26,9 @@ import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import mozilla.components.lib.state.ext.observeAsComposableState
 import mozilla.components.support.base.feature.ViewBoundFeatureWrapper
 import org.mozilla.fenix.R
+import org.mozilla.fenix.components.appstate.AppAction.BlockedTrackersAction.ClearTrackerCategoryHosts
+import org.mozilla.fenix.components.appstate.AppAction.BlockedTrackersAction.UpdateTrackerCategoryHosts
+import org.mozilla.fenix.components.appstate.blockedtrackers.TrackerCategoryHosts
 import org.mozilla.fenix.ext.requireComponents
 import org.mozilla.fenix.ext.runIfFragmentIsAttached
 
@@ -60,12 +67,22 @@ class ProtectionsDashboardFragment : BottomSheetDialogFragment() {
             state.blockedTrackersState
         }
 
-        ProtectionsDashboardContent(
-            totalTrackersBlocked = blockedTrackersState.trackersBlockedCount,
-            trackersBlockedThisWeek = blockedTrackersState.trackersBlockedThisWeek,
-            earliestTrackingDate = blockedTrackersState.earliestTrackingDate,
-        ) {
-            dismiss()
+        Box(modifier = Modifier.nestedScroll(rememberNestedScrollInteropConnection())) {
+            ProtectionsDashboardContent(
+                totalTrackersBlocked = blockedTrackersState.trackersBlockedCount,
+                trackersBlockedThisWeek = blockedTrackersState.trackersBlockedThisWeek,
+                earliestTrackingDate = blockedTrackersState.earliestTrackingDate,
+                trackerCategoryHosts = blockedTrackersState.trackerCategoryHosts,
+                onShowTrackerCategoryDetails = { category ->
+                    trackersBlockedFeature.get()?.showTrackerCategoryDetails(category)
+                        ?: appStore.dispatch(UpdateTrackerCategoryHosts(TrackerCategoryHosts(category, emptyList())))
+                },
+                onHideTrackerCategoryDetails = {
+                    trackersBlockedFeature.get()?.hideTrackerCategoryDetails()
+                        ?: appStore.dispatch(ClearTrackerCategoryHosts)
+                },
+                onDismiss = { dismiss() },
+            )
         }
     }
 

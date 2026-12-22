@@ -17,6 +17,7 @@ import kotlinx.coroutines.withContext
 import mozilla.components.browser.state.selector.findTabOrCustomTab
 import mozilla.components.browser.state.state.BrowserState
 import mozilla.components.browser.state.store.BrowserStore
+import mozilla.components.concept.engine.content.blocking.BlockedTrackerHost
 import mozilla.components.concept.engine.content.blocking.TrackingProtectionEvent
 import mozilla.components.concept.engine.content.blocking.TrackingProtectionEvent.Companion.FINGERPRINTERS
 import mozilla.components.concept.engine.content.blocking.TrackingProtectionEvent.Companion.SOCIAL
@@ -27,17 +28,66 @@ import mozilla.components.feature.protection.dashboard.TrackerCategory
 import mozilla.components.feature.protection.dashboard.TrackersBlockedCategory
 import mozilla.components.feature.session.TrackingProtectionUseCases
 import mozilla.components.lib.state.helpers.AbstractBinding
+import mozilla.components.support.base.log.logger.Logger
 import mozilla.components.support.ktx.kotlinx.coroutines.flow.ifAnyChanged
 import mozilla.components.support.utils.DefaultDateTimeProvider
 import mozilla.components.ui.icons.R as iconsR
 import org.mozilla.fenix.R
 import org.mozilla.fenix.components.AppStore
+import org.mozilla.fenix.components.appstate.AppAction.BlockedTrackersAction.ClearTrackerCategoryHosts
 import org.mozilla.fenix.components.appstate.AppAction.BlockedTrackersAction.UpdateEarliestTrackingDate
+import org.mozilla.fenix.components.appstate.AppAction.BlockedTrackersAction.UpdateTrackerCategoryHosts
 import org.mozilla.fenix.components.appstate.AppAction.BlockedTrackersAction.UpdateTrackersBlockedCount
 import org.mozilla.fenix.components.appstate.AppAction.BlockedTrackersAction.UpdateTrackersBlockedThisWeek
+import org.mozilla.fenix.components.appstate.blockedtrackers.TrackerCategoryHosts
+
+/** Days covered by the category details, and how long the engine keeps blocked tracker domains. */
+internal const val TRACKERS_WINDOW_DAYS = 7
+
+private data class CategoryConfig(
+    val nameRes: Int,
+    val iconRes: Int,
+    val types: Set<Int>,
+    val category: TrackerCategory,
+    /**
+     * The subset of [types] for which Gecko records blocked domains. Suspicious fingerprinters are left out because
+     * they are heuristic detections.
+     */
+    val hostTypes: Set<Int> = types,
+)
+
+private val trackerCategoryConfigs =
+    listOf(
+        CategoryConfig(
+            nameRes = R.plurals.trackers_blocked_panel_num_cross_site_cookies,
+            iconRes = iconsR.drawable.mozac_ic_cookies_24,
+            types = setOf(TRACKING_COOKIES),
+            category = TrackerCategory.CROSS_SITE_COOKIES,
+        ),
+        CategoryConfig(
+            nameRes = R.plurals.trackers_blocked_panel_num_social_media_trackers,
+            iconRes = iconsR.drawable.mozac_ic_thumbs_down_24,
+            types = setOf(SOCIAL),
+            category = TrackerCategory.SOCIAL_MEDIA_TRACKERS,
+        ),
+        CategoryConfig(
+            nameRes = R.plurals.trackers_blocked_panel_num_fingerprinters,
+            iconRes = iconsR.drawable.mozac_ic_fingerprinter_24,
+            types = setOf(FINGERPRINTERS, SUSPICIOUS_FINGERPRINTERS),
+            category = TrackerCategory.FINGERPRINTERS,
+            hostTypes = setOf(FINGERPRINTERS),
+        ),
+        CategoryConfig(
+            nameRes = R.plurals.trackers_blocked_panel_num_trackers_2,
+            iconRes = iconsR.drawable.mozac_ic_image_24,
+            types = setOf(TRACKERS),
+            category = TrackerCategory.TRACKING_CONTENT,
+        ),
+    )
 
 /**
- * View-bound feature that dispatches tracker blocked changes from Gecko's blocked trackers database to the [AppStore].
+ * View-bound feature that dispatches tracker blocked counts and, while a dashboard category's details are shown, the
+ * blocked tracker domains for that category from Gecko's blocked trackers database to the [AppStore].
  *
  * @param browserStore The [BrowserStore] to observe for trackers blocked related events.
  * @param appStore The [AppStore] to dispatch actions to.
@@ -53,6 +103,34 @@ class TrackersBlockedFeature(
     private val trackingProtectionUseCases: TrackingProtectionUseCases,
     ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) : AbstractBinding<BrowserState>(browserStore, ioDispatcher) {
+
+    private val logger = Logger("TrackersBlockedFeature")
+    private var trackerCategoryDetails: TrackerCategory? = null
+    private var trackerHostsRequest = 0
+
+    override fun stop() {
+        super.stop()
+        trackerHostsRequest++
+    }
+
+    /**
+     * Load and keep refreshing the blocked tracker domains for [category] in [appStore] until
+     * [hideTrackerCategoryDetails] is called.
+     */
+    @MainThread
+    fun showTrackerCategoryDetails(category: TrackerCategory) {
+        trackerCategoryDetails = category
+        appStore.dispatch(ClearTrackerCategoryHosts)
+        syncTrackerCategoryHosts()
+    }
+
+    /** Stop tracking blocked tracker domains for any opened category and clear them from [appStore]. */
+    @MainThread
+    fun hideTrackerCategoryDetails() {
+        trackerCategoryDetails = null
+        trackerHostsRequest++
+        appStore.dispatch(ClearTrackerCategoryHosts)
+    }
 
     override suspend fun onState(flow: Flow<BrowserState>) {
         // The tracker counts are read from Gecko's DB, not the tab state, so we always
@@ -84,6 +162,7 @@ class TrackersBlockedFeature(
     private fun syncTrackersBlockedDetails() {
         syncTotalTrackerBlocked()
         syncTrackingEvents()
+        syncTrackerCategoryHosts()
     }
 
     private fun syncTotalTrackerBlocked() {
@@ -95,11 +174,10 @@ class TrackersBlockedFeature(
     }
 
     private fun syncTrackingEvents() {
-        val now = DefaultDateTimeProvider().currentTimeMillis()
-        val oneWeekAgo = now - TimeUnit.DAYS.toMillis(7)
+        val (from, to) = lastWeekRange()
         trackingProtectionUseCases.fetchTrackingEvents(
-            dateFrom = oneWeekAgo,
-            dateTo = now,
+            dateFrom = from,
+            dateTo = to,
             onSuccess = {
                 appStore.dispatch(UpdateTrackersBlockedThisWeek(it.blockedTrackersCategories))
             },
@@ -114,46 +192,47 @@ class TrackersBlockedFeature(
         )
     }
 
+    private fun syncTrackerCategoryHosts() {
+        val category = trackerCategoryDetails ?: return
+        val request = ++trackerHostsRequest
+        val (from, to) = lastWeekRange()
+        trackingProtectionUseCases.fetchBlockedTrackerHosts(
+            dateFrom = from,
+            dateTo = to,
+            onSuccess = {
+                if (request == trackerHostsRequest) {
+                    appStore.dispatch(UpdateTrackerCategoryHosts(TrackerCategoryHosts(category, it.hostsOf(category))))
+                }
+            },
+            onError = { error ->
+                logger.error("Failed to fetch blocked tracker hosts", error)
+                if (request == trackerHostsRequest) {
+                    appStore.dispatch(UpdateTrackerCategoryHosts(TrackerCategoryHosts(category, emptyList())))
+                }
+            },
+        )
+    }
+
+    private fun lastWeekRange(): Pair<Long, Long> {
+        val now = DefaultDateTimeProvider().currentTimeMillis()
+        return now - TimeUnit.DAYS.toMillis(TRACKERS_WINDOW_DAYS.toLong()) to now
+    }
+
+    private fun List<BlockedTrackerHost>.hostsOf(category: TrackerCategory): List<String> {
+        val hostTypes = trackerCategoryConfigs.firstOrNull { it.category == category }?.hostTypes ?: return emptyList()
+        return filter { it.type in hostTypes }
+            .groupBy { it.host }
+            .map { (host, rows) -> host to rows.sumOf { it.count } }
+            .sortedWith(compareByDescending<Pair<String, Int>> { it.second }.thenBy { it.first })
+            .map { it.first }
+    }
+
     private val List<TrackingProtectionEvent>?.blockedTrackersCategories: List<TrackersBlockedCategory>
         get() {
             val events = this ?: return emptyList()
-            val trackerCategories =
-                listOf(
-                    CategoryConfig(
-                        nameRes = R.plurals.trackers_blocked_panel_num_cross_site_cookies,
-                        iconRes = iconsR.drawable.mozac_ic_cookies_24,
-                        types = setOf(TRACKING_COOKIES),
-                        category = TrackerCategory.CROSS_SITE_COOKIES,
-                    ),
-                    CategoryConfig(
-                        nameRes = R.plurals.trackers_blocked_panel_num_social_media_trackers,
-                        iconRes = iconsR.drawable.mozac_ic_thumbs_down_24,
-                        types = setOf(SOCIAL),
-                        category = TrackerCategory.SOCIAL_MEDIA_TRACKERS,
-                    ),
-                    CategoryConfig(
-                        nameRes = R.plurals.trackers_blocked_panel_num_fingerprinters,
-                        iconRes = iconsR.drawable.mozac_ic_fingerprinter_24,
-                        types = setOf(FINGERPRINTERS, SUSPICIOUS_FINGERPRINTERS),
-                        category = TrackerCategory.FINGERPRINTERS,
-                    ),
-                    CategoryConfig(
-                        nameRes = R.plurals.trackers_blocked_panel_num_trackers_2,
-                        iconRes = iconsR.drawable.mozac_ic_image_24,
-                        types = setOf(TRACKERS),
-                        category = TrackerCategory.TRACKING_CONTENT,
-                    ),
-                )
-            return trackerCategories.map { config ->
+            return trackerCategoryConfigs.map { config ->
                 val count = events.filter { it.type in config.types }.sumOf { it.count }
                 TrackersBlockedCategory(config.iconRes, config.nameRes, count, config.category)
             }
         }
-
-    private data class CategoryConfig(
-        val nameRes: Int,
-        val iconRes: Int,
-        val types: Set<Int>,
-        val category: TrackerCategory,
-    )
 }

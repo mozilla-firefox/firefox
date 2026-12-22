@@ -4,7 +4,19 @@
 
 package org.mozilla.fenix.components.appstate.blockedtrackers
 
+import mozilla.components.feature.protection.dashboard.TrackerCategory
 import mozilla.components.feature.protection.dashboard.TrackersBlockedCategory
+
+/**
+ * The blocked tracker domains loaded for a dashboard category's details view.
+ *
+ * @property category The [TrackerCategory] these hosts belong to.
+ * @property hosts The registrable domains blocked in this category, ordered by block count descending.
+ */
+data class TrackerCategoryHosts(
+    val category: TrackerCategory,
+    val hosts: List<String>,
+)
 
 /**
  * The current status of blocked trackers.
@@ -13,9 +25,12 @@ import mozilla.components.feature.protection.dashboard.TrackersBlockedCategory
  * @property trackersBlockedThisWeek The total number of trackers blocked this week.
  * @property earliestTrackingDate The earliest date for which we have information about blocked trackers as a Unix time
  *   stamp. May be `null` if this information is not available.
+ * @property trackerCategoryHosts The blocked hosts for the currently opened dashboard category details, or `null` when
+ *   none are loaded.
  */
 data class BlockedTrackersState(
     val trackersBlockedCount: Int = 0,
     val trackersBlockedThisWeek: List<TrackersBlockedCategory> = emptyList(),
     val earliestTrackingDate: Long? = null,
+    val trackerCategoryHosts: TrackerCategoryHosts? = null,
 )

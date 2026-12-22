@@ -5,7 +5,9 @@
 package org.mozilla.fenix.components.appstate.blockedtrackers
 
 import org.mozilla.fenix.components.appstate.AppAction.BlockedTrackersAction
+import org.mozilla.fenix.components.appstate.AppAction.BlockedTrackersAction.ClearTrackerCategoryHosts
 import org.mozilla.fenix.components.appstate.AppAction.BlockedTrackersAction.UpdateEarliestTrackingDate
+import org.mozilla.fenix.components.appstate.AppAction.BlockedTrackersAction.UpdateTrackerCategoryHosts
 import org.mozilla.fenix.components.appstate.AppAction.BlockedTrackersAction.UpdateTrackersBlockedCount
 import org.mozilla.fenix.components.appstate.AppAction.BlockedTrackersAction.UpdateTrackersBlockedThisWeek
 import org.mozilla.fenix.components.appstate.AppState
@@ -26,6 +28,14 @@ object BlockedTrackersStateReducer {
             is UpdateEarliestTrackingDate ->
                 state.updateBlockedTrackersState {
                     copy(earliestTrackingDate = action.date)
+                }
+            is UpdateTrackerCategoryHosts ->
+                state.updateBlockedTrackersState {
+                    copy(trackerCategoryHosts = action.trackerCategoryHosts)
+                }
+            is ClearTrackerCategoryHosts ->
+                state.updateBlockedTrackersState {
+                    copy(trackerCategoryHosts = null)
                 }
         }
 

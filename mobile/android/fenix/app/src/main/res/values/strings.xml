@@ -3724,6 +3724,38 @@
         <item quantity="one">%1$d tracker blocked this week</item>
         <item quantity="other">%1$d trackers blocked this week</item>
     </plurals>
+    <!-- Protections dashboard - Header displayed next to the back arrow button. Only shown in the detailed view for a tracker category. Indicates the user can tap the arrow to go back to the dashboard. -->
+    <string name="protections_dashboard_title">Protections dashboard</string>
+    <!-- Protections dashboard - Category details (empty state). Message displayed no tracker domains have been recorded yet for the category the user selected.
+        %1$s is the app name (for example, "Firefox"). -->
+    <string name="protections_dashboard_tracker_category_no_details">%1$s now records the domains where trackers are blocked. You’ll see them here as you browse.</string>
+    <!-- Protections dashboard - Category details (empty state) for fingerprinters. Message displayed when no domains of known fingerprinters have been recorded. Domains of suspected fingerprinters are never recorded, but they are included in the number of blocked fingerprinters.
+        %1$s is the app name (for example, "Firefox"). -->
+    <string name="protections_dashboard_fingerprinters_no_details">%1$s shows the domains of known fingerprinters it blocks here. Suspected fingerprinters are counted, but their domains aren’t recorded.</string>
+    <!-- Protections dashboard - Category details. Title displayed above the list of domains where Firefox blocked cross-site tracking cookies.
+        %1$d is the number of blocked cross-site tracking cookies. -->
+    <plurals name="protections_dashboard_blocked_cross_site_cookies">
+        <item quantity="one">Blocked %1$d cross-site tracking cookie</item>
+        <item quantity="other">Blocked %1$d cross-site tracking cookies</item>
+    </plurals>
+    <!-- Protections dashboard - Category details. Title displayed above the list of domains where Firefox blocked social media trackers.
+        %1$d is the number of blocked social media trackers. -->
+    <plurals name="protections_dashboard_blocked_social_media_trackers">
+        <item quantity="one">Blocked %1$d social media tracker</item>
+        <item quantity="other">Blocked %1$d social media trackers</item>
+    </plurals>
+    <!-- Protections dashboard - Category details. Title displayed above the list of domains where Firefox blocked fingerprinters.
+        %1$d is the number of blocked fingerprinters. -->
+    <plurals name="protections_dashboard_blocked_fingerprinters">
+        <item quantity="one">Blocked %1$d fingerprinter</item>
+        <item quantity="other">Blocked %1$d fingerprinters</item>
+    </plurals>
+    <!-- Protections dashboard - Category details. Title displayed above the list of domains where Firefox blocked tracking content.
+        %1$d is the number of blocked tracking content items. -->
+    <plurals name="protections_dashboard_blocked_tracking_content">
+        <item quantity="one">Blocked %1$d tracking content</item>
+        <item quantity="other">Blocked %1$d tracking content</item>
+    </plurals>
     <!-- Description text for a dialog confirming whether the user wants to delete all data for current site.
         %s is a placeholder for the base domain of website. -->
     <string name="clear_site_data_dialog_description"><![CDATA[Removing cookies and site data for <b>%s</b> might log you out of websites and clear shopping carts.]]></string>

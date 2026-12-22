@@ -24,6 +24,7 @@ import org.mozilla.fenix.bookmarks.BookmarksGlobalResultReport
 import org.mozilla.fenix.browser.StandardSnackbarError
 import org.mozilla.fenix.browser.browsingmode.BrowsingMode
 import org.mozilla.fenix.components.AppStore
+import org.mozilla.fenix.components.appstate.blockedtrackers.TrackerCategoryHosts
 import org.mozilla.fenix.components.appstate.setup.checklist.ChecklistItem
 import org.mozilla.fenix.components.appstate.webcompat.WebCompatState
 import org.mozilla.fenix.components.metrics.MetricsUtils
@@ -734,6 +735,16 @@ sealed class AppAction : Action {
          *   May be `null` if this information is not available.
          */
         data class UpdateEarliestTrackingDate(val date: Long?) : BlockedTrackersAction()
+
+        /**
+         * Updates the blocked tracker hosts loaded for the opened dashboard category details.
+         *
+         * @property trackerCategoryHosts The category and its blocked tracker hosts.
+         */
+        data class UpdateTrackerCategoryHosts(val trackerCategoryHosts: TrackerCategoryHosts) : BlockedTrackersAction()
+
+        /** Clears the loaded blocked tracker hosts when leaving or resetting category details. */
+        data object ClearTrackerCategoryHosts : BlockedTrackersAction()
     }
 
     /** [AppAction]s related to the Wrexham widget on the homepage. */

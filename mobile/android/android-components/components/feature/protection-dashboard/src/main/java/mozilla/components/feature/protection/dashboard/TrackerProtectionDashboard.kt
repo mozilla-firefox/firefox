@@ -9,6 +9,7 @@ import androidx.annotation.PluralsRes
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
@@ -40,6 +41,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -63,6 +65,7 @@ import mozilla.components.feature.protection.dashboard.facts.emitTrackerCategory
  * @param totalTrackersBlockedAllTime Total number of trackers blocked since [trackingSinceDate]. The footer is hidden
  *   when this is 0 or [trackingSinceDate] is null.
  * @param trackingSinceDate Pre-formatted date from which the all-time blocking has been tracked.
+ * @param onTrackerCategoryClick Optional callback invoked when a tracker category row is clicked.
  * @param contentPadding Inner padding for the weekly stats card content. Allows pushing the content down while leaving
  *   room for an overlay (e.g. a bottom sheet handle) above the title.
  */
@@ -76,6 +79,7 @@ fun TrackerProtectionDashboard(
     trackersBlocked: List<TrackersBlockedCategory> = emptyList(),
     totalTrackersBlockedAllTime: Int = 0,
     trackingSinceDate: String? = null,
+    onTrackerCategoryClick: ((TrackerCategory) -> Unit)? = null,
     contentPadding: PaddingValues = PaddingValues(),
 ) {
     val colors = rememberProtectionsDashboardColors()
@@ -93,6 +97,7 @@ fun TrackerProtectionDashboard(
                 trackersBlocked = trackersBlocked,
                 maxCount = trackersBlocked.maxOfOrNull { it.count } ?: 1,
                 colors = colors,
+                onTrackerCategoryClick = onTrackerCategoryClick,
             )
         }
         if (totalTrackersBlockedAllTime > 0 && trackingSinceDate != null) {
@@ -271,6 +276,7 @@ private fun TrackerBreakdownSection(
     maxCount: Int,
     colors: ProtectionsDashboardColors,
     modifier: Modifier = Modifier,
+    onTrackerCategoryClick: ((TrackerCategory) -> Unit)? = null,
 ) {
     Column(
         modifier =
@@ -285,6 +291,7 @@ private fun TrackerBreakdownSection(
                 trackersBlocked = category,
                 maxCount = maxCount,
                 colors = colors,
+                onTrackerCategoryClick = onTrackerCategoryClick,
             )
         }
     }
@@ -320,6 +327,7 @@ private fun TrackerCategoryRow(
     maxCount: Int,
     colors: ProtectionsDashboardColors,
     modifier: Modifier = Modifier,
+    onTrackerCategoryClick: ((TrackerCategory) -> Unit)? = null,
 ) {
     val isEmpty = trackersBlocked.count == 0
     val contentColor =
@@ -329,15 +337,25 @@ private fun TrackerCategoryRow(
             MaterialTheme.colorScheme.onSurface
         }
 
+    val interactionModifier =
+        if (onTrackerCategoryClick != null) {
+            Modifier.clickable(role = Role.Button) {
+                emitTrackerCategoryTappedFact(trackersBlocked.category)
+                onTrackerCategoryClick(trackersBlocked.category)
+            }
+        } else {
+            Modifier.pointerInput(trackersBlocked.category) {
+                detectTapGestures(onTap = { emitTrackerCategoryTappedFact(trackersBlocked.category) })
+            }
+        }
+
     Row(
         modifier =
             modifier
                 .fillMaxWidth()
                 .clip(MaterialTheme.shapes.extraSmall)
-                .pointerInput(trackersBlocked.category) {
-                    detectTapGestures(onTap = { emitTrackerCategoryTappedFact(trackersBlocked.category) })
-                }
                 .background(MaterialTheme.colorScheme.surfaceBright)
+                .then(interactionModifier)
                 .padding(vertical = AcornTheme.layout.space.static100)
                 .padding(horizontal = AcornTheme.layout.space.static200)
                 .semantics(mergeDescendants = true) {},

@@ -151,6 +151,7 @@ import org.mozilla.fenix.tabgroups.FenixTabGroupsFeatureDiscoveryConfiguration
 import org.mozilla.fenix.tabgroups.middleware.TabGroupMiddleware
 import org.mozilla.fenix.tabstray.repository.uistate.DefaultTabManagerUiStateRepository
 import org.mozilla.fenix.telemetry.TelemetryMiddleware
+import org.mozilla.fenix.trackingprotection.TRACKERS_WINDOW_DAYS
 import org.mozilla.fenix.translations.TranslationsEnabledSettings
 import org.mozilla.fenix.utils.Settings.DeleteDownloadBehavior
 import org.mozilla.fenix.utils.getUndoDelay
@@ -223,6 +224,7 @@ class Core(
                         },
                     ),
                 useContentBlockingDatabase = true,
+                trackerHostsRetentionDays = TRACKERS_WINDOW_DAYS,
             )
 
         applyFingerprintingProtectionFeature(

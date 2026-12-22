@@ -18,6 +18,7 @@ import mozilla.components.browser.state.action.TrackingProtectionAction
 import mozilla.components.browser.state.state.BrowserState
 import mozilla.components.browser.state.state.createTab
 import mozilla.components.browser.state.store.BrowserStore
+import mozilla.components.concept.engine.content.blocking.BlockedTrackerHost
 import mozilla.components.concept.engine.content.blocking.Tracker
 import mozilla.components.concept.engine.content.blocking.TrackingProtectionEvent
 import mozilla.components.concept.engine.content.blocking.TrackingProtectionEvent.Companion.BOUNCETRACKERS
@@ -28,6 +29,7 @@ import mozilla.components.concept.engine.content.blocking.TrackingProtectionEven
 import mozilla.components.concept.engine.content.blocking.TrackingProtectionEvent.Companion.SUSPICIOUS_FINGERPRINTERS
 import mozilla.components.concept.engine.content.blocking.TrackingProtectionEvent.Companion.TRACKERS
 import mozilla.components.concept.engine.content.blocking.TrackingProtectionEvent.Companion.TRACKING_COOKIES
+import mozilla.components.feature.protection.dashboard.TrackerCategory
 import mozilla.components.feature.session.TrackingProtectionUseCases
 import mozilla.components.support.test.middleware.CaptureActionsMiddleware
 import mozilla.components.ui.icons.R as iconsR
@@ -40,9 +42,12 @@ import org.junit.runner.RunWith
 import org.mozilla.fenix.R
 import org.mozilla.fenix.components.AppStore
 import org.mozilla.fenix.components.appstate.AppAction
+import org.mozilla.fenix.components.appstate.AppAction.BlockedTrackersAction.ClearTrackerCategoryHosts
 import org.mozilla.fenix.components.appstate.AppAction.BlockedTrackersAction.UpdateEarliestTrackingDate
+import org.mozilla.fenix.components.appstate.AppAction.BlockedTrackersAction.UpdateTrackerCategoryHosts
 import org.mozilla.fenix.components.appstate.AppAction.BlockedTrackersAction.UpdateTrackersBlockedThisWeek
 import org.mozilla.fenix.components.appstate.AppState
+import org.mozilla.fenix.components.appstate.blockedtrackers.TrackerCategoryHosts
 import org.robolectric.Shadows.shadowOf
 
 @RunWith(AndroidJUnit4::class)
@@ -63,6 +68,10 @@ class TrackersBlockedFeatureTest {
     private val fetchTotalOnError = slot<(Throwable) -> Unit>()
     private val fetchDateOnSuccess = slot<(Long?) -> Unit>()
     private val fetchDateOnError = slot<(Throwable) -> Unit>()
+    private val fetchHostsDateFrom = slot<Long>()
+    private val fetchHostsDateTo = slot<Long>()
+    private val fetchHostsOnSuccessCalls = mutableListOf<(List<BlockedTrackerHost>) -> Unit>()
+    private val fetchHostsOnErrorCalls = mutableListOf<(Throwable) -> Unit>()
 
     @Before
     fun setup() {
@@ -89,6 +98,15 @@ class TrackersBlockedFeatureTest {
             )
         } answers {}
 
+        every {
+            trackingProtectionUseCases.fetchBlockedTrackerHosts.invoke(
+                dateFrom = capture(fetchHostsDateFrom),
+                dateTo = capture(fetchHostsDateTo),
+                onSuccess = capture(fetchHostsOnSuccessCalls),
+                onError = capture(fetchHostsOnErrorCalls),
+            )
+        } answers {}
+
         browserStore =
             BrowserStore(
                 BrowserState(
@@ -103,6 +121,8 @@ class TrackersBlockedFeatureTest {
     @After
     fun teardown() {
         appActionsCaptorMiddleware.reset()
+        fetchHostsOnSuccessCalls.clear()
+        fetchHostsOnErrorCalls.clear()
     }
 
     @Test
@@ -295,7 +315,199 @@ class TrackersBlockedFeatureTest {
             }
         }
 
-    private fun startFeature() {
+    @Test
+    fun `GIVEN no category details shown WHEN feature syncs THEN blocked tracker hosts are not fetched`() =
+        runTest(testDispatcher) {
+            startFeature()
+            shadowOf(Looper.getMainLooper()).idle()
+
+            verify(exactly = 0) {
+                trackingProtectionUseCases.fetchBlockedTrackerHosts.invoke(any(), any(), any(), any())
+            }
+        }
+
+    @Test
+    fun `GIVEN category details shown WHEN hosts load THEN filter by host types and sort by count and name`() =
+        runTest(testDispatcher) {
+            val feature = startFeature()
+            shadowOf(Looper.getMainLooper()).idle()
+
+            feature.showTrackerCategoryDetails(TrackerCategory.FINGERPRINTERS)
+            appActionsCaptorMiddleware.assertLastAction(ClearTrackerCategoryHosts::class) {}
+
+            assertEquals(TimeUnit.DAYS.toMillis(7), fetchHostsDateTo.captured - fetchHostsDateFrom.captured)
+
+            fetchHostsOnSuccessCalls
+                .last()
+                .invoke(
+                    listOf(
+                        BlockedTrackerHost("zeta.example", FINGERPRINTERS, 3),
+                        BlockedTrackerHost("frequent.example", FINGERPRINTERS, 6),
+                        BlockedTrackerHost("suspicious.example", SUSPICIOUS_FINGERPRINTERS, 4),
+                        BlockedTrackerHost("alpha.example", FINGERPRINTERS, 3),
+                        BlockedTrackerHost("cookie.example", TRACKING_COOKIES, 10),
+                    )
+                )
+
+            appActionsCaptorMiddleware.assertLastAction(UpdateTrackerCategoryHosts::class) { action ->
+                assertEquals(
+                    TrackerCategoryHosts(
+                        category = TrackerCategory.FINGERPRINTERS,
+                        hosts = listOf("frequent.example", "alpha.example", "zeta.example"),
+                    ),
+                    action.trackerCategoryHosts,
+                )
+            }
+        }
+
+    @Test
+    fun `GIVEN category details shown WHEN a new tracker is blocked THEN hosts are re-fetched`() =
+        runTest(testDispatcher) {
+            val feature = startFeature()
+            shadowOf(Looper.getMainLooper()).idle()
+
+            feature.showTrackerCategoryDetails(TrackerCategory.TRACKING_CONTENT)
+            verify(exactly = 1) {
+                trackingProtectionUseCases.fetchBlockedTrackerHosts.invoke(any(), any(), any(), any())
+            }
+
+            blockNewTracker()
+            testDispatcher.scheduler.advanceUntilIdle()
+            shadowOf(Looper.getMainLooper()).idle()
+
+            verify(exactly = 2) {
+                trackingProtectionUseCases.fetchBlockedTrackerHosts.invoke(any(), any(), any(), any())
+            }
+        }
+
+    @Test
+    fun `GIVEN category details hidden WHEN a prior hosts response arrives THEN it is ignored`() =
+        runTest(testDispatcher) {
+            val feature = startFeature()
+            shadowOf(Looper.getMainLooper()).idle()
+
+            feature.showTrackerCategoryDetails(TrackerCategory.CROSS_SITE_COOKIES)
+            val staleCallback = fetchHostsOnSuccessCalls.last()
+
+            feature.hideTrackerCategoryDetails()
+            appActionsCaptorMiddleware.assertLastAction(ClearTrackerCategoryHosts::class) {}
+
+            staleCallback.invoke(listOf(BlockedTrackerHost("doubleclick.net", TRACKING_COOKIES, 2)))
+
+            appActionsCaptorMiddleware.assertNotDispatched(UpdateTrackerCategoryHosts::class)
+        }
+
+    @Test
+    fun `GIVEN category details re-shown WHEN a prior hosts response arrives THEN it is ignored`() =
+        runTest(testDispatcher) {
+            val feature = startFeature()
+            shadowOf(Looper.getMainLooper()).idle()
+
+            feature.showTrackerCategoryDetails(TrackerCategory.CROSS_SITE_COOKIES)
+            val firstCallback = fetchHostsOnSuccessCalls.last()
+
+            feature.showTrackerCategoryDetails(TrackerCategory.SOCIAL_MEDIA_TRACKERS)
+            val secondCallback = fetchHostsOnSuccessCalls.last()
+
+            firstCallback.invoke(listOf(BlockedTrackerHost("doubleclick.net", TRACKING_COOKIES, 2)))
+            appActionsCaptorMiddleware.assertNotDispatched(UpdateTrackerCategoryHosts::class)
+
+            secondCallback.invoke(listOf(BlockedTrackerHost("facebook.net", SOCIAL, 5)))
+            appActionsCaptorMiddleware.assertLastAction(UpdateTrackerCategoryHosts::class) { action ->
+                assertEquals(
+                    TrackerCategoryHosts(TrackerCategory.SOCIAL_MEDIA_TRACKERS, listOf("facebook.net")),
+                    action.trackerCategoryHosts,
+                )
+            }
+        }
+
+    @Test
+    fun `GIVEN feature stopped WHEN a pending hosts response arrives THEN it is ignored`() =
+        runTest(testDispatcher) {
+            val feature = startFeature()
+            shadowOf(Looper.getMainLooper()).idle()
+
+            feature.showTrackerCategoryDetails(TrackerCategory.TRACKING_CONTENT)
+            val pendingCallback = fetchHostsOnSuccessCalls.last()
+
+            feature.stop()
+
+            pendingCallback.invoke(listOf(BlockedTrackerHost("tracker.example", TRACKERS, 1)))
+            appActionsCaptorMiddleware.assertNotDispatched(UpdateTrackerCategoryHosts::class)
+        }
+
+    @Test
+    fun `GIVEN category details shown WHEN feature stops and restarts THEN hosts are re-fetched for the same category`() =
+        runTest(testDispatcher) {
+            val feature = startFeature()
+            shadowOf(Looper.getMainLooper()).idle()
+
+            feature.showTrackerCategoryDetails(TrackerCategory.TRACKING_CONTENT)
+            verify(exactly = 1) {
+                trackingProtectionUseCases.fetchBlockedTrackerHosts.invoke(any(), any(), any(), any())
+            }
+
+            feature.stop()
+            feature.start()
+            testDispatcher.scheduler.advanceUntilIdle()
+            shadowOf(Looper.getMainLooper()).idle()
+
+            verify(exactly = 2) {
+                trackingProtectionUseCases.fetchBlockedTrackerHosts.invoke(any(), any(), any(), any())
+            }
+
+            fetchHostsOnSuccessCalls.last().invoke(listOf(BlockedTrackerHost("tracker.example", TRACKERS, 1)))
+            appActionsCaptorMiddleware.assertLastAction(UpdateTrackerCategoryHosts::class) { action ->
+                assertEquals(
+                    TrackerCategoryHosts(TrackerCategory.TRACKING_CONTENT, listOf("tracker.example")),
+                    action.trackerCategoryHosts,
+                )
+            }
+        }
+
+    @Test
+    fun `GIVEN category details refreshed WHEN an earlier hosts response arrives after the newer one THEN it is ignored`() =
+        runTest(testDispatcher) {
+            val feature = startFeature()
+            shadowOf(Looper.getMainLooper()).idle()
+
+            feature.showTrackerCategoryDetails(TrackerCategory.TRACKING_CONTENT)
+            val firstCallback = fetchHostsOnSuccessCalls.last()
+
+            blockNewTracker()
+            testDispatcher.scheduler.advanceUntilIdle()
+            shadowOf(Looper.getMainLooper()).idle()
+            val secondCallback = fetchHostsOnSuccessCalls.last()
+
+            secondCallback.invoke(listOf(BlockedTrackerHost("newer.example", TRACKERS, 2)))
+            firstCallback.invoke(listOf(BlockedTrackerHost("older.example", TRACKERS, 1)))
+
+            appActionsCaptorMiddleware.assertLastAction(UpdateTrackerCategoryHosts::class) { action ->
+                assertEquals(
+                    TrackerCategoryHosts(TrackerCategory.TRACKING_CONTENT, listOf("newer.example")),
+                    action.trackerCategoryHosts,
+                )
+            }
+        }
+
+    @Test
+    fun `GIVEN category details shown WHEN fetching hosts fails THEN dispatch empty list`() =
+        runTest(testDispatcher) {
+            val feature = startFeature()
+            shadowOf(Looper.getMainLooper()).idle()
+
+            feature.showTrackerCategoryDetails(TrackerCategory.CROSS_SITE_COOKIES)
+            fetchHostsOnErrorCalls.last().invoke(IllegalStateException("db error"))
+
+            appActionsCaptorMiddleware.assertLastAction(UpdateTrackerCategoryHosts::class) { action ->
+                assertEquals(
+                    TrackerCategoryHosts(TrackerCategory.CROSS_SITE_COOKIES, emptyList()),
+                    action.trackerCategoryHosts,
+                )
+            }
+        }
+
+    private fun startFeature(): TrackersBlockedFeature {
         val feature =
             TrackersBlockedFeature(
                 browserStore = browserStore,
@@ -306,6 +518,7 @@ class TrackersBlockedFeatureTest {
             )
         feature.start()
         testDispatcher.scheduler.advanceUntilIdle()
+        return feature
     }
 
     private fun blockNewTracker(tabId: String = "tab1", url: String = "https://tracker.test/") {
