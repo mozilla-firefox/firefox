@@ -2983,6 +2983,13 @@ void wasm::GenerateJumpToCatchHandler(MacroAssembler& masm, Register rfe,
   // enter the correct StackTarget so that currentStack_ and stackLimit are
   // consistent with where the catch handler lives.
   masm.loadPtr(Address(InstanceReg, wasm::Instance::offsetOfCx()), scratch1);
+
+#  ifdef _WIN32
+  // We may be leaving the main stack to go to a continuation stack. Save the
+  // latest main stack base/limit.
+  EmitRefreshMainStackTibFields(masm, scratch1, scratch2);
+#  endif
+
   masm.loadPtr(Address(rfe, ResumeFromException::offsetOfBaseHandlers()),
                scratch2);
   masm.storePtr(scratch2,
