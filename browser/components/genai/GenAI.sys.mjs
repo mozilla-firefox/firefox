@@ -1151,6 +1151,7 @@ export const GenAI = {
     aiToggle.iconSrc = "chrome://global/skin/icons/highlights.svg";
 
     const allOffNotice = document.getElementById("more-actions-all-off-notice");
+    const turnOffButton = document.getElementById("more-actions-turn-off");
     let turnOffWhenClosed = false;
 
     const renderMoreActions = () => {
@@ -1169,6 +1170,7 @@ export const GenAI = {
       searchToggle.pressed = lazy.highlightToSearchSearchEnabled;
       copyToggle.pressed = lazy.highlightToSearchCopyEnabled;
       allOffNotice.hidden = true;
+      turnOffButton.disabled = !hasEnabledAction();
       turnOffWhenClosed = false;
     };
 
@@ -1198,6 +1200,12 @@ export const GenAI = {
         });
         turnOffWhenClosed = !hasEnabledAction();
         allOffNotice.hidden = !turnOffWhenClosed;
+        if (turnOffWhenClosed && document.activeElement == turnOffButton) {
+          moreActionToggles
+            .find(({ toggle: other }) => !other.hidden)
+            .toggle.buttonEl.focus();
+        }
+        turnOffButton.disabled = turnOffWhenClosed;
         // Re-render the bar in place rather than waiting for the next
         // selection.
         panel.updateActions(
@@ -1215,6 +1223,16 @@ export const GenAI = {
       Glean.selectionMenu.menuClick.record({ item: "settings" });
       document.defaultView.openPreferences("general-highlight-to-search");
       panel.hide();
+    });
+
+    turnOffButton.iconSrc = "chrome://global/skin/icons/power.svg";
+    turnOffButton.addEventListener("click", () => {
+      Glean.selectionMenu.menuClick.record({ item: "turn_off" });
+      for (const { toggle } of moreActionToggles) {
+        if (toggle.pressed && !toggle.hidden) {
+          toggle.buttonEl.click();
+        }
+      }
     });
 
     moreActionsButton.setAttribute("type", buttonDefaultState);

@@ -1224,7 +1224,7 @@ selection_menu:
     extra_keys:
       item:
         type: string
-        description: Which entry was clicked, e.g., settings.
+        description: Which entry was clicked, e.g., settings, turn_off.
 
   search_enabled:
     type: boolean

@@ -949,8 +949,11 @@ address-footer {
   }
 }
 
-#more-actions-manage-settings {
+#more-actions-manage-settings,
+#more-actions-turn-off {
   --button-font-weight: normal;
+  --button-content-alignment: flex-start;
+  width: auto;
 
   &::part(button) {
     gap: var(--selection-row-icon-inset);
