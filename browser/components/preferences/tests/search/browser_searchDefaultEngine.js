@@ -465,3 +465,123 @@ add_task(async function test_setPrivateDefaultEngine() {
 
   gBrowser.removeCurrentTab();
 });
+
+add_task(async function test_permanentPBUsesPrivateDefault() {
+  await SpecialPowers.pushPrefEnv({
+    set: [
+      ["browser.privatebrowsing.autostart", true],
+      ["browser.search.separatePrivateDefault.featureGate", true],
+      ["browser.search.separatePrivateDefault.enabled", true],
+    ],
+  });
+
+  await SearchTestUtils.installSearchExtension({
+    name: "engine3",
+    search_url: "https://example.com/engine3",
+    search_url_get_params: "search={searchTerms}",
+  });
+
+  const engine1 = SearchService.getEngineByName("engine1");
+  const engine2 = SearchService.getEngineByName("engine2");
+  await SearchService.setDefault(engine1, SearchService.CHANGE_REASON.UNKNOWN);
+  await SearchService.setDefaultPrivate(
+    engine2,
+    SearchService.CHANGE_REASON.UNKNOWN
+  );
+
+  await openPreferencesViaOpenPreferencesAPI("search", { leaveOpen: true });
+
+  const doc = gBrowser.selectedBrowser.contentDocument;
+  const separateEngineCheckbox = doc.getElementById(
+    "browserSeparateDefaultEngine"
+  ).parentElement;
+  const input = doc.getElementById("defaultEngineNormal");
+
+  info(
+    "Check private default engine is shown in main dropdown and the separate private engine checkbox is hidden"
+  );
+  Assert.ok(
+    separateEngineCheckbox.hidden,
+    "Should have hidden the separate private search engine checkbox when in permanent private browsing mode"
+  );
+  Assert.ok(
+    input.value.startsWith("engine2"),
+    "Should show the private default engine in the default engine dropdown"
+  );
+
+  info("Pick a new private default search engine from the main dropdown");
+  const popupShown = BrowserTestUtils.waitForEvent(input.panelList, "shown");
+  EventUtils.synthesizeMouseAtCenter(
+    input.inputEl,
+    {},
+    input.inputEl.documentGlobal
+  );
+  await popupShown;
+
+  const engine3Item = Array.from(input.panelList.children).find(item =>
+    item.textContent.includes("engine3")
+  );
+  const defaultChanged = SearchTestUtils.promiseSearchNotification(
+    "engine-default-private",
+    "browser-search-engine-modified"
+  );
+  EventUtils.synthesizeMouseAtCenter(
+    engine3Item,
+    {},
+    engine3Item.documentGlobal
+  );
+  await defaultChanged;
+
+  Assert.equal(
+    (await SearchService.getDefaultPrivate()).name,
+    "engine3",
+    "Should have changed the private default engine"
+  );
+  Assert.equal(
+    (await SearchService.getDefault()).name,
+    "engine1",
+    "Should not have changed the normal default engine"
+  );
+
+  gBrowser.removeCurrentTab();
+  await SpecialPowers.popPrefEnv();
+});
+
+add_task(async function test_permanentPBWithoutPrivateDefault() {
+  await SpecialPowers.pushPrefEnv({
+    set: [
+      ["browser.search.separatePrivateDefault.featureGate", true],
+      ["browser.search.separatePrivateDefault.enabled", true],
+    ],
+  });
+
+  const engine1 = SearchService.getEngineByName("engine1");
+  const engine2 = SearchService.getEngineByName("engine2");
+  await SearchService.setDefault(engine1, SearchService.CHANGE_REASON.UNKNOWN);
+  await SearchService.setDefaultPrivate(
+    engine2,
+    SearchService.CHANGE_REASON.UNKNOWN
+  );
+
+  await SpecialPowers.pushPrefEnv({
+    set: [
+      ["browser.privatebrowsing.autostart", true],
+      ["browser.search.separatePrivateDefault.enabled", false],
+      ["browser.search.separatePrivateDefault.featureGate", false],
+    ],
+  });
+
+  await openPreferencesViaOpenPreferencesAPI("search", { leaveOpen: true });
+
+  const input = gBrowser.selectedBrowser.contentDocument.getElementById(
+    "defaultEngineNormal"
+  );
+  Assert.ok(
+    input.value.startsWith("engine1"),
+    "Should show the normal default engine when there is no separate private default"
+  );
+
+  gBrowser.removeCurrentTab();
+  await SpecialPowers.popPrefEnv();
+  await SpecialPowers.popPrefEnv();
+});

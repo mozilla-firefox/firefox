@@ -4,7 +4,10 @@
 
 import { Preferences } from "chrome://global/content/preferences/Preferences.mjs";
 import { SettingGroupManager } from "chrome://browser/content/preferences/config/SettingGroupManager.mjs";
-import { PRIVATE_BROWSING_AUTO_START } from "chrome://browser/content/preferences/settings/privateBrowsing.mjs";
+import {
+  PRIVATE_BROWSING_AUTO_START,
+  PRIVATE_BROWSING_AUTO_START_PREF,
+} from "chrome://browser/content/preferences/settings/privateBrowsing.mjs";
 
 const { XPCOMUtils } = ChromeUtils.importESModule(
   "resource://gre/modules/XPCOMUtils.sys.mjs"
@@ -166,11 +169,31 @@ function createSearchEngineConfig({ settingId, getEngine, setEngine }) {
   };
 }
 
+/**
+ * Checks if the default engine dropdown should use the private default engine
+ * instead. In Permanent Private Browsing mode every window is private, so when
+ * a separate private engine is set, that's the one actually being used.
+ *
+ * @returns {boolean}
+ */
+function shouldUsePrivateDefault() {
+  return (
+    Services.prefs.getBoolPref(PRIVATE_BROWSING_AUTO_START_PREF) &&
+    lazy.SearchService.separatePrivateDefault
+  );
+}
+
 Preferences.addSetting(
   createSearchEngineConfig({
     settingId: "defaultEngineNormal",
     getEngine: async () => {
-      let engine = await lazy.SearchService.getDefault();
+      let engine;
+      if (shouldUsePrivateDefault()) {
+        engine = await lazy.SearchService.getDefaultPrivate();
+      } else {
+        engine = await lazy.SearchService.getDefault();
+      }
+
       if (!engine) {
         throw new Error("Unable to get default engine.");
       }
@@ -181,10 +204,18 @@ Preferences.addSetting(
       if (!engine) {
         throw new Error("Unable to get engine by id.");
       }
-      await lazy.SearchService.setDefault(
-        engine,
-        lazy.SearchService.CHANGE_REASON.USER
-      );
+
+      if (shouldUsePrivateDefault()) {
+        await lazy.SearchService.setDefaultPrivate(
+          engine,
+          lazy.SearchService.CHANGE_REASON.USER
+        );
+      } else {
+        await lazy.SearchService.setDefault(
+          engine,
+          lazy.SearchService.CHANGE_REASON.USER
+        );
+      }
     },
   })
 );
@@ -238,9 +269,12 @@ Preferences.addSetting({
 Preferences.addSetting({
   id: "browserSeparateDefaultEngine",
   pref: "browser.search.separatePrivateDefault.enabled",
-  deps: ["separatePrivateDefaultUI"],
-  visible: ({ separatePrivateDefaultUI }) => {
-    return separatePrivateDefaultUI.value;
+  deps: ["separatePrivateDefaultUI", PRIVATE_BROWSING_AUTO_START],
+  visible: deps => {
+    return (
+      deps.separatePrivateDefaultUI.value &&
+      !deps[PRIVATE_BROWSING_AUTO_START].value
+    );
   },
 });
 

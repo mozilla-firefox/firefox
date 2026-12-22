@@ -179,7 +179,7 @@ export const SearchService = new (class SearchService {
    */
   get defaultPrivateEngine() {
     this.#ensureInitialized();
-    return this._getEngineDefault(this.#separatePrivateDefault);
+    return this._getEngineDefault(this.separatePrivateDefault);
   }
 
   /**
@@ -236,7 +236,7 @@ export const SearchService = new (class SearchService {
         true
       );
     }
-    this.#setEngineDefault(this.#separatePrivateDefault, engine, changeReason);
+    this.#setEngineDefault(this.separatePrivateDefault, engine, changeReason);
   }
 
   /**
@@ -256,7 +256,7 @@ export const SearchService = new (class SearchService {
    *   browsing engine will be returned.
    */
   get appPrivateDefaultEngine() {
-    return this.#appDefaultEngine(this.#separatePrivateDefault);
+    return this.#appDefaultEngine(this.separatePrivateDefault);
   }
 
   /**
@@ -351,7 +351,7 @@ export const SearchService = new (class SearchService {
       result.defaultSearchEngineData.submissionURL = engineInfo.submissionURL;
     }
 
-    if (this.#separatePrivateDefault) {
+    if (this.separatePrivateDefault) {
       let privateEngineInfo = this.#getEngineInfo(this.defaultPrivateEngine);
       result.defaultPrivateSearchEngine = privateEngineInfo.telemetryId;
       result.defaultPrivateSearchEngineData = {
@@ -959,7 +959,7 @@ export const SearchService = new (class SearchService {
     // tests. Really, removeEngine should always commit to updating any
     // changed defaults.
     if (
-      this.#separatePrivateDefault &&
+      this.separatePrivateDefault &&
       engineToRemove == this.defaultPrivateEngine
     ) {
       this.#findAndSetNewDefaultEngine(
@@ -1453,7 +1453,7 @@ export const SearchService = new (class SearchService {
    *
    * @returns {boolean}
    */
-  get #separatePrivateDefault() {
+  get separatePrivateDefault() {
     return (
       this.#lazyPrefs.separatePrivateDefaultPrefValue &&
       this.#lazyPrefs.separatePrivateDefaultEnabledPrefValue
@@ -1911,7 +1911,7 @@ export const SearchService = new (class SearchService {
       if (activePolicies.SearchEngines) {
         let policyDefault =
           privateMode &&
-          this.#separatePrivateDefault &&
+          this.separatePrivateDefault &&
           activePolicies.SearchEngines.DefaultPrivate
             ? activePolicies.SearchEngines.DefaultPrivate
             : activePolicies.SearchEngines.Default;
@@ -2699,7 +2699,7 @@ export const SearchService = new (class SearchService {
       );
       // If we've not got a separate private active, notify update of the
       // private so that the UI updates correctly.
-      if (!this.#separatePrivateDefault) {
+      if (!this.separatePrivateDefault) {
         lazy.SearchUtils.notifyAction(
           this.#currentEngine,
           lazy.SearchUtils.MODIFIED_TYPE.DEFAULT_PRIVATE
@@ -2722,7 +2722,7 @@ export const SearchService = new (class SearchService {
     }
 
     if (
-      this.#separatePrivateDefault &&
+      this.separatePrivateDefault &&
       prevPrivateEngine &&
       this.defaultPrivateEngine !== prevPrivateEngine
     ) {
@@ -2761,7 +2761,7 @@ export const SearchService = new (class SearchService {
         this._settings.setVerifiedMetaDataAttribute("defaultEngineId", "");
       }
       if (
-        this.#separatePrivateDefault &&
+        this.separatePrivateDefault &&
         this.defaultPrivateEngine == this.appPrivateDefaultEngine
       ) {
         this._settings.setVerifiedMetaDataAttribute(
@@ -3953,7 +3953,7 @@ export const SearchService = new (class SearchService {
     );
     // If we've not got a separate private active, notify update of the
     // private so that the UI updates correctly.
-    if (!privateMode && !this.#separatePrivateDefault) {
+    if (!privateMode && !this.separatePrivateDefault) {
       lazy.SearchUtils.notifyAction(
         newCurrentEngine,
         lazy.SearchUtils.MODIFIED_TYPE.DEFAULT_PRIVATE
@@ -4248,7 +4248,7 @@ export const SearchService = new (class SearchService {
       engineInfo.submissionURL ?? "blank:"
     );
 
-    if (this.#separatePrivateDefault) {
+    if (this.separatePrivateDefault) {
       let privateEngineInfo = this.#getEngineInfo(this.defaultPrivateEngine);
 
       Glean.searchEnginePrivate.providerId.set(privateEngineInfo.providerId);
