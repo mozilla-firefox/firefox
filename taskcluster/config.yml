@@ -358,6 +358,7 @@ treeherder:
         'feature-top-sites': 'feature-top-sites'
         'feature-webauthn': 'feature-webauthn'
         'feature-webcompat': 'feature-webcompat'
+        'feature-webflow': 'feature-webflow'
         'feature-webnotifications': 'feature-webnotifications'
         'lib-ai-controls': 'lib-ai-controls'
         'lib-audio-cache-disk': 'lib-audio-cache-disk'

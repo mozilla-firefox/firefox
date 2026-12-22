@@ -2033,6 +2033,25 @@ projects:
     - components:support-utils
     - components:support-webextensions
     - components:tooling-lint
+  components:feature-webflow:
+    description: A feature that drives web flows through a web extension.
+    path: components/feature/webflow
+    publish: false
+    upstream_dependencies:
+    - components:browser-state
+    - components:concept-awesomebar
+    - components:concept-base
+    - components:concept-engine
+    - components:concept-fetch
+    - components:concept-storage
+    - components:concept-storage-bookmarks
+    - components:lib-publicsuffixlist
+    - components:lib-state
+    - components:support-base
+    - components:support-ktx
+    - components:support-utils
+    - components:support-webextensions
+    - components:tooling-lint
   components:feature-webnotifications:
     description: Feature component for Web Notifications.
     path: components/feature/webnotifications
