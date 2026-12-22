@@ -2354,6 +2354,44 @@ async function runTest75() {
   // Let the second frame's revalidation finish and unload it.
   await imageCacheCommand("release&file=red.png", token);
   frameElts[1].setAttribute("src", "about:blank");
+  requestAnimationFrame(() => setTimeout(runTest76));
+}
+
+// Test that printing doesn't make the printed document revalidate images that
+// the print document reused from it (bug 2108300).
+async function runTest76() {
+  const token = "test76-" + Date.now();
+  await loadImageCachePage(frameElts[0], token);
+  is(await imageCacheCommand("count", token), "1", "image loaded once");
+
+  await printpreview();
+  ok(
+    printPreviewHasPixel((r, g, b) => b > 200 && r < 50 && g < 50),
+    "print preview shows the image"
+  );
+  exitprintpreview();
+  is(
+    await imageCacheCommand("count", token),
+    "1",
+    "printing didn't load the image again"
+  );
+
+  const iframeElement = frameElts[0];
+  await new Promise(resolve => {
+    const onMessage = event => {
+      if (event.data == "loadedAgain") {
+        iframeElement.removeEventListener("message", onMessage, true);
+        resolve();
+      }
+    };
+    iframeElement.addEventListener("message", onMessage, true);
+    iframeElement.contentWindow.postMessage("loadAgain", "*");
+  });
+  is(
+    await imageCacheCommand("count", token),
+    "1",
+    "loading the image again after printing didn't revalidate it"
+  );
   finish();
 }
 

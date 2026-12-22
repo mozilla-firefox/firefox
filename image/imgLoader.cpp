@@ -2611,9 +2611,15 @@ nsresult imgLoader::LoadImage(
     // URL maps to the same image on a page) if we load the same image in a
     // different tab (see bug 528003), because its load id will get re-set, and
     // that'll cause us to validate over the network.
-    request->SetLoadId(aLoadingDocument);
-    request->SetInnerWindowID(
-        aLoadingDocument ? aLoadingDocument->InnerWindowID() : 0);
+    //
+    // A static document can reuse its original document's requests without
+    // validation; taking over the load id would make the original document
+    // revalidate needlessly.
+    if (!request->CanReuseWithoutValidation(aLoadingDocument)) {
+      request->SetLoadId(aLoadingDocument);
+      request->SetInnerWindowID(
+          aLoadingDocument ? aLoadingDocument->InnerWindowID() : 0);
+    }
 
     LOG_MSG(gImgLog, "imgLoader::LoadImage", "creating proxy request.");
     rv = CreateNewProxyForRequest(request, aURI, aLoadGroup, aLoadingDocument,
