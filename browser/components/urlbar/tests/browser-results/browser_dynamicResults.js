@@ -353,7 +353,6 @@ add_task(async function shouldNavigate() {
 
     // Pick the element.
     let pickPromise = provider.promisePick();
-    let loadPromise = BrowserTestUtils.browserLoaded(gBrowser.selectedBrowser);
     await UrlbarTestUtils.promisePopupClose(window, () =>
       EventUtils.synthesizeKey("KEY_Enter")
     );
@@ -366,7 +365,7 @@ add_task(async function shouldNavigate() {
       element
     );
 
-    await loadPromise;
+    await BrowserTestUtils.browserLoaded(gBrowser.selectedBrowser);
     is(
       gBrowser.currentURI.spec,
       DUMMY_PAGE,
@@ -395,13 +394,7 @@ add_task(async function shouldNavigate() {
     );
 
     pickPromise = provider.promisePick();
-    loadPromise = BrowserTestUtils.browserLoaded(gBrowser.selectedBrowser);
-    // The selectable element has no role, so the checks fall back to the
-    // results listbox.
-    // XXX: See bug 2016839
-    AccessibilityUtils.setEnv({ labelRule: false });
     EventUtils.synthesizeMouseAtCenter(element, {});
-    AccessibilityUtils.resetEnv();
     [result, pickedElement] = await pickPromise;
     UrlbarTestUtils.assertPickedResult(
       result,
@@ -410,7 +403,7 @@ add_task(async function shouldNavigate() {
       element
     );
 
-    await loadPromise;
+    await BrowserTestUtils.browserLoaded(gBrowser.selectedBrowser);
     is(
       gBrowser.currentURI.spec,
       DUMMY_PAGE,

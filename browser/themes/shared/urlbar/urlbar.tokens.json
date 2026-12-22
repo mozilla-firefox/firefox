@@ -136,19 +136,6 @@
       "value": "5px"
     }
   },
-  "motion": {
-    "easing": {
-      "value": "{motion.easing.emphasized}"
-    },
-    "duration": {
-      "enter": {
-        "value": "{motion.duration.inline.expand}"
-      },
-      "exit": {
-        "value": "{motion.duration.inline.collapse}"
-      }
-    }
-  },
   "padding": {
     "block": {
       "value": "4px"

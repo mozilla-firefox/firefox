@@ -29,7 +29,6 @@ add_task(async function refresh() {
         { isSubDialog: true }
       );
     },
-    opensDialog: true,
   });
 });
 
@@ -63,7 +62,6 @@ add_task(async function clear() {
         }
       );
     },
-    opensDialog: true,
   });
   Assert.deepEqual(
     showUIOptions,

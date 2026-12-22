@@ -202,21 +202,17 @@ class NewtabContentTestUtils extends UrlbarInputBaseTestUtils {
    */
   async waitForViewClosed(win) {
     let bar = this.getUrlbar(win);
-    if (bar.view.isOpen) {
-      await new Promise(resolve => {
-        this.addControllerListener(bar.controller, {
-          onViewClose() {
-            bar.controller.removeListener(this);
-            resolve();
-          },
-        });
-      });
+    if (!bar.view.isOpen) {
+      return;
     }
-    // As in `promisePopupClose`: a closed view is still painted, and still in
-    // the top layer, until its collapse finishes. Whatever closed it may have
-    // done so a round trip ago, so this runs even when it was already closed
-    // when we were called.
-    await this.promiseViewSettled(win);
+    await new Promise(resolve => {
+      this.addControllerListener(bar.controller, {
+        onViewClose() {
+          bar.controller.removeListener(this);
+          resolve();
+        },
+      });
+    });
   }
 
   /**

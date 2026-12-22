@@ -2061,8 +2061,6 @@ export const tokensTable = {
       value: "cubic-bezier(0.2, 0.8, 0.2, 1)",
       name: "--motion-easing-standard",
     },
-    { value: "110ms", name: "--motion-duration-inline-expand" },
-    { value: "90ms", name: "--motion-duration-inline-collapse" },
     {
       value: "var(--toolbarbutton-motion-duration-hover)",
       name: "--panel-menuitem-motion-duration-hover",
@@ -2131,18 +2129,6 @@ export const tokensTable = {
     { value: "200ms", name: "--tab-group-motion-duration-enter" },
     { value: "160ms", name: "--tab-group-motion-duration-exit" },
     { value: "200ms", name: "--tab-group-motion-duration-partial-collapse" },
-    {
-      value: "var(--motion-easing-emphasized)",
-      name: "--urlbar-motion-easing",
-    },
-    {
-      value: "var(--motion-duration-inline-expand)",
-      name: "--urlbar-motion-duration-enter",
-    },
-    {
-      value: "var(--motion-duration-inline-collapse)",
-      name: "--urlbar-motion-duration-exit",
-    },
   ],
   size: [
     { value: "40px", name: "--size-image-xsmall" },
@@ -4154,8 +4140,6 @@ export const variableLookupTable = {
   "font-weight-heading": "var(--font-weight-semibold)",
   "motion-easing-emphasized": "cubic-bezier(0.2, 0, 0, 1)",
   "motion-easing-standard": "cubic-bezier(0.2, 0.8, 0.2, 1)",
-  "motion-duration-inline-expand": "110ms",
-  "motion-duration-inline-collapse": "90ms",
   "size-image-xsmall": "40px",
   "size-image-small": "48px",
   "size-image-medium": "56px",
@@ -5986,9 +5970,6 @@ export const variableLookupTable = {
     platform: { default: "0.9", browserTheme: { default: "0.72" } },
   },
   "urlbar-margin-inline": "5px",
-  "urlbar-motion-easing": "var(--motion-easing-emphasized)",
-  "urlbar-motion-duration-enter": "var(--motion-duration-inline-expand)",
-  "urlbar-motion-duration-exit": "var(--motion-duration-inline-collapse)",
   "urlbar-padding-block": "4px",
   "urlbarview-background-color-hover": {
     nativeTheme: "var(--background-color-list-item-hover)",

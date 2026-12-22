@@ -27,15 +27,12 @@ add_task(async function test_click_row_border() {
     TEST_URL
   );
   info("Clicking on the result's top pixel row");
-  // XXX: See bug 2016839
-  AccessibilityUtils.setEnv({ labelRule: false });
   EventUtils.synthesizeMouse(
     resultRow,
     parseInt(getComputedStyle(resultRow).borderTopLeftRadius) * 2,
     1,
     {}
   );
-  AccessibilityUtils.resetEnv();
   info("Waiting for page to load");
   await loaded;
   ok(true, "Page loaded");

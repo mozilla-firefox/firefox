@@ -572,10 +572,6 @@
     --message-bar-text-content-gap: var(--space-xsmall) var(--space-small);
 
     /** motion **/
-    /* Inline expansion collapsing. */
-    --motion-duration-inline-collapse: 90ms;
-    /* Inline expansion opening. */
-    --motion-duration-inline-expand: 110ms;
     --motion-easing-emphasized: cubic-bezier(0.2, 0, 0, 1);
     --motion-easing-standard: cubic-bezier(0.2, 0.8, 0.2, 1);
 

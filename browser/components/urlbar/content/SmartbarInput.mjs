@@ -4092,6 +4092,16 @@ ${
     }
 
     this.setAttribute("expanded", "true");
+
+    // Enable the animation only after the first extend call to ensure it
+    // doesn't run when opening a new window.
+    if (!this.hasAttribute("popover-animate")) {
+      window.promiseDocumentFlushed(() => {
+        window.requestAnimationFrame(() => {
+          this.setAttribute("popover-animate", "true");
+        });
+      });
+    }
   }
 
   #closePopover() {

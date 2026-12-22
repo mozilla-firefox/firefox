@@ -31,8 +31,6 @@ support-files = ["../browser/slow-page.sjs"]
 
 ["browser_placeholder.js"]
 
-["browser_popoverMotion.js"]
-
 ["browser_recentSearches.js"]
 
 ["browser_resultIcon.js"]
