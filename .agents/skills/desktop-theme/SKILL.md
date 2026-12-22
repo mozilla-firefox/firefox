@@ -1,6 +1,8 @@
 ---
 name: desktop-theme
 description: "A Firefox::Theme or Toolkit::Themes bug; investigating a CSS issue; writing/reviewing a CSS or design-token patch; taking before/after screenshots."
+allowed-tools:
+  - Bash(./mach lint:*)
 ---
 
 # Desktop theme
@@ -10,6 +12,8 @@ Run every step you have the tools for, in a review too. Without a build, a brows
 Skipping a step never skips the documents it points to. In a review, a subject skill's "before you probe, edit, add or remove X, read Y" also means "before reviewing a diff that does X, read Y": the documents hold the checks the diff is reviewed against.
 
 Whenever you write or review CSS, read `docs/code-quality/coding-style/css_guidelines.md` and treat it as a checklist: check the diff against each of its rules that a subject skill below doesn't already cover, and cite the heading of the section each rule comes from.
+
+After you write CSS, run `./mach lint --fix` before you measure, screenshot or commit it. From the repository root it lints the outgoing commits and the uncommitted files, applies the autofixes and reports the rest. The stylelint rules it runs enforce some of the subject skills' rules, and an autofix can change what renders, so a measurement taken before it is stale.
 
 Also load every subject skill that matches the task before you go further, even when the report already names the rule or token or hints at a solution:
 

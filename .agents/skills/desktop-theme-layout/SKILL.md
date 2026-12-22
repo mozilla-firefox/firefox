@@ -1,6 +1,8 @@
 ---
 name: desktop-theme-layout
 description: Front-end CSS and markup issues and changes that move, size or clip a box - overflow, scrollbars, centering, RTL, fractional scaling, font size, density, zoom, popovers, anchors; whether a change moves or resizes anything; a Firefox::Theme or Toolkit::Themes bug, even when the report already names the rule or token.
+allowed-tools:
+  - Bash(./mach lint:*)
 ---
 
 # Debug a front-end CSS or layout misbehavior
@@ -25,6 +27,10 @@ how different parts of the code base interact in non-obvious ways; it may differ
 from what you remember. Before the sweep, or before reviewing a diff without
 one, read its "Chrome versus in-content" and "UI density" sections.** This skill builds on them and does not repeat them;
 `desktop-theme-tokens` §5 covers rem-valued tokens.
+
+After writing a fix, run `./mach lint --fix` before you measure it
+in the environments below: an autofix can replace a length with a token, which
+changes the measurements.
 
 Sweep these from the chrome context and emit one row per cell:
 

@@ -2,6 +2,7 @@
 name: desktop-theme-colors
 description: "CSS issues, changes and reviews involving color - high contrast, forced colors, prefers-contrast, dark mode, system colors; a border, shadow, focus ring or icon that vanishes; states like hover/selected/focus that don't look distinct; a color right in chrome but wrong in an about: page or vice versa; a Firefox::Theme or Toolkit::Themes bug, even when the report already names the rule or token."
 allowed-tools:
+  - Bash(./mach lint:*)
   - Bash(./mach theme check-hcm-colors:*)
   - Bash(./mach theme contrast:*)
 ---
@@ -271,7 +272,9 @@ stderr, so treat that entry as not judged until you rerun it with `--surface`.
 
 ## 6. Judge the fix in every regime, then restore the prefs
 
-Check that each cell moves the way it should (`desktop-probing` §5).
+Run `./mach lint --fix` before the first cell: its autofixes rewrite
+a forced-colors query and add a high-contrast guard, which changes what the
+cells measure. Check that each cell moves the way it should (`desktop-probing` §5).
 Measure each cell's ratio with `./mach theme contrast` (§4), never by hand: one
 run per row, light or dark side and variant, each with its own `--setup-file`
 that sets the row's live state (e.g. §2's override, the scheme prefs). To judge

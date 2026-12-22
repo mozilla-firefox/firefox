@@ -2,6 +2,7 @@
 name: desktop-theme-tokens
 description: Design tokens and CSS variables - picking one for a hard-coded value, *.tokens.json edits, Nova/Figma overrides, buildtokens, value-neutral diffs; one undefined or ineffective on a surface; finding the revision that changed a token's value; a Firefox::Theme or Toolkit::Themes bug, even when the report already names the rule or token.
 allowed-tools:
+  - Bash(./mach lint:*)
   - Bash(./mach theme resolve-token:*)
   - Bash(./mach python --virtualenv desktop-theme .claude/skills/desktop-probing/scripts/firefox-probe.py:*)
   - Bash(./mach python --virtualenv desktop-theme .agents/skills/desktop-probing/scripts/firefox-probe.py:*)
@@ -248,8 +249,10 @@ platform media feature, a `[uidensity]` attribute), or one that combines a
 keyless condition with a keyed one, the value stays in the consumer sheet;
 scope it with the token layer's own conditions. The
 `no-unguarded-high-contrast-token-overrides` stylelint rule reports an override
-that also needs a high-contrast guard, and names the guard. Judge the reverse
-patch, which adds tokens and new consumer rules for them, by
+that also needs a high-contrast guard and names the guard; `./mach lint --fix`
+adds the guard, except to a declaration at the stylesheet root or with a
+comment at the end of its line. Judge the reverse patch, which adds tokens and
+new consumer rules for them, by
 `desktop-theme-colors` §4's pairing by state and by selector. Before writing a
 high-contrast value into a token's JSON, read §1
 "Writing a high-contrast value into the token's JSON" in
@@ -283,11 +286,8 @@ says it paints.** The target names the same property and state in the variant
 the component looks like (a hover background at the same state's background in
 the variant it resembles), or the property the part is drawn with (e.g. a fill
 at a text color, a background at a border color). Such a cross-type reference
-goes in the token JSON, since `use-design-tokens` rejects
-`fill: var(--text-color)` in a consumer sheet
-(`docs/code-quality/lint/linters/stylelint-plugin-mozilla/rules/use-design-tokens.md`,
-"Token categories"). A literal that equals such a
-token's value is a missing reference on any side, `forcedColors` and
+goes in the token JSON; `use-design-tokens` reports such references in
+consumer sheets. A literal that equals such a token's value is a missing reference on any side, `forcedColors` and
 `prefersContrast` included; reference the token once `--effective` shows it
 resolving to that value in every environment the side reaches. Check every
 literal the patch writes, background and text in each state, since finding one
@@ -318,18 +318,13 @@ only at a 16px root, which neither realm has, so never call them equivalent
 without naming the root (design-token README "rem is the system font size in
 chrome", css_guidelines "Chrome versus in-content"). A
 rem token is fractional at most chrome roots (`0.125rem` is 1.375px at 11px), so
-round a length built from one where it must be whole. A raw px literal in a
-*use* site is a lint error even when the declaration hiding it is not
-(`docs/code-quality/lint/linters/stylelint-plugin-mozilla/rules/use-design-tokens/space.md`).
+round a length built from one where it must be whole.
 
-When a raw value becomes a token, take the token the property type's
-`customFixes` in the stylelint plugin's `config.mjs` maps it to, even across px
-and rem
-(`docs/code-quality/lint/linters/stylelint-plugin-mozilla/rules/use-design-tokens.md`,
-"Autofix"). Don't take a larger
-one that renders nearer the original at chrome's smaller root: the whole scale
-shrinks together, so compensating at one call site breaks its rank against the
-spacing around it.
+`./mach lint --fix` replaces a raw value with the token the stylelint plugin
+maps it to, even across px and rem. Keep that token,
+and for a value it has no fix for, don't take a larger one that renders nearer
+the original at chrome's smaller root: the whole scale shrinks together, so
+compensating at one call site breaks its rank against the spacing around it.
 
 Measure; the system font varies. Before quoting what a rem token computes to,
 read §1 "One launch sweeps every platform's root size" in
@@ -363,6 +358,15 @@ generator wrote: read what the build wrote into `*.nova.tokens.json` for each
 token you add, and resolve it with `--effective`, since the Figma export can
 already hold Nova values under its name (§1 in
 [`references/nova-overrides.md`](references/nova-overrides.md)).
+
+Run `./mach lint` **after** `./mach buildtokens`:
+`no-unguarded-high-contrast-token-overrides` reads
+`dist/high-contrast-tokens.mjs`, which `./mach buildtokens` writes, so lint
+misses a new `forcedColors` or `prefersContrast` key until the tokens are built.
+A new key on an existing token also makes unguarded overrides in sheets the
+patch does not touch into errors, and `./mach lint` checks only changed files,
+so lint the sheets that redefine the token as well:
+`./mach lint -l stylelint --fix $(rg -l -g '*.css' -g '*.scss' -e '--<token>\s*:' browser toolkit)`.
 
 When a rebase conflicts only in generated files, resolve the source
 `*.tokens.json` and any hand-written consumer sheet, run `./mach buildtokens`,
