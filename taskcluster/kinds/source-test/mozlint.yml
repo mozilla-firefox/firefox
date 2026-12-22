@@ -307,8 +307,7 @@ typescript:
             # Files that are likely audited.
             # These should be kept in sync with the list of includes in
             # tools/lint/typescript.yml
-            # Not adding `jsx` here: these directories either have no jsx files,
-            # or, for newtab, its jsx under content-src/ is not yet included.
+            # Only newtab has jsx files.
             - 'browser/components/places/**/*.*js'
             - 'browser/components/places/**/*.ts'
             - 'browser/components/search/**/*.*js'
@@ -320,6 +319,7 @@ typescript:
             - 'browser/components/urlbar/**/*.*js'
             - 'browser/components/urlbar/**/*.ts'
             - 'browser/extensions/newtab/**/*.*js'
+            - 'browser/extensions/newtab/**/*.jsx'
             - 'browser/extensions/newtab/**/*.ts'
             - 'devtools/client/settings/**/*.*js'
             - 'devtools/client/settings/**/*.ts'

@@ -1,0 +1,112 @@
+{
+  "include": ["**/*.mjs", "**/*.jsx", "externals.d.ts"],
+  "exclude": [
+    "activity-stream.jsx",
+    "components/Base/Base.jsx",
+    "components/Card/Card.jsx",
+    "components/ComponentPerfTimer/ComponentPerfTimer.jsx",
+    "components/ContextMenu/ContextMenuButton.jsx",
+    "components/CustomizeMenu/CustomizeMenu.jsx",
+    "components/DiscoveryStreamAdmin/DiscoveryStreamAdmin.jsx",
+    "components/DiscoveryStreamBase/DiscoveryStreamBase.jsx",
+    "components/DiscoveryStreamComponents/AdBannerContextMenu/AdBannerContextMenu.jsx",
+    "components/DiscoveryStreamComponents/CardSections/CardSections.jsx",
+    "components/DiscoveryStreamComponents/DSCard/DSCard.jsx",
+    "components/DiscoveryStreamComponents/DSContextFooter/DSContextFooter.jsx",
+    "components/DiscoveryStreamComponents/DSLinkMenu/DSLinkMenu.jsx",
+    "components/DiscoveryStreamComponents/FeatureHighlight/DownloadMobilePromoHighlight.jsx",
+    "components/DiscoveryStreamComponents/FeatureHighlight/FeatureHighlight.jsx",
+    "components/DiscoveryStreamComponents/FeatureHighlight/FollowSectionButtonHighlight.jsx",
+    "components/DiscoveryStreamComponents/FeatureHighlight/HighlightPopoverBody.jsx",
+    "components/DiscoveryStreamComponents/FeatureHighlight/OMCHighlightSlot.jsx",
+    "components/DiscoveryStreamComponents/FeatureHighlight/WallpaperFeatureHighlight.jsx",
+    "components/DiscoveryStreamComponents/FeatureHighlight/WidgetsFeatureHighlight.jsx",
+    "components/DiscoveryStreamComponents/FeatureHighlight/WidgetsRowFeatureHighlight.jsx",
+    "components/DiscoveryStreamComponents/InterestPicker/InterestPicker.jsx",
+    "components/DiscoveryStreamComponents/SafeAnchor/SafeAnchor.jsx",
+    "components/DiscoveryStreamComponents/SectionContextMenu/SectionContextMenu.jsx",
+    "components/DiscoveryStreamComponents/TopicNavigation/TopicNavigation.jsx",
+    "components/DiscoveryStreamComponents/TopicSelection/TopicSelection.jsx",
+    "components/DiscoveryStreamImpressionStats/ImpressionStats.jsx",
+    "components/ExternalComponentWrapper/ExternalComponentWrapper.jsx",
+    "components/LinkMenu/LinkMenu.jsx",
+    "components/Notifications/Notifications.jsx",
+    "components/Nova/InterestPicker/InterestPicker.jsx",
+    "components/Spaces/Spaces.jsx",
+    "components/TopSites/GroupedTopSiteListContainer.jsx",
+    "components/TopSites/SearchShortcutsForm.jsx",
+    "components/TopSites/TopSite.jsx",
+    "components/TopSites/TopSiteForm.jsx",
+    "components/TopSites/TopSiteListContainer.jsx",
+    "components/TopSites/TopSites.jsx",
+    "components/WallpaperCategories/WallpaperCategories.jsx",
+    "components/Widgets/Clocks/AddClockForm.jsx",
+    "components/Widgets/Clocks/Clocks.jsx",
+    "components/Widgets/Clocks/ClocksHelpers.mjs",
+    "components/Widgets/Clocks/ClocksRow.jsx",
+    "components/Widgets/Clocks/EditClocksPanel.jsx",
+    "components/Widgets/Crossword/Crossword.jsx",
+    "components/Widgets/FocusTimer/FocusTimer.jsx",
+    "components/Widgets/FramedWidgetCard.jsx",
+    "components/Widgets/Horoscopes/Horoscopes.jsx",
+    "components/Widgets/Lists/Lists.jsx",
+    "components/Widgets/MozWidgetCard.jsx",
+    "components/Widgets/PictureOfTheDay/PictureOfTheDay.jsx",
+    "components/Widgets/Privacy/Privacy.jsx",
+    "components/Widgets/RecentSearches/RecentSearches.jsx",
+    "components/Widgets/Solitaire/Solitaire.jsx",
+    "components/Widgets/Travel/Travel.jsx",
+    "components/Widgets/useFramedWidgetMessages.jsx",
+    "components/Widgets/useWidgetTelemetry.jsx",
+    "components/Widgets/Weather/Weather.jsx",
+    "components/Widgets/WidgetPlacement.jsx",
+    "components/Widgets/Widgets.jsx",
+    "components/Widgets/WidgetsComponentRegistry.jsx",
+    "components/Widgets/WidgetsRowAd.jsx",
+    "components/Widgets/WidgetsSidebar.jsx",
+    "lib/init-store.mjs",
+    "lib/OrderedSlots.jsx",
+    "lib/panel-list-utils.jsx",
+    "lib/perf-service.mjs",
+    "lib/selectLayoutRender.mjs",
+    "lib/theme-picker-shown.mjs",
+    "lib/usePointerReorder.jsx",
+    "lib/useReorderFlip.jsx",
+    "lib/utils.jsx"
+  ],
+  "extends": "../../../../tools/@types/tsconfig.json",
+
+  "compilerOptions": {
+    "checkJs": true,
+    "strict": true,
+    "noImplicitAny": false,
+    "strictNullChecks": false,
+
+    "jsx": "react-jsx",
+    "module": "esnext",
+    "moduleResolution": "bundler",
+
+    // This replaces the generated paths, so the chrome://, resource:// and
+    // moz-src:// modules that content-src reaches are mapped again here.
+    "paths": {
+      "common/*": ["../common/*"],
+      "content-src/*": ["./*"],
+      "lib/*": ["../lib/*"],
+      "resource://newtab/*": ["../*"],
+      "resource:///modules/Dedupe.sys.mjs": [
+        "../../../../browser/modules/Dedupe.sys.mjs"
+      ],
+      "chrome://browser/content/widgets/moz-widget.mjs": [
+        "../../../../browser/components/widgets/content/moz-widget.mjs"
+      ],
+      "moz-src:///*": ["../../../../*"]
+    },
+
+    "plugins": [
+      {
+        "transform": "../../../../tools/ts/plugins/checkRootOnly.js",
+        "transformProgram": true
+      }
+    ]
+  }
+}

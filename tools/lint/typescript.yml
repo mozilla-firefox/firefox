@@ -13,6 +13,7 @@ typescript:
         - browser/components/tabbrowser/
         - browser/components/urlbar/
         - browser/extensions/newtab/
+        - browser/extensions/newtab/content-src/
         - devtools/client/settings/
         - toolkit/components/extensions/
         - toolkit/components/places/
