@@ -12,10 +12,16 @@
 <script type="text/javascript">
 "use strict";
 
-add_task(async function setup() {
+add_setup(async function setup() {
   await SpecialPowers.pushPrefEnv({
     set: [
       ["extensions.webextensions.identity.redirectDomain", "example.com"],
+      // Redirects to the redirect_uri should be canceled by launchWebAuthFlow.
+      // But test_ignore_unrelated_requests_with_redirect_uri triggers requests
+      // that are expected to be ignored by launchWebAuthFlow, which causes the
+      // test to await its load. To avoid slow DNS from affecting the test,
+      // mark it as a local domain.
+      ["network.dns.localDomains", "35b64b676900f491c00e7f618d43f7040e88422e.example.com"],
     ],
   });
 });
@@ -205,7 +211,13 @@ function background_launchWebAuthFlow({
   let watchRedirectRequest = () => {};
   if (params.post !== 303) {
     watchRedirectRequest = details => {
-      if (details.url.startsWith(expected_redirect)) {
+      if (
+        details.url.startsWith(expected_redirect) &&
+        // The test_ignore_unrelated_requests_with_redirect_uri test triggers
+        // unrelated requests to the redirect_uri that are expected to happen
+        // but should still be ignored.
+        !details.url.includes("shouldIgnoreRequest")
+      ) {
         browser.test.fail(`onBeforeRequest called for redirect url: ${JSON.stringify(details)}`);
       }
     };
@@ -343,6 +355,25 @@ add_task(async function test_auto303Redirect() {
       permissions: ["webRequest", "identity", "https://*.example.com/*"],
     },
     background: `(${background_launchWebAuthFlow})({interactive: true, path: "oauth.html", params: {post: 303, server_uri: "redirect_auto.sjs"}})`,
+  });
+
+  await extension.startup();
+  await extension.awaitMessage("done");
+  await extension.unload();
+});
+
+// Regression test for bug 2092877 and bug 2000218.
+add_task(async function test_ignore_unrelated_requests_with_redirect_uri() {
+  let extension = ExtensionTestUtils.loadExtension({
+    manifest: {
+      browser_specific_settings: {
+        gecko: {
+          id: "identity@mozilla.org",
+        },
+      },
+      permissions: ["webRequest", "identity", "https://*.example.com/*"],
+    },
+    background: `(${background_launchWebAuthFlow})({interactive: true, path: "oauth.html", params: { makeUnrelatedRequestsBeforeRedirect: 1 }})`,
   });
 
   await extension.startup();

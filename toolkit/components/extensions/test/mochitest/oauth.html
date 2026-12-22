@@ -4,8 +4,73 @@
   <script>
   "use strict";
 
-  onload = () => {
+  // Opens the given URL in a popup and resolves when the attempt to do so
+  // completes.
+  async function openPopupAndAwaitLoad(url) {
+    const popup = window.open(url, "", "popup");
+    if (!popup) {
+      // Note: popup blocker disabled by test prefs, so this should not happen.
+      throw new Error(`Unexpectedly, popup did not open: ${url}!`);
+    }
+    // popup.onload cannot be used, because it won't detect load failures.
+    // Best we can do is to poll until we know that the load completed.
+    // A load attempt is expected to finish within a fraction of a second;
+    // the polling here is 5 seconds, inspired by waitForCondition.
+    for (let i = 0; i < 50; ++i) {
+      try {
+        // When a cross-origin load attempt completes, this throws:
+        void popup.location.href;
+      } catch {
+        return popup;
+      }
+      await new Promise(r => setTimeout(r, 100));
+    }
+    throw new Error(`Failed to detect load completion/failure: ${url}`);
+  }
+
+  async function waitForCrossOriginFrameLoad(frame) {
+    // Cannot detect load completion of when frame load fails, so just poll,
+    // similarly to openPopupAndAwaitLoad above.
+    for (let i = 0; i < 50; ++i) {
+      try {
+        // When a cross-origin load attempt completes, this throws:
+        void frame.contentWindow?.location.href;
+      } catch {
+        return;
+      }
+      await new Promise(r => setTimeout(r, 100));
+    }
+    throw new Error(`Failed to detect load completion/failure: ${frame.src}`);
+  }
+
+  onload = async () => {
     let url = new URL(location);
+    if (url.searchParams.get("makeUnrelatedRequestsBeforeRedirect")) {
+      // Note: redirect_uri does not actually exist; any attempt to load fails.
+      let unrelated_uri = new URL(url.searchParams.get("redirect_uri"));
+      unrelated_uri.searchParams.set("shouldIgnoreRequest", "");
+
+      // Regression test for bug 2000218:
+      unrelated_uri.searchParams.set("access_token", "unrelated_window");
+      let popup = await openPopupAndAwaitLoad(unrelated_uri);
+      popup.close();
+
+      // Regression test for bug 2092877:
+      unrelated_uri.searchParams.set("access_token", "iframe");
+      let f = document.createElement("iframe");
+      f.src = unrelated_uri.href;
+      document.body.append(f);
+      await waitForCrossOriginFrameLoad(f);
+
+      // Regression test for bug 2092877 (non-document case for completeness):
+      unrelated_uri.searchParams.set("access_token", "img");
+      let img = new Image();
+      img.src = unrelated_uri.href;
+      await img.decode().catch(() => {});
+      // Now the image (and presumably frame) request have finished.
+      // If these requests were ignored by the redirect detection logic in
+      // identity.launchWebAuthFlow, we are good.
+    }
     if (url.searchParams.get("post")) {
       let server_redirect = `${url.searchParams.get("server_uri")}?redirect_uri=${encodeURIComponent(url.searchParams.get("redirect_uri"))}`;
       let form = document.forms.testform;

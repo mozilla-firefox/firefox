@@ -75,6 +75,7 @@ const openOAuthWindow = (details, redirectURI) => {
       // Early exit if channel isn't related to the oauth dialog.
       let wrapper = ChannelWrapper.get(channel);
       if (
+        wrapper.type !== "main_frame" ||
         !wrapper.browserElement ||
         wrapper.browserElement !== window.gBrowser.selectedBrowser
       ) {
