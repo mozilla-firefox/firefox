@@ -4519,11 +4519,12 @@ nsContainerFrame* NS_NewGridContainerFrame(PresShell* aPresShell,
 
 /*static*/ const nsRect& nsGridContainerFrame::GridItemCB(nsIFrame* aChild) {
   MOZ_ASSERT(aChild->IsAbsolutelyPositioned());
+  static constexpr nsRect sEmpty;
   nsRect* cb = aChild->GetProperty(GridItemContainingBlockRect());
   MOZ_ASSERT(cb,
              "this method must only be called on grid items, and the grid "
              "container should've reflowed this item by now and set up cb");
-  return *cb;
+  return cb ? *cb : sEmpty;
 }
 
 void nsGridContainerFrame::AddImplicitNamedAreasInternal(
