@@ -1162,6 +1162,33 @@ void AddShaderCachesToPolicy(sandboxing::SizeTrackingConfig* aConfig,
       AddCachedDirRule(aConfig, sandbox::FileSemantics::kAllowQuery,
                        sLocalAppDataLowParentDir);
     }
+
+    // Intel's driver checks its shader cache path from the drive down, starting
+    // with the drive-relative "X:", which may resolve to the drive's current
+    // directory rather than its root. It doesn't use the cache if that query
+    // fails. The child inherits our current directories, so resolve "X:" here.
+    if (sLocalAppDataLowDir && sLocalAppDataLowDir->Length() >= 2 &&
+        sLocalAppDataLowDir->CharAt(1) == u':') {
+      const nsAutoString drive(Substring(*sLocalAppDataLowDir, 0, 2));
+      // This length includes the null terminator.
+      DWORD length = ::GetFullPathNameW(drive.getW(), 0, nullptr, nullptr);
+      nsAutoStringN<MAX_PATH> driveDir;
+      driveDir.SetLength(length);
+      length = ::GetFullPathNameW(
+          drive.getW(), length, char16ptr_t(driveDir.BeginWriting()), nullptr);
+      // On success the returned length excludes the null terminator.
+      if (length && length < driveDir.Length()) {
+        driveDir.SetLength(length);
+        sandbox::ResultCode result = aConfig->AllowFileAccess(
+            sandbox::FileSemantics::kAllowQuery, driveDir.get());
+        if (sandbox::SBOX_ALL_OK != result) {
+          LOG_E("Failed (ResultCode %d) to add query access to: %S", result,
+                driveDir.getW());
+        }
+      } else {
+        LOG_W("Failed to get full path for drive.");
+      }
+    }
   }
 }
 
