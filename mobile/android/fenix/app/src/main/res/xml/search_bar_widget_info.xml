@@ -4,11 +4,14 @@
    - file, You can obtain one at http://mozilla.org/MPL/2.0/. -->
 
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
     android:description="@string/search_bar_widget_description"
     android:minWidth="280dp"
     android:minHeight="48dp"
     android:resizeMode="horizontal"
     android:previewImage="@drawable/search_bar_widget_preview"
+    android:previewLayout="@layout/search_bar_widget_preview_layout"
     android:initialLayout="@layout/glance_default_loading_layout"
-    android:widgetCategory="home_screen">
+    android:widgetCategory="home_screen"
+    tools:targetApi="s">
 </appwidget-provider>

@@ -56,6 +56,10 @@ import org.mozilla.fenix.iconpicker.DefaultPackageManagerWrapper
 import org.mozilla.fenix.widget.SearchWidgetIntents
 import org.mozilla.fenix.widget.SearchWidgets
 
+// The widget picker preview layouts mirror these dimensions and the composables below. Update them together:
+// FullWidthSearchBar: search_bar_widget_preview_layout.xml
+// FullWidthSearchBarWithLens: search_bar_with_lens_widget_preview_layout.xml
+// CompactSearchBar: compact_search_bar_widget_preview_layout.xml
 private val space = AcornSpace.Small
 
 private const val SEARCH_BAR_HEIGHT_DP = 56
