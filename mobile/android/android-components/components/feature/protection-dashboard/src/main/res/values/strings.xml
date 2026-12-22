@@ -13,12 +13,11 @@
     <!-- Subtitle shown when no trackers have been blocked yet -->
     <string name="mozac_protections_dashboard_empty_subtitle">You’ll see them here.</string>
 
-    <!-- Footer line shown in the dashboard summarizing total trackers blocked
-         since a specific date. %1$d is the trackers count number (e.g. 123).
-         %2$s is the formatted date (e.g. "February 23, 2026"). -->
-    <plurals name="mozac_protections_dashboard_total_blocked_since_2">
-        <item quantity="one">%1$d tracker blocked since %2$s</item>
-        <item quantity="other">%1$d trackers blocked since %2$s</item>
+    <!-- Subtitle line shown in the dashboard header summarizing the all-time total trackers blocked.
+         %1$s is the locale-formatted count number (e.g. "5,305"). -->
+    <plurals name="mozac_protections_dashboard_trackers_blocked_in_total">
+        <item quantity="one">%1$s tracker blocked in total</item>
+        <item quantity="other">%1$s trackers blocked in total</item>
     </plurals>
 
 </resources>

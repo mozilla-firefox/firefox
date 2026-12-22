@@ -4,9 +4,11 @@
 
 package org.mozilla.fenix.ui.efficiency.selectors
 
+import java.text.NumberFormat
 import mozilla.components.feature.protection.dashboard.R as protectionDashboardR
 import org.mozilla.fenix.R
 import org.mozilla.fenix.helpers.DataGenerationHelper.getStringResource
+import org.mozilla.fenix.helpers.TestHelper.appContext
 import org.mozilla.fenix.ui.efficiency.helpers.PageReadinessProfiles
 import org.mozilla.fenix.ui.efficiency.helpers.Selector
 import org.mozilla.fenix.ui.efficiency.helpers.SelectorContainer
@@ -43,7 +45,7 @@ object ProtectionsDashboardSelectors : SelectorContainer {
     fun TRACKERS_BLOCKED_LAST_30_DAYS_COUNT(count: Int) =
         Selector(
             strategy = SelectorStrategy.COMPOSE_BY_TEXT_AND_TEXT_SUBSTRING,
-            value = count.toString(),
+            value = NumberFormat.getIntegerInstance(appContext.resources.configuration.locales[0]).format(count),
             secondaryValue =
                 getStringResource(
                     protectionDashboardR.string.mozac_protections_dashboard_trackers_blocked_last_30_days_title
@@ -97,12 +99,12 @@ object ProtectionsDashboardSelectors : SelectorContainer {
             groups = setOf(Group.PROTECTIONS_DASHBOARD_VIEW),
         )
 
-    // Footer "<N> trackers blocked since <date>"; count and date vary, so match the invariant substring.
-    val TOTAL_TRACKERS_BLOCKED_SINCE_FOOTER =
+    // Header subtitle "<N> trackers blocked in total"; count varies, so match the invariant substring.
+    val TOTAL_TRACKERS_BLOCKED_SUBTITLE =
         Selector(
             strategy = SelectorStrategy.COMPOSE_BY_TEXT_SUBSTRING,
-            value = "blocked since",
-            description = "Protections dashboard 'trackers blocked since <date>' footer",
+            value = "blocked in total",
+            description = "Protections dashboard 'trackers blocked in total' subtitle",
             groups = setOf(Group.PROTECTIONS_DASHBOARD_VIEW),
         )
 }

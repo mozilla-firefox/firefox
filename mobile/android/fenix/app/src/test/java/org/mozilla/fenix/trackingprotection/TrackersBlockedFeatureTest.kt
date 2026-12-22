@@ -43,7 +43,6 @@ import org.mozilla.fenix.R
 import org.mozilla.fenix.components.AppStore
 import org.mozilla.fenix.components.appstate.AppAction
 import org.mozilla.fenix.components.appstate.AppAction.BlockedTrackersAction.ClearTrackerCategoryHosts
-import org.mozilla.fenix.components.appstate.AppAction.BlockedTrackersAction.UpdateEarliestTrackingDate
 import org.mozilla.fenix.components.appstate.AppAction.BlockedTrackersAction.UpdateTrackerCategoryHosts
 import org.mozilla.fenix.components.appstate.AppAction.BlockedTrackersAction.UpdateTrackersBlockedLast30Days
 import org.mozilla.fenix.components.appstate.AppState
@@ -66,8 +65,6 @@ class TrackersBlockedFeatureTest {
     private val fetchEventsDateTo = slot<Long>()
     private val fetchTotalOnSuccess = slot<(Int) -> Unit>()
     private val fetchTotalOnError = slot<(Throwable) -> Unit>()
-    private val fetchDateOnSuccess = slot<(Long?) -> Unit>()
-    private val fetchDateOnError = slot<(Throwable) -> Unit>()
     private val fetchHostsDateFrom = slot<Long>()
     private val fetchHostsDateTo = slot<Long>()
     private val fetchHostsOnSuccessCalls = mutableListOf<(List<BlockedTrackerHost>) -> Unit>()
@@ -88,13 +85,6 @@ class TrackersBlockedFeatureTest {
             trackingProtectionUseCases.fetchTotalTrackersBlocked.invoke(
                 onSuccess = capture(fetchTotalOnSuccess),
                 onError = capture(fetchTotalOnError),
-            )
-        } answers {}
-
-        every {
-            trackingProtectionUseCases.fetchEarliestTrackingDate.invoke(
-                onSuccess = capture(fetchDateOnSuccess),
-                onError = capture(fetchDateOnError),
             )
         } answers {}
 
@@ -134,14 +124,13 @@ class TrackersBlockedFeatureTest {
             verify {
                 trackingProtectionUseCases.fetchTotalTrackersBlocked(any(), any())
                 trackingProtectionUseCases.fetchTrackingEvents.invoke(any(), any(), any(), any())
-                trackingProtectionUseCases.fetchEarliestTrackingDate.invoke(any(), any())
             }
             val windowMs = fetchEventsDateTo.captured - fetchEventsDateFrom.captured
             assertEquals(TimeUnit.DAYS.toMillis(30), windowMs)
         }
 
     @Test
-    fun `GIVEN feature started WHEN a tracker is blocked THEN fetch the total trackers blocked and trackers blocked in the last 30 days but not earliest date also`() =
+    fun `GIVEN feature started WHEN a tracker is blocked THEN fetch the total trackers blocked and trackers blocked in the last 30 days`() =
         runTest(testDispatcher) {
             startFeature()
             shadowOf(Looper.getMainLooper()).idle()
@@ -150,7 +139,6 @@ class TrackersBlockedFeatureTest {
             verify(exactly = 1) {
                 trackingProtectionUseCases.fetchTotalTrackersBlocked(any(), any())
                 trackingProtectionUseCases.fetchTrackingEvents.invoke(any(), any(), any(), any())
-                trackingProtectionUseCases.fetchEarliestTrackingDate.invoke(any(), any())
             }
             val windowMs = fetchEventsDateTo.captured - fetchEventsDateFrom.captured
             assertEquals(TimeUnit.DAYS.toMillis(30), windowMs)
@@ -167,10 +155,6 @@ class TrackersBlockedFeatureTest {
                     onSuccess = any(),
                     onError = any(),
                 )
-            }
-            // Verify that new tracker blocked events don't cause refetching the earliest date of tracking events.
-            verify(exactly = 1) {
-                trackingProtectionUseCases.fetchEarliestTrackingDate.invoke(any(), any())
             }
             assertEquals(TimeUnit.DAYS.toMillis(30), fetchEventsDateTo.captured - fetchEventsDateFrom.captured)
         }
@@ -299,19 +283,6 @@ class TrackersBlockedFeatureTest {
             appActionsCaptorMiddleware.assertLastAction(UpdateTrackersBlockedLast30Days::class) { action ->
                 assertEquals(4, action.blockedTrackerCategories.size)
                 assertTrue(action.blockedTrackerCategories.all { it.count == 0 })
-            }
-        }
-
-    @Test
-    fun `GIVEN a successful response for fetching the earliest date of blocked trackers THEN update the state with this date`() =
-        runTest(testDispatcher) {
-            startFeature()
-
-            blockNewTracker()
-            fetchDateOnSuccess.captured.invoke(431L)
-
-            appActionsCaptorMiddleware.assertLastAction(UpdateEarliestTrackingDate::class) { action ->
-                assertEquals(431L, action.date)
             }
         }
 

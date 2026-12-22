@@ -44,8 +44,6 @@ import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
-import java.text.DateFormat
-import java.util.Date
 import mozilla.components.compose.base.BottomSheetHandle
 import mozilla.components.compose.base.theme.PreviewThemeProvider
 import mozilla.components.compose.base.theme.Theme
@@ -72,8 +70,6 @@ import org.mozilla.fenix.utils.exitSubmenu
  *
  * @param totalTrackersBlockedAllTime The all-time total number of trackers blocked across visited websites.
  * @param trackersBlockedLast30Days List of the trackers blocked in the last 30 days.
- * @param earliestTrackingDate the earliest date for which we have information about blocked trackers as a Unix time
- *   stamp.
  * @param trackerCategoryHosts Blocked tracker domains loaded for the selected category, or `null` while loading or when
  *   no category is selected.
  * @param onShowTrackerCategoryDetails Invoked when a category's details view is shown.
@@ -85,7 +81,6 @@ import org.mozilla.fenix.utils.exitSubmenu
 fun ProtectionsDashboardContent(
     totalTrackersBlockedAllTime: Int,
     trackersBlockedLast30Days: List<TrackersBlockedCategory>,
-    earliestTrackingDate: Long?,
     trackerCategoryHosts: TrackerCategoryHosts?,
     onShowTrackerCategoryDetails: (TrackerCategory) -> Unit,
     onHideTrackerCategoryDetails: () -> Unit,
@@ -121,13 +116,6 @@ fun ProtectionsDashboardContent(
         }
     }
 
-    val formattedEarliestDate =
-        remember(earliestTrackingDate) {
-            earliestTrackingDate?.let {
-                DateFormat.getDateInstance(DateFormat.LONG).format(Date(it))
-            }
-        }
-
     FirefoxTheme {
         val sheetShape =
             MaterialTheme.shapes.extraLarge.copy(
@@ -148,7 +136,6 @@ fun ProtectionsDashboardContent(
                 ProtectionsDashboardSheet(
                     totalTrackersBlockedAllTime = totalTrackersBlockedAllTime,
                     trackersBlockedLast30Days = trackersBlockedLast30Days,
-                    trackingSinceDate = formattedEarliestDate,
                     sheetShape = sheetShape,
                     onTrackerCategoryClick = { selectedCategory = it },
                     onDismiss = onDismiss,
@@ -208,7 +195,6 @@ private fun AnimatedContentTransitionScope<TrackersBlockedCategory?>.dashboardTr
 private fun ProtectionsDashboardSheet(
     totalTrackersBlockedAllTime: Int,
     trackersBlockedLast30Days: List<TrackersBlockedCategory>,
-    trackingSinceDate: String?,
     sheetShape: Shape,
     onTrackerCategoryClick: (TrackerCategory) -> Unit,
     onDismiss: () -> Unit,
@@ -223,7 +209,6 @@ private fun ProtectionsDashboardSheet(
             modifier = Modifier.fillMaxWidth().semantics { traversalIndex = 0f },
             appName = stringResource(R.string.firefox),
             totalTrackersBlockedAllTime = totalTrackersBlockedAllTime,
-            trackingSinceDate = trackingSinceDate,
             totalTrackersBlocked = trackersBlockedLast30Days.totalCount(),
             sitesCount = 0, // We don't yet have an API to get this data from.
             dataSavedMB = null, // We don't yet have an API to get this data from.
@@ -323,7 +308,6 @@ private fun ProtectionsDashboardContentPreview(@PreviewParameter(PreviewThemePro
             ProtectionsDashboardContent(
                 totalTrackersBlockedAllTime = 12345,
                 trackersBlockedLast30Days = trackersBlocked,
-                earliestTrackingDate = 1771797600,
                 trackerCategoryHosts = null,
                 onShowTrackerCategoryDetails = {},
                 onHideTrackerCategoryDetails = {},

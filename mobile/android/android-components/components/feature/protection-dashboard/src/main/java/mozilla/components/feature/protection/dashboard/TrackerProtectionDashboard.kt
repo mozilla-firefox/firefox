@@ -29,6 +29,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -38,6 +39,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -50,6 +52,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import java.text.NumberFormat
 import mozilla.components.compose.base.theme.AcornTheme
 import mozilla.components.feature.protection.dashboard.facts.emitTrackerCategoryTappedFact
 
@@ -62,9 +65,8 @@ import mozilla.components.feature.protection.dashboard.facts.emitTrackerCategory
  * @param sitesCount Number of sites the trackers were blocked on.
  * @param dataSavedMB Approximate data saved in megabytes, or null if not available.
  * @param trackersBlocked Breakdown of trackers blocked by their category.
- * @param totalTrackersBlockedAllTime Total number of trackers blocked since [trackingSinceDate]. The footer is hidden
- *   when this is 0 or [trackingSinceDate] is null.
- * @param trackingSinceDate Pre-formatted date from which the all-time blocking has been tracked.
+ * @param totalTrackersBlockedAllTime All-time total number of trackers blocked, shown below the header title when
+ *   greater than 0.
  * @param onTrackerCategoryClick Optional callback invoked when a tracker category row is clicked.
  * @param contentPadding Inner padding for the stats card content. Allows pushing the content down while leaving room
  *   for an overlay (e.g. a bottom sheet handle) above the title.
@@ -78,7 +80,6 @@ fun TrackerProtectionDashboard(
     dataSavedMB: Int? = null,
     trackersBlocked: List<TrackersBlockedCategory> = emptyList(),
     totalTrackersBlockedAllTime: Int = 0,
-    trackingSinceDate: String? = null,
     onTrackerCategoryClick: ((TrackerCategory) -> Unit)? = null,
     contentPadding: PaddingValues = PaddingValues(),
 ) {
@@ -87,6 +88,7 @@ fun TrackerProtectionDashboard(
         StatsCard(
             appName = appName,
             totalTrackersBlocked = totalTrackersBlocked,
+            totalTrackersBlockedAllTime = totalTrackersBlockedAllTime,
             sitesCount = sitesCount,
             dataSavedMB = dataSavedMB,
             colors = colors,
@@ -100,12 +102,6 @@ fun TrackerProtectionDashboard(
                 onTrackerCategoryClick = onTrackerCategoryClick,
             )
         }
-        if (totalTrackersBlockedAllTime > 0 && trackingSinceDate != null) {
-            TotalTrackersFooter(
-                totalTrackersBlockedAllTime = totalTrackersBlockedAllTime,
-                trackingSinceDate = trackingSinceDate,
-            )
-        }
     }
 }
 
@@ -113,6 +109,7 @@ fun TrackerProtectionDashboard(
 private fun StatsCard(
     appName: String,
     totalTrackersBlocked: Int,
+    totalTrackersBlockedAllTime: Int,
     sitesCount: Int,
     dataSavedMB: Int?,
     colors: ProtectionsDashboardColors,
@@ -139,10 +136,11 @@ private fun StatsCard(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             if (totalTrackersBlocked == 0) {
-                StatsEmptyContent(appName)
+                StatsEmptyContent(appName = appName, totalTrackersBlockedAllTime = totalTrackersBlockedAllTime)
             } else {
                 StatsContent(
                     totalTrackersBlocked = totalTrackersBlocked,
+                    totalTrackersBlockedAllTime = totalTrackersBlockedAllTime,
                     sitesCount = sitesCount,
                     dataSavedMB = dataSavedMB,
                     colors = colors,
@@ -153,7 +151,7 @@ private fun StatsCard(
 }
 
 @Composable
-private fun StatsEmptyContent(appName: String) {
+private fun StatsEmptyContent(appName: String, totalTrackersBlockedAllTime: Int) {
     Image(
         painter = painterResource(R.drawable.firefox_pictorgram_shield_check_rgb_2),
         contentDescription = null,
@@ -176,11 +174,14 @@ private fun StatsEmptyContent(appName: String) {
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         textAlign = TextAlign.Center,
     )
+
+    TotalTrackersBlockedText(totalTrackersBlockedAllTime)
 }
 
 @Composable
 private fun StatsContent(
     totalTrackersBlocked: Int,
+    totalTrackersBlockedAllTime: Int,
     sitesCount: Int,
     dataSavedMB: Int?,
     colors: ProtectionsDashboardColors,
@@ -198,7 +199,7 @@ private fun StatsContent(
         Spacer(modifier = Modifier.height(AcornTheme.layout.space.static100))
 
         Text(
-            text = totalTrackersBlocked.toString(),
+            text = rememberFormattedCount(totalTrackersBlocked),
             fontSize = 48.sp,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurface,
@@ -207,10 +208,12 @@ private fun StatsContent(
 
         Text(
             text = stringResource(R.string.mozac_protections_dashboard_trackers_blocked_last_30_days_title),
-            style = AcornTheme.typography.subtitle1,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = AcornTheme.typography.headline7,
+            color = MaterialTheme.colorScheme.onSurface,
             textAlign = TextAlign.Center,
         )
+
+        TotalTrackersBlockedText(totalTrackersBlockedAllTime)
 
         if (sitesCount > 0) {
             Text(
@@ -238,6 +241,31 @@ private fun StatsContent(
                 colors = colors,
             )
         }
+}
+
+/** Shows the all-time total below the header title, or nothing while it is 0. */
+@Composable
+private fun TotalTrackersBlockedText(totalTrackersBlockedAllTime: Int) {
+    if (totalTrackersBlockedAllTime <= 0) return
+
+    Spacer(modifier = Modifier.height(AcornTheme.layout.space.static50))
+    Text(
+        text =
+            pluralStringResource(
+                R.plurals.mozac_protections_dashboard_trackers_blocked_in_total,
+                totalTrackersBlockedAllTime,
+                rememberFormattedCount(totalTrackersBlockedAllTime),
+            ),
+        style = AcornTheme.typography.subtitle1,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        textAlign = TextAlign.Center,
+    )
+}
+
+@Composable
+private fun rememberFormattedCount(count: Int): String {
+    val locale = LocalConfiguration.current.locales[0]
+    return remember(count, locale) { NumberFormat.getIntegerInstance(locale).format(count) }
 }
 
 @Composable
@@ -281,7 +309,7 @@ private fun TrackerBreakdownSection(
     Column(
         modifier =
             modifier
-                .padding(top = AcornTheme.layout.space.static200)
+                .padding(vertical = AcornTheme.layout.space.static200)
                 .padding(horizontal = AcornTheme.layout.space.dynamic200)
                 .clip(MaterialTheme.shapes.extraLarge),
         verticalArrangement = Arrangement.spacedBy(AcornTheme.layout.space.static25),
@@ -295,30 +323,6 @@ private fun TrackerBreakdownSection(
             )
         }
     }
-}
-
-@Composable
-private fun TotalTrackersFooter(
-    totalTrackersBlockedAllTime: Int,
-    trackingSinceDate: String,
-    modifier: Modifier = Modifier,
-) {
-    Text(
-        text =
-            pluralStringResource(
-                R.plurals.mozac_protections_dashboard_total_blocked_since_2,
-                totalTrackersBlockedAllTime,
-                totalTrackersBlockedAllTime,
-                trackingSinceDate,
-            ),
-        modifier =
-            modifier
-                .padding(top = AcornTheme.layout.space.static300)
-                .padding(bottom = AcornTheme.layout.space.static200)
-                .padding(horizontal = AcornTheme.layout.space.static400),
-        style = AcornTheme.typography.body2,
-        color = MaterialTheme.colorScheme.onSurface,
-    )
 }
 
 @Composable
@@ -412,6 +416,7 @@ private fun EmptyTrackerProtectionDashboardPreview() {
             StatsCard(
                 appName = "Firefox",
                 totalTrackersBlocked = 0,
+                totalTrackersBlockedAllTime = 0,
                 sitesCount = 0,
                 dataSavedMB = 0,
                 colors = previewDashboardColors(),
@@ -463,6 +468,7 @@ private fun TrackerProtectionDashboardPreview() {
             StatsCard(
                 appName = "Firefox",
                 totalTrackersBlocked = 754,
+                totalTrackersBlockedAllTime = 5305,
                 sitesCount = 0,
                 dataSavedMB = 0,
                 colors = previewDashboardColors(),
@@ -471,10 +477,6 @@ private fun TrackerProtectionDashboardPreview() {
                 trackersBlocked = trackersBlocked,
                 maxCount = trackersBlocked.maxOfOrNull { it.count } ?: 1,
                 colors = previewDashboardColors(),
-            )
-            TotalTrackersFooter(
-                totalTrackersBlockedAllTime = 5305,
-                trackingSinceDate = "February 23, 2026",
             )
         }
     }

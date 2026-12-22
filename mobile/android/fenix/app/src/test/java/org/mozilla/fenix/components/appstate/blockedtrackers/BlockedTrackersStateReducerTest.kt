@@ -11,7 +11,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.mozilla.fenix.R
 import org.mozilla.fenix.components.appstate.AppAction.BlockedTrackersAction.ClearTrackerCategoryHosts
-import org.mozilla.fenix.components.appstate.AppAction.BlockedTrackersAction.UpdateEarliestTrackingDate
 import org.mozilla.fenix.components.appstate.AppAction.BlockedTrackersAction.UpdateTrackerCategoryHosts
 import org.mozilla.fenix.components.appstate.AppAction.BlockedTrackersAction.UpdateTrackersBlockedCount
 import org.mozilla.fenix.components.appstate.AppAction.BlockedTrackersAction.UpdateTrackersBlockedLast30Days
@@ -59,19 +58,6 @@ class BlockedTrackersStateReducerTest {
             updatedState.blockedTrackersState,
         )
         assertEquals(7, updatedState.blockedTrackersState.trackersBlockedLast30DaysCount)
-    }
-
-    @Test
-    fun `WHEN the earliest date from when we have tracking information is updated THEN update the state`() {
-        val initialState = AppState()
-        val newDate = 7L
-
-        val updatedState = BlockedTrackersStateReducer.reduce(initialState, UpdateEarliestTrackingDate(newDate))
-
-        assertEquals(
-            BlockedTrackersState(earliestTrackingDate = newDate),
-            updatedState.blockedTrackersState,
-        )
     }
 
     @Test

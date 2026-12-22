@@ -23,15 +23,12 @@ data class TrackerCategoryHosts(
  *
  * @property trackersBlockedCount The all-time total number of trackers blocked.
  * @property trackersBlockedLast30Days The trackers blocked in the last 30 days, broken down by category.
- * @property earliestTrackingDate The earliest date for which we have information about blocked trackers as a Unix time
- *   stamp. May be `null` if this information is not available.
  * @property trackerCategoryHosts The blocked hosts for the currently opened dashboard category details, or `null` when
  *   none are loaded.
  */
 data class BlockedTrackersState(
     val trackersBlockedCount: Int = 0,
     val trackersBlockedLast30Days: List<TrackersBlockedCategory> = emptyList(),
-    val earliestTrackingDate: Long? = null,
     val trackerCategoryHosts: TrackerCategoryHosts? = null,
 ) {
     /** The total number of trackers blocked in the last 30 days across all categories. */

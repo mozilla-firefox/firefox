@@ -35,7 +35,6 @@ import mozilla.components.ui.icons.R as iconsR
 import org.mozilla.fenix.R
 import org.mozilla.fenix.components.AppStore
 import org.mozilla.fenix.components.appstate.AppAction.BlockedTrackersAction.ClearTrackerCategoryHosts
-import org.mozilla.fenix.components.appstate.AppAction.BlockedTrackersAction.UpdateEarliestTrackingDate
 import org.mozilla.fenix.components.appstate.AppAction.BlockedTrackersAction.UpdateTrackerCategoryHosts
 import org.mozilla.fenix.components.appstate.AppAction.BlockedTrackersAction.UpdateTrackersBlockedCount
 import org.mozilla.fenix.components.appstate.AppAction.BlockedTrackersAction.UpdateTrackersBlockedLast30Days
@@ -141,7 +140,6 @@ class TrackersBlockedFeature(
         // Subsequent changes to the tab's blocked trackers then trigger a refresh for dynamic updates.
         withContext(Dispatchers.Main) {
             syncTrackersBlockedDetails()
-            syncEarliestData() // This cannot change for the lifetime of this class.
         }
 
         // The number of blocked trackers can change while a tab is being loaded in background.
@@ -184,14 +182,6 @@ class TrackersBlockedFeature(
             onSuccess = {
                 appStore.dispatch(UpdateTrackersBlockedLast30Days(it.blockedTrackersCategories))
             },
-        )
-    }
-
-    private fun syncEarliestData() {
-        trackingProtectionUseCases.fetchEarliestTrackingDate(
-            onSuccess = {
-                appStore.dispatch(UpdateEarliestTrackingDate(it))
-            }
         )
     }
 

@@ -730,14 +730,6 @@ sealed class AppAction : Action {
             BlockedTrackersAction()
 
         /**
-         * Updates the earliest date for which we have information about blocked trackers.
-         *
-         * @property date The earliest date for which we have information about blocked trackers as a Unix time stamp.
-         *   May be `null` if this information is not available.
-         */
-        data class UpdateEarliestTrackingDate(val date: Long?) : BlockedTrackersAction()
-
-        /**
          * Updates the blocked tracker hosts loaded for the opened dashboard category details.
          *
          * @property trackerCategoryHosts The category and its blocked tracker hosts.

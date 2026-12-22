@@ -21,19 +21,19 @@ class ProtectionsDashboardPage(composeRule: AndroidComposeTestRule<HomeActivityI
     override val selectorCatalog = ProtectionsDashboardSelectors
 
     /**
-     * Assert the dashboard's documented elements: the "Trackers blocked in the last 30 days" header, the four category
-     * rows, and the "trackers blocked since <date>" footer. The shield icon has no content description and the 30-day
+     * Assert the dashboard's documented elements: the "Trackers blocked in the last 30 days" header, the "trackers
+     * blocked in total" subtitle, and the four category rows. The shield icon has no content description and the 30-day
      * count varies between runs, so the header title stands in for that section; [verifyTrackersBlockedLast30DaysCount]
      * checks a known count.
      */
     fun verifyDashboardElements(): ProtectionsDashboardPage {
         mozVerify(ProtectionsDashboardSelectors.DASHBOARD_CLOSE_HANDLE)
         mozVerify(ProtectionsDashboardSelectors.TRACKERS_BLOCKED_LAST_30_DAYS_TITLE)
+        mozVerify(ProtectionsDashboardSelectors.TOTAL_TRACKERS_BLOCKED_SUBTITLE)
         mozVerify(ProtectionsDashboardSelectors.CROSS_SITE_COOKIES_CATEGORY)
         mozVerify(ProtectionsDashboardSelectors.SOCIAL_MEDIA_TRACKERS_CATEGORY)
         mozVerify(ProtectionsDashboardSelectors.FINGERPRINTERS_CATEGORY)
         mozVerify(ProtectionsDashboardSelectors.TRACKING_CONTENT_CATEGORY)
-        mozVerify(ProtectionsDashboardSelectors.TOTAL_TRACKERS_BLOCKED_SINCE_FOOTER)
         return this
     }
 
