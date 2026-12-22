@@ -426,19 +426,17 @@ namespace js::wasm {
 // continuation stack we set it to the whole range of stack memory. For the
 // main stack we set it to the current TIB stack fields at startup.
 //
-// Unfortunately it's not that simple for the main stack. It appears that the
-// TIB StackLimit (and maybe StackBase?) fields can change over time, possibly
-// from lazy commit of new stack memory. This means that our cached value can
-// become incorrect.
+// Unfortunately it's not that simple for the main stack. The TIB StackLimit
+// field can change over time, probably from lazy commit of new stack memory
+// [1]. This means that our cached value can become incorrect. The StackBase
+// appears to be stable, but we update it anyway to be cautious. We could
+// optimize that if it matters.
+//
+// [1] https://learn.microsoft.com/en-us/windows/win32/procthread/thread-stack-size
 //
 // We handle this by refreshing the cached TIB fields whenever we leave the
-// main stack to go to a continuation stack.
-//   1. When resuming a continuation from the main stack
-//   2. When returning from a dynamic 'switch to main' function call
-//
-// We also must refresh the cached TIB fields when jumping to a wasm catch
-// handler, as the jump to catch handler performs a stack switch which needs
-// to see the latest values.
+// main stack to go to a continuation stack (see the callers of
+// EmitRefreshMainStackTibFields).
 
 /* clang-format on */
 
@@ -1272,6 +1270,37 @@ void ContObject::trace(JSTracer* trc, JSObject* obj) {
   }
 }
 
+#  ifdef _WIN32
+void EmitRefreshMainStackTibFields(MacroAssembler& masm, Register cx,
+                                   Register scratch) {
+  // We must be on the main stack, or else the TIB doesn't hold the main stack
+  // values.
+  masm.assertPtrZero(Address(
+      cx, JSContext::offsetOfWasm() + wasm::Context::offsetOfCurrentStack()));
+
+  // We don't have many registers when used in the JIT exit epilogues. This
+  // could be made faster if we could use segment registers from the JIT
+  // to directly access the TIB.
+  Address tib(cx, JSContext::offsetOfWasm() + wasm::Context::offsetOfTib());
+
+  // Update the StackBase.
+  masm.loadPtr(tib, scratch);
+  masm.loadPtr(Address(scratch, offsetof(_NT_TIB, StackBase)), scratch);
+  masm.storePtr(scratch,
+                Address(cx, JSContext::offsetOfWasm() +
+                                wasm::Context::offsetOfMainStackTarget() +
+                                offsetof(wasm::StackTarget, tibStackBase)));
+
+  // Update the StackLimit.
+  masm.loadPtr(tib, scratch);
+  masm.loadPtr(Address(scratch, offsetof(_NT_TIB, StackLimit)), scratch);
+  masm.storePtr(scratch,
+                Address(cx, JSContext::offsetOfWasm() +
+                                wasm::Context::offsetOfMainStackTarget() +
+                                offsetof(wasm::StackTarget, tibStackLimit)));
+}
+#  endif
+
 // Updates the JSContext to reflect that we are now running on the stack
 // described by `stackTarget`. Sets currentStack, stackLimit, and on Win32
 // refreshes the TIB stack bounds.
@@ -1838,21 +1867,7 @@ static void EmitPushHandlers(MacroAssembler& masm, size_t sizeOfHandlers,
 
   // Refresh the Win32 TIB limits on wasm::Context with the latest values.
 #  ifdef _WIN32
-  masm.loadPtr(Address(scratch3, JSContext::offsetOfWasm() +
-                                     wasm::Context::offsetOfTib()),
-               scratch2);
-  masm.loadPtr(Address(scratch2, offsetof(_NT_TIB, StackBase)), scratch1);
-  masm.storePtr(
-      scratch1,
-      Address(scratch3, JSContext::offsetOfWasm() +
-                            wasm::Context::offsetOfMainStackTarget() +
-                            offsetof(wasm::StackTarget, tibStackBase)));
-  masm.loadPtr(Address(scratch2, offsetof(_NT_TIB, StackLimit)), scratch1);
-  masm.storePtr(
-      scratch1,
-      Address(scratch3, JSContext::offsetOfWasm() +
-                            wasm::Context::offsetOfMainStackTarget() +
-                            offsetof(wasm::StackTarget, tibStackLimit)));
+  EmitRefreshMainStackTibFields(masm, scratch3, scratch1);
 #  endif
 
   // This will be the base handler on the main stack. Assert no one has set it.

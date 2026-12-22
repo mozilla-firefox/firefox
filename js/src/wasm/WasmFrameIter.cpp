@@ -1377,8 +1377,8 @@ void wasm::GenerateExitPrologueMainStackSwitch(
 //   savedStack = frame[savedStackSlot]
 //   if savedStack != null:
 //     cx = instance.cx
-//     cx.wasm.currentStack = savedStack
 //     ;; Win32: refresh mainStackTarget TIB bounds from live TIB
+//     cx.wasm.currentStack = savedStack
 //     EmitEnterStackTarget(cx, &savedStack.stackTarget)
 //     cx.wasm.baseHandlers = frame[savedHandlersSlot]
 //
@@ -1423,37 +1423,17 @@ void wasm::GenerateExitEpilogueMainStackReturn(MacroAssembler& masm,
       scratch1,
       JSContext::offsetOfWasm() + wasm::Context::offsetOfBaseHandlers()));
 
+  // Refresh the Win32 TIB limits on wasm::Context with the latest values. This
+  // must happen while currentStack_ is still null.
+#  ifdef _WIN32
+  EmitRefreshMainStackTibFields(masm, scratch1, scratch2);
+  masm.loadPtr(savedCurrentStackSlot, scratch2);
+#  endif
+
   // Restore wasm::Context::currentStack_.
   masm.storePtr(scratch2,
                 Address(scratch1, JSContext::offsetOfWasm() +
                                       wasm::Context::offsetOfCurrentStack()));
-
-  // Refresh the Win32 TIB limits on wasm::Context with the latest values.
-#  ifdef _WIN32
-  masm.loadPtr(Address(scratch1, JSContext::offsetOfWasm() +
-                                     wasm::Context::offsetOfTib()),
-               scratch2);
-  masm.loadPtr(Address(scratch2, offsetof(_NT_TIB, StackBase)), scratch2);
-  masm.storePtr(
-      scratch2,
-      Address(scratch1, JSContext::offsetOfWasm() +
-                            wasm::Context::offsetOfMainStackTarget() +
-                            offsetof(wasm::StackTarget, tibStackBase)));
-  masm.loadPtr(Address(scratch1, JSContext::offsetOfWasm() +
-                                     wasm::Context::offsetOfTib()),
-               scratch2);
-  masm.loadPtr(Address(scratch2, offsetof(_NT_TIB, StackLimit)), scratch2);
-  masm.storePtr(
-      scratch2,
-      Address(scratch1, JSContext::offsetOfWasm() +
-                            wasm::Context::offsetOfMainStackTarget() +
-                            offsetof(wasm::StackTarget, tibStackLimit)));
-
-  // Reload wasm::Context::currentStack_ for below after we clobbered it.
-  masm.loadPtr(Address(scratch1, JSContext::offsetOfWasm() +
-                                     wasm::Context::offsetOfCurrentStack()),
-               scratch2);
-#  endif
 
   // Switch the stack limits. This clobbers all registers.
   {
