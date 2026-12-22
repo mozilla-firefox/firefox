@@ -116,11 +116,11 @@ abstract class AbstractPrivateNotificationService(
             val channelId = getChannelId()
             val notification = createNotification(channelId)
 
-            if (SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                notificationsDelegate.requestNotificationPermission(onPermissionGranted = { refreshNotification() })
-            }
-
             withContext(mainDispatcher) {
+                if (SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    notificationsDelegate.requestNotificationPermission(onPermissionGranted = { refreshNotification() })
+                }
+
                 tryStartForeground(notificationId, notification)
             }
         }

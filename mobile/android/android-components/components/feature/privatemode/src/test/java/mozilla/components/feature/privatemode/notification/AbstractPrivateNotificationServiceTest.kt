@@ -16,7 +16,9 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import java.util.Locale
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import mozilla.components.browser.state.action.BrowserAction
 import mozilla.components.browser.state.action.LocaleAction
@@ -26,6 +28,7 @@ import mozilla.components.browser.state.store.BrowserStore
 import mozilla.components.feature.privatemode.notification.AbstractPrivateNotificationService.Companion.ACTION_ERASE
 import mozilla.components.feature.privatemode.notification.AbstractPrivateNotificationService.Companion.defaultIgnoreTaskActions
 import mozilla.components.support.base.android.NotificationsDelegate
+import mozilla.components.support.test.any
 import mozilla.components.support.test.argumentCaptor
 import mozilla.components.support.test.middleware.CaptureActionsMiddleware
 import mozilla.components.support.test.mock
@@ -36,6 +39,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.ArgumentMatchers.anyBoolean
 import org.mockito.ArgumentMatchers.anyInt
 import org.mockito.ArgumentMatchers.anyLong
 import org.mockito.ArgumentMatchers.anyString
@@ -90,6 +94,28 @@ class AbstractPrivateNotificationServiceTest {
 
             verify(service).startForeground(anyInt(), notification.capture())
             assertEquals(Notification.CATEGORY_STATUS, notification.value.category)
+        }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun `WHEN the service is created THEN the notification permission is requested on the main dispatcher`() =
+        runTest(testDispatcher) {
+            val service =
+                spy(
+                    MockServiceWithStore(
+                        testDispatcher,
+                        scope = CoroutineScope(UnconfinedTestDispatcher(testScheduler)),
+                        captureActionsMiddleware = captureActionsMiddleware,
+                    )
+                )
+            attachContext(service)
+
+            // The unconfined scope runs eagerly, so only work sent to the main dispatcher is still pending here.
+            service.onCreate()
+            verify(service.notificationsDelegate, never()).requestNotificationPermission(any(), any(), anyBoolean())
+
+            testDispatcher.scheduler.advanceUntilIdle()
+            verify(service.notificationsDelegate).requestNotificationPermission(any(), any(), anyBoolean())
         }
 
     @Test
