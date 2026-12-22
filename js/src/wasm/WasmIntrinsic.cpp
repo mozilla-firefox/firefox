@@ -169,6 +169,14 @@ bool wasm::CompileIntrinsicModule(JSContext* cx,
     }
   }
 
+  // Declare bodies before ModuleGenerator so that they outlive any
+  // compile tasks that are joined by the destructor.
+  Vector<Bytes, 1, SystemAllocPolicy> bodies;
+  if (!bodies.reserve(ids.size())) {
+    ReportOutOfMemory(cx);
+    return false;
+  }
+
   // Compile the module functions
   UniqueChars error;
   ModuleGenerator mg(*compileArgs, &moduleEnv, &compilerEnv, nullptr, &error,
@@ -179,11 +187,6 @@ bool wasm::CompileIntrinsicModule(JSContext* cx,
   }
 
   // Prepare and compile function bodies
-  Vector<Bytes, 1, SystemAllocPolicy> bodies;
-  if (!bodies.reserve(ids.size())) {
-    ReportOutOfMemory(cx);
-    return false;
-  }
   for (uint32_t funcIndex = 0; funcIndex < ids.size(); funcIndex++) {
     IntrinsicId id = ids[funcIndex];
     const Intrinsic& intrinsic = Intrinsic::getFromId(ids[funcIndex]);
