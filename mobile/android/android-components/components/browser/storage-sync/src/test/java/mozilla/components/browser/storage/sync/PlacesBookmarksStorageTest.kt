@@ -77,7 +77,7 @@ class PlacesBookmarksStorageTest {
         assertTrue(BookmarkRoot.Menu.id in children)
 
         // Recursive means children of children are fetched.
-        for (child in deepTree.children) {
+        for (child in deepTree.children!!) {
             // For an empty tree, we expect to see empty lists.
             assertEquals(emptyList<BookmarkNode>(), child.children)
             assertEquals(BookmarkRoot.Root.id, child.parentGuid)
