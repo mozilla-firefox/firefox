@@ -21360,24 +21360,6 @@
     },
     {
       "attachment": {
-        "filename": "qaGgP6zdlL_vHNs7F1JoC4tyJv8eGtwjguHkPQZ2HYg=.pem",
-        "hash": "8138440a1c3f26dac0b9d8b825c751e1d3f69e3921da7fb091b740fdf06d9578",
-        "location": "security-state-staging/intermediates/18c23f9b-4d32-4990-ac2a-32121abff8ab.pem",
-        "mimetype": "application/x-pem-file",
-        "size": 1333
-      },
-      "crlite_enrolled": false,
-      "derHash": "pKfQXyloVnnjwAoyLOa2zVf92l8u9CxsbnNYHIpHEHc=",
-      "id": "8c08d7b9-7e7b-4427-8589-ba6ea10530b2",
-      "last_modified": 1666727868540,
-      "pubKeyHash": "qaGgP6zdlL/vHNs7F1JoC4tyJv8eGtwjguHkPQZ2HYg=",
-      "schema": 1666727340612,
-      "subject": "CN=Trusted Secure ECC Certificate Authority DV,O=Corporation Service Company,L=Wilmington,ST=DE,C=US",
-      "subjectDN": "MIGLMQswCQYDVQQGEwJVUzELMAkGA1UECBMCREUxEzARBgNVBAcTCldpbG1pbmd0b24xJDAiBgNVBAoTG0NvcnBvcmF0aW9uIFNlcnZpY2UgQ29tcGFueTE0MDIGA1UEAxMrVHJ1c3RlZCBTZWN1cmUgRUNDIENlcnRpZmljYXRlIEF1dGhvcml0eSBEVg==",
-      "whitelist": false
-    },
-    {
-      "attachment": {
         "filename": "klO23nT2ehFDXCfx3eHTDRESMz3asj1muO-4aIdjiuY=.pem",
         "hash": "e05720e51ca01968b8b3e4273a8729c271fe2fe18111b323fa133e2b880a0a9a",
         "location": "security-state-staging/intermediates/2fecec14-4555-43bd-ab49-8160916e38ec.pem",
@@ -22224,24 +22206,6 @@
     },
     {
       "attachment": {
-        "filename": "tMbtz8E47Nvp7rWcxBxJwWfSw3stezSqn-KyFA3dAqo=.pem",
-        "hash": "6bcb6b12aac50732f84ab7b31db95cdfa7e6569d4ef32012af6ceff698cd544f",
-        "location": "security-state-staging/intermediates/7738a5eb-12d0-4372-a403-127c8574fdec.pem",
-        "mimetype": "application/x-pem-file",
-        "size": 2166
-      },
-      "crlite_enrolled": false,
-      "derHash": "WDRT7ArdhSaAHmL7hQePCySEXwtnYSgw3al+wOgp9B0=",
-      "id": "b2beb690-f711-40e2-a60a-b1e9055fa86b",
-      "last_modified": 1666727867398,
-      "pubKeyHash": "tMbtz8E47Nvp7rWcxBxJwWfSw3stezSqn+KyFA3dAqo=",
-      "schema": 1666727338705,
-      "subject": "CN=Trusted Secure Certificate Authority DV,O=Corporation Service Company,L=Wilmington,ST=DE,C=US",
-      "subjectDN": "MIGHMQswCQYDVQQGEwJVUzELMAkGA1UECBMCREUxEzARBgNVBAcTCldpbG1pbmd0b24xJDAiBgNVBAoTG0NvcnBvcmF0aW9uIFNlcnZpY2UgQ29tcGFueTEwMC4GA1UEAxMnVHJ1c3RlZCBTZWN1cmUgQ2VydGlmaWNhdGUgQXV0aG9yaXR5IERW",
-      "whitelist": false
-    },
-    {
-      "attachment": {
         "filename": "ORYJiVkIJCqtrNqVHJ4iw_q-R2u46OEMcFExxBr8_5Y=.pem",
         "hash": "06f8793bccce4def2d12e509ec2db282cc0dc976354cfb8739afbce39ce99f61",
         "location": "security-state-staging/intermediates/06ff1559-82b4-4470-acef-546ca0d2d7e8.pem",
@@ -22580,24 +22544,6 @@
       "schema": 1666727400793,
       "subject": "CN=E-SAFER ORGANIZATION SSL CA  [Run by the Issuer],O=E-SAFER CONSULTORIA EM TECNOLOGIA DA INFORMACAO LTDA,C=BR",
       "subjectDN": "MIGHMQswCQYDVQQGEwJCUjE9MDsGA1UEChM0RS1TQUZFUiBDT05TVUxUT1JJQSBFTSBURUNOT0xPR0lBIERBIElORk9STUFDQU8gTFREQTE5MDcGA1UEAwwwRS1TQUZFUiBPUkdBTklaQVRJT04gU1NMIENBICBbUnVuIGJ5IHRoZSBJc3N1ZXJd",
-      "whitelist": false
-    },
-    {
-      "attachment": {
-        "filename": "qk3cnu1avJacTvFxrZGIIPiymx-oSzPLYsolI21B5Vc=.pem",
-        "hash": "ffcbd855285d11ec163f8b8807def500544559775b4ceb3d7fcc3fa8b6f09b67",
-        "location": "security-state-staging/intermediates/678ee2c5-5473-49e9-a5fa-1fe1a036ffe3.pem",
-        "mimetype": "application/x-pem-file",
-        "size": 1325
-      },
-      "crlite_enrolled": false,
-      "derHash": "2TUmaeKTSTKa9HRcVabBWdyXmrdFklFwoZgGaDgqy8A=",
-      "id": "c65b914c-20b3-45e9-b3b9-b71286f0b5c7",
-      "last_modified": 1666727866993,
-      "pubKeyHash": "qk3cnu1avJacTvFxrZGIIPiymx+oSzPLYsolI21B5Vc=",
-      "schema": 1666727453661,
-      "subject": "CN=Trusted Secure ECC Certificate Authority,O=Corporation Service Company,L=Wilmington,ST=DE,C=US",
-      "subjectDN": "MIGIMQswCQYDVQQGEwJVUzELMAkGA1UECBMCREUxEzARBgNVBAcTCldpbG1pbmd0b24xJDAiBgNVBAoTG0NvcnBvcmF0aW9uIFNlcnZpY2UgQ29tcGFueTExMC8GA1UEAxMoVHJ1c3RlZCBTZWN1cmUgRUNDIENlcnRpZmljYXRlIEF1dGhvcml0eQ==",
       "whitelist": false
     },
     {
@@ -29243,5 +29189,5 @@
       "whitelist": false
     }
   ],
-  "timestamp": 1797649022716
+  "timestamp": 1797821822655
 }
