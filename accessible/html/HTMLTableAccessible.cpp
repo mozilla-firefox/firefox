@@ -344,8 +344,9 @@ bool HTMLTableAccessible::InsertChildAt(uint32_t aIndex,
   // caption only, because nsAccessibilityService ensures we don't create
   // accessibles for the other captions, since only the first is actually
   // visible.
-  bool isOurCaption =
-      aChild->IsHTMLCaption() && mContent == aChild->GetContent()->GetParent();
+  // An aria-owned caption must stay after the table's ordinal children.
+  bool isOurCaption = aChild->IsHTMLCaption() && !aChild->IsRelocated() &&
+                      mContent == aChild->GetContent()->GetParent();
   return HyperTextAccessible::InsertChildAt(isOurCaption ? 0 : aIndex, aChild);
 }
 
