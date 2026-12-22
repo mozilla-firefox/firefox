@@ -675,8 +675,8 @@ already_AddRefed<MediaKeySession> MediaKeys::CreateSession(
     return nullptr;
   }
 
-  if (!mProxy) {
-    NS_WARNING("Tried to use a MediaKeys which lost its CDM");
+  if (!mProxy || !GetParentObject()) {
+    NS_WARNING("Tried to use a MediaKeys which lost its CDM or window");
     aRv.Throw(NS_ERROR_DOM_INVALID_STATE_ERR);
     return nullptr;
   }
