@@ -66,5 +66,8 @@ class MessagingNimbusObserver(
 
         /** The source of a restore when Nimbus updates the messaging feature. */
         const val SOURCE_NIMBUS = "nimbus"
+
+        /** The source of a restore that QA requests through an ADB-only receiver. */
+        const val SOURCE_QA = "qa"
     }
 }

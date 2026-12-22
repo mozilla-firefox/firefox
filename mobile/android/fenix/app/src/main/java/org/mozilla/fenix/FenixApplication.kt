@@ -210,7 +210,7 @@ open class FenixApplication : Application(), Provider, ThemeProvider, LegacyTabS
 
     protected val ioDispatcher = IO
 
-    private val messagingNimbusObserver =
+    internal val messagingNimbusObserver =
         MessagingNimbusObserver(
             controller = lazy { components.nimbus.messaging },
             appStore = lazy { components.appStore },
