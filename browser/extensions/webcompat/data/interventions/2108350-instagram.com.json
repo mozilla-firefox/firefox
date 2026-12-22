@@ -1,0 +1,17 @@
+{
+  "label": "instagram.com",
+  "bugs": {
+    "2108350": {
+      "issue": "broken-login",
+      "matches": ["*://www.instagram.com/*"]
+    }
+  },
+  "interventions": [
+    {
+      "platforms": ["all"],
+      "content_scripts": {
+        "js": ["bug2108350-instagram.com-related-origins.js"]
+      }
+    }
+  ]
+}
