@@ -194,6 +194,8 @@
   <string name="edit_menu_items_extensions_cannot_be_moved_into_more">Utvidingar kan ikkje flyttast til «Meir»</string>
   <!-- Alert message shown in the "Edit menu items" screen when the user tries to hide the last item shown in a menu section, which would leave the section empty. -->
   <string name="edit_menu_items_section_cannot_be_empty">Seksjonen kan ikkje vere tom</string>
+  <!-- Alert message shown in the "Edit menu items" screen when the user tries to hide an item of the browser menu which cannot be hidden. -->
+  <string name="edit_menu_items_item_cannot_be_hidden">Kan ikkje skjule denne menyknappen</string>
   <!-- Customize menu screen - Accessibility description - name of the menu section that groups the Back, Forward, Share and Refresh buttons. Read aloud after "Section", followed by the button names ("Section “Page controls”: Back, Forward, Share, Refresh"). -->
   <string name="browser_menu_section_page_controls">Sidekontrollar</string>
   <!-- Customize menu screen - Accessibility description - name of the menu section that groups the page tools (Bookmark page, Find in page, Desktop site, Extensions, etc.). Read aloud after "Section", followed by the tool names ("Section “Tools”: Bookmark page, Find in page…"). -->
@@ -1634,6 +1636,8 @@
   <string name="create_tab_group_content_description">Opprett fanegruppe</string>
   <!-- Text for the tab search bar placeholder -->
   <string name="tab_manager_search_bar_placeholder">Søk i fanene dine</string>
+  <!-- Text for the tab search bar placeholder when searching open private tabs -->
+  <string name="tab_manager_search_bar_placeholder_private">Søk i dei private fanene dine</string>
   <!-- Text shown in the menu to view recently closed tabs -->
   <string name="tab_tray_menu_recently_closed">Nyleg attlatne faner</string>
   <!-- Text shown in the menu to select all tabs. -->
@@ -1729,7 +1733,7 @@
   <!-- Label for the tab group name field in the bottom sheet to create or edit a tab group. -->
   <string name="create_tab_group_name_label">Namn</string>
   <!-- Create or edit tab group: Accessibility label for the set of color options that the user can pick from to assign to the tab group. -->
-  <string name="create_tab_group_color_label">Fargar</string>
+  <string name="create_tab_group_color_label">Farge</string>
   <!-- Title for adding more tabs to a tab group. -->
   <string name="add_to_tab_group_title">Legg til i</string>
   <!-- Content Description for closing the "Add to Tab Group" panel. -->
