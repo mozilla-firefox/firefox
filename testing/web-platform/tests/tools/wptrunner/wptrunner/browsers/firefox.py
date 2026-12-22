@@ -10,6 +10,7 @@ import tempfile
 import time
 from abc import ABCMeta, abstractmethod
 from http.client import HTTPConnection
+from typing import Tuple
 
 import mozinfo
 import mozleak
@@ -801,7 +802,7 @@ class GeckodriverOutputHandler(FirefoxOutputHandler):
 
 class ProfileCreator:
     # Input sources that dispatch async widget events by default.
-    async_input_default = ("touch", "wheel")
+    async_input_default: Tuple[str, ...] = ("touch", "wheel")
 
     def __init__(self, logger, prefs_root, config, test_type, extra_prefs,
                  disable_fission, debug_test, browser_channel, binary,
