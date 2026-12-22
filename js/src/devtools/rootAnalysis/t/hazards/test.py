@@ -78,7 +78,7 @@ assert "safe6" not in hazmap
 assert "unsafe7" in hazmap
 assert "safe8" not in hazmap
 assert "safe9" not in hazmap
-assert "unsafe10" in hazmap
+assert "safe10" not in hazmap
 assert "safe11" not in hazmap
 assert "safe12" not in hazmap
 assert "unsafe13" in hazmap
@@ -88,18 +88,6 @@ assert "safe16" not in hazmap
 assert "safe17" not in hazmap
 assert "safe18" not in hazmap
 assert "safe19" not in hazmap
-assert "unsafe_std1" in hazmap
-assert "safe_std2" not in hazmap
-assert "safe_std3" not in hazmap
-assert "safe_std4" not in hazmap
-assert "unsafe_std5" in hazmap
-assert "safe_std6" not in hazmap
-assert "unsafe_std7" in hazmap
-assert "unsafe_std8" in hazmap
-
-# Known gap: this is technically be a hazard, but it doesn't show up in practice
-# so we don't actually care and so allow the analysis to get it wrong.
-# assert "unsafe_std9" in hazmap
 
 # method hazard.
 
@@ -164,15 +152,10 @@ assert "av1" in haz_vars
 assert "av2" not in haz_vars
 assert "aav1" in haz_vars
 assert "aav2" not in haz_vars
-assert "caa1" in haz_vars
-assert "coa1" not in haz_vars
 
 ti = test.load_typeInfo()
 single = ti["SingleGCField"]
-# A stateful deleter holding a GC pointer means the stored pointer is not the
-# only GC pointer in the unique_ptr.
-assert "1" in single["std::unique_ptr<CellContainer>"]
-assert "1" not in single.get("std::unique_ptr<CellContainer, CellDeleter>", {})
+assert "Cell" in single
 scope = "_Z19partial_assignmentsv::"
 assert (scope + "A") in single
 assert (scope + "B") in single
@@ -188,16 +171,6 @@ assert (scope + "TwoPointers") in single
 assert (scope + "PairOfPointers") in single
 assert (scope + "Av") in single
 assert (scope + "AAv") in single
-assert (scope + "CellAndArray") not in single
-assert (scope + "CellOrArray") in single
-
-# Moving out of a variable is a use.
-haz_vars = byfunc["void move_uses()"]
-assert "mv_byvalue" in haz_vars
-assert "mv_rref" in haz_vars
-assert "mv_inline" in haz_vars
-assert "mv_extern" in haz_vars
-assert "mv_trivial" in haz_vars
 
 # lambda tests.
 

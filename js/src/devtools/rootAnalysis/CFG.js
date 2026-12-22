@@ -663,6 +663,31 @@ function expressionIsVariable(exp, variable)
     return exp.Kind == "Var" && sameVariable(exp.Variable, variable);
 }
 
+function referencedCSUName(type) {
+    if (type.Kind == "Pointer") {
+        return referencedCSUName(type.Type);
+    } else if (type.Kind == "CSU") {
+        return type.Name;
+    }
+}
+
+function containsGCPointer(ffg, type) {
+    if (type.Kind == "CSU") {
+        if (!(type.Name in ffg.typeInfo.AllGCPointers)) {
+            return false;
+        }
+    } else if (type.Kind == "Pointer") {
+        const pointeeType = type.Type;
+        if (pointeeType.Kind != "CSU" || !(pointeeType.Name in ffg.typeInfo.AllGCTypes)) {
+            return false;
+        }
+    } else {
+        // Not a GC pointer.
+        return false;
+    }
+    return true;
+}
+
 // Test to see if `exp` is simply the given variable or is a field of the given
 // variable that comprises the whole of the interesting parts of that variable's
 // type. The latter is to handle anonymous lambda closures that capture a single
@@ -695,9 +720,15 @@ function exprCoversVariable(ffg, exp, decl)
         return sameVariable(exp.Variable, decl.Variable);
     } else if (exp.Kind == "Fld") {
         // Treat x.f1.f2 = val as "setting" the variable x and overwriting its
-        // previous value if f1 is the only field of x holding GC pointers, and
-        // f2 is the only such field of x.f1 (because the assignment overwrites
-        // the only part of the variable we care about).
+        // previous value if x and x.f1 have types with a single field
+        // containing GC pointers (because the assignment overwrites the only
+        // part of the variable we care about), *and* if x.f1.f2 has at least
+        // one GC pointer (if it has zero, then we're overwriting a different
+        // part of x.f1 that doesn't touch the GC pointer-containing part. If it
+        // has more than 1, that's fine; we may be overwriting multiple GC
+        // pointers at once). If any intervening type has multiple GC pointer
+        // fields, then it doesn't count (because the rest of that type isn't
+        // being overwritten).
 
         // Only CSUs (classes/structs/unions) are eligible for this partial
         // assignment treatment.
@@ -705,35 +736,41 @@ function exprCoversVariable(ffg, exp, decl)
             return false;
         }
 
-        // Only a single "level" of pointer (eg gc::Cell*, not gc::Cell or
-        // gc::Cell**) is interesting. With `struct { Cell* c; Cell** p }`,
-        // overwrites of `c` must be considered covering. If `p` were also
-        // considered, then the type would have two fields, and a single field
-        // write would never be seen to cover the whole value.
-
-        // The CFG nests x.f1.f2 as Fld(Fld(Var x, f1), f2), so collect the
-        // fields outermost-first.
-        const fields = [];
-        let e = exp;
-        while (e.Kind == "Fld") {
-            fields.unshift(e.Field);
-            e = e.Exp[0];
-        }
-
-        // Is the innermost Var (x in x.f1.f2) the variable we care about?
-        if (e.Kind != "Var" || !sameVariable(e.Variable, decl.Variable)) {
+        // Check that the innermost field assignment (eg x.f1.f2) is a GC
+        // pointer type, since otherwise we're overwriting the wrong field.
+        if (!containsGCPointer(ffg, exp.Field.Type)) {
             return false;
         }
 
-        let level = 1;
-        for (const field of fields) {
-            const entry = ffg.typeInfo.SingleGCField[field.FieldCSU.Type.Name];
-            const candidates = entry && entry[level];
-            const interesting = candidates && candidates.find(([name]) => name == field.Name[0]);
-            if (!interesting) {
+        // Loop through each nested field access, other than the innermost, to
+        // check that there aren't any sibling fields containing GC pointers we
+        // are not overwriting.
+        let trail = exp;
+        let e = exp.Exp[0]; // Advance past the innermost field assignment (eg x.f1.f2 -> x.f1)
+        while (e.Kind == "Fld") {
+            const csu = referencedCSUName(e.Field.Type);
+            if (!csu || !(csu in ffg.typeInfo.SingleGCField)) {
                 return false;
             }
-            level = interesting[1];
+            trail = e;
+            e = e.Exp[0];
+        }
+
+        // We also need to know that the original variable (`x` in the example)
+        // is a SingleGCField type, but the expression CFG does not contain its
+        // type. Fortunately, we know we're accessing a field, and field
+        // accesses contain the type of the Class/Struct/Union they are field
+        // accesses of, so the innermost expr with Kind="Fld" has the type.
+        if (trail && !(trail.Field.FieldCSU.Type.Name in ffg.typeInfo.SingleGCField)) {
+            return false;
+        }
+
+        // ...and now make sure `x` is the variable we care about in the first
+        // place. Note that `e` is the most deeply nested expression in the CFG,
+        // but it represents the outermost part of the `x.f1.f2` field access
+        // expression.
+        if (e.Kind != "Var" || !sameVariable(e.Variable, decl.Variable)) {
+            return false;
         }
 
         return true;
@@ -883,60 +920,6 @@ function parseTypeName(typeName) {
     return { type, namespace, classname, is_specialized }
 }
 
-// Return whether an edge moves the value of a variable into a temporary that
-// is then consumed, eg `consume(std::move(var))`. This both uses the variable's
-// value and ends its live range.
-function edgeMovesVariableOut(ffg, edge, decl, body)
-{
-    if (edge.Kind != "Call")
-        return false;
-
-    if (matchEdgeCall(edge, (calleeName, argExprs, lhs) => {
-        return calleeName[1] == 'move' && calleeName[0].includes('std::move(') &&
-            expressionIsDeclaredVariable(argExprs[0], decl) &&
-            lhs &&
-            lhs.Kind == 'Var' &&
-            lhs.Variable.Kind == 'Temp';
-    })) {
-        // temp = std::move(var)
-        //
-        // If var is a UniquePtr, and we pass it into something that takes
-        // ownership, then it should be considered to be invalid. Example:
-        //
-        //     consume(std::move(var));
-        //
-        // where consume takes a UniquePtr. This will compile to something like
-        //
-        //     UniquePtr* __temp_1 = &std::move(var);
-        //     UniquePtr&& __temp_2(*temp_1); // move constructor
-        //     consume(__temp_2);
-        //     ~UniquePtr(__temp_2);
-        //
-        // The line commented with "// move constructor" is a result of passing
-        // a UniquePtr as a parameter. If consume() took a UniquePtr&&
-        // directly, this would just be:
-        //
-        //     UniquePtr* __temp_1 = &std::move(var);
-        //     consume(__temp_1);
-        //
-        // which is not guaranteed to move from the reference. It might just
-        // ignore the parameter. We can't predict what consume(UniquePtr&&)
-        // will do. We do know that UniquePtr(UniquePtr&& other) moves out of
-        // `other`.
-        //
-        // The std::move() technically is irrelevant, but because we only care
-        // about bare variables, it has to be used, which is fortunate because
-        // the UniquePtr&& constructor operates on a temporary, not the
-        // variable we care about.
-
-        const lhs = edge.Exp[1].Variable;
-        if (basicBlockEatsVariable(ffg, lhs, body, edge.Index[1]))
-          return true;
-    }
-
-    return false;
-}
-
 // Return whether an edge "clears out" a variable's value for the following
 // statements. A simple example would be
 //
@@ -992,8 +975,47 @@ function edgeEndsValueLiveRange(ffg, edge, decl, body)
         return true;
     }
 
-    if (edgeMovesVariableOut(ffg, edge, decl, body)) {
-        return true;
+    if (matchEdgeCall(edge, (calleeName, argExprs, lhs) => {
+        return calleeName[1] == 'move' && calleeName[0].includes('std::move(') &&
+            expressionIsDeclaredVariable(argExprs[0], decl) &&
+            lhs &&
+            lhs.Kind == 'Var' &&
+            lhs.Variable.Kind == 'Temp';
+    })) {
+        // temp = std::move(var)
+        //
+        // If var is a UniquePtr, and we pass it into something that takes
+        // ownership, then it should be considered to be invalid. Example:
+        //
+        //     consume(std::move(var));
+        //
+        // where consume takes a UniquePtr. This will compile to something like
+        //
+        //     UniquePtr* __temp_1 = &std::move(var);
+        //     UniquePtr&& __temp_2(*temp_1); // move constructor
+        //     consume(__temp_2);
+        //     ~UniquePtr(__temp_2);
+        //
+        // The line commented with "// move constructor" is a result of passing
+        // a UniquePtr as a parameter. If consume() took a UniquePtr&&
+        // directly, this would just be:
+        //
+        //     UniquePtr* __temp_1 = &std::move(var);
+        //     consume(__temp_1);
+        //
+        // which is not guaranteed to move from the reference. It might just
+        // ignore the parameter. We can't predict what consume(UniquePtr&&)
+        // will do. We do know that UniquePtr(UniquePtr&& other) moves out of
+        // `other`.
+        //
+        // The std::move() technically is irrelevant, but because we only care
+        // about bare variables, it has to be used, which is fortunate because
+        // the UniquePtr&& constructor operates on a temporary, not the
+        // variable we care about.
+
+        const lhs = edge.Exp[1].Variable;
+        if (basicBlockEatsVariable(ffg, lhs, body, edge.Index[1]))
+          return true;
     }
 
     const callee = edge.Exp[0];
@@ -1028,10 +1050,6 @@ function edgeEndsValueLiveRange(ffg, edge, decl, body)
             }
 
             // special-case: UniquePtr::reset() and similar.
-            //
-            // Known gap: reset() replaces only the stored pointer, so for a
-            // UniquePtr<T, D> whose deleter D holds GC pointers, those are
-            // still live afterwards but are treated as cleared.
             if (callee.Kind == 'Var' &&
                 type in resetterMethods &&
                 resetterMethods[type].has(callee.Variable.Name[1]))

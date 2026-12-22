@@ -32,11 +32,9 @@ var typeInfo = {
     'AllGCThings': {},
 
     // A table of all CSUs that contain a single field with any unrooted GC
-    // pointers in it, keyed by pointer level (1 = GC pointer, 2 = pointer to
-    // GC pointer). Each value is a list of [fieldName, fieldLevel] pairs: the
-    // one such field, or all of them for unions. fieldLevel differs from the
-    // key for unsafe storage types like UniquePtr<T>, whose T* field is one
-    // level further from the GC thing.
+    // pointers in it. The values are the type of that field (or one of the
+    // fields, for unions), but the values are just for explanatory purposes and
+    // not used by the analysis.
     'SingleGCField': new Map(),
 
     // RAII types within which we should assume GC is suppressed, eg
@@ -62,8 +60,8 @@ var typeInfo = {
 //   }
 //
 // The SingleGCField table will be:
-//   "MaybePointer" => { 1: [["u", 1]] }
-//   (anonymous union type name) => { 1: [["str", 1], ["obj", 1]] }
+//   "MaybePointer" => (anonymous union type name)
+//   (anonymous union type name) => JSString (or JSObject)
 //
 // MyStruct will not be in the table, since maybePointerField and obj2 both may
 // contain GC pointers.
@@ -75,7 +73,6 @@ var subClasses = {}; // Map from struct name => list of subclass name strings
 
 var gcTypes = {}; // map from parent struct => Set of GC typed children
 var gcPointers = {}; // map from parent struct => Set of GC typed children
-var gcPointerPointers = {}; // like gcPointers, but one more level of pointer away
 
 var rootedPointers = {};
 
@@ -456,11 +453,6 @@ function markGCTypeImpl(typeName, child, childType, ptrLevel, indent) {
         if (!(typeName in gcPointers))
             gcPointers[typeName] = new Set();
         gcPointers[typeName].add(childType);
-    } else if (ptrLevel == 2) {
-        if (!(typeName in gcPointerPointers)) {
-            gcPointerPointers[typeName] = new Set();
-        }
-        gcPointerPointers[typeName].add(childType);
     }
 
     if (ptrLevel < 2) {
@@ -503,6 +495,13 @@ function addGCPointer(typeName)
     pendingGCTypes.push([typeName, '<pointer-annotation>', '(annotation)', 1, 0]);
 }
 
+// Initialize with the base GC types and pointer types. We only really care
+// about the pointer types, but for a field that is a pointer to a GC type, it's
+// useful to have the base type in the table.
+for (const [typeName, reason, _] of pendingGCTypes) {
+  typeInfo.SingleGCField[typeName] = reason;
+}
+
 // Recursively mark all GC types and GC pointer types.
 for (const pending of pendingGCTypes) {
     markGCType(...pending);
@@ -511,30 +510,25 @@ for (const pending of pendingGCTypes) {
 typeInfo.AllGCTypes = gcTypes;
 typeInfo.AllGCPointers = gcPointers;
 
-// Return all the levels (0 = GC thing eg gc::Cell, 1 = GC pointer eg gc::Cell*,
-// 2 = gc::Cell**) at which a value of `type` holds GC pointers. An array holds
-// GC pointers at its element type's levels.
-function gcPtrLevels(type) {
-    if (type.Kind == "Array") {
-        return gcPtrLevels(type.Type);
-    }
+// If a type holds a GC pointer directly or indirectly, "unwrap" the type to
+// find the simple type within it that holds the pointer. So eg JSObject* ->
+// JSObject, JS::Value -> JS::Value, struct { Cell* cell; } MyStruct ->
+// MyStruct.
+//
+// Return value: a simple type name if the type holds a GC pointer, or undefined
+// if not. Note that JSObject and JSObject** will both return undefined; this
+// only works for pointers to GC things.
+function getGCPointerFieldType(type) {
     if (type.Kind == "Pointer") {
-        return gcPtrLevels(type.Type).map(level => level + 1).filter(level => level <= 2);
+        var target = type.Type;
+        if (target.Kind == "CSU" && target.Name in gcTypes) {
+            return target.Name;
+        }
+    } else if (type.Kind == "CSU") {
+        if (type.Name in gcPointers) {
+            return type.Name;
+        }
     }
-    if (type.Kind != "CSU") {
-        return [];
-    }
-    const levels = [];
-    if (type.Name in gcTypes) {
-        levels.push(0);
-    }
-    if (type.Name in gcPointers) {
-        levels.push(1);
-    }
-    if (type.Name in gcPointerPointers) {
-        levels.push(2);
-    }
-    return levels;
 }
 
 // The analysis tracks dataflow and so wants to know when `somevar =
@@ -553,46 +547,30 @@ function gcPtrLevels(type) {
 // it to any type that contains a single GC pointer. If that field is
 // overwritten, then the whole previous value can be treated as dead for the
 // purposes of the static rooting hazard analysis.
-//
-// This is tracked per pointer level, because an unsafe storage type like
-// unique_ptr<T> is a GC pointer by virtue of its T* field, which is one level
-// further from the GC thing (overwriting a Cell** is not normally considered to
-// kill an invalidatable GC pointer, but overwriting a unique_ptr<Cell*> is).
-// Within the unique_ptr, the relevant fields are the ones holding that T*.
-function populateSingleGCFieldTable(table, csu, decl) {
-    const csuLevels = { 1: gcPointers, 2: gcPointerPointers };
-    const unsafe = isUnsafeStorage(csu);
-    const entry = {};
-    for (const level of [1, 2]) {
-        if (!(csu in csuLevels[level])) {
-            continue;
-        }
-        const fields = [];
-        let hasArray = false;
-        for (const field of (decl.DataField || [])) {
-            for (const fieldLevel of gcPtrLevels(field.Field.Type)) {
-                if (fieldLevel == level || (unsafe && fieldLevel == level + 1)) {
-                    fields.push([field.Field.Name[0], fieldLevel]);
-                    if (field.Field.Type.Kind == "Array") {
-                        hasArray = true;
-                    }
+function populateSinglePointerFieldTable(table, csu, decl) {
+    if (!(csu in gcPointers)) return;
+
+    let singleGCPointerField;
+    for (const field of (decl.DataField || [])) {
+        const pointerField = getGCPointerFieldType(field.Field.Type);
+        if (pointerField) {
+            if (singleGCPointerField) {
+                // Second field found.
+                if (decl.Kind == "Union") {
+                    // Use the first GC pointer field found.
+                    break;
+                } else {
+                    // Multiple GC pointer fields; discard.
+                    return;
                 }
+            } else {
+                singleGCPointerField = pointerField;
             }
         }
-        // Overwriting an array field never covers it (C++ arrays cannot be
-        // assigned, and an element write covers only that element), so a
-        // struct with an array of GC pointers can never be covered by a
-        // single field write. A union can: writing one member ends the
-        // lifetime of the others, including any arrays.
-        if (hasArray && decl.Kind != "Union") {
-            continue;
-        }
-        if (fields.length == 1 || (fields.length > 1 && decl.Kind == "Union")) {
-            entry[level] = fields;
-        }
     }
-    if (Object.keys(entry).length > 0) {
-        table[csu] = entry;
+
+    if (singleGCPointerField) {
+        table[csu] = singleGCPointerField;
     }
 }
 
@@ -621,7 +599,7 @@ for (var csuIndex = minStream; csuIndex <= maxStream; csuIndex++) {
     var data = xdb.read_entry(csuData);
     var decl = JSON.parse(data.readString())[0];
     const csu = csuData.readString();
-    populateSingleGCFieldTable(typeInfo.SingleGCField, csu, decl);
+    populateSinglePointerFieldTable(typeInfo.SingleGCField, csu, decl);
     xdb.free_string(csuData);
     xdb.free_string(data);
 }

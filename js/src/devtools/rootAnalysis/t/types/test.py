@@ -15,4 +15,5 @@ assert "safe6" not in hazmap
 
 sgc = test.load_typeInfo()["SingleGCField"]
 assert "CellPtr" in sgc
+assert "Cell" in sgc
 assert "Container<Cell*, Cell*>" not in sgc

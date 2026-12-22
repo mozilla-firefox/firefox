@@ -546,7 +546,7 @@ function variableLiveAcrossGC(ffg, funcAttrs, decl, liveToEnd=false)
             // cangc(). And a third possibility:
             //
             //   JSObject* obj = NewObject();
-            //   obj = CopyObject(cx, obj);   <-- uses 'obj', possibly GCs.
+            //   obj = CopyObject(obj);
             //
             // This is not a hazard, because even though CopyObject can GC, obj
             // is not live across it. (obj is live before CopyObject, and
@@ -554,14 +554,9 @@ function variableLiveAcrossGC(ffg, funcAttrs, decl, liveToEnd=false)
             // CopyObject, of course.
             //
 
-            // Ignore uses that are just invalidating the previous value. A move
-            // out of the variable both uses and invalidates it, so it is still
-            // a use.
-            if (edgeEndsValueLiveRange(ffg, edge, decl, body) &&
-                !edgeMovesVariableOut(ffg, edge, decl, body))
-            {
+            // Ignore uses that are just invalidating the previous value.
+            if (edgeEndsValueLiveRange(ffg, edge, decl, body))
                 continue;
-            }
 
             var usePoint = edgeUsesVariable(ffg, edge, decl, body, liveToEnd);
             if (usePoint) {
