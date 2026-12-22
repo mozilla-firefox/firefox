@@ -3545,7 +3545,7 @@ void AssumeUnreachable(const char* output) {
 #ifdef JS_GC_ZEAL
 void MaybeSleepForConcurrentMarkingMutatorDelays(JSContext* cx) {
   AutoUnsafeCallWithABI unsafe;
-  gc::MaybeSleepForConcurrentMarkingMutatorDelays(cx);
+  gc::MaybeSleepForConcurrentMarkingMutatorDelays(cx->runtime());
 }
 #endif
 

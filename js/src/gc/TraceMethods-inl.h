@@ -15,6 +15,7 @@
 
 #include "mozilla/Likely.h"
 
+#include "gc/GC.h"
 #include "gc/GCMarker.h"
 #include "gc/Tracer.h"
 #include "jit/JitCode.h"
@@ -123,7 +124,11 @@ void js::gc::MarkingTracerT<opts>::eagerlyMarkChildren(
 
   // Use iterative marking to avoid blowing out the stack.
   while (StringFlags::isDependent(flags)) {
+    if constexpr (hasOption(gc::MarkingOptions::ConcurrentMarking)) {
+      gc::MemoryAcquireFence<opts>(this->runtime());
+    }
     linearStr = linearStr->getBaseForTracing();
+    MOZ_ASSERT(gc::IsCellPointerValid(linearStr));
     if constexpr (hasOption(gc::MarkingOptions::ConcurrentMarking)) {
       gc::MemoryAcquireFence<opts>(this->runtime());
     }
@@ -196,6 +201,11 @@ void js::gc::MarkingTracerT<opts>::eagerlyMarkChildren(JSRope* rope) {
     // on the main thread these happen in the reverse order. This ensures that
     // we can't observe updated children with the old type. Observing the new
     // type with old children is possible and will skip marking.
+    //
+    // The exception is the right child when replacing a rope with an atom ref,
+    // which is overwritten with the atom before the type is changed. In this
+    // case we may observe the atom with the old type. This is safe because the
+    // atom is a valid string and the old child was marked by a pre-barrier.
     if constexpr (hasOption(gc::MarkingOptions::ConcurrentMarking)) {
       gc::MemoryAcquireFence<opts>(this->runtime());
       uint32_t flags = rope->getFlagsForTracing();
@@ -209,6 +219,9 @@ void js::gc::MarkingTracerT<opts>::eagerlyMarkChildren(JSRope* rope) {
 
     if (shouldMark) {
       if (mark(right)) {
+        if constexpr (hasOption(gc::MarkingOptions::ConcurrentMarking)) {
+          MaybeSleepForConcurrentMarkingMarkerDelays(this->runtime());
+        }
         uint32_t flags = right->getFlagsForTracing();
         MOZ_ASSERT(!StringFlags::isPermanentAtom(flags));
         if (StringFlags::isLinear(flags)) {
@@ -220,6 +233,9 @@ void js::gc::MarkingTracerT<opts>::eagerlyMarkChildren(JSRope* rope) {
       }
 
       if (mark(left)) {
+        if constexpr (hasOption(gc::MarkingOptions::ConcurrentMarking)) {
+          MaybeSleepForConcurrentMarkingMarkerDelays(this->runtime());
+        }
         uint32_t flags = left->getFlagsForTracing();
         MOZ_ASSERT(!StringFlags::isPermanentAtom(flags));
         if (StringFlags::isLinear(flags)) {

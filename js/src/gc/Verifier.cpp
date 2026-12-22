@@ -1349,8 +1349,18 @@ void GCRuntime::checkHeapBeforeMinorGC(AutoHeapSession& session) {
   }
 }
 
-void js::gc::MaybeSleepForConcurrentMarkingMutatorDelays(JSContext* cx) {
-  if (cx->runtime()->hasZealMode(ZealMode::ConcurrentMarkingMutatorDelays)) {
+void js::gc::MaybeSleepForConcurrentMarkingMutatorDelays(Cell* cell) {
+  if (!cell->isTenured()) {
+    // Concurrent marking does not mark nursery things.
+    return;
+  }
+
+  JSRuntime* rt = cell->asTenured().runtimeFromMainThread();
+  MaybeSleepForConcurrentMarkingMutatorDelays(rt);
+}
+
+void js::gc::MaybeSleepForConcurrentMarkingMutatorDelays(JSRuntime* rt) {
+  if (rt->hasZealMode(ZealMode::ConcurrentMarkingMutatorDelays)) {
     ThisThread::SleepMilliseconds(1);
   }
 }

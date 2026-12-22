@@ -21,6 +21,7 @@
 #include "builtin/Boolean.h"
 #include "builtin/Number.h"
 #include "gc/AllocKind.h"
+#include "gc/GC.h"
 #include "gc/MaybeRooted.h"
 #include "gc/Nursery.h"
 #include "js/CharacterEncoding.h"
@@ -1262,8 +1263,10 @@ finish_root:
     uint32_t flags = StringFlags::dependentStringFlags(encoding);
     flags |=
         left.flags() & StringFlags::PRESERVE_LINEAR_NONATOM_BITS_ON_REPLACE;
-    left.changeStringType(left.length(), flags);
     setField(&left.d.s.u3.base, &root->asLinear());
+    js::gc::MemoryReleaseFence(&left);
+    js::gc::MaybeSleepForConcurrentMarkingMutatorDelays(&left);
+    left.changeStringType(left.length(), flags);
     if (left.isTenured() && !root->isTenured()) {
       // leftmost child -> root is a tenured -> nursery edge. Put the leftmost
       // child in the store buffer and prevent the root's chars from moving or
@@ -2918,6 +2921,12 @@ bool JSString::tryReplaceWithAtomRef(JSAtom* atom) {
     PreWriteBarrier(d.s.u3.base);
   }
 
+  // Set the base before changing the flags, otherwise concurrent marking could
+  // observe an atom ref with the uninitialized base field from a linear string.
+  setField(&d.s.u3.base, static_cast<JSLinearString*>(atom));
+  js::gc::MemoryReleaseFence(this);
+  js::gc::MaybeSleepForConcurrentMarkingMutatorDelays(this);
+
   // Change string into an atom ref.
   CharEncoding encoding = CharEncodingFromIsLatin1(atom->hasLatin1Chars());
   uint32_t flags = StringFlags::atomRefFlags(encoding);
@@ -2925,7 +2934,6 @@ bool JSString::tryReplaceWithAtomRef(JSAtom* atom) {
            (isRope() ? StringFlags::PRESERVE_ROPE_BITS_ON_REPLACE
                      : StringFlags::PRESERVE_LINEAR_NONATOM_BITS_ON_REPLACE);
   changeStringType(length(), flags);
-  setField(&d.s.u3.base, static_cast<JSLinearString*>(atom));
   if (atom->hasLatin1Chars()) {
     setNonInlineChars(atom->chars<Latin1Char>(nogc), atom->hasStringBuffer());
   } else {
