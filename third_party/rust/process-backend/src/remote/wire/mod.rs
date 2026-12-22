@@ -7,6 +7,24 @@ pub(crate) use cstr_with_null::CStrWithNull;
 
 mod cstr_with_null;
 
+/// A wrapper around a byte slice that serializes it all at once
+///
+/// Serde doesn't currently have special machinery for serializing a byte slice, so it uses its
+/// default behavior of serializing slices one-element-at-a-time.
+///
+/// That results in a byte buffer being written byte-by-byte into the I/O stream (>_<)
+///
+/// Wrapping the byte buffer in this ensures it is serialized as a single I/O write
+#[derive(Debug, Deserialize)]
+#[serde(transparent)]
+pub(crate) struct Bytes<'a>(#[serde(borrow)] pub(crate) &'a [u8]);
+
+impl Serialize for Bytes<'_> {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_bytes(self.0)
+    }
+}
+
 pub(crate) trait Operation {
     type Args<'args>: Deserialize<'args> + Serialize;
     type Output<'output>: Deserialize<'output> + Serialize;
@@ -159,23 +177,23 @@ pub(crate) struct ReadLinkArgs<'args> {
 
 operations! {
     GetPid(()) -> libc::pid_t,
-    ProcessReaderReadAt(ProcessReaderReadAtArgs) -> &'output [u8],
+    ProcessReaderReadAt(ProcessReaderReadAtArgs) -> Bytes<'output>,
     StopProcess(()) -> (),
     ContinueProcess(()) -> (),
     SuspendThread(libc::pid_t) -> (),
     ResumeThread(libc::pid_t) -> (),
     MappedModuleMemoryReaderOpen(MappedModuleMemoryReaderOpenArgs<'args>) -> usize,
-    MappedModuleMemoryReaderReadAt(MappedModuleMemoryReaderReadAtArgs) -> &'output [u8],
+    MappedModuleMemoryReaderReadAt(MappedModuleMemoryReaderReadAtArgs) -> Bytes<'output>,
     MappedModuleMemoryReaderLen(usize) -> usize,
     MappedModuleMemoryReaderClose(usize) -> (),
     StatFile(CStrWithNull<'args>) -> Stat,
     FileReaderOpen(CStrWithNull<'args>) -> usize,
-    FileReaderRead(FileReaderArgs) -> &'output [u8],
+    FileReaderRead(FileReaderArgs) -> Bytes<'output>,
     FileReaderClose(usize) -> (),
     DirReaderOpen(CStrWithNull<'args>) -> usize,
-    DirReaderRead(usize) -> Option<&'output [u8]>,
+    DirReaderRead(usize) -> Option<Bytes<'output>>,
     DirReaderClose(usize) -> (),
-    ReadLink(ReadLinkArgs<'args>) -> &'output [u8],
+    ReadLink(ReadLinkArgs<'args>) -> Bytes<'output>,
     GetGenRegs(libc::pid_t) -> GenRegs,
     GetFpRegs(libc::pid_t) -> FpRegs,
     #[cfg(target_arch = "x86")]

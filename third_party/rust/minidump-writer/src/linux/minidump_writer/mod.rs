@@ -6,7 +6,7 @@ use {
         app_memory::AppMemoryList,
         auxv::AuxvDumpInfo,
         crash_context_ext::CrashContextExt,
-        dso_debug::{elf_addr_to_usize, write_dso_debug_stream},
+        dso_debug::write_dso_debug_stream,
         dumper_cpu_info::CpuInfoError,
         maps_reader::{MappingInfo, MappingList},
         module_list::{self, ModuleCandidate},
@@ -39,7 +39,7 @@ use {
     thiserror::Error,
 };
 
-pub use super::auxv::{AuxvType, DirectAuxvDumpInfo};
+pub use super::auxv::DirectAuxvDumpInfo;
 
 pub mod app_memory;
 pub mod errors;
@@ -787,9 +787,7 @@ impl MinidumpWriter {
 
         self.modules = module_list::resolve(
             candidates,
-            self.auxv
-                .get_entry_address()
-                .map(|u| usize::try_from(u).unwrap()),
+            self.auxv.get_entry_address(),
             soft_errors.subwriter(InitError::ResolveModuleListErrors),
         );
 
@@ -827,17 +825,11 @@ impl MinidumpWriter {
     ) -> Result<Vec<ModuleCandidate>, InitError> {
         // `DT_DEBUG` only lives in the main executable's dynamic section, and
         // AT_PHDR/AT_PHNUM are how we find that executable's program headers.
-        let Some(program_header_table_address) = self
-            .auxv
-            .get_program_header_address()
-            .map(elf_addr_to_usize)
-        else {
+        let Some(program_header_table_address) = self.auxv.get_program_header_address() else {
             return Err(InitError::MissingProgramHeaderTableAddress);
         };
 
-        let Some(program_header_count) =
-            self.auxv.get_program_header_count().map(elf_addr_to_usize)
-        else {
+        let Some(program_header_count) = self.auxv.get_program_header_count() else {
             return Err(InitError::MissingProgramHeaderCount);
         };
 

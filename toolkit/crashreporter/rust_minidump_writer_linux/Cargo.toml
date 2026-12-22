@@ -9,7 +9,7 @@ license = "MPL-2.0"
 
 [dependencies]
 crash-context = "0.8"
-minidump-writer = "0.14"
+minidump-writer = "0.15"
 crash_helper_common = { path = "../crash_helper_common/" }
 mozannotation_server = { path = "../mozannotation_server/" }
 mozbuild = "0.1"

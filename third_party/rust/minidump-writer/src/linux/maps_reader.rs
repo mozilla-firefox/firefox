@@ -1,6 +1,5 @@
 use {
     super::{
-        auxv::AuxvType,
         module_reader::ModuleReaderError,
         process_inspection::{self, ProcessInspector},
         serializers::*,
@@ -107,7 +106,7 @@ pub(crate) fn name_is_path(pathname: Option<&OsStr>) -> bool {
 /// Quick helper to convert a `/proc/<pid>/maps` excerpt into mapping data.
 #[cfg(test)]
 #[cfg(target_pointer_width = "64")] // All tests are 64-bit
-pub(crate) fn get_mappings_for(map: &str, linux_gate_loc: u64) -> Vec<MappingInfo> {
+pub(crate) fn get_mappings_for(map: &str, linux_gate_loc: usize) -> Vec<MappingInfo> {
     MappingInfo::aggregate(
         MemoryMaps::from_read(map.as_bytes()).expect("failed to read mapping info"),
         Some(linux_gate_loc),
@@ -131,7 +130,7 @@ impl MappingInfo {
     pub fn for_pid(
         process_inspector: &dyn ProcessInspector,
         pid: i32,
-        linux_gate_loc: Option<AuxvType>,
+        linux_gate_loc: Option<usize>,
     ) -> Result<Vec<Self>> {
         let maps_path = format!("/proc/{}/maps", pid);
         let maps_file = process_inspector
@@ -154,10 +153,7 @@ impl MappingInfo {
         self.start_address + self.size
     }
 
-    pub fn aggregate(
-        memory_maps: MemoryMaps,
-        linux_gate_loc: Option<AuxvType>,
-    ) -> Result<Vec<Self>> {
+    pub fn aggregate(memory_maps: MemoryMaps, linux_gate_loc: Option<usize>) -> Result<Vec<Self>> {
         let mut infos = Vec::<Self>::new();
 
         for mm in memory_maps {
@@ -181,7 +177,7 @@ impl MappingInfo {
 
             let is_path = name_is_path(pathname.as_deref());
 
-            if let Some(linux_gate_loc) = linux_gate_loc.map(|u| usize::try_from(u).unwrap())
+            if let Some(linux_gate_loc) = linux_gate_loc
                 && (!is_path && (start_address == linux_gate_loc))
             {
                 pathname = Some(LINUX_GATE_LIBRARY_NAME.into());
@@ -353,7 +349,7 @@ mod tests {
 7ffc6e0f3000-7ffc6e0f7000 r--p 00000000 00:00 0                          [vvar]
 7ffc6e0f7000-7ffc6e0f9000 r-xp 00000000 00:00 0                          [vdso]
 ffffffffff600000-ffffffffff601000 --xp 00000000 00:00 0                  [vsyscall]";
-    const LINUX_GATE_LOC: u64 = 0x7ffc6e0f7000;
+    const LINUX_GATE_LOC: usize = 0x7ffc6e0f7000;
 
     fn get_all_mappings() -> Vec<MappingInfo> {
         get_mappings_for(LINES, LINUX_GATE_LOC)

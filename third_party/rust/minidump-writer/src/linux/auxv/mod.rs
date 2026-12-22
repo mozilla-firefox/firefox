@@ -1,47 +1,38 @@
-use {
-    self::reader::ProcfsAuxvIter,
-    super::{
-        Pid,
-        process_inspection::{self, ProcessInspector},
-    },
-    crate::serializers::*,
-    error_graph::WriteErrorList,
-    failspot::failspot,
-    std::io::BufReader,
-    thiserror::Error,
-};
+use self::reader::ProcfsAuxvIter;
+use super::Pid;
+use super::process_inspection::{self, ProcessInspector};
+use crate::serializers::*;
+use error_graph::WriteErrorList;
+use failspot::failspot;
+use libc::c_ulong;
+use std::io::{self, BufReader};
+use thiserror::Error;
 
 mod reader;
 
-/// The type used in auxv keys and values.
-#[cfg(target_pointer_width = "32")]
-pub type AuxvType = u32;
-/// The type used in auxv keys and values.
-#[cfg(target_pointer_width = "64")]
-pub type AuxvType = u64;
-
-#[cfg(target_os = "android")]
-mod consts {
-    use super::AuxvType;
-    pub const AT_PHDR: AuxvType = 3;
-    pub const AT_PHNUM: AuxvType = 5;
-    pub const AT_ENTRY: AuxvType = 9;
-    pub const AT_SYSINFO_EHDR: AuxvType = 33;
-}
-#[cfg(not(target_os = "android"))]
-mod consts {
-    use super::AuxvType;
-    pub const AT_PHDR: AuxvType = libc::AT_PHDR;
-    pub const AT_PHNUM: AuxvType = libc::AT_PHNUM;
-    pub const AT_ENTRY: AuxvType = libc::AT_ENTRY;
-    pub const AT_SYSINFO_EHDR: AuxvType = libc::AT_SYSINFO_EHDR;
+/// Kernel constants for various auxv fields
+///
+/// As is customary, some platforms expose these kernel constants in their libc and some don't.
+/// We just define them here ourselves for consistency.
+///
+/// https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/include/uapi/linux/auxvec.h?h=v7.3.8
+/// https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/arch/arm/include/uapi/asm/auxvec.h?h=v7.3.8
+/// https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/arch/arm64/include/uapi/asm/auxvec.h?h=v7.3.8
+/// https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/arch/x86/include/uapi/asm/auxvec.h?h=v7.3.8
+mod auxv_key {
+    use libc::c_ulong;
+    pub const AT_NULL: c_ulong = 0;
+    pub const AT_PHDR: c_ulong = 3;
+    pub const AT_PHNUM: c_ulong = 5;
+    pub const AT_ENTRY: c_ulong = 9;
+    pub const AT_SYSINFO_EHDR: c_ulong = 33;
 }
 
 /// An auxv key-value pair.
 #[derive(Debug, PartialEq, Eq)]
-pub struct AuxvPair {
-    pub key: AuxvType,
-    pub value: AuxvType,
+struct AuxvPair {
+    pub key: c_ulong,
+    pub value: c_ulong,
 }
 
 /// Auxv info that can be passed from crashing process
@@ -55,13 +46,13 @@ pub struct AuxvPair {
 #[derive(Clone, Debug, Default)]
 pub struct DirectAuxvDumpInfo {
     /// The value of `getauxval(AT_PHNUM)`
-    pub program_header_count: AuxvType,
+    pub program_header_count: usize,
     /// The value of `getauxval(AT_PHDR)`
-    pub program_header_address: AuxvType,
+    pub program_header_address: usize,
     /// The value of `getauxval(AT_SYSINFO_EHDR)`
-    pub linux_gate_address: AuxvType,
+    pub linux_gate_address: usize,
     /// The value of `getauxval(AT_ENTRY)`
-    pub entry_address: AuxvType,
+    pub entry_address: usize,
 }
 
 impl From<DirectAuxvDumpInfo> for AuxvDumpInfo {
@@ -78,10 +69,10 @@ impl From<DirectAuxvDumpInfo> for AuxvDumpInfo {
 
 #[derive(Debug, Default)]
 pub struct AuxvDumpInfo {
-    program_header_count: Option<AuxvType>,
-    program_header_address: Option<AuxvType>,
-    linux_gate_address: Option<AuxvType>,
-    entry_address: Option<AuxvType>,
+    program_header_count: Option<usize>,
+    program_header_address: Option<usize>,
+    linux_gate_address: Option<usize>,
+    entry_address: Option<usize>,
 }
 
 impl AuxvDumpInfo {
@@ -109,31 +100,32 @@ impl AuxvDumpInfo {
                 }
             };
             let dest_field = match key {
-                consts::AT_PHNUM => &mut self.program_header_count,
-                consts::AT_PHDR => &mut self.program_header_address,
-                consts::AT_SYSINFO_EHDR => &mut self.linux_gate_address,
-                consts::AT_ENTRY => &mut self.entry_address,
+                auxv_key::AT_PHNUM => &mut self.program_header_count,
+                auxv_key::AT_PHDR => &mut self.program_header_address,
+                auxv_key::AT_SYSINFO_EHDR => &mut self.linux_gate_address,
+                auxv_key::AT_ENTRY => &mut self.entry_address,
                 _ => continue,
             };
-            if dest_field.is_none() {
-                *dest_field = Some(value);
-            }
+            dest_field.get_or_insert(value.try_into().unwrap());
         }
 
-        failspot!(FillMissingAuxvInfo soft_errors.push(AuxvError::InvalidFormat));
+        failspot!(
+            FillMissingAuxvInfo
+            soft_errors.push(AuxvError::IOError(io::Error::other("failspot requested error")))
+        );
 
         Ok(())
     }
-    pub fn get_program_header_count(&self) -> Option<AuxvType> {
+    pub fn get_program_header_count(&self) -> Option<usize> {
         self.program_header_count
     }
-    pub fn get_program_header_address(&self) -> Option<AuxvType> {
+    pub fn get_program_header_address(&self) -> Option<usize> {
         self.program_header_address
     }
-    pub fn get_linux_gate_address(&self) -> Option<AuxvType> {
+    pub fn get_linux_gate_address(&self) -> Option<usize> {
         self.linux_gate_address
     }
-    pub fn get_entry_address(&self) -> Option<AuxvType> {
+    pub fn get_entry_address(&self) -> Option<usize> {
         self.entry_address
     }
     pub fn is_complete(&self) -> bool {
@@ -148,14 +140,6 @@ impl AuxvDumpInfo {
 pub enum AuxvError {
     #[error("Failed to open file {0}")]
     OpenError(String, #[source] process_inspection::Error),
-    #[error("No auxv entry found for PID {0}")]
-    NoAuxvEntryFound(Pid),
-    #[error("Invalid auxv format (should not hit EOF before AT_NULL)")]
-    InvalidFormat,
     #[error("IO Error")]
-    IOError(
-        #[from]
-        #[serde(serialize_with = "serialize_io_error")]
-        std::io::Error,
-    ),
+    IOError(#[serde(serialize_with = "serialize_io_error")] io::Error),
 }

@@ -64,6 +64,8 @@ if CONFIG["MOZ_CRASHREPORTER"]:
             "linux_utils.h",
         ]
 
+        EXPORTS.mozilla.toolkit.crashreporter += ["DirectAuxvDumpInfo.h"]
+
     if CONFIG["OS_TARGET"] != "Android":
         DIRS += [
             "client/app",

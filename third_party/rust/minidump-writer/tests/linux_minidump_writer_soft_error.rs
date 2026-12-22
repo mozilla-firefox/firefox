@@ -67,7 +67,7 @@ fn soft_error_stream_content() {
         &[
             ErrorPattern::value(libc::EPERM).with_ancestor("StopProcessFailed"),
             // AuxvError is not reachable so use the string form instead
-            ErrorPattern::value("InvalidFormat").with_ancestor("FillMissingAuxvInfoErrors"),
+            ErrorPattern::value("IOError").with_ancestor("FillMissingAuxvInfoErrors"),
             ErrorPattern::value("ReadThreadNameFailed"),
             ErrorPattern::value(libc::EPERM).with_ancestor("SuspendThreadsErrors"),
             ErrorPattern::value(libc::EPERM).with_ancestor("WriteCpuInformationFailed"),

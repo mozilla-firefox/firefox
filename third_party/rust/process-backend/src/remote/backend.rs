@@ -3,7 +3,7 @@ use crate::wrapper::Stat;
 use crate::{Error, ProcessReaderKind, Result};
 use core::cell::{Cell, RefCell};
 use remote::{transport, wire};
-use wire::{Operation, ops};
+use wire::{Bytes, Operation, ops};
 
 #[derive(Debug)]
 pub struct Backend<T: transport::Backend> {
@@ -174,7 +174,7 @@ impl<T: transport::Backend> crate::Backend for Backend<T> {
                 path: path.into(),
                 requested_len: usize::min(buf.len(), self.max_response_output_len),
             },
-            |bytes| {
+            |Bytes(bytes)| {
                 buf[0..bytes.len()].copy_from_slice(bytes);
                 Ok(bytes.len())
             },
@@ -230,7 +230,7 @@ impl<'a, T: transport::Backend> crate::ProcessReader for ProcessReader<'a, T> {
                     address,
                     requested_len: usize::min(buf.len(), self.backend.max_response_output_len),
                 },
-                |bytes| {
+                |Bytes(bytes)| {
                     buf[0..bytes.len()].copy_from_slice(bytes);
                     Ok(bytes.len())
                 },
@@ -251,7 +251,7 @@ impl<'a, T: transport::Backend> crate::FileReader for FileReader<'a, T> {
                 handle: self.handle,
                 requested_len: usize::min(buf.len(), self.backend.max_response_output_len),
             },
-            |bytes| {
+            |Bytes(bytes)| {
                 buf[0..bytes.len()].copy_from_slice(bytes);
                 Ok(bytes.len())
             },
@@ -280,7 +280,7 @@ impl<'a, T: transport::Backend> crate::DirReader for DirReader<'a, T> {
     fn read_next_name(&mut self, buf: &mut [u8]) -> Result<usize> {
         self.backend
             .mapped_request::<ops::DirReaderRead, _, _>(self.handle, |maybe_bytes| {
-                if let Some(bytes) = maybe_bytes {
+                if let Some(Bytes(bytes)) = maybe_bytes {
                     buf[0..bytes.len()].copy_from_slice(bytes);
                     Ok(bytes.len())
                 } else {
@@ -318,7 +318,7 @@ impl<'a, T: transport::Backend> crate::MappedModuleMemoryReader
                     offset,
                     requested_len: usize::min(buf.len(), self.backend.max_response_output_len),
                 },
-                |bytes| {
+                |Bytes(bytes)| {
                     buf[0..bytes.len()].copy_from_slice(bytes);
                     Ok(bytes.len())
                 },
