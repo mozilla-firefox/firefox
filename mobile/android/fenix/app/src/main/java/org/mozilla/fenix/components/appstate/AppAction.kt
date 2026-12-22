@@ -181,9 +181,6 @@ sealed class AppAction : Action {
 
     /** [Action]s related to interactions with the Messaging Framework. */
     sealed class MessagingAction : AppAction() {
-        /** Restores the [Message] state from the storage. */
-        object Restore : MessagingAction()
-
         /**
          * Evaluates if a new messages should be shown to users.
          *
@@ -205,8 +202,13 @@ sealed class AppAction : Action {
         /** Updates [MessagingState.messageToShow] with the given [message]. */
         data class ConsumeMessageToShow(val surface: MessageSurfaceId) : MessagingAction()
 
-        /** Updates [MessagingState.messages] with the given [messages]. */
-        data class UpdateMessages(val messages: List<Message>) : MessagingAction()
+        /**
+         * Updates [MessagingState.messages] with the given [messages].
+         *
+         * @property messages The new messages.
+         * @property source Where the update comes from, to make it clear in logs and profiles, or null if unspecified.
+         */
+        data class UpdateMessages(val messages: List<Message>, val source: String? = null) : MessagingAction()
 
         /**
          * Indicates the message with the given [id] was displayed to the user by its surface.

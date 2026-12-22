@@ -44,6 +44,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.plus
 import kotlinx.coroutines.withContext
 import mozilla.appservices.autofill.AutofillApiException
 import mozilla.components.browser.state.action.SearchAction.SearchConfigurationAvailabilityChanged
@@ -69,6 +70,7 @@ import mozilla.components.feature.tab.settings.migration.LegacyTabSettings
 import mozilla.components.lib.crash.CrashReporter
 import mozilla.components.service.fxa.manager.SyncEnginesStorage
 import mozilla.components.service.merino.sports.GlobalMerinoSportsDependencyProvider
+import mozilla.components.service.nimbus.messaging.FxNimbusMessaging
 import mozilla.components.service.sync.autofill.GlobalAutofillDependencyProvider
 import mozilla.components.service.sync.logins.GlobalLoginsDependencyProvider
 import mozilla.components.service.sync.logins.LoginsApiException
@@ -118,7 +120,6 @@ import org.mozilla.fenix.browser.browsingmode.BrowsingMode
 import org.mozilla.fenix.components.Components
 import org.mozilla.fenix.components.Core
 import org.mozilla.fenix.components.SharedPreferencesLegacyTabSettings
-import org.mozilla.fenix.components.appstate.AppAction
 import org.mozilla.fenix.components.initializeGlean
 import org.mozilla.fenix.components.metrics.MozillaProductDetector
 import org.mozilla.fenix.components.startMetricsIfEnabled
@@ -132,6 +133,7 @@ import org.mozilla.fenix.home.collections.migration.CollectionsToTabGroupsMigrat
 import org.mozilla.fenix.home.topsites.getTopSitesConfig
 import org.mozilla.fenix.lifecycle.PowerSaveModeFeature
 import org.mozilla.fenix.lifecycle.StoreLifecycleObserver
+import org.mozilla.fenix.messaging.MessagingNimbusObserver
 import org.mozilla.fenix.nimbus.FxNimbus
 import org.mozilla.fenix.onboarding.MARKETING_CHANNEL_ID
 import org.mozilla.fenix.onboarding.reconcileOnboardingCompletionState
@@ -207,6 +209,14 @@ open class FenixApplication : Application(), Provider, ThemeProvider, LegacyTabS
         private set
 
     protected val ioDispatcher = IO
+
+    private val messagingNimbusObserver =
+        MessagingNimbusObserver(
+            controller = lazy { components.nimbus.messaging },
+            appStore = lazy { components.appStore },
+            scope = applicationScope + ioDispatcher,
+            isExperimentationEnabled = { components.settings.isExperimentationEnabled },
+        )
 
     override fun onCreate() {
         super.onCreate()
@@ -410,9 +420,15 @@ open class FenixApplication : Application(), Provider, ThemeProvider, LegacyTabS
 
         initializeRemoteSettingsSupport()
 
+        // Initialize the [AppStore] to make explicit that the first consumer is [restoreMessaging].  In the future, we
+        // might choose to enforce this invariant, i.e., enforce that [components.appStore] is not lazily instantiated
+        // before this point.  However, at this time, it is possible (although unlikely) that our Nimbus observer will
+        // be invoked before this point and we don't try to prevent that.
+        components.appStore
+
         restoreBrowserState()
         restoreDownloads()
-        restoreMessaging()
+        applicationScope.launch(ioDispatcher) { maybeRestoreMessaging() }
 
         maybeReconcileOnboardingCompletionState()
 
@@ -789,6 +805,8 @@ open class FenixApplication : Application(), Provider, ThemeProvider, LegacyTabS
         val nimbus = components.nimbus.sdk
         // … which we then can populate the feature configuration.
         FxNimbus.initialize { nimbus }
+
+        FxNimbusMessaging.features.messaging.addUpdateCallback(messagingNimbusObserver::onFeatureUpdated)
     }
 
     /**
@@ -819,9 +837,9 @@ open class FenixApplication : Application(), Provider, ThemeProvider, LegacyTabS
     }
 
     @VisibleForTesting
-    internal fun restoreMessaging() {
+    internal suspend fun maybeRestoreMessaging() {
         if (components.settings.isExperimentationEnabled) {
-            components.appStore.dispatch(AppAction.MessagingAction.Restore)
+            messagingNimbusObserver.restore(source = MessagingNimbusObserver.SOURCE_STARTUP)
         }
     }
 
