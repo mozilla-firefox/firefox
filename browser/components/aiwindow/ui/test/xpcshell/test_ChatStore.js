@@ -696,6 +696,23 @@ add_atomic_task(async function test_ChatStorage_pruneDatabase() {
     await gChatStore.getDatabaseSize(),
     "pruneDatabase() should record the post-vacuum file size"
   );
+
+  const [autoVacuumRow] =
+    await gChatStore.connection.execute("PRAGMA auto_vacuum");
+  Assert.equal(
+    autoVacuumRow.getResultByIndex(0),
+    2,
+    "The database should use auto_vacuum INCREMENTAL"
+  );
+
+  const [freelistRow] = await gChatStore.connection.execute(
+    "PRAGMA freelist_count"
+  );
+  Assert.equal(
+    freelistRow.getResultByIndex(0),
+    0,
+    "pruneDatabase() should empty the freelist"
+  );
 });
 
 add_atomic_task(async function test_applyMigrations_notCalledOnInitialSetup() {
