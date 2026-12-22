@@ -304,6 +304,8 @@ async function processUpdateStep(step) {
  * @param {Function} options.awaitCallback
  *   A function that checks the tip's action.  Should return a promise (or be
  *   async).
+ * @param {boolean} [options.opensDialog]
+ *   Whether picking the tip opens a window-modal dialog.
  * @returns {object}
  *   The value returned from `awaitCallback`.
  */
@@ -313,6 +315,7 @@ async function doUpdateTest({
   title,
   button,
   awaitCallback,
+  opensDialog = false,
 } = {}) {
   // Do a search that triggers the tip.
   let [result, element] = await awaitTip(searchString);
@@ -338,7 +341,7 @@ async function doUpdateTest({
   Assert.ok(element._buttons.has("result-menu"), "Tip has a menu button");
 
   // Pick the tip and wait for the action.
-  let values = await Promise.all([awaitCallback(), pickTip()]);
+  let values = await Promise.all([awaitCallback(), pickTip({ opensDialog })]);
 
   return values[0] || null;
 }
@@ -374,13 +377,24 @@ async function awaitTip(searchString, win = window) {
 /**
  * Picks the current tip's button.  The view should be open and the second
  * result should be a tip.
+ *
+ * @param {object} [options]
+ * @param {boolean} [options.opensDialog]
+ *   Whether picking the tip opens a window-modal dialog.
  */
-async function pickTip() {
+async function pickTip({ opensDialog = false } = {}) {
   let result = await UrlbarTestUtils.getDetailsOfResultAt(window, 1);
   let button = result.element.row._buttons.get("0");
+  if (opensDialog) {
+    // The dialog makes the rest of the window inert while the click is still
+    // being dispatched, so by the time the checks run the button no longer
+    // has an accessible.
+    AccessibilityUtils.setEnv({ mustHaveAccessibleRule: false });
+  }
   await UrlbarTestUtils.promisePopupClose(window, () => {
     EventUtils.synthesizeMouseAtCenter(button, {});
   });
+  AccessibilityUtils.resetEnv();
 }
 
 /**
@@ -428,6 +442,8 @@ async function makeProfileResettable() {
  * @param {Function} options.awaitCallback
  *   A function that checks the tip's action.  Should return a promise (or be
  *   async).
+ * @param {boolean} [options.opensDialog]
+ *   Whether picking the tip opens a window-modal dialog.
  * @returns {*}
  *   The value returned from `awaitCallback`.
  */
@@ -437,6 +453,7 @@ function checkIntervention({
   title,
   button,
   awaitCallback,
+  opensDialog = false,
 } = {}) {
   // Opening modal dialogs confuses focus on Linux just after them, thus run
   // these checks in separate tabs to better isolate them.
@@ -466,7 +483,7 @@ function checkIntervention({
     Assert.ok(menuButton, "Menu button exists");
     Assert.ok(BrowserTestUtils.isVisible(menuButton), "Menu button is visible");
 
-    let values = await Promise.all([awaitCallback(), pickTip()]);
+    let values = await Promise.all([awaitCallback(), pickTip({ opensDialog })]);
     Assert.ok(true, "Refresh dialog opened");
 
     // Ensure the urlbar is closed so that the engagement is ended.

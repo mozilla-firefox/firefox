@@ -359,9 +359,12 @@ add_task(async function clickLabel() {
     let loadPromise = BrowserTestUtils.browserLoaded(gBrowser.selectedBrowser);
 
     info("Performing click relative to index 3");
+    // XXX: See bug 2016839
+    AccessibilityUtils.setEnv({ labelRule: false });
     await UrlbarTestUtils.promisePopupClose(window, () =>
       click(result3.element.row, { y: -2 })
     );
+    AccessibilityUtils.resetEnv();
     info("Waiting for load after performing click relative to index 3");
     await loadPromise;
     Assert.equal(gBrowser.currentURI.spec, url2, "Loaded URL at index 2");

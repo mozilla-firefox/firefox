@@ -50,5 +50,6 @@ add_task(async function test() {
         { isSubDialog: true }
       );
     },
+    opensDialog: true,
   });
 });

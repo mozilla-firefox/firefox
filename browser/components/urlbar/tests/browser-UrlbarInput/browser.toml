@@ -25,6 +25,8 @@ skip-if = ["os != 'mac'"]
 
 ["browser_overflow_resize.js"]
 
+["browser_popover_reducedMotion.js"]
+
 ["browser_popover_state.js"]
 
 ["browser_privateFeature.js"]

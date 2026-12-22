@@ -349,7 +349,10 @@ add_task(async function always_empty_if_paste_go() {
 
 add_task(async function actions_search_mode() {
   await SpecialPowers.pushPrefEnv({
-    set: [["browser.urlbar.scotchBonnet.enableOverride", true]],
+    set: [
+      ["browser.urlbar.scotchBonnet.enableOverride", true],
+      ["browser.urlbar.quickactions.timesShownOnboardingLabel", 0],
+    ],
   });
 
   const expected = [
@@ -363,10 +366,16 @@ add_task(async function actions_search_mode() {
 
   await doTest(async () => {
     await openPopup("> addon");
+    // Picking the action loads about:addons in this tab. Closing the tab while
+    // about:addons is still rendering its view leaks its window.
+    let viewLoaded = TestUtils.topicObserved("EM-loaded").then(([emWindow]) =>
+      BrowserTestUtils.waitForEvent(emWindow.document, "view-loaded")
+    );
     await UrlbarTestUtils.promisePopupClose(window, () => {
       EventUtils.synthesizeKey("KEY_Tab");
       EventUtils.synthesizeKey("KEY_Enter");
     });
+    await viewLoaded;
 
     await assertEngagementTelemetry(expected);
   });

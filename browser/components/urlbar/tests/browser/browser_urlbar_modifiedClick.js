@@ -37,7 +37,9 @@ async function testModifiedClickWithKey(modifierKey, description) {
     "Tab switch result should be present in the autocomplete results"
   );
 
-  let resultElement = tabResult.element.row;
+  let resultElement = tabResult.element.row.querySelector(
+    ".urlbarView-row-inner"
+  );
   let initialTabCount = gBrowser.tabs.length;
 
   let eventOptions = { type: "click" };

@@ -93,6 +93,11 @@ add_task(async function basic() {
         AccessibilityUtils.setEnv({
           mustHaveAccessibleRule: false,
         });
+      } else {
+        // The click lands on the results listbox, the common ancestor of the
+        // mousedown and mouseup targets.
+        // XXX: See bug 2016839
+        AccessibilityUtils.setEnv({ labelRule: false });
       }
       EventUtils.synthesizeMouseAtCenter(upElement, { type: "mouseup" });
       AccessibilityUtils.resetEnv();

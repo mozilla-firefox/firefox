@@ -91,6 +91,9 @@ add_task(async function dismissTrending() {
       () => !utils.getResultCount(content),
       "waiting for the tip to go"
     );
+    // The view collapses after it closes, and holds the top layer until it
+    // has.
+    await utils.promiseViewSettled(content);
     let state = utils.getState(content);
     Assert.ok(!state.viewOpen, "The view closes with its last row");
     Assert.ok(!state.popoverOpen, "The popover closes with the view");

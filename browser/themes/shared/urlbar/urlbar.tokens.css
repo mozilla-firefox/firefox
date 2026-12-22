@@ -23,6 +23,9 @@
     --urlbar-box-text-color-focus: var(--urlbar-box-text-color);
     --urlbar-icon-fill-opacity: 0.9;
     --urlbar-margin-inline: 5px;
+    --urlbar-motion-duration-enter: var(--motion-duration-inline-expand);
+    --urlbar-motion-duration-exit: var(--motion-duration-inline-collapse);
+    --urlbar-motion-easing: var(--motion-easing-emphasized);
     --urlbar-padding-block: 4px;
   }
 

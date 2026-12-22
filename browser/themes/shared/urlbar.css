@@ -34,6 +34,10 @@
   /* Margin the clip leaves on the other three sides, where that shadow does
      reach past the surface. */
   --urlbar-joint-background-shadow-margin: 32px;
+  /* The view's clip has to let the joint background's shadow out on every
+     side it isn't revealing from, so the open end of the reveal is the
+     shadow margin rather than the border box. */
+  --urlbarview-reveal-clip-margin: calc(-1 * var(--urlbar-joint-background-shadow-margin));
 
   /* How far the joint background reaches past the view's border box, on the
      sides the input's own background doesn't cover. The view's margin is part
@@ -49,6 +53,14 @@
   --search-add-engine-badge-fill: light-dark(var(--color-green-50), var(--color-green-20));
   --search-add-engine-badge-stroke: light-dark(white, black);
   --search-add-engine-badge-fill-deemphasized: currentColor;
+  /* --urlbar-motion-duration-enter, -exit and --urlbar-motion-easing come
+     from urlbar.tokens.json, which aliases the global Nova motion tokens,
+     see https://nova-motion-spec.netlify.app/. Only the overrides below are
+     local, because the token build has no key for these media queries. */
+  @media (prefers-reduced-motion) {
+    --urlbar-motion-duration-enter: 0s;
+    --urlbar-motion-duration-exit: 0s;
+  }
 
   @media not -moz-pref("browser.nova.enabled") {
     --urlbar-basic-component-size: calc(var(--urlbar-height) - 2 * (var(--urlbar-input-container-border-width) + var(--urlbar-input-container-padding)));
@@ -338,12 +350,20 @@ toolbar[inactive="true"] .urlbar,
     background-color: var(--urlbar-background-color-focus);
   }
 
-  .urlbar[focused]:not([suppress-focus-border]) > & {
+  /* The focus border is drawn when the input is focused and the view is
+     closed. Once the view opens, the input's background becomes the top half
+     of the joint background and paints --urlbar-background-border-open
+     instead. UrlbarView removes suppress-focus-border as soon as it starts
+     closing, but the background keeps its open geometry until the view has
+     finished collapsing, so popover-open is what keeps the focus border off
+     for the rest of that run. */
+  .urlbar[focused]:not([suppress-focus-border], [popover-open]) > & {
     outline: var(--urlbar-background-outline-focused);
     border: var(--urlbar-background-border-focused);
   }
 
   .urlbar[popover-open] > & {
+    background-color: var(--urlbar-background-color-focus);
     border: var(--urlbar-background-border-open);
     box-shadow: var(--urlbar-background-box-shadow-open);
     inset-inline: calc(-1 * (var(--urlbar-background-overhang-open) + var(--urlbar-input-growth-open-inline)));
@@ -638,6 +658,38 @@ toolbar[inactive="true"] .urlbar,
     @media (-moz-platform: macos) and (not -moz-pref("layout.css.anchor-positioning.follows-transforms.enabled")) {
       translate: 0 var(--fullscreen-menubar-shift, 0);
       max-height: min(calc(100% - var(--urlbarview-joint-background-outset-block) - var(--fullscreen-menubar-shift, 0px)), 100vh);
+    }
+
+    clip-path: inset(var(--urlbarview-reveal-clip-margin));
+    transition: clip-path var(--urlbar-motion-duration-enter) var(--urlbar-motion-easing);
+
+    @starting-style {
+      clip-path: inset(var(--urlbarview-reveal-clip-margin) var(--urlbarview-reveal-clip-margin) 100%);
+    }
+
+    > .urlbarView-results {
+      opacity: 1;
+      transition: opacity var(--urlbar-motion-duration-enter) var(--urlbar-motion-easing);
+
+      @starting-style {
+        opacity: 0;
+      }
+    }
+
+    /* popover-closing is needed as top layer exit animations require
+    some work. See https://github.com/w3c/csswg-drafts/issues/13594 and
+    https://github.com/w3c/csswg-drafts/issues/13595*/
+    .urlbar[popover-closing] > & {
+      clip-path: inset(var(--urlbarview-reveal-clip-margin) var(--urlbarview-reveal-clip-margin) 100%);
+      /* The view outlives the click that dismissed it, so it must not take
+         the next one. */
+      pointer-events: none;
+      transition: clip-path var(--urlbar-motion-duration-exit) var(--urlbar-motion-easing);
+
+      > .urlbarView-results {
+        opacity: 0;
+        transition: opacity var(--urlbar-motion-duration-exit) var(--urlbar-motion-easing);
+      }
     }
   }
 }
