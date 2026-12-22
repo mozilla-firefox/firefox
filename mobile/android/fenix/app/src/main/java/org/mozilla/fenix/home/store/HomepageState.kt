@@ -5,6 +5,7 @@
 package org.mozilla.fenix.home.store
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import org.mozilla.fenix.browser.browsingmode.BrowsingMode
 import org.mozilla.fenix.browser.browsingmode.BrowsingModeManager
 import org.mozilla.fenix.components.appstate.AppState
@@ -194,7 +195,10 @@ internal sealed class HomepageState {
                             showCollections = settings.collections,
                             shouldShowCollectionsMigrationCard = collectionsMigrationCardState.visible,
                         ),
-                    showPrivacyReport = settings.showPrivacyReportFeature,
+                    showPrivacyReport =
+                        settings.showPrivacyReportFeatureFlow
+                            .collectAsState(initial = settings.showPrivacyReportFeature)
+                            .value,
                     trackersBlockedCount = blockedTrackersState.trackersBlockedLast30DaysCount,
                     headerState = buildHeaderState(settings = settings),
                     middleSearchState = buildMiddleSearchState(appState = appState, settings = settings),

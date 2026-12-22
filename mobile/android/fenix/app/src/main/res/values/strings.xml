@@ -2499,6 +2499,8 @@
     </plurals>
     <!-- Text shown on the trackers blocked card when no trackers have been blocked yet -->
     <string name="trackers_blocked_empty">You’re protected</string>
+    <!-- Blocked trackers badge: Option displayed if the user long-presses the badge. Tapping it removes the badge (hides it from view). Screen readers also use it to describe the long press, as in “Double tap and hold to Remove”. -->
+    <string name="trackers_blocked_menu_item_remove">Remove</string>
 
     <!-- Preference for enhanced tracking protection for the standard protection settings -->
     <string name="preference_enhanced_tracking_protection_standard_default_1">Standard (default)</string>

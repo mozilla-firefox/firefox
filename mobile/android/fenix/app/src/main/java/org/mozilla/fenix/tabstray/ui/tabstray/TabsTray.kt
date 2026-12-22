@@ -110,6 +110,7 @@ import org.mozilla.fenix.theme.FirefoxTheme
  * @param onShareTabGroupClick Invoked when the user clicks to share a tab group.
  * @param trackersBlockedCount The number of trackers blocked in the last 30 days to display in the footer card.
  * @param onPrivacyReportTapped Invoked when the trackers blocked pill is tapped.
+ * @param onPrivacyReportRemoved Invoked when the user removes the trackers blocked pill.
  */
 @Suppress("LongMethod", "LongParameterList")
 @Composable
@@ -158,6 +159,7 @@ fun TabsTray(
     onShareTabGroupClick: (TabsTrayItem.TabGroup) -> Unit,
     trackersBlockedCount: Int? = null,
     onPrivacyReportTapped: (() -> Unit)? = null,
+    onPrivacyReportRemoved: (() -> Unit)? = null,
 ) {
     val shouldShowTabGroupsPage = state.config.tabGroupsEnabled
     val pagerState =
@@ -273,6 +275,7 @@ fun TabsTray(
                             trackersBlockedCount = trackersBlockedCount,
                             focusEnabled = state.normalTabsState.itemFocusIndicatorEnabled,
                             onPrivacyReportTapped = onPrivacyReportTapped,
+                            onPrivacyReportRemoved = onPrivacyReportRemoved,
                             onEnteringGroupAnimationPlayed = {
                                 onAction(TabGroupAction.NewGroupAnimationFinished)
                             },

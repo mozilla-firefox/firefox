@@ -14,6 +14,7 @@ import io.mockk.just
 import io.mockk.mockk
 import io.mockk.verify
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -104,6 +105,34 @@ class ReorderableListTest {
         assertNull(reorderState.draggingItemKey)
     }
 
+    @Test
+    fun `GIVEN an ignored item WHEN onTouchSlopPassed is called on it THEN draggingItemKey stays null and onLongPress is not called`() {
+        val ignoredItemOffset = 10
+        var longPressed = false
+        val reorderState =
+            fakeListReorderState(
+                listState =
+                    mockListState(
+                        mockItems =
+                            listOf(
+                                mockk<LazyListItemInfo> {
+                                    every { key } returns "ignoredKey"
+                                    every { index } returns 0
+                                    every { size } returns 10
+                                    every { offset } returns ignoredItemOffset
+                                }
+                            )
+                    ),
+                ignoredItems = listOf("ignoredKey"),
+                onLongPress = { longPressed = true },
+            )
+
+        reorderState.onTouchSlopPassed(offset = ignoredItemOffset.toFloat(), shouldLongPress = true)
+
+        assertNull(reorderState.draggingItemKey)
+        assertFalse(longPressed)
+    }
+
     private fun mockListState(
         mockItems: List<LazyListItemInfo> = emptyList(),
         firstVisibleIndex: Int = 0,
@@ -129,13 +158,15 @@ class ReorderableListTest {
     private fun fakeListReorderState(
         listState: LazyListState,
         handler: ItemInteractionHandler = NoOpItemInteractionHandler,
+        ignoredItems: List<Any> = emptyList(),
+        onLongPress: (LazyListItemInfo) -> Unit = { _ -> },
     ): ListReorderState {
         return ListReorderState(
             listState = listState,
             scope = scope,
             touchSlop = 0f,
-            ignoredItems = emptyList(),
-            onLongPress = { _ -> },
+            ignoredItems = ignoredItems,
+            onLongPress = onLongPress,
             hapticFeedback =
                 mockk<HapticFeedback> {
                     every { performHapticFeedback(any()) } just Runs

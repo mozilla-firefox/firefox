@@ -118,6 +118,10 @@ internal object FakeHomepagePreview {
                     /* no op */
                 }
 
+                override fun onPrivacyReportRemoved() {
+                    /* no op */
+                }
+
                 override fun onSportsWidgetMatchesAndResultsClicked() {
                     /* no op */
                 }

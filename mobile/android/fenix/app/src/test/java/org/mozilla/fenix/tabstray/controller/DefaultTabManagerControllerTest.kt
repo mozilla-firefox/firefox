@@ -3269,6 +3269,18 @@ class DefaultTabManagerControllerTest {
         )
     }
 
+    @Test
+    fun `WHEN the privacy report pill is removed THEN disable setting and record telemetry`() {
+        createController().onPrivacyReportRemoved()
+
+        verify { settings.showPrivacyReportInTabManager = false }
+        verify(exactly = 0) { settings.showPrivacyReportFeature = any() }
+        assertEquals(
+            TABS_TRAY_TELEMETRY_SOURCE,
+            TrackingProtection.privacyReportRemoved.testGetValue()?.last()?.extra?.get("source"),
+        )
+    }
+
     private fun makeBookmarkFolder(guid: String) =
         BookmarkNode(
             type = BookmarkNodeType.FOLDER,

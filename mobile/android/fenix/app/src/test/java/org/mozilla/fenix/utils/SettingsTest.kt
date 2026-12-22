@@ -1964,6 +1964,37 @@ class SettingsTest {
 
     @OptIn(ExperimentalCoroutinesApi::class)
     @Test
+    fun `WHEN showPrivacyReportFeature changes THEN showPrivacyReportFeatureFlow emits the new value`() = runTest {
+        settings.showPrivacyReportFeature = true
+        val values = mutableListOf<Boolean>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            settings.showPrivacyReportFeatureFlow.toList(values)
+        }
+
+        settings.showPrivacyReportFeature = false
+        shadowOf(Looper.getMainLooper()).idle()
+
+        assertEquals(listOf(true, false), values)
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun `WHEN showPrivacyReportInTabManager changes THEN showPrivacyReportInTabManagerFlow emits the new value`() =
+        runTest {
+            settings.showPrivacyReportInTabManager = true
+            val values = mutableListOf<Boolean>()
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+                settings.showPrivacyReportInTabManagerFlow.toList(values)
+            }
+
+            settings.showPrivacyReportInTabManager = false
+            shadowOf(Looper.getMainLooper()).idle()
+
+            assertEquals(listOf(true, false), values)
+        }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
     fun `WHEN isDefaultBrowser changes THEN isDefaultBrowserFlow emits the new value`() = runTest {
         settings.isDefaultBrowser = false
         val values = mutableListOf<Boolean>()

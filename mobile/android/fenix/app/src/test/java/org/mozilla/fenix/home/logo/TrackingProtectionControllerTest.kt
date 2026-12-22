@@ -23,6 +23,7 @@ import org.mozilla.fenix.GleanMetrics.TrackingProtection
 import org.mozilla.fenix.R
 import org.mozilla.fenix.helpers.FenixGleanTestRule
 import org.mozilla.fenix.home.HomeFragmentDirections
+import org.mozilla.fenix.utils.Settings
 
 @RunWith(AndroidJUnit4::class)
 class TrackingProtectionControllerTest {
@@ -38,7 +39,7 @@ class TrackingProtectionControllerTest {
             every { navigate(any<NavDirections>(), anyNullable<NavOptions>()) } just Runs
         }
         val currentSessionId = "test"
-        val controller = TrackingProtectionController(navController, currentSessionId)
+        val controller = TrackingProtectionController(navController, currentSessionId, mockk(relaxed = true))
 
         controller.handleProtectionStatusPillClicked()
 
@@ -54,13 +55,29 @@ class TrackingProtectionControllerTest {
     @Test
     fun `WHEN the protection status pill is clicked THEN telemetry is recorded`() {
         val navController: NavController = mockk(relaxed = true)
-        val controller = TrackingProtectionController(navController, null)
+        val controller = TrackingProtectionController(navController, null, mockk(relaxed = true))
 
         controller.handleProtectionStatusPillClicked()
 
         assertEquals(
             HOME_TELEMETRY_SOURCE,
             TrackingProtection.privacyReportTapped.testGetValue()?.last()?.extra?.get("source"),
+        )
+    }
+
+    @Test
+    fun `WHEN the protection status pill is removed THEN the setting is turned off and telemetry is recorded`() {
+        val navController: NavController = mockk(relaxed = true)
+        val settings: Settings = mockk(relaxed = true)
+        val controller = TrackingProtectionController(navController, null, settings)
+
+        controller.handleProtectionStatusPillRemoved()
+
+        verify { settings.showPrivacyReportFeature = false }
+        verify(exactly = 0) { settings.showPrivacyReportInTabManager = any() }
+        assertEquals(
+            HOME_TELEMETRY_SOURCE,
+            TrackingProtection.privacyReportRemoved.testGetValue()?.last()?.extra?.get("source"),
         )
     }
 }

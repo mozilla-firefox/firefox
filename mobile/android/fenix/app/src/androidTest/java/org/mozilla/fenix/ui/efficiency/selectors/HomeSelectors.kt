@@ -285,6 +285,13 @@ object HomeSelectors : SelectorContainer {
             groups = setOf(Group.HOME_SCREEN_UI),
         )
 
+    val TRACKERS_BLOCKED_CARD_REMOVE_OPTION =
+        Selector(
+            strategy = SelectorStrategy.COMPOSE_BY_TEXT,
+            value = getStringResource(R.string.trackers_blocked_menu_item_remove),
+            description = "Remove option in the trackers blocked card menu",
+        )
+
     // Private-browsing toggle in the homepage header. Hidden when the middle search bar is enabled, so it is not a
     // page-identity anchor.
     val PRIVATE_MODE_BUTTON =

@@ -126,15 +126,18 @@ internal constructor(
 
     /** Returns whether an item was found at [offset] and is now being dragged. */
     internal fun onTouchSlopPassed(offset: Float, shouldLongPress: Boolean): Boolean {
-        return listState.findItem(offset)?.also {
-            draggingItemKey = it.key
-            if (shouldLongPress) {
-                hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
-                onLongPress(it)
-            }
-            draggingItemInitialOffset = it.offset.toFloat()
-            moved = !shouldLongPress
-        } != null
+        return listState
+            .findItem(offset)
+            ?.takeIf { it.key !in ignoredItems }
+            ?.also {
+                draggingItemKey = it.key
+                if (shouldLongPress) {
+                    hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
+                    onLongPress(it)
+                }
+                draggingItemInitialOffset = it.offset.toFloat()
+                moved = !shouldLongPress
+            } != null
     }
 
     internal fun onDragInterrupted() {

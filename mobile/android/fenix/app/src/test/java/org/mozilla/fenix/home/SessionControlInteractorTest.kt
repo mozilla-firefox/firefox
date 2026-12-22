@@ -350,4 +350,11 @@ class SessionControlInteractorTest {
 
         verify { trackingProtectionController.handleProtectionStatusPillClicked() }
     }
+
+    @Test
+    fun `WHEN the privacy report is removed THEN tracking protection controller handles the action`() {
+        interactor.onPrivacyReportRemoved()
+
+        verify { trackingProtectionController.handleProtectionStatusPillRemoved() }
+    }
 }

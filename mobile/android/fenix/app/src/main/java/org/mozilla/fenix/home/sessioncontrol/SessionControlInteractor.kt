@@ -135,6 +135,9 @@ interface SetupChecklistInteractor {
 interface TrackingProtectionInteractor {
     /** Invoked when the privacy report card is tapped. */
     fun onPrivacyReportTapped()
+
+    /** Called when the user removes the trackers blocked card from the homepage. */
+    fun onPrivacyReportRemoved()
 }
 
 /**
@@ -379,6 +382,10 @@ class SessionControlInteractor(
 
     override fun onPrivacyReportTapped() {
         trackingProtectionController.handleProtectionStatusPillClicked()
+    }
+
+    override fun onPrivacyReportRemoved() {
+        trackingProtectionController.handleProtectionStatusPillRemoved()
     }
 
     override fun onSportsWidgetMatchesAndResultsClicked() {

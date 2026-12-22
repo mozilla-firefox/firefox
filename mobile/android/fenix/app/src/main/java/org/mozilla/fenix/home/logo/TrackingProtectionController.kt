@@ -10,6 +10,7 @@ import org.mozilla.fenix.GleanMetrics.TrackingProtection
 import org.mozilla.fenix.R
 import org.mozilla.fenix.ext.nav
 import org.mozilla.fenix.home.HomeFragmentDirections
+import org.mozilla.fenix.utils.Settings
 
 @VisibleForTesting internal const val HOME_TELEMETRY_SOURCE = "home"
 
@@ -18,10 +19,12 @@ import org.mozilla.fenix.home.HomeFragmentDirections
  *
  * @param navController [NavController] used for navigation.
  * @param currentSessionId Optional id of a session to observe for tracker related updates
+ * @param settings [Settings] used to persist user preferences.
  */
 class TrackingProtectionController(
     private val navController: NavController,
     private val currentSessionId: String?,
+    private val settings: Settings,
 ) {
     /** Handle the tracking protections pill being clicked. */
     fun handleProtectionStatusPillClicked() {
@@ -31,6 +34,14 @@ class TrackingProtectionController(
         navController.nav(
             R.id.homeFragment,
             HomeFragmentDirections.actionHomeFragmentToGlobalProtectionsDashboard(currentSessionId),
+        )
+    }
+
+    /** Handle the user removing the tracking protections pill from the homepage. */
+    fun handleProtectionStatusPillRemoved() {
+        settings.showPrivacyReportFeature = false
+        TrackingProtection.privacyReportRemoved.record(
+            TrackingProtection.PrivacyReportRemovedExtra(HOME_TELEMETRY_SOURCE)
         )
     }
 }

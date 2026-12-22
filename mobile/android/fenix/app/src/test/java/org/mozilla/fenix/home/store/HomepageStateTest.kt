@@ -4,14 +4,18 @@
 
 package org.mozilla.fenix.home.store
 
+import android.os.Looper
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.mockk.every
 import io.mockk.mockk
 import mozilla.components.feature.protection.dashboard.TrackerCategory
 import mozilla.components.feature.protection.dashboard.TrackersBlockedCategory
+import mozilla.components.support.test.robolectric.testContext
 import mozilla.components.ui.icons.R as iconsR
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -23,6 +27,7 @@ import org.mozilla.fenix.components.appstate.blockedtrackers.BlockedTrackersStat
 import org.mozilla.fenix.home.collections.migration.CollectionsMigrationCardState
 import org.mozilla.fenix.termsofuse.store.PrivacyNoticeBannerState
 import org.mozilla.fenix.utils.Settings
+import org.robolectric.Shadows.shadowOf
 
 @RunWith(AndroidJUnit4::class)
 class HomepageStateTest {
@@ -69,5 +74,33 @@ class HomepageStateTest {
         val normalState = builtState as HomepageState.Normal
         assertEquals(blockedTrackersState.trackersBlockedLast30DaysCount, normalState.trackersBlockedCount)
         assertEquals(20, normalState.trackersBlockedCount)
+    }
+
+    @Test
+    fun `WHEN showPrivacyReportFeature turns off THEN HomepageState updates showPrivacyReport to false`() {
+        val appState = AppState()
+        val browsingModeManager: BrowsingModeManager = mockk { every { mode } returns BrowsingMode.Normal }
+        val settings = Settings(testContext)
+        settings.showPrivacyReportFeature = true
+
+        var builtState: HomepageState? = null
+        composeTestRule.setContent {
+            builtState =
+                HomepageState.build(
+                    appState = appState,
+                    privacyNoticeBannerState = PrivacyNoticeBannerState(visible = false),
+                    collectionsMigrationCardState = CollectionsMigrationCardState(visible = false),
+                    browsingModeManager = browsingModeManager,
+                    settings = settings,
+                )
+        }
+        composeTestRule.waitForIdle()
+        assertTrue((builtState as HomepageState.Normal).showPrivacyReport)
+
+        settings.showPrivacyReportFeature = false
+        shadowOf(Looper.getMainLooper()).idle()
+        composeTestRule.waitForIdle()
+
+        assertFalse((builtState as HomepageState.Normal).showPrivacyReport)
     }
 }

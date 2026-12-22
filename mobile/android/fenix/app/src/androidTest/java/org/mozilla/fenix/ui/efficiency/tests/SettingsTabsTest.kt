@@ -9,6 +9,7 @@ import org.junit.Test
 import org.mozilla.fenix.customannotations.Critical
 import org.mozilla.fenix.helpers.TestAssetHelper.getGenericAsset
 import org.mozilla.fenix.ui.efficiency.helpers.BaseTest
+import org.mozilla.fenix.ui.efficiency.selectors.HomeSelectors
 import org.mozilla.fenix.ui.efficiency.selectors.SettingsTabsSelectors
 import org.mozilla.fenix.ui.efficiency.selectors.TabDrawerSelectors
 
@@ -34,6 +35,26 @@ class SettingsTabsTest : BaseTest() {
         on.browserPage.navigateToPage(website.url.toString())
         on.tabDrawer.navigateToPage().mozVerifyElementAbsent(TabDrawerSelectors.TRACKERS_BLOCKED_DASHBOARD_PILL)
         on.home.navigateToPage()
+        on.settingsTabs
+            .navigateToPage()
+            .mozVerifyOptionSwitchIsNotChecked(SettingsTabsSelectors.ENABLE_PRIVACY_REPORT_OPTION)
+            .mozClick(SettingsTabsSelectors.ENABLE_PRIVACY_REPORT_OPTION)
+            .mozVerifyOptionSwitchIsChecked(SettingsTabsSelectors.ENABLE_PRIVACY_REPORT_OPTION)
+        on.tabDrawer.navigateToPage().mozVerify(TabDrawerSelectors.TRACKERS_BLOCKED_DASHBOARD_PILL)
+    }
+
+    @Test
+    fun removeTrackersBlockedPillByLongPressInTabsTrayTest() {
+        val website = mockWebServer.getGenericAsset(1)
+
+        on.browserPage.navigateToPage(website.url.toString())
+        on.tabDrawer
+            .navigateToPage()
+            .mozVerify(TabDrawerSelectors.TRACKERS_BLOCKED_DASHBOARD_PILL)
+            .mozLongClick(TabDrawerSelectors.TRACKERS_BLOCKED_DASHBOARD_PILL)
+            .mozClick(TabDrawerSelectors.TRACKERS_BLOCKED_PILL_REMOVE_OPTION)
+            .mozWaitUntilAbsent(TabDrawerSelectors.TRACKERS_BLOCKED_DASHBOARD_PILL)
+        on.home.navigateToPage().mozVerify(HomeSelectors.TRACKERS_BLOCKED_CARD)
         on.settingsTabs
             .navigateToPage()
             .mozVerifyOptionSwitchIsNotChecked(SettingsTabsSelectors.ENABLE_PRIVACY_REPORT_OPTION)

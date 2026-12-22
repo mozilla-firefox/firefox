@@ -17,6 +17,7 @@ import io.mockk.just
 import io.mockk.mockk
 import io.mockk.verify
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -239,6 +240,34 @@ class ReorderableGridTest {
         verify { handler.onDragStart(sourceKey = "key1", preserveSelectMode = false) }
     }
 
+    @Test
+    fun `GIVEN an ignored item WHEN onTouchSlopPassed is called on it THEN draggingItemKey stays null and onLongPress is not called`() {
+        val ignoredItemOffset = IntOffset(10, 0)
+        var longPressed = false
+        val reorderState =
+            fakeGridReorderState(
+                gridState =
+                    mockGridState(
+                        mockItems =
+                            listOf(
+                                mockk<LazyGridItemInfo> {
+                                    every { key } returns "ignoredKey"
+                                    every { index } returns 0
+                                    every { size } returns IntSize(10, 10)
+                                    every { offset } returns ignoredItemOffset
+                                }
+                            )
+                    ),
+                ignoredItems = listOf("ignoredKey"),
+                onLongPress = { longPressed = true },
+            )
+
+        reorderState.onTouchSlopPassed(ignoredItemOffset.toOffset(), true)
+
+        assertNull(reorderState.draggingItemKey)
+        assertFalse(longPressed)
+    }
+
     private fun mockGridState(
         mockItems: List<LazyGridItemInfo> = emptyList(),
         firstVisibleIndex: Int = 0,
@@ -262,14 +291,16 @@ class ReorderableGridTest {
     private fun fakeGridReorderState(
         gridState: LazyGridState,
         handler: ItemInteractionHandler = NoOpItemInteractionHandler,
+        ignoredItems: List<Any> = emptyList(),
+        onLongPress: (LazyGridItemInfo) -> Unit = { _ -> },
     ): GridReorderState {
         return GridReorderState(
             gridState = gridState,
             itemInteractionHandler = handler,
             scope = scope,
             touchSlop = 0f,
-            ignoredItems = emptyList(),
-            onLongPress = { _ -> },
+            ignoredItems = ignoredItems,
+            onLongPress = onLongPress,
             hapticFeedback =
                 mockk<HapticFeedback> {
                     every { performHapticFeedback(any()) } just Runs

@@ -10,6 +10,7 @@ import org.mozilla.fenix.helpers.TestAssetHelper.getGenericAsset
 import org.mozilla.fenix.ui.efficiency.helpers.BaseTest
 import org.mozilla.fenix.ui.efficiency.navigation.LaunchConfig
 import org.mozilla.fenix.ui.efficiency.selectors.HomeSelectors
+import org.mozilla.fenix.ui.efficiency.selectors.SettingsHomepageSelectors
 
 class HomeTest : BaseTest(LaunchConfig(isPocketEnabled = false, isRecentlyVisitedFeatureEnabled = false)) {
     // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/235396
@@ -55,5 +56,23 @@ class HomeTest : BaseTest(LaunchConfig(isPocketEnabled = false, isRecentlyVisite
         on.tabDrawer.navigateToPage()
         on.tabDrawer.closeTabWithTitle(firstWebPage.title)
         on.home.mozVerifyElementAbsent(HomeSelectors.CONTINUE_SECTION)
+    }
+
+    @Test
+    fun removeTrackersBlockedPillByLongPressTest() {
+        on.home
+            .navigateToPage()
+            .mozVerify(HomeSelectors.TRACKERS_BLOCKED_CARD)
+            .mozLongClick(HomeSelectors.TRACKERS_BLOCKED_CARD)
+            .mozClick(HomeSelectors.TRACKERS_BLOCKED_CARD_REMOVE_OPTION)
+            .mozWaitUntilAbsent(HomeSelectors.TRACKERS_BLOCKED_CARD)
+
+        on.settingsHomepage
+            .navigateToPage()
+            .mozVerifyOptionSwitchIsNotChecked(SettingsHomepageSelectors.PRIVACY_REPORT_SWITCH)
+            .mozClick(SettingsHomepageSelectors.PRIVACY_REPORT_SWITCH)
+            .mozVerifyOptionSwitchIsChecked(SettingsHomepageSelectors.PRIVACY_REPORT_SWITCH)
+
+        on.home.navigateToPage().mozVerify(HomeSelectors.TRACKERS_BLOCKED_CARD)
     }
 }

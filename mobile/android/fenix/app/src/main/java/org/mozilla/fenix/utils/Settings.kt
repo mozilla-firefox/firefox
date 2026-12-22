@@ -332,12 +332,40 @@ class Settings(
             default = { homescreenSections[HomeScreenSection.PRIVACY_REPORT] == true },
         )
 
+    /** [showPrivacyReportFeature], emitting its current value and then every change. */
+    val showPrivacyReportFeatureFlow: Flow<Boolean> = callbackFlow {
+        val key = appContext.getPreferenceKey(R.string.pref_key_privacy_report)
+        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, changedKey ->
+            if (changedKey == null || changedKey == key) {
+                trySend(showPrivacyReportFeature)
+            }
+        }
+        preferences.registerOnSharedPreferenceChangeListener(listener)
+        send(showPrivacyReportFeature)
+        awaitClose { preferences.unregisterOnSharedPreferenceChangeListener(listener) }
+    }
+        .distinctUntilChanged()
+
     /** Indicates whether or not the privacy report should be shown in the tab manager. */
     var showPrivacyReportInTabManager by
         booleanPreference(
             appContext.getPreferenceKey(R.string.pref_key_privacy_report_tab_manager),
             default = true,
         )
+
+    /** [showPrivacyReportInTabManager], emitting its current value and then every change. */
+    val showPrivacyReportInTabManagerFlow: Flow<Boolean> = callbackFlow {
+        val key = appContext.getPreferenceKey(R.string.pref_key_privacy_report_tab_manager)
+        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, changedKey ->
+            if (changedKey == null || changedKey == key) {
+                trySend(showPrivacyReportInTabManager)
+            }
+        }
+        preferences.registerOnSharedPreferenceChangeListener(listener)
+        send(showPrivacyReportInTabManager)
+        awaitClose { preferences.unregisterOnSharedPreferenceChangeListener(listener) }
+    }
+        .distinctUntilChanged()
 
     private val homescreenSections: Map<HomeScreenSection, Boolean>
         get() = FxNimbus.features.homescreen.value().sectionsEnabled

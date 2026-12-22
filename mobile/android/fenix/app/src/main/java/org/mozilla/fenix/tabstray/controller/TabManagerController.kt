@@ -172,6 +172,9 @@ interface TabManagerController : SyncedTabsController, InactiveTabsController, T
 
     /** Called when the trackers blocked pill is tapped. */
     fun onPrivacyReportTapped()
+
+    /** Called when the user removes the trackers blocked card from the tabs tray. */
+    fun onPrivacyReportRemoved()
 }
 
 /**
@@ -691,6 +694,13 @@ class DefaultTabManagerController(
             TabManagementFragmentDirections.actionTabManagementFragmentToGlobalProtectionsDashboard(
                 customTabSessionId = currentSessionId
             ),
+        )
+    }
+
+    override fun onPrivacyReportRemoved() {
+        settings.showPrivacyReportInTabManager = false
+        TrackingProtection.privacyReportRemoved.record(
+            TrackingProtection.PrivacyReportRemovedExtra(TABS_TRAY_TELEMETRY_SOURCE)
         )
     }
 

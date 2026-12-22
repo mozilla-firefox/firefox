@@ -20,9 +20,11 @@ object HarnessPreferenceState {
     fun descriptors(): List<OwnedPreference> = buildList {
         add("homepage.bookmarks", R.string.pref_key_customization_bookmarks)
         add("homepage.recentTabs", R.string.pref_key_recent_tabs)
+        add("homepage.privacyReport", R.string.pref_key_privacy_report)
         add("homepage.openAfterFourHours", R.string.pref_key_start_on_home_after_four_hours)
         add("homepage.openAlways", R.string.pref_key_start_on_home_always)
         add("homepage.openLastTab", R.string.pref_key_start_on_home_never)
+        add("tabsTray.privacyReport", R.string.pref_key_privacy_report_tab_manager)
         add("toolbar.bottom", R.string.pref_key_toolbar_bottom)
         add("toolbar.expanded", R.string.pref_key_toolbar_expanded)
         add("privateBrowsing.allowScreenshots", R.string.pref_key_allow_screenshots_in_private_mode)

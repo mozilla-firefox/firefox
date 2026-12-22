@@ -193,6 +193,7 @@ private val ignoredItems = setOf(HEADER_ITEM_KEY, SPAN_ITEM_KEY, TAB_GROUP_ONBOA
  * @param contentPadding [PaddingValues] applied around the tabs when displayed in a grid.
  * @param listHorizontalPadding Horizontal padding applied around the tabs when displayed in a list.
  * @param onPrivacyReportTapped Invoked when the trackers blocked pill is tapped.
+ * @param onPrivacyReportRemoved Invoked when the user removes the trackers blocked pill.
  * @param enteringGroupId The id of a group entering composition for the first time, if any. Can be null.
  * @param onGroupEntranceAnimationPlayed Called when a new group's entrance animation is played.
  */
@@ -226,6 +227,7 @@ fun TabLayout(
     contentPadding: PaddingValues = defaultTabLayoutContentPadding(),
     listHorizontalPadding: Dp = tabListPadding,
     onPrivacyReportTapped: (() -> Unit)? = null,
+    onPrivacyReportRemoved: (() -> Unit)? = null,
     enteringGroupId: String? = null,
     onGroupEntranceAnimationPlayed: () -> Unit = {},
 ) {
@@ -253,6 +255,7 @@ fun TabLayout(
             dragAndDropEnabled = dragAndDropEnabled,
             reorderingEnabled = reorderingEnabled,
             onPrivacyReportTapped = onPrivacyReportTapped,
+            onPrivacyReportRemoved = onPrivacyReportRemoved,
             displayTabGroupOnboarding = displayTabGroupOnboarding,
             liveReorderEnabled = liveReorderEnabled,
             enteringGroupId = enteringGroupId,
@@ -283,6 +286,7 @@ fun TabLayout(
             dragAndDropEnabled = dragAndDropEnabled,
             reorderingEnabled = reorderingEnabled,
             onPrivacyReportTapped = onPrivacyReportTapped,
+            onPrivacyReportRemoved = onPrivacyReportRemoved,
             displayTabGroupOnboarding = displayTabGroupOnboarding,
             liveReorderEnabled = liveReorderEnabled,
             enteringGroupId = enteringGroupId,
@@ -320,6 +324,7 @@ private fun TabList(
     header: (@Composable () -> Unit)? = null,
     horizontalPadding: Dp = tabListPadding,
     onPrivacyReportTapped: (() -> Unit)? = null,
+    onPrivacyReportRemoved: (() -> Unit)? = null,
     onGroupEntranceAnimationPlayed: () -> Unit,
     dragProcessingState: TabsTrayState.DragProcessingState = TabsTrayState.DragProcessingState.UNINITIALIZED,
 ) {
@@ -346,6 +351,7 @@ private fun TabList(
             focusEnabled = focusEnabled,
             dragAndDropEnabled = dragAndDropEnabled,
             onPrivacyReportTapped = onPrivacyReportTapped,
+            onPrivacyReportRemoved = onPrivacyReportRemoved,
             displayTabGroupOnboarding = displayTabGroupOnboarding,
             liveReorderEnabled = liveReorderEnabled,
             enteringGroupId = enteringGroupId,
@@ -374,6 +380,7 @@ private fun TabList(
             focusEnabled = true,
             reorderingEnabled = reorderingEnabled,
             onPrivacyReportTapped = onPrivacyReportTapped,
+            onPrivacyReportRemoved = onPrivacyReportRemoved,
             displayTabGroupOnboarding = displayTabGroupOnboarding,
         )
     }
@@ -407,6 +414,7 @@ private fun TabGrid(
     header: (@Composable () -> Unit)? = null,
     contentPadding: PaddingValues = defaultTabLayoutContentPadding(),
     onPrivacyReportTapped: (() -> Unit)? = null,
+    onPrivacyReportRemoved: (() -> Unit)? = null,
     onGroupEntranceAnimationPlayed: () -> Unit,
     dragProcessingState: TabsTrayState.DragProcessingState = TabsTrayState.DragProcessingState.UNINITIALIZED,
 ) {
@@ -433,6 +441,7 @@ private fun TabGrid(
             contentPadding = contentPadding,
             focusEnabled = focusEnabled,
             onPrivacyReportTapped = onPrivacyReportTapped,
+            onPrivacyReportRemoved = onPrivacyReportRemoved,
             liveReorderEnabled = liveReorderEnabled,
             enteringGroupId = enteringGroupId,
             onGroupEntranceAnimationPlayed = onGroupEntranceAnimationPlayed,
@@ -461,6 +470,7 @@ private fun TabGrid(
             focusEnabled = focusEnabled,
             reorderingEnabled = reorderingEnabled,
             onPrivacyReportTapped = onPrivacyReportTapped,
+            onPrivacyReportRemoved = onPrivacyReportRemoved,
         )
     }
 }
@@ -552,6 +562,7 @@ private fun ReorderableTabGrid(
     header: (@Composable () -> Unit)? = null,
     trackersBlockedCount: Int? = null,
     onPrivacyReportTapped: (() -> Unit)? = null,
+    onPrivacyReportRemoved: (() -> Unit)? = null,
 ) {
     val gridState = rememberLazyGridState()
     val tabGridBottomPadding = dimensionResource(id = R.dimen.tab_tray_grid_bottom_padding)
@@ -653,6 +664,7 @@ private fun ReorderableTabGrid(
             tabGridFooter(
                 trackersBlockedCount = trackersBlockedCount,
                 onPrivacyReportTapped = onPrivacyReportTapped,
+                onPrivacyReportRemoved = onPrivacyReportRemoved,
             )
         }
     }
@@ -684,6 +696,7 @@ private fun InteractableTabGrid(
     onTabGroupOnboardingShown: () -> Unit = {},
     header: (@Composable () -> Unit)? = null,
     onPrivacyReportTapped: (() -> Unit)? = null,
+    onPrivacyReportRemoved: (() -> Unit)? = null,
     enteringGroupId: String? = null,
     onGroupEntranceAnimationPlayed: () -> Unit,
     dragProcessingState: TabsTrayState.DragProcessingState,
@@ -814,6 +827,7 @@ private fun InteractableTabGrid(
             tabGridFooter(
                 trackersBlockedCount = trackersBlockedCount,
                 onPrivacyReportTapped = onPrivacyReportTapped,
+                onPrivacyReportRemoved = onPrivacyReportRemoved,
             )
         }
     }
@@ -879,6 +893,7 @@ private fun LazyGridScope.tabGridItems(
 private fun LazyGridScope.tabGridFooter(
     trackersBlockedCount: Int?,
     onPrivacyReportTapped: (() -> Unit)? = null,
+    onPrivacyReportRemoved: (() -> Unit)? = null,
 ) {
     item(key = SPAN_ITEM_KEY, span = { GridItemSpan(maxLineSpan) }) {
         val bottomBarHeight = dimensionResource(id = R.dimen.browser_toolbar_height)
@@ -895,6 +910,7 @@ private fun LazyGridScope.tabGridFooter(
                 TrackersBlockedCard(
                     trackersBlockedCount = trackersBlockedCount,
                     onPrivacyReportTapped = onPrivacyReportTapped,
+                    onRemove = onPrivacyReportRemoved,
                 )
                 Spacer(modifier = Modifier.height(bottomBarHeight + FirefoxTheme.layout.space.static200))
             } else {
@@ -1202,6 +1218,7 @@ private fun InteractableTabList(
     header: (@Composable () -> Unit)? = null,
     horizontalPadding: Dp = tabListPadding,
     onPrivacyReportTapped: (() -> Unit)? = null,
+    onPrivacyReportRemoved: (() -> Unit)? = null,
     enteringGroupId: String?,
     onGroupEntranceAnimationPlayed: () -> Unit,
     dragProcessingState: TabsTrayState.DragProcessingState,
@@ -1307,6 +1324,7 @@ private fun InteractableTabList(
                 onTabGroupOnboardingDismiss = onTabGroupOnboardingDismiss,
                 trackersBlockedCount = trackersBlockedCount,
                 onPrivacyReportTapped = onPrivacyReportTapped,
+                onPrivacyReportRemoved = onPrivacyReportRemoved,
                 enteringGroupId = enteringGroupId,
                 onGroupEntranceAnimationPlayed = onGroupEntranceAnimationPlayed,
                 tabCollectionSemantics = collectionSemantics,
@@ -1340,6 +1358,7 @@ private fun LazyListScope.interactableTabListContent(
     onTabGroupOnboardingDismiss: () -> Unit = {},
     trackersBlockedCount: Int?,
     onPrivacyReportTapped: (() -> Unit)? = null,
+    onPrivacyReportRemoved: (() -> Unit)? = null,
     enteringGroupId: String?,
     onGroupEntranceAnimationPlayed: () -> Unit,
 ) {
@@ -1412,12 +1431,13 @@ private fun LazyListScope.interactableTabListContent(
             )
         }
     }
-    trackersBlockedContent(trackersBlockedCount, onPrivacyReportTapped)
+    trackersBlockedContent(trackersBlockedCount, onPrivacyReportTapped, onPrivacyReportRemoved)
 }
 
 private fun LazyListScope.trackersBlockedContent(
     trackersBlockedCount: Int?,
     onPrivacyReportTapped: (() -> Unit)? = null,
+    onPrivacyReportRemoved: (() -> Unit)? = null,
 ) {
     if (trackersBlockedCount != null) {
         item(key = SPAN_ITEM_KEY) {
@@ -1428,6 +1448,7 @@ private fun LazyListScope.trackersBlockedContent(
                         .wrapContentWidth(Alignment.CenterHorizontally)
                         .padding(top = FirefoxTheme.layout.space.static200),
                 onPrivacyReportTapped = onPrivacyReportTapped,
+                onRemove = onPrivacyReportRemoved,
             )
         }
     }
@@ -1536,6 +1557,7 @@ private fun ReorderableTabList(
     focusEnabled: Boolean = true,
     reorderingEnabled: Boolean = true,
     onPrivacyReportTapped: (() -> Unit)? = null,
+    onPrivacyReportRemoved: (() -> Unit)? = null,
 ) {
     val state = rememberLazyListState()
     val tabListBottomPadding = dimensionResource(id = R.dimen.tab_tray_list_bottom_padding)
@@ -1693,7 +1715,7 @@ private fun ReorderableTabList(
                 }
             }
 
-            trackersBlockedContent(trackersBlockedCount, onPrivacyReportTapped)
+            trackersBlockedContent(trackersBlockedCount, onPrivacyReportTapped, onPrivacyReportRemoved)
         }
     }
 }
