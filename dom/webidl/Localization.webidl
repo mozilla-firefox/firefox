@@ -23,6 +23,11 @@ dictionary L10nIdArgs {
  */
 typedef (UTF8String or L10nIdArgs) L10nKey;
 
+dictionary AttributeNameValue {
+  required UTF8String name;
+  required UTF8String value;
+};
+
 /**
  * L10nMessage is a compound translation unit from Fluent which
  * encodes the value and (optionally) a list of attributes used
@@ -31,12 +36,12 @@ typedef (UTF8String or L10nIdArgs) L10nKey;
  * Most simple imperative translations will only use the `value`,
  * but when building a Message for a UI widget, a combination
  * of a value and attributes will be used.
+ *
+ * Fields:
+ *       value - the formatted value, or null if the message has no value.
+ *  attributes - a sequence of name/value pairs, or null if the message has
+ *               no attributes.
  */
-dictionary AttributeNameValue {
-  required UTF8String name;
-  required UTF8String value;
-};
-
 dictionary L10nMessage {
   UTF8String? value = null;
   sequence<AttributeNameValue>? attributes = null;
@@ -50,19 +55,26 @@ dictionary L10nMessage {
  * translation value for localization identifiers from the
  * resources.
  *
+ * In automation, any localization error causes format methods
+ * to reject their promise with an InvalidStateError,
+ * or to throw it in the synchronous variants.
+ *
  * Methods:
  *    - addResourceIds     - add resources
  *    - removeResourceIds  - remove resources
  *    - formatValue        - format a single value
  *    - formatValues       - format multiple values
  *    - formatMessages     - format multiple compound messages
- *
+ *    - setAsync           - switch a synchronous instance to asynchronous
+ *    - formatValueSync, formatValuesSync, formatMessagesSync
+ *                         - synchronous variants of the format methods,
+ *                           which require the instance to be synchronous
  */
 [Func="mozilla::intl::Localization::IsAPIEnabled", Exposed=Window]
 interface Localization {
   /**
    * Constructor arguments:
-   *    - aResourceids         - a list of localization resource URIs
+   *    - aResourceIds         - a list of localization resource URIs
    *                             which will provide messages for this
    *                             Localization instance.
    *    - aSync                - Specifies if the initial state of the Localization API is synchronous.
@@ -93,6 +105,7 @@ interface Localization {
    * Formats a value of a localization message with a given id.
    * An optional dictionary of arguments can be passed to inform
    * the message formatting logic.
+   * Resolves to null if the message is missing or has no value.
    *
    * Example:
    *    let value = await document.l10n.formatValue("unread-emails", {count: 5});
@@ -102,11 +115,13 @@ interface Localization {
 
   /**
    * Formats values of a list of messages with given ids.
+   * The result has one entry per key, which is null if the message is
+   * missing or has no value.
    *
    * Example:
    *    let values = await document.l10n.formatValues([
    *      {id: "hello-world"},
-   *      {id: "unread-emails", args: {count: 5}
+   *      {id: "unread-emails", args: {count: 5}}
    *    ]);
    *    assert.deepEqual(values, [
    *      "Hello World",
@@ -117,11 +132,15 @@ interface Localization {
 
   /**
    * Formats values and attributes of a list of messages with given ids.
+   * The result has one entry per key, which is null if the message is
+   * missing. For a message that is present, `value` is null if it has no
+   * value, and `attributes` is null if it has no attributes; otherwise
+   * `attributes` is a sequence of {name, value} pairs.
    *
    * Example:
    *    let values = await document.l10n.formatMessages([
    *      {id: "hello-world"},
-   *      {id: "unread-emails", args: {count: 5}
+   *      {id: "unread-emails", args: {count: 5}}
    *    ]);
    *    assert.deepEqual(values, [
    *      {
@@ -130,9 +149,9 @@ interface Localization {
    *      },
    *      {
    *        value: "You have 5 unread emails",
-   *        attributes: {
-   *          tooltip: "Click to select them all"
-   *        }
+   *        attributes: [
+   *          { name: "tooltip", value: "Click to select them all" }
+   *        ]
    *      }
    *    ]);
    */
