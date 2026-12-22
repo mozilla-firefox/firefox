@@ -437,15 +437,25 @@ class Subcell : public Cell {
 template <typename T>
 struct RefPtr {
   bool empty = false;
-  ~RefPtr() {
-    if (!empty) GC();
-  }
+  T* val;
+  RefPtr() : empty(true), val(nullptr) {}
+  RefPtr(T* inval) : empty(false), val(inval) {}
+  ~RefPtr() { reset(); }
+  T* get() { return val; }
   bool forget() {
     empty = true;
     return true;
   }
+  void reset() {
+    if (!empty) GC();
+    empty = true;
+  }
   bool use() { return true; }
-  void assign_with_AddRef(T* aRawPtr) { asm(""); }
+  void assign_with_AddRef(T* aRawPtr) {
+    empty = false;
+    val = aRawPtr;
+    asm("");
+  }
 };
 
 extern bool flipcoin();
@@ -551,6 +561,47 @@ Cell* refptr_test10() {
     v10.forget();
   }
   return ref_unsafe10;
+}
+
+// Swapping values that hold a refcounted pointer cannot drop a refcount to
+// zero, even though their move assignment appears to be able to release (and
+// GC).
+struct RefAndCell {
+  RefPtr<Cell*> ref;
+  float num;
+  RefAndCell(RefAndCell&& other) : ref(other.ref), num(other.num) {
+    other.ref.reset();
+  }
+  RefAndCell& operator=(RefAndCell&& other) {
+    ref = other.ref;
+    other.ref.reset();
+    return *this;
+  }
+};
+
+struct CellOnly {
+  Cell* cell;
+  CellOnly(CellOnly&& other) : cell(other.cell) {}
+  CellOnly& operator=(CellOnly&& other) {
+    GC();
+    cell = other.cell;
+    return *this;
+  }
+};
+
+void swap_refcounted(RefAndCell& a, RefAndCell& b) { std::swap(a, b); }
+void swap_unrefcounted(CellOnly& a, CellOnly& b) {
+  Cell* unsafe_unref = makecell();
+  GC();
+  std::swap(a, b);
+  use(unsafe_unref);
+}
+
+// Outside of a swap, the release in RefAndCell's move assignment can GC.
+void move_assign_refcounted(RefAndCell& a, RefAndCell& b) {
+  Cell* unsafe_refmove = *a.ref.get();
+  a = std::move(b);
+  usecell(unsafe_refmove);
 }
 
 std::pair<bool, AutoCheckCannotGC> pair_returning_function() {

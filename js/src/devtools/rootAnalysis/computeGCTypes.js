@@ -40,6 +40,9 @@ var typeInfo = {
     // RAII types within which we should assume GC is suppressed, eg
     // AutoSuppressGC.
     'GCSuppressors': {},
+
+    // Types that contain a refcounted pointer (eg RefPtr<T>) by value.
+    'RefcountHolders': {},
 };
 
 // Example for SingleGCField:
@@ -694,6 +697,15 @@ for (let csu in typeInfo.GCSuppressors)
     foreachContainingStruct(csu,
                             (holder, typeName) => { typeInfo.GCSuppressors[typeName] = holder },
                             seen);
+
+var seenRefcount = new Set();
+for (const typeName of Object.keys(structureParents)) {
+    if (isRefcountedPointerType(typeName)) {
+        foreachContainingStruct(typeName,
+                                (holder, csu) => { typeInfo.RefcountHolders[csu] = true; },
+                                seenRefcount);
+    }
+}
 
 print(JSON.stringify(typeInfo, null, 4));
 
