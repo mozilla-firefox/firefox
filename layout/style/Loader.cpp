@@ -510,6 +510,8 @@ bool LoaderReusableStyleSheets::FindReusableStyleSheet(
 
 Loader::Loader()
     : mDocument(nullptr),
+      mLoaderPrincipal(nsContentUtils::GetSystemPrincipal()),
+      mPartitionedPrincipal(mLoaderPrincipal),
       mDocumentCompatMode(eCompatibility_FullStandards),
       mReporter(new ConsoleReportCollector()) {}
 
@@ -521,17 +523,25 @@ Loader::Loader(Document* aDocument) : Loader() {
   mIsDocumentAssociated = true;
   mDocumentCompatMode = aDocument->GetCompatibilityMode();
   mSheets = SharedStyleSheetCache::Get();
-  RegisterInSheetCache();
+  DidChangePrincipals();
 }
 
 // Note: no real need to revoke our stylesheet loaded events -- they hold strong
 // references to us, so if we're going away that means they're all done.
 Loader::~Loader() = default;
 
-void Loader::RegisterInSheetCache() {
+void Loader::WillChangePrincipals() {
+  if (mSheets) {
+    DeregisterFromSheetCache();
+  }
+}
+
+void Loader::DidChangePrincipals() {
   MOZ_ASSERT(mDocument);
   MOZ_ASSERT(mSheets);
 
+  mLoaderPrincipal = mDocument->NodePrincipal();
+  mPartitionedPrincipal = mDocument->PartitionedPrincipal();
   mSheets->RegisterLoader(*this);
 }
 
@@ -2395,16 +2405,12 @@ size_t Loader::SizeOfIncludingThis(MallocSizeOf aMallocSizeOf) const {
 
 nsIPrincipal* Loader::LoaderPrincipal() const {
   MOZ_ASSERT(NS_IsMainThread());
-  if (mDocument) {
-    return mDocument->NodePrincipal();
-  }
-  // Loaders without a document do system loads.
-  return nsContentUtils::GetSystemPrincipal();
+  return mLoaderPrincipal;
 }
 
 nsIPrincipal* Loader::PartitionedPrincipal() const {
   MOZ_ASSERT(NS_IsMainThread());
-  return mDocument ? mDocument->PartitionedPrincipal() : LoaderPrincipal();
+  return mPartitionedPrincipal;
 }
 
 bool Loader::ShouldBypassCache() const {
