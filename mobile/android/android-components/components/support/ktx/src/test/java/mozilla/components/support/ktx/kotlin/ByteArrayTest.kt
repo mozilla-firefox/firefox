@@ -17,13 +17,4 @@ class ByteArrayTest {
         assertEquals("416e64726f696420436f6d706f6e656e7473", stringValue.toByteArray().toHexString(36))
         assertEquals("00416e64726f696420436f6d706f6e656e7473", stringValue.toByteArray().toHexString(38))
     }
-
-    @Test
-    fun toSha256Digest() {
-        val stringValue = "Android Components"
-        assertEquals(
-            "d2d01f10a9700b60740bdd20c60839dcf6b82be9e6a02719d564146cbe32d68f",
-            stringValue.toByteArray().toSha256Digest().toHexString(),
-        )
-    }
 }

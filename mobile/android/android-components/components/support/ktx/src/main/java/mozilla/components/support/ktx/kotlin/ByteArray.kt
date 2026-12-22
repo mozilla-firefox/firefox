@@ -6,7 +6,6 @@ package mozilla.components.support.ktx.kotlin
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
-import java.security.MessageDigest
 import mozilla.components.support.base.log.logger.Logger
 
 /** Checks whether the given [test] byte sequence exists at the [offset] of this [ByteArray] */
@@ -52,27 +51,6 @@ fun ByteArray.toBitmap(
         Logger.warn("OutOfMemoryError while decoding byte array", e)
         null
     }
-}
-
-fun ByteArray.toSha256Digest(): ByteArray {
-    return MessageDigest.getInstance("SHA-256").digest(this)
-}
-
-/** @return A SHA-1 digest. */
-fun ByteArray.toSha1Digest(): ByteArray {
-    return MessageDigest.getInstance("SHA-1").digest(this)
-}
-
-/** @return An unpadded byte array, according to PKCS#7. */
-@Suppress("MagicNumber")
-fun ByteArray.pkcs7unpad(): ByteArray {
-    // Last byte tells us the padding length.
-    val paddingLength = this.last()
-    // Padding can't be more than 15 bytes.
-    if (paddingLength in 0..16) {
-        return this.copyOfRange(0, this.size - paddingLength)
-    }
-    return this
 }
 
 fun ByteArray.toHexString(): String {

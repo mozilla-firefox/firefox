@@ -31,10 +31,6 @@ import mozilla.components.support.ktx.android.util.dpToPx
 val View.isRTL: Boolean
     get() = layoutDirection == View.LAYOUT_DIRECTION_RTL
 
-/** Is the horizontal layout direction of this view from Left to Right? */
-val View.isLTR: Boolean
-    get() = layoutDirection == View.LAYOUT_DIRECTION_LTR
-
 /** Tries to focus this view and show the soft input window for it. */
 fun View.showKeyboard() {
     ShowKeyboard(this).post()

@@ -40,10 +40,8 @@ import android.view.accessibility.AccessibilityManager
 import androidx.annotation.AttrRes
 import androidx.annotation.ColorInt
 import androidx.annotation.DimenRes
-import androidx.annotation.DrawableRes
 import androidx.annotation.RequiresApi
 import androidx.annotation.VisibleForTesting
-import androidx.appcompat.content.res.AppCompatResources
 import androidx.core.content.ContextCompat
 import androidx.core.content.ContextCompat.checkSelfPermission
 import androidx.core.content.FileProvider
@@ -446,21 +444,6 @@ fun Context.getStatusBarColor() =
         @Suppress("DEPRECATION") ContextCompat.getColor(this, theme.resolveAttribute(android.R.attr.statusBarColor))
     } else {
         null
-    }
-
-/**
- * Returns a tinted drawable for the given resource ID.
- *
- * @param resId ID of the drawable to load.
- * @param tint Tint color int to apply to the drawable.
- */
-fun Context.getDrawableWithTint(
-    @DrawableRes resId: Int,
-    @ColorInt tint: Int,
-) =
-    AppCompatResources.getDrawable(this, resId)?.apply {
-        mutate()
-        setTint(tint)
     }
 
 /**

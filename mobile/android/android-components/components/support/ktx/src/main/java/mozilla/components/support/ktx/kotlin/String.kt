@@ -8,7 +8,6 @@ package mozilla.components.support.ktx.kotlin
 
 import android.graphics.Bitmap
 import android.net.InetAddresses
-import android.net.Uri
 import android.os.Build
 import android.util.Base64
 import android.util.Patterns
@@ -345,29 +344,11 @@ fun String.urlEncode(): String {
 }
 
 /**
- * Decodes '%'-escaped octets in the given string using the UTF-8 scheme. Replaces invalid octets with the unicode
- * replacement character ("\\uFFFD").
- *
- * @see [Uri.decode]
- */
-fun String.decode(): String = Uri.decode(this)
-
-/**
  * Returns the string if it's length is not higher than @param[maximumLength] or a @param[replacement] string if String
  * length is higher than @param[maximumLength]
  */
 fun String.takeOrReplace(maximumLength: Int, replacement: String): String {
     return if (this.length > maximumLength) replacement else this
-}
-
-/**
- * Returns the extension (without ".") declared in the mime type of this data url. In the event that this data url does
- * not contain a mime type or image extension could be read for any reason [defaultExtension] will be returned
- *
- * @param defaultExtension default extension if one could not be read from the mime type. Default is "jpg".
- */
-fun String.getDataUrlImageExtension(defaultExtension: String = "jpg"): String {
-    return ("data:image\\/([a-zA-Z0-9-.+]+).*").toRegex().find(this)?.groups?.get(1)?.value ?: defaultExtension
 }
 
 /**
