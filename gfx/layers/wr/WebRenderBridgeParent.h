@@ -85,6 +85,8 @@ class WebRenderBridgeParent final : public PWebRenderBridgeParent,
   static already_AddRefed<WebRenderBridgeParent> CreateDestroyed(
       const wr::PipelineId& aPipelineId, nsCString&& aError);
 
+  static void ShutdownRenderIdleCheck();
+
   // Ensures the WebRenderBridgeParent has completed initialization, returning
   // true if successful, or false if initialization failed or the bridge is
   // alreay destroyed. Must only be called from Compositor thread.

@@ -167,6 +167,15 @@ namespace mozilla::layers {
 
 using namespace mozilla::gfx;
 
+static bool sRenderIdleCheckShutdown = false;
+
+/* static */
+void WebRenderBridgeParent::ShutdownRenderIdleCheck() {
+  MOZ_ASSERT(CompositorThreadHolder::IsInCompositorThread());
+  // Idle callbacks must stop before the render thread is destroyed.
+  sRenderIdleCheckShutdown = true;
+}
+
 #ifdef MOZ_MEMORY
 static bool sAllocAsjustmentTaskCancelled = false;
 static bool sIncreasedDirtyPageThreshold = false;
@@ -193,7 +202,7 @@ static void NeedIncreasedMaxDirtyPageModifier() {
 }
 
 static void ResetDirtyPageModifier() {
-  if (!sIncreasedDirtyPageThreshold) {
+  if (sRenderIdleCheckShutdown || !sIncreasedDirtyPageThreshold) {
     return;
   }
 
