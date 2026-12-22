@@ -242,8 +242,10 @@ export class NetworkRequest {
    */
   readAndProcessRequestBody = () => {
     return new lazy.NetworkDataBytes({
-      getBytesValue: () => this.#postData.text,
-      isBase64: this.#postData.isBase64,
+      getBytesValue: () => ({
+        isBase64: this.#postData.isBase64,
+        value: this.#postData.text,
+      }),
     });
   };
 

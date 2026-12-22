@@ -4,7 +4,6 @@
 
 export class NetworkDataBytes {
   #getBytesValue;
-  #isBase64;
 
   /**
    * Common interface used to handle network BytesValue for collected data which
@@ -16,20 +15,41 @@ export class NetworkDataBytes {
    *
    * @param {object} options
    * @param {Function} options.getBytesValue
-   *     A -potentially async- callable which returns the bytes as a string.
-   * @param {boolean} options.isBase64
-   *     Whether this represents a base64-encoded binary data.
+   *     A -potentially async- callable which returns an object with a `value`
+   *     string property holding the bytes, and an `isBase64` boolean property
+   *     set to true if `value` represents base64-encoded binary data.
    */
   constructor(options) {
     this.#getBytesValue = options.getBytesValue;
-    this.#isBase64 = options.isBase64;
   }
 
-  get isBase64() {
-    return this.#isBase64;
-  }
-
+  /**
+   * @returns {Promise<{isBase64: boolean, value: string}>}
+   */
   async getBytesValue() {
     return this.#getBytesValue();
+  }
+}
+
+/**
+ * Serialize bytes as a string if they are valid UTF-8, or as base64 otherwise.
+ *
+ * @see https://w3c.github.io/webdriver-bidi/#serialize-protocol-bytes
+ *
+ * @param {Uint8Array} bytes
+ *     The bytes to serialize.
+ * @returns {{isBase64: boolean, value: string}}
+ *     The serialized bytes.
+ */
+export function serializeBytes(bytes) {
+  const decoder = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
+
+  try {
+    return { isBase64: false, value: decoder.decode(bytes) };
+  } catch (e) {
+    if (!(e instanceof TypeError)) {
+      throw e;
+    }
+    return { isBase64: true, value: bytes.toBase64() };
   }
 }

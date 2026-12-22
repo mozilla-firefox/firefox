@@ -809,13 +809,53 @@ function setEventAsAvailable(resource, networkEvents) {
  */
 async function decodeResponseChunks(chunks, options) {
   const charset = options.charset || null;
-  const { compressionEncodings = [], encodedBodySize, encoding } = options;
+  const { encoding } = options;
+
+  const bytes = await decompressResponseChunks(chunks, options);
+
+  let decodedContent = lazy.NetworkHelper.convertToUnicode(
+    bytesToBinaryString(bytes),
+    charset
+  );
+  if (encoding === "base64") {
+    try {
+      decodedContent = btoa(decodedContent);
+    } catch {
+      // Ignore `btoa` errors because encoding="base64" does not guarantee the
+      // content is actually base64 (loosely based on the mime type not being
+      // a text mime type).
+    }
+  }
+
+  return decodedContent;
+}
+
+/**
+ * Helper to remove the compression encodings from the content of a response
+ * object built by a NetworkResponseListener, without any charset conversion.
+ *
+ * @param {Array<TypedArray>} chunks
+ *     Array of response chunks read via NetUtil.readInputStream.
+ * @param {object} options
+ * @param {Array<string>} options.compressionEncodings
+ *     Array of compression encodings applied to the response.
+ * @param {number} options.encodedBodySize
+ *     The total size of the encoded response.
+ * @returns {Promise<Uint8Array>}
+ *     The decompressed content.
+ */
+async function decompressResponseChunks(chunks, options) {
+  const { compressionEncodings = [], encodedBodySize } = options;
 
   const bytes = new Uint8Array(encodedBodySize);
   let offset = 0;
   for (const chunk of chunks) {
     bytes.set(new Uint8Array(chunk), offset);
     offset += chunk.byteLength;
+  }
+
+  if (!compressionEncodings.length) {
+    return bytes;
   }
 
   const ArrayBufferInputStream = Components.Constructor(
@@ -829,42 +869,25 @@ async function decodeResponseChunks(chunks, options) {
     bytes.byteLength
   );
 
-  let decodedContent;
-  if (compressionEncodings.length) {
-    decodedContent = await decodeCompressedStream(
-      bodyStream,
-      bytes.byteLength,
-      compressionEncodings,
-      charset
-    );
-  } else {
-    decodedContent = decodeUncompressedStream(
-      bodyStream,
-      bytes.byteLength,
-      charset
-    );
-  }
-
-  decodedContent = lazy.NetworkHelper.convertToUnicode(decodedContent, charset);
-  if (encoding === "base64") {
-    try {
-      decodedContent = btoa(decodedContent);
-    } catch {
-      // Ignore `btoa`` errors because encoding="base64" does not guarantee the
-      // content is actually base64 (loosely based on the mime type not being
-      // a text mime type).
-    }
-  }
-
-  return decodedContent;
+  return decodeCompressedStream(
+    bodyStream,
+    bytes.byteLength,
+    compressionEncodings
+  );
 }
 
-function decodeUncompressedStream(stream, length) {
-  const sis = Cc["@mozilla.org/scriptableinputstream;1"].createInstance(
-    Ci.nsIScriptableInputStream
-  );
-  sis.init(stream);
-  return sis.readBytes(length);
+function bytesToBinaryString(bytes) {
+  // `bytes` might be a very large array, chunk calls to fromCharCode to avoid
+  // "RangeError: too many arguments provided for a function call".
+  const CHUNK_SIZE = 65536;
+  let result = "";
+  for (let i = 0; i < bytes.length; i += CHUNK_SIZE) {
+    result += String.fromCharCode.apply(
+      null,
+      bytes.subarray(i, i + CHUNK_SIZE)
+    );
+  }
+  return result;
 }
 
 async function decodeCompressedStream(stream, length, encodings) {
@@ -880,15 +903,7 @@ async function decodeCompressedStream(stream, length, encodings) {
         _length,
         data
       ) {
-        // `data`` might be a very large array, chunk calls to fromCharCode to
-        // avoid "RangeError: too many arguments provided for a function call".
-        const CHUNK_SIZE = 65536;
-        let result = "";
-        for (let i = 0; i < data.length; i += CHUNK_SIZE) {
-          const chunk = data.slice(i, i + CHUNK_SIZE);
-          result += String.fromCharCode.apply(null, chunk);
-        }
-        resolve(result);
+        resolve(new Uint8Array(data));
       },
     });
   });
@@ -944,6 +959,7 @@ function removeChromeFrames(stacktrace) {
 export const NetworkUtils = {
   ACCEPTED_COMPRESSION_ENCODINGS,
   decodeResponseChunks,
+  decompressResponseChunks,
   fetchRequestHeadersAndCookies,
   fetchResponseHeadersAndCookies,
   getBlockedReason,

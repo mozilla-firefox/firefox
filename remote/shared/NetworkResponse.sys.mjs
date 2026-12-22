@@ -8,6 +8,7 @@ ChromeUtils.defineESModuleGetters(lazy, {
     "resource://devtools/shared/network-observer/NetworkUtils.sys.mjs",
 
   NetworkDataBytes: "chrome://remote/content/shared/NetworkDataBytes.sys.mjs",
+  serializeBytes: "chrome://remote/content/shared/NetworkDataBytes.sys.mjs",
 });
 
 const NEWLINE_MERGED_HEADERS = [
@@ -210,20 +211,21 @@ export class NetworkResponse {
     return new lazy.NetworkDataBytes({
       getBytesValue: async () => {
         if (responseContent.isContentEncoded) {
-          return lazy.NetworkUtils.decodeResponseChunks(
+          const bytes = await lazy.NetworkUtils.decompressResponseChunks(
             responseContent.encodedData,
             {
-              // Should always attempt to decode as UTF-8.
-              charset: "UTF-8",
               compressionEncodings: responseContent.compressionEncodings,
               encodedBodySize: responseContent.encodedBodySize,
-              encoding: responseContent.encoding,
             }
           );
+          return lazy.serializeBytes(bytes);
         }
-        return responseContent.text;
+
+        return {
+          isBase64: responseContent.encoding === "base64",
+          value: responseContent.text,
+        };
       },
-      isBase64: responseContent.encoding === "base64",
     });
   };
 
