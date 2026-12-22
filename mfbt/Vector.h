@@ -7,6 +7,7 @@
 #ifndef mozilla_Vector_h
 #define mozilla_Vector_h
 
+#include <bit>
 #include <new>  // for placement new
 #include <type_traits>
 #include <utility>
@@ -17,6 +18,7 @@
 #include "mozilla/Attributes.h"
 #include "mozilla/CheckedArithmetic.h"
 #include "mozilla/Likely.h"
+#include "mozilla/Literals.h"
 #include "mozilla/MathAlgorithms.h"
 #include "mozilla/MemoryReporting.h"
 #include "mozilla/OperatorNewExtensions.h"
@@ -31,15 +33,41 @@ class Vector;
 
 namespace detail {
 
+constexpr size_t kGuardRoomThreshold = 1_MiB;
+constexpr size_t kGuardRoom = 16_KiB;
+
+/*
+ * RoundUpPow2(aTarget), except that allocations of kGuardRoomThreshold or more
+ * stop kGuardRoom short of it if aMinSize still fits, so that the allocator's
+ * trailing guard page does not spill into an extra MiB of address space, on
+ * systems with pages of up to 16 KiB.
+ */
+constexpr size_t RoundUpPow2LeavingGuardRoom(size_t aTarget, size_t aMinSize) {
+  size_t size = RoundUpPow2(aTarget);
+  if (size >= kGuardRoomThreshold) {
+    size_t shortened = size - kGuardRoom;
+    if (shortened >= aMinSize) {
+      size = shortened;
+    }
+  }
+  return size;
+}
+
+constexpr size_t RoundUpPow2LeavingGuardRoom(size_t aMinSize) {
+  return RoundUpPow2LeavingGuardRoom(aMinSize, aMinSize);
+}
+
 /*
  * Check that the given capacity wastes the minimal amount of space if
  * allocated on the heap. This means that aCapacity*EltSize is as close to a
- * power-of-two as possible. growStorageBy() is responsible for ensuring this.
+ * power-of-two as possible, leaving room for a guard page if huge (see
+ * RoundUpPow2LeavingGuardRoom). growStorageBy() is responsible for ensuring
+ * this.
  */
 template <size_t EltSize>
 bool CapacityHasExcessSpace(size_t aCapacity) {
   size_t size = aCapacity * EltSize;
-  return RoundUpPow2(size) - size >= EltSize;
+  return RoundUpPow2LeavingGuardRoom(size) - size >= EltSize;
 }
 
 /*
@@ -64,11 +92,12 @@ bool CapacityHasExcessSpace(size_t aCapacity) {
 template <size_t EltSize>
 inline size_t GrowEltsByDoubling(size_t aOldElts, size_t aIncr) {
   /*
-   * When choosing a new capacity, its size in bytes should is as close to 2**N
+   * When choosing a new capacity, its size in bytes should be as close to 2**N
    * bytes as possible.  2**N-sized requests are best because they are unlikely
    * to be rounded up by the allocator.  Asking for a 2**N number of elements
    * isn't as good, because if EltSize is not a power-of-two that would
-   * result in a non-2**N request size.
+   * result in a non-2**N request size.  Huge requests stay a little under 2**N
+   * to leave room for the allocator's guard page.
    */
 
   if (aIncr == 1) {
@@ -94,14 +123,13 @@ inline size_t GrowEltsByDoubling(size_t aOldElts, size_t aIncr) {
 
     /*
      * If we reach here, the existing capacity will have a size that is already
-     * as close to 2^N as sizeof(T) will allow.  Just double the capacity, and
-     * then there might be space for one more element.
+     * as close to 2^N as sizeof(T) will allow.  Just double its size.  The
+     * doubled size is only a target, so huge buffers always leave room for the
+     * guard page.
      */
-    size_t newElts = aOldElts * 2;
-    if (CapacityHasExcessSpace<EltSize>(newElts)) {
-      newElts += 1;
-    }
-    return newElts;
+    size_t newSize = RoundUpPow2LeavingGuardRoom(aOldElts * 2 * EltSize,
+                                                 (aOldElts + 1) * EltSize);
+    return newSize / EltSize;
   }
 
   /* This case occurs in ~2% of the calls to Vector::growStorageBy. */
@@ -115,8 +143,18 @@ inline size_t GrowEltsByDoubling(size_t aOldElts, size_t aIncr) {
     return 0;
   }
 
-  size_t newMinSize = newMinCap * EltSize;
-  size_t newSize = RoundUpPow2(newMinSize);
+  size_t newSize = RoundUpPow2LeavingGuardRoom(newMinCap * EltSize);
+
+  /*
+   * A buffer that already holds at least half of a power of two should not
+   * grow to exactly that power of two because it no longer fits the margin,
+   * but take the next step.
+   */
+  if (newSize >= kGuardRoomThreshold && std::has_single_bit(newSize) &&
+      aOldElts * EltSize >= newSize / 2) {
+    newSize = 2 * newSize - kGuardRoom;
+  }
+
   return newSize / EltSize;
 };
 
@@ -1083,7 +1121,8 @@ MOZ_NEVER_INLINE bool Vector<T, N, AP>::growStorageBy(size_t aIncr) {
 
   if (aIncr == 1 && usingInlineStorage()) {
     /* This case occurs in ~70--80% of the calls to this function. */
-    constexpr size_t newSize = RoundUpPow2((kInlineCapacity + 1) * sizeof(T));
+    constexpr size_t newSize =
+        detail::RoundUpPow2LeavingGuardRoom((kInlineCapacity + 1) * sizeof(T));
     static_assert(newSize / sizeof(T) > 0,
                   "overflow when exceeding inline Vector storage");
     newCap = newSize / sizeof(T);
