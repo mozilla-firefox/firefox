@@ -452,26 +452,44 @@ void SheetLoadData::StartPendingLoad() {
                      Loader::TriggeringPendingLoad::Yes);
 }
 
+class SheetLoadAndUnblockEvent final : public AsyncEventDispatcher {
+ public:
+  SheetLoadAndUnblockEvent(nsINode* aTarget, bool aFailed, bool aLoadBlocking)
+      : AsyncEventDispatcher(aTarget, aFailed ? u"error"_ns : u"load"_ns,
+                             CanBubble::eNo, ChromeOnlyDispatch::eNo),
+        mDoc(aTarget->OwnerDoc()),
+        mLoadBlocking(aLoadBlocking) {
+    if (mLoadBlocking) {
+      mDoc->BlockOnload();
+    }
+  }
+
+ private:
+  ~SheetLoadAndUnblockEvent() {
+    // https://html.spec.whatwg.org/#render-blocking-mechanism
+    // Unblock rendering once the sheet loads or fails.
+    if (auto* element = Element::FromEventTarget(*mTarget)) {
+      mDoc->UnblockRendering(*element);
+    }
+    if (mLoadBlocking) {
+      mDoc->UnblockOnload(true);
+    }
+  }
+
+  RefPtr<Document> mDoc;
+  const bool mLoadBlocking;
+};
+
 already_AddRefed<AsyncEventDispatcher>
-SheetLoadData::PrepareLoadEventIfNeeded() {
+SheetLoadData::PrepareLoadEventAndRenderUnblockIfNeeded() {
   nsCOMPtr<nsINode> node = mSheet->GetOwnerNode();
   if (!node) {
     return nullptr;
   }
   MOZ_ASSERT(!RootLoadData().IsLinkRelPreloadOrEarlyHint(),
              "rel=preload handled elsewhere");
-  RefPtr<AsyncEventDispatcher> dispatcher;
-  if (BlocksLoadEvent()) {
-    dispatcher = new LoadBlockingAsyncEventDispatcher(
-        node, mLoadFailed ? u"error"_ns : u"load"_ns, CanBubble::eNo,
-        ChromeOnlyDispatch::eNo);
-  } else {
-    // Fire the load event on the link, but don't block the document load.
-    dispatcher =
-        new AsyncEventDispatcher(node, mLoadFailed ? u"error"_ns : u"load"_ns,
-                                 CanBubble::eNo, ChromeOnlyDispatch::eNo);
-  }
-  return dispatcher.forget();
+  return MakeAndAddRef<SheetLoadAndUnblockEvent>(node, !!mLoadFailed,
+                                                 BlocksLoadEvent());
 }
 
 nsINode* SheetLoadData::GetRequestingNode() const {
@@ -1594,20 +1612,13 @@ void Loader::NotifyObservers(SheetLoadData& aData, nsresult aStatus,
                              bool aCanFireEvents) {
   aData.mSheet->PropagateUseCountersTo(mDocument);
 
-  // https://html.spec.whatwg.org/#render-blocking-mechanism
-  // Unblock rendering once the sheet loads or fails.
-  if (nsINode* owner = aData.mSheet->GetOwnerNode();
-      mDocument && owner && owner->IsElement()) {
-    mDocument->UnblockRendering(*owner->AsElement());
-  }
-
   if (MaybePutIntoLoadsPerformed(aData) &&
       aData.mShouldEmulateNotificationsForCachedLoad) {
     NotifyObserversForCachedSheet(aData);
     AddPerformanceEntryForCachedSheet(aData);
   }
 
-  RefPtr loadDispatcher = aData.PrepareLoadEventIfNeeded();
+  RefPtr loadDispatcher = aData.PrepareLoadEventAndRenderUnblockIfNeeded();
   if (aData.mURI) {
     aData.NotifyStop(aStatus);
     // NOTE(emilio): DecrementOngoingLoadCountAndMaybeUnblockOnload() needs to
