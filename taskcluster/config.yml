@@ -327,6 +327,7 @@ treeherder:
         'feature-example': 'feature-example'
         'feature-findinpage': 'feature-findinpage'
         'feature-fxsuggest': 'feature-fxsuggest'
+        'feature-google-data-impor': 'feature-google-data-import'
         'feature-importer': 'feature-importer'
         'feature-listentopage': 'feature-listentopage'
         'feature-intent': 'feature-intent'

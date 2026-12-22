@@ -1,0 +1,28 @@
+{
+  "manifest_version": 2,
+  "name": "Web Flow Runner Sample",
+  "version": "${version}",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "web-flow-runner@mozilla.org"
+    }
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://takeout.google.com/*",
+        "https://accounts.google.com/*"
+      ],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "permissions": [
+    "mozillaAddons",
+    "geckoViewAddons",
+    "nativeMessaging",
+    "nativeMessagingFromContent",
+    "https://takeout.google.com/*",
+    "https://accounts.google.com/*"
+  ]
+}

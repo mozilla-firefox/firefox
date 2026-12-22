@@ -1,0 +1,37 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+import static org.mozilla.conventions.BuildConfigKt.updateExtensionVersion
+
+plugins {
+    id 'com.android.library'
+}
+
+android {
+    namespace = 'mozilla.components.feature.googledataimport'
+}
+
+tasks.register("updateWebFlowRunnerExtensionVersion", Copy) { task ->
+    updateExtensionVersion(task, 'src/main/assets/extensions/web_flow_runner', rootProject.ext.config.componentsVersion)
+}
+
+// Make sure DAGP asset-source exploding happens after ExtensionVersion tasks
+tasks.matching { it.name.startsWith("explodeAssetSource") }.configureEach { t ->
+    t.dependsOn(tasks.named("updateWebFlowRunnerExtensionVersion"))
+}
+
+dependencies {
+    implementation project(':components:browser-state')
+    implementation project(':components:feature-webflow')
+    implementation project(':components:lib-state')
+
+    implementation libs.androidx.lifecycle.runtime
+    implementation libs.kotlinx.coroutines
+}
+
+apply from: '../../../common-config.gradle'
+apply from: '../../../publish.gradle'
+ext.configurePublish(config.componentsGroupId, project.name, project.ext.description)
+
+preBuild.dependsOn updateWebFlowRunnerExtensionVersion

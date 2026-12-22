@@ -1151,6 +1151,26 @@ projects:
     - components:ui-icons
     - components:ui-tabcounter
     - components:ui-widgets
+  components:feature-google-data-import:
+    description: Component facilitating import of user data from Google.
+    path: components/feature/google-data-import
+    publish: false
+    upstream_dependencies:
+    - components:browser-state
+    - components:concept-awesomebar
+    - components:concept-base
+    - components:concept-engine
+    - components:concept-fetch
+    - components:concept-storage
+    - components:concept-storage-bookmarks
+    - components:feature-webflow
+    - components:lib-publicsuffixlist
+    - components:lib-state
+    - components:support-base
+    - components:support-ktx
+    - components:support-utils
+    - components:support-webextensions
+    - components:tooling-lint
   components:feature-importer:
     description: A feature that handles importing bookmarks and passwords.
     path: components/feature/importer

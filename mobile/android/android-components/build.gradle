@@ -140,6 +140,7 @@ if (findProject(":geckoview") == null && !tasks.names.contains("clean")) {
 tasks.named("detektBaseline").configure {
     dependsOn(":components:browser-icons:updateBuiltInExtensionVersion")
     dependsOn(":components:feature-accounts:updateBuiltInExtensionVersion")
+    dependsOn(":components:feature-google-data-import:updateWebFlowRunnerExtensionVersion")
     dependsOn(":components:feature-readerview:updateBuiltInExtensionVersion")
     dependsOn(":components:feature-search:updateAdsExtensionVersion")
     dependsOn(":components:feature-search:updateCookiesExtensionVersion")
