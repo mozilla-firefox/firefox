@@ -445,7 +445,6 @@ class LoadInfo final : public nsILoadInfo {
   }
 
   void UpdateParentAddressSpaceInfo();
-  MOZ_NEVER_INLINE void ReleaseMembers();
 
   // if you add a member, please also update the copy constructor and consider
   // if it should be merged from parent channel through
