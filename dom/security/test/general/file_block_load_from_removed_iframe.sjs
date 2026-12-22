@@ -15,6 +15,11 @@ function handleRequest(request, response) {
   hits.push(query);
   setState("hits", JSON.stringify(hits));
 
+  if (query == "EventSource") {
+    response.setHeader("Content-Type", "text/event-stream", false);
+    response.write("data: hello\n\n");
+    return;
+  }
   response.setHeader("Content-Type", "text/plain", false);
   response.write("hello");
 }

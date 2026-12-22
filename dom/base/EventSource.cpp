@@ -1024,6 +1024,8 @@ nsresult EventSourceImpl::InitChannelAndRequestEventSource(
     return NS_ERROR_ABORT;
   }
 
+  auto failConnection = MakeScopeExit([&] { DispatchFailConnection(); });
+
   bool isValidScheme = net::SchemeIsHttpOrHttps(mSrc);
 
   MOZ_ASSERT_IF(mIsMainThread, aEventTargetAccessAllowed);
@@ -1038,7 +1040,6 @@ nsresult EventSourceImpl::InitChannelAndRequestEventSource(
   }()
                                           : NS_OK;
   if (NS_FAILED(rv) || !isValidScheme) {
-    DispatchFailConnection();
     return NS_ERROR_DOM_SECURITY_ERR;
   }
 
@@ -1126,12 +1127,10 @@ nsresult EventSourceImpl::InitChannelAndRequestEventSource(
 
   // Start reading from the channel
   rv = mHttpChannel->AsyncOpen(this);
-  if (NS_FAILED(rv)) {
-    DispatchFailConnection();
-    return rv;
-  }
+  NS_ENSURE_SUCCESS(rv, rv);
 
-  return rv;
+  failConnection.release();
+  return NS_OK;
 }
 
 void EventSourceImpl::AnnounceConnection() {

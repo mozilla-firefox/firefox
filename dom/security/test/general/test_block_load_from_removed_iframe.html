@@ -20,6 +20,7 @@ add_setup(async () => {
   let {contentWindow} = iframe;
   references.navigator = contentWindow.navigator;
   references.WebSocket = contentWindow.WebSocket;
+  references.EventSource = contentWindow.EventSource;
   references.XMLHttpRequest = contentWindow.XMLHttpRequest;
   references.fetch = contentWindow.fetch;
 
@@ -47,6 +48,12 @@ add_task(async function WebSocket() {
     error = e;
   }
   ok(/NS_ERROR_CONTENT_BLOCKED/.test(error), `WebSocket was blocked: ${error}`);
+});
+
+add_task(async function EventSource() {
+  let es = new references.EventSource(`${SERVER}?EventSource`);
+  await new Promise(resolve => (es.onerror = resolve));
+  is(es.readyState, es.CLOSED, "EventSource was closed");
 });
 
 add_task(async function XMLHttpRequest() {
