@@ -46,11 +46,11 @@ class DOMSVGAnimatedNumberList final : public nsWrapperCache {
    * for a given internal SVGAnimatedNumberList object. The factory takes care
    * of caching the object that it returns so that the same object can be
    * returned for the given SVGAnimatedNumberList each time it is requested.
-   * The cached object is only removed from the cache when it is destroyed due
-   * to there being no more references to it or to any of its descendant
-   * objects. If that happens, any subsequent call requesting the DOM wrapper
-   * for the SVGAnimatedNumberList will naturally result in a new
-   * DOMSVGAnimatedNumberList being returned.
+   * The cached object is only removed from the cache when it is destroyed, or
+   * unlinked by the cycle collector, due to there being no more references to
+   * it or to any of its descendant objects. If that happens, any subsequent
+   * call requesting the DOM wrapper for the SVGAnimatedNumberList will
+   * naturally result in a new DOMSVGAnimatedNumberList being returned.
    */
   static already_AddRefed<DOMSVGAnimatedNumberList> GetDOMWrapper(
       SVGAnimatedNumberList* aList, dom::SVGElement* aElement,
@@ -105,6 +105,9 @@ class DOMSVGAnimatedNumberList final : public nsWrapperCache {
         mAttrEnum(aAttrEnum) {}
 
   ~DOMSVGAnimatedNumberList();
+
+  // Called from Unlink and the destructor.
+  void RemoveFromTearoffTable();
 
   /// Get a reference to this DOM wrapper object's internal counterpart.
   SVGAnimatedNumberList& InternalAList();

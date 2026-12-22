@@ -69,6 +69,9 @@ class SVGRect final : public nsWrapperCache {
  private:
   virtual ~SVGRect();
 
+  // Called from Unlink and the destructor.
+  void RemoveFromTearoffTable();
+
   // If we're actually representing a viewBox rect then our value
   // will come from that element's viewBox attribute's value.
   SVGAnimatedViewBox* mVal;  // kept alive because it belongs to content

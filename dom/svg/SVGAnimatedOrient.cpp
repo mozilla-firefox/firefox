@@ -245,15 +245,22 @@ already_AddRefed<DOMSVGAngle> SVGAnimatedOrient::ToDOMAnimVal(
 }
 
 DOMSVGAngle::~DOMSVGAngle() {
+  RemoveFromTearoffTable();
+  if (mType == AngleType::CreatedValue) {
+    delete mVal;
+  }
+}
+
+void DOMSVGAngle::RemoveFromTearoffTable() {
   switch (mType) {
     case AngleType::BaseValue:
-      sBaseSVGAngleTearoffTable.RemoveTearoff(mVal);
+      sBaseSVGAngleTearoffTable.RemoveTearoff(mVal, this);
       break;
     case AngleType::AnimValue:
-      sAnimSVGAngleTearoffTable.RemoveTearoff(mVal);
+      sAnimSVGAngleTearoffTable.RemoveTearoff(mVal, this);
       break;
     default:
-      delete mVal;
+      break;
   }
 }
 
@@ -423,12 +430,18 @@ SVGAnimatedOrient::ToDOMAnimatedEnum(SVGElement* aSVGElement) {
   return domAnimatedEnum.forget();
 }
 
-DOMSVGAnimatedAngle::~DOMSVGAnimatedAngle() {
-  sSVGAnimatedAngleTearoffTable.RemoveTearoff(mVal);
+DOMSVGAnimatedAngle::~DOMSVGAnimatedAngle() { RemoveFromTearoffTable(); }
+
+void DOMSVGAnimatedAngle::RemoveFromTearoffTable() {
+  sSVGAnimatedAngleTearoffTable.RemoveTearoff(mVal, this);
 }
 
 SVGAnimatedOrient::DOMAnimatedEnum::~DOMAnimatedEnum() {
-  sSVGAnimatedOrientEnumTearoffTable.RemoveTearoff(mVal);
+  RemoveFromTearoffTable();
+}
+
+void SVGAnimatedOrient::DOMAnimatedEnum::RemoveFromTearoffTable() {
+  sSVGAnimatedOrientEnumTearoffTable.RemoveTearoff(mVal, this);
 }
 
 std::unique_ptr<SMILAttr> SVGAnimatedOrient::ToSMILAttr(

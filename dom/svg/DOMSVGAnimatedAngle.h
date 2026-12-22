@@ -34,6 +34,9 @@ class DOMSVGAnimatedAngle final : public nsWrapperCache {
  protected:
   ~DOMSVGAnimatedAngle();
 
+  // Called from Unlink and the destructor.
+  void RemoveFromTearoffTable();
+
   SVGAnimatedOrient* mVal;  // kept alive because it belongs to content
   RefPtr<SVGElement> mSVGElement;
 };

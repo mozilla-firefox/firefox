@@ -100,6 +100,9 @@ class DOMSVGPreserveAspectRatio final : public nsWrapperCache {
  protected:
   ~DOMSVGPreserveAspectRatio();
 
+  // Called from Unlink and the destructor.
+  void RemoveFromTearoffTable();
+
   SVGAnimatedPreserveAspectRatio*
       mVal;  // kept alive because it belongs to mSVGElement
   RefPtr<SVGElement> mSVGElement;

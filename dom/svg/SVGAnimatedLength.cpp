@@ -573,8 +573,10 @@ already_AddRefed<DOMSVGAnimatedLength> SVGAnimatedLength::ToDOMAnimatedLength(
   return svgAnimatedLength.forget();
 }
 
-DOMSVGAnimatedLength::~DOMSVGAnimatedLength() {
-  sSVGAnimatedLengthTearoffTable.RemoveTearoff(mVal);
+DOMSVGAnimatedLength::~DOMSVGAnimatedLength() { RemoveFromTearoffTable(); }
+
+void DOMSVGAnimatedLength::RemoveFromTearoffTable() {
+  sSVGAnimatedLengthTearoffTable.RemoveTearoff(mVal, this);
 }
 
 std::unique_ptr<SMILAttr> SVGAnimatedLength::ToSMILAttr(

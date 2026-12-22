@@ -52,6 +52,9 @@ class DOMSVGAngle final : public nsWrapperCache {
  protected:
   ~DOMSVGAngle();
 
+  // Called from Unlink and the destructor.
+  void RemoveFromTearoffTable();
+
   SVGAnimatedOrient* mVal;  // if mType is CreatedValue, we own the angle.
                             // Otherwise, the element does.
   RefPtr<SVGElement> mSVGElement;

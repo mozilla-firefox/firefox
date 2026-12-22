@@ -141,7 +141,11 @@ SVGAnimatedEnumeration::ToDOMAnimatedEnum(SVGElement* aSVGElement) {
 }
 
 SVGAnimatedEnumeration::DOMAnimatedEnum::~DOMAnimatedEnum() {
-  sSVGAnimatedEnumTearoffTable.RemoveTearoff(mVal);
+  RemoveFromTearoffTable();
+}
+
+void SVGAnimatedEnumeration::DOMAnimatedEnum::RemoveFromTearoffTable() {
+  sSVGAnimatedEnumTearoffTable.RemoveTearoff(mVal, this);
 }
 
 std::unique_ptr<SMILAttr> SVGAnimatedEnumeration::ToSMILAttr(

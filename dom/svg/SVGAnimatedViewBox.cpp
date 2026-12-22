@@ -211,13 +211,15 @@ MovingNotNull<RefPtr<SVGRect>> SVGAnimatedViewBox::ToDOMBaseVal(
   return WrapMovingNotNull(std::move(domBaseVal));
 }
 
-SVGRect::~SVGRect() {
+SVGRect::~SVGRect() { RemoveFromTearoffTable(); }
+
+void SVGRect::RemoveFromTearoffTable() {
   switch (mType) {
     case RectType::BaseValue:
-      sBaseSVGViewBoxTearoffTable.RemoveTearoff(mVal);
+      sBaseSVGViewBoxTearoffTable.RemoveTearoff(mVal, this);
       break;
     case RectType::AnimValue:
-      sAnimSVGViewBoxTearoffTable.RemoveTearoff(mVal);
+      sAnimSVGViewBoxTearoffTable.RemoveTearoff(mVal, this);
       break;
     default:
       break;

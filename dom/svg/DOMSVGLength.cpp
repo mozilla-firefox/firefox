@@ -99,7 +99,7 @@ void DOMSVGLength::CleanupWeakRefs() {
     if (MOZ_LIKELY(svg)) {
       auto& table = mIsAnimValItem ? sAnimSVGLengthTearOffTable
                                    : sBaseSVGLengthTearOffTable;
-      table.RemoveTearoff(svg->GetAnimatedLength(mAttrEnum));
+      table.RemoveTearoff(svg->GetAnimatedLength(mAttrEnum), this);
       mIsInTearoffTable = false;
     }
   }

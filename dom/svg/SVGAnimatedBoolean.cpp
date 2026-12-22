@@ -133,8 +133,10 @@ SVGAnimatedBoolean::ToDOMAnimatedBoolean(SVGElement* aSVGElement) {
   return domAnimatedBoolean.forget();
 }
 
-DOMSVGAnimatedBoolean::~DOMSVGAnimatedBoolean() {
-  SVGAnimatedBooleanTearoffTable().RemoveTearoff(mVal);
+DOMSVGAnimatedBoolean::~DOMSVGAnimatedBoolean() { RemoveFromTearoffTable(); }
+
+void DOMSVGAnimatedBoolean::RemoveFromTearoffTable() {
+  SVGAnimatedBooleanTearoffTable().RemoveTearoff(mVal, this);
 }
 
 std::unique_ptr<SMILAttr> SVGAnimatedBoolean::ToSMILAttr(

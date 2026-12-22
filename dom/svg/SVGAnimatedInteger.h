@@ -65,6 +65,7 @@ class SVGAnimatedInteger {
     DOMAnimatedInteger(SVGAnimatedInteger* aVal, SVGElement* aSVGElement)
         : dom::DOMSVGAnimatedInteger(aSVGElement), mVal(aVal) {}
     virtual ~DOMAnimatedInteger();
+    void RemoveFromTearoffTable() override;
 
     SVGAnimatedInteger* mVal;  // kept alive because it belongs to content
 

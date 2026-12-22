@@ -71,7 +71,11 @@ DOMSVGAnimatedNumberList* DOMSVGAnimatedNumberList::GetDOMWrapperIfExists(
 DOMSVGAnimatedNumberList::~DOMSVGAnimatedNumberList() {
   // Script no longer has any references to us, to our base/animVal objects, or
   // to any of their list items.
-  SVGAnimatedNumberListTearoffTable().RemoveTearoff(&InternalAList());
+  RemoveFromTearoffTable();
+}
+
+void DOMSVGAnimatedNumberList::RemoveFromTearoffTable() {
+  SVGAnimatedNumberListTearoffTable().RemoveTearoff(&InternalAList(), this);
 }
 
 void DOMSVGAnimatedNumberList::InternalBaseValListWillChangeTo(

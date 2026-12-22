@@ -92,7 +92,7 @@ void DOMSVGPointList::RemoveFromTearoffTable() {
   if (mIsInTearoffTable) {
     void* key = mIsAnimValList ? InternalAList().GetAnimValKey()
                                : InternalAList().GetBaseValKey();
-    SVGPointListTearoffTable().RemoveTearoff(key);
+    SVGPointListTearoffTable().RemoveTearoff(key, this);
     mIsInTearoffTable = false;
   }
 }

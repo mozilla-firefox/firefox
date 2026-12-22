@@ -77,6 +77,7 @@ class SVGAnimatedEnumeration {
     DOMAnimatedEnum(SVGAnimatedEnumeration* aVal, SVGElement* aSVGElement)
         : dom::DOMSVGAnimatedEnumeration(aSVGElement), mVal(aVal) {}
     virtual ~DOMAnimatedEnum();
+    void RemoveFromTearoffTable() override;
 
     SVGAnimatedEnumeration* mVal;  // kept alive because it belongs to content
 

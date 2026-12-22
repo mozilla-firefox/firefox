@@ -43,7 +43,7 @@ class SVGAnimatedClassOrString {
   already_AddRefed<dom::DOMSVGAnimatedString> ToDOMAnimatedString(
       SVGElement* aSVGElement);
 
-  void RemoveTearoff();
+  void RemoveTearoff(dom::DOMSVGAnimatedString* aTearoff);
 };
 
 }  // namespace mozilla

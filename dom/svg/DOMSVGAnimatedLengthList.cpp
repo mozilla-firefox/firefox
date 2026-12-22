@@ -71,7 +71,11 @@ DOMSVGAnimatedLengthList* DOMSVGAnimatedLengthList::GetDOMWrapperIfExists(
 DOMSVGAnimatedLengthList::~DOMSVGAnimatedLengthList() {
   // Script no longer has any references to us, to our base/animVal objects, or
   // to any of their list items.
-  SVGAnimatedLengthListTearoffTable().RemoveTearoff(&InternalAList());
+  RemoveFromTearoffTable();
+}
+
+void DOMSVGAnimatedLengthList::RemoveFromTearoffTable() {
+  SVGAnimatedLengthListTearoffTable().RemoveTearoff(&InternalAList(), this);
 }
 
 void DOMSVGAnimatedLengthList::InternalBaseValListWillChangeTo(

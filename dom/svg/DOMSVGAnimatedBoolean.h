@@ -30,6 +30,9 @@ class DOMSVGAnimatedBoolean final : public nsWrapperCache {
  protected:
   ~DOMSVGAnimatedBoolean();
 
+  // Called from Unlink and the destructor.
+  void RemoveFromTearoffTable();
+
   SVGAnimatedBoolean* mVal;  // kept alive because it belongs to content
   RefPtr<SVGElement> mSVGElement;
 };

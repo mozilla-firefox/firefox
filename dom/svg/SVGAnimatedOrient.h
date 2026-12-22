@@ -108,6 +108,7 @@ class SVGAnimatedOrient {
     DOMAnimatedEnum(SVGAnimatedOrient* aVal, SVGElement* aSVGElement)
         : DOMSVGAnimatedEnumeration(aSVGElement), mVal(aVal) {}
     ~DOMAnimatedEnum();
+    void RemoveFromTearoffTable() override;
 
     SVGAnimatedOrient* mVal;  // kept alive because it belongs to content
 

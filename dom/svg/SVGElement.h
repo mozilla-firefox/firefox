@@ -542,9 +542,13 @@ class SVGElement : public SVGElementBase  // nsIContent
   NS_IMPL_CYCLE_COLLECTION_TRAVERSE_END                  \
   NS_IMPL_CYCLE_COLLECTION_UNLINK_0(_val)
 
+// As above we don't unlink _element, but _val must implement
+// RemoveFromTearoffTable() to remove itself from any SVGAttrTearoffTable that
+// it is in.
 #define NS_SVG_VAL_IMPL_CYCLE_COLLECTION_WRAPPERCACHED(_val, _element) \
   NS_IMPL_CYCLE_COLLECTION_CLASS(_val)                                 \
   NS_IMPL_CYCLE_COLLECTION_UNLINK_BEGIN(_val)                          \
+    tmp->RemoveFromTearoffTable();                                     \
     NS_IMPL_CYCLE_COLLECTION_UNLINK_PRESERVED_WRAPPER                  \
   NS_IMPL_CYCLE_COLLECTION_UNLINK_END                                  \
   NS_IMPL_CYCLE_COLLECTION_TRAVERSE_BEGIN(_val)                        \

@@ -70,6 +70,7 @@ class SVGAnimatedNumber {
     DOMAnimatedNumber(SVGAnimatedNumber* aVal, SVGElement* aSVGElement)
         : dom::DOMSVGAnimatedNumber(aSVGElement), mVal(aVal) {}
     virtual ~DOMAnimatedNumber();
+    void RemoveFromTearoffTable() override;
 
     SVGAnimatedNumber* mVal;  // kept alive because it belongs to content
 

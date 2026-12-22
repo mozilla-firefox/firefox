@@ -168,7 +168,11 @@ SVGAnimatedIntegerPair::ToDOMAnimatedInteger(WhichOneOfPair aWhichOneOfPair,
 }
 
 SVGAnimatedIntegerPair::DOMAnimatedInteger::~DOMAnimatedInteger() {
-  sSVGAnimatedIntegerTearoffTables[mWhichOneOfPair].RemoveTearoff(mVal);
+  RemoveFromTearoffTable();
+}
+
+void SVGAnimatedIntegerPair::DOMAnimatedInteger::RemoveFromTearoffTable() {
+  sSVGAnimatedIntegerTearoffTables[mWhichOneOfPair].RemoveTearoff(mVal, this);
 }
 
 std::unique_ptr<SMILAttr> SVGAnimatedIntegerPair::ToSMILAttr(

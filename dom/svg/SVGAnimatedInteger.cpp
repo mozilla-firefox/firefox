@@ -117,7 +117,11 @@ SVGAnimatedInteger::ToDOMAnimatedInteger(SVGElement* aSVGElement) {
 }
 
 SVGAnimatedInteger::DOMAnimatedInteger::~DOMAnimatedInteger() {
-  sSVGAnimatedIntegerTearoffTable.RemoveTearoff(mVal);
+  RemoveFromTearoffTable();
+}
+
+void SVGAnimatedInteger::DOMAnimatedInteger::RemoveFromTearoffTable() {
+  sSVGAnimatedIntegerTearoffTable.RemoveTearoff(mVal, this);
 }
 
 std::unique_ptr<SMILAttr> SVGAnimatedInteger::ToSMILAttr(

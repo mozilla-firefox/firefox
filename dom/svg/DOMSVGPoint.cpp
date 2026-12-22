@@ -228,7 +228,7 @@ void DOMSVGPoint::CleanupWeakRefs() {
     MOZ_ASSERT(mVal && mIsTranslatePoint,
                "Tearoff table should only be used for translate-point objects "
                "with non-null mVal (see GetTranslateTearOff and its callers)");
-    sSVGTranslateTearOffTable.RemoveTearoff(mVal);
+    sSVGTranslateTearOffTable.RemoveTearoff(mVal, this);
     mIsInTearoffTable = false;
   }
 

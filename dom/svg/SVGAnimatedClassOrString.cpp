@@ -27,8 +27,9 @@ SVGAnimatedClassOrString::ToDOMAnimatedString(SVGElement* aSVGElement) {
   return domAnimatedString.forget();
 }
 
-void SVGAnimatedClassOrString::RemoveTearoff() {
-  sSVGAnimatedClassOrStringTearoffTable.RemoveTearoff(this);
+void SVGAnimatedClassOrString::RemoveTearoff(
+    dom::DOMSVGAnimatedString* aTearoff) {
+  sSVGAnimatedClassOrStringTearoffTable.RemoveTearoff(this, aTearoff);
 }
 
 void SVGAnimatedClassOrString::SetBaseValue(

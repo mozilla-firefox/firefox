@@ -17,8 +17,10 @@ SVGAnimatedRect::SVGAnimatedRect(SVGAnimatedViewBox* aVal,
                                  SVGElement* aSVGElement)
     : mVal(aVal), mSVGElement(aSVGElement) {}
 
-SVGAnimatedRect::~SVGAnimatedRect() {
-  SVGAnimatedViewBox::sSVGAnimatedRectTearoffTable.RemoveTearoff(mVal);
+SVGAnimatedRect::~SVGAnimatedRect() { RemoveFromTearoffTable(); }
+
+void SVGAnimatedRect::RemoveFromTearoffTable() {
+  SVGAnimatedViewBox::sSVGAnimatedRectTearoffTable.RemoveTearoff(mVal, this);
 }
 
 already_AddRefed<SVGRect> SVGAnimatedRect::BaseVal() {

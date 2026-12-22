@@ -26,6 +26,9 @@ class SVGAnimationElement;
 class DOMSVGAnimatedPreserveAspectRatio final : public nsWrapperCache {
   ~DOMSVGAnimatedPreserveAspectRatio();
 
+  // Called from Unlink and the destructor.
+  void RemoveFromTearoffTable();
+
   NS_INLINE_DECL_CYCLE_COLLECTING_NATIVE_REFCOUNTING(
       DOMSVGAnimatedPreserveAspectRatio)
   NS_DECL_CYCLE_COLLECTION_SCRIPT_HOLDER_NATIVE_CLASS(

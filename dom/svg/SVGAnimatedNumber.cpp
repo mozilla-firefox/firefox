@@ -139,7 +139,11 @@ already_AddRefed<DOMSVGAnimatedNumber> SVGAnimatedNumber::ToDOMAnimatedNumber(
 }
 
 SVGAnimatedNumber::DOMAnimatedNumber::~DOMAnimatedNumber() {
-  sSVGAnimatedNumberTearoffTable.RemoveTearoff(mVal);
+  RemoveFromTearoffTable();
+}
+
+void SVGAnimatedNumber::DOMAnimatedNumber::RemoveFromTearoffTable() {
+  sSVGAnimatedNumberTearoffTable.RemoveTearoff(mVal, this);
 }
 
 std::unique_ptr<SMILAttr> SVGAnimatedNumber::ToSMILAttr(

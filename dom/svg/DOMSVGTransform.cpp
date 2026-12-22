@@ -101,7 +101,7 @@ DOMSVGTransform::DOMSVGTransform(const SVGTransform& aTransform)
 DOMSVGTransform::~DOMSVGTransform() {
   SVGMatrix* matrix = SVGMatrixTearoffTable().GetTearoff(this);
   if (matrix) {
-    SVGMatrixTearoffTable().RemoveTearoff(this);
+    SVGMatrixTearoffTable().RemoveTearoff(this, matrix);
     NS_RELEASE(matrix);
   }
   CleanupWeakRefs();

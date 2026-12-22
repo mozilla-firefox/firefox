@@ -62,7 +62,11 @@ DOMSVGAnimatedTransformList* DOMSVGAnimatedTransformList::GetDOMWrapperIfExists(
 DOMSVGAnimatedTransformList::~DOMSVGAnimatedTransformList() {
   // Script no longer has any references to us, to our base/animVal objects, or
   // to any of their list items.
-  sSVGAnimatedTransformListTearoffTable.RemoveTearoff(&InternalAList());
+  RemoveFromTearoffTable();
+}
+
+void DOMSVGAnimatedTransformList::RemoveFromTearoffTable() {
+  sSVGAnimatedTransformListTearoffTable.RemoveTearoff(&InternalAList(), this);
 }
 
 void DOMSVGAnimatedTransformList::InternalBaseValListWillChangeLengthTo(

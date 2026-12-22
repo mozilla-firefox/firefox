@@ -28,6 +28,9 @@ class DOMSVGAnimatedNumber : public nsWrapperCache {
       : mSVGElement(aSVGElement) {}
   virtual ~DOMSVGAnimatedNumber() = default;
 
+  // Called from Unlink and from the subclass destructors.
+  virtual void RemoveFromTearoffTable() = 0;
+
   RefPtr<SVGElement> mSVGElement;
 };
 

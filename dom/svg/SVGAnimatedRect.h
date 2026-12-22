@@ -39,6 +39,9 @@ class SVGAnimatedRect final : public nsWrapperCache {
  private:
   virtual ~SVGAnimatedRect();
 
+  // Called from Unlink and the destructor.
+  void RemoveFromTearoffTable();
+
   SVGAnimatedViewBox* mVal;  // kept alive because it belongs to content
   RefPtr<SVGElement> mSVGElement;
 };

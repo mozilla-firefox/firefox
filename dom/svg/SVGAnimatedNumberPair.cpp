@@ -176,7 +176,11 @@ SVGAnimatedNumberPair::ToDOMAnimatedNumber(WhichOneOfPair aWhichOneOfPair,
 }
 
 SVGAnimatedNumberPair::DOMAnimatedNumber::~DOMAnimatedNumber() {
-  sSVGAnimatedNumberTearoffTables[mWhichOneOfPair].RemoveTearoff(mVal);
+  RemoveFromTearoffTable();
+}
+
+void SVGAnimatedNumberPair::DOMAnimatedNumber::RemoveFromTearoffTable() {
+  sSVGAnimatedNumberTearoffTables[mWhichOneOfPair].RemoveTearoff(mVal, this);
 }
 
 std::unique_ptr<SMILAttr> SVGAnimatedNumberPair::ToSMILAttr(

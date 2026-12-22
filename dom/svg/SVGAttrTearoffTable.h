@@ -19,7 +19,8 @@ namespace mozilla {
  * return the same object for subsequent requests for DOM objects.
  *
  * We don't keep an owning reference to the tear-off objects so they are
- * responsible for removing themselves from this table when they die.
+ * responsible for removing themselves from this table when they are unlinked
+ * by the cycle collector and when they die.
  */
 template <class SimpleType, class TearoffType>
 class SVGAttrTearoffTable {
@@ -34,7 +35,9 @@ class SVGAttrTearoffTable {
 
   void AddTearoff(SimpleType* aSimple, TearoffType* aTearoff);
 
-  void RemoveTearoff(SimpleType* aSimple);
+  // Removes the entry for aSimple, but only if it refers to aTearoff (a new
+  // tear-off may have been added for aSimple since aTearoff was removed).
+  void RemoveTearoff(SimpleType* aSimple, TearoffType* aTearoff);
 
  private:
   using SimpleTypePtrKey = nsPtrHashKey<SimpleType>;
@@ -78,14 +81,16 @@ void SVGAttrTearoffTable<SimpleType, TearoffType>::AddTearoff(
 
 template <class SimpleType, class TearoffType>
 void SVGAttrTearoffTable<SimpleType, TearoffType>::RemoveTearoff(
-    SimpleType* aSimple) {
+    SimpleType* aSimple, TearoffType* aTearoff) {
   if (!mTable) {
     // Perhaps something happened in between creating the SimpleType object and
     // registering it
     return;
   }
 
-  mTable->Remove(aSimple);
+  if (auto entry = mTable->Lookup(aSimple); entry && *entry == aTearoff) {
+    entry.Remove();
+  }
   if (mTable->Count() == 0) {
     mTable = nullptr;
   }

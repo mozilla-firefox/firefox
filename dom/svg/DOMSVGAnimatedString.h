@@ -39,6 +39,9 @@ class DOMSVGAnimatedString final : public nsWrapperCache {
  private:
   ~DOMSVGAnimatedString();
 
+  // Called from Unlink and the destructor.
+  void RemoveFromTearoffTable();
+
   SVGAnimatedClassOrString* mVal;  // kept alive because it belongs to content
   RefPtr<SVGElement> mSVGElement;
 };

@@ -88,6 +88,7 @@ class SVGAnimatedNumberPair {
           mVal(aVal),
           mWhichOneOfPair(aWhichOneOfPair) {}
     virtual ~DOMAnimatedNumber();
+    void RemoveFromTearoffTable() override;
 
     SVGAnimatedNumberPair* mVal;     // kept alive because it belongs to content
     WhichOneOfPair mWhichOneOfPair;  // are we the first or second number

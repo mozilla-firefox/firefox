@@ -115,11 +115,11 @@ class DOMSVGAnimatedLengthList final : public nsWrapperCache {
    * for a given internal SVGAnimatedLengthList object. The factory takes care
    * of caching the object that it returns so that the same object can be
    * returned for the given SVGAnimatedLengthList each time it is requested.
-   * The cached object is only removed from the cache when it is destroyed due
-   * to there being no more references to it or to any of its descendant
-   * objects. If that happens, any subsequent call requesting the DOM wrapper
-   * for the SVGAnimatedLengthList will naturally result in a new
-   * DOMSVGAnimatedLengthList being returned.
+   * The cached object is only removed from the cache when it is destroyed, or
+   * unlinked by the cycle collector, due to there being no more references to
+   * it or to any of its descendant objects. If that happens, any subsequent
+   * call requesting the DOM wrapper for the SVGAnimatedLengthList will
+   * naturally result in a new DOMSVGAnimatedLengthList being returned.
    */
   static already_AddRefed<DOMSVGAnimatedLengthList> GetDOMWrapper(
       SVGAnimatedLengthList* aList, dom::SVGElement* aElement,
@@ -176,6 +176,9 @@ class DOMSVGAnimatedLengthList final : public nsWrapperCache {
         mAxis(aAxis) {}
 
   ~DOMSVGAnimatedLengthList();
+
+  // Called from Unlink and the destructor.
+  void RemoveFromTearoffTable();
 
   /// Get a reference to this DOM wrapper object's internal counterpart.
   SVGAnimatedLengthList& InternalAList();

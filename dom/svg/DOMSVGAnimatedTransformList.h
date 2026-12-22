@@ -49,10 +49,10 @@ class DOMSVGAnimatedTransformList final : public nsWrapperCache {
    * care of caching the object that it returns so that the same object can be
    * returned for the given SVGAnimatedTransformList each time it is
    * requested. The cached object is only removed from the cache when it is
-   * destroyed due to there being no more references to it or to any of its
-   * descendant objects. If that happens, any subsequent call requesting the DOM
-   * wrapper for the SVGAnimatedTransformList will naturally result in a new
-   * DOMSVGAnimatedTransformList being returned.
+   * destroyed, or unlinked by the cycle collector, due to there being no more
+   * references to it or to any of its descendant objects. If that happens, any
+   * subsequent call requesting the DOM wrapper for the SVGAnimatedTransformList
+   * will naturally result in a new DOMSVGAnimatedTransformList being returned.
    */
   static already_AddRefed<DOMSVGAnimatedTransformList> GetDOMWrapper(
       SVGAnimatedTransformList* aList, SVGElement* aElement);
@@ -103,6 +103,9 @@ class DOMSVGAnimatedTransformList final : public nsWrapperCache {
       : mBaseVal(nullptr), mAnimVal(nullptr), mElement(aElement) {}
 
   ~DOMSVGAnimatedTransformList();
+
+  // Called from Unlink and the destructor.
+  void RemoveFromTearoffTable();
 
   /// Get a reference to this DOM wrapper object's internal counterpart.
   SVGAnimatedTransformList& InternalAList();

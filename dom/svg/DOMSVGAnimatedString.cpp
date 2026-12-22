@@ -17,7 +17,11 @@ JSObject* DOMSVGAnimatedString::WrapObject(JSContext* aCx,
   return SVGAnimatedString_Binding::Wrap(aCx, this, aGivenProto);
 }
 
-DOMSVGAnimatedString::~DOMSVGAnimatedString() { mVal->RemoveTearoff(); }
+DOMSVGAnimatedString::~DOMSVGAnimatedString() { RemoveFromTearoffTable(); }
+
+void DOMSVGAnimatedString::RemoveFromTearoffTable() {
+  mVal->RemoveTearoff(this);
+}
 
 void DOMSVGAnimatedString::GetBaseVal(OwningTrustedScriptURLOrString& aResult) {
   mVal->GetBaseValue(aResult, mSVGElement);

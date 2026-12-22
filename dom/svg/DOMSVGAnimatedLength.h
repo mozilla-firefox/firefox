@@ -33,6 +33,9 @@ class DOMSVGAnimatedLength final : public nsWrapperCache {
  protected:
   ~DOMSVGAnimatedLength();
 
+  // Called from Unlink and the destructor.
+  void RemoveFromTearoffTable();
+
   SVGAnimatedLength* mVal;  // kept alive because it belongs to content
   RefPtr<SVGElement> mSVGElement;
 };
