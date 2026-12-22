@@ -92,6 +92,9 @@ class NimbusMessagingStorage(
     suspend fun getMessage(key: String): Message? = createMessage(messagingFeature.value(), key)
 
     private suspend fun createMessage(featureValue: Messaging, key: String): Message? {
+        if (featureValue.messages[key]?.enabled == false) {
+            return null
+        }
         val message = createMessageOrNull(featureValue, key)
         if (message == null) {
             reportMalformedMessage(key)

@@ -324,6 +324,30 @@ class NimbusMessagingStorageTest {
     }
 
     @Test
+    fun `GIVEN a disabled message WHEN calling getMessages or getMessage THEN the message is not returned and not reported malformed`() =
+        runTest {
+            val messages =
+                mapOf(
+                    "disabled-message" to createMessageData(enabled = false),
+                    "enabled-message" to createMessageData(),
+                )
+            val (messagingFeature, _) = createMessagingFeature(messages = messages)
+            val storage =
+                NimbusMessagingStorage(
+                    testContext,
+                    metadataStorage,
+                    reportMalformedMessage,
+                    nimbus,
+                    messagingFeature,
+                )
+
+            assertEquals(listOf("enabled-message"), storage.getMessages().map { it.id })
+            assertNull(storage.getMessage("disabled-message"))
+            assertNotNull(storage.getMessage("enabled-message"))
+            assertFalse(malformedWasReported)
+        }
+
+    @Test
     fun `GIVEN a malformed message WHEN calling getMessages THEN provide a list of messages ignoring the malformed one`() =
         runTest {
             val messages = storage.getMessages()
@@ -950,6 +974,7 @@ class NimbusMessagingStorageTest {
         surface: MessageSurfaceId = HOMESCREEN,
         isControl: Boolean = false,
         experiment: String? = null,
+        enabled: Boolean = true,
     ) =
         MessageData(
             action = action,
@@ -960,6 +985,7 @@ class NimbusMessagingStorageTest {
             isControl = isControl,
             text = Res.string(text),
             experiment = experiment,
+            enabled = enabled,
         )
 
     private fun createMessagingFeature(
