@@ -10,7 +10,7 @@
   <!-- Text for context menu item to open the link in a new tab. -->
   <string name="mozac_feature_contextmenu_open_link_in_new_tab">Сілтемені жаңа бетте ашу</string>
   <!-- Text for context menu item to open the link in a private tab. -->
-  <string name="mozac_feature_contextmenu_open_link_in_private_tab">Сілтемені жекелік бетінде ашу</string>
+  <string name="mozac_feature_contextmenu_open_link_in_private_tab">Сілтемені жекелік шолу бетінде ашу</string>
   <!-- Text for context menu item to open the image in a new tab. -->
   <string name="mozac_feature_contextmenu_open_image_in_new_tab">Суретті жаңа бетте ашу</string>
   <!-- Text for context menu item to save / download the link. -->
@@ -20,7 +20,7 @@
   <!-- Text for context menu item to share the image with an other app. -->
   <string name="mozac_feature_contextmenu_share_image">Суретпен бөлісу</string>
   <!-- Text for context menu item to copy the link to the clipboard. -->
-  <string name="mozac_feature_contextmenu_copy_link">Сілтемені көшіріп алу</string>
+  <string name="mozac_feature_contextmenu_copy_link">Сілтемені көшіру</string>
   <!-- Text for context menu item to copy the link text to the clipboard. -->
   <string name="mozac_feature_contextmenu_copy_link_text">Сілтеме мәтінін көшіру</string>
   <!-- Text for context menu item to copy the URL pointing to the image to the clipboard. -->
@@ -34,7 +34,7 @@
   <!-- Text for confirmation "snackbar" shown after opening a link in a new tab. -->
   <string name="mozac_feature_contextmenu_snackbar_new_tab_opened">Жаңа бет ашылды</string>
   <!-- Text for confirmation "snackbar" shown after opening a link in a new private tab. -->
-  <string name="mozac_feature_contextmenu_snackbar_new_private_tab_opened">Жаңа жекелік беті ашылды</string>
+  <string name="mozac_feature_contextmenu_snackbar_new_private_tab_opened">Жаңа жекелік шолу беті ашылды</string>
   <!-- Text for confirmation "snackbar" shown after copying a link or image URL to the clipboard. -->
   <string name="mozac_feature_contextmenu_snackbar_link_copied">Сілтеме алмасу буферіне көшірілді</string>
   <!-- Text for confirmation "snackbar" shown after copying a link text to the clipboard. -->
@@ -46,7 +46,7 @@
   <!-- Text for context menu item to share the email with another app. -->
   <string name="mozac_feature_contextmenu_share_email_address">Эл. пошта адресімен бөлісу</string>
   <!-- Text for context menu item to copy the email address to the clipboard. -->
-  <string name="mozac_feature_contextmenu_copy_email_address">Эл. пошта адресін көшіріп алу</string>
+  <string name="mozac_feature_contextmenu_copy_email_address">Эл. пошта адресін көшіру</string>
   <!-- Text for confirmation "snackbar" shown after copying a email address to the clipboard. -->
   <string name="mozac_feature_contextmenu_snackbar_email_address_copied">Эл. пошта адресі алмасу буферіне көшірілді</string>
   <!-- Text for context menu item to add to a contact. -->
@@ -54,11 +54,11 @@
   <!-- Action shown in a text selection context menu. This will prompt a search using the selected text. -->
   <string name="mozac_selection_context_menu_search_2">Іздеу</string>
   <!-- Action shown in a text selection context menu. This will prompt a search in a private tab using the selected text -->
-  <string name="mozac_selection_context_menu_search_privately_2">Жеке іздеу</string>
+  <string name="mozac_selection_context_menu_search_privately_2">Жекелік іздеу</string>
   <!-- Action shown in a text selection context menu. This will prompt a share of the selected text. -->
   <string name="mozac_selection_context_menu_share">Бөлісу</string>
   <!-- Action shown in a text selection context menu. This will prompt a new email from the selected text. -->
   <string name="mozac_selection_context_menu_email">Эл. пошта</string>
   <!-- Action shown in a text selection context menu. This will prompt a new call from the selected text. -->
-  <string name="mozac_selection_context_menu_call">Қоңырау</string>
+  <string name="mozac_selection_context_menu_call">Қоңырау шалу</string>
 </resources>

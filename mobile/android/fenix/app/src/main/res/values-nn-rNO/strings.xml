@@ -57,6 +57,8 @@
   <string name="tab_manager_empty_synced_tabs_page_header">Hent faner frå kva eining som helst</string>
   <!-- The supplementary text displayed on the synced tabs page when the user is not logged into an account. -->
   <string name="tab_manager_empty_synced_tabs_page_description">Logg inn for å handsame synkroniserte faner frå alle einingane dine.</string>
+  <!-- Message displayed on the synced tabs section, displayed when the view is empty because the user is not signed in. Signing in populates the section with the list of tabs open on the user's other devices. -->
+  <string name="tab_manager_empty_synced_tabs_page_description_2">Logg inn for å sjå opne faner frå einingane dine.</string>
   <!-- The action text displayed on the synced tabs page when the user is not logged into an account, prompting the user to sign into their account. When clicked, it takes the user to the account sign-in flow. -->
   <string name="tab_manager_empty_synced_tabs_page_sign_in_cta">Logg inn</string>
   <!-- Text for the button used to show all stories -->
@@ -157,6 +159,8 @@
   <string name="recent_tabs_show_all">Vis alle</string>
   <!-- Text for button in synced tab card that opens synced tabs tray -->
   <string name="recent_tabs_see_all_synced_tabs_button_text">Vis alle synkroniserte faner</string>
+  <!-- Text for the button in Synced tabs banner, displayed on the homepage. Tapping it opens the list of tabs open on the user's other devices. -->
+  <string name="recent_tabs_view_open_tabs_from_other_devices">Vis opne faner frå andre einingar</string>
   <!-- Accessibility description for device icon used for recent synced tab -->
   <string name="recent_tabs_synced_device_icon_content_description">Synkronisert eining</string>
   <!-- Text for the dropdown menu to remove a recent synced tab from the homescreen -->
@@ -1209,6 +1213,8 @@
   <string name="preferences_sync_category">Vel kva som skal synkroniserast</string>
   <!-- Preference category for sync controls -->
   <string name="preferences_category_sync">Synkroniserte data</string>
+  <!-- Link in the sync update banner that opens a support page about how Sync choices work across devices. -->
+  <string name="per_device_sync_notice_learn_more">Les meir</string>
   <!-- Preference title for the toggle that allows user to turn sync on or off for the device they are on -->
   <string name="preferences_enable_sync_title">Synkroniser denne eininga</string>
   <!-- Preference summary for the toggle that turns sync on or off for the device, shown when sync is on. -->
@@ -2678,6 +2684,8 @@
   <string name="preference_summary_delete_browsing_data_on_quit_2">Slettar nettlesardata automatisk når du vel «Avslutt» frå hovudmenyen</string>
   <!-- Title text of a delete browsing data dialog. -->
   <string name="delete_history_prompt_title">Tidsrom for sletting</string>
+  <!-- Title of the confirmation dialog shown when the user deletes history. The dialog lets users pick a time range to delete. -->
+  <string name="delete_history_prompt_title_2">Slette historikk?</string>
   <!-- Body text of a delete browsing data dialog. -->
   <string name="delete_history_prompt_body_2">Fjernar historikk (inkludert historikk synkronisert frå andre einingar)</string>
   <!-- Radio button in the delete browsing data dialog to delete history items for the last hour. -->

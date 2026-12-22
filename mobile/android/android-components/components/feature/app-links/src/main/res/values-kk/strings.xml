@@ -8,7 +8,7 @@
 
 <resources>
   <!-- The tile for the list of external apps to open the link in -->
-  <string name="mozac_feature_applinks_open_in">Көмегімен ашу…</string>
+  <string name="mozac_feature_applinks_open_in">Қолданбада ашу…</string>
   <!-- The title of the prompt that warns users their normal browsing session is trying to open another app -->
   <string name="mozac_feature_applinks_normal_confirm_dialog_title">Басқа қолданбада ашу</string>
   <!-- The title of the prompt that warns users their normal browsing session is trying to open another app -->
@@ -22,7 +22,7 @@
     The message of the prompt to confirm with users that they want to open the link in another app
     %s is a placeholder that will be replaced by the app name
   -->
-  <string name="mozac_feature_applinks_normal_confirm_dialog_message">Осы мазмұнды көру үшін %s қалдырғыңыз келе ме?</string>
+  <string name="mozac_feature_applinks_normal_confirm_dialog_message">Осы мазмұнды көру үшін %s қолданбасынан шыққыңыз келе ме?</string>
   <!-- Opens the selected time -->
   <string name="mozac_feature_applinks_confirm_dialog_confirm">Ашу</string>
   <!-- Opens the selected app link -->
@@ -32,19 +32,19 @@
   <!-- The label of the checkbox that, depending of user's choice, can change the Open links in apps setting -->
   <string name="mozac_feature_applinks_confirm_dialog_checkbox_label">Сілтемелерді әрқашан қолданбаларда ашу</string>
   <!-- The label for the expandable section that shows additional details -->
-  <string name="mozac_feature_applinks_view_details">Мәліметтерді қарау</string>
+  <string name="mozac_feature_applinks_view_details">Толық ақпаратты қарау</string>
   <!-- The label for the expandable section when details are shown -->
-  <string name="mozac_feature_applinks_hide_details">Мәліметтерді жасыру</string>
+  <string name="mozac_feature_applinks_hide_details">Толық ақпаратты жасыру</string>
   <!-- The label for the source URL in the details section -->
   <string name="mozac_feature_applinks_source_url">Дереккөз URL адресі</string>
   <!-- The label for the destination URL in the details section -->
   <string name="mozac_feature_applinks_destination_url">Мақсатты URL адресі</string>
   <!-- The label for the URL if opening in the browser in the details section. %s is the browser name. -->
-  <string name="mozac_feature_applinks_firefox_url">%s ішінде ашылса, URL адресі</string>
+  <string name="mozac_feature_applinks_firefox_url">%s қолданбасында ашылатын URL адресі</string>
   <!-- The label for the unique identifier in the details section -->
   <string name="mozac_feature_applinks_unique_identifier">Бірегей идентификатор</string>
   <!-- The text shown when there is no Firefox URL -->
-  <string name="mozac_feature_applinks_none">Ешнәрсе</string>
+  <string name="mozac_feature_applinks_none">Жоқ</string>
   <!-- The subtitle showing where the link was navigated from. %s is the domain. -->
-  <string name="mozac_feature_applinks_link_from">%s сілтемесі</string>
+  <string name="mozac_feature_applinks_link_from">%s қызметінен келген сілтеме</string>
 </resources>

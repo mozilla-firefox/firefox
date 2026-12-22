@@ -42,7 +42,7 @@
   <!-- The document title and heading of the error page shown when a website sends has an invalid or expired SSL certificate. -->
   <string name="mozac_browser_errorpages_security_bad_cert_title">Drošais savienojums neizdevās</string>
   <!-- The error message shown when a website sends has an invalid or expired SSL certificate. -->
-  <string name="mozac_browser_errorpages_security_bad_cert_message"><![CDATA[<ul>\n<li>Tā varētu būt problēma ar servera konfigurāciju, vai arī kāds cits mēģina izlikties par šo serveri.</li>\n<li>Ja iepriekš jums ir izdevies veiksmīgi pieslēgties šim serverim, problēma varētu būt īslaicīga. Mēģiniet vēlreiz nedaudz vēlāk.</li>\n</ul>]]></string>
+  <string name="mozac_browser_errorpages_security_bad_cert_message"><![CDATA[<ul>\n<li>Tas varētu būt sarežģījums ar servera konfigurāciju, vai arī kāds cits varētu mēģināt uzdoties par šo serveri.</li>\n<li>Ja iepriekš ir sekmīgi izdevies izveidot savienojumu ar šo serveri, kļūda varētu būt īslaicīga, un vēlāk var mēģināt atkal.</li>\n</ul>]]></string>
   <!-- The text shown inside the advanced button used to expand the advanced options. It's only shown when a website has an invalid SSL certificate. -->
   <string name="mozac_browser_errorpages_security_bad_cert_advanced">Paplašināti…</string>
   <!-- The advanced certificate information shown when a website sends has an invalid SSL certificate. The %1$s will be replaced by the app name and %2$s will be replaced by website URL. It's only shown when a website has an invalid SSL certificate. -->
@@ -64,7 +64,7 @@
   <!-- The document title and heading of the error page shown when the user's network connection is interrupted while connecting to a website. -->
   <string name="mozac_browser_errorpages_net_interrupt_title">Savienojums tika pārtraukts</string>
   <!-- The error message shown when the user's network connection is interrupted while connecting to a website. -->
-  <string name="mozac_browser_errorpages_net_interrupt_message"><![CDATA[<p>Pārlūks veiksmīgi izveidoja savienojumu, taču savienojums tika pārtraukts informācijas pārsūtīšanas laikā. Lūdzu, mēģiniet vēlreiz.</p>\n<ul>\n<li>Vietne, iespējams, īslaicīgi nav pieejama vai ir pārāk noslogota. Pēc brīža mēģiniet vēlreiz.</li>\n<li>Ja nevarat ielādēt nevienu lapu, pārbaudiet ierīces datu vai Wi-Fi savienojumu.</li>\n</ul>]]></string>
+  <string name="mozac_browser_errorpages_net_interrupt_message"><![CDATA[<p>Pārlūks sekmīgi izveidoja savienojumu, taču tas tika pārtraukts informācijas pārsūtīšanas laikā. Lūgums mēģināt atkal.</p>\n<ul>\n<li>Vietne varētu būt īslaicīgi nepieejama vai ir pārāk noslogota. Pēc brīža jāmēģina atkal.</li>\n<li>Ja nevarat ielādēt nevienu lapu, jāpārbauda ierīces datu vai Wi-Fi savienojums.</li>\n</ul>]]></string>
   <!-- The document title and heading of the error page shown when a website takes too long to load. -->
   <string name="mozac_browser_errorpages_net_timeout_title">Savienojuma laiks ir beidzies</string>
   <!-- The error message shown when a website took long to load. -->
@@ -110,7 +110,7 @@
   <!-- The document title and heading of an error page. -->
   <string name="mozac_browser_errorpages_unknown_host_title">Adresi neizdevās atrast</string>
   <!-- In the example, the two URLs in markup do not need to be translated. -->
-  <string name="mozac_browser_errorpages_unknown_host_message"><![CDATA[<p>Pārlūkam neizdevās atrast norādītajai adresei atbilstošo serveri.</p>\n<ul>\n<li>Pārbaudiet, vai adresē nav pārrakstīšanās kļūdu, piemēram, <strong>ww</strong>.example.com, nevis <strong>www</strong>.example.com.</li>\n<li>Ja nevarat ielādēt nevienu lapu, pārbaudiet ierīces mobilo datu vai Wi-Fi savienojumu.</li>\n</ul>]]></string>
+  <string name="mozac_browser_errorpages_unknown_host_message"><![CDATA[<p>Pārlūks nevarēja atrast norādītajai adresei atbilstošo serveri.</p>\n<ul>\n<li>Jāpārbauda, vai adresē nav pārrakstīšanās kļūdu, piemēram, <strong>ww</strong>.example.com <strong>www</strong>.example.com vietā.</li>\n<li>Ja nevarat ielādēt nevienu lapu, jāpārbauda ierīces datu vai Wi-Fi savienojums.</li>\n</ul>]]></string>
   <!-- The document title and heading of an error page. -->
   <string name="mozac_browser_errorpages_no_internet_title_2">Izskatās, ka ir sarežģījums ar interneta savienojumu</string>
   <!-- The main body text of this error page. It will be shown beneath the title -->

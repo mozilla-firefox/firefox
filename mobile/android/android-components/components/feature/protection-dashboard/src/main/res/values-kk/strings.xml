@@ -13,7 +13,7 @@
     Title shown when no trackers have been blocked yet
     %1$s will be replaced by the app name (e.g. Firefox Focus)
   -->
-  <string name="mozac_protections_dashboard_empty_title">%1$s сіз шолу жасаған кезде трекерлерді бұғаттайды.</string>
+  <string name="mozac_protections_dashboard_empty_title">%1$s сайттарды шолу кезінде трекерлерді бұғаттайды.</string>
   <!-- Subtitle shown when no trackers have been blocked yet -->
   <string name="mozac_protections_dashboard_empty_subtitle">Оларды осы жерден көресіз.</string>
   <plurals name="mozac_protections_dashboard_total_blocked_since_2">

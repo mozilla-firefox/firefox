@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<!--
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at http://mozilla.org/MPL/2.0/.
+-->
+
+<resources>
+  <!-- Sample text for accessibility font size -->
+  <string name="accessibility_text_size_sample_text_1">Бұл — үлгі мәтін. Осы баптаумен мәтін өлшемін өзгерткенде, оның қалай көрінетінін осы жерден көре аласыз.</string>
+  <!-- Summary for Accessibility Text Size Scaling Preference -->
+  <string name="preference_accessibility_text_size_summary">Веб-сайттардағы мәтін өлшемін өзгерту</string>
+  <!-- Title for Accessibility Text Size Scaling Preference -->
+  <string name="preference_accessibility_font_size_title">Қаріп өлшемі</string>
+  <!-- Title for the preference that makes the font size of websites follow the Android settings. -->
+  <string name="preference_accessibility_auto_size">Қаріп өлшемін автоматты реттеу</string>
+  <!-- Summary for the preference that makes the font size of websites follow the Android settings. -->
+  <string name="preference_accessibility_auto_size_summary">Қаріп өлшемі Android баптауларына сәйкес келеді. Оны осы жерден реттеу үшін бұл баптауды сөндіріңіз.</string>
+  <!-- Title for Accessibility Force Enable Zoom Preference -->
+  <string name="preference_accessibility_force_enable_zoom">Барлық веб-сайттарда масштабтау</string>
+  <!-- Summary for Accessibility Force Enable Zoom Preference -->
+  <string name="preference_accessibility_force_enable_zoom_summary">Екі саусақпен масштабтауды бұғаттайтын веб-сайттарда да осы қимылды қолдану үшін бұл баптауды іске қосыңыз.</string>
+</resources>

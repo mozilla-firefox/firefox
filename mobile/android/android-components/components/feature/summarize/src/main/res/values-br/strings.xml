@@ -33,8 +33,14 @@
   <string name="mozac_summarize_download_error_positive_button">Klask en-dro</string>
   <!-- Button for the download error screen to cancel -->
   <string name="mozac_summarize_download_error_negative_button">Nullañ</string>
+  <!-- Title for the error screen when page is too long to summarize -->
+  <string name="mozac_summarize_content_too_long_error_title">Re hir eo ar bajenn evit diverrañ anezhi</string>
+  <!-- Title for the info error screen -->
+  <string name="mozac_summarize_info_error_title">Ne c’haller ket diverrañ evit poent</string>
   <!-- Generic fallback message for the info error screen -->
   <string name="mozac_summarize_info_error_message">Klaskit en-dro diwezhatoc’h.</string>
+  <!-- Error code shown on long press of the error icon. %1$d is an error code. -->
+  <string name="mozac_summarize_info_error_code">Kod fazi: %1$d</string>
   <!-- Loading text displayed while a page summary is being generated -->
   <string name="mozac_feature_summarize_loading_title">O tiverrañ…</string>
   <!-- Content description for the settings icon button in the summarized view -->

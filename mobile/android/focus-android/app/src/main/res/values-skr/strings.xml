@@ -426,6 +426,8 @@
     indicates that the website uses a QWAC.
   -->
   <string name="qualified_text">ریگولیشن (EU) 2024/1183 وچ ݙسی ڳئی شرائط دے مطابق اہل ہے۔</string>
+  <!-- Content description (not visible, for screen readers etc.) for the EU trust mark logo, shown when the website's certificate is a Qualified Website Authentication Certificate (QWAC) as specified in EU Regulation 2024/1183 -->
+  <string name="certificate_details_eu_trust_mark_content_description">EU بھروسہ نشان</string>
   <string name="preference_autocomplete_duplicate_url_error">یوآرایل پہلے ہی موجود ہے</string>
   <!-- Label for the Find in page button -->
   <string name="find_in_page">ورقے وچ لبھو</string>

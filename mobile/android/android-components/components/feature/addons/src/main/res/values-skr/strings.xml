@@ -228,6 +228,8 @@
   <string name="mozac_feature_addons_install_addon_content_description_2">%1$s انسٹال کرو</string>
   <!-- This is the label of a button to cancel an ongoing add-on installation. -->
   <string name="mozac_feature_addons_install_addon_dialog_cancel">منسوخ</string>
+  <!-- Title of confirmation dialog for updating an extension that needs new permissions. %1$s is the name of the extension. -->
+  <string name="mozac_feature_addons_updater_permissions_dialog_title">%1$s کوں اپ ڈیٹ کرݨ کیتے نویاں ترتیباں لوڑیندیاں ہن</string>
   <!-- Button in confirmation dialog for updating an extension that needs new permissions. Clicking it installs the update. -->
   <string name="mozac_feature_addons_updater_permissions_dialog_update_button">اپ ڈیٹ کرو</string>
   <!-- Button in confirmation dialog for updating an extension that needs new permissions. Clicking it closes the dialog without updating (the update can still be performed later). -->
