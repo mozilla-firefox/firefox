@@ -20,8 +20,8 @@
  */
 
 /**
- * pdfjsVersion = 7.0.484
- * pdfjsBuild = 89c957dbc
+ * pdfjsVersion = 7.0.495
+ * pdfjsBuild = fee7cd0a7
  */
 /******/ var __webpack_modules__ = ({
 
@@ -46068,8 +46068,7 @@ function getSpaceOnRight(run, lineRuns) {
   const {
     transform,
     scale,
-    height,
-    glyphs
+    height
   } = run;
   const axisLength = 1000 * scale;
   let right = null,
@@ -46085,14 +46084,131 @@ function getSpaceOnRight(run, lineRuns) {
   if (!right || !(hasRtlGlyph(run) || hasRtlGlyph(right))) {
     return null;
   }
+  const last = run.glyphs.at(-1);
+  return getRunSpace(run, right, nearest - (last.offset + last.advance) * scale, getSpaceOffsetFromCenter(run) > 0 || getSpaceOffsetFromCenter(right) <= 0);
+}
+function getRunSpace(run, right, length, explicit) {
+  const {
+    glyphs,
+    transform,
+    scale
+  } = run;
   const last = glyphs.at(-1);
   const end = last.offset + last.advance;
-  const length = nearest - end * scale;
   const ratio = scale / right.scale;
-  if (isSpaceGap(length / right.scale, last.charSpacing * ratio, getSpaceOffsetFromCenter(run) > 0 || getSpaceOffsetFromCenter(right) <= 0, right.spaceWidth, last.advance * ratio, right.glyphs[0].advance)) {
+  if (isSpaceGap(length / right.scale, last.charSpacing * ratio, explicit, right.spaceWidth, last.advance * ratio, right.glyphs[0].advance)) {
     return makeSpaceItem(transform, end, length, run.fontName, "ltr");
   }
   return null;
+}
+function getLtrLineParts(line) {
+  const first = line[0];
+  if (line.length < 2 || first.checkRightGap || first.leadingSpace || !line.some(run => run.checkRightGap)) {
+    return null;
+  }
+  const axisLength = 1000 * first.scale;
+  const positions = [],
+    spaces = [];
+  for (const run of line) {
+    if (run.isActualText || run.rtlOverride || run.isArtifact !== first.isArtifact || hasReflectedBaseline(run) || hasRtlGlyph(run)) {
+      return null;
+    }
+    const origin = getBaselineDistance(first.transform, run.transform, POSITION_TOLERANCE, axisLength);
+    if (!Number.isFinite(origin)) {
+      return null;
+    }
+    let previousOffset = -Infinity;
+    for (const glyph of run.glyphs) {
+      const {
+        offset,
+        advance,
+        charSpacing,
+        spaceOffset
+      } = glyph;
+      if (charSpacing < -advance || offset < previousOffset) {
+        return null;
+      }
+      previousOffset = offset;
+      if (Number.isFinite(spaceOffset)) {
+        spaces.push(origin + spaceOffset);
+      }
+      positions.push({
+        run,
+        glyph,
+        x: origin + offset * run.scale
+      });
+    }
+  }
+  positions.sort((a, b) => a.x - b.x);
+  spaces.sort((a, b) => b - a);
+  const parts = [];
+  for (let i = 0; i < positions.length; i++) {
+    const {
+      run,
+      glyph,
+      x
+    } = positions[i];
+    const left = positions[i - 1];
+    if (left?.run === run) {
+      parts.at(-1).glyphs.push(glyph);
+      continue;
+    }
+    const part = {
+      run,
+      glyphs: [glyph]
+    };
+    parts.push(part);
+    if (!left) {
+      continue;
+    }
+    const leftWidth = left.glyph.advance * left.run.scale;
+    const end = left.x + leftWidth;
+    const gap = x - end;
+    const tolerance = Math.min(POSITION_TOLERANCE, leftWidth / 4, glyph.advance * run.scale / 4);
+    if (gap < -tolerance || gap >= Math.min(left.run.height, run.height)) {
+      return null;
+    }
+    const spaceIndex = spaces.findLastIndex(s => s >= end - tolerance);
+    spaces.length = spaceIndex + 1;
+    part.gap = gap;
+    part.explicit = spaceIndex >= 0 && spaces[spaceIndex] <= x + tolerance;
+  }
+  return parts;
+}
+function orderLtrLine(line) {
+  const parts = getLtrLineParts(line);
+  if (!parts) {
+    return line;
+  }
+  const ordered = [];
+  for (const {
+    run,
+    glyphs,
+    gap,
+    explicit
+  } of parts) {
+    const part = {
+      ...run,
+      glyphs,
+      leadingSpace: null,
+      hasEOL: false
+    };
+    const left = ordered.at(-1);
+    if (left) {
+      glyphs[0].space = false;
+      part.leadingSpace = getRunSpace(left, part, gap, explicit);
+    }
+    ordered.push(part);
+    if (glyphs.at(-1) === run.glyphs.at(-1)) {
+      run.tailPart = part;
+    }
+  }
+  const lineEnd = ordered.at(-1);
+  lineEnd.hasEOL = line.at(-1).hasEOL;
+  for (const run of line) {
+    run.lineEndPart = lineEnd;
+  }
+  return ordered;
 }
 function hasRtlGlyph(run) {
   return run.hasRtlGlyph ??= run.logicalRTL || run.glyphs.some(({
@@ -46437,7 +46553,7 @@ class TextRuns {
           this.settlePendingBreak();
           pendingTolerance = shift / 2;
         }
-        if ((!backwards || this.#space && !rtl && !movesBack) && !farRTL && a * pa + b * pb > 0 && isSpaceGap(gap, leftSpacing, this.#space, prevSpaceWidth, base.advance, advance)) {
+        if ((!backwards || this.#space && !rtl && !movesBack) && !farRTL && a * pa + b * pb > 0 && isSpaceGap(gap, rtl ? charSpacing : base.charSpacing, this.#space, prevSpaceWidth, base.advance, advance)) {
           leadingSpace = makeSpaceItem(rtl ? transform : prevTransform, leftAdvance, gap * prevScale, rtl ? fontName : prevFontName, vertical ? "ttb" : "ltr");
         } else if ((backwards || farRTL) && !vertical) {
           checkRightGap = true;
@@ -46481,7 +46597,6 @@ class TextRuns {
     const offset = ((x - start[4]) * a + (y - start[5]) * b) / (1000 * scale * scale);
     let space = glyphs.length > 0 && !!this.#space,
       trackingStart = this.#trackingStart;
-    this.#clearSpacing();
     const mark = held?.[0].isMark ? held[0] : null;
     if (held && !mark) {
       const heldOffset = offset + (run.logicalRTL ? advance : 0);
@@ -46496,6 +46611,10 @@ class TextRuns {
       }
     }
     const glyph = createGlyph(unicode, isUnicodeVisual, offset, advance, charSpacing, space, trackingStart);
+    if (this.#space && !vertical) {
+      glyph.spaceOffset = getBaselineDistance(start, this.#space, POSITION_TOLERANCE, 1000 * scale);
+    }
+    this.#clearSpacing();
     if (isActualText) {
       glyph.isActualText = true;
     }
@@ -46620,9 +46739,13 @@ class TextRuns {
   settlePendingBreak() {
     const pending = this.#pendingBreak;
     if (pending) {
-      pending.before.hasEOL = true;
-      if (pending.before.bidiRun) {
-        pending.before.bidiRun.hasEOL = true;
+      const {
+        before
+      } = pending;
+      before.hasEOL = true;
+      const entry = (before.lineEndPart ?? before).bidiRun;
+      if (entry) {
+        entry.hasEOL = true;
       }
       pending.after.leadingSpace = null;
       this.#pendingBreak = null;
@@ -46654,6 +46777,10 @@ class TextRuns {
         if (this.#overprinted?.run === run) {
           this.#overprinted.index = glyphs.length - 1 - this.#overprinted.index;
         }
+      }
+      if (run.spaceWidth === null) {
+        const previous = lineRuns.at(-1);
+        run.wordGap = normalizeType3Spacing(run.glyphs, previous?.fontName === run.fontName ? previous.wordGap : 0);
       }
       if (run.checkRightGap) {
         run.leadingSpace = getSpaceOnRight(run, lineRuns);
@@ -46740,6 +46867,38 @@ function inferTracking(glyphs, start, end, threshold) {
   }
   const maxTracking = bins.keys().some(gap => gap > value + threshold) ? 2.5 * threshold : 1.5 * threshold;
   return value > 0 && value < maxTracking && 2 * count >= samples ? value : 0;
+}
+function normalizeType3Spacing(glyphs, wordGap) {
+  let i = 0;
+  while (i < glyphs.length) {
+    const left = glyphs[i],
+      right = glyphs[i + 1];
+    const {
+      charSpacing
+    } = left;
+    const threshold = getSpaceThreshold(null, left.advance, right?.advance ?? 0);
+    if (charSpacing <= threshold) {
+      const gap = right ? getGap(left, right) : 0;
+      if (!charSpacing && gap > threshold) {
+        wordGap = gap;
+      }
+      i++;
+      continue;
+    }
+    const start = i;
+    const tolerance = Math.min(threshold, charSpacing / 4);
+    let isWordGap = Math.abs(charSpacing - wordGap) < tolerance;
+    do {
+      isWordGap ||= i + 1 < glyphs.length && Math.abs(getGap(glyphs[i], glyphs[i + 1])) < tolerance;
+      i++;
+    } while (i < glyphs.length && glyphs[i].charSpacing === charSpacing);
+    if (isWordGap) {
+      for (let j = start; j < i; j++) {
+        glyphs[j].charSpacing = 0;
+      }
+    }
+  }
+  return wordGap;
 }
 function inferSpaces({
   glyphs,
@@ -47970,6 +48129,7 @@ class TextExtraction {
   #actualTextStates = null;
   #intersector;
   #hasRTL = false;
+  #line = [];
   #sink;
   chunkCount = 0;
   constructor(sink, {
@@ -48024,50 +48184,67 @@ class TextExtraction {
     }
     return getBidiRun(run, unmirrored, fonts, font);
   }
+  #appendRun(run) {
+    const intersector = this.#intersector;
+    const entry = this.#prepareRun(run, intersector);
+    if (intersector) {
+      return;
+    }
+    if (entry) {
+      run.bidiRun = entry;
+      this.#hasRTL ||= entry.item.dir === "rtl" || entry.bidiContext?.hasRTL;
+    }
+    this.#content.items.push(entry ?? run);
+  }
+  #flushLine() {
+    const line = this.#line;
+    for (const run of orderLtrLine(line)) {
+      this.#appendRun(run);
+    }
+    line.length = 0;
+  }
   collect(chunk) {
     this.chunkCount++;
-    const intersector = this.#intersector;
     const {
       items,
       styles,
       lang
     } = chunk;
-    for (let i = 0, ii = items.length; i < ii; i++) {
-      const run = items[i];
-      const entry = this.#prepareRun(run, intersector);
-      if (entry) {
-        run.bidiRun = entry;
-        items[i] = entry;
-        this.#hasRTL ||= entry.item.dir === "rtl" || entry.bidiContext?.hasRTL;
+    if (!this.#intersector) {
+      if (!this.#content) {
+        this.#content = {
+          items: [],
+          styles,
+          lang
+        };
+      } else {
+        Object.assign(this.#content.styles, styles);
       }
     }
-    if (intersector) {
-      return;
+    const line = this.#line;
+    for (const run of items) {
+      if (!run.glyphs || run.vertical) {
+        this.#flushLine();
+        this.#appendRun(run);
+        continue;
+      }
+      if (line.at(-1)?.hasEOL) {
+        this.#flushLine();
+      }
+      line.push(run);
     }
-    const content = this.#content;
-    if (!content) {
-      this.#content = {
-        items,
-        styles,
-        lang
-      };
-      return;
-    }
-    for (const item of items) {
-      content.items.push(item);
-    }
-    Object.assign(content.styles, styles);
   }
   attachMark(run, glyph, unicode, charSpacing) {
-    if (this.#intersector) {
+    if (this.#intersector && !this.#line.includes(run)) {
       return false;
     }
     glyph.unicode += unicode;
     glyph.charSpacing += charSpacing;
-    const entry = run.bidiRun;
+    const part = run.tailPart ?? run;
+    const entry = part.bidiRun;
     if (entry) {
       const font = this.#fonts.get(run.fontName);
-      Object.assign(entry, getBidiRun(run, entry.unmirrored, this.fonts, font));
+      Object.assign(entry, getBidiRun(part, entry.unmirrored, this.fonts, font));
     }
     return true;
   }
@@ -48091,8 +48268,12 @@ class TextExtraction {
     this.fonts?.addGlyph(this.#fonts.get(fontName), unicode, advance);
   }
   send() {
+    if (this.#sink?.isCancelled) {
+      return;
+    }
+    this.#flushLine();
     const content = this.#content;
-    if (!content || this.#sink?.isCancelled) {
+    if (!content) {
       return;
     }
     this.#content = null;
@@ -51018,7 +51199,7 @@ class WorkerMessageHandler {
       docId,
       apiVersion
     } = docParams;
-    const workerVersion = "7.0.484";
+    const workerVersion = "7.0.495";
     if (apiVersion !== workerVersion) {
       throw new Error(`The API version "${apiVersion}" does not match the Worker version "${workerVersion}".`);
     }

@@ -20,8 +20,8 @@
  */
 
 /**
- * pdfjsVersion = 7.0.484
- * pdfjsBuild = 89c957dbc
+ * pdfjsVersion = 7.0.495
+ * pdfjsBuild = fee7cd0a7
  */
 
 ;// ./src/shared/util.js
@@ -2037,7 +2037,7 @@ class FloatingToolbar {
 }
 ;
 ;// ./src/shared/internal_evt.js
-const INTERNAL_EVT = "775fcd45-5eb0-4d88-992c-8ffe9e94654a";
+const INTERNAL_EVT = "3370dd26-984e-47d3-8137-91ac0584c27b";
 const internalOpt = Object.freeze({
   internal: INTERNAL_EVT
 });
@@ -14856,7 +14856,7 @@ class RendererWorker {
         terminateEarly("TypedArray transfer test failed.");
         return;
       }
-      const apiVersion = "7.0.484";
+      const apiVersion = "7.0.495";
       if (apiVersion !== data.workerVersion) {
         terminateEarly(`The API version "${apiVersion}" does not match the Worker version "${data.workerVersion}".`);
         return;
@@ -15589,7 +15589,7 @@ function getDocument(src = {}) {
   }
   const docParams = {
     docId,
-    apiVersion: "7.0.484",
+    apiVersion: "7.0.495",
     data,
     password,
     disableAutoFetch,
@@ -17301,8 +17301,8 @@ class InternalRenderTask {
     }
   }
 }
-const version = "7.0.484";
-const build = "89c957dbc";
+const version = "7.0.495";
+const build = "fee7cd0a7";
 
 ;// ./src/display/editor/color_picker.js
 
@@ -27819,6 +27819,14 @@ class AnnotationEditorLayer {
 
 
 const SELECTION_TILE_SIZE = 256;
+function getRelativeRect(rect, page) {
+  return {
+    x: (rect.x - page.x) / page.width,
+    y: (rect.y - page.y) / page.height,
+    width: rect.width / page.width,
+    height: rect.height / page.height
+  };
+}
 function compareTextLayers(a, b) {
   if (a === b) {
     return 0;
@@ -28008,9 +28016,8 @@ class DrawLayer {
       }
       return;
     }
-    const rotators = new WeakMap();
-    const orderedTextLayers = this.#getOrderedTextLayers();
-    const ranges = [];
+    let orderedTextLayers;
+    const rangesByLayer = new Map();
     for (let i = 0, ii = selection.rangeCount; i < ii; i++) {
       const range = selection.getRangeAt(i);
       if (range.collapsed) {
@@ -28057,22 +28064,24 @@ class DrawLayer {
           }
         }
       }
+      if (startTextLayer && startTextLayer === endTextLayer) {
+        rangesByLayer.getOrInsertComputed(startTextLayer, makeArr).push(range);
+        continue;
+      }
+      orderedTextLayers ??= this.#getOrderedTextLayers();
       const activeTextLayers = orderedTextLayers.filter(textLayer => range.intersectsNode(textLayer));
       if (activeTextLayers.length === 0) {
         continue;
       }
-      let boundarySubstituted = false;
       if (!startTextLayer) {
         startTextLayer = activeTextLayers[0];
         startContainer = startTextLayer;
         startOffset = 0;
-        boundarySubstituted = true;
       }
       if (!endTextLayer) {
         endTextLayer = activeTextLayers.at(-1);
         endContainer = endTextLayer;
         endOffset = endTextLayer.childNodes.length;
-        boundarySubstituted = true;
       }
       if (endContainer.nodeType === Node.ELEMENT_NODE) {
         if (endContainer.classList.contains("endOfContent")) {
@@ -28098,10 +28107,6 @@ class DrawLayer {
         }
         startContainer = normalizedStart.container;
         startOffset = normalizedStart.offset;
-      }
-      if (startTextLayer === endTextLayer && !boundarySubstituted && activeTextLayers.includes(startTextLayer)) {
-        ranges.push([range, startTextLayer]);
-        continue;
       }
       for (const textLayer of activeTextLayers) {
         const firstNode = textLayer.firstChild;
@@ -28132,57 +28137,29 @@ class DrawLayer {
           }
         }
         if (!subRange.collapsed) {
-          ranges.push([subRange, textLayer]);
+          rangesByLayer.getOrInsertComputed(textLayer, makeArr).push(subRange);
         }
       }
     }
-    const selectedTextLayers = new Set(ranges.map(range => range[1]));
     for (const drawLayer of this.#selections) {
-      if (!selectedTextLayers.has(drawLayer.#textLayer)) {
+      if (!rangesByLayer.has(drawLayer.#textLayer)) {
         drawLayer.#clearSelection();
       }
     }
-    for (const [range, textLayer] of ranges) {
+    for (const [textLayer, ranges] of rangesByLayer) {
       const drawLayer = this.#textLayers.get(textLayer);
       if (!drawLayer || !drawLayer.#parent) {
         continue;
       }
-      let rotator = rotators.get(textLayer);
-      if (!rotator) {
-        const clientRect = textLayer.getBoundingClientRect();
-        rotator = (x, y, w, h) => ({
-          x: (x - clientRect.x) / clientRect.width,
-          y: (y - clientRect.y) / clientRect.height,
-          width: w / clientRect.width,
-          height: h / clientRect.height
-        });
-        rotators.set(textLayer, rotator);
-      }
+      const clientRect = textLayer.getBoundingClientRect();
       const boxes = [];
-      for (let {
-        x,
-        y,
-        width,
-        height
-      } of range.getClientRects()) {
-        if (width === 0 || height === 0) {
-          continue;
+      for (const range of ranges) {
+        for (const rect of range.getClientRects()) {
+          if (rect.width === 0 || rect.height === 0 || rect.width === clientRect.width && rect.height === clientRect.height) {
+            continue;
+          }
+          boxes.push(getRelativeRect(rect, clientRect));
         }
-        ({
-          x,
-          y,
-          width,
-          height
-        } = rotator(x, y, width, height));
-        if (width === 1 && height === 1) {
-          continue;
-        }
-        boxes.push({
-          x,
-          y,
-          width,
-          height
-        });
       }
       if (boxes.length === 0) {
         continue;
@@ -28211,7 +28188,7 @@ class DrawLayer {
           right,
           bottom,
           left
-        } = textLayer.getBoundingClientRect();
+        } = clientRect;
         const visible = bottom > 0 && right > 0 && top < window.innerHeight && left < window.innerWidth;
         overlay = drawLayer.#selection = {
           div,
@@ -28278,7 +28255,7 @@ class DrawLayer {
             drawn: null
           };
         }
-        copy.area = DrawLayer.#getCanvasArea(source, parentRect);
+        copy.area = getComputedStyle(source).transform === "none" ? getRelativeRect(source.getBoundingClientRect(), parentRect) : null;
         copies.set(source, copy);
         const {
           canvas
@@ -28343,23 +28320,6 @@ class DrawLayer {
         }
       }
     }
-  }
-  static #getCanvasArea(canvas, parentRect) {
-    if (getComputedStyle(canvas).transform !== "none") {
-      return null;
-    }
-    const {
-      x,
-      y,
-      width,
-      height
-    } = canvas.getBoundingClientRect();
-    return {
-      x: (x - parentRect.x) / parentRect.width,
-      y: (y - parentRect.y) / parentRect.height,
-      width: width / parentRect.width,
-      height: height / parentRect.height
-    };
   }
   static get _svgFactory() {
     return shadow(this, "_svgFactory", new DOMSVGFactory());
