@@ -202,6 +202,58 @@ def test_collect_profiles_test_type(
     ]
 
 
+@pytest.mark.parametrize("test_type", ["benchmark", "scenario"])
+def test_collect_profiles_numbers_page_cycles_in_run_order(
+    tmp_path, make_profiler, test_type
+):
+    """Check that benchmark profiles are numbered by browser and page cycle."""
+    pages = ["index.html", "query-a", "query-b"]
+    (tmp_path / "browsertime.json").write_text(
+        json.dumps([
+            {
+                "files": {
+                    "geckoProfiles": [
+                        f"{page}/data/geckoProfile-1.json.gz",
+                        f"{page}/data/geckoProfile-2.json.gz",
+                    ]
+                }
+            }
+            for page in pages
+        ])
+    )
+    profiler = make_profiler(bt_config(tmp_path), {"type": test_type})
+    profiles = profiler.collect_profiles()
+    assert [(Path(p["path"]).parent.parent.name, p["iteration"]) for p in profiles] == [
+        ("index.html", 1),
+        ("index.html", 4),
+        ("query-a", 2),
+        ("query-a", 5),
+        ("query-b", 3),
+        ("query-b", 6),
+    ]
+    assert _profile_archive_paths(
+        {"name": "t", "type": test_type}, profiles, [".jslb.gz"] * len(profiles)
+    ) == [
+        str(Path(f"t-{test_type}", f"iteration-{n}.jslb.gz"))
+        for n in (1, 4, 2, 5, 3, 6)
+    ]
+
+
+def test_collect_profiles_single_page_keeps_file_number(tmp_path, make_profiler):
+    """Check that profiles from a single page keep the number from their file name."""
+    write_browsertime_json(
+        tmp_path / "browsertime.json",
+        ["data/geckoProfile-1.json.gz", "data/geckoProfile-2.json.gz"],
+    )
+    profiler = make_profiler(bt_config(tmp_path), {"type": "benchmark"})
+    profiles = profiler.collect_profiles()
+    assert all("iteration" not in p for p in profiles)
+    assert _profile_archive_paths({"name": "t", "type": "benchmark"}, profiles) == [
+        str(Path("t-benchmark", "iteration-1.json.gz")),
+        str(Path("t-benchmark", "iteration-2.json.gz")),
+    ]
+
+
 def test_collect_profiles_extra_profiler_run_uses_profiling_dir(
     tmp_path, make_profiler
 ):
