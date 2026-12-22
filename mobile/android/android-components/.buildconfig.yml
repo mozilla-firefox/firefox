@@ -2689,6 +2689,34 @@ projects:
     publish: false
     upstream_dependencies:
     - components:tooling-lint
+  components:samples-google-data-import:
+    description: A simple app demoing Google data import integration.
+    path: samples/google-data-import
+    publish: false
+    upstream_dependencies:
+    - components:browser-engine-gecko
+    - components:browser-state
+    - components:compose-base
+    - components:compose-engine
+    - components:concept-awesomebar
+    - components:concept-base
+    - components:concept-engine
+    - components:concept-fetch
+    - components:concept-storage
+    - components:concept-storage-bookmarks
+    - components:feature-google-data-import
+    - components:feature-webflow
+    - components:lib-publicsuffixlist
+    - components:lib-state
+    - components:service-nimbus
+    - components:support-base
+    - components:support-ktx
+    - components:support-locale
+    - components:support-utils
+    - components:support-webextensions
+    - components:tooling-lint
+    - components:ui-colors
+    - components:ui-icons
   components:samples-sync:
     description: A simple app demoing Firefox Sync (History, Bookmarks, etc) integration.
     path: samples/sync

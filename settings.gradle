@@ -67,6 +67,7 @@ if (!gradle.mozconfig.substs.MOZ_ANDROID_SUBPROJECT || gradle.mozconfig.substs.M
     include ':components:samples-acorn-components'
     include ':components:samples-browser'
     include ':components:samples-compose-browser'
+    include ':components:samples-google-data-import'
     include ':components:samples-toolbar'
     include ':geckoview_example'
     include ':test_runner'
@@ -75,6 +76,7 @@ if (!gradle.mozconfig.substs.MOZ_ANDROID_SUBPROJECT || gradle.mozconfig.substs.M
     project(':components:samples-acorn-components').projectDir = new File("${gradle.mozconfig.topsrcdir}/mobile/android/android-components/samples/acorn-components")
     project(':components:samples-browser').projectDir = new File("${gradle.mozconfig.topsrcdir}/mobile/android/android-components/samples/browser")
     project(':components:samples-compose-browser').projectDir = new File("${gradle.mozconfig.topsrcdir}/mobile/android/android-components/samples/compose-browser")
+    project(':components:samples-google-data-import').projectDir = new File("${gradle.mozconfig.topsrcdir}/mobile/android/android-components/samples/google-data-import")
     project(':components:samples-toolbar').projectDir = new File("${gradle.mozconfig.topsrcdir}/mobile/android/android-components/samples/toolbar")
 }
 
