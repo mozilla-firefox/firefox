@@ -534,7 +534,14 @@ void nsSubDocumentFrame::BuildDisplayList(nsDisplayListBuilder* aBuilder,
         nsDisplayViewTransitionCapture::Kind::Subdocument);
   }
 
-  aLists.Content()->AppendToTop(&childItems);
+  if (aBuilder->IsForFrameVisibility()) {
+    // We don't add the childItems to the return list as we're dealing with them
+    // here.
+    presShell->RebuildApproximateFrameVisibilityDisplayList(childItems);
+    childItems.DeleteAll(aBuilder);
+  } else {
+    aLists.Content()->AppendToTop(&childItems);
+  }
 }
 
 #ifdef DEBUG_FRAME_DUMP

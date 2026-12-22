@@ -293,6 +293,9 @@ enum class nsDisplayListBuilderMode : uint8_t {
   Painting,
   PaintForPrinting,
   EventDelivery,
+  // Only used when DEBUG_FRAME_VISIBILITY_DISPLAY_LIST is defined in
+  // PresShell.cpp. Kept on purpose, see the comment there.
+  FrameVisibility,
   GenerateGlyph,
 };
 
@@ -415,6 +418,16 @@ class nsDisplayListBuilder {
    */
   bool IsForPrinting() const {
     return mMode == nsDisplayListBuilderMode::PaintForPrinting;
+  }
+
+  /**
+   * @return true if the display list is being built for determining frame
+   * visibility. This only happens when DEBUG_FRAME_VISIBILITY_DISPLAY_LIST is
+   * defined in PresShell.cpp, which is used to check the frame tree walker that
+   * normally determines frame visibility.
+   */
+  bool IsForFrameVisibility() const {
+    return mMode == nsDisplayListBuilderMode::FrameVisibility;
   }
 
   /**
