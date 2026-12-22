@@ -321,6 +321,8 @@ scheme = "https" # AudioWorklet needs a secure context.
 
 ["test_EndedEvent.html"]
 
+["test_EvictionPrefersFarRanges_mp4.html"]
+
 ["test_Eviction_mp4.html"]
 
 ["test_ExperimentalAsync.html"]

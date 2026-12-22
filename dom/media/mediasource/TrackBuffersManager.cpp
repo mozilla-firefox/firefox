@@ -650,48 +650,22 @@ void TrackBuffersManager::DoEvictData(const TimeUnit& aPlaybackTime,
     return;
   }
 
+  const int64_t finalSize = mSizeSourceBuffer - *aSizeToEvict;
+
   // Remove any data we've already played, or before the next sample to be
-  // demuxed whichever is lowest.
-  TimeUnit lowerLimit = std::min(track.mNextSampleTime, aPlaybackTime);
-  uint32_t lastKeyFrameIndex = 0;
-  int64_t sizeToEvict = *aSizeToEvict;
-  int64_t toEvict = sizeToEvict;
-  int64_t partialEvict = 0;
-  for (uint32_t i = 0; i < buffer.Length(); i++) {
-    const auto& frame = buffer[i];
-    if (frame->mKeyframe) {
-      lastKeyFrameIndex = i;
-      toEvict -= partialEvict;
-      if (toEvict <= 0) {
-        break;
-      }
-      partialEvict = 0;
-    }
-    if (frame->GetEndTime() >= lowerLimit) {
-      break;
-    }
-    partialEvict += AssertedCast<int64_t>(frame->ComputedSizeOfIncludingThis());
-  }
-
-  const int64_t finalSize = mSizeSourceBuffer - sizeToEvict;
-
-  if (lastKeyFrameIndex > 0) {
-    MSE_DEBUG("Step1. Evicting {} bytes prior currentTime",
-              sizeToEvict - toEvict);
-    TimeUnit start = track.mBufferedRanges[0].mStart;
-    TimeUnit end =
-        buffer[lastKeyFrameIndex]->mTime - TimeUnit::FromMicroseconds(1);
-    if (end > start) {
-      CodedFrameRemoval(TimeInterval(start, end));
-    }
-  }
+  // demuxed whichever is lowest. Data far behind goes first, then ranges far
+  // from the playback position, then the rest.
+  const TimeUnit lowerLimit = std::min(track.mNextSampleTime, aPlaybackTime);
+  EvictBefore(track, lowerLimit - kEvictionMargin, finalSize);
+  EvictFarRanges(track, aPlaybackTime, finalSize);
+  EvictBefore(track, lowerLimit, finalSize);
 
   if (mSizeSourceBuffer <= finalSize) {
     MSE_DEBUG("Total buffer size is already smaller than final size");
     return;
   }
 
-  toEvict = mSizeSourceBuffer - finalSize;
+  int64_t toEvict = mSizeSourceBuffer - finalSize;
 
   // See if we can evict data into the future.
   // We do not evict data from the currently used buffered interval.
@@ -726,6 +700,132 @@ void TrackBuffersManager::DoEvictData(const TimeUnit& aPlaybackTime,
               mSizeSourceBuffer - finalSize - toEvict);
     CodedFrameRemoval(TimeInterval(buffer[evictedFramesStartIndex]->mTime,
                                    TimeUnit::FromInfinity()));
+  }
+}
+
+void TrackBuffersManager::EvictBefore(TrackData& aTrack, const TimeUnit& aLimit,
+                                      int64_t aFinalSize) {
+  const TrackBuffer& buffer = aTrack.GetTrackBuffer();
+  if (mSizeSourceBuffer <= aFinalSize || buffer.IsEmpty()) {
+    return;
+  }
+  const int64_t sizeToEvict = mSizeSourceBuffer - aFinalSize;
+  uint32_t lastKeyFrameIndex = 0;
+  int64_t toEvict = sizeToEvict;
+  int64_t partialEvict = 0;
+  for (uint32_t i = 0; i < buffer.Length(); i++) {
+    const auto& frame = buffer[i];
+    if (frame->mKeyframe) {
+      lastKeyFrameIndex = i;
+      toEvict -= partialEvict;
+      if (toEvict <= 0) {
+        break;
+      }
+      partialEvict = 0;
+    }
+    if (frame->GetEndTime() >= aLimit) {
+      break;
+    }
+    partialEvict += AssertedCast<int64_t>(frame->ComputedSizeOfIncludingThis());
+  }
+
+  if (lastKeyFrameIndex > 0) {
+    MSE_DEBUG("Evicting {} bytes before {}", sizeToEvict - toEvict,
+              aLimit.ToMicroseconds());
+    TimeUnit start = aTrack.mBufferedRanges[0].mStart;
+    TimeUnit end =
+        buffer[lastKeyFrameIndex]->mTime - TimeUnit::FromMicroseconds(1);
+    if (end > start) {
+      CodedFrameRemoval(TimeInterval(start, end));
+    }
+  }
+}
+
+/* static */
+TimeIntervals::IndexType TrackBuffersManager::KeptRangeIndex(
+    const TimeIntervals& aRanges, const TimeUnit& aPlaybackTime) {
+  const auto playbackIndex = aRanges.Find(aPlaybackTime);
+  if (playbackIndex != TimeIntervals::NoIndex) {
+    return playbackIndex;
+  }
+  // The next sample to demux can be in another range only while a seek to an
+  // unbuffered target is pending, until data arrives for the target. Keep the
+  // data that will play next instead.
+  for (TimeIntervals::IndexType i = 0; i < aRanges.Length(); i++) {
+    if (aRanges[i].mStart > aPlaybackTime) {
+      return i;
+    }
+  }
+  return TimeIntervals::NoIndex;
+}
+
+void TrackBuffersManager::EvictFarRanges(TrackData& aTrack,
+                                         const TimeUnit& aPlaybackTime,
+                                         int64_t aFinalSize) {
+  if (mSizeSourceBuffer <= aFinalSize) {
+    return;
+  }
+  const TrackBuffer& buffer = aTrack.GetTrackBuffer();
+  TimeIntervals ranges = aTrack.mBufferedRanges;
+  ranges.SetFuzz(MediaSourceDemuxer::EOS_FUZZ / 2);
+  const auto kept = KeptRangeIndex(ranges, aPlaybackTime);
+
+  auto distance = [&](const TimeInterval& aInterval) {
+    return aInterval.mStart > aPlaybackTime ? aInterval.mStart - aPlaybackTime
+                                            : aPlaybackTime - aInterval.mEnd;
+  };
+  nsTArray<TimeInterval> farRanges;
+  for (TimeIntervals::IndexType i = 0; i < ranges.Length(); i++) {
+    if (i != kept && distance(ranges[i]) > kEvictionMargin) {
+      farRanges.AppendElement(ranges[i]);
+    }
+  }
+  std::stable_sort(farRanges.begin(), farRanges.end(),
+                   [&](const TimeInterval& aA, const TimeInterval& aB) {
+                     return distance(aA) > distance(aB);
+                   });
+
+  for (const auto& interval : farRanges) {
+    int64_t toEvict = mSizeSourceBuffer - aFinalSize;
+    if (toEvict <= 0) {
+      return;
+    }
+    TimeInterval removal = interval;
+    if (interval.mStart > aPlaybackTime) {
+      // Ahead of the playback position: evict from the tail of the range.
+      removal.mStart = interval.mEnd;
+      for (uint32_t i = buffer.Length(); i-- > 0 && toEvict > 0;) {
+        const auto& frame = buffer[i];
+        if (!interval.ContainsStrict(frame->mTime)) {
+          continue;
+        }
+        removal.mStart = std::min(removal.mStart, frame->mTime);
+        toEvict -= AssertedCast<int64_t>(frame->ComputedSizeOfIncludingThis());
+      }
+    } else {
+      // Behind the playback position: evict from the head of the range, up to
+      // a keyframe so the remaining frames stay decodable.
+      int64_t partialEvict = 0;
+      for (const auto& frame : buffer) {
+        if (!interval.ContainsStrict(frame->mTime)) {
+          continue;
+        }
+        if (frame->mKeyframe && frame->mTime > interval.mStart) {
+          toEvict -= partialEvict;
+          partialEvict = 0;
+          if (toEvict <= 0) {
+            removal.mEnd = frame->mTime;
+            break;
+          }
+        }
+        partialEvict +=
+            AssertedCast<int64_t>(frame->ComputedSizeOfIncludingThis());
+      }
+    }
+    MSE_DEBUG("Evicting [{}, {}] away from the playback position {}",
+              removal.mStart.ToMicroseconds(), removal.mEnd.ToMicroseconds(),
+              aPlaybackTime.ToMicroseconds());
+    CodedFrameRemoval(removal);
   }
 }
 

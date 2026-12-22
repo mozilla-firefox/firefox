@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html><head>
+  <title>MSE: eviction prefers far disjoint ranges to data just appended around the playback position</title>
+  <script src="/tests/SimpleTest/SimpleTest.js"></script>
+  <script type="text/javascript" src="mediasource.js"></script>
+  <link rel="stylesheet" type="text/css" href="/tests/SimpleTest/test.css" />
+</head>
+<body>
+<pre id="test"><script class="testbody" type="text/javascript">
+
+// A page holds a buffered range far from the playback position, seeks to
+// SEEK_TARGET within a near range and appends data that starts before
+// SEEK_TARGET. When a later append forces an eviction, the far range should go
+// before the data just appended around the playback position, so that a small
+// backward seek within that data does not stall.
+
+SimpleTest.waitForExplicitFinish();
+
+const TRACKS = {
+  audio: { prefix: "bipbop/bipbop_audio", mime: "audio/mp4" },
+  video: { prefix: "bipbop/bipbop_video", mime: "video/mp4" },
+};
+const MEDIA_SEGMENTS = range(1, 11);
+// The last bipbop segment, appended after the near range to trigger eviction.
+const TRIGGER_SEGMENT = 11;
+// Where a range is placed with timestampOffset, well past the media duration.
+const FAR_OFFSET = 1000;
+const SEEK_INTO_MEDIA = 5;
+// The YouTube seek that hung, 4.5s before the target, still in appended data.
+const BACKWARD_SEEK_DISTANCE = 4.5;
+// TrackBuffersManager::mEvictionBufferWatermarkRatio. A seek to an unbuffered
+// target evicts once the buffer reaches this fraction of the threshold.
+const SEEK_EVICTION_WATERMARK = 0.9;
+// MediaSourceDemuxer::EOS_FUZZ / 2, the fuzz eviction uses to find the range
+// holding the playback position.
+const EVICTION_FUZZ = 0.25;
+// TrackBuffersManager::kEvictionMargin. Played data further behind the
+// playback position is evicted before ranges further ahead of it.
+const EVICTION_MARGIN = 30;
+// Wider than the 2 * EVICTION_FUZZ gap eviction merges, so the ranges stay
+// apart.
+const NEXT_RANGE_GAP = 4 * EVICTION_FUZZ;
+// Where the playback position is placed before the end of the near range.
+const SEEK_BEFORE_END = 1;
+function concat(buffers) {
+  const total = buffers.reduce((n, b) => n + b.byteLength, 0);
+  const out = new Uint8Array(total);
+  let offset = 0;
+  for (const b of buffers) {
+    out.set(new Uint8Array(b), offset);
+    offset += b.byteLength;
+  }
+  return out;
+}
+
+async function fetchMedia({ prefix }) {
+  const init = await fetchWithXHR(prefix + "init.mp4");
+  const media = concat(
+    await Promise.all(MEDIA_SEGMENTS.map(i => fetchWithXHR(prefix + i + ".m4s")))
+  );
+  const trigger = await fetchWithXHR(prefix + TRIGGER_SEGMENT + ".m4s");
+  return { init, media, trigger };
+}
+
+async function openSourceBuffer(mime) {
+  const ms = new MediaSource();
+  const el = document.createElement("video");
+  el.src = URL.createObjectURL(ms);
+  document.body.appendChild(el);
+  await once(ms, "sourceopen");
+  return { ms, el, sb: ms.addSourceBuffer(mime) };
+}
+
+function closeElement(el) {
+  el.remove();
+  el.removeAttribute("src");
+  el.load();
+}
+
+// Measure how many bytes TrackBuffersManager accounts for one copy of the
+// media, so the eviction threshold does not depend on its per-sample overhead,
+// and how long one copy lasts.
+async function measureCopy(kind, data) {
+  const { ms, el, sb } = await openSourceBuffer(TRACKS[kind].mime);
+  await loadSegment(sb, data.init);
+  await loadSegment(sb, data.media);
+  const info = await SpecialPowers.wrap(ms).mozDebugReaderData();
+  const size = info.demuxer[`${kind}Track`].bufferSize;
+  const duration = sb.buffered.end(0) - sb.buffered.start(0);
+  closeElement(el);
+  return { size, duration };
+}
+
+async function measureBufferedSize(kind, data) {
+  return (await measureCopy(kind, data)).size;
+}
+
+// Append count contiguous copies of the media, the first one at offset.
+async function appendCopies(sb, data, duration, offset, count) {
+  for (let i = 0; i < count; i++) {
+    sb.timestampOffset = offset + i * duration;
+    await loadSegment(sb, data.media);
+  }
+}
+
+function findRange(buffered, time) {
+  for (let i = 0; i < buffered.length; i++) {
+    if (buffered.start(i) <= time && buffered.end(i) > time) {
+      return { start: buffered.start(i), end: buffered.end(i) };
+    }
+  }
+  return null;
+}
+
+async function testEviction(kind, { farOffset, nearOffset }) {
+  const label = `${kind}, far range at ${farOffset}, near range at ${nearOffset}`;
+  info(`Testing ${label}`);
+  const data = await fetchMedia(TRACKS[kind]);
+  const copySize = await measureBufferedSize(kind, data);
+  ok(copySize > 0, `One copy of the media takes ${copySize} bytes`);
+  // TrackBuffersManager::EvictData evicts when the buffered size plus the
+  // size of the incoming append exceeds the threshold. The near range must fit
+  // without evicting, and the far range alone must stay below the seek
+  // watermark.
+  const threshold = Math.max(
+    Math.ceil(copySize / SEEK_EVICTION_WATERMARK) + 1,
+    copySize + data.media.byteLength
+  );
+  ok(
+    copySize < threshold * SEEK_EVICTION_WATERMARK,
+    "The far range alone does not trigger eviction on seek"
+  );
+  ok(
+    2 * copySize + data.trigger.byteLength > threshold,
+    "The trigger append forces an eviction"
+  );
+  await SpecialPowers.pushPrefEnv({
+    set: [
+      [`media.mediasource.eviction_threshold.${kind}`, threshold],
+      ["media.dormant-on-pause-timeout-ms", -1],
+    ],
+  });
+
+  const { ms, el, sb } = await openSourceBuffer(TRACKS[kind].mime);
+  // Room for both ranges, so the seek into the near range is not clamped.
+  ms.duration = 2 * FAR_OFFSET;
+  await loadSegment(sb, data.init);
+
+  sb.timestampOffset = farOffset;
+  await loadSegment(sb, data.media);
+  is(sb.buffered.length, 1, "Far range is buffered");
+  const farStart = sb.buffered.start(0);
+  const farEnd = sb.buffered.end(0);
+
+  const seekTarget = nearOffset + SEEK_INTO_MEDIA;
+  const backwardSeek = seekTarget - BACKWARD_SEEK_DISTANCE;
+  const seeked = once(el, "seeked");
+  el.currentTime = seekTarget;
+  sb.timestampOffset = nearOffset;
+  await loadSegment(sb, data.media);
+  is(sb.buffered.length, 2, "Near and far ranges are buffered");
+  const nearIndex = nearOffset < farOffset ? 0 : 1;
+  const nearStart = sb.buffered.start(nearIndex);
+  ok(
+    nearStart <= backwardSeek && sb.buffered.end(nearIndex) > seekTarget,
+    `Near range ${timeRangeToString(sb.buffered)} covers the seek targets`
+  );
+  await seeked;
+  is(el.currentTime, seekTarget, "Seeked to the target");
+
+  await loadSegment(sb, data.trigger);
+  const buffered = sb.buffered;
+  info(`Buffered after eviction: ${timeRangeToString(buffered)}`);
+
+  let near = null;
+  let far = null;
+  for (let i = 0; i < buffered.length; i++) {
+    const r = { start: buffered.start(i), end: buffered.end(i) };
+    if (r.start <= seekTarget && r.end > seekTarget) {
+      near = r;
+    } else if (r.end > farStart && r.start < farEnd) {
+      far = r;
+    }
+  }
+  ok(
+    near && near.start <= backwardSeek,
+    `${label}: data before currentTime is kept, near range still starts at ${nearStart}`
+  );
+  ok(
+    !far ||
+      (farOffset > nearOffset ? far.end < farEnd : far.start > farStart),
+    `${label}: the far range was evicted from instead`
+  );
+  closeElement(el);
+  await SpecialPowers.popPrefEnv();
+}
+
+// Played data more than EVICTION_MARGIN behind the playback position should be
+// evicted before a range far ahead, which is still to play.
+async function testPlayedDataBeforeFarRange(kind) {
+  info(`Testing ${kind} played data far behind the playback position`);
+  const data = await fetchMedia(TRACKS[kind]);
+  const { size: copySize, duration } = await measureCopy(kind, data);
+  // Enough copies that at least two lie entirely before the margin, which is
+  // more than the trigger append needs evicted.
+  const nearCopies = Math.ceil((EVICTION_MARGIN + SEEK_BEFORE_END) / duration) + 2;
+  // All the copies and the far range fit without evicting.
+  const threshold = nearCopies * copySize + data.media.byteLength;
+  ok(
+    (nearCopies + 1) * copySize + data.trigger.byteLength > threshold,
+    "The trigger append forces an eviction"
+  );
+  await SpecialPowers.pushPrefEnv({
+    set: [
+      [`media.mediasource.eviction_threshold.${kind}`, threshold],
+      ["media.dormant-on-pause-timeout-ms", -1],
+    ],
+  });
+
+  const { ms, el, sb } = await openSourceBuffer(TRACKS[kind].mime);
+  ms.duration = 2 * FAR_OFFSET;
+  await loadSegment(sb, data.init);
+  await appendCopies(sb, data, duration, 0, nearCopies);
+  sb.timestampOffset = FAR_OFFSET;
+  await loadSegment(sb, data.media);
+  is(sb.buffered.length, 2, "Near and far ranges are buffered");
+  const nearStart = sb.buffered.start(0);
+  const farStart = sb.buffered.start(1);
+  const farEnd = sb.buffered.end(1);
+
+  const seekTarget = sb.buffered.end(0) - SEEK_BEFORE_END;
+  const seeked = once(el, "seeked");
+  el.currentTime = seekTarget;
+  await seeked;
+
+  // TRIGGER_SEGMENT follows the last copy of the media.
+  sb.timestampOffset = (nearCopies - 1) * duration;
+  await loadSegment(sb, data.trigger);
+  info(`Buffered after eviction: ${timeRangeToString(sb.buffered)}`);
+
+  const near = findRange(sb.buffered, seekTarget);
+  ok(
+    near && near.start > nearStart,
+    `${kind}: played data was evicted from the near range`
+  );
+  ok(
+    near && near.start <= seekTarget - EVICTION_MARGIN,
+    `${kind}: data within the margin behind currentTime is kept`
+  );
+  const far = findRange(sb.buffered, farStart);
+  ok(
+    far && far.start == farStart && far.end == farEnd,
+    `${kind}: the far range ahead is kept`
+  );
+  closeElement(el);
+  await SpecialPowers.popPrefEnv();
+}
+
+// A range that starts within EVICTION_MARGIN ahead of the playback position
+// plays soon, so played data in the current range should be evicted first.
+async function testPlayedDataBeforeNextRange(kind) {
+  info(`Testing ${kind} played data before a range just ahead`);
+  const data = await fetchMedia(TRACKS[kind]);
+  const { size: copySize, duration } = await measureCopy(kind, data);
+  // Two copies, so the played data before the playback position is more than
+  // the trigger append needs evicted.
+  const nearCopies = 2;
+  const threshold = nearCopies * copySize + data.media.byteLength;
+  ok(
+    (nearCopies + 1) * copySize + data.trigger.byteLength > threshold,
+    "The trigger append forces an eviction"
+  );
+  await SpecialPowers.pushPrefEnv({
+    set: [
+      [`media.mediasource.eviction_threshold.${kind}`, threshold],
+      ["media.dormant-on-pause-timeout-ms", -1],
+    ],
+  });
+
+  const { ms, el, sb } = await openSourceBuffer(TRACKS[kind].mime);
+  ms.duration = 2 * FAR_OFFSET;
+  await loadSegment(sb, data.init);
+  await appendCopies(sb, data, duration, 0, nearCopies);
+  const nextOffset = nearCopies * duration + NEXT_RANGE_GAP;
+  sb.timestampOffset = nextOffset;
+  await loadSegment(sb, data.media);
+  is(sb.buffered.length, 2, "Near and next ranges are buffered");
+  const nearStart = sb.buffered.start(0);
+  const nextStart = sb.buffered.start(1);
+  const nextEnd = sb.buffered.end(1);
+
+  const seekTarget = sb.buffered.end(0) - SEEK_BEFORE_END;
+  ok(
+    nextStart - seekTarget < EVICTION_MARGIN,
+    "The next range starts within the margin"
+  );
+  const seeked = once(el, "seeked");
+  el.currentTime = seekTarget;
+  await seeked;
+
+  // TRIGGER_SEGMENT follows the media, at the end of the next range.
+  sb.timestampOffset = nextOffset;
+  await loadSegment(sb, data.trigger);
+  info(`Buffered after eviction: ${timeRangeToString(sb.buffered)}`);
+
+  const near = findRange(sb.buffered, seekTarget);
+  ok(
+    near && near.start > nearStart,
+    `${kind}: played data was evicted from the near range`
+  );
+  const next = findRange(sb.buffered, nextStart);
+  ok(
+    next && next.start == nextStart && next.end >= nextEnd,
+    `${kind}: the next range is kept`
+  );
+  closeElement(el);
+  await SpecialPowers.popPrefEnv();
+}
+
+(async () => {
+  ok(
+    BACKWARD_SEEK_DISTANCE < EVICTION_MARGIN,
+    "The backward seek stays within the eviction margin"
+  );
+  await SpecialPowers.pushPrefEnv({
+    set: [["media.mediasource.enabled", true]],
+  });
+  await testEviction("audio", { farOffset: FAR_OFFSET, nearOffset: 0 });
+  await testEviction("video", { farOffset: FAR_OFFSET, nearOffset: 0 });
+  await testEviction("audio", { farOffset: 0, nearOffset: FAR_OFFSET });
+  await testPlayedDataBeforeFarRange("audio");
+  await testPlayedDataBeforeFarRange("video");
+  await testPlayedDataBeforeNextRange("audio");
+  await testPlayedDataBeforeNextRange("video");
+  SimpleTest.finish();
+})();
+
+</script>
+</pre>
+</body>
+</html>

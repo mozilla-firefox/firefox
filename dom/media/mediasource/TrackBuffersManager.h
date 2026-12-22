@@ -482,6 +482,28 @@ class TrackBuffersManager final
   uint32_t RemoveFrames(const media::TimeIntervals& aIntervals,
                         TrackData& aTrackData, uint32_t aStartIndex,
                         RemovalMode aMode);
+  // Evict data from the start of the buffer up to the keyframe before the
+  // first frame that ends at or after aLimit, until the SourceBuffer size is at
+  // most aFinalSize.
+  void EvictBefore(TrackData& aTrack, const media::TimeUnit& aLimit,
+                   int64_t aFinalSize) MOZ_REQUIRES(mTaskQueueCapability);
+  // Evict data from the buffered ranges further than kEvictionMargin from
+  // aPlaybackTime, furthest first, until the SourceBuffer size is at most
+  // aFinalSize. The range holding aPlaybackTime, or the first one after it if
+  // none does, is kept.
+  void EvictFarRanges(TrackData& aTrack, const media::TimeUnit& aPlaybackTime,
+                      int64_t aFinalSize) MOZ_REQUIRES(mTaskQueueCapability);
+  // The index of the range eviction keeps: the one holding aPlaybackTime, or
+  // the first one after it if none does, or NoIndex. aRanges must be fuzzed as
+  // in EvictFarRanges.
+  static media::TimeIntervals::IndexType KeptRangeIndex(
+      const media::TimeIntervals& aRanges,
+      const media::TimeUnit& aPlaybackTime);
+  // Data this close to the playback position is evicted last: played data
+  // within it may be needed by a backward seek, and ranges ahead within it
+  // play soon. Data further behind is evicted before ranges further ahead.
+  static constexpr media::TimeUnit kEvictionMargin =
+      media::TimeUnit::FromMicroseconds(30 * USECS_PER_S);
   // Recalculate track's evictable amount.
   void ResetEvictionIndex(TrackData& aTrackData);
   void UpdateEvictionIndex(TrackData& aTrackData, uint32_t aCurrentIndex);
