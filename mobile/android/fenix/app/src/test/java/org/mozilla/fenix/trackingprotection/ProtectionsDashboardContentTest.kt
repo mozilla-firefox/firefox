@@ -7,12 +7,15 @@ package org.mozilla.fenix.trackingprotection
 import android.view.ContextThemeWrapper
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.mockk.every
+import java.text.NumberFormat
 import mozilla.components.compose.base.theme.Theme
+import mozilla.components.feature.protection.dashboard.R as protectionDashboardR
 import mozilla.components.feature.protection.dashboard.TrackerCategory
 import mozilla.components.feature.protection.dashboard.TrackersBlockedCategory
 import mozilla.components.support.test.robolectric.testContext
@@ -34,6 +37,80 @@ class ProtectionsDashboardContentTest {
     @Before
     fun setUp() {
         every { testContext.components.appStore } returns AppStore()
+    }
+
+    @Test
+    fun `when no trackers were blocked in the last 30 days the headline asks to browse and the all-time total stays`() {
+        val allTimeCount = 5
+        composeTestRule.setContent {
+            CompositionLocalProvider(
+                LocalContext provides ContextThemeWrapper(LocalContext.current, R.style.NormalTheme)
+            ) {
+                FirefoxTheme(theme = Theme.Light) {
+                    ProtectionsDashboardContent(
+                        totalTrackersBlockedAllTime = allTimeCount,
+                        trackersBlockedLast30Days = emptyList(),
+                        trackerCategoryHosts = null,
+                        onShowTrackerCategoryDetails = {},
+                        onHideTrackerCategoryDetails = {},
+                        onDismiss = {},
+                    )
+                }
+            }
+        }
+
+        val expectedHeadline =
+            testContext.getString(protectionDashboardR.string.mozac_protections_dashboard_empty_30_day_title)
+        val formattedCount =
+            NumberFormat.getIntegerInstance(testContext.resources.configuration.locales[0]).format(allTimeCount)
+        val expectedTotal =
+            testContext.resources.getQuantityString(
+                protectionDashboardR.plurals.mozac_protections_dashboard_trackers_blocked_in_total,
+                allTimeCount,
+                formattedCount,
+            )
+
+        composeTestRule.onNodeWithText(expectedHeadline).assertIsDisplayed()
+        composeTestRule.onNodeWithText(expectedTotal).assertIsDisplayed()
+    }
+
+    @Test
+    fun `when trackers were blocked in the last 30 days the browse headline is not shown`() {
+        val categories =
+            listOf(
+                TrackersBlockedCategory(
+                    icon = iconsR.drawable.mozac_ic_cookies_24,
+                    name = R.plurals.trackers_blocked_panel_num_cross_site_cookies,
+                    count = 3,
+                    category = TrackerCategory.CROSS_SITE_COOKIES,
+                )
+            )
+        composeTestRule.setContent {
+            CompositionLocalProvider(
+                LocalContext provides ContextThemeWrapper(LocalContext.current, R.style.NormalTheme)
+            ) {
+                FirefoxTheme(theme = Theme.Light) {
+                    ProtectionsDashboardContent(
+                        totalTrackersBlockedAllTime = 3,
+                        trackersBlockedLast30Days = categories,
+                        trackerCategoryHosts = null,
+                        onShowTrackerCategoryDetails = {},
+                        onHideTrackerCategoryDetails = {},
+                        onDismiss = {},
+                    )
+                }
+            }
+        }
+
+        val browseHeadline =
+            testContext.getString(protectionDashboardR.string.mozac_protections_dashboard_empty_30_day_title)
+        val nonEmptyTitle =
+            testContext.getString(
+                protectionDashboardR.string.mozac_protections_dashboard_trackers_blocked_last_30_days_title
+            )
+
+        composeTestRule.onNodeWithText(browseHeadline).assertDoesNotExist()
+        composeTestRule.onNodeWithText(nonEmptyTitle, substring = true).assertIsDisplayed()
     }
 
     @Test

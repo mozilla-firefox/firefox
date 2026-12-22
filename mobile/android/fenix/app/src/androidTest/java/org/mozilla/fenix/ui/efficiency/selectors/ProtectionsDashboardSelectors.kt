@@ -66,6 +66,14 @@ object ProtectionsDashboardSelectors : SelectorContainer {
             groups = setOf(Group.PROTECTIONS_DASHBOARD_VIEW),
         )
 
+    val EMPTY_30_DAY_TITLE =
+        Selector(
+            strategy = SelectorStrategy.COMPOSE_BY_TEXT,
+            value = getStringResource(protectionDashboardR.string.mozac_protections_dashboard_empty_30_day_title),
+            description = "Protections dashboard zero-state headline",
+            groups = setOf(Group.PROTECTIONS_DASHBOARD_VIEW),
+        )
+
     // Non-zero category rows are labelled with a count-prefixed plural; match the count-free substring.
     val CROSS_SITE_COOKIES_CATEGORY =
         Selector(

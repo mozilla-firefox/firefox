@@ -206,7 +206,6 @@ private fun ProtectionsDashboardSheet(
     ) {
         TrackerProtectionDashboard(
             modifier = Modifier.fillMaxWidth().semantics { traversalIndex = 0f },
-            appName = stringResource(R.string.firefox),
             totalTrackersBlockedAllTime = totalTrackersBlockedAllTime,
             totalTrackersBlocked = trackersBlockedLast30Days.totalCount(),
             sitesCount = 0, // We don't yet have an API to get this data from.

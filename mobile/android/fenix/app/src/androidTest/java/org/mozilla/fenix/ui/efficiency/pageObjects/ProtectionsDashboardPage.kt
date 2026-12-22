@@ -35,6 +35,18 @@ class ProtectionsDashboardPage(composeRule: AndroidComposeTestRule<HomeActivityI
         return this
     }
 
+    /** Assert the dashboard's zero-state headline is displayed and no category rows are shown. */
+    fun verifyZeroStateElements(): ProtectionsDashboardPage {
+        mozVerify(ProtectionsDashboardSelectors.DASHBOARD_CLOSE_HANDLE)
+        mozVerify(ProtectionsDashboardSelectors.EMPTY_30_DAY_TITLE)
+        return verifyCategoriesNotShown(
+            ProtectionsDashboardSelectors.CROSS_SITE_COOKIES_CATEGORY,
+            ProtectionsDashboardSelectors.SOCIAL_MEDIA_TRACKERS_CATEGORY,
+            ProtectionsDashboardSelectors.FINGERPRINTERS_CATEGORY,
+            ProtectionsDashboardSelectors.TRACKING_CONTENT_CATEGORY,
+        )
+    }
+
     /** Assert the rows of [categories] are not shown, as no trackers of theirs were blocked in the last 30 days. */
     fun verifyCategoriesNotShown(vararg categories: Selector): ProtectionsDashboardPage {
         categories.forEach { mozWaitUntilAbsent(it) }

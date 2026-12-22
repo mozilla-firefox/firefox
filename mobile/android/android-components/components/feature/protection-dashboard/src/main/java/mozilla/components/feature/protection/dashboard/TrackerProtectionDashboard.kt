@@ -57,7 +57,6 @@ import mozilla.components.feature.protection.dashboard.facts.emitTrackerCategory
  * Composable for the Tracker Protection Dashboard.
  *
  * @param modifier Modifier to be applied to the dashboard.
- * @param appName Application name used in the dashboard header to promote the trackers blocking feature.
  * @param totalTrackersBlocked Total number of trackers blocked in the last 30 days.
  * @param sitesCount Number of sites the trackers were blocked on.
  * @param dataSavedMB Approximate data saved in megabytes, or null if not available.
@@ -71,7 +70,6 @@ import mozilla.components.feature.protection.dashboard.facts.emitTrackerCategory
 @Composable
 fun TrackerProtectionDashboard(
     modifier: Modifier = Modifier,
-    appName: String,
     totalTrackersBlocked: Int,
     sitesCount: Int,
     dataSavedMB: Int? = null,
@@ -83,7 +81,6 @@ fun TrackerProtectionDashboard(
     val colors = rememberProtectionsDashboardColors()
     Column(modifier = modifier) {
         StatsCard(
-            appName = appName,
             totalTrackersBlocked = totalTrackersBlocked,
             totalTrackersBlockedAllTime = totalTrackersBlockedAllTime,
             sitesCount = sitesCount,
@@ -102,7 +99,6 @@ fun TrackerProtectionDashboard(
 
 @Composable
 private fun StatsCard(
-    appName: String,
     totalTrackersBlocked: Int,
     totalTrackersBlockedAllTime: Int,
     sitesCount: Int,
@@ -131,7 +127,7 @@ private fun StatsCard(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             if (totalTrackersBlocked == 0) {
-                StatsEmptyContent(appName = appName, totalTrackersBlockedAllTime = totalTrackersBlockedAllTime)
+                StatsEmptyContent(totalTrackersBlockedAllTime = totalTrackersBlockedAllTime)
             } else {
                 StatsContent(
                     totalTrackersBlocked = totalTrackersBlocked,
@@ -146,7 +142,7 @@ private fun StatsCard(
 }
 
 @Composable
-private fun StatsEmptyContent(appName: String, totalTrackersBlockedAllTime: Int) {
+private fun StatsEmptyContent(totalTrackersBlockedAllTime: Int) {
     Image(
         painter = painterResource(R.drawable.firefox_pictorgram_shield_check_rgb_2),
         contentDescription = null,
@@ -156,17 +152,10 @@ private fun StatsEmptyContent(appName: String, totalTrackersBlockedAllTime: Int)
     Spacer(modifier = Modifier.height(AcornTheme.layout.space.static100))
 
     Text(
-        text = stringResource(R.string.mozac_protections_dashboard_empty_title, appName),
+        text = stringResource(R.string.mozac_protections_dashboard_empty_30_day_title),
         modifier = Modifier.semantics { heading() },
         style = AcornTheme.typography.subtitle1,
         color = MaterialTheme.colorScheme.onSurface,
-        textAlign = TextAlign.Center,
-    )
-
-    Text(
-        text = stringResource(R.string.mozac_protections_dashboard_empty_subtitle),
-        style = AcornTheme.typography.subtitle1,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
         textAlign = TextAlign.Center,
     )
 
@@ -379,7 +368,6 @@ private fun EmptyTrackerProtectionDashboardPreview() {
             modifier = Modifier.background(MaterialTheme.colorScheme.surface).padding(AcornTheme.layout.space.static200)
         ) {
             StatsCard(
-                appName = "Firefox",
                 totalTrackersBlocked = 0,
                 totalTrackersBlockedAllTime = 0,
                 sitesCount = 0,
@@ -421,7 +409,6 @@ private fun TrackerProtectionDashboardPreview() {
             modifier = Modifier.background(MaterialTheme.colorScheme.surface).padding(AcornTheme.layout.space.static200)
         ) {
             StatsCard(
-                appName = "Firefox",
                 totalTrackersBlocked = 544,
                 totalTrackersBlockedAllTime = 5305,
                 sitesCount = 0,

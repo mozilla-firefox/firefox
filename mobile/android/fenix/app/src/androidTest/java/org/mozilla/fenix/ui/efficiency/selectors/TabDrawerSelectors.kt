@@ -481,6 +481,14 @@ object TabDrawerSelectors : SelectorContainer {
             description = "Trackers blocked dashboard pill (tab manager footer widget)",
         )
 
+    val TRACKERS_BLOCKED_DASHBOARD_EMPTY_PILL =
+        Selector(
+            strategy = SelectorStrategy.COMPOSE_BY_TAG_AND_TEXT,
+            value = PROTECTION_STATUS_PILL_TEST_TAG,
+            secondaryValue = getStringResource(R.string.trackers_blocked_empty),
+            description = "Trackers blocked dashboard pill in zero state",
+        )
+
     // The tab search input is a Material3 SearchBar InputField, which exposes no testTag; its default
     // "Search" content description is the only stable handle, matching how the legacy robot located it.
     val TAB_SEARCH_FIELD =
