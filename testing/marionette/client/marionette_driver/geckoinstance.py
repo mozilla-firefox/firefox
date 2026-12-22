@@ -673,6 +673,9 @@ class DesktopInstance(GeckoInstance):
         "app.update.auto": False,
         # Disable the profile backup service.
         "browser.backup.enabled": False,
+        # Do not auto-trigger actions that show an OS-level consent prompt,
+        # such as pinning Firefox to the taskbar
+        "browser.bypassAutoTriggerActions": True,
         # Enable output for dump() and chrome console API
         "browser.dom.window.dump.enabled": True,
         "devtools.console.stdout.chrome": True,
@@ -697,6 +700,10 @@ class DesktopInstance(GeckoInstance):
         "browser.pagethumbnails.capturing_disabled": True,
         # Do not show the preonboarding modal/splash which can interfere with tests
         "browser.preonboarding.enabled": False,
+        # Disable private window separation on Windows (separate taskbar
+        # grouping and icon for private windows, and the Private Browsing Start
+        # Menu shortcut)
+        "browser.privateWindowSeparation.enabled": False,
         # Disable safe browsing / tracking protection updates
         "browser.safebrowsing.update.enabled": False,
         # Disable updates to search engines
@@ -705,6 +712,8 @@ class DesktopInstance(GeckoInstance):
         "browser.sessionstore.resume_from_crash": False,
         # Don't check for the default web browser during startup
         "browser.shell.checkDefaultBrowser": False,
+        # Do not create or overwrite Start Menu shortcuts for a custom browser icon
+        "browser.shell.customIcon.enabled": False,
         # Disable session restore infobar
         "browser.startup.couldRestoreSession.count": -1,
         # Needed for branded builds to prevent opening a second tab on startup
