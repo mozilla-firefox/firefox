@@ -676,8 +676,12 @@ class DocAccessible : public HyperTextAccessible,
   void PutChildrenBack(nsTArray<RefPtr<LocalAccessible>>* aChildren,
                        uint32_t aStartIdx);
 
+  /**
+   * Moves aChild to aIdxInParent of aNewParent. aIsARIAOwned should be true if
+   * aNewParent takes aChild as its aria-owned child.
+   */
   bool MoveChild(LocalAccessible* aChild, LocalAccessible* aNewParent,
-                 int32_t aIdxInParent);
+                 int32_t aIdxInParent, bool aIsARIAOwned = false);
 
   /**
    * Create accessible tree.
