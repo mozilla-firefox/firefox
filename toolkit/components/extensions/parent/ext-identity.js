@@ -44,11 +44,13 @@ const checkRedirected = (url, redirectURI) => {
 
 const openOAuthWindow = (details, redirectURI) => {
   let args = Cc["@mozilla.org/array;1"].createInstance(Ci.nsIMutableArray);
+  let urls = Cc["@mozilla.org/array;1"].createInstance(Ci.nsIMutableArray);
   let supportsStringPrefURL = Cc[
     "@mozilla.org/supports-string;1"
   ].createInstance(Ci.nsISupportsString);
   supportsStringPrefURL.data = details.url;
-  args.appendElement(supportsStringPrefURL);
+  urls.appendElement(supportsStringPrefURL);
+  args.appendElement(urls);
 
   let window = Services.ww.openWindow(
     null,
