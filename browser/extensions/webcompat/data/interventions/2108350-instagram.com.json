@@ -1,6 +1,10 @@
 {
   "label": "instagram.com",
   "bugs": {
+    "2093106": {
+      "issue": "broken-login",
+      "matches": ["*://accountscenter.instagram.com/*"]
+    },
     "2108350": {
       "issue": "broken-login",
       "matches": ["*://www.instagram.com/*"]
