@@ -225,12 +225,26 @@ find_toolbar:
       - functional1
     tier: 2
 form_autofill:
+  test_autofill_credit_card_enable:
+    result: pass
+    splits:
+      - tree-stable
+      - functional1
+      - nightly
+    tier: 2
   test_create_profile_autofill:
     result: pass
     splits:
       - diagnostic
       - tree-stable
       - smoke
+    tier: 2
+  test_enable_disable_autofill:
+    result: pass
+    splits:
+      - tree-stable
+      - functional1
+      - nightly
     tier: 2
   test_name_autofill_attribute:
     result: pass
