@@ -2,7 +2,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-const { logTest, logTask } = require("./utils/profiling");
+const { logTest, logTask, stopCustomProfiler } = require("./utils/profiling");
 
 module.exports = logTest(
   "JetStream 3 test",
@@ -92,12 +92,7 @@ module.exports = logTest(
         }
 
         if (expose_profiler === "true") {
-          context.log.info("Custom profiler stop!");
-          if (context.options.browser === "firefox") {
-            await commands.profiler.stop();
-          } else if (context.options.browser === "chrome") {
-            await commands.trace.stop();
-          }
+          await stopCustomProfiler(context, commands);
         }
         if (
           !data_exists &&

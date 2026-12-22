@@ -356,6 +356,40 @@ async function deferBackgroundTasks(context, commands) {
   }
 }
 
+/**
+ * Stop the custom profiler (Gecko profiler or Chrome trace) and file the
+ * profile under the page that was measured last.
+ */
+async function stopCustomProfiler(context, commands) {
+  const results = commands.measure.result;
+  if (!results?.length || !results[results.length - 1].url) {
+    context.log.warn(
+      "Skipping custom profiler stop because no page was measured"
+    );
+    return;
+  }
+
+  // Browsertime's profiler.stop() and trace.stop() file the profile under
+  // result[0].url, so swap the just-measured result into result[0]
+  // for the duration of the stop to file each profile under its own page.
+  const savedResult = results[0];
+  results[0] = results[results.length - 1];
+  try {
+    context.log.info("Custom profiler stop!");
+    if (context.options.browser === "firefox") {
+      await commands.profiler.stop();
+    } else if (context.options.browser === "chrome") {
+      await commands.trace.stop();
+    }
+  } catch (err) {
+    context.log.error(
+      `Failed to stop the custom profiler: ${err.stack || err}`
+    );
+  } finally {
+    results[0] = savedResult;
+  }
+}
+
 module.exports = {
   deferBackgroundTasks,
   logTest,
@@ -364,5 +398,6 @@ module.exports = {
   getBrowsertimeResultsPath,
   moveToBrowsertimeResultsPath,
   startWindowsPowerProfiling,
+  stopCustomProfiler,
   stopWindowsPowerProfiling,
 };

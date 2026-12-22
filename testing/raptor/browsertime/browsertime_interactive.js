@@ -2,7 +2,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-const { logTest, logTask } = require("./utils/profiling");
+const { logTest, logTask, stopCustomProfiler } = require("./utils/profiling");
 
 async function startProfiler(context, commands) {
   try {
@@ -16,36 +16,6 @@ async function startProfiler(context, commands) {
     context.log.error(
       `Failed to start the custom profiler: ${err.stack || err}`
     );
-  }
-}
-
-async function stopProfiler(context, commands) {
-  const results = commands.measure.result;
-  if (!results?.length || !results[results.length - 1].url) {
-    context.log.warn(
-      "Skipping custom profiler stop because measure.stop produced no result"
-    );
-    return;
-  }
-
-  // Browsertime's profiler.stop() and trace.stop() file the profile under
-  // result[0].url, so swap the just-measured result into result[0]
-  // for the duration of the stop to file each profile under its own page.
-  const savedResult = results[0];
-  results[0] = results[results.length - 1];
-  try {
-    context.log.info("Custom profiler stop!");
-    if (context.options.browser === "firefox") {
-      await commands.profiler.stop();
-    } else if (context.options.browser === "chrome") {
-      await commands.trace.stop();
-    }
-  } catch (err) {
-    context.log.error(
-      `Failed to stop the custom profiler: ${err.stack || err}`
-    );
-  } finally {
-    results[0] = savedResult;
   }
 }
 
@@ -158,7 +128,7 @@ module.exports = logTest(
           if (customProfilingEnabled && cmd === "measure.stop") {
             if ((commands.measure.result?.length || 0) > measuredCount) {
               measuredCount = commands.measure.result.length;
-              await stopProfiler(context, commands);
+              await stopCustomProfiler(context, commands);
             } else {
               context.log.warn(
                 "Skipping custom profiler stop because measure.stop failed"
