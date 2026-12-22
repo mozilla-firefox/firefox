@@ -23,6 +23,8 @@ const TRACKS = {
 const MEDIA_SEGMENTS = range(1, 11);
 // The last bipbop segment, appended after the near range to trigger eviction.
 const TRIGGER_SEGMENT = 11;
+// Enough appends to need an eviction while the buffer is already full.
+const TRIGGER_APPENDS = 3;
 // Where a range is placed with timestampOffset, well past the media duration.
 const FAR_OFFSET = 1000;
 const SEEK_INTO_MEDIA = 5;
@@ -34,6 +36,9 @@ const SEEK_EVICTION_WATERMARK = 0.9;
 // MediaSourceDemuxer::EOS_FUZZ / 2, the fuzz eviction uses to find the range
 // holding the playback position.
 const EVICTION_FUZZ = 0.25;
+// Where a range starts just after a playback position of 0, outside the fuzz,
+// so that no range holds the playback position.
+const JUST_AHEAD_OFFSET = 2 * EVICTION_FUZZ;
 // TrackBuffersManager::kEvictionMargin. Played data further behind the
 // playback position is evicted before ranges further ahead of it.
 const EVICTION_MARGIN = 30;
@@ -195,6 +200,108 @@ async function testEviction(kind, { farOffset, nearOffset }) {
   await SpecialPowers.popPrefEnv();
 }
 
+// With the playback position at the start of the near range, nothing before it
+// can be evicted. Appends at the end of the near range keep the buffer full,
+// and should evict from the far range instead of throwing QuotaExceededError.
+async function testAppendWhileFarRangeEvictable(kind) {
+  info(`Testing ${kind} appends at a full buffer with a far range`);
+  const data = await fetchMedia(TRACKS[kind]);
+  const copySize = await measureBufferedSize(kind, data);
+  const threshold = Math.max(
+    Math.ceil(copySize / SEEK_EVICTION_WATERMARK) + 1,
+    copySize + data.media.byteLength
+  );
+  await SpecialPowers.pushPrefEnv({
+    set: [
+      [`media.mediasource.eviction_threshold.${kind}`, threshold],
+      ["media.dormant-on-pause-timeout-ms", -1],
+    ],
+  });
+
+  const { ms, el, sb } = await openSourceBuffer(TRACKS[kind].mime);
+  ms.duration = 2 * FAR_OFFSET;
+  await loadSegment(sb, data.init);
+  sb.timestampOffset = FAR_OFFSET;
+  await loadSegment(sb, data.media);
+  sb.timestampOffset = 0;
+  await loadSegment(sb, data.media);
+  is(sb.buffered.length, 2, "Near and far ranges are buffered");
+  is(el.currentTime, 0, "Playback position is at the start of the near range");
+
+  // TRIGGER_SEGMENT follows the media, so each copy is shifted by the length
+  // the previous one added to stay contiguous with the near range.
+  let offset = 0;
+  for (let i = 0; i < TRIGGER_APPENDS; i++) {
+    const end = sb.buffered.end(0);
+    sb.timestampOffset = offset;
+    try {
+      await loadSegment(sb, data.trigger);
+    } catch (e) {
+      ok(
+        false,
+        `Append ${i} failed with ${e.name}: ${timeRangeToString(sb.buffered)}`
+      );
+      break;
+    }
+    offset += sb.buffered.end(0) - end;
+  }
+  info(`Buffered after appends: ${timeRangeToString(sb.buffered)}`);
+  is(sb.buffered.start(0), 0, `${kind}: the near range is kept`);
+  closeElement(el);
+  await SpecialPowers.popPrefEnv();
+}
+
+// With the playback position just before the start of the only range, eviction
+// keeps that range, as it is about to play. Appends at its end must throw
+// QuotaExceededError once the buffer is full, rather than grow past the
+// threshold.
+async function testAppendJustAfterPlaybackPosition(kind) {
+  info(`Testing ${kind} appends to a range just after the playback position`);
+  const data = await fetchMedia(TRACKS[kind]);
+  const copySize = await measureBufferedSize(kind, data);
+  const threshold = copySize + data.media.byteLength;
+  await SpecialPowers.pushPrefEnv({
+    set: [
+      [`media.mediasource.eviction_threshold.${kind}`, threshold],
+      ["media.dormant-on-pause-timeout-ms", -1],
+    ],
+  });
+
+  const { ms, el, sb } = await openSourceBuffer(TRACKS[kind].mime);
+  ms.duration = 2 * FAR_OFFSET;
+  await loadSegment(sb, data.init);
+  sb.timestampOffset = JUST_AHEAD_OFFSET;
+  await loadSegment(sb, data.media);
+  is(sb.buffered.length, 1, "One range is buffered");
+  ok(
+    sb.buffered.start(0) > el.currentTime,
+    `The range ${timeRangeToString(sb.buffered)} starts after the playback position`
+  );
+
+  // Each append adds at least its own size, so this many appends would take
+  // the buffer to twice the threshold.
+  const maxAppends = 2 * Math.ceil(threshold / data.trigger.byteLength);
+  let offset = JUST_AHEAD_OFFSET;
+  let error = null;
+  for (let i = 0; i < maxAppends && !error; i++) {
+    const end = sb.buffered.end(0);
+    sb.timestampOffset = offset;
+    try {
+      await loadSegment(sb, data.trigger);
+    } catch (e) {
+      error = e;
+    }
+    offset += sb.buffered.end(0) - end;
+  }
+  is(
+    error?.name,
+    "QuotaExceededError",
+    `${kind}: an append throws once the buffer is full`
+  );
+  closeElement(el);
+  await SpecialPowers.popPrefEnv();
+}
+
 // Played data more than EVICTION_MARGIN behind the playback position should be
 // evicted before a range far ahead, which is still to play.
 async function testPlayedDataBeforeFarRange(kind) {
@@ -328,6 +435,8 @@ async function testPlayedDataBeforeNextRange(kind) {
   await testEviction("audio", { farOffset: FAR_OFFSET, nearOffset: 0 });
   await testEviction("video", { farOffset: FAR_OFFSET, nearOffset: 0 });
   await testEviction("audio", { farOffset: 0, nearOffset: FAR_OFFSET });
+  await testAppendWhileFarRangeEvictable("video");
+  await testAppendJustAfterPlaybackPosition("video");
   await testPlayedDataBeforeFarRange("audio");
   await testPlayedDataBeforeFarRange("video");
   await testPlayedDataBeforeNextRange("audio");

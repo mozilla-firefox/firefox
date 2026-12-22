@@ -153,6 +153,10 @@ class TrackBuffersManager final
   media::TimeIntervals SafeBuffered(TrackInfo::TrackType) const;
   bool HaveAllData() const { return mHaveAllData; }
   uint32_t Evictable(TrackInfo::TrackType aTrack) const;
+  // Estimated size of the buffered ranges of the evicted track after
+  // aPlaybackTime that DoEvictData can evict, from their share of the buffered
+  // duration. The range KeptRangeIndex keeps is left out.
+  int64_t EstimateEvictableAfter(const media::TimeUnit& aPlaybackTime) const;
   media::TimeUnit Seek(TrackInfo::TrackType aTrack,
                        const media::TimeUnit& aTime,
                        const media::TimeUnit& aFuzz);
@@ -514,7 +518,7 @@ class TrackBuffersManager final
                                 const media::TimeUnit& aExpectedDts,
                                 const media::TimeUnit& aExpectedPts,
                                 const media::TimeUnit& aFuzz);
-  void UpdateBufferedRanges();
+  void UpdateBufferedRanges() MOZ_REQUIRES(mTaskQueueCapability);
   void RejectProcessing(const MediaResult& aRejectValue, const char* aName);
   void ResolveProcessing(bool aResolveValue, const char* aName);
   MozPromiseRequestHolder<CodedFrameProcessingPromise> mProcessingRequest;
