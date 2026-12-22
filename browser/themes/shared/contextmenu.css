@@ -7,6 +7,11 @@
 /* Combined context-menu items */
 
 #context-navigation > .menuitem-iconic {
+  /* The icon box does not follow the touch padding, so the navigation row
+   * measures it from here. Keep it at 7px so the click area does not shrink
+   * with the system font size. */
+  --context-nav-icon-padding: 7px;
+
   flex: 1;
   justify-content: center;
   align-items: center;
@@ -20,9 +25,16 @@
   > .menu-icon {
     width: auto;
     height: auto;
-    padding: 7px;
+    padding: var(--context-nav-icon-padding);
     margin: 0;
   }
+}
+
+#contentAreaContextMenu[touchmode] > #context-navigation > menuitem {
+  /* Size the padding around the icon box so the navigation row matches
+   * --menuitem-height in touchmode. */
+  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens -- Nested calc() grouping is not parsed by the token rule */
+  padding-block: calc((var(--menuitem-height) - (var(--icon-size) + 2 * var(--context-nav-icon-padding))) / 2);
 }
 
 #context-back {

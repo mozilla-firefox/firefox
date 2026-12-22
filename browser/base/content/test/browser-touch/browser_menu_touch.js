@@ -17,6 +17,13 @@ async function openAndCheckMenu(menu, target) {
     menu.hasAttribute("touchmode"),
     `Menu panel (${menu.id}) is in touchmode.`
   );
+  is(
+    getComputedStyle(menu)
+      .getPropertyValue("--panel-menuitem-padding-block")
+      .trim(),
+    "12px",
+    `Menu panel (${menu.id}) has touch-sized menu items.`
+  );
 
   menu.hidePopup();
 
@@ -28,6 +35,13 @@ async function openAndCheckMenu(menu, target) {
   ok(
     !menu.hasAttribute("touchmode"),
     `Menu panel (${menu.id}) is not in touchmode.`
+  );
+  isnot(
+    getComputedStyle(menu)
+      .getPropertyValue("--panel-menuitem-padding-block")
+      .trim(),
+    "12px",
+    `Menu panel (${menu.id}) does not have touch-sized menu items.`
   );
 
   menu.hidePopup();
