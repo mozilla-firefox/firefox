@@ -1966,8 +1966,13 @@ void BaseCompiler::popStackResultsAfterWasmCall(const StackResultsLoc& results,
       MOZ_ASSERT(srcHeight >= stackArgBytes + results.bytes());
       uint32_t destHeight = srcHeight - stackArgBytes;
 
+#if defined(JS_CODEGEN_ARM)
+      // The loads and stores of the copy may use the scratch registers.
+      static_assert(ABINonArgReturnReg0 != ScratchRegister &&
+                    ABINonArgReturnReg0 != lr);
+#endif
       fr.shuffleStackResultsTowardFP(srcHeight, destHeight, results.bytes(),
-                                     ABINonArgReturnVolatileReg);
+                                     ABINonArgReturnReg0);
     }
   }
 }
