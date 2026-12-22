@@ -54,7 +54,7 @@ async function checkSelection() {
   // Open folder selector.
   let menuList = win.document.getElementById("editBMPanel_folderMenuList");
 
-  let expectedFolder = "BookmarksToolbarFolderTitle";
+  let expectedFolder = "places-bookmarks-toolbar-folder-title";
   Assert.equal(
     menuList.label,
     PlacesUtils.getString(expectedFolder),
@@ -126,7 +126,7 @@ add_task(async function test_context_menu_link() {
         );
       },
       async function test(dialogWin) {
-        let expectedFolder = "BookmarksToolbarFolderTitle";
+        let expectedFolder = "places-bookmarks-toolbar-folder-title";
         let expectedFolderName = PlacesUtils.getString(expectedFolder);
 
         let folderPicker = dialogWin.document.getElementById(
@@ -216,7 +216,7 @@ add_task(async function test_change_location_panel() {
   // Now create a new bookmark and check it starts in the menu
   await clickBookmarkStar(win);
 
-  let expectedFolder = "BookmarksMenuFolderTitle";
+  let expectedFolder = "places-bookmarks-menu-folder-title";
   Assert.equal(
     menuList.label,
     PlacesUtils.getString(expectedFolder),

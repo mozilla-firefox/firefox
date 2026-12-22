@@ -7,7 +7,6 @@
 
 #include "nsINavHistoryService.h"
 
-#include "nsIStringBundle.h"
 #include "nsITimer.h"
 #include "nsMaybeWeakPtr.h"
 #include "nsCategoryCache.h"
@@ -20,6 +19,7 @@
 #include "nsNavHistoryQuery.h"
 #include "Database.h"
 #include "mozilla/Atomics.h"
+#include "mozilla/intl/FluentArg.h"
 #include "mozIStorageVacuumParticipant.h"
 
 #define QUERYUPDATE_TIME 0
@@ -61,6 +61,10 @@ class nsIEffectiveTLDService;
 class nsIIDNService;
 class nsNavHistory;
 class PlacesSQLQueryBuilder;
+
+namespace mozilla::intl {
+class Localization;
+}  // namespace mozilla::intl
 
 // nsNavHistory
 
@@ -150,9 +154,9 @@ class nsNavHistory final : public nsSupportsWeakReference,
    * These functions return non-owning references to the locale-specific
    * objects for places components.
    */
-  nsIStringBundle* GetBundle();
-  void GetStringFromName(const char* aName, nsACString& aResult);
-  void GetAgeInDaysString(int32_t aInt, const char* aName, nsACString& aResult);
+  mozilla::intl::Localization* GetLocalization();
+  void GetLocalizedString(const nsACString& aL10nId, nsACString& aResult,
+                          const nsTArray<mozilla::intl::FluentArg>& aArgs = {});
   static void GetMonthName(const PRExplodedTime& aTime, nsACString& aResult);
   static void GetMonthYear(const PRExplodedTime& aTime, nsACString& aResult);
 
@@ -337,7 +341,7 @@ class nsNavHistory final : public nsSupportsWeakReference,
   nsCOMPtr<nsIIDNService> mIDNService;
 
   // localization
-  nsCOMPtr<nsIStringBundle> mBundle;
+  RefPtr<mozilla::intl::Localization> mLocalization;
 
   // recent events
   typedef nsTHashMap<nsCStringHashKey, int64_t> RecentEventHash;

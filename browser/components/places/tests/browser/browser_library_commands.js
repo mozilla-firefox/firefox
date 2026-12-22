@@ -50,7 +50,9 @@ add_task(async function test_date_container() {
   // Check that we have a child container. It is "Today" container.
   Assert.equal(historyNode.childCount, 1, "History node has one child");
   let todayNode = historyNode.getChild(0);
-  let todayNodeExpectedTitle = PlacesUtils.getString("finduri-AgeInDays-is-0");
+  let todayNodeExpectedTitle = PlacesUtils.getString(
+    "places-history-age-today"
+  );
   Assert.equal(
     todayNode.title,
     todayNodeExpectedTitle,
@@ -268,7 +270,7 @@ add_task(async function test_tags() {
   PO.selectLeftPaneBuiltIn("Tags");
   let tagsNode = PO._places.selectedNode;
   Assert.notEqual(tagsNode, null, "We have a valid selection");
-  let tagsTitle = PlacesUtils.getString("TagsFolderTitle");
+  let tagsTitle = PlacesUtils.getString("places-tags-folder-title");
   Assert.equal(tagsNode.title, tagsTitle, "Tags has been properly selected");
 
   // Check that both cut and delete commands are disabled.

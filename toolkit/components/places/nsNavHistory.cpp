@@ -6,7 +6,7 @@
 
 #include "mozilla/Components.h"
 #include "mozilla/IntegerPrintfMacros.h"
-#include "mozilla/intl/LocaleService.h"
+#include "mozilla/intl/Localization.h"
 #include "mozilla/StaticPrefs_places.h"
 
 #include "nsNavHistory.h"
@@ -81,7 +81,6 @@ using namespace mozilla::places;
 #define TOPIC_PREF_CHANGED "nsPref:changed"
 #define TOPIC_PROFILE_TEARDOWN "profile-change-teardown"
 #define TOPIC_PROFILE_CHANGE "profile-before-change"
-#define TOPIC_APP_LOCALES_CHANGED "intl:app-locales-changed"
 
 #define USEC_PER_DAY 86400000000LL
 
@@ -204,7 +203,6 @@ nsresult nsNavHistory::Init() {
   if (obsSvc) {
     (void)obsSvc->AddObserver(this, TOPIC_PLACES_CONNECTION_CLOSED, true);
     (void)obsSvc->AddObserver(this, TOPIC_IDLE_DAILY, true);
-    (void)obsSvc->AddObserver(this, TOPIC_APP_LOCALES_CHANGED, true);
   }
 
   // Don't add code that can fail here! Do it up above, before we add our
@@ -956,7 +954,7 @@ nsresult PlacesSQLQueryBuilder::SelectAsDay() {
     switch (i) {
       case 0:
         // Today
-        history->GetStringFromName("finduri-AgeInDays-is-0", dateName);
+        history->GetLocalizedString("places-history-age-today"_ns, dateName);
         // From start of today
         sqlFragmentContainerBeginTime = nsLiteralCString(
             "(strftime('%s','now','localtime','start of day','utc')*1000000)");
@@ -970,7 +968,8 @@ nsresult PlacesSQLQueryBuilder::SelectAsDay() {
         break;
       case 1:
         // Yesterday
-        history->GetStringFromName("finduri-AgeInDays-is-1", dateName);
+        history->GetLocalizedString("places-history-age-yesterday"_ns,
+                                    dateName);
         // From start of yesterday
         sqlFragmentContainerBeginTime = nsLiteralCString(
             "(strftime('%s','now','localtime','start of day','-1 "
@@ -984,7 +983,8 @@ nsresult PlacesSQLQueryBuilder::SelectAsDay() {
         break;
       case 2:
         // Last 7 days
-        history->GetAgeInDaysString(7, "finduri-AgeInDays-last-is", dateName);
+        history->GetLocalizedString("places-history-age-last-days"_ns, dateName,
+                                    {{"days"_ns, 7}});
         // From start of 7 days ago
         sqlFragmentContainerBeginTime = nsLiteralCString(
             "(strftime('%s','now','localtime','start of day','-7 "
@@ -1002,7 +1002,8 @@ nsresult PlacesSQLQueryBuilder::SelectAsDay() {
         break;
       case 3:
         // This month
-        history->GetStringFromName("finduri-AgeInMonths-is-0", dateName);
+        history->GetLocalizedString("places-history-age-this-month"_ns,
+                                    dateName);
         // From start of this month
         sqlFragmentContainerBeginTime = nsLiteralCString(
             "(strftime('%s','now','localtime','start of "
@@ -1021,8 +1022,8 @@ nsresult PlacesSQLQueryBuilder::SelectAsDay() {
       default:
         if (i == HISTORY_ADDITIONAL_DATE_CONT_NUM + 6) {
           // Older than 6 months
-          history->GetAgeInDaysString(6, "finduri-AgeInMonths-isgreater",
-                                      dateName);
+          history->GetLocalizedString("places-history-age-older-than-months"_ns,
+                                      dateName, {{"months"_ns, 6}});
           // From start of epoch
           sqlFragmentContainerBeginTime =
               "(datetime(0, 'unixepoch')*1000000)"_ns;
@@ -1113,7 +1114,7 @@ nsresult PlacesSQLQueryBuilder::SelectAsSite() {
   nsNavHistory* history = nsNavHistory::GetHistoryService();
   NS_ENSURE_STATE(history);
 
-  history->GetStringFromName("localhost", localFiles);
+  history->GetLocalizedString("places-history-local-files"_ns, localFiles);
   mAddParams.InsertOrUpdate("localhost"_ns, localFiles);
 
   // If there are additional conditions the query has to join on visits too.
@@ -1204,18 +1205,22 @@ nsresult PlacesSQLQueryBuilder::SelectAsRoots() {
   nsAutoCString menuTitle;
   nsAutoCString unfiledTitle;
 
-  history->GetStringFromName("BookmarksToolbarFolderTitle", toolbarTitle);
+  history->GetLocalizedString("places-bookmarks-toolbar-folder-title"_ns,
+                              toolbarTitle);
   mAddParams.InsertOrUpdate("BookmarksToolbarFolderTitle"_ns, toolbarTitle);
-  history->GetStringFromName("BookmarksMenuFolderTitle", menuTitle);
+  history->GetLocalizedString("places-bookmarks-menu-folder-title"_ns,
+                              menuTitle);
   mAddParams.InsertOrUpdate("BookmarksMenuFolderTitle"_ns, menuTitle);
-  history->GetStringFromName("OtherBookmarksFolderTitle", unfiledTitle);
+  history->GetLocalizedString("places-other-bookmarks-folder-title"_ns,
+                              unfiledTitle);
   mAddParams.InsertOrUpdate("OtherBookmarksFolderTitle"_ns, unfiledTitle);
 
   nsAutoCString mobileString;
 
   if (Preferences::GetBool(MOBILE_BOOKMARKS_PREF, false)) {
     nsAutoCString mobileTitle;
-    history->GetStringFromName("MobileBookmarksFolderTitle", mobileTitle);
+    history->GetLocalizedString("places-mobile-bookmarks-folder-title"_ns,
+                                mobileTitle);
     mAddParams.InsertOrUpdate("MobileBookmarksFolderTitle"_ns, mobileTitle);
 
     mobileString = nsLiteralCString(
@@ -1267,13 +1272,16 @@ nsresult PlacesSQLQueryBuilder::SelectAsLeftPane() {
   nsAutoCString tagsTitle;
   nsAutoCString allBookmarksTitle;
 
-  history->GetStringFromName("OrganizerQueryHistory", historyTitle);
+  history->GetLocalizedString("places-organizer-query-history"_ns,
+                              historyTitle);
   mAddParams.InsertOrUpdate("OrganizerQueryHistory"_ns, historyTitle);
-  history->GetStringFromName("OrganizerQueryDownloads", downloadsTitle);
+  history->GetLocalizedString("places-organizer-query-downloads"_ns,
+                              downloadsTitle);
   mAddParams.InsertOrUpdate("OrganizerQueryDownloads"_ns, downloadsTitle);
-  history->GetStringFromName("TagsFolderTitle", tagsTitle);
+  history->GetLocalizedString("places-tags-folder-title"_ns, tagsTitle);
   mAddParams.InsertOrUpdate("TagsFolderTitle"_ns, tagsTitle);
-  history->GetStringFromName("OrganizerQueryAllBookmarks", allBookmarksTitle);
+  history->GetLocalizedString("places-organizer-query-all-bookmarks"_ns,
+                              allBookmarksTitle);
   mAddParams.InsertOrUpdate("OrganizerQueryAllBookmarks"_ns, allBookmarksTitle);
 
   mQueryString = nsPrintfCString(
@@ -1942,10 +1950,6 @@ nsNavHistory::Observe(nsISupports* aSubject, const char* aTopic,
     LoadPrefs();
   }
 
-  else if (strcmp(aTopic, TOPIC_APP_LOCALES_CHANGED) == 0) {
-    mBundle = nullptr;
-  }
-
   return NS_OK;
 }
 
@@ -2600,33 +2604,19 @@ nsresult nsNavHistory::QueryUriToResult(
   return NS_OK;
 }
 
-void nsNavHistory::GetAgeInDaysString(int32_t aInt, const char* aName,
-                                      nsACString& aResult) {
-  nsIStringBundle* bundle = GetBundle();
-  if (bundle) {
-    AutoTArray<nsString, 1> strings;
-    strings.AppendElement()->AppendInt(aInt);
-    nsAutoString value;
-    nsresult rv = bundle->FormatStringFromName(aName, strings, value);
-    if (NS_SUCCEEDED(rv)) {
-      CopyUTF16toUTF8(value, aResult);
+void nsNavHistory::GetLocalizedString(
+    const nsACString& aL10nId, nsACString& aResult,
+    const nsTArray<mozilla::intl::FluentArg>& aArgs) {
+  if (mozilla::intl::Localization* l10n = GetLocalization()) {
+    nsAutoCString value;
+    IgnoredErrorResult rv;
+    l10n->FormatValueSync(aL10nId, aArgs, value, rv);
+    if (!rv.Failed() && !value.IsVoid()) {
+      aResult.Assign(value);
       return;
     }
   }
-  aResult.Assign(aName);
-}
-
-void nsNavHistory::GetStringFromName(const char* aName, nsACString& aResult) {
-  nsIStringBundle* bundle = GetBundle();
-  if (bundle) {
-    nsAutoString value;
-    nsresult rv = bundle->GetStringFromName(aName, value);
-    if (NS_SUCCEEDED(rv)) {
-      CopyUTF16toUTF8(value, aResult);
-      return;
-    }
-  }
-  aResult.Assign(aName);
+  aResult.Assign(aL10nId);
 }
 
 // static
@@ -2731,14 +2721,10 @@ void ParseSearchTermsFromQuery(const RefPtr<nsNavHistoryQuery>& aQuery,
 
 }  // namespace
 
-nsIStringBundle* nsNavHistory::GetBundle() {
-  if (!mBundle) {
-    nsCOMPtr<nsIStringBundleService> bundleService =
-        components::StringBundle::Service();
-    NS_ENSURE_TRUE(bundleService, nullptr);
-    nsresult rv = bundleService->CreateBundle(
-        "chrome://places/locale/places.properties", getter_AddRefs(mBundle));
-    NS_ENSURE_SUCCESS(rv, nullptr);
+mozilla::intl::Localization* nsNavHistory::GetLocalization() {
+  if (!mLocalization) {
+    nsTArray<nsCString> resIds = {"toolkit/places/places.ftl"_ns};
+    mLocalization = mozilla::intl::Localization::Create(resIds, true);
   }
-  return mBundle;
+  return mLocalization;
 }

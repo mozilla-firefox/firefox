@@ -35,5 +35,3 @@
   locale/@AB_CD@/alerts/alert.properties                         (%chrome/alerts/alert.properties)
 % locale autoconfig @AB_CD@ %locale/@AB_CD@/autoconfig/
   locale/@AB_CD@/autoconfig/autoconfig.properties   (%chrome/autoconfig/autoconfig.properties)
-% locale places @AB_CD@ %locale/@AB_CD@/places/
-  locale/@AB_CD@/places/places.properties                 (%chrome/places/places.properties)

@@ -2,30 +2,26 @@
 
 const expectedRoots = [
   {
-    title: "OrganizerQueryHistory",
+    title: "places-organizer-query-history",
     uri: `place:sort=${Ci.nsINavHistoryQueryOptions.SORT_BY_DATE_DESCENDING}&type=${Ci.nsINavHistoryQueryOptions.RESULTS_AS_DATE_QUERY}`,
     guid: "history____v",
   },
   {
-    title: "OrganizerQueryDownloads",
+    title: "places-organizer-query-downloads",
     uri: `place:transition=${Ci.nsINavHistoryService.TRANSITION_DOWNLOAD}&sort=${Ci.nsINavHistoryQueryOptions.SORT_BY_DATE_DESCENDING}`,
     guid: "downloads__v",
   },
   {
-    title: "TagsFolderTitle",
+    title: "places-tags-folder-title",
     uri: `place:sort=${Ci.nsINavHistoryQueryOptions.SORT_BY_TITLE_ASCENDING}&type=${Ci.nsINavHistoryQueryOptions.RESULTS_AS_TAGS_ROOT}`,
     guid: "tags_______v",
   },
   {
-    title: "OrganizerQueryAllBookmarks",
+    title: "places-organizer-query-all-bookmarks",
     uri: `place:type=${Ci.nsINavHistoryQueryOptions.RESULTS_AS_ROOTS_QUERY}`,
     guid: "allbms_____v",
   },
 ];
-
-const placesStrings = Services.strings.createBundle(
-  "chrome://places/locale/places.properties"
-);
 
 function getLeftPaneQuery() {
   var query = PlacesUtils.history.getNewQuery();
@@ -56,7 +52,7 @@ function assertExpectedChildren(root, expectedChildren) {
     );
     Assert.equal(
       root.getChild(i).title,
-      placesStrings.GetStringFromName(expectedChildren[i].title),
+      PlacesUtils.getString(expectedChildren[i].title),
       "Should have the correct title for root ${i}"
     );
     Assert.equal(root.getChild(i).bookmarkGuid, expectedChildren[i].guid);

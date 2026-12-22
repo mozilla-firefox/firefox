@@ -996,7 +996,8 @@ PlacesController.prototype = {
       // bogus string name, this is "(local files)").
       let host =
         "." +
-        (aContainerNode.title == PlacesUtils.getString("localhost")
+        (aContainerNode.title ==
+        PlacesUtils.getString("places-history-local-files")
           ? ""
           : aContainerNode.title);
       // Will update faster if all children hidden before removing

@@ -599,12 +599,15 @@ export var PlacesUtils = {
     return s;
   },
 
-  getFormattedString: function PU_getFormattedString(key, params) {
-    return lazy.bundle.formatStringFromName(key, params);
-  },
-
-  getString: function PU_getString(key) {
-    return lazy.bundle.GetStringFromName(key);
+  /**
+   * Synchronously formats a message from toolkit/places/places.ftl.
+   *
+   * @param {string} l10nId
+   *   The Fluent message id.
+   * @returns {string}
+   */
+  getString(l10nId) {
+    return lazy.l10n.formatValueSync(l10nId);
   },
 
   /**
@@ -3063,10 +3066,11 @@ XPCOMUtils.defineLazyServiceGetter(
   Ci.nsITaggingService
 );
 
-ChromeUtils.defineLazyGetter(lazy, "bundle", function () {
-  const PLACES_STRING_BUNDLE_URI = "chrome://places/locale/places.properties";
-  return Services.strings.createBundle(PLACES_STRING_BUNDLE_URI);
-});
+ChromeUtils.defineLazyGetter(
+  lazy,
+  "l10n",
+  () => new Localization(["toolkit/places/places.ftl"], true)
+);
 
 // This is just used as a reasonably-random value for copy & paste / drag operations.
 ChromeUtils.defineLazyGetter(PlacesUtils, "instanceId", () => {

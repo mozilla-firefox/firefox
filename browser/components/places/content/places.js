@@ -639,21 +639,21 @@ var PlacesOrganizer = {
       for (let file of backupFiles) {
         let fileSize = (await IOUtils.stat(file)).size;
         let [size, unit] = DownloadUtils.convertByteUnits(fileSize);
-        let sizeString = PlacesUtils.getFormattedString("backupFileSizeText", [
-          size,
-          unit,
-        ]);
-
-        let countString;
         let count = PlacesBackups.getBookmarkCountForFile(file);
+        let l10nKeys = [
+          { id: "downloads-size-with-units", args: { size, unit } },
+        ];
         if (count != null) {
-          const [msg] = await document.l10n.formatMessages([
-            { id: "places-details-pane-items-count", args: { count } },
-          ]);
-          countString = msg.attributes.find(
-            attr => attr.name === "value"
-          )?.value;
+          l10nKeys.push({
+            id: "places-details-pane-items-count",
+            args: { count },
+          });
         }
+        let [sizeMsg, countMsg] = await document.l10n.formatMessages(l10nKeys);
+        let sizeString = sizeMsg.value;
+        let countString = countMsg?.attributes.find(
+          attr => attr.name === "value"
+        )?.value;
 
         const backupDate = PlacesBackups.getDateForFile(file);
         let label = dateFormatter.format(backupDate);

@@ -97,7 +97,7 @@ add_task(async function test_selectChoose() {
   let menuList = document.getElementById("editBMPanel_folderMenuList");
   let folderTreeRow = document.getElementById("editBMPanel_folderTreeRow");
 
-  let expectedFolder = "BookmarksToolbarFolderTitle";
+  let expectedFolder = "places-bookmarks-toolbar-folder-title";
   let expectedGuid = PlacesUtils.bookmarks.toolbarGuid;
 
   Assert.equal(
@@ -199,7 +199,7 @@ add_task(async function test_selectBookmarksMenu() {
   // Open folder selector.
   let menuList = document.getElementById("editBMPanel_folderMenuList");
 
-  const expectedFolder = "BookmarksMenuFolderTitle";
+  const expectedFolder = "places-bookmarks-menu-folder-title";
   const expectedGuid = PlacesUtils.bookmarks.menuGuid;
 
   let promisePopup = BrowserTestUtils.waitForEvent(

@@ -234,13 +234,19 @@ export var Bookmarks = Object.freeze({
 
     switch (info.guid) {
       case lazy.PlacesUtils.bookmarks.toolbarGuid:
-        return lazy.PlacesUtils.getString("BookmarksToolbarFolderTitle");
+        return lazy.PlacesUtils.getString(
+          "places-bookmarks-toolbar-folder-title"
+        );
       case lazy.PlacesUtils.bookmarks.menuGuid:
-        return lazy.PlacesUtils.getString("BookmarksMenuFolderTitle");
+        return lazy.PlacesUtils.getString("places-bookmarks-menu-folder-title");
       case lazy.PlacesUtils.bookmarks.unfiledGuid:
-        return lazy.PlacesUtils.getString("OtherBookmarksFolderTitle");
+        return lazy.PlacesUtils.getString(
+          "places-other-bookmarks-folder-title"
+        );
       case lazy.PlacesUtils.bookmarks.mobileGuid:
-        return lazy.PlacesUtils.getString("MobileBookmarksFolderTitle");
+        return lazy.PlacesUtils.getString(
+          "places-mobile-bookmarks-folder-title"
+        );
       default:
         throw new Error(
           `Unsupported guid ${info.guid} passed to getLocalizedTitle!`

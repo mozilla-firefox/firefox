@@ -90,7 +90,7 @@ add_task(async function test_open_new_folder_in_unfiled() {
 });
 
 add_task(async function test_open_history_query() {
-  const todayTitle = PlacesUtils.getString("finduri-AgeInDays-is-0");
+  const todayTitle = PlacesUtils.getString("places-history-age-today");
   await PlacesTestUtils.addVisits([
     {
       uri: "https://example.com",

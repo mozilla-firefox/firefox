@@ -97,7 +97,7 @@ add_task(async function test_new_on_toolbar() {
         () => !toolbar.collapsed,
         "Toolbar should be shown."
       );
-      let expectedFolder = "BookmarksToolbarFolderTitle";
+      let expectedFolder = "places-bookmarks-toolbar-folder-title";
       let reason = "when creating a bookmark there";
       await checkResponse({ showToolbar: true, expectedFolder, reason });
     }
@@ -127,7 +127,7 @@ add_task(async function test_new_on_toolbar_never_show_toolbar() {
       );
       win.document.getElementById("Browser:AddBookmarkAs").doCommand();
       await shownPromise;
-      let expectedFolder = "BookmarksToolbarFolderTitle";
+      let expectedFolder = "places-bookmarks-toolbar-folder-title";
       let reason = "when the visibility pref is 'never'";
       await checkResponse({ showToolbar: false, expectedFolder, reason });
     }
@@ -161,7 +161,7 @@ add_task(async function test_existing_on_toolbar() {
         "Bookmarks toolbar should start out collapsed."
       );
       await clickBookmarkStar(win);
-      let expectedFolder = "BookmarksToolbarFolderTitle";
+      let expectedFolder = "places-bookmarks-toolbar-folder-title";
       let reason = "when editing a bookmark there";
       await checkResponse({ showToolbar: false, expectedFolder, reason });
     }

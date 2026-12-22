@@ -31,7 +31,7 @@ add_task(async function test_dialog() {
         Assert.ok(namepicker.readOnly, "Name field is read-only");
         Assert.equal(
           namepicker.value,
-          PlacesUtils.getString("OtherBookmarksFolderTitle"),
+          PlacesUtils.getString("places-other-bookmarks-folder-title"),
           "Node title is correct"
         );
       }
@@ -61,7 +61,7 @@ add_task(async function test_library() {
   Assert.ok(namepicker.readOnly, "Name field is read-only");
   Assert.equal(
     namepicker.value,
-    PlacesUtils.getString("OtherBookmarksFolderTitle"),
+    PlacesUtils.getString("places-other-bookmarks-folder-title"),
     "Node title is correct"
   );
 });

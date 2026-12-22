@@ -4114,7 +4114,7 @@ nsresult nsNavHistoryResult::OnVisit(nsIURI* aURI, int64_t aVisitId,
       nsNavHistory* history = nsNavHistory::GetHistoryService();
       NS_ENSURE_TRUE(history, NS_OK);
       nsAutoCString todayLabel;
-      history->GetStringFromName("finduri-AgeInDays-is-0", todayLabel);
+      history->GetLocalizedString("places-history-age-today"_ns, todayLabel);
       todayIsMissing = !todayLabel.Equals(title);
     }
   }

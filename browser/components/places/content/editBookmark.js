@@ -556,17 +556,18 @@ var gEditItemOverlay = {
 
     // Build the static list
     if (!this._staticFoldersListBuilt) {
-      mobileItem.label = PlacesUtils.getString("MobileBookmarksFolderTitle");
-      mobileItem.folderGuid = PlacesUtils.bookmarks.mobileGuid;
       let unfiledItem = this._element("unfiledRootItem");
-      unfiledItem.label = PlacesUtils.getString("OtherBookmarksFolderTitle");
-      unfiledItem.folderGuid = PlacesUtils.bookmarks.unfiledGuid;
       let bmMenuItem = this._element("bmRootItem");
-      bmMenuItem.label = PlacesUtils.getString("BookmarksMenuFolderTitle");
-      bmMenuItem.folderGuid = PlacesUtils.bookmarks.menuGuid;
       let toolbarItem = this._element("toolbarFolderItem");
-      toolbarItem.label = PlacesUtils.getString("BookmarksToolbarFolderTitle");
+      mobileItem.folderGuid = PlacesUtils.bookmarks.mobileGuid;
+      unfiledItem.folderGuid = PlacesUtils.bookmarks.unfiledGuid;
+      bmMenuItem.folderGuid = PlacesUtils.bookmarks.menuGuid;
       toolbarItem.folderGuid = PlacesUtils.bookmarks.toolbarGuid;
+      for (let item of [mobileItem, unfiledItem, bmMenuItem, toolbarItem]) {
+        item.label = PlacesUtils.bookmarks.getLocalizedTitle({
+          guid: item.folderGuid,
+        });
+      }
       this._staticFoldersListBuilt = true;
     }
 

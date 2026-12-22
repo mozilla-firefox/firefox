@@ -62,7 +62,7 @@ add_task(async function test_open_add_bookmark_for_frame() {
     Assert.ok(!namepicker.readOnly, "Name field is writable");
     Assert.equal(namepicker.value, "Left frame", "Name field is correct.");
 
-    let expectedFolder = "BookmarksToolbarFolderTitle";
+    let expectedFolder = "places-bookmarks-toolbar-folder-title";
     let expectedFolderName = PlacesUtils.getString(expectedFolder);
 
     let folderPicker = dialogWin.document.getElementById(
@@ -106,7 +106,7 @@ add_task(async function test_move_bookmark_whilst_add_bookmark_open() {
     activateBookmarkFrame(contentAreaContextMenu),
     async function (dialogWin) {
       let expectedGuid = await PlacesUIUtils.defaultParentGuid;
-      let expectedFolder = "BookmarksToolbarFolderTitle";
+      let expectedFolder = "places-bookmarks-toolbar-folder-title";
       let expectedFolderName = PlacesUtils.getString(expectedFolder);
 
       let folderPicker = dialogWin.document.getElementById(

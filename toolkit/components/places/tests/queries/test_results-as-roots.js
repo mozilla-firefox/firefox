@@ -4,17 +4,17 @@ const MOBILE_BOOKMARKS_PREF = "browser.bookmarks.showMobileBookmarks";
 
 const expectedRoots = [
   {
-    title: "BookmarksToolbarFolderTitle",
+    title: "places-bookmarks-toolbar-folder-title",
     uri: `place:parent=${PlacesUtils.bookmarks.toolbarGuid}`,
     guid: PlacesUtils.bookmarks.virtualToolbarGuid,
   },
   {
-    title: "BookmarksMenuFolderTitle",
+    title: "places-bookmarks-menu-folder-title",
     uri: `place:parent=${PlacesUtils.bookmarks.menuGuid}`,
     guid: PlacesUtils.bookmarks.virtualMenuGuid,
   },
   {
-    title: "OtherBookmarksFolderTitle",
+    title: "places-other-bookmarks-folder-title",
     uri: `place:parent=${PlacesUtils.bookmarks.unfiledGuid}`,
     guid: PlacesUtils.bookmarks.virtualUnfiledGuid,
   },
@@ -23,15 +23,11 @@ const expectedRoots = [
 const expectedRootsWithMobile = [
   ...expectedRoots,
   {
-    title: "MobileBookmarksFolderTitle",
+    title: "places-mobile-bookmarks-folder-title",
     uri: `place:parent=${PlacesUtils.bookmarks.mobileGuid}`,
     guid: PlacesUtils.bookmarks.virtualMobileGuid,
   },
 ];
-
-const placesStrings = Services.strings.createBundle(
-  "chrome://places/locale/places.properties"
-);
 
 function getAllBookmarksQuery() {
   var query = PlacesUtils.history.getNewQuery();
@@ -61,7 +57,7 @@ function assertExpectedChildren(root, expectedChildren) {
     );
     Assert.equal(
       root.getChild(i).title,
-      placesStrings.GetStringFromName(expectedChildren[i].title),
+      PlacesUtils.getString(expectedChildren[i].title),
       "Should have the correct title for root ${i}"
     );
     Assert.equal(root.getChild(i).bookmarkGuid, expectedChildren[i].guid);
