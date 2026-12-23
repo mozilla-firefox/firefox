@@ -28,7 +28,8 @@ const BufferStream = Components.Constructor(
   "setData"
 );
 
-const kCSP = "default-src 'none'; script-src resource:; img-src 'self';";
+const kCSP =
+  "default-src 'none'; script-src resource:; img-src 'self' chrome:; style-src chrome:;";
 
 // Localization
 loader.lazyGetter(this, "jsonViewStrings", () => {
