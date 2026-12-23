@@ -16,7 +16,8 @@ ChromeUtils.defineESModuleGetters(lazy, {
   BackgroundTasksUtils: "resource://gre/modules/BackgroundTasksUtils.sys.mjs",
   ExperimentAPI: "resource://nimbus/ExperimentAPI.sys.mjs",
   JSONFile: "resource://gre/modules/JSONFile.sys.mjs",
-  TaskScheduler: "resource://gre/modules/TaskScheduler.sys.mjs",
+  TaskScheduler:
+    "moz-src:///toolkit/components/taskscheduler/TaskScheduler.sys.mjs",
   UpdateUtils: "resource://gre/modules/UpdateUtils.sys.mjs",
   NimbusFeatures: "resource://nimbus/ExperimentAPI.sys.mjs",
 });

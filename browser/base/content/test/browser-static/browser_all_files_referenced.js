@@ -382,7 +382,7 @@ if (AppConstants.platform == "android") {
 if (AppConstants.MOZ_UPDATE_AGENT && !AppConstants.MOZ_BACKGROUNDTASKS) {
   // Task scheduling is only used for background updates right now.
   allowlist.push({
-    file: "resource://gre/modules/TaskScheduler.sys.mjs",
+    file: "moz-src:///toolkit/components/taskscheduler/TaskScheduler.sys.mjs",
   });
 }
 

@@ -9,7 +9,7 @@ const { DefaultAgentScheduler } = ChromeUtils.importESModule(
 // Same singleton the module resolves via its lazy getter, so stubbing its
 // methods here intercepts the module's calls.
 const { TaskScheduler } = ChromeUtils.importESModule(
-  "resource://gre/modules/TaskScheduler.sys.mjs"
+  "moz-src:///toolkit/components/taskscheduler/TaskScheduler.sys.mjs"
 );
 const { sinon } = ChromeUtils.importESModule(
   "resource://testing-common/Sinon.sys.mjs"

@@ -7,9 +7,12 @@ import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
 const lazy = {};
 
 ChromeUtils.defineESModuleGetters(lazy, {
-  WinImpl: "resource://gre/modules/TaskSchedulerWinImpl.sys.mjs",
-  WinMSIXImpl: "resource://gre/modules/TaskSchedulerWinMSIXImpl.sys.mjs",
-  MacOSImpl: "resource://gre/modules/TaskSchedulerMacOSImpl.sys.mjs",
+  WinImpl:
+    "moz-src:///toolkit/components/taskscheduler/TaskSchedulerWinImpl.sys.mjs",
+  WinMSIXImpl:
+    "moz-src:///toolkit/components/taskscheduler/TaskSchedulerWinMSIXImpl.sys.mjs",
+  MacOSImpl:
+    "moz-src:///toolkit/components/taskscheduler/TaskSchedulerMacOSImpl.sys.mjs",
 });
 
 ChromeUtils.defineLazyGetter(lazy, "gImpl", () => {

@@ -7,7 +7,8 @@ import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
 const lazy = {};
 
 ChromeUtils.defineESModuleGetters(lazy, {
-  TaskScheduler: "resource://gre/modules/TaskScheduler.sys.mjs",
+  TaskScheduler:
+    "moz-src:///toolkit/components/taskscheduler/TaskScheduler.sys.mjs",
 });
 
 ChromeUtils.defineLazyGetter(lazy, "log", () =>

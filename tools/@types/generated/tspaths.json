@@ -6523,18 +6523,6 @@
       "resource://gre/modules/SyncedBookmarksMirror.sys.mjs": [
         "../../../toolkit/components/places/SyncedBookmarksMirror.sys.mjs"
       ],
-      "resource://gre/modules/TaskScheduler.sys.mjs": [
-        "../../../toolkit/components/taskscheduler/TaskScheduler.sys.mjs"
-      ],
-      "resource://gre/modules/TaskSchedulerMacOSImpl.sys.mjs": [
-        "../../../toolkit/components/taskscheduler/TaskSchedulerMacOSImpl.sys.mjs"
-      ],
-      "resource://gre/modules/TaskSchedulerWinImpl.sys.mjs": [
-        "../../../toolkit/components/taskscheduler/TaskSchedulerWinImpl.sys.mjs"
-      ],
-      "resource://gre/modules/TaskSchedulerWinMSIXImpl.sys.mjs": [
-        "../../../toolkit/components/taskscheduler/TaskSchedulerWinMSIXImpl.sys.mjs"
-      ],
       "resource://gre/modules/TelemetryArchive.sys.mjs": [
         "../../../toolkit/components/telemetry/app/TelemetryArchive.sys.mjs"
       ],

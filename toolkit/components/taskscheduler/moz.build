@@ -7,10 +7,10 @@ with Files("**"):
 
 XPCSHELL_TESTS_MANIFESTS += ["tests/xpcshell/xpcshell.toml"]
 
-EXTRA_JS_MODULES += ["TaskScheduler.sys.mjs"]
+MOZ_SRC_FILES += ["TaskScheduler.sys.mjs"]
 
 if CONFIG["OS_TARGET"] == "WINNT":
-    EXTRA_JS_MODULES += [
+    MOZ_SRC_FILES += [
         "TaskSchedulerWinImpl.sys.mjs",
         "TaskSchedulerWinMSIXImpl.sys.mjs",
     ]
@@ -29,6 +29,6 @@ if CONFIG["OS_TARGET"] == "WINNT":
     DEFINES["UNICODE"] = True
 
 if CONFIG["OS_TARGET"] == "Darwin":
-    EXTRA_JS_MODULES += ["TaskSchedulerMacOSImpl.sys.mjs"]
+    MOZ_SRC_FILES += ["TaskSchedulerMacOSImpl.sys.mjs"]
 
 FINAL_LIBRARY = "xul"

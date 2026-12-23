@@ -11,11 +11,11 @@ const { updateAppInfo } = ChromeUtils.importESModule(
 updateAppInfo();
 
 const { TaskScheduler } = ChromeUtils.importESModule(
-  "resource://gre/modules/TaskScheduler.sys.mjs"
+  "moz-src:///toolkit/components/taskscheduler/TaskScheduler.sys.mjs"
 );
 
 const { WinImpl } = ChromeUtils.importESModule(
-  "resource://gre/modules/TaskSchedulerWinImpl.sys.mjs"
+  "moz-src:///toolkit/components/taskscheduler/TaskSchedulerWinImpl.sys.mjs"
 );
 
 const WinSvc = Cc["@mozilla.org/win-task-scheduler-service;1"].getService(
