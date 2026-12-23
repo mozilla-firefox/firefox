@@ -3265,6 +3265,9 @@ void DebugEnvironments::onPopWasm(JSContext* cx, AbstractFramePtr frame) {
 #ifdef ENABLE_WASM_JSPI
 static bool IsWasmFrameOnContStack(
     AbstractFramePtr frame, mozilla::FunctionRef<bool(uintptr_t)> hasAddr) {
+  // The GC analysis can't determine that the FunctionRef can't GC, so let it
+  // know explicitly.
+  JS::AutoSuppressGCAnalysis nogc;
   return frame.isWasmDebugFrame() &&
          hasAddr(reinterpret_cast<uintptr_t>(frame.asWasmDebugFrame()));
 }
