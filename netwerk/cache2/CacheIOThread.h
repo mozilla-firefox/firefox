@@ -125,6 +125,9 @@ class CacheIOThread final : public nsIThreadObserver {
   Atomic<int32_t> mQueueLength[LAST_LEVEL];
 
   EventQueue mEventQueue[LAST_LEVEL] MOZ_GUARDED_BY(mMonitor);
+  // Set by DispatchAfterPendingOpens() to make LoopOneLevel() return the OPEN
+  // events it has not executed yet to the OPEN_PRIORITY level.
+  bool mPromoteDequeuedOpens MOZ_GUARDED_BY(mMonitor){false};
   // Raised when nsIEventTarget.Dispatch() is called on this thread
   Atomic<bool, Relaxed> mHasXPCOMEvents{false};
   // See YieldAndRerun() above

@@ -202,6 +202,8 @@ nsresult CacheIOThread::DispatchAfterPendingOpens(nsIRunnable* aRunnable) {
   mQueueLength[OPEN] -= mEventQueue[OPEN].Length();
   mEventQueue[OPEN_PRIORITY].AppendElements(mEventQueue[OPEN]);
   mEventQueue[OPEN].Clear();
+  // LoopOneLevel() may hold more OPEN events in its local array.
+  mPromoteDequeuedOpens = true;
 
   return DispatchInternal(do_AddRef(aRunnable), OPEN_PRIORITY);
 }
@@ -415,6 +417,9 @@ void CacheIOThread::LoopOneLevel(uint32_t aLevel) {
   EventQueue::size_type length = events.Length();
 
   mCurrentlyExecutingLevel = aLevel;
+  if (aLevel == OPEN) {
+    mPromoteDequeuedOpens = false;
+  }
 
   bool returnEvents = false;
 
@@ -464,13 +469,23 @@ void CacheIOThread::LoopOneLevel(uint32_t aLevel) {
     // 'index' points at the event that was interrupted and asked for re-run,
     // all events before have run, been nullified, and can be removed.
     events.RemoveElementsAt(0, index);
+
+    uint32_t returnLevel = aLevel;
+    if (aLevel == OPEN && mPromoteDequeuedOpens) {
+      // These were posted before the runnable that is now waiting on the
+      // OPEN_PRIORITY level, so they have to go in front of it.
+      returnLevel = OPEN_PRIORITY;
+      mQueueLength[OPEN_PRIORITY] += events.Length();
+      mQueueLength[OPEN] -= events.Length();
+    }
+
     // Move events that might have been scheduled on this queue to the tail to
     // preserve the expected per-queue FIFO order.
     // XXX(Bug 1631371) Check if this should use a fallible operation as it
     // pretended earlier.
-    events.AppendElements(std::move(mEventQueue[aLevel]));
+    events.AppendElements(std::move(mEventQueue[returnLevel]));
     // And finally move everything back to the main queue.
-    mEventQueue[aLevel] = std::move(events);
+    mEventQueue[returnLevel] = std::move(events);
   }
 }
 
