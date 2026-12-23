@@ -1273,9 +1273,15 @@ void MacroAssemblerRiscv64Compat::convertDoubleToInt32(FloatRegister src,
     fclass_d(dest, src);
     ma_b(dest, Imm32(kNegativeZero), fail, Equal, ShortJump);
   }
+  // Convert back and compare rather than reading fflags: CSR accesses are
+  // slow. NaN compares unequal, and out-of-range inputs saturate.
   UseScratchRegisterScope temps(this);
   Register scratch = temps.Acquire();
-  Trunc_w_d(dest, src, scratch, true);
+  ScratchDoubleScope fpscratch(asMasm());
+  MOZ_ASSERT(!src.aliases(fpscratch));
+  fcvt_w_d(dest, src, RTZ);
+  fcvt_d_w(fpscratch, dest);
+  feq_d(scratch, fpscratch, src);
   ma_b(scratch, Imm32(0), fail, Equal, ShortJump);
 }
 
@@ -1286,9 +1292,15 @@ void MacroAssemblerRiscv64Compat::convertDoubleToPtr(FloatRegister src,
     fclass_d(dest, src);
     ma_b(dest, Imm32(kNegativeZero), fail, Equal, ShortJump);
   }
+  // Round the saturated INT64_MAX down so that it never compares equal to
+  // 2^63.
   UseScratchRegisterScope temps(this);
   Register scratch = temps.Acquire();
-  Trunc_l_d(dest, src, scratch, true);
+  ScratchDoubleScope fpscratch(asMasm());
+  MOZ_ASSERT(!src.aliases(fpscratch));
+  fcvt_l_d(dest, src, RTZ);
+  fcvt_d_l(fpscratch, dest, RTZ);
+  feq_d(scratch, fpscratch, src);
   ma_b(scratch, Imm32(0), fail, Equal, ShortJump);
 }
 
@@ -1301,9 +1313,15 @@ void MacroAssemblerRiscv64Compat::convertFloat32ToInt32(
     fclass_d(dest, src);
     ma_b(dest, Imm32(kNegativeZero), fail, Equal, ShortJump);
   }
+  // Round the saturated INT32_MAX down so that it never compares equal to
+  // 2^31.
   UseScratchRegisterScope temps(this);
   Register scratch = temps.Acquire();
-  Trunc_w_s(dest, src, scratch, true);
+  ScratchFloat32Scope fpscratch(asMasm());
+  MOZ_ASSERT(!src.aliases(fpscratch));
+  fcvt_w_s(dest, src, RTZ);
+  fcvt_s_w(fpscratch, dest, RTZ);
+  feq_s(scratch, fpscratch, src);
   ma_b(scratch, Imm32(0), fail, Equal, ShortJump);
 }
 
