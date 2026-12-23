@@ -258,8 +258,7 @@ void SetCustomElementRegistry(
 /**
  * Sets the spec's "parser sanitizer configuration" (null not to sanitize
  * while parsing) and "remove javascript navigation URLs" for the next parse.
- * The caller has to keep aSanitizer alive until the parse ends; the parse end
- * drops it.
+ * The tree builder holds aSanitizer until the parse ends.
  */
 void SetSanitizer(mozilla::dom::Sanitizer* aSanitizer, bool aSafe);
 

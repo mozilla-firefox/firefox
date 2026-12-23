@@ -54,7 +54,7 @@ class nsHtml5TreeBuilder::SanitizerState {
     return {aStackParent, nullptr};
   }
 
-  SanitizerState(const mozilla::dom::Sanitizer* aSanitizer, bool aSafe)
+  SanitizerState(mozilla::dom::Sanitizer* aSanitizer, bool aSafe)
       : mSanitizer(aSanitizer), mSafe(aSafe) {
     MOZ_ASSERT(NS_IsMainThread());
     MOZ_ASSERT(aSanitizer);
@@ -294,7 +294,7 @@ class nsHtml5TreeBuilder::SanitizerState {
   // Elements the adoption agency algorithm has yet to find the insertion
   // target for. Only non-empty while that algorithm runs.
   AutoTArray<nsIContent*, 4> mPendingRedirects;
-  const mozilla::dom::Sanitizer* const mSanitizer;
+  const RefPtr<mozilla::dom::Sanitizer> mSanitizer;
   const bool mSafe;
   // What the configuration does with the element the last sanitized start tag
   // token creates. Set by EnsureTokenSanitized(), consumed by
