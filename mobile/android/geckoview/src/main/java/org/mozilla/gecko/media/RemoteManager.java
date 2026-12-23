@@ -9,7 +9,6 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.ServiceConnection;
 import android.media.MediaFormat;
-import android.os.DeadObjectException;
 import android.os.IBinder;
 import android.os.RemoteException;
 import android.util.Log;
@@ -211,7 +210,7 @@ public final class RemoteManager implements IBinder.DeathRecipient {
     }
   }
 
-  public void releaseCodec(final CodecProxy proxy) throws DeadObjectException, RemoteException {
+  public void releaseCodec(final CodecProxy proxy) {
     if (mRemote == null) {
       if (DEBUG) Log.d(LOGTAG, "releaseCodec called but not initialized yet");
       return;

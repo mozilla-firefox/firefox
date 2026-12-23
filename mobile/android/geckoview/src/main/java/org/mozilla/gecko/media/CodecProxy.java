@@ -187,11 +187,13 @@ public final class CodecProxy {
           mOutputSurface,
           mIsEncoder ? MediaCodec.CONFIGURE_FLAG_ENCODE : 0,
           mRemoteDrmStubId)) {
+        releaseFailedRemote(remote);
         return false;
       }
       remote.start();
-    } catch (final RemoteException e) {
-      e.printStackTrace();
+    } catch (final RemoteException | RuntimeException e) {
+      Log.e(LOGTAG, "fail to init remote codec", e);
+      releaseFailedRemote(remote);
       return false;
     }
 
@@ -199,16 +201,26 @@ public final class CodecProxy {
     return true;
   }
 
-  boolean deinit() {
+  private static void releaseFailedRemote(final ICodec remote) {
+    try {
+      remote.release();
+    } catch (final RemoteException | RuntimeException e) {
+      Log.e(LOGTAG, "fail to release remote codec after init failure", e);
+    }
+  }
+
+  void deinit() {
     try {
       mRemote.stop();
-      mRemote.release();
-      mRemote = null;
-      return true;
-    } catch (final RemoteException e) {
-      e.printStackTrace();
-      return false;
+    } catch (final RemoteException | RuntimeException e) {
+      Log.e(LOGTAG, "fail to stop remote codec", e);
     }
+    try {
+      mRemote.release();
+    } catch (final RemoteException | RuntimeException e) {
+      Log.e(LOGTAG, "fail to release remote codec", e);
+    }
+    mRemote = null;
   }
 
   @WrapForJNI
@@ -379,22 +391,15 @@ public final class CodecProxy {
           for (final Sample s : mSurfaceOutputs) {
             mRemote.releaseOutput(s, true);
           }
-        } catch (final RemoteException e) {
-          e.printStackTrace();
+        } catch (final RemoteException | RuntimeException e) {
+          Log.e(LOGTAG, "fail to release pending outputs", e);
         }
         mSurfaceOutputs.clear();
       }
 
       resetBuffers();
 
-      try {
-        RemoteManager.getInstance().releaseCodec(this);
-      } catch (final DeadObjectException e) {
-        return false;
-      } catch (final RemoteException e) {
-        e.printStackTrace();
-        return false;
-      }
+      RemoteManager.getInstance().releaseCodec(this);
       return true;
     }
   }
