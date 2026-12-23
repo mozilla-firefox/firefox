@@ -818,7 +818,11 @@ bool CacheEntry::InvokeCallback(Callback& aCallback) MOZ_REQUIRES(mLock) {
         LOG(("  entry is being written/revalidated, callback bypassed"));
         return false;
       }
-      LOG(("  entry is being written/revalidated but bypassing writer lock"));
+      // The writer still owns the entry; continue without one.
+      LOG(
+          ("  entry is being written/revalidated but bypassing writer lock, "
+           "delivering as not-wanted"));
+      aCallback.mNotWanted = true;
     }
 
     // mRecheckAfterWrite flag already set means the callback has already passed
