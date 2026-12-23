@@ -111,6 +111,8 @@
     }
 
     &.billboard {
+      --billboard-container-width: var(--col-span-12);
+
       width: var(--billboard-container-width);
 
       .ad-banner-content {
@@ -124,6 +126,14 @@
 
       .ad-banner-sponsored {
         width: var(--billboard-width);
+        height: 19px;
+      }
+
+      .ad-banner-link {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding-block-start: var(--space-small);
       }
 
       @media (width <= 1015px) {
@@ -149,21 +159,5 @@
     }
 
     z-index: 1;
-  }
-}
-
-// @nova-cleanup(remove-conditional): Remove .nova-enabled selector, make default behavior for .ad-banner-inner.billboard
-.nova-enabled .ad-banner-wrapper .ad-banner-inner.billboard {
-  --billboard-container-width: var(--col-span-12);
-
-  .ad-banner-link {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    padding-block-start: var(--space-small);
-
-    .ad-banner-sponsored {
-      height: 19px;
-    }
   }
 }

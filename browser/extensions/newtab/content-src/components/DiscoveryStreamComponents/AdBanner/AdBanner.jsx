@@ -51,8 +51,6 @@ export const AdBanner = ({ spoc, dispatch, row, type, prefs }) => {
     prefs[PREF_PROMOCARD_ENABLED] &&
     prefs[PREF_PROMOCARD_VISIBLE];
 
-  // @nova-cleanup(remove-conditional): Remove novaEnabled check
-  const novaEnabled = true;
   const sectionsEnabled = prefs[PREF_SECTIONS_ENABLED];
   const ohttpEnabled = prefs[PREF_OHTTP_UNIFIED_ADS];
   const showAdReporting = prefs[PREF_REPORT_ADS_ENABLED];
@@ -109,11 +107,8 @@ export const AdBanner = ({ spoc, dispatch, row, type, prefs }) => {
   return (
     <aside
       className={adBannerWrapperClassName}
-      // Omit gridRow for Nova sections to ensure correct keyboard focus order.
-      // @nova-cleanup(remove-conditional): Remove novaEnabled check, keep sectionsEnabled condition
-      style={
-        novaEnabled && sectionsEnabled ? undefined : { gridRow: clampedRow }
-      }
+      // Omit gridRow for sections to ensure correct keyboard focus order.
+      style={sectionsEnabled ? undefined : { gridRow: clampedRow }}
     >
       <div className={`ad-banner-inner ${spoc.format}`}>
         <SafeAnchor
@@ -167,7 +162,6 @@ export const AdBanner = ({ spoc, dispatch, row, type, prefs }) => {
             type={type}
             showAdReporting={showAdReporting}
             toggleActive={toggleActive}
-            novaEnabled={novaEnabled}
           />
         </div>
       </div>

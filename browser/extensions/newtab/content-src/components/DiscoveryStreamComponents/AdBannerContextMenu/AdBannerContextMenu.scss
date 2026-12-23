@@ -5,7 +5,7 @@
 .ads-context-menu {
   z-index: 10;
   position: absolute;
-  inset-inline-end: var(--space-large);
+  inset-inline-end: var(--space-xlarge);
   inset-block-end: 0;
 
   // The context menu button background should be transparent by default
@@ -25,23 +25,9 @@
 }
 
 .context-menu-open {
-  // Once the context menu is open, make sure the menu button background is reset to default
+  // Keep the hover background while the context menu is open
   > moz-button::part(button) {
-    background-color: var(--button-background-color);
-    color: var(--button-text-color);
-  }
-}
-
-// @nova-cleanup(remove-conditional): Remove .nova-enabled selector, make default behavior
-.nova-enabled {
-  .ads-context-menu {
-    inset-inline-end: var(--space-xlarge);
-  }
-
-  .context-menu-open {
-    > moz-button::part(button) {
-      background-color: var(--button-background-color-ghost-hover);
-      color: var(--button-text-color-ghost-hover);
-    }
+    background-color: var(--button-background-color-ghost-hover);
+    color: var(--button-text-color-ghost-hover);
   }
 }
