@@ -841,6 +841,8 @@ class Simulator {
   double RoundF2FHelper(double input_val, int rmode);
   template <typename I_TYPE, typename F_TYPE>
   I_TYPE RoundF2IHelper(F_TYPE original, int rmode);
+  template <typename F_TYPE, typename I_TYPE>
+  F_TYPE RoundI2FHelper(I_TYPE value, int rmode);
 
   template <typename T>
   T FMaxMinHelper(T a, T b, MaxMinKind kind);

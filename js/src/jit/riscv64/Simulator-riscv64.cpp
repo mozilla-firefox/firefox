@@ -2442,6 +2442,38 @@ double Simulator::RoundF2FHelper(double input_val, int rmode) {
   return rounded;
 }
 
+// Convert an integer to floating point with a static rounding mode. The host
+// conversion rounds to nearest, so step back when it rounded the wrong way.
+template <typename F_TYPE, typename I_TYPE>
+F_TYPE Simulator::RoundI2FHelper(I_TYPE value, int rmode) {
+  if (rmode == DYN) rmode = get_dynamic_rounding_mode();
+
+  F_TYPE result = static_cast<F_TYPE>(value);
+  switch (rmode) {
+    case RNE:
+      return result;
+    case RTZ:
+    case RDN:
+    case RUP:
+      break;
+    default:
+      // RMM is not emitted for these conversions.
+      UNSUPPORTED();
+  }
+
+  F_TYPE limit = std::ldexp(F_TYPE(1), std::numeric_limits<I_TYPE>::digits);
+  bool roundedUp = result >= limit || static_cast<I_TYPE>(result) > value;
+  bool roundedDown = !roundedUp && static_cast<I_TYPE>(result) < value;
+
+  if (roundedUp && (rmode == RDN || (rmode == RTZ && result > 0))) {
+    return std::nextafter(result, -std::numeric_limits<F_TYPE>::infinity());
+  }
+  if (roundedDown && (rmode == RUP || (rmode == RTZ && result < 0))) {
+    return std::nextafter(result, std::numeric_limits<F_TYPE>::infinity());
+  }
+  return result;
+}
+
 // convert rounded floating-point to integer types, handle input values that
 // are out-of-range, underflow, or NaN, and set appropriate fflags
 template <typename I_TYPE, typename F_TYPE>
@@ -3049,19 +3081,19 @@ void Simulator::DecodeRVRFPType() {
     case RO_FCVT_S_W: {  // RO_FCVT_S_WU , 64F RO_FCVT_S_L RO_FCVT_S_LU
       switch (instr_.Rs2Value()) {
         case 0b00000: {  // RO_FCVT_S_W
-          set_frd(static_cast<float>((int32_t)rs1()));
+          set_frd(RoundI2FHelper<float>((int32_t)rs1(), instr_.RoundMode()));
           break;
         }
         case 0b00001: {  // RO_FCVT_S_WU
-          set_frd(static_cast<float>((uint32_t)rs1()));
+          set_frd(RoundI2FHelper<float>((uint32_t)rs1(), instr_.RoundMode()));
           break;
         }
         case 0b00010: {  // RO_FCVT_S_L
-          set_frd(static_cast<float>((int64_t)rs1()));
+          set_frd(RoundI2FHelper<float>((int64_t)rs1(), instr_.RoundMode()));
           break;
         }
         case 0b00011: {  // RO_FCVT_S_LU
-          set_frd(static_cast<float>((uint64_t)rs1()));
+          set_frd(RoundI2FHelper<float>((uint64_t)rs1(), instr_.RoundMode()));
           break;
         }
         default: {
@@ -3421,11 +3453,11 @@ void Simulator::DecodeRVRFPType() {
           break;
         }
         case 0b00010: {  // RO_FCVT_D_L
-          set_drd((int64_t)rs1());
+          set_drd(RoundI2FHelper<double>((int64_t)rs1(), instr_.RoundMode()));
           break;
         }
         case 0b00011: {  // RO_FCVT_D_LU
-          set_drd((uint64_t)rs1());
+          set_drd(RoundI2FHelper<double>((uint64_t)rs1(), instr_.RoundMode()));
           break;
         }
         default: {
