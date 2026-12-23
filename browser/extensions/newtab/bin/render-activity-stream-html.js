@@ -59,7 +59,7 @@ function templateHTML(options) {
     <meta charset="utf-8" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'none'; object-src 'none'; script-src resource: chrome:; connect-src https:; img-src https: data: blob: chrome:; media-src chrome:; style-src 'unsafe-inline'; frame-src https://*.merino.nonprod.webservices.mozgcp.net https://*.merino.prod.webservices.mozgcp.net moz-extension:;"
+      content="default-src 'none'; object-src 'none'; script-src resource: chrome:; connect-src https:; img-src https: data: blob: chrome: resource: page-icon: moz-page-thumb: moz-newtab-wallpaper:; media-src chrome:; style-src chrome: resource: 'unsafe-inline'; frame-src https://*.merino.nonprod.webservices.mozgcp.net https://*.merino.prod.webservices.mozgcp.net moz-extension:;"
     />
     <meta name="color-scheme" content="light dark" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
