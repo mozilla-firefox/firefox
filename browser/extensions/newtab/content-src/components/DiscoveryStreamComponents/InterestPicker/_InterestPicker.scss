@@ -15,7 +15,12 @@
   .learn-more-copy {
     @include wallpaper-contrast-fix;
 
+    grid-column: 1 / -1;
     margin-block-end: 0;
+
+    a {
+      color: var(--link-color);
+    }
 
     a:focus-visible {
       outline: var(--focus-outline);
@@ -34,6 +39,7 @@
     margin: var(--space-small) 0;
     padding-inline-start: 0;
     width: fit-content;
+    grid-column: 1 / -1;
 
     li {
       align-items: center;
@@ -42,61 +48,6 @@
       max-width: fit-content;
       position: relative;
     }
-
-    // Labels play the role of visible button-like elements with topic names.
-    // The colours deviate slightly from New Tab theme colours:
-    // there is a sharper contrast between background and text colors.
-    li > label {
-      background-color: var(--newtab-background-card);
-      border: var(--border-width) solid var(--border-color-interactive);
-      border-radius: var(--border-radius-circle);
-      color: var(--newtab-text-primary-color);
-      padding: var(--space-small) calc(1.25 * var(--space-small)) var(--space-small) var(--space-xsmall);
-
-      input[type="checkbox"] {
-        outline: none;
-        appearance: none;
-      }
-
-      .topic-item-icon {
-        -moz-context-properties: fill;
-        color: var(--newtab-text-primary-color);
-        fill: currentColor;
-        margin-inline-start: var(--space-small);
-        margin-block-start: calc(-0.75 * var(--space-xsmall));
-      }
-
-      &:hover {
-        background-color: var(--newtab-button-static-hover-background);
-        cursor: pointer;
-      }
-
-      &:hover:active {
-        background-color: var(--newtab-button-static-active-background);
-      }
-
-      &:has(input:checked) {
-        background-color: var(--color-accent-primary);
-        border-color: var(--border-color-selected);
-        color: var(--button-text-color-primary);
-      }
-
-      &:has(input:checked) .topic-item-icon {
-        color: var(--button-text-color-primary);
-      }
-
-      &:has(input:focus-visible) {
-        outline-offset: var(--focus-outline-offset);
-        outline: var(--focus-outline);
-      }
-    }
-  }
-}
-
-// @nova-cleanup(remove-conditional): Remove .nova-enabled wrapper, make default
-.nova-enabled .inline-selection-wrapper.ds-section {
-  .topic-list {
-    grid-column: 1 / -1;
 
     moz-button {
       @include wallpaper-contrast-fix;
@@ -107,14 +58,6 @@
         border-color: var(--button-border-color-primary);
         color: var(--button-text-color-primary);
       }
-    }
-  }
-
-  .learn-more-copy {
-    grid-column: 1 / -1;
-
-    a {
-      color: var(--link-color);
     }
   }
 }

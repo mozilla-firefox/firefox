@@ -16,6 +16,7 @@ const PREF_VISIBLE_SECTIONS =
  *
  * @returns {React.Element}
  */
+
 function InterestPicker({ title, subtitle, interests, receivedFeedRank }) {
   const dispatch = useDispatch();
   const focusedRef = useRef(null);
@@ -54,10 +55,10 @@ function InterestPicker({ title, subtitle, interests, receivedFeedRank }) {
         ? focusedRef.current?.previousSibling
         : focusedRef.current?.nextSibling;
 
-      const input = target?.querySelector("input");
-      if (input) {
-        input.tabIndex = 0;
-        input.focus();
+      const button = target?.querySelector("moz-button");
+      if (button) {
+        button.tabIndex = 0;
+        button.focus();
       }
     }
   }, []);
@@ -74,10 +75,9 @@ function InterestPicker({ title, subtitle, interests, receivedFeedRank }) {
 
   // Updates user preferences as they follow or unfollow topics
   // by selecting them from the list
-  function handleChange(e, index) {
-    const { name: topic, checked } = e.target;
+  function handleClick(topic, isChecked, index) {
     let updatedSections = { ...sectionPersonalization };
-    if (checked) {
+    if (isChecked) {
       updatedSections[topic] = {
         isFollowed: true,
         isBlocked: false,
@@ -97,7 +97,7 @@ function InterestPicker({ title, subtitle, interests, receivedFeedRank }) {
         type: at.INLINE_SELECTION_CLICK,
         data: {
           topic,
-          is_followed: checked,
+          is_followed: isChecked,
           topic_position: index,
           section_position: receivedFeedRank,
         },
@@ -110,21 +110,26 @@ function InterestPicker({ title, subtitle, interests, receivedFeedRank }) {
       })
     );
   }
+
   return (
     <section
       className="inline-selection-wrapper ds-section"
+      aria-labelledby="interest-picker-title"
       ref={el => {
         ref.current = [el];
       }}
     >
       <div className="section-heading">
         <div className="section-title-wrapper">
-          <h2 className="section-title">{title}</h2>
+          <h2 id="interest-picker-title" className="section-title">
+            {title}
+          </h2>
           <p className="section-subtitle">{subtitle}</p>
         </div>
       </div>
       <ul
         className="topic-list"
+        role="group"
         onFocus={onWrapperFocus}
         onBlur={onWrapperBlur}
         ref={focusRef}
@@ -139,27 +144,23 @@ function InterestPicker({ title, subtitle, interests, receivedFeedRank }) {
                 key={interest.sectionId}
                 ref={index === focusedIndex ? focusedRef : null}
               >
-                <label>
-                  <input
-                    type="checkbox"
-                    id={interest.sectionId}
-                    name={interest.sectionId}
-                    checked={checked}
-                    aria-checked={checked}
-                    onChange={e => handleChange(e, index)}
-                    key={`${interest.sectionId}-${checked}`} // Force remount to sync DOM state with React state
-                    tabIndex={index === focusedIndex ? 0 : -1}
-                    onFocus={() => {
-                      onItemFocus(index);
-                    }}
-                  />
-                  <span className="topic-item-label">
-                    {interest.title || ""}
-                  </span>
-                  <div
-                    className={`topic-item-icon icon ${checked ? "icon-check-filled" : "icon-add-circle-fill"}`}
-                  ></div>
-                </label>
+                {/* TODO: switch unchecked to type="neutral" once that type is added to moz-button */}
+                <moz-button
+                  type={checked ? "primary" : "default"}
+                  iconSrc={
+                    checked
+                      ? "chrome://global/skin/icons/check-filled.svg"
+                      : "chrome://newtab/content/data/content/assets/glyph-add-circle-fill-16.svg"
+                  }
+                  aria-pressed={String(!!checked)}
+                  tabIndex={index === focusedIndex ? 0 : -1}
+                  onClick={() =>
+                    handleClick(interest.sectionId, !checked, index)
+                  }
+                  onFocus={() => onItemFocus(index)}
+                >
+                  {interest.title || ""}
+                </moz-button>
               </li>
             );
           })}

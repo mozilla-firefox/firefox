@@ -14,16 +14,11 @@ export class _Highlights extends React.PureComponent {
       return null;
     }
 
-    // @nova-cleanup(remove-conditional): Remove novaEnabled check, always show title
-    const novaEnabled = true;
-
     return (
       <div className="ds-highlights sections-list">
-        {novaEnabled && (
-          <h2 className="ds-highlights-title">
-            <FluentOrText message={section.title} />
-          </h2>
-        )}
+        <h2 className="ds-highlights-title">
+          <FluentOrText message={section.title} />
+        </h2>
         <SectionIntl {...section} isFixed={true} />
       </div>
     );
