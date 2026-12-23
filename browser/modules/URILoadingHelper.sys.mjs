@@ -547,8 +547,11 @@ export const URILoadingHelper = {
    *                  Options for the load, in the five groups above.
    */
   openLinkIn(window, url, where, params) {
-    if (!where || !url) {
-      return;
+    if (!url) {
+      throw new Error("openLinkIn: url is required");
+    }
+    if (!where) {
+      throw new Error("openLinkIn: where is required");
     }
 
     let {
