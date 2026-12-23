@@ -31,12 +31,7 @@ var gSafeBrowsing = {
 
     const disabledByPolicy = !Services.policies.isAllowed("feedbackCommands");
 
-    if (
-      disabledByPolicy ||
-      isPhishingPage ||
-      !isReportablePage ||
-      !this.getReportURL("Phish")
-    ) {
+    if (disabledByPolicy || isPhishingPage || !isReportablePage) {
       reportMenu.setAttribute("disabled", "true");
     } else {
       reportMenu.removeAttribute("disabled");
