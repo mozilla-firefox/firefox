@@ -16,6 +16,9 @@ run-if = [
   "os == 'linux'",
 ]
 
+["browser_popup_events_on_window_close.js"]
+support-files = ["file_popup_dialog.xhtml"]
+
 ["browser_test_AZERTY_digit_shortcut.js"]
 skip-if = [
   "os == 'linux' && os_version == '22.04' && arch == 'x86_64' && display == 'wayland'", # Linux build has not implemented sendNativeKeyEvent yet

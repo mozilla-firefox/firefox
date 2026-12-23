@@ -575,13 +575,7 @@ void nsWindow::Destroy() {
     }
   }
 
-  nsIRollupListener* rollupListener = nsIWidget::GetActiveRollupListener();
-  if (rollupListener) {
-    nsCOMPtr<nsIWidget> rollupWidget = rollupListener->GetRollupWidget();
-    if (static_cast<nsIWidget*>(this) == rollupWidget) {
-      rollupListener->Rollup({});
-    }
-  }
+  RollupOurPopups();
 
   NativeShow(false);
 
@@ -644,6 +638,18 @@ void nsWindow::Destroy() {
 
   // Save until last because OnDestroy() may cause us to be deleted.
   OnDestroy();
+}
+
+void nsWindow::RollupOurPopups() {
+  nsIRollupListener* rollupListener = GetActiveRollupListener();
+  if (!rollupListener) {
+    return;
+  }
+  nsCOMPtr<nsIWidget> rollupWidget = rollupListener->GetRollupWidget();
+  if (rollupWidget &&
+      (rollupWidget == this || rollupWidget->GetTopLevelWidget() == this)) {
+    rollupListener->Rollup({});
+  }
 }
 
 double nsWindow::GetDefaultScaleInternal() { return FractionalScaleFactor(); }
@@ -936,8 +942,12 @@ void nsWindow::Show(bool aState) {
     return;
   }
 
-  // If someone is hiding this widget, clear any needing show flag.
-  if (!aState) mNeedsShow = false;
+  if (!aState) {
+    // If someone is hiding this widget, clear any needing show flag.
+    mNeedsShow = false;
+    // Roll up our popups while they can still fire their events.
+    RollupOurPopups();
+  }
 
 #ifdef ACCESSIBILITY
   if (aState && a11y::ShouldA11yBeEnabled()) {

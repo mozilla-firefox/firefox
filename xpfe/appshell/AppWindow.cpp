@@ -516,12 +516,9 @@ NS_IMETHODIMP AppWindow::Destroy() {
   // destroyed window. This is especially necessary when the eldest window
   // in a stack of modal windows is destroyed first. It happens.
   ExitModalLoop(NS_OK);
-  // XXX: Skip unmapping the window on Linux due to GLX hangs on the compositor
-  // thread with NVIDIA driver 310.32. We don't need to worry about user
-  // interactions with destroyed windows on X11 either.
-#ifndef MOZ_WIDGET_GTK
-  if (mWindow) mWindow->Show(false);
-#endif
+  if (mWindow) {
+    mWindow->Show(false);
+  }
 
   // Raise and focus our parent explicitly on Windows, if visible. Apparently
   // Windows gets the z-order and focus wrong otherwise for nested modal
