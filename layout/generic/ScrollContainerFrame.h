@@ -1189,6 +1189,11 @@ class ScrollContainerFrame : public nsContainerFrame,
   void UpdateSticky();
   void UpdatePrevScrolledRect();
 
+  // Call when the scroll range may have changed. Marks this frame modified if
+  // it will become active on the next paint and that requires rebuilding the
+  // display items of its descendants.
+  void MarkModifiedIfActivationNeedsRebuild();
+
   // adjust the scrollbar rectangle aRect to account for any visible resizer.
   // aHasResizer specifies if there is a content resizer, however this method
   // will also check if a widget resizer is present as well.
