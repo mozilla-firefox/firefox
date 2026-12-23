@@ -56,6 +56,7 @@ class SentryFeatureGatesTest {
         assertNull(options.profileSessionSampleRate)
         assertNull(options.sessionReplay.sessionSampleRate)
         assertNull(options.sessionReplay.onErrorSampleRate)
+        assertNull(options.nonFatalAnrSampleRate)
 
         // Optional data enrichment features we are not using
         assertFalse(options.isSendClientReports)
@@ -74,6 +75,7 @@ class SentryFeatureGatesTest {
         assertFalse(options.isEnableSystemEventBreadcrumbs)
         assertFalse(options.isEnableNetworkEventBreadcrumbs)
         assertFalse(options.isEnableUserInteractionBreadcrumbs)
+        assertFalse(options.isEnableAnrWarningBreadcrumbs)
 
         // This is enrichment features we do opt in to
         assertTrue(options.isCollectAdditionalContext)

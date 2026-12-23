@@ -139,5 +139,8 @@
       <meta-data
         android:name="io.sentry.breadcrumbs.user-interaction"
         android:value="false" />  <!-- Default: true -->
+      <meta-data
+        android:name="io.sentry.breadcrumbs.anr-warnings"
+        android:value="false" />  <!-- Default: true -->
     </application>
 </manifest>
