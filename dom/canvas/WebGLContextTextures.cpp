@@ -14,6 +14,7 @@
 #include "WebGLShader.h"
 #include "WebGLTexelConversions.h"
 #include "WebGLTexture.h"
+#include "WebGLTransformFeedback.h"
 #include "WebGLValidateStrings.h"
 #include "WebGLVertexArray.h"
 #include "gfxContext.h"
@@ -192,7 +193,24 @@ void WebGLContext::TexImage(uint32_t level, GLenum respecFormat, uvec3 offset,
   const auto texTarget = ImageToTexTarget(src.imageTarget);
   const auto tex = GetActiveTex(texTarget);
   if (!tex) return;
-  tex->TexImage(level, respecFormat, offset, pi, src);
+
+  // tex->TexImage might need to draw with its own internal state to a
+  // temporary frame buffer.
+  // This ensures transform feedback is disabled and returned to its earlier
+  // state if needed, for those draw calls to succeed.
+  {
+    bool resumeTransformFeedback = false;
+    if (mBoundTransformFeedback.get()) {
+      if (mBoundTransformFeedback->IsActiveAndNotPaused()) {
+        mBoundTransformFeedback->PauseTransformFeedback();
+        resumeTransformFeedback = true;
+      }
+    }
+    tex->TexImage(level, respecFormat, offset, pi, src);
+    if (resumeTransformFeedback) {
+      mBoundTransformFeedback->ResumeTransformFeedback();
+    }
+  }
 }
 
 void WebGLContext::CompressedTexImage(bool sub, GLenum imageTarget,
