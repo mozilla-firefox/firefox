@@ -20,15 +20,6 @@ data class Message(
     internal val envelope: Envelope = Envelope(),
     internal val metadata: Metadata,
 ) {
-    val text: String
-        get() = data.text
-
-    val title: String?
-        get() = data.title
-
-    val buttonLabel: String?
-        get() = data.buttonLabel
-
     val priority: Int
         get() = envelope.style.priority
 
@@ -41,12 +32,6 @@ data class Message(
     @VisibleForTesting(otherwise = VisibleForTesting.PRIVATE)
     val displayCount: Int
         get() = metadata.displayCount
-
-    val microsurvey: MicrosurveyConfig?
-        get() = data.microsurveyConfig
-
-    val messageAction: MessageAction
-        get() = MessageAction(action = data.action, actionParams = data.actionParams)
 
     /**
      * Returns true if the passed boot id, taken from [BootUtils] matches the one associated with this message when it

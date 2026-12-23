@@ -271,4 +271,7 @@ class NimbusMessagingControllerTest {
             envelope = Message.Envelope(style = style),
             metadata = Message.Metadata(id, displayCount),
         )
+
+    private val Message.messageAction: MessageAction
+        get() = MessageAction(action = data.action, actionParams = data.actionParams)
 }
