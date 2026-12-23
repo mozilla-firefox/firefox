@@ -284,6 +284,10 @@ uint64_t MFMediaEngineChild::GetUpdatedDroppedFrames(
 }
 
 void MFMediaEngineChild::OwnerDestroyed() {
+  if (!mManagerThread) {
+    mOwner = nullptr;
+    return;
+  }
   if (mManagerThread->IsOnCurrentThread()) {
     mOwner = nullptr;
     if (CanSend()) {
@@ -363,11 +367,23 @@ void MFMediaEngineWrapper::Seek(const TimeUnit& aTargetTime) {
       }));
 }
 
-void MFMediaEngineWrapper::Shutdown() {
+RefPtr<ShutdownPromise> MFMediaEngineWrapper::Shutdown() {
   WLOG("Shutdown");
-  (void)ManagerThread()->Dispatch(
-      NS_NewRunnableFunction("MFMediaEngineWrapper::Shutdown",
-                             [engine = mEngine] { engine->Shutdown(); }));
+  nsISerialEventTarget* managerThread = ManagerThread();
+  if (!managerThread) {
+    return ShutdownPromise::CreateAndResolve(true, __func__);
+  }
+  RefPtr<ShutdownPromise::Private> p = new ShutdownPromise::Private(__func__);
+  nsresult rv = managerThread->Dispatch(NS_NewRunnableFunction(
+      "MFMediaEngineWrapper::Shutdown", [engine = mEngine, p] {
+        engine->Shutdown();
+        p->Resolve(true, __func__);
+      }));
+  if (NS_FAILED(rv)) {
+    NS_WARNING("Failed to dispatch the media engine shutdown");
+    p->Resolve(true, __func__);
+  }
+  return p;
 }
 
 void MFMediaEngineWrapper::SetPlaybackRate(double aPlaybackRate) {

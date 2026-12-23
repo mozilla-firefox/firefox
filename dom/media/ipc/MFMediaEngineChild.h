@@ -109,7 +109,7 @@ class MFMediaEngineWrapper final : public ExternalPlaybackEngine {
   void Play() override;
   void Pause() override;
   void Seek(const media::TimeUnit& aTargetTime) override;
-  void Shutdown() override;
+  RefPtr<ShutdownPromise> Shutdown() override;
   void SetPlaybackRate(double aPlaybackRate) override;
   void SetVolume(double aVolume) override;
   void SetLooping(bool aLooping) override;

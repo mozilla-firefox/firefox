@@ -410,7 +410,7 @@ class ExternalPlaybackEngine {
   // Init the engine and specify the preload request.
   virtual RefPtr<GenericNonExclusivePromise> Init(
       const MediaInfo& aInfo, const InitFlagSet& aFlags) = 0;
-  virtual void Shutdown() = 0;
+  virtual RefPtr<ShutdownPromise> Shutdown() = 0;
   virtual uint64_t Id() const = 0;
   virtual bool IsInited() const = 0;
 
