@@ -98,6 +98,11 @@ class OffscreenCanvasDisplayHelper final {
   already_AddRefed<OffscreenCanvas> GetCanvasForWorker(WorkerPrivate* aWorker);
   void InvalidateElement();
 
+  OffscreenCanvasDisplayData GetDisplayData() const {
+    MutexAutoLock lock(mMutex);
+    return mData;
+  }
+
   already_AddRefed<gfx::SourceSurface> TransformSurface(
       gfx::SourceSurface* aSurface, bool aHasAlpha, bool aIsAlphaPremult,
       gl::OriginPos aOriginPos) const;

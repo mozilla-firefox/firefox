@@ -1,0 +1,86 @@
+<!DOCTYPE HTML>
+<html>
+<head>
+<title>Reading a placeholder canvas whose OffscreenCanvas draws WebGL on a worker</title>
+<script src="/tests/SimpleTest/SimpleTest.js"></script>
+<link rel="stylesheet" href="/tests/SimpleTest/test.css">
+</head>
+<body>
+<canvas id="placeholder" width="64" height="64"></canvas>
+<script>
+
+SimpleTest.waitForExplicitFinish();
+
+const workerCode = `
+  self.onmessage = e => {
+    const gl = e.data.canvas.getContext("webgl", {
+      preserveDrawingBuffer: true,
+      alpha: false,
+      antialias: false,
+    });
+    if (!gl) {
+      self.postMessage("error: no WebGL context");
+      return;
+    }
+    gl.enable(gl.SCISSOR_TEST);
+    gl.clearColor(1, 0, 0, 1);
+    gl.scissor(0, 32, 64, 32);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.clearColor(0, 0, 1, 1);
+    gl.scissor(0, 0, 64, 32);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    self.postMessage("drawn");
+
+    // Stay in this task so that the frame commit queued when the context was
+    // created cannot run before the main thread has read the placeholder. The
+    // delay is far below gfx.offscreencanvas.snapshot-timeout-ms.
+    const end = performance.now() + 1000;
+    while (performance.now() < end) {}
+  };
+`;
+
+const placeholder = document.getElementById("placeholder");
+const offscreen = placeholder.transferControlToOffscreen();
+const worker = new Worker(
+  URL.createObjectURL(new Blob([workerCode], { type: "text/javascript" }))
+);
+
+function finish() {
+  worker.terminate();
+  SimpleTest.finish();
+}
+
+worker.onerror = e => {
+  ok(false, "Worker threw: " + e.message);
+  finish();
+};
+
+worker.onmessage = e => {
+  if (e.data != "drawn") {
+    ok(false, e.data);
+    finish();
+    return;
+  }
+
+  try {
+    const target = document.createElement("canvas");
+    target.width = 64;
+    target.height = 64;
+    const ctx = target.getContext("2d");
+    ctx.drawImage(placeholder, 0, 0);
+
+    const top = Array.from(ctx.getImageData(32, 8, 1, 1).data);
+    const bottom = Array.from(ctx.getImageData(32, 56, 1, 1).data);
+    is(top.join(","), "255,0,0,255", "top of the placeholder is red");
+    is(bottom.join(","), "0,0,255,255", "bottom of the placeholder is blue");
+  } catch (ex) {
+    ok(false, "Test threw: " + ex);
+  }
+  finish();
+};
+
+worker.postMessage({ canvas: offscreen }, [offscreen]);
+
+</script>
+</body>
+</html>

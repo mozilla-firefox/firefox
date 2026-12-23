@@ -182,6 +182,11 @@ fail-if = [
 
 ["test_noprog_draw.html"]
 
+["test_offscreencanvas_placeholder_snapshot_origin.html"]
+skip-if = [
+  "os == 'android'", # OffscreenCanvasDisplayHelper::GetSurfaceSnapshot returns early on Android
+]
+
 ["test_privileged_exts.html"]
 
 ["test_read_pixels_naive_impl_read_formats.html"]

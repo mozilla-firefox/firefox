@@ -554,6 +554,7 @@ OffscreenCanvasDisplayHelper::GetSurfaceSnapshot() {
       // Now that we are on the correct thread, we can extract the snapshot. If
       // it is a Skia surface, perform a copy to threading issues.
       RefPtr<gfx::SourceSurface> surface;
+      OffscreenCanvasDisplayData data;
       if (canvas) {
         if (auto* context = canvas->GetContext()) {
           surface =
@@ -563,16 +564,23 @@ OffscreenCanvasDisplayHelper::GetSurfaceSnapshot() {
                 static_cast<gfx::DataSourceSurface*>(surface.get()));
           }
         }
+
+        // The commit that sets this data and presents the front buffer also
+        // runs on this thread, so the data matches the pixels just read.
+        // Before the first commit there is no front buffer to transform.
+        data = mDisplayHelper->GetDisplayData();
       }
 
       MonitorAutoLock lock(mMonitor);
       mSurface = std::move(surface);
+      mData = data;
       mComplete = true;
       lock.NotifyAll();
       return true;
     }
 
-    already_AddRefed<gfx::SourceSurface> Wait(int32_t aTimeoutMs) {
+    already_AddRefed<gfx::SourceSurface> Wait(
+        int32_t aTimeoutMs, OffscreenCanvasDisplayData& aOutData) {
       MonitorAutoLock lock(mMonitor);
 
       TimeDuration timeout = TimeDuration::FromMilliseconds(aTimeoutMs);
@@ -582,6 +590,7 @@ OffscreenCanvasDisplayHelper::GetSurfaceSnapshot() {
         }
       }
 
+      aOutData = mData;
       return mSurface.forget();
     }
 
@@ -589,12 +598,11 @@ OffscreenCanvasDisplayHelper::GetSurfaceSnapshot() {
     Monitor mMonitor;
     RefPtr<OffscreenCanvasDisplayHelper> mDisplayHelper;
     RefPtr<gfx::SourceSurface> mSurface MOZ_GUARDED_BY(mMonitor);
+    OffscreenCanvasDisplayData mData MOZ_GUARDED_BY(mMonitor);
     bool mComplete MOZ_GUARDED_BY(mMonitor) = false;
   };
 
-  bool hasAlpha;
-  bool isAlphaPremult;
-  gl::OriginPos originPos;
+  OffscreenCanvasDisplayData data;
   HTMLCanvasElement* canvasElement;
   RefPtr<gfx::SourceSurface> surface;
   RefPtr<SnapshotWorkerRunnable> workerRunnable;
@@ -608,9 +616,7 @@ OffscreenCanvasDisplayHelper::GetSurfaceSnapshot() {
     }
 #endif
 
-    hasAlpha = !mData.mIsOpaque;
-    isAlphaPremult = mData.mIsAlphaPremult;
-    originPos = mData.mOriginPos;
+    data = mData;
     canvasElement = mCanvasElement;
     if (mWorkerRef) {
       workerRunnable = MakeRefPtr<SnapshotWorkerRunnable>(this);
@@ -622,7 +628,7 @@ OffscreenCanvasDisplayHelper::GetSurfaceSnapshot() {
     // We transferred to a DOM worker, so we need to do the readback on the
     // owning thread and wait for the result.
     surface = workerRunnable->Wait(
-        StaticPrefs::gfx_offscreencanvas_snapshot_timeout_ms());
+        StaticPrefs::gfx_offscreencanvas_snapshot_timeout_ms(), data);
   } else if (canvasElement) {
     // If we have a context, it is owned by the main thread.
     const auto* offscreenCanvas = canvasElement->GetOffscreenCanvas();
@@ -633,7 +639,8 @@ OffscreenCanvasDisplayHelper::GetSurfaceSnapshot() {
     }
   }
 
-  return TransformSurface(surface, hasAlpha, isAlphaPremult, originPos);
+  return TransformSurface(surface, !data.mIsOpaque, data.mIsAlphaPremult,
+                          data.mOriginPos);
 }
 
 already_AddRefed<layers::Image> OffscreenCanvasDisplayHelper::GetAsImage() {
