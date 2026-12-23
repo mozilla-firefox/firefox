@@ -453,7 +453,8 @@ void HTMLDialogElement::ShowModal(Element* aSource, ErrorResult& aError) {
   // 6. If the result of firing an event named beforetoggle, using ToggleEvent,
   // with the cancelable attribute initialized to true, the oldState attribute
   // initialized to "closed", the newState attribute initialized to "open", and
-  // the source attribute initialized to source at subject is false, then return.
+  // the source attribute initialized to source at subject is false, then
+  // return.
   if (FireToggleEvent(u"closed"_ns, u"open"_ns, u"beforetoggle"_ns, aSource)) {
     return;
   }
