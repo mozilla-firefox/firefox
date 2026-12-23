@@ -277,12 +277,6 @@ add_task(async function test_inclusion_hint_new_vpn_session() {
   resetVPNSession(sandbox);
 });
 
-// NOTE: Much of this test no longer works, though the behavior works in manual testing.
-// This must be changed to a marionette test.
-// For this test, we manually move the state from active / activating / etc,
-// but since we don’t do this in the excact same way it does when running client,
-// it changes launch behavior for confirmation messages.
-// Bug: https://bugzilla.mozilla.org/show_bug.cgi?id=2106658
 /**
  * Tests that the confirmation hint for an included site navigated to while
  * the proxy is activating is shown once the connection is active.
@@ -335,7 +329,7 @@ add_task(async function test_inclusion_hint_deferred_until_active() {
 
   BrowserTestUtils.removeTab(tab);
   resetVPNSession(sandbox);
-}).skip();
+});
 
 /**
  * Tests that a deferred confirmation hint is dropped if the user navigates
@@ -408,10 +402,7 @@ add_task(async function test_inclusion_hint_rule_added_on_current_site() {
     new CustomEvent("IPPProxyManager:StateChanged")
   );
 
-  // NOTE: This test no longer works, though the behavior works in manual testing.
-  // This must be changed to a marionette test.
-  // Bug: https://bugzilla.mozilla.org/show_bug.cgi?id=2106658
-  todo(
+  Assert.ok(
     !showConfirmationHintSpy.called,
     "ConfirmationHint.show() should not be called when including the current site"
   );

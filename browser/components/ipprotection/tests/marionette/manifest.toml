@@ -1,7 +1,0 @@
-[DEFAULT]
-subsuite = "integration"
-run-if = [
-  "buildapp == 'browser'",
-]
-
-["test_autostart_confirmation_hint.py"]
