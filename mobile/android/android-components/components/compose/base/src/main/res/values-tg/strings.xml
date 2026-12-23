@@ -23,6 +23,8 @@
   <string name="mozac_compose_base_close_button_content_description">Пӯшидан</string>
   <!-- Content description (not visible, for screen readers etc.): Description for the close button of a Contextual Feature Recommendation tooltip. -->
   <string name="mozac_compose_base_cfr_dismiss_button_content_description">Нодида гузарондан</string>
+  <!-- Content description (not visible, for screen readers etc.): Description for the button in the top bar of a settings sub-screen. When tapped, the app exits the current sub-screen and takes the user up one level to the parent screen. -->
+  <string name="mozac_compose_base_top_app_bar_navigate_up_content_description">Ба боло гузаред</string>
   <!-- Title shown in the dialog that lists every clickable link inside a LinkText composable when the text contains more than one link. -->
   <string name="mozac_compose_base_link_text_links_title">Пайвандҳо</string>
   <!-- Announcement appended to the LinkText content description so screen readers know that interactive links are present in the text. -->

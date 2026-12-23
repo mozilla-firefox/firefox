@@ -1209,6 +1209,8 @@
   <string name="preferences_sync_category">Elige lo que synchronisar</string>
   <!-- Preference category for sync controls -->
   <string name="preferences_category_sync">Datos synchronisate</string>
+  <!-- Link in the sync update banner that opens a support page about how Sync choices work across devices. -->
+  <string name="per_device_sync_notice_learn_more">Pro saper plus</string>
   <!-- Preference title for the toggle that allows user to turn sync on or off for the device they are on -->
   <string name="preferences_enable_sync_title">Synchronisar iste apparato</string>
   <!-- Preference summary for the toggle that turns sync on or off for the device, shown when sync is on. -->
@@ -2678,6 +2680,8 @@
   <string name="preference_summary_delete_browsing_data_on_quit_2">Dele automaticamente le datos de navigation quando tu lo selige \"Quitar\"\\ del menu principal</string>
   <!-- Title text of a delete browsing data dialog. -->
   <string name="delete_history_prompt_title">Intervallo pro deler</string>
+  <!-- Title of the confirmation dialog shown when the user deletes history. The dialog lets users pick a time range to delete. -->
+  <string name="delete_history_prompt_title_2">Deler le chronologia?</string>
   <!-- Body text of a delete browsing data dialog. -->
   <string name="delete_history_prompt_body_2">Remove le chronologia (includite illo synchronisate ab altere apparatos)</string>
   <!-- Radio button in the delete browsing data dialog to delete history items for the last hour. -->

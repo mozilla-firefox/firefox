@@ -956,7 +956,7 @@
   <!-- Preference category for deleting or removing downloads -->
   <string name="preferences_category_delete_or_remove_downloads">پاک کردن یا وورداشتن دانلودا</string>
   <string name="preferences_downloads_delete_from_device">پاک کردن ز دسگا</string>
-  <string name="preferences_downloads_delete_from_device_description">فایل ز دسگا ایسا پاک وابیڌه وو ز ویرگار دانلودا هم وورداشته وابیڌه</string>
+  <string name="preferences_downloads_delete_from_device_description">فایل ز دسگا ایسا پاک ابۊ وو ز ویرگار دانلود هم وورداشته ابۊ</string>
   <string name="preferences_downloads_remove_from_download_history">وورداشتن ز ویرگار دانلود</string>
   <string name="preferences_downloads_remove_from_download_history_description">فایل ز ویرگار دانلود ایسا پاک ابۊ، ٱما هنی من دسگا ایسا زفت ابۊ</string>
   <string name="preferences_downloads_ask_when_to_delete_files">مجال پاک کردن فایلا ز مو پۊرسیڌه بۊ</string>

@@ -74,7 +74,7 @@
   <!-- Text for the negative action button -->
   <string name="open_in_app_cfr_negative_button_text">باغلا</string>
   <!-- Text for the info dialog when camera permissions have been denied but user tries to access a camera feature. -->
-  <string name="camera_permissions_needed_message">کامئرا ال چاتماسی لازیم.اندروید تنظیم‌لرینه گئدین، ایجازه‌لره توخونون و ایجازه وئرین.</string>
+  <string name="camera_permissions_needed_message">کامئرا ال چاتماسی لازم.اندروید تنظیم‌لرینه گئدین، اجازه‌لره توخونون و اجازه وئرین.</string>
   <!-- Text for the positive action button to go to Android Settings to grant permissions. -->
   <string name="camera_permissions_needed_positive_button_text">تنظیم‌لره گئدین</string>
   <!-- Text for the negative action button to dismiss the dialog. -->
@@ -233,11 +233,11 @@
   -->
   <string name="awesomebar_clipboard_title">باغلانتی‌نی کلیپ بورددان آل</string>
   <!-- Button in the search suggestions onboarding that allows search suggestions in private sessions -->
-  <string name="search_suggestions_onboarding_allow_button">ایجازه وئر</string>
+  <string name="search_suggestions_onboarding_allow_button">اجازه وئر</string>
   <!-- Button in the search suggestions onboarding that does not allow search suggestions in private sessions -->
-  <string name="search_suggestions_onboarding_do_not_allow_button">ایجازه وئرمه</string>
+  <string name="search_suggestions_onboarding_do_not_allow_button">اجازه وئرمه</string>
   <!-- Search suggestion onboarding hint title text -->
-  <string name="search_suggestions_onboarding_title">اؤزل اوتورم‌لاردا آختاریش تکلیف‌لرینه ایجازه وئریلسین؟</string>
+  <string name="search_suggestions_onboarding_title">اؤزل اوتورم‌لاردا آختاریش تکلیف‌لرینه اجازه وئریلسین؟</string>
   <!-- Search suggestion onboarding hint description text, %s is the name of the app (for example "Firefox"). -->
   <string name="search_suggestions_onboarding_text">%s آدرس چوبوغونا یازدیغینیز هر شئیی وارساییلان آختاریش موتورونوزلا پایلاشاجاق.</string>
   <!-- Search engine suggestion title text. %s is the name of the suggested engine. -->
@@ -312,7 +312,7 @@
   <!-- Preference for opening links in a private tab -->
   <string name="preferences_open_links_in_a_private_tab">باغلانتی‌نی گیزلی تاغدا آچ</string>
   <!-- Preference for allowing screenshots to be taken while in a private tab -->
-  <string name="preferences_allow_screenshots_in_private_mode">گیزلی موروردا اسکرین شاتا ایجازه وئر</string>
+  <string name="preferences_allow_screenshots_in_private_mode">گیزلی موروردا اسکرین شاتا اجازه وئر</string>
   <!-- Will inform the user of the risk of activating Allow screenshots in private browsing option -->
   <string name="preferences_screenshots_in_private_mode_disclaimer">اگر اجازه وئریلیرسه، گیزلی تاغلار بیرنئچه اپلیکیشن آچیلدیغی زامان‌دا گؤرونه‌جک</string>
   <!-- Preference for adding private browsing shortcut -->
@@ -420,17 +420,17 @@
   <!-- Preference for notifications -->
   <string name="preferences_notifications">بیلدیریش‌لر</string>
   <!-- Summary for notification preference indicating notifications are allowed -->
-  <string name="notifications_allowed_summary">ایجازه وئریلدی</string>
+  <string name="notifications_allowed_summary">اجازه وئریلدی</string>
   <!-- Summary for notification preference indicating notifications are not allowed -->
-  <string name="notifications_not_allowed_summary">ایجازه وئریلمه‌دی</string>
+  <string name="notifications_not_allowed_summary">اجازه وئریلمه‌دی</string>
   <!--
     Add-on Permissions
 
     The title of the origin permission option allowing a user to enable the extension to run on all sites
   -->
-  <string name="addons_permissions_allow_for_all_sites">بوتون سایتلار اوچون ایجازه وئر</string>
+  <string name="addons_permissions_allow_for_all_sites">بوتون سایتلار اوچون اجازه وئر</string>
   <!-- The subtitle for the allow for all sites preference toggle -->
-  <string name="addons_permissions_allow_for_all_sites_subtitle">بو اوزانتیْ‌یا گوونسه‌نیز، هر سایتدا اوْنا ایجازه وئره‌بیلرسینیز.</string>
+  <string name="addons_permissions_allow_for_all_sites_subtitle">بو اوزانتیْ‌یا گوونسه‌نیز، هر سایتدا اوْنا اجازه وئره‌بیلرسینیز.</string>
   <!-- The text shown when an extension does not require permissions -->
   <string name="addons_does_not_require_permissions">بو اوزانتیْ‌یا هیچ بیر اجازه ایسته‌میر.</string>
   <!--
@@ -599,7 +599,7 @@
   <!-- Title for studies preferences -->
   <string name="preference_experiments_2">آراشدیرمالار</string>
   <!-- Summary for studies preferences -->
-  <string name="preference_experiments_summary_2" tools:ignore="BrandUsage">موزیلایا آراشدیرمالار قوْشماغینا و ایجرا ائتمه‌سینه ایجازه وئریر.</string>
+  <string name="preference_experiments_summary_2" tools:ignore="BrandUsage">موزیلایا آراشدیرمالار قوْشماغینا و ایجرا ائتمه‌سینه اجازه وئریر.</string>
   <!-- Preference for reconnecting to FxA sync -->
   <string name="preferences_sync_sign_in_to_reconnect">یئنی‌دن باغلانماق اوچون گیریش ائدین</string>
   <!-- Preference for removing FxA account -->
@@ -897,19 +897,19 @@
   <!-- Label that indicates that this option it the recommended one -->
   <string name="phone_feature_recommended">توصیه اولموش</string>
   <!-- Button label for clearing all the information of site permissions -->
-  <string name="clear_permissions">ایجازه‌لری پوز</string>
+  <string name="clear_permissions">اجازه‌لری پوز</string>
   <!-- Text for the OK button on Clear permissions dialog -->
   <string name="clear_permissions_positive">تامام</string>
   <!-- Text for the cancel button on Clear permissions dialog -->
   <string name="clear_permissions_negative">لغو</string>
   <!-- Button label for clearing a site permission -->
-  <string name="clear_permission">ایجازه‌‌نی پوْز</string>
+  <string name="clear_permission">اجازه‌‌نی پوْز</string>
   <!-- Text for the OK button on Clear permission dialog -->
   <string name="clear_permission_positive">تامام</string>
   <!-- Text for the cancel button on Clear permission dialog -->
   <string name="clear_permission_negative">لغو</string>
   <!-- Button label for clearing all the information on all sites -->
-  <string name="clear_permissions_on_all_sites">بوتون سایتلارداکی ایجازه‌لری پوْز</string>
+  <string name="clear_permissions_on_all_sites">بوتون سایتلارداکی اجازه‌لری پوْز</string>
   <!-- Preference for altering video and audio autoplay for all websites -->
   <string name="preference_browser_feature_autoplay">اؤزاؤزونه چالما</string>
   <!-- Preference for altering the camera access for all websites -->
@@ -927,11 +927,11 @@
   <!-- Preference for altering the EME access for all websites -->
   <string name="preference_phone_feature_media_key_system_access">DRM ایله کونترول اولونان موحتوا</string>
   <!-- Label that indicates that a permission must be asked always -->
-  <string name="preference_option_phone_feature_ask_to_allow">ایجازه ایسته‌یین</string>
+  <string name="preference_option_phone_feature_ask_to_allow">اجازه ایسته‌یین</string>
   <!-- Label that indicates that a permission must be blocked -->
   <string name="preference_option_phone_feature_blocked">مسدود اوْلوندو</string>
   <!-- Label that indicates that a permission must be allowed -->
-  <string name="preference_option_phone_feature_allowed">ایجازه وئریلدی</string>
+  <string name="preference_option_phone_feature_allowed">اجازه وئریلدی</string>
   <!-- Label that indicates a permission is by the Android OS -->
   <string name="phone_feature_blocked_by_android">اندروید طرفیندن مسدود اوْلوندو</string>
   <!-- Preference for showing a list of websites that the default configurations won't apply to them -->
@@ -945,9 +945,9 @@
   <!-- Summary of tracking protection preference if tracking protection is set to custom -->
   <string name="tracking_protection_custom">اؤزل</string>
   <!-- Label for global setting that indicates that all video and audio autoplay is allowed -->
-  <string name="preference_option_autoplay_allowed2">سس و ویدئویا ایجازه وئر</string>
+  <string name="preference_option_autoplay_allowed2">سس و ویدئویا اجازه وئر</string>
   <!-- Label for site specific setting that indicates that all video and audio autoplay is allowed -->
-  <string name="quick_setting_option_autoplay_allowed">سس و ویدئویا ایجازه وئر</string>
+  <string name="quick_setting_option_autoplay_allowed">سس و ویدئویا اجازه وئر</string>
   <!-- Label that indicates that video and audio autoplay is only allowed over Wi-Fi -->
   <string name="preference_option_autoplay_allowed_wifi_only2">یالنیز موبایل سلولاردا سس و ویدئونو بلوْکلا</string>
   <!-- Subtext that explains 'autoplay on Wi-Fi only' option -->

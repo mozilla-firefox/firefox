@@ -271,6 +271,10 @@
   <string name="browser_menu_syncing_paused_caption">Ҳамоҳангсозӣ таваққуф карда шуд</string>
   <!-- Browser menu caption label for an authenticated user -->
   <string name="browser_menu_signed_in_caption">Он чизеро, ки шумо ба нусхаи эҳтиётӣ илова мекунед ва ҳамоҳанг месозед, идора намоед</string>
+  <!-- Browser menu: status label for an authenticated user who has turned on sync on this device -->
+  <string name="browser_menu_sync_on_caption">Ҳамоҳангсозӣ фаъол аст</string>
+  <!-- Browser menu: status label for an authenticated user who has turned off sync on this device -->
+  <string name="browser_menu_sync_off_caption">Ҳамоҳангсозӣ ғайрифаъол аст</string>
   <!-- Browser menu label that navigates to the Password screen -->
   <string name="browser_menu_passwords">Ниҳонвожаҳо</string>
   <!-- Content description (not visible, for screen readers etc.) for the handle used to drag the main menu at the bottom of the screen. -->
@@ -313,6 +317,8 @@
   <string name="browser_menu_default_banner_title">Аз «%1$s» ба таври пешфарз истифода баред</string>
   <!-- Label text within the set as default banner -->
   <string name="browser_menu_default_banner_subtitle_2">Зудкор, хусусӣ ва барои шумо сохта шудааст.</string>
+  <!-- Label of the button in a banner within the menu to promote the customize menu feature. Tapping it opens the screen where the user can customize the menu. -->
+  <string name="browser_menu_customize_banner_button">Фармоишдиҳии меню</string>
   <!--
     Extensions management fragment
 
@@ -1632,6 +1638,8 @@
   <string name="create_tab_group_form_default_name">Гурӯҳи %d</string>
   <!-- Label for the tab group name field in the bottom sheet to create or edit a tab group. -->
   <string name="create_tab_group_name_label">Ном</string>
+  <!-- Create or edit tab group: Accessibility label for the set of color options that the user can pick from to assign to the tab group. -->
+  <string name="create_tab_group_color_label">Ранг</string>
   <!-- Title for adding more tabs to a tab group. -->
   <string name="add_to_tab_group_title">Илова кардан ба</string>
   <!-- Content Description for closing the "Add to Tab Group" panel. -->
@@ -3047,6 +3055,8 @@
   <string name="ip_protection_learn_more">Маълумоти бештар</string>
   <!-- Label for the monthly data allowance section on the browser VPN settings screen -->
   <string name="ip_protection_data_limit_label">Маҳдудияти моҳонаи маълумот</string>
+  <!-- Accessibility description for the button that closes promotional banners or messages on the VPN settings screen (without triggering any effect) -->
+  <string name="ip_protection_settings_message_dismiss">Нодида гузарондан</string>
   <!--
     Data usage shown on the browser VPN settings screen.
     %1$.1f is the data remaining in GB (for example "8.3").
@@ -4453,6 +4463,8 @@
   <string name="terms_of_use_prompt_body_line_two_alternative" tools:ignore="UnusedResources">Шумо метавонед аз %1$s маълумоти бештар гиред.</string>
   <!-- Link text for terms_of_use_prompt_body_line_two_alternative that links to a site with more information about the Terms of Use -->
   <string name="terms_of_use_prompt_body_line_two_alternative_link" tools:ignore="UnusedResources">ин ҷой</string>
+  <!-- Label shown on the sports widget scoreboard when a match is currently being played live. -->
+  <string name="wrex_widget_match_live">ПАХШИ МУСТАҚИМ</string>
   <!-- Sports widget action label to refresh match data after an error. -->
   <string name="wrex_widget_error_refresh">Нав кардан</string>
   <!-- Sports widget menu item to view the team's match results. -->

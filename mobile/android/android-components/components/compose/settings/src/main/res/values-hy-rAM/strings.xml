@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<!--
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at http://mozilla.org/MPL/2.0/.
+-->
+
+<resources>
+  <!-- Sample text for accessibility font size -->
+  <string name="accessibility_text_size_sample_text_1">Սա նմուշ տեքստ է։ Այն այստեղ է՝ ցույց տալու համար, թե ինչպես կհայտնվի տեքստը, երբ դուք մեծացնում կամ փոքրացնում եք չափը այս կարգավորման միջոցով։</string>
+  <!-- Summary for Accessibility Text Size Scaling Preference -->
+  <string name="preference_accessibility_text_size_summary">Դարձեք գրվածքները կայքերում ավելի մեծ կամ փոքր</string>
+  <!-- Title for Accessibility Text Size Scaling Preference -->
+  <string name="preference_accessibility_font_size_title">Տառատեսակի չափ</string>
+  <!-- Title for the preference that makes the font size of websites follow the Android settings. -->
+  <string name="preference_accessibility_auto_size">Տառատեսակի ինքնաշխատ չափում</string>
+  <!-- Summary for the preference that makes the font size of websites follow the Android settings. -->
+  <string name="preference_accessibility_auto_size_summary">Տառատեսակի չափը կհամապատասխանի ձեր Android-ի կարգավորումներին: Անջատեք՝ տառատեսակի չափը այստեղ կառավարելու համար:</string>
+  <!-- Title for Accessibility Force Enable Zoom Preference -->
+  <string name="preference_accessibility_force_enable_zoom">Մեծացնել բոլոր կայքերը</string>
+  <!-- Summary for Accessibility Force Enable Zoom Preference -->
+  <string name="preference_accessibility_force_enable_zoom_summary">Միացրեք՝ թույլատրելու համար պտղունցումը և չափափոխումը, նույնիսկ այն կայքերում, որոնք կանխում են այս ժեստը:</string>
+</resources>

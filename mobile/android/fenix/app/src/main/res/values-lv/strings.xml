@@ -765,7 +765,7 @@
   <!-- Preference for settings related to managing search shortcuts for the quick search menu -->
   <string name="preferences_manage_search_shortcuts_2">Pārvaldiet alternatīvas meklētājprogrammas</string>
   <!-- Summary for preference for settings related to managing search shortcuts for the quick search menu -->
-  <string name="preferences_manage_search_shortcuts_summary">Rediģēt meklēšanas izvēlnē redzamās programmas</string>
+  <string name="preferences_manage_search_shortcuts_summary">Labot meklēšanas izvēlnē redzamos meklētājus</string>
   <!-- Preference category for settings related to managing search shortcuts for the quick search menu -->
   <string name="preferences_category_engines_in_search_menu">Meklēšanas izvēlnē redzamie dzinēji</string>
   <!-- Preference for settings related to changing the default search engine -->
@@ -1733,7 +1733,7 @@
   -->
   <string name="create_tab_group_title">Izveidot ciļņu grupu</string>
   <!-- Title for the edit tab group bottom sheet -->
-  <string name="edit_tab_group_title">Rediģēt grupu</string>
+  <string name="edit_tab_group_title">Labot kopu</string>
   <string name="create_tab_group_save_button">Saglabāt</string>
   <!-- Description for the handle at the top of a bottom sheet, used to drag the sheet up or down. -->
   <string name="edit_tab_group_bottom_sheet_grabber_content_description">Jauna grupa, sakļaut, vilkt turi</string>
@@ -2212,11 +2212,11 @@
   <!-- Snackbar title describing failure to add a new folder -->
   <string name="bookmark_error_add_folder">Nevarēja pievienot mapi</string>
   <!-- Snackbar title describing failure to edit an existing folder -->
-  <string name="bookmark_error_edit_folder">Nevarēja rediģēt mapi</string>
+  <string name="bookmark_error_edit_folder">Nevarēja labot mapi</string>
   <!-- Snackbar title describing failure to select a new parent folder for a bookmark or folder -->
   <string name="bookmark_error_select_folder">Nevarēja mainīt vecākmapi</string>
   <!-- Snackbar title describing failure to edit a bookmark -->
-  <string name="bookmark_error_edit_bookmark">Nevarēja rediģēt grāmatzīmi</string>
+  <string name="bookmark_error_edit_bookmark">Nevarēja labot grāmatzīmi</string>
   <!-- Snackbar edit button shown after a bookmark has been created. -->
   <string name="edit_bookmark_snackbar_action">Mainīt</string>
   <!-- Bookmark menu select button -->
@@ -2385,8 +2385,14 @@
   <string name="tracking_protection_strict">Stingrs</string>
   <!-- Summary of tracking protection preference if tracking protection is set to custom -->
   <string name="tracking_protection_custom">Pielāgots</string>
+  <!-- Label for global setting that indicates that all video and audio autoplay is allowed -->
+  <string name="preference_option_autoplay_allowed2">Atļaut audio un video</string>
+  <!-- Label for site specific setting that indicates that all video and audio autoplay is allowed -->
+  <string name="quick_setting_option_autoplay_allowed">Atļaut audio un video</string>
   <!-- Label that indicates that video and audio autoplay is only allowed over Wi-Fi -->
   <string name="preference_option_autoplay_allowed_wifi_only2">Liegt video un skaņu tikai tad, kad tiek izmantoti mobilie dati</string>
+  <!-- Subtext that explains 'autoplay on Wi-Fi only' option -->
+  <string name="preference_option_autoplay_allowed_wifi_subtext">Audio un video tiks atskaņoti Wi-Fi tīklā</string>
   <!-- Label for global setting that indicates that video autoplay is allowed, but audio autoplay is blocked -->
   <string name="preference_option_autoplay_block_audio2">Liegt tikai skaņu</string>
   <!-- Label for site specific setting that indicates that video autoplay is allowed, but audio autoplay is blocked -->
@@ -2395,14 +2401,46 @@
   <string name="preference_option_autoplay_blocked3">Liegt skaņu un video</string>
   <!-- Label for site specific setting that indicates that all video and audio autoplay is blocked -->
   <string name="quick_setting_option_autoplay_blocked">Liegt skaņu un video</string>
+  <!-- Summary of delete browsing data on quit preference if it is set to on -->
+  <string name="delete_browsing_data_quit_on">Ieslēgts</string>
+  <!-- Summary of delete browsing data on quit preference if it is set to off -->
+  <string name="delete_browsing_data_quit_off">Izslēgts</string>
+  <!-- Summary of studies preference if it is set to on -->
+  <string name="studies_on">Ieslēgts</string>
+  <!-- Summary of studies data on quit preference if it is set to off -->
+  <string name="studies_off">Izslēgts</string>
+  <!-- Toggle if desktop site is turned on -->
+  <string name="browser_feature_desktop_site_on">Ieslēgts</string>
+  <!-- Toggle if desktop site is turned off -->
+  <string name="browser_feature_desktop_site_off">Izslēgts</string>
   <!-- Category header of a preference that allows a user to alter settings related to web permissions. -->
   <string name="preferences_category_permissions">Atļaujas</string>
+  <!-- Category header of a preference that allows a user to alter settings related to web content. -->
+  <string name="preferences_category_content">Saturs</string>
   <!-- Preference for altering the default browsing mode. When enabled, the desktop site will always be requested. -->
   <string name="preference_feature_desktop_mode_default">Vienmēr pieprasīt vietnes darbvirsmas versiju</string>
+  <!--
+    Collections
+
+    Collections header on home fragment
+  -->
+  <string name="collections_header">Kolekcijas</string>
+  <!-- Content description (not visible, for screen readers etc.): Opens the collection menu when pressed -->
+  <string name="collection_menu_button_content_description">Kolekcijas izvēlne</string>
+  <!-- Title for the "select tabs" step of the collection creator -->
+  <string name="create_collection_select_tabs">Atlasīt cilnes</string>
+  <!-- Title for the "select collection" step of the collection creator -->
+  <string name="create_collection_select_collection">Izvēlēties kolekciju</string>
+  <!-- Title for the "name collection" step of the collection creator -->
+  <string name="create_collection_name_collection">Vārdu kolekcija</string>
   <!-- Button to add new collection for the "select collection" step of the collection creator -->
   <string name="create_collection_add_new_collection">Pievienot jaunu krājumu</string>
+  <!-- Button to select all tabs in the "select tabs" step of the collection creator -->
+  <string name="create_collection_select_all">Atlasīt visu</string>
   <!-- Button to deselect all tabs in the "select tabs" step of the collection creator -->
   <string name="create_collection_deselect_all">Noņemt atlasi visam</string>
+  <!-- Text to prompt users to select the tabs to save in the "select tabs" step of the collection creator -->
+  <string name="create_collection_save_to_collection_empty">Atlasiet cilnes, kuras saglabāt</string>
   <!--
     Text to show users how many tabs they have selected in the "select tabs" step of the collection creator.
     %d is a placeholder for the number of tabs selected.
@@ -2413,6 +2451,39 @@
     %d is a placeholder for the number of tabs selected.
   -->
   <string name="create_collection_save_to_collection_tab_selected">Atlasītas cilnes: %d</string>
+  <!-- Text shown in snackbar when one or multiple tabs have been saved in a new collection -->
+  <string name="create_collection_tabs_saved_new_collection_2">Kolekcija saglabāta</string>
+  <!-- Text shown in snackbar when one tab has been saved in a collection -->
+  <string name="create_collection_tab_saved_2">Cilne saglabāta</string>
+  <!-- Content description (not visible, for screen readers etc.): button to close the collection creator -->
+  <string name="create_collection_close">Aizvērt</string>
+  <!-- Button to save currently selected tabs in the "select tabs" step of the collection creator -->
+  <string name="create_collection_save">Saglabāt</string>
+  <!-- Snackbar action to view the collection the user just created or updated -->
+  <string name="create_collection_view">Skatīt</string>
+  <!-- Text for the OK button from collection dialogs -->
+  <string name="create_collection_positive">Labi</string>
+  <!-- Text for the cancel button from collection dialogs -->
+  <string name="create_collection_negative">Atcelt</string>
+  <!-- Default name for a new collection in "name new collection" step of the collection creator. %d is a placeholder for the number of collections -->
+  <string name="create_collection_default_name">Kolekcija %d</string>
+  <!--
+    Share
+
+    Share screen header
+  -->
+  <string name="share_header_2">Kopīgot</string>
+  <!--
+    Content description (not visible, for screen readers etc.):
+    "Share" button. Opens the share menu when pressed.
+  -->
+  <string name="share_button_content_description">Kopīgot</string>
+  <!-- Text for the Save to PDF feature in the share menu -->
+  <string name="share_save_to_pdf">Saglabāt kā PDF</string>
+  <!-- Text for error message when generating a PDF file Text. -->
+  <string name="unable_to_save_to_pdf_error">Nevar ģenerēt PDF datni</string>
+  <!-- Text for standard error snackbar dismiss button. -->
+  <string name="standard_snackbar_error_dismiss">Noraidīt</string>
   <!-- Content description for the close button in the QR code display screen -->
   <string name="qr_code_display_close">Aizvērt</string>
   <!-- Heading on the QR code display screen -->
@@ -2680,19 +2751,47 @@
   <!-- Option to cancel signing out shown in confirmation dialog to sign out of account -->
   <string name="sign_out_cancel">Atcelt</string>
   <!-- Error message snackbar shown after the user tried to select a default folder which cannot be altered -->
-  <string name="bookmark_cannot_edit_root">Nevar rediģēt noklusējuma mapes</string>
+  <string name="bookmark_cannot_edit_root">Nevar labot noklusējuma mapes</string>
   <!--
     Enhanced Tracking Protection
 
     Preference title for enhanced tracking protection settings
   -->
   <string name="preference_enhanced_tracking_protection">Uzlabota izsekošanas aizsardzība</string>
+  <!-- Preference summary for enhanced tracking protection settings on/off switch -->
+  <string name="preference_enhanced_tracking_protection_summary">Tagad iekļauta pilnīga sīkfailu aizsardzība — mūsu līdz šim spēcīgākā barjera pret starpvietņu izsekotājiem.</string>
+  <!-- Description of enhanced tracking protection. %s is the name of the app (for example "Firefox"). -->
+  <string name="preference_enhanced_tracking_protection_explanation_2">%s aizsargā jūs no daudziem visizplatītākajiem izsekotājiem, kas seko jūsu darbībām tiešsaistē.</string>
   <!-- Text displayed that links to website about enhanced tracking protection -->
   <string name="preference_enhanced_tracking_protection_explanation_learn_more">Uzzināt vairāk</string>
+  <plurals name="trackers_blocked_count_2">
+    <!--
+      Trackers blocked card on homepage
+
+      Text shown on the trackers blocked card. %d is the number of trackers blocked.
+    -->
+    <item quantity="one">%d izsekotājs ir bloķēts</item>
+    <item quantity="zero">%d izsekotāji bloķēti</item>
+    <item quantity="other">%d izsekotāji bloķēti</item>
+  </plurals>
+  <!-- Text shown on the trackers blocked card when no trackers have been blocked yet -->
+  <string name="trackers_blocked_empty">Jūs esat aizsargāts</string>
+  <!-- Text shown below the trackers blocked card with typing animation -->
+  <string name="help_catch_trackers">Palīdziet noķert izsekotājus</string>
+  <!-- Preference for enhanced tracking protection for the standard protection settings -->
+  <string name="preference_enhanced_tracking_protection_standard_default_1">Standarta (pēc noklusējuma)</string>
+  <!-- Preference description for enhanced tracking protection for the standard protection settings -->
+  <string name="preference_enhanced_tracking_protection_standard_description_5">Lapas ielādēsies normāli, bet bloķēs mazāk izsekotāju.</string>
   <!-- Accessibility text for the Standard protection information icon -->
   <string name="preference_enhanced_tracking_protection_standard_info_button">Ko aiztur standarta aizsardzība pret izsekošanu</string>
+  <!-- Preference for enhanced tracking protection for the strict protection settings -->
+  <string name="preference_enhanced_tracking_protection_strict">Stingrs</string>
   <!-- Preference description for enhanced tracking protection for the strict protection settings -->
   <string name="preference_enhanced_tracking_protection_strict_description_4">Spēcīgāka aizsardzība pret izsekošanu un ātrāka veiktspēja, bet dažas vietnes var nedarboties pareizi.</string>
+  <!-- Preference label for the enhanced tracking protection option to fix major site issues caused by tracker blocking -->
+  <string name="preference_enhanced_tracking_protection_allow_list_baseline_2">Novērst būtiskas vietnes problēmas (ieteicams)</string>
+  <!-- Preference label for the enhanced tracking protection option to fix minor site issues caused by tracker blocking -->
+  <string name="preference_enhanced_tracking_protection_allow_list_convenience_label">Novērst nelielas vietnes problēmas</string>
   <!-- Learn more text for the enhanced tracking protection options to fix issues caused by tracker blocking -->
   <string name="preference_enhanced_tracking_protection_allow_list_learn_more">Uzzināt vairāk</string>
   <!--

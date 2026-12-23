@@ -57,6 +57,8 @@
   <string name="tab_manager_empty_synced_tabs_page_header">کسی وی ڈیوائس توں ٹیباں گھنو</string>
   <!-- The supplementary text displayed on the synced tabs page when the user is not logged into an account. -->
   <string name="tab_manager_empty_synced_tabs_page_description">اپݨے سارے ڈیوائساں دے سنک تھئے ہوئے ٹیباں دا انتظام کرݨ کیتے سائن ان کرو۔</string>
+  <!-- Message displayed on the synced tabs section, displayed when the view is empty because the user is not signed in. Signing in populates the section with the list of tabs open on the user's other devices. -->
+  <string name="tab_manager_empty_synced_tabs_page_description_2">آپݨیاں ڈیوائساں کنوں کھلے ٹیب ݙیکھݨ کیتے سائن اِن کرو۔</string>
   <!-- The action text displayed on the synced tabs page when the user is not logged into an account, prompting the user to sign into their account. When clicked, it takes the user to the account sign-in flow. -->
   <string name="tab_manager_empty_synced_tabs_page_sign_in_cta">سائن ان تھیوو</string>
   <!-- Text for the button used to show all stories -->
@@ -143,6 +145,8 @@
   <string name="home_screen_shortcut_open_new_private_tab_2">نویں نجی ٹیب</string>
   <!-- Shortcut action to open Passwords screen -->
   <string name="home_screen_shortcut_passwords">پاس ورڈز</string>
+  <!-- Shortcut action to open the app icon selection screen -->
+  <string name="home_screen_shortcut_app_icon">ایپ دا آئیکن</string>
   <!-- Shortcut action to open uninstall survey -->
   <string name="home_screen_shortcut_uninstall_survey">انسٹال کیوں؟</string>
   <!--
@@ -155,6 +159,8 @@
   <string name="recent_tabs_show_all">سارے ݙکھاؤ</string>
   <!-- Text for button in synced tab card that opens synced tabs tray -->
   <string name="recent_tabs_see_all_synced_tabs_button_text">ساریاں ہم وقت تھیاں ٹیباں ݙیکھو</string>
+  <!-- Text for the button in Synced tabs banner, displayed on the homepage. Tapping it opens the list of tabs open on the user's other devices. -->
+  <string name="recent_tabs_view_open_tabs_from_other_devices">ٻیاں ڈیوائساں کنوں کھلے ٹیب ݙیکھو</string>
   <!-- Accessibility description for device icon used for recent synced tab -->
   <string name="recent_tabs_synced_device_icon_content_description">ہم وقت تھئے ڈیوائس</string>
   <!-- Text for the dropdown menu to remove a recent synced tab from the homescreen -->
@@ -184,8 +190,34 @@
     Label for popup button that appears when long-pressing the main menu. Tapping it allows the user to customize the main menu layout.
   -->
   <string name="customize_menu">مینیو اپنی مرضی دا بݨاؤ</string>
+  <!-- Alert message shown in the "Customize menu" screen when the user tries to hide a menu section which cannot be hidden. -->
+  <string name="customize_menu_cannot_hide_section">ایہ حصہ کائنی لُکایا ون٘ڄ سڳدا</string>
+  <!-- Title of the screen where the user chooses which items of a menu section are shown in the menu and in which order. -->
+  <string name="edit_menu_items">مینو دیاں شئیاں وچ تبدیلی کرو</string>
+  <!-- Alert message shown in the "Edit menu items" screen when the user tries to move the Extensions item inside the "More" section, which is not supported. For "Extensions" use the term in browser_menu_extensions and for "More" use the term in browser_menu_more_settings, for consistency. -->
+  <string name="edit_menu_items_extensions_cannot_be_moved_into_more">ایکسٹینشناں کوں “ٻیا” وچ کائنی گھن ون٘ڄا ون٘ڄ سڳدا</string>
+  <!-- Alert message shown in the "Edit menu items" screen when the user tries to hide the last item shown in a menu section, which would leave the section empty. -->
+  <string name="edit_menu_items_section_cannot_be_empty">حصہ خالی کائنی تھی سڳدا</string>
+  <!-- Alert message shown in the "Edit menu items" screen when the user tries to hide an item of the browser menu which cannot be hidden. -->
+  <string name="edit_menu_items_item_cannot_be_hidden">ایہ مینو بٹن کائنی لُکایا ون٘ڄ سڳدا</string>
+  <!-- Customize menu screen - Accessibility description - name of the menu section that groups the Back, Forward, Share and Refresh buttons. Read aloud after "Section", followed by the button names ("Section “Page controls”: Back, Forward, Share, Refresh"). -->
+  <string name="browser_menu_section_page_controls">ورقے دے کنٹرول</string>
   <!-- Customize menu screen - Accessibility description - name of the menu section that groups the page tools (Bookmark page, Find in page, Desktop site, Extensions, etc.). Read aloud after "Section", followed by the tool names ("Section “Tools”: Bookmark page, Find in page…"). -->
   <string name="browser_menu_section_tools">اوزار</string>
+  <!-- Customize menu screen - Accessibility description - name of the menu section that groups the History, Bookmarks, Downloads and Passwords items. Read aloud after "Section", followed by the item names ("Section “Library”: History, Bookmarks, Downloads, Passwords"). -->
+  <string name="browser_menu_section_library">لائبریری</string>
+  <!-- Customize menu screen - Accessibility description - name of the menu section that groups the Sign in and Settings items. Read aloud after "Section", followed by the item names ("Section “Accounts and settings”: Sign in, Settings"). -->
+  <string name="browser_menu_section_accounts_and_settings">اکاؤنٹ تے ترتیباں</string>
+  <!-- Customize menu screen - Accessibility description - name of the menu section that groups the New tab and New private tab actions. Read aloud after "Section", followed by the action names ("Section “New tab”: New tab, New private tab"). -->
+  <string name="browser_menu_section_new_tab">نواں ٹیب</string>
+  <!-- Title of the dialog shown when resetting the menu to its default layout (removing all user customizations) -->
+  <string name="menu_customize_reset_dialog_title">مینو کوں اصل حالت تے واپس گھن آؤ؟</string>
+  <!-- Message of the dialog shown when resetting the menu to its default layout (removing all user customizations) -->
+  <string name="menu_customize_reset_dialog_message">ایندے نال تہاݙیاں تبدیلیاں مٹ ویسن تے ایہ واپس کائنی تھی سڳدا۔</string>
+  <!-- Primary button on the menu reset dialog. Tapping it removes all user customizations. -->
+  <string name="menu_customize_reset_dialog_reset">اصل حالت تے واپس گھن آؤ</string>
+  <!-- Secondary button on the menu reset dialog. Tapping it cancels the reset process and preserves all user-made customizations. -->
+  <string name="menu_customize_reset_dialog_cancel">رہݨ ݙیو</string>
   <!-- Content description (not visible, for screen readers etc.): Navigate backward (browsing history) -->
   <string name="browser_menu_back">پچھوں</string>
   <!-- Content description (not visible, for screen readers etc.): Navigate forward (browsing history) -->
@@ -213,6 +245,10 @@
   <string name="browser_menu_no_extensions_installed_description">کوئی ایکسٹینشن فعال کائنی</string>
   <!-- The description of the browser menu appears when the user hasn't installed any extensions and there are recommended extensions. -->
   <string name="browser_menu_try_a_recommended_extension_description">سفارش کردہ ایکسٹینشن آزماؤ</string>
+  <!-- In the browser menu: Message under the Extensions menu item, displayed when one or more extensions have updates that require approving changes to their permission settings. %1$s is a comma-separated list of one or more extension names. -->
+  <string name="browser_menu_extensions_review_update_description">%1$s دی تازہ کاری ݙیکھو</string>
+  <!-- In the browser menu: Message under an extension name, displayed when the update requires approving changes to extension settings. -->
+  <string name="browser_menu_extension_review_update_description">تازہ کرݨ کیتے ترتیباں ݙیکھو</string>
   <!-- Browser menu button that opens account settings -->
   <string name="browser_menu_account_settings">کھاتہ معلومات</string>
   <!-- Browser menu button that opens the settings menu -->
@@ -265,10 +301,20 @@
   <string name="browser_menu_syncing_paused_caption">ہم وقت تھیوݨ رک ڳیا</string>
   <!-- Browser menu caption label for an authenticated user -->
   <string name="browser_menu_signed_in_caption">بیک اپ تے سنک کرݨ آلیاں شئیں دا انتظام کرو</string>
+  <!-- Browser menu: status label for an authenticated user who has turned on sync on this device -->
+  <string name="browser_menu_sync_on_caption">سنک چالو ہے</string>
+  <!-- Browser menu: status label for an authenticated user who has turned off sync on this device -->
+  <string name="browser_menu_sync_off_caption">سنک بند ہے</string>
   <!-- Browser menu label that navigates to the Password screen -->
   <string name="browser_menu_passwords">پاس ورڈز</string>
   <!-- Content description (not visible, for screen readers etc.) for the handle used to drag the main menu at the bottom of the screen. -->
   <string name="browser_close_main_menu_handlebar_content_description">مینیو بند کرو</string>
+  <!-- Content description (not visible, used by screen readers, etc.) for the heading of the menu opened from the customize menu screen to preview pending changes. It is read before the menu items. The items are shown for preview only and do nothing when tapped. -->
+  <string name="browser_menu_preview_heading_content_description">مینو دی جھلک۔ شئیاں اتھاں کائنی چلائیاں ون٘ڄ سڳدیاں۔</string>
+  <!-- Content description (not visible, for screen readers etc.) for the handle that can be dragged or double-tapped to close the custom menu preview panel. -->
+  <string name="browser_close_custom_menu_preview_handlebar_content_description">آپݨی مرضی دے مینو دی جھلک بند کرو</string>
+  <!-- Content description (not visible, for screen readers etc.) for the handle that can be dragged or double-tapped to close the browser options panel. This options panel is displayed in simplified versions of the browser only (known as "custom tabs") and is equivalent to the main menu in the regular browser. -->
+  <string name="browser_custom_tab_menu_handlebar_content_description_2">براؤزر دے اختیار بند کرو</string>
   <!-- Content description (not visible, for screen readers etc.) for bottom sheet handlebar custom tab menu. -->
   <string name="browser_custom_tab_menu_handlebar_content_description">کسٹم ٹیب مینیو شیٹ بند کرو</string>
   <!-- URL bar indicator shown on a cached version of the website, when the tab is reloading, but the content is not live yet -->
@@ -291,6 +337,8 @@
   <string name="browser_menu_webcompat_reporter_2">ٹرٹی ہوئی سائٹ دی رپورٹ کرو</string>
   <!-- Browser menu label for adding a tab to a tab group -->
   <string name="browser_menu_add_to_tab_group">گروپ اچ شامل کرو</string>
+  <!-- Browser menu label for moving a tab to a tab group -->
+  <string name="browser_menu_move_to_tab_group">گروپ وچ گھن ون٘ڄو</string>
   <!-- Browser menu label that is displayed when the current page has been translated by the translation feature. -->
   <string name="browser_menu_translated">ترجمہ تھیا ہویا</string>
   <!-- Browser menu label for the print feature -->
@@ -307,6 +355,14 @@
   <string name="browser_menu_default_banner_title">%1$s کوں اپݨا ڈیفالٹ بݨاؤ</string>
   <!-- Label text within the set as default banner -->
   <string name="browser_menu_default_banner_subtitle_2">تیز، نجی، تے تہاݙے کیتے بݨیا ہویا۔</string>
+  <!-- Button in the banner prompting the user to set Firefox as their default browser (tapping it sets the app as default browser on the device) -->
+  <string name="browser_menu_default_banner_button">اصل بݨاؤ</string>
+  <!-- Title text in a banner displayed within the menu to promote the customize menu feature. -->
+  <string name="browser_menu_customize_banner_title">تہاݙے مطابق مینو</string>
+  <!-- Subtext in a banner within the menu to promote the customize menu feature. -->
+  <string name="browser_menu_customize_banner_subtitle">ترتیب بدلو، یا جیڑھا تساں کائنی ورتیندے اونکوں لُکاؤ۔</string>
+  <!-- Label of the button in a banner within the menu to promote the customize menu feature. Tapping it opens the screen where the user can customize the menu. -->
+  <string name="browser_menu_customize_banner_button">آپݨی مرضی دا مینو بݨاؤ</string>
   <!--
     Extensions management fragment
 
@@ -319,6 +375,10 @@
     Content description for the translate page toolbar button that opens the translations dialog when no translation has occurred.
   -->
   <string name="browser_toolbar_translate">ورقے دا ترجمہ کرو</string>
+  <!-- Accessibility description for the toolbar button displayed when the page the user is on has a video that can be opened in a picture-in-picture window -->
+  <string name="browser_toolbar_picture_in_picture">تصویر وچ تصویر</string>
+  <!-- Accessibility description for the toolbar button displayed while the current page's video is playing in a picture-in-picture window. Tapping the button closes that window. -->
+  <string name="browser_toolbar_picture_in_picture_close">تصویر وچ تصویر بند کرو</string>
   <!-- CFR description for the browser toolbar describing the "Shake to summarize feature" -->
   <string name="browser_toolbar_summarize_cfr_description">اپݨا ڈیوائس ہلاؤ تے ایں ورقے دا خلاصہ سیکنڈاں اچ گھنو۔ ⚡️</string>
   <!--
@@ -373,6 +433,10 @@
   <string name="ai_controls_voice_search_title">آواز نال ڳولݨ</string>
   <!-- Description for the voice search AI feature toggle -->
   <string name="ai_controls_voice_search_description">آڈیو Google Speech Services نال ٹیکسٹ اچ تبدیل تھیندا ہے۔</string>
+  <!-- Title for the listen to page AI feature toggle -->
+  <string name="ai_controls_listen_to_page_title">ورقہ سݨو</string>
+  <!-- Description for the listen to page AI feature toggle -->
+  <string name="ai_controls_listen_to_page_description">تہاݙی ڈیوائس اُچی پڑھݨ کیتے AI ورت سڳدی ہے۔ عبارت تے آواز نجی رہندیاں ہن۔</string>
   <!-- Title for the block AI enhancements confirmation dialog -->
   <string name="ai_controls_block_dialog_title">AI بہتریاں بلاک کرو؟</string>
   <!-- Body text for the block AI enhancements confirmation dialog. %1$s is the name of the app (for example "Firefox"). -->
@@ -572,6 +636,14 @@
   <string name="nova_onboarding_sync_subtitle">ہک جھٹکے اچ کہیں وی ڈیوائس توں بک مارکس، پاس ورڈ تے ٻیا ڳھنو۔ تہاݙا ذاتی ڈیٹا انکرپشن دے نال محفوظ رہندے۔</string>
   <!-- Sync onboarding button. -->
   <string name="nova_onboarding_sync_button">سنکنگ شروع کرو</string>
+  <!-- Title of onboarding pairing card. Displayed when installing Firefox for Android by using a pairing link from Firefox for Desktop. "Scan" refers to scanning the QR code displayed on the computer. -->
+  <string name="nova_onboarding_sync_pairing_title">آپݨے کمپیوٹر نال جوڑ مکمل کرݨ کیتے سکیݨ کرو</string>
+  <!-- Body of the onboarding pairing card. Provides troubleshooting instructions when the QR code is not being displayed on the pairing computer. The "firefox.com/pair" URL should not be translated or edited. Bold tags should be preserved. -->
+  <string name="nova_onboarding_sync_pairing_body"><![CDATA[QR کوڈ کائنی؟ آپݨے کمپیوٹر تے <b>firefox.com/pair</b> تے ون٘ڄو۔]]></string>
+  <!-- Primary button of the onboarding pairing card. Opens the camera to scan the pairing QR code. -->
+  <string name="nova_onboarding_sync_pairing_scan_button">جوڑ کوڈ سکیݨ کرو</string>
+  <!-- Secondary button of the onboarding pairing card. Opens the Mozilla account sign-in page. -->
+  <string name="nova_onboarding_sync_pairing_email_button">ای میل نال سائن اِن کرو</string>
   <!-- Marketing onboarding title. -->
   <string name="nova_onboarding_marketing_title">بہتر انٹرنیٹ بݨاوݨ اچ ساݙی مدد کرو</string>
   <!--
@@ -701,6 +773,8 @@
   <string name="preferences_search">ڳولو</string>
   <!-- Preference for settings related to Search engines -->
   <string name="preferences_search_engines">ڳولݨ انجݨ</string>
+  <!-- Settings item that adds the Firefox search widget to the device's home screen (tapping it opens the confirmation dialogue) -->
+  <string name="preferences_search_widget_in_home_screen">ہوم سکرین تے ڳولوݨ دا ویجٹ شامل کرو</string>
   <!-- Preference for settings related to Search engines suggestions -->
   <string name="preferences_search_engines_suggestions">ڳویڑی انجناں کنوں تجویزاں</string>
   <!-- Preference Category for settings related to Search address bar -->
@@ -788,6 +862,8 @@
   <string name="preferences_toolbar_select_shortcut">شارٹ کٹ چݨو</string>
   <!-- Title of a menu option allowing to change the shortcut button shown in the toolbar -->
   <string name="toolbar_shortcut_menu_edit_option">شارٹ کٹ وچ تبدیلی کرو</string>
+  <!-- Preference category for menu customization -->
+  <string name="preferences_menu">مینو</string>
   <!-- Preference for gestures based actions -->
   <string name="preferences_gestures">اشارے</string>
   <!-- Preference for settings related to visual options -->
@@ -864,6 +940,10 @@
   <string name="preferences_open_links_in_apps_ask">کھولݨ کنوں پہلے پچھو</string>
   <!-- Preference for open links in third party apps never open in apps option -->
   <string name="preferences_open_links_in_apps_never">کݙاہیں نہ</string>
+  <!-- Preference category header for media related open links in apps settings -->
+  <string name="preferences_media_category">میڈیا</string>
+  <!-- Preference label for choosing whether links open in the YouTube app -->
+  <string name="preferences_open_links_in_youtube">لنک YouTube ایپ وچ کھولو</string>
   <!-- Preference category for file storage. -->
   <string name="preferences_category_file_storage">فائل سٹوریج</string>
   <!-- Preference title for downloads default location. -->
@@ -945,6 +1025,18 @@
   <!-- Toast shown after confirming the custom extension collection configuration -->
   <string name="toast_customize_extension_collection_done">ایکسٹنشن مجموعے وِچ ترمیم کِیتی ڳئی۔ بَدلیاں دا اطلاق کرݨ کِیتے عرضی چھوڑݨ…</string>
   <!--
+    Add-on removal confirmation dialog
+
+    Title of confirmation dialog. Displayed when uninstalling an extension. %1$s is the name of the extension (for example: Firefox Relay).
+  -->
+  <string name="addon_remove_dialog_title">%1$s ہٹاؤ؟</string>
+  <!-- Body of confirmation dialog. Displayed when uninstalling an extension. -->
+  <string name="addon_remove_dialog_body">ایندے نال ایکسٹینشن تے اوندیاں ترتیباں ایں ڈیوائس کنوں ہٹ ویسن۔</string>
+  <!-- Primary button on confirmation dialog. Tapping it uninstalls the selected extension. -->
+  <string name="addon_remove_dialog_confirm">ہٹاؤ</string>
+  <!-- Secondary button on confirmation dialog. Tapping cancels the process of uninstalling the extension and closes the dialog window. -->
+  <string name="addon_remove_dialog_cancel">رہݨ ݙیو</string>
+  <!--
     Customize Home
 
     Title for the customize home screen section with privacy report.
@@ -969,6 +1061,8 @@
   <string name="browser_menu_customize_homepage">مکھ پنے کوں من پسند بݨاؤ</string>
   <!-- Title for the customize home screen section with sponsored shortcuts. -->
   <string name="customize_toggle_contile">سپانسر تھئے شارٹ کٹ</string>
+  <!-- Label for the Customize Home preference toggle that shows or hides the Wrexham widget on the homepage. The widget shows matches and scores for the Wrexham AFC football club, which is a football club from Wrexham, Wales. “Wrexham AFC” is the club’s name. Use the name the club is known by in your language, if it has one: in Welsh, “CPD Wrecsam”. -->
+  <string name="customize_toggle_wrexham_widget">Wrexham ویجٹ</string>
   <!--
     Wallpapers
 
@@ -1105,6 +1199,12 @@
   <string name="preferences_manage_account_summary">آپݨاں پاس ورڈ بدلو، ڈیٹا کٹّھا کرݨ دا انتظام کرو، یا آپݨاں اکاؤنٹ حذف کرو</string>
   <!-- Preference for triggering sync -->
   <string name="preferences_sync_now">ہݨ ہم وقت کرو</string>
+  <!-- Sync preferences - Title of the error message displayed if syncing fails -->
+  <string name="account_sync_error_title">تہاݙا ڈیٹا کائنی سنک تھی سڳیا</string>
+  <!-- Sync preferences - Title of the error message displayed if syncing fails because the user needs to re-authenticate -->
+  <string name="account_error_title">اکاؤنٹ وچ غلطی۔ سنک ول شروع کرݨ کیتے ول سائن اِن کرو۔</string>
+  <!-- Sync preferences - Body of the sync error message. %1$s is the date of the last successful sync. -->
+  <string name="account_error_last_sync">آخری سنک: %1$s</string>
   <!-- Sync preferences - Body of the sync error message. Displayed after "Last sync:" (account_error_last_sync) instead of a date, when the account has never successfully synced in the past. -->
   <string name="account_error_never_synced">کݙاہیں نہ</string>
   <!-- Sync preferences - Link button in the sync error message. Clicking it retries syncing. -->
@@ -1113,6 +1213,24 @@
   <string name="preferences_sync_category">چݨو جو کیا ہم وقت کرݨے</string>
   <!-- Preference category for sync controls -->
   <string name="preferences_category_sync">ہم وقت تھیاں ڈیٹا</string>
+  <!-- Title of the section in account settings that lists the types of data (bookmarks, history, passwords...) the user can choose to sync. These choices only apply to the current device. -->
+  <string name="preferences_category_sync_2">ایں ڈیوائس تے کیا سنک تھیندے، اوندا بندوبست کرو</string>
+  <!-- Body of the sync update banner in account settings. Explains that the user's sync preferences affect only the current device. -->
+  <string name="per_device_sync_notice_message">تہاݙیاں سنک دیاں پسنداں ہݨ صرف ایں ڈیوائس تے لاڳو تھیندیاں ہن۔</string>
+  <!-- Link in the sync update banner that opens a support page about how Sync choices work across devices. -->
+  <string name="per_device_sync_notice_learn_more">ٻیا ڄاݨو</string>
+  <!-- Preference title for the toggle that allows user to turn sync on or off for the device they are on -->
+  <string name="preferences_enable_sync_title">ایں ڈیوائس کوں سنک کرو</string>
+  <!-- Preference summary for the toggle that turns sync on or off for the device, shown when sync is on. -->
+  <string name="preferences_enable_sync_summary_sync_enabled">تہاݙا ڈیٹا سانڍیا ہویا ہے تے سنک کیتیاں ڈیوائساں تے موجود ہے۔</string>
+  <!-- Preference summary for the toggle that turns sync on or off for the device, shown when sync is off. It explains where synced data comes from. -->
+  <string name="preferences_enable_sync_summary_sync_disabled_2">تہاݙے اکاؤنٹ وچ سانڍیا ڈیٹا ورتیا ویندا پئے۔</string>
+  <!-- Title of the confirmation dialog for turning sync off on the current device. -->
+  <string name="preferences_turn_off_sync_dialog_title">ایں ڈیوائس تے سنک بند کرو؟</string>
+  <!-- Message shown before turning sync off on the current device. -->
+  <string name="preferences_turn_off_sync_dialog_message">ایں ڈیوائس تے ڈیٹا تہاݙے اکاؤنٹ نال سنک تھیوݨ بند تھی ویسی۔ کوئی ڈیٹا کائنی مٹسی۔</string>
+  <!-- Button that confirms turning sync off on the current device. -->
+  <string name="preferences_turn_off_sync_dialog_confirm">سنک بند کرو</string>
   <!-- Summary for the sync preference category. -->
   <string name="preferences_sync_category_summary">آپݨے سارے جُڑے ہوئے آلات تے مطابقت پذیر (سینک) تھیوݨ آلی چیزاں دا انتظام کرو</string>
   <!-- Summary for the sync preference category, when user has disabled all synchronisation items. -->
@@ -1235,6 +1353,14 @@
   <!-- Preference for removing FxA account -->
   <string name="preferences_sync_remove_account">کھاتہ ہٹاؤ</string>
   <!--
+    Settings sign-in promo card
+
+    Sign-in promo card: Title inviting the user to sign in
+  -->
+  <string name="sign_in_promo_title">سائن اِن کرو</string>
+  <!-- Sign-in promo card: Body of the card listing what signing in allows the user to do -->
+  <string name="sign_in_promo_description">ٹیب، نشانیاں، پاسورڈ تے ٻیا سنک کرݨ شروع کرو۔</string>
+  <!--
     Pairing Feature strings
 
     Instructions on how to access pairing
@@ -1252,6 +1378,12 @@
   <string name="preference_simple_toolbar">سادہ</string>
   <!-- Preference for using expanded toolbar -->
   <string name="preference_expanded_toolbar">وسیع</string>
+  <!-- Preference for changing where the search bar is positioned on the homepage, shown when the user has set the address bar to be displayed at the top of the screen -->
+  <string name="preferences_homepage_search_location">مکھ ورقے تے ڳولوݨ دی جا</string>
+  <!-- Preference for showing the homepage search bar in the middle of the homepage -->
+  <string name="preference_homepage_search_location_middle">وچکار</string>
+  <!-- Preference for showing the homepage search bar at the top of the homepage (combined with the address bar, already displayed at the top) -->
+  <string name="preference_homepage_search_location_top">اُتے</string>
   <!-- New tab shortcut in toolbar customization -->
   <string name="toolbar_customize_shortcut_new_tab">نواں ٹیب کھولو</string>
   <!-- Share shortcut in toolbar customization -->
@@ -1514,6 +1646,8 @@
   <string name="create_tab_group_content_description">ٹیب گروپ خلقو</string>
   <!-- Text for the tab search bar placeholder -->
   <string name="tab_manager_search_bar_placeholder">اپݨے ٹیب ڳولو</string>
+  <!-- Text for the tab search bar placeholder when searching open private tabs -->
+  <string name="tab_manager_search_bar_placeholder_private">آپݨے نجی ٹیب ڳولو</string>
   <!-- Text shown in the menu to view recently closed tabs -->
   <string name="tab_tray_menu_recently_closed">حالیہ بند تھیاں ٹیباں</string>
   <!-- Text shown in the menu to select all tabs. -->
@@ -1608,6 +1742,8 @@
   <string name="create_tab_group_form_default_name">گروپ %d</string>
   <!-- Label for the tab group name field in the bottom sheet to create or edit a tab group. -->
   <string name="create_tab_group_name_label">ناں</string>
+  <!-- Create or edit tab group: Accessibility label for the set of color options that the user can pick from to assign to the tab group. -->
+  <string name="create_tab_group_color_label">رنگ</string>
   <!-- Title for adding more tabs to a tab group. -->
   <string name="add_to_tab_group_title">اچ شامل کرو</string>
   <!-- Content Description for closing the "Add to Tab Group" panel. -->
@@ -1616,6 +1752,8 @@
   <string name="add_to_new_tab_group_content_description">نواں ٹیب گروپ اچ شامل کرو</string>
   <!-- Label for adding to a new tab group. -->
   <string name="add_to_new_tab_group_title">نواں ٹیب گروپ</string>
+  <!-- Label to add a link in a new tab inside a tab group. -->
+  <string name="contextmenu_open_in_tab_group">ٹیب گروپ وچ کھولو</string>
   <plurals name="tab_group_tabs_count_subtitle">
     <!--
       Subtitle for the number of tabs in a tab group.
@@ -1658,6 +1796,10 @@
   <string name="close_tab_and_delete_group_confirmation_dialog_confirm">گروپ مٹاؤ</string>
   <!-- Text shown on the cancel button in the Close last tab and delete tab group confirmation dialog. -->
   <string name="close_tab_and_delete_group_confirmation_dialog_cancel">منسوخ</string>
+  <!-- Title of the confirmation dialog shown when moving the last tab out of a group will delete the group. %s is the group name, which defaults to a value such as "Group 1" but can be edited by the user to contain arbitrary text. -->
+  <string name="move_last_tab_and_delete_group_confirmation_dialog_title">آخری ٹیب %s کنوں گھن ون٘ڄو؟</string>
+  <!-- Body of the confirmation dialog shown when moving the last tab out of a group will delete the group. %1$s is the destination group name. %2$s is the source group name that will be deleted. Both names default to values such as "Group 1" but can be edited by the user to contain arbitrary text. -->
+  <string name="move_last_tab_and_delete_group_confirmation_dialog_body">ایہ ٹیب %1$s وچ ون٘ڄا ویسی۔ %2$s مٹ ویسی کیوں جو او خالی تھی ویسی۔</string>
   <!-- Text shown on the confirm button for the confirmation dialog shown when moving the last tab out of a group will delete the group. -->
   <string name="move_last_tab_and_delete_group_confirmation_dialog_confirm">ٹیب چاؤ</string>
   <!-- Text shown on the cancel button for the confirmation dialog shown when moving the last tab out of a group will delete the group. -->
@@ -1669,6 +1811,8 @@
     when tapped, tabs are displayed in an expanded grid or list view, taking up the full screen.
   -->
   <string name="tab_groups_strip_expand_group_content_description">پوری سکرین تے ٹیباں ݙکھاوݨ کیتے وسیع کرو</string>
+  <!-- Content description (not visible, for screen readers etc.) for a tab's icon in the tab bar (which lists all the open tabs in the group). Tapping it switches to the corresponding tab. %1$s is the page title, or its URL when the page has no title (e.g. for the homepage, it would read "Homepage tab"). -->
+  <string name="tab_groups_strip_tab_content_description">%1$s ٹیب</string>
   <!-- Text shown on the edit button for a tab group on the three dot menu -->
   <string name="tab_group_three_dot_menu_edit">تبدیلی کرو</string>
   <!-- Text shown on the ungroup button for a tab group on the three dot menu -->
@@ -1914,6 +2058,8 @@
   <string name="download_search_no_results_found">کوئی نتیجہ نہ ملیا</string>
   <!-- Text for the "Select all" button, which selects all downloaded items in the downloads list. -->
   <string name="download_select_all_items">سارے چݨو</string>
+  <!-- Shown in the downloads list in place of a website name when a file came from a data: or blob: URL that has no website address. "data" refers to the data: URL scheme. -->
+  <string name="download_item_source_data">(ڈیٹا)</string>
   <!--
     Downloads Content Type Filters
 
@@ -2030,15 +2176,21 @@
   <string name="unsubmitted_crash_dialog_negative_button_2">بند کرو</string>
   <!-- Unsubmitted crash dialog negative button to never be asked for the submission -->
   <string name="unsubmitted_crash_requested_by_devs_dialog_never_button">ٻیا نہ ݙکھاؤ</string>
+  <!-- Unsubmitted crash dialog negative button to never be asked for the submission, displayed in all capital letters. -->
+  <string name="unsubmitted_crash_requested_by_devs_dialog_never_button_2">ول کائنی ݙکھاؤ</string>
   <!-- Unsubmitted crash dialog positive button to submit crash report -->
   <string name="unsubmitted_crash_dialog_positive_button_2">بھیجو</string>
   <!-- Unsubmitted crash dialog positive button to submit crash report -->
   <string name="unsubmitted_crash_dialog_positive_button">کریش رپورٖٹ پٹھو</string>
+  <!-- Unsubmitted crash dialog positive button to submit crash report, displayed in all capital letters. -->
+  <string name="unsubmitted_crash_dialog_positive_button_3">کریش رپورٹ بھیجو</string>
   <!-- Body text for crash report dialog. %s is the link text in the annotated string (ie. "Learn More") -->
   <string name="unsubmitted_crash_dialog_body">کریش رپورٹاں اساں کوں براؤزر دے مسئلیاں دی تشخیص تے انہاں دے حل اچ مدد کریندیاں ہن۔ رپورٹاں اچ ذاتی یا حساس ݙتیا شامل تھی سڳدا اے۔ %s</string>
   <string name="unsubmitted_crash_dialog_learn_more">ٻیا سِکھو</string>
   <!-- Unsubmitted crash dialog button to open a web page with more details on the feature and privacy policy -->
   <string name="unsubmitted_crash_requested_by_devs_learn_more">ٻیا سِکھو</string>
+  <!-- Unsubmitted crash dialog button to open a web page with more details on the feature and privacy policy, displayed in all capital letters. -->
+  <string name="unsubmitted_crash_requested_by_devs_learn_more_2">ٻیا ڄاݨو</string>
   <!--
     Bookmarks
 
@@ -2470,6 +2622,12 @@
   <string name="snackbar_private_tab_closed">نجی ٹیب بند تھی ڳئی</string>
   <!-- Text shown in snackbar to undo deleting a tab, top site or collection -->
   <string name="snackbar_deleted_undo">اݨ کیتا کرو</string>
+  <!-- Confirmation message displayed when user adds a page to a tab group. %1$s is the tab group's name. -->
+  <string name="snackbar_tab_added_to_group">%1$s وچ شامل کر ݙتا ڳیا</string>
+  <!-- Confirmation message displayed when user moves a page from one tab group to another. %1$s is the tab group's name. -->
+  <string name="snackbar_tab_moved_to_group">%1$s وچ گھن ون٘ڄا ڳیا</string>
+  <!-- Button text displayed with a confirmation message when the user adds or moves a page to a tab group. Tapping it displays the tab group. -->
+  <string name="snackbar_action_view">ݙیکھو</string>
   <!--
     QR code scanner prompt which appears after scanning a code, but before navigating to it
     %1$s is the name of the app (for example "Firefox"), %2$s is the URL or text scanned
@@ -2530,8 +2688,12 @@
   <string name="preference_summary_delete_browsing_data_on_quit_2">جہڑے ویلے تساں مین مینیو وچوں \"چھوڑو\" کوں چُݨدے ہو تاں براؤزنگ دا ڈیٹا خودبخود مٹ ویندا ہے</string>
   <!-- Title text of a delete browsing data dialog. -->
   <string name="delete_history_prompt_title">مٹاوݨ کیتے وقت دی حد</string>
+  <!-- Title of the confirmation dialog shown when the user deletes history. The dialog lets users pick a time range to delete. -->
+  <string name="delete_history_prompt_title_2">تاریخ مٹاؤ؟</string>
   <!-- Body text of a delete browsing data dialog. -->
   <string name="delete_history_prompt_body_2">ہسٹری کوں ہٹا ݙیؤ (بشمول ٻئے ڈیوائساں نال ہم وقت ہسٹری)</string>
+  <!-- Message of the confirmation dialog shown when the user deletes history. History is also deleted on the user's other synced devices. %s is the name of the app (for example "Firefox"). -->
+  <string name="delete_history_prompt_body_3">ایندے نال %s کنوں تاریخ مٹ ویسی، ٻیاں ڈیوائساں نال سنک کیتی تاریخ سمیت۔</string>
   <!-- Radio button in the delete browsing data dialog to delete history items for the last hour. -->
   <string name="delete_history_prompt_button_last_hour">چھیکڑی گھنٹہ</string>
   <!-- Radio button in the delete browsing data dialog to delete history items for today and yesterday. -->
@@ -2540,6 +2702,8 @@
   <string name="delete_history_prompt_button_everything">ہر شئے</string>
   <!-- Dialog message to the user asking to delete browsing data. %s is the name of the app (for example "Firefox"). -->
   <string name="delete_browsing_data_prompt_message_3">%s چݨیا ہویا براؤزنگ ڈیٹا مٹیسی۔</string>
+  <!-- Message of the confirmation dialog shown when the user deletes the browsing data selected in the "Delete browsing data" settings. -->
+  <string name="delete_browsing_data_prompt_message_4">چݨیا ہویا براؤزنگ ڈیٹا مٹاؤ؟</string>
   <!-- Text for the cancel button for the data deletion dialog -->
   <string name="delete_browsing_data_prompt_cancel">منسوخ</string>
   <!-- Text for the allow button for the data deletion dialog -->
@@ -2592,6 +2756,8 @@
   <string name="sign_out_dialog_title">تہاݙے کھاتے کنوں سائن آؤٹ تھیوݨے؟</string>
   <!-- Body of the confirmation dialog shown when the user signs out of their account -->
   <string name="sign_out_dialog_message">سنک شدہ ڈتیا تہاݙے کھاتے اچ محفوظ رہسی۔</string>
+  <!-- Message of the confirmation dialog shown when the user signs out of their account. %s is the name of the app (for example "Firefox"). -->
+  <string name="sign_out_dialog_message_2">%s ایں ڈیوائس کوں تہاݙے اکاؤنٹ نال سنک کرݨ بند کر ݙیسی۔ تہاݙا براؤزنگ ڈیٹا ایں ڈیوائس تے رہسی۔</string>
   <!-- Text for the primary action button of the confirmation dialog shown when the user signs out of their account -->
   <string name="sign_out_dialog_confirm_button">سائن آؤٹ</string>
   <!-- Option to continue signing out of account shown in confirmation dialog to sign out of account -->
@@ -2960,6 +3126,8 @@
   <string name="saved_login_hide_password">پاس ورڈ لکاؤ</string>
   <!-- Message displayed in biometric prompt displayed for authentication before allowing users to view their passwords -->
   <string name="logins_biometric_prompt_message_2">آپݨے محفوظ تھئے پاس ورڈاں کوں ݙیکھݨ کیتے اݨ لاک کرو</string>
+  <!-- Message displayed in the authentication prompt shown, asking the user to unlock the device in order to use autofill with saved passwords. -->
+  <string name="logins_biometric_prompt_autofill_message">سانڍے پاسورڈ ورتݨ کیتے کھولو</string>
   <!-- Button for unlocking logins on the biometric lock screen -->
   <string name="logins_biometric_unlock_button">جندرہ کھولو</string>
   <!-- Button for leaving logins on the biometric lock screen -->
@@ -2986,6 +3154,12 @@
   <string name="saved_logins_menu_dropdown_chevron_icon_content_description_2">پاس ورڈز مینیو کوں مُرتّب کرو</string>
   <!-- Label for button to import passwords from file. -->
   <string name="passwords_import_menu_button">فائل کنوں امپورٹ کرو</string>
+  <!-- Snackbar message shown when password import finished successfully -->
+  <string name="passwords_import_snackbar_success">درآمد کامیاب تھی ڳئی</string>
+  <!-- Snackbar message shown when password import fails (general error, no specific reason provided) -->
+  <string name="passwords_import_snackbar_failure_general">پاسورڈ درآمد کائنی تھی سڳے۔ ول کوشش کرو۔</string>
+  <!-- Snackbar message shown when password import fails when the format of the import file is not supported -->
+  <string name="passwords_import_snackbar_failure_unsupported_type">پاسورڈ درآمد کائنی تھی سڳے۔ فائل دا فارمیٹ کائنی چلدا۔</string>
   <!--
     Email Masks
 
@@ -3027,6 +3201,28 @@
   <!-- Label for the monthly data allowance section on the browser VPN settings screen -->
   <string name="ip_protection_data_limit_label">ماہانہ ڈیٹا حد</string>
   <!--
+    Title for the VPN data reset upsell card that is shown when a user is using VPN without a Firefox account and their data gets refreshed.
+    %1$s is the data limit in gigabytes that they are allowed to use without an account (e.g 50)
+  -->
+  <string name="ip_protection_settings_message_gpi_reset_upsell_title">%1$s GB VPN، تازہ تے ورتݨ کیتے تیار</string>
+  <!-- Message for the VPN data reset upsell card that is shown when a user is using VPN without a Firefox account, and their data gets refreshed. -->
+  <string name="ip_protection_settings_message_gpi_reset_upsell_message">ٻیا رازداری ودھاوݨ کیتے VPN چالو کرو، ہر مہینے مفت۔</string>
+  <!-- Accessibility description for the button that closes promotional banners or messages on the VPN settings screen (without triggering any effect) -->
+  <string name="ip_protection_settings_message_dismiss">بند کرو</string>
+  <!--
+    Title for the VPN sign-in upsell message.
+    %1$s is the VPN data limit in gigabytes after signing in (for example, 50).
+  -->
+  <string name="ip_protection_settings_message_gpi_upsell_title">آپݨے VPN ڈیٹا دی حد %1$s GB تئیں ودھاؤ</string>
+  <!-- Action label for the VPN sign-in upsell message. -->
+  <string name="ip_protection_settings_message_gpi_upsell_action">سائن اِن کرو</string>
+  <!--
+    Data usage shown on the browser VPN settings screen.
+    %1$.1f is the data remaining in GB (for example "8.3"). The remaining amount and its unit are shown in bold; keep the <b> and </b> tags around them
+    %2$.1f is the total monthly allowance in GB (for example "50.0").
+  -->
+  <string name="ip_protection_data_limit_value_styled"><![CDATA[<b>%1$.1f GB</b> وچوں %2$.1f GB باقی]]></string>
+  <!--
     Data usage shown on the browser VPN settings screen.
     %1$.1f is the data remaining in GB (for example "8.3").
     %2$.1f is the total monthly allowance in GB (for example "50.0").
@@ -3051,6 +3247,8 @@
   <string name="ip_protection_menu_paused">رکیا</string>
   <!-- Badge label shown in the menu item when the browser VPN has an error -->
   <string name="ip_protection_menu_error">نقص</string>
+  <!-- Badge label shown in the VPN menu item when the user is eligible for the feature but needs to authenticate / authorize to enable it. Tapping the badge opens the VPN settings screen. -->
+  <string name="ip_protection_menu_try_vpn_cta_2">آزما ݙیکھو</string>
   <!-- Badge label shown in the VPN menu item when the user is eligible for the feature but needs to authenticate / authorize to enable it -->
   <string name="ip_protection_menu_try_vpn_cta">مفت آزماو</string>
   <!-- Content description for the chevron button that opens the browser VPN settings screen -->
@@ -3093,6 +3291,13 @@
     %2$s is a link using ip_protection_onboarding_body_link_promo (“Learn more”) as text. It links to a support article about VPN on Firefox.
   -->
   <string name="ip_protection_onboarding_body_promo">ایں کوں چالو کرو تاں جو تساݙی براؤزنگ وڳّھی نجی ہوسی تے ایندا سراغ لاݨا اوکھا تھیسی۔ %1$s تائیں لا محدود بینڈوڈتھ حاصل کرݨ کیتے ایں کوں ہݨیں آزماو۔ %2$s</string>
+  <!--
+    The body of the VPN onboarding card when the user qualifies for using VPN without signing in to a Mozilla account
+    %1$d is the amount of free data in GB available without signing in (for example "5").
+    %2$d is the amount of data in GB available after signing in (for example "50").
+    %3$s is a link using ip_protection_onboarding_body_link_promo (“Learn more”) as text. It links to a support article about VPN on Firefox.
+  -->
+  <string name="ip_protection_onboarding_body_no_fxa">آپݨی براؤزنگ ٻیا نجی تے کھوجݨ وچ اوکھی کرݨ کیتے اینکوں چالو کرو۔ %1$d GB مفت بینڈوتھ نال آزماؤ، یا %2$d GB کیتے سائن اِن کرو۔ %3$s</string>
   <!-- Used as text for a link in ip_protection_onboarding_body. Make sure to adapt capitalization if the link is in the middle of the sentence. -->
   <string name="ip_protection_onboarding_body_link_promo">ٻیا سِکھو</string>
   <!-- Label for the dismiss button on the onboarding bottom sheet. -->
@@ -3152,6 +3357,10 @@
   <string name="preferences_credit_cards_save_and_autofill_cards_2">ادائیگی دے طریقے محفوظ اَتے پُر کرو</string>
   <!-- Preference summary for saving and autofilling payment method data. %s is the name of the app (for example "Firefox"). -->
   <string name="preferences_credit_cards_save_and_autofill_cards_summary_2">%sتُہاݙے محفوظ کِیتے ڳئے ادائیگی دے سبّھے طریقیاں کوں انکرپٹ کرین٘دا ہِے</string>
+  <!-- Preference for saving the security codes of credit cards. -->
+  <string name="preferences_credit_cards_save_security_codes">حفاظتی کوڈ محفوظ کرو</string>
+  <!-- Preference summary for saving the security codes of credit cards. %s is the name of the app (for example "Firefox"). -->
+  <string name="preferences_credit_cards_save_security_codes_summary">%s بعد وچ چھیتی ادائیگیاں کیتے تہاݙے کارڈ دا نمبر تے حفاظتی کوڈ خفیہ کریندے</string>
   <!-- Preference option for syncing credit cards across devices. This is displayed when the user is not signed into sync -->
   <string name="preferences_credit_cards_sync_cards_across_devices">ڈیوائساں دے مابین کارڈ ہم وقت کرو</string>
   <!-- Preference option for syncing credit cards across devices. This is displayed when the user is signed into sync -->
@@ -3188,12 +3397,16 @@
   <string name="credit_cards_expiration_date_year">مُکݨ تریخ سال</string>
   <!-- The header for the name on the credit card -->
   <string name="credit_cards_name_on_card">کارڈ تے ناں</string>
+  <!-- The header for the optional security code of a credit card. CVV is the abbreviation of the card security code. -->
+  <string name="credit_cards_cvv_optional">CVV (اختیاری)</string>
   <!-- The text for the "Delete card" menu item for deleting a credit card -->
   <string name="credit_cards_menu_delete_card">کارڈ مٹاؤ</string>
   <!-- The text for the "Delete card" button for deleting a credit card -->
   <string name="credit_cards_delete_card_button">کارڈ مٹاؤ</string>
   <!-- The text for the confirmation message of "Delete card" dialog -->
   <string name="credit_cards_delete_dialog_confirmation_2">کارڈ مٹاؤں؟</string>
+  <!-- Message of the confirmation dialog shown when the user deletes a saved payment card. This card is also deleted on the user's other synced devices. %s is the name of the app (for example "Firefox"). -->
+  <string name="credit_cards_delete_dialog_confirmation_3">تہاݙیاں ساریاں سنک کیتیاں ڈیوائساں تے %s کنوں ایہ کارڈ مٹاؤ؟</string>
   <!-- The text for the positive button on "Delete card" dialog -->
   <string name="credit_cards_delete_dialog_button">مٹاؤ</string>
   <!-- The title for the "Save" menu item for saving a credit card -->
@@ -3204,10 +3417,16 @@
   <string name="credit_cards_cancel_button">منسوخ کرو</string>
   <!-- Title of the "Saved cards" screen -->
   <string name="credit_cards_saved_cards">محفوظ تھئے کارڈ</string>
+  <!-- Text in the saved cards list that indicates the security code for a credit card is being stored -->
+  <string name="credit_cards_cvv_saved">CVV محفوظ ہے</string>
   <!-- Error message for card number validation -->
   <string name="credit_cards_number_validation_error_message_2">ہک درست کارڈ نمبر درج کرو۔</string>
   <!-- Error message for card name on card validation -->
   <string name="credit_cards_name_on_card_validation_error_message_2">ناں شامل کرو</string>
+  <!-- Error message for a credit card security code that does not meet the 3-digit length requirement. -->
+  <string name="credit_cards_cvv_validation_error_message">حفاظتی کوڈ 3 ہندساں دا ہووے</string>
+  <!-- Error message for a credit card security code that does not meet the 4-digit length requirement (used for American Express cards only) -->
+  <string name="credit_cards_cvv_amex_validation_error_message">American Express دے حفاظتی کوڈ 4 ہندساں دے ہوندن</string>
   <!-- Message displayed in biometric prompt displayed for authentication before allowing users to view their saved credit cards -->
   <string name="credit_cards_biometric_prompt_message">آپݨے محفوظ تھئے کارڈاں کوں ݙیکھݨ کیتے اݨ لاک کرو</string>
   <!-- Title of warning dialog if users have no device authentication set up -->
@@ -3218,6 +3437,16 @@
   <string name="credit_cards_warning_dialog_set_up_now">بݨ قائم کرو</string>
   <!-- Negative button to ignore warning dialog if users have no device authentication set up -->
   <string name="credit_cards_warning_dialog_later">بعد وچ</string>
+  <!-- Title of the dialog shown on Android Automotive OS (in cars) when users have no device authentication set up and try to access their saved passwords, payment methods, or sign in to their account -->
+  <string name="automotive_authentication_setup_dialog_title">آپݨا حساس ڈیٹا محفوظ کرو</string>
+  <!-- Message of the dialog shown on Android Automotive OS (in cars) when users have no device authentication set up and try to access their saved passwords, payment methods, or sign in to their account -->
+  <string name="automotive_authentication_setup_dialog_message">آپݨے سانڍے حساس ڈیٹا کوں بچاوݨ کیتے ڈیوائس لاک پیٹرن، PIN یا پاسورڈ بݨاؤ، تاں جو جے کوئی ٻیا تہاݙی کار چلیندا ہووے تاں او تئیں نہ پڄ سڳے۔</string>
+  <!-- Primary button on the dialog shown on Android Automotive OS (in cars). Tapping it directs users to the device settings to set up a device lock -->
+  <string name="automotive_authentication_setup_dialog_set_up_now">ہݨ بݨاؤ</string>
+  <!-- Secondary button of the dialog shown on Android Automotive OS (in cars). Tapping closes the dialogue and cancels the action that triggered the dialogue. -->
+  <string name="automotive_authentication_setup_dialog_cancel">رہݨ ݙیو</string>
+  <!-- Title of the authentication prompt shown on Android Automotive OS (in cars) before allowing users to sign in to their account, which syncs their saved passwords and payment methods to the car -->
+  <string name="automotive_authentication_sign_in_prompt_title">سائن اِن کرݨ کیتے کھولو</string>
   <!-- Title of PIN verification dialog to direct users to re-enter their device credentials to access their credit cards -->
   <string name="credit_cards_biometric_prompt_message_pin">آپݨی ڈیوائس اݨ لاک کرو</string>
   <!-- Message displayed in biometric prompt for authentication, before allowing users to use their stored payment method information -->
@@ -3292,6 +3521,8 @@
   <string name="addresses_cancel_button">منسوخ</string>
   <!-- The title for the "Delete address" confirmation dialog -->
   <string name="addressess_confirm_dialog_message_2">ایہ پتہ مٹاؤں؟</string>
+  <!-- Message of the confirmation dialog shown when the user deletes a saved address. The address is also deleted on the user's other synced devices. %s is the name of the app (for example "Firefox"). -->
+  <string name="addresses_confirm_dialog_message_3">تہاݙیاں ساریاں سنک کیتیاں ڈیوائساں تے %s کنوں ایہ پتہ مٹاؤ؟</string>
   <!-- The text for the positive button on "Delete address" dialog -->
   <string name="addressess_confirm_dialog_ok_button">مٹاؤ</string>
   <!-- The text for the negative button on "Delete address" dialog -->
@@ -3360,6 +3591,8 @@
   <string name="browser_menu_remove_from_shortcuts">شارٹ کٹاں کنوں ہٹاؤ</string>
   <!-- Message in delete confirmation dialog for password -->
   <string name="login_deletion_confirmation_2">بَھلا تُہاکُوں پَک ہِے جو تُساں اِیں پاس ورڈ کوں مٹاوݨ چاہن٘دے ہِیوے؟</string>
+  <!-- Message of the confirmation dialog shown when the user deletes a saved password. The password is also deleted on the user's other synced devices. %s is the name of the app (for example "Firefox"). -->
+  <string name="login_deletion_confirmation_3">تہاݙیاں ساریاں سنک کیتیاں ڈیوائساں تے %s کنوں ایہ پاسورڈ مٹاؤ؟</string>
   <!-- The page title for editing a saved password. -->
   <string name="edit_2">پاس ورڈ وچ تبدیلی کرو</string>
   <!-- The page title for adding new password. -->
@@ -3394,6 +3627,8 @@
   <string name="synced_tabs_reauth">سوہݨا، ولدا تصدیق کرو۔</string>
   <!-- Text displayed when user has disabled tab syncing in Firefox Sync Account -->
   <string name="synced_tabs_enable_tab_syncing">سوہݨا، ٹیب ہم وقت کرݨ فعال کرو۔</string>
+  <!-- Message on the synced tabs page of the tabs tray, shown when the user has turned off tab syncing on this device. -->
+  <string name="synced_tabs_tab_syncing_off">ٹیب سنک بند ہے۔</string>
   <!-- Text displayed when user has no tabs that have been synced -->
   <string name="synced_tabs_no_tabs" tools:ignore="BrandUsage">تہاݙیاں ٻیاں ڈیوائساں تے فائرفوکس وچ کوئی ٹیب کائنی کھلے ہوئے۔</string>
   <!-- Text displayed in the synced tabs screen when a user is not signed in to Firefox Sync describing Synced Tabs -->
@@ -3439,6 +3674,8 @@
   <string name="homepage_shortcuts_popular_sites">مشہور ویب سائٹاں</string>
   <!-- Label for the preference to show the shortcuts for the most visited top sites on the homepage -->
   <string name="top_sites_toggle_top_recent_sites_4">شارٹ کٹ</string>
+  <!-- Label for the preference to show frequently visited sites as shortcuts on the browser homepage -->
+  <string name="top_sites_toggle_frequently_visited_sites">بار بار ویکھیاں ویب سائٹاں</string>
   <!-- Title text displayed in the rename top site dialog. -->
   <string name="top_sites_rename_dialog_title">ناں</string>
   <!-- Hint for renaming title of a shortcut -->
@@ -3613,6 +3850,12 @@
     %1$s is the size in kilobytes or megabytes of the language file.
   -->
   <string name="translations_download_language_file_dialog_title">ڈیٹا سیونگ موڈ (%1$s) وِچ ٻولی ڈاؤن لوڈ کروں؟</string>
+  <!--
+    Translations options dialog
+
+    Title of the translation options dialog that allows a user to set their translation preferences for the site the user is currently on.
+  -->
+  <string name="translation_option_bottom_sheet_title_heading2">ترجمے دیاں پسنداں</string>
   <!--
     Translations options dialog
 
@@ -3849,6 +4092,14 @@
   <string name="protection_panel_privacy_and_security_settings_2">پرائیویسی سیٹنگز</string>
   <!-- Title text for the protection panel permissions section. -->
   <string name="protection_panel_permissions_title">اجازتاں</string>
+  <!-- Certificate panel - Title of the section that contains the website's certificate information (issued to, issued by, etc.) as verified by Firefox (thus guaranteeing the HTTPS connection is secure) -->
+  <string name="certificate_details_panel_secure_connection_title">محفوظ کنکشن</string>
+  <!-- Certificate panel - Label for the organization, locality and country the website's certificate was issued to -->
+  <string name="certificate_details_panel_issued_to_label">سرٹیفکیٹ ایندے ناں جاری کیتا ڳیا:</string>
+  <!-- Certificate panel - Label for the name of the certificate authority that verified and issued the website's certificate -->
+  <string name="certificate_details_panel_verified_by_label">ایندے ولوں تصدیق کیتی ڳئی:</string>
+  <!-- Certificate panel - Content description (not visible, for screen readers etc.) for the EU trust mark logo, shown when the website's certificate is a Qualified Website Authentication Certificate (QWAC) as specified in EU Regulation 2024/1183 -->
+  <string name="certificate_details_panel_eu_trust_mark_content_description">EU بھروسے دا نشان</string>
   <plurals name="trackers_blocked_panel_total_num_trackers_blocked_2">
     <!--
       Text for displaying the total number of trackers blocked in the trackers blocked panel.
@@ -3916,6 +4167,8 @@
   <string name="clear_site_data_dialog_negative_button_text">منسوخ</string>
   <!-- Text for the connection security panel when the site is secure. -->
   <string name="connection_security_panel_secure">محفوظ کنکشن</string>
+  <!-- Action description (not visible, for screen readers etc.) for the “Secure connection” link in the protection panel header, which opens a page showing the website's certificate details. Screen readers announce it after “Double tap to” -->
+  <string name="connection_security_panel_view_certificate_details">سرٹیفکیٹ دیاں تفصیلاں ݙیکھو</string>
   <!-- Text for the connection security panel when the site is not secure. -->
   <string name="connection_security_panel_not_secure">کنکشن محفوظ نئیں</string>
   <!-- Text for the connection security panel when accessed from local PDF. -->
@@ -4415,6 +4668,110 @@
   <!-- Link text for terms_of_use_prompt_body_line_two_alternative that links to a site with more information about the Terms of Use -->
   <string name="terms_of_use_prompt_body_line_two_alternative_link" tools:ignore="UnusedResources">ایتھے</string>
   <!--
+    Sports widget
+
+    Name of the football club shown in the Wrexham widget header, the Wrexham wallpapers section title and the title of shared match pages. Wrexham AFC is a football club from Wrexham, Wales. “Wrexham AFC” is the club’s name. Use the name the club is known by in your language, if it has one: in Welsh, “CPD Wrecsam”.
+  -->
+  <string name="wrexham_afc_team_name">Wrexham AFC</string>
+  <!--
+    Title of the sports widget, displayed when the user is being onboarded to the wrexham widget.
+    %1$s is the team name (for example, "Wrexham AFC")..
+  -->
+  <string name="wrex_widget_onboarding_title">%1$s تے نظر رکھو</string>
+  <!--
+    Body of the sports widget, displayed when the user is being onboarded to the Wrexham widget.
+    Includes results, live scores for the Wrexham AFC club.
+  -->
+  <string name="wrex_widget_onboarding_description">براہ راست میچ دیاں تازہ خبراں تے ٻیا ٻہوں کجھ گھنو۔</string>
+  <!-- Label for the button in the Wrexham sports widget. -->
+  <string name="wrex_widget_get_started">شروع کرو</string>
+  <!--
+    Title of the sports widget, displayed when the current season is over and there are no upcoming matches. Similar to the expression
+    "until next time" used at the end of a show, it uses playful language and the match "kick-off" reference to convey that the widget will be
+    back with matches and standings when the next season starts.
+  -->
+  <string name="wrex_widget_offboarding_title">اڳلے میچ دی شروعات تئیں</string>
+  <!--
+    Body of the sports widget, displayed when the current season is over and there are no upcoming matches. Conveys the user should come back
+    later for match information (when the next season starts).
+  -->
+  <string name="wrex_widget_offboarding_description">اڳلے میچ کیتے ول ݙیکھو</string>
+  <!-- Label shown on the sports widget scoreboard when a match is currently being played live. -->
+  <string name="wrex_widget_match_live">براہ راست</string>
+  <!-- Label shown on the sports widget match status badge when the start of a match has been delayed. -->
+  <string name="wrex_widget_match_delayed">دیر تھی ڳئی</string>
+  <!-- Label shown on the sports widget match status badge when a match has been suspended after it started. -->
+  <string name="wrex_widget_match_suspended">رکایا ڳیا</string>
+  <!-- Label shown on the sports widget match status badge when a match has been postponed to a later date. -->
+  <string name="wrex_widget_match_postponed">ملتوی کر ݙتا ڳیا</string>
+  <!-- Label shown on the sports widget match status badge when a match has been canceled. -->
+  <string name="wrex_widget_match_canceled">منسوخ کر ݙتا ڳیا</string>
+  <!-- Sports widget action label to refresh match data after an error. -->
+  <string name="wrex_widget_error_refresh">تازہ کرو</string>
+  <!-- Sports widget menu item that opens the team's matches and results page. -->
+  <string name="wrex_widget_matches_and_results">میچ تے نتیجے</string>
+  <!-- Sports widget menu item to view the team's match results. -->
+  <string name="wrex_widget_results">نتیجے</string>
+  <!-- Sports widget menu item to view the league standings table. -->
+  <string name="wrex_widget_standings">درجہ بندی</string>
+  <!-- Sports widget menu item to browse the team's wallpapers. -->
+  <string name="wrex_widget_wallpapers">وال پیپر</string>
+  <!-- Sports widget menu item to remove the widget from the homepage. -->
+  <string name="wrex_widget_remove_widget">ویجٹ ہٹاؤ</string>
+  <!-- Label shown on sports widget button to open the full calendar on the league webpage. -->
+  <string name="wrex_widget_full_calendar">پورا کیلنڈر</string>
+  <!-- Title used when sharing the team's matches page from the sports widget. %1$s is the app name (for example, "Firefox") and %2$s is the team name (for example, "Wrexham AFC"). -->
+  <string name="wrex_widget_share_title">%1$s - %2$s</string>
+  <!-- Sports widget match status label shown at full-time (abbreviated) - indicates the match has ended, after regulation and extra time have been played -->
+  <string name="wrex_widget_match_full_time_short">پورا وقت</string>
+  <!-- Sports widget match status label shown during half-time of a match. -->
+  <string name="wrex_widget_match_half_time">ادھ وقت</string>
+  <!-- Sports widget match status label shown during extra time of a match (abbreviated) -->
+  <string name="wrex_widget_match_extra_time_short">ودھ وقت</string>
+  <!-- Sports widget match status label shown during penalties of a match. -->
+  <string name="wrex_widget_match_penalties">پینلٹیاں</string>
+  <!-- Content description (for accessibility, not displayed) for the overflow (more options) menu button on the sports widget card. -->
+  <string name="wrex_widget_more_options_content_description">ٻئے اختیار</string>
+  <!--
+    Content description (for accessibility, not displayed) announcing a soccer match.
+    %1$s is the home team name, %2$s is the away team name, %3$s is trailing context
+    (e.g. formatted score "1 - 2 (Full time)", upcoming match info "Jun 19 5:00 PM",
+    or a match status like "Full time").
+  -->
+  <string name="wrex_widget_match_content_description">%1$s بمقابلہ %2$s، %3$s</string>
+  <!--
+    Content description (for accessibility, not displayed) used for the sports widget card header announcing a live match.
+    %s is the name of the competition the match belongs to (e.g. "FA Cup").
+  -->
+  <string name="wrex_widget_live_game_content_description">%s، براہ راست میچ</string>
+  <!--
+    Content description (for accessibility, not displayed) announcing a live score.
+    %1$s is the home team name, %2$d is the home team score, %3$s is the away team name, %4$d is the away team score,
+    and %5$s is the match elapsed time (e.g. 72 minutes).
+  -->
+  <string name="wrex_widget_live_score_content_description">%1$s %2$d، %3$s %4$d، %5$s، براہ راست</string>
+  <!--
+    Content description (for accessibility, not displayed) announcing the elapsed minutes of a live match.
+    %1$s is the clock value, which may be a plain number (e.g. "72") or include extra time (e.g. "90+3").
+  -->
+  <string name="wrex_widget_match_elapsed_minutes">لنگھیا وقت منٹاں وچ: %1$s</string>
+  <!--
+    Content description (for accessibility, not displayed) for a paginated item.
+    %1$s is the name of the competition the match belongs to (e.g. "FA Cup"),
+    %2$d is the current page number, and %3$d is the total number of pages.
+  -->
+  <string name="wrex_widget_page_position_content_description">%1$s، %3$d وچوں ورقہ %2$d</string>
+  <!-- Sports widget error card title shown when the user is offline. -->
+  <string name="wrex_widget_error_connection_offline_title">لڳدے جو تساں آف لائن ہو</string>
+  <!-- Sports widget error card description shown when the user is offline. -->
+  <string name="wrex_widget_error_connection_offline_description">آپݨا انٹرنیٹ کنکشن ݙیکھو تے ول کوشش کرو۔</string>
+  <!-- Sports widget error card title shown when match data fails to load. -->
+  <string name="wrex_widget_error_load_failed_title">ہݨ میچ دی ڄاݨکاری کائنی ݙکھائی ون٘ڄ سڳدی</string>
+  <!-- Sports widget error card description suggesting to refresh after match information could not be displayed. -->
+  <string name="wrex_widget_error_try_refreshing">تازہ کرݨ دی کوشش کرو یا بعد وچ ول ݙیکھو۔</string>
+  <!-- Sports widget error card title shown when the latest match results fail to load. -->
+  <string name="wrex_widget_error_results_load_failed_title">ہݨ نتیجے کائنی ݙکھائے ون٘ڄ سڳدے</string>
+  <!--
     Privacy notice homepage banner
 
     A message we show the user on the homepage when there is a new version of the privacy notice. 'Firefox' is intentionally hardcoded.
@@ -4436,6 +4793,8 @@
   <string name="collections_migration_homepage_card_message">تیݙیاں ٹیباں کوں منظم رکھݨ دا ہک سوکھا طریقہ اے۔</string>
   <!-- Link text shown on the collections to tab groups migration card that opens the tab groups page in the tab manager. -->
   <string name="collections_migration_homepage_card_link">میرے ٹیب گروپس ݙیکھو</string>
+  <!-- Content description (not visible, for screen readers etc.) for the button that dismisses the collections to tab groups migration card. -->
+  <string name="collections_migration_card_close_button_content_description">بند کرو</string>
   <!-- Google Lens prototype related strings -->
   <string name="preferences_debug_settings_google_lens_integration">Google Lens دا انضمام چالو کرو</string>
   <!-- Lens image search button content description -->
@@ -4474,6 +4833,8 @@
   <string name="lens_camera_loading_status">ڳولی پئی اے</string>
   <!-- Button shown under an image picked from the gallery or taken with the camera while it is being sent to Google Lens. Tapping it stops the search and returns to the camera. -->
   <string name="lens_camera_loading_cancel_button">منسوخ کرو</string>
+  <!-- Snackbar message shown when an image picked from the gallery or taken with the camera could not be opened or read, so it was never sent to Google Lens. Shown after returning to the camera. -->
+  <string name="lens_camera_image_load_failed_v2">ایہ تصویر کائنی لوڈ تھی سڳی۔</string>
   <!-- Snackbar message shown when an image picked from the gallery or taken with the camera could not be searched because of a network problem or an error from Google Lens. Shown after returning to the camera, next to the lens_camera_upload_failed_retry_button action. -->
   <string name="lens_camera_upload_failed">Google Lens توں نتائج نئیں مل سڳے</string>
   <!-- Action in the snackbar shown when an image picked from the gallery or taken with the camera could not be searched with Google Lens. Tapping it searches the same image again. -->
@@ -4484,6 +4845,12 @@
   <string name="lens_opt_out_description">Google Lens نال نتائج گھݨݨ کیتے ہک تصویر چُݨو یا اپݨا کیمرہ ورتو۔</string>
   <!-- Text of the link in the first-run Google Lens bottom sheet that opens the Search settings page -->
   <string name="lens_opt_out_settings_link">Google Lens دیاں سیٹنگز</string>
+  <!-- Button in Google Lens panel (first run). Tapping it confirms the user wants to proceed with Google Lens, which closes the panel and opens the camera app on the device. -->
+  <string name="lens_opt_out_try_google_lens_button">Google Lens آزما ݙیکھو</string>
+  <!-- Button in the Google Lens panel (first run). Tapping it dismisses the Google Lens panel and opens the QR code scanner instead. -->
+  <string name="lens_opt_out_scan_qr_code_button">QR کوڈ سکیݨ کرو</string>
+  <!-- Button in Google Lens panel (first run). Indicates the user wants to access the QR code scanner as the default option, instead of Google Lens. Tapping it dismisses the panel, turns Google Lens off for the user, and opens the QR code scanner (the QR scanner will open by default in future runs). -->
+  <string name="lens_opt_out_always_use_qr_scanner_button">ہمیشہ QR کوڈ سکیݨر ورتو</string>
   <!-- Button in the first-run Google Lens bottom sheet that dismisses it and starts the camera -->
   <string name="lens_opt_out_try_it_now_button">ہݨ کوشش کرو</string>
   <!-- Button in the first-run Google Lens bottom sheet that leaves Google Lens without using it -->
@@ -4532,6 +4899,12 @@
   <string name="firefox_labs_website_isolation_title" tools:ignore="UnusedResources">ویب سائٹ تنہائی</string>
   <!-- Description of the Firefox Labs Sandboxing experiment. -->
   <string name="firefox_labs_website_isolation_description" tools:ignore="UnusedResources">ویب سائٹس وچکار ہک اضافی رکاوٹ جیہڑی ٹیبز وچ تہاݙے ڈیٹے دی حفاظت کرݨ وچ مدد کریندی اے۔ کارکردگی، استحکام، ویب سائٹ مطابقت تے ایں ڳالھ تے اثر پے سڳدا اے کہ براؤزنگ ہسٹری کینویں محفوظ تھیندی اے۔</string>
+  <!--
+    PDF viewer toolbar and buttons
+
+    Content description for accessibility (used by screen readers): Description for the button that triggers the start of a signature workflow on the PDF displayed on the screen.
+  -->
+  <string name="pdf_tools_sign_content_description_2">دستخط شامل کرو</string>
   <!-- Content description for accessibility (used by screen readers): Description of the button that downloads the PDF displayed on the screen to the user's device. -->
   <string name="pdf_tools_download_content_description">PDF ڈاؤن لوڈ کرو</string>
   <!-- Content description for accessibility (used by screen readers): Description for the button that opens the printing dialogue window for the PDF displayed on the screen. -->
@@ -4552,6 +4925,14 @@
   <string name="pdf_tools_signature_clear_button">مٹاؤ</string>
   <!-- The text for the button that adds the signature the user has typed to the PDF. -->
   <string name="pdf_tools_signature_add_button">شامل کرو</string>
+  <!-- Content description for accessibility (used by screen readers): Description for the loading indicator when a signature is in the process of being added to a PDF. -->
+  <string name="pdf_tools_signature_adding_content_description">دستخط شامل تھیندا پئے</string>
+  <!--
+    Listen to page
+
+    Content description for the reader view panel: a group of buttons floating over the content, which allow customizing the reader view or activating the Listen to Page feature
+  -->
+  <string name="reader_mode_panel_content_description_2">پڑھݨ دے نظارے دے اختیار</string>
   <!-- Content description for the button in the reader view panel that turns on the Listen to Page feature (playback of content begins when button is pressed) -->
   <string name="reader_mode_panel_listen_content_description">اُچی آواز نال پڑھو</string>
   <!-- Content description for media player displayed in Reader view when the Listen to Page (Read Aloud) feature is selected -->
