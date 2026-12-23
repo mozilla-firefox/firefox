@@ -29,6 +29,9 @@ object BrowserPageSelectors : SelectorContainer {
         ADDED_TO_SHORTCUTS_SNACKBAR,
         SHAKE_TO_SUMMARIZE_CFR,
         SIGN_IN_TO_SUMMARIZE_BOTTOM_SHEET,
+        SUMMARIZE_ERROR_BOTTOM_SHEET,
+        SUMMARIZED_PAGE_BOTTOM_SHEET,
+        SUMMARIZE_SETTINGS_SHEET,
         TRANSLATION_BANNER,
         OPEN_IN_APP_CFR,
         ERROR_PAGE,
@@ -871,6 +874,86 @@ object BrowserPageSelectors : SelectorContainer {
             value = "shake.to.summarize.bottom.sheet.drag.handle",
             description = "Sign in to summarize bottom sheet drag handle",
             groups = setOf(Group.SIGN_IN_TO_SUMMARIZE_BOTTOM_SHEET),
+        )
+
+    // The summarize error bottom sheet shown when summarization fails (e.g. the provider is unavailable).
+    val SUMMARIZE_ERROR_TITLE =
+        Selector(
+            strategy = SelectorStrategy.COMPOSE_BY_TEXT,
+            value = getStringResource(summarizeR.string.mozac_summarize_info_error_title),
+            description = "Summarize error bottom sheet title",
+            groups = setOf(Group.SUMMARIZE_ERROR_BOTTOM_SHEET),
+        )
+
+    val SUMMARIZE_ERROR_MESSAGE =
+        Selector(
+            strategy = SelectorStrategy.COMPOSE_BY_TEXT,
+            value = getStringResource(summarizeR.string.mozac_summarize_info_error_message),
+            description = "Summarize error bottom sheet message",
+            groups = setOf(Group.SUMMARIZE_ERROR_BOTTOM_SHEET),
+        )
+
+    val SUMMARIZE_ERROR_DISMISS_BUTTON =
+        Selector(
+            strategy = SelectorStrategy.COMPOSE_BY_TEXT,
+            value = getStringResource(summarizeR.string.mozac_summarize_error_dissmiss),
+            description = "Summarize error bottom sheet Dismiss button",
+            groups = setOf(Group.SUMMARIZE_ERROR_BOTTOM_SHEET),
+        )
+
+    // The loaded page summary sheet (SummaryContentLoaded): the model label, settings icon and AI disclaimer.
+    val SUMMARIZED_PAGE_SETTINGS_BUTTON =
+        Selector(
+            strategy = SelectorStrategy.COMPOSE_BY_CONTENT_DESCRIPTION,
+            value = getStringResource(summarizeR.string.mozac_summarize_settings_button_content_description),
+            description = "Summarized page settings button",
+            groups = setOf(Group.SUMMARIZED_PAGE_BOTTOM_SHEET),
+        )
+
+    val SUMMARIZED_PAGE_MODEL_LABEL =
+        Selector(
+            strategy = SelectorStrategy.COMPOSE_BY_TEXT,
+            value =
+                getStringResource(
+                    summarizeR.string.mozac_feature_summarize_summary_model,
+                    getStringResource(summarizeR.string.mozac_summarize_fake_llm_name),
+                ),
+            description = "Summarized page model label",
+            groups = setOf(Group.SUMMARIZED_PAGE_BOTTOM_SHEET),
+        )
+
+    val SUMMARIZED_PAGE_DISCLAIMER =
+        Selector(
+            strategy = SelectorStrategy.COMPOSE_BY_TEXT,
+            value = getStringResource(summarizeR.string.mozac_feature_summarize_disclaimer_message),
+            description = "Summarized page AI disclaimer",
+            groups = setOf(Group.SUMMARIZED_PAGE_BOTTOM_SHEET),
+        )
+
+    // The feedback controls only render once summarization completes, so this signals the Summarized state --
+    // settings can only be opened from there, not while the summary is still streaming.
+    val SUMMARIZED_PAGE_FEEDBACK_GOOD_BUTTON =
+        Selector(
+            strategy = SelectorStrategy.COMPOSE_BY_CONTENT_DESCRIPTION,
+            value = getStringResource(summarizeR.string.mozac_feature_summarize_feedback_good_content_description),
+            description = "Summarized page 'good summary' feedback button",
+        )
+
+    // The embedded summarize settings opened from the summary's settings icon (SettingsAppBar + settings content).
+    val SUMMARIZE_SETTINGS_TITLE =
+        Selector(
+            strategy = SelectorStrategy.COMPOSE_BY_TEXT,
+            value = getStringResource(summarizeR.string.mozac_summarize_settings_title),
+            description = "Summarize settings title",
+            groups = setOf(Group.SUMMARIZE_SETTINGS_SHEET),
+        )
+
+    val SUMMARIZE_SETTINGS_BACK_BUTTON =
+        Selector(
+            strategy = SelectorStrategy.COMPOSE_BY_CONTENT_DESCRIPTION,
+            value = getStringResource(summarizeR.string.mozac_summarize_settings_back_content_description),
+            description = "Summarize settings back button",
+            groups = setOf(Group.SUMMARIZE_SETTINGS_SHEET),
         )
 
     // --- Strong (generated) password prompt ---
