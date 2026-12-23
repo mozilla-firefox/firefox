@@ -335,6 +335,7 @@ class AsyncImagePipelineManager final {
   Mutex mRenderSubmittedUpdatesLock MOZ_UNANNOTATED;
 
   Atomic<uint64_t> mLastCompletedFrameId;
+  RefPtr<const wr::WebRenderPipelineInfo> mLastProcessedInfo;
   std::vector<std::pair<wr::RenderedFrameId,
                         std::vector<UniquePtr<ForwardingTextureHost>>>>
       mTexturesInUseByGPU;
