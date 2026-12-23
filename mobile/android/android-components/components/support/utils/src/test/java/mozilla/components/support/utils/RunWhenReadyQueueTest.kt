@@ -4,6 +4,7 @@
 
 package mozilla.components.support.utils
 
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import mozilla.components.support.test.mock
 import org.junit.Assert.assertFalse
@@ -62,5 +63,34 @@ class RunWhenReadyQueueTest {
         inOrder.verify(task1).invoke()
         inOrder.verify(task2).invoke()
         inOrder.verify(task3).invoke()
+    }
+
+    @Test
+    fun `GIVEN the queue is ready WHEN awaitReady is called THEN it returns immediately`() = runTest {
+        val queue = RunWhenReadyQueue(this)
+        queue.ready()
+
+        queue.awaitReady()
+
+        assertTrue(queue.isReady())
+    }
+
+    @Test
+    fun `GIVEN a pending awaitReady WHEN ready is called THEN the continuation resumes`() = runTest {
+        val queue = RunWhenReadyQueue(this)
+        var resumed = false
+
+        launch {
+            queue.awaitReady()
+            resumed = true
+        }
+
+        testScheduler.runCurrent()
+        assertFalse(resumed)
+
+        queue.ready()
+        testScheduler.advanceUntilIdle()
+
+        assertTrue(resumed)
     }
 }
