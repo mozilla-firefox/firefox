@@ -293,6 +293,10 @@ RemoteMediaManagerParent::AllocPRemoteEncoderParent(
 already_AddRefed<PMFMediaEngineParent>
 RemoteMediaManagerParent::AllocPMFMediaEngineParent() {
 #ifdef MOZ_WMF_MEDIA_ENGINE
+  if (!XRE_IsUtilityProcess() ||
+      GetCurrentSandboxingKind() != SandboxingKind::MF_MEDIA_ENGINE_CDM) {
+    return nullptr;
+  }
   return MakeAndAddRef<MFMediaEngineParent>(this,
                                             sRemoteMediaManagerParentThread);
 #else
@@ -303,6 +307,10 @@ RemoteMediaManagerParent::AllocPMFMediaEngineParent() {
 already_AddRefed<PMFCDMParent> RemoteMediaManagerParent::AllocPMFCDMParent(
     const nsAString& aKeySystem) {
 #ifdef MOZ_WMF_CDM
+  if (!XRE_IsUtilityProcess() ||
+      GetCurrentSandboxingKind() != SandboxingKind::MF_MEDIA_ENGINE_CDM) {
+    return nullptr;
+  }
   return MakeAndAddRef<MFCDMParent>(aKeySystem, this,
                                     sRemoteMediaManagerParentThread);
 #else
