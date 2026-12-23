@@ -403,7 +403,7 @@ var gGestureSupport = {
   _doCommand: function GS__doCommand(aEvent, aCommand) {
     let node = document.getElementById(aCommand);
     if (node) {
-      if (node.getAttribute("disabled") != "true") {
+      if (!node.hasAttribute("disabled")) {
         let cmdEvent = document.createEvent("xulcommandevent");
         cmdEvent.initCommandEvent(
           "command",
