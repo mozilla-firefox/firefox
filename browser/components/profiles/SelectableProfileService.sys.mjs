@@ -180,6 +180,7 @@ class SelectableProfileServiceClass extends EventEmitter {
     "star",
   ];
   #initPromise = null;
+  #setupDataStorePromise = null;
   #observedPrefs = null;
   #badge = null;
   #windowActivated = null;
@@ -574,6 +575,9 @@ class SelectableProfileServiceClass extends EventEmitter {
   async uninit() {
     if (this.#initPromise) {
       await this.#initPromise.catch(() => {});
+    }
+    if (this.#setupDataStorePromise) {
+      await this.#setupDataStorePromise.catch(() => {});
     }
 
     if (this.#shutdownBlocker) {
@@ -1454,10 +1458,21 @@ class SelectableProfileServiceClass extends EventEmitter {
    * initing the service for profiles.
    */
   async maybeSetupDataStore() {
-    if (this.#connection) {
-      return;
+    // The connection is opened partway through the setup, so a caller arriving
+    // after that point needs to wait for the in-flight setup to add the
+    // current profile.
+    if (!this.#setupDataStorePromise) {
+      if (this.#connection) {
+        return;
+      }
+      this.#setupDataStorePromise = this.#setupDataStore().finally(() => {
+        this.#setupDataStorePromise = null;
+      });
     }
+    await this.#setupDataStorePromise;
+  }
 
+  async #setupDataStore() {
     await this.initProfilesData();
     await this.#init(true);
 
