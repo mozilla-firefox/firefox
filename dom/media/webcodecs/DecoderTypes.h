@@ -44,7 +44,7 @@ class VideoDecoderConfigInternal {
   nsCString ToString() const;
 
   bool Equals(const VideoDecoderConfigInternal& aOther) const {
-    if (mDescription != aOther.mDescription) {
+    if (!mDescription != !aOther.mDescription) {
       return false;
     }
     if (mDescription && aOther.mDescription) {
@@ -61,7 +61,8 @@ class VideoDecoderConfigInternal {
            mCodedHeight == aOther.mCodedHeight &&
            mCodedWidth == aOther.mCodedWidth &&
            mColorSpace == aOther.mColorSpace &&
-           mDisplayAspectHeight == aOther.mDisplayAspectWidth &&
+           mDisplayAspectHeight == aOther.mDisplayAspectHeight &&
+           mDisplayAspectWidth == aOther.mDisplayAspectWidth &&
            mHardwareAcceleration == aOther.mHardwareAcceleration &&
            mOptimizeForLatency == aOther.mOptimizeForLatency;
   }
@@ -113,7 +114,7 @@ class AudioDecoderConfigInternal {
                              already_AddRefed<MediaByteBuffer> aDescription);
 
   bool Equals(const AudioDecoderConfigInternal& aOther) const {
-    if (mDescription != aOther.mDescription) {
+    if (!mDescription != !aOther.mDescription) {
       return false;
     }
     if (mDescription && aOther.mDescription) {
