@@ -832,6 +832,31 @@ void WebGLProgram::UniformBlockBinding(GLuint uniformBlockIndex,
   uniformBlock.binding = &indexedBinding;
 }
 
+namespace {
+// look for invalid names to send to the driver
+// when beginning with gl_, only gl_Position and gl_PointSize is allowed
+// when a name is invalid, it is returned
+std::optional<std::string> HasInvalidVaryingName(const std::vector<std::string>& names) {
+  for (auto& varyingName : names) {
+    if (varyingName.size() <= 2) { // could be "gl" but not "gl_"
+      continue;
+    }
+    if (varyingName[0] != 'g' || varyingName[1] != 'l' || varyingName[2] != '_') {
+      continue;
+    }
+    if (varyingName == "gl_Position") {
+      continue;
+    }
+    if (varyingName == "gl_PointSize") {
+      continue;
+    }
+    return varyingName;
+  }
+
+  return std::nullopt;
+}
+}
+
 bool WebGLProgram::ValidateForLink() {
   const auto AppendCompileLog = [&](const WebGLShader* const shader) {
     if (!shader) {
@@ -916,6 +941,12 @@ void WebGLProgram::LinkProgram() {
 
   bool allowLink = true;
   if (mContext->IsWebGL2()) {
+    auto possibleInvalidName = HasInvalidVaryingName(mNextLink_TransformFeedbackVaryings);
+    if (possibleInvalidName) {
+      mContext->GenerateWarning("Invalid name of transform varying: %s", possibleInvalidName->c_str());
+      return;
+    }
+
     mVertShader->MapTransformFeedbackVaryings(
         mNextLink_TransformFeedbackVaryings, &scopedMappedTFVaryings);
 
