@@ -6,6 +6,7 @@
 
 const REDESIGN_PREF = "browser.privateWindowRedesign.enabled";
 const SHOWN_PREF = "browser.privatebrowsing.introAnimationShown";
+const NOVA_PREF = "browser.nova.enabled";
 
 add_task(async function test_intro_animation_recorded_on_first_run() {
   // Flush first: events buffered in the content process by earlier tests would
@@ -14,6 +15,7 @@ add_task(async function test_intro_animation_recorded_on_first_run() {
   Services.fog.testResetFOG();
   await SpecialPowers.pushPrefEnv({
     set: [
+      [NOVA_PREF, true],
       [REDESIGN_PREF, true],
       [SHOWN_PREF, false],
       ["ui.prefersReducedMotion", 0],
@@ -43,6 +45,7 @@ add_task(async function test_nothing_recorded_on_later_runs() {
   Services.fog.testResetFOG();
   await SpecialPowers.pushPrefEnv({
     set: [
+      [NOVA_PREF, true],
       [REDESIGN_PREF, true],
       [SHOWN_PREF, true],
       ["ui.prefersReducedMotion", 0],
@@ -68,6 +71,7 @@ add_task(async function test_nothing_recorded_under_reduced_motion() {
   Services.fog.testResetFOG();
   await SpecialPowers.pushPrefEnv({
     set: [
+      [NOVA_PREF, true],
       [REDESIGN_PREF, true],
       [SHOWN_PREF, false],
       ["ui.prefersReducedMotion", 1],
@@ -92,6 +96,7 @@ add_task(async function test_basics_link_click_recorded() {
   Services.fog.testResetFOG();
   await SpecialPowers.pushPrefEnv({
     set: [
+      [NOVA_PREF, true],
       [REDESIGN_PREF, true],
       [SHOWN_PREF, true],
     ],
@@ -124,6 +129,7 @@ add_task(async function test_basics_modal_shown_recorded() {
   Services.fog.testResetFOG();
   await SpecialPowers.pushPrefEnv({
     set: [
+      [NOVA_PREF, true],
       [REDESIGN_PREF, true],
       [SHOWN_PREF, true],
     ],
@@ -162,6 +168,7 @@ add_task(async function test_redesign_exposure_recorded() {
 
   await SpecialPowers.pushPrefEnv({
     set: [
+      [NOVA_PREF, true],
       [REDESIGN_PREF, true],
       [SHOWN_PREF, true],
     ],

@@ -6,6 +6,9 @@
 
 const REDESIGN_PREF = "browser.privateWindowRedesign.enabled";
 const SHOWN_PREF = "browser.privatebrowsing.introAnimationShown";
+// The redesign styles are nested inside @media -moz-pref(browser.nova.enabled),
+// so nothing applies unless both are on.
+const NOVA_PREF = "browser.nova.enabled";
 
 add_setup(async function () {
   registerCleanupFunction(async () => {
@@ -16,7 +19,10 @@ add_setup(async function () {
 // Without the experiment the intro stays hidden and the static logo shows.
 add_task(async function test_intro_absent_without_experiment() {
   await SpecialPowers.pushPrefEnv({
-    set: [[REDESIGN_PREF, false]],
+    set: [
+      [NOVA_PREF, true],
+      [REDESIGN_PREF, false],
+    ],
   });
 
   let { win, tab } = await openTabAndWaitForRender();
@@ -39,6 +45,7 @@ add_task(async function test_intro_absent_without_experiment() {
 add_task(async function test_intro_plays_on_first_run() {
   await SpecialPowers.pushPrefEnv({
     set: [
+      [NOVA_PREF, true],
       [REDESIGN_PREF, true],
       [SHOWN_PREF, false],
       ["ui.prefersReducedMotion", 0],
@@ -73,6 +80,7 @@ add_task(async function test_intro_plays_on_first_run() {
 add_task(async function test_intro_does_not_replay_when_seen() {
   await SpecialPowers.pushPrefEnv({
     set: [
+      [NOVA_PREF, true],
       [REDESIGN_PREF, true],
       [SHOWN_PREF, true],
     ],
@@ -108,6 +116,7 @@ add_task(async function test_intro_persists_seen_flag() {
   Services.prefs.clearUserPref(SHOWN_PREF);
   await SpecialPowers.pushPrefEnv({
     set: [
+      [NOVA_PREF, true],
       [REDESIGN_PREF, true],
       ["ui.prefersReducedMotion", 0],
     ],
@@ -137,6 +146,7 @@ add_task(async function test_intro_persists_seen_flag() {
 add_task(async function test_intro_respects_reduced_motion() {
   await SpecialPowers.pushPrefEnv({
     set: [
+      [NOVA_PREF, true],
       [REDESIGN_PREF, true],
       [SHOWN_PREF, false],
       ["ui.prefersReducedMotion", 1],
@@ -165,6 +175,7 @@ add_task(async function test_intro_respects_reduced_motion() {
 add_task(async function test_intro_sequence_is_ordered() {
   await SpecialPowers.pushPrefEnv({
     set: [
+      [NOVA_PREF, true],
       [REDESIGN_PREF, true],
       [SHOWN_PREF, false],
       ["ui.prefersReducedMotion", 0],
@@ -355,6 +366,7 @@ add_task(async function test_no_promo_alongside_the_intro() {
 add_task(async function test_nothing_animates_after_the_first_run() {
   await SpecialPowers.pushPrefEnv({
     set: [
+      [NOVA_PREF, true],
       [REDESIGN_PREF, true],
       [SHOWN_PREF, true],
       ["ui.prefersReducedMotion", 0],

@@ -195,6 +195,7 @@ export let RemotePageAccessManager = {
       RPMGetFormatURLPref: ["app.support.baseURL"],
       RPMIsWindowPrivate: ["*"],
       RPMGetBoolPref: [
+        "browser.nova.enabled",
         "browser.privateWindowRedesign.enabled",
         "browser.privatebrowsing.introAnimationShown",
       ],

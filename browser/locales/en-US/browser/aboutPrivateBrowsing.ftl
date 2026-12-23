@@ -37,6 +37,9 @@ about-private-browsing-search-banner-description = {
 about-private-browsing-search-banner-close-button =
     .aria-label = Close
 
+about-private-browsing-promo-close-button =
+  .title = Close
+
 ## Strings used in a “pin promotion” message, which prompts users to pin a private window
 
 about-private-browsing-pin-promo-header = Private browsing freedom in one click
@@ -51,6 +54,12 @@ about-private-browsing-pin-promo-title = No saved cookies or history, right from
 about-private-browsing-relay-promo-header = Help prevent inbox spam with email masks
 about-private-browsing-relay-promo-title = Hide your real address with an email mask when you sign up, shop, or share it online.
 about-private-browsing-relay-promo-link-text = Try email masks
+
+## Strings for the info section of about:privatebrowsing
+
+about-private-browsing-felt-privacy-v1-info-header = Leave no traces on this device
+about-private-browsing-felt-privacy-v1-info-body = { -brand-short-name} deletes your cookies, history, and site data when you close all your private windows.
+about-private-browsing-felt-privacy-v1-info-link = Who might be able to see my activity?
 
 ## Strings for the Nova redesign of about:privatebrowsing
 

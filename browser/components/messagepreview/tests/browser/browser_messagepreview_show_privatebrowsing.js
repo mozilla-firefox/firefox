@@ -69,9 +69,11 @@ add_task(async function test_show_private_browsing_message() {
     [
       "renders the private browsing message",
       [
-        ".nova-promo-wrapper:not([hidden])", // message wrapper
-        "moz-promo#nova-promo", // promo
-        "moz-button#nova-promo-button", // primary button
+        "div.promo.below-search.promo-visible", // message wrapper
+        "div.promo-image-large", // main image
+        "h1#promo-header", // main title
+        "p#private-browsing-promo-text", // message body
+        "button.vpn-promo.primary", // primary button
       ],
     ],
     async function (experiment, selectors) {

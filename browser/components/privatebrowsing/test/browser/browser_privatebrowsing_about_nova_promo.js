@@ -41,6 +41,9 @@ add_setup(async function () {
 });
 
 add_task(async function test_nova_promo_renders() {
+  await SpecialPowers.pushPrefEnv({
+    set: [["browser.nova.enabled", true]],
+  });
   let doExperimentCleanup =
     await setupMSExperimentWithMessage(novaPromoMessage());
 
@@ -52,6 +55,11 @@ add_task(async function test_nova_promo_renders() {
     async function (expected) {
       const promoEl = content.document.getElementById("nova-promo");
       ok(promoEl, "Nova moz-promo element is rendered");
+      is(
+        content.document.querySelector(".promo"),
+        null,
+        "Legacy promo markup is not used when Nova is enabled"
+      );
 
       // The moz-promo properties are set on the underlying JS object, which is
       // not visible through the content task's Xray wrapper. Assert on the
@@ -114,9 +122,13 @@ add_task(async function test_nova_promo_renders() {
 
   await BrowserTestUtils.closeWindow(win);
   await doExperimentCleanup();
+  await SpecialPowers.popPrefEnv();
 });
 
 add_task(async function test_nova_promo_link_dispatches_action() {
+  await SpecialPowers.pushPrefEnv({
+    set: [["browser.nova.enabled", true]],
+  });
   let doExperimentCleanup =
     await setupMSExperimentWithMessage(novaPromoMessage());
 
@@ -137,9 +149,13 @@ add_task(async function test_nova_promo_link_dispatches_action() {
   BrowserTestUtils.removeTab(newTab);
   await BrowserTestUtils.closeWindow(win);
   await doExperimentCleanup();
+  await SpecialPowers.popPrefEnv();
 });
 
 add_task(async function test_nova_promo_button_renders_and_dispatches_action() {
+  await SpecialPowers.pushPrefEnv({
+    set: [["browser.nova.enabled", true]],
+  });
   let doExperimentCleanup = await setupMSExperimentWithMessage(
     novaPromoMessage({ promoLinkType: "button" })
   );
@@ -177,9 +193,13 @@ add_task(async function test_nova_promo_button_renders_and_dispatches_action() {
   BrowserTestUtils.removeTab(newTab);
   await BrowserTestUtils.closeWindow(win);
   await doExperimentCleanup();
+  await SpecialPowers.popPrefEnv();
 });
 
 add_task(async function test_nova_promo_dismiss() {
+  await SpecialPowers.pushPrefEnv({
+    set: [["browser.nova.enabled", true]],
+  });
   let doExperimentCleanup =
     await setupMSExperimentWithMessage(novaPromoMessage());
 
@@ -206,9 +226,13 @@ add_task(async function test_nova_promo_dismiss() {
   await BrowserTestUtils.closeWindow(win1);
   await BrowserTestUtils.closeWindow(win2);
   await doExperimentCleanup();
+  await SpecialPowers.popPrefEnv();
 });
 
 add_task(async function test_nova_promo_respects_impression_cap() {
+  await SpecialPowers.pushPrefEnv({
+    set: [["browser.nova.enabled", true]],
+  });
   const message = novaPromoMessage();
   message.frequency = { lifetime: 2 };
   let doExperimentCleanup = await setupMSExperimentWithMessage(message);
@@ -235,6 +259,7 @@ add_task(async function test_nova_promo_respects_impression_cap() {
 
   await BrowserTestUtils.closeWindow(win);
   await doExperimentCleanup();
+  await SpecialPowers.popPrefEnv();
 });
 
 add_task(
@@ -242,6 +267,9 @@ add_task(
     // The PB newtab is pre-rendered. If the promo is dismissed in one tab, the
     // handlePromoOnPreload() visibilitychange handler removes it from the
     // already-rendered tab when it becomes visible. See aboutPrivateBrowsing.js.
+    await SpecialPowers.pushPrefEnv({
+      set: [["browser.nova.enabled", true]],
+    });
     let doExperimentCleanup =
       await setupMSExperimentWithMessage(novaPromoMessage());
 
@@ -283,6 +311,7 @@ add_task(
 
     await BrowserTestUtils.closeWindow(win);
     await doExperimentCleanup();
+    await SpecialPowers.popPrefEnv();
   }
 );
 
@@ -292,6 +321,9 @@ add_task(async function test_nova_promo_is_hidden_until_it_has_content() {
   // guards that the `hidden` promo really is invisible to the user: previously
   // the styling ignored the `hidden` attribute, so an empty promo was shown
   // before its heading, message and link were filled in.
+  await SpecialPowers.pushPrefEnv({
+    set: [["browser.nova.enabled", true]],
+  });
   let doExperimentCleanup =
     await setupMSExperimentWithMessage(novaPromoMessage());
 
@@ -314,4 +346,5 @@ add_task(async function test_nova_promo_is_hidden_until_it_has_content() {
 
   await BrowserTestUtils.closeWindow(win);
   await doExperimentCleanup();
+  await SpecialPowers.popPrefEnv();
 });
