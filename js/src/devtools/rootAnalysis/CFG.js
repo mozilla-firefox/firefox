@@ -663,31 +663,6 @@ function expressionIsVariable(exp, variable)
     return exp.Kind == "Var" && sameVariable(exp.Variable, variable);
 }
 
-function referencedCSUName(type) {
-    if (type.Kind == "Pointer") {
-        return referencedCSUName(type.Type);
-    } else if (type.Kind == "CSU") {
-        return type.Name;
-    }
-}
-
-function containsGCPointer(ffg, type) {
-    if (type.Kind == "CSU") {
-        if (!(type.Name in ffg.typeInfo.AllGCPointers)) {
-            return false;
-        }
-    } else if (type.Kind == "Pointer") {
-        const pointeeType = type.Type;
-        if (pointeeType.Kind != "CSU" || !(pointeeType.Name in ffg.typeInfo.AllGCTypes)) {
-            return false;
-        }
-    } else {
-        // Not a GC pointer.
-        return false;
-    }
-    return true;
-}
-
 // Test to see if `exp` is simply the given variable or is a field of the given
 // variable that comprises the whole of the interesting parts of that variable's
 // type. The latter is to handle anonymous lambda closures that capture a single
@@ -720,15 +695,9 @@ function exprCoversVariable(ffg, exp, decl)
         return sameVariable(exp.Variable, decl.Variable);
     } else if (exp.Kind == "Fld") {
         // Treat x.f1.f2 = val as "setting" the variable x and overwriting its
-        // previous value if x and x.f1 have types with a single field
-        // containing GC pointers (because the assignment overwrites the only
-        // part of the variable we care about), *and* if x.f1.f2 has at least
-        // one GC pointer (if it has zero, then we're overwriting a different
-        // part of x.f1 that doesn't touch the GC pointer-containing part. If it
-        // has more than 1, that's fine; we may be overwriting multiple GC
-        // pointers at once). If any intervening type has multiple GC pointer
-        // fields, then it doesn't count (because the rest of that type isn't
-        // being overwritten).
+        // previous value if f1 is the only field of x holding GC pointers, and
+        // f2 is the only such field of x.f1 (because the assignment overwrites
+        // the only part of the variable we care about).
 
         // Only CSUs (classes/structs/unions) are eligible for this partial
         // assignment treatment.
@@ -736,41 +705,35 @@ function exprCoversVariable(ffg, exp, decl)
             return false;
         }
 
-        // Check that the innermost field assignment (eg x.f1.f2) is a GC
-        // pointer type, since otherwise we're overwriting the wrong field.
-        if (!containsGCPointer(ffg, exp.Field.Type)) {
-            return false;
-        }
+        // Only a single "level" of pointer (eg gc::Cell*, not gc::Cell or
+        // gc::Cell**) is interesting. With `struct { Cell* c; Cell** p }`,
+        // overwrites of `c` must be considered covering. If `p` were also
+        // considered, then the type would have two fields, and a single field
+        // write would never be seen to cover the whole value.
 
-        // Loop through each nested field access, other than the innermost, to
-        // check that there aren't any sibling fields containing GC pointers we
-        // are not overwriting.
-        let trail = exp;
-        let e = exp.Exp[0]; // Advance past the innermost field assignment (eg x.f1.f2 -> x.f1)
+        // The CFG nests x.f1.f2 as Fld(Fld(Var x, f1), f2), so collect the
+        // fields outermost-first.
+        const fields = [];
+        let e = exp;
         while (e.Kind == "Fld") {
-            const csu = referencedCSUName(e.Field.Type);
-            if (!csu || !(csu in ffg.typeInfo.SingleGCField)) {
-                return false;
-            }
-            trail = e;
+            fields.unshift(e.Field);
             e = e.Exp[0];
         }
 
-        // We also need to know that the original variable (`x` in the example)
-        // is a SingleGCField type, but the expression CFG does not contain its
-        // type. Fortunately, we know we're accessing a field, and field
-        // accesses contain the type of the Class/Struct/Union they are field
-        // accesses of, so the innermost expr with Kind="Fld" has the type.
-        if (trail && !(trail.Field.FieldCSU.Type.Name in ffg.typeInfo.SingleGCField)) {
+        // Is the innermost Var (x in x.f1.f2) the variable we care about?
+        if (e.Kind != "Var" || !sameVariable(e.Variable, decl.Variable)) {
             return false;
         }
 
-        // ...and now make sure `x` is the variable we care about in the first
-        // place. Note that `e` is the most deeply nested expression in the CFG,
-        // but it represents the outermost part of the `x.f1.f2` field access
-        // expression.
-        if (e.Kind != "Var" || !sameVariable(e.Variable, decl.Variable)) {
-            return false;
+        let level = 1;
+        for (const field of fields) {
+            const entry = ffg.typeInfo.SingleGCField[field.FieldCSU.Type.Name];
+            const candidates = entry && entry[level];
+            const interesting = candidates && candidates.find(([name]) => name == field.Name[0]);
+            if (!interesting) {
+                return false;
+            }
+            level = interesting[1];
         }
 
         return true;
@@ -1065,6 +1028,10 @@ function edgeEndsValueLiveRange(ffg, edge, decl, body)
             }
 
             // special-case: UniquePtr::reset() and similar.
+            //
+            // Known gap: reset() replaces only the stored pointer, so for a
+            // UniquePtr<T, D> whose deleter D holds GC pointers, those are
+            // still live afterwards but are treated as cleared.
             if (callee.Kind == 'Var' &&
                 type in resetterMethods &&
                 resetterMethods[type].has(callee.Variable.Name[1]))

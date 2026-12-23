@@ -182,6 +182,11 @@ struct CellContainer {
   CellContainer() { asm(""); }
 };
 
+struct CellDeleter {
+  Cell* owner;
+  void operator()(CellContainer* p) { delete p; }
+};
+
 void loopy() {
   Cell cell;
 
@@ -398,9 +403,7 @@ void safevals() {
     GC();
   }
 
-  // initialized to safe value. Known gap: currently reported as a hazard
-  // because the default constructor is inlined to a nested field store, which
-  // is not seen as initializing the whole variable.
+  // initialized to safe value.
   {
     std::unique_ptr<CellContainer> safe_std3;
     GC();
@@ -428,6 +431,32 @@ void safevals() {
     safe_std6->cell = &cell;
     JS_HAZ_VARIABLE_IS_GC_SAFE(safe_std6);
     GC();
+  }
+
+  // deleter holds a GC pointer, constructed with an out-of-line call.
+  {
+    std::unique_ptr<CellContainer, CellDeleter> unsafe_std7(nullptr,
+                                                            CellDeleter{&cell});
+    GC();
+  }
+
+  // deleter holds a GC pointer, with the default constructor inlined into a
+  // store to the stored pointer.
+  {
+    std::unique_ptr<CellContainer, CellDeleter> unsafe_std8;
+    unsafe_std8.get_deleter().owner = &cell;
+    GC();
+  }
+
+  // reset() replaces the stored pointer but not the deleter, which still holds
+  // a GC pointer across the GC and is used by the destructor. Known gap:
+  // currently not reported, because reset() is treated as clearing the whole
+  // value.
+  {
+    std::unique_ptr<CellContainer, CellDeleter> unsafe_std9(nullptr,
+                                                            CellDeleter{&cell});
+    GC();
+    unsafe_std9.reset(new CellContainer());
   }
 
   // Check JS_HAZ_CAN_RUN_SCRIPT annotation handling.
@@ -730,6 +759,14 @@ void partial_assignments() {
     A a2;
     void* vp;
   } aav1, aav2;
+  struct CellAndArray {
+    Cell* cell;
+    Cell* cells[2];
+  } caa1;
+  union CellOrArray {
+    Cell* cell;
+    Cell* cells[2];
+  } coa1;
 
   a1.cell = makecell();
   a2.cell = makecell();
@@ -766,6 +803,11 @@ void partial_assignments() {
   av2.a.cell = makecell();
   aav1.a1.cell = makecell();
   aav2.a2.cell = makecell();
+  caa1.cell = makecell();
+  caa1.cells[0] = makecell();
+  caa1.cells[1] = makecell();
+  coa1.cells[0] = makecell();
+  coa1.cells[1] = makecell();
 
   GC();
 
@@ -797,6 +839,8 @@ void partial_assignments() {
   av2.a.cell = makecell();
   aav1.a1.i = 7;
   aav2.a2.cell = makecell();
+  caa1.cell = makecell();  // hazard for caa1 - cells still live
+  coa1.cell = makecell();  // no hazard for coa1 - cells no longer active
 
   usecell(a1.cell);
   usecell(a2.cell);
@@ -825,6 +869,8 @@ void partial_assignments() {
   usecell(av2.a.cell);
   usecell(aav1.a1.cell);
   usecell(aav2.a2.cell);
+  usecell(caa1.cells[1]);
+  usecell(coa1.cell);
 }
 
 // Moving a value out of a variable reads it, so a GC between the variable's
