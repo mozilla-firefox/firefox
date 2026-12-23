@@ -6945,7 +6945,10 @@ void MacroAssemblerRiscv64::ByteSwap(Register dest, Register src,
     and_(dest, x0, x1);    // rd <- x0 & 0xFFFF0000FFFF0000
     srli(dest, dest, 16);  // rd <- x0 & (x1 << 16)) >> 16
     or_(x0, dest, x2);     // (x0 & x1) << 16 | (x0 & (x1 << 16)) >> 16;
+    // x2 is dead here, so let RV_li use it as a temporary.
+    temps.Release(x2);
     RV_li(x1, 0x00FF00FF00FF00FFl);
+    temps.Acquire(x2);
     and_(x2, x0, x1);  // x2 <- x0 & 0x00FF00FF00FF00FF
     slli(x2, x2, 8);   // x2 <- (x0 & x1) << 8
     slli(x1, x1, 8);   // x1 <- 0xFF00FF00FF00FF00
