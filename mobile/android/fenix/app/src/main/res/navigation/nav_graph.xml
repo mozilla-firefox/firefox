@@ -161,9 +161,6 @@
         android:id="@+id/action_global_trackingProtectionFragment"
         app:destination="@id/trackingProtectionFragment" />
     <action
-        android:id="@+id/action_global_trackingProtectionExceptionsFragment"
-        app:destination="@id/trackingProtectionExceptionsFragment" />
-    <action
         android:id="@+id/action_global_accountSettingsFragment"
         app:destination="@id/accountSettingsFragment"
         app:enterAnim="@anim/slide_in_right"
@@ -199,9 +196,6 @@
     <action
         android:id="@+id/action_global_addonDetailsFragment"
         app:destination="@id/addonDetailsFragment" />
-    <action
-        android:id="@+id/action_global_to_downloadAddonDialogFragment"
-        app:destination="@id/downloadAddonDialogFragment" />
 
     <action
         android:id="@+id/action_global_aiControlsFragment"
@@ -295,13 +289,6 @@
             android:name="startVoiceSearch"
             android:defaultValue="false"
             app:argType="boolean" />
-        <action
-            android:id="@+id/action_homeFragment_to_loginsListFragment"
-            app:destination="@id/savedLogins"
-            app:enterAnim="@anim/slide_in_right"
-            app:exitAnim="@anim/slide_out_left"
-            app:popEnterAnim="@anim/slide_in_left"
-            app:popExitAnim="@anim/slide_out_right" />
         <action
             android:id="@+id/action_homeFragment_to_shortcutsFragment"
             app:destination="@id/shortcutsFragment" />
@@ -435,9 +422,6 @@
             app:popEnterAnim="@anim/slide_in_left"
             app:popExitAnim="@anim/slide_out_right" />
         <action
-            android:id="@+id/action_browserFragment_to_webCompatReporterFragment"
-            app:destination="@id/webCompatReporterFragment" />
-        <action
             android:id="@+id/action_browserFragment_to_summarizationFragment"
             app:destination="@id/summarizationFragment" />
         <action
@@ -519,12 +503,6 @@
         <argument
             android:name="currentRoot"
             app:argType="string" />
-        <action
-            android:id="@+id/action_bookmarkFragment_self"
-            app:destination="@id/bookmarkFragment" />
-        <action
-            android:id="@+id/action_bookmarkFragment_to_bookmarkEditFragment"
-            app:destination="@id/bookmarkEditFragment" />
     </fragment>
 
     <fragment
@@ -583,12 +561,6 @@
         android:id="@+id/loginExceptionsFragment"
         android:name="org.mozilla.fenix.exceptions.login.LoginExceptionsFragment"
         android:label="@string/preferences_passwords_exceptions" />
-
-    <action
-            android:id="@+id/action_loginDetailFragment_to_savedLogins"
-            app:destination="@id/savedLogins"
-            app:popUpTo="@id/savedLoginsFragment"
-            app:popUpToInclusive="true"/>
 
     <fragment
         android:id="@+id/settingsFragment"
@@ -1630,13 +1602,7 @@
         app:startDestination="@id/savedLoginsFragment">
         <fragment
             android:id="@+id/savedLoginsFragment"
-            android:name="org.mozilla.fenix.settings.logins.fragment.SavedLoginsFragment">
-            <action
-                android:id="@+id/action_savedLoginsFragment_to_browserFragment"
-                app:destination="@id/browserFragment"
-                app:popUpTo="@id/settingsFragment"
-                app:popUpToInclusive="true" />
-        </fragment>
+            android:name="org.mozilla.fenix.settings.logins.fragment.SavedLoginsFragment" />
     </navigation>
 
     <dialog
