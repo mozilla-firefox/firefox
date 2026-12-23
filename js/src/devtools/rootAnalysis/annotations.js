@@ -30,6 +30,7 @@ var resetterMethods = {
     'mozilla::Maybe': new Set(["reset"]),
     'mozilla::UniquePtr': new Set(["reset"]),
     'js::UniquePtr': new Set(["reset"]),
+    'std::unique_ptr': new Set(["reset"]),
     'mozilla::dom::Nullable': new Set(["SetNull"]),
     'mozilla::dom::TypedArray_base': new Set(["Reset"]),
     'RefPtr': new Set(["forget"]),

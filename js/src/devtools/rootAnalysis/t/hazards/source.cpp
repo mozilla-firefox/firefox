@@ -390,8 +390,7 @@ void safevals() {
     use(unsafe_std1->cell);
   }
 
-  // reset() to safe value before the GC. Known gap: currently reported as a
-  // hazard because std::unique_ptr::reset is not a known resetter method.
+  // reset() to safe value before the GC.
   {
     std::unique_ptr<CellContainer> safe_std2(new CellContainer());
     safe_std2->cell = &cell;
