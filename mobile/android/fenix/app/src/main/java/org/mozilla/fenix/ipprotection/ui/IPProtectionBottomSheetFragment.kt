@@ -20,6 +20,7 @@ import mozilla.components.feature.ipprotection.store.IPProtectionAction
 import mozilla.components.lib.state.helpers.StoreProvider.Companion.fragmentStore
 import org.mozilla.fenix.NavGraphDirections
 import org.mozilla.fenix.components.accounts.FenixFxAEntryPoint
+import org.mozilla.fenix.ext.recordEventInNimbus
 import org.mozilla.fenix.ext.requireComponents
 import org.mozilla.fenix.ipprotection.store.IPProtectionPromptAction
 import org.mozilla.fenix.ipprotection.store.IPProtectionPromptPreferencesMiddleware
@@ -47,7 +48,9 @@ class IPProtectionBottomSheetFragment : BottomSheetDialogFragment() {
                             IPProtectionPromptPreferencesMiddleware(
                                 repository = requireComponents.ipProtectionPromptRepository
                             ),
-                            IPProtectionPromptTelemetryMiddleware(),
+                            IPProtectionPromptTelemetryMiddleware(
+                                recordNimbusEvent = { requireContext().recordEventInNimbus(it) }
+                            ),
                         ),
                 )
             }

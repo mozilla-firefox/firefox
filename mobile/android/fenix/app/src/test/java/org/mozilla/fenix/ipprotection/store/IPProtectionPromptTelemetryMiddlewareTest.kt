@@ -21,11 +21,14 @@ class IPProtectionPromptTelemetryMiddlewareTest {
 
     @get:Rule val gleanTestRule = FenixGleanTestRule(testContext)
 
+    private val nimbusEvents = mutableListOf<String>()
+
     @Test
     fun `WHEN the OnImpression action THEN the expected telemetry is recorded`() {
         assertNull(Vpn.onboardingShown.testGetValue())
 
         invokeMiddlewareWith(IPProtectionPromptAction.OnImpression(Surface.HOMEPAGE))
+        assertEquals(listOf("vpn.onboarding_shown"), nimbusEvents)
 
         assertNotNull(Vpn.onboardingShown.testGetValue())
         assertEventExtraData(Vpn.onboardingShown.testGetValue()!!.last().extra!!, Surface.HOMEPAGE)
@@ -36,6 +39,7 @@ class IPProtectionPromptTelemetryMiddlewareTest {
         assertNull(Vpn.getStartedTapped.testGetValue())
 
         invokeMiddlewareWith(IPProtectionPromptAction.OnGetStartedClicked(Surface.BROWSER))
+        assertEquals(listOf("vpn.onboarding_primary_button_tapped"), nimbusEvents)
 
         assertNotNull(Vpn.getStartedTapped.testGetValue())
         assertEventExtraData(Vpn.getStartedTapped.testGetValue()!!.last().extra!!, Surface.BROWSER)
@@ -46,6 +50,7 @@ class IPProtectionPromptTelemetryMiddlewareTest {
         assertNull(Vpn.onboardingNotNowTapped.testGetValue())
 
         invokeMiddlewareWith(IPProtectionPromptAction.OnNotNowClicked(Surface.HOMEPAGE))
+        assertEquals(listOf("vpn.onboarding_dismissed"), nimbusEvents)
 
         assertNotNull(Vpn.onboardingNotNowTapped.testGetValue())
         assertEventExtraData(Vpn.onboardingNotNowTapped.testGetValue()!!.last().extra!!, Surface.HOMEPAGE)
@@ -56,6 +61,7 @@ class IPProtectionPromptTelemetryMiddlewareTest {
         assertNull(Vpn.onboardingDismissed.testGetValue())
 
         invokeMiddlewareWith(IPProtectionPromptAction.OnPromptManuallyDismissed(Surface.BROWSER))
+        assertEquals(listOf("vpn.onboarding_dismissed"), nimbusEvents)
 
         assertNotNull(Vpn.onboardingDismissed.testGetValue())
         assertEventExtraData(Vpn.onboardingDismissed.testGetValue()!!.last().extra!!, Surface.BROWSER)
@@ -72,12 +78,14 @@ class IPProtectionPromptTelemetryMiddlewareTest {
             Vpn.onboardingBrowseWithProtectionTapped.testGetValue()!!.last().extra!!,
             Surface.HOMEPAGE,
         )
+        assertEquals(listOf("vpn.onboarding_learn_more_tapped"), nimbusEvents)
     }
 
     @Test
     fun `WHEN the OnPromptCreated action THEN no telemetry is recorded`() {
         invokeMiddlewareWith(IPProtectionPromptAction.OnPromptCreated)
 
+        assertEquals(emptyList<String>(), nimbusEvents)
         assertNull(Vpn.onboardingShown.testGetValue())
         assertNull(Vpn.getStartedTapped.testGetValue())
         assertNull(Vpn.onboardingNotNowTapped.testGetValue())
@@ -89,6 +97,7 @@ class IPProtectionPromptTelemetryMiddlewareTest {
     fun `WHEN the OnPromptDismissed action THEN no telemetry is recorded`() {
         invokeMiddlewareWith(IPProtectionPromptAction.OnPromptDismissed)
 
+        assertEquals(emptyList<String>(), nimbusEvents)
         assertNull(Vpn.onboardingShown.testGetValue())
         assertNull(Vpn.getStartedTapped.testGetValue())
         assertNull(Vpn.onboardingNotNowTapped.testGetValue())
@@ -97,7 +106,7 @@ class IPProtectionPromptTelemetryMiddlewareTest {
     }
 
     private fun invokeMiddlewareWith(action: IPProtectionPromptAction) {
-        IPProtectionPromptTelemetryMiddleware()(
+        IPProtectionPromptTelemetryMiddleware(recordNimbusEvent = nimbusEvents::add)(
             store = mockk(),
             next = {},
             action = action,

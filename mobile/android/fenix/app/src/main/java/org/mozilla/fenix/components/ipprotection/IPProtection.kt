@@ -26,6 +26,7 @@ import org.mozilla.fenix.Config
 import org.mozilla.fenix.R
 import org.mozilla.fenix.components.AppStore
 import org.mozilla.fenix.components.LogMiddleware
+import org.mozilla.fenix.ext.recordEventInNimbus
 import org.mozilla.fenix.ipprotection.IPProtectionAccountObserver
 import org.mozilla.fenix.ipprotection.store.DefaultIPProtectionRepository
 import org.mozilla.fenix.ipprotection.store.FenixIPProtectionEligibilityStorage
@@ -70,7 +71,7 @@ class IPProtection(
                         lazyAppStore = lazyAppStore,
                         messages = snackbarMessages,
                     ),
-                    IPProtectionTelemetryMiddleware(),
+                    IPProtectionTelemetryMiddleware(recordNimbusEvent = { context.recordEventInNimbus(it) }),
                     IPProtectionPreferencesMiddleware(preferences = ipProtectionRepository),
                     IPProtectionLocationMiddleware(repository = DefaultIPProtectionLocationRepository(context)),
                     engineMiddleware,

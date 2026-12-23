@@ -56,6 +56,8 @@ import:
               # See https://experimenter.info/mobile-behavioral-targeting for more info
               RECENTLY_PRINTED:  "'print_tapped'|eventLastSeen('Hours') <= 24"
               SECOND_HOMEPAGE_VIEW: "'home_screen_displayed'|eventSum('Years', 4, 0) >= 2"
+              HAS_SEEN_VPN_ONBOARDING: "'vpn.onboarding_shown'|eventSum('Years', 4, 0) >= 1"
+              HAS_USED_VPN: "'vpn.enabled_by_user'|eventSum('Years', 4, 0) >= 1"
               PERFORMED_A_SEARCH_AGAIN_RECENTLY: "'performed_search'|eventSum('Years', 4, 0) >= 2 && 'performed_search'|eventLastSeen('Minutes') < 1"
               FXA_CURRENTLY_SIGNED_IN: "is_fxa_signed_in == true"
               FXA_MORE_THAN_1_DEVICE: "fxa_connected_devices > 1"

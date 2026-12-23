@@ -5,21 +5,38 @@
 package org.mozilla.fenix.ui
 
 import android.content.Intent
+import androidx.test.platform.app.InstrumentationRegistry
+import mozilla.components.ExperimentalAndroidComponentsApi
 import mozilla.components.concept.sync.AuthType
 import mozilla.components.concept.sync.FxAEntryPoint
 import mozilla.components.concept.sync.OAuthAccount
 import mozilla.components.concept.sync.StatePersistenceCallback
+import mozilla.components.feature.ipprotection.store.IPProtectionAction
+import mozilla.components.feature.ipprotection.store.IPProtectionStore
+import mozilla.components.feature.ipprotection.store.state.ProxyRequest
+import mozilla.components.service.nimbus.messaging.FxNimbusMessaging
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+import org.mozilla.fenix.R
 import org.mozilla.fenix.components.TelemetryAccountObserver
 import org.mozilla.fenix.ext.components
+import org.mozilla.fenix.ext.recordEventInNimbus
 import org.mozilla.fenix.helpers.Experimentation
 import org.mozilla.fenix.helpers.FenixTestRule
 import org.mozilla.fenix.helpers.HomeActivityIntentTestRule
 import org.mozilla.fenix.helpers.RetryTestRule
 import org.mozilla.fenix.helpers.TestHelper.appContext
+import org.mozilla.fenix.ipprotection.store.IPProtectionPromptAction
+import org.mozilla.fenix.ipprotection.store.IPProtectionPromptState
+import org.mozilla.fenix.ipprotection.store.IPProtectionPromptState.PromptDetails
+import org.mozilla.fenix.ipprotection.store.IPProtectionPromptStore
+import org.mozilla.fenix.ipprotection.store.IPProtectionPromptTelemetryMiddleware
+import org.mozilla.fenix.ipprotection.store.IPProtectionTelemetryMiddleware
+import org.mozilla.fenix.ipprotection.store.Surface
+import org.mozilla.fenix.ipprotection.ui.IPProtectionBottomSheetFragment
 
+@OptIn(ExperimentalAndroidComponentsApi::class)
 class NimbusEventTest {
     @get:Rule(order = 0) val fenixTestRule: FenixTestRule = FenixTestRule()
 
@@ -48,6 +65,58 @@ class NimbusEventTest {
 
         Experimentation.withHelper {
             assertTrue(evalJexl("'sync_auth.sign_in'|eventSum('Days', 28, 0) > 0"))
+        }
+    }
+
+    @Test
+    fun givenVpnOnboardingSheetAppears_whenAppRecordsItsTelemetry_thenHasSeenVpnOnboardingTargetingIsTrue() {
+        IPProtectionPromptStore(
+                initialState = IPProtectionPromptState(PromptDetails.Regular(dataLimitGigabytes = 5)),
+                middleware =
+                    listOf(
+                        IPProtectionPromptTelemetryMiddleware(
+                            recordNimbusEvent = { appContext.recordEventInNimbus(it) }
+                        )
+                    ),
+            )
+            .dispatch(IPProtectionPromptAction.OnImpression(Surface.HOMEPAGE))
+
+        assertTriggerIsTrueForEventJustRecorded("HAS_SEEN_VPN_ONBOARDING", "vpn.onboarding_shown")
+    }
+
+    @Test
+    fun givenUserTurnsVpnOn_whenActivationRequestStarts_thenHasUsedVpnTargetingIsTrue() {
+        IPProtectionStore(
+                middleware =
+                    listOf(IPProtectionTelemetryMiddleware(recordNimbusEvent = { appContext.recordEventInNimbus(it) }))
+            )
+            .dispatch(
+                IPProtectionAction.ActivationAction.ProxyRequestStarted(ProxyRequest.Activate(countryCode = null))
+            )
+
+        assertTriggerIsTrueForEventJustRecorded("HAS_USED_VPN", "vpn.enabled_by_user")
+    }
+
+    @Test
+    fun givenVpnOnboardingSheetIsShownOnDevice_whenFragmentRecordsItsTelemetry_thenHasSeenVpnOnboardingTargetingIsTrue() {
+        val activity = homeActivityTestRule.activity
+        activity.runOnUiThread {
+            IPProtectionBottomSheetFragment.showPrompt(
+                fragment = activity.supportFragmentManager.findFragmentById(R.id.container)!!,
+                surface = Surface.HOMEPAGE,
+                promptDetails = PromptDetails.Regular(dataLimitGigabytes = 5),
+            )
+        }
+        InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+
+        assertTriggerIsTrueForEventJustRecorded("HAS_SEEN_VPN_ONBOARDING", "vpn.onboarding_shown")
+    }
+
+    private fun assertTriggerIsTrueForEventJustRecorded(triggerKey: String, eventId: String) {
+        val trigger = FxNimbusMessaging.features.messaging.value().triggers.getValue(triggerKey)
+
+        Experimentation.withHelper {
+            assertTrue(evalJexl("($trigger) && '$eventId'|eventLastSeen('Minutes') < 1"))
         }
     }
 }
