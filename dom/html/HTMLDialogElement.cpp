@@ -450,50 +450,54 @@ void HTMLDialogElement::ShowModal(Element* aSource, ErrorResult& aError) {
         "Dialog element is already an open popover.");
   }
 
-  // 6. If the result of firing an event named beforetoggle, using
-  // ToggleEvent, with the cancelable attribute initialized to true, the
-  // oldState attribute initialized to "closed", and the newState attribute
-  // initialized to "open" at subject is false, then return.
+  // 6. If the result of firing an event named beforetoggle, using ToggleEvent,
+  // with the cancelable attribute initialized to true, the oldState attribute
+  // initialized to "closed", the newState attribute initialized to "open", and
+  // the source attribute initialized to source at subject is false, then return.
   if (FireToggleEvent(u"closed"_ns, u"open"_ns, u"beforetoggle"_ns, aSource)) {
     return;
   }
 
   // 7. If subject has an open attribute, then return.
-  // 8. If subject is not connected, then return.
-  // 9. If subject is in the popover showing state, then return.
+  // 8. If subject's node document is not fully active, then return.
+  // https://github.com/whatwg/html/pull/13138
+  // TODO(keithamus): bug 2105686.
+  // 9. If subject is not connected, then return.
+  // 10. If subject is in the popover showing state, then return.
   if (Open() || !IsInComposedDoc() || IsPopoverOpen()) {
     return;
   }
 
-  // 10. Queue a dialog toggle event task given subject, "closed", and "open".
+  // 11. Queue a dialog toggle event task given subject, "closed", and "open".
   QueueToggleEventTask(aSource);
 
-  // 11. Add an open attribute to subject, whose value is the empty string.
+  // 12. Add an open attribute to subject, whose value is the empty string.
   SetOpen(true, aError);
 
-  // 12. Assert: subject's close watcher is not null.
+  // 13. Assert: subject's close watcher is not null.
   MOZ_ASSERT(mCloseWatcher, "ShowModal needs mCloseWatcher");
 
-  // 13. Set is modal of subject to true.
-  // 14. Set subject's node document to be blocked by the modal dialog subject.
-  // 15. If subject's node document's top layer does not already contain
+  // 14. Set is modal of subject to true.
+  // 15. Set subject's node document to be blocked by the modal dialog
+  // subject.
+  // 16. If subject's node document's top layer does not already contain
   // subject, then add an element to the top layer given subject.
   AddToTopLayerIfNeeded();
 
-  // 16. Set subject's previously focused element to the focused element.
+  // 17. Set subject's previously focused element to the focused element.
   StorePreviouslyFocusedElement();
 
-  // 17. Let document be subject's node document.
+  // 18. Let document be subject's node document.
 
-  // 18. Let hideUntil be the result of running topmost popover ancestor given
+  // 19. Let hideUntil be the result of running topmost popover ancestor given
   // subject, null, and false.
   RefPtr<Element> hideUntil = GetTopmostPopoverAncestor(nullptr, false);
 
-  // 19. Run hide popovers until given document, hideUntil, false, and true.
+  // 20. Run hide popovers until given document, hideUntil, false, and true.
   RefPtr<Document> doc = OwnerDoc();
   doc->HidePopoversUntil(hideUntil, false, true);
 
-  // 20. Run the dialog focusing steps given subject.
+  // 21. Run the dialog focusing steps given subject.
   FocusDialog();
 
   aError.SuppressException();
