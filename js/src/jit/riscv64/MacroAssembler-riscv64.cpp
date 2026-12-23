@@ -5173,10 +5173,10 @@ void MacroAssembler::wasmTruncateFloat32ToInt32(FloatRegister input,
     Trunc_w_s(output, input);
     Clear_if_nan_s(output, input);
   } else {
+    Trunc_l_s(output, input);
+
     UseScratchRegisterScope temps(this);
     Register scratch = temps.Acquire();
-
-    Trunc_l_s(output, input, scratch);
 
     // Sign extend lower 32 bits to test if the result isn't an Int32.
     move32SignExtendToPtr(output, scratch);
