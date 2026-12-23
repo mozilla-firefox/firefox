@@ -2344,8 +2344,7 @@ void* arena_t::MallocSmall(size_t aSize, bool aZero) {
       return nullptr;
     }
 
-    mStats.allocated_small += aSize;
-    mStats.operations++;
+    mStats.AllocateSmall(aSize);
   }
   if (!aZero) {
     ApplyZeroOrJunk(ret, aSize);
@@ -2373,8 +2372,7 @@ void* arena_t::MallocLarge(size_t aSize, bool aZero) {
     if (mNumDirty < num_dirty_before) {
       NotifyPageReuse();
     }
-    mStats.allocated_large += aSize;
-    mStats.operations++;
+    mStats.AllocateLarge(aSize);
   }
 
   if (!aZero) {
@@ -2443,8 +2441,7 @@ void* arena_t::PallocLarge(size_t aAlignment, size_t aSize, size_t aAllocSize) {
       NotifyPageReuse();
     }
 
-    mStats.allocated_large += aSize;
-    mStats.operations++;
+    mStats.AllocateLarge(aSize);
   }
   // Note that since Bug 1488780we don't attempt purge dirty memory on this code
   // path. In general there won't be dirty memory above the threshold after an
@@ -2812,8 +2809,7 @@ void arena_t::DallocSmall(arena_chunk_t* aChunk, void* aPtr,
   // perform different for different use cases and needs to be balanced with
   // the book-keeping overhead via measurements.
 
-  mStats.allocated_small -= size;
-  mStats.operations++;
+  mStats.FreeSmall(size);
 }
 
 void arena_t::DallocLarge(arena_chunk_t* aChunk, void* aPtr) {
@@ -2821,8 +2817,7 @@ void arena_t::DallocLarge(arena_chunk_t* aChunk, void* aPtr) {
   size_t pageind = (uintptr_t(aPtr) - uintptr_t(aChunk)) >> gPageSize2Pow;
   size_t size = aChunk->mPageMap[pageind].bits & ~gPageSizeMask;
 
-  mStats.allocated_large -= size;
-  mStats.operations++;
+  mStats.FreeLarge(size);
 
   DallocRun((arena_run_t*)aPtr, true);
 }
@@ -2962,8 +2957,7 @@ void arena_t::RallocShrinkLarge(arena_chunk_t* aChunk, void* aPtr, size_t aSize,
   {
     MaybeMutexAutoLock lock(mLock);
     TrimRunTail(aChunk, (arena_run_t*)aPtr, aOldSize, aSize, true);
-    mStats.allocated_large -= aOldSize - aSize;
-    mStats.operations++;
+    mStats.FreeLarge(aOldSize - aSize);
 
     purge_action = ShouldStartPurge();
   }
@@ -3006,8 +3000,7 @@ bool arena_t::RallocGrowLarge(arena_chunk_t* aChunk, void* aPtr, size_t aSize,
       aChunk->mPageMap[pageind + npages].bits =
           CHUNK_MAP_LARGE | CHUNK_MAP_ALLOCATED;
 
-      mStats.allocated_large += aSize - aOldSize;
-      mStats.operations++;
+      mStats.AllocateLarge(aSize - aOldSize);
       mMinimumNumDirty = std::min(mMinimumNumDirty, mNumDirty);
       if (mNumDirty < num_dirty_before) {
         NotifyPageReuse();
@@ -3193,8 +3186,7 @@ arena_t::~arena_t() {
 
   MOZ_RELEASE_ASSERT(!mLink.Left() && !mLink.Right(),
                      "Arena is still registered");
-  MOZ_RELEASE_ASSERT(!mStats.allocated_small && !mStats.allocated_large,
-                     "Arena is not empty");
+  MOZ_RELEASE_ASSERT(mStats.AllocatedBytes() == 0, "Arena is not empty");
   while (!mSpares.isEmpty()) {
     MOZ_ASSERT(mNumSpares != 0);
     arena_chunk_t* spare = mSpares.popFront();
@@ -4036,14 +4028,13 @@ inline void MozJemalloc::jemalloc_stats_internal(
       // "committed" counts dirty and allocated memory.
       arena_committed = arena->mStats.committed << gPageSize2Pow;
 
-      arena_allocated =
-          arena->mStats.allocated_small + arena->mStats.allocated_large;
+      arena_allocated = arena->mStats.AllocatedBytes();
 
       arena_dirty = arena->mNumDirty << gPageSize2Pow;
       arena_fresh = arena->mNumFresh << gPageSize2Pow;
       arena_madvised = arena->mNumMAdvised << gPageSize2Pow;
 
-      aStats->num_operations += arena->mStats.operations;
+      aStats->num_operations += arena->mStats.Operations();
 
       for (j = 0; j < NUM_SMALL_CLASSES; j++) {
         arena_bin_t* bin = &arena->mBins[j];

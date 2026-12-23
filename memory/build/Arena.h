@@ -21,7 +21,11 @@
 
 // ***************************************************************************
 // Statistics data structures.
-
+//
+// Note that some fields are read without a lock.  They are relaxed atomics
+// which is enough for correctness, but not consistency as reads may race
+// with stores,  this is intentional.  There's also no consistency between
+// gathering stats across arenas or huge allocations.
 struct arena_stats_t {
   // Number of bytes currently mapped.
   size_t mapped = 0;
@@ -29,13 +33,49 @@ struct arena_stats_t {
   // Current number of committed pages (non madvised/decommitted)
   size_t committed = 0;
 
+ private:
   // Per-size-category statistics.
-  size_t allocated_small = 0;
+  mozilla::Atomic<size_t, mozilla::Relaxed> allocated_small;
 
-  size_t allocated_large = 0;
+  mozilla::Atomic<size_t, mozilla::Relaxed> allocated_large;
 
   // The number of "memory operations" aka mallocs/frees.
-  uint64_t operations = 0;
+  mozilla::Atomic<uint64_t, mozilla::Relaxed> operations;
+
+ public:
+  size_t AllocatedBytes() const { return allocated_small + allocated_large; }
+
+  uint64_t Operations() const { return operations; }
+
+  // Because these values are only updated with the lock the
+  // read-modify-write operations provided by atomics are unnecessary.
+  // So operations like:
+  //
+  //  operations++;
+  //
+  // Are instead written as:
+  //
+  //  operations = operations + 1;
+  //
+  // So the read and write are not in the same atomic operation.  On x86_64
+  // they will be compiled to a single non-locked instruction.
+  //
+  // That is why the atomic variables themselves are private class members
+  // and only accessed through these methods.
+
+  void AllocateSmall(ptrdiff_t aSize) {
+    allocated_small = allocated_small + aSize;
+    operations = operations + 1;
+  }
+
+  void AllocateLarge(ptrdiff_t aSize) {
+    allocated_large = allocated_large + aSize;
+    operations = operations + 1;
+  }
+
+  void FreeSmall(size_t aSize) { AllocateSmall(-ptrdiff_t(aSize)); }
+
+  void FreeLarge(size_t aSize) { AllocateLarge(-ptrdiff_t(aSize)); }
 };
 
 // Describe size classes to which allocations are rounded up to.
@@ -273,12 +313,12 @@ struct arena_t : public BaseAllocClass {
 
   // We can read the allocated counts from mStats without a lock:
   size_t AllocatedBytes() const MOZ_NO_THREAD_SAFETY_ANALYSIS {
-    return mStats.allocated_small + mStats.allocated_large;
+    return mStats.AllocatedBytes();
   }
 
   // We can read the operations field from mStats without a lock:
   uint64_t Operations() const MOZ_NO_THREAD_SAFETY_ANALYSIS {
-    return mStats.operations;
+    return mStats.Operations();
   }
 
  private:
