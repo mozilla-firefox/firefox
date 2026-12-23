@@ -2908,12 +2908,11 @@ static bool HasBlockChildren(const nsBlockFrame* aFrame) {
   return false;
 }
 
-static bool ShouldClamp(bool aShouldClamp, const nsBlockFrame* aThisFrame,
-                        const nsBlockFrame* aLineClampRoot) {
+static bool ShouldClamp(bool aShouldClamp, const nsBlockFrame* aThisFrame) {
   // We can safely apply line-clamp on the first reflow if this block has no
   // descendants whose margins must be computed.
   return aShouldClamp ||
-         (aThisFrame == aLineClampRoot && !HasBlockChildren(aThisFrame));
+         (IsLineClampRoot(aThisFrame) && !HasBlockChildren(aThisFrame));
 }
 
 nscoord nsBlockFrame::ComputeFinalSize(const ReflowInput& aReflowInput,
@@ -3005,10 +3004,10 @@ nscoord nsBlockFrame::ComputeFinalSize(const ReflowInput& aReflowInput,
     // margin value.
     // If `line-clamp: auto` is involved, we wait until the second reflow to
     // apply line-clamp
-    nsBlockFrame* lineClampRoot = GetLineClampRoot();
     aState.mFlags.mDoApplyLineClamp =
-        ShouldClamp(aState.mFlags.mDoApplyLineClamp, this, lineClampRoot);
+        ShouldClamp(aState.mFlags.mDoApplyLineClamp, this);
     if (aState.mFlags.mDoApplyLineClamp) {
+      nsBlockFrame* lineClampRoot = GetLineClampRoot();
       const auto numberedLineClampTarget =
           FindLineClampNumberedTarget(lineClampRoot);
 
@@ -3067,10 +3066,10 @@ nscoord nsBlockFrame::ComputeFinalSize(const ReflowInput& aReflowInput,
     const nscoord contentBSize = blockEndEdgeOfChildren - bpBStart;
     nscoord autoBSize =
         aReflowInput.ApplyMinMaxBSize(contentBSize, aState.mConsumedBSize);
-    nsBlockFrame* lineClampRoot = GetLineClampRoot();
     aState.mFlags.mDoApplyLineClamp =
-        ShouldClamp(aState.mFlags.mDoApplyLineClamp, this, lineClampRoot);
+        ShouldClamp(aState.mFlags.mDoApplyLineClamp, this);
     if (aState.mFlags.mDoApplyLineClamp) {
+      nsBlockFrame* lineClampRoot = GetLineClampRoot();
       const auto numberedLineClampTarget =
           FindLineClampNumberedTarget(lineClampRoot);
 
