@@ -16,19 +16,21 @@
   <!-- The default content description (not visible, for screen readers etc.): Cross trailing icon button in TextField used to clear input. -->
   <string name="text_field_cross_trailing_icon_default_content_description">Мәтінді тазарту</string>
   <!-- Announcement made by the screen reader when the progress bar is shown and a page is loading -->
-  <string name="mozac_compose_base_progress_loading">Жүктелу</string>
+  <string name="mozac_compose_base_progress_loading">Жүктелуде</string>
   <!-- Content description for the dismiss icon of a Snackbar -->
-  <string name="mozac_compose_base_snackbar_dismiss_content_description">Хабарламаны елемеу</string>
+  <string name="mozac_compose_base_snackbar_dismiss_content_description">Хабарламаны жабу</string>
   <!-- Content description for the close icon of a Banner -->
   <string name="mozac_compose_base_close_button_content_description">Жабу</string>
   <!-- Content description (not visible, for screen readers etc.): Description for the close button of a Contextual Feature Recommendation tooltip. -->
-  <string name="mozac_compose_base_cfr_dismiss_button_content_description">Елемеу</string>
+  <string name="mozac_compose_base_cfr_dismiss_button_content_description">Жабу</string>
+  <!-- Content description (not visible, for screen readers etc.): Description for the button in the top bar of a settings sub-screen. When tapped, the app exits the current sub-screen and takes the user up one level to the parent screen. -->
+  <string name="mozac_compose_base_top_app_bar_navigate_up_content_description">Жоғары деңгейге өту</string>
   <!-- Title shown in the dialog that lists every clickable link inside a LinkText composable when the text contains more than one link. -->
-  <string name="mozac_compose_base_link_text_links_title">Сiлтемелер</string>
+  <string name="mozac_compose_base_link_text_links_title">Сілтемелер</string>
   <!-- Announcement appended to the LinkText content description so screen readers know that interactive links are present in the text. -->
   <string name="mozac_compose_base_link_text_links_available">Сілтемелер қолжетімді</string>
   <!-- Label for the button that dismisses the LinkText links dialog without selecting a link. -->
-  <string name="mozac_compose_base_link_text_dismiss">Елемеу</string>
+  <string name="mozac_compose_base_link_text_dismiss">Жабу</string>
   <!--
     Accessibility services actions labels. These will be appended to accessibility actions like "Double tap to.." but not by or applications but by services like Talkback.
 
@@ -38,7 +40,7 @@
   <!-- Current state for elements that can be collapsed if interacting with them. Talkback will dictate this after a state change. -->
   <string name="mozac_compose_base_a11y_state_label_collapsed">бүктелген</string>
   <!-- Action label for elements that can be expanded if interacting with them. Talkback will append this to say "Double tap to expand". -->
-  <string name="mozac_compose_base_a11y_action_label_expand">жазық қылу</string>
+  <string name="mozac_compose_base_a11y_action_label_expand">жаю</string>
   <!-- Current state for elements that can be expanded if interacting with them. Talkback will dictate this after a state change. -->
-  <string name="mozac_compose_base_a11y_state_label_expanded">жазық етілген</string>
+  <string name="mozac_compose_base_a11y_state_label_expanded">жайылған</string>
 </resources>

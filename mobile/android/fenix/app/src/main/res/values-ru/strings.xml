@@ -57,6 +57,8 @@
   <string name="tab_manager_empty_synced_tabs_page_header">Захватывайте вкладки с любого устройства</string>
   <!-- The supplementary text displayed on the synced tabs page when the user is not logged into an account. -->
   <string name="tab_manager_empty_synced_tabs_page_description">Войдите, чтобы управлять синхронизированными вкладками со всех ваших устройств.</string>
+  <!-- Message displayed on the synced tabs section, displayed when the view is empty because the user is not signed in. Signing in populates the section with the list of tabs open on the user's other devices. -->
+  <string name="tab_manager_empty_synced_tabs_page_description_2">Войдите для просмотра открытых вкладок с ваших устройств.</string>
   <!-- The action text displayed on the synced tabs page when the user is not logged into an account, prompting the user to sign into their account. When clicked, it takes the user to the account sign-in flow. -->
   <string name="tab_manager_empty_synced_tabs_page_sign_in_cta">Войти</string>
   <!-- Text for the button used to show all stories -->
@@ -157,6 +159,8 @@
   <string name="recent_tabs_show_all">Показать все</string>
   <!-- Text for button in synced tab card that opens synced tabs tray -->
   <string name="recent_tabs_see_all_synced_tabs_button_text">Все облачные вкладки</string>
+  <!-- Text for the button in Synced tabs banner, displayed on the homepage. Tapping it opens the list of tabs open on the user's other devices. -->
+  <string name="recent_tabs_view_open_tabs_from_other_devices">Просмотр открытых вкладок с других устройств</string>
   <!-- Accessibility description for device icon used for recent synced tab -->
   <string name="recent_tabs_synced_device_icon_content_description">Облачное устройство</string>
   <!-- Text for the dropdown menu to remove a recent synced tab from the homescreen -->
@@ -1210,6 +1214,12 @@
   <string name="preferences_sync_category">Выберите, что синхронизировать</string>
   <!-- Preference category for sync controls -->
   <string name="preferences_category_sync">Синхронизированные данные</string>
+  <!-- Title of the section in account settings that lists the types of data (bookmarks, history, passwords...) the user can choose to sync. These choices only apply to the current device. -->
+  <string name="preferences_category_sync_2">Управляйте тем, что синхронизируется на этом устройстве</string>
+  <!-- Body of the sync update banner in account settings. Explains that the user's sync preferences affect only the current device. -->
+  <string name="per_device_sync_notice_message">Ваши настройки синхронизации теперь применимы только к этому устройству.</string>
+  <!-- Link in the sync update banner that opens a support page about how Sync choices work across devices. -->
+  <string name="per_device_sync_notice_learn_more">Подробнее</string>
   <!-- Preference title for the toggle that allows user to turn sync on or off for the device they are on -->
   <string name="preferences_enable_sync_title">Синхронизировать это устройство</string>
   <!-- Preference summary for the toggle that turns sync on or off for the device, shown when sync is on. -->
@@ -2684,8 +2694,12 @@
   <string name="preference_summary_delete_browsing_data_on_quit_2">Автоматически удаляет данные просмотра сети, когда вы выбираете «Выйти» в главном меню</string>
   <!-- Title text of a delete browsing data dialog. -->
   <string name="delete_history_prompt_title">Промежуток времени для удаления</string>
+  <!-- Title of the confirmation dialog shown when the user deletes history. The dialog lets users pick a time range to delete. -->
+  <string name="delete_history_prompt_title_2">Очистить историю?</string>
   <!-- Body text of a delete browsing data dialog. -->
   <string name="delete_history_prompt_body_2">Удаляет историю (включая историю, синхронизированную с другими устройствами)</string>
+  <!-- Message of the confirmation dialog shown when the user deletes history. History is also deleted on the user's other synced devices. %s is the name of the app (for example "Firefox"). -->
+  <string name="delete_history_prompt_body_3">Это действие удалит историю из %s, включая историю, синхронизированную с другими устройствами.</string>
   <!-- Radio button in the delete browsing data dialog to delete history items for the last hour. -->
   <string name="delete_history_prompt_button_last_hour">За последний час</string>
   <!-- Radio button in the delete browsing data dialog to delete history items for today and yesterday. -->
@@ -2694,6 +2708,8 @@
   <string name="delete_history_prompt_button_everything">Всё</string>
   <!-- Dialog message to the user asking to delete browsing data. %s is the name of the app (for example "Firefox"). -->
   <string name="delete_browsing_data_prompt_message_3">%s удалит выбранные данные просмотра сети.</string>
+  <!-- Message of the confirmation dialog shown when the user deletes the browsing data selected in the "Delete browsing data" settings. -->
+  <string name="delete_browsing_data_prompt_message_4">Удалить выбранные данные веб-сёрфинга?</string>
   <!-- Text for the cancel button for the data deletion dialog -->
   <string name="delete_browsing_data_prompt_cancel">Отмена</string>
   <!-- Text for the allow button for the data deletion dialog -->
@@ -2746,6 +2762,8 @@
   <string name="sign_out_dialog_title">Выйти из аккаунта?</string>
   <!-- Body of the confirmation dialog shown when the user signs out of their account -->
   <string name="sign_out_dialog_message">Синхронизированные данные остаются сохранёнными в вашем аккаунте.</string>
+  <!-- Message of the confirmation dialog shown when the user signs out of their account. %s is the name of the app (for example "Firefox"). -->
+  <string name="sign_out_dialog_message_2">%s перестанет синхронизировать это устройство с вашим аккаунтом. Данные просмотра останутся на устройстве.</string>
   <!-- Text for the primary action button of the confirmation dialog shown when the user signs out of their account -->
   <string name="sign_out_dialog_confirm_button">Выйти</string>
   <!-- Option to continue signing out of account shown in confirmation dialog to sign out of account -->
@@ -3143,6 +3161,12 @@
   <string name="saved_logins_menu_dropdown_chevron_icon_content_description_2">Меню сортировки паролей</string>
   <!-- Label for button to import passwords from file. -->
   <string name="passwords_import_menu_button">Импортировать из файла</string>
+  <!-- Snackbar message shown when password import finished successfully -->
+  <string name="passwords_import_snackbar_success">Импорт выполнен успешно</string>
+  <!-- Snackbar message shown when password import fails (general error, no specific reason provided) -->
+  <string name="passwords_import_snackbar_failure_general">Не удалось импортировать пароли. Повторите попытку.</string>
+  <!-- Snackbar message shown when password import fails when the format of the import file is not supported -->
+  <string name="passwords_import_snackbar_failure_unsupported_type">Не удалось импортировать пароли. Этот формат файла не поддерживается.</string>
   <!--
     Email Masks
 
@@ -3388,6 +3412,8 @@
   <string name="credit_cards_delete_card_button">Удалить карту</string>
   <!-- The text for the confirmation message of "Delete card" dialog -->
   <string name="credit_cards_delete_dialog_confirmation_2">Удалить карту?</string>
+  <!-- Message of the confirmation dialog shown when the user deletes a saved payment card. This card is also deleted on the user's other synced devices. %s is the name of the app (for example "Firefox"). -->
+  <string name="credit_cards_delete_dialog_confirmation_3">Удалить эту карту из %s на всех синхронизированных устройствах?</string>
   <!-- The text for the positive button on "Delete card" dialog -->
   <string name="credit_cards_delete_dialog_button">Удалить</string>
   <!-- The title for the "Save" menu item for saving a credit card -->
@@ -3502,6 +3528,8 @@
   <string name="addresses_cancel_button">Отмена</string>
   <!-- The title for the "Delete address" confirmation dialog -->
   <string name="addressess_confirm_dialog_message_2">Удалить этот адрес?</string>
+  <!-- Message of the confirmation dialog shown when the user deletes a saved address. The address is also deleted on the user's other synced devices. %s is the name of the app (for example "Firefox"). -->
+  <string name="addresses_confirm_dialog_message_3">Удалить этот адрес из %s на всех синхронизированных устройствах?</string>
   <!-- The text for the positive button on "Delete address" dialog -->
   <string name="addressess_confirm_dialog_ok_button">Удалить</string>
   <!-- The text for the negative button on "Delete address" dialog -->
@@ -3570,6 +3598,8 @@
   <string name="browser_menu_remove_from_shortcuts">Удалить из ярлыков</string>
   <!-- Message in delete confirmation dialog for password -->
   <string name="login_deletion_confirmation_2">Вы уверены, что хотите удалить этот пароль?</string>
+  <!-- Message of the confirmation dialog shown when the user deletes a saved password. The password is also deleted on the user's other synced devices. %s is the name of the app (for example "Firefox"). -->
+  <string name="login_deletion_confirmation_3">Удалить этот пароль из %s на всех синхронизированных устройствах?</string>
   <!-- The page title for editing a saved password. -->
   <string name="edit_2">Изменить пароль</string>
   <!-- The page title for adding new password. -->
@@ -3604,6 +3634,8 @@
   <string name="synced_tabs_reauth">Пожалуйста, авторизуйтесь повторно.</string>
   <!-- Text displayed when user has disabled tab syncing in Firefox Sync Account -->
   <string name="synced_tabs_enable_tab_syncing">Пожалуйста, включите синхронизацию вкладок.</string>
+  <!-- Message on the synced tabs page of the tabs tray, shown when the user has turned off tab syncing on this device. -->
+  <string name="synced_tabs_tab_syncing_off">Синхронизация вкладок отключена.</string>
   <!-- Text displayed when user has no tabs that have been synced -->
   <string name="synced_tabs_no_tabs" tools:ignore="BrandUsage">На ваших других устройствах в Firefox не открыто ни одной вкладки.</string>
   <!-- Text displayed in the synced tabs screen when a user is not signed in to Firefox Sync describing Synced Tabs -->

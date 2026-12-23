@@ -1209,6 +1209,8 @@
   <string name="preferences_sync_category">Nelerin eşitleneceğini seçin</string>
   <!-- Preference category for sync controls -->
   <string name="preferences_category_sync">Eşitlenen veriler</string>
+  <!-- Link in the sync update banner that opens a support page about how Sync choices work across devices. -->
+  <string name="per_device_sync_notice_learn_more">Daha fazla bilgi al</string>
   <!-- Preference title for the toggle that allows user to turn sync on or off for the device they are on -->
   <string name="preferences_enable_sync_title">Bu cihazı eşitle</string>
   <!-- Preference summary for the toggle that turns sync on or off for the device, shown when sync is on. -->

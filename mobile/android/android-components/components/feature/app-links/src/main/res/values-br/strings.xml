@@ -33,6 +33,8 @@
   <string name="mozac_feature_applinks_view_details">Gwelout ar munudoù</string>
   <!-- The label for the expandable section when details are shown -->
   <string name="mozac_feature_applinks_hide_details">Kuzhat ar munudoù</string>
+  <!-- The label for the source URL in the details section -->
+  <string name="mozac_feature_applinks_source_url">URL tarzh</string>
   <!-- The label for the destination URL in the details section -->
   <string name="mozac_feature_applinks_destination_url">URL pal</string>
   <!-- The text shown when there is no Firefox URL -->

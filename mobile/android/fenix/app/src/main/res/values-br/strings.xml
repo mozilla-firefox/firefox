@@ -35,6 +35,8 @@
   <string name="tab_search_hint">Klask en ivinelloù</string>
   <!-- Placeholder text shown in the search bar when using application search engines -->
   <string name="application_search_hint">Skrivit gerioù ar c’hlask</string>
+  <!-- The header text displayed on the private tabs page when no private tabs are open -->
+  <string name="tab_manager_empty_private_tabs_page_header">Merdeiñ prevez</string>
   <!-- The header text displayed on the normal tabs page when no normal tabs are open -->
   <string name="tab_manager_empty_normal_tabs_page_header">Krouiñ un ivinell nevez evit kregiñ da glask</string>
   <!-- Tab tray multi select title in app bar. %1$d is the number of tabs selected -->
@@ -49,8 +51,12 @@
   <string name="tab_tray_select_collection">Diuzañ an dastumad</string>
   <!-- Content description for close button while in multiselect mode in tab tray -->
   <string name="tab_tray_close_multiselect_content_description">Kuitaat ar mod lies-diuzañ</string>
+  <!-- Message displayed on the synced tabs section, displayed when the view is empty because the user is not signed in. Signing in populates the section with the list of tabs open on the user's other devices. -->
+  <string name="tab_manager_empty_synced_tabs_page_description_2">Kennaskit da welet an ivinelloù digor war ho trevnadoù.</string>
   <!-- The action text displayed on the synced tabs page when the user is not logged into an account, prompting the user to sign into their account. When clicked, it takes the user to the account sign-in flow. -->
   <string name="tab_manager_empty_synced_tabs_page_sign_in_cta">Kennaskañ</string>
+  <!-- Text for the button used to show all stories -->
+  <string name="homepage_all_stories">An holl bennadoù</string>
   <!--
     Home - Bookmarks
 
@@ -63,6 +69,12 @@
   <string name="home_bookmarks_menu_item_remove">Dilemel</string>
   <!-- About content. %1$s is the name of the app (for example "Firefox"). -->
   <string name="about_content" tools:ignore="BrandUsage">Gant Mozilla eo produet %1$s.</string>
+  <!--
+    Private Browsing
+
+    Text to be announced by the accessibility service to inform the user that the private browsing mode is currently active.
+  -->
+  <string name="private_browsing_a11y_session_announcement">Estez merdeiñ prevez</string>
   <!--
     True Private Browsing Mode
 
@@ -126,6 +138,12 @@
   <string name="home_screen_shortcut_app_icon">Arlun an arload</string>
   <!-- Shortcut action to open uninstall survey -->
   <string name="home_screen_shortcut_uninstall_survey">Distaliañ, perak?</string>
+  <!--
+    Recent Tabs
+
+    Header text on the homescreen for continuing to browse the most recent browser tab
+  -->
+  <string name="recent_tabs_header_2">Kenderc’hel</string>
   <!-- Button text for showing all the tabs in the tabs tray -->
   <string name="recent_tabs_show_all">Diskouez pep tra</string>
   <!-- Text for button in synced tab card that opens synced tabs tray -->
@@ -153,6 +171,18 @@
   <string name="recently_visited_menu_item_remove">Dilemel</string>
   <!-- Content description for the button which navigates the user to show all of their history. -->
   <string name="past_explorations_show_all_content_description_2">Diskouez an holl verdeadennoù kent</string>
+  <!-- Alert message shown in the "Edit menu items" screen when the user tries to hide the last item shown in a menu section, which would leave the section empty. -->
+  <string name="edit_menu_items_section_cannot_be_empty">Ar gevrenn ne c’hall ket bezañ goullo</string>
+  <!-- Customize menu screen - Accessibility description - name of the menu section that groups the page tools (Bookmark page, Find in page, Desktop site, Extensions, etc.). Read aloud after "Section", followed by the tool names ("Section “Tools”: Bookmark page, Find in page…"). -->
+  <string name="browser_menu_section_tools">Ostilhoù</string>
+  <!-- Customize menu screen - Accessibility description - name of the menu section that groups the History, Bookmarks, Downloads and Passwords items. Read aloud after "Section", followed by the item names ("Section “Library”: History, Bookmarks, Downloads, Passwords"). -->
+  <string name="browser_menu_section_library">Levraoueg</string>
+  <!-- Customize menu screen - Accessibility description - name of the menu section that groups the Sign in and Settings items. Read aloud after "Section", followed by the item names ("Section “Accounts and settings”: Sign in, Settings"). -->
+  <string name="browser_menu_section_accounts_and_settings">Kontoù hag arventennoù</string>
+  <!-- Customize menu screen - Accessibility description - name of the menu section that groups the New tab and New private tab actions. Read aloud after "Section", followed by the action names ("Section “New tab”: New tab, New private tab"). -->
+  <string name="browser_menu_section_new_tab">Ivinell nevez</string>
+  <!-- Primary button on the menu reset dialog. Tapping it removes all user customizations. -->
+  <string name="menu_customize_reset_dialog_reset">Adderaouekaat</string>
   <!-- Secondary button on the menu reset dialog. Tapping it cancels the reset process and preserves all user-made customizations. -->
   <string name="menu_customize_reset_dialog_cancel">Nullañ</string>
   <!-- Content description (not visible, for screen readers etc.): Navigate backward (browsing history) -->
@@ -234,6 +264,8 @@
   <string name="browser_close_main_menu_handlebar_content_description">Serriñ al lañser</string>
   <!-- Content description (not visible, for screen readers etc.) for bottom sheet handlebar custom tab menu. -->
   <string name="browser_custom_tab_menu_handlebar_content_description">Serriñ panell al lañser ivinelloù personelaet</string>
+  <!-- URL bar indicator shown on a cached version of the website, when the tab is reloading, but the content is not live yet -->
+  <string name="browser_toolbar_cached_page_indicator">Er grubuilh</string>
   <!-- Browser menu label that bookmarks the currently visited page -->
   <string name="browser_menu_bookmark_this_page_2">Ouzhpennañ ar bajenn-mañ er sinedoù</string>
   <!-- Browser menu label that navigates to the edit bookmark screen for the current bookmarked page -->
@@ -280,6 +312,14 @@
     Content description for the translate page toolbar button that opens the translations dialog when no translation has occurred.
   -->
   <string name="browser_toolbar_translate">Treiñ ar bajenn</string>
+  <!--
+    Translation Toolbar
+
+    Translation toolbar label that is displayed when the current page has been translated by the translation feature.
+    %1$s is the name of the language that is displayed in the original page. (For example: English)
+    %2$s is the name of the language which the page was translated to. (For example: French)
+  -->
+  <string name="translation_toolbar_translated_from_and_to" tools:ignore="UnusedResources">Troet diwar ar %1$s e %2$s</string>
   <!--
     Page summaries
 
@@ -343,6 +383,8 @@
   <string name="search_engine_selector_content_description">%s: diuzer lusker klask</string>
   <!-- Text for the snackbar shown to confirm the deletion of a single browsing history item. %1$s is the shortened URL of the deleted history entry or the the actual deleted search term. Only one such item is deleted at a time. -->
   <string name="search_suggestions_delete_history_item_snackbar">Dilemel %1$s eus ar roll istor</string>
+  <!-- Button in the app links prompt that keeps the user in the browser instead of opening the external app. %1$s is the name of the app (for example "Firefox"). -->
+  <string name="applinks_prompt_negative_button">Chom e %1$s</string>
   <!--
     Home onboarding
 
@@ -370,10 +412,19 @@
   <!-- Terms of service onboarding title card label. 'Firefox' intentionally hardcoded here -->
   <string name="onboarding_welcome_to_firefox" tools:ignore="BrandUsage">Donemat e Firefox</string>
   <!--
+    Terms of use (ToU) first body text. %1$s is replaced by an active link,
+    using onboarding_redesign_tou_body_one_link_text as text (“Firefox Terms of Use”).
+  -->
+  <string name="onboarding_redesign_tou_body_one" tools:ignore="UnusedResources">Ma kendalc’hit ec’h asantit d’an %1$s.</string>
+  <!-- Used as text for the link in onboarding_redesign_tou_body_one. -->
+  <string name="onboarding_redesign_tou_body_one_link_text" tools:ignore="BrandUsage,UnusedResources">Termenoù implij Firefox</string>
+  <!--
     Terms of use (ToU) second body text. 'Firefox' is intentionally hardcoded.
     %1$s is replaced by an active link, using onboarding_redesign_tou_body_two_link_text as text (“Privacy Notice”).
   -->
   <string name="onboarding_redesign_tou_body_two" tools:ignore="BrandUsage,UnusedResources">Firefox a ziwall ho puhez prevez. Deskit hiroc’h en hor %1$s.</string>
+  <!-- Used as text for the link in onboarding_redesign_tou_body_two. -->
+  <string name="onboarding_redesign_tou_body_two_link_text" tools:ignore="UnusedResources">Evezhiadennoù a-fet buhez prevez</string>
   <!-- Used as text for the link in onboarding_redesign_tou_body_three. -->
   <string name="onboarding_redesign_tou_body_three_link_text" tools:ignore="UnusedResources">Merañ an arventennoù</string>
   <!-- Terms of use (ToU) onboarding page continue button label. -->
@@ -400,6 +451,11 @@
   <string name="nova_onboarding_negative_button">Diwezhatoc’h</string>
   <!-- "Skip" onboarding button. -->
   <string name="nova_onboarding_skip_button">Tremen e-bioù</string>
+  <!--
+    Terms of use (ToU) onboarding body line one.
+    %1$s is replaced by an active link, using nova_onboarding_tou_body_line_1_link_text as text (“Firefox Terms of Use”).
+  -->
+  <string name="nova_onboarding_tou_body_line_1">Ma kendalc’hit ec’h asantit d’an %1$s.</string>
   <!-- Terms of use (ToU) onboarding body line one link text for nova_onboarding_tou_body_line_1. 'Firefox' is intentionally hardcoded. -->
   <string name="nova_onboarding_tou_body_line_1_link_text" tools:ignore="BrandUsage">Termenoù implij Firefox</string>
   <!--
@@ -407,8 +463,12 @@
     %1$s is replaced by an active link, using nova_onboarding_tou_body_line_2_link_text as text (“Privacy Notice”).
   -->
   <string name="nova_onboarding_tou_body_line_2" tools:ignore="BrandUsage">Firefox a ziwall ho puhez prevez. Deskit hiroc’h en hor %1$s.</string>
+  <!-- Terms of use (ToU) onboarding body line two link text for nova_onboarding_tou_body_line_2. -->
+  <string name="nova_onboarding_tou_body_line_2_link_text">Evezhiadennoù a-fet buhez prevez</string>
   <!-- Terms of use (ToU) onboarding body line three link text for nova_onboarding_tou_body_line_3. -->
   <string name="nova_onboarding_tou_body_line_3_link_text">Merañ an arventennoù</string>
+  <!-- "Set to default" onboarding title. -->
+  <string name="nova_onboarding_set_to_default_title" tools:ignore="UnusedResources">Lavarit kenavo d’an heulierien spontus</string>
   <!-- "Set to default" onboarding button. -->
   <string name="nova_onboarding_set_to_default_button">Lakaat da verdeer dre ziouer</string>
   <!-- Secondary button of the onboarding pairing card. Opens the Mozilla account sign-in page. -->
@@ -539,9 +599,19 @@
   <!-- Preference for customizing the app icon -->
   <string name="preferences_app_icon">Arlun an arload</string>
   <!-- Preference for gestures based actions -->
+  <string name="preferences_toolbar_shortcut">Berradenn ar varrenn ostilhoù</string>
+  <!-- Preference for gestures based actions -->
+  <string name="preferences_toolbar_select_shortcut">Diuzañ ar verradenn</string>
+  <!-- Title of a menu option allowing to change the shortcut button shown in the toolbar -->
+  <string name="toolbar_shortcut_menu_edit_option">Kemmañ ar verradenn</string>
+  <!-- Preference category for menu customization -->
+  <string name="preferences_menu">Lañser</string>
+  <!-- Preference for gestures based actions -->
   <string name="preferences_gestures">Jestroù</string>
   <!-- Preference for settings related to visual options -->
   <string name="preferences_customize">Personelaat</string>
+  <!-- Preference description shown in the banner prompting the user to sign in for sync features -->
+  <string name="preferences_sign_in_description">Goubredit ivinelloù, sinedoù, gerioù-tremen ha muioc’h c’hoazh.</string>
   <!-- Preference shown instead of account display name while account profile information isn't available yet. -->
   <string name="preferences_account_default_name_2" tools:ignore="BrandUsage">Kont Mozilla</string>
   <!-- Preference text for account title when there was an error syncing FxA -->
@@ -604,6 +674,12 @@
   <string name="preferences_open_links_in_apps_ask">Goulenn a-raok digeriñ</string>
   <!-- Preference for open links in third party apps never open in apps option -->
   <string name="preferences_open_links_in_apps_never">Morse</string>
+  <!-- Preference category header for media related open links in apps settings -->
+  <string name="preferences_media_category">Media</string>
+  <!-- Preference label for choosing whether links open in the YouTube app -->
+  <string name="preferences_open_links_in_youtube">Digeriñ ereoù en arload YouTube</string>
+  <!-- Preference for downloads -->
+  <string name="preferences_downloads_2">Arventennoù pellgargañ</string>
   <!-- Preference for enabling gecko engine logs -->
   <string name="preferences_enable_gecko_logs">Gweredekaat kerzhlevr Gecko</string>
   <!-- Message to indicate users that we are quitting the application to apply the changes -->
@@ -618,6 +694,10 @@
   <string name="notifications_allowed_summary">Aotreet</string>
   <!-- Summary for notification preference indicating notifications are not allowed -->
   <string name="notifications_not_allowed_summary">N’int ket aotreet</string>
+  <!-- Summary for local network access preference indicating access is allowed -->
+  <string name="local_network_access_allowed_summary">Aotreet</string>
+  <!-- Summary for local network access preference indicating access is not allowed -->
+  <string name="local_network_access_not_allowed_summary">N’int ket aotreet</string>
   <!--
     Add-on Permissions
 
@@ -648,6 +728,12 @@
   <string name="customize_addon_collection_user_hint">Perc’henn an dastumad (Naoudi an arveriad)</string>
   <!-- Toast shown after confirming the custom extension collection configuration -->
   <string name="toast_customize_extension_collection_done">Kemmet eo bet an dastumad askouezhioù. Emañ an arload o serriñ evit arloañ ar c’hemmoù…</string>
+  <!--
+    Add-on removal confirmation dialog
+
+    Title of confirmation dialog. Displayed when uninstalling an extension. %1$s is the name of the extension (for example: Firefox Relay).
+  -->
+  <string name="addon_remove_dialog_title">Dilemel %1$s?</string>
   <!-- Primary button on confirmation dialog. Tapping it uninstalls the selected extension. -->
   <string name="addon_remove_dialog_confirm">Dilemel</string>
   <!-- Secondary button on confirmation dialog. Tapping cancels the process of uninstalling the extension and closes the dialog window. -->
@@ -721,8 +807,12 @@
   <string name="alternative_app_icon_option_purple_dark">Mouk teñval</string>
   <!-- Title for the "Sunrise" gradient alternative app icon variant in the icon picker screen. The app icon features a soft yellow-to-blue gradient background, resembling the colors of early morning light. -->
   <string name="alternative_app_icon_option_gradient_sunrise">Sav-heol</string>
+  <!-- Title for the "Golden Hour" gradient alternative app icon variant in the icon picker screen. The app icon features a warm golden-to-pink gradient background, resembling the colors of the sunlight shortly before sunset. -->
+  <string name="alternative_app_icon_option_gradient_golden_hour">Kuzh-heol</string>
   <!-- Title for the "Sunset" gradient alternative app icon variant in the icon picker screen. The app icon has a rich red-to-purple gradient background, resembling the tones of a sunset sky. -->
   <string name="alternative_app_icon_option_gradient_sunset">Kuzh-heol</string>
+  <!-- Title for the "Blue Hour" gradient alternative app icon variant in the icon picker screen. The app icon has a cool blue gradient background, resembling the sky color around the time just after sunset or before sunrise. -->
+  <string name="alternative_app_icon_option_gradient_blue_hour">Eurvezh c’hlas</string>
   <!-- Title for the "Twilight" gradient alternative app icon variant in the icon picker screen. The app icon has a purple-toned gradient background, resembling the sky color during twilight. -->
   <string name="alternative_app_icon_option_gradient_twilight">Serr-noz</string>
   <!-- Title for the "Midnight" gradient alternative app icon variant in the icon picker screen. The app icon features a dark gradient background, resembling the deep tones of the night sky. -->
@@ -741,6 +831,12 @@
   <string name="alternative_app_icon_option_momo">Momo</string>
   <!-- Subtitle for the "Momo" themed alternative app icon variant in the icon picker screen. The app icon was created by artist @heyheymomodraws and features a unique hand-drawn style with a friendly fox. -->
   <string name="alternative_app_icon_option_momo_subtitle">Krouet gant @heyheymomodraws</string>
+  <!-- Title for the "Cuddling" themed alternative app icon variant in the icon picker screen. The app icon features a playful design with an adorable aesthetic. -->
+  <string name="alternative_app_icon_option_cuddling">Briata</string>
+  <!-- Title for the "Flaming" themed alternative app icon variant in the icon picker screen. The app icon features a fiery design, with the Firefox logo surrounded by flames for a bold, energetic look. -->
+  <string name="alternative_app_icon_option_flaming">Flammoù</string>
+  <!-- Title for the "Cool" themed alternative app icon variant in the icon picker screen. The app icon uses a warm orange-to-yellow gradient background with a sleek, modern twist on the Firefox logo, giving it a fresh and stylish appearance. -->
+  <string name="alternative_app_icon_option_cool">Sichant</string>
   <!-- Dialog button text for cancelling app icon change -->
   <string name="restart_warning_dialog_button_negative">Nullañ</string>
   <!--
@@ -787,6 +883,8 @@
   <string name="account_sync_error_retry">Klask en-dro</string>
   <!-- Preference category for sync -->
   <string name="preferences_sync_category">Dibabit petra vo goubredet</string>
+  <!-- Link in the sync update banner that opens a support page about how Sync choices work across devices. -->
+  <string name="per_device_sync_notice_learn_more">Gouzout hiroc’h</string>
   <!-- Preference for syncing history -->
   <string name="preferences_sync_history">Roll istor</string>
   <!-- Preference for syncing bookmarks -->
@@ -898,6 +996,14 @@
   <string name="preference_simple_toolbar">Eeun</string>
   <!-- Preference for using expanded toolbar -->
   <string name="preference_expanded_toolbar">Astennet</string>
+  <!-- Preference for showing the homepage search bar in the middle of the homepage -->
+  <string name="preference_homepage_search_location_middle">Kreiz</string>
+  <!-- Preference for showing the homepage search bar at the top of the homepage (combined with the address bar, already displayed at the top) -->
+  <string name="preference_homepage_search_location_top">Krec’h</string>
+  <!-- New tab shortcut in toolbar customization -->
+  <string name="toolbar_customize_shortcut_new_tab">Digeriñ un ivinell nevez</string>
+  <!-- Share shortcut in toolbar customization -->
+  <string name="toolbar_customize_shortcut_share">Rannañ</string>
   <!-- Add bookmark shortcut in toolbar customization -->
   <string name="toolbar_customize_shortcut_add_bookmark">Ouzhpennañ ur sined</string>
   <!-- Translate shortcut in toolbar customization. "Translate" is a verb -->
@@ -916,10 +1022,19 @@
   <string name="preference_light_theme">Sklaer</string>
   <!-- Preference for using dark theme -->
   <string name="preference_dark_theme">Teñval</string>
+  <!--
+    Preference for using the OLED theme. For localization, this can be translated as "True Black", "Maximum Darkness",
+    or "Full dark" if needed.
+  -->
+  <string name="preference_oled_theme">Teñvalañ</string>
   <!-- Preference for using using dark or light theme automatically set by battery -->
   <string name="preference_auto_battery_theme">Dibabet gant an esperner tredan</string>
   <!-- Preference for using following device theme -->
   <string name="preference_follow_device_theme">Mont gant neuz ar benveg</string>
+  <!-- Preference for using top tab strip -->
+  <string name="preference_top_tab_strip">Krec’h</string>
+  <!-- Preference for using bottom tab strip -->
+  <string name="preference_bottom_tab_strip">Traoñ</string>
   <!--
     Gestures Preferences
 
@@ -930,6 +1045,8 @@
   <string name="preference_gestures_dynamic_toolbar">Dibunit da guzhat ar varrenn-ostilhoù</string>
   <!-- Preference for switching tabs by swiping horizontally on the addressbar -->
   <string name="preference_gestures_swipe_toolbar_switch_tabs_2">Riklit ar varrenn chomlec’h war ar c’hostez evit cheñch ivinell</string>
+  <!-- Preference for switching for the shake to summarize toggle in page summaries and customize settings -->
+  <string name="preferences_shake_to_summarize">Hejañ evit diverrañ</string>
   <!--
     Library
 
@@ -1018,6 +1135,8 @@
   <string name="preference_auto_close_tabs" tools:ignore="UnusedResources">Serriñ an ivinelloù digor ent emgefreek</string>
   <!-- Content description (not visible, for screen readers etc.): Close tab button -->
   <string name="tab_manager_close_tabs">Serriñ</string>
+  <!-- Content description for the media playback indicator in the tabs tray. -->
+  <string name="tab_indicator_media_playing">O lenn ar media</string>
   <!--
     Opening screen
 
@@ -1044,8 +1163,18 @@
   <string name="opening_screen_last_tab_summary">Digeriñ en ivinell ziwezhañ</string>
   <!-- Summary for homepage preference indicating opening the homepage when re-opening the app after four hours of inactivity -->
   <string name="opening_screen_after_four_hours_of_inactivity_summary">Digeriñ er bennbajenn goude peder eurvezh</string>
+  <!--
+    Tab organization
+
+    Category header for the preferences that control how tabs are organized
+  -->
+  <string name="preferences_tab_organization">Urzhiadur an ivinelloù</string>
+  <!-- Title of the preference that allows a user to enable or disable the inactive tabs feature -->
+  <string name="preferences_inactive_tabs_toggle_title">Ivinelloù dioberiant</string>
   <!-- Summary of the preference that allows a user to enable or disable the inactive tabs feature. -->
   <string name="preferences_inactive_tabs_title">An ivinelloù n’ho peus ket gwelet e-pad div sizhun a vo dilec’hiet er lodenn dioberiant.</string>
+  <!-- Title of the preference that allows a user to enable or disable the tab groups feature -->
+  <string name="preferences_tab_groups_title">Strolladoù ivinelloù</string>
   <!--
     Studies
 
@@ -1062,6 +1191,8 @@
   <string name="add_tab">Ouzhpennañ un ivinell</string>
   <!-- Content description (not visible, for screen readers etc.): Add tab button. Adds a news tab when pressed -->
   <string name="add_private_tab">Ouzhpennañ un ivinell prevez</string>
+  <!-- Content description (not visible, for screen readers etc.): Create tab group button. Opens the create tab group sheet when pressed -->
+  <string name="create_tab_group_content_description">Krouiñ ur strollad ivinelloù</string>
   <!-- Text for the tab search bar placeholder when searching open private tabs -->
   <string name="tab_manager_search_bar_placeholder_private">Klask en hoc’h ivinelloù prevez</string>
   <!-- Text shown in the menu to view recently closed tabs -->
@@ -1115,6 +1246,15 @@
   <!-- Postfix for private WebApp titles. %1$s is the name of the app (for example "Firefox"). -->
   <string name="pwa_site_controls_title_private">%1$s (Mod prevez)</string>
   <!--
+    Tab Group
+
+    Title for the create tab group bottom sheet
+  -->
+  <string name="create_tab_group_title">Krouiñ ur strollad ivinelloù</string>
+  <!-- Title for the edit tab group bottom sheet -->
+  <string name="edit_tab_group_title">Kemmañ ar strollad</string>
+  <string name="create_tab_group_save_button">Enrollañ</string>
+  <!--
     Default tab group name when creating a tab group
     %d is the number of existing tab groups + 1.
   -->
@@ -1125,10 +1265,57 @@
   <string name="create_tab_group_color_label">Liv</string>
   <!-- Title for adding more tabs to a tab group. -->
   <string name="add_to_tab_group_title">Ouzhpennañ da</string>
+  <!-- Content Description for "New tab group" panel. -->
+  <string name="add_to_new_tab_group_content_description">Ouzhpennañ d’ur strollad ivinelloù nevez</string>
+  <!-- Label for adding to a new tab group. -->
+  <string name="add_to_new_tab_group_title">Strollad ivinelloù nevez</string>
+  <!-- Label to add a link in a new tab inside a tab group. -->
+  <string name="contextmenu_open_in_tab_group">Digeriñ en ur strollad ivinelloù</string>
+  <plurals name="tab_group_tabs_count_subtitle">
+    <!--
+      Subtitle for the number of tabs in a tab group.
+      %1$d is the number of tabs in a tab group.
+    -->
+    <item quantity="one">%1$d ivinell</item>
+    <item quantity="two">%1$d ivinell</item>
+    <item quantity="few">%1$d ivinell</item>
+    <item quantity="many">%1$d ivinell</item>
+    <item quantity="other">%1$d ivinell</item>
+  </plurals>
+  <plurals name="add_to_exiting_tab_group_content_description">
+    <!--
+      Accessibility description for add to existing tab group.
+      %1$s is the group name, %2$d is the number of tabs, %3$s is the color name.
+    -->
+    <item quantity="one">Ouzhpennañ d’ar strollad ivinelloù %1$s, %2$d ivinell, liv %3$s</item>
+    <item quantity="two">Ouzhpennañ d’ar strollad ivinelloù %1$s, %2$d ivinell, liv %3$s</item>
+    <item quantity="few">Ouzhpennañ d’ar strollad ivinelloù %1$s, %2$d ivinell, liv %3$s</item>
+    <item quantity="many">Ouzhpennañ d’ar strollad ivinelloù %1$s, %2$d ivinell, liv %3$s</item>
+    <item quantity="other">Ouzhpennañ d’ar strollad ivinelloù %1$s, %2$d ivinell, liv %3$s</item>
+  </plurals>
+  <plurals name="expanded_tab_group_header_description">
+    <!--
+      Accessibility description for the header of an expanded tab group.
+      %1$s is the group name, %2$d is the number of tabs, %3$s is the color name.
+    -->
+    <item quantity="one">Strollad ivinelloù %1$s gant %2$d ivinell, liv %3$s</item>
+    <item quantity="two">Strollad ivinelloù %1$s gant %2$d ivinell, liv %3$s</item>
+    <item quantity="few">Strollad ivinelloù %1$s gant %2$d ivinell, liv %3$s</item>
+    <item quantity="many">Strollad ivinelloù %1$s gant %2$d ivinell, liv %3$s</item>
+    <item quantity="other">Strollad ivinelloù %1$s gant %2$d ivinell, liv %3$s</item>
+  </plurals>
+  <!-- Title for the Delete tab group confirmation dialog. -->
+  <string name="delete_tab_group_confirmation_dialog_title">Dilemel ar strollad ivinelloù?</string>
+  <!-- Text shown in the body of the Delete tab group confirmation dialog. -->
+  <string name="delete_tab_group_confirmation_dialog_body">Ar strollad a vo dilamet da viken.</string>
   <!-- Text shown on the confirm button in the Delete tab group confirmation dialog. -->
   <string name="delete_tab_group_confirmation_dialog_confirm">Dilemel ar strollad</string>
   <!-- Text shown on the cancel button in the Delete tab group confirmation dialog. -->
   <string name="delete_tab_group_confirmation_dialog_cancel">Nullañ</string>
+  <!-- Title for the Close last tab and delete tab group confirmation dialog. -->
+  <string name="close_tab_and_delete_group_confirmation_dialog_title">Serriñ an ivinell ha dilemel ar strollad?</string>
+  <!-- Text shown in the body of the Close last tab and delete tab group confirmation dialog. -->
+  <string name="close_tab_and_delete_group_confirmation_dialog_body">Ar strollad a vo dilamet da viken.</string>
   <!-- Text shown on the confirm button in the Close last tab and delete tab group confirmation dialog. -->
   <string name="close_tab_and_delete_group_confirmation_dialog_confirm">Dilemel ar strollad</string>
   <!-- Text shown on the cancel button in the Close last tab and delete tab group confirmation dialog. -->
@@ -1143,12 +1330,20 @@
   <string name="tab_groups_strip_tab_content_description">Ivinell %1$s</string>
   <!-- Text shown on the edit button for a tab group on the three dot menu -->
   <string name="tab_group_three_dot_menu_edit">Kemmañ</string>
+  <!-- Text shown on the ungroup button for a tab group on the three dot menu -->
+  <string name="tab_group_three_dot_menu_ungroup">Distrollañ</string>
   <!-- Text shown on the delete button for a tab group on the three dot menu -->
   <string name="tab_group_three_dot_menu_delete">Dilemel</string>
   <!-- Text shown on the share button for a tab group on the three dot menu -->
   <string name="tab_group_three_dot_menu_share">Rannañ</string>
   <!-- Text shown on the close button for a tab group on the three dot menu -->
   <string name="tab_group_three_dot_menu_close">Serriñ</string>
+  <!-- Title for the Ungroup tab group confirmation dialog. -->
+  <string name="ungroup_tab_group_confirmation_dialog_title">Distrollañ ar strollad ivinelloù?</string>
+  <!-- Text shown on the Don't Ask Again checkbox button in the Ungroup tab group confirmation dialog. -->
+  <string name="ungroup_tab_group_confirmation_dialog_dont_ask_again">Na c’houlenn diganin en-dro</string>
+  <!-- Text shown on the confirm button in the Ungroup tab group confirmation dialog. -->
+  <string name="ungroup_tab_group_confirmation_dialog_confirm">Distrollañ</string>
   <!-- Text shown on the cancel button in the Ungroup tab group confirmation dialog. -->
   <string name="ungroup_tab_group_confirmation_dialog_cancel">Nullañ</string>
   <!--
@@ -1192,6 +1387,13 @@
   <string name="history_multi_select_title">%1$d diuzet</string>
   <!-- Text shown when no history exists -->
   <string name="history_empty_message">Roll istor ebet amañ</string>
+  <!--
+    Downloads
+
+    Text for the snackbar to confirm that a multiple download items have been removed. %1$s is the number of removed download items.
+    %1$d is the number of items deleted.
+  -->
+  <string name="download_delete_multiple_items_snackbar_2">Elfennoù dilamet: %1$d</string>
   <!-- Title for the dialog that prompts the user to choose an app for downloading a file. -->
   <string name="download_app_dialog_title">Pellgargañ ar restr gant:</string>
   <!-- Text for the snackbar to confirm that a single download item has been removed. %1$s is the name of the download item. -->
@@ -1214,10 +1416,23 @@
   -->
   <string name="download_multi_select_title">%1$d diuzet</string>
   <!--
+    Text for the confirm button in the dialog that is shown when there is not enough storage space to download a file.
+    This button will navigate the user to the device's storage management settings.
+  -->
+  <string name="download_file_has_not_enough_storage_dialog_confirm_button_text">Merañ ar restroù</string>
+  <!--
     Text for the cancel button in the dialog that is shown when there is not enough storage space to download a file.
     This button will dismiss the dialog.
   -->
   <string name="download_file_has_not_enough_storage_dialog_cancel_button_text">Nullañ</string>
+  <plurals name="downloads_delete_dialog_title">
+    <!-- Title for the download deletion confirmation dialog. The message changes depending on how many files are selected. %d is the number of files to be deleted. -->
+    <item quantity="one">Dilemel ar restr?</item>
+    <item quantity="two">Dilemel %d restr?</item>
+    <item quantity="few">Dilemel %d restr?</item>
+    <item quantity="many">Dilemel %d restr?</item>
+    <item quantity="other">Dilemel %d restr?</item>
+  </plurals>
   <!-- Text for the button to delete a single downloaded file item -->
   <string name="download_delete_item">Dilemel</string>
   <!-- Content description for the toolbar "Navigate back" button -->
@@ -1239,6 +1454,8 @@
   <string name="download_share_url">Rannañ an URL</string>
   <!-- Text for the button to share the download file -->
   <string name="download_share_file">Rannañ ar restr</string>
+  <!-- Text for the button to rename the download file -->
+  <string name="download_rename_file">Adenvel ar restr</string>
   <!-- Alert dialog confirmation before deleting multiple download items, this is the title. -->
   <string name="download_delete_multi_select_dialog_confirmation">Ha fellout a ra deoc’h dilemel an elfennoù-mañ?</string>
   <!-- Alert dialog confirmation before deleting multiple download items, this is the positive action. -->
@@ -1247,7 +1464,16 @@
   <string name="download_delete_multi_select_dialog_cancel">Nullañ</string>
   <!-- Alert dialog confirmation before deleting a single download item or many download items, this is the negative action. -->
   <string name="download_delete_dialog_cancel">Nullañ</string>
+  <!-- Alert dialog confirmation before deleting a single download item or many download items, this is the positive action. -->
+  <string name="download_delete_dialog_confirm">Kadarnaat</string>
+  <!-- Title for the alert dialog confirmation before renaming a download item. -->
+  <string name="download_rename_dialog_title">Adenvel ar restr</string>
+  <!-- Label for the name field in the alert dialog confirmation before renaming a download item. -->
+  <string name="download_rename_dialog_label">Anv</string>
+  <string name="download_rename_dialog_confirm_button">Enrollañ</string>
   <string name="download_rename_dialog_cancel_button">Nullañ</string>
+  <!-- Title for the alert dialog when the file cannot be renamed. -->
+  <string name="download_rename_error_cannot_rename_title">Ne c’haller ket adenvel ar restr</string>
   <string name="download_rename_error_dismiss_button">Mat eo</string>
   <string name="change_file_extension_cancel_button">Nullañ</string>
   <!-- Text for the header of in progress downloads -->
@@ -1347,6 +1573,8 @@
   <string name="webcompat_reporter_url_error_invalid">Enankit un URL reizh mar plij</string>
   <!-- The label/title of a field in the Web Compat Reporter feature for explaining a high-level reason why the site is broken. -->
   <string name="webcompat_reporter_label_whats_broken_3">Petra ne ya ket en-dro?</string>
+  <!-- Title for the Edit URL confirmation dialog in the WebCompatReporter -->
+  <string name="webcompat_reporter_edit_url_dialog_title">Kemmañ URL al lec’hienn</string>
   <!-- Text shown on the save button for the Edit URL confirmation dialog in the WebCompatReporter. -->
   <string name="webcompat_reporter_edit_url_dialog_save">Enrollañ</string>
   <!-- Text shown on the dismiss button for the Edit URL confirmation dialog in the WebCompatReporter. -->
@@ -1375,6 +1603,8 @@
   <string name="tab_crash_close">Serriñ an ivinell</string>
   <!-- Restore tab button text on the tab crash page -->
   <string name="tab_crash_restore">Assav an ivinell</string>
+  <!-- Unsubmitted crash dialog title, %s is the name of the app (for example "Firefox"). -->
+  <string name="unsubmitted_crash_dialog_title_2">Sac’het eo %s. Kas un danevell?</string>
   <!-- Unsubmitted crash dialog checkbox label for automatically sending reports in the future -->
   <string name="unsubmitted_crash_dialog_checkbox_label">Kas danevelloù sac’hañ ent emgefreek</string>
   <!-- Unsubmitted crash dialog negative button to dismiss the dialog -->
@@ -1383,6 +1613,8 @@
   <string name="unsubmitted_crash_dialog_negative_button_2">SERRIÑ</string>
   <!-- Unsubmitted crash dialog negative button to never be asked for the submission -->
   <string name="unsubmitted_crash_requested_by_devs_dialog_never_button">Na ziskouez en-dro</string>
+  <!-- Unsubmitted crash dialog negative button to never be asked for the submission, displayed in all capital letters. -->
+  <string name="unsubmitted_crash_requested_by_devs_dialog_never_button_2">NA ZISKOUEZ EN-DRO</string>
   <!-- Unsubmitted crash dialog positive button to submit crash report -->
   <string name="unsubmitted_crash_dialog_positive_button_2">KAS</string>
   <!-- Unsubmitted crash dialog positive button to submit crash report -->
@@ -1404,6 +1636,10 @@
   <string name="bookmark_add_folder">Ouzhnenañ an teuliad</string>
   <!-- Snackbar title that confirms a bookmark was saved into a folder. %s is the name of the folder the bookmark was saved into. -->
   <string name="bookmark_saved_in_folder_snackbar">Enrollet e “%s”</string>
+  <!-- Snackbar title describing failure to add a new folder -->
+  <string name="bookmark_error_add_folder">Ne c’haller ket ouzhpennañ an teuliad</string>
+  <!-- Snackbar title describing failure to edit an existing folder -->
+  <string name="bookmark_error_edit_folder">Ne c’haller ket kemmañ an teuliad</string>
   <!-- Snackbar title describing failure to edit a bookmark -->
   <string name="bookmark_error_edit_bookmark">Ne c’haller ket kemmañ ar sined-mañ</string>
   <!-- Snackbar edit button shown after a bookmark has been created. -->
@@ -1478,6 +1714,8 @@
   <string name="select_bookmark_search_button_content_description">Klask en teuliadoù</string>
   <!-- Content description for the overflow menu for a bookmark item. %s is a folder name or bookmark title. -->
   <string name="bookmark_item_menu_button_content_description">Elfenn lañser evit %s</string>
+  <!-- Content description for the chevron that will close a folder on the select folder screen so that its children are no longer visible. %s is the title of the folder that will be closed -->
+  <string name="bookmark_select_folder_close_folder_content_description">Serriñ an teuliad: %s</string>
   <!-- Content description for the "close" button in bookmarks screen. -->
   <string name="bookmark_close_button_content_description">Serriñ ar sinedoù</string>
   <!-- Title for the bookmark list empty state -->
@@ -1488,6 +1726,8 @@
   <string name="bookmark_empty_list_guest_cta">Kennaskañ evit goubredañ</string>
   <!-- Description for the add new folder button when selecting a folder. -->
   <string name="bookmark_select_folder_new_folder_button_title">Teuliad nevez</string>
+  <!-- Bookmark snackbar message for moving a single item. %1$s is the title of the item being moved and %2$s is the new parent folder of the bookmark -->
+  <string name="bookmark_moved_single_item">Dilec’hiañ %1$s da %2$s</string>
   <!--
     Site Permissions
 
@@ -1574,6 +1814,8 @@
   <string name="browser_feature_desktop_site_off">Diweredekaet</string>
   <!-- Category header of a preference that allows a user to alter settings related to web permissions. -->
   <string name="preferences_category_permissions">Aotreoù</string>
+  <!-- Category header of a preference that allows a user to alter settings related to web content. -->
+  <string name="preferences_category_content">Danvez</string>
   <!--
     Collections
 
@@ -1606,6 +1848,10 @@
     %d is a placeholder for the number of tabs selected.
   -->
   <string name="create_collection_save_to_collection_tab_selected">%d ivinell diuzet</string>
+  <!-- Text shown in snackbar when one or multiple tabs have been saved in a new collection -->
+  <string name="create_collection_tabs_saved_new_collection_2">Dastumad enrollet</string>
+  <!-- Text shown in snackbar when one tab has been saved in a collection -->
+  <string name="create_collection_tab_saved_2">Ivinell enrollet</string>
   <!-- Content description (not visible, for screen readers etc.): button to close the collection creator -->
   <string name="create_collection_close">Serriñ</string>
   <!-- Button to save currently selected tabs in the "select tabs" step of the collection creator -->
@@ -1641,8 +1887,16 @@
   <string name="menu_print">Moullañ</string>
   <!-- Sub-header in the dialog to share a link to another sync device -->
   <string name="share_device_subheader">Kas dʼun trevnad</string>
+  <!-- Text for the QR code action in the native share sheet -->
+  <string name="share_qr_code">Kod QR</string>
+  <!-- Title shown in the QR code display screen -->
+  <string name="qr_code_display_title">Kod QR</string>
+  <!-- Content description for the close button in the QR code display screen -->
+  <string name="qr_code_display_close">Serriñ</string>
   <!-- Label for the download button on the QR code display screen -->
   <string name="qr_code_display_download">Pellgargañ</string>
+  <!-- Toast shown when saving the QR code to Downloads fails -->
+  <string name="qr_code_download_failure">Ne c’haller ket enrollañ ar c’hod QR</string>
   <!-- Sub-header in the dialog to share a link to an app from the full list -->
   <string name="share_link_all_apps_subheader">An holl oberennoù</string>
   <!-- Sub-header in the dialog to share a link to an app from the most-recent sorted list -->
@@ -1739,6 +1993,8 @@
   <string name="snackbar_deleted_undo">DIZOBER</string>
   <!-- Confirmation message displayed when user adds a page to a tab group. %1$s is the tab group's name. -->
   <string name="snackbar_tab_added_to_group">Ouzhpennet da %1$s</string>
+  <!-- Confirmation message displayed when user moves a page from one tab group to another. %1$s is the tab group's name. -->
+  <string name="snackbar_tab_moved_to_group">Dilec’hiet da %1$s</string>
   <!-- Button text displayed with a confirmation message when the user adds or moves a page to a tab group. Tapping it displays the tab group. -->
   <string name="snackbar_action_view">Gwelout</string>
   <!--
@@ -1801,6 +2057,8 @@
   <string name="preference_summary_delete_browsing_data_on_quit_2">Dilemel a raio ar roadennoù merdeiñ ent emgefreek pa zibabot \"Kuitaat\" el lañser pennañ</string>
   <!-- Title text of a delete browsing data dialog. -->
   <string name="delete_history_prompt_title">Mare da zilemel</string>
+  <!-- Title of the confirmation dialog shown when the user deletes history. The dialog lets users pick a time range to delete. -->
+  <string name="delete_history_prompt_title_2">Dilemel ar roll istor?</string>
   <!-- Body text of a delete browsing data dialog. -->
   <string name="delete_history_prompt_body_2">Dilemel a ra ar roll istor (ar roll istor goubredet eus trevnadoù all en o zouez)</string>
   <!-- Radio button in the delete browsing data dialog to delete history items for the last hour. -->
@@ -1881,6 +2139,20 @@
   <string name="preference_enhanced_tracking_protection_explanation_2">%s a warezo ac’hanoc’h a-enep d’an heulierien a sell ouzhoc’h enlinenn.</string>
   <!-- Text displayed that links to website about enhanced tracking protection -->
   <string name="preference_enhanced_tracking_protection_explanation_learn_more">Gouzout hiroc’h</string>
+  <plurals name="trackers_blocked_count_2">
+    <!--
+      Trackers blocked card on homepage
+
+      Text shown on the trackers blocked card. %d is the number of trackers blocked.
+    -->
+    <item quantity="one">%d heulier stanket</item>
+    <item quantity="two">%d heulier stanket</item>
+    <item quantity="few">%d heulier stanket</item>
+    <item quantity="many">%d heulier stanket</item>
+    <item quantity="other">%d heulier stanket</item>
+  </plurals>
+  <!-- Text shown on the trackers blocked card when no trackers have been blocked yet -->
+  <string name="trackers_blocked_empty">Gwarezet oc’h</string>
   <!-- Preference for enhanced tracking protection for the standard protection settings -->
   <string name="preference_enhanced_tracking_protection_standard_default_1">Skoueriek (dre ziouer)</string>
   <!-- Preference description for enhanced tracking protection for the standard protection settings -->
@@ -2108,6 +2380,8 @@
   <string name="preferences_passwords_exceptions_remove_all">Dilemel an holl nemedennoù</string>
   <!-- Hint for search box in passwords list -->
   <string name="preferences_passwords_saved_logins_search_2">Klask er gerioù-tremen</string>
+  <!-- Content description for the logins navigation bar back button -->
+  <string name="logins_navigate_back_button_content_description">Distreiñ</string>
   <!-- The header for the site that a login is for -->
   <string name="preferences_passwords_saved_logins_site">Lec’hienn</string>
   <!-- The header for the username for a login -->
@@ -2128,12 +2402,22 @@
   <string name="saved_login_clear_username">Skarzhañ an anv arveriad</string>
   <!-- Content Description (for screenreaders etc) read for the button to clear the hostname field while creating a login -->
   <string name="saved_login_clear_hostname">Skarzhañ anv an ostiz</string>
+  <!-- Content description, used by tools like screenreaders, to go back and exit the login detail view. -->
+  <string name="login_details_navigate_back_button_content_description">Distreiñ</string>
   <!-- Edit text for the login detail menu edit button -->
   <string name="login_detail_menu_edit_button">Kemmañ</string>
   <!-- Delete text for the login detail menu delete button -->
   <string name="login_detail_menu_delete_button">Dilemel</string>
   <!-- Content description, used by tools like screenreaders, to go back and exit the add login view. -->
   <string name="add_login_navigate_back_button_content_description">Distreiñ</string>
+  <!-- Content description, used by tools like screenreaders, to press on the save new login button. -->
+  <string name="add_login_save_new_login_button_content_description">Enrollañ an titouroù kennaskañ nevez</string>
+  <!-- Content description, used by tools like screenreaders, to go back and exit the edit login view. -->
+  <string name="edit_login_navigate_back_button_content_description">Distreiñ</string>
+  <!-- Content description, used by tools like screenreaders, to press on the edit login button. -->
+  <string name="edit_login_button_content_description">Kemmañ an titouroù kennaskañ</string>
+  <!-- Content description, used by tools like screenreaders, to press on the add new login button. -->
+  <string name="saved_logins_add_new_login_button_content_description">Ouzhpennañ titouroù kennaskañ nevez</string>
   <!-- Content Description (for screenreaders etc) read for the button to open a site in logins -->
   <string name="saved_login_open_site">Digeriñ al lec’hienn er merdeer</string>
   <!-- Content Description (for screenreaders etc) read for the button to reveal a password in logins -->
@@ -2166,10 +2450,36 @@
   <string name="saved_logins_sort_strategy_last_used">Arver diwezhañ</string>
   <!-- Content description (not visible, for screen readers etc.) -->
   <string name="saved_logins_menu_dropdown_chevron_icon_content_description_2">Lañser urzhiañ ar gerioù-tremen</string>
+  <!-- Snackbar message shown when password import finished successfully -->
+  <string name="passwords_import_snackbar_success">Enporzhiet gant berzh</string>
+  <!-- Snackbar message shown when password import fails (general error, no specific reason provided) -->
+  <string name="passwords_import_snackbar_failure_general">Ne c’haller ket enporzhiañ ar gerioù-tremen. Klaskit en-dro.</string>
+  <!--
+    Email Masks
+
+    Title for the Email Masks in the settings menu
+  -->
+  <string name="preferences_email_masks">Aliasoù ar chomlec’h postel</string>
   <!-- Text that links to additional information about the Email Masks -->
   <string name="preferences_email_masks_suggest_learn_more">Gouzout hiroc’h</string>
+  <!-- Title for the Manage Email Masks links to Firefox Relay dashboard -->
+  <string name="preferences_email_masks_manage_title">Merañ an aliasoù chomlec’h postel</string>
+  <!--
+    Firefox browser VPN (a browser-only proxy, distinct from the Mozilla VPN service)
+
+    Title for the browser VPN entry in the settings list
+  -->
+  <string name="preferences_ip_protection_title_2">VPN enframmet</string>
+  <!-- Label for the BETA badge for the browser VPN entry in the settings list -->
+  <string name="preferences_ip_protection_beta_badge_label">BETA</string>
+  <!-- Title for the browser VPN settings screen (displayed in the app bar) -->
+  <string name="ip_protection_settings_title">VPN enframmet</string>
+  <!-- Label for the browser VPN toggle on the settings screen -->
+  <string name="ip_protection_toggle_label">VPN</string>
   <!-- Content description for the browser VPN settings screen top bar back button -->
   <string name="ip_protection_navigate_back_button_content_description">Distreiñ</string>
+  <!-- Headline for the browser VPN promo card. %s is the name of the app (for example "Firefox"). -->
+  <string name="ip_protection_promo_headline">VPN enframmet e %s</string>
   <!-- Link text that opens additional information about the browser VPN -->
   <string name="ip_protection_learn_more">Gouzout hiroc’h</string>
   <!-- Accessibility description for the button that closes promotional banners or messages on the VPN settings screen (without triggering any effect) -->
@@ -2188,12 +2498,26 @@
   <string name="ip_protection_menu_error">Fazi</string>
   <!-- Badge label shown in the VPN menu item when the user is eligible for the feature but needs to authenticate / authorize to enable it. Tapping the badge opens the VPN settings screen. -->
   <string name="ip_protection_menu_try_vpn_cta_2">Esaeañ</string>
+  <!-- Badge label shown in the VPN menu item when the user is eligible for the feature but needs to authenticate / authorize to enable it -->
+  <string name="ip_protection_menu_try_vpn_cta">Esaeañ digoust</string>
+  <!-- Content description for the chevron button that opens the browser VPN settings screen -->
+  <string name="ip_protection_navigate_settings">Digeriñ arventennoù ar VPN</string>
+  <!-- Label for the button that starts the browser VPN authentication or authorization flow on the settings screen -->
+  <string name="ip_protection_get_started">Kregiñ ganti</string>
+  <!-- Label for the "connecting" state of the button that starts the browser VPN authentication or authorization flow on the settings screen -->
+  <string name="ip_protection_connecting">O kennaskañ…</string>
+  <!-- Used as text for a link in ip_protection_onboarding_body. Make sure to adapt capitalization if the link is in the middle of the sentence. -->
+  <string name="ip_protection_onboarding_body_link_promo">Gouzout hiroc’h</string>
+  <!-- Label for the dismiss button on the onboarding bottom sheet. -->
+  <string name="ip_protection_onboarding_not_now_button">Diwezhatoc’h</string>
   <!-- Snackbar (in-app pop-up notification) action button text that takes the user to the VPN settings screen. -->
   <string name="ip_protection_open_settings_snackbar_action">Arventennoù</string>
   <!-- Title shown on the browser VPN settings screen for location selection section. -->
   <string name="ip_protection_location_title" tools:ignore="UnusedResources">Lec’hiadur</string>
   <!-- Label for the Recommended server location option which is automatically selected by the browser. -->
   <string name="ip_protection_recommended_location" tools:ignore="UnusedResources">Erbedet</string>
+  <!-- Content description for the browser VPN location selection screen top bar back button -->
+  <string name="ip_protection_locations_navigate_back_button_content_description">Distreiñ</string>
   <!--
     Autofill
 
@@ -2208,6 +2532,8 @@
   <string name="preferences_credit_cards_save_and_autofill_cards_2">Enrollañ ha leuniañ an doareoù paeañ</string>
   <!-- Preference summary for saving and autofilling payment method data. %s is the name of the app (for example "Firefox"). -->
   <string name="preferences_credit_cards_save_and_autofill_cards_summary_2">%s e enrineg an holl doareoù paeañ a enrollit</string>
+  <!-- Preference for saving the security codes of credit cards. -->
+  <string name="preferences_credit_cards_save_security_codes">Enrollañ ar c’hodoù surentez</string>
   <!-- Preference option for syncing credit cards across devices. This is displayed when the user is not signed into sync -->
   <string name="preferences_credit_cards_sync_cards_across_devices">Goubredañ ar c’hartennoù kred etre ho trevnadoù</string>
   <!-- Preference option for syncing credit cards across devices. This is displayed when the user is signed into sync -->
@@ -2334,6 +2660,12 @@
   <string name="addresses_emirate" tools:ignore="UnusedResources">Emirelezh</string>
   <!-- Label for an address field (e.g. mailing address) used as part of the form autofill feature. Relevant for addresses in countries like Russia and Ukraine. -->
   <string name="addresses_oblast" tools:ignore="UnusedResources">Oblast</string>
+  <!-- Label for an address field (e.g. mailing address) used as part of the form autofill feature. The postal code field is universally used in address forms to specify the area code for mail sorting. -->
+  <string name="addresses_postal_code" tools:ignore="UnusedResources">Kod post</string>
+  <!-- Label for an address field (e.g. mailing address) used as part of the form autofill feature. the Eircode field, specific to Ireland is a unique postal code system that helps in precise location identification. -->
+  <string name="addresses_eircode" tools:ignore="UnusedResources">Eircode</string>
+  <!-- Label for an address field (e.g. mailing address) used as part of the form autofill feature. Used in cases we want to only display the word "Country" over "Country or Region". -->
+  <string name="addresses_country_only" tools:ignore="UnusedResources">Bro</string>
   <!-- The text for the "Save" button for saving an address -->
   <string name="addresses_save_button">Enrollañ</string>
   <!-- The text for the "Cancel" button for cancelling adding, updating or deleting an address -->
@@ -2460,6 +2792,31 @@
     Title text displayed for the shortcuts home screen section.
   -->
   <string name="homepage_shortcuts_title">Berradennoù</string>
+  <!--
+    Context description text for the "Show all" button in the shortcuts home screen section
+    which navigates the user to a screen displaying all the shortcuts.
+  -->
+  <string name="homepage_shortcuts_show_all_content_description">Diskouez an holl verradennoù</string>
+  <!--
+    Label for the button in the shortcuts home screen section that expands the section to show
+    every shortcut.
+  -->
+  <string name="homepage_shortcuts_show_all">Diskouez pep tra</string>
+  <!--
+    Label for the button in the shortcuts home screen section that collapses the section back
+    to showing only the first shortcuts.
+  -->
+  <string name="homepage_shortcuts_show_less">Diskouez nebeutoc’h</string>
+  <!-- Label for the "Add shortcut" button displayed as a tile. -->
+  <string name="homepage_shortcuts_add_shortcut">Ouzhpennañ ur verradenn</string>
+  <!-- Title for the "Add to homepage" bottom sheet. -->
+  <string name="homepage_shortcuts_add_to_homepage">Ouzhpennañ d’ar bajenn degemer</string>
+  <!-- Label for the "Add website" button in the "Add to homepage" bottom sheet. -->
+  <string name="homepage_shortcuts_add_website">Ouzhpennañ ul lec’hienn</string>
+  <!-- Title text for the "Enter a Website URL" dialog for adding a shortcut. -->
+  <string name="homepage_shortcuts_add_website_title">Enankañ URL ul lec’hienn</string>
+  <!-- Title for the "Popular sites" section in the "Add to homepage" bottom sheet. -->
+  <string name="homepage_shortcuts_popular_sites">Lec’hiennoù brudet</string>
   <!-- Label for the preference to show the shortcuts for the most visited top sites on the homepage -->
   <string name="top_sites_toggle_top_recent_sites_4">Berradennoù</string>
   <!-- Title text displayed in the rename top site dialog. -->
@@ -2520,6 +2877,8 @@
   <string name="google_search_engine_suggestion_header">Klask Google</string>
   <!-- Title for search suggestions when the default search suggestion engine is anything other than Google. %s is default search engine name. -->
   <string name="other_default_search_engine_suggestion_header">Klask %s</string>
+  <!-- Title for recent search suggestions. -->
+  <string name="recent_searches_header">Klaskoù nevesañ</string>
   <!--
     Default browser experiment
 
@@ -2538,6 +2897,12 @@
     Header text for a section on the home screen.
   -->
   <string name="pocket_stories_header_2">Pennadoù</string>
+  <!--
+    Pocket recommended stories
+
+    Header text for the Stories screen.
+  -->
+  <string name="stories_screen_text_news">Keleier</string>
   <!-- Content description for the "Navigate back" button on the top app bar of the Stories screen. -->
   <string name="stories_back_button_content_description">Distreiñ</string>
   <!-- Text indicating that the Pocket story that also displays this text is a sponsored story by other 3rd party entity. -->
@@ -2783,14 +3148,69 @@
   <string name="protection_panel_banner_not_secure_description">N’eo ket diogel ho kennask.</string>
   <!-- Title text for the protection panel banner when tracking protection is disabled. -->
   <string name="protection_panel_banner_not_protected_title">Diweredekaet ho peus ar gwarezioù</string>
+  <plurals name="protection_panel_banner_protected_blocked_trackers_description">
+    <!--
+      Description text for the protection panel banner when privacy dashboard is enabled.
+      %1$d is the number of trackers blocked.
+    -->
+    <item quantity="one">%1$d heulier stanket el lec’hienn-mañ.</item>
+    <item quantity="two">%1$d heulier stanket el lec’hienn-mañ.</item>
+    <item quantity="few">%1$d heulier stanket el lec’hienn-mañ.</item>
+    <item quantity="many">%1$d heulier stanket el lec’hienn-mañ.</item>
+    <item quantity="other">%1$d heulier stanket el lec’hienn-mañ.</item>
+  </plurals>
+  <!--
+    Description text for the protection panel banner when privacy dashboard is enabled.
+    and there are no trackers blocked.
+  -->
+  <string name="protection_panel_banner_protected_no_blocked_trackers_description">Gwarezet oc’h.</string>
   <!-- Toggle if Enhanced Tracking Protection is turned on -->
   <string name="protection_panel_etp_toggle_on">Gweredekaet</string>
   <!-- Toggle if Enhanced Tracking Protection is turned off -->
   <string name="protection_panel_etp_toggle_off">Diweredekaet</string>
   <!-- Description text for the Enhanced Tracking Protection toggle when tracking protection is enabled. -->
   <string name="protection_panel_etp_toggle_enabled_description_2">Ma seblant bezañ torret un dra bennak war al lec’hienn-mañ, klaskit diweredekaat anezhañ.</string>
+  <!-- Text for when tracking protection is disabled and no trackers are blocked. -->
+  <string name="protection_panel_etp_disabled_no_trackers_blocked">N’eo ket stanket an heulierien</string>
   <!-- Title text for the protection panel permissions section. -->
   <string name="protection_panel_permissions_title">Aotreoù</string>
+  <!-- Certificate panel - Label for the name of the certificate authority that verified and issued the website's certificate -->
+  <string name="certificate_details_panel_verified_by_label">Gwiriet gant:</string>
+  <!-- Certificate panel - Content description (not visible, for screen readers etc.) for the EU trust mark logo, shown when the website's certificate is a Qualified Website Authentication Certificate (QWAC) as specified in EU Regulation 2024/1183 -->
+  <string name="certificate_details_panel_eu_trust_mark_content_description">Merk fiziañs an Unaniezh European</string>
+  <plurals name="trackers_blocked_panel_total_num_trackers_blocked_2">
+    <!--
+      Text for displaying the total number of trackers blocked in the trackers blocked panel.
+      %1$d is a placeholder for the number of trackers blocked.
+    -->
+    <item quantity="one">%1$d heulier stanket el lec’hienn-mañ</item>
+    <item quantity="two">%1$d heulier stanket el lec’hienn-mañ</item>
+    <item quantity="few">%1$d heulier stanket el lec’hienn-mañ</item>
+    <item quantity="many">%1$d heulier stanket el lec’hienn-mañ</item>
+    <item quantity="other">%1$d heulier stanket el lec’hienn-mañ</item>
+  </plurals>
+  <plurals name="trackers_blocked_panel_num_social_media_trackers">
+    <!--
+      Text for displaying in the trackers blocked panel the total number of blocked social media trackers.
+      %1$d is a placeholder for the number of social media trackers blocked.
+    -->
+    <item quantity="one">%1$d heulier ar mediaoù sokial</item>
+    <item quantity="two">%1$d heulier ar mediaoù sokial</item>
+    <item quantity="few">%1$d heulier ar mediaoù sokial</item>
+    <item quantity="many">%1$d heulier ar mediaoù sokial</item>
+    <item quantity="other">%1$d heulier ar mediaoù sokial</item>
+  </plurals>
+  <plurals name="trackers_blocked_panel_num_trackers_blocked_this_week_2">
+    <!--
+      Text for displaying the number of trackers blocked this week in the trackers blocked panel.
+      %1$d is a placeholder for the number of trackers blocked this week.
+    -->
+    <item quantity="one">%1$d heulier stanket er sizhun-mañ</item>
+    <item quantity="two">%1$d heulier stanket er sizhun-mañ</item>
+    <item quantity="few">%1$d heulier stanket er sizhun-mañ</item>
+    <item quantity="many">%1$d heulier stanket er sizhun-mañ</item>
+    <item quantity="other">%1$d heulier stanket er sizhun-mañ</item>
+  </plurals>
   <!-- Button text on the clear site data dialog to allow users to confirm they wish to clear the site data. -->
   <string name="clear_site_data_dialog_positive_button_text">Skarzhañ</string>
   <!-- Button text on the clear site data dialog to allow users to cancel the action and not clear the site data. -->
@@ -2945,6 +3365,16 @@
   <!-- The title of the button for deleting in the debug drawer all addresses. -->
   <string name="debug_drawer_delete_all_addresses">Dilemel an holl chomlec’hioù</string>
   <!--
+    Debug drawer credit cards
+
+    The title of the credit cards feature in the Debug Drawer.
+  -->
+  <string name="debug_drawer_credit_cards_title">Kartennoù kred</string>
+  <!-- The title of the button in the debug drawer for adding a new credit card -->
+  <string name="debug_drawer_add_new_credit_card">Ouzhpennañ ur gartenn gred nevez</string>
+  <!-- The title of the button for deleting in the debug drawer all addresses. -->
+  <string name="debug_drawer_delete_all_credit_cards">Dilemel an holl kartennoù kred</string>
+  <!--
     Debug drawer "contextual feature recommendation" (CFR) tools
 
     The title of the CFR Tools feature in the Debug Drawer
@@ -2958,6 +3388,14 @@
     The title of the glean debugging feature
   -->
   <string name="glean_debug_tools_title">Ostilhoù diveugañ Glean</string>
+  <!-- The text label for displaying current region. -->
+  <string name="debug_drawer_current_region_label">Rannvro a-vremañ</string>
+  <!--
+    Add-ons debug tools
+
+    The description of the Add-ons Tools in the Debug Drawer
+  -->
+  <string name="debug_drawer_addons_tools_title">Ostilhoù an askouezhioù</string>
   <!-- The title of the button used to check for add-on updates. -->
   <string name="addons_debug_tools_check_for_updates_button">Klask hizivadurioù</string>
   <!--
@@ -2996,6 +3434,8 @@
   <string name="certificate_warning_homepage_card_hcw2_title" tools:ignore="UnusedResources">Chom a ra nebeutoc’h eget 7 deiz evit hizivaat</string>
   <!-- Push notification title about old Firefox version. "Update" is a noun. -->
   <string name="certificate_warning_push_notification_update_recommended_title" tools:ignore="UnusedResources">Hizivadur erbedet</string>
+  <!-- Push notification title about old Firefox version. Note: The word "Firefox" should NOT be translated. -->
+  <string name="certificate_warning_push_notification_pnw2_title" tools:ignore="BrandUsage,UnusedResources">Emaoc’h oc’h implij un handelv kozh eus Firefox</string>
   <!-- Title for the setup checklist feature when the state is 'completed' -->
   <string name="setup_checklist_title_state_completed">Gourc’hemennoù!</string>
   <!-- The title of the sign-in task for the setup checklist -->
@@ -3044,6 +3484,8 @@
   <string name="settings_search_title">Klask en arventennoù</string>
   <!-- Content description (not visible, for screen readers etc.) for the button to clear the search field for settings search -->
   <string name="content_description_settings_search_clear_search">Skarzhañ ar c’hlask</string>
+  <!-- Content description (not visible, for screen readers etc.) for the button to navigate back to the Settings page from the Settings Search screen. -->
+  <string name="content_description_settings_search_navigate_back">Distreiñ</string>
   <!-- Text of button allowing to clear history of recent searches done in the settings screen. -->
   <string name="settings_search_clear_recent_searches_message">Skarzhañ pep tra</string>
   <!-- Title for the pop up prompt -->
@@ -3058,28 +3500,115 @@
   <string name="terms_of_use_prompt_accept">Asantiñ</string>
   <!-- Label for a button to postpone accepting the terms of use -->
   <string name="terms_of_use_prompt_postpone">Degas soñj din diwezhatoc’h</string>
+  <!-- A title for the popup prompt. -->
+  <string name="terms_of_use_prompt_title_option_a" tools:ignore="UnusedResources">Termenoù implij</string>
   <!-- Link text for terms_of_use_prompt_body_line_two_alternative that links to a site with more information about the Terms of Use -->
   <string name="terms_of_use_prompt_body_line_two_alternative_link" tools:ignore="UnusedResources">amañ</string>
+  <!-- Label for the button in the Wrexham sports widget. -->
+  <string name="wrex_widget_get_started">Kregiñ ganti</string>
+  <!-- Label shown on the sports widget scoreboard when a match is currently being played live. -->
+  <string name="wrex_widget_match_live">WAR-EEUN</string>
+  <!-- Label shown on the sports widget match status badge when the start of a match has been delayed. -->
+  <string name="wrex_widget_match_delayed">Daleet</string>
   <!-- Label shown on the sports widget match status badge when a match has been canceled. -->
   <string name="wrex_widget_match_canceled">Nullet</string>
+  <!-- Sports widget action label to refresh match data after an error. -->
+  <string name="wrex_widget_error_refresh">Freskaat</string>
   <!-- Sports widget menu item to view the team's match results. -->
   <string name="wrex_widget_results">Disoc’hoù</string>
   <!-- Sports widget menu item to browse the team's wallpapers. -->
   <string name="wrex_widget_wallpapers">Drekleurioù</string>
+  <!-- Label shown on sports widget button to open the full calendar on the league webpage. -->
+  <string name="wrex_widget_full_calendar">Deiziataer leun</string>
   <!-- Title used when sharing the team's matches page from the sports widget. %1$s is the app name (for example, "Firefox") and %2$s is the team name (for example, "Wrexham AFC"). -->
   <string name="wrex_widget_share_title">%1$s - %2$s</string>
+  <!-- Sports widget match status label shown during half-time of a match. -->
+  <string name="wrex_widget_match_half_time">Hanterenn</string>
+  <!-- Sports widget match status label shown during penalties of a match. -->
+  <string name="wrex_widget_match_penalties">Tennoù er pal</string>
+  <!-- Content description (for accessibility, not displayed) for the overflow (more options) menu button on the sports widget card. -->
+  <string name="wrex_widget_more_options_content_description">Dibarzhioù ouzhpenn</string>
+  <!--
+    Content description (for accessibility, not displayed) announcing a soccer match.
+    %1$s is the home team name, %2$s is the away team name, %3$s is trailing context
+    (e.g. formatted score "1 - 2 (Full time)", upcoming match info "Jun 19 5:00 PM",
+    or a match status like "Full time").
+  -->
+  <string name="wrex_widget_match_content_description">%1$s a-enep %2$s, %3$s</string>
+  <!--
+    Content description (for accessibility, not displayed) used for the sports widget card header announcing a live match.
+    %s is the name of the competition the match belongs to (e.g. "FA Cup").
+  -->
+  <string name="wrex_widget_live_game_content_description">%s, krogad war-eeun</string>
+  <!--
+    Content description (for accessibility, not displayed) announcing a live score.
+    %1$s is the home team name, %2$d is the home team score, %3$s is the away team name, %4$d is the away team score,
+    and %5$s is the match elapsed time (e.g. 72 minutes).
+  -->
+  <string name="wrex_widget_live_score_content_description">%1$s %2$d, %3$s %4$d, %5$s, war-eeun</string>
+  <!--
+    Content description (for accessibility, not displayed) for a paginated item.
+    %1$s is the name of the competition the match belongs to (e.g. "FA Cup"),
+    %2$d is the current page number, and %3$d is the total number of pages.
+  -->
+  <string name="wrex_widget_page_position_content_description">%1$s, pajenn %2$d diwar %3$d</string>
   <!-- Sports widget error card title shown when the user is offline. -->
   <string name="wrex_widget_error_connection_offline_title">War a seblant ez oc’h ezlinenn</string>
   <!-- Sports widget error card description shown when the user is offline. -->
   <string name="wrex_widget_error_connection_offline_description">Gwiriit ho kennask internet ha klaskit en-dro.</string>
+  <!-- The first active link used in privacy_notice_updated_homepage_message -->
+  <string name="privacy_notice_updated_homepage_message_privacy_notice" tools:ignore="UnusedResources">Evezhiadennoù a-fet buhez prevez</string>
   <!-- The second active link used in privacy_notice_updated_homepage_message -->
   <string name="privacy_notice_updated_homepage_message_learn_more" tools:ignore="UnusedResources">Gouzout hiroc’h</string>
+  <!-- Link text shown on the collections to tab groups migration card that opens the tab groups page in the tab manager. -->
+  <string name="collections_migration_homepage_card_link">Diskouez ar strolladoù ivinelloù</string>
+  <!-- Content description (not visible, for screen readers etc.) for the button that dismisses the collections to tab groups migration card. -->
+  <string name="collections_migration_card_close_button_content_description">Serriñ</string>
+  <!-- Lens image search button content description -->
+  <string name="lens_search_content_description">Klask gant ur skeudenn</string>
+  <!--
+    Title shown at the top of the camera screen, next to the close button, telling the
+    user that the photo they capture will be sent to Google Lens for a visual search.
+  -->
+  <string name="lens_camera_title_lens">Google Lens</string>
+  <!--
+    Title shown at the top of the camera screen, next to the close button, telling the
+    user that the camera is being used to scan a QR code.
+  -->
+  <string name="lens_camera_title_qr">Kod QR</string>
+  <!-- Content description for the Google Lens half of the camera mode toggle -->
+  <string name="lens_camera_mode_lens">Google Lens</string>
+  <!-- Content description for the QR scanner half of the camera mode toggle -->
+  <string name="lens_camera_mode_qr">C’hwilerver QR</string>
+  <!-- Status shown under an image picked from the gallery or taken with the camera while it is being sent to Google Lens for a visual search -->
+  <string name="lens_camera_loading_status">O klask</string>
   <!-- Button shown under an image picked from the gallery or taken with the camera while it is being sent to Google Lens. Tapping it stops the search and returns to the camera. -->
   <string name="lens_camera_loading_cancel_button">Nullañ</string>
+  <!-- Snackbar message shown when an image picked from the gallery or taken with the camera could not be opened or read, so it was never sent to Google Lens. Shown after returning to the camera. -->
+  <string name="lens_camera_image_load_failed_v2">Ne c’haller ket kargañ ar skeudenn.</string>
   <!-- Action in the snackbar shown when an image picked from the gallery or taken with the camera could not be searched with Google Lens. Tapping it searches the same image again. -->
   <string name="lens_camera_upload_failed_retry_button">Klask en-dro</string>
+  <!-- Text of the link in the first-run Google Lens bottom sheet that opens the Search settings page -->
+  <string name="lens_opt_out_settings_link">Arventennoù Google Lens</string>
+  <!-- Button in Google Lens panel (first run). Tapping it confirms the user wants to proceed with Google Lens, which closes the panel and opens the camera app on the device. -->
+  <string name="lens_opt_out_try_google_lens_button">Esaeañ Google Lens</string>
+  <!-- Button in the Google Lens panel (first run). Tapping it dismisses the Google Lens panel and opens the QR code scanner instead. -->
+  <string name="lens_opt_out_scan_qr_code_button">C’hwilerviñ ur c’hod QR</string>
   <!-- Button in the first-run Google Lens bottom sheet that leaves Google Lens without using it -->
   <string name="lens_opt_out_not_now_button">Diwezhatoc’h</string>
+  <!--
+    Firefox Labs
+
+    Firefox Labs is the name of a screen in Settings to allow users to learn about
+    experimental and in-development features, and turn those features on and off.
+    The "Labs" portion can be localized, "Firefox" must be treated as a brand and kept
+    in English.
+  -->
+  <string name="firefox_labs_title" tools:ignore="BrandUsage">Firefox Labs</string>
+  <!-- The link text shown when a feedback URL for a Firefox Labs feature is available. The feedback URL page will allow users to provide opinions and suggestions. -->
+  <string name="firefox_labs_share_feedback">Reiñ hoc’h ali</string>
+  <!-- Content description for the share feedback link on a Firefox Labs feature. This text will be used by screen readers to provide more context on the feedback link. %s is the name of the Firefox Labs feature. -->
+  <string name="firefox_labs_share_feedback_content_description">Roit hoc’h ali diwar-benn %s.</string>
   <!-- The text on the dialog on the Firefox Labs screen for the negative button when toggling "on" and "off" experimental features. This is used to cancel the action and return to the previous screen. -->
   <string name="firefox_labs_dialog_cancel_button">Nullañ</string>
   <!--
@@ -3106,4 +3635,6 @@
   <string name="pdf_tools_signature_add_button">Ouzhpennañ</string>
   <!-- Content description for accessibility (used by screen readers): Description for the loading indicator when a signature is in the process of being added to a PDF. -->
   <string name="pdf_tools_signature_adding_content_description">Oc\'h ouzhpennañ ar sinadur</string>
+  <!-- Content description for the button in the reader view panel that turns on the Listen to Page feature (playback of content begins when button is pressed) -->
+  <string name="reader_mode_panel_listen_content_description">Lenn a vouezh uhel</string>
 </resources>

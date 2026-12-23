@@ -1658,6 +1658,8 @@
   <string name="close_tab_and_delete_group_confirmation_dialog_confirm">گروپ مٹاؤ</string>
   <!-- Text shown on the cancel button in the Close last tab and delete tab group confirmation dialog. -->
   <string name="close_tab_and_delete_group_confirmation_dialog_cancel">منسوخ</string>
+  <!-- Text shown on the confirm button for the confirmation dialog shown when moving the last tab out of a group will delete the group. -->
+  <string name="move_last_tab_and_delete_group_confirmation_dialog_confirm">ٹیب چاؤ</string>
   <!-- Text shown on the cancel button for the confirmation dialog shown when moving the last tab out of a group will delete the group. -->
   <string name="move_last_tab_and_delete_group_confirmation_dialog_cancel">منسوخ</string>
   <!-- Content description for the three dot button next to a tab group" -->
@@ -4554,4 +4556,6 @@
   <string name="reader_mode_panel_listen_content_description">اُچی آواز نال پڑھو</string>
   <!-- Content description for media player displayed in Reader view when the Listen to Page (Read Aloud) feature is selected -->
   <string name="reader_mode_panel_media_player_content_description">میڈیا پلیئر</string>
+  <!-- Content description for the reader view button Reader view facilitates readability and has a Listen to Page feature. Button icon is a document with headphones, and is displayed next to the page URL when the feature is available. -->
+  <string name="browser_menu_read_or_listen">قاری منظر، صفہ پڑھو یاں سݨو</string>
 </resources>

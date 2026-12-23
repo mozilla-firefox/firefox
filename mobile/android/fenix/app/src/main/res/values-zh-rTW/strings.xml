@@ -57,6 +57,8 @@
   <string name="tab_manager_empty_synced_tabs_page_header">從您的其他裝置取得分頁</string>
   <!-- The supplementary text displayed on the synced tabs page when the user is not logged into an account. -->
   <string name="tab_manager_empty_synced_tabs_page_description">登入後即可管理所有裝置已同步的分頁。</string>
+  <!-- Message displayed on the synced tabs section, displayed when the view is empty because the user is not signed in. Signing in populates the section with the list of tabs open on the user's other devices. -->
+  <string name="tab_manager_empty_synced_tabs_page_description_2">登入後，即可檢視您於其他裝置開啟的分頁。</string>
   <!-- The action text displayed on the synced tabs page when the user is not logged into an account, prompting the user to sign into their account. When clicked, it takes the user to the account sign-in flow. -->
   <string name="tab_manager_empty_synced_tabs_page_sign_in_cta">登入</string>
   <!-- Text for the button used to show all stories -->
@@ -157,6 +159,8 @@
   <string name="recent_tabs_show_all">顯示全部</string>
   <!-- Text for button in synced tab card that opens synced tabs tray -->
   <string name="recent_tabs_see_all_synced_tabs_button_text">檢視所有同步的分頁</string>
+  <!-- Text for the button in Synced tabs banner, displayed on the homepage. Tapping it opens the list of tabs open on the user's other devices. -->
+  <string name="recent_tabs_view_open_tabs_from_other_devices">檢視其他裝置上開啟的分頁</string>
   <!-- Accessibility description for device icon used for recent synced tab -->
   <string name="recent_tabs_synced_device_icon_content_description">已同步的裝置</string>
   <!-- Text for the dropdown menu to remove a recent synced tab from the homescreen -->
@@ -1209,6 +1213,12 @@
   <string name="preferences_sync_category">選擇要同步的內容</string>
   <!-- Preference category for sync controls -->
   <string name="preferences_category_sync">同步資料</string>
+  <!-- Title of the section in account settings that lists the types of data (bookmarks, history, passwords...) the user can choose to sync. These choices only apply to the current device. -->
+  <string name="preferences_category_sync_2">管理此裝置要同步的資料</string>
+  <!-- Body of the sync update banner in account settings. Explains that the user's sync preferences affect only the current device. -->
+  <string name="per_device_sync_notice_message">現在起，您選擇的同步項目只會套用至此裝置。</string>
+  <!-- Link in the sync update banner that opens a support page about how Sync choices work across devices. -->
+  <string name="per_device_sync_notice_learn_more">更多資訊</string>
   <!-- Preference title for the toggle that allows user to turn sync on or off for the device they are on -->
   <string name="preferences_enable_sync_title">同步此裝置</string>
   <!-- Preference summary for the toggle that turns sync on or off for the device, shown when sync is on. -->
@@ -2674,8 +2684,12 @@
   <string name="preference_summary_delete_browsing_data_on_quit_2">點擊主選單中的「離開」時，自動清除瀏覽資料</string>
   <!-- Title text of a delete browsing data dialog. -->
   <string name="delete_history_prompt_title">要清除的時間範圍</string>
+  <!-- Title of the confirmation dialog shown when the user deletes history. The dialog lets users pick a time range to delete. -->
+  <string name="delete_history_prompt_title_2">要刪除瀏覽紀錄嗎？</string>
   <!-- Body text of a delete browsing data dialog. -->
   <string name="delete_history_prompt_body_2">清除瀏覽紀錄（包含來自其他裝置的瀏覽紀錄）</string>
+  <!-- Message of the confirmation dialog shown when the user deletes history. History is also deleted on the user's other synced devices. %s is the name of the app (for example "Firefox"). -->
+  <string name="delete_history_prompt_body_3">將從 %s 刪除瀏覽紀錄，包含來自其他裝置的瀏覽紀錄。</string>
   <!-- Radio button in the delete browsing data dialog to delete history items for the last hour. -->
   <string name="delete_history_prompt_button_last_hour">一小時內</string>
   <!-- Radio button in the delete browsing data dialog to delete history items for today and yesterday. -->
@@ -2684,6 +2698,8 @@
   <string name="delete_history_prompt_button_everything">所有歷史記錄</string>
   <!-- Dialog message to the user asking to delete browsing data. %s is the name of the app (for example "Firefox"). -->
   <string name="delete_browsing_data_prompt_message_3">%s 將刪除選擇的瀏覽資料。</string>
+  <!-- Message of the confirmation dialog shown when the user deletes the browsing data selected in the "Delete browsing data" settings. -->
+  <string name="delete_browsing_data_prompt_message_4">要刪除選擇的瀏覽資料嗎？</string>
   <!-- Text for the cancel button for the data deletion dialog -->
   <string name="delete_browsing_data_prompt_cancel">取消</string>
   <!-- Text for the allow button for the data deletion dialog -->
@@ -2736,6 +2752,8 @@
   <string name="sign_out_dialog_title">要登出帳號嗎？</string>
   <!-- Body of the confirmation dialog shown when the user signs out of their account -->
   <string name="sign_out_dialog_message">已同步的資料將保留在您的帳號中。</string>
+  <!-- Message of the confirmation dialog shown when the user signs out of their account. %s is the name of the app (for example "Firefox"). -->
+  <string name="sign_out_dialog_message_2">%s 將停止與您的帳號同步此裝置資料。您的瀏覽資料仍會保留在此裝置中。</string>
   <!-- Text for the primary action button of the confirmation dialog shown when the user signs out of their account -->
   <string name="sign_out_dialog_confirm_button">登出</string>
   <!-- Option to continue signing out of account shown in confirmation dialog to sign out of account -->
@@ -3131,6 +3149,12 @@
   <string name="saved_logins_menu_dropdown_chevron_icon_content_description_2">排序密碼選單</string>
   <!-- Label for button to import passwords from file. -->
   <string name="passwords_import_menu_button">從檔案匯入</string>
+  <!-- Snackbar message shown when password import finished successfully -->
+  <string name="passwords_import_snackbar_success">匯入成功</string>
+  <!-- Snackbar message shown when password import fails (general error, no specific reason provided) -->
+  <string name="passwords_import_snackbar_failure_general">無法匯入密碼，請重試。</string>
+  <!-- Snackbar message shown when password import fails when the format of the import file is not supported -->
+  <string name="passwords_import_snackbar_failure_unsupported_type">無法匯入密碼。不支援此檔案格式。</string>
   <!--
     Email Masks
 
@@ -3376,6 +3400,8 @@
   <string name="credit_cards_delete_card_button">刪除卡片</string>
   <!-- The text for the confirmation message of "Delete card" dialog -->
   <string name="credit_cards_delete_dialog_confirmation_2">要刪除卡片嗎？</string>
+  <!-- Message of the confirmation dialog shown when the user deletes a saved payment card. This card is also deleted on the user's other synced devices. %s is the name of the app (for example "Firefox"). -->
+  <string name="credit_cards_delete_dialog_confirmation_3">要從您所有同步裝置中的 %s，刪除這張卡片資料嗎？</string>
   <!-- The text for the positive button on "Delete card" dialog -->
   <string name="credit_cards_delete_dialog_button">刪除</string>
   <!-- The title for the "Save" menu item for saving a credit card -->
@@ -3490,6 +3516,8 @@
   <string name="addresses_cancel_button">取消</string>
   <!-- The title for the "Delete address" confirmation dialog -->
   <string name="addressess_confirm_dialog_message_2">要刪除這筆地址嗎？</string>
+  <!-- Message of the confirmation dialog shown when the user deletes a saved address. The address is also deleted on the user's other synced devices. %s is the name of the app (for example "Firefox"). -->
+  <string name="addresses_confirm_dialog_message_3">要從您所有同步裝置中的 %s，刪除這筆地址嗎？</string>
   <!-- The text for the positive button on "Delete address" dialog -->
   <string name="addressess_confirm_dialog_ok_button">刪除</string>
   <!-- The text for the negative button on "Delete address" dialog -->
@@ -3558,6 +3586,8 @@
   <string name="browser_menu_remove_from_shortcuts">從捷徑移除</string>
   <!-- Message in delete confirmation dialog for password -->
   <string name="login_deletion_confirmation_2">您確定要刪除這筆密碼嗎？</string>
+  <!-- Message of the confirmation dialog shown when the user deletes a saved password. The password is also deleted on the user's other synced devices. %s is the name of the app (for example "Firefox"). -->
+  <string name="login_deletion_confirmation_3">要從您所有同步裝置中的 %s，刪除這筆密碼嗎？</string>
   <!-- The page title for editing a saved password. -->
   <string name="edit_2">編輯密碼</string>
   <!-- The page title for adding new password. -->
@@ -3592,6 +3622,8 @@
   <string name="synced_tabs_reauth">請重新登入。</string>
   <!-- Text displayed when user has disabled tab syncing in Firefox Sync Account -->
   <string name="synced_tabs_enable_tab_syncing">請開啟分頁同步。</string>
+  <!-- Message on the synced tabs page of the tabs tray, shown when the user has turned off tab syncing on this device. -->
+  <string name="synced_tabs_tab_syncing_off">分頁同步已關閉。</string>
   <!-- Text displayed when user has no tabs that have been synced -->
   <string name="synced_tabs_no_tabs" tools:ignore="BrandUsage">您其他裝置上的 Firefox 沒有任何開啟的分頁。</string>
   <!-- Text displayed in the synced tabs screen when a user is not signed in to Firefox Sync describing Synced Tabs -->

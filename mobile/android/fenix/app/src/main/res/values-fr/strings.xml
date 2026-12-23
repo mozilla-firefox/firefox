@@ -57,6 +57,8 @@
   <string name="tab_manager_empty_synced_tabs_page_header">Récupérez vos onglets depuis n’importe quel appareil</string>
   <!-- The supplementary text displayed on the synced tabs page when the user is not logged into an account. -->
   <string name="tab_manager_empty_synced_tabs_page_description">Connectez-vous pour gérer les onglets synchronisés de l’ensemble de vos appareils.</string>
+  <!-- Message displayed on the synced tabs section, displayed when the view is empty because the user is not signed in. Signing in populates the section with the list of tabs open on the user's other devices. -->
+  <string name="tab_manager_empty_synced_tabs_page_description_2">Connectez-vous pour afficher les onglets ouverts sur vos appareils.</string>
   <!-- The action text displayed on the synced tabs page when the user is not logged into an account, prompting the user to sign into their account. When clicked, it takes the user to the account sign-in flow. -->
   <string name="tab_manager_empty_synced_tabs_page_sign_in_cta">Connexion</string>
   <!-- Text for the button used to show all stories -->
@@ -157,6 +159,8 @@
   <string name="recent_tabs_show_all">Tout afficher</string>
   <!-- Text for button in synced tab card that opens synced tabs tray -->
   <string name="recent_tabs_see_all_synced_tabs_button_text">Voir tous les onglets synchronisés</string>
+  <!-- Text for the button in Synced tabs banner, displayed on the homepage. Tapping it opens the list of tabs open on the user's other devices. -->
+  <string name="recent_tabs_view_open_tabs_from_other_devices">Afficher les onglets ouverts depuis d’autres appareils</string>
   <!-- Accessibility description for device icon used for recent synced tab -->
   <string name="recent_tabs_synced_device_icon_content_description">Appareil synchronisé</string>
   <!-- Text for the dropdown menu to remove a recent synced tab from the homescreen -->
@@ -1209,6 +1213,12 @@
   <string name="preferences_sync_category">Choisir les informations à synchroniser</string>
   <!-- Preference category for sync controls -->
   <string name="preferences_category_sync">Données synchronisées</string>
+  <!-- Title of the section in account settings that lists the types of data (bookmarks, history, passwords...) the user can choose to sync. These choices only apply to the current device. -->
+  <string name="preferences_category_sync_2">Gérer les éléments synchronisés sur cet appareil</string>
+  <!-- Body of the sync update banner in account settings. Explains that the user's sync preferences affect only the current device. -->
+  <string name="per_device_sync_notice_message">Vos préférences de synchronisation ne s’appliquent désormais qu’à cet appareil.</string>
+  <!-- Link in the sync update banner that opens a support page about how Sync choices work across devices. -->
+  <string name="per_device_sync_notice_learn_more">En savoir plus</string>
   <!-- Preference title for the toggle that allows user to turn sync on or off for the device they are on -->
   <string name="preferences_enable_sync_title">Synchroniser cet appareil</string>
   <!-- Preference summary for the toggle that turns sync on or off for the device, shown when sync is on. -->
@@ -2678,8 +2688,12 @@
   <string name="preference_summary_delete_browsing_data_on_quit_2">Supprime automatiquement les données de navigation lorsque vous sélectionnez «\u00a0Quitter\u00a0» dans le menu principal</string>
   <!-- Title text of a delete browsing data dialog. -->
   <string name="delete_history_prompt_title">Intervalle à supprimer</string>
+  <!-- Title of the confirmation dialog shown when the user deletes history. The dialog lets users pick a time range to delete. -->
+  <string name="delete_history_prompt_title_2">Supprimer l’historique\u00a0?</string>
   <!-- Body text of a delete browsing data dialog. -->
   <string name="delete_history_prompt_body_2">Supprime l’historique (y compris l’historique synchronisé depuis d’autres appareils)</string>
+  <!-- Message of the confirmation dialog shown when the user deletes history. History is also deleted on the user's other synced devices. %s is the name of the app (for example "Firefox"). -->
+  <string name="delete_history_prompt_body_3">Cette action supprime l’historique de %s, y compris l’historique synchronisé avec d’autres appareils.</string>
   <!-- Radio button in the delete browsing data dialog to delete history items for the last hour. -->
   <string name="delete_history_prompt_button_last_hour">La dernière heure</string>
   <!-- Radio button in the delete browsing data dialog to delete history items for today and yesterday. -->
@@ -2688,6 +2702,8 @@
   <string name="delete_history_prompt_button_everything">Tout</string>
   <!-- Dialog message to the user asking to delete browsing data. %s is the name of the app (for example "Firefox"). -->
   <string name="delete_browsing_data_prompt_message_3">%s supprimera les données de navigation sélectionnées.</string>
+  <!-- Message of the confirmation dialog shown when the user deletes the browsing data selected in the "Delete browsing data" settings. -->
+  <string name="delete_browsing_data_prompt_message_4">Supprimer les données de navigation sélectionnées\u00a0?</string>
   <!-- Text for the cancel button for the data deletion dialog -->
   <string name="delete_browsing_data_prompt_cancel">Annuler</string>
   <!-- Text for the allow button for the data deletion dialog -->
@@ -2740,6 +2756,8 @@
   <string name="sign_out_dialog_title">Se déconnecter de votre compte\u00a0?</string>
   <!-- Body of the confirmation dialog shown when the user signs out of their account -->
   <string name="sign_out_dialog_message">Les données synchronisées restent enregistrées dans votre compte.</string>
+  <!-- Message of the confirmation dialog shown when the user signs out of their account. %s is the name of the app (for example "Firefox"). -->
+  <string name="sign_out_dialog_message_2">%s va cesser de synchroniser cet appareil avec votre compte. Vos données de navigation sont conservées sur cet appareil.</string>
   <!-- Text for the primary action button of the confirmation dialog shown when the user signs out of their account -->
   <string name="sign_out_dialog_confirm_button">Déconnexion</string>
   <!-- Option to continue signing out of account shown in confirmation dialog to sign out of account -->
@@ -3136,6 +3154,12 @@
   <string name="saved_logins_menu_dropdown_chevron_icon_content_description_2">Menu de tri des mots de passe</string>
   <!-- Label for button to import passwords from file. -->
   <string name="passwords_import_menu_button">Importer depuis un fichier</string>
+  <!-- Snackbar message shown when password import finished successfully -->
+  <string name="passwords_import_snackbar_success">Importation réussie</string>
+  <!-- Snackbar message shown when password import fails (general error, no specific reason provided) -->
+  <string name="passwords_import_snackbar_failure_general">Impossible d’importer les mots de passe. Veuillez réessayer.</string>
+  <!-- Snackbar message shown when password import fails when the format of the import file is not supported -->
+  <string name="passwords_import_snackbar_failure_unsupported_type">Impossible d’importer les mots de passe. Le format de fichier n’est pas pris en charge.</string>
   <!--
     Email Masks
 
@@ -3381,6 +3405,8 @@
   <string name="credit_cards_delete_card_button">Supprimer la carte</string>
   <!-- The text for the confirmation message of "Delete card" dialog -->
   <string name="credit_cards_delete_dialog_confirmation_2">Supprimer la carte ?</string>
+  <!-- Message of the confirmation dialog shown when the user deletes a saved payment card. This card is also deleted on the user's other synced devices. %s is the name of the app (for example "Firefox"). -->
+  <string name="credit_cards_delete_dialog_confirmation_3">Supprimer cette carte des %s sur tous vos appareils synchronisés\u00a0?</string>
   <!-- The text for the positive button on "Delete card" dialog -->
   <string name="credit_cards_delete_dialog_button">Supprimer</string>
   <!-- The title for the "Save" menu item for saving a credit card -->
@@ -3495,6 +3521,8 @@
   <string name="addresses_cancel_button">Annuler</string>
   <!-- The title for the "Delete address" confirmation dialog -->
   <string name="addressess_confirm_dialog_message_2">Supprimer cette adresse ?</string>
+  <!-- Message of the confirmation dialog shown when the user deletes a saved address. The address is also deleted on the user's other synced devices. %s is the name of the app (for example "Firefox"). -->
+  <string name="addresses_confirm_dialog_message_3">Supprimer cette adresse des %s sur tous vos appareils synchronisés\u00a0?</string>
   <!-- The text for the positive button on "Delete address" dialog -->
   <string name="addressess_confirm_dialog_ok_button">Supprimer</string>
   <!-- The text for the negative button on "Delete address" dialog -->
@@ -3563,6 +3591,8 @@
   <string name="browser_menu_remove_from_shortcuts">Supprimer des raccourcis</string>
   <!-- Message in delete confirmation dialog for password -->
   <string name="login_deletion_confirmation_2">Voulez-vous vraiment supprimer ce mot de passe ?</string>
+  <!-- Message of the confirmation dialog shown when the user deletes a saved password. The password is also deleted on the user's other synced devices. %s is the name of the app (for example "Firefox"). -->
+  <string name="login_deletion_confirmation_3">Supprimer ce mot de passe des %s sur tous vos appareils synchronisés\u00a0?</string>
   <!-- The page title for editing a saved password. -->
   <string name="edit_2">Modifier le mot de passe</string>
   <!-- The page title for adding new password. -->
@@ -3597,6 +3627,8 @@
   <string name="synced_tabs_reauth">Veuillez vous authentifier à nouveau.</string>
   <!-- Text displayed when user has disabled tab syncing in Firefox Sync Account -->
   <string name="synced_tabs_enable_tab_syncing">Veuillez activer la synchronisation des onglets.</string>
+  <!-- Message on the synced tabs page of the tabs tray, shown when the user has turned off tab syncing on this device. -->
+  <string name="synced_tabs_tab_syncing_off">Synchronisation des onglets désactivée.</string>
   <!-- Text displayed when user has no tabs that have been synced -->
   <string name="synced_tabs_no_tabs" tools:ignore="BrandUsage">Vous n’avez aucun onglet ouvert dans Firefox sur vos autres appareils.</string>
   <!-- Text displayed in the synced tabs screen when a user is not signed in to Firefox Sync describing Synced Tabs -->

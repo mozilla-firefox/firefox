@@ -46,18 +46,18 @@
     Alert dialog confirmation before downloading a previously downloaded file, this is the description.
     %1$s will be replaced with the name of the file.
   -->
-  <string name="mozac_feature_downloads_already_exists_dialog_title">%1$s бар болып тұр.</string>
+  <string name="mozac_feature_downloads_already_exists_dialog_title">%1$s файлы бұрыннан бар.</string>
   <!-- Alert dialog confirmation before downloading a previously downloaded file, this is the neutral action that proposes to open the file instead. -->
-  <string name="mozac_feature_downloads_open_existing_file">Бар болып тұрған файлды ашу</string>
+  <string name="mozac_feature_downloads_open_existing_file">Бар файлды ашу</string>
   <!--
     Alert dialog confirmation before downloading a file without network connection, this is the description.
     %1$s will be replaced with the name of the file.
   -->
-  <string name="mozac_feature_downloads_file_failure_no_connection" tools:ignore="UnusedResources">%1$s жүктелмеді.</string>
+  <string name="mozac_feature_downloads_file_failure_no_connection" tools:ignore="UnusedResources">%1$s файлы жүктеп алынбады.</string>
   <!-- Alert dialog confirmation before downloading a file without network connection, this is the description. -->
   <string name="mozac_feature_downloads_file_check_connection" tools:ignore="UnusedResources">Интернет байланысын тексеріп, әрекетті қайталаңыз.</string>
   <!-- Error shown when the user is trying to download a invalid file. %1$s will be replaced with the name of the app. -->
-  <string name="mozac_feature_downloads_file_not_supported2">%1$s бұл файл түрін жүктей алмайды</string>
+  <string name="mozac_feature_downloads_file_not_supported2">%1$s бұл түрдегі файлды жүктеп ала алмайды</string>
   <!-- Message that appears when the downloaded file could not be opened. -->
   <string name="mozac_feature_downloads_could_not_open_file">Файлды ашу мүмкін емес</string>
   <!-- Message that appears when the downloaded file is a specific type (%1$s) that Android doesn't support opening. -->
@@ -71,19 +71,19 @@
   <!-- Button that opens the downloaded file when pressed. -->
   <string name="mozac_feature_downloads_button_open">Ашу</string>
   <!-- Button that restarts the download after a failed attempt. -->
-  <string name="mozac_feature_downloads_button_try_again">Қайтадан көру</string>
+  <string name="mozac_feature_downloads_button_try_again">Қайталап көру</string>
   <!-- Content description for close button -->
   <string name="mozac_feature_downloads_button_close">Жабу</string>
   <!-- Title for the third party download app chooser dialog -->
-  <string name="mozac_feature_downloads_third_party_app_chooser_dialog_title">Әрекетті келесіні қолданып аяқтау</string>
+  <string name="mozac_feature_downloads_third_party_app_chooser_dialog_title">Әрекетті аяқтайтын қолданбаны таңдау</string>
   <!-- Message that appears when trying to download with an external app fails. %1$s will be replaced with the name the external app. -->
-  <string name="mozac_feature_downloads_unable_to_open_third_party_app">%1$s ашу мүмкін емес</string>
+  <string name="mozac_feature_downloads_unable_to_open_third_party_app">%1$s файлын ашу мүмкін емес</string>
   <!-- Text for the info dialog when write to storage permissions have been denied but user tries to download a file. -->
-  <string name="mozac_feature_downloads_write_external_storage_permissions_needed_message">Файлдарды жүктеп алу үшін файлдар мен медиа рұқсаты қажет. Android баптауларына өтіп, рұқсаттарды шертіңіз және рұқсат етуді таңдаңыз.</string>
+  <string name="mozac_feature_downloads_write_external_storage_permissions_needed_message">Файлдарды жүктеп алу үшін файлдар мен медиаға қол жеткізу рұқсаты қажет. Android баптауларынан «Рұқсаттар» бөлімін ашып, «Рұқсат ету» опциясын таңдаңыз.</string>
   <!-- Alert dialog confirmation before cancelling downloads, this is the title -->
   <string name="mozac_feature_downloads_cancel_active_downloads_warning_content_title">Жекелік жүктемелерден бас тарту керек пе?</string>
   <!-- Alert dialog confirmation before cancelling private downloads, this is the body. %1$s will be replaced with the name of the file. -->
-  <string name="mozac_feature_downloads_cancel_active_private_downloads_warning_content_body">Егер қазір барлық жекелік шолу беттерін жапсаңыз, %1$s жүктемеден бас тартылады. Жекелік шолу режимінен шығуды шынымен қалайсыз ба?</string>
+  <string name="mozac_feature_downloads_cancel_active_private_downloads_warning_content_body">Барлық жекелік шолу бетін қазір жапсаңыз, %1$s жүктеме тоқтатылады. Жекелік шолу режимінен шығу керек пе?</string>
   <!-- Alert dialog confirmation before cancelling downloads, this is the positive action. -->
   <string name="mozac_feature_downloads_cancel_active_downloads_accept">Жүктемелерден бас тарту</string>
   <!-- Alert dialog confirmation before cancelling downloads, this is the negative action. Leaves user in Private browsing -->

@@ -57,6 +57,8 @@
   <string name="tab_manager_empty_synced_tabs_page_header">Saņemiet cilnes no jebkuras ierīces</string>
   <!-- The supplementary text displayed on the synced tabs page when the user is not logged into an account. -->
   <string name="tab_manager_empty_synced_tabs_page_description">Jāpiesakās, lai pārvaldītu vienādotās cilnes no visām savām ierīcēm.</string>
+  <!-- Message displayed on the synced tabs section, displayed when the view is empty because the user is not signed in. Signing in populates the section with the list of tabs open on the user's other devices. -->
+  <string name="tab_manager_empty_synced_tabs_page_description_2">Jāpiesakās, lai apskatītu savās ierīcēs atvērtās cilnes.</string>
   <!-- The action text displayed on the synced tabs page when the user is not logged into an account, prompting the user to sign into their account. When clicked, it takes the user to the account sign-in flow. -->
   <string name="tab_manager_empty_synced_tabs_page_sign_in_cta">Pieteikties</string>
   <!-- Text for the button used to show all stories -->
@@ -157,6 +159,8 @@
   <string name="recent_tabs_show_all">Rādīt visu</string>
   <!-- Text for button in synced tab card that opens synced tabs tray -->
   <string name="recent_tabs_see_all_synced_tabs_button_text">Skatīt visas sinhronizētās cilnes</string>
+  <!-- Text for the button in Synced tabs banner, displayed on the homepage. Tapping it opens the list of tabs open on the user's other devices. -->
+  <string name="recent_tabs_view_open_tabs_from_other_devices">Apskatīt citās ierīcēs atvērtās cilnes</string>
   <!-- Accessibility description for device icon used for recent synced tab -->
   <string name="recent_tabs_synced_device_icon_content_description">Sinhronizēta ierīce</string>
   <!-- Text for the dropdown menu to remove a recent synced tab from the homescreen -->
@@ -1179,7 +1183,7 @@
     The user can decide if they would like to continue trying to start extensions or if they'd rather continue without them.
     %1$s is the name of the app (for example "Firefox").
   -->
-  <string name="extension_process_crash_dialog_message">Viens vai vairāki paplašinājumi pārstāja darboties, padarot jūsu sistēmu nestabilu. %1$s neveiksmīgi mēģināja restartēt paplašinājumu(-us).\n\nPaplašinājumi netiks restartēti pašreizējās sesijas laikā.\n\nPaplašinājumu noņemšana vai atspējošana var novērst šo problēmu.</string>
+  <string name="extension_process_crash_dialog_message">Viens vai vairāki paplašinājumi pārstāja darboties, padarot sistēmu nenoturīgu. %1$s nesekmīgi mēģināja palaist paplašinājumu(us) no jauna.\n\nPaplašinājumi pašreizējās sesijas laikā netiks palaisti no jauna.\n\nPaplašinājumu noņemšana vai atspējošana var novērst šo nebūšanu.</string>
   <!-- Button text on the extension crash dialog to prompt the user to try restarting the extensions but the dialog will reappear if it is unsuccessful again -->
   <string name="extension_process_crash_dialog_retry_button_text" tools:ignore="UnusedResources">Mēģiniet restartēt paplašinājumus</string>
   <!-- Button text on the extension crash dialog to prompt the user to continue with all extensions disabled. -->
@@ -1210,6 +1214,12 @@
   <string name="preferences_sync_category">Izvēlieties, ko vienādot</string>
   <!-- Preference category for sync controls -->
   <string name="preferences_category_sync">Vienādotie dati</string>
+  <!-- Title of the section in account settings that lists the types of data (bookmarks, history, passwords...) the user can choose to sync. These choices only apply to the current device. -->
+  <string name="preferences_category_sync_2">Pārvaldīt, kas šajā ierīcē tiek vienādots</string>
+  <!-- Body of the sync update banner in account settings. Explains that the user's sync preferences affect only the current device. -->
+  <string name="per_device_sync_notice_message">Vienādošanas izvēles tagad attiecas tikai uz šo ierīci.</string>
+  <!-- Link in the sync update banner that opens a support page about how Sync choices work across devices. -->
+  <string name="per_device_sync_notice_learn_more">Uzzināt vairāk</string>
   <!-- Preference title for the toggle that allows user to turn sync on or off for the device they are on -->
   <string name="preferences_enable_sync_title">Vienādot šo ierīci</string>
   <!-- Preference summary for the toggle that turns sync on or off for the device, shown when sync is on. -->
@@ -1781,6 +1791,16 @@
   <string name="delete_tab_group_confirmation_dialog_body">Grupa tiks neatgriezeniski izdzēsta.</string>
   <!-- Text shown on the confirm button in the Delete tab group confirmation dialog. -->
   <string name="delete_tab_group_confirmation_dialog_confirm">Dzēst grupu</string>
+  <!-- Text shown on the cancel button in the Delete tab group confirmation dialog. -->
+  <string name="delete_tab_group_confirmation_dialog_cancel">Atcelt</string>
+  <!-- Title for the Close last tab and delete tab group confirmation dialog. -->
+  <string name="close_tab_and_delete_group_confirmation_dialog_title">Vai aizvērt cilni un dzēst grupu?</string>
+  <!-- Text shown in the body of the Close last tab and delete tab group confirmation dialog. -->
+  <string name="close_tab_and_delete_group_confirmation_dialog_body">Tas neatgriezeniski izdzēš grupu.</string>
+  <!-- Text shown on the confirm button in the Close last tab and delete tab group confirmation dialog. -->
+  <string name="close_tab_and_delete_group_confirmation_dialog_confirm">Dzēst grupu</string>
+  <!-- Text shown on the cancel button in the Close last tab and delete tab group confirmation dialog. -->
+  <string name="close_tab_and_delete_group_confirmation_dialog_cancel">Atcelt</string>
   <!-- Title of the confirmation dialog shown when moving the last tab out of a group will delete the group. %s is the group name, which defaults to a value such as "Group 1" but can be edited by the user to contain arbitrary text. -->
   <string name="move_last_tab_and_delete_group_confirmation_dialog_title">Pārvietot pēdējo %s cilni?</string>
   <!-- Body of the confirmation dialog shown when moving the last tab out of a group will delete the group. %1$s is the destination group name. %2$s is the source group name that will be deleted. Both names default to values such as "Group 1" but can be edited by the user to contain arbitrary text. -->
@@ -1789,6 +1809,8 @@
   <string name="move_last_tab_and_delete_group_confirmation_dialog_confirm">Pārvietot cilni</string>
   <!-- Text shown on the cancel button for the confirmation dialog shown when moving the last tab out of a group will delete the group. -->
   <string name="move_last_tab_and_delete_group_confirmation_dialog_cancel">Atcelt</string>
+  <!-- Content description for the three dot button next to a tab group" -->
+  <string name="tab_group_three_dot_button_content_description">Vairāk iespēju</string>
   <!--
     Content description for the Expand button on the contracted menu for a tab group:
     when tapped, tabs are displayed in an expanded grid or list view, taking up the full screen.
@@ -1798,8 +1820,24 @@
   <string name="tab_groups_strip_tab_content_description">%1$s cilne</string>
   <!-- Text shown on the edit button for a tab group on the three dot menu -->
   <string name="tab_group_three_dot_menu_edit">Labot</string>
+  <!-- Text shown on the ungroup button for a tab group on the three dot menu -->
+  <string name="tab_group_three_dot_menu_ungroup">Noņemt grupējumu</string>
+  <!-- Text shown on the delete button for a tab group on the three dot menu -->
+  <string name="tab_group_three_dot_menu_delete">Dzēst</string>
   <!-- Text shown on the share button for a tab group on the three dot menu -->
   <string name="tab_group_three_dot_menu_share">Kopīgot</string>
+  <!-- Text shown on the close button for a tab group on the three dot menu -->
+  <string name="tab_group_three_dot_menu_close">Aizvērt</string>
+  <!-- Title for the Ungroup tab group confirmation dialog. -->
+  <string name="ungroup_tab_group_confirmation_dialog_title">Vai izjaukt ciļņu kopu?</string>
+  <!-- Text shown in the body of the Ungroup tab group confirmation dialog. -->
+  <string name="ungroup_tab_group_confirmation_dialog_body">Cilnes šajā ierīcē paliks atvērtas, bet grupa tiks dzēsta.</string>
+  <!-- Text shown on the Don't Ask Again checkbox button in the Ungroup tab group confirmation dialog. -->
+  <string name="ungroup_tab_group_confirmation_dialog_dont_ask_again">Nejautāt vairs</string>
+  <!-- Text shown on the confirm button in the Ungroup tab group confirmation dialog. -->
+  <string name="ungroup_tab_group_confirmation_dialog_confirm">Izjaukt kopu</string>
+  <!-- Text shown on the cancel button in the Ungroup tab group confirmation dialog. -->
+  <string name="ungroup_tab_group_confirmation_dialog_cancel">Atcelt</string>
   <!-- Custom accessibility action to reorder a tab up rather than dragging. -->
   <string name="custom_accessibility_action_reorder_tab_up">Pārvietot cilni augšup</string>
   <!-- Custom accessibility action to reorder a tab left rather than dragging. -->
@@ -1809,17 +1847,93 @@
   <!-- Custom accessibility action to reorder a tab down rather than dragging. -->
   <string name="custom_accessibility_action_reorder_tab_down">Pārvietot cilni lejup</string>
   <!--
+    Color labels for tab groups, used for accessibility and selection UI.
+
+    Tab group color: Yellow
+  -->
+  <string name="tab_group_color_yellow">Dzeltens</string>
+  <!-- Tab group color: Orange -->
+  <string name="tab_group_color_orange">Oranžs</string>
+  <!-- Tab group color: Red -->
+  <string name="tab_group_color_red">Sarkans</string>
+  <!-- Tab group color: Pink -->
+  <string name="tab_group_color_pink">Rozā</string>
+  <!-- Tab group color: Purple -->
+  <string name="tab_group_color_purple">Purpura</string>
+  <!-- Tab group color: Blue -->
+  <string name="tab_group_color_blue">Zils</string>
+  <!-- Tab group color: Cyan -->
+  <string name="tab_group_color_cyan">Gaišzils</string>
+  <!-- Tab group color: Green -->
+  <string name="tab_group_color_green">Zaļš</string>
+  <!-- Tab group color: Grey -->
+  <string name="tab_group_color_grey">Pelēka</string>
+  <!--
+    History
+
+    Text for the button to search all history
+  -->
+  <string name="history_search_1">Ievadiet meklējamos vārdus</string>
+  <!-- Text for the button to clear all history -->
+  <string name="history_delete_all">Dzēst vēsturi</string>
+  <!-- Text for the snackbar to confirm that a single browsing history item has been deleted. %1$s is the shortened URL of the deleted history item. -->
+  <string name="history_delete_single_item_snackbar">Izdzēsts %1$s</string>
+  <!-- Context description text for the button to delete a single history item -->
+  <string name="history_delete_item">Dzēst</string>
+  <!--
     History multi select title in app bar
     %1$d is the number of bookmarks selected
   -->
   <string name="history_multi_select_title">Atlasītas: %1$d</string>
+  <!-- Text shown when no history exists -->
+  <string name="history_empty_message">Šeit nav vēstures</string>
+  <!--
+    Downloads
+
+    Text for the snackbar to confirm that a multiple download items have been removed. %1$s is the number of removed download items.
+    %1$d is the number of items deleted.
+  -->
+  <string name="download_delete_multiple_items_snackbar_2">Dzēstie vienumi: %1$d</string>
+  <!-- Title for the dialog that prompts the user to choose an app for downloading a file. -->
+  <string name="download_app_dialog_title">Datnes lejupielādei izmantot:</string>
+  <!-- Text for the snackbar to confirm that a single download item has been removed. %1$s is the name of the download item. -->
+  <string name="download_delete_single_item_snackbar_2">Izdzēsts “%1$s”</string>
+  <!-- Text for the snackbar to confirm that downloads are in progress. -->
+  <string name="download_in_progress_snackbar">Notiek lejupielāde…</string>
+  <!-- Text for the snackbar action button to view in progress download details. -->
+  <string name="download_in_progress_snackbar_action_details">Sīkāk</string>
+  <!-- Text for the snackbar to confirm that a download has completed. -->
+  <string name="download_completed_snackbar">Lejupielāde pabeigta</string>
+  <!-- Text for the snackbar action button to open a completed download. -->
+  <string name="download_completed_snackbar_action_open">Atvērt</string>
+  <!-- Text for the snackbar action button to undo deleting a download. -->
+  <string name="download_undo_delete_snackbar_action">Atsaukt</string>
   <!-- Text shown when no download exists -->
   <string name="download_empty_message_2">Vēl nav nevienas lejupielādes</string>
+  <!-- Text description shown when no download exists -->
+  <string name="download_empty_description">Lejupielādētās datnes parādīsies šeit.</string>
   <!--
     History multi select title in app bar
     %1$d is the number of downloads selected
   -->
   <string name="download_multi_select_title">Atlasītas: %1$d</string>
+  <!-- Title for the dialog that is shown when there is not enough storage space to download a file. -->
+  <string name="download_file_has_not_enough_storage_dialog_title">Nav pietiekami daudz vietas</string>
+  <!--
+    Message for the dialog that is shown when there is not enough storage space to download a file.
+    %s is the name of the file to download.
+  -->
+  <string name="download_file_has_not_enough_storage_dialog_message"><![CDATA[Šajā ierīcē nav pietiekami daudz vietas, lai lejupielādētu <b>%s</b>.]]></string>
+  <!--
+    Text for the confirm button in the dialog that is shown when there is not enough storage space to download a file.
+    This button will navigate the user to the device's storage management settings.
+  -->
+  <string name="download_file_has_not_enough_storage_dialog_confirm_button_text">Pārvaldīt datnes</string>
+  <!--
+    Text for the cancel button in the dialog that is shown when there is not enough storage space to download a file.
+    This button will dismiss the dialog.
+  -->
+  <string name="download_file_has_not_enough_storage_dialog_cancel_button_text">Atcelt</string>
   <plurals name="downloads_delete_dialog_title">
     <!-- Title for the download deletion confirmation dialog. The message changes depending on how many files are selected. %d is the number of files to be deleted. -->
     <item quantity="one">Dzēst datni?</item>
@@ -1966,20 +2080,118 @@
   <string name="download_content_type_filter_document">Dokumenti</string>
   <!-- Text for the filter button to show all other file types in the downloads list -->
   <string name="download_content_type_filter_other_1">Cits</string>
+  <!--
+    Title for the alert dialog to rename a file and/or change its download location before downloading it.
+    %s is the formatted size of the file (e.g., "12.5 MB").
+  -->
+  <string name="download_rename_and_change_location_dialog_title">Lejupielādēt datni?\n(%s)</string>
+  <!--
+    Title for the alert dialog to rename a file and/or change its download location
+    when the file size is not available before downloading it.
+  -->
+  <string name="download_rename_and_change_location_dialog_title_with_unknown_size">Lejupielādēt datni?</string>
+  <!--
+    WebCompat Reporter
+
+    The title of the Web Compat Reporter feature. This is displayed in the top app bar.
+  -->
+  <string name="webcompat_reporter_screen_title">Ziņot par bojātu vietni</string>
+  <!-- The description of the Web Compat Reporter feature, which has a "learn more" button text for navigating to a SUMO link to learn more about reporting a broken site. %1$s is the name of the app (for example "Firefox") and %2$s is the learn more button. -->
+  <string name="webcompat_reporter_description_3">Jūsu ziņojums palīdz mums izprast un novērst problēmas pakalpojumā %1$s, lai padarītu to labāku ikvienam. %2$s</string>
   <!-- The button text for navigating to the SUMO link to learn more about reporting a broken site. -->
   <string name="webcompat_reporter_learn_more">Uzzināt vairāk</string>
+  <!-- The text field label of the URL text field. This is displayed above the user-inputted URL. -->
+  <string name="webcompat_reporter_label_url">URL</string>
+  <!-- The error message of the URL text field when an invalid URL has been entered. -->
+  <string name="webcompat_reporter_url_error_invalid">Lūdzu ierakstiet derīgu adresi</string>
+  <!-- The label/title of a field in the Web Compat Reporter feature for explaining a high-level reason why the site is broken. -->
+  <string name="webcompat_reporter_label_whats_broken_3">Kas nedarbojas?</string>
   <!-- Content description for the icon button that clears the selected broken site reason in the WebCompat Reporter. -->
   <string name="webcompat_reporter_clear_reason_content_description">Notīrīt atlasīto iemeslu</string>
+  <!-- The error message of the description when the user selects "Something else" as the reason, but left the description empty or too short. -->
+  <string name="webcompat_reporter_description_error">Lūdzu, ievadiet vismaz 10 rakstzīmes</string>
+  <!-- The label/title of a mandatory field in the Web Compat Reporter feature for adding additional information. -->
+  <string name="webcompat_reporter_label_mandatory_description">Detalizēti aprakstiet problēmu, lai mēs varētu to izmeklēt</string>
+  <!-- The label/title of a optional field in the Web Compat Reporter feature for adding additional information. -->
+  <string name="webcompat_reporter_label_optional_description">Detalizēti aprakstiet problēmu, lai palīdzētu mums to izmeklēt (pēc izvēles)</string>
+  <!-- The button text for the send button to submit the provided form data. -->
+  <string name="webcompat_reporter_send_report">Sūtīt ziņojumu</string>
+  <!-- Text for a snackbar to confirm the successful submission of a WebCompat report. -->
+  <string name="webcompat_reporter_success_snackbar_text_2">Ziņojums nosūtīts</string>
+  <!-- Placeholder text for the description field to prompt the user on what they should type. -->
+  <string name="webcompat_reporter_problem_description_placeholder_text_2">Kas notika? Ko jūs gaidījāt, ka notiks? Lūdzu, sniedziet norādījumus par darbībām, lai atkārtotu problēmas rašanos.</string>
   <!-- Label of the checkbox on the “Report broken site” screen for sending URLS blocked by Enhanced Tracking Protection. -->
   <string name="webcompat_reporter_etp_checkbox_text_2">Nosūtīt aizsardzības pret izsekošana aizturēto vienumu sarakstu</string>
+  <!-- The button text for the preview report button to view a preview of the report. -->
+  <string name="webcompat_reporter_preview_report">Priekšskatīt ziņojumu</string>
+  <!-- The title shown at the top of the WebCompat Report preview panel. This appears after the user taps the “Preview” button before sending a report. -->
+  <string name="webcompat_reporter_preview_bottom_sheet_header">Ziņojuma priekšskatījums</string>
   <!-- Title for the Edit URL confirmation dialog in the WebCompatReporter -->
   <string name="webcompat_reporter_edit_url_dialog_title">Labot tīmekļvietnes URL</string>
+  <!-- Text shown on the save button for the Edit URL confirmation dialog in the WebCompatReporter. -->
+  <string name="webcompat_reporter_edit_url_dialog_save">Saglabāt</string>
+  <!-- Text shown on the dismiss button for the Edit URL confirmation dialog in the WebCompatReporter. -->
+  <string name="webcompat_reporter_edit_url_dialog_dismiss">Noraidīt</string>
+  <!--
+    These reason strings are dropdown options on a WebCompat reporter form, indicating what is broken on the site.
+
+    Broken site reason text for site doesn’t load
+  -->
+  <string name="webcompat_reporter_reason_load">Vietne neielādējas</string>
+  <!-- Broken site reason text for can’t pay, check out or shop -->
+  <string name="webcompat_reporter_reason_checkout">Nevaru norēķināties, norēķināties vai iepirkties</string>
+  <!-- Broken site reason text for site is slow -->
+  <string name="webcompat_reporter_reason_slow2">Vietne ir lēna</string>
+  <!-- Broken site reason text for video isn’t playing or loading -->
+  <string name="webcompat_reporter_reason_media2">Video netiek atskaņots vai ielādēts</string>
+  <!-- Broken site reason text for missing content -->
+  <string name="webcompat_reporter_reason_content2">Trūkstošs saturs</string>
   <!-- Broken site reason text for can’t sign in or register -->
   <string name="webcompat_reporter_reason_account2">Nevaru pieteikties vai reģistrēties</string>
+  <!-- Broken site reason text for site asked to turn off ad blocker -->
+  <string name="webcompat_reporter_reason_turn_off_adblocker">Vietnei tiek lūgts izslēgt reklāmu bloķētāju</string>
+  <!-- Broken site reason text for browser isn’t supported or blocked -->
+  <string name="webcompat_reporter_reason_notsupported_2">Pārlūkprogramma ir bloķēta vai netiek atbalstīta</string>
+  <!-- Broken site reason text for the site being deceptive -->
+  <string name="webcompat_reporter_reason_site_is_deceptive">Šī vietne ir maldinoša</string>
+  <!-- Broken site reason text for something else -->
+  <string name="webcompat_reporter_reason_other">Kaut kas cits</string>
+  <!--
+    Crashes
+
+    Title text displayed on the tab crash page. %1$s is the name of the app (for example "Firefox").
+  -->
+  <string name="tab_crash_title_2">Atvainojiet. %1$s nevar ielādēt šo lapu.</string>
+  <!-- Send crash report checkbox text on the tab crash page -->
+  <string name="tab_crash_send_report" tools:ignore="BrandUsage">Nosūtīt avārijas ziņojumu Mozillai</string>
+  <!-- Close tab button text on the tab crash page -->
+  <string name="tab_crash_close">Aizvērt cilni</string>
+  <!-- Restore tab button text on the tab crash page -->
+  <string name="tab_crash_restore">Atjaunot cilni</string>
+  <!-- Unsubmitted crash dialog title, %s is the name of the app (for example "Firefox"). -->
+  <string name="unsubmitted_crash_dialog_title_2">%s avarēja. Nosūtīt ziņojumu?</string>
+  <!-- Single unsubmitted crash matching remote settings. %1$s is the name of the app (for example "Firefox"). -->
+  <string name="unsubmitted_crash_requested_by_devs_dialog_title">Jums ir nenosūtīts avārijas ziņojums, kas saistīts ar avārijām, kuras tiek izmeklētas. Tā nosūtīšana palīdzēs mums uzlabot %1$s. Aizverot šo paziņojumu, šis ziņojums tiks ignorēts.</string>
+  <!-- Multiple unsubmitted crashes matching remote settings. %1$d is the number of unsent crash reports, %2$s is the name of the app (for example "Firefox"). -->
+  <string name="unsubmitted_crashes_requested_by_devs_dialog_title">Jums ir nenosūtīti avāriju ziņojumi (%1$d), kas saistīti ar avārijām, kuras tiek izmeklētas. To nosūtīšana palīdzēs mums uzlabot %2$s. Aizverot šo paziņojumu, šie ziņojumi tiks ignorēti.</string>
+  <!-- Unsubmitted crash dialog checkbox label for automatically sending reports in the future -->
+  <string name="unsubmitted_crash_dialog_checkbox_label">Automātiski nosūtīt avārijas ziņojumus</string>
+  <!-- Unsubmitted crash dialog negative button to dismiss the dialog -->
+  <string name="unsubmitted_crash_dialog_negative_button">Aizvērt</string>
+  <!-- Unsubmitted crash dialog negative button to dismiss the dialog -->
+  <string name="unsubmitted_crash_dialog_negative_button_2">Aizvērt</string>
+  <!-- Unsubmitted crash dialog negative button to never be asked for the submission -->
+  <string name="unsubmitted_crash_requested_by_devs_dialog_never_button">Nekad vairs nerādīt</string>
   <!-- Unsubmitted crash dialog negative button to never be asked for the submission, displayed in all capital letters. -->
   <string name="unsubmitted_crash_requested_by_devs_dialog_never_button_2">VAIRS NEKAD NERĀDĪT</string>
+  <!-- Unsubmitted crash dialog positive button to submit crash report -->
+  <string name="unsubmitted_crash_dialog_positive_button_2">Sūtīt</string>
+  <!-- Unsubmitted crash dialog positive button to submit crash report -->
+  <string name="unsubmitted_crash_dialog_positive_button">Sūtīt avārijas ziņojumu</string>
   <!-- Unsubmitted crash dialog positive button to submit crash report, displayed in all capital letters. -->
   <string name="unsubmitted_crash_dialog_positive_button_3">NOSŪTĪT AVĀRIJAS ZIŅOJUMU</string>
+  <!-- Body text for crash report dialog. %s is the link text in the annotated string (ie. "Learn More") -->
+  <string name="unsubmitted_crash_dialog_body">Avāriju pārskati palīdz mums diagnosticēt un novērst problēmas ar pārlūkprogrammu. Pārskatos var būt iekļauti personas vai sensitīvi dati. %s</string>
   <string name="unsubmitted_crash_dialog_learn_more">Uzzināt vairāk</string>
   <!-- Unsubmitted crash dialog button to open a web page with more details on the feature and privacy policy -->
   <string name="unsubmitted_crash_requested_by_devs_learn_more">Uzzināt vairāk</string>
@@ -1991,8 +2203,26 @@
     Confirmation message for a dialog confirming if the user wants to delete multiple items.
   -->
   <string name="bookmark_delete_folders_confirmation_dialog">Vai tiešām izdzēst atlasītos vienumus?</string>
+  <!-- Text for the cancel button on delete bookmark dialog -->
+  <string name="bookmark_delete_negative">Atcelt</string>
   <!-- Screen title for adding a bookmarks folder -->
   <string name="bookmark_add_folder">Pievienot mapi</string>
+  <!-- Snackbar title that confirms a bookmark was saved into a folder. %s is the name of the folder the bookmark was saved into. -->
+  <string name="bookmark_saved_in_folder_snackbar">Saglabāts mapē “%s”</string>
+  <!-- Snackbar title describing failure to add a new folder -->
+  <string name="bookmark_error_add_folder">Nevarēja pievienot mapi</string>
+  <!-- Snackbar title describing failure to edit an existing folder -->
+  <string name="bookmark_error_edit_folder">Nevarēja rediģēt mapi</string>
+  <!-- Snackbar title describing failure to select a new parent folder for a bookmark or folder -->
+  <string name="bookmark_error_select_folder">Nevarēja mainīt vecākmapi</string>
+  <!-- Snackbar title describing failure to edit a bookmark -->
+  <string name="bookmark_error_edit_bookmark">Nevarēja rediģēt grāmatzīmi</string>
+  <!-- Snackbar edit button shown after a bookmark has been created. -->
+  <string name="edit_bookmark_snackbar_action">Mainīt</string>
+  <!-- Bookmark menu select button -->
+  <string name="bookmark_menu_select_button">Atlasīt</string>
+  <!-- Bookmark menu move button -->
+  <string name="bookmark_menu_move_button">Pārvietot</string>
   <!-- Bookmark overflow menu edit button -->
   <string name="bookmark_menu_edit_button">Labot</string>
   <!-- Bookmark overflow menu share button -->
@@ -2100,7 +2330,7 @@
 
     Button label that take the user to the Android App setting
   -->
-  <string name="phone_feature_go_to_settings">Dodieties uz Iestatījumi</string>
+  <string name="phone_feature_go_to_settings">Doties uz iestatījumiem</string>
   <!-- Label that indicates that this option it the recommended one -->
   <string name="phone_feature_recommended">Ieteicams</string>
   <!-- Button label for clearing all the information of site permissions -->
@@ -2127,6 +2357,34 @@
   <string name="preference_phone_feature_camera">Kamera</string>
   <!-- Preference for altering the microphone access for all websites -->
   <string name="preference_phone_feature_microphone">Mikrofons</string>
+  <!-- Preference for altering the location access for all websites -->
+  <string name="preference_phone_feature_location">Atrašanās vieta</string>
+  <!-- Preference for altering the notification access for all websites -->
+  <string name="preference_phone_feature_notification">Paziņojums</string>
+  <!-- Preference for altering the persistent storage access for all websites -->
+  <string name="preference_phone_feature_persistent_storage">Pastāvīga krātuve</string>
+  <!-- Preference for altering the storage access setting for all websites -->
+  <string name="preference_phone_feature_cross_origin_storage_access">Starpvietņu sīkdatnes</string>
+  <!-- Preference for altering the EME access for all websites -->
+  <string name="preference_phone_feature_media_key_system_access">DRM kontrolēts saturs</string>
+  <!-- Label that indicates that a permission must be asked always -->
+  <string name="preference_option_phone_feature_ask_to_allow">Lūgt atļauju</string>
+  <!-- Label that indicates that a permission must be blocked -->
+  <string name="preference_option_phone_feature_blocked">Bloķēts</string>
+  <!-- Label that indicates that a permission must be allowed -->
+  <string name="preference_option_phone_feature_allowed">Atļauts</string>
+  <!-- Label that indicates a permission is by the Android OS -->
+  <string name="phone_feature_blocked_by_android">Bloķēts operētājsistēmā Android</string>
+  <!-- Preference for showing a list of websites that the default configurations won't apply to them -->
+  <string name="preference_exceptions">Izņēmumi</string>
+  <!-- Summary of tracking protection preference if tracking protection is set to off -->
+  <string name="tracking_protection_off">Izslēgts</string>
+  <!-- Summary of tracking protection preference if tracking protection is set to standard -->
+  <string name="tracking_protection_standard">Parasta</string>
+  <!-- Summary of tracking protection preference if tracking protection is set to strict -->
+  <string name="tracking_protection_strict">Stingrs</string>
+  <!-- Summary of tracking protection preference if tracking protection is set to custom -->
+  <string name="tracking_protection_custom">Pielāgots</string>
   <!-- Label that indicates that video and audio autoplay is only allowed over Wi-Fi -->
   <string name="preference_option_autoplay_allowed_wifi_only2">Liegt video un skaņu tikai tad, kad tiek izmantoti mobilie dati</string>
   <!-- Label for global setting that indicates that video autoplay is allowed, but audio autoplay is blocked -->
@@ -2339,16 +2597,96 @@
   <string name="preferences_delete_browsing_data_cookies_subtitle">Jūs tiksiet izrakstīts no vairuma vietņu</string>
   <!-- Title for the downloads item in Delete browsing data -->
   <string name="preferences_delete_browsing_data_downloads">Lejupielādes</string>
+  <!-- Title for the Delete browsing data on quit preference -->
+  <string name="preferences_delete_browsing_data_on_quit">Dzēst pārlūkošanas datus, izejot no saraksta</string>
+  <!-- Summary for the Delete browsing data on quit preference. "Quit" translation should match delete_browsing_data_on_quit_action translation. -->
+  <string name="preference_summary_delete_browsing_data_on_quit_2">Automātiski dzēš pārlūkošanas datus, kad galvenajā izvēlnē atlasāt “Iziet”</string>
+  <!-- Title text of a delete browsing data dialog. -->
+  <string name="delete_history_prompt_title">Dzēšanas laika periods</string>
+  <!-- Title of the confirmation dialog shown when the user deletes history. The dialog lets users pick a time range to delete. -->
+  <string name="delete_history_prompt_title_2">Izdzēst vēsturi?</string>
+  <!-- Body text of a delete browsing data dialog. -->
+  <string name="delete_history_prompt_body_2">Dzēš vēsturi (arī no citām ierīcēm vienādoto vēsturi)</string>
+  <!-- Message of the confirmation dialog shown when the user deletes history. History is also deleted on the user's other synced devices. %s is the name of the app (for example "Firefox"). -->
+  <string name="delete_history_prompt_body_3">Tas no %s izdzēsis vēsturi, tajā skaitā to, kas ir vienādota ar citām ierīcēm.</string>
+  <!-- Radio button in the delete browsing data dialog to delete history items for the last hour. -->
+  <string name="delete_history_prompt_button_last_hour">Pēdējā stunda</string>
+  <!-- Radio button in the delete browsing data dialog to delete history items for today and yesterday. -->
+  <string name="delete_history_prompt_button_today_and_yesterday">Šodien un vakar</string>
+  <!-- Radio button in the delete browsing data dialog to delete all history. -->
+  <string name="delete_history_prompt_button_everything">Viss</string>
   <!-- Dialog message to the user asking to delete browsing data. %s is the name of the app (for example "Firefox"). -->
   <string name="delete_browsing_data_prompt_message_3">%s izdzēsīs atlasītos pārlūkošanas datus.</string>
+  <!-- Message of the confirmation dialog shown when the user deletes the browsing data selected in the "Delete browsing data" settings. -->
+  <string name="delete_browsing_data_prompt_message_4">Izdzēst atlasītos pārlūkošanas datus?</string>
+  <!-- Text for the cancel button for the data deletion dialog -->
+  <string name="delete_browsing_data_prompt_cancel">Atcelt</string>
+  <!-- Text for the allow button for the data deletion dialog -->
+  <string name="delete_browsing_data_prompt_allow">Dzēst</string>
+  <!-- Text for the snackbar confirmation that the data was deleted -->
+  <string name="preferences_delete_browsing_data_snackbar">Pārlūkošanas dati ir dzēsti</string>
+  <!-- Text for the snackbar to show the user that the deletion of browsing data is in progress -->
+  <string name="deleting_browsing_data_in_progress">Notiek pārlūkošanas datu dzēšana…</string>
+  <!-- Dialog message to the user asking to delete all history items inside the opened group. %s is a history group name. -->
+  <string name="delete_all_history_group_prompt_message">Dzēst visas vietnes mapē “%s”</string>
+  <!-- Text for the cancel button for the history group deletion dialog -->
+  <string name="delete_history_group_prompt_cancel">Atcelt</string>
+  <!-- Text for the allow button for the history group dialog -->
+  <string name="delete_history_group_prompt_allow">Dzēst</string>
+  <!-- Text for the snackbar confirmation that the history group was deleted -->
+  <string name="delete_history_group_snackbar">Grupa dzēsta</string>
+  <!--
+    Onboarding
+
+    text to display in the snackbar once account is signed-in
+  -->
+  <string name="onboarding_firefox_account_sync_is_on">Vienādošana ir ieslēgta</string>
+  <!--
+    Onboarding theme
+
+    Text shown in snackbar when multiple tabs have been sent to device
+  -->
+  <string name="sync_sent_tabs_snackbar_2">Nosūtītās cilnes</string>
+  <!-- Text shown in snackbar when one tab has been sent to device -->
+  <string name="sync_sent_tab_snackbar_2">Cilne nosūtīta</string>
+  <!-- Text shown in snackbar when sharing tabs failed -->
+  <string name="sync_sent_tab_error_snackbar">Nevar nosūtīt</string>
+  <!-- Text shown in snackbar for the "retry" action that the user has after sharing tabs failed -->
+  <string name="sync_sent_tab_error_snackbar_action">Atkārtoti mēģināt</string>
+  <!-- Title of QR Pairing Fragment -->
+  <string name="sync_scan_code">Skenējiet kodu</string>
+  <!-- Instructions on how to access pairing -->
+  <string name="sign_in_instructions" tools:ignore="BrandUsage"><![CDATA[Savā datorā atveriet Firefox un dodieties uz <b>https://firefox.com/pair</b>.]]></string>
+  <!-- Text shown for sign in pairing when ready -->
+  <string name="sign_in_ready_for_scan">Gatavs skenēšanai</string>
   <!-- Text shown for settings option for sign with pairing -->
   <string name="sign_in_with_camera">Pieteikties ar kameru</string>
+  <!-- Text shown for settings option for sign with email -->
+  <string name="sign_in_with_email">Izmantojiet epastu</string>
+  <!-- Text shown for settings option for create new account text.'Firefox' intentionally hardcoded here. -->
+  <string name="sign_in_create_account_text" tools:ignore="BrandUsage"><![CDATA[Nav konta? <u>Izveidojiet to</u>, lai sinhronizētu Firefox starp ierīcēm.]]></string>
+  <!-- Text shown in confirmation dialog to sign out of account. %s is the name of the app (for example "Firefox"). -->
+  <string name="sign_out_confirmation_message_2">%s vairs nevienādos datus ar jūsu kontu, taču šajā ierīcē netiks dzēsti nekādi pārlūkošanas dati.</string>
   <!-- Title of the confirmation dialog shown when the user signs out of their account -->
   <string name="sign_out_dialog_title">Izrakstīties no sava konta?</string>
   <!-- Body of the confirmation dialog shown when the user signs out of their account -->
   <string name="sign_out_dialog_message">Vienādotie dati paliek Tavā kontā.</string>
+  <!-- Message of the confirmation dialog shown when the user signs out of their account. %s is the name of the app (for example "Firefox"). -->
+  <string name="sign_out_dialog_message_2">%s pārstās vienādot šo ierīci ar Tavu kontu. Pārlūkošanas dati paliks šajā ierīcē.</string>
   <!-- Text for the primary action button of the confirmation dialog shown when the user signs out of their account -->
   <string name="sign_out_dialog_confirm_button">Izrakstīties</string>
+  <!-- Option to continue signing out of account shown in confirmation dialog to sign out of account -->
+  <string name="sign_out_disconnect">Atvienoties</string>
+  <!-- Option to cancel signing out shown in confirmation dialog to sign out of account -->
+  <string name="sign_out_cancel">Atcelt</string>
+  <!-- Error message snackbar shown after the user tried to select a default folder which cannot be altered -->
+  <string name="bookmark_cannot_edit_root">Nevar rediģēt noklusējuma mapes</string>
+  <!--
+    Enhanced Tracking Protection
+
+    Preference title for enhanced tracking protection settings
+  -->
+  <string name="preference_enhanced_tracking_protection">Uzlabota izsekošanas aizsardzība</string>
   <!-- Text displayed that links to website about enhanced tracking protection -->
   <string name="preference_enhanced_tracking_protection_explanation_learn_more">Uzzināt vairāk</string>
   <!-- Accessibility text for the Standard protection information icon -->
@@ -2408,9 +2746,9 @@
   <!-- Category of trackers (cross-site tracking cookies) that can be blocked by Enhanced Tracking Protection -->
   <string name="etp_cookies_title_2">Starpvietņu sīkdatnes</string>
   <!-- Description of cross-site tracking cookies that can be blocked by Enhanced Tracking Protection -->
-  <string name="etp_cookies_description">Bloķē sīkfailus, ko reklāmas tīkli un analītikas uzņēmumi izmanto, lai apkopotu jūsu pārlūkošanas datus daudzās vietnēs.</string>
+  <string name="etp_cookies_description">Aiztur sīkdatnes, ko reklāmu tīkli un analītikas uzņēmumi izmanto, lai apkopotu Tavus pārlūkošanas datus daudzās vietnēs.</string>
   <!-- Description of cross-site tracking cookies that can be blocked by Enhanced Tracking Protection -->
-  <string name="etp_cookies_description_2">Pilnīga sīkfailu aizsardzība izolē sīkfailus vietnē, kuru apmeklējat, lai izsekotāji, piemēram, reklāmas tīkli, nevarētu tos izmantot, lai izsekotu jums dažādās vietnēs.</string>
+  <string name="etp_cookies_description_2">Pilnīga sīkdatņu aizsardzība nošķir sīkdatnes vietnē, kuru apmeklē, lai izsekotāji, piemēram, reklāmu tīkli, nevarētu tās izmantot, lai sekotu Tev dažādās vietnēs.</string>
   <!-- Category of trackers (cryptominers) that can be blocked by Enhanced Tracking Protection -->
   <string name="etp_cryptominers_title">Kriptovalūtu ieguvēji</string>
   <!-- Description of cryptominers that can be blocked by Enhanced Tracking Protection -->
@@ -2436,7 +2774,7 @@
   -->
   <string name="open_source_licenses_title">%s | OSS bibliotēkas</string>
   <!-- Category of trackers (redirect trackers) that can be blocked by Enhanced Tracking Protection -->
-  <string name="etp_redirect_trackers_title">Pāradresācijas izsekotāji</string>
+  <string name="etp_redirect_trackers_title">Pārvirzīšanas izsekotāji</string>
   <!-- Description of redirect tracker cookies that can be blocked by Enhanced Tracking Protection -->
   <string name="etp_redirect_trackers_description">Notīra sīkdatnes, kuras iestatījušas pārvirzīšanas uz zināmām izsekošanas tīmekļvietnēm.</string>
   <!-- Preference for fingerprinting protection for the custom protection settings -->
@@ -2514,6 +2852,12 @@
   <string name="saved_logins_add_new_login_button_content_description">Pievienot jaunu pieteikšanās vienumu</string>
   <!-- Message displayed in the authentication prompt shown, asking the user to unlock the device in order to use autofill with saved passwords. -->
   <string name="logins_biometric_prompt_autofill_message">Atslēgt, lai izmantotu saglabātās paroles</string>
+  <!-- Snackbar message shown when password import finished successfully -->
+  <string name="passwords_import_snackbar_success">Ievietošana sekmīga</string>
+  <!-- Snackbar message shown when password import fails (general error, no specific reason provided) -->
+  <string name="passwords_import_snackbar_failure_general">Nevarēja ievietot paroles. Jāmēģina vēlreiz.</string>
+  <!-- Snackbar message shown when password import fails when the format of the import file is not supported -->
+  <string name="passwords_import_snackbar_failure_unsupported_type">Nevarēja ievietot paroles. Datnes veidols nav atbalstīts.</string>
   <!-- Text that links to additional information about the Email Masks -->
   <string name="preferences_email_masks_suggest_learn_more">Uzzināt vairāk</string>
   <!-- Title for the browser VPN settings screen (displayed in the app bar) -->
@@ -2583,6 +2927,8 @@
   <string name="credit_cards_edit_card">Labot karti</string>
   <!-- The header for the optional security code of a credit card. CVV is the abbreviation of the card security code. -->
   <string name="credit_cards_cvv_optional">CVV (izvēles)</string>
+  <!-- Message of the confirmation dialog shown when the user deletes a saved payment card. This card is also deleted on the user's other synced devices. %s is the name of the app (for example "Firefox"). -->
+  <string name="credit_cards_delete_dialog_confirmation_3">Izdzēst šo karti no %s visās Tavās vienādotajās ierīcēs?</string>
   <!-- Text in the saved cards list that indicates the security code for a credit card is being stored -->
   <string name="credit_cards_cvv_saved">CVV saglabāts</string>
   <!-- Error message for card name on card validation -->
@@ -2605,6 +2951,8 @@
   <string name="addresses_add_address">Pievienot adresi</string>
   <!-- Title of the "Edit address" screen -->
   <string name="addresses_edit_address">Labot adresi</string>
+  <!-- Message of the confirmation dialog shown when the user deletes a saved address. The address is also deleted on the user's other synced devices. %s is the name of the app (for example "Firefox"). -->
+  <string name="addresses_confirm_dialog_message_3">Izdzēst šo adresi no %s visās Tavās vienādotajās ierīcēs?</string>
   <!-- Title of the Add search engine screen -->
   <string name="search_engine_add_custom_search_engine_title">Pievienot meklētāju</string>
   <!-- Content description (not visible, for screen readers etc.): Title for the button that navigates to add new engine screen -->
@@ -2635,12 +2983,16 @@
   <string name="browser_menu_add_to_shortcuts">Pievienot īsceļiem</string>
   <!-- Message in delete confirmation dialog for password -->
   <string name="login_deletion_confirmation_2">Vai tiešām izdzēst šo paroli?</string>
+  <!-- Message of the confirmation dialog shown when the user deletes a saved password. The password is also deleted on the user's other synced devices. %s is the name of the app (for example "Firefox"). -->
+  <string name="login_deletion_confirmation_3">Izdzēst šo paroli no %s visās Tavās vienādotajās ierīcēs?</string>
   <!-- The page title for editing a saved password. -->
   <string name="edit_2">Labot paroli</string>
   <!-- The page title for adding new password. -->
   <string name="add_login_2">Pievienot paroli</string>
   <!-- Text displayed when user has disabled tab syncing in Firefox Sync Account -->
   <string name="synced_tabs_enable_tab_syncing">Lūgums iespējot ciļņu vienādošanu.</string>
+  <!-- Message on the synced tabs page of the tabs tray, shown when the user has turned off tab syncing on this device. -->
+  <string name="synced_tabs_tab_syncing_off">Ciļņu vienādošana ir izslēgta.</string>
   <!-- Text displayed on a button in the synced tabs screen to link users to sign in when a user is not signed in to Firefox Sync -->
   <string name="synced_tabs_sign_in_button">Pieteikties, lai vienādotu</string>
   <!--

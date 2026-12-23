@@ -8,12 +8,12 @@
 
 <resources>
   <!-- Text for the title of an alert dialog displayed by a web page. %1$s will be replaced with the URL of the current page (displaying the dialog). -->
-  <string name="mozac_browser_engine_system_alert_title">%1$s адресіндегі бет хабарлайды:</string>
+  <string name="mozac_browser_engine_system_alert_title">%1$s адресіндегі беттің хабарламасы:</string>
   <!--
     Text for the message of an auth dialog displayed by a web page.
     %1$s will be replaced by the hostname or a description of the protected area/site, %2$s will be replaced with the URL of the current page (displaying the dialog).
   -->
-  <string name="mozac_browser_engine_system_auth_message">%2$s сайты сіздің пайдаланушы атын мен паролін сұрайды. Сайт айтады: \"%1$s\"</string>
+  <string name="mozac_browser_engine_system_auth_message">%2$s сайты пайдаланушы аты мен паролін сұрайды. Сайт хабарламасы: «%1$s»</string>
   <!-- Text for the message of an auth dialog displayed by a web page. %1$s will be replaced with the URL of the current page (displaying the dialog). -->
-  <string name="mozac_browser_engine_system_auth_no_realm_message">%1$s сіздің пайдаланушы атын және паролін сұрап тұр.</string>
+  <string name="mozac_browser_engine_system_auth_no_realm_message">%1$s сайты пайдаланушы аты мен паролін сұрап тұр.</string>
 </resources>

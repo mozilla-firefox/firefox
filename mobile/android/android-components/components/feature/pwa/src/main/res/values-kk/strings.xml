@@ -10,11 +10,11 @@
   <!-- Default shortcut label used if website has no title -->
   <string name="mozac_feature_pwa_default_shortcut_label">Веб-сайт</string>
   <!-- Name of the "notification channel" used for displaying site controls notification. See https://developer.android.com/training/notify-user/channels -->
-  <string name="mozac_feature_pwa_site_controls_notification_channel">Толық экрандағы сайттарды басқару элементтері</string>
+  <string name="mozac_feature_pwa_site_controls_notification_channel">Толық экрандағы сайтты басқару элементтері</string>
   <!-- Text shown on the second row of the site controls notification. -->
-  <string name="mozac_feature_pwa_site_controls_notification_text">Бұл қолданбаның URL сілтемесін көшіру үшін шертіңіз</string>
+  <string name="mozac_feature_pwa_site_controls_notification_text">Бұл қолданбаның URL адресін көшіру үшін шертіңіз</string>
   <!-- Refresh button in site controls notification. -->
-  <string name="mozac_feature_pwa_site_controls_refresh">Жаңарту</string>
+  <string name="mozac_feature_pwa_site_controls_refresh">Қайта жүктеу</string>
   <!-- Toast displayed when the website URL is copied. -->
-  <string name="mozac_feature_pwa_copy_success">URL сілтемесі көшірілді.</string>
+  <string name="mozac_feature_pwa_copy_success">URL адресі көшірілді.</string>
 </resources>
