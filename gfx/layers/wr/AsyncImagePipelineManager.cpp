@@ -73,6 +73,7 @@ void AsyncImagePipelineManager::Destroy() {
   MOZ_ASSERT(!mDestroyed);
   mApi = nullptr;
   mPipelineTexturesHolders.Clear();
+  mLastProcessedInfo = nullptr;
   mDestroyed = true;
 }
 
@@ -707,6 +708,12 @@ void AsyncImagePipelineManager::ProcessPipelineUpdates() {
   // WebRenderPipelineInfo.
   for (auto& update : submittedUpdates) {
     auto& holder = update.second;
+
+    if (holder.mInfo == mLastProcessedInfo) {
+      continue;
+    }
+    mLastProcessedInfo = holder.mInfo;
+
     const auto& info = holder.mInfo->Raw();
 
     mReadFence = std::move(holder.mFence);
