@@ -399,3 +399,47 @@ add_task(async function test_iframe_pushState() {
 add_task(async function test_iframe_followLink() {
   await runIframeTest(followLink);
 });
+
+add_task(async function test_bfcache_restore_resets_interaction_cache() {
+  await SpecialPowers.pushPrefEnv({
+    set: [["browser.navigation.requireUserInteraction", true]],
+  });
+
+  await BrowserTestUtils.withNewTab(TEST_PAGE + "?entry=0", async browser => {
+    await pushState(TEST_PAGE + "?entry=1");
+    await pushState(TEST_PAGE + "?entry=2");
+    await BrowserTestUtils.synthesizeMouse(
+      "body",
+      0,
+      0,
+      {},
+      browser.browsingContext,
+      true
+    );
+    let { innerWindowId } = browser.browsingContext.currentWindowGlobal;
+    await followLink(TEST_PAGE + "?entry=3");
+    await assertMenulist([3, 2]);
+
+    await SpecialPowers.spawn(browser, [], () => content.history.go(-2));
+    await TestUtils.waitForCondition(
+      () => browser.browsingContext.sessionHistory.index == 1,
+      "Waiting for entry=1"
+    );
+    is(
+      browser.browsingContext.currentWindowGlobal.innerWindowId,
+      innerWindowId,
+      "entry=1 was restored from the bfcache"
+    );
+
+    await SpecialPowers.spawn(browser, [], () =>
+      content.document.userInteractionForTesting()
+    );
+
+    await SpecialPowers.spawn(browser, [], () => content.history.go(2));
+    await TestUtils.waitForCondition(
+      () => browser.browsingContext.sessionHistory.index == 3,
+      "Waiting for entry=3"
+    );
+    await assertMenulist([3, 2, 1]);
+  });
+});

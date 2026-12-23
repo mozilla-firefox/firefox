@@ -1477,9 +1477,7 @@ static void FinishRestore(CanonicalBrowsingContext* aBrowsingContext,
     }
     loadingBC->HistoryCommitIndexAndLength();
 
-    // ResetSHEntryHasUserInteractionCache(); ?
-    // browser.navigation.requireUserInteraction is still
-    // disabled everywhere.
+    loadingBC->ResetSHEntryHasUserInteractionCache();
 
     bool layersChanged = frameLoaderOwner->RestoreFrameLoaderFromBFCache(
         aFrameLoader, aViewTransitionCaptured);

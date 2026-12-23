@@ -159,6 +159,12 @@ class CanonicalBrowsingContext final : public BrowsingContext {
   MOZ_CAN_RUN_SCRIPT void ReleaseClonedPrint(
       const MaybeDiscardedBrowsingContext& aClonedStaticBrowsingContext);
 
+  // This function will make the top window context reset its
+  // "SHEntryHasUserInteraction" cache that prevents documents from repeatedly
+  // setting user interaction on SH entries. Should be called anytime SH
+  // entries are added or replaced.
+  void ResetSHEntryHasUserInteractionCache();
+
   enum class TopDescendantKind {
     // All top descendants are included, even those inside a nested top
     // browser.
@@ -712,12 +718,6 @@ class CanonicalBrowsingContext final : public BrowsingContext {
   // removed from the DOM, and can be used on a CanonicalBrowsingContext which
   // is actively being torn down.
   uint64_t mCrossGroupEmbedderWindowId = 0;
-
-  // This function will make the top window context reset its
-  // "SHEntryHasUserInteraction" cache that prevents documents from repeatedly
-  // setting user interaction on SH entries. Should be called anytime SH
-  // entries are added or replaced.
-  void ResetSHEntryHasUserInteractionCache();
 
   RefPtr<BrowserParent> mCurrentBrowserParent;
 
