@@ -6,6 +6,7 @@ package org.mozilla.fenix.home.sports.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -44,6 +45,7 @@ internal fun Scoreboard(
             ScorePill(
                 homeScore = match.homeScore,
                 awayScore = match.awayScore,
+                modifier = Modifier.wrapContentWidth(unbounded = true),
                 isLive = match.matchStatus.isLive(),
             )
         }
