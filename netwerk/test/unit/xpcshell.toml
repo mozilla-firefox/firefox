@@ -998,6 +998,8 @@ skip-if = [
   "os == 'android'",
 ]
 
+["test_http2_stalled_upload.js"]
+
 ["test_http2_with_http3_proxy.js"]
 head = "head_channels.js head_cache.js head_cookies.js head_trr.js head_http3.js http2_test_server.js http2_test_common.js"
 requesttimeoutfactor = 2
