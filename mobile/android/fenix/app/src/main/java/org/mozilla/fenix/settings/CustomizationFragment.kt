@@ -11,6 +11,7 @@ import android.os.Build.VERSION.SDK_INT
 import android.os.Bundle
 import android.view.View
 import androidx.appcompat.app.AppCompatDelegate
+import androidx.core.view.doOnLayout
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
@@ -18,7 +19,9 @@ import androidx.navigation.fragment.navArgs
 import androidx.preference.Preference
 import androidx.preference.PreferenceCategory
 import androidx.preference.PreferenceFragmentCompat
+import androidx.preference.PreferenceGroup
 import androidx.preference.SwitchPreferenceCompat
+import androidx.recyclerview.widget.RecyclerView
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
@@ -77,8 +80,15 @@ class CustomizationFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFrag
         setupPreferences(dynamicFeaturesStatus)
     }
 
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        focusedPreferenceKey()?.let { outState.putString(STATE_FOCUSED_PREFERENCE_KEY, it) }
+    }
+
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+
+        savedInstanceState?.getString(STATE_FOCUSED_PREFERENCE_KEY)?.let { restoreFocus(it) }
 
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.CREATED) {
@@ -111,6 +121,39 @@ class CustomizationFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFrag
         showToolbar(getString(R.string.preferences_customize))
         args.preferenceToScrollTo?.let {
             scrollToPreferenceWithHighlight(it)
+            requireArguments().putAll(args.copy(preferenceToScrollTo = null).toBundle())
+        }
+    }
+
+    private fun focusedPreferenceKey(): String? {
+        val focused = view?.findFocus() ?: return null
+        val position = listView.findContainingViewHolder(focused)?.bindingAdapterPosition ?: return null
+        if (position == RecyclerView.NO_POSITION) return null
+        val callback = listView.adapter as? PreferenceGroup.PreferencePositionCallback ?: return null
+        return preferenceScreen
+            .allPreferences()
+            .firstOrNull {
+                callback.getPreferenceAdapterPosition(it) == position
+            }
+            ?.key
+    }
+
+    private fun PreferenceGroup.allPreferences(): Sequence<Preference> = sequence {
+        for (i in 0 until preferenceCount) {
+            val preference = getPreference(i)
+            yield(preference)
+            if (preference is PreferenceGroup) yieldAll(preference.allPreferences())
+        }
+    }
+
+    private fun restoreFocus(key: String) {
+        val list = listView
+        list.doOnLayout {
+            val callback = list.adapter as? PreferenceGroup.PreferencePositionCallback
+            val position = callback?.getPreferenceAdapterPosition(key) ?: RecyclerView.NO_POSITION
+            if (position != RecyclerView.NO_POSITION) {
+                list.findViewHolderForAdapterPosition(position)?.itemView?.requestFocus()
+            }
         }
     }
 
@@ -462,6 +505,8 @@ class CustomizationFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFrag
     }
 
     companion object {
+        private const val STATE_FOCUSED_PREFERENCE_KEY = "focused_preference_key"
+
         // Used to send telemetry data about toolbar position changes
         enum class Position {
             TOP,
