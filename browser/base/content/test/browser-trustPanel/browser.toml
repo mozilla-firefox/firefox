@@ -25,6 +25,15 @@ support-files = ["!/browser/base/content/test/browser-protectionsUI/trackingPage
 https_first_disabled = true
 support-files = [
   "!/browser/base/content/test/browser-protectionsUI/trackingPage.html",
+  "head_trust_icon.js",
+  "navigation.sjs",
+]
+
+["browser_trust_panel_icon_tracker_count.js"]
+https_first_disabled = true
+support-files = [
+  "!/browser/base/content/test/browser-protectionsUI/trackingPage.html",
+  "head_trust_icon.js",
   "navigation.sjs",
 ]
 
