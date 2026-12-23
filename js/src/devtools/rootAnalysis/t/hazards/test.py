@@ -185,6 +185,14 @@ assert (scope + "PairOfPointers") in single
 assert (scope + "Av") in single
 assert (scope + "AAv") in single
 
+# Moving out of a variable is a use.
+haz_vars = byfunc["void move_uses()"]
+assert "mv_byvalue" in haz_vars
+assert "mv_rref" in haz_vars
+assert "mv_inline" in haz_vars
+assert "mv_extern" in haz_vars
+assert "mv_trivial" in haz_vars
+
 # lambda tests.
 
 haz_vars = byfunc["void closure()"]
