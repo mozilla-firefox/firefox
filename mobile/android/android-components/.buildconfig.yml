@@ -2390,12 +2390,13 @@ projects:
     - components:support-test
     - components:support-utils
     - components:tooling-lint
-  components:lib-tts-engine-android:
+  components:lib-tts-android:
     description: An implementation of concept-tts based on the Android TextToSpeech
       engine.
-    path: components/lib/tts-engine-android
+    path: components/lib/tts-android
     publish: false
     upstream_dependencies:
+    - components:concept-audio-cache
     - components:concept-tts
     - components:tooling-lint
   components:lib-tts-media-media3:
@@ -2411,6 +2412,8 @@ projects:
     path: components/lib/tts-playback-chunked
     publish: false
     upstream_dependencies:
+    - components:concept-audio-cache
+    - components:concept-tts
     - components:concept-tts-playback
     - components:tooling-lint
   components:samples-acorn-components:

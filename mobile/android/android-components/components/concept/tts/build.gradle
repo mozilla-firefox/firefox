@@ -8,6 +8,10 @@ plugins {
 }
 
 android {
+    testFixtures {
+        enable = true
+    }
+
     namespace = 'mozilla.components.concept.tts'
 }
 

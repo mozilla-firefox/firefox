@@ -14,7 +14,11 @@ android {
 dependencies {
     api project(':components:concept-audio-cache')
 
+    implementation libs.kotlinx.coroutines.core
+
     testImplementation libs.androidx.test.junit
+    testImplementation libs.junit4
+    testImplementation libs.kotlinx.coroutines.test
 }
 
 apply from: '../../../common-config.gradle'

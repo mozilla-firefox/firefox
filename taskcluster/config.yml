@@ -381,7 +381,7 @@ treeherder:
         'lib-publicsuffixlist': 'lib-publicsuffixlist'
         'lib-push-firebase': 'lib-push-firebase'
         'lib-state': 'lib-state'
-        'lib-tts-engine-android': 'lib-tts-engine-android'
+        'lib-tts-android': 'lib-tts-android'
         'lib-tts-media-media3': 'lib-tts-media-media3'
         'lib-tts-playback-chunked': 'lib-tts-playback-chunked'
         'samples-acorn-components': 'samples-acorn-components'
