@@ -10,6 +10,7 @@
 #include "mozilla/DisplayPortUtils.h"
 #include "mozilla/PresShell.h"
 #include "mozilla/ProfilerLabels.h"
+#include "mozilla/ScopeExit.h"
 #include "mozilla/ScrollContainerFrame.h"
 #include "mozilla/StaticPrefs_layout.h"
 #include "nsCanvasFrame.h"
@@ -186,6 +187,29 @@ bool RetainedDisplayListBuilder::PreProcessDisplayList(
 
   nsDisplayList out(Builder());
 
+  [[maybe_unused]] bool listPreserved = !aKeepLinked;
+  auto assertListPreserved = MakeScopeExit([&] {
+    MOZ_DIAGNOSTIC_ASSERT(listPreserved,
+                          "Returned without putting the items back in aList");
+  });
+
+  // With aKeepLinked we need to preserve the original list because it doesn't
+  // get merged, its items are reused as they are. That makes the list the only
+  // owner of its items (mOldItems doesn't own them), so any item that isn't in
+  // it when we return never gets destroyed and stays registered on its frame.
+  // We preserve the list by accumulating it item by item in `out` in the loop
+  // below and then putting `out` back in aList before returning. Returning
+  // early for error conditions would skip that, so call this first to put the
+  // items back.
+  auto relinkOnAbort = [&](nsDisplayItem* aCurrent) {
+    if (aKeepLinked) {
+      out.AppendToTop(aCurrent);
+      out.AppendToTop(aList);
+      aList->AppendToTop(&out);
+      listPreserved = true;
+    }
+  };
+
   size_t i = 0;
   while (nsDisplayItem* item = aList->RemoveBottom()) {
 #ifdef MOZ_DIAGNOSTIC_ASSERT_ENABLED
@@ -278,6 +302,7 @@ bool RetainedDisplayListBuilder::PreProcessDisplayList(
         MOZ_RELEASE_ASSERT(
             !aKeepLinked,
             "Can't early return since we need to move the out list back");
+        relinkOnAbort(item);
         return false;
       }
     }
@@ -306,6 +331,7 @@ bool RetainedDisplayListBuilder::PreProcessDisplayList(
       if (MOZ_UNLIKELY(!scrollContainerFrame)) {
         MOZ_DIAGNOSTIC_ASSERT(false);
         gfxCriticalNoteOnce << "Found null mScrollContainerFrame in asr";
+        relinkOnAbort(item);
         return false;
       }
       agrFrame = scrollContainerFrame->GetScrolledFrame();
@@ -333,6 +359,7 @@ bool RetainedDisplayListBuilder::PreProcessDisplayList(
 
   if (aKeepLinked) {
     aList->AppendToTop(&out);
+    listPreserved = true;
   }
 
   return true;
