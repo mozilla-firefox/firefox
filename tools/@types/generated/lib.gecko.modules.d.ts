@@ -1556,6 +1556,7 @@ export interface Modules {
   "resource://test/not_found.mjs": typeof import("resource://test/not_found.mjs"),
   "resource://testing-common/AIWindowTestUtils.sys.mjs": typeof import("resource://testing-common/AIWindowTestUtils.sys.mjs"),
   "resource://testing-common/AboutAddonsTestUtils.sys.mjs": typeof import("resource://testing-common/AboutAddonsTestUtils.sys.mjs"),
+  "resource://testing-common/AboutPages.sys.mjs": typeof import("resource://testing-common/AboutPages.sys.mjs"),
   "resource://testing-common/AddonTestUtils.sys.mjs": typeof import("resource://testing-common/AddonTestUtils.sys.mjs"),
   "resource://testing-common/AllJavascriptTypes.mjs": typeof import("resource://testing-common/AllJavascriptTypes.mjs"),
   "resource://testing-common/AppData.sys.mjs": typeof import("resource://testing-common/AppData.sys.mjs"),

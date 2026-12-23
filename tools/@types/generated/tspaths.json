@@ -7399,6 +7399,9 @@
       "resource://testing-common/AboutAddonsTestUtils.sys.mjs": [
         "../../../toolkit/mozapps/extensions/internal/AboutAddonsTestUtils.sys.mjs"
       ],
+      "resource://testing-common/AboutPages.sys.mjs": [
+        "../../../testing/modules/AboutPages.sys.mjs"
+      ],
       "resource://testing-common/AddonTestUtils.sys.mjs": [
         "../../../toolkit/mozapps/extensions/internal/AddonTestUtils.sys.mjs"
       ],
