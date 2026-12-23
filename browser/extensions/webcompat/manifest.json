@@ -2,7 +2,7 @@
   "manifest_version": 2,
   "name": "Web Compatibility Interventions",
   "description": "Urgent post-release fixes for web compatibility.",
-  "version": "164.12.0",
+  "version": "164.13.0",
   "browser_specific_settings": {
     "gecko": {
       "id": "webcompat@mozilla.org",
@@ -141,6 +141,7 @@
     "shims/google-analytics-ecommerce-plugin.js",
     "shims/google-analytics-legacy.js",
     "shims/google-ima.js",
+    "shims/google-maps-edit.js",
     "shims/google-page-ad.js",
     "shims/google-publisher-tags.js",
     "shims/history.js",

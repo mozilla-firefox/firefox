@@ -4,7 +4,7 @@
 
 "use strict";
 
-/* globals module, require */
+/* globals InterventionHelpers, module, require */
 
 const AVAILABLE_SHIMS = [
   {
@@ -438,6 +438,23 @@ const AVAILABLE_SHIMS = [
       },
     ],
     onlyIfBlockedByETP: true,
+  },
+  {
+    id: "GoogleMapsEdit",
+    platform: "all",
+    name: "Google Maps edit dialogs",
+    bug: "1930133",
+    contentScripts: [
+      {
+        js: "google-maps-edit.js",
+        matches: InterventionHelpers.matchPatternsForGoogle(
+          "*://www.google.",
+          "/maps*"
+        ),
+        excludeMatches: ["*://www.google.com/*"],
+      },
+    ],
+    onlyIfDFPIActive: true,
   },
   {
     id: "GoogleTrends",
