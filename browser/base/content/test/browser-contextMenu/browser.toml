@@ -70,6 +70,9 @@ run-if = [
   "os == 'mac'",
 ]
 
+["browser_contextmenu_paste_image_html.js"]
+support-files = ["file_contextmenu_paste_image_html.html"]
+
 ["browser_contextmenu_plaintextlinks.js"]
 
 ["browser_contextmenu_save_blocked.js"]

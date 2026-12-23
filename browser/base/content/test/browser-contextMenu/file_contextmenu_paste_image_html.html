@@ -1,0 +1,46 @@
+<!doctype html>
+<!-- Any copyright is dedicated to the Public Domain.
+     https://creativecommons.org/publicdomain/zero/1.0/ -->
+<meta charset="utf-8">
+<title>Context menu clipboard fixture</title>
+<img id="source-image" width="32" height="32" alt="Red square">
+<p id="source-text">Rich <strong>clipboard</strong> sample</p>
+<div id="paste-target" contenteditable="true">Paste here</div>
+<script>
+  // Generate a known red PNG locally so the test can compare the pasted pixel.
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 2;
+  const ctx = canvas.getContext("2d");
+  ctx.fillStyle = "red";
+  ctx.fillRect(0, 0, 2, 2);
+  document.querySelector("#source-image").src = canvas.toDataURL();
+
+  document.querySelector("#paste-target").addEventListener("paste", async event => {
+    // Read the pasted data without inserting or loading anything from it.
+    event.preventDefault();
+    const data = event.clipboardData;
+    const file = Array.from(data.files).find(item => item.type === "image/png");
+    let result;
+    if (file) {
+      const bitmap = await createImageBitmap(file);
+      // Clear the original red square before sampling the pasted image.
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(bitmap, 0, 0);
+      result = {
+        width: bitmap.width,
+        height: bitmap.height,
+        pixel: Array.from(ctx.getImageData(0, 0, 1, 1).data),
+      };
+      bitmap.close();
+    } else {
+      // Template contents stay inert, including any pasted image URLs.
+      const html = document.createElement("template");
+      html.innerHTML = data.getData("text/html");
+      result = {
+        plain: data.getData("text/plain").trim(),
+        bold: html.content.querySelector("strong")?.textContent,
+      };
+    }
+    document.body.dataset.pasteResult = JSON.stringify(result);
+  });
+</script>
