@@ -4424,10 +4424,18 @@ void ScrollContainerFrame::BuildDisplayList(nsDisplayListBuilder* aBuilder,
   set.MoveTo(aLists);
 
   if (aBuilder->IsPaintingToWindow()) {
-    mInactiveWithActiveDescendantScrollFrames =
+    const bool inactiveWithActiveDescendants =
         !mWillBuildScrollableLayer &&
         aBuilder->GetNumActiveScrollframesEncountered() >
             numActiveScrollframesBefore;
+    const bool visitedAllDescendants = !aBuilder->IsPartialUpdate() ||
+                                       IsFrameModified() ||
+                                       aBuilder->InInvalidSubtree();
+    // If we didn't visit all of our descendant frames we might have missed an
+    // active one, so we can set the flag but not clear it.
+    if (inactiveWithActiveDescendants || visitedAllDescendants) {
+      mInactiveWithActiveDescendantScrollFrames = inactiveWithActiveDescendants;
+    }
   }
 }
 
