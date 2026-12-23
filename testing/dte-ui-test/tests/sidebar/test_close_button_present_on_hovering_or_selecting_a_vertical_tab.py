@@ -3,7 +3,7 @@ from auto_fxui.browser_object import Navigation, TabBar
 from selenium.webdriver import Firefox
 from selenium.webdriver.common.keys import Keys
 
-URLS = ["about:robots", "about:logo", "about:mozilla", "about:blank"]
+URLS = ["about:robots", "about:license", "about:mozilla", "about:blank"]
 NUM_TABS = len(URLS)
 
 

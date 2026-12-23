@@ -42,7 +42,7 @@ add_task(function trustedSchemesPassThrough() {
   // These are the browser's own images, so there is nothing to re-encode.
   for (let iconUrl of [
     "chrome://global/skin/icons/search-glass.svg",
-    "about:logo",
+    "about:robots",
     "resource://content-accessible/moz.png",
   ]) {
     Assert.equal(

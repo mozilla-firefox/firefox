@@ -3,7 +3,7 @@ from auto_fxui.browser_object import ContextMenu, Navigation, TabBar
 from selenium.webdriver import Firefox
 
 NUM_TABS = 3
-URLS = ["about:robots", "about:logo", "about:mozilla"]
+URLS = ["about:robots", "about:license", "about:mozilla"]
 
 
 @pytest.fixture()

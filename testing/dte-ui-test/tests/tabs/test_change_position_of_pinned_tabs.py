@@ -19,7 +19,7 @@ def test_change_position_of_pinned_tabs(driver: Firefox):
     tab_context_menu = ContextMenu(driver)
 
     tab_titles = []
-    url_list = ["about:logo", "about:robots", "https://mozilla.org"]
+    url_list = ["about:license", "about:robots", "https://mozilla.org"]
 
     driver.get(url_list[0])
     tab_titles.append(driver.title)

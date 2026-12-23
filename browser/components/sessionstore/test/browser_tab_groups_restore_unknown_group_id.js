@@ -60,7 +60,7 @@ add_task(async function test_unknownGroupIdTabIsRestoredUngrouped() {
     stateWith([
       tabState("about:robots"),
       tabState("about:about", { groupId: UNKNOWN_GROUP_ID }),
-      tabState("about:logo"),
+      tabState("about:mozilla"),
     ])
   );
 

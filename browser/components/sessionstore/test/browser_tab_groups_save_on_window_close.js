@@ -336,7 +336,7 @@ add_task(async function test_addTabToSavedGroupInClosedWindow_onlyGroup() {
 add_task(
   async function test_addTabToSavedGroupInClosedWindow_ungroupedNeighbors() {
     await testAddTabToSavedGroupInClosedWindow({
-      urlsBeforeGroup: ["about:logo"],
+      urlsBeforeGroup: ["about:mozilla?before"],
       urlsAfterGroup: ["about:license"],
       selectedUrl: "about:license",
     });
@@ -345,7 +345,7 @@ add_task(
 
 add_task(async function test_addTabToSavedGroupInClosedWindow_multipleTabs() {
   await testAddTabToSavedGroupInClosedWindow({
-    urlsBeforeGroup: ["about:logo"],
+    urlsBeforeGroup: ["about:mozilla?before"],
     urlsAfterGroup: ["about:license"],
     urlsToAdd: ["about:buildconfig", "about:networking", "about:logging"],
     selectedUrl: "about:license",
