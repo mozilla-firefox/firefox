@@ -95,3 +95,29 @@ add_task(async function thumbnails_bg_image_capture() {
     removeThumbnail(url);
   }
 });
+
+add_task(async function thumbnails_bg_image_capture_target_width() {
+  // Thumbnails are cached by URL, so a fragment keeps this capture apart from
+  // the default-width capture of the same image above.
+  const url = BASE_URL + "test/sample_image_red_1920x1080.jpg#target-width";
+  const capturedPromise = bgAddPageThumbObserver(url);
+
+  await bgCapture(url, { isImage: true, targetWidth: 1000 });
+  await capturedPromise;
+
+  const img = document.createElementNS("http://www.w3.org/1999/xhtml", "img");
+  img.src = PageThumbs.getThumbnailURL(url);
+  await BrowserTestUtils.waitForEvent(img, "load");
+  Assert.equal(
+    img.naturalWidth,
+    1000,
+    "The thumbnail is captured at the requested width"
+  );
+  Assert.equal(
+    img.naturalHeight,
+    562,
+    "The thumbnail keeps the image's aspect ratio"
+  );
+
+  removeThumbnail(url);
+});

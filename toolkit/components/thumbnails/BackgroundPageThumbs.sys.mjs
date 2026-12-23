@@ -61,7 +61,9 @@ export const BackgroundPageThumbs = {
    *   directly to canvas. Note that images will mostly get detected and rendered
    *   as such anyway, but this will ensure it.
    * @param {number} [options.targetWidth]
-   *   The target width when capturing an image.
+   *   The target width when capturing an image. Thumbnails are cached by URL,
+   *   so an existing or already queued capture of the same URL wins over a
+   *   different width. Add a URL fragment to keep widths apart.
    * @param {string} [options.backgroundColor]
    *   The background colour when capturing an image.
    * @param {boolean} [options.dontStore]
@@ -672,6 +674,7 @@ Capture.prototype = {
           isBackgroundThumb: true,
           isImage: this.options.isImage,
           backgroundColor: this.options.backgroundColor,
+          targetWidth: this.options.targetWidth,
         },
         true
       );
