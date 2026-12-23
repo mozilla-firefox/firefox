@@ -13,7 +13,7 @@
 edition = "2024"
 rust-version = "1.90.0"
 name = "minidump-writer"
-version = "0.14.1"
+version = "0.15.0"
 authors = ["Martin Sirringhaus"]
 build = "build.rs"
 autolib = false
@@ -148,7 +148,7 @@ version = "0.2.3"
 default-features = false
 
 [target.'cfg(any(target_os = "linux", target_os = "android"))'.dependencies.process-backend]
-version = "0.2.0"
+version = "0.2.1"
 features = [
     "postcard",
     "unix_stream",
@@ -183,6 +183,3 @@ version = "2.4"
 [target."cfg(unix)".dependencies.libc]
 version = "0.2"
 default-features = false
-
-[target."cfg(unix)".dependencies.memmap2]
-version = "0.9"

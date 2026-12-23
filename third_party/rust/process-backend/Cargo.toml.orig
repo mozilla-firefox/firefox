@@ -1,9 +1,8 @@
 [package]
 name = "process-backend"
-version = "0.2.0"
+version = "0.2.1"
 description = "Providers helpers for reading process memory specialized for minidump-writer"
 repository.workspace = true
-homepage.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true

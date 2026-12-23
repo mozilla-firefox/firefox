@@ -12,4 +12,5 @@ if CONFIG["COMPILE_ENVIRONMENT"]:
     # This tells mach to copy that generated file to obj/dist/includes/mozilla/toolkit/crashreporter/
     EXPORTS.mozilla.toolkit.crashreporter += [
         "!rust_minidump_writer_linux_ffi_generated.h",
+        "DirectAuxvDumpInfo.h",
     ]

@@ -13,7 +13,7 @@
 #  include "linux/crash_generation/crash_generation_server.h"
 #  include "linux/handler/exception_handler.h"
 #  include "linux/handler/minidump_descriptor.h"
-#  include "mozilla/toolkit/crashreporter/rust_minidump_writer_linux_ffi_generated.h"
+#  include "mozilla/toolkit/crashreporter/DirectAuxvDumpInfo.h"
 using breakpad_char = char;
 using breakpad_string = std::string;
 using breakpad_init_type = int;

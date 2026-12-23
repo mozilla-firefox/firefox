@@ -250,7 +250,7 @@ mod linux {
             if mapping.name == Some(LINUX_GATE_LIBRARY_NAME.into()) {
                 found_linux_gate = true;
                 test!(
-                    usize::try_from(linux_gate_loc)? == mapping.start_address,
+                    linux_gate_loc == mapping.start_address,
                     "linux_gate_loc != start_address"
                 );
 

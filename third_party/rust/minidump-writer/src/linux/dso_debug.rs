@@ -404,12 +404,12 @@ pub fn write_dso_debug_stream(
     buffer: &mut Buffer,
     auxv: &AuxvDumpInfo,
 ) -> Result<MDRawDirectory> {
-    let phnum_max =
-        auxv.get_program_header_count()
-            .ok_or(SectionDsoDebugError::CouldNotFind("AT_PHNUM in auxv"))? as usize;
+    let phnum_max = auxv
+        .get_program_header_count()
+        .ok_or(SectionDsoDebugError::CouldNotFind("AT_PHNUM in auxv"))?;
     let phdr = auxv
         .get_program_header_address()
-        .ok_or(SectionDsoDebugError::CouldNotFind("AT_PHDR in auxv"))? as usize;
+        .ok_or(SectionDsoDebugError::CouldNotFind("AT_PHDR in auxv"))?;
 
     let memory_reader = process_inspector.process_reader();
     let main_executable = MainExecutable::read(&memory_reader, phdr, phnum_max)?;

@@ -89,7 +89,7 @@
 #  include <sys/wait.h>
 #  include <unistd.h>
 #  include "mozilla/ScopeExit.h"
-#  include "mozilla/toolkit/crashreporter/rust_minidump_writer_linux_ffi_generated.h"
+#  include "mozilla/toolkit/crashreporter/DirectAuxvDumpInfo.h"
 #  include <sys/auxv.h>
 #else
 #  error "Not yet implemented for this platform"

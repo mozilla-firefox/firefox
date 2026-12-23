@@ -13,7 +13,7 @@
 edition = "2024"
 rust-version = "1.90.0"
 name = "process-backend"
-version = "0.2.0"
+version = "0.2.1"
 build = false
 autolib = false
 autobins = false
@@ -21,7 +21,6 @@ autoexamples = false
 autotests = false
 autobenches = false
 description = "Providers helpers for reading process memory specialized for minidump-writer"
-homepage = "https://github.com/rust-minidump/minidump-writer"
 readme = false
 license = "MIT"
 repository = "https://github.com/rust-minidump/minidump-writer"

@@ -7,11 +7,12 @@ include_version = true
 language = "C"
 cpp_compat = true
 include_guard = "rust_minidump_writer_linux_ffi_generated_h"
+includes = ["mozilla/toolkit/crashreporter/DirectAuxvDumpInfo.h"]
 sys_includes = ["unistd.h", "ucontext.h", "sys/signalfd.h"]
 documentation = false
 
 [export]
-exclude = ["fpregset_t"]
+exclude = ["fpregset_t", "DirectAuxvDumpInfo"]
 
 [parse]
 parse_deps = true
