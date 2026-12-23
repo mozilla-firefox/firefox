@@ -11,9 +11,9 @@
 
 [package]
 edition = "2021"
-rust-version = "1.90"
+rust-version = "1.95"
 name = "glean-core"
-version = "72.0.0"
+version = "72.1.1"
 authors = [
     "Jan-Erik Rediger <jrediger@mozilla.com>",
     "The Glean Team <glean-team@mozilla.com>",
@@ -41,7 +41,7 @@ license = "MPL-2.0"
 repository = "https://github.com/mozilla/glean"
 
 [package.metadata.glean]
-glean-parser = "22.1.2"
+glean-parser = "22.2.0"
 
 [badges.circle-ci]
 branch = "main"

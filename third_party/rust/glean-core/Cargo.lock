@@ -495,7 +495,7 @@ dependencies = [
 
 [[package]]
 name = "glean-core"
-version = "72.0.0"
+version = "72.1.1"
 dependencies = [
  "android_logger",
  "bincode",

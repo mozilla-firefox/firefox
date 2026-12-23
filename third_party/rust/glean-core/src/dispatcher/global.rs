@@ -66,7 +66,12 @@ pub fn launch(task: impl FnOnce() + Send + 'static) {
     let is_queueing = QUEUE_TASKS.load(Ordering::SeqCst);
     let is_test = TESTING_MODE.load(Ordering::SeqCst);
     if !is_queueing && is_test {
-        guard.block_on_queue();
+        // The dispatcher can be shut down concurrently by a test reset
+        // (see `reset_dispatcher`). The task is lost in that case,
+        // but that's no reason to bring down the caller.
+        if let Err(e) = guard.try_block_on_queue() {
+            log::warn!("Failed to block on the queue, the dispatcher is gone. Error: {e}");
+        }
     }
 }
 

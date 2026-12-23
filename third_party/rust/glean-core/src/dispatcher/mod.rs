@@ -156,6 +156,15 @@ impl DispatchGuard {
     }
 
     fn block_on_queue(&self) {
+        self.try_block_on_queue()
+            .expect("Failed to block on the queue");
+    }
+
+    /// Block on the task queue emptying.
+    ///
+    /// Returns an error instead of panicking if the worker thread is gone,
+    /// e.g. because the dispatcher was shut down concurrently.
+    fn try_block_on_queue(&self) -> Result<(), DispatchError> {
         let (tx, rx) = crossbeam_channel::bounded(0);
 
         // We explicitly don't use `self.launch` here.
@@ -167,12 +176,12 @@ impl DispatchGuard {
             tx.send(())
                 .expect("(worker) Can't send message on single-use channel");
         }));
-        self.sender
-            .send(task)
-            .expect("Failed to launch the blocking task");
+        self.sender.send(task)?;
 
-        rx.recv()
-            .expect("Failed to receive message on single-use channel");
+        // If the worker shuts down before running the task it drops the task,
+        // and with it the sender, so this returns an error.
+        rx.recv()?;
+        Ok(())
     }
 
     /// Block on the task queue emptying, with a timeout.
@@ -522,6 +531,21 @@ mod test {
         dispatcher.join().unwrap();
 
         assert!(result.lock().unwrap().is_empty());
+    }
+
+    #[test]
+    fn blocking_on_a_shut_down_queue_does_not_panic() {
+        enable_test_logging();
+
+        let dispatcher = Dispatcher::new(10);
+        let guard = dispatcher.guard();
+
+        dispatcher.guard().flush_init(|_| {}).unwrap();
+        dispatcher.guard().shutdown().unwrap();
+        dispatcher.join().unwrap();
+
+        // The worker is gone, there's nothing to wait for.
+        assert!(guard.try_block_on_queue().is_err());
     }
 
     #[test]

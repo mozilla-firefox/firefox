@@ -254,6 +254,7 @@ pub struct UploadMetrics {
     pub pending_pings_directory_size: MemoryDistributionMetric,
     pub deleted_pings_after_quota_hit: CounterMetric,
     pub pending_pings_deleted: LabeledMetric<CounterMetric>,
+    pub pending_pings_deleted_by_type: LabeledMetric<CounterMetric>,
     pub pending_pings: CounterMetric,
     pub send_success: TimingDistributionMetric,
     pub send_failure: TimingDistributionMetric,
@@ -328,6 +329,20 @@ impl UploadMetrics {
                     },
                 },
                 Some(vec![Cow::from("count_quota"), Cow::from("size_quota")]),
+            ),
+
+            pending_pings_deleted_by_type: LabeledMetric::<CounterMetric>::new(
+                LabeledMetricData::Common {
+                    cmd: CommonMetricData {
+                        name: "pending_pings_deleted_by_type".into(),
+                        category: "glean.upload".into(),
+                        send_in_pings: vec!["health".into()],
+                        lifetime: Lifetime::Ping,
+                        disabled: false,
+                        ..Default::default()
+                    },
+                },
+                None,
             ),
 
             pending_pings: CounterMetric::new(CommonMetricData {

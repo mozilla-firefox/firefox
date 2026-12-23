@@ -2,6 +2,10 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+// Don't lint this on Rust 1.95.0, the _only_ version where it triggers.
+// Later Rust seems to be a bit smarter.
+#![allow(clippy::collapsible_match)]
+
 use std::borrow::Cow;
 use std::char;
 #[cfg(feature = "sqlite")]

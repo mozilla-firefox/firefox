@@ -1,6 +1,6 @@
 [package]
 name = "glean"
-version = "72.0.0"
+version = "72.1.1"
 authors = ["Jan-Erik Rediger <jrediger@mozilla.com>", "The Glean Team <glean-team@mozilla.com>"]
 description = "Glean SDK Rust language bindings"
 repository = "https://github.com/mozilla/glean"
@@ -15,7 +15,7 @@ include = [
   "/tests",
   "/Cargo.toml",
 ]
-rust-version = "1.90"
+rust-version = "1.95"
 
 [badges]
 circle-ci = { repository = "mozilla/glean", branch = "main" }
@@ -23,7 +23,7 @@ maintenance = { status = "actively-developed" }
 
 [dependencies.glean-core]
 path = ".."
-version = "72.0.0"
+version = "72.1.1"
 
 [dependencies]
 crossbeam-channel = "0.5"

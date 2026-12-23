@@ -2254,9 +2254,9 @@ dependencies = [
 
 [[package]]
 name = "glean"
-version = "72.0.0"
+version = "72.1.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b45b18497f30110f5afd78271436f9f77be38d105c2ba58d53d682eff53af221"
+checksum = "1450c56e795197445b2d1e0e97bad31740abe88f3c90c64afed41c4afa3e2193"
 dependencies = [
  "crossbeam-channel",
  "glean-core",
@@ -2269,9 +2269,9 @@ dependencies = [
 
 [[package]]
 name = "glean-core"
-version = "72.0.0"
+version = "72.1.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "19ef839fd2057719efab98c4201234d52ca9c6a24fe27a169a15c312bf92eff4"
+checksum = "c2f11b7ab8e81299ba7a0f4356b1d181fe598c3c8ecf83315f42b357ccbcd46b"
 dependencies = [
  "android_logger 0.12.0",
  "bincode",

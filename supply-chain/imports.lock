@@ -310,15 +310,15 @@ user-login = "jrmuizel"
 user-name = "Jeff Muizelaar"
 
 [[publisher.glean]]
-version = "72.0.0"
-when = "2026-12-09"
+version = "72.1.1"
+when = "2026-12-21"
 user-id = 48
 user-login = "badboy"
 user-name = "Jan-Erik Rediger"
 
 [[publisher.glean-core]]
-version = "72.0.0"
-when = "2026-12-09"
+version = "72.1.1"
+when = "2026-12-21"
 user-id = 48
 user-login = "badboy"
 user-name = "Jan-Erik Rediger"
