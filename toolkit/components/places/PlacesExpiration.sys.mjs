@@ -265,10 +265,11 @@ const EXPIRATION_QUERIES = {
   // We proceed cautiously because these icons might still be in use;
   // they are only potentially stale.
   // Orphaned icons are removed by subsequent expiration queries.
+  // The LIMIT is in a CTE because SQLite can't use an index for a row-value IN
+  // whose subquery has a LIMIT.
   QUERY_EXPIRE_OLD_FAVICON_RELATIONS: {
     sql: `
-    DELETE FROM moz_icons_to_pages
-    WHERE (page_id, icon_id) IN (
+    WITH old_relations (page_id, icon_id) AS MATERIALIZED (
       SELECT page_id, icon_id
       FROM moz_icons_to_pages ip
       CROSS JOIN moz_pages_w_icons pi ON pi.id = page_id
@@ -286,6 +287,8 @@ const EXPIRATION_QUERIES = {
         AND NOT EXISTS (SELECT 1 FROM moz_icons WHERE id = icon_id AND root = 1)
       LIMIT 50
     )
+    DELETE FROM moz_icons_to_pages
+    WHERE (page_id, icon_id) IN (SELECT page_id, icon_id FROM old_relations)
     `,
     actions: ACTION.IDLE_DIRTY | ACTION.IDLE_DAILY | ACTION.DEBUG,
   },
