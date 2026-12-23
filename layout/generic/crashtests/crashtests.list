@@ -396,7 +396,7 @@ load 551635-1.html
 load 553504-1.xhtml
 load 564368-1.xhtml
 load 564968.xhtml
-asserts(5-9) load 569193-1.html # absurd sizes
+load 569193-1.html
 load 570160.html
 load 570289-1.html
 load 571618-1.svg
@@ -448,7 +448,7 @@ load 656130-2.html
 load 660416.html
 load 665853.html
 load 667025.html
-asserts(9-17) load 673770.html # nested multicols and bogus sizes, e.g. Init: bad caller: height WAS 2147478130
+load 673770.html
 load 679933-1.html
 load 681489-1.html
 load 682649-1.html
@@ -529,7 +529,7 @@ load 847209.html
 load 847211-1.html
 load 849603.html
 load 849987.html
-asserts(8-46) load 850931.html # nested multicols, inner multicol has column-width 1 app unit ...
+load 850931.html
 load 851396-1.html
 load 854263-1.html
 load 862185.html
@@ -735,7 +735,7 @@ load 1543140-1.html
 load 1544060-1.html
 load 1544060-2.html
 load 1553824.html
-asserts(26-42) load 1554824.html # extreme sizes, column-width: 0em
+load 1554824.html
 load 1555142.html
 load 1560349.html
 load 1560397.html
