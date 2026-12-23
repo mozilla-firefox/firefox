@@ -1877,10 +1877,12 @@ class GMPSandboxPolicy : public SandboxPolicyCommon {
     }
     auto* buf = reinterpret_cast<statstruct*>(aArgs.args[1]);
 #  ifdef __NR_fstat64
-    return DoSyscall(__NR_fstat64, fd, buf);
+    intptr_t rv = DoSyscall(__NR_fstat64, fd, buf);
 #  else
-    return DoSyscall(__NR_fstat, fd, buf);
+    intptr_t rv = DoSyscall(__NR_fstat, fd, buf);
 #  endif
+    close(fd);
+    return rv;
   }
 #endif
 
