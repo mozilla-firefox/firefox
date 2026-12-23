@@ -1591,7 +1591,6 @@ Document::Document(const char* aContentType,
       mDisableCookieAccess(false),
       mDisableDocWrite(false),
       mTooDeepWriteRecursion(false),
-      mPendingMaybeEditingStateChanged(false),
       mHasBeenEditable(false),
       mIsRunningExecCommandByContent(false),
       mIsRunningExecCommandByChromeOrAddon(false),
@@ -6525,15 +6524,15 @@ void Document::QueryCommandValue(const nsAString& aHTMLCommandName,
 }
 
 void Document::MaybeEditingStateChanged() {
-  if (!mPendingMaybeEditingStateChanged && mMayStartLayout &&
-      mUpdateNestLevel == 0 && (mContentEditableCount > 0) != IsEditingOn()) {
-    if (nsContentUtils::IsSafeToRunScript()) {
-      EditingStateChanged();
-    } else if (!mInDestructor) {
-      nsContentUtils::AddScriptRunner(
-          NewRunnableMethod("Document::MaybeEditingStateChanged", this,
-                            &Document::MaybeEditingStateChanged));
-    }
+  if (!mMayStartLayout || (mContentEditableCount > 0) == IsEditingOn()) {
+    return;
+  }
+  if (nsContentUtils::IsSafeToRunScript()) {
+    EditingStateChanged();
+  } else if (!mInDestructor) {
+    nsContentUtils::AddScriptRunner(
+        NewRunnableMethod("Document::MaybeEditingStateChanged", this,
+                          &Document::MaybeEditingStateChanged));
   }
 }
 
@@ -6865,11 +6864,12 @@ class DeferredContentEditableCountChangeEvent : public Runnable {
         mElement(aElement) {}
 
   MOZ_CAN_RUN_SCRIPT_BOUNDARY NS_IMETHOD Run() override {
-    if (mElement && mElement->OwnerDoc() == mDoc) {
-      RefPtr<Document> doc = std::move(mDoc);
-      RefPtr<Element> element = std::move(mElement);
+    RefPtr<Document> doc = std::move(mDoc);
+    RefPtr<Element> element = std::move(mElement);
+    if (element && element->OwnerDoc() == doc) {
       doc->DeferredContentEditableCountChange(element);
     }
+    doc->MaybeEditingStateChanged();
     return NS_OK;
   }
 
@@ -6884,9 +6884,13 @@ void Document::ChangeContentEditableCount(Element* aElement, int32_t aChange) {
 
   mContentEditableCount += aChange;
 
+  RefPtr event =
+      MakeRefPtr<DeferredContentEditableCountChangeEvent>(this, aElement);
   if (aElement) {
-    nsContentUtils::AddScriptRunner(
-        MakeAndAddRef<DeferredContentEditableCountChangeEvent>(this, aElement));
+    nsContentUtils::AddScriptRunner(event.forget());
+  } else {
+    // The editor is on the stack, so we can't tear it down synchronously.
+    Dispatch(event.forget());
   }
 }
 
@@ -6922,8 +6926,7 @@ void Document::DeferredContentEditableCountChange(Element* aElement) {
     }
   }
 
-  if (mParser ||
-      (mUpdateNestLevel > 0 && (mContentEditableCount > 0) != IsEditingOn())) {
+  if (mParser) {
     return;
   }
 
@@ -8887,9 +8890,6 @@ void Document::BeginUpdate() {
 }
 
 void Document::EndUpdate() {
-  const bool reset = !mPendingMaybeEditingStateChanged;
-  mPendingMaybeEditingStateChanged = true;
-
   NS_DOCUMENT_NOTIFY_OBSERVERS(EndUpdate, (this));
 
   --mUpdateNestLevel;
@@ -8899,11 +8899,6 @@ void Document::EndUpdate() {
   if (mXULBroadcastManager) {
     mXULBroadcastManager->MaybeBroadcast();
   }
-
-  if (reset) {
-    mPendingMaybeEditingStateChanged = false;
-  }
-  MaybeEditingStateChanged();
 }
 
 void Document::BeginLoad() {
