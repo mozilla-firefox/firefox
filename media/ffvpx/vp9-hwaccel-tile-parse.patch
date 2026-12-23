@@ -1,0 +1,53 @@
+diff --git a/media/ffvpx/libavcodec/vp9.c b/media/ffvpx/libavcodec/vp9.c
+--- a/media/ffvpx/libavcodec/vp9.c
++++ b/media/ffvpx/libavcodec/vp9.c
+@@ -1574,6 +1574,39 @@ static int vp9_export_enc_params(VP9Cont
+     return 0;
+ }
+ 
++static int check_tiles(AVCodecContext *avctx, const uint8_t *data, int size)
++{
++    VP9Context *s = avctx->priv_data;
++    VPXRangeCoder c;
++    int tile_row, tile_col, ret;
++
++    for (tile_row = 0; tile_row < s->s.h.tiling.tile_rows; tile_row++) {
++        for (tile_col = 0; tile_col < s->s.h.tiling.tile_cols; tile_col++) {
++            int64_t tile_size;
++
++            if (tile_col == s->s.h.tiling.tile_cols - 1 &&
++                tile_row == s->s.h.tiling.tile_rows - 1) {
++                tile_size = size;
++            } else {
++                tile_size = AV_RB32(data);
++                data += 4;
++                size -= 4;
++            }
++            if (tile_size > size)
++                return AVERROR_INVALIDDATA;
++            ret = ff_vpx_init_range_decoder(&c, data, tile_size);
++            if (ret < 0)
++                return ret;
++            if (vpx_rac_get_prob_branchy(&c, 128)) // marker bit
++                return AVERROR_INVALIDDATA;
++            data += tile_size;
++            size -= tile_size;
++        }
++    }
++
++    return 0;
++}
++
+ static int vp9_decode_frame(AVCodecContext *avctx, AVFrame *frame,
+                             int *got_frame, AVPacket *pkt)
+ {
+@@ -1668,6 +1701,9 @@ static int vp9_decode_frame(AVCodecConte
+ 
+     if (avctx->hwaccel) {
+         const FFHWAccel *hwaccel = ffhwaccel(avctx->hwaccel);
++        ret = check_tiles(avctx, data, size);
++        if (ret < 0)
++            goto fail;
+         ret = hwaccel->start_frame(avctx, pkt->buf, pkt->data, pkt->size);
+         if (ret < 0)
+             return ret;
