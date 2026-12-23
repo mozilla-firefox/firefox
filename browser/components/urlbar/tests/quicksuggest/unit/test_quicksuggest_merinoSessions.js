@@ -31,7 +31,7 @@ add_task(async function singleEngagement() {
       })
     );
 
-    MerinoTestUtils.server.checkAndClearRequests([
+    MerinoTestUtils.server.checkAndClearSuggestRequests([
       {
         params: {
           [MerinoTestUtils.SEARCH_PARAMS.QUERY]: searchString,
@@ -69,7 +69,7 @@ async function doManyEngagementsTest(state) {
     });
     await controller.startQuery(context);
 
-    MerinoTestUtils.server.checkAndClearRequests([
+    MerinoTestUtils.server.checkAndClearSuggestRequests([
       {
         params: {
           [MerinoTestUtils.SEARCH_PARAMS.QUERY]: searchString,
@@ -121,7 +121,7 @@ add_task(async function canceledQueries() {
     );
 
     // The sequence number should have been incremented for each search.
-    MerinoTestUtils.server.checkAndClearRequests([
+    MerinoTestUtils.server.checkAndClearSuggestRequests([
       {
         params: {
           [MerinoTestUtils.SEARCH_PARAMS.QUERY]: searchString1,

@@ -106,7 +106,7 @@ add_task(async function suggestAllPref() {
     }),
     matches: [EXPECTED_MERINO_URLBAR_RESULT],
   });
-  MerinoTestUtils.server.checkAndClearRequests([
+  MerinoTestUtils.server.checkAndClearSuggestRequests([
     {
       params: {
         [MerinoTestUtils.SEARCH_PARAMS.QUERY]: SEARCH_STRING,
@@ -132,7 +132,7 @@ add_task(async function suggestAllPref() {
     }),
     matches: [],
   });
-  MerinoTestUtils.server.checkAndClearRequests([]);
+  MerinoTestUtils.server.checkAndClearSuggestRequests([]);
 
   UrlbarPrefs.set("suggest.quicksuggest.all", true);
   await QuickSuggestTestUtils.forceSync();
@@ -169,7 +169,7 @@ add_task(async function onlineAvailableAndEnabled() {
         }),
         matches: shouldBeEnabled ? [EXPECTED_MERINO_URLBAR_RESULT] : [],
       });
-      MerinoTestUtils.server.checkAndClearRequests(
+      MerinoTestUtils.server.checkAndClearSuggestRequests(
         shouldBeEnabled
           ? [
               {
@@ -205,7 +205,7 @@ add_task(async function searchStringLengthThreshold() {
       }),
       matches: [],
     });
-    MerinoTestUtils.server.checkAndClearRequests([]);
+    MerinoTestUtils.server.checkAndClearSuggestRequests([]);
   }
 
   await check_results({
@@ -215,7 +215,7 @@ add_task(async function searchStringLengthThreshold() {
     }),
     matches: [EXPECTED_MERINO_URLBAR_RESULT],
   });
-  MerinoTestUtils.server.checkAndClearRequests([
+  MerinoTestUtils.server.checkAndClearSuggestRequests([
     {
       params: {
         [MerinoTestUtils.SEARCH_PARAMS.QUERY]: "xx",
@@ -227,6 +227,43 @@ add_task(async function searchStringLengthThreshold() {
   MerinoTestUtils.server.reset();
   merinoClient().resetSession();
   await resetRemoteSettingsData();
+});
+
+// Tests the country and locale search params.
+add_task(async function countryAndLocale() {
+  UrlbarPrefs.set("quicksuggest.online.available", true);
+  UrlbarPrefs.set("quicksuggest.online.enabled", true);
+  MerinoTestUtils.server.reset();
+  merinoClient().resetSession();
+
+  await QuickSuggestTestUtils.withRegionAndLocale({
+    region: "BE",
+    locale: "fr",
+    skipSuggestReset: true,
+    callback: async () => {
+      await check_results({
+        context: createContext("test", {
+          providers: [UrlbarProviderQuickSuggest.name],
+          isPrivate: false,
+        }),
+        matches: [EXPECTED_MERINO_URLBAR_RESULT],
+      });
+
+      MerinoTestUtils.server.checkAndClearSuggestRequests([
+        {
+          params: {
+            [MerinoTestUtils.SEARCH_PARAMS.QUERY]: "test",
+            [MerinoTestUtils.SEARCH_PARAMS.SEQUENCE_NUMBER]: 0,
+            [MerinoTestUtils.SEARCH_PARAMS.COUNTRY]: "BE",
+            [MerinoTestUtils.SEARCH_PARAMS.LOCALE]: "fr",
+          },
+        },
+      ]);
+    },
+  });
+
+  MerinoTestUtils.server.reset();
+  merinoClient().resetSession();
 });
 
 // When the Merino suggestion has a higher score than the remote settings

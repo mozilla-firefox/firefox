@@ -4,11 +4,12 @@
 const lazy = {};
 
 ChromeUtils.defineESModuleGetters(lazy, {
-  MerinoClient: "moz-src:///browser/components/urlbar/MerinoClient.sys.mjs",
+  Region: "resource://gre/modules/Region.sys.mjs",
   UrlbarPrefs: "moz-src:///browser/components/urlbar/UrlbarPrefs.sys.mjs",
 });
 
 import { HttpServer } from "resource://testing-common/httpd.sys.mjs";
+import { MerinoClient } from "moz-src:///browser/components/urlbar/MerinoClient.sys.mjs";
 
 /**
  * @import {Assert} from "resource://testing-common/Assert.sys.mjs"
@@ -20,13 +21,7 @@ import { HttpServer } from "resource://testing-common/httpd.sys.mjs";
 // test or xpcshell test -- some may not be.
 const TEST_SCOPE_PROPERTIES = ["Assert", "info", "registerCleanupFunction"];
 
-const SEARCH_PARAMS = {
-  CLIENT_VARIANTS: "client_variants",
-  PROVIDERS: "providers",
-  QUERY: "q",
-  SEQUENCE_NUMBER: "seq",
-  SESSION_ID: "sid",
-};
+const { SEARCH_PARAMS } = MerinoClient;
 
 const REQUIRED_SEARCH_PARAMS = [
   SEARCH_PARAMS.QUERY,
@@ -234,7 +229,7 @@ class _MerinoTestUtils {
    *   Whether caching should be enabled.
    */
   enableClientCache(enable) {
-    lazy.MerinoClient._test_disableCache = !enable;
+    MerinoClient._test_disableCache = !enable;
   }
 
   #initDepth = 0;
@@ -559,6 +554,34 @@ class MockMerinoServer {
     }
 
     this.#requests = [];
+  }
+
+  /**
+   * Same as `checkAndClearRequests` but for Suggest's use case, which includes
+   * `country` and `locale` search params.
+   *
+   * @param {Array} expected
+   *   The expected requests. Each item should be an object: `{ params }`
+   */
+  checkAndClearSuggestRequests(expected) {
+    this.checkAndClearRequests(
+      expected.map(req => {
+        if (!req.params) {
+          return req;
+        }
+        let r = {
+          ...req,
+          params: { ...req.params },
+        };
+        if (!r.params.hasOwnProperty("country") && lazy.Region.home) {
+          r.params.country = lazy.Region.home;
+        }
+        if (!r.params.hasOwnProperty("locale") && Services.locale.appLocale) {
+          r.params.locale = Services.locale.appLocale;
+        }
+        return r;
+      })
+    );
   }
 
   /**

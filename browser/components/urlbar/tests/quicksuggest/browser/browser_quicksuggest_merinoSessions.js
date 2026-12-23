@@ -38,7 +38,7 @@ add_task(async function singleEngagement() {
       fireInputEvent: true,
     });
 
-    MerinoTestUtils.server.checkAndClearRequests([
+    MerinoTestUtils.server.checkAndClearSuggestRequests([
       {
         params: {
           [MerinoTestUtils.SEARCH_PARAMS.QUERY]: searchString,
@@ -63,7 +63,7 @@ add_task(async function singleEngagement_panelClosed() {
       fireInputEvent: true,
     });
 
-    MerinoTestUtils.server.checkAndClearRequests([
+    MerinoTestUtils.server.checkAndClearSuggestRequests([
       {
         params: {
           [MerinoTestUtils.SEARCH_PARAMS.QUERY]: searchString,
@@ -95,7 +95,7 @@ add_task(async function manyEngagements_engagement() {
         fireInputEvent: true,
       });
 
-      MerinoTestUtils.server.checkAndClearRequests([
+      MerinoTestUtils.server.checkAndClearSuggestRequests([
         {
           params: {
             [MerinoTestUtils.SEARCH_PARAMS.QUERY]: searchString,
@@ -126,7 +126,7 @@ add_task(async function manyEngagements_abandonment() {
       fireInputEvent: true,
     });
 
-    MerinoTestUtils.server.checkAndClearRequests([
+    MerinoTestUtils.server.checkAndClearSuggestRequests([
       {
         params: {
           [MerinoTestUtils.SEARCH_PARAMS.QUERY]: searchString,

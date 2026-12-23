@@ -1277,3 +1277,19 @@ Providers
   use a default set of providers.
 
   API parameter name: `providers`
+
+Country
+
+: Optional. The country code of the user's home region, for example `US`. It's
+  omitted if the home region is unknown. Merino can use it to return suggestions
+  that are relevant to the user's country.
+
+  API parameter name: `country`
+
+Locale
+
+: Optional. The locale of the browser, for example `en-US`. Only this one locale
+  is sent, not the user's full list of preferred languages.
+  Merino can use it to return suggestions in the user's language.
+
+  API parameter name: `locale`

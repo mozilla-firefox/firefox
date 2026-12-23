@@ -65,7 +65,7 @@ export class SuggestBackendMerino extends SuggestBackend {
       this.#client = new lazy.MerinoClient(this.name, { allowOhttp: true });
     }
 
-    let suggestions = await this.#client.fetch({
+    let suggestions = await this.#client.fetchSuggest({
       query: searchString,
     });
 

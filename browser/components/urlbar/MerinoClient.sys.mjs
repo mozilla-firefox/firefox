@@ -8,6 +8,7 @@ const lazy = XPCOMUtils.declareLazy({
   GeolocationUtils:
     "moz-src:///browser/components/urlbar/private/GeolocationUtils.sys.mjs",
   ObliviousHTTP: "resource://gre/modules/ObliviousHTTP.sys.mjs",
+  Region: "resource://gre/modules/Region.sys.mjs",
   SkippableTimer: "moz-src:///browser/components/urlbar/UrlbarUtils.sys.mjs",
   UrlbarPrefs: "moz-src:///browser/components/urlbar/UrlbarPrefs.sys.mjs",
   UrlbarShared: "chrome://browser/content/urlbar/UrlbarShared.mjs",
@@ -46,6 +47,8 @@ const lazy = XPCOMUtils.declareLazy({
 
 const SEARCH_PARAMS = Object.freeze({
   CLIENT_VARIANTS: "client_variants",
+  COUNTRY: "country",
+  LOCALE: "locale",
   PROVIDERS: "providers",
   QUERY: "q",
   SEQUENCE_NUMBER: "seq",
@@ -182,19 +185,25 @@ export class MerinoClient {
   /**
    * Fetches Merino suggestions.
    *
+   * TODO: Much of this is tailored to Suggest's use cases and Merino's
+   * `suggest` endpoint. Now that `MerinoClient` is more widely used, make it
+   * more generic and either (a) add helper methods for different use cases or
+   * (b) make this class easy for consumers to subclass or compose for their
+   * specific use cases and endpoints.
+   *
    * @param {object} options
    *   Options object
    * @param {string} options.query
    *   The search string.
-   * @param {string[]} options.providers
+   * @param {string[]} [options.providers]
    *   Array of provider names to request from Merino. If this is given it will
    *   override the `merinoProviders` Nimbus variable and its fallback pref
    *   `browser.urlbar.merino.providers`.
-   * @param {number} options.timeoutMs
+   * @param {number} [options.timeoutMs]
    *   Timeout in milliseconds. This method will return once the timeout
    *   elapses, a response is received, or an error occurs, whichever happens
    *   first.
-   * @param {{[key: string]: string}} options.otherParams
+   * @param {{[key: string]: string}} [options.otherParams]
    *   If specified, the otherParams will be added as a query params. Currently
    *   used for accuweather's location autocomplete endpoint
    * @param {string} [options.endpointUrl]
@@ -445,6 +454,32 @@ export class MerinoClient {
       };
     }
 
+    return suggestions;
+  }
+
+  /**
+   * Fetches Merino suggestions from the `suggest` endpoint.
+   *
+   * @param {object} options
+   *   Options object
+   * @param {string} options.query
+   *   The search string.
+   * @returns {Promise<MerinoClientSuggestion[]>}
+   *   The Merino suggestions or null if there's an error or unexpected
+   *   response. `lastFetchStatus` and `lastFetchHttpStatus` say how the
+   *   request ended.
+   */
+  async fetchSuggest({ query }) {
+    /** @type {{[key: string]: string}} */
+    let otherParams = {};
+    if (lazy.Region.home) {
+      otherParams[SEARCH_PARAMS.COUNTRY] = lazy.Region.home;
+    }
+    if (Services.locale.appLocale) {
+      otherParams[SEARCH_PARAMS.LOCALE] = Services.locale.appLocale;
+    }
+
+    let suggestions = await this.fetch({ query, otherParams });
     return suggestions;
   }
 

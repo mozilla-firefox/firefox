@@ -37,7 +37,7 @@ async function establishSession() {
     isPrivate: false,
   });
   await backend.query("establish", { queryContext: context });
-  MerinoTestUtils.server.checkAndClearRequests([
+  MerinoTestUtils.server.checkAndClearSuggestRequests([
     {
       params: {
         [MerinoTestUtils.SEARCH_PARAMS.QUERY]: "establish",
@@ -78,7 +78,7 @@ add_task(async function appProvidedDefaultSuggestion() {
   fetchSelection(SUGGESTION);
   await requestPromise;
 
-  MerinoTestUtils.server.checkAndClearRequests([
+  MerinoTestUtils.server.checkAndClearSuggestRequests([
     {
       params: {
         [MerinoTestUtils.SEARCH_PARAMS.QUERY]: SUGGESTION,
@@ -99,7 +99,7 @@ add_task(async function appProvidedDefaultTypedTerm() {
   fetchSelection("typed query");
   await requestPromise;
 
-  MerinoTestUtils.server.checkAndClearRequests([
+  MerinoTestUtils.server.checkAndClearSuggestRequests([
     {
       params: {
         [MerinoTestUtils.SEARCH_PARAMS.QUERY]: "typed query",
@@ -117,7 +117,7 @@ add_task(async function emptyTerm() {
 
   for (let searchString of ["", "   "]) {
     fetchSelection(searchString);
-    MerinoTestUtils.server.checkAndClearRequests([]);
+    MerinoTestUtils.server.checkAndClearSuggestRequests([]);
   }
 
   endSession();
@@ -132,7 +132,7 @@ add_task(async function urlLikeSelection() {
     "facebook.com",
   ]) {
     fetchSelection(searchString);
-    MerinoTestUtils.server.checkAndClearRequests([]);
+    MerinoTestUtils.server.checkAndClearSuggestRequests([]);
   }
 
   endSession();
@@ -150,7 +150,7 @@ add_task(async function noPriorSession() {
   fetchSelection(SUGGESTION);
   await requestPromise;
 
-  MerinoTestUtils.server.checkAndClearRequests([
+  MerinoTestUtils.server.checkAndClearSuggestRequests([
     {
       params: {
         [MerinoTestUtils.SEARCH_PARAMS.QUERY]: SUGGESTION,

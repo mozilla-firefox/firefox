@@ -84,7 +84,7 @@ add_task(async function basicSelection() {
       fireInputEvent: true,
     });
 
-    MerinoTestUtils.server.checkAndClearRequests([
+    MerinoTestUtils.server.checkAndClearSuggestRequests([
       {
         params: {
           [MerinoTestUtils.SEARCH_PARAMS.QUERY]: searchString,
@@ -103,7 +103,7 @@ add_task(async function basicSelection() {
     await loadPromise;
     await requestPromise;
 
-    MerinoTestUtils.server.checkAndClearRequests([
+    MerinoTestUtils.server.checkAndClearSuggestRequests([
       {
         params: {
           [MerinoTestUtils.SEARCH_PARAMS.QUERY]: searchString,
@@ -133,7 +133,7 @@ add_task(async function privateWindow() {
   EventUtils.synthesizeKey("KEY_Enter", {}, privateWin);
   await loadPromise;
 
-  MerinoTestUtils.server.checkAndClearRequests([]);
+  MerinoTestUtils.server.checkAndClearSuggestRequests([]);
 
   await BrowserTestUtils.closeWindow(privateWin);
 });
@@ -156,7 +156,7 @@ add_task(async function nonAppProvidedDefault() {
         fireInputEvent: true,
       });
 
-      MerinoTestUtils.server.checkAndClearRequests([
+      MerinoTestUtils.server.checkAndClearSuggestRequests([
         {
           params: {
             [MerinoTestUtils.SEARCH_PARAMS.QUERY]: searchString,
@@ -171,7 +171,7 @@ add_task(async function nonAppProvidedDefault() {
       EventUtils.synthesizeKey("KEY_Enter");
       await loadPromise;
 
-      MerinoTestUtils.server.checkAndClearRequests([]);
+      MerinoTestUtils.server.checkAndClearSuggestRequests([]);
     });
   } finally {
     await SearchService.setDefault(
@@ -191,7 +191,7 @@ add_task(async function appProvidedNonDefault() {
       fireInputEvent: true,
     });
 
-    MerinoTestUtils.server.checkAndClearRequests([
+    MerinoTestUtils.server.checkAndClearSuggestRequests([
       {
         params: {
           [MerinoTestUtils.SEARCH_PARAMS.QUERY]: searchString,
@@ -209,7 +209,7 @@ add_task(async function appProvidedNonDefault() {
     EventUtils.synthesizeKey("KEY_Enter");
     await loadPromise;
 
-    MerinoTestUtils.server.checkAndClearRequests([]);
+    MerinoTestUtils.server.checkAndClearSuggestRequests([]);
   });
 });
 
@@ -239,7 +239,7 @@ add_task(async function onlineDisabled() {
       EventUtils.synthesizeKey("KEY_Enter");
       await loadPromise;
 
-      MerinoTestUtils.server.checkAndClearRequests([]);
+      MerinoTestUtils.server.checkAndClearSuggestRequests([]);
     });
   } finally {
     await SpecialPowers.popPrefEnv();
@@ -267,7 +267,7 @@ add_task(async function searchbar() {
       EventUtils.synthesizeKey("KEY_Enter");
       await loadPromise;
 
-      MerinoTestUtils.server.checkAndClearRequests([]);
+      MerinoTestUtils.server.checkAndClearSuggestRequests([]);
     });
   } finally {
     // The shared cleanup in head.js only closes the urlbar popup, so make sure
