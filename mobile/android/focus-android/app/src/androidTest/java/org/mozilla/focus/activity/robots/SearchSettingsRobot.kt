@@ -7,7 +7,6 @@ package org.mozilla.focus.activity.robots
 import androidx.test.espresso.Espresso
 import androidx.test.espresso.Espresso.onView
 import androidx.test.espresso.action.ViewActions.click
-import androidx.test.espresso.action.ViewActions.typeText
 import androidx.test.espresso.assertion.ViewAssertions.matches
 import androidx.test.espresso.matcher.ViewMatchers.isDisplayed
 import androidx.test.espresso.matcher.ViewMatchers.withId
@@ -18,6 +17,7 @@ import androidx.test.uiautomator.UiSelector
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.mozilla.focus.R
+import org.mozilla.focus.autocomplete.AutocompleteAddTestTags
 import org.mozilla.focus.autocomplete.AutocompleteSettingsTestTags
 import org.mozilla.focus.helpers.TestHelper.getStringResource
 import org.mozilla.focus.helpers.TestHelper.getTargetContext
@@ -75,25 +75,28 @@ class SearchSettingsRobot {
     }
 
     fun enterCustomUrl(url: String) {
-        customUrlText.check(matches(isDisplayed()))
-        customUrlText.perform(typeText(url))
+        assertTrue("Custom URL field not shown", customUrlField().waitForExists(waitingTime))
+        customUrlField().setText(url)
     }
 
-    fun saveCustomUrl() = saveButton.perform(click())
+    fun saveCustomUrl() {
+        assertTrue("Save button not shown", saveButton().waitForExists(waitingTime))
+        saveButton().click()
+    }
 
     fun verifySavedCustomURL(url: String) {
-        customUrlText.check(matches(withText(url)))
+        savedCustomUrlText.check(matches(withText(url)))
     }
 
     fun removeCustomUrl() {
         Espresso.openActionBarOverflowOrOptionsMenu(getTargetContext)
         onView(withText(R.string.preference_autocomplete_menu_remove)).perform(click())
-        customUrlText.perform(click())
+        savedCustomUrlText.perform(click())
         onView(withId(R.id.remove)).perform(click())
     }
 
     fun verifyCustomUrlDialogNotClosed() {
-        saveButton.check(matches(isDisplayed()))
+        assertTrue("Add custom URL screen was closed", saveButton().waitForExists(waitingTime))
     }
 
     fun toggleCustomAutocomplete() {
@@ -168,6 +171,8 @@ private fun composeRow(testTag: String, text: String): UiObject {
 
 private val addCustomUrlButton = onView(withText(R.string.preference_autocomplete_action_add))
 
-private val customUrlText = onView(withId(R.id.domainView))
+private val savedCustomUrlText = onView(withId(R.id.domainView))
 
-private val saveButton = onView(withId(R.id.save))
+private fun customUrlField() = mDevice.findObject(UiSelector().resourceId(AutocompleteAddTestTags.DOMAIN))
+
+private fun saveButton() = mDevice.findObject(UiSelector().resourceId(AutocompleteAddTestTags.SAVE))

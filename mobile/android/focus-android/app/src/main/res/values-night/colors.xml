@@ -76,8 +76,6 @@
     <color name="settings_background">@color/photonInk05</color>
     <color name="preference_learn_more_link">@color/accentBright</color>
 
-    <color name="colorAccentSettings">@color/accentBright</color>
-
     <color name="preference_row_disabled">#B3313131</color>
 
     <color name="enabled_button_tint">@color/photonWhite</color>

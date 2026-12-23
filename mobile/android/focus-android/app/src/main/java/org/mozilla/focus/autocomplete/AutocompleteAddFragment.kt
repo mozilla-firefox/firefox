@@ -4,50 +4,49 @@
 
 package org.mozilla.focus.autocomplete
 
-import android.content.Context
 import android.os.Bundle
-import android.view.LayoutInflater
-import android.view.Menu
-import android.view.MenuInflater
-import android.view.MenuItem
 import android.view.View
-import android.view.ViewGroup
+import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import mozilla.components.browser.domains.CustomDomains
+import mozilla.components.browser.domains.Domain
 import mozilla.components.support.ktx.android.view.hideKeyboard
-import mozilla.components.support.ktx.android.view.showKeyboard
 import org.mozilla.focus.GleanMetrics.Autocomplete
 import org.mozilla.focus.R
-import org.mozilla.focus.databinding.FragmentAutocompleteAddDomainBinding
 import org.mozilla.focus.ext.requireComponents
-import org.mozilla.focus.ext.showToolbar
-import org.mozilla.focus.settings.BaseSettingsLikeFragment
+import org.mozilla.focus.settings.BaseComposeFragment
 import org.mozilla.focus.state.AppAction
 import org.mozilla.focus.utils.ViewUtils
 
-/** Fragment showing settings UI to add custom autocomplete domains. */
-class AutocompleteAddFragment : BaseSettingsLikeFragment() {
+/**
+ * Fragment showing settings UI to add custom autocomplete domains.
+ *
+ * @see AutocompleteAddScreen
+ */
+class AutocompleteAddFragment : BaseComposeFragment() {
+    override val titleRes: Int = R.string.preference_autocomplete_title_add
 
-    private var _binding: FragmentAutocompleteAddDomainBinding? = null
-    private val binding
-        get() = _binding!!
+    private var uiState by mutableStateOf(AutocompleteAddUiState(domain = ""))
 
-    override fun onResume() {
-        super.onResume()
-        showToolbar(getString(R.string.preference_autocomplete_title_add))
-    }
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
 
-    override fun onCreateView(
-        inflater: LayoutInflater,
-        container: ViewGroup?,
-        savedInstanceState: Bundle?,
-    ): View {
-        _binding = FragmentAutocompleteAddDomainBinding.inflate(inflater, container, false)
-        return binding.root
+        savedInstanceState?.let { uiState = uiState.copy(domain = it.getString(DOMAIN_KEY).orEmpty()) }
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        binding.domainView.showKeyboard()
+        view.importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+
+        outState.putString(DOMAIN_KEY, uiState.domain)
     }
 
     override fun onPause() {
@@ -55,46 +54,55 @@ class AutocompleteAddFragment : BaseSettingsLikeFragment() {
         super.onPause()
     }
 
-    override fun onDestroyView() {
-        super.onDestroyView()
-        _binding = null
+    @Composable
+    override fun Content() {
+        AutocompleteAddScreen(state = uiState, onDomainChange = ::onDomainChange, onSave = ::saveDomain)
     }
 
-    override fun onCreateMenu(menu: Menu, menuInflater: MenuInflater) {
-        menuInflater.inflate(R.menu.menu_autocomplete_add, menu)
+    @Composable
+    override fun RowScope.TopBarActions() {
+        AutocompleteAddActions(onSaveClick = ::saveDomain)
     }
 
-    override fun onMenuItemSelected(menuItem: MenuItem): Boolean =
-        when (menuItem.itemId) {
-            R.id.save -> {
-                val domain = binding.domainView.text.toString().trim()
+    private fun onDomainChange(domain: String) {
+        uiState = uiState.copy(domain = domain, error = null)
+    }
 
-                val domains = CustomDomains.load(requireActivity())
-
-                val error =
-                    when {
-                        domain.isEmpty() -> getString(R.string.preference_autocomplete_add_error)
-                        domains.contains(domain) -> getString(R.string.preference_autocomplete_duplicate_url_error)
-                        else -> null
-                    }
-
-                if (error != null) {
-                    binding.domainView.error = error
-                } else {
-                    saveDomainAndClose(requireActivity().applicationContext, domain)
-                }
-                true
-            }
-            // other options are not handled by this menu provider
-            else -> false
+    private fun saveDomain() {
+        val domain = uiState.domain.trim()
+        val error = validateCustomDomain(domain, CustomDomains.load(requireContext()))
+        if (error != null) {
+            uiState = uiState.copy(error = error)
+            return
         }
 
-    private fun saveDomainAndClose(context: Context, domain: String) {
-        CustomDomains.add(context, domain)
+        CustomDomains.add(requireContext().applicationContext, domain)
         Autocomplete.domainAdded.add()
 
-        ViewUtils.showBrandedSnackbar(view, R.string.preference_autocomplete_add_confirmation, 0)
+        ViewUtils.showBrandedSnackbar(requireView(), R.string.preference_autocomplete_add_confirmation, 0)
 
         requireComponents.appStore.dispatch(AppAction.NavigateUp(requireComponents.store.state.selectedTabId))
+    }
+
+    private companion object {
+        const val DOMAIN_KEY = "domain"
+    }
+}
+
+/**
+ * Validates a custom autocomplete URL to add.
+ *
+ * @param input The URL entered by the user. It is validated once trimmed.
+ * @param existing The custom URLs already saved, which can't be added again (case-sensitive).
+ * @return The error message of an invalid [input], or `null` when it is valid.
+ */
+@StringRes
+internal fun validateCustomDomain(input: String, existing: List<String>): Int? {
+    val domain = input.trim()
+    return when {
+        domain.isEmpty() || runCatching { Domain.create(domain) }.isFailure ->
+            R.string.preference_autocomplete_add_error
+        domain in existing -> R.string.preference_autocomplete_duplicate_url_error
+        else -> null
     }
 }
