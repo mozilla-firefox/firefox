@@ -572,10 +572,10 @@ bool BytecodeBuffer::fromSharedMemory(SharedMem<uint8_t*> begin, size_t length,
  * reference tier-2 code.  The mechanics of this upgrading are described at
  * WasmInstanceObject::getExportedFunction().
  *
- * A funcref Table entry holds a (code, instance) pair, where code points to the
- * callee's slot in the checked-entry jump table (see JumpTables in WasmCode.h).
- * That slot is patched on tier-up, so table calls then go directly to tier-2
- * code. See WasmTable.{cpp,h}.
+ * A funcref Table entry holds a (jumpTableEntry, instance) pair, where
+ * jumpTableEntry points to the callee's slot in the checked-entry jump table
+ * (see JumpTables in WasmCode.h). That slot is patched on tier-up, so table
+ * calls then go directly to tier-2 code. See WasmTable.{cpp,h}.
  *
  * ## Current limitations of tiering
  *

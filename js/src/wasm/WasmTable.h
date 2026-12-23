@@ -26,8 +26,8 @@ namespace wasm {
 // A Table is an indexable array of opaque values. Tables are first-class
 // stateful objects exposed to WebAssembly.
 //
-// A table of FuncRef holds FunctionTableElems, which are (code**,instance*)
-// pairs, where the instance must be traced.
+// A table of FuncRef holds FunctionTableElems, which are
+// (jumpTableEntry,instance*) pairs, where the instance must be traced.
 //
 // A table of AnyRef holds pointers, which must be traced.
 

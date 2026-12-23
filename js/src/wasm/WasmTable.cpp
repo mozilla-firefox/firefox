@@ -112,7 +112,7 @@ void Table::tracePrivate(JSTracer* trc) {
       for (uint32_t i = 0; i < length_; i++) {
         Instance* instance = functions_[i].instance;
         if (!instance) {
-          MOZ_ASSERT(!functions_[i].code);
+          MOZ_ASSERT(!functions_[i].jumpTableEntry);
           continue;
         }
         if (instance != lastTraced) {
@@ -159,13 +159,14 @@ bool Table::getFuncRef(JSContext* cx, uint32_t address,
   MOZ_ASSERT(isFunction());
 
   const FunctionTableElem& elem = getFuncRef(address);
-  if (!elem.code) {
+  if (!elem.jumpTableEntry) {
     fun.set(nullptr);
     return true;
   }
 
   Instance& instance = *elem.instance;
-  uint32_t funcIndex = instance.code().funcIndexFromCheckedEntry(elem.code);
+  uint32_t funcIndex =
+      instance.code().funcIndexFromCheckedEntry(elem.jumpTableEntry);
   AutoRealmUnchecked ar(cx, instance.realm());
   return instance.getExportedFunction(cx, funcIndex, fun);
 }
@@ -192,7 +193,7 @@ void Table::setFuncRef(uint32_t address, uint32_t funcIndex,
     gc::PreWriteBarrier(elem.instance->objectUnbarriered());
   }
 
-  elem.code = instance->code().getAddressOfCheckedEntry(funcIndex);
+  elem.jumpTableEntry = instance->code().getAddressOfCheckedEntry(funcIndex);
   elem.instance = instance;
   MOZ_ASSERT(elem.instance->objectUnbarriered()->isTenured(),
              "no postWriteBarrier (Table::set)");
@@ -277,7 +278,7 @@ void Table::setNull(uint32_t address) {
         gc::PreWriteBarrier(elem.instance->objectUnbarriered());
       }
 
-      elem.code = nullptr;
+      elem.jumpTableEntry = nullptr;
       elem.instance = nullptr;
       break;
     }
@@ -301,15 +302,15 @@ void Table::copy(const Table& srcTable, uint32_t dstIndex, uint32_t srcIndex) {
       }
 
       const FunctionTableElem& src = srcTable.functions_[srcIndex];
-      dst.code = src.code;
+      dst.jumpTableEntry = src.jumpTableEntry;
       dst.instance = src.instance;
 
       if (dst.instance) {
-        MOZ_ASSERT(dst.code);
+        MOZ_ASSERT(dst.jumpTableEntry);
         MOZ_ASSERT(dst.instance->objectUnbarriered()->isTenured(),
                    "no postWriteBarrier (Table::copy)");
       } else {
-        MOZ_ASSERT(!dst.code);
+        MOZ_ASSERT(!dst.jumpTableEntry);
       }
       break;
     }
@@ -413,7 +414,7 @@ void Table::assertRangeNull(uint32_t address, uint32_t length) const {
     case TableRepr::Func:
       for (uint32_t i = address; i < address + length; i++) {
         MOZ_ASSERT(getFuncRef(i).instance == nullptr);
-        MOZ_ASSERT(getFuncRef(i).code == nullptr);
+        MOZ_ASSERT(getFuncRef(i).jumpTableEntry == nullptr);
       }
       break;
     case TableRepr::Ref:
@@ -429,7 +430,7 @@ void Table::assertRangeNotNull(uint32_t address, uint32_t length) const {
     case TableRepr::Func:
       for (uint32_t i = address; i < address + length; i++) {
         MOZ_ASSERT(getFuncRef(i).instance != nullptr);
-        MOZ_ASSERT(getFuncRef(i).code != nullptr);
+        MOZ_ASSERT(getFuncRef(i).jumpTableEntry != nullptr);
       }
       break;
     case TableRepr::Ref:
