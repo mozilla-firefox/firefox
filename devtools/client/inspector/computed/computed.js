@@ -919,7 +919,9 @@ class CssComputedView {
     if (target.nodeName === "a") {
       event.stopPropagation();
       event.preventDefault();
-      openContentLink(target.href);
+      if (target.href) {
+        openContentLink(target.href);
+      }
     }
   };
 
