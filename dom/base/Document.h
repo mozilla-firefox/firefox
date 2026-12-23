@@ -1531,6 +1531,7 @@ class Document : public nsINode,
    */
   void ChangeContentEditableCount(Element*, int32_t aChange);
   MOZ_CAN_RUN_SCRIPT void DeferredContentEditableCountChange(Element*);
+  void MaybeEditingStateChanged();
 
   enum class EditingState : int8_t {
     eTearingDown = -2,
@@ -1689,8 +1690,6 @@ class Document : public nsINode,
 
   // TODO: Convert this to MOZ_CAN_RUN_SCRIPT
   MOZ_CAN_RUN_SCRIPT_BOUNDARY nsresult EditingStateChanged();
-
-  void MaybeEditingStateChanged();
 
  public:
   // Get the root <html> element, or return null if there isn't one (e.g.
@@ -5266,12 +5265,6 @@ class Document : public nsINode,
   // Has document.write() been called with a recursion depth higher than
   // allowed?
   bool mTooDeepWriteRecursion : 1;
-
-  /**
-   * Temporary flag that is set in EndUpdate() to ignore
-   * MaybeEditingStateChanged() script runners from a nested scope.
-   */
-  bool mPendingMaybeEditingStateChanged : 1;
 
   // mHasBeenEditable is set to true when mEditingState is firstly set to
   // eDesignMode or eContentEditable.
