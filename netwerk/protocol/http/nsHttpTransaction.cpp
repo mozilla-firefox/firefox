@@ -4009,8 +4009,13 @@ nsresult nsHttpTransaction::OnHTTPSRRAvailable(
   // If not, this means that nsHttpTransaction::OnHTTPSRRAvailable happens
   // before ProcessNewTransaction and this transaction will be processed later.
   if (foundInPendingQ) {
-    if (NS_FAILED(gHttpHandler->ConnMgr()->ProcessNewTransaction(this))) {
+    nsresult rv = gHttpHandler->ConnMgr()->ProcessNewTransaction(this);
+    if (NS_FAILED(rv)) {
       LOG(("Failed to process this transaction."));
+      // Same as OnMsgNewTransaction/OnMsgNewTransactionWithStickyConn: give
+      // Close() a chance to restart us (e.g. HTTP/2 -> HTTP/1.1 fallback)
+      // instead of leaving the transaction stuck with no owner.
+      Close(rv);
       return NS_ERROR_FAILURE;
     }
   }
