@@ -215,7 +215,10 @@ class ProviderContextualSearch extends ActionsProvider {
    *   Load flags. See nsIWebProgressListener.idl for possible values.
    */
   async onLocationChange(window, uri, _webProgress, _flags) {
-    if (!uri.scheme.startsWith("http")) {
+    if (
+      !uri.scheme.startsWith("http") ||
+      lazy.PrivateBrowsingUtils.isWindowPrivate(window)
+    ) {
       return;
     }
     try {

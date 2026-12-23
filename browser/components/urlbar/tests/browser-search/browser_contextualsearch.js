@@ -192,6 +192,54 @@ add_task(async function test_engine_match_stored_history() {
   }
 });
 
+add_task(async function test_private_visit_not_recorded() {
+  let promiseClearHistory =
+    PlacesTestUtils.waitForNotification("history-cleared");
+  await PlacesUtils.history.clear();
+  await promiseClearHistory;
+  await loadUri("https://example.org/");
+
+  // Caches that the engine's site has not been visited.
+  await UrlbarTestUtils.promiseAutocompleteResultPopup({
+    window,
+    value: "non",
+  });
+  Assert.ok(
+    !(await hasMatchedEngineAction("non-default-engine")),
+    "Contextual search is not matched before any visit"
+  );
+  await UrlbarTestUtils.promisePopupClose(window, () => {
+    gURLBar.blur();
+  });
+
+  let privateWin = await BrowserTestUtils.openNewBrowserWindow({
+    private: true,
+  });
+  let loaded = BrowserTestUtils.browserLoaded(
+    privateWin.gBrowser.selectedBrowser,
+    false,
+    "https://example.net/"
+  );
+  BrowserTestUtils.startLoadingURIString(
+    privateWin.gBrowser.selectedBrowser,
+    "https://example.net/"
+  );
+  await loaded;
+  await BrowserTestUtils.closeWindow(privateWin);
+
+  await UrlbarTestUtils.promiseAutocompleteResultPopup({
+    window,
+    value: "non",
+  });
+  Assert.ok(
+    !(await hasMatchedEngineAction("non-default-engine")),
+    "A private visit does not match contextual search in a normal window"
+  );
+  await UrlbarTestUtils.promisePopupClose(window, () => {
+    gURLBar.blur();
+  });
+});
+
 add_task(async function test_alias_match() {
   let newConfig = [CONFIG[0]].concat([
     {
