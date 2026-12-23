@@ -8,8 +8,6 @@ browser.jar:
   content/branding/about-logo.svg
   content/branding/about-logo@2x.png
   content/branding/about-wordmark.svg
-  content/branding/about-logo-private.png
-  content/branding/about-logo-private@2x.png
   content/branding/document.ico                  (../document.ico)
   content/branding/document_pdf.svg
   content/branding/firefox-wordmark.svg

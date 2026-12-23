@@ -7,15 +7,29 @@
 @media not (prefers-contrast) {
   html.private {
     --background-color-canvas: light-dark(var(--color-gray-0), var(--color-gray-90));
-    @media not (forced-colors) {
-      --link-color: white;
-      --link-color-hover: white;
-      --link-color-active: white;
-    }
+    --link-color: var(--color-accent-primary);
+    --link-color-hover: var(--color-accent-primary-hover);
+    --link-color-active: var(--color-accent-primary-active);
 
+    color: white;
     color-scheme: dark;
     /* Make light text on a dark background look thinner on macOS. */
     -moz-osx-font-smoothing: grayscale;
+  }
+
+  html.private body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    background: url("chrome://browser/skin/privatebrowsing/fox-tail.svg") no-repeat bottom right / cover;
+    pointer-events: none;
+    z-index: -1;
+  }
+
+  /* The fox-tail is a directional decoration; mirror it in RTL so the
+     sweep points toward the inline-start corner. */
+  html.private:dir(rtl) body::before {
+    transform: scaleX(-1);
   }
 }
 
@@ -37,8 +51,7 @@ body.showBanner {
   padding: 40px 48px 0;
 }
 
-a:link,
-.text-link {
+a:link {
   color: inherit;
   text-decoration: underline;
 
@@ -57,6 +70,16 @@ a:link,
   max-width: 768px;
 }
 
+html.private .container {
+  /* Fill body height so the info section can be pinned to the bottom of
+     the viewport via `margin-block-start: auto`. */
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex: 1;
+  width: 100%;
+}
+
 p {
   line-height: 1.5em;
 }
@@ -65,31 +88,28 @@ p {
   align-items: center;
   display: flex;
   justify-content: center;
-  /* No matching space token. */
+  /* 120px clamp max has no matching space token. */
   /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
-  margin-bottom: 50px;
+  margin-block: clamp(var(--space-xxlarge), 10vh, 120px) var(--space-medium);
 }
 
 .logo {
-  background: image-set(url("chrome://branding/content/about-logo-private.png"), url("chrome://branding/content/about-logo-private@2x.png") 2x) no-repeat center
-    center;
-  background-size: var(--size-image-xxlarge);
+  background: url("chrome://browser/skin/privatebrowsing/pbm-logo.svg") no-repeat center center;
+  background-size: var(--icon-size-xxlarge);
   display: inline-block;
-  height: var(--size-image-xxlarge);
-  width: var(--size-image-xxlarge);
+  height: var(--icon-size-xxlarge);
+  width: var(--icon-size-xxlarge);
 }
 
-.wordmark {
-  display: inline-block;
-  background: url("chrome://branding/content/firefox-wordmark.svg") no-repeat center center;
-  background-size: 172px;
-  margin-inline-start: var(--space-large);
-  -moz-context-properties: fill;
-  fill: currentColor;
-  height: var(--size-image-xxlarge);
-  /* Wordmark asset width; no matching size token. */
-  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
-  width: 172px;
+.nova-tagline {
+  text-align: center;
+  margin-block: 0 var(--space-small);
+}
+
+.nova-subheader {
+  text-align: start;
+  margin-block: 0 var(--space-xxlarge);
+  max-width: 31em;
 }
 
 .search-inner-wrapper {
@@ -130,88 +150,11 @@ p {
   }
 }
 
-.promo-image-large {
-  /* No matching space token. */
-  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
-  margin-inline-end: 6px;
-  /* Promo image width; no matching size token. */
-  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
-  min-width: 160px;
-}
-
-.promo-image-small {
-  display: none;
-}
-
-.promo.top {
-  /* Primitive alpha token; no matching background-color token. */
-  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
-  background: var(--color-white-alpha-20);
-  position: absolute;
-  top: 0;
-  inset-inline: 0;
-  /* Primitive alpha token; no matching border-color token. */
-  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
-  border-bottom: var(--border-width) solid var(--color-white-alpha-30);
-}
-
-.promo.top .promo-image-large {
-  min-width: var(--size-layout-xsmall);
-  /* No matching space token. */
-  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
-  margin-inline: 6px;
-}
-
-.promo.top ~ .container {
-  /* Clears the absolute promo banner; no matching space token. */
-  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
-  margin-top: 120px;
-}
-
 @media (min-width: 764px) {
   .search-inner-wrapper {
     /* Wide search field; no matching size token. */
     /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
     min-width: 680px;
-  }
-
-  .promo-image-large {
-    /* No matching space token. */
-    /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
-    margin-inline-end: 36px;
-    min-width: var(--size-layout-small);
-  }
-
-  .promo-image-small {
-    display: block;
-  }
-
-  .promo.top {
-    /* No matching space token. */
-    /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
-    padding: 10px 22%;
-  }
-
-  .promo.top .promo-image-large {
-    /* Promo image width; no matching size token. */
-    /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
-    min-width: 120px;
-  }
-
-  .promo.top .vpn-promo {
-    /* No matching space token. */
-    /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
-    margin: 10px 0;
-  }
-}
-
-@media (max-height: 780px) {
-  /* On screens with not enough height we need to push down the content
-   * to make room for the banner */
-  .promo.top ~ .container {
-    /* Clears the absolute promo banner; no matching space token. */
-    /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
-    margin-top: 140px;
   }
 }
 
@@ -225,7 +168,16 @@ content-search-handoff-ui {
   --content-search-handoff-ui-fakefocus-border-color: #0060df;
   --content-search-handoff-ui-fakefocus-box-shadow-inner: #0060df;
   --content-search-handoff-ui-fakefocus-box-shadow-outer: rgba(0, 96, 223, 0.3);
-  --content-search-handoff-ui-engine-icon: url(chrome://global/skin/icons/search-glass.svg);
+  --content-search-handoff-ui-engine-icon: var(--newtab-search-icon);
+
+  @media not (prefers-contrast) {
+    --content-search-handoff-ui-background-color: var(--color-violet-desaturated-70);
+    --content-search-handoff-ui-border-width: var(--border-width);
+    --content-search-handoff-ui-unfocused-border-color: var(--color-violet-desaturated-50);
+    --content-search-handoff-ui-fakefocus-border-color: var(--color-accent-primary);
+    --content-search-handoff-ui-fakefocus-box-shadow-inner: var(--color-accent-primary);
+    --content-search-handoff-ui-fakefocus-box-shadow-outer: color-mix(in srgb, var(--color-accent-primary) 30%, transparent);
+  }
 
   @media (forced-colors) {
     --content-search-handoff-ui-background-color: ButtonFace;
@@ -275,69 +227,43 @@ content-search-handoff-ui {
   margin: var(--space-xsmall) 0;
 }
 
-.info h1,
-.promo h1 {
-  font-size: var(--font-size-heading-medium);
-  font-weight: var(--font-weight-bold);
-  line-height: 28px;
+html.private .info-border {
+  margin-block: auto 0;
+  /* 100px bottom padding clears page chrome; no matching space token. */
+  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
+  padding-block: var(--space-xxlarge) 100px;
+  padding-inline: 0;
 }
 
-.info p {
-  margin-top: 0;
-  line-height: 1.67;
-}
-
-.info-border {
-  border-radius: var(--border-radius-medium);
-  /* No matching space token. */
-  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
-  margin-top: 64px;
-  /* No matching space token. */
-  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
-  padding: 17px;
-
-  @media not (prefers-contrast) {
-    box-shadow: var(--box-shadow-level-2);
-    /* Private browsing brand purple wash; no matching background-color token. */
-    /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
-    background: rgba(149, 43, 185, 0.5);
-  }
-}
-
-.info {
-  /* Primitive alpha token; no matching background-color token. */
-  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
-  background-color: var(--color-black-alpha-20);
-  background-image: none;
-  border: var(--border-width) solid transparent;
-  border-radius: var(--border-radius-small);
+html.private .info {
   /* Relative to root font; no matching font-size token. */
   /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
   font-size: 0.93em;
   letter-spacing: -0.2px;
   margin: 0;
-  /* No matching space token. */
-  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
-  padding: 20px;
-  /* No matching space token. */
-  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
-  padding-block-end: 25px;
+  text-align: center;
 
   @media not (prefers-contrast) {
-    /* Private browsing brand purple; no matching background-color token. */
-    /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
-    background-color: #321c64;
-    box-shadow: var(--box-shadow-level-2);
+    color: var(--text-color-deemphasized);
+  }
+
+  /* Drop the body's default block margin so the 12px gap to the link is
+     owned solely by the link's `margin-block-start` below. The link is
+     `inline-block`, so its margin would not otherwise collapse with the
+     body's. */
+  #info-body {
+    margin-block-end: 0;
+  }
+
+  #private-browsing-myths {
+    display: inline-block;
+    margin-block-start: var(--space-medium);
   }
 }
 
-#info-title:not([hidden]) + #info-body {
-  margin-block: 0;
-}
-
-#info-title {
-  font-size: 1em;
-  margin-block: 0;
+.info p {
+  margin-top: 0;
+  line-height: 1.67;
 }
 
 .search-banner-close-button {
@@ -367,285 +293,91 @@ content-search-handoff-ui {
   width: 22px;
 }
 
-.promo {
-  text-align: center;
-  align-items: center;
-}
-
-.promo-visible {
-  display: flex;
-  border: var(--border-width) solid transparent;
-  border-radius: var(--border-radius-small);
-  /* Primitive alpha token; no matching background-color token. */
-  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
-  background-color: var(--color-black-alpha-20);
-}
-
-.promo-dismiss {
-  /* No matching space token. */
-  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
-  padding: 10px;
-  /* Close control hit target; no matching size token. */
-  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
-  min-width: 28px;
-  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
-  min-height: 28px;
-  display: inline flow-root;
-  background: url("chrome://global/skin/icons/close.svg") center no-repeat;
-  cursor: pointer;
-  -moz-context-properties: fill;
-  fill: currentColor;
-  position: relative;
-  align-self: start;
-  /* Optical offset for dismiss control; no matching space token. */
-  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
-  top: -11px;
-  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
-  inset-inline-end: -11px;
-  opacity: var(--opacity-deemphasized-strong);
-
+/* `:link` to outweigh the base `a:link { color: inherit }` rule. */
+#private-browsing-myths:link,
+#nova-promo-link:link {
   @media not (prefers-contrast) {
+    color: var(--link-color);
+
     &:hover {
-      background-color: color-mix(in srgb, currentColor 10%, transparent) !important;
+      color: var(--link-color-hover);
     }
 
-    &:hover:active {
-      background-color: color-mix(in srgb, currentColor 20%, transparent) !important;
+    &:active {
+      color: var(--link-color-active);
     }
   }
 }
 
-.promo-content {
-  width: 100%;
-}
-
-.promo-image-large img {
-  width: 100%;
-}
-
-.promo-cta {
+.nova-promo-wrapper {
   display: flex;
-  justify-content: space-between;
-  align-items: center;
+  width: 100%;
+  margin-block-start: var(--space-xxlarge);
 }
 
-.promo-cta .primary {
-  padding: 0.54em 1.15em;
-  margin: var(--space-small) 0;
-  font-weight: var(--font-weight-semibold);
-  cursor: pointer;
-}
-
-.promo.bottom .promo-cta {
-  display: unset;
-}
-
-.promo.bottom h1 {
-  margin-bottom: 1em;
-}
-
-.promo a {
-  color: inherit;
-  text-decoration: underline;
+#nova-promo {
   flex: 1;
 }
 
-.promo.top a,
-.promo.below-search a {
-  flex: unset;
-}
-
-.promo.top,
-.promo.below-search {
-  text-align: start;
-}
-
-.promo.below-search {
-  padding: var(--space-xlarge);
-  /* No matching space token. */
-  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
-  margin-top: 25px;
-
-  #promo-header {
-    margin-block: 0 1em;
-  }
-
-  #private-browsing-promo-text {
-    margin-block: 0;
-  }
-
-  #private-browsing-promo-link:not(.text-link) {
-    margin-block: 1.5em 0;
-  }
-}
-
-.promo.bottom {
-  margin-top: var(--space-xxlarge);
-}
-
-.promo.bottom .promo-image-small {
-  /* No matching space token. */
-  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
-  margin-top: 40px;
-}
-
-.promo.bottom .promo-image-small img {
-  height: var(--size-image-xsmall);
-}
-
-.promo.top > .promo-content {
-  /* No matching space token. */
-  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
-  padding: 10px 6px;
-}
-
-.promo-link {
-  margin: 0;
-}
-
-.promo.below-search.promo-visible {
-  /* No matching space token. */
-  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
-  margin-block: 0 25px;
-
-  @media not (prefers-contrast) {
-    /* Private browsing brand purple; no matching background-color token. */
-    /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
-    background-color: #321c64;
-  }
-}
-
-.nova-tagline,
-.nova-subheader {
-  display: none;
-}
-
-@media -moz-pref("browser.nova.enabled") {
+@media -moz-pref("browser.privateWindowRedesign.enabled") {
   @media not (prefers-contrast) {
     html.private {
-      color: white;
-      /* Reset the legacy `--link-color: white` set on `html.private` above
-         back to the Nova design-system link tokens (accent primary). */
-      --link-color: var(--color-accent-primary);
-      --link-color-hover: var(--color-accent-primary-hover);
-      --link-color-active: var(--color-accent-primary-active);
+      --background-color-canvas: var(--color-violet-desaturated-80);
+      @media not (forced-colors) {
+        --link-color: var(--color-violet-10);
+      }
     }
-
-    html.private body::before {
-      content: "";
-      position: fixed;
-      inset: 0;
-      background: url("chrome://browser/skin/privatebrowsing/fox-tail.svg") no-repeat bottom right / cover;
-      pointer-events: none;
-      z-index: -1;
-    }
-
-    /* The fox-tail is a directional decoration; mirror it in RTL so the
-       sweep points toward the inline-start corner. */
-    html.private:dir(rtl) body::before {
-      transform: scaleX(-1);
-    }
-  }
-
-  html.private .container {
-    /* Fill body height so the info section can be pinned to the bottom of
-       the viewport via `margin-block-start: auto`. */
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    flex: 1;
-    width: 100%;
-  }
-
-  .logo-and-wordmark {
-    /* 120px clamp max has no matching space token. */
-    /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
-    margin-block: clamp(var(--space-xxlarge), 10vh, 120px) var(--space-medium);
-  }
-
-  .logo-and-wordmark .wordmark {
-    display: none;
   }
 
   .logo {
-    background: url("chrome://browser/skin/privatebrowsing/pbm-logo.svg") no-repeat center center;
-    background-size: var(--icon-size-xxlarge);
-    height: var(--icon-size-xxlarge);
-    width: var(--icon-size-xxlarge);
+    background-size: var(--size-item-xlarge);
+    height: var(--size-item-xlarge);
+    width: var(--size-item-xlarge);
+  }
+
+  .logo-and-wordmark {
+    margin-block-end: var(--space-xlarge);
   }
 
   .nova-tagline {
-    display: block;
-    text-align: center;
-    margin-block: 0 var(--space-small);
+    font-size: var(--font-size-xlarge);
+    font-weight: var(--font-weight-semibold);
+    line-height: 100%;
+    letter-spacing: 0;
+    margin-block: 0 var(--space-medium);
   }
 
   .nova-subheader {
-    display: block;
-    text-align: start;
-    margin-block: 0 var(--space-xxlarge);
-    max-width: 31em;
-  }
-
-  content-search-handoff-ui {
-    /* Reset the legacy glass icon back to the component default, which shows
-       the current search engine's icon. */
-    --content-search-handoff-ui-engine-icon: var(--newtab-search-icon);
-
-    @media not (prefers-contrast) {
-      --content-search-handoff-ui-background-color: var(--color-violet-desaturated-70);
-      /* Reset the legacy 3px PBM border back to the standard field border */
-      --content-search-handoff-ui-border-width: var(--border-width);
-      --content-search-handoff-ui-unfocused-border-color: var(--color-violet-desaturated-50);
-      --content-search-handoff-ui-fakefocus-border-color: var(--color-accent-primary);
-      --content-search-handoff-ui-fakefocus-box-shadow-inner: var(--color-accent-primary);
-      --content-search-handoff-ui-fakefocus-box-shadow-outer: color-mix(in srgb, var(--color-accent-primary) 30%, transparent);
-    }
-  }
-
-  html.private .info-border {
-    margin-block-start: auto;
-    margin-block-end: 0;
-    /* 100px bottom padding clears page chrome; no matching space token. */
+    text-align: center;
+    max-width: 42em;
+    /* No matching space token. */
     /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
-    padding-block: var(--space-xxlarge) 100px;
-    padding-inline: 0;
+    margin-block: 0 52px;
+  }
 
-    @media not (prefers-contrast) {
-      background: transparent;
-      box-shadow: none;
-    }
+  .nova-promo-wrapper {
+    margin-block-start: var(--space-xlarge);
   }
 
   html.private .info {
-    background: none;
-    border: none;
-    padding: 0;
-    text-align: center;
-
-    @media not (prefers-contrast) {
-      background-color: transparent;
-      box-shadow: none;
-      color: var(--text-color-deemphasized);
-    }
-
-    /* Drop the body's default block margin so the 12px gap to the link is
-       owned solely by the link's `margin-block-start` below. The link is
-       `inline-block`, so its margin would not otherwise collapse with the
-       body's. */
-    #info-body {
-      margin-block-end: 0;
-    }
-
-    #private-browsing-myths {
+    #private-window-basics {
       display: inline-block;
       margin-block-start: var(--space-medium);
+      padding-inline-start: var(--space-xlarge);
+      background: url("chrome://global/skin/icons/info.svg") left center no-repeat;
+      background-size: var(--icon-size-small);
+      -moz-context-properties: fill;
+      fill: currentColor;
+    }
+
+    #private-window-basics:dir(rtl) {
+      background-position: right center;
     }
   }
 
-  /* `:link` to outweigh the base `a:link { color: inherit }` rule. */
   #private-browsing-myths:link,
-  #nova-promo-link:link {
+  #nova-promo-link:link,
+  #private-window-basics:link {
     @media not (prefers-contrast) {
       color: var(--link-color);
 
@@ -659,138 +391,55 @@ content-search-handoff-ui {
     }
   }
 
-  .nova-promo-wrapper {
-    display: flex;
-    width: 100%;
-    margin-block-start: var(--space-xxlarge);
-  }
+  html.private.intro-playing {
+    --intro-kit-duration: 1.6s;
+    --intro-fade-duration: 0.6s;
+    --intro-reveal-duration: 3s;
+    /* The body copy runs long, so it butts against the header rather than
+     * adding the usual gap, and what follows starts into its tail, where
+     * the ease-out is revealing almost nothing. */
+    --intro-body-gap: 0s;
+    --intro-body-overlap: 0.5s;
+    --intro-subheader-start: calc(var(--intro-kit-duration) + var(--intro-fade-duration) + var(--intro-body-gap));
+    --intro-search-start: calc(var(--intro-subheader-start) + var(--intro-reveal-duration) - var(--intro-body-overlap));
 
-  #nova-promo {
-    flex: 1;
-  }
-
-  @media -moz-pref("browser.privateWindowRedesign.enabled") {
-    @media not (prefers-contrast) {
-      html.private {
-        --background-color-canvas: var(--color-violet-desaturated-80);
-        @media not (forced-colors) {
-          --link-color: var(--color-violet-10);
-        }
-      }
-    }
-
-    .logo {
-      background-size: var(--size-item-xlarge);
-      height: var(--size-item-xlarge);
-      width: var(--size-item-xlarge);
-    }
-
-    .logo-and-wordmark {
-      margin-block-end: var(--space-xlarge);
-    }
-
+    /* backwards, not both: the hidden start state applies through the delay
+     * and each element reverts to its normal style once it has run. */
     .nova-tagline {
-      font-size: var(--font-size-xlarge);
-      font-weight: var(--font-weight-semibold);
-      line-height: 100%;
-      letter-spacing: 0;
-      margin-block: 0 var(--space-medium);
+      animation: pbw-intro-fade-in var(--intro-fade-duration) ease var(--intro-kit-duration) backwards;
     }
 
     .nova-subheader {
-      text-align: center;
-      max-width: 42em;
-      /* No matching space token. */
-      /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
-      margin-block: 0 52px;
+      animation: pbw-intro-reveal var(--intro-reveal-duration) ease-out var(--intro-subheader-start) backwards;
     }
 
-    .nova-promo-wrapper {
-      margin-block-start: var(--space-xlarge);
+    .search-inner-wrapper,
+    #private-window-basics {
+      animation: pbw-intro-fade-in var(--intro-fade-duration) ease var(--intro-search-start) backwards;
+    }
+  }
+
+  @keyframes pbw-intro-fade-in {
+    from {
+      opacity: 0;
+      visibility: hidden;
     }
 
-    html.private .info {
-      #private-window-basics {
-        display: inline-block;
-        margin-block-start: var(--space-medium);
-        padding-inline-start: var(--space-xlarge);
-        background: url("chrome://global/skin/icons/info.svg") left center no-repeat;
-        background-size: var(--icon-size-small);
-        -moz-context-properties: fill;
-        fill: currentColor;
-      }
+    to {
+      opacity: 1;
+      visibility: visible;
+    }
+  }
 
-      #private-window-basics:dir(rtl) {
-        background-position: right center;
-      }
+  @keyframes pbw-intro-reveal {
+    from {
+      visibility: hidden;
+      clip-path: inset(0 0 100% 0);
     }
 
-    #private-browsing-myths:link,
-    #nova-promo-link:link,
-    #private-window-basics:link {
-      @media not (prefers-contrast) {
-        color: var(--link-color);
-
-        &:hover {
-          color: var(--link-color-hover);
-        }
-
-        &:active {
-          color: var(--link-color-active);
-        }
-      }
-    }
-
-    html.private.intro-playing {
-      --intro-kit-duration: 1.6s;
-      --intro-fade-duration: 0.6s;
-      --intro-reveal-duration: 3s;
-      /* The body copy runs long, so it butts against the header rather than
-       * adding the usual gap, and what follows starts into its tail, where
-       * the ease-out is revealing almost nothing. */
-      --intro-body-gap: 0s;
-      --intro-body-overlap: 0.5s;
-      --intro-subheader-start: calc(var(--intro-kit-duration) + var(--intro-fade-duration) + var(--intro-body-gap));
-      --intro-search-start: calc(var(--intro-subheader-start) + var(--intro-reveal-duration) - var(--intro-body-overlap));
-
-      /* backwards, not both: the hidden start state applies through the delay
-       * and each element reverts to its normal style once it has run. */
-      .nova-tagline {
-        animation: pbw-intro-fade-in var(--intro-fade-duration) ease var(--intro-kit-duration) backwards;
-      }
-
-      .nova-subheader {
-        animation: pbw-intro-reveal var(--intro-reveal-duration) ease-out var(--intro-subheader-start) backwards;
-      }
-
-      .search-inner-wrapper,
-      #private-window-basics {
-        animation: pbw-intro-fade-in var(--intro-fade-duration) ease var(--intro-search-start) backwards;
-      }
-    }
-
-    @keyframes pbw-intro-fade-in {
-      from {
-        opacity: 0;
-        visibility: hidden;
-      }
-
-      to {
-        opacity: 1;
-        visibility: visible;
-      }
-    }
-
-    @keyframes pbw-intro-reveal {
-      from {
-        visibility: hidden;
-        clip-path: inset(0 0 100% 0);
-      }
-
-      to {
-        visibility: visible;
-        clip-path: inset(0 0 0 0);
-      }
+    to {
+      visibility: visible;
+      clip-path: inset(0 0 0 0);
     }
   }
 }
