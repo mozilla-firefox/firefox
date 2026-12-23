@@ -33,7 +33,7 @@ const lazy = XPCOMUtils.declareLazy({
  */
 
 /**
- * @type {WeakMap<MozTabbrowserTab, { thumbnail: HTMLCanvasElement | HTMLImageElement, uri: string }>}
+ * @type {WeakMap<MozTabbrowserTab, { thumbnail: HTMLCanvasElement, uri: string }>}
  */
 const cachedThumbnails = new WeakMap();
 
@@ -86,22 +86,17 @@ const tabPreviews = {
 
   /**
    * For a given tab, retrieve a preview thumbnail (a canvas or an image) from
-   * storage or capture a new one. If the tab's URL has changed since the
-   * previous call, the thumbnail will be regenerated.
+   * the in-memory cache or storage, or capture a new one. If the tab's URL has
+   * changed since the previous call, the thumbnail will be regenerated.
    *
    * @param {MozTabbrowserTab} aTab The tab to get a preview for.
    * @returns {Promise<HTMLCanvasElement|HTMLImageElement|null>}
-   *   Resolves to an HTMLCanvasElement if a thumbnail can NOT be captured and
-   *   stored for the tab, or if the tab is still loading (a snapshot is taken
-   *   and returned as a canvas). It may be cached as a canvas (separately from
-   *   thumbnail storage) in cachedThumbnails if the tab is finished loading. If
-   *   the snapshot CAN be stored as a thumbnail, the snapshot is converted to a
-   *   blob image and drawn in the returned canvas, but the image is added to
-   *   thumbnail storage and cached in cachedThumbnails.
-   *   Resolves to an Image if a cached blob image from a previous thumbnail
-   *   capture exists (e.g. <img src="moz-page-thumb://thumbnails/?url=foo.com&revision=bar">).
-   *   Resolves to null if a thumbnail cannot be captured for any reason (e.g.
-   *   because the tab is discarded) and there is no cached/stored thumbnail.
+   *   Resolves to an HTMLCanvasElement snapshot of a loaded tab, which is
+   *   cached in cachedThumbnails if the tab is finished loading.
+   *   For a discarded tab, resolves to a canvas or an Image of a stored thumbnail if one
+   *   exists (e.g. <img src="moz-page-thumb://thumbnails/?url=foo.com&revision=bar">).
+   *   Resolves to null if there is no stored thumbnail for a discarded tab or
+   *   if the capture failed.
    */
   get: async function tabPreviews_get(aTab) {
     let browser = aTab.linkedBrowser;
@@ -123,44 +118,25 @@ const tabPreviews = {
       return this.loadImage(uri);
     }
 
-    // Don't cache or store the thumbnail if the tab is still loading.
+    // Don't cache the thumbnail if the tab is still loading.
     return this.capture(aTab, !aTab.hasAttribute("busy"));
   },
 
   /**
-   * For a given tab, capture a preview thumbnail (a canvas), optionally cache
-   * it in cachedThumbnails, and possibly store it in thumbnail storage.
+   * For a given tab, capture a preview thumbnail (a canvas) and optionally
+   * cache it in cachedThumbnails.
    *
    * @param {MozTabbrowserTab} aTab The tab to capture a preview for.
-   * @param {boolean} aShouldCache Cache/store the captured thumbnail?
+   * @param {boolean} aShouldCache Cache the captured thumbnail?
    * @returns {Promise<HTMLCanvasElement|null>}
-   *   Resolves to an HTMLCanvasElement snapshot of the tab's content. If the
-   *   snapshot is safe for storage and aShouldCache is true, the snapshot is
-   *   converted to a blob image, stored and cached, and drawn in the returned
-   *   canvas. The thumbnail can then be recovered even if the browser is
-   *   discarded. Otherwise, or if the stored image fails to load, the canvas
-   *   itself is cached in cachedThumbnails.
+   *   Resolves to an HTMLCanvasElement snapshot of the tab's content, which is
+   *   cached in cachedThumbnails if aShouldCache is true.
    *   Resolves to null if a fatal exception occurred during thumbnail capture.
    */
   capture: async function tabPreviews_capture(aTab, aShouldCache) {
     let browser = aTab.linkedBrowser;
     let uri = browser.currentURI.spec;
     let canvas = lazy.PageThumbs.createCanvas(window);
-    const doStore = await lazy.PageThumbs.shouldStoreThumbnail(browser);
-
-    if (doStore && aShouldCache) {
-      await lazy.PageThumbs.captureAndStore(browser);
-      // This can fail on Windows while another capture of the same URL is
-      // replacing the stored file.
-      let img = await this.loadImage(uri);
-      if (img) {
-        // Cache the stored blob image for future use.
-        cachedThumbnails.set(aTab, { thumbnail: img, uri });
-        // Draw the stored blob image in the canvas.
-        canvas.getContext("2d").drawImage(img, 0, 0);
-        return canvas;
-      }
-    }
 
     try {
       await lazy.PageThumbs.captureToCanvas(browser, canvas);
