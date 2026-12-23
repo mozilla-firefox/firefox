@@ -324,6 +324,38 @@ class NimbusMessagingStorageTest {
     }
 
     @Test
+    fun `GIVEN disabled message WHEN calling getMessages THEN filter out the disabled message`() = runTest {
+        val messages =
+            mapOf(
+                "disabled-message" to createMessageData(style = "high-priority", enabled = false),
+                "normal-message" to createMessageData(style = "high-priority"),
+            )
+        val styles = mapOf("high-priority" to createStyle(priority = 100))
+        val (messagingFeature, _) =
+            createMessagingFeature(
+                styles = styles,
+                messages = messages,
+            )
+
+        val storage =
+            NimbusMessagingStorage(
+                testContext,
+                metadataStorage,
+                reportMalformedMessage,
+                nimbus,
+                messagingFeature,
+            )
+
+        val results = storage.getMessages()
+
+        assertEquals(2, results.size)
+        assertFalse(malformedWasReported)
+
+        val message = storage.getNextMessage(HOMESCREEN, results)!!
+        assertEquals("normal-message", message.id)
+    }
+
+    @Test
     fun `GIVEN a malformed message WHEN calling getMessages THEN provide a list of messages ignoring the malformed one`() =
         runTest {
             val messages = storage.getMessages()
@@ -950,6 +982,7 @@ class NimbusMessagingStorageTest {
         surface: MessageSurfaceId = HOMESCREEN,
         isControl: Boolean = false,
         experiment: String? = null,
+        enabled: Boolean = true,
     ) =
         MessageData(
             action = action,
@@ -960,6 +993,7 @@ class NimbusMessagingStorageTest {
             isControl = isControl,
             text = Res.string(text),
             experiment = experiment,
+            enabled = enabled,
         )
 
     private fun createMessagingFeature(

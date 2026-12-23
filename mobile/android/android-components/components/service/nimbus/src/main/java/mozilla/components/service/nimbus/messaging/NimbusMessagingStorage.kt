@@ -185,7 +185,7 @@ class NimbusMessagingStorage(
                     it.surface == surface
                 }
                 .filter {
-                    !it.isExpired && !it.metadata.dismissed && !it.metadata.pressed
+                    it.data.enabled && !it.isExpired && !it.metadata.dismissed && !it.metadata.pressed
                 }
         return createMessagingHelper(triggerContext).use {
             getNextMessage(

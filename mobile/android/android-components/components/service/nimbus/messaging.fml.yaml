@@ -172,6 +172,12 @@ objects:
         type: Option<MessageAction>
         description: An unused `MessageAction` to avoid a faulty `nimbus-fml lint` failure.
         default: null
+      enabled:
+        type: Boolean
+        description: >
+          Indicates if this message is eligible to be shown. Set to `false` to remotely disable a
+          message without having to override its targeting expressions.
+        default: true
   MessageAction:
     description: An action to perform when the user interacts with a message.
     fields:
