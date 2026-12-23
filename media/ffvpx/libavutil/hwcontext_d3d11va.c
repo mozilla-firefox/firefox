@@ -88,6 +88,7 @@ typedef struct D3D11VAFramesContext {
     DXGI_FORMAT format;
 
     ID3D11Texture2D *staging_texture;
+    ID3D11Texture2D *init_texture;
 } D3D11VAFramesContext;
 
 static const struct {
@@ -138,6 +139,10 @@ static void d3d11va_frames_uninit(AVHWFramesContext *ctx)
     if (s->staging_texture)
         ID3D11Texture2D_Release(s->staging_texture);
     s->staging_texture = NULL;
+
+    if (s->init_texture)
+        ID3D11Texture2D_Release(s->init_texture);
+    s->init_texture = NULL;
 
     av_freep(&frames_hwctx->texture_infos);
 }
@@ -220,6 +225,96 @@ static AVBufferRef *wrap_texture_buf(AVHWFramesContext *ctx, ID3D11Texture2D *te
     return buf;
 }
 
+static int d3d11va_fill_init_texture(AVHWFramesContext *ctx)
+{
+    AVD3D11VADeviceContext *device_hwctx = ctx->device_ctx->hwctx;
+    D3D11VAFramesContext              *s = ctx->hwctx;
+    uint8_t *data[4];
+    int linesize[4];
+    ptrdiff_t fill_linesize[4];
+    D3D11_MAPPED_SUBRESOURCE map;
+    HRESULT hr;
+    int i, ret;
+    D3D11_TEXTURE2D_DESC texDesc = {
+        .Width          = ctx->width,
+        .Height         = ctx->height,
+        .MipLevels      = 1,
+        .Format         = s->format,
+        .SampleDesc     = { .Count = 1 },
+        .ArraySize      = 1,
+        .Usage          = D3D11_USAGE_STAGING,
+        .CPUAccessFlags = D3D11_CPU_ACCESS_WRITE,
+    };
+
+    hr = ID3D11Device_CreateTexture2D(device_hwctx->device, &texDesc, NULL, &s->init_texture);
+    if (FAILED(hr)) {
+        av_log(ctx, AV_LOG_ERROR, "Could not create the init texture (%lx)\n", (long)hr);
+        return AVERROR_UNKNOWN;
+    }
+
+    hr = ID3D11DeviceContext_Map(device_hwctx->device_context,
+                                 (ID3D11Resource *)s->init_texture, 0,
+                                 D3D11_MAP_WRITE, 0, &map);
+    if (FAILED(hr)) {
+        av_log(ctx, AV_LOG_ERROR, "Unable to lock the init texture (%lx)\n", (long)hr);
+        ret = AVERROR_UNKNOWN;
+        goto fail;
+    }
+
+    for (i = 0; i < 4; i++) {
+        linesize[i]      = map.RowPitch;
+        fill_linesize[i] = map.RowPitch;
+    }
+
+    ret = av_image_fill_pointers(data, ctx->sw_format, ctx->height,
+                                 (uint8_t *)map.pData, linesize);
+    if (ret >= 0)
+        ret = av_image_fill_black(data, fill_linesize, ctx->sw_format,
+                                  AVCOL_RANGE_MPEG, ctx->width, ctx->height);
+
+    ID3D11DeviceContext_Unmap(device_hwctx->device_context,
+                              (ID3D11Resource *)s->init_texture, 0);
+    if (ret < 0)
+        goto fail;
+
+    return 0;
+
+fail:
+    ID3D11Texture2D_Release(s->init_texture);
+    s->init_texture = NULL;
+    return ret;
+}
+
+/**
+ * Copy the init texture into the first nb_slices array slices of tex.
+ */
+static int d3d11va_init_texture(AVHWFramesContext *ctx, ID3D11Texture2D *tex,
+                                UINT nb_slices)
+{
+    AVD3D11VADeviceContext *device_hwctx = ctx->device_ctx->hwctx;
+    D3D11VAFramesContext              *s = ctx->hwctx;
+    UINT i;
+    int ret = 0;
+
+    if (s->format == DXGI_FORMAT_420_OPAQUE)
+        return 0;
+
+    device_hwctx->lock(device_hwctx->lock_ctx);
+
+    if (!s->init_texture)
+        ret = d3d11va_fill_init_texture(ctx);
+
+    if (ret >= 0) {
+        for (i = 0; i < nb_slices; i++)
+            ID3D11DeviceContext_CopySubresourceRegion(device_hwctx->device_context,
+                                                      (ID3D11Resource *)tex, i, 0, 0, 0,
+                                                      (ID3D11Resource *)s->init_texture, 0, NULL);
+    }
+
+    device_hwctx->unlock(device_hwctx->lock_ctx);
+    return ret;
+}
+
 static AVBufferRef *d3d11va_alloc_single(AVHWFramesContext *ctx)
 {
     D3D11VAFramesContext       *s = ctx->hwctx;
@@ -242,6 +337,11 @@ static AVBufferRef *d3d11va_alloc_single(AVHWFramesContext *ctx)
     hr = ID3D11Device_CreateTexture2D(device_hwctx->device, &texDesc, NULL, &tex);
     if (FAILED(hr)) {
         av_log(ctx, AV_LOG_ERROR, "Could not create the texture (%lx)\n", (long)hr);
+        return NULL;
+    }
+
+    if (d3d11va_init_texture(ctx, tex, 1) < 0) {
+        ID3D11Texture2D_Release(tex);
         return NULL;
     }
 
@@ -281,7 +381,7 @@ static int d3d11va_frames_init(AVHWFramesContext *ctx)
     D3D11VAFramesContext              *s = ctx->hwctx;
     AVD3D11VAFramesContext        *hwctx = &s->p;
 
-    int i;
+    int i, ret;
     HRESULT hr;
     D3D11_TEXTURE2D_DESC texDesc;
 
@@ -334,6 +434,10 @@ static int d3d11va_frames_init(AVHWFramesContext *ctx)
             av_log(ctx, AV_LOG_ERROR, "Could not create the texture (%lx)\n", (long)hr);
             return AVERROR_UNKNOWN;
         }
+
+        ret = d3d11va_init_texture(ctx, hwctx->texture, texDesc.ArraySize);
+        if (ret < 0)
+            return ret;
     }
 
     hwctx->texture_infos = av_realloc_f(NULL, ctx->initial_pool_size, sizeof(*hwctx->texture_infos));
