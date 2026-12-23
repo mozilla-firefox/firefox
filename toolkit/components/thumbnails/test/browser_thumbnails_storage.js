@@ -89,8 +89,8 @@ async function promiseCreateThumbnail() {
       gBrowser,
       url: URL,
     },
-    async () => {
-      BrowserThumbnails.clearTopSiteURLCache(window);
+    async browser => {
+      await PageThumbs.captureAndStore(browser);
       await whenFileExists(URL);
     }
   );

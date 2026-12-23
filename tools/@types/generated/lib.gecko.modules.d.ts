@@ -619,7 +619,6 @@ export interface Modules {
   "moz-src:///browser/components/widgets/WidgetGenerator.sys.mjs": typeof import("moz-src:///browser/components/widgets/WidgetGenerator.sys.mjs"),
   "moz-src:///browser/components/widgets/WidgetsController.sys.mjs": typeof import("moz-src:///browser/components/widgets/WidgetsController.sys.mjs"),
   "moz-src:///browser/modules/ASWebAuthSessionService.sys.mjs": typeof import("moz-src:///browser/modules/ASWebAuthSessionService.sys.mjs"),
-  "moz-src:///browser/modules/BrowserThumbnails.sys.mjs": typeof import("moz-src:///browser/modules/BrowserThumbnails.sys.mjs"),
   "moz-src:///browser/modules/CanvasPermissionPromptHelper.sys.mjs": typeof import("moz-src:///browser/modules/CanvasPermissionPromptHelper.sys.mjs"),
   "moz-src:///browser/modules/ContextId.sys.mjs": typeof import("moz-src:///browser/modules/ContextId.sys.mjs"),
   "moz-src:///browser/modules/CustomTitlebar.sys.mjs": typeof import("moz-src:///browser/modules/CustomTitlebar.sys.mjs"),

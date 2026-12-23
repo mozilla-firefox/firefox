@@ -50,8 +50,6 @@ run-if = [
 
 ["browser_thumbnails_bg_timeout.js"]
 
-["browser_thumbnails_bg_topsites.js"]
-
 ["browser_thumbnails_bug726727.js"]
 
 ["browser_thumbnails_bug727765.js"]

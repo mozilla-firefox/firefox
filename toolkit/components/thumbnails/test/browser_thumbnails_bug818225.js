@@ -10,15 +10,14 @@ const URL =
 add_task(async function thumbnails_bg_bug818225() {
   let path = PageThumbs.getThumbnailPath(URL);
   await testIfExists(path, false, "Thumbnail file does not exist");
-  await promiseAddVisitsAndRepopulateNewTabLinks(URL);
 
   await BrowserTestUtils.withNewTab(
     {
       gBrowser,
       url: URL,
     },
-    async () => {
-      BrowserThumbnails.clearTopSiteURLCache(window);
+    async browser => {
+      await PageThumbs.captureAndStore(browser);
       await whenFileExists(URL);
     }
   );
