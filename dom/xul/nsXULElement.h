@@ -410,12 +410,6 @@ class nsXULElement : public nsStyledElement {
   void SetCollapsed(bool aCollapsed) {
     SetBoolAttr(nsGkAtoms::collapsed, aCollapsed);
   }
-  void GetObserves(DOMString& aValue) const {
-    GetAttr(nsGkAtoms::observes, aValue);
-  }
-  void SetObserves(const nsAString& aValue, mozilla::ErrorResult& rv) {
-    SetAttr(nsGkAtoms::observes, aValue, rv);
-  }
   void GetMenu(DOMString& aValue) const { GetAttr(nsGkAtoms::menu, aValue); }
   void SetMenu(const nsAString& aValue, mozilla::ErrorResult& rv) {
     SetAttr(nsGkAtoms::menu, aValue, rv);

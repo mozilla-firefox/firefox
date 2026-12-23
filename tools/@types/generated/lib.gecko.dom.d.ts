@@ -42600,8 +42600,6 @@ interface XULElement extends Element, ElementCSSInlineStyle, ElementOffsetAttrib
     hidden: boolean;
     /** <!-- binding_to(idl, attribute, WEBIDL_XULElement_menu) --> */
     menu: string;
-    /** <!-- binding_to(idl, attribute, WEBIDL_XULElement_observes) --> */
-    observes: string;
     /** <!-- binding_to(idl, attribute, WEBIDL_XULElement_src) --> */
     src: string;
     /** <!-- binding_to(idl, attribute, WEBIDL_XULElement_tooltip) --> */

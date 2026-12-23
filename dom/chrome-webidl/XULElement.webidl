@@ -13,10 +13,6 @@ interface XULElement : Element {
   attribute boolean hidden;
   attribute boolean collapsed;
 
-  // Property for hooking up to broadcasters
-  [SetterThrows]
-  attribute DOMString observes;
-
   // Properties for hooking up to popups
   [SetterThrows]
   attribute DOMString menu;
