@@ -10,13 +10,13 @@ import androidx.annotation.VisibleForTesting
  * A data class that holds a representation of a message from Nimbus.
  *
  * @property id identifies a message as unique.
- * @property data Data information provided from Nimbus.
+ * @property data Data information provided from Nimbus. Message surfaces decode it into the form that they show.
  * @property envelope Information that decides when a message should be shown.
  * @property metadata Metadata that help to identify if a message should shown.
  */
 data class Message(
     val id: String,
-    internal val data: MessageData,
+    val data: MessageData,
     internal val envelope: Envelope = Envelope(),
     internal val metadata: Metadata,
 ) {
