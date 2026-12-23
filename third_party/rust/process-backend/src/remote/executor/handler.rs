@@ -2,7 +2,7 @@ use super::super::executor;
 use crate::{ProcessReaderKind, regs::*, wrapper::Stat};
 use executor::{Error, Executor, Result, remote};
 use remote::wire;
-use wire::{Bytes, CStrWithNull, HandlesRequests};
+use wire::{CStrWithNull, HandlesRequests};
 
 impl HandlesRequests for &mut Executor<'_> {
     fn GetPid<'args, 'output>(self, _args: ()) -> Result<libc::pid_t>
@@ -15,7 +15,7 @@ impl HandlesRequests for &mut Executor<'_> {
     fn ProcessReaderReadAt<'args, 'output>(
         self,
         args: wire::ProcessReaderReadAtArgs,
-    ) -> Result<Bytes<'output>>
+    ) -> Result<&'output [u8]>
     where
         Self: 'output,
     {
@@ -27,7 +27,7 @@ impl HandlesRequests for &mut Executor<'_> {
             .read_at(args.address, scratch_buf)
             .map_err(Error::Local)?;
 
-        Ok(Bytes(&scratch_buf[..bytes_read]))
+        Ok(&scratch_buf[0..bytes_read])
     }
 
     fn StopProcess<'args, 'output>(self, _args: ()) -> Result<()>
@@ -77,7 +77,7 @@ impl HandlesRequests for &mut Executor<'_> {
     fn MappedModuleMemoryReaderReadAt<'args, 'output>(
         self,
         args: wire::MappedModuleMemoryReaderReadAtArgs,
-    ) -> Result<Bytes<'output>>
+    ) -> Result<&'output [u8]>
     where
         Self: 'output,
     {
@@ -87,7 +87,6 @@ impl HandlesRequests for &mut Executor<'_> {
             .ok_or(Error::EmptyMappedModuleMemoryReaderSlotRequested)?;
         reader
             .read_at(args.offset, args.requested_len)
-            .map(Bytes)
             .map_err(Error::Local)
     }
 
@@ -130,7 +129,7 @@ impl HandlesRequests for &mut Executor<'_> {
             .ok_or(Error::FileReaderSlotsExhausted)
     }
 
-    fn FileReaderRead<'args, 'output>(self, args: wire::FileReaderArgs) -> Result<Bytes<'output>>
+    fn FileReaderRead<'args, 'output>(self, args: wire::FileReaderArgs) -> Result<&'output [u8]>
     where
         Self: 'output,
     {
@@ -143,7 +142,7 @@ impl HandlesRequests for &mut Executor<'_> {
 
         let bytes_read = reader.read(scratch_buf).map_err(Error::Local)?;
 
-        Ok(Bytes(&scratch_buf[..bytes_read]))
+        Ok(&scratch_buf[0..bytes_read])
     }
 
     fn FileReaderClose<'args, 'output>(self, handle: usize) -> Result<()>
@@ -167,7 +166,7 @@ impl HandlesRequests for &mut Executor<'_> {
             .ok_or(Error::DirReaderSlotsExhausted)
     }
 
-    fn DirReaderRead<'args, 'output>(self, handle: usize) -> Result<Option<Bytes<'output>>>
+    fn DirReaderRead<'args, 'output>(self, handle: usize) -> Result<Option<&'output [u8]>>
     where
         Self: 'output,
     {
@@ -176,10 +175,7 @@ impl HandlesRequests for &mut Executor<'_> {
             .get_slot_mut(handle)
             .ok_or(Error::EmptyDirSlotRequested)?;
 
-        reader
-            .read_next_name()
-            .map(|name| name.map(Bytes))
-            .map_err(Error::Local)
+        reader.read_next_name().map_err(Error::Local)
     }
 
     fn DirReaderClose<'args, 'output>(self, handle: usize) -> Result<()>
@@ -193,7 +189,7 @@ impl HandlesRequests for &mut Executor<'_> {
         Ok(())
     }
 
-    fn ReadLink<'args, 'output>(self, args: wire::ReadLinkArgs<'_>) -> Result<Bytes<'output>>
+    fn ReadLink<'args, 'output>(self, args: wire::ReadLinkArgs<'_>) -> Result<&'output [u8]>
     where
         Self: 'output,
     {
@@ -204,7 +200,7 @@ impl HandlesRequests for &mut Executor<'_> {
             .read_link(&args.path, scratch_buf)
             .map_err(Error::Local)?;
 
-        Ok(Bytes(&scratch_buf[..bytes_read]))
+        Ok(&scratch_buf[0..bytes_read])
     }
 
     fn GetGenRegs<'args, 'output>(self, tid: libc::pid_t) -> Result<GenRegs>

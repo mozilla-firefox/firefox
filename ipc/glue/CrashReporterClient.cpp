@@ -6,7 +6,7 @@
 #include "nsISupportsImpl.h"
 
 #if defined(XP_LINUX) && defined(MOZ_CRASHREPORTER)
-#  include "mozilla/toolkit/crashreporter/DirectAuxvDumpInfo.h"
+#  include "mozilla/toolkit/crashreporter/rust_minidump_writer_linux_ffi_generated.h"
 #endif  // defined(XP_LINUX) && defined(MOZ_CRASHREPORTER)
 
 namespace mozilla::ipc {

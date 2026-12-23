@@ -28,7 +28,7 @@ android_logger = "0.12"
 
 [target."cfg(any(target_os = \"android\", target_os = \"linux\"))".dependencies]
 nix = { version = "0.30", features = ["process", "poll", "socket", "uio"] }
-minidump-writer = "0.15"
+minidump-writer = "0.14"
 procfs-core = { version = "0.18", default-features = false }
 rust_minidump_writer_linux = { path = "../rust_minidump_writer_linux" }
 

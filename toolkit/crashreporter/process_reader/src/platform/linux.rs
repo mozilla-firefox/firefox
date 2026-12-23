@@ -173,9 +173,14 @@ impl ProcessReader {
                 return false;
             }
         };
-        name.to_str()
+        if name
+            .to_str()
             .map(|s| s == target_module_name)
             .unwrap_or(false)
+        {
+            return true;
+        }
+        false
     }
 
     fn read_so_name(&self, module_address: usize) -> Result<std::ffi::CString, ProcessReaderError> {

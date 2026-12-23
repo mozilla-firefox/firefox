@@ -9,7 +9,9 @@ use {
     crash_helper_common::{crash_annotations::CrashAnnotation, ExtraCrashData},
     libc::{pid_t, SI_TKILL, SI_USER},
     minidump_writer::{
-        minidump_writer::{MinidumpWriterConfig, ModuleListSource},
+        minidump_writer::{
+            DirectAuxvDumpInfo as InternalDumpInfo, MinidumpWriterConfig, ModuleListSource,
+        },
         remote_process_inspection::{
             executor,
             io::{Error as IoError, Io, UnixStream},
@@ -19,12 +21,11 @@ use {
     },
     mozannotation_server::{AnnotationData, CAnnotation},
     std::{
+        convert::TryInto,
         ffi::{c_char, c_int, CStr, CString},
         fs::File,
     },
 };
-
-pub use minidump_writer::minidump_writer::DirectAuxvDumpInfo;
 
 #[allow(non_camel_case_types)]
 #[cfg(not(target_arch = "arm"))]
@@ -82,6 +83,19 @@ fn gather_extra_annotations(
         data: AnnotationData::String(CString::new(trimmed)?),
     });
     Ok(())
+}
+
+/// Mirror of [minidump_writer::DirectAuxvDumpInfo][InternalDumpInfo] (`cbindgen` workaround)
+///
+/// The internal type can't be properly processed by `cbindgen` due to usage of the `cfg_if!()`
+/// macro, so we repeat it here for external usage.
+#[repr(C)]
+#[derive(Debug)]
+pub struct DirectAuxvDumpInfo {
+    pub program_header_count: usize,
+    pub program_header_address: usize,
+    pub linux_gate_address: usize,
+    pub entry_address: usize,
 }
 
 /// Create the [`MinidumpWriterContext`] object through FFI
@@ -211,7 +225,18 @@ pub extern "C" fn minidump_writer_set_direct_auxv_dump_info(
 ) {
     context
         .writer_config
-        .set_direct_auxv_dump_info(direct_auxv_dump_info.clone());
+        .set_direct_auxv_dump_info(InternalDumpInfo {
+            program_header_count: direct_auxv_dump_info
+                .program_header_count
+                .try_into()
+                .unwrap(),
+            program_header_address: direct_auxv_dump_info
+                .program_header_address
+                .try_into()
+                .unwrap(),
+            linux_gate_address: direct_auxv_dump_info.linux_gate_address.try_into().unwrap(),
+            entry_address: direct_auxv_dump_info.entry_address.try_into().unwrap(),
+        });
 }
 
 #[no_mangle]

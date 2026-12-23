@@ -4,7 +4,7 @@
 
 use bytes::{Buf, BufMut, Bytes, BytesMut, TryGetError};
 #[cfg(any(target_os = "android", target_os = "linux"))]
-use minidump_writer::minidump_writer::DirectAuxvDumpInfo;
+use minidump_writer::minidump_writer::{AuxvType, DirectAuxvDumpInfo};
 use num_derive::{FromPrimitive, ToPrimitive};
 use num_traits::FromPrimitive;
 use std::{
@@ -806,7 +806,7 @@ impl Message for RegisterAuxvInfo {
     fn payload_size(&self) -> usize {
         // A bit hacky but we'll change this when we make
         // serialization/deserialization later.
-        size_of::<GeckoChildId>() + (size_of::<usize>() * 4)
+        size_of::<GeckoChildId>() + (size_of::<AuxvType>() * 4)
     }
 
     fn ancillary_data_len(&self) -> usize {
@@ -818,10 +818,11 @@ impl Message for RegisterAuxvInfo {
         let mut payload = BytesMut::with_capacity(self.payload_size());
 
         payload.put_i32_ne(self.id);
-        payload.put_usize_ne(self.auxv_info.program_header_count);
-        payload.put_usize_ne(self.auxv_info.program_header_address);
-        payload.put_usize_ne(self.auxv_info.linux_gate_address);
-        payload.put_usize_ne(self.auxv_info.entry_address);
+        // AuxvType is the size of a pointer
+        payload.put_usize_ne(self.auxv_info.program_header_count as usize);
+        payload.put_usize_ne(self.auxv_info.program_header_address as usize);
+        payload.put_usize_ne(self.auxv_info.linux_gate_address as usize);
+        payload.put_usize_ne(self.auxv_info.entry_address as usize);
 
         (header, payload.freeze(), vec![])
     }
@@ -837,10 +838,10 @@ impl Message for RegisterAuxvInfo {
         let mut data = Bytes::from(data);
 
         let id = data.try_get_i32_ne()?;
-        let program_header_count = data.try_get_usize_ne()?;
-        let program_header_address = data.try_get_usize_ne()?;
-        let linux_gate_address = data.try_get_usize_ne()?;
-        let entry_address = data.try_get_usize_ne()?;
+        let program_header_count = data.try_get_usize_ne()? as AuxvType;
+        let program_header_address = data.try_get_usize_ne()? as AuxvType;
+        let linux_gate_address = data.try_get_usize_ne()? as AuxvType;
+        let entry_address = data.try_get_usize_ne()? as AuxvType;
 
         let auxv_info = DirectAuxvDumpInfo {
             program_header_count,

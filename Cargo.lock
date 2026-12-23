@@ -4950,9 +4950,9 @@ dependencies = [
 
 [[package]]
 name = "minidump-writer"
-version = "0.15.0"
+version = "0.14.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "27d8173ef6b29ea4a566b3007eab83fb0035566aa73f292b12956583c0f2b29d"
+checksum = "a3348d0b6932d5426d198c368a2617ecc2deb56ee47088dafdffe09a2525b196"
 dependencies = [
  "bitflags 2.10.0",
  "byteorder",
@@ -4964,6 +4964,7 @@ dependencies = [
  "libc",
  "log",
  "mach2 0.6.0",
+ "memmap2",
  "minidump-common",
  "plain",
  "process-backend",
@@ -6563,9 +6564,9 @@ dependencies = [
 
 [[package]]
 name = "process-backend"
-version = "0.2.1"
+version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e4cf01a05f05a1d9c18cef4fa4f312db15b41b3877b4c8c71a0cf18f5fd95802"
+checksum = "78fe6baaed512146d05698a616c4ca10d3b8a057654a07ce723f76bf2367bd14"
 dependencies = [
  "libc",
  "postcard",

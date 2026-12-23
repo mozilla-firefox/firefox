@@ -10,7 +10,10 @@
 #elif defined(XP_DARWIN)
 #  include <mach/kern_return.h>  // for kern_return_t
 #  include <mach/port.h>         // for mach_port_t
-#endif                           // defined(XP_DARWIN)
+#elif defined(XP_LINUX)
+// For DirectAuxvDumpInfo
+#  include "mozilla/toolkit/crashreporter/rust_minidump_writer_linux_ffi_generated.h"
+#endif  // defined(XP_LINUX)
 #include "mozilla/crash_helper_ffi_generated.h"
 
 #include "mozilla/Casting.h"

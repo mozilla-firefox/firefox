@@ -4823,12 +4823,6 @@ criteria = "safe-to-deploy"
 delta = "0.14.0 -> 0.14.1"
 notes = "All changes were authored or reviewed by Mozilla employees"
 
-[[audits.minidump-writer]]
-who = "Chris Martin <marti4d@live.ca>"
-criteria = "safe-to-deploy"
-delta = "0.14.1 -> 0.15.0"
-notes = "Completely written by Mozilla staff"
-
 [[audits.miniz_oxide]]
 who = "Mike Hommey <mh+mozilla@glandium.org>"
 criteria = "safe-to-deploy"
@@ -5961,12 +5955,6 @@ who = "Simon Chopin <schopin@mozilla.com>"
 criteria = "safe-to-deploy"
 version = "0.2.0"
 notes = "Authored by Mozilla staff."
-
-[[audits.process-backend]]
-who = "Chris Martin <marti4d@live.ca>"
-criteria = "safe-to-deploy"
-delta = "0.2.0 -> 0.2.1"
-notes = "Completely written by Mozilla staff"
 
 [[audits.process-reader]]
 who = "Simon Chopin <schopin@mozilla.com>"
