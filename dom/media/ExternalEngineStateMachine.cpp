@@ -1323,6 +1323,9 @@ bool ExternalEngineStateMachine::ShouldRunEngineUpdateForRequest() {
 void ExternalEngineStateMachine::NotifyErrorInternal(
     const MediaResult& aError) {
   AssertOnTaskQueue();
+  if (mState.IsShutdownEngine()) {
+    return;
+  }
   LOG("Engine error: {}", aError.Description().get());
   PROFILER_MARKER_TEXT("EESM::NotifyErrorInternal", MEDIA_PLAYBACK, {},
                        aError.Description());
@@ -1435,6 +1438,9 @@ void ExternalEngineStateMachine::RecoverFromCDMProcessCrashIfNeeded() {
 
 void ExternalEngineStateMachine::RecoverFromHardwareReset() {
   AssertOnTaskQueue();
+  if (mState.IsShutdownEngine()) {
+    return;
+  }
   if (mState.IsRecoverEngine()) {
     LOG("In the recover state already");
     return;
