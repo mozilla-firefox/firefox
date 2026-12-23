@@ -85,9 +85,11 @@ class UniqueOrNonOwningPtr {
   }
   UniqueOrNonOwningPtr& operator=(const UniqueOrNonOwningPtr& aOther) = delete;
   UniqueOrNonOwningPtr& operator=(UniqueOrNonOwningPtr&& aOther) {
-    mBits = aOther.mBits;
-    // "Release" the other one.
-    aOther.mBits = 0;
+    // Move-and-swap, so that self-move is safe and our old value is only
+    // released (by `tmp`) once we hold the new one. That way, if T's
+    // destructor ends up reading this pointer, it never sees the dying object.
+    UniqueOrNonOwningPtr tmp(std::move(aOther));
+    std::swap(mBits, tmp.mBits);
     return *this;
   }
 

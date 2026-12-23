@@ -81,3 +81,48 @@ TEST(UniqueOrNonOwningPtrTest, OwnedStruct)
   EXPECT_EQ(ptr2->mA, copy.mA);
   EXPECT_EQ(ptr2->mB, copy.mB);
 }
+
+struct DestructionCounter {
+  uint32_t* mCount;
+
+  explicit DestructionCounter(uint32_t* aCount) : mCount{aCount} {}
+  ~DestructionCounter() { ++*mCount; }
+};
+
+TEST(UniqueOrNonOwningPtrTest, MoveAssignment)
+{
+  using T = DestructionCounter;
+  using Ptr = UniqueOrNonOwningPtr<T>;
+
+  uint32_t ownedDestroyed = 0;
+  uint32_t otherDestroyed = 0;
+  uint32_t nonOwnedDestroyed = 0;
+  {
+    T nonOwned{&nonOwnedDestroyed};
+    Ptr ptr = MakeUniqueOfUniqueOrNonOwning<T>(&ownedDestroyed);
+
+    Ptr other = MakeUniqueOfUniqueOrNonOwning<T>(&otherDestroyed);
+    T* const otherRaw = other.get();
+    ptr = std::move(other);
+    EXPECT_EQ(ownedDestroyed, 1u);
+    EXPECT_EQ(otherDestroyed, 0u);
+    EXPECT_EQ(ptr.get(), otherRaw);
+    EXPECT_FALSE(other);
+
+    Ptr& self = ptr;
+    ptr = std::move(self);
+    EXPECT_EQ(otherDestroyed, 0u);
+    EXPECT_EQ(ptr.get(), otherRaw);
+
+    ptr = Ptr::NonOwning(&nonOwned);
+    EXPECT_EQ(otherDestroyed, 1u);
+    EXPECT_EQ(ptr.get(), &nonOwned);
+
+    ptr = Ptr{};
+    EXPECT_FALSE(ptr);
+    EXPECT_EQ(nonOwnedDestroyed, 0u);
+  }
+  EXPECT_EQ(ownedDestroyed, 1u);
+  EXPECT_EQ(otherDestroyed, 1u);
+  EXPECT_EQ(nonOwnedDestroyed, 1u);
+}
