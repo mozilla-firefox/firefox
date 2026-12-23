@@ -1638,13 +1638,30 @@ nsWindow* nsWindow::GetParentWindowBase(bool aIncludeOwner) {
   return widget;
 }
 
-/**************************************************************
- *
- * SECTION: nsIWidget::Show
- *
- * Hide or show this component.
- *
- **************************************************************/
+static bool IsTopmost(HWND aWnd) {
+  return ::GetWindowLongPtrW(aWnd, GWL_EXSTYLE) & WS_EX_TOPMOST;
+}
+
+// Returns the window to insert a PopupLevel::Parent popup after, so it ends up
+// above its owner and also the other windows it owns.
+static HWND GetParentPopupInsertAfter(HWND aPopup) {
+  const HWND owner = ::GetWindow(aPopup, GW_OWNER);
+  if (NS_WARN_IF(!owner)) [[unlikely]] {
+    // I don't think this can happen, popups always have a parent window...
+    return HWND_TOP;
+  }
+  const bool ownerIsTopmost = IsTopmost(owner);
+  HWND cur = owner;
+  while ((cur = ::GetWindow(cur, GW_HWNDPREV))) {
+    if (!ownerIsTopmost && IsTopmost(cur)) {
+      break;
+    }
+    if (::GetWindow(cur, GW_OWNER) != owner) {
+      return cur;
+    }
+  }
+  return ownerIsTopmost ? HWND_TOPMOST : HWND_NOTOPMOST;
+}
 
 void nsWindow::Show(bool aState) {
   if (aState && mIsShowingPreXULSkeletonUI) {
@@ -1794,7 +1811,6 @@ void nsWindow::Show(bool aState) {
 
           mHasBeenShown = true;
         }
-
       } else {
         DWORD flags = SWP_NOSIZE | SWP_NOMOVE | SWP_SHOWWINDOW;
         if (wasVisible) {
@@ -1803,35 +1819,17 @@ void nsWindow::Show(bool aState) {
         if ((mAlwaysOnTop && mPiPType != PiPType::DocumentPiP) || mIsAlert) {
           flags |= SWP_NOACTIVATE;
         }
-
-        if (mWindowType == WindowType::Popup) {
-          // ensure popups are the topmost of the TOPMOST
-          // layer. Remember not to set the SWP_NOZORDER
-          // flag as that might allow the taskbar to overlap
-          // the popup.
-          flags |= SWP_NOACTIVATE | SWP_NOOWNERZORDER;
-          HWND owner = ::GetWindow(mWnd, GW_OWNER);
-          if (owner) {
-            // PopupLevel::Top popups should be above all else.  All other
-            // types should be placed in front of their owner, without
-            // changing the owner's z-level relative to other windows.
-            if (mPopupLevel != PopupLevel::Top) {
-              ::SetWindowPos(mWnd, owner, 0, 0, 0, 0, flags);
-              ::SetWindowPos(
-                  owner, mWnd, 0, 0, 0, 0,
-                  SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOOWNERZORDER);
-            } else {
-              ::SetWindowPos(mWnd, HWND_TOP, 0, 0, 0, 0, flags);
-            }
-          } else {
-            ::SetWindowPos(mWnd, HWND_TOPMOST, 0, 0, 0, 0, flags);
-          }
-        } else {
-          if (mWindowType == WindowType::Dialog && !CanTakeFocus())
-            flags |= SWP_NOACTIVATE;
-
-          ::SetWindowPos(mWnd, HWND_TOP, 0, 0, 0, 0, flags);
+        if (mWindowType == WindowType::Dialog && !CanTakeFocus()) {
+          flags |= SWP_NOACTIVATE;
         }
+        HWND insertAfter = HWND_TOP;
+        if (mWindowType == WindowType::Popup) {
+          flags |= SWP_NOACTIVATE | SWP_NOOWNERZORDER;
+          if (mPopupLevel != PopupLevel::Top) {
+            insertAfter = GetParentPopupInsertAfter(mWnd);
+          }
+        }
+        ::SetWindowPos(mWnd, insertAfter, 0, 0, 0, 0, flags);
       }
     } else {
       if (mWindowType != WindowType::Dialog) {
@@ -1842,16 +1840,15 @@ void nsWindow::Show(bool aState) {
                            SWP_NOACTIVATE);
       }
     }
-  }
-
-  if (aState && mWnd) {
-    // Windows may misdetect a maximized window with a custom non-client area as
-    // fullscreen, which stops an auto-hiding taskbar from appearing. It makes
-    // that determination when the window is shown, so the not-fullscreen state
-    // has to be re-asserted here: marking it any earlier (when the size mode
-    // was set, while the window was still hidden) happens too soon to take
-    // effect. See bug 1957069 and bug 2064534.
-    TaskbarConcealer::OnWindowShown(this);
+    if (aState) {
+      // Windows may misdetect a maximized window with a custom non-client area
+      // as fullscreen, which stops an auto-hiding taskbar from appearing.
+      // It makes that determination when the window is shown, so the
+      // not-fullscreen state has to be re-asserted here: marking it any earlier
+      // (when the size mode was set, while the window was still hidden) happens
+      // too soon to take effect. See bug 1957069 and bug 2064534.
+      TaskbarConcealer::OnWindowShown(this);
+    }
   }
 
   if (!wasVisible && aState) {
