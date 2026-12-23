@@ -933,6 +933,19 @@ address-footer {
     padding-block: 0;
   }
 
+  .more-actions-header {
+    width: 0;
+    min-width: 100%;
+    box-sizing: border-box;
+    margin: 0;
+    padding-block: var(--space-xsmall) var(--space-small);
+    padding-inline: var(--space-small);
+    color: var(--text-color-deemphasized);
+    font-size: var(--font-size-small);
+    font-weight: 500;
+    text-align: center;
+  }
+
   moz-toggle {
     display: flex;
     flex-direction: column;

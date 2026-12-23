@@ -366,6 +366,106 @@ add_task(async function test_more_actions_closes_with_bar() {
 });
 
 /**
+ * Check that a long three-dot menu header wraps to the width of the rows
+ * instead of widening the menu.
+ */
+add_task(async function test_more_actions_long_header_wraps() {
+  await SpecialPowers.pushPrefEnv({
+    set: [...MORE_ACTIONS_PREFS, ["browser.ml.chat.provider", ""]],
+  });
+
+  const header = document.getElementById("more-actions-header");
+  await BrowserTestUtils.withNewTab("data:text/plain,hi", async browser => {
+    const panel = await showSelectionMenu(browser);
+    const moreActionsPanel = await openMoreActions();
+    const toggle = document.getElementById("more-actions-copy-toggle");
+    const naturalWidth = toggle.getBoundingClientRect().width;
+
+    const moreActionsHidden = BrowserTestUtils.waitForEvent(
+      moreActionsPanel,
+      "popuphidden"
+    );
+    moreActionsPanel.hidePopup();
+    await moreActionsHidden;
+
+    header.removeAttribute("data-l10n-id");
+    header.textContent =
+      "Show these quick actions in the toolbar that appears whenever you select some text on a page. ".repeat(
+        2
+      );
+    await openMoreActions();
+
+    Assert.lessOrEqual(
+      toggle.getBoundingClientRect().width,
+      naturalWidth + 1,
+      "The header does not widen the menu"
+    );
+    const headerTextRange = document.createRange();
+    headerTextRange.selectNodeContents(header);
+    Assert.greater(
+      headerTextRange.getClientRects().length,
+      1,
+      "The header text wraps onto more than one line"
+    );
+
+    const panelHidden = BrowserTestUtils.waitForEvent(panel, "popuphidden");
+    panel.hide();
+    await panelHidden;
+  });
+
+  document.l10n.setAttributes(header, "genai-more-actions-header");
+  await document.l10n.translateElements([header]);
+  await SpecialPowers.popPrefEnv();
+});
+
+/**
+ * Check that the three-dot menu header stays centered when the menu is wider
+ * than the header text.
+ */
+add_task(async function test_more_actions_header_centered() {
+  await SpecialPowers.pushPrefEnv({
+    set: [...MORE_ACTIONS_PREFS, ["browser.ml.chat.provider", ""]],
+  });
+
+  await BrowserTestUtils.withNewTab("data:text/plain,hi", async browser => {
+    const panel = await showSelectionMenu(browser);
+    const moreActionsPanel = await openMoreActions();
+    const header = document.getElementById("more-actions-header");
+    const toggle = document.getElementById("more-actions-copy-toggle");
+
+    const naturalWidth = header.getBoundingClientRect().width;
+    const panelRect = moreActionsPanel.getBoundingClientRect();
+    moreActionsPanel.sizeTo(panelRect.width + 200, panelRect.height);
+    await TestUtils.waitForCondition(
+      () => header.getBoundingClientRect().width > naturalWidth + 100,
+      "The menu is wider than the header text"
+    );
+
+    const headerTextRange = document.createRange();
+    headerTextRange.selectNodeContents(header);
+    const textRect = headerTextRange.getBoundingClientRect();
+    const toggleRect = toggle.getBoundingClientRect();
+    Assert.less(
+      Math.abs(
+        textRect.left +
+          textRect.width / 2 -
+          (toggleRect.left + toggleRect.width / 2)
+      ),
+      1,
+      "The header text is centered in the menu"
+    );
+
+    const panelHidden = BrowserTestUtils.waitForEvent(panel, "popuphidden");
+    panel.hide();
+    await panelHidden;
+    moreActionsPanel.style.removeProperty("width");
+    moreActionsPanel.style.removeProperty("height");
+  });
+
+  await SpecialPowers.popPrefEnv();
+});
+
+/**
  * Check that the three-dot menu lines up with the bar it opens from, names the
  * chatbot row after the provider, and ends with a Manage settings row.
  */
@@ -407,6 +507,7 @@ add_task(async function test_more_actions_menu_layout() {
       "more-actions-manage-settings"
     );
     const turnOff = document.getElementById("more-actions-turn-off");
+    const header = document.getElementById("more-actions-header");
     await manageSettings.updateComplete;
     await turnOff.updateComplete;
 
@@ -426,6 +527,22 @@ add_task(async function test_more_actions_menu_layout() {
         "more-actions-ai-toggle",
       ],
       "The toggles run Copy, Search, Ask AI"
+    );
+
+    Assert.equal(
+      header.textContent,
+      "Show when you select text:",
+      "The menu has a header"
+    );
+    Assert.lessOrEqual(
+      header.getBoundingClientRect().bottom,
+      toggles[0].getBoundingClientRect().top,
+      "The header sits above the first toggle"
+    );
+    Assert.equal(
+      getComputedStyle(header).fontWeight,
+      "500",
+      "The header text is medium weight"
     );
 
     const rowInset = parseFloat(getComputedStyle(aiToggle).paddingInlineEnd);
@@ -557,7 +674,7 @@ add_task(async function test_more_actions_menu_layout() {
     Assert.lessOrEqual(
       menuContent.height -
         (turnOff.getBoundingClientRect().bottom -
-          toggles[0].getBoundingClientRect().top),
+          header.getBoundingClientRect().top),
       20,
       "Little padding sits above the first row and below the last"
     );
