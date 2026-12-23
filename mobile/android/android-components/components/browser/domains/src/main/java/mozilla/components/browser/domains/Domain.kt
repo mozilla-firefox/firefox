@@ -32,6 +32,13 @@ data class Domain(val protocol: String, val hasWww: Boolean, val host: String) {
     }
 }
 
+/** Creates a [Domain] for each URL, skipping the URLs that [Domain.create] rejects. */
 internal fun Iterable<String>.into(): List<Domain> {
-    return this.map { Domain.create(it) }
+    return mapNotNull {
+        try {
+            Domain.create(it)
+        } catch (_: IllegalStateException) {
+            null
+        }
+    }
 }

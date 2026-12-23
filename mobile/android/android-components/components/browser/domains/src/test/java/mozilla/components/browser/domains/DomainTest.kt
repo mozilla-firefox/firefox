@@ -36,4 +36,14 @@ class DomainTest {
     fun domainCreationWithBadURLThrowsException() {
         Domain.create("http://www.")
     }
+
+    @Test
+    fun intoSkipsUrlsThatCannotBeParsedAndKeepsTheOrder() {
+        val domains = listOf("https://", "mozilla.org", "www.", "https://www.example.com", "http://www.").into()
+
+        Assert.assertEquals(
+            listOf(Domain("http://", false, "mozilla.org"), Domain("https://", true, "example.com")),
+            domains,
+        )
+    }
 }

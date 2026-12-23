@@ -5,6 +5,8 @@ permalink: /changelog/
 ---
 
 # 164.0 (In Development)
+* **browser-domains**
+  * The domain autocomplete providers now skip saved custom URLs that can't be parsed into a domain, such as `https://` or `www.`, instead of throwing an `IllegalStateException`. [Bug 2108890](https://bugzilla.mozilla.org/show_bug.cgi?id=2108890)
 * **support-ktx**
   * ⚠️ **Breaking change**: Removed `Activity.reportFullyDrawnSafe`. Since AndroidX Activity 1.13.1, `ComponentActivity.reportFullyDrawn()` catches the `SecurityException` it worked around; call `reportFullyDrawn()` on a `ComponentActivity` instead. [Bug 2107569](https://bugzilla.mozilla.org/show_bug.cgi?id=2107569)
   * ⚠️ **Breaking change**: Removed the unused `Base64`, `MotionEvent.use`, `Vibrator.vibrateOneShot`, `TextView.adjustMaxTextSize`, `Bitmap.toDataUri`, `Bitmap.withRoundedCorners`, `Bitmap.arePixelsAllTheSame`, `DisplayUnitConverter`, `AndroidDisplayUnitConverter`, `View.isLTR`, `Context.getDrawableWithTint`, `JSONObject.tryGetInt`, `tryGetLong`, `putIfNotNull`, `sortKeys`, `mergeWith` and `getOrPutJSONObject`, `Map<String, String>.toJSON`, `JSONArray.mapNotNull`, `ByteArray.pkcs7unpad`, `toSha1Digest` and `toSha256Digest`, `String.decode` and `String.getDataUrlImageExtension`. support-ktx no longer depends on `androidx.appcompat:appcompat-resources`. [Bug 2107998](https://bugzilla.mozilla.org/show_bug.cgi?id=2107998)
