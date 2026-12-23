@@ -117,6 +117,7 @@ lottie = "6.7.1"
 okhttp = "5.5.1"
 okio = "3.18.2"
 sentry = "8.69.1"
+snakeyaml = "2.7"
 zxing = "3.6.0"
 
 [libraries]
@@ -317,6 +318,7 @@ okhttp = { module = "com.squareup.okhttp3:okhttp", version.ref = "okhttp" }
 okhttp-urlconnection = { module = "com.squareup.okhttp3:okhttp-urlconnection", version.ref = "okhttp" }
 okio = { module = "com.squareup.okio:okio", version.ref = "okio" }
 sentry = { module = "io.sentry:sentry-android-core", version.ref = "sentry" }
+snakeyaml = { module = "org.yaml:snakeyaml", version.ref = "snakeyaml" }
 zxing = { module = "com.google.zxing:core", version.ref = "zxing" }
 
 [plugins]

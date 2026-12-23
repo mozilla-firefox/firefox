@@ -198,7 +198,7 @@ dependencies {
     implementation libs.androidx.lifecycle.common
     implementation libs.androidx.lifecycle.process
     implementation libs.play.services.fido
-    implementation "org.yaml:snakeyaml:2.2"
+    implementation libs.snakeyaml
 
     if (mozconfig.substs.MOZ_ANDROID_HLS_SUPPORT) {
         implementation libs.androidx.media3.common
