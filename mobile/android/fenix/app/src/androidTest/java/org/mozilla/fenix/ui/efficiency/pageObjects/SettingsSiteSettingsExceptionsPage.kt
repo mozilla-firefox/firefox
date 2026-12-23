@@ -36,6 +36,15 @@ class SettingsSiteSettingsExceptionsPage(composeRule: AndroidComposeTestRule<Hom
                     NavigationStep.Click(SettingsSiteSettingsSelectors.EXCEPTIONS_BUTTON),
                 ),
         )
+
+        // Back out to Home so the graph can route onward after inspecting the exceptions (e.g. to Delete browsing
+        // data). This screen is two levels deep, so press back until no settings toolbar remains, as the other
+        // two-level site-settings pages do.
+        builder.register(
+            from = pageName,
+            to = "HomePage",
+            steps = listOf(NavigationStep.PressBackUntilGone(SettingsSelectors.NAVIGATION_TOOLBAR)),
+        )
     }
 
     override val selectorCatalog = SettingsSiteSettingsExceptionsSelectors

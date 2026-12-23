@@ -19,7 +19,8 @@ import org.mozilla.fenix.ui.efficiency.helpers.SelectorStrategy
 
 object UnifiedTrustPanelSelectors : SelectorContainer {
     enum class Group : SelectorGroup {
-        CLEAR_COOKIES_AND_SITE_DATA_DIALOG
+        CLEAR_COOKIES_AND_SITE_DATA_DIALOG,
+        WEBSITE_PERMISSIONS,
     }
 
     val CLEAR_COOKIES_AND_SITE_DATA_BUTTON =
@@ -372,4 +373,32 @@ object UnifiedTrustPanelSelectors : SelectorContainer {
             value = MenuTestTag.SUBMENU_HEADER_BACK_BUTTON,
             description = "Trackers sub-panel back arrow",
         )
+
+    // ── Website permissions section ────────────────────────────────────────────
+    // Rendered only when the site has stored permission exceptions; the whole section (title included) is absent once
+    // the exceptions are cleared, which is how its absence stands in for "no exceptions remain".
+    val PERMISSIONS_SECTION_TITLE =
+        Selector(
+            strategy = SelectorStrategy.COMPOSE_BY_TEXT,
+            value = getStringResource(R.string.protection_panel_permissions_title),
+            description = "Unified trust panel Permissions section title",
+            groups = setOf(Group.WEBSITE_PERMISSIONS),
+        )
+
+    // Each permission row is a MenuItem whose child semantics are cleared and replaced by a single contentDescription
+    // of "<label> <state>" (e.g. "Camera Allowed"), so match the state-independent label as a substring.
+    private fun permissionRow(labelResId: Int, description: String) =
+        Selector(
+            strategy = SelectorStrategy.COMPOSE_BY_CONTENT_DESCRIPTION_SUBSTRING,
+            value = getStringResource(labelResId),
+            description = description,
+            groups = setOf(Group.WEBSITE_PERMISSIONS),
+        )
+
+    val CAMERA_PERMISSION_ROW = permissionRow(R.string.preference_phone_feature_camera, "Camera permission row")
+    val MICROPHONE_PERMISSION_ROW =
+        permissionRow(R.string.preference_phone_feature_microphone, "Microphone permission row")
+    val LOCATION_PERMISSION_ROW = permissionRow(R.string.preference_phone_feature_location, "Location permission row")
+    val NOTIFICATIONS_PERMISSION_ROW =
+        permissionRow(R.string.preference_phone_feature_notification, "Notifications permission row")
 }
