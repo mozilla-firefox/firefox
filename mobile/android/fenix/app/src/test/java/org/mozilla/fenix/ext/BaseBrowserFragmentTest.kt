@@ -13,7 +13,6 @@ import io.mockk.spyk
 import junit.framework.TestCase.assertEquals
 import mozilla.components.service.nimbus.messaging.Message
 import mozilla.components.service.nimbus.messaging.MessageData
-import mozilla.components.service.nimbus.messaging.StyleData
 import mozilla.components.support.test.robolectric.testContext
 import org.junit.Before
 import org.junit.Test
@@ -39,8 +38,6 @@ class BaseBrowserFragmentTest {
         Message(
             id = "microsurvey-id",
             data = MessageData(surface = FenixMessageSurfaceId.MICROSURVEY),
-            style = StyleData(),
-            triggerIfAll = listOf(),
             metadata = Message.Metadata(id = "microsurvey-id"),
         )
 

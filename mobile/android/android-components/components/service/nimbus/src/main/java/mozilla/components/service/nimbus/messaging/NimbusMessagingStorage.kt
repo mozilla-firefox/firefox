@@ -119,9 +119,7 @@ class NimbusMessagingStorage(
         return Message(
             id = key,
             data = message,
-            style = style,
-            triggerIfAll = triggerIfAll,
-            excludeIfAny = excludeIfAny,
+            envelope = Message.Envelope(style = style, triggerIfAll = triggerIfAll, excludeIfAny = excludeIfAny),
             metadata = storageMetadata[key] ?: addMetadata(key),
         )
     }
@@ -155,7 +153,7 @@ class NimbusMessagingStorage(
                 createMessage(featureValue, key)
             }
             .sortedByDescending {
-                it.style.priority
+                it.priority
             }
     }
 
@@ -389,10 +387,10 @@ class NimbusMessagingStorage(
         message: Message,
         helper: NimbusMessagingHelperInterface,
     ): Boolean {
-        return message.triggerIfAll.all { condition ->
+        return message.envelope.triggerIfAll.all { condition ->
             evalJexl(message, helper, condition)
         } &&
-            !message.excludeIfAny.any { condition ->
+            !message.envelope.excludeIfAny.any { condition ->
                 evalJexl(message, helper, condition)
             }
     }

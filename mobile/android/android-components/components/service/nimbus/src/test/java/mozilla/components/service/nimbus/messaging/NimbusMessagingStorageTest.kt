@@ -508,8 +508,7 @@ class NimbusMessagingStorageTest {
             Message(
                 "same-id",
                 mock(),
-                mock(),
-                listOf("trigger"),
+                Message.Envelope(style = mock(), triggerIfAll = listOf("trigger")),
                 metadata = Message.Metadata("same-id"),
             )
 
@@ -536,8 +535,7 @@ class NimbusMessagingStorageTest {
             Message(
                 "same-id",
                 mock(),
-                mock(),
-                listOf("trigger"),
+                Message.Envelope(style = mock(), triggerIfAll = listOf("trigger")),
                 metadata = Message.Metadata("same-id"),
             )
 
@@ -555,8 +553,7 @@ class NimbusMessagingStorageTest {
             Message(
                 "same-id",
                 mock(),
-                mock(),
-                listOf("trigger"),
+                Message.Envelope(style = mock(), triggerIfAll = listOf("trigger")),
                 metadata = Message.Metadata("same-id"),
             )
 
@@ -578,8 +575,7 @@ class NimbusMessagingStorageTest {
             Message(
                 "same-id",
                 mock(),
-                mock(),
-                listOf("trigger"),
+                Message.Envelope(style = mock(), triggerIfAll = listOf("trigger")),
                 metadata = Message.Metadata("same-id"),
             )
 
@@ -601,8 +597,7 @@ class NimbusMessagingStorageTest {
             Message(
                 "same-id",
                 mock(),
-                mock(),
-                listOf("trigger"),
+                Message.Envelope(style = mock(), triggerIfAll = listOf("trigger")),
                 metadata = Message.Metadata("same-id"),
             )
 
@@ -620,8 +615,7 @@ class NimbusMessagingStorageTest {
             Message(
                 "same-id",
                 createMessageData(surface = HOMESCREEN),
-                style = displayOnceStyle,
-                listOf("trigger"),
+                envelope = Message.Envelope(style = displayOnceStyle, triggerIfAll = listOf("trigger")),
                 metadata = Message.Metadata("same-id"),
             )
 
@@ -642,8 +636,7 @@ class NimbusMessagingStorageTest {
             Message(
                 "same-id",
                 messageData,
-                style = displayOnceStyle,
-                listOf("trigger"),
+                envelope = Message.Envelope(style = displayOnceStyle, triggerIfAll = listOf("trigger")),
                 metadata = Message.Metadata("same-id"),
             )
 
@@ -670,8 +663,7 @@ class NimbusMessagingStorageTest {
             Message(
                 "id",
                 messageData,
-                style = displayOnceStyle,
-                listOf("trigger"),
+                envelope = Message.Envelope(style = displayOnceStyle, triggerIfAll = listOf("trigger")),
                 metadata = Message.Metadata("same-id"),
             )
 
@@ -679,8 +671,7 @@ class NimbusMessagingStorageTest {
             Message(
                 "control-id",
                 controlMessageData,
-                style = displayOnceStyle,
-                listOf("trigger"),
+                envelope = Message.Envelope(style = displayOnceStyle, triggerIfAll = listOf("trigger")),
                 metadata = Message.Metadata("same-id"),
             )
 
@@ -709,8 +700,7 @@ class NimbusMessagingStorageTest {
             Message(
                 "id",
                 messageData,
-                style = displayOnceStyle,
-                listOf("trigger"),
+                envelope = Message.Envelope(style = displayOnceStyle, triggerIfAll = listOf("trigger")),
                 metadata = Message.Metadata("same-id"),
             )
 
@@ -718,8 +708,7 @@ class NimbusMessagingStorageTest {
             Message(
                 "control-id",
                 controlMessageData,
-                style = displayOnceStyle,
-                listOf("trigger"),
+                envelope = Message.Envelope(style = displayOnceStyle, triggerIfAll = listOf("trigger")),
                 metadata = Message.Metadata("same-id"),
             )
 
@@ -750,8 +739,7 @@ class NimbusMessagingStorageTest {
             Message(
                 "id",
                 messageData,
-                style = displayOnceStyle,
-                listOf("trigger"),
+                envelope = Message.Envelope(style = displayOnceStyle, triggerIfAll = listOf("trigger")),
                 metadata = Message.Metadata("same-id"),
             )
 
@@ -759,8 +747,7 @@ class NimbusMessagingStorageTest {
             Message(
                 "incorrect-id",
                 incorrectMessageData,
-                style = displayOnceStyle,
-                listOf("trigger"),
+                envelope = Message.Envelope(style = displayOnceStyle, triggerIfAll = listOf("trigger")),
                 metadata = Message.Metadata("same-id"),
             )
 
@@ -768,8 +755,7 @@ class NimbusMessagingStorageTest {
             Message(
                 "control-id",
                 controlMessageData,
-                style = displayOnceStyle,
-                listOf("trigger"),
+                envelope = Message.Envelope(style = displayOnceStyle, triggerIfAll = listOf("trigger")),
                 metadata = Message.Metadata("same-id"),
             )
 

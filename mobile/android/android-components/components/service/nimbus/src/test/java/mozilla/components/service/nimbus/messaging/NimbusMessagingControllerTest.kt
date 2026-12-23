@@ -268,9 +268,7 @@ class NimbusMessagingControllerTest {
         Message(
             id,
             data = MessageData(action = action, actionParams = actionParams),
-            style = style,
+            envelope = Message.Envelope(style = style),
             metadata = Message.Metadata(id, displayCount),
-            triggerIfAll = emptyList(),
-            excludeIfAny = emptyList(),
         )
 }

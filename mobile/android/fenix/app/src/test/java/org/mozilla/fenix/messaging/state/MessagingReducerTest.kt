@@ -9,7 +9,6 @@ import kotlin.test.assertNotNull
 import mozilla.components.service.nimbus.messaging.Message
 import mozilla.components.service.nimbus.messaging.MessageData
 import mozilla.components.service.nimbus.messaging.MessageSurfaceId
-import mozilla.components.service.nimbus.messaging.StyleData
 import mozilla.components.support.test.robolectric.testContext
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -61,8 +60,6 @@ class MessagingReducerTest {
         Message(
             id = id,
             data = MessageData(surface = surface),
-            style = StyleData(),
-            triggerIfAll = listOf(),
             metadata = Message.Metadata(id = id),
         )
 

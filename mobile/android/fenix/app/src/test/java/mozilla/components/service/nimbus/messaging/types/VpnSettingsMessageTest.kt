@@ -8,7 +8,6 @@ import java.util.Locale
 import mozilla.components.service.nimbus.messaging.Message
 import mozilla.components.service.nimbus.messaging.MessageData
 import mozilla.components.service.nimbus.messaging.SettingsVpnMessageConfig
-import mozilla.components.service.nimbus.messaging.StyleData
 import mozilla.components.support.test.robolectric.testContext
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -156,8 +155,6 @@ class VpnSettingsMessageTest {
         Message(
             id = "vpn-message",
             data = data,
-            style = StyleData(),
-            triggerIfAll = emptyList(),
             metadata = Message.Metadata(id = "vpn-message"),
         )
 }

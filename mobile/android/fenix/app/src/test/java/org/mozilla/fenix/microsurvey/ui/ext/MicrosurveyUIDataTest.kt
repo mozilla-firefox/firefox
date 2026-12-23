@@ -9,7 +9,6 @@ import mozilla.components.service.nimbus.messaging.MessageData
 import mozilla.components.service.nimbus.messaging.MicrosurveyAnswer
 import mozilla.components.service.nimbus.messaging.MicrosurveyConfig
 import mozilla.components.service.nimbus.messaging.MicrosurveyOrdering
-import mozilla.components.service.nimbus.messaging.StyleData
 import mozilla.components.support.test.robolectric.testContext
 import mozilla.components.ui.icons.R as iconsR
 import org.junit.Assert.assertEquals
@@ -213,9 +212,6 @@ class MicrosurveyUIDataTest {
         Message(
             id = "test ID",
             data = messageData,
-            style = StyleData(),
-            triggerIfAll = emptyList(),
-            excludeIfAny = emptyList(),
             metadata = Message.Metadata(id = "test ID"),
         )
 }

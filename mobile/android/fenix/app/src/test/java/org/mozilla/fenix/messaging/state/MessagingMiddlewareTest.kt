@@ -412,7 +412,7 @@ private fun createMessage(
     styleData: StyleData = StyleData(),
     triggers: List<String> = listOf("triggers"),
     except: List<String> = listOf(),
-) = Message(messageId, data, styleData, triggers, except, metadata)
+) = Message(messageId, data, Message.Envelope(styleData, triggers, except), metadata)
 
 private fun createMetadata(
     displayCount: Int = 0,

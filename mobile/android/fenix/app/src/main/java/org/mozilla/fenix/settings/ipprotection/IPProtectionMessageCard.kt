@@ -20,7 +20,6 @@ import mozilla.components.compose.base.theme.Theme
 import mozilla.components.compose.base.theme.informationContainer
 import mozilla.components.service.nimbus.messaging.Message
 import mozilla.components.service.nimbus.messaging.MessageData
-import mozilla.components.service.nimbus.messaging.StyleData
 import mozilla.components.service.nimbus.messaging.types.VpnSettingsMessage
 import org.mozilla.experiments.nimbus.NullVariables
 import org.mozilla.experiments.nimbus.StringHolder
@@ -80,8 +79,6 @@ private fun PreviewIPProtectionMessageCard(@PreviewParameter(PreviewThemeProvide
                                 title = StringHolder(null, "Boost your VPN data limit to 50 GB"),
                                 buttonLabel = StringHolder(null, "Sign in"),
                             ),
-                        style = StyleData(),
-                        triggerIfAll = emptyList(),
                         metadata = Message.Metadata(id = ""),
                     )
                 )!!,

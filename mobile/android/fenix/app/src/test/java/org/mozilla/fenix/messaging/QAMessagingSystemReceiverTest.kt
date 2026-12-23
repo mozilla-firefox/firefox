@@ -9,7 +9,6 @@ import mozilla.components.lib.state.Middleware
 import mozilla.components.lib.state.Store
 import mozilla.components.service.nimbus.messaging.Message
 import mozilla.components.service.nimbus.messaging.MessageData
-import mozilla.components.service.nimbus.messaging.StyleData
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.mozilla.fenix.components.AppStore
@@ -99,8 +98,6 @@ class QAMessagingSystemReceiverTest {
         Message(
             id = id,
             data = MessageData(surface = surface),
-            style = StyleData(),
-            triggerIfAll = listOf(),
             metadata = Message.Metadata(id = id),
         )
 

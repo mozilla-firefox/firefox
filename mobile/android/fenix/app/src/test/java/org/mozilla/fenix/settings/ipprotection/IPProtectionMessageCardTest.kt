@@ -20,7 +20,6 @@ import mozilla.components.compose.base.theme.Theme
 import mozilla.components.service.nimbus.messaging.Message
 import mozilla.components.service.nimbus.messaging.MessageData
 import mozilla.components.service.nimbus.messaging.SettingsVpnMessageConfig
-import mozilla.components.service.nimbus.messaging.StyleData
 import mozilla.components.service.nimbus.messaging.types.VpnSettingsMessage
 import mozilla.components.support.test.robolectric.testContext
 import org.junit.Rule
@@ -151,8 +150,6 @@ class IPProtectionMessageCardTest {
             Message(
                 id = "id",
                 data = data,
-                style = StyleData(),
-                triggerIfAll = emptyList(),
                 metadata = Message.Metadata(id = "id"),
             )
         )!!

@@ -83,7 +83,6 @@ import mozilla.components.feature.ipprotection.store.state.gigabytes
 import mozilla.components.feature.ipprotection.store.state.ipProtectionStatus
 import mozilla.components.service.nimbus.messaging.Message
 import mozilla.components.service.nimbus.messaging.MessageData
-import mozilla.components.service.nimbus.messaging.StyleData
 import mozilla.components.service.nimbus.messaging.types.VpnSettingsMessage
 import mozilla.components.ui.icons.R as iconsR
 import org.mozilla.experiments.nimbus.NullVariables
@@ -784,8 +783,6 @@ private fun IPProtectionScreenMessagePreview(@PreviewParameter(PreviewThemeProvi
                             title = StringHolder(null, "Boost your VPN data limit to 50 GB"),
                             buttonLabel = StringHolder(null, "Sign in"),
                         ),
-                    style = StyleData(),
-                    triggerIfAll = emptyList(),
                     metadata = Message.Metadata(id = "id"),
                 ),
             onVpnToggle = {},
