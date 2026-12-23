@@ -69,6 +69,8 @@ class WMFVideoMFTManager : public MFTManager {
 
   HRESULT SetDecoderMediaTypes(const GUID& aFallbackSubType);
 
+  HRESULT UpdateSoftwareFrameGeometry(IMFMediaType* aOutputType);
+
   bool CanUseDXVA(IMFMediaType* aInputType, IMFMediaType* aOutputType);
 
   GUID GetOutputSubtype() const;
@@ -94,8 +96,8 @@ class WMFVideoMFTManager : public MFTManager {
   const gfx::IntSize mImageSize;
   const WMFStreamType mStreamType;
 
-  // The size we update from the IMFMediaType which might include paddings when
-  // the stream format changes. This is only used for software decoding.
+  // The size we update from the output IMFMediaType, which might include
+  // paddings. This is only used for software decoding.
   gfx::IntSize mSoftwareImageSize;
 
   // The picture size we update from the IMFMediaType when the stream format

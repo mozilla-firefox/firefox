@@ -65,7 +65,6 @@ WMFVideoMFTManager::WMFVideoMFTManager(
     : mVideoInfo(aConfig),
       mImageSize(aConfig.mImage),
       mStreamType(GetStreamTypeFromMimeType(aConfig.mMimeType)),
-      mSoftwareImageSize(aConfig.mImage),
       mPictureSize(aConfig.mImage),
       mVideoStride(0),
       mColorSpace(aConfig.mColorSpace),
@@ -86,13 +85,6 @@ WMFVideoMFTManager::WMFVideoMFTManager(
 // Init().
 {
   MOZ_COUNT_CTOR(WMFVideoMFTManager);
-
-  // The V and U planes are stored 16-row-aligned, so we need to add padding
-  // to the row heights to ensure the Y'CbCr planes are referenced properly.
-  // This value is only used with software decoder.
-  if (mSoftwareImageSize.height % 16 != 0) {
-    mSoftwareImageSize.height += 16 - (mSoftwareImageSize.height % 16);
-  }
 }
 
 WMFVideoMFTManager::~WMFVideoMFTManager() {
@@ -383,7 +375,10 @@ MediaResult WMFVideoMFTManager::InitInternal() {
                     RESULT_DETAIL("Fail to configure image size for "
                                   "DXVA2Manager.")));
   } else {
-    GetDefaultStride(outputType, mVideoInfo.ImageRect().width, &mVideoStride);
+    RETURN_PARAM_IF_FAILED(
+        UpdateSoftwareFrameGeometry(outputType),
+        MediaResult(NS_ERROR_DOM_MEDIA_FATAL_ERR,
+                    RESULT_DETAIL("Fail to get the software frame geometry")));
   }
   LOG("WMFVideoMFTManager frame geometry stride={} picture=({}, {}, {}, {}) "
       "display=({},{})",
@@ -444,6 +439,29 @@ WMFVideoMFTManager::SetDecoderMediaTypes(const GUID& aFallbackSubType) {
     }
   }
   return mDecoder->SetMediaTypes(inputType, outputType, aFallbackSubType);
+}
+
+HRESULT
+WMFVideoMFTManager::UpdateSoftwareFrameGeometry(IMFMediaType* aOutputType) {
+  UINT32 width = 0, height = 0;
+  RETURN_IF_FAILED(
+      MFGetAttributeSize(aOutputType, MF_MT_FRAME_SIZE, &width, &height));
+  NS_ENSURE_TRUE(width <= MAX_VIDEO_WIDTH, E_FAIL);
+  NS_ENSURE_TRUE(height <= MAX_VIDEO_HEIGHT, E_FAIL);
+
+  // The V and U planes are stored 16-row-aligned, so we need to add padding
+  // to the row heights to ensure the Y'CbCr planes are referenced properly.
+  if (height % 16 != 0) {
+    height += 16 - (height % 16);
+  }
+
+  uint32_t stride = 0;
+  RETURN_IF_FAILED(GetDefaultStride(aOutputType, width, &stride));
+  mVideoStride = stride;
+  mSoftwareImageSize = gfx::IntSize(width, height);
+  LOG("Software frame geometry: size=[{},{}], stride={}", width, height,
+      stride);
+  return S_OK;
 }
 
 HRESULT
@@ -581,6 +599,7 @@ WMFVideoMFTManager::CreateBasicVideoFrame(IMFSample* aSample,
   // to the IMFMediaBuffer interface. Apparently IMF2DBuffer is more efficient,
   // but only some systems (Windows 8?) support it.
   BYTE* data = nullptr;
+  DWORD length = 0;
   LONG stride = 0;
   RefPtr<IMF2DBuffer> twoDBuffer;
   hr = buffer->QueryInterface(
@@ -589,7 +608,7 @@ WMFVideoMFTManager::CreateBasicVideoFrame(IMFSample* aSample,
     hr = twoDBuffer->Lock2D(&data, &stride);
     NS_ENSURE_TRUE(SUCCEEDED(hr), hr);
   } else {
-    hr = buffer->Lock(&data, nullptr, nullptr);
+    hr = buffer->Lock(&data, nullptr, &length);
     NS_ENSURE_TRUE(SUCCEEDED(hr), hr);
     stride = mVideoStride;
   }
@@ -638,6 +657,40 @@ WMFVideoMFTManager::CreateBasicVideoFrame(IMFSample* aSample,
       static_cast<uint32_t>((static_cast<int64_t>(stride) + 1) / 2);
   const uint32_t halfHeight = (videoHeight + 1) / 2;
   const uint32_t halfWidth = (videoWidth + 1) / 2;
+
+  // A P010/P016 chroma row holds an even number of 16-bit samples.
+  const uint32_t rowBytes = subType == MFVideoFormat_YV12
+                                ? videoWidth
+                                : 2 * (videoWidth + (videoWidth & 1));
+  if (static_cast<uint32_t>(stride) < rowBytes) {
+    LOG("CreateBasicVideoFrame: stride {} is smaller than a row of {} bytes",
+        stride, rowBytes);
+    if (twoDBuffer) {
+      twoDBuffer->Unlock2D();
+    } else {
+      buffer->Unlock();
+    }
+    return E_FAIL;
+  }
+
+  if (!twoDBuffer) {
+    const CheckedInt<uint32_t> planesEnd =
+        subType == MFVideoFormat_YV12
+            ? CheckedInt<uint32_t>(y_size) + v_size +
+                  CheckedInt<uint32_t>(halfStride) * halfHeight
+            : CheckedInt<uint32_t>(y_size) +
+                  CheckedInt<uint32_t>(static_cast<uint32_t>(stride)) *
+                      halfHeight;
+    if (!planesEnd.isValid() || planesEnd.value() > length) {
+      LOG("CreateBasicVideoFrame: buffer length {} is smaller than the planes "
+          "end {}",
+          length,
+          planesEnd.isValid() ? std::to_string(planesEnd.value())
+                              : std::string("overflow"));
+      buffer->Unlock();
+      return E_FAIL;
+    }
+  }
 
   if (subType == MFVideoFormat_YV12) {
     // U plane (Cb)
@@ -824,9 +877,12 @@ WMFVideoMFTManager::CreateD3DVideoFrame(IMFSample* aSample,
 // Blocks until decoded sample is produced by the decoder.
 HRESULT
 WMFVideoMFTManager::Output(int64_t aStreamOffset, RefPtr<MediaData>& aOutData) {
+  aOutData = nullptr;
+  if (!mIsValid) {
+    return E_FAIL;
+  }
   RefPtr<IMFSample> sample;
   HRESULT hr;
-  aOutData = nullptr;
   int typeChangeCount = 0;
 
   // Loop until we decode a sample, or an unexpected error that we can't
@@ -908,19 +964,13 @@ WMFVideoMFTManager::Output(int64_t aStreamOffset, RefPtr<MediaData>& aOutData) {
             mVideoInfo.mHDRMetadata, pictureRegion.width, pictureRegion.height);
         NS_ENSURE_TRUE(SUCCEEDED(hr), hr);
       } else {
-        UINT32 width = 0, height = 0;
-        hr = MFGetAttributeSize(outputType, MF_MT_FRAME_SIZE, &width, &height);
-        NS_ENSURE_TRUE(SUCCEEDED(hr), hr);
-        NS_ENSURE_TRUE(width <= MAX_VIDEO_WIDTH, E_FAIL);
-        NS_ENSURE_TRUE(height <= MAX_VIDEO_HEIGHT, E_FAIL);
-
-        // The stride may have changed, recheck for it.
-        hr = GetDefaultStride(outputType, width, &mVideoStride);
-        NS_ENSURE_TRUE(SUCCEEDED(hr), hr);
-
-        mSoftwareImageSize = gfx::IntSize(width, height);
-        LOG("Output stream change, image size=[{}x{}]",
-            mSoftwareImageSize.width, mSoftwareImageSize.height);
+        hr = UpdateSoftwareFrameGeometry(outputType);
+        if (FAILED(hr)) {
+          LOG("Failed to update the software frame geometry, hr={:#x}",
+              static_cast<uint32_t>(hr));
+          mIsValid = false;
+          return hr;
+        }
       }
       // Catch infinite loops, but some decoders perform at least 2 stream
       // changes on consecutive calls, so be permissive.
