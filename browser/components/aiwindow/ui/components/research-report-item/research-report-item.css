@@ -24,13 +24,23 @@
   gap: var(--space-small);
 }
 
-.title {
+.heading {
+  display: flex;
+  flex-direction: column;
   flex: 1;
   min-width: 0;
+  gap: var(--space-small);
+}
+
+.title {
   font-weight: var(--font-weight-semibold);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.status {
+  color: var(--text-color-deemphasized);
 }
 
 .chev {

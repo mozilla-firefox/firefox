@@ -341,6 +341,7 @@ let JSWINDOWACTORS = {
         "SmartWindowTasks:RequestOpenUrl": { wantUntrusted: true },
         "SmartWindowTasks:RequestListResearch": { wantUntrusted: true },
         "SmartWindowTasks:RequestOpenResearchReport": { wantUntrusted: true },
+        "SmartWindowTasks:RequestDeleteResearchReport": { wantUntrusted: true },
       },
     },
     allFrames: true,

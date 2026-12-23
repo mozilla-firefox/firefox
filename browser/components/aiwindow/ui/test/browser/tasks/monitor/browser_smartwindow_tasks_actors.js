@@ -565,6 +565,38 @@ describe("the Smart Window tasks page", () => {
           Assert.equal(gBrowser.tabs.length, tabCount, "No tab is opened");
         });
 
+        it("should delete a report through the ResearchAgent", async () => {
+          const deleteReport = sandbox
+            .stub(ResearchAgent, "deleteReport")
+            .callsFake(async id => id === "report-running");
+
+          const deleted = await queryTasksActor(
+            "SmartWindowTasks:DeleteResearchReport",
+            { reportId: "report-running" }
+          );
+          Assert.ok(deleted.success, "A known report is deleted");
+          Assert.equal(
+            deleted.reportId,
+            "report-running",
+            "The reply names the report it's for"
+          );
+          Assert.ok(
+            deleteReport.calledOnceWith("report-running"),
+            "The ResearchAgent deletes the report, which also stops it"
+          );
+
+          const missing = await queryTasksActor(
+            "SmartWindowTasks:DeleteResearchReport",
+            { reportId: "report-missing" }
+          );
+          Assert.ok(!missing.success, "An unknown report isn't deleted");
+          Assert.equal(
+            missing.reportId,
+            "report-missing",
+            "A failed reply names the report too"
+          );
+        });
+
         describe("with research enabled", () => {
           usePrefs([["browser.smartwindow.research.enabled", true]]);
 

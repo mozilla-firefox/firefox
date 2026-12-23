@@ -10,12 +10,24 @@ import "chrome://global/content/elements/moz-button.mjs";
 // Favicons shown next to the number of pages a report read.
 const MAX_SOURCE_ICONS = 3;
 
+// Fluent id of the status shown under a report's title, by RESEARCH_STATUS
+// value. A report still being set up reads the same as a running one.
+const STATUS_L10N_IDS = Object.freeze({
+  creating: "smartwindow-research-item-status-running",
+  running: "smartwindow-research-item-status-running",
+  ready: "smartwindow-research-item-status-ready",
+  failed: "smartwindow-research-item-status-failed",
+  stopped: "smartwindow-research-item-status-stopped",
+});
+
 /**
  * A research report on the Tasks page. Collapsed, it shows the report's short
- * title; expanded, the topic, the pages it read and a button to open it.
+ * title and status; expanded, also the topic, the pages it read and a button
+ * to open it.
  *
  * Dispatches "research-report-item:open" with { id } when the user asks to
- * open the report.
+ * open the report, and "research-report-item:delete" with { id } when they ask
+ * to delete it, which also stops it if it's still running.
  *
  * @property {import("../../actors/SmartWindowTasksParent.sys.mjs").ResearchReportItem} report -
  *   The report, as the tasks page lists it
@@ -38,14 +50,34 @@ export class ResearchReportItem extends MozLitElement {
     this.expanded = !this.expanded;
   }
 
-  #open() {
+  #dispatch(action) {
     this.dispatchEvent(
-      new CustomEvent("research-report-item:open", {
+      new CustomEvent(`research-report-item:${action}`, {
         bubbles: true,
         composed: true,
         detail: { id: this.report.id },
       })
     );
+  }
+
+  #renderActions() {
+    if (["creating", "running"].includes(this.report.status)) {
+      return html`<moz-button
+        data-l10n-id="smartwindow-research-item-stop-and-delete"
+        @click=${() => this.#dispatch("delete")}
+      ></moz-button>`;
+    }
+    return html`${this.report.hasReport
+        ? html`<moz-button
+            type="primary"
+            data-l10n-id="smartwindow-research-item-open-report"
+            @click=${() => this.#dispatch("open")}
+          ></moz-button>`
+        : nothing}
+      <moz-button
+        data-l10n-id="smartwindow-research-item-delete"
+        @click=${() => this.#dispatch("delete")}
+      ></moz-button>`;
   }
 
   #renderSources() {
@@ -76,14 +108,7 @@ export class ResearchReportItem extends MozLitElement {
     return html`<div class="details" @click=${e => e.stopPropagation()}>
       <p class="topic">${this.report.topic}</p>
       ${this.#renderSources()}
-      <div class="actions">
-        <moz-button
-          type="primary"
-          data-l10n-id="smartwindow-research-item-open-report"
-          ?disabled=${!this.report.hasReport}
-          @click=${this.#open}
-        ></moz-button>
-      </div>
+      <div class="actions">${this.#renderActions()}</div>
     </div>`;
   }
 
@@ -98,9 +123,17 @@ export class ResearchReportItem extends MozLitElement {
       />
       <div class="card" @click=${this.#toggle}>
         <div class="head">
-          <span class="title" title=${this.report.shortTitle}
-            >${this.report.shortTitle}</span
-          >
+          <div class="heading">
+            <span class="title" title=${this.report.shortTitle}
+              >${this.report.shortTitle}</span
+            >
+            ${STATUS_L10N_IDS[this.report.status]
+              ? html`<span
+                  class="status"
+                  data-l10n-id=${STATUS_L10N_IDS[this.report.status]}
+                ></span>`
+              : nothing}
+          </div>
           <button
             type="button"
             class="chev"

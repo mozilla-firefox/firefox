@@ -35,6 +35,10 @@ const DEFAULT_CONSTANTS = {
   smartWindowSupportUrl: "https://support.mozilla.org/kb/smart-window",
 };
 
+// How long to wait for a burst of research updates to settle before reloading
+// the reports.
+const RESEARCH_RELOAD_DELAY_MS = 250;
+
 // Actor action constants - must match the event names in SmartWindowTasksChild
 const TASKS_ACTIONS = {
   REQUEST_CONSTANTS: "RequestConstants",
@@ -47,6 +51,7 @@ const TASKS_ACTIONS = {
   REQUEST_OPEN_URL: "RequestOpenUrl",
   REQUEST_LIST_RESEARCH: "RequestListResearch",
   REQUEST_OPEN_RESEARCH_REPORT: "RequestOpenResearchReport",
+  REQUEST_DELETE_RESEARCH_REPORT: "RequestDeleteResearchReport",
 };
 
 /**
@@ -102,10 +107,22 @@ export class AITasks extends MozLitElement {
       this.handleBlockedStateChanged.bind(this);
     this.boundHandleResearchReportOpen =
       this.handleResearchReportOpen.bind(this);
+    this.boundHandleResearchReportDelete =
+      this.handleResearchReportDelete.bind(this);
+    this.boundHandleResearchChanged = this.handleResearchChanged.bind(this);
+    this.boundHandleVisibilityChange = this.handleVisibilityChange.bind(this);
 
     window.addEventListener(
       "SmartWindowTasks:BlockedStateChanged",
       this.boundHandleBlockedStateChanged
+    );
+    window.addEventListener(
+      "SmartWindowTasks:ResearchChanged",
+      this.boundHandleResearchChanged
+    );
+    document.addEventListener(
+      "visibilitychange",
+      this.boundHandleVisibilityChange
     );
 
     // Listen for events bubbling up from the create dialog and from
@@ -137,6 +154,10 @@ export class AITasks extends MozLitElement {
     this.addEventListener(
       "research-report-item:open",
       this.boundHandleResearchReportOpen
+    );
+    this.addEventListener(
+      "research-report-item:delete",
+      this.boundHandleResearchReportDelete
     );
   }
 
@@ -212,6 +233,15 @@ export class AITasks extends MozLitElement {
       "SmartWindowTasks:BlockedStateChanged",
       this.boundHandleBlockedStateChanged
     );
+    window.removeEventListener(
+      "SmartWindowTasks:ResearchChanged",
+      this.boundHandleResearchChanged
+    );
+    document.removeEventListener(
+      "visibilitychange",
+      this.boundHandleVisibilityChange
+    );
+    clearTimeout(this.#researchReloadTimer);
 
     // Remove event listeners
     this.removeEventListener(
@@ -241,6 +271,10 @@ export class AITasks extends MozLitElement {
     this.removeEventListener(
       "research-report-item:open",
       this.boundHandleResearchReportOpen
+    );
+    this.removeEventListener(
+      "research-report-item:delete",
+      this.boundHandleResearchReportDelete
     );
   }
 
@@ -523,10 +557,65 @@ export class AITasks extends MozLitElement {
 
   // ===== Research Reports =====
 
+  #researchReloadTimer = null;
+
   /**
-   * Loads the research reports from the ResearchAgent.
+   * Reloads the research reports when one changes. A running report changes
+   * at every step, so the reload waits for the updates to settle. A hidden
+   * page waits until it's shown again, which reloads it anyway.
+   */
+  handleResearchChanged() {
+    if (document.visibilityState !== "visible") {
+      return;
+    }
+    clearTimeout(this.#researchReloadTimer);
+    this.#researchReloadTimer = setTimeout(() => {
+      this.#researchReloadTimer = null;
+      this.loadResearchReports();
+    }, RESEARCH_RELOAD_DELAY_MS);
+  }
+
+  /**
+   * Reloads the research reports when the page is shown again, for example
+   * when the chat's research card switches to an already open Tasks tab.
+   */
+  handleVisibilityChange() {
+    if (document.visibilityState === "visible") {
+      this.loadResearchReports();
+    }
+  }
+
+  #researchLoadPromise = null;
+  #researchReloadWanted = false;
+
+  /**
+   * Loads the research reports from the ResearchAgent, one load at a time,
+   * since replies of the same kind can't be told apart:
+   * 1. If a load is running, asks for one more and waits for the running one.
+   * 2. Otherwise runs this load.
+   * 3. Then runs the load asked for in the meantime, if any.
    */
   async loadResearchReports() {
+    if (this.#researchLoadPromise) {
+      this.#researchReloadWanted = true;
+      await this.#researchLoadPromise;
+      return;
+    }
+
+    try {
+      this.#researchLoadPromise = this.#fetchResearchReports();
+      await this.#researchLoadPromise;
+    } finally {
+      this.#researchLoadPromise = null;
+    }
+
+    if (this.#researchReloadWanted) {
+      this.#researchReloadWanted = false;
+      await this.loadResearchReports();
+    }
+  }
+
+  async #fetchResearchReports() {
     // TODO: bug 2107708 - Record telemetry when the reports fail to load.
     try {
       const result = await this.#dispatchTasksAction(
@@ -559,6 +648,38 @@ export class AITasks extends MozLitElement {
       }
     } catch (error) {
       console.error("Failed to open research report:", error);
+    }
+  }
+
+  /**
+   * Deletes a report from research-report-item, stopping it first if it's
+   * still running. The card is removed straight away; the research update
+   * that follows reloads the list from the ResearchAgent.
+   *
+   * @param {CustomEvent} event - Event containing the report id
+   */
+  async handleResearchReportDelete(event) {
+    const { id } = event.detail;
+    // TODO: bug 2107708 - Record telemetry when a report fails to delete.
+    try {
+      const result = await this.#dispatchTasksAction(
+        TASKS_ACTIONS.REQUEST_DELETE_RESEARCH_REPORT,
+        { reportId: id }
+      );
+      // A reply meant for another delete leaves this card to the reload
+      // that follows every delete.
+      if (result?.reportId !== id) {
+        return;
+      }
+      if (result.success) {
+        this.researchReports = this.researchReports.filter(
+          report => report.id !== id
+        );
+      } else {
+        console.error("Failed to delete research report:", result.error);
+      }
+    } catch (error) {
+      console.error("Failed to delete research report:", error);
     }
   }
 

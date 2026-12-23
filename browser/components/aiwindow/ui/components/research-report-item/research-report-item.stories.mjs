@@ -13,7 +13,7 @@ export default {
   },
   parameters: {
     actions: {
-      handles: ["research-report-item:open"],
+      handles: ["research-report-item:open", "research-report-item:delete"],
     },
     fluent: `
 smartwindow-tasks-show-details =
@@ -29,6 +29,12 @@ smartwindow-research-item-sources-with-tabs =
        *[other] { $count } pages read · { $tabCount } from your tabs
     }
 smartwindow-research-item-open-report = Open report
+smartwindow-research-item-stop-and-delete = Stop and delete
+smartwindow-research-item-delete = Delete
+smartwindow-research-item-status-running = Researching
+smartwindow-research-item-status-ready = Ready
+smartwindow-research-item-status-failed = Couldn’t finish
+smartwindow-research-item-status-stopped = Stopped
     `,
   },
 };
@@ -82,6 +88,16 @@ Running.args = {
       { url: "https://www.jrailpass.com/", fromTab: false },
     ],
     hasReport: false,
+  },
+};
+
+export const Failed = Template.bind({});
+Failed.args = {
+  expanded: true,
+  report: {
+    ...Running.args.report,
+    id: "report-3",
+    status: "failed",
   },
 };
 

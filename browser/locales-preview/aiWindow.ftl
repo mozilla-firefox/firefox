@@ -131,6 +131,20 @@ smartwindow-research-item-sources-with-tabs =
 
 # Button that opens a finished research report.
 smartwindow-research-item-open-report = Open report
+# Button on a research report that is still running. Stops the research and
+# deletes the report.
+smartwindow-research-item-stop-and-delete = Stop and delete
+# Button that deletes a research report that has stopped running.
+smartwindow-research-item-delete = Delete
+
+## Status shown under a research report's title on the Tasks page.
+
+smartwindow-research-item-status-running = Researching
+smartwindow-research-item-status-ready = Ready
+# The research stopped because of an error, so there is no report.
+smartwindow-research-item-status-failed = Couldn’t finish
+# The research was stopped before it finished, so there is no report.
+smartwindow-research-item-status-stopped = Stopped
 
 ## Smart Page generated pages
 

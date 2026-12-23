@@ -22,6 +22,8 @@ const lazy = XPCOMUtils.declareLazy({
     "moz-src:///browser/components/aiwindow/models/agents/ResearchAgent.sys.mjs",
   RESEARCH_STATUS:
     "moz-src:///browser/components/aiwindow/models/agents/ResearchAgent.sys.mjs",
+  RESEARCH_UPDATE_EVENT:
+    "moz-src:///browser/components/aiwindow/models/agents/ResearchAgent.sys.mjs",
   URILoadingHelper: "resource:///modules/URILoadingHelper.sys.mjs",
 });
 
@@ -84,6 +86,10 @@ export class SmartWindowTasksParent extends JSWindowActorParent {
       "SmartWindowTasks:OpenResearchReport",
       this.#handleOpenResearchReport.bind(this),
     ],
+    [
+      "SmartWindowTasks:DeleteResearchReport",
+      this.#handleDeleteResearchReport.bind(this),
+    ],
   ]);
 
   #observer = {
@@ -92,11 +98,20 @@ export class SmartWindowTasksParent extends JSWindowActorParent {
     },
   };
 
+  // Tells the page a research report changed, so it reloads the list. Only
+  // set while the actor listens for research updates.
+  #onResearchUpdate = null;
+
   actorCreated() {
     Services.obs.addObserver(
       this.#observer,
       lazy.MONITOR_BLOCKED_STATE_CHANGED_TOPIC
     );
+    if (lazy.ResearchAgent.isEnabled) {
+      this.#onResearchUpdate = () =>
+        this.sendAsyncMessage("SmartWindowTasks:ResearchChanged");
+      lazy.ResearchAgent.on(lazy.RESEARCH_UPDATE_EVENT, this.#onResearchUpdate);
+    }
   }
 
   didDestroy() {
@@ -104,6 +119,13 @@ export class SmartWindowTasksParent extends JSWindowActorParent {
       this.#observer,
       lazy.MONITOR_BLOCKED_STATE_CHANGED_TOPIC
     );
+    if (this.#onResearchUpdate) {
+      lazy.ResearchAgent.off(
+        lazy.RESEARCH_UPDATE_EVENT,
+        this.#onResearchUpdate
+      );
+      this.#onResearchUpdate = null;
+    }
   }
 
   async receiveMessage({ data, name }) {
@@ -231,6 +253,32 @@ export class SmartWindowTasksParent extends JSWindowActorParent {
     } catch (error) {
       console.error("Failed to open research report:", error);
       return { success: false, error: error.message, code: error.code };
+    }
+  }
+
+  /**
+   * Deletes a report, stopping its run first if it's still going, along with
+   * its smart page and conversation.
+   *
+   * @param {{reportId: string}} data
+   * @returns {Promise<{success: boolean, reportId: string, error?: string}>}
+   *   The reply names the report, so the page can tell which delete it's for.
+   */
+  async #handleDeleteResearchReport(data) {
+    const reportId = data?.reportId;
+    try {
+      const deleted = await lazy.ResearchAgent.deleteReport(reportId);
+      return deleted
+        ? { success: true, reportId }
+        : { success: false, reportId, error: "No report with that id" };
+    } catch (error) {
+      console.error("Failed to delete research report:", error);
+      return {
+        success: false,
+        reportId,
+        error: error.message,
+        code: error.code,
+      };
     }
   }
 
