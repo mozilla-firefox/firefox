@@ -310,5 +310,4 @@ private val settingsParentMap =
         Screen.Settings.Page.SearchAdd to Screen.Settings.Page.SearchList,
         Screen.Settings.Page.SearchAutocompleteList to Screen.Settings.Page.SearchAutocomplete,
         Screen.Settings.Page.SearchAutocompleteAdd to Screen.Settings.Page.SearchAutocompleteList,
-        Screen.Settings.Page.SearchAutocompleteRemove to Screen.Settings.Page.SearchAutocompleteList,
     )

@@ -180,4 +180,17 @@ class AppReducerTest {
 
         assertSame(initialState, resetHomeAccessPoint(initialState))
     }
+
+    @Test
+    fun `GIVEN the add custom URL screen is shown WHEN navigating up twice THEN show the custom URLs list and then the autocomplete settings`() {
+        val addState = AppState(screen = Screen.Settings(Screen.Settings.Page.SearchAutocompleteAdd))
+
+        val listState = AppReducer(addState, AppAction.NavigateUp(tabId = null))
+
+        assertEquals(Screen.Settings(Screen.Settings.Page.SearchAutocompleteList), listState.screen)
+
+        val autocompleteState = AppReducer(listState, AppAction.NavigateUp(tabId = null))
+
+        assertEquals(Screen.Settings(Screen.Settings.Page.SearchAutocomplete), autocompleteState.screen)
+    }
 }
