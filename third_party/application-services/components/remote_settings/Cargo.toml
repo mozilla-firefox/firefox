@@ -38,7 +38,7 @@ regex = "1.9"
 anyhow = "1.0"
 firefox-versioning = { path = "../support/firefox-versioning" }
 sha2 = "^0.10"
-canonical_json = { version = "0.5", optional = true }
+canonical_json = { version = "0.7", optional = true }
 rc_crypto = { path = "../support/rc_crypto", optional = true }
 glean-sym = { version = "71", optional = true }
 

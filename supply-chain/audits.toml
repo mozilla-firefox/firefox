@@ -9114,6 +9114,12 @@ user-id = 6741 # Alice Ryhl (Darksonn)
 start = "2021-01-11"
 end = "2027-02-06"
 
+[[trusted.canonical_json]]
+criteria = "safe-to-deploy"
+user-id = 97694 # Mathieu Leplatre (leplatrem)
+start = "2020-08-17"
+end = "2027-12-08"
+
 [[trusted.cc]]
 criteria = "safe-to-deploy"
 user-id = 2915 # Amanieu d'Antras (Amanieu)

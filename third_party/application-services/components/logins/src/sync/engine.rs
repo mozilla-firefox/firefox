@@ -18,7 +18,6 @@ use rusqlite::named_params;
 use sql_support::ConnExt;
 use std::collections::HashSet;
 use std::sync::{Arc, Mutex};
-use std::time::{Duration, UNIX_EPOCH};
 use sync15::bso::{IncomingBso, OutgoingBso, OutgoingEnvelope};
 use sync15::engine::{CollSyncIds, CollectionRequest, EngineSyncAssociation, SyncEngine};
 use sync15::{telemetry, ServerTimestamp};
@@ -101,8 +100,8 @@ impl LoginsSyncEngine {
                             upstream.guid(),
                             dupe.guid()
                         );
-                        let local_modified = UNIX_EPOCH
-                            + Duration::from_millis(dupe.meta.time_password_changed as u64);
+                        let local_modified =
+                            util::duration_since_epoch_from_millis(dupe.meta.time_password_changed);
                         let local = LocalLogin::Alive {
                             login: Box::new(dupe),
                             local_modified,

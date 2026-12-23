@@ -9,7 +9,7 @@ use crate::login::EncryptedLogin;
 use crate::util;
 use db_crypto::EncryptorDecryptor;
 use rusqlite::Row;
-use std::time::SystemTime;
+use std::time::Duration;
 use sync15::bso::{IncomingBso, IncomingKind};
 use sync15::ServerTimestamp;
 use sync_guid::Guid;
@@ -35,13 +35,14 @@ impl MirrorLogin {
 }
 #[derive(Clone, Debug)]
 pub(crate) enum LocalLogin {
+    // `local_modified` is the time since the Unix epoch.
     Tombstone {
         id: String,
-        local_modified: SystemTime,
+        local_modified: Duration,
     },
     Alive {
         login: Box<EncryptedLogin>,
-        local_modified: SystemTime,
+        local_modified: Duration,
     },
 }
 
@@ -54,7 +55,7 @@ impl LocalLogin {
         }
     }
 
-    pub fn local_modified(&self) -> SystemTime {
+    pub fn local_modified(&self) -> Duration {
         match &self {
             LocalLogin::Tombstone { local_modified, .. }
             | LocalLogin::Alive { local_modified, .. } => *local_modified,
@@ -62,7 +63,7 @@ impl LocalLogin {
     }
 
     pub(crate) fn from_row(row: &Row<'_>) -> Result<LocalLogin> {
-        let local_modified = util::system_time_millis_from_row(row, "local_modified")?;
+        let local_modified = util::duration_since_epoch_from_row(row, "local_modified")?;
         Ok(if row.get("is_deleted")? {
             let id = row.get("guid")?;
             LocalLogin::Tombstone { id, local_modified }

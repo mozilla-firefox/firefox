@@ -9,7 +9,7 @@ use crate::util;
 use db_crypto::EncryptorDecryptor;
 use interrupt_support::SqlInterruptScope;
 use rusqlite::{named_params, Connection};
-use std::time::SystemTime;
+use std::time::{SystemTime, UNIX_EPOCH};
 use sync15::ServerTimestamp;
 use sync_guid::Guid;
 
@@ -56,9 +56,10 @@ impl UpdatePlan {
         server_now: ServerTimestamp,
         encdec: &dyn EncryptorDecryptor,
     ) -> Result<()> {
-        let local_age = SystemTime::now()
-            .duration_since(local.local_modified())
+        let now = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
             .unwrap_or_default();
+        let local_age = now.saturating_sub(local.local_modified());
         let remote_age = server_now.duration_since(upstream_time).unwrap_or_default();
 
         let delta = {
@@ -440,7 +441,7 @@ mod tests {
         // update
         let now = SystemTime::now();
         // local record's timestamps is now - 100 second, so the local age is 100
-        let local_modified = now.checked_sub(Duration::from_secs(100)).unwrap();
+        let local_modified = now.duration_since(UNIX_EPOCH).unwrap() - Duration::from_secs(100);
         // mirror timestamp is not too relevant here, but we set it for completeness
         let mirror_timestamp = now.checked_sub(Duration::from_secs(1000)).unwrap();
         // Server's timestamp is now
@@ -488,6 +489,58 @@ mod tests {
     }
 
     #[test]
+    fn test_plan_three_way_merge_local_modified_beyond_windows_system_time() {
+        // Bug 2106022: a local timestamp past the end of a Windows SystemTime (around the
+        // year 30828) panicked there. It is a change "in the future", so its age is zero
+        // and the local record wins against a server record of any age.
+        ensure_initialized();
+        let db = LoginDb::open_in_memory();
+        let login = enc_login("login", "local password");
+        let mirror_login = enc_login("login", "mirror password");
+        let server_login = enc_login("login", "new upstream password");
+        let mut update_plan = UpdatePlan::default();
+
+        let now = SystemTime::now();
+        let local_modified = util::duration_since_epoch_from_millis(1_765_000_000_000_000);
+        let mirror_timestamp = now.checked_sub(Duration::from_secs(1000)).unwrap();
+        let server_record_timestamp = now.checked_sub(Duration::from_secs(1)).unwrap();
+        let local_login = LocalLogin::Alive {
+            login: Box::new(login.clone()),
+            local_modified,
+        };
+        let mirror_login = MirrorLogin {
+            login: mirror_login,
+            server_modified: mirror_timestamp.try_into().unwrap(),
+        };
+        insert_encrypted_login(
+            &db,
+            &login,
+            &mirror_login.login,
+            &mirror_login.server_modified,
+        );
+        let upstream_login = IncomingLogin {
+            login: server_login,
+            unknown: None,
+        };
+
+        update_plan
+            .plan_three_way_merge(
+                local_login,
+                mirror_login,
+                upstream_login,
+                server_record_timestamp.try_into().unwrap(),
+                now.try_into().unwrap(),
+                &*TEST_ENCDEC,
+            )
+            .unwrap();
+        update_plan
+            .execute(&db, &db.begin_interrupt_scope().unwrap())
+            .unwrap();
+
+        check_local_login(&db, "login", "local password", 0);
+    }
+
+    #[test]
     fn test_plan_three_way_merge_local_wins() {
         ensure_initialized();
         let db = LoginDb::open_in_memory();
@@ -507,7 +560,7 @@ mod tests {
         // update
         let now = SystemTime::now();
         // local record's timestamps is now - 1 second, so the local age is 1
-        let local_modified = now.checked_sub(Duration::from_secs(1)).unwrap();
+        let local_modified = now.duration_since(UNIX_EPOCH).unwrap() - Duration::from_secs(1);
         // mirror timestamp is not too relevant here, but we set it for completeness
         let mirror_timestamp = now.checked_sub(Duration::from_secs(1000)).unwrap();
         // Server's timestamp is now
@@ -574,7 +627,7 @@ mod tests {
         // update
         let now = SystemTime::now();
         // local record's timestamps is now - 1 second, so the local age is 1
-        let local_modified = now.checked_sub(Duration::from_secs(1)).unwrap();
+        let local_modified = now.duration_since(UNIX_EPOCH).unwrap() - Duration::from_secs(1);
         // mirror timestamp is not too relevant here, but we set it for completeness
         let mirror_timestamp = now.checked_sub(Duration::from_secs(1000)).unwrap();
         // Server's timestamp is now
@@ -636,7 +689,7 @@ mod tests {
         // Ensure the local tombstone is newer than the incoming - it still loses.
         let local = LocalLogin::Tombstone {
             id: "login-id".to_string(),
-            local_modified: SystemTime::now(),
+            local_modified: SystemTime::now().duration_since(UNIX_EPOCH).unwrap(),
         };
         let incoming = IncomingLogin {
             login: enc_login("login-id", "new local password"),

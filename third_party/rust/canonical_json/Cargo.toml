@@ -12,11 +12,22 @@
 [package]
 edition = "2018"
 name = "canonical_json"
-version = "0.5.0"
+version = "0.7.0"
 authors = ["Vishwa Patel <vpatel@mozilla.com>"]
+build = false
+autolib = false
+autobins = false
+autoexamples = false
+autotests = false
+autobenches = false
 description = "A Canonical JSON serializer"
 readme = "README.md"
 license = "MIT"
+repository = "https://github.com/mozilla-services/canonicaljson-rs"
+
+[lib]
+name = "canonical_json"
+path = "src/lib.rs"
 
 [dependencies.hex]
 version = "0.4"
@@ -25,11 +36,11 @@ version = "0.4"
 version = "1"
 
 [dependencies.serde]
-version = "1.0"
+version = "1"
 features = ["derive"]
 
 [dependencies.serde_json]
-version = "1.0"
+version = "1"
 
 [dependencies.thiserror]
-version = "1"
+version = "2"

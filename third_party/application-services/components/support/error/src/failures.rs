@@ -2,6 +2,9 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
+// The unused warnings will go away once we uncomment the code in `ExpectedFailure::increment`
+#![allow(unused)]
+
 use crate::glean_metrics;
 
 /// Represents an expected failure
@@ -23,9 +26,10 @@ impl ExpectedFailure {
     /// `component_name` must match one of the key labels from the `expected_failures` metric,
     /// defined in components/support/error/metrics.yaml.
     pub fn increment(&self, component_name: impl Into<String>) {
-        glean_metrics::rust_component_errors::expected_failures
-            .get(component_name.into(), self.category().to_string())
-            .add(1);
+        // Temporarily disabled until https://bugzilla.mozilla.org/show_bug.cgi?id=2100522 is fixed
+        // glean_metrics::rust_component_errors::expected_failures
+        //     .get(component_name.into(), self.category().to_string())
+        //     .add(1);
     }
 
     /// Glean category from the `expected_failures` metric.

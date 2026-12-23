@@ -17,10 +17,20 @@ pub fn url_host_port(url_str: &str) -> Option<String> {
     })
 }
 
-pub fn system_time_millis_from_row(row: &Row<'_>, col_name: &str) -> Result<time::SystemTime> {
-    let time_ms = sanitize_timestamp(row.get::<_, Option<i64>>(col_name)?.unwrap_or_default());
+/// Reads a millisecond timestamp column as a duration since the Unix epoch.
+///
+/// Unlike `SystemTime`, `Duration` supports the full sanitized timestamp range
+/// on all platforms, avoiding overflow panics (bug 2106022).
+pub fn duration_since_epoch_from_row(row: &Row<'_>, col_name: &str) -> Result<time::Duration> {
+    let time_ms = row.get::<_, Option<i64>>(col_name)?.unwrap_or_default();
+    Ok(duration_since_epoch_from_millis(time_ms))
+}
+
+/// Turns a millisecond timestamp from an untrusted source into the time elapsed since the
+/// Unix epoch. Out-of-range values become zero, see `sanitize_timestamp`.
+pub fn duration_since_epoch_from_millis(time_ms: i64) -> time::Duration {
     // `sanitize_timestamp` guarantees a non-negative value, so this cast is lossless.
-    Ok(time::UNIX_EPOCH + time::Duration::from_millis(time_ms as u64))
+    time::Duration::from_millis(sanitize_timestamp(time_ms) as u64)
 }
 
 // The bound and the repair itself live next to `Timestamp` in the `types` crate, so
@@ -48,19 +58,57 @@ pub(crate) fn init_test_logging() {
 mod tests {
     use super::*;
 
+    fn read_local_modified(value: Option<i64>) -> time::Duration {
+        let conn = rusqlite::Connection::open_in_memory().unwrap();
+        conn.execute("CREATE TABLE t (local_modified INTEGER)", [])
+            .unwrap();
+        conn.execute("INSERT INTO t VALUES (?)", [value]).unwrap();
+        conn.query_row("SELECT local_modified FROM t", [], |row| {
+            Ok(duration_since_epoch_from_row(row, "local_modified"))
+        })
+        .unwrap()
+        .unwrap()
+    }
+
     #[test]
-    fn test_system_time_millis_from_row_survives_negative() {
+    fn test_duration_since_epoch_from_row_survives_negative() {
         // Reading a negative timestamp used to reinterpret it as a u64, producing a duration
         // of some 580 million years.
-        let conn = rusqlite::Connection::open_in_memory().unwrap();
-        conn.execute_batch("CREATE TABLE t (local_modified INTEGER); INSERT INTO t VALUES (-1);")
-            .unwrap();
-        let time = conn
-            .query_row("SELECT local_modified FROM t", [], |row| {
-                Ok(system_time_millis_from_row(row, "local_modified"))
-            })
-            .unwrap()
-            .unwrap();
-        assert_eq!(time, time::UNIX_EPOCH);
+        assert_eq!(read_local_modified(Some(-1)), time::Duration::ZERO);
+        assert_eq!(read_local_modified(Some(i64::MIN)), time::Duration::ZERO);
+        assert_eq!(read_local_modified(None), time::Duration::ZERO);
+    }
+
+    #[test]
+    fn test_duration_since_epoch_from_row_beyond_windows_system_time() {
+        // Bug 2106022: these are valid JS dates, but past the end of a Windows SystemTime
+        // (around the year 30828), so adding them to UNIX_EPOCH panicked there.
+        // A microsecond timestamp read as milliseconds lands in this range.
+        for ms in [1_765_000_000_000_000, types::MAX_DATE_MS] {
+            assert_eq!(
+                read_local_modified(Some(ms)),
+                time::Duration::from_millis(ms as u64)
+            );
+        }
+        assert_eq!(
+            read_local_modified(Some(types::MAX_DATE_MS + 1)),
+            time::Duration::ZERO
+        );
+        assert_eq!(read_local_modified(Some(i64::MAX)), time::Duration::ZERO);
+    }
+
+    #[test]
+    fn test_duration_since_epoch_from_millis() {
+        // The dupe path in the sync engine reads time_password_changed without going
+        // through the database, so it relies on this sanitizing too.
+        assert_eq!(duration_since_epoch_from_millis(-1), time::Duration::ZERO);
+        assert_eq!(
+            duration_since_epoch_from_millis(types::MAX_DATE_MS),
+            time::Duration::from_millis(types::MAX_DATE_MS as u64)
+        );
+        assert_eq!(
+            duration_since_epoch_from_millis(types::MAX_DATE_MS + 1),
+            time::Duration::ZERO
+        );
     }
 }
