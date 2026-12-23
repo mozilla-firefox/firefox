@@ -12,7 +12,9 @@ import io.mockk.mockk
 import io.mockk.spyk
 import junit.framework.TestCase.assertEquals
 import mozilla.components.service.nimbus.messaging.Message
-import mozilla.components.service.nimbus.messaging.MessageData
+import mozilla.components.service.nimbus.messaging.MessageContentType
+import mozilla.components.service.nimbus.messaging.MicrosurveyAnswer
+import mozilla.components.service.nimbus.messaging.MicrosurveyConfig
 import mozilla.components.support.test.robolectric.testContext
 import org.junit.Before
 import org.junit.Test
@@ -37,7 +39,13 @@ class BaseBrowserFragmentTest {
     private val microsurveyMessage =
         Message(
             id = "microsurvey-id",
-            data = MessageData(surface = FenixMessageSurfaceId.MICROSURVEY),
+            data =
+                mockk(relaxed = true) {
+                    every { surface } returns FenixMessageSurfaceId.MICROSURVEY
+                    every { content } returns MessageContentType.MICROSURVEY
+                    every { title } returns "Title"
+                    every { microsurveyConfig } returns MicrosurveyConfig(answers = listOf(MicrosurveyAnswer()))
+                },
             metadata = Message.Metadata(id = "microsurvey-id"),
         )
 

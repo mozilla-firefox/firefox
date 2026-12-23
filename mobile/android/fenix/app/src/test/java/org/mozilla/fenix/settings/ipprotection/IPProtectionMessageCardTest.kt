@@ -17,16 +17,14 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlin.test.BeforeTest
 import mozilla.components.compose.base.theme.Theme
-import mozilla.components.service.nimbus.messaging.Message
-import mozilla.components.service.nimbus.messaging.MessageData
-import mozilla.components.service.nimbus.messaging.SettingsVpnMessageConfig
+import mozilla.components.service.nimbus.messaging.MessageAction
+import mozilla.components.service.nimbus.messaging.SettingsVpnCardContent
 import mozilla.components.service.nimbus.messaging.types.VpnSettingsMessage
 import mozilla.components.support.test.robolectric.testContext
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mozilla.experiments.nimbus.NullVariables
-import org.mozilla.experiments.nimbus.StringHolder
 import org.mozilla.fenix.theme.FirefoxTheme
 
 private const val MESSAGE_CARD_TAG = "vpn-message-card"
@@ -138,20 +136,14 @@ class IPProtectionMessageCardTest {
         title: String,
         text: String?,
         actionLabel: String? = null,
-    ): VpnSettingsMessage {
-        val data =
-            MessageData(
-                title = StringHolder(null, title),
-                text = StringHolder(null, text ?: "VPN_MESSAGE_EMPTY_BODY"),
-                buttonLabel = actionLabel?.let { StringHolder(null, actionLabel) },
-                settingsVpnConfig = SettingsVpnMessageConfig(titleArgs = emptyList()),
-            )
-        return VpnSettingsMessage.createFrom(
-            Message(
-                id = "id",
-                data = data,
-                metadata = Message.Metadata(id = "id"),
+    ): VpnSettingsMessage =
+        VpnSettingsMessage.createFrom(
+            SettingsVpnCardContent(
+                title = title,
+                titleArgs = emptyList(),
+                text = text ?: "VPN_MESSAGE_EMPTY_BODY",
+                buttonLabel = actionLabel,
+                messageAction = MessageAction(action = ""),
             )
         )!!
-    }
 }

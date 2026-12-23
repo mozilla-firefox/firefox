@@ -8,7 +8,7 @@ import androidx.compose.runtime.Composable
 import mozilla.components.service.nimbus.messaging.MessageAction
 import org.mozilla.fenix.components.appstate.AppState
 import org.mozilla.fenix.compose.MessageCardState
-import org.mozilla.fenix.messaging.FenixMessageSurfaceId
+import org.mozilla.fenix.messaging.FenixMessageSurfaces
 import org.mozilla.fenix.termsofuse.store.PrivacyNoticeBannerState
 
 /**
@@ -42,15 +42,15 @@ data class NimbusMessageState(
             if (privacyNoticeBannerState.visible) {
                 return null
             }
-            return appState.messaging.messageToShow[FenixMessageSurfaceId.HOMESCREEN]?.let {
+            return appState.messaging.messageToShow(FenixMessageSurfaces.HOMESCREEN)?.let {
                 NimbusMessageState(
                     cardState =
                         MessageCardState.build(
-                            message = it,
+                            content = it.content,
                             wallpaperState = appState.wallpaperState,
                         ),
                     messageId = it.id,
-                    action = it.messageAction,
+                    action = it.content.messageAction,
                 )
             }
         }

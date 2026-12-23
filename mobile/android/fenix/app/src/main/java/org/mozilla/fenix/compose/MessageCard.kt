@@ -19,7 +19,7 @@ import mozilla.components.compose.base.Banner
 import mozilla.components.compose.base.BannerColors
 import mozilla.components.compose.base.theme.PreviewThemeProvider
 import mozilla.components.compose.base.theme.Theme
-import mozilla.components.service.nimbus.messaging.Message
+import mozilla.components.service.nimbus.messaging.HomescreenCardContent
 import org.mozilla.fenix.R
 import org.mozilla.fenix.home.fake.FakeHomepagePreview
 import org.mozilla.fenix.theme.FirefoxTheme
@@ -136,19 +136,19 @@ data class MessageCardState(
     companion object {
 
         /**
-         * Builds a new [MessageCardState] from a [Message] and the current [WallpaperState].
+         * Builds a new [MessageCardState] from a [HomescreenCardContent] and the current [WallpaperState].
          *
-         * @param message [Message] to be displayed.
+         * @param content [HomescreenCardContent] to be displayed.
          * @param wallpaperState [WallpaperState] specifying the colors to be used.
          */
         @Composable
-        fun build(message: Message, wallpaperState: WallpaperState): MessageCardState {
+        fun build(content: HomescreenCardContent, wallpaperState: WallpaperState): MessageCardState {
             val bannerColors = BannerColors.bannerColors(backgroundColor = wallpaperState.cardBackgroundColor)
 
             return MessageCardState(
-                messageText = message.text,
-                titleText = message.title,
-                buttonText = message.buttonLabel,
+                messageText = content.text,
+                titleText = content.title,
+                buttonText = content.buttonLabel,
                 bannerColors = bannerColors,
             )
         }

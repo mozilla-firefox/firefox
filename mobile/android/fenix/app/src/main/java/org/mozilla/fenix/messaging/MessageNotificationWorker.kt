@@ -29,6 +29,9 @@ import kotlinx.coroutines.withTimeoutOrNull
 import mozilla.components.service.nimbus.NimbusApi
 import mozilla.components.service.nimbus.messaging.FxNimbusMessaging
 import mozilla.components.service.nimbus.messaging.Message
+import mozilla.components.service.nimbus.messaging.NotificationContent
+import mozilla.components.service.nimbus.messaging.TypedMessage
+import mozilla.components.service.nimbus.messaging.getNextMessage
 import mozilla.components.support.base.ids.SharedIdsHelper
 import mozilla.components.support.base.log.logger.Logger
 import mozilla.components.support.utils.BootUtils
@@ -90,7 +93,8 @@ class MessageNotificationWorker(
 
         val messaging = nimbus.messaging
 
-        val nextMessage = messaging.getNextMessage(FenixMessageSurfaceId.NOTIFICATION) ?: return Result.success()
+        val (nextMessage, notification) =
+            messaging.getNextMessage(FenixMessageSurfaces.NOTIFICATION) ?: return Result.success()
 
         val currentBootUniqueIdentifier = BootUtils.getBootIdentifier(context)
         //  Device has NOT been power cycled.
@@ -106,7 +110,7 @@ class MessageNotificationWorker(
             SharedIdsHelper.getIdForTag(context, nextMessage.id),
             buildNotification(
                 context,
-                nextMessage,
+                notification,
             ),
         )
 
@@ -115,16 +119,16 @@ class MessageNotificationWorker(
 
     private fun buildNotification(
         context: Context,
-        message: Message,
+        message: TypedMessage<*, NotificationContent>,
     ): Notification {
-        val onClickPendingIntent = createOnClickPendingIntent(context, message)
-        val onDismissPendingIntent = createOnDismissPendingIntent(context, message)
+        val onClickPendingIntent = createOnClickPendingIntent(context, message.id)
+        val onDismissPendingIntent = createOnDismissPendingIntent(context, message.id)
 
         return createBaseNotification(
             context,
             ensureMarketingChannelExists(context),
-            message.title,
-            message.text,
+            message.content.title,
+            message.content.text,
             onClickPendingIntent,
             onDismissPendingIntent,
             true,
@@ -133,10 +137,10 @@ class MessageNotificationWorker(
 
     private fun createOnClickPendingIntent(
         context: Context,
-        message: Message,
+        messageId: String,
     ): PendingIntent {
         val intent = Intent(context, NotificationClickedReceiverActivity::class.java)
-        intent.putExtra(CLICKED_MESSAGE_ID, message.id)
+        intent.putExtra(CLICKED_MESSAGE_ID, messageId)
         intent.addFlags(Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS)
 
         // Activity intent.
@@ -150,10 +154,10 @@ class MessageNotificationWorker(
 
     private fun createOnDismissPendingIntent(
         context: Context,
-        message: Message,
+        messageId: String,
     ): PendingIntent {
         val intent = Intent(context, NotificationDismissedService::class.java)
-        intent.putExtra(DISMISSED_MESSAGE_ID, message.id)
+        intent.putExtra(DISMISSED_MESSAGE_ID, messageId)
 
         // Service intent.
         return PendingIntent.getService(
@@ -333,7 +337,8 @@ class NotificationClickedReceiverActivity : ComponentActivity() {
                     messaging.getMessage(messageId)
                 }
 
-            if (message != null) {
+            val notification = message?.let { FenixMessageSurfaces.NOTIFICATION.decoder.decode(it) }
+            if (message != null && notification != null) {
                 withContext(Dispatchers.IO) {
                     // Update message as 'clicked'.
                     messaging.onMessageClicked(message)
@@ -344,7 +349,7 @@ class NotificationClickedReceiverActivity : ComponentActivity() {
                     messaging.getIntentForMessageAction(
                         message.id,
                         MessageController.ActionName.PRIMARY_BUTTON.value,
-                        message.messageAction,
+                        notification.content.messageAction,
                     )
                 if (intent != null) {
                     intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)

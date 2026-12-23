@@ -238,6 +238,7 @@ import org.mozilla.fenix.ext.secure
 import org.mozilla.fenix.ext.tabClosedUndoMessage
 import org.mozilla.fenix.ipprotection.recordProxyUnavailable
 import org.mozilla.fenix.messaging.FenixMessageSurfaceId
+import org.mozilla.fenix.messaging.FenixMessageSurfaces
 import org.mozilla.fenix.messaging.MessagingFeature
 import org.mozilla.fenix.messaging.MicrosurveyMessageController
 import org.mozilla.fenix.microsurvey.ui.MicrosurveyRequestPrompt
@@ -2149,9 +2150,10 @@ abstract class BaseBrowserFragment :
                             Column {
                                 val microsurveyState by
                                     context.components.appStore.observeAsComposableState(
-                                        { it.messaging.messageToShow[FenixMessageSurfaceId.MICROSURVEY]?.id },
+                                        { it.messaging.messageToShow(FenixMessageSurfaces.MICROSURVEY)?.id },
                                         {
-                                            it.messaging.messageToShow[FenixMessageSurfaceId.MICROSURVEY]
+                                            it.messaging
+                                                .messageToShow(FenixMessageSurfaces.MICROSURVEY)
                                                 ?.toMicrosurveyUIData()
                                         },
                                     )
@@ -2227,7 +2229,7 @@ abstract class BaseBrowserFragment :
     private fun listenForMicrosurveyMessage(context: Context) {
         var wasMicrosurveyVisible = isMicrosurveyPromptVisible()
         binding.root.consumeFrom(context.components.appStore, viewLifecycleOwner) { state ->
-            val isMicrosurveyVisible = state.messaging.messageToShow[FenixMessageSurfaceId.MICROSURVEY] != null
+            val isMicrosurveyVisible = state.messaging.messageToShow(FenixMessageSurfaces.MICROSURVEY) != null
             if (isMicrosurveyVisible && _bottomToolbarContainerView == null) {
                 initializeMicrosurveyPrompt()
             } else if (isMicrosurveyVisible != wasMicrosurveyVisible) {

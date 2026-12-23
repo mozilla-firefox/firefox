@@ -175,6 +175,7 @@ import org.mozilla.fenix.ipprotection.store.Surface as IPProtectionSurface
 import org.mozilla.fenix.ipprotection.ui.IPProtectionBottomSheetFragment
 import org.mozilla.fenix.messaging.DefaultMessageController
 import org.mozilla.fenix.messaging.FenixMessageSurfaceId
+import org.mozilla.fenix.messaging.FenixMessageSurfaces
 import org.mozilla.fenix.messaging.MessagingFeature
 import org.mozilla.fenix.messaging.MicrosurveyMessageController
 import org.mozilla.fenix.microsurvey.ui.MicrosurveyRequestPrompt
@@ -705,7 +706,7 @@ class HomeFragment : Fragment(), UserInteractionHandler, OnLongPressedListener {
                 val isToolbarAtTop = settings.toolbarPosition == ToolbarPosition.TOP
                 val captureToolbarBounds = remember { isToolbarSwipeToSwitchTabsEnabled() }
 
-                val microsurveyMessage = appState.value.messaging.messageToShow[FenixMessageSurfaceId.MICROSURVEY]
+                val microsurveyMessage = appState.value.messaging.messageToShow(FenixMessageSurfaces.MICROSURVEY)
                 val microsurveyUIData = remember(microsurveyMessage?.id) { microsurveyMessage?.toMicrosurveyUIData() }
 
                 val microsurveyVisible =

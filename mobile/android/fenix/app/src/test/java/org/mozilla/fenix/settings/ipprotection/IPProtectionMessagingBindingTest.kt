@@ -28,17 +28,24 @@ import mozilla.components.feature.ipprotection.store.state.EligibilityStatus
 import mozilla.components.feature.ipprotection.store.state.IPProtectionState
 import mozilla.components.feature.ipprotection.store.state.ProxyStatus
 import mozilla.components.service.nimbus.messaging.Message
+import mozilla.components.service.nimbus.messaging.MessageAction
 import mozilla.components.service.nimbus.messaging.MessageData
 import mozilla.components.service.nimbus.messaging.MessageSurfaceId
+import mozilla.components.service.nimbus.messaging.SettingsVpnCardContent
 import mozilla.components.service.nimbus.messaging.StyleData
+import mozilla.components.service.nimbus.messaging.TypedMessage
 import mozilla.components.support.test.middleware.CaptureActionsMiddleware
+import mozilla.components.support.test.robolectric.testContext
+import org.junit.Before
 import org.junit.runner.RunWith
+import org.mozilla.experiments.nimbus.NullVariables
 import org.mozilla.fenix.components.AppStore
 import org.mozilla.fenix.components.appstate.AppAction
 import org.mozilla.fenix.components.appstate.AppAction.MessagingAction.Evaluate
 import org.mozilla.fenix.components.appstate.AppAction.MessagingAction.UpdateMessageToShow
 import org.mozilla.fenix.components.appstate.AppState
 import org.mozilla.fenix.messaging.FenixMessageSurfaceId
+import org.mozilla.fenix.messaging.FenixMessageSurfaces
 
 @RunWith(AndroidJUnit4::class)
 class IPProtectionMessagingBindingTest {
@@ -46,6 +53,12 @@ class IPProtectionMessagingBindingTest {
     private val testDispatcher = StandardTestDispatcher()
     private val captureActions = CaptureActionsMiddleware<AppState, AppAction>()
     private val vpnMessage = createMessage(FenixMessageSurfaceId.SETTINGS_VPN)
+    private val noAction = MessageAction()
+
+    @Before
+    fun setup() {
+        NullVariables.instance.setContext(testContext)
+    }
 
     @Test
     fun `GIVEN binding is started, WHEN user is using GPI, service is Ready and there is no account, THEN the surface is evaluated`() =
@@ -299,7 +312,7 @@ class IPProtectionMessagingBindingTest {
             appStore.dispatch(UpdateMessageToShow(vpnMessage))
             testScheduler.advanceUntilIdle()
 
-            assertEquals(vpnMessage, controller.message.value)
+            assertEquals(decodeVpnMessage().withoutAction(), controller.message.value.withoutAction())
         }
 
     @Test
@@ -331,13 +344,13 @@ class IPProtectionMessagingBindingTest {
             runCurrent()
             appStore.dispatch(UpdateMessageToShow(vpnMessage))
             runCurrent()
-            assertEquals(vpnMessage, controller.message.value)
+            assertEquals(decodeVpnMessage().withoutAction(), controller.message.value.withoutAction())
 
             controller.stop()
             appStore.dispatch(UpdateMessageToShow(replacementMessage))
             runCurrent()
 
-            assertEquals(vpnMessage, controller.message.value)
+            assertEquals(decodeVpnMessage().withoutAction(), controller.message.value.withoutAction())
         }
 
     @Test
@@ -390,6 +403,12 @@ class IPProtectionMessagingBindingTest {
             iPProtectionStore = ipProtectionStore,
             mainDispatcher = testDispatcher,
         )
+
+    private fun decodeVpnMessage() = requireNotNull(FenixMessageSurfaces.SETTINGS_VPN.decoder.decode(vpnMessage))
+
+    // `MessageAction` has no `equals`, so the tests compare the messages without their actions.
+    private fun TypedMessage<*, SettingsVpnCardContent>?.withoutAction() =
+        this?.let { TypedMessage(it.id, it.surfaceOptions, it.content.copy(messageAction = noAction)) }
 
     private fun createMessage(surface: MessageSurfaceId, id: String = surface): Message =
         Message(

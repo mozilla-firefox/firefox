@@ -8,12 +8,12 @@ import mozilla.components.support.utils.ext.pixelSizeFor
 import org.mozilla.fenix.R
 import org.mozilla.fenix.browser.BaseBrowserFragment
 import org.mozilla.fenix.components.toolbar.ToolbarPosition
-import org.mozilla.fenix.messaging.FenixMessageSurfaceId
+import org.mozilla.fenix.messaging.FenixMessageSurfaces
 
 /** Returns true if the microsurvey prompt is shown above the bottom toolbar. */
 internal fun BaseBrowserFragment.isMicrosurveyPromptVisible(): Boolean =
     requireComponents.settings.microsurveyFeatureEnabled &&
-        requireComponents.appStore.state.messaging.messageToShow[FenixMessageSurfaceId.MICROSURVEY] != null
+        requireComponents.appStore.state.messaging.messageToShow(FenixMessageSurfaces.MICROSURVEY) != null
 
 /**
  * Returns the height of the bottom toolbar.

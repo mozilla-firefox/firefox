@@ -38,7 +38,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -81,12 +80,12 @@ import mozilla.components.feature.ipprotection.store.state.Uninitialized
 import mozilla.components.feature.ipprotection.store.state.UsageQuota
 import mozilla.components.feature.ipprotection.store.state.gigabytes
 import mozilla.components.feature.ipprotection.store.state.ipProtectionStatus
-import mozilla.components.service.nimbus.messaging.Message
-import mozilla.components.service.nimbus.messaging.MessageData
+import mozilla.components.service.nimbus.messaging.MessageAction
+import mozilla.components.service.nimbus.messaging.NoSurfaceOptions
+import mozilla.components.service.nimbus.messaging.SettingsVpnCardContent
+import mozilla.components.service.nimbus.messaging.TypedMessage
 import mozilla.components.service.nimbus.messaging.types.VpnSettingsMessage
 import mozilla.components.ui.icons.R as iconsR
-import org.mozilla.experiments.nimbus.NullVariables
-import org.mozilla.experiments.nimbus.StringHolder
 import org.mozilla.fenix.R
 import org.mozilla.fenix.compose.settings.SettingsSectionHeader
 import org.mozilla.fenix.messaging.MessageController
@@ -133,7 +132,7 @@ fun IPProtectionScreen(
     onNavigateBack: () -> Unit,
     onLocationClicked: () -> Unit,
     isLocationSelectionEnabled: Boolean = false,
-    message: Message? = null,
+    message: TypedMessage<*, SettingsVpnCardContent>? = null,
     messageController: MessageController,
 ) {
     val screenTitle = stringResource(R.string.ip_protection_settings_title)
@@ -273,7 +272,7 @@ private fun DataLimitSection(
     isDataLimitReached: Boolean,
     quota: UsageQuota.Metered,
     onLearnMoreClick: () -> Unit,
-    message: Message? = null,
+    message: TypedMessage<*, SettingsVpnCardContent>? = null,
     messageController: MessageController,
 ) {
     Column(
@@ -350,14 +349,14 @@ private fun DataLimitSection(
 }
 
 @Composable
-private fun MessageCard(message: Message, messageController: MessageController) {
+private fun MessageCard(message: TypedMessage<*, SettingsVpnCardContent>, messageController: MessageController) {
     val feature = FxNimbus.features.ipProtection.value()
     val locale = LocalLocale.current
     val numberFormat = remember(locale) { NumberFormat.getIntegerInstance(locale.platformLocale) }
 
     val vpnMessage =
         VpnSettingsMessage.createFrom(
-            message = message,
+            content = message.content,
             locale = locale.platformLocale,
             titleArgsReplacements =
                 buildMap {
@@ -385,7 +384,7 @@ private fun MessageCard(message: Message, messageController: MessageController) 
             messageController.onMessagePressed(
                 message.id,
                 MessageController.ActionName.PRIMARY_BUTTON,
-                message.messageAction,
+                message.content.messageAction,
             )
         },
         onDismiss = { messageController.onMessageDismissed(message.id) },
@@ -759,7 +758,6 @@ private fun IPProtectionScreenConnectingPreview(@PreviewParameter(PreviewThemePr
 @FlexibleWindowPreview
 @Composable
 private fun IPProtectionScreenMessagePreview(@PreviewParameter(PreviewThemeProvider::class) theme: Theme) {
-    NullVariables.instance.setContext(LocalContext.current)
     FirefoxTheme(theme = theme) {
         IPProtectionScreen(
             state =
@@ -776,14 +774,17 @@ private fun IPProtectionScreenMessagePreview(@PreviewParameter(PreviewThemeProvi
             snackbarHostState = SnackbarHostState(),
             promoDate = null,
             message =
-                Message(
+                TypedMessage(
                     id = "id",
-                    data =
-                        MessageData(
-                            title = StringHolder(null, "Boost your VPN data limit to 50 GB"),
-                            buttonLabel = StringHolder(null, "Sign in"),
+                    surfaceOptions = NoSurfaceOptions,
+                    content =
+                        SettingsVpnCardContent(
+                            title = "Boost your VPN data limit to 50 GB",
+                            titleArgs = emptyList(),
+                            text = "",
+                            buttonLabel = "Sign in",
+                            messageAction = MessageAction(action = ""),
                         ),
-                    metadata = Message.Metadata(id = "id"),
                 ),
             onVpnToggle = {},
             onLearnMoreClick = {},

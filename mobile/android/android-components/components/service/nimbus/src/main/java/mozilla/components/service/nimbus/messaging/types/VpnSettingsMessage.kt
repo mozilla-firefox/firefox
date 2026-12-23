@@ -4,13 +4,12 @@
 
 package mozilla.components.service.nimbus.messaging.types
 
-import java.util.Collections.emptyList
 import java.util.IllegalFormatException
 import java.util.Locale
-import mozilla.components.service.nimbus.messaging.Message
+import mozilla.components.service.nimbus.messaging.SettingsVpnCardContent
 
 /**
- * Wrapper type around a [Message] specific for VPN Settings.
+ * The [SettingsVpnCardContent] of a message, formatted for the VPN settings.
  *
  * This message type exists because the default nimbus misses some specific use-cases for this message:
  * - An optional "text" - to handle this, we use a known [EMPTY_VPN_MESSAGE_BODY] text.
@@ -34,29 +33,26 @@ private constructor(
     companion object {
 
         /**
-         * Creates a VpnSettings message from a nimbus message, and a map of replacements for the title.
+         * Creates a VpnSettings message from the content of a nimbus message, and a map of replacements for the title.
          *
          * Returns `null` if the title is missing or blank after formatting, or if formatting fails.
          *
-         * @param message Original nimbus message.
+         * @param content The content of the original nimbus message.
          * @param locale The locale for formatting the message.
          * @param titleArgsReplacements A map of replacement values for the title arguments specified in the original
          *   message definition. E.g `fxa_data_limit_gb` to a value provided by the app (e.g 50) - ends up getting
          *   substituted in the original title text.
          */
         fun createFrom(
-            message: Message,
+            content: SettingsVpnCardContent,
             locale: Locale = Locale.getDefault(),
             titleArgsReplacements: Map<String, Any> = emptyMap(),
         ): VpnSettingsMessage? {
-            val originalTitle = message.title
-            val originalTitleArguments = message.data.settingsVpnConfig?.titleArgs ?: emptyList()
-
-            val title = formatTitle(originalTitle, originalTitleArguments, titleArgsReplacements, locale) ?: return null
+            val title = formatTitle(content.title, content.titleArgs, titleArgsReplacements, locale) ?: return null
             if (title.isBlank()) return null
 
-            val text = message.text.takeUnless { it == EMPTY_VPN_MESSAGE_BODY || it.isBlank() }
-            val actionText = message.data.buttonLabel?.takeUnless { it.isBlank() }
+            val text = content.text.takeUnless { it == EMPTY_VPN_MESSAGE_BODY || it.isBlank() }
+            val actionText = content.buttonLabel?.takeUnless { it.isBlank() }
 
             return VpnSettingsMessage(
                 title = title,

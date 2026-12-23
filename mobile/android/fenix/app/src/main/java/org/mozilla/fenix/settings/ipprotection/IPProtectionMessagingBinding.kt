@@ -13,7 +13,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -26,10 +25,13 @@ import mozilla.components.feature.ipprotection.store.state.IPProtectionState
 import mozilla.components.feature.ipprotection.store.state.IPProtectionStatus
 import mozilla.components.feature.ipprotection.store.state.ipProtectionStatus
 import mozilla.components.lib.state.helpers.AbstractBinding
-import mozilla.components.service.nimbus.messaging.Message
+import mozilla.components.service.nimbus.messaging.SettingsVpnCardContent
+import mozilla.components.service.nimbus.messaging.TypedMessage
 import org.mozilla.fenix.components.AppStore
 import org.mozilla.fenix.components.appstate.AppAction.MessagingAction
 import org.mozilla.fenix.messaging.FenixMessageSurfaceId
+import org.mozilla.fenix.messaging.FenixMessageSurfaces
+import org.mozilla.fenix.messaging.messageFlow
 
 /**
  * Binds the [AppStore] Nimbus messages to [IPProtectionStore] while the VPN settings surface is available.
@@ -45,7 +47,7 @@ class IPProtectionMessagingBinding(
 ) : AbstractBinding<IPProtectionState>(iPProtectionStore, mainDispatcher) {
 
     /** Messages eligible to be shown on the IP Protection screen */
-    val message: StateFlow<Message?>
+    val message: StateFlow<TypedMessage<*, SettingsVpnCardContent>?>
         field = MutableStateFlow(null)
 
     override suspend fun onState(flow: Flow<IPProtectionState>) {
@@ -74,12 +76,9 @@ class IPProtectionMessagingBinding(
     }
 
     private suspend fun observeIpProtectionMessages() {
-        appStore.stateFlow
-            .map { it.messaging.messageToShow[FenixMessageSurfaceId.SETTINGS_VPN] }
-            .distinctUntilChangedBy { it?.id }
-            .collect { vpnMessage ->
-                message.value = vpnMessage
-            }
+        appStore.messageFlow(FenixMessageSurfaces.SETTINGS_VPN).collect { vpnMessage ->
+            message.value = vpnMessage
+        }
     }
 
     /**

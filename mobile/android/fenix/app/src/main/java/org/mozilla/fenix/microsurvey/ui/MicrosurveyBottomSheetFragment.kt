@@ -23,6 +23,7 @@ import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import kotlinx.coroutines.launch
 import org.mozilla.fenix.ext.openToBrowser
 import org.mozilla.fenix.ext.requireComponents
+import org.mozilla.fenix.messaging.FenixMessageSurfaces
 import org.mozilla.fenix.messaging.MicrosurveyMessageController
 import org.mozilla.fenix.microsurvey.ui.ext.MicrosurveyUIData
 import org.mozilla.fenix.microsurvey.ui.ext.toMicrosurveyUIData
@@ -57,7 +58,10 @@ class MicrosurveyBottomSheetFragment : BottomSheetDialogFragment() {
         val microsurveyId = args.microsurveyId
 
         lifecycleScope.launch {
-            microsurveyUIData = messaging.getMessage(microsurveyId)?.toMicrosurveyUIData()
+            microsurveyUIData =
+                messaging.getMessage(microsurveyId)?.let {
+                    FenixMessageSurfaces.MICROSURVEY.decoder.decode(it)?.toMicrosurveyUIData()
+                }
         }
     }
 

@@ -80,6 +80,7 @@ import mozilla.components.feature.search.BrowserStoreSearchAdapter
 import mozilla.components.lib.crash.Crash
 import mozilla.components.lib.crash.store.CrashAction
 import mozilla.components.service.fxa.sync.SyncReason
+import mozilla.components.service.nimbus.messaging.getNextMessage
 import mozilla.components.support.base.feature.ActivityResultHandler
 import mozilla.components.support.base.feature.UserInteractionHandler
 import mozilla.components.support.base.feature.UserInteractionOnBackPressedCallback
@@ -179,7 +180,7 @@ import org.mozilla.fenix.home.intent.SpeechProcessingIntentProcessor
 import org.mozilla.fenix.home.intent.StartSearchIntentProcessor
 import org.mozilla.fenix.home.topsites.DefaultPinnedSitesBinding
 import org.mozilla.fenix.ipprotection.store.IPProtectionInfoPrompter
-import org.mozilla.fenix.messaging.FenixMessageSurfaceId
+import org.mozilla.fenix.messaging.FenixMessageSurfaces
 import org.mozilla.fenix.messaging.MessageController
 import org.mozilla.fenix.messaging.MessageNotificationWorker
 import org.mozilla.fenix.nimbus.FxNimbus
@@ -1842,17 +1843,17 @@ open class HomeActivity : LocaleAwareAppCompatActivity(), NavHostActivity, Crash
 
     private suspend fun showFullscreenMessageIfNeeded(context: Context) {
         val messaging = context.components.nimbus.messaging
-        val nextMessage = messaging.getNextMessage(FenixMessageSurfaceId.SURVEY) ?: return
+        val (nextMessage, survey) = messaging.getNextMessage(FenixMessageSurfaces.SURVEY) ?: return
         val researchSurfaceDialogFragment =
             ResearchSurfaceDialogFragment.newInstance(
-                keyMessageText = nextMessage.text,
-                keyAcceptButtonText = nextMessage.buttonLabel,
+                keyMessageText = survey.content.text,
+                keyAcceptButtonText = survey.content.buttonLabel,
                 keyDismissButtonText = null,
             )
 
         researchSurfaceDialogFragment.onAccept = {
             val actionName = MessageController.ActionName.PRIMARY_BUTTON.value
-            messaging.getIntentForMessageAction(nextMessage.id, actionName, nextMessage.messageAction)?.let {
+            messaging.getIntentForMessageAction(nextMessage.id, actionName, survey.content.messageAction)?.let {
                 processIntent(it)
             }
             components.appStore.dispatch(AppAction.MessagingAction.MessageClicked(nextMessage.id, actionName))

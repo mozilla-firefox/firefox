@@ -5,14 +5,14 @@
 package org.mozilla.fenix.microsurvey.ui.ext
 
 import androidx.annotation.DrawableRes
-import mozilla.components.service.nimbus.messaging.Message
 import mozilla.components.service.nimbus.messaging.MicrosurveyAnswer
-import mozilla.components.service.nimbus.messaging.MicrosurveyConfig
+import mozilla.components.service.nimbus.messaging.MicrosurveyContent
 import mozilla.components.service.nimbus.messaging.MicrosurveyOrdering
+import mozilla.components.service.nimbus.messaging.TypedMessage
 import mozilla.components.ui.icons.R as iconsR
 
 /**
- * UI model for [MicrosurveyConfig].
+ * UI model for [MicrosurveyContent].
  *
  * @property id Unique identifier of the microsurvey.
  * @property promptTitle The title to display on the 'prompt'.
@@ -33,44 +33,34 @@ data class MicrosurveyUIData(
 )
 
 /**
- * @returns a [MicrosurveyUIData] derived from the given [Message]. [MicrosurveyUIData.answers] are in randomized or
- *   pinned randomized order, specified by [MicrosurveyConfig.answerOrderingType].
+ * @returns a [MicrosurveyUIData] derived from the given microsurvey message. [MicrosurveyUIData.answers] are in
+ *   randomized or pinned randomized order, specified by [MicrosurveyContent.answerOrderingType].
  */
-fun Message.toMicrosurveyUIData() =
-    if (hasValidMicrosurveyConfig()) {
-        MicrosurveyUIData(
-            id = id,
-            // title null checked in hasValidMicrosurveyConfig
-            promptTitle = title!!,
-            // microsurvey null checked in hasValidMicrosurveyConfig
-            icon = microsurvey!!.icon?.resourceId ?: iconsR.drawable.mozac_ic_lightbulb_24,
-            question = text,
-            // microsurvey null checked in hasValidMicrosurveyConfig
-            answers = microsurvey!!.toOrderedAnswers(),
-            utmContent = microsurvey?.utmContent,
-            maxNumberLines = microsurvey!!.maxNumberLines,
-        )
-    } else {
-        null
-    }
+fun TypedMessage<*, MicrosurveyContent>.toMicrosurveyUIData() =
+    MicrosurveyUIData(
+        id = id,
+        promptTitle = content.title,
+        icon = content.icon?.resourceId ?: iconsR.drawable.mozac_ic_lightbulb_24,
+        question = content.question,
+        answers = content.toOrderedAnswers(),
+        utmContent = content.utmContent,
+        maxNumberLines = content.maxNumberLines,
+    )
 
-private fun Message.hasValidMicrosurveyConfig() =
-    title != null && microsurvey != null && microsurvey!!.answers.isNotEmpty()
-
-/** @return a list of text answers derived from the given [MicrosurveyConfig.answers] in randomized order. */
-private fun MicrosurveyConfig.toRandomizedAnswers() = answers.shuffled().map { it.text }
+/** @return a list of text answers derived from the given [MicrosurveyContent.answers] in randomized order. */
+private fun MicrosurveyContent.toRandomizedAnswers() = answers.shuffled().map { it.text }
 
 /**
- * @return a list of text answers derived from the given [MicrosurveyConfig.answers], where answers with a
+ * @return a list of text answers derived from the given [MicrosurveyContent.answers], where answers with a
  *   [MicrosurveyAnswer.ordering] greater than 0 are pinned to the top in ascending order and the remaining answers are
  *   randomized. E.g. 1 will be the first/top item, 2 will be next, followed by randomized 0s.
  */
-private fun MicrosurveyConfig.toPinnedRandomizedAnswers(): List<String> {
+private fun MicrosurveyContent.toPinnedRandomizedAnswers(): List<String> {
     val (pinned, unpinned) = answers.partition { it.ordering > 0 }
     return (pinned.sortedBy { it.ordering } + unpinned.shuffled()).map { it.text }
 }
 
-private fun MicrosurveyConfig.toOrderedAnswers() =
+private fun MicrosurveyContent.toOrderedAnswers() =
     when (answerOrderingType) {
         MicrosurveyOrdering.PINNED_RANDOMIZED -> toPinnedRandomizedAnswers()
         MicrosurveyOrdering.RANDOMIZED -> toRandomizedAnswers()

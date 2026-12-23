@@ -18,6 +18,7 @@ import org.junit.runner.RunWith
 import org.mozilla.experiments.nimbus.NullVariables
 import org.mozilla.experiments.nimbus.StringHolder
 import org.mozilla.fenix.R
+import org.mozilla.fenix.messaging.FenixMessageSurfaces
 import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)
@@ -61,7 +62,7 @@ class MicrosurveyUIDataTest {
                 utmContent = "test utm content",
                 maxNumberLines = 2,
             )
-        val actual = message.toMicrosurveyUIData()
+        val actual = message.toUIData()
         assertEquals(expected.copy(answers = emptyList()), actual?.copy(answers = emptyList()))
         assertEquals(answersText.sorted(), actual?.answers?.sorted())
     }
@@ -81,7 +82,7 @@ class MicrosurveyUIDataTest {
             )
         val message = createTestMessage(messageData)
 
-        val actual = message.toMicrosurveyUIData()
+        val actual = message.toUIData()
         assertEquals(null, actual)
     }
 
@@ -94,7 +95,7 @@ class MicrosurveyUIDataTest {
             )
         val message = createTestMessage(messageData)
 
-        val actual = message.toMicrosurveyUIData()
+        val actual = message.toUIData()
         assertEquals(null, actual)
     }
 
@@ -114,7 +115,7 @@ class MicrosurveyUIDataTest {
             )
         val message = createTestMessage(messageData)
 
-        val actual = message.toMicrosurveyUIData()
+        val actual = message.toUIData()
         assertEquals(null, actual)
     }
 
@@ -143,7 +144,7 @@ class MicrosurveyUIDataTest {
                 utmContent = "test utm content",
                 maxNumberLines = 2,
             )
-        val actual = message.toMicrosurveyUIData()
+        val actual = message.toUIData()
         assertEquals(expected.copy(answers = emptyList()), actual?.copy(answers = emptyList()))
         assertEquals(answersText.sorted(), actual?.answers?.sorted())
     }
@@ -173,7 +174,7 @@ class MicrosurveyUIDataTest {
                 utmContent = null,
                 maxNumberLines = 2,
             )
-        val actual = message.toMicrosurveyUIData()
+        val actual = message.toUIData()
         assertEquals(expected.copy(answers = emptyList()), actual?.copy(answers = emptyList()))
         assertEquals(answersText.sorted(), actual?.answers?.sorted())
     }
@@ -201,12 +202,14 @@ class MicrosurveyUIDataTest {
             )
         val message = createTestMessage(messageData)
 
-        val actual = message.toMicrosurveyUIData()
+        val actual = message.toUIData()
 
         assertEquals(5, actual?.answers?.size)
         assertEquals(listOf("a", "b", "c"), actual?.answers?.subList(0, 3))
         assertEquals(setOf("d", "e"), actual?.answers?.subList(3, 5)?.toSet())
     }
+
+    private fun Message.toUIData() = FenixMessageSurfaces.MICROSURVEY.decoder.decode(this)?.toMicrosurveyUIData()
 
     private fun createTestMessage(messageData: MessageData) =
         Message(

@@ -5,8 +5,8 @@
 package mozilla.components.service.nimbus.messaging.types
 
 import java.util.Locale
-import mozilla.components.service.nimbus.messaging.Message
 import mozilla.components.service.nimbus.messaging.MessageData
+import mozilla.components.service.nimbus.messaging.SettingsVpnCardContent
 import mozilla.components.service.nimbus.messaging.SettingsVpnMessageConfig
 import mozilla.components.support.test.robolectric.testContext
 import org.junit.Assert.assertEquals
@@ -27,8 +27,8 @@ class VpnSettingsMessageTest {
 
     @Test
     fun `WHEN the message is valid THEN createFrom formats the title and preserves the other fields`() {
-        val message =
-            createMessage(
+        val content =
+            createContent(
                 MessageData(
                     title = StringHolder(null, "%s GB of VPN data."),
                     text = StringHolder(null, "Protect your connection"),
@@ -40,7 +40,7 @@ class VpnSettingsMessageTest {
         val vpnMessage =
             requireNotNull(
                 VpnSettingsMessage.createFrom(
-                    message,
+                    content,
                     locale = Locale.US,
                     titleArgsReplacements = mapOf("fxa_data_limit_gb" to "50"),
                 )
@@ -53,108 +53,103 @@ class VpnSettingsMessageTest {
 
     @Test
     fun `WHEN the message has no title THEN createFrom returns null`() {
-        val message = createMessage(MessageData(text = StringHolder(null, "VPN message body")))
+        val content = createContent(MessageData(text = StringHolder(null, "VPN message body")))
 
-        assertNull(VpnSettingsMessage.createFrom(message))
+        assertNull(VpnSettingsMessage.createFrom(content))
     }
 
     @Test
     fun `WHEN the title is empty or whitespace only THEN createFrom returns null`() {
         for (title in listOf("", "  ")) {
-            val message = createMessage(MessageData(title = StringHolder(null, title)))
+            val content = createContent(MessageData(title = StringHolder(null, title)))
 
-            assertNull(VpnSettingsMessage.createFrom(message))
+            assertNull(VpnSettingsMessage.createFrom(content))
         }
     }
 
     @Test
     fun `WHEN title formatting produces a blank title THEN createFrom returns null`() {
-        val message =
-            createMessage(
+        val content =
+            createContent(
                 MessageData(
                     title = StringHolder(null, "%s"),
                     settingsVpnConfig = SettingsVpnMessageConfig(titleArgs = listOf("account")),
                 )
             )
 
-        assertNull(VpnSettingsMessage.createFrom(message, titleArgsReplacements = mapOf("account" to "")))
+        assertNull(VpnSettingsMessage.createFrom(content, titleArgsReplacements = mapOf("account" to "")))
     }
 
     @Test
     fun `WHEN a replacement key does not match the title argument THEN createFrom returns null`() {
-        val message =
-            createMessage(
+        val content =
+            createContent(
                 MessageData(
                     title = StringHolder(null, "%d GB of VPN data"),
                     settingsVpnConfig = SettingsVpnMessageConfig(titleArgs = listOf("fxa_data_limit_gb")),
                 )
             )
 
-        assertNull(VpnSettingsMessage.createFrom(message, titleArgsReplacements = mapOf("data_limit_gb" to 50)))
+        assertNull(VpnSettingsMessage.createFrom(content, titleArgsReplacements = mapOf("data_limit_gb" to 50)))
     }
 
     @Test
     fun `WHEN a replacement value has the wrong type THEN createFrom returns null`() {
-        val message =
-            createMessage(
+        val content =
+            createContent(
                 MessageData(
                     title = StringHolder(null, "%d GB of VPN data"),
                     settingsVpnConfig = SettingsVpnMessageConfig(titleArgs = listOf("fxa_data_limit_gb")),
                 )
             )
 
-        assertNull(VpnSettingsMessage.createFrom(message, titleArgsReplacements = mapOf("fxa_data_limit_gb" to "50")))
+        assertNull(VpnSettingsMessage.createFrom(content, titleArgsReplacements = mapOf("fxa_data_limit_gb" to "50")))
     }
 
     @Test
     fun `WHEN the button label is blank THEN action text is null`() {
-        val message =
-            createMessage(
+        val content =
+            createContent(
                 MessageData(
                     title = StringHolder(null, "Try Firefox VPN"),
                     buttonLabel = StringHolder(null, "  "),
                 )
             )
 
-        val vpnMessage = requireNotNull(VpnSettingsMessage.createFrom(message))
+        val vpnMessage = requireNotNull(VpnSettingsMessage.createFrom(content))
 
         assertNull(vpnMessage.actionText)
     }
 
     @Test
     fun `WHEN the message body is VPN_MESSAGE_EMPTY_BODY THEN text is null`() {
-        val message =
-            createMessage(
+        val content =
+            createContent(
                 MessageData(
                     title = StringHolder(null, "Try Firefox VPN"),
                     text = StringHolder(null, "VPN_MESSAGE_EMPTY_BODY"),
                 )
             )
 
-        val vpnMessage = requireNotNull(VpnSettingsMessage.createFrom(message))
+        val vpnMessage = requireNotNull(VpnSettingsMessage.createFrom(content))
 
         assertNull(vpnMessage.text)
     }
 
     @Test
     fun `WHEN the message body is whitespace only THEN text is null`() {
-        val message =
-            createMessage(
+        val content =
+            createContent(
                 MessageData(
                     title = StringHolder(null, "Try Firefox VPN"),
                     text = StringHolder(null, "  "),
                 )
             )
 
-        val vpnMessage = requireNotNull(VpnSettingsMessage.createFrom(message))
+        val vpnMessage = requireNotNull(VpnSettingsMessage.createFrom(content))
 
         assertNull(vpnMessage.text)
     }
 
-    private fun createMessage(data: MessageData) =
-        Message(
-            id = "vpn-message",
-            data = data,
-            metadata = Message.Metadata(id = "vpn-message"),
-        )
+    private fun createContent(data: MessageData) = SettingsVpnCardContent.from(data)
 }
