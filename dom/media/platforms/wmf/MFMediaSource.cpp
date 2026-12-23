@@ -582,14 +582,14 @@ MFMediaEngineStream* MFMediaSource::GetVideoStream() {
   return mVideoStream.Get();
 }
 
-MFMediaEngineStream* MFMediaSource::GetStreamByIndentifier(
+ComPtr<MFMediaEngineStream> MFMediaSource::GetStreamByIndentifier(
     DWORD aStreamId) const {
   MutexAutoLock lock(mMutex);
   if (mAudioStream && mAudioStream->DescriptorId() == aStreamId) {
-    return mAudioStream.Get();
+    return mAudioStream;
   }
   if (mVideoStream && mVideoStream->DescriptorId() == aStreamId) {
-    return mVideoStream.Get();
+    return mVideoStream;
   }
   return nullptr;
 }

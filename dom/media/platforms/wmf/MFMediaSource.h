@@ -93,7 +93,8 @@ class MFMediaSource : public Microsoft::WRL::RuntimeClass<
   MFMediaEngineStream* GetAudioStream();
   MFMediaEngineStream* GetVideoStream();
 
-  MFMediaEngineStream* GetStreamByIndentifier(DWORD aStreamId) const;
+  Microsoft::WRL::ComPtr<MFMediaEngineStream> GetStreamByIndentifier(
+      DWORD aStreamId) const;
 
 #ifdef MOZ_WMF_CDM
   void SetCDMProxy(MFCDMProxy* aCDMProxy);
