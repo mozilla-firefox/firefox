@@ -6572,7 +6572,6 @@ void nsGridContainerFrame::Tracks::InitializeItemBaselines(
     }
 
     nsIFrame* child = gridItem.mFrame;
-    uint32_t baselineTrack = kAutoLine;
     auto state = ItemState(0);
     const auto childWM = child->GetWritingMode();
 
@@ -6631,13 +6630,10 @@ void nsGridContainerFrame::Tracks::InitializeItemBaselines(
           }
         }
         if (validCombo) {
-          const GridArea& area = gridItem.mArea;
           if (alignContent == StyleAlignFlags::BASELINE) {
             state |= ItemState::eFirstBaseline | ItemState::eContentBaseline;
-            baselineTrack = area.mRows.mStart;
           } else if (alignContent == StyleAlignFlags::LAST_BASELINE) {
             state |= ItemState::eLastBaseline | ItemState::eContentBaseline;
-            baselineTrack = area.mRows.mEnd - 1;
           }
         }
       }
@@ -6659,6 +6655,7 @@ void nsGridContainerFrame::Tracks::InitializeItemBaselines(
       auto sameSideInBaselineWM =
           containerWM.ParallelAxisStartsOnSameSide(mAxis, baselineWM);
       auto baselineSharingGroup = BaselineSharingGroup::First;
+      uint32_t baselineTrack;
       if (sameSideInBaselineWM != isFirstBaseline) {
         baselineSharingGroup = BaselineSharingGroup::Last;
         state |= ItemState::eLastBaselineSharingGroup;
