@@ -69,8 +69,8 @@ LoginRecipesParent.prototype = {
   _recipesByHost: null,
 
   /**
-   * @type {object} Instance of Remote Settings client that has access to the
-   *                "password-recipes" collection
+   * @type {import("resource://services-settings/RemoteSettingsClient.sys.mjs").RemoteSettingsClient | null}
+   * Instance of Remote Settings client that has access to the "password-recipes" collection
    */
   _rsClient: null,
 

@@ -433,15 +433,6 @@ export default [
     },
   },
   {
-    // TODO(bug 2103971): give these a specific type instead of `object` in
-    // `@type`.
-    name: "rollout-jsdoc-type-object-bug2103971",
-    files: ["toolkit/components/passwordmgr/LoginRecipes.sys.mjs"],
-    rules: {
-      "jsdoc/no-restricted-syntax": "off",
-    },
-  },
-  {
     // TODO(bug 2103972): give these a specific type instead of `object` in
     // `@type`.
     name: "rollout-jsdoc-type-object-bug2103972",
