@@ -48,5 +48,19 @@ fun interface MessageDecoder<out O : MessageSurfaceOptions, out C : MessageConte
         /** Returns a [MessageDecoder] for a message surface that has no options. */
         fun <C : MessageContent> of(content: (MessageData) -> C?): MessageDecoder<NoSurfaceOptions, C> =
             of(surfaceOptions = { NoSurfaceOptions }, content = content)
+
+        /**
+         * Returns a [MessageDecoder] for a message surface that has no options and shows only one content [type]. A
+         * message with the `default` content type has the content type [type].
+         *
+         * @param type The content type that the message surface shows.
+         * @param content Returns the content of a message, or null if the message has no valid content of [type].
+         */
+        fun <C : MessageContent> of(
+            type: MessageContentType,
+            content: (MessageData) -> C?,
+        ): MessageDecoder<NoSurfaceOptions, C> = of { data ->
+            if (data.contentType(default = type) == type) content(data) else null
+        }
     }
 }

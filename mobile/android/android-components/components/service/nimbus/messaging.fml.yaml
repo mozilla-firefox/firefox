@@ -154,6 +154,12 @@ objects:
           The surface identifier for this message.
         type: SurfaceName
         default: homescreen
+      content:
+        type: MessageContentType
+        description: >
+          The type of the content of this message, which chooses the parts of this message that the surface shows. A
+          surface ignores a message with a content type that it cannot show.
+        default: default
       trigger-if-all:
         type: List<TriggerName>
         description: >
@@ -269,6 +275,20 @@ objects:
           The arguments are defined in the nimbus messages and substituted programmatically in the VpnSettingsMessage.
         default: []
 enums:
+  MessageContentType:
+    description: The types of the content of a message.
+    variants:
+      default:
+        description: The content type that the `surface` of the message shows by default. Each surface decides it.
+      homescreen-card:
+        description: A card with the `title`, the `text`, and a button with the `button-label` and the `action`.
+      notification:
+        description: A notification with the `title` and the `text`. A click on the notification does the `action`.
+      microsurvey:
+        description: A microsurvey with the `title`, the `text` as its question, and the `microsurvey-config`.
+      settings-vpn-card:
+        description: >
+          A card in the VPN settings, like `homescreen-card`, with the title arguments of the `settings-vpn-config`.
   ControlMessageBehavior:
     description: An enum to influence what should be displayed when a control message is selected.
     variants:
