@@ -832,7 +832,11 @@ where
     }
 }
 
+#[inline]
 fn in_featureless_compound(dependency: &Dependency) -> MatchesFeaturelessHost {
+    if !dependency.selector.has_featureless_matching_selector() {
+        return MatchesFeaturelessHost::Never;
+    }
     compound_matches_featureless_host(
         &mut dependency.selector.iter_from(dependency.selector_offset),
         // Need to err on the side of over-invalidating.

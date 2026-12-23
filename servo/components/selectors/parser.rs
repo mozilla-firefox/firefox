@@ -1006,6 +1006,13 @@ impl<Impl: SelectorImpl> Selector<Impl> {
         })
     }
 
+    /// Does this selector have any selector that can match a featureless shadow host?
+    #[inline]
+    pub fn has_featureless_matching_selector(&self) -> bool {
+        self.flags()
+            .intersects(SelectorFlags::HAS_HOST | SelectorFlags::HAS_SCOPE)
+    }
+
     /// Whether this selector may match a featureless shadow host, with no combinators to the
     /// left, and optionally has a pseudo-element to the right.
     #[inline]
@@ -1013,13 +1020,12 @@ impl<Impl: SelectorImpl> Selector<Impl> {
         &self,
         scope_matches_featureless_host: ScopeMatchesFeaturelessHost,
     ) -> MatchesFeaturelessHost {
-        let flags = self.flags();
-        if !flags.intersects(SelectorFlags::HAS_HOST | SelectorFlags::HAS_SCOPE) {
+        if !self.has_featureless_matching_selector() {
             return MatchesFeaturelessHost::Never;
         }
 
         let mut iter = self.iter();
-        if flags.intersects(SelectorFlags::HAS_PSEUDO) {
+        if self.flags().intersects(SelectorFlags::HAS_PSEUDO) {
             for _ in &mut iter {
                 // Skip over pseudo-elements
             }
