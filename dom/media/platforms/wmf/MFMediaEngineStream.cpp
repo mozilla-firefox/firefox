@@ -290,7 +290,6 @@ void MFMediaEngineStream::Shutdown() {
         self->mRawDataQueueForFeedingEngine.Reset();
         self->mRawDataQueueForGeneratingOutput.Reset();
         self->ShutdownCleanUpOnTaskQueue();
-        self->mTaskQueue = nullptr;
       }));
 }
 

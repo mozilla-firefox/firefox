@@ -163,6 +163,8 @@ class MFMediaEngineStream
   // assignment.
   uint64_t mStreamId = 0;
 
+  // The task queue of the parent source. It is set in RuntimeClassInitialize
+  // and not changed until the stream is destroyed, so any thread can read it.
   RefPtr<TaskQueue> mTaskQueue;
 
   // This class would be run on three threads, MF thread pool, the source's
