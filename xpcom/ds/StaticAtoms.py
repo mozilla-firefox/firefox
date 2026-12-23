@@ -469,6 +469,7 @@ STATIC_ATOMS = [
     Atom("extensionElementPrefixes", "extension-element-prefixes"),
     Atom("eyedropper", "eyedropper"),
     Atom("face", "face"),
+    Atom("fade", "fade"),
     Atom("fallback", "fallback"),
     Atom("_false", "false"),
     Atom("farthest", "farthest"),

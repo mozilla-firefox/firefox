@@ -22,8 +22,6 @@
 
 namespace mozilla::layout {
 
-using mozilla::dom::Element;
-
 NS_IMPL_ISUPPORTS(ScrollbarActivity, nsIDOMEventListener)
 
 static bool DisplayOnMouseMove() {
@@ -41,16 +39,25 @@ void ScrollbarActivity::ActivityOccurred() {
   ActivityStopped();
 }
 
-static void SetScrollbarActive(Element* aScrollbar, bool aIsActive) {
-  if (!aScrollbar) {
+void ScrollbarActivity::UpdateScrollbar(nsScrollbarFrame& aScrollbar) const {
+  auto* element = aScrollbar.GetContent()->AsElement();
+  const bool wasVisible = element->AttrValueIs(
+      kNameSpaceID_None, nsGkAtoms::fade, nsGkAtoms::in, eCaseMatters);
+  if (wasVisible == mScrollbarEffectivelyVisible) {
     return;
   }
-  if (aIsActive) {
-    if (nsScrollbarFrame* sf = do_QueryFrame(aScrollbar->GetPrimaryFrame())) {
-      sf->WillBecomeActive();
-    }
+  if (mScrollbarEffectivelyVisible) {
+    aScrollbar.WillBecomeActive();
   }
-  aScrollbar->SetBoolAttr(nsGkAtoms::active, aIsActive);
+  element->SetAttr(
+      kNameSpaceID_None, nsGkAtoms::fade, nullptr,
+      mScrollbarEffectivelyVisible ? nsGkAtoms::in : nsGkAtoms::out, nullptr,
+      true, dom::IsKnownNewAttr::No);
+}
+
+void ScrollbarActivity::ResetScrollbar(nsScrollbarFrame& aScrollbar) {
+  aScrollbar.GetContent()->AsElement()->UnsetAttr(kNameSpaceID_None,
+                                                  nsGkAtoms::fade, true);
 }
 
 void ScrollbarActivity::ActivityStarted() {
@@ -64,9 +71,8 @@ void ScrollbarActivity::ActivityStarted() {
     return;
   }
   StartListeningForScrollAreaEvents();
-  SetScrollbarActive(GetHorizontalScrollbar(), true);
-  SetScrollbarActive(GetVerticalScrollbar(), true);
   mScrollbarEffectivelyVisible = true;
+  mScrollableFrame->ScrollbarActivityChanged();
 }
 
 void ScrollbarActivity::ActivityStopped() {
@@ -165,13 +171,7 @@ void ScrollbarActivity::BeginFade() {
   nsAutoScriptBlocker scriptBlocker;
   MOZ_ASSERT(!IsActive());
   mScrollbarEffectivelyVisible = false;
-  SetScrollbarActive(GetHorizontalScrollbar(), false);
-  SetScrollbarActive(GetVerticalScrollbar(), false);
-}
-
-Element* ScrollbarActivity::GetScrollbarContent(bool aVertical) {
-  nsIFrame* box = mScrollableFrame->GetScrollbarBox(aVertical);
-  return box ? box->GetContent()->AsElement() : nullptr;
+  mScrollableFrame->ScrollbarActivityChanged();
 }
 
 }  // namespace mozilla::layout

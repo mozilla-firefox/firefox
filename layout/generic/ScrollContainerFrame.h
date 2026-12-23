@@ -243,6 +243,10 @@ class ScrollContainerFrame : public nsContainerFrame,
     return result;
   }
 
+  nsScrollbarFrame* GetScrollbarBox(bool aVertical) const {
+    return aVertical ? mVScrollbarBox : mHScrollbarBox;
+  }
+
   /**
    * Returns the directions in which scrolling is allowed (if the scroll range
    * is at least one device pixel in that direction).
@@ -1001,9 +1005,7 @@ class ScrollContainerFrame : public nsContainerFrame,
                   nscoord aNewPos) final;
   void ScrollbarReleased(nsScrollbarFrame* aScrollbar) final;
   void VisibilityChanged(bool aVisible) final {}
-  nsScrollbarFrame* GetScrollbarBox(bool aVertical) final {
-    return aVertical ? mVScrollbarBox : mHScrollbarBox;
-  }
+  void ScrollbarActivityChanged() final;
   void ScrollbarActivityStarted() const final;
   void ScrollbarActivityStopped() const final;
   bool IsScrollbarOnRight() const final;
@@ -1239,6 +1241,7 @@ class ScrollContainerFrame : public nsContainerFrame,
                                 nscoord aMaxXY, nscoord aCurPosXY,
                                 nscoord aPageIncrement);
   void ActivityOccurred();
+  void UpdateScrollbarActivity();
 
   nsRect GetLayoutScrollRange() const;
   // Get the scroll range assuming the viewport has size (aWidth, aHeight).
@@ -1586,6 +1589,8 @@ class ScrollContainerFrame : public nsContainerFrame,
   // If true, need to actually update our scrollbar attributes in the
   // reflow callback.
   bool mUpdateScrollbarAttributes : 1;
+  // Synchronize overlay activity after a change in scrollbar visibility.
+  bool mPendingScrollbarActivityUpdate : 1;
   // If true, we should be prepared to scroll using this scrollframe
   // by placing descendant content into its own layer(s)
   bool mHasBeenScrolledRecently : 1;

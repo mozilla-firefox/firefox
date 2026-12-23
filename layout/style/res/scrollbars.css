@@ -137,10 +137,16 @@ scrollbar {
 
   @media (-moz-overlay-scrollbars) {
     will-change: opacity;
-    transition-property: opacity;
-    transition-duration: env(-moz-overlay-scrollbar-fade-duration);
 
-    &:not([active]),
+    /* The default "all" would let a fade-out continue after the bar is hidden. */
+    transition-property: none;
+
+    &[fade] {
+      transition-property: opacity;
+      transition-duration: env(-moz-overlay-scrollbar-fade-duration);
+    }
+
+    &:not([fade="in"]),
     &:disabled {
       pointer-events: none;
       opacity: 0;

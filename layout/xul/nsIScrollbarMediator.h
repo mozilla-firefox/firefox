@@ -76,11 +76,8 @@ class nsIScrollbarMediator : public nsQueryFrame {
   virtual void ScrollbarReleased(nsScrollbarFrame* aScrollbar) = 0;
   virtual void VisibilityChanged(bool aVisible) = 0;
 
-  /**
-   * Obtain the frame for the horizontal or vertical scrollbar, or null
-   * if there is no such box.
-   */
-  virtual nsScrollbarFrame* GetScrollbarBox(bool aVertical) = 0;
+  // Synchronize the overlay scrollbars with their owner's activity.
+  virtual void ScrollbarActivityChanged() = 0;
   /**
    * Show or hide scrollbars on 2 fingers touch.
    * Subclasses should call their ScrollbarActivity's corresponding methods.

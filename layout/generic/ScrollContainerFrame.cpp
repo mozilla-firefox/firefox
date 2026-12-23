@@ -267,6 +267,7 @@ ScrollContainerFrame::ScrollContainerFrame(ComputedStyle* aStyle,
       mPostedReflowCallback(false),
       mMayHaveDirtyFixedChildren(false),
       mUpdateScrollbarAttributes(false),
+      mPendingScrollbarActivityUpdate(false),
       mHasBeenScrolledRecently(false),
       mWillBuildScrollableLayer(false),
       mInactiveWithActiveDescendantScrollFrames(false),
@@ -317,6 +318,25 @@ static nsSliderFrame* GetSliderFrame(nsIFrame* aScrollbarFrame) {
     }
   }
   return nullptr;
+}
+
+void ScrollContainerFrame::ScrollbarActivityChanged() {
+  if (!mPendingScrollbarActivityUpdate) {
+    UpdateScrollbarActivity();
+  }
+}
+
+void ScrollContainerFrame::UpdateScrollbarActivity() {
+  for (auto* scrollbar : {mHScrollbarBox, mVScrollbarBox}) {
+    if (!scrollbar) {
+      continue;
+    }
+    if (mScrollbarActivity && IsScrollbarPartShown(scrollbar)) {
+      mScrollbarActivity->UpdateScrollbar(*scrollbar);
+    } else if (mPendingScrollbarActivityUpdate) {
+      ScrollbarActivity::ResetScrollbar(*scrollbar);
+    }
+  }
 }
 
 void ScrollContainerFrame::ScrollbarActivityStarted() const {
@@ -1585,8 +1605,9 @@ void ScrollContainerFrame::Reflow(nsPresContext* aPresContext,
   mOnlyNeedVScrollbarToScrollVVInsideLV =
       state.mOnlyNeedVScrollbarToScrollVVInsideLV;
 
-  bool didHaveHScrollbar = mHasHorizontalScrollbar;
-  bool didHaveVScrollbar = mHasVerticalScrollbar;
+  const bool visibilityChanged =
+      mHasHorizontalScrollbar != state.mShowHScrollbar ||
+      mHasVerticalScrollbar != state.mShowVScrollbar;
   mHasHorizontalScrollbar = state.mShowHScrollbar;
   mHasVerticalScrollbar = state.mShowVScrollbar;
   const nsRect& newScrollPort = ScrollPort();
@@ -1597,12 +1618,14 @@ void ScrollContainerFrame::Reflow(nsPresContext* aPresContext,
       !oldScrolledAreaBounds.IsEqualEdges(newScrolledAreaBounds);
   if (mSkippedScrollbarLayout || reflowHScrollbar || reflowVScrollbar ||
       reflowScrollCorner || HasAnyStateBits(NS_FRAME_IS_DIRTY) ||
-      didHaveHScrollbar != state.mShowHScrollbar ||
-      didHaveVScrollbar != state.mShowVScrollbar ||
+      visibilityChanged ||
       didOnlyHScrollbar != mOnlyNeedHScrollbarToScrollVVInsideLV ||
       didOnlyVScrollbar != mOnlyNeedVScrollbarToScrollVVInsideLV ||
       mScrollPortOrScrolledAreaBoundsChanged) {
     mSkippedScrollbarLayout = false;
+    if (visibilityChanged && mScrollbarActivity) {
+      mPendingScrollbarActivityUpdate = true;
+    }
     ScrollContainerFrame::SetScrollbarVisibility(mHScrollbarBox,
                                                  state.mShowHScrollbar);
     ScrollContainerFrame::SetScrollbarVisibility(mVScrollbarBox,
@@ -1644,8 +1667,7 @@ void ScrollContainerFrame::Reflow(nsPresContext* aPresContext,
   // UpdateVisualViewportSizeForPotentialScrollbarChange call above because that
   // is what updates the visual viewport size and we need it to be up to date.
   if (mIsRoot && !state.OverlayScrollbars() &&
-      (didHaveHScrollbar != state.mShowHScrollbar ||
-       didHaveVScrollbar != state.mShowVScrollbar ||
+      (visibilityChanged ||
        didOnlyHScrollbar != mOnlyNeedHScrollbarToScrollVVInsideLV ||
        didOnlyVScrollbar != mOnlyNeedVScrollbarToScrollVVInsideLV) &&
       PresShell()->IsVisualViewportOffsetSet()) {
@@ -1770,6 +1792,7 @@ void ScrollContainerFrame::HandleScrollbarStyleSwitching() {
   if (mScrollbarActivity && !PresContext()->UseOverlayScrollbars()) {
     mScrollbarActivity->Destroy();
     mScrollbarActivity = nullptr;
+    mPendingScrollbarActivityUpdate = true;
   } else if (!mScrollbarActivity && PresContext()->UseOverlayScrollbars()) {
     mScrollbarActivity = MakeRefPtr<ScrollbarActivity>(this);
   }
@@ -6304,7 +6327,7 @@ bool ScrollContainerFrame::IsScrollbarPartShown(const nsIFrame* aPart) const {
 
 nsScrollbarFrame* ScrollContainerFrame::GetShownScrollbarBox(
     bool aVertical) const {
-  nsScrollbarFrame* scrollbar = aVertical ? mVScrollbarBox : mHScrollbarBox;
+  nsScrollbarFrame* scrollbar = GetScrollbarBox(aVertical);
   return scrollbar && IsScrollbarPartShown(scrollbar) ? scrollbar : nullptr;
 }
 
@@ -6596,6 +6619,10 @@ bool ScrollContainerFrame::ReflowFinished() {
     MarkNeedsDisplayItemRebuild();
   }
 
+  if (mPendingScrollbarActivityUpdate) {
+    UpdateScrollbarActivity();
+    mPendingScrollbarActivityUpdate = false;
+  }
   if (!mUpdateScrollbarAttributes) {
     return false;
   }

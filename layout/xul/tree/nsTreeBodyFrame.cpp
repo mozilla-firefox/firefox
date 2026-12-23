@@ -3996,6 +3996,12 @@ void nsTreeBodyFrame::PostScrollEvent() {
   }
 }
 
+void nsTreeBodyFrame::ScrollbarActivityChanged() {
+  if (auto* scrollbar = GetScrollParts().mVScrollbar) {
+    mScrollbarActivity->UpdateScrollbar(*scrollbar);
+  }
+}
+
 void nsTreeBodyFrame::ScrollbarActivityStarted() const {
   if (mScrollbarActivity) {
     mScrollbarActivity->ActivityStarted();

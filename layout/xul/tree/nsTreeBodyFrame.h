@@ -139,10 +139,7 @@ class nsTreeBodyFrame final : public mozilla::SimpleXULLeafFrame,
                   nscoord aNewPos) override;
   void ScrollbarReleased(nsScrollbarFrame* aScrollbar) override {}
   void VisibilityChanged(bool aVisible) override { Invalidate(); }
-  nsScrollbarFrame* GetScrollbarBox(bool aVertical) override {
-    ScrollParts parts = GetScrollParts();
-    return aVertical ? parts.mVScrollbar : nullptr;
-  }
+  void ScrollbarActivityChanged() override;
   void ScrollbarActivityStarted() const override;
   void ScrollbarActivityStopped() const override;
   bool IsScrollbarOnRight() const override {
