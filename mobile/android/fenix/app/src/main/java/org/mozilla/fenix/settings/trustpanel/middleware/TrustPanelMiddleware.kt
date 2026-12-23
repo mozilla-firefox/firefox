@@ -193,10 +193,7 @@ class TrustPanelMiddleware(
             val updatedSitePermissions: SitePermissions
 
             if (currentState.sitePermissions == null) {
-                val origin =
-                    requireNotNull(session.content.url.getOrigin()) {
-                        "An origin is required to change a autoplay settings from the door hanger"
-                    }
+                val origin = session.content.url.getOrigin() ?: return@launch
                 updatedSitePermissions =
                     settings
                         .getSitePermissionsCustomSettingsRules()
