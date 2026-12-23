@@ -143,11 +143,15 @@ extern mozilla::LazyLogModule gSHIPBFCacheLog;
 template <typename F>
 static void NotifyListeners(nsAutoTObserverArray<nsWeakPtr, 2>& aListeners,
                             F&& f) {
-  for (const nsWeakPtr& weakPtr : aListeners.EndLimitedRange()) {
-    nsCOMPtr<nsISHistoryListener> listener = do_QueryReferent(weakPtr);
-    if (listener) {
-      f(listener);
+  nsAutoTObserverArray<nsWeakPtr, 2>::EndLimitedIterator iter(aListeners);
+  while (iter.HasMore()) {
+    nsCOMPtr<nsISHistoryListener> listener = do_QueryReferent(iter.GetNext());
+    if (!listener) {
+      NS_WARNING("Removing destroyed session history listener");
+      iter.Remove();
+      continue;
     }
+    f(listener);
   }
 }
 
@@ -1261,16 +1265,12 @@ NS_IMETHODIMP
 nsSHistory::NotifyOnHistoryReload(bool* aCanReload) {
   *aCanReload = true;
 
-  for (const nsWeakPtr& weakPtr : mListeners.EndLimitedRange()) {
-    nsCOMPtr<nsISHistoryListener> listener = do_QueryReferent(weakPtr);
-    if (listener) {
-      bool retval = true;
-
-      if (NS_SUCCEEDED(listener->OnHistoryReload(&retval)) && !retval) {
-        *aCanReload = false;
-      }
+  NotifyListeners(mListeners, [aCanReload](auto listener) {
+    bool retval = true;
+    if (NS_SUCCEEDED(listener->OnHistoryReload(&retval)) && !retval) {
+      *aCanReload = false;
     }
-  }
+  });
 
   return NS_OK;
 }
