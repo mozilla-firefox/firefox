@@ -1321,8 +1321,12 @@ static nsLiteralCString sImgSrcMozRemoteImageAllowList[] = {
 };
 // img-src moz-page-thumb:
 static nsLiteralCString sImgSrcMozPageThumbAllowList[] = {
+    "about:aichatcontent"_ns,
     "about:home"_ns,
     "about:newtab"_ns,
+    "about:smartpage"_ns,
+    "chrome://browser/content/aiwindow/aiChatContent.html"_ns,
+    "chrome://browser/content/aiwindow/aitab.html"_ns,
 };
 // img-src moz-newtab-wallpaper:
 static nsLiteralCString sImgSrcMozNewtabWallpaperAllowList[] = {
