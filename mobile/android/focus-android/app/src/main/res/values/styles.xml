@@ -89,13 +89,6 @@
         <item name="android:fontFamily">@string/font_roboto_medium</item>
     </style>
 
-    <style name="AddToHomeScreenSiteTitle" parent="Widget.AppCompat.EditText">
-        <item name="android:textSize">20sp</item>
-        <item name="android:inputType">text</item>
-        <item name="android:textColor">@color/primaryText</item>
-        <item name="android:textCursorDrawable">@null</item>
-    </style>
-
     <!-- Setting this via alertDialogStyle in AppTheme results in crashes. You need to
          explicitly select this via "MaterialAlertDialogBuilder(activity, R.style.DialogStyle)"
          We need this style because the accent colour for the MainActivity is purple,
@@ -124,15 +117,6 @@
 
     <style name="DialogButtonStyle" parent="Widget.MaterialComponents.Button.TextButton.Dialog">
         <item name="android:textColor">@color/accentBright</item>
-    </style>
-
-    <style name="ButtonStyle" parent="Widget.Material3.Button.TextButton.Dialog">
-        <item name="android:layout_width">wrap_content</item>
-        <item name="android:layout_height">wrap_content</item>
-        <item name="android:textAllCaps">true</item>
-        <item name="android:textColor">@color/accentBright</item>
-        <item name="android:textSize">14sp</item>
-        <item name="android:fontFamily">@font/metropolis_semibold</item>
     </style>
 
     <style name="PopupMenu" parent="@style/Widget.AppCompat.Light.PopupMenu">

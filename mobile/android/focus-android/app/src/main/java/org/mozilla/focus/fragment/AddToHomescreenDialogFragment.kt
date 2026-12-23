@@ -9,19 +9,21 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
-import android.widget.Button
-import android.widget.EditText
-import android.widget.ImageView
 import androidx.annotation.VisibleForTesting
 import androidx.appcompat.app.AlertDialog
-import androidx.constraintlayout.widget.ConstraintLayout
-import androidx.core.view.isVisible
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.fragment.app.DialogFragment
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
-import mozilla.components.browser.icons.IconRequest
+import mozilla.components.browser.icons.compose.Loader
+import mozilla.components.browser.icons.compose.WithIcon
 import mozilla.components.browser.state.selector.findTabOrCustomTab
 import mozilla.components.browser.state.state.SessionState
-import mozilla.components.ui.icons.R as iconsR
 import mozilla.telemetry.glean.private.NoExtras
 import org.mozilla.focus.GleanMetrics.AddToHomeScreen
 import org.mozilla.focus.R
@@ -29,24 +31,34 @@ import org.mozilla.focus.ext.components
 import org.mozilla.focus.ext.titleOrDomain
 import org.mozilla.focus.shortcut.HomeScreen
 import org.mozilla.focus.shortcut.IconGenerator
+import org.mozilla.focus.ui.theme.FocusTheme
 
 /** Fragment displaying a dialog where a user can change the title for a homescreen shortcut */
 class AddToHomescreenDialogFragment : DialogFragment() {
 
     private var tab: SessionState? = null
     private var initialTitle: String? = null
-    private var editableTitle: EditText? = null
+    private val titleState = TextFieldState()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        tab =
+        val tab =
             requireArguments().getString(TAB_ID)?.let {
                 requireContext().components.store.state.findTabOrCustomTab(it)
             }
+        this.tab = tab
         if (tab == null) {
             // Don't create a dialog window that would briefly show before the removal is executed.
             showsDialog = false
             dismissAllowingStateLoss()
+            return
+        }
+        val initialTitle = tab.content.titleOrDomain.take(MAX_TITLE_LENGTH)
+        this.initialTitle = initialTitle
+        // Like the legacy EditText, start with the cursor at the start, so a long title shows its beginning.
+        titleState.edit {
+            replace(0, length, savedInstanceState?.getString(EDITED_TITLE) ?: initialTitle)
+            placeCursorBeforeCharAt(0)
         }
     }
 
@@ -54,89 +66,72 @@ class AddToHomescreenDialogFragment : DialogFragment() {
         val tab = checkNotNull(tab) { "onCreateDialog is only called when the tab exists" }
         AddToHomeScreen.dialogDisplayed.record(NoExtras())
         val url = tab.content.url
-        val title = tab.content.titleOrDomain
         val blockingEnabled = requireArguments().getBoolean(BLOCKING_ENABLED)
         val requestDesktop = requireArguments().getBoolean(REQUEST_DESKTOP)
 
-        val builder = MaterialAlertDialogBuilder(requireActivity(), R.style.DialogStyle)
-        builder.setCancelable(true)
-        val inflater = requireActivity().layoutInflater
-        val dialogView = inflater.inflate(R.layout.dialog_add_to_homescreen2, null)
-        builder.setView(dialogView)
-
-        val iconView = dialogView.findViewById<ImageView>(R.id.homescreen_icon)
-        requireContext()
-            .components
-            .icons
-            .loadIntoView(
-                iconView,
-                IconRequest(url, isPrivate = true),
-            )
-
-        val blockIcon = dialogView.findViewById<ImageView>(R.id.homescreen_dialog_block_icon)
-        blockIcon.setImageResource(iconsR.drawable.mozac_ic_shield_slash_24)
-        val warning = dialogView.findViewById<ConstraintLayout>(R.id.homescreen_dialog_warning_layout)
-        warning.isVisible = !blockingEnabled
-
-        val editableTitle = dialogView.findViewById<EditText>(R.id.edit_title)
-        // The title can be arbitrarily long, so only a capped edited title is saved, in onSaveInstanceState.
-        editableTitle.isSaveEnabled = false
-        this.editableTitle = editableTitle
-
-        title
-            .takeIf { it.isNotEmpty() }
-            ?.let {
-                editableTitle.setText(it)
+        val composeView =
+            ComposeView(requireContext()).apply {
+                setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+                setContent {
+                    FocusTheme {
+                        AddToHomescreenDialogContent(
+                            titleState = titleState,
+                            titleMaxLength = MAX_TITLE_LENGTH,
+                            showTrackingProtectionWarning = !blockingEnabled,
+                            onAddClick = { addShortcut(url, blockingEnabled, requestDesktop) },
+                            onCancelClick = {
+                                AddToHomeScreen.cancelButtonTapped.record(NoExtras())
+                                dismiss()
+                            },
+                            modifier = Modifier.minWidthUnlessFixed(),
+                        ) {
+                            requireContext().components.icons.Loader(url = url, isPrivate = true) {
+                                WithIcon { icon ->
+                                    Image(
+                                        painter = icon.painter,
+                                        contentDescription = null,
+                                        modifier = Modifier.fillMaxSize(),
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
             }
-        // Read the title back, since the platform caps the length of single line text fields.
-        initialTitle = editableTitle.text.toString()
-        bundle?.getString(EDITED_TITLE)?.let { editableTitle.setText(it) }
 
-        setButtons(dialogView, editableTitle, url, blockingEnabled, requestDesktop, initialTitle)
-
-        return builder.create()
+        return MaterialAlertDialogBuilder(requireActivity(), R.style.DialogStyle)
+            .setCancelable(true)
+            .setView(composeView)
+            .create()
     }
 
-    private fun setButtons(
-        parentView: View,
-        editableTitle: EditText,
-        iconUrl: String,
+    private fun addShortcut(
+        url: String,
         blockingEnabled: Boolean,
         requestDesktop: Boolean,
-        initialTitle: String?,
     ) {
-        val addToHomescreenDialogCancelButton = parentView.findViewById<Button>(R.id.addtohomescreen_dialog_cancel)
-        val addToHomescreenDialogConfirmButton = parentView.findViewById<Button>(R.id.addtohomescreen_dialog_add)
+        val title = titleState.text.toString().trim()
+        HomeScreen.installShortCut(
+            requireContext(),
+            IconGenerator.generateLauncherIcon(requireContext(), url),
+            url,
+            title,
+            blockingEnabled,
+            requestDesktop,
+        )
 
-        addToHomescreenDialogCancelButton.setOnClickListener {
-            AddToHomeScreen.cancelButtonTapped.record(NoExtras())
+        AddToHomeScreen.addButtonTapped.record(
+            AddToHomeScreen.AddButtonTappedExtra(hasEditedTitle = initialTitle != title)
+        )
 
-            dismiss()
-        }
-
-        addToHomescreenDialogConfirmButton.setOnClickListener {
-            HomeScreen.installShortCut(
-                requireContext(),
-                IconGenerator.generateLauncherIcon(requireContext(), iconUrl),
-                iconUrl,
-                editableTitle.text.toString().trim(),
-                blockingEnabled,
-                requestDesktop,
-            )
-
-            val hasEditedTitle = initialTitle != editableTitle.text.toString().trim()
-            AddToHomeScreen.addButtonTapped.record(
-                AddToHomeScreen.AddButtonTappedExtra(hasEditedTitle = hasEditedTitle)
-            )
-
-            dismiss()
-        }
+        dismiss()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
-        val editedTitle = editableTitle?.text?.toString()
-        if (editedTitle != null && editedTitle != initialTitle) {
+        val initialTitle = initialTitle ?: return
+        val editedTitle = titleState.text.toString()
+        if (editedTitle != initialTitle) {
             outState.putString(EDITED_TITLE, editedTitle.take(MAX_SAVED_TITLE_LENGTH))
         }
     }
@@ -150,6 +145,9 @@ class AddToHomescreenDialogFragment : DialogFragment() {
         const val FRAGMENT_TAG = "add-to-homescreen-prompt-dialog"
         private const val TAB_ID = "tab_id"
         private const val EDITED_TITLE = "edited_title"
+
+        /** The platform's length cap on single line text fields, which the title shown in the dialog keeps. */
+        internal const val MAX_TITLE_LENGTH = 5000
         @VisibleForTesting internal const val MAX_SAVED_TITLE_LENGTH = 500
         private const val BLOCKING_ENABLED = "blocking_enabled"
         private const val REQUEST_DESKTOP = "request_desktop"
@@ -176,4 +174,15 @@ class AddToHomescreenDialogFragment : DialogFragment() {
             return frag
         }
     }
+}
+
+/**
+ * Reports the minimum width offered unless the width is fixed. The dialog window is first measured against the whole
+ * screen width and only falls back to its minimum width (95% of the screen) when its content is narrower, as the legacy
+ * layout was, so content filling the width must not claim it on that first pass.
+ */
+private fun Modifier.minWidthUnlessFixed() = layout { measurable, constraints ->
+    val placeable = measurable.measure(constraints)
+    val width = if (constraints.hasFixedWidth) placeable.width else constraints.minWidth
+    layout(width, placeable.height) { placeable.place(0, 0) }
 }

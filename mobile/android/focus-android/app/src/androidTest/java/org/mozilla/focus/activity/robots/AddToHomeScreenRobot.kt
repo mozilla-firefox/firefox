@@ -6,8 +6,8 @@ package org.mozilla.focus.activity.robots
 
 import androidx.test.uiautomator.UiScrollable
 import androidx.test.uiautomator.UiSelector
+import org.mozilla.focus.fragment.AddToHomescreenDialogTestTags
 import org.mozilla.focus.helpers.TestHelper.mDevice
-import org.mozilla.focus.helpers.TestHelper.packageName
 import org.mozilla.focus.helpers.TestHelper.waitingTime
 
 class AddToHomeScreenRobot {
@@ -51,10 +51,9 @@ class AddToHomeScreenRobot {
     }
 }
 
-private val addToHSOKBtn =
-    mDevice.findObject(UiSelector().resourceId("$packageName:id/addtohomescreen_dialog_add").enabled(true))
+private val addToHSOKBtn = mDevice.findObject(UiSelector().resourceId(AddToHomescreenDialogTestTags.ADD).enabled(true))
 
 private val addAutomaticallyBtn =
     mDevice.findObject(UiSelector().className("android.widget.Button").textContains("Add to home screen"))
 
-private val shortcutTitle = mDevice.findObject(UiSelector().resourceId("$packageName:id/edit_title"))
+private val shortcutTitle = mDevice.findObject(UiSelector().resourceId(AddToHomescreenDialogTestTags.TITLE_FIELD))
