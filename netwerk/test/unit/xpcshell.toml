@@ -656,6 +656,8 @@ prefs = [
 
 ["test_dictionary_compression_dcb.js"]
 
+["test_dictionary_compression_dcz.js"]
+
 ["test_dictionary_match_dest.js"]
 
 ["test_dictionary_oa_isolation.js"]

@@ -4,6 +4,8 @@
 
 #include "nsHTTPCompressConv.h"
 
+#include <algorithm>
+
 #include "ErrorList.h"
 #include "mozilla/Logging.h"
 #include "mozilla/Preferences.h"
@@ -168,7 +170,11 @@ class ZstdWrapper {
       }
     }
 
-    ZSTD_DCtx_setParameter(mDStream, ZSTD_d_windowLogMax, 23 /*8*1024*1024*/);
+    if (aMode == nsHTTPCompressConv::HTTP_COMPRESS_ZSTD_DICTIONARY) {
+      ZSTD_DCtx_setMaxWindowSize(mDStream, MaxDictionaryWindowSize(length));
+    } else {
+      ZSTD_DCtx_setParameter(mDStream, ZSTD_d_windowLogMax, 23 /*8*1024*1024*/);
+    }
   }
   ~ZstdWrapper() {
     if (mDStream) {
@@ -184,6 +190,17 @@ class ZstdWrapper {
   ZSTD_DStream* mDStream{nullptr};
 
   RefPtr<DictionaryCacheEntry> mDictionary;
+
+ private:
+  // RFC 9842 section 5: 8 MB or 1.25 times the size of the dictionary,
+  // whichever is greater, up to a maximum of 128 MB.
+  static size_t MaxDictionaryWindowSize(size_t aDictionaryLength) {
+    constexpr size_t kMin = 8 * 1024 * 1024;
+    constexpr size_t kMax = 128 * 1024 * 1024;
+    // Limiting the length first keeps the sum from overflowing.
+    size_t length = std::min(aDictionaryLength, kMax);
+    return std::clamp(length + length / 4, kMin, kMax);
+  }
 };
 
 // nsISupports implementation
