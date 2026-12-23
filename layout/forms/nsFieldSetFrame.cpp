@@ -398,8 +398,8 @@ void nsFieldSetFrame::Reflow(nsPresContext* aPresContext,
   }
   if (aReflowInput.ShouldReflowAllKids() || GetNextInFlow() ||
       aReflowInput.AvailableBSize() != NS_UNCONSTRAINEDSIZE) {
-    reflowInner = inner != nullptr;
-    reflowLegend = legend != nullptr;
+    reflowInner = !!inner;
+    reflowLegend = !!legend;
   } else {
     reflowInner = inner && inner->IsSubtreeDirty();
     reflowLegend = legend && legend->IsSubtreeDirty();
@@ -438,6 +438,8 @@ void nsFieldSetFrame::Reflow(nsPresContext* aPresContext,
       aReflowInput.AvailableBSize() != NS_UNCONSTRAINEDSIZE &&
       CanBreakBefore(aReflowInput);
   if (reflowLegend) {
+    // The legend can only break before if we can propagate the break.
+    legendReflowInput->mFlags.mIsTopOfPage = !canBreakBefore;
     ReflowOutput legendDesiredSize(aReflowInput);
 
     // We'll move the legend to its proper place later, so the position
@@ -500,16 +502,16 @@ void nsFieldSetFrame::Reflow(nsPresContext* aPresContext,
                       legendReflowInput.ptr(), wm, LogicalPoint(wm),
                       dummyContainerSize, ReflowChildFlags::NoMoveFrame);
     EnsureChildContinuation(legend, aStatus);
+    // Honor a forced break after the legend unless it won't consume any space.
     if (aReflowInput.AvailableBSize() != NS_UNCONSTRAINEDSIZE &&
         !legend->GetWritingMode().IsOrthogonalTo(wm) &&
         legend->StyleDisplay()->BreakAfter() &&
-        (!legendReflowInput->mFlags.mIsTopOfPage ||
-         mLegendRect.BSize(wm) > 0) &&
+        (!aReflowInput.mFlags.mIsTopOfPage || mLegendRect.BSize(wm) > 0) &&
         aStatus.IsComplete()) {
       // Pretend that we ran out of space to push children of |inner|.
       // XXX(mats) perhaps pushing the inner frame would be more correct,
       // but we don't support that yet.
-      availSize.BSize(wm) = nscoord(0);
+      availSize.BSize(wm) = 0;
       aStatus.Reset();
       aStatus.SetIncomplete();
     }
