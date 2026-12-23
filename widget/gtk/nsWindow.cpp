@@ -408,7 +408,6 @@ nsWindow::nsWindow()
       mHandleTouchEvent(false),
       mIsDragPopup(false),
       mCompositedScreen(gdk_screen_is_composited(gdk_screen_get_default())),
-      mIsAccelerated(false),
       mIsAlert(false),
       mWindowShouldStartDragging(false),
       mHasMappedToplevel(false),
@@ -681,7 +680,9 @@ bool nsWindow::WidgetTypeSupportsNativeCompositing() {
   if (IsDragPopup()) {
     return false;
   }
-  return mIsAccelerated;
+  // Don't cache this. It changes after a fallback to software, and windows must
+  // agree on it for tabs to move between them.
+  return WidgetTypeSupportsAcceleration() && ComputeShouldAccelerate();
 }
 
 static bool IsPenEvent(GdkEvent* aEvent, bool* isEraser) {
@@ -4173,11 +4174,11 @@ nsresult nsWindow::Create(nsIWidget* aParent, const LayoutDeviceIntRect& aRect,
   }
 
   bool isGLVisualSet = false;
-  mIsAccelerated =
+  const bool isAccelerated =
       WidgetTypeSupportsAcceleration() && ComputeShouldAccelerate();
-  LOG("  accelerated [%d]", mIsAccelerated);
+  LOG("  accelerated [%d]", isAccelerated);
 #ifdef MOZ_X11
-  isGLVisualSet = mIsAccelerated && AsX11() && AsX11()->ConfigureX11GLVisual();
+  isGLVisualSet = isAccelerated && AsX11() && AsX11()->ConfigureX11GLVisual();
 #endif
   if (!isGLVisualSet && (popupNeedsAlphaVisual || toplevelNeedsAlphaVisual)) {
     // We're running on composited screen so we can use alpha visual
@@ -4357,7 +4358,7 @@ nsresult nsWindow::Create(nsIWidget* aParent, const LayoutDeviceIntRect& aRect,
   }
 #endif
 #ifdef MOZ_WAYLAND
-  if (GdkIsWaylandDisplay() && mIsAccelerated) {
+  if (GdkIsWaylandDisplay() && isAccelerated) {
     mEGLWindow = mSurface->GetEGLWindow(mClientArea.Size());
   }
 #endif
