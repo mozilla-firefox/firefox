@@ -3120,7 +3120,7 @@ nsDOMWindowUtils::ZoomToFocusedInput() {
         caretInfo.frame, caretInfo.caretRectRelativeToTextFrame,
         AxisScrollParams(WhereToScroll::Center, WhenToScroll::IfNotVisible),
         AxisScrollParams(WhereToScroll::Center, WhenToScroll::IfNotVisible),
-        ScrollFlags::None);
+        ScrollFlags::ForZoomToFocusedInput);
   }
 
   RefPtr<Document> document = presShell->GetDocument();
